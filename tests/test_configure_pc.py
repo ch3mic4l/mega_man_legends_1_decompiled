@@ -720,6 +720,33 @@ def test_sdl3_is_configured_static_release_without_tests():
     assert any(o.startswith("-DCMAKE_IGNORE_PREFIX_PATH=") for o in cmd)
 
 
+def test_sdl3_headless_is_a_console_build_and_only_on_request(tmp_path, monkeypatch):
+    """MML_SDL3_HEADLESS=1 (the farm image has no X11/Wayland headers) adds SDL_UNIX_CONSOLE_BUILD; the default does not."""
+    args = (Path("s"), Path("b"), Path("b/install"))
+    assert "-DSDL_UNIX_CONSOLE_BUILD=ON" in build_sdl3.configure_command(*args, headless=True)
+    assert not any("CONSOLE" in o for o in build_sdl3.configure_command(*args))
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "CMakeLists.txt").write_text("")
+    monkeypatch.setattr(build_sdl3.shutil, "which", lambda name: f"/usr/bin/{name}")
+    for env, want in (("1", True), ("0", False), (None, False)):
+        seen = []
+        monkeypatch.setattr(build_sdl3, "run", lambda cmd, log=None: seen.append(cmd) or 1)
+        if env is None:
+            monkeypatch.delenv(build_sdl3.HEADLESS_ENV, raising=False)
+        else:
+            monkeypatch.setenv(build_sdl3.HEADLESS_ENV, env)
+        build_sdl3.main(["--src", str(tmp_path / "src"), "--build", str(tmp_path / "b")])
+        assert seen and ("-DSDL_UNIX_CONSOLE_BUILD=ON" in seen[0]) == want, env
+
+
+def test_repo_root_option_overrides_the_baked_root(tmp_path):
+    """--repo-root (the farm build: the tree the fetched programs run in) replaces the generating tree's root."""
+    out = io.StringIO()
+    configure_pc.generate(make_tree(tmp_path, TREE), "build/pc", fake_flags, "build/us/main.elf", out, repo_root="/home/x/tree")
+    cflags = edges(out.getvalue())["build/pc/obj/src/pc/xacheck/xacheck.o"][2]["cflags"]
+    assert '-DPC_REPO_ROOT="/home/x/tree"' in shlex.split(cflags) and str(tmp_path.resolve()) not in cflags
+
+
 def test_sdl3_build_is_niced_and_capped_at_sixteen_jobs():
     for asked, got in ((1, "1"), (3, "3"), (12, "12"), (16, "16"), (24, "16"), (0, "1")):
         cmd = build_sdl3.build_command(Path("b"), asked)

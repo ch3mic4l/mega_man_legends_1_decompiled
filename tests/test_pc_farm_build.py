@@ -1,0 +1,580 @@
+"""tools/pc/pc_farm_build.py against a fake Remote (no network, no farm, no build): the remote shell commands run with `bash -c` on this machine in a
+temporary runs folder; `cd DIR && farm ...` goes to a small fake farm that "runs" a job by writing what job.sh would leave (status, build.log, the
+programs' out.tar.zst and its sha256). Covered: PASS (programs unpacked, folder gone), a failed build (exit 1, the log's tail, folder gone), the forced
+failure hook, a doubtful submit reply (the identical command again, the same key, one job), the local window (unreachable and forced full, inside and
+outside; functest_farm's shared probe retry, --farm-wait rules and test clock; the window re-checked after the cleanup), Ctrl-C (own job cancelled,
+folder gone), the pins in the job, and removals that fail or leave the path (FakeFarm.rewrites: the lock after a PASS and in reconcile() is a
+cleanup error, exit 2; a stale-sweep removal is "cannot delete", never "deleted")."""
+import hashlib
+import importlib.util
+import io
+import json
+import os
+import re
+import shlex
+import signal
+import subprocess
+import sys
+import tarfile
+import time
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+if "functest_farm" in sys.modules:      # one module object (and one FarmError) for every test file
+    ff = sys.modules["functest_farm"]
+else:
+    spec = importlib.util.spec_from_file_location("functest_farm", ROOT / "tools/pc/functest_farm.py")
+    ff = importlib.util.module_from_spec(spec)
+    sys.modules["functest_farm"] = ff
+    spec.loader.exec_module(ff)
+spec = importlib.util.spec_from_file_location("pc_farm_build", ROOT / "tools/pc/pc_farm_build.py")
+pfb = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(pfb)
+
+INSIDE, OUTSIDE = "2026-11-02T05:30", "2026-11-02T06:30"
+ZSTD = pfb.find_zstd()
+needs_zstd = pytest.mark.skipif(ZSTD is None, reason="no zstd")
+
+
+class FakeFarm:
+    def __init__(self, runs):
+        self.runs = runs
+        self.jobs = {}                  # id -> record
+        self.calls = []                 # every farm argv
+        self.unreachable = False
+        self.probes = []                # replies to the reachability probe `true`, in turn (then it runs here: exit 0)
+        self.lose_run_reply = 0         # the next N `farm run` replies are lost (the job is submitted all the same)
+        self.states = ["done"]          # what `farm status` reports, in turn (the last one stays)
+        self.cancel_on_wait = False     # Ctrl-C arrives during `farm wait`
+        self.mkdir = None               # the run folder's mkdir: "lost" (made, reply lost), "cancel" (made, Ctrl-C), "cancel-first" (Ctrl-C before it ran),
+                                        # "cut" (Ctrl-C killed it at cut_at), "slow" (Ctrl-C while it still runs: proc, sleeping `sleep` s)
+        self.cut_at, self.sleep, self.proc = None, 0, None
+        self.rewrites = []              # (regex, replacement) applied to a shell command before bash runs it: a removal that fails or does nothing
+
+    def record(self, jid):
+        return self.jobs[jid]
+
+    def farm(self, cwd, argv):
+        self.calls.append(argv)
+        cmd = argv[0]
+        if cmd == "run":
+            key = argv[argv.index("--key") + 1]
+            old = [j for j in self.jobs.values() if j["key"] == key]
+            if old:
+                jid = old[0]["id"]
+            else:
+                jid = f"job{len(self.jobs) + 1:04d}"
+                job = argv[argv.index("bash"):]           # bash job.sh REPO_ROOT FORCE JOBS
+                self.jobs[jid] = {"id": jid, "key": key, "cwd": cwd, "state": "queued", "exit": None, "node": "big-box", "reason": None,
+                                  "argv": job, "polls": 0}
+                self.run_job(cwd, job[3] == "1")
+            if self.lose_run_reply:
+                self.lose_run_reply -= 1
+                return 255, b"", "ssh: connection reset\n"
+            return 0, f"{jid}\n".encode(), ""
+        if cmd == "status":
+            j = self.jobs[argv[-1]]
+            if j["state"] in ("queued", "running", "done") and j["state"] != "cancelled":
+                j["state"] = self.states[min(j["polls"], len(self.states) - 1)]
+                j["polls"] += 1
+                if j["state"] in ("done", "failed"):
+                    j["exit"] = 0 if j.get("ok") else 1
+                    j["state"] = "done" if j.get("ok") else "failed"
+            return 0, json.dumps({k: v for k, v in j.items() if k != "polls"}).encode(), ""
+        if cmd == "wait":
+            if self.cancel_on_wait:
+                raise ff.Cancelled()
+            return 0, b"", ""
+        if cmd == "ls":
+            recs = list(self.jobs.values())
+            if "--active" in argv:
+                recs = [r for r in recs if r["state"] in ("queued", "running")]
+            return 0, json.dumps(recs).encode(), ""
+        if cmd == "cancel":
+            j = self.jobs[argv[-1]]
+            j["state"] = "cancelled"
+            return 0, b"", ""
+        return 2, b"", f"fake farm: unknown {argv}\n"
+
+    def run_job(self, cwd, force_fail):
+        """What job.sh leaves in the run folder."""
+        d = Path(cwd)
+        j = [j for j in self.jobs.values() if j["cwd"] == cwd][-1]
+        if force_fail:
+            log = "".join(f"compile line {i}\n" for i in range(100)) + 'selftest.c:1: error: #error "PC_FARM_BUILD_FORCE_FAIL=1"\n== FAILED: ninja build/pc\n'
+            (d / "build.log").write_text(log)
+            (d / "status").write_text("fail ninja build/pc\n")
+            j["ok"] = False
+            return
+        buf = io.BytesIO()
+        with tarfile.open(fileobj=buf, mode="w") as t:
+            for name in ("build/pc/pc_selftest", "build/pc-san/pc_selftest"):
+                data = f"#!/bin/sh\necho {name}\n".encode()
+                ti = tarfile.TarInfo(name)
+                ti.size, ti.mode = len(data), 0o755
+                t.addfile(ti, io.BytesIO(data))
+        blob = subprocess.run([ZSTD, "-q", "-c"], input=buf.getvalue(), capture_output=True, check=True).stdout
+        (d / "out.tar.zst").write_bytes(blob)
+        (d / "out.sha256").write_text(f"{hashlib.sha256(blob).hexdigest()}  out.tar.zst\n")
+        (d / "build.log").write_text("== ok\n")
+        (d / "status").write_text("ok 2 300 3221225472 100,900,60 200,1900,90\n")
+        j["ok"] = True
+
+
+class FakeRemote(ff.Remote):
+    """ff.Remote with `run` replaced: `cd DIR && farm ARGS` goes to the fake farm, the rest runs with bash here."""
+
+    def __init__(self, fake, sig=None):
+        super().__init__([], "fake", sig, lambda m: None)
+        self.fake = fake
+        self.cmds = []
+
+    def run(self, cmd, stdin_path=None, timeout=120):
+        self.cmds.append(cmd)
+        if cmd == "true" and self.fake.probes:
+            return self.fake.probes.pop(0)
+        if self.fake.unreachable:
+            return 255, b"", "ssh: connect to host chris port 22: No route to host"
+        mk = self.fake.mkdir if cmd.startswith("mkdir -p -- ") and " && echo made >&9" in cmd else None   # the creation, not reconcile()
+        if mk == "cancel-first":
+            raise ff.Cancelled()
+        if mk == "cut":                 # Ctrl-C killed the creation's shell at fake.cut_at: what ran before it stays done
+            subprocess.run(["bash", "-c", cmd[:cmd.index(self.fake.cut_at)]], capture_output=True)
+            raise ff.Cancelled()
+        if mk == "slow":                # Ctrl-C while the creation still runs there (it sleeps fake.sleep s after recording its nonce)
+            i = cmd.index(" && mkdir -- ")
+            self.fake.proc = subprocess.Popen(["bash", "-c", f"{cmd[:i]} && sleep {self.fake.sleep}{cmd[i:]}"], start_new_session=True,
+                                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            end = time.monotonic() + 10
+            while not any(p.stat().st_size for p in self.fake.runs.glob(".pcb-*.lock")) and time.monotonic() < end:
+                time.sleep(0.02)
+            raise ff.Cancelled()
+        m = re.match(r"^cd (\S+) && farm (.*)$", cmd)
+        if m:
+            return self.fake.farm(shlex.split(m.group(1))[0], shlex.split(m.group(2)))
+        for pat, rep in self.fake.rewrites:
+            cmd = re.sub(pat, rep, cmd)
+        stdin = open(stdin_path, "rb") if stdin_path else subprocess.DEVNULL
+        try:
+            p = subprocess.run(["bash", "-c", cmd], stdin=stdin, capture_output=True)
+        finally:
+            if stdin_path:
+                stdin.close()
+        if mk == "lost":
+            return 255, b"", "client_loop: send disconnect: Broken pipe"
+        if mk == "cancel":
+            raise ff.Cancelled()
+        return p.returncode, p.stdout, p.stderr.decode()
+
+
+@pytest.fixture
+def env(tmp_path, monkeypatch):
+    tree = tmp_path / "tree"
+    tree.mkdir()
+    runs = (tmp_path / "runs").resolve()
+    fake = FakeFarm(runs)
+    made = {}
+
+    def remote(ssh, host, sig, log):
+        made["rem"] = FakeRemote(fake, sig)
+        return made["rem"]
+
+    def pack(root, dest, zstd):
+        dest.write_bytes(b"pack")
+        return 1, 4
+
+    monkeypatch.setattr(ff, "Remote", remote)
+    monkeypatch.setattr(pfb, "make_pack", pack)
+    monkeypatch.setenv("PC_FARM_BUILD_FAST", "1")
+    for v in ("PC_FARM_BUILD_FORCE_FAIL", "PC_FARM_BUILD_TEST_FORCE_FULL", "PC_FARM_BUILD_TEST_CLOCK", "LOCAL_WINDOW_NOW"):
+        monkeypatch.delenv(v, raising=False)
+
+    def main(*extra):
+        return pfb.main(["--runs-dir", str(runs), "--tag", "", "--repo-root", str(tree), *extra], root=tree)
+
+    return {"tree": tree, "runs": runs, "fake": fake, "main": main, "made": made}
+
+
+def run_dirs(env):
+    return sorted(p.name for p in env["runs"].iterdir()) if env["runs"].exists() else []
+
+
+@needs_zstd
+def test_pass_fetches_the_programs_and_deletes_the_folder(env, capsys):
+    assert env["main"]() == 0
+    out = capsys.readouterr().out
+    assert re.search(r"^pc-farm-build: PASS \(000000000000: job job0001 on big-box, 2 programs, build 300 s wall, peak 3072 MB, fetched", out, re.M)
+    assert (env["tree"] / "build/pc/pc_selftest").read_text() == "#!/bin/sh\necho build/pc/pc_selftest\n"
+    assert (env["tree"] / "build/pc-san/pc_selftest").stat().st_mode & 0o111
+    assert run_dirs(env) == []
+    run = [c for c in env["fake"].calls if c[0] == "run"]
+    assert len(run) == 1
+    assert run[0][:3] == ["run", "-d", "--key"] and run[0][3].startswith("mml-pcb-")
+    for opt, val in (("-c", "16"), ("-m", "4G"), ("-t", "45m"), ("--where", "nfs")):
+        assert run[0][run[0].index(opt) + 1] == val
+    assert run[0][-4:] == ["job.sh", str(env["tree"]), "0", "16"]
+    assert not (env["tree"] / "build/pc-farm/out.tar.zst").exists() and not (env["tree"] / "build/pc-farm/src.tar.zst").exists()
+
+
+@needs_zstd
+def test_a_failed_build_fails_with_the_log_tail_and_deletes_the_folder(env, capsys, monkeypatch):
+    monkeypatch.setenv("PC_FARM_BUILD_FORCE_FAIL", "1")
+    assert env["main"]() == 1
+    cap = capsys.readouterr()
+    assert "pc-farm-build: FAIL (000000000000: job job0001 on big-box: ninja build/pc)" in cap.out
+    assert 'error: #error "PC_FARM_BUILD_FORCE_FAIL=1"' in cap.err
+    assert "compile line 99" in cap.err and "compile line 40" not in cap.err       # the last 60 lines only
+    assert run_dirs(env) == []
+    assert [c for c in env["fake"].calls if c[0] == "run"][0][-2] == "1"
+
+
+@needs_zstd
+def test_a_lost_submit_reply_sends_the_same_key_again(env, capsys):
+    env["fake"].lose_run_reply = 2
+    assert env["main"]() == 0
+    keys = [c[c.index("--key") + 1] for c in env["fake"].calls if c[0] == "run"]
+    assert len(keys) == 3 and len(set(keys)) == 1
+    assert len(env["fake"].jobs) == 1
+    assert run_dirs(env) == []
+
+
+def test_unreachable_outside_the_window_never_builds_here(env, capsys, monkeypatch):
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", OUTSIDE)
+    monkeypatch.setattr(pfb, "local_build", lambda root, reason: pytest.fail("built here outside the window"))
+    env["fake"].unreachable = True
+    assert env["main"]("--local-in-window") == 2
+    cap = capsys.readouterr()
+    assert "pc-farm-build: no verdict (nothing was built here; retry the farm)" in cap.out
+    assert "farm unreachable" in cap.err and "outside the local window" in cap.err
+
+
+def test_unreachable_inside_the_window_builds_here(env, capsys, monkeypatch):
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
+    seen = []
+    monkeypatch.setattr(pfb, "local_build", lambda root, reason: seen.append(reason) or 0)
+    env["fake"].unreachable = True
+    assert env["main"]("--local-in-window") == 0
+    cap = capsys.readouterr()
+    assert "pc-farm-build: LOCAL PASS (window + farm unreachable)" in cap.out
+    assert seen == ["window + farm unreachable"]
+    n = 1 + len(ff.REACH_PAUSES)                       # functest_farm's retry: a confirmed outage only after every try
+    assert env["made"]["rem"].cmds.count("true") == n and cap.err.count("pc_farm_build: farm probe ") == n
+
+
+OUTAGE = (255, b"", "ssh: connect to host chris port 22: No route to host")
+
+
+@needs_zstd
+def test_a_probe_that_answers_on_a_later_try_stays_on_the_farm(env, capsys, monkeypatch):
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
+    monkeypatch.setattr(pfb, "local_build", lambda root, reason: pytest.fail("built here although the farm answered"))
+    env["fake"].probes = [OUTAGE, (-1, b"", "")]
+    assert env["main"]("--local-in-window") == 0
+    cap = capsys.readouterr()
+    assert "pc-farm-build: PASS" in cap.out and "the farm answered on try 3" in cap.err
+    assert env["made"]["rem"].cmds.count("true") == 3
+
+
+def test_an_ssh_failure_that_is_no_outage_never_builds_here(env, capsys, monkeypatch):
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
+    monkeypatch.setattr(pfb, "local_build", lambda root, reason: pytest.fail("built here on an ssh setup error"))
+    env["fake"].probes = [(255, b"", "chris@chris: Permission denied (publickey).")]
+    assert env["main"]("--local-in-window") == 2
+    cap = capsys.readouterr()
+    assert "not an outage (ssh config, key or host key?): no local run" in cap.err
+    assert "pc-farm-build: no verdict" in cap.out and env["made"]["rem"].cmds.count("true") == 1
+
+
+@pytest.mark.parametrize("extra, msg", [
+    (("--farm-wait", "9000"), "--farm-wait needs --local-in-window"),
+    (("--local-in-window", "--farm-wait", "60"), "--farm-wait must be at least 7200 s"),
+])
+def test_farm_wait_rules_are_functest_farms(env, capsys, extra, msg):
+    with pytest.raises(SystemExit) as e:
+        env["main"](*extra)
+    assert e.value.code == 2 and msg in capsys.readouterr().err
+    assert env["fake"].calls == [] and run_dirs(env) == []
+
+
+def test_unreachable_inside_the_window_without_the_option_stays_off(env, capsys, monkeypatch):
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
+    monkeypatch.setattr(pfb, "local_build", lambda root, reason: pytest.fail("built here without --local-in-window"))
+    env["fake"].unreachable = True
+    assert env["main"]() == 2
+
+
+@needs_zstd
+def test_forced_full_inside_the_window_cancels_the_job_and_builds_here(env, capsys, monkeypatch):
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
+    monkeypatch.setenv("PC_FARM_BUILD_TEST_FORCE_FULL", "1")
+    monkeypatch.setattr(pfb, "local_build", lambda root, reason: 1)
+    env["fake"].states = ["queued"]
+    assert env["main"]("--local-in-window") == 1
+    assert "pc-farm-build: LOCAL FAIL (window + farm wait 2.0h (forced: PC_FARM_BUILD_TEST_FORCE_FULL=1))" in capsys.readouterr().out
+    assert env["fake"].jobs["job0001"]["state"] == "cancelled"
+    assert ["cancel", "--wait", "--timeout", "60", "job0001"] in env["fake"].calls
+    assert run_dirs(env) == []
+
+
+@needs_zstd
+def test_forced_full_outside_the_window_stays_on_the_farm(env, capsys, monkeypatch):
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", OUTSIDE)
+    monkeypatch.setenv("PC_FARM_BUILD_TEST_FORCE_FULL", "1")
+    monkeypatch.setattr(pfb, "local_build", lambda root, reason: pytest.fail("built here outside the window"))
+    assert env["main"]("--local-in-window") == 0
+    cap = capsys.readouterr()
+    assert "pc-farm-build: PASS" in cap.out
+    assert cap.err.count("but outside the local window") == 1 and "staying on the farm" in cap.err
+    assert run_dirs(env) == []
+
+
+@needs_zstd
+def test_ctrl_c_cancels_only_its_own_job_and_deletes_the_folder(env, capsys):
+    other = {"id": "other001", "key": "nesgf-x-a1", "cwd": "/farm/home/chris/nesgf-r1", "state": "running", "exit": None}
+    env["fake"].jobs["other001"] = other
+    env["fake"].cancel_on_wait = True
+    assert env["main"]() == 130
+    assert env["fake"].jobs["job0002"]["state"] == "cancelled"
+    assert other["state"] == "running"
+    assert [c for c in env["fake"].calls if c[0] == "cancel"] == [["cancel", "--wait", "--timeout", "60", "job0002"]]
+    assert run_dirs(env) == []
+
+
+def test_bad_options_are_refused(env):
+    assert env["main"]("--cpus", "17") == 2
+    assert env["main"]("--mem", "lots") == 2
+    assert env["main"]("--repo-root", "relative/tree") == 2
+
+
+def test_the_job_installs_requirements_pins():
+    pins = {l.split("#")[0].strip() for l in (ROOT / "requirements.txt").read_text().splitlines()}
+    assert set(pfb.PIPS) <= pins
+    sh = pfb.job_script()
+    assert "@PIPS@" not in sh and "@FORCE_FAIL_FILE@" not in sh and "@DISC@" not in sh
+    assert (ROOT / pfb.FORCE_FAIL_FILE).is_file()
+    assert "MML_SDL3_HEADLESS=1" in sh and "--repo-root \"$REPO_ROOT\"" in sh
+    assert subprocess.run(["bash", "-n"], input=sh, text=True).returncode == 0
+
+
+def test_the_job_packs_each_trees_syms_ld():
+    # san_test's disc checks (pc-cd, pc-gtelib) run --no-build and read syms.ld beside the program (j520's FAIL)
+    sh = pfb.job_script()
+    pack = next(l for l in sh.splitlines() if "tar -cf" in l)
+    assert "build/pc/syms.ld" in pack and "build/pc-san/syms.ld" in pack
+    assert 'fail "$s not built"' in sh
+
+
+def test_the_job_builds_every_disc_checks_program():
+    # tools/ci_local.sh runs the four disc checks --no-build on the fetched programs (m7-farmfirst3): each check's default --program
+    # must be built by the farm job (DISC_PROGRAMS, which `pc` leaves out, or pc_libgtetest, which `pc` builds)
+    sh = pfb.job_script()
+    assert re.search(r'ninja -f build/pc/build\.ninja -j"\$JOBS" pc ' + re.escape(" ".join(pfb.DISC_PROGRAMS)) + ";", sh)
+    for name in ("cd", "xa", "data", "gtelib"):
+        src = (ROOT / f"tools/pc/{name}_check.py").read_text()
+        prog = re.search(r'add_argument\("--program", default="([^"]+)"', src).group(1)
+        assert "--no-build" in src
+        assert prog in pfb.DISC_PROGRAMS or prog == "build/pc/pc_libgtetest", (name, prog)
+    ninja = (ROOT / "tools/pc/configure_pc.py").read_text()
+    for prog in pfb.DISC_PROGRAMS:
+        assert prog.rsplit("/", 1)[1] in ninja
+
+
+def test_a_lost_mkdir_reply_still_deletes_the_run_folder(env, capsys):
+    env["fake"].mkdir = "lost"
+    assert env["main"]() == 2
+    cap = capsys.readouterr()
+    assert "pc-farm-build: no verdict" in cap.out
+    assert "cannot create the run folder" in cap.err and "the mkdir reply was lost, but the run folder was made: deleted" in cap.err
+    assert run_dirs(env) == []
+    assert not [c for c in env["fake"].calls if c[0] == "run"]
+
+
+def test_ctrl_c_during_the_mkdir_deletes_the_run_folder(env, capsys):
+    env["fake"].mkdir = "cancel"
+    assert env["main"]() == 130
+    assert "the mkdir reply was lost, but the run folder was made: deleted" in capsys.readouterr().err
+    assert run_dirs(env) == []
+
+
+def test_ctrl_c_before_the_mkdir_ran_leaves_nothing(env, capsys):
+    env["runs"].mkdir()
+    env["fake"].mkdir = "cancel-first"
+    assert env["main"]() == 130
+    err = capsys.readouterr().err
+    assert "mkdir reply was lost" not in err and "cleanup" not in err
+    lock = [n for n in run_dirs(env) if n.endswith(".lock")]
+    assert run_dirs(env) == lock and len(lock) == 1 and (env["runs"] / lock[0]).read_text() == "closed\n"     # the tombstone
+    late = next(c for c in env["made"]["rem"].cmds if " && echo made >&9" in c)       # the creation arrives after the cleanup: refused
+    assert subprocess.run(["bash", "-c", late], capture_output=True).returncode != 0
+    assert run_dirs(env) == lock
+
+
+def test_ctrl_c_right_after_the_mkdir_is_an_unresolved_ownership(env, capsys):
+    env["fake"].mkdir, env["fake"].cut_at = "cut", " && echo made >&9"     # the staging folder made, `made` not yet recorded
+    assert env["main"]() != 0
+    err = capsys.readouterr().err
+    assert "ownership unresolved" in err and "cleanup: " in err and "deleted" not in err
+    names = run_dirs(env)
+    assert len(names) == 2 and all(pfb.AUX_RE.match(n) for n in names)                # the stage and its record kept, no run folder
+
+
+def test_ctrl_c_before_the_owner_write_deletes_the_staging_folder(env, capsys):
+    env["fake"].mkdir, env["fake"].cut_at = "cut", " && printf "
+    assert env["main"]() == 130
+    err = capsys.readouterr().err
+    assert "the mkdir reply was lost, but the staging folder was made: deleted" in err and "cleanup" not in err
+    assert run_dirs(env) == []
+
+
+def test_ctrl_c_while_the_creation_still_runs_waits_for_it(env, capsys):
+    env["fake"].mkdir, env["fake"].sleep = "slow", 2
+    try:
+        assert env["main"]() == 130
+        assert env["fake"].proc.wait(timeout=10) == 0                  # it finished its folder before the cleanup looked
+    finally:
+        if env["fake"].proc.poll() is None:
+            os.killpg(env["fake"].proc.pid, signal.SIGKILL)
+    assert "the mkdir reply was lost, but the run folder was made: deleted" in capsys.readouterr().err
+    assert run_dirs(env) == []
+
+
+def test_a_creation_that_outlasts_the_lock_wait_is_a_cleanup_error(env, capsys, monkeypatch):
+    monkeypatch.setattr(pfb.Build, "LOCK_WAIT", 1)
+    env["fake"].mkdir, env["fake"].sleep = "slow", 60
+    try:
+        assert env["main"]() != 0
+    finally:
+        os.killpg(env["fake"].proc.pid, signal.SIGKILL)
+        env["fake"].proc.wait()
+    err = capsys.readouterr().err
+    assert "ownership unresolved: its creation command still held" in err and "cleanup: " in err and "deleted" not in err
+
+
+@needs_zstd
+def test_stale_creation_leftovers_are_swept(env, capsys):
+    env["runs"].mkdir()
+    old = time.time() - (pfb.STALE_MIN + 60) * 60
+    names = {n: env["runs"] / n for n in (".pcb-111111111111-1111111111111111.lock", ".pcb-111111111111-1111111111111111.stage",
+                                          ".pcb-222222222222-2222222222222222.lock", ".pcb-x.lock")}
+    for n, p in names.items():
+        p.mkdir() if n.endswith(".stage") else p.write_text("closed\n")
+        if not n.startswith(".pcb-2"):
+            os.utime(p, (old, old))
+    assert env["main"]() == 0
+    assert "deleted a stale creation leftover" in capsys.readouterr().err
+    assert run_dirs(env) == [".pcb-222222222222-2222222222222222.lock", ".pcb-x.lock"]     # fresh, and not a creation's name
+
+
+# a removal that fails: rm exits non-zero (and does nothing), or rm exits 0 but the path is still there
+RM_FAILS = ["false", "true"]
+LOCK_RM = r"rm -f -- \S*\.pcb-[0-9a-f]{12}-[0-9a-f]{16}\.lock'?"
+
+
+@needs_zstd
+@pytest.mark.parametrize("rm", RM_FAILS)
+def test_a_lock_that_will_not_go_after_a_pass_is_a_cleanup_error(env, capsys, rm):
+    env["fake"].rewrites = [(LOCK_RM, rm)]
+    assert env["main"]() == 2
+    cap = capsys.readouterr()
+    assert "PASS" not in cap.out and "pc-farm-build: no verdict" in cap.out
+    assert re.search(r"lock \S+\.pcb-\S+\.lock still exists after rm -f", cap.err)
+    assert [n for n in run_dirs(env) if n.endswith(".lock")] and not [n for n in run_dirs(env) if n.startswith("pcb-")]
+
+
+@pytest.mark.parametrize("rm", RM_FAILS)
+@pytest.mark.parametrize("mode", ["lost", "cancel"])
+def test_a_lock_that_will_not_go_in_reconcile_is_a_cleanup_error(env, capsys, rm, mode):
+    env["fake"].mkdir = mode
+    env["fake"].rewrites = [(LOCK_RM, rm)]
+    assert env["main"]() == 2                               # Ctrl-C with an unconfirmed cleanup is no clean 130 either
+    cap = capsys.readouterr()
+    assert "pc-farm-build: no verdict" in cap.out and "cancelled (the job is cancelled and its folder deleted)" not in cap.err
+    assert "the run folder was made: deleted" in cap.err                       # the folder itself went
+    assert re.search(r"lock \S+\.pcb-\S+\.lock still exists after rm -f", cap.err)
+    assert "cleanup complete" not in cap.err and "PASS" not in cap.out
+    assert [n for n in run_dirs(env) if n.endswith(".lock")] and not [n for n in run_dirs(env) if n.startswith("pcb-")]
+
+
+@pytest.mark.parametrize("rm", RM_FAILS)
+def test_a_sweep_removal_that_fails_is_never_said_deleted(env, capsys, rm):
+    env["runs"].mkdir()
+    old = time.time() - (pfb.STALE_MIN + 60) * 60
+    aux = env["runs"] / ".pcb-111111111111-1111111111111111.lock"
+    run = env["runs"] / "pcb-111111111111-1111111111111111"
+    aux.write_text("closed\n")
+    run.mkdir()
+    for p in (aux, run):
+        os.utime(p, (old, old))
+    env["fake"].rewrites = [(r"rm -rf -- \S*1111111111111111(\.lock)?'?", rm)]
+    env["main"]()
+    err = capsys.readouterr().err
+    assert "deleted a stale" not in err
+    assert f"cannot delete a stale creation leftover {aux}" in err and f"cannot delete a stale run folder {run}" in err
+    assert aux.exists() and run.exists()
+
+
+@pytest.mark.parametrize("owner", [None, "0123456789abcdef", "feedfacecafebeef"])     # the last: .owner holds the name's own token
+def test_a_name_collision_never_deletes_the_other_folder(env, capsys, monkeypatch, owner):
+    real = pfb.secrets.token_hex
+    monkeypatch.setattr(pfb.secrets, "token_hex", lambda n: "feedfacecafebeef" if n == 8 else real(n))
+    other = env["runs"] / "pcb-000000000000-feedfacecafebeef"
+    other.mkdir(parents=True)
+    (other / "keep.txt").write_text("not ours\n")
+    if owner:
+        (other / pfb.OWNER).write_text(owner + "\n")
+    assert env["main"]() == 2
+    err = capsys.readouterr().err
+    assert "cannot create the run folder" in err and f"kept: it does not hold this run's {pfb.OWNER}" in err
+    assert (other / "keep.txt").read_text() == "not ours\n"
+    assert ((other / pfb.OWNER).read_text() == owner + "\n") if owner else not (other / pfb.OWNER).exists()
+
+
+@needs_zstd
+def test_the_run_folder_holds_this_runs_owner_nonce(env, monkeypatch):
+    seen = []
+    real = pfb.Build.submit
+
+    def submit(self):
+        seen.append(((Path(self.dir) / pfb.OWNER).read_text(), self.nonce, self.token))
+        return real(self)
+    monkeypatch.setattr(pfb.Build, "submit", submit)
+    assert env["main"]() == 0
+    assert len(seen) == 1
+    owner, nonce, token = seen[0]
+    assert owner == nonce + "\n" and re.fullmatch(r"[0-9a-f]{32}", nonce) and token not in nonce
+    assert run_dirs(env) == []
+
+
+@needs_zstd
+def test_the_test_clock_reaches_the_farm_wait_inside_the_window(env, capsys, monkeypatch):
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
+    monkeypatch.setenv("PC_FARM_BUILD_TEST_CLOCK", "3600")
+    monkeypatch.setattr(pfb, "local_build", lambda root, reason: 0)
+    env["fake"].states = ["queued"]
+    assert env["main"]("--local-in-window") == 0
+    assert "pc-farm-build: LOCAL PASS (window + farm wait 2.0h)" in capsys.readouterr().out
+    assert sum(1 for c in env["fake"].calls if c[0] == "status") == 3     # looks at 0, 1 h and 2 h on the injected clock
+    assert env["fake"].jobs["job0001"]["state"] == "cancelled" and run_dirs(env) == []
+
+
+@needs_zstd
+def test_a_window_that_closed_during_the_cleanup_builds_nothing_here(env, capsys, monkeypatch):
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
+    monkeypatch.setenv("PC_FARM_BUILD_TEST_FORCE_FULL", "1")
+    monkeypatch.setattr(pfb, "local_build", lambda root, reason: pytest.fail("built here after the window closed"))
+    cleanup = pfb.Build.cleanup
+
+    def slow_cleanup(self):
+        problems = cleanup(self)
+        monkeypatch.setenv("LOCAL_WINDOW_NOW", OUTSIDE)     # the cleanup ran past the window's end
+        return problems
+
+    monkeypatch.setattr(pfb.Build, "cleanup", slow_cleanup)
+    env["fake"].states = ["queued"]
+    assert env["main"]("--local-in-window") == 2
+    cap = capsys.readouterr()
+    assert "but the window closed before the local build (outside the local window" in cap.err and "no local build" in cap.err
+    assert "pc-farm-build: no verdict (nothing was built here; retry the farm)" in cap.out
+    assert env["fake"].jobs["job0001"]["state"] == "cancelled" and run_dirs(env) == []

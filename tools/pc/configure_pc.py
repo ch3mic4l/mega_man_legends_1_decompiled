@@ -597,10 +597,11 @@ def repo_root_define(root):
     return shlex.quote('-DPC_REPO_ROOT="%s"' % path).replace("$", "$$")
 
 
-def generate(root, build_dir, flags_of, elf, out, sanitize=False):
+def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None):
     """Write the ninja file for the tree `root` into the text stream `out`. `build_dir`: repo-relative (posix);
     `flags_of(rel)`: the unit's preprocessor flags (VERSION_PC form) of a game source; `elf`: the matching build's main
-    ELF (repo-relative). Returns the list of every edge's output, for tests."""
+    ELF (repo-relative); `repo_root`: the root baked into PC_REPO_ROOT (default `root`: a tree built elsewhere, such as
+    the farm's, names the tree its programs will run in). Returns the list of every edge's output, for tests."""
     b = build_dir.rstrip("/")
     ovl_dir = (Path(elf).parent / "ovl").as_posix()       # the matching build's overlay ELFs and payloads
     sdl = SAN_SDL_DIR if sanitize else f"{b}/sdl3"
@@ -709,7 +710,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     gte_objs = objects(gtetest, lambda rel: rt_flags)
     # the output confinement (src/pc/runtime/outpath.c) of pc_xacheck, pc_game's --ramhash and the writer's test in pc_cdtest is bound to
     # this repository, not to the current directory: the root is baked in
-    root_define = repo_root_define(root)
+    root_define = repo_root_define(root if repo_root is None else repo_root)
     gs_objs = objects(gpusoft, lambda rel: rt_flags + [root_define])     # --play-scenes writes VRAM images, so it is confined to build/
     cdt_objs = objects(cdtest, lambda rel: rt_flags + [root_define])
     cdc_objs = objects(cdcheck, lambda rel: rt_flags)
@@ -862,6 +863,8 @@ def main(argv=None):
     ap.add_argument("--build-dir", default=None, help="the PC build tree (default build/pc; build/pc-san with --sanitize)")
     ap.add_argument("--sanitize", action="store_true", help="the ASan+UBSan tree: every object and link instrumented (SDL3 shared with build/pc)")
     ap.add_argument("--elf", default="build/us/main.elf", help="the matching build's main ELF (default build/us/main.elf)")
+    ap.add_argument("--repo-root", default=None, help="the absolute root baked into PC_REPO_ROOT (default this tree): for a "
+                    "build made elsewhere (tools/pc/pc_farm_build.py) whose programs run in that root")
     args = ap.parse_args(argv)
     if args.build_dir is None:
         args.build_dir = SAN_BUILD_DIR if args.sanitize else "build/pc"
@@ -871,7 +874,8 @@ def main(argv=None):
             raise SetupError(f"{args.elf} not found: run `make` first (the PC build reads the matching build's symbol "
                              f"table and unit settings)")
         text = io.StringIO()
-        generate(ROOT, args.build_dir, lambda rel: pc_check.gcc_flags(ROOT, rel), args.elf, text, sanitize=args.sanitize)
+        generate(ROOT, args.build_dir, lambda rel: pc_check.gcc_flags(ROOT, rel), args.elf, text, sanitize=args.sanitize,
+                 repo_root=args.repo_root)
     except (SetupError, pc_check.SetupError) as e:
         print(f"configure_pc: error: {e}", file=sys.stderr)
         return 2
