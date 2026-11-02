@@ -1160,17 +1160,15 @@ void func_80129B7C(StgRec *arg0) {
 }
 
 extern s32 D_800A39F0[];
-#ifdef NON_MATCHING
 /* Copies its owner position and faces the captured camera x/z point.
- * Applies sine/cosine offsets and a vertical drop, then reads signed-frame
- * texture bytes and packs the shade reloaded after the trig calls. */
+ * Applies sine/cosine offsets and a vertical drop, reads both texture bytes
+ * for the signed frame f0F, then packs the gray shade f0B into the code word. */
 void func_80129BD8(void *record) {
     StgFx *rec = record;
     StgRec *owner = (StgRec *)func_80036294((s8)rec->f0C);
     StgPos eye;
     s32 angle;
     s32 offset;
-    s32 frame;
     u32 color;
 
     rec->f1C = owner->f38.x;
@@ -1185,15 +1183,12 @@ void func_80129BD8(void *record) {
     rec->f1E -= 230;
     offset = rcos(angle);
     rec->f20 += (s32)((u32)offset * 60) >> 12;
-    frame = (s8)rec->f0F;
-    rec->f22 = *PS1_P(u8, PS1_A(D_80138D5C) + frame * 2);
-    color = rec->f0B;
-    rec->f18 = 0x2E000000 | (color << 3) * 0x00010101u;
-    rec->f23 = *PS1_P(u8, PS1_A(D_80138D5D) + frame * 2);
+    /* f0F is read once per table byte: the original loads it twice (two lb). */
+    rec->f22 = *PS1_P(u8, PS1_A(D_80138D5C) + rec->f0F * 2);
+    rec->f23 = *PS1_P(u8, PS1_A(D_80138D5D) + rec->f0F * 2);
+    color = rec->f0B << 3;
+    rec->f18 = 0x2E000000 | (color << 16) | (color << 8) | color;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80129BD8);
-#endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_80138DBC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void func_80129D28(StgFx *hdr) {
@@ -1686,12 +1681,19 @@ void func_8012A984(ObjHdr *h) {
     }
 }
 
+/* The signed weighted sum r + g * 0x100 + b * 0x10000 + code * 0x1000000 (mod 2^32). With r, g, b in 0..255 it is a GPU colour
+ * word (channels in the low three bytes, primitive code on top); a negative channel borrows from the bytes above it, so
+ * r = g = b = -1 with code 0x2E gives 0x2DFEFEFF, not 0x2EFFFFFF. */
+static inline s32 Stg_rgb_code_sum(s32 r, s32 g, s32 b, s32 code) {
+    return r + ((u32)g << 8) + ((u32)b << 16) + ((u32)code << 24);
+}
+
 /* Switch on f08. 0: sets bit 1 of kind, adds 1 to f08 and continues into 1. 1: subtracts 2 from f1C when f18 of the record whose address is
- * in f2C is nonzero; decrements f0D, and when its low byte is 0 sets f0D = 0 and adds 1 to f08; sets the word f18 to f0D (signed byte) *
- * 0x10101 + 0x2E000000, adds f0F to f24 and f28 to f1E. 2: calls func_80031988(fx). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+ * in f2C is nonzero; decrements f0D, and when its low byte is 0 sets f0D = 0 and adds 1 to f08; sets the word f18 to the weighted sum of the signed
+ * byte f0D on all three channels with code 0x2E (Stg_rgb_code_sum), adds f0F to f24 and f28 to f1E. 2: calls func_80031988(fx). */
 void func_8012ABE0(StgFx *fx) {
+    s32 shade;
+
     switch (fx->f08) {
     case 0:
         fx->kind |= 2;
@@ -1706,8 +1708,8 @@ void func_8012ABE0(StgFx *fx) {
             fx->f0D = 0;
             fx->f08++;
         }
-        /* d * 0x10101 written as shifts and adds: the plain multiply schedules differently (kept for the match) */
-        fx->f18 = (s32)(*(s8 *)&fx->f0D + ((u32)(s32)*(s8 *)&fx->f0D << 8) + ((u32)(s32)*(s8 *)&fx->f0D << 16) + 0x2E000000);
+        shade = *(s8 *)&fx->f0D;
+        fx->f18 = Stg_rgb_code_sum(shade, shade, shade, 0x2E);
         fx->f24 += fx->f0F;
         fx->f1E += fx->f28;
         return;
@@ -1716,22 +1718,14 @@ void func_8012ABE0(StgFx *fx) {
         return;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012ABE0);
-#endif
 
 /* The per-frame step of a particle emitter (st1a): its tick counter (+0x0B) counts to 8, then it makes one particle (class 1, kind 0x21) at the
  * emitter's position with a random 0..15 offset on x and z, a heading mirrored about 0x40 (0x40 - emitter heading + random 0..14), a random
  * size (0x20..0x80, steps of 0x20) and its own owner pointer (+0x2C), runs the particle step `func_8012ABE0` once for each of the emitter's
  * pending steps (+0x26), clears them and restarts the counter at a random 0..3. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: a plain-C form with the compiler's store order does not match (the f14 store right after the heading store: 6 differing lines); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8012AD08(StgFx *emitter) {
     StgFx *fx; /* the new particle */
     s32 i;
-    s32 zjitter;
-    s32 jitter;
-    s32 base;
 
     emitter->f0B++; /* the emitter's tick counter */
     if (emitter->f0B == 8) {
@@ -1742,21 +1736,15 @@ void func_8012AD08(StgFx *emitter) {
             fx->f3 = 1;
             fx->f06 = emitter->f06;
             fx->f0C = 0;
-            jitter = rand() & 7;
-            /* base and jitter are separate locals: folding the -0x40 into the sum (jitter * 2 + 0x40 - f0D) schedules differently (kept for the match) */
-            base = emitter->f0D - 0x40;
-            fx->f0D = jitter * 2 - base;
+            fx->f0D = (rand() & 7) * 2 - (u8)(emitter->f0D - 0x40); /* the emitter heading turned back a quarter (u8 angle) */
             fx->f1C = emitter->f1C + (rand() & 0xF);
             fx->f1E = emitter->f1E;
-            zjitter = rand() & 0xF;
-            /* the rand result is held in a local and f14 is stored after f20: the original's order (kept for the match) */
-            fx->f20 = emitter->f20 + zjitter;
+            fx->f20 = emitter->f20 + (rand() & 0xF);
             fx->f14 = 0x3D48004E;
             fx->f22 = ((rand() & 3) << 5) + 0x20;
             fx->f23 = 0;
-            fx->f24 = (s8)emitter->f0E;
+            fx->f24 = (s8)emitter->f0E; /* sign-extended byte: without (s8), 2 differing lines (344 -> 336 B) */
             fx->f0F = emitter->f0F;
-            /* f28 is copied before f2C: with the other order the f2C store moves up beside the f0F copy (kept for the match) */
             fx->f28 = emitter->f28;
             fx->f2C = PS1_A(emitter);
             for (i = 0; i < (s32)emitter->f26; i++) {
@@ -1767,9 +1755,6 @@ void func_8012AD08(StgFx *emitter) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012AD08);
-#endif
 
 /* One texture rectangle of the table D_801393C0 (index: the effect record's byte 0x0C): top-left u, v and the width and height. */
 typedef struct {

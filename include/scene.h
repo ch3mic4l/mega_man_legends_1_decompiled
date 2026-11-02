@@ -2,6 +2,7 @@
 #define SCENE_H
 
 #include "common.h"
+#include "ps1ptr.h"
 
 /* Main's scene control (src/main/game_80017618.c). Shared by the definitions and every caller, so that all see the one type. */
 
@@ -53,5 +54,22 @@ extern s8 D_800C1B61[];
 /* Game_work +0x54 (D_800C1B64): the row index sent to func_800425FC and written by the save loader and the new-game set-up; a signed byte, one declaration for every
  * unit (an unsized array: outside the gp window, `[]` keeps absolute addressing at -G32; the -G0 unit game_80063058.c reads it signed with lb). */
 extern s8 D_800C1B64[];
+
+/* A typed view of the scene record (Scene_work, the overlays' `extern u8 D_800C4C48[]`), for code that reads several of its fields through one
+ * pointer: f04 is the state word (D_800C4C4C), f08 / f09 the two bytes at D_800C4C50 / D_800C4C51, f10 the scene counter word, f1C and f24
+ * words the stage triggers read (f24: the address of an object). Main keeps its scalar declarations above; the record is longer than this. */
+typedef struct {
+    u8 pad00[4];
+    s32 f04;
+    u8 f08;
+    u8 f09;
+    u8 pad0A[6];
+    s32 f10;
+    u8 pad14[8];
+    s32 f1C;
+    u8 pad20[4];
+    u32 f24; /* C1: a PS1 address, followed with PS1_P */
+} SceneRec;
+PS1_LAYOUT(SceneRec, 0x28);
 
 #endif

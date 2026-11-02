@@ -475,38 +475,37 @@ void func_80102064(ObjHdr *h) {
     PS1_FN(StgFn3, D_801102E0[idx])(arg0, temp_a1, temp_a2);
 }
 
-void func_801021D4(StgRec *arg0, s32 arg1, s32 arg2);
-/* FUNCTIONAL: 17 lines off (the asm leaves a1/a2 unset for the last call; the C passes 0, 0). Test: st0e_func_80102104. */
-#ifdef NON_MATCHING
-void func_80102104(StgRec *arg0, s32 arg1, s32 arg2) {
-    s32 t;
+/* Declared without a prototype: func_80102104 passes only the record, as the asm does (a1/a2 are left as they are), and func_801021D4
+ * never reads arg1 or arg2 (user ruling 2026-11-01). */
+void func_801021D4();
+/* Sets up a stage 0e actor: clears its motion words, gives it the hit points of its kind record (byte +8 of D_80098844[f02]), the
+ * colour 0x4210 and the address D_801102C8 (in f78 and f10), starts animation 0, then runs its per-frame handler func_801021D4 once. */
+void func_80102104(StgRec *actor, s32 arg1, s32 arg2) {
+    s32 hit_points;
 
-    arg0->f54 = 0;
-    arg0->f58 = 0;
-    arg0->f00 |= 2;
-    func_8002F9C4((u8 *)arg0, NULL);
-    arg0->f158 = 0x02000200;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
-    t = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8];
-    arg0->f15E = 0x4210;
-    arg0->f08 = 1;
-    arg0->f74 = 1;
-    arg0->f78 = PS1_A(D_801102C8);
-    arg0->f10 = PS1_A(D_801102C8);
-    arg0->fAC = 0;
-    arg0->f6E = t;
-    arg0->fB0 = t;
-    arg0->fB2 = t;
-    func_800322A8((u8 *)arg0, 0, 0);
-    arg0->f46 = 0;
-    arg0->f44 = 0;
-    arg0->f48 = 0;
-    arg0->f4E = 0x30;
-    func_801021D4(arg0, 0, 0);
+    actor->f54 = 0;
+    actor->f58 = 0;
+    actor->f00 |= 2;
+    func_8002F9C4((u8 *)actor, NULL);
+    actor->f158 = 0x02000200;
+    *(u32 *)((u8 *)actor + 0x15C) = 0x200; /* PS1-layout */
+    hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8];
+    actor->f08 = 1;
+    actor->f15E = 0x4210;
+    actor->f74 = 1;
+    actor->f78 = PS1_A(D_801102C8);
+    actor->f10 = PS1_A(D_801102C8);
+    actor->fAC = 0;
+    actor->f6E = hit_points;
+    actor->fB0 = hit_points;
+    actor->fB2 = hit_points;
+    func_800322A8((u8 *)actor, 0, 0);
+    actor->f46 = 0;
+    actor->f44 = 0;
+    actor->f48 = 0;
+    actor->f4E = 0x30;
+    func_801021D4(actor);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80102104);
-#endif
 
 /* Per-frame handler. When pos.x is above 0: a record from func_80031618() gets flag = 5, kind = 0x80, f3 = 0x40 and the 8 bytes at f180[1]; func_8010D9F8(0, 1, 2, f180 + 1), (0, 2, 2, ...) and (0, 3, 4, ...);
  * a record from func_80031518() gets flag = 1, kind = 0x2A, byte 3 = 1, the 8 bytes at 0x14 and byte 0x0C = 3; func_80052528(arg0); f08 = 2; returns.
@@ -1841,49 +1840,44 @@ void func_80104DF8(StgRec *arg0) {
     func_801056B8(arg0);
 }
 
-void func_80104F10(StgRec *arg0);
-#ifdef NON_MATCHING
-/* FUNCTIONAL: device-free form of the fix->fix2 block copy; 20 lines off (register order of the f80 test). */
-void func_80104F10(StgRec *arg0) {
-    u8 temp_a1;
-    u8 *temp_s1;
+/* The per-frame step of a stage 0e object (the twin of st05 func_8010C37C): saves the motion block,
+ * ends the object (state 2) when its word f80 passes 0x5F5E0F (6,249,999) unless flag 0x80 holds, else runs the
+ * chase step func_8003648C on the record at +0x348 into the word +0x358 after it, the handler D_801103B0[f09], the animation step
+ * and the effect calls. Which object it is is not known. */
+void func_80104F10(StgRec *obj) {
+    u8 anim; /* u8, not u32/s32: an int-wide local costs 1 differing line */
+    StgChase348 *chase; /* the chase record and its result word (D7: a typed sub-record, two field uses) */
 
-    *(Bytes8 *)((u8 *)arg0 + 0x2C) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
-    ((StgMove *)arg0)->fix2.x = ((StgMove *)arg0)->fix.x;
-    ((StgMove *)arg0)->fix2.y = ((StgMove *)arg0)->fix.y;
-    ((StgMove *)arg0)->fix2.z = ((StgMove *)arg0)->fix.z;
-    arg0->f40 = arg0->f28;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    temp_s1 = (u8 *)arg0 + 0x348; /* PS1-layout */
-    arg0->fAD = arg0->fAC;
-    arg0->f15E = 0x4210;
-    if (((u32)arg0->f80 > 0x5F5E0FU) && !(arg0->f06 & 0x80)) {
-        arg0->f08 = 2;
-        arg0->f09 = 0;
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    chase = (StgChase348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    obj->fAD = obj->fAC;
+    obj->f15E = 0x4210;
+    if (((u32)obj->f80 > 0x5F5E0FU) && !(obj->f06 & 0x80)) {
+        obj->f08 = 2;
+        obj->f09 = 0;
         return;
     }
-    func_801050A0(arg0);
-    *(s32 *)(temp_s1 + 0x10) = func_8003648C(temp_s1, (u8 *)arg0); /* PS1-layout */
-    PS1_FN(StgFn, D_801103B0[arg0->f09])(arg0);
-    if (arg0->f08 != 2) {
-        temp_a1 = arg0->fAC;
-        if (temp_a1 != arg0->fAD) {
-            func_800322A8((u8 *)arg0, temp_a1, 0);
+    func_801050A0(obj);
+    chase->hit = func_8003648C(chase->chase, (u8 *)obj);
+    PS1_FN(StgFn, D_801103B0[obj->f09])(obj);
+    if (obj->f08 != 2) {
+        anim = obj->fAC;
+        if (anim != obj->fAD) {
+            func_800322A8((u8 *)obj, anim, 0);
         } else {
-            func_80032488(arg0);
+            func_80032488(obj);
         }
-        func_80105148(arg0);
-        if (arg0->f6E != 0) {
-            func_801051B0(arg0);
+        func_80105148(obj);
+        if (obj->f6E != 0) {
+            func_801051B0(obj);
         }
-        if (arg0->f00 & 2) {
-            func_8002C8CC((u8 *)arg0, 0x40, 0x200, 0);
+        if (obj->f00 & 2) {
+            func_8002C8CC((u8 *)obj, 0x40, 0x200, 0);
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80104F10);
-#endif
 
 /* When f6E is non-zero and the word at 0x368 has any of mask 0x38000000 and its low 24 bits d are non-zero: f6E -= d; func_8001A050(0xA0, &pos); f15E = 0x7FFF.
  * When f6E is then 0 or below: f46 = -0x280, f4E = 0x40, fAC = 4, f6E = 0, f44 = 0, f74 = 1, f09 = 4, state = 0. */

@@ -143,7 +143,6 @@ void func_8011CAB4(StgRec *arg0) {
     }
 }
 
-#ifdef NON_MATCHING
 /* PS1-layout: decision mode and the four most recent choices at actor +0x440. */
 typedef struct {
     u8 pad0[0x9E];
@@ -165,12 +164,26 @@ void func_8011CB80(StgRec *record) {
     switch(history->mode) {
     case 0:
         choice=rand()&15;
-        history->choice=choice<8?2:3; record->f09=history->choice;
-        record->state=0; record->f0B=0;
-        if(record->f6E<record->fB0/2) history->mode=2; else history->mode=1;
+        if(choice<8) {
+            history->choice=2;
+            record->f09=2;
+            record->state=0;
+            record->f0B=0;
+        }
+        else {
+            history->choice=3;
+            record->f09=3;
+            record->state=0;
+            record->f0B=0;
+        }
+        if(record->f6E<record->fB0/2) history->mode=2;
+        else history->mode=1;
         break;
     case 1:
-        do {
+    /* NEEDED: goto retry loops. As do/while, for or while loops gcc 2.7.2 hoists the state constants into s3/s4
+     * (40 differing lines, 724 B vs 716 B); the target reloads them inside the loop, as a goto loop compiles. */
+    retry1:
+        {
             choice=rand()&15;
             if(choice<2) {
                 history->choice=2;
@@ -204,10 +217,12 @@ void func_8011CB80(StgRec *record) {
             }
             if(history->previous!=history->choice || history->previous2!=history->previous) break;
             attempts++;
-        } while(attempts<16);
+            if(attempts<16) goto retry1;
+        }
         break;
     case 2:
-        do {
+    retry2:
+        {
             choice=rand()&15;
             if(choice<3) {
                 history->choice=2;
@@ -240,13 +255,11 @@ void func_8011CB80(StgRec *record) {
             }
             if(history->previous!=history->choice || history->previous2!=history->previous) break;
             attempts++;
-        } while(attempts<16);
+            if(attempts<16) goto retry2;
+        }
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011CB80);
-#endif
 
 s32 func_8011E9E8(StgPos *);
 extern s8 D_80132F10[];

@@ -499,6 +499,22 @@ typedef struct {
 } StgSubTail;
 STATIC_ASSERT(sizeof(StgSubTail) == 0x20, stgsubtail_size);
 
+/* The two words over StgRec f35C/f35E and f360/f362 (0x35C and 0x360) as st09 func_80105870 clears them with word stores (sw 0x35C, sw 0x360):
+ * reach them as ((StgWords35C *)((u8 *)r + 0x35C))->w0 and ->w4, tagged PS1-layout (a cast of &r->f35C reads past that s16). */
+typedef struct {
+    u32 w0;         /* 0x00 (StgRec 0x35C: f35C, f35E) */
+    u32 w4;         /* 0x04 (StgRec 0x360: f360, f362) */
+} StgWords35C;
+PS1_LAYOUT(StgWords35C, 8);
+
+/* The record tail from +0x348 as st0e func_80104F10 uses it: the 0x10-byte chase record that func_8003648C (func_800364B0) advances, then the
+ * word at 0x358 that keeps the step's result (PS1-layout: offsets from 0x348; reach it as (StgChase348 *)((u8 *)r + 0x348)). */
+typedef struct {
+    u8 chase[0x10]; /* 0x00 (StgRec 0x348..0x357), the chase record */
+    s32 hit;        /* 0x10 (StgRec 0x358), func_8003648C's result */
+} StgChase348;
+PS1_LAYOUT(StgChase348, 0x14);
+
 /* StgSubTail extended through the 8-byte bearing record at +0x1C that func_80031F84 reads (PS1-layout; st0c and st10 use it). */
 typedef struct {
     u8 pad0[0x8];
