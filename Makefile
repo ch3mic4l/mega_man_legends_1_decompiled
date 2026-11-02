@@ -333,17 +333,17 @@ pc-test-quick: pc
 	build/pc/pc_cardtest
 
 # the function tests on the compute farm (docs/commands.md, "make pc-test-farm"): the same runtime programs and pc_cardtest here, pc_functest's functions in
-# jobs on the farm (tools/pc/functest_farm.py, the same verdict rules); a full farm (--local-if-full) runs them here, the line says LOCAL; a farm failure
-# (exit 2) falls back to make pc-test or tools/ci_remote.sh
+# jobs on the farm (tools/pc/functest_farm.py, the same verdict rules); --local-in-window runs them here only inside the local window (tools/local_window.py)
+# and only when the farm is unreachable or its wait is over 2 h, the line says LOCAL and why; outside the window a farm failure (exit 2) means retry the farm
 pc-test-farm: pc
 	$(PC_RUNTIME_TESTS)
-	nice -n 19 $(PYTHON) tools/pc/functest_farm.py --local-if-full
+	nice -n 19 $(PYTHON) tools/pc/functest_farm.py --local-in-window
 	build/pc/pc_cardtest
 
 # the quick tier on the farm (docs/commands.md, "make pc-test-quick-farm"): pc-test-quick's selection (functest_select.py), its functions in farm jobs
 pc-test-quick-farm: pc
 	$(PC_RUNTIME_TESTS)
-	nice -n 19 $(PYTHON) tools/pc/functest_farm.py --quick --local-if-full
+	nice -n 19 $(PYTHON) tools/pc/functest_farm.py --quick --local-in-window
 	build/pc/pc_cardtest
 
 # the ASan+UBSan tree (docs/pc-port.md, "Sanitizers"): every PC object and link instrumented, SDL3 shared with build/pc; never part of make,
@@ -357,7 +357,7 @@ pc-san-test: pc-san
 
 # pc-san-test with pc_functest's functions on the compute farm (the rest, the negative controls and the disc checks included, runs here)
 pc-san-test-farm: pc-san
-	$(PYTHON) tools/pc/san_test.py --functest-farm --functest-local-if-full
+	$(PYTHON) tools/pc/san_test.py --functest-farm --functest-local-in-window
 
 # the software GPU's VRAM against PCSX-Redux's, scene by scene (docs/pc-redux.md, "Comparing with PCSX-Redux"): needs make redux;
 # builds only the scene exporter (no SDL3); never part of make, make check, make pc-test or tools/ci_local.sh

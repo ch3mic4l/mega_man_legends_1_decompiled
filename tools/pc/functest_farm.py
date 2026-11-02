@@ -4,7 +4,7 @@ The same verdict as `functest_par.py`, computed from per-function result files t
 
   .venv/bin/python tools/pc/functest_farm.py [--san] [--binary PATH] [--times FILE] [--timeout S] [--list-timeout S] [--deadline S]
                                              [--min-job S] [--mem SIZE] [--scale X] [--remote USER@HOST] [-v]
-                                             [--quick [--since REF] [--slow-over S]] [--local-if-full [--full-wait S]]
+                                             [--quick [--since REF] [--slow-over S]] [--local-in-window [--farm-wait S]]
   .venv/bin/python tools/pc/functest_farm.py --gc N [--remote USER@HOST]
 
 Flow. `BINARY --list` runs here. The binary goes to the farm's data share once, content-addressed: `<data dir>/functest/pc_functest-<plain|san>-<sha256>`
@@ -28,10 +28,13 @@ failed: ...` (the prefix can never be mistaken for a local run's `pc-functest: P
 
 `--quick` (`make pc-test-quick-farm`): functest_par.py's quick tier, its own code (`quick_names`, functest_select.py), from the local times file; the line says
 `pc-functest FARM QUICK: PASS (N checks, M of L functions; K skipped, full run: make pc-test-farm; ...)`. The farm times file is merged, never replaced, after it.
-`--local-if-full` (the Makefile's `-farm` targets): before anything is uploaded, `farm nodes` (the nodes whose USERS take this user, with --where and --avx2) and the
-quota left; fewer than 4 free CPUs, or all of the run's jobs still queued after `--full-wait` (300 s), and this run's jobs are cancelled and the same functions run
-here (functest_par's runner, nice 19, at most 8 jobs) after `functest_farm: farm full (...), running locally -j N`; that line says `pc-functest LOCAL: ...` or
-`pc-functest LOCAL QUICK: ...`. An unreachable farm, or an unreadable `farm nodes`, is still exit 2.
+`--local-in-window` (the Makefile's `-farm` targets; user 2026-11-01): the functions may run here only inside the local window (tools/local_window.py: every day
+23:00-24:00, Mon-Fri 00:00-06:00, Sat-Sun 00:00-07:00) and only when the farm is unreachable (a `true` over the ssh, before anything is uploaded) or this run's
+jobs are all still queued `--farm-wait` (7200 s) after the submit (the observed wait: `farm nodes`/`farm ls` give no honest wait estimate). Then this run's jobs are
+cancelled and the functions run here (functest_par's runner, nice 19, at most 8 jobs) after `functest_farm: local window (REASON), running locally -j N`; the line
+says `pc-functest LOCAL: ...; REASON)` or `pc-functest LOCAL QUICK: ...`, REASON `window + farm wait Nh` or `window + farm unreachable`. Outside the window it
+never runs here: an unreachable farm is exit 2 and a long wait goes on waiting (until --deadline). FUNCTEST_FARM_FORCE_FULL=1 (tests, proofs) takes the jobs as
+queued for the whole --farm-wait; $LOCAL_WINDOW_NOW sets the window's clock.
 
 Cleanup on every exit path (success, FAIL, error, Ctrl-C/SIGTERM): this run's active jobs are cancelled (`farm cancel --wait --timeout 60 ID`, only ids found in
 the records), the run folder is deleted and checked to be gone, the upload's temporary file is removed. A run killed with -9 leaves its folder (no game data in
@@ -47,7 +50,7 @@ batch that ran it (`farm ls --json` has the job's `node`), and a function with n
 used (ssh fails, no `data_root`) the run says so and goes on with `nfs`. The node's run folder is removed on every exit path like the NFS one.
 
 Exit 0 PASS, 1 FAIL (a function failed), 2 setup or farm error (no binary, farm unreachable, rejected submit, a function without a result after the one retry, a
-deadline, cleanup that could not be confirmed (also after an interrupt); fall back to `make pc-test` or `tools/ci_remote.sh --steps pc-test,pc-san-test`), 130 cancelled with the cleanup confirmed.
+deadline, cleanup that could not be confirmed (also after an interrupt); retry the farm: a local suite only inside the local window, docs/lane-rules.md "Farm first"), 130 cancelled with the cleanup confirmed.
 """
 import argparse
 import hashlib
@@ -70,12 +73,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import functest_par as fp  # noqa: E402
+sys.path.insert(0, str(ROOT / "tools"))
+import local_window  # noqa: E402
 
 REMOTE = os.environ.get("FARM_REMOTE", "chris@chris")
 DATA_DIR = "/farm/data/chris/mml"
 RUNS_DIR = "/farm/home/chris/ftruns"   # NOT under .../mml: a job whose cwd is /farm/home/chris/mml (permjob.sh) landed on the node when its copy held an `mml/` folder (2026-10-24)
 KEY_PREFIX = "mml-ft-"
-QUOTA_CPUS = 32                     # the user's quota on the farm
 MAX_JOBS = 48
 MIN_JOB = 30.0                      # seconds of estimated work per job, at least (the farm guide: about 30 s: a job costs ~1 s to start)
 SCALE = 0.03                        # first run: the local (load-inflated) seconds times this (measured 2026-10-23: 0.0125 plain, 0.027 sanitized)
@@ -84,8 +88,7 @@ TIMEOUT = 1800.0
 DEADLINE = 14400.0                  # 4 h: a deadline is for a hung farm, not a busy one (user 2026-10-24: longer runs are fine); a crowded farm with dl360 doing a share has taken 1900 s
 DL360_SLOWDOWN = 3                 # dl360 runs a function 2-3x slower per core than the Ryzen machines: the estimate in -t is multiplied by this unless --avx2
 WAIT_SECS = 300
-MIN_FREE_CPUS = 4                   # --local-if-full: fewer free cores than this for this user (the nodes that take its jobs, within its quota) = the farm is full
-FULL_WAIT = 300.0                   # --local-if-full: all of the run's jobs still queued after this many seconds = the farm is full
+FARM_WAIT = 7200.0                  # --local-in-window: all of the run's jobs still queued after this many seconds = the farm wait is over 2 h (user 2026-11-01)
 QUEUED_POLL = 15.0                  # seconds between two looks at the queued jobs
 LOCAL_JOBS = 8                      # the local fallback's processes at once (at nice 19)
 STALE_RUN_SECS = 12 * 3600
@@ -135,50 +138,16 @@ class Cancelled(Exception):
 
 
 class FarmFull(Exception):
-    """--local-if-full: the farm cannot start this run's jobs now (the run's jobs are cancelled and the functions run here)."""
+    """--local-in-window: inside the local window, the farm is unreachable or its wait is over --farm-wait (the run's jobs are cancelled and the functions
+    run here). The message is the LOCAL line's reason."""
 
 
-def parse_nodes(text):
-    """`farm nodes`'s table -> [{column: value}] (NODE, CPU, AVX2, DATA, MODE, USERS, ORDER, FREE CPU, FREE MEM, RUNNING), cut at the header's column
-    offsets (the CPU column holds spaces); the rows end at the first line that is not one (prose follows the table). Raises ValueError without a table."""
-    lines = text.splitlines()
-    head = next((i for i, l in enumerate(lines) if l.startswith("NODE") and "FREE CPU" in l and "USERS" in l), None)
-    if head is None:
-        raise ValueError("no NODE ... USERS ... FREE CPU header")
-    cols = ("NODE", "CPU", "AVX2", "DATA", "MODE", "USERS", "ORDER", "FREE CPU", "FREE MEM", "RUNNING")
-    h = lines[head]
-    at = []
-    for c in cols:
-        i = h.find(c, at[-1] + 1 if at else 0)
-        if i < 0:
-            raise ValueError(f"no {c} column")
-        at.append(i)
-    rows = []
-    for l in lines[head + 1:]:
-        if not l.strip():
-            break
-        row = {c: l[b:e].strip() for c, b, e in zip(cols, at, at[1:] + [len(l)])}
-        if not re.match(r"^\d+/\d+$", row["FREE CPU"]) or not row["NODE"]:
-            break
-        rows.append(row)
-    if not rows:
-        raise ValueError("no node rows")
-    return rows
-
-
-def free_cpus(rows, user, where, avx2, node_name):
-    """Free cores this run could use: the FREE CPU of the nodes whose USERS take `user` (`all` or a list naming it), only MODE nfs for --where nfs,
-    only `node_name` for --where local, only AVX2 yes with --avx2. -> (cores, the nodes counted)."""
-    total, used = 0, []
-    for r in rows:
-        users = [u.strip() for u in r["USERS"].split(",")]
-        if "all" not in users and user not in users:
-            continue
-        if where == "nfs" and r["MODE"] != "nfs" or where == "local" and r["NODE"] != node_name or avx2 and r["AVX2"] != "yes":
-            continue
-        total += int(r["FREE CPU"].split("/")[0])
-        used.append(r["NODE"])
-    return total, used
+def window():
+    """-> (inside, reason) of tools/local_window.py, its clock $LOCAL_WINDOW_NOW when set. A bad $LOCAL_WINDOW_NOW is a setup error."""
+    try:
+        return local_window.in_window(local_window.from_env_or(None))
+    except ValueError as e:
+        raise FarmError(f"LOCAL_WINDOW_NOW: {e}") from e
 
 
 def q(s):
@@ -703,9 +672,9 @@ class Run:
         a, rem = self.a, self.rem
         t0 = time.monotonic()
         deadline_at = t0 + a.deadline
+        if getattr(a, "local_in_window", False):
+            self.check_reachable()
         self.setup_node()
-        if getattr(a, "local_if_full", False):
-            self.check_capacity()
         self.ensure_binary()
         self.expire_stale()
         batches = plan(self.names, self.est, a.min_job, a.max_jobs)
@@ -717,8 +686,8 @@ class Run:
         group, jobs = self.submit(ids, mem, tsecs, 1)
         njobs = len(batches)
         self.say(f"{len(batches)} job(s) submitted (group {group}), {mem} each, -t {tsecs}s; waiting")
-        if getattr(a, "local_if_full", False):
-            self.wait_started(len(batches))
+        if getattr(a, "local_in_window", False):
+            self.wait_started(len(batches), deadline_at)
         self.wait(group, jobs.values(), deadline_at)
         results = self.fetch()
         missing = [n for n in self.names if judge(results.get(n), a.timeout, self.fail_on) is None]
@@ -737,47 +706,50 @@ class Run:
         self.report_nodes(self.rem.records(self.cwd, self.prefix))
         return self.finish(results, njobs, time.monotonic() - t0)
 
-    def check_capacity(self):
-        """--local-if-full, before anything is uploaded: the free cores this run could use (`farm nodes`: the nodes that take this user's jobs, with this
-        run's --where and --avx2), at most the quota left (QUOTA_CPUS less the cores of this user's active jobs, `farm ls --json --active`, every project).
-        Fewer than MIN_FREE_CPUS raises FarmFull; an unreadable answer is a farm error (exit 2), never a reason to run here. FUNCTEST_FARM_FORCE_FULL=1 (tests,
-        the proof run) says full without asking."""
-        if os.environ.get("FUNCTEST_FARM_FORCE_FULL") == "1":
-            raise FarmFull("FUNCTEST_FARM_FORCE_FULL=1")
-        a = self.a
-        rc, out, err = self.rem.text("farm nodes")
-        if rc != 0:
-            raise FarmError(f"`farm nodes` failed (exit {rc}): {(err or out).strip()[:200]}")
-        try:
-            rows = parse_nodes(out)
-        except ValueError as e:
-            raise FarmError(f"`farm nodes` gave an unreadable table: {e}") from e
-        user = a.remote.split("@")[0] if "@" in a.remote else os.environ.get("USER", "")
-        free, nodes = free_cpus(rows, user, self.where, a.avx2, a.node_name)
-        rc, out, err = self.rem.text("farm ls --json --active")
-        if rc != 0:
-            raise FarmError(f"`farm ls --json --active` failed (exit {rc}): {(err or out).strip()[:200]}")
-        try:
-            busy = sum(int(r.get("cpus") or 1) for r in json.loads(out))
-        except (ValueError, TypeError, AttributeError) as e:
-            raise FarmError(f"`farm ls --json --active` gave unparsable output: {e}") from e
-        left = max(0, QUOTA_CPUS - busy)
-        why = f"{free} free CPU(s) on {', '.join(nodes) or 'no node'} for --where {self.where}, {left} of the {QUOTA_CPUS}-core quota left"
-        if min(free, left) < MIN_FREE_CPUS:
-            raise FarmFull(f"{why}; fewer than {MIN_FREE_CPUS}")
-        self.say(f"capacity: {why}")
+    def check_reachable(self):
+        """--local-in-window, before anything is uploaded: one `true` over the farm's ssh. No answer inside the local window raises FarmFull (the functions run
+        here); outside it, a farm error (exit 2: no local run)."""
+        rc, out, err = self.rem.text("true")
+        if rc == 0:
+            return
+        what = f"farm unreachable (exit {rc}: {(err or out).strip()[:160]})"
+        inside, reason = window()
+        if inside:
+            raise FarmFull("window + farm unreachable")
+        raise FarmError(f"{what}; {reason}: no local run, retry the farm")
 
-    def wait_started(self, njobs):
-        """--local-if-full, after the submit: wait until one of this run's jobs left the queue; all still `queued` after --full-wait seconds raises FarmFull
-        (main cancels them through the cleanup and runs the functions here)."""
+    def wait_started(self, njobs, deadline_at):
+        """--local-in-window, after the submit: wait until one of this run's jobs left the queue. All still `queued` after --farm-wait seconds raises FarmFull
+        inside the local window (main cancels them through the cleanup and runs the functions here); outside it the run says so once and goes on waiting,
+        the window looked at again on every poll, until one starts or the deadline (wait() then reports it). FUNCTEST_FARM_FORCE_FULL=1 takes the jobs as
+        queued for the whole --farm-wait (the forced path of the tests and the proof runs)."""
         t0 = time.monotonic()
+        forced = os.environ.get("FUNCTEST_FARM_FORCE_FULL") == "1"
+        fast = bool(os.environ.get("FUNCTEST_FARM_FAST"))
+        said = False
         while True:
-            recs = self.rem.records(self.cwd, self.prefix)
-            if any(r.get("state") != "queued" for r in recs):
+            waited = time.monotonic() - t0
+            if forced:
+                waited = max(waited, self.a.farm_wait)
+            else:
+                recs = self.rem.records(self.cwd, self.prefix)
+                if any(r.get("state") != "queued" for r in recs):
+                    return
+            if waited >= self.a.farm_wait:
+                hours = f"{waited / 3600:.1f}h"
+                tag = " (forced: FUNCTEST_FARM_FORCE_FULL=1)" if forced else ""
+                inside, reason = window()
+                if inside:
+                    raise FarmFull(f"window + farm wait {hours}{tag}")
+                if not said:
+                    self.say(f"all {njobs} job(s) queued for {hours}{tag}, but {reason}: staying on the farm")
+                    said = True
+                if forced:
+                    return
+            if time.monotonic() >= deadline_at:
                 return
-            if time.monotonic() - t0 >= self.a.full_wait:
-                raise FarmFull(f"all {njobs} job(s) still queued after {self.a.full_wait:g} s")
-            time.sleep(0 if os.environ.get("FUNCTEST_FARM_FAST") else min(QUEUED_POLL, max(0.0, self.a.full_wait - (time.monotonic() - t0)) + 0.1))
+            left = self.a.farm_wait - waited
+            time.sleep(0 if fast else min(QUEUED_POLL, left + 0.1) if left > 0 else QUEUED_POLL)
 
     def setup_node(self):
         """`any` and `local` use the node's own copy of the files: find its paths. A node that cannot be used: `any` says so and goes on with `nfs`, `local` fails."""
@@ -992,18 +964,19 @@ def parse(argv):
                     "sources changed since --since plus every function under --slow-over seconds in the local times file; the line says FARM QUICK and the skipped count")
     ap.add_argument("--since", default=None, metavar="REF", help="with --quick: the git ref to compare with (default: the merge base with master)")
     ap.add_argument("--slow-over", type=float, default=fp.SLOW_OVER, metavar="S", help="with --quick: skip unchanged functions slower than S seconds (default %(default)s)")
-    ap.add_argument("--local-if-full", action="store_true", help=f"when the farm cannot take the run (fewer than {MIN_FREE_CPUS} free CPUs for this user, read from `farm nodes` "
-                    "and the quota, or all of the run's jobs still queued after --full-wait), cancel this run's jobs and run the same functions here with functest_par "
-                    f"(nice 19, at most {LOCAL_JOBS} jobs); the line then says LOCAL. An unreachable farm is still exit 2. FUNCTEST_FARM_FORCE_FULL=1 forces it (tests)")
-    ap.add_argument("--full-wait", type=float, default=FULL_WAIT, metavar="S", help="with --local-if-full: seconds all jobs may stay queued (default %(default)s)")
+    ap.add_argument("--local-in-window", action="store_true", help="inside the local window (tools/local_window.py) only, when the farm is unreachable or all "
+                    "of the run's jobs are still queued after --farm-wait: cancel this run's jobs and run the same functions here with functest_par (nice 19, at most "
+                    f"{LOCAL_JOBS} jobs); the line then says LOCAL and the reason. Outside the window never: exit 2, or wait on. FUNCTEST_FARM_FORCE_FULL=1 forces the "
+                    "wait (tests); $LOCAL_WINDOW_NOW sets the window's clock")
+    ap.add_argument("--farm-wait", type=float, default=FARM_WAIT, metavar="S", help="with --local-in-window: seconds all jobs may stay queued (default %(default)s)")
     ap.add_argument("-v", "--verbose", action="store_true", help="print every function's output, not only a failure's")
     a = ap.parse_args(argv)
     if (a.since is not None or a.slow_over != fp.SLOW_OVER) and not a.quick:
         ap.error("--since and --slow-over need --quick")
-    if a.full_wait != FULL_WAIT and not a.local_if_full:
-        ap.error("--full-wait needs --local-if-full")
-    if a.slow_over < 0 or a.full_wait < 0:
-        ap.error("--slow-over and --full-wait must not be negative")
+    if a.farm_wait != FARM_WAIT and not a.local_in_window:
+        ap.error("--farm-wait needs --local-in-window")
+    if a.slow_over < 0 or a.farm_wait < 0:
+        ap.error("--slow-over and --farm-wait must not be negative")
     for opt in ("remote", "node_host"):
         if not HOST_RE.match(getattr(a, opt)):
             ap.error(f"--{opt.replace('_', '-')} {getattr(a, opt)[:40]!r}: expected user@host")
@@ -1025,10 +998,10 @@ def parse(argv):
 
 
 def run_local(a, names, binary, mem, quick, fail_on, san_env, full, why):
-    """--local-if-full when the farm cannot take the run: functest_par's runner on this machine (it nices each child to 19), at most LOCAL_JOBS jobs,
-    its times file beside the binary; (exit code, line), the line's label LOCAL instead of FARM."""
+    """--local-in-window, inside the window, when the farm cannot give a verdict in time: functest_par's runner on this machine (it nices each child to 19),
+    at most LOCAL_JOBS jobs, its times file beside the binary; (exit code, line), the line's label LOCAL instead of FARM and `why` added in its parentheses."""
     jobs = min(LOCAL_JOBS, fp.clamp_jobs(LOCAL_JOBS))
-    print(f"functest_farm: farm full ({why}), running locally -j {jobs}", file=sys.stderr, flush=True)
+    print(f"functest_farm: local window ({why}), running locally -j {jobs}", file=sys.stderr, flush=True)
     times_file = fp.confine_times(a.times or binary.parent / "functest-times.json")
     if times_file is None:
         print(f"functest_farm: --times {a.times} is not a file inside {fp.BUILD_DIR.resolve()}", file=sys.stderr)
@@ -1042,7 +1015,20 @@ def run_local(a, names, binary, mem, quick, fail_on, san_env, full, why):
         return 2, None
     if line is None:
         return 130, None
-    return code, line.replace("pc-functest QUICK:", "pc-functest LOCAL QUICK:", 1).replace("pc-functest:", "pc-functest LOCAL:", 1)
+    line = line.replace("pc-functest QUICK:", "pc-functest LOCAL QUICK:", 1).replace("pc-functest:", "pc-functest LOCAL:", 1)
+    return code, with_reason(line, why)
+
+
+def with_reason(line, why):
+    """`pc-functest LOCAL: PASS (N checks, M function(s))...` -> `... M function(s); why)...`: the reason inside the verdict's first parentheses."""
+    start, depth = line.find("("), 0
+    if start < 0:
+        return line
+    for i in range(start, len(line)):
+        depth += {"(": 1, ")": -1}.get(line[i], 0)
+        if depth == 0:
+            return f"{line[:i]}; {why}{line[i:]}"
+    return line
 
 
 def main(argv=None):
@@ -1132,7 +1118,15 @@ def main(argv=None):
     if line:
         print(line)
     elif code == 2:
-        print("functest_farm: no verdict; fall back to `make pc-test` / `make pc-san-test` or `tools/ci_remote.sh --steps pc-test,pc-san-test`", file=sys.stderr)
+        try:
+            inside, reason = window()
+        except FarmError as e:
+            inside, reason = False, str(e)
+        if inside:
+            print(f"functest_farm: no verdict; {reason}: one local `make pc-test-quick` only if the farm cannot give a verdict or its wait is over 2 h "
+                  "(docs/lane-rules.md, \"Farm first\"); else retry the farm", file=sys.stderr)
+        else:
+            print(f"functest_farm: no verdict; {reason}: no local run, retry the farm later", file=sys.stderr)
     return code
 
 
