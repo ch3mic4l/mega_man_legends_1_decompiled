@@ -1,0 +1,67 @@
+# m7-stagesingle3: single-copy stage FUNCTIONALs in st15-st19 and st1e (r1, r2)
+
+Step 0 on merge `90729aa87` (master `dad0e431a` into lane3): every FUNCTIONAL single-copy function of st15, st16, st17, st18,
+st19 and st1e (no copy in another overlay; the protected 248 B family and the st14 pair are out of scope) was compiled with
+`tools/diff.py --nonmatching --unit stNN/text` after `make check`. A function is excluded only when its earlier record leaves no
+new device-free angle. Distances are differing asm lines, not permuter scores. "Permuter" means a permuter search of some form
+is on record.
+
+| overlay | function | bytes | lines off | earlier rounds | permuter | in / excluded |
+|---|---|---|---|---|---|---|
+| st19 | `func_80110630` | 148 | 1 | [sweep86](hard-m7-sweep86.md), [smallasm1](hard-m7-smallasm1.md), [stageasm4](hard-m7-stageasm4.md), [stageasm22](hard-m7-stageasm22.md), [stageasm39](hard-m7-stageasm39.md), [stageasm41](hard-m7-stageasm41.md), [stageasm47](hard-m7-stageasm47.md) | y | excluded: every closer form is a device or UB; searched |
+| st19 | `func_80113930` | 180 | 1 | [stageasm37](hard-m7-stageasm37.md) | n | excluded: the 1-line body holds a single-use +0x4E0 pointer across calls (D7); device-free form 10 lines / 168 B |
+| st15 | `func_80101DF8` | 136 | 2 | [devsweep1](hard-m7-devsweep1.md), [stageasm26](hard-m7-stageasm26.md), [stageasm46](hard-m7-stageasm46.md), [stageasm51](hard-m7-stageasm51.md) | y | excluded: last 2 lines need a parked 0x4210 (D4); this round retried do-while, cursor pointer (8 lines) and halfword index (2 lines) |
+| st18 | `func_80100AE8` | 140 | 2 | [sw29](hard-m7-sw29.md), [sweep86](hard-m7-sweep86.md), [sweep92](hard-m7-sweep92.md), [stageasm20](hard-m7-stageasm20.md), [stageasm29](hard-m7-stageasm29.md), [stageasm46](hard-m7-stageasm46.md), [stageasm51](hard-m7-stageasm51.md) | y | excluded: sweep92 score 0 only with `new_var = 0x4210` (D4) |
+| st17 | `func_8010A7E4` | 160 | 2 | [sweep87](hard-m7-sweep87.md), [stageasm9](hard-m7-stageasm9.md), [stageasm38](hard-m7-stageasm38.md), [stageasm47](hard-m7-stageasm47.md) | y | r1: no MATCH; the parked 0xFFFFFF mask (D4) is still the only closing form, every device-free variant 2-40 lines; r2: farm run skipped, the same form's farm search is on record ([stageasm38](hard-m7-stageasm38.md): score 0 only with the parked mask) |
+| st17 | `func_8010B7A4` | 452 | 5 | [stageasm38](hard-m7-stageasm38.md), [stageasm47](hard-m7-stageasm47.md) | y | r1: no MATCH; the typed form without cancelling ops is 2 lines (giv-init order swapped); local permuter best 20; r2: farm permuter on the typed 2-line form (real callee prototypes, no cancelling ops), 30 min on chris-box, 197,757 iterations: best 20, the starting form itself |
+| st17 | `func_80113894` | 476 | 5 | [devsweep2](hard-m7-devsweep2.md), [stageasm38](hard-m7-stageasm38.md), [stageasm47](hard-m7-stageasm47.md) | y | r1: **MATCHED** (98baddf20, typed `{x, z}` offset table) |
+| st17 | `func_80113234` | 344 | 7 | [farmhits24](hard-m7-farmhits24.md), [stageasm38](hard-m7-stageasm38.md) | y | r1: **MATCHED** (032246360, s16 offsets like the StgPos coordinates) |
+| st19 | `func_80111458` | 268 | 10 | [sw29](hard-m7-sw29.md), [smallasm1](hard-m7-smallasm1.md), [stageasm4](hard-m7-stageasm4.md), [stageasm39](hard-m7-stageasm39.md), [stageasm41](hard-m7-stageasm41.md), [stageasm47](hard-m7-stageasm47.md) | n | excluded: 10 rests on a raw-offset word view (device); signed/unsigned and real-field forms stay at 10 |
+| st17 | `func_8010B68C` | 280 | 10 | [stageasm38](hard-m7-stageasm38.md), [stageasm47](hard-m7-stageasm47.md) | y | excluded: dead end, the 6th callee argument is unset in the asm (UB); permuter j401 best 225 |
+| st19 | `func_80113460` | 132 | 12 | [devsweep2](hard-m7-devsweep2.md), [farmhits25](hard-m7-farmhits25.md), [stageasm35](hard-m7-stageasm35.md), [stageasm39](hard-m7-stageasm39.md), [stageasm41](hard-m7-stageasm41.md), [stageasm47](hard-m7-stageasm47.md) | y | excluded: needs a single-use pointer held across a call (D7) |
+| st19 | `func_80106238` | 616 | 14 | [farmhits16](hard-m7-farmhits16.md), [farmhits17](hard-m7-farmhits17.md), [stageasm27](hard-m7-stageasm27.md), [stageasm39](hard-m7-stageasm39.md), [stageasm41](hard-m7-stageasm41.md), [stageasm47](hard-m7-stageasm47.md), [stageasm48](hard-m7-stageasm48.md), [stageasm50](hard-m7-stageasm50.md) | y (older form) | r1: no MATCH; 14 lines; `s16 choice` gives 4 but nothing in the logic makes the value 16-bit (not committed) |
+| st19 | `func_801046A0` | 692 | 16 | [devsweep1](hard-m7-devsweep1.md), [stageasm39](hard-m7-stageasm39.md), [stageasm41](hard-m7-stageasm41.md), [stageasm47](hard-m7-stageasm47.md) | n | r1: typed f34F read committed (942ed5ef0, devicelint D8 gone), still 16 lines; the body keeps two store orders (pos x, z, y; f46 after f48), the natural orders cost 8 and 10 lines |
+| st16 | `func_80100A7C` | 168 | 17 | [sw29](hard-m7-sw29.md), [sweep86](hard-m7-sweep86.md), [sweep92](hard-m7-sweep92.md), [stageasm20](hard-m7-stageasm20.md), [stageasm29](hard-m7-stageasm29.md), [stageasm46](hard-m7-stageasm46.md), [stageasm51](hard-m7-stageasm51.md) | y | excluded: closer forms need D4 plus an early player-address pointer |
+| st17 | `func_801136C4` | 344 | 19 | [stageasm38](hard-m7-stageasm38.md), [stageasm47](hard-m7-stageasm47.md) | n | r1: **MATCHED** with its twin (032246360) |
+| st15 | `func_801003A0` | 256 | 20 | [devsweep2](hard-m7-devsweep2.md), [stageasm26](hard-m7-stageasm26.md), [stageasm46](hard-m7-stageasm46.md) | n | excluded: the `~2` literal form (17) is D4 |
+| st17 | `func_8010A884` | 328 | 20 | [farmhits24](hard-m7-farmhits24.md), [smallasm2](hard-m7-smallasm2.md), [stageasm11](hard-m7-stageasm11.md), [stageasm40](hard-m7-stageasm40.md), [stageasm47](hard-m7-stageasm47.md) | n (current form) | r1: no MATCH; 20 lines (prologue order, `off >> 2` vs `i << 2`, increment order); best 18 with entry += 8 before slot += 8; natural typed indexing 47 lines / 308 vs 328 B |
+| st1e | `func_80100D84` | 220 | 23 | [sw29](hard-m7-sw29.md), [sweep86](hard-m7-sweep86.md), [smallasm1](hard-m7-smallasm1.md), [stageasm21](hard-m7-stageasm21.md), [stageasm33](hard-m7-stageasm33.md), [stageasm49](hard-m7-stageasm49.md), [stageasm53](hard-m7-stageasm53.md) | n | excluded: needs frame pad (D5) |
+| st19 | `func_80111B1C` | 236 | 23 | [dwaudit](hard-dwaudit.md), [sw29](hard-m7-sw29.md), [smallasm1](hard-m7-smallasm1.md), [stageasm4](hard-m7-stageasm4.md), [stageasm22](hard-m7-stageasm22.md), [stageasm39](hard-m7-stageasm39.md), [stageasm41](hard-m7-stageasm41.md), [stageasm47](hard-m7-stageasm47.md) | y | excluded: closer form is a do-while(0) device |
+| st17 | `func_80111AB8` | 668 | 27 | [farmhits17](hard-m7-farmhits17.md), [stageasm14](hard-m7-stageasm14.md), [stageasm43](hard-m7-stageasm43.md), [stageasm47](hard-m7-stageasm47.md), [stageasm48](hard-m7-stageasm48.md), [stageasm50](hard-m7-stageasm50.md) | y | r1: no MATCH; register split (case 0/1 in a0, case 2 in a1); diff score by type of `r`: u32 190, u16 100, s16 720, s32 1710, u8 2330 (u16 not committed: nothing makes `r` 16-bit); local permuter (15 min) base 30, best 15 only by storing a field then rereading it (device) |
+| st17 | `func_80118578` | 212 | 28 | [farmhits3](hard-m7-farmhits3.md), [sw29](hard-m7-sw29.md), [stageasm9](hard-m7-stageasm9.md), [stageasm40](hard-m7-stageasm40.md), [stageasm47](hard-m7-stageasm47.md) | n | r1: no MATCH; split pointer/flags form 18 lines; permuter score 0 only with an unused assignment-chain local plus a one-off u8 temp (D5); the chain alone gives 4 lines; `obj[0] &= ~2` is 8 (andi where the target keeps -3 in a register) |
+| st19 | `func_8010601C` | 540 | 28 → 25 | [stageasm4](hard-m7-stageasm4.md), [sweep96](hard-m7-sweep96.md), [sweep100](hard-m7-sweep100.md), [smallasm2](hard-m7-smallasm2.md), [stageasm39](hard-m7-stageasm39.md), [stageasm41](hard-m7-stageasm41.md), [stageasm47](hard-m7-stageasm47.md), [stageasm48](hard-m7-stageasm48.md), [stageasm50](hard-m7-stageasm50.md) | n | included: sweep96 plain form is exact size (36 lines, lower score); r2: closer body committed (fe8247a5a), 25 lines at the exact size (default `k = 4` with the 7 on a set side byte, `sub` declared before `pl`); only `pl` and `sub` swap s3/s4 |
+| st19 | `func_80114E60` | 356 | 29 | [sw29](hard-m7-sw29.md), [smallasm2](hard-m7-smallasm2.md), [stageasm4](hard-m7-stageasm4.md), [stageasm39](hard-m7-stageasm39.md), [stageasm41](hard-m7-stageasm41.md), [stageasm47](hard-m7-stageasm47.md) | n | excluded: D7 |
+| st19 | `func_8010720C` | 440 | 31 | [farmhits14](hard-m7-farmhits14.md), [sw29](hard-m7-sw29.md), [smallasm2](hard-m7-smallasm2.md), [sweep94](hard-m7-sweep94.md), [stageasm4](hard-m7-stageasm4.md), [stageasm22](hard-m7-stageasm22.md), [stageasm39](hard-m7-stageasm39.md), [stageasm41](hard-m7-stageasm41.md), [stageasm47](hard-m7-stageasm47.md) | y | excluded: closer forms need early addresses held (D7); current 412 vs 440 B |
+| st17 | `func_80115C24` | 1096 | 32 → 30 | [sweep98](hard-m7-sweep98.md), [stageasm14](hard-m7-stageasm14.md), [stageasm43](hard-m7-stageasm43.md), [stageasm47](hard-m7-stageasm47.md), [stageasm48](hard-m7-stageasm48.md), [stageasm50](hard-m7-stageasm50.md) | y | included: eligible; permuter best 1070; r2: closer body committed (433ab20b0), 30 lines, score 905 → 845, size 1092 vs 1096 (`f03` stored before `pos.x`); left: the constant 1 for `fAC = 1` reused from the opening (the target loads a fresh `li v0,1` in the clamp branch's delay slot), and `lb` against the target's `lbu` for the s8 third argument of `func_8005D844` (a u8 prototype would gain a line but contradicts the real one); 12 other store, condition and cam orders all farther |
+| st16 | `func_801006A8` | 712 | 59 | [sw29](hard-m7-sw29.md), [farmhits17](hard-m7-farmhits17.md), [stageasm20](hard-m7-stageasm20.md), [stageasm29](hard-m7-stageasm29.md), [stageasm46](hard-m7-stageasm46.md), [stageasm51](hard-m7-stageasm51.md) | y | excluded: early-address and store-order devices |
+| st1e | `func_80102FD8` | 512 | 62 | [sweep96](hard-m7-sweep96.md), [stageasm21](hard-m7-stageasm21.md), [stageasm33](hard-m7-stageasm33.md), [stageasm49](hard-m7-stageasm49.md), [stageasm53](hard-m7-stageasm53.md) | n | excluded: dead end, `[row - 1]` read (UB) |
+| st17 | `func_80114060` | 496 | 67 | [stageasm38](hard-m7-stageasm38.md), [stageasm47](hard-m7-stageasm47.md) | n | excluded: dead end, needs a parked zero and an uninitialized read |
+| st19 | `func_8010FCD4` | 436 | 72 | [farmhits14](hard-m7-farmhits14.md), [smallasm2](hard-m7-smallasm2.md), [sweep94](hard-m7-sweep94.md), [stageasm4](hard-m7-stageasm4.md), [stageasm22](hard-m7-stageasm22.md), [stageasm39](hard-m7-stageasm39.md), [stageasm41](hard-m7-stageasm41.md), [stageasm47](hard-m7-stageasm47.md) | y | excluded: parked constants plus an uninitialized output |
+| st19 | `func_80104124` | 912 | 140 | [ovlbig1](hard-m7-ovlbig1.md), [ptrorder](hard-ptrorder.md), [stageasm27](hard-m7-stageasm27.md), [stageasm39](hard-m7-stageasm39.md), [stageasm41](hard-m7-stageasm41.md), [stageasm47](hard-m7-stageasm47.md), [stageasm48](hard-m7-stageasm48.md), [stageasm50](hard-m7-stageasm50.md) | y | excluded: stageasm50 left no device-free idea |
+
+## Results
+
+- **MATCHED:** st17 `func_80113234` and its twin `func_801136C4` (032246360, [sym] c9d31d216); st17 `func_80113894`
+  (98baddf20, [sym] 64b8c0f67).
+- **Improved, still FUNCTIONAL:** st19 `func_801046A0` (942ed5ef0): the 0x34F byte is now read through `St19Rec344.f34F`.
+- **No MATCH** (figures in the table): `func_8010A7E4` (2), `func_8010B7A4` (2), `func_80106238` (14), `func_801046A0` (16),
+  `func_8010A884` (20), `func_80118578` (18 in the best form tried, not committed; the committed body is 28), `func_80111AB8` (27).
+- **Not reached:** none (r2 took both).
+- **Question:** does pos x, z, y (horizontal before vertical) count as a natural store order for `func_801046A0`?
+
+## r2 results
+
+r2 (task m7-stagesingle3-r2) spent up to 45 min each on the two functions r1 did not reach, and ran farm permuter searches.
+There is no new census: the figures are in the rows above.
+
+- **st19 `func_8010601C`:** no MATCH. Closer body committed (fe8247a5a): 28 lines at 544 B → 25 lines at the exact size
+  (540 B). What is left is a register swap: `pl` and `sub` trade s3 and s4.
+- **st17 `func_80115C24`:** no MATCH. Closer body committed (433ab20b0): 32 → 30 lines, score 905 → 845, still 1092 B
+  against 1096. Two causes remain:
+  - The constant 1 from the opening is reused for `fAC = 1`. The target loads a fresh `li v0,1` in the clamp branch's delay
+    slot, so it carries no constant into the else path (likely CSE's follow-jumps path); its source form is not found yet.
+  - `lb` against the target's `lbu` for `func_8005D844`'s s8 third argument. A u8 prototype gains a line, but it
+    contradicts the real prototype, so it is not used.
+- **st17 `func_8010B7A4`:** farm permuter search of the typed form: best 20, which is no gain on the starting form.
+- **st17 `func_8010A7E4`:** farm run skipped. A farm search of the same form is on record in stageasm38 (score 0 only with
+  the parked mask, a D4 device).

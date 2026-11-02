@@ -54,8 +54,10 @@ void *ps1_to_host(u32 addr) {
     ps1_fatal("ps1_to_host: address 0x%08x is not in PS1 RAM (KSEG0/KSEG1) or the scratchpad", addr);
 }
 
+/* PS1_P_LOW: an address the original follows without a null test. 0 and the rest of the KUSEG RAM mirror (below PS1_RAM_SIZE: a cursor
+ * of 0 stepped by an entry, address 4) are the bottom of the image, as on the PS1; any other address translates as PS1_P does. */
 void *ps1_to_host_low(u32 addr) {
-    return addr == 0 ? (void *)ps1ram : ps1_to_host(addr);
+    return addr < PS1_RAM_SIZE ? (void *)(ps1ram + addr) : ps1_to_host(addr);
 }
 
 u32 ps1_from_host_low(const void *p) {
