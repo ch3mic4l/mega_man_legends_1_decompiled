@@ -39,7 +39,7 @@ records; "in" means a new angle is left, "far" means it is in but beyond this ro
 | st0e | `func_80102104` | 208 | 0 | farmhits6:28, smallasm1:25, stageasm8/22/39 | n | **r2: MATCH** (user ruling Q2, 2026-11-01: the one-argument call through an unprototyped declaration is honest, `func_801021D4` never reads a1/a2); the last line was the `f08`/`f15E` source order |
 | st09 | `func_80105870` | 356 | 17 | stageasm49 | n | **r2: MATCH** (store order of the tail block, and the +0x35C/+0x360 words as fields of a typed view, `Stg09TailWords`: gcc 2 lets the `D_80098844` load pass an in-struct store but not a raw word store) |
 | st1d | `func_8010CF78` | 268 | 18 | stageasm23, sw29 | n | r2: the plain form (one `link` local, no record alias: the `u8 *` parameter the table calls it with, cast at each use; an `StgRec *rec` alias local costs the 9 lines back) is committed, 18 → 9 lines, 260 vs 268 B: the target spills both call results to write-only frame slots sp+0x10/0x14, which only a memory-resident local (the `objs[2]` array, 1 line, a device per sw29) gives. Stays FUNCTIONAL |
-| st0e | `func_80104F10` | 400 | 20 | several rounds | n | **r2: MATCH** (the motion block saved as three whole-struct copies through the `StgMove` view, `pos2 = pos; fix2 = fix; rot2 = rot`: gcc 2 schedules the unaligned word copies of a struct assignment the target's way, while the field-wise and `Bytes8` copies of the earlier rounds left the f80 test 20 lines off) |
+| st0e | `func_80104F10` | 400 | 20 | several rounds | n | r2: the C matches, but only with the early raw `tail` pointer (a D7 device, devicelint), so it **stays FUNCTIONAL** with that C under `#ifdef`; taking `tail` after the call or dropping it costs 25 lines (384 B). The motion block is saved as three whole-struct copies through the `StgMove` view, `pos2 = pos; fix2 = fix; rot2 = rot`: gcc 2 schedules the unaligned word copies of a struct assignment the target's way, while the field-wise and `Bytes8` copies of the earlier rounds left the f80 test 20 lines off |
 | st1a | `func_80103CB8` | 532 | 21 | smallasm2 | n | excluded: needs the source address translated before the allocator call and held (5 lines with that device, 21 plain) |
 | st1a | `func_80125628` | 536 | 21 | smallasm2 | n | excluded: identical arms kept apart (device) |
 | st1a | `func_80121ED4` | 300 | 22 | smallasm2:12, stageasm1/24/42, swfixst1a | n | excluded: needs the held base `s1 = arg0 + 0x88` (D7); typed sub-record gives identical output |
@@ -77,8 +77,9 @@ without an r1 note was not reached. No permuter run in this round. No flags or c
 
 ## Round result (r2)
 
-Five more functions MATCHING at r2: by the user rulings of 2026-11-01 `func_8012AD08` (Q1), `func_80102104` (Q2) and
-`func_8011BA74` (Q5); by new forms `func_80105870` (typed tail-word view, tail store order) and `func_80104F10` (whole-struct
-copies of the motion block). `func_8010CF78` got a closer device-free body (18 → 9 lines). Retried without a match:
+Four more functions MATCHING at r2: by the user rulings of 2026-11-01 `func_8012AD08` (Q1), `func_80102104` (Q2) and
+`func_8011BA74` (Q5); by a new form `func_80105870` (typed tail-word view, tail store order). `func_80104F10` matches with
+whole-struct copies of the motion block but needs an early raw `tail` pointer (D7 device), so it stays FUNCTIONAL with that C
+(25 lines without the device, 20 before r2). `func_8010CF78` got a closer device-free body (18 → 9 lines). Retried without a match:
 `func_80129BD8` (22, unchanged), `func_8012C1C0` (15; the census 17 was stale). `func_80105118` is skipped: it exists only in
 st0b, not st1a (question to the orchestrator). No permuter run (`func_8010CDB0` has one on record, stageasm45). No flags or cuts changed.
