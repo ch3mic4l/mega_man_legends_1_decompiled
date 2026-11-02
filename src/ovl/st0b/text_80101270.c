@@ -1969,14 +1969,11 @@ PS1_LAYOUT(StgSub380, 0xEC);
  * descriptor D_8009884C[f02] shifted left 5; f6E, fB0 and fB2 are set to byte 8 of it shifted left 5. By f03: 0 sets f08 = 3 and f09 = 1
  * and starts animation 0; 1 sets f08 = 1 and f09 = 0 and starts the animation fAC. Takes a record from func_80031418 that gets the actor's
  * position, fix and rotation; with none it calls func_8003187C on the actor. Ends with func_801048FC. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit 0768a385f is the equivalence proof (no functest). */
 void func_801045F8(StgRec *actor) {
     StgSub380 *sub;
     StgSub380 *ep;
     u8 *rec;
     u8 *near;
-    u16 br;
     u16 b0;
     s32 i;
     s16 v;
@@ -1989,9 +1986,11 @@ void func_801045F8(StgRec *actor) {
     actor->f158 = 0x02800280;
     *(u32 *)((u8 *)actor + 0x15C) = 0x280; /* PS1-layout: f15C and f15E; the f15E store after the word stays for the match (removing it changes the code and the size) */
     actor->f15E = 0;
-    br = 0x4210; /* matching form: a local for the stored brightness makes cc1 load it before the loop counter */
-    for (i = 8; i >= 0; i--) {
-        actor->f180[i].pad = br;
+    {
+        u16 bright = 0x4210; /* the fill brightness (0x4210: 16,16,16 in 5:5:5); not const: const breaks the match */
+        for (i = 8; i >= 0; i--) {
+            actor->f180[i].pad = bright;
+        }
     }
     actor->f54 = 0;
     actor->f58 = 0;
@@ -2078,9 +2077,6 @@ void func_801045F8(StgRec *actor) {
     }
     func_801048FC(actor);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801045F8);
-#endif
 
 void func_80032304(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032538(void *rec);
@@ -2287,13 +2283,10 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801048FC);
  * f03 = 1), clears the state and f0B and clears the bit. Counts the halfwords at +0x38C and +0x38A down to 0. With flag bit 9 set it calls
  * func_80032304 when fAC differs from fAD, else func_80032538; otherwise func_80033A28. Ends with func_8003346C, func_80051B68 and
  * func_80106E4C. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit 0259597c1 is the equivalence proof (no functest). */
 void func_80105118(StgRec *rec) {
     u8 *s;
     s32 v;
     s32 i;
-    u16 br;
     u16 h;
 
     rec->fAD = rec->fAC;
@@ -2302,9 +2295,9 @@ void func_80105118(StgRec *rec) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     s = (u8 *)rec + 0x380; /* PS1-layout */
     if (*(u16 *)s & 0x4000) {
-        br = 0x4210; /* matching form: a local for the stored brightness makes cc1 load it before the loop counter */
+        u16 bright = 0x4210; /* the fill brightness (0x4210: 16,16,16 in 5:5:5); not const: const breaks the match */
         for (i = 8; i >= 0; i--) {
-            rec->f180[i].pad = br;
+            rec->f180[i].pad = bright;
         }
     } else {
         rec->f15E = 0x4210;
@@ -2359,9 +2352,6 @@ void func_80105118(StgRec *rec) {
     func_80051B68((u8 *)rec, 1, 0, 0);
     func_80106E4C(rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80105118);
-#endif
 
 void func_8003187C(u8 *arg0);
 
