@@ -377,10 +377,15 @@ def test_compile_sh_enters_the_full_custom_toolchain_path(env, tmp_path):
 
 
 def test_compile_sh_picks_the_nodes_cpp(tmp_path):
-    for word in ("cpp-12", "mipsel-linux-gnu-cpp", "/usr/bin/cpp-12"):
-        src = f'#!/usr/bin/env bash\ncd /home/someone/MML1\n{word} -undef -nostdinc "$INPUT" | bin/gcc-2.7.2-psx/cc1 -O2 -o "$OUTPUT"'
+    rest = ' -undef -nostdinc "$INPUT" | bin/gcc-2.7.2-psx/cc1 -O2 -o "$OUTPUT"'
+    for word in ("cpp-12", "mipsel-linux-gnu-cpp", "/usr/bin/cpp-12", "'cpp-12'", "'/usr/bin/cpp-12'", "'/opt/cpp tools/cpp-12'",
+                 '"/opt/cpp tools/mipsel-linux-gnu-cpp"', "/opt/cpp\\ tools/cpp-12"):
+        src = f"#!/usr/bin/env bash\ncd /home/someone/MML1\n{word}{rest}"
         new = pf.farm_compile_sh(src.encode(), "/farm/home/chris/mml").decode()
-        assert "\n" + word + " " not in new and new.count(pf.FARM_CPP) == 1 and "\n" + pf.FARM_CPP + " -undef" in new
+        assert new.split("\n")[2] == pf.FARM_CPP + rest, (word, new)
+    for line in ("cppx -undef", "'cpp-12x' -undef", "echo cpp-12 -undef", "'/usr/bin/gcc' -E"):   # other first words stay as they are
+        src = f"#!/usr/bin/env bash\ncd /home/someone/MML1\n{line}"
+        assert pf.farm_compile_sh(src.encode(), "/x").decode().split("\n")[2] == line
     fake = tmp_path / "bin"
     fake.mkdir()
     (fake / "mipsel-linux-gnu-cpp").write_text("#!/bin/sh\necho mips\n")

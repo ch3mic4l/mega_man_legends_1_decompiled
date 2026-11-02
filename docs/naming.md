@@ -2646,3 +2646,10 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | st1a `0x80105DD8`, `0x8010693C` | keep `func_` | func | first-tick stage-event steps that clear bit 1 of the player's f00 and of a linked flag byte and set bit 1 of others; which events is not known. Local `pl` (the player). The new `static inline` helper `Stg_flags_clear` (no symbol) clears the mask bits of one flag byte. Comments refreshed. |
 | st1a `0x8012ABE0` | keep `func_` | func | grey fade step of a stage effect: counts the shade f0D down to 0, writes it as the colour word with code 0x2E and moves the effect; which effect is not known. Local `shade`. The new `static inline` helper `Stg_rgb_code_word` (no symbol) packs r, g, b and the primitive code into one GPU word. |
 | include/scene.h | `SceneRec` | type | a typed view of the scene record `Scene_work` (D_800C4C48): f04 the state word, f08/f09 the bytes at D_800C4C50/51, f10 the scene counter word, f1C, f24 (offsets from the existing PS1-layout reads in st0b, st07, st1b and st19); main keeps its scalar declarations. |
+
+## m7-stagefam7 r1: 520-byte spark ring family
+
+| Source | Name / disposition | Kind | Evidence and scope |
+| --- | --- | --- | --- |
+| st0b `0x80115270`; st0e `0x8010DC00` | keep; shared name `Stg_spawn_spark_arc` remains a proposal | func | Both MATCHING with one shared comment (a ring of `count` sparks from angle `start` towards `end` around `pos`). Kept as `func_`: the effect each spark is (kind 0 / other, the tables' rows) is not known, and the unlisted 0x1000 siblings st0b `func_80115068` / st0e `func_8010D9F8` name these functions in their comments. Locals kind, idx, count, pos, start, end, angle, step, fx, row. |
+| st0b, st0e `StgSparkHead` / `StgSparkRow` | new types | type | `StgSparkHead`: the twelve bytes (0x0C) both row types begin with (`speed` read by both arms through the common initial sequence; f2/f4/f6/f8 meanings unknown). `StgSparkRow`: the union of the head and the two row types. Tables D_8011BD6C/D_8011BE0C (st0b), D_80110B3C/D_80110BDC (st0e) keep their names: the unlisted siblings read them too. |
