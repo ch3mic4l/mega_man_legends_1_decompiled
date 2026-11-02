@@ -484,7 +484,7 @@ typedef struct {
 PS1_LAYOUT(StgBytes64, 3);
 
 /* The tail of the record as the handlers that address it from +0x348 see it (PS1-layout: offsets from 0x348 in the comments; the same bytes as
- * StgRec's f350, f352, f35C, f35E, f360 and f366, which the compiler reaches through the sub pointer already in a register). */
+ * StgRec's f350, f352, f35C, f35E, f360, f362 and f366, which the compiler reaches through the sub pointer already in a register). */
 typedef struct {
     u8 pad0[0x8];
     s16 f8;         /* 0x08 (StgRec f350) */
@@ -494,7 +494,8 @@ typedef struct {
     s16 f14;        /* 0x14 (StgRec f35C) */
     s16 f16;        /* 0x16 (StgRec f35E) */
     s16 f18;        /* 0x18 (StgRec f360) */
-    u8 pad1A[0x4];
+    s16 f1A;        /* 0x1A (StgRec f362) */
+    u8 pad1C[0x2];
     u16 f1E;        /* 0x1E (StgRec f366) */
 } StgSubTail;
 STATIC_ASSERT(sizeof(StgSubTail) == 0x20, stgsubtail_size);
