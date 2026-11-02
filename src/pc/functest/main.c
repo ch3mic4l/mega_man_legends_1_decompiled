@@ -2,8 +2,8 @@ void functest_st13_func_80102600(void);
 void functest_st05_func_8010E244(void);
 void functest_st05_func_80128FC8(void);
 void functest_st13_func_80102280(void);
-void functest_st08_func_8010BECC(void);
-void functest_st08_func_80105D54(void);
+void functest_st08_Stg_react_with_periodic_effect(void);
+void functest_st08_Stg_react_or_slide_actor(void);
 void functest_st05_func_8011CE1C(void);
 void functest_st05_Stg_run_periodic_spawn(void);
 /* `pc_functest`: the native equivalence tests of the FUNCTIONAL game functions (`make pc-test`; docs/pc-port.md, "FUNCTIONAL equivalence
@@ -49,8 +49,8 @@ static const struct {
     {"st05_func_80128FC8", functest_st05_func_80128FC8},
     {"st08_func_8010F32C", functest_st08_func_8010F32C},
     {"st13_func_80102280", functest_st13_func_80102280},
-    {"st08_func_8010BECC", functest_st08_func_8010BECC},
-    {"st08_func_80105D54", functest_st08_func_80105D54},
+    {"st08_Stg_react_with_periodic_effect", functest_st08_Stg_react_with_periodic_effect},
+    {"st08_Stg_react_or_slide_actor", functest_st08_Stg_react_or_slide_actor},
     {"st05_func_8011CE1C", functest_st05_func_8011CE1C},
     {"st05_Stg_run_periodic_spawn", functest_st05_Stg_run_periodic_spawn},
     {"func_8005D528", functest_func_8005D528},

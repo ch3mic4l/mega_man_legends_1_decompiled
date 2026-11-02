@@ -696,11 +696,11 @@ void func_8010BDC0(StgRec *arg0) {
 extern u8 D_800C4C53;
 extern s32 D_800C4C58;
 
-/* Copy motion history, then slide or react to mask 0x20000000 by counting a hit
- * and spawning an effect (a different kind every fifth event). Set velocity
- * toward the player, then update the matrix, collision and drawing.
- * Proposed name: Stg_react_with_periodic_effect. */
-void func_8010BECC(StgRec *rec) {
+/* The twin of Stg_react_or_slide_actor for this record (hit word at +0xBC, state
+ * f08): on a hit, sound 0x160 and the D_800C4C58 count; every fifth count spawns
+ * a func_80031418 record (kind 8), the others a func_80031518 one (kind 0x21).
+ * Otherwise slide pos.x down by 0x14 to 0 (f58 -= 0x100). Then matrix and draw. */
+void Stg_react_with_periodic_effect(StgRec *rec) {
     s32 *count;
     s32 bearing;
     u8 *spark;

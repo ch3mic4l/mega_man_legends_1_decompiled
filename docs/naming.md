@@ -2544,9 +2544,9 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | st05 `func_8011CE1C` | `Stg_spawn_player_orbit_shot` (proposal) | func / locals | Allocated child launch around the player; `child`, `target`, `heading`, `cosine`, `sine`, `radius` describe the observed fields and arithmetic. Remains FUNCTIONAL. |
 | st08 `func_80105F1C` | `Stg_update_bouncing_actor` (proposal) | func / locals | Motion history, position, bounce and draw update; `rec` and genuine `motion` view describe their roles. Two-line FUNCTIONAL near miss. |
 
-| st08 `func_80105D54` | `Stg_react_or_slide_actor` (proposal) | Copy motion history; slide or count a hit, spawn a marker and set player-directed velocity before collision/animation/draw. |
+| st08 `0x80105D54` | `Stg_react_or_slide_actor` (was `func_80105D54`); `rec`, `heading`, `child`, `count`, `tail` | func / locals | behaviour (m7-stagesingle1-r3, MATCHING): a waiting object's frame; on bit 0x20000000 of its word +0x350 it plays sound 0x160, counts the event in `D_800C4C58` (Scene_work+0x10), spawns a `func_80031518` record (kind 0x21), sets f44/f46/f48 along the bearing to the player and advances `f09`; otherwise it slides `pos.x` down by 0x14 to 0. What the object is was not read. Renamed through `tools/rename.py`. |
 
-| st08 `func_8010BECC` | `Stg_react_with_periodic_effect` (proposal) | Count hits, select the alternate effect every fifth event, set velocity and update matrix/collision/draw. |
+| st08 `0x8010BECC` | `Stg_react_with_periodic_effect` (was `func_8010BECC`); `rec`, `count`, `bearing`, `spark`, `spark2` | func / locals | behaviour (m7-stagesingle1-r3, MATCHING): the twin of `Stg_react_or_slide_actor` for the record with its hit word at +0xBC and state `f08`; every fifth `D_800C4C58` count spawns a `func_80031418` record (kind 8), the others a `func_80031518` one (kind 0x21). Renamed through `tools/rename.py`. |
 
 | `st13 0x80102280` | kept; proposal `Stg_update_hit_actor` | func | Handles actor hit flags, recoil, motion history and lifetime; descriptive locals retained without promoting the device body. |
 

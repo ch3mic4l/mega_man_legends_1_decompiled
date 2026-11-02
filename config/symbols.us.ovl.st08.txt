@@ -8,3 +8,5 @@ Stg_tile_anim_step = 0x80111E3C; // type:func
 Stg_anim_palette_step = 0x80111748; // type:func
 Stg_near_actor_init = 0x80102BD0; // type:func
 Stg_near_actor_step = 0x80102D90; // type:func
+Stg_react_or_slide_actor = 0x80105D54; // type:func
+Stg_react_with_periodic_effect = 0x8010BECC; // type:func

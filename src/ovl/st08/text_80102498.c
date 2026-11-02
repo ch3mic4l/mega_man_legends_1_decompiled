@@ -1942,11 +1942,11 @@ extern u8 D_800C4C53;
 extern s32 D_800C4C58;
 s32 func_8001A050(s32 id, StgPos *pos);
 
-/* Copy motion history, then slide toward the origin or react to mask 0x20000000.
- * A hit counts the scene event, optionally spawns a marker and sets velocity
- * toward the player; both paths update collision, animation and drawing.
- * Proposed name: Stg_react_or_slide_actor. */
-void func_80105D54(StgRec *rec) {
+/* One frame of a waiting object: copy the motion history; on bit 0x20000000 of the
+ * word at +0x350, play sound 0x160, count the event in D_800C4C58, spawn a pool
+ * record (kind 0x21), set a velocity along the bearing to the player and advance
+ * f09; otherwise slide pos.x down by 0x14 to 0. Then collision, animation, draw. */
+void Stg_react_or_slide_actor(StgRec *rec) {
     s32 heading;
     u8 *child;
     s32 *count;
