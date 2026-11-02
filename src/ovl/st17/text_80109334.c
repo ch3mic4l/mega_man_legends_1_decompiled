@@ -768,16 +768,14 @@ extern u8 D_80122A88[0x40];
 extern s8 D_8011BCF0[];
 extern s16 D_8011BCF8[];
 
-#ifdef NON_MATCHING
 /* Fills the eight 8-byte entries of D_80122AC8: each copies one of the object's vectors (selected by
- * D_8011BCF0) to D_80122A88 and registers it as a near object (func_800341BC) with the angle D_8011BCF8. */
+ * D_8011BCF0) to D_80122A88 and registers it as a near object (func_800341BC) with the angle D_8011BCF8.
+ * Only the first entry passes 0 as the last argument; the rest pass 0x80. */
 void func_8010A884(StgRec *obj) {
     u32 i;
-    u32 off;
 
-    /* The clear walks its own byte offset (17 lines); indexing it by i * 8 folds it into the entry pointer (47, 308 B) */
-    for (i = 0, off = 0; i < 8; i++, off += 8) {
-        *(u32 *)(D_80122AC8 + off) = 0; /* PS1-layout */
+    for (i = 0; i < 8; i++) {
+        *(u32 *)(D_80122AC8 + (i << 3)) = 0; /* PS1-layout */
         *(SVECTOR *)&D_80122A88[i * 8] = *(SVECTOR *)((u8 *)obj + 0x180 + D_8011BCF0[i] * 8); /* PS1-layout */
         if (i == 0) {
             func_800341BC(D_80122A88, D_8011BCF8[i], 0, 0x8000, ((u8 *)obj)[1], D_80122AC8, 0x04080000, 0, 0); /* PS1-layout */
@@ -786,9 +784,6 @@ void func_8010A884(StgRec *obj) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010A884);
-#endif
 void func_8010B58C(StgRec *arg0);
 void func_8010B5DC(StgRec *arg0);
 void func_8010BE04(StgRec *arg0);
