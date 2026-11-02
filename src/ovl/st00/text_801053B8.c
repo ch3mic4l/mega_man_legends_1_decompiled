@@ -641,7 +641,9 @@ void func_80030150(s32 *, s16 *);
 void Stg_init_bobbing_object(StgRec *rec) {
     StgScale *scale = (StgScale *)((u8 *)rec + 0x158); /* PS1-layout */
     StgWave *wave = (StgWave *)rec->pad1E0;
-    u16 period; /* u16: s32 gives 22 differing lines, 428 -> 416 B */
+    /* u16 as the asm shows: lhu at 0x80106168, then sll 16 / sra 16 at 0x80106170-0x80106174 before the division.
+     * s32 gives 22 differing lines, 428 -> 416 B. */
+    u16 period;
 
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
