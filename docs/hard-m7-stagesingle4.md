@@ -36,7 +36,7 @@ records; "in" means a new angle is left, "far" means it is in but beyond this ro
 | st1d | `func_80101DFC` | 268 | 14 | stageasm7 | n | excluded: D7 single-use held pointer (recorded cause) |
 | st13 | `func_80102280` | 628 | 15 | stageasm49 | n | excluded: store-order device; stageasm49 retained 15 |
 | st1a | `func_8012C1C0` | 104 | 17 | stageasm42 | n | in: many forms tried, 17 unchanged; far |
-| st0e | `func_80102104` | 208 | 17 | farmhits6:28, smallasm1:25, stageasm8/22/39 | n | excluded pending a ruling: the honest form matches, but its last call `func_801021D4(arg0)` passes one argument to a handler of the table type `(StgRec *, s32, s32)` (question in the report) |
+| st0e | `func_80102104` | 208 | 0 | farmhits6:28, smallasm1:25, stageasm8/22/39 | n | **r2: MATCH** (user ruling Q2, 2026-11-01: the one-argument call through an unprototyped declaration is honest, `func_801021D4` never reads a1/a2); the last line was the `f08`/`f15E` source order |
 | st09 | `func_80105870` | 356 | 17 | stageasm49 | n | **r2: MATCH** (store order of the tail block, and the +0x35C/+0x360 words as fields of a typed view, `Stg09TailWords`: gcc 2 lets the `D_80098844` load pass an in-struct store but not a raw word store) |
 | st1d | `func_8010CF78` | 268 | 18 | stageasm23, sw29 | n | in: without the `objs[2]` frame local it is 9 lines, 260 vs 268 B |
 | st0e | `func_80104F10` | 400 | 20 | several rounds | n | in: 20 unchanged; far |
