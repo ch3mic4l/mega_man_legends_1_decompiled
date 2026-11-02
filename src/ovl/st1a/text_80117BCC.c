@@ -1994,7 +1994,8 @@ PS1_LAYOUT(StgHalFx, 0x34);
 void func_8011BA74(StgRec *record) {
     StgHalSub *actor = (StgHalSub *)((u8 *)record + 0x440); /* PS1-layout */
     StgHalFx *effect;
-    s16 height; /* s16, not s32: an int-wide local costs 14 differing lines (524 -> 516 B) */
+    s16 height; /* s16 (asm): the sum is built by addu/subu at 0x8011BB84/88, stored with sh 0x4E at 0x8011BB8C, then narrowed by the pair
+                 * sll 16 (0x8011BB94) / sra 16 (0x8011BBA8) before the addu into func_8002FEA4's a2 (0x8011BBB4); as s32: 14 lines, 516 B */
     s32 ground;
 
     switch (record->state) {
