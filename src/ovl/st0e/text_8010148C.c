@@ -1394,7 +1394,36 @@ void func_80103F90(StgRec *arg0) {
     }
 }
 
+/* Starts animation 5, sets state 6 and advances the packed tint
+ * from the three bytes at +0x64. The actor identity is unknown.
+ * Same body as st1d func_80109F78 (docs/hard-m7-stagefam8.md). */
+#ifdef NON_MATCHING
+void func_8010402C(StgRec *obj) {
+    u8 *channels = (u8 *)obj + 0x64; /* PS1-layout */
+    u32 red, green, blue, tint;
+
+    obj->fAC = 5;
+    func_800322A8((u8 *)obj, 5, 0);
+    obj->state = 6;
+    red = channels[0] & 0x1F; /* PS1-layout */
+    green = channels[1] & 0x1F; /* PS1-layout */
+    blue = channels[2] & 0x1F; /* PS1-layout */
+    obj->f15E = red | (green << 5) | (blue << 10);
+    channels[2]++; /* PS1-layout */
+    tint = obj->f15E | (-0x8000);
+    obj->f15E = tint;
+    if ((s8)channels[2] >= 0x10) { /* PS1-layout */
+        obj->f15E = tint & 0x7FFF;
+        channels[2] = 0x10; /* PS1-layout */
+        if ((s8)channels[0] != 0x10) { /* PS1-layout */
+            channels[0] += 4; /* PS1-layout */
+            channels[1] += 4; /* PS1-layout */
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_8010402C);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801040F4);
 
