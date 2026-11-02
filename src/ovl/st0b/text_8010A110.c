@@ -787,7 +787,7 @@ void func_8010B118(StgRec *arg0) {
     switch (D_800C4C50) {
     case 0:
         arg0->f158 = 0x02000200;
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: word store over f15C/f15E, then f15E is stored again; both stores stay for the match, a single final-word store fails the diff */
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: word store over f15C/f15E, then f15E is stored again */
         arg0->f15E = 0x4210;
         func_800322A8((u8 *)arg0, 2, 0);
         arg0->f09 = 1;
@@ -945,12 +945,9 @@ extern u32 D_80098844;
 /* Initialises a record and its sub-block h: fills the halfword fields at 0x14-0x28 from f56, f0C, f0D, f0E and f0F, initialises the
  * sub-record at h+0x3C (func_80036478), writes constants to f158, +0x15C and +0x64, calls func_8010B8D4 with 0x4210, clears f78, f44, f09,
  * the state and f0B, raises pos.y by 0x100 (f20 follows) and sets f6E/fB0/fB2 from byte 8 of D_80098844[f02] times 4. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010B6D8(StgRec *rec, s32 *h) {
     u8 *grp = (u8 *)h;
-    s16 v;
-    s32 k;
+    s32 kind_x4;
 
     /* PS1-layout: grp is a group of s16/s32 fields (0x14..0x3C) with a record at 0x3C */
     *(u16 *)(grp + 0x14) = 0; /* PS1-layout */
@@ -958,6 +955,7 @@ void func_8010B6D8(StgRec *rec, s32 *h) {
     *(s16 *)(grp + 0x1A) = ((u16)rec->f56 + 0x800) & 0xFFF; /* PS1-layout */
     *(s16 *)(grp + 0x1E) = rec->f0C * 0x10; /* PS1-layout */
     *(s16 *)(grp + 0x1C) = rec->f0D * 0x64; /* PS1-layout */
+    /* NEEDED: f0E is read at each test; one cached read is 7 lines, 496 B */
     if (rec->f0E & 1) {
         *(u16 *)(grp + 0x14) |= 0x80; /* PS1-layout */
     } else if (rec->f0E & 2) {
@@ -975,12 +973,11 @@ void func_8010B6D8(StgRec *rec, s32 *h) {
         *(s16 *)(grp + 0x20) = 0; /* PS1-layout */
         *(s16 *)(grp + 0x22) = 0; /* PS1-layout */
     }
-    k = *(s8 *)&rec->f0F; /* loaded here to match the original's scheduling (read at its use, the load moves below the stores) */
+    *(s16 *)(grp + 0x28) = *(s8 *)&rec->f0F * 0x14; /* PS1-layout */
     *(s16 *)(grp + 0x24) = 0x2D; /* PS1-layout */
     *(s16 *)(grp + 0x26) = 0; /* PS1-layout */
     *(s32 *)(grp + 0x34) = 0; /* PS1-layout */
     *(s32 *)(grp + 0x38) = 0; /* PS1-layout */
-    *(s16 *)(grp + 0x28) = k * 0x14; /* PS1-layout */
     *(u16 *)(grp + 0x14) |= 8; /* PS1-layout */
     func_80036478(grp + 0x3C, 0xA, 0); /* PS1-layout */
     func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout */
@@ -993,7 +990,7 @@ void func_8010B6D8(StgRec *rec, s32 *h) {
     }
     rec->fAD = 0xFF;
     rec->fAC = 0;
-    v = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] * 4; /* PS1-layout: byte +8 of the translated per-kind record */
+    kind_x4 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] * 4; /* PS1-layout: byte +8 of the translated per-kind record */
     rec->f78 = 0;
     rec->f44 = 0;
     rec->f09 = 0;
@@ -1002,13 +999,10 @@ void func_8010B6D8(StgRec *rec, s32 *h) {
     ((StgMove *)rec)->pos.y += 0x100;
     rec->f20 = (u32)(s32)((StgMove *)rec)->pos.y << 0x10;
     rec->f08 = 1;
-    rec->f6E = v;
-    rec->fB0 = v;
-    rec->fB2 = v;
+    rec->f6E = kind_x4;
+    rec->fB0 = kind_x4;
+    rec->fB2 = kind_x4;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010B6D8);
-#endif
 
 /* When f03 is 0: f15E = arg1 and return. Otherwise f15E = 0, the halfword at +0x186 of each of
  * the three 8-byte entries starting at +0 (offsets 0x186, 0x18E, 0x196) = arg1, and the halfword
@@ -1875,12 +1869,9 @@ extern u8 D_8011B454[];
 
 /* Initialisation: sets up the group at h (fields +0x14 to +0x3C) and calls func_80036478(h + 0x40, 0xB, 0). Writes f158, the word at +0x15C
  * and f15E, and sets f6E, fB0 and fB2 from byte 0xB of D_80098844[f02], times 16. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010D118(StgRec *rec, s32 *h) {
     u8 *grp = (u8 *)h;
-    s16 v;
-    s32 e;
+    s32 kind_x16;
 
     /* PS1-layout: grp is a group of s16/s32 fields (0x14..0x3C) with a record at 0x40 */
     *(s16 *)(grp + 0x14) = 2; /* PS1-layout */
@@ -1892,16 +1883,15 @@ void func_8010D118(StgRec *rec, s32 *h) {
     } else {
         *(s16 *)(grp + 0x26) = 0; /* PS1-layout */
     }
-    *(s16 *)(grp + 0x22) = 8; /* PS1-layout; the speed goes to +0x22 before +0x20: reversing the pair changes two lines */
+    *(s16 *)(grp + 0x22) = 8; /* PS1-layout: the speed, +0x22 then +0x20 */
     *(s16 *)(grp + 0x20) = 8; /* PS1-layout */
-    e = *(s8 *)&rec->f0E; /* loaded here to match the original's scheduling */
+    *(s16 *)(grp + 0x28) = *(s8 *)&rec->f0E * 0xC8 - 0x6A4; /* PS1-layout */
     *(s32 *)(grp + 0x2C) = 0; /* PS1-layout */
     *(s32 *)(grp + 0x30) = 0; /* PS1-layout */
     *(s32 *)(grp + 0x34) = 0; /* PS1-layout */
     *(s16 *)(grp + 0x2A) = -1; /* PS1-layout */
     *(s32 *)(grp + 0x38) = 0; /* PS1-layout */
     *(s32 *)(grp + 0x3C) = 0; /* PS1-layout */
-    *(s16 *)(grp + 0x28) = e * 0xC8 - 0x6A4; /* PS1-layout */
     func_80036478(grp + 0x40, 0xB, 0); /* PS1-layout */
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
@@ -1911,18 +1901,15 @@ void func_8010D118(StgRec *rec, s32 *h) {
     rec->fAD = 0xFF;
     *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout: word over f64/f66 */
     rec->fAC = 0;
-    v = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xB] << 4; /* PS1-layout: the model record's byte +0xB */
+    kind_x16 = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xB] << 4; /* PS1-layout: the model record's byte +0xB */
     rec->f78 = PS1_A(D_8011B454);
     rec->f08 = 1;
     rec->f09 = 0;
     rec->state = 0;
-    rec->f6E = v;
-    rec->fB0 = v;
-    rec->fB2 = v;
+    rec->f6E = kind_x16;
+    rec->fB0 = kind_x16;
+    rec->fB2 = kind_x16;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010D118);
-#endif
 
 void func_8010D494(StgRec *, StgRec *);
 void func_8010D8D0(StgRec *, u8 *);
@@ -4567,8 +4554,9 @@ void func_80112CA8(ObjHdr *h) {
 }
 
 extern u8 D_8011BC40[0xC];
-extern u8 D_8011BC4C[];
-extern u8 D_8011BC4D[];
+typedef struct { u8 u, v; } StgUvPair; /* a texture-page (u, v) corner */
+STATIC_ASSERT(sizeof(StgUvPair) == 2, stguvpair_size);
+extern StgUvPair D_8011BC4C[]; /* (u, v) pairs; splat labels the v of entry 0 as D_8011BC4D */
 
 /* Initialisation: sets f78 and the words f88 and f8C, sets bit 1 of f00, copies pos into the five-entry position trail (+0xCC to +0xEC),
  * sets f44 and f48 from -rsin/-rcos of f56 times 5 >> 1 (f46 and f4C..f50 to 0), the state to 0 and f0B to 0xB4, increments f08 and calls
@@ -4599,8 +4587,8 @@ void func_80112D10(StgRec *rec) {
     *(StgPos *)((u8 *)rec + 0xDC) = *(StgPos *)((u8 *)rec + 0xD4); /* PS1-layout */
     *(StgPos *)((u8 *)rec + 0xE4) = *(StgPos *)((u8 *)rec + 0xDC); /* PS1-layout */
     *(StgPos *)((u8 *)rec + 0xEC) = *(StgPos *)((u8 *)rec + 0xE4); /* PS1-layout */
-    ((u8 *)&p90->w)[0] = D_8011BC4C[0]; /* PS1-layout */
-    ((u8 *)&p90->w)[1] = D_8011BC4D[0]; /* PS1-layout; stored before f98 to keep the original scheduling */
+    ((u8 *)&p90->w)[0] = D_8011BC4C[0].u; /* PS1-layout */
+    ((u8 *)&p90->w)[1] = D_8011BC4C[0].v; /* PS1-layout; stored before f98 to keep the original scheduling */
     *(u16 *)&rec->f98 = 0x64; /* PS1-layout */
     rec->f44 = (u32)(-rsin(rec->f56) * 5) >> 1;
     rec->f46 = 0;
@@ -4718,7 +4706,7 @@ void func_8011325C(StgRec *arg0) {
 }
 
 /* Fills five packets taken from func_8002D464, one per entry i = 0..4: fixed word +0x04 0x2E808080 and +0x18 0x64, the words at obj + 0xCC + 8*i and
- * +0xD0 + 8*i copied to +0x08 and +0x10, and the coordinate pair (u, v) = (D_8011BC4C[2*i + 2], D_8011BC4D[2*i + 2]) packed as u/v and u+0x1F/v+0x1F into
+ * +0xD0 + 8*i copied to +0x08 and +0x10, and the coordinate pair (u, v) = D_8011BC4C[i + 1] packed as u/v and u+0x1F/v+0x1F into
  * +0x0C, +0x14, +0x1C and +0x24 (a textured quad whose corners are 0x1F apart; word +0x20 is left alone). */
 #ifdef NON_MATCHING
 typedef struct { u32 xy0, xy1; } StgQuadSource;
@@ -4727,8 +4715,8 @@ void func_80113324(StgRec *arg0) {
     u32 *packet; s32 count; s32 next; u32 u; u32 v; u32 right; u32 bottom;
     for (count = 0; count < 5; count++) {
         next = count + 1;
-        u = D_8011BC4C[next * 2];
-        v = D_8011BC4D[next * 2];
+        u = D_8011BC4C[next].u;
+        v = D_8011BC4C[next].v;
         packet = (u32 *)func_8002D464();
         packet[1] = 0x2E808080;
         packet[2] = ((StgQuadSource *)((u8 *)arg0 + 0xCC))[count].xy0; /* PS1-layout: five two-word entries from record offset 0xCC, stride 8 */
@@ -5481,29 +5469,31 @@ void func_80114838(StgRec *arg0) {
     arg0->f08++;
 }
 
-/* Effect handler (PS1-layout: halfwords at +0x2C..+0x36 are positions and speeds): +0x2C += +0x2E, +0x30 += +0x2C; a record of kind f3 == 0 does the same
- * to +0x32, +0x34, +0x36, any other kind counts f0B down to 0 and sets the colour word f40 from it. A record whose +0x36 or +0x2C is negative is freed
- * (func_80031988); the others get a scale matrix at +0x18 (the halfwords +0x18 and +0x28 = +0x30, +0x20 = +0x36), f09++ and RotMatrixY(f09 << 7). */
-#ifdef NON_MATCHING
+/* Fading effect step. The halfwords at +0x2C..+0x36 are two position/speed pairs: +0x2C += +0x2E, +0x30 += +0x2C, and for kind f3 == 0
+ * also +0x32/+0x34/+0x36. Any other kind fades: f0B counts down to 0 and the colour word f40 becomes code 0x02 with a grey RGB of
+ * f0B << 2 (the value before the count). A record whose +0x36 or +0x2C went negative is freed (func_80031988); the others get a scale
+ * matrix at +0x18 (+0x18 and +0x28 = +0x30, +0x20 = +0x36), f09++ and RotMatrixY(f09 << 7). */
 void func_80114A14(StgRec *rec) {
     StgFx *fx = (StgFx *)rec; /* called through D_8011BD50 with the stage record */
-    u16 *h = (u16 *)((u8 *)fx + 0x2C); /* PS1-layout */
-    u32 cnt;
-    u8 b;
-    u32 sz;
+    u16 *mv = (u16 *)((u8 *)fx + 0x2C); /* PS1-layout */
+    u32 frame;
+    u8 fade; /* NEEDED: u8 width; u32 or s32 is 5 lines, 268 B */
+    u32 scale;
+    u32 grey;
 
-    h[0] += h[1];
-    h[2] += h[0];
+    mv[0] += mv[1];
+    mv[2] += mv[0];
     if (fx->f3 == 0) {
-        h[3] += h[4];
-        h[5] += h[3];
+        mv[3] += mv[4];
+        mv[5] += mv[3];
     } else {
-        b = fx->f0B;
-        if (b != 0)
-            fx->f0B = b - 1;
-        fx->f40 = (b << 18) | (b << 10) | (0x02000000 | (b << 2));
+        fade = fx->f0B;
+        grey = fade << 2;
+        if (fade != 0)
+            fx->f0B = fade - 1;
+        fx->f40 = 0x02000000 | (grey << 16) | (grey << 8) | grey;
     }
-    if ((s16)h[5] < 0 || (s16)h[0] < 0) {
+    if ((s16)mv[5] < 0 || (s16)mv[0] < 0) {
         func_80031988((u8 *)fx);
         return;
     }
@@ -5512,18 +5502,15 @@ void func_80114A14(StgRec *rec) {
     fx->f28 = 0x1000;
     *(s32 *)((u8 *)fx + 0x1C) = 0; /* PS1-layout */
     *(s32 *)((u8 *)fx + 0x24) = 0; /* PS1-layout */
-    cnt = fx->f09 + 1;
-    sz = h[2];
-    *(u16 *)((u8 *)fx + 0x28) = sz; /* PS1-layout */
-    *(u16 *)((u8 *)fx + 0x18) = sz; /* PS1-layout */
-    sz = h[5];
-    fx->f09 = cnt;
-    *(u16 *)((u8 *)fx + 0x20) = sz; /* PS1-layout */
-    RotMatrixY((cnt & 0xFF) << 7, (MATRIX *)((u8 *)fx + 0x18)); /* PS1-layout */
+    frame = fx->f09 + 1;
+    scale = mv[2];
+    *(u16 *)((u8 *)fx + 0x28) = scale; /* PS1-layout */
+    *(u16 *)((u8 *)fx + 0x18) = scale; /* PS1-layout */
+    scale = mv[5];
+    fx->f09 = frame;
+    *(u16 *)((u8 *)fx + 0x20) = scale; /* PS1-layout */
+    RotMatrixY((frame & 0xFF) << 7, (MATRIX *)((u8 *)fx + 0x18)); /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80114A14);
-#endif
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80114B24(StgRec *rec) {
@@ -5638,33 +5625,29 @@ void func_80114C94(StgRec *arg0) {
     RotMatrixY((u32)arg0->f09 << 7, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
 }
 
-/* Effect handler: ages the record (f09 counts up, f0A counts down) and frees it when f0A reaches 0. A kind-4 record
- * (f3) grows with f09 (halfwords 0x18 and 0x28 = (f09 + 12) * 64); the colour word f40 fades with the counter.
- * FUNCTIONAL: the best plain form is 21 lines off at the expected 144 B (register allocation: the target keeps the copy
- * of the argument in a1 and the counter in a0; docs/hard-m7-stageasm2.md). */
-#ifdef NON_MATCHING
+/* Effect step of the handler table D_8011BD50: f09 counts up, the countdown at +0x0A down; at 0 the record is freed.
+ * A kind-4 record (f03) grows with f09 (halfwords +0x18 and +0x28 = (f09 + 12) * 64); the colour word f40 fades
+ * as a grey of countdown << 3 (code 0x02). The fields go through `rec`: an `StgFx *` alias costs 17 lines. */
 void func_80114DAC(StgRec *rec) {
-    StgFx *fx = (StgFx *)rec; /* called through D_8011BD50 with the stage record */
-    u32 age;
+    u32 countdown;
     s32 size;
 
-    fx->f09++;
-    fx->f0A--;
-    age = fx->f0A;
-    if (age == 0) {
-        func_80031988((u8 *)fx);
+    rec->f09++;
+    rec->state--;
+    countdown = rec->state;
+    if (countdown == 0) {
+        func_80031988((u8 *)rec);
     } else {
-        if (fx->f3 == 4) {
-            size = (fx->f09 + 0xC) << 6;
-            *(s16 *)((u8 *)fx + 0x28) = size; /* PS1-layout */
-            *(s16 *)((u8 *)fx + 0x18) = size; /* PS1-layout */
+        u32 grey = countdown << 3; /* NEEDED: block initialiser; assigned just before the store it is 18 lines */
+
+        if (rec->f03 == 4) {
+            size = (rec->f09 + 0xC) << 6;
+            *(s16 *)((u8 *)rec + 0x28) = size; /* PS1-layout */
+            *(s16 *)((u8 *)rec + 0x18) = size; /* PS1-layout */
         }
-        fx->f40 = (age << 3) | (((age << 19) | 0x02000000) | (age << 11));
+        rec->f40 = 0x02000000 | (grey << 16) | (grey << 8) | grey;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80114DAC);
-#endif
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80114E3C(StgRec *rec) {
@@ -6412,13 +6395,14 @@ void func_801166EC(ObjHdr *hdr) {
 #ifdef NON_MATCHING
 void func_8005D844(s16, s16, s8);
 void func_80117938(StgRec *arg0);
-void func_80117A74(void);
+void func_80117A74(StgRec *);
 /* Setup flags and health used by the encounter initializer. */
 extern u8 D_800A395E[];
 extern u8 D_800C1B93[];
 extern u32 D_80120364;
 
-/* Initialize the encounter, selected flags and the player start state. */
+/* Initialize the encounter, selected flags and the player start state.
+ * FUNCTIONAL, functest st0b_func_80116728: 29 lines off: the third argument of func_8005D844 (main: s8) is read with lbu, and the record pointer loads schedule differently. */
 void func_80116728(StgRec *rec) {
     PL_WORK *pl;
 
@@ -6427,8 +6411,8 @@ void func_80116728(StgRec *rec) {
         return;
     }
     if (D_800C4C48[0] == 0) {
-        *PS1_P(s16, PS1_A(D_800C1C84)) = 0; /* PS1-layout */
         D_800C1B6E = PS1_P(StgRec, *PS1_P(u32, D_80098928 + 0x48))->f08 * 0x10;
+        *PS1_P(s16, PS1_A(D_800C1C84)) = 0; /* PS1-layout */
         rec->f06 |= 0x20;
         if (Sce_flag_test(0x1B) == 0) {
             D_800C1B6C = D_800C1B6E;
@@ -6448,7 +6432,7 @@ void func_80116728(StgRec *rec) {
         func_8005D844(0, 0, PS1_P(StgRec, *PS1_P(u32, D_80098928 + 0x48))->state);
         func_80117938(rec);
         if (rec->f03 != 0) {
-            func_80117A74();
+            func_80117A74(rec);
         }
         pl = (PL_WORK *)D_800B51B0;
         pl->f449 = 0xFF;

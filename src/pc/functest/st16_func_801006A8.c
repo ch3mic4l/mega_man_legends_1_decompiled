@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, event numbers and values read by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_801006A8(h)` of the st16 overlay (src/ovl/st16/text.c; the C symbol of the PC build is st16__func_801006A8): the state machine of a
+/* Equivalence test of `func_801006A8(h)` (MATCHING since m7-stagesingle3 r4) of the st16 overlay (src/ovl/st16/text.c; the C symbol of the PC build is st16__func_801006A8): the state machine of a
  * stage record, a switch on the byte at +4 (a jump table of 11 entries; 7, 8, 9 and every value above 10 only return). The asm, per state:
  *   0: if func_80042238(&Player_work) == 0 return; func_8001E6C0(0,0,0); +4 += 1;
  *   1: func_8001B33C(); halfword D_8010E050 = (rand() >> 8) & 3; byte D_800C4C48[0xA] = 0; by that value Cd_enqueue_4_id(0x20010010 / 0x20010011 / 0x20010012 (and D_800C4C48[0xA]

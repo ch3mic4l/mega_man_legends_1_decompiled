@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and table addresses read off the asm; the table bytes are made-up indices and halfwords. */
-/* Equivalence test of the FUNCTIONAL `func_8010A884` of the st17 overlay (src/ovl/st17/text_80109334.c; the C symbol of the PC build is st17__func_8010A884). The expectation comes from the original
+/* Equivalence test of `func_8010A884` (MATCHING since m7-stagesingle3 r4, FUNCTIONAL before) of the st17 overlay (src/ovl/st17/text_80109334.c; the C symbol of the PC build is st17__func_8010A884). The expectation comes from the original
  * asm, read instruction by instruction: eight rounds i = 0..7. The word at D_80122AC8 + 8 * i is zeroed; the 8-byte vector rec[0x180 + 8 * D_8011BCF0[i]] (the byte is signed) is copied to D_80122A88 + 8 * i;
  * then func_800341BC(D_80122A88 + 8 * i, D_8011BCF8[i], 0, 0x8000, rec[1], D_80122AC8 + 8 * i, 0x04080000, 0, i == 0 ? 0 : 0x80). func_800341BC is C (the real one runs, with the near-object mask
  * D_80098798 set to 0): record n of the near-object table D_800A2F48 gets the copied vector (bytes 0..5), the flags halfword (b >> 2) | 0x8000 and the link word (rec[1] << 24) | the entry's address;
