@@ -108,6 +108,11 @@ void func_800D8CF4(ShlSrc *arg0);
  * Contact spawns an impact effect; reaching the player's lifetime limit frees
  * the shot. Live odd frames emit a trail after collision registration. */
 #ifdef NON_MATCHING
+/* The position has both its four-halfword storage and named point components. */
+typedef union ShlFlightPos { StgPos point; s16 coords[4]; } ShlFlightPos;
+PS1_LAYOUT(ShlFlightPos, 8);
+typedef struct ShlFlightHead { u8 prefix[0x14]; ShlFlightPos position; } ShlFlightHead;
+PS1_LAYOUT(ShlFlightHead, 0x1C);
 /* FUNCTIONAL: 8 lines off, 496 / 496 B; only the frame differs (0x40 vs 0x20: a 32 B pad, D5). */
 void func_800D8A7C(u8 *record) {
     StgRec *shot = (StgRec *)record;
@@ -116,7 +121,7 @@ void func_800D8A7C(u8 *record) {
 
     if (func_80037694(record, 0x20) != 0 || shot->f7C != 0) {
         func_800D8C6C(record);
-        func_800398F8(0x14, 0x64, 0xFA0, (s16 *)&shot->pos);
+        func_800398F8(0x14, 0x64, 0xFA0, ((ShlFlightHead *)record)->position.coords); /* a real s16[4]: the callee indexes pos[1] and pos[2] */
         func_80031930(record);
         return;
     }
