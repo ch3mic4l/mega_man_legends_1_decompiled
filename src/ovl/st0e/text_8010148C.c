@@ -1840,37 +1840,41 @@ void func_80104DF8(StgRec *arg0) {
     func_801056B8(arg0);
 }
 
-void func_80104F10(StgRec *arg0) {
-    u8 temp_a1; /* u8, not u32/s32: an int-wide local costs 1 differing line */
-    u8 *temp_s1;
+/* The per-frame step of a stage 0e object (the twin of st05 func_8010C37C): saves the motion block,
+ * ends the object (state 2) when its word f80 passes 0x5F5E0F (6,249,999) unless flag 0x80 holds, else runs the
+ * block test func_8003648C into the tail word +0x358, the handler D_801103B0[f09], the animation step
+ * and the effect calls. Which object it is is not known. */
+void func_80104F10(StgRec *obj) {
+    u8 anim; /* u8, not u32/s32: an int-wide local costs 1 differing line */
+    u8 *tail;
 
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    temp_s1 = (u8 *)arg0 + 0x348; /* PS1-layout */
-    arg0->fAD = arg0->fAC;
-    arg0->f15E = 0x4210;
-    if (((u32)arg0->f80 > 0x5F5E0FU) && !(arg0->f06 & 0x80)) {
-        arg0->f08 = 2;
-        arg0->f09 = 0;
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    tail = (u8 *)obj + 0x348; /* PS1-layout */
+    obj->fAD = obj->fAC;
+    obj->f15E = 0x4210;
+    if (((u32)obj->f80 > 0x5F5E0FU) && !(obj->f06 & 0x80)) {
+        obj->f08 = 2;
+        obj->f09 = 0;
         return;
     }
-    func_801050A0(arg0);
-    *(s32 *)(temp_s1 + 0x10) = func_8003648C(temp_s1, (u8 *)arg0); /* PS1-layout */
-    PS1_FN(StgFn, D_801103B0[arg0->f09])(arg0);
-    if (arg0->f08 != 2) {
-        temp_a1 = arg0->fAC;
-        if (temp_a1 != arg0->fAD) {
-            func_800322A8((u8 *)arg0, temp_a1, 0);
+    func_801050A0(obj);
+    *(s32 *)(tail + 0x10) = func_8003648C(tail, (u8 *)obj); /* PS1-layout */
+    PS1_FN(StgFn, D_801103B0[obj->f09])(obj);
+    if (obj->f08 != 2) {
+        anim = obj->fAC;
+        if (anim != obj->fAD) {
+            func_800322A8((u8 *)obj, anim, 0);
         } else {
-            func_80032488(arg0);
+            func_80032488(obj);
         }
-        func_80105148(arg0);
-        if (arg0->f6E != 0) {
-            func_801051B0(arg0);
+        func_80105148(obj);
+        if (obj->f6E != 0) {
+            func_801051B0(obj);
         }
-        if (arg0->f00 & 2) {
-            func_8002C8CC((u8 *)arg0, 0x40, 0x200, 0);
+        if (obj->f00 & 2) {
+            func_8002C8CC((u8 *)obj, 0x40, 0x200, 0);
         }
     }
 }
