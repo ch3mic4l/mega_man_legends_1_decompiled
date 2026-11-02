@@ -1374,33 +1374,42 @@ s32 func_8004AF28(SVECTOR *pos) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004AF28);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B1E0.c (pc_functest: the cell and tile read at every edge of the 0x101 window and the 16-bit grid sizes, the signed duplicate scan and the stored low 16 bits); the title-rung RAM compare (M7) is pending. */
 /* Collects the cells of the collision grid that the square around the point (vx, vz) of `pos` touches, into the halfword list at scratchpad
  * 0x118 (cell = x + z * the grid width, with the grid origin bytes at 0x40 / 0x41 and its size halfwords at 0x44 / 0x46): the four corners
  * (0x7E00 or 0x8200 away in each axis depending on bit 8 of the coordinate) are tried in turn; a cell is added when it holds something (Map_tile_by_index
  * nonzero) or arg1 is set, unless an entry already in the list has the same positive value. A corner outside the grid ends the scan.
- * Returns the number of cells listed. */
+ * Returns the number of cells listed. The far offset of each axis is set by an if/else that stores the pair; a corner outside the grid leaves the loop. */
 s32 func_8004B1E0(SVECTOR *pos, s32 arg1) {
-    s16 off[4][2]; /* x and z offsets of the four corners */
-    s16 *list = MEMMAP_PTR(SCRATCHPAD(0x118));
-    s32 count = 0;
+    u16 off[4][2]; /* x and z offsets of the four corners */
+    s16 *list;
+    s32 count;
     s32 k;
     off[0][0] = off[2][0] = 0x8000;
     off[0][1] = off[1][1] = 0x8000;
-    off[1][0] = off[3][0] = ((u16)pos->vx & 0x1FF) >= 0x101 ? 0x8200 : 0x7E00;
-    off[2][1] = off[3][1] = ((u16)pos->vz & 0x1FF) >= 0x101 ? 0x8200 : 0x7E00;
-    for (k = 0; k < 4; k++) {
-        u32 cx = ((pos->vx + (u16)off[k][0]) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40));
+    /* pos->vx read again in the loop: an s16 local costs 39 lines, 480 -> 492 B */
+    if ((pos->vx & 0x1FF) >= 0x101) {
+        off[1][0] = off[3][0] = 0x8200;
+    } else {
+        off[1][0] = off[3][0] = 0x7E00;
+    }
+    /* pos->vz likewise: an s16 local costs 41 lines, 480 -> 492 B */
+    if ((pos->vz & 0x1FF) >= 0x101) {
+        off[2][1] = off[3][1] = 0x8200;
+    } else {
+        off[2][1] = off[3][1] = 0x7E00;
+    }
+    count = 0;
+    for (k = 0, list = MEMMAP_PTR(SCRATCHPAD(0x118)); k < 4; k++) {
+        u32 cx = ((pos->vx + off[k][0]) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40));
         u32 cz;
         s32 cell, tile, dup, j;
 
         if (cx >= *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44))) {
-            return count;
+            break;
         }
-        cz = ((pos->vz + (u16)off[k][1]) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41));
+        cz = ((pos->vz + off[k][1]) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41));
         if (cz >= *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46))) {
-            return count;
+            break;
         }
         cell = cx + cz * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44));
         tile = Map_tile_by_index(cell);
@@ -1420,9 +1429,6 @@ s32 func_8004B1E0(SVECTOR *pos, s32 arg1) {
     }
     return count;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B1E0);
-#endif
 
 /* Copies the vector vec (x, y, z) to the words at scratchpad 0x124, 0x128 and 0x12C, which the box tests of func_80048EA4 and func_800497CC read as halfwords;
  * with NULL they are cleared. */
