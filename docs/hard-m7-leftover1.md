@@ -51,8 +51,10 @@ Figures are lines off and built / expected bytes from `tools/diff.py --nonmatchi
   allow a sub-record pointer that is used for one field but read twice?
 - **shl_04 `func_800D8AE4`: 37 lines, unchanged.** Frame offsets 0x60 vs 0x48, the same D5 pad as `func_800D8894`.
 - **shl_06 `func_800D8A6C`: 40 -> 18 lines, committed (`45e3cf1e2`).** f8C is stored before the position reads. What remains is the frame pad (D5) and the
-  split symbols `D_800D909C` / `D_800D90A0`, which the original addresses as one 8-byte object (one `lui` base). **Question:** may the
-  two symbols be merged into one record in the shl_06 symbol file?
+  split symbols `D_800D909C` / `D_800D90A0`, which the original addresses as one 8-byte object (one `lui` base). **r2: merged, 18 -> 12
+  lines.** The split was 4 + 0x2C bytes with no gap and no label inside, and only `func_800D8A6C` and `func_800D8E44` use it, so it is
+  one 48-byte table `Shl06ShotSize D_800D909C[6]` (`PS1_LAYOUT 0x08`). The size now agrees (448 B). Only the 32 B frame pad (D5) and its
+  offsets remain, which the permuter cannot change.
 - **shl_03 `func_800D8A7C`: 45 -> 8 lines, committed (`9f12117d3`).** The free path is in the else arm, and f8C is stored before the
   x/y/z reads. Only the 32 B frame pad (D5) remains. A permuter run would not change the frame, so none was run.
 - **shl_06 `func_800D8854`: 50 lines, unchanged.** The shl_02 sibling's MATCHING form does not carry over, because this copy's

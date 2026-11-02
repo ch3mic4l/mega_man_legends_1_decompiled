@@ -95,9 +95,13 @@ void func_800D8854(StgHdlRec *header) {
 INCLUDE_ASM("asm/us/ovl/shl_06/nonmatchings/text", func_800D8854);
 #endif
 
-/* Six pairs of glow words: the first word has its own symbol, the next eleven share another. */
-extern s32 D_800D909C[1];
-extern s32 D_800D90A0[11];
+/* Six {u, v} pairs, the size bytes of the shot's display position at 0x90 (one pair per value of f09, which cycles 0..5). */
+typedef struct {
+    s32 u;
+    s32 v;
+} Shl06ShotSize;
+PS1_LAYOUT(Shl06ShotSize, 0x08);
+extern Shl06ShotSize D_800D909C[6];
 void func_800D8C2C(StgRec *arg0);
 void func_800D8D28(StgRec *obj);
 
@@ -105,7 +109,7 @@ void func_800D8D28(StgRec *obj);
  * Contact spawns a burst and frees the shot; reaching its lifetime limit
  * also frees it. Live shots update their collision entry after moving. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 18 lines off, 464 / 448 B; 32 B frame pad (D5) and the split table access (one 6-pair table cut at D_800D90A0) differ. */
+/* FUNCTIONAL: 12 lines off, 448 B both; only the 32 B frame pad (D5) differs (the other lines are its offsets and relocation text). */
 void func_800D8A6C(StgHdlRec *header) {
     StgRec *shot = (StgRec *)header;
     u16 x, y, z;
@@ -143,9 +147,8 @@ void func_800D8A6C(StgHdlRec *header) {
     if (shot->f09 >= 6) {
         shot->f09 = 0;
     }
-    /* The first table symbol is one word; all later words belong to the next symbol. */
-    ((u8 *)shot)[0x96] = shot->f09 ? D_800D90A0[shot->f09 * 2 - 1] : D_800D909C[0]; /* PS1-layout */
-    ((u8 *)shot)[0x97] = D_800D90A0[shot->f09 * 2]; /* PS1-layout */
+    ((u8 *)shot)[0x96] = D_800D909C[shot->f09].u; /* PS1-layout */
+    ((u8 *)shot)[0x97] = D_800D909C[shot->f09].v; /* PS1-layout */
 }
 #else
 INCLUDE_ASM("asm/us/ovl/shl_06/nonmatchings/text", func_800D8A6C);
@@ -219,7 +222,7 @@ extern s32 D_800D9090[3]; /* the 12 bytes before D_800D909C */
 /* Throws the record off: its heading is ang minus a random 0x10..0x1F, tilted by spread (& 0xFFF); the unit vector -0x1000 on z, turned by it, is scaled
  * by the player's value (func_80037634, slot 6) plus a random 0..0x1F into the speeds f44/f46/f48 (>> 4) and copied to 0xA4. The position and the display
  * position at 0x90 are refreshed from the high halves of the fixed-point position at 0x1C; the fixed-point words and the position copy are then copied
- * whole (fix2 = fix keeps the fractional halves, pos2 = pos); the size bytes at 0x96/0x97 come from the first bytes of D_800D909C/D_800D90A0, 0x18 is
+ * whole (fix2 = fix keeps the fractional halves, pos2 = pos); the size bytes at 0x96/0x97 come from the first pair of D_800D909C (u, v), 0x18 is
  * stored at 0x98, and the record goes on to func_800D8CB8 and func_800D8D28 (state 0 or not selects the pos word 0x4208 or 0x6208). */
 void func_800D8E44(StgRec *r, s32 ang, s32 spread) {
     SVECTOR vel;
@@ -275,8 +278,8 @@ void func_800D8E44(StgRec *r, s32 ang, s32 spread) {
     m->fix2 = m->fix;
     m->pos2 = m->pos;
     /* the size bytes of the display position, then the halfword at 0x98 and the state byte */
-    p90->u = D_800D909C[0];
-    p90->v = D_800D90A0[0];
+    p90->u = D_800D909C[0].u;
+    p90->v = D_800D909C[0].v;
     *(u16 *)((u8 *)r + 0x98) = 0x18; /* PS1-layout */
     r->f0B = 0;
     func_800D8CB8(r, &mat);
