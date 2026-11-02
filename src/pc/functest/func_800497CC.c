@@ -1,10 +1,10 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, record offsets, scratchpad offsets and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `func_800497CC` (src/main/game_800485E4.c): the wall probe of a point (the callee of func_8004976C, which func_80040818
- * calls: stage rung of `build/pc/fncov/default.json`). The callee chain is the production one, nothing is replaced: func_8004B1E0, Map_tile_by_index, func_8004B3C0,
+ * calls: stage rung of `build/pc/fncov/default.json`). The callee chain is the production one, nothing is replaced: Map_cells_around_point, Map_tile_by_index, func_8004B3C0,
  * func_8002FE74 and func_8004A060, all C. The asm is read from func_800497CC.s of the matching build's split. S is the scratchpad, R the record table at S+0x4C:
  *
  *   - the best starts at -0x7FFF, or 0x7FFF when `dir` has the bit 2; the 8 bytes at the first argument are copied to S+0xC0 (both words loaded before either is
- *     stored); n = func_8004B1E0(S+0xC0, 0); func_8004B3C0(vec) puts the vector's three words at S+0x124, 0x128, 0x12C (zeros for NULL); flip = 0x8000 when
+ *     stored); n = Map_cells_around_point(S+0xC0, 0); func_8004B3C0(vec) puts the vector's three words at S+0x124, 0x128, 0x12C (zeros for NULL); flip = 0x8000 when
  *     func_8002FE74(arg3) is 0, else 0; n == 0 returns the best at once; the cells are walked from the last listed to the first;
  *   - a cell with tile = Map_tile_by_index(cell) <= 0 is skipped; a positive tile selects the 12-byte record R + tile * 12 (position halfwords +0, +2, +4, flags +6, the
  *     word at +8: its low 24 bits address a chain block whose word +4 (when the flags' low 12 bits are nonzero) or +8 addresses the box list); boxes are 0x10 bytes
@@ -49,7 +49,7 @@
 #include <string.h>
 
 s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u32 arg3);
-s32 func_8004B1E0(SVECTOR *, s32);
+s32 Map_cells_around_point(SVECTOR *, s32);
 s32 Map_tile_by_index(s32 arg0);
 s32 func_8002FE74(u32 arg0);
 
@@ -140,7 +140,7 @@ static s32 model(const u8 *src, const s32 *vec, s32 s3, u8 arg3, Stat *st) {
     if (model_wrong == 8)
         memcpy(&p4, src + 4, 4);
     wr32(sc, 0xC4, p4);
-    s7 = func_8004B1E0((SVECTOR *)(sc + 0xC0), 0);
+    s7 = Map_cells_around_point((SVECTOR *)(sc + 0xC0), 0); /* PS1-layout */
     func_8004B3C0((Vec3i *)vec);
     t1 = (func_8002FE74(arg3) == 0) << 15;
     if (model_wrong == 1)
@@ -294,7 +294,7 @@ typedef struct {
     FxRec rec[2]; /* records 1, 2 */
     s32 ret;
     u8 fe; /* the byte S+0xFE afterwards (0xA6 when never written) */
-    u8 ncell; /* the cells func_8004B1E0 lists at S+0x118 (halfwords), in the order the corners are tried (the list is walked from its last entry) */
+    u8 ncell; /* the cells Map_cells_around_point lists at S+0x118 (halfwords), in the order the corners are tried (the list is walked from its last entry) */
     s16 cells[4];
     int src; /* where the 8 bytes of the argument lie: 0 at ARGS, 1 at ARGS + 1 (odd), 2 at S+0xBC (overlapping the copy's destination S+0xC0) */
 } Fx;
