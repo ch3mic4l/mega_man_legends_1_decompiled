@@ -47,7 +47,7 @@ whose record leaves no new angle.
 | 37 | st05 | `func_80101A70` | 372 | 28 (380 / 372 B); r4: MATCHING (typed tile pair, one block table) | dwaudit, pc-card-t9, smallasm2, stageasm30, stageasm33, stageasm49, stageasm53 | y | done r4 |
 | 38 | st03 | `func_8010AB8C` | 368 | 29 (384 / 368 B); r4: 18 (364 / 368 B, score 839), position passed directly | devsweep2, stageasm26, stageasm40, stageasm45, stageasm51 | n | in |
 | 39 | st07 | `func_801047E0` | 292 | 32; r4: MATCHING (`f1E += -1 - n / 3`, the 1 inline, no device) | devsweep2, stageasm20, stageasm46, stageasm51 | n | done r4 |
-| 40 | st03 | `func_8010AA28` | 356 | 32 (352 / 356 B) | devsweep2, stageasm26, stageasm43, stageasm45, stageasm51 | n | in |
+| 40 | st03 | `func_8010AA28` | 356 | 32 (352 / 356 B); r4: pos passed directly 32 (336 / 356 B, score 699); with a single-use `StgSub *sub` pointer MATCH (D7 question, as row 38) | devsweep2, stageasm26, stageasm43, stageasm45, stageasm51 | n | in |
 | 41 | st08 | `func_8010C784` | 928 | 36 (916 / 928 B) | ovlbig1, stageasm10, stageasm25, stageasm33, stageasm49, stageasm53, swarm31 | y | in |
 | 42 | st02 | `func_80100F88` | 332 | 37 (328 / 332 B) | farmhits3, smallasm2, stageasm19, stageasm45, stageasm51, sw29, sweep88 | n | in |
 | 43 | st03 | `func_80100BF8` | 724 | 37 (728 / 724 B) | card-t9zx, pc-card-t9, pc-port, stageasm45 | y | in |
@@ -141,8 +141,8 @@ their codegen-justified locals and comments; the st05/st06 z-before-y pair is a 
 
 ## Round 4 results
 
-Three more MATCHING (rows 30, 37 and 32), three closer device-free bodies committed (rows 38, 27 and 33), the plain forms of rows
-52, 54 and 55 measured; row 24 rechecked (frame device only), row 36 tried and left. Rows 39-49 not reached in the time box.
+Four more MATCHING (rows 30, 37, 32 and 39), three closer device-free bodies committed (rows 38, 27 and 33), the plain forms of rows
+52, 54 and 55 measured; row 24 rechecked (frame device only), rows 36 and 40 tried and left. Rows 41-49 not reached in the time box.
 
 | # | function | result | what was tried |
 |---|---|---|---|
@@ -157,3 +157,5 @@ Three more MATCHING (rows 30, 37 and 32), three closer device-free bodies commit
 | 54 | st05 `func_80101420` | stays FUNCTIONAL | plain 30 (score 799); a whole-record `player` pointer (one field read + one pass) 2 (score 10): ruling question |
 | 55 | st04 `func_801061D8` | stays FUNCTIONAL | case 27 early read is now an allowed store order; with the pad 3 (score 120), without 13 (score 258): needs D5 |
 | 36 | st05 `func_8011B534` | stays 27 (score 330) | case 1: the target stores the 0x52F byte, then loads f56; ours hoists the load. Two-statement, `cycle_block[0xEF] = 0xFF`, swapped statements, `turn_units = obj->f56; turn_units -= ...`, `(u16)` and `(s16)` casts on the bearing term: 27-29 lines (casts 29/205, fewer bytes off but more lines), none kept |
+| 39 | st07 `func_801047E0` | MATCHING (2f30f4041, 0963e9cb8) | `f1E += -1 - (s8)f0E / 3` keeps the 1 inline (no parked local, D4 gone); the `f1E - 1 - x` spellings stay 4 (score 135); functest kept |
+| 40 | st03 `func_8010AA28` | stays 32 | the position passed directly: 32 (336 / 356 B, score 699); the target keeps `&r->sub` in s1 early for its one store (case 1 `sub.f4 = 0x46`): with a single-use `StgSub *sub` pointer plus the direct position it MATCHes, the same D7 question as row 38; the pointer alone 19 (372 / 356 B), not kept |
