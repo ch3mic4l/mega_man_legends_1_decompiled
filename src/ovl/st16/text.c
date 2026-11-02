@@ -270,6 +270,10 @@ extern s8 D_800C1B8B;
 extern u8 D_800C4C48[]; /* main's scene record */
 extern s16 D_8010E050;
 
+/* Step machine on f04: waits for func_80042238 on the player, picks one of the CD loads 0x20010010..12 by rand()
+ * (pick in D_8010E050; pick 2 sets the scene byte +0xA to 0xFF), waits for func_8001D878, counts two frames, then
+ * each frame runs func_80100668 and the main updates; in state 0xA with D_80098A72 clear it fills the D_800C356x
+ * request block, clears f00 and calls Cd_enqueue_2(0, 1, 0). */
 void func_801006A8(StgStepHdl *h) {
     u8 *scene = D_800C4C48;
 
