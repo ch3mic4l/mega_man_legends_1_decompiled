@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-s32 st04__func_801076F0(StgRec *);
+s32 st04__Stg_pick_weighted_branch(StgRec *);
 #define REC 0x1a0000u
 #define TABLE 0x10ca9cu
 
@@ -14,7 +14,7 @@ static void put16(u8 *p, unsigned off, u16 value) { memcpy(p + off, &value, 2); 
 /* The asm loads an unsigned row index, compares the low nibble at +0x34A
  * against cumulative unsigned byte weights, and changes only +9/+0x348.
  * The oracle uses three explicit interval bounds, independently of the loop. */
-void functest_st04_func_801076F0(void) {
+void functest_st04_Stg_pick_weighted_branch(void) {
     static const u16 indices[] = {0, 1, 255, 256, 32767, 65535};
     static const u8 weights[][3] = {{0,0,0}, {1,0,0}, {0,1,0}, {0,0,1},
                                    {5,5,6}, {15,0,0}, {16,0,0}, {255,255,255}};
@@ -41,7 +41,7 @@ void functest_st04_func_801076F0(void) {
             expected[9] = 5;
             put16(expected, 0x348, pick == 1 ? flags | 64u : flags & ~64u);
         }
-        FT_CHECK(st04__func_801076F0((StgRec *)r) == 1);
+        FT_CHECK(st04__Stg_pick_weighted_branch((StgRec *)r) == 1);
         FT_CHECK(memcmp(r, expected, sizeof expected) == 0);
         FT_CHECK(memcmp(ps1ram + TABLE + indices[ix] * 3u, weights[row], 3) == 0);
     }

@@ -5,7 +5,7 @@
 #include "ovl/titlectl.h"
 #include <string.h>
 
-void st05__func_80106564(TitleCtl *);
+void st05__Title_intro_camera_request(TitleCtl *);
 #define REC 0x1a0000u
 #define CAMERA 0xc3560u
 static int calls;
@@ -24,7 +24,7 @@ static long long start(int kind, long long a, long long b, long long c) {
 /* The asm has three active states; the start call precedes the state reload.
  * Its terminal state fills the request's signed position, yaw, bytes and modes,
  * then disables the controller. Check every byte of both affected records. */
-void functest_st05_func_80106564(void) {
+void functest_st05_Title_intro_camera_request(void) {
     static const s16 fades[] = {-32768, -1, 0, 1, 32767};
     static const unsigned after_call[] = {0, 254, 255};
     u8 saved[sizeof(TitleCtl)], saved_camera[24], saved_fade[2];
@@ -60,7 +60,7 @@ void functest_st05_func_80106564(void) {
             expected[0] = 0;
         }
         calls = 0;
-        st05__func_80106564((TitleCtl *)(ps1ram + REC));
+        st05__Title_intro_camera_request((TitleCtl *)(ps1ram + REC));
         FT_CHECK(calls == (state == 0));
         FT_CHECK(memcmp(ps1ram + REC, expected, sizeof expected) == 0);
         FT_CHECK(memcmp(ps1ram + CAMERA, camera, sizeof camera) == 0);

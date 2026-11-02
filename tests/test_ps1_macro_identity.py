@@ -1,8 +1,8 @@
 """cc1 identity of the portable forms (docs/PLAN.md section 2.7, conventions C1 and C6; docs/pc-port.md, "Matching
 safety"): on the PS1 build, `PS1_P`/`PS1_A` and the libgpu link macros must compile, through the project's real PS1
 pipeline (`configure.cc_stages`: cpp, cc1, maspsx, as), to the same `.text` and relocations as the forms m2c writes
-(a pointer-typed field, a plain cast, `& 0xFFFFFF` / `& 0xFF000000` link math). A later edit of include/ps1ptr.h or
-include/psyq/libgpu.h that changes PS1 codegen fails here, in seconds, before `make check`.
+(a pointer-typed field, a plain cast, `& 0xFFFFFF` / `& 0xFF000000` link math). A later edit of include/ps1ptr.h,
+include/ps1ops.h or include/psyq/libgpu.h that changes PS1 codegen fails here, in seconds, before `make check`.
 
 Each pair is two spellings of one function (the same name and signature, `A` through the header macros, `B` as
 written without them). All the A spellings go into one C file and all the B spellings into another, which are
@@ -46,7 +46,7 @@ pytestmark = pytest.mark.skipif(
 
 Pair = namedtuple("Pair", "name a b")
 
-PRELUDE = '#include "common.h"\n#include "ps1ptr.h"\n#include "psyq/libgpu.h"\n'
+PRELUDE = '#include "common.h"\n#include "ps1ptr.h"\n#include "ps1ops.h"\n#include "psyq/libgpu.h"\n'
 
 # --- C1: a stored address as u32 followed with PS1_P / turned back with PS1_A -------------------------------------
 
@@ -140,6 +140,14 @@ P_PAIRS = [
     Pair("a_ptr_to_u32",  # PS1_A against the plain (u32) cast
          "u32 f_a_ptr_to_u32(void *p) { return PS1_A(p); }\n",
          "u32 f_a_ptr_to_u32(void *p) { return (u32)p; }\n"),
+    Pair("sllv_byte",  # PS1_SLLV (include/ps1ops.h): a bit picked by a count read from a byte field
+         "typedef struct { u8 pad; u8 n; } SllvA;\n"
+         "s32 f_sllv_byte(SllvA *r, s32 m) { return m & PS1_SLLV(1, r->n); }\n",
+         "typedef struct { u8 pad; u8 n; } SllvB;\n"
+         "s32 f_sllv_byte(SllvB *r, s32 m) { return m & (1 << r->n); }\n"),
+    Pair("sllv_word",  # PS1_SLLV with a signed word on both sides
+         "s32 f_sllv_word(s32 x, s32 n) { return PS1_SLLV(x, n); }\n",
+         "s32 f_sllv_word(s32 x, s32 n) { return x << n; }\n"),
 ]
 
 # --- C6: the libgpu link macros ----------------------------------------------------------------------------------
@@ -631,3 +639,4 @@ def test_the_pairs_are_unique_and_cover_every_link_macro():
     assert macros - covered == set(), f"libgpu.h macros without a pair: {sorted(macros - covered)}"
     p_text = " ".join(p.a for p in P_PAIRS)
     assert re.search(r"\bPS1_P\(", p_text) and re.search(r"\bPS1_A\(", p_text) and re.search(r"\bPS1_FN\(", p_text)
+    assert re.search(r"\bPS1_SLLV\(", p_text)

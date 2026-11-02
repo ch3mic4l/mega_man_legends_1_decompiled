@@ -7,7 +7,7 @@
 #include "ovl/st06_decls.h"
 #include <string.h>
 
-void st06__func_80104344(StgHdlRec *);
+void st06__Stg_advance_player_entry1(StgHdlRec *);
 static u8 *active, *bound;
 static u8 actor_before[sizeof(StgRec)], actor_expected[sizeof(StgRec)];
 static u8 bound_before[sizeof(StgRec)], bound_expected[sizeof(StgRec)];
@@ -74,11 +74,11 @@ static void run_case(u32 frame, u32 fixed) {
         actor_expected[0xA] = 0;
     }
     calls = 0;
-    st06__func_80104344((StgHdlRec *)active);
+    st06__Stg_advance_player_entry1((StgHdlRec *)active);
     FT_CHECK(calls == (frame == 150));
     check_memory();
 }
-void functest_st06_func_80104344(void) {
+void functest_st06_Stg_advance_player_entry1(void) {
     static const u32 frames[] = {0, 1, 2, 149, 150, 151, 0xFFFF, 0x10001, 0x10096, (1u << 31) + 1u, 0xFFFFFFFFu};
     static const u32 fixed[] = {0, 1, 65535, 65536, 0x7FFAFFFFu, 0x7FFB0000u, 0x7FFFFFFFu, 1u << 31, 0xFFFAFFFFu, 0xFFFB0000u, 0xFFFFFFFFu};
     static const unsigned offsets[] = {0x170000, 0x184000};
