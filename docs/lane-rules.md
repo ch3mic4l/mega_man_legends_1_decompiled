@@ -56,6 +56,11 @@ when a function your lane's own range changed conflicts with master, and name th
     - Allowed: an array-walking pointer cursor (`p = arr; ... p++`) over a typed array, when the asm walks it that way (D7 ruling;
       st08 `func_80105D54`, `func_8010BECC`).
     - Per-function `-fno-schedule-insns` for st05 `func_80125F34` is approved measure-first: keep it only if it gains (D1 amendment).
+  - User 2026-11-01 (stagesingle4 r3 questions):
+    - Allowed: `PS1_SRAV(x, n)` (`include/ps1ops.h`), the right-shift twin of `PS1_SLLV`: `x >> n` on the PS1, `x >> (n & 31)` on the PC
+      (st0e `func_8010E8A0`).
+    - Allowed: a `goto` retry loop in place of a structured loop when the structured form shapes codegen differently (st1a `func_8011CB80`);
+      valid C, no UB. A short comment says why the loop is a `goto`.
   - A rename resolves the formlint findings it exposes in its callers. If that reaches another lane's files, the name stays a proposal in
     `docs/naming.md`.
 - **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. The fixture exercises
