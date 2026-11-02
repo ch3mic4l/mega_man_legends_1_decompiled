@@ -2064,15 +2064,20 @@ void func_80106218(StgRec *obj) {
     PS1_FN(StgFn, D_80113AB4[obj->f09])(obj);
 }
 
+typedef struct {
+    u16 f0;
+    u16 f2;
+    u16 f4;
+    u8 pad6[2];
+    u32 f8;
+} StgInward348;
+PS1_LAYOUT(StgInward348, 0xC);
+
 /* Register an object that starts on either side of the scene, facing inward.
  * Initialize its motion and animation, allocate an optional child and advance
  * its mode. Proposed name: Stg_init_inward_slide. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: early tail address, separate scale locals and unexplained store
- * order remain. Independent st08_func_80106254 fixture covers call boundaries,
- * both random branches and every child-allocation outcome. */
 void func_80106254(StgRec *rec) {
-    u8 *tail;
+    StgInward348 *tail;
     u8 *child;
     s32 fx, fy, fz, gx, gy, gz;
 
@@ -2087,7 +2092,7 @@ void func_80106254(StgRec *rec) {
     *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
     rec->f70 = 0;
     *(u32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
-    tail = (u8 *)rec + 0x348; /* PS1-layout */
+    tail = (StgInward348 *)((u8 *)rec + 0x348); /* PS1-layout */
     if (rand() & 1) {
         rec->pos.x = 0x2BC;
         rec->f44 = -0x1E;
@@ -2099,7 +2104,7 @@ void func_80106254(StgRec *rec) {
     }
     rec->pos.y = -1;
     rec->pos.z = 0x258;
-    /* fix and fix2 take one local each, x then z then y: the nested stores or another order schedule the loads differently */
+    /* fix and fix2 take one temporary per axis, x then z then y (each value is stored twice) */
     fx = (u32)(s32)rec->pos.x << 0x10;
     ((StgMove *)rec)->fix2.x = fx;
     ((StgMove *)rec)->fix.x = fx;
@@ -2109,13 +2114,13 @@ void func_80106254(StgRec *rec) {
     fy = (u32)(s32)rec->pos.y << 0x10;
     ((StgMove *)rec)->fix2.y = fy;
     ((StgMove *)rec)->fix.y = fy;
-    *(u16 *)tail = 0; /* PS1-layout */
-    *(u16 *)(tail + 2) = rec->f56; /* PS1-layout: f2 and cnt as one halfword; stored before f4 to match the order of the loads */
-    *(u16 *)(tail + 4) = 0; /* PS1-layout */
+    tail->f0 = 0;
+    tail->f2 = rec->f56;
+    tail->f4 = 0;
     *(u32 *)((u8 *)rec + 0x15C) = 0x500; /* PS1-layout */
-    *(u32 *)&rec->f158 = 0x05000500; /* the two stores before pos.y: the other order loads pos.x earlier */
+    rec->f158 = 0x05000500; /* the two stores before pos.y: the other order loads pos.x earlier */
     rec->pos.y = -0x64;
-    /* the same fix/fix2 update again after y changed, with its own locals (reusing fx/fy/fz changes the register allocation) */
+    /* the same fix/fix2 update again after y changed, with its own temporaries */
     gx = (u32)(s32)rec->pos.x << 0x10;
     ((StgMove *)rec)->fix2.x = gx;
     ((StgMove *)rec)->fix.x = gx;
@@ -2136,12 +2141,9 @@ void func_80106254(StgRec *rec) {
         *(u32 *)(child + 0x44) = PS1_A(rec); /* PS1-layout */
         child[3] = 0; /* PS1-layout */
     }
-    *(u32 *)(tail + 8) = 0; /* PS1-layout */
+    tail->f8 = 0;
     rec->f09 += 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80106254);
-#endif
 
 extern u8 D_800C4C52[]; /* the scene record's byte counter at +0x52 (the addend is D_800C4C53) */
 extern s32 D_800C4C54[];
