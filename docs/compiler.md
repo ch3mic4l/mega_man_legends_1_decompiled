@@ -5,8 +5,9 @@
 Same cc1, unsigned char and aspsx 2.56 in every unit. `-G`: main **32 (provisional; 64 not ruled out)**, except
 `src/main/game_80017618.c`, `src/main/game_800155A4.c`, `src/main/pool_alloc.c`, `src/main/nearobj_table.c`, `src/main/game_8003545C.c`, `src/main/game_8005ECE0.c` `src/main/game_8003B5B4.c`, `src/main/game_8002C794.c`, `src/main/game_8002037C.c`, `src/main/game_8001FE38.c`, `src/main/game_80031618.c`, `src/main/game_80013FB8.c`, `src/main/game_80063058.c`, `src/main/game_80014394.c` and `src/main/game_8001DDE4.c` (the loader file's tail after the `-G32` block `src/main/game_8001DD88.c`), per-file **`-G0`** overrides (`files:` in `config/compilers.yaml`,
 D1 amendments 2026-09-30, 2026-10-02, 2026-10-11 (twice), 2026-10-12, 2026-10-14, 2026-10-18, 2026-10-19 (the tenth amendment), 2026-10-21 (the eleventh), 2026-10-25 (the twelfth), 2026-10-26 (the thirteenth), 2026-10-27 (the fourteenth) and 2026-10-28 (the fifteenth and the sixteenth; a seventeenth, an eighteenth and a nineteenth were measured, not adopted); resolve a file's settings with `configure.unit_compiler(compilers, unit, source)`, never the unit's `g`
-or `opt`; a `files:` entry may also set `opt`, cc1 flags replacing the unit's `-O2`, unused today);
-overlays and LOGO 0. maspsx must be given the same `-G` explicitly (it defaults to 0 and does not inherit
+or `opt`; a `files:` entry may also set `opt`, cc1 flags replacing the unit's `-O2`);
+overlays and LOGO 0. One file sets `opt`: `src/logo/main_80011940.c` (LOGO's `func_80011940` alone) is built
+with `-O2 -fno-expensive-optimizations` (D1 amendment 2026-11-02, the twentieth, user); the rest of LOGO stays at `-O2`. maspsx must be given the same `-G` explicitly (it defaults to 0 and does not inherit
 cc1's); the final `as` is always `-G0`. In the pipeline, `<g>` is that value (main 32, overlays/LOGO 0).
 `make setup` also applies our maspsx patch (`tools/maspsx-patches/`; small `.extern` objects go
 gp-relative; `make maspsx-patch` alone).
@@ -27,9 +28,9 @@ the binaries) from the **interpretation** we draw from it.
 |---|---|---|---|---|
 | main (`ROCK_NEO.EXE`) | 2.7.2-psx | unsigned | 2.56 | **32, provisional** (64 is not ruled out); `src/main/game_80017618.c`, `src/main/game_800155A4.c`, `src/main/pool_alloc.c`, `src/main/nearobj_table.c`, `src/main/game_8003545C.c`, `src/main/game_8005ECE0.c` `src/main/game_8003B5B4.c`, `src/main/game_8002C794.c`, `src/main/game_8002037C.c`, `src/main/game_8001FE38.c`, `src/main/game_80031618.c` and `src/main/game_8001DDE4.c` **0**; `src/main/game_8001DD88.c` (the 92-byte block cut out of the loader file) is **32**, the unit's value (amendments 2026-09-30, 2026-10-02, 2026-10-11 (twice), 2026-10-12, 2026-10-14, 2026-10-18 (twice), 2026-10-19, 2026-10-21, 2026-10-25 and 2026-10-26, "-G for the main EXE") |
 | overlays (stage, SHL, SUPPORT) | 2.7.2-psx | unsigned | 2.56 | 0 |
-| logo (`SLUS_006.03`) | 2.7.2-psx | unsigned | 2.56 | 0 |
+| logo (`SLUS_006.03`) | 2.7.2-psx | unsigned | 2.56 | 0; `src/logo/main_80011940.c` has `opt` `-O2 -fno-expensive-optimizations` (twentieth amendment, 2026-11-02) |
 
-Every unit uses `-O2`, the base flags of `docs/PLAN.md` §1.5, maspsx `--expand-div`, and a final
+Every unit uses `-O2` (one LOGO file excepted, see the table), the base flags of `docs/PLAN.md` §1.5, maspsx `--expand-div`, and a final
 assembler at `-G0`. The pipeline for one unit (`<g>` from the table; maspsx gets the same `-G`
 because it sets its small-data limit from it):
 
@@ -195,14 +196,14 @@ main, unsigned char) and vary one axis.
     file and are read-modify-write on those globals, which the incomplete-array extern trick cannot match at `-G32`.
     The M4 exit needs the loader MATCHING.
   - Mechanism: `config/compilers.yaml`, `units.main.files: {src/main/game_80017618.c: {g: 0}}`. One resolver,
-    `configure.unit_compiler(compilers, unit, source)`, returns the file's settings (`g` and `opt` may be overridden; only `g` is used today, see "-fno-expensive-optimizations, observed and not adopted"); the
+    `configure.unit_compiler(compilers, unit, source)`, returns the file's settings (`g` and `opt` may be overridden; `opt` is used by one LOGO file since 2026-11-02, see the twentieth amendment); the
     build rules (cc1 and maspsx both `-G0`, no `-DMASPSX_INCLUDE_ASM_HACK`), `tools/diff.py` (`-G N` still
     overrides), `tools/decompile.py`, `tools/m2ctx.py`, `tools/permute.py`, `tools/next.py`, `tools/progress.py` and
     `tools/gprobe.py` all take the file's `-G` from it. A file with its own `-G` is fixed, not provisional: the `-G`
     tripwire does not probe it (its summary line names it). `opt` (a string of cc1 flags, the `-O` level included, e.g.
     `"-O2 -fno-expensive-optimizations"`) replaces the unit's in the same way: `configure.cc_stages` splits it into words,
     the ninja rule is named after the file's settings, and a file with only `opt` is still provisional (its `-G64` twin
-    is probed with that `opt`). No file sets `opt` today.
+    is probed with that `opt`). One file sets `opt`: `src/logo/main_80011940.c` (twentieth amendment, 2026-11-02).
   - Open: the file probably ends with a different original `-G32` file (the two `$gp` users are at its end). Not split
     now; those functions stay `INCLUDE_ASM` (an explicit `%gp_rel` in assembler is fine at `-G0`). Revisit when the
     tail is decompiled.
@@ -407,6 +408,8 @@ main, unsigned char) and vary one axis.
 
 - *D1 amendment, 2026-10-28 (eighteenth): measured, not adopted.* The user approved "measure first" for a `-G0` cut of `func_8002D4B8` (`game_8002D004.c`, the 0x20-byte primitive), with the honest array extern only. With `D_800988FC` as the array (`extern s32 D_800988FC[];`, `[0]`) the function has 6 differing lines (score 230) at both `-G0` and `-G32`: the compiler keeps one `lui/addiu` base in `a2` for the load and the store, the target has a `lui/lw` and a second `lui at; sw`. Sized `[1]`, `*D_800988FC`, `[0]++`, `u32` count, mixed deref/index and a store after the table store (12 lines) all give the same 6 lines. Only the scalar extern for the array object gives 1 line (score 5) at `-G0` (5 lines, 76 B at `-G32`), and that is UB (refused). Neighbours at `-G0` and `-G32` are identical (`func_8002D464` 6 and 6 lines, `func_8002D50C` 75 and 75, `func_8002D320` 44 and 44, `func_8002D404` MATCH at both), so a cut would change none of them. No cut, no config change; `func_8002D4B8` stays FUNCTIONAL.
 - *D1 amendment, 2026-10-29 (nineteenth): measured, not adopted.* The user approved "measure first, keep only on a gain" for per-function settings on the three identical 248 B line-slot creators (st0e `func_8010E2D4`, st14 `func_80105D28`, st1a `func_801292AC`), whose target keeps `a0..a3` in their home slots (frame 0x20) where every C form spills them to `s` registers (264 B). Measured: `-O0`/`-O`/`-O1`/`-O2`/`-O3`, 17 single `-fno-*` flags, `-G0/8/32`, and cc1 2.6.3-psx, 2.7.2-cdk, 2.8.1-psx with `-O1`/`-O2`/`-fno-schedule-insns`: best 57 lines off (`-fno-schedule-insns`), never below 260 B against 248 B, the frame shape unchanged. No cut, no config change. Figures: `docs/hard-m7-d1frame1.md`.
+- *D1 amendment, 2026-11-02 (twentieth): `-O2 -fno-expensive-optimizations` for LOGO's `func_80011940` alone.* The user approved "measure the narrowest per-function setting, keep it only on an exact MATCH". The function (292 B, the CD read start of a logo strip) forms the address of `D_80059C40` again before each of its three `Logo_cd_control_b` calls; at `-O2` cse keeps it in a saved register (288 B, 25 differing lines, score 875). Measured as a whole-file `opt` on `main.c` (lines/score): `-fno-gcse`, `-fno-cse-follow-jumps`, `-fno-cse-skip-blocks`, `-fno-strength-reduce`, `-fno-thread-jumps`, `-fno-caller-saves`, `-fno-force-mem`, `-fno-function-cse`, `-fno-defer-pop`, `-fno-peephole` 25/875 each (no change); `-fno-rerun-cse-after-loop` 27/1475 (280 B); `-fno-schedule-insns` 49/2083; `-fno-schedule-insns2` 42/1531; `-fno-expensive-optimizations` 15/75 (13/65 with the strip stores written `[3]`..`[0]`, the remaining lines only relocation names and offsets of the neighbours that move). Cut into a file of its own (`src/logo/main_80011940.c`, 0x2140..0x2264 of the LOGO text; the rest of the program after it in `src/logo/main_80011A64.c`, at the unit's `-O2`) with only that flag, it MATCHES (`tools/diff.py`), and every other LOGO function keeps its result (`Logo_cd_ready_cb`, `Logo_cd_sync_cb`, `Logo_scene_run`, `Logo_scene_launch` MATCH as before); `make check` byte-identical. LOGO is not in the shift census (no change). `tests/test_expected.py` and `tests/test_compilers_config.py` follow.
+  - Mechanism: `units.logo.files: {src/logo/main_80011940.c: {opt: "-O2 -fno-expensive-optimizations"}}`; the first file to use the per-file `opt` of 2026-09-30.
 
 ### -fno-expensive-optimizations, observed and not adopted
 
@@ -448,6 +451,7 @@ mechanism (below) and to enable the flag on no file; the loader file stays at th
   (`docs/hard.md`) and M4 closes without them (`docs/PLAN.md`, Part 3). Also revisit if functions in other files match
   only with the flag.
   Revisited 2026-10-28 (seventeenth amendment, above): `C95C` alone in a file of its own matched only with a scalar extern for an array object (UB, refused); measured, not adopted. All five stay as documented.
+  Revisited 2026-11-02 (twentieth amendment, above): adopted for LOGO's `func_80011940` alone in a file of its own, the first file to use `opt`.
 
 ### -G for overlays
 

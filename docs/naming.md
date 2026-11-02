@@ -384,7 +384,7 @@ The script engine of the message windows (`src/main/game_800485E4.c`, from `func
 | `0x80065064` | `Save_image_build` | func | behaviour: packs the 0x1F00-byte save image in `Cd_sector_ring`: the header frame, the stage and display glyphs, the fields of `Game_work` and `Player_work` and the six blocks |
 
 ### The LOGO executable (m7-names2, 2026-10-13)
-The program that shows the Capcom logo and the intro movie, then starts the main executable (`src/logo/main.c`; `Logo_` names are local to the LOGO unit). Its pad and display code is the same as
+The program that shows the Capcom logo and the intro movie, then starts the main executable (`src/logo/main.c`, with `func_80011940` in `main_80011940.c` and the rest after it in `main_80011A64.c` for its own compiler setting; `Logo_` names are local to the LOGO unit). Its pad and display code is the same as
 the main program's (`PadState` and `GameDB` in `src/main/game.c`). Functions: all 30 plain-C ones that have a one-line behaviour; `func_800110E4` (empty) and the three asm ones (`func_800110EC`, `func_80011940`,
 `func_80011DA8`) keep their names.
 
