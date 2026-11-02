@@ -270,8 +270,9 @@ extern s8 D_800C1B8B;
 extern u8 D_800C4C48[]; /* main's scene record */
 extern s16 D_8010E050;
 
-#ifdef NON_MATCHING
 void func_801006A8(StgStepHdl *h) {
+    u8 *scene = D_800C4C48;
+
     switch (h->f04) {
     case 0:
         if (func_80042238((u8 *)&D_800B51B0) == 0) {
@@ -283,7 +284,7 @@ void func_801006A8(StgStepHdl *h) {
     case 1:
         func_8001B33C();
         D_8010E050 = (rand() >> 8) & 3;
-        D_800C4C48[0xA] = 0;
+        scene[0xA] = 0;
         switch (D_8010E050) {
         case 0:
             Cd_enqueue_4_id(0x20010010);
@@ -292,7 +293,7 @@ void func_801006A8(StgStepHdl *h) {
             Cd_enqueue_4_id(0x20010011);
             break;
         case 2:
-            D_800C4C48[0xA] = 0xFF;
+            scene[0xA] = 0xFF;
             Cd_enqueue_4_id(0x20010012);
             break;
         case 3:
@@ -334,6 +335,7 @@ void func_801006A8(StgStepHdl *h) {
         func_8001EC0C();
         func_8001F070();
         if (h->f04 == 0xA && D_80098A72[0] == 0) {
+            D_800C356C = 2;
             D_800C356E = 0x13;
             D_800C356F = 0xB;
             D_800C3560 = -0x40;
@@ -341,7 +343,6 @@ void func_801006A8(StgStepHdl *h) {
             D_800C3564 = 0xC0;
             D_800C356A = 0x800;
             D_800C3571 = 0xFF;
-            D_800C356C = 2;
             D_800C356D = 0;
             D_800C3570 = 2;
             h->f00 = 0;
@@ -352,9 +353,6 @@ void func_801006A8(StgStepHdl *h) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_801006A8);
-#endif
 
 /* Sets the request globals as func_80100374 does, but with D_800C356E = 0xA: D_800C356C = -1,
  * D_800C356F = arg0, the halfwords D_800C3564, D_800C3562, D_800C3560 and D_800C356A = 0,
