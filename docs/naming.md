@@ -2725,3 +2725,9 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st08 0x8010A54C`, `st06 0x8011CFE8`, `st05 0x801218A4` | `Stg_cell_select_next` (was `func_8010A54C`, `func_8011CFE8`, `func_801218A4`) | func | behaviour, MATCHING: the track-start and cell-boundary callers select the next cell, either by stepping the type-6 sequence or trying random transitions. Shared name for the identical family; readable locals and short comments. The first halfword of each 8-byte `D_80113B8C` / `D_8012B23C` / `D_80131CEC` row is a sequence length; other columns are unread, so the globals keep their names. Shared record fields retain offset names because their uses outside this track view differ. The st05 caller fixture keeps its recording double through `FUNCTEST_OVL_DOUBLES`. |
+
+### m7-leftover2 r1 (lane4)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| shl_03 `0x800D8A7C` | `Shl03_update_shot` | func | behaviour: advances shot motion/history, collision and trail; contact or age limit frees it. MATCHING; globals and shared record fields retain offset names because their full roles cross this lane. |

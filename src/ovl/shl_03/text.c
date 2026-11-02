@@ -112,7 +112,7 @@ typedef union ShlFlightPos { StgPos point; s16 coords[4]; } ShlFlightPos;
 PS1_LAYOUT(ShlFlightPos, 8);
 typedef struct ShlFlightHead { u8 prefix[0x14]; ShlFlightPos position; } ShlFlightHead;
 PS1_LAYOUT(ShlFlightHead, 0x1C);
-void func_800D8A7C(u8 *record) {
+void Shl03_update_shot(u8 *record) {
     /* Unused slot sp+0x10..0x2F shared with the original per-frame shot
      * siblings shl_06:func_800D8A6C and shl_04:func_800D8894. */
     s32 shared_frame_slot[8];
