@@ -435,10 +435,10 @@ extern s16 D_801170A8;
  * 0x140 (func_8002FEA4), calls func_8004B414 and, once the squared x/z distance to D_801170A4 is under 0x800, sets scene flag 0x607
  * (func_8001DA8C) and advances the state; it also plays sound 0x10B when fA6 is 1. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: direct sub-record access removes the saved-register pointer device. */
+/* FUNCTIONAL (18 lines, 364 B vs 368 B): the asm keeps &rec->sub in s0 from entry for its one store (a single-use early pointer, the D7 device:
+ * with it 5 lines, score 25, relocation spelling only); direct access is used instead. */
 void func_8010AB8C(StgRec *rec) {
     s32 turn;
-    SVECTOR own_pos;
     s32 dx;
     s32 dz;
     u8 cur_state;
@@ -458,8 +458,7 @@ void func_8010AB8C(StgRec *rec) {
         }
         return;
     case 2:
-        memcpy(&own_pos, &rec->pos, sizeof(own_pos));
-        turn = func_80031BEC(&own_pos, &D_801170A4, rec->f56, 0x50);
+        turn = func_80031BEC((SVECTOR *)&rec->pos, &D_801170A4, rec->f56, 0x50);
         rec->f56 = ((u16)rec->f56 + (u32)turn) & 0xFFF;
         func_8002FEA4((u8 *)rec, 0x140, 0, 0);
         func_8004B414((u8 *)rec);
