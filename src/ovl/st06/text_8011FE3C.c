@@ -381,9 +381,11 @@ void func_801208EC(StgRec *arg0) {
     MulMatrix2(&sp10, (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout: a MATRIX at +0x8C */
 }
 
-/* Refreshes the child's matrix when the parent's selected child index and mask 0x01 agree.
- * Releases the child when its bit is absent from the parent's live mask after matrix callbacks. */
-void func_80120968(StgRec *child) {
+/* st06 table handler for a child object. Reads its owner (fB8) and the owner's saved record: f14 holds the
+ * selected child index (<< 1) with flag mask 0x01, f10 the live-child mask. When this child is selected and
+ * flagged it resets its scale words (f8C..f9C) and rebuilds its matrix (RotMatrixYXZ, MulMatrix2); when its bit
+ * is clear in the live mask it ends itself (func_800318D8). */
+void Stg_child_refresh_or_release(StgRec *child) {
     MATRIX rot;
     StgRec *owner;
     StgSaved06 *owner_state;
