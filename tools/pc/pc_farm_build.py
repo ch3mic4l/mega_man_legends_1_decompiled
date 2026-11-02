@@ -14,8 +14,8 @@ What it does, in this order (every farm command runs from inside /farm/home/chri
    records, never with a new key;
 4. the job (job.sh, in the run folder on the NFS: the farm's /scratch is a tmpfs sized to -m) unpacks the tree, makes a uv venv with
    requirements.txt's pins, runs `configure_pc.py --repo-root <this tree>` and `--sanitize` (PC_REPO_ROOT names this tree, where the
-   programs run), `ninja -j16` for build/pc and then build/pc-san (pc-san reuses build/pc's SDL3), records memory.peak and packs the
-   top-level programs (build/pc/pc_*, build/pc-san/pc_*) and each tree's syms.ld into out.tar.zst with its sha256;
+   programs run), `ninja -j16` for build/pc (`pc` plus DISC_PROGRAMS, the disc checks' programs outside `pc`) and then
+   build/pc-san (pc-san reuses build/pc's SDL3), records memory.peak and packs the top-level programs (build/pc/pc_*, build/pc-san/pc_*) and each tree's syms.ld into out.tar.zst with its sha256;
 5. waits (`farm wait ID` in 300 s steps), judges the job by `farm status --json` and job.sh's status file, fetches out.tar.zst,
    checks its sha256 and unpacks it here;
 6. on EVERY exit path (PASS, FAIL, Ctrl-C/SIGTERM, deadline, a farm error) cancels only this run's own job and deletes the run folder.
@@ -58,6 +58,9 @@ PIPS = ("ninja_syntax==1.7.2", "pyelftools==0.33", "PyYAML==6.0.3")    # require
 WORK = "build/pc-farm"                           # the pack and the fetched programs, inside the tree's gitignored build/
 FORCE_FAIL_FILE = "src/pc/selftest/selftest.c"
 LOG_TAIL = 60
+# the disc checks' programs outside build/pc's default target `pc` (configure_pc.py builds them only on demand); the farm builds them
+# too, so tools/ci_local.sh can run tools/pc/{cd,xa,data}_check.py --no-build on the fetched programs (pc_libgtetest is in `pc`)
+DISC_PROGRAMS = ("build/pc/pc_cdcheck", "build/pc/pc_xacheck", "build/pc/pc_datacheck")
 
 JOB_SH = r"""#!/bin/bash
 # pc_farm_build.py's farm job (generated; see tools/pc/pc_farm_build.py): unpack the tree, build build/pc and build/pc-san, pack the programs.
@@ -83,13 +86,13 @@ echo "== $(.venv/bin/python --version) $(gcc --version | head -n1) cmake $(cmake
 if [ "$FORCE_FAIL" = 1 ]; then printf '\n#error "PC_FARM_BUILD_FORCE_FAIL=1"\n' >> @FORCE_FAIL_FILE@; fi
 TIMEFORMAT='%R %U %S'
 t0=$(date +%s)
-{ time nice -n 19 ninja -f build/pc/build.ninja -j"$JOBS"; } 2>"$D/time.pc" || { cat "$D/time.pc"; fail "ninja build/pc"; }
+{ time nice -n 19 ninja -f build/pc/build.ninja -j"$JOBS" pc @DISC@; } 2>"$D/time.pc" || { cat "$D/time.pc"; fail "ninja build/pc"; }
 { time nice -n 19 ninja -f build/pc-san/build.ninja -j"$JOBS"; } 2>"$D/time.san" || { cat "$D/time.san"; fail "ninja build/pc-san"; }
 wall=$(( $(date +%s) - t0 ))
 peak=$(cat /sys/fs/cgroup/memory.peak 2>/dev/null || echo 0)
 progs=$(find build/pc build/pc-san -maxdepth 1 -type f -name 'pc_*' -perm -u+x | sort)
 [ -n "$progs" ] || fail "no programs built"
-# each tree's syms.ld too: the disc checks (pc-cd, pc-gtelib) read it beside the program and run with --no-build
+# each tree's syms.ld too: the disc checks (pc-cd, pc-gtelib) read it beside the program; ci_local runs them all with --no-build
 for s in build/pc/syms.ld build/pc-san/syms.ld; do [ -f "$s" ] || fail "$s not built"; done
 printf '%s\n' $progs build/pc/syms.ld build/pc-san/syms.ld | tar -cf - -T - | zstd -q -3 -T"$JOBS" > ../out.tar.zst || fail "pack"
 (cd .. && sha256sum out.tar.zst > out.sha256) || fail "sha256"
@@ -115,7 +118,8 @@ def find_zstd():
 
 
 def job_script():
-    return JOB_SH.replace("@PIPS@", " ".join(ff.q(p) for p in PIPS)).replace("@FORCE_FAIL_FILE@", FORCE_FAIL_FILE)
+    return (JOB_SH.replace("@PIPS@", " ".join(ff.q(p) for p in PIPS)).replace("@FORCE_FAIL_FILE@", FORCE_FAIL_FILE)
+            .replace("@DISC@", " ".join(DISC_PROGRAMS)))
 
 
 def pack_list(root):

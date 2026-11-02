@@ -283,7 +283,7 @@ def test_the_job_installs_requirements_pins():
     pins = {l.split("#")[0].strip() for l in (ROOT / "requirements.txt").read_text().splitlines()}
     assert set(pfb.PIPS) <= pins
     sh = pfb.job_script()
-    assert "@PIPS@" not in sh and "@FORCE_FAIL_FILE@" not in sh
+    assert "@PIPS@" not in sh and "@FORCE_FAIL_FILE@" not in sh and "@DISC@" not in sh
     assert (ROOT / pfb.FORCE_FAIL_FILE).is_file()
     assert "MML_SDL3_HEADLESS=1" in sh and "--repo-root \"$REPO_ROOT\"" in sh
     assert subprocess.run(["bash", "-n"], input=sh, text=True).returncode == 0
@@ -295,3 +295,18 @@ def test_the_job_packs_each_trees_syms_ld():
     pack = next(l for l in sh.splitlines() if "tar -cf" in l)
     assert "build/pc/syms.ld" in pack and "build/pc-san/syms.ld" in pack
     assert 'fail "$s not built"' in sh
+
+
+def test_the_job_builds_every_disc_checks_program():
+    # tools/ci_local.sh runs the four disc checks --no-build on the fetched programs (m7-farmfirst3): each check's default --program
+    # must be built by the farm job (DISC_PROGRAMS, which `pc` leaves out, or pc_libgtetest, which `pc` builds)
+    sh = pfb.job_script()
+    assert re.search(r'ninja -f build/pc/build\.ninja -j"\$JOBS" pc ' + re.escape(" ".join(pfb.DISC_PROGRAMS)) + ";", sh)
+    for name in ("cd", "xa", "data", "gtelib"):
+        src = (ROOT / f"tools/pc/{name}_check.py").read_text()
+        prog = re.search(r'add_argument\("--program", default="([^"]+)"', src).group(1)
+        assert "--no-build" in src
+        assert prog in pfb.DISC_PROGRAMS or prog == "build/pc/pc_libgtetest", (name, prog)
+    ninja = (ROOT / "tools/pc/configure_pc.py").read_text()
+    for prog in pfb.DISC_PROGRAMS:
+        assert prog.rsplit("/", 1)[1] in ninja
