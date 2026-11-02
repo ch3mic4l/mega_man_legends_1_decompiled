@@ -120,3 +120,38 @@ Tried, unchanged (no honest device-free form found):
 | 22 | st0a `func_80111680` | 26 lines: the cap `> 0x3200` needs the parked limit |
 
 Not reached: 29 st0d `func_80108040` (exhausted camera search, no fresh angle).
+
+## Round 3: pure ASM (2026-11-01)
+
+Range base `de4b78ed1` (merge of master; `make check` and `make pc-check` green on the merged tree).
+
+Census: every `INCLUDE_ASM` line of `src/ovl/{st0a,st0b,st0c,st0d,st0f,st10,st11,st12}/*.c` outside any
+`#ifdef NON_MATCHING` block, minus the never-touch list and `tools/families.py --json` members (families of 2 or more copies).
+
+| Function | Overlay | Bytes | Callees | Status |
+|---|---|---:|---|---|
+| (none) | | | | |
+
+The pool is empty: each of the 96 `INCLUDE_ASM` lines of the eight overlays (st0a 21, st0b 30, st0c 10, st0d 7, st0f 2,
+st10 11, st11 11, st12 4) is the `#else` arm of a `#ifdef NON_MATCHING` block with a C body, i.e. a FUNCTIONAL row (the
+census of Step 0 and its family exclusions). The asm files no source line names (st0a `func_80104C14`, st0b
+`func_801003E4`, `func_80114FB4`, `func_80116340`, ...) are stale splits of functions since renamed in C
+(`Stg_near_actor_step`, `Stg_entry_setup`, `Stg_effect_fade_step`, ...), not unconverted code.
+
+### Round 3 lead: st0b `func_80105118` (stays FUNCTIONAL)
+
+Plain loop shapes only (no helper, no parked constant), each scored with `tools/diff.py`:
+
+| Shape | Result |
+|---|---|
+| `for (i = 8; i >= 0; i--)`, literal store (the plain form) | 2 lines, score 20: `li v1,8` before `li a0,0x4210` (target: constant first) |
+| `do { ... } while (--i >= 0)` | 2 lines, score 20 (same swap) |
+| `i > -1` condition | 2 lines, score 20 |
+| `i = 8` before the `if` | 18 lines, score 385 (counter moves to `a2`) |
+| array-walking pointer cursor (two forms) | score 255 |
+| `else` arm first (inverted test) | 20 lines, score 820 |
+| `i != -1`, `i = 9; while (i-- != 0)`, counting up with `[8 - i]` | 4 bytes larger: ST0B.BIN overflows its 0x20800-byte chunk (no score) |
+
+Farm permuter `ysfx3fj9` (nfs, 30 min, on the plain form): score 0 after 2,623 iterations, but only by putting the
+constant in a local ahead of the loop (`new_var = 0x4210`): the D4 parked constant. Rejected. The loop-invariant
+pass hoists the literal after the counter's init; no plain C order found puts the constant first.

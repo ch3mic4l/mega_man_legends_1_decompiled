@@ -621,18 +621,14 @@ void func_80114610(u8 *arg0, void *arg1) {
     pl->f169 = b2;
 }
 
-/* Per-tick handler of an actor driven by the scene record: copies pos, fix and rot to pos2/fix2/rot2 and fAC to fAD, then switches on f08
- * (0..7). State 0 calls func_80114A7C. States 1, 2, 3, 5 and 6 test the scene record's word +0x10 (states 1 and 2 also its byte +9, against
- * 0x1B or 0x1D), call func_80114B20 / func_80114B48 with a small index and advance f08 on some values; states 1 and 5 first set fAD = 0xFF.
- * State 4 sets the sub-record's f02 to 0xF and advances f08 when fA4 == 0xF. State 7 does nothing. Then it calls func_80114B70 and, if fAC
- * differs from fAD, func_800322A8(rec, fAC, sub-record f02), else func_80032488(rec). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* Per-tick script of an actor driven by the scene record: saves pos/fix/rot and fAC, then steps state f08 (0..7), mostly on the scene
+ * counter word (and in states 1 and 2 its byte +9), starting animations through func_80114B20 / func_80114B48. Ends with func_80114B70 and
+ * func_800322A8 when the animation changed, else func_80032488. */
 void func_801146D8(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
-    u8 anim;
+    u8 anim; /* matching: u8, the type of fAC (u32 or s32 changes 1 line) */
     u8 *sub_rec;
-    u8 *scene = D_800C4C48; /* kept in a local: the original holds the scene record base in a saved register across the calls */
+    SceneRec *scene = (SceneRec *)D_800C4C48;
 
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
@@ -645,14 +641,14 @@ void func_801146D8(ObjHdr *h) {
         break;
     case 1:
         rec->fAD = 0xFF;
-        if (scene[9] == 0x1B && *(s32 *)(scene + 0x10) == 5) { /* PS1-layout */
+        if (scene->f09 == 0x1B && scene->f10 == 5) {
             func_80114B48(rec, (StgInitB *)sub_rec, 2);
             rec->f08++;
         }
         break;
     case 2:
-        if (scene[9] == 0x1B) { /* PS1-layout: scene byte +9 */
-            switch (*(s32 *)(scene + 0x10)) { /* PS1-layout */
+        if (scene->f09 == 0x1B) {
+            switch (scene->f10) {
             case 0x64:
                 func_80114B20(rec, (StgInitA *)sub_rec, 1);
                 /* fallthrough */
@@ -672,14 +668,14 @@ void func_801146D8(ObjHdr *h) {
                 break;
             }
         }
-        if (scene[9] == 0x1D && *(s32 *)(scene + 0x10) == 1) { /* PS1-layout */
+        if (scene->f09 == 0x1D && scene->f10 == 1) {
             func_80114B20(rec, (StgInitA *)sub_rec, 2);
             func_80114B48(rec, (StgInitB *)sub_rec, 1);
             rec->f08++;
         }
         break;
     case 3:
-        if (*(s32 *)(scene + 0x10) == 0x19) { /* PS1-layout */
+        if (scene->f10 == 0x19) {
             rec->fAC = 2;
             ((StgTabRec *)sub_rec)->f02 = 0;
             func_80114B48(rec, (StgInitB *)sub_rec, 3);
@@ -694,7 +690,7 @@ void func_801146D8(ObjHdr *h) {
         break;
     case 5:
         rec->fAD = 0xFF;
-        switch (*(s32 *)(scene + 0x10)) { /* PS1-layout */
+        switch (scene->f10) {
         case 0x82:
             func_80114B48(rec, (StgInitB *)sub_rec, 3);
             rec->f08++;
@@ -708,7 +704,7 @@ void func_801146D8(ObjHdr *h) {
         }
         break;
     case 6:
-        switch (*(s32 *)(scene + 0x10)) { /* PS1-layout */
+        switch (scene->f10) {
         case 0x91:
             func_80114B48(rec, (StgInitB *)sub_rec, 1);
             break;
@@ -735,9 +731,6 @@ void func_801146D8(ObjHdr *h) {
         func_80032488(rec);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_801146D8);
-#endif
 
 /* Init step of a stage object, called from func_801146D8 in its f08 == 0 case: sets
  * bit 1 (mask 0x2) of f00, scale words (f158/f15C) to 0x200, fAC = 1, fAD = 0xFF, f78 = 0; clears
