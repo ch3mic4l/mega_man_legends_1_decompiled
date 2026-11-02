@@ -1192,46 +1192,43 @@ void func_8010C644(StgRec *arg0, s32 arg1) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the
- * stage-rung RAM compare (M7) is pending. Matching stopped at 39 differing lines (the counter's address is kept in a register in the
- * original, the cursor reads are scheduled later; permuter best 1940). */
 /* Steps the two sprite-id sequences (entries {u8 id; u8 pad; s16 ticks}, 4 bytes): the cursor D_80122460 / D_80122468 stays
  * on an entry for `ticks` calls (counter D_80122464 / D_8012246C), then moves to the next one and sets that entry's sprite id;
- * an entry with ticks <= 0 jumps back by -ticks entries and restarts its count. */
-/* A cursor is 0 until the first trigger of its list sets it (func_8010C5D0, func_8010C644), and the original reads through it all the same,
- * every pass: address 0 is the bottom of RAM (the BIOS area; Redux's holds 0 at +2, so `ticks` is 0 and the step does nothing but
- * count). The PC maps 0 to NULL (ps1_to_host), so a cursor of 0 reads the start of RAM instead. */
-static StgSeq *seq_at(u32 cursor) {
-    return PS1_P(StgSeq, cursor != 0 ? cursor : PS1_KSEG0_BASE);
-}
-
+ * an entry with ticks <= 0 jumps back by -ticks entries and restarts its count. A cursor is 0 until the first trigger of its list
+ * sets it (func_8010C5D0, func_8010C644), and the original reads through it all the same (low RAM: PS1_P_LOW); a step is the asm's add on the stored address, so it keeps the cursor's alias.
+ * FUNCTIONAL (checked against the asm by hand): 39 differing lines, 356 B against the 360 B symbol. The original keeps the
+ * counter's address in a3 for its three accesses and updates the cursor through its address; reaching that needs an early
+ * `&counter` local and a volatile cursor pointer (20 lines, docs/hard-m7-swfix14.md), both devices. */
 void func_8010C6B8(StgRec *a) {
     StgSeq *p;
+    u32 c; /* the cursor as the PS1 address stored (any alias, 0 included), never rebuilt from p */
     s16 d;
     u16 n;
-    d = seq_at(D_80122460)->ticks;
+    d = PS1_P_LOW(StgSeq, D_80122460)->ticks;
     if (d <= 0) {
         D_80122464 = 0;
         D_80122460 += d * 4;
     }
     n = D_80122464 + 1;
     D_80122464 = n;
-    p = seq_at(D_80122460);
+    c = D_80122460;
+    p = PS1_P_LOW(StgSeq, c);
     if ((s16)n == p->ticks) {
-        D_80122460 = PS1_A(p) + 4;
+        D_80122460 = c + 4;
         D_80122464 = 0;
         func_8002D320(a->f88, 0x110010, func_8002D404(p[1].id, 0x2A, 0x33, 6));
     }
-    d = seq_at(D_80122468)->ticks;
+    d = PS1_P_LOW(StgSeq, D_80122468)->ticks;
     if (d <= 0) {
         D_8012246C = 0;
         D_80122468 += d * 4;
     }
     n = D_8012246C + 1;
     D_8012246C = n;
-    p = seq_at(D_80122468);
+    c = D_80122468;
+    p = PS1_P_LOW(StgSeq, c);
     if ((s16)n == p->ticks) {
-        D_80122468 = PS1_A(p) + 4;
+        D_80122468 = c + 4;
         D_8012246C = 0;
         func_8002D320(a->f88, 0x130012, func_8002D404(p[1].id, 0x2A, 0x33, 6));
     }
@@ -1749,43 +1746,47 @@ void func_8010D934(StgRec *obj, s32 idx) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm (functest st00_func_8010D9A8). Best device-free form: 70 differing lines, 392 B against
- * the 312 B symbol (seq_at's cursor-0 guard for the PC adds code; a bare PS1_P read measured 35 lines / 316 B, and 28 lines with a
- * `u16 *cnt = &counter` local, the early-address device: the original keeps each counter's address in a register across the cursor reads). */
+/* FUNCTIONAL: equivalence checked against the asm (functest st00_func_8010D9A8). Best device-free form: 31 differing lines, 316 B against
+ * the 312 B symbol (PS1_P_LOW reads, so a cursor of 0 needs no guard). Not reached: the original keeps each counter's address in a3
+ * for its three accesses and reads the next entry's ticks after the cursor store; a `u16 *cnt = &counter` local reaches that
+ * (22 lines, 312 B) but is the early-address device. */
 /* Steps the two sprite-id sequences of func_8010C6B8's kind (entries {u8 id; u8 pad; s16 ticks}) once per call: the cursor
  * D_80122478 / D_80122480 stays on an entry for `ticks` calls (counter D_8012247C / D_80122484), then moves to the next entry
- * (a next entry with ticks <= 0 jumps back by -ticks entries), restarts the count and sets that entry's sprite id. The cursor is
- * read through seq_at (address 0 on the PC) like func_8010C6B8's. */
+ * (a next entry with ticks <= 0 jumps back by -ticks entries), restarts the count and sets that entry's sprite id. A cursor of 0
+ * reads the bottom of RAM, as the original does (PS1_P_LOW); a step adds to the stored address, keeping its alias. */
 void func_8010D9A8(StgRec *obj) {
-    u32 cur;
+    StgSeq *p;
+    u32 c, next; /* the cursor and its next entry as the PS1 addresses stored (any alias, 0 included), never rebuilt from p */
     s16 t;
     u16 n;
 
     n = D_8012247C + 1;
     D_8012247C = n;
-    cur = D_80122478;
-    if ((s16)n == seq_at(cur)->ticks) {
-        cur += 4;
-        D_80122478 = cur;
-        t = seq_at(cur)->ticks;
+    c = D_80122478;
+    p = PS1_P_LOW(StgSeq, c);
+    if ((s16)n == p->ticks) {
+        next = c + 4;
+        D_80122478 = next;
+        t = p[1].ticks;
         if (t <= 0) {
-            D_80122478 = cur + t * 4;
+            D_80122478 = next + t * 4;
         }
         D_8012247C = 0;
-        func_8002D320(obj->f88, 0x110010, func_8002D404(seq_at(D_80122478)->id, 0x2A, 0x33, 6));
+        func_8002D320(obj->f88, 0x110010, func_8002D404(PS1_P_LOW(StgSeq, D_80122478)->id, 0x2A, 0x33, 6));
     }
     n = D_80122484 + 1;
     D_80122484 = n;
-    cur = D_80122480;
-    if ((s16)n == seq_at(cur)->ticks) {
-        cur += 4;
-        D_80122480 = cur;
-        t = seq_at(cur)->ticks;
+    c = D_80122480;
+    p = PS1_P_LOW(StgSeq, c);
+    if ((s16)n == p->ticks) {
+        next = c + 4;
+        D_80122480 = next;
+        t = p[1].ticks;
         if (t <= 0) {
-            D_80122480 = cur + t * 4;
+            D_80122480 = next + t * 4;
         }
         D_80122484 = 0;
-        func_8002D320(obj->f88, 0x130012, func_8002D404(seq_at(D_80122480)->id, 0x2A, 0x33, 6));
+        func_8002D320(obj->f88, 0x130012, func_8002D404(PS1_P_LOW(StgSeq, D_80122480)->id, 0x2A, 0x33, 6));
     }
 }
 #else
@@ -2131,43 +2132,47 @@ void func_8010E66C(StgRec *obj, s32 idx) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm (functest st00_func_8010E6E0). Best device-free form: 70 differing lines, 392 B against
- * the 312 B symbol (seq_at's cursor-0 guard for the PC adds code; a bare PS1_P read measured 35 lines / 316 B, and 28 lines with a
- * `u16 *cnt = &counter` local, the early-address device: the original keeps each counter's address in a register across the cursor reads). */
+/* FUNCTIONAL: equivalence checked against the asm (functest st00_func_8010E6E0). Best device-free form: 31 differing lines, 316 B against
+ * the 312 B symbol (PS1_P_LOW reads, so a cursor of 0 needs no guard). Not reached: the original keeps each counter's address in a3
+ * for its three accesses and reads the next entry's ticks after the cursor store; a `u16 *cnt = &counter` local reaches that
+ * (22 lines, 312 B) but is the early-address device. */
 /* Steps the two sprite-id sequences of func_8010C6B8's kind (entries {u8 id; u8 pad; s16 ticks}) once per call: the cursor
  * D_80122490 / D_80122498 stays on an entry for `ticks` calls (counter D_80122494 / D_8012249C), then moves to the next entry
- * (a next entry with ticks <= 0 jumps back by -ticks entries), restarts the count and sets that entry's sprite id. The cursor is
- * read through seq_at (address 0 on the PC) like func_8010C6B8's. */
+ * (a next entry with ticks <= 0 jumps back by -ticks entries), restarts the count and sets that entry's sprite id. A cursor of 0
+ * reads the bottom of RAM, as the original does (PS1_P_LOW); a step adds to the stored address, keeping its alias. */
 void func_8010E6E0(StgRec *obj) {
-    u32 cur;
+    StgSeq *p;
+    u32 c, next; /* the cursor and its next entry as the PS1 addresses stored (any alias, 0 included), never rebuilt from p */
     s16 t;
     u16 n;
 
     n = D_80122494 + 1;
     D_80122494 = n;
-    cur = D_80122490;
-    if ((s16)n == seq_at(cur)->ticks) {
-        cur += 4;
-        D_80122490 = cur;
-        t = seq_at(cur)->ticks;
+    c = D_80122490;
+    p = PS1_P_LOW(StgSeq, c);
+    if ((s16)n == p->ticks) {
+        next = c + 4;
+        D_80122490 = next;
+        t = p[1].ticks;
         if (t <= 0) {
-            D_80122490 = cur + t * 4;
+            D_80122490 = next + t * 4;
         }
         D_80122494 = 0;
-        func_8002D320(obj->f88, 0x110010, func_8002D404(seq_at(D_80122490)->id, 0x2A, 0x33, 6));
+        func_8002D320(obj->f88, 0x110010, func_8002D404(PS1_P_LOW(StgSeq, D_80122490)->id, 0x2A, 0x33, 6));
     }
     n = D_8012249C + 1;
     D_8012249C = n;
-    cur = D_80122498;
-    if ((s16)n == seq_at(cur)->ticks) {
-        cur += 4;
-        D_80122498 = cur;
-        t = seq_at(cur)->ticks;
+    c = D_80122498;
+    p = PS1_P_LOW(StgSeq, c);
+    if ((s16)n == p->ticks) {
+        next = c + 4;
+        D_80122498 = next;
+        t = p[1].ticks;
         if (t <= 0) {
-            D_80122498 = cur + t * 4;
+            D_80122498 = next + t * 4;
         }
         D_8012249C = 0;
-        func_8002D320(obj->f88, 0x130012, func_8002D404(seq_at(D_80122498)->id, 0x2A, 0x33, 6));
+        func_8002D320(obj->f88, 0x130012, func_8002D404(PS1_P_LOW(StgSeq, D_80122498)->id, 0x2A, 0x33, 6));
     }
 }
 #else

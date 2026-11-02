@@ -2308,7 +2308,9 @@ void func_8011058C(void *arg0) {
 u32 *func_8002D464(void);
 /* Four packets from the overlay texture table; offsets address PS1 RAM. */
 #ifdef NON_MATCHING
-extern u8 D_8011C0D8[1];
+extern u8 D_8011C0D8[];
+/* FUNCTIONAL: 8 lines off the asm, same size: only the s2/s3 allocation of the table index and the record
+ * pointer differs (the 224 B family, docs/hard-m7-stagefam6.md). */
 void func_801105F8(u8 *obj) {
     u32 *packet;
     s32 count;
@@ -2317,21 +2319,20 @@ void func_801105F8(u8 *obj) {
     u32 v;
     u32 entry;
 
-    idx = 0;
-    for (count = 0; count < 4; count++) {
-        u = *PS1_P(u8, PS1_A(D_8011C0D8) + idx);
-        v = *PS1_P(u8, PS1_A(D_8011C0D8) + idx + 1);
+    for (count = 0, idx = 0; count < 4; count++) {
+        u = D_8011C0D8[idx];
+        v = D_8011C0D8[idx + 1];
         idx += 2;
         packet = (u32 *)func_8002D464();
         packet[1] = 0x2E808080;
         entry = PS1_A(obj) + count * 8; /* PS1-layout: four two-word entries from record offset 0xD4, stride 8 */
         packet[2] = *PS1_P(u32, entry + 0xD4);
         packet[4] = *PS1_P(u32, entry + 0xD8);
-        packet[3] = 0x3D480000 | u | (v << 8);
-        packet[5] = (v << 8) | (u + 0x1F) | 0x2E0000;
-        packet[6] = 0x14;
+        packet[3] = 0x3D480000 | (v << 8) | u;
+        packet[5] = 0x2E0000 | (v << 8) | (u + 0x1F);
         packet[7] = ((v + 0x1F) << 8) | u;
         packet[9] = ((v + 0x1F) << 8) | (u + 0x1F);
+        packet[6] = 0x14;
     }
 }
 #else
@@ -4621,21 +4622,19 @@ void func_80115034(StgRec *arg0) {
 }
 
 /* Puts the player at a fixed spot: calls func_80115C24, sets the player's pos, fixed pos and rot (rot.y 0x800) and bits 0-1 of f00, copies
- * them to pos2/fix2/rot2, sets f76 = 1, f74 = 0 and fC0 = D_80122B48. Resets the record to f08 = 1 with f09, state and f0B cleared. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with the rotation stored z, x, y only for the scheduler (D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 and the PC functest support equivalence. */
+ * them to pos2/fix2/rot2, sets f76 = 1, f74 = 0 and fC0 = D_80122B48. Resets the record to f08 = 1 with f09, state and f0B cleared.
+ * Keeps func_: no C caller (reached through data) and its twin func_801153D0 shares the body, so which entry it serves is unknown. */
 void func_80115274(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     func_80115C24(rec);
+    pl->pos.x = 0;
     pl->pos.y = -0x5C1;
     pl->pos.z = -0x100;
-    pl->fix.y = 0xFA3F0000;
-    pl->pos.x = 0;
     pl->fix.x = 0;
+    pl->fix.y = 0xFA3F0000;
     pl->fix.z = -0x1000000;
-    pl->rot.z = 0; /* matching: the rotation is stored z, x, y (coordinate order changes 12 lines, including the flag load scheduling) */
-    pl->rot.x = 0;
+    pl->rot.x = pl->rot.z = 0;
     pl->rot.y = 0x800;
     pl->f00 |= 3;
     pl->pos2 = pl->pos;
@@ -4649,26 +4648,21 @@ void func_80115274(StgRec *rec) {
     rec->state = 0;
     rec->f0B = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80115274);
-#endif
 
 /* Puts the player at a fixed spot: calls func_80115C24, sets the player's pos, fixed pos and rot (rot.y 0x800) and bits 0-1 of f00, copies
- * them to pos2/fix2/rot2, sets f76 = 1, f74 = 0 and fC0 = D_80122B48. Resets the record to f08 = 1 with f09, state and f0B cleared. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with the rotation stored z, x, y only for the scheduler (D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 and the PC functest support equivalence. */
+ * them to pos2/fix2/rot2, sets f76 = 1, f74 = 0 and fC0 = D_80122B48. Resets the record to f08 = 1 with f09, state and f0B cleared.
+ * Keeps func_ for the same reason as its twin func_80115274. */
 void func_801153D0(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     func_80115C24(rec);
+    pl->pos.x = 0;
     pl->pos.y = -0x5C1;
     pl->pos.z = -0x100;
-    pl->fix.y = 0xFA3F0000;
-    pl->pos.x = 0;
     pl->fix.x = 0;
+    pl->fix.y = 0xFA3F0000;
     pl->fix.z = -0x1000000;
-    pl->rot.z = 0; /* matching: the rotation is stored z, x, y (coordinate order changes 12 lines, including the flag load scheduling) */
-    pl->rot.x = 0;
+    pl->rot.x = pl->rot.z = 0;
     pl->rot.y = 0x800;
     pl->f00 |= 3;
     pl->pos2 = pl->pos;
@@ -4682,6 +4676,3 @@ void func_801153D0(StgRec *rec) {
     rec->state = 0;
     rec->f0B = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_801153D0);
-#endif
