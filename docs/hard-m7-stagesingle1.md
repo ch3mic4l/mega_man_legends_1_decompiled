@@ -34,7 +34,7 @@ whose record leaves no new angle.
 | 24 | st00 | `func_80112F70` | 160 | 14 | unused frame locals (stageasm47) | n | excluded: frame device only, no sibling |
 | 25 | st06 | `func_80105234` | 180 | MATCHING (r1): `Stg_advance_player_entry4` | twin of func_80104344, same store order | y | in |
 | 26 | st02 | `func_801018DC` | 256 | MATCHING (r1): `Stg_scene_pair_start` | D4 parked constants removed (repromote3) | n | in |
-| 27 | st02 | `func_80100694` | 148 | 16; r1 best 15 (chained stores, early return, inline casts) | D4 parked constants removed; plain 12 (repromote3) | n | in |
+| 27 | st02 | `func_80100694` | 148 | 16; r1 best 15 (chained stores, early return, inline casts); r4 8 (score 140; 4 of them relocation spelling) in the best independent-store order (committed) | D4 parked constants removed; plain 12 (repromote3) | n | in |
 | 28 | st03 | `func_8010D400` | 192 | 16 (176 / 192 B) | shared delay-slot entry boundary, held tail address (ptrorder:734) | y | excluded: same boundary as func_8010D3E4 |
 | 29 | st06 | `func_80117BF0` | 516 | 0 with D7; 19 inlined (504 / 516 B) | D7 single-use pointer; d7conv1 ruling: stays | n | excluded: D7 ruling |
 | 30 | st03 | `func_8010B6D0` | 268 | 23 (292 / 268 B); r2 plain 6 (score 30, not committed: z loaded before y) | early f2C pointer (devsweep2); plain x,y,z 6 (repromote2) | n | in |
