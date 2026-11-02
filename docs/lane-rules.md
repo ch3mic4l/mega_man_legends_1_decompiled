@@ -41,6 +41,17 @@ when a function your lane's own range changed conflicts with master, and name th
     to survive a call, is still the D7 device.
   - Not allowed: a scalar extern for an array object indexed by its address (`extern s32 D_x; ... (&D_x)[i]`) is UB, so the function stays
     FUNCTIONAL if only that form matches (user 2026-10-28, `func_80031AA4`).
+  - User 2026-11-01 (stagesingle1/4 r1 questions):
+    - Allowed: any order of independent stores to distinct fields with no read or call between them. The order alone is never a device
+      (it reverses the m7-farmhits20 ruling on `func_8012AD08`); the "statement order" device above covers orders that move reads or calls.
+    - Allowed: a call with fewer arguments than the callee's parameters through an empty-paren (unprototyped) declaration, only when the
+      callee provably never reads the missing parameters (name them in the comment; st0e `func_80102104` calling `func_801021D4`).
+    - Allowed: a scaled table value `table[i] * K >> S` with a constant amplitude (st1a `func_8011BA74`, `func_80119B18`).
+    - Allowed: `PS1_SLLV(x, n)` (`include/ps1ops.h`) for a shift whose count comes from data: `x << n` on the PS1, `x << (n & 31)` on the PC.
+    - Not allowed: an index past an inner array bound (`[][7]` overrun, UB); unused frame locals with no known source (`func_80122268`);
+      a helper that only exists to shape codegen (`Stg_flags_clear`).
+    - Retyping a shared field (for example `PL_WORK.f00` / `StgRec.f00` to `s8`) is struct work: its own commit, kept only if `make check`
+      stays green with no other function changed.
   - A rename resolves the formlint findings it exposes in its callers. If that reaches another lane's files, the name stays a proposal in
     `docs/naming.md`.
 - **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. The fixture exercises
