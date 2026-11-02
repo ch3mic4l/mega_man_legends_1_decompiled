@@ -1688,8 +1688,9 @@ void func_8010B804(StgRec *, s16, s16);
  * retain the watched word for the next update. */
 void func_8010B548(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u32 previous = r->sub.flags | ((u32)r->sub.f2 << 16) | ((u32)r->sub.cnt << 24);
+    u32 previous;
     s16 target, current;
+    memcpy(&previous, &r->sub, sizeof(previous));
     if (previous == (u32)r->f80) {
         if ((s16)r->f368 != (s16)r->f328) {
             target = r->f368 & 0xfff;
@@ -1704,11 +1705,11 @@ void func_8010B548(StgRec *r) {
             }
         }
     } else {
-        s16 from[3], to[3];
+        s16 from[4], to[4];
         pl->fC4 = pl->pos;
         current = r->f328 & 0xfff;
-        from[0] = r->f180[3].vx; from[1] = r->f180[3].vy; from[2] = r->f180[3].vz;
-        to[0] = pl->fC4.x; to[1] = pl->fC4.y; to[2] = pl->fC4.z;
+        memcpy(from, &r->f180[3], sizeof(from));
+        memcpy(to, &pl->fC4, sizeof(to));
         target = func_80030D30(from, to, r->f366, 0, 0xac) & 0xfff;
         r->f368 = target;
         r->f328 = target;
@@ -1722,9 +1723,7 @@ void func_8010B548(StgRec *r) {
         }
     }
     previous = (u32)r->f80;
-    r->sub.flags = (u16)previous;
-    r->sub.f2 = (u8)(previous >> 16);
-    r->sub.cnt = (u8)(previous >> 24);
+    memcpy(&r->sub, &previous, sizeof(previous));
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010B548);
