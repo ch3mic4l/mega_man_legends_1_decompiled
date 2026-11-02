@@ -822,11 +822,11 @@ extern u8 D_80109314[];
  * action is taken and the state is left alone), anything else = turn to a random heading and note it in f366. It then draws the next countdown f350 from
  * D_80109314 and adds the action to the state number (state + 1 + action), which selects the next handler. The tables' contents and what each state number
  * does are not decoded, so the function keeps its address name (a name would have to claim what the states are). */
+#ifdef NON_MATCHING
 void func_80102E44(StgRec *enemy) {
     StgSubBox *box = (StgSubBox *)((u8 *)enemy + 0x348); /* PS1-layout */
     u8 *row; /* the action table for this kind of enemy */
     u8 *away; /* the table that decides whether a walk goes away from the player */
-    u8 *wait; /* the table the countdown f350 is drawn from */
     s32 hx;
     s32 hz;
     u16 dx; /* u16: the box test is unsigned on the halfword (andi at the compare); widening dx changes 32 lines (552 -> 548 B), dz 22 */
@@ -836,11 +836,9 @@ void func_80102E44(StgRec *enemy) {
     if (enemy->f02 == 0x2A) {
         row = D_801092E4;
         away = D_80109304;
-        wait = D_80109314; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
     } else {
         row = D_801092D4;
         away = D_801092F4;
-        wait = D_80109314;
     }
     action = row[rand() & 0xF];
     switch (action) {
@@ -874,13 +872,16 @@ void func_80102E44(StgRec *enemy) {
         box->f1E = 1;
         break;
     }
-    box->f8 = wait[rand() & 0xF];
+    box->f8 = D_80109314[rand() & 0xF];
     if (action != 0xFF) {
         s32 next = enemy->state + 1;
 
         enemy->state = action + next;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801018E8", func_80102E44);
+#endif
 
 /* When Stg_player_in_front_box(arg0, 0x40, 0x64) is nonzero: if f02 is 0x2A, saves the old state in
  * f360, f362 = (u8)fAC and state = 6, else state = 1; returns either way. Otherwise calls

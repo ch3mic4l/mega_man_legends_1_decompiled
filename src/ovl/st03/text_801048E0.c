@@ -2550,12 +2550,12 @@ PS1_LAYOUT(StgSubBox, 0x20);
  * (centre taken from the position group at +0x354, full dimensions +0x35C/+0x35E, half of each used as the offset: both wrapped distances must be under the dimension; +0xAC = 2;
  * outside, the action becomes 0xFF), anything else turns to a random heading (+0x64) and sets +0x366; the pause +0x350 is a table entry and the state byte
  * +0x0A advances by the action + 1 (not when the box test failed). The tables' contents are not read.
- * MATCHING since m7-stagerule1 (F18): the C of st12 func_80102E44 (identical asm). */
+ * FUNCTIONAL: the direct pause lookup removes the address held across calls (D7, 2026-11-02 review). */
+#ifdef NON_MATCHING
 void func_80108EC0(StgRec *enemy) {
     StgSubBox *box = (StgSubBox *)((u8 *)enemy + 0x348); /* PS1-layout */
     u8 *row; /* the action table for this kind of enemy */
     u8 *away; /* the table that decides whether a walk goes away from the player */
-    u8 *wait; /* the table the countdown f350 is drawn from */
     s32 hx;
     s32 hz;
     u16 dx; /* u16: the box test is unsigned on the halfword (andi at the compare); widening dx changes 32 lines (552 -> 548 B), dz 22 */
@@ -2565,11 +2565,9 @@ void func_80108EC0(StgRec *enemy) {
     if (enemy->f02 == 0x2A) {
         row = D_80116FCC;
         away = D_80116FEC;
-        wait = D_80116FFC; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
     } else {
         row = D_80116FBC;
         away = D_80116FDC;
-        wait = D_80116FFC;
     }
     action = row[rand() & 0xF];
     switch (action) {
@@ -2603,13 +2601,16 @@ void func_80108EC0(StgRec *enemy) {
         box->f1E = 1;
         break;
     }
-    box->f8 = wait[rand() & 0xF];
+    box->f8 = D_80116FFC[rand() & 0xF];
     if (action != 0xFF) {
         s32 next = enemy->state + 1;
 
         enemy->state = action + next;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80108EC0);
+#endif
 
 /* When func_8010A4EC(rec, 0x40, 0x64) (low byte) is nonzero: if f02 == 0x2A saves state in f360
  * and fAC in f362 and sets state = 6, else sets state = 1; returns either way. Otherwise calls

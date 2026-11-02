@@ -9,6 +9,9 @@ void st03__func_80108EC0(StgRec *);
 #define REC 0x140000u
 #define TABLE 0x116FBCu
 #define SPEED 0x116DACu
+/* Asm: first draw selects the action, optional second draw selects away/heading,
+ * and a distinct final draw selects the pause. Wrongly reusing the action draw
+ * is the hand mutant below; every case gives it a different pause. */
 static int draws;
 static long long hook(int k,long long a,long long b,long long c) {
     FT_CHECK(k==FTG_RAND && a==0 && b==0 && c==0);
@@ -20,7 +23,7 @@ void functest_st03_func_80108EC0(void) {
     static const s16 dims[]={32,0,-20};
     u8 oldrec[sizeof(StgRec)], oldtable[0x50], oldspeed[0x100];
     StgRec expected;
-    unsigned k,act,flags,box,calm,i;
+    unsigned k,act,flags,box,calm,i, killed=0;
     memcpy(oldrec,ps1ram+REC,sizeof(oldrec)); memcpy(oldtable,ps1ram+TABLE,sizeof(oldtable)); memcpy(oldspeed,ps1ram+SPEED,sizeof(oldspeed));
     ft_gen_hook=hook;
     for(k=0;k<4;k++) for(act=0;act<5;act++) for(flags=0;flags<2;flags++) for(box=0;box<3;box++) for(calm=0;calm<2;calm++) {
@@ -40,7 +43,9 @@ void functest_st03_func_80108EC0(void) {
         else if(action==2) { if(within) {e->f44=0x73; e->fAC=2;} else action=255; }
         else { nd++; e->f64=7; e->fAC=k==2?0:1; e->f366=1; }
         e->f350=(nd==1?0x56:0xAB); nd++; if(action!=255) e->state+=action+1;
+        if (e->f350 != ps1ram[TABLE+0x40+3]) killed++;
         draws=0; st03__func_80108EC0(r); FT_CHECK(draws==nd); FT_CHECK(memcmp(r,&expected,sizeof(expected))==0);
     }
+    FT_CHECK(killed==480);
     ft_gen_hook=NULL; memcpy(ps1ram+REC,oldrec,sizeof(oldrec)); memcpy(ps1ram+TABLE,oldtable,sizeof(oldtable)); memcpy(ps1ram+SPEED,oldspeed,sizeof(oldspeed));
 }
