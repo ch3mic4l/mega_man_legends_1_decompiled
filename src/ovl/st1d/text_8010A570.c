@@ -1390,26 +1390,24 @@ void func_8010CDE4(u8 *hdr) {
  * animation when allowed and places two other live records at actor points.
  * Otherwise selects f08 = 2; the actor identities are unknown. */
 #ifdef NON_MATCHING
-void func_8010CF78(u8 *hdr) {
-    StgRec *rec = (StgRec *)hdr;
+void func_8010CF78(StgRec *rec) {
     StgRec *main_slot = (StgRec *)func_80036294(rec->f0C);
-    StgRec *first_link;
-    StgRec *second_link;
+    StgRec *link;
 
     if (main_slot->f6E >= 0) {
         if (!(main_slot->f0C & 1)) {
             func_80032488(rec);
         }
         if (rec->f0D > 0) {
-            first_link = (StgRec *)func_80036294(rec->f0D);
-            if (first_link->f6E >= 0) {
-                first_link->pos = *(StgPos *)&rec->f180[1];
+            link = (StgRec *)func_80036294(rec->f0D);
+            if (link->f6E >= 0) {
+                link->pos = *(StgPos *)&rec->f180[1];
             }
         }
         if ((s8)rec->f0E > 0) {
-            second_link = (StgRec *)func_80036294((s8)rec->f0E);
-            if (second_link->f6E >= 0) {
-                second_link->pos = *(StgPos *)&rec->f180[2];
+            link = (StgRec *)func_80036294((s8)rec->f0E);
+            if (link->f6E >= 0) {
+                link->pos = *(StgPos *)&rec->f180[2];
             }
         }
     } else {
