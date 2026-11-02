@@ -678,6 +678,24 @@ typedef struct {
 } StgMove;
 STATIC_ASSERT(sizeof(StgMove) == 0x64, stgmove_size);
 
+/* The effect dispatcher's tail at actor +0x348. The effect call consumes both
+ * words at +0x14, including the second word at actor +0x360. */
+typedef struct {
+    struct { u16 flags, random; s16 f4, f6; } control; /* 0x00 */
+    s16 f350;                                      /* 0x08 */
+    u16 countdown;                                 /* 0x0a */
+    StgPos shadow;                                 /* 0x0c */
+    u32 effect_words[2];                           /* 0x14 */
+    u8 pad1c[0x1a];
+    s16 timer;                                     /* 0x36 */
+} StgEffectStepTail;
+PS1_LAYOUT(StgEffectStepTail, 0x38);
+STATIC_ASSERT(STG_OFF(StgEffectStepTail, control.random) == 2, effectstep_random);
+STATIC_ASSERT(STG_OFF(StgEffectStepTail, countdown) == 0xa, effectstep_countdown);
+STATIC_ASSERT(STG_OFF(StgEffectStepTail, shadow) == 0xc, effectstep_shadow);
+STATIC_ASSERT(STG_OFF(StgEffectStepTail, effect_words) == 0x14, effectstep_words);
+STATIC_ASSERT(STG_OFF(StgEffectStepTail, timer) == 0x36, effectstep_timer);
+
 /* The two bytes `state` (0x0A) and f0B of a StgRec as one halfword, for the handlers that clear both with one store (PS1-layout view over
  * the head of the record). */
 typedef struct {
