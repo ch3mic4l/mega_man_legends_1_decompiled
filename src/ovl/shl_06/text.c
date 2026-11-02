@@ -108,7 +108,7 @@ void func_800D8D28(StgRec *obj);
 /* Updates shot motion and history, then cycles its six glow colours.
  * Contact spawns a burst and frees the shot; reaching its lifetime limit
  * also frees it. Live shots update their collision entry after moving. */
-void func_800D8A6C(StgHdlRec *header) {
+void Shl06_update_shot(StgHdlRec *header) {
     /* Unused slot sp+0x10..0x2F shared with the original shot-update
      * sibling shl_03:Shl03_update_shot (saved registers start at sp+0x30). */
     s32 shared_frame_slot[8];

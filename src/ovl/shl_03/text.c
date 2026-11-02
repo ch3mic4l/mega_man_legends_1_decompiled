@@ -114,7 +114,7 @@ typedef struct ShlFlightHead { u8 prefix[0x14]; ShlFlightPos position; } ShlFlig
 PS1_LAYOUT(ShlFlightHead, 0x1C);
 void Shl03_update_shot(u8 *record) {
     /* Unused slot sp+0x10..0x2F shared with the original per-frame shot
-     * siblings shl_06:func_800D8A6C and shl_04:Shl04_update_follow. */
+     * siblings shl_06:Shl06_update_shot and shl_04:Shl04_update_follow. */
     s32 shared_frame_slot[8];
     StgRec *shot = (StgRec *)record;
     u32 x, y, z;

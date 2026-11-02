@@ -51,7 +51,7 @@ PS1_LAYOUT(Shl04Near, 0x51C);
  * D_80089AB6 is the activity threshold; shared fields keep their offset names. */
 void Shl04_update_follow(StgRec *rec) {
     /* Unused slot sp+0x10..0x2F shared with the original shot-update
-     * sibling shl_06:func_800D8A6C (saved registers start at sp+0x30). */
+     * sibling shl_06:Shl06_update_shot (saved registers start at sp+0x30). */
     s32 shared_frame_slot[8];
     SVECTOR rot;
     Shl04Near *obj;
