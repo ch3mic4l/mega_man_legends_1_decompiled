@@ -575,17 +575,7 @@ extern u8 D_80113B24[];
 /* Register this object, initialize its motion, bounds and animation, then
  * advance its state. The initial position and rotation become the saved copies.
  * Proposed name: Stg_init_scripted_motion. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: unexplained x/z/y store order and scheduler locals remain.
- * The plain motion-pair form differs by 6 lines (320 / 320 B); independent
- * st08_func_80108040 fixture covers calls, vector copies and signed scaling. */
 void func_80108040(StgRec *rec) {
-    /* tx/ty/tz: the shifted position is kept in a local and stored to fix2 then fix, as the original does; z is written before y, the order that
-     * gives the original scheduling of the three halfword loads */
-    s32 tx;
-    s32 ty;
-    s32 tz;
-
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
@@ -603,15 +593,10 @@ void func_80108040(StgRec *rec) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     *(u8 *)((u8 *)rec + 0x35A) = 0; /* PS1-layout */
-    tx = (s32)((u32)(s32)rec->pos.x << 16);
-    ((StgMove *)rec)->fix2.x = tx;
-    ((StgMove *)rec)->fix.x = tx;
-    tz = (s32)((u32)(s32)rec->pos.z << 16);
-    ((StgMove *)rec)->fix2.z = tz;
-    ((StgMove *)rec)->fix.z = tz;
-    ty = (s32)((u32)(s32)rec->pos.y << 16);
-    ((StgMove *)rec)->fix2.y = ty;
-    ((StgMove *)rec)->fix.y = ty;
+    /* fix2 before fix, components x, z, y: the order of the st08 motion inits (text_8010B248.c); x, y, z changes six lines */
+    ((StgMove *)rec)->fix.x = ((StgMove *)rec)->fix2.x = (u32)(s32)rec->pos.x << 16;
+    ((StgMove *)rec)->fix.z = ((StgMove *)rec)->fix2.z = (u32)(s32)rec->pos.z << 16;
+    ((StgMove *)rec)->fix.y = ((StgMove *)rec)->fix2.y = (u32)(s32)rec->pos.y << 16;
     *(u8 *)((u8 *)rec + 0x358) = D_80113B1C[0]; /* PS1-layout */
     *(u8 *)((u8 *)rec + 0x359) = D_80113B1D[*(u8 *)((u8 *)rec + 0x35A) * 2]; /* PS1-layout */
     func_800322A8((u8 *)rec, *(u8 *)((u8 *)rec + 0x358), 0); /* PS1-layout */
@@ -620,9 +605,6 @@ void func_80108040(StgRec *rec) {
     *(u32 *)&rec->sub = 0;
     rec->f08 = rec->f08 + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80108040);
-#endif
 
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_800C4C6C[];
