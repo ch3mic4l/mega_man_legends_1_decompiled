@@ -44,7 +44,7 @@ whose record leaves no new angle.
 | 34 | st05 | `func_80106564` | 268 | MATCHING (r2, ruling Q3; `Title_intro_camera_request`) | store order, allowed by Q3 | y | in |
 | 35 | st02 | `func_80101CC0` | 792 | 27 (804 / 792 B) | devsweep2, pc-card-t9, stageasm45, stageasm51, stageasm54, sweep63, sweep64, swe | y | in |
 | 36 | st05 | `func_8011B534` | 956 | 27 | farmhits7, farmperm4, hard, pc-card-t9, stageasm33, stageasm49 | y | in |
-| 37 | st05 | `func_80101A70` | 372 | 28 (380 / 372 B) | dwaudit, pc-card-t9, smallasm2, stageasm30, stageasm33, stageasm49, stageasm53 | y | in |
+| 37 | st05 | `func_80101A70` | 372 | 28 (380 / 372 B); r4: MATCHING (typed tile pair, one block table) | dwaudit, pc-card-t9, smallasm2, stageasm30, stageasm33, stageasm49, stageasm53 | y | done r4 |
 | 38 | st03 | `func_8010AB8C` | 368 | 29 (384 / 368 B) | devsweep2, stageasm26, stageasm40, stageasm45, stageasm51 | n | in |
 | 39 | st07 | `func_801047E0` | 292 | 32 | devsweep2, stageasm20, stageasm46, stageasm51 | n | in |
 | 40 | st03 | `func_8010AA28` | 356 | 32 (352 / 356 B) | devsweep2, stageasm26, stageasm43, stageasm45, stageasm51 | n | in |
