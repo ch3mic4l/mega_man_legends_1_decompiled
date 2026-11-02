@@ -968,14 +968,6 @@ extern u8 D_8011E948[];
 extern u8 D_8011E949[];
 extern u8 D_8011DEE4[];
 
-/* The record tail from +0x348 as func_80105870 clears it (PS1-layout): the words at +0x14 and +0x18 (record +0x35C and +0x360, each over two
- * of StgRec's halfwords: f35C/f35E and f360/f362). */
-typedef struct {
-    u8 pad0[0x14];
-    u32 w14;        /* 0x14 */
-    u32 w18;        /* 0x18 */
-} Stg09TailWords;
-PS1_LAYOUT(Stg09TailWords, 0x1C);
 
 /* Initializes the actor's flags, collision tail and hit points from its kind
  * record, then places it 0x32 above the ground and starts animation 0x0C.
@@ -997,8 +989,8 @@ void func_80105870(StgRec *actor) {
     *(u32 *)((u8 *)actor + 0x384) = 0x1000; /* PS1-layout */
     *(u32 *)((u8 *)actor + 0x34C) = 0; /* PS1-layout */
     *(u32 *)((u8 *)actor + 0x350) = 0; /* PS1-layout */
-    ((Stg09TailWords *)((u8 *)actor + 0x348))->w14 = 0; /* PS1-layout */
-    ((Stg09TailWords *)((u8 *)actor + 0x348))->w18 = 0; /* PS1-layout */
+    ((StgWords35C *)&actor->f35C)->w0 = 0; /* in-struct stores: raw u32 stores at +0x35C/+0x360 give 6 differing lines (gcc 2 alias) */
+    ((StgWords35C *)&actor->f35C)->w4 = 0;
     actor->sub.flags = 0xEE;
     func_80036478((u8 *)actor + 0x36C, PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xF], -0x60); /* PS1-layout */
     /* the type pointer is read again through f02: cached in a local, 28 differing lines (356 -> 360 B) */

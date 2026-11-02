@@ -2654,7 +2654,7 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 
 | Source | Name / disposition | Kind | Evidence and scope |
 | --- | --- | --- | --- |
-| st09 `0x80105870` | keep `func_` | func | the set-up of a stage 9 actor (MATCHING in r2); which actor is not known, so the proposal `Stg09_actor_init_a` stays a proposal. Comment moved onto the function; local `hit_points`. The type `Stg09TailWords` (no symbol) is the view of the record tail from +0x348 with the words +0x14/+0x18 the function clears. |
+| st09 `0x80105870` | keep `func_` | func | the set-up of a stage 9 actor (MATCHING in r2); which actor is not known, so the proposal `Stg09_actor_init_a` stays a proposal. Comment moved onto the function; local `hit_points`. The type `StgWords35C` (`include/ovl/stgrec.h`, no symbol) is the word view of StgRec 0x35C/0x360 (over f35C..f362) the function clears (r2 review fix; was `Stg09TailWords` from +0x348). |
 | st0e `0x80102104` | keep `func_` | func | the set-up of a stage 0e actor that ends by running its per-frame handler `func_801021D4` once (MATCHING by user ruling Q2); which actor is not known. Comment added; locals `actor` (was `arg0`) and `hit_points` (was `t`). |
 | st1a `0x8012AD08` | keep `func_` | func | the particle emitter step (row in the stagefam section above; MATCHING by user ruling Q1); its comment and locals `emitter`, `fx` stand. |
 | st1a `0x8011BA74` | keep `func_` | func | the halo effect set-up and vertical step of an actor (MATCHING by user ruling Q5); which actor is not known. Its comment and locals (`actor` the sub-record at +0x440, `effect`, `height`, `ground`) stand; the sine scale is commented at the call. |
