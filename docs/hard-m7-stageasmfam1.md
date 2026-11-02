@@ -13,3 +13,28 @@ score). ASM means no committed C to measure. Rulings: the 2026-11-01/11-02 match
 | 720 B | st05 `func_801214A0` FUNCTIONAL 59 lines, 716/720 B (score 2175); st06 `func_8011CBE4` ASM; st08 `func_8010A148` ASM | families9:42 (119 lines, 700/720 B, 30-min farm 2295); sweep100:52; stagefam2 excluded it (frame dead end) | an unused 32-byte frame; the parameter copied to `a2` and the record read through it | No: 11-01 allows a frame gap only through a sibling-shared slot, and this function has no sibling to share it with. |
 
 Order of work (smallest gap first): 456 B (23), 396 B (23, but 8 B short), 572 B (41), 720 B (59).
+
+## New attempts (stageasmfam1-r1, lane3)
+
+Figures are `tools/diff.py --nonmatching` (differing lines, built/expected size, score) unless noted.
+
+- **456 B (st05 `func_8012114C`), improved FUNCTIONAL, committed (b85e7a1d8).** 23 → 12 lines, 456/456 B, score 460 → 120 (one guarded
+  block `if (x == tbl[0] && z == tbl[1]) { ...; ret = 1; }` instead of two early returns; the f18 arm adds the parity term to the stored
+  `z - 0x40`). The functest `st05_func_8012114C` passes. Remaining: the `sub->dir` reload lands in `a0` (target `v1`), and `z - 0x41` is
+  formed after the parity term (the target forms it in `v1` right after the last use of `dir`). Hand forms with no gain: `sub->f18 - 1 + p`,
+  `sub->f18 + (p - 1)`, `+= p - 1` (all 460 B), `z - 0x41 + p` and `p + (z - 0x41)` (21 lines), `p + z - 0x41` (12 lines, score 255).
+  Farm permuter (30 min, 8 cores, job zs30s800, 67,055 iterations) from this body: best permuter score 80 (base 95), only with a new
+  temporary for the f16-arm parity term; the score-90 outputs reuse the dead `x` or `sum` for it. All rejected as devices (throwaway
+  temporary); none reaches a MATCH. st06 `func_8011C890` and st08 `func_80109DF4` stay ASM.
+- **396 B (st05 `func_80121314`), no MATCH.** Best body G: 20 lines, 392/396 B, score 665 (committed: 23 lines, 388/396 B, score 910).
+  It needs a `do {} while (0)`-style device to go further, so the committed body stays. Blocker: the target reloads `f1C`/`f24` in every
+  `dir` arm, while gcc's CSE forwards the field it stored last; no honest form (if/else-if chain, switch, typed cell, field-read reorder
+  allowed by 11-02) brings the reload back. More than 8 lines off, so no permuter run. st06/st08 stay as they are.
+- **572 B (st05 `func_8012A16C`), improved FUNCTIONAL, committed (8bbe35d02).** 41 → 25 lines, 572/572 B, score 635 → 355; the functest
+  `st05_func_8012A16C` passes. Remaining: register choice (`sub` t3 for target t1; axis temp and `ca` t1/t2 for target t2/t3), an extra
+  `move v0,a3` after `mflo a3` (the target goes straight to `sll v0,a3,0x10`), and the order of `lh 0x44(t0)`/`lh 0x10(t4)`. Tried with no
+  gain: `(s16)` casts on `t`, `cb` before `ca`, `m` as `s32`, `e` and `sub` set late, declaration order, local types (`s32`/`s16`/`u16` mixes),
+  the compare reversed (allowed by 11-02), dropping the redundant casts. More than 8 lines off, so no permuter run. st06 `func_8011A59C` and st08
+  `func_8010F6C4` stay ASM (no MATCH to port).
+- **720 B (st05 `func_801214A0`), not attempted.** The 32-byte frame (`addiu sp,sp,-0x20`, no call, no register saved, no slot used) is unused, and the 11-01
+  ruling allows a frame gap only through a sibling-shared slot; the function has none. Needs a new ruling before any work. st06/st08 stay ASM.
