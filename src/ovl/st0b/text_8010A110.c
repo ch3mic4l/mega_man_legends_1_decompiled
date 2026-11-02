@@ -4561,11 +4561,11 @@ extern StgUvPair D_8011BC4C[]; /* (u, v) pairs; splat labels the v of entry 0 as
 /* Initialisation: sets f78 and the words f88 and f8C, sets bit 1 of f00, copies pos into the five-entry position trail (+0xCC to +0xEC),
  * sets f44 and f48 from -rsin/-rcos of f56 times 5 >> 1 (f46 and f4C..f50 to 0), the state to 0 and f0B to 0xB4, increments f08 and calls
  * func_801131F0. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit 6a9511a68 is the equivalence proof (no functest). */
 void func_80112D10(StgRec *rec) {
+    /* unused frame slot shared with the sibling function func_80113120 (in this unit; both run under func_80112CA8, this one
+     * through D_8011BC58): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger */
-    StgPos *p90 = (StgPos *)((u8 *)rec + 0x90); /* PS1-layout */
+    StgPosUV *p90 = (StgPosUV *)((u8 *)rec + 0x90); /* PS1-layout */
 
     rec->f78 = PS1_A(D_8011BC40);
     rec->f88 = 0x3DC8002A; /* store order f88, f8C kept for the match */
@@ -4587,8 +4587,8 @@ void func_80112D10(StgRec *rec) {
     *(StgPos *)((u8 *)rec + 0xDC) = *(StgPos *)((u8 *)rec + 0xD4); /* PS1-layout */
     *(StgPos *)((u8 *)rec + 0xE4) = *(StgPos *)((u8 *)rec + 0xDC); /* PS1-layout */
     *(StgPos *)((u8 *)rec + 0xEC) = *(StgPos *)((u8 *)rec + 0xE4); /* PS1-layout */
-    ((u8 *)&p90->w)[0] = D_8011BC4C[0].u; /* PS1-layout */
-    ((u8 *)&p90->w)[1] = D_8011BC4C[0].v; /* PS1-layout; stored before f98 to keep the original scheduling */
+    p90->u = D_8011BC4C[0].u;
+    p90->v = D_8011BC4C[0].v;
     *(u16 *)&rec->f98 = 0x64; /* PS1-layout */
     rec->f44 = (u32)(-rsin(rec->f56) * 5) >> 1;
     rec->f46 = 0;
@@ -4602,9 +4602,6 @@ void func_80112D10(StgRec *rec) {
     rec->f08 += 1;
     func_801131F0(rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80112D10);
-#endif
 
 void func_80113324(StgRec *);
 extern u8 D_800B5558[];
