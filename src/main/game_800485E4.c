@@ -8609,23 +8609,21 @@ extern s32 D_800986F0;   /* set once a non-zero digit has been written (the lead
 /* Writes `value` as six decimal glyph codes at the text address `dst` (dst..dst+5, the place values 100000 down to 1 of D_8008AF24), then one more glyph, the code of the digit 0, at
  * dst+6. A leading zero (no non-zero digit written yet) is the blank glyph D_8008AF3C[mode] instead of a digit glyph; `mode` is 0 in the one call of the message commands seen so far.
  * D_800986F0 is the "a digit has been written" state: it is set at the first non-zero digit and cleared at the end, so it is 0 on return. Only the message-command number fields call it
- * (Moji_draw_BA_copy_game_word and four other asm commands). Matching form: the constant 1 lives in a variable (`one`) that is used for the compare and the store. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with the constant 1 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+ * (Moji_draw_BA_copy_game_word and four other asm commands). Matching form: the constant 1 is a named local, `written`, set once and used for the compare and the store
+ * (named const local, user 2026-11-01; `const` moves its load, so it is plain `s32`). */
 void Moji_write_number(s32 mode, u32 value, s32 dst) {
+    s32 written = 1; /* the "a digit has been written" value; not const: the asm keeps it in its own register ahead of the loop (const moves its load) */
     u8 *p;
     u32 *place;
     u32 digit;
-    s32 one;
 
-    one = 1;
     place = D_8008AF24;
     p = PS1_P(u8, dst);
     do {
         digit = value / *place;
-        if (D_800986F0 == one || digit != 0) {
+        if (D_800986F0 == written || digit != 0) {
             *p = D_8008D028[digit];
-            D_800986F0 = one;
+            D_800986F0 = written;
         } else {
             *p = D_8008AF3C[mode];
         }
@@ -8636,9 +8634,6 @@ void Moji_write_number(s32 mode, u32 value, s32 dst) {
     D_800986F0 = 0;
     PS1_P(u8, dst)[6] = D_8008D028[0];
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_write_number);
-#endif
 
 /* Timer_write_glyphs (proposed). Converts a 30 Hz frame count to five timer glyphs.
  * Writes positions 6, 5, 3, 2 and 0 in instruction order, including overlap. */
