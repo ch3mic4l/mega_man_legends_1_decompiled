@@ -201,6 +201,7 @@ typedef struct {
     s32 width;    /* +0xC0 */
     s32 color;    /* +0xC4 */
 } Shl0dBeam;
+PS1_LAYOUT(Shl0dBeam, 0x0C);
 
 /* Rebuild the beam segments from the level, direction and position. Each full
  * segment and any short tail is sent to func_8003430C, then its two words are cleared. */
