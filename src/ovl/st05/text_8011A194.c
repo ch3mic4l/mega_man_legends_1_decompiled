@@ -6371,10 +6371,17 @@ extern u16 D_80132390[];
 void func_80125FBC(StgRec *);
 void func_80125FF8(StgRec *);
 typedef void St05HitStep(StgRec *);
+/* The actor's coordinate block at +0x88: a flag word, its matrix and the saved position. */
+typedef struct St05Coord {
+    u32 flag;
+    MATRIX matrix;
+    StgPos saved;
+} St05Coord;
 void func_80125880(StgRec *obj) {
-    MATRIX *matrix;
-    VECTOR scale;
+    St05Coord *coord;
+    PL_WORK *player;
     StgPos effectPos;
+    VECTOR scale;
     u32 hit;
     u32 spin;
     u32 decay;
@@ -6382,29 +6389,33 @@ void func_80125880(StgRec *obj) {
     s32 cooldown;
     s32 sound;
     s32 phase;
+    s8 count;
     u16 heading;
 
-    matrix = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout: embedded rendering matrix */
     PS1_FN(St05HitStep, D_801323C0[obj->f09])(obj);
+    coord = (St05Coord *)((u8 *)obj + 0x88); /* PS1-layout: coordinate block */
+    player = (PL_WORK *)D_800B51B0;
     if (obj->f0B != 0 && obj->f03 == 0) {
         func_80125FBC(obj);
         func_80125FF8(obj);
     } else {
         hit = *(u32 *)((u8 *)obj + 0xBC); /* PS1-layout: full hit-status word */
-        if ((hit & 0x28000000) == 0x08000000 && (hit << 8) != 0) {
+        if ((hit & 0x28000000) == 0x08000000 && (hit & 0x00FFFFFF) != 0) {
             obj->fCC = (u32)obj->fCC + 0x100;
             if (!(D_80098A58 & 0x08000000)) {
-                phase = (s8)obj->f0F;
                 if (obj->f03 == 0) {
+                    phase = (s8)obj->f0F;
+                    count = obj->f0C - 1;
                     sound = *PS1_P(u8, PS1_A(D_801323A0) + (u32)phase);
-                    obj->f0C = (u8)obj->f0C - 1;
+                    obj->f0C = count;
                     obj->f0F = (phase + 1) % 6;
-                    if (obj->f0C == 0) {
+                    if (count == 0) {
                         sound = 0;
                         obj->f58 = 0;
                         obj->f0B = 1;
                     }
                 } else {
+                    phase = (s8)obj->f0F;
                     sound = *PS1_P(u8, PS1_A(D_801323A8) + (u32)phase);
                     obj->f0F = (phase + 1) % 4;
                     func_8001E3F0(0x1C);
@@ -6415,7 +6426,7 @@ void func_80125880(StgRec *obj) {
         cooldown = (s8)obj->f0E;
         if (cooldown == 0) {
             if (*(u32 *)((u8 *)obj + 0xBC) & 0x02000000) { /* PS1-layout */
-                delta = ((PL_WORK *)D_800B51B0)->pos.y - obj->pos.y;
+                delta = player->pos.y - obj->pos.y;
                 if (delta < 0) delta = -delta;
                 if (delta < 0x10) {
                     if (obj->f03 == 0 && (obj->f0C = (u8)obj->f0C - 1) == 0) {
@@ -6436,12 +6447,12 @@ void func_80125880(StgRec *obj) {
         }
     }
     func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
-    *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout: saved position */
+    coord->saved = obj->pos;
     heading = obj->f56;
     obj->f56 = heading + ((u32)obj->fCC & 0xFFF);
-    RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54), matrix); /* PS1-layout: rotation triple */
+    RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54), &coord->matrix); /* PS1-layout: rotation triple */
     scale.vx = scale.vy = scale.vz = 0x200;
-    ScaleMatrix(matrix, &scale);
+    ScaleMatrix(&coord->matrix, &scale);
     decay = (s32)obj->f64;
     spin = obj->fCC;
     obj->fCC = decay < spin ? spin - decay : 0;
@@ -6450,9 +6461,9 @@ void func_80125880(StgRec *obj) {
     heading = obj->f56;
     effectPos = obj->pos;
     effectPos.y -= 0x50;
-    /* Both library calls occur in the original path; their results are unused. */
-    rsin((s16)heading);
-    rcos((s16)heading);
+    /* The offset along the heading has radius 0, so x and z keep their values. */
+    effectPos.x += (rsin((s16)heading) * 0) >> 12;
+    effectPos.z += (rcos((s16)heading) * 0) >> 12;
     func_800341BC((u8 *)&effectPos, 0x80, 0, 0x8000, obj->f01,
                  (u8 *)obj + 0xBC, 0x08880000, 0, 0x80); /* PS1-layout: hit-status output */
     *(u32 *)((u8 *)obj + 0xBC) = 0; /* PS1-layout */
