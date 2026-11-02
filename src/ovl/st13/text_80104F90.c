@@ -1816,7 +1816,7 @@ void func_80108090(StgRec *rec, u32 table) {
             if (row->kind == 0x60) {
                 if (row->f02 == 0x2A) {
                     if (row->f08 == 2) {
-                        skip = Sce_flag_test(rec->f2C) != 0;
+                        skip = Sce_flag_test(rec->f2C);
                     } else if (row->f08 == 1) {
                         if (Sce_flag_test(rec->f30) != 0) {
                             skip = 1;
@@ -1843,8 +1843,8 @@ copy_actor:
                     obj->f0F = row->f0B;
                     obj->f14 = row->f0C;
                     obj->f16 = row->f0E;
-                    obj->f1C = (s32)((u32)(s32)obj->f14 << 16);
                     obj->f18 = row->f10;
+                    obj->f1C = (s32)((u32)(s32)obj->f14 << 16);
                     obj->f20 = (s32)((u32)(s32)obj->f16 << 16);
                     obj->f24 = (s32)((u32)(s32)obj->f18 << 16);
                 }
