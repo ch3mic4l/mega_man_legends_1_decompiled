@@ -2173,10 +2173,8 @@ PS1_LAYOUT(StgSt19Sub, 0x88);
  * f0F = 4, f64 = f56 plus the row's angle, mirrored for i = 1), puts it at f180[3] (f180[1] for i = 0) moved by the row's offset
  * (func_8002FFC4; z negated for i = 1), and sets f44/f48 from func_80030058 and func_80030150 with offset 0x600 along f64. It then sets f7C
  * = 6 and counts f87 up. Every call it decrements f7C; at f87 == 0xC it sets f7C = 0xB4 and clears f83. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: byte-identical as plain C, but two store orders nothing in the logic explains (pos x, z, y; f46 after f48): natural x, y, z gives 8
- * differing lines, f46 before f48 10 (m7-stagesingle3). The byte 0x34F is read through St19Rec344's own field. Its byte identity is the equivalence
- * proof (no functest). */
+/* The stores pos x, z, y and f46 after f48 are independent stores to distinct fields (user ruling 2026-11-01); the natural x, y, z order costs 8
+ * differing lines, f46 before f48 10 (m7-stagesingle3). */
 void func_801046A0(St19Rec344 *h) {
     StgRec *arg0 = (StgRec *)h; /* table handler type */
     VECTOR sp18; /* Offset_rotate_y writes all four words */
@@ -2214,7 +2212,7 @@ void func_801046A0(St19Rec344 *h) {
                     if (i == 0) {
                         k = 1;
                     }
-                    /* the store order is kept for the match (x, z, y, then the three fixed-point words) */
+                    /* x, z, y, then the three fixed-point words (independent stores) */
                     p->pos.x = arg0->f180[k].vx;
                     p->pos.z = arg0->f180[k].vz;
                     p->pos.y = arg0->f180[k].vy;
@@ -2231,7 +2229,7 @@ void func_801046A0(St19Rec344 *h) {
                     func_80030150((s32 *)&sub->vec, sub->pos);
                     p->f44 = (u32)(u16)sub->pos[0] << 8;
                     p->f48 = (u32)(u16)sub->pos[2] << 8;
-                    p->f46 = 0; /* stored after f48 for the match */
+                    p->f46 = 0; /* after f48 (independent stores) */
                 }
             }
             i--;
@@ -2245,9 +2243,6 @@ void func_801046A0(St19Rec344 *h) {
         sub->f83 = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801046A0);
-#endif
 
 /* Four fixed-point words (x, y, z, w), copied whole. */
 typedef struct {
