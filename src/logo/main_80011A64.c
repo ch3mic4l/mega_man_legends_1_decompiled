@@ -207,7 +207,7 @@ void Logo_scene_fade(void) {
     case 1:
         D_80059C55 += 1;
         if (D_80059C55 == 0x64) {
-            u8 next_step = Logo_scene_step + 1;
+            u8 next_step = Logo_scene_step + 1; /* u8: the original masks the step before the two stores (s32/u32: 328 B) */
             D_80059C54 = 0x80;
             D_80059C55 = 0;
             Logo_scene_step = next_step;
