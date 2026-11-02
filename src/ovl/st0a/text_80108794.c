@@ -2405,43 +2405,34 @@ void func_8010C0A0(StgRec *arg0) {
     }
 }
 
+/* The block at +0x440 of the record (PS1-layout; StgRec ends at 0x398): two part pointers at +0x4C0, two child records at +0x528. */
+typedef struct {
+    u8 pad00[0x80];
+    u32 part[2];  /* 0x4C0: each passed to func_800318D8 */
+    u8 pad88[0x60];
+    u32 child[2]; /* 0x528: records whose byte +0xA becomes 2 */
+} StgLinks440;
+PS1_LAYOUT(StgLinks440, 0xF0);
+
 /* Teardown: for each nonzero pointer at +0x528 and +0x52C, sets byte +0xA of the record it points to to 2; calls func_800318D8 on each nonzero
  * pointer at +0x4C0 and +0x4C4; then calls func_8003187C on the record. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the device-free form (no constant parked in a local) is 2 lines off: the target loads `li a1,2` before the base pointer, this form after `move v1,s0`. Functest st0a_func_8010CB1C. The PS1 build is INCLUDE_ASM. */
 void func_8010CB1C(StgRec *actor) {
+    StgLinks440 *blk = (StgLinks440 *)((u8 *)actor + 0x440); /* PS1-layout */
     s32 i;
-    u8 *rec = (u8 *)actor;
-    u8 *base;
-    u8 *p;
-    u32 v;
-    u32 w;
-    u32 x;
 
-    i = 0;
-    base = rec + 0x440; /* PS1-layout: words at +0x528, +0x4C0, +0x4C4 sit in StgRec padding */
-    p = base;
-    do {
-        v = *(u32 *)(p + 0xE8); /* PS1-layout */
-        if (v != 0) {
-            *PS1_P(u8, v + 0xA) = 2;
+    for (i = 0; i < 2; i++) {
+        if (blk->child[i] != 0) {
+            *PS1_P(u8, blk->child[i] + 0xA) = 2;
         }
-        i += 1;
-        p += 4;
-    } while (i < 2);
-    w = *(u32 *)(base + 0x80); /* PS1-layout */
-    if (w != 0) {
-        func_800318D8(PS1_P(u8, w));
     }
-    x = *(u32 *)(base + 0x84); /* PS1-layout */
-    if (x != 0) {
-        func_800318D8(PS1_P(u8, x));
+    if (blk->part[0] != 0) {
+        func_800318D8(PS1_P(u8, blk->part[0]));
     }
-    func_8003187C(rec);
+    if (blk->part[1] != 0) {
+        func_800318D8(PS1_P(u8, blk->part[1]));
+    }
+    func_8003187C((u8 *)actor);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010CB1C);
-#endif
 
 void func_8010CBB4(StgRec *arg0) {}
 
