@@ -997,37 +997,26 @@ void func_8002C8CC(u8 *, s32, s32, s32);
 #ifdef NON_MATCHING
 s32 func_80102A60(StgRec *arg0);
 extern u32 D_8010CE80[];
-/* Flags, timers and shadow position at actor +0x348; no fields overlap. */
-typedef struct {
-    StgSub control;
-    s16 f350;
-    u16 countdown;
-    StgPos shadow;
-    u8 pad14[0x22];
-    s16 timer;
-} StgEffectTail;
-PS1_LAYOUT(StgEffectTail, 0x38);
 /* Stg_actor_effect_step (proposed): saves the actor transform, dispatches its state, and advances animation
  * and timers. Mask 0x02 enables collision; mask 0x01 enables its effect. */
 void func_80101E90(u8 *object) {
     StgRec *actor = (StgRec *)object;
-    StgEffectTail *tail = (StgEffectTail *)((u8 *)actor + 0x348); /* PS1-layout */
-    u16 random;
+    StgEffectStepTail *tail = (StgEffectStepTail *)((u8 *)actor + 0x348); /* PS1-layout */
     actor->fAD = (u8)actor->fAC;
-    memcpy((u8 *)actor + 0x2c /* PS1-layout */, (u8 *)actor + 0x14, 8); /* PS1-layout */
-    memcpy((u8 *)actor + 0x34 /* PS1-layout */, (u8 *)actor + 0x1c, 16); /* PS1-layout */
-    memcpy((u8 *)actor + 0x5c /* PS1-layout */, (u8 *)actor + 0x54, 8); /* PS1-layout */
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
     actor->f15E = 0x4210;
-    random = rand();
-    memcpy((u8 *)&tail->control + 2, &random, 2); /* PS1-layout */
+    tail->control.random = rand();
     if ((tail->control.flags & 0x104) == 0x104)
         func_80102A60(actor);
     PS1_FN(StgFn, D_8010CE80[actor->f09])(actor);
     if (tail->control.flags & 1) {
-        if (actor->f09 < 3 || actor->f09 == 4)
+        switch (actor->f09) {
+        case 0: case 1: case 2: case 4:
             actor->f09 = 4;
-        actor->state = 0;
-        actor->f0B = 0;
+        }
+        ((StgStateHw *)actor)->state_f0B = 0;
         tail->control.flags &= 0xfffe;
     }
     if ((u16)tail->timer == 0 && (u32)actor->f80 > 0x800000 && !(actor->f06 & 0x80))
@@ -1045,7 +1034,7 @@ void func_80101E90(u8 *object) {
     if ((actor->f00 & 1) && (tail->control.flags & 2)) {
         tail->shadow = actor->pos;
         tail->shadow.y = (u16)tail->shadow.y - 0x28;
-        func_800341BC((u8 *)&tail->shadow, 0x28, 0, 0x8000, actor->f01, (u8 *)actor + 0x35c /* PS1-layout */, 0x04000000, 0x800000, 0x80);
+        func_800341BC((u8 *)&tail->shadow, 0x28, 0, 0x8000, actor->f01, (u8 *)tail->effect_words, 0x04000000, 0x800000, 0x80);
     }
 }
 #else
