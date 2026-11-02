@@ -27,7 +27,7 @@ static void free_rec(u8 *p) {
 static void w32(u8 *p, u32 v) { memcpy(p, &v, 4); }
 void functest_st03_func_80113DB8(void) {
     u8 saved[SIZE], table[5], initial[SIZE], expected[SIZE], second[SIZE];
-    unsigned scenario, seed, j;
+    unsigned scenario, seed, j, killed=0;
     memcpy(saved, ps1ram + REC, SIZE);
     for (j = 0; j < 5; j++) { table[j] = ps1ram[0x11C914u + j * 58 + 1]; ps1ram[0x11C914u + j * 58 + 1] = (u8)(0x21 + j * 7); }
     ft_hook_func_8003AC24 = lookup; ft_hook_func_800319F4 = free_rec;
@@ -41,7 +41,9 @@ void functest_st03_func_80113DB8(void) {
         if (scenario == 2) {
             for (j = 0xC; j <= 0x10; j++) expected[j] = 0;
             for (j = 0; j < 5; j++) expected[0x11 + j] = (u8)(0x21 + j * 7);
+            /* Hand mutant: omitting the successful step increment leaves the old byte. */
             expected[8]++;
+            if (expected[8] != initial[8]) killed++;
         }
         memcpy(ps1ram + REC, initial, SIZE); nlookup = nfree = 0; freed = NULL;
         st03__func_80113DB8((StgRec *)(ps1ram + REC));
@@ -53,6 +55,7 @@ void functest_st03_func_80113DB8(void) {
         if (scenario != 2) { FT_CHECK(freed == ps1ram + REC); FT_CHECK(memcmp(snapshots[2], expected, SIZE) == 0); }
         FT_CHECK(memcmp(ps1ram + REC, expected, SIZE) == 0);
     }
+    FT_CHECK(killed==32);
     ft_hook_func_8003AC24 = NULL; ft_hook_func_800319F4 = NULL;
     for (j = 0; j < 5; j++) ps1ram[0x11C914u + j * 58 + 1] = table[j];
     memcpy(ps1ram + REC, saved, SIZE);

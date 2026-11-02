@@ -405,11 +405,11 @@ extern u8 D_80118BD5[];
 /* f1C = func_8003AC24(0x130000); if that is 0, or f20 = func_8003AC24(0x130200) is 0,
  * func_800319F4(rec) and return. Otherwise bytes 0x0C to 0x10 = 0, byte 0x11 = D_80118AED, bytes
  * 0x12 to 0x15 = the first bytes of D_80118B27, D_80118B61, D_80118B9B and D_80118BD5, and f08++. */
+#ifdef NON_MATCHING
 void func_8011465C(StgRec *arg0) {
     u8 *b;
     s32 temp_v0;
     s32 temp_v0_2;
-    u8 temp_v1;
 
     b = (u8 *)arg0; /* PS1-layout */
     temp_v0 = func_8003AC24(0x130000);
@@ -427,10 +427,12 @@ void func_8011465C(StgRec *arg0) {
     b[0x12] = D_80118B27[b[0xD] * 2];
     b[0x13] = D_80118B61[b[0xE] * 2];
     b[0x14] = D_80118B9B[b[0xF] * 2];
-    temp_v1 = D_80118BD5[b[0x10] * 2];
     b[0x8] = b[0x8] + 1;
-    b[0x15] = temp_v1;
+    b[0x15] = D_80118BD5[b[0x10] * 2]; /* PS1-layout: animation countdown byte +0x15 */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_8011417C", func_8011465C);
+#endif
 
 typedef struct {
     u8 frame;
