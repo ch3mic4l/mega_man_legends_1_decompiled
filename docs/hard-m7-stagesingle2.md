@@ -56,3 +56,32 @@ build's layout. Sorted by lines off, then size.
 | 27 | st0b | `func_80117F30` | 1228 | 120, size 1180 vs 1228 bytes (score 6131) | stageasm55: device, 1180/1228 B | n | excluded: device-only (stageasm55) |
 | 28 | st0b | `func_80105DF4` | 748 | 141, size 712 vs 748 bytes (score 8265) | stageasm55: device, 712/748 B | n | excluded: device-only (stageasm55) |
 | 29 | st0d | `func_80108040` | 1064 | 200, size 1000 vs 1064 bytes (score 12790) | sw29, stageasm17/26 (farm ujq0e6z1), devsweep2, famport2/3/4, stageasm56: 1000/1064 B | y | excluded: exhausted camera search, no fresh angle (stageasm56) |
+
+## Results (r1, 2026-11-01)
+
+MATCHING (device-free, functest kept, `make check` green), each with a `[stage]` and a `[sym]` commit:
+
+| # | Function | How |
+|---:|---|---|
+| 5 | st0b `func_8010D118` | typed sub-record pointer with 2+ field uses replaces the early read |
+| 7 | st0b `func_8010B6D8` | same angle |
+| 9 | st0b `func_80106E4C` | every +0x380 field through one typed `StgSub380 *` |
+| 17 | st0b `func_80106278` | typed `StgSpawnSeq` sub-record |
+| 19 | st0a `func_8010E8A0` | typed +0x440 sub-record (`StgF440Blk`) |
+
+Closer FUNCTIONAL bodies (device-free, functest passes):
+
+| # | Function | Before | Now | What is left |
+|---:|---|---|---|---|
+| 20 | st0b `func_801048FC` | 22 lines, 2072/2076 B (score 770) | 10 lines, 2076/2076 B (score 60) | parts-loop `li` order, `f09` toggle register; already permuted (j476) |
+| 21 | st12 `func_801019EC` | 23 lines (score 677) | 23 lines (score 313) | only frame offsets: the target frame is 0x10 larger (sp+0x10..0x1F unused); only an unused frame local (a device) gives it. **Ruling asked.** |
+| 26 | st0b `func_801058E4` | 71 lines, 1244/1252 B (score 1960) | 37 lines, 1252/1252 B (score 680) | waypoint address sum order, speed clamp register, compare block, loop add order (`docs/hard.md`) |
+
+Tried, unchanged (no honest device-free form found):
+
+| # | Function | Finding |
+|---:|---|---|
+| 1, 2 | st0b `func_80103858`, `func_80104364` | the rec+0x4E0 pointer is used once, in a delay slot; a typed sub-record has no second field use |
+| 3 | st0b `func_8010179C` | needs a typed 0x800BC7xx struct in main (out of scope) |
+| 4 | st0b `func_8010295C` | `sub_rec = rec->f4E0` held across a call is the device; the plain form is worse (devicelint misses it: array-decay recall gap) |
+| 24 | st0f `func_80103A74` | matches only with a single-use `&rec->sub` pointer; the inlined form is worse. **Ruling asked** (is a single-use typed sub-record pointer acceptable here?) |
