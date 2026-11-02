@@ -64,10 +64,6 @@ State step: reset the animation, point `D_801078C4` / `D_801078C8` at two tables
 `0x17`, cc1 the other way round. Farm: the score-0 form parks the constant in a local. (The unprototyped `void func_80100AE8();` declaration and its caller
 `func_801012D8`, which passed no argument, need the typed prototype when this is converted: `func_80100AE8((StgRec *)h)`; the caller still matches.)
 
-### func_80114DAC (`src/ovl/st0b/text_8010A110.c`, 144 B)
-Effect handler: ages `f0A`, frees the effect at 0, a kind-4 effect grows with `f09`, the colour word `f40` fades with the counter. Best plain form: 4 bytes longer
-(148 B against 144 B), score 665: the target copies `a0` to `a1` at the entry and keeps the counter in `a0`, cc1 allocates the other way round.
-
 ### func_8011E9E8 (`src/ovl/st1a/text_8011C870.c`, 108 B)
 Octagon tests of a point (x, z - 0x400) with the limits 0x538 / 0x8E5 and 0x59C / 0x973 (the same code, different constants). Best plain form: 124 B against 108 B,
 27 differing lines (score 625): the target returns through `$v0` (a `move v0,zero` fills the first delay slot), cc1 keeps the result in `a1` and unfilled delay slots.
