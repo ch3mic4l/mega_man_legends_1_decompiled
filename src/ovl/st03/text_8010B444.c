@@ -319,9 +319,9 @@ void func_8010B63C(StgRec *arg0) {
     arg0->f09 = 0;
 }
 
-/* Resets the record for its intro: flags it (f03 = 1, kind bit 2), clears the motion block (rot/ang/f64/f70/f74 word-wise), sets the colour
- * words (0x02000200, 0x200 and 0x4210), faces 0x800, copies rot2 = rot, places it at (-0x9C0, -1, -0x5277) with fix = fix2 = pos as 16.16,
- * runs the frame setup, selects animation 0 and advances f08. */
+/* Places the record at its start: f03 = 1, f00 |= 2, motion block cleared, colour words set, facing 0x800 (rot2 = rot),
+ * position (-0x9C0, -1, -0x5277) with fix = fix2 = pos << 16, then frame setup, animation 0 and the next f08 step.
+ * `m` is the StgMove view of the same record. */
 void func_8010B6D0(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
 
