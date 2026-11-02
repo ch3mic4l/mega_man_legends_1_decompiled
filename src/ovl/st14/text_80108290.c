@@ -1659,7 +1659,7 @@ void func_8010AF40(StgRec *arg0) {
         if (arg0->fA7 == -1) {
             if (arg0->f03 == 2 && (p0C4->f4.b.flags & 0x10)) {
                 arg0->f09 = 8;
-                arg0->state = 0; /* stored in each arm: one store after the if/else is scheduled after li 0x50/sh f44 */
+                arg0->state = 0; /* Complete duplicated arms are allowed by the 2026-11-02 stagerule1 ruling. */
             } else {
                 arg0->fAC = 1;
                 func_800322A8((u8 *)arg0, 1, 0);
@@ -1683,7 +1683,7 @@ void func_8010AF40(StgRec *arg0) {
     p0C4->f0 = func_8004B414((u8 *)arg0); /* fC4 through the p0C4 pointer, as the original does */
     v = func_80048E6C((u8 *)arg0);
     if ((p0C4->f4.w & 0x300000) == 0x100000 && v == arg0->pos.y) {
-        /* the animation call is written in each arm: a shared one compiles to a different register use */
+        /* Complete animation arms: allowed by the 2026-11-02 stagerule1 ruling. */
         if (arg0->state == 0) {
             arg0->fAC = 9;
             func_800322A8((u8 *)arg0, 9, 0);
