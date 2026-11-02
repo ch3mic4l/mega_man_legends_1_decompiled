@@ -2611,41 +2611,41 @@ extern u32 D_80098934[];
 /* Reads the selected scroll row and scene flag, emits moves for the enabled
  * texture strips, and wraps their phase according to the direction byte. */
 void func_8010E424(StgRec *effect) {
-    St0eScrollRow *row = &D_80110C1C[effect->f03];
+    s32 row_index = effect->f03;
     s32 phase = effect->state;
     u32 *cursor;
     u32 *ot;
     DR_MOVE *move;
     RECT rect;
-    if (!Sce_flag_test(row->flag)) return;
+    if (!Sce_flag_test(D_80110C1C[row_index].flag)) return;
     cursor = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     if ((s8)effect->f0C != 2) {
         move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
-        rect.x = row->x0; rect.y = row->y0 + phase; rect.w = 16; rect.h = 64 - phase;
-        SetDrawMove(move, &rect, row->x0, row->y0 - 64);
+        rect.x = D_80110C1C[row_index].x0; rect.y = D_80110C1C[row_index].y0 + phase; rect.w = 16; rect.h = 64 - phase;
+        SetDrawMove(move, &rect, D_80110C1C[row_index].x0, D_80110C1C[row_index].y0 - 64);
         ot = &PS1_P(St0eScrollDB, D_80098934[0])->ot; addPrim(ot, move);
         if (phase) {
             move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
-            rect.y = row->y0; rect.h = phase;
-            SetDrawMove(move, &rect, row->x0, row->y0 - phase);
+            rect.y = D_80110C1C[row_index].y0; rect.h = phase;
+            SetDrawMove(move, &rect, D_80110C1C[row_index].x0, D_80110C1C[row_index].y0 - phase);
             ot = &PS1_P(St0eScrollDB, D_80098934[0])->ot; addPrim(ot, move);
         }
     }
     phase >>= 1;
     if ((s8)effect->f0C != 1) {
         move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
-        rect.x = row->x1; rect.y = row->y1 + phase; rect.w = 8; rect.h = 32 - phase;
-        SetDrawMove(move, &rect, row->x1, row->y1 - 32);
+        rect.x = D_80110C1C[row_index].x1; rect.y = D_80110C1C[row_index].y1 + phase; rect.w = 8; rect.h = 32 - phase;
+        SetDrawMove(move, &rect, D_80110C1C[row_index].x1, D_80110C1C[row_index].y1 - 32);
         ot = &PS1_P(St0eScrollDB, D_80098934[0])->ot; addPrim(ot, move);
         if (phase) {
             move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
-            rect.y = row->y1; rect.h = phase;
-            SetDrawMove(move, &rect, row->x1, row->y1 - phase);
+            rect.y = D_80110C1C[row_index].y1; rect.h = phase;
+            SetDrawMove(move, &rect, D_80110C1C[row_index].x1, D_80110C1C[row_index].y1 - phase);
             ot = &PS1_P(St0eScrollDB, D_80098934[0])->ot; addPrim(ot, move);
         }
     }
-    if (effect->f0B) effect->state = (effect->state + row->step) & 0x3f;
-    else effect->state = (effect->state - row->step) & 0x3f;
+    if (effect->f0B) effect->state = (effect->state + D_80110C1C[row_index].step) & 0x3f;
+    else effect->state = (effect->state - D_80110C1C[row_index].step) & 0x3f;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010E424);
