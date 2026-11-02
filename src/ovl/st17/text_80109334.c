@@ -1213,12 +1213,11 @@ u8 *func_80031618(void);
  * from the point table by D_8011BD50[rand & 0xF], otherwise f04 is decremented. Then sets the position (f1C/f1E/f20) of the four records
  * whose addresses are held at +0x504.. from the point table entry D_8011BCC8[2i], with y lowered by D_8011BCC9[2i]. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an increment and decrement that cancel (devicelint D2); the plain form scores 225 and the farm permuter's best is 80, not a match; kept as the PC body. The assembly-based functest covers countdown, allocations and cursor updates. */
+/* FUNCTIONAL: 2 lines off (the inits of j and of the &c->fx[i] cursor are swapped); the earlier MATCH needed an increment and decrement that cancel (devicelint D2). The assembly-based functest covers countdown, allocations and cursor updates. */
 void func_8010B7A4(u8 *a0) {
     StgRec *rec = (StgRec *)a0;
     StgCursorFx *c = (StgCursorFx *)((u8 *)rec + 0x4E0); /* PS1-layout */
     StgPos pos;
-    u8 *slot;
     u32 i;
     u32 j;
 
@@ -1240,22 +1239,13 @@ void func_8010B7A4(u8 *a0) {
     } else {
         c->f04 = c->f04 - 1;
     }
-    i = 0;
-    slot = (u8 *)c;
-    j = 0;
-    do {
+    for (i = 0, j = 0; i < 4; i++, j += 2) {
         pos = *(StgPos *)&((StgEffectPoints *)rec)->points[D_8011BCC8[j]];
         pos.y = pos.y - D_8011BCC9[j];
-        i++;
-        PS1_P(StgFx, *(u32 *)(slot + 0x24))->f1C = pos.x; /* PS1-layout */
-        j += 2;
-        PS1_P(StgFx, *(u32 *)(slot + 0x24))->f1E = pos.y; /* PS1-layout */
-        PS1_P(StgFx, *(u32 *)(slot + 0x24))->f20 = pos.z; /* PS1-layout */
-        /* the cursor steps up and down by one before its step of four: without the pair the compiler folds the 0x24 into the cursor's start value and the pointer loads lose their offset */
-        slot++;
-        slot--;
-        slot += 4;
-    } while (i < 4);
+        PS1_P(StgFx, c->fx[i])->f1C = pos.x;
+        PS1_P(StgFx, c->fx[i])->f1E = pos.y;
+        PS1_P(StgFx, c->fx[i])->f20 = pos.z;
+    }
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010B7A4);

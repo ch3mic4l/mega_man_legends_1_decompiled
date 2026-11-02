@@ -385,8 +385,9 @@ FUNCTEST_FX_WRAPS = ["func_80031598", "func_80042734", "func_800426F8"]
 # when a wrapped overlay function is C and called inside its overlay. pc_functest links a functest-only
 # compilation of the overlay (-fno-inline, ovl_link-prefixed like the real one) with each function weakened and kept reachable as `__real_<id>__<name>`;
 # src/pc/functest/wraps.c holds the strong `<id>__<name>` (FTG_D) that calls the generic hook or the production function
+# st05_func_8012114C.c: retain its next-cell recording double after the callee becomes C.
 # st05_func_80113E6C.c: paired actor helpers; st05_func_80125880.c: hit/spin helpers.
-FUNCTEST_OVL_DOUBLES = [("st02", ["func_801002C8", "func_80104448", "func_80101B2C", "func_80101C80", "func_8010032C"]), ("st06", ["func_8010338C", "func_801033F8", "func_80116AD4"]), ("st05", ["Stg_player_in_front_box", "func_8010FCC8", "func_80105C18", "func_80105D08", "func_80105F2C", "func_8010602C", "func_80106074", "func_80106098", "func_80107DB4", "func_8010B5BC", "func_8010FF58", "func_80116B70", "func_8011CF8C", "func_8011D6F8", "func_80123A20", "func_80123F4C", "func_801244B8", "func_80125FBC", "func_80125FF8", "func_801267B0", "func_80116254", "func_80116528", "func_80115E98", "func_801160F8"]), ("st03", ["func_8010B2CC", "func_801007B4", "func_80103AB0", "func_80103BA0", "func_80103CC4", "func_80111524", "func_80111A50", "func_80112324"]), ("st00", ["func_80106974", "func_801073A4", "func_801073F0"]),
+FUNCTEST_OVL_DOUBLES = [("st02", ["func_801002C8", "func_80104448", "func_80101B2C", "func_80101C80", "func_8010032C"]), ("st06", ["func_8010338C", "func_801033F8", "func_80116AD4"]), ("st05", ["Stg_cell_select_next", "Stg_player_in_front_box", "func_8010FCC8", "func_80105C18", "func_80105D08", "func_80105F2C", "func_8010602C", "func_80106074", "func_80106098", "func_80107DB4", "func_8010B5BC", "func_8010FF58", "func_80116B70", "func_8011CF8C", "func_8011D6F8", "func_80123A20", "func_80123F4C", "func_801244B8", "func_80125FBC", "func_80125FF8", "func_801267B0", "func_80116254", "func_80116528", "func_80115E98", "func_801160F8"]), ("st03", ["func_8010B2CC", "func_801007B4", "func_80103AB0", "func_80103BA0", "func_80103CC4", "func_80111524", "func_80111A50", "func_80112324"]), ("st00", ["func_80106974", "func_801073A4", "func_801073F0"]),
                         # st09_func_8010E248.c: transition handlers.
                         ("st09", ["func_8010E33C", "func_8010E360"]),
                         # st13_func_80100CA0.c: actor handlers.
@@ -597,10 +598,11 @@ def repo_root_define(root):
     return shlex.quote('-DPC_REPO_ROOT="%s"' % path).replace("$", "$$")
 
 
-def generate(root, build_dir, flags_of, elf, out, sanitize=False):
+def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None):
     """Write the ninja file for the tree `root` into the text stream `out`. `build_dir`: repo-relative (posix);
     `flags_of(rel)`: the unit's preprocessor flags (VERSION_PC form) of a game source; `elf`: the matching build's main
-    ELF (repo-relative). Returns the list of every edge's output, for tests."""
+    ELF (repo-relative); `repo_root`: the root baked into PC_REPO_ROOT (default `root`: a tree built elsewhere, such as
+    the farm's, names the tree its programs will run in). Returns the list of every edge's output, for tests."""
     b = build_dir.rstrip("/")
     ovl_dir = (Path(elf).parent / "ovl").as_posix()       # the matching build's overlay ELFs and payloads
     sdl = SAN_SDL_DIR if sanitize else f"{b}/sdl3"
@@ -709,7 +711,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     gte_objs = objects(gtetest, lambda rel: rt_flags)
     # the output confinement (src/pc/runtime/outpath.c) of pc_xacheck, pc_game's --ramhash and the writer's test in pc_cdtest is bound to
     # this repository, not to the current directory: the root is baked in
-    root_define = repo_root_define(root)
+    root_define = repo_root_define(root if repo_root is None else repo_root)
     gs_objs = objects(gpusoft, lambda rel: rt_flags + [root_define])     # --play-scenes writes VRAM images, so it is confined to build/
     cdt_objs = objects(cdtest, lambda rel: rt_flags + [root_define])
     cdc_objs = objects(cdcheck, lambda rel: rt_flags)
@@ -862,6 +864,8 @@ def main(argv=None):
     ap.add_argument("--build-dir", default=None, help="the PC build tree (default build/pc; build/pc-san with --sanitize)")
     ap.add_argument("--sanitize", action="store_true", help="the ASan+UBSan tree: every object and link instrumented (SDL3 shared with build/pc)")
     ap.add_argument("--elf", default="build/us/main.elf", help="the matching build's main ELF (default build/us/main.elf)")
+    ap.add_argument("--repo-root", default=None, help="the absolute root baked into PC_REPO_ROOT (default this tree): for a "
+                    "build made elsewhere (tools/pc/pc_farm_build.py) whose programs run in that root")
     args = ap.parse_args(argv)
     if args.build_dir is None:
         args.build_dir = SAN_BUILD_DIR if args.sanitize else "build/pc"
@@ -871,7 +875,8 @@ def main(argv=None):
             raise SetupError(f"{args.elf} not found: run `make` first (the PC build reads the matching build's symbol "
                              f"table and unit settings)")
         text = io.StringIO()
-        generate(ROOT, args.build_dir, lambda rel: pc_check.gcc_flags(ROOT, rel), args.elf, text, sanitize=args.sanitize)
+        generate(ROOT, args.build_dir, lambda rel: pc_check.gcc_flags(ROOT, rel), args.elf, text, sanitize=args.sanitize,
+                 repo_root=args.repo_root)
     except (SetupError, pc_check.SetupError) as e:
         print(f"configure_pc: error: {e}", file=sys.stderr)
         return 2
