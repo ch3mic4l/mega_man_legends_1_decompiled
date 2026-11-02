@@ -1946,13 +1946,10 @@ s32 func_8001A050(s32 id, StgPos *pos);
  * A hit counts the scene event, optionally spawns a marker and sets velocity
  * toward the player; both paths update collision, animation and drawing.
  * Proposed name: Stg_react_or_slide_actor. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 10 lines differ, 460 / 456 B. A fresh genuine movement view
- * without the early single-field tail and with logical coordinate order is
- * 22 lines / score 1330 / 464 B; retain the closer historical device form. */
 void func_80105D54(StgRec *rec) {
     s32 heading;
     u8 *child;
+    s32 *count;
     StgRec *tail = (StgRec *)((u8 *)rec + 0x348); /* PS1-layout */
 
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -1960,7 +1957,8 @@ void func_80105D54(StgRec *rec) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     if (*(u32 *)((u8 *)rec + 0x350) & 0x20000000) { /* PS1-layout */
         func_8001A050(0x160, &rec->pos);
-        D_800C4C58 += 1;
+        count = &D_800C4C58;
+        *count = (s32)((u32)*count + 1u); /* add modulo 32 bits as the MIPS addiu does */
         child = func_80031518();
         if (child != NULL) {
             child[0] = 1; /* PS1-layout */
@@ -1980,15 +1978,12 @@ void func_80105D54(StgRec *rec) {
         }
     }
     ((StgMove *)rec)->fix.x = (u32)(s32)rec->pos.x << 0x10;
-    ((StgMove *)rec)->fix.z = (u32)(s32)rec->pos.z << 0x10; /* z before y: the store order kept for the match (y, z in source order schedules the z store ahead of y) */
+    ((StgMove *)rec)->fix.z = (u32)(s32)rec->pos.z << 0x10; /* z before y (Q3); in x, y, z order 4 lines differ (score 20) */
     ((StgMove *)rec)->fix.y = (u32)(s32)rec->pos.y << 0x10;
     func_80105B9C(rec, tail);
     func_80032488(rec);
     func_8002C8CC((u8 *)rec, 0x28, 0x200, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80105D54);
-#endif
 
 void func_8003346C(u8 *);
 void func_80033A28(u8 *);
