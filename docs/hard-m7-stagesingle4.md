@@ -23,7 +23,7 @@ records; "in" means a new angle is left, "far" means it is in but beyond this ro
 | st1a | `func_80119714` | 996 | 2 | devsweep1:61, stageasm42 | y (func_80105118's run) | **MATCHING** (r1): same helper as func_80119320 |
 | st1a | `func_8012ABE0` | 296 | 3 | farmhits25 | y (2260, no output) | **MATCHING** (r1): the f18 word built by the signed weighted sum `Stg_rgb_code_sum(r, g, b, code)` (r + g * 0x100 + b * 0x10000 + code * 0x1000000; r1 name `Stg_rgb_code_word`, renamed by the r1 review: a negative shade borrows upward, -1 gives 0x2DFEFEFF) with r = g = b = the signed f0D and code 0x2E (as st02 `func_80104184`); `* 0x10101` stays 2 lines (score 25), `\|` in place of `+` 3 lines |
 | st1a | `func_8011BA74` | 524 | 0 | swfixst1b | y (farm: parked-constant form, rejected) | **r2: MATCH** (user ruling Q5, 2026-11-01: `table[i] * 0x100 >> 16` is an honest amplitude scale, as in the MATCHING sibling `func_80119B18`) |
-| st14 | `func_8010CDB0` | 1076 | 4 | ovlbig1, stageasm45, claims:346 | y (ontvz0xx, 1435) | r1: 4 lines, the product lands in t1 instead of v0 at the merge (the `mflo` placement at two sites); no honest form moved it. Stays FUNCTIONAL |
+| st14 | `func_8010CDB0` | 1076 | 4 | ovlbig1, stageasm45, claims:346 | y (ontvz0xx, 1435) | r1: 4 lines, the product lands in t1 instead of v0 at the merge (the `mflo` placement at two sites); no honest form moved it. Stays FUNCTIONAL. r2: no permuter run, one is on record (stageasm45) |
 | st1a | `func_801022DC` | 348 | 7 | stageasm42 | n | r1: `extern u8 D_8012F710[][7]` with `[row][rand() & 7]` matches exactly, but the column reaches 7 past the inner `[7]` (UB, the bounds sanitizer traps); row-pointer forms are 3 lines (score 20, a0/v1 swapped); the current 7-line body kept. Stays FUNCTIONAL, ruling question in the report |
 | st14 | `func_80105578` | 708 | 7 | stageasm45, stageasm55, sweep100:16 | y (r0c6flaq, 133k; improved only with a device) | excluded: the permuter's only gain is a device; recorded dead end (stageasm55) |
 | st1a | `func_8011C260` | 868 | 7 | devsweep2:440, farmhits25:62 | y (junk devices) | excluded: register-steering and store-order devices; permuter output only devices |
@@ -35,7 +35,7 @@ records; "in" means a new angle is left, "far" means it is in but beyond this ro
 | st1a | `func_80122268` | 480 | 13 | sw29 (D5 pad) | n | r1 (looked only): the code is identical, only the frame differs (0x40 vs 0x18: 40 B of unused locals, the `pad[10]` of sw29); no honest source for the slots found. Stays FUNCTIONAL |
 | st1d | `func_80101DFC` | 268 | 14 | stageasm7 | n | excluded: D7 single-use held pointer (recorded cause) |
 | st13 | `func_80102280` | 628 | 15 | stageasm49 | n | excluded: store-order device; stageasm49 retained 15 |
-| st1a | `func_8012C1C0` | 104 | 17 | stageasm42 | n | in: many forms tried, 17 unchanged; far |
+| st1a | `func_8012C1C0` | 104 | 17 | stageasm42 | n | in: many forms tried, 17 unchanged; far. r2: the committed body already measures 15 lines (104 B, score 395), the 17 was stale; the mirrored comparison gives the same 15 (register choices only). Stays FUNCTIONAL |
 | st0e | `func_80102104` | 208 | 0 | farmhits6:28, smallasm1:25, stageasm8/22/39 | n | **r2: MATCH** (user ruling Q2, 2026-11-01: the one-argument call through an unprototyped declaration is honest, `func_801021D4` never reads a1/a2); the last line was the `f08`/`f15E` source order |
 | st09 | `func_80105870` | 356 | 17 | stageasm49 | n | **r2: MATCH** (store order of the tail block, and the +0x35C/+0x360 words as fields of a typed view, `Stg09TailWords`: gcc 2 lets the `D_80098844` load pass an in-struct store but not a raw word store) |
 | st1d | `func_8010CF78` | 268 | 18 | stageasm23, sw29 | n | r2: the plain form (one `link` local, the record typed `StgRec *`) is committed, 18 → 9 lines, 260 vs 268 B: the target spills both call results to write-only frame slots sp+0x10/0x14, which only a memory-resident local (the `objs[2]` array, 1 line, a device per sw29) gives. Stays FUNCTIONAL |
@@ -43,7 +43,7 @@ records; "in" means a new angle is left, "far" means it is in but beyond this ro
 | st1a | `func_80103CB8` | 532 | 21 | smallasm2 | n | excluded: needs the source address translated before the allocator call and held (5 lines with that device, 21 plain) |
 | st1a | `func_80125628` | 536 | 21 | smallasm2 | n | excluded: identical arms kept apart (device) |
 | st1a | `func_80121ED4` | 300 | 22 | smallasm2:12, stageasm1/24/42, swfixst1a | n | excluded: needs the held base `s1 = arg0 + 0x88` (D7); typed sub-record gives identical output |
-| st1a | `func_80129BD8` | 336 | 22 | farmhits24, stageasm1/24/42 | y (farmhits24) | in: 22 lines; far |
+| st1a | `func_80129BD8` | 336 | 22 | farmhits24, stageasm1/24/42 | y (farmhits24) | in: 22 lines; far. r2: the target reads `f0F` twice (two `lb`, the 4 B over the one-local body's 332 B), but every two-read form is 340 B and 21-28 lines (best 22, score 1360, vs the committed 22, score 1355); the `f0B` load after `sb f22` comes from `v0` reuse after allocation (sched2), no source order moved it. Stays FUNCTIONAL |
 | st13 | `func_8010D928` | 208 | 23 | smallasm1:58, stageasm18/32/49, sweep90 | n | excluded: the symbol split cuts the function (shared tail entered from func_80106A9C); splat fix first |
 | st1a | `func_8010441C` | 532 | 27 | smallasm2, sw29, swfixst1b | y (vay5xhed) | excluded: D4 `mask = ~2` parked; farm run done |
 | st1a | `func_80122A24` | 420 | 30 | farmhits14, stageasm1/24/42, sw29 | n | excluded: D5 frame pad `pad[4]` (16 lines without it) |
@@ -74,3 +74,11 @@ D4 register-mask device in another form, review m7-stagesingle4 r1.) One device-
 byte-identical but for the farmhits20 store order, no steering locals). Retried without a match: `func_8011BA74`, `func_8010CDB0`,
 `func_801022DC`, `func_8010D27C`, `func_80122268` (looked only). Every row still marked "in"
 without an r1 note was not reached. No permuter run in this round. No flags or cuts changed.
+
+## Round result (r2)
+
+Five more functions MATCHING at r2: by the user rulings of 2026-11-01 `func_8012AD08` (Q1), `func_80102104` (Q2) and
+`func_8011BA74` (Q5); by new forms `func_80105870` (typed tail-word view, tail store order) and `func_80104F10` (whole-struct
+copies of the motion block). `func_8010CF78` got a closer device-free body (18 → 9 lines). Retried without a match:
+`func_80129BD8` (22, unchanged), `func_8012C1C0` (15; the census 17 was stale). `func_80105118` is skipped: it exists only in
+st0b, not st1a (question to the orchestrator). No permuter run (`func_8010CDB0` has one on record, stageasm45). No flags or cuts changed.
