@@ -2688,9 +2688,10 @@ extern u32 D_80110CA8[];
 
 typedef s32 St0eCondFn(StgRec *);
 
-/* Entry check for a trigger zone: while the game is in mode 3 and not all of D_800C1C84 is set, takes the
- * player's halfword position >> 9 and finds the zone slot (0..5) whose D_80110C90 box func_8010ECB0 accepts.
- * With the slot unseen, its condition true and its Sce_flag clear, f09 = 1 (slots 0..1) or 2, state = 0. */
+/* Entry check for a trigger zone: while the game is in mode 3 and not all six bits of the zones-done mask D_800C1C84
+ * are set (func_8010EA14 sets bit f0C), takes the player's halfword position >> 9 and finds the zone slot (0..5) whose
+ * D_80110C90 box func_8010ECB0 accepts. With its bit clear, its condition true and its Sce_flag clear: f09 = 1
+ * (slots 0..1) or 2, state = 0. */
 void func_8010E8A0(StgRec *rec) {
     /* s8: the asm sign-extends slot (sll 24; sra 24). slot = 0 is its only init (not the dead i = 0 before a for-init that
      * hard-m7-sw29 rejected); written as a for-init instead, it gives 17 lines off, 368 vs 372 B. */
