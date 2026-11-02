@@ -2328,6 +2328,23 @@ typedef struct {
 } StgSparkRowB;
 STATIC_ASSERT(sizeof(StgSparkRowB) == 0x14, stgsparkrowb_size);
 
+/* The twelve bytes both spark rows begin with: the radial speed (scaled by rsin / rcos of the spark's angle), three halfwords the spark keeps as they are, and the word f8. */
+typedef struct {
+    s16 speed;
+    u16 f2;
+    u16 f4;
+    u16 f6;
+    u32 f8;
+} StgSparkHead;
+PS1_LAYOUT(StgSparkHead, 0x0C);
+
+typedef union {
+    StgSparkHead head;
+    StgSparkRowA a;
+    StgSparkRowB b;
+} StgSparkRow;
+PS1_LAYOUT(StgSparkRow, 0x14);
+
 extern StgSparkRowA D_80110B3C[];
 extern StgSparkRowB D_80110BDC[];
 
@@ -2382,16 +2399,15 @@ void func_8010D9F8(s32 kind, s32 idx, s32 count, void *pos) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010D9F8);
 #endif
 
-/* Same spark spawner as func_8010D9F8, but the angle range comes from the caller: the first angle is `start`, each spark advances it by (end - start) / count plus rand() & 0x3F.
- * FUNCTIONAL (functest src/pc/functest/st0e_func_8010DC00.c): plain C stays far from the asm, cc1 hoists the table row addresses out of the loop where the target keeps only idx * 0x14 (docs/hard-m7-farmhits24.md). */
-#ifdef NON_MATCHING
-void func_8010DC00(s32 kind, s32 idx, s32 count, void *pos, s32 start, s32 end) {
-    s16 *origin = pos;
+/* A ring of `count` sparks around the position `pos` (three halfwords), the angle running from `start` by (end - start) / count plus rand() & 0x3F per spark (drawn after a missing record too); the same
+ * spawner as st0b's func_80115270. Each spark takes a record from func_80031618 (none: skipped); `kind` 0 reads row `idx` of the 0x10-byte table D_80110B3C, any other kind the 0x14-byte table D_80110BDC.
+ * Both rows begin with the head speed, three halfwords and a word, so one row pointer serves both arms (the target keeps only idx * 0x14 hoisted). count 0 divides by zero (the asm traps). */
+void func_8010DC00(s32 kind, s32 idx, s32 count, s16 *pos, s32 start, s32 end) {
     s32 angle = start;
     s32 step = (end - start) / count;
     s32 i;
     StgFx *fx;
-    s16 *speed_row;
+    StgSparkRow *row;
 
     for (i = 0; i < count; i++) {
         fx = (StgFx *)func_80031618();
@@ -2401,36 +2417,29 @@ void func_8010DC00(s32 kind, s32 idx, s32 count, void *pos, s32 start, s32 end) 
             fx->f3 = kind;
             fx->f0C = idx;
             fx->f18 = 0x2E808080;
-            fx->f1C = origin[0];
-            fx->f1E = origin[1];
-            fx->f20 = origin[2];
+            fx->f1C = pos[0];
+            fx->f1E = pos[1];
+            fx->f20 = pos[2];
             if (kind != 0) {
-                StgSparkRowB *b = &D_80110BDC[idx];
-
-                fx->f34 = b->f8;
-                *(u32 *)((u8 *)fx + 0x38) /* PS1-layout */ = b->fC;
-                *(u32 *)((u8 *)fx + 0x3C) /* PS1-layout */ = b->f10;
-                speed_row = (s16 *)b;
+                row = (StgSparkRow *)&D_80110BDC[idx];
+                fx->f34 = row->b.f8;
+                *(u32 *)((u8 *)fx + 0x38) /* PS1-layout */ = row->b.fC;
+                *(u32 *)((u8 *)fx + 0x3C) /* PS1-layout */ = row->b.f10;
             } else {
-                StgSparkRowA *a = &D_80110B3C[idx];
-
-                fx->f14 = a->f8;
-                fx->f22 = a->fC;
-                fx->f23 = a->fD;
-                speed_row = (s16 *)a;
+                row = (StgSparkRow *)&D_80110B3C[idx];
+                fx->f14 = row->a.f8;
+                fx->f22 = row->a.fC;
+                fx->f23 = row->a.fD;
             }
-            *(s16 *)((u8 *)fx + 0x28) /* PS1-layout */ = (rsin(angle) * speed_row[0]) >> 12;
-            *(s16 *)((u8 *)fx + 0x2C) /* PS1-layout */ = (rcos(angle) * speed_row[0]) >> 12;
-            *(u16 *)((u8 *)fx + 0x2A) /* PS1-layout */ = speed_row[1];
-            *(u16 *)((u8 *)fx + 0x2E) /* PS1-layout */ = speed_row[2];
-            fx->f24 = speed_row[3];
+            *(s16 *)((u8 *)fx + 0x28) /* PS1-layout */ = (rsin(angle) * row->head.speed) >> 12;
+            *(s16 *)((u8 *)fx + 0x2C) /* PS1-layout */ = (rcos(angle) * row->head.speed) >> 12;
+            *(u16 *)((u8 *)fx + 0x2A) /* PS1-layout */ = row->head.f2;
+            *(u16 *)((u8 *)fx + 0x2E) /* PS1-layout */ = row->head.f4;
+            fx->f24 = row->head.f6;
         }
         angle += step + (rand() & 0x3F);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010DC00);
-#endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_80110C10 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void func_8010DE08(ObjHdr *hdr) {
