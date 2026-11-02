@@ -639,12 +639,9 @@ void func_80030150(s32 *, s16 *);
  * From the row D_8011BF60[f03] it loads x, y, z as 16.16 words into f1C/f20/f24 (converted into pos by func_80030150), f44, f56, f1D8, f1DA
  * (the row's y) and the wave at 0x1E0 (StgWave: period and amp from the row, step = 0x1000 / period, phase cleared). Sets the three
  * scale halfwords to 0x200, the colour to 0x4210, and advances f08. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010606C(StgRec *rec) {
     StgScale *scale = (StgScale *)&rec->f158;
     StgWave *wave = (StgWave *)rec->pad1E0;
-    /* period stays u16: keeps the unsigned halfword load and the narrowing/scheduling around the signed division; s32 changes 22 lines (428 -> 416 bytes) */
     u16 period;
 
     rec->f00 |= 2;
@@ -659,7 +656,6 @@ void func_8010606C(StgRec *rec) {
     rec->f56 = D_8011BF60[rec->f03].yaw;
     rec->fAC = 0;
     func_800322A8((u8 *)rec, 0, 0);
-    /* scale stores kept in z/y/x order as in the original; x/y/z order swaps two stores */
     scale->z = 0x200;
     scale->y = 0x200;
     scale->x = 0x200;
@@ -673,9 +669,6 @@ void func_8010606C(StgRec *rec) {
     rec->f1DA = D_8011BF60[rec->f03].y;
     rec->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_8010606C);
-#endif
 
 /* Calls func_8002FEA4(record, f44, 0, 0) and adds f1D8 to f56 (masked with 0xFFF). With the wave at 0x1E0 (StgWave) it sets
  * pos.y = f1DA + ((amp * rsin(step * phase)) >> 12), then nx = (s16)(phase + 1) and phase = nx % period; ends with func_80032488(record). */
