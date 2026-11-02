@@ -338,7 +338,7 @@ void func_80109590(StgRec *arg0);
 void func_801095C0(StgRec *arg0);
 void func_80109B00(StgRec *);
 void func_80109BF4(StgRec *arg0);
-void func_80109C28(StgRec *);
+void Stg_actor_update_fade(StgRec *);
 void func_80109D7C(StgRec *arg0);
 void func_80109E60(StgRec *arg0);
 void func_80109E7C(StgRec *arg0);

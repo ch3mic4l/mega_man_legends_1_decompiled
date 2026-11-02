@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8010E244` of the st13 overlay (src/ovl/st13/text_80104F90.c; the C symbol of the PC build is st13__func_8010E244): a colour-fade step of an actor record.
- * The asm (func_8010E244.s of the matching build's split, 200 bytes), in order, s0 = the record:
+/* Equivalence test of the `Stg_actor_fade_step` of the st13 overlay (src/ovl/st13/text_80104F90.c; the C symbol of the PC build is st13__Stg_actor_fade_step): a colour-fade step of an actor record.
+ * The asm (200 bytes), in order, s0 = the record:
  *   - byte 0xAC = 5; func_800322A8(rec, 5, 0); byte 0xA = 6;
  *   - the bytes b0, b1, b2 at +0x64, +0x65, +0x66 are read (unsigned); halfword 0x15E = (b0 & 0x1F) | ((b1 & 0x1F) << 5) | ((b2 & 0x1F) << 10); the halfword is read back and or-ed with 0xFFFF8000
  *     (bit 15 set); byte 0x66 = b2 + 1; the signed byte at 0x66 is compared with 0x10 (slti); the or-ed halfword is stored to 0x15E in the delay slot of the branch;
@@ -25,7 +25,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st13__func_8010E244(StgRec *rec);
+void st13__Stg_actor_fade_step(StgRec *rec);
 
 #define REC 0x001F0000u /* the record */
 #define SZ_R 0x400u
@@ -134,30 +134,30 @@ static int run_case(const char *what, u32 seed, unsigned b0, unsigned b1, unsign
 
     clog.n = 0;
     ft_gen_hook = gen;
-    st13__func_8010E244((StgRec *)(ps1ram + REC));
+    st13__Stg_actor_fade_step((StgRec *)(ps1ram + REC));
     ft_gen_hook = NULL;
 
     if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0) {
-        fprintf(stderr, "st13 func_8010E244 (%s): the call log differs (%d calls, model %d)\n", what, clog.n, mlog.n);
+        fprintf(stderr, "st13 Stg_actor_fade_step (%s): the call log differs (%d calls, model %d)\n", what, clog.n, mlog.n);
         ok = 0;
     }
     if (memcmp(ps1ram, img, PS1_RAM_SIZE) != 0) {
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (ps1ram[k] != img[k]) {
-                fprintf(stderr, "st13 func_8010E244 (%s): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, k, ps1ram[k], img[k]);
+                fprintf(stderr, "st13 Stg_actor_fade_step (%s): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, k, ps1ram[k], img[k]);
                 break;
             }
         ok = 0;
     }
     if (memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st13 func_8010E244 (%s): a scratchpad store\n", what);
+        fprintf(stderr, "st13 Stg_actor_fade_step (%s): a scratchpad store\n", what);
         ok = 0;
     }
     (void)check_lit;
     r = ps1ram + REC;
     if (r[0xAC] != 5 || r[0xA] != 6) { /* PS1-layout */
         /* PS1-layout: r[0xAC], r[0xA] */
-        fprintf(stderr, "st13 func_8010E244 (%s): by construction: fAC %u state %u\n", what, r[0xAC], r[0xA]); /* PS1-layout */
+        fprintf(stderr, "st13 Stg_actor_fade_step (%s): by construction: fAC %u state %u\n", what, r[0xAC], r[0xA]); /* PS1-layout */
         ok = 0;
     }
 
@@ -216,7 +216,7 @@ void functest_st13_func_8010E244(void) {
         FT_CHECK(run_case(name, 0x40u + i, lits[i].b0, lits[i].b1, lits[i].b2, 1, NULL));
         if (rd16(r + 0x15E) != lits[i].f15e || r[0x64] != lits[i].o0 || r[0x65] != lits[i].o1 || r[0x66] != lits[i].o2) { /* PS1-layout */
             /* PS1-layout: r +0x15E, 0x64..0x66 */
-            fprintf(stderr, "st13 func_8010E244 (%s): by construction: f15E %04X want %04X, bytes %02X %02X %02X want %02X %02X %02X\n", name, rd16(r + 0x15E), lits[i].f15e, r[0x64], r[0x65], r[0x66], /* PS1-layout */
+            fprintf(stderr, "st13 Stg_actor_fade_step (%s): by construction: f15E %04X want %04X, bytes %02X %02X %02X want %02X %02X %02X\n", name, rd16(r + 0x15E), lits[i].f15e, r[0x64], r[0x65], r[0x66], /* PS1-layout */
                     lits[i].o0, lits[i].o1, lits[i].o2);
             FT_CHECK(0);
         }
@@ -239,7 +239,7 @@ void functest_st13_func_8010E244(void) {
     }
     for (f = 1; f <= NFLAW + 1; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st13 func_8010E244: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st13 Stg_actor_fade_step: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

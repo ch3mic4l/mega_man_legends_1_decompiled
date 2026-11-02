@@ -3,7 +3,7 @@
  * is read, so one function serves all of them there; on the PC a call through a type other than the callee's is undefined, so each type has a
  * definition of its own: func_8001DEDC (src/main/game_8001DDE4.c) is the TitleCtl one, the twins below the other two, and PS1_FN picks by the
  * call type (include/ps1ptr.h, PS1_FN_KIND). tools/tablecheck.py reads the PS1_FN_TWIN lines and the twins' parameter types from this file.
- * The one twin of an overlay function is st11's func_80100578, keyed by its prefixed symbol.
+ * The twins of overlay functions (st11's func_80100578, st09's and st0e's Stg_actor_update_fade) are keyed by their prefixed symbols.
  * The definitions come first and use nothing of the PC: tablecheck parses them as plain C; the table is PC only. */
 #include "common.h"
 #include "ovl/stgrec.h"
@@ -11,6 +11,8 @@
 
 void func_8001DEDC(TitleCtl *arg0);
 s32 st11__func_80100578(StgRec *h);
+void st09__Stg_actor_update_fade(u8 *actor);
+void st0e__Stg_actor_update_fade(u8 *actor);
 
 void func_8001DEDC_stg(StgRec *arg0) {
     (void)arg0;
@@ -26,6 +28,17 @@ void func_80100578_stg(StgRec *h) {
     (void)st11__func_80100578(h);
 }
 
+/* Stg_actor_update_fade of st09 (src/ovl/st09/text_8010A13C.c) and st0e (src/ovl/st0e/text_8010148C.c) takes u8 * (its MATCHING signature;
+ * its overlay's caller passes a cast record) and is also an entry of the StgFn tables D_8011E00C (st09) and D_80110308 (st0e), called as
+ * void(StgRec *): each twin converts the object pointer and calls its overlay's prefixed entry point. */
+void st09_Stg_actor_update_fade_stg(StgRec *rec) {
+    st09__Stg_actor_update_fade((u8 *)rec);
+}
+
+void st0e_Stg_actor_update_fade_stg(StgRec *rec) {
+    st0e__Stg_actor_update_fade((u8 *)rec);
+}
+
 #ifdef VERSION_PC
 
 #include "ps1ptr.h"
@@ -36,6 +49,8 @@ const Ps1FnTwin pc_fn_twins[] = {
     PS1_FN_TWIN(func_8001DEDC, func_8001DEDC_stg),
     PS1_FN_TWIN(func_8001DEDC, func_8001DEDC_s32),
     PS1_FN_TWIN(st11__func_80100578, func_80100578_stg),
+    PS1_FN_TWIN(st09__Stg_actor_update_fade, st09_Stg_actor_update_fade_stg),
+    PS1_FN_TWIN(st0e__Stg_actor_update_fade, st0e_Stg_actor_update_fade_stg),
 };
 const u32 pc_fn_twins_count = sizeof(pc_fn_twins) / sizeof(pc_fn_twins[0]);
 
