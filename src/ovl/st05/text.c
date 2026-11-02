@@ -646,7 +646,7 @@ void func_801019DC(StgRec *arg0) {
     ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8012EE28);
     arg0->f0B = 0;
     arg0->state = 0;
-    *(u32 *)&arg0->f0C = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout: word over f0C..f0F */
     D_80137DF8 = 0;
     D_80137DBC = 0;
 }
