@@ -63,17 +63,17 @@ whose record leaves no new angle.
 | 53 | st00 | `func_801010C4` | 672 | 0 with device; r3: MATCHING as written under Q3 | state 7 stores D_800C356C first (devsweep2) | n | done r3 |
 | 54 | st05 | `func_80101420` | 712 | 0 with device; r4 plain 30 (score 799); an interior pointer into the player record (one field + one pass; r4 called it a whole-record pointer, corrected r5) 2 (score 10); r5: no MATCH under the 2026-11-02 rulings | interior pointer + stack-residue word (devsweep2) | y | in (ruling question) |
 | 55 | st04 | `func_801061D8` | 912 | 0 with device; r4: store order free (2026-11-01), with the pad 3 (score 120), without 13 (score 258) | early read in case 27 + pad (devsweep2) | y | in (needs the pad: D5) |
-| 56 | st06 | `func_8011EEBC` | 760 | 65 (740 / 760 B) | ptrorder, stageasm27, stageasm39, stageasm41, stageasm47, stageasm48, stageasm50 | n | in |
-| 57 | st02 | `func_8010348C` | 360 | 66 (396 / 360 B) | ptrorder, smallasm2, stageasm19, stageasm45, stageasm51 | n | in |
-| 58 | st03 | `func_8010AFC0` | 780 | 70 (828 / 780 B) | devsweep2, stageasm26, stageasm45, stageasm51 | n | in |
-| 59 | st05 | `func_8011D1E0` | 928 | 73 (920 / 928 B) | hard, ovlbig1, pc-card-t9, stageasm33, stageasm49, stageasm53 | y | in |
-| 60 | st05 | `func_8012B788` | 372 | 74 (360 / 372 B) | farmhits24, smallasm2, stageasm21, stageasm3, stageasm33, stageasm49, stageasm53 | n | in |
-| 61 | st00 | `func_8011917C` | 540 | 77 (544 / 540 B) | smallasm2, stageasm19, stageasm47, stageasm48, stageasm50, sweep100, sweep96 | y | in |
-| 62 | st05 | `func_8011EFF8` | 1448 | 78 (1436 / 1448 B) | hard, pc-card-t9, stageasm33, stageasm49, stageasm53, sweep99 | y | in |
-| 63 | st04 | `func_80107264` | 744 | 87 (740 / 744 B) | farmhits17, stageasm21, stageasm33, stageasm49, stageasm53 | n | in |
-| 64 | st05 | `func_80125880` | 980 | 104 (920 / 980 B) | ovlbig1, ovlbig3, stageasm33, swarm31 | n | in |
-| 65 | st08 | `func_801018CC` | 1720 | 140 | farmhits24, ovlbig2, stageasm10, stageasm25, stageasm33, stageasm49, stageasm53 | y | in |
-| 66 | st05 | `func_80113E6C` | 1388 | 253 (1164 / 1388 B) | ovlbig1, ovlbig2, pc-card-t9, stageasm33, stageasm49, stageasm53, sweep100, swee | n | in |
+| 56 | st06 | `func_8011EEBC` | 760 | 65 (740 / 760 B); r6: 6 (756 / 760 B, score 320; s16 rand value) | ptrorder, stageasm27, stageasm39, stageasm41, stageasm47, stageasm48, stageasm50; r6 farm zh9thkqb best 10 = named 0xF constant, rejected | y | in (near) |
+| 57 | st02 | `func_8010348C` | 360 | 66 (396 / 360 B); r6: 42 (356 / 360 B, score 3953; func_80102ADC's form) | ptrorder, smallasm2, stageasm19, stageasm45, stageasm51 | n | in |
+| 58 | st03 | `func_8010AFC0` | 780 | 70 (828 / 780 B); r6: 56 (score 368; positions passed directly), only the frame 0x20 vs 0x30 and its stack offsets left | devsweep2, stageasm26, stageasm45, stageasm51 | n | in (frame gap: D5) |
+| 59 | st05 | `func_8011D1E0` | 928 | 73 (920 / 928 B); r6: no angle | hard, ovlbig1, pc-card-t9, stageasm33, stageasm49, stageasm53 | y | in |
+| 60 | st05 | `func_8012B788` | 372 | 74 (360 / 372 B); r6: 60 (368 / 372 B, score 1810; shared hit test after the band check) | farmhits24, smallasm2, stageasm21, stageasm3, stageasm33, stageasm49, stageasm53 | n | in |
+| 61 | st00 | `func_8011917C` | 540 | 77 (544 / 540 B); r6: 27 (528 / 540 B, score 1240; union byte/word buffer, add folded once) | smallasm2, stageasm19, stageasm47, stageasm48, stageasm50, sweep100, sweep96 | y | in |
+| 62 | st05 | `func_8011EFF8` | 1448 | 78 (1436 / 1448 B); r6: MATCHING (case 0 stores in the original order) | hard, pc-card-t9, stageasm33, stageasm49, stageasm53, sweep99 | y | done r6 |
+| 63 | st04 | `func_80107264` | 744 | 87 (740 / 744 B); r6: 71 (740 / 744 B, score 4678 -> 2559; tail sub-record view, `[]` extern, case 3 restore arm first) | farmhits17, stageasm21, stageasm33, stageasm49, stageasm53 | n | in |
+| 64 | st05 | `func_80125880` | 980 | 104 (920 / 980 B); r6: 69 (976 / 980 B, score 816; coordinate block view, player local) | ovlbig1, ovlbig3, stageasm33, swarm31 | n | in (frame 0x58 vs 0x60) |
+| 65 | st08 | `func_801018CC` | 1720 | 140; r6: not reached (time box) | farmhits24, ovlbig2, stageasm10, stageasm25, stageasm33, stageasm49, stageasm53 | y | in |
+| 66 | st05 | `func_80113E6C` | 1388 | 253 (1164 / 1388 B); r6: 114 (1364 / 1388 B, score 2430; control block view, pair index, unrolled pair start) | ovlbig1, ovlbig2, pc-card-t9, stageasm33, stageasm49, stageasm53, sweep100, swee | n | in |
 | 67 | st02 | `func_80105AB8` | 368 | 0 (needs its pad) | isolated unused frame local (devsweep2:108, stageasm45) | n | excluded: frame device only, no sibling |
 | 68 | st00 | `func_801164A8` | 432 | 0 (needs its pad) | unused frame local area, no sibling (devsweep2) | n | excluded: frame device only, no sibling to share the slot |
 | 69 | st06 | `func_80105D20` | 2296 | 0 (needs its pad) | unused frame local area, no sibling (devsweep2, stageasm47) | n | excluded: frame device only, no sibling |
@@ -179,3 +179,24 @@ MATCHING (rows 41, 45 and 49), row 48 closer, rows 43, 46, 47 and 54 tried and l
 | 54 | st05 `func_80101420` | stays FUNCTIONAL | rechecked: plain 30, player pointer before the call 30, after the call 30, variant A 12; the 2-line form (score 10) is an interior pointer into the player record (one field + one pass), not a whole-record pointer as Round 4 says. It is still 2 lines off, so the 2026-11-02 pointer ruling gives no MATCH |
 | 33 | st05 `func_8011B0B4` | comment only, e73e08836 | the store-order comment the r4 review asked for |
 | 38, 40, 42, 44 | | no change | the 2026-11-02 rulings change nothing for these rows |
+
+## Round 6 results
+
+Rows 56-66, nearest first. One more MATCHING (row 62), eight closer FUNCTIONAL bodies committed (rows 56, 57, 58, 60, 61, 63,
+64, 66), row 59 no angle, row 65 not reached. Row 43 is now a question (see Round 5). Correction: an earlier skip of rows 48, 63
+and 65 as "family members" was a name collision across overlays (families match on unit and name); none of them is in a family.
+Row 48 stays off limits by the brief.
+
+| # | function | result | what was tried |
+|---|---|---|---|
+| 56 | st06 `func_8011EEBC` | 65 -> 6 (756 / 760 B, score 320), 27bcf5072 | the rand value as `s16`. Left: the target shifts the signed short with `sll/sra` where ours uses `srl`. Farm permuter zh9thkqb (1800 s): best 10, a named `0xF` constant local (device), rejected |
+| 57 | st02 `func_8010348C` | 69 -> 42 (356 / 360 B, score 3953), cad42af46 | the form of `func_80102ADC`. The commit subject says 39; the measured figure is 42 |
+| 58 | st03 `func_8010AFC0` | 70 -> 56 (score 368), 3e03e5904 | positions passed directly. Left: only the frame (0x20 vs 0x30, a 16 B gap) and the stack offsets it moves (question) |
+| 59 | st05 `func_8011D1E0` | stays 73 | no angle in the first 10 min |
+| 60 | st05 `func_8012B788` | 74 -> 60 (368 / 372 B, score 1810), d26069fbc | one shared hit test after the band check |
+| 61 | st00 `func_8011917C` | 77 -> 27 (528 / 540 B, score 1240), 06c32ae97 | union byte/word buffer, the add folded once |
+| 62 | st05 `func_8011EFF8` | MATCHING (f11e84d0b, 06e971b87) | case 0 stores in the original order (independent store order, 2026-11-01 ruling); functest kept |
+| 63 | st04 `func_80107264` | 87 -> 71 (740 / 744 B, score 4678 -> 2559), 8be7aef8c | the +0x348 tail as a typed `StgSub64` view (three field uses), `D_800A395A` as `[]`, case 3 with the restore arm first (its branch shape now matches). Variants: without the arm swap 69 lines but score 2999; `D_800A395A[1]` for `D_800A395B` no gain. Left: the case 0 and case 3 store schedules |
+| 64 | st05 `func_80125880` | 106 -> 69 (976 / 980 B, score 816), 2f6f08dd7 | coordinate block view, `player` local, the zero-radius offset written `* 0` (question: honest?). Left: the frame 0x58 vs 0x60 (8 B gap) |
+| 65 | st08 `func_801018CC` | stays 140 | not reached (time box) |
+| 66 | st05 `func_80113E6C` | 253 -> 114 (1364 / 1388 B, score 2430), c27b08784 | control block view, pair index, the pair start unrolled |
