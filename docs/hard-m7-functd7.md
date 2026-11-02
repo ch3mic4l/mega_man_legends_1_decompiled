@@ -36,7 +36,7 @@ Main list (21 entries; 2 MATCHING, 19 skipped). Figures are bytes of C vs origin
 | `Moji_cmd_A5_aim_camera` | | stack-residue word and casts |
 | `func_8004B414` | 18 lines best, permuter 200 | volatile first-read device |
 | `func_8005CCF4` | 73 lines, 504 vs 520 B | register allocation, frame 0x38 vs 0x30 |
-| `func_8004B1E0` | 48 lines, 488 vs 480 B, score 3082-3092 | `s32` retype made no difference |
+| `Map_cells_around_point` | 48 lines, 488 vs 480 B, score 3082-3092 | `s32` retype made no difference |
 | `func_80061C50` | 96 lines, 412 vs 444 B, score 5235 | |
 | `func_80046F38` | 23 lines, 524 vs 528 B, score 1180 | D1 `-G` boundary |
 | `func_800640F0` | 81 lines, 564 vs 540 B, score 3495 | its source comment is stale (says 6 lines) |

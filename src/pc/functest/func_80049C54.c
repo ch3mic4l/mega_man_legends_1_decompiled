@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, record offsets, scratchpad offsets and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `func_80049C54` (src/main/game_800485E4.c): the move probe, "is the step from the point `pos` to the point `pos2` blocked?" (the callee of
  * func_80036D40 and func_80037534). The asm is read from func_80049C54.s of the matching build's split (0x40C bytes). The callees are the production ones, nothing is replaced:
- * Map_cell_tile, func_8004B1E0, func_8004B3C0, func_8002FE74, Map_tile_by_index, Map_cell_index, func_8004A060 and the box tests through the table D_8008AA24 (E304 at the indices 0 and 1,
+ * Map_cell_tile, Map_cells_around_point, func_8004B3C0, func_8002FE74, Map_tile_by_index, Map_cell_index, func_8004A060 and the box tests through the table D_8008AA24 (E304 at the indices 0 and 1,
  * E490, E750, EA10, ECD0, EF90, F150 at 2..7, all C). The indices 8..15 of the table (the 16-entry window the type byte can reach: (type & 0xF0) >> 4) hold three recording test
  * callbacks of this test (accept with 1, reject with 0, accept with -1; they are the table's data, not a replacement of a game function; they write nothing but their own
  * counters). S is the scratchpad, R the record table at S+0x4C:
@@ -10,7 +10,7 @@
  *     both words before either of the next two: pos2 can lie on S+0xBC..0xCB, or be pos itself);
  *   - the x gate: the halfwords S+0xC0 and S+0xC8 differ in the sign bit and |(s16) S+0xC0| >= 0x4001: result 0x80000000 (nothing else stored). The z gate the same with S+0xC4 and
  *     S+0xCC. Map_cell_tile(S+0xC0) == 0 (the point is outside the grid or its cell holds the tile 0): result 0x40000000;
- *   - n = func_8004B1E0(S+0xC0, 1) (mode 1: every corner cell is listed, the tile 0 ones too, except a positive tile equal to one already listed); func_8004B3C0(vec) (the three
+ *   - n = Map_cells_around_point(S+0xC0, 1) (mode 1: every corner cell is listed, the tile 0 ones too, except a positive tile equal to one already listed); func_8004B3C0(vec) (the three
  *     words S+0x124, 0x128, 0x12C, zeros for NULL); flip = 0x8000 when func_8002FE74(arg3) is 0. n == 0 is unreachable (the first corner is the point's own cell, which Map_cell_tile
  *     found inside the grid). The cells are walked from the last listed to the first;
  *   - a cell with tile = Map_tile_by_index(cell) <= 0 (a floor): when cell == Map_cell_index(S+0xC0) (the point's own cell), base = -((tile & 0x1F00) >> 1): the result is tile & 0xFFFF
@@ -56,7 +56,7 @@
 #include "movecheck.h"
 
 s32 Map_cell_tile(s16 *arg0);
-s32 func_8004B1E0(SVECTOR *, s32);
+s32 Map_cells_around_point(SVECTOR *, s32);
 s32 Map_tile_by_index(s32 arg0);
 s32 Map_cell_index(s16 *arg0);
 s32 func_8002FE74(u32 arg0);
@@ -344,7 +344,7 @@ static s32 model(const u8 *p, const u8 *q, const s32 *vec, u32 arg3, Stat *st) {
         st->nocell++;
         return RET_NOCELL;
     }
-    s7 = func_8004B1E0((SVECTOR *)(sc + 0xC0), model_wrong == 7 ? 0 : 1);
+    s7 = Map_cells_around_point((SVECTOR *)(sc + 0xC0), model_wrong == 7 ? 0 : 1); /* PS1-layout */
     func_8004B3C0((Vec3i *)vec);
     t = func_8002FE74(arg3);
     v1 = s7;
@@ -509,7 +509,7 @@ typedef struct {
     u8 fe;         /* the byte S+0xFE afterwards (0xA6 when never written) */
     u8 box_taken;  /* an E304 test accepted a box: S+0xF0, 0xF4, 0xF8, 0xFC = bto[0], bto[2], bto[1], bto[3] */
     s16 bto[4];
-    u8 ncell; /* the cells func_8004B1E0 lists at S+0x118 (halfwords), in the order the corners are tried (the list is walked from its last entry) */
+    u8 ncell; /* the cells Map_cells_around_point lists at S+0x118 (halfwords), in the order the corners are tried (the list is walked from its last entry) */
     s16 cells[4];
     u8 sbc;     /* the recording callbacks' calls in all */
     u16 sbt;    /* the last call's type */

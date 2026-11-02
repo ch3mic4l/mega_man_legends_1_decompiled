@@ -86,6 +86,16 @@ when a function your lane's own range changed conflicts with master, and name th
     counts distinct fields (or one field plus one typed pass); shl_0d `func_800D8988` stays FUNCTIONAL. Logo `func_80011940`: a per-function
     compiler setting (no gcse / `-fno-cse-follow-jumps` or similar) may be measured; keep it only on an exact MATCH with `make check` green
     and no other logo function changed (D1 amendment, measure first).
+  - User 2026-11-02 (mainrule1 r1 questions; the orchestrator's recommendations, user-approved):
+    - Allowed: reusing a local for a second value when the first value is fully used before the reassignment (no read of the old value
+      after it). The local gets a neutral honest name. Raised for main `func_8002CB18` (+6, then +8).
+    - Allowed, under the named-constant-local limits above: a one-use pointer local set once at the top from a global when the asm holds
+      that address in its own register from there, with no call between the set and the use; a real name, never reassigned. A pointer that
+      survives a call stays the D7 device. Raised for main `func_800664BC` (`D_800C3558`, used at `[0x15]`).
+    - Frame gaps: a sibling counts by its original asm, whatever its tier; the slot must sit at the same offsets in the sibling's asm frame,
+      and the comment names the sibling. Raised for main `func_8002786C` (sibling `func_800534E0`, FUNCTIONAL).
+    - Refused: copying a record through a pair of locals (two loads into two locals, then two stores) only to steer registers; main
+      `func_8002DD1C` stays FUNCTIONAL (devsweep2 local-pair copy).
   - A rename resolves the formlint findings it exposes in its callers. If that reaches another lane's files, the name stays a proposal in
     `docs/naming.md`.
 - **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. The fixture exercises
@@ -121,7 +131,8 @@ when a function your lane's own range changed conflicts with master, and name th
   **Local window** (user 2026-11-01, host local time): every day 23:00–24:00, Mon–Fri 00:00–06:00, Sat–Sun 00:00–07:00. Outside it,
   never run a suite locally, even with the farm down: wait and retry the farm. Inside it, you may run `make pc-test-quick` once, and
   only when the farm can't give a verdict (a `functest_farm:` error and no `pc-functest FARM:` line) or its wait is over 2 hours; say
-  so in the report.
+  so in the report. `tools/local_window.py` checks the window (exit 0 inside, 1 outside); the `-farm` targets apply the rule themselves
+  (`functest_farm.py --local-in-window`: a `pc-functest LOCAL:` line naming its reason).
 
 **Parking on the final tests.** When every commit is in and the checks above have results:
 1. Write the report with everything except the final-test lines and the `STATUS:` line, plus a line `Tested: <full sha of HEAD>`.

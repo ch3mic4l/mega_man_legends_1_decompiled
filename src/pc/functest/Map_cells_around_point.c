@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_8004B1E0` (src/main/game_800485E4.c): lists the collision-grid cells that the square around a point
+/* Equivalence test of `Map_cells_around_point` (MATCHING since m7-mainrule1) (src/main/game_800485E4.c): lists the collision-grid cells that the square around a point
  * touches. Stage rung of `build/pc/fncov/default.json`.
  * The expectation comes from the original asm, read instruction by instruction (func_8004B1E0.s of the matching build's split):
  *
@@ -35,7 +35,7 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 func_8004B1E0(SVECTOR *pos, s32 arg1);
+s32 Map_cells_around_point(SVECTOR *pos, s32 arg1);
 
 #define SP_LO 0x30u /* the scratchpad bytes the case may touch: 0x30..0x13F */
 #define SP_LEN 0x110u
@@ -256,13 +256,13 @@ static void run_case(const In *in) {
     for (i = 0; i < w.count; i++)
         put16(want_sp, SP_LIST - SP_LO + 2u * (u32)i, (u16)w.list[i]);
 
-    got = func_8004B1E0((SVECTOR *)(g_scratch + SP_POS), in->arg1);
+    got = Map_cells_around_point((SVECTOR *)(g_scratch + SP_POS), in->arg1);
     ncalls++;
     nlisted[w.count]++;
 
     ok = got == w.count && memcmp(g_scratch + SP_LO, want_sp, SP_LEN) == 0;
     if (!ok)
-        fprintf(stderr, "func_8004B1E0: point (%d, %d) origin (%u, %u) size %ux%u arg1 0x%X table seed %u: got %d want %d (scratch %s)\n", in->vx, in->vz,
+        fprintf(stderr, "Map_cells_around_point: point (%d, %d) origin (%u, %u) size %ux%u arg1 0x%X table seed %u: got %d want %d (scratch %s)\n", in->vx, in->vz,
                 in->ox, in->oz, in->w, in->h, (unsigned)in->arg1, tab_seed, got, w.count,
                 memcmp(g_scratch + SP_LO, want_sp, SP_LEN) == 0 ? "same" : "differ");
     FT_CHECK(ok);
@@ -320,7 +320,7 @@ static void pin(In in, int want_count, int c0, int c1, int c2, int c3) {
     run_case(&in);
 }
 
-void functest_func_8004B1E0(void) {
+void functest_Map_cells_around_point(void) {
     static const s32 PX[] = {0, 1, -1, 0x100, 0x101, 0xFF, 0x1FF, 0x200, -0x100, -0x101, -0xFF, -0x1FF, -0x200, -0x201, 0x7FFF, -0x8000, 0x7E00, 0x7DFF,
                              -0x7E00, 0x4321, -0x1234, 0x300, 0x2FF, 0x301};
     static const u16 SIZES[] = {0, 1, 2, 3, 4, 0x20, 0x100, 0x3000, 0x7FFF, 0x8000, 0x9000, 0xFFFF};

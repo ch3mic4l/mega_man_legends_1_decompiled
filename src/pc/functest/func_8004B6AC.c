@@ -1,12 +1,12 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, scratchpad offsets and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `func_8004B6AC` (src/main/game_800485E4.c): the collision move of an actor. Stage rung of `build/pc/fncov/default.json`
- * (the stop at pass 7339 after func_8004B414's callers). Its callees func_8004B1E0, Map_tile_by_index, Map_cell_index and func_8004BDC8 (with its own callees) run for real;
+ * (the stop at pass 7339 after func_8004B414's callers). Its callees Map_cells_around_point, Map_tile_by_index, Map_cell_index and func_8004BDC8 (with its own callees) run for real;
  * the box tests of the table D_8008AA24 are the real func_8004E304 behind recording wrappers (indices 0 and 1). The expectation comes from the original asm, read instruction by
  * instruction (func_8004B6AC.s of the matching build's split); S is the scratchpad:
  *
  *   - S+0xFF = 0; the 8 bytes at `dst` go to S+0xC8, the 8 bytes at `pos` to S+0xC0 (halfwords x y z pad: the working position), S+0xF6 = low byte of `mode`; the
  *     halfwords S+0x100..S+0x116 are cleared; S+0xD8 = x - dst.x, S+0xDA = y - dst.y, S+0xDC = z - dst.z of the working position (16-bit);
- *     n = func_8004B1E0(S+0xC0, 0): the list of cells at S+0x118 (its own test, func_8004B1E0.c);
+ *     n = Map_cells_around_point(S+0xC0, 0): the list of cells at S+0x118 (its own test, Map_cells_around_point.c);
  *   - a pass, while n != 0, visits the listed cells from the last to the first. At each: S+0xD0/0xD2/0xD4 = the working x/y/z minus the target's (16-bit), the
  *     tile t = Map_tile_by_index(cell) (a signed halfword);
  *       t <= 0: `moved` = 0; when the cell is the one Map_cell_index names for the working position (its x and z, relative to the bytes S+0x40/0x41, inside the
@@ -184,7 +184,7 @@ static u8 *at(u32 ps1) {
     return ps1ram + (ps1 & PS1_RAM_MASK);
 }
 
-/* the cells of the 2 x 2 block, as func_8004B1E0 lists them (the model of func_800514FC.c's test, from the scene's own tile table) */
+/* the cells of the 2 x 2 block, as Map_cells_around_point lists them (the model of func_800514FC.c's test, from the scene's own tile table) */
 static int model_cells(const TsScene *s, s16 vx, s16 vz, s16 *list) {
     int ox = ((u16)vx & 0x1FF) >= 0x101 ? 0x8200 : 0x7E00;
     int oz = ((u16)vz & 0x1FF) >= 0x101 ? 0x8200 : 0x7E00;

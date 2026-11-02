@@ -5,7 +5,7 @@
  *   - the id (blk+6) picks the object through func_80036294; a nonzero first byte, a word at +0x80 up to 0x2EFFFFF, state blk+7 == 1;
  *   - the move: sp30 = object position - blk position (each axis within the 0x687E window), VectorNormalS, func_80033F04 steers the velocity (blk+8..+0xC),
  *     the position moves by (velocity * 25 >> 10), func_80049C54 checks the move at the full step and at the half step, the timer blk+0xE is decremented;
- *   - arrived: lw v1 = the word at blk+0x10 (the object's address as func_80036C50 stored it, masked with 0x7FFFFF: **no 0x80000000**, KUSEG, which the PS1
+ *   - arrived: lw v1 = the word at blk+0x10 (the object's address as Nearobj_list_add stored it, masked with 0x7FFFFF: **no 0x80000000**, KUSEG, which the PS1
  *     dereferences as RAM), blk+7 = 0, blk+6 = 0, then **a0 = D_80098560 and a1 = word [v1+4] are both loaded before the store of D_80098560 - 1**, then
  *     the word [v1+4] = a1 | 1 (when v1+4 is D_80098560 itself, both reads see the old counter and the final word is old | 1, not (old - 1) | 1).
  *
