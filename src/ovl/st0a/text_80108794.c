@@ -2036,8 +2036,8 @@ void func_8010BECC(StgRec *rec) {
     u8 *blk = (u8 *)rec + 0x440; /* PS1-layout: the second block of the record, words and halfwords through byte views */
     u8 *slot;
     s32 i;
-    s16 shade;
-    u16 base_shade;
+    s32 shade;
+    u32 base_shade;
 
     rec->f00 |= 0x42;
     func_8002F9C4((u8 *)rec, NULL);
@@ -2045,7 +2045,7 @@ void func_8010BECC(StgRec *rec) {
     *(u32 *)((u8 *)rec + 0x15C) = 0x280; /* PS1-layout */
     rec->f15E = 0;
     {
-        u16 bright = 0x4210; /* the fill brightness (0x4210: 16,16,16 in 5:5:5); not const: const breaks the match */
+        u32 bright = 0x4210; /* the fill brightness (0x4210: 16,16,16 in 5:5:5); not const: const breaks the match */
         for (i = 0xE; i >= 0; i--) {
             *PS1_P(u16, PS1_A(rec) + 0x186 + i * 8) = bright; /* PS1-layout: the pad halfword of the 8-byte entries from 0x186 */
         }
@@ -2082,7 +2082,8 @@ void func_8010BECC(StgRec *rec) {
     }
     func_80036478(blk + 0x24, 0, -0x320); /* PS1-layout */
     *(u16 *)(blk + 0x42) = 0xC00; /* PS1-layout */
-    *(u16 *)(blk + 0x44) = (u16)(rec->f56 + 0xC00) & 0xFFF; /* PS1-layout */
+    *(u16 *)(blk + 0x44) = (rec->f56 + 0xC00) & 0xFFF; /* PS1-layout */
+    /* matching form: the descriptor D_8009884C[f02] is read again for each byte (a cached f02: 12 differing lines, 468 -> 452 B) */
     shade = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xE] << 5; /* PS1-layout: entry of the table, byte +0xE */
     *(u16 *)(blk + 0xF0) = 0; /* PS1-layout */
     *(u16 *)(blk + 0xF4) = shade; /* PS1-layout */
@@ -2093,7 +2094,7 @@ void func_8010BECC(StgRec *rec) {
     rec->f10 = 0;
     rec->fB0 = base_shade;
     rec->fB2 = base_shade;
-    *(u16 *)(blk + 0xF8) = (u16)rec->f6E; /* PS1-layout */
+    *(u16 *)(blk + 0xF8) = rec->f6E; /* PS1-layout */
     rec->f08 = 1;
     rec->f09 = 0;
     *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: halfword over state and f0B */
