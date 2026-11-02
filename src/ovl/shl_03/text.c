@@ -108,21 +108,15 @@ void func_800D8CF4(ShlSrc *arg0);
  * Contact spawns an impact effect; reaching the player's lifetime limit frees
  * the shot. Live odd frames emit a trail after collision registration. */
 #ifdef NON_MATCHING
-/* The position has both its four-halfword storage and named point components. */
-typedef union ShlFlightPos { StgPos point; s16 coords[4]; } ShlFlightPos;
-PS1_LAYOUT(ShlFlightPos, 8);
-typedef struct ShlFlightHead { u8 prefix[0x14]; ShlFlightPos position; } ShlFlightHead;
-PS1_LAYOUT(ShlFlightHead, 0x1C);
-/* FUNCTIONAL: 45 lines off, 504 / 496 B; frame, branch and store scheduling differ. */
+/* FUNCTIONAL: 8 lines off, 496 / 496 B; only the frame differs (0x40 vs 0x20: a 32 B pad, D5). */
 void func_800D8A7C(u8 *record) {
     StgRec *shot = (StgRec *)record;
     u16 x, y, z;
     u8 previous_age;
-    ShlFlightHead *flight = (ShlFlightHead *)record;
 
     if (func_80037694(record, 0x20) != 0 || shot->f7C != 0) {
         func_800D8C6C(record);
-        func_800398F8(0x14, 0x64, 0xFA0, flight->position.coords);
+        func_800398F8(0x14, 0x64, 0xFA0, (s16 *)&shot->pos);
         func_80031930(record);
         return;
     }
@@ -134,30 +128,31 @@ void func_800D8A7C(u8 *record) {
         shot->f48 = (u16)shot->f48 + (u16)shot->f50;
     }
     previous_age = shot->f0B++;
-    if (previous_age >= func_80037634(D_800B51B0, 3)) {
+    if (previous_age < func_80037634(D_800B51B0, 3)) {
+        if (shot->f0B & 1) {
+            record[0x96] = 0xA0; /* PS1-layout */
+            record[0x97] = 0x60; /* PS1-layout */
+        } else {
+            record[0x96] = 0x80; /* PS1-layout */
+            record[0x97] = 0x80; /* PS1-layout */
+        }
+        shot->f1C = (u32)shot->f1C + ((u32)(s32)shot->f44 << 8);
+        shot->f20 += (u32)(s32)shot->f46 << 8;
+        shot->f24 += (u32)(s32)shot->f48 << 8;
+        shot->f8C = 0x2C808080;
+        x = (u32)shot->f1C >> 16;
+        y = shot->f20 >> 16;
+        z = shot->f24 >> 16;
+        shot->pos.x = x;
+        ((StgPosUV *)((u8 *)shot + 0x90))->x = x; /* PS1-layout */
+        shot->pos.y = y;
+        ((StgPosUV *)((u8 *)shot + 0x90))->y = y; /* PS1-layout */
+        shot->pos.z = z;
+        ((StgPosUV *)((u8 *)shot + 0x90))->z = z; /* PS1-layout */
+    } else {
         func_80031930(record);
         return;
     }
-    if (shot->f0B & 1) {
-        record[0x96] = 0xA0; /* PS1-layout */
-        record[0x97] = 0x60; /* PS1-layout */
-    } else {
-        record[0x96] = 0x80; /* PS1-layout */
-        record[0x97] = 0x80; /* PS1-layout */
-    }
-    shot->f1C = (u32)shot->f1C + ((u32)(s32)shot->f44 << 8);
-    shot->f20 += (u32)(s32)shot->f46 << 8;
-    shot->f24 += (u32)(s32)shot->f48 << 8;
-    x = (u32)shot->f1C >> 16;
-    y = shot->f20 >> 16;
-    z = shot->f24 >> 16;
-    shot->f8C = 0x2C808080;
-    flight->position.point.x = x;
-    ((StgPosUV *)((u8 *)shot + 0x90))->x = x; /* PS1-layout */
-    flight->position.point.y = y;
-    ((StgPosUV *)((u8 *)shot + 0x90))->y = y; /* PS1-layout */
-    flight->position.point.z = z;
-    ((StgPosUV *)((u8 *)shot + 0x90))->z = z; /* PS1-layout */
     func_800D8D5C(shot);
     if (shot->f0B & 1) {
         func_800D8CF4((ShlSrc *)shot);
