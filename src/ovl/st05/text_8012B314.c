@@ -1024,49 +1024,38 @@ void func_8012B680(StgRec *arg0) {
 u8 func_8012B788(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     Ent6 *e = PS1_P(Ent6, D_801379E4[(s8)r->f0F * 13]);
-    s32 i = 0;
+    StgPos *pos = &r->pos;
+    s32 i;
     s16 xs;
     u16 x;
+    s32 n, a, b, mid;
 
-    for (;;) {
-        s32 n, a, b, mid;
-
+    for (i = 0; ; i++, e++) {
         xs = e->x;
         if (xs == 0)
-            break;
+            return 0;
         x = xs;
         n = e->sub + 1;
         if (e->flat == 0) {
             mid = (pl->pos.z + pl->pos2.z) >> 1;
-            if (e->z + n * 64 >= mid && mid >= e->z - n * 64) {
-                a = x - (u16)pl->pos2.x;
-                b = x - (u16)r->pos.x;
-                if ((s16)a * (s16)b < 0 || (s16)a == 0) {
-                    if (i == r->f0C) {
-                        r->f0C = i + 1;
-                        return e[1].x != 0 ? 3 : 2;
-                    }
-                    return 1;
-                }
-            }
+            if (e->z + n * 64 < mid || mid < e->z - n * 64)
+                continue;
+            a = x - (u16)pl->pos2.x;
+            b = x - (u16)pos->x;
         } else {
             mid = (pl->pos.x + pl->pos2.x) >> 1;
-            if (xs + n * 64 >= mid && mid >= xs - n * 64) {
-                a = e->z - (u16)pl->pos2.z;
-                b = e->z - (u16)r->pos.z;
-                if ((s16)a * (s16)b < 0 || (s16)a == 0) {
-                    if (i == r->f0C) {
-                        r->f0C = i + 1;
-                        return e[1].x != 0 ? 3 : 2;
-                    }
-                    return 1;
-                }
-            }
+            if (xs + n * 64 < mid || mid < xs - n * 64)
+                continue;
+            a = (u16)e->z - (u16)pl->pos2.z;
+            b = (u16)e->z - (u16)pos->z;
         }
-        i++;
-        e++;
+        if ((s16)a * (s16)b < 0 || (s16)a == 0)
+            break;
     }
-    return 0;
+    if (i != r->f0C)
+        return 1;
+    r->f0C = r->f0C + 1;
+    return e[1].x != 0 ? 3 : 2;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012B788);
