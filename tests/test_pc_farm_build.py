@@ -42,6 +42,7 @@ class FakeFarm:
         self.lose_run_reply = 0         # the next N `farm run` replies are lost (the job is submitted all the same)
         self.states = ["done"]          # what `farm status` reports, in turn (the last one stays)
         self.cancel_on_wait = False     # Ctrl-C arrives during `farm wait`
+        self.mkdir = None               # the run folder's mkdir: "lost" (made, reply lost), "cancel" (made, Ctrl-C), "cancel-first" (Ctrl-C before it ran)
 
     def record(self, jid):
         return self.jobs[jid]
@@ -125,6 +126,9 @@ class FakeRemote(ff.Remote):
         self.cmds.append(cmd)
         if self.fake.unreachable:
             return 255, b"", "ssh: connect to host chris port 22: No route to host"
+        mk = self.fake.mkdir if cmd.startswith("mkdir -p -- ") else None
+        if mk == "cancel-first":
+            raise ff.Cancelled()
         m = re.match(r"^cd (\S+) && farm (.*)$", cmd)
         if m:
             return self.fake.farm(shlex.split(m.group(1))[0], shlex.split(m.group(2)))
@@ -134,6 +138,10 @@ class FakeRemote(ff.Remote):
         finally:
             if stdin_path:
                 stdin.close()
+        if mk == "lost":
+            return 255, b"", "client_loop: send disconnect: Broken pipe"
+        if mk == "cancel":
+            raise ff.Cancelled()
         return p.returncode, p.stdout, p.stderr.decode()
 
 
@@ -310,3 +318,58 @@ def test_the_job_builds_every_disc_checks_program():
     ninja = (ROOT / "tools/pc/configure_pc.py").read_text()
     for prog in pfb.DISC_PROGRAMS:
         assert prog.rsplit("/", 1)[1] in ninja
+
+
+def test_a_lost_mkdir_reply_still_deletes_the_run_folder(env, capsys):
+    env["fake"].mkdir = "lost"
+    assert env["main"]() == 2
+    cap = capsys.readouterr()
+    assert "pc-farm-build: no verdict" in cap.out
+    assert "cannot create the run folder" in cap.err and "the mkdir reply was lost, but the run folder was made: deleted" in cap.err
+    assert run_dirs(env) == []
+    assert not [c for c in env["fake"].calls if c[0] == "run"]
+
+
+def test_ctrl_c_during_the_mkdir_deletes_the_run_folder(env, capsys):
+    env["fake"].mkdir = "cancel"
+    assert env["main"]() == 130
+    assert "the mkdir reply was lost, but the run folder was made: deleted" in capsys.readouterr().err
+    assert run_dirs(env) == []
+
+
+def test_ctrl_c_before_the_mkdir_ran_leaves_nothing(env, capsys):
+    env["runs"].mkdir()
+    env["fake"].mkdir = "cancel-first"
+    assert env["main"]() == 130
+    err = capsys.readouterr().err
+    assert "mkdir reply was lost" not in err and "cleanup" not in err
+    assert run_dirs(env) == []
+
+
+@pytest.mark.parametrize("owner", [None, "0123456789abcdef"])
+def test_a_name_collision_never_deletes_the_other_folder(env, capsys, monkeypatch, owner):
+    monkeypatch.setattr(pfb.secrets, "token_hex", lambda n: "feedfacecafebeef")
+    other = env["runs"] / "pcb-000000000000-feedfacecafebeef"
+    other.mkdir(parents=True)
+    (other / "keep.txt").write_text("not ours\n")
+    if owner:
+        (other / pfb.OWNER).write_text(owner + "\n")
+    assert env["main"]() == 2
+    err = capsys.readouterr().err
+    assert "cannot create the run folder" in err and f"kept: it does not hold this run's {pfb.OWNER}" in err
+    assert (other / "keep.txt").read_text() == "not ours\n"
+    assert ((other / pfb.OWNER).read_text() == owner + "\n") if owner else not (other / pfb.OWNER).exists()
+
+
+@needs_zstd
+def test_the_run_folder_holds_this_runs_owner_token(env, monkeypatch):
+    seen = []
+    real = pfb.Build.submit
+
+    def submit(self):
+        seen.append((Path(self.dir) / pfb.OWNER).read_text())
+        return real(self)
+    monkeypatch.setattr(pfb.Build, "submit", submit)
+    assert env["main"]() == 0
+    assert len(seen) == 1 and re.fullmatch(r"[0-9a-f]{16}\n", seen[0])
+    assert run_dirs(env) == []
