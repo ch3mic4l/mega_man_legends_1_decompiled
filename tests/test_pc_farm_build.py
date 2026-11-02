@@ -8,11 +8,14 @@ import hashlib
 import importlib.util
 import io
 import json
+import os
 import re
 import shlex
+import signal
 import subprocess
 import sys
 import tarfile
+import time
 from pathlib import Path
 
 import pytest
@@ -44,7 +47,9 @@ class FakeFarm:
         self.lose_run_reply = 0         # the next N `farm run` replies are lost (the job is submitted all the same)
         self.states = ["done"]          # what `farm status` reports, in turn (the last one stays)
         self.cancel_on_wait = False     # Ctrl-C arrives during `farm wait`
-        self.mkdir = None               # the run folder's mkdir: "lost" (made, reply lost), "cancel" (made, Ctrl-C), "cancel-first" (Ctrl-C before it ran)
+        self.mkdir = None               # the run folder's mkdir: "lost" (made, reply lost), "cancel" (made, Ctrl-C), "cancel-first" (Ctrl-C before it ran),
+                                        # "cut" (Ctrl-C killed it at cut_at), "slow" (Ctrl-C while it still runs: proc, sleeping `sleep` s)
+        self.cut_at, self.sleep, self.proc = None, 0, None
 
     def record(self, jid):
         return self.jobs[jid]
@@ -130,8 +135,19 @@ class FakeRemote(ff.Remote):
             return self.fake.probes.pop(0)
         if self.fake.unreachable:
             return 255, b"", "ssh: connect to host chris port 22: No route to host"
-        mk = self.fake.mkdir if cmd.startswith("mkdir -p -- ") else None
+        mk = self.fake.mkdir if cmd.startswith("mkdir -p -- ") and " && echo made >&9" in cmd else None   # the creation, not reconcile()
         if mk == "cancel-first":
+            raise ff.Cancelled()
+        if mk == "cut":                 # Ctrl-C killed the creation's shell at fake.cut_at: what ran before it stays done
+            subprocess.run(["bash", "-c", cmd[:cmd.index(self.fake.cut_at)]], capture_output=True)
+            raise ff.Cancelled()
+        if mk == "slow":                # Ctrl-C while the creation still runs there (it sleeps fake.sleep s after recording its nonce)
+            i = cmd.index(" && mkdir -- ")
+            self.fake.proc = subprocess.Popen(["bash", "-c", f"{cmd[:i]} && sleep {self.fake.sleep}{cmd[i:]}"], start_new_session=True,
+                                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            end = time.monotonic() + 10
+            while not any(p.stat().st_size for p in self.fake.runs.glob(".pcb-*.lock")) and time.monotonic() < end:
+                time.sleep(0.02)
             raise ff.Cancelled()
         m = re.match(r"^cd (\S+) && farm (.*)$", cmd)
         if m:
@@ -384,7 +400,67 @@ def test_ctrl_c_before_the_mkdir_ran_leaves_nothing(env, capsys):
     assert env["main"]() == 130
     err = capsys.readouterr().err
     assert "mkdir reply was lost" not in err and "cleanup" not in err
+    lock = [n for n in run_dirs(env) if n.endswith(".lock")]
+    assert run_dirs(env) == lock and len(lock) == 1 and (env["runs"] / lock[0]).read_text() == "closed\n"     # the tombstone
+    late = next(c for c in env["made"]["rem"].cmds if " && echo made >&9" in c)       # the creation arrives after the cleanup: refused
+    assert subprocess.run(["bash", "-c", late], capture_output=True).returncode != 0
+    assert run_dirs(env) == lock
+
+
+def test_ctrl_c_right_after_the_mkdir_is_an_unresolved_ownership(env, capsys):
+    env["fake"].mkdir, env["fake"].cut_at = "cut", " && echo made >&9"     # the staging folder made, `made` not yet recorded
+    assert env["main"]() != 0
+    err = capsys.readouterr().err
+    assert "ownership unresolved" in err and "cleanup: " in err and "deleted" not in err
+    names = run_dirs(env)
+    assert len(names) == 2 and all(pfb.AUX_RE.match(n) for n in names)                # the stage and its record kept, no run folder
+
+
+def test_ctrl_c_before_the_owner_write_deletes_the_staging_folder(env, capsys):
+    env["fake"].mkdir, env["fake"].cut_at = "cut", " && printf "
+    assert env["main"]() == 130
+    err = capsys.readouterr().err
+    assert "the mkdir reply was lost, but the staging folder was made: deleted" in err and "cleanup" not in err
     assert run_dirs(env) == []
+
+
+def test_ctrl_c_while_the_creation_still_runs_waits_for_it(env, capsys):
+    env["fake"].mkdir, env["fake"].sleep = "slow", 2
+    try:
+        assert env["main"]() == 130
+        assert env["fake"].proc.wait(timeout=10) == 0                  # it finished its folder before the cleanup looked
+    finally:
+        if env["fake"].proc.poll() is None:
+            os.killpg(env["fake"].proc.pid, signal.SIGKILL)
+    assert "the mkdir reply was lost, but the run folder was made: deleted" in capsys.readouterr().err
+    assert run_dirs(env) == []
+
+
+def test_a_creation_that_outlasts_the_lock_wait_is_a_cleanup_error(env, capsys, monkeypatch):
+    monkeypatch.setattr(pfb.Build, "LOCK_WAIT", 1)
+    env["fake"].mkdir, env["fake"].sleep = "slow", 60
+    try:
+        assert env["main"]() != 0
+    finally:
+        os.killpg(env["fake"].proc.pid, signal.SIGKILL)
+        env["fake"].proc.wait()
+    err = capsys.readouterr().err
+    assert "ownership unresolved: its creation command still held" in err and "cleanup: " in err and "deleted" not in err
+
+
+@needs_zstd
+def test_stale_creation_leftovers_are_swept(env, capsys):
+    env["runs"].mkdir()
+    old = time.time() - (pfb.STALE_MIN + 60) * 60
+    names = {n: env["runs"] / n for n in (".pcb-111111111111-1111111111111111.lock", ".pcb-111111111111-1111111111111111.stage",
+                                          ".pcb-222222222222-2222222222222222.lock", ".pcb-x.lock")}
+    for n, p in names.items():
+        p.mkdir() if n.endswith(".stage") else p.write_text("closed\n")
+        if not n.startswith(".pcb-2"):
+            os.utime(p, (old, old))
+    assert env["main"]() == 0
+    assert "deleted a stale creation leftover" in capsys.readouterr().err
+    assert run_dirs(env) == [".pcb-222222222222-2222222222222222.lock", ".pcb-x.lock"]     # fresh, and not a creation's name
 
 
 @pytest.mark.parametrize("owner", [None, "0123456789abcdef", "feedfacecafebeef"])     # the last: .owner holds the name's own token
