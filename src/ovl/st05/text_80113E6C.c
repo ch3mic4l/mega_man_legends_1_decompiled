@@ -429,6 +429,7 @@ typedef struct St05Ctrl {
     u8 query[0x2E];
     s16 timer2;
 } St05Ctrl;
+PS1_LAYOUT(St05Ctrl, 0x54);
 STATIC_ASSERT(STG_OFF(St05Ctrl, query) == 0x24, st05ctrl_off_query);
 STATIC_ASSERT(STG_OFF(St05Ctrl, timer2) == 0x52, st05ctrl_off_timer2);
 /* Once per scratchpad frame, selects a nearby actor pair and starts its actions.

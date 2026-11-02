@@ -6429,6 +6429,9 @@ typedef struct St05Coord {
     MATRIX matrix;
     StgPos saved;
 } St05Coord;
+PS1_LAYOUT(St05Coord, 0x2C);
+STATIC_ASSERT(STG_OFF(St05Coord, matrix) == 4, st05coord_off_matrix);
+STATIC_ASSERT(STG_OFF(St05Coord, saved) == 0x24, st05coord_off_saved);
 void func_80125880(StgRec *obj) {
     St05Coord *coord;
     PL_WORK *player;
