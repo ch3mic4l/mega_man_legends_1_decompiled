@@ -2643,3 +2643,15 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | --- | --- | --- | --- |
 | st0b `0x80115270`; st0e `0x8010DC00` | keep; shared name `Stg_spawn_spark_arc` remains a proposal | func | Both MATCHING with one shared comment (a ring of `count` sparks from angle `start` towards `end` around `pos`). Kept as `func_`: the effect each spark is (kind 0 / other, the tables' rows) is not known, and the unlisted 0x1000 siblings st0b `func_80115068` / st0e `func_8010D9F8` name these functions in their comments. Locals kind, idx, count, pos, start, end, angle, step, fx, row. |
 | st0b, st0e `StgSparkHead` / `StgSparkRow` | new types | type | `StgSparkHead`: the twelve bytes (0x0C) both row types begin with (`speed` read by both arms through the common initial sequence; f2/f4/f6/f8 meanings unknown). `StgSparkRow`: the union of the head and the two row types. Tables D_8011BD6C/D_8011BE0C (st0b), D_80110B3C/D_80110BDC (st0e) keep their names: the unlisted siblings read them too. |
+
+## m7-stagefam6 r1: 348-byte player placement pair
+
+| Source | Name / disposition | Kind | Evidence and scope |
+| --- | --- | --- | --- |
+| st17 `0x80115274`, `0x801153D0` | keep `func_` | func, MATCHING | Both call `func_80115C24`, put the player at one fixed position and rotation, copy them to the `*2` copies and reset the record to `f08 = 1`. No C caller (they are reached through data), and the two share one body in one overlay, so which entry each serves is unknown; a name waits for the table that holds them. Parameter `rec` and local `pl` already readable. |
+
+## m7-stagefam6 r1: 188-byte title-record step pair
+
+| Source | Name / disposition | Kind | Evidence and scope |
+| --- | --- | --- | --- |
+| st07 `0x80100ED0`, `0x80101810` | keep `func_` | func, MATCHING | Step handlers of a title-scene record: when `f10` is 0 they reset the `D_800C3560` block (`func_80100D38(5)` / `func_80101678(5)`), clear bit 1 of the byte `f24` points to and bits 0..1 of byte 0 of title records 0, 2, 4, 5 and 6. Reached through data like their unnamed sibling handlers, and the two share one body, so a name waits for the table that holds them. Parameter `h` already readable. |

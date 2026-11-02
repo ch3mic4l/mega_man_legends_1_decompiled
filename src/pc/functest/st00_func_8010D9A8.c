@@ -6,8 +6,10 @@
  *   (signed); if t <= 0 the cursor word := c' + t * 4; the counter := 0; then the cursor word is read again, id := the byte at it, func_8002D404(id, 0x2A, 0x33, 6), and
  *   func_8002D320(the word at record +0x88, 0x110010 (first half) / 0x130012 (second), the result of func_8002D404). A half without the match only counts.
  * func_8002D404 and func_8002D320 are recording doubles (wraps.h, ft_hook_anim; test doubles of pc_functest only): the log of the calls, in order, each with the sixteen bytes of both
- * players' state at the call, is compared with the model's. Cursor 0 (the first trigger has not set it yet) reads the start of RAM; only the case with no match is tested there (a match
- * would step a cursor of 4, an address the original reads from the BIOS area and the PC does not map). All of ps1ram is compared after each call.
+ * players' state at the call, is compared with the model's. The cursor is the stored PS1 address in any alias, and every step is an add on it: a KSEG1 cursor
+ * 0xA0171000 steps to 0xA0171004, a KSEG0-base cursor 0x80000000 to 0x80000004, and cursor 0 (the first trigger has not set it yet) to 4, all three through a match and
+ * the jumps of next ticks 1, 0 and -1. Cursor 0 and the step to 4 read the bottom of RAM (KUSEG, the same physical RAM on the PS1; PS1_P_LOW on the PC). The sweep
+ * draws KSEG0 or KSEG1 cursors. All of ps1ram is compared after each call.
  * Flawed models run on the same cases and must each be rejected at least once. */
 #include "functest.h"
 #include "wraps.h"
@@ -34,10 +36,11 @@ void st00__func_8010D9A8(StgRec *obj);
 #define EFX0 0x110010u
 #define EFX1 0x130012u
 
-enum { F_NORESET, F_NOJUMP, F_LT, F_ZEXT, F_ADV2, F_OLDID, F_SWAPEFX, F_SWAPARGS, F_SKIP2, F_CNT1, F_NFLAW };
+enum { F_NORESET, F_NOJUMP, F_LT, F_ZEXT, F_ADV2, F_OLDID, F_SWAPEFX, F_SWAPARGS, F_SKIP2, F_CNT1, F_REBUILT, F_NFLAW };
 static const char *const FLAW_NAME[F_NFLAW] = {
     "no counter reset", "no jump back", "jump only below -1", "zero-extended compare", "advance by 2", "id from the old cursor",
     "effect constants swapped", "func_8002D320 arguments swapped", "second player skipped", "second player counts with the first counter",
+    "next cursor rebuilt as a KSEG0 address (0 kept)",
 };
 
 typedef struct {
@@ -140,6 +143,12 @@ static void ev_add(Log *l, const u8 *ram, int kind, u32 a, u32 b, u32 c, u32 d) 
     memcpy(e->w, ram + GL, GL_LEN);
 }
 
+/* the r1 C's way back from a host pointer (PS1_A_LOW): the bottom of RAM is 0, anything else is its KSEG0 address */
+static u32 rebuilt(u32 a) {
+    a &= PSMASK;
+    return a == 0 ? 0 : PS1_KSEG0_BASE | a;
+}
+
 /* the asm, over `ram`; flaw < 0: the real thing */
 static void model(u8 *ram, Log *l, int flaw) {
     unsigned h;
@@ -168,6 +177,9 @@ static void model(u8 *ram, Log *l, int flaw) {
         tk = (u32)(s32)(s16)rd16(ram, cur + 2);
         if (flaw == F_ZEXT ? n == tk : (u32)(s32)(s16)n == tk) {
             nc = cur + (flaw == F_ADV2 ? 2u : 4u);
+            if (flaw == F_REBUILT) {
+                nc = rebuilt(nc);
+            }
             wr32(ram, base, nc);
             t = (s16)rd16(ram, nc + 2);
             if (flaw == F_NOJUMP ? 0 : (flaw == F_LT ? t < -1 : t <= 0)) {
@@ -208,8 +220,9 @@ static int log_eq(const Log *a, const Log *b) {
     return 1;
 }
 
-/* one half's state: an entry table full of random entries, the entry at `idx` with `tcur` and the next one with `tnext`; cursor on idx, the counter `cnt` */
-static void setup_half(unsigned h, u16 cnt, unsigned idx, s16 tcur, s16 tnext) {
+/* one half's state: an entry table full of random entries, the entry at `idx` with `tcur` and the next one with `tnext`; cursor on idx in the segment `seg`
+ * (PS1_KSEG0_BASE or PS1_KSEG1_BASE), the counter `cnt` */
+static void setup_seg(unsigned h, u16 cnt, unsigned idx, s16 tcur, s16 tnext, u32 seg) {
     u32 tab = h ? SEQ_B : SEQ_A;
     unsigned i;
 
@@ -220,8 +233,20 @@ static void setup_half(unsigned h, u16 cnt, unsigned idx, s16 tcur, s16 tnext) {
     }
     wr16(ps1ram, tab + idx * 4 + 2, (u16)tcur);
     wr16(ps1ram, tab + (idx + 1) * 4 + 2, (u16)tnext);
-    wr32(ps1ram, GL + h * 8u, PS1_KSEG0_BASE | (tab + idx * 4));
+    wr32(ps1ram, GL + h * 8u, seg | (tab + idx * 4));
     wr16(ps1ram, GL + h * 8u + 4, cnt);
+}
+
+static void setup_half(unsigned h, u16 cnt, unsigned idx, s16 tcur, s16 tnext) {
+    setup_seg(h, cnt, idx, tcur, tnext, PS1_KSEG0_BASE);
+}
+
+/* a cursor `cur` on the bottom of RAM (0 or 0x80000000): the entry at byte 0 with `tcur`, the next one at byte 4 with `tnext` */
+static void setup_low(unsigned h, u16 cnt, u32 cur, s16 tcur, s16 tnext) {
+    wr32(ps1ram, GL + h * 8u, cur);
+    wr16(ps1ram, GL + h * 8u + 4, cnt);
+    wr16(ps1ram, 2, (u16)tcur);
+    wr16(ps1ram, 6, (u16)tnext);
 }
 
 static void setup_zero(unsigned h, u16 cnt, s16 w2) {
@@ -297,6 +322,32 @@ static void literal_rows(void) {
     setup_zero(1, 0xFFFF - 1, 0x1234);
     run_case();
     nlit++;
+    /* KSEG1 cursors (0xA0171000 and 0xA0171400 step by 4 in KSEG1), through every next ticks */
+    for (j = 0; j < sizeof NEXT_T / sizeof NEXT_T[0]; j++) {
+        setup_seg(0, 5, 0, 6, NEXT_T[j], PS1_KSEG1_BASE);
+        setup_seg(1, 0xFFFE, 0, (s16)0xFFFF, NEXT_T[(j + 3) % (sizeof NEXT_T / sizeof NEXT_T[0])], PS1_KSEG1_BASE);
+        run_case();
+        nlit++;
+    }
+    /* a matching cursor on the bottom of RAM, 0x80000000 and 0 (step to 4), each half: next ticks 1 (stays at 4), 0 (jump 0) and -1 (back to the base);
+     * ticks below -1 would leave RAM, as on the PS1 */
+    {
+        static const s16 LOW_T[] = {1, 0, -1};
+        unsigned h;
+
+        for (h = 0; h < 2; h++) {
+            for (j = 0; j < sizeof LOW_T / sizeof LOW_T[0]; j++) {
+                setup_half(h ^ 1, 9, 14, 3, 5);
+                setup_low(h, 5, PS1_KSEG0_BASE, 6, LOW_T[j]);
+                run_case();
+                nlit++;
+                setup_half(h ^ 1, 9, 14, 3, 5);
+                setup_low(h, 5, 0, 6, LOW_T[j]);
+                run_case();
+                nlit++;
+            }
+        }
+    }
 }
 
 static void sweep(unsigned count) {
@@ -313,7 +364,7 @@ static void sweep(unsigned count) {
             s16 tcur = (rng() & 1) ? (s16)n : (s16)(n + 1 + rng() % 1000);
             s16 tnext = NEXT_T[rng() % (sizeof NEXT_T / sizeof NEXT_T[0])];
 
-            setup_half(h, cnt, idx, tcur, tnext);
+            setup_seg(h, cnt, idx, tcur, tnext, (rng() & 1) ? PS1_KSEG1_BASE : PS1_KSEG0_BASE);
         }
         run_case();
     }

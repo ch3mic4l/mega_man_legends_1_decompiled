@@ -217,6 +217,9 @@ Decisions:
   small integer that reaches `ps1_to_host` (a flag or an index read as a pointer) is far more likely to be a bug than a
   KUSEG address: failing loudly is worth more than the mirror. If a use appears, adding it is one line (a third range
   test) and a row here.
+- **`PS1_P_LOW` accepts KUSEG RAM** (0x00000000-0x001FFFFF, m7-stagefam6 r2): it is the accessor for an address the original follows
+  without a null test, and such a 0 is stepped like any other (the sequence cursors of st00 `func_8010C6B8`/`func_8010D9A8`/`func_8010E6E0`
+  and st02 `func_80102ADC` go from 0 to 4 on a match), so the whole low mirror is the bottom of the image there. `PS1_P` still aborts on it.
 - **End addresses are fatal** (0x80200000, 0x1F802000, one past either image): an end bound is compared as an integer, not
   translated. `ps1_from_host` of one-past-the-end would also be ambiguous with the start of the next object.
 - **The scratchpad is 0x2000 bytes**, not 1 KiB: literals up to 0x1D80 occur in the game (docs/PLAN.md §2.7). The

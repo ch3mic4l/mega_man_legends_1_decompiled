@@ -586,22 +586,20 @@ void func_80100D9C(StgHdlRec *h) {
     }
 }
 
-/* Step handler of a title-scene record: when its counter f10 is 0, resets the block with func_80100D38(5), clears bit 1 of the byte its f24 points to and clears bits 0..1 of byte 0 of title records 0, 2, 4, 5 and 6. */
-#ifdef NON_MATCHING
+/* Step handler of a title-scene record: when its counter f10 is 0, resets the block with func_80100D38(5), clears bit 1 of the byte its f24 points to and clears bits 0..1 of byte 0 of title records 0, 2, 4, 5 and 6.
+ * Keeps func_ like its sibling handlers: reached through data, and its twin func_80101810 shares the body. */
 void func_80100ED0(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_80100D38(5);
         *PS1_P(u8, ((StgRec *)h)->f24) &= ~2;
-        D_800BBA90[0] &= ~3;
-        D_800BBB00[0] &= ~3;
-        D_800BBB70[0] &= ~3;
-        D_800BBBA8[0] &= ~3;
-        D_800BBBE0[0] &= ~3;
+        /* byte 0 of title records 0, 2, 4, 5 and 6 (0x38-byte stride, PS1-layout), read as signed: the mask -4 is kept in a register */
+        ((s8 *)D_800BBA90)[0] &= ~3;
+        ((s8 *)D_800BBA90)[0x70] &= ~3;
+        ((s8 *)D_800BBA90)[0xE0] &= ~3;
+        ((s8 *)D_800BBA90)[0x118] &= ~3;
+        ((s8 *)D_800BBA90)[0x150] &= ~3;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100ED0);
-#endif
 
 void func_80100D38(s32 arg0);
 StgFx *func_80104E7C(s16 *);
@@ -946,22 +944,20 @@ void func_801016DC(StgHdlRec *h) {
     }
 }
 
-/* Step handler of a title-scene record: when its counter f10 is 0, resets the block with func_80101678(5), clears bit 1 of the byte its f24 points to and clears bits 0..1 of byte 0 of title records 0, 2, 4, 5 and 6. */
-#ifdef NON_MATCHING
+/* Step handler of a title-scene record: when its counter f10 is 0, resets the block with func_80101678(5), clears bit 1 of the byte its f24 points to and clears bits 0..1 of byte 0 of title records 0, 2, 4, 5 and 6.
+ * Keeps func_ for the same reason as its twin func_80100ED0. */
 void func_80101810(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_80101678(5);
         *PS1_P(u8, ((StgRec *)h)->f24) &= ~2;
-        D_800BBA90[0] &= ~3;
-        D_800BBB00[0] &= ~3;
-        D_800BBB70[0] &= ~3;
-        D_800BBBA8[0] &= ~3;
-        D_800BBBE0[0] &= ~3;
+        /* byte 0 of title records 0, 2, 4, 5 and 6 (0x38-byte stride, PS1-layout), read as signed: the mask -4 is kept in a register */
+        ((s8 *)D_800BBA90)[0] &= ~3;
+        ((s8 *)D_800BBA90)[0x70] &= ~3;
+        ((s8 *)D_800BBA90)[0xE0] &= ~3;
+        ((s8 *)D_800BBA90)[0x118] &= ~3;
+        ((s8 *)D_800BBA90)[0x150] &= ~3;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80101810);
-#endif
 
 /* When f10 == 0: func_80101678(6); f00 |= 0x02 on the records at f28, f2C, f30, f34, +0x38, +0x3C, f40 and +0x44; f28: f09 = 6, state = 0, f0C = 1;
    f2C: f09 = 2, state = 0, f0C = 1. Then the same five func_80104E7C triples as func_80100F8C. */
