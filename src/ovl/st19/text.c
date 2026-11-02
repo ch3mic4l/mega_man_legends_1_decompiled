@@ -2887,11 +2887,11 @@ void func_80030EE8(u8 *, StgPos *, s32);
 s32 func_800302E4(u8 *, u8 *);
 
 /* Fires the record's shot: reads the row by the side byte, then spawns a piece at the muzzle (sound, aim, velocity) and an effect.
- * FUNCTIONAL: 28 lines off (544 B vs 540 B), see docs/hard-m7-stageasm4.md. With no piece, the asm still reads the effect's position at address 0x14.. (low RAM); `from` is that view. */
+ * FUNCTIONAL: 25 lines off at the exact size (540 B): only pl and sub swap s3/s4, see docs/hard-m7-stagesingle3.md. With no piece, the asm still reads the effect's position at address 0x14.. (low RAM); `from` is that view. */
 #ifdef NON_MATCHING
 void func_8010601C(StgRec *arg0) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s16 *sub = (s16 *)((u8 *)arg0 + 0x2E8); /* PS1-layout: st19's sub-record, halfword rows at +0x68 and +0x70 indexed by the byte +0x366 */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *piece;
     StgRec *from;
     StgFx *effect;
@@ -2911,9 +2911,9 @@ void func_8010601C(StgRec *arg0) {
         *(u8 *)&arg0->f366 ^= 1;
         return;
     }
-    k = 7;
-    if (*(s8 *)((u8 *)sub + 0x7E) /* PS1-layout */ == 0) {
-        k = 4;
+    k = 4;
+    if (*(s8 *)((u8 *)sub + 0x7E) /* PS1-layout */ != 0) {
+        k = 7;
     }
     piece = (StgRec *)func_80031518();
     if (piece != NULL) {
