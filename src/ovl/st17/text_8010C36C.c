@@ -3309,8 +3309,6 @@ PS1_LAYOUT(St17P16, 16);
  * 0, -0x1000) with it (ApplyMatrix) into the velocity words f44/f46/f48 (scaled by 0xF/2 when bit 6 of f03 is clear and D_800B56B7[0] >= 3,
  * else by 0x19/4), copies the high halfwords of the fixed-point words into pos, sets fB4 = 0x02808080, calls func_8002F9C4, sets f0B with
  * func_80037634, advances f08, calls Stg_near_obj_register and func_8001A050(0x120, &pos). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801128C4(StgRec *r) {
     SVECTOR rot;
     VECTOR vec;
@@ -3319,7 +3317,6 @@ void func_801128C4(StgRec *r) {
     s32 y;
     s32 z;
 
-    /* matching form: this store order (the table address last) fixes the register allocation of the first lines */
     r->f00 |= 6;
     r->f06 |= 0x20;
     r->fC4 = 0;
@@ -3332,8 +3329,7 @@ void func_801128C4(StgRec *r) {
         rot.vx = func_80039B80();
     }
     rot.vy = r->f64 & 0xFFF;
-    rot.vz = 0; /* stored after vy: the zero store sits behind the f64 load */
-    /* matching form: the jitter pair is repeated here and in case 1 below; sharing it behind (r->f03 & 0x40) || D_800B56B8[0] == 1 changes 38 listing lines and shrinks the function from 1032 to 972 bytes */
+    rot.vz = 0;
     if (r->f03 & 0x40) {
         rot.vx += ((rand() & 7) - 4) * 2;
         rot.vy += ((rand() & 7) - 4) * 2;
@@ -3347,7 +3343,7 @@ void func_801128C4(StgRec *r) {
             rot.vx += ((rand() & 7) - 4) * 2;
             rot.vy += ((rand() & 7) - 4) * 2;
             break;
-        case 2: /* kept apart from default: without it the compare chain changes (5 differing lines) */
+        case 2:
         default:
             rot.vx += ((rand() & 0xF) - 8) * 2;
             rot.vy += ((rand() & 0xF) - 8) * 2;
@@ -3356,7 +3352,6 @@ void func_801128C4(StgRec *r) {
     }
     mtx = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
     RotMatrixYXZ(&rot, mtx);
-    /* matching form: the scale vector is stored y, z, x; the natural x, y, z order changes three lines */
     vec.vy = 0x1000;
     vec.vz = 0x1000;
     vec.vx = 0x1000;
@@ -3366,9 +3361,9 @@ void func_801128C4(StgRec *r) {
     rot.vz = -0x1000;
     ApplyMatrix(mtx, &rot, &vec);
     if (!(r->f03 & 0x40) && D_800B56B7[0] >= 3) {
-        r->f44 = (u32)(vec.vx * 0xF) >> 1;
-        r->f46 = (u32)(vec.vy * 0xF) >> 1;
-        r->f48 = (u32)(vec.vz * 0xF) >> 1;
+        r->f44 = (u32)(vec.vx * 0xF) >> 1; /* each vec word read in both arms: a local changes 14 lines, 1032 -> 1012 B (formlint) */
+        r->f46 = (u32)(vec.vy * 0xF) >> 1; /* a local: 24 lines, 1004 B */
+        r->f48 = (u32)(vec.vz * 0xF) >> 1; /* a local: 22 lines, 1008 B */
     } else {
         r->f44 = (u32)(vec.vx * 0x19) >> 2;
         r->f46 = (u32)(vec.vy * 0x19) >> 2;
@@ -3404,9 +3399,6 @@ void func_801128C4(StgRec *r) {
     Stg_near_obj_register(r);
     func_8001A050(0x120, &r->pos);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_801128C4);
-#endif
 
 /* When func_80037694(r, 0) is nonzero or f7C is nonzero: calls func_800318D8(r) if f03 has the mask
  * 0x40, else func_80031930(r), then func_80112F88(r, 1), and returns. Otherwise copies f1C to f34,

@@ -1874,13 +1874,11 @@ extern u8 D_8010A484[];
  * is set or D_800B56B7 < 3). When bit 6 is set, f1C/f20/f24 also advance by those words times 0x1C0. The position words >> 16 go to pos, fAC..fB0;
  * fix2/pos2 copy fix/pos; fB4 = 0x02808080. It then calls func_8002F9C4, sets f0B from func_80037634, adds 1 to f08, calls func_80107DBC,
  * Stg_near_obj_register, and plays sound 0x120 at the position. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801076F8(StgRec *rec) {
     SVECTOR rot;
     VECTOR scale;
     MATRIX *m;
-    u32 a; /* a, b, c: one load of each position word; written out twice the original's loads are duplicated */
+    u32 a;
     u32 b;
     u32 c;
 
@@ -1888,16 +1886,16 @@ void func_801076F8(StgRec *rec) {
     *(s32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
     rec->f00 |= 6;
     rec->f06 |= 0x20;
-    rec->f78 = (s32)PS1_A(D_8010A484); /* stored after the flag bytes, not first: the register allocation of the original needs this order */
+    rec->f78 = (s32)PS1_A(D_8010A484);
     if (rec->f03 & 0x40) {
         rot.vx = rec->f66;
     } else {
         Nearobj_mask_clear(rec->f0D);
         rot.vx = func_80039B80();
     }
-    rot.vy = rec->f64 & 0xFFF; /* vy before vz: the other order leaves a nop in the load delay */
+    rot.vy = rec->f64 & 0xFFF;
     rot.vz = 0;
-    if (rec->f03 & 0x40) { /* the same two lines as case 1 below, kept apart: cc1 does not merge them in the original */
+    if (rec->f03 & 0x40) {
         rot.vx += ((rand() & 7) - 4) * 2;
         rot.vy += ((rand() & 7) - 4) * 2;
     } else {
@@ -1910,7 +1908,7 @@ void func_801076F8(StgRec *rec) {
             rot.vx += ((rand() & 7) - 4) * 2;
             rot.vy += ((rand() & 7) - 4) * 2;
             break;
-        case 2: /* empty label that shares the default arm: gives cc1 the compare tree of the original */
+        case 2:
         default:
             rot.vx += ((rand() & 0xF) - 8) * 2;
             rot.vy += ((rand() & 0xF) - 8) * 2;
@@ -1919,7 +1917,7 @@ void func_801076F8(StgRec *rec) {
     }
     m = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
     RotMatrixYXZ(&rot, m);
-    scale.vy = 0x1000; /* y, z, x: the store order of the original */
+    scale.vy = 0x1000;
     scale.vz = 0x1000;
     scale.vx = 0x1000;
     ScaleMatrix(m, &scale);
@@ -1928,9 +1926,9 @@ void func_801076F8(StgRec *rec) {
     rot.vz = -0x1000;
     ApplyMatrix(m, &rot, &scale);
     if (!(rec->f03 & 0x40) && (D_800B56B7 >= 3)) {
-        rec->f44 = (u32)(scale.vx * 0xF) >> 1;
-        rec->f46 = (u32)(scale.vy * 0xF) >> 1;
-        rec->f48 = (u32)(scale.vz * 0xF) >> 1;
+        rec->f44 = (u32)(scale.vx * 0xF) >> 1; /* each scale word read in both arms: a local changes 14 lines, 1032 -> 1012 B (formlint) */
+        rec->f46 = (u32)(scale.vy * 0xF) >> 1; /* a local: 24 lines, 1004 B */
+        rec->f48 = (u32)(scale.vz * 0xF) >> 1; /* a local: 24 lines, 1008 B */
     } else {
         rec->f44 = (u32)(scale.vx * 0x19) >> 2;
         rec->f46 = (u32)(scale.vy * 0x19) >> 2;
@@ -1966,9 +1964,6 @@ void func_801076F8(StgRec *rec) {
     Stg_near_obj_register(rec);
     func_8001A050(0x120, &rec->pos);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_801076F8);
-#endif
 
 /* If func_80037694(rec, 0) is nonzero or f7C is nonzero, frees the record (func_800318D8 when
  * f03 has mask 0x40, else func_80031930), calls func_80107DBC(rec, 1) and returns. Otherwise it
