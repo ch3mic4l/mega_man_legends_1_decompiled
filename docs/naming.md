@@ -2548,6 +2548,7 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 
 | st08 `0x8010BECC` | `Stg_react_with_periodic_effect` (was `func_8010BECC`); `rec`, `count`, `bearing`, `spark`, `spark2` | func / locals | behaviour (m7-stagesingle1-r3, MATCHING): the twin of `Stg_react_or_slide_actor` for the record with its hit word at +0xBC and state `f08`; every fifth `D_800C4C58` count spawns a `func_80031418` record (kind 8), the others a `func_80031518` one (kind 0x21). Renamed through `tools/rename.py`. |
 | st00 `0x8010606C` | `Stg_init_bobbing_object` (was `func_8010606C`); `rec`, `scale`, `wave`, `period` | func / locals | behaviour (m7-stagesingle1-r3, MATCHING): state 0 of `func_8010602C`; places a bobbing object from its row `D_8011BF60[f03]`, sets scale 0x200 and colour 0x4210, arms the `StgWave` at 0x1E0 (step = 0x1000 / period) that `func_80106218` runs. Renamed through `tools/rename.py`. |
+| st00 `0x801010C4` | kept (`func_801010C4`); `ctl` | func / param | behaviour (m7-stagesingle1-r3, MATCHING under ruling Q3): the stage-0 title controller's states 0..7; state 7 sets the D_800C3560 block, starts sound 0x604 and queues a CD request. The name stays `func_` like its siblings st01 `func_8010049C` and st05 `func_80103B10`: the screen is not identified. `ctl` came from m7-swfix16. |
 
 | `st13 0x80102280` | kept; proposal `Stg_update_hit_actor` | func | Handles actor hit flags, recoil, motion history and lifetime; descriptive locals retained without promoting the device body. |
 
