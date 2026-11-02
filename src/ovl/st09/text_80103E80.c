@@ -962,9 +962,6 @@ void func_80105658(ObjHdr *obj) {
     *(u32 *)((u8 *)tail + 0x14) = 0; /* PS1-layout */
 }
 
-/* Initializes the actor's flags, collision tail and hit points from its kind
- * record, then places it 0x32 above the ground and starts animation 0x0C.
- * It also records the scratchpad byte in the per-slot stage table. */
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_80036478(u8 *, u8, u32);
 extern u8 D_8011E948[];
@@ -980,6 +977,9 @@ typedef struct {
 } Stg09TailWords;
 PS1_LAYOUT(Stg09TailWords, 0x1C);
 
+/* Initializes the actor's flags, collision tail and hit points from its kind
+ * record, then places it 0x32 above the ground and starts animation 0x0C.
+ * It also records the scratchpad byte in the per-slot stage table. */
 void func_80105870(StgRec *actor) {
     s32 hit_points;
 

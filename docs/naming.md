@@ -1659,7 +1659,7 @@ Two main functions converted to MATCHING (`func_80057E50`, `func_80012FEC`; `fun
 
 | Address | Proposed name | Kind | Source |
 |---|---|---|---|
-| `st09 0x80105870` | `Stg09_actor_init_a` | func | proposal retained after the stageasm49 retry; behaviour: clears the motion words, writes the byte pair `D_8011E948/9[byte +0xD * 2]`, fills the sub-record (flags 0xEE), height 0x32 above the ground, animation 0xC, colour 0x4210. FUNCTIONAL |
+| `st09 0x80105870` | `Stg09_actor_init_a` | func | proposal retained after the stageasm49 retry; behaviour: clears the motion words, writes the byte pair `D_8011E948/9[byte +0xD * 2]`, fills the sub-record (flags 0xEE), height 0x32 above the ground, animation 0xC, colour 0x4210. MATCHING since m7-stagesingle4 r2 (2026-11-01); kept `func_` (which actor is not known), see the r2 section |
 | `st09 0x801088B0` | `Stg09_actor_init_b` | func | proposed, behaviour: as `func_80105870` with flags 0xE, branches on byte +3 (kind 1 with the scene flag at +0x37C clear starts in state 1/4 with state byte 0xFF). FUNCTIONAL |
 
 ### m7-stops9 r1 (2026-10-24): names proposed for three more FUNCTIONAL stops of the stage 9 re-walk
@@ -2646,6 +2646,15 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | st1a `0x80105DD8`, `0x8010693C` | keep `func_` | func | first-tick stage-event steps that clear bit 1 of the player's f00 and of a linked flag byte and set bit 1 of others; which events is not known. Local `pl` (the player). Comments refreshed. (The r1 helper `Stg_flags_clear` was dropped with the review fix: both functions are FUNCTIONAL again.) |
 | st1a `0x8012ABE0` | keep `func_` | func | grey fade step of a stage effect: counts the shade f0D down to 0, writes into f18 the signed weighted sum of the shade on three channels with code 0x2E and moves the effect; which effect is not known. Local `shade`. The `static inline` helper `Stg_rgb_code_sum` (no symbol; r1 `Stg_rgb_code_word`, renamed by the r1 review) returns r + g * 0x100 + b * 0x10000 + code * 0x1000000: a GPU colour word only for channels 0..255, since a negative shade borrows into the bytes above (-1 gives 0x2DFEFEFF, not 0x2EFFFFFF). |
 | include/scene.h | `SceneRec` | type | a typed view of the scene record `Scene_work` (D_800C4C48): f04 the state word, f08/f09 the bytes at D_800C4C50/51, f10 the scene counter word, f1C, f24 (offsets from the existing PS1-layout reads in st0b, st07, st1b and st19); main keeps its scalar declarations. |
+
+## m7-stagesingle4 r2: lane4 MATCHes (2026-11-01)
+
+| Source | Name / disposition | Kind | Evidence and scope |
+| --- | --- | --- | --- |
+| st09 `0x80105870` | keep `func_` | func | the set-up of a stage 9 actor (MATCHING in r2); which actor is not known, so the proposal `Stg09_actor_init_a` stays a proposal. Comment moved onto the function; local `hit_points`. The type `Stg09TailWords` (no symbol) is the view of the record tail from +0x348 with the words +0x14/+0x18 the function clears. |
+| st0e `0x80102104` | keep `func_` | func | the set-up of a stage 0e actor that ends by running its per-frame handler `func_801021D4` once (MATCHING by user ruling Q2); which actor is not known. Comment added; locals `actor` (was `arg0`) and `hit_points` (was `t`). |
+| st1a `0x8012AD08` | keep `func_` | func | the particle emitter step (row in the stagefam section above; MATCHING by user ruling Q1); its comment and locals `emitter`, `fx` stand. |
+| st1a `0x8011BA74` | keep `func_` | func | the halo effect set-up and vertical step of an actor (MATCHING by user ruling Q5); which actor is not known. Its comment and locals (`actor` the sub-record at +0x440, `effect`, `height`, `ground`) stand; the sine scale is commented at the call. |
 
 ## m7-stagefam7 r1: 520-byte spark ring family
 
