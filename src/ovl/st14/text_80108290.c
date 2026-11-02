@@ -1424,30 +1424,28 @@ void Stg_actor_fade_step(StgRec *rec) {
 
 /* Per-frame step of an actor that turns toward the player: f56 (heading) += func_80031BEC(pos, D_800B51C4, f56, f382), state = 0 once fA7 == -1,
  * and the same colour fade as Stg_actor_fade_step on the bytes +0x64..+0x66 into f15E. Proposed name Stg_actor_turn_fade. */
-#ifdef NON_MATCHING
 void func_8010AA10(StgRec *rec) {
-    u8 *col = (u8 *)rec + 0x64; /* PS1-layout */
+    StgBytes64 *fade = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
     s32 turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382);
+    u32 tint;
 
-    rec->f56 = (s16)(((u16)rec->f56 + turn) & 0xFFF); /* f56 is read after the call */
+    rec->f56 = (rec->f56 + turn) & 0xFFF; /* f56 is read after the call */
     if (rec->fA7 == -1) {
         rec->state = 0;
     }
-    rec->f15E = (col[0] & 0x1F) | ((col[1] & 0x1F) << 5) | ((col[2] & 0x1F) << 10); /* PS1-layout */
-    col[2]++; /* PS1-layout */
-    rec->f15E = (s16)rec->f15E | (s16)0x8000;
-    if ((s8)col[2] >= 0x10) { /* PS1-layout */
-        rec->f15E &= 0x7FFF;
-        col[2] = 0x10; /* PS1-layout */
-        if ((s8)col[0] != 0x10) { /* PS1-layout */
-            col[0] = (s8)col[0] + 4; /* PS1-layout */
-            col[1] += 4; /* PS1-layout */
+    rec->f15E = (fade->f0 & 0x1F) | ((fade->f1 & 0x1F) << 5) | ((fade->f2 & 0x1F) << 10); /* f0 reread below, not cached: a local is 30 differing lines, 236 -> 244 B (formlint) */
+    fade->f2++;
+    tint = rec->f15E | (-0x8000);
+    rec->f15E = tint;
+    if (fade->f2 >= 0x10) {
+        rec->f15E = tint & 0x7FFF;
+        fade->f2 = 0x10;
+        if (fade->f0 != 0x10) {
+            fade->f0 += 4;
+            fade->f1 += 4;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010AA10);
-#endif
 
 /* f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, f382)) & 0xFFF. When the signed byte fA7
  * == -1: f09 = 1, state = 0. When f03 == 2: f15E = the low 5 bits (mask 0x1F) of bytes +0x64,

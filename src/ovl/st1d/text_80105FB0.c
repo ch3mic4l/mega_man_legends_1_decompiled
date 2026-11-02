@@ -1999,30 +1999,28 @@ void Stg_actor_fade_step(StgRec *obj) {
 /* Turns toward the player with limit f382 and advances the packed
  * tint from the bytes at +0x64. The fA7 == -1 marker resets state;
  * the actor identity is unknown. */
-#ifdef NON_MATCHING
 void func_8010A040(StgRec *obj) {
-    u8 *channels = (u8 *)obj + 0x64; /* PS1-layout */
+    StgBytes64 *fade = (StgBytes64 *)((u8 *)obj + 0x64); /* PS1-layout */
     s32 turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, obj->f382);
+    u32 tint;
 
-    obj->f56 = (s16)(((u16)obj->f56 + turn) & 0xFFF); /* f56 is read after the call */
+    obj->f56 = (obj->f56 + turn) & 0xFFF; /* f56 is read after the call */
     if (obj->fA7 == -1) {
         obj->state = 0;
     }
-    obj->f15E = ((channels[1] & 0x1F) << 5) | (channels[0] & 0x1F) | ((channels[2] & 0x1F) << 10); /* PS1-layout */
-    channels[2]++; /* PS1-layout */
-    obj->f15E = (s16)obj->f15E | (s16)0x8000;
-    if ((s8)channels[2] >= 0x10) { /* PS1-layout */
-        obj->f15E &= 0x7FFF;
-        channels[2] = 0x10; /* PS1-layout */
-        if ((s8)channels[0] != 0x10) { /* PS1-layout */
-            channels[0] = (s8)channels[0] + 4; /* PS1-layout */
-            channels[1] += 4; /* PS1-layout */
+    obj->f15E = (fade->f0 & 0x1F) | ((fade->f1 & 0x1F) << 5) | ((fade->f2 & 0x1F) << 10); /* f0 reread below, not cached: a local is 30 differing lines, 236 -> 244 B (formlint) */
+    fade->f2++;
+    tint = obj->f15E | (-0x8000);
+    obj->f15E = tint;
+    if (fade->f2 >= 0x10) {
+        obj->f15E = tint & 0x7FFF;
+        fade->f2 = 0x10;
+        if (fade->f0 != 0x10) {
+            fade->f0 += 4;
+            fade->f1 += 4;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_8010A040);
-#endif
 
 /* f56 = (f56 + func_80031BEC(pos, D_800B51C4, f56, f382)) & 0xFFF. When fA7 is -1: f09 = 1 and state = 0. When f03 is 2: packs the low 5 bits of the bytes at +0x64, +0x65 and +0x66 into f15E (the +0x64 byte | the +0x65 byte << 5 | the +0x66 byte << 10), then the bytes at +0x64 and +0x65 -= 4; if the +0x64 byte went negative as a signed byte, both bytes = 0 and f15E gets mask 0x8000. While f15E (as a halfword) is negative, the byte at +0x66 -= 1, clamped to 0 when it goes negative. */
 void func_8010A12C(StgRec *r) {
