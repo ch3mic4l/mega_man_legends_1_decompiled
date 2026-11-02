@@ -2443,7 +2443,7 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 
 | Address | Name | Kind | Evidence |
 |---|---|---|---|
-| `st06 0x80120968` | kept; `child`, `owner`, `owner_state`, `owner_flags` | func / locals | The stored parent address selects the matrix-control and live-mask fields. Public naming waits for the object's identity. |
+| `st06 0x80120968` | `Stg_child_refresh_or_release`; `child`, `owner`, `owner_state`, `owner_flags` | func / locals | Rebuilds the child's matrix when the owner's selected index and flag pick it; ends the child when its bit is clear in the owner's live mask. A behaviour name (m7-stagesingle1-r2, 2026-11-01); the object's identity is still open. |
 
 ## m7-stageasm35 cell phase advance (2026-10-30)
 
@@ -2461,13 +2461,13 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 
 | Address | Name | Kind | Evidence |
 |---|---|---|---|
-| `st06 0x80104344` | kept; `hdr`, `player` | func / locals | Lifts the saved fixed-point position and its integer copy each frame; frame 0x96 requests stage 6, entry 1. Public naming waits for the cutscene identity. |
+| `st06 0x80104344` | `Stg_advance_player_entry1`; `hdr`, `player` | func / locals | Moves the saved 16.16 position and its integer copy 5 units along z each frame; frame 0x96 requests stage 6, entry 1. A behaviour name (m7-stagesingle1-r1, 2026-11-01); the cutscene identity is still open. |
 
 ## m7-stageasm35 entry-four cutscene lift (2026-10-30)
 
 | Address | Name | Kind | Evidence |
 |---|---|---|---|
-| `st06 0x80105234` | kept; `hdr`, `player` | func / locals | Lifts the saved fixed-point position and integer copy; frame 0x96 requests stage 6, entry 4. The cutscene identity remains uncertain. |
+| `st06 0x80105234` | `Stg_advance_player_entry4`; `hdr`, `player` | func / locals | Twin of `Stg_advance_player_entry1` requesting stage 6, entry 4 (m7-stagesingle1-r1, 2026-11-01). |
 | m7-stageasm36 | st1a `func_8010E470`, `func_80128F2C`, `func_801292AC`; st1d `func_80100920` | landing impulse, spark update, line emission and damage/effect dispatch; names remain proposals pending stronger object identity evidence |
 
 ## m7-stageasm37 carried overlay families (2026-10-31)
@@ -2512,8 +2512,9 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 |---|---|---|---|
 | st09 `0x801174E0` | `Stg_scroll_vram_strips` | func (proposed) | FUNCTIONAL; enabled strip scroll packets, active display OT links and phase update. The comment and `rec`, `phase`, `cursor_slot`, `packet` locals describe observed roles. Owning object and shared globals retain their existing names. |
 | st09 `0x80106B78` | `Stg_turn_toward_player` (was `func_80106B78`) | func | behaviour (m7-stageasm49 r1, MATCHING): updates the facing toward the player with a maximum step of 32 and sets the tail completion flag below that step. `rec`, `tail` and `step` express the roles; the owning object and unnamed tail fields remain unknown. Renamed through `tools/rename.py`, including its fixture. |
-| st04 `0x801076F0` | `Stg_pick_weighted_branch` | func (proposed) | FUNCTIONAL; selects the first cumulative three-byte weight above the low threshold nibble, then updates the branch byte and flag mask 0x40. Existing `rec`, `row`, `sum`, `i` and `idx` describe their roles; the table and owning object remain unnamed. |
-| st05 `0x80106564` | `Title_intro_camera_request` | func (proposed) | FUNCTIONAL; controller starts stage program 10, waits for the fade and fills the intro camera request. The controller parameter remains `h`, the established title-controller convention; shared camera globals keep their existing names. |
+| st04 `0x801076F0` | `Stg_pick_weighted_branch` | func | behaviour: sums the three byte weights of row +0x384 of `D_8010CA9C` until the sum passes the low nibble of +0x34A, then sets `f09` (3, or 5 with sub flags mask 0x40 set / cleared); `func_80106A24` calls it for f09 3 and 4. MATCHING (m7-stagesingle1 r1), renamed with the four steps; `D_8010CA9C` keeps its name (only this user, the rows' meaning is unknown) |
+| st02 `0x801018DC` | `Stg_scene_pair_start` (was `func_801018DC`); `scene`, `spawn_pos`, `bits` | func / locals | behaviour (m7-stagesingle1-r1, MATCHING; name proposed at m7-stageasm51): on the first frame clears bit 1 of the byte at f28, places two markers with `func_80104448` and starts mode 3; on frame 0x3B it fades in. The scene's identity is still open. |
+| st05 `0x80106564` | `Title_intro_camera_request`; `h` | func / param | Title state handler: starts stage program 10, waits for the fade, fills the intro camera request and clears `h->f00`. MATCHING under user ruling Q3 (m7-stagesingle1-r2, 2026-11-01); the parameter stays `h`, the title-controller convention; the camera globals keep their names. |
 | st05 `0x8010CE38` | `Stg_steer_with_ground_limit` | func (proposed) | FUNCTIONAL; steers toward the player, restores saved motion on collision or the signed height limit, then checks tail completion and animation sound. `collision_flags`, `result` and `tail` replace register names. |
 
 | st08 `func_80108040` | `Stg_init_scripted_motion` (proposal) | Assembly-derived motion/animation initializer; remains FUNCTIONAL because the matching store order is a scheduling device. m7-stageasm49. |
