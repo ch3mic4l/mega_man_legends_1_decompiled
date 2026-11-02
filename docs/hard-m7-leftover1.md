@@ -16,7 +16,6 @@ Excluded as family members (not in the pool): shl_05 `func_800D935C` (9 copies),
 | logo | `func_80011940` | 292 / 292 | 0: **MATCHING in r2** (own file `src/logo/main_80011940.c`, `-O2 -fno-expensive-optimizations`, D1 amendment 2026-11-02) | docs/hard.md (address re-formed before each of three calls) | y (two runs, best 750) | in: closed in r2 by the per-function setting |
 | shl_0d | `func_800D8988` | 212 / 228 | 19 | review r1 (D7 `arg0 + 0xBC` pointer kept only for a saved register) | n | in: typed sub-record pointer ruling (2+ field uses) to re-check |
 | shl_04 | `func_800D8AE4` | 352 / 352 | 37 | stageasm26 (typed views, removed pad); frame offset 0x60 vs 0x48 | n | in: same frame question as `func_800D8894` |
-| shl_06 | `func_800D8A6C` | 464 / 448; r2 448 / 448 | 40; r1 18; r2 12 (one 6-pair table, frame pad only) | stageasm54 (frame and store scheduling remain) | n (r2: 12 lines, outside the 8-line census rule) | in: store-order ruling |
 | shl_06 | `func_800D8854` | 544 / 536 | 50 | stageasm26/54 (frame offsets and scalar aim remain); shl_02 sibling now MATCHING | n | in: shl_02 sibling form + store-order ruling |
 | shl_05 | `func_800D8928` | 564 / 616 | 51; r1 15 (608 / 616) | stageasm26/54 (D2 cancelling flag op; frame matches, store scheduling and table reloads differ) | y (best 180) | in: store-order ruling |
 | shl_0d | `func_800D8D08` | 804 / 776 | 78; r1 45 (768 / 776) | stageasm26; sweep97 permuter (best 795) | y | in: ranked late |
@@ -46,11 +45,6 @@ Figures are lines off and built / expected bytes from `tools/diff.py --nonmatchi
   distinct field use. Review r1 refused that as D7, and the 10-26 ruling asks for 2+ field uses. **D7 question:** does the ruling
   allow a sub-record pointer that is used for one field but read twice?
 - **shl_04 `func_800D8AE4`: 37 lines, unchanged.** Frame offsets 0x60 vs 0x48, the same D5 pad as `func_800D8894`.
-- **shl_06 `func_800D8A6C`: 40 -> 18 lines, committed (`45e3cf1e2`).** f8C is stored before the position reads. What remains is the frame pad (D5) and the
-  split symbols `D_800D909C` / `D_800D90A0`, which the original addresses as one 8-byte object (one `lui` base). **r2: merged, 18 -> 12
-  lines.** The split was 4 + 0x2C bytes with no gap and no label inside, and only `func_800D8A6C` and `func_800D8E44` use it, so it is
-  one 48-byte table `Shl06ShotSize D_800D909C[6]` (`PS1_LAYOUT 0x08`). The size now agrees (448 B). Only the 32 B frame pad (D5) and its
-  offsets remain, which the permuter cannot change.
 - **shl_06 `func_800D8854`: 50 lines, unchanged.** The shl_02 sibling's MATCHING form does not carry over, because this copy's
   frame is larger. The aggregate forms reach 44 lines, but they are D5 devices, so they are not kept.
 - **shl_05 `func_800D8928`: 51 -> 15 lines, committed (`0a501c1af`).** The scale entry is read per axis. What remains is the cancelling flag-byte op (D2:
@@ -76,3 +70,6 @@ shared sp+0x10..0x2F slot of the shot-update siblings in shl_04 and shl_06. Exis
 
 leftover2 r1: shl_04 `func_800D8894` is MATCHING (12 -> 0 lines, 356 / 356 B), with the original
 shared sp+0x10..0x2F slot of shl_06 `func_800D8A6C`. Existing functest retained.
+
+leftover2 r1: shl_06 `func_800D8A6C` is MATCHING (12 -> 0 lines, 448 / 448 B), with the original
+shared sp+0x10..0x2F slot of shl_03 `Shl03_update_shot`. Existing functest retained.
