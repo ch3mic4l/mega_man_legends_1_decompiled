@@ -883,8 +883,10 @@ void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 void func_8011917C(StgRec *rec) {
     StgPalAnim *a = (StgPalAnim *)rec; /* PS1-layout */
     s32 sp10[4];
-    s32 sp20_words[2]; /* the word-aligned buffer func_8002DE04 reads as s32 */
-    u8 *sp20 = (u8 *)sp20_words;
+    union {
+        s32 w[2]; /* func_8002DE04 reads it as words */
+        u8 b[8];
+    } sp20;
     s32 wrapped = 0;
     u32 add;
     u32 j;
@@ -902,28 +904,29 @@ void func_8011917C(StgRec *rec) {
     if (a->count * 128 >= 0x800) {
         a->count = 0;
     }
+    add |= add << 16;
     for (k = 0; k < 3; k++) {
         u32 *dst = PS1_KUSEG_P(u32, PS1_P(StgAnimSrc, PS1_P(StgAnimSet, a->sets[k])->sub18)->src & PSX_TAG_ADDR_MASK);
         for (j = 0; j < 8; j += 2) {
-            dst[j] = *(u32 *)(D_80122640 + k * 0x40 + j * 4) + (add | (add << 16));
-            dst[j + 1] = *(u32 *)(D_80122640 + 4 + j * 4 + k * 0x40) + (add | (add << 16));
+            dst[j] = *(u32 *)(D_80122640 + k * 0x40 + j * 4) + add;
+            dst[j + 1] = *(u32 *)(D_80122640 + 4 + j * 4 + k * 0x40) + add;
         }
     }
     for (n = 0; n < 4; n++) {
         func_8002DC84(sp10, func_8003AC24(D_8011CE88[n].key), D_8011CE88[n].sub, D_8011CE88[n].pair);
         for (i = 0; i < D_8011CE88[n].count; i++) {
-            func_8002DD1C(sp20, (u32)sp10[2], i);
-            sp20[0]++;
-            sp20[2]++;
-            sp20[4]++;
-            sp20[6]++;
+            func_8002DD1C(sp20.b, (u32)sp10[2], i);
+            sp20.b[0]++;
+            sp20.b[2]++;
+            sp20.b[4]++;
+            sp20.b[6]++;
             if (wrapped != 0) {
-                sp20[0] -= 0x40;
-                sp20[2] -= 0x40;
-                sp20[4] -= 0x40;
-                sp20[6] -= 0x40;
+                sp20.b[0] -= 0x40;
+                sp20.b[2] -= 0x40;
+                sp20.b[4] -= 0x40;
+                sp20.b[6] -= 0x40;
             }
-            func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp10[2]), i, sp20_words);
+            func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp10[2]), i, sp20.w);
         }
     }
 }
