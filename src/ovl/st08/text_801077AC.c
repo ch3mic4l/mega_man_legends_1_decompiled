@@ -1588,7 +1588,52 @@ void func_8010A418(StgRec *rec, s32 step) {
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010A418);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010A54C);
+extern s16 D_80113B8C[][4];
+
+void func_8010A54C(StgRec *arg0) {
+    StgSubCC *sub = (StgSubCC *)((u8 *)arg0 + 0xCC); /* PS1-layout */
+    s32 idx = arg0->f0D;
+    u8 *ent = PS1_P(u8, idx * 8 + (u32)arg0->fD0);
+    /* NEEDED: sll/sra 16 sign-extends the loop index in the asm; s32 differs in 37 lines (420 -> 392 B). */
+    s16 i;
+    u32 next;
+
+    if (ent[4] == 6) { /* PS1-layout: type byte of the 8-byte entry */
+        /* NEEDED: caching f09 differs in 38 lines (420 -> 416 B). */
+        if (arg0->f09 == 0) {
+            *(s16 *)((u8 *)arg0 + 0xE6) /* PS1-layout */ = ent[5]; /* PS1-layout */
+        }
+        arg0->fDA = PS1_P(u8, arg0->fD4)[*(s16 *)((u8 *)arg0 + 0xE6)]; /* PS1-layout */
+        *(s16 *)((u8 *)arg0 + 0xE6) /* PS1-layout */ =
+            (*(s16 *)((u8 *)arg0 + 0xE6) + 1) % D_80113B8C[arg0->f0C][0]; /* PS1-layout */
+        return;
+    }
+    for (i = 0; i < 4; i++) {
+        u8 *p;
+        s32 r;
+        s32 v;
+        if (arg0->f09 == 0) {
+            p = PS1_P(u8, arg0->f0D * 8 + (u32)sub->f04 + i);
+            next = p[5]; /* PS1-layout: transition bytes of the 8-byte entry */
+            if (i == 2) {
+                break;
+            }
+        } else {
+            p = PS1_P(u8, sub->f0E * 8 + (u32)sub->f00 + i);
+            next = p[4]; /* PS1-layout: transition bytes of the 8-byte entry */
+            if (i == 3) {
+                break;
+            }
+        }
+        r = rand() >> (i * 4);
+        v = PS1_P(u8, sub->f00)[next * 8 + 2] & 0xF;
+        if ((r & 0xF) < v || v == 0) {
+            break;
+        }
+    }
+    sub->f0E = next;
+}
+
 
 extern u32 D_80113FE0[];
 
