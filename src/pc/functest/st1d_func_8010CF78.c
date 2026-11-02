@@ -26,7 +26,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st1d__func_8010CF78(StgRec *rec);
+void st1d__func_8010CF78(u8 *rec);
 
 #define O_REC 0x00124000u /* the record: a synthetic offset in ps1ram, clear of every pool */
 #define NFLAW 16
@@ -172,7 +172,7 @@ static int run_case(const char *what, const In *in, unsigned seen[NFLAW + 2]) {
     extra = 0;
     call_off = 0;
     ft_gen_hook = gen;
-    st1d__func_8010CF78((StgRec *)at(ps1ram, O_REC));
+    st1d__func_8010CF78((u8 *)at(ps1ram, O_REC));
     ft_gen_hook = NULL;
 
     if (extra != 0 || ncalls != (want_arg != 0) || (ncalls == 1 && call_off != want_arg)) {
