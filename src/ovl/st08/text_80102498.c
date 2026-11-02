@@ -1976,7 +1976,7 @@ void Stg_react_or_slide_actor(StgRec *rec) {
     ((StgMove *)rec)->fix.x = (u32)(s32)rec->pos.x << 0x10;
     ((StgMove *)rec)->fix.z = (u32)(s32)rec->pos.z << 0x10; /* z before y (Q3); in x, y, z order 4 lines differ (score 20) */
     ((StgMove *)rec)->fix.y = (u32)(s32)rec->pos.y << 0x10;
-    func_80105B9C(rec, (StgSubHit *)hit);
+    func_80105B9C(rec, hit);
     func_80032488(rec);
     func_8002C8CC((u8 *)rec, 0x28, 0x200, 0);
 }
