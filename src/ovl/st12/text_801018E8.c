@@ -125,7 +125,7 @@ PS1_LAYOUT(St12Model, 0x44);
  * Combines the record's pitch with its kind's yaw and calls the selected
  * object handler. Other states leave the object alone. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: frame offsets and store order differ; full matrix padding is initialized. */
+/* FUNCTIONAL: the target frame is 0x10 bytes larger (sp+0x10..0x1F unused); full matrix padding is initialized. */
 void func_801019EC(ObjHdr *header) {
     St12Model *model = (St12Model *)(StgRec *)header;
     SVECTOR rotation;
@@ -159,6 +159,7 @@ void func_801019EC(ObjHdr *header) {
     rotation.vx = model->f0C;
     angle_y = D_80108BA0[model->f03];
     rotation_matrix.words[0] = 0x1000;
+    rotation.vz = 0;
     rotation_matrix.words[1] = 0;
     rotation_matrix.words[2] = 0x1000;
     rotation_matrix.words[3] = 0;
@@ -166,7 +167,6 @@ void func_801019EC(ObjHdr *header) {
     rotation_matrix.words[5] = 0;
     rotation_matrix.words[6] = 0;
     rotation_matrix.words[7] = 0;
-    rotation.vz = 0;
     rotation.vy = angle_y;
     RotMatrixYXZ(&rotation, &rotation_matrix.matrix);
     MulMatrix(&model->m.matrix, &rotation_matrix.matrix);
