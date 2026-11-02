@@ -2731,3 +2731,5 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | Source | Name / disposition | Kind | Evidence and scope |
 | --- | --- | --- | --- |
 | F193: st06 `0x80108520`, st0a `0x80101F80`, st0c `0x80101E90`, st10 `0x80101510`, st11 `0x801007CC` | propose `Stg_actor_effect_step`; keep `func_` | func, FUNCTIONAL; locals; fields | Per-frame transform snapshots, state-table dispatch, animation and collision, countdown/release timer and shadow effect. `actor`, `tail`, `control.random`, `countdown`, `shadow` and `effect_words` describe the assembly accesses. Callers extend beyond these five bodies, so the shared function name remains a proposal. |
+
+| F436: st13 `0x80108090` | propose `Stg_row_spawn_walk`; keep `func_` | func, FUNCTIONAL | Walks typed spawn rows, carries the skip latch across kind 0x20 rows, allocates actor/effect records and copies row fields. `rec`, `table`, `row`, `obj` and `skip` retain their behavioral names. The existing family proposal remains shared with st0e/st14; callers outside this body keep the numeric symbol. |

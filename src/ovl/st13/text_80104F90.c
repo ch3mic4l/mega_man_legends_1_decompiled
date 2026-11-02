@@ -1789,7 +1789,7 @@ void func_80107DDC(ObjHdr *h) {
 /* Walks the spawn rows, preserving the skip latch only across kind-0x20 rows.
  * Actor pools share the field-copy path; kind 0xE0 initializes a separate record layout. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 41 differing lines (score 2346), 688/700 B at -G0; retained direct StgRec fields.
+/* FUNCTIONAL: 32 differing lines (score 1696), 688/700 B at -G0; retained direct StgRec fields.
  * Equivalence fixture: src/pc/functest/st13_func_80108090.c runs all three family copies.
  * The st0e/st14 copies keep Stg_row_spawn_walk; no foreign body changes without a match. */
 void func_80108090(StgRec *rec, u32 table) {
