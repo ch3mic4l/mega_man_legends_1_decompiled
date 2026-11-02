@@ -59,15 +59,15 @@ extern s8 D_800C356D[];
 extern u32 D_8011499C[], D_801149C8[], D_80114A14[], D_80114AD8[];
 extern u32 D_80114A18[], D_80114A40[]; /* 40-byte and 8-byte records, passed on by address */
 
-/* Draw set-up of the title entry D_800C1B61 selects: its rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to
- * scratchpad 0x40..0x47 and its word to 0x48, the clear area to 0x4C, a word of the entry's table to 0x50; then the spawn list and
- * the block and record the entry's tables name are started (as st01's Stg_entry_setup). MATCHING since m7-stagerule1 (F354) with the body of
- * its MATCHING st11 sibling func_8010011C, which reads D_800C1B61 again at each use; equivalence test (kept): src/pc/functest/st0a_Stg_entry_setup.c. */
+/* Sets the selected entry's rectangle and table words in scratchpad 0x40..0x53,
+ * enables the player entry, then starts its spawn list, block and controller.
+ * FUNCTIONAL: the extra table word is read at its store, without an early address.
+ * The fixture checks entry reloads and all five calls, including their snapshots. */
+#ifdef NON_MATCHING
 void Stg_entry_setup(void) {
     s32 off;
     s32 x, y, w, h;
     s32 entry;
-    u32 *extra;
 
     func_80022FD4(PS1_P(u32, D_8011499C[D_800C1B61[0]]));
     off = D_800C1B61[0] * 8;
@@ -84,15 +84,17 @@ void Stg_entry_setup(void) {
     off = STAGE_RECT_WORD(off);
     ((PL_WORK *)D_800B51B0)->f44E = 1;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
-    extra = &D_80114A14[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_80114A14[D_800C1B61[0]];
     func_8002EA50(PS1_P(void, D_801149C8[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
     func_800371A0((u8 *)&D_80114A40[D_80114AD8[entry] * 2], (u8 *)&D_80114A18[entry * 10]);
     func_8005DC10(0);
     func_801004E4();
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", Stg_entry_setup);
+#endif
 
 void func_8001DEE4(void);
 void func_8001E4C4(u8 *arg0, u8 *arg1);

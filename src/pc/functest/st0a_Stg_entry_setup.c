@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, scratchpad offsets and values derived by hand from the asm. */
-/* Equivalence test of `Stg_entry_setup(void)` of the st0a overlay (src/ovl/st0a/text.c, MATCHING again since m7-stagerule1; the C symbol of the PC build is st0a__Stg_entry_setup):
+/* Equivalence test of `Stg_entry_setup(void)` of the st0a overlay (src/ovl/st0a/text.c, FUNCTIONAL after m7-stagerule1-r2; the C symbol of the PC build is st0a__Stg_entry_setup):
  * the stage entry set-up. The asm, in its order (idx = the signed byte D_800C1B61, place = the signed byte D_800C356D, rows of the rect table at
  * 0x80164004 are 8 bytes: x, y, w, h, word):
  *   - func_80022FD4(the table at the word D_8011499C[idx]);

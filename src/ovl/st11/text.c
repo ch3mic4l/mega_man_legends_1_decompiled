@@ -72,11 +72,11 @@ void func_80100284(void);
  * rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list;
  * D_800B55FE is set to 1; then the spawn list (func_8002EA50), the block and record (func_800371A0), func_8005DC10(0) and the controller's next step func_80100284 follow.
  * The same function as st17's Stg_entry_setup (identical asm: tools/families.py). */
+#ifdef NON_MATCHING
 void func_8010011C(void) {
     s32 off;
     s32 x, y, w, h;
     s32 entry;
-    u32 *extra;
 
     func_80022FD4(PS1_P(u32, D_80109768[D_800C1B61[0]]));
     off = D_800C1B61[0] * 8;
@@ -93,15 +93,17 @@ void func_8010011C(void) {
     off = STAGE_RECT_WORD(off);
     D_800B55FE[0] = 1;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
-    extra = &D_80109820[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_80109820[D_800C1B61[0]];
     func_8002EA50(PS1_P(u8, D_801097BC[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
     func_800371A0((u8 *)&D_8010984C[D_801098E4[entry] * 8], &D_80109824[entry * 40]);
     func_8005DC10(0);
     func_80100284();
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_8010011C);
+#endif
 
 /* Calls func_8001DEE4(), then func_8001E4C4(&D_80109BB4, &D_80109BBC[D_800C1B62[0]]), and sets the
  * word D_800989FC to 0. */
