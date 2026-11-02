@@ -3161,9 +3161,10 @@ void func_8011EC1C(StgRec *obj) {
     }
 }
 
-/* Steps the animation state from the actor mode and frame counter.
- * Updates the animation subrecord, animation number and D_80137F84 frame-table selection.
- * D_80131B90/B94/B8C are frame tables; the modes' game meanings are unknown. */
+/* Per-frame animation script of a stage object, by mode (rec->state).
+ * f0D set: restart in mode f0E. First frame of a mode: animation number fAC, sequence f0C and the
+ * frame table D_80137F84 (one of D_80131B8C/B90/B94). Later frames: set or clear flag bits of the
+ * block at +0x500 when its frame counter f04 reaches fixed values. Mode meanings are unknown. */
 extern u32 D_80131B94[];
 
 void func_8011EFF8(StgRec *rec) {
