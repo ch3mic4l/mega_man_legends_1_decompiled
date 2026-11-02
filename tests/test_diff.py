@@ -383,6 +383,38 @@ def test_unreadable_linked_elf_is_a_by_name_verdict(scratch, capsys):
     assert "could not be read" in err
 
 
+def patch_section_offset(path, name, offset):
+    """Point section `name`'s contents at `offset` (past the end of the file: unreadable) in its section header."""
+    data = bytearray(path.read_bytes())
+    with open(path, "rb") as f:
+        elf = ELFFile(f)
+        index = next(i for i, s in enumerate(elf.iter_sections()) if s.name == name)
+        header = elf["e_shoff"] + index * elf["e_shentsize"]
+    data[header + 16:header + 20] = offset.to_bytes(4, "little")  # Elf32_Shdr.sh_offset
+    path.write_bytes(bytes(data))
+
+
+@pytest.mark.parametrize("damage,note", [
+    ("no-symtab", "no .symtab section"),
+    ("symtab", "could not be read"),
+    ("strtab", "could not be read"),
+])
+def test_linked_elf_without_a_readable_symbol_table_is_a_by_name_verdict(scratch, capsys, damage, note):
+    """A linked ELF whose headers read but whose symbol table is missing (renamed in the section-name table) or
+    whose symbol entries or symbol names can't be read: a tagged by-name verdict and the note, no traceback."""
+    scratch.elf = linked_elf_at(scratch, stale=False)
+    if damage == "no-symtab":
+        data = scratch.elf.read_bytes()
+        assert data.count(b".symtab\0") == 1
+        scratch.elf.write_bytes(data.replace(b".symtab\0", b".nosyms\0"))
+    else:
+        patch_section_offset(scratch.elf, "." + damage, 1 << 24)
+    os.utime(scratch.elf, (time.time(), time.time()))  # still newer than its source
+    rc, out, err = run(scratch, capsys, "f1")
+    assert rc == diff.MATCH and out.splitlines()[-1] == "diff: f1 (a) (by name): MATCH"
+    assert "could not be read" in err and note in err and "Traceback" not in err
+
+
 def test_trim_dump_stops_at_the_end_of_the_function():
     dump = "00000000 <f>:\n   0:\t03e00008 \tjr\tra\n   4:\t00000000 \tnop\n" \
            "\t\t\t4: R_MIPS_26\tx\n00000008 <g>:\n   8:\t00000000 \tnop\n"

@@ -301,11 +301,26 @@ def original_symbols(root, unit):
 
 
 def readable_elf(elf):
-    """True if the linked ELF's headers and symbol table can be read; a failure (a truncated or foreign file) is said
-    on stderr, and the caller compares by name instead of failing on it later."""
+    """True if the linked ELF has a symbol table whose every entry and name can be read, inside the file: the reads
+    tools/reloc_resolve.py `linked_names` makes later, done here under the guard. A failure (a truncated or foreign
+    file, no `.symtab`, symbol or string table contents past the end of the file, a name outside the string table) is
+    said on stderr, and the caller compares by name instead of failing later or resolving nothing under an untagged
+    verdict."""
     try:
         with open(elf, "rb") as f:
-            ELFFile(f).get_section_by_name(".symtab")
+            size = f.seek(0, 2)
+            symtab = ELFFile(f).get_section_by_name(".symtab")
+            if symtab is None:
+                raise ValueError("no .symtab section")
+            strtab = symtab.stringtable  # pyelftools reads past the end of the file as empty bytes, not an error
+            for sec in (symtab, strtab):
+                if sec["sh_offset"] + sec["sh_size"] > size:
+                    raise ValueError(f"section {sec.name or '?'} runs past the end of the file")
+            for s in symtab.iter_symbols():  # every entry parsed, every name read (all `linked_names` reads)
+                if s["st_name"] >= max(strtab["sh_size"], 1):
+                    raise ValueError(f"symbol name offset {s['st_name']:#x} is outside the string table")
+                if not isinstance(s.name, str):
+                    raise ValueError(f"symbol name at {s['st_name']:#x} is not a string")
     except Exception as e:  # noqa: BLE001  (pyelftools raises several kinds on a bad file)
         print(f"diff: note: {elf} could not be read ({e}): symbols are compared by name, not by address", file=sys.stderr)
         return False
