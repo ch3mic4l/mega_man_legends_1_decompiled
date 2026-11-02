@@ -1276,49 +1276,49 @@ void func_8010A5C4(StgRec *arg0) {
     arg0->f44 = 0x50;
 }
 
-#ifdef NON_MATCHING
-/* Actor update: when fA6 == 0 sets f382 = 0x20 and runs func_8010A02C; in f03 state 2 steps the colour fade of Stg_actor_fade_step; when fA7 == -1 leaves (f03 == 2: f09 = 8, else
- * back to f09 = 0 with the shape group reset). Proposed name Stg_actor_update_fade. */
+/* Per-frame update: runs func_8010A02C while fA6 == 0 (f382 = 0x20). In f03 state 2
+ * it packs the bytes +0x64..+0x66 into the 5:5:5 colour f15E and steps the
+ * fade (bit 15 set until +0x66 reaches 0x10). On fA7 == -1, state 2 sets
+ * f09 = 8 and state 0; others reset f09/f44, +0x382/+0x386 and fCA/fCB. */
 void func_8010A5F8(StgRec *rec) {
-    u8 *col = (u8 *)rec + 0x64;     /* PS1-layout */
-    u8 *grp = (u8 *)rec + 0x348;  /* PS1-layout */
+    StgBytes64 *fade = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
+    u8 *group = (u8 *)rec + 0x348; /* PS1-layout */
     u8 *flags = (u8 *)rec + 0xC4; /* PS1-layout */
+    u32 tint;
 
     if (rec->fA6 == 0) {
         rec->f382 = 0x20;
         func_8010A02C(rec);
     }
-    if (rec->f03 == 2) {
-        rec->f15E = (col[0] & 0x1F) | ((col[1] & 0x1F) << 5) | ((col[2] & 0x1F) << 10); /* PS1-layout */
-        col[2]++; /* PS1-layout */
-        rec->f15E = (s16)rec->f15E | (s16)0x8000;
-        if ((s8)col[2] >= 0x10) { /* PS1-layout */
-            rec->f15E &= 0x7FFF;
-            col[2] = 0x10; /* PS1-layout */
-            if ((s8)col[0] != 0x10) { /* PS1-layout */
-                col[0] = (s8)col[0] + 4; /* PS1-layout */
-                col[1] += 4; /* PS1-layout */
+    if (rec->f03 == 2) { /* f03 reread below, not cached: a local is 5 differing lines (formlint) */
+        rec->f15E = (fade->f0 & 0x1F) | ((fade->f1 & 0x1F) << 5) | ((fade->f2 & 0x1F) << 10); /* f0 reread below, not cached: a local is 35 differing lines, 340 -> 348 B (formlint) */
+        fade->f2++;
+        tint = rec->f15E | (-0x8000);
+        rec->f15E = tint;
+        if (fade->f2 >= 0x10) {
+            rec->f15E = tint & 0x7FFF;
+            fade->f2 = 0x10;
+            if (fade->f0 != 0x10) {
+                fade->f0 += 4;
+                fade->f1 += 4;
             }
         }
     }
     if (rec->fA7 == -1) {
-        if (rec->f03 == 2) {
-            rec->f09 = 8;
-            rec->state = 0;
-        } else {
+        if (rec->f03 != 2) {
             flags[6] &= 0xFD; /* PS1-layout */
             rec->f44 = 0x50;
             rec->f09 = 0;
-            *(s16 *)(grp + 0x3A) = 0x10; /* PS1-layout */
-            grp[0x3E] = 0x3C; /* PS1-layout */
+            *(s16 *)(group + 0x3A) = 0x10; /* PS1-layout */
+            group[0x3E] = 0x3C; /* PS1-layout */
             flags[6] |= 0x80; /* PS1-layout */
             flags[7] = 0; /* PS1-layout */
+        } else {
+            rec->f09 = 8;
+            rec->state = 0;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010A5F8);
-#endif
 
 extern u32 D_80115B98[];
 

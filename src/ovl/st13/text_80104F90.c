@@ -4886,30 +4886,31 @@ void func_8010DEC0(StgRec *arg0) {
     arg0->f44 = 0x50;
 }
 
-#ifdef NON_MATCHING
-/* Per-frame update: calls func_8010D928 while fA6 == 0; in state 2 packs the three 5-bit
- * fade bytes (+0x64..0x66) into f15E and steps them (+0x66 held at 0x10, +0x64/+0x65 by 4
- * once it is reached); when fA7 == -1 leaves: state 2 sets f09 = 8, else resets the walk.
- * 340 B vs 340 B, 15 lines off (load order of +0x64..+0x66; docs/hard-m7-stageasm18.md). */
+/* Per-frame update: runs func_8010D928 while fA6 == 0 (f382 = 0x20). In f03 state 2
+ * it packs the bytes +0x64..+0x66 into the 5:5:5 colour f15E and steps the
+ * fade (bit 15 set until +0x66 reaches 0x10). On fA7 == -1, state 2 sets
+ * f09 = 8 and state 0; others reset f09/f44, +0x382/+0x386 and fCA/fCB. */
 void func_8010DEF4(StgRec *rec) {
-    u8 *fade = (u8 *)rec + 0x64;   /* PS1-layout */
+    StgBytes64 *fade = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
     u8 *group = (u8 *)rec + 0x348; /* PS1-layout */
     u8 *flags = (u8 *)rec + 0xC4; /* PS1-layout */
+    u32 tint;
 
     if (rec->fA6 == 0) {
         rec->f382 = 0x20;
         func_8010D928(rec);
     }
-    if (rec->f03 == 2) {
-        rec->f15E = (fade[0] & 0x1F) | ((fade[1] & 0x1F) << 5) | ((fade[2] & 0x1F) << 10); /* PS1-layout */
-        fade[2]++; /* PS1-layout */
-        rec->f15E = (s16)rec->f15E | (s16)0x8000;
-        if ((s8)fade[2] >= 0x10) { /* PS1-layout */
-            rec->f15E &= 0x7FFF;
-            fade[2] = 0x10; /* PS1-layout */
-            if ((s8)fade[0] != 0x10) { /* PS1-layout */
-                fade[0] = (s8)fade[0] + 4; /* PS1-layout */
-                fade[1] += 4; /* PS1-layout */
+    if (rec->f03 == 2) { /* f03 reread below, not cached: a local is 5 differing lines (formlint) */
+        rec->f15E = (fade->f0 & 0x1F) | ((fade->f1 & 0x1F) << 5) | ((fade->f2 & 0x1F) << 10); /* f0 reread below, not cached: a local is 35 differing lines, 340 -> 348 B (formlint) */
+        fade->f2++;
+        tint = rec->f15E | (-0x8000);
+        rec->f15E = tint;
+        if (fade->f2 >= 0x10) {
+            rec->f15E = tint & 0x7FFF;
+            fade->f2 = 0x10;
+            if (fade->f0 != 0x10) {
+                fade->f0 += 4;
+                fade->f1 += 4;
             }
         }
     }
@@ -4928,9 +4929,6 @@ void func_8010DEF4(StgRec *rec) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010DEF4);
-#endif
 
 extern u32 D_801184E4[];
 
