@@ -52,7 +52,7 @@ whose record leaves no new angle.
 | 42 | st02 | `func_80100F88` | 332 | 10 (332 / 332 B, score 200; r4) | farmhits3, smallasm2, stageasm19, stageasm45, stageasm51, sw29, sweep88 | n | in |
 | 43 | st03 | `func_80100BF8` | 724 | 37 (728 / 724 B) | card-t9zx, pc-card-t9, pc-port, stageasm45 | y | in |
 | 44 | st02 | `func_80100524` | 360 | 10 (360 / 360 B, score 650; r4) | farmhits7, pc-card-t9, ptrorder, smallasm2, stageasm19, stageasm45, stageasm51,  | y | in |
-| 45 | st05 | `func_801139EC` | 1152 | 0 with device; plain 38 (1140 / 1152 B) | allocation locals + overlapping stores | y | in |
+| 45 | st05 | `func_801139EC` | 1152 | 0 with device; plain 38 (1140 / 1152 B); r5: MATCHING (no allocation locals; the f03 mask before f56 and the D_801380B8 store before D_80138080, both independent) | allocation locals + overlapping stores | y | done r5 |
 | 46 | st05 | `func_8011CC64` | 440 | 1 with device; plain 39 | early flag pointer + steering local (devsweep2); stageasm49 plain 39 | n | in (far) |
 | 47 | st06 | `func_80103438` | 728 | 47 (708 / 728 B) | farmhits17, stageasm27, stageasm39, stageasm41, stageasm47, stageasm48, stageasm | n | in |
 | 48 | st05 | `func_801188C0` | 784 | 52 (788 / 784 B) | stageasm3, stageasm30, stageasm33, stageasm49, stageasm53, sweep100, sweep97 | n | in |
