@@ -5624,20 +5624,20 @@ void func_80114C94(StgRec *arg0) {
     RotMatrixY((u32)arg0->f09 << 7, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
 }
 
-/* Effect handler: ages the record (f09 counts up, the countdown at +0x0A counts down) and frees it when the countdown
- * reaches 0. A kind-4 record (f03) grows with f09 (halfwords 0x18 and 0x28 = (f09 + 12) * 64); the colour word f40
- * fades with the countdown as a grey level. The fields go through `rec` itself: an `StgFx *` alias of it is 17 lines. */
+/* Effect step of the handler table D_8011BD50: f09 counts up, the countdown at +0x0A down; at 0 the record is freed.
+ * A kind-4 record (f03) grows with f09 (halfwords +0x18 and +0x28 = (f09 + 12) * 64); the colour word f40 fades
+ * as a grey of countdown << 3 (code 0x02). The fields go through `rec`: an `StgFx *` alias costs 17 lines. */
 void func_80114DAC(StgRec *rec) {
-    u32 age;
+    u32 countdown;
     s32 size;
 
     rec->f09++;
     rec->state--;
-    age = rec->state;
-    if (age == 0) {
+    countdown = rec->state;
+    if (countdown == 0) {
         func_80031988((u8 *)rec);
     } else {
-        u32 grey = age << 3; /* NEEDED: block initialiser; assigned just before the store it is 18 lines */
+        u32 grey = countdown << 3; /* NEEDED: block initialiser; assigned just before the store it is 18 lines */
 
         if (rec->f03 == 4) {
             size = (rec->f09 + 0xC) << 6;
