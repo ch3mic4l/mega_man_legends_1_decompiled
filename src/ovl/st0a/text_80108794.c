@@ -3341,10 +3341,10 @@ s32 func_8010E8A0(StgRecF440 *actor) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (((D_800B5226 != 0) && (D_800B5270 == (s32)PS1_A(actor))) || (func_80031DCC((VECTOR *)((u8 *)actor + 0x1C /* PS1-layout */), blk->facing, 0x400, (VECTOR *)&pl->fix, D_800B5206[0], 0x800) != 0)) {
-        blk->flags = (u16)(blk->flags & 0xFF7F);
+        blk->flags = blk->flags & 0xFF7F;
     } else {
-        blk->flags = (u16)(blk->flags | 0x80);
-        blk->turn = (u16)((blk->turn + 0x800) & 0xFFF);
+        blk->flags = blk->flags | 0x80;
+        blk->turn = (blk->turn + 0x800) & 0xFFF;
     }
     return 1;
 }

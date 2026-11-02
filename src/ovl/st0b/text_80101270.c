@@ -2896,7 +2896,7 @@ void func_80106278(StgRec *rec) {
     StgSpawnSeq *seq = &sub->seq;
     StgRec *spawned;
     StgRec *child;
-    u8 step;
+    u8 step; /* NEEDED: u8 width; u32 is 16 lines, 704 B; s32 13 lines, 724 B */
     s32 wait_left;
 
     step = seq->step;

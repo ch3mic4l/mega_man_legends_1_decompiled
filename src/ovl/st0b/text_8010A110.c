@@ -947,7 +947,7 @@ extern u32 D_80098844;
  * the state and f0B, raises pos.y by 0x100 (f20 follows) and sets f6E/fB0/fB2 from byte 8 of D_80098844[f02] times 4. */
 void func_8010B6D8(StgRec *rec, s32 *h) {
     u8 *grp = (u8 *)h;
-    s16 kind_x4;
+    s32 kind_x4;
 
     /* PS1-layout: grp is a group of s16/s32 fields (0x14..0x3C) with a record at 0x3C */
     *(u16 *)(grp + 0x14) = 0; /* PS1-layout */
@@ -955,6 +955,7 @@ void func_8010B6D8(StgRec *rec, s32 *h) {
     *(s16 *)(grp + 0x1A) = ((u16)rec->f56 + 0x800) & 0xFFF; /* PS1-layout */
     *(s16 *)(grp + 0x1E) = rec->f0C * 0x10; /* PS1-layout */
     *(s16 *)(grp + 0x1C) = rec->f0D * 0x64; /* PS1-layout */
+    /* NEEDED: f0E is read at each test; one cached read is 7 lines, 496 B */
     if (rec->f0E & 1) {
         *(u16 *)(grp + 0x14) |= 0x80; /* PS1-layout */
     } else if (rec->f0E & 2) {
@@ -1870,7 +1871,7 @@ extern u8 D_8011B454[];
  * and f15E, and sets f6E, fB0 and fB2 from byte 0xB of D_80098844[f02], times 16. */
 void func_8010D118(StgRec *rec, s32 *h) {
     u8 *grp = (u8 *)h;
-    s16 kind_x16;
+    s32 kind_x16;
 
     /* PS1-layout: grp is a group of s16/s32 fields (0x14..0x3C) with a record at 0x40 */
     *(s16 *)(grp + 0x14) = 2; /* PS1-layout */
