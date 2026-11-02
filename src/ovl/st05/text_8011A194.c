@@ -6501,14 +6501,14 @@ void func_80125D5C(StgRec *arg0) {
     arg0->f09 = 1;
 }
 
-s32 func_80125F34(StgRec *);
+s32 Stg_route_point_reached(StgRec *);
 extern u8 D_801322CC[];
 extern u8 D_801322CD[];
 extern u8 D_801322E4[];
 
 /* Adds f4C to f44, capped at 0x300. It then turns f56 toward a target point with func_80031BEC (angle f56, limit f64): the target's x and z are
  * D_801322CC and D_801322CD entries (indexed by the first byte of the 4-byte entry D_801322E4[state] times 2) shifted left by 8, and its y is pos.y.
- * f56 is kept to 12 bits. When func_80125F34 returns nonzero (as an s16) f09 becomes 2. */
+ * f56 is kept to 12 bits. When Stg_route_point_reached returns nonzero (as an s16) f09 becomes 2. */
 void func_80125D68(StgRec *arg0) {
     SVECTOR v;
     u8 *e;
@@ -6521,8 +6521,9 @@ void func_80125D68(StgRec *arg0) {
     v.vx = (u32)D_801322CC[*e * 2] << 8;
     v.vz = (u32)D_801322CD[*e * 2] << 8;
     v.vy = arg0->pos.y;
-    arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, &v, arg0->f56, arg0->f64)) & 0xFFF;
-    if ((s16)func_80125F34(arg0) != 0) {
+    arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, &v, arg0->f56, arg0->f64)) & 0xFFF;
+    /* The asm tests the result's low 16 bits (sll 16); without the cast, 2 differing lines (240 -> 236 B). */
+    if ((s16)Stg_route_point_reached(arg0) != 0) {
         arg0->f09 = 2;
     }
 }
@@ -6551,9 +6552,10 @@ void func_80125E58(StgRec *arg0) {
     }
 }
 
-/* Tests whether the object is within 0x200 on both horizontal axes of the
- * coordinate selected by its state from D_801322E4 and the coordinate tables. */
-s32 func_80125F34(StgRec *obj) {
+/* Returns 1 when the object is within 0x200 of its route point on both x and z:
+ * the point is the D_801322CC/D_801322CD byte pair (times 256) picked by the first
+ * byte of entry D_801322E4[state]. func_80125D68 then sets f09 to 2. */
+s32 Stg_route_point_reached(StgRec *obj) {
     u8 *entry;
     s32 x;
     s32 z;
@@ -6564,7 +6566,8 @@ s32 func_80125F34(StgRec *obj) {
 
     entry = D_801322E4 + obj->state * 4;
     /* The coordinates are signed 16-bit: the asm sign-extends each shifted
-     * byte (sll 24, sra 16); without the x cast, 13 differing lines. */
+     * byte (sll 24, sra 16); without the z cast 2 differing lines (136 -> 132 B),
+     * without the x cast 13. */
     z = (s16)(D_801322CD[*entry * 2] << 8);
     x = (s16)(D_801322CC[*entry * 2] << 8);
     px = obj->pos.x;
