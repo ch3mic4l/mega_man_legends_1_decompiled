@@ -6551,29 +6551,33 @@ void func_80125E58(StgRec *arg0) {
     }
 }
 
-#ifdef NON_MATCHING
 /* Tests whether the object is within 0x200 on both horizontal axes of the
  * coordinate selected by its state from D_801322E4 and the coordinate tables. */
 s32 func_80125F34(StgRec *obj) {
     u8 *entry;
-    s16 x;
-    s16 z;
+    s32 x;
+    s32 z;
     s32 dx;
     s32 dz;
+    s32 px;
+    s32 pz;
 
     entry = D_801322E4 + obj->state * 4;
-    z = (u32)D_801322CD[*entry * 2] << 8;
-    x = (u32)D_801322CC[*entry * 2] << 8;
-    dx = x - obj->pos.x;
-    dz = z - obj->pos.z;
-    if ((dx < 0 ? -dx : dx) < 0x200 && (dz < 0 ? -dz : dz) < 0x200) {
-        return 1;
+    /* The coordinates are signed 16-bit: the asm sign-extends each shifted
+     * byte (sll 24, sra 16); without the x cast, 13 differing lines. */
+    z = (s16)(D_801322CD[*entry * 2] << 8);
+    x = (s16)(D_801322CC[*entry * 2] << 8);
+    px = obj->pos.x;
+    pz = obj->pos.z;
+    dx = x - px;
+    if ((dx < 0 ? -dx : dx) < 0x200) {
+        dz = z - pz;
+        if ((dz < 0 ? -dz : dz) < 0x200) {
+            return 1;
+        }
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80125F34);
-#endif
 
 extern u32 D_801323CC[];
 
