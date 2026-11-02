@@ -148,28 +148,26 @@ void func_8002CA10(void *position, s32 flags8, s32 div64, s32 low12) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Not
- * matched: 12 differing lines (m7-swfix23; 35 with a record pointer and the +8 / +0xA halfwords through D_800ACE08 / D_800ACE0A): the
- * original loads +6 and masks it before it loads +8, cc1 the other way round (other declaration orders and types: 12 or worse); the
- * permuter cannot import this file (the asm-label view of D_800987D8 above). */
-/* Drains the queue: unpacks each record and hands it to func_8002CBDC, then empties the queue. */
+/* Drains the queue: unpacks each record and hands it to func_8002CBDC, then empties the queue. One local holds +6 and, once both
+ * values are taken from it, +8 (a local reused for a second value: user 2026-11-02, mainrule1 r1 Q1). */
 void func_8002CB18(void) {
     s32 i;
     s32 n = D_800987D8;
 
     for (i = 0; i < n; i++) {
-        s32 v = D_800ACE00[i].f6;
-        u32 w = D_800ACE00[i].f8;
+        u32 half;
+        s32 b;
+        s32 c;
 
-        D_800ACE00[i].f6 = w >> 14;
-        func_8002CBDC(&D_800ACE00[i], w & 0x3FFF, (v & 0xF000) >> 6, v & 0xFFF, D_800ACE00[i].fA);
+        half = D_800ACE00[i].f6;
+        b = (half & 0xF000) >> 6;
+        c = half & 0xFFF;
+        half = D_800ACE00[i].f8;
+        D_800ACE00[i].f6 = half >> 14;
+        func_8002CBDC(&D_800ACE00[i], half & 0x3FFF, b, c, D_800ACE00[i].fA);
     }
     D_800987D8 = 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002C794", func_8002CB18);
-#endif
 
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 
