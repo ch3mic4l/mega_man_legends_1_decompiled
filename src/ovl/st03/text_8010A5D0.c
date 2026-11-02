@@ -575,15 +575,15 @@ void func_8001F158(void);
 s32 func_8001A050(s32 id, StgPos *pos);
 
 /* Runs the player-bound dialogue sequence, advancing states after binding, countdown, turns and messages.
- * Copies positions for the turn helper, then updates the low 12 angle bits and starts animations.
+ * Turns toward the player (or a fixed rodata point), then updates the low 12 angle bits and starts animations.
  * Scene flag 0x1A releases the actor; every call ends with the common actor update. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: defined vector copies and unsigned turn arithmetic change the PS1 schedule. */
+/* FUNCTIONAL: 56 differing lines, 780/780 B; only the frame is left: the PS1 code keeps
+ * 16 unused bytes below the rodata vector (frame 0x30, vector at sp+0x20). */
 void func_8010AFC0(StgRec *actor) {
     SVECTOR target;
-    SVECTOR source;
     PL_WORK *player;
-    /* NEEDED: s32 is 72 differing lines, 828/780 B; s16 is 70, 828/780 B.
+    /* NEEDED: s32 is 58 differing lines; s16 is 56.
      * Both call results are tested after sll v0,16 at B074/B224: only the low halfword participates. */
     s16 turn_step;
 
@@ -603,9 +603,7 @@ void func_8010AFC0(StgRec *actor) {
         break;
     case 2:
         if (actor->state == 0) {
-            memcpy(&source, &actor->pos, sizeof(source));
-            memcpy(&target, &player->pos, sizeof(target));
-            turn_step = func_80031BEC(&source, &target, actor->f56, actor->f64);
+            turn_step = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
             actor->f56 = ((u16)actor->f56 + (u16)turn_step) & 0xFFF;
             if ((u16)turn_step == 0) {
                 actor->f08 = actor->f08 + 1;
@@ -670,8 +668,7 @@ void func_8010AFC0(StgRec *actor) {
         break;
     case 13:
         target = D_80100294;
-        memcpy(&source, &actor->pos, sizeof(source));
-        turn_step = func_80031BEC(&source, &target, actor->f56, actor->f64);
+        turn_step = func_80031BEC((SVECTOR *)&actor->pos, &target, actor->f56, actor->f64);
         actor->f56 = ((u16)actor->f56 + (u16)turn_step) & 0xFFF;
         if ((u16)turn_step == 0) {
             func_800322A8((u8 *)actor, 1, 0);
