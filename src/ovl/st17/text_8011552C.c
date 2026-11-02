@@ -380,7 +380,7 @@ void func_80115A24(StgFx *h) {
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
-void func_8005D844(s16, s16, s8);
+void func_8005D844(s16, s16, u8);
 extern u16 D_800C1B6E;
 extern s16 D_800C1B6C;
 extern u32 D_80098844;
