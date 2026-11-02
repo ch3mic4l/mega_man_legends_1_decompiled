@@ -7,7 +7,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-void st05__func_801139EC(StgRec *);
+void st05__Stg_init_actor_companion(StgRec *);
 #define REC 0x1a0000u
 #define CHILD 0x1b0000u
 #define OTHER 0x1b0200u
@@ -92,7 +92,7 @@ static void model(Image *w) {
     put16(r,0x354,0);put16(r,0x356,0);r[0x350]=0;put16(r,0x35a,0);put32(r,0x35c,320);put16(r,0x358,0);r[0x353]=0; /* PS1-layout */
     emit(w,FTG_22A8,REC,0,0);
 }
-void functest_st05_func_801139EC(void) {
+void functest_st05_Stg_init_actor_companion(void) {
     u8 *saved=malloc(PS1_RAM_SIZE),scratch=g_scratch[0];Image now;unsigned hi,i;static const s32 heights[]={-32768,0x12348000};
     FtGenHook *old_gen=ft_gen_hook;FtAlloc *old_alloc=ft_hook_func_80031518;FtFree *old_free=ft_hook_func_80031824;
     FT_CHECK(saved!=NULL);if(!saved)return;memcpy(saved,ps1ram,PS1_RAM_SIZE);ft_gen_hook=generic;ft_hook_func_80031518=allocate;ft_hook_func_80031824=release;
@@ -106,7 +106,7 @@ void functest_st05_func_801139EC(void) {
         memset(expected.child,0x37,sizeof expected.child);memset(expected.other,0x46,sizeof expected.other);memset(expected.global,0x5a,sizeof expected.global);
         expected.rec[2]=7;expected.rec[3]=kind+(mode<<5);expected.rec[12]=0xef;put16(expected.rec,0x180,0x8000);put16(expected.rec,0x182,0x7fff);put16(expected.rec,0x184,0xffff);
         expected.used=slot==16?0xffffffffu:~((1u<<31)>>slot);expected.scratch=0x27;put32(expected.global,0x84,(PS1_KSEG0_BASE + 0x000000u)+OTHER);height=heights[hi];write_image(&expected);model(&expected);cursor=0;
-        st05__func_801139EC((StgRec *)(ps1ram+REC));snapshot(&now);FT_CHECK(cursor==nevent);FT_CHECK(memcmp(&now,&expected,sizeof now)==0);
+        st05__Stg_init_actor_companion((StgRec *)(ps1ram+REC));snapshot(&now);FT_CHECK(cursor==nevent);FT_CHECK(memcmp(&now,&expected,sizeof now)==0);
     }
     ft_gen_hook=old_gen;ft_hook_func_80031518=old_alloc;ft_hook_func_80031824=old_free;memcpy(ps1ram,saved,PS1_RAM_SIZE);g_scratch[0]=scratch;free(saved);
 }

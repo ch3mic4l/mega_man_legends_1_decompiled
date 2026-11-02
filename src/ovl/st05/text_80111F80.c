@@ -1077,7 +1077,7 @@ void func_8011366C(StgRec *obj) {
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
 typedef struct {
-    u16 flags;      /* 0x00: bit 3 = queue the shadow, bit 8 = turn the other way; bit 9 = no table entry (set-up by func_801139EC) */
+    u16 flags;      /* 0x00: bit 3 = queue the shadow, bit 8 = turn the other way; bit 9 = no table entry (set-up by Stg_init_actor_companion) */
     u16 f2;         /* 0x02 */
     u16 f4;         /* 0x04 */
     u16 f6;         /* 0x06 */
@@ -1087,7 +1087,7 @@ typedef struct {
     u32 f14;        /* 0x14 */
     u32 f18;        /* 0x18 */
     u8 pad1C[0x18];
-    u32 comp;       /* 0x34, address of the companion object made by the set-up func_801139EC (PS1_P) */
+    u32 comp;       /* 0x34, address of the companion object made by the set-up Stg_init_actor_companion (PS1_P) */
     u32 f38;        /* 0x38, address of a 0x14-byte table entry */
     u32 f3C;        /* 0x3C, address of a 0x14-byte table entry */
     u16 f40;        /* 0x40 */
@@ -1172,7 +1172,7 @@ extern u32 D_80138020;
 /* Initializes the actor and companion from its kind/mode bits and table rows.
  * Records both objects, copies the source position and starts animation zero.
  * Kind 2 may allocate an extra child; companion allocation failure releases it. */
-void func_801139EC(StgRec *obj) {
+void Stg_init_actor_companion(StgRec *obj) {
     St05Rec308 *sub = (St05Rec308 *)((u8 *)obj + 0x308); /* PS1-layout */
 
     if (obj->f03 & 0x20) {
