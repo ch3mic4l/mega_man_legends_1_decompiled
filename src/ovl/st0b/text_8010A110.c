@@ -4554,8 +4554,9 @@ void func_80112CA8(ObjHdr *h) {
 }
 
 extern u8 D_8011BC40[0xC];
-extern u8 D_8011BC4C[];
-extern u8 D_8011BC4D[];
+typedef struct { u8 u, v; } StgUvPair; /* a texture-page (u, v) corner */
+STATIC_ASSERT(sizeof(StgUvPair) == 2, stguvpair_size);
+extern StgUvPair D_8011BC4C[]; /* (u, v) pairs; splat labels the v of entry 0 as D_8011BC4D */
 
 /* Initialisation: sets f78 and the words f88 and f8C, sets bit 1 of f00, copies pos into the five-entry position trail (+0xCC to +0xEC),
  * sets f44 and f48 from -rsin/-rcos of f56 times 5 >> 1 (f46 and f4C..f50 to 0), the state to 0 and f0B to 0xB4, increments f08 and calls
@@ -4586,8 +4587,8 @@ void func_80112D10(StgRec *rec) {
     *(StgPos *)((u8 *)rec + 0xDC) = *(StgPos *)((u8 *)rec + 0xD4); /* PS1-layout */
     *(StgPos *)((u8 *)rec + 0xE4) = *(StgPos *)((u8 *)rec + 0xDC); /* PS1-layout */
     *(StgPos *)((u8 *)rec + 0xEC) = *(StgPos *)((u8 *)rec + 0xE4); /* PS1-layout */
-    ((u8 *)&p90->w)[0] = D_8011BC4C[0]; /* PS1-layout */
-    ((u8 *)&p90->w)[1] = D_8011BC4D[0]; /* PS1-layout; stored before f98 to keep the original scheduling */
+    ((u8 *)&p90->w)[0] = D_8011BC4C[0].u; /* PS1-layout */
+    ((u8 *)&p90->w)[1] = D_8011BC4C[0].v; /* PS1-layout; stored before f98 to keep the original scheduling */
     *(u16 *)&rec->f98 = 0x64; /* PS1-layout */
     rec->f44 = (u32)(-rsin(rec->f56) * 5) >> 1;
     rec->f46 = 0;
@@ -4705,7 +4706,7 @@ void func_8011325C(StgRec *arg0) {
 }
 
 /* Fills five packets taken from func_8002D464, one per entry i = 0..4: fixed word +0x04 0x2E808080 and +0x18 0x64, the words at obj + 0xCC + 8*i and
- * +0xD0 + 8*i copied to +0x08 and +0x10, and the coordinate pair (u, v) = (D_8011BC4C[2*i + 2], D_8011BC4D[2*i + 2]) packed as u/v and u+0x1F/v+0x1F into
+ * +0xD0 + 8*i copied to +0x08 and +0x10, and the coordinate pair (u, v) = D_8011BC4C[i + 1] packed as u/v and u+0x1F/v+0x1F into
  * +0x0C, +0x14, +0x1C and +0x24 (a textured quad whose corners are 0x1F apart; word +0x20 is left alone). */
 #ifdef NON_MATCHING
 typedef struct { u32 xy0, xy1; } StgQuadSource;
@@ -4714,8 +4715,8 @@ void func_80113324(StgRec *arg0) {
     u32 *packet; s32 count; s32 next; u32 u; u32 v; u32 right; u32 bottom;
     for (count = 0; count < 5; count++) {
         next = count + 1;
-        u = D_8011BC4C[next * 2];
-        v = D_8011BC4D[next * 2];
+        u = D_8011BC4C[next].u;
+        v = D_8011BC4C[next].v;
         packet = (u32 *)func_8002D464();
         packet[1] = 0x2E808080;
         packet[2] = ((StgQuadSource *)((u8 *)arg0 + 0xCC))[count].xy0; /* PS1-layout: five two-word entries from record offset 0xCC, stride 8 */
