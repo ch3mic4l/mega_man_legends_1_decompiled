@@ -66,6 +66,9 @@ st = json.load(open(sp)) if os.path.exists(sp) else {{"jobs": [], "calls": [], "
 cfg = json.load(open(cp))
 def save():
     json.dump(st, open(sp, "w"))
+NODES = """NODE     CPU            AVX2  DATA  MODE   USERS  ORDER  FREE CPU  FREE MEM  RUNNING
+big-box  Ryzen 9 5900X  yes   ok    nfs    all    1      20/24     50G       0
+"""
 a = sys.argv[1:]
 st["calls"].append({{"argv": a, "cwd": os.getcwd()}})
 cmd = a[0]
@@ -111,6 +114,8 @@ if cmd == "map":
             job.update(state="failed", active=False, reason="exit code 3", exit=3)
         elif cfg.get("hold"):
             job.update(state="running")
+        elif cfg.get("queue"):
+            pass                        # the farm is full: the job stays queued until it is cancelled
         else:
             env = dict(os.environ, FARM_NODE="fake-node", FARM_CPUS="1")
             run_cwd = os.getcwd()
@@ -152,6 +157,12 @@ elif cmd == "wait":
         sys.exit(124)
     save()
     sys.exit(0 if all(x["state"] == "done" for x in jobs) else 1)
+elif cmd == "nodes":
+    save()
+    if cfg.get("nodes_rc"):
+        print("farm: cannot read the nodes", file=sys.stderr)
+        sys.exit(cfg["nodes_rc"])
+    print(cfg.get("nodes", NODES))
 elif cmd == "cancel":
     target = a[-1]
     st["cancels"].append(target)
@@ -929,3 +940,231 @@ def test_a_batch_the_farm_has_no_record_of_is_resubmitted_once_then_an_error(env
     assert keys[0].endswith("-a1") and keys[1].endswith("-a2") and keys[0][:-3] == keys[1][:-3]
     cap = capsys.readouterr()
     assert "no result for" in cap.err and "pc-functest FARM" not in cap.out
+
+
+# ---- m7-farmfirst1: --quick (functest_par's selection) and --local-if-full (the farm is full: the same functions here) ----
+
+def quick_select(monkeypatch, changed=(), why=""):
+    """functest_select with git replaced (as in test_functest_par.py): `changed` is what git would report, `why` what the selector says when everything must run."""
+    monkeypatch.setattr(ff.fp.functest_select, "default_base", lambda root: "0123456789abcdef")
+    monkeypatch.setattr(ff.fp.functest_select, "changed_files", lambda root, ref: list(changed))
+    monkeypatch.setattr(ff.fp.functest_select, "changed_tests", lambda root, names, ch: ({c for c in ch if c in names}, [], why))
+
+
+QUICK_RE = re.compile(r"^pc-functest FARM QUICK: PASS \((\d+) checks, (\d+) of 6 functions; (\d+) skipped, full run: make pc-test-farm; "
+                      r"(\d+) job\(s\), \d+ s wall, peak \d+ MB\)$")
+
+
+def test_quick_runs_the_selection_and_says_the_skipped_count_on_the_last_line(env, capsys, monkeypatch):
+    quick_select(monkeypatch, changed=["f_c"])
+    (env.work / "functest-times.json").write_text(json.dumps({"f_a": 1.0, "f_b": 300.0, "f_c": 300.0, "f_d": 1.0, "f_e": 99.0, "f_f": 2.0}))
+    assert env.run("--quick") == 0
+    cap = capsys.readouterr()
+    line = cap.out.strip().splitlines()[-1]
+    m = QUICK_RE.match(line)
+    assert m, line
+    assert int(m.group(2)) == 4 and int(m.group(3)) == 2                 # f_b and f_e skipped; f_c is slow but changed
+    assert "functest_farm: --quick:" in cap.err and "f_b 300s" in cap.err and "selected as changed: f_c" in cap.err
+    sent = {x["argv"][-1] for x in env.st()["jobs"]}
+    ran = set(json.loads((env.work / "functest-farm-times.json").read_text()))
+    assert ran == {"f_a", "f_c", "f_d", "f_f"} and len(sent) >= 1
+    assert runs_left(env) == []
+
+
+def test_quick_merges_the_farm_times_and_results(env, capsys, monkeypatch):
+    (env.work / "functest-farm-times.json").write_text(json.dumps({"f_b": 300.0, "old": 5.0}))
+    (env.work / "functest-farm-results.json").write_text(json.dumps({"f_b": [True, 4], "old": [True, 1]}))
+    (env.work / "functest-times.json").write_text(json.dumps({"f_b": 300.0}))
+    quick_select(monkeypatch)
+    assert env.run("--quick") == 0
+    t = json.loads((env.work / "functest-farm-times.json").read_text())
+    assert t["f_b"] == 300.0 and t["old"] == 5.0 and {"f_a", "f_c", "f_d", "f_e", "f_f"} <= t.keys()
+    r = json.loads((env.work / "functest-farm-results.json").read_text())
+    assert r["old"] == [True, 1] and r["f_a"] == [True, 4]
+
+
+def test_quick_slow_over_and_the_san_full_run_name(env, capsys, monkeypatch):
+    quick_select(monkeypatch)
+    (env.work / "functest-times.json").write_text(json.dumps({"f_a": 1.0, "f_b": 0.2}))
+    assert env.run("--quick", "--slow-over", "0.5", san=True) == 0
+    line = last_line(capsys)
+    assert line.startswith("pc-functest FARM QUICK: PASS (") and "5 of 6 functions; 1 skipped, full run: make pc-san-test-farm; " in line
+
+
+def test_quick_with_everything_skipped_submits_nothing(env, capsys, monkeypatch):
+    quick_select(monkeypatch)
+    (env.work / "functest-times.json").write_text(json.dumps({n: 500.0 for n in ["f_a", "f_b", "f_c", "f_d", "f_e", "f_f"]}))
+    assert env.run("--quick") == 0
+    assert last_line(capsys) == ("pc-functest FARM QUICK: PASS (0 checks, 0 of 6 functions; 6 skipped, full run: make pc-test-farm; nothing to run)")
+    assert env.calls("map") == []
+
+
+def test_quick_when_the_selector_cannot_tell_runs_everything(env, capsys, monkeypatch):
+    quick_select(monkeypatch, changed=["include/x.h"], why="include/x.h is shared code")
+    (env.work / "functest-times.json").write_text(json.dumps({"f_a": 999.0}))
+    assert env.run("--quick") == 0
+    line = last_line(capsys)
+    assert "6 of 6 functions; 0 skipped, all run because include/x.h is shared code, full run: make pc-test-farm; " in line
+
+
+@pytest.mark.parametrize("opts", [["--since", "HEAD"], ["--slow-over", "5"], ["--full-wait", "10"], ["--quick", "--slow-over", "-1"],
+                                  ["--local-if-full", "--full-wait", "-1"]])
+def test_option_pairs_and_negatives_are_usage_errors(env, capsys, opts):
+    with pytest.raises(SystemExit) as e:
+        env.run(*opts)
+    assert e.value.code == 2
+
+
+NODES_REAL = """NODE         CPU                      AVX2  DATA  MODE   USERS        ORDER  FREE CPU  FREE MEM  RUNNING
+big-box      AMD Ryzen 9 5900X        yes   ok    nfs    all          1      3/24      40G       5
+chris-box    AMD Ryzen 9 5900XT       yes   ok    local  chris        2      20/24     50G       0
+white-box    Intel i7-8700            yes   ok    nfs    all          3      2/12      20G       1
+dl360        Intel Xeon E5-2690       no    ok    nfs    all          4      16/16     60G       0
+aramis-farm  AMD EPYC                 yes   ok    nfs    chris,paul   5      8/16      30G       0
+other-box    AMD Ryzen 5              yes   ok    nfs    paul         6      12/12     10G       0
+
+2 jobs running, 0 queued
+"""
+
+
+def as_fake(table):
+    """The table for the fixture's user (remote fake@host): `chris` becomes `fake`, padded so that the columns stay where the header says."""
+    return re.sub(r"chris(\S*)", lambda m: ("fake" + m.group(1)).ljust(len(m.group(0))), table)
+
+
+def with_free(table, free):
+    """The table with the FREE CPU of the named nodes replaced, padded to the column's width."""
+    head, *rows = table.split("\n")
+    at, end = head.index("FREE CPU"), head.index("FREE MEM")
+    out = [head]
+    for r in rows:
+        name = r.split(" ", 1)[0]
+        out.append(r[:at] + free[name].ljust(end - at) + r[end:] if name in free else r)
+    return "\n".join(out)
+
+
+def test_parse_nodes_reads_the_table_and_stops_at_the_prose():
+    rows = ff.parse_nodes(NODES_REAL)
+    assert [r["NODE"] for r in rows] == ["big-box", "chris-box", "white-box", "dl360", "aramis-farm", "other-box"]
+    assert rows[0]["CPU"] == "AMD Ryzen 9 5900X" and rows[4]["USERS"] == "chris,paul" and rows[3]["AVX2"] == "no" and rows[1]["FREE CPU"] == "20/24"
+    for bad in ("", "no table here\n", NODES_REAL.splitlines()[0] + "\n"):
+        with pytest.raises(ValueError):
+            ff.parse_nodes(bad)
+
+
+@pytest.mark.parametrize("where, avx2, free, nodes", [
+    ("nfs", False, 3 + 2 + 16 + 8, ["big-box", "white-box", "dl360", "aramis-farm"]),          # chris-box is local-only, other-box is not chris's
+    ("nfs", True, 3 + 2 + 8, ["big-box", "white-box", "aramis-farm"]),                         # dl360 has no AVX2
+    ("any", False, 3 + 20 + 2 + 16 + 8, ["big-box", "chris-box", "white-box", "dl360", "aramis-farm"]),
+    ("local", False, 20, ["chris-box"]),
+])
+def test_free_cpus_counts_the_nodes_that_take_the_user(where, avx2, free, nodes):
+    assert ff.free_cpus(ff.parse_nodes(NODES_REAL), "chris", where, avx2, "chris-box") == (free, nodes)
+
+
+LOCAL_RE = re.compile(r"^pc-functest LOCAL: PASS \((\d+) checks, 6 function\(s\)\)$")
+
+
+def assert_ran_locally(env, capsys, why):
+    cap = capsys.readouterr()
+    assert re.search(r"^functest_farm: farm full \(.*" + re.escape(why) + r".*\), running locally -j \d+$", cap.err, re.M), cap.err
+    line = cap.out.strip().splitlines()[-1]
+    assert LOCAL_RE.match(line), line
+    assert runs_left(env) == []
+    assert not any(x["active"] for x in env.st()["jobs"])                # nothing of this run is left on the farm
+    return cap
+
+
+def test_forced_full_runs_locally_without_submitting(env, capsys, monkeypatch):
+    monkeypatch.setenv("FUNCTEST_FARM_FORCE_FULL", "1")
+    assert env.run("--local-if-full") == 0
+    assert_ran_locally(env, capsys, "FUNCTEST_FARM_FORCE_FULL=1")
+    assert env.calls("map") == [] and env.calls("nodes") == []
+
+
+def test_too_few_free_cpus_runs_locally(env, capsys):
+    env.cfg(nodes=with_free(as_fake(NODES_REAL), {"big-box": "0/24", "white-box": "1/12", "dl360": "0/16", "aramis-farm": "2/16"}))
+    assert env.run("--local-if-full") == 0
+    assert_ran_locally(env, capsys, "3 free CPU(s) on big-box, white-box, dl360, aramis-farm for --where nfs")
+    assert env.calls("map") == []
+
+
+def test_enough_free_cpus_runs_on_the_farm(env, capsys):
+    env.cfg(nodes=as_fake(NODES_REAL))         # the fixture's remote is fake@host
+    assert env.run("--local-if-full") == 0
+    cap = capsys.readouterr()
+    assert PASS_RE.match(cap.out.strip().splitlines()[-1]) and "farm full" not in cap.err and "capacity: 29 free CPU(s)" in cap.err
+    assert len(env.calls("nodes")) == 1
+
+
+def test_queued_jobs_are_cancelled_and_run_locally(env, capsys):
+    env.cfg(queue=True)
+    assert env.run("--local-if-full", "--full-wait", "0.2") == 0
+    assert_ran_locally(env, capsys, "still queued after 0.2 s")
+    jobs = env.st()["jobs"]
+    assert jobs and all(x["state"] == "cancelled" for x in jobs)
+    assert sorted(env.st()["cancels"]) == sorted(x["id"] for x in jobs)   # only this run's own job ids, never --all
+
+
+def test_quick_runs_locally_with_the_local_quick_label(env, capsys, monkeypatch):
+    quick_select(monkeypatch)
+    monkeypatch.setenv("FUNCTEST_FARM_FORCE_FULL", "1")
+    (env.work / "functest-times.json").write_text(json.dumps({"f_a": 500.0}))
+    assert env.run("--quick", "--local-if-full") == 0
+    line = last_line(capsys)
+    assert re.match(r"^pc-functest LOCAL QUICK: PASS \(\d+ checks, 5 of 6 functions; 1 skipped, full run: make pc-test-farm\)$", line), line
+
+
+def test_a_local_failure_fails(env, capsys, monkeypatch):
+    monkeypatch.setenv("FUNCTEST_FARM_FORCE_FULL", "1")
+    env.cfg(behaviour={"f_b": "fail"})
+    assert env.run("--local-if-full") == 1
+    assert last_line(capsys).startswith("pc-functest LOCAL: FAIL (")
+
+
+def test_unreadable_nodes_is_a_farm_error_not_a_local_run(env, capsys):
+    env.cfg(nodes_rc=3)
+    assert env.run("--local-if-full") == 2
+    cap = capsys.readouterr()
+    assert "`farm nodes` failed (exit 3)" in cap.err and "running locally" not in cap.err and "pc-functest" not in cap.out
+    env.cfg(nodes_rc=0, nodes="garbage\n")
+    assert env.run("--local-if-full") == 2
+    assert "unreadable table" in capsys.readouterr().err
+
+
+def test_an_unreachable_farm_keeps_exit_2(env, capsys):
+    env.cfg(fail_cmd=["fake@host", "farm"])
+    assert env.run("--local-if-full") == 2
+    cap = capsys.readouterr()
+    assert "running locally" not in cap.err and "LOCAL" not in cap.out
+
+
+def test_without_local_if_full_the_farm_is_not_asked_for_nodes(env, capsys):
+    assert env.run() == 0
+    assert env.calls("nodes") == []
+
+
+def test_san_test_accepts_the_local_verdict():
+    import importlib
+    sys.path.insert(0, str(ROOT / "tools/pc"))
+    st_ = importlib.import_module("san_test")
+    src = (ROOT / "tools/pc/san_test.py").read_text()
+    assert "--functest-local-if-full" in src
+    pat = re.search(r'r"(pc-functest \(\?:FARM\|LOCAL\)[^"]*)"', src).group(1)
+    for ok in ("pc-functest FARM: PASS (1 checks", "pc-functest LOCAL: PASS (1 checks", "pc-functest LOCAL QUICK: PASS (1"):
+        assert re.search(pat, ok)
+    assert not re.search(pat, "pc-functest LOCAL: FAIL (1 of 2")
+    assert st_ is not None
+
+
+def test_parse_nodes_reads_the_live_layout_where_prose_follows_without_a_blank_line():
+    live = ("NODE            CPU                AVX2  DATA  MODE   USERS      ORDER        FREE CPU   FREE MEM   RUNNING\n"
+            "big-box         Ryzen 9 7950X3D    yes   ro    nfs    all        first        8/16       5.0G/6.0G  1 job(s)\n"
+            "chris-box       AMD Ryzen 9 3900X  yes   ro    local  chris      first        22/22      58G/58G    0 job(s)\n"
+            "aramis-farm     2x Xeon E5-2660 (V no    ro    nfs    chris,paul after 40s    18/18      26G/26G    0 job(s)\n"
+            "jobs go to the fastest machine with room; slower machines take a job once it has waited their delay\n")
+    rows = ff.parse_nodes(live)
+    assert [r["NODE"] for r in rows] == ["big-box", "chris-box", "aramis-farm"] and rows[2]["USERS"] == "chris,paul" and rows[2]["ORDER"] == "after 40s"
+    assert ff.free_cpus(rows, "chris", "nfs", False, "chris-box") == (26, ["big-box", "aramis-farm"])
+    assert ff.free_cpus(rows, "paul", "nfs", False, "chris-box") == (26, ["big-box", "aramis-farm"])
+    assert ff.free_cpus(rows, "chris", "nfs", True, "chris-box") == (8, ["big-box"])
