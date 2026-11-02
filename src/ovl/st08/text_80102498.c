@@ -1941,16 +1941,24 @@ s32 func_8001A050(s32 id, StgPos *pos);
  * word at +0x350, play sound 0x160, count the event in D_800C4C58, spawn a pool
  * record (kind 0x21), set a velocity along the bearing to the player and advance
  * f09; otherwise slide pos.x down by 0x14 to 0. Then collision, animation, draw. */
+/* The hit block at +0x348 (PS1-layout: offsets from 0x348): func_80105B9C takes its address, has func_800341BC fill the hit mask
+ * at +8 and clears it after; Stg_react_or_slide_actor tests that mask through the same pointer before passing it on. */
+typedef struct {
+    u8 pad0[0x8];
+    u32 hits;       /* 0x08 (StgRec f350) */
+} StgSubHit;
+PS1_LAYOUT(StgSubHit, 0xC);
+
 void Stg_react_or_slide_actor(StgRec *rec) {
     s32 heading;
     u8 *child;
     s32 *count;
-    StgRec *tail = (StgRec *)((u8 *)rec + 0x348); /* PS1-layout */
+    StgSubHit *hit = (StgSubHit *)((u8 *)rec + 0x348); /* PS1-layout */
 
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    if (*(u32 *)((u8 *)rec + 0x350) & 0x20000000) { /* PS1-layout */
+    if (hit->hits & 0x20000000) {
         func_8001A050(0x160, &rec->pos);
         count = &D_800C4C58;
         *count = (s32)((u32)*count + 1u); /* add modulo 32 bits as the MIPS addiu does */
@@ -1975,7 +1983,7 @@ void Stg_react_or_slide_actor(StgRec *rec) {
     ((StgMove *)rec)->fix.x = (u32)(s32)rec->pos.x << 0x10;
     ((StgMove *)rec)->fix.z = (u32)(s32)rec->pos.z << 0x10; /* z before y (Q3); in x, y, z order 4 lines differ (score 20) */
     ((StgMove *)rec)->fix.y = (u32)(s32)rec->pos.y << 0x10;
-    func_80105B9C(rec, tail);
+    func_80105B9C(rec, (StgRec *)hit);
     func_80032488(rec);
     func_8002C8CC((u8 *)rec, 0x28, 0x200, 0);
 }
