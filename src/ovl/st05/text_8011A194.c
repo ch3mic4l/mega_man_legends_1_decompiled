@@ -1138,6 +1138,7 @@ void func_8011B0B4(StgRec *obj) {
         obj->state = counter;
         obj->fAD = 0;
         obj->f46 = 0;
+        /* field order: no moved statement reads a field another writes (reorder allowed, ruling 2026-11-02) */
         obj->f1C = (u32)(s32)obj->pos.x << 16;
         obj->f20 = (u32)(s32)obj->pos.y << 16;
         obj->f24 = (u32)(s32)obj->pos.z << 16;
