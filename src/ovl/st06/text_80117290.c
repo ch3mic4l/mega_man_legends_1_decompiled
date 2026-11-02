@@ -3235,7 +3235,7 @@ void func_8011EEBC(StgRec *arg0, void *opaque) {
     s32 vec[4];
     s16 off[4];
     s32 a;
-    s32 r;
+    s16 r;
     StgFx *fx;
     u32 hit = arg1->hit;
 
@@ -3271,14 +3271,14 @@ void func_8011EEBC(StgRec *arg0, void *opaque) {
                 Offset_rotate_y(vec, arg0->f56, -0x2000, 0, 0);
                 func_80030150(vec, off);
                 if (!(r & 1)) {
-                    off[0] = off[0] + (((u32)r >> 2) & 0xF);
+                    off[0] = off[0] + ((r >> 2) & 0xF);
                 } else {
-                    off[0] = off[0] - (((u32)r >> 2) & 0xF);
+                    off[0] = off[0] - ((r >> 2) & 0xF);
                 }
-                off[2] = off[2] + (((u32)r >> 6) & 0xF);
+                off[2] = off[2] + ((r >> 6) & 0xF);
                 fx->f38.x = arg0->pos.x + off[0];
                 fx->f38.z = arg0->pos.z + off[2];
-                fx->f38.y = arg0->pos.y + (((u32)r >> 8) & 0xF);
+                fx->f38.y = arg0->pos.y + (((u16)r >> 8) & 0xF);
             }
         }
         arg0->f0C++;
