@@ -1939,30 +1939,40 @@ void func_80103418(StgRec *arg0, s32 arg1) {
 }
 
 #ifdef NON_MATCHING
-/* The twin of func_80102ADC over cursors D_8010A610 and D_8010A618 (id call 0x33, 0x37, 5). FUNCTIONAL: 69 lines / 396 B vs the 360 B original with the
- * cursors volatile (47 lines / 336 B without, which shifts three siblings); docs/hard-m7-stageasm19.md. */
+/* The twin of func_80102ADC over cursors D_8010A610 and D_8010A618 (id call 0x33, 0x37, 5), in its form. FUNCTIONAL: 39 lines, 356 B vs
+ * the 360 B original; the rest needs the counter's address held early (the refused `&counter` device); docs/hard-m7-stagesingle1.md. */
 void func_8010348C(StgRec *a) {
-    s32 n = PS1_P_LOW(StgSeqEnt, D_8010A610)->ticks;
-    if (n <= 0) {
+    StgSeqEnt *p;
+    u32 c;
+    s16 d;
+    u16 n;
+    d = PS1_P_LOW(StgSeqEnt, D_8010A610)->ticks;
+    if (d <= 0) {
         D_8010A614 = 0;
-        D_8010A610 += n * 4;
+        D_8010A610 += d * 4;
     }
-    D_8010A614++;
-    if ((s16)D_8010A614 == PS1_P_LOW(StgSeqEnt, D_8010A610)->ticks) {
-        D_8010A610 += 4;
+    n = D_8010A614 + 1;
+    D_8010A614 = n;
+    c = D_8010A610;
+    p = PS1_P_LOW(StgSeqEnt, c);
+    if ((s16)n == p->ticks) {
+        D_8010A610 = c + 4;
         D_8010A614 = 0;
-        func_8002D320(a->f88, 0x110010, func_8002D404(PS1_P_LOW(StgSeqEnt, D_8010A610)->id, 0x33, 0x37, 5));
+        func_8002D320(a->f88, 0x110010, func_8002D404(p[1].id, 0x33, 0x37, 5));
     }
-    n = PS1_P_LOW(StgSeqEnt, D_8010A618)->ticks;
-    if (n <= 0) {
+    d = PS1_P_LOW(StgSeqEnt, D_8010A618)->ticks;
+    if (d <= 0) {
         D_8010A61C = 0;
-        D_8010A618 += n * 4;
+        D_8010A618 += d * 4;
     }
-    D_8010A61C++;
-    if ((s16)D_8010A61C == PS1_P_LOW(StgSeqEnt, D_8010A618)->ticks) {
-        D_8010A618 += 4;
+    n = D_8010A61C + 1;
+    D_8010A61C = n;
+    c = D_8010A618;
+    p = PS1_P_LOW(StgSeqEnt, c);
+    if ((s16)n == p->ticks) {
+        D_8010A618 = c + 4;
         D_8010A61C = 0;
-        func_8002D320(a->f88, 0x130012, func_8002D404(PS1_P_LOW(StgSeqEnt, D_8010A618)->id, 0x33, 0x37, 5));
+        func_8002D320(a->f88, 0x130012, func_8002D404(p[1].id, 0x33, 0x37, 5));
     }
 }
 #else
