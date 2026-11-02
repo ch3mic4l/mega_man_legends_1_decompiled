@@ -773,29 +773,17 @@ extern s16 D_8011BCF8[];
  * D_8011BCF0) to D_80122A88 and registers it as a near object (func_800341BC) with the angle D_8011BCF8. */
 void func_8010A884(StgRec *obj) {
     u32 i;
-    u8 *slot;
     u32 off;
-    u8 *entry;
-    u8 *slot0;
-    u8 *entry0;
 
-    entry0 = D_80122AC8;
-    entry = entry0;
-    slot0 = D_80122A88;
-    slot = slot0;
-    off = 0;
-    for (i = 0; i < 8; i++) {
-        *(u32 *)(D_80122AC8 + off) = 0;
-        *(SVECTOR *)slot = *(SVECTOR *)((u8 *)obj + 0x180 + D_8011BCF0[i] * 8); /* PS1-layout */
+    /* The clear walks its own byte offset (17 lines); indexing it by i * 8 folds it into the entry pointer (47, 308 B) */
+    for (i = 0, off = 0; i < 8; i++, off += 8) {
+        *(u32 *)(D_80122AC8 + off) = 0; /* PS1-layout */
+        *(SVECTOR *)&D_80122A88[i * 8] = *(SVECTOR *)((u8 *)obj + 0x180 + D_8011BCF0[i] * 8); /* PS1-layout */
         if (i == 0) {
-            func_800341BC(slot0, D_8011BCF8[0], 0, 0x8000, ((u8 *)obj)[1], entry0, 0x04080000, 0, 0); /* PS1-layout */
+            func_800341BC(D_80122A88, D_8011BCF8[i], 0, 0x8000, ((u8 *)obj)[1], D_80122AC8, 0x04080000, 0, 0); /* PS1-layout */
         } else {
-            /* PS1-layout: the s16 table read at byte 2 * i (off is 8 * i); this index form is the closest to the asm */
-            func_800341BC(slot, *(s16 *)((u8 *)D_8011BCF8 + (off >> 2)), 0, 0x8000, ((u8 *)obj)[1], entry, 0x04080000, 0, 0x80);
+            func_800341BC(&D_80122A88[i * 8], D_8011BCF8[i], 0, 0x8000, ((u8 *)obj)[1], &D_80122AC8[i * 8], 0x04080000, 0, 0x80); /* PS1-layout */
         }
-        slot += 8;
-        entry += 8;
-        off += 8;
     }
 }
 #else

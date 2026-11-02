@@ -2107,15 +2107,18 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010BECC);
 
 /* The record's flag word at 0x440, its counter word at 0x482 and the word at 0x484 (PS1-layout; StgRec ends at 0x398). */
 typedef struct {
+    u16 flags;      /* 0x440 */
+    u8 pad02[0x40];
+    u16 turn;       /* 0x482: an angle, turned by half a circle when the player is outside the window */
+    u16 facing;     /* 0x484: the base of the bearing window func_80031DCC tests the player against */
+} StgF440Blk;
+typedef struct {
     u8 pad0[0x440];
-    u16 f440;       /* 0x440 */
-    u8 pad442[0x40];
-    u16 f482;       /* 0x482 */
-    u16 f484;       /* 0x484 */
+    StgF440Blk blk; /* 0x440 */
 } StgRecF440;
 STATIC_ASSERT(sizeof(StgRecF440) == 0x486, stgrecf440_size);
 
-s32 func_8010E8A0(StgRecF440 *arg0);
+s32 func_8010E8A0(StgRecF440 *actor);
 
 void func_8010ED90(StgRec *, s32);
 s32 func_8010EF3C(StgRec *arg0);
@@ -2402,43 +2405,34 @@ void func_8010C0A0(StgRec *arg0) {
     }
 }
 
-/* Teardown: for each nonzero pointer at +0x528 and +0x52C, sets byte +0xA of the record it points to to 2; calls func_800318D8 on each nonzero
- * pointer at +0x4C0 and +0x4C4; then calls func_8003187C on the record. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the device-free form (no constant parked in a local) is 2 lines off: the target loads `li a1,2` before the base pointer, this form after `move v1,s0`. Functest st0a_func_8010CB1C. The PS1 build is INCLUDE_ASM. */
-void func_8010CB1C(StgRec *actor) {
-    s32 i;
-    u8 *rec = (u8 *)actor;
-    u8 *base;
-    u8 *p;
-    u32 v;
-    u32 w;
-    u32 x;
+/* The record's links block from +0x440 (PS1-layout; StgRec ends at 0x398): two parts at +0x4C0, two child records at +0x528. */
+typedef struct {
+    u8 pad00[0x80];
+    u32 part[2];  /* 0x4C0: records of the func_800318D8 pool */
+    u8 pad88[0x60];
+    u32 child[2]; /* 0x528: records told to end (byte +0xA = 2) */
+} StgLinks440;
+PS1_LAYOUT(StgLinks440, 0xF0);
 
-    i = 0;
-    base = rec + 0x440; /* PS1-layout: words at +0x528, +0x4C0, +0x4C4 sit in StgRec padding */
-    p = base;
-    do {
-        v = *(u32 *)(p + 0xE8); /* PS1-layout */
-        if (v != 0) {
-            *PS1_P(u8, v + 0xA) = 2;
+/* Teardown of a record that owns two children and two parts: sets byte +0xA of each child to 2, gives each part back to the
+ * func_800318D8 pool, then gives the record itself back (func_8003187C). Any link may be 0. */
+void func_8010CB1C(StgRec *rec) {
+    StgLinks440 *links = (StgLinks440 *)((u8 *)rec + 0x440); /* PS1-layout */
+    s32 i;
+
+    for (i = 0; i < 2; i++) {
+        if (links->child[i] != 0) {
+            *PS1_P(u8, links->child[i] + 0xA) = 2;
         }
-        i += 1;
-        p += 4;
-    } while (i < 2);
-    w = *(u32 *)(base + 0x80); /* PS1-layout */
-    if (w != 0) {
-        func_800318D8(PS1_P(u8, w));
     }
-    x = *(u32 *)(base + 0x84); /* PS1-layout */
-    if (x != 0) {
-        func_800318D8(PS1_P(u8, x));
+    if (links->part[0] != 0) {
+        func_800318D8(PS1_P(u8, links->part[0]));
     }
-    func_8003187C(rec);
+    if (links->part[1] != 0) {
+        func_800318D8(PS1_P(u8, links->part[1]));
+    }
+    func_8003187C((u8 *)rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010CB1C);
-#endif
 
 void func_8010CBB4(StgRec *arg0) {}
 
@@ -3330,22 +3324,21 @@ void func_8010E590(StgRec *arg0) {
 extern s8 D_800B5226;
 extern s32 D_800B5270;
 
-/* Clears bit 7 of f440 when D_800B5226 is set and D_800B5270 is this record, or when func_80031DCC returns nonzero for the
- * vector at +0x1C and the player's fix; otherwise sets bit 7 and turns f482 by half a circle (+0x800). Returns 1. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the device-free form is 172 B against 188 B and 22 lines off: the target keeps &f440 in a saved register across the call (docs/hard-m7-stageasm12.md). Functest st0a_func_8010E164. The PS1 build is INCLUDE_ASM. */
+/* Is the player in view? Yes when D_800B5226 is set and D_800B5270 is this record, or when the bearing from the record's
+ * +0x1C to the player's fix is inside the windows of func_80031DCC around `facing` and D_800B5206[0]: bit 7 of the flags is
+ * cleared. Otherwise bit 7 is set and `turn` goes round by half a circle (+0x800). Returns 1. */
 s32 func_8010E8A0(StgRecF440 *actor) {
-    if (((D_800B5226 != 0) && (D_800B5270 == (s32)PS1_A(actor))) || (func_80031DCC((VECTOR *)((u8 *)actor + 0x1C /* PS1-layout */), actor->f484, 0x400, (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, D_800B5206[0], 0x800) != 0)) {
-        actor->f440 = (u16)(actor->f440 & 0xFF7F);
+    StgF440Blk *blk = &actor->blk;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (((D_800B5226 != 0) && (D_800B5270 == (s32)PS1_A(actor))) || (func_80031DCC((VECTOR *)((u8 *)actor + 0x1C /* PS1-layout */), blk->facing, 0x400, (VECTOR *)&pl->fix, D_800B5206[0], 0x800) != 0)) {
+        blk->flags = blk->flags & 0xFF7F;
     } else {
-        actor->f440 = (u16)(actor->f440 | 0x80);
-        actor->f482 = (u16)((actor->f482 + 0x800) & 0xFFF);
+        blk->flags = blk->flags | 0x80;
+        blk->turn = (blk->turn + 0x800) & 0xFFF;
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010E8A0);
-#endif
 
 /* Returns 4 or 3 (arg1 unused). When the player's f76 != 0 and its fC0 equals arg0's address:
  * 4 if (the halfword at fC0 + 0x442 & 0xF) < 6, else 3. Otherwise: 4 if (the halfword at arg0

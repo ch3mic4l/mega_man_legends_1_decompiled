@@ -529,7 +529,7 @@ sat idle for 2.5 hours this way on 2026-10-11); if you must poll, use `pgrep -x`
 (run it with `run_in_background`; the last line is `pc-functest FARM: PASS (...)`, never the local run's `pc-functest: PASS`). Exit 2 is a farm or setup error,
 never a verdict: fall back to the runner (`tools/ci_remote.sh --rev SHA --steps pc-test,pc-san-test`) or to the local `make pc-test`. Exit 1 is a real FAIL: the
 function is named, the output printed. The binary is kept on the farm's data share (`/farm/data/chris/mml/functest/`, game-derived, user's decision
-2026-10-23; `tools/pc/functest_farm.py --gc N` prunes it), the run's folder is deleted on every exit path. Iterate with `make pc-test-quick`, as before.
+2026-10-23; `tools/pc/functest_farm.py --gc N` prunes it), the run's folder is deleted on every exit path. Iterate with single `build/pc/pc_functest --only NAME` runs; suites go to the farm (farm first, user 2026-11-01, `docs/lane-rules.md`).
 
 ## Coder 2 brief
 

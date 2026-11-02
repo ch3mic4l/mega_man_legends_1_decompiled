@@ -52,6 +52,10 @@ when a function your lane's own range changed conflicts with master, and name th
       a helper that only exists to shape codegen (`Stg_flags_clear`).
     - Retyping a shared field (for example `PL_WORK.f00` / `StgRec.f00` to `s8`) is struct work: its own commit, kept only if `make check`
       stays green with no other function changed.
+  - User 2026-11-01 (stagesingle1 r2 questions):
+    - Allowed: an array-walking pointer cursor (`p = arr; ... p++`) over a typed array, when the asm walks it that way (D7 ruling;
+      st08 `func_80105D54`, `func_8010BECC`).
+    - Per-function `-fno-schedule-insns` for st05 `func_80125F34` is approved measure-first: keep it only if it gains (D1 amendment).
   - A rename resolves the formlint findings it exposes in its callers. If that reaches another lane's files, the name stays a proposal in
     `docs/naming.md`.
 - **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. The fixture exercises
@@ -80,8 +84,12 @@ when a function your lane's own range changed conflicts with master, and name th
   big function refills any limit (mainbig2 stalled this way on 2026-10-29).
 - Read earlier reports only where your brief says, and only their summary and the part it names.
 - To wait on a long job, use `run_in_background` and let it wake you. Never `until ! pgrep -f NAME`, since it matches itself.
-- Never run `make pc-test-farm`, `make pc-san-test-farm`, a full `make pc-test` or `tools/ci_remote.sh` in the pane. Iterate with
-  `make pc-test-quick` or `build/pc/pc_functest --only NAME`.
+- **Farm first** (user 2026-11-01: local function-test suites slow the host). Never run `make pc-test-quick`, a full `make pc-test`,
+  `make pc-san-test` or `tools/pc/functest_par.py` in the pane, nor `tools/ci_remote.sh`. Iterate with `build/pc/pc_functest --only NAME`,
+  one function at a time, only your range's functions. A wider check mid-task is `make pc-test-farm 2>&1 | tail -n 3` with
+  `run_in_background` (the suite runs on the farm; slow is fine). The full verdict comes from the farmtest you park on. Only when
+  `make pc-test-farm` fails with a `functest_farm:` error and no `pc-functest FARM:` line (farm down or full) may you run
+  `make pc-test-quick`, once, and say so in the report.
 
 **Parking on the final tests.** When every commit is in and the checks above have results:
 1. Write the report with everything except the final-test lines and the `STATUS:` line, plus a line `Tested: <full sha of HEAD>`.

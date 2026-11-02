@@ -992,8 +992,8 @@ void func_80117938(StgRec *arg0) {
 u8 *func_80031498(void);
 
 /* Takes a record from func_80031498(); when it is not NULL: f02 = 0xC, pos = (-0x200, -1, -0x1600), f56 = 0xC00, f00 = 1, f04 = 1, f03 = 0, f1C, f20 and f24 = pos << 16 per axis,
- * f0C = byte 1 of the record at D_80120364, f0F = 1, and D_80120368 = the record's address. */
-void func_80117A74(void) {
+ * f0C = byte 1 of the record at D_80120364, f0F = 1, and D_80120368 = the record's address. `caller` (the record of func_80116728, passed in a0) is unused. */
+void func_80117A74(StgRec *caller) {
     StgRec *r;
 
     r = (StgRec *)func_80031498();
@@ -1021,7 +1021,7 @@ extern u8 D_8011C190[], D_8011C1E4[], D_8011C1F0[];
 /* Whether the player has reached the trigger row of record `arg0` (row f0C of 6 bytes in D_8011C190 for mode 0, D_8011C1E4 for mode 1,
  * D_8011C1F0 otherwise). Row: [0] kind (0xFF: no row, returns 0; 1: only the z test; else the x test first), [1] second test
  * (3: z below the row's, 5 or kind 1: z above, other: none), halfwords +2 (x) and +4 (z). The player's x and z are D_800B51C4/C8.
- * FUNCTIONAL, functest st0b_func_80117B14: 7 lines off: two comparison load orders remain. */
+ * FUNCTIONAL, functest st0b_func_80117B14: 6 lines off: two comparison load orders remain. */
 typedef struct { u8 kind, direction; s16 x, z; } StgTriggerRow;
 STATIC_ASSERT(sizeof(StgTriggerRow)==6, stgtriggerrow_size);
 s32 func_80117B14(StgRec *arg0, s32 arg1) {
@@ -1043,11 +1043,7 @@ s32 func_80117B14(StgRec *arg0, s32 arg1) {
         hit = D_800B51C8[0] > row->z;
         goto test_z;
     }
-    if (row->kind == 0) {
-        hit = *playerX > row->x;
-    } else {
-        hit = row->x > *playerX;
-    }
+    hit = row->kind == 0 ? *playerX > row->x : row->x > *playerX;
     if (!hit) goto done;
     if (row->direction == 3) goto below;
     if (row->direction != 5) goto found;
@@ -1196,7 +1192,7 @@ typedef struct {
     u32 ot;
 } StgDB88;
 PS1_LAYOUT(StgDB88, 0x8C);
-extern u32 D_80098934[];
+extern u32 D_80098934; /* a scalar, as in the -G0 main files: each read is its own lui/lw (87 lines still differ: the register order of the strip copies) */
 
 void func_80117F30(StgRec *obj) {
     RECT rc;
@@ -1213,20 +1209,18 @@ void func_80117F30(StgRec *obj) {
     rc.y = scroll + 0x140;
     rc.h = 0x40 - scroll;
     SetDrawMove(dm, &rc, 0x2D0, 0x100);
-    ot = &PS1_P(StgDB88, D_80098934[0])->ot;
+    ot = &PS1_P(StgDB88, D_80098934)->ot;
     addPrim(ot, dm);
     if (scroll != 0) {
-        dm = PS1_P(DR_MOVE, *prim_ptr);
+        DR_MOVE *dm2 = PS1_P(DR_MOVE, *prim_ptr);
         rc.y = 0x140;
         rc.h = scroll;
-        *prim_ptr = PS1_A(dm) + sizeof(*dm);
-        SetDrawMove(dm, &rc, 0x2D0, 0x140 - scroll);
-        ot = &PS1_P(StgDB88, D_80098934[0])->ot;
-        addPrim(ot, dm);
-        obj->state = obj->state - 2;
-    } else {
-        obj->state = 0x3E;
+        *prim_ptr = PS1_A(dm2) + sizeof(*dm2);
+        SetDrawMove(dm2, &rc, 0x2D0, 0x140 - scroll);
+        ot = &PS1_P(StgDB88, D_80098934)->ot;
+        addPrim(ot, dm2);
     }
+    if (scroll == 0) obj->state = 0x3E; else obj->state = obj->state - 2;
     }
 
     {
@@ -1241,20 +1235,18 @@ void func_80117F30(StgRec *obj) {
     rc.y = scroll + 0x120;
     rc.h = 0x20 - scroll;
     SetDrawMove(dm, &rc, 0x2C8, 0x100);
-    ot = &PS1_P(StgDB88, D_80098934[0])->ot;
+    ot = &PS1_P(StgDB88, D_80098934)->ot;
     addPrim(ot, dm);
     if (scroll != 0) {
-        dm = PS1_P(DR_MOVE, *prim_ptr);
+        DR_MOVE *dm2 = PS1_P(DR_MOVE, *prim_ptr);
         rc.y = 0x120;
         rc.h = scroll;
-        *prim_ptr = PS1_A(dm) + sizeof(*dm);
-        SetDrawMove(dm, &rc, 0x2C8, 0x120 - scroll);
-        ot = &PS1_P(StgDB88, D_80098934[0])->ot;
-        addPrim(ot, dm);
-        obj->f0B = obj->f0B - 1;
-    } else {
-        obj->f0B = 0x1F;
+        *prim_ptr = PS1_A(dm2) + sizeof(*dm2);
+        SetDrawMove(dm2, &rc, 0x2C8, 0x120 - scroll);
+        ot = &PS1_P(StgDB88, D_80098934)->ot;
+        addPrim(ot, dm2);
     }
+    if (scroll == 0) obj->f0B = 0x1F; else obj->f0B = obj->f0B - 1;
     }
 
     {
@@ -1269,20 +1261,18 @@ void func_80117F30(StgRec *obj) {
     rc.y = scroll + 0x140;
     rc.h = 0x40 - scroll;
     SetDrawMove(dm, &rc, 0x370, 0x100);
-    ot = &PS1_P(StgDB88, D_80098934[0])->ot;
+    ot = &PS1_P(StgDB88, D_80098934)->ot;
     addPrim(ot, dm);
     if (scroll != 0) {
-        dm = PS1_P(DR_MOVE, *prim_ptr);
+        DR_MOVE *dm2 = PS1_P(DR_MOVE, *prim_ptr);
         rc.y = 0x140;
         rc.h = scroll;
-        *prim_ptr = PS1_A(dm) + sizeof(*dm);
-        SetDrawMove(dm, &rc, 0x370, 0x140 - scroll);
-        ot = &PS1_P(StgDB88, D_80098934[0])->ot;
-        addPrim(ot, dm);
-        obj->f0C = obj->f0C - 2;
-    } else {
-        obj->f0C = 0x3E;
+        *prim_ptr = PS1_A(dm2) + sizeof(*dm2);
+        SetDrawMove(dm2, &rc, 0x370, 0x140 - scroll);
+        ot = &PS1_P(StgDB88, D_80098934)->ot;
+        addPrim(ot, dm2);
     }
+    if (scroll == 0) obj->f0C = 0x3E; else obj->f0C = obj->f0C - 2;
     }
 
     {
@@ -1297,20 +1287,18 @@ void func_80117F30(StgRec *obj) {
     rc.y = scroll + 0x160;
     rc.h = 0x20 - scroll;
     SetDrawMove(dm, &rc, 0x368, 0x140);
-    ot = &PS1_P(StgDB88, D_80098934[0])->ot;
+    ot = &PS1_P(StgDB88, D_80098934)->ot;
     addPrim(ot, dm);
     if (scroll != 0) {
-        dm = PS1_P(DR_MOVE, *prim_ptr);
+        DR_MOVE *dm2 = PS1_P(DR_MOVE, *prim_ptr);
         rc.y = 0x160;
         rc.h = scroll;
-        *prim_ptr = PS1_A(dm) + sizeof(*dm);
-        SetDrawMove(dm, &rc, 0x368, 0x160 - scroll);
-        ot = &PS1_P(StgDB88, D_80098934[0])->ot;
-        addPrim(ot, dm);
-        obj->f0D = obj->f0D - 1;
-    } else {
-        obj->f0D = 0x1F;
+        *prim_ptr = PS1_A(dm2) + sizeof(*dm2);
+        SetDrawMove(dm2, &rc, 0x368, 0x160 - scroll);
+        ot = &PS1_P(StgDB88, D_80098934)->ot;
+        addPrim(ot, dm2);
     }
+    if (scroll == 0) obj->f0D = 0x1F; else obj->f0D = obj->f0D - 1;
     }
 }
 
