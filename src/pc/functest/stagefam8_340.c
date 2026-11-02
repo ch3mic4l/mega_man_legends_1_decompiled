@@ -15,7 +15,9 @@
 
 #include "common.h"
 #include "memmap.h"
+#include "fntwins.h"
 #include "ps1ptr.h"
+#include "r4.h"
 #include "runtime.h"
 #include "wraps.h"
 #include "ovl/stgrec.h"
@@ -28,15 +30,25 @@
 
 void st09__Stg_actor_update_fade(u8 *arg0);
 void st0e__Stg_actor_update_fade(u8 *arg0);
+void st09_Stg_actor_update_fade_stg(StgRec *rec);
+void st0e_Stg_actor_update_fade_stg(StgRec *rec);
 
+typedef void (*Fn)(void);
+typedef void OtherFn(u8 *);
+
+/* each copy: its u8 * entry point, its PS1 address (the entry of the StgFn table D_8011E00C / D_80110308) and its void(StgRec *) PC twin
+ * (src/pc/runtime/fntwins.c) */
 static const struct {
     const char *name;
     void (*fn)(u8 *);
+    u32 addr;
+    void (*twin)(StgRec *);
 } copies[] = {
-    {"st09 Stg_actor_update_fade", st09__Stg_actor_update_fade},
-    {"st0e Stg_actor_update_fade", st0e__Stg_actor_update_fade},
+    {"st09 Stg_actor_update_fade", st09__Stg_actor_update_fade, PS1_KSEG0_BASE + 0x10C4A4u, st09_Stg_actor_update_fade_stg},
+    {"st0e Stg_actor_update_fade", st0e__Stg_actor_update_fade, PS1_KSEG0_BASE + 0x103CDCu, st0e_Stg_actor_update_fade_stg},
 };
 static unsigned cur;
+static int via_table; /* 1: the call goes the dispatchers' way, PS1_FN(StgFn, address)(record), which selects the twin */
 
 #define REC D9_REC /* the record */
 #define SZ_R D9_SZ_R
@@ -138,7 +150,10 @@ static int run_case(const char *what, u32 seed, const In *in, unsigned seen[NFLA
 
     clog.n = 0;
     d9_hooks_on(&clog);
-    copies[cur].fn(ps1ram + REC);
+    if (via_table)
+        PS1_FN(StgFn, copies[cur].addr)((StgRec *)(ps1ram + REC));
+    else
+        copies[cur].fn(ps1ram + REC);
     d9_hooks_off();
 
     if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(D9Call) * (size_t)(mlog.n < D9_MAXCALL ? mlog.n : D9_MAXCALL)) != 0) {
@@ -279,6 +294,30 @@ void functest_stagefam8_340(void) {
         pat_ram[k] = (u8)((k * 131u + 7u) >> 3);
     for (cur = 0; cur < sizeof copies / sizeof copies[0]; cur++)
         test_copy();
+
+    /* the table route: a private R4 table with the two addresses (sorted), the twins installed as pc_game installs them; StgFn gets the twin,
+     * another call type the u8 * entry itself, and every case runs again through PS1_FN(StgFn, ...) */
+    {
+        static const Ps1FnEntry e[] = {{PS1_KSEG0_BASE + 0x103CDCu, (Fn)st0e__Stg_actor_update_fade},
+                                       {PS1_KSEG0_BASE + 0x10C4A4u, (Fn)st09__Stg_actor_update_fade}};
+        static const char *const n[] = {"st0e:Stg_actor_update_fade", "st09:Stg_actor_update_fade"};
+        static const Ps1FnTable t = {e, n, 2, NULL, 0};
+
+        FT_CHECK(FT_SAME_TYPE(st09_Stg_actor_update_fade_stg, StgFn));
+        FT_CHECK(FT_SAME_TYPE(st0e_Stg_actor_update_fade_stg, StgFn));
+        pc_r4_install(&t);
+        pc_r4_install_twins(pc_fn_twins, pc_fn_twins_count);
+        for (cur = 0; cur < sizeof copies / sizeof copies[0]; cur++) {
+            FT_CHECK((Fn)PS1_FN(StgFn, copies[cur].addr) == (Fn)copies[cur].twin);
+            FT_CHECK((Fn)PS1_FN(OtherFn, copies[cur].addr) == (Fn)copies[cur].fn);
+        }
+        via_table = 1;
+        for (cur = 0; cur < sizeof copies / sizeof copies[0]; cur++)
+            test_copy();
+        via_table = 0;
+        pc_r4_install_twins(NULL, 0);
+        pc_r4_install(NULL);
+    }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
     memcpy(g_scratch, old_scr, PS1_SCRATCH_SIZE);
     free(old_ram);
