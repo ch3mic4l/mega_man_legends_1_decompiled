@@ -1840,18 +1840,12 @@ void func_80104DF8(StgRec *arg0) {
     func_801056B8(arg0);
 }
 
-void func_80104F10(StgRec *arg0);
-#ifdef NON_MATCHING
-/* FUNCTIONAL: device-free form of the fix->fix2 block copy; 20 lines off (register order of the f80 test). */
 void func_80104F10(StgRec *arg0) {
-    u8 temp_a1;
+    u8 temp_a1; /* u8, not u32/s32: an int-wide local costs 1 differing line */
     u8 *temp_s1;
 
-    *(Bytes8 *)((u8 *)arg0 + 0x2C) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
-    ((StgMove *)arg0)->fix2.x = ((StgMove *)arg0)->fix.x;
-    ((StgMove *)arg0)->fix2.y = ((StgMove *)arg0)->fix.y;
-    ((StgMove *)arg0)->fix2.z = ((StgMove *)arg0)->fix.z;
-    arg0->f40 = arg0->f28;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
     temp_s1 = (u8 *)arg0 + 0x348; /* PS1-layout */
     arg0->fAD = arg0->fAC;
@@ -1880,9 +1874,6 @@ void func_80104F10(StgRec *arg0) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80104F10);
-#endif
 
 /* When f6E is non-zero and the word at 0x368 has any of mask 0x38000000 and its low 24 bits d are non-zero: f6E -= d; func_8001A050(0xA0, &pos); f15E = 0x7FFF.
  * When f6E is then 0 or below: f46 = -0x280, f4E = 0x40, fAC = 4, f6E = 0, f44 = 0, f74 = 1, f09 = 4, state = 0. */
