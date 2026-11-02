@@ -133,7 +133,7 @@ All foreign members had to be MATCHING to open a family. Six previously excluded
 
 | Function | Overlay | Start → end lines | Final built / expected B | Result |
 |---|---|---:|---:|---|
-| `func_8010E244` | st05 | 0 → 0 | 468 / 468 | FUNCTIONAL. Fresh fixture; retain the guarded body: the zero-distance form still has a redundant tail+0x1A reload branch. The known direct branch was reconfirmed at 29 lines/412 B, not counted as a fresh attempt and not installed. Master sibling has the same device; existing MATCHING copies outside this FUNCTIONAL retry pool need a separately scoped family review. |
+| `func_8010E244` | st05 | 0 → 0 | 468 / 468 | MATCHING since m7-stagerule1 F62 (if / else-if gates on StgSubTail f1A). Was FUNCTIONAL: fresh fixture; retain the guarded body: the zero-distance form still has a redundant tail+0x1A reload branch. The known direct branch was reconfirmed at 29 lines/412 B, not counted as a fresh attempt and not installed. Master sibling has the same device; existing MATCHING copies outside this FUNCTIONAL retry pool need a separately scoped family review. |
 | `func_801110E8` | st09 | 5 → 0 | 304 / 304 | MATCHING. Port st00:func_80108C18. Genuine typed turn subrecord, production player type, asm-supported narrow quotient. |
 | `func_80108F00` | st08 | 32 → 0 | 556 / 556 | MATCHING. Port st10:func_8010925C. Genuine multi-access steering subrecord; narrow speed and decay have measured NEEDED comments. |
 | `func_8010F32C` | st08 | 8 → 0 | 176 / 176 | MATCHING. Port st06:func_8011A204, with the actual sll/sra loop-counter evidence. The new model copies bytes independently. |
