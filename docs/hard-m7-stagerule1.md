@@ -345,3 +345,134 @@ Not matched:
 
 Not reached (budget), ranked: F760 st00 func_8010C6B8 (40) and st02 func_80102ADC (42), slot-walker typed cursor (11-01 cursor
 ruling); F193 st0c (42); F193 st06/st0a/st10/st11 (92).
+
+## m7-stagerule2 r1 follow-up (2026-11-02)
+
+Started from `2163d8f77`, merged master in `75cd8ce75` without rewriting history. Twelve device-free FUNCTIONAL bodies
+are closer; no promotion to MATCHING. The six pending-ruling functions, lane3's remaining ASM, main/LOGO and the brief's
+other exclusions were left alone. All sizes below are generated / target bytes; figures are `--nonmatching` at -G0.
+
+### Required unreached families
+
+| Family / member | Entry lines / score / size | Retained lines / score / size | Result |
+| --- | --- | --- | --- |
+| F760 st00 `func_8010C6B8` | 40 / 3943 / 356:360 | unchanged | Typed cursor increment is 44 / 4063; width and increment variants unchanged. |
+| F760 st02 `func_80102ADC` | 42 / 3953 / 356:360 | unchanged | Typed cursor increment is 46 / 4073; width and increment variants unchanged. |
+| F193 st0c `func_80101E90` | 42 / 3483 / 612:644 | 7 / 285 / 640:644 | Typed effect tail and aggregate transform snapshots. |
+| F193 st06 `func_80108520` | 92 / 5230 / 684:644 | 7 / 285 / 640:644 | Same defined-C form, original signature retained. |
+| F193 st0a `func_80101F80` | 92 / 5230 / 684:644 | 7 / 285 / 640:644 | Same form. |
+| F193 st10 `func_80101510` | 92 / 5230 / 684:644 | 7 / 285 / 640:644 | Same form. |
+| F193 st11 `func_801007CC` | 92 / 5230 / 684:644 | 7 / 285 / 640:644 | Same form. |
+
+F760: the 11-01 typed-array cursor ruling was tried on both bodies. Raw cursor values still carry PS1 low-RAM/KSEG0/KSEG1
+aliases, including zero; rebuilding them from a mapped pointer would change those values. The target keeps the counter address
+in a register from entry. An early counter pointer or a volatile fake view would be a scheduling device. The st02 globals'
+existing volatile declarations also serve its initializer siblings and were not altered. No aggregate array was invented over
+separately declared globals. No new form within eight lines, so no new permuter run.
+
+F193: `StgEffectStepTail` covers actor +0x348 through +0x37f, with asserted size/offsets. The effect argument is a real
+`u32 effect_words[2]` array: `func_800341BC` consumes the second word as well. The shadow copy precedes its y subtraction;
+state dispatch, animation, collision, countdown and release ordering remain observable in the shared assembly-derived fixture.
+Remaining seven-line gap is argument setup around the shadow-y update and a missing nop, not a reason to reorder dependent stores.
+The unchanged st05 sixth copy remains 6 / 280; its old 240-score candidate moves y subtraction across the overlapping shadow copy.
+
+One new-body farm permuter run: `zs0jx3n5`, 30-minute budget, stopped on score zero after 248 seconds / 18,755 iterations
+(339 compiler errors). Real prototypes stayed outside the mutation region. The zero-score candidate repeats the same subtraction
+in both arms of a newly introduced flag test inside a `do` wrapper; it has no behavioral purpose and was rejected as a scheduler
+device. Other candidates either move the dependent subtraction or add an empty wrapper. None was ported.
+
+### Far-off remeasurement and bounded hand tries
+
+The old headline says 48 copies / 17 families, but its row data does not reproduce that total: 43 rows mention far-off reasons,
+five are unnamed F270 placeholders duplicating concrete rows, leaving 38 concrete copies / 12 families. To cover the stated
+17-family scope conservatively, this pass measured those 38 plus 20 adjacent exhausted/register-allocation copies, including five additional
+families: **58 concrete copies / 17 families**. Existing UB/frame exclusions were measured only; they were not treated as permission
+to restore unsafe forms. The entry ranking below records every measured function, including the more distant siblings.
+
+| Family | Hand retry and retained result |
+| --- | --- |
+| F757 | Closest st0d 22 / 548 (364:372), st0b 25 / 563 unchanged. Fifteen independent field-order / repeated-one store forms; best 17 lines scored worse (638). Target's extra argument spills cannot justify changing real three-argument allocator prototypes or adding a frame pad. |
+| F360 | Closest st0c 24 / 2730 (352:316), unchanged. Whole-object memset and scalar-200 memcpy forms, including independent-store combinations, gave 27–38 lines. Target word accesses do not justify fake word overlays over narrow fields. |
+| F129 | st03 `func_8011137C`: 28 / 1473 (420:424) to **25 / 1213 (428:424)** using `abs` for the initial heading gap. The difference of two s16 values fits s32, including its absolute value. Wider locals and alternate comparisons were worse. Seven other members unchanged; the st0c member's overlap-safe local SVECTOR is not replaced. |
+| F114 | st0a 38 / 1605 (220:244), unchanged. Existing self-store / early-position-load blocker still applies; no self-store or scheduling helper introduced. |
+| F436 | st13 `func_80108090`: 41 / 2346 (688:700) to **32 / 1696 (688:700)**. Keep raw flag-test truth value in the skip latch and store row z before the independent fixed-x store. Other two members unchanged (100 / 3661). |
+| F445 | st05 `func_8012A16C`: 41 / 635 (572:572), unchanged. Increment, counter-width and unsigned-product forms gave the same or worse figures. |
+| F339 | st0e `func_8010E424`: 124 / 6100 (740:920) to **47 / 1010 (892:920)**; st14 `func_80112868`: 124 / 6100 to **50 / 1025 (892:920)**. Use the closer siblings' indexed typed-row form; real table types and call order retained. st09/st11 remain 42 / 985. |
+| F667 | st05 pair 57 / 1663 (940:948), unchanged. Unsigned distance locals and independent target/id/cleanup store orders traded score, lines or size; no jointly closer body retained. |
+| F435 | st05 59 / 2175 (716:720), unchanged. Existing unmatched frame gap remains a blocker. ASM siblings belong to lane3 and were not touched. |
+| F348 | st0a/st10/st11 pitch steps improve to **101 / 4669 (492:456)** by porting the existing st0c complete vector-copy form; st0a was 116 / 6709 (544:456), st10/st11 109 / 5614 (512:456). Real four-halfword local arrays satisfy the unchanged pitch callee contract. st0c remains unchanged. Earlier one-arm address devices and fake views were not restored. |
+
+Unreached for new hand bodies, ranked by the closest measured member: F428 (126; UB argument-slot/frame blocker retained), F344 (142), F345 (172), F342 (175), F337 (182; unsafe/frame forms excluded), F270 (184), F340 (212). Remaining unchanged siblings of the tried families are listed individually below. No new-body permuter was eligible beyond F193.
+
+Individual entry ranking (all 58 measurements, current linked ELF; before retained changes in this follow-up):
+
+| Family | Member / unit | Lines / score at retry entry |
+| --- | --- | --- |
+| F757 | `func_801042D0` / `st0d/text` | 22 / 548 |
+| F360 | `func_80107C1C` / `st0c/text_80105868` | 24 / 2730 |
+| F757 | `func_80111E90` / `st0b/text_8010A110` | 25 / 563 |
+| F360 | `func_80107940` / `st10/text_8010558C` | 27 / 2745 |
+| F360 | `func_80106558` / `st11/text_801041A4` | 27 / 2745 |
+| F129 | `func_8011137C` / `st03/text_8010EC54` | 28 / 1473 |
+| F129 | `func_8011FC94` / `st06/text_80117290` | 30 / 1493 |
+| F114 | `func_80112638` / `st0a/text_8010F1F0` | 38 / 1605 |
+| F360 | `func_8010AC9C` / `st0a/text_80108794` | 38 / 3595 |
+| F436 | `func_80108090` / `st13/text_80104F90` | 41 / 2346 |
+| F445 | `func_8012A16C` / `st05/text_8011A194` | 41 / 635 |
+| F339 | `func_801174E0` / `st09/text_80116C14` | 42 / 985 |
+| F339 | `func_801090A8` / `st11/text_80108DA4` | 42 / 985 |
+| F129 | `func_8010B0A0` / `st08/text_801077AC` | 43 / 1947 |
+| F129 | `func_80123878` / `st05/text_8011A194` | 44 / 1952 |
+| F129 | `func_80106F28` / `st12/text_80105994` | 44 / 1952 |
+| F129 | `func_8010B64C` / `st19/text_80107898` | 44 / 1952 |
+| F129 | `func_8010A380` / `st1b/text_80109988` | 44 / 1952 |
+| F667 | `func_80115430` / `st05/text_80113E6C` | 57 / 1663 |
+| F667 | `func_801157E4` / `st05/text_80113E6C` | 57 / 1663 |
+| F435 | `func_801214A0` / `st05/text_8011A194` | 59 / 2175 |
+| F129 | `func_80109974` / `st0c/text_80105868` | 81 / 6004 |
+| F436 | `func_8010C968` / `st0e/text_80109094` | 100 / 3661 |
+| F436 | `func_80104058` / `st14/text_801011D4` | 100 / 3661 |
+| F348 | `func_801084C8` / `st0c/text_80105868` | 101 / 4669 |
+| F348 | `func_801081EC` / `st10/text_8010558C` | 109 / 5614 |
+| F348 | `func_80106E04` / `st11/text_801041A4` | 109 / 5614 |
+| F348 | `func_8010B548` / `st0a/text_80108794` | 116 / 6709 |
+| F339 | `func_8010E424` / `st0e/text_80109094` | 124 / 6100 |
+| F339 | `func_80112868` / `st14/text_8010CB98` | 124 / 6100 |
+| F428 | `func_801059A8` / `st14/text_801011D4` | 126 / 5243 |
+| F428 | `func_80128F2C` / `st1a/text_80127AE4` | 134 / 6528 |
+| F344 | `func_80107D4C` / `st10/text_8010558C` | 142 / 9755 |
+| F344 | `func_80106964` / `st11/text_801041A4` | 142 / 9755 |
+| F344 | `func_8010B0A8` / `st0a/text_80108794` | 143 / 9765 |
+| F344 | `func_80108028` / `st0c/text_80105868` | 143 / 9755 |
+| F345 | `func_80110AC4` / `st0a/text_8010F1F0` | 172 / 12825 |
+| F345 | `func_801102A4` / `st0b/text_8010A110` | 172 / 12825 |
+| F345 | `func_801114E4` / `st17/text_8010C36C` | 172 / 12825 |
+| F345 | `func_8010A924` / `st19/text_80107898` | 172 / 12825 |
+| F342 | `func_80110D60` / `st0a/text_8010F1F0` | 175 / 12246 |
+| F342 | `func_80110540` / `st0b/text_8010A110` | 175 / 12246 |
+| F342 | `func_80111780` / `st17/text_8010C36C` | 175 / 12246 |
+| F342 | `func_8010ABC0` / `st19/text_80107898` | 175 / 12246 |
+| F428 | `func_8010DF54` / `st0e/text_80109094` | 176 / 12689 |
+| F337 | `func_8010695C` / `st0c/text_80105868` | 182 / 5299 |
+| F337 | `func_80106680` / `st10/text_8010558C` | 182 / 5299 |
+| F337 | `func_80105298` / `st11/text_801041A4` | 182 / 5299 |
+| F270 | `func_80125E80` / `st1a/text_80124060` | 184 / 9123 |
+| F270 | `func_8010D448` / `st0e/text_80109094` | 185 / 9138 |
+| F270 | `func_80104B38` / `st14/text_801011D4` | 185 / 9138 |
+| F270 | `func_8011A09C` / `st09/text_801178B4` | 186 / 9143 |
+| F270 | `func_80108B70` / `st13/text_80104F90` | 186 / 9133 |
+| F340 | `func_80106FAC` / `st0c/text_80105868` | 212 / 12219 |
+| F337 | `func_801099DC` / `st0a/text_80108794` | 239 / 10841 |
+| F340 | `func_8010A02C` / `st0a/text_80108794` | 255 / 16340 |
+| F340 | `func_80106CD0` / `st10/text_8010558C` | 255 / 16340 |
+| F340 | `func_801058E8` / `st11/text_801041A4` | 255 / 16340 |
+
+### Equivalence evidence
+
+- F193: expanded shared fixture `st0a_func_80101F80` exercises all five changed copies, state/flag combinations, countdown and release edges, transform snapshots, real effect argument extent and full call order. PASS 578,233 checks. Moving the shadow-y subtraction before the overlapping shadow copy was killed; restored fixture PASS.
+- F129: existing independent assembly-register model and call log retained. `st03_func_8011137C` PASS 1,217 checks. Disabling the absolute heading gap was killed; restored fixture PASS.
+- F436: existing whole-RAM assembly model, literal scenes, query order and seeded cases for all three members retained. `st13_func_80108090` PASS 1,219 checks. Copying row y into spawn z was killed; restored fixture PASS.
+- F339: extended `st14_func_80112868` over four copies, row indices 0/1/3, modes 0/1/2/3/255, both directions, enabled/disabled flag and boundary phases. Expected GPU packet bytes, links, cursor, ordering table and flag query remain independently specified. PASS 10,801 checks. Shortening the first strip height by one was killed; restored fixture PASS.
+- F348: existing assembly-derived helper-store and record/player model retained across all four copies and angle boundaries. The test compares complete actor/player state using real pitch and angle callees; it is not a separate full call trace. The target-store-zero mutant was killed; restored fixture PASS (6,913 checks).
+
+All changed bodies remain FUNCTIONAL. Naming proposals are in separate `[sym]` commits; no cross-lane callers or shared ABI were renamed. Final exact-revision normal and sanitizer farm outcomes belong in the lane report after the `farmtest` job finishes.
