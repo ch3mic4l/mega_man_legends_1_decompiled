@@ -989,8 +989,8 @@ void func_80105870(StgRec *actor) {
     *(u32 *)((u8 *)actor + 0x384) = 0x1000; /* PS1-layout */
     *(u32 *)((u8 *)actor + 0x34C) = 0; /* PS1-layout */
     *(u32 *)((u8 *)actor + 0x350) = 0; /* PS1-layout */
-    ((StgWords35C *)&actor->f35C)->w0 = 0; /* in-struct stores: raw u32 stores at +0x35C/+0x360 give 6 differing lines (gcc 2 alias) */
-    ((StgWords35C *)&actor->f35C)->w4 = 0;
+    ((StgWords35C *)((u8 *)actor + 0x35C))->w0 = 0; /* PS1-layout; member stores: raw u32 stores at +0x35C/+0x360 give 6 differing lines (gcc 2 alias) */
+    ((StgWords35C *)((u8 *)actor + 0x35C))->w4 = 0; /* PS1-layout */
     actor->sub.flags = 0xEE;
     func_80036478((u8 *)actor + 0x36C, PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xF], -0x60); /* PS1-layout */
     /* the type pointer is read again through f02: cached in a local, 28 differing lines (356 -> 360 B) */

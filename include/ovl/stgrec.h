@@ -500,7 +500,7 @@ typedef struct {
 STATIC_ASSERT(sizeof(StgSubTail) == 0x20, stgsubtail_size);
 
 /* The two words over StgRec f35C/f35E and f360/f362 (0x35C and 0x360) as st09 func_80105870 clears them with word stores (sw 0x35C, sw 0x360):
- * reach them as ((StgWords35C *)&r->f35C)->w0 and ->w4. */
+ * reach them as ((StgWords35C *)((u8 *)r + 0x35C))->w0 and ->w4, tagged PS1-layout (a cast of &r->f35C reads past that s16). */
 typedef struct {
     u32 w0;         /* 0x00 (StgRec 0x35C: f35C, f35E) */
     u32 w4;         /* 0x04 (StgRec 0x360: f360, f362) */
