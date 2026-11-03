@@ -8,7 +8,7 @@
 #include "plwork.h"
 #include "runtime.h"
 #include <string.h>
-void st11__func_801076F8(StgRec *);
+void st11__Stg_shot_init(StgRec *);
 extern u8 D_8010A484[];
 extern s8 D_800B56B7, D_800B56B8;
 #define REC 0x140000u
@@ -90,7 +90,7 @@ void functest_st11_func_801076F8(void) {
         expected[3] = special ? 0xc0 : 0x80; expected[8] = 255; expected[13] = (u8)-7;
         w16(expected + 0x64, 0xffff); w16(expected + 0x66, 32764);
         w32(expected + 0x1c, edge ? 0x7ffffff0 : 0x01234567);
-        w32(expected + 0x20, edge ? 0x80000010 : 0xfedcba98);
+        w32(expected + 0x20, edge ? 2147483664u : 0xfedcba98); /* INT32_MIN + 16, as a word. */
         w32(expected + 0x24, 0x0000ffff);
         memcpy(r, expected, SIZE); memcpy(vector_out, vectors[v], sizeof(vector_out));
         D_800B56B8 = modes[mode]; D_800B56B7 = difficulties[difficulty];
@@ -121,7 +121,7 @@ void functest_st11_func_801076F8(void) {
         memset(expected + 0x8c, 0x5a, sizeof(MATRIX));
         w32(expected + 0xb4, 0x02808080);
         event = special ? 2 : 0; random_calls = 0;
-        st11__func_801076F8(r);
+        st11__Stg_shot_init(r);
         FT_CHECK(event == 12 && random_calls == 2);
         FT_CHECK(memcmp(r, expected, SIZE) == 0);
     }
