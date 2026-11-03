@@ -721,10 +721,8 @@ void func_80125438(StgRec *arg0, s16 *arg1) {
 
 u32 *func_8002D464(void);
 
-#ifdef NON_MATCHING
-/* Reads the partner frame to choose a rising, held or falling red shade.
- * Allocates one quad, then writes its position, depth and texture fields.
- * Position loads retain their order when the record aliases the output packet. */
+/* Adds a red quad at the object's position (f38) to the frame's packets (func_8002D464 allocates it). The shade comes from the partner's
+ * counter f10 minus 5 (low byte): rising for 0..15, full (0x80) for 16..32, falling (48 - age) above 32. */
 void func_801254E8(StgRec *obj, StgRec *partner) {
     u32 age = ((u32)partner->f10 - 5) & 255;
     StgPos *position = &obj->f38;
@@ -737,19 +735,15 @@ void func_801254E8(StgRec *obj, StgRec *partner) {
     } else {
         packet[1] = 0x2E000080;
     }
-    /* XY coordinates precede the UV/texture state of the four vertices. */
     packet[2] = ((position->x - 24) & 65535) | ((u32)(position->y + 36) << 16);
     packet[4] = position->z - 16;
-    packet[6] = 8;
-    packet[8] = 8;
-    packet[3] = 0x3D4860A0;
-    packet[5] = 0x002E60BF;
     packet[7] = 0x7FA0;
     packet[9] = 0x7FBF;
+    packet[3] = 0x3D4860A0;
+    packet[5] = 0x002E60BF;
+    packet[6] = 8;
+    packet[8] = 8;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_801254E8);
-#endif
 
 /* fx = func_80031618(); when non-NULL: flag = 1, kind = 0x1C, f3 = 0, f0C = rec f01, f0D = rec
  * f03. */
