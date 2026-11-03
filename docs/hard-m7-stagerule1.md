@@ -513,3 +513,62 @@ Individual entry ranking (all 58 measurements, current linked ELF; before retain
 - F348: existing assembly-derived helper-store and record/player model retained across all four copies and angle boundaries. The test compares complete actor/player state using real pitch and angle callees; it is not a separate full call trace. The target-store-zero mutant was killed; restored fixture PASS (6,913 checks).
 
 All changed bodies remain FUNCTIONAL. Naming proposals are in separate `[sym]` commits; no cross-lane callers or shared ABI were renamed. Final exact-revision normal and sanitizer farm outcomes belong in the lane report after the `farmtest` job finishes.
+
+## m7-stagerule3 r1c (2026-11-03)
+
+Merged master `ee12849b8` in `0bb172f93`. The seven remaining early-address sites are now device-free FUNCTIONAL C;
+none promoted to MATCHING. The ownership audit of `master...decomp`, `lane3`, `lane4`, `swfix` and `lane6` found no changes
+inside the assigned functions or their leading comments. No excluded function was edited.
+
+### Entry setup and idle-choice device sweep
+
+The brief's F354 label denotes the related entry-setup forms. A fresh `tools/families.py --json` census identifies the
+strict st01/st02 pair as F775 (340 B x 2); st07 is a 348 B singleton with the same device and an additional tail call.
+The st0a reference belongs to current F357 (the former F354, 360 B x 4). All three use the reference's direct table read
+at scratchpad +0x50. st01/st02 omit st0a's player-flag store and tail call; st07 omits its player-flag store.
+The shared st0a fixture covers these differences, signed place arguments, index reloads after calls, all scratchpad stores,
+call snapshots and a full-RAM guard. Each new copy also rejects the wrong-final-table model control in all 500 cases.
+
+| Brief family / copy | Before tier, lines / score | Retained tier, lines / score / generated:target bytes |
+| --- | --- | --- |
+| F354-related st01 `Stg_entry_setup` | MATCHING, 0 / 0 | FUNCTIONAL, 9 / 480 / 340:340 |
+| F354-related st02 `Stg_entry_setup` | MATCHING, 0 / 0 | FUNCTIONAL, 9 / 480 / 340:340 |
+| F354-related st07 `Stg_entry_setup` | MATCHING, 0 / 0 | FUNCTIONAL, 9 / 480 / 348:348 |
+| F18 st04 `func_80103498` | MATCHING, 0 / 0 | FUNCTIONAL, 38 / 704 / 540:552 |
+| F18 st05 `func_8010E73C` | MATCHING, 0 / 0 | FUNCTIONAL, 38 / 704 / 540:552 |
+| F18 st06 `func_8010A684` | MATCHING, 0 / 0 | FUNCTIONAL, 38 / 714 / 540:552 |
+| F18 st08 `func_80103ED0` | MATCHING, 0 / 0 | FUNCTIONAL, 38 / 704 / 540:552 |
+
+F18 is still F18 (552 B x 18). Each copy uses st03's body with its own symbols: no saved `wait` address, a fresh final
+random draw and a direct pause-table lookup. The shared fixture runs 480 cases per copy (st03 plus the four demotions):
+six kinds, five action bytes including 0xFF, short-circuit flags, both failed box comparisons, negative/zero dimensions,
+state-byte wrap, full-record comparison and draw order/count. The reused-action-draw model mutant differs in all 2,400 cases.
+The animation/speed helpers run for real; only `rand` is replaced. The original assembly remains the normal PS1 build for
+all seven demotions; `make check` includes rodata and all 251 payload/archive/EXE identities.
+
+### F760 and F193 bounded retries
+
+Master already contains the stagerule2 work on every member requested here. Fresh normal-link, `--nonmatching` figures:
+
+| Brief family / member | Retained lines / score / generated:target bytes |
+| --- | --- |
+| F760 (current F763) st00 `func_8010C6B8` | 40 / 3943 / 356:360 |
+| F760 (current F763) st02 `func_80102ADC` | 46 / 3693 / 356:360 |
+| F193 st0c `func_80101E90` | 7 / 285 / 640:644 |
+| F193 st06 `func_80108520` | 7 / 285 / 640:644 |
+| F193 st0a `func_80101F80` | 7 / 285 / 640:644 |
+| F193 st10 `func_80101510` | 7 / 285 / 640:644 |
+| F193 st11 `func_801007CC` | 7 / 285 / 640:644 |
+
+F760: four scratch variants per copy leave its figure unchanged: increment the typed cursor before reading its next id
+while separately adding `sizeof(*p)` to the raw PS1 address; prefix cursor increment at the id read; widen the tick local;
+widen the incremented counter while retaining the signed-halfword comparison. Each preserves the stored address's alias,
+including zero. Reconstructing it from the mapped pointer would lose low-RAM/KSEG0/KSEG1 aliases; early counter-address
+and volatile scheduling devices remain rejected. Both copies are outside eight lines; no permuter run.
+
+F193: compound shadow-y subtraction and a cast of the complete subtraction were tried in scratch for all five copies;
+both remain 7 / 285 / 640:644. The shadow snapshot still precedes its overlapping y update, and the effect argument
+remains the real two-word array consumed by the callee. The current body was already searched by stagerule2 farm run
+`zs0jx3n5` (18,755 iterations, stopped at score zero); its duplicated subtraction/new flag arms and empty wrapper were
+rejected as devices. No repeat search of that body, no source change and no naming pass. No new ruling requested.
+There is no unmeasured required member; remaining matching work ranks F193 (7 lines) before F760 (40/46 lines).
