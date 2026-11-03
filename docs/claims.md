@@ -388,6 +388,10 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane3 | m7-stagebig1 r1: the twelve biggest FUNCTIONAL stage families (764 B to 1,328 B; members in `docs/hard-m7-stagebig1.md`) | done (m7-stagebig1 r1 + r1fix): 776 B `func_8010324C` (x5, r1fix: real arrays to `func_80030150`) and 920 B `func_801174E0` (x4) MATCHING; 948 B st05 twins closer FUNCTIONAL (57 -> 46 lines; `const no_link` no gain); 836 B and 820 B FUNCTIONAL kept (820 B pointer refused 11-02); seven not reached (ranked in the hard doc) |
 | lane4 | m7-leftover2 r1: the ten assigned unfamilied shl_03/04/05/06/0d and support leftovers under the 11-01/11-02 rulings | three MATCHING with separate naming passes: Shl03_update_shot, Shl04_update_follow, Shl06_update_shot; seven remain FUNCTIONAL with measured retry rows in `docs/hard-m7-leftover1.md`; existing fixtures retained; final exact-SHA farm results belong to the lane report |
 | lane4 | m7-stagesingle2 r5: assigned open singles in st0a/st0b/st12 under the 11-01/11-02 rulings | retry complete: no new MATCHING; four device bodies retained FUNCTIONAL (plain forms 10/10/13/23 lines), five r1 matches verified, st12 frame-gap ruling retained; figures in `docs/hard-m7-stagesingle2.md`; exact-SHA final tests in the lane report |
+| lane3 | m7-stagebig2 r1: the seven "Not reached" families of `docs/hard-m7-stagebig1.md`, closest first | in progress |
+| decomp | m7-lastasm1 r1: main `func_80062CF0`, `func_800392CC`; the 396 B and 456 B stage families | in progress |
+| swfix | m7-names9 r1: comments, local names and certain names in st06/st08/st09/st0a | in progress |
+| lane6 | m7-names10 r1: comments, local names and certain names in st13/st0c/st0d/st0e | in progress |
 
 ## Coordination point: `game_80037534.c`
 
