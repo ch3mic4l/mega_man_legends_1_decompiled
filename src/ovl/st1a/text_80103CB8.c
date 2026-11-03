@@ -240,7 +240,6 @@ void func_80104378(StgRec *arg0) {
     }
 }
 
-#ifdef NON_MATCHING
 /* Stage the player camera and release it after the timed entry.
  * The flags byte is captured before the camera callback, as in the overlay.
  * The height uses wrapping fixed-point arithmetic and a signed halfword load.
@@ -249,11 +248,13 @@ void func_8010441C(StgRec *record) {
     PL_WORK *player=(PL_WORK *)D_800B51B0;
     u32 y;
     u8 flags;
+    /* The asm holds ~2 in its own register for both masked stores (user ruling 2026-11-03, lock_clear mask local). */
+    s32 lock_clear = ~2;
 
     switch (record->f06) {
     case 0:
-        *PS1_P(u8, record->f28) &= ~2;
-        *PS1_P(u8, record->f24) &= ~2;
+        *PS1_P(u8, record->f28) &= lock_clear;
+        *PS1_P(u8, record->f24) &= lock_clear;
         PS1_P(StgRec, record->f24)->f46 = 0;
         func_80103B34(2, 0, -0xC1, 0x780, 0x800U);
         D_800B51B8 = 3;
@@ -297,9 +298,6 @@ void func_8010441C(StgRec *record) {
     }
     func_80103A4C();
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_8010441C);
-#endif
 
 /* On f10 == 0: f06 = 0, func_80103B34(0xB, 0, 0, 0, 0), clears mask 0x02 of pl->f00, sets mask
  * 0x02 of the byte of the record at f28; on the record at f24 sets pos = (0, -0x12C, -0x96), f46 =
