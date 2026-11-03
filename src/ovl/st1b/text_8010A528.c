@@ -544,7 +544,7 @@ void func_8010B700(StgRec *obj) {
     tile = Map_cell_tile((s16 *)&obj->f38); /* PS1-layout */
     if ((tile == Map_cell_tile(D_800B51C4)) && (Sce_flag_test(0x7B1U) == 0)) {
         obj->f0B = 0;
-        obj->f08 =  (obj->f08 + 1);
+        obj->f08 = obj->f08 + 1;
     }
 }
 
@@ -631,7 +631,7 @@ void func_8010B8E8(StgRec *obj) {
 void func_8010B998(StgRec *obj) {
     if (Sce_flag_test(0x60DU) != 0) {
         obj->f09 = 0;
-        obj->f08 =  (obj->f08 + 1);
+        obj->f08 = obj->f08 + 1;
     }
 }
 

@@ -776,7 +776,7 @@ void func_80101740(StgRec *obj) {
     tile = Map_cell_tile((s16 *)&obj->f38); /* PS1-layout */
     if ((tile == Map_cell_tile(D_800B51C4)) && (Sce_flag_test(0x7B1U) == 0)) {
         obj->f0B = 0;
-        obj->f08 =  (obj->f08 + 1);
+        obj->f08 = obj->f08 + 1;
     }
 }
 

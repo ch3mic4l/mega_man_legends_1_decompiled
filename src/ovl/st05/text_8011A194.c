@@ -5146,10 +5146,10 @@ void Stg_move_hit_step(StgRec *obj) {
         obj->f66 = 0x400;
         obj->f00 |= 2;
     }
-    obj->f44 =  ( obj->f44 +  obj->f4C);
+    obj->f44 = obj->f44 + obj->f4C;
     /* Caching obj->f46: formlint 19 differing lines. */
-    obj->f46 =  ( obj->f46 +  obj->f4E);
-    obj->f48 =  ( obj->f48 +  obj->f50);
+    obj->f46 = obj->f46 + obj->f4E;
+    obj->f48 = obj->f48 + obj->f50;
     ((StgMove *)obj)->fix.x = ((StgMove *)obj)->fix.x + (s32)((u32)obj->f44 << 8);
     ((StgMove *)obj)->fix.y = ((StgMove *)obj)->fix.y + (s32)((u32)obj->f46 << 8);
     ((StgMove *)obj)->fix.z = ((StgMove *)obj)->fix.z + (s32)((u32)obj->f48 << 8);
@@ -5160,9 +5160,9 @@ void Stg_move_hit_step(StgRec *obj) {
         }
         obj->f4C = 0;
         obj->f50 = 0;
-        obj->f44 =  (obj->f44 >> 1);
-        obj->f48 =  (obj->f48 >> 1);
-        obj->f56 = (obj->f56 +  obj->f66) & 0xFFF;
+        obj->f44 = obj->f44 >> 1;
+        obj->f48 = obj->f48 >> 1;
+        obj->f56 = (obj->f56 + obj->f66) & 0xFFF;
         obj->f66 =  obj->f66 - 0x20;
         obj->fBC = obj->fBC | 2;
     }
@@ -6238,11 +6238,11 @@ void func_801251FC(StgRec *arg0) {
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    ((StgMove *)arg0)->rot.x =  ( ((StgMove *)arg0)->rot.x + 0x200);
-    ((StgMove *)arg0)->rot.y =  ( ((StgMove *)arg0)->rot.y + 0x100);
+    ((StgMove *)arg0)->rot.x = ((StgMove *)arg0)->rot.x + 0x200;
+    ((StgMove *)arg0)->rot.y = ((StgMove *)arg0)->rot.y + 0x100;
     func_80124E28((u8 *)arg0, 0x200);
     /* Caching arg0->f46: formlint 12 differing lines, size 344 -> 340 B. */
-    arg0->f46 =  ( arg0->f46 +  arg0->f4E);
+    arg0->f46 = arg0->f46 + arg0->f4E;
     ((StgMove *)arg0)->fix.x = ((StgMove *)arg0)->fix.x + (s32)((u32)arg0->f44 << 12);
     ((StgMove *)arg0)->fix.z = ((StgMove *)arg0)->fix.z + (s32)((u32)arg0->f48 << 12);
     ((StgMove *)arg0)->fix.y = ((StgMove *)arg0)->fix.y + (s32)((u32)arg0->f46 << 12);
@@ -6255,7 +6255,7 @@ void func_801251FC(StgRec *arg0) {
         arg0->f4C = 0;
         arg0->f4E = 0;
         arg0->f50 = 0;
-        arg0->f08 =  (arg0->f08 + 1);
+        arg0->f08 = arg0->f08 + 1;
     }
 }
 

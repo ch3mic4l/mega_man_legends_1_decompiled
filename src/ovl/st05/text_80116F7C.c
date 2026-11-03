@@ -1375,22 +1375,22 @@ void func_80118BD0(StgRec *arg0) {
         func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
         arg0->f56 = 0;
         *(u16 *)&arg0->fB4 = 0;
-        arg0->f0F =  ( arg0->f0F + 1);
+        arg0->f0F = arg0->f0F + 1;
     } else if (temp_v0 >= 0xA) {
-        arg0->f56 =  (arg0->f56 + *(u16 *)&arg0->fB4);
+        arg0->f56 = arg0->f56 + *(u16 *)&arg0->fB4;
         func_8002FEA4((u8 *)arg0, 0x500, 0, 0);
         temp_v0_2 = (StgFx *)func_80031618();
         if (temp_v0_2 != NULL) {
             temp_v0_2->kind = 1;
             temp_v0_2->f2 = 0x83;
             temp_v0_2->f3 = 0;
-            temp_v0_2->f1C =  ((*(u16 *)((u8 *)arg0 + 0x14) + (rand() & 0x1F)) - 0xF); /* PS1-layout: position halfwords at +0x14/+0x16/+0x18 */
-            temp_v0_2->f1E =  (*(u16 *)((u8 *)arg0 + 0x16) - (rand() & 0xF)); /* PS1-layout: position halfwords at +0x14/+0x16/+0x18 */
-            temp_v0_2->f20 =  ((*(u16 *)((u8 *)arg0 + 0x18) + (rand() & 0x1F)) - 0xF); /* PS1-layout: position halfwords at +0x14/+0x16/+0x18 */
+            temp_v0_2->f1C = (*(u16 *)((u8 *)arg0 + 0x14) + (rand() & 0x1F)) - 0xF; /* PS1-layout: position halfwords at +0x14/+0x16/+0x18 */
+            temp_v0_2->f1E = *(u16 *)((u8 *)arg0 + 0x16) - (rand() & 0xF); /* PS1-layout: position halfwords at +0x14/+0x16/+0x18 */
+            temp_v0_2->f20 = (*(u16 *)((u8 *)arg0 + 0x18) + (rand() & 0x1F)) - 0xF; /* PS1-layout: position halfwords at +0x14/+0x16/+0x18 */
         }
     }
     func_80032488(arg0);
-    arg0->f0F =  ( arg0->f0F + 1);
+    arg0->f0F = arg0->f0F + 1;
 }
 
 void func_80032488(void *rec);

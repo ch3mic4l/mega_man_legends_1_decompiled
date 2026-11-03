@@ -1550,7 +1550,7 @@ void func_801027A8(StgRec *arg0) {
 
     if (arg0->state == 0) {
         arg0->f0C = 0;
-        arg0->state =   (arg0->state + 1);
+        arg0->state = arg0->state + 1;
     } else {
         temp_v0 = arg0->f0C + 1;
         arg0->f0C = temp_v0;

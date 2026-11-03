@@ -2102,8 +2102,8 @@ void func_8010390C(StgRec *arg0, s32 arg1, StgInitA *arg2) {
         if (arg0->fA4 < 0x11U) {
             Offset_rotate_y(v.values, arg0->f56 - 0x1B8, 0x2E, 0, 0);
             func_80030150(v.values, p.values);
-            arg0->pos.x =  arg0->pos.x +  p.point.x;
-            arg0->pos.z =  arg0->pos.z +  p.point.z;
+            arg0->pos.x = arg0->pos.x + p.point.x;
+            arg0->pos.z = arg0->pos.z + p.point.z;
             ((StgMove *)arg0)->fix.x += v.point.x;
             ((StgMove *)arg0)->fix.z += v.point.z;
         }
