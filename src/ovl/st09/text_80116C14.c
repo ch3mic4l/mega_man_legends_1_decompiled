@@ -245,14 +245,14 @@ void func_80116C14(StgRec *h) {
 }
 
 /* f0B--; when it reaches 0 the record is freed with func_80031988. Otherwise the word at +0x18 -= 0x202020 (added as 0xFFDFDFE0) and the halfword at +0x24 += 8. */
-void func_80116EA4(StgRec *arg0) {
-    arg0->f0B--;
-    if (arg0->f0B == 0) {
-        func_80031988((u8 *)arg0);
+void func_80116EA4(StgRec *r) {
+    r->f0B--;
+    if (r->f0B == 0) {
+        func_80031988((u8 *)r);
         return;
     }
-    *(s32 *)((u8 *)arg0 + 0x18) += 0xFFDFDFE0; /* PS1-layout */
-    *(u16 *)((u8 *)arg0 + 0x24) += 8; /* PS1-layout */
+    *(s32 *)((u8 *)r + 0x18) += 0xFFDFDFE0; /* PS1-layout */
+    *(u16 *)((u8 *)r + 0x24) += 8; /* PS1-layout */
 }
 
 /* f09 0: f09 = 1 and (s8)f0C selects f18 and f26 (0 -> 0x2E000080, 8; 1 -> 0x2E008000, 0x800; 2 -> 0x2E008080, 0x808); then the step below. f09 1: the step. f09 2 or more: nothing. Step: with t = (s16)f24, when t >= 0x20, f09 = 2 and f24 = 0; otherwise f24 = t + 6 and f18 += f26. */
@@ -306,14 +306,14 @@ void func_80116FEC(StgRec *h) {
 }
 
 /* When f09 is 0, the record is freed with func_80031988. Otherwise the word at +0x18 -= 0xA0A0A (added as 0xFFF5F5F6), the halfword at +0x24 += f0C and f09--. */
-void func_80117040(StgRec *arg0) {
-    if (arg0->f09 == 0) {
-        func_80031988((u8 *)arg0);
+void func_80117040(StgRec *r) {
+    if (r->f09 == 0) {
+        func_80031988((u8 *)r);
         return;
     }
-    *(s32 *)((u8 *)arg0 + 0x18) += 0xFFF5F5F6; /* PS1-layout */
-    *(u16 *)((u8 *)arg0 + 0x24) += arg0->f0C; /* PS1-layout */
-    arg0->f09--;
+    *(s32 *)((u8 *)r + 0x18) += 0xFFF5F5F6; /* PS1-layout */
+    *(u16 *)((u8 *)r + 0x24) += r->f0C; /* PS1-layout */
+    r->f09--;
 }
 
 extern u32 D_8011E3AC[];
@@ -327,34 +327,34 @@ void func_800319F4(u8 *arg0);
 extern u32 D_8011E9C8;
 extern u32 D_8011E9CC;
 /* key = func_8003AC24(0x50000). When key is 0: func_800319F4(rec). Otherwise n = the node at key & PSX_TAG_ADDR_MASK; f08++; D_8011E9C8 = n->sub[0]; D_8011E9CC = n->sub[1]; f1C = word 9 (offset 0x24) of the block at the PS1 address n->sub[0]; f20 = word 9 of the block at n->sub[1]. */
-void func_801170EC(StgRec *arg0) {
+void func_801170EC(StgRec *r) {
     StgNode *n;
     s32 key = func_8003AC24(0x50000);
     u32 b;
 
     if (key == 0) {
-        func_800319F4((u8 *)arg0);
+        func_800319F4((u8 *)r);
     } else {
         key = key & PSX_TAG_ADDR_MASK;
-        arg0->f08++;
+        r->f08++;
         n = PS1_KUSEG_P(StgNode, key);
         D_8011E9C8 = n->sub[0];
         b = n->sub[1];
-        arg0->f1C = PS1_P(u32, n->sub[0])[9];
+        r->f1C = PS1_P(u32, n->sub[0])[9];
         D_8011E9CC = b;
-        arg0->f20 = PS1_P(u32, n->sub[1])[9];
+        r->f20 = PS1_P(u32, n->sub[1])[9];
     }
 }
 
 /* Twice (i = 0, 1): the word at +0x1C, +0x20 of the record (p advances by 4) is the PS1 address of a block. a = block word 0 + 0x10001, b = block word 1 + 0x10001; when a > 0xC0C0FEBF, a = 0xC080FE80 and b = 0xC0BFFEBF. Block words 0..7 = a, b, a, b, a, b, a, b. */
-void func_80117180(StgRec *arg0) {
+void func_80117180(StgRec *r) {
     u8 *p;
     s32 i;
     u32 a;
     u32 b;
     u32 *temp;
 
-    p = (u8 *)arg0;
+    p = (u8 *)r;
     i = 0;
     do {
         temp = PS1_P(u32, *(u32 *)(p + 0x1C));
@@ -379,9 +379,11 @@ void func_80117180(StgRec *arg0) {
     } while (i < 2);
 }
 
-void func_801171FC(StgRec *arg0) {}
+/* Empty: the body does nothing. */
+void func_801171FC(StgRec *r) {}
 
-void func_80117204(StgRec *arg0) {}
+/* Empty: the body does nothing. */
+void func_80117204(StgRec *r) {}
 
 extern u32 D_8011E3BC[];
 
@@ -394,29 +396,29 @@ extern StgPos D_8011E3C8[3];
 
 /* Sets up the three entries: each one's tile index (0xC + 2 * i) from the position D_8011E3C8[i], the halfword at 0x14 + 2 * i to 0x80,
  * the delay byte (5 + i) to i * 64 and the tile row's y to -0x180; then clears the state bytes 8..0xB and steps the mode. */
-void func_80117248(StgRec *arg0) {
+void func_80117248(StgRec *r) {
     u32 i;
 
     for (i = 0; i < 3; i++) {
-        ((u16 *)arg0)[6 + i] = Map_cell_tile((s16 *)&D_8011E3C8[i]); /* PS1-layout */
-        ((u16 *)arg0)[10 + i] = 0x80; /* PS1-layout */
+        ((u16 *)r)[6 + i] = Map_cell_tile((s16 *)&D_8011E3C8[i]); /* PS1-layout */
+        ((u16 *)r)[10 + i] = 0x80; /* PS1-layout */
         /* base first: `((u8 *)arg0)[5 + i]` gives `addu v1,s1,s3` (1 line) */
-        ((u8 *)arg0 + i)[5] = i << 6; /* PS1-layout */
+        ((u8 *)r + i)[5] = i << 6; /* PS1-layout */
         /* an s16 store: through the u16 field the constant is `li v1,0xfe80` (1 line) */
-        *(s16 *)&((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[((u16 *)arg0)[6 + i]].b = -0x180; /* PS1-layout */
+        *(s16 *)&((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[((u16 *)r)[6 + i]].b = -0x180; /* PS1-layout */
     }
-    *(u32 *)((u8 *)arg0 + 8) = 0; /* PS1-layout: the three state bytes 8..0xA and 0xB in one word */
-    arg0->f04++;
+    *(u32 *)((u8 *)r + 8) = 0; /* PS1-layout: the three state bytes 8..0xA and 0xB in one word */
+    r->f04++;
 }
 
 s32 Map_cell_tile(s16 *);
 
 /* When Map_cell_tile at the player's pos equals the halfword at +0xC, f04 += 1. */
-void func_80117300(StgRec *arg0) {
+void func_80117300(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    if (Map_cell_tile((s16 *)&pl->pos) == *(u16 *)((u8 *)arg0 + 0xC) /* PS1-layout */) {
-        arg0->f04 += 1;
+    if (Map_cell_tile((s16 *)&pl->pos) == *(u16 *)((u8 *)r + 0xC) /* PS1-layout */) {
+        r->f04 += 1;
     }
 }
 
@@ -425,8 +427,8 @@ void func_80117300(StgRec *arg0) {
 /* Walks the three entries (bytes 5 and 8 per entry, the tile index at 0xC + 2 * i). The tile index is read as `((u16 *)r + i)[6]` and the
  * state tested by a switch: a stepped 2-byte cursor folds the 0xC into its base register, and an if/else chain puts the state-1 test between
  * the two bodies. */
-void func_80117354(StgRec *arg0) {
-    u8 *r = (u8 *)arg0;
+void func_80117354(StgRec *rec) {
+    u8 *r = (u8 *)rec;
     u32 i;
 
     for (i = 0; i < 3; i++) {
@@ -461,11 +463,11 @@ void func_80117488(ObjHdr *hdr) {
 }
 
 /* f09 = 0, state = 0, f0B = 0, f08++. */
-void func_801174C4(StgRec *arg0) {
-    arg0->f09 = 0;
-    arg0->state = 0;
-    arg0->f0B = 0;
-    arg0->f08++;
+void func_801174C4(StgRec *r) {
+    r->f09 = 0;
+    r->state = 0;
+    r->f0B = 0;
+    r->f08++;
 }
 
 /* Proposed Stg_scroll_vram_strips: scrolls the enabled full/half-height VRAM strips.
