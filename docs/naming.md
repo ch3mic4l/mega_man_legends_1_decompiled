@@ -2745,3 +2745,10 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | shl_03 `0x800D8A7C` | `Shl03_update_shot` | func | behaviour: advances shot motion/history, collision and trail; contact or age limit frees it. MATCHING; globals and shared record fields retain offset names because their full roles cross this lane. |
 | shl_04 `0x800D8894` | `Shl04_update_follow` | func | behaviour: follows the near-object position, handles contact, rotates/re-registers while active and frees when its gates fail. MATCHING; shared fields retain offset names. |
 | shl_06 `0x800D8A6C` | `Shl06_update_shot` | func | behaviour: advances shot motion/history, collision and six glow sizes; contact or age limit frees it. MATCHING; the size table and shared fields retain offset names because their other users lie beyond this function. |
+
+### m7-lastasm1 r1 (decomp)
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80062CF0` | same | func | kept: the 14-row cursor step of a debug-text menu (the twin of `func_80063058`), writes the chosen row to Player_work f170/f172; what the row chooses is not identified |
+
+Locals and types: `ModeMenuRec` / `ModeMenuSub` (the record and its cursor part, PS1-layout); `sel`, `pl`, `sub`, `flags` are role names; `flags` is the matching form and carries a codegen comment. `D_80098700` (the key-repeat counter) keeps its name: only this function is C among its readers.

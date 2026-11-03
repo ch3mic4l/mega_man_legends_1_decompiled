@@ -400,6 +400,12 @@ extern u8 D_8008DBF8[][16]; /* extent: 14 rows; format string of row i; [i][0] i
 extern u32 D_80098700;      /* key-repeat counter */
 extern s8 D_800987D4[];
 
+/*
+ * Cursor step of a 14-row debug-text menu: state 0 marks the row held in Player_work f170, 2 takes the cursor from rec->sel, 1 moves it
+ * with the pad (mask 0x10 up, 0x40 down; a held key repeats after 16 steps, counted in D_80098700) and prints the rows with func_8001FE38, 3 writes a changed
+ * row to f170 and f172 (f44F set when it is not 0), then calls func_8001F5E4 and Cd_wait_idle. Returns 0. The 14-row twin of
+ * func_80063058; what the menu chooses is not identified, so the name stays.
+ */
 s32 func_80062CF0(ModeMenuRec *rec) {
     s32 i;
     s8 sel;
