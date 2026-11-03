@@ -5163,7 +5163,7 @@ void Stg_move_hit_step(StgRec *obj) {
         obj->f44 = obj->f44 >> 1;
         obj->f48 = obj->f48 >> 1;
         obj->f56 = (obj->f56 + obj->f66) & 0xFFF;
-        obj->f66 =  obj->f66 - 0x20;
+        obj->f66 = obj->f66 - 0x20;
         obj->fBC = obj->fBC | 2;
     }
 }
