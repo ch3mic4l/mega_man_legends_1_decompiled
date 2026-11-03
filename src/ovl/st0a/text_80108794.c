@@ -630,29 +630,29 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80109294);
 #endif
 
 /* Does nothing unless phase < 2 (unsigned byte). Otherwise t = D_80116174[(s16)life >> 2],
- * packet = func_8002D464(), and its words: [1] = arg1 - step * 0x10101, [2] = fA (low
+ * packet = func_8002D464(), and its words: [1] = base - step * 0x10101, [2] = fA (low
  * halfword) | fC << 16, [3] = t | 0x3D480000, [4] = fE, [5] = (t + 0x1F) | 0x2E0000, [6] = f8
  * (as u16), [7] = t | 0x1F00, [8] = 8, [9] = (t + 0x1F) | 0x1F00. */
-void func_80109364(StgSpark *arg0, s32 arg1) {
-    s32 temp_a0;
+void func_80109364(StgSpark *s, s32 base) {
+    s32 t1f;
     u32 *packet;
     s32 fe;
     s32 f8;
-    s32 temp_s0;
+    s32 t;
 
-    if (arg0->phase < 2U) {
-        temp_s0 = D_80116174[(s32)((u32)(u16)arg0->life << 0x10) >> 0x12];
+    if (s->phase < 2U) {
+        t = D_80116174[(s32)((u32)(u16)s->life << 0x10) >> 0x12];
         packet = func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-        packet[1] = arg1 - arg0->step * 0x10101;
-        packet[2] = (u16)arg0->fA | ((u32)(s32)arg0->fC << 0x10);
-        fe = arg0->fE; /* read early into a local: the match keeps this load before the packet stores */
-        temp_a0 = temp_s0 + 0x1F;
-        packet[3] = temp_s0 | 0x3D480000;
-        packet[5] = temp_a0 | 0x2E0000;
-        packet[7] = temp_s0 | 0x1F00;
-        packet[9] = temp_a0 | 0x1F00;
+        packet[1] = base - s->step * 0x10101;
+        packet[2] = (u16)s->fA | ((u32)(s32)s->fC << 0x10);
+        fe = s->fE; /* read early into a local: the match keeps this load before the packet stores */
+        t1f = t + 0x1F;
+        packet[3] = t | 0x3D480000;
+        packet[5] = t1f | 0x2E0000;
+        packet[7] = t | 0x1F00;
+        packet[9] = t1f | 0x1F00;
         packet[4] = fe;
-        f8 = (u16)arg0->f8; /* read before the constant store: the match keeps this load ahead of packet[8] */
+        f8 = (u16)s->f8; /* read before the constant store: the match keeps this load ahead of packet[8] */
         packet[8] = 8;
         packet[6] = f8;
     }
@@ -1814,7 +1814,7 @@ extern u32 D_801161D8[];
 /* Per-frame entry of a record: copies pos, fix and rot to pos2, fix2 and rot2 and calls the handler D_801161D8[f08]. With mask 0x02 of f00 set it calls
  * func_8002C8CC(rec, 0xC, 0x200, 0). Then, when f0B is not 0, it calls func_80032488 and returns; when it is 0 it sets f0B to 1. */
 void func_8010B848(ObjHdr *h) {
-    u8 temp_v0;
+    u8 f0b;
 
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
@@ -1823,12 +1823,12 @@ void func_8010B848(ObjHdr *h) {
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)h, 0xC, 0x200, 0);
     }
-    temp_v0 = ((StgRec *)h)->f0B;
-    if (temp_v0 != 0) {
+    f0b = ((StgRec *)h)->f0B;
+    if (f0b != 0) {
         func_80032488(h);
         return;
     }
-    ((StgRec *)h)->f0B = temp_v0 + 1;
+    ((StgRec *)h)->f0B = f0b + 1;
 }
 
 s32 func_80048E6C(u8 *arg0);
@@ -1836,7 +1836,7 @@ s32 func_80048E6C(u8 *arg0);
  * word at 0x15C = 0x180, f15E = 0x4210, f78 = 0. pos.y = func_80048E6C(rec) - 0x64 (f20 gets it shifted left by 16) and pos is copied to 0x364. f6E, fB0,
  * fB2 = 0, f44 = 0x10, f46 and f48 = 0, the halfword at 0x34C = (rand() & 0x7F) | 1, then func_800322A8(rec, 0, 0), f08 = 1, f0B = 0. */
 void func_8010B938(StgRec *r) {
-    s16 temp_v0;
+    s16 new_y;
 
     r->f54 = 0;
     r->f56 = 0;
@@ -1849,9 +1849,9 @@ void func_8010B938(StgRec *r) {
     *(u32 *)((u8 *)r + 0x15C) = 0x180; /* PS1-layout */
     r->f15E = 0x4210;
     r->f78 = 0;
-    temp_v0 = func_80048E6C((u8 *)r) - 0x64;
-    r->pos.y = temp_v0;
-    r->f20 = (u32)(s32)temp_v0 << 0x10;
+    new_y = func_80048E6C((u8 *)r) - 0x64;
+    r->pos.y = new_y;
+    r->f20 = (u32)(s32)new_y << 0x10;
     *(StgPos *)((u8 *)r + 0x364) = r->pos; /* PS1-layout */
     r->f6E = 0;
     r->fB0 = 0;
@@ -1881,18 +1881,18 @@ void func_8010BC6C(StgRec *arg0);
  * when that distance is at least f0D (compared as unsigned) and f0D is not 0; otherwise (and in f09 = 1 once the distance is below 2) func_8010BC6C is called, f08 = 1 and
  * f09 = 0. In f09 = 1 f56 is turned towards the point at 0x364 (func_80031BEC, step f64) first. func_8010BB90 runs last. */
 void func_8010BA90(StgRec *r) {
-    s32 temp_v0;
-    s8 temp_v1_2;
-    u8 temp_a0;
+    s32 dist;
+    s8 lim;
+    u8 state;
 
-    temp_v0 = func_800302E4((u8 *)&r->pos, (u8 *)r + 0x364 /* PS1-layout */) >> 7;
-    *(s32 *)((u8 *)r + 0x350) = temp_v0; /* PS1-layout */
-    temp_a0 = r->f09;
-    switch (temp_a0) {
+    dist = func_800302E4((u8 *)&r->pos, (u8 *)r + 0x364 /* PS1-layout */) >> 7;
+    *(s32 *)((u8 *)r + 0x350) = dist; /* PS1-layout */
+    state = r->f09;
+    switch (state) {
     case 0:
-        temp_v1_2 = r->f0D;
-        if (((u32)temp_v0 >= (u32)temp_v1_2) && (temp_v1_2 != 0)) {
-            r->f09 = temp_a0 + 1;
+        lim = r->f0D;
+        if (((u32)dist >= (u32)lim) && (lim != 0)) {
+            r->f09 = state + 1;
             break;
         }
         goto reset_state;
@@ -3414,25 +3414,25 @@ void Hud_row_take(u8 *, s32, s32, s32, s32);
 /* Gets a record from func_80031498; returns 1 when there is none. Else f00 = 1, f02 = 1, f04 = 1, f0C = 1, f0F = 1, f03 = 0, f0D = 0, f0E = 0, f1C = 0xEB000000,
  * f20 = 0xFFFF0000, f24 = 0x1A000000, func_80030150(fix, pos), fB0 = 0, f6E = 0, Hud_row_take(rec, 0, 0, 0x50, 0x208080); returns 0. */
 s32 func_8010EB40(void) {
-    StgRec *temp_v0;
+    StgRec *rec;
 
-    temp_v0 = (StgRec *)func_80031498();
-    if (temp_v0 != NULL) {
-        temp_v0->f00 = 1;
-        temp_v0->f02 = 1;
-        temp_v0->f04 = 1;
-        temp_v0->f0C = 1;
-        temp_v0->f0F = 1;
-        temp_v0->f1C = 0xEB000000;
-        temp_v0->f20 = 0xFFFF0000;
-        temp_v0->f03 = 0;
-        temp_v0->f0D = 0;
-        temp_v0->f0E = 0;
-        temp_v0->f24 = 0x1A000000;
-        func_80030150((s32 *)&((StgMove *)temp_v0)->fix, (s16 *)&((StgMove *)temp_v0)->pos);
-        temp_v0->fB0 = 0;
-        temp_v0->f6E = 0;
-        Hud_row_take((u8 *)temp_v0, 0, 0, 0x50, 0x208080);
+    rec = (StgRec *)func_80031498();
+    if (rec != NULL) {
+        rec->f00 = 1;
+        rec->f02 = 1;
+        rec->f04 = 1;
+        rec->f0C = 1;
+        rec->f0F = 1;
+        rec->f1C = 0xEB000000;
+        rec->f20 = 0xFFFF0000;
+        rec->f03 = 0;
+        rec->f0D = 0;
+        rec->f0E = 0;
+        rec->f24 = 0x1A000000;
+        func_80030150((s32 *)&((StgMove *)rec)->fix, (s16 *)&((StgMove *)rec)->pos);
+        rec->fB0 = 0;
+        rec->f6E = 0;
+        Hud_row_take((u8 *)rec, 0, 0, 0x50, 0x208080);
         return 0;
     } else {
         return 1;
