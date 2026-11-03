@@ -586,21 +586,21 @@ extern s32 D_800C4C58;
 
 /* Switch on D_800C4C58. 0x5A: func_801139E4(rec, rec + 0x4E0, 1), f0E = 0. 0x9B: func_800322A8(rec, 3, 0). Then if f0E != 0: the halfword at +0x18 -= 3. */
 void func_801131F0(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
+    u8 *p = (u8 *)h;
     u8 *buf;
 
-    buf = arg0 + 0x4E0;
+    buf = p + 0x4E0;
     switch (D_800C4C58) {
     case 0x5A:
-        func_801139E4(arg0, (St19Rec14 *)buf, 1);
-        *(s8 *)(arg0 + 0x0E) = 0;
+        func_801139E4(p, (St19Rec14 *)buf, 1);
+        *(s8 *)(p + 0x0E) = 0;
         break;
     case 0x9B:
-        func_800322A8(arg0, 3, 0);
+        func_800322A8(p, 3, 0);
         break;
     }
-    if (*(s8 *)(arg0 + 0x0E) != 0) {
-        *(u16 *)(arg0 + 0x18) = (u16)(*(u16 *)(arg0 + 0x18) - 3);
+    if (*(s8 *)(p + 0x0E) != 0) {
+        *(u16 *)(p + 0x18) = (u16)(*(u16 *)(p + 0x18) - 3);
     }
 }
 
@@ -943,63 +943,63 @@ void func_80113C30(StgRec *r) {
 
 /* Switch on state (byte +0x0A). 0: halfwords +0x14 = -0x1E, +0x16 = -1, +0x18 = 0x122, +0x56 = -0x200; func_800322A8(rec, 3, 0); state++; falls into 1: func_80032488(rec). */
 void func_80113CEC(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
+    u8 *p = (u8 *)h;
     u8 temp_v1;
 
-    temp_v1 = arg0[0x0A];
+    temp_v1 = p[0x0A];
     switch (temp_v1) {                              /* irregular */
     case 0:
-        *(s16 *)(arg0 + 0x14) = -0x1E;
-        *(s16 *)(arg0 + 0x16) = -1;
-        *(s16 *)(arg0 + 0x18) = 0x122;
-        *(s16 *)(arg0 + 0x56) = -0x200;
-        func_800322A8(arg0, 3, 0);
-        arg0[0x0A] = (u8) (arg0[0x0A] + 1);
+        *(s16 *)(p + 0x14) = -0x1E;
+        *(s16 *)(p + 0x16) = -1;
+        *(s16 *)(p + 0x18) = 0x122;
+        *(s16 *)(p + 0x56) = -0x200;
+        func_800322A8(p, 3, 0);
+        p[0x0A] = (u8) (p[0x0A] + 1);
         /* fallthrough */
     case 1:
-        func_80032488(arg0);
+        func_80032488(p);
         return;
     }
 }
 
 /* Switch on state (byte +0x0A). 0: halfwords +0x14 = -0x1E, +0x16 = -1, +0x18 = 0x122, +0x56 = -0x3C0; func_800322A8(rec, 4, 0); state++; falls into 1: func_80032488(rec). */
 void func_80113D78(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
+    u8 *p = (u8 *)h;
     u8 temp_v1;
 
-    temp_v1 = arg0[0x0A];
+    temp_v1 = p[0x0A];
     switch (temp_v1) {                              /* irregular */
     case 0:
-        *(s16 *)(arg0 + 0x14) = -0x1E;
-        *(s16 *)(arg0 + 0x16) = -1;
-        *(s16 *)(arg0 + 0x18) = 0x122;
-        *(s16 *)(arg0 + 0x56) = -0x3C0;
-        func_800322A8(arg0, 4, 0);
-        arg0[0x0A] = (u8) (arg0[0x0A] + 1);
+        *(s16 *)(p + 0x14) = -0x1E;
+        *(s16 *)(p + 0x16) = -1;
+        *(s16 *)(p + 0x18) = 0x122;
+        *(s16 *)(p + 0x56) = -0x3C0;
+        func_800322A8(p, 4, 0);
+        p[0x0A] = (u8) (p[0x0A] + 1);
         /* fallthrough */
     case 1:
-        func_80032488(arg0);
+        func_80032488(p);
         return;
     }
 }
 
 /* Switch on state (byte +0x0A). 0: halfwords +0x14 = -0x1E, +0x16 = -1, +0x18 = 0x122, +0x56 = 0x400; func_800322A8(rec, 5, 0); state++; falls into 1: func_80032488(rec). */
 void func_80113E04(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
+    u8 *p = (u8 *)h;
     u8 temp_v1;
 
-    temp_v1 = arg0[0x0A];
+    temp_v1 = p[0x0A];
     switch (temp_v1) {                              /* irregular */
     case 0:
-        *(s16 *)(arg0 + 0x14) = -0x1E;
-        *(s16 *)(arg0 + 0x16) = -1;
-        *(s16 *)(arg0 + 0x18) = 0x122;
-        *(s16 *)(arg0 + 0x56) = 0x400;
-        func_800322A8(arg0, 5, 0);
-        arg0[0x0A] = (u8) (arg0[0x0A] + 1);
+        *(s16 *)(p + 0x14) = -0x1E;
+        *(s16 *)(p + 0x16) = -1;
+        *(s16 *)(p + 0x18) = 0x122;
+        *(s16 *)(p + 0x56) = 0x400;
+        func_800322A8(p, 5, 0);
+        p[0x0A] = (u8) (p[0x0A] + 1);
         /* fallthrough */
     case 1:
-        func_80032488(arg0);
+        func_80032488(p);
         return;
     }
 }
