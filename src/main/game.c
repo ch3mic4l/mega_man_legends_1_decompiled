@@ -928,7 +928,7 @@ void func_80013890(u8* rec) {
 
 extern u8 D_800C1B10[]; /* Game_work, read here by byte offset (PS1-layout); [] keeps lui addressing (outside the gp window) */
 extern u16 D_800C0C26[], D_800C0C2A[];
-void func_8001456C(s32 arg0);
+void func_8001456C(s32 tab);
 #define GW_U8(o) (gw[o])
 #define GW_U16(o) (*(u16 *)(gw + (o)))
 

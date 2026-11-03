@@ -503,7 +503,7 @@ extern s32 D_8010DC88[];
 extern u32 D_8010E1F0[];
 u8 func_80107D34(StgRec *, s32, s32);
 void func_80107B8C(StgRec *arg0);
-void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
 /* An actor's per-frame step while the player is near (state 1 of the state table; Stg_near_actor_init runs it once at the end of its set-up): only when the player
  * is inside the box of half-width f368 around the actor (func_80107D34 with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,

@@ -351,7 +351,7 @@ void func_8010B6D0(StgRec *rec) {
     rec->f08 = rec->f08 + 1;
 }
 
-void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void func_80051B68(u8 *, s32, s32, u32);
 

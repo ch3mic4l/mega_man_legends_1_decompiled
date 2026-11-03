@@ -153,7 +153,7 @@ s32 func_8010383C(s32 arg0);
 s32 func_8010384C(u8 arg0);
 extern u8 D_80105E40[];
 s16 func_8010388C(StgRec *arg0, s32 arg1);
-void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 extern u32 D_801060F4[];
 void func_80103984(ObjHdr *h);
