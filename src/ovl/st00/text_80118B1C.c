@@ -652,8 +652,8 @@ extern Bytes3 D_8010030C;
 /* The same function as st09's func_80116C14 (identical asm: tools/families.py). */
 void func_80118B1C(StgRec *h) {
     StgFx *obj = (StgFx *)h;
-    Bytes3 sp0;
-    Bytes3 sp8;
+    Bytes3 tab_f24;
+    Bytes3 tab_f0C;
 
     obj->kind |= 2;
     switch (obj->f3) {
@@ -709,10 +709,10 @@ void func_80118B1C(StgRec *h) {
         *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
         obj->f18 = 0x2E808080;
         obj->f26 = 0;
-        sp0 = D_80100308;
-        sp8 = D_8010030C;
-        obj->f24 = *((u8 *)&sp0 + (s8)obj->f0C);
-        obj->f0C = *((u8 *)&sp8 + (s8)obj->f0C);
+        tab_f24 = D_80100308;
+        tab_f0C = D_8010030C;
+        obj->f24 = *((u8 *)&tab_f24 + (s8)obj->f0C);
+        obj->f0C = *((u8 *)&tab_f0C + (s8)obj->f0C);
         obj->kind |= 0x20;
         break;
     case 4:
@@ -731,23 +731,23 @@ void func_80118B1C(StgRec *h) {
 }
 
 /* The same function as st09's func_80116EA4 (identical asm: tools/families.py). */
-void func_80118DAC(StgRec *arg0) {
-    arg0->f0B--;
-    if (arg0->f0B == 0) {
-        func_80031988((u8 *)arg0);
+void func_80118DAC(StgRec *rec) {
+    rec->f0B--;
+    if (rec->f0B == 0) {
+        func_80031988((u8 *)rec);
         return;
     }
-    *(s32 *)((u8 *)arg0 + 0x18) += 0xFFDFDFE0; /* PS1-layout */
-    *(u16 *)((u8 *)arg0 + 0x24) += 8; /* PS1-layout */
+    *(s32 *)((u8 *)rec + 0x18) += 0xFFDFDFE0; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0x24) += 8; /* PS1-layout */
 }
 
 /* The same function as st09's func_80116F08 (identical asm: tools/families.py). */
-void func_80118E10(StgRec *h) {
-    StgFx *arg0 = (StgFx *)h;
-    s16 temp; /* matching: temp stays an s16 (an s32 local removes the eight-byte frame, changes twelve listing lines and shrinks the function by twelve bytes) */
+void func_80118E10(StgRec *rec) {
+    StgFx *fx = (StgFx *)rec;
+    s16 old_f24; /* matching: old_f24 stays an s16 (an s32 local removes the eight-byte frame, changes twelve listing lines and shrinks the function by twelve bytes) */
     s32 mode;
 
-    mode = arg0->f09; /* s32 local: the original compares signed (slti), a u8 field gives sltiu */
+    mode = fx->f09; /* s32 local: the original compares signed (slti), a u8 field gives sltiu */
     if (mode != 1) {
         if (mode >= 2) {
             return;
@@ -755,30 +755,30 @@ void func_80118E10(StgRec *h) {
         if (mode != 0) {
             return;
         }
-        arg0->f09 = 1;
-        switch (*(s8 *)&arg0->f0C) {
+        fx->f09 = 1;
+        switch (*(s8 *)&fx->f0C) {
         case 0:
-            arg0->f18 = 0x2E000080;
-            arg0->f26 = 8;
+            fx->f18 = 0x2E000080;
+            fx->f26 = 8;
             break;
         case 1:
-            arg0->f18 = 0x2E008000;
-            arg0->f26 = 0x800;
+            fx->f18 = 0x2E008000;
+            fx->f26 = 0x800;
             break;
         case 2:
-            arg0->f18 = 0x2E008080;
-            arg0->f26 = 0x808;
+            fx->f18 = 0x2E008080;
+            fx->f26 = 0x808;
             break;
         }
     }
-    temp = arg0->f24;
-    if (temp >= 0x20) {
-        arg0->f09 = 2;
-        arg0->f24 = 0;
+    old_f24 = fx->f24;
+    if (old_f24 >= 0x20) {
+        fx->f09 = 2;
+        fx->f24 = 0;
         return;
     }
-    arg0->f24 = temp + 6;
-    arg0->f18 += arg0->f26;
+    fx->f24 = old_f24 + 6;
+    fx->f18 += fx->f26;
 }
 
 /* When f24 is <= 0 it calls func_80031988(slot); otherwise f24 -= 8 and f18 -= f26. */
@@ -792,14 +792,14 @@ void func_80118EF4(StgRec *rec) { /* a D_8011CE60 handler, called through StgFn;
 }
 
 /* The same function as st09's func_80117040 (identical asm: tools/families.py). */
-void func_80118F48(StgRec *arg0) {
-    if (arg0->f09 == 0) {
-        func_80031988((u8 *)arg0);
+void func_80118F48(StgRec *rec) {
+    if (rec->f09 == 0) {
+        func_80031988((u8 *)rec);
         return;
     }
-    *(s32 *)((u8 *)arg0 + 0x18) += 0xFFF5F5F6; /* PS1-layout */
-    *(u16 *)((u8 *)arg0 + 0x24) += arg0->f0C; /* PS1-layout */
-    arg0->f09--;
+    *(s32 *)((u8 *)rec + 0x18) += 0xFFF5F5F6; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0x24) += rec->f0C; /* PS1-layout */
+    rec->f09--;
 }
 
 extern u32 D_8011CE74[];
@@ -879,14 +879,19 @@ s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *func_8002DD1C(u8 *dst, u32 table, s32 i);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
+/* Per call: phase += 0x1000 (wraps at 0x40000), count++ (back to 0 when count * 128 >= 0x800).
+ * Writes the first 8 words of row k of D_80122640 (0x40 bytes a row), plus ((phase >> 12) & 0x3F) in
+ * both halfwords, to the source of image set k (k = 0..2). For each list n of D_8011CE88[4], reads
+ * entries 0 .. D_8011CE88[n].count - 1 (func_8002DD1C), adds 1 to bytes 0, 2, 4 and 6 (and subtracts
+ * 0x40 from them too when the phase wrapped this call), writes each back (func_8002DE04). */
 #ifdef NON_MATCHING
 void func_8011917C(StgRec *rec) {
     StgPalAnim *a = (StgPalAnim *)rec; /* PS1-layout */
-    s32 sp10[4];
+    s32 list[4];
     union {
         s32 w[2]; /* func_8002DE04 reads it as words */
         u8 b[8];
-    } sp20;
+    } ent;
     s32 wrapped = 0;
     u32 add;
     u32 j;
@@ -913,20 +918,20 @@ void func_8011917C(StgRec *rec) {
         }
     }
     for (n = 0; n < 4; n++) {
-        func_8002DC84(sp10, func_8003AC24(D_8011CE88[n].key), D_8011CE88[n].sub, D_8011CE88[n].pair);
+        func_8002DC84(list, func_8003AC24(D_8011CE88[n].key), D_8011CE88[n].sub, D_8011CE88[n].pair);
         for (i = 0; i < D_8011CE88[n].count; i++) {
-            func_8002DD1C(sp20.b, (u32)sp10[2], i);
-            sp20.b[0]++;
-            sp20.b[2]++;
-            sp20.b[4]++;
-            sp20.b[6]++;
+            func_8002DD1C(ent.b, (u32)list[2], i);
+            ent.b[0]++;
+            ent.b[2]++;
+            ent.b[4]++;
+            ent.b[6]++;
             if (wrapped != 0) {
-                sp20.b[0] -= 0x40;
-                sp20.b[2] -= 0x40;
-                sp20.b[4] -= 0x40;
-                sp20.b[6] -= 0x40;
+                ent.b[0] -= 0x40;
+                ent.b[2] -= 0x40;
+                ent.b[4] -= 0x40;
+                ent.b[6] -= 0x40;
             }
-            func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp10[2]), i, sp20.w);
+            func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)list[2]), i, ent.w);
         }
     }
 }
@@ -1139,7 +1144,7 @@ u8 *func_800317AC(s32 arg0);
 
 /* Looks for a free slot from 0x1F down to 0 with func_800317AC (the first non-null result wins), marks it (byte 0 = 1, byte 2 = 0), then func_800319F4 on the argument. */
 void func_80119BE8(ObjHdr *h) {
-    u8 *arg0 = (u8 *)h;
+    u8 *rec = (u8 *)h;
     s32 i = 0x1F;
     u8 *p;
 
@@ -1151,5 +1156,5 @@ void func_80119BE8(ObjHdr *h) {
             break;
         }
     } while (--i >= 0);
-    func_800319F4(arg0);
+    func_800319F4(rec);
 }
