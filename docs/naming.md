@@ -2809,3 +2809,10 @@ The `Stg_player_in_front_box` family already has named copies on master. The st0
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st03 0x8010AFC0` | `Stg_player_dialog_step` proposed | func | MATCHING; player-bound dialogue sequence with messages, turning, animation and release. Actor identity and the fixed target's broader role are unknown. Actor/player/turn-step locals are role names. Global and offset field names stay until their broader meanings are established. Rename deferred because the fixture registration files are busy in lane3/lane4; the original fixture name and registrations remain. |
+
+
+### m7-retry11a stage effect setup naming pass
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `main 0x800433FC` | `func_` kept | func | MATCHING; state 0 of a stage effect, dispatched by `func_800433C0`. The effect identity and offset fields' broader meanings are unknown. `rec` is the effect record and `near_obj` the object selected by its near-object id. Existing assembly-derived fixture retained; no global or shared field rename. |

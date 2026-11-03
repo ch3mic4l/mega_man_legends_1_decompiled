@@ -439,20 +439,19 @@ void func_800433C0(u8 *rec) {
     PS1_FN(ObjFn, D_8008A0CC[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
 }
 
-/* The first state (record byte +8 = 0, one of the handlers of D_8008A0CC, run by func_800433C0) of a stage effect record, PS1-layout: the byte +0xE takes the low byte of the halfword
- * +0x1A (a side selector), the object of the near-object id in +0xC (func_80036294) has its word +0x198 cleared, Nearobj_mask_clear gets the signed byte +0xD, the action byte +0xB
- * becomes 0xB, the words +0xC4, +0xC8 and +0x78 are cleared and the state byte +8 goes up by one. The position +0x2C is then copied from one of two 8-byte positions of the
- * object (+0x400 when the side selector is nonzero, else +0x418) and on to +0x14; func_800435F8 follows and the sound/effect id 0x96 is queued at +0x14 (func_8001A050).
- * Which effect this is is not known, so the name stays. */
+/* Starts a stage-effect record: clears its near-object flag, chooses the side position,
+ * adds the effect to the near-object queue and queues sound/effect 0x96.
+ * Called as state 0 by func_800433C0; the effect's identity is unknown, so func_ stays.
+ * Record and object fields use PS1-layout byte offsets. */
 void func_800433FC(u8 *rec) {
-    u8 *obj;
+    u8 *near_obj;
     /* Original func_8003EEC0 leaves sp+0x10..0x3F unused: one sibling
      * covers this complete sp+0x10..0x27 slot (2026-11-02 frame ruling). */
     s32 frame_gap[6];
 
     rec[0xE] = *(u16 *)(rec + 0x1A);
-    obj = func_80036294(rec[0xC]);
-    *(s32 *)(obj + 0x198) = 0;
+    near_obj = func_80036294(rec[0xC]);
+    *(s32 *)(near_obj + 0x198) = 0;
     Nearobj_mask_clear(*(s8 *)(rec + 0xD));
     rec[0xB] = 0xB;
     *(s32 *)(rec + 0xC4) = 0;
@@ -460,9 +459,9 @@ void func_800433FC(u8 *rec) {
     *(s32 *)(rec + 0x78) = 0;
     rec[8] += 1;
     if (*(s8 *)(rec + 0xE) != 0) {
-        *(StgPos *)(rec + 0x2C) = *(StgPos *)(obj + 0x400);
+        *(StgPos *)(rec + 0x2C) = *(StgPos *)(near_obj + 0x400);
     } else {
-        *(StgPos *)(rec + 0x2C) = *(StgPos *)(obj + 0x418);
+        *(StgPos *)(rec + 0x2C) = *(StgPos *)(near_obj + 0x418);
     }
     *(StgPos *)(rec + 0x14) = *(StgPos *)(rec + 0x2C);
     func_800435F8(rec);
