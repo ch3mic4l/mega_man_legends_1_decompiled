@@ -933,7 +933,7 @@ void func_80101D54(StgRec *arg0) {
         pl->savedFix.y = 0xFFFF0000;
         pl->fBD |= 0x10;
         pl->savedFix.z = 0x05970000;
-        func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
         pl->f448 = 0x30;
         pl->savedRot.x = 0;
         pl->savedRot.y = 0;
@@ -967,7 +967,7 @@ void func_80101D54(StgRec *arg0) {
         pl->savedFix.x = 0xEE180000;
         pl->savedFix.y = 0xFFFF0000;
         pl->savedFix.z = 0x05970000;
-        func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
         pl->savedRot.y = 0x4E7;
         c->f0C = 0xF;
         break;
@@ -1059,7 +1059,7 @@ void func_80101D54(StgRec *arg0) {
         pl->savedFix.x = 0xEE180000;
         pl->savedFix.y = 0xFFFF0000;
         pl->savedFix.z = 0x05970000;
-        func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
         pl->savedRot.y = 0x4E7;
     }
 }
@@ -1250,7 +1250,7 @@ void func_8010263C(StgRec *ctl) {
         pl->f09 = 1;
         pl->savedFix.z = 0x048C0000;
         pl->fBD |= 0x10;
-        func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
         pl->savedRot.y = 0x82C;
         pl->savedRot.x = 0;
         pl->savedRot.z = 0;
@@ -1360,7 +1360,7 @@ void func_8010263C(StgRec *ctl) {
         pl->savedFix.x = 0xF5D70000;
         pl->savedFix.y = 0xFFFF0000;
         pl->savedFix.z = 0x04540000;
-        func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
         pl->rot.y = 0x6CC;
         func_80103CC4(3);
         func_80103CC4(4);
@@ -1421,7 +1421,7 @@ void func_8010263C(StgRec *ctl) {
         pl->savedFix.y = 0xFFFF0000;
         pl->fBD |= 0x10;
         pl->savedFix.z = 0x04540000;
-        func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
         pl->savedRot.x = 0;
         pl->savedRot.y = 0x800;
         pl->savedRot.z = 0;
@@ -1492,7 +1492,7 @@ void func_80102DBC(StgRec *ctl) {
         pl->savedFix.z = 0x50290000;
         pl->f00 |= 2;
         pl->fBD |= 0x10;
-        func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
         pl->savedRot.y = 0xDE8;
         pl->savedRot.x = 0;
         pl->savedRot.z = 0;
@@ -1543,7 +1543,7 @@ void func_80102DBC(StgRec *ctl) {
         pl->savedFix.y = 0xFFFF0000;
         pl->savedFix.z = 0x4F7C0000;
         pl->f00 &= 0xFD;
-        func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
         pl->savedRot.y = 0x9B2;
         func_8001F158();
         func_8001A008(0x150, 0, 0);
@@ -1693,7 +1693,7 @@ void func_80102DBC(StgRec *ctl) {
         pl->savedFix.y = 0xFFFF0000;
         pl->fBD |= 0x10;
         pl->savedFix.z = 0x510A0000;
-        func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
         pl->savedRot.x = 0;
         pl->savedRot.y = 0x800;
         pl->savedRot.z = 0;
