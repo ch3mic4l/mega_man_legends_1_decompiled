@@ -22,14 +22,14 @@ extern s16 D_800B55EA;
 #ifdef NON_MATCHING
 /* Steps the staged transition through music, owner release and disc readiness.
  * Spawns one of fourteen owner points every fourth frame after age 200.
- * Captures the source address before allocation, then copies the point whole
- * (matches the asm; the held early read is a report question, m7-retry9a).
- * Shared phase, countdown and address fields retain their established names. */
+ * Copies the point through a local: the asm loads both words before either store,
+ * and a direct struct copy is UB when the points partly overlap (m7-earlyload1). */
 void func_80103CB8(StgRec *record) {
     u16 frame;
     u8 slot;
     StgFx *effect;
     u32 source_address;
+    StgPos point;
 
     switch (record->f06) {
     case 1:
@@ -59,7 +59,8 @@ void func_80103CB8(StgRec *record) {
                     effect->f0D = 3;
                     effect->f0C = 0;
                     effect->f0E = 0;
-                    effect->f38 = *PS1_P(StgPos, source_address + 0x180 + slot * 8);
+                    point = *PS1_P(StgPos, source_address + 0x180 + slot * 8);
+                    effect->f38 = point;
                 }
             }
         }
