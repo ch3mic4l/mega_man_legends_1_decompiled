@@ -21,7 +21,7 @@ Ranked by lines off.
 | 864 B | st0e `func_8010DF54` | st14 `func_801059A8`, st1a `func_80128F2C` | 176 | 888/864 | 12689 | stageasm34/37/39/47 | none named |
 | 932 B | st09 `func_8011A09C` | st0e `func_8010D448`, st13 `func_80108B70`, st14 `func_80104B38`, st1a `func_80125E80` | 186 | 860/932 | 9143 | families5, farmhits23, ptrorder, stageasm45/49 | none named |
 | 1328 B | st0a `func_801099DC` | st0c `func_8010695C`, st10 `func_80106680`, st11 `func_80105298` | 239 | 1172/1328 | 10841 | families4/5/7, famport3; **stagebig2 r1: MATCH** (8e5e68651) | none named |
-| 804 B | st0a `func_8010A02C` | st0c `func_80106FAC`, st10 `func_80106CD0`, st11 `func_801058E8` | 255 | 1248/804 | 16340 | families5/6/7, devsweep2:287 | none named |
+| 804 B | st0a `func_8010A02C` | st0c `func_80106FAC`, st10 `func_80106CD0`, st11 `func_801058E8` | 255 | 1248/804 | 16340 | families5/6/7, devsweep2:287; **stagebig2 r1: MATCH** (dabee1bae) | none named |
 
 Order of work: 836 B, 776 B, 820 B (within reach of a by-hand pass and one farm run each), then 920 B and 948 B if time allows.
 The other seven are 75 lines or more off and out of reach for this round.
@@ -148,3 +148,7 @@ Lines off on the base tree (census above); none had a by-hand pass this round.
    `func_80031BEC` (no helper), mode 1 sets `turn = 0` in an if/else, and `turn` / `side` are `s16` (the asm
    sign-extends each result). Permuter not needed.
 7. 804 B (st0a `func_8010A02C` + 3 copies): 255 lines, 1248/804.
+   **stagebig2 r1: MATCH** in all four copies (committed dabee1bae, lint fixes 944bbb804, naming b60a4d027; functest
+   `st0a_func_8010A02C` 2305 checks PASS). What fixed it: no memcpy locals, the record fields go straight to the callees,
+   and the +0x2E8 tail is typed as `StgBurstTail` (from the old st0c FUNCTIONAL). One NEEDED reread of `shot->pos`
+   (cached in a local it is 39 differing lines). Permuter not needed.
