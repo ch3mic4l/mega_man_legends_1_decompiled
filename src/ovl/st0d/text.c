@@ -2072,8 +2072,8 @@ void func_80103C90(void *arg0, StgInitA *arg1, s32 arg2);
 
 /* arg1 is the address of the scene record (u16 at +8, u8 at +9, the word at +0x10 are read); the state byte f08 steps the object's animation script. */
 void func_8010390C(StgRec *arg0, s32 arg1, StgInitA *arg2) {
-    StgPos32 v;
-    StgPos p;
+    StgPos32Arr v;
+    StgPosArr p;
 
     switch (arg0->f08) {
     case 0:
@@ -2091,7 +2091,7 @@ void func_8010390C(StgRec *arg0, s32 arg1, StgInitA *arg2) {
     case 1:
         func_8002FEA4((u8 *)arg0, 0x2E, 0, 0);
         if (*(s32 *)(PS1_P(u8, arg1) + 0x10) >= 0xD) { /* PS1-layout */
-            arg0->f56 = (u16)arg0->f56 - 0x16;
+            arg0->f56 =  arg0->f56 - 0x16;
         }
         if (*(s32 *)(PS1_P(u8, arg1) + 0x10) == 0x20) { /* PS1-layout */
             arg0->fAC = 2;
@@ -2100,12 +2100,12 @@ void func_8010390C(StgRec *arg0, s32 arg1, StgInitA *arg2) {
         break;
     case 2:
         if (arg0->fA4 < 0x11U) {
-            Offset_rotate_y((s32 *)&v, arg0->f56 - 0x1B8, 0x2E, 0, 0);
-            func_80030150((s32 *)&v, (s16 *)&p);
-            arg0->pos.x = (u16)arg0->pos.x + (u16)p.x;
-            arg0->pos.z = (u16)arg0->pos.z + (u16)p.z;
-            ((StgMove *)arg0)->fix.x += v.x;
-            ((StgMove *)arg0)->fix.z += v.z;
+            Offset_rotate_y(v.values, arg0->f56 - 0x1B8, 0x2E, 0, 0);
+            func_80030150(v.values, p.values);
+            arg0->pos.x =  arg0->pos.x +  p.point.x;
+            arg0->pos.z =  arg0->pos.z +  p.point.z;
+            ((StgMove *)arg0)->fix.x += v.point.x;
+            ((StgMove *)arg0)->fix.z += v.point.z;
         }
         if (PS1_P(u8, arg1)[9] == 4) { /* PS1-layout: scene record */
             s32 sel = *(s32 *)(PS1_P(u8, arg1) + 0x10); /* PS1-layout */
@@ -2308,7 +2308,7 @@ extern s16 D_800BBCF8[];
  * func_80030150(fix, pos). */
 void func_80103FF4(StgRec *r, s32 *h) {
     u8 *scene = D_800C4C48; /* PS1-layout: scene[0x10] is the scene counter word, read as an s32 */
-    u16 base_y;
+    u32 base_y;
 
     switch (r->f09) {
     case 0:
@@ -2340,7 +2340,7 @@ void func_80103FF4(StgRec *r, s32 *h) {
         break;
     }
     func_8002FEA4((u8 *)r, r->f44, 0, 0);
-    func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&((StgMove *)r)->pos);
+    func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
 }
 
 void func_8010494C(StgRec *arg0, s32 *arg1);
@@ -2513,14 +2513,14 @@ void func_80104444(StgRec *rec, s32 *arg1) {
             ((StgMove *)rec)->fix.z += dz;
             ((StgMove *)rec)->fix2.x += dx;
             ((StgMove *)rec)->fix2.z += dz;
-            func_80030150((s32 *)&((StgMove *)rec)->fix, (s16 *)&((StgMove *)rec)->pos);
-            func_80030150((s32 *)&((StgMove *)rec)->fix2, (s16 *)&((StgMove *)rec)->pos2);
+            func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+            func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values);
             D_800B51CC[0] += dx;
             D_800B51CC[2] += dz;
             D_800B51CC[6] += dx;
             D_800B51CC[8] += dz;
-            func_80030150(D_800B51CC, (s16 *)((u8 *)D_800B51CC - 8)); /* PS1-layout: the hit word at +0xBC */
-            func_80030150(&D_800B51CC[6], (s16 *)((u8 *)D_800B51CC + 0x10)); /* PS1-layout: the hit word at +0xBC */
+            func_80030150(((StgPos32Arr *)D_800B51CC)->values, ((StgPosArr *)((u8 *)D_800B51CC - 8))->values); /* PS1-layout: the hit word at +0xBC */
+            func_80030150(((StgPos32Arr *)&D_800B51CC[6])->values, ((StgPosArr *)((u8 *)D_800B51CC + 0x10))->values); /* PS1-layout: the hit word at +0xBC */
             aim->f2C += 0xC;
         }
         func_80104800(rec, aim);
