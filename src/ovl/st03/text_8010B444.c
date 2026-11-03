@@ -357,14 +357,14 @@ void func_80051B68(u8 *, s32, s32, u32);
 
 /* When D_800B51C8[0] is below -0x5153: func_8001DDE4(0x1F) and f08++. Every pass then calls func_80032488(rec), func_8002C8CC(rec, 0x30, 0x200, 0) and
  * func_80051B68(rec, 1, -1, 0). */
-void func_8010B7DC(StgRec *arg0) {
+void func_8010B7DC(StgRec *rec) {
     if (D_800B51C8[0] < -0x5153) {
         func_8001DDE4(0x1F);
-        arg0->f08 = (u8) (arg0->f08 + 1);
+        rec->f08 = (u8) (rec->f08 + 1);
     }
-    func_80032488(arg0);
-    func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
-    func_80051B68((u8 *)arg0, 1, -1, 0);
+    func_80032488(rec);
+    func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
+    func_80051B68((u8 *)rec, 1, -1, 0);
 }
 
 s32 func_8001A050(s32, StgPos *);
@@ -372,27 +372,27 @@ s32 func_8001A050(s32, StgPos *);
 /* When f44 != 0: every 8th frame (scratchpad halfword at +0x2, low three bits clear) func_8001A050(0x10D, &pos); then func_8002FEA4(rec, f44, 0, 0), and
  * pos.y = func_80048E6C(rec) with f20 = pos.y << 16. When f44 == 0: func_80051B68(rec, 1, -1, 0). Then, with f0D == 0, func_80032488(rec); otherwise
  * func_800322A8(rec, (s8)f0E, 0) and f0D = 0. Always ends with func_8002C8CC(rec, 0x30, 0x200, 0). */
-void func_8010B858(StgRec *arg0) {
+void func_8010B858(StgRec *rec) {
     s32 temp;
 
-    if (arg0->f44 != 0) {
+    if (rec->f44 != 0) {
         if (!(*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7)) {
-            func_8001A050(0x10D, &arg0->pos);
+            func_8001A050(0x10D, &rec->pos);
         }
-        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
-        temp = func_80048E6C((u8 *)arg0);
-        arg0->pos.y = temp;
-        arg0->f20 = (u32)temp << 16;
+        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+        temp = func_80048E6C((u8 *)rec);
+        rec->pos.y = temp;
+        rec->f20 = (u32)temp << 16;
     } else {
-        func_80051B68((u8 *)arg0, 1, -1, 0);
+        func_80051B68((u8 *)rec, 1, -1, 0);
     }
-    if (arg0->f0D == 0) {
-        func_80032488(arg0);
+    if (rec->f0D == 0) {
+        func_80032488(rec);
     } else {
-        func_800322A8((u8 *)arg0, (s8)arg0->f0E, 0);
-        arg0->f0D = 0;
+        func_800322A8((u8 *)rec, (s8)rec->f0E, 0);
+        rec->f0D = 0;
     }
-    func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+    func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
 }
 
 extern u32 D_801170B8[];
