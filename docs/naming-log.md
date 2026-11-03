@@ -1,0 +1,12 @@
+# Naming log
+
+## m7-copies1 r1
+
+Spark packet store-order family (03deb3d60, naming pass e5346d711). No function, global or field names; no `docs/naming.md` rows.
+
+- st0a `func_801091F0`, `func_80109294`; st17 `func_801028D0`, `func_80106848`; st0d `func_801093C8`: parameters `spark`
+  (or `entry` with a local `StgSpark *spark` where the table passes another type) and `color`; locals `packet` (the
+  `func_8002D464` packet, a `PS1-layout` word view) and `base` (the texture base from the stage table), the names
+  st0d `func_80109324` got in m7-retry6a.
+- Short comments: the 164 B copies fill a sprite packet (color minus step * 0x10101, position, fE and f8, constants);
+  the 208 B copies add a texture base in words 3, 5, 7 and 9. The `(u16)` read of f8 carries a comment (zero-extended).
