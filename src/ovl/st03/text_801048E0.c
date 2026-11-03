@@ -758,21 +758,21 @@ void func_8010593C(StgRec *rec) {
  * counts sub.f4 down and sets mask 0x01 of sub.flags once it is negative. */
 void func_80105BF8(StgRec *rec) {
     StgSub *sub;
-    s16 temp_v0;
-    u8 temp_v1;
+    s16 t;
+    u8 st;
 
     sub = (StgSub *)((u8 *)rec + 0x348); /* PS1-layout: the StgSub tail of the record */
-    temp_v1 = rec->state;
-    switch (temp_v1) {
+    st = rec->state;
+    switch (st) {
     case 0:
         sub->f4 = 0x78;
         rec->state = 1;
         rec->fAC = 0;
         /* fallthrough */
     case 1:
-        temp_v0 = sub->f4 - 1;
-        sub->f4 = temp_v0;
-        if (temp_v0 < 0) {
+        t = sub->f4 - 1;
+        sub->f4 = t;
+        if (t < 0) {
             sub->flags |= 1;
         }
         return;
@@ -1217,8 +1217,8 @@ void func_801065F8(StgRec *rec) {
  * down again and, when negative, sets masks 0x09 of sub.flags. */
 void func_80106880(StgRec *rec) {
     StgSub *sub;
-    s16 temp_v0; /* s16 needed: s32 is 6 differing lines, 208 -> 204 B */
-    s16 temp_v0_2; /* s16 needed: s32 is 6 differing lines, 208 -> 200 B */
+    s16 t; /* s16 needed: s32 is 6 differing lines, 208 -> 204 B */
+    s16 t2; /* s16 needed: s32 is 6 differing lines, 208 -> 200 B */
 
     sub = (StgSub *)((u8 *)rec + 0x348); /* PS1-layout: the StgSub tail of the record */
     switch (rec->state) {
@@ -1231,18 +1231,18 @@ void func_80106880(StgRec *rec) {
         rec->f110 = 7;
         /* fallthrough */
     case 1:
-        temp_v0 = sub->f4 - 1;
-        sub->f4 = temp_v0;
-        if (temp_v0 < 0) {
+        t = sub->f4 - 1;
+        sub->f4 = t;
+        if (t < 0) {
             sub->f4 = 0xA;
             rec->fAC = 8;
             rec->f110 = 6;
         }
         /* fallthrough */
     case 2:
-        temp_v0_2 = sub->f4 - 1;
-        sub->f4 = temp_v0_2;
-        if (temp_v0_2 < 0) {
+        t2 = sub->f4 - 1;
+        sub->f4 = t2;
+        if (t2 < 0) {
             sub->flags |= 9;
         }
         return;
@@ -1848,7 +1848,7 @@ s32 func_80031198(SVECTOR *a, SVECTOR *b);
  * +0x22) and clears tail fA; otherwise f09 = 9. Either way it then clears the halfword at +0x0A;
  * and f15E = 0x7FFF whenever the outer test passed. */
 s32 func_80107978(StgRec *rec) {
-    SVECTOR sp10 = D_80100244;
+    SVECTOR v = D_80100244;
     u32 flags = *(u32 *)((u8 *)rec + 0x35C); /* PS1-layout: a word over f35C and f35E */
     u32 step = flags & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */
     u8 *s2 = (u8 *)rec + 0x348; /* PS1-layout: the tail group, which the compiler reaches through a register */
@@ -1879,7 +1879,7 @@ s32 func_80107978(StgRec *rec) {
                             rec->f56 = (a + 0x800) & 0xFFF;
                         }
                     } else {
-                        a = func_80031198(&sp10, (SVECTOR *)(s2 + 0x1C)); /* PS1-layout */
+                        a = func_80031198(&v, (SVECTOR *)(s2 + 0x1C)); /* PS1-layout */
                         m = a;
                         if (((((s16)a - rec->f56) + 0x400) & 0xFFF) < 0x800) {
                             rec->f09 = 0xA;
