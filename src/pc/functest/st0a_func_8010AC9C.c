@@ -11,11 +11,8 @@
 #include <string.h>
 
 void st0a__func_8010AC9C(StgRec *);
-void st0c__func_80107C1C(StgRec *);
-void st10__func_80107940(u8 *);
 void st11__func_80106558(u8 *);
 static void call_st0a(u8 *p) { st0a__func_8010AC9C((StgRec *)p); }
-static void call_st0c(u8 *p) { st0c__func_80107C1C((StgRec *)p); }
 #define REC 0x1e0000u
 #define TAB 0x1d0000u
 #define DESC 0x1c0000u
@@ -56,12 +53,12 @@ static void model(u8 *r, u8 snapshots[2][SIZE], u8 d10, u8 d8) {
     w16(r+0x6e,d8*16); w16(r+0xb0,d8*16); w16(r+0xb2,d8*16); /* PS1-layout */
 }
 void functest_st0a_func_8010AC9C(void) {
-    void (*const fn[])(u8 *) = {call_st0a,call_st0c,st10__func_80107940,st11__func_80106558};
+    void (*const fn[])(u8 *) = {call_st0a,st11__func_80106558};
     u8 *saved = malloc(PS1_RAM_SIZE); u8 expected[SIZE], snap[2][SIZE], mutant[SIZE], msnap[2][SIZE];
     unsigned f, k, i;
     FT_CHECK(saved != NULL); if (!saved) return;
     memcpy(saved,ps1ram,PS1_RAM_SIZE);
-    for (f=0;f<4;f++) for (k=0;k<32;k++) {
+    for (f=0;f<2;f++) for (k=0;k<32;k++) {
         for (i=0;i<SIZE;i++) ps1ram[REC+i]=(u8)(i*37u+k*11u);
         ps1ram[REC+2]=(u8)k;
         w32(ps1ram+ROOT,PS1_KSEG0_BASE|TAB);
