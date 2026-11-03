@@ -2785,3 +2785,9 @@ Short human comments were added to empty handlers and three FUNCTIONAL route hel
 | `st05 0x8012A16C` | `Stg_route_check_separation` | func (proposed) | FUNCTIONAL: for matching axis cells, accepts a nearer signed separation, can reduce the target speed, and sets proximity masks 0x02/0x04. Live name stays `func_8012A16C` |
 
 The `Stg_player_in_front_box` family already has named copies on master. The st04 copy `func_80104AC4` remains unnamed here: family member files are changed on lane3, lane4, swfix and lane6, so the task's family ownership rule defers the complete rename. Other symbol names remain proposals or unknown rather than expanding this pass into another lane's files or executable lint repairs. The task report lists the exact skipped functions and the existing access/prototype findings that defer their local renames.
+
+### m7-retry4a naming pass
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st05 0x8012B948` | kept; `rec`, `index`, `count`, `distance`, `unused` | func | MATCHING with the shared original frame slot. Sends one table-derived value to `func_8005C224`; the value purpose, table identities and calling state remain unknown, so function and globals retain their names. The existing assembly-derived fixture stays enabled. |

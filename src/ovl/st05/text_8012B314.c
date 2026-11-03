@@ -1101,8 +1101,9 @@ extern StgCountRec D_800C1BA0[];
 
 void func_8005C224(s32 value);
 
-/* Sends a value from the indexed stage row to func_8005C224. At count 3,
- * derives the value from the squared, scaled distance to the record word. */
+/* Reads the signed entry index and its count/row tables, then sends one value
+ * to func_8005C224. At count 3 it uses the record word and squared distance.
+ * The value purpose and caller state are unknown, so func_ and D_ names stay. */
 void func_8012B948(StgRec *rec) {
     /* NEEDED: original unused sp+0x10..0x17, shared in the original asm of
      * st03 func_80110148 (0x20 frame, ra at 0x18). Without it: four frame
