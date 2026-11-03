@@ -10,3 +10,6 @@
 - `st17:func_801105F8`, `st19:func_80109A38` (MATCHING, the 224 B textured-quad family): four-line header comments; locals
   `packet`, `count`, `u`, `v`, the record view `obj`; types `St17/St19TexUV` (fields `u`, `v`) and `St17/St19QuadRec` (`quad[4]`,
   fields `xy0`, `xy1`). Function names kept: word 6 = 0x14 does not fit a plain textured-quad vertex. st17 row added under st19's.
+- `st17:func_80118578` (MATCHING: `f448` as the PL_WORK field, 11-03 `lock_clear` mask local): header comment rewritten
+  (four lines); the flag pointer and `flags` locals are gone, locals now `obj` and `lock_clear`, param `stg`. Name kept: what the
+  two steps start is not read. New `docs/naming.md` row under the old one.
