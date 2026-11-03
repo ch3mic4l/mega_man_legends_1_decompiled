@@ -391,7 +391,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane3 | m7-stagebig2 r1: the seven "Not reached" families of `docs/hard-m7-stagebig1.md`, closest first | in progress |
 | decomp | m7-lastasm1 r1: main `func_80062CF0`, `func_800392CC`; the 396 B and 456 B stage families | in progress |
 | swfix | m7-names9 r1: comments, local names and certain names in st06/st08/st09/st0a (`src/ovl/st06/`, `src/ovl/st08/`, `src/ovl/st09/`, `src/ovl/st0a/`; no code change; functions changed by farmhits/lane4/lane3/decomp/lane6 skipped) | done 2026-11-02: comment and local pass, no function names given; leftovers per overlay in .team/m7-names9-r1-report.md |
-| swfix | m7-names11 r1: comments, local names and certain names in st0f/st1e/st16/st15/st18/st07/st1c/st19 (`src/ovl/st0f/`, `src/ovl/st1e/`, `src/ovl/st16/`, `src/ovl/st15/`, `src/ovl/st18/`, `src/ovl/st07/`, `src/ovl/st1c/`, `src/ovl/st19/`; no code change; functions changed by farmhits/lane4/lane3/decomp/lane6 skipped) | in progress (m7-names11 r1) |
+| swfix | m7-names11 r1: comments, local names and certain names in st0f/st1e/st16/st15/st18/st07/st1c/st19 (`src/ovl/st0f/`, `src/ovl/st1e/`, `src/ovl/st16/`, `src/ovl/st15/`, `src/ovl/st18/`, `src/ovl/st07/`, `src/ovl/st1c/`, `src/ovl/st19/`; no code change; functions changed by farmhits/lane4/lane3/decomp/lane6 skipped) | done 2026-11-02: comment and local pass, no function names given; leftovers per overlay in .team/m7-names11-r1-report.md |
 | lane6 | m7-names10 r1: comments, local names and certain names in st13/st0c/st0d/st0e | in progress |
 
 ## Coordination point: `game_80037534.c`
