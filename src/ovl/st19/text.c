@@ -2889,20 +2889,11 @@ void func_80105E30(StgRec *arg0) {
 void func_80030EE8(u8 *, StgPos *, s32);
 s32 func_800302E4(u8 *, u8 *);
 
-/* PS1-layout: piece movement at record +0x14; the mover indexes both arrays. */
-typedef struct {
-    s16 pos[3];
-    u8 pad06[2];
-    s32 fix[3];
-} St19PieceMotion;
-PS1_LAYOUT(St19PieceMotion, 0x14);
-STATIC_ASSERT(STG_OFF(St19PieceMotion, pos) == 0, st19piece_pos_offset);
-STATIC_ASSERT(STG_OFF(St19PieceMotion, fix) == 8, st19piece_fix_offset);
-
 /* Fires from the selected muzzle while its shot count is positive. Reads the
  * actor's points and the player position; spawns a moving piece and an effect,
  * then advances the shot selector. If allocation fails, the effect still reads
  * the original low-RAM position through effect_origin. */
+#ifdef NON_MATCHING
 void St19_fire_muzzle(StgRec *actor) {
     s16 *shot_work = (s16 *)((u8 *)actor + 0x2E8); /* PS1-layout: st19's shot work, halfword rows at +0x68 and +0x70 indexed by the byte +0x366 */
     PL_WORK *player = (PL_WORK *)D_800B51B0;
@@ -2932,48 +2923,23 @@ void St19_fire_muzzle(StgRec *actor) {
     }
     piece = (StgRec *)func_80031518();
     if (piece != NULL) {
-        /* Complete arms retained under the 2026-11-02 duplication ruling. */
-        if (actor->f180) {
-            func_8001A050(0x1B1, &actor->pos);
-            piece->f00 = 3;
-            piece->f02 = 1;
-            piece->f04 = 0;
-            piece->f0F = 1;
-            piece->pos.x = actor->f180[muzzle_index].vx;
-            piece->pos.y = actor->f180[muzzle_index].vy - 0x20;
-            piece->pos.z = actor->f180[muzzle_index].vz;
-            ((StgMove *)piece)->fix.x = (u32)(s32)piece->pos.x << 16;
-            ((StgMove *)piece)->fix.y = (u32)(s32)piece->pos.y << 16;
-            ((StgMove *)piece)->fix.z = (u32)(s32)piece->pos.z << 16;
-            /* PS1-layout: arrays at record +0x14 and +0x1C. */
-            func_8002FFC4(((St19PieceMotion *)((u8 *)piece + 0x14))->pos,
-                ((St19PieceMotion *)((u8 *)piece + 0x14))->fix, (actor->f56 + shot_work[0x34 + *(s8 *)((u8 *)shot_work + 0x7E) /* PS1-layout */]) & 0xFFF, 0x770, 0, 0);
-            func_800302E4((u8 *)&player->pos, (u8 *)&actor->f180[muzzle_index]);
-            player->fC4.x = player->pos.x;
-            player->fC4.y = player->pos.y;
-            player->fC4.z = player->pos.z;
-            func_80030EE8((u8 *)piece, &player->fC4, 0x62);
-        } else {
-            func_8001A050(0x1B1, &actor->pos);
-            piece->f00 = 3;
-            piece->f02 = 1;
-            piece->f04 = 0;
-            piece->f0F = 1;
-            piece->pos.x = actor->f180[muzzle_index].vx;
-            piece->pos.y = actor->f180[muzzle_index].vy - 0x20;
-            piece->pos.z = actor->f180[muzzle_index].vz;
-            ((StgMove *)piece)->fix.x = (u32)(s32)piece->pos.x << 16;
-            ((StgMove *)piece)->fix.y = (u32)(s32)piece->pos.y << 16;
-            ((StgMove *)piece)->fix.z = (u32)(s32)piece->pos.z << 16;
-            /* PS1-layout: arrays at record +0x14 and +0x1C. */
-            func_8002FFC4(((St19PieceMotion *)((u8 *)piece + 0x14))->pos,
-                ((St19PieceMotion *)((u8 *)piece + 0x14))->fix, (actor->f56 + shot_work[0x34 + *(s8 *)((u8 *)shot_work + 0x7E) /* PS1-layout */]) & 0xFFF, 0x770, 0, 0);
-            func_800302E4((u8 *)&player->pos, (u8 *)&actor->f180[muzzle_index]);
-            player->fC4.x = player->pos.x;
-            player->fC4.y = player->pos.y;
-            player->fC4.z = player->pos.z;
-            func_80030EE8((u8 *)piece, &player->fC4, 0x62);
-        }
+        func_8001A050(0x1B1, &actor->pos);
+        piece->f00 = 3;
+        piece->f02 = 1;
+        piece->f04 = 0;
+        piece->f0F = 1;
+        piece->pos.x = actor->f180[muzzle_index].vx;
+        piece->pos.y = actor->f180[muzzle_index].vy - 0x20;
+        piece->pos.z = actor->f180[muzzle_index].vz;
+        ((StgMove *)piece)->fix.x = (u32)(s32)piece->pos.x << 16;
+        ((StgMove *)piece)->fix.y = (u32)(s32)piece->pos.y << 16;
+        ((StgMove *)piece)->fix.z = (u32)(s32)piece->pos.z << 16;
+        func_8002FFC4((s16 *)&piece->pos, (s32 *)&((StgMove *)piece)->fix, (actor->f56 + shot_work[0x34 + *(s8 *)((u8 *)shot_work + 0x7E) /* PS1-layout */]) & 0xFFF, 0x770, 0, 0);
+        func_800302E4((u8 *)&player->pos, (u8 *)&actor->f180[muzzle_index]);
+        player->fC4.x = player->pos.x;
+        player->fC4.y = player->pos.y;
+        player->fC4.z = player->pos.z;
+        func_80030EE8((u8 *)piece, &player->fC4, 0x62);
     }
     effect_origin = piece != NULL ? piece : PS1_P_LOW(StgRec, 0); /* the original reads the position through the piece address even when it is 0 */
     effect = (StgFx *)func_80031618();
@@ -2994,6 +2960,9 @@ void St19_fire_muzzle(StgRec *actor) {
         *(s8 *)((u8 *)shot_work + 0x7E) = -1; /* PS1-layout */
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", St19_fire_muzzle);
+#endif
 
 typedef struct {
     u8 pad00[0x0C];

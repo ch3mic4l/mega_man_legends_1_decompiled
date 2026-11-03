@@ -19,10 +19,10 @@ FUNCTIONAL body with a device would still need the device removed before promoti
 | st17 | `func_8010B7A4` | 452 | 2 (20) | point index / effect cursor init order | Within 8 lines; independent field reads and typed array cursors may be reordered. |
 | st14 | `func_8010CDB0` | 1076 | 4 (20) | second interpolation product register | Within 8 lines; independent field-read order and fully consumed local reuse. |
 | st1a | `func_801022DC` | 348 | 7 (395), C 344 B | table row/column addressing and packet setup | Within 8 lines; keep the real flat array bounds and callee prototypes. |
-| st1a | `func_80122268` | 480 | 13 (205) | unused frame gap, 0x40 vs 0x18 | Original sibling asm can establish shared slots; no sibling has yet been established. |
+| st1a | `func_80122268` | 480 | 13 (205) | unused frame gap, 0x40 vs 0x18 | FUNCTIONAL: no one sibling covers the whole gap; the union of sibling slots is refused (user 2026-11-02). |
 | st1a | `func_8012C1C0` | 104 | 17 (405) | reused unsigned cell temp formerly rejected | A local may hold the next axis after the first value is fully consumed. |
 | st17 | `func_80118578` | 212 | 18 (105) | flags/mask registers; prior bool/byte reuse plus dead store | Fully consumed local reuse is allowed; the dead store remains refused. |
-| st19 | `func_8010601C` | 540 | 25 (148) | player/sub-record saved-register swap | Duplicated complete if/else bodies are allowed; the prior exact hit used that form. |
+| st19 | `func_8010601C` | 540 | 25 (148) | player/sub-record saved-register swap | FUNCTIONAL: the prior exact hit invents an always-true array-address branch, a refused codegen device. Honest best: 25 (148). |
 
 ## Screened out
 
@@ -62,12 +62,15 @@ FUNCTIONAL body with a device would still need the device removed before promoti
   as the named-constant ruling requires. This form satisfies that limited
   exception; it does not authorize other parked constants. No repeated farm search.
 
-- st19 `St19_fire_muzzle` (was `func_8010601C`): **MATCHING**, 25 lines (148) to MATCH, 540 B. The complete
-  duplicated `f180` arms fix the saved-register swap. A local, layout-checked
-  movement view supplies real arrays to `func_8002FFC4`, which indexes 3 elements.
-  `make check` and the fully linked diff pass. The scratch FUNCTIONAL comparison
-  reports 4 lines (20) from literal-address/relocation display; after linking
-  plain C the diff is MATCH. No new permuter run: the old exact hit supplies the angle.
+- st19 `St19_fire_muzzle` (was `func_8010601C`): **FUNCTIONAL**, honest best 25 lines (148), 540 B.
+  Review r1 rejected the invented `if (actor->f180)` branch: f180 is an array,
+  so its address is always true and the original asm has no such condition.
+  The duplicated-arm ruling only covers branches the logic already has.
+  Restored the single-body C under `NON_MATCHING` and the PS1 `INCLUDE_ASM`;
+  kept its name, human comment and assembly-derived fixture. Removed the local
+  `St19PieceMotion` view; the mover again takes the existing position and fixed
+  coordinates with its real `s16 *` / `s32 *` parameter types. Shared-type array
+  work on `StgMove` is outside this fix. No new permuter run.
 
 Variant measurements use the configured compiler and the base's fresh
 ELF address resolver; any retained change is remeasured through `tools/diff.py`
@@ -83,7 +86,7 @@ a promotion, and no scratch body is retained.
 |---|---|---|---|---|
 | 1 | st17 | `func_8010B7A4` | 2 (20), 452 B | Index initialization before the loop and a while loop remain 2 (20); moving the second index first gives 5 (285). The point-index / effect-cursor initialization order still swaps. Existing honest-body farm searches suffice; no repeat. |
 | 2 | st14 | `func_8010CDB0` | 4 (20), 1076 B | Independent product loads, reversed product operands, consumed product-local reuse, direction-first and sum-first forms: best 4 (20); direction/sum variants give 8-68 lines, some 1084 B. The second interpolation product still occupies the wrong register. Existing protected search is not repeated. |
-| 3 | st1a | `func_80122268` | 13 (205), 480 B | The 40-byte unused local area is sp+0x10..0x37. Same-table sibling `func_80122448` has real objects at 0x10..0x27; `func_801226E4` has real objects at 0x18..0x37. Their union covers it, but no one sibling covers it all. Stopped for the ruling question below; no pad added. |
+| 3 | st1a | `func_80122268` | 13 (205), 480 B | The 40-byte unused local area is sp+0x10..0x37. Same-table sibling `func_80122448` has real objects at 0x10..0x27; `func_801226E4` has real objects at 0x18..0x37. Their union covers it, but no one sibling covers it all. The user ruling of 2026-11-02 refuses a union of sibling slots: one sibling must cover the whole gap. Remains FUNCTIONAL; no pad added. |
 | 4 | st1a | `func_8012C1C0` | 17 (405), 104 B | Reusing one unsigned/signed cell local for the second axis after the first is consumed gives 18 (150), 104 B. Masked versions give 20 (355), 112 B. The lower scratch score adds a differing line; existing body kept. No repeat of yugfa766. |
 | 5 | st17 | `func_80118578` | 18 (105), 212 B | Boolean-to-byte reuse after full consumption gives 18 (105), or 18 (95) at the third byte. State-byte reuse gives 21 (150). No line improvement; the readable existing byte cursor stays. No dead store or width device added, no repeat search. |
 
@@ -93,8 +96,9 @@ The frame evidence is from the original asm of the handler table `D_80133134`:
 The latter is excluded and was inspected only as permitted sibling evidence.
 Other same-table handlers have no local area covering sp+0x10..0x37.
 
-Question: for st1a `func_80122268`, may the 40-byte dead area be justified by the
-union of same-table siblings `func_80122448` sp+0x10..0x27 and `func_801226E4`
-sp+0x18..0x37, or must one sibling cover the entire slot?
+Ruling received (user 2026-11-02): one sibling must cover the whole gap at
+those same offsets. The union of `func_80122448` sp+0x10..0x27 and
+`func_801226E4` sp+0x18..0x37 is refused. st1a `func_80122268` stays FUNCTIONAL;
+this question is closed.
 
 All eight ranked rows were reached; screened-out and excluded rows were not retried.
