@@ -725,7 +725,7 @@ void func_80114F98(StgRec *rec) {
         func_80053A08(0, 0x15);
         func_8001E460(0xC, 0, 3);
         func_8005D7C0();
-        rec->f09 = (u8)(rec->f09 + 1);
+        rec->f09++;
     }
 }
 
@@ -733,7 +733,7 @@ void func_80114F98(StgRec *rec) {
 void func_80115060(StgRec *rec) {
     if (D_80098788 == 0) {
         func_8001A008(0x31, 0, 0);
-        rec->f09 = (u8) (rec->f09 + 1);
+        rec->f09++;
     }
 }
 

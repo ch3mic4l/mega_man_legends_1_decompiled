@@ -392,6 +392,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | decomp | m7-lastasm1 r1: main `func_80062CF0`, `func_800392CC`; the 396 B and 456 B stage families | in progress |
 | swfix | m7-names9 r1: comments, local names and certain names in st06/st08/st09/st0a | in progress |
 | lane6 | m7-names10 r1: comments, local names and certain names in st13/st0c/st0d/st0e | done, in review |
+| lane6 | m7-plain10 r1: the formlint PLAIN MATCHES left by m7-names10 in st13/st0c/st0d/st0e (149 functions; not st0c `func_80108EA0`, st14) | r1: 263 sites applied in 13 files, every function still MATCH; edits that broke a match undone with a figure comment (NEEDED); formlint 0 PLAIN MATCHES left; farm figures to follow |
 
 ## Coordination point: `game_80037534.c`
 
