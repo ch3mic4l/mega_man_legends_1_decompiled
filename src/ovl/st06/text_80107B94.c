@@ -199,8 +199,8 @@ extern u32 D_80124954[];
  * func_80030150 on (&fix, &pos). */
 void func_80108074(u8 *h) {
     PS1_FN(StgFn, D_80124954[((StgRec *)h)->f0C])((StgRec *)h);
-    func_80030150((s32 *)(h + 0x428) /* PS1-layout */, (s16 *)(h + 0x438) /* PS1-layout */);
-    func_80030150((s32 *)&((StgMove *)h)->fix, (s16 *)&((StgMove *)h)->pos);
+    func_80030150(((PlSavedMotionArr *)h)->savedFix.values, ((PlSavedMotionArr *)h)->savedPos.values);
+    func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values);
 }
 
 /* Calls func_8001E6C0(0, 0, 0), sets D_800BC7F0 to the address of D_80124824 and fA4 to the address
