@@ -225,9 +225,10 @@ void func_80105CA8(StgRec *obj) {
 void func_80105E10(StgRec *rec, s32 arg1) {
     s32 temp_a1;
     s32 temp_v0;
-    u16 var_v1;
+    u32 var_v1;
     u8 *temp_s0;
 
+    /* matching form: the `(u16)` cast (without it: 1 differing line, same size) */
     var_v1 = (u16)rec->f362;
     temp_s0 = (u8 *)rec + 0x348; /* PS1-layout */
     if (arg1 == 0) {
@@ -238,6 +239,7 @@ void func_80105E10(StgRec *rec, s32 arg1) {
             var_v1 = 0x10;
         }
         if (temp_a1 & 2) {
+            /* matching form: the `(s16)` cast (without it: 3 differing lines, 136 -> 132 B) */
             temp_v0 = (s16)var_v1;
             var_v1 = -temp_v0;
         }
@@ -373,6 +375,7 @@ void func_80106220(StgRec *rec) {
 /* func_80105794(rec), func_800322A8(rec, 3, rand() & 3), func_80105F80(rec, 1), func_80105F60(rec, 0); f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, f08++, func_8001A050(0x109, &pos). */
 void func_801062BC(StgRec *rec) {
     u16 temp_v0;
+    /* matching form: u8 `temp_v1` (as u32 or s32: 8 differing lines, same size) */
     u8 temp_v1;
 
     func_80105794(rec);
@@ -644,7 +647,7 @@ void func_801068F8(StgRec *rec) {
         }
     } else if (*((u8 *)rec + 0x332) & 0x10) { /* PS1-layout */
         rec->f09 = 2;
-        rec->f32E = (u16) (s16) (rec->f0D * 0x3C);
+        rec->f32E = rec->f0D * 0x3C;
     }
 }
 
@@ -975,7 +978,7 @@ void Stg_timed_retreat_step(StgRec *rec) {
  * that value << 16. */
 void func_801073A4(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
-    s16 yy;
+    s32 yy;
     StgSub2E8 *s = (StgSub2E8 *)((u8 *)rec + 0x2E8); /* PS1-layout */
 
     *(u8 *)&rec->f330 = 0;
@@ -1601,14 +1604,14 @@ void func_801087C8(ObjHdr *hdr) {
  * pos.y = func_80048E6C(rec) - 0x64, f20 = pos.y << 16; the position at 0x364 = pos; f6E = fB0 = fB2 = 0, f44 = 0x10, f46 = f48 = 0; the halfword at 0x34C = (rand() & 0x7F) | 1;
  * func_800322A8(rec, 0, 0); f08 = 1, f0B = 0. */
 void func_801088B8(StgRec *rec) {
-    s16 temp_v0;
+    s32 temp_v0;
 
     rec->f54 = 0;
     rec->f56 = 0;
     rec->f58 = 0;
     rec->f64 = 0x80;
     rec->f00 |= 2;
-    rec->f66 = (s16) ((rand() & 0xF) - 8);
+    rec->f66 = (rand() & 0xF) - 8;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x01800180;
     *(u32 *)((u8 *)rec + 0x15C) = 0x180; /* PS1-layout */
@@ -1624,7 +1627,7 @@ void func_801088B8(StgRec *rec) {
     rec->f44 = 0x10;
     rec->f46 = 0;
     rec->f48 = 0;
-    *(s16 *)((u8 *)rec + 0x34C) = (s16) ((rand() & 0x7F) | 1); /* PS1-layout */
+    *(s16 *)((u8 *)rec + 0x34C) = (rand() & 0x7F) | 1; /* PS1-layout */
     func_800322A8((u8 *)rec, 0, 0);
     rec->f08 = 1;
     rec->f0B = 0;
@@ -1646,7 +1649,8 @@ void func_801089B8(StgRec *rec) {
  * Then func_80108B10(rec). */
 void func_80108A10(StgRec *rec) {
     s32 temp_v0;
-    s8 temp_v1_2;
+    s32 temp_v1_2;
+    /* matching form: u8 `temp_a0` (as u32 or s32: 7 differing lines, 224 -> 220 B) */
     u8 temp_a0;
 
     temp_v0 = func_800302E4((u8 *)&rec->pos, (u8 *)rec + 0x364 /* PS1-layout */) >> 7;
@@ -1661,7 +1665,7 @@ void func_80108A10(StgRec *rec) {
         }
         goto reset_state;
     case 1:
-        rec->f56 = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0x364), rec->f56, rec->f64)) & 0xFFF; /* PS1-layout */
+        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0x364), rec->f56, rec->f64)) & 0xFFF; /* PS1-layout */
         if ((u32)*(s32 *)((u8 *)rec + 0x350) >= 2U) { /* PS1-layout */
             break;
         }
@@ -1965,6 +1969,7 @@ void func_80109368(StgRec *rec) {
 void func_80109480(StgRec *rec) {
     StgSubCC *sub = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    /* matching form: u8 `cnt` (as u32 or s32: 4 differing lines, 456 -> 452 B) */
     u8 cnt;
 
     if (rec->f0C == 0) {
@@ -1975,12 +1980,14 @@ void func_80109480(StgRec *rec) {
             *(u8 *)&rec->fF0 = 1;
         }
         if (sub->f25 != 0) {
+            /* matching form: `pl->f71` read twice (cached in a local: 11 differing lines, 456 -> 444 B) */
             if (pl->f71 >= 0) {
                 sub->f25 = 0;
             }
         }
         if (pl->f71 < 0) {
             if (sub->f25 == 0 && !(D_80098A58 & 0x08000000)) {
+                /* matching form: `sub->f26` read twice (cached in a local: 57 differing lines, 456 -> 472 B) */
                 func_80053A08(0, D_8010D7A8[sub->f26]);
                 cnt = sub->f26;
                 sub->f25 = 1;
