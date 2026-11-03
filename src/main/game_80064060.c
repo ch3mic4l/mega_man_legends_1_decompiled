@@ -1599,8 +1599,6 @@ void func_80067884(void) {
 
 extern u8 D_8008D028[];  /* glyph per digit */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_800679B8.c (pc_functest: the digits and glyphs for edge, boundary, every-second and random counters up to 0xFFFFFFFF). */
 extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
 extern u8 D_80098800[], D_80098801[], D_80098802[], D_80098803[], D_80098804[], D_80098805[]; /* the six digits */
 extern u8 D_80097FD4[], D_80097FD5[], D_80097FD7[], D_80097FD8[], D_80097FDA[], D_80097FDB[];   /* their glyphs */
@@ -1608,26 +1606,29 @@ extern u8 D_80097FD4[], D_80097FD5[], D_80097FD7[], D_80097FD8[], D_80097FDA[], 
 /* Splits the frame counter into hours, minutes and seconds (30 frames to the second; hours modulo 100) and stores the six digits and
  * their glyphs (the two glyph slots between the pairs are left alone). */
 void func_800679B8(void) {
-    u32 sec = D_800C1B1C[0] / 30;
-    u32 min = sec / 60;
-    u32 hr = min / 60;
-
-    D_80098805[0] = sec % 10;
-    D_80097FDB[0] = D_8008D028[sec % 10];
-    D_80098804[0] = (sec % 60) / 10;
-    D_80097FDA[0] = D_8008D028[(sec % 60) / 10];
-    D_80098803[0] = min % 10;
-    D_80097FD8[0] = D_8008D028[min % 10];
-    D_80098802[0] = (min % 60) / 10;
-    D_80097FD7[0] = D_8008D028[(min % 60) / 10];
-    D_80098801[0] = hr % 10;
-    D_80097FD5[0] = D_8008D028[hr % 10];
-    D_80098800[0] = (hr % 100) / 10;
-    D_80097FD4[0] = D_8008D028[(hr % 100) / 10];
+    u32 sec, min, hr, d;
+    sec = D_800C1B1C[0] / 30;
+    min = sec / 60;
+    d = sec % 10;
+    D_80097FDB[0] = D_8008D028[d];
+    D_80098805[0] = d;
+    d = (sec % 60) / 10;
+    D_80097FDA[0] = D_8008D028[d];
+    D_80098804[0] = d;
+    hr = min / 60;
+    d = min % 10;
+    D_80097FD8[0] = D_8008D028[d];
+    D_80098803[0] = d;
+    d = (min % 60) / 10;
+    D_80097FD7[0] = D_8008D028[d];
+    D_80098802[0] = d;
+    d = hr % 10;
+    D_80097FD5[0] = D_8008D028[d];
+    D_80098801[0] = d;
+    d = (hr % 100) / 10;
+    D_80097FD4[0] = D_8008D028[d];
+    D_80098800[0] = d;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_800679B8);
-#endif
 
 /* Turns the 30 Hz frame counter D_800C1B24 (Game_work + 0x14) into h:mm:ss and
  * writes six digit glyphs from D_8008D028 into the clock text at D_80097FF4..FB
