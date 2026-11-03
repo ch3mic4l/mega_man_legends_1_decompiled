@@ -9,7 +9,7 @@ against decomp, lane3, lane4, lane6, farmhits) at commit time.
 
 | overlay | function | result | note |
 |---|---|---|---|
-| st1a | `func_80103CB8` | closer FUNCTIONAL | new form: `effect->f38 = *PS1_P(StgPos, f24 + 0x180 + slot * 8);` (one struct copy, `lwl/lwr` + `swl/swr`) MATCHES with `record->f24` read into a local before `func_80031618()`; the same copy with f24 read after the call is 7 lines (score 325; was 21). The held early read is outside the rulings (report question), so the body stays FUNCTIONAL; functest PASS |
+| st1a | `func_80103CB8` | FUNCTIONAL (corrected in m7-earlyload1) | the whole-point copy `effect->f38 = *PS1_P(StgPos, f24 + 0x180 + slot * 8);` (one struct copy, `lwl/lwr` + `swl/swr`) MATCHES with `record->f24` read before `func_80031618()`, but it is undefined behaviour when source and destination partly overlap (C 6.5.16.1; the functest fixtures at SOURCE+0x144/+0x14c do), so it is not a usable form (m7-retry9a review P1). The committed form copies through a local `StgPos` (30 lines, score 948; four scalar snapshots 29 lines, score 1918); FUNCTIONAL, functest PASS with the overlap fixtures |
 | st1d | `func_80101DFC` | unchanged | the same field read twice through a held pointer (D7) |
 | st1d | `func_8010253C` | unchanged | single-use pointer across a call (D7) |
 | st1d | `func_80102864` | unchanged | statement order / carry temp across a store (11-02 refused) |
@@ -36,3 +36,7 @@ it, inside the success arm, an allowed form? The read is a real memory read that
 call, so the asm order is the program order. But it is a value held across a call to land in a saved register (`lw s0,0x24(s0)`
 before the `jal`), which looks like D7 or "statement order nothing in the logic explains". With a yes, the function is MATCHING
 as committed (drop the `#ifdef`).
+
+Answered (user 2026-11-03): yes, a plain memory load before an opaque call stays before it in C. The function still stays
+FUNCTIONAL: the only form that matches is the whole-point struct copy, which is undefined on partial overlap (see the row
+above; m7-earlyload1).
