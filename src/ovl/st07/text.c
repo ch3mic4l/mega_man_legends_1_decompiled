@@ -116,14 +116,14 @@ void func_80100270(TitleCtl *c) {
 
 /* When c->state == 0: func_8001DDE4(0x24 if D_800C1B62[0] == 6, else 0x16); state++. */
 void func_801002CC(TitleCtl *c) {
-    s32 var_a0;
+    s32 id;
 
     if (c->state == 0) {
-        var_a0 = 0x16;
+        id = 0x16;
         if (D_800C1B62[0] == 6) {
-            var_a0 = 0x24;
+            id = 0x24;
         }
-        func_8001DDE4(var_a0);
+        func_8001DDE4(id);
         c->state++;
     }
 }
@@ -515,10 +515,10 @@ extern u8 D_800C3570, D_800C3571;
 
 /* Reset the 0x800C3560 record: D_800C356C -1, D_800C356E 7, D_800C356F the argument, the halfwords at 0, 2, 4 and 0xA and the byte at
  * 0xD cleared, the bytes at 0x10 and 0x11 0xFF. */
-void func_80100CD4(s32 arg0) {
+void func_80100CD4(s32 value) {
     D_800C356C = -1;
     D_800C356E = 7;
-    D_800C356F = arg0;
+    D_800C356F = value;
     D_800C3560 = 0;
     D_800C3562 = 0;
     D_800C3564 = 0;
@@ -528,11 +528,11 @@ void func_80100CD4(s32 arg0) {
     D_800C3570 = 0xFF;
 }
 
-/* Resets the D_800C3560..D_800C3571 block: D_800C356C = -1, D_800C356E = 7, D_800C356F = arg0, D_800C3564/3562/3560/356A/356D[0] = 0, D_800C3570 and D_800C3571 = 0xFF. (Same body as func_80101678.) */
-void func_80100D38(s32 arg0) {
+/* Resets the D_800C3560..D_800C3571 block: D_800C356C = -1, D_800C356E = 7, D_800C356F = value, D_800C3564/3562/3560/356A/356D[0] = 0, D_800C3570 and D_800C3571 = 0xFF. (Same body as func_80101678.) */
+void func_80100D38(s32 value) {
     D_800C356C = -1;
     D_800C356E = 7;
-    D_800C356F = arg0;
+    D_800C356F = value;
     D_800C3564 = 0;
     D_800C3562 = 0;
     D_800C3560 = 0;
@@ -891,11 +891,11 @@ void func_80101430(TitleCtl *c) {
     }
 }
 
-/* Same body as func_80100D38: resets the D_800C3560..D_800C3571 block (D_800C356C = -1, D_800C356E = 7, D_800C356F = arg0, D_800C3570/3571 = 0xFF, the rest 0). */
-void func_80101678(s32 arg0) {
+/* Same body as func_80100D38: resets the D_800C3560..D_800C3571 block (D_800C356C = -1, D_800C356E = 7, D_800C356F = value, D_800C3570/3571 = 0xFF, the rest 0). */
+void func_80101678(s32 value) {
     D_800C356C = -1;
     D_800C356E = 7;
-    D_800C356F = arg0;
+    D_800C356F = value;
     D_800C3564 = 0;
     D_800C3562 = 0;
     D_800C3560 = 0;
@@ -1076,9 +1076,9 @@ void func_80101AFC(StgHdlRec *h) {
 
 /* f10 == 0: on the record at f2C, f09 = 6, f0A = 0. */
 void func_80101BB8(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f10 == 0) {
-        StgFx *fx = PS1_P(StgFx, arg0->f2C);
+    StgRec *r = (StgRec *)h;
+    if (r->f10 == 0) {
+        StgFx *fx = PS1_P(StgFx, r->f2C);
         fx->f09 = 6;
         fx->f0A = 0;
     }
@@ -1086,9 +1086,9 @@ void func_80101BB8(StgHdlRec *h) {
 
 /* f10 == 0: on the record at f28, f09 = 9, f0A = 0. */
 void func_80101BE0(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f10 == 0) {
-        StgFx *fx = PS1_P(StgFx, arg0->f28);
+    StgRec *r = (StgRec *)h;
+    if (r->f10 == 0) {
+        StgFx *fx = PS1_P(StgFx, r->f28);
         fx->f09 = 9;
         fx->f0A = 0;
     }
@@ -1096,9 +1096,9 @@ void func_80101BE0(StgHdlRec *h) {
 
 /* f10 == 0: on the record at f28, f09 = 10, f0A = 0. */
 void func_80101C08(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f10 == 0) {
-        StgFx *fx = PS1_P(StgFx, arg0->f28);
+    StgRec *r = (StgRec *)h;
+    if (r->f10 == 0) {
+        StgFx *fx = PS1_P(StgFx, r->f28);
         fx->f09 = 10;
         fx->f0A = 0;
     }
@@ -2344,46 +2344,46 @@ extern u32 D_80106C08[];
  * halfwords +0xC/+0xE/+0x10 = 0, 0xC00, 0 and f44/f46 = 0; later calls run the handler D_80106C08[f09]. Then the MATRIX at +0x18 becomes the
  * identity scaled by 0x100 (mode 2) or 0x200, times the rotation of the angles (+0xC, +0xE, f44). */
 void func_8010453C(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *r = (StgRec *)h;
     VECTOR scale;
     SVECTOR ang;
     MATRIX rot;
     u8 mode;
 
-    if (arg0->f08 == 0) {
-        arg0->f00 |= 6;
+    if (r->f08 == 0) {
+        r->f00 |= 6;
         mode = 0;
-        func_8002F9C4((u8 *)arg0, &mode);
-        arg0->f40 = 0x808080;
-        *(s16 *)((u8 *)arg0 + 0x10) = 0; /* PS1-layout */
-        *(s16 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout */
-        *(s16 *)((u8 *)arg0 + 0xE) = 0xC00; /* PS1-layout */
-        arg0->f44 = 0;
-        arg0->f46 = 0;
-        arg0->f08++;
+        func_8002F9C4((u8 *)r, &mode);
+        r->f40 = 0x808080;
+        *(s16 *)((u8 *)r + 0x10) = 0; /* PS1-layout */
+        *(s16 *)((u8 *)r + 0xC) = 0; /* PS1-layout */
+        *(s16 *)((u8 *)r + 0xE) = 0xC00; /* PS1-layout */
+        r->f44 = 0;
+        r->f46 = 0;
+        r->f08++;
     } else {
-        PS1_FN(StgFn, D_80106C08[arg0->f09])(arg0);
+        PS1_FN(StgFn, D_80106C08[r->f09])(r);
     }
     /* the MATRIX at +0x18 set to the identity, word by word (see the stack matrix below) */
-    *(s32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
-    *(s32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
-    *(s32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
-    *(s32 *)((u8 *)arg0 + 0x2C) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)r + 0x18) = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)r + 0x1C) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)r + 0x20) = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)r + 0x24) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)r + 0x28) = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)r + 0x2C) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)r + 0x30) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)r + 0x34) = 0; /* PS1-layout */
     /* the uniform scale set in each arm as a chained assignment (z, y, x in evaluation order); one `k` local set in an if/else and stored once changes
      * 38 lines (cc1 turns it into `k = 0x200; if (...) k = 0x100;` and keeps 0x1000 in s3, frame 0x60 -> 0x68) */
-    if (arg0->f09 == 2) {
+    if (r->f09 == 2) {
         scale.vx = scale.vy = scale.vz = 0x100;
     } else {
         scale.vx = scale.vy = scale.vz = 0x200;
     }
-    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x18), &scale); /* PS1-layout */
-    ang.vx = *(s16 *)((u8 *)arg0 + 0xC); /* PS1-layout */
-    ang.vy = *(s16 *)((u8 *)arg0 + 0xE); /* PS1-layout */
-    ang.vz = arg0->f44;
+    ScaleMatrix((MATRIX *)((u8 *)r + 0x18), &scale); /* PS1-layout */
+    ang.vx = *(s16 *)((u8 *)r + 0xC); /* PS1-layout */
+    ang.vy = *(s16 *)((u8 *)r + 0xE); /* PS1-layout */
+    ang.vz = r->f44;
     /* identity matrices written as words, as the original (two halfwords per store; element stores are halfword stores) */
     ((s32 *)&rot)[0] = 0x1000;
     ((s32 *)&rot)[1] = 0;
@@ -2394,7 +2394,7 @@ void func_8010453C(ObjHdr *h) {
     ((s32 *)&rot)[6] = 0;
     ((s32 *)&rot)[7] = 0;
     RotMatrix(&ang, &rot);
-    MulMatrix((MATRIX *)((u8 *)arg0 + 0x18), &rot); /* PS1-layout */
+    MulMatrix((MATRIX *)((u8 *)r + 0x18), &rot); /* PS1-layout */
 }
 
 extern u32 D_80106C14[], D_80106C1C[];
@@ -2521,17 +2521,17 @@ void func_80104B34(StgRec *);
 
 /* Init of an effect record: f0D = 0, f14 = 0x3D48002E, kind |= 0x22, f22 = ((rand() & 3) << 5) + 0x20, f23 = 0, f26 = 0, the word at f38 = 0x80000 with f38.w = f38.z = 0; f08 += 1; then func_80104B34(h). */
 void func_80104AB4(StgRec *h) {
-    StgFx *arg0 = (StgFx *)h;
-    arg0->f0D = 0;
-    arg0->f14 = 0x3D48002E;
-    arg0->kind = arg0->kind | 0x22;
-    arg0->f22 = (u8)(((rand() & 3) << 5) + 0x20);
-    arg0->f23 = 0;
-    arg0->f26 = 0;
-    *(u32 *)&arg0->f38 = 0x80000;
-    arg0->f38.w = 0;
-    arg0->f38.z = 0;
-    arg0->f08 = arg0->f08 + 1;
+    StgFx *fx = (StgFx *)h;
+    fx->f0D = 0;
+    fx->f14 = 0x3D48002E;
+    fx->kind = fx->kind | 0x22;
+    fx->f22 = (u8)(((rand() & 3) << 5) + 0x20);
+    fx->f23 = 0;
+    fx->f26 = 0;
+    *(u32 *)&fx->f38 = 0x80000;
+    fx->f38.w = 0;
+    fx->f38.z = 0;
+    fx->f08 = fx->f08 + 1;
     func_80104B34(h);
 }
 
@@ -2619,8 +2619,8 @@ void func_80104E10(ObjHdr *h) {
     }
 }
 
-/* Spawns a kind-1 effect (f2 = f0C = 0xD, bit 0x20 of f06 set) at the three halfwords of arg0; returns it, or 0 when the pool is full. */
-StgFx *func_80104E7C(s16 *arg0) {
+/* Spawns a kind-1 effect (f2 = f0C = 0xD, bit 0x20 of f06 set) at the three halfwords of pos; returns it, or 0 when the pool is full. */
+StgFx *func_80104E7C(s16 *pos) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -2628,10 +2628,10 @@ StgFx *func_80104E7C(s16 *arg0) {
         fx->kind = 1;
         fx->f2 = 0xD;
         fx->f0C = 0xD;
-        fx->f1C = arg0[0];
-        fx->f1E = arg0[1];
+        fx->f1C = pos[0];
+        fx->f1E = pos[1];
         /* store order kept for the match: f20 before f3/f06 (the f3, f06, f20 order: 19 differing lines, 124 B against 120 B) */
-        fx->f20 = arg0[2];
+        fx->f20 = pos[2];
         fx->f3 = 0;
         fx->f06 |= 0x20;
         return fx;
