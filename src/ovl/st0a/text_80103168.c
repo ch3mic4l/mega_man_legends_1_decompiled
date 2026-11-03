@@ -588,26 +588,26 @@ void func_80103A3C(StgRec *r, u8 *arg1, s16 *arg2) {
     }
 }
 
-/* State handler, switch on f09 (counter *arg2). Phases 0-1: fAC = 9, 4 passes of f56 += 8, with
+/* State handler, switch on f09 (counter *cnt). Phases 0-1: fAC = 9, 4 passes of f56 += 8, with
  * func_8002FEA4(rec, 0x80, 0, 0) on every pass. Phase 2: fAC = 5. Phase 3: func_8002FEA4(rec,
- * 0x40, 0, 0) until fA7 == -1, then f09++. Phase 4: counts *arg2 up to 0x32, then f09++.
+ * 0x40, 0, 0) until fA7 == -1, then f09++. Phase 4: counts *cnt up to 0x32, then f09++.
  * Phase 5: fAC = 0x23, f110 = 8. Phase 6: f09++ when fA7 == -1. Phases 7-8: fAC = 0x14, 0x10
  * passes of f56 += 0x72. Phase 9: counts up to 0x2E, then f09 = 0 and f08++, with
  * func_8002FEA4(rec, 0x30, 0, 0) on every pass. */
-void func_80103C58(StgRec *r, u8 *arg1, s16 *arg2) {
-    s16 temp_v0;
-    s16 temp_v0_2;
+void func_80103C58(StgRec *r, u8 *arg1, s16 *cnt) {
+    s16 c;
+    s16 c2;
 
     switch (r->f09) {
     case 0:
         r->fAC = 9;
-        *arg2 = 0;
+        *cnt = 0;
         r->f09++;
         /* fallthrough */
     case 1:
-        if (*arg2 < 4) {
+        if (*cnt < 4) {
             r->f56 += 8;
-            *arg2 = *arg2 + 1;
+            *cnt = *cnt + 1;
         } else {
             r->f09++;
         }
@@ -615,7 +615,7 @@ void func_80103C58(StgRec *r, u8 *arg1, s16 *arg2) {
         return;
     case 2:
         r->fAC = 5;
-        *arg2 = 0;
+        *cnt = 0;
         r->f09++;
         return;
     case 3:
@@ -626,9 +626,9 @@ void func_80103C58(StgRec *r, u8 *arg1, s16 *arg2) {
         r->f09++;
         return;
     case 4:
-        temp_v0 = *arg2;
-        if (temp_v0 < 0x32) {
-            *arg2 = temp_v0 + 1;
+        c = *cnt;
+        if (c < 0x32) {
+            *cnt = c + 1;
             return;
         }
         r->f09++;
@@ -636,7 +636,7 @@ void func_80103C58(StgRec *r, u8 *arg1, s16 *arg2) {
     case 5:
         r->fAC = 0x23;
         r->f110 = 8;
-        *arg2 = 0;
+        *cnt = 0;
         r->f09++;
         return;
     case 6:
@@ -647,22 +647,22 @@ void func_80103C58(StgRec *r, u8 *arg1, s16 *arg2) {
         return;
     case 7:
         r->fAC = 0x14;
-        *arg2 = 0;
+        *cnt = 0;
         r->f09++;
         /* fallthrough */
     case 8:
-        if (*arg2 < 0x10) {
+        if (*cnt < 0x10) {
             r->f56 += 0x72;
-            *arg2 = *arg2 + 1;
+            *cnt = *cnt + 1;
             return;
         }
-        *arg2 = 0;
+        *cnt = 0;
         r->f09++;
         return;
     case 9:
-        temp_v0_2 = *arg2;
-        if (temp_v0_2 < 0x2E) {
-            *arg2 = temp_v0_2 + 1;
+        c2 = *cnt;
+        if (c2 < 0x2E) {
+            *cnt = c2 + 1;
         } else {
             r->f09 = 0;
             r->f08++;
@@ -2432,60 +2432,60 @@ extern s32 D_800C4C58;
  * times 0x10), (s16)(-f46 times 0x10), 0); then func_800322A8(rec, fAC, 0) when fAC != fAD, else
  * func_80032488(rec). */
 void func_80107428(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    s16 temp_v0;
-    s32 temp_v1;
-    u8 temp_a0;
-    u8 temp_a1;
+    StgRec *r = (StgRec *)h;
+    s16 v44;
+    s32 sel;
+    u8 st;
+    u8 ac;
 
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    temp_a0 = arg0->f08;
-    temp_v1 = temp_a0 & 0xFF;
-    arg0->fAD = arg0->fAC;
-    switch (temp_v1) {
+    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
+    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
+    ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
+    st = r->f08;
+    sel = st & 0xFF;
+    r->fAD = r->fAC;
+    switch (sel) {
     case 0:
-        arg0->f00 |= 2;
-        func_8002F9EC((u8 *)arg0, 0);
-        arg0->f158 = 0x02000200;
-        *(u32 *)&arg0->f15C = 0x200; /* PS1-layout */
-        arg0->f15E = 0x4210;
-        arg0->fAC = 0;
-        arg0->fAD = 0xFF;
-        arg0->f44 = 0;
-        arg0->f46 = 0;
-        arg0->f08 = arg0->f08 + 1;
+        r->f00 |= 2;
+        func_8002F9EC((u8 *)r, 0);
+        r->f158 = 0x02000200;
+        *(u32 *)&r->f15C = 0x200; /* PS1-layout */
+        r->f15E = 0x4210;
+        r->fAC = 0;
+        r->fAD = 0xFF;
+        r->f44 = 0;
+        r->f46 = 0;
+        r->f08 = r->f08 + 1;
         break;
     case 1:
         if (D_800C4C51 == 4) {
-            arg0->f44 = 6;
-            arg0->f46 = 0xC;
-            arg0->f08 = arg0->f08 + 1;
+            r->f44 = 6;
+            r->f46 = 0xC;
+            r->f08 = r->f08 + 1;
         }
         break;
     case 2:
         if (D_800C4C58 == 0x96) {
-            arg0->f08 = temp_a0 + 1;
+            r->f08 = st + 1;
         }
         break;
     case 3:
-        temp_v0 = arg0->f44;
-        if (temp_v0 < 0xC) {
-            arg0->f44 = temp_v0 + 2;
+        v44 = r->f44;
+        if (v44 < 0xC) {
+            r->f44 = v44 + 2;
         }
-        if (arg0->f44 < 0x18) {
-            arg0->f46 = (u16)(arg0->f46 + 3);
+        if (r->f44 < 0x18) {
+            r->f46 = (u16)(r->f46 + 3);
         }
         break;
     }
-    func_8002FEA4((u8 *)arg0, (s32)(s16)((u16)arg0->f44 * 0x10), (s32)(s16)(-(s32)(u16)arg0->f46 * 0x10), 0);
-    temp_a1 = arg0->fAC;
-    if (temp_a1 != arg0->fAD) {
-        func_800322A8((u8 *)arg0, temp_a1, 0);
+    func_8002FEA4((u8 *)r, (s32)(s16)((u16)r->f44 * 0x10), (s32)(s16)(-(s32)(u16)r->f46 * 0x10), 0);
+    ac = r->fAC;
+    if (ac != r->fAD) {
+        func_800322A8((u8 *)r, ac, 0);
         return;
     }
-    func_80032488(arg0);
+    func_80032488(r);
 }
 
 extern u32 D_80116128[];
