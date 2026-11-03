@@ -55,15 +55,12 @@ void func_8005DC10(s32);
 void func_8010020C(void);
 
 /* Set up the draw parameters for the entry D_800C1B61 selects (the same as st01's Stg_entry_setup): a rectangle in scratchpad
- * 0x40..0x47, its table word at 0x48, 0x8015C000 at 0x4C and the table word at 0x50, then draw and run func_8010020C.
- * codegen: as st1e's Stg_entry_setup: the rectangle table is addressed as the constant it is (include/ovl/stgrect.h), the offset local
- * then holds the entry's word and the 0x50 word is read through a pointer made after the 0x4C store (both words stored directly: 26
- * differing lines; that with a symbol per table field instead, the earlier FUNCTIONAL form: 22). */
+ * 0x40..0x47, its table word at 0x48, 0x8015C000 at 0x4C and the table word at 0x50, then draw and run func_8010020C. */
+#ifdef NON_MATCHING
 void Stg_entry_setup(void) {
     s32 i;
     s32 off;
     s32 x, y, w, h;
-    u32 *extra;
     func_80022FD4(PS1_P(void, D_80105658[D_800C1B61[0]]));
     off = D_800C1B61[0] * 8;
     w = STAGE_RECT_W(off);
@@ -78,15 +75,17 @@ void Stg_entry_setup(void) {
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
     off = STAGE_RECT_WORD(off);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
-    extra = &D_80105760[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_80105760[D_800C1B61[0]];
     func_8002EA50(PS1_P(void, D_80105728[D_800C1B61[0]]), D_800C356D[0]);
     i = D_800C1B61[0];
     func_800371A0((u8 *)&D_801058C0[D_80105B00[i] * 2], (u8 *)&D_80105780[i * 10]);
     func_8005DC10(0);
     func_8010020C();
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", Stg_entry_setup);
+#endif
 
 extern s32 D_800989FC;
 

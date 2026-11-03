@@ -1441,11 +1441,11 @@ void func_801088B0(u8 *obj) {
     *(u32 *)((u8 *)actor + 0x350) = 0; /* PS1-layout */
     effect->w0 = 0; /* PS1-layout */
     effect->w4 = 0; /* PS1-layout */
-    /* Read the current kind again after the effect initializer can change it. */
     func_80036478((u8 *)actor + 0x36C, PS1_P(u8, PS1_P(u32, D_80098844[0])[actor->f02])[0xF], -0x60); /* PS1-layout */
     *(s16 *)((u8 *)actor + 0x37E) = 4; /* PS1-layout */
     *(s16 *)((u8 *)actor + 0x37C) = actor->pos.w; /* PS1-layout */
     actor->pos.w = 0;
+    /* Read the current kind again after the effect initializer can change it. */
     hit_points = PS1_P(u8, PS1_P(u32, D_80098844[0])[actor->f02])[8];
     actor->f78 = PS1_A(D_8011DFAC);
     actor->f10 = 0;

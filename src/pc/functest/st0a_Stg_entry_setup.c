@@ -28,17 +28,36 @@
 #include <string.h>
 
 void st0a__Stg_entry_setup(void);
+void st01__Stg_entry_setup(void);
+void st02__Stg_entry_setup(void);
+void st07__Stg_entry_setup(void);
+
+/* Related entry variants, independently read from each overlay's asm. st01/st02
+ * omit the player flag and overlay tail call; st07 omits just the player flag.
+ * Table and record offsets are PS1 RAM offsets, never host addresses. */
+typedef struct {
+    void (*run)(void);
+    u32 tab22, tabea, tabx, tabw, block, record;
+    int player_flag, tail;
+} Layout;
+static const Layout layouts[] = {
+    {st0a__Stg_entry_setup, 0x11499C, 0x1149C8, 0x114A14, 0x114AD8, 0x114A40, 0x114A18, 1, FTG_ST0A_04E4},
+    {st01__Stg_entry_setup, 0x100D5C, 0x100D88, 0x100DA4, 0x100EF8, 0x100E20, 0x100DA8, 0, 0},
+    {st02__Stg_entry_setup, 0x1068E0, 0x106940, 0x106968, 0x106C18, 0x106A18, 0x106978, 0, 0},
+    {st07__Stg_entry_setup, 0x105658, 0x105728, 0x105760, 0x105B00, 0x1058C0, 0x105780, 0, FTG_ST07_020C}
+};
+static const Layout *layout = &layouts[0];
 
 #define O_IDX 0x000C1B61u    /* D_800C1B61 */
 #define O_PLACE 0x000C356Du  /* D_800C356D */
 #define O_55FE 0x000B55FEu   /* D_800B55FE */
 #define O_T4 0x00164004u     /* the rect table, 8-byte rows */
-#define O_TAB22 0x0011499Cu  /* D_8011499C */
-#define O_TABEA 0x001149C8u  /* D_801149C8 */
-#define O_TABX 0x00114A14u   /* D_80114A14 */
-#define O_TABW 0x00114AD8u   /* D_80114AD8 */
+#define O_TAB22 (layout->tab22)
+#define O_TABEA (layout->tabea)
+#define O_TABX (layout->tabx)
+#define O_TABW (layout->tabw)
 #define SPAN_LO O_TAB22
-#define SPAN_HI 0x00114AF0u
+#define SPAN_HI (O_TABW + NROW * 4u)
 #define NROW 5
 #define NFLAW 39
 #define MAXCALL 6
@@ -143,7 +162,7 @@ static long long gen(int kind, long long a, long long b, long long c) {
     (void)a;
     (void)b;
     (void)c;
-    if (kind == FTG_ST0A_04E4) {
+    if (kind == layout->tail && layout->tail) {
         rlog(K_E4, 0, 0);
     }
     return 0;
@@ -241,7 +260,7 @@ static void model(const Case *c, int flaw, St *s, Log *l) {
     sp[0x43] = (u8)(flaw == 10 ? hv : hv + y); /* PS1-layout */
     w = 0;
     (void)w;
-    if (!late55 && flaw != 16) {
+    if (layout->player_flag && !late55 && flaw != 16) {
         s->b55 = flaw == 17 ? 2 : 1;
     }
     /* PS1-layout: sp+0x4C, 0x48, 0x50 */
@@ -261,7 +280,7 @@ static void model(const Case *c, int flaw, St *s, Log *l) {
 
     ww = rd32(ps1ram + (flaw == 35 ? O_TAB22 : O_TABEA) + eA * 4);
     log_call(l, K_EA, poff(ww), pl, sp, s->b55, s->idx, s->place);
-    if (late55) {
+    if (layout->player_flag && late55) {
         s->b55 = 1;
     }
     /* PS1-layout: sp+0x4C, 0x48 stored late by the flawed copies */
@@ -276,8 +295,8 @@ static void model(const Case *c, int flaw, St *s, Log *l) {
     eW = flaw == 7 ? i0 : e;
     {
         u32 word = rd32(ps1ram + (flaw == 38 ? O_TABX : O_TABW) + e * 4);
-        u32 a0 = 0x00114A40u;
-        u32 a1 = 0x00114A18u;
+        u32 a0 = layout->block;
+        u32 a1 = layout->record;
 
         a0 += word * (flaw == 23 ? 4u : 8u);
         a1 += (u32)eW * (flaw == 24 ? 36u : 40u);
@@ -286,13 +305,13 @@ static void model(const Case *c, int flaw, St *s, Log *l) {
         }
         log_call(l, K_71, a0, a1, sp, s->b55, s->idx, s->place);
     }
-    if (flaw == 20) {
+    if (layout->tail && flaw == 20) {
         log_call(l, K_E4, 0, 0, sp, s->b55, s->idx, s->place);
     }
     if (flaw != 19 && flaw != 21) {
         log_call(l, K_DC, flaw == 22 ? 1 : 0, 0, sp, s->b55, s->idx, s->place);
     }
-    if (flaw != 20 && flaw != 25) {
+    if (layout->tail && flaw != 20 && flaw != 25) {
         log_call(l, K_E4, 0, 0, sp, s->b55, s->idx, s->place);
     }
     if (flaw == 32) {
@@ -360,7 +379,7 @@ static void run_case(const Case *c, const u8 *saved, const u8 *saved_scr, int ch
     g_log = cl;
     g_case = c;
     install();
-    st0a__Stg_entry_setup();
+    layout->run();
     uninstall();
     if (check) {
         FT_CHECK(same_log(lg, cl));
@@ -461,6 +480,25 @@ void functest_st0a_Stg_entry_setup(void) {
         }
         FT_CHECK(diff[f] >= 3);
     }
+    /* Each new copy uses the same assembly-derived model and full-RAM guard.
+     * A wrong final table (flaw 37) must be detected for every copy. */
+    for (unsigned copy = 1; copy < sizeof(layouts) / sizeof(layouts[0]); copy++) {
+        int killed = 0;
+        layout = &layouts[copy];
+        for (n = 0; n < 500; n++) {
+            random_case(cs, &s);
+            write_fixture(ps1ram, cs);
+            load(ex, cs);
+            model(cs, 0, ex, lg);
+            load(ms, cs);
+            model(cs, 37, ms, ml);
+            killed += !same_log(lg, ml) || memcmp(ms->scr, ex->scr, PS1_SCRATCH_SIZE) != 0;
+            memcpy(ps1ram, saved, PS1_RAM_SIZE);
+            run_case(cs, saved, saved_scr, 1, lg, ex, cl);
+        }
+        FT_CHECK(killed == 500);
+    }
+    layout = &layouts[0];
     memcpy(ps1ram, saved, PS1_RAM_SIZE);
     memcpy(g_scratch, saved_scr, PS1_SCRATCH_SIZE);
 out:

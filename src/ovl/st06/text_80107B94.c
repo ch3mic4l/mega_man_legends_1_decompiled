@@ -1406,69 +1406,69 @@ typedef struct {
     u16 f1E;        /* 0x1E (StgRec f366) */
 } StgSubBox;
 PS1_LAYOUT(StgSubBox, 0x20);
-/* Picks the next action of the st05 enemy from a random row (D_8012509C for kind 0x2A, else D_8012508C): 0 = walk (toward the player, func_8010BC20, or
- * away when f0D bit 3 or a second random row says so), 1 = turn (func_8010BC10), 2 = return to the home position when the object is outside its box
- * (else nothing), 3 = turn to a random heading and set f366; then draws the countdown f350 from D_801250CC and adds the action to the state.
- * The same function as st05's func_8010E73C (identical asm: tools/families.py). */
-void func_8010A684(StgRec *r) {
-    StgSubBox *t = (StgSubBox *)((u8 *)r + 0x348); /* PS1-layout */
-    u8 *row;
-    u8 *away;
-    u8 *wait;
+/* Idle-choice step: draws a kind-specific action and sets animation, motion and next state.
+ * The home-box test gates one action; a fresh random draw selects the next pause.
+ * Reads the pause table at the final lookup without holding its address across calls. */
+#ifdef NON_MATCHING
+void func_8010A684(StgRec *enemy) {
+    StgSubBox *box = (StgSubBox *)((u8 *)enemy + 0x348); /* PS1-layout */
+    u8 *row; /* the action table for this kind of enemy */
+    u8 *away; /* the table that decides whether a walk goes away from the player */
     s32 hx;
     s32 hz;
-    u16 dx; /* u16: the box test is unsigned on the halfword (andi at the compare); widening dx changes 32 lines (552 -> 548 B), dz 22 */
+    u16 dx; /* unsigned halfword distance, matching the asm compare */
     u16 dz;
-    u8 s;   /* u8: the row byte is kept narrow (andi 0xFF at the 0xFF test); widening it changes 33 lines (552 -> 548 B) */
+    u8 action; /* byte action, including the 0xFF sentinel */
 
-    if (r->f02 == 0x2A) {
+    if (enemy->f02 == 0x2A) {
         row = D_8012509C;
         away = D_801250BC;
-        wait = D_801250CC; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
     } else {
         row = D_8012508C;
         away = D_801250AC;
-        wait = D_801250CC;
     }
-    s = row[rand() & 0xF];
-    switch (s) {
+    action = row[rand() & 0xF];
+    switch (action) {
     case 0:
-        if ((r->f0D & 8) || away[rand() & 0xF] != 0) {
-            r->fAC = 2;
-            r->f44 = func_8010BC60(r, 2);
+        if ((enemy->f0D & 8) || away[rand() & 0xF] != 0) {
+            enemy->fAC = 2;
+            enemy->f44 = func_8010BC60(enemy, 2);
         } else {
-            r->fAC = func_8010BC20(r->f02);
-            r->f44 = func_8010BC60(r, 1);
+            enemy->fAC = func_8010BC20(enemy->f02);
+            enemy->f44 = func_8010BC60(enemy, 1);
         }
         break;
     case 1:
-        r->fAC = func_8010BC10(r->f02);
+        enemy->fAC = func_8010BC10(enemy->f02);
         break;
     case 2:
-        hx = t->f14;
-        hz = t->f16;
-        dx = r->pos.x - t->pos.x + ((s16)hx >> 1);
-        dz = r->pos.z - t->pos.z + ((s16)hz >> 1);
+        hx = box->f14;
+        hz = box->f16;
+        dx = enemy->pos.x - box->pos.x + ((s16)hx >> 1);
+        dz = enemy->pos.z - box->pos.z + ((s16)hz >> 1);
         if (dx < (s16)hx && dz < (s16)hz) {
-            r->f44 = func_8010BC60(r, 1);
-            r->fAC = 2;
+            enemy->f44 = func_8010BC60(enemy, 1);
+            enemy->fAC = 2;
         } else {
-            s = 0xFF;
+            action = 0xFF;
         }
         break;
     default:
-        r->f64 = rand() & 0xFFF;
-        r->fAC = func_8010BC20(r->f02);
-        t->f1E = 1;
+        enemy->f64 = rand() & 0xFFF;
+        enemy->fAC = func_8010BC20(enemy->f02);
+        box->f1E = 1;
         break;
     }
-    t->f8 = wait[rand() & 0xF];
-    if (s != 0xFF) {
-        s32 st = r->state + 1;
+    box->f8 = D_801250CC[rand() & 0xF];
+    if (action != 0xFF) {
+        s32 next = enemy->state + 1;
 
-        r->state = s + st;
+        enemy->state = action + next;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_8010A684);
+#endif
 
 /* When func_8010BCB0(r, 0x40, 0x64) & 0xFF is nonzero it returns after either (f02 is 0x2A) f360
  * = the old state, f362 = (u8)fAC and state = 6, or (otherwise) state = 1. Else calls

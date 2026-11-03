@@ -452,29 +452,30 @@ s32 func_80117300(void);
  * func_8001DCD0(0x235), func_8001DA8C(0x213), f08 = 0xA; then f08++. Case 4: when
  * func_8003A13C() is 0: pl->fBD &= 0xBF, pl->f00 |= 2, f08 = 1. Always ends with
  * func_80051B68(rec, 1, -1, 0). */
-void func_80116F7C(StgRec *arg0) {
+void func_80116F7C(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
 
-    switch (arg0->f08) {
+    switch (obj->f08) {
     case 0:
-        func_80117130(arg0);
-        arg0->f08 = arg0->f08 + 1;
+        func_80117130(obj);
+        obj->f08 = obj->f08 + 1;
         break;
     case 1:
-        if (func_801171D0(arg0) != 0) {
-            arg0->f08 = arg0->f08 + 1;
+        if (func_801171D0(obj) != 0) {
+            obj->f08 = obj->f08 + 1;
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f64);
-        arg0->f56 = (arg0->f56 + turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->f64);
+        obj->f56 = (obj->f56 + turn) & 0xFFF;
+        /* NEEDED (formlint): cast `(s16)` removed (expression): 12 differing lines, size 436 -> 432 B. */
         if ((s16)turn == 0) {
             if (func_8003A13C() == 0) {
-                func_80063BC8((s32)PS1_A(&arg0->pos), 3, 0, func_80117300());
-                func_800322A8((u8 *)arg0, 8, 0);
-                arg0->f09 = 0;
-                arg0->f08 = arg0->f08 + 1;
+                func_80063BC8((s32)PS1_A(&obj->pos), 3, 0, func_80117300());
+                func_800322A8((u8 *)obj, 8, 0);
+                obj->f09 = 0;
+                obj->f08 = obj->f08 + 1;
             }
         }
         break;
@@ -485,20 +486,20 @@ void func_80116F7C(StgRec *arg0) {
                 func_8001DCD0(0x546U);
                 func_8001DCD0(0x235U);
                 func_8001DA8C(0x213U);
-                arg0->f08 = 0xA;
+                obj->f08 = 0xA;
             }
-            arg0->f08 = arg0->f08 + 1;
+            obj->f08 = obj->f08 + 1;
         }
         break;
     case 4:
         if (func_8003A13C() == 0) {
             pl->fBD = pl->fBD & 0xBF;
             pl->f00 |= 2;
-            arg0->f08 = 1;
+            obj->f08 = 1;
         }
         break;
     }
-    func_80051B68((u8 *)arg0, 1, -1, 0U);
+    func_80051B68((u8 *)obj, 1, -1, 0U);
 }
 
 extern s32 D_80131824[3];
@@ -531,24 +532,28 @@ extern s32 D_80137F68[4];
 extern s32 D_800A396C;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 /* The same function as st04's func_8010528C (identical asm: tools/families.py). */
-s32 func_801171D0(StgRec *arg0) {
+s32 func_801171D0(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;
     SVECTOR *ppos;
 
-    if (D_800B5334 == PS1_A(arg0)) {
-        pos = (SVECTOR *)&arg0->pos;
+    if (D_800B5334 == PS1_A(obj)) {
+        pos = (SVECTOR *)&obj->pos;
         ppos = (SVECTOR *)&pl->pos;
         /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */
-        arg0->f64 = ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3)
-                                                                     : ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3);
+        /* NEEDED (formlint): cast `(s16)` removed: 5 differing lines, size 304 -> 300 B. */
+        /* NEEDED (formlint): cast `(s16)` removed: 9 differing lines, size 304 -> 296 B. */
+        obj->f64 = ((s16)func_80031BEC(pos, ppos, obj->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, obj->f56, 0x800) >> 3)
+                                                                     /* NEEDED (formlint): cast `(s16)` removed: 11 differing lines,
+                                                                      * size 304 -> 296 B. */
+                                                                     : ((s16)func_80031BEC(pos, ppos, obj->f56, 0x800) >> 3);
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
-        D_80137F68[0] = arg0->f180[0].vx;
-        D_80137F68[1] = arg0->f180[0].vy - 0x20;
-        D_80137F68[2] = arg0->f180[0].vz;
-        Camera_move_start_scene_hold(D_80137F68, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos) + 0x800, D_800A396C);
+        D_80137F68[0] = obj->f180[0].vx;
+        D_80137F68[1] = obj->f180[0].vy - 0x20;
+        D_80137F68[2] = obj->f180[0].vz;
+        Camera_move_start_scene_hold(D_80137F68, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;
@@ -557,18 +562,18 @@ s32 func_801171D0(StgRec *arg0) {
 /* Returns 0x4A when Sce_flag_test(0x679) is nonzero; otherwise 0x48 when Sce_flag_test(0x546) is
  * nonzero, else 0x46. */
 s32 func_80117300(void) {
-    s32 var_v1;
+    s32 selection;
 
     if (Sce_flag_test(0x679) == 0) {
         if (Sce_flag_test(0x546) != 0) {
-            var_v1 = 0x48;
+            selection = 0x48;
         } else {
-            var_v1 = 0x46;
+            selection = 0x46;
         }
     } else {
-        var_v1 = 0x4A;
+        selection = 0x4A;
     }
-    return var_v1;
+    return selection;
 }
 
 extern u32 D_80131830[];
@@ -587,33 +592,33 @@ void func_80117490(StgRec *arg0);
  * func_8002FFC4 on it with a local copy of fix, f56, 0x100, 0, 0; f6E, fB0, fB2 = 0x80; f78 =
  * the address of D_8013184C; f10, f54, f58 and the words at +0x44 and +0x48 = 0; f08 = 1, f09 =
  * 0, the halfword at +0xA = 0; func_800322A8(rec, 0, 0), then func_80117490(rec). */
-void func_80117380(StgRec *arg0) {
+void func_80117380(StgRec *obj) {
     StgPos32 fix;
 
-    arg0->f00 |= 2;
-    func_8002F9C4((u8 *)arg0, NULL);
-    arg0->f158 = 0x02000200;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout; matching: the word store then the overlapping f15E store (one word store of the final value changes the code) */
-    arg0->f15E = 0x4210;
-    arg0->f368 = 0;
-    *(u32 *)((u8 *)arg0 + 0x36C) = 0; /* PS1-layout */
-    fix = ((StgMove *)arg0)->fix;
-    *(StgPos *)((u8 *)arg0 + 0x374) = ((StgMove *)arg0)->pos; /* PS1-layout */
-    func_8002FFC4((s16 *)((u8 *)arg0 + 0x374), (s32 *)&fix, arg0->f56, 0x100, 0, 0); /* PS1-layout */
-    arg0->f6E = 0x80;
-    arg0->fB0 = 0x80;
-    arg0->fB2 = 0x80;
-    arg0->f78 = (s32)PS1_A(D_8013184C);
-    arg0->f10 = 0;
-    arg0->f54 = 0;
-    arg0->f58 = 0;
-    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
-    arg0->f08 = 1;
-    arg0->f09 = 0;
-    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
-    func_800322A8((u8 *)arg0, 0, 0);
-    func_80117490(arg0);
+    obj->f00 |= 2;
+    func_8002F9C4((u8 *)obj, NULL);
+    obj->f158 = 0x02000200;
+    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout; matching: the word store then the overlapping f15E store (one word store of the final value changes the code) */
+    obj->f15E = 0x4210;
+    obj->f368 = 0;
+    *(u32 *)((u8 *)obj + 0x36C) = 0; /* PS1-layout */
+    fix = ((StgMove *)obj)->fix;
+    *(StgPos *)((u8 *)obj + 0x374) = ((StgMove *)obj)->pos; /* PS1-layout */
+    func_8002FFC4((s16 *)((u8 *)obj + 0x374), (s32 *)&fix, obj->f56, 0x100, 0, 0); /* PS1-layout */
+    obj->f6E = 0x80;
+    obj->fB0 = 0x80;
+    obj->fB2 = 0x80;
+    obj->f78 = (s32)PS1_A(D_8013184C);
+    obj->f10 = 0;
+    obj->f54 = 0;
+    obj->f58 = 0;
+    *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
+    obj->f08 = 1;
+    obj->f09 = 0;
+    *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+    func_800322A8((u8 *)obj, 0, 0);
+    func_80117490(obj);
 }
 
 extern u32 D_8013183C[];
@@ -654,34 +659,35 @@ void func_801175C8(StgRec *rec) {
 }
 
 /* When state is 0: state++ and fAC = 0. */
-void func_801175E8(StgRec *arg0) {
-    if (arg0->state == 0) {
-        arg0->state++;
-        arg0->fAC = 0;
+void func_801175E8(StgRec *obj) {
+    if (obj->state == 0) {
+        obj->state++;
+        obj->fAC = 0;
     }
 }
 
 /* A three-state timer: state 0 sets the anim byte fAC to 0x11 and goes to state 1; state 1 waits for the animation's end flag fA7 to go negative,
  * then clears fAC, sets a countdown f36C of 0x10..0x2F from the random seed f36A and goes to state 2; state 2 counts f36C down and at -1 sets
  * fAC back to 0x11 and returns to state 1. */
-void func_80117608(StgRec *arg0) {
-    switch (arg0->state) {
+void func_80117608(StgRec *obj) {
+    switch (obj->state) {
     case 0:
-        arg0->state++;
-        arg0->fAC = 0x11;
+        obj->state++;
+        obj->fAC = 0x11;
         break;
     case 1:
-        if (arg0->fA7 < 0) {
-            arg0->fAC = 0;
-            arg0->state++; /* stored before the countdown, as the original orders it */
-            arg0->f36C = (arg0->f36A & 0x1F) + 0x10;
+        if (obj->fA7 < 0) {
+            obj->fAC = 0;
+            obj->state++; /* stored before the countdown, as the original orders it */
+            obj->f36C = (obj->f36A & 0x1F) + 0x10;
         }
         break;
     case 2:
-        arg0->f36C--;
-        if ((s16)arg0->f36C < 0) {
-            arg0->fAC = 0x11;
-            arg0->state--;
+        obj->f36C--;
+        /* NEEDED (formlint): cast `(s16)` removed (expression): 11 differing lines, size 184 -> 156 B. */
+        if ((s16)obj->f36C < 0) {
+            obj->fAC = 0x11;
+            obj->state--;
         }
         break;
     }
@@ -793,31 +799,31 @@ extern s32 D_80131894[];
  * 0x200; clears f44, f46, f48, f4C, f4E, f50, f54, f58 and f0D; f1C, f20, f24 = pos.x, pos.y,
  * pos.z << 16; f0E = D_80131894[0]; func_800322A8 with the word four bytes before D_80131894 as
  * its second argument; D_8013808C = the address of rec; f08++. */
-void func_801179D4(StgRec *arg0) {
-    arg0->f00 |= 2;
-    func_8002F9C4((u8 *)arg0, 0);
-    arg0->f78 = (s32)PS1_A(D_801318CC);
-    arg0->f10 = (s32)PS1_A(D_801318C0);
-    arg0->pos.y = func_80048E6C((u8 *)arg0);
-    arg0->f158 = 0x02000200;
-    arg0->f56 = 0x400;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
-    arg0->f44 = 0;
-    arg0->f46 = 0;
-    arg0->f48 = 0;
-    arg0->f4C = 0;
-    arg0->f4E = 0;
-    arg0->f50 = 0;
-    arg0->f54 = 0;
-    arg0->f58 = 0;
-    arg0->f0D = 0;
-    arg0->f1C = (s32)((u32)(s32)arg0->pos.x << 16);
-    arg0->f20 = (u32)(s32)arg0->pos.y << 16;
-    arg0->f24 = (u32)(s32)arg0->pos.z << 16;
-    arg0->f0E = D_80131894[0];
-    func_800322A8((u8 *)arg0, *PS1_P(s32, PS1_A(D_80131894) + (arg0->f0D * 2 - 1) * 4) /* PS1-layout: f0D is 0 here, so this is the word before the table */, 0);
-    D_8013808C = PS1_A(arg0);
-    arg0->f08 = arg0->f08 + 1;
+void func_801179D4(StgRec *obj) {
+    obj->f00 |= 2;
+    func_8002F9C4((u8 *)obj, 0);
+    obj->f78 = (s32)PS1_A(D_801318CC);
+    obj->f10 = (s32)PS1_A(D_801318C0);
+    obj->pos.y = func_80048E6C((u8 *)obj);
+    obj->f158 = 0x02000200;
+    obj->f56 = 0x400;
+    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    obj->f44 = 0;
+    obj->f46 = 0;
+    obj->f48 = 0;
+    obj->f4C = 0;
+    obj->f4E = 0;
+    obj->f50 = 0;
+    obj->f54 = 0;
+    obj->f58 = 0;
+    obj->f0D = 0;
+    obj->f1C = (s32)((u32)(s32)obj->pos.x << 16);
+    obj->f20 = (u32)(s32)obj->pos.y << 16;
+    obj->f24 = (u32)(s32)obj->pos.z << 16;
+    obj->f0E = D_80131894[0];
+    func_800322A8((u8 *)obj, *PS1_P(s32, PS1_A(D_80131894) + (obj->f0D * 2 - 1) * 4) /* PS1-layout: f0D is 0 here, so this is the word before the table */, 0);
+    D_8013808C = PS1_A(obj);
+    obj->f08 = obj->f08 + 1;
 }
 
 extern s32 D_80131890[];
@@ -834,70 +840,71 @@ extern s32 D_801318A0;
  * 8, then func_80032488(rec). Last: when pl->f184 is the address of rec: pl->f184 = 0, f0D = 0,
  * func_800322A8(rec, D_80131890[0], 0); with Sce_flag_test(0x640) nonzero f08 = 4 and f0B = 0,
  * else f08 = 3 and pl->f00 ^= 2; then f09 = 0 and pl->fBD |= 0x20. */
-void func_80117AD8(StgRec *arg0) {
+void func_80117AD8(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s32 cnt = arg0->f0E;
-    s32 mode = arg0->f0D;
+    s32 cnt = obj->f0E;
+    s32 mode = obj->f0D;
 
-    arg0->f0E = cnt + 1;
+    obj->f0E = cnt + 1;
+    /* NEEDED (formlint): cast `(s8)` removed (expression): 20 differing lines, size 548 -> 540 B. */
     if ((s8)cnt == D_80131894[mode * 2]) {
         switch (mode) {
         case 0:
             if ((rand() & 3) == 0) {
-                arg0->f0D = 1;
-                func_800322A8((u8 *)arg0, D_80131898, 0);
-                arg0->f0E = 0;
+                obj->f0D = 1;
+                func_800322A8((u8 *)obj, D_80131898, 0);
+                obj->f0E = 0;
                 break;
             }
             if ((rand() & 3) == 0) {
-                arg0->f0D = 4;
-                arg0->f08 = 2;
-                func_800322A8((u8 *)arg0, D_80131894[arg0->f0D * 2 - 1], 0);
-                arg0->f0E = 0;
+                obj->f0D = 4;
+                obj->f08 = 2;
+                func_800322A8((u8 *)obj, D_80131894[obj->f0D * 2 - 1], 0);
+                obj->f0E = 0;
                 break;
             }
             goto call_sound; /* case 0 without a roll shares the sound call at the end of case 3 (the original jumps into it) */
         case 1:
-            arg0->f0D = 2;
-            func_800322A8((u8 *)arg0, D_801318A0, 0);
-            arg0->f0E = 0;
+            obj->f0D = 2;
+            func_800322A8((u8 *)obj, D_801318A0, 0);
+            obj->f0E = 0;
             break;
         case 2:
             if ((rand() & 1) == 0) {
-                arg0->f0D = 3;
+                obj->f0D = 3;
             }
-            func_800322A8((u8 *)arg0, D_80131894[arg0->f0D * 2 - 1], 0);
-            arg0->f0E = 0;
+            func_800322A8((u8 *)obj, D_80131894[obj->f0D * 2 - 1], 0);
+            obj->f0E = 0;
             break;
         case 3:
-            arg0->f0D = 0;
-            func_800322A8((u8 *)arg0, D_80131890[0], 0);
+            obj->f0D = 0;
+            func_800322A8((u8 *)obj, D_80131890[0], 0);
 call_sound:
-            func_8001A050(0x16F, &arg0->pos);
-            arg0->f0E = 0;
+            func_8001A050(0x16F, &obj->pos);
+            obj->f0E = 0;
             break;
         default:
-            arg0->f0E = 0;
+            obj->f0E = 0;
             break;
         }
     } else {
-        if ((*(u32 *)((u8 *)arg0 + 0xC) & 0xFFFF00) /* PS1-layout: the bytes f0D, f0E compared as one word */ == 0x80200) {
-            func_8001A050(0x171, &arg0->pos);
+        if ((*(u32 *)((u8 *)obj + 0xC) & 0xFFFF00) /* PS1-layout: the bytes f0D, f0E compared as one word */ == 0x80200) {
+            func_8001A050(0x171, &obj->pos);
         }
-        func_80032488(arg0);
+        func_80032488(obj);
     }
-    if (pl->f184 == PS1_A(arg0)) {
+    if (pl->f184 == PS1_A(obj)) {
         pl->f184 = 0;
-        arg0->f0D = 0;
-        func_800322A8((u8 *)arg0, D_80131890[0], 0);
+        obj->f0D = 0;
+        func_800322A8((u8 *)obj, D_80131890[0], 0);
         if (Sce_flag_test(0x640U) != 0) {
-            arg0->f08 = 4;
-            arg0->f0B = 0;
+            obj->f08 = 4;
+            obj->f0B = 0;
         } else {
-            arg0->f08 = 3;
+            obj->f08 = 3;
             pl->f00 ^= 2;
         }
-        arg0->f09 = 0;
+        obj->f09 = 0;
         pl->fBD |= 0x20;
     }
 }
@@ -906,28 +913,33 @@ call_sound:
  * &pos). When (s8)f0E equals D_80131894[f0D * 2]: f0D = 0, f0E = 0, func_800322A8 with the word
  * four bytes before D_80131894, f08--. Then when (s8)f0E is 3: f46 = -0x24, f4E = 8; else when
  * it is 11: f46 = 0, f4E = 0, pos.y = func_80048E6C(rec). */
-void func_80117CFC(StgRec *arg0) {
-    func_80032488(arg0);
-    arg0->f0E = arg0->f0E + 1;
-    arg0->f46 = arg0->f46 + arg0->f4E;
+void func_80117CFC(StgRec *obj) {
+    func_80032488(obj);
+    obj->f0E = obj->f0E + 1;
+    /* NEEDED (formlint): reread `obj->f46` x2 cached in a new local of the field's own type: 7 differing lines. */
+    obj->f46 = obj->f46 + obj->f4E;
     /* f46 is reread, not cached in a local: the local changes 7 lines (the f46 store comes earlier) */
-    arg0->pos.y = arg0->pos.y + arg0->f46;
-    if ((s8)arg0->f0E == 8) {
-        func_8001A050(0x171, &arg0->pos);
+    obj->pos.y = obj->pos.y + obj->f46;
+    /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
+    if ((s8)obj->f0E == 8) {
+        func_8001A050(0x171, &obj->pos);
     }
-    if ((s8)arg0->f0E == D_80131894[arg0->f0D * 2]) {
-        arg0->f0D = 0;
-        arg0->f0E = 0;
-        func_800322A8((u8 *)arg0, *PS1_P(s32, PS1_A(D_80131894) + (arg0->f0D * 2 - 1) * 4) /* PS1-layout: f0D is 0 here, so this is the word before the table */, 0);
-        arg0->f08 = arg0->f08 - 1;
+    /* NEEDED (formlint): cast `(s8)` removed (expression): 5 differing lines, size 256 -> 252 B. */
+    if ((s8)obj->f0E == D_80131894[obj->f0D * 2]) {
+        obj->f0D = 0;
+        obj->f0E = 0;
+        func_800322A8((u8 *)obj, *PS1_P(s32, PS1_A(D_80131894) + (obj->f0D * 2 - 1) * 4) /* PS1-layout: f0D is 0 here, so this is the word before the table */, 0);
+        obj->f08 = obj->f08 - 1;
     }
-    if ((s8)arg0->f0E == 3) {
-        arg0->f46 = -0x24;
-        arg0->f4E = 8;
-    } else if ((s8)arg0->f0E == 11) {
-        arg0->f46 = 0;
-        arg0->f4E = 0;
-        arg0->pos.y = func_80048E6C((u8 *)arg0);
+    /* NEEDED (formlint): cast `(s8)` removed (expression): 11 differing lines, size 256 -> 264 B. */
+    if ((s8)obj->f0E == 3) {
+        obj->f46 = -0x24;
+        obj->f4E = 8;
+    /* NEEDED (formlint): cast `(s8)` removed (expression): 11 differing lines, size 256 -> 264 B. */
+    } else if ((s8)obj->f0E == 11) {
+        obj->f46 = 0;
+        obj->f4E = 0;
+        obj->pos.y = func_80048E6C((u8 *)obj);
     }
 }
 
@@ -946,34 +958,36 @@ extern u8 D_800C4C49;
  * Camera_move_end_scene_restore(). Case 3: when func_8003A13C() is 0: D_800A395A = D_80138084,
  * D_800A395B = D_80138034, D_800A3988 = D_800A3964, D_800B526D &= 0xDF, pl->f00 |= 2, f08 = 1,
  * f0E = D_80131894[f0D * 2], D_800C4C49 = 0, D_800C4C48[0] = 0. */
-void func_80117DFC(StgRec *arg0) {
+void func_80117DFC(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 v[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
+    /* NEEDED (formlint): local `step`: u8 -> u32: 29 differing lines, size 456 -> 436 B. */
+    /* NEEDED (formlint): local `step`: u8 -> s32: 17 differing lines, size 456 -> 452 B. */
     u8 step; /* the byte stays narrow: case 2 stores step + 1 from the early load; s32 changes 17 lines (456 -> 452 B), u32 29 lines (456 -> 436 B) */
 
-    func_80032488(arg0);
-    step = arg0->f09;
+    func_80032488(obj);
+    step = obj->f09;
     switch (step) {
     case 0:
         D_800C4C48[1] = 0xFF; /* PS1-layout: the byte after D_800C4C48 (D_800C4C49); written as the scalar the store is scheduled after the call setup */
         *D_800C4C48 = 1;
         pl->f00 &= 0xFD;
-        v[0] = arg0->f180[0].vx;
-        v[1] = arg0->f180[0].vy - 0x20;
-        v[2] = arg0->f180[0].vz;
+        v[0] = obj->f180[0].vx;
+        v[1] = obj->f180[0].vy - 0x20;
+        v[2] = obj->f180[0].vz;
         PS1_RESIDUE(v[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
         Camera_move_start_scene_hold(v, 0x100, 0x400, D_800A396C + 0x40);
-        arg0->f09 = arg0->f09 + 1;
+        obj->f09 = obj->f09 + 1;
         break;
     case 1:
         if (func_8003A13C() == 0) {
             func_80053A08(0, 0xB);
-            arg0->f09 = arg0->f09 + 1;
+            obj->f09 = obj->f09 + 1;
         }
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            arg0->f09 = step + 1;
+            obj->f09 = step + 1;
             Camera_move_end_scene_restore();
         }
         break;
@@ -984,8 +998,8 @@ void func_80117DFC(StgRec *arg0) {
             D_800A3988 = D_800A3964;
             D_800B526D &= 0xDF;
             pl->f00 |= 2;
-            arg0->f08 = 1;
-            arg0->f0E = D_80131894[arg0->f0D * 2];
+            obj->f08 = 1;
+            obj->f0E = D_80131894[obj->f0D * 2];
             D_800C4C49 = 0;
             *D_800C4C48 = 0;
         }
@@ -1097,17 +1111,18 @@ track:
 }
 
 /* f0F++; when (s8)f0F is 8: func_80053A08(0, 4), f0C, f0E and f0F = 0, f09++. */
-void func_801183FC(StgRec *arg0) {
-    u8 temp_v0;
+void func_801183FC(StgRec *obj) {
+    u8 counter;
 
-    temp_v0 = arg0->f0F + 1;
-    arg0->f0F = temp_v0;
-    if ((s8) temp_v0 == 8) {
+    counter = obj->f0F + 1;
+    obj->f0F = counter;
+    /* NEEDED (formlint): cast `(s8)` removed (expression): 2 differing lines, size 100 -> 96 B. */
+    if ((s8) counter == 8) {
         func_80053A08(0, 4);
-        arg0->f0C = 0;
-        arg0->f0E = 0;
-        arg0->f0F = 0U;
-        arg0->f09 = (u8) (arg0->f09 + 1);
+        obj->f0C = 0;
+        obj->f0E = 0;
+        obj->f0F = 0U;
+        obj->f09 = (u8) (obj->f09 + 1);
     }
 }
 
@@ -1175,20 +1190,20 @@ void func_80118460(StgRec *r) {
 }
 
 /* When mask 0x08000000 of D_80098A58 is clear: f09++ and func_8001DA8C(0x641). */
-void func_80118640(StgRec *arg0) {
+void func_80118640(StgRec *obj) {
     if (!(D_80098A58 & 0x08000000)) {
-        arg0->f09 = (u8) (arg0->f09 + 1);
+        obj->f09 = (u8) (obj->f09 + 1);
         func_8001DA8C(0x641U);
     }
 }
 
 /* When func_8003A13C() is 0: D_800B526D &= 0xDF, f08 = 1, f0E = D_80131894[f0D * 2], D_800C4C49
  * = 0, D_800C4C48[0] = 0. */
-void func_80118684(StgRec *arg0) {
+void func_80118684(StgRec *obj) {
     if (func_8003A13C() == 0) {
         D_800B526D &= 0xDF;
-        arg0->f08 = 1;
-        arg0->f0E = (u8) D_80131894[arg0->f0D * 2];
+        obj->f08 = 1;
+        obj->f0E = (u8) D_80131894[obj->f0D * 2];
         D_800C4C49 = 0;
         D_800C4C48[0] = 0;
     }
@@ -1198,9 +1213,9 @@ void func_80032488(void *rec);
 extern u32 D_801318D8[];
 
 /* func_80032488(rec), then calls D_801318D8[f09](rec). */
-void func_801186FC(StgRec *arg0) {
-    func_80032488(arg0);
-    PS1_FN(StgFn, D_801318D8[arg0->f09])(arg0);
+void func_801186FC(StgRec *obj) {
+    func_80032488(obj);
+    PS1_FN(StgFn, D_801318D8[obj->f09])(obj);
 }
 
 /* Sub-state 0 of the object: places it at the fixed position (0x790, 0x105F), refreshes the halfword position from the fixed one, sets
@@ -1396,24 +1411,24 @@ void func_80118BD0(StgRec *arg0) {
 void func_80032488(void *rec);
 
 /* When f09 is 0: func_800322A8(rec, 0x11, 0), f09++ and returns; otherwise func_80032488(rec). */
-void func_80118D1C(StgRec *arg0) {
-    if (arg0->f09 == 0) {
-        func_800322A8((u8 *)arg0, 0x11, 0);
-        arg0->f09 = (u8) (arg0->f09 + 1);
+void func_80118D1C(StgRec *obj) {
+    if (obj->f09 == 0) {
+        func_800322A8((u8 *)obj, 0x11, 0);
+        obj->f09 = (u8) (obj->f09 + 1);
         return;
     }
-    func_80032488(arg0);
+    func_80032488(obj);
 }
 
 /* Returns SquareRoot0(dx * dx + dy * dy + dz * dz) for the difference of the two positions. */
-u32 func_80118D74(StgPos *arg0, StgPos *arg1) {
+u32 func_80118D74(StgPos *pos, StgPos *other_pos) {
     s32 dx;
     s32 dy;
     s32 dz;
 
-    dx = arg0->x - arg1->x;
-    dy = arg0->y - arg1->y;
-    dz = arg0->z - arg1->z;
+    dx = pos->x - other_pos->x;
+    dy = pos->y - other_pos->y;
+    dz = pos->z - other_pos->z;
     return SquareRoot0((dx * dx) + (dy * dy) + (dz * dz));
 }
 
