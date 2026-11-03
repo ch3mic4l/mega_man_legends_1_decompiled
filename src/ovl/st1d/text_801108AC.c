@@ -972,33 +972,33 @@ extern u16 D_801154DC[];
  * halfword of the slot's area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at the address
  * in +0x14 is blended toward the one at the address in +0x18: each 5-bit channel moves by ticks_shown of entry_ticks, and the result is stored with bit 15 set. With the flag clear
  * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (func_800176DC), only when the tick ticks_shown is 0. */
-void Stg_anim_palette_step(StgAnim *a) {
+void Stg_anim_palette_step(StgAnim *anim) {
     /* unused frame slot shared with the sibling Stg_anim_palette_step functions (st00 text_80118B1C.c, st1a text_80127AE4.c and the other
      * stage copies): the same 48 B frame, ra saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 pad[4];
-    s32 base = D_801154D8[a->script_id * 3];
-    s32 fade = D_801154DC[a->script_id * 3];
-    s32 n = D_801154DA[a->script_id * 3];
-    if (fade != 0) {
+    s32 first_word = D_801154D8[anim->script_id * 3];
+    s32 blend = D_801154DC[anim->script_id * 3];
+    s32 word_count = D_801154DA[anim->script_id * 3];
+    if (blend != 0) {
         s32 i;
-        for (i = 0; i < n; i++) {
-            s32 t = a->ticks_shown;
-            s32 p = PS1_P(u16, a->prev_image)[i];
-            s32 q = PS1_P(u16, a->cur_image)[i];
-            s32 r = p & 0x1F;
-            s32 g = (p & 0x3E0) >> 5;
-            s32 bl = (p & 0x7C00) >> 10;
-            s32 d = a->entry_ticks;
-            r += (((q & 0x1F) - r) * t) / d;
-            g += ((((q & 0x3E0) >> 5) - g) * t) / d;
-            bl += ((((q & 0x7C00) >> 10) - bl) * t) / d;
+        for (i = 0; i < word_count; i++) {
+            s32 ticks = anim->ticks_shown;
+            s32 prev_color = PS1_P(u16, anim->prev_image)[i];
+            s32 next_color = PS1_P(u16, anim->cur_image)[i];
+            s32 red = prev_color & 0x1F;
+            s32 green = (prev_color & 0x3E0) >> 5;
+            s32 blue = (prev_color & 0x7C00) >> 10;
+            s32 total = anim->entry_ticks;
+            red += (((next_color & 0x1F) - red) * ticks) / total;
+            green += ((((next_color & 0x3E0) >> 5) - green) * ticks) / total;
+            blue += ((((next_color & 0x7C00) >> 10) - blue) * ticks) / total;
             /* channels shifted as u32: an interpolated channel can be negative */
-            *(u16 *)(D_800AD168 + (base + i) * 2) = r | ((s32)((u32)g << 5) | ~0x7FFF) | ((u32)bl << 10);
+            *(u16 *)(D_800AD168 + (first_word + i) * 2) = red | ((s32)((u32)green << 5) | ~0x7FFF) | ((u32)blue << 10);
         }
         return;
     }
-    if (a->ticks_shown == 0) {
-        func_800176DC(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, n / 16);
+    if (anim->ticks_shown == 0) {
+        func_800176DC(PS1_P(u8, anim->prev_image), D_800AD168 + first_word * 2, word_count / 16);
     }
 }
 
