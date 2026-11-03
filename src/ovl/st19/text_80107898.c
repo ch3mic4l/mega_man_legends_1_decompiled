@@ -558,15 +558,15 @@ void func_80108270(StgRec *r) {
  * f08 to 1 if fA7 is negative. */
 void func_80108374(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s32 temp_v0;
+    s32 turn;
 
     switch (r->state) {
     case 0:
-        temp_v0 = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, 0x800);
+        turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, 0x800);
         r->f46 = -0x21C;
         r->f48 = 0x5A;
         r->fAC = 5;
-        r->f56 = r->f56 + temp_v0;
+        r->f56 = r->f56 + turn;
         if (*(u8 *)((u8 *)r + 0x35D) != 0) { /* PS1-layout */
             *(u8 *)((u8 *)r + 0x35D) -= 1; /* PS1-layout */
         }
@@ -1065,23 +1065,23 @@ void func_80109874(StgRec *r) {
  * angle is ratan2(f46, SquareRoot0(f44^2 + f48^2)), the y angle ratan2(f44, f48) + 0x800 and
  * z is 0. RotMatrixYXZ fills the matrix, then ScaleMatrix with 0x200 on all three axes. */
 void func_8010991C(StgRec *r) {
-    SVECTOR sp10;
-    VECTOR sp18;
-    MATRIX *temp_s1;
-    s16 temp_s0;
-    s16 temp_s2;
+    SVECTOR ang;
+    VECTOR scl;
+    MATRIX *m;
+    s16 dz;
+    s16 dx;
 
-    temp_s2 = r->f44;
-    temp_s0 = r->f48;
-    sp10.vx = ratan2(r->f46, SquareRoot0((temp_s2 * temp_s2) + (temp_s0 * temp_s0)));
-    temp_s1 = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
-    sp10.vy = ratan2(temp_s2, temp_s0) + 0x800;
-    sp10.vz = 0;
-    sp18.vz = 0x200;
-    sp18.vy = 0x200;
-    sp18.vx = 0x200;
-    RotMatrixYXZ(&sp10, temp_s1);
-    ScaleMatrix(temp_s1, &sp18);
+    dx = r->f44;
+    dz = r->f48;
+    ang.vx = ratan2(r->f46, SquareRoot0((dx * dx) + (dz * dz)));
+    m = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
+    ang.vy = ratan2(dx, dz) + 0x800;
+    ang.vz = 0;
+    scl.vz = 0x200;
+    scl.vy = 0x200;
+    scl.vx = 0x200;
+    RotMatrixYXZ(&ang, m);
+    ScaleMatrix(m, &scl);
 }
 
 u8 *func_80031618(void);
@@ -1842,41 +1842,41 @@ void func_8010BD20(StgMove *arg0);
  * difference from f56 (& 0xFFF, replaced by 0x1000 minus it when 0x800 or more) and the halfword
  * at +0xE8 to half of that. */
 void func_8010B4EC(StgRec *r) {
-    s32 temp_v0_3;
-    s16 temp_v1;
-    s16 temp_v1_2;
-    s32 temp_v0;
-    s32 var_v1;
-    u8 *temp_s1;
-    u8 temp_v0_2;
+    s32 ang;
+    s16 spd;
+    s16 adiff;
+    s32 dist;
+    s32 diff;
+    u8 *here;
+    u8 idx;
 
-    temp_v1 = r->f44;
-    if (temp_v1 != *(s16 *)((u8 *)r + 0xEA) /* PS1-layout */) {
-        r->f44 = (s16) (temp_v1 + (u16) r->f4C);
+    spd = r->f44;
+    if (spd != *(s16 *)((u8 *)r + 0xEA) /* PS1-layout */) {
+        r->f44 = (s16) (spd + (u16) r->f4C);
     }
     func_8002FEA4((u8 *)r, (s32) r->f44, 0, 0);
     func_8010BD20((StgMove *) r);
-    temp_s1 = (u8 *)r + 0x14 /* PS1-layout */;
+    here = (u8 *)r + 0x14 /* PS1-layout */;
     *(s32 *)((u8 *)r + 0xE0) /* PS1-layout */ = *(s32 *)((u8 *)r + 0xDC) /* PS1-layout */;
-    temp_v0 = func_800302E4(temp_s1, D_801181A0 + *((u8 *)r + 0xEC) * 8 /* PS1-layout */);
-    *(s32 *)((u8 *)r + 0xDC) /* PS1-layout */ = temp_v0;
-    if (*(s32 *)((u8 *)r + 0xE0) /* PS1-layout */ < temp_v0) {
-        temp_v0_2 = *((u8 *)r + 0xEC) /* PS1-layout */ + 1;
-        *((u8 *)r + 0xEC) /* PS1-layout */ = temp_v0_2;
-        if (temp_v0_2 == 0xD) {
+    dist = func_800302E4(here, D_801181A0 + *((u8 *)r + 0xEC) * 8 /* PS1-layout */);
+    *(s32 *)((u8 *)r + 0xDC) /* PS1-layout */ = dist;
+    if (*(s32 *)((u8 *)r + 0xE0) /* PS1-layout */ < dist) {
+        idx = *((u8 *)r + 0xEC) /* PS1-layout */ + 1;
+        *((u8 *)r + 0xEC) /* PS1-layout */ = idx;
+        if (idx == 0xD) {
             *((u8 *)r + 0x9) /* PS1-layout */ = 3;
             r->f4C = 0x200;
-            func_8001A050(0x180, (StgPos *) temp_s1);
+            func_8001A050(0x180, (StgPos *) here);
             return;
         }
         *((u8 *)r + 0x9) /* PS1-layout */ = 2;
-        temp_v0_3 = func_80031198((SVECTOR *) temp_s1, (SVECTOR *) (D_801181A0 + *((u8 *)r + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
-        *(s16 *)((u8 *)r + 0xE4) /* PS1-layout */ = temp_v0_3;
-        var_v1 = r->f56 - temp_v0_3;
-        temp_v1_2 = (s16) ((var_v1 < 0 ? -var_v1 : var_v1) & 0xFFF);
-        *(s16 *)((u8 *)r + 0xE6) /* PS1-layout */ = temp_v1_2;
-        if (temp_v1_2 >= 0x800) {
-            *(s16 *)((u8 *)r + 0xE6) /* PS1-layout */ = (s16) (0x1000 - temp_v1_2);
+        ang = func_80031198((SVECTOR *) here, (SVECTOR *) (D_801181A0 + *((u8 *)r + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
+        *(s16 *)((u8 *)r + 0xE4) /* PS1-layout */ = ang;
+        diff = r->f56 - ang;
+        adiff = (s16) ((diff < 0 ? -diff : diff) & 0xFFF);
+        *(s16 *)((u8 *)r + 0xE6) /* PS1-layout */ = adiff;
+        if (adiff >= 0x800) {
+            *(s16 *)((u8 *)r + 0xE6) /* PS1-layout */ = (s16) (0x1000 - adiff);
         }
         *(s16 *)((u8 *)r + 0xE8) /* PS1-layout */ = (s16) ((s16) (u16) *(s16 *)((u8 *)r + 0xE6) /* PS1-layout */ / 2);
     }
