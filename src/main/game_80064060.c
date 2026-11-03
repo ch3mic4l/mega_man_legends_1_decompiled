@@ -1603,8 +1603,10 @@ extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
 extern u8 D_80098800[], D_80098801[], D_80098802[], D_80098803[], D_80098804[], D_80098805[]; /* the six digits */
 extern u8 D_80097FD4[], D_80097FD5[], D_80097FD7[], D_80097FD8[], D_80097FDA[], D_80097FDB[];   /* their glyphs */
 
-/* Splits the frame counter into hours, minutes and seconds (30 frames to the second; hours modulo 100) and stores the six digits and
- * their glyphs (the two glyph slots between the pairs are left alone). */
+/* Turns the 30 Hz frame counter D_800C1B1C (Game_work + 0x0C) into h:mm:ss (hours wrap at 100). Stores the six
+ * digits at D_80098800..05 and their glyphs from D_8008D028 at D_80097FD4..DB (the separator slots are left alone).
+ * `d` is the current digit. Twin of func_80067B7C, which reads D_800C1B24 and writes glyphs only.
+ * Name kept: what the clock text belongs to is not proven. */
 void func_800679B8(void) {
     u32 sec, min, hr, d;
     sec = D_800C1B1C[0] / 30;

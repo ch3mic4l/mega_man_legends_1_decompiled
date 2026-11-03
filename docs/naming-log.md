@@ -18,3 +18,5 @@ Locals: `rec` (the `StgRec`), `i` (the f180 entry, counting down), `bright` (the
 ## m7-retry10c r1
 
 `func_80067B7C` (main, MATCHING): name kept. It turns the 30 Hz frame counter `D_800C1B24` into h:mm:ss and writes six digit glyphs from `D_8008D028` to `D_80097FF4..FB`. Locals: `sec`, `min`, `hr`, and `d` (the current digit, reused for each lookup). The proposal `Save_timer_write_clock` is dropped: nothing proves the clock text belongs to the save screen (the only caller is an st15 stage step). The globals keep their address names.
+
+`func_800679B8` (main, MATCHING): name kept. The twin of `func_80067B7C` on the frame counter `D_800C1B1C`: it stores the six h:mm:ss digits at `D_80098800..05` and their glyphs at `D_80097FD4..DB`. Locals: `sec`, `min`, `hr`, `d` (the current digit). The only caller is in `game_800155A4.c`; the globals keep their address names.
