@@ -127,7 +127,7 @@ void func_801003F8(StgRec *rec) {
     if (rec->f04 == 0) {
         func_8001DF10(D_8010C770);
         func_80100BA4(0);
-        rec->f04 = (u8) (rec->f04 + 1);
+        rec->f04++;
     }
 }
 
@@ -154,7 +154,7 @@ void func_801004D8(StgRec *rec) {
     if (rec->f04 == 0) {
         func_8001DF10(D_8010C770);
         func_80100BA4(0);
-        rec->f04 = (u8) (rec->f04 + 1);
+        rec->f04++;
     }
 }
 
@@ -570,7 +570,7 @@ extern s8 D_800A395C;
  * D_800A395C to 1, calls func_80039820() and func_8001D974(), clears f00 and does D_800C356C += 1. */
 void func_80101034(StgRec *rec) {
     s8 *temp_s1;
-    u8 temp_v1;
+    u32 temp_v1;
 
     temp_v1 = rec->f05;
     switch (temp_v1) {
@@ -578,7 +578,7 @@ void func_80101034(StgRec *rec) {
         func_8002EE90(0x56, 0x80);
         func_8003697C();
         Cd_enqueue_2(0, 1, 0);
-        rec->f05 = (u8)(rec->f05 + 1);
+        rec->f05++;
         break;
     case 1:
         temp_s1 = &D_800C356C;
@@ -588,7 +588,7 @@ void func_80101034(StgRec *rec) {
             func_80039820();
             func_8001D974();
             rec->f00 = 0;
-            *temp_s1 = (u8)*temp_s1 + 1;
+            (*temp_s1)++;
         }
         break;
     }
@@ -664,7 +664,7 @@ void func_80101268(StgRec *rec) {
 /* When f10 is 0x1E - state |= 0x80, func_80017C30(0xA). */
 void func_8010129C(StgRec *rec) {
     if (rec->f10 == 0x1E) {
-        rec->state = (u8)(rec->state | 0x80);
+        rec->state |= 0x80;
         func_80017C30(0xA);
     }
 }
@@ -680,7 +680,7 @@ void func_801012DC(StgRec *rec) {
         func_80017C30(2U);
     }
     if (D_80098A72 == 0) {
-        rec->state = (u8)(rec->state & 0x7F);
+        rec->state &= 0x7F;
     }
 }
 
@@ -767,6 +767,7 @@ void func_801014A8(StgRec *rec) {
 void func_801014F0(StgRec *rec) {
     u8 *temp_v1;
 
+    /* matching form: `rec->f10` read twice (cached in a local: 6 differing lines, 88 -> 84 B) */
     if (rec->f10 == 0) {
         temp_v1 = PS1_P(u8, rec->f28);
         *temp_v1 &= 0xFD;
@@ -1260,14 +1261,14 @@ void func_80102210(StgRec *rec, s32 arg1, StgInitA *arg2) {
         if (*(u16 *)(PS1_P(u8, arg1) + 4) != 0x101) { /* PS1-layout */
             return;
         }
-        rec->f09 = (u8)(rec->f09 + 1);
+        rec->f09++;
         return;
     case 1:
         func_8002FEA4((u8 *)rec, 0, -0x24, 0);
         if (PS1_P(u8, arg1)[9] == 1 && *(s32 *)(PS1_P(u8, arg1) + 0x10) == 1) { /* PS1-layout */
             rec->fAC = 0x11;
             arg2->f02 = 0;
-            rec->f09 = (u8)(rec->f09 + 1);
+            rec->f09++;
         }
         return;
     case 2:
@@ -1285,7 +1286,7 @@ void func_80102210(StgRec *rec, s32 arg1, StgInitA *arg2) {
                 func_80102864(rec, (StgInitB *)arg2, 1);
                 rec->fAC = 0x12;
                 arg2->f02 = 0;
-                rec->f09 = (u8)(rec->f09 + 1);
+                rec->f09++;
                 return;
             }
         }
@@ -1296,7 +1297,7 @@ void func_80102210(StgRec *rec, s32 arg1, StgInitA *arg2) {
             func_80102864(rec, (StgInitB *)arg2, 2);
             rec->fAC = 0x13;
             arg2->f02 = 0;
-            rec->f09 = (u8)(rec->f09 + 1);
+            rec->f09++;
         }
         break;
     case 4:
@@ -1314,7 +1315,7 @@ void func_80102210(StgRec *rec, s32 arg1, StgInitA *arg2) {
             func_80102864(rec, (StgInitB *)arg2, 9);
             rec->fAC = 0x14;
             arg2->f02 = 0;
-            rec->f09 = (u8)(rec->f09 + 1);
+            rec->f09++;
         }
         break;
     case 5:
@@ -1322,7 +1323,7 @@ void func_80102210(StgRec *rec, s32 arg1, StgInitA *arg2) {
             rec->fAC = 0x14;
             rec->fAD = 0xFF;
             arg2->f02 = 0x19;
-            rec->f09 = (u8)(rec->f09 + 1);
+            rec->f09++;
         }
         break;
     case 6:
@@ -1331,7 +1332,7 @@ void func_80102210(StgRec *rec, s32 arg1, StgInitA *arg2) {
         if (PS1_P(u8, arg1)[9] == 4 && *(s32 *)(PS1_P(u8, arg1) + 0x10) == 0x28) { /* PS1-layout */
             func_8010283C(rec, arg2, 3);
             func_80102864(rec, (StgInitB *)arg2, 8);
-            rec->f09 = (u8)(rec->f09 + 1);
+            rec->f09++;
         }
         break;
     case 7:
@@ -1344,7 +1345,7 @@ void func_80102210(StgRec *rec, s32 arg1, StgInitA *arg2) {
             func_80102864(rec, (StgInitB *)arg2, 4);
             rec->fAC = 0x15;
             arg2->f02 = 0;
-            rec->f09 = (u8)(rec->f09 + 1);
+            rec->f09++;
         }
         break;
     case 8:
@@ -1355,14 +1356,14 @@ void func_80102210(StgRec *rec, s32 arg1, StgInitA *arg2) {
         if (PS1_P(u8, arg1)[9] == 6 && *(s32 *)(PS1_P(u8, arg1) + 0x10) == 2) { /* PS1-layout */
             rec->fAC = 0;
             arg2->f02 = 0;
-            rec->f09 = (u8)(rec->f09 + 1);
+            rec->f09++;
         }
         break;
     case 9:
         if (PS1_P(u8, arg1)[9] == 6 && *(s32 *)(PS1_P(u8, arg1) + 0x10) == 0xA) { /* PS1-layout */
             rec->fAC = 2;
             arg2->f02 = 0;
-            rec->f09 = (u8)(rec->f09 + 1);
+            rec->f09++;
         }
         break;
     case 10:
@@ -1372,7 +1373,7 @@ void func_80102210(StgRec *rec, s32 arg1, StgInitA *arg2) {
             func_80102864(rec, (StgInitB *)arg2, 0);
             rec->fAC = 0x16;
             rec->f09 = 0;
-            rec->f08 = (u8)(rec->f08 + 1);
+            rec->f08++;
         }
         break;
     }
@@ -2205,10 +2206,11 @@ void func_80103C90(void *arg0, StgInitA *arg1, s32 arg2) {
  * (s8)fC in every case. */
 void func_80103CB8(StgRec *rec, StgInitA *arg1) {
     s8 idx;
-    s8 next;
-    u8 b;
+    s32 next;
+    u32 b;
 
-    idx = (s8)arg1->fE;
+    idx = arg1->fE;
+    /* matching form: `arg1->f04` read twice (cached in a local: 7 differing lines, 188 -> 184 B) */
     next = (s8)PS1_P(u8, arg1->f04)[idx + 1];
     if (next != 0x7E) {
         if (next == 0x7F) {
@@ -2222,7 +2224,7 @@ void func_80103CB8(StgRec *rec, StgInitA *arg1) {
     if ((s8)b != arg1->fD) {
         func_8002D320(rec->f88, 0xC000B, func_8002D404((s8)b, 0x1F, 0x21, 8));
     }
-    arg1->fD = (s8)arg1->fC;
+    arg1->fD = arg1->fC;
 }
 
 extern u32 D_8010DBCC[];
