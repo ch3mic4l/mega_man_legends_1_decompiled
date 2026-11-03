@@ -16,3 +16,10 @@
 - `st10:func_80107940`, `st0c:func_80107C1C` (MATCHING: PS1-layout word clears per `stgrec.h`, 11-01 store order): header
   comment cut to three lines; locals already readable (`r`, `height`, st10's `record` param). Names kept: the actor is not
   identified. The `docs/naming.md` row now says which copies are MATCHING (st0a/st11 stay FUNCTIONAL, busy).
+
+## m7-retry8c r1
+
+- `st05:func_80116A2C` (MATCHING again: the +0x348 tail typed as the local `StgSupport348` view, four distinct field uses, the
+  10-26 typed sub-record ruling): header comment rewritten (four lines: what it sets up, why no name). Locals were already
+  readable (`rec`, `support`). Name kept: the object it drives was not seen on screen. New `docs/naming.md` row under the old
+  one; `StgSupport348` matches master's `StgEffectStepTail` and should be folded into it at the merge.

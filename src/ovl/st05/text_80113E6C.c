@@ -1769,9 +1769,10 @@ PS1_LAYOUT(StgSupport348, 0x14);
 extern s32 D_80137F58[4];
 extern u32 D_80131814[];
 
-/* Register this actor, initialize its support flags and positions, then start
- * its animation and run the first frame. Proposed name:
- * Stg_init_support_choice_actor; the concrete object is still unknown. */
+/* Second init of the stage object the SUPPORT screen's Leave / Item Development choices stop at: marks the record live,
+ * looks its entry up, clears the +0x348 tail, rounds the record position into it by the heading (func_8002FFC4), sets
+ * the colour halfwords, moves to step 1, starts animation 0 and runs one frame. The object was not seen on screen, so
+ * no name (proposal: Stg_init_support_choice_actor). */
 void func_80116A2C(StgRec *rec) {
     StgSupport348 *support = (StgSupport348 *)&rec->sub; /* PS1-layout */
 
