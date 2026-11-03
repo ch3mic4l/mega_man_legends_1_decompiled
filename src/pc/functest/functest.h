@@ -607,7 +607,7 @@ void functest_shl_0d_func_800D8D08(void);
 void functest_st15_func_80101DF8(void);
 void functest_st03_func_8010885C(void);
 void functest_st03_func_80108EC0(void);
-void functest_st03_func_8010AFC0(void);
+void functest_st03_Stg_player_dialog_step(void);
 void functest_st1c_func_801010C0(void);
 void functest_st12_func_801027E0(void);
 void functest_st0f_func_80101C4C(void);

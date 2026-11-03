@@ -6,7 +6,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st03__func_8010AFC0(StgRec *);
+void st03__Stg_player_dialog_step(StgRec *);
 #define REC 0x140000u
 #define PLAYER 0xB51B0u
 #define RODATA 0x100294u
@@ -31,7 +31,7 @@ static void move(u8 *p,s32 a,s32 b,s32 c) { FT_CHECK(p==ps1ram+REC && a==0x50 &&
 static void sound(s16 id,void *p) { FT_CHECK(id==0x111 && p==ps1ram+REC+0x14); ev[n++]=8; }
 static void release(u8 *p) { FT_CHECK(p==ps1ram+REC); ev[n++]=11; }
 static void w32(u8 *p,u32 v) { memcpy(p,&v,4); }
-void functest_st03_func_8010AFC0(void) {
+void functest_st03_Stg_player_dialog_step(void) {
     static const s32 turns[]={0,1,0x10000,(s32)(1u << 31)};
     u8 save[0x400], player[0x188], ro[8], title; u32 msg; unsigned state,busy,t,bound,flags,i;
     memcpy(save,ps1ram+REC,sizeof(save)); memcpy(player,ps1ram+PLAYER,sizeof(player)); memcpy(ro,ps1ram+RODATA,8); title=ps1ram[TITLE]; memcpy(&msg,ps1ram+MSG,4);
@@ -51,7 +51,7 @@ void functest_st03_func_8010AFC0(void) {
         else if(state==13) {s16 v=((u16)-200+(u16)turnval)&0xfff; want[wn++]=6; memcpy(expected+0x56,&v,2); if((u16)turnval==0) {want[wn++]=3; expected[9]=0; expected[8]++;}}
         else if(state==14) {want[wn++]=5; if(!firstflag) {want[wn++]=7; want[wn++]=8; expected[0xa6]=1;}}
         want[wn++]=5; if(lastflag) want[wn++]=11; want[wn++]=9;
-        st03__func_8010AFC0(r);
+        st03__Stg_player_dialog_step(r);
         FT_CHECK(n==wn && memcmp(ev,want,wn*sizeof(int))==0); FT_CHECK(memcmp(r,expected,sizeof(expected))==0);
         FT_CHECK(ps1ram[TITLE]==(state==1 && bound?4:99));
         {u32 v; memcpy(&v,ps1ram+PLAYER+0x184,4); FT_CHECK(v==(bound && state!=1?((1u << 31) + REC):0));}

@@ -2803,3 +2803,9 @@ The `Stg_player_in_front_box` family already has named copies on master. The st0
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st00 0x80119580` | `Stg_anim_palette_fade` proposed | func | MATCHING; the function interpolates sixteen palette colours by elapsed animation ticks, or copies the previous palette once. Renaming is deferred because its declarations are in lane3/lane4-owned st00 files. Local names describe palette slot, colours, channels and timing. The shared palette globals retain their names; their broader ownership is not established. |
+
+### m7-retry5a actor dialogue naming pass
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st03 0x8010AFC0` | `Stg_player_dialog_step` | func | MATCHING; player-bound dialogue sequence with messages, turning, animation and release. Actor identity and the fixed target's broader role are unknown. Existing actor/player/turn-step locals are role names. Global and offset field names stay until their broader meanings are established. The assembly-derived fixture and its registrations move with the symbol. |
