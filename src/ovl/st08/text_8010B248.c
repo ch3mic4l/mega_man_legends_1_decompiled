@@ -2295,7 +2295,7 @@ extern u8 D_8009CF88[];
  * A nonzero entry point or unsupported stage releases this record.
  * The spawned objects have no established game name. */
 void Stg_stage_slots_create(StgRec *rec) {
-    s16 index; /* halfword loop index: widening it to s32 changes 49 lines and shrinks the function from 536 to 508 bytes; asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
+    s16 index; /* halfword loop index: widening it to s32 changes 51 lines and shrinks the function from 536 to 508 bytes; asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
     StgRec *slot;
     /* Named global address: the asm holds Game_work from entry until this read,
      * with no intervening call (11-02 ruling). Making the pointer const gives

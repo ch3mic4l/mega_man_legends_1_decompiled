@@ -1227,8 +1227,8 @@ PS1_LAYOUT(St06ObjectLink, 4);
 void Stg_linked_slot_create(StgRec *owner, s32 slot_index, s32 slot_kind)
 {
     StgRec *slot;
-    s16 index;
-    u8 kind;
+    s16 index; /* s32: 38 differing lines, 256 / 276 B. */
+    u8 kind; /* u32 or s32: 4 differing lines, 276 / 276 B. */
 
     index = slot_index;
     kind = slot_kind;
@@ -1335,7 +1335,7 @@ void func_80119EC0(ObjHdr *hdr) {
  * A nonzero entry point or unsupported stage releases this record.
  * The spawned objects have no established game name. */
 void Stg_stage_slots_create(StgRec *rec) {
-    s16 index; /* halfword loop index: widening it to s32 changes 49 lines and shrinks the function from 536 to 508 bytes; asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
+    s16 index; /* halfword loop index: widening it to s32 changes 51 lines and shrinks the function from 536 to 508 bytes; asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
     StgRec *slot;
     /* Named global address: the asm holds Game_work from entry until this read,
      * with no intervening call (11-02 ruling). Making the pointer const gives
