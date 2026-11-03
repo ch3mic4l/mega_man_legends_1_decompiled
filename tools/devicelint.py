@@ -20,6 +20,11 @@ The rules live in one table (`RULES`, below), each with its ruling. A site that 
 words are in `ALLOW_*`): the comment must be real text, not a tag. Rulings not checked here (a statement order that nothing in the logic explains) stay a
 reviewer's call: a lexical tool cannot read intent. Known limits: a pointer-typed local assigned in two branches counts once per textual write; a function
 pointer declarator is not read; a local declared in a for-header is not a local here; macros that hide a declaration are not seen.
+
+D11 (always-true test) resolves types without a second parser: the struct/union/typedef declarations and extern objects of the file itself and of every
+`include/` header (`type_table`) give each name its shape (pointer level and array dimensions), and a chain `a.b->c[i]` is followed member by member
+(`chain_shape`). A name or member whose type is not found gives no finding; a parameter written `T a[]` is a pointer. D12 (identical arms) compares the code
+text of the two arms with whitespace and comments dropped; a condition holding a call, `++`/`--` or an assignment passes (`SIDE_EFFECT`).
 """
 import bisect
 import os
@@ -81,6 +86,17 @@ RULES = [
      "(`N B larger`) and a `NEEDED` comment are not flagged here",
      "the reason must be in the logic (sweep79 review P2: `a pointer local set before the call: gcc keeps it in a saved register`); sizes are formlint's "
      "figures, they go in the report, not in the code",
+     None),
+    ("D11", "always-true-test",
+     "a condition (`if`, `while`, `for`, `?:`, an `&&` / `||` operand, `!x`) whose operand is an array object used as a value (an array member `p->arr` / "
+     "`s.arr`, an array local, an array extern `T D_x[]`), or the address `&x` / `&p->f` of an object: its value is an address, never null",
+     "always true: a test the asm cannot have (cc1 folds it away); St19 `if (arg0->f180)` over an `SVECTOR f180[11]` member (singlerule1 review, "
+     "finding 1)",
+     None),
+    ("D12", "identical-arms",
+     "`if (c) A else B` where A and B are the same after whitespace and comments are dropped; not flagged when the condition has a side effect that must run "
+     "(a call, `++` / `--`, an assignment)",
+     "the duplicated-arm ruling (user 2026-11-02) allows arms that differ; wholly identical arms are never plain C: the plain form is A alone",
      None),
 ]
 RULE = {r[0]: r for r in RULES}
@@ -240,6 +256,7 @@ class Src:
     """One file's matching-build text: code, lit, comments, line lookup."""
 
     def __init__(self, text):
+        self.raw = text
         self.text = matching_text(text)
         self.code, self.lit, self.comments = scan(self.text)
         self.nl = [i for i, ch in enumerate(self.text) if ch == "\n"]
@@ -738,7 +755,389 @@ def rule_d10(fn, out):
             out.append((ln, fn.name, "D10", f"a comment justifies the code by the compiler's output (`{m.group(0)}`): the reason must be in the logic"))
 
 
-FUNC_RULES = [rule_d1, rule_d2, rule_d3, rule_locals, rule_d7, rule_d8, rule_d9, rule_d10]
+# --- D11 (array or address as a condition) and D12 (identical arms) ------------------------------------
+
+TYPE_HEAD = re.compile(r"^\s*(?:(?:const|volatile|unsigned|signed|register|static|extern|auto|struct|union|enum)\s+)*([A-Za-z_]\w*)(.*)$", re.S)
+DECLARATOR = re.compile(r"^\s*(?:(?P<stars>(?:\*\s*(?:(?:const|volatile)\s+)*)*)\s*(?P<name>[A-Za-z_]\w*)"
+                        r"|\(\s*(?P<fstars>\*+)\s*(?P<fname>[A-Za-z_]\w*)\s*(?P<fdims>(?:\[[^\]]*\]\s*)*)\)\s*\(.*\))"
+                        r"\s*(?P<dims>(?:\[[^\]]*\]\s*)*)(?::\s*\w+\s*)?(?:=.*)?$", re.S)
+
+
+def declarators(text):
+    """[(type, name, pointer depth, array dims)] of a declaration `TYPE d1, d2 = x` (no `;`; a function pointer `(*f)(...)` is a pointer), else []."""
+    m = TYPE_HEAD.match(text)
+    if not m or m.group(1) in KEYWORDS:
+        return []
+    out = []
+    for d in split_top(m.group(2)):
+        if not d.strip():
+            continue
+        dm = DECLARATOR.match(d)
+        if not dm:
+            return []
+        if dm.group("fname"):
+            out.append((m.group(1), dm.group("fname"), len(dm.group("fstars")), dm.group("fdims").count("[")))
+        else:
+            out.append((m.group(1), dm.group("name"), dm.group("stars").count("*"), dm.group("dims").count("[")))
+    return out
+
+
+def match_close(t, i):
+    """The index of the bracket that closes the one at `t[i]` (len(t) if none)."""
+    o = t[i]
+    c = {"(": ")", "[": "]", "{": "}"}[o]
+    d, j = 0, i
+    while j < len(t):
+        if t[j] == o:
+            d += 1
+        elif t[j] == c:
+            d -= 1
+            if not d:
+                return j
+        j += 1
+    return len(t)
+
+
+def record_fields(body):
+    """{field: (type, pointer depth, array dims)} of a struct/union body; a nested named record's type is its own field dict, an anonymous one's fields
+    are the parent's."""
+    fields, i, start = {}, 0, 0
+    while i <= len(body):
+        if i < len(body) and body[i] == "{":
+            i = match_close(body, i) + 1
+            continue
+        if i == len(body) or body[i] == ";":
+            mt = body[start:i].strip()
+            start = i + 1
+            b = mt.find("{")
+            if b >= 0:
+                e = match_close(mt, b)
+                inner, rest = record_fields(mt[b + 1:e]), mt[e + 1:]
+                if not rest.strip():
+                    fields.update(inner)
+                for _, nm, npt, nd in declarators("T " + rest) if rest.strip() else []:
+                    fields[nm] = (inner, npt, nd)
+            elif mt:
+                for ty, nm, npt, nd in declarators(mt):
+                    fields[nm] = (ty, npt, nd)
+        i += 1
+    return fields
+
+
+def type_table(text):
+    """(records, aliases, globals) of one file's top level: {record name: fields}, {typedef name: (type, pointers, dims)}, {object: (type, pointers, dims)}."""
+    t = scan(matching_text(text))[1]
+    records, aliases, objs = {}, {}, {}
+    i, start, n = 0, 0, len(t)
+    while i < n:
+        c = t[i]
+        if c == "{":
+            if re.search(r"\)\s*$", t[start:i]):        # a function body
+                i = match_close(t, i) + 1
+                start = i
+                continue
+            i = match_close(t, i) + 1
+            continue
+        if c == ";":
+            chunk = t[start:i].strip()
+            start = i + 1
+            rec = re.match(r"(typedef\s+)?(?:(?:const|volatile|static|extern)\s+)*(struct|union)\s*(\w+)?\s*\{", chunk)
+            if rec:
+                b = rec.end() - 1
+                e = match_close(chunk, b)
+                fields = record_fields(chunk[b + 1:e])
+                if rec.group(3):
+                    records.setdefault(rec.group(3), fields)
+                for _, nm, npt, nd in declarators("T " + chunk[e + 1:]) if chunk[e + 1:].strip() else []:
+                    if rec.group(1) and not npt and not nd:
+                        records[nm] = fields
+                    elif rec.group(1):
+                        aliases[nm] = (fields, npt, nd)
+                    else:
+                        objs[nm] = (fields, npt, nd)
+            elif chunk.startswith("typedef"):
+                for ty, nm, npt, nd in declarators(chunk[len("typedef"):]):
+                    if ty != nm:
+                        aliases[nm] = (ty, npt, nd)
+            elif not chunk.startswith("enum"):
+                for ty, nm, npt, nd in declarators(chunk):
+                    objs[nm] = (ty, npt, nd)
+        i += 1
+    return records, aliases, objs
+
+
+_INCLUDE_TABLES = {}
+
+
+def include_tables(include_dir):
+    """The merged `type_table` of include/**/*.h (cached per directory)."""
+    if include_dir not in _INCLUDE_TABLES:
+        merged = ({}, {}, {})
+        if include_dir and os.path.isdir(include_dir):
+            for dp, _, fns in sorted(os.walk(include_dir)):
+                for fn in sorted(fns):
+                    if fn.endswith(".h"):
+                        for into, frm in zip(merged, type_table(read_text(os.path.join(dp, fn)))):
+                            for k, v in frm.items():
+                                into.setdefault(k, v)
+        _INCLUDE_TABLES[include_dir] = merged
+    return _INCLUDE_TABLES[include_dir]
+
+
+def file_tables(src):
+    """The file's own types and objects over those of include/ (the file's win)."""
+    if getattr(src, "_tables", None) is None:
+        own = type_table(src.raw)
+        inc = include_tables(getattr(src, "include_dir", None))
+        src._tables = tuple({**b, **a} for a, b in zip(own, inc))
+    return src._tables
+
+
+def expand(shape, aliases):
+    """`shape` (type, pointers, dims) with typedef aliases followed; None when a pointer to an array typedef makes it unreadable."""
+    ty, npt, nd = shape
+    for _ in range(16):
+        if not isinstance(ty, str) or ty not in aliases:
+            break
+        bty, bnp, bnd = aliases[ty]
+        if npt and bnd:
+            return None
+        ty, npt, nd = bty, npt + bnp, nd + bnd
+    return ty, npt, nd
+
+
+CHAIN = re.compile(r"([A-Za-z_]\w*)((?:\s*(?:\.|->)\s*[A-Za-z_]\w*|\s*\[[^\]]*\])*)", re.S)
+
+
+def chain_shape(atom, scope, tables):
+    """(type, pointers, dims) of `name(.f|->f|[i])*`, else None."""
+    records, aliases, objs = tables
+    m = CHAIN.fullmatch(atom)
+    if not m:
+        return None
+    shape = scope.get(m.group(1)) or objs.get(m.group(1))
+    if shape is None:
+        return None
+    shape = expand(shape, aliases)
+    for step in re.findall(r"\.\s*\w+|->\s*\w+|\[[^\]]*\]", m.group(2)):
+        if shape is None:
+            return None
+        ty, npt, nd = shape
+        if step.startswith("["):
+            if nd:
+                shape = (ty, npt, nd - 1)
+            elif npt:
+                shape = (ty, npt - 1, nd)
+            else:
+                return None
+            continue
+        arrow = step.startswith("->")
+        if (arrow and (npt, nd) not in ((1, 0), (0, 1))) or (not arrow and (npt or nd)):
+            return None
+        fields = ty if isinstance(ty, dict) else records.get(ty)
+        name = step.lstrip(".->").strip()
+        if not fields or name not in fields:
+            return None
+        shape = expand(fields[name], aliases)
+    return shape
+
+
+def fn_scope(fn):
+    """{name: (type, pointers, dims)} of the parameters and the locals of `fn` (a `T a[]` parameter is a pointer)."""
+    scope = {}
+    head = fn.src.lit[fn.hs:fn.lo].rstrip()
+    if head.endswith(")"):
+        end = len(head) - 1
+        d, j = 0, end
+        while j >= 0:
+            d += {")": 1, "(": -1}.get(head[j], 0)
+            if not d:
+                break
+            j -= 1
+        for p in split_top(head[j + 1:end]):
+            for ty, nm, npt, nd in declarators(p):
+                scope[nm] = (ty, npt + 1, nd - 1) if nd else (ty, npt, nd)
+    for i in sorted(fn.decl_stmt):
+        for ty, nm, npt, nd in declarators(fn.stmts[i][2].strip().rstrip(";")):
+            scope[nm] = (ty, npt, nd)
+    return scope
+
+
+def _assign_at(t, j):
+    """True when `t[j]` is the `=` of an assignment (plain or compound), not part of `==` / `!=` / `<=` / `>=`."""
+    if t[j] != "=" or t[j + 1:j + 2] == "=":
+        return False
+    prev = t[j - 1] if j else ""
+    if prev in "=!":
+        return False
+    if prev in "<>":
+        return t[j - 2:j] in ("<<", ">>")
+    return True
+
+
+def _operand_start(t, j, lo):
+    """The start of the operand that ends at `t[j]` (before a `&&` / `||` / `?`): back to a lower-precedence operator at the same depth."""
+    d = 0
+    while j >= lo:
+        c = t[j]
+        if c in ")]":
+            d += 1
+        elif c in "([":
+            if not d:
+                return j + 1
+            d -= 1
+        elif not d:
+            if c in ";,{}?:" or t[j - 1:j + 1] in ("&&", "||") or _assign_at(t, j):
+                return j + 1
+            if t[j - 5:j + 1] == "return" and not re.match(r"\w", t[j - 6:j - 5]):
+                return j + 1
+        j -= 1
+    return lo
+
+
+def _operand_end(t, j, hi):
+    """The end (exclusive) of the operand that starts at `t[j]` (after a `&&` / `||`)."""
+    d = 0
+    while j < hi:
+        c = t[j]
+        if c in "([":
+            d += 1
+        elif c in ")]":
+            if not d:
+                return j
+            d -= 1
+        elif not d and (c in ";,{}?:" or t[j:j + 2] in ("&&", "||") or _assign_at(t, j)):
+            return j
+        j += 1
+    return hi
+
+
+def conditions(fn):
+    """[(pos, text)] of the expressions of `fn` whose value is tested: `if` / `while` / `for` conditions, a `?:` condition, the operands of `&&` / `||`,
+    the operand of a unary `!`."""
+    t, lo, hi = fn.src.lit, fn.lo + 1, fn.hi
+    out = []
+    for m in re.finditer(r"\b(if|while|for)\s*\(", t[lo:hi]):
+        p = lo + m.end() - 1
+        q = match_close(t[:hi], p)
+        cond, at = t[p + 1:q], p + 1
+        if m.group(1) == "for":
+            parts = split_top(cond, ";")
+            if len(parts) != 3:
+                continue
+            at += len(parts[0]) + 1
+            cond = parts[1]
+        out.append((at, cond))
+    for m in re.finditer(r"\?", t[lo:hi]):
+        q = lo + m.start()
+        s = _operand_start(t, q - 1, lo)
+        out.append((s, t[s:q]))
+    for m in re.finditer(r"&&|\|\|", t[lo:hi]):
+        a = lo + m.start()
+        s = _operand_start(t, a - 1, lo)
+        out.append((s, t[s:a]))
+        out.append((a + 2, t[a + 2:_operand_end(t, a + 2, hi)]))
+    for m in re.finditer(r"!(?!=)\s*(\((?:[^()]|\([^()]*\))*\)|&?\s*[A-Za-z_]\w*(?:\s*(?:\.|->)\s*\w+|\s*\[[^\]]*\])*)", t[lo:hi]):
+        out.append((lo + m.start(1), m.group(1)))
+    return out
+
+
+CAST = re.compile(r"\(\s*(?:(?:const|volatile|unsigned|signed|struct|union)\s+)*([A-Za-z_]\w*)\s*(\**)\s*\)")
+
+
+def tested_atom(text, tables):
+    """`text` without its outer parentheses, `!` and casts to a known type."""
+    records, aliases, _ = tables
+    a = text.strip()
+    while True:
+        if a.startswith("!") and not a.startswith("!="):
+            a = a[1:].strip()
+        elif a.startswith("(") and match_close(a, 0) == len(a) - 1:
+            a = a[1:-1].strip()
+        elif (c := CAST.match(a)) and c.end() < len(a) and (c.group(2) or c.group(1) in PRIM_SIZE or c.group(1) in records or c.group(1) in aliases
+                                                             or c.group(1) in ("int", "void", "long", "short", "char")):
+            a = a[c.end():].strip()
+        else:
+            return a
+
+
+def rule_d11(fn, out):
+    tables = file_tables(fn.src)
+    scope = fn_scope(fn)
+    seen = set()
+    for pos, cond in conditions(fn):
+        atom = tested_atom(cond, tables)
+        why = None
+        if re.fullmatch(r"&\s*" + CHAIN.pattern, atom, re.S):
+            why = "is the address of an object"
+        else:
+            shape = chain_shape(atom, scope, tables)
+            if shape and shape[2] > 0:
+                why = "is an array object (its value is its address)"
+        if not why:
+            continue
+        ln = fn.src.line(pos + len(cond) - len(cond.lstrip()))
+        if (ln, atom) in seen:
+            continue
+        seen.add((ln, atom))
+        out.append((ln, fn.name, "D11", f"the condition tests `{re.sub(r'\\s+', ' ', atom)}`, which {why}: never null, so the test is always true "
+                                        "and the asm cannot have it"))
+
+
+SIDE_EFFECT = re.compile(r"\+\+|--|(?<![=!<>])=(?!=)|<<=|>>=|\b(?!(?:" + "|".join(sorted(KEYWORDS)) + r")\b)[A-Za-z_]\w*\s*\(")
+
+
+def _arm(t, i, hi):
+    """(start, end) of the statement at `t[i]` (a `{ ... }` block or a simple statement to its `;`), else None (a compound statement other than a block)."""
+    while i < hi and t[i].isspace():
+        i += 1
+    if i >= hi:
+        return None
+    if t[i] == "{":
+        return i, match_close(t[:hi], i) + 1
+    if re.match(r"(?:if|for|while|do|switch|else)\b", t[i:i + 7]):
+        return None
+    d, j = 0, i
+    while j < hi:
+        if t[j] in "([{":
+            d += 1
+        elif t[j] in ")]}":
+            d -= 1
+        elif t[j] == ";" and not d:
+            return i, j + 1
+        j += 1
+    return None
+
+
+def _tokens(code):
+    code = code.strip()
+    if code.startswith("{") and code.endswith("}"):
+        code = code[1:-1]
+    return re.findall(r"\w+|\S", code)
+
+
+def rule_d12(fn, out):
+    t, code, lo, hi = fn.src.lit, fn.src.code, fn.lo + 1, fn.hi
+    for m in re.finditer(r"\bif\s*\(", t[lo:hi]):
+        p = lo + m.end() - 1
+        q = match_close(t[:hi], p)
+        a = _arm(t, q + 1, hi)
+        if not a:
+            continue
+        e = re.match(r"\s*else\b", t[a[1]:hi])
+        if not e:
+            continue
+        b = _arm(t, a[1] + e.end(), hi)
+        if not b:
+            continue
+        ta, tb = _tokens(code[a[0]:a[1]]), _tokens(code[b[0]:b[1]])
+        if not ta or ta != tb or SIDE_EFFECT.search(t[p + 1:q]):
+            continue
+        out.append((fn.src.line(lo + m.start()), fn.name, "D12", "the `if` and the `else` arm are the same statements: the test decides nothing, "
+                                                               "the plain form is the arm alone"))
+
+
+FUNC_RULES = [rule_d1, rule_d2, rule_d3, rule_locals, rule_d7, rule_d8, rule_d9, rule_d10, rule_d11, rule_d12]
 
 
 # --- the file-level half of D8 (overlapping extern views) ---------------------------------------------
@@ -795,6 +1194,7 @@ def extern_views(src, sizes, new_lines):
 def lint_source(old, new, include_dir=None, only=None):
     """[(line, func, rule id, message)] of the functions of `new` that are MATCHING and new or changed against `old` (None: every function counts as new)."""
     src = Src(new)
+    src.include_dir = include_dir
     old_src = Src(old) if old else None
     cbl = src.comment_lines()
     out, checked = [], []
