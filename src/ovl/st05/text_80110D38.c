@@ -844,10 +844,11 @@ void func_80111898(ObjHdr *h) {
     }
     sub->f2 = rand();
     if (sub->flags & 0x20) {
+        /* Caching sub->f34: formlint 17 differing lines, size 1108 -> 1100 B. */
         *(St05P8 *)&obj->pos = *(St05P8 *)&PS1_P(StgRec, sub->f34)->f180[0]; /* PS1-layout */
-        obj->f1C = obj->pos.x << 16;
-        obj->f20 = obj->pos.y << 16;
-        obj->f24 = obj->pos.z << 16;
+        obj->f1C = (u32)obj->pos.x << 16;
+        obj->f20 = (u32)obj->pos.y << 16;
+        obj->f24 = (u32)obj->pos.z << 16;
         obj->f56 = (obj->f56 + (PS1_P(StgRec, sub->f34)->f56 - PS1_P(StgRec, sub->f34)->f5E)) & 0xFFF;
     }
     PS1_FN(StgFn, D_80131380[obj->f08])(obj);
@@ -877,9 +878,9 @@ void func_80111898(ObjHdr *h) {
         func_80051B68((u8 *)obj, 1, -1, 0x1000008);
     }
     if (sub->flags & 0x80) {
-        PS1_P_LOW(StgRec, sub->f44)->f1C = obj->f180[0].vx << 16;
-        PS1_P_LOW(StgRec, sub->f44)->f24 = obj->f180[0].vz << 16;
-        func_80030150((s32 *)((u8 *)PS1_P_LOW(StgRec, sub->f44) + 0x1C) /* PS1-layout */, (s16 *)&PS1_P_LOW(StgRec, sub->f44)->pos);
+        PS1_P_LOW(StgRec, sub->f44)->f1C = (u32)obj->f180[0].vx << 16;
+        PS1_P_LOW(StgRec, sub->f44)->f24 = (u32)obj->f180[0].vz << 16;
+        func_80030150(((StgMotionArr *)PS1_P_LOW(StgRec, sub->f44))->fix.values, ((StgMotionArr *)PS1_P_LOW(StgRec, sub->f44))->pos.values);
     }
     if ((obj->f00 & 1) && (sub->flags & 8)) {
         sub->pos = *(St05P8 *)((u8 *)obj + 0x180); /* PS1-layout */
@@ -902,7 +903,7 @@ void func_80111CEC(StgRec *obj) {
     u8 *comp;
     u8 *ent;
     s32 ground;
-    u8 kind;
+    u32 kind;
 
     if (obj->f03 & 0x40) {
         sub->flags = 0x200;
@@ -916,7 +917,7 @@ void func_80111CEC(StgRec *obj) {
     *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout: a word over f48 and f4A */
     obj->f00 |= 2;
     obj->f03 = obj->f03 & 0x1F;
-    obj->f56 = (obj->f0C << 9) & 0xE00;
+    obj->f56 = ((u32)obj->f0C << 9) & 0xE00;
     obj->f0C = obj->f0C & 0xF0;
     func_8002F9C4((u8 *)obj, &obj->f03);
     obj->f158 = 0x02000200;
@@ -946,7 +947,7 @@ void func_80111CEC(StgRec *obj) {
     obj->f10 = 0;
     ground = func_80048E6C((u8 *)obj);
     obj->pos.y = ground;
-    obj->f20 = ground << 16;
+    obj->f20 = (u32)ground << 16;
     if (PS1_P(u8, sub->f34)[0xF] & 4) {
         obj->f08 = 5;
         obj->f09 = 4;
@@ -973,10 +974,10 @@ void func_80111CEC(StgRec *obj) {
         PS1_P(StgRec, sub->f44)->f03 = 0x40;
         *(u32 *)((u8 *)PS1_P(StgRec, sub->f44) + 0x8) = 0; /* PS1-layout: a word over f08 and f09 and the halfword at +0xA */
         *(u32 *)((u8 *)PS1_P(StgRec, sub->f44) + 0xC) = 0; /* PS1-layout */
-        PS1_P(StgRec, sub->f44)->f1C = obj->f180[0].vx << 16;
-        PS1_P(StgRec, sub->f44)->f20 = (obj->f180[0].vy - 0x180) << 16;
-        PS1_P(StgRec, sub->f44)->f24 = obj->f180[0].vz << 16;
-        func_80030150((s32 *)((u8 *)PS1_P(StgRec, sub->f44) + 0x1C) /* PS1-layout */, (s16 *)&PS1_P(StgRec, sub->f44)->pos);
+        PS1_P(StgRec, sub->f44)->f1C = (u32)obj->f180[0].vx << 16;
+        PS1_P(StgRec, sub->f44)->f20 = ((u32)(s32)obj->f180[0].vy - 0x180u) << 16;
+        PS1_P(StgRec, sub->f44)->f24 = (u32)obj->f180[0].vz << 16;
+        func_80030150(((StgMotionArr *)PS1_P(StgRec, sub->f44))->fix.values, ((StgMotionArr *)PS1_P(StgRec, sub->f44))->pos.values);
         *(St05P8 *)((u8 *)PS1_P(StgRec, sub->f44) + 0x54) = *(St05P8 *)((u8 *)obj + 0x54); /* PS1-layout */
     }
 }

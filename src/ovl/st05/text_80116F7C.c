@@ -1090,7 +1090,7 @@ track:
     if (func_80118D74(&pl->pos, &r->pos) < 0x80) {
         pl->savedFix.x += (s32)((u32)D_80138098 << 8);
         pl->savedFix.z += (s32)((u32)D_801380AC << 8);
-        func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos);
+        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
         pl->f448 = 0xD;
         pl->savedRot.y = func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos);
     }
@@ -1211,7 +1211,7 @@ void func_80118748(StgRec *arg0) {
     if (arg0->f09 == 0) {
         arg0->f24 = 0x105F0000;
         arg0->f1C = 0x07900000;
-        func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)&arg0->pos);
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
         next = arg0->f09 + 1; /* read before the f56 store, as the original orders it */
         arg0->f56 = 0x800;
         arg0->f0F = 0;
@@ -1229,7 +1229,7 @@ void func_80118748(StgRec *arg0) {
  * func_80030150(&f1C, &pos). */
 void func_801187DC(StgRec *arg0) {
     s32 temp_v0;
-    u8 temp_v1;
+    s32 temp_v1;
 
     temp_v1 = arg0->f09;
     switch (temp_v1) {
@@ -1241,7 +1241,7 @@ void func_801187DC(StgRec *arg0) {
     case 1:
         func_80032488(arg0);
         temp_v0 = *(u16 *)&arg0->f56 + *(u16 *)&arg0->fB4; /* PS1-layout */
-        *(s16 *)&arg0->f56 = (s16)temp_v0;
+        *(s16 *)&arg0->f56 =  temp_v0;
         if ((s32)((u32)temp_v0 << 16) <= 0) {
             *(s16 *)&arg0->f56 = 0;
             arg0->f48 = -0x719;
@@ -1251,7 +1251,7 @@ void func_801187DC(StgRec *arg0) {
     case 2:
         func_80032488(arg0);
         arg0->f24 = arg0->f24 + ((u32)(s32)arg0->f48 << 8);
-        func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)&arg0->pos);
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
         break;
     }
 }
@@ -1306,7 +1306,7 @@ void func_801188C0(StgRec *rec) {
         rec->f1C = (s32)((u32)rec->f1C + ((u32)(s32)rec->f44 << 12));
         rec->f24 += (u32)(s32)rec->f48 << 12;
         rec->f20 += (u32)(s32)rec->f46 << 12;
-        func_80030150(PS1_P(s32, PS1_A(rec) + 0x1C), (s16 *)&rec->pos);
+        func_80030150(PS1_P(StgMotionArr, PS1_A(rec))->fix.values, ((StgMotionArr *)rec)->pos.values);
     }
     hit = func_8004B414((u8 *)rec);
     if (hit != 0) {
@@ -1372,25 +1372,25 @@ void func_80118BD0(StgRec *arg0) {
         arg0->f1C = 0x05430000;
         arg0->f20 = 0xFFFF0000;
         arg0->f24 = 0x11A00000;
-        func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
         arg0->f56 = 0;
         *(u16 *)&arg0->fB4 = 0;
-        arg0->f0F = (s8)((u8)arg0->f0F + 1);
+        arg0->f0F =  ( arg0->f0F + 1);
     } else if (temp_v0 >= 0xA) {
-        arg0->f56 = (s16)(arg0->f56 + *(u16 *)&arg0->fB4);
+        arg0->f56 =  (arg0->f56 + *(u16 *)&arg0->fB4);
         func_8002FEA4((u8 *)arg0, 0x500, 0, 0);
         temp_v0_2 = (StgFx *)func_80031618();
         if (temp_v0_2 != NULL) {
             temp_v0_2->kind = 1;
             temp_v0_2->f2 = 0x83;
             temp_v0_2->f3 = 0;
-            temp_v0_2->f1C = (s16)((*(u16 *)((u8 *)arg0 + 0x14) + (rand() & 0x1F)) - 0xF); /* PS1-layout: position halfwords at +0x14/+0x16/+0x18 */
-            temp_v0_2->f1E = (s16)(*(u16 *)((u8 *)arg0 + 0x16) - (rand() & 0xF)); /* PS1-layout: position halfwords at +0x14/+0x16/+0x18 */
-            temp_v0_2->f20 = (s16)((*(u16 *)((u8 *)arg0 + 0x18) + (rand() & 0x1F)) - 0xF); /* PS1-layout: position halfwords at +0x14/+0x16/+0x18 */
+            temp_v0_2->f1C =  ((*(u16 *)((u8 *)arg0 + 0x14) + (rand() & 0x1F)) - 0xF); /* PS1-layout: position halfwords at +0x14/+0x16/+0x18 */
+            temp_v0_2->f1E =  (*(u16 *)((u8 *)arg0 + 0x16) - (rand() & 0xF)); /* PS1-layout: position halfwords at +0x14/+0x16/+0x18 */
+            temp_v0_2->f20 =  ((*(u16 *)((u8 *)arg0 + 0x18) + (rand() & 0x1F)) - 0xF); /* PS1-layout: position halfwords at +0x14/+0x16/+0x18 */
         }
     }
     func_80032488(arg0);
-    arg0->f0F = (s8)((u8)arg0->f0F + 1);
+    arg0->f0F =  ( arg0->f0F + 1);
 }
 
 void func_80032488(void *rec);
@@ -1904,14 +1904,14 @@ void func_80119718(u8 *rec, u16 *s) {
  * the angles of a vector 0x600 ahead; a sound (0xD0) plays at the second when any object came out. arg1 is not used. */
 void func_8011986C(StgRec *arg0, u16 *arg1) {
     s32 vec[4];
-    StgPos ang;
+    StgPosArr ang;
     StgPos32 off;
     StgRec *o1;
     StgRec *o2;
     s32 n = 0;
 
     Offset_rotate_y(vec, arg0->f56, 0x600, 0, 0);
-    func_80030150(vec, (s16 *)&ang);
+    func_80030150(vec, ang.values);
     o1 = (StgRec *)func_80031518();
     if (o1 != NULL) {
         o1->f00 = 3;
@@ -1923,10 +1923,10 @@ void func_8011986C(StgRec *arg0, u16 *arg1) {
         ((StgMove *)o1)->fix.x += arg0->f1C;
         ((StgMove *)o1)->fix.y += arg0->f20;
         ((StgMove *)o1)->fix.z += arg0->f24;
-        func_80030150((s32 *)&((StgMove *)o1)->fix, (s16 *)&((StgMove *)o1)->pos);
-        o1->f44 = (u32)(s32)ang.x << 8;
+        func_80030150(((StgMotionArr *)o1)->fix.values, ((StgMotionArr *)o1)->pos.values);
+        o1->f44 = (u32)(s32)ang.point.x << 8;
         o1->f46 = 0x6000;
-        o1->f48 = (u32)(s32)ang.z << 8;
+        o1->f48 = (u32)(s32)ang.point.z << 8;
         n = 1;
         o1->f4A = 0;
         o1->f50 = 0;
@@ -1944,10 +1944,10 @@ void func_8011986C(StgRec *arg0, u16 *arg1) {
         ((StgMove *)o2)->fix.x += arg0->f1C;
         ((StgMove *)o2)->fix.y += arg0->f20;
         ((StgMove *)o2)->fix.z += arg0->f24;
-        func_80030150((s32 *)&((StgMove *)o2)->fix, (s16 *)&((StgMove *)o2)->pos);
-        o2->f44 = (u32)(s32)ang.x << 8;
+        func_80030150(((StgMotionArr *)o2)->fix.values, ((StgMotionArr *)o2)->pos.values);
+        o2->f44 = (u32)(s32)ang.point.x << 8;
         o2->f46 = 0x6000;
-        o2->f48 = (u32)(s32)ang.z << 8;
+        o2->f48 = (u32)(s32)ang.point.z << 8;
         n = 1;
         o2->f4A = 0;
         o2->f50 = 0;
