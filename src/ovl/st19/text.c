@@ -2877,9 +2877,18 @@ void func_80105E30(StgRec *arg0) {
 void func_80030EE8(u8 *, StgPos *, s32);
 s32 func_800302E4(u8 *, u8 *);
 
-/* Fires the record's shot: reads the row by the side byte, then spawns a piece at the muzzle (sound, aim, velocity) and an effect.
- * FUNCTIONAL: 25 lines off at the exact size (540 B): only pl and sub swap s3/s4, see docs/hard-m7-stagesingle3.md. With no piece, the asm still reads the effect's position at address 0x14.. (low RAM); `from` is that view. */
-#ifdef NON_MATCHING
+/* Fires a piece and an effect from the selected muzzle. With no piece, the
+ * effect still reads the position at low RAM +0x14, through `from`. */
+/* PS1-layout: piece movement at record +0x14; the mover indexes both arrays. */
+typedef struct {
+    s16 pos[3];
+    u8 pad06[2];
+    s32 fix[3];
+} St19PieceMotion;
+PS1_LAYOUT(St19PieceMotion, 0x14);
+STATIC_ASSERT(STG_OFF(St19PieceMotion, pos) == 0, st19piece_pos_offset);
+STATIC_ASSERT(STG_OFF(St19PieceMotion, fix) == 8, st19piece_fix_offset);
+
 void func_8010601C(StgRec *arg0) {
     s16 *sub = (s16 *)((u8 *)arg0 + 0x2E8); /* PS1-layout: st19's sub-record, halfword rows at +0x68 and +0x70 indexed by the byte +0x366 */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -2889,6 +2898,7 @@ void func_8010601C(StgRec *arg0) {
     s32 k;
     s32 v;
 
+    /* NEEDED: separate selector reads, 22 lines, 552 vs 540 B when cached. */
     if (*(s8 *)&arg0->f366 == 0) {
         v = sub[0x38];
     } else if (*(s8 *)&arg0->f366 == 1) {
@@ -2908,23 +2918,48 @@ void func_8010601C(StgRec *arg0) {
     }
     piece = (StgRec *)func_80031518();
     if (piece != NULL) {
-        func_8001A050(0x1B1, &arg0->pos);
-        piece->f00 = 3;
-        piece->f02 = 1;
-        piece->f04 = 0;
-        piece->f0F = 1;
-        piece->pos.x = arg0->f180[k].vx;
-        piece->pos.y = arg0->f180[k].vy - 0x20;
-        piece->pos.z = arg0->f180[k].vz;
-        ((StgMove *)piece)->fix.x = (u32)(s32)piece->pos.x << 16;
-        ((StgMove *)piece)->fix.y = (u32)(s32)piece->pos.y << 16;
-        ((StgMove *)piece)->fix.z = (u32)(s32)piece->pos.z << 16;
-        func_8002FFC4((s16 *)&piece->pos, (s32 *)&((StgMove *)piece)->fix, (arg0->f56 + sub[0x34 + *(s8 *)((u8 *)sub + 0x7E) /* PS1-layout */]) & 0xFFF, 0x770, 0, 0);
-        func_800302E4((u8 *)&pl->pos, (u8 *)&arg0->f180[k]);
-        pl->fC4.x = pl->pos.x;
-        pl->fC4.y = pl->pos.y;
-        pl->fC4.z = pl->pos.z;
-        func_80030EE8((u8 *)piece, &pl->fC4, 0x62);
+        /* Complete arms retained under the 2026-11-02 duplication ruling. */
+        if (arg0->f180) {
+            func_8001A050(0x1B1, &arg0->pos);
+            piece->f00 = 3;
+            piece->f02 = 1;
+            piece->f04 = 0;
+            piece->f0F = 1;
+            piece->pos.x = arg0->f180[k].vx;
+            piece->pos.y = arg0->f180[k].vy - 0x20;
+            piece->pos.z = arg0->f180[k].vz;
+            ((StgMove *)piece)->fix.x = (u32)(s32)piece->pos.x << 16;
+            ((StgMove *)piece)->fix.y = (u32)(s32)piece->pos.y << 16;
+            ((StgMove *)piece)->fix.z = (u32)(s32)piece->pos.z << 16;
+            /* PS1-layout: arrays at record +0x14 and +0x1C. */
+            func_8002FFC4(((St19PieceMotion *)((u8 *)piece + 0x14))->pos,
+                ((St19PieceMotion *)((u8 *)piece + 0x14))->fix, (arg0->f56 + sub[0x34 + *(s8 *)((u8 *)sub + 0x7E) /* PS1-layout */]) & 0xFFF, 0x770, 0, 0);
+            func_800302E4((u8 *)&pl->pos, (u8 *)&arg0->f180[k]);
+            pl->fC4.x = pl->pos.x;
+            pl->fC4.y = pl->pos.y;
+            pl->fC4.z = pl->pos.z;
+            func_80030EE8((u8 *)piece, &pl->fC4, 0x62);
+        } else {
+            func_8001A050(0x1B1, &arg0->pos);
+            piece->f00 = 3;
+            piece->f02 = 1;
+            piece->f04 = 0;
+            piece->f0F = 1;
+            piece->pos.x = arg0->f180[k].vx;
+            piece->pos.y = arg0->f180[k].vy - 0x20;
+            piece->pos.z = arg0->f180[k].vz;
+            ((StgMove *)piece)->fix.x = (u32)(s32)piece->pos.x << 16;
+            ((StgMove *)piece)->fix.y = (u32)(s32)piece->pos.y << 16;
+            ((StgMove *)piece)->fix.z = (u32)(s32)piece->pos.z << 16;
+            /* PS1-layout: arrays at record +0x14 and +0x1C. */
+            func_8002FFC4(((St19PieceMotion *)((u8 *)piece + 0x14))->pos,
+                ((St19PieceMotion *)((u8 *)piece + 0x14))->fix, (arg0->f56 + sub[0x34 + *(s8 *)((u8 *)sub + 0x7E) /* PS1-layout */]) & 0xFFF, 0x770, 0, 0);
+            func_800302E4((u8 *)&pl->pos, (u8 *)&arg0->f180[k]);
+            pl->fC4.x = pl->pos.x;
+            pl->fC4.y = pl->pos.y;
+            pl->fC4.z = pl->pos.z;
+            func_80030EE8((u8 *)piece, &pl->fC4, 0x62);
+        }
     }
     from = piece != NULL ? piece : PS1_P_LOW(StgRec, 0); /* the original reads the position through the piece address even when it is 0 */
     effect = (StgFx *)func_80031618();
@@ -2945,9 +2980,6 @@ void func_8010601C(StgRec *arg0) {
         *(s8 *)((u8 *)sub + 0x7E) = -1; /* PS1-layout */
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010601C);
-#endif
 
 typedef struct {
     u8 pad00[0x0C];
