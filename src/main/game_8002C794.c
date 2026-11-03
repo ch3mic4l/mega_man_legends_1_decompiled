@@ -48,31 +48,31 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 extern s32 D_800987D8_view[] __asm__("D_800987D8");
 
 /* Queues one record (up to 0x40; D_800987D8 is the count) for func_8002CB18, like func_8002C8CC but the height is the probe's result as it is (no floor
- * at the halfword +0x16) unless the byte +0x76 is set, then that halfword: arg0's halfword +0x14, the height, +0x18, arg1 with arg3 in bits 14.., the
- * low 12 bits of (+0x56 - +0x116) with arg2 / 64 above them, and the height's difference from +0x16. Not matched (docs/hard.md): 63 differing lines, 316
+ * at the halfword +0x16) unless the byte +0x76 is set, then that halfword: actor's halfword +0x14, the height, +0x18, flags8 with top2 in bits 14.., the
+ * low 12 bits of (+0x56 - +0x116) with div64 / 64 above them, and the height's difference from +0x16. Not matched (docs/hard.md): 63 differing lines, 316
  * bytes against 312; the target keeps n and n * 12 live across the probe call. */
-void func_8002C794(u8 *arg0, s32 arg1, s32 arg2, s32 arg3) {
+void func_8002C794(u8 *actor, s32 flags8, s32 div64, s32 top2) {
     u32 n = D_800987D8_view[0];
     s32 h, cnt;
     u32 w56, w116, w16;
 
     if (n < 0x40) {
-        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(arg0 + 0x14);
-        if (*(s8 *)(arg0 + 0x76) != 0) {
-            h = *(s16 *)(arg0 + 0x16);
+        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(actor + 0x14);
+        if (*(s8 *)(actor + 0x76) != 0) {
+            h = *(s16 *)(actor + 0x16);
         } else {
-            h = func_80048E6C(arg0);
+            h = func_80048E6C(actor);
         }
         D_800ACE02[n * 6] = h;
-        D_800ACE04[n * 6] = *(u16 *)(arg0 + 0x18); /* PS1-layout */
-        /* the original's order of loads and stores (they can overlap when arg0 lies in the queue or on the count): +0x56 and +0x116 before the store
+        D_800ACE04[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
+        /* the original's order of loads and stores (they can overlap when actor lies in the queue or on the count): +0x56 and +0x116 before the store
          * of +8, the count read before the store of +6, +0x16 read after it and before the count's store */
-        w56 = *(u16 *)(arg0 + 0x56);
-        w116 = *(u16 *)(arg0 + 0x116);
-        D_800ACE08[n * 6] = arg1 | (arg3 << 14);
+        w56 = *(u16 *)(actor + 0x56);
+        w116 = *(u16 *)(actor + 0x116);
+        D_800ACE08[n * 6] = flags8 | (top2 << 14);
         cnt = D_800987D8_view[0];
-        D_800ACE06[n * 6] = ((w56 - w116) & 0xFFF) | ((arg2 >> 6) << 12);
-        w16 = *(u16 *)(arg0 + 0x16);
+        D_800ACE06[n * 6] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
+        w16 = *(u16 *)(actor + 0x16);
         D_800987D8_view[0] = cnt + 1;
         D_800ACE0A[n * 6] = h - w16;
     }
@@ -85,33 +85,33 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002C794", func_8002C794);
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 s32 func_80048E6C(u8 *arg0);
 
-/* Queues one record (up to 0x40 of them; D_800987D8 is the count) for func_8002CB18 to draw: from the actor arg0 its halfword +0x14, its height
+/* Queues one record (up to 0x40 of them; D_800987D8 is the count) for func_8002CB18 to draw: from the actor `actor`: its halfword +0x14, its height
  * (the halfword +0x16 when the byte +0x76 is set, else the higher of that and the height probe func_80048E6C finds), +0x18, the low 12 bits of +0x56 with
- * arg2 / 64 above them, arg1 with arg3 in bits 14.., and the height's difference from +0x16. */
-void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3) {
+ * div64 / 64 above them, flags8 with top2 in bits 14.., and the height's difference from +0x16. */
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2) {
     u32 n = D_800987D8_view[0];
     s32 h, cnt, off;
     u32 w56, w16;
 
     if (n < 0x40) {
         off = n * 12;
-        *(u16 *)((u8 *)D_800ACE00 + off) = *(u16 *)(arg0 + 0x14); /* PS1-layout */
-        if (*(s8 *)(arg0 + 0x76) != 0) {
-            h = *(s16 *)(arg0 + 0x16);
+        *(u16 *)((u8 *)D_800ACE00 + off) = *(u16 *)(actor + 0x14); /* PS1-layout */
+        if (*(s8 *)(actor + 0x76) != 0) {
+            h = *(s16 *)(actor + 0x16);
         } else {
-            h = func_80048E6C(arg0);
-            w16 = *(s16 *)(arg0 + 0x16); /* PS1-layout */
+            h = func_80048E6C(actor);
+            w16 = *(s16 *)(actor + 0x16); /* PS1-layout */
             if (h < (s32)w16) {
                 h = w16;
             }
         }
         *(s16 *)((u8 *)D_800ACE02 + off) = h;
-        D_800ACE04[n * 6] = *(u16 *)(arg0 + 0x18); /* PS1-layout */
-        w56 = *(u16 *)(arg0 + 0x56);
-        D_800ACE08[n * 6] = arg1 | (arg3 << 14);
+        D_800ACE04[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
+        w56 = *(u16 *)(actor + 0x56);
+        D_800ACE08[n * 6] = flags8 | (top2 << 14);
         cnt = D_800987D8_view[0];
-        D_800ACE06[n * 6] = (w56 & 0xFFF) | ((arg2 >> 6) << 12);
-        w16 = *(u16 *)(arg0 + 0x16);
+        D_800ACE06[n * 6] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
+        w16 = *(u16 *)(actor + 0x16);
         D_800987D8_view[0] = cnt + 1;
         D_800ACE0A[n * 6] = h - w16;
     }
