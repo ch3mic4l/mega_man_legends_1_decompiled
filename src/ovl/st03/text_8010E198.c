@@ -307,7 +307,7 @@ extern u8 D_8011716C[];
 /* Set-up: f54, f58 = 0, f64 = 0x80, f00 |= 2, func_8002F9C4(rec, NULL), f158 = 0x02000200, the word at f15C = 0x200, f15E = 0x4210, f78 = 0;
  * pos.y = func_80048E6C(rec) with f20 = pos.y << 16; f6E, fB0, fB2 = 0; f10 = the PS1 address of D_8011716C; func_800322A8(rec, 3, 0); state = 0. */
 void func_8010E300(StgRec *rec) {
-    s16 temp_v0;
+    s16 py;
 
     rec->f54 = 0;
     rec->f58 = 0;
@@ -318,9 +318,9 @@ void func_8010E300(StgRec *rec) {
     *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout */
     rec->f15E = 0x4210;
     rec->f78 = 0;
-    temp_v0 = func_80048E6C((u8 *)rec);
-    rec->pos.y = temp_v0;
-    rec->f20 = (s32)((u32)temp_v0 << 0x10);
+    py = func_80048E6C((u8 *)rec);
+    rec->pos.y = py;
+    rec->f20 = (s32)((u32)py << 0x10);
     rec->f6E = 0;
     rec->fB0 = 0;
     rec->fB2 = 0;
@@ -387,7 +387,7 @@ void func_8010E4D8(ObjHdr *h) {
  * f15E = 0x4210, f78 = 0; pos.y = func_80048E6C(rec) - 0x64 with f20 = pos.y << 16; the position is copied to +0x364; f6E, fB0, fB2 = 0; f44 = 0x10; f46, f48 = 0;
  * the halfword at +0x34C = (rand() & 0x7F) | 1; func_800322A8(rec, 0, 0); f08 = 1; f0B = 0. */
 void func_8010E5C8(StgRec *rec) {
-    s32 temp_v0;
+    s32 py;
 
     rec->f54 = 0;
     rec->f56 = 0;
@@ -400,9 +400,9 @@ void func_8010E5C8(StgRec *rec) {
     *(u32 *)((u8 *)rec + 0x15C) = 0x180; /* PS1-layout */
     rec->f15E = 0x4210;
     rec->f78 = 0;
-    temp_v0 = func_80048E6C((u8 *)rec) - 0x64;
-    rec->pos.y = temp_v0;
-    rec->f20 = (u32)(s32)temp_v0 << 0x10;
+    py = func_80048E6C((u8 *)rec) - 0x64;
+    rec->pos.y = py;
+    rec->f20 = (u32)(s32)py << 0x10;
     *(StgPos *)((u8 *)rec + 0x364) = rec->pos; /* PS1-layout */
     rec->f6E = 0;
     rec->fB0 = 0;
@@ -431,18 +431,18 @@ void func_8010E8FC(StgRec *arg0);
 /* d = func_800302E4(&pos, the vector at +0x364) >> 7, stored at +0x350. f09 0: when d >= f0D and f0D != 0, f09++; otherwise reset (below). f09 1: f56 is advanced by
  * func_80031BEC toward the point at +0x364 (with f56 and f64, & 0xFFF); when d < 2 it resets: func_8010E8FC(rec), f08 = 1, f09 = 0. Always ends with func_8010E820(rec). */
 void func_8010E720(StgRec *rec) {
-    s32 temp_v0;
-    s32 temp_v1_2;
-    u8 temp_a0; /* codegen: the state byte copy; a 32-bit local gives 7 differing lines, 224 -> 220 B */
+    s32 d;
+    s32 f0d;
+    u8 step; /* codegen: the state byte copy; a 32-bit local gives 7 differing lines, 224 -> 220 B */
 
-    temp_v0 = func_800302E4((u8 *)&rec->pos, (u8 *)rec + 0x364 /* PS1-layout */) >> 7;
-    *(s32 *)((u8 *)rec + 0x350) = temp_v0; /* PS1-layout */
-    temp_a0 = rec->f09;
-    switch (temp_a0) {
+    d = func_800302E4((u8 *)&rec->pos, (u8 *)rec + 0x364 /* PS1-layout */) >> 7;
+    *(s32 *)((u8 *)rec + 0x350) = d; /* PS1-layout */
+    step = rec->f09;
+    switch (step) {
     case 0:
-        temp_v1_2 = rec->f0D;
-        if (((u32)temp_v0 >= (u32)temp_v1_2) && (temp_v1_2 != 0)) {
-            rec->f09 = temp_a0 + 1;
+        f0d = rec->f0D;
+        if (((u32)d >= (u32)f0d) && (f0d != 0)) {
+            rec->f09 = step + 1;
             break;
         }
         goto reset_state;
