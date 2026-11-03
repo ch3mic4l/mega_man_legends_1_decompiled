@@ -8,7 +8,7 @@ separate naming commit. No other source form is retained.
 
 ## New evidence and bounded probes
 
-- `Contact_move_target`: original frame 0xA8; unused intervals +0x20..0x37 and +0x78..0x87.
+- `Contact_move_target`: original frame 0xA8; unused intervals +0x18..0x37 and +0x78..0x87.
   Original `func_8004BDC8` in the same unit alone leaves +0x10..0xAF unused: frame 0xC8,
   saves at +0xB0..0xC0 only, no formed stack address or frame-pointer alias, and all
   five callees take at most three arguments. This covers both complete intervals.

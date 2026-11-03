@@ -1988,7 +1988,7 @@ s16 func_80030CF0(u8 *obj, u8 *pl, s16 a, s16 b, s16 c) {
 s16 func_80030D30(s16 *from, s16 *to, s16 speed, s16 cap, s16 gravity) {
     s32 work[3];
     s32 frame_gap[2]; /* Original sibling func_8003EEC0 leaves sp+0x10..0x3F unused,
-                 * covering this frame's entire sp+0x1C..0x27 gap. */
+                      * covering this frame's entire sp+0x1C..0x27 gap. */
     s32 distance, result;
     work[0] = to[0] - from[0];
     work[1] = to[1] - from[1];
