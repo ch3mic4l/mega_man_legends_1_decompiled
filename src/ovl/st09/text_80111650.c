@@ -1651,33 +1651,33 @@ extern StgPos32 D_8011E9A8;
 extern u8 D_800B51CC[]; /* Player_work + 0x1C, see text_8010A13C.c */
 extern s16 D_800B5206[];
 
-void func_80114A18(StgRec *arg0) {
-    StgTail114D5C *tail = (StgTail114D5C *)((u8 *)arg0 + 0xBC); /* PS1-layout */
+void func_80114A18(StgRec *rec) {
+    StgTail114D5C *tail = (StgTail114D5C *)((u8 *)rec + 0xBC); /* PS1-layout */
     SVECTOR *plpos;
     StgFx *mypos;
     u16 rot;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 t;
 
-    switch (arg0->state) {
+    switch (rec->state) {
     case 0:
-        arg0->state = 1;
+        rec->state = 1;
         D_8011E9A0 = pl->pos;
         D_8011E9A8 = *(StgPos32 *)D_800B51CC; /* PS1-layout: Player_work + 0x1C */
         plpos = (SVECTOR *)&pl->pos;
-        mypos = (StgFx *)((u8 *)arg0 + 0x14); /* PS1-layout: pos and the words after it */
+        mypos = (StgFx *)((u8 *)rec + 0x14); /* PS1-layout: pos and the words after it */
         rot = pl->rot.y;
-        arg0->f54 = 0;
-        arg0->f58 = 0xC00;
+        rec->f54 = 0;
+        rec->f58 = 0xC00;
         D_800B5206[0] = func_80031198(plpos, (SVECTOR *)mypos);
-        if (arg0->f0E & 0x40) {
+        if (rec->f0E & 0x40) {
             func_8002FEA4((u8 *)pl, 0, 0, 0x800);
         } else {
             func_8002FEA4((u8 *)pl, 0, 0, -0x800);
         }
-        arg0->f56 = func_80031198((SVECTOR *)mypos, plpos);
-        arg0->f44 = (pl->pos.x - arg0->pos.x) / 32;
-        arg0->f48 = (pl->pos.z - arg0->pos.z) / 32;
+        rec->f56 = func_80031198((SVECTOR *)mypos, plpos);
+        rec->f44 = (pl->pos.x - rec->pos.x) / 32;
+        rec->f48 = (pl->pos.z - rec->pos.z) / 32;
         pl->pos = D_8011E9A0;
         pl->fix = D_8011E9A8;
         pl->rot.y = rot;
@@ -1687,28 +1687,28 @@ void func_80114A18(StgRec *arg0) {
     case 1:
         t = tail->f04 - 1;
         tail->f04 = t;
-        arg0->f46 = (0x10 - t) * 2;
-        arg0->pos.x += arg0->f44;
-        arg0->pos.y += arg0->f46;
-        arg0->pos.z += arg0->f48;
-        arg0->f1C = (u32)(s32)arg0->pos.x << 16;
-        arg0->f20 = (u32)(s32)arg0->pos.y << 16;
-        arg0->f24 = (u32)(s32)arg0->pos.z << 16;
-        if ((func_8004B414((u8 *)arg0) & 0x3F00) == 0 && (tail->f14 & 0x02000000) == 0) {
+        rec->f46 = (0x10 - t) * 2;
+        rec->pos.x += rec->f44;
+        rec->pos.y += rec->f46;
+        rec->pos.z += rec->f48;
+        rec->f1C = (u32)(s32)rec->pos.x << 16;
+        rec->f20 = (u32)(s32)rec->pos.y << 16;
+        rec->f24 = (u32)(s32)rec->pos.z << 16;
+        if ((func_8004B414((u8 *)rec) & 0x3F00) == 0 && (tail->f14 & 0x02000000) == 0) {
             break;
         }
-        arg0->state = 2;
+        rec->state = 2;
     case 2:
         mypos = (StgFx *)func_80031618();
         if (mypos != NULL) {
             mypos->kind = 7;
             mypos->f2 = 0x80;
             mypos->f3 = 0;
-            func_8002FEA4((u8 *)arg0, 0x1000, 0, 0);
-            mypos->f38 = arg0->pos;
+            func_8002FEA4((u8 *)rec, 0x1000, 0, 0);
+            mypos->f38 = rec->pos;
         }
-        arg0->f00 &= 0xFD;
-        arg0->f0E |= 1;
+        rec->f00 &= 0xFD;
+        rec->f0E |= 1;
         tail->f00 = (tail->f00 | 1) & 0xFFA1;
         break;
     }
