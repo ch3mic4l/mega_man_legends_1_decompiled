@@ -43,7 +43,7 @@ FUNCTIONAL body with a device would still need the device removed before promoti
 
 ## Retry results
 
-- st17 `func_8010A7E4`: **MATCHING**, 2 lines (60) to MATCH, 160 B. A named
+- st17 `St17_apply_first_hit` (was `func_8010A7E4`): **MATCHING**, 2 lines (60) to MATCH, 160 B. A named
   `u32 hit_mask` is initialized once, at its declaration inside the entry test,
   ahead of the loop; the original keeps the mask in a0 there. It is never
   reassigned. `const` stays 2 lines (160 B); the non-const comparison is commented,

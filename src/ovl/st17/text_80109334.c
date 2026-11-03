@@ -708,7 +708,7 @@ void func_8010A530(StgRec *arg0) {
     arg0->f0B = 0;
 }
 
-void func_8010A7E4(StgRec *);
+void St17_apply_first_hit(StgRec *);
 void func_8010A884(StgRec *);
 extern u32 D_8011BCE0[];
 
@@ -718,8 +718,10 @@ void func_8010A6D0(StgRec *arg0) {
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
     arg0->f15E = 0x4210;
     arg0->fAD = arg0->fAC;
-    func_8010A7E4(arg0);
+    St17_apply_first_hit(arg0);
     PS1_FN(StgFn, D_8011BCE0[arg0->f09])(arg0);
+    /* NEEDED: no first cast: 14 lines, 284 vs 276 B; no call-argument cast:
+     * 5 lines, 284 vs 276 B (the fAC view is signed, the asm reads it with lbu). */
     if ((u8)arg0->fAC != arg0->fAD) {
         func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
     } else {
@@ -733,31 +735,32 @@ void func_8010B68C(StgRec *);
 
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
-/* Looks for the first of the eight 8-byte entries of D_80122AC8 whose low 24 bits are nonzero; that hit is taken off f6E, the hit
- * sound (0xA0) is requested and f15E set to 0x7FFF; an f6E of 0 or less then calls func_8010B68C. Nothing is done while f09 is 3. */
-void func_8010A7E4(StgRec *obj) {
-    s32 i;
+/* Outside state 3, applies the first nonzero low-24-bit hit from the eight
+ * near-object entries to the actor's life, plays hit sound 0xA0 and sets
+ * f15E to 0x7FFF. Exhausted life starts the cursor effect group. */
+void St17_apply_first_hit(StgRec *actor) {
+    s32 entry_offset;
     u32 hit;
 
-    if (obj->f09 != 3) {
+    if (actor->f09 != 3) {
         /* Original a0 holds this mask before the loop. const keeps 2 differing
          * lines (160 B); this named, set-once non-const mask MATCHES (160 B). */
         u32 hit_mask = 0x00FFFFFF;
-        i = 0;
+        entry_offset = 0;
         do {
-            hit = *(u32 *)(D_80122AC8 + i) & hit_mask; /* PS1-layout: the entry's word, 8-byte stride */
+            hit = *(u32 *)(D_80122AC8 + entry_offset) & hit_mask; /* PS1-layout: the entry's word, 8-byte stride */
             if (hit != 0) {
                 goto found;
             }
-            i += 8;
-        } while (i < 0x40);
+            entry_offset += 8;
+        } while (entry_offset < 0x40);
         return;
     found:
-        obj->f6E -= hit;
+        actor->f6E -= hit;
         func_8001A008(0xA0, 0, 0);
-        obj->f15E = 0x7FFF;
-        if (obj->f6E <= 0) {
-            func_8010B68C(obj);
+        actor->f15E = 0x7FFF;
+        if (actor->f6E <= 0) {
+            func_8010B68C(actor);
         }
     }
 }
@@ -1172,7 +1175,7 @@ typedef struct {
 } StgEffectPoints;
 PS1_LAYOUT(StgEffectPoints, 0x1F8);
 
-/* Start of the cursor effect group (called by func_8010A7E4 when the life runs out): resets the cursor block at +0x4E0, silences voices
+/* Start of the cursor effect group (called by St17_apply_first_hit when the life runs out): resets the cursor block at +0x4E0, silences voices
  * 0x11 and 0x13, then makes four records (func_80105530) at the effect points named by D_8011BCC8[2i], lowered by D_8011BCC9[2i], and keeps
  * their addresses at +0x504. Leaves f09 = 3 and state = 0. */
 #ifdef NON_MATCHING
