@@ -1059,8 +1059,8 @@ s32 func_80066714(ScreenWork *w) {
 /* PS1-layout: fields at 0 (s16) and 4 (s32, then its low byte) of an unidentified record */
 s32 func_80066750(u8 *rec) {
     *(s16 *)rec = 0;
-    *(s32 *)(rec + 4) = 0;
-    rec[4] = 0;
+    *(s32 *)(rec + 4) = 0; /* PS1-layout */
+    rec[4] = 0; /* PS1-layout */
     return 1;
 }
 

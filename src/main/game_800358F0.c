@@ -274,12 +274,12 @@ void func_80036470(u8 *rec) {
 void func_80036478(u8 *rec, u8 kind, u32 height) {
     rec[6] = kind;
     rec[0xF] = height >> 4;
-    rec[7] = 0;
+    rec[7] = 0; /* PS1-layout */
 }
 
 /* PS1-layout: func_800364B0 on the chase record blk and the actor record obj, with obj's halfword +0x56 as check_arg */
 s32 func_8003648C(void *blk, u8 *obj) {
-    return func_800364B0(blk, obj, *(s16 *)(obj + 0x56));
+    return func_800364B0(blk, obj, *(s16 *)(obj + 0x56) /* PS1-layout */);
 }
 
 /* The shape is the asm's: the out-of-range clear first (the state-1 failures jump back to it), the states as a switch with case 0 sharing the
