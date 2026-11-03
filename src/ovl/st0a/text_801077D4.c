@@ -415,7 +415,7 @@ s32 func_80107F14(StgRec *);
 /* Per-frame update, state in f08. 0: func_80107700 (record), advance. 1: when func_80107F14 (record) is nonzero, advance. 2: the signed delta from func_80031BEC (pos, player pos, f56, f64) is added to f56 (& 0xFFF); when the delta's low 16 bits are 0 and func_8003A13C () is 0: func_80053A08 (0, 0x2A), func_800322A8 (record, 8, 0), f09 = 0, advance. 3: when mask 0x08000000 of D_80098A58 is clear: Camera_move_end_scene_restore (), advance. 4: when func_8003A13C () is 0: mask 0x40 cleared in the player's fBD, mask 2 set in the player's f00, f08 = 1. Every frame ends with func_80051B68 (record, 1, -1, 0). */
 void func_80107C14(StgRec *r) {
     PL_WORK *pl;
-    s32 temp_v0;
+    s32 delta;
 
     pl = (PL_WORK *)D_800B51B0;
     switch (r->f08) {
@@ -429,9 +429,9 @@ void func_80107C14(StgRec *r) {
         }
         break;
     case 2:
-        temp_v0 = func_80031BEC((SVECTOR *)&((StgMove *)r)->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
-        r->f56 = ((u16)r->f56 + temp_v0) & 0xFFF;
-        if (((u32)temp_v0 << 0x10) == 0) {
+        delta = func_80031BEC((SVECTOR *)&((StgMove *)r)->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
+        r->f56 = ((u16)r->f56 + delta) & 0xFFF;
+        if (((u32)delta << 0x10) == 0) {
             if (func_8003A13C() == 0) {
                 func_80053A08(0, 0x2A);
                 func_800322A8((u8 *)r, 8, 0);
@@ -457,30 +457,30 @@ void func_80107C14(StgRec *r) {
     func_80051B68((u8 *)r, 1, -1, 0);
 }
 
-/* Writes the halfwords at +0x360, +0x362 and +0x364 (block at +0x348, offsets 0x18, 0x1A and 0x1C) as 0, v and 0. v starts as f362; with arg1 = 0 it is ((rand () * the halfword at scratchpad +2) & 0xF) - 8) * 4; otherwise t = arg1 >> 12: mask 1 sets v = 0x10, then mask 2 negates v. */
-void func_80107D7C(StgRec *r, s32 arg1) {
-    s32 temp_a1;
-    s32 temp_v0;
-    u16 var_v1;
-    u8 *temp_s0;
+/* Writes the halfwords at +0x360, +0x362 and +0x364 (blk = +0x348, offsets 0x18, 0x1A and 0x1C) as 0, v and 0. v starts as f362; with sel = 0 it is ((rand () * the halfword at scratchpad +2) & 0xF) - 8) * 4; otherwise t = sel >> 12: mask 0x01 sets v = 0x10, then mask 0x02 negates (s16)v. */
+void func_80107D7C(StgRec *r, s32 sel) {
+    s32 t;
+    s32 sv;
+    u16 v;
+    u8 *blk;
 
-    var_v1 = (u16)r->f362;
-    temp_s0 = (u8 *)r + 0x348; /* PS1-layout */
-    if (arg1 == 0) {
-        var_v1 = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
+    v = (u16)r->f362;
+    blk = (u8 *)r + 0x348; /* PS1-layout */
+    if (sel == 0) {
+        v = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
     } else {
-        temp_a1 = arg1 >> 0xC;
-        if (temp_a1 & 1) {
-            var_v1 = 0x10;
+        t = sel >> 0xC;
+        if (t & 1) {
+            v = 0x10;
         }
-        if (temp_a1 & 2) {
-            temp_v0 = (s16)var_v1;
-            var_v1 = -temp_v0;
+        if (t & 2) {
+            sv = (s16)v;
+            v = -sv;
         }
     }
-    *(s16 *)(temp_s0 + 0x18) = 0; /* PS1-layout */
-    *(s16 *)(temp_s0 + 0x1A) = var_v1; /* PS1-layout */
-    *(s16 *)(temp_s0 + 0x1C) = 0; /* PS1-layout */
+    *(s16 *)(blk + 0x18) = 0; /* PS1-layout */
+    *(s16 *)(blk + 0x1A) = v; /* PS1-layout */
+    *(s16 *)(blk + 0x1C) = 0; /* PS1-layout */
 }
 
 s32 func_80030254(u8 *, StgRec *);
@@ -614,36 +614,36 @@ void func_8010818C(StgRec *r) {
 
 /* func_80107700 (record); func_800322A8 (record, 3, rand () & 3); func_80107EEC (record, 1); func_80107ECC (record, 0); f46 = -0x10, f74 = 1; pos.y -= 0x50 and f20 = pos.y << 16; f08 advances; func_8001A050 (0x109, pos). */
 void func_80108228(StgRec *r) {
-    u16 temp_v0;
-    u8 temp_v1;
+    u16 new_y;
+    u8 next;
 
     func_80107700((StgRec *)r);
     func_800322A8(&r->f00, 3, rand() & 3);
     func_80107EEC(&r->f00, 1U);
     func_80107ECC(&r->f00, 0U);
-    temp_v1 = r->f08 + 1;
+    next = r->f08 + 1;
     r->f46 = -0x10;
     r->f74 = 1;
-    temp_v0 = r->pos.y - 0x50;
-    r->pos.y = temp_v0;
-    r->f20 = (u32) temp_v0 << 0x10;
-    r->f08 = temp_v1;
+    new_y = r->pos.y - 0x50;
+    r->pos.y = new_y;
+    r->f20 = (u32) new_y << 0x10;
+    r->f08 = next;
     func_8001A050(0x109, &r->pos);
 }
 
 s32 func_80048E6C(u8 *arg0);
-/* When pos.y (unsigned) is below func_80048E6C (record) - 0x7D0, func_80031824 (record). f46 -= 0x10. When func_801080B8 (record, &local) returns 0: func_80032488 (record). */
+/* When pos.y (unsigned) is below func_80048E6C (record) - 0x7D0, func_80031824 (record). f46 -= 0x10. When func_801080B8 (record, &lim_copy) returns 0 (low byte): func_80032488 (record). */
 void func_801082BC(StgRec *r) {
-    u32 sp10;
-    u32 temp_v0;
+    u32 lim_copy;
+    u32 lim;
 
-    temp_v0 = (s16) func_80048E6C((u8 *)r) - 0x7D0;
-    sp10 = temp_v0;
-    if ((u32) r->pos.y < temp_v0) {
+    lim = (s16) func_80048E6C((u8 *)r) - 0x7D0;
+    lim_copy = lim;
+    if ((u32) r->pos.y < lim) {
         func_80031824((u8 *)r);
     }
     r->f46 = (s16) (r->f46 - 0x10);
-    if (!(func_801080B8(r, &sp10) & 0xFF)) {
+    if (!(func_801080B8(r, &lim_copy) & 0xFF)) {
         func_80032488(r);
     }
 }
