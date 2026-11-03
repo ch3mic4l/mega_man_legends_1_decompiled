@@ -494,8 +494,8 @@ void func_80115C24(StgRec *owner) {
             pod->f46 = 0;
             pod->f44 = 0;
             pod->f1C = (u32)(s32)pod->pos.x << 16;
-            pod->f24 = (u32)(s32)pod->pos.z << 16;
             pod->f20 = (u32)(s32)pod->pos.y << 16;
+            pod->f24 = (u32)(s32)pod->pos.z << 16;
             ((StgMove *)pod)->pos2 = ((StgMove *)pod)->pos;
             ((StgMove *)pod)->fix2 = ((StgMove *)pod)->fix;
             ((StgMove *)pod)->rot2 = ((StgMove *)pod)->rot;
