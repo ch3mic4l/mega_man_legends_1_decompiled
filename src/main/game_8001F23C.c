@@ -578,7 +578,7 @@ extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addres
 /* Sets the halfword D_80098276 from Game_work byte +0x52 (D_800C1B62[0]): 0x8E for 0, 0x8F for 1 to 5, 0x90 for 6 and 7, 0x91 for any other
  * value. The argument is not read. */
 void func_8001FCE4(ObjHdr *h) {
-    s16 value;
+    s32 value;
 
     switch (D_800C1B62[0]) {
     case 0:
