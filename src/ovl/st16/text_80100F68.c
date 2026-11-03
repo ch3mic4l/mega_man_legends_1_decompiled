@@ -372,9 +372,10 @@ StgFx *func_80102CF4(s32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4);
 extern u32 D_8010E054; /* address of a StgFx */
 extern u32 D_8010E058; /* address of a StgFx */
 
-/* Eight-step sequence on state, timed by the halfword at +0x0C. Early steps turn r (f56, f54); steps 3 to 5 replace the pair of
- * StgFx effects kept in D_8010E054/D_8010E058 (func_80102CF4, the old pair's f08 = 2), and step 5 may call func_80017C30(0xB) (unless
- * D_800C1B62[0] is 7 and Sce_flag 0x21 is set). Step 6 moves r with func_8002FEA4, then drops the pair and puts r at a fixed position. */
+/* State machine for r: turns it (f56, f54), then a countdown at +0x0C times the StgFx pair in D_8010E054/D_8010E058, created by
+ * func_80102CF4 and replaced twice (old pair's f08 = 2); the last replacement calls func_80017C30(0xB) unless D_800C1B62[0] is 7 and
+ * Sce_flag 0x21 is set. Then r moves each call (pos, f58, func_8002FEA4); only when the countdown reaches 0 is the pair dropped
+ * (f08 = 2) and r put at a fixed position. */
 void func_80101804(StgRec *r) {
     switch (r->state) {
     case 0:
