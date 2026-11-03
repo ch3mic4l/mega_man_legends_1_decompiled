@@ -1151,7 +1151,7 @@ void func_80101DF4(u8 *h) {
 }
 
 void func_80032488(void *);
-void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 #ifdef NON_MATCHING
 s32 func_80102B50(StgRec *arg0);
 extern u32 D_80115900[];

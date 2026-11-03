@@ -10,9 +10,9 @@ void func_80051BAC(u8 *rec);
 extern u32 D_800D8F50[];
 
 /* Calls D_800D8F50[f08](rec), then func_80051BAC(rec). */
-void func_800D8804(StgHdlRec *arg0) {
-    PS1_FN(StgHdlFn, D_800D8F50[arg0->f08])(arg0);
-    func_80051BAC((u8 *)arg0);
+void func_800D8804(StgHdlRec *rec) {
+    PS1_FN(StgHdlFn, D_800D8F50[rec->f08])(rec);
+    func_80051BAC((u8 *)rec);
 }
 
 s32 func_8001A050(s32 id, StgPos *pos);

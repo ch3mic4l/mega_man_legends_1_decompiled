@@ -780,6 +780,9 @@ extern u8 D_800C1B62[], D_800C1B63[], D_800C1B65[], D_800C1B66[], D_800C1B68[], 
 extern u8 D_800C1B88[];
 extern s8 D_800C356D[];
 
+/* Restores the saved globals (D_800B5ED8.. and D_800B7AB0..) into Game_work and its neighbours,
+ * zeroing the two counters at +0x66/+0x67 when they are out of range, and resets the related
+ * state (D_800C3560 copy, D_800C3570 = 2, D_800C356D = 0). */
 void func_80065AA8(void) {
     D_800C1B20[0] = D_800B5ED8[0];
     D_800C1B24[0] = D_800B5EDC[0];
@@ -1054,10 +1057,10 @@ s32 func_80066714(ScreenWork *w) {
 }
 
 /* PS1-layout: fields at 0 (s16) and 4 (s32, then its low byte) of an unidentified record */
-s32 func_80066750(u8 *arg0) {
-    *(s16 *)arg0 = 0;
-    *(s32 *)(arg0 + 4) = 0;
-    arg0[4] = 0;
+s32 func_80066750(u8 *rec) {
+    *(s16 *)rec = 0;
+    *(s32 *)(rec + 4) = 0; /* PS1-layout */
+    rec[4] = 0; /* PS1-layout */
     return 1;
 }
 
@@ -1696,15 +1699,17 @@ extern u32 D_80098148[]; /* three words */
 extern u8 D_800B7AF0[];  /* the saved copy of the fifteen records */
 void func_800176A4(void *src, void *dst, s32 count); /* copies `count` 16-byte blocks (INCLUDE_ASM, docs/hard.md) */
 
-/* mainretry4: FUNCTIONAL, 75 differing lines, 372 bytes; see docs/hard-m7-mainretry4.md. */
-void func_80067E6C(s32 arg0) {
+/* mainretry4: FUNCTIONAL, 75 differing lines, 372 bytes; see docs/hard-m7-mainretry4.md.
+ * With restore 0, fills the fifteen 16-byte records D_800C1B94 (word, pair, zero) from the tables above; otherwise copies the fifteen records back
+ * from the saved copy D_800B7AF0. */
+void func_80067E6C(s32 restore) {
     typedef struct {u32 b, c;} Pair;
     PS1_LAYOUT(Pair, 8);
     s32 i;
 
     /* PS1-layout: each 16-byte record contains the b/c sub-record at +4. */
 
-    if (arg0 == 0) {
+    if (restore == 0) {
         for (i = 0; i < 9; i++) {
             Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
             D_800C1B94[i].a = D_8008FF64[i];

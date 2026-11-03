@@ -457,3 +457,9 @@ The pass keeps function, global and field symbols unchanged. Names below follow 
 | Source | Name / disposition | Kind | Evidence and scope |
 | --- | --- | --- | --- |
 | st1a `0x8010E9E4`, st09 `0x8010E7BC` | `Stg_ground_obj_init` (named by m7-stagerule1) | func, MATCHING | Set-up of a stage actor (`StgRec`) with the sub-record at +0x348: the hit points from byte +8 of the per-kind record `D_80098844[f02]` (times 16, into the life f6E and fB0 / fB2), pos.y on the ground (`func_80048E6C`), animation 5. Which actor it sets up is unknown. Locals `hit_points`, `ground_y`, `kind_rec`. st13 `func_8010F310` (same asm) is in a file lane6 changes and is left alone |
+
+### m7-retry3a r1 (lane6, 2026-11-03): names kept
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `main 0x8001B33C` | same | func | kept, FUNCTIONAL (m7-names16-r1fix2): starts every used one of the four 8-byte sound slots at `D_80098AF8` (by access number alone when the mode byte +2 is 0, else with the sequence number at +4); its siblings (`func_8001AEF0` and the other slot walkers) and the callees `func_80070114` / `_SsSndPlay_8007013c` are not named yet, so a name would be a guess. Locals `slots` (the `SepSlot` view of the table, as in its siblings) and `i` (slot index); the matching asm's sequence cursor runs past the table (`docs/hard-m7-retry3a.md`). |

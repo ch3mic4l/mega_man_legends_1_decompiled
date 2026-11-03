@@ -132,8 +132,8 @@ void func_80011C90(void) {
     u32 *row;
     s32 buf;
     u32 lim;
-    u8 *sp1;
-    u8 *sp0;
+    u8 *vsync_lim;
+    u8 *cur_buf;
 
     __main();
     if (D_80097864 == 0) {
@@ -141,12 +141,12 @@ void func_80011C90(void) {
     }
     Game_system_init();
     func_80012E10(0, func_800131FC);
-    sp1 = (u8 *)MEMMAP_PTR(SCRATCHPAD(1));
-    sp0 = (u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+    vsync_lim = (u8 *)MEMMAP_PTR(SCRATCHPAD(1));
+    cur_buf = (u8 *)MEMMAP_PTR(SCRATCHPAD(0));
     for (;;) {
         PC_HOOK(frame);
         /* wait until `scratchpad[1]` vsyncs have passed since the last frame */
-        lim = *sp1;
+        lim = *vsync_lim;
         do {
             PC_HOOK(idle, Frame_vsync_count[0] < lim);
         } while (Frame_vsync_count[0] < lim);
@@ -165,17 +165,17 @@ void func_80011C90(void) {
         }
         Pads_update();
         /* flip the buffer: the other display buffer and ordering tables are cleared and become current */
-        buf = *sp0 ^ 1;
+        buf = *cur_buf ^ 1;
         db = &D_800C0C48[buf];
-        *sp0 = buf;
+        *cur_buf = buf;
         D_80098934[0] = PS1_A(db);
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)) = PS1_A(D_800A4D40 + ((u32)buf << 12));
         ClearOTagR(db->ot, 8);
-        ClearOTagR(D_800A4D40 + (*sp0 << 12), 0x1000);
-        ClearOTagR(D_8009BF88 + (*sp0 << 9), 0x200);
-        ClearOTagR(D_8009AE48 + (*sp0 << 9), 0x200);
+        ClearOTagR(D_800A4D40 + (*cur_buf << 12), 0x1000);
+        ClearOTagR(D_8009BF88 + (*cur_buf << 9), 0x200);
+        ClearOTagR(D_8009AE48 + (*cur_buf << 9), 0x200);
         row = D_800806EC + D_80098864[0] * 2;
-        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = row[*sp0];
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = row[*cur_buf];
         func_80012C80();
         func_8001A110();
         Cd_supervise();
@@ -366,6 +366,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001246C);
 extern s32 D_800988D8;
 s32 func_8001246C(void);
 
+/* Opens the event 0xF0000010 (spec 0x1000, mode 0x1000, handler func_8001246C) in a critical section, keeps its handle in D_800988D8
+ * and enables it. func_80011C90 calls it once when D_80097864 is 0. */
 void func_80012938(void) {
     EnterCriticalSection();
     D_800988D8 = OpenEvent(0xF0000010, 0x1000, 0x1000, func_8001246C);
@@ -704,7 +706,8 @@ void func_80013420(void);
 /* m7-mainfix1: 9 differing lines, 52/64 B; independent assembly model
  * and mutant checks in src/pc/functest/main_task_controls.c. */
 /* Matching needs the D1 file-boundary decision for the Z tail after the cut window (docs/hard.md, func_800133D8). */
-void func_800133D8(s8 *arg0) {
+/* Clears the three record words D_80098AA8, D_80098AAC and D_80098AB0, then restarts the main task at func_80013420 (func_80012F78). The argument is not read. */
+void func_800133D8(s8 *unused) {
     *(s32 *)&D_80098AA8 = 0; /* PS1-layout: the record's first word */
     D_80098AAC = 0;
     D_80098AB0 = 0;
@@ -784,9 +787,9 @@ void func_80013420(void) {
  * sub-index (D_800C1B61) and puts -0x80 in D_800C1B92, then restarts the main task at func_800155A4. */
 /* m7-mainfix1: 10 differing lines, 100/100 B; independent assembly model
  * and mutant checks in src/pc/functest/main_task_controls.c. */
-void func_80013578(u8 *arg0) {
-    arg0[3] ^= 1;
-    if (arg0[3] != 0) {
+void func_80013578(u8 *task) {
+    task[3] ^= 1; /* PS1-layout */
+    if (task[3] != 0) { /* PS1-layout */
         Game_stage[0] = 1;
     } else {
         Game_stage[0] = 7;
@@ -846,41 +849,41 @@ void func_80013F60(u8 *arg0);
 /* The scene's fade-in/hold/fade-out object: step 0 waits for D_80098A72 to be 0, steps 1, 2 and 4 run the shared updates, step 3 counts
  * the hold timer (u16 at +4, 0x384 frames) down and moves on. The step is the byte at +1.
  * MATCHING (m7-farmperm3: the farm permuter's base score was 0, and the object's jump table is placed as the original's; make check proves the rodata). */
-void func_800136B8(u8 *arg0) {
+void func_800136B8(u8 *obj) {
     u32 timer;
 
-    switch ((s8)arg0[1]) {
+    switch ((s8)obj[1]) { /* PS1-layout */
     case 0:
         if (D_80098A72[0] != 0) {
             break;
         }
         func_80017C30(2);
-        arg0[1]++;
+        obj[1]++; /* PS1-layout */
         /* fall through */
     case 1:
         Moji_work_stop_all();
-        *(u16 *)(arg0 + 4) = 0x384; /* PS1-layout */
-        arg0[1]++;
+        *(u16 *)(obj + 4) = 0x384; /* PS1-layout */
+        obj[1]++; /* PS1-layout */
         Title_draw_backdrop();
         break;
     case 2:
         Title_draw_backdrop();
-        func_80013F60(arg0);
+        func_80013F60(obj);
         break;
     case 3:
         Title_draw_backdrop();
         func_80014394();
-        timer = *(u16 *)(arg0 + 4) - 1; /* PS1-layout */
-        *(u16 *)(arg0 + 4) = timer;
+        timer = *(u16 *)(obj + 4) - 1; /* PS1-layout */
+        *(u16 *)(obj + 4) = timer; /* PS1-layout */
         if ((timer << 16) == 0) {
-            arg0[1]++;
+            obj[1]++; /* PS1-layout */
             func_80017C30(10);
         }
         break;
     case 4:
         Moji_work_stop_all();
         Title_draw_backdrop();
-        func_80013F8C(arg0);
+        func_80013F8C(obj);
         break;
     }
 }
@@ -925,7 +928,7 @@ void func_80013890(u8* rec) {
 
 extern u8 D_800C1B10[]; /* Game_work, read here by byte offset (PS1-layout); [] keeps lui addressing (outside the gp window) */
 extern u16 D_800C0C26[], D_800C0C2A[];
-void func_8001456C(s32 arg0);
+void func_8001456C(s32 tab);
 #define GW_U8(o) (gw[o])
 #define GW_U16(o) (*(u16 *)(gw + (o)))
 

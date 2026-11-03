@@ -173,8 +173,8 @@ void func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage) {
 
 extern s8 Game_stage[];
 extern s32 D_80089F7C[], D_80089F80[], D_80089F84[], D_80089F88[], D_80089F8C[], D_80089F90[]; /* six words in the stage-5 and stage-6 set-up; extents unknown */
-void func_8003BD0C(u8 *arg0, s32 arg1);
-void func_8003BDC0(u8 *arg0, s32 arg1, u32 arg2);
+void func_8003BD0C(u8 *out, s32 tag);
+void func_8003BDC0(u8 *count, s32 tagA, u32 tagB);
 
 /* Stage 5 and 6 set-up: in stage 5 passes D_80089F7C to func_8003BD0C at Game_stage - 0x1C and D_80089F80 to func_8003BDC0 at Game_stage + 0x16 (mask 0x8FFF0000);
  * in stage 6 three words to func_8003BD0C at Game_stage - 0x28, - 0x24, - 0x20 and one to func_8003BDC0 at Game_stage + 0x17. Other stages: nothing. */
@@ -194,8 +194,8 @@ void func_8003BC44(void) {
 }
 
 /* Walks the records from 1 (the walk of func_8003B140; it stops at the first record whose address word is 0): the first record whose object's flag word
- * (the word at the stored address) has the high half `arg1` and whose halfword (+6) is 0 and for which func_8003B420 answers positive stores 0 at `arg0` and ends. */
-void func_8003BD0C(u8 *arg0, s32 arg1) {
+ * (the word at the stored address) has the high half `tag` and whose halfword (+6) is 0 and for which func_8003B420 answers positive stores 0 at `out` and ends. */
+void func_8003BD0C(u8 *out, s32 tag) {
     u32 n;
     s16 *p; /* PS1-layout: the cursor sits on the record's halfword d (+6); its node word (+8) follows it */
     u32 mask;
@@ -208,23 +208,23 @@ void func_8003BD0C(u8 *arg0, s32 arg1) {
         if (node == 0) {
             break;
         }
-        if ((*PS1_P(u32, node) & mask) == arg1 && *p == 0) {
+        if ((*PS1_P(u32, node) & mask) == tag && *p == 0) {
             if (func_8003B420(n) > 0) {
-                *(s32 *)arg0 = 0;
+                *(s32 *)out = 0;
                 break;
             }
         }
     }
 }
 
-/* Counts, at `arg0` (a byte, cleared first), the records from 1 on (up to the first whose address word is 0) whose object's flag word (the word at the stored
- * address) has the high half `arg1` or `arg2` and whose halfword (+6) is 0. */
-void func_8003BDC0(u8 *arg0, s32 arg1, u32 arg2) {
+/* Counts, at `count` (a byte, cleared first), the records from 1 on (up to the first whose address word is 0) whose object's flag word (the word at the stored
+ * address) has the high half `tagA` or `tagB` and whose halfword (+6) is 0. */
+void func_8003BDC0(u8 *count, s32 tagA, u32 tagB) {
     u32 n;
     s16 *p; /* PS1-layout: as in func_8003BD0C */
     u32 mask;
 
-    *arg0 = 0;
+    *count = 0;
     n = 1;
     mask = 0xFFFF0000;
     for (p = (s16 *)&((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[1].d; n < 0x800; n++, p += 6) {
@@ -235,8 +235,8 @@ void func_8003BDC0(u8 *arg0, s32 arg1, u32 arg2) {
             break;
         }
         hi = *PS1_P(u32, node) & mask;
-        if ((hi == arg1 || hi == arg2) && *p == 0) {
-            (*arg0)++;
+        if ((hi == tagA || hi == tagB) && *p == 0) {
+            (*count)++;
         }
     }
 }
