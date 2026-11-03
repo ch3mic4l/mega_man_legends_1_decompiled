@@ -1,7 +1,7 @@
 # Lane rules (the short sheet every coder and reviewer session reads)
 
 This sheet replaces reading `docs/team.md` and `docs/compiler.md` whole (user 2026-10-24: lower token use). `CLAUDE.md` is always loaded and still
-applies. Open the long docs only for the one section you need, and search them (`grep -n`) instead of reading them: `docs/naming.md` (300 KB),
+applies. Open the long docs only for the one section you need, and search them (`grep -n`) instead of reading them: `docs/naming.md` (450 KB),
 `docs/commands.md` (175 KB) and `docs/claims.md` (137 KB) are far too big to read.
 
 ## Coder rules
@@ -15,6 +15,8 @@ asks for come as an addendum at the end of your brief. Do them first. Never rese
 
 **Merge conflicts with master.** Resolve the routine ones yourself (user 2026-10-30); don't stop BLOCKED for them:
 - `docs/claims.md`, `docs/naming.md` and other row lists: keep **both** sides' rows.
+- `docs/naming.md` holds the rules and the `## Names` table only; a per-task naming section (`## m7-<task> r<N>`) goes at the end of
+  **`docs/naming-log.md`** (split 2026-11-03: a committed file must stay under 512 KiB).
   - `docs/claims.md` is one table: one line per row, exactly 3 cells (lane | scope | state), no blank or other line among the rows. Write an
     honest current state; the orchestrator writes the final state at merge. `python3 tools/claimslint.py` must pass (`make hygiene` and the
     pre-commit hook run it).
