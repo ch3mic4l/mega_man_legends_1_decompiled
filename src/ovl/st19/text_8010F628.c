@@ -377,14 +377,14 @@ void func_8010F628(StgRec *h) {
 
 /* Subtracts 1 from f0B; at 0 calls func_80031988(record) and returns. Otherwise subtracts 0x202020 from the word at +0x18 and adds 8
  * to the halfword at +0x24. */
-void func_8010F8B8(StgRec *arg0) {
-    arg0->f0B--;
-    if (arg0->f0B == 0) {
-        func_80031988((u8 *)arg0);
+void func_8010F8B8(StgRec *r) {
+    r->f0B--;
+    if (r->f0B == 0) {
+        func_80031988((u8 *)r);
         return;
     }
-    *(s32 *)((u8 *)arg0 + 0x18) += 0xFFDFDFE0; /* PS1-layout */
-    *(u16 *)((u8 *)arg0 + 0x24) += 8; /* PS1-layout */
+    *(s32 *)((u8 *)r + 0x18) += 0xFFDFDFE0; /* PS1-layout */
+    *(u16 *)((u8 *)r + 0x24) += 8; /* PS1-layout */
 }
 
 /* Switch on f09: above 1 it returns. At 0 it sets f09 = 1 and, by f0C (0, 1 or 2), sets f18 to 0x2E000080, 0x2E008000 or 0x2E008080 and
@@ -441,14 +441,14 @@ void func_8010FA00(StgRec *h) {
 
 /* When f09 is 0 calls func_80031988(record) and returns; otherwise subtracts 0x0A0A0A from the word at +0x18, adds f0C to the halfword
  * at +0x24 and subtracts 1 from f09. */
-void func_8010FA54(StgRec *arg0) {
-    if (arg0->f09 == 0) {
-        func_80031988((u8 *)arg0);
+void func_8010FA54(StgRec *r) {
+    if (r->f09 == 0) {
+        func_80031988((u8 *)r);
         return;
     }
-    *(s32 *)((u8 *)arg0 + 0x18) += 0xFFF5F5F6; /* PS1-layout */
-    *(u16 *)((u8 *)arg0 + 0x24) += arg0->f0C; /* PS1-layout */
-    arg0->f09--;
+    *(s32 *)((u8 *)r + 0x18) += 0xFFF5F5F6; /* PS1-layout */
+    *(u16 *)((u8 *)r + 0x24) += r->f0C; /* PS1-layout */
+    r->f09--;
 }
 
 extern u32 D_80118480[];
@@ -521,12 +521,12 @@ extern u8 D_8011835C[];
 
 /* Adds 1 to f0E when mask 0x01 of the scratchpad halfword at +0x2 is set; sets f08 = 2 when D_8011835C[f0C * 2] is at most
  * D_800C4C50. */
-void func_8010FBF4(StgRec *arg0) {
+void func_8010FBF4(StgRec *r) {
     if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 1) {
-        arg0->f0E = (u8) (arg0->f0E + 1);
+        r->f0E = (u8) (r->f0E + 1);
     }
-    if (D_8011835C[arg0->f0C * 2] <= D_800C4C50) {
-        arg0->f08 = 2;
+    if (D_8011835C[r->f0C * 2] <= D_800C4C50) {
+        r->f08 = 2;
     }
 }
 
@@ -534,13 +534,13 @@ void func_8010FCD4(StgRec *);
 
 /* Adds 1 to f0E when mask 0x01 of the scratchpad halfword at +0x2 is set, calls func_8010FCD4(record), and calls func_80031988(record)
  * when D_800C4C50 equals D_8011835C[f0C * 2 + 1]. */
-void func_8010FC58(StgRec *arg0) {
+void func_8010FC58(StgRec *r) {
     if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 1) {
-        arg0->f0E = (u8) (arg0->f0E + 1);
+        r->f0E = (u8) (r->f0E + 1);
     }
-    func_8010FCD4(arg0);
-    if (D_800C4C50 == D_8011835C[arg0->f0C * 2 + 1]) {
-        func_80031988((u8 *)arg0);
+    func_8010FCD4(r);
+    if (D_800C4C50 == D_8011835C[r->f0C * 2 + 1]) {
+        func_80031988((u8 *)r);
     }
 }
 
@@ -612,23 +612,23 @@ extern StgSpawnEnt D_801183C0[];
 /* Sets f08 = 1 and clears f09, state, f0B, f0D, f0E and f0F; with the entry D_801183C0[f0C] builds the matrix at +0x18 (RotMatrixYXZ from
  * the entry's halfwords f08, f0A, f0C, then ScaleMatrix by its f06 on all axes), copies its f00, f02, f04 to f38, sets f40 = 0x808080, and
  * calls func_8002F9C4(record, entry->f0E) with f02 = 0x16 (f02 is 0x1B afterwards). */
-void func_8010FEC4(StgRec *arg0) {
+void func_8010FEC4(StgRec *r) {
     VECTOR sc;
     SVECTOR rot;
     StgSpawnEnt *ent;
     MATRIX *mat;
     s32 scale;
 
-    arg0->f08 = 1;
-    arg0->f09 = 0;
-    arg0->state = 0;
-    arg0->f0B = 0;
-    arg0->f0D = 0;
-    arg0->f0E = 0;
-    arg0->f0F = 0;
-    ent = &D_801183C0[arg0->f0C];
+    r->f08 = 1;
+    r->f09 = 0;
+    r->state = 0;
+    r->f0B = 0;
+    r->f0D = 0;
+    r->f0E = 0;
+    r->f0F = 0;
+    ent = &D_801183C0[r->f0C];
     rot.vx = ent->f08;
-    mat = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
+    mat = (MATRIX *)((u8 *)r + 0x18); /* PS1-layout */
     rot.vy = ent->f0A;
     rot.vz = ent->f0C;
     RotMatrixYXZ(&rot, mat);
@@ -637,31 +637,31 @@ void func_8010FEC4(StgRec *arg0) {
     sc.vz = scale;
     sc.vx = scale;
     ScaleMatrix(mat, &sc);
-    arg0->f38.x = ent->f00;
-    arg0->f38.y = ent->f02;
-    arg0->f38.z = ent->f04;
-    arg0->f40 = 0x808080;
-    arg0->f02 = 0x16;
-    func_8002F9C4((u8 *)arg0, ent->f0E);
-    arg0->f02 = 0x1B;
+    r->f38.x = ent->f00;
+    r->f38.y = ent->f02;
+    r->f38.z = ent->f04;
+    r->f40 = 0x808080;
+    r->f02 = 0x16;
+    func_8002F9C4((u8 *)r, ent->f0E);
+    r->f02 = 0x1B;
 }
 
 extern u16 D_80118370[];
 
 /* When the low byte of D_80118370[f0C] is at most D_800C4C50: sets f08 = 2 and ORs 6 into f00. */
-void func_8010FFB0(StgRec *arg0) {
-    if ((u8)D_80118370[arg0->f0C] <= D_800C4C50) {
-        arg0->f08 = 2;
-        arg0->f00 = arg0->f00 | 6;
+void func_8010FFB0(StgRec *r) {
+    if ((u8)D_80118370[r->f0C] <= D_800C4C50) {
+        r->f08 = 2;
+        r->f00 = r->f00 | 6;
     }
 }
 
 extern u8 D_80118371[];
 
 /* Calls func_80031988(record) when D_800C4C50 equals D_80118371[f0C * 2]. */
-void func_8010FFF8(StgRec *arg0) {
-    if (D_800C4C50 == D_80118371[arg0->f0C * 2]) {
-        func_80031988((u8 *)arg0);
+void func_8010FFF8(StgRec *r) {
+    if (D_800C4C50 == D_80118371[r->f0C * 2]) {
+        func_80031988((u8 *)r);
     }
 }
 
@@ -685,23 +685,23 @@ extern u8 D_801184B8[];
 /* When f0F (signed byte) is 1: every 8th value of f09 (mask 0x07 clear) takes a record from func_80031618 and, if it got one, fills it
  * (kind 3, f2/f3/f0C/f0F from this record's f02/f03/f0C/f0F, f0D = 1, f0E = 0x40, f1C and f20 from D_801184B0/D_801184B4 minus
  * rand() & 0x7F, f1E from D_801184B2, f14 = 0x3D48000E, f18 = 0x2E808080, f22 = 0x40, f23 = 0, f24 from D_801184B8). Then f09 += 1. */
-void func_801100AC(StgRec *arg0) {
+void func_801100AC(StgRec *r) {
     StgFx *fx;
     s8 i; /* narrow index: s32 changes 4 differing lines and shrinks the function from 340 to 336 bytes (the original sign-extends the byte) */
 
-    if (*(s8 *)&arg0->f0F == 1) {
-        if (!(arg0->f09 & 7)) {
+    if (*(s8 *)&r->f0F == 1) {
+        if (!(r->f09 & 7)) {
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 /* f0C and f03 are read again below, not cached: caching either changes 4-8 lines and shrinks the function from 340 to 336 bytes */
-                i = arg0->f0C + arg0->f03 * 2;
+                i = r->f0C + r->f03 * 2;
                 fx->kind = 3;
-                fx->f2 = arg0->f02;
-                fx->f3 = arg0->f03;
-                fx->f0C = arg0->f0C;
+                fx->f2 = r->f02;
+                fx->f3 = r->f03;
+                fx->f0C = r->f0C;
                 fx->f0D = 1;
                 fx->f0E = 0x40;
-                fx->f0F = arg0->f0F;
+                fx->f0F = r->f0F;
                 fx->f1C = D_801184B0[i * 8] - (rand() & 0x7F);
                 fx->f20 = D_801184B4[i * 8] - (rand() & 0x7F);
                 fx->f1E = D_801184B2[i * 8];
@@ -712,7 +712,7 @@ void func_801100AC(StgRec *arg0) {
                 fx->f24 = (s8)D_801184B8[i * 16]; /* the cast stays: without it 2 lines differ and the function shrinks from 340 to 332 bytes */
             }
         }
-        arg0->f09++;
+        r->f09++;
     }
 }
 
@@ -759,8 +759,8 @@ void func_80110380(StgRec *h) {
 extern u32 D_80118510[];
 
 /* Calls the function that D_80118510 holds at index f04, with the record. */
-void func_801103A0(StgRec *arg0) {
-    PS1_FN(StgFn, D_80118510[arg0->f04])(arg0);
+void func_801103A0(StgRec *r) {
+    PS1_FN(StgFn, D_80118510[r->f04])(r);
 }
 
 void Cd_enqueue_4_id(u32);
@@ -803,22 +803,22 @@ extern u32 D_80118DA8[];
  * D_80098A72 is 0, Cd_enqueue_4_id(0x20000019), f05 += 1. 3: when func_8001D878() is nonzero: func_8001F1DC(), D_800BC7F0 and fA4 set to the
  * addresses of D_801185BC and D_80118DA8, f05, f06, f07 cleared, state &= 3, f04 += 1. After the switch in every case: state |= 1 when
  * func_8001DE84() is nonzero, then func_8001EC0C() and func_8001F070(). */
-void func_801103DC(StgRec *arg0) {
+void func_801103DC(StgRec *r) {
     u8 *player = D_800B51B0;
 
-    switch (arg0->f05) {
+    switch (r->f05) {
     case 0:
         func_8002EE90(0x7E, 0x80);
         func_8001B314();
         func_8001E6C0(0, 0, 0);
-        arg0->state = 0x80;
-        *(u32 *)&arg0->f0C = 0; /* PS1-layout */
-        arg0->f0B = 0;
+        r->state = 0x80;
+        *(u32 *)&r->f0C = 0; /* PS1-layout */
+        r->f0B = 0;
         D_800BC7F0 = PS1_A(&D_8011856C);
-        ((StgHdlRec *)arg0)->fA4 = PS1_A(&D_80118D98);
+        ((StgHdlRec *)r)->fA4 = PS1_A(&D_80118D98);
         func_8001EAE8(&D_80118544[0]);
         func_8001EAE8(&D_80118544[0x14]);
-        arg0->f05++;
+        r->f05++;
         break;
     case 1:
         if (func_80042238(player) != 0) {
@@ -839,30 +839,30 @@ void func_801103DC(StgRec *arg0) {
             D_800B526D |= 0x10;
             player[0] &= 0xFD;
             func_80111C08(0);
-            arg0->f05++;
+            r->f05++;
         }
         break;
     case 2:
         if (D_80098A72 == 0) {
             Cd_enqueue_4_id(0x20000019);
-            arg0->f05++;
+            r->f05++;
         }
         break;
     case 3:
         if (func_8001D878() != 0) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(&D_801185BC);
-            ((StgHdlRec *)arg0)->fA4 = PS1_A(&D_80118DA8);
-            arg0->f05 = 0;
-            arg0->f06 = 0;
-            arg0->f07 = 0;
-            arg0->state &= 3;
-            arg0->f04++;
+            ((StgHdlRec *)r)->fA4 = PS1_A(&D_80118DA8);
+            r->f05 = 0;
+            r->f06 = 0;
+            r->f07 = 0;
+            r->state &= 3;
+            r->f04++;
         }
         break;
     }
     if (func_8001DE84() != 0) {
-        arg0->state |= 1;
+        r->state |= 1;
     }
     func_8001EC0C();
     func_8001F070();
