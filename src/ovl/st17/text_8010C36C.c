@@ -4157,7 +4157,7 @@ void Stg_anim_start(StgRec *h) {
     ((StgAnim *)h)->f08 = 1;
 }
 
-void Stg_anim_palette_step(StgAnim *);
+void Stg_anim_palette_step(StgRec *);
 /* Increments f0D; when f0C < (s8)f0D, calls func_801146A8 and, when it returns nonzero,
  * func_800319F4. Always then calls Stg_anim_palette_step. */
 void func_8011444C(StgRec *arg0) {
@@ -4167,7 +4167,7 @@ void func_8011444C(StgRec *arg0) {
             func_800319F4((u8 *)arg0);
         }
     }
-    Stg_anim_palette_step((StgAnim *)arg0);
+    Stg_anim_palette_step(arg0);
 }
 
 extern u16 D_8011C4E4[];
@@ -4178,34 +4178,40 @@ extern u16 D_8011C4E8[];
  * halfword of the slot's area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at the address
  * in +0x14 is blended toward the one at the address in +0x18: each 5-bit channel moves by ticks_shown of entry_ticks, and the result is stored with bit 15 set. With the flag clear
  * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (func_800176DC), only when the tick ticks_shown is 0. */
-void Stg_anim_palette_step(StgAnim *anim) {
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with the colour built by two stores to one halfword (red and green with bit 15, then blue ORed in) where the original makes one sh: an intermediate store, a device the shared-frame-slot ruling does not excuse (devsweep2 r2 review P2; the one-store forms tried leave 19-23 lines differing); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 234147bea is the equivalence proof (no functest). */
+void Stg_anim_palette_step(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st08:Stg_anim_palette_step, st0b:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
-    s32 pad[4];
-    s32 first_word = D_8011C4E4[anim->script_id * 3];
-    s32 blend = D_8011C4E8[anim->script_id * 3];
-    s32 word_count = D_8011C4E6[anim->script_id * 3];
-    if (blend != 0) {
-        s32 i;
+    s32 pad[4]; /* the original keeps 16 unused bytes of frame */
+    s32 i;
+    s32 first_word;
+    s32 red;
+    s32 green;
+    s32 blue;
+    s32 word_count;
+    s32 prev_color;
+    s32 next_color;
+
+    first_word = D_8011C4E4[((StgAnim *)rec)->script_id * 3];
+    word_count = D_8011C4E6[((StgAnim *)rec)->script_id * 3];
+    if (D_8011C4E8[((StgAnim *)rec)->script_id * 3] != 0) {
         for (i = 0; i < word_count; i++) {
-            s32 ticks = anim->ticks_shown; /* NEEDED: read again below; ticks_shown cached in one local of its own type is 39 differing lines, 500 -> 496 B (formlint) */
-            s32 prev_color = PS1_P(u16, anim->prev_image)[i];
-            s32 next_color = PS1_P(u16, anim->cur_image)[i];
-            s32 red = prev_color & 0x1F;
-            s32 green = (prev_color & 0x3E0) >> 5;
-            s32 blue = (prev_color & 0x7C00) >> 10;
-            s32 total = anim->entry_ticks;
-            red += (((next_color & 0x1F) - red) * ticks) / total;
-            green += ((((next_color & 0x3E0) >> 5) - green) * ticks) / total;
-            blue += ((((next_color & 0x7C00) >> 10) - blue) * ticks) / total;
-            /* channels shifted as u32: an interpolated channel can be negative */
-            *(u16 *)(D_800AD168 + (first_word + i) * 2) = red | ((s32)((u32)green << 5) | ~0x7FFF) | ((u32)blue << 10);
+            prev_color = PS1_P(u16, ((StgAnim *)rec)->prev_image)[i];
+            next_color = PS1_P(u16, ((StgAnim *)rec)->cur_image)[i];
+            red = (prev_color & 0x1F) + ((next_color & 0x1F) - (prev_color & 0x1F)) * ((StgAnim *)rec)->ticks_shown / ((StgAnim *)rec)->entry_ticks;
+            green = ((prev_color & 0x3E0) >> 5) + (((next_color & 0x3E0) >> 5) - ((prev_color & 0x3E0) >> 5)) * ((StgAnim *)rec)->ticks_shown / ((StgAnim *)rec)->entry_ticks;
+            blue = ((prev_color & 0x7C00) >> 10) + (((next_color & 0x7C00) >> 10) - ((prev_color & 0x7C00) >> 10)) * ((StgAnim *)rec)->ticks_shown / ((StgAnim *)rec)->entry_ticks;
+            /* matching form: the original makes one final halfword store; the colour is built by two stores to the same halfword (red and green with bit 15, then blue) */
+            ((u16 *)D_800AD168)[first_word + i] = red | ((s32)((u32)green << 5) | ~0x7FFF);
+            ((u16 *)D_800AD168)[first_word + i] = ((u16 *)D_800AD168)[first_word + i] | (s32)((u32)blue << 10);
         }
-        return;
-    }
-    if (anim->ticks_shown == 0) {
-        func_800176DC(PS1_P(u8, anim->prev_image), D_800AD168 + first_word * 2, word_count / 16);
+    } else if (((StgAnim *)rec)->ticks_shown == 0) {
+        func_800176DC(PS1_P(u16, ((StgAnim *)rec)->prev_image), (u16 *)D_800AD168 + first_word, word_count / 16);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", Stg_anim_palette_step);
+#endif
 
 /* Saves cur_image to prev_image and reads the signed control byte at +3 of the entry. When it is -1
  * and entry_ticks equals ticks_shown, returns -1 at once; when it is below -1, sets entry to script
