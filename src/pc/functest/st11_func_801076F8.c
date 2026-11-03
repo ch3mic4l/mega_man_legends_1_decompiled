@@ -75,7 +75,8 @@ static void sound(s16 id, void *pos) {
 void functest_st11_func_801076F8(void) {
     static const s8 modes[] = {-1, 0, 1, 2, 3};
     static const s8 difficulties[] = {-1, 2, 3, 127};
-    static const s32 vectors[2][3] = {{-4095, 2047, -33}, {1, -1, 0}};
+    static const s32 vectors[3][3] = {{-4095, 2047, -33}, {1, -1, 0},
+        {2147483647, (-2147483647 - 1), 0x12345678}};
     u8 saved[SIZE]; s8 saved_mode = D_800B56B8, saved_difficulty = D_800B56B7;
     StgRec *r = (StgRec *)(ps1ram + REC);
     unsigned mode, difficulty, v, edge, i, axis, width, shift;
@@ -84,11 +85,12 @@ void functest_st11_func_801076F8(void) {
     ft_hook_RotMatrixYXZ = rotate; ft_hook_ScaleMatrix = scale;
     ft_hook_ApplyMatrix = apply; ft_hook_func_8001A050 = sound;
     for (special = 0; special < 2; special++) for (mode = 0; mode < 5; mode++)
-    for (difficulty = 0; difficulty < 4; difficulty++) for (v = 0; v < 2; v++) for (edge = 0; edge < 2; edge++) {
+    for (difficulty = 0; difficulty < 4; difficulty++) for (v = 0; v < 3; v++) for (edge = 0; edge < 2; edge++) {
         for (i = 0; i < SIZE; i++) expected[i] = (u8)(i * 17u + v);
         expected[3] = special ? 0xc0 : 0x80; expected[8] = 255; expected[13] = (u8)-7;
         w16(expected + 0x64, 0xffff); w16(expected + 0x66, 32764);
-        w32(expected + 0x1c, 0x01234567); w32(expected + 0x20, 0xfedcba98);
+        w32(expected + 0x1c, edge ? 0x7ffffff0 : 0x01234567);
+        w32(expected + 0x20, edge ? 0x80000010 : 0xfedcba98);
         w32(expected + 0x24, 0x0000ffff);
         memcpy(r, expected, SIZE); memcpy(vector_out, vectors[v], sizeof(vector_out));
         D_800B56B8 = modes[mode]; D_800B56B7 = difficulties[difficulty];

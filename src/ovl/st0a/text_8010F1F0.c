@@ -2113,8 +2113,6 @@ void func_80113888(StgRec *rec, s32 mode);
 void Stg_near_obj_register(StgRec *obj);
 
 /* The set-up of a shot (the same function as st05's Stg_shot_init, with a different store order): aim from the player's heading or the shot's own, spread by a random amount, velocity from the unit vector. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a store order (the table address after the two clears) that only fixes the register allocation (D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
 void func_801131C4(StgRec *r) {
     SVECTOR rot;
     VECTOR vec;
@@ -2123,7 +2121,6 @@ void func_801131C4(StgRec *r) {
     s32 y;
     s32 z;
 
-    /* matching form: this store order (the table address after the two clears) fixes the register allocation and the load order of the first lines */
     r->fC4 = 0;
     *(s32 *)((u8 *)r + 0xC8) = 0; /* PS1-layout */
     r->f78 = PS1_A(D_80116560);
@@ -2159,7 +2156,6 @@ void func_801131C4(StgRec *r) {
     }
     mtx = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
     RotMatrixYXZ(&rot, mtx);
-    /* Matching form: the scale vector is stored y, z, x (x, y, z order changes three store instructions). */
     vec.vy = 0x1000;
     vec.vz = 0x1000;
     vec.vx = 0x1000;
@@ -2168,23 +2164,25 @@ void func_801131C4(StgRec *r) {
     rot.vy = 0;
     rot.vz = -0x1000;
     ApplyMatrix(mtx, &rot, &vec);
+    /* Unsigned products retain the PS1 word result before the logical shift. */
     if (!(r->f03 & 0x40) && *(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x507) >= 3 /* PS1-layout */) {
-        r->f44 = (u32)(vec.vx * 0xF) >> 1;
-        r->f46 = (u32)(vec.vy * 0xF) >> 1;
-        r->f48 = (u32)(vec.vz * 0xF) >> 1;
+        r->f44 = ((u32)vec.vx * 0xF) >> 1; /* NEEDED: cached vx: 14 differing lines, 1032 -> 1012 B. */
+        r->f46 = ((u32)vec.vy * 0xF) >> 1; /* NEEDED: cached vy: 24 differing lines, 1032 -> 1004 B. */
+        r->f48 = ((u32)vec.vz * 0xF) >> 1; /* NEEDED: cached vz: 24 differing lines, 1032 -> 1008 B. */
     } else {
-        r->f44 = (u32)(vec.vx * 0x19) >> 2;
-        r->f46 = (u32)(vec.vy * 0x19) >> 2;
-        r->f48 = (u32)(vec.vz * 0x19) >> 2;
+        r->f44 = ((u32)vec.vx * 0x19) >> 2;
+        r->f46 = ((u32)vec.vy * 0x19) >> 2;
+        r->f48 = ((u32)vec.vz * 0x19) >> 2;
     }
     r->f4C = 0;
     r->f4E = 0;
     r->f50 = 0;
     r->f7C = 0;
+    /* Fixed-point position advances wrap at one PS1 word. */
     if (r->f03 & 0x40) {
-        r->f1C += r->f44 * 0x1C0;
-        r->f20 += r->f46 * 0x1C0;
-        r->f24 += r->f48 * 0x1C0;
+        r->f1C = (u32)r->f1C + r->f44 * 0x1C0;
+        r->f20 = (u32)r->f20 + r->f46 * 0x1C0;
+        r->f24 = (u32)r->f24 + r->f48 * 0x1C0;
     }
     x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
     y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
@@ -2207,9 +2205,6 @@ void func_801131C4(StgRec *r) {
     Stg_near_obj_register(r);
     func_8001A050(0x120, &r->pos);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_801131C4);
-#endif
 /* If func_80037694(r, 0) != 0 or f7C != 0: func_800318D8(r) if f03 & 0x40 else func_80031930(r),
  * then func_80113888(r, 1) and return. Otherwise copies f1C, f20, f24, f28 to f34, +0x38, +0x3C,
  * f40 and the position to +0x2C. Then, if the old f0B (u8, decremented either way) is nonzero:
