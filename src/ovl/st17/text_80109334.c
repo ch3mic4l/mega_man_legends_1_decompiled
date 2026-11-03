@@ -734,7 +734,8 @@ void func_8010B68C(StgRec *);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
 /* Looks for the first of the eight 8-byte entries of D_80122AC8 whose low 24 bits are nonzero; that hit is taken off f6E, the hit
- * sound (0xA0) is requested and f15E set to 0x7FFF; an f6E of 0 or less then calls func_8010B68C. Nothing is done while f09 is 3. */
+ * sound (0xA0) is requested and f15E set to 0x7FFF; an f6E of 0 or less then calls func_8010B68C. Nothing is done while f09 is 3.
+ * Called by func_8010A6D0 each step; the object is unknown, so the name stays. */
 void func_8010A7E4(StgRec *obj) {
     s32 i;
     u32 hit;

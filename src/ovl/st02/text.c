@@ -531,8 +531,9 @@ void func_80100A28(StgHdlRec *h) {
 
 u8 * func_80104448(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 
-/* Scene step of the st02 handler: on its first frame (f10 == 0) it enters mode 1, clears D_800BBCC0, sets flag bit 1 of the f2C record and clears
- * it on the f30 record, resets the five D_8010A5xx counters, starts the 0x40/0x80 effect and places two 0x18-byte records at fixed positions. */
+/* Scene step of an st02 handler; acts only on its first frame (f10 == 0): func_801002C8(1), D_800BBCC0[0] = 0, mask 0x02 set in the
+ * first byte of the f2C record and cleared in the f30 one, D_8010A5E4..F4 set (1, 0x20 x3, 2), the actors of pool mask 0x40 killed
+ * (func_8002EE90(0x40, 0x80)) and func_80104448 called for two fixed positions (0x18, 0, 0x1E, -3, 1). Caller and object unknown. */
 void func_80100B6C(StgHdlRec *scene) {
     s16 spawn_pos[3];
     u8 *obj_a;
