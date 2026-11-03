@@ -575,29 +575,31 @@ void func_8001FCA4(ObjHdr *h) {
 
 extern s16 D_80098276;
 extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addressed through $gp */
+/* Sets the halfword D_80098276 from Game_work byte +0x52 (D_800C1B62[0]): 0x8E for 0, 0x8F for 1 to 5, 0x90 for 6 and 7, 0x91 for any other
+ * value. The argument is not read. */
 void func_8001FCE4(ObjHdr *h) {
-    s16 var_v0;
+    s16 value;
 
     switch (D_800C1B62[0]) {
     case 0:
-        var_v0 = 0x8E;
+        value = 0x8E;
         break;
     case 1:
     case 2:
     case 3:
     case 4:
     case 5:
-        var_v0 = 0x8F;
+        value = 0x8F;
         break;
     case 6:
     case 7:
-        var_v0 = 0x90;
+        value = 0x90;
         break;
     default:
-        var_v0 = 0x91;
+        value = 0x91;
         break;
     }
-    D_80098276 = var_v0;
+    D_80098276 = value;
 }
 
 extern s16 D_8009827C, D_8009827E;
