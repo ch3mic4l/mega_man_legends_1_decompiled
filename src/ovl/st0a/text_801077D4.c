@@ -458,14 +458,14 @@ void func_80107C14(StgRec *r) {
 }
 
 /* Writes the halfwords at +0x360, +0x362 and +0x364 (block at +0x348, offsets 0x18, 0x1A and 0x1C) as 0, v and 0. v starts as f362; with arg1 = 0 it is ((rand () * the halfword at scratchpad +2) & 0xF) - 8) * 4; otherwise t = arg1 >> 12: mask 1 sets v = 0x10, then mask 2 negates v. */
-void func_80107D7C(StgRec *arg0, s32 arg1) {
+void func_80107D7C(StgRec *r, s32 arg1) {
     s32 temp_a1;
     s32 temp_v0;
     u16 var_v1;
     u8 *temp_s0;
 
-    var_v1 = (u16)arg0->f362;
-    temp_s0 = (u8 *)arg0 + 0x348; /* PS1-layout */
+    var_v1 = (u16)r->f362;
+    temp_s0 = (u8 *)r + 0x348; /* PS1-layout */
     if (arg1 == 0) {
         var_v1 = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
     } else {
@@ -560,16 +560,16 @@ s32 func_80107F14(StgRec *r) {
 }
 
 /* When arg1 is nonzero: f0C counts up; once (s8) f0C reaches 0x3D, f0C = 0, f08 = 8 and f66 = (f56 + (rand () & 0x3F) + 0x7D0) & 0xFFF. */
-void func_80108044(StgRec *arg0, s32 arg1) {
+void func_80108044(StgRec *rec, s32 arg1) {
     s32 r;
 
     if (arg1 != 0) {
-        arg0->f0C++;
-        if ((s8)arg0->f0C >= 0x3D) {
-            arg0->f0C = 0;
+        rec->f0C++;
+        if ((s8)rec->f0C >= 0x3D) {
+            rec->f0C = 0;
             r = (rand() & 0x3F) + 0x7D0;
-            arg0->f08 = 8;
-            arg0->f66 = (arg0->f56 + r) & 0xFFF;
+            rec->f08 = 8;
+            rec->f66 = (rec->f56 + r) & 0xFFF;
         }
     }
 }
@@ -577,13 +577,13 @@ void func_80108044(StgRec *arg0, s32 arg1) {
 s32 func_80048DAC(StgPos *);
 s32 func_8004B414(u8 *);
 /* func_8002FEA4 (record, f44, f46, 0); when func_80048DAC (pos) is nonzero: func_80031824 (record), returns 1. Otherwise *arg1 = func_8004B414 (record), returns 0. */
-s32 func_801080B8(StgRec *arg0, u32 *arg1) {
-    func_8002FEA4(&arg0->f00, (s32) arg0->f44, (s32) arg0->f46, 0);
-    if (func_80048DAC(&arg0->pos) != 0) {
-        func_80031824(&arg0->f00);
+s32 func_801080B8(StgRec *r, u32 *arg1) {
+    func_8002FEA4(&r->f00, (s32) r->f44, (s32) r->f46, 0);
+    if (func_80048DAC(&r->pos) != 0) {
+        func_80031824(&r->f00);
         return 1;
     }
-    *arg1 = func_8004B414((u8 *) arg0);
+    *arg1 = func_8004B414((u8 *) r);
     return 0;
 }
 
@@ -797,7 +797,7 @@ extern u16 D_800C1B6E;
 extern s16 D_800C1B6C;
 void func_80108BDC(void *, s32, s32);
 /* count = 3 when D_800C1B6E / 4 >= D_800C1B6C, else 2 when D_800C1B6E / 2 >= D_800C1B6C, else 1 when (D_800C1B6E / 4) * 3 >= D_800C1B6C, else 0. For each i below count: n = the byte at arg1 + 4 + i >> 3; func_80108BDC (arg1, i, j) for each j below n; then that byte counts up while below 0x40. */
-void func_8010866C(StgRec *arg0, s32 *arg1) {
+void func_8010866C(StgRec *r, s32 *arg1) {
     s32 m;
     s32 q;
     u8 i; /* matching: byte-sized i, j and n, separately from count (widening i/j changes 45 listing lines and the size, widening n four); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
