@@ -60,3 +60,43 @@ examined (st06 `text_80106618.c`, `text_801142A8.c`, `text_80117290.c`; st08 `te
 `text_80107898.c`, `text_801106C4.c`, `text_80112D00.c`; st1e `text.c`, `text_80102AFC.c`; plus the never-touch files st06
 `text_80107B94.c`, st08 `text_80102498.c` (`func_8010386C`, `func_80105F1C`) and st09 `text_801059D4.c` (`func_801088B0`,
 `func_80109C94`)).
+
+## r1fix pool (2026-11-03): no plain ASM left, all FUNCTIONALs logged
+
+The r1fix pool (st14 `text_80108290.c`, st1d `text.c`, `text_8010A570.c`, st0a `text.c`, st08 `text_80102498.c`, `text.c`, st1a
+`text_80103CB8.c`, `text_80105278.c`, `text_8012B97C.c`, st09 `text_80115014.c`, `text_801059D4.c`, st0f `text.c`, st19
+`text_8010F628.c`, st06 `text_8010D2E8.c`, `text_8011146C.c`, `text_80105D20.c`, `text_80103438.c`, st1c `text.c`, st16 `text.c`)
+holds **no plain `INCLUDE_ASM` function**: `tools/progress.py --units` shows asm 0 in every one of these files. Its 49
+`INCLUDE_ASM` lines are the `#else` of FUNCTIONAL bodies. No other lane changes these files (checked against `master...` farmhits,
+decomp, lane3, lane4, lane6). The functions r1 did not cover were measured with `tools/diff.py --nonmatching` (lines; generated:target
+bytes when they differ). Each is logged as a dead end in the files named, so none was retried:
+
+| unit | function | now | logged in | outcome |
+| --- | --- | --- | --- | --- |
+| st14 | `func_8010BCD8` | 1 | stagerule1 F496, stageasm45/51 | D7 single-use held pointer |
+| st14 | `func_8010C39C` | 8, 124:128 | stagefam1 (128 B family), stageasm33/55 | unchanged; family searched |
+| st14 | `func_8010B840` | 5 | stagerule1 F472, stageasm55 | D7 byte pointer across the mode-handler call |
+| st14 | `func_8010A02C`, `func_801087E0`, `Stg_actor_variant_init`, `Stg_actor_reaction_begin` | MATCH with D7 | stagerule1 F298, devsweep2, stageasm45/49/52 | D7 (devicelint demotions) |
+| st14 | `Stg_actor_init` | 24, 292:300 | stagefam1, stageasm45/49/52, families10 | far off; functest body |
+| st1d | `Stg_actor_reaction_begin` | MATCH with D7 | stageasm18/39/45 | D7 |
+| st1d | `func_8010E278` | 5 | stagerule1 F298 | D7 single use; permuter gain only via a junk `new_var` |
+| st1d | `func_8010D27C` | 9 | stagefam8, stageasm42 | sub-record pointer with one use (D7) |
+| st1d | `func_8010CF78` | 9, 260:268 | sw29, sweep91, stagesingle4 | needs a local array only to shape the frame |
+| st1d | `func_8010253C` | 13, 228:216 | devsweep2, stageasm42 | D7 |
+| st1d | `func_80101DFC`, `func_80102864`, `func_80102B54`, `func_80100920` | 14, 13, 47, 117 | sw29, stageasm7/23/42, stagesingle4 | far off |
+| st1a | `func_8012C1C0` | 17 | stageasm42/52, sweep70-76, farmhits7 | four searches, best 120, no legal match |
+| st1a | `func_8010693C`, `func_80105DD8` | 11, 13 | devsweep2, farmhits25 | MATCH only with the `~2` mask parked (D4); see the r1 question |
+| st1a | `func_8010441C`, `func_80103CB8`, `func_80103ECC`, `func_801066A0` | 27, 21, 46, 40 | sw29, swfixst1b, stageasm42, stagesingle4 | far off |
+| st0a | `Stg_entry_setup` | 6, 360:360 | stagerule1 F354 (r2 finding 2), stageasm16 | the target reads the 0x50 table word after the 0x48 store; plain C hoists it above the 0x4C store; only the early-address local closes it (question below) |
+| st09 | `func_801088B0` | 6 | stagerule1 F730 (r2 finding 5a) | 24 store orders, no device-free match |
+| st09 | `func_80109C94` | MATCH with device | devsweep2 | pointer to a local kept only for a saved register (D7) |
+| st08 | `func_8010386C` | MATCH with D7 | devsweep2 | D7 |
+| st08 | `func_80105F1C` | 2, 416:420 | its FUNCTIONAL comment | early single-field read |
+
+### Question: F354 `Stg_entry_setup`, the same form is MATCHING in st17 and st1d
+
+The four F354 copies are one asm. In st17 and st1d, `Stg_entry_setup` is MATCHING with `u32 *extra = &table[D_800C1B61[0]];` taken
+before the 0x48 store and read at the 0x50 store. stagerule1 r2 (finding 2, `186de5df4`) demoted st0a and st11 to FUNCTIONAL for
+that early address. `tools/devicelint.py --tree src/ovl/st1d src/ovl/st17` does not flag the st17 and st1d copies. So the family
+is split between the two tiers on the same form. Either st0a and st11 go back to MATCHING with the st17 body, or st17 and st1d are
+demoted (and devicelint learns the pattern). This round leaves all four as they are.
