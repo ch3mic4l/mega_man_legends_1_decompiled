@@ -1,8 +1,8 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of symbols, record offsets and colour words derived by hand from the asm. */
-/* Equivalence test of the (FUNCTIONAL since m7-dwaudit2, was MATCHING) `func_801134F4` of the st03 overlay (src/ovl/st03/text_80111524.c; the C symbol of the PC build is st03__func_801134F4; m7-card-t9zm): the palette step
+/* Equivalence test of the (MATCHING again since m7-stagerule1) `Stg_anim_palette_step` of the st03 overlay (src/ovl/st03/text_80111524.c; the C symbol of the PC build is st03__Stg_anim_palette_step; m7-card-t9zm): the palette step
  * of an animation slot (the slot record R: f03 the script number, fC the ticks of the entry, fD the ticks shown, f14 and f18 the addresses of two arrays of 15-bit colour words). The table
  * D_8011C758 has three halfwords per script number: S (the first word of the image-word table D_800AD168 to write), N (how many words) and M (the mode). The expectation comes from the original
- * asm (func_801134F4.s of the matching build's split), read instruction by instruction, in this order:
+ * asm (Stg_anim_palette_step.s of the matching build's split), read instruction by instruction, in this order:
  *
  *   - S, M and N are loaded (lhu) from D_8011C758, D_8011C75C and D_8011C75A at the index f03 * 6 bytes; M != 0 (the whole halfword) selects the blend;
  *   - the blend (only when N != 0, a do-while after a test): for i = 0 .. N - 1 (signed compare) **every iteration loads** fD (lb), f14 and f18 (lw) and fC (lb) **again**, so a word written
@@ -20,13 +20,14 @@
 #include "common.h"
 #include "memmap.h"
 #include "ovl/stgrec.h"
+#include "ovl/stganim.h"
 #include "ps1ptr.h"
 #include "runtime.h"
 
 #include <stdio.h>
 #include <string.h>
 
-void st03__func_801134F4(StgRec *arg0);
+void st03__Stg_anim_palette_step(StgAnim *arg0);
 
 #define TABLE 0x0011C758u /* D_8011C758: per script number S, N, M (6 bytes each); D_8011C75A = N, D_8011C75C = M */
 #define IMG 0x000AD168u   /* D_800AD168: the image-word table */
@@ -201,7 +202,7 @@ static int diff_report(const char *what, const u8 *got, const u8 *exp) {
 
     for (k = 0; k < PS1_RAM_SIZE; k++) {
         if (got[k] != exp[k]) {
-            fprintf(stderr, "func_801134F4(%s): RAM byte 0x%X: got 0x%02X want 0x%02X\n", what, (unsigned)k, got[k], exp[k]);
+            fprintf(stderr, "Stg_anim_palette_step(%s): RAM byte 0x%X: got 0x%02X want 0x%02X\n", what, (unsigned)k, got[k], exp[k]);
             return 1;
         }
     }
@@ -246,7 +247,7 @@ static void set_over(u8 *img, u32 r, int kind, u8 f03, u32 len, u32 ticks) {
 
 static void run_c(u32 r) {
     memcpy(ps1ram, base, PS1_RAM_SIZE);
-    st03__func_801134F4((StgRec *)(ps1ram + r));
+    st03__Stg_anim_palette_step((StgAnim *)(ps1ram + r));
 }
 
 /* one case: the C against the model with flaw `flaw` */
@@ -258,7 +259,7 @@ static int one_case(const char *what, u32 r, Flaw flaw, int report) {
     model(want, r, flaw);
     ok = memcmp(ps1ram, want, PS1_RAM_SIZE) == 0;
     if (report && !ok) {
-        fprintf(stderr, "func_801134F4(%s)\n", what);
+        fprintf(stderr, "Stg_anim_palette_step(%s)\n", what);
         diff_report(what, ps1ram, want);
     }
     return ok;
@@ -276,7 +277,7 @@ static void reject_flaws(u32 r) {
     }
 }
 
-void functest_st03_func_801134F4(void) {
+void functest_st03_Stg_anim_palette_step(void) {
     static u8 saved[PS1_RAM_SIZE];
     u32 k, j;
     int cases = 0;
@@ -303,7 +304,7 @@ void functest_st03_func_801134F4(void) {
         }
         ok = memcmp(ps1ram, want, PS1_RAM_SIZE) == 0;
         if (!ok) {
-            fprintf(stderr, "func_801134F4 row \"%s\"\n", w->name);
+            fprintf(stderr, "Stg_anim_palette_step row \"%s\"\n", w->name);
             diff_report(w->name, ps1ram, want);
         }
         FT_CHECK(ok);
@@ -330,7 +331,7 @@ void functest_st03_func_801134F4(void) {
             memcpy(want + IMG + 2 * (0x100 + 2 * k), base + SRC, 32 * blocks);
             ok = memcmp(ps1ram, want, PS1_RAM_SIZE) == 0;
             if (!ok) {
-                fprintf(stderr, "func_801134F4 copy N = %u\n", (unsigned)ns[k]);
+                fprintf(stderr, "Stg_anim_palette_step copy N = %u\n", (unsigned)ns[k]);
                 diff_report("copy", ps1ram, want);
             }
             FT_CHECK(ok);
@@ -421,7 +422,7 @@ void functest_st03_func_801134F4(void) {
     }
     for (k = F_NONE + 1; k < F_NFLAW; k++) {
         if (rejected[k] == 0) {
-            fprintf(stderr, "func_801134F4: flawed model %u (%s) was never rejected\n", (unsigned)k, FLAW_NAME[k]);
+            fprintf(stderr, "Stg_anim_palette_step: flawed model %u (%s) was never rejected\n", (unsigned)k, FLAW_NAME[k]);
         }
         FT_CHECK(rejected[k] > 0);
     }

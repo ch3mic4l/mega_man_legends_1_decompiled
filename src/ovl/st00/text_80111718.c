@@ -392,26 +392,18 @@ void func_80111810(StgRec *);
 /* The reset of a stage-object record at the start of a stage: byte 0 = 1, bytes 0x1C and 0x1D = -1, the word +0x14 = the entry D_800C1B61 (a signed
  * byte) of the table the current stage's slot of D_8011C898 addresses, +0x18 = 0, the two flag bytes D_801224EC = -1 and D_801224ED = 0xFF, the scenario
  * flag of the stage's opening cleared (stages 0: 0x630, 9 and 14: 0x610, 19: 0x620, 20: 0x609, 26: 0x605, 29: 0x604; the others none), byte +8 = 1, and then the
- * state handler func_80111810. MATCHING (m7-swfix16): the jump table, the blocker the FUNCTIONAL comment recorded, is this object's .rodata since
- * m7-ovljtbl. Each case calls func_8001DCD0 itself (cc1 joins the calls; the original's cases 9 and 14 keep their own branch), where the FUNCTIONAL
- * form set a local and called once after the switch. The three -1 bytes are stored from one local (`none`), which keeps the original's register
- * holding -1 apart from the 0xFF of D_801224ED. Measured in place with tools/diff.py func_80111718: the 0xFF constants in place of `none`, 43
- * differing lines, 244 vs 248 B; an s8 view and *(s8 *)D_801224EC = -1, 4 lines (that store moves above the record's word stores); D_801224EC[0] = -1,
- * 16 lines. Equivalence test (kept): src/pc/functest/st00_func_80111718.c. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with the constant -1 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+ * state handler func_80111810. MATCHING again since m7-stagerule1 (F301), with the body of its MATCHING st09 sibling func_801178B4: the three -1 bytes
+ * are stored through s8 views, which keeps them apart from the 0xFF of D_801224ED without the parked `none` local (devicelint D4) of the older
+ * form. Each case calls func_8001DCD0 itself (the original's cases 9 and 14 keep their own branch). Equivalence test (kept):
+ * src/pc/functest/st00_func_80111718.c. */
 void func_80111718(StgRec *obj) {
-    /* PS1-layout: bytes 0x1C and 0x1D, the words at 0x14 and 0x18 of the record */
-    u8 *bytes = (u8 *)obj;
-    u32 *words = (u32 *)obj;
-    s32 none = -1; /* one register for the three -1 stores (the constants written at each store: see above) */
-
+    /* PS1-layout: the word at 0x18 and the bytes 0x1C and 0x1D of the record; the -1 stores are s8 so that they stay apart from the 0xFF below */
     obj->f00 = 1;
-    bytes[0x1D] = none; /* PS1-layout */
-    bytes[0x1C] = none; /* PS1-layout */
-    words[5] = PS1_P(u32, D_8011C898[Game_stage[0]])[D_800C1B61[0]];
-    words[6] = 0;
-    D_801224EC[0] = none;
+    *((s8 *)obj + 0x1D) = -1;
+    *((s8 *)obj + 0x1C) = -1;
+    *(u32 *)&obj->pos = PS1_P(u32, D_8011C898[Game_stage[0]])[D_800C1B61[0]];
+    *(u32 *)((u8 *)obj + 0x18) = 0; /* PS1-layout: the word 0x18..0x1B */
+    *(s8 *)D_801224EC = -1;
     D_801224ED[0] = 0xFF;
     switch (Game_stage[0]) {
     case 0:
@@ -439,9 +431,6 @@ void func_80111718(StgRec *obj) {
     obj->f08 = 1;
     func_80111810(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80111718);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80111810.c). A match attempt (a short one, by the user's ruling

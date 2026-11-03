@@ -1,4 +1,4 @@
-/* DATA-OK: fixture offsets and limits; model adapted from st0a_func_8010B710. */
+/* DATA-OK: fixture offsets and limits; model adapted from st0a_Stg_step_angle_away. */
 #include "functest.h"
 
 #include "common.h"

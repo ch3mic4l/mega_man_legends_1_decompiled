@@ -1128,35 +1128,24 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010C8A0", func_8010E0D8);
 
 /* Steps movement and two countdowns, snapping the record position at the turn gates.
  * Calls movement, player-front and animation helpers; updates heading and state.
- * The actor's game identity is unknown. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Independent assembly model: src/pc/functest/st05_func_8010E244.c; the redundant reload branch still prevents MATCHING. */
+ * The actor's game identity is unknown. MATCHING since m7-stagerule1 (F62): the first gate when the tail's f1A (StgRec f362) is 0, the
+ * second when it is not; equivalence test (kept): src/pc/functest/st05_func_8010E244.c. */
 void func_8010E244(StgRec *rec) {
     StgSubTail *tail;
 
     tail = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout: the tail of the record from +0x348 */
-    if (rec->f362 == 0) {
-        if ((rec->f35C == 0) && (rec->f360 == rec->f366)) {
-            rec->f56 = rec->f352;
-            rec->pos = rec->f354;
-            goto snap;
-        }
-        /* codegen: the original reloads f362 through the tail pointer (+0x1A, same halfword as rec->f362, so this is always true here); rec->f362 compiles
-         * differently, and StgSubTail has no f1A field */
-        if (*(s16 *)((u8 *)tail + 0x1A) == 0) { /* PS1-layout */
-            goto step;
-        }
+    if (tail->f1A == 0 && rec->f35C == 0 && rec->f360 == rec->f366) { /* f1A is read again by the second gate: the first gate fails on any of its three tests */
+        rec->f56 = rec->f352;
+        rec->pos = rec->f354;
+    } else if (tail->f1A != 0 && tail->f14 == 0 && tail->f18 == 1) {
+        rec->f56 = (tail->fA + 0x800) & 0xFFF;
+        rec->pos = *(StgPos *)((u8 *)tail + 0xC); /* PS1-layout */
+    } else {
+        goto step;
     }
-    if (tail->f14 == 0) {
-        if (tail->f18 == 1) {
-            rec->f56 = (tail->fA + 0x800) & 0xFFF;
-            rec->pos = *(StgPos *)((u8 *)tail + 0xC); /* PS1-layout */
-snap:
-            rec->f1C = (s32)((u32)(s32)rec->pos.x << 16);
-            rec->f20 = (u32)(s32)rec->pos.y << 16; /* the position's y, between x and z */
-            rec->f24 = (u32)(s32)rec->pos.z << 16;
-        }
-    }
+    rec->f1C = (s32)((u32)(s32)rec->pos.x << 16);
+    rec->f20 = (u32)(s32)rec->pos.y << 16; /* the position's y, between x and z */
+    rec->f24 = (u32)(s32)rec->pos.z << 16;
 step:
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
     tail->f18--;
@@ -1168,16 +1157,13 @@ step:
         tail->f8--;
         if (tail->f8 == 0) {
             rec->state = 1;
-        } else if (Stg_player_in_front_box(rec, 0x40, 0x64) & 0xFF) {
+        } else if (Stg_player_in_front_box(rec, 0x40, 0x64)) {
             rec->fAC = func_8010FCC8(rec->f02);
             tail->f8 = 0x3C;
             rec->state = 6;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010C8A0", func_8010E244);
-#endif
 
 /* Stg_turn_step: heading step of a stage record, a mode handler the overlay's handler table calls with the record (obj). turn is the shortest signed turn
  * func_80031D5C returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero

@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are a record offset and angle limits read from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8010B710(rec, target, cur)` and `func_8010B768(rec, target, cur)` of the st0a overlay (src/ovl/st0a/text_80108794.c; the C symbols of the
- * PC build are st0a__func_8010B710 and st0a__func_8010B768). Both store one halfword at rec + 0x328 and touch nothing else. The asm of func_8010B710: d = |(s16)target - (s16)cur|;
- * if d < 0x21 the halfword is target; else it is cur - 0x20 when cur < target (signed 16-bit compare), cur + 0x20 otherwise; func_8010B768 is the mirror (cur + 0x20 when cur < target,
+/* Equivalence test (MATCHING again since m7-stagerule1) of `Stg_step_angle_away(rec, target, cur)` and `Stg_step_angle_toward(rec, target, cur)` of the st0a overlay (src/ovl/st0a/text_80108794.c; the C symbols of the
+ * PC build are st0a__Stg_step_angle_away and st0a__Stg_step_angle_toward). Both store one halfword at rec + 0x328 and touch nothing else. The asm of Stg_step_angle_away: d = |(s16)target - (s16)cur|;
+ * if d < 0x21 the halfword is target; else it is cur - 0x20 when cur < target (signed 16-bit compare), cur + 0x20 otherwise; Stg_step_angle_toward is the mirror (cur + 0x20 when cur < target,
  * cur - 0x20 otherwise). The expectation is that model over the whole of ps1ram (the record region is noise first, so every store is seen; the rest of RAM and the scratchpad must be
  * unchanged). Model-only controls (each must differ from the asm model on at least three cases): the limit 0x20 and 0x22, the direction flipped, the sign of the step flipped, the
  * step 0x1F, the store of cur in the near case, the store of target in the far case, a word store. */
@@ -17,15 +17,15 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0a__func_8010B710(u8 *rec, s16 target, s16 cur);
-void st0a__func_8010B768(u8 *rec, s16 target, s16 cur);
+void st0a__Stg_step_angle_away(u8 *rec, s16 target, s16 cur);
+void st0a__Stg_step_angle_toward(u8 *rec, s16 target, s16 cur);
 
 #define REC 0x001F0000u
 #define F328 0x328u
 #define NFLAW 8
 #define NCASE 4000
 
-/* which = 0: func_8010B710, 1: func_8010B768; flaw 0 = the asm */
+/* which = 0: Stg_step_angle_away, 1: Stg_step_angle_toward; flaw 0 = the asm */
 static void model(u8 *ram, int which, s16 target, s16 cur, int flaw) {
     s32 d = (s32)target - (s32)cur;
     s32 lim = 0x21, step = 0x20;
@@ -68,7 +68,7 @@ static void model(u8 *ram, int which, s16 target, s16 cur, int flaw) {
     memcpy(ram + REC + F328, &h, 2);
 }
 
-void functest_st0a_func_8010B710(void) {
+void functest_st0a_Stg_step_angle_away(void) {
     u8 *saved = malloc(PS1_RAM_SIZE), *exp = malloc(PS1_RAM_SIZE), *fl = malloc(PS1_RAM_SIZE);
     u8 saved_scr[PS1_SCRATCH_SIZE];
     u32 s = 0x10B710u;
@@ -119,9 +119,9 @@ void functest_st0a_func_8010B710(void) {
             }
             memcpy(ps1ram, fl, PS1_RAM_SIZE);
             if (w == 0) {
-                st0a__func_8010B710(ps1ram + REC, target, cur);
+                st0a__Stg_step_angle_away(ps1ram + REC, target, cur);
             } else {
-                st0a__func_8010B768(ps1ram + REC, target, cur);
+                st0a__Stg_step_angle_toward(ps1ram + REC, target, cur);
             }
             FT_CHECK(memcmp(ps1ram, exp, PS1_RAM_SIZE) == 0);
             FT_CHECK(memcmp(g_scratch, saved_scr, PS1_SCRATCH_SIZE) == 0);
@@ -130,7 +130,7 @@ void functest_st0a_func_8010B710(void) {
     }
     for (w = 0; w < 2; w++) {
         for (f = 1; f <= NFLAW; f++) {
-            FT_CHECK(diff[w][f] >= 3 || (w == 1 && f == 1)); /* func_8010B768 steps toward target: at d == 0x20 cur +- 0x20 is target, so the limit 0x20 is an equivalent variant there */
+            FT_CHECK(diff[w][f] >= 3 || (w == 1 && f == 1)); /* Stg_step_angle_toward steps toward target: at d == 0x20 cur +- 0x20 is target, so the limit 0x20 is an equivalent variant there */
         }
     }
     memcpy(ps1ram, saved, PS1_RAM_SIZE);

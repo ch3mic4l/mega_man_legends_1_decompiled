@@ -506,7 +506,7 @@ typedef struct {
 PS1_LAYOUT(StgBytes64, 3);
 
 /* The tail of the record as the handlers that address it from +0x348 see it (PS1-layout: offsets from 0x348 in the comments; the same bytes as
- * StgRec's f350, f352, f35C, f35E, f360 and f366, which the compiler reaches through the sub pointer already in a register). */
+ * StgRec's f350, f352, f35C, f35E, f360, f362 and f366, which the compiler reaches through the sub pointer already in a register). */
 typedef struct {
     u8 pad0[0x8];
     s16 f8;         /* 0x08 (StgRec f350) */
@@ -516,7 +516,8 @@ typedef struct {
     s16 f14;        /* 0x14 (StgRec f35C) */
     s16 f16;        /* 0x16 (StgRec f35E) */
     s16 f18;        /* 0x18 (StgRec f360) */
-    u8 pad1A[0x4];
+    s16 f1A;        /* 0x1A (StgRec f362) */
+    u8 pad1C[0x2];
     u16 f1E;        /* 0x1E (StgRec f366) */
 } StgSubTail;
 STATIC_ASSERT(sizeof(StgSubTail) == 0x20, stgsubtail_size);
@@ -719,6 +720,23 @@ PS1_LAYOUT(StgMotionArr, 0x2C);
 STATIC_ASSERT(STG_OFF(StgMotionArr, pos) == 0x14, stgmotionarr_pos);
 STATIC_ASSERT(STG_OFF(StgMotionArr, fix) == 0x1C, stgmotionarr_fix);
 #endif
+/* The effect dispatcher's tail at actor +0x348. The effect call consumes both
+ * words at +0x14, including the second word at actor +0x360. */
+typedef struct {
+    struct { u16 flags, random; s16 f4, f6; } control; /* 0x00 */
+    s16 f350;                                      /* 0x08 */
+    u16 countdown;                                 /* 0x0a */
+    StgPos shadow;                                 /* 0x0c */
+    u32 effect_words[2];                           /* 0x14 */
+    u8 pad1c[0x1a];
+    s16 timer;                                     /* 0x36 */
+} StgEffectStepTail;
+PS1_LAYOUT(StgEffectStepTail, 0x38);
+STATIC_ASSERT(STG_OFF(StgEffectStepTail, control.random) == 2, effectstep_random);
+STATIC_ASSERT(STG_OFF(StgEffectStepTail, countdown) == 0xa, effectstep_countdown);
+STATIC_ASSERT(STG_OFF(StgEffectStepTail, shadow) == 0xc, effectstep_shadow);
+STATIC_ASSERT(STG_OFF(StgEffectStepTail, effect_words) == 0x14, effectstep_words);
+STATIC_ASSERT(STG_OFF(StgEffectStepTail, timer) == 0x36, effectstep_timer);
 
 /* The two bytes `state` (0x0A) and f0B of a StgRec as one halfword, for the handlers that clear both with one store (PS1-layout view over
  * the head of the record). */

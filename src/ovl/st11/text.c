@@ -68,15 +68,14 @@ extern u8 D_80109824[];
 extern u32 D_801098E4[];
 extern u8 D_8010984C[];
 void func_80100284(void);
-/* Draw set-up of the title entry D_800C1B61 selects (st17's copy of the family in the st0f..st1e overlays; the form is the one in st1e:func_8010011C without the x byte pointer): the entry's
- * rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list;
- * D_800B55FE is set to 1; then the spawn list (func_8002EA50), the block and record (func_800371A0), func_8005DC10(0) and the controller's next step func_80100284 follow.
- * The same function as st17's Stg_entry_setup (identical asm: tools/families.py). */
+/* Copies the selected entry's rectangle and table words to scratchpad 0x40..0x53,
+ * enables player entry, then starts its spawn list, block, record and controller.
+ * FUNCTIONAL: reads the extra table word at its scratchpad 0x50 store. */
+#ifdef NON_MATCHING
 void func_8010011C(void) {
     s32 off;
     s32 x, y, w, h;
     s32 entry;
-    u32 *extra;
 
     func_80022FD4(PS1_P(u32, D_80109768[D_800C1B61[0]]));
     off = D_800C1B61[0] * 8;
@@ -93,15 +92,17 @@ void func_8010011C(void) {
     off = STAGE_RECT_WORD(off);
     D_800B55FE[0] = 1;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
-    extra = &D_80109820[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_80109820[D_800C1B61[0]];
     func_8002EA50(PS1_P(u8, D_801097BC[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
     func_800371A0((u8 *)&D_8010984C[D_801098E4[entry] * 8], &D_80109824[entry * 40]);
     func_8005DC10(0);
     func_80100284();
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_8010011C);
+#endif
 
 /* Calls func_8001DEE4(), then func_8001E4C4(&D_80109BB4, &D_80109BBC[D_800C1B62[0]]), and sets the
  * word D_800989FC to 0. */
@@ -282,45 +283,45 @@ void func_8002C8CC(u8 *, s32, s32, s32);
 #ifdef NON_MATCHING
 s32 func_8010139C(StgRec *arg0);
 extern u32 D_80109C28[];
-/* Stg_actor_effect_step (proposed): saves the actor transform, dispatches its state, and advances animation
- * and timers. Mask 0x02 enables collision; mask 0x01 enables its effect. */
+/* Saves the actor transform before its state handler runs each frame.
+ * Advances animation, timers and collision, then draws the enabled effect
+ * from a shadow position lowered by 0x28. The two effect words are callee state. */
 void func_801007CC(u8 *object) {
     StgRec *actor = (StgRec *)object;
-    u16 random;
-    u8 *actor_bytes = (u8 *)actor;
+    StgEffectStepTail *tail = (StgEffectStepTail *)((u8 *)actor + 0x348); /* PS1-layout */
     actor->fAD = (u8)actor->fAC;
-    memcpy(actor_bytes + 0x2c /* PS1-layout */, actor_bytes + 0x14, 8); /* PS1-layout */
-    memcpy(actor_bytes + 0x34 /* PS1-layout */, actor_bytes + 0x1c, 16); /* PS1-layout */
-    memcpy(actor_bytes + 0x5c /* PS1-layout */, actor_bytes + 0x54, 8); /* PS1-layout */
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
     actor->f15E = 0x4210;
-    random = rand();
-    memcpy(actor_bytes + 0x34a, &random, 2); /* PS1-layout */
-    if ((actor->sub.flags & 0x104) == 0x104)
+    tail->control.random = rand();
+    if ((tail->control.flags & 0x104) == 0x104)
         func_8010139C(actor);
     PS1_FN(StgFn, D_80109C28[actor->f09])(actor);
-    if (actor->sub.flags & 1) {
-        if (actor->f09 < 3 || actor->f09 == 4)
+    if (tail->control.flags & 1) {
+        switch (actor->f09) {
+        case 0: case 1: case 2: case 4:
             actor->f09 = 4;
-        actor->state = 0;
-        actor->f0B = 0;
-        actor->sub.flags &= 0xfffe;
+        }
+        ((StgStateHw *)actor)->state_f0B = 0;
+        tail->control.flags &= 0xfffe;
     }
-    if ((u16)actor->f37E == 0 && (u32)actor->f80 > 0x800000 && !(actor->f06 & 0x80))
-        func_80031824(actor_bytes);
-    if ((s16)actor->f352 != 0)
-        actor->f352--;
-    if ((u16)actor->f37E != 0)
-        actor->f37E = (u16)actor->f37E - 1;
+    if ((u16)tail->timer == 0 && (u32)actor->f80 > 0x800000 && !(actor->f06 & 0x80))
+        func_80031824((u8 *)actor);
+    if ((s16)tail->countdown != 0)
+        tail->countdown--;
+    if ((u16)tail->timer != 0)
+        tail->timer = (u16)tail->timer - 1;
     if (actor->fAD != (u8)actor->fAC)
-        func_800322A8(actor_bytes, (u8)actor->fAC, 0);
+        func_800322A8((u8 *)actor, (u8)actor->fAC, 0);
     else
         func_80032488(actor);
     if (actor->f00 & 2)
-        func_8002C8CC(actor_bytes, 0x30, 0x200, 0);
-    if ((actor->f00 & 1) && (actor->sub.flags & 2)) {
-        actor->f354 = actor->pos;
-        actor->f354.y = (u16)actor->f354.y - 0x28;
-        func_800341BC((u8 *)&actor->f354, 0x28, 0, 0x8000, actor->f01, actor_bytes + 0x35c /* PS1-layout */, 0x04000000, 0x800000, 0x80);
+        func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
+    if ((actor->f00 & 1) && (tail->control.flags & 2)) {
+        tail->shadow = actor->pos;
+        tail->shadow.y = (u16)tail->shadow.y - 0x28;
+        func_800341BC((u8 *)&tail->shadow, 0x28, 0, 0x8000, actor->f01, (u8 *)tail->effect_words, 0x04000000, 0x800000, 0x80);
     }
 }
 #else

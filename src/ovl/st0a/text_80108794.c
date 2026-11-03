@@ -773,12 +773,17 @@ typedef struct {
     u16 f40;        /* 0x328 */
     u16 f42;        /* 0x32A */
     u16 f44;        /* 0x32C */
-    u8 pad46[4];
+    u16 countdown;  /* 0x32E */
+    s8 sound_timer; /* 0x330 */
+    s8 side_sound_timer; /* 0x331 */
     u8 f4A;         /* 0x332 */
     u8 f4B;         /* 0x333 */
     u8 f4C;         /* 0x334 */
 } StgSub2E8;
 PS1_LAYOUT(StgSub2E8, 0x50);
+STATIC_ASSERT(STG_OFF(StgSub2E8, countdown) == 0x46, stgsub2e8_countdown);
+STATIC_ASSERT(STG_OFF(StgSub2E8, sound_timer) == 0x48, stgsub2e8_sound_timer);
+STATIC_ASSERT(STG_OFF(StgSub2E8, side_sound_timer) == 0x49, stgsub2e8_side_sound_timer);
 
 void func_80109664(u8 *h) { /* the type D_80116194 is called as */
     StgRec *arg0 = (StgRec *)h;
@@ -1165,35 +1170,31 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010A02C);
 /* While f32E is nonzero: counts the byte f330 down (at 0 calls func_8001A050 with sound id 0xDB and pos, and reloads 0x30), moves by f44 along the
  * heading f56 + 0x800 (func_8002FFC4), puts pos.y on the ground (func_80048E6C) unless func_8004B414 returns 0x3000 bits, and decrements f32E.
  * When f32E is 0 it sets f09 to 1 and clears f336 and +0x33B. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: device-free form is 200 B against 212 B and 13 lines off (the target keeps rec+0x2E8 in s1, which only an address held in a pointer local across the calls reproduces: a D7 device); covered by functest st0a_func_8010A350. The PS1 build is INCLUDE_ASM. */
-void func_8010A350(StgRec *rec) {
-    s16 ang;
+void Stg_timed_retreat_step(StgRec *rec) {
+    StgSub2E8 *sub = (StgSub2E8 *)((u8 *)rec + 0x2E8); /* PS1-layout */
+    s32 height;
 
-    if (*(s16 *)&rec->f32E != 0) {
-        s8 timer = *(s8 *)&rec->f330;
+    if ((s16)sub->countdown != 0) { /* NEEDED: unsigned test changes 1 listing line; 212 B. Countdown wraps 16 bits. */
+        s8 timer = sub->sound_timer; /* NEEDED: widening changes 13 listing lines, 212 -> 204 B. */
         if (timer == 0) {
             func_8001A050(0xDB, &rec->pos);
-            *(s8 *)&rec->f330 = 0x30;
+            sub->sound_timer = 0x30;
         } else {
-            *(s8 *)&rec->f330 = timer - 1;
+            sub->sound_timer = timer - 1;
         }
         func_8002FFC4((s16 *)&rec->pos, (s32 *)&((StgMove *)rec)->fix, rec->f56 + 0x800, rec->f44, 0, 0);
         if (!(func_8004B414((u8 *)rec) & 0x3000)) {
-            ang = func_80048E6C((u8 *)rec);
-            rec->pos.y = ang;
-            rec->f20 = (u32)(s32)ang << 0x10;
+            height = func_80048E6C((u8 *)rec);
+            rec->pos.y = height;
+            rec->f20 = (u32)(s32)height << 0x10;
         }
-        *(u16 *)&rec->f32E = *(u16 *)&rec->f32E - 1;
+        sub->countdown--;
         return;
     }
     rec->f09 = 1;
     *(u8 *)&rec->f336 = 0;
     *((u8 *)rec + 0x33B) = 0; /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010A350);
-#endif
 
 
 /* Clears the byte at f330, then switches on state. 0: when the countdown byte s->f4B (at
@@ -1678,98 +1679,87 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010B444);
 
 #ifdef NON_MATCHING
 s16 func_80030D30(s16 *, s16 *, s16, s16, s16);
-void func_8010B710(StgRec *, s16, s16);
-void func_8010B768(StgRec *, s16, s16);
+void Stg_step_angle_away(StgRec *, s16, s16);
+void Stg_step_angle_toward(StgRec *, s16, s16);
 void func_8010B7C0(StgRec *, s16, s16);
 void func_8010B804(StgRec *, s16, s16);
 /* Turn the stored pitch toward its target in steps of 0x20. When the watched
  * word changes, recalculate the target from the player position and speed;
  * retain the watched word for the next update. */
-void func_8010B548(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u32 previous = r->sub.flags | ((u32)r->sub.f2 << 16) | ((u32)r->sub.cnt << 24);
+void func_8010B548(StgRec *actor) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    u32 previous;
     s16 target, current;
-    if (previous == (u32)r->f80) {
-        if ((s16)r->f368 != (s16)r->f328) {
-            target = r->f368 & 0xfff;
-            current = r->f328 & 0xfff;
+    memcpy(&previous, &actor->sub, sizeof(previous));
+    if (previous == (u32)actor->f80) {
+        if ((s16)actor->f368 != (s16)actor->f328) {
+            target = actor->f368 & 0xfff;
+            current = actor->f328 & 0xfff;
             if (target < 0x800) {
-                if (current >= 0x800 && current < 0xfff) func_8010B710(r, target, current);
-                else func_8010B768(r, target, current);
+                if (current >= 0x800 && current < 0xfff) Stg_step_angle_away(actor, target, current);
+                else Stg_step_angle_toward(actor, target, current);
             }
             if (target >= 0x800 && target < 0xfff) {
-                if (current < 0x800) func_8010B710(r, target, current);
-                else func_8010B768(r, target, current);
+                if (current < 0x800) Stg_step_angle_away(actor, target, current);
+                else Stg_step_angle_toward(actor, target, current);
             }
         }
     } else {
-        s16 from[3], to[3];
-        pl->fC4 = pl->pos;
-        current = r->f328 & 0xfff;
-        from[0] = r->f180[3].vx; from[1] = r->f180[3].vy; from[2] = r->f180[3].vz;
-        to[0] = pl->fC4.x; to[1] = pl->fC4.y; to[2] = pl->fC4.z;
-        target = func_80030D30(from, to, r->f366, 0, 0xac) & 0xfff;
-        r->f368 = target;
-        r->f328 = target;
+        s16 from[4], to[4];
+        player->fC4 = player->pos;
+        current = actor->f328 & 0xfff;
+        memcpy(from, &actor->f180[3], sizeof(from));
+        memcpy(to, &player->fC4, sizeof(to));
+        target = func_80030D30(from, to, actor->f366, 0, 0xac) & 0xfff;
+        actor->f368 = target;
+        actor->f328 = target;
         if (current < 0x800) {
-            if (target >= 0x800 && target < 0xfff) func_8010B7C0(r, current, target);
-            else func_8010B804(r, current, target);
+            if (target >= 0x800 && target < 0xfff) func_8010B7C0(actor, current, target);
+            else func_8010B804(actor, current, target);
         }
         if (current >= 0x800 && current < 0xfff) {
-            if (target < 0x800) func_8010B7C0(r, current, target);
-            else func_8010B804(r, current, target);
+            if (target < 0x800) func_8010B7C0(actor, current, target);
+            else func_8010B804(actor, current, target);
         }
     }
-    previous = (u32)r->f80;
-    r->sub.flags = (u16)previous;
-    r->sub.f2 = (u8)(previous >> 16);
-    r->sub.cnt = (u8)(previous >> 24);
+    previous = (u32)actor->f80;
+    memcpy(&actor->sub, &previous, sizeof(previous));
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010B548);
 #endif
 
-#ifdef NON_MATCHING
-void func_8010B710(StgRec *rec, s16 target, s16 cur) {
-    s32 d = target - cur;
+void Stg_step_angle_away(StgRec *rec, s16 target, s16 current) {
+    s32 signed_distance = target - current;
+    u32 distance;
 
-    if (d < 0) {
-        d = -d;
-    }
-    if (d >= 0x21) {
-        if (cur < target) {
-            rec->f328 = cur - 0x20;
+    distance = signed_distance < 0 ? -signed_distance : signed_distance;
+    if ((s32)distance >= 0x21) /* NEEDED: removing the cast changes 1 line; 88 B. */ {
+        if (current < target) {
+            rec->f328 = current - 0x20;
         } else {
-            rec->f328 = cur + 0x20;
+            rec->f328 = current + 0x20;
         }
     } else {
         rec->f328 = target;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010B710);
-#endif
 
-#ifdef NON_MATCHING
-void func_8010B768(StgRec *rec, s16 target, s16 cur) {
-    s32 d = target - cur;
+void Stg_step_angle_toward(StgRec *rec, s16 target, s16 current) {
+    s32 signed_distance = target - current;
+    u32 distance;
 
-    if (d < 0) {
-        d = -d;
-    }
-    if (d >= 0x21) {
-        if (cur < target) {
-            rec->f328 = cur + 0x20;
+    distance = signed_distance < 0 ? -signed_distance : signed_distance;
+    if ((s32)distance >= 0x21) /* NEEDED: removing the cast changes 1 line; 88 B. */ {
+        if (current < target) {
+            rec->f328 = current + 0x20;
         } else {
-            rec->f328 = cur - 0x20;
+            rec->f328 = current - 0x20;
         }
     } else {
         rec->f328 = target;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010B768);
-#endif
 
 /* When the two angles arg1 and arg2 differ by 0x21 or more, f328 is set to arg1 + 0x20 if arg2 < arg1, else arg1 - 0x20 (mirror of func_8010B804). */
 void func_8010B7C0(StgRec *arg0, s16 arg1, s16 arg2) {

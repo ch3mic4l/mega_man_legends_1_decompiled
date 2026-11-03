@@ -59,20 +59,18 @@ extern s8 D_800C356D[];
 extern u32 D_8011499C[], D_801149C8[], D_80114A14[], D_80114AD8[];
 extern u32 D_80114A18[], D_80114A40[]; /* 40-byte and 8-byte records, passed on by address */
 
-/* Draw set-up of the title entry D_800C1B61 selects: its rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to
- * scratchpad 0x40..0x47 and its word to 0x48, the clear area to 0x4C, a word of the entry's table to 0x50; then the spawn list and
- * the block and record the entry's tables name are started (as st01's Stg_entry_setup). */
+/* Sets the selected entry's rectangle and table words in scratchpad 0x40..0x53,
+ * enables the player entry, then starts its spawn list, block and controller.
+ * FUNCTIONAL: the extra table word is read at its store, without an early address.
+ * The fixture checks entry reloads and all five calls, including their snapshots. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010037C(void) {
+void Stg_entry_setup(void) {
     s32 off;
     s32 x, y, w, h;
-    s32 entry, entry2;
-    u32 *extra;
+    s32 entry;
 
     func_80022FD4(PS1_P(u32, D_8011499C[D_800C1B61[0]]));
-    entry = D_800C1B61[0];
-    off = entry * 8;
+    off = D_800C1B61[0] * 8;
     w = STAGE_RECT_W(off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
     h = STAGE_RECT_H(off);
@@ -86,17 +84,16 @@ void func_8010037C(void) {
     off = STAGE_RECT_WORD(off);
     ((PL_WORK *)D_800B51B0)->f44E = 1;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
-    extra = &D_80114A14[entry]; /* the 0x50 word through a pointer made before the 0x48 store: read in place it is hoisted above the stores */
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(void, D_801149C8[entry]), D_800C356D[0]);
-    entry2 = D_800C1B61[0]; /* a second local: reusing `entry` keeps its register and the registers of the whole function shift */
-    func_800371A0((u8 *)&D_80114A40[D_80114AD8[entry2] * 2], (u8 *)&D_80114A18[entry2 * 10]);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_80114A14[D_800C1B61[0]];
+    func_8002EA50(PS1_P(void, D_801149C8[D_800C1B61[0]]), D_800C356D[0]);
+    entry = D_800C1B61[0];
+    func_800371A0((u8 *)&D_80114A40[D_80114AD8[entry] * 2], (u8 *)&D_80114A18[entry * 10]);
     func_8005DC10(0);
     func_801004E4();
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_8010037C);
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", Stg_entry_setup);
 #endif
 
 void func_8001DEE4(void);
@@ -1148,44 +1145,45 @@ void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 #ifdef NON_MATCHING
 s32 func_80102B50(StgRec *arg0);
 extern u32 D_80115900[];
-/* Save the previous transform, run the actor state handler, and update its animation and effects. */
-void func_80101F80(u8 *obj) {
-    StgRec *r = (StgRec *)obj;
-    u16 random;
-    u8 *bytes = (u8 *)r;
-    r->fAD = (u8)r->fAC;
-    memcpy(bytes + 0x2c /* PS1-layout */, bytes + 0x14, 8); /* PS1-layout */
-    memcpy(bytes + 0x34 /* PS1-layout */, bytes + 0x1c, 16); /* PS1-layout */
-    memcpy(bytes + 0x5c /* PS1-layout */, bytes + 0x54, 8); /* PS1-layout */
-    r->f15E = 0x4210;
-    random = rand();
-    memcpy(bytes + 0x34a, &random, 2); /* PS1-layout */
-    if ((r->sub.flags & 0x104) == 0x104)
-        func_80102B50(r);
-    PS1_FN(StgFn, D_80115900[r->f09])(r);
-    if (r->sub.flags & 1) {
-        if (r->f09 < 3 || r->f09 == 4)
-            r->f09 = 4;
-        r->state = 0;
-        r->f0B = 0;
-        r->sub.flags &= 0xfffe;
+/* Saves the actor transform before its state handler runs each frame.
+ * Advances animation, timers and collision, then draws the enabled effect
+ * from a shadow position lowered by 0x28. The two effect words are callee state. */
+void func_80101F80(u8 *object) {
+    StgRec *actor = (StgRec *)object;
+    StgEffectStepTail *tail = (StgEffectStepTail *)((u8 *)actor + 0x348); /* PS1-layout */
+    actor->fAD = (u8)actor->fAC;
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+    actor->f15E = 0x4210;
+    tail->control.random = rand();
+    if ((tail->control.flags & 0x104) == 0x104)
+        func_80102B50(actor);
+    PS1_FN(StgFn, D_80115900[actor->f09])(actor);
+    if (tail->control.flags & 1) {
+        switch (actor->f09) {
+        case 0: case 1: case 2: case 4:
+            actor->f09 = 4;
+        }
+        ((StgStateHw *)actor)->state_f0B = 0;
+        tail->control.flags &= 0xfffe;
     }
-    if ((u16)r->f37E == 0 && (u32)r->f80 > 0x800000 && !(r->f06 & 0x80))
-        func_80031824(bytes);
-    if ((s16)r->f352 != 0)
-        r->f352--;
-    if ((u16)r->f37E != 0)
-        r->f37E = (u16)r->f37E - 1;
-    if (r->fAD != (u8)r->fAC)
-        func_800322A8(bytes, (u8)r->fAC, 0);
+    if ((u16)tail->timer == 0 && (u32)actor->f80 > 0x800000 && !(actor->f06 & 0x80))
+        func_80031824((u8 *)actor);
+    if ((s16)tail->countdown != 0)
+        tail->countdown--;
+    if ((u16)tail->timer != 0)
+        tail->timer = (u16)tail->timer - 1;
+    if (actor->fAD != (u8)actor->fAC)
+        func_800322A8((u8 *)actor, (u8)actor->fAC, 0);
     else
-        func_80032488(r);
-    if (r->f00 & 2)
-        func_8002C8CC(bytes, 0x30, 0x200, 0);
-    if ((r->f00 & 1) && (r->sub.flags & 2)) {
-        r->f354 = r->pos;
-        r->f354.y = (u16)r->f354.y - 0x28;
-        func_800341BC((u8 *)&r->f354, 0x28, 0, 0x8000, r->f01, bytes + 0x35c /* PS1-layout */, 0x04000000, 0x800000, 0x80);
+        func_80032488(actor);
+    if (actor->f00 & 2)
+        func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
+    if ((actor->f00 & 1) && (tail->control.flags & 2)) {
+        tail->shadow = actor->pos;
+        tail->shadow.y = (u16)tail->shadow.y - 0x28;
+        func_800341BC((u8 *)&tail->shadow, 0x28, 0, 0x8000, actor->f01, (u8 *)tail->effect_words, 0x04000000, 0x800000, 0x80);
     }
 }
 #else

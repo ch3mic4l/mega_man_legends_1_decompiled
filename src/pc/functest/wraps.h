@@ -278,8 +278,9 @@ enum {
     FTG_ST19_B7F4, FTG_ST19_BD20,
     /* st0a_func_8010BECC.c (a stage record's set-up): the overlay's per-frame routine it ends on (C, FTG_D) */
     FTG_ST0A_C0A0,
-    /* st0a_func_8010037C.c (the stage entry set-up): the overlay's tail routine it ends on (C, FTG_D) */
+    /* st0a_Stg_entry_setup.c (the stage entry set-up): the overlay's tail routine it ends on (C, FTG_D) */
     FTG_ST0A_04E4,
+    FTG_ST11_0284,
     FTG_ST1A_7AB4, FTG_ST1A_8138, FTG_ST1A_7910, FTG_ST1A_7930, FTG_ST1A_2CC8, FTG_ST1A_282C, FTG_ST1A_25F4,
     FTG_ST1A_3B34, FTG_ST1A_3A14, FTG_ST1A_39DC, FTG_ST1A_3A4C, FTG_ST1A_6FBC, FTG_ST1A_6FF4, FTG_ST1A_6F38, FTG_ST1A_2000,
     /* st1a_func_80100DFC.c (the intro step of the stage): four effect starters of main (C, cross-object, --wrap) */
@@ -293,7 +294,7 @@ enum {
     /* st0a_func_80111680.c (a projectile step): main's func_80051BAC (--wrap) */
     FTG_51BAC,
     /* st13_func_80100CA0.c (an actor record's per-frame step, st13): the overlay's three routines (C, FTG_D) */
-    FTG_ST13_0DDC, FTG_ST13_103C, FTG_ST13_0FA4,
+    FTG_ST13_3A4C, FTG_ST13_0DDC, FTG_ST13_103C, FTG_ST13_0FA4,
     /* st1d_func_80113788.c: the overlay's init routine func_8011309C, called inside it (C, FTG_D) */
     FTG_ST1D_309C,
     FTG_ST1D_3B18,

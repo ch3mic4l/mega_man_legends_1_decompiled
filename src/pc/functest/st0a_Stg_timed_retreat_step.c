@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8010A350(rec)` of the st0a overlay (src/ovl/st0a/text_80108794.c; the C symbol of the PC build is st0a__func_8010A350): a timed mover of a stage record.
+/* Equivalence test (MATCHING since m7-stagerule1) of `Stg_timed_retreat_step(rec)` of the st0a overlay (src/ovl/st0a/text_80108794.c; the C symbol of the PC build is st0a__Stg_timed_retreat_step): a timed mover of a stage record.
  * The asm, in its order, on the record r (r+N = the byte offset N), h(N) = signed halfword r+N:
  *   - h(0x32E) == 0: r+9 := 1, r+0x336 := 0, r+0x33B := 0, return;
  *   - t := signed byte r+0x330; t == 0: func_8001A050(0xDB, r+0x14) and r+0x330 := 0x30; else r+0x330 := t - 1;
@@ -25,7 +25,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0a__func_8010A350(StgRec *rec);
+void st0a__Stg_timed_retreat_step(StgRec *rec);
 
 #define REC 0x001F0000u
 #define SZ_REC 0x400u
@@ -184,7 +184,7 @@ static s32 rnd_s16(u32 *s) {
     return ((*s >> 16) & 1u) ? pick[(*s >> 20) % 9u] : (s16)(*s >> 8);
 }
 
-void functest_st0a_func_8010A350(void) {
+void functest_st0a_Stg_timed_retreat_step(void) {
     u8 *saved = malloc(PS1_RAM_SIZE), *exp = malloc(PS1_RAM_SIZE), *tmp = malloc(PS1_RAM_SIZE);
     u32 s = 0x10A350u;
     int diff[NFLAW + 1] = {0};
@@ -242,7 +242,7 @@ void functest_st0a_func_8010A350(void) {
         ft_hook_func_8002FFC4 = h_move;
         ft_hook_func_8004B414 = h_probe;
         ft_hook_func_80048E6C = h_height;
-        st0a__func_8010A350((StgRec *)(ps1ram + REC));
+        st0a__Stg_timed_retreat_step((StgRec *)(ps1ram + REC));
         ft_hook_func_8001A050 = NULL;
         ft_hook_func_8002FFC4 = NULL;
         ft_hook_func_8004B414 = NULL;

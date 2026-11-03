@@ -378,22 +378,20 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
 /* Allocates a record with func_80031418 (NULL when none) and, for kind 0, 1 or 3, fills it in: the table at +0x88 gets its
  * constants by kind and, for each row, eight 16-byte entries whose first word is entry_val (+8 per row). Any other kind frees the
  * record with func_80031824 and returns NULL. Otherwise returns the record. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-u8 *func_80101B58(StgRec *actor, s8 kind, u8 *entry_val) {
+u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, u8 *entry_val) {
     u8 *rec;
     u8 *table;
-    u8 *row_ptr;
+    u8 *row;
     u8 *entry;
-    u32 row_idx;
-    u32 entry_idx;
+    u8 row_idx; /* narrow counters: the asm masks both with andi 0xff at each use */
+    u8 entry_idx;
 
     rec = func_80031418();
     if (rec == NULL) {
         return NULL;
     }
     table = rec + 0x88; /* PS1-layout */
-    rec[0] = 1; /* PS1-layout; stored first only to put the constant 1 in a1 before 0x12 (register order of the original) */
+    rec[0] = 1; /* PS1-layout */
     rec[2] = 0x12; /* PS1-layout */
     rec[4] = 0; /* PS1-layout */
     rec[3] = kind; /* PS1-layout */
@@ -424,30 +422,26 @@ u8 *func_80101B58(StgRec *actor, s8 kind, u8 *entry_val) {
     table[1] = 0x3F; /* PS1-layout */
     table[2] = actor->f01; /* PS1-layout */
     row_idx = 0;
-    *(u32 *)(table + 0xC) = 0; /* PS1-layout; after the row_idx = 0, which is where the original schedules it */
+    *(u32 *)(table + 0xC) = 0; /* PS1-layout */
     if (table[3] != 0) { /* PS1-layout */
         do {
-            /* matching: row_idx and entry_idx are masked with & 0xFF at every use, including both loop tests (removing the row masks changes 27 listing lines, the entry masks nine) */
-            *(&table[row_idx & 0xFF] + 4) = 7; /* PS1-layout; the index added to the base first, as in Stg_rowtab_create */
+            *(table + row_idx + 4) = 7; /* PS1-layout; NEEDED form: table[row_idx + 4] swaps the addu operands (1 line off) */
             entry_idx = 0;
-            row_ptr = table + (((row_idx & 0xFF) << 7) + 0x14); /* PS1-layout */
+            row = table + ((row_idx << 7) + 0x14); /* PS1-layout */
             do {
-                entry = row_ptr + ((entry_idx & 0xFF) << 4); /* PS1-layout */
+                entry = row + (entry_idx << 4); /* PS1-layout */
                 entry_idx += 1;
                 *(s32 *)entry = PS1_A(entry_val);
                 entry[4] = 0; /* PS1-layout */
                 entry[5] = 0; /* PS1-layout */
                 *(s16 *)(entry + 6) = 0; /* PS1-layout */
-            } while ((entry_idx & 0xFF) < 8);
+            } while (entry_idx < 8);
             row_idx += 1;
             entry_val += 8;
-        } while ((row_idx & 0xFF) < table[3]); /* PS1-layout */
+        } while (row_idx < table[3]); /* PS1-layout */
     }
     return rec;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_80101B58);
-#endif
 
 /* Stores arg1 & 0x3F in the byte at +0x89. */
 void func_80101D04(StgRec89 *arg0, s32 arg1) {

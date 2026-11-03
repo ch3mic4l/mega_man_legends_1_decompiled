@@ -1297,58 +1297,56 @@ void Stg_anim_start(StgRec *arg0) {
     arg0->f08 = 1;
 }
 
-void func_801134F4(StgRec *);
-/* f0D++; once f0C is below f0D (signed bytes), calls func_801136E8(rec) and, when it returns non-zero, func_800319F4(rec). Then func_801134F4(rec). */
+void Stg_anim_palette_step(StgAnim *);
+/* f0D++; once f0C is below f0D (signed bytes), calls func_801136E8(rec) and, when it returns non-zero, func_800319F4(rec). Then Stg_anim_palette_step(rec). */
 void func_8011348C(StgRec *arg0) {
     arg0->f0D++;
-    if (arg0->f0C < (s8)arg0->f0D) {
+    if (arg0->f0C < arg0->f0D) {
         if (func_801136E8((StgAnim *)arg0)) {
             func_800319F4((u8 *)arg0);
         }
     }
-    func_801134F4(arg0);
+    Stg_anim_palette_step((StgAnim *)arg0);
 }
 
-extern u16 D_8011C758[1]; /* First halfword; later entries are in subsequent data symbols. */
+extern u16 D_8011C758[];
+extern u16 D_8011C75A[];
+extern u16 D_8011C75C[];
 void func_800176DC(void *, void *, s32);
 
 /* The script byte +3 selects three halfwords: the first destination image word,
  * word count and blend flag. Blend the image at +0x14 toward +0x18 by f0D/f0C
  * per 5-bit channel, with bit 15 set; without blending, copy 32-byte blocks
  * from +0x14 only at tick zero. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: one final halfword store, and the original table addresses and record bytes
- * are read without indexing past separately named objects or overlaying unrelated types. */
-void func_801134F4(StgRec *rec) {
-    s32 i, first_word, word_count, red, green, blue;
-    u16 first, count, mode, prev_color, next_color, result;
-    u32 prev_image, cur_image, table = PS1_A(D_8011C758) + (u32)rec->f03 * 6;
-
-    memcpy(&first, PS1_P(u8, table), sizeof(first));
-    memcpy(&mode, PS1_P(u8, table + 4), sizeof(mode));
-    memcpy(&count, PS1_P(u8, table + 2), sizeof(count));
-    first_word = first;
-    word_count = count;
-    if (mode != 0) {
-        for (i = 0; i < word_count; i++) {
-            memcpy(&prev_image, (u8 *)rec + 0x14, sizeof(prev_image)); /* PS1-layout */
-            memcpy(&cur_image, (u8 *)rec + 0x18, sizeof(cur_image)); /* PS1-layout */
-            memcpy(&prev_color, PS1_P(u8, prev_image + (u32)i * 2), sizeof(prev_color));
-            memcpy(&next_color, PS1_P(u8, cur_image + (u32)i * 2), sizeof(next_color));
-            red = (prev_color & 0x1F) + ((next_color & 0x1F) - (prev_color & 0x1F)) * rec->f0D / rec->f0C;
-            green = ((prev_color & 0x3E0) >> 5) + (((next_color & 0x3E0) >> 5) - ((prev_color & 0x3E0) >> 5)) * rec->f0D / rec->f0C;
-            blue = ((prev_color & 0x7C00) >> 10) + (((next_color & 0x7C00) >> 10) - ((prev_color & 0x7C00) >> 10)) * rec->f0D / rec->f0C;
-            result = (u16)((u32)red | ((u32)green << 5) | ((u32)blue << 10) | 0x8000);
-            memcpy(D_800AD168 + 2 * (first_word + i), &result, sizeof(result));
+void Stg_anim_palette_step(StgAnim *a) {
+    /* unused frame slot shared with the sibling Stg_anim_palette_step functions (st00 text_80118B1C.c and the others): the same 48 B frame,
+     * ra saved at sp+40 and nothing else live in it, so the original frame is 0x10 bytes larger than the live locals need (kept for the match) */
+    s32 pad[4];
+    s32 base = D_8011C758[a->script_id * 3];
+    s32 fade = D_8011C75C[a->script_id * 3];
+    s32 n = D_8011C75A[a->script_id * 3];
+    if (fade != 0) {
+        s32 i;
+        for (i = 0; i < n; i++) {
+            s32 t = a->ticks_shown; /* read in the loop, as in the st00 sibling */
+            s32 p = PS1_P(u16, a->prev_image)[i];
+            s32 q = PS1_P(u16, a->cur_image)[i];
+            s32 r = p & 0x1F;
+            s32 g = (p & 0x3E0) >> 5;
+            s32 bl = (p & 0x7C00) >> 10;
+            s32 d = a->entry_ticks;
+            r += (((q & 0x1F) - r) * t) / d;
+            g += (((((q & 0x3E0) >> 5)) - g) * t) / d;
+            bl += (((((q & 0x7C00) >> 10)) - bl) * t) / d;
+            /* shifted as u32 (the interpolated channel can go negative, and a signed << of that is UB); the (s32) on the green term keeps the ~0x7FFF OR signed, as in st00 */
+            *(u16 *)(D_800AD168 + (base + i) * 2) = r | ((s32)((u32)g << 5) | ~0x7FFF) | ((u32)bl << 10);
         }
-    } else if (rec->f0D == 0) {
-        memcpy(&prev_image, (u8 *)rec + 0x14, sizeof(prev_image)); /* PS1-layout */
-        func_800176DC(PS1_P(u8, prev_image), D_800AD168 + 2 * first_word, word_count / 16);
+        return;
+    }
+    if (a->ticks_shown == 0) {
+        func_800176DC(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, n / 16);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_801134F4);
-#endif
 
 /* Steps the animation a: copies cur_image to prev_image, then reads the current entry c. If c->ctl
  * is negative: for -1 it returns -1 when entry_ticks == ticks_shown (otherwise it carries on); for
@@ -1574,36 +1572,34 @@ void func_80113D7C(ObjHdr *hdr) {
 
 extern u8 D_8011C915[], D_8011C94F[], D_8011C989[], D_8011C9C3[], D_8011C9FD[];
 
-/* PS1-layout: a small animation record viewed as bytes, offsets 0x08 (step), 0x0C..0x10 (four counters and a row), 0x11..0x15 (the first byte of each of five
- * tables) and the words at 0x1C and 0x20 (HED nodes). */
+/* Loads two HED nodes for this animation record, freeing it if either lookup fails.
+ * On success resets five row counters, seeds their countdowns and advances the step.
+ * FUNCTIONAL: reads the final countdown at its store, without a carried temp (2026-11-02 ruling). */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: the PS1 build keeps the assembly; the five counters start at zero. */
 void func_80113DB8(StgRec *rec) {
-    u8 *raw = (u8 *)rec; /* PS1-layout: the record seen as bytes */
+    u8 *bytes;
     s32 key;
+    s32 key2;
 
+    bytes = (u8 *)rec; /* PS1-layout */
     key = func_8003AC24(0x130000);
-    *(s32 *)(raw + 0x1C) = key; /* PS1-layout */
-    if (key == 0 || (key = func_8003AC24(0x130200), *(s32 *)(raw + 0x20) = key, key == 0)) { /* PS1-layout */
-        func_800319F4(raw);
+    rec->f1C = key;
+    if ((key == 0) || (key2 = func_8003AC24(0x130200), rec->f20 = key2, (key2 == 0))) {
+        func_800319F4((u8 *)rec);
         return;
     }
-    raw[0xC] = 0; /* PS1-layout */
-    raw[0xD] = 0; /* PS1-layout */
-    raw[0xE] = 0; /* PS1-layout */
-    raw[0xF] = 0; /* PS1-layout */
-    raw[0x10] = 0; /* PS1-layout */
-    PS1_ORDER(); /* record may overlap an animation table in PS1 RAM */
-    raw[0x11] = D_8011C915[0]; /* PS1-layout */
-    PS1_ORDER();
-    raw[0x12] = D_8011C94F[0]; /* PS1-layout */
-    PS1_ORDER();
-    raw[0x13] = D_8011C989[0]; /* PS1-layout */
-    PS1_ORDER();
-    raw[0x14] = D_8011C9C3[0]; /* PS1-layout */
-    PS1_ORDER();
-    raw[0x15] = D_8011C9FD[0]; /* PS1-layout */
-    raw[0x8]++; /* PS1-layout */
+    /* PS1-layout: offsets 0x08 and 0x0C..0x15 of the record */
+    bytes[0xD] = 0;
+    bytes[0x10] = 0;
+    bytes[0xF] = 0;
+    bytes[0xE] = 0;
+    bytes[0xC] = 0;
+    bytes[0x11] = D_8011C915[0];
+    bytes[0x12] = D_8011C94F[bytes[0xD] * 2];
+    bytes[0x13] = D_8011C989[bytes[0xE] * 2];
+    bytes[0x14] = D_8011C9C3[bytes[0xF] * 2];
+    bytes[0x8] = bytes[0x8] + 1;
+    bytes[0x15] = D_8011C9FD[bytes[0x10] * 2];
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80113DB8);

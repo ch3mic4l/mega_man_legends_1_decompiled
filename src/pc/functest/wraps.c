@@ -2278,3 +2278,8 @@ void st11__Stg_near_obj_register(StgRec *r) {
     if (ft_hook_stagefix1) ft_hook_stagefix1(FT_STAGEFIX_REGISTER, FTG_ARG(r), 0, 0);
     else __real_st11__Stg_near_obj_register(r);
 }
+
+/* st11 stage-entry controller, void(void), same-TU C double. */
+FTG_D(FTG_ST11_0284, st11__func_80100284, (void), (), 0, 0, 0)
+
+FTG_D(FTG_ST13_3A4C, st13__func_80103A4C, (StgRec * a), (a), a, 0, 0)

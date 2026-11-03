@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, record offsets and masks derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `st0d:func_801085AC` (src/ovl/st0d/text_80104C9C.c; the C symbol of the PC build is st0d__func_801085AC): a stage record with a row table.
+/* Equivalence test of the FUNCTIONAL `st0d:Stg_row_table_alloc` (src/ovl/st0d/text_80104C9C.c; the C symbol of the PC build is st0d__Stg_row_table_alloc): a stage record with a row table.
  * The pool allocator func_80031418 and the release func_80031824 are REAL (no doubles). The asm (428 bytes), in order:
  *   - slot = func_80031418(); NULL: return NULL (nothing else is touched);
  *   - slot byte +0 = 1, +2 = 0x12, +4 = 0, +3 = kind (the low byte of the argument), word +0xC = 0;
@@ -23,7 +23,7 @@
 
 #include <string.h>
 
-u8 *st0d__func_801085AC(StgRec *actor, s8 kind, s32 entry_val);
+u8 *st0d__Stg_row_table_alloc(StgRec *actor, s8 kind, s32 entry_val);
 
 #define ACT 0x001F0000u
 #define SZ_A 0x10u
@@ -153,7 +153,7 @@ static int expect(Img *g, int mut, s8 kind, s32 entry_val) {
     return s;
 }
 
-void functest_st0d_func_801085AC(void) {
+void functest_st0d_Stg_row_table_alloc(void) {
     static const s8 kinds[] = {0, 1, 3, 2, 4, -1, 5, 127, -128, 0x10};
     static const s32 vals[] = {0, 1, 7, 8, -1, -8, 0x1234, 0x7FFFF000, (s32)SIGN_BIT, (s32)0xFFFFFFF0};
     Img keep, in, want, got, mutimg;
@@ -187,7 +187,7 @@ void functest_st0d_func_801085AC(void) {
 
                 want = in;
                 s = expect(&want, 0, kinds[i], val);
-                r = st0d__func_801085AC((StgRec *)(ps1ram + ACT), kinds[i], val);
+                r = st0d__Stg_row_table_alloc((StgRec *)(ps1ram + ACT), kinds[i], val);
                 get_img(&got);
                 ret = r == NULL ? -1 : (int)((r - (ps1ram + POOL)) / SLOT);
                 FT_CHECK(memcmp(&got, &want, sizeof(Img)) == 0);

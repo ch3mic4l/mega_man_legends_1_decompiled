@@ -614,16 +614,16 @@ void func_8010FA88(StgRec *arg0, void *cur) {
 }
 
 extern StgPos D_801163A4[]; /* eight-byte offsets, one per position */
-u8 *func_80108478(StgRec *, s8, s32);
+u8 *Stg_row_table_alloc(StgRec *, s8, s32);
 
-/* Sets up a timer record of the st0a stage object: asks func_80108478 for an object of kind 3 built on the record's six positions
+/* Sets up a timer record of the st0a stage object: asks Stg_row_table_alloc for an object of kind 3 built on the record's six positions
  * (its address goes to f14, its byte 0x0C is set to 0x3F), then fills the six positions with the owner's position plus the
  * matching offset of the table D_801163A4. rec: the owner object; timer: its timer record. What the six points mark is not
  * known, so the name stays. */
 void func_8010FBD0(StgRec *rec, StgTimerRec *timer) {
     s8 i = 0; /* signed byte counter (D9): the asm sign-extends it (`sll v0,v0,24; sra v0,v0,24` before `slti v0,v0,6`, `sll`/`sra 21` for the entry offset) */
 
-    timer->f14 = PS1_A(func_80108478(rec, 3, PS1_A(timer->positions)));
+    timer->f14 = PS1_A(Stg_row_table_alloc(rec, 3, PS1_A(timer->positions)));
     PS1_P(u8, timer->f14)[0xC] = 0x3F;
     for (; i < 6; i++) {
         timer->positions[i] = rec->pos;
@@ -2110,9 +2110,7 @@ void func_80113888(StgRec *rec, s32 mode);
 void Stg_near_obj_register(StgRec *obj);
 
 /* The set-up of a shot (the same function as st05's Stg_shot_init, with a different store order): aim from the player's heading or the shot's own, spread by a random amount, velocity from the unit vector. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a store order (the table address after the two clears) that only fixes the register allocation (D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
-void func_801131C4(StgRec *r) {
+void Stg_shot_init(StgRec *r) {
     SVECTOR rot;
     VECTOR vec;
     MATRIX *mtx;
@@ -2120,7 +2118,6 @@ void func_801131C4(StgRec *r) {
     s32 y;
     s32 z;
 
-    /* matching form: this store order (the table address after the two clears) fixes the register allocation and the load order of the first lines */
     r->fC4 = 0;
     *(s32 *)((u8 *)r + 0xC8) = 0; /* PS1-layout */
     r->f78 = PS1_A(D_80116560);
@@ -2156,7 +2153,6 @@ void func_801131C4(StgRec *r) {
     }
     mtx = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
     RotMatrixYXZ(&rot, mtx);
-    /* Matching form: the scale vector is stored y, z, x (x, y, z order changes three store instructions). */
     vec.vy = 0x1000;
     vec.vz = 0x1000;
     vec.vx = 0x1000;
@@ -2166,9 +2162,9 @@ void func_801131C4(StgRec *r) {
     rot.vz = -0x1000;
     ApplyMatrix(mtx, &rot, &vec);
     if (!(r->f03 & 0x40) && *(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x507) >= 3 /* PS1-layout */) {
-        r->f44 = (u32)(vec.vx * 0xF) >> 1;
-        r->f46 = (u32)(vec.vy * 0xF) >> 1;
-        r->f48 = (u32)(vec.vz * 0xF) >> 1;
+        r->f44 = (u32)(vec.vx * 0xF) >> 1; /* each vec word read in both arms: a local changes 14 lines, 1032 -> 1012 B (formlint) */
+        r->f46 = (u32)(vec.vy * 0xF) >> 1; /* a local: 24 lines, 1004 B */
+        r->f48 = (u32)(vec.vz * 0xF) >> 1; /* a local: 24 lines, 1008 B */
     } else {
         r->f44 = (u32)(vec.vx * 0x19) >> 2;
         r->f46 = (u32)(vec.vy * 0x19) >> 2;
@@ -2204,9 +2200,6 @@ void func_801131C4(StgRec *r) {
     Stg_near_obj_register(r);
     func_8001A050(0x120, &r->pos);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_801131C4);
-#endif
 /* If func_80037694(r, 0) != 0 or f7C != 0: func_800318D8(r) if f03 & 0x40 else func_80031930(r),
  * then func_80113888(r, 1) and return. Otherwise copies f1C, f20, f24, f28 to f34, +0x38, +0x3C,
  * f40 and the position to +0x2C. Then, if the old f0B (u8, decremented either way) is nonzero:

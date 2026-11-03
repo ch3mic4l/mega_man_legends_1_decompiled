@@ -1180,8 +1180,6 @@ s32 func_80048D08(s32 arg0, s16 *arg1);
 /* Clears the halfwords at +0x30..+0x34, ORs 6 into f00 (bits 1 and 2), calls func_8002F9C4 with &f03, sets f08 = 1, f40 = 0x2C808080,
  * f0D = 0x28, f09 = 0 and f0E = 0x78, then calls func_8003AC9C(func_80048D08(2, spawn_pos), key) with a fixed position and key
  * chosen by f0C (0: key 0x61302, otherwise 0x61402). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010335C(StgFx *h) {
     StgRec *rec = (StgRec *)h;
     s16 spawn_pos[3];
@@ -1191,7 +1189,7 @@ void func_8010335C(StgFx *h) {
     *(s16 *)((u8 *)rec + 0x34) = 0; /* PS1-layout */
     rec->f00 |= 6;
     func_8002F9C4((u8 *)rec, &rec->f03);
-    rec->f08 = 1; /* matching form: stored before the colour word, which gives the constants the original registers and scheduling */
+    rec->f08 = 1;
     rec->f40 = 0x2C808080;
     rec->f0D = 0x28;
     rec->f09 = 0;
@@ -1208,9 +1206,6 @@ void func_8010335C(StgFx *h) {
         func_8003AC9C(func_80048D08(2, spawn_pos), 0x61402);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_8010335C);
-#endif
 
 extern u32 D_80115544[];
 

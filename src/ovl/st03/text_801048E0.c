@@ -2531,67 +2531,78 @@ void func_80108E64(StgRec *arg0) {
 
 extern u8 D_80116FBC[], D_80116FCC[], D_80116FDC[], D_80116FEC[], D_80116FFC[];
 
-/* An actor's idle-choice step: a random entry of a per-kind table (kind 0x2A has its own tables) picks the next action: 0 sets the walk-or-wait animation (+0xAC) and the turn
- * target +0x44 (kind-dependent: it waits when the flag +0x0D & 8 or a second table entry says so), 1 sets another animation, 2 is accepted only while the record is inside its box
- * (centre taken from the position group at +0x354, full dimensions +0x35C/+0x35E, half of each used as the offset: both wrapped distances must be under the dimension; +0xAC = 2;
- * outside, the action becomes 0xFF), anything else turns to a random heading (+0x64) and sets +0x366; the pause +0x350 is a table entry and the state byte
- * +0x0A advances by the action + 1 (not when the box test failed). The tables' contents are not read. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: direct record fields and the complete PS1 table address change the schedule. */
-void func_80108EC0(StgRec *obj) {
-    u8 *pick;
-    u8 *calm;
-    u8 action;
-    s32 dx;
-    s32 dz;
-    u16 dz16;
-    s32 w;
-    s16 h;
+/* The tail at 0x348 of the record as func_80108EC0 sees it (PS1-layout: offsets from 0x348 in the comments): the home position at +0xC (StgRec f354) and the
+ * box half-sizes at +0x14 / +0x16 (f35C / f35E) read unsigned around it, the countdown at +8 (f350) and the flag at +0x1E (f366). */
+typedef struct {
+    u8 pad0[0x8];
+    s16 f8;         /* 0x08 (StgRec f350) */
+    u8 padA[0x2];
+    StgPos pos;     /* 0x0C (StgRec f354) */
+    u16 f14;        /* 0x14 (StgRec f35C) */
+    u16 f16;        /* 0x16 (StgRec f35E) */
+    u8 pad18[0x6];
+    u16 f1E;        /* 0x1E (StgRec f366) */
+} StgSubBox;
+PS1_LAYOUT(StgSubBox, 0x20);
 
-    if (obj->f02 == 0x2A) {
-        pick = D_80116FCC;
-        calm = D_80116FEC;
+/* Idle-choice step: draws a kind-specific action and sets its animation, motion and next state.
+ * The home-box test gates one action; a fresh random draw selects the next pause.
+ * FUNCTIONAL: reads the pause table at the final lookup without holding its address across calls. */
+#ifdef NON_MATCHING
+void func_80108EC0(StgRec *enemy) {
+    StgSubBox *box = (StgSubBox *)((u8 *)enemy + 0x348); /* PS1-layout */
+    u8 *row; /* the action table for this kind of enemy */
+    u8 *away; /* the table that decides whether a walk goes away from the player */
+    s32 hx;
+    s32 hz;
+    u16 dx; /* unsigned halfword distance, matching the asm compare */
+    u16 dz;
+    u8 action; /* byte action, including the 0xFF sentinel */
+
+    if (enemy->f02 == 0x2A) {
+        row = D_80116FCC;
+        away = D_80116FEC;
     } else {
-        pick = D_80116FBC;
-        calm = D_80116FDC;
+        row = D_80116FBC;
+        away = D_80116FDC;
     }
-    action = pick[rand() & 0xF];
+    action = row[rand() & 0xF];
     switch (action) {
     case 0:
-        if ((obj->f0D & 8) || calm[rand() & 0xF] != 0) {
-            obj->fAC = 2;
-            obj->f44 = func_8010A49C(obj, 2);
+        if ((enemy->f0D & 8) || away[rand() & 0xF] != 0) {
+            enemy->fAC = 2;
+            enemy->f44 = func_8010A49C(enemy, 2);
         } else {
-            obj->fAC = func_8010A45C(obj->f02);
-            obj->f44 = func_8010A49C(obj, 1);
+            enemy->fAC = func_8010A45C(enemy->f02);
+            enemy->f44 = func_8010A49C(enemy, 1);
         }
         break;
     case 1:
-        obj->fAC = func_8010A44C(obj->f02);
+        enemy->fAC = func_8010A44C(enemy->f02);
         break;
     case 2:
-        dx = (u16)obj->pos.x - (u16)obj->f354.x;
-        w = obj->f35C;
-        dx = dx + (w >> 1);
-        h = obj->f35E;
-        dz = (u16)obj->pos.z - (u16)obj->f354.z + (h >> 1);
-        dz16 = dz;
-        if ((u16)dx < w && dz16 < h) {
-            obj->f44 = func_8010A49C(obj, 1);
-            obj->fAC = 2;
+        hx = box->f14;
+        hz = box->f16;
+        dx = enemy->pos.x - box->pos.x + ((s16)hx >> 1);
+        dz = enemy->pos.z - box->pos.z + ((s16)hz >> 1);
+        if (dx < (s16)hx && dz < (s16)hz) {
+            enemy->f44 = func_8010A49C(enemy, 1);
+            enemy->fAC = 2;
         } else {
             action = 0xFF;
         }
         break;
     default:
-        obj->f64 = rand() & 0xFFF;
-        obj->fAC = func_8010A45C(obj->f02);
-        obj->f366 = 1;
+        enemy->f64 = rand() & 0xFFF;
+        enemy->fAC = func_8010A45C(enemy->f02);
+        box->f1E = 1;
         break;
     }
-    obj->f350 = D_80116FFC[rand() & 0xF];
+    box->f8 = D_80116FFC[rand() & 0xF];
     if (action != 0xFF) {
-        obj->state += action + 1;
+        s32 next = enemy->state + 1;
+
+        enemy->state = action + next;
     }
 }
 #else

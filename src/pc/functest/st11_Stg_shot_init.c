@@ -8,7 +8,7 @@
 #include "plwork.h"
 #include "runtime.h"
 #include <string.h>
-void st11__func_801076F8(StgRec *);
+void st11__Stg_shot_init(StgRec *);
 extern u8 D_8010A484[];
 extern s8 D_800B56B7, D_800B56B8;
 #define REC 0x140000u
@@ -72,7 +72,7 @@ static long long overlay(int kind, long long a, long long b, long long c) {
 static void sound(s16 id, void *pos) {
     next(11); FT_CHECK(id == 0x120 && pos == ps1ram + REC + 0x14);
 }
-void functest_st11_func_801076F8(void) {
+void functest_st11_Stg_shot_init(void) {
     static const s8 modes[] = {-1, 0, 1, 2, 3};
     static const s8 difficulties[] = {-1, 2, 3, 127};
     static const s32 vectors[2][3] = {{-4095, 2047, -33}, {1, -1, 0}};
@@ -119,7 +119,7 @@ void functest_st11_func_801076F8(void) {
         memset(expected + 0x8c, 0x5a, sizeof(MATRIX));
         w32(expected + 0xb4, 0x02808080);
         event = special ? 2 : 0; random_calls = 0;
-        st11__func_801076F8(r);
+        st11__Stg_shot_init(r);
         FT_CHECK(event == 12 && random_calls == 2);
         FT_CHECK(memcmp(r, expected, SIZE) == 0);
     }
