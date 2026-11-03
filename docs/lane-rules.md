@@ -119,6 +119,10 @@ when a function your lane's own range changed conflicts with master, and name th
       `func_801023E4`) stays FUNCTIONAL.
     - Unchanged (orchestrator, existing rules): the `old_dir` temp carried across the `route->direction` store stays refused (11-02
       carry-temp rule).
+  - User 2026-11-02 (singlerule1 r1 question; the orchestrator's recommendation, user-approved):
+    - Refused: justifying a frame gap with the union of several siblings' slots. One sibling must cover the whole gap at the same offsets;
+      st1a `func_80122268` (40 B gap, covered only by `func_80122448` sp+0x10..0x27 and `func_801226E4` sp+0x18..0x37 together) stays
+      FUNCTIONAL.
   - A rename resolves the formlint findings it exposes in its callers. If that reaches another lane's files, the name stays a proposal in
     `docs/naming.md`.
 - **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. The fixture exercises
