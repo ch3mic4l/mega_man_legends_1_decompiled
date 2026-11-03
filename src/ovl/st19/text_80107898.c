@@ -1221,7 +1221,9 @@ extern u8 D_80118065[11]; /* the odd bytes of D_80118064 */
 void func_80109D78(StgRec *arg0) {
     s32 temp_v0;
     u32 idx;
-    u8 temp_a1;
+    u32 temp_a1;
+    /* Widening `temp_v1`: u8 -> u32: formlint 19 differing lines, size 616 -> 608 B. */
+    /* Widening `temp_v1`: u8 -> s32: formlint 18 differing lines, size 616 -> 612 B. */
     u8 temp_v1;
 
     temp_a1 = arg0->f0F;
@@ -1242,13 +1244,16 @@ void func_80109D78(StgRec *arg0) {
         func_8002CA10(&arg0->pos, 0x30, 0x200, 0);
     }
     if ((arg0->f0B != 0) && (arg0->pos.y < 0)) {
+        /* Caching arg0->f44: formlint 17 differing lines. */
         arg0->f44 = arg0->f44 + arg0->f4C;
+        /* Caching arg0->f46: formlint 16 differing lines. */
         arg0->f46 = arg0->f46 + arg0->f4E;
+        /* Caching arg0->f48: formlint 21 differing lines. */
         arg0->f48 = arg0->f48 + arg0->f50;
         ((StgMove *)arg0)->fix.x += (u32)(s32)arg0->f44 << 8;
         ((StgMove *)arg0)->fix.y += (u32)(s32)arg0->f46 << 8;
         ((StgMove *)arg0)->fix.z += (u32)(s32)arg0->f48 << 8;
-        func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
         *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
         *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y; /* PS1-layout */
         *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
@@ -1435,7 +1440,7 @@ void func_8010A298(StgRec *arg0) {
         arg0->f1C = arg0->f1C + ((u32)(s32)arg0->f44 << 8);
         arg0->f20 = arg0->f20 + ((u32)(s32)arg0->f46 << 8);
         arg0->f24 = arg0->f24 + ((u32)(s32)arg0->f48 << 8);
-        func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
         Stg_row_prims_emit((u8 *)arg0);
         *(StgPos *)((u8 *)arg0 + 0xFC) = *(StgPos *)((u8 *)arg0 + 0xF4); /* PS1-layout */
         *(StgPos *)((u8 *)arg0 + 0xF4) = *(StgPos *)((u8 *)arg0 + 0xEC); /* PS1-layout */

@@ -439,7 +439,7 @@ void func_80112D00(StgHdlRec *arg0) {
             pl->savedFix.y = 0xFFFF0000;
             pl->savedFix.z = 0x017C0000;
             pl->fBD |= 0x10;
-            func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos);
+            func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
             lo170 = pl->f170;
             lo171 = pl->f171;
             pl->savedRot.y = 0x400;
@@ -514,7 +514,7 @@ void func_80112D00(StgHdlRec *arg0) {
             pl->savedFix.z = 0x017C0000;
             pl->f170 = D_8011F4DC;
             pl->f171 = D_8011F4E0;
-            func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos);
+            func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
             pl->savedRot.x = 0;
             pl->savedRot.z = 0;
             pl->savedRot.y = 0;

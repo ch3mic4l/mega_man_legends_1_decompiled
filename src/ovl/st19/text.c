@@ -2167,6 +2167,18 @@ typedef struct {
     u8 volleys;     /* 0x87 */
 } StgSt19Sub;
 PS1_LAYOUT(StgSt19Sub, 0x88);
+/* The same sub-record's vector as indexed words. */
+typedef struct {
+    u8 pad0[0x4C];
+    StgPos32Arr vec;
+    s16 pos[4];
+} StgSt19MotionArr;
+PS1_LAYOUT(StgSt19MotionArr, 0x64);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(StgSt19MotionArr, vec) == 0x4C, stgst19motionarr_vec);
+STATIC_ASSERT(STG_OFF(StgSt19MotionArr, pos) == 0x5C, stgst19motionarr_pos);
+#endif
+
 
 /* Volley step: every 6 frames (timer) plays sound 0x1B3 and, for each side whose hp is above 0, spawns a record (a shot, by its motion) at
  * point f180[3] or [1], moved and aimed by the row of D_80117A14 (mirrored for side 1), speed 0x600 along its heading; after 12 volleys it
@@ -2222,7 +2234,7 @@ void func_801046A0(St19Rec344 *obj) {
                     }
                     Offset_rotate_y((s32 *)&offset, shot->f64, 0x600, 0, 0);
                     work->vec = offset;
-                    func_80030150((s32 *)&work->vec, work->pos);
+                    func_80030150(((StgSt19MotionArr *)work)->vec.values, work->pos);
                     shot->f44 = (u32)(u16)work->pos[0] << 8;
                     shot->f48 = (u32)(u16)work->pos[2] << 8;
                     shot->f46 = 0; /* after f48 (independent stores) */
