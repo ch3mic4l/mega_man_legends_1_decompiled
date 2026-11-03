@@ -463,11 +463,11 @@ void func_80108038(StgRec *r) {
 
 /* Counts f35E down by 1 (16-bit); when it reaches 0 sets f08 to 1. */
 void func_80108044(StgRec *r) {
-    u16 temp_v0;
+    u16 count;
 
-    temp_v0 = r->f35E - 1;
-    r->f35E = temp_v0;
-    if (!(temp_v0 & 0xFFFF)) {
+    count = r->f35E - 1;
+    r->f35E = count;
+    if (!(count & 0xFFFF)) {
         r->f08 = 1;
     }
 }
@@ -476,11 +476,11 @@ void func_80108D18(StgRec *arg0);
 
 /* Adds 1 to f35E; when its old value was not 0, steps the sound script (func_80108D18) and sets f08 to 1 if fA7 is negative. */
 void func_8010806C(StgRec *r) {
-    u16 temp_v1; /* a u32/s32 local differs in 1 line */
+    u16 old; /* a u32/s32 local differs in 1 line */
 
-    temp_v1 = r->f35E;
-    r->f35E = temp_v1 + 1;
-    if (temp_v1 != 0) {
+    old = r->f35E;
+    r->f35E = old + 1;
+    if (old != 0) {
         func_80108D18(r);
         if (r->fA7 < 0) {
             r->f08 = 1;
@@ -665,11 +665,11 @@ void func_801085A4(StgRec *r) {
 
 /* Turns f56 towards the player position (func_80031BEC, rate f64) and sets f08 to 1 when the turn it returned is 0 in its low 16 bits. */
 void func_801086F0(StgRec *r) {
-    s32 temp_v0;
+    s32 turn;
 
-    temp_v0 = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, r->f64);
-    r->f56 = (s16) (((u16)r->f56 + temp_v0) & 0xFFF);
-    if (((u32)temp_v0 << 0x10) == 0) {
+    turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, r->f64);
+    r->f56 = (s16) (((u16)r->f56 + turn) & 0xFFF);
+    if (((u32)turn << 0x10) == 0) {
         r->f08 = 1;
     }
 }
@@ -838,8 +838,8 @@ extern u32 D_8011804C[];
 
 /* Calls the handler that the table D_8011804C holds at the record's f08, with the record. */
 void func_80108F20(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_8011804C[arg0->f08])(arg0);
+    StgRec *r = (StgRec *)h;
+    PS1_FN(StgFn, D_8011804C[r->f08])(r);
 }
 
 extern u8 D_80117EF8[];
@@ -1087,7 +1087,7 @@ void func_8010991C(StgRec *r) {
 u8 *func_80031618(void);
 /* Takes a record from func_80031618. When one comes back, sets its kind to 5, f2 to 0x80, f3 to
  * 0x42 and copies the position of this record into its f38. */
-void func_801099CC(void *arg0) {
+void func_801099CC(void *self) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -1095,9 +1095,9 @@ void func_801099CC(void *arg0) {
         fx->kind = 5;
         fx->f2 = 0x80;
         fx->f3 = 0x42;
-        fx->f38.x = ((StgMove *)arg0)->pos.x;
-        fx->f38.y = ((StgMove *)arg0)->pos.y;
-        fx->f38.z = ((StgMove *)arg0)->pos.z;
+        fx->f38.x = ((StgMove *)self)->pos.x;
+        fx->f38.y = ((StgMove *)self)->pos.y;
+        fx->f38.z = ((StgMove *)self)->pos.z;
     }
 }
 
@@ -1141,11 +1141,11 @@ extern u32 D_80118070[];
 /* Copies pos, fix and rot into pos2, fix2 and rot2, then calls the handler D_80118070[f08]
  * with the record. */
 void func_80109B18(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    PS1_FN(StgFn, D_80118070[arg0->f08])(arg0);
+    StgRec *r = (StgRec *)h;
+    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
+    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
+    ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
+    PS1_FN(StgFn, D_80118070[r->f08])(r);
 }
 
 extern u8 D_80118058[12];
@@ -1301,22 +1301,22 @@ void func_80109FE0(StgRec *r) {
 
 /* Fills the effect record fx with kind 7, f2 = 0x80, f3 = 0x42 and the position of this record
  * in its f38. */
-void func_8010A04C(StgRec *r, StgFx *arg1) {
-    arg1->kind = 7;
-    arg1->f2 = 0x80;
-    arg1->f3 = 0x42;
-    arg1->f38 = r->pos;
+void func_8010A04C(StgRec *r, StgFx *fx) {
+    fx->kind = 7;
+    fx->f2 = 0x80;
+    fx->f3 = 0x42;
+    fx->f38 = r->pos;
 }
 
 /* Fills the effect record fx with kind 3, f2 = 0x83, f3 = 0, f1C = pos.x, f1E = -1 and
  * f20 = pos.z. */
-void func_8010A08C(StgRec *r, StgFx *arg1) {
-    arg1->kind = 3;
-    arg1->f2 = 0x83;
-    arg1->f3 = 0;
-    arg1->f1C = r->pos.x;
-    arg1->f1E = -1;
-    arg1->f20 = r->pos.z;
+void func_8010A08C(StgRec *r, StgFx *fx) {
+    fx->kind = 3;
+    fx->f2 = 0x83;
+    fx->f3 = 0;
+    fx->f1C = r->pos.x;
+    fx->f1E = -1;
+    fx->f20 = r->pos.z;
 }
 
 extern u32 D_80118094[];
@@ -1372,13 +1372,13 @@ void func_8010A924(StgRec *, u16, u8);
  * Otherwise calls func_8010A924(rec, pos.z, f0B). */
 void func_8010A1EC(StgRec *r) {
     StgPos out;
-    u16 temp_a1;
+    u16 posz;
 
     r->fCC = r->fCC + 1;
     ((StgPos *)((u8 *)r + 0x90))->x = r->pos.x; /* PS1-layout */
     ((StgPos *)((u8 *)r + 0x90))->y = r->pos.y; /* PS1-layout */
-    temp_a1 = r->pos.z;
-    ((StgPos *)((u8 *)r + 0x90))->z = temp_a1; /* PS1-layout */
+    posz = r->pos.z;
+    ((StgPos *)((u8 *)r + 0x90))->z = posz; /* PS1-layout */
     if (r->f0B == 0) {
         r->f0C = 1;
         r->f08 = (u8)(r->f08 + 1);
@@ -1387,7 +1387,7 @@ void func_8010A1EC(StgRec *r) {
         func_8001A050(0xF1, &r->pos);
         return;
     }
-    func_8010A924(r, temp_a1, r->f0B);
+    func_8010A924(r, posz, r->f0B);
 }
 
 extern u32 D_80118088[3];
@@ -1483,14 +1483,14 @@ void func_8010A6D8(StgRec *r) {
 /* Sets d to the player's position minus the record's. When any component of d plus 0x687E is
  * above 0xD0FC as an unsigned value, all three are shifted right by 2. VectorNormalS then
  * gives the direction, which is stored in *out and returned. */
-StgPos *func_8010A78C(StgPos *arg0, StgRec *arg1) {
+StgPos *func_8010A78C(StgPos *out, StgRec *r) {
     SVECTOR dir;
     VECTOR d;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    d.vx = pl->pos.x - arg1->pos.x;
-    d.vy = pl->pos.y - arg1->pos.y;
-    d.vz = pl->pos.z - arg1->pos.z;
+    d.vx = pl->pos.x - r->pos.x;
+    d.vy = pl->pos.y - r->pos.y;
+    d.vz = pl->pos.z - r->pos.z;
     if ((u32)(d.vx + 0x687E) > 0xD0FC || (u32)(d.vy + 0x687E) > 0xD0FC || (u32)(d.vz + 0x687E) > 0xD0FC) {
         d.vx >>= 2;
         d.vy >>= 2;
@@ -1499,8 +1499,8 @@ StgPos *func_8010A78C(StgPos *arg0, StgRec *arg1) {
     /* VectorNormalS writes vx, vy, vz only: the fourth halfword copied below is original stack residue */
     PS1_RESIDUE(dir.pad);
     VectorNormalS(&d, &dir);
-    *arg0 = *(StgPos *)&dir;
-    return arg0;
+    *out = *(StgPos *)&dir;
+    return out;
 }
 
 /* Stg_row_prims_emit: fills six packets taken from func_8002D464 (the game's packet allocator), one per index k = 0..5, with fixed words (+0x04 0x2E80C080,
@@ -1636,8 +1636,8 @@ extern u32 D_80118164[];
 
 /* Calls the handler D_80118164[f3] with the record (f3 is the byte at +3 of the effect record). */
 void func_8010AEBC(ObjHdr *h) {
-    StgFx *arg0 = (StgFx *)h;
-    PS1_FN(StgFxFn, D_80118164[arg0->f3])(arg0);
+    StgFx *fx = (StgFx *)h;
+    PS1_FN(StgFxFn, D_80118164[fx->f3])(fx);
 }
 
 extern u32 D_8011816C[];
@@ -1681,39 +1681,39 @@ void func_8010B158(u8 *);
  * f08 = 1, f09 = 0, fB4 = 0x808080, the byte at +0xEE to 0xF and +0xEF..+0xF2 to 0, then
  * calls func_8010B158. */
 void func_8010B040(u8 *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *r = (StgRec *)h;
     s32 sp10[3];
 
-    *(StgPos *)((u8 *)arg0 + 0xAC) = arg0->pos; /* PS1-layout */
-    arg0->f54 = 0;
-    arg0->f56 = 0;
-    arg0->f58 = 0;
-    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
-    arg0->f70 = 0;
-    *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
-    arg0->f4C = 2;
-    func_8002F9C4((u8 *)arg0, NULL);
-    *(u8 *)((u8 *)arg0 + 0xEC) = 1; /* PS1-layout */
-    *(s16 *)((u8 *)arg0 + 0xEA) = 0x140; /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout */
+    *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
+    r->f54 = 0;
+    r->f56 = 0;
+    r->f58 = 0;
+    *(u32 *)((u8 *)r + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)r + 0x48) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout */
+    r->f70 = 0;
+    *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
+    r->f4C = 2;
+    func_8002F9C4((u8 *)r, NULL);
+    *(u8 *)((u8 *)r + 0xEC) = 1; /* PS1-layout */
+    *(s16 *)((u8 *)r + 0xEA) = 0x140; /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)r + 0x54), (MATRIX *)((u8 *)r + 0x8C)); /* PS1-layout */
     sp10[0] = 0x200;
     sp10[1] = 0x200;
     sp10[2] = 0x200;
-    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x8C), (VECTOR *)sp10); /* PS1-layout */
-    arg0->f6E = 0x400;
-    arg0->f78 = (s32)PS1_A(D_80118214);
-    arg0->f10 = (s32)PS1_A(D_80118220);
-    arg0->f08 = 1;
-    arg0->f09 = 0;
-    arg0->fB4 = 0x808080;
-    *(u8 *)((u8 *)arg0 + 0xEE) = 0xF; /* PS1-layout */
-    *(u8 *)((u8 *)arg0 + 0xEF) = 0; /* PS1-layout */
-    *(u8 *)((u8 *)arg0 + 0xF0) = 0; /* PS1-layout */
-    *(u8 *)((u8 *)arg0 + 0xF1) = 0; /* PS1-layout */
-    *(u8 *)((u8 *)arg0 + 0xF2) = 0; /* PS1-layout */
-    func_8010B158((u8 *)arg0);
+    ScaleMatrix((MATRIX *)((u8 *)r + 0x8C), (VECTOR *)sp10); /* PS1-layout */
+    r->f6E = 0x400;
+    r->f78 = (s32)PS1_A(D_80118214);
+    r->f10 = (s32)PS1_A(D_80118220);
+    r->f08 = 1;
+    r->f09 = 0;
+    r->fB4 = 0x808080;
+    *(u8 *)((u8 *)r + 0xEE) = 0xF; /* PS1-layout */
+    *(u8 *)((u8 *)r + 0xEF) = 0; /* PS1-layout */
+    *(u8 *)((u8 *)r + 0xF0) = 0; /* PS1-layout */
+    *(u8 *)((u8 *)r + 0xF1) = 0; /* PS1-layout */
+    *(u8 *)((u8 *)r + 0xF2) = 0; /* PS1-layout */
+    func_8010B158((u8 *)r);
 }
 
 s32 func_80042238(u8 *);
@@ -1730,17 +1730,17 @@ extern u8 D_80118210[];
  * it is cleared and, if D_80098A58 lacks mask 0x08000000, the player's fBD gets mask 0x40,
  * func_80042238 and func_80053A08(0, 0x13) run and f08 = 3, f09 = 0. */
 void func_8010B158(u8 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    StgSubCC *sub = (StgSubCC *)((u8 *)arg0 + 0xCC); /* PS1-layout */
+    StgRec *r = (StgRec *)h;
+    StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 cnt;
 
-    if (arg0->f0C == 0) {
-        func_8010BD8C(arg0);
-        PS1_FN(StgFn, D_8011817C[arg0->f09])(arg0);
-        if ((u8)arg0->fF0 == 0 && *(s16 *)((u8 *)pl + 0x6E) /* PS1-layout */ < (s16)pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
+    if (r->f0C == 0) {
+        func_8010BD8C(r);
+        PS1_FN(StgFn, D_8011817C[r->f09])(r);
+        if ((u8)r->fF0 == 0 && *(s16 *)((u8 *)pl + 0x6E) /* PS1-layout */ < (s16)pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
             func_80053A08(0, 0x15);
-            *(u8 *)&arg0->fF0 = 1;
+            *(u8 *)&r->fF0 = 1;
         }
         if (sub->f25 != 0) {
             if (pl->f71 >= 0) {
@@ -1757,14 +1757,14 @@ void func_8010B158(u8 *h) {
                 }
             }
         }
-        if (pl->f184 == PS1_A(arg0)) {
+        if (pl->f184 == PS1_A(r)) {
             pl->f184 = 0;
             if (!(D_80098A58 & 0x08000000)) {
                 pl->fBD |= 0x40;
                 func_80042238((u8 *)pl);
                 func_80053A08(0, 0x13);
-                arg0->f08 = 3;
-                arg0->f09 = 0;
+                r->f08 = 3;
+                r->f09 = 0;
             }
         }
     }
@@ -1821,15 +1821,15 @@ extern u8 D_801181A0[];
  * +0xEC), masked with 0xFFF, and the byte at +9 to 1. The words at +0xDC and +0xE0 both get
  * func_800302E4 of the points idx - 1 and idx. */
 void func_8010B474(StgRec *r) {
-    s32 temp_a1;
-    s32 temp_v0;
+    s32 off;
+    s32 val;
 
     r->f56 = func_80031198((SVECTOR *)((u8 *)r + 0x14) /* PS1-layout */, (SVECTOR *)(D_801181A0 + *((u8 *)r + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
     *((u8 *)r + 0x9) /* PS1-layout */ = 1;
-    temp_a1 = *((u8 *)r + 0xEC) * 8;
-    temp_v0 = func_800302E4(D_801181A0 + temp_a1 - 8, D_801181A0 + temp_a1);
-    *(s32 *)((u8 *)r + 0xDC) /* PS1-layout */ = temp_v0;
-    *(s32 *)((u8 *)r + 0xE0) /* PS1-layout */ = temp_v0;
+    off = *((u8 *)r + 0xEC) * 8;
+    val = func_800302E4(D_801181A0 + off - 8, D_801181A0 + off);
+    *(s32 *)((u8 *)r + 0xDC) /* PS1-layout */ = val;
+    *(s32 *)((u8 *)r + 0xE0) /* PS1-layout */ = val;
 }
 
 void func_8010BD20(StgMove *arg0);
