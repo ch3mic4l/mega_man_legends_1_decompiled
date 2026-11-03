@@ -3821,7 +3821,7 @@ PS1_LAYOUT(StgChoiceTail, 0x1E);
 void func_80107F78(StgRec *rec) {
     StgChoiceTail *tail;
     u8 *row = D_8011B2B8[0];
-    u8 sel = D_8011B2A8[rand() & 0xF];
+    s32 sel = D_8011B2A8[rand() & 0xF];
 
     tail = (StgChoiceTail *)((u8 *)rec + 0x348); /* PS1-layout */
     switch (sel) {
@@ -3831,7 +3831,7 @@ void func_80107F78(StgRec *rec) {
         } else {
             rec->state += 2;
         }
-        if ((u8)rec->f0D & 8) {
+        if (rec->f0D & 8) {
             rec->f44 = func_80109BB8(rec, 2);
             rec->fAC = 2;
         } else {
