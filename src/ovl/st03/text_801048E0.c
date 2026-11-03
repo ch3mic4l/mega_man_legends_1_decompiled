@@ -2345,15 +2345,26 @@ extern u8 D_80116F60[];
  * (2, or func_8010A45C(f02) when bit 3 of f0D is clear) and uses row 0 of D_80116F70; case 1 sets fAC from func_8010A44C(f02), uses row 1
  * and advances the state by 3; case 2 sets fAC from func_8010A45C(f02), f364 = (f56 + 0x800) & 0xFFF, uses row 2 and advances the state by
  * 4 (any other sel leaves row 0 and the state). Then it stores row[rand() & 0xF] in f8 of the tail at record +0x348. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: assembly-derived state and call checks cover the PC body. */
+/* Tail fields used by the random action chooser (PS1-layout, offsets from record +0x348). */
+typedef struct {
+    u8 pad0[8];
+    s16 f8;       /* +0x08: countdown, record +0x350 */
+    u8 padA[12];
+    s16 f16;     /* +0x16: record +0x35E */
+    u8 pad18[4];
+    s16 f1C;     /* +0x1C: heading, record +0x364 */
+} StgChoiceTail;
+PS1_LAYOUT(StgChoiceTail, 0x1E);
+
 void func_8010885C(StgRec *rec) {
+    StgChoiceTail *tail;
     u8 *row = D_80116F70[0];
     u8 sel = D_80116F60[rand() & 0xF];
 
+    tail = (StgChoiceTail *)((u8 *)rec + 0x348); /* PS1-layout */
     switch (sel) {
     case 0:
-        if (rec->f35E == 0) {
+        if (tail->f16 == 0) {
             rec->state++;
         } else {
             rec->state += 2;
@@ -2375,15 +2386,12 @@ void func_8010885C(StgRec *rec) {
     case 2:
         rec->fAC = func_8010A45C(rec->f02);
         row = D_80116F70[2];
-        rec->f364 = (rec->f56 + 0x800) & 0xFFF;
+        tail->f1C = (rec->f56 + 0x800) & 0xFFF;
         rec->state += 4;
         break;
     }
-    rec->f350 = row[rand() & 0xF];
+    tail->f8 = row[rand() & 0xF];
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_8010885C);
-#endif
 
 /* Per frame: when f362 is 0 and f35C is 0 and f360 == f366, loads f56 from f352 and pos from
  * f354; when f362 is nonzero, tail f14 is 0 and tail f18 is 1, loads f56 = (tail fA + 0x800) &

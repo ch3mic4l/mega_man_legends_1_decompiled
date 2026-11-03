@@ -1025,15 +1025,26 @@ extern u8 D_80105FF4[];
  * func_8010383C(f02) and adds 3 to the state. Case 2 sets fAC = func_8010384C(f02), f364 = (f56 + 0x800) & 0xFFF and adds 4 to the state.
  * Cases 0, 1 and 2 use row 0, 1 and 2 of D_80106004 (any other sel row 0); the byte at a random index (rand() & 0xF) of that row is stored
  * in f8 of the tail at +0x348. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: direct field access removes the saved-register pointer device; the PS1 build retains assembly. */
+/* Tail fields used by the random action chooser (PS1-layout, offsets from record +0x348). */
+typedef struct {
+    u8 pad0[8];
+    s16 f8;       /* +0x08: countdown, record +0x350 */
+    u8 padA[12];
+    s16 f16;     /* +0x16: record +0x35E */
+    u8 pad18[4];
+    s16 f1C;     /* +0x1C: heading, record +0x364 */
+} StgChoiceTail;
+PS1_LAYOUT(StgChoiceTail, 0x1E);
+
 void func_80101C4C(StgRec *rec) {
+    StgChoiceTail *tail;
     u8 *row = D_80106004[0];
     u8 sel = D_80105FF4[rand() & 0xF];
 
+    tail = (StgChoiceTail *)((u8 *)rec + 0x348); /* PS1-layout */
     switch (sel) {
     case 0:
-        if (rec->f35E == 0) {
+        if (tail->f16 == 0) {
             rec->state++;
         } else {
             rec->state += 2;
@@ -1055,15 +1066,12 @@ void func_80101C4C(StgRec *rec) {
     case 2:
         rec->fAC = func_8010384C(rec->f02);
         row = D_80106004[2];
-        rec->f364 = (rec->f56 + 0x800) & 0xFFF;
+        tail->f1C = (rec->f56 + 0x800) & 0xFFF;
         rec->state += 4;
         break;
     }
-    rec->f350 = row[rand() & 0xF];
+    tail->f8 = row[rand() & 0xF];
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80101C4C);
-#endif
 
 /* Per-frame step of a stage object using the sub-record tail (f350..f366). When f362 is 0 and
  * f35C is 0 and f360 equals f366, copies f352 into f56 and f354 into pos, then snaps f1C, f20

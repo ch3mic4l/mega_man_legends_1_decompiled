@@ -3807,17 +3807,26 @@ extern u8 D_8011B2A8[];
  * is set, else 1) and fAC to 2 or func_80109B78(f02); case 1 sets fAC = func_80109B68(f02) and advances the state by 3; case 2 sets
  * fAC = func_80109B78(f02), f364 = f56 + 0x800 (mod 0x1000) and advances the state by 4. Each case picks row sel of D_8011B2B8, and a
  * random entry of that row is stored in the tail's f8 (+0x350). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* Tail fields used by the random action chooser (PS1-layout, offsets from record +0x348). */
+typedef struct {
+    u8 pad0[8];
+    s16 f8;       /* +0x08: countdown, record +0x350 */
+    u8 padA[12];
+    s16 f16;     /* +0x16: record +0x35E */
+    u8 pad18[4];
+    s16 f1C;     /* +0x1C: heading, record +0x364 */
+} StgChoiceTail;
+PS1_LAYOUT(StgChoiceTail, 0x1E);
+
 void func_80107F78(StgRec *rec) {
-    StgSubTail *t;
+    StgChoiceTail *tail;
     u8 *row = D_8011B2B8[0];
     u8 sel = D_8011B2A8[rand() & 0xF];
 
-    t = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
+    tail = (StgChoiceTail *)((u8 *)rec + 0x348); /* PS1-layout */
     switch (sel) {
     case 0:
-        if (rec->f35E == 0) {
+        if (tail->f16 == 0) {
             rec->state++;
         } else {
             rec->state += 2;
@@ -3839,15 +3848,12 @@ void func_80107F78(StgRec *rec) {
     case 2:
         rec->fAC = func_80109B78(rec->f02);
         row = D_8011B2B8[2];
-        rec->f364 = (rec->f56 + 0x800) & 0xFFF;
+        tail->f1C = (rec->f56 + 0x800) & 0xFFF;
         rec->state += 4;
         break;
     }
-    t->f8 = row[rand() & 0xF];
+    tail->f8 = row[rand() & 0xF];
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80107F78);
-#endif
 
 /* If f362 is 0: when f35C is 0 and f360 == f366, sets f56 from f352 and pos from f354 and sets the
  * fix triple to pos << 16; otherwise skips straight to the step. If f362 is nonzero: when the

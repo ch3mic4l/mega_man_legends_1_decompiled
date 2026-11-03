@@ -807,17 +807,26 @@ extern u8 D_801178CC[];
  * and fAC = 2, else f44 = func_8010378C(rec, 1) and fAC = func_8010374C(f02); uses row 0 of D_801178DC. Case 1: fAC = func_8010373C(f02),
  * state += 3, row 1. Case 2: fAC = func_8010374C(f02), f364 = (f56 + 0x800) & 0xFFF, state += 4, row 2. Then stores row[rand() & 0xF] in
  * the tail field f8 (record +0x350). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* Tail fields used by the random action chooser (PS1-layout, offsets from record +0x348). */
+typedef struct {
+    u8 pad0[8];
+    s16 f8;       /* +0x08: countdown, record +0x350 */
+    u8 padA[12];
+    s16 f16;     /* +0x16: record +0x35E */
+    u8 pad18[4];
+    s16 f1C;     /* +0x1C: heading, record +0x364 */
+} StgChoiceTail;
+PS1_LAYOUT(StgChoiceTail, 0x1E);
+
 void func_80101B4C(StgRec *rec) {
-    StgSubTail *t;
+    StgChoiceTail *tail;
     u8 *row = D_801178DC[0];
     u8 sel = D_801178CC[rand() & 0xF];
 
-    t = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
+    tail = (StgChoiceTail *)((u8 *)rec + 0x348); /* PS1-layout */
     switch (sel) {
     case 0:
-        if (rec->f35E == 0) {
+        if (tail->f16 == 0) {
             rec->state++;
         } else {
             rec->state += 2;
@@ -839,15 +848,12 @@ void func_80101B4C(StgRec *rec) {
     case 2:
         rec->fAC = func_8010374C(rec->f02);
         row = D_801178DC[2];
-        rec->f364 = (rec->f56 + 0x800) & 0xFFF;
+        tail->f1C = (rec->f56 + 0x800) & 0xFFF;
         rec->state += 4;
         break;
     }
-    t->f8 = row[rand() & 0xF];
+    tail->f8 = row[rand() & 0xF];
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80101B4C);
-#endif
 
 /* When f362 is 0, f35C is 0 and f360 == f366: f56 = f352, pos = f354 and f1C, f20, f24 =
  * pos.x, pos.y, pos.z << 16. When f362 is nonzero, f35C is 0 and f360 is 1: f56 = (f352 + 0x800) &

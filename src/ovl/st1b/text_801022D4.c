@@ -519,44 +519,52 @@ void func_80103188(StgRec *obj) {
  * 3, row [1]. 2: fAC = func_80104DBC(f02), f364 = (f56 + 0x800) & 0xFFF, state += 4, row [2]. Any
  * other sel changes nothing but the delay; always sets the tail halfword at +0x8 (f350) from a
  * random entry of the row (row [0] unless 1 or 2 was picked). */
-void func_801031BC(StgRec *obj) {
-    StgSubTail *t;
+/* Tail fields used by the random action chooser (PS1-layout, offsets from record +0x348). */
+typedef struct {
+    u8 pad0[8];
+    s16 f8;       /* +0x08: countdown, record +0x350 */
+    u8 padA[12];
+    s16 f16;     /* +0x16: record +0x35E */
+    u8 pad18[4];
+    s16 f1C;     /* +0x1C: heading, record +0x364 */
+} StgChoiceTail;
+PS1_LAYOUT(StgChoiceTail, 0x1E);
+
+void func_801031BC(StgRec *rec) {
+    StgChoiceTail *tail;
     u8 *row = D_8010E5FC[0];
-    /* NEEDED (formlint plain variants): local sel: u8 -> u32: 19 differing lines, size 364 -> 340
-     * B.
-     */
     u8 sel = D_8010E5EC[rand() & 0xF];
 
-    t = (StgSubTail *)((u8 *)obj + 0x348); /* PS1-layout: the tail of the record from +0x348 */
+    tail = (StgChoiceTail *)((u8 *)rec + 0x348); /* PS1-layout */
     switch (sel) {
     case 0:
-        if (obj->f35E == 0) {
-            obj->state++;
+        if (tail->f16 == 0) {
+            rec->state++;
         } else {
-            obj->state += 2;
+            rec->state += 2;
         }
-        if ((u8)obj->f0D & 8) {
-            obj->f44 = func_80104DFC(obj, 2);
-            obj->fAC = 2;
+        if ((u8)rec->f0D & 8) {
+            rec->f44 = func_80104DFC(rec, 2);
+            rec->fAC = 2;
         } else {
-            obj->f44 = func_80104DFC(obj, 1);
-            obj->fAC = func_80104DBC(obj->f02);
+            rec->f44 = func_80104DFC(rec, 1);
+            rec->fAC = func_80104DBC(rec->f02);
         }
         row = D_8010E5FC[0];
         break;
     case 1:
-        obj->fAC = func_80104DAC(obj->f02);
+        rec->fAC = func_80104DAC(rec->f02);
         row = D_8010E5FC[1];
-        obj->state += 3;
+        rec->state += 3;
         break;
     case 2:
-        obj->fAC = func_80104DBC(obj->f02);
+        rec->fAC = func_80104DBC(rec->f02);
         row = D_8010E5FC[2];
-        obj->f364 = (obj->f56 + 0x800) & 0xFFF;
-        obj->state += 4;
+        tail->f1C = (rec->f56 + 0x800) & 0xFFF;
+        rec->state += 4;
         break;
     }
-    t->f8 = row[rand() & 0xF];
+    tail->f8 = row[rand() & 0xF];
 }
 
 /* When f362 is 0 and f35C is 0 and f360 equals f366: f56 = f352, pos = the position at +0x354 and

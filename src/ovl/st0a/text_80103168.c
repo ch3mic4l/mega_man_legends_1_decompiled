@@ -1490,17 +1490,26 @@ extern u8 D_80116028[];
  * set fAC (case 0: 2 when bit 3 of f0D is set, else func_801072F0 of f02; case 1: func_801072E0 of f02; case 2: func_801072F0 of f02). They
  * pick row 0, 1 or 2 of D_80116038 (any other sel uses row 0). Case 0 also sets f44 from func_80107330 and case 2 sets f364 = f56 + 0x800
  * (masked to 0xFFF). Finally stores a random entry (rand() & 0xF) of the chosen row in f8 of the tail record at +0x348. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Equivalence: functest st0a_func_801056F0 (models the asm). */
+/* Tail fields used by the random action chooser (PS1-layout, offsets from record +0x348). */
+typedef struct {
+    u8 pad0[8];
+    s16 f8;       /* +0x08: countdown, record +0x350 */
+    u8 padA[12];
+    s16 f16;     /* +0x16: record +0x35E */
+    u8 pad18[4];
+    s16 f1C;     /* +0x1C: heading, record +0x364 */
+} StgChoiceTail;
+PS1_LAYOUT(StgChoiceTail, 0x1E);
+
 void func_801056F0(StgRec *rec) {
-    StgSubTail *t;
+    StgChoiceTail *tail;
     u8 *row = D_80116038[0];
     u8 sel = D_80116028[rand() & 0xF];
 
-    t = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
+    tail = (StgChoiceTail *)((u8 *)rec + 0x348); /* PS1-layout */
     switch (sel) {
     case 0:
-        if (rec->f35E == 0) {
+        if (tail->f16 == 0) {
             rec->state++;
         } else {
             rec->state += 2;
@@ -1522,15 +1531,12 @@ void func_801056F0(StgRec *rec) {
     case 2:
         rec->fAC = func_801072F0(rec->f02);
         row = D_80116038[2];
-        rec->f364 = (rec->f56 + 0x800) & 0xFFF;
+        tail->f1C = (rec->f56 + 0x800) & 0xFFF;
         rec->state += 4;
         break;
     }
-    t->f8 = row[rand() & 0xF];
+    tail->f8 = row[rand() & 0xF];
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_801056F0);
-#endif
 
 /* Two-part handler over the sub tail at +0x348. Part 1: when f362 == 0 and f35C == 0 and f360 ==
  * f366, f56 = f352, pos = f354 and f1C, f20, f24 = pos x, y, z << 16; when f362 != 0 and tail

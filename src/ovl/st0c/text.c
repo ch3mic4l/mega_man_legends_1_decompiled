@@ -1843,41 +1843,52 @@ void func_8010395C(StgRec *arg0) {
  * D_8010D55C[1], state += 3. 2: fAC = func_80105590(f02), row D_8010D55C[2], f364 = (f56 + 0x800)
  * & 0xFFF, state += 4. Other values of sel change nothing. Always then sub f8 (= f350) =
  * row[rand() & 0xF]. */
-void func_80103990(StgRec *arg0) {
-    StgSubTail *t;
+/* Tail fields used by the random action chooser (PS1-layout, offsets from record +0x348). */
+typedef struct {
+    u8 pad0[8];
+    s16 f8;       /* +0x08: countdown, record +0x350 */
+    u8 padA[12];
+    s16 f16;     /* +0x16: record +0x35E */
+    u8 pad18[4];
+    s16 f1C;     /* +0x1C: heading, record +0x364 */
+} StgChoiceTail;
+PS1_LAYOUT(StgChoiceTail, 0x1E);
+
+void func_80103990(StgRec *rec) {
+    StgChoiceTail *tail;
     u8 *row = D_8010D55C[0];
     u8 sel = D_8010D54C[rand() & 0xF];
 
-    t = (StgSubTail *)((u8 *)arg0 + 0x348); /* PS1-layout: the tail of the record from +0x348 */
+    tail = (StgChoiceTail *)((u8 *)rec + 0x348); /* PS1-layout */
     switch (sel) {
     case 0:
-        if (arg0->f35E == 0) {
-            arg0->state++;
+        if (tail->f16 == 0) {
+            rec->state++;
         } else {
-            arg0->state += 2;
+            rec->state += 2;
         }
-        if ((u8)arg0->f0D & 8) {
-            arg0->f44 = func_801055D0(arg0, 2);
-            arg0->fAC = 2;
+        if ((u8)rec->f0D & 8) {
+            rec->f44 = func_801055D0(rec, 2);
+            rec->fAC = 2;
         } else {
-            arg0->f44 = func_801055D0(arg0, 1);
-            arg0->fAC = func_80105590(arg0->f02);
+            rec->f44 = func_801055D0(rec, 1);
+            rec->fAC = func_80105590(rec->f02);
         }
         row = D_8010D55C[0];
         break;
     case 1:
-        arg0->fAC = func_80105580(arg0->f02);
+        rec->fAC = func_80105580(rec->f02);
         row = D_8010D55C[1];
-        arg0->state += 3;
+        rec->state += 3;
         break;
     case 2:
-        arg0->fAC = func_80105590(arg0->f02);
+        rec->fAC = func_80105590(rec->f02);
         row = D_8010D55C[2];
-        arg0->f364 = (arg0->f56 + 0x800) & 0xFFF;
-        arg0->state += 4;
+        tail->f1C = (rec->f56 + 0x800) & 0xFFF;
+        rec->state += 4;
         break;
     }
-    t->f8 = row[rand() & 0xF];
+    tail->f8 = row[rand() & 0xF];
 }
 
 /* f350 is a countdown, f352 a heading, f354 a position. When f362 is 0: if f35C is 0 and f360 == f366,
