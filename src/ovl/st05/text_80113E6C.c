@@ -1774,7 +1774,7 @@ extern u32 D_80131814[];
  * the colour halfwords, moves to step 1, starts animation 0 and runs one frame. The object was not seen on screen, so
  * no name (proposal: Stg_init_support_choice_actor). */
 void func_80116A2C(StgRec *rec) {
-    StgSupport348 *support = (StgSupport348 *)&rec->sub; /* PS1-layout */
+    StgSupport348 *support = (StgSupport348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
     rec->f00 |= 2;
     if (rec->f03 != 0) {
@@ -1783,14 +1783,14 @@ void func_80116A2C(StgRec *rec) {
         func_8002F9C4((u8 *)rec, 0);
     }
     rec->f158 = 0x021A021A;
-    *(u32 *)&rec->f15C = 0x21A; /* the word over f15C and f15E (stgrec.h); f15E is stored on top, as the original has it */
+    *(u32 *)((u8 *)rec + 0x15C) = 0x21A; /* PS1-layout: the word over f15C and f15E (stgrec.h); f15E is stored on top, as the original has it */
     rec->f15E = 0x4210;
     support->flags = 0;
     support->f4 = 0;
     *(StgPos32 *)D_80137F58 = *(StgPos32 *)&rec->f1C; /* PS1-layout: the fixed-point position */
     PS1_ORDER(); /* the original reads pos after those stores (they reach it when the record sits just below D_80137F58) */
     support->pos = rec->pos;
-    func_8002FFC4(&support->pos.x, D_80137F58, rec->f56, 0x100, 0, 0);
+    func_8002FFC4((s16 *)&support->pos, D_80137F58, rec->f56, 0x100, 0, 0);
     support->fA = 0;
     rec->f6E = 0x80;
     rec->fB0 = 0x80;
