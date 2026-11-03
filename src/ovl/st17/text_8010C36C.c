@@ -4160,7 +4160,7 @@ void Stg_anim_palette_step(StgAnim *);
  * func_800319F4. Always then calls Stg_anim_palette_step. */
 void func_8011444C(StgRec *arg0) {
     arg0->f0D++;
-    if (arg0->f0C < (s8)arg0->f0D) {
+    if (arg0->f0C < arg0->f0D) {
         if (func_801146A8((StgAnim *)arg0)) {
             func_800319F4((u8 *)arg0);
         }
