@@ -544,27 +544,27 @@ void func_8010B888(StgFx *arg0) {
 extern u8 D_801140A8[];
 extern u8 D_801140B4[];
 /* The same function as st05's func_801241A8 (identical asm: tools/families.py). */
-void func_8010B9D0(StgRec *arg0, u32 arg1) {
+void func_8010B9D0(StgRec *r, u32 arg1) {
     /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
-    *(StgPos *)((u8 *)arg0 + 0xAC) = arg0->pos; /* PS1-layout */
-    arg0->f54 = 0;
-    arg0->f58 = 0;
-    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
-    arg0->f70 = 0;
-    *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
-    arg0->f00 |= 6;
-    func_8002F9C4((u8 *)arg0, NULL);
-    arg0->f78 = (s32)PS1_A(D_801140A8);
-    arg0->f10 = (s32)PS1_A(D_801140B4);
-    if (arg0->f0D != 0) {
-        arg0->f08 = 3;
+    *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
+    r->f54 = 0;
+    r->f58 = 0;
+    *(u32 *)((u8 *)r + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)r + 0x48) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout */
+    r->f70 = 0;
+    *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
+    r->f00 |= 6;
+    func_8002F9C4((u8 *)r, NULL);
+    r->f78 = (s32)PS1_A(D_801140A8);
+    r->f10 = (s32)PS1_A(D_801140B4);
+    if (r->f0D != 0) {
+        r->f08 = 3;
     } else {
-        arg0->f08 = 1;
+        r->f08 = 1;
     }
-    arg0->state = 0;
-    arg0->fB4 = 0x808080;
+    r->state = 0;
+    r->fB4 = 0x808080;
 }
 
 extern s8 D_800C1B91;
@@ -852,8 +852,8 @@ void func_8010C4AC(StgRec *r) {
     *(u32 *)&r->fBC = 0; /* PS1-layout */
 }
 
-/* Takes a new record from func_80031518 (nothing when it is NULL) and fills it: f00 = 1, f02 = 0x26, f0C, f0D and f0F copied from arg0, f0E = 1, pos copied. fCC = (rand() & 3) * 10 + 100 when f0C is non-zero, else + 50; with a = arg1 - 0x400, f44 = (rsin(a) * fCC) >> 12 and f48 = (rcos(a) * fCC) >> 12. */
-void func_8010C544(StgRec *arg0, s32 arg1) {
+/* Takes a new record from func_80031518 (nothing when it is NULL) and fills it: f00 = 1, f02 = 0x26, f0C, f0D and f0F copied from r, f0E = 1, pos copied. fCC = (rand() & 3) * 10 + 100 when f0C is non-zero, else + 50; with a = arg1 - 0x400, f44 = (rsin(a) * fCC) >> 12 and f48 = (rcos(a) * fCC) >> 12. */
+void func_8010C544(StgRec *r, s32 arg1) {
     StgRec *n;
     s32 a;
 
@@ -861,11 +861,11 @@ void func_8010C544(StgRec *arg0, s32 arg1) {
     if (n != NULL) {
         n->f00 = 1;
         n->f02 = 0x26;
-        n->f0C = arg0->f0C;
-        n->f0D = arg0->f0D;
+        n->f0C = r->f0C;
+        n->f0D = r->f0D;
         n->f0E = 1;
-        n->f0F = arg0->f0F;
-        n->pos = arg0->pos;
+        n->f0F = r->f0F;
+        n->pos = r->pos;
         if (n->f0C != 0) {
             n->fCC = (rand() & 3) * 10 + 100;
         } else {
@@ -1706,8 +1706,8 @@ void func_8010D908(StgRec *r) {
 }
 
 /* Returns func_80031EF0(&rec + 0x38, ((f03 << 10) - 0x400) & 0xC00, 0x1FF, &pl->pos, pl->f56, 0x1FF). */
-u8 func_8010DE88(StgRec *arg0, StgRec *pl) {
-    return func_80031EF0((SVECTOR *)&arg0->f38, ((arg0->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->f56, 0x1FF);
+u8 func_8010DE88(StgRec *r, StgRec *pl) {
+    return func_80031EF0((SVECTOR *)&r->f38, ((r->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->f56, 0x1FF);
 }
 
 /* Stg_selected_react: if obj (a stage record) is the player's current selection (D_800B5334 holds its address) it picks a reaction from the flag byte f0C and returns 1,
