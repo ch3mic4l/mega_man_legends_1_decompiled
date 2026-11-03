@@ -4241,8 +4241,8 @@ void func_80112004(StgRec *rec, s32 *arg1) {
             D_800B51CC[2] += dz;
             D_800B51CC[6] += dx;
             D_800B51CC[8] += dz;
-            func_80030150(((StgPos32Arr *)D_800B51CC)->values, ((StgPosArr *)((u8 *)D_800B51CC - 8))->values); /* PS1-layout: the hit word at +0xBC */
-            func_80030150(((StgPos32Arr *)&D_800B51CC[6])->values, ((StgPosArr *)((u8 *)D_800B51CC + 0x10))->values); /* PS1-layout: the hit word at +0xBC */
+            func_80030150(PS1_P(StgMoveArr, PS1_A(D_800B51CC) - STG_OFF(StgMoveArr, fix))->fix.values, PS1_P(StgMoveArr, PS1_A(D_800B51CC) - STG_OFF(StgMoveArr, fix))->pos.values); /* Player_work base from the PS1 address of its fix field. */
+            func_80030150(PS1_P(StgMoveArr, PS1_A(D_800B51CC) - STG_OFF(StgMoveArr, fix))->fix2.values, PS1_P(StgMoveArr, PS1_A(D_800B51CC) - STG_OFF(StgMoveArr, fix))->pos2.values);
             aim->f2C += 0xC;
         }
         func_801123C0(rec, aim);
