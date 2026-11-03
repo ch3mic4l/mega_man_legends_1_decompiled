@@ -877,7 +877,60 @@ void func_80038894(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80038894);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_800392CC);
+extern s32 D_800A3968[], D_800A39A4[], D_800A39A8[];
+extern u8 D_800A3960[];
+extern u16 D_800C0C2A[];
+extern u32 D_800A3958[];
+extern s16 D_800B5206[];
+extern s32 D_80097D4C, D_80097D50, D_80097D54;
+
+/* PS1-layout: fields of the camera block at D_800A3958 by byte offset. These two read-modify-written fields must be
+ * addressed from the block symbol (one lui per access, as the original); through `b` the address is CSE'd into a register. */
+#define CAMW4(o) (*(s32 *)((u8 *)D_800A3958 + (o)))
+#define CAMB4(o) (*((u8 *)D_800A3958 + (o)))
+void func_800392CC(void) {
+    u8 *b = (u8 *)D_800A3958; /* PS1-layout */
+
+    D_800A39A0[0] = D_800B51C4[0];
+    D_800A39A4[0] = D_800B51C6[0] - 0xD2;
+    D_800A39A8[0] = D_800B51C8[0];
+    D_800A3968[0] = D_800B5206[0] + 0x800;
+    if (D_80097D4C != 0) {
+        s32 n = --D_80097D50;
+        if (n == 0) {
+            D_80097D4C = 0;
+        }
+        CAMW4(0xC) = (CAMW4(0xC) * n + D_80097D54 * (16 - n)) >> 4;
+    } else if (D_800C0C2A[0] & 1) {
+        if (++CAMB4(6) >= 3) {
+            CAMB4(6) = 1;
+        }
+        switch (CAMB4(6) - 1) {
+        case 0:
+            D_80097D54 = 0x4B0;
+            D_80097D50 = 0x10;
+            D_80097D4C = 1;
+            break;
+        case 1:
+            D_80097D54 = 0x190;
+            D_80097D50 = 0x10;
+            D_80097D4C = 1;
+            break;
+        }
+    }
+    *(s32 *)(b + 0x4C) -= b[7];
+    D_800A3960[0] = 1;
+    func_80037FB4((s32 *)(b + 0x48), *(s32 *)(b + 0xC), *(s32 *)(b + 0x10), *(s32 *)(b + 0x14));
+    if (b[7] != 0) {
+        if (b[7] < 10) {
+            b[7] = 0;
+        } else {
+            b[7] -= 10;
+        }
+    }
+}
+#undef CAMW4
+#undef CAMB4
 
 void func_8003949C(void) {
 }
