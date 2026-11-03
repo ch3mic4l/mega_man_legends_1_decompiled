@@ -2745,3 +2745,9 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | shl_03 `0x800D8A7C` | `Shl03_update_shot` | func | behaviour: advances shot motion/history, collision and trail; contact or age limit frees it. MATCHING; globals and shared record fields retain offset names because their full roles cross this lane. |
 | shl_04 `0x800D8894` | `Shl04_update_follow` | func | behaviour: follows the near-object position, handles contact, rotates/re-registers while active and frees when its gates fail. MATCHING; shared fields retain offset names. |
 | shl_06 `0x800D8A6C` | `Shl06_update_shot` | func | behaviour: advances shot motion/history, collision and six glow sizes; contact or age limit frees it. MATCHING; the size table and shared fields retain offset names because their other users lie beyond this function. |
+
+## m7-stagebig2 r1: 1,328-byte turning-actor mode handler family
+
+| Source | Name / disposition | Kind | Evidence and scope |
+| --- | --- | --- | --- |
+| st0a `0x801099DC`, st0c `0x8010695C`, st10 `0x80106680`, st11 `0x80105298` | keep `func_` | func, MATCHING | The mode handler (`f03 & 0xF`, modes 0..2) of an actor with a turning part: turns the heading `f56` toward the player with `func_80031BEC` (mode 2 by the signed byte `f0E`), then the part angle at sub-record +0x44, with sounds 0xDB / 0xDC while each turns; modes 1 and 2 also move at speed 0xA0, then the per-frame step runs. Which actor it is was not seen, so no name. Parameter `actor` (was `r`), locals `sub`, `mode`, `turn`, `side`, `ang`, `ground_y` (the `func_80048E6C` height), `hit` (the `func_8004B414` mask). st0a's `StgSub2E8` names `countdown` / `sound_timer` / `side_sound_timer` (+0x46 / +0x48 / +0x49) as the other three copies already did. |
