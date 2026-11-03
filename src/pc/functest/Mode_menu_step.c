@@ -542,6 +542,21 @@ static void gen_case(Case *c)
     if (srand32() & 1u) {
         c->f170 = (u8)c->prev;
     }
+    /* Rows the C uses as indexes into the 14-row tables stay 0..13 (a row outside is UB in C): state 0 checks the f170
+     * row; the 0x2000 key of an active record clears the prev row and checks the cursor row (states 0 and 2 take the
+     * cursor from sel, which is capped only from above). State 3 compares and copies without indexing: it keeps the
+     * signed extremes. Folded with % so the rest of the stream is unchanged. */
+    if (c->state == 0) {
+        c->f170 %= NROW;
+    }
+    if (c->state <= 2 && c->active == 1 && (c->btn & 0x2000u)) {
+        c->prev %= NROW;
+        if (c->state == 1) {
+            c->cu = (s8)((u8)c->cu % NROW);
+        } else if (c->sel < 0) {
+            c->sel = (s8)((u8)c->sel % NROW);
+        }
+    }
     c->curoff = (srand32() % 4u != 0) ? srand32() % 0x21u : (BUFEND - 24u - BUFSTART) + srand32() % 36u;
     r = srand32() & ~0x400000u;
     if (srand32() % 6u == 0) {
@@ -687,6 +702,9 @@ void functest_Mode_menu_step(void)
             if (dd != 0 || fr != cr || !same_log(&lg[0], &lg[1])) {
                 rej_seed++;
             }
+        }
+        if (getenv("FT_COUNTS") != NULL) {
+            fprintf(stderr, "Mode_menu_step flaw %u: rows %u, first seeded rejection at case %u of 3000\n", w, rej_row, i);
         }
         if (rej_row == 0 || rej_seed == 0) {
             fprintf(stderr, "Mode_menu_step: flawed model %u not rejected (rows %u, seeded %u)\n", w, rej_row, rej_seed);
