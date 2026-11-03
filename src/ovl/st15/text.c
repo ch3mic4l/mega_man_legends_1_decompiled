@@ -133,11 +133,11 @@ extern s8 D_800C356C[];
 extern u8 D_800C3570[];
 extern u8 D_800C3571[];
 
-/* D_800C356C[0] = -1, D_800C356E = 0x15, D_800C356F = arg0, D_800C3564[0], D_800C3562[0], D_800C3560[0], D_800C356A[0], D_800C356D[0] = 0, D_800C3571[0] = D_800C3570[0] = 0xFF. */
-void func_801002B8(s8 arg0) {
+/* D_800C356C[0] = -1, D_800C356E = 0x15, D_800C356F = value, D_800C3564[0], D_800C3562[0], D_800C3560[0], D_800C356A[0], D_800C356D[0] = 0, D_800C3571[0] = D_800C3570[0] = 0xFF. */
+void func_801002B8(s8 value) {
     D_800C356C[0] = -1;
     D_800C356E = 0x15;
-    D_800C356F = arg0;
+    D_800C356F = value;
     D_800C3564[0] = 0;
     D_800C3562[0] = 0;
     D_800C3560[0] = 0;
@@ -200,46 +200,46 @@ INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801003A0);
 /* Two independent tests. When f10 == 0: the record whose address is in f28 gets f09 = 0 and state
  * = 0. When f10 == 0xD2: the record whose address is in f30 gets f09 = 0, state = 0 and f110 = 9. */
 void func_801004A0(StgRec *r) {
-    StgRec *temp_v0;
-    StgRec *temp_v0_2;
+    StgRec *rec28;
+    StgRec *rec30;
 
     if (r->f10 == 0) {
-        temp_v0 = PS1_P(StgRec, r->f28);
-        temp_v0->f09 = 0;
-        temp_v0->state = 0;
+        rec28 = PS1_P(StgRec, r->f28);
+        rec28->f09 = 0;
+        rec28->state = 0;
     }
     if (r->f10 == 0xD2) {
-        temp_v0_2 = PS1_P(StgRec, r->f30);
-        temp_v0_2->f09 = 0;
-        temp_v0_2->state = 0;
-        temp_v0_2->f110 = 9;
+        rec30 = PS1_P(StgRec, r->f30);
+        rec30->f09 = 0;
+        rec30->state = 0;
+        rec30->f110 = 9;
     }
 }
 
 /* On f10 == 0: record at f24 gets f09 = 2, state = 0. On f10 == 0x29: the same record gets f09 = 3, state = 0. */
 void func_801004EC(StgRec *r) {
-    StgRec *temp_v1;
+    StgRec *rec24;
 
     if (r->f10 == 0) {
-        temp_v1 = PS1_P(StgRec, r->f24);
-        temp_v1->f09 = 2;
-        temp_v1->state = 0;
+        rec24 = PS1_P(StgRec, r->f24);
+        rec24->f09 = 2;
+        rec24->state = 0;
     }
     if (r->f10 == 0x29) {
-        temp_v1 = PS1_P(StgRec, r->f24);
-        temp_v1->f09 = 3;
-        temp_v1->state = 0;
+        rec24 = PS1_P(StgRec, r->f24);
+        rec24->f09 = 3;
+        rec24->state = 0;
     }
 }
 
 /* On f10 == 0: record at f24 gets f09 = 4, state = 0. */
 void func_80100534(StgRec *r) {
-    StgRec *temp_v1;
+    StgRec *rec24;
 
     if (r->f10 == 0) {
-        temp_v1 = PS1_P(StgRec, r->f24);
-        temp_v1->f09 = 4;
-        temp_v1->state = 0;
+        rec24 = PS1_P(StgRec, r->f24);
+        rec24->f09 = 4;
+        rec24->state = 0;
     }
 }
 
@@ -309,31 +309,31 @@ void func_80100610(StgRec *r) {
 
 /* On f10 == 0: record at f28 gets f09 = 1, state = 0, f0D = 1, and the flag byte of the record at f30 &= 0xFD. On f10 == 0xA: record at f28 gets f0D = 0. */
 void func_80100758(StgRec *r) {
-    u8 *temp_v1_2;
-    StgRec *temp_v1;
+    u8 *flags30;
+    StgRec *rec28;
 
     if (r->f10 == 0) {
-        temp_v1 = PS1_P(StgRec, r->f28);
-        temp_v1->f09 = 1;
-        temp_v1->state = 0;
-        temp_v1->f0D = 1;
-        temp_v1_2 = PS1_P(u8, r->f30);
-        *temp_v1_2 &= 0xFD;
+        rec28 = PS1_P(StgRec, r->f28);
+        rec28->f09 = 1;
+        rec28->state = 0;
+        rec28->f0D = 1;
+        flags30 = PS1_P(u8, r->f30);
+        *flags30 &= 0xFD;
     }
     if (r->f10 == 0xA) {
-        temp_v1 = PS1_P(StgRec, r->f28);
-        temp_v1->f0D = 0;
+        rec28 = PS1_P(StgRec, r->f28);
+        rec28->f0D = 0;
     }
 }
 
 /* On f10 == 0: record at f28 gets f09 = 2, state = 0. */
 void func_801007B8(StgRec *r) {
-    StgRec *temp_v1;
+    StgRec *rec28;
 
     if (r->f10 == 0) {
-        temp_v1 = PS1_P(StgRec, r->f28);
-        temp_v1->f09 = 2;
-        temp_v1->state = 0;
+        rec28 = PS1_P(StgRec, r->f28);
+        rec28->f09 = 2;
+        rec28->state = 0;
     }
 }
 
@@ -804,20 +804,20 @@ void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 /* Switch on state. 0: f0C = 0, func_800322A8(rec, 3, 0), state++.
  * 1: f0C++ and, when it reaches 0x18, state++; func_8002FEA4(rec, 0x1A, 0, 0) on every call. */
 void func_80101638(StgRec *r) {
-    u8 temp_v0;
-    u8 temp_v1;
+    u8 count;
+    u8 st;
 
-    temp_v1 = r->state;
-    switch (temp_v1) {
+    st = r->state;
+    switch (st) {
     case 0:
         r->f0C = 0;
         func_800322A8((u8 *)r, 3, 0);
         r->state = (u8)(r->state + 1);
         break;
     case 1:
-        temp_v0 = *(u8 *)&r->f0C + 1;
-        r->f0C = temp_v0;
-        if ((s8)temp_v0 == 0x18) {
+        count = *(u8 *)&r->f0C + 1;
+        r->f0C = count;
+        if ((s8)count == 0x18) {
             r->state = (u8)(r->state + 1);
         }
         func_8002FEA4((u8 *)r, 0x1A, 0, 0);
@@ -1138,20 +1138,20 @@ void func_800319F4(u8 *);
  * read from the address that word held (the script's first entry). When func_801023B4(rec) is
  * nonzero, func_800319F4(rec). Finally f08 = 1, regardless. */
 void Stg_anim_start(StgRec *r) {
-    u32 temp_v0;
-    s32 temp_v1;
-    s32 temp_a0;
-    s32 temp_v0_b;
+    u32 scr;
+    s32 dur;
+    s32 hi;
+    s32 lo;
 
-    temp_v0 = D_8010307C[r->f03];
-    r->f20 = temp_v0;
-    r->f1C = temp_v0;
-    temp_v1 = PS1_P(u8, r->f20)[2];
+    scr = D_8010307C[r->f03];
+    r->f20 = scr;
+    r->f1C = scr;
+    dur = PS1_P(u8, r->f20)[2];
     r->f0D = 0;
-    r->f0C = temp_v1;
-    temp_a0 = PS1_P(u8, *(u32 *)((u8 *)r + 0x1C) /* PS1-layout */)[1];
-    temp_v0_b = PS1_P(u8, *(u32 *)((u8 *)r + 0x1C) /* PS1-layout */)[0];
-    *(u32 *)&r->pos.z = PS1_A(D_800AD168) + (((u32)temp_v0_b + ((u32)temp_a0 << 8)) * 2); /* PS1-layout */
+    r->f0C = dur;
+    hi = PS1_P(u8, *(u32 *)((u8 *)r + 0x1C) /* PS1-layout */)[1];
+    lo = PS1_P(u8, *(u32 *)((u8 *)r + 0x1C) /* PS1-layout */)[0];
+    *(u32 *)&r->pos.z = PS1_A(D_800AD168) + (((u32)lo + ((u32)hi << 8)) * 2); /* PS1-layout */
     if (func_801023B4((StgAnim *)r) != 0) {
         func_800319F4((u8 *)r);
     }
