@@ -1334,12 +1334,13 @@ void func_80119EC0(ObjHdr *hdr) {
  * whenever the byte at +0x51 of Game_work is not 0. For 0xFF it calls func_80031A4C(rec) and returns. Otherwise, for each of D_80125A04[f03].count
  * slots it calls func_80031518 and, if that returns a record, sets its f00 = 5, f02 = 4, f0C = f03 and f0D = i, stores its index (address minus
  * D_8009CF88, divided by 0x10C) at byte +0x14 + i of rec and its address in D_8012BAC8[i]. Then it adds 1 to f08. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the Game_work address `gw` is formed in the prologue and held in a register only for the byte at +0x51 after the stage switch (devicelint). Formed at its use the function is 532 B against 536 B (25 differing lines), so this stays the PC body and the PS1 build is INCLUDE_ASM (m7-families18 r2; same device in st08 func_8010F024). */
 void func_80119EFC(StgRec *rec) {
     s16 i; /* halfword loop index: widening it to s32 changes 49 lines and shrinks the function from 536 to 508 bytes; asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
     StgRec *slot;
-    s8 *gw = PS1_P(s8, PS1_A(&D_800C1B10)); /* PS1-layout: Game_work as bytes; local base pointer kept for the match: reading D_800C1B10 + 0x51 directly builds 4 bytes short (25 differing lines), the original loads the address into a0 first */
+    /* Named global address: the asm holds Game_work from entry until this read,
+     * with no intervening call (11-02 ruling). Making the pointer const gives
+     * 532/536 B and 25 differing lines in st06; the pointed-to bytes are read-only. */
+    const s8 *game_work = PS1_P(s8, PS1_A(&D_800C1B10)); /* PS1-layout */
 
     switch (*Game_stage) {
     case 5:
@@ -1378,7 +1379,7 @@ void func_80119EFC(StgRec *rec) {
         rec->f03 = 0xFF;
         break;
     }
-    if (gw[0x51] /* PS1-layout: Game_work entry point */ != 0) {
+    if (game_work[0x51] /* PS1-layout: Game_work entry point */ != 0) {
         rec->f03 = 0xFF;
     }
     if (rec->f03 == 0xFF) {
@@ -1399,9 +1400,6 @@ void func_80119EFC(StgRec *rec) {
     }
     rec->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_80119EFC);
-#endif
 
 void func_8011A114(StgRec *arg0) {
     func_8011A204(arg0);
