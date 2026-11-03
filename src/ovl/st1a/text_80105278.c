@@ -427,6 +427,10 @@ void func_80105DA0(StgRec *rec) {
 /* A stage-event step. On its first tick (f10 == 0) it sets D_800B55F8 = 0x30 and D_800BBB38 = 3, clears bit 1 of the player's
  * f00 and of the flag byte whose address is at +0x54, sets bit 1 of the byte at f28 and calls func_80106F38(0xD). Every tick
  * runs func_80107110(3). Which event this is, is not known. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the PS1 build is INCLUDE_ASM. This body is byte-identical, but it reads the +0x54 word through a cast over the
+ * s16 f54/f56 pair, which the 11-03 ruling refuses; typing the field means a union over thousands of halfword users
+ * (review m7-lockmask1 r1). Equivalence proof: byte-identical at bafd29120; no functest. */
 void func_80105DD8(StgRec *rec) {
     PL_WORK *pl;
     /* The asm holds ~2 in its own register for both masked stores; `const` folds it back to andi (user ruling 2026-11-03,
@@ -444,6 +448,9 @@ void func_80105DD8(StgRec *rec) {
     }
     func_80107110(3);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80105DD8);
+#endif
 
 /* At age zero, sets mask 0x02 in nine linked bytes and resets the
  * fade counter and phase. Runs fade mode 2 until completion advances f06;
