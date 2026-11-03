@@ -372,6 +372,10 @@ StgFx *func_80102CF4(s32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4);
 extern u32 D_8010E054; /* address of a StgFx */
 extern u32 D_8010E058; /* address of a StgFx */
 
+/* State machine on r->state (0..7) with the halfword at +0x0C as a countdown. States 0/1 step f56 (+4) and f54 (-1);
+ * states 3..5 spawn a pair of StgFx with func_80102CF4(r, +-0x14A, 0xA, 0x244, 0/1/2) into D_8010E054/D_8010E058,
+ * setting the old pair's f08 = 2; state 5 calls func_80017C30(0xB) unless D_800C1B62[0] == 7 and Sce_flag_test(0x21).
+ * State 6 moves pos and f58, calls func_8002FEA4(r, 0x900, -0xFA, 0), then sets pos = (-0x12AC, -0x76C, 0x118). */
 void func_80101804(StgRec *r) {
     switch (r->state) {
     case 0:
