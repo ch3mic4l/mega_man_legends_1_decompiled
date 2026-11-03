@@ -2475,7 +2475,7 @@ void func_8010E7BC(StgRec *rec) {
     rec->f15C = 0x200;
     func_80036478((u8 *)rec + 0x388 /* PS1-layout */, 3, -0xC8);
     kind_rec = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02]);
-    hit_points = kind_rec[8] << 4;
+    hit_points = kind_rec[8] << 4; /* PS1-layout: a byte of an entry of the D_80098844 table: no record type */
     rec->f78 = (s32)PS1_A(D_8011E0E4);
     rec->f6E = hit_points;
     rec->fB0 = hit_points;
