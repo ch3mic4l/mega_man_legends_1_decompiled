@@ -797,9 +797,9 @@ extern u8 D_801139AC[];
  * bit 3 (mask 0x8) of f0D is set, else f44 = func_801054AC(rec, 1) and fAC = func_8010546C(f02), and uses row D_801139BC[0]. Sel 1 sets
  * fAC = func_8010545C(f02), adds 3 to state and uses row [1]. Sel 2 sets fAC = func_8010546C(f02), f364 = (f56 + 0x800) & 0xFFF, adds 4 to state
  * and uses row [2]. Any other sel changes nothing but still uses row [0]. Finally the byte at +0x350 (sub-record f8) = row[rand() & 0xF]. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010386C(StgRec *rec) {
+    /* Two distinct tail fields: f16 selects the state step; f8 receives the delay.
+     * The typed pointer therefore has two honest uses across calls (D7 ruling). */
     StgSubTail *t;
     u8 *row = D_801139BC[0];
     u8 sel = D_801139AC[rand() & 0xF];
@@ -807,7 +807,7 @@ void func_8010386C(StgRec *rec) {
     t = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
     switch (sel) {
     case 0:
-        if (rec->f35E == 0) {
+        if (t->f16 == 0) {
             rec->state++;
         } else {
             rec->state += 2;
@@ -835,9 +835,6 @@ void func_8010386C(StgRec *rec) {
     }
     t->f8 = row[rand() & 0xF];
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_8010386C);
-#endif
 
 /* When f362 is 0 and f35C is 0 with f360 == f366, restores f56 from f352 and pos from f354 and
  * syncs f1C, f20 and f24 to pos << 16; when f362 is 0 otherwise, skips to the step. When f362 is

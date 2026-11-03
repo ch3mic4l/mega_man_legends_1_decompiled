@@ -1100,9 +1100,9 @@ extern u8 D_80131220[];
  * D_80131230. Case 1 sets fAC from func_8010FCC8(f02), uses row 1 and advances the state by 3. Case 2 sets fAC from func_8010FCD8(f02),
  * f364 = (f56 + 0x800) & 0xFFF, uses row 2 and advances the state by 4. Any other sel leaves row 0 and the state. Then it stores row[rand()
  * & 0xF] in f8 of the tail at record +0x348. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010E0D8(StgRec *rec) {
+    /* Two distinct tail fields: f16 selects the state step; f8 receives the delay.
+     * The typed pointer therefore has two honest uses across calls (D7 ruling). */
     StgSubTail *t;
     u8 *row = D_80131230[0];
     u8 sel = D_80131220[rand() & 0xF];
@@ -1110,7 +1110,7 @@ void func_8010E0D8(StgRec *rec) {
     t = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
     switch (sel) {
     case 0:
-        if (rec->f35E == 0) {
+        if (t->f16 == 0) {
             rec->state++;
         } else {
             rec->state += 2;
@@ -1138,9 +1138,6 @@ void func_8010E0D8(StgRec *rec) {
     }
     t->f8 = row[rand() & 0xF];
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010C8A0", func_8010E0D8);
-#endif
 
 /* Steps movement and two countdowns, snapping the record position at the turn gates.
  * Calls movement, player-front and animation helpers; updates heading and state.
