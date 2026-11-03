@@ -1,4 +1,3 @@
-#include "ovl/stgrec.h"
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, scratchpad offsets, halfword values and expected stores derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `func_80052B04` (src/main/game_800485E4.c, include/actorhit.h): the push-out of the contact test func_80051F08. The expectation comes from the
  * original asm, read instruction by instruction (func_80052B04.s of the matching build's split); S is the scratchpad, o the object record, v1 / cur / sav the three vectors of the caller:
@@ -35,6 +34,7 @@
 #include "ps1ptr.h"
 #include "runtime.h"
 #include "stgmove.h"
+#include "stgpos.h"
 #include "r4.h"
 #include "psyq/libgte.h"
 
