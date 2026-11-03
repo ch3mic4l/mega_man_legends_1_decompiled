@@ -7,7 +7,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st08__func_80108040(StgRec *);
+void st08__Stg_init_animated_object(StgRec *);
 #define REC 0x1a0000u
 #define LOOKUP 0x113b1cu
 static u8 first[sizeof(StgRec)], initialized[sizeof(StgRec)], second[sizeof(StgRec)];
@@ -39,7 +39,7 @@ static long long initialize(int kind, long long a, long long b, long long c) {
 /* The model follows the assembly's writes, two complete vector copies and
  * signed-position scaling. Compare each call boundary and the entire object;
  * the second call changes the state byte to expose the final reload. */
-void functest_st08_func_80108040(void) {
+void functest_st08_Stg_init_animated_object(void) {
     static const s16 coordinates[] = {-32768, -1, 0, 1, 32767};
     static const unsigned states[] = {0, 254, 255};
     static const unsigned words[] = {0x64, 0x58, 0x60, 0x44, 0x48, 0x64, 0x70, 0x74};
@@ -89,7 +89,7 @@ void functest_st08_func_80108040(void) {
         put32(expected, 0x10, (PS1_KSEG0_BASE + 0x113b24u));
         put32(expected, 0x348, 0);
         calls = 0;
-        st08__func_80108040((StgRec *)r);
+        st08__Stg_init_animated_object((StgRec *)r);
         FT_CHECK(calls == 2);
         FT_CHECK(memcmp(r, expected, sizeof expected) == 0);
     }

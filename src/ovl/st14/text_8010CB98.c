@@ -3200,7 +3200,6 @@ void func_8011284C(StgRec *arg0) {
     arg0->f08++;
 }
 
-#ifdef NON_MATCHING
 /* One 12-byte scroll configuration row. */
 typedef struct {
     s16 x0, y0, x1, y1;
@@ -3213,49 +3212,42 @@ PS1_LAYOUT(St14ScrollDB, 0x8c);
 extern St14ScrollRow D_801161B0[];
 extern u32 D_80098934[];
 
-/* Reads the selected row and scene flag, emits draw moves for each enabled
- * texture strip, and wraps the phase by its direction and row step.
- * The packet cursor and current display buffer ordering table receive the moves. */
-void func_80112868(StgRec *effect) {
-    s32 row_index = effect->f03;
-    s32 phase = effect->state;
-    u32 *cursor;
+/* Texture scroll step: copy of st09 func_801174E0 (see there); functest st14_func_80112868 runs all four. */
+void func_80112868(StgRec *rec) {
+    s32 row_index = rec->f03;
+    s32 phase = rec->state;
     u32 *ot;
     DR_MOVE *move;
     RECT rect;
     if (!Sce_flag_test(D_801161B0[row_index].flag)) return;
-    cursor = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
-    if ((s8)effect->f0C != 2) {
-        move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
+    if ((s8)rec->f0C != 2) {
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*move); move = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*move));
         rect.x = D_801161B0[row_index].x0; rect.y = D_801161B0[row_index].y0 + phase; rect.w = 16; rect.h = 64 - phase;
         SetDrawMove(move, &rect, D_801161B0[row_index].x0, D_801161B0[row_index].y0 - 64);
         ot = &PS1_P(St14ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
         if (phase) {
-            move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
+            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*move); move = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*move));
             rect.y = D_801161B0[row_index].y0; rect.h = phase;
             SetDrawMove(move, &rect, D_801161B0[row_index].x0, D_801161B0[row_index].y0 - phase);
             ot = &PS1_P(St14ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
         }
     }
     phase >>= 1;
-    if ((s8)effect->f0C != 1) {
-        move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
+    if ((s8)rec->f0C != 1) {
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*move); move = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*move));
         rect.x = D_801161B0[row_index].x1; rect.y = D_801161B0[row_index].y1 + phase; rect.w = 8; rect.h = 32 - phase;
         SetDrawMove(move, &rect, D_801161B0[row_index].x1, D_801161B0[row_index].y1 - 32);
         ot = &PS1_P(St14ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
         if (phase) {
-            move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
+            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*move); move = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*move));
             rect.y = D_801161B0[row_index].y1; rect.h = phase;
             SetDrawMove(move, &rect, D_801161B0[row_index].x1, D_801161B0[row_index].y1 - phase);
             ot = &PS1_P(St14ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
         }
     }
-    if (effect->f0B) effect->state = (effect->state + D_801161B0[row_index].step) & 0x3f;
-    else effect->state = (effect->state - D_801161B0[row_index].step) & 0x3f;
+    if (rec->f0B) rec->state = (rec->state + D_801161B0[row_index].step) & 0x3f;
+    else rec->state = (rec->state - D_801161B0[row_index].step) & 0x3f;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80112868);
-#endif
 
 extern u32 D_801161F4[];
 

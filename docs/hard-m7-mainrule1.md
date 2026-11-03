@@ -9,6 +9,10 @@ Sorted by lines off, then size; "?" (no figure recorded) last.
 
 Counts: 209 FUNCTIONAL functions in the pool; **6 in**, 203 excluded (plus 3 excluded before the census).
 
+r2 (rulings Q1/Q2/Q4 of 2026-11-02): the two held MATCHes committed. Of the 203 excluded rows, **5 re-opened "in (Q4)"** (80037CD8,
+80035724, 80017B24, 8005D6E8, 8005CCF4), none for Q1/Q2; 2 Q4 candidates were mis-marks (800598C8, 80063C30: no frame gap) and 1 is
+not proven (8002786C). None of the re-opened rows reached a MATCH.
+
 ## Census
 
 | Function | File | Bytes | Lines off | Earlier rounds | Blocker | Re-opening ruling | Permuter run | In / excluded |
@@ -16,7 +20,7 @@ Counts: 209 FUNCTIONAL functions in the pool; **6 in**, 203 excluded (plus 3 exc
 | `func_8002DD1C` | `game_8002D004.c` | 76 | 0 device form; 2 (honest Row8 copy, measured) | maineighteenth1,mainnear1,devsweep2 | frame addiu sp placement; t0/t1 two-local form scores 0 | - | y | excluded: local-pair copy device (devsweep2), no ruling covers it |
 | `func_800433FC` | `game_800426F8.c` | 244 | 0 (mainfix1) | devsweep2,mainfix1,mainretry2,mainsmall1 | matches only with s32 pad[6] unused frame pad, no sibling | - | n | excluded: device (unused pad, D5) |
 | `func_80038370` | `game_80037534.c` | 308 | 0 with u8 unused[0x60] (mainsecond1) | mainsecond1 | zero lines only with unused 0x60 frame pad, no sibling | - | n | excluded: device (unused pad, D5) |
-| `func_80037CD8` | `game_80037534.c` | 648 | 0-8 (devsweep2) | devsweep2,mainretry3,mainfix1,mainnear1 | unused u8 pad[8] frame device plus 12*rec parked local | - | n | excluded: device (unused pad, parked local) |
+| `func_80037CD8` | `game_80037534.c` | 648 | 0-8 (devsweep2) | devsweep2,mainretry3,mainfix1,mainnear1 | unused u8 pad[8] frame device plus 12*rec parked local | Q4 (pad[8] siblings func_800545C8, func_8005A634) | n | in (Q4): r2 best honest 34 lines; 0 only with `roff = rec * 12` set per iteration (ruling question); stays FUNCTIONAL |
 | `func_8003B4BC` | `game_80037534.c` | 132 | 1 (nearmiss1) | nearmiss1,mainfifteenth1,lane4g | operand order of address addu; only negated-index device matches | - | y | excluded: device (negated index) |
 | `func_8003EEC0` | `game_8003BE40.c` | 712 | 1 (maintwentythird1) | nearmiss1,maintwentythird1,farmhits26,mainmid1 | delay-slot fill and a1/a0 operand order at call | - | y | excluded: scheduling, no ruling covers it |
 | `StgFx_spray` | `game_80043F34.c` | 764 | 1 score 171 (mainbig2) | mainbig2 | prologue save order only | - | y | excluded: regalloc/prologue, permuter best 30 |
@@ -67,11 +71,11 @@ Counts: 209 FUNCTIONAL functions in the pool; **6 in**, 203 excluded (plus 3 exc
 | `func_80011C90` | `game.c` | 628 | 14 | hard | D1 volatile frame-count needs -G0 cut | - | n | excluded: D1 compiler setting |
 | `func_80030D30` | `game_8002D004.c` | 440 | 15 lines | maintenth1,mainbig4 | unused frame slot, branch order | - | n | excluded: unused-frame-slot ruling |
 | `func_800131FC` | `game.c` | 112 | 17-21 (mainretry1) | mainretry1,devsweep1 | parked zero-index constant; goto retry tried | - | y | excluded: ruling form tried mainretry1 |
-| `func_80035724` | `game_8003545C.c` | 452 | 17 lines | mainsecond4,swfix24 | 0x38 frame needs unused pad local | - | n | excluded: unused pad local |
+| `func_80035724` | `game_8003545C.c` | 452 | 17 lines | mainsecond4,swfix24 | 0x38 frame needs unused pad local | Q4 (sibling func_800598C8, same 0x38 frame) | n | in (Q4): r2 15 lines, 432 vs 452 B (arm-tail cross-jump); searched before; stays FUNCTIONAL |
 | `func_80049C54` | `game_800485E4.c` | 1036 | 17 mainsixteenth1 | mainsixteenth1,mainbig5,lane6 | s4/v1 allocation differs | - | n | excluded: regalloc dead end |
 | `func_800176A4` | `game_80017618.c` | 56 | 18 (mainretry2) | mainretry2 | copy-loop shape | - | y | excluded: no ruling covers loop shape |
-| `func_8002CB18` | `game_8002C794.c` | 196 | 18 (measured) | maineighteenth1,swfix24 | load order +6 before +8 | R10 unobservable field-read reorder | n | in: MATCH held (ruling question: a local reused for a second value) |
-| `func_80017B24` | `game_80017618.c` | 268 | 18-27 (mainretry1) | mainretry1 | frame gap / buf-mask swap; unused pad | - | y | excluded: frame gap without sibling-shared slot |
+| `func_8002CB18` | `game_8002C794.c` | 196 | 18 (measured) | maineighteenth1,swfix24 | load order +6 before +8 | Q1 (local reused for a second value) | n | in (Q1): **MATCH** `4b107bdec`, `[sym]` `d2f281e52` |
+| `func_80017B24` | `game_80017618.c` | 268 | 18-27 (mainretry1) | mainretry1 | frame gap / buf-mask swap; unused pad | Q4 (0x18 leaf-frame siblings func_80012E98, func_80012F78, Game_over_draw, func_80016FD4, func_80017094) | y | in (Q4): r2 9 lines (score 45) with `u8 pad[0x18]`, a2/a3 swap left; above 8, no permuter run; stays FUNCTIONAL |
 | `func_8004B414` | `game_800485E4.c` | 440 | 18 mainretry3 | mainretry3,functd7,farmhits26 | volatile first read steers order | - | y | excluded: device (volatile) |
 | `func_8002466C` | `game_800203A8.c` | 1344 | 18 (lane6) | lane6,farmhits26,mainbig3 | unset local read | - | n | excluded: unset local read UB |
 | `func_80038648` | `game_80037534.c` | 588 | 19 with scalar asm alias (farmhits26) | mainfix1,mainuntried1,farmhits26 | scalar asm alias for array extern plus tail hoisting | - | n | excluded: scalar extern / duplicate asm alias (UB) |
@@ -86,9 +90,9 @@ Counts: 209 FUNCTIONAL functions in the pool; **6 in**, 203 excluded (plus 3 exc
 | `func_8002196C` | `game_800203A8.c` | 424 | 23 (mainninth1) | mainretry3,mainfix1,mainninth1,lane6 | unset pad read; negative offset; -G32 extern | - | n | excluded: unset local read UB |
 | `func_80019DE0` | `game_80017618.c` | 436 | 23-25 (mainthird1) | mainthird1 | 0x7F/0xF load order; parked constants | - | y | excluded: parked constant device |
 | `func_8003A744` | `game_80037534.c` | 468 | 23 (mainuntried2) | mainuntried2,swfix19 | +4+ item address needs a literal address | - | n | excluded: literal address (C5), no ruling |
-| `func_800664BC` | `game_80064060.c` | 300 | 24 (measured, 296 vs 300 B) | mainretry1,hard | flag read order vs asm | R10 unobservable field-read reorder | n | in: MATCH held (ruling question: a one-use pointer local); best honest 11 lines |
+| `func_800664BC` | `game_80064060.c` | 300 | 24 (measured, 296 vs 300 B) | mainretry1,hard | flag read order vs asm | Q2 (one-use pointer local, no call) | n | in (Q2): **MATCH** `25501f231`, `[sym]` `2cb345d08` |
 | `Moji_cmd_A5_aim_camera` | `game_800485E4.c` | 528 | 24 devsweep2 | devsweep2 | stack-residue word needed (PS1_RESIDUE) | - | n | excluded: UB: stack residue |
-| `func_800598C8` | `game_800485E4.c` | 636 | 24 swfix28 | swfix28,maintwentythird1 | s3/s0 slot and frame 0x38 vs 0x30 | - | y | excluded: regalloc dead end |
+| `func_800598C8` | `game_800485E4.c` | 636 | 24 swfix28 | swfix28,maintwentythird1 | s3/s0 slot and frame 0x38 vs 0x30 | - (r2 re-scan: not a gap, an extra saved s3) | y | excluded: regalloc dead end (r2: 22 lines in place, pad[4] 26) |
 | `func_8003A538` | `game_80037534.c` | 524 | 25 (mainretry5) | mainretry5,mainretry4,mainuntried2 | item/counter registers; 21-line form needs literal address | - | n | excluded: regalloc; literal address (C5) |
 | `func_80031734` | `game_80031618.c` | 120 | 26 lines | swfix19,swfix23 | D1 -G boundary: in-use word absolute vs gp_rel | - | n | excluded: D1 boundary |
 | `func_8001AEF0` | `game_80017618.c` | 1024 | 26 (mainfourteenth1) | mainfourteenth1 | voice-loop register roles | - | n | excluded: regalloc dead end |
@@ -102,7 +106,7 @@ Counts: 209 FUNCTIONAL functions in the pool; **6 in**, 203 excluded (plus 3 exc
 | `Cd_supervise` | `game_80017618.c` | 336 | 31 (d1lane1) | mainfix1,d1lane1,maineighth1,hard,compiler | scalar extern for array object is UB | - | y | excluded: scalar extern for array refused 10-28 |
 | `func_8004AC8C` | `game_800485E4.c` | 508 | 31 mainretry3 | mainretry3,hard-ptrorder | tail and branch shape | - | y | excluded: tail/branch shape, no ruling |
 | `Cd_enqueue_4_id` | `game_80017618.c` | 188 | 37 (devsweep2) | devsweep2,mainsecond4,mainretry3 | field forms schedule stores differently; word view fake | - | n | excluded: fake raw-word view |
-| `func_8002786C` | `game_800203A8.c` | 884 | 37 (mainninth2) | mainninth2,mainmid1,lane6,hard | frame 0x68 vs 0x58; unused 16 B at sp+0x10 | - | n | excluded: frame gap: no sibling-shared slot proven (func_800534E0 itself FUNCTIONAL) |
+| `func_8002786C` | `game_800203A8.c` | 884 | 37 (mainninth2) | mainninth2,mainmid1,lane6,hard | frame 0x68 vs 0x58; unused 16 B at sp+0x10 | Q4 not proven (r2) | n | excluded: Q4 not proven: func_800534E0 has frame 0x68 / saved 0x50 and uses sp+0x10..0x2F as a live MATRIX; no main frame 0x68 / saved 0x40 has gaps 0x10-1F, 0x2C-2F, 0x34-3F |
 | `func_80017734` | `game_80017618.c` | 152 | 38 (mainretry2) | mainretry2 | hand-written asm shape | - | n | excluded: hand asm |
 | `func_80039630` | `game_80037534.c` | 440 | 38 (mainretry5) | mainretry5,mainretry4 | global references and final follow-player loads | - | n | excluded: regalloc/scheduling |
 | `func_800414F0` | `game_8003BE40.c` | 604 | 39 (mainuntried2) | mainuntried2,mainmid1,ptrorder | loop regs a3/t0 and early loads; X,Z,Y read order tried | R10 tried | n | excluded: ruling form tried hard-m7-mainuntried2.md:63 |
@@ -116,7 +120,7 @@ Counts: 209 FUNCTIONAL functions in the pool; **6 in**, 203 excluded (plus 3 exc
 | `func_80016E90` | `game_800155A4.c` | 324 | 44 (mainleast1) | mainleast1 | D1 scalar-vs-array lifetime | - | n | excluded: D1 compiler setting |
 | `func_8005AB78` | `game_800485E4.c` | 304 | 46 mainretry3 | mainretry3,hard-ptrorder | repeated state/cursor loads (same field twice) | - | y | excluded: same field twice, D7 still applies |
 | `func_8003AD14` | `game_80037534.c` | 1068 | 47 (mainfifth1) | mainfifth1,mainbig5,lane6 | outer/inner counter register pairing, slots at sp+0x58 | - | n | excluded: regalloc, no form left |
-| `func_8005D6E8` | `game_800485E4.c` | 216 | 48 mainbig4 | mainbig4,maintwentieth1,maintenth1,lane4d | unused frame, byte-offset induction, cross-object index | - | n | excluded: device: unused frame / byte-offset form |
+| `func_8005D6E8` | `game_800485E4.c` | 216 | 48 mainbig4 | mainbig4,maintwentieth1,maintenth1,lane4d | unused frame, byte-offset induction, cross-object index | Q4 (8 B frame: siblings func_80012988, Sce_flag_test, Stage_copy_halfwords, func_8002DD68, func_8005D39C) | n | in (Q4): r2 48 lines (124 vs 216 B); Q4 covers only the frame, the byte-offset induction, D_800BBD98 cross-object index and 8 stores for memset remain; stays FUNCTIONAL |
 | `func_8005BCE4` | `game_800485E4.c` | 556 | 50 mainretry5 | mainretry5,mainretry4,mainsecond1 | gradient base scheduling and registers (pp++ form tried 10-31) | - | n | excluded: regalloc/scheduling, R5 form already tried |
 | `func_8003450C` | `game_8003450C.c` | 416 | 51 lines | mainold1,mainfix1,mainthird1 | 2-arg call needs callee stale-stack read (UB) | R2 no: callee reads 3rd arg | n | excluded: UB stale stack |
 | `Moji_cmd_CE_name_entry` | `game_800485E4.c` | 1316 | 51 mainbig2 | mainbig2 | register roles differ | - | y | excluded: regalloc dead end |
@@ -128,7 +132,7 @@ Counts: 209 FUNCTIONAL functions in the pool; **6 in**, 203 excluded (plus 3 exc
 | `func_80027BE0` | `game_800203A8.c` | 436 | 65 (mainretry5) | mainretry5,mainretry4,mainsecond2,hard | loop constants not hoisted, GTE masks | - | n | excluded: no ruling covers it |
 | `func_80027D94` | `game_800203A8.c` | 484 | 65 (mainretry5) | mainretry5,mainretry4,mainsecond2,hard | primitive/GTE registers and tag-mask materialization | - | n | excluded: regalloc/GTE, no ruling |
 | `func_800441CC` | `game_80043F34.c` | 592 | 65 (mainretry5) | mainretry5,mainsecond2,hard | kind branches, D5338 direct-symbol access, tails | - | n | excluded: regalloc/addressing |
-| `func_8005CCF4` | `game_800485E4.c` | 520 | 66 mainretry3 | mainretry3,mainseventh1,functd7,hard-ptrorder | frame 0x38 vs 0x30, division and packet-store scheduling | - | y | excluded: regalloc dead end |
+| `func_8005CCF4` | `game_800485E4.c` | 520 | 66 mainretry3 | mainretry3,mainseventh1,functd7,hard-ptrorder | frame 0x38 vs 0x30, division and packet-store scheduling | Q4 (0x38 frame siblings func_8001BB4C, func_80033F04, func_80062118) | y | in (Q4): r2 50 lines (score 1708) with the pad, frame 0x38 matches, 504 vs 520 B (x kept in s6 + copy s3); searched before; stays FUNCTIONAL |
 | `func_8001B89C` | `game_80017618.c` | 688 | 66-93 (mainretry4) | mainretry4,mainretry3,maineleventh1,lane6gap1,d1lane1 | D1 saved-register hoist | - | n | excluded: D1 compiler setting |
 | `func_80048EA4` | `game_800485E4.c` | 872 | 66 (mainretry4) | mainretry4,mainretry3,lane6 | copy/loop registers and frame | - | n | excluded: regalloc |
 | `func_800394AC` | `game_80037534.c` | 316 | 67 (mainretry5) | mainretry5,mainretry4,maineighth1 | gcc moves Vec16 copies, base registers, late loads | - | n | excluded: scheduling/regalloc, no ruling |
@@ -140,7 +144,7 @@ Counts: 209 FUNCTIONAL functions in the pool; **6 in**, 203 excluded (plus 3 exc
 | `func_80039A60` | `game_80037534.c` | 288 | 70 (swfix24) | swfix24 | jump table at 4 mod 8 of .rodata | - | n | excluded: D1 rodata alignment |
 | `func_8004E750` | `game_800485E4.c` | 704 | 71 mainretry4 | mainretry4,mainretry3 | clip-edge registers | - | n | excluded: regalloc dead end |
 | `func_8002A6E8` | `game_800203A8.c` | 1152 | 71 parked form (mainsixth1) | mainsixth1,maintwelfth1,mainbig5,lane6 | hoisted link constants in saved registers | R7 partial | n | excluded: parked form tried, still 71 lines |
-| `func_80063C30` | `game_80063BA8.c` | 704 | 72 lines | swfix27,mainseventh1,mainmid1 | frame 0x28 vs 0x20 | - | n | excluded: frame size |
+| `func_80063C30` | `game_80063BA8.c` | 704 | 72 lines | swfix27,mainseventh1,mainmid1 | frame 0x28 vs 0x20 | - (r2 re-scan: frame matches in place) | n | excluded: r2 12 lines (score 728), frame already 0x28; lui+lb of D_800987B0[0] before the prologue; pointers survive calls (no Q2) |
 | `Moji_cmd_B8_answer_list_build` | `game_800485E4.c` | 928 | 72 mainretry5 | mainretry5,mainretry4,mainbig2 | extra callee-saved register s6 | - | y | excluded: regalloc dead end |
 | `func_8002D50C` | `game_8002D004.c` | 1172 | 75 lines | mainthirteenth1,mainbig5,lane6 | unwritten vector halves; over 1000 B | - | n | excluded: size and setting gap |
 | `func_80026B04` | `game_800203A8.c` | 1988 | 75 (mainthirteenth1) | mainthirteenth1,lane4k | unset v halves read by RTPT/LWC2 | - | n | excluded: unset local read UB |
@@ -245,3 +249,34 @@ none of the others was within 8 lines with an honest form not searched before.
   is 11 lines off (score 635), the committed FUNCTIONAL 24.
 - `func_80042094` (192 B): no MATCH, 27 lines (184 vs 192 B, score 752). Tried the plain form and a `register u16` for the held
   value. Not within 8 lines, so no permuter run.
+
+## r2 results (Q1/Q2/Q4 rulings)
+
+- `func_8002CB18` (196 B): **MATCH** under Q1, `[main]` `4b107bdec`, `[sym]` `d2f281e52`.
+- `func_800664BC` (300 B): **MATCH** under Q2, `[main]` `25501f231`, `[sym]` `2cb345d08`.
+- `func_8002786C` (884 B): Q4 **not proven**. `func_800534E0`'s original frame is 0x68 with 0x50 of saved registers and uses
+  sp+0x10..0x2F as a live MATRIX (its only empty bytes are 0x46-0x47 and 0x4E-0x4F). No main function's asm has a 0x68 frame with
+  0x40 saved and empty 0x10-0x1F, 0x2C-0x2F and 0x34-0x3F. Stays excluded.
+- `func_80037CD8` (648 B), in (Q4: `u8 pad[8]` as in `func_800545C8`, `func_8005A634`): no row-offset local 39 lines; `roff` set once
+  35 (score 485); `roff` set at the top 34 (640 B); pointer local 69. **0 lines** with `roff = rec * 12` assigned inside the loop each
+  iteration (a loop-invariant value recomputed; ruling question). Stays FUNCTIONAL.
+- `func_80035724` (452 B), in (Q4: the 0x38 frame of `func_800598C8`): 15 lines, 432 vs 452 B, about 40 variants; gcc cross-jumps the
+  common tail of the two `side` arms and puts hp in v1 (`move a1,v1`). Searched by the permuter before. Stays FUNCTIONAL.
+- `func_80017B24` (268 B), in (Q4: the 0x18 leaf frames of `func_80012E98`, `func_80012F78`, `Game_over_draw`, `func_80016FD4`,
+  `func_80017094`): 9 lines in place (score 45) with `u8 pad[0x18]`, was 18 (15 `--nonmatching`). Left: buf and the 0xFF000000 mask
+  swap a2/a3. About 13 variants (otptr, s16 pad, s32 pad: all 9). Above 8 lines: no permuter run. Stays FUNCTIONAL.
+- `func_800598C8` (636 B): mis-marked as a gap; the 8 bytes are an extra saved s3 (text = slot->w44). 22 lines in place (628 vs 636),
+  pad[4] 26, variants 22-51. Stays excluded.
+- `func_8005CCF4` (520 B), in (Q4: the 0x38 frame of `func_8001BB4C`, `func_80033F04`, `func_80062118`): 61 lines without a pad
+  (504 vs 520, frame 0x30); with the pad (4 forms) 50 lines (score 1708), frame 0x38 matches, still 504 vs 520. The original keeps x
+  in s6 and a copy in s3 for every call but the last (ours merges both in s2) and loads the D_80089EAC table and 0x7FFF earlier.
+  Searched by the permuter before. Stays FUNCTIONAL.
+- `func_8005D6E8` (216 B), in (Q4: 8 B frames of `func_80012988`, `Sce_flag_test`, `Stage_copy_halfwords`, `func_8002DD68`,
+  `func_8005D39C`): 48 lines, 124 vs 216 B. Q4 explains only the frame; the byte-offset induction (0x48, step 0x24, copied to v1),
+  the separate symbol D_800BBD98 (cross-object index, UB) and 8 stores instead of memset remain. Not worked further. Stays FUNCTIONAL.
+- `func_80063C30` (704 B): mis-marked as a frame-size blocker; in place the frame already matches, 12 lines (score 728). Left: a lui+lb
+  of D_800987B0[0] scheduled before the prologue; its pointers survive calls, so Q2 does not apply. Stays FUNCTIONAL.
+
+Q4 rows without a same-offset sibling (still excluded): 80038370, 800331A0, 800433FC, 80035508, 80030D30, 80035C90, 80053B40,
+80034EB8, 80067D10, Contact_move_target, 80051F08, 8002AEE4, 800289A0. Q1/Q2 do not reach the other excluded rows (parked
+constants, pointers that survive calls, scheduling).

@@ -5,6 +5,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "ovl/st08_subhit.h"
 #include "ovl/stgcount.h"
 #include "psyq/libc.h"
 #include "scene.h"
@@ -215,7 +216,7 @@ void func_80105B60(StgRec *arg0);
 typedef struct {
     u8 b[8];
 } StgBytes8; /* unaligned-capable 8-byte copy unit */
-void func_80105B9C(StgRec *arg0, StgRec *arg1);
+void func_80105B9C(StgRec *arg0, StgSubHit *arg1);
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
@@ -574,8 +575,8 @@ typedef struct {
 PS1_LAYOUT(St08Rec, 0x50);
 
 /* Init: ORs mask 6 into f00, calls func_8002F9C4 with the record and &f03, sets the six words m[0..5] to 0x1000,0,0x1000,0,0x1000,0, clears f30/f34, builds a Y rotation matrix at +0x18 from f0F << 10, sets f40 = 0x808080, f10 = address of D_801143A8, clears f48/f4C and advances f08. */
-void func_80110C28(StgRec *arg0) {
-    St08Rec *o = (St08Rec *)arg0;
+void func_80110C28(StgRec *r) {
+    St08Rec *o = (St08Rec *)r;
     /* unused frame slot shared with the sibling functions func_8010E064, func_8010EC30 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused frame-size local: the original's frame is 0x10 bytes larger */
 
@@ -601,12 +602,13 @@ void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_800B5334;
 
 /* Calls func_80051B68(rec, 7, 0, 0), clears D_800B5334 when it holds this record, then calls func_800341BC on the area at +0x38 (arguments 0x28, 0, 0x8000, f01, +0x48, 0x04000000, 0, 0x80). */
-void func_80110CC0(StgRec *arg0) {
-    func_80051B68((u8 *)arg0, 7, 0, 0);
-    if (D_800B5334 == PS1_A(arg0)) {
+void func_80110CC0(StgRec *r) {
+    func_80051B68((u8 *)r, 7, 0, 0);
+    if (D_800B5334 == PS1_A(r)) {
         D_800B5334 = 0;
     }
-    func_800341BC((u8 *)arg0 + 0x38, 0x28, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0x48, 0x04000000, 0, 0x80);
+    /* PS1-layout: +0x38, +0x48 */
+    func_800341BC((u8 *)r + 0x38, 0x28, 0, 0x8000, r->f01, (u8 *)r + 0x48, 0x04000000, 0, 0x80);
 }
 
 extern u32 D_80118054[];
@@ -817,23 +819,23 @@ void func_80111370(StgRec *h) {
 }
 
 /* The same function as st05's func_8012D2F4 (identical asm: tools/families.py). */
-void func_80111420(StgRec *arg0) {
+void func_80111420(StgRec *r) {
     StgFx *fx; /* every use of arg0 is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */
 
-    if (((StgFx *)arg0)->f09 < 7U) {
-        if (!(((StgFx *)arg0)->f09 & 3)) {
+    if (((StgFx *)r)->f09 < 7U) {
+        if (!(((StgFx *)r)->f09 & 3)) {
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 3;
-                fx->f2 = ((StgFx *)arg0)->f2;
-                fx->f3 = ((StgFx *)arg0)->f3;
-                fx->f0C = ((StgFx *)arg0)->f0C; /* f0C copied before the f0D store: store order kept for the match */
+                fx->f2 = ((StgFx *)r)->f2;
+                fx->f3 = ((StgFx *)r)->f3;
+                fx->f0C = ((StgFx *)r)->f0C; /* f0C copied before the f0D store: store order kept for the match */
                 fx->f0D = 1;
-                fx->f0E = ((StgFx *)arg0)->f0E - (rand() & 0xF);
-                fx->f0F = ((StgFx *)arg0)->f0F;
-                fx->f1C = ((StgFx *)arg0)->f1C - (rand() & 0x3F);
-                fx->f20 = ((StgFx *)arg0)->f20 - (rand() & 0x3F);
-                fx->f1E = ((StgFx *)arg0)->f1E;
+                fx->f0E = ((StgFx *)r)->f0E - (rand() & 0xF);
+                fx->f0F = ((StgFx *)r)->f0F;
+                fx->f1C = ((StgFx *)r)->f1C - (rand() & 0x3F);
+                fx->f20 = ((StgFx *)r)->f20 - (rand() & 0x3F);
+                fx->f1E = ((StgFx *)r)->f1E;
                 fx->f14 = 0x3D48004E;
                 fx->f18 = 0x2E404040;
                 fx->f22 = 0x20;
@@ -841,24 +843,24 @@ void func_80111420(StgRec *arg0) {
                 fx->f24 = (rand() & 0x1F) + 0xA0;
             }
         }
-        ((StgFx *)arg0)->f09 += rand() & 1;
+        ((StgFx *)r)->f09 += rand() & 1;
         return;
     }
-    func_80031988((u8 *)arg0);
+    func_80031988((u8 *)r);
 }
 
 /* Like func_80111370 with the signed byte f0E as the countdown: while it is positive f1C and f20 each drop by rand() & 3, f1E drops by f0F + (rand() & 3), f0E--, f24 += 2, f18 += 0xFFFEFEFF. Otherwise the record is released with func_80031988. */
-void func_8011154C(StgRec *arg0) {
-    if (*(s8 *)&((StgFx *)arg0)->f0E > 0) {
-        ((StgFx *)arg0)->f1C = ((StgFx *)arg0)->f1C - (rand() & 3);
-        ((StgFx *)arg0)->f20 = ((StgFx *)arg0)->f20 - (rand() & 3);
-        ((StgFx *)arg0)->f1E = ((StgFx *)arg0)->f1E - (((StgFx *)arg0)->f0F + (rand() & 3));
-        ((StgFx *)arg0)->f0E--;
-        ((StgFx *)arg0)->f24 += 2;
-        ((StgFx *)arg0)->f18 += 0xFFFEFEFF;
+void func_8011154C(StgRec *r) {
+    if (*(s8 *)&((StgFx *)r)->f0E > 0) {
+        ((StgFx *)r)->f1C = ((StgFx *)r)->f1C - (rand() & 3);
+        ((StgFx *)r)->f20 = ((StgFx *)r)->f20 - (rand() & 3);
+        ((StgFx *)r)->f1E = ((StgFx *)r)->f1E - (((StgFx *)r)->f0F + (rand() & 3));
+        ((StgFx *)r)->f0E--;
+        ((StgFx *)r)->f24 += 2;
+        ((StgFx *)r)->f18 += 0xFFFEFEFF;
         return;
     }
-    func_80031988((u8 *)arg0);
+    func_80031988((u8 *)r);
 }
 
 extern u32 D_8011833C[];
@@ -1027,16 +1029,16 @@ void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
 /* Per-frame step of the five animated tiles of this object (the twin of Stg_tile_anim_step): each slot counts its ticks down and, at zero, takes the
    next (frame, ticks) pair of its table and rewrites the slot's four texture corners from the frame (frame * 0x30 added to the base corners). */
-void func_80111B08(StgRec *arg0) {
+void func_80111B08(StgRec *r) {
     u8 sp10[8];
     s32 sp18[4];
     s16 i; /* s16: as s32 the loop differs in 53 lines (540 -> 500 B); asm: `sll v0,s3,16; sra s1,v0,16` narrows the counter (s3/s1) that an addiu steps */
     u8 *slot;
     u8 next; /* u8: as u32 or s32, 21 differing lines (540 -> 536 B) */
 
-    func_8002DC84(sp18, *(s32 *)((u8 *)arg0 + 0x20), 0, 6); /* PS1-layout */
+    func_8002DC84(sp18, *(s32 *)((u8 *)r + 0x20), 0, 6); /* PS1-layout */
     for (i = 0; i < 5; i++) {
-        slot = (u8 *)arg0 + i;
+        slot = (u8 *)r + i;
         /* PS1-layout: the five slots' bytes are interleaved in the record: slot[0x14] is the frame index and slot[0x19] the tick counter of slot i */
         if (--slot[0x19] == 0) {
             next = slot[0x14] + 1; /* PS1-layout */
@@ -1109,7 +1111,7 @@ extern u8 D_80118503[];
    (frame, ticks) pair of its table and rewrites the slot's four texture corners from the frame: frame & 3 selects the
    column (64 across), frame >> 2 the row (48 down). The slot index i is the byte offset of the slot's frame index (+0x14)
    and tick counter (+0x16) in the record. */
-void Stg_tile_anim_step(StgRec *arg0) {
+void Stg_tile_anim_step(StgRec *r) {
     u8 sp10[8];
     s32 sp18[4];
     s16 i;    /* s16: as s32 the loop differs in 49 lines (512 -> 472 B); asm: `sll v0,s3,16; sra s2,v0,16` narrows the counter (s3/s2) that an addiu steps */
@@ -1120,7 +1122,7 @@ void Stg_tile_anim_step(StgRec *arg0) {
     u32 row;
 
     for (i = 0; i < 2; i++) {
-        slot = (u8 *)arg0 + i;
+        slot = (u8 *)r + i;
         /* PS1-layout: the two slots' bytes are interleaved in the record: slot[0x14] is the frame index and slot[0x16] the tick counter of slot i */
         if (--slot[0x16] == 0) {
             next = slot[0x14] + 1; /* PS1-layout */
@@ -1129,7 +1131,7 @@ void Stg_tile_anim_step(StgRec *arg0) {
                 slot[0x14] = 0; /* PS1-layout */
             }
             slot[0x16] = D_80118484[i][slot[0x14]].ticks; /* PS1-layout */
-            func_8002DC84(sp18, arg0->f1C, 0, 5);
+            func_8002DC84(sp18, r->f1C, 0, 5);
             func_8002DD1C(sp10, sp18[2], i);
             /* the frame goes through a left shift by 16 first: with plain shifts (frame << 6, (frame >> 2) * 48) the original's
                sll/srl pair is lost (16 differing lines) */

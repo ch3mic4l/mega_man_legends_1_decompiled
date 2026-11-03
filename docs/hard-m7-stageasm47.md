@@ -11,7 +11,7 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st00 func_8010324C` | 14 | 14 | FUNCTIONAL unchanged | 764 / 776 | Foreign family: st09, st14, st1a, st1d |
 | `st00 func_80104A08` | 74 | 74 | FUNCTIONAL unchanged | 492 / 476 | Foreign family: st09 |
 | `st00 func_80105DEC` | 0 | 0 | FUNCTIONAL unchanged | 576 / 576 | Foreign family: st09; Recorded exclusion: early saved origin pointer (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
-| `st00 func_8010606C` | 0 | 0 | FUNCTIONAL unchanged | 428 / 428 | Recorded exclusion: scale store order (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
+| `st00 Stg_init_bobbing_object` | 0 | 0 | FUNCTIONAL unchanged | 428 / 428 | Recorded exclusion: scale store order (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st00 func_80107060` | 21 | 21 | FUNCTIONAL unchanged | 344 / 352 | Foreign family: st09, st13, st14, st1a, st1d (includes conservative unverified candidate) |
 | `st00 func_80108220` | 41 | 41 | FUNCTIONAL unchanged (MATCHING since stagerule1 F687) | 684 / 692 | Foreign family: st09 |
 | `st00 func_8010C35C` | 4 | 4 | FUNCTIONAL unchanged | 628 / 628 | Foreign family: st13 (includes conservative unverified candidate) |

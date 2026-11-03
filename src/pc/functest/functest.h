@@ -322,7 +322,7 @@ void functest_st1e_func_80100D84(void);
 void functest_st1e_func_80102FD8(void);
 void functest_st04_func_80106C5C(void);
 void functest_st04_func_80107264(void);
-void functest_st05_func_80125F34(void);
+void functest_st05_Stg_route_point_reached(void);
 void functest_st05_func_8012B948(void);
 void functest_st05_func_8012B788(void);
 void functest_st0e_func_8010D9F8(void);
@@ -596,9 +596,9 @@ void functest_st06_func_8011EEBC(void);
 void functest_st0e_func_8010E8A0(void);
 void functest_shl_02_Shl_initialize_aimed_shot(void);
 void functest_shl_0b_Shl_update_timed_effect(void);
-void functest_shl_06_func_800D8A6C(void);
+void functest_shl_06_Shl06_update_shot(void);
 void functest_shl_06_func_800D8854(void);
-void functest_shl_03_func_800D8A7C(void);
+void functest_shl_03_Shl03_update_shot(void);
 void functest_st12_func_801019EC(void);
 void functest_st03_func_8010B6D0(void);
 void functest_shl_05_func_800D935C(void);
@@ -625,7 +625,7 @@ void functest_st13_func_8010405C(void);
 void functest_st15_func_801003A0(void);
 void functest_shl_0d_func_800D8988(void);
 void functest_shl_04_func_800D8AE4(void);
-void functest_shl_04_func_800D8894(void);
+void functest_shl_04_Shl04_update_follow(void);
 
 void functest_st0a_func_8010B0A8(void);
 void functest_st0a_func_8010A02C(void);
@@ -641,7 +641,7 @@ void functest_st09_Stg_turn_toward_player(void);
 void functest_st04_Stg_pick_weighted_branch(void);
 void functest_st05_Title_intro_camera_request(void);
 void functest_st05_func_80110214(void);
-void functest_st08_func_80108040(void);
+void functest_st08_Stg_init_animated_object(void);
 void functest_st05_func_8010CE38(void);
 
 void functest_st0a_func_801099DC(void);
@@ -664,10 +664,10 @@ void functest_st0e_func_80105228(void);
 
 void functest_st0e_func_80107C94(void);
 
-void functest_st08_func_80106254(void);
+void functest_st08_Stg_init_inward_slide(void);
 
 void functest_st05_func_80101420(void);
 void functest_st04_func_801061D8(void);
-void functest_st05_func_801139EC(void);
+void functest_st05_Stg_init_actor_companion(void);
 void functest_st05_Stg_init_animation_block(void);
 void functest_st05_func_8011CC64(void);

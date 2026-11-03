@@ -105,6 +105,24 @@ when a function your lane's own range changed conflicts with master, and name th
     - Unchanged (orchestrator, existing rules): independent field-read reorder covers st0b F855 (f20/f34); an if / else-if on `StgSubTail`
       f1A is plain C (F62); the scalar extern for `D_80098844` stays refused, so st09 `func_801088B0` is demoted (10-28 rule); a sibling
       that reads one field twice through a pointer is one use, so st13 `func_8010405C` is demoted (F534).
+  - User 2026-11-02 (stagesingle1 r6 and lane3 questions; the orchestrator's recommendations, user-approved):
+    - Refused: passing an argument to a function that takes none through an unprototyped declaration (`void func_80103BA0();` called
+      as `func_80103BA0(0)`), even when the asm sets a0 before the call. It is undefined behaviour and hides the real prototype;
+      stagesingle1 row 43 stays FUNCTIONAL (or keeps its earlier closest form).
+    - Refused: recomputing a loop-invariant value inside the loop body (`roff = rec * 12` on every pass) to steer the allocation, even when
+      the asm recomputes it. It is a steering device; main `func_80037CD8` stays FUNCTIONAL.
+  - User 2026-11-02 (stagebig1 r1 questions; the orchestrator's recommendations, user-approved):
+    - Allowed: the named const local of the 11-01 rule without a loop. The asm keeps the value in its own register across a later test,
+      set once, never reassigned, declared `const`, real name (st05 `func_80115430` / `func_801157E4` `no_link`; still FUNCTIONAL).
+    - Refused: a one-use pointer local into a record (`obj + 0x2C`) set in the prologue and read once after a call, where no honest
+      sub-record type exists. A pointer that survives a call stays the D7 device; st0e `func_8010A2A4` (st13 `func_80105F14`, st14
+      `func_801023E4`) stays FUNCTIONAL.
+    - Unchanged (orchestrator, existing rules): the `old_dir` temp carried across the `route->direction` store stays refused (11-02
+      carry-temp rule).
+  - User 2026-11-02 (singlerule1 r1 question; the orchestrator's recommendation, user-approved):
+    - Refused: justifying a frame gap with the union of several siblings' slots. One sibling must cover the whole gap at the same offsets;
+      st1a `func_80122268` (40 B gap, covered only by `func_80122448` sp+0x10..0x27 and `func_801226E4` sp+0x18..0x37 together) stays
+      FUNCTIONAL.
   - A rename resolves the formlint findings it exposes in its callers. If that reaches another lane's files, the name stays a proposal in
     `docs/naming.md`.
 - **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. The fixture exercises

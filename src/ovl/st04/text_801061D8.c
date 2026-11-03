@@ -632,18 +632,19 @@ extern u16 D_8010CA7E[];
 extern u16 D_8010CA80[];
 extern u16 D_8010CA82[];
 
-/* Gate-tour of the sentinel: state 0 centres f37C/f380 on the box in table entry [f384]; state 1 follows the heading, drops to the ground height (abs test against +0x2E: out of range turns round and returns), and when pos is inside the entry's box steps f384 (mod 4) and sets flags |= 1.
- * FUNCTIONAL: the best device-free C is 4 B longer than the asm (24 lines off, docs/hard-m7-stageasm21.md), which breaks the overlay packing. */
-#ifdef NON_MATCHING
+/* Gate tour of the sentinel. State 0 aims f37C/f380 at the centre of the box in waypoint
+ * entry [f384]; state 1 turns towards it, walks and drops to the ground height (a step of
+ * more than 0x20 from +0x2E turns it round), and once pos is inside the entry's box moves
+ * to the next of the four entries and sets flags bit 0. */
 void func_80106C5C(StgRec *actor) {
     StgTail348 *tail = (StgTail348 *)((u8 *)actor + 0x348); /* PS1-layout */
     u16 *waypoint_index;
     s32 collision;
     s32 ground_height;
-    s32 delta_x;
-    s32 delta_z;
-    s32 position_x;
-    s32 position_z;
+    s32 delta_y;
+    s32 pos_y;
+    s32 offset_x;
+    s32 offset_z;
 
     switch (actor->state) {
     case 0:
@@ -662,8 +663,9 @@ void func_80106C5C(StgRec *actor) {
         ground_height = func_80048E6C((u8 *)actor);
         actor->pos.y = ground_height;
         actor->f20 = (u32)ground_height << 16;
-        delta_x = actor->pos.y - *(s16 *)((u8 *)actor + 0x2E); /* PS1-layout */
-        if ((delta_x < 0 ? -(actor->pos.y - *(s16 *)((u8 *)actor + 0x2E)) : delta_x) >= 0x21) { /* PS1-layout */
+        pos_y = actor->pos.y;
+        delta_y = pos_y - *(s16 *)((u8 *)actor + 0x2E); /* PS1-layout */
+        if ((delta_y < 0 ? -(pos_y - *(s16 *)((u8 *)actor + 0x2E)) : delta_y) >= 0x21) { /* PS1-layout */
             actor->f56 = (actor->f56 + 0x800) & 0xFFF;
             actor->pos.y = *(u16 *)((u8 *)actor + 0x2E); /* PS1-layout */
             actor->f20 = *(u32 *)((u8 *)actor + 0x38); /* PS1-layout */
@@ -673,11 +675,9 @@ void func_80106C5C(StgRec *actor) {
             actor->f56 = (actor->f56 + 0x800) & 0xFFF;
         }
         waypoint_index = (u16 *)((u8 *)tail + 0x3C); /* PS1-layout */
-        position_x = actor->pos.x;
-        position_z = actor->pos.z;
-        delta_z = position_z - (s16)D_8010CA7E[*waypoint_index * 4];
-        delta_x = position_x - (s16)D_8010CA7C[*waypoint_index * 4];
-        if ((u32)delta_x < (u32)(s16)D_8010CA80[*waypoint_index * 4] && (u32)delta_z < (u32)(s16)D_8010CA82[*waypoint_index * 4]) {
+        offset_x = actor->pos.x - (s16)D_8010CA7C[*waypoint_index * 4];
+        offset_z = actor->pos.z - (s16)D_8010CA7E[*waypoint_index * 4];
+        if ((u32)offset_x < (u32)(s16)D_8010CA80[*waypoint_index * 4] && (u32)offset_z < (u32)(s16)D_8010CA82[*waypoint_index * 4]) {
             (*waypoint_index)++;
             if (*waypoint_index >= 4) {
                 *waypoint_index = 0;
@@ -687,9 +687,6 @@ void func_80106C5C(StgRec *actor) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80106C5C);
-#endif
 
 /* State chain 0 -> 1 -> 2 -> 3. State 0: fAC = 0x10, sub f4 = 0x14. Next: fAC = 0x11, sub f4 = (sub f2 & 3) * 0x17. Next: fAC = 0x17, sub f4 = 0x14. Last: sub flags |= 1.
  * State 0 (which also sets f350 = 0) and each state that expires fall through into the next state's countdown in the same call. */
@@ -832,7 +829,7 @@ void func_80106F90(StgRec *obj) {
     }
 }
 
-extern u8 D_800A395A;
+extern u8 D_800A395A[];
 extern u8 D_800A395B;
 extern u8 D_80111D60;
 extern u8 D_80111D64;
@@ -852,6 +849,7 @@ extern u8 D_800B526D;
  * sound helpers and updates the object timer and state. */
 void func_80107264(StgRec *obj) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
+    StgSub64 *tail = (StgSub64 *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 turn;
     u8 saved_a;
     u8 saved_b;
@@ -867,9 +865,9 @@ void func_80107264(StgRec *obj) {
             turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
         }
         obj->f64 = (u32)turn >> 3;
-        ((StgSub64 *)((u8 *)obj + 0x348))->f3E = 0; /* PS1-layout */
-        saved_a = D_800A395A;
-        D_800A395A = 0x10;
+        tail->f3E = 0;
+        saved_a = D_800A395A[0];
+        D_800A395A[0] = 0x10;
         saved_b = D_800A395B;
         D_800A395B = 0xF0;
         player->f00 = player->f00 & 0xFD;
@@ -883,42 +881,42 @@ void func_80107264(StgRec *obj) {
         D_800A3990 = D_800A396C;
         break;
     case 1:
-        if (D_800A395A != 0) {
-            D_800A395A = D_800A395A - 1;
+        if (D_800A395A[0] != 0) {
+            D_800A395A[0] = D_800A395A[0] - 1;
         }
         turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f64);
         obj->f56 = (u16)obj->f56 + turn;
         obj->f56 &= 0xFFF;
         if ((s16)turn == 0) {
-            if (D_800A395A == 1) {
+            if (D_800A395A[0] == 1) {
                 obj->state = 2;
                 obj->fAC = 8;
                 func_80053A08(0, obj->f0D);
-                obj->sub.f4 = 0x78;
+                tail->sub.f4 = 0x78;
             }
         }
         break;
     case 2:
-        obj->sub.f4 = obj->sub.f4 - 1;
-        if (obj->sub.f4 < 0) {
+        tail->sub.f4 = tail->sub.f4 - 1;
+        if (tail->sub.f4 < 0) {
             obj->fAD = 0xFF;
-            obj->sub.f4 = 0x78;
+            tail->sub.f4 = 0x78;
         }
         if (!(D_80098A58 & 0x08000000)) {
             obj->state = 3;
         }
         break;
     case 3:
-        if (D_800A395A < 0x10) {
-            D_800A395A = D_800A395A + 1;
-        } else {
+        if (D_800A395A[0] >= 0x10) {
             D_800B5334 = 0;
-            D_800A395A = D_80111D60;
+            D_800A395A[0] = D_80111D60;
             D_800A395B = D_80111D64;
             D_800A3988 = D_800A3964;
             D_800B526D &= 0x7F;
             player->f00 |= 2;
-            obj->sub.flags |= 0x11;
+            tail->sub.flags |= 0x11;
+        } else {
+            D_800A395A[0] = D_800A395A[0] + 1;
         }
         break;
     }

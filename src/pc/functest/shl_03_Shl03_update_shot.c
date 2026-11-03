@@ -6,7 +6,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void shl_03__func_800D8A7C(u8 *);
+void shl_03__Shl03_update_shot(u8 *);
 #define REC 0x140000u
 #define SIZE 0x400u
 static int events[5], n, collision, limit;
@@ -34,7 +34,7 @@ static u16 r16(const u8 *p) { u16 x; memcpy(&x,p,2); return x; }
 static u32 r32(const u8 *p) { u32 x; memcpy(&x,p,4); return x; }
 static void w16(u8 *p,u16 x) { memcpy(p,&x,2); }
 static void w32(u8 *p,u32 x) { memcpy(p,&x,4); }
-void functest_shl_03_func_800D8A7C(void) {
+void functest_shl_03_Shl03_update_shot(void) {
     static const u8 ages[]={0,14,15,90,255}; static const s32 limits[]={-1,0,15,256};
     u8 saved[SIZE], expected[SIZE]; unsigned h,k,age,lim,i; int want[6], count;
     memcpy(saved,ps1ram+REC,SIZE); ft_gen_hook=hook; ft_hook_pool=pool; ft_hook_debris=debris;
@@ -54,7 +54,7 @@ void functest_shl_03_func_800D8A7C(void) {
                 w32(expected+0x8c,0x2c808080); want[count++]=5; if(expected[0xb]&1) want[count++]=6;
             }
         }
-        shl_03__func_800D8A7C(ps1ram+REC); FT_CHECK(n==count && memcmp(events,want,count*sizeof(int))==0); FT_CHECK(memcmp(ps1ram+REC,expected,SIZE)==0);
+        shl_03__Shl03_update_shot(ps1ram+REC); FT_CHECK(n==count && memcmp(events,want,count*sizeof(int))==0); FT_CHECK(memcmp(ps1ram+REC,expected,SIZE)==0);
     }
     ft_gen_hook=NULL; ft_hook_pool=NULL; ft_hook_debris=NULL; memcpy(ps1ram+REC,saved,SIZE);
 }

@@ -21,6 +21,7 @@
 #include "ovl/shlrec.h"
 #include "ovl/st19ent.h"
 #include "ovl/st19_rec14.h"
+#include "ovl/st08_subhit.h"
 #include "scene.h"
 #include "islandmap.h"
 #include "hud.h"
@@ -944,7 +945,7 @@ FTG_V(FTG_1E550, func_8001E550, (void), (), 0, 0, 0)
 FTG_V(FTG_392CC, func_800392CC, (void), (), 0, 0, 0)
 /* st08_func_80105F1C.c: the record step of main and the overlay's move step */
 FTG_V(FTG_33A28, func_80033A28, (u8 * a), (a), a, 0, 0)
-FTG_D(FTG_ST08_5B9C, st08__func_80105B9C, (StgRec * a, StgRec * b), (a, b), a, b, 0)
+FTG_D(FTG_ST08_5B9C, st08__func_80105B9C, (StgRec * a, StgSubHit * b), (a, b), a, b, 0)
 
 /* func_801D9C74's callees (support_func_801D9C74.c): the line draw (C in its overlay, FUNCTIONAL since m7-card-t9x: FTG_D), the model draw (main, C) and the library's matrix scale and Y rotation (they return their matrix argument) */
 FTG_D(FTG_SUP_A7DC, support__func_801DA7DC, (s32 id, s32 off, s32 flag), (id, off, flag), id, off, flag)

@@ -2,8 +2,8 @@ void functest_st13_func_80102600(void);
 void functest_st05_func_8010E244(void);
 void functest_st05_func_80128FC8(void);
 void functest_st13_func_80102280(void);
-void functest_st08_func_8010BECC(void);
-void functest_st08_func_80105D54(void);
+void functest_st08_Stg_react_with_periodic_effect(void);
+void functest_st08_Stg_react_or_slide_actor(void);
 void functest_st05_func_8011CE1C(void);
 void functest_st05_Stg_run_periodic_spawn(void);
 /* `pc_functest`: the native equivalence tests of the FUNCTIONAL game functions (`make pc-test`; docs/pc-port.md, "FUNCTIONAL equivalence
@@ -49,8 +49,8 @@ static const struct {
     {"st05_func_80128FC8", functest_st05_func_80128FC8},
     {"st08_func_8010F32C", functest_st08_func_8010F32C},
     {"st13_func_80102280", functest_st13_func_80102280},
-    {"st08_func_8010BECC", functest_st08_func_8010BECC},
-    {"st08_func_80105D54", functest_st08_func_80105D54},
+    {"st08_Stg_react_with_periodic_effect", functest_st08_Stg_react_with_periodic_effect},
+    {"st08_Stg_react_or_slide_actor", functest_st08_Stg_react_or_slide_actor},
     {"st05_func_8011CE1C", functest_st05_func_8011CE1C},
     {"st05_Stg_run_periodic_spawn", functest_st05_Stg_run_periodic_spawn},
     {"func_8005D528", functest_func_8005D528},
@@ -467,7 +467,7 @@ static const struct {
     {"st1e_func_80102FD8", functest_st1e_func_80102FD8},
     {"st04_func_80106C5C", functest_st04_func_80106C5C},
     {"st04_func_80107264", functest_st04_func_80107264},
-    {"st05_func_80125F34", functest_st05_func_80125F34},
+    {"st05_Stg_route_point_reached", functest_st05_Stg_route_point_reached},
     {"st0e_func_8010D9F8", functest_st0e_func_8010D9F8},
     {"st0e_func_8010DC00", functest_st0e_func_8010DC00},
     {"st0e_func_8010E2D4", functest_st0e_func_8010E2D4},
@@ -505,13 +505,13 @@ static const struct {
     {"st04_Stg_pick_weighted_branch", functest_st04_Stg_pick_weighted_branch},
     {"st05_func_80101420", functest_st05_func_80101420},
     {"st04_func_801061D8", functest_st04_func_801061D8},
-    {"st05_func_801139EC", functest_st05_func_801139EC},
+    {"st05_Stg_init_actor_companion", functest_st05_Stg_init_actor_companion},
     {"st05_Stg_init_animation_block", functest_st05_Stg_init_animation_block},
     {"st05_func_8011CC64", functest_st05_func_8011CC64},
     {"st05_Title_intro_camera_request", functest_st05_Title_intro_camera_request},
     {"st05_func_80110214", functest_st05_func_80110214},
-    {"st08_func_80106254", functest_st08_func_80106254},
-    {"st08_func_80108040", functest_st08_func_80108040},
+    {"st08_Stg_init_inward_slide", functest_st08_Stg_init_inward_slide},
+    {"st08_Stg_init_animated_object", functest_st08_Stg_init_animated_object},
     {"st05_func_8010CE38", functest_st05_func_8010CE38},
     {"st0a_func_8010AC9C", functest_st0a_func_8010AC9C},
     {"st09_Stg_actor_init", functest_st09_Stg_actor_init},
@@ -648,7 +648,7 @@ static const struct {
     {"shl_0d_func_800D8D08", functest_shl_0d_func_800D8D08},
     {"shl_0d_func_800D8988", functest_shl_0d_func_800D8988},
     {"shl_04_func_800D8AE4", functest_shl_04_func_800D8AE4},
-    {"shl_04_func_800D8894", functest_shl_04_func_800D8894},
+    {"shl_04_Shl04_update_follow", functest_shl_04_Shl04_update_follow},
     {"st15_func_80101DF8", functest_st15_func_80101DF8},
     {"st15_func_801003A0", functest_st15_func_801003A0},
     {"st03_func_8010885C", functest_st03_func_8010885C},
@@ -658,8 +658,8 @@ static const struct {
     {"st12_func_801027E0", functest_st12_func_801027E0},
     {"st0f_func_80101C4C", functest_st0f_func_80101C4C},
     {"st03_func_8010AA28", functest_st03_func_8010AA28},
-    {"shl_03_func_800D8A7C", functest_shl_03_func_800D8A7C},
-    {"shl_06_func_800D8A6C", functest_shl_06_func_800D8A6C},
+    {"shl_03_Shl03_update_shot", functest_shl_03_Shl03_update_shot},
+    {"shl_06_Shl06_update_shot", functest_shl_06_Shl06_update_shot},
     {"shl_06_func_800D8854", functest_shl_06_func_800D8854},
     {"st10_func_80101F5C", functest_st10_func_80101F5C},
     {"st0c_func_801028DC", functest_st0c_func_801028DC},

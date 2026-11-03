@@ -6,7 +6,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st08__func_80106254(StgRec *);
+void st08__Stg_init_inward_slide(StgRec *);
 #define REC 0x1a0000u
 #define POOL 0xbf118u
 #define USED 0x989ccu
@@ -38,7 +38,7 @@ static long long hook(int kind, long long a, long long b, long long c) {
 }
 /* Raw-offset model from the asm's call boundaries, both random branches,
  * signed fixed-point coordinates and optional 0x50-byte child allocation. */
-void functest_st08_func_80106254(void) {
+void functest_st08_Stg_init_inward_slide(void) {
     static const unsigned zero_words[] = {0x64, 0x54, 0x58, 0x44, 0x48, 0x64, 0x70, 0x74};
     static const unsigned states[] = {0, 254, 255};
     static const unsigned flags[] = {0, 1, 128, 255};
@@ -85,7 +85,7 @@ void functest_st08_func_80106254(void) {
         calls = 0;
         /* Separate rand and animation snapshots. */
         memcpy(animation, expected, sizeof animation);
-        st08__func_80106254((StgRec *)r);
+        st08__Stg_init_inward_slide((StgRec *)r);
         expected[9] = (changed_state + 1u) & 255u; put32(expected, 0x350, 0);
         FT_CHECK(calls == 3); FT_CHECK(memcmp(r, expected, sizeof expected) == 0);
         FT_CHECK(memcmp(ps1ram + POOL, pool_want, POOL_SIZE) == 0);
