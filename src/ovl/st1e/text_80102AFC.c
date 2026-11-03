@@ -178,7 +178,7 @@ extern u32 D_801052D4[];
 void func_80102D70(StgRec *arg0) {
     PS1_FN(StgFn, D_801052D4[arg0->f09])(arg0);
     if ((s8)arg0->f0D == 0) {
-        func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
         func_80032488(arg0);
     }
     func_80102940(arg0);
