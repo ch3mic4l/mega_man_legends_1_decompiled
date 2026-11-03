@@ -1289,17 +1289,17 @@ extern s16 D_8011BD6C[4];
 extern s16 D_8011BD6E[3];
 
 void func_8010BA40(StgRec *arg0, s32 arg1, s32 arg2) {
-    StgPos32 sp18;
-    StgPos sp28;
+    StgPos32Arr sp18;
+    StgPosArr sp28;
     StgRec *o;
 
     /* the call is written in each arm: a shared angle local compiles to a shorter sequence */
     if (arg1 == 0) {
-        Offset_rotate_y((s32 *)&sp18, (arg0->f56 - D_8011BD64[arg2]) & 0xFFF, 0x400, 0, 0);
+        Offset_rotate_y(sp18.values, (arg0->f56 - D_8011BD64[arg2]) & 0xFFF, 0x400, 0, 0);
     } else {
-        Offset_rotate_y((s32 *)&sp18, (arg0->f56 + D_8011BD64[arg2]) & 0xFFF, 0x400, 0, 0);
+        Offset_rotate_y(sp18.values, (arg0->f56 + D_8011BD64[arg2]) & 0xFFF, 0x400, 0, 0);
     }
-    func_80030150((s32 *)&sp18, (s16 *)&sp28);
+    func_80030150(sp18.values, sp28.values);
     o = (StgRec *)func_80031518();
     if (o != NULL) {
         o->f00 = 3;
@@ -1313,9 +1313,9 @@ void func_8010BA40(StgRec *arg0, s32 arg1, s32 arg2) {
         o->f20 = (u32)(s32)o->pos.y << 0x10;
         o->f24 = (u32)(s32)o->pos.z << 0x10;
         func_8002FFC4((s16 *)&o->pos, (s32 *)((u8 *)o + 0x1C) /* PS1-layout */, arg0->f56, D_8011BD6C[arg1 * 2], 0, D_8011BD6E[arg1 * 2]);
-        o->f44 = (u32)(s32)sp28.x << 8;
+        o->f44 = (u32)(s32)sp28.point.x << 8;
         o->f46 = 0x3000;
-        o->f48 = (u32)(s32)sp28.z << 8;
+        o->f48 = (u32)(s32)sp28.point.z << 8;
         o->f4C = 0;
         o->f4E = 0;
         o->f50 = 0;
@@ -1348,11 +1348,11 @@ extern u16 D_8011BDAC[8];
 
 void func_8010BC84(StgRec *r, s32 v) {
     s32 sp18[4];
-    u16 sp28[4]; /* the fourth halfword is the pad of the 8-byte position pair; it fills the frame */
+    s16 sp28[4]; /* the fourth halfword is the pad of the 8-byte position pair; it fills the frame */
     StgRec *o;
 
     Offset_rotate_y(sp18, (r->f56 + D_8011BD9C[rand() & 7]) & 0xFFF, 0x400, 0, 0);
-    func_80030150(sp18, (s16 *)sp28);
+    func_80030150(sp18, sp28);
     o = (StgRec *)func_80031518();
     if (o != NULL) {
         o->f00 = 3;
@@ -1366,9 +1366,9 @@ void func_8010BC84(StgRec *r, s32 v) {
         o->f20 = (u32)(s32)o->pos.y << 0x10;
         o->f24 = (u32)(s32)o->pos.z << 0x10;
         func_8002FFC4((s16 *)&o->pos, (s32 *)((u8 *)o + 0x1C) /* PS1-layout */, r->f56, D_8011BD74[v * 2], 0, D_8011BD76[v * 2]);
-        o->f44 = (u32)sp28[0] << 8;
+        o->f44 = (u32)(u16)sp28[0] << 8;
         o->f46 = D_8011BDAC[rand() & 7];
-        o->f48 = (u32)sp28[2] << 8;
+        o->f48 = (u32)(u16)sp28[2] << 8;
         o->f4C = 0;
         o->f4E = 0;
         o->f50 = 0;

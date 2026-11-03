@@ -2425,8 +2425,10 @@ extern u8 D_8011C0F9[]; /* element 1 of D_8011C0F8 */
 void func_80110938(StgRec *r) {
     s32 idx;
     s32 hit;
+    /* Widening `left`: u8 -> u32: formlint 19 differing lines, size 616 -> 608 B. */
+    /* Widening `left`: u8 -> s32: formlint 18 differing lines, size 616 -> 612 B. */
     u8 left;
-    u8 flags;
+    u32 flags;
 
     flags = r->f0F;
     left = r->f0B - 1;
@@ -2452,7 +2454,7 @@ void func_80110938(StgRec *r) {
         r->f1C += (u32)(s32)r->f44 << 8;
         r->f20 += (u32)(s32)r->f46 << 8;
         r->f24 += (u32)(s32)r->f48 << 8;
-        func_80030150((s32 *)((u8 *)r + 0x1C), (s16 *)&r->pos); /* PS1-layout */
+        func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values); /* PS1-layout */
         *(u16 *)&r->f90 = r->pos.x;
         *((u16 *)&r->f90 + 1) = r->pos.y;
         *(u16 *)&r->f94 = r->pos.z;
@@ -2659,7 +2661,7 @@ void func_80110E58(StgRec *r) {
         r->f1C += (u32)(s32)r->f44 << 8;
         r->f20 += (u32)(s32)r->f46 << 8;
         r->f24 += (u32)(s32)r->f48 << 8;
-        func_80030150((s32 *)((u8 *)r + 0x1C), (s16 *)&r->pos); /* PS1-layout */
+        func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values); /* PS1-layout */
         Stg_row_prims_emit((u8 *)r);
         tr->hist[5] = tr->hist[4];
         tr->hist[4] = tr->hist[3];

@@ -713,14 +713,14 @@ void func_80104B34(s16 *arg0);
  * the second allocation, which is NULL when that one failed. */
 void func_80104900(void *arg0, void *arg1) {
     s32 fix[4];
-    u16 pos[4]; /* the rounded position (func_80030150 writes x, y, z); read back as halfwords */
+    s16 pos[4]; /* the rounded position (func_80030150 writes x, y, z); read back as halfwords */
     VECTOR off;
     s32 made;
     StgRec *o;
 
     made = 0;
     Offset_rotate_y(fix, ((StgRec *)arg0)->f56, 0x600, 0, 0);
-    func_80030150(fix, (s16 *)pos);
+    func_80030150(fix, pos);
     o = (StgRec *)func_80031518();
     if (o != NULL) {
         o->f00 = 3;
@@ -732,11 +732,11 @@ void func_80104900(void *arg0, void *arg1) {
         o->f1C += ((StgRec *)arg0)->f1C;
         o->f20 += ((StgRec *)arg0)->f20;
         o->f24 += ((StgRec *)arg0)->f24;
-        func_80030150((s32 *)((u8 *)o + 0x1C), (s16 *)&o->pos); /* PS1-layout */
+        func_80030150(((StgMotionArr *)o)->fix.values, ((StgMotionArr *)o)->pos.values); /* PS1-layout */
         made = 1;
-        o->f44 = (u32)pos[0] << 8;
+        o->f44 = (u32)(u16)pos[0] << 8;
         o->f46 = 0;
-        o->f48 = (u32)pos[2] << 8;
+        o->f48 = (u32)(u16)pos[2] << 8;
         o->f4A = 0;
         o->f50 = 0; /* rotation zeroed z, y, x: this store order matches; x/y/z moves four lines */
         o->f4E = 0;
@@ -755,11 +755,11 @@ void func_80104900(void *arg0, void *arg1) {
         o->f1C += ((StgRec *)arg0)->f1C;
         o->f20 += ((StgRec *)arg0)->f20;
         o->f24 += ((StgRec *)arg0)->f24;
-        func_80030150((s32 *)((u8 *)o + 0x1C), (s16 *)&o->pos); /* PS1-layout */
+        func_80030150(((StgMotionArr *)o)->fix.values, ((StgMotionArr *)o)->pos.values); /* PS1-layout */
         made = 1;
-        o->f44 = (u32)pos[0] << 8;
+        o->f44 = (u32)(u16)pos[0] << 8;
         o->f46 = 0;
-        o->f48 = (u32)pos[2] << 8;
+        o->f48 = (u32)(u16)pos[2] << 8;
         o->f4A = 0;
         o->f50 = 0; /* rotation zeroed z, y, x: this store order matches; x/y/z moves four lines */
         o->f4E = 0;
