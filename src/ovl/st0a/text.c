@@ -395,12 +395,12 @@ extern u32 D_80098A58;
  * state has mask 0x01 else func_8003A264(), func_8010EB40(), func_8003187C(f24 object), func_80053A08(0, 0xA), f05 += 1. State 2: when
  * mask 0x08000000 of D_80098A58 is clear, f05 += 1. State 3: when D_80098788 is 0, func_8001A008(0xC, 0, 0), D_800AD146 = 0x73, f00 = 0. */
 void func_80100B98(StgRec *r) {
-    s32 temp_v1;
-    u8 temp_a0;
+    s32 sel;
+    u8 st;
 
-    temp_a0 = r->f05;
-    temp_v1 = temp_a0 & 0xFF;
-    switch (temp_v1) {
+    st = r->f05;
+    sel = st & 0xFF;
+    switch (sel) {
     case 0:
         if ((r->state & 1) && (r->f0B == 0)) {
             func_8003187C(PS1_P(u8, r->f28));
@@ -439,7 +439,7 @@ void func_80100B98(StgRec *r) {
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            r->f05 = (u8)(temp_a0 + 1);
+            r->f05 = (u8)(st + 1);
         }
         break;
     case 3:
@@ -1299,7 +1299,7 @@ s32 func_8004B414(u8 *);
  * sets flags mask 0x109 and f110 6. */
 void func_80102460(StgRec *r) {
     StgTail348 *sub = (StgTail348 *)((u8 *)r + 0x348) /* PS1-layout */;
-    s32 temp_v0_3;
+    s32 hit;
     s32 n;
     u16 t;
     s32 t2;
@@ -1334,12 +1334,12 @@ void func_80102460(StgRec *r) {
             sub->f4 = t2;
             r->f46 = (s16)(n * 8);
             func_8002FEA4((u8 *)r, r->f44 * 0x10, (s32)((u32)n << 0x13) >> 0xC, 0);
-            temp_v0_3 = func_8004B414((u8 *)r);
-            if (temp_v0_3 != 0) {
-                if (temp_v0_3 & 0xF00) {
+            hit = func_8004B414((u8 *)r);
+            if (hit != 0) {
+                if (hit & 0xF00) {
                     r->f44 = 0;
                 }
-                if ((temp_v0_3 & 0x1000) && ((s16)sub->f4 <= 0)) {
+                if ((hit & 0x1000) && ((s16)sub->f4 <= 0)) {
                     sub->f4 = 0x26;
                     r->fAC = 0x27;
                     r->state = (u8)(r->state + 1);
