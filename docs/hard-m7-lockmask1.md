@@ -11,7 +11,7 @@ tools` for farmhits, lane3, lane4, lane6 and decomp) were skipped, and the check
 | overlay | function | result | note |
 |---|---|---|---|
 | st08 | `func_801082F0` | MATCHING (Part A) | `lock_clear` for the three `& ~2` sites |
-| st1a | `func_80105DD8` | MATCHING (Part A) | `lock_clear` for the player and +0x54 clears |
+| st1a | `func_80105DD8` | FUNCTIONAL (r1 fix) | matched with `lock_clear` (Part A), but the +0x54 word is read through a cast over `s16 f54`/`f56` (refused 11-03); typing it needs a union over thousands of halfword users, so demoted, device C kept, no functest |
 | st1a | `func_8010693C` | MATCHING (Part A) | `lock_clear` for the player and f24 clears |
 | st1a | `func_8010441C` | MATCHING (Part C) | the parked `mask = ~2` of smallasm2 / mainrule1: `li -3` in a delay slot, two `and` + `sb`; functest PASS |
 | st1d | `Stg_entry_setup` | FUNCTIONAL (Part B) | device C kept, no new functest (devicelint-sweep rule) |
@@ -35,3 +35,10 @@ tools` for farmhits, lane3, lane4, lane6 and decomp) were skipped, and the check
 | st1d | `func_80102B54` | index recompute, not a mask form |
 
 No new form was found that needs a ruling.
+
+## r1 fix (review m7-lockmask1)
+
+The review refused st1a `func_80105DD8`'s cast word read `*(u32 *)((u8 *)rec + 0x54)` (11-03 ruling: type the field).
+`StgRec` declares `s16 f54; s16 f56;` there, with thousands of `->f54`/`->f56` halfword uses across the stage files, far over
+the brief's ~15-user limit for a named union, so the function went back to FUNCTIONAL (option 2). The other lockmask1
+MATCHINGs (st08 `func_801082F0`, st1a `func_8010693C`, `func_8010441C`) have no `*(u32 *)` cast read.
