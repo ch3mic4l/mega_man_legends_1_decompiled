@@ -17,13 +17,12 @@ void func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage);
 s32 func_8003B360(s32 rec);
 s32 func_8003B540(s32 stage, s32 rec, s32 state);
 extern s8 Game_stage[], D_80089F04[];
-extern u8 D_800C1B75; /* the second timer set-up request byte, read and cleared as a byte of its own (as st06 reads D_800C1B76 / D_800C1B77) */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this file is -G0 (D1 amendment 2026-10-18, eighth); 6 lines still differ from the original (docs/hard-m7-retry10a.md): the original reads and clears
- * the first request byte as a byte object of its own (`lbu v0,%lo(D_800C1B74)(v0)`, then a fresh `lui at` for `sb zero`), where the canonical `s32 D_800C1B74[]`
- * of scene.h makes the compiler keep the byte's address in v1 for both. A scalar `extern u8 D_800C1B74` matches in full but contradicts the scene.h declaration
- * (the 2026-10-28 ruling refuses a scalar extern for an array object). The functest stays as the check. */
+/* FUNCTIONAL: this file is -G0 (D1 amendment 2026-10-18, eighth); 13 lines still differ from the original (docs/hard-m7-retry10a.md): the original reads and clears
+ * each request byte (D_800C1B74, then D_800C1B75 in stage 6) as a byte object of its own (`lbu v0,%lo(sym)(v0)`, then a fresh `lui at` for `sb zero`), where the
+ * canonical `s32 D_800C1B74[]` of scene.h makes the compiler keep the byte's address in v1 for both. Scalar `extern u8` bytes match in full but contradict the
+ * scene.h declaration (the 2026-10-28 ruling refuses a scalar extern for an array object). The functest stays as the check. */
 /* The stage 5 and 6 timers' set-up (func_8003AD14 calls it when either of the bytes D_800C1B74 / D_800C1B75 is set): in stage 5 (and then, with its own copy of everything, in stage 6)
  * and when its byte is set, clears the byte, sets three of the stage window's flag records with func_8003B8B0 (and func_8003BA58 for the first in stage 6), then walks the records of
  * the stage IDX chunk (STAGE_IDX, IdxRecord.node) from 1 (it stops at the first record without an object address) and, for each whose object's word has the tag the stage names (D_80089F68 / D_80089F78), asks func_8003B360 for its
@@ -74,10 +73,10 @@ void func_8003B5B4(void) {
                 }
             }
         }
-        if (Game_stage[0] == 6 && D_800C1B75 != 0) {
+        if (Game_stage[0] == 6 && ((u8 *)D_800C1B74)[1] != 0) { /* PS1-layout: byte 1 of the word D_800C1B74, the request byte D_800C1B75 */
             s8 *stage_byte;
 
-            D_800C1B75 = 0;
+            ((u8 *)D_800C1B74)[1] = 0; /* PS1-layout */
             func_8003BA58((u32 *)(Game_stage - 0x28), 0x1F4, D_80089F6C[0], 6);
             func_8003B8B0((u32 *)(Game_stage - 0x24), 0xC8, D_80089F70[0], 6, 0x23E);
             func_8003B8B0((u32 *)(Game_stage - 0x20), 0xFA, D_80089F74[0], 6, 0x23F);

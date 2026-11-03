@@ -6,22 +6,24 @@ m7-retry10a r1 (decomp lane) retried the FUNCTIONALs of the free pool files: mai
 `game_8006259C.c` (1). None of them has a family copy (`tools/families.py`: the pool names appear only as call targets).
 Figures are `tools/diff.py FUNC --nonmatching`.
 
-## func_8003B5B4 (`game_8003B5B4.c`, -G0, FUNCTIONAL, closer: 43 → 6 lines)
+## func_8003B5B4 (`game_8003B5B4.c`, -G0, FUNCTIONAL, closer: 43 → 13 lines)
 
 - Committed form: the answer dispatch of `func_8003B360` as the `goto` form of `func_8003B8B0`
   (`if (ans == 1) goto two; if (ans < 2) goto dflt; if (ans < 4) goto three; dflt: ...`), `i = 1` set ahead of the
-  cursors, a `stage_byte` pointer per block (the stage 6 block declares its own), the second request byte as a scalar
-  `extern u8 D_800C1B75` (as st06 `text_8010E4C4.c` declares `D_800C1B76` / `D_800C1B77`), and the record's object word
+  cursors, a `stage_byte` pointer per block (the stage 6 block declares its own), the second request byte as
+  `((u8 *)D_800C1B74)[1]` (PS1-layout), and the record's object word
   read by its fixed address, `(u8 *)MEMMAP_PTR(STAGE_IDX) + 8 + record_offset` (as `func_8003B360` and st1a do).
 - **Clue for other functions:** a target `addu at,REG,at` (register second) is maspsx expanding a *numeric* operand
   above 0x7FFF; a symbol operand gives `addu at,at,REG`. So the original used a literal address there, which in C is
   `MEMMAP_PTR(<memmap.h define>)`. Here it took the loop from 15 lines to 8. No other function of the pool shows that
   mismatch.
 - Steps: goto dispatch 39 lines; `i = 1` first 35; block-scoped `stage_byte` 15; scalar `D_800C1B75` 8; `STAGE_IDX` 6.
-- The 6 lines left: the original reads and clears the first request byte as a byte object of its own
+  The scalar `extern u8 D_800C1B75` overlaps scene.h's `s32 D_800C1B74[]` (10-28 ruling; retry10b review P1): back to
+  `((u8 *)D_800C1B74)[1]`, 13 lines.
+- The 13 lines left: the original reads and clears each request byte (D_800C1B74, and D_800C1B75 in stage 6) as a byte object of its own
   (`lbu v0,%lo(D_800C1B74)(v0)`, then a new `lui at` for `sb zero`). The canonical `s32 D_800C1B74[]` of `scene.h`
-  keeps the byte's address in `v1` for both. A scalar `extern u8 D_800C1B74` (with the `scene.h` declaration
-  replaced locally) **matches in full**, but it is a scalar extern for an array object, which the 2026-10-28 ruling refuses.
+  keeps the byte's address in `v1` for both. Scalar `extern u8` bytes (with the `scene.h` declaration
+  replaced locally) **match in full**, but they are scalar externs for an array object, which the 2026-10-28 ruling refuses.
   This goes to the report as a question.
 - Functest `src/pc/functest/func_8003B5B4.c` PASS (2,075 checks).
 
