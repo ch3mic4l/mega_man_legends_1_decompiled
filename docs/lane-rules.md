@@ -123,6 +123,12 @@ when a function your lane's own range changed conflicts with master, and name th
     - Refused: justifying a frame gap with the union of several siblings' slots. One sibling must cover the whole gap at the same offsets;
       st1a `func_80122268` (40 B gap, covered only by `func_80122448` sp+0x10..0x27 and `func_801226E4` sp+0x18..0x37 together) stays
       FUNCTIONAL.
+  - User 2026-11-03 (lastasm1 r1 questions; the orchestrator's recommendations, user-approved):
+    - Refused: a `do { } while (0)` block boundary placed only to force a reload (the f1C/f24 reloads in st05 `func_80121314`). It is a
+      device; the 396 B family (st05 `func_80121314`, st06 `func_8011CA58`, st08 `func_80109FBC`) stays FUNCTIONAL.
+    - Allowed, measure first: a per-function compiler setting (gate D1) for st05 `func_8012114C` (a0 vs v1 register choice; 456 B family
+      with st06 `func_8011C890`, st08 `func_80109DF4`). Keep it only if the function then matches and nothing else changes; report the
+      figures.
   - A rename resolves the formlint findings it exposes in its callers. If that reaches another lane's files, the name stays a proposal in
     `docs/naming.md`.
 - **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. The fixture exercises
