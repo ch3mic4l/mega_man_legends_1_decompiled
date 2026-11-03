@@ -2549,7 +2549,7 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 
 | st08 `func_80101604` | `Stg_update_timed_pad_gate` (proposal) | func | m7-stageasm49: advances the 900-frame scene gate, spawns each 300 frames and applies player/stick pad masks; FUNCTIONAL, symbol retained. |
 
-| st08 `func_801082F0` | `Stg_run_camera_hold_scene` (proposal) | func | m7-stageasm49: four-state camera hold, control restore and animation restart; FUNCTIONAL, symbol retained. |
+| st08 `func_801082F0` | `Stg_run_camera_hold_scene` (proposal) | func | m7-stageasm49: four-state camera hold, control restore and animation restart; MATCHING since m7-lockmask1, symbol retained (rename deferred, see m7-lockmask1 r1). |
 
 | st05 `0x8011C09C` | `Stg_run_periodic_spawn` | func | m7-stageasm49 MATCH: gates the actor animation, spawns every fourth count and selects the final turn step. Genuine `St05SpawnCycle` fields replace the single-field D7 pointer. |
 
@@ -2794,3 +2794,12 @@ The `Stg_player_in_front_box` family already has named copies on master. The st0
 | `0x800392CC` | same | func | kept: the scene camera's held step (behind the player, distance blended to 0x4B0/0x190 by pad bit 1); the camera block `D_800A3958` and its caller `func_80038894` are unnamed, so no subsystem name yet |
 
 Locals and types: `ModeMenuRec` / `ModeMenuSub` (the record and its cursor part, PS1-layout); `sel`, `pl`, `sub` are role names (`func_80062CF0` is FUNCTIONAL since m7-lastasm1 r1fix: its only matching form held the row's flag word in a temp across the `D_800987D4` store, a refused device). `D_80098700` (the key-repeat counter) keeps its name: only this function is C among its readers. `func_800392CC`: `cam` is the camera block (PS1-layout); `n` is the blend counter after the step; `D_80097D4C/50/54` keep their names (blend flag, counter, goal: only this function reads them).
+
+### m7-lockmask1 r1 (swfix)
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| st08 `0x801082F0` | same | func | kept: MATCHING since m7-lockmask1 (`lock_clear` mask local, 11-03 ruling); the proposal `Stg_run_camera_hold_scene` (m7-stageasm49) waits: renaming moves its functest key in `src/pc/functest/main.c` / `functest.h`, which other lanes are changing |
+| st1a `0x80105DD8` | same | func | kept: a first-tick stage-event step (clears mask 0x02 on the player and on the flag byte at +0x54); which event is not read |
+| st1a `0x8010693C` | same | func | kept: the same kind of first-tick event step (mask 0x02 cleared at the player and f24, set at f28 and f2C); which event is not read |
+
+Locals: `rec`, `pl`, `target`, `cam` (st08) and `rec`, `pl` (st1a) are role names; `lock_clear` is the ~2 mask the asm holds in its own register.
