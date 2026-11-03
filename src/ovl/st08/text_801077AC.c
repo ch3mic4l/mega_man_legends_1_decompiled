@@ -1412,6 +1412,7 @@ void func_801099DC(StgRec *r) {
     s32 fy;
     s32 fz;
 
+    /* PS1-layout: +0x2C, +0x14, +0x5C, +0x54, +0x8C, +0xAC */
     *(Bytes8 *)((u8 *)r + 0x2C) = *(Bytes8 *)((u8 *)r + 0x14);
     fx = ((StgMove *)r)->fix.x;
     fy = ((StgMove *)r)->fix.y;
@@ -1771,6 +1772,7 @@ void func_8010AA94(StgRec *r) {
     func_8002F9C4((u8 *)r, NULL);
     *(u8 *)((u8 *)r + 0xEC) = 1; /* PS1-layout */
     *(s16 *)((u8 *)r + 0xEA) = 0x140; /* PS1-layout */
+    /* PS1-layout: +0x54, +0x8C */
     RotMatrixYXZ((SVECTOR *)((u8 *)r + 0x54), (MATRIX *)((u8 *)r + 0x8C)); /* PS1-layout */
     sp10[0] = 0x200;
     sp10[1] = 0x200;
@@ -1881,6 +1883,7 @@ void func_8010AEC8(StgRec *r) {
 
     r->f56 = func_80031198((SVECTOR *)((u8 *)r + 0x14) /* PS1-layout */, (SVECTOR *)(D_80114034 + *((u8 *)r + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
     *((u8 *)r + 0x9) /* PS1-layout */ = 1;
+    /* PS1-layout: +0xEC */
     temp_a1 = *((u8 *)r + 0xEC) * 8;
     temp_v0 = func_800302E4(D_80114034 + temp_a1 - 8, D_80114034 + temp_a1);
     *(s32 *)((u8 *)r + 0xDC) /* PS1-layout */ = temp_v0;
