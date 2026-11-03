@@ -2745,3 +2745,9 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | shl_03 `0x800D8A7C` | `Shl03_update_shot` | func | behaviour: advances shot motion/history, collision and trail; contact or age limit frees it. MATCHING; globals and shared record fields retain offset names because their full roles cross this lane. |
 | shl_04 `0x800D8894` | `Shl04_update_follow` | func | behaviour: follows the near-object position, handles contact, rotates/re-registers while active and frees when its gates fail. MATCHING; shared fields retain offset names. |
 | shl_06 `0x800D8A6C` | `Shl06_update_shot` | func | behaviour: advances shot motion/history, collision and six glow sizes; contact or age limit frees it. MATCHING; the size table and shared fields retain offset names because their other users lie beyond this function. |
+
+### m7-retry3a r1 (lane6, 2026-11-03): names kept
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `main 0x8001B33C` | same | func | kept, MATCHING: starts every used one of the four 8-byte sound slots at `D_80098AF8` (by access number alone when the mode byte +2 is 0, else with the sequence number at +4); its siblings (`func_8001AEF0` and the other slot walkers) and the callees `func_80070114` / `_SsSndPlay_8007013c` are not named yet, so a name would be a guess. Locals `voice`, `seq`, `mode` and the named marker `none` (-1). |
