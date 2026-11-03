@@ -19,7 +19,7 @@ typedef struct {
 extern u8 Logo_strip_ready[4];
 extern LogoCmd *Logo_cmd_tail;
 extern u8 Logo_cmd_queue[];
-extern volatile u8 D_80059BC8;
+extern volatile u8 Logo_cd_status;
 extern u8 Logo_cd_idle;
 extern u8 Logo_cd_errors;
 extern u8 Logo_cd_mode;
@@ -94,7 +94,7 @@ void Logo_cd_ready_cb(u8 result_code, u8 *result) {
             Logo_strip_write_addr = LOGO_STRIP_BUF + (Logo_strip_write_idx << 15);
         }
     } else {
-        D_80059BC8 = 0x80;
+        Logo_cd_status = 0x80;
         Logo_cd_errors |= 4;
         CdReadyCallback(NULL);
     }

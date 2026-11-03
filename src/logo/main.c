@@ -23,7 +23,7 @@ extern s32 Logo_strip_read_idx;
 extern LogoCmd *Logo_cmd_tail;
 extern u8 Logo_cmd_queue[];
 
-extern volatile u8 D_80059BC8;
+extern volatile u8 Logo_cd_status;
 extern u8 Logo_cd_idle;
 extern u8 Logo_cd_errors;
 
@@ -299,7 +299,7 @@ void Logo_cd_init(void) {
     }
     D_80059BCA = 0;
     D_80059C00 = 0;
-    D_80059BC8 = 0;
+    Logo_cd_status = 0;
     D_80059C74 = 7;
     Logo_cd_mode = 0;
     D_80059C48 = 0;
@@ -592,14 +592,14 @@ void Logo_cd_stop(void) {
 }
 
 /* The CdSync callback that Logo_cd_stop installs: removes itself; when the pause completed (result 2) the drive is marked idle (Logo_cd_idle = 1,
- * status D_80059BC8 = 0), otherwise the status byte becomes 0x80 and error flag 8 is set. */
+ * status Logo_cd_status = 0), otherwise the status byte becomes 0x80 and error flag 8 is set. */
 void Logo_cd_sync_cb(u8 result_code, u8 *result) {
     CdSyncCallback(0);
     if (result_code == 2) {
         Logo_cd_idle = 1;
-        D_80059BC8 = 0;
+        Logo_cd_status = 0;
         return;
     }
-    D_80059BC8 = 0x80;
+    Logo_cd_status = 0x80;
     Logo_cd_errors |= 8;
 }

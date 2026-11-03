@@ -74,3 +74,4 @@ Logo_slice_dst = 0x80059BB8;
 Logo_decode_busy = 0x80059C2C;
 Logo_fade_level = 0x80059C54;
 Logo_exec_path = 0x80059B24;
+Logo_cd_status = 0x80059BC8;
