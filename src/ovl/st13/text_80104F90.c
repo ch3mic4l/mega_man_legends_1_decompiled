@@ -1136,9 +1136,9 @@ void func_80106E18(StgFx *h) {
 
 s32 func_80048D08(s32 arg0, s16 *arg1);
 
-/* Clears the halfwords at +0x30..+0x34, ORs 6 into f00 (bits 1 and 2), calls func_8002F9C4 with &f03, sets f08 = 1, f40 = 0x2C808080,
- * f0D = 0x28, f09 = 0 and f0E = 0x78, then calls func_8003AC9C(func_80048D08(2, spawn_pos), key) with a fixed position and key
- * chosen by f0C (0: key 0x61302, otherwise 0x61402). */
+/* Set-up of a st13 stage record: zeroes the three halfwords at +0x30, sets bits 1 and 2 of f00, runs func_8002F9C4 on it,
+ * stores its draw constants (colour word 0x2C808080: code 0x2C, grey 0x80) and then places one of two fixed spawns through
+ * func_80048D08 / func_8003AC9C, picked by f0C. Twins: st0e func_8010B21C, st14 func_8010335C. */
 void func_80106E8C(StgRec *rec) {
     s16 spawn_pos[3];
 
