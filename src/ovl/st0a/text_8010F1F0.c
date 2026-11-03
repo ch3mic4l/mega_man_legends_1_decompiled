@@ -1551,8 +1551,12 @@ hit:
 }
 #undef FX
 
+/* Copies the halfwords at +0x1E/+0x22/+0x26 to pos and to the view's f90/f92/f94; sets f88 = 0x3D48000E, view f8C =
+ * 0x2C808080 and f98 = 0x20; view f96/f97 = D_80116518/D_8011651A (f03 mask 0x80 set) or D_80116500/D_80116502, at
+ * (s8)f0F * 2. A record from func_80031618, when it returns one, goes to func_8011272C; then f00 = 0 and
+ * func_800318D8(r). */
 #define FX(o) ((StgFxView *)((u8 *)(o) + 0x8C)) /* PS1-layout */
-void func_80111EB0(StgRec *arg0) {
+void func_80111EB0(StgRec *r) {
     s32 tx;
     s32 ty;
     s32 tz;
@@ -1560,32 +1564,32 @@ void func_80111EB0(StgRec *arg0) {
     /* unused frame slot shared with the sibling functions func_80103E24, func_80111A44, func_80112250 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the C needs */
 
-    tx = *(u16 *)((u8 *)arg0 + 0x1E) /* PS1-layout */;
-    ty = *(u16 *)((u8 *)arg0 + 0x22) /* PS1-layout */;
-    tz = *(u16 *)((u8 *)arg0 + 0x26) /* PS1-layout */;
-    arg0->f88 = 0x3D48000E;
-    FX(arg0)->f8C = 0x2C808080;
-    arg0->pos.x = tx;
-    FX(arg0)->f90 = tx;
-    arg0->pos.y = ty;
-    FX(arg0)->f92 = ty;
-    arg0->pos.z = tz;
-    FX(arg0)->f94 = tz;
+    tx = *(u16 *)((u8 *)r + 0x1E) /* PS1-layout */;
+    ty = *(u16 *)((u8 *)r + 0x22) /* PS1-layout */;
+    tz = *(u16 *)((u8 *)r + 0x26) /* PS1-layout */;
+    r->f88 = 0x3D48000E;
+    FX(r)->f8C = 0x2C808080;
+    r->pos.x = tx;
+    FX(r)->f90 = tx;
+    r->pos.y = ty;
+    FX(r)->f92 = ty;
+    r->pos.z = tz;
+    FX(r)->f94 = tz;
     /* f0F is read again for each table byte, as the original does: caching it in a local changes 20 lines and shrinks the function from 268 to 248 bytes */
-    if (arg0->f03 & 0x80) {
-        FX(arg0)->f96 = D_80116518[(s8)arg0->f0F * 2];
-        FX(arg0)->f97 = D_8011651A[(s8)arg0->f0F * 2];
+    if (r->f03 & 0x80) {
+        FX(r)->f96 = D_80116518[(s8)r->f0F * 2];
+        FX(r)->f97 = D_8011651A[(s8)r->f0F * 2];
     } else {
-        FX(arg0)->f96 = D_80116500[(s8)arg0->f0F * 2];
-        FX(arg0)->f97 = D_80116502[(s8)arg0->f0F * 2];
+        FX(r)->f96 = D_80116500[(s8)r->f0F * 2];
+        FX(r)->f97 = D_80116502[(s8)r->f0F * 2];
     }
-    FX(arg0)->f98 = 0x20;
+    FX(r)->f98 = 0x20;
     spawned = (StgFx *)func_80031618();
     if (spawned != NULL) {
-        func_8011272C(arg0, spawned);
+        func_8011272C(r, spawned);
     }
-    arg0->f00 = 0;
-    func_800318D8((u8 *)arg0);
+    r->f00 = 0;
+    func_800318D8((u8 *)r);
 }
 #undef FX
 
