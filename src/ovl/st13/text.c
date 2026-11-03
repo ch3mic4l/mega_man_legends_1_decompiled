@@ -508,7 +508,7 @@ void func_80100DDC(StgRec *rec) {
                 func_800322A8((u8 *)rec, 0xB, 0);
                 rec->fB2 = 0;
                 *(u32 *)(s2 + 0x30) = 0; /* PS1-layout */
-                r2 = func_80031F84((StgPos *)((u8 *)rec + 0x14 /* PS1-layout */), s2 + 0x28, rec->f56, 0);
+                r2 = func_80031F84((StgPos *)((u8 *)rec + 0x14 /* PS1-layout */), s2 + 0x28 /* PS1-layout */, rec->f56, 0);
                 if (r2 & 0xFFFF0000) {
                     rec->f56 = r2;
                 } else {
