@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80125F34` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__func_80125F34): the asm (136 bytes), step by step:
+/* Equivalence test of the FUNCTIONAL `Stg_route_point_reached` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__Stg_route_point_reached): the asm (136 bytes), step by step:
  *   - e = lbu(0x801322E4 + state * 4), state the byte at 0xA of the record; x = (s16)(lbu(0x801322CC + e * 2) << 8) and z = (s16)(lbu(0x801322CD + e * 2) << 8), z loaded first.
  *   - dx = x - (lh 0x14), dz = z - (lh 0x18) of the record; the result is 1 when |dx| < 0x200 and |dz| < 0x200 (dx tested first), else 0. Nothing is stored.
  *
@@ -19,7 +19,7 @@
 #include <string.h>
 
 #include "ovl/stgrec.h"
-s32 st05__func_80125F34(StgRec *arg0);
+s32 st05__Stg_route_point_reached(StgRec *arg0);
 
 #define O_REC 0x001F0000u /* the record passed in */
 #define O_TAB 0x001322E4u /* the table of table bytes */
@@ -81,13 +81,13 @@ static int sf_run(const char *what, unsigned seen[NFLAW + 1]) {
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(keep_scr, g_scratch, PS1_SCRATCH_SIZE);
     want = model(keep_ram, 0);
-    got = st05__func_80125F34((StgRec *)(ps1ram + O_REC));
+    got = st05__Stg_route_point_reached((StgRec *)(ps1ram + O_REC));
     if (got != want) {
-        fprintf(stderr, "st05 func_80125F34(%s): got %d, model %d\n", what, (int)got, (int)want);
+        fprintf(stderr, "st05 Stg_route_point_reached(%s): got %d, model %d\n", what, (int)got, (int)want);
         ok = 0;
     }
     if (memcmp(keep_ram, ps1ram, PS1_RAM_SIZE) != 0 || memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st05 func_80125F34(%s): a store\n", what);
+        fprintf(stderr, "st05 Stg_route_point_reached(%s): a store\n", what);
         ok = 0;
     }
     if (seen)
@@ -113,7 +113,7 @@ static const int lits[][2] = {
     {0, 0x201},   {0, -0x1FF},  {0, -0x200},  {0, -0x201},  {0x1FF, 0x1FF}, {-0x1FF, -0x1FF}, {0x200, 0x200}, {-0x200, 0x1FF},
 };
 
-void functest_st05_func_80125F34(void) {
+void functest_st05_Stg_route_point_reached(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
@@ -162,7 +162,7 @@ void functest_st05_func_80125F34(void) {
 #undef NEXT
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st05 func_80125F34: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st05 Stg_route_point_reached: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

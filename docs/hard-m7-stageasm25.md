@@ -27,12 +27,6 @@ f44 sign into v0 before the f09 load. With `StgRec *tail` and/or `StgPos *pos` l
 all six callees (func_8001A050, func_80105B9C, func_80032538, func_80033A28, func_8003346C, func_8002C8CC) are C that run for real on the PC and mutate the record, and the wraps hooks have none of
 them but func_8001A050; not done within the time box.
 
-### func_8010C784 (`src/ovl/st08/text_8010B248.c`, 0x3A0 B) not landed
-Stage record update: copies pos/fix to pos2/fix2, then a flag word picks one of the branches (0x02000000 aims a shot at the player with func_80031198 and rsin/rcos, 0x08000000 plays 0x16B/0x16C and bumps the tail record), with
-calls to func_8001A050, func_80053A08, func_800318D8. Best device-free form (typed `StgMove *m` for the two whole-struct copies): same size as the expected symbol (ST08.BIN packs), 8 differing lines (score 315). What differs: the target keeps
-`move s2,s1` after the first `beqz` and uses `addiu a1,s2,0x14` for the sound position, `move a0,v1` rather than `a2` for the f0D counter. One farm permuter run (30 min, 175k iterations on big-box) reached score 280, but only with a restructured
-`new_var = flags & 0x02000000` local, which is a device, so it was not applied. FUNCTIONAL would need a functest with hooks for five callees (none of them has a wrap hook but func_8001A050); not done within the time box.
-
 ### st08 functions skipped by the overlap guard (an identical copy is still INCLUDE_ASM in another lane's overlay)
 `func_80109FBC`, `func_8010A54C`, `func_80109DF4`, `func_8010A148`, `func_8010F6C4` (copies in st05 and st06); `func_8010B0A0` (8 copies); `func_80108F00` (6 copies).
 `func_801018CC` (1720 B, st08 `text.c`): not reached (big function, FUNCTIONAL-first, no time left).

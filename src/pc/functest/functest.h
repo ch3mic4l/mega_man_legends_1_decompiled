@@ -322,7 +322,7 @@ void functest_st1e_func_80100D84(void);
 void functest_st1e_func_80102FD8(void);
 void functest_st04_func_80106C5C(void);
 void functest_st04_func_80107264(void);
-void functest_st05_func_80125F34(void);
+void functest_st05_Stg_route_point_reached(void);
 void functest_st05_func_8012B948(void);
 void functest_st05_func_8012B788(void);
 void functest_st0e_func_8010D9F8(void);
@@ -637,7 +637,7 @@ void functest_st09_Stg_turn_toward_player(void);
 void functest_st04_Stg_pick_weighted_branch(void);
 void functest_st05_Title_intro_camera_request(void);
 void functest_st05_func_80110214(void);
-void functest_st08_func_80108040(void);
+void functest_st08_Stg_init_animated_object(void);
 void functest_st05_func_8010CE38(void);
 
 void functest_st0a_func_801099DC(void);
@@ -660,10 +660,10 @@ void functest_st0e_func_80105228(void);
 
 void functest_st0e_func_80107C94(void);
 
-void functest_st08_func_80106254(void);
+void functest_st08_Stg_init_inward_slide(void);
 
 void functest_st05_func_80101420(void);
 void functest_st04_func_801061D8(void);
-void functest_st05_func_801139EC(void);
+void functest_st05_Stg_init_actor_companion(void);
 void functest_st05_Stg_init_animation_block(void);
 void functest_st05_func_8011CC64(void);
