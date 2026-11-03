@@ -1081,7 +1081,6 @@ void func_801151E8(StgRec *arg0) {
 void func_80115430(StgRec *rec) {
     St05WalkSub *route = (St05WalkSub *)((u8 *)rec + 0x308); /* PS1-layout */
     St05WalkRow *row;
-    St05WalkRow *next;
     s32 dx, dz;
     s16 direction; /* asm sign-extends both selector returns before comparing */
 
@@ -1120,19 +1119,17 @@ void func_80115430(StgRec *rec) {
                     PS1_P(u8, route->companion)[0xE] |= 4;
                 }
             }
-            row = PS1_P(St05WalkRow, route->current);
+            route->previous_id = PS1_P(St05WalkRow, route->current)->id;
             route->previous = route->current;
-            route->previous_id = row->id;
-            route->current = D_80131790[rec->f03] + (s32)row->links[direction] * 0x14;
-            next = PS1_P(St05WalkRow, route->current);
-            route->target.vx = next->x;
+            route->current = D_80131790[rec->f03] + (s32)PS1_P(St05WalkRow, route->current)->links[direction] * 0x14;
+            route->target.vx = PS1_P(St05WalkRow, route->current)->x;
             route->target.vy = 0;
-            route->target.vz = next->z;
+            route->target.vz = PS1_P(St05WalkRow, route->current)->z;
             route->old_direction = route->direction;
             route->direction = direction & 3;
         } else {
-            s32 turn = func_80031BEC((SVECTOR *)&rec->pos, &route->target,
-                (rec->f56 + 0x800) & 0xFFF, 0x800);
+            s32 heading = rec->f56;
+            s32 turn = func_80031BEC((SVECTOR *)&rec->pos, &route->target, (heading + 0x800) & 0xFFF, 0x800);
             rec->f56 = (rec->f56 + (u32)turn) & 0xFFF;
         }
         goto move;
@@ -1181,7 +1178,6 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80115430);
 void func_801157E4(StgRec *rec) {
     St05WalkSub *route = (St05WalkSub *)((u8 *)rec + 0x308); /* PS1-layout */
     St05WalkRow *row;
-    St05WalkRow *next;
     s32 dx, dz;
     s16 direction; /* asm sign-extends both selector returns before comparing */
 
@@ -1220,19 +1216,17 @@ void func_801157E4(StgRec *rec) {
                     PS1_P(u8, route->companion)[0xE] |= 4;
                 }
             }
-            row = PS1_P(St05WalkRow, route->current);
+            route->previous_id = PS1_P(St05WalkRow, route->current)->id;
             route->previous = route->current;
-            route->previous_id = row->id;
-            route->current = D_80131790[rec->f03] + (s32)row->links[direction] * 0x14;
-            next = PS1_P(St05WalkRow, route->current);
-            route->target.vx = next->x;
+            route->current = D_80131790[rec->f03] + (s32)PS1_P(St05WalkRow, route->current)->links[direction] * 0x14;
+            route->target.vx = PS1_P(St05WalkRow, route->current)->x;
             route->target.vy = 0;
-            route->target.vz = next->z;
+            route->target.vz = PS1_P(St05WalkRow, route->current)->z;
             route->old_direction = route->direction;
             route->direction = direction & 3;
         } else {
-            s32 turn = func_80031BEC((SVECTOR *)&rec->pos, &route->target,
-                (rec->f56 + 0x800) & 0xFFF, 0x800);
+            s32 heading = rec->f56;
+            s32 turn = func_80031BEC((SVECTOR *)&rec->pos, &route->target, (heading + 0x800) & 0xFFF, 0x800);
             rec->f56 = (rec->f56 + (u32)turn) & 0xFFF;
         }
         goto move;
