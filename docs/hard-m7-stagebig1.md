@@ -131,5 +131,16 @@ Lines off on the base tree (census above); none had a by-hand pass this round.
    default-then-if, s16/s32 temp). Left: frame 0x58 vs 0x60, the scratchpad branch reusing the entry register where
    the target recomputes, the brightness branch shape, register allocation. Permuter not eligible (>8 lines).
 5. 932 B (st09 `func_8011A09C` + 4 copies): 186 lines, 860/932.
+   **stagebig2 r1:** st09, st0e, st14 151 lines, st13 152, st1a 149; 892/932, score 6557 (committed 2fb4e2e4d;
+   functest `stg_spawn_pass` 1705 checks PASS). Before: 185/184/185/186. Form: the map search by index, the scratchpad
+   map pointer read per tile, a row cursor walked from the entry's rows, f0C stored before f0D. A form with a pointer to
+   the tile index (`STAGE_IDX`) set per tile and used once after the calls gave 142 (rejected: D7 one-use pointer across
+   a call). No honest MATCH: the target keeps a dead 8-byte `lwl`/`lwr` copy of the tile's position at sp+0x10 (an unused
+   frame local) and parks 1 in the rows slot at sp+0x50 before the search (a parked constant); it also reads
+   D_800C1B61 as `lb 1(a3)` off the Game_stage base (no honest C form: a scalar extern read past its end).
+   Questions in the report. Tried with no gain: the tile-index pointer hoisted to before the y loop (159) or the top of
+   the y loop (149 with the device), a `u8` count (no change). Left: frame 0x78 vs 0x88, count kept in s8 where the
+   target spills it to sp+0x40, the 0x8015C000 base computed in the loop where the target spills it once (sp+0x58),
+   the slot order. Permuter not eligible (>8 lines).
 6. 1328 B (st0a `func_801099DC` + 3 copies): 239 lines, 1172/1328.
 7. 804 B (st0a `func_8010A02C` + 3 copies): 255 lines, 1248/804.
