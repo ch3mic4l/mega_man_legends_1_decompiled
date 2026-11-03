@@ -423,8 +423,8 @@ void func_80108BDC(void *arg0, s32 arg1, s32 arg2) {
 
 /* Spark step (the rand() version that also drifts fE): phase 0 starts the spark: life = 0x40 - (r & 7), f8 = 0x40 - a 3-bit part of r, step = 0, and
  * (fA, fC, fE) = the source position (x, y, z), x and z minus 5-bit parts of r. Later calls: step += 2, life--, f8 += 2, fC falls by 8 + (r & 7), fE
- * grows by 0x10 + 3 bits of r; the phase goes back to 0 when life reaches 0. arg0 is not used. */
-void func_80108C88(StgRec *arg0, StgSpark *p) {
+ * grows by 0x10 + 3 bits of r; the phase goes back to 0 when life reaches 0. rec is not used. */
+void func_80108C88(StgRec *rec, StgSpark *p) {
     s32 r;
     s32 t;
 
@@ -451,7 +451,7 @@ void func_80108C88(StgRec *arg0, StgSpark *p) {
 }
 
 /* The same function as st17's func_80102470 (identical asm: tools/families.py). */
-void func_80108D90(StgRec *arg0, StgSpark *arg1) {
+void func_80108D90(StgRec *rec, StgSpark *arg1) {
     s32 r;
     s16 life; /* the decremented life is held across the step increment, as in the original; an s32 local changes 1 line */
 
@@ -483,7 +483,7 @@ void func_80108D90(StgRec *arg0, StgSpark *arg1) {
  * size 0xC4 minus a random 0..7, and a position near its source (x + 0..0x3F, y, z - 0..0x3F, from the bits of rand); later calls count the step byte up, the life down, grow
  * the size by 3 and drift the position (x + 0xC.., y - 0xC.., z + 0x10..) until the life reaches 0, which sets the phase back to 0.
  * The same function as st17's func_80102598 (identical asm: tools/families.py). */
-void func_80108EB8(StgRec *arg0, StgSpark *arg1) {
+void func_80108EB8(StgRec *rec, StgSpark *arg1) {
     s32 r;
     s16 life; /* the decremented life is held across the step increment, as in the original; an s32 local changes 1 line */
 
@@ -513,8 +513,8 @@ void func_80108EB8(StgRec *arg0, StgSpark *arg1) {
 
 /* Spark step, the sibling of func_80108C88 without the fE drift: phase 0 starts it from the source position (x and z minus 5-bit parts of r, y as is),
  * life = 0x40 - (r & 7), f8 = 0x40 - a 3-bit part of r; later calls do step += 2, life--, f8 += 2, fC -= 8 + (r & 7) and set the phase back to 0 when
- * life reaches 0. arg0 is not used. */
-void func_80108FE0(StgRec *arg0, StgSpark *arg1) {
+ * life reaches 0. rec is not used. */
+void func_80108FE0(StgRec *rec, StgSpark *arg1) {
     /* codegen: the spark pointer is re-formed at each access and the decrement goes through a u16 local, which keeps it in the parameter register */
     u32 r;
     s32 r16;
@@ -543,7 +543,7 @@ void func_80108FE0(StgRec *arg0, StgSpark *arg1) {
 /* Spark step with a three-phase life. Phase 0 starts the spark: life = 0x40 - (r & 3), f8 = 7 - a 1-bit part of r, step = 0, (fA, fC, fE) = the source
  * position minus 2-bit parts of r. Phase 1: step++, life--, fC--; at life 0 the phase becomes 2 when the word at 0x0C of the record is 0x12D or more,
  * else 0 (the spark restarts). Phase 2 does nothing. */
-void func_801090D0(StgRec *arg0, StgSpark *arg1) {
+void func_801090D0(StgRec *rec, StgSpark *arg1) {
     s32 r;
     s32 t;
 
@@ -562,7 +562,7 @@ void func_801090D0(StgRec *arg0, StgSpark *arg1) {
         arg1->life = arg1->life - 1; /* written out: `life--` keeps the value in a register instead of reloading it for the test */
         arg1->fC = arg1->fC - 1;
         if (arg1->life == 0) {
-            if (*(s32 *)((u8 *)arg0 + 0xC) /* PS1-layout */ >= 0x12D) {
+            if (*(s32 *)((u8 *)rec + 0xC) /* PS1-layout */ >= 0x12D) {
                 arg1->phase = 2;
             } else {
                 arg1->phase = 0;
@@ -1788,7 +1788,7 @@ void func_8010B7C0(StgRec *arg0, s16 arg1, s16 arg2) {
 }
 
 /* When the two angles arg1 and arg2 differ by 0x21 or more, f328 is set to arg1 - 0x20 if arg1 > arg2, else arg1 + 0x20 (mirror of func_8010B7C0). */
-void func_8010B804(StgRec *arg0, s16 arg1, s16 arg2) {
+void func_8010B804(StgRec *r, s16 arg1, s16 arg2) {
     s32 d;
 
     d = arg1 - arg2;
@@ -1797,9 +1797,9 @@ void func_8010B804(StgRec *arg0, s16 arg1, s16 arg2) {
     }
     if (d >= 0x21) {
         if (arg1 > arg2) {
-            arg0->f328 = arg1 - 0x20;
+            r->f328 = arg1 - 0x20;
         } else {
-            arg0->f328 = arg1 + 0x20;
+            r->f328 = arg1 + 0x20;
         }
     }
 }
@@ -3342,14 +3342,14 @@ s32 func_8010E8A0(StgRecF440 *actor) {
     return 1;
 }
 
-/* Returns 4 or 3 (arg1 unused). When the player's f76 != 0 and its fC0 equals arg0's address:
- * 4 if (the halfword at fC0 + 0x442 & 0xF) < 6, else 3. Otherwise: 4 if (the halfword at arg0
+/* Returns 4 or 3 (arg1 unused). When the player's f76 != 0 and its fC0 equals r's address:
+ * 4 if (the halfword at fC0 + 0x442 & 0xF) < 6, else 3. Otherwise: 4 if (the halfword at r
  * + 0x442 & 0xF) < 9, else 3. */
-s8 func_8010E95C(StgRec *arg0, u8 *arg1) {
+s8 func_8010E95C(StgRec *r, u8 *arg1) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u16 *blk = (u16 *)((u8 *)arg0 + 0x440); /* PS1-layout */
+    u16 *blk = (u16 *)((u8 *)r + 0x440); /* PS1-layout */
 
-    if ((pl->f76 != 0) && (pl->fC0 == (s32)PS1_A(arg0))) {
+    if ((pl->f76 != 0) && (pl->fC0 == (s32)PS1_A(r))) {
         if ((*(u16 *)(PS1_P(u8, pl->fC0) + 0x442) & 0xF) < 6U) { /* PS1-layout */
             return 4;
         }
@@ -3367,8 +3367,8 @@ u8 *func_8002D2DC(u32, u32);
 /* Three passes (key = pass << 24): stores at 0x474, 0x478 and 0x47C the entries Model_table_entry(f88, key | 0x10E01), func_8002D2DC(f88, key | 0x10E04) and
  * func_8002D2DC(f88, key | 0x10E05). With arg1 = 0 it takes 0x58 off the halfword at +2 of the 2nd and 3rd and adds 4 to the bytes +5 and +7 of the 1st; with any other arg1
  * it does the opposite (+0x58, -4). */
-void func_8010E9C8(StgRec *arg0, s32 arg1) {
-    u8 *s1 = (u8 *)arg0 + 0x440; /* PS1-layout: the three model pointers at 0x474.. */
+void func_8010E9C8(StgRec *r, s32 arg1) {
+    u8 *s1 = (u8 *)r + 0x440; /* PS1-layout: the three model pointers at 0x474.. */
     /* a halfword counter: as an s32, 14 differing lines, size 376 -> 364 B (formlint) */
     s16 i = 0;
 
@@ -3376,9 +3376,9 @@ void func_8010E9C8(StgRec *arg0, s32 arg1) {
         u32 key = (u32)i << 0x18;
         u8 *p;
 
-        *(u32 *)(s1 + 0x34) = PS1_A(Model_table_entry(arg0->f88, key | 0x10E01)); /* PS1-layout */
-        *(u32 *)(s1 + 0x38) = PS1_A(func_8002D2DC(arg0->f88, key | 0x10E04)); /* PS1-layout */
-        *(u32 *)(s1 + 0x3C) = PS1_A(func_8002D2DC(arg0->f88, key | 0x10E05)); /* PS1-layout */
+        *(u32 *)(s1 + 0x34) = PS1_A(Model_table_entry(r->f88, key | 0x10E01)); /* PS1-layout */
+        *(u32 *)(s1 + 0x38) = PS1_A(func_8002D2DC(r->f88, key | 0x10E04)); /* PS1-layout */
+        *(u32 *)(s1 + 0x3C) = PS1_A(func_8002D2DC(r->f88, key | 0x10E05)); /* PS1-layout */
         if (arg1 == 0) {
             p = PS1_P(u8, *(u32 *)(s1 + 0x38)); /* PS1-layout */
             *(u16 *)(p + 2) = *(u16 *)(p + 2) - 0x58; /* PS1-layout */
@@ -3499,17 +3499,17 @@ PS1_LAYOUT(StgOffChild, 0x2C);
 
 /* For the child record whose address is in the table at 0x4C0 (index arg1 >> 3): off = (0, 0x7D0, 0); ApplyMatrix(the matrix at 0x240 + arg1 * 0x20, &off, &vec);
  * off = f180[arg1] + vec, and vec = off << 16 per component. */
-void func_8010ED90(StgRec *arg0, s32 arg1) {
-    u8 *tab = (u8 *)arg0 + 0x440; /* PS1-layout: the child address table is at 0x4C0 */
+void func_8010ED90(StgRec *r, s32 arg1) {
+    u8 *tab = (u8 *)r + 0x440; /* PS1-layout: the child address table is at 0x4C0 */
     StgOffChild *c = PS1_P(StgOffChild, *(u32 *)(tab + (arg1 >> 3) * 4 + 0x80));
 
     c->off.vx = 0;
     c->off.vy = 0x7D0;
     c->off.vz = 0;
-    ApplyMatrix((MATRIX *)((u8 *)arg0 + 0x240 + arg1 * 0x20) /* PS1-layout: the matrices at 0x240 */, &c->off, &c->vec);
-    c->off.vx = ((u16)arg0->f180[arg1].vx + c->vec.vx);
-    c->off.vy = ((u16)arg0->f180[arg1].vy + c->vec.vy);
-    c->off.vz = ((u16)arg0->f180[arg1].vz + c->vec.vz);
+    ApplyMatrix((MATRIX *)((u8 *)r + 0x240 + arg1 * 0x20) /* PS1-layout: the matrices at 0x240 */, &c->off, &c->vec);
+    c->off.vx = ((u16)r->f180[arg1].vx + c->vec.vx);
+    c->off.vy = ((u16)r->f180[arg1].vy + c->vec.vy);
+    c->off.vz = ((u16)r->f180[arg1].vz + c->vec.vz);
     c->vec.vx = (u32)(s32)c->off.vx << 0x10;
     c->vec.vy = (u32)(s32)c->off.vy << 0x10;
     c->vec.vz = (u32)(s32)c->off.vz << 0x10;
@@ -3517,11 +3517,11 @@ void func_8010ED90(StgRec *arg0, s32 arg1) {
 
 /* Gets a record from func_80031518 and stores its address in the table at 0x4C0 (index arg1 >> 3); returns 1. With none, stores 0 there and returns 0. The record gets
  * f00 = 1, f02 = 2, f04 = 0, f03 = 0, f0D = 0, pos = f180[arg1], and f1C, f20, f24 = pos.x, pos.y, pos.z << 16. */
-s32 func_8010EE60(StgRec *arg0, s32 arg1) {
+s32 func_8010EE60(StgRec *r, s32 arg1) {
     u8 *tab;
     StgRec *c;
 
-    tab = (u8 *)arg0 + 0x440; /* PS1-layout */
+    tab = (u8 *)r + 0x440; /* PS1-layout */
     c = (StgRec *)func_80031518();
     if (c != NULL) {
         *(u32 *)(tab + (arg1 >> 3) * 4 + 0x80) = PS1_A(c); /* PS1-layout */
@@ -3530,7 +3530,7 @@ s32 func_8010EE60(StgRec *arg0, s32 arg1) {
         c->f04 = 0;
         c->f03 = 0;
         c->f0D = 0;
-        c->pos = *(StgPos *)&arg0->f180[arg1]; /* PS1-layout: an 8-byte SVECTOR read as a StgPos */
+        c->pos = *(StgPos *)&r->f180[arg1]; /* PS1-layout: an 8-byte SVECTOR read as a StgPos */
         c->f1C = (u32)(s32)c->pos.x << 0x10;
         c->f20 = (u32)(s32)c->pos.y << 0x10;
         c->f24 = (u32)(s32)c->pos.z << 0x10;
