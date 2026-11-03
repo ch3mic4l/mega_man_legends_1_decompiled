@@ -648,33 +648,22 @@ void func_801068F8(StgRec *arg0) {
     }
 }
 
-#ifdef NON_MATCHING
-/* The turn routine reads only x and z. Copy those fields into
- * SVECTOR objects rather than aliasing the distinct position struct types. */
-static s32 stage34_turn(StgRec *r, s16 angle, s32 limit) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    SVECTOR from, to;
-    from.vx = r->pos.x; from.vy = 0; from.vz = r->pos.z; from.pad = 0;
-    to.vx = pl->pos.x; to.vy = 0; to.vz = pl->pos.z; to.pad = 0;
-    return func_80031BEC(&from, &to, angle, limit);
-}
-
 void func_80107640(StgRec *);
 /* Turns the actor toward its target and updates its movement and sound timers. */
 void func_8010695C(StgRec *r) {
     StgSub2E8 *sub = (StgSub2E8 *)((u8 *)r + 0x2E8); /* PS1-layout */
     s32 mode = r->f03 & 0xF;
-    s16 turn;
-    s32 side;
+    s16 turn; /* s16: the asm sign-extends each turn result */
+    s16 side; /* s16: as turn */
     s32 t;
     s32 ang;
     s32 st;
 
     if (mode == 0) {
         if ((sub->f4A) & 0x10) {
-            turn = stage34_turn(r, r->f56 & 0xFFF, 6);
+            turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, r->f56 & 0xFFF, 6);
             ang = (r->f56 + (s16)sub->f44) & 0xFFF;
-            side = stage34_turn(r, ang, 0xC);
+            side = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, ang, 0xC);
             r->f56 = (r->f56 + turn) & 0xFFF;
             if (turn != 0) {
                 if (sub->sound_timer == 0) {
@@ -686,7 +675,7 @@ void func_8010695C(StgRec *r) {
             } else {
                 sub->sound_timer = 0;
             }
-            if ((s16)side != 0) {
+            if (side != 0) {
                 if (sub->side_sound_timer == 0) {
                     func_8001A050(0xDC, &r->pos);
                     sub->side_sound_timer = 8;
@@ -696,25 +685,26 @@ void func_8010695C(StgRec *r) {
             } else {
                 sub->side_sound_timer = 0;
             }
-            if ((s16)side * turn > 0) {
+            if (side * turn > 0) {
                 ang = (r->f56 + (s16)sub->f44) & 0xFFF;
-                side = stage34_turn(r, ang, 6);
+                side = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, ang, 6);
             } else {
                 ang = (r->f56 + (s16)sub->f44) & 0xFFF;
-                side = stage34_turn(r, ang, 0x18);
+                side = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, ang, 0x18);
             }
             sub->f44 = (sub->f44 + side) & 0xFFF;
             func_80107640(r);
         }
     } else if (mode == 1) {
         if ((sub->f4A) & 0x10) {
-            turn = 0;
-            if (!((*(u8 *)&r->f336) & 8)) {
-                turn = stage34_turn(r, r->f56 & 0xFFF, 0xC);
+            if ((*(u8 *)&r->f336) & 8) {
+                turn = 0;
+            } else {
+                turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, r->f56 & 0xFFF, 0xC);
                 r->f56 = (r->f56 + turn) & 0xFFF;
             }
             ang = (r->f56 + (s16)sub->f44) & 0xFFF;
-            side = stage34_turn(r, ang, 0xC);
+            side = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, ang, 0xC);
             if (turn != 0) {
                 if (sub->sound_timer == 0) {
                     func_8001A050(0xDB, &r->pos);
@@ -725,7 +715,7 @@ void func_8010695C(StgRec *r) {
             } else {
                 sub->sound_timer = 0;
             }
-            if ((s16)side != 0) {
+            if (side != 0) {
                 if (sub->side_sound_timer == 0) {
                     func_8001A050(0xDC, &r->pos);
                     sub->side_sound_timer = 8;
@@ -736,12 +726,12 @@ void func_8010695C(StgRec *r) {
                 sub->side_sound_timer = 0;
             }
             if (turn != 0) {
-                if (turn * (s16)side > 0) {
+                if (turn * side > 0) {
                     ang = (r->f56 + (s16)sub->f44) & 0xFFF;
-                    side = stage34_turn(r, ang, 6);
+                    side = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, ang, 6);
                 } else {
                     ang = (r->f56 + (s16)sub->f44) & 0xFFF;
-                    side = stage34_turn(r, ang, 0x18);
+                    side = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, ang, 0x18);
                 }
             }
             sub->f44 = (sub->f44 + side) & 0xFFF;
@@ -769,8 +759,8 @@ void func_8010695C(StgRec *r) {
     } else if (mode == 2) {
         r->f56 = (r->f56 + (s8)r->f0E) & 0xFFF;
         ang = (r->f56 + (s16)sub->f44) & 0xFFF;
-        side = stage34_turn(r, ang, 0xC);
-        if ((s16)side != 0) {
+        side = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, ang, 0xC);
+        if (side != 0) {
             if (sub->side_sound_timer == 0) {
                 func_8001A050(0xDC, &r->pos);
                 sub->side_sound_timer = 8;
@@ -780,12 +770,12 @@ void func_8010695C(StgRec *r) {
         } else {
             sub->side_sound_timer = 0;
         }
-        if ((s16)side * (s8)r->f0E > 0) {
+        if (side * (s8)r->f0E > 0) {
             ang = (r->f56 + (s16)sub->f44) & 0xFFF;
-            side = stage34_turn(r, ang, 6);
+            side = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, ang, 6);
         } else {
             ang = (r->f56 + (s16)sub->f44) & 0xFFF;
-            side = stage34_turn(r, ang, 0x18);
+            side = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, ang, 0x18);
         }
         sub->f44 = (sub->f44 + side) & 0xFFF;
         r->f44 = 0xA0;
@@ -799,10 +789,6 @@ void func_8010695C(StgRec *r) {
         func_80107640(r);
     }
 }
-
-#else
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_8010695C);
-#endif
 
 void func_8010695C(StgRec *);
 
