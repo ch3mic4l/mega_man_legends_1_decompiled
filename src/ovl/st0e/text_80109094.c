@@ -1149,7 +1149,7 @@ void Stg_player_contact(StgRec *obj) {
 
 /* The halfword at f34 = (f34 - 0x50) & 0xFFF; when that value is below 0xC01: the halfword = 0xC00 and f09 = 2. */
 void func_8010B468(StgRec *rec) {
-    s16 temp_v0;
+    s32 temp_v0;
 
     temp_v0 = (*(u16 *)&rec->f34 - 0x50) & 0xFFF;
     *(u16 *)&rec->f34 = temp_v0;
@@ -2729,7 +2729,7 @@ void func_8010E8A0(StgRec *rec) {
  * and state = 0. 1: func_80053A08(0, D_80110CC0[f0C]), D_800B526D |= 0x40, D_800C1C84 |= 1 << f0C, state++. 2:
  * when mask 0x08000000 of D_80098A58 is clear: D_800B526D &= 0xBF, f09 = 0, state = 0. */
 void func_8010EA14(StgRec *rec) {
-    u8 temp_s1;
+    s32 temp_s1;
 
     temp_s1 = rec->state;
     switch (temp_s1) {
@@ -2737,10 +2737,10 @@ void func_8010EA14(StgRec *rec) {
         if (D_80098A58 & 0x08000000) {
             break;
         }
-        rec->pos.x = (s16) ((s32) ((u32) (u16) D_800B51C4[0] << 0x10) >> 0x19);
-        rec->pos.z = (s16) ((s32) ((u32) (u16) D_800B51C8[0] << 0x10) >> 0x19);
+        rec->pos.x = (s32) ((u32) (u16) D_800B51C4[0] << 0x10) >> 0x19;
+        rec->pos.z = (s32) ((u32) (u16) D_800B51C8[0] << 0x10) >> 0x19;
         if (func_8010ECB0(rec, (rec->f0C * 4) + D_80110C90) != 0) {
-            rec->state = (u8) (rec->state + 1);
+            rec->state++;
             break;
         }
         rec->f09 = 0;
@@ -2753,7 +2753,7 @@ void func_8010EA14(StgRec *rec) {
             u16 *flags = &D_800C1C84;
             *flags |= (u32) temp_s1 << rec->f0C;
         }
-        rec->state = (u8) (rec->state + 1);
+        rec->state++;
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
@@ -2768,7 +2768,7 @@ void func_8010EA14(StgRec *rec) {
 /* As func_8010EA14 but testing mask 0x800000 of D_80098A58, with func_80053A08(4, D_80110CC0[f0C]) and no
  * D_800B526D changes. */
 void func_8010EB78(StgRec *rec) {
-    u8 temp_s1;
+    s32 temp_s1;
 
     temp_s1 = rec->state;
     switch (temp_s1) {
@@ -2776,10 +2776,10 @@ void func_8010EB78(StgRec *rec) {
         if (D_80098A58 & 0x800000) {
             break;
         }
-        rec->pos.x = (s16) ((s32) ((u32) (u16) D_800B51C4[0] << 0x10) >> 0x19);
-        rec->pos.z = (s16) ((s32) ((u32) (u16) D_800B51C8[0] << 0x10) >> 0x19);
+        rec->pos.x = (s32) ((u32) (u16) D_800B51C4[0] << 0x10) >> 0x19;
+        rec->pos.z = (s32) ((u32) (u16) D_800B51C8[0] << 0x10) >> 0x19;
         if (func_8010ECB0(rec, (rec->f0C * 4) + D_80110C90) != 0) {
-            rec->state = (u8) (rec->state + 1);
+            rec->state++;
             break;
         }
         rec->f09 = 0;
@@ -2791,7 +2791,7 @@ void func_8010EB78(StgRec *rec) {
             u16 *flags = &D_800C1C84;
             *flags |= (u32) temp_s1 << rec->f0C;
         }
-        rec->state = (u8) (rec->state + 1);
+        rec->state++;
         break;
     case 2:
         if (!(D_80098A58 & 0x800000)) {
