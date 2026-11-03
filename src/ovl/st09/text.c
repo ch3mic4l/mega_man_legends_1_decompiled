@@ -1966,6 +1966,7 @@ block_16:
 
 /* State machine on state. 0: state = 1, fAC = 1, f66 = |func_80031BEC(pos, D_800B51C4, f56, 0x800)| >> 3, halfword +0x32C = 8, halfword +0x330 = 0, falls into 1: counts the halfword at +0x32C down and sets mask 1 of the halfword at +0x328 once below 0; in every pass it also turns f56 by func_80031BEC(pos, D_800B51C4, f56, f66), stores the step as a halfword at +0x36C and adds it to f56 (mod 0x1000). */
 void func_80103B98(StgRec *r) {
+    /* PS1-layout: +0x328 */
     u8 *s = (u8 *)r + 0x328;
     s16 step;
 
