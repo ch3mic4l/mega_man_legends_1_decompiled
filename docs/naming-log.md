@@ -438,3 +438,22 @@ The pass keeps function, global and field symbols unchanged. Names below follow 
 | `st1b/text_801079C0.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 39 functions (53 identifier mappings). |
 | `st1b/text_80109988.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 9 functions (20 identifier mappings). |
 | `st1b/text_8010A528.c` | symbols unchanged | comments / locals | 2 new human comments; local or parameter names in 24 functions (37 identifier mappings). |
+
+## m7-stagebig2 r1: 1,328-byte turning-actor mode handler family
+
+| Source | Name / disposition | Kind | Evidence and scope |
+| --- | --- | --- | --- |
+| st0a `0x801099DC`, st0c `0x8010695C`, st10 `0x80106680`, st11 `0x80105298` | keep `func_` | func, MATCHING | The mode handler (`f03 & 0xF`, modes 0..2) of an actor with a turning part: turns the heading `f56` toward the player with `func_80031BEC` (mode 2 by the signed byte `f0E`), then the part angle at sub-record +0x44, with sounds 0xDB / 0xDC while each turns; modes 1 and 2 also move at speed 0xA0, then the per-frame step runs. Which actor it is was not seen, so no name. Parameter `actor` (was `r`), locals `sub`, `mode`, `turn`, `side`, `ang`, `ground_y` (the `func_80048E6C` height), `hit` (the `func_8004B414` mask). st0a's `StgSub2E8` names `countdown` / `sound_timer` / `side_sound_timer` (+0x46 / +0x48 / +0x49) as the other three copies already did. |
+
+## m7-stagebig2 r1: 804-byte burst attack handler family
+
+| Source | Name / disposition | Kind | Evidence and scope |
+| --- | --- | --- | --- |
+| st0a `0x8010A02C`, st0c `0x80106FAC`, st10 `0x80106CD0`, st11 `0x801058E8` | keep `func_` | func, MATCHING | The attack step its caller runs in state 3 (the caller sets the tail's timer 3, cooldown 0 and clears flag bits 0xA first): when `fAD` lags `fAC` and the cooldown is 0, it passes `fAC` to `func_80032304` and fires a pool object (kind 3) from the part at `f180[1]` with sound 0xDD along heading `f56` + `turn`, sets the player work's `fC4` 0x2000 further on and adds an effect (kind 3) on the shot; otherwise losing bit 2 of `func_80030628` restores the saved mode and state with cooldown 0x1E. Which actor it is was not seen, so no name. Parameter `actor` (was `r`); locals `sub`, `pl`, `shot`, `fx` kept. |
+| `StgBurstTail` (+0x2E8 tail, 0x54 bytes) | `turn` +0x44, `mode` +0x48, `resume_mode` / `resume_state` +0x4C / +0x4D, `flags` +0x4E, `timer` +0x52, `cooldown` +0x53 | type, fields | Taken over from the old st0c FUNCTIONAL; each copy defines it once. `turn` is added to the heading, `resume_*` are written back to `f09` / `state`, `cooldown` is reset to 0x1E and counted down here, `timer` is tested for 0 and decremented. `f32E`, `f332`, `f338` stay unnamed (not read here). |
+
+## m7-retry1a r1: stage actor set-up family (st1a, st09)
+
+| Source | Name / disposition | Kind | Evidence and scope |
+| --- | --- | --- | --- |
+| st1a `0x8010E9E4`, st09 `0x8010E7BC` | `Stg_ground_obj_init` (named by m7-stagerule1) | func, MATCHING | Set-up of a stage actor (`StgRec`) with the sub-record at +0x348: the hit points from byte +8 of the per-kind record `D_80098844[f02]` (times 16, into the life f6E and fB0 / fB2), pos.y on the ground (`func_80048E6C`), animation 5. Which actor it sets up is unknown. Locals `hit_points`, `ground_y`, `kind_rec`. st13 `func_8010F310` (same asm) is in a file lane6 changes and is left alone |

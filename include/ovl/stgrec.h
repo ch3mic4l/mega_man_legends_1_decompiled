@@ -749,6 +749,17 @@ STATIC_ASSERT(STG_OFF(StgMoveArr, pos2) == 0x2C, stgmovearr_pos2);
 STATIC_ASSERT(STG_OFF(StgMoveArr, fix2) == 0x34, stgmovearr_fix2);
 #endif
 
+/* PL_WORK's fC4 position as an array, for func_8002FFC4 (main), which indexes its pos argument [0..2] (PS1-layout view over the player
+ * work, as StgMotionArr). */
+typedef struct {
+    u8 pad0[0xC4];
+    StgPosArr fC4;    /* 0xC4 */
+} PlWorkPosArr;
+PS1_LAYOUT(PlWorkPosArr, 0xCC);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(PlWorkPosArr, fC4) == 0xC4, plworkposarr_fc4);
+#endif
+
 /* The two bytes `state` (0x0A) and f0B of a StgRec as one halfword, for the handlers that clear both with one store (PS1-layout view over
  * the head of the record). */
 typedef struct {
