@@ -964,7 +964,9 @@ extern u32 D_800C4C6C[];
  * at e->f4: for each one reads its first byte idx, calls func_8001EAE8 on the entry, copies D_800C4C6C[idx] into
  * D_80111D98[idx], clears mask 0x20 in byte 6 of that record, and ORs (0x80000000 >> idx) into D_8010AFBC. */
 void func_80101E68(s32 list_index) {
+    /* NEEDED (formlint): cast `(s8)` removed (expression): 9 differing lines, size 240 -> 236 B. */
     StgEnt8 *e = &D_8010C010[(s8)list_index];
+    /* NEEDED (formlint): local `i`: s16 -> s32: 41 differing lines, size 240 -> 224 B. */
     s16 i; /* asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
     s32 idx;
     u32 rec;
@@ -1025,7 +1027,8 @@ void func_8010207C(s8 slot) {
 
     if (D_8010AFBC & ((1U << 31) >> (s8) slot)) {
         obj = PS1_P(StgRec, D_80111D98[(s8) slot]);
-        kind_flags = func_8002FE74(*(u8 *)((u8 *)obj + 1)); /* PS1-layout: record access at the byte offsets shown. */
+        /* PS1-layout: record views use the explicit byte offsets below. */
+        kind_flags = func_8002FE74(*(u8 *)((u8 *)obj + 1));
         if ((kind_flags == 0x20) || (kind_flags == 0x60)) {
             obj->f08 = 2;
             {
@@ -1311,6 +1314,8 @@ void func_8010276C(StgRec *arg0) {
 void func_801028D0(StgRec *obj) {
     func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
     if (--obj->f35E == 0) {
+        /* NEEDED (formlint): reread `obj->f0F` x2 cached in a new local of the field's own type: 12 differing
+         * lines, size 228 -> 216 B. */
         obj->f64 = ((obj->f35C != 0) ? ((u8)obj->f0F & 0xF) : ((u8)obj->f0F >> 4)) << 8;
         obj->state = 5;
     } else if (--obj->f350 == 0) {
@@ -1336,6 +1341,7 @@ s32 func_80031D5C(s32, s32, s32);
 /* Gets delta = func_80031D5C(f64, f56, 0x40) (as s16). When delta == 0 sets state = 1, f35C = 1 - f35C and f35E =
  * f366 - f35E. Always then sets f56 = (f56 + delta) & 0xFFF. */
 void func_801029DC(StgRec *obj) {
+    /* NEEDED (formlint): local `delta`: s16 -> s32: 2 differing lines, size 124 -> 120 B. */
     s16 delta;
 
     delta = func_80031D5C(obj->f64, obj->f56, 0x40);
@@ -1350,6 +1356,7 @@ void func_801029DC(StgRec *obj) {
 /* Gets delta = func_80031D5C(f64, f56, 0x40) (as s16). When delta == 0 sets f350 = 0x14, fAC = func_80104A24(f02)
  * and state++. Always then sets f56 = (f56 + delta) & 0xFFF. */
 void func_80102A58(StgRec *obj) {
+    /* NEEDED (formlint): local `delta`: s16 -> s32: 3 differing lines, size 124 -> 120 B. */
     s16 delta = func_80031D5C(obj->f64, obj->f56, 0x40);
 
     if (delta == 0) {
@@ -1400,6 +1407,7 @@ void func_80102B38(StgRec *arg0) {
  * 1 - f35C. */
 void func_80102C20(StgRec *obj) {
     StgMove *m = (StgMove *)obj;
+    /* NEEDED (formlint): local `delta`: s16 -> s32: 1 differing line, size 188 -> 184 B. */
     s16 delta = func_80031D5C(obj->f64, obj->f56, 0x40);
 
     obj->f56 = (obj->f56 + delta) & 0xFFF;
@@ -1607,6 +1615,7 @@ void func_801032A4(StgRec *hdr) {
 void func_801032CC(StgRec *obj) {
     s32 delta = func_80031D5C(obj->f364, obj->f56, obj->f350);
 
+    /* NEEDED (formlint): cast `(s16)` removed (expression): 2 differing lines, size 168 -> 164 B. */
     if ((s16)delta == 0) {
         if (obj->f35E != 0) {
             obj->f35C = 1 - obj->f35C;
@@ -1680,8 +1689,14 @@ void func_80103498(StgRec *obj) {
     u8 *wait;
     s32 hx;
     s32 hz;
+    /* NEEDED (formlint): local `dx`: u16 -> u32: 32 differing lines, size 552 -> 548 B. */
+    /* NEEDED (formlint): local `dx`: u16 -> s32: 32 differing lines, size 552 -> 548 B. */
     u16 dx; /* u16: the box test is unsigned on the halfword (andi at the compare); widening dx changes 32 lines (552 -> 548 B), dz 22 */
+    /* NEEDED (formlint): local `dz`: u16 -> u32: 22 differing lines, size 552 -> 548 B. */
+    /* NEEDED (formlint): local `dz`: u16 -> s32: 22 differing lines, size 552 -> 548 B. */
     u16 dz;
+    /* NEEDED (formlint): local `s`: u8 -> u32: 36 differing lines, size 552 -> 528 B. */
+    /* NEEDED (formlint): local `s`: u8 -> s32: 33 differing lines, size 552 -> 548 B. */
     u8 s;   /* u8: the row byte is kept narrow (andi 0xFF at the 0xFF test); widening it changes 33 lines (552 -> 548 B) */
 
     if (obj->f02 == 0x2A) {
@@ -1710,8 +1725,12 @@ void func_80103498(StgRec *obj) {
     case 2:
         hx = t->f14;
         hz = t->f16;
+        /* NEEDED (formlint): cast `(s16)` removed (expression): 19 differing lines. */
         dx = obj->pos.x - t->pos.x + ((s16)hx >> 1);
+        /* NEEDED (formlint): cast `(s16)` removed (expression): 18 differing lines. */
         dz = obj->pos.z - t->pos.z + ((s16)hz >> 1);
+        /* NEEDED (formlint): cast `(s16)` removed (expression): 29 differing lines, size 552 -> 548 B. */
+        /* NEEDED (formlint): cast `(s16)` removed (expression): 25 differing lines, size 552 -> 548 B. */
         if (dx < (s16)hx && dz < (s16)hz) {
             obj->f44 = func_80104A74(obj, 1);
             obj->fAC = 2;
@@ -1741,10 +1760,14 @@ void func_80103498(StgRec *obj) {
 void func_801036C0(StgRec *obj) {
     StgSubTail *t = (StgSubTail *)((u8 *)obj + 0x348); /* PS1-layout */
     /* matching form: separate narrow locals per axis, and the clamp arm written twice (cc1 would otherwise share it and change the registers) */
+    /* NEEDED (formlint): local `lo`: s16 -> s32: 19 differing lines, size 416 -> 412 B. */
     s16 lo;
+    /* NEEDED (formlint): local `half`: s16 -> s32: 18 differing lines, size 416 -> 412 B. */
     s16 half;
     s16 cur;
+    /* NEEDED (formlint): local `lo2`: s16 -> s32: 18 differing lines, size 416 -> 412 B. */
     s16 lo2;
+    /* NEEDED (formlint): local `half2`: s16 -> s32: 17 differing lines, size 416 -> 412 B. */
     s16 half2;
     s16 cur2;
 
@@ -1754,6 +1777,7 @@ void func_801036C0(StgRec *obj) {
 
             obj->state = 6;
             obj->f360 = old;
+            /* NEEDED (formlint): cast `(u8)` removed: 10 differing lines, size 416 -> 424 B. */
             obj->f362 = (u8)obj->fAC;
             return;
         }
@@ -1768,6 +1792,8 @@ void func_801036C0(StgRec *obj) {
         obj->pos.x = lo + half;
         obj->state = 5;
         obj->f366 = 2;
+        /* NEEDED (formlint): reread `obj->f56` x4 cached in a new local of the field's own type: 11 differing
+         * lines, size 416 -> 412 B. */
         obj->f64 = 0x1000 - obj->f56;
         obj->f350 = obj->f350 + 0xA;
     } else if (cur < (lo - half)) {
@@ -1816,6 +1842,7 @@ void func_80103860(StgRec *hdr) {
 void func_80103888(StgRec *obj) {
     if (func_80104AC4(obj, 0x40, 0x64)) {
         obj->f360 = obj->state;
+        /* NEEDED (formlint): cast `(u8)` removed: 9 differing lines, size 168 -> 176 B. */
         obj->f362 = (u8)obj->fAC;
         obj->state = 6;
         obj->fAC = func_80104A24(obj->f02);
@@ -1833,6 +1860,7 @@ s32 func_80031D5C(s32, s32, s32);
 /* delta = func_80031D5C(f64, f56, 0x40) as an s16; when it is 0, state = f366. In every case f56 = (f56 + delta) &
  * 0xFFF. */
 void func_80103930(StgRec *obj) {
+    /* NEEDED (formlint): local `delta`: s16 -> s32: 2 differing lines, size 100 -> 96 B. */
     s16 delta;
 
     delta = func_80031D5C(obj->f64, obj->f56, 0x40);
@@ -1935,6 +1963,8 @@ u8 func_80103C84(StgRec *obj) {
 
     switch (obj->sub.f2) {
     case 1:
+        /* NEEDED (formlint): reread `obj->state` x2 cached in a new local of the field's own type: 8 differing
+         * lines, size 132 -> 124 B. */
         s = obj->state;
         if (s >= 4) {
             if (s < 6) {
@@ -2168,8 +2198,11 @@ void func_8010430C(StgRec *obj) {
     obj->fAC = func_80104A24(obj->f02);
     sub = &obj->sub;
     /* Matching form: repeat the bearing call in each arm, as in the original; do not cache the sign-test result. */
+    /* NEEDED (formlint): cast `(s16)` removed: 8 differing lines, size 352 -> 344 B. */
     sub->f6 = ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x800) < 0)
+                  /* NEEDED (formlint): cast `(s16)` removed: 4 differing lines, size 352 -> 344 B. */
                   ? ((u32)-(s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x800) >> 3)
+                  /* NEEDED (formlint): cast `(s16)` removed: 6 differing lines, size 352 -> 344 B. */
                   : ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x800) >> 3); /* matching: the (s16) cast of the turn (without it 6 differing lines, 352 -> 344 B) */
     sub->cnt++;
 }
@@ -2221,6 +2254,7 @@ void func_80104604(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 delta = func_80031D5C(sub->f4, obj->f56, sub->f6);
 
+    /* NEEDED (formlint): cast `(u8)` removed (expression): 1 differing line. */
     if ((s16)(s16)delta == 0 || ((u8)obj->f0D & 0x80)) {
         if (func_8003A13C() == 0) {
             D_800B51B9 = 0;
@@ -2245,6 +2279,8 @@ void func_801046D8(StgRec *obj) {
  * D_800B51C4, f56, 0x800)| >> 3, then calls func_80063BC8(&pos, 0, 0, f0C). */
 void func_80104714(StgRec *obj) {
     StgSub *sub;
+    /* NEEDED (formlint): local `old`: u8 -> u32: 1 differing line. */
+    /* NEEDED (formlint): local `old`: u8 -> s32: 1 differing line. */
     u8 old = obj->fAC;
 
     obj->fAC = 8;
@@ -2252,8 +2288,13 @@ void func_80104714(StgRec *obj) {
     obj->sub.f4 = obj->f56;
     obj->sub.f2 = old;
     sub = &obj->sub;
+    /* NEEDED (formlint): cast `(s16)` removed: 7 differing lines, size 232 -> 224 B. */
+    /* NEEDED (formlint): cast `(s16)` removed: 3 differing lines, size 232 -> 224 B. */
     sub->f6 = ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) >> 3)
+                                                              /* NEEDED (formlint): cast `(s16)` removed: 5 differing lines,
+                                                               * size 232 -> 224 B. */
                                                               : ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) >> 3);
+    /* NEEDED (formlint): cast `(u8)` removed (expression): 1 differing line. */
     func_80063BC8((s32)PS1_A(&obj->pos), 0, 0, (u8)obj->f0C);
 }
 
@@ -2311,6 +2352,7 @@ void func_8010491C(StgRec *record) {
 /* Switch on the low byte of kind returning 0 for 0, 0x39 and 0x50, 1 for 0x11, 9 for 0x2A, (rand() & 1) | 8 for
  * 0x53, and 8 otherwise. */
 s32 func_80104984(s32 kind) {
+    /* NEEDED (formlint): mask `& 0xFF` removed (expression): 6 differing lines, size 160 -> 156 B. */
     switch (kind & 0xFF) {
     case 0:
     case 0x39:
@@ -2329,6 +2371,7 @@ s32 func_80104984(s32 kind) {
 
 /* Returns 1 when the low byte of kind is 0x11, else 0. */
 s32 func_80104A24(s32 kind) {
+    /* NEEDED (formlint): mask `& 0xFF` removed (expression): 2 differing lines, size 16 -> 12 B. */
     return (kind & 0xFF) == 0x11;
 }
 
@@ -2348,7 +2391,10 @@ extern u8 D_8010C6C0[];
 /* When the low byte of mode is 1, returns D_8010C6C0[f02]; otherwise returns 0x40 for f02 == 0x2A, 0x140 for f02
  * == 5 and 0x180 for any other value. */
 s16 func_80104A74(StgRec *obj, s32 mode) {
+    /* NEEDED (formlint): cast `(u8)` removed (expression): 5 differing lines, size 80 -> 76 B. */
     if ((u8)mode != 1) {
+        /* NEEDED (formlint): reread `obj->f02` x3 cached in a new local of the field's own type: 5 differing
+         * lines. */
         if (obj->f02 == 0x2A) {
             return 0x40;
         }
@@ -2556,6 +2602,7 @@ void func_8010506C(StgRec *obj) {
         }
         break;
     case 2: {
+        /* NEEDED (formlint): local `turn`: s16 -> s32: 11 differing lines, size 384 -> 380 B. */
         s16 turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->f64); /* s16: the original narrows the turn (sll/sra) before the sum and test; s32 changes 11 lines and shrinks the function from 384 to 380 B */
         obj->f56 = (obj->f56 + turn) & 0xFFF;
         if (turn == 0) {
@@ -2597,7 +2644,8 @@ void func_801051EC(StgRec *obj) {
 
     obj->f64 = 0x80;
     obj->f00 |= 2;
-    func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout: record access at the byte offsets shown. */
+    /* PS1-layout: record views use the explicit byte offsets below. */
+    func_8002F9C4((u8 *)obj, (u8 *)obj + 3);
     obj->f158 = 0x02000200;
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout */
     obj->f15E = 0x4210;
@@ -2628,7 +2676,11 @@ s32 func_8010528C(StgRec *obj) {
         pos = (SVECTOR *)&obj->pos;
         ppos = (SVECTOR *)&pl->pos;
         /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */
+        /* NEEDED (formlint): cast `(s16)` removed: 5 differing lines, size 304 -> 300 B. */
+        /* NEEDED (formlint): cast `(s16)` removed: 9 differing lines, size 304 -> 296 B. */
         obj->f64 = ((s16)func_80031BEC(pos, ppos, obj->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, obj->f56, 0x800) >> 3)
+                                                                     /* NEEDED (formlint): cast `(s16)` removed: 11 differing lines,
+                                                                      * size 304 -> 296 B. */
                                                                      : ((s16)func_80031BEC(pos, ppos, obj->f56, 0x800) >> 3);
         pl->f184 = 0;
         pl->f00 &= 0xFD;
@@ -2746,6 +2798,8 @@ s32 func_80105A8C(s32 arg0);
  * func_80032488(obj); func_8002C8CC(obj, 0x30, 0x200, 0) when mask 0x02 of f00 is set; func_80051B68(obj, 1,
  * -1, 0) when mask 0x01 of f00 is set. */
 void func_801055F0(StgRec *obj) {
+    /* NEEDED (formlint): local `anim`: u8 -> u32: 2 differing lines. */
+    /* NEEDED (formlint): local `anim`: u8 -> s32: 2 differing lines. */
     u8 anim; /* u8 -> u32 or s32 changes 2 lines */
     s32 mode; /* signed: the original tests the byte against 2 and 0 in two separate branches (nested ifs; one && folds to a single sltiu) */
     StgSub *sub;
@@ -2760,6 +2814,8 @@ void func_801055F0(StgRec *obj) {
     if (sub->flags & 2) {
         func_80105A8C((s32)PS1_A(obj));
     }
+    /* NEEDED (formlint): reread `obj->f09` x2 cached in a new local of the field's own type: 20 differing lines,
+     * size 420 -> 416 B. */
     PS1_FN(StgFn, D_8010C9B8[obj->f09])(obj); /* f09 is read again below after the call: caching it in a local changes 20 lines and shrinks the function from 420 to 416 B */
     if (sub->flags & 1) {
         mode = obj->f09;
@@ -2971,6 +3027,7 @@ void func_80105C08(StgRec *obj) {
         from.vz = 0x10CC;
         turn = func_80031BEC((SVECTOR *)&obj->pos, &from, obj->f56, obj->f64);
         obj->f56 = ((u16)obj->f56 + turn) & 0xFFF;
+        /* NEEDED (formlint): cast `(s16)` removed (expression): 42 differing lines, size 1088 -> 1084 B. */
         if ((s16)turn == 0 && func_8003A13C() == 0) {
             func_80053A08(0, 0x4E);
             func_800322A8((u8 *)obj, 8, 0);
@@ -2995,6 +3052,7 @@ void func_80105C08(StgRec *obj) {
     case 12:
         turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)obj + 0xC4) /* PS1-layout */, obj->f56, obj->f64);
         obj->f56 = ((u16)obj->f56 + turn) & 0xFFF;
+        /* NEEDED (formlint): cast `(s16)` removed (expression): 39 differing lines, size 1088 -> 1084 B. */
         if ((s16)turn == 0 && func_8003A13C() == 0) {
             func_80042314((u8 *)pl);
             func_8001DCD0(0x610U);
@@ -3034,6 +3092,7 @@ void func_80105C08(StgRec *obj) {
         if (Sce_flag_test(0x20U) != 0) {
             turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)obj + 0xC4) /* PS1-layout */, obj->f56, obj->f64);
             obj->f56 = ((u16)obj->f56 + turn) & 0xFFF;
+            /* NEEDED (formlint): cast `(s16)` removed (expression): 32 differing lines, size 1088 -> 1084 B. */
             if ((s16)turn == 0) {
                 func_800322A8((u8 *)obj, 2, 0);
                 obj->f44 = 0x140;
@@ -3069,7 +3128,8 @@ void func_80106048(StgRec *obj) {
 
     obj->f64 = 0x80;
     obj->f00 |= 2;
-    func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout: record access at the byte offsets shown. */
+    /* PS1-layout: record views use the explicit byte offsets below. */
+    func_8002F9C4((u8 *)obj, (u8 *)obj + 3);
     obj->f158 = 0x02000200;
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout */
     obj->f15E = 0x4210;
