@@ -44,16 +44,18 @@ Forms already logged in `hard-m7-stageasm42.md`, `hard-m7-stageasm52.md`,
 
 - `func_8010E9E4`: st13 `func_8010F310` (lane 6's file).
 - `func_8010CBD4`: st00 `func_80106B10`, st09 `func_8010A13C`, st14
-  `func_80108290` stay FUNCTIONAL; st1d `func_80113238` is MATCHING (see Q1).
+  `func_80108290` stay FUNCTIONAL; st1d `func_80113238` is FUNCTIONAL too
+  (see Q1).
 - `func_8010FB10`: st09 `func_8010F8E8`, st13 `func_8011043C` (lane 6's file).
 
 ## Questions
 
-1. st1d `func_80113238` is committed MATCHING with
-   `u8 next = arg0->f08 + 1; f00 |= 1; f06 |= 1; f08 = next;`, which is the
-   carry temp across stores refused on 11-02. Demote it to FUNCTIONAL, or does
-   the ruling allow it? If allowed, the st1a, st00, st09 and st14 copies match
-   with the same form.
+1. Answered (m7-retry1a review, fixed in m7-stagebig2-r1fix): st1d
+   `func_80113238` was committed MATCHING with
+   `u8 next = arg0->f08 + 1; f00 |= 1; f06 |= 1; f08 = next;`, the carry temp
+   across stores refused on 11-02. It is now FUNCTIONAL with that C kept as the
+   PC body (no new functest, per the devicelint-sweep practice); the st1a,
+   st00, st09 and st14 copies stay FUNCTIONAL.
 2. `func_8010FB10`: may a value read from a global table be held in a local
    across a call (no loop)? The named-const-local ruling (11-01) covers only a
    value held before a loop. Even if allowed, the D7 `rec + 0x348` pointer and
