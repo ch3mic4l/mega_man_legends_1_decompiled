@@ -1306,7 +1306,7 @@ void func_801188C0(StgRec *rec) {
         rec->f1C = (s32)((u32)rec->f1C + ((u32)(s32)rec->f44 << 12));
         rec->f24 += (u32)(s32)rec->f48 << 12;
         rec->f20 += (u32)(s32)rec->f46 << 12;
-        func_80030150(PS1_P(StgMotionArr, PS1_A(rec))->fix.values, ((StgMotionArr *)rec)->pos.values);
+        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
     }
     hit = func_8004B414((u8 *)rec);
     if (hit != 0) {
