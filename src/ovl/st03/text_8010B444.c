@@ -300,7 +300,7 @@ void func_8010B444(u8 *rec) {
 /* Set-up: f64 = 0x80, f00 |= 2, func_8002F9C4(rec, rec + 3), f158 = 0x02000200, the word at f15C = 0x200, f15E = 0x4210, f78 = 0. pos.y = func_80048E6C(rec)
  * and f20 = that value << 16; f6E, fB0, fB2 = 0; func_800322A8(rec, 0, 0); f09 = 0. */
 void func_8010B63C(StgRec *arg0) {
-    s16 py;
+    s32 py;
 
     arg0->f64 = 0x80;
     arg0->f00 |= 2;
@@ -360,7 +360,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 void func_8010B7DC(StgRec *rec) {
     if (D_800B51C8[0] < -0x5153) {
         func_8001DDE4(0x1F);
-        rec->f08 = (u8) (rec->f08 + 1);
+        rec->f08 = rec->f08 + 1;
     }
     func_80032488(rec);
     func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
