@@ -374,7 +374,7 @@ void func_801015C8(TitleCtl *c) {
     }
 }
 
-void func_80101618(TitleCtl *arg0) {}
+void func_80101618(TitleCtl *ctl) {}
 
 /* When the word f10 is 0: sets f09 to 8, the state byte to 0 and the word at +0x24 to 0xFC200000
  * on the object at obj, and f09 and the state byte to 0 on the object at f28. */
@@ -457,10 +457,10 @@ void func_801016EC(TitleCtl *c) {
 
 /* At its counter f10 == 0 the record whose address is in f24 gets f24 = 0xFC380000 and takes f09 = 0xA and state 0. */
 void func_80101764(TitleCtl *c) {
-    StgRec *arg0 = (StgRec *)c;
-    StgRec *child = PS1_P(StgRec, arg0->f24);
+    StgRec *rec = (StgRec *)c;
+    StgRec *child = PS1_P(StgRec, rec->f24);
 
-    if (arg0->f10 == 0) {
+    if (rec->f10 == 0) {
         child->f24 = 0xFC380000;
         child->f09 = 0xA;
         child->state = 0;
@@ -563,11 +563,11 @@ void func_8010190C(TitleCtl *c) {
  * which runs func_8010190C, func_8001EC0C and func_8001F070; if the state is 7 by then and
  * D_80098A72 == 0 it sets the D_800C3560 work block, calls func_8001DCD0(0x605), clears f00,
  * queues Cd_enqueue_2(0, 1, 0) and calls func_80042314 on the player record. */
-void func_8010194C(TitleCtl *arg0) {
-    switch (arg0->state) {
+void func_8010194C(TitleCtl *ctl) {
+    switch (ctl->state) {
     case 0:
         if (D_80098A72 == 0) {
-            arg0->state++;
+            ctl->state++;
         }
         return;
     case 1: {
@@ -575,42 +575,42 @@ void func_8010194C(TitleCtl *arg0) {
 
         if (func_80042238(D_800B51B0) != 0) {
             pl->f00 &= 0xFC;
-            arg0->state++;
+            ctl->state++;
         }
         return;
     }
     case 2:
         func_8001B33C();
         Cd_enqueue_4_id(0x20000002);
-        arg0->state++;
+        ctl->state++;
         return;
     case 3:
         if (func_8001D878() != 0) {
-            arg0->f0C = 0x1E;
-            arg0->state++;
+            ctl->f0C = 0x1E;
+            ctl->state++;
         }
         return;
     case 4:
-        if (--arg0->f0C == 0) {
+        if (--ctl->f0C == 0) {
             func_80017C30(2);
-            arg0->state++;
+            ctl->state++;
         }
         return;
     case 5:
-        func_80101888(arg0);
-        arg0->state++;
+        func_80101888(ctl);
+        ctl->state++;
         return;
     case 6:
-        if (D_80098A72 == 0 && (func_8001DE84() != 0 || arg0->f08 == 0xFF)) {
+        if (D_80098A72 == 0 && (func_8001DE84() != 0 || ctl->f08 == 0xFF)) {
             func_80017C30(10);
-            arg0->state++;
+            ctl->state++;
         }
         /* fallthrough */
     case 7:
-        func_8010190C(arg0);
+        func_8010190C(ctl);
         func_8001EC0C();
         func_8001F070();
-        if (arg0->state == 7 && D_80098A72 == 0) {
+        if (ctl->state == 7 && D_80098A72 == 0) {
             D_800C356C[0] = 2;
             D_800C356E = 2;
             D_800C356F = 0;
@@ -622,7 +622,7 @@ void func_8010194C(TitleCtl *arg0) {
             D_800C3571[0] = 0xFF;
             *(u8 *)D_800C3570 = 0xFF; /* u8 view: the plain s8 store loads -1 into a second register (12 differing lines) */
             func_8001DCD0(0x605);
-            arg0->f00 = 0;
+            ctl->f00 = 0;
             Cd_enqueue_2(0, 1, 0);
             func_80042314(D_800B51B0);
         }
@@ -702,10 +702,10 @@ void func_80101D80(TitleCtl *c) {
 
 /* Title controller: at its counter 0x23 the byte at offset 0x128 of the record f28 is set to 0xC. */
 void func_80101D88(TitleCtl *c) {
-    StgRec *arg0 = (StgRec *)c;
+    StgRec *rec = (StgRec *)c;
 
-    if (arg0->f10 == 0x23) {
-        *((u8 *)PS1_P(StgRec, arg0->f28) + 0x128) = 0xC; /* PS1-layout */
+    if (rec->f10 == 0x23) {
+        *((u8 *)PS1_P(StgRec, rec->f28) + 0x128) = 0xC; /* PS1-layout */
     }
 }
 
@@ -831,45 +831,45 @@ void func_8005D9EC(void);
  * func_8001F070; if the state is 6 by then and D_80098A72 == 0 it calls func_8005D9EC, sets the
  * D_800C3560 work block, calls func_8001DCD0(0x606), clears f00, queues Cd_enqueue_2(0, 1, 0),
  * sets mask 0x01 of the player's byte f00 and calls func_80042314 on the player record. */
-void func_80102058(TitleCtl *arg0) {
-    switch (arg0->state) {
+void func_80102058(TitleCtl *ctl) {
+    switch (ctl->state) {
     case 0:
         func_8005D7C0();
         if (func_80042238(D_800B51B0) != 0) {
-            arg0->state++;
+            ctl->state++;
         }
         return;
     case 1:
         func_8001B33C();
         Cd_enqueue_4_id(0x20000001);
-        arg0->state++;
+        ctl->state++;
         return;
     case 2:
         if (func_8001D878() != 0) {
-            arg0->f0C = 0x1E;
-            arg0->state++;
+            ctl->f0C = 0x1E;
+            ctl->state++;
         }
         return;
     case 3:
-        if (--arg0->f0C == 0) {
-            arg0->state++;
+        if (--ctl->f0C == 0) {
+            ctl->state++;
         }
         return;
     case 4:
-        func_80101F7C(arg0);
-        arg0->state++;
+        func_80101F7C(ctl);
+        ctl->state++;
         /* fallthrough */
     case 5:
-        if (D_80098A72 == 0 && (arg0->f08 == 0xFF || func_8001DE84() != 0)) {
+        if (D_80098A72 == 0 && (ctl->f08 == 0xFF || func_8001DE84() != 0)) {
             func_80017C30(10);
-            arg0->state++;
+            ctl->state++;
         }
         /* fallthrough */
     case 6:
-        func_80102018(arg0);
+        func_80102018(ctl);
         func_8001EC0C();
         func_8001F070();
-        if (arg0->state == 6 && D_80098A72 == 0) {
+        if (ctl->state == 6 && D_80098A72 == 0) {
             func_8005D9EC();
             D_800C356C[0] = 2;
             D_800C356F = 4;
@@ -882,7 +882,7 @@ void func_80102058(TitleCtl *arg0) {
             D_800C3571[0] = 0xFF;
             *(u8 *)D_800C3570 = 0xFF; /* u8 view: the plain s8 store loads -1 into a second register (11 differing lines) */
             func_8001DCD0(0x606);
-            arg0->f00 = 0;
+            ctl->f00 = 0;
             Cd_enqueue_2(0, 1, 0);
             ((PL_WORK *)D_800B51B0)->f00 |= 1;
             func_80042314(D_800B51B0);
@@ -1078,8 +1078,8 @@ void func_80102600(StgRec *arg0) {
 
 /* Calls func_80031824 with the record pointer. */
 void func_80102864(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031824(arg0);
+    u8 *p = (u8 *)h;
+    func_80031824(p);
 }
 
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout, as func_80102AE0's): phase 0 takes +0xA = 1 (2 when bit 7 of +0x3 is set; the phase 1 code runs either way),
