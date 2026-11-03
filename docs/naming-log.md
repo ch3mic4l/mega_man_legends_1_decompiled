@@ -487,3 +487,15 @@ The pass keeps function, global and field symbols unchanged. Names below follow 
 `Contact_move_target` keeps its established behaviour name. Shortened the comment and named the object part index, probe mode, target record, current/previous positions and collision result. Original sibling `func_8004BDC8` alone leaves sp+0x10..0xAF unused: its 0xC8 frame saves only at +0xB0..0xC0, forms no stack address, and calls functions with at most three arguments. It covers both complete unused intervals of `Contact_move_target`, +0x20..0x37 and +0x78..0x87. No union of siblings or artificial C frame is used. The original byte identity and the fresh normal-link MATCH (404 B) support promotion; no standalone equivalence fixture exists and no new PC-model claim is made. Reversing local/parameter names and removing comments preserves every C token.
 
 `func_80030D30` retains its symbol because the proposed name would reach other lanes' callers. Named the positional/calculation work array and frame gap, and shortened the human comment. The original 0x40 frame uses +0x10..0x1B and saves +0x28..0x3F; its entire +0x1C..0x27 unused interval is covered by `func_8003EEC0` alone (original 0x50 frame, saves +0x40..0x4F, no formed stack address, calls of at most four arguments). The unsigned low-word products and subtraction preserve the existing defined-output domain; the independent 64-bit instruction-model fixture remains registered, including endpoint/product-wrap cases and excluding the original divide trap. Normal-link MATCH: 440 B. Reversing local names and stripping comments preserves every C token.
+
+## m7-retry7a: linked st06 slot
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| st06 `0x80119B78` | `Stg_linked_slot_create` | func | MATCHING: allocates a type-0x20 slot, registers its index, links it to the owner and copies position/facing. Called for indices 3..6; the game role and other record fields are uncertain. Existing assembly-derived fixture retained. |
+
+## m7-retry7a: Stg_stage_slots_create family
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| st05 `0x80129ACC`, st06 `0x80119EFC`, st08 `0x8010F024` | `Stg_stage_slots_create` | func | MATCHING family: selects the count-table row from stage/entry state, creates pool slots and records their addresses, or releases its own record for an unsupported selection. The object role is uncertain; globals keep their established names. |

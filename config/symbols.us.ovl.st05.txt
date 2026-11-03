@@ -23,3 +23,4 @@ D_8012E7E8 = 0x8012E7E8; // size:0x8C // seven 0x14-byte text-block records (fun
 Stg_init_actor_companion = 0x801139EC; // type:func
 Stg_anim_palette_step = 0x8012D61C; // type:func
 Stg_cell_select_next = 0x801218A4; // type:func
+Stg_stage_slots_create = 0x80129ACC; // type:func
