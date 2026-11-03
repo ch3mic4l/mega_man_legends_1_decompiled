@@ -972,7 +972,7 @@ void func_8010C784(StgRec *rec, u8 *obj) {
     ((StgMove *)rec)->fix.x = (s32)((u32)((StgMove *)rec)->fix.x + ((u32)(s32)rec->f44 << 12));
     ((StgMove *)rec)->fix.z = (s32)((u32)((StgMove *)rec)->fix.z + ((u32)(s32)rec->f48 << 12));
     ((StgMove *)rec)->fix.y = (s32)((u32)((StgMove *)rec)->fix.y + ((u32)(s32)rec->f46 << 12));
-    func_80030150((s32 *)&((StgMove *)rec)->fix, (s16 *)&rec->pos);
+    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
     hit = func_8004B414((u8 *)rec);
     if (hit != 0) {
         rec->f0E = 1;
