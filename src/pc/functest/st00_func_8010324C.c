@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, event ids, flag masks and the expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8010324C` of the st00 overlay (src/ovl/st00/text_80102C9C.c; the C symbol of the PC build is st00__func_8010324C): a state handler of an
+/* Equivalence test of `func_8010324C` of the st00 overlay (MATCHING since stagebig1; the four copies in st09, st14, st1a and st1d share the body) (src/ovl/st00/text_80102C9C.c; the C symbol of the PC build is st00__func_8010324C): a state handler of an
  * actor slot whose group sits at record +0x328 (a moving object that bounces off walls: the speeds +0x44 / +0x48 change sign by the hit mask). The expectation comes from the original
  * asm, read instruction by instruction (func_8010324C.s of the matching build's split):
  *
