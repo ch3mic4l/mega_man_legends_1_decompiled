@@ -153,62 +153,65 @@ void func_8002EE90(s32 a, s32 b);
 void func_8001F158(void);
 extern s16 D_80098A72;
 
-void func_80119474(StgRec *arg0) {
+/* Step f06 to hide and position linked objects, wait on counters and D_80098A72,
+ * then queue CD requests and return through func_80017C30/func_8001F158.
+ * The scene sequence and linked object kinds are not identified. */
+void func_80119474(StgRec *controller) {
     StgMove *obj;
 
-    switch (arg0->f06) {
+    switch (controller->f06) {
     case 0: {
         s32 clear = ~2; /* Matching form: the mask is kept in a register for both bit clears (an immediate andi 0xFD otherwise). */
 
         ((PL_WORK *)D_800B51B0)->f00 &= clear;
-        obj = PS1_P(StgMove, arg0->f24);
+        obj = PS1_P(StgMove, controller->f24);
         *(u8 *)obj &= clear; /* PS1-layout */
-        obj = PS1_P(StgMove, arg0->f24); /* Matching form: the field is read twice (reusing the first pointer changes 31 listing lines and the size). */
+        obj = PS1_P(StgMove, controller->f24); /* Matching form: the field is read twice (reusing the first pointer changes 31 listing lines and the size). */
         ((u8 *)obj)[8] += 1; /* PS1-layout */
-        obj = PS1_P(StgMove, arg0->f28);
+        obj = PS1_P(StgMove, controller->f28);
         obj->pos.x = -0x1000;
         obj->pos.y = -0x2800;
         obj->pos.z = 0x400;
         obj->fix.x = 0xF0000000;
         obj->fix.y = 0xD8000000;
         obj->fix.z = 0x04000000;
-        arg0->f06 = arg0->f06 + 1;
+        controller->f06 = controller->f06 + 1;
         return;
     }
     case 1:
-        if (arg0->f10 == 0x50) {
-            arg0->state |= 0x80;
+        if (controller->f10 == 0x50) {
+            controller->state |= 0x80;
             func_80017C30(0xE);
-            arg0->f05 = 2;
-            arg0->f06 = arg0->f06 + 1;
+            controller->f05 = 2;
+            controller->f06 = controller->f06 + 1;
         }
         return;
     case 2:
         if (D_80098A72 == 0) {
             func_8002EE90(4, 0x80);
-            arg0->f28 = 0;
-            arg0->f06 = arg0->f06 + 1;
+            controller->f28 = 0;
+            controller->f06 = controller->f06 + 1;
         }
         break;
     case 3:
-        if (arg0->f10 < 0xB4) {
+        if (controller->f10 < 0xB4) {
             return;
         }
-        arg0->f06 = arg0->f06 + 1;
+        controller->f06 = controller->f06 + 1;
         return;
     case 4:
         Cd_enqueue_6(0xB1);
-        arg0->f06 = arg0->f06 + 1;
+        controller->f06 = controller->f06 + 1;
         return;
     case 5:
         if (Cd_is_busy() == 0) {
             Cd_enqueue_4_id(0x20010007);
-            arg0->f06 = arg0->f06 + 1;
+            controller->f06 = controller->f06 + 1;
         }
         break;
     case 6:
         if (func_8001D878() != 0) {
-            arg0->f06 = 0;
+            controller->f06 = 0;
             func_80017C30(7);
             func_8001F158();
         }
@@ -240,55 +243,66 @@ void func_80119838(u8 *arg0, s32 arg1);
 extern u8 D_800C3558[];
 extern u8 D_8012204C[];
 
-void func_801196A8(StgRec *arg0) {
+/* At f10 == 0, clear mask 0x02 of the object at f28, start D_8012204C
+ * through func_8001EAE8 and initialize the shared controller through func_80119838.
+ * The scene sequence and table roles are not identified. */
+void func_801196A8(StgRec *obj) {
     u8 *temp;
 
-    if (arg0->f10 == 0) {
-        temp = PS1_P(u8, arg0->f28);
+    if (obj->f10 == 0) {
+        temp = PS1_P(u8, obj->f28);
         *temp &= 0xFD;
         func_8001EAE8(D_8012204C);
         func_80119838(D_800C3558, 0);
     }
 }
 
-void func_80119700(StgRec *arg0) {
-    if (arg0->f10 == 0) {
+/* At f10 == 0, pass D_80122074 to func_8001EAE8.
+ * The table and scene sequence are not identified. */
+void func_80119700(StgRec *obj) {
+    if (obj->f10 == 0) {
         func_8001EAE8(D_80122074);
     }
 }
 
-void func_80119738(StgRec *arg0) {
-    if (arg0->f10 == 0) {
+/* At f10 == 0, pass D_80122060 to func_8001EAE8.
+ * The table and scene sequence are not identified. */
+void func_80119738(StgRec *obj) {
+    if (obj->f10 == 0) {
         func_8001EAE8(D_80122060);
     }
 }
 
-void func_80119770(StgRec *arg0) {}
+/* Empty handler; the argument is unused. */
+void func_80119770(StgRec *unused_0) {}
 
 void func_8003187C(u8 *arg0);
 
-void func_80119778(StgRec *arg0) {
-    u8 *temp_v0;
+/* At f10 == 0, release three linked objects, reposition the f28 object and
+ * reset the shared controller. At f10 == 0xC8, set state mask 0x80 and call
+ * func_80017C30. The scene sequence and object kinds are not identified. */
+void func_80119778(StgRec *obj) {
+    u8 *linked_obj;
 
-    if (arg0->f10 == 0) {
-        func_8003187C(PS1_P(u8, arg0->f2C));
-        arg0->f2C = 0;
-        func_8003187C(PS1_P(u8, arg0->f30));
-        arg0->f30 = 0;
-        func_8003187C(PS1_P(u8, arg0->f34));
-        temp_v0 = PS1_P(u8, arg0->f28);
-        arg0->f34 = 0;
-        *(s16 *)(temp_v0 + 0x16) = -0x100; /* PS1-layout */
-        *(s16 *)(temp_v0 + 0x14) = 0; /* PS1-layout */
-        *(s16 *)(temp_v0 + 0x18) = 0; /* PS1-layout */
-        *(s32 *)(temp_v0 + 0x1C) = 0; /* PS1-layout */
-        *(u32 *)(temp_v0 + 0x20) = (u32)0xFF << 0x18; /* PS1-layout */
-        *(s32 *)(temp_v0 + 0x24) = 0; /* PS1-layout */
-        *temp_v0 |= 2;
+    if (obj->f10 == 0) {
+        func_8003187C(PS1_P(u8, obj->f2C));
+        obj->f2C = 0;
+        func_8003187C(PS1_P(u8, obj->f30));
+        obj->f30 = 0;
+        func_8003187C(PS1_P(u8, obj->f34));
+        linked_obj = PS1_P(u8, obj->f28);
+        obj->f34 = 0;
+        *(s16 *)(linked_obj + 0x16) = -0x100; /* PS1-layout */
+        *(s16 *)(linked_obj + 0x14) = 0; /* PS1-layout */
+        *(s16 *)(linked_obj + 0x18) = 0; /* PS1-layout */
+        *(s32 *)(linked_obj + 0x1C) = 0; /* PS1-layout */
+        *(u32 *)(linked_obj + 0x20) = (u32)0xFF << 0x18; /* PS1-layout */
+        *(s32 *)(linked_obj + 0x24) = 0; /* PS1-layout */
+        *linked_obj |= 2;
         func_80119838(D_800C3558, 3);
     }
-    if (arg0->f10 == 0xC8) {
-        arg0->state |= 0x80;
+    if (obj->f10 == 0xC8) {
+        obj->state |= 0x80;
         func_80017C30(0xA);
     }
 }
@@ -306,8 +320,10 @@ extern u16 D_800B55EA;
 extern u16 D_800B55EC;
 extern u16 D_800B55F2;
 
-void func_80119838(u8 *arg0, s32 arg1) {
-    D_800C356F = arg1;
+/* Initialize the shared stage controller from the four saved player halfwords,
+ * using the supplied mode in D_800C356F. The first argument is unused. */
+void func_80119838(u8 *unused_0, s32 mode) {
+    D_800C356F = mode;
     D_800C356C[0] = -1;
     D_800C356E = 0x17;
     D_800C356D[0] = 0;
@@ -324,8 +340,10 @@ extern u8 D_80122B89;
 extern u8 D_80122B88[0x10];
 extern u32 D_801226AC[];
 extern u32 D_80122B90;
-void func_801198BC(s32 arg0) {
-    u32 *p = &D_801226AC[arg0];
+/* Reset the first shared byte-script cursor and select its script from D_801226AC.
+ * The script contents are not identified. */
+void func_801198BC(s32 script_index) {
+    u32 *p = &D_801226AC[script_index];
 
     D_80122B8A = 0;
     D_80122B89 = 0;
@@ -338,8 +356,10 @@ extern u8 D_80122B8C;
 extern u8 D_80122B8B;
 extern u32 D_801226D0[];
 extern u32 D_80122B94;
-void func_801198F4(s32 arg0) {
-    u32 *p = &D_801226D0[arg0];
+/* Reset the second shared byte-script cursor and select its script from D_801226D0.
+ * The script contents are not identified. */
+void func_801198F4(s32 script_index) {
+    u32 *p = &D_801226D0[script_index];
 
     D_80122B8D = 0;
     D_80122B8C = 0;
@@ -361,6 +381,8 @@ typedef struct {
 } StgScriptCur;
 PS1_LAYOUT(StgScriptCur, 0x10);
 
+/* Advance the two shared byte-script cursors, stopping on 0x7E and wrapping on 0x7F.
+ * Copy their current bytes into player f168/f169. The script contents are not identified. */
 void func_8011992C(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgScriptCur *c = (StgScriptCur *)D_80122B88; /* PS1-layout */
@@ -394,10 +416,12 @@ void func_8011992C(void) {
 }
 
 
-void func_80119A14(s8 arg0) {
+/* Reset the shared stage controller, set D_800C356F from the supplied mode,
+ * and clear its four shared halfwords. The controller fields retain offset names. */
+void func_80119A14(s8 mode) {
     D_800C356C[0] = -1;
     D_800C356E = 0x17;
-    D_800C356F = arg0;
+    D_800C356F = mode;
     D_800C3560[0] = 0;
     D_800C3562[0] = 0;
     D_800C3564[0] = 0;
@@ -449,22 +473,26 @@ void func_80119A78(void) {
     addPrim(&db->ot, dm);
 }
 
-void func_80119BD4(StgRec *arg0) {}
+/* Empty handler; the argument is unused. */
+void func_80119BD4(StgRec *unused_0) {}
 extern u8 D_801226F0[];
 extern u8 D_80122A04[0x18];
 
 u8 * func_80105530(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 void func_80119A78(void);
 
-void func_80119BDC(StgRec *arg0) {
+/* At selected f10 values, reset the controller, start a table, spawn records or
+ * advance linked object state; always draw through func_80119A78.
+ * The scene sequence and spawned record kinds are not identified. */
+void func_80119BDC(StgRec *record) {
     u8 *obj;
 
-    switch (arg0->f10) {
+    switch (record->f10) {
     case 0:
         func_80119A14(0);
-        obj = PS1_P(u8, arg0->f24);
+        obj = PS1_P(u8, record->f24);
         obj[0] &= 0xFD; /* PS1-layout */
-        obj = PS1_P(u8, arg0->f24); /* matching form: f24 read twice (a cached local changes 22 lines and shrinks the function from 332 to 316 B) */
+        obj = PS1_P(u8, record->f24); /* matching form: f24 read twice (a cached local changes 22 lines and shrinks the function from 332 to 316 B) */
         obj[8] += 1; /* PS1-layout */
         func_8001EAE8(D_801226F0);
         func_8002EE90(0x60, 0x80);
@@ -476,7 +504,7 @@ void func_80119BDC(StgRec *arg0) {
         break;
     case 21:
     case 31:
-        obj = PS1_P(u8, arg0->f28);
+        obj = PS1_P(u8, record->f28);
         obj[8] += 1; /* PS1-layout */
         break;
     }
@@ -508,12 +536,14 @@ void func_80119D28(StgRec *obj) {
 extern u8 D_80122718[];
 extern s32 D_80122A2C[];
 
-void func_80119DE8(StgRec *arg0) {
+/* Use f10 to release a linked object, start D_80122718, spawn a record or
+ * advance the f30 object; always draw through func_80119A78. The scene sequence is unknown. */
+void func_80119DE8(StgRec *obj) {
     u8 *temp;
 
-    switch (arg0->f10) {
+    switch (obj->f10) {
     case 0:
-        func_8003187C(PS1_P(u8, arg0->f2C));
+        func_8003187C(PS1_P(u8, obj->f2C));
         func_8001EAE8(D_80122718);
         func_8002EE90(0x60, 0x80);
         break;
@@ -521,7 +551,7 @@ void func_80119DE8(StgRec *arg0) {
         func_80105530((u16 *)D_80122A2C, 0xA, 3, 0x14, -5, 0);
         break;
     case 20:
-        temp = PS1_P(u8, arg0->f30);
+        temp = PS1_P(u8, obj->f30);
         temp[8] += 1; /* PS1-layout */
         break;
     }
@@ -531,43 +561,46 @@ void func_80119DE8(StgRec *arg0) {
 extern u8 D_80122740[0x28];
 extern s32 D_80122B98;
 
-void func_80119EB8(StgRec *arg0) {
+/* Step f06 through linked-object changes, a counter wait and a D_80098A72 wait,
+ * then start two entries of D_80122740 and call func_8001F158.
+ * The scene sequence and table roles are not identified. */
+void func_80119EB8(StgRec *record) {
     u8 *obj;
 
-    switch (arg0->f06) {
+    switch (record->f06) {
     case 0:
-        func_8003187C(PS1_P(u8, arg0->f30));
+        func_8003187C(PS1_P(u8, record->f30));
         func_80119A14(3);
-        obj = PS1_P(u8, arg0->f24);
+        obj = PS1_P(u8, record->f24);
         obj[0] |= 2; /* PS1-layout */
-        obj = PS1_P(u8, arg0->f24); /* Matching form: the field is read twice (one read for both stores changes the listing). */
+        obj = PS1_P(u8, record->f24); /* Matching form: the field is read twice (one read for both stores changes the listing). */
         obj[8] += 1; /* PS1-layout */
         func_8002EE90(0x60, 0x80);
-        arg0->f06 = arg0->f06 + 1;
+        record->f06 = record->f06 + 1;
         return;
     case 1:
-        if (arg0->f10 == 0xAA) {
+        if (record->f10 == 0xAA) {
             D_80122B98 |= 0x80;
             func_80017C30(0xF);
-            arg0->f06 = arg0->f06 + 1;
+            record->f06 = record->f06 + 1;
         }
         return;
     case 2:
         if (D_80098A72 == 0) {
-            func_8003187C(PS1_P(u8, arg0->f24));
-            arg0->state = 0x1E;
-            arg0->f06 = arg0->f06 + 1;
+            func_8003187C(PS1_P(u8, record->f24));
+            record->state = 0x1E;
+            record->f06 = record->f06 + 1;
         }
         break;
     case 3:
-        if (arg0->state != 0) {
-            arg0->state = arg0->state - 1;
+        if (record->state != 0) {
+            record->state = record->state - 1;
             return;
         }
         func_8001EAE8(D_80122740);
         func_8001EAE8(D_80122740 + 0x14);
         func_80017C30(7);
-        arg0->f06 = 0;
+        record->f06 = 0;
         func_8001F158();
         break;
     }
@@ -579,11 +612,11 @@ u8 *func_80031618(void);
  * flags, binds it to the object at f28, runs func_801198BC/func_801198F4 with 0 and spawns ten effects (kind 1: one of type 0x12, then
  * nine of type 0x16 numbered 0..8 in f0C), then advances; step 1 waits until D_80098A72 is 0, clears bit 0x80 of D_80122B98 and
  * advances; step 2 does nothing. Every step ends in func_8011992C. Argument: the object record. No return value. */
-void func_8011A030(StgRec *arg0) {
+void func_8011A030(StgRec *obj) {
     StgFx *fx;
     s32 i;
 
-    switch (arg0->f06) {
+    switch (obj->f06) {
     case 0: {
         PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -604,7 +637,7 @@ void func_8011A030(StgRec *arg0) {
         pl->f00 |= 3;
         pl->fBD |= 0x10;
         /* fixed store order: f170 first changes 7 lines (its store moves above the f00 read) */
-        pl->fC0 = arg0->f28;
+        pl->fC0 = obj->f28;
         pl->f170 = 0;
         func_801198BC(0);
         func_801198F4(0);
@@ -621,13 +654,13 @@ void func_8011A030(StgRec *arg0) {
                 fx->f0C = i;
             }
         }
-        arg0->f06++;
+        obj->f06++;
         break;
     }
     case 1:
         if (D_80098A72 == 0) {
             D_80122B98 &= ~0x80;
-            arg0->f06++;
+            obj->f06++;
         }
         break;
     case 2: /* kept: without it the compare tree takes case 0 as its root (22 lines) */
@@ -639,21 +672,23 @@ void func_8011A030(StgRec *arg0) {
 void func_8011992C(void);
 extern u8 D_800B55F8;
 
-void func_8011A210(StgRec *arg0) {
+/* At selected f10 values, advance linked object states or select shared byte scripts.
+ * Always step those scripts through func_8011992C. The scene sequence is not identified. */
+void func_8011A210(StgRec *obj) {
     u8 *temp;
 
-    switch (arg0->f10) {
+    switch (obj->f10) {
     case 0:
-        temp = PS1_P(u8, arg0->f28);
+        temp = PS1_P(u8, obj->f28);
         temp[8] += 1; /* PS1-layout */
-        temp = PS1_P(u8, arg0->f2C);
+        temp = PS1_P(u8, obj->f2C);
         temp[8] += 1; /* PS1-layout */
         break;
     case 0xA:
         func_801198BC(3);
         break;
     case 0x1E:
-        temp = PS1_P(u8, arg0->f2C);
+        temp = PS1_P(u8, obj->f2C);
         temp[8] += 1; /* PS1-layout */
         break;
     case 0xA0:
@@ -669,7 +704,8 @@ void func_8011A210(StgRec *arg0) {
     func_8011992C();
 }
 
-void func_8011A2F4(StgRec *arg0) {}
+/* Empty handler; the argument is unused. */
+void func_8011A2F4(StgRec *unused_0) {}
 
 extern u8 D_80122B9C;
 extern u8 D_800B5320;
@@ -735,28 +771,31 @@ extern u32 D_800BC7F0;
 extern u8 D_801227D4[];
 extern u32 D_80122A34[];
 
-void func_8011A44C(StgRec *arg0) {
-    switch (arg0->f05) {
+/* Step f05 to install a controller table after func_8001D878 succeeds, then
+ * run its handler until completion while calling func_8001EC0C/func_8001F070.
+ * The table and sequence roles are not identified. */
+void func_8011A44C(StgRec *obj) {
+    switch (obj->f05) {
     case 0:
         func_8001EC0C();
         if (func_8001D878() != 0) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_801227D4);
-            ((StgHdlRec *)arg0)->fA4 = PS1_A(D_80122A34); /* PS1-layout: the word at 0xA4 overlaps StgRec's fA4 byte */
-            arg0->f05 = arg0->f05 + 1;
+            ((StgHdlRec *)obj)->fA4 = PS1_A(D_80122A34); /* PS1-layout: the word at 0xA4 overlaps StgRec's fA4 byte */
+            obj->f05 = obj->f05 + 1;
         }
         break;
     case 1:
-        if (arg0->f08 != 0xFF) {
+        if (obj->f08 != 0xFF) {
             if (func_8001DE84() != 0 && !(D_80122B98 & 0x80)) {
                 D_80122B98 = 1;
-                arg0->f05 = 0;
-                arg0->f04 = arg0->f04 + 1;
+                obj->f05 = 0;
+                obj->f04 = obj->f04 + 1;
             }
-            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)arg0)->fA4)[1])(arg0);
+            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)obj)->fA4)[1])(obj);
         } else {
-            arg0->f05 = 0;
-            arg0->f04 = arg0->f04 + 1;
+            obj->f05 = 0;
+            obj->f04 = obj->f04 + 1;
         }
         func_8001EC0C();
         break;
@@ -772,13 +811,16 @@ void func_80039820(void);
 void func_80042314(u8 *);
 extern s8 D_800A395C;
 
-void func_8011A574(StgRec *arg0) {
+/* Step f05 to queue a CD request, configure the shared stage controller and wait
+ * for its completion. Update player fields, set scene flag 0x2A and clear f00.
+ * The scene sequence is not identified. */
+void func_8011A574(StgRec *obj) {
     PL_WORK *pl;
 
-    switch (arg0->f05) {
+    switch (obj->f05) {
     case 0:
         Cd_enqueue_2(0, 1, 0);
-        arg0->f05 = arg0->f05 + 1;
+        obj->f05 = obj->f05 + 1;
         return;
     case 1:
         D_800C356C[0] = 1;
@@ -791,7 +833,7 @@ void func_8011A574(StgRec *arg0) {
         D_800C3571[0] = 0xA;
         D_800C356D[0] = 0;
         D_800C3570[0] = 2;
-        arg0->f05 = arg0->f05 + 1;
+        obj->f05 = obj->f05 + 1;
         return;
     case 2:
         if (D_800C356C[0] == 2) {
@@ -807,7 +849,7 @@ void func_8011A574(StgRec *arg0) {
             D_800C356C[0] = D_800C356C[0] + 1;
             func_8001D974();
             func_8001DA8C(0x2A);
-            arg0->f00 = 0;
+            obj->f00 = 0;
         }
         return;
     }
