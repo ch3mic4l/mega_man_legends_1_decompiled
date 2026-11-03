@@ -1382,96 +1382,96 @@ extern u8 D_80115924[4][4];
  * sets f44 0x60, f46 -0x200 and advances; only while flags mask 0x40 is clear does it also set that mask, add 1 to the
  * +0x34 halfword and call func_80047228 (when mask 0x80 was already set and the halfword is below 3), then set mask
  * 0x80, so a further hit with 0x40 set skips all of that. State 3 sets f0B 0, fAC 5 and advances when fA4 is 0. */
-void func_80102658(StgRec *arg0) {
-    StgTail348 *sub = (StgTail348 *)((u8 *)arg0 + 0x348) /* PS1-layout */;
-    u8 *rec;
+void func_80102658(StgRec *r) {
+    StgTail348 *sub = (StgTail348 *)((u8 *)r + 0x348) /* PS1-layout */;
+    u8 *fx;
     s32 i;
-    s32 r;
+    s32 ret;
 
-    switch (arg0->state) {
+    switch (r->state) {
     case 4:
         if (!(*(u32 *)((u8 *)sub + 0x14) & 0x20000000)) { /* PS1-layout */
-            if (sub->f4 == D_80115920[arg0->f0B]) {
+            if (sub->f4 == D_80115920[r->f0B]) {
                 if (*(s16 *)((u8 *)sub + 0x34) < 3) { /* PS1-layout */
                     for (i = 0; i < 4; i++) {
-                        rec = func_80031618();
-                        if (rec == NULL) {
+                        fx = func_80031618();
+                        if (fx == NULL) {
                             break;
                         }
                         /* PS1-layout: the effect record's bytes 0, 2, 3 and halfwords 0x1C, 0x1E, 0x20 */
-                        rec[0] = 3;
-                        rec[2] = 0x83;
-                        rec[3] = 0;
-                        *(u16 *)(rec + 0x1C) = arg0->f180[D_80115924[arg0->f0B][i]].vx;
-                        *(u16 *)(rec + 0x1E) = arg0->f180[D_80115924[arg0->f0B][i]].vy - i * 12;
-                        *(u16 *)(rec + 0x20) = arg0->f180[D_80115924[arg0->f0B][i]].vz;
+                        fx[0] = 3;
+                        fx[2] = 0x83;
+                        fx[3] = 0;
+                        *(u16 *)(fx + 0x1C) = r->f180[D_80115924[r->f0B][i]].vx;
+                        *(u16 *)(fx + 0x1E) = r->f180[D_80115924[r->f0B][i]].vy - i * 12;
+                        *(u16 *)(fx + 0x20) = r->f180[D_80115924[r->f0B][i]].vz;
                     }
-                    arg0->f0B = (arg0->f0B + 1) & 3;
+                    r->f0B = (r->f0B + 1) & 3;
                 }
             }
             sub->f4 = (sub->f4 + 1) & 0x3F;
             break;
         }
-        r = func_80031F84(&arg0->pos, (u8 *)sub + 0x1C, arg0->f56, 0); /* PS1-layout */
-        if (r & 0xFFFF0000) {
-            arg0->f56 = (r + 0x800) & 0xFFF;
+        ret = func_80031F84(&r->pos, (u8 *)sub + 0x1C, r->f56, 0); /* PS1-layout */
+        if (ret & 0xFFFF0000) {
+            r->f56 = (ret + 0x800) & 0xFFF;
         } else {
-            arg0->f56 = r;
+            r->f56 = ret;
         }
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together; separate byte stores change eight lines and the size */
+        *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout: state and f0B together; separate byte stores change eight lines and the size */
         /* fall through */
     case 0:
-        arg0->fAC = 4;
+        r->fAC = 4;
         /* the two speed stores are overwritten below before any use; removing them changes nine lines and the size */
-        arg0->f44 = -0x100;
-        arg0->f46 = 0x300;
-        arg0->f0B = 0;
-        arg0->f110 = 7;
-        arg0->state = arg0->state + 1;
+        r->f44 = -0x100;
+        r->f46 = 0x300;
+        r->f0B = 0;
+        r->f110 = 7;
+        r->state = r->state + 1;
         sub->f8 = 0;
         sub->f4 = 0;
         sub->flags = (sub->flags | 0x20) & 0xFFB3;
-        arg0->f44 = 0x100;
-        arg0->f46 = -0x300;
-        arg0->f4E = 0x80;
-        func_8001A050(0xA2, &arg0->pos);
+        r->f44 = 0x100;
+        r->f46 = -0x300;
+        r->f4E = 0x80;
+        func_8001A050(0xA2, &r->pos);
         /* fall through */
     case 1:
     case 2:
-        func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, 0);
-        arg0->f46 = arg0->f46 + arg0->f4E;
-        r = func_8004B414((u8 *)arg0);
-        if (r != 0) {
-            if (r & 0xF00) {
-                arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+        func_8002FEA4((u8 *)r, r->f44, r->f46, 0);
+        r->f46 = r->f46 + r->f4E;
+        ret = func_8004B414((u8 *)r);
+        if (ret != 0) {
+            if (ret & 0xF00) {
+                r->f56 = (r->f56 + 0x800) & 0xFFF;
             }
-            if (r & 0x1000) {
+            if (ret & 0x1000) {
                 if (!(sub->flags & 0x40)) {
                     sub->flags |= 0x40;
                     if (sub->flags & 0x80) {
                         if (*(s16 *)((u8 *)sub + 0x34) < 3) { /* PS1-layout */
                             *(s16 *)((u8 *)sub + 0x34) = *(s16 *)((u8 *)sub + 0x34) + 1; /* PS1-layout */
-                            func_80047228(arg0, &arg0->pos, 1);
+                            func_80047228(r, &r->pos, 1);
                         }
                     }
                     sub->flags = sub->flags | 0x80;
                 }
-                func_8001A050(0xDA, &arg0->pos);
-                arg0->f44 = 0x60;
-                arg0->f46 = -0x200;
-                arg0->state = arg0->state + 1;
+                func_8001A050(0xDA, &r->pos);
+                r->f44 = 0x60;
+                r->f46 = -0x200;
+                r->state = r->state + 1;
             }
         }
         break;
     case 3:
-        if (arg0->fA4 == 0) {
-            arg0->f0B = 0;
-            arg0->fAC = 5;
-            arg0->state = arg0->state + 1;
+        if (r->fA4 == 0) {
+            r->f0B = 0;
+            r->fAC = 5;
+            r->state = r->state + 1;
         }
         break;
     }
-    arg0->f15E = 0x190C;
+    r->f15E = 0x190C;
 }
 
 /* Steering step: on the first call sets state 1, f44 = 0xC0, f66 = 0x18 and fAC = 9. Each call adds func_80031BEC(player pos, own pos, f56,
