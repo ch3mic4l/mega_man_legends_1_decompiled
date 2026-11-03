@@ -143,14 +143,14 @@ void func_801004C8(StgRec *);
  * 0x3CC00028 over pos.x and 0x2C808080 over pos.z, stores the halfwords 0x20 at +0x24 and 0 at
  * +0x26, clears f38.z, adds 1 to f08 and calls func_801004C8. */
 void func_80100298(StgRec *r) {
-    s32 temp_v0;
+    s32 rnd;
 
     r->f0E = 0;
     r->f0D = 0;
     r->f00 |= 0x22;
-    temp_v0 = rand();
+    rnd = rand();
     *(u32 *)&r->pos.x = 0x3CC00028; /* PS1-layout */
-    r->f0F = temp_v0 & 3;
+    r->f0F = rnd & 3;
     *(u32 *)&r->pos.z = 0x2C808080; /* PS1-layout */
     *(u16 *)((u8 *)r + 0x24) = 0x20; /* PS1-layout */
     *(u16 *)((u8 *)r + 0x26) = 0; /* PS1-layout */
@@ -238,8 +238,8 @@ void func_801004C8(StgRec *h) {
 
 /* Calls func_80031988 with the record. */
 void func_801005B0(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031988(arg0);
+    u8 *p = (u8 *)h;
+    func_80031988(p);
 }
 
 /* Sets f0D to 5 and adds 1 to f08. */
@@ -256,25 +256,25 @@ void func_801005D0(StgRec *r) {
  * << 16 and f30 = (halfword at this +0x1E) << 16. Then, whether or not a record came back, sets
  * f0D to 5. */
 void func_801005E8(StgRec *r) {
-    StgRec *temp_v0;
-    u8 temp_a0;
+    StgRec *child;
+    u8 src03;
     u8 f0D;
 
     f0D = r->f0D - 1;
     r->f0D = f0D;
     if ((f0D << 24) == 0) {
-        temp_v0 = (StgRec *)func_80031618();
-        if (temp_v0 != NULL) {
-            temp_v0->f00 = 1;
-            temp_v0->f02 = 0xE;
-            temp_a0 = r->f03;
-            temp_v0->f0C = 1;
-            temp_v0->f28 = PS1_A(r);
-            temp_v0->f03 = temp_a0;
-            temp_v0->f06 = temp_v0->f06 | 0x20;
-            *(u16 *)((u8 *)temp_v0 + 0x3E) = rand() & 0xFFF; /* PS1-layout */
-            temp_v0->f40 = (s32)((u32)*(s16 *)&r->f28 << 16);
-            temp_v0->f30 = (s32)((u32)((s16 *)&r->f1C)[1] << 16); /* PS1-layout */
+        child = (StgRec *)func_80031618();
+        if (child != NULL) {
+            child->f00 = 1;
+            child->f02 = 0xE;
+            src03 = r->f03;
+            child->f0C = 1;
+            child->f28 = PS1_A(r);
+            child->f03 = src03;
+            child->f06 = child->f06 | 0x20;
+            *(u16 *)((u8 *)child + 0x3E) = rand() & 0xFFF; /* PS1-layout */
+            child->f40 = (s32)((u32)*(s16 *)&r->f28 << 16);
+            child->f30 = (s32)((u32)((s16 *)&r->f1C)[1] << 16); /* PS1-layout */
         }
         r->f0D = 5;
     }
@@ -282,22 +282,22 @@ void func_801005E8(StgRec *r) {
 
 /* Calls func_80031988 with the record. */
 void func_801006A0(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031988(arg0);
+    u8 *p = (u8 *)h;
+    func_80031988(p);
 }
 
 /* Calls the handler at index f08 of D_80102178 when f0C is 0, otherwise of D_80102184, with the
  * record. */
 void func_801006C0(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    StgFn *var_v0;
+    StgRec *r = (StgRec *)h;
+    StgFn *fn;
 
-    if (arg0->f0C == 0) {
-        var_v0 = PS1_FN(StgFn, D_80102178[arg0->f08]);
+    if (r->f0C == 0) {
+        fn = PS1_FN(StgFn, D_80102178[r->f08]);
     } else {
-        var_v0 = PS1_FN(StgFn, D_80102184[arg0->f08]);
+        fn = PS1_FN(StgFn, D_80102184[r->f08]);
     }
-    var_v0(arg0);
+    fn(r);
 }
 
 /* Spawns an effect record of kind 1 / type 0xE (func_80031618; returns NULL when the pool is full, else the record): its position halfwords f1C/f1E/f20 are the three
@@ -485,12 +485,12 @@ void func_80100CA4(StgRec *r) {
  * address in f98 is 0x35, calls func_800322A8(rec, 0x15, 0) and adds 1 to state. Other states do
  * nothing. */
 void func_80100CF0(StgRec *r) {
-    s32 temp_v1;
+    s32 st;
 
-    temp_v1 = r->state;
-    if (temp_v1 != 1) {
-        if (temp_v1 < 2) {
-            if (temp_v1 == 0) {
+    st = r->state;
+    if (st != 1) {
+        if (st < 2) {
+            if (st == 0) {
                 func_800322A8((u8 *)r, 0x1B, 0);
                 r->state++;
             }
@@ -551,7 +551,7 @@ void func_80100EB0(StgRec *r) {
  * to 0x1C and adds 1 to state. Case 2 decrements f0C and at 0 adds 1 to state, and adds 0x14 to
  * f56 on every pass. After the switch always calls func_8002FEA4(rec, 0x50, 0, 0). */
 void func_80100EFC(StgRec *r) {
-    u8 temp_v0;
+    u8 count;
 
     switch (r->state) {
     case 0:
@@ -563,17 +563,17 @@ void func_80100EFC(StgRec *r) {
         r->state += 1;
         break;
     case 1:
-        temp_v0 = r->f0C - 1;
-        r->f0C = temp_v0;
-        if (((u32)temp_v0 << 0x18) == 0) {
+        count = r->f0C - 1;
+        r->f0C = count;
+        if (((u32)count << 0x18) == 0) {
             r->f0C = 0x1C;
             r->state += 1;
         }
         break;
     case 2:
-        temp_v0 = r->f0C - 1;
-        r->f0C = temp_v0;
-        if (((u32)temp_v0 << 0x18) == 0) {
+        count = r->f0C - 1;
+        r->f0C = count;
+        if (((u32)count << 0x18) == 0) {
             r->state += 1;
         }
         r->f56 = (s16) (r->f56 + 0x14);
@@ -587,7 +587,7 @@ void func_80100EFC(StgRec *r) {
  * 0x1C and adds 1 to state. Case 2 subtracts 0x14 from f56. After the switch always calls
  * func_8002FEA4(rec, 0x50, 0, 0). */
 void func_80101014(StgRec *r) {
-    u8 temp_v0;
+    u8 count;
 
     switch (r->state) {
     case 0:
@@ -599,9 +599,9 @@ void func_80101014(StgRec *r) {
         r->state += 1;
         break;
     case 1:
-        temp_v0 = r->f0C - 1;
-        r->f0C = temp_v0;
-        if (((u32)temp_v0 << 0x18) == 0) {
+        count = r->f0C - 1;
+        r->f0C = count;
+        if (((u32)count << 0x18) == 0) {
             r->f0C = 0x1C;
             r->state += 1;
         }
@@ -899,7 +899,7 @@ void func_80101A38(StgRec *r) {}
  * the halfwords at +0x1E and +0x26 (middle entry 0) and calls func_8010072C(triple, 0x1F4, 0).
  * Case 1 adds 0xFFFF0000 to f20, case 2 adds 0xFFFE0000. */
 void func_80101A40(StgRec *r) {
-    s16 sp10[4];
+    s16 triple[4];
     s32 x;
     s32 z;
     u8 st; /* narrow byte local: a u32/s32 local changes 14 lines and shrinks the function from 164 to 156 bytes (the state is read once, st + 1 is stored back) */
@@ -911,11 +911,11 @@ void func_80101A40(StgRec *r) {
     case 0:
         r->state = st + 1;
         x = *(s16 *)((u8 *)r + 0x1E); /* PS1-layout; an s32 temp makes the load sign-extending (lh), the direct s16 copy gives lhu */
-        sp10[1] = 0;
-        sp10[0] = x;
+        triple[1] = 0;
+        triple[0] = x;
         z = *(s16 *)((u8 *)r + 0x26); /* PS1-layout */
-        sp10[2] = z;
-        func_8010072C((u16 *)sp10, 0x1F4, 0);
+        triple[2] = z;
+        func_8010072C((u16 *)triple, 0x1F4, 0);
         break;
     case 1:
         r->f20 += 0xFFFF0000;
@@ -966,7 +966,7 @@ void func_80101BC4(ObjHdr *h) {
  * calls RotMatrix on the vector (0, 0x800, halfword at +0x0C) into it and calls MulMatrix with
  * the matrix at +0x18 and the local one. */
 void func_80101C08(ObjHdr *obj) {
-    s32 sp10[8];
+    s32 mat[8];
     s16 sv[4];
 
     if (((StgRec *)obj)->f08 == 0) {
@@ -987,16 +987,16 @@ void func_80101C08(ObjHdr *obj) {
     *(s32 *)((u8 *)obj + 0x2C) = 0;
     *(s32 *)((u8 *)obj + 0x30) = 0;
     *(s32 *)((u8 *)obj + 0x34) = 0;
-    sp10[0] = 0x1000;
-    sp10[1] = 0;
-    sp10[2] = 0x1000;
-    sp10[3] = 0;
-    sp10[4] = 0x1000;
-    sp10[5] = 0;
-    sp10[6] = 0;
-    sp10[7] = 0;
-    RotMatrix((SVECTOR *)sv, (MATRIX *)sp10);
-    MulMatrix((MATRIX *)((u8 *)obj + 0x18), (MATRIX *)sp10);
+    mat[0] = 0x1000;
+    mat[1] = 0;
+    mat[2] = 0x1000;
+    mat[3] = 0;
+    mat[4] = 0x1000;
+    mat[5] = 0;
+    mat[6] = 0;
+    mat[7] = 0;
+    RotMatrix((SVECTOR *)sv, (MATRIX *)mat);
+    MulMatrix((MATRIX *)((u8 *)obj + 0x18), (MATRIX *)mat);
 }
 
 
@@ -1016,7 +1016,7 @@ PS1_LAYOUT(StgStepRec, 0x20);
 void func_80101CE8(ObjHdr *h) {
     StgStepRec *rec = (StgStepRec *)h;
     s32 words[4];
-    u8 sp20[8]; /* unused here; shared frame slot of the sibling handlers st1e func_80103B84, st17 func_80114B80, st02 func_8010652C (they fill it); without it the frame is 0x28, not 0x30: 6 lines off */
+    u8 slot[8]; /* unused here; shared frame slot of the sibling handlers st1e func_80103B84, st17 func_80114B80, st02 func_8010652C (they fill it); without it the frame is 0x28, not 0x30: 6 lines off */
 
     rec->tick++;
     if ((s8)rec->tick == 4) {
