@@ -43,7 +43,7 @@ FUNCTIONAL body with a device would still need the device removed before promoti
 
 ## Retry results
 
-- st1a `func_801022DC`: **MATCHING**, 7 lines (395), 344 B to MATCH, 348 B.
+- st1a `St1a_draw_screen_flash` (was `func_801022DC`): **MATCHING**, 7 lines (395), 344 B to MATCH, 348 B.
   After the RNG draw, a named global-table pointer is initialized once, followed
   by the row pointer. The original holds the table address in a0 from that point;
   no call intervenes before its sole use. `u8 *const` gives 6 (130), 348 B, with

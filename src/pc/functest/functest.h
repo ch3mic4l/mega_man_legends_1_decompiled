@@ -379,7 +379,7 @@ void functest_st1a_func_80121ED4(void);
 void functest_st1a_func_80102DD8(void);
 void functest_st1a_func_80129714(void);
 void functest_st1a_func_80129BD8(void);
-void functest_st1a_func_801022DC(void);
+void functest_st1a_St1a_draw_screen_flash(void);
 void functest_st1a_func_80122DEC(void);
 void functest_st06_func_801067CC(void);
 void functest_st06_func_8011C0CC(void);

@@ -2746,9 +2746,10 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | shl_04 `0x800D8894` | `Shl04_update_follow` | func | behaviour: follows the near-object position, handles contact, rotates/re-registers while active and frees when its gates fail. MATCHING; shared fields retain offset names. |
 | shl_06 `0x800D8A6C` | `Shl06_update_shot` | func | behaviour: advances shot motion/history, collision and six glow sizes; contact or age limit frees it. MATCHING; the size table and shared fields retain offset names because their other users lie beyond this function. |
 
-### m7-singlerule1 r1: st19 muzzle shot and st17 first hit
+### m7-singlerule1 r1: stage muzzle shot, first hit and screen flash
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | st19 `0x8010601C` | `St19_fire_muzzle` | func, MATCHING; locals | Behaviour: a positive selected shot count fires from actor point 4 or 7, starts piece motion toward the player, spawns a kind-3 effect, and advances the selector. Parameters/locals are `actor`, `shot_work`, `player`, `piece`, `effect_origin`, `effect`, `muzzle_index`, `remaining`. The actor's identity and the other uses of its shared fields are unknown; shared globals/fields retain their names. |
 | st17 `0x8010A7E4` | `St17_apply_first_hit` | func, MATCHING; locals | Behaviour: the first nonzero low-24-bit near-object hit reduces f6E, requests sound 0xA0, sets f15E, and starts the cursor effect group when life runs out. Parameter/local names are `actor`, `entry_offset`, `hit`, `hit_mask`. The other word in each hit entry and the shared record fields have broader, unproven roles, so their global/field names stay. |
+| st1a `0x801022DC` | `St1a_draw_screen_flash` | func, MATCHING; locals | Behaviour: chooses a shade/mode byte from the flat stride-7 table and, if nonzero, emits a full-screen tile plus draw-mode packet. Local names include `random_value`, `shade_table`, `shade_row`, `tile`, `draw_mode`, `next_primitive`, `ordering_table`, `shade_mode`, `mode`, `grey`. The broader table sequence and shared buffer global retain their names. The existing header declaration and wrapper-signature key follow the function rename. |
