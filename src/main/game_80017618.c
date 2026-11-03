@@ -1,6 +1,7 @@
 #include "common.h"
 #include "ps1ptr.h"
 #include "memmap.h"
+#include "ps1ops.h"
 #include "psyq/libcd.h"
 #include "psyq/libgpu.h"
 #include "psyq/libsnd.h"
@@ -1670,18 +1671,19 @@ void Sound_calc_volume(u8 *src, u16 vol, s16 *left, s16 *right, s16 dist) {
 
 extern s32 D_80082C70[], D_80082CA0[]; /* twelve scale factors each (16.16): up and down */
 
-/* The 16.16 ratio for a pitch step count n: 2^(n/12) from the tables, octave by shifting. */
+/* The 16.16 ratio for a pitch step count n: 2^(n/12) from the tables, octave by shifting (sllv/srav: PS1_SLLV on an unsigned copy,
+ * PS1_SRAV, so the PC side masks the count as the hardware does). */
 s32 func_8001A63C(s32 n) {
     s32 scale = 0x1000;
     s32 mul;
 
     if (n >= 0) {
         mul = D_80082C70[n % 12];
-        scale <<= n / 12;
+        scale = PS1_SLLV((u32)scale, n / 12);
     } else {
         n = -n;
         mul = D_80082CA0[n % 12];
-        scale >>= n / 12;
+        scale = PS1_SRAV(scale, n / 12);
     }
     scale *= mul;
     return scale >> 16;
