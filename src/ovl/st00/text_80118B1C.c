@@ -131,7 +131,7 @@ void func_8001F070(void);
 s32 func_8001DE84(void);
 void func_8001DCD0(u32);
 void func_80100324(void);
-void func_8010038C(void);
+void Stg_entry_setup(void);
 void func_80100598(void);
 /* A semi-transparent full-screen tile (320 x 240 at 0,0, colour r, g, b) and a draw-mode packet (texture page t), both taken from
  * the primitive buffer (the pointer in scratchpad 0x70, 0x28 bytes for each) and put at the head of the display buffer's ordering table. */

@@ -111,7 +111,7 @@ void func_8003187C(u8 *arg0);
 
 void func_80031824(u8 *arg0);
 
-/* The title controller's draw set-up (func_8010038C): main's data and the stage chunk's tables. */
+/* The title controller's draw set-up (Stg_entry_setup): main's data and the stage chunk's tables. */
 extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
 extern u32 D_8009888C;
 extern u32 D_8011A6F0[], D_8011AB3C[], D_8011AC40[], D_8011AC54[], D_8011ADE4[], D_8011AD1C[], D_8011A0FC[];
@@ -163,7 +163,7 @@ void func_80100324(void) {
  * its table word at 0x48, 0x8015C000 at 0x4C and the table word at 0x50, then draw. Entries 0 and 4 stop the player (sound 0x604 /
  * 0x605), 1 sets its mode bits 0..1 and the 0x44E flag byte, 2 and 3 only the flag byte. The rectangle fields are read as each store
  * needs them (no read follows a write of the same data, 11-02 field-order ruling); `val` holds the entry's offset, then its word. */
-void func_8010038C(void) {
+void Stg_entry_setup(void) {
     s32 i;
     s32 val;
     s32 entry;
