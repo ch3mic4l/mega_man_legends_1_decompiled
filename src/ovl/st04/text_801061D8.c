@@ -1491,8 +1491,8 @@ void func_801085EC(StgRec *arg0) {
     if (arg0->state != 0) {
         arg0->f74 = 1;
         arg0->f58 = 0;
-        arg0->f54 = ((u16)arg0->f54 + (u16)arg0->f64) & 0xFFF;
-        arg0->f56 = ((u16)arg0->f56 + (u16)arg0->f66) & 0xFFF;
+        arg0->f54 = ( arg0->f54 +  arg0->f64) & 0xFFF;
+        arg0->f56 = ( arg0->f56 +  arg0->f66) & 0xFFF;
     } else {
         arg0->f74 = 0;
     }
