@@ -121,6 +121,15 @@ Lines off on the base tree (census above); none had a by-hand pass this round.
    register allocation (obj s4 vs s3, row offset s0 vs s1, base kept in s1 vs a2), and `packet[2]` stored after the
    constants. Permuter not eligible (>8 lines).
 4. 864 B (st0e `func_8010DF54` + 2 copies): 176 lines, 888/864.
+   **stagebig2 r1:** st0e and st14 94 lines, 828/864, score 2736; st1a 92 lines, score 2726 (committed 85f740504;
+   functest `st14_func_801059A8` 3481 checks PASS). Before: st0e 175, st14 127, st1a 134. Form: indexed `ents[i]`
+   fields, two `SVECTOR` end points, the spawn byte `f2`/`b2` typed `s8` (the asm reads it with `lb`), st1a's table rows
+   read through their own symbols in PS1 RAM (`D_80138D0A`/`D_80138D0C`, no memcpy helper). No honest MATCH: the
+   target passes each SVECTOR's never-written `pad` as the upper half of the z word (`lhu 0x1E`/`0x26`). That needs a
+   by-value `SVECTOR` callee (probe: 70 lines, 868/864; rejected: changes the 248 B family's signature) or an
+   uninitialised read (rejected). Question in the report. Tried with no gain: five brightness forms (ternary, if/else,
+   default-then-if, s16/s32 temp). Left: frame 0x58 vs 0x60, the scratchpad branch reusing the entry register where
+   the target recomputes, the brightness branch shape, register allocation. Permuter not eligible (>8 lines).
 5. 932 B (st09 `func_8011A09C` + 4 copies): 186 lines, 860/932.
 6. 1328 B (st0a `func_801099DC` + 3 copies): 239 lines, 1172/1328.
 7. 804 B (st0a `func_8010A02C` + 3 copies): 255 lines, 1248/804.
