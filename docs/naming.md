@@ -2794,3 +2794,15 @@ The `Stg_player_in_front_box` family already has named copies on master. The st0
 | `0x800392CC` | same | func | kept: the scene camera's held step (behind the player, distance blended to 0x4B0/0x190 by pad bit 1); the camera block `D_800A3958` and its caller `func_80038894` are unnamed, so no subsystem name yet |
 
 Locals and types: `ModeMenuRec` / `ModeMenuSub` (the record and its cursor part, PS1-layout); `sel`, `pl`, `sub` are role names (`func_80062CF0` is FUNCTIONAL since m7-lastasm1 r1fix: its only matching form held the row's flag word in a temp across the `D_800987D4` store, a refused device). `D_80098700` (the key-repeat counter) keeps its name: only this function is C among its readers. `func_800392CC`: `cam` is the camera block (PS1-layout); `n` is the blend counter after the step; `D_80097D4C/50/54` keep their names (blend flag, counter, goal: only this function reads them).
+
+### m7-retry4a naming pass
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st05 0x8012B948` | kept; `rec`, `index`, `count`, `distance`, `unused` | func | MATCHING with the shared original frame slot. Sends one table-derived value to `func_8005C224`; the value purpose, table identities and calling state remain unknown, so function and globals retain their names. The existing assembly-derived fixture stays enabled. |
+
+### m7-retry4a random selector family naming pass
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| st05 `0x8010E0D8`, st08 `0x8010386C`, st0f `0x80101C4C`, st1c `0x801010C0` | `func_` kept; proposed `Stg_pick_action_delay` | func | Behaviour: selector-dependent state increments and animation/speed updates, followed by a random row value in the tail countdown. The actor and the meanings of the three rows are unknown; the subsystem-specific name remains a proposal. The other fourteen family copies are busy. Locals are `rec`, `tail`, `delay_row`, `choice`; no global or shared field is renamed without evidence. MATCHING, with the existing st0f/st1c fixtures retained. |
