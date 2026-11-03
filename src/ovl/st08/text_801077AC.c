@@ -1675,7 +1675,7 @@ void func_8010A7E4(StgRec *r, u32 arg1) {
     u8 temp_v0;
     u8 temp_v1;
 
-    *(Bytes8 *)((u8 *)r + 0xAC) = *(Bytes8 *)((u8 *)r + 0x14);
+    *(Bytes8 *)((u8 *)r + 0xAC /* PS1-layout */) = *(Bytes8 *)((u8 *)r + 0x14 /* PS1-layout */);
     r->f02 = 4;
     temp_v0 = r->f00;
     temp_v1 = (u8)r->f0C;
@@ -1690,10 +1690,10 @@ void func_8010A7E4(StgRec *r, u32 arg1) {
     r->f58 = 0;
     r->f00 = temp_v0 | 6;
     r->f56 = (s16)(((u32)temp_v1 << 9) & 0xE00);
-    func_8002F9C4((u8 *)r, (u8 *)r + 3);
-    temp_s1 = (MATRIX *)((u8 *)r + 0x8C);
+    func_8002F9C4((u8 *)r, (u8 *)r + 3 /* PS1-layout */);
+    temp_s1 = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
     r->f02 = 0x2F;
-    RotMatrixYXZ((SVECTOR *)((u8 *)r + 0x54), temp_s1);
+    RotMatrixYXZ((SVECTOR *)((u8 *)r + 0x54 /* PS1-layout */), temp_s1);
     scale.vx = 0x200;
     scale.vy = 0x200;
     scale.vz = 0x200;
