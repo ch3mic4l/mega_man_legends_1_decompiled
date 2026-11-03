@@ -101,20 +101,21 @@ void func_80100280(void) {
 void func_8001DDE4(s32 arg0);
 
 /* When f04 == 0: func_8001DDE4(0x31) and f04++. */
-void func_801002D4(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+void func_801002D4(StgRec *r) {
+    if (r->f04 == 0) {
         func_8001DDE4(0x31);
-        arg0->f04 = (u8) (arg0->f04 + 1);
+        r->f04 = (u8) (r->f04 + 1);
     }
 }
 
-void func_80100320(StgRec *arg0) {}
+/* Empty: the body does nothing. */
+void func_80100320(StgRec *r) {}
 
 /* When f04 == 0: func_8001DDE4(0x32) and f04++. */
-void func_80100328(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+void func_80100328(StgRec *r) {
+    if (r->f04 == 0) {
         func_8001DDE4(0x32);
-        arg0->f04 = (u8) (arg0->f04 + 1);
+        r->f04 = (u8) (r->f04 + 1);
     }
 }
 
@@ -402,6 +403,7 @@ void func_80100A08(StgStepHdl *h) {
     }
 }
 
+/* Empty: the body does nothing. */
 void func_80100A74(StgStepHdl *arg0) {}
 
 /* Gate on f10 == 0: the records at f24/f28/f2C: f24 gets f09 = 2, state 0 and flags 3, f28/f2C lose flag 2; then the player's flag 1 is cleared.
