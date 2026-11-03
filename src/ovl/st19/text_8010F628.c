@@ -549,10 +549,10 @@ void func_8010FC58(StgRec *r) {
 #ifdef NON_MATCHING
 extern s32 rsin(s32);
 u32 *func_8002D464(void);
-void func_8010FCD4(StgRec *arg0) {
+void func_8010FCD4(StgRec *rec) {
     u8 i;
     for (i = 0; i < 16; i++) {
-        u8 *p = (u8 *)arg0 + 0x28 + i * 2; /* PS1-layout: the counter bytes at +0x28, 2 apart */
+        u8 *p = (u8 *)rec + 0x28 + i * 2; /* PS1-layout: the counter bytes at +0x28, 2 apart */
         u32 *pkt;
         s32 c, r;
         s16 v[4];
@@ -563,11 +563,11 @@ void func_8010FCD4(StgRec *arg0) {
             *p = 0;
         }
         c = 0x40 - ((*p >> 3) << 2);
-        r = ((rsin((arg0->f0E & 0x7F) << 5) * 0x3C) >> 12) + 0x50;
+        r = ((rsin((rec->f0E & 0x7F) << 5) * 0x3C) >> 12) + 0x50;
         b = *p;
-        v[0] = arg0->f1C + ((rsin(b << 3) * (u16)r) >> 12);
-        v[2] = *(u16 *)&arg0->f20; /* PS1-layout: the low halfword */
-        v[1] = *(u16 *)((u8 *)arg0 + 0x1E) - (*p << 2); /* PS1-layout */
+        v[0] = rec->f1C + ((rsin(b << 3) * (u16)r) >> 12);
+        v[2] = *(u16 *)&rec->f20; /* PS1-layout: the low halfword */
+        v[1] = *(u16 *)((u8 *)rec + 0x1E) - (*p << 2); /* PS1-layout */
         pkt = func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
         c &= 0xFF;
         pkt[3] = 0x3D480040;
