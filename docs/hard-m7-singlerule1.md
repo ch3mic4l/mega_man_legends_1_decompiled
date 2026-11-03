@@ -48,15 +48,19 @@ FUNCTIONAL body with a device would still need the device removed before promoti
   by the row pointer. The original holds the table address in a0 from that point;
   no call intervenes before its sole use. `u8 *const` gives 6 (130), 348 B, with
   the comparison commented as required. The table remains one real flat byte
-  array; column 7 is not an inner-array overrun. Required farm run zzwm0zw7/j545
-  is still being collected; the retained MATCH is a hand candidate.
+  array; column 7 is not an inner-array overrun. Required 30-minute farm run zzwm0zw7/j545 completed on chris-box (6 cores,
+  197,772 iterations, 5,780 compile errors), base score 390, best 175. The best
+  changes the real shade table to volatile char (device); other outputs include
+  changed linking behavior, uninitialized reads and dead locals. All rejected;
+  the retained MATCH is a hand candidate. The launch used the tool default
+  --where any rather than the lane rule's --where nfs; no duplicate run was made.
 
 - st17 `St17_apply_first_hit` (was `func_8010A7E4`): **MATCHING**, 2 lines (60) to MATCH, 160 B. A named
   `u32 hit_mask` is initialized once, at its declaration inside the entry test,
   ahead of the loop; the original keeps the mask in a0 there. It is never
   reassigned. `const` stays 2 lines (160 B); the non-const comparison is commented,
-  as the named-constant ruling requires. Prior comments treated every constant
-  local as D4 and predate that exception. No repeated farm search.
+  as the named-constant ruling requires. This form satisfies that limited
+  exception; it does not authorize other parked constants. No repeated farm search.
 
 - st19 `St19_fire_muzzle` (was `func_8010601C`): **MATCHING**, 25 lines (148) to MATCH, 540 B. The complete
   duplicated `f180` arms fix the saved-register swap. A local, layout-checked
@@ -68,3 +72,29 @@ FUNCTIONAL body with a device would still need the device removed before promoti
 Variant measurements use the configured compiler and the base's fresh
 ELF address resolver; any retained change is remeasured through `tools/diff.py`
 after rebuilding its ELF. Previously searched bodies do not get another farm run.
+
+## Remaining ranked functions (singlerule1 r1)
+
+All five keep their existing FUNCTIONAL bodies and fixtures. Figures below use the
+same fresh ELF resolver as the step-0 measurements; scratch scores do not establish
+a promotion, and no scratch body is retained.
+
+| rank | overlay | function | retained lines (score) | attempts / remaining blocker |
+|---|---|---|---|---|
+| 1 | st17 | `func_8010B7A4` | 2 (20), 452 B | Index initialization before the loop and a while loop remain 2 (20); moving the second index first gives 5 (285). The point-index / effect-cursor initialization order still swaps. Existing honest-body farm searches suffice; no repeat. |
+| 2 | st14 | `func_8010CDB0` | 4 (20), 1076 B | Independent product loads, reversed product operands, consumed product-local reuse, direction-first and sum-first forms: best 4 (20); direction/sum variants give 8-68 lines, some 1084 B. The second interpolation product still occupies the wrong register. Existing protected search is not repeated. |
+| 3 | st1a | `func_80122268` | 13 (205), 480 B | The 40-byte unused local area is sp+0x10..0x37. Same-table sibling `func_80122448` has real objects at 0x10..0x27; `func_801226E4` has real objects at 0x18..0x37. Their union covers it, but no one sibling covers it all. Stopped for the ruling question below; no pad added. |
+| 4 | st1a | `func_8012C1C0` | 17 (405), 104 B | Reusing one unsigned/signed cell local for the second axis after the first is consumed gives 18 (150), 104 B. Masked versions give 20 (355), 112 B. The lower scratch score adds a differing line; existing body kept. No repeat of yugfa766. |
+| 5 | st17 | `func_80118578` | 18 (105), 212 B | Boolean-to-byte reuse after full consumption gives 18 (105), or 18 (95) at the third byte. State-byte reuse gives 21 (150). No line improvement; the readable existing byte cursor stays. No dead store or width device added, no repeat search. |
+
+The frame evidence is from the original asm of the handler table `D_80133134`:
+`func_80122448` uses a VECTOR at sp+0x10 and an SVECTOR-sized position at sp+0x20;
+`func_801226E4` uses SVECTORs at sp+0x18 and sp+0x20 and a VECTOR at sp+0x28.
+The latter is excluded and was inspected only as permitted sibling evidence.
+Other same-table handlers have no local area covering sp+0x10..0x37.
+
+Question: for st1a `func_80122268`, may the 40-byte dead area be justified by the
+union of same-table siblings `func_80122448` sp+0x10..0x27 and `func_801226E4`
+sp+0x18..0x37, or must one sibling cover the entire slot?
+
+All eight ranked rows were reached; screened-out and excluded rows were not retried.
