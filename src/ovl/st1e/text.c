@@ -130,12 +130,12 @@ extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
-/* Sets the request globals: D_800C356C = -1, D_800C356E = 0x1E, D_800C356F = arg0, D_800C3560,
+/* Sets the request globals: D_800C356C = -1, D_800C356E = 0x1E, D_800C356F = value, D_800C3560,
  * D_800C3562, D_800C3564, D_800C356A and D_800C356D = 0, D_800C3571 and D_800C3570 = 0xFF. */
-void func_8010033C(s32 arg0) {
+void func_8010033C(s32 value) {
     D_800C356C = -1;
     D_800C356E = 0x1E;
-    D_800C356F = arg0;
+    D_800C356F = value;
     D_800C3560 = 0;
     D_800C3562 = 0;
     D_800C3564 = 0;
@@ -201,46 +201,46 @@ void func_8010043C(StgRec *ctl) {
 /* When f10 is 0, the record at f2C gets f09 = 1 and state = 0, and the record at f30 gets f09 = 2
  * and state = 0. */
 void func_801004F8(StgRec *r) {
-    StgRec *temp_v1;
-    StgRec *temp_v1_2;
+    StgRec *obj2C;
+    StgRec *obj30;
 
     if (r->f10 == 0) {
-        temp_v1 = PS1_P(StgRec, r->f2C);
-        temp_v1->f09 = 1;
-        temp_v1->state = 0;
-        temp_v1_2 = PS1_P(StgRec, r->f30);
-        temp_v1_2->f09 = 2;
-        temp_v1_2->state = 0;
+        obj2C = PS1_P(StgRec, r->f2C);
+        obj2C->f09 = 1;
+        obj2C->state = 0;
+        obj30 = PS1_P(StgRec, r->f30);
+        obj30->f09 = 2;
+        obj30->state = 0;
     }
 }
 
 /* When f10 is 0, the record at f2C gets f09 = 2 and state = 0, and the record at f30 gets f09 = 0
  * and state = 0. */
 void func_80100530(StgRec *r) {
-    StgRec *temp_v1;
-    StgRec *temp_v1_2;
+    StgRec *obj2C;
+    StgRec *obj30;
 
     if (r->f10 == 0) {
-        temp_v1 = PS1_P(StgRec, r->f2C);
-        temp_v1->f09 = 2;
-        temp_v1->state = 0;
-        temp_v1_2 = PS1_P(StgRec, r->f30);
-        temp_v1_2->f09 = 0;
-        temp_v1_2->state = 0;
+        obj2C = PS1_P(StgRec, r->f2C);
+        obj2C->f09 = 2;
+        obj2C->state = 0;
+        obj30 = PS1_P(StgRec, r->f30);
+        obj30->f09 = 0;
+        obj30->state = 0;
     }
 }
 
 /* When f10 is 0, clears mask 0x02 of f00 of the record at f2C and does state++ on the record at
  * f28. */
 void func_80100568(StgRec *r) {
-    StgRec *temp_v1;
-    StgRec *temp_v1_2;
+    StgRec *obj2C;
+    StgRec *obj28;
 
     if (r->f10 == 0) {
-        temp_v1 = PS1_P(StgRec, r->f2C);
-        temp_v1->f00 &= 0xFD;
-        temp_v1_2 = PS1_P(StgRec, r->f28);
-        temp_v1_2->state += 1;
+        obj2C = PS1_P(StgRec, r->f2C);
+        obj2C->f00 &= 0xFD;
+        obj28 = PS1_P(StgRec, r->f28);
+        obj28->state += 1;
     }
 }
 
@@ -267,14 +267,14 @@ void func_801005B0(StgRec *r) {
 /* When f10 is 0, does state++ on the record at f28 and clears mask 0x02 of f00 of the record at
  * f2C. */
 void func_8010061C(StgRec *r) {
-    StgRec *temp_v1;
-    StgRec *temp_v1_2;
+    StgRec *obj28;
+    StgRec *obj2C;
 
     if (r->f10 == 0) {
-        temp_v1 = PS1_P(StgRec, r->f28);
-        temp_v1->state += 1;
-        temp_v1_2 = PS1_P(StgRec, r->f2C);
-        temp_v1_2->f00 &= 0xFD;
+        obj28 = PS1_P(StgRec, r->f28);
+        obj28->state += 1;
+        obj2C = PS1_P(StgRec, r->f2C);
+        obj2C->f00 &= 0xFD;
     }
 }
 
@@ -282,76 +282,76 @@ void func_8010061C(StgRec *r) {
  * in f00, the record at f28 gets f09 = 1 and state = 0, and the record at f30 gets f09 = 2 and
  * state = 0. At 0xBE the f28 record does state++. */
 void func_80100664(StgRec *r) {
-    StgRec *temp_a1;
-    StgRec *temp_v1;
+    StgRec *obj;
+    StgRec *obj30;
 
     if (r->f10 == 0) {
-        temp_a1 = PS1_P(StgRec, r->f2C);
-        temp_a1->f09 = 1;
-        temp_a1->state = 0;
-        temp_a1->f00 = (u8)(temp_a1->f00 | 2);
-        temp_a1 = PS1_P(StgRec, r->f28);
-        temp_a1->f09 = 1;
-        temp_a1->state = 0;
-        temp_v1 = PS1_P(StgRec, r->f30);
-        temp_v1->f09 = 2;
-        temp_v1->state = 0;
+        obj = PS1_P(StgRec, r->f2C);
+        obj->f09 = 1;
+        obj->state = 0;
+        obj->f00 = (u8)(obj->f00 | 2);
+        obj = PS1_P(StgRec, r->f28);
+        obj->f09 = 1;
+        obj->state = 0;
+        obj30 = PS1_P(StgRec, r->f30);
+        obj30->f09 = 2;
+        obj30->state = 0;
     }
     if (r->f10 == 0xBE) {
-        temp_a1 = PS1_P(StgRec, r->f28);
-        temp_a1->state = (u8)(temp_a1->state + 1);
+        obj = PS1_P(StgRec, r->f28);
+        obj->state = (u8)(obj->state + 1);
     }
 }
 
 /* When f10 is 0, the record at f28 gets f09 = 2, f1C = 0xFF8D0000, f24 = 0xFEE50000, state = 0 and
  * f56 = 0xCE4. */
 void func_801006E0(StgRec *r) {
-    StgRec *temp_v1;
+    StgRec *obj28;
 
     if (r->f10 == 0) {
-        temp_v1 = PS1_P(StgRec, r->f28);
-        temp_v1->f09 = 2;
-        temp_v1->f1C = 0xFF8D0000; /* PS1-layout: the word at 0x1C, not named in StgRec */
-        temp_v1->f24 = 0xFEE50000;
-        temp_v1->state = 0;
-        temp_v1->f56 = 0xCE4;
+        obj28 = PS1_P(StgRec, r->f28);
+        obj28->f09 = 2;
+        obj28->f1C = 0xFF8D0000; /* PS1-layout: the word at 0x1C, not named in StgRec */
+        obj28->f24 = 0xFEE50000;
+        obj28->state = 0;
+        obj28->f56 = 0xCE4;
     }
 }
 
 /* Two independent tests on f10. At 0 the record at f2C gets f09 = 1 and state = 0, and the record
  * at f30 gets f09 = 2 and state = 0. At 0x23 the f28 record does state++. */
 void func_80100720(StgRec *r) {
-    StgRec *temp_v1;
-    StgRec *temp_v1_2;
-    StgRec *temp_v1_3;
+    StgRec *obj2C;
+    StgRec *obj30;
+    StgRec *obj28;
 
     if (r->f10 == 0) {
-        temp_v1 = PS1_P(StgRec, r->f2C);
-        temp_v1->f09 = 1;
-        temp_v1->state = 0;
-        temp_v1_2 = PS1_P(StgRec, r->f30);
-        temp_v1_2->f09 = 2;
-        temp_v1_2->state = 0;
+        obj2C = PS1_P(StgRec, r->f2C);
+        obj2C->f09 = 1;
+        obj2C->state = 0;
+        obj30 = PS1_P(StgRec, r->f30);
+        obj30->f09 = 2;
+        obj30->state = 0;
     }
     if (r->f10 == 0x23) {
-        temp_v1_3 = PS1_P(StgRec, r->f28);
-        temp_v1_3->state += 1;
+        obj28 = PS1_P(StgRec, r->f28);
+        obj28->state += 1;
     }
 }
 
 /* When f10 is 0, the record at f2C gets f09 = 3 and state = 0, and the record at f30 gets f09 = 1
  * and state = 0. */
 void func_80100780(StgRec *r) {
-    StgRec *temp_v1;
-    StgRec *temp_v1_2;
+    StgRec *obj2C;
+    StgRec *obj30;
 
     if (r->f10 == 0) {
-        temp_v1 = PS1_P(StgRec, r->f2C);
-        temp_v1->f09 = 3;
-        temp_v1->state = 0;
-        temp_v1_2 = PS1_P(StgRec, r->f30);
-        temp_v1_2->f09 = 1;
-        temp_v1_2->state = 0;
+        obj2C = PS1_P(StgRec, r->f2C);
+        obj2C->f09 = 3;
+        obj2C->state = 0;
+        obj30 = PS1_P(StgRec, r->f30);
+        obj30->f09 = 1;
+        obj30->state = 0;
     }
 }
 
@@ -442,25 +442,25 @@ void func_80100998(StgRec *r) {
  * the record at f24 gets f09 = 2, f1C = 0xFC180000, f20 = 0xE8900000, its own f24 = 0xD5080000,
  * state = 0 and f56 = 0xF0A. At 0x59 the f24 record gets f09 = 0 and state = 0. */
 void func_80100A14(StgRec *r) {
-    StgRec *temp_v1;
-    StgRec *temp_v1_2;
+    StgRec *obj;
+    StgRec *obj24;
 
     if (r->f10 == 0) {
-        temp_v1 = PS1_P(StgRec, *(u32 *)&r->f44);
-        temp_v1->f56 = 0x4B0;
-        temp_v1->f1C = 0xF1DC0000; /* PS1-layout: the word at 0x1C, not named in StgRec */
-        temp_v1_2 = PS1_P(StgRec, r->f24);
-        temp_v1_2->f09 = 2;
-        temp_v1_2->f1C = 0xFC180000; /* PS1-layout: the word at 0x1C, not named in StgRec */
-        temp_v1_2->f20 = 0xE8900000;
-        temp_v1_2->f24 = 0xD5080000;
-        temp_v1_2->state = 0;
-        temp_v1_2->f56 = 0xF0A;
+        obj = PS1_P(StgRec, *(u32 *)&r->f44);
+        obj->f56 = 0x4B0;
+        obj->f1C = 0xF1DC0000; /* PS1-layout: the word at 0x1C, not named in StgRec */
+        obj24 = PS1_P(StgRec, r->f24);
+        obj24->f09 = 2;
+        obj24->f1C = 0xFC180000; /* PS1-layout: the word at 0x1C, not named in StgRec */
+        obj24->f20 = 0xE8900000;
+        obj24->f24 = 0xD5080000;
+        obj24->state = 0;
+        obj24->f56 = 0xF0A;
     }
     if (r->f10 == 0x59) {
-        temp_v1 = PS1_P(StgRec, r->f24);
-        temp_v1->f09 = 0;
-        temp_v1->state = 0;
+        obj = PS1_P(StgRec, r->f24);
+        obj->f09 = 0;
+        obj->state = 0;
     }
 }
 
@@ -508,29 +508,29 @@ void func_80100A90(TitleCtl *ctl) {
 /* When f10 is 0, the record at f2C gets f09 = 4 and state = 0, and the record at f30 gets f09 = 2
  * and state = 0. */
 void func_80100C2C(StgRec *r) {
-    StgRec *temp_v1;
-    StgRec *temp_v1_2;
+    StgRec *obj2C;
+    StgRec *obj30;
 
     if (r->f10 == 0) {
-        temp_v1 = PS1_P(StgRec, r->f2C);
-        temp_v1->f09 = 4;
-        temp_v1->state = 0;
-        temp_v1_2 = PS1_P(StgRec, r->f30);
-        temp_v1_2->f09 = 2;
-        temp_v1_2->state = 0;
+        obj2C = PS1_P(StgRec, r->f2C);
+        obj2C->f09 = 4;
+        obj2C->state = 0;
+        obj30 = PS1_P(StgRec, r->f30);
+        obj30->f09 = 2;
+        obj30->state = 0;
     }
 }
 
 /* When f10 is 0, the record at f28 gets f09 = 4, f1C = 0xFFB90000, state = 0 and f20 = 0xFF9F0000. */
 void func_80100C64(StgRec *r) {
-    StgRec *temp_v1;
+    StgRec *obj28;
 
     if (r->f10 == 0) {
-        temp_v1 = PS1_P(StgRec, r->f28);
-        temp_v1->f09 = 4;
-        temp_v1->f1C = 0xFFB90000; /* PS1-layout: the word at 0x1C, not named in StgRec */
-        temp_v1->state = 0;
-        temp_v1->f20 = 0xFF9F0000;
+        obj28 = PS1_P(StgRec, r->f28);
+        obj28->f09 = 4;
+        obj28->f1C = 0xFFB90000; /* PS1-layout: the word at 0x1C, not named in StgRec */
+        obj28->state = 0;
+        obj28->f20 = 0xFF9F0000;
     }
 }
 
@@ -616,20 +616,20 @@ INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80100D84);
  * halfwords of f158 = 0x200, f20 = 0xFEA20000, state = 0, f1C = 0, its own f24 = 0x0FA00000 and
  * f56 = 0. */
 void func_80100E60(StgRec *r) {
-    StgRec *temp_v1;
+    StgRec *obj24;
 
     if (r->f10 == 0) {
         func_8010033C(3);
-        temp_v1 = PS1_P(StgRec, r->f24);
-        temp_v1->f09 = 2;
-        temp_v1->f15C = 0x200;
-        ((u16 *)&temp_v1->f158)[1] = 0x200; /* PS1-layout: the half-word at 0x15A, the top half of f158 */
-        ((u16 *)&temp_v1->f158)[0] = 0x200; /* PS1-layout: the half-word at 0x158, the bottom half of f158 */
-        temp_v1->f20 = 0xFEA20000;
-        temp_v1->state = 0;
-        temp_v1->f1C = 0;
-        temp_v1->f24 = 0x0FA00000;
-        temp_v1->f56 = 0;
+        obj24 = PS1_P(StgRec, r->f24);
+        obj24->f09 = 2;
+        obj24->f15C = 0x200;
+        ((u16 *)&obj24->f158)[1] = 0x200; /* PS1-layout: the half-word at 0x15A, the top half of f158 */
+        ((u16 *)&obj24->f158)[0] = 0x200; /* PS1-layout: the half-word at 0x158, the bottom half of f158 */
+        obj24->f20 = 0xFEA20000;
+        obj24->state = 0;
+        obj24->f1C = 0;
+        obj24->f24 = 0x0FA00000;
+        obj24->f56 = 0;
     }
 }
 
@@ -904,30 +904,30 @@ void func_80101554(ObjHdr *h) {
  * call then runs func_80030150 and func_80032488, and calls func_8002C8CC(rec, 0x32, 0x2AB, 0)
  * when mask 0x02 of f00 is set. */
 void func_80101600(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *rec = (StgRec *)h;
 
 
-    if (arg0->f08 == 0) {
-        func_8002F9C4((u8 *)arg0, (u8 *)0);
-        arg0->f158 = 0x02000200;
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E; matching: one word store for the brightness (separate halfword stores change nine listing lines and add 4 bytes) */
-        arg0->f08 += 1;
+    if (rec->f08 == 0) {
+        func_8002F9C4((u8 *)rec, (u8 *)0);
+        rec->f158 = 0x02000200;
+        *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E; matching: one word store for the brightness (separate halfword stores change nine listing lines and add 4 bytes) */
+        rec->f08 += 1;
     }
-    if (arg0->f09 == 0) { /* matching: the state test, call and increment are repeated in each arm (hoisting the test and using one call with arg0->f09 != 0 changes 27 listing lines and shrinks the function from 236 to 208 bytes) */
-        if (arg0->state == 0) {
-            func_800322A8((u8 *)arg0, 0, 0);
-            arg0->state += 1;
+    if (rec->f09 == 0) { /* matching: the state test, call and increment are repeated in each arm (hoisting the test and using one call with arg0->f09 != 0 changes 27 listing lines and shrinks the function from 236 to 208 bytes) */
+        if (rec->state == 0) {
+            func_800322A8((u8 *)rec, 0, 0);
+            rec->state += 1;
         }
     } else {
-        if (arg0->state == 0) {
-            func_800322A8((u8 *)arg0, 1, 0);
-            arg0->state += 1;
+        if (rec->state == 0) {
+            func_800322A8((u8 *)rec, 1, 0);
+            rec->state += 1;
         }
     }
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout: the fixed-point position, three words */, (s16 *)&arg0->pos);
-    func_80032488(arg0);
-    if (arg0->f00 & 2) {
-        func_8002C8CC((u8 *)arg0, 0x32, 0x2AB, 0);
+    func_80030150((s32 *)((u8 *)rec + 0x1C) /* PS1-layout: the fixed-point position, three words */, (s16 *)&rec->pos);
+    func_80032488(rec);
+    if (rec->f00 & 2) {
+        func_8002C8CC((u8 *)rec, 0x32, 0x2AB, 0);
     }
 }
 
@@ -1081,8 +1081,8 @@ void func_80101B54(StgRec *r) {}
 
 /* Calls func_8002FEA4(rec, 0x80, 0, 0). */
 void func_80101B5C(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_8002FEA4(arg0, 0x80, 0, 0);
+    u8 *p = (u8 *)h;
+    func_8002FEA4(p, 0x80, 0, 0);
 }
 
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
