@@ -866,9 +866,9 @@ void func_801139E4(void *owner, St19Rec14 *sub, s32 idx) {
 
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
-/* Steps two halfword streams of the record arg1. Stream A is at f0C with index f04, stream B at f10 with index f0A. For each: when the entry after the current one is not 0x3FFF, the index goes back to 0 if that entry is 0x7FFF, else index++. The current entry is stored in f00 (A) or f06 (B); when it differs from the last value (f02 or f08), func_8002D320(arg0->f88, 0x10000F for A, 0x120011 for B, func_8002D404(value, 0x33, 0x37, 5)) is called. The last value (f02 or f08) is then updated. */
-void func_80113A2C(void *arg0, void *arg1) {
-    StgTabRec *t = (StgTabRec *)arg1;
+/* Steps two halfword streams of the record tab. Stream A is at f0C with index f04, stream B at f10 with index f0A. For each: when the entry after the current one is not 0x3FFF, the index goes back to 0 if that entry is 0x7FFF, else index++. The current entry is stored in f00 (A) or f06 (B); when it differs from the last value (f02 or f08), func_8002D320(rec->f88, 0x10000F for A, 0x120011 for B, func_8002D404(value, 0x33, 0x37, 5)) is called. The last value (f02 or f08) is then updated. */
+void func_80113A2C(void *rec, void *tab) {
+    StgTabRec *t = (StgTabRec *)tab;
     u16 val;
 
     if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) != 0x3FFF) {
@@ -881,7 +881,7 @@ void func_80113A2C(void *arg0, void *arg1) {
     val = *(u16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2);
     t->f00 = val;
     if ((s16)val != t->f02) {
-        func_8002D320(((StgRec *)arg0)->f88, 0x10000F, func_8002D404((s16)val, 0x33, 0x37, 5));
+        func_8002D320(((StgRec *)rec)->f88, 0x10000F, func_8002D404((s16)val, 0x33, 0x37, 5));
     }
     t->f02 = (s16)t->f00;
 
@@ -895,7 +895,7 @@ void func_80113A2C(void *arg0, void *arg1) {
     val = *(u16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2);
     t->f06 = val;
     if ((s16)val != t->f08) {
-        func_8002D320(((StgRec *)arg0)->f88, 0x120011, func_8002D404((s16)val, 0x33, 0x37, 5));
+        func_8002D320(((StgRec *)rec)->f88, 0x120011, func_8002D404((s16)val, 0x33, 0x37, 5));
     }
     t->f08 = (s16)t->f06;
 }
@@ -965,10 +965,10 @@ void func_80113CEC(StgRec *h) {
 /* Switch on state (byte +0x0A). 0: halfwords +0x14 = -0x1E, +0x16 = -1, +0x18 = 0x122, +0x56 = -0x3C0; func_800322A8(rec, 4, 0); state++; falls into 1: func_80032488(rec). */
 void func_80113D78(StgRec *h) {
     u8 *p = (u8 *)h;
-    u8 temp_v1;
+    u8 st;
 
-    temp_v1 = p[0x0A];
-    switch (temp_v1) {                              /* irregular */
+    st = p[0x0A];
+    switch (st) {                              /* irregular */
     case 0:
         *(s16 *)(p + 0x14) = -0x1E;
         *(s16 *)(p + 0x16) = -1;
@@ -986,10 +986,10 @@ void func_80113D78(StgRec *h) {
 /* Switch on state (byte +0x0A). 0: halfwords +0x14 = -0x1E, +0x16 = -1, +0x18 = 0x122, +0x56 = 0x400; func_800322A8(rec, 5, 0); state++; falls into 1: func_80032488(rec). */
 void func_80113E04(StgRec *h) {
     u8 *p = (u8 *)h;
-    u8 temp_v1;
+    u8 st;
 
-    temp_v1 = p[0x0A];
-    switch (temp_v1) {                              /* irregular */
+    st = p[0x0A];
+    switch (st) {                              /* irregular */
     case 0:
         *(s16 *)(p + 0x14) = -0x1E;
         *(s16 *)(p + 0x16) = -1;
