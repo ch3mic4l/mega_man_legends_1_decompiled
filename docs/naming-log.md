@@ -14,3 +14,7 @@ section records the names one task or review round gave, kept or proposed. New s
 Locals: `rec` (the `StgRec`), `i` (the f180 entry, counting down), `bright` (the fill brightness 0x4210, the 11-01 named-constant local). The old `St15InitControl` view is gone; the function now uses the `StgRec` fields.
 
 `func_80100AE8` locals: `r` (the `StgRec`), `i` (the entry, counting down), `bright` (the 11-01 named-constant local). The cursors `D_801078C4`/`D_801078C8` keep their names: what their tables schedule is not identified.
+
+## m7-retry10c r1
+
+`func_80067B7C` (main, MATCHING): name kept. It turns the 30 Hz frame counter `D_800C1B24` into h:mm:ss and writes six digit glyphs from `D_8008D028` to `D_80097FF4..FB`. Locals: `sec`, `min`, `hr`, and `d` (the current digit, reused for each lookup). The proposal `Save_timer_write_clock` is dropped: nothing proves the clock text belongs to the save screen (the only caller is an st15 stage step). The globals keep their address names.

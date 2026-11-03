@@ -1629,8 +1629,10 @@ void func_800679B8(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_800679B8);
 #endif
 
-/* Save_timer_write_clock (proposed). Reads the saved 30 Hz frame counter and digit glyph table.
- * Writes six glyphs for hours, minutes and seconds into the save display. */
+/* Turns the 30 Hz frame counter D_800C1B24 (Game_work + 0x14) into h:mm:ss and
+ * writes six digit glyphs from D_8008D028 into the clock text at D_80097FF4..FB
+ * (hours wrap at 100). `d` is the current digit. Called from an st15 stage step.
+ * Name kept: what the clock text belongs to is not proven. */
 extern u8 D_80097FF4[], D_80097FF5[], D_80097FF7[], D_80097FF8[], D_80097FFA[], D_80097FFB[];
 void func_80067B7C(void) {
     u32 sec, min, hr, d;
