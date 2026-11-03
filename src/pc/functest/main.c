@@ -461,7 +461,7 @@ static const struct {
     {"st1d_func_80102864", functest_st1d_func_80102864},
     {"st1a_func_8012C1C0", functest_st1a_func_8012C1C0},
     {"st1a_func_8011FFAC", functest_st1a_func_8011FFAC},
-    {"st19_func_8010601C", functest_st19_func_8010601C},
+    {"st19_St19_fire_muzzle", functest_st19_St19_fire_muzzle},
     {"st14_Stg_test_flag529_scene_zero", functest_st14_Stg_test_flag529_scene_zero},
     {"st1e_func_80100D84", functest_st1e_func_80100D84},
     {"st1e_func_80102FD8", functest_st1e_func_80102FD8},

@@ -2745,3 +2745,9 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | shl_03 `0x800D8A7C` | `Shl03_update_shot` | func | behaviour: advances shot motion/history, collision and trail; contact or age limit frees it. MATCHING; globals and shared record fields retain offset names because their full roles cross this lane. |
 | shl_04 `0x800D8894` | `Shl04_update_follow` | func | behaviour: follows the near-object position, handles contact, rotates/re-registers while active and frees when its gates fail. MATCHING; shared fields retain offset names. |
 | shl_06 `0x800D8A6C` | `Shl06_update_shot` | func | behaviour: advances shot motion/history, collision and six glow sizes; contact or age limit frees it. MATCHING; the size table and shared fields retain offset names because their other users lie beyond this function. |
+
+### m7-singlerule1 r1: st19 muzzle shot
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| st19 `0x8010601C` | `St19_fire_muzzle` | func, MATCHING; locals | Behaviour: a positive selected shot count fires from actor point 4 or 7, starts piece motion toward the player, spawns a kind-3 effect, and advances the selector. Parameters/locals are `actor`, `shot_work`, `player`, `piece`, `effect_origin`, `effect`, `muzzle_index`, `remaining`. The actor's identity and the other uses of its shared fields are unknown; shared globals/fields retain their names. |

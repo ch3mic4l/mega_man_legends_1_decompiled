@@ -43,7 +43,7 @@ FUNCTIONAL body with a device would still need the device removed before promoti
 
 ## Retry results
 
-- st19 `func_8010601C`: **MATCHING**, 25 lines (148) to MATCH, 540 B. The complete
+- st19 `St19_fire_muzzle` (was `func_8010601C`): **MATCHING**, 25 lines (148) to MATCH, 540 B. The complete
   duplicated `f180` arms fix the saved-register swap. A local, layout-checked
   movement view supplies real arrays to `func_8002FFC4`, which indexes 3 elements.
   `make check` and the fully linked diff pass. The scratch FUNCTIONAL comparison
