@@ -956,7 +956,7 @@ void Stg_anim_start(StgRec *obj) {
 /* Increments f0D; once f0C is below the signed f0D, a non-zero func_80112A64(rec) calls func_800319F4(rec). Then Stg_anim_palette_step(rec). */
 void func_80112808(StgRec *arg0) {
     arg0->f0D++;
-    if (arg0->f0C < (s8)arg0->f0D) {
+    if (arg0->f0C < arg0->f0D) {
         if (func_80112A64((StgAnim *)arg0)) {
             func_800319F4((u8 *)arg0);
         }
@@ -982,7 +982,7 @@ void Stg_anim_palette_step(StgAnim *anim) {
     if (blend != 0) {
         s32 i;
         for (i = 0; i < word_count; i++) {
-            s32 ticks = anim->ticks_shown;
+            s32 ticks = anim->ticks_shown; /* NEEDED: read again below; ticks_shown cached in one local of its own type is 39 differing lines, 500 -> 496 B (formlint) */
             s32 prev_color = PS1_P(u16, anim->prev_image)[i];
             s32 next_color = PS1_P(u16, anim->cur_image)[i];
             s32 red = prev_color & 0x1F;
