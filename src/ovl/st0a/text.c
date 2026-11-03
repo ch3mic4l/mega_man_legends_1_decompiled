@@ -1623,56 +1623,56 @@ void func_80102DA8(ObjHdr *h) {
 
 /* State f08 0 sets f00 mask 2, calls func_8002F9C4, sets f158 0x02000200, the word at +0x15C 0x200, f15E 0x4210, fAC 0x19, f78 0, fAD 0xFF and adds 1 to f08; f08 1 sets fAD 0xFF
  * and adds 1 to f08 when arg1[9] is 5. Every call ends with func_8002C8CC(rec, 0x28, 0x200, 0). */
-void func_80102E8C(StgRec *arg0, u8 *arg1, s16 *arg2) {
-    s32 state = arg0->f08; /* signed: the original's slti; a u8 makes it sltiu */
+void func_80102E8C(StgRec *r, u8 *arg1, s16 *arg2) {
+    s32 state = r->f08; /* signed: the original's slti; a u8 makes it sltiu */
 
     /* The compare chain (!= 1, < 2, == 0) is written out: a switch on f08 compiles to a different dispatch (10 lines off), and
      * f08++ stays in both arms (a shared increment changes the tail). */
     if (state != 1) {
         if (state < 2) {
             if (state == 0) {
-                arg0->f00 |= 2;
-                func_8002F9C4((u8 *)arg0, 0);
-                arg0->f158 = 0x02000200;
-                *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
-                arg0->f15E = 0x4210;
-                arg0->fAC = 0x19;
-                arg0->f78 = 0;
-                arg0->fAD = 0xFF;
-                arg0->f08++;
+                r->f00 |= 2;
+                func_8002F9C4((u8 *)r, 0);
+                r->f158 = 0x02000200;
+                *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout */
+                r->f15E = 0x4210;
+                r->fAC = 0x19;
+                r->f78 = 0;
+                r->fAD = 0xFF;
+                r->f08++;
             }
         }
     } else {
-        arg0->fAD = 0xFF;
+        r->fAD = 0xFF;
         if (arg1[9] == 5) { /* PS1-layout */
-            arg0->f08++;
+            r->f08++;
         }
     }
-    func_8002C8CC((u8 *)arg0, 0x28, 0x200, 0);
+    func_8002C8CC((u8 *)r, 0x28, 0x200, 0);
 }
 
 /* State f08 0 sets f00 mask 2, calls func_8002F9C4, sets f158 0x02000200, the word at +0x15C 0x200, f15E 0x4210, fAC 9, f78 0, fAD 0xFF and adds 1 to f08; f08 1 calls func_8002FEA4(rec, 0x80, 0, 0)
  * when arg1[9] is 5. Every call ends with func_8002C8CC(rec, 0x28, 0x200, 0). */
-void func_80102F58(StgRec *arg0, u8 *arg1, s16 *arg2) {
-    switch (arg0->f08) {
+void func_80102F58(StgRec *r, u8 *arg1, s16 *arg2) {
+    switch (r->f08) {
     case 0:
-        arg0->f00 |= 2;
-        func_8002F9C4((u8 *)arg0, 0);
-        arg0->f158 = 0x02000200;
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
-        arg0->f15E = 0x4210;
-        arg0->fAC = 9;
-        arg0->f78 = 0;
-        arg0->fAD = 0xFF;
-        arg0->f08++;
+        r->f00 |= 2;
+        func_8002F9C4((u8 *)r, 0);
+        r->f158 = 0x02000200;
+        *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout */
+        r->f15E = 0x4210;
+        r->fAC = 9;
+        r->f78 = 0;
+        r->fAD = 0xFF;
+        r->f08++;
         break;
     case 1:
         if (((u8 *)arg1)[9] == 5) {
-            func_8002FEA4((u8 *)arg0, 0x80, 0, 0);
+            func_8002FEA4((u8 *)r, 0x80, 0, 0);
         }
         break;
     }
-    func_8002C8CC((u8 *)arg0, 0x28, 0x200, 0);
+    func_8002C8CC((u8 *)r, 0x28, 0x200, 0);
 }
 
 extern u32 D_80115948[];
@@ -1682,33 +1682,33 @@ extern u32 D_80115948[];
 typedef void StgFn3(StgRec *, u8 *, s16 *);
 
 /* Calls the function that D_80115948 holds at f08 with (rec, arg1, arg2), then func_8002C8CC(rec, 0x28, 0x200, 0) when arg2[1] is not 0. */
-void func_80103028(StgRec *arg0, u8 *arg1, s16 *arg2) {
-    PS1_FN(StgFn3, D_80115948[arg0->f08])(arg0, arg1, arg2);
+void func_80103028(StgRec *r, u8 *arg1, s16 *arg2) {
+    PS1_FN(StgFn3, D_80115948[r->f08])(r, arg1, arg2);
     if (arg2[1] != 0) {
-        func_8002C8CC((u8 *)arg0, 0x28, 0x200, 0);
+        func_8002C8CC((u8 *)r, 0x28, 0x200, 0);
     }
 }
 
 /* On f09 0 sets f00 mask 2, calls func_8002F9C4, sets f158 0x02000200, the word at +0x15C 0x200, f15E 0x4210, fAC 0x10, f78 0, fAD 0xFF and arg2[1] 0, and adds 1 to f09; on f09 1, when arg1[6] is 4,
  * clears f09 and adds 1 to f08. */
-void func_80103098(StgRec *arg0, u8 *arg1, s16 *arg2) {
-    switch (arg0->f09) {
+void func_80103098(StgRec *r, u8 *arg1, s16 *arg2) {
+    switch (r->f09) {
     case 0:
-        arg0->f00 |= 2;
-        func_8002F9C4((u8 *)arg0, 0);
-        arg0->f158 = 0x02000200;
-        *(u32 *)&arg0->f15C = 0x200; /* PS1-layout */
-        arg0->f15E = 0x4210;
-        arg0->fAC = 0x10;
-        arg0->f78 = 0;
-        arg0->fAD = 0xFF;
+        r->f00 |= 2;
+        func_8002F9C4((u8 *)r, 0);
+        r->f158 = 0x02000200;
+        *(u32 *)&r->f15C = 0x200; /* PS1-layout */
+        r->f15E = 0x4210;
+        r->fAC = 0x10;
+        r->f78 = 0;
+        r->fAD = 0xFF;
         arg2[1] = 0;
-        arg0->f09++;
+        r->f09++;
         break;
     case 1:
         if (arg1[6] == 4) {
-            arg0->f09 = 0;
-            arg0->f08++;
+            r->f09 = 0;
+            r->f08++;
         }
         break;
     }
