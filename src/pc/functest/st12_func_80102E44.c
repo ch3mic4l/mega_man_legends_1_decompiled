@@ -23,7 +23,7 @@ void functest_st12_func_80102E44(void) {
     static const s16 dims[]={32,0,-20};
     u8 oldrec[sizeof(StgRec)], oldtable[0x50], oldspeed[0x100];
     StgRec expected;
-    unsigned k,act,flags,box,calm,i, killed=0;
+    unsigned k,act,flags,box,calm,i, cases=0, killed=0;
     memcpy(oldrec,ps1ram+REC,sizeof(oldrec)); memcpy(oldtable,ps1ram+TABLE,sizeof(oldtable)); memcpy(oldspeed,ps1ram+SPEED,sizeof(oldspeed));
     ft_gen_hook=hook;
     for(k=0;k<4;k++) for(act=0;act<5;act++) for(flags=0;flags<2;flags++) for(box=0;box<3;box++) for(calm=0;calm<2;calm++) {
@@ -43,9 +43,10 @@ void functest_st12_func_80102E44(void) {
         else if(action==2) { if(within) {e->f44=0x73; e->fAC=2;} else action=255; }
         else { nd++; e->f64=7; e->fAC=k==2?0:1; e->f366=1; }
         e->f350=(nd==1?0x56:0xAB); nd++; if(action!=255) e->state+=action+1;
+        cases++;
         if (e->f350 != ps1ram[TABLE+0x40+3]) killed++;
         draws=0; st12__func_80102E44(r); FT_CHECK(draws==nd); FT_CHECK(memcmp(r,&expected,sizeof(expected))==0);
     }
-    FT_CHECK(killed==480);
+    FT_CHECK(cases==240 && killed==cases);
     ft_gen_hook=NULL; memcpy(ps1ram+REC,oldrec,sizeof(oldrec)); memcpy(ps1ram+TABLE,oldtable,sizeof(oldtable)); memcpy(ps1ram+SPEED,oldspeed,sizeof(oldspeed));
 }
