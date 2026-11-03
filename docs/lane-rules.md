@@ -137,6 +137,11 @@ when a function your lane's own range changed conflicts with master, and name th
       go MATCHING; st1a `func_8010693C` / `func_80105DD8` may follow. st16 `func_80100A7C` still needs D7 and stays FUNCTIONAL.
     - Refused: the F354 early pointer (`u32 *extra = &table[D_800C1B61[0]];` taken before the 0x48 store, read at the 0x50 store). It
       is the early-address device; st17 / st1d `Stg_entry_setup` go FUNCTIONAL like st0a / st11, and devicelint learns the pattern.
+  - User 2026-11-03 (retry9a question; the orchestrator's recommendation, user-approved):
+    - Allowed: a plain memory load the asm makes before an opaque call stays before it in C (`source_address = record->f24;` before
+      `func_80031618()`), even when the value is used once after the call: no compiler moves a load across an opaque call, so the order
+      is the asm's own. Loads only: early address arithmetic held across a call stays the D7 / F354 device. st1a `func_80103CB8` goes
+      MATCHING.
   - A rename resolves the formlint findings it exposes in its callers. If that reaches another lane's files, the name stays a proposal in
     `docs/naming.md`.
 - **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. The fixture exercises
