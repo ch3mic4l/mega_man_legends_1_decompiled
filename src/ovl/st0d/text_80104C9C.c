@@ -2559,25 +2559,23 @@ void func_80109324(StgPos *entry, s32 color) {
 
 extern u8 D_8010E4C0[];
 
-/* Takes a primitive from func_8002D464() and fills it from the spark: an index D_8010E4C0[life
- * >> 2] gives the texture words (OR 0x3D480000 and 0x4E0000), the color is arg1 - step *
- * 0x10101, the position comes from fA, fC and fE, (u16)f8 is stored as a word and a constant 8
- * is stored. */
-void func_801093C8(StgPos *rec, s32 arg1) {
-    StgSpark *arg0 = (StgSpark *)rec; /* the table passes the spark as a StgPos pointer */
+/* Like func_80109324 above, but words 3, 5, 7 and 9 carry a texture base from D_8010E4C0[life >> 2]
+ * (base + 0x1F in words 5 and 9) in their low byte. */
+void func_801093C8(StgPos *entry, s32 color) {
+    StgSpark *spark = (StgSpark *)entry; /* the table passes the spark entry */
     u32 base;
     u32 *packet;
 
-    base = D_8010E4C0[arg0->life >> 2];
+    base = D_8010E4C0[spark->life >> 2];
     packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    packet[1] = arg1 - arg0->step * 0x10101;
-    packet[2] = (u16)arg0->fA | ((u32)(s32)arg0->fC << 16);
-    packet[4] = arg0->fE;
+    packet[1] = color - spark->step * 0x10101;
+    packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 16);
+    packet[4] = spark->fE;
     packet[3] = base | 0x3D480000;
     packet[5] = (base + 0x1F) | 0x4E0000;
     packet[7] = base | 0x1F00;
     packet[9] = (base + 0x1F) | 0x1F00;
-    packet[6] = (u16)arg0->f8; /* zero-extended: the plain s16 read would sign-extend */
+    packet[6] = (u16)spark->f8; /* zero-extended: the plain s16 read would sign-extend */
     packet[8] = 8;
 }
 
