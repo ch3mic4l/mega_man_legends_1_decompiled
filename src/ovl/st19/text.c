@@ -3480,37 +3480,37 @@ extern u8 D_80117B84[];
 extern u8 D_80117B86[];
 s32 func_80042208(void);
 
-void func_8010720C(StgRec *arg0) {
+void func_8010720C(StgRec *r) {
     StgFx *fx;
     u8 slot;
 
-    if (arg0->fA7 == -1) {
-        if (*(u8 *)&arg0->f36A == 0) {
-            func_8001A050(0x1B5, &arg0->pos);
-            *(u8 *)&arg0->f36A = 1;
+    if (r->fA7 == -1) {
+        if (*(u8 *)&r->f36A == 0) {
+            func_8001A050(0x1B5, &r->pos);
+            *(u8 *)&r->f36A = 1;
         }
-        if (arg0->f35E != 0) {
-            if ((arg0->f35E & 3) == 0) {
-                slot = D_80117B84[(*(u8 *)&arg0->f360 & 7) * 10];
-                *(Bytes8 *)((u8 *)arg0 + 0x30C) /* PS1-layout */ = *(Bytes8 *)&D_80117B86[(*(u8 *)&arg0->f360 & 7) * 10];
+        if (r->f35E != 0) {
+            if ((r->f35E & 3) == 0) {
+                slot = D_80117B84[(*(u8 *)&r->f360 & 7) * 10];
+                *(Bytes8 *)((u8 *)r + 0x30C) /* PS1-layout */ = *(Bytes8 *)&D_80117B86[(*(u8 *)&r->f360 & 7) * 10];
                 fx = (StgFx *)func_80031618();
                 if (fx != NULL) {
                     fx->kind = 5;
                     fx->f2 = 0x80;
                     fx->f3 = 0x40;
-                    fx->f0D = arg0->f360 & 3;
-                    fx->f38.x = arg0->f180[slot].vx + arg0->f30C;
-                    fx->f38.y = arg0->f180[slot].vy + arg0->f30E;
-                    fx->f38.z = arg0->f180[slot].vz + arg0->f310;
+                    fx->f0D = r->f360 & 3;
+                    fx->f38.x = r->f180[slot].vx + r->f30C;
+                    fx->f38.y = r->f180[slot].vy + r->f30E;
+                    fx->f38.z = r->f180[slot].vz + r->f310;
                 }
             }
-            arg0->f35E--;
+            r->f35E--;
         } else if (func_80042208() != 0) {
             func_8001DA8C(0x52);
-            func_8001A050(0xA4, &arg0->pos);
-            arg0->f09++;
+            func_8001A050(0xA4, &r->pos);
+            r->f09++;
         } else {
-            arg0->f35E = 0x78;
+            r->f35E = 0x78;
         }
     }
 }
