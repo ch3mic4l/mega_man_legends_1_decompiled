@@ -389,6 +389,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane3 | m7-stagebig2 r1: the seven not-reached stagebig1 families (772 B `func_801125F8`, 1216 B `func_80111810`, 764 B `func_80110D60`, 864 B `func_8010DF54`, 932 B `func_8011A09C`, 1328 B `func_801099DC`, 804 B `func_8010A02C`; members in `docs/hard-m7-stagebig1.md`) | done (m7-stagebig2 r1): 1328 B `func_801099DC` and 804 B `func_8010A02C` MATCHING (x4 each, + naming passes); closer FUNCTIONAL: 1216 B (129 -> 105 lines), 764 B (175 -> 110), 864 B (175 -> 94), 932 B (185 -> 151); 772 B unchanged (75; dead-SVECTOR form is a ruling question); figures in the hard doc |
 | lane4 | m7-leftover2 r1: the ten assigned unfamilied shl_03/04/05/06/0d and support leftovers under the 11-01/11-02 rulings | three MATCHING with separate naming passes: Shl03_update_shot, Shl04_update_follow, Shl06_update_shot; seven remain FUNCTIONAL with measured retry rows in `docs/hard-m7-leftover1.md`; existing fixtures retained; final exact-SHA farm results belong to the lane report |
 | lane4 | m7-stagesingle2 r5: assigned open singles in st0a/st0b/st12 under the 11-01/11-02 rulings | retry complete: no new MATCHING; four device bodies retained FUNCTIONAL (plain forms 10/10/13/23 lines), five r1 matches verified, st12 frame-gap ruling retained; figures in `docs/hard-m7-stagesingle2.md`; exact-SHA final tests in the lane report |
+| lane3 | m7-retry1a r1: logo naming pass + st1a/st1d FUNCTIONAL retries (files lane4 changes skipped) | in progress |
 
 ## Coordination point: `game_80037534.c`
 
