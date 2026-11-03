@@ -396,7 +396,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | swfix | m7-names9 r1: comments, local names and certain names in st06/st08/st09/st0a | in progress |
 | lane6 | m7-names10 r1: comments, local names and certain names in st13/st0c/st0d/st0e | in progress |
 | lane4 | m7-retry7a r1: own-only stage FUNCTIONAL retries under the 11-01/11-02 rulings | retry complete: four MATCHING with separate naming passes (st06 Stg_linked_slot_create and all three Stg_stage_slots_create copies); 72 primary baselines and one new field-order miss recorded in `docs/hard-m7-retry7a.md`; exact-SHA final farm verdict belongs to the lane report |
-| lane4 | m7-retry7b r1: remaining retry7a pool and five smaller stage files under the 11-01/11-03 rulings | in progress: two free shot-initializer copies promoted; exact-SHA final checks pending |
+| lane4 | m7-retry7b r1: remaining retry7a pool and five smaller stage files under the 11-01/11-03 rulings | retries complete: two MATCHING shot-initializer promotions (st0a/st11), defined arithmetic ported to the two existing free matches (st05/st10), and separate naming passes; 16 fresh baselines, 69 primary leftovers screened without replaying logged forms; st17 port restored after lane3 ownership appeared; figures in `docs/hard-m7-retry7b.md`; exact-SHA final farm results belong to the lane report |
 
 ## Coordination point: `game_80037534.c`
 
