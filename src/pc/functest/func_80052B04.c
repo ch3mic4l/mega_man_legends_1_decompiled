@@ -1,3 +1,4 @@
+#include "ovl/stgrec.h"
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, scratchpad offsets, halfword values and expected stores derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `func_80052B04` (src/main/game_800485E4.c, include/actorhit.h): the push-out of the contact test func_80051F08. The expectation comes from the
  * original asm, read instruction by instruction (func_80052B04.s of the matching build's split); S is the scratchpad, o the object record, v1 / cur / sav the three vectors of the caller:
@@ -456,10 +457,10 @@ static s32 model(const Case *cs) {
         }
     }
     if (flaw != F_NO_30150_E0) {
-        func_80030150(a1save, (s16 *)(g_scratch + 0xE0));
+        func_80030150(a1save, ((StgPosArr *)(g_scratch + 0xE0))->values);
     }
-    func_80030150(s0v, (s16 *)(g_scratch + (flaw == F_30150_CSWAP ? 0xC0 : 0xC8)));
-    func_80030150(fp, (s16 *)(g_scratch + (flaw == F_30150_CSWAP ? 0xC8 : 0xC0)));
+    func_80030150(s0v, ((StgPosArr *)(g_scratch + (flaw == F_30150_CSWAP ? 0xC0 : 0xC8)))->values);
+    func_80030150(fp, ((StgPosArr *)(g_scratch + (flaw == F_30150_CSWAP ? 0xC8 : 0xC0)))->values);
     memcpy(loc, g_scratch + (flaw == F_ORG_C8 ? 0xC8 : 0xC0), 8);
     sp16w(0x100, 0);
     sp16w(0x102, 0);

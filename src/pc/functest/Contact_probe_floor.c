@@ -1,3 +1,4 @@
+#include "ovl/stgrec.h"
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, scratchpad offsets, halfword values and expected stores derived by hand from the asm. */
 /* Equivalence test of `Contact_probe_floor` (MATCHING since m7-swfix20; src/main/game_800485E4.c, include/actorhit.h): the ground probe of the contact test func_80051F08. The expectation comes
  * from the original asm, read instruction by instruction (Contact_probe_floor.s of the matching build's split); S is the scratchpad, AC the three words D_80098AC0.. (RAM 0x98AC0):
@@ -409,13 +410,13 @@ static s32 model(const Case *cs) {
             func_800301A8(&mm, (VECTOR *)(ps1ram + AC), (VECTOR *)vecarr);
         }
         if (flaw != F_NO_30150_A) {
-            func_80030150((s32 *)(ps1ram + AC), (s16 *)(g_scratch + 0xC0));
+            func_80030150(((StgPos32Arr *)(ps1ram + AC))->values, ((StgPosArr *)(g_scratch + 0xC0))->values);
         }
     } else {
         memcpy(g_scratch + 0xC0, ps1ram + t + (flaw == F_COPY_OFF ? 0x1C : 0x14), 8);
     }
     if (flaw != F_NO_30150_B) {
-        func_80030150(vecarr, (s16 *)(g_scratch + 0xE0));
+        func_80030150(vecarr, ((StgPosArr *)(g_scratch + 0xE0))->values);
     }
     ent = rd32(rd32(o + 0x88) & MASK) & MASK;
     if (rd32(ent + 8) != 0) {

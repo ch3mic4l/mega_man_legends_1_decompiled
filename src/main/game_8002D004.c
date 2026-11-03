@@ -1,4 +1,5 @@
 #include "common.h"
+#include "ovl/stgrec.h"
 #include "ps1ptr.h"
 #include "vararg.h"
 #include "debugtext.h"
@@ -1573,7 +1574,7 @@ void func_8002FEA4(u8 *arg0, s32 arg1, s32 arg2, s32 arg3) {
     *(s32 *)(arg0 + 0x1C) += off[0];
     *(s32 *)(arg0 + 0x20) += off[1];
     *(s32 *)(arg0 + 0x24) += off[2];
-    func_80030150((s32 *)(arg0 + 0x1C), (s16 *)(arg0 + 0x14));
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
 }
 
 /* The player's step of a scripted move (the stage objects' cut-scene handlers call it with 0x50 or 0x200 and two zeros): like func_8002FEA4, but on the player's saved position. The offset (forward, up,
@@ -1586,7 +1587,7 @@ void func_8002FF34(PL_WORK *pl, s32 forward, s32 up, s32 side) {
     pl->savedFix.x += off[0];
     pl->savedFix.y += off[1];
     pl->savedFix.z += off[2];
-    func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos); /* PS1-layout: word and halfword views over the whole saved records (the callee reads/writes three of each) */
+    func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values); /* PS1-layout: word and halfword views over the whole saved records (the callee reads/writes three of each) */
 }
 
 /* Moves the fixed-point position (three words at fix) by the offset (a, b, c) turned by the angle ang (Offset_rotate_y) and refreshes the

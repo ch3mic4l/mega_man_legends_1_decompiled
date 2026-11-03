@@ -1,4 +1,5 @@
 #include "common.h"
+#include "ovl/stgrec.h"
 #include "nearobj.h"
 #include "gamehelpers.h"
 #include "stgmove.h"
@@ -1558,7 +1559,7 @@ void func_8003E4A8(u8 *rec) {
         if (cmd != 0) {
             func_80042528((struct PosSrc *)rec, (struct PosDst *)cmd, 0);
         }
-        func_80030150((s32 *)(rec + 0x1C) /* PS1-layout */, (s16 *)(rec + 0x14)); /* PS1-layout */
+        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
         func_80041DDC(rec, 0x12, 0, 0);
         *(s16 *)(rec + 0x48) = 0; /* PS1-layout */
         *(s16 *)(rec + 0x46) = 0; /* PS1-layout */
