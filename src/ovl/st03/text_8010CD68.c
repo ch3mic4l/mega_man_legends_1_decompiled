@@ -375,8 +375,8 @@ s32 func_8001A050(s32, StgPos *);
 
 /* When fA4 is 7 or 0x17: func_8001A050(0x10C, &pos). */
 void func_8010D0B4(StgRec *rec) {
-    u8 temp_v1 = rec->fA4;
-    if (temp_v1 == 7 || temp_v1 == 0x17) {
+    u8 fa4 = rec->fA4;
+    if (fa4 == 7 || fa4 == 0x17) {
         func_8001A050(0x10C, &rec->pos);
     }
 }
