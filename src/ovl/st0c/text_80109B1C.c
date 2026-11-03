@@ -329,12 +329,13 @@ void Stg_facing_check(StgRec *obj) {
  * 2: when D_800987B0[0] is 0, state = 1. */
 void func_8010A4B4(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 temp_a0 = rec->state;
+    u32 temp_a0 = rec->state;
+    /* matching form: the `& 0xFF` mask (without it: 10 differing lines, 188 -> 184 B) */
     s32 temp_v1 = temp_a0 & 0xFF;
 
     switch (temp_v1) {
     case 0:
-        rec->state = (u8)(temp_a0 + 1);
+        rec->state = temp_a0 + 1;
         *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
         *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
         /* fallthrough */
@@ -597,6 +598,7 @@ void func_8010AE10(StgRec *rec) {
     if (!(a->f0B & 0xF)) {
         n = (StgFx *)func_80031618();
         n->kind = 3;
+        /* matching form: `a->f0C` read twice (cached in a local: 7 differing lines, 292 -> 284 B) */
         n->f2 = a->f0C;
         n->f3 = a->f3;
         n->f0C = a->f0C;
@@ -635,6 +637,7 @@ void func_8010AF34(StgRec *rec) {
     case 0:
         if (fx->f0B < 0x3F) {
             if (fx->f0B < 0x21) {
+                /* matching form: `fx->f0E` read 3 times (cached in a local: 13 differing lines, 212 -> 200 B) */
                 fx->f18 -= D_8010D7E8[(s8)fx->f0E] * 4;
             }
         } else {
@@ -832,6 +835,7 @@ void func_8010B500(StgRec *arg0) {}
 /* f38.x += 2 and f38.y -= 1; when f38.y is then -100, f09++. */
 void func_8010B508(StgRec *rec) {
     u16 x = rec->f38.x + 2;
+    /* matching form: s16 `y` (as s32: 6 differing lines, 68 -> 56 B) */
     s16 y = rec->f38.y - 1;
 
     rec->f38.y = y;
@@ -846,12 +850,13 @@ void func_8010B54C(StgRec *arg0) {}
 /* f38.x -= 2 and f38.y += 1; when f38.y is then 0, f09 = 0. */
 void func_8010B554(StgRec *rec) {
     u16 x = rec->f38.x;
+    /* matching form: s16 `y` (as s32: 2 differing lines, same size) */
     s16 y;
 
     rec->f38.x = x - 2;
     y = rec->f38.y + 1;
     rec->f38.y = y;
-    if ((u16) y == 0) {
+    if (y == 0) {
         rec->f09 = 0;
     }
 }
@@ -881,8 +886,8 @@ void func_8010B608(StgRec *arg0) {}
 
 /* f38.x += 2 and f38.y -= 1; when f38.x is then 0, f09 = 0. */
 void func_8010B610(StgRec *rec) {
-    rec->f38.x = (s16)((u16)rec->f38.x + 2);
-    rec->f38.y = (s16)((u16)rec->f38.y - 1);
+    rec->f38.x += 2;
+    rec->f38.y -= 1;
     if (rec->f38.x == 0) {
         rec->f09 = 0;
     }
