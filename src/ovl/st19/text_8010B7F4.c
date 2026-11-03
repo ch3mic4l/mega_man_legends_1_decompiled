@@ -854,15 +854,15 @@ extern u32 D_80118258[];
 /* func_80051B68(rec, 7, 0, 0), calls D_80118258[f08](rec), then copies f38 with y lowered by 0x50 and
  * calls func_800341BC(&copy, 0x64, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80). f48 = 0. */
 void func_8010C890(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *r = (StgRec *)h;
     StgPos p;
 
-    func_80051B68((u8 *)arg0, 7, 0, 0);
-    PS1_FN(StgFn, D_80118258[arg0->f08])(arg0);
-    p = arg0->f38;
+    func_80051B68((u8 *)r, 7, 0, 0);
+    PS1_FN(StgFn, D_80118258[r->f08])(r);
+    p = r->f38;
     p.y -= 0x50;
-    func_800341BC((u8 *)&p, 0x64, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0x48, 0x04000000, 0, 0x80);
-    *(u32 *)&arg0->f48 = 0;
+    func_800341BC((u8 *)&p, 0x64, 0, 0x8000, r->f01, (u8 *)r + 0x48, 0x04000000, 0, 0x80);
+    *(u32 *)&r->f48 = 0;
 }
 
 /* The record func_80127D08 and func_80128B0C set up (PS1-layout, offsets in the comments): +0x18 is a MATRIX (rotation part 0x18..0x2C, translation 0x2C..0x34 zeroed here). */
@@ -1830,15 +1830,15 @@ void func_8010E198(StgRec *r) {
 /* func_80051B68(rec, 7, 0, 0), D_801182D0[f08](rec); sp = copy of the 8 bytes at f38 with their field b reduced by
  * 0x2D; func_800341BC(&sp, 0x32, 0, 0x8000, byte 1 of rec, rec + 0x48, 0x04000000, 0, 0x80); word at f48 = 0. */
 void func_8010E260(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *r = (StgRec *)h;
     P8 sp28;
 
-    func_80051B68((u8 *)arg0, 7, 0, 0);
-    PS1_FN(StgFn, D_801182D0[arg0->f08])(arg0);
-    sp28 = *(P8 *)((u8 *)arg0 + 0x38); /* PS1-layout */
+    func_80051B68((u8 *)r, 7, 0, 0);
+    PS1_FN(StgFn, D_801182D0[r->f08])(r);
+    sp28 = *(P8 *)((u8 *)r + 0x38); /* PS1-layout */
     sp28.b -= 0x2D;
-    func_800341BC((u8 *)&sp28, 0x32, 0, 0x8000, ((u8 *)arg0)[1], (u8 *)arg0 + 0x48, 0x04000000, 0, 0x80); /* PS1-layout */
-    *(s32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
+    func_800341BC((u8 *)&sp28, 0x32, 0, 0x8000, ((u8 *)r)[1], (u8 *)r + 0x48, 0x04000000, 0, 0x80); /* PS1-layout */
+    *(s32 *)((u8 *)r + 0x48) = 0; /* PS1-layout */
 }
 
 extern u8 D_801182E0[];
@@ -2368,15 +2368,15 @@ PS1_LAYOUT(Stg114Debris, 0x28);
 /* If signed f0E > 0: f1C -= rand() & 7, f20 -= rand() & 7, f1E = f1E - 0xA - (rand() & 7), f0E--, f24 += 2,
  * word at f18 += 0xFFFEFEFF. Otherwise func_80031988(rec). */
 void func_8010F354(StgRec *h) {
-    Stg114Debris *arg0 = (Stg114Debris *)h; /* PS1-layout */
+    Stg114Debris *p = (Stg114Debris *)h; /* PS1-layout */
 
-    if (arg0->life > 0) {
-        arg0->f1C = arg0->f1C - (rand() & 7);
-        arg0->f20 = arg0->f20 - (rand() & 7);
-        arg0->f1E = (u16)(arg0->f1E - 0xA) - (rand() & 7); /* the narrow cast of the first step keeps cc1 from folding 0xA into the random term */
-        arg0->life--;
-        arg0->f24 += 2;
-        arg0->f18 += 0xFFFEFEFF;
+    if (p->life > 0) {
+        p->f1C = p->f1C - (rand() & 7);
+        p->f20 = p->f20 - (rand() & 7);
+        p->f1E = (u16)(p->f1E - 0xA) - (rand() & 7); /* the narrow cast of the first step keeps cc1 from folding 0xA into the random term */
+        p->life--;
+        p->f24 += 2;
+        p->f18 += 0xFFFEFEFF;
         return;
     }
     func_80031988((u8 *)h);
