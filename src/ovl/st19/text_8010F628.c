@@ -297,80 +297,80 @@ extern StgTri D_80100424;
 /* Sets up a sprite effect record by its kind (f3): colour words, size, timing and the sub-mode in f0C; kind 3 picks f24 and a new f0C from a
  * two-row byte table indexed by the old f0C. */
 void func_8010F628(StgRec *h) {
-    StgFx *arg0 = (StgFx *)h;
+    StgFx *fx = (StgFx *)h;
     StgTri2 loc;
 
-    arg0->kind |= 2;
-    switch (arg0->f3) {
+    fx->kind |= 2;
+    switch (fx->f3) {
     case 0:
-        arg0->f14 = 0x3D48000E;
-        arg0->f22 = 0x40;
-        arg0->f23 = 0x20;
-        arg0->f24 = 0x30;
-        arg0->f08 = 1;
-        arg0->f18 = 0x2E808080;
-        arg0->f0B = 3;
+        fx->f14 = 0x3D48000E;
+        fx->f22 = 0x40;
+        fx->f23 = 0x20;
+        fx->f24 = 0x30;
+        fx->f08 = 1;
+        fx->f18 = 0x2E808080;
+        fx->f0B = 3;
         return;
     case 1:
-        arg0->f24 = 1;
-        arg0->f08 = 2;
-        arg0->f09 = 1;
-        arg0->f22 = 0x40;
-        arg0->f23 = 0x20;
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: halfword store over f0A and f0B */
-        arg0->f14 = 0x3D48000E;
-        switch (*(s8 *)&arg0->f0C) {
+        fx->f24 = 1;
+        fx->f08 = 2;
+        fx->f09 = 1;
+        fx->f22 = 0x40;
+        fx->f23 = 0x20;
+        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: halfword store over f0A and f0B */
+        fx->f14 = 0x3D48000E;
+        switch (*(s8 *)&fx->f0C) {
         case 0:
-            arg0->f18 = 0x2E000080;
-            arg0->f26 = 8;
+            fx->f18 = 0x2E000080;
+            fx->f26 = 8;
             return;
         case 1:
-            arg0->f18 = 0x2E008000;
-            arg0->f26 = 0x800;
+            fx->f18 = 0x2E008000;
+            fx->f26 = 0x800;
             return;
         case 2:
-            arg0->f18 = 0x2E008080;
-            arg0->f26 = 0x808;
+            fx->f18 = 0x2E008080;
+            fx->f26 = 0x808;
             return;
         }
         break;
     case 2:
-        arg0->f14 = 0x3D48000E;
-        arg0->f22 = 0x40;
-        arg0->f18 = 0x2E000080;
-        arg0->f23 = 0x20;
-        arg0->f08 = 3;
-        arg0->f26 = 0x10;
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: halfword store over f0A and f0B */
-        arg0->f24 = 0x28;
-        arg0->f09 = arg0->f3;
+        fx->f14 = 0x3D48000E;
+        fx->f22 = 0x40;
+        fx->f18 = 0x2E000080;
+        fx->f23 = 0x20;
+        fx->f08 = 3;
+        fx->f26 = 0x10;
+        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: halfword store over f0A and f0B */
+        fx->f24 = 0x28;
+        fx->f09 = fx->f3;
         return;
     case 3:
-        arg0->f14 = 0x3D48002E;
-        arg0->f22 = 0xE0;
-        arg0->f23 = 0x60;
-        arg0->f08 = 4;
-        arg0->f09 = 0xC;
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: halfword store over f0A and f0B */
-        arg0->f18 = 0x2E808080;
-        arg0->f26 = 0;
+        fx->f14 = 0x3D48002E;
+        fx->f22 = 0xE0;
+        fx->f23 = 0x60;
+        fx->f08 = 4;
+        fx->f09 = 0xC;
+        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: halfword store over f0A and f0B */
+        fx->f18 = 0x2E808080;
+        fx->f26 = 0;
         loc.lo = D_80100420;
         loc.hi = D_80100424;
-        arg0->f24 = (u8)((s8 *)&loc)[*(s8 *)&arg0->f0C];
-        arg0->f0C = *((s8 *)&loc + *(s8 *)&arg0->f0C + 8);
-        arg0->kind |= 0x20;
+        fx->f24 = (u8)((s8 *)&loc)[*(s8 *)&fx->f0C];
+        fx->f0C = *((s8 *)&loc + *(s8 *)&fx->f0C + 8);
+        fx->kind |= 0x20;
         return;
     case 4:
-        arg0->f14 = 0x3D08000E;
-        arg0->f22 = 0xE0;
-        arg0->f23 = 0x20;
-        arg0->f08 = 3;
-        arg0->f18 = 0x2E000080;
-        arg0->f09 = 0;
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: halfword store over f0A and f0B */
-        arg0->f26 = 0;
-        arg0->f24 = 0x28;
-        arg0->kind |= 0x20;
+        fx->f14 = 0x3D08000E;
+        fx->f22 = 0xE0;
+        fx->f23 = 0x20;
+        fx->f08 = 3;
+        fx->f18 = 0x2E000080;
+        fx->f09 = 0;
+        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: halfword store over f0A and f0B */
+        fx->f26 = 0;
+        fx->f24 = 0x28;
+        fx->kind |= 0x20;
         return;
     }
 }
@@ -391,11 +391,11 @@ void func_8010F8B8(StgRec *r) {
  * f26 to 8, 0x800 or 0x808 (other f0C leave them). From 0 or 1: when f24 is at least 0x20 it sets f09 = 2 and f24 = 0, otherwise it adds
  * 6 to f24 and f26 to f18. */
 void func_8010F91C(StgRec *h) {
-    StgFx *arg0 = (StgFx *)h;
+    StgFx *fx = (StgFx *)h;
     s16 temp; /* matching: temp stays an s16 (an s32 local removes the original extra move and the eight-byte frame, changes twelve listing lines and shrinks the function from 228 to 216 bytes) */
     s32 mode;
 
-    mode = arg0->f09; /* s32 local: the original compares signed (slti), a u8 field gives sltiu */
+    mode = fx->f09; /* s32 local: the original compares signed (slti), a u8 field gives sltiu */
     if (mode != 1) {
         if (mode >= 2) {
             return;
@@ -403,30 +403,30 @@ void func_8010F91C(StgRec *h) {
         if (mode != 0) {
             return;
         }
-        arg0->f09 = 1;
-        switch (*(s8 *)&arg0->f0C) {
+        fx->f09 = 1;
+        switch (*(s8 *)&fx->f0C) {
         case 0:
-            arg0->f18 = 0x2E000080;
-            arg0->f26 = 8;
+            fx->f18 = 0x2E000080;
+            fx->f26 = 8;
             break;
         case 1:
-            arg0->f18 = 0x2E008000;
-            arg0->f26 = 0x800;
+            fx->f18 = 0x2E008000;
+            fx->f26 = 0x800;
             break;
         case 2:
-            arg0->f18 = 0x2E008080;
-            arg0->f26 = 0x808;
+            fx->f18 = 0x2E008080;
+            fx->f26 = 0x808;
             break;
         }
     }
-    temp = arg0->f24;
+    temp = fx->f24;
     if (temp >= 0x20) {
-        arg0->f09 = 2;
-        arg0->f24 = 0;
+        fx->f09 = 2;
+        fx->f24 = 0;
         return;
     }
-    arg0->f24 = temp + 6;
-    arg0->f18 += arg0->f26;
+    fx->f24 = temp + 6;
+    fx->f18 += fx->f26;
 }
 
 /* When f24 is 0 or less calls func_80031988(record) and returns; otherwise subtracts 8 from f24 and f26 from f18. */
@@ -718,8 +718,8 @@ void func_801100AC(StgRec *r) {
 
 /* Calls func_80031988(record). */
 void func_80110200(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031988(arg0);
+    u8 *p = (u8 *)h;
+    func_80031988(p);
 }
 
 extern s8 D_801184B9[];
@@ -734,17 +734,17 @@ extern s8 D_801184BF[];
  * to f1C, subtracts D_801184BA + (D_801184BE & rand()) from f1E, adds D_801184BB + (D_801184BF & rand()) to f20, adds D_801184BC to f24,
  * subtracts 0x010101 from f18 and subtracts 1 from f0E. Otherwise calls func_80031988(record). */
 void func_80110220(StgRec *h) {
-    StgFx *arg0 = (StgFx *)h;
+    StgFx *fx = (StgFx *)h;
     s8 i; /* narrow index: s32 changes 14 differing lines and shrinks the function from 352 to 348 bytes (the original sign-extends the byte) */
 
-    if (*(s8 *)&arg0->f0E > 0) {
-        i = arg0->f0C + arg0->f3 * 2;
-        arg0->f1C += D_801184B9[i * 16] + (D_801184BD[i * 16] & rand());
-        arg0->f1E -= D_801184BA[i * 16] + (D_801184BE[i * 16] & rand());
-        arg0->f20 += D_801184BB[i * 16] + (D_801184BF[i * 16] & rand());
-        arg0->f24 += D_801184BC[i * 16]; /* f24, f18, f0E in this order: the other orders move the f18 load and the f0E store */
-        arg0->f18 += 0xFFFEFEFF;
-        arg0->f0E--;
+    if (*(s8 *)&fx->f0E > 0) {
+        i = fx->f0C + fx->f3 * 2;
+        fx->f1C += D_801184B9[i * 16] + (D_801184BD[i * 16] & rand());
+        fx->f1E -= D_801184BA[i * 16] + (D_801184BE[i * 16] & rand());
+        fx->f20 += D_801184BB[i * 16] + (D_801184BF[i * 16] & rand());
+        fx->f24 += D_801184BC[i * 16]; /* f24, f18, f0E in this order: the other orders move the f18 load and the f0E store */
+        fx->f18 += 0xFFFEFEFF;
+        fx->f0E--;
         return;
     }
     func_80031988((u8 *)h);
@@ -752,8 +752,8 @@ void func_80110220(StgRec *h) {
 
 /* Calls func_80031988(record). */
 void func_80110380(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031988(arg0);
+    u8 *p = (u8 *)h;
+    func_80031988(p);
 }
 
 extern u32 D_80118510[];
