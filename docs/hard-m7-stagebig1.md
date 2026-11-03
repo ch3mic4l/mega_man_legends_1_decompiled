@@ -111,6 +111,15 @@ Lines off on the base tree (census above); none had a by-hand pass this round.
    `dx`/`dz`, s32 deltas, reversed compares, two induction variables, declaration order. Left: register allocation
    (s3/s4 swap, `o` in a1, cur/prev in v1/a0, the xor in the else-branch case delay slots). Permuter not eligible (>8 lines).
 3. 764 B (st0a `func_80110D60` + 3 copies): 175 lines, 712/764.
+   **stagebig2 r1:** 110 lines, 764/764, score 2340 in all four copies (committed, functests of `func_80110D60` 5121
+   checks and of the sibling `func_80110AC4` 561 checks PASS): the table is `s16 D[][4]` (base, radius, angle, height;
+   the per-access `lui/addu/lh` the asm shows, and the sibling's uses converted), `u8` row index, an `SVECTOR` on the
+   stack for the three coordinates, the fade branch as two partial sums (`base * (h / 16)` then `+= delta * (h / 32)`),
+   `blue` as its own variable (the asm's `move s7,s5`), and `green << 8 | 0x2E000000` ORed after `blue << 16`. Tried with
+   no gain: angle first or last, declaration orders, s32 angle, s32/u32 index (153 lines), a flat `s16 D[]` (125), other
+   OR orders. Left: frame 0x40 vs 0x48 (an 8 B gap at sp+0x18; the sibling only spills there, so it does not cover it),
+   register allocation (obj s4 vs s3, row offset s0 vs s1, base kept in s1 vs a2), and `packet[2]` stored after the
+   constants. Permuter not eligible (>8 lines).
 4. 864 B (st0e `func_8010DF54` + 2 copies): 176 lines, 888/864.
 5. 932 B (st09 `func_8011A09C` + 4 copies): 186 lines, 860/932.
 6. 1328 B (st0a `func_801099DC` + 3 copies): 239 lines, 1172/1328.
