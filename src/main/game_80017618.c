@@ -1738,7 +1738,8 @@ void func_8001A744(u16 vab, u8 *cmd, u8 *tone, u8 *sreq) {
     attr.voice = 1 << voice;
     attr.mask = 0x60093;
     attr.addr = SsUtGetVagAddr((s16)vab, *(s16 *)(tone + 0x16)); /* PS1-layout */
-    attr.pitch = func_8001A6DC(tone[6] - tone[4], tone[5]); /* PS1-layout */
+    /* PS1-layout */
+    attr.pitch = func_8001A6DC(tone[6] - tone[4], tone[5]);
     attr.adsr1 = *(u16 *)(tone + 0x10); /* PS1-layout */
     attr.adsr2 = *(u16 *)(tone + 0x12); /* PS1-layout */
     Sound_voice_priority[voice] = cmd[2] & 0xF; /* PS1-layout */
