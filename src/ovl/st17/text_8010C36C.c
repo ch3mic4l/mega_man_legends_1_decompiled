@@ -4174,10 +4174,10 @@ extern u16 D_8011C4E4[];
 extern u16 D_8011C4E6[];
 extern u16 D_8011C4E8[];
 
-/* Per-frame step of an animation slot (called by func_8011444C): the script number (byte +3) selects a row of three halfwords in D_8011C4E4: the index of the first
- * halfword of the slot's area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at the address
- * in +0x14 is blended toward the one at the address in +0x18: each 5-bit channel moves by ticks_shown of entry_ticks, and the result is stored with bit 15 set. With the flag clear
- * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (func_800176DC), only when the tick ticks_shown is 0. */
+/* Per-frame palette step of an animation slot (called by func_8011444C; the code of st1d's copy): the
+ * script number picks a row of D_8011C4E4 (first colour word in D_800AD168, word count, blend flag). Blend:
+ * each prev_image colour moves toward cur_image by ticks_shown / entry_ticks, stored with bit 15 set; no
+ * blend: the prev_image colours are copied once, when ticks_shown is 0, in 16-colour blocks (func_800176DC). */
 void Stg_anim_palette_step(StgAnim *anim) {
     /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st08:Stg_anim_palette_step, st0b:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 pad[4];
