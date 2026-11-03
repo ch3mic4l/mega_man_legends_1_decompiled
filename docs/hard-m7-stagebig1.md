@@ -12,7 +12,7 @@ Ranked by lines off.
 |---|---|---|---|---|---|---|---|
 | 836 B | st00 `func_8011085C` | st09 `func_80114A18` | 13 | 836/836 | 260 | families13:17 (5 → 13 lines after honest-form rework; prologue `addiu` order of the two `+0x14` pointers), stageasm13/19 | 11-02 duplicated if/else arms (the two `func_8002FEA4` calls); typed sub-record pointer for the `+0xBC` tail |
 | 776 B | st00 `func_8010324C` | st09 `func_80104430`, st14 `func_80106E00`, st1a `func_80108318`, st1d `func_80106560` | 14 | 764/776 | 550 | families5:43 (`D_80098844` scalar in these units), farmhits7:40 (farm best 70) | 11-02 duplicated arms (the target repeats the `negu` abs tails per arm); the scalar-extern-for-array refusal (10-28) bars the scalar form |
-| 820 B | st0e `func_8010A2A4` | st13 `func_80105F14`, st14 `func_801023E4` | 17 | 820/820 | 85 | devsweep2:258 (D7 pointer inlined: 29 lines, 808/820), farmhits23, stageasm39/47/49/53 | typed sub-record pointer (2+ field uses) may bring the pointer back honestly |
+| 820 B | st0e `func_8010A2A4` | st13 `func_80105F14`, st14 `func_801023E4` | 17 | 820/820 | 85 | devsweep2:258 (D7 pointer inlined: 29 lines, 808/820), farmhits23, stageasm39/47/49/53 | typed sub-record pointer (2+ field uses) may bring the pointer back honestly; the one-use `obj + 0x2C` pointer refused 11-02 |
 | 920 B | st09 `func_801174E0` | st0e `func_8010E424`, st11 `func_801090A8`, st14 `func_80112868` | 42 | 892/920 | 985 | famport2/3, farmhits24, stageasm13 (42 lines, 904 B), stageasm34/37 | none named |
 | 948 B | st05 `func_80115430`, `func_801157E4` (twins in one unit) | — | 57 each | 940/948 | 1663 | families9/10 (case labels inside if bodies), stageasm33, stagefam2:37 (typed row pointer: 57 lines) | 11-01 goto retry loops; duplicated arms |
 | 772 B | st03 `func_801125F8` | st05 `func_8012478C`, st0e `func_8010714C`, st14 `func_801115E0`, st1a `func_80120950` | 75 | 728/772 | 4176 | stageasm17:11 (frame 0x30 vs 0x58; pad[6] device form 42 lines), farmhits24, stageasm45/49/51 | no: 11-01 allows frame gaps only via a sibling-shared slot |
@@ -49,6 +49,10 @@ All five copies are MATCHING now (plain C, the functest kept: 324,636 checks, un
   or s32 locals, the negation first, the abs in a temporary) stayed between 594 and 1,765.
 `D_80098844` stays an incomplete array read as `[0]` in st00 and a scalar `u32` in the four copies (families5:43),
 as before. No farm run was needed.
+r1fix: `func_80030150` indexes both its arguments `[0..2]`, so the five copies now pass the `fix.values` / `pos.values`
+arrays of the new `StgMotionArr` view (`include/ovl/stgrec.h`: unions of `StgPos` / `StgPos32` with `s16` / `s32 [4]`,
+as `Shl05Motion` in shl_05) in place of the `rec + 0x1C` / `rec + 0x14` casts. Same addresses, still MATCHING
+(`make check` byte-identical), functest 324,636 checks.
 
 ### 920 B (st09 `func_801174E0`, st0e `func_8010E424`, st11 `func_801090A8`, st14 `func_80112868`): MATCH
 
@@ -70,6 +74,8 @@ The FUNCTIONAL body is kept. The target computes `obj + 0x2C` into `s2` in the p
 score 85); inlined it is 29 lines, 808/820 (devsweep2). `StgRec` has three separate words at `+0x2C`/`+0x30`/`+0x34`
 (object addresses), so no sub-record type sits there honestly, and one field use is below the 2-field rule (10-26).
 Ruling question in the report.
+Ruling (user 2026-11-02): refused. A one-use pointer into a record kept across a call, with no honest sub-record
+type, is the D7 device; all three copies stay FUNCTIONAL.
 
 ### 948 B (st05 `func_80115430`, `func_801157E4`, twins in one unit): closer FUNCTIONAL body
 
@@ -83,6 +89,11 @@ order of the case 2 loads. Closer forms found, not adopted:
 - 43 lines, score 643: the `no_link` local alone. The named-const ruling (11-01) asks for a loop the constant is held
   across; this function has none there, so it needs a ruling. Question in the report.
 Not within 8 lines, so no farm run.
+r1fix (ruling 2026-11-02: the named const local is allowed without a loop, if declared `const`): measured again on
+today's tree, where both twins' kept body is 46 lines, 944/948 B, score 958. `const s32 no_link = -1;` (case 0 compares
+`!= no_link`) gives the same 46 lines and score: cc1 folds a `const` local with a constant initializer back to the
+immediate. Only the plain `s32 no_link` reaches 43 lines, 948/948 B, score 643 (both twins), and it falls outside the
+ruling as worded. Not adopted: both twins keep the 46-line body, FUNCTIONAL, functest 4,299 checks. Question in the report.
 
 ## Not reached (ranked, closest first)
 
