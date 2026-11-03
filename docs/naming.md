@@ -2750,5 +2750,6 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `0x80062CF0` | same | func | kept: the 14-row cursor step of a debug-text menu (the twin of `func_80063058`), writes the chosen row to Player_work f170/f172; what the row chooses is not identified |
+| `0x800392CC` | same | func | kept: the scene camera's held step (behind the player, distance blended to 0x4B0/0x190 by pad bit 1); the camera block `D_800A3958` and its caller `func_80038894` are unnamed, so no subsystem name yet |
 
-Locals and types: `ModeMenuRec` / `ModeMenuSub` (the record and its cursor part, PS1-layout); `sel`, `pl`, `sub`, `flags` are role names; `flags` is the matching form and carries a codegen comment. `D_80098700` (the key-repeat counter) keeps its name: only this function is C among its readers.
+Locals and types: `ModeMenuRec` / `ModeMenuSub` (the record and its cursor part, PS1-layout); `sel`, `pl`, `sub`, `flags` are role names; `flags` is the matching form and carries a codegen comment. `D_80098700` (the key-repeat counter) keeps its name: only this function is C among its readers. `func_800392CC`: `cam` is the camera block (PS1-layout); `n` is the blend counter after the step; `D_80097D4C/50/54` keep their names (blend flag, counter, goal: only this function reads them).

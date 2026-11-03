@@ -885,11 +885,15 @@ extern s16 D_800B5206[];
 extern s32 D_80097D4C, D_80097D50, D_80097D54;
 
 /* PS1-layout: fields of the camera block at D_800A3958 by byte offset. These two read-modify-written fields must be
- * addressed from the block symbol (one lui per access, as the original); through `b` the address is CSE'd into a register. */
+ * addressed from the block symbol (one lui per access, as the original); through `cam` the address is CSE'd into a register. */
 #define CAMW4(o) (*(s32 *)((u8 *)D_800A3958 + (o)))
 #define CAMB4(o) (*((u8 *)D_800A3958 + (o)))
+/* The scene camera's step while the hold byte +6 is set (func_80038894 calls it): the camera sits behind the player (+0x48 vector from
+ * Player_work's position, 0xD2 up; yaw +0x10 = the player's + 0x800). Pad bit 1 of D_800C0C2A cycles +6 between 1 and 2, which blends the
+ * distance word +0xC over 16 frames to 0x4B0 or 0x190 (counter D_80097D50, goal D_80097D54, busy flag D_80097D4C). Then it aims with
+ * func_80037FB4, the shake byte +7 taken off the height and counted down by 10, as the caller's plain aim does. */
 void func_800392CC(void) {
-    u8 *b = (u8 *)D_800A3958; /* PS1-layout */
+    u8 *cam = (u8 *)D_800A3958; /* PS1-layout */
 
     D_800A39A0[0] = D_800B51C4[0];
     D_800A39A4[0] = D_800B51C6[0] - 0xD2;
@@ -918,14 +922,14 @@ void func_800392CC(void) {
             break;
         }
     }
-    *(s32 *)(b + 0x4C) -= b[7];
+    *(s32 *)(cam + 0x4C) -= cam[7];
     D_800A3960[0] = 1;
-    func_80037FB4((s32 *)(b + 0x48), *(s32 *)(b + 0xC), *(s32 *)(b + 0x10), *(s32 *)(b + 0x14));
-    if (b[7] != 0) {
-        if (b[7] < 10) {
-            b[7] = 0;
+    func_80037FB4((s32 *)(cam + 0x48), *(s32 *)(cam + 0xC), *(s32 *)(cam + 0x10), *(s32 *)(cam + 0x14));
+    if (cam[7] != 0) {
+        if (cam[7] < 10) {
+            cam[7] = 0;
         } else {
-            b[7] -= 10;
+            cam[7] -= 10;
         }
     }
 }
