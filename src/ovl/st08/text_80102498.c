@@ -1879,6 +1879,7 @@ typedef struct {
 void func_80105B9C(StgRec *r, StgSubHit *hit) {
     u8 pos8[8];
 
+    /* PS1-layout: +0x14 */
     *(StgBytes8 *)pos8 = *(StgBytes8 *)((u8 *)r + 0x14);
     *(u16 *)&pos8[2] -= 0x1E;
     func_800341BC(pos8, 0x1E, 0, 0x8000, r->f01, (u8 *)&hit->hits, 0x0C800000, 0x800000, 0x80);
@@ -1925,6 +1926,7 @@ void func_80105C2C(StgRec *r) {
     ((StgMove *)r)->fix.z = temp_v0;
     ((StgMove *)r)->fix2.y = temp_v1_2;
     ((StgMove *)r)->fix.y = temp_v1_2;
+    /* PS1-layout: +0x2C, +0x14, +0x5C, +0x54, +0x3 */
     *(Bytes8 *)((u8 *)r + 0x2C) = *(Bytes8 *)((u8 *)r + 0x14);
     *(Bytes8 *)((u8 *)r + 0x5C) = *(Bytes8 *)((u8 *)r + 0x54);
     *(u32 *)&r->f15C = 0x200; /* PS1-layout */
@@ -2749,6 +2751,7 @@ void func_80107620(StgRec *r) {
     r->f58 = 0;
     r->f64 = 0x80;
     r->f00 |= 2;
+    /* PS1-layout: +0x3 */
     func_8002F9C4((u8 *)r, (u8 *)r + 3);
     r->f158 = 0x02000200;
     *(u32 *)&r->f15C = 0x200; /* PS1-layout */
