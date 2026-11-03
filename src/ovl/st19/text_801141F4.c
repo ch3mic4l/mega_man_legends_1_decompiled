@@ -641,91 +641,91 @@ void func_801146B8(u8 *rec, void *cur) {
 
 /* When state is 0: f56 = -0x600, func_800322A8(rec, 1, 0), state++. In every case func_80033A28
  * and func_8003346C. */
-void func_80114800(StgRec *arg0) {
-    if (arg0->state == 0) {
-        arg0->f56 = -0x600;
-        func_800322A8((u8 *)arg0, 1, 0);
-        arg0->state = (u8) (arg0->state + 1);
+void func_80114800(StgRec *r) {
+    if (r->state == 0) {
+        r->f56 = -0x600;
+        func_800322A8((u8 *)r, 1, 0);
+        r->state = (u8) (r->state + 1);
     }
-    func_80033A28((u8 *)arg0);
-    func_8003346C((u8 *)arg0);
+    func_80033A28((u8 *)r);
+    func_8003346C((u8 *)r);
 }
 
 /* Switch on state. Case 0: sets pos to (-0x50, -1, 0x258), f56 = -0x300, func_800322A8(rec, 2, 0),
  * state++ and falls through. Case 1: func_80033A28 and func_8003346C, then returns. Case 2:
  * func_80032488. */
-void func_80114864(StgRec *arg0) {
-    switch (arg0->state) {
+void func_80114864(StgRec *r) {
+    switch (r->state) {
     case 0:
-        arg0->pos.x = -0x50;
-        arg0->pos.y = -1;
-        arg0->pos.z = 0x258;
-        arg0->f56 = -0x300;
-        func_800322A8((u8 *)arg0, 2, 0);
-        arg0->state = (u8) (arg0->state + 1);
+        r->pos.x = -0x50;
+        r->pos.y = -1;
+        r->pos.z = 0x258;
+        r->f56 = -0x300;
+        func_800322A8((u8 *)r, 2, 0);
+        r->state = (u8) (r->state + 1);
         /* fallthrough */
     case 1:
-        func_80033A28((u8 *)arg0);
-        func_8003346C((u8 *)arg0);
+        func_80033A28((u8 *)r);
+        func_8003346C((u8 *)r);
         return;
     case 2:
-        func_80032488(arg0);
+        func_80032488(r);
         return;
     }
 }
 
 /* Switch on state. Case 0: sets pos to (-0x50, -1, 0x258), f56 = 0x480, func_800322A8(rec, 3, 0),
  * state++ and falls through. Case 1: func_80032488, pos.x -= 2. */
-void func_80114920(StgRec *arg0) {
-    switch (arg0->state) {
+void func_80114920(StgRec *r) {
+    switch (r->state) {
     case 0:
-        arg0->pos.x = -0x50;
-        arg0->pos.y = -1;
-        arg0->pos.z = 0x258;
-        arg0->f56 = 0x480;
-        func_800322A8((u8 *)arg0, 3, 0);
-        arg0->state++;
+        r->pos.x = -0x50;
+        r->pos.y = -1;
+        r->pos.z = 0x258;
+        r->f56 = 0x480;
+        func_800322A8((u8 *)r, 3, 0);
+        r->state++;
         /* fallthrough */
     case 1:
-        func_80032488(arg0);
-        arg0->pos.x -= 2;
+        func_80032488(r);
+        r->pos.x -= 2;
         return;
     }
 }
 
 /* Switch on state. Case 0: pos.x = -0x514, func_80032488, state++ and falls through. Case 1:
  * func_80032488, pos.x -= 1. */
-void func_801149BC(StgRec *arg0) {
-    switch (arg0->state) {
+void func_801149BC(StgRec *r) {
+    switch (r->state) {
     case 0:
-        arg0->pos.x = -0x514;
-        func_80032488(arg0);
-        arg0->state++;
+        r->pos.x = -0x514;
+        func_80032488(r);
+        r->state++;
         /* fallthrough */
     case 1:
-        func_80032488(arg0);
-        arg0->pos.x--;
+        func_80032488(r);
+        r->pos.x--;
         return;
     }
 }
 
 /* Switch on state. Case 0: sets pos to (-0x672, -0xA, 0x28A), func_800322A8(rec, 4, 0), state++
  * and falls through. Case 1: func_80033A28 and func_8003346C, then returns. Case 2: func_80032488. */
-void func_80114A38(StgRec *arg0) {
-    switch (arg0->state) {
+void func_80114A38(StgRec *r) {
+    switch (r->state) {
     case 0:
-        arg0->pos.x = -0x672;
-        arg0->pos.y = -0xA;
-        arg0->pos.z = 0x28A;
-        func_800322A8((u8 *)arg0, 4, 0);
-        arg0->state = (u8) (arg0->state + 1);
+        r->pos.x = -0x672;
+        r->pos.y = -0xA;
+        r->pos.z = 0x28A;
+        func_800322A8((u8 *)r, 4, 0);
+        r->state = (u8) (r->state + 1);
         /* fallthrough */
     case 1:
-        func_80033A28((u8 *)arg0);
-        func_8003346C((u8 *)arg0);
+        func_80033A28((u8 *)r);
+        func_8003346C((u8 *)r);
         return;
     case 2:
-        func_80032488(arg0);
+        func_80032488(r);
         return;
     }
 }
@@ -733,21 +733,21 @@ void func_80114A38(StgRec *arg0) {
 /* Switch on state. Case 0: pos.x = -0x9F6, pos.z = 0x186, f56 = 0x200, func_800322A8(rec, 5, 0),
  * state++ and falls through. Case 1: func_80033A28 and func_8003346C, then returns. Case 2:
  * func_80032488. */
-void func_80114AEC(StgRec *arg0) {
-    switch (arg0->state) {
+void func_80114AEC(StgRec *r) {
+    switch (r->state) {
     case 0:
-        arg0->pos.x = -0x9F6;
-        arg0->pos.z = 0x186;
-        arg0->f56 = 0x200;
-        func_800322A8((u8 *)arg0, 5, 0);
-        arg0->state = (u8) (arg0->state + 1);
+        r->pos.x = -0x9F6;
+        r->pos.z = 0x186;
+        r->f56 = 0x200;
+        func_800322A8((u8 *)r, 5, 0);
+        r->state = (u8) (r->state + 1);
         /* fallthrough */
     case 1:
-        func_80033A28((u8 *)arg0);
-        func_8003346C((u8 *)arg0);
+        func_80033A28((u8 *)r);
+        func_8003346C((u8 *)r);
         return;
     case 2:
-        func_80032488(arg0);
+        func_80032488(r);
         return;
     }
 }
@@ -816,22 +816,22 @@ void func_80114FC4(u8 *arg0, St19Ent *arg1, s32 arg2);
 /* When state is 0: f54 = 0, f56 = 0x400, f58 = 0, f158 = 0x02000200, the word at 0x15C =
  * 0x42100200, f00 |= 2, func_8002F9C4, func_800322A8(rec, 1, 0), func_80114FC4 on the sub-record
  * at f4E0 with index 1, f0D = 0, f09++, state++. */
-void func_80114DAC(StgRec *arg0) {
-    u8 *sub = arg0->f4E0;
+void func_80114DAC(StgRec *r) {
+    u8 *sub = r->f4E0;
 
-    if (arg0->state == 0) {
-        arg0->f54 = 0;
-        arg0->f56 = 0x400;
-        arg0->f58 = 0;
-        arg0->f158 = 0x02000200;
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout */
-        arg0->f00 |= 2;
-        func_8002F9C4((u8 *)arg0, NULL);
-        func_800322A8((u8 *)arg0, 1, 0);
-        func_80114FC4((u8 *)arg0, (St19Ent *)sub /* PS1-layout */, 1);
-        arg0->f0D = 0;
-        arg0->f09++;
-        arg0->state++;
+    if (r->state == 0) {
+        r->f54 = 0;
+        r->f56 = 0x400;
+        r->f58 = 0;
+        r->f158 = 0x02000200;
+        *(u32 *)((u8 *)r + 0x15C) = 0x42100200; /* PS1-layout */
+        r->f00 |= 2;
+        func_8002F9C4((u8 *)r, NULL);
+        func_800322A8((u8 *)r, 1, 0);
+        func_80114FC4((u8 *)r, (St19Ent *)sub /* PS1-layout */, 1);
+        r->f0D = 0;
+        r->f09++;
+        r->state++;
     }
 }
 
@@ -929,60 +929,63 @@ void func_80115008(void *arg0, void *arg1) {
 
 /* When state is 0: f56 = -0x380, func_800322A8(rec, 1, 0), state++. In every case func_80033A28
  * and func_8003346C. */
-void func_80115154(StgRec *arg0) {
-    if (arg0->state == 0) {
-        arg0->f56 = -0x380;
-        func_800322A8((u8 *)arg0, 1, 0);
-        arg0->state = (u8) (arg0->state + 1);
+void func_80115154(StgRec *r) {
+    if (r->state == 0) {
+        r->f56 = -0x380;
+        func_800322A8((u8 *)r, 1, 0);
+        r->state = (u8) (r->state + 1);
     }
-    func_80033A28((u8 *)arg0);
-    func_8003346C((u8 *)arg0);
+    func_80033A28((u8 *)r);
+    func_8003346C((u8 *)r);
 }
 
 /* When state is 0: func_800322A8(rec, 1, 0), state++. In every case func_80032488. */
-void func_801151B8(StgRec *arg0) {
-    if (arg0->state == 0) {
-        func_800322A8((u8 *)arg0, 1, 0);
-        arg0->state = (u8) (arg0->state + 1);
+void func_801151B8(StgRec *r) {
+    if (r->state == 0) {
+        func_800322A8((u8 *)r, 1, 0);
+        r->state = (u8) (r->state + 1);
     }
-    func_80032488(arg0);
+    func_80032488(r);
 }
 void func_80032488(void *);
 
 /* When state is 0: func_800322A8(rec, 2, 0), state++. In every case func_80032488. */
-void func_8011520C(StgRec *arg0) {
-    if (arg0->state == 0) {
-        func_800322A8((u8 *)arg0, 2, 0);
-        arg0->state += 1;
+void func_8011520C(StgRec *r) {
+    if (r->state == 0) {
+        func_800322A8((u8 *)r, 2, 0);
+        r->state += 1;
     }
-    func_80032488(arg0);
+    func_80032488(r);
 }
 void func_80032488(void *);
 
 /* When state is 0: f56 = -0x400, func_800322A8(rec, 3, 0), state++. In every case func_80032488. */
-void func_80115260(StgRec *arg0) {
-    if (arg0->state == 0) {
-        arg0->f56 = -0x400;
-        func_800322A8((u8 *)arg0, 3, 0);
-        arg0->state = (u8) (arg0->state + 1);
+void func_80115260(StgRec *r) {
+    if (r->state == 0) {
+        r->f56 = -0x400;
+        func_800322A8((u8 *)r, 3, 0);
+        r->state = (u8) (r->state + 1);
     }
-    func_80032488(arg0);
+    func_80032488(r);
 }
 
 /* When state is 0: func_800322A8(rec, 4, 0), state++. In every case func_80032488. */
-void func_801152BC(StgRec *arg0) {
-    if (arg0->state == 0) {
-        func_800322A8((u8 *)arg0, 4, 0);
-        arg0->state = (u8) (arg0->state + 1);
+void func_801152BC(StgRec *r) {
+    if (r->state == 0) {
+        func_800322A8((u8 *)r, 4, 0);
+        r->state = (u8) (r->state + 1);
     }
-    func_80032488(arg0);
+    func_80032488(r);
 }
 
-void func_80115310(StgRec *arg0) {}
+/* Empty: the body does nothing. */
+void func_80115310(StgRec *r) {}
 
-void func_80115318(StgRec *arg0) {}
+/* Empty: the body does nothing. */
+void func_80115318(StgRec *r) {}
 
-void func_80115320(StgRec *arg0) {}
+/* Empty: the body does nothing. */
+void func_80115320(StgRec *r) {}
 
 /* Stage-object handler (table caller not visible in C): state 0 and 2..6 each
  * select an animation (func_800322A8 index 5, 6, 7, 8, 9, 0xA respectively) and
@@ -1017,23 +1020,24 @@ void func_80115328(StgRec *rec) {
     func_80032488(rec);
 }
 
-void func_801153D4(StgRec *arg0) {}
+/* Empty: the body does nothing. */
+void func_801153D4(StgRec *r) {}
 
 /* Switch on state. Case 0: f56 = -0x200, func_800322A8(rec, 0xB, 0), state++ and falls through.
  * Case 1: func_80033A28 and func_8003346C, then returns. Case 2: func_80032488. */
-void func_801153DC(StgRec *arg0) {
-    switch (arg0->state) {
+void func_801153DC(StgRec *r) {
+    switch (r->state) {
     case 0:
-        arg0->f56 = -0x200;
-        func_800322A8((u8 *)arg0, 0xB, 0);
-        arg0->state++;
+        r->f56 = -0x200;
+        func_800322A8((u8 *)r, 0xB, 0);
+        r->state++;
         /* fallthrough */
     case 1:
-        func_80033A28((u8 *)arg0);
-        func_8003346C((u8 *)arg0);
+        func_80033A28((u8 *)r);
+        func_8003346C((u8 *)r);
         return;
     case 2:
-        func_80032488(arg0);
+        func_80032488(r);
         return;
     }
 }
@@ -1043,84 +1047,84 @@ void func_8003346C(u8 *arg0);
 
 /* Switch on state. Case 0: func_800322A8(rec, 0xC, 0), state++ and falls through. Case 1:
  * func_80033A28 and func_8003346C, then returns. Case 2: func_80032488. */
-void func_80115480(StgRec *arg0) {
-    switch (arg0->state) {
+void func_80115480(StgRec *r) {
+    switch (r->state) {
     case 0:
-        func_800322A8((u8 *)arg0, 0xC, 0);
-        arg0->state++;
+        func_800322A8((u8 *)r, 0xC, 0);
+        r->state++;
         /* fallthrough */
     case 1:
-        func_80033A28((u8 *)arg0);
-        func_8003346C((u8 *)arg0);
+        func_80033A28((u8 *)r);
+        func_8003346C((u8 *)r);
         return;
     case 2:
-        func_80032488(arg0);
+        func_80032488(r);
         return;
     }
 }
 
 /* Switch on state. Case 0: f56 = -0x300, func_800322A8(rec, 0xD, 0), state++ and falls through.
  * Case 1: func_80033A28 and func_8003346C, then returns. Case 2: func_80032488. */
-void func_8011551C(StgRec *arg0) {
-    switch (arg0->state) {
+void func_8011551C(StgRec *r) {
+    switch (r->state) {
     case 0:
-        arg0->f56 = -0x300;
-        func_800322A8((u8 *)arg0, 0xD, 0);
-        arg0->state++;
+        r->f56 = -0x300;
+        func_800322A8((u8 *)r, 0xD, 0);
+        r->state++;
         /* fallthrough */
     case 1:
-        func_80033A28((u8 *)arg0);
-        func_8003346C((u8 *)arg0);
+        func_80033A28((u8 *)r);
+        func_8003346C((u8 *)r);
         return;
     case 2:
-        func_80032488(arg0);
+        func_80032488(r);
         return;
     }
 }
 
 /* Switch on state. Case 0: f56 = -0x300, func_800322A8(rec, 0xE, 0), state++ and falls through.
  * Case 1: func_80032488. */
-void func_801155C0(StgRec *arg0) {
-    switch (arg0->state) {
+void func_801155C0(StgRec *r) {
+    switch (r->state) {
     case 0:
-        arg0->f56 = -0x300;
-        func_800322A8((u8 *)arg0, 0xE, 0);
-        arg0->state++;
+        r->f56 = -0x300;
+        func_800322A8((u8 *)r, 0xE, 0);
+        r->state++;
         /* fallthrough */
     case 1:
-        func_80032488(arg0);
+        func_80032488(r);
         return;
     }
 }
 
 /* Switch on state. Case 0: f56 = 0x480, func_800322A8(rec, 0xF, 0), state++ and falls through.
  * Case 1: func_80032488, pos.x -= 2. */
-void func_80115634(StgRec *arg0) {
-    switch (arg0->state) {
+void func_80115634(StgRec *r) {
+    switch (r->state) {
     case 0:
-        arg0->f56 = 0x480;
-        func_800322A8((u8 *)arg0, 0xF, 0);
-        arg0->state++;
+        r->f56 = 0x480;
+        func_800322A8((u8 *)r, 0xF, 0);
+        r->state++;
         /* fallthrough */
     case 1:
-        func_80032488(arg0);
-        arg0->pos.x -= 2;
+        func_80032488(r);
+        r->pos.x -= 2;
         return;
     }
 }
 
 /* Switch on state. Case 0: pos.x = -0x4E2, func_80032488, state++ and falls through. Case 1:
  * func_80032488, pos.x -= 1. */
-void func_801156B8(StgRec *arg0) {
-    switch (arg0->state) {
+void func_801156B8(StgRec *r) {
+    switch (r->state) {
     case 0:
-        arg0->pos.x = -0x4E2;
-        func_80032488(arg0);
-        arg0->state++;
+        r->pos.x = -0x4E2;
+        func_80032488(r);
+        r->state++;
         /* fallthrough */
     case 1:
-        func_80032488(arg0);
-        arg0->pos.x--;
+        func_80032488(r);
+        r->pos.x--;
         return;
     }
 }
@@ -1134,14 +1138,14 @@ void func_80115734(StgRec *h) {
 
 /* Switch on state. Case 0: func_800322A8(rec, 0x10, 0), state++ and falls through. Case 1:
  * func_80032488. */
-void func_80115764(StgRec *arg0) {
-    switch (arg0->state) {
+void func_80115764(StgRec *r) {
+    switch (r->state) {
     case 0:
-        func_800322A8((u8 *)arg0, 0x10, 0);
-        arg0->state = (u8) (arg0->state + 1);
+        func_800322A8((u8 *)r, 0x10, 0);
+        r->state = (u8) (r->state + 1);
         /* fallthrough */
     case 1:
-        func_80032488((u8 *)arg0);
+        func_80032488((u8 *)r);
         return;
     }
 }
