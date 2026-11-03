@@ -630,28 +630,27 @@ void func_801017C4(StgRec *arg0) {
 
 extern u8 D_800A395A;
 extern u8 D_800A395B;
-extern u8 D_8012E7FC[0x78];
+extern u8 D_8012E7E8[0x8C]; /* seven 0x14-byte text-block records; func_801019DC passes the second, func_80101A70 the 1st, 3rd..7th */
 extern s32 D_8012E874[0x1D];
 extern s32 D_8012EE28[4];
 u8 *func_8001EAE8(u8 *arg0);
 
 /* Init: f0B = D_800A395A and state = D_800A395B (both overwritten by the zeroing below), func_8001E6C0(0, 0, 0),
-   sets D_800BC7F0 = D_8012E874, func_8001EAE8(D_8012E7FC), fA4 = D_8012EE28, then zeroes f0B, state, f0C (word), D_80137DF8 and D_80137DBC. */
+   sets D_800BC7F0 = D_8012E874, func_8001EAE8(the second D_8012E7E8 record), fA4 = D_8012EE28, then zeroes f0B, state, f0C (word), D_80137DF8 and D_80137DBC. */
 void func_801019DC(StgRec *arg0) {
     arg0->f0B = D_800A395A;
     arg0->state = D_800A395B;
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_8012E874);
-    func_8001EAE8(D_8012E7FC);
+    func_8001EAE8(D_8012E7E8 + 0x14);
     ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8012EE28);
     arg0->f0B = 0;
     arg0->state = 0;
-    *(u32 *)&arg0->f0C = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout: word over f0C..f0F */
     D_80137DF8 = 0;
     D_80137DBC = 0;
 }
 
-extern u8 D_8012E7E8[];
 extern s32 D_8012E8E8[];
 extern s32 D_8012EE38[];
 extern u8 D_80137DC0[];
@@ -661,50 +660,39 @@ extern s8 D_80137DC6;
 extern s8 D_80137DD4;
 extern s8 D_80137DD5;
 extern s8 D_80137DD6;
-extern u8 D_80137DC7;
-extern s16 D_80137DC8;
-extern s16 D_80137DCA;
-extern s16 D_80137DCC;
-extern s16 D_80137DCE;
-extern u8 D_80137DD7;
-extern s16 D_80137DD8;
-extern s16 D_80137DDA;
-extern s16 D_80137DDC;
-extern s16 D_80137DDE;
 
 /* After the title loader's CD read, initialise its record, six text blocks and two
  * full-screen tiles. Select the text and handler tables, reset the drawing setup
  * and clear the loader flags. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 19 lines off, 380 B vs 372 B; see docs/hard-m7-stageasm30.md. */
 void func_80101A70(StgRec *loader) {
+    TILE *tile = PS1_P(TILE, PS1_A(D_80137DC0));
     *(u32 *)((u8 *)loader + 0x14) = 0; /* PS1-layout: the position's first word */
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_8012E8E8);
     func_8001EAE8(D_8012E7E8);
-    func_8001EAE8(D_8012E7FC + 0x14);
-    func_8001EAE8(D_8012E7FC + 0x28);
-    func_8001EAE8(D_8012E7FC + 0x3C);
-    func_8001EAE8(D_8012E7FC + 0x50);
-    func_8001EAE8(D_8012E7FC + 0x64);
-    SetTile(PS1_P(TILE, PS1_A(D_80137DC0)));
-    SetTile(PS1_P(TILE, PS1_A(D_80137DC0)) + 1);
-    D_80137DD4 = 8;
-    D_80137DC4 = 8;
-    D_80137DD5 = 8;
-    D_80137DC5 = 8;
-    D_80137DD6 = 8;
-    D_80137DC6 = 8;
-    D_80137DDC = 0x140;
-    D_80137DCC = 0x140;
-    D_80137DDE = 0xF0;
-    D_80137DCE = 0xF0;
-    D_80137DD8 = 0;
-    D_80137DC8 = 0;
-    D_80137DDA = 0;
-    D_80137DCA = 0;
-    D_80137DC7 |= 2;
-    D_80137DD7 |= 2;
+    func_8001EAE8(D_8012E7E8 + 0x28);
+    func_8001EAE8(D_8012E7E8 + 0x3C);
+    func_8001EAE8(D_8012E7E8 + 0x50);
+    func_8001EAE8(D_8012E7E8 + 0x64);
+    func_8001EAE8(D_8012E7E8 + 0x78);
+    SetTile(&tile[0]);
+    SetTile(&tile[1]);
+    tile[1].r0 = 8;
+    tile[0].r0 = 8;
+    tile[1].g0 = 8;
+    tile[0].g0 = 8;
+    tile[1].b0 = 8;
+    tile[0].b0 = 8;
+    tile[1].w = 0x140;
+    tile[0].w = 0x140;
+    tile[1].h = 0xF0;
+    tile[0].h = 0xF0;
+    tile[1].x0 = 0;
+    tile[0].x0 = 0;
+    tile[1].y0 = 0;
+    tile[0].y0 = 0;
+    setSemiTrans(&tile[0], 1);
+    setSemiTrans(&tile[1], 1);
     ((StgHdlRec *)loader)->fA4 = PS1_A(D_8012EE38);
     loader->f0B = 0;
     loader->state = 0;
@@ -713,9 +701,6 @@ void func_80101A70(StgRec *loader) {
     D_80137DF8 = 0;
     D_80137DBC = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80101A70);
-#endif
 
 /* Same as func_801013E0: runs the second word of the table at fA4 as a TitleFn, unless f08 == 0xFF. */
 void func_80101BE4(StgHdlRec *arg0) {

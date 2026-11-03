@@ -729,7 +729,7 @@ void func_801076E8(ObjHdr *h) {
     *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
     m->fix2 = m->fix;
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
-    *(u16 *)((u8 *)arg0 + 0x15E) = 0x4210; /* PS1-layout: halfword over the upper half of f15C */
+    arg0->f15E = 0x4210;
     t = (StgTabLink *)((u8 *)arg0 + 0x4E0); /* PS1-layout: the sub-record and the words after it (0x4EC position, 0x4F4 flags/link) */
     t->f02 = rand();
     PS1_FN(StgFn, D_8011C054[arg0->f08])(arg0);
@@ -2302,7 +2302,7 @@ void func_8010A844(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     kind = obj->f02;
-    *(u32 *)((u8 *)obj + 0x158) = 0x02000200; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x158) = 0x02000200; /* PS1-layout: f158 through a byte offset (the field store moves: 6 differing lines) */
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
     grp = (u8 *)obj + 0x4E0; /* PS1-layout */
     *(u16 *)grp = 0x2E;

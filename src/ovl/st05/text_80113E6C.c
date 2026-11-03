@@ -68,7 +68,6 @@ void func_80030150(s32 *, s16 *);
 void func_801016F0(void);
 extern u8 D_800A395A;
 extern u8 D_800A395B;
-extern u8 D_8012E7FC[0x78];
 extern s32 D_8012E874[0x1D];
 extern s32 D_8012EE28[4];
 extern s8 D_80137DF8;
@@ -421,85 +420,100 @@ extern u32 D_80138028[], D_801380A0[], D_801380B8[];
 extern u32 D_80137F48, D_80137F4C, D_80137F50, D_80137F54;
 extern u8 D_801317C0[], D_801317C8[];
 void func_80116528(StgRec *);
+/* The actor's control block at +0x308: flag halfword, first countdown, the query block, second countdown. */
+typedef struct St05Ctrl {
+    u16 flags;
+    u8 pad02[8];
+    s16 timer;
+    u8 pad0C[0x18];
+    u8 query[0x2E];
+    s16 timer2;
+} St05Ctrl;
+PS1_LAYOUT(St05Ctrl, 0x54);
+STATIC_ASSERT(STG_OFF(St05Ctrl, query) == 0x24, st05ctrl_off_query);
+STATIC_ASSERT(STG_OFF(St05Ctrl, timer2) == 0x52, st05ctrl_off_timer2);
 /* Once per scratchpad frame, selects a nearby actor pair and starts its actions.
  * Updates this actor through collision, state dispatch and transition handling,
  * then advances the two countdowns. */
 void func_80113E6C(StgRec *obj) {
-    int pair, side;
-    StgRec *first, *second, *actor, *companion;
+    int pair, slot;
+    StgRec *first, *second;
     u32 dx, dz;
-    u8 a, b;
-    u16 *timer;
+    St05Ctrl *ctrl = (St05Ctrl *)((u8 *)obj + 0x308); /* PS1-layout */
     if (D_80138078 == 0 && D_80138020 != *(u8 *)MEMMAP_PTR(SCRATCHPAD(0))) {
         if (D_80138080 != 0) {
             D_80138080--;
         } else {
-            for (pair = 0; pair < 3; pair++) {
-                first = PS1_P(StgRec, D_801380A0[D_801317C0[2 * pair]]);
-                second = PS1_P(StgRec, D_801380A0[D_801317C0[2 * pair + 1]]);
+            for (pair = 0, slot = 0; pair < 3; pair++, slot += 2) {
+                first = PS1_P(StgRec, D_801380A0[D_801317C0[slot]]);
                 D_80137F48 = PS1_A(first);
+                second = PS1_P(StgRec, D_801380A0[D_801317C0[slot + 1]]);
                 D_80137F4C = PS1_A(second);
                 dx = (u32)((s32)first->pos.x - second->pos.x);
                 dz = (u32)((s32)first->pos.z - second->pos.z);
                 D_80138028[pair] = dx * dx + dz * dz;
             }
-            for (pair = 0; pair < 3; pair++) {
+            for (pair = 0, slot = 0; pair < 3; pair++, slot += 2) {
                 if (D_80138028[pair] > 0x7FFFFFu) continue;
-                a = D_801317C0[2 * pair];
-                b = D_801317C0[2 * pair + 1];
-                D_80137F48 = D_801380A0[a];
-                D_80137F4C = D_801380A0[b];
-                D_80137F50 = D_801380B8[a];
-                D_80137F54 = D_801380B8[b];
+                D_80137F48 = D_801380A0[D_801317C0[slot]];
+                D_80137F4C = D_801380A0[D_801317C0[slot + 1]];
+                D_80137F50 = D_801380B8[D_801317C0[slot]];
+                D_80137F54 = D_801380B8[D_801317C0[slot + 1]];
                 first = PS1_P(StgRec, D_80137F48);
                 second = PS1_P(StgRec, D_80137F4C);
                 if (!((first->f0F | second->f0F) & 0x40) ||
                     (first->f0E & 0x4C) || (second->f0E & 0x4C)) continue;
-                for (side = 0; side < 2; side++) {
-                    actor = PS1_P(StgRec, side ? D_80137F4C : D_80137F48);
-                    companion = PS1_P(StgRec, side ? D_80137F54 : D_80137F50);
-                    actor->f0D = side ? a : b;
-                    actor->f0E |= 2;
-                    if (actor->f0F & 0x40) {
-                        actor->f0E |= 0x80;
-                        actor->f09 = 8;
-                    } else actor->f09 = 7;
-                    companion->f09 = 10;
-                    *(u16 *)((u8 *)actor + 0xA) = 0; /* PS1-layout: halfword +0xA. */
-                    *(u16 *)((u8 *)companion + 0xA) = 0; /* PS1-layout: halfword +0xA. */
-                }
+                /* Each actor records its partner's slot and starts its action; its companion follows. */
+                first->f0D = D_801317C0[slot + 1];
+                PS1_P(StgRec, D_80137F48)->f0E |= 2;
+                if (PS1_P(StgRec, D_80137F48)->f0F & 0x40) {
+                    PS1_P(StgRec, D_80137F48)->f0E |= 0x80;
+                    PS1_P(StgRec, D_80137F48)->f09 = 8;
+                } else PS1_P(StgRec, D_80137F48)->f09 = 7;
+                PS1_P(StgRec, D_80137F50)->f09 = 10;
+                *PS1_P(u16, D_80137F48 + 0xA) = 0; /* PS1-layout: halfword +0xA. */
+                *PS1_P(u16, D_80137F50 + 0xA) = 0; /* PS1-layout: halfword +0xA. */
+                PS1_P(StgRec, D_80137F4C)->f0D = D_801317C0[slot];
+                PS1_P(StgRec, D_80137F4C)->f0E |= 2;
+                if (PS1_P(StgRec, D_80137F4C)->f0F & 0x40) {
+                    PS1_P(StgRec, D_80137F4C)->f0E |= 0x80;
+                    PS1_P(StgRec, D_80137F4C)->f09 = 8;
+                } else PS1_P(StgRec, D_80137F4C)->f09 = 7;
+                PS1_P(StgRec, D_80137F54)->f09 = 10;
+                *PS1_P(u16, D_80137F4C + 0xA) = 0; /* PS1-layout: halfword +0xA. */
+                *PS1_P(u16, D_80137F54 + 0xA) = 0; /* PS1-layout: halfword +0xA. */
                 D_80138078 = 1;
                 break;
             }
         }
         D_80138020 = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
     }
-    if (func_8003648C((u8 *)obj + 0x32C, (u8 *)obj)) obj->f308 |= 0x10; /* PS1-layout: query block at +32C. */
-    else obj->f308 &= ~0x10;
-    if (obj->f308 & 2) func_80116254(obj);
+    if (func_8003648C(ctrl->query, (u8 *)obj)) ctrl->flags |= 0x10;
+    else ctrl->flags &= ~0x10;
+    if (ctrl->flags & 2) func_80116254(obj);
     PS1_FN(StgFn, D_801313F8[obj->f09])(obj);
-    if (obj->f308 & 1) {
+    if (ctrl->flags & 1) {
         switch (obj->f09) {
         case 1: obj->f09 = D_801317C8[obj->f03]; break;
         case 9:
             if (func_80031DCC((VECTOR *)((u8 *)obj + 0x1C) /* PS1-layout: four fixed-position words. */, obj->f56, 0x400,
                     (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, ((PL_WORK *)D_800B51B0)->rot.y, 0x800)) func_80116528(obj);
-            else obj->f308 &= ~0x20;
+            else ctrl->flags &= ~0x20;
             obj->f09 = 5; break;
         case 6: case 7: obj->f09 = 5; break;
-        case 5: obj->f09 = obj->f308 & 0x20 ? 2 : 1; break;
+        case 5:
+            if (!(ctrl->flags & 0x20)) { obj->f09 = 1; break; }
+            /* fall through */
         case 4: obj->f09 = 2; break;
         case 3: obj->f09 = 1; break;
-        case 10: obj->f308 &= ~0x80; obj->f09 = 5; break;
+        case 10: ctrl->flags &= ~0x80; obj->f09 = 5; break;
         default: obj->f09 = 0; break;
         }
         *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: halfword +0xA. */
-        obj->f308 &= ~1;
+        ctrl->flags &= ~1;
     }
-    timer = (u16 *)((u8 *)obj + 0x312); /* PS1-layout: countdown halfword +312. */
-    if (*timer) --*timer;
-    timer = (u16 *)((u8 *)obj + 0x35A); /* PS1-layout: countdown halfword +35A. */
-    if (*timer) --*timer;
+    if (ctrl->timer) ctrl->timer--;
+    if (ctrl->timer2) ctrl->timer2--;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80113E6C);

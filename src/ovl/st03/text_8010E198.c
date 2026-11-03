@@ -565,8 +565,8 @@ void func_8010EAB4(StgRec *arg0) {
     arg0->f15E = 0x4210;
     arg0->f78 = (s32)PS1_A(D_801171C4);
     arg0->f15C = col;
-    *(u16 *)((u8 *)arg0 + 0x15A) = col; /* PS1-layout */
-    *(u16 *)&arg0->f158 = col;
+    ((StgScale *)((u8 *)arg0 + 0x158))->y = col; /* PS1-layout */
+    ((StgScale *)((u8 *)arg0 + 0x158))->x = col; /* PS1-layout */
     y = func_80048E6C((u8 *)arg0);
     arg0->pos.y = y;
     arg0->f20 = (u32)y << 16;

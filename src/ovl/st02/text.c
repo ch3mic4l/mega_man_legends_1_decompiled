@@ -236,11 +236,13 @@ extern u32 D_8010A5DC;
 
 /* Scene handler: initializes the linked record and display controls on frame zero,
  * then interpolates their positions and shared phase during the first 180 frames.
- * The D_8010A5xx controls retain offset names because their scene-wide roles are unknown. */
+ * The D_8010A5xx controls retain offset names because their scene-wide roles are unknown.
+ * FUNCTIONAL: 10 lines, 360 / 360 B; the D_8010A5DC load schedules two slots late. */
 #ifdef NON_MATCHING
 void func_80100524(StgHdlRec *scene) {
     StgRec *rec;
     u32 phase;
+    s32 *p;
 
     if (((StgRec *)scene)->f10 == 0) {
         D_800BBA90 = 3;
@@ -248,7 +250,7 @@ void func_80100524(StgHdlRec *scene) {
         D_800BBB00 = 0;
         D_800BBA98 = 0xF00000;
         D_800BBAD0 = 0xF00000;
-        rec = PS1_P(StgRec, ((StgRec *)scene)->f30);
+        rec = PS1_P(StgRec, *(u32 *)((u8 *)scene + 0x30)); /* PS1-layout */
         D_8010A5D8 = 0x500000;
         D_8010A5DC = 0xFF060000;
         rec->f09 = 6;
@@ -261,7 +263,8 @@ void func_80100524(StgHdlRec *scene) {
         D_8010A5E4 = 1;
     }
     if (((StgRec *)scene)->f10 < 0xB4) {
-        D_800BBA98 += (s32)0xFFFEAAAB;
+        p = &D_800BBA98;
+        *p += (s32)0xFFFEAAAB;
         D_800BBAD0 += (s32)0xFFFEAAAB;
         phase = D_8010A5DC + 0x15555;
         *(u16 *)((u8 *)PS1_P(StgRec, D_8010A5D4) + 0x1E) = phase >> 16; /* PS1-layout: the high half of f1C */
@@ -290,17 +293,17 @@ extern s8 D_800BBCF0;
  * and D_800BBCF0 to 1, clears f0D of the record at D_8010A5D4 and calls func_80105884 with the word at +0x30 and the constants 0x3E8, 0 and
  * -0x1F4. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: device-free plain form, 16 lines off, 148 / 148 B (stageasm51): the original loads the constant 3 before the branch and shares the register for both stores, which only a constant parked in a local reproduces (docs/hard-m7-stageasm19.md). Its equivalence test is functest st02_func_80100694. */
+/* FUNCTIONAL: device-free plain form, 8 lines off (score 140; 4 of them relocation spelling), 148 / 148 B (the independent stores in the best order found, stagesingle1 r4; 16 lines / 400 in source order, stageasm51): the original loads the constant 3 before the branch and shares the register for both stores, which only a constant parked in a local reproduces (docs/hard-m7-stageasm19.md). Its equivalence test is functest st02_func_80100694. */
 void func_80100694(StgHdlRec *scene) {
     StgRec *rec = (StgRec *)scene;
     if (rec->f10 == 0) {
         D_8010A5E4 = 0;
         PS1_P(StgRec, D_8010A5D4)->f0D = 0;
-        D_800BBC3A = 0x80;
-        D_800BBCE2 = 0x100;
         D_800BBAC8 = 0;
         D_800BBA90 = 0;
         D_800BBC18 = 3;
+        D_800BBC3A = 0x80;
+        D_800BBCE2 = 0x100;
         D_800BBCC0 = 3;
         D_800BBCF0 = 1;
         func_80105884((s32)rec->f30, 0x3E8, 0, -0x1F4);
@@ -690,12 +693,13 @@ extern s32 D_800BBBE8;
 extern s16 D_800BBC02;
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 37 lines, 328 / 332 B; mask allocation and record access differ.
+/* FUNCTIONAL: 10 lines, 332 / 332 B; the three rec word clears schedule 3 slots late.
  * Initializes the linked record, clears mask 0x02 on four others, and changes the
  * scene controls on frame zero; every frame lowers D_800BBC02 and conditionally
  * spawns an effect from the scratchpad flags. Its fixture models the assembly. */
 void func_80100F88(StgHdlRec *scene) {
     StgRec *rec;
+    s16 *p;
 
     if (((StgRec *)scene)->f10 == 0) {
         func_801002C8(0);
@@ -711,13 +715,19 @@ void func_80100F88(StgHdlRec *scene) {
         D_800BBBE8 = 0;
         D_800BBBE4 = 0;
         D_800BBC02 = -0x200;
-        *PS1_P(u8, ((StgRec *)scene)->f24) &= 0xFD;
-        *PS1_P(u8, ((StgRec *)scene)->f28) &= 0xFD;
-        *PS1_P(u8, ((StgRec *)scene)->f2C) &= 0xFD;
-        *PS1_P(u8, ((StgRec *)scene)->f34) &= 0xFD;
-        *PS1_P(u8, ((StgRec *)scene)->f30) |= 2;
+        rec = PS1_P(StgRec, *(u32 *)((u8 *)scene + 0x24)); /* PS1-layout */
+        *(s8 *)rec &= ~2;
+        rec = PS1_P(StgRec, ((StgRec *)scene)->f28);
+        *(s8 *)rec &= ~2;
+        rec = PS1_P(StgRec, ((StgRec *)scene)->f2C);
+        *(s8 *)rec &= ~2;
+        rec = PS1_P(StgRec, ((StgRec *)scene)->f34);
+        *(s8 *)rec &= ~2;
+        rec = PS1_P(StgRec, ((StgRec *)scene)->f30);
+        *(s8 *)rec |= 2;
     }
-    D_800BBC02 -= 6;
+    p = &D_800BBC02;
+    *p -= 6;
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7) == 7) {
         func_80105724(((StgRec *)scene)->f30, 0x190, -0x64, 0x12C, 1);
     }
@@ -1283,11 +1293,11 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 /* func_8002F9C4(arg0, NULL); the words at 0x158 = 0x02000200, 0x15C = 0x21080200 and 0x78 = 0; func_800322A8(arg0, 0, 0); f08++. */
 void func_80101FD8(StgRec *arg0) {
     func_8002F9C4((u8 *)arg0, NULL);
-    *(u32 *)((u8 *)arg0 + 0x158) = 0x02000200;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x21080200;
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x21080200; /* PS1-layout: a word over f15C (0x200) and f15E (0x2108) */
     *(s32 *)((u8 *)arg0 + 0x78) = 0;
     func_800322A8((u8 *)arg0, 0, 0);
-    arg0->f08 = (u8)(arg0->f08 + 1);
+    arg0->f08++;
 }
 
 void func_80030150(s32 *, s16 *);
@@ -1716,7 +1726,7 @@ extern u8 D_80107688[];
 void func_80102D54(StgRec *arg0) {
     func_8002F9C4((u8 *)arg0, NULL);
     func_800322A8((u8 *)arg0, 0x10, 0);
-    *(u32 *)((u8 *)arg0 + 0x158) = 0x02000200; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x158) = 0x02000200; /* PS1-layout: f158 through a byte offset (the field store moves: 6 differing lines) */
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout */
     D_8010A608 = PS1_A(D_80107644);
     D_8010A60C = PS1_A(D_80107688);
@@ -1929,30 +1939,40 @@ void func_80103418(StgRec *arg0, s32 arg1) {
 }
 
 #ifdef NON_MATCHING
-/* The twin of func_80102ADC over cursors D_8010A610 and D_8010A618 (id call 0x33, 0x37, 5). FUNCTIONAL: 69 lines / 396 B vs the 360 B original with the
- * cursors volatile (47 lines / 336 B without, which shifts three siblings); docs/hard-m7-stageasm19.md. */
+/* The twin of func_80102ADC over cursors D_8010A610 and D_8010A618 (id call 0x33, 0x37, 5), in its form. FUNCTIONAL: 39 lines, 356 B vs
+ * the 360 B original; the rest needs the counter's address held early (the refused `&counter` device); docs/hard-m7-stagesingle1.md. */
 void func_8010348C(StgRec *a) {
-    s32 n = PS1_P_LOW(StgSeqEnt, D_8010A610)->ticks;
-    if (n <= 0) {
+    StgSeqEnt *p;
+    u32 c;
+    s16 d;
+    u16 n;
+    d = PS1_P_LOW(StgSeqEnt, D_8010A610)->ticks;
+    if (d <= 0) {
         D_8010A614 = 0;
-        D_8010A610 += n * 4;
+        D_8010A610 += d * 4;
     }
-    D_8010A614++;
-    if ((s16)D_8010A614 == PS1_P_LOW(StgSeqEnt, D_8010A610)->ticks) {
-        D_8010A610 += 4;
+    n = D_8010A614 + 1;
+    D_8010A614 = n;
+    c = D_8010A610;
+    p = PS1_P_LOW(StgSeqEnt, c);
+    if ((s16)n == p->ticks) {
+        D_8010A610 = c + 4;
         D_8010A614 = 0;
-        func_8002D320(a->f88, 0x110010, func_8002D404(PS1_P_LOW(StgSeqEnt, D_8010A610)->id, 0x33, 0x37, 5));
+        func_8002D320(a->f88, 0x110010, func_8002D404(p[1].id, 0x33, 0x37, 5));
     }
-    n = PS1_P_LOW(StgSeqEnt, D_8010A618)->ticks;
-    if (n <= 0) {
+    d = PS1_P_LOW(StgSeqEnt, D_8010A618)->ticks;
+    if (d <= 0) {
         D_8010A61C = 0;
-        D_8010A618 += n * 4;
+        D_8010A618 += d * 4;
     }
-    D_8010A61C++;
-    if ((s16)D_8010A61C == PS1_P_LOW(StgSeqEnt, D_8010A618)->ticks) {
-        D_8010A618 += 4;
+    n = D_8010A61C + 1;
+    D_8010A61C = n;
+    c = D_8010A618;
+    p = PS1_P_LOW(StgSeqEnt, c);
+    if ((s16)n == p->ticks) {
+        D_8010A618 = c + 4;
         D_8010A61C = 0;
-        func_8002D320(a->f88, 0x130012, func_8002D404(PS1_P_LOW(StgSeqEnt, D_8010A618)->id, 0x33, 0x37, 5));
+        func_8002D320(a->f88, 0x130012, func_8002D404(p[1].id, 0x33, 0x37, 5));
     }
 }
 #else
