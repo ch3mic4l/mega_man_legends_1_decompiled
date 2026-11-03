@@ -671,7 +671,7 @@ void func_80109144(StgRec *arg0) {
         *(s32 *)(PS1_P(u8, (u32)s->f4C) + 0x1C) = arg0->f1C;
         *(s32 *)(PS1_P(u8, (u32)s->f4C) + 0x24) = (s32)arg0->f24;
         *(u16 *)(PS1_P(u8, (u32)s->f4C) + 0x64) = arg0->f56;
-        func_80030150((s32 *)(PS1_P(u8, (u32)s->f4C) + 0x1C), (s16 *)(PS1_P(u8, (u32)s->f4C) + 0x14));
+        func_80030150(((StgMotionArr *)PS1_P(u8, (u32)s->f4C))->fix.values, ((StgMotionArr *)PS1_P(u8, (u32)s->f4C))->pos.values);
         func_8002FFC4((s16 *)(PS1_P(u8, (u32)s->f4C) + 0x14), (s32 *)(PS1_P(u8, (u32)s->f4C) + 0x1C),
                       *(s16 *)(PS1_P(u8, (u32)s->f4C) + 0x64), 0x6E0, 0, 0);
     }
