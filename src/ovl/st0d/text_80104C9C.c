@@ -684,7 +684,8 @@ void func_801059DC(StgRec *arg0) {
 void func_80105B40(StgRec *rec) {
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
     if (--rec->f35E == 0) {
-        rec->f64 = ((rec->f35C != 0) ? ((u8)rec->f0F & 0xF) : ((u8)rec->f0F >> 4)) << 8;
+        /* matching form: `rec->f0F` read twice (cached in a local: 12 differing lines, 228 -> 216 B) */
+        rec->f64 = ((rec->f35C != 0) ? (rec->f0F & 0xF) : (rec->f0F >> 4)) << 8;
         rec->state = 5;
     } else if (--rec->f350 == 0) {
         rec->state = 1;
@@ -772,6 +773,7 @@ void func_80105DA8(StgRec *arg0) {
  * 1; when f35C != 0: pos = f354, fix = pos << 16 per axis, f56 = f352; then f35C = 1 - f35C. */
 void func_80105E90(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
+    /* matching form: s16 `delta` (as s32: 1 differing line, 188 -> 184 B) */
     s16 delta = func_80031D5C(rec->f64, rec->f56, 0x40);
 
     rec->f56 = (rec->f56 + delta) & 0xFFF;
@@ -827,9 +829,9 @@ void func_80106034(StgRec *obj) {
 
 /* Clears f35C, f35E, f362, f46 and f48, sets state++ and f366 = f360 = f0E << 3 (as s16). */
 void func_80106070(StgRec *rec) {
-    u8 state = rec->state;
-    u8 e = rec->f0E;
-    s16 v;
+    u32 state = rec->state;
+    u32 e = rec->f0E;
+    s32 v;
     rec->f35C = 0;
     rec->f35E = 0;
     rec->f362 = 0;
@@ -1126,17 +1128,19 @@ void func_80106930(StgRec *rec) {
     /* matching form: separate narrow locals per axis, and the clamp arm written twice (cc1 would otherwise share it and change the registers) */
     s16 lo;
     s16 half;
-    s16 cur;
+    s32 cur;
+    /* matching form: s16 `lo2` (as s32: 18 differing lines, 416 -> 412 B); s16 `half2` (as s32: 17 differing lines, 416 -> 412 B) */
     s16 lo2;
     s16 half2;
-    s16 cur2;
+    s32 cur2;
 
-    if (func_80107D34(rec, 0x40, 0x64) & 0xFF) {
+    if (func_80107D34(rec, 0x40, 0x64)) {
         if (rec->f02 == 0x2A) {
-            u8 old = rec->state;
+            u32 old = rec->state;
 
             rec->state = 6;
             rec->f360 = old;
+            /* matching form: the `(u8)` cast (without it: 10 differing lines, 416 -> 424 B) */
             rec->f362 = (u8)rec->fAC;
             return;
         }
@@ -1151,6 +1155,7 @@ void func_80106930(StgRec *rec) {
         rec->pos.x = lo + half;
         rec->state = 5;
         rec->f366 = 2;
+        /* matching form: `rec->f56` read 4 times (cached in a local: 11 differing lines, 416 -> 412 B) */
         rec->f64 = 0x1000 - rec->f56;
         rec->f350 = rec->f350 + 0xA;
     } else if (cur < (lo - half)) {
@@ -1199,6 +1204,7 @@ void func_80106AD0(StgRec *hdr) {
 void func_80106AF8(StgRec *rec) {
     if (func_80107D34(rec, 0x40, 0x64)) {
         rec->f360 = rec->state;
+        /* matching form: the `(u8)` cast (without it: 9 differing lines, 168 -> 176 B) */
         rec->f362 = (u8)rec->fAC;
         rec->state = 6;
         rec->fAC = func_80107C94(rec->f02);
@@ -1300,7 +1306,7 @@ extern s8 D_800987B0[];
  * fAC = func_80107C94(f02), sub.cnt--. When D_800987B0[0] == 0: sub.cnt = 3, clears mask
  * 0x0004 of sub.flags, fAC = func_80107C94(f02). */
 void func_80106E50(StgRec *rec) {
-    rec->f56 = (rec->f56 + (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->sub.f6)) & 0xFFF;
+    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->sub.f6)) & 0xFFF;
     if (rec->fA7 < 0) {
         rec->fAC = func_80107C94(rec->f02);
         rec->sub.cnt--;
@@ -1319,6 +1325,7 @@ u8 func_80106EF4(StgRec *rec) {
 
     switch (rec->sub.f2) {
     case 1:
+        /* matching form: `rec->state` read twice (cached in a local: 8 differing lines, 132 -> 124 B) */
         s = rec->state;
         if (s >= 4) {
             if (s < 6) {
@@ -1634,6 +1641,7 @@ void func_80107948(StgRec *obj) {
  * 0x800). Then func_80063BC8(&pos, 0, 0, (u8)f0C). */
 void func_80107984(StgRec *rec) {
     StgSub *sub;
+    /* matching form: u8 `old` (as u32 or s32: 1 differing line, same size) */
     u8 old = rec->fAC;
 
     rec->fAC = 8;
@@ -1641,6 +1649,7 @@ void func_80107984(StgRec *rec) {
     rec->sub.f4 = rec->f56;
     rec->sub.f2 = old;
     sub = &rec->sub;
+    /* matching form: the three `(s16)` casts (without one: 3 to 7 differing lines, 232 -> 224 B) */
     sub->f6 = ((s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800) >> 3)
                                                               : ((s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800) >> 3);
     func_80063BC8((s32)PS1_A(&rec->pos), 0, 0, (u8)rec->f0C);
@@ -1679,15 +1688,17 @@ extern u32 D_800B5334;
 void func_80107B8C(StgRec *rec) {
     StgRec *obj;
     StgSub *sub;
+    s32 kind;
 
     obj = PS1_P(StgRec, D_800B5334);
     sub = &rec->sub;
     if (obj == rec) {
-        if (obj->f02 == 0x34) {
+        kind = obj->f02;
+        if (kind == 0x34) {
             obj->f09 = 6;
-        } else if (obj->f02 == 0x11) {
+        } else if (kind == 0x11) {
             obj->f09 = 7;
-        } else if (obj->f02 == 0x49) {
+        } else if (kind == 0x49) {
             obj->f09 = 8;
         } else {
             obj->f09 = 4;
@@ -1738,6 +1749,7 @@ extern u8 D_8010E168[];
  * returns D_8010E168[f02]. */
 s16 func_80107CE4(StgRec *rec, s32 arg1) {
     if ((u8)arg1 != 1) {
+        /* matching form: `rec->f02` read 3 times (cached in a local: 5 differing lines, same size) */
         if (rec->f02 == 0x2A) {
             return 0x40;
         }
@@ -1844,11 +1856,12 @@ void func_80107EF8(StgRec *rec, void *arg1) {
     rec->fB2 = 0;
     rec->fAC = 0;
     rec->fAD = 0xFF;
-    t[0] = D_8010E428[(s8)rec->f0D];
-    t[1] = D_8010E43C[(s8)rec->f0D];
-    t[2] = D_8010E47C[(s8)rec->f0D];
+    /* matching form: `rec->f0D` read 4 times (cached in a local: 24 differing lines, 328 -> 292 B) */
+    t[0] = D_8010E428[rec->f0D];
+    t[1] = D_8010E43C[rec->f0D];
+    t[2] = D_8010E47C[rec->f0D];
     t[3] = 1;
-    t[4] = D_8010E468[(s8)rec->f0D];
+    t[4] = D_8010E468[rec->f0D];
     rec->f09 = 0;
     rec->f08 = rec->f08 + 1;
 }
@@ -2640,6 +2653,7 @@ void func_8010964C(StgRec *rec, s16 *arg1) {
     arg1[0] = rec->f0C * 10;
     arg1[1] = rec->f0D * 10;
     arg1[2] = *(s8 *)&rec->f0E * 10;
+    /* matching form: the `(s8)` cast (without it: 2 differing lines, 200 -> 192 B) */
     arg1[3] = (s8)rec->f0F;
     arg1[4] = 0;
     arg1[5] = *(u16 *)((u8 *)rec + 0x16); /* PS1-layout */
@@ -2969,6 +2983,7 @@ extern u32 D_80112458[];
 void func_8010A0C0(StgRec *rec) {
     StgPos p;
 
+    /* matching form: `rec->f03` read twice (cached in a local: 22 differing lines, 208 -> 212 B) */
     PS1_FN(StgFn, D_80112458[rec->f03])(rec);
     if (rec->f03 != 2) {
         func_80051B68((u8 *)rec, 7, 0, 0U);
@@ -3021,6 +3036,7 @@ void func_8010A248(StgRec *rec) {
     }
     w = W48(rec);
     if ((w & 0x20000000) != 0) {
+        /* matching form: the `(u8)` cast (without it: 6 differing lines, 164 -> 160 B) */
         if ((u8)func_8010A9CC(rec) != 0) {
             rec->f09 = 2;
             return;
@@ -3164,13 +3180,13 @@ void func_8010A670(StgRec *rec) {
 
     temp_v0 = (StgRec *)func_80031734();
     if (temp_v0 != NULL) {
-        u8 f00 = rec->f00;
+        u32 f00 = rec->f00;
 
         temp_v0->f03 = 2;
         temp_v0->f00 = f00;
         temp_v0->f02 = rec->f02;
         temp_v0->f38 = rec->f38;
-        temp_v0->f38.y = (s16)(rec->f38.y - 0x50);
+        temp_v0->f38.y = rec->f38.y - 0x50;
         temp_v0->f09 = 0;
         temp_v0->f0B = 0;
         *(u32 *)((u8 *)temp_v0 + 0x44) = PS1_A(rec); /* PS1-layout */
@@ -3316,7 +3332,7 @@ void func_8010AA54(StgRec *rec) {
             temp_v0->f02 = 0x10;
             temp_v0->f04 = 1;
             temp_v0->pos = rec->f38;
-            temp_v0->f56 = (s16) ((var_s0 & 0xFF) * 0x600);
+            temp_v0->f56 = (var_s0 & 0xFF) * 0x600;
             temp_v0->f1C = (s32)((u32)temp_v0->pos.x << 16);
             temp_v0->f20 = (s32)((u32)temp_v0->pos.y << 16);
             temp_v0->f24 = (s32)((u32)temp_v0->pos.z << 16);
@@ -3536,6 +3552,7 @@ void func_8010B08C(StgRec *rec) {
     u8 *obj;
     s32 k;
     u32 i;
+    /* matching form: s8 `t` (as s32: 23 differing lines, 496 -> 492 B); s8 `nv` (as s32: 5 differing lines, 496 -> 488 B) */
     s8 t;
     s8 nv;
     StgPair *ent;
@@ -3554,7 +3571,7 @@ void func_8010B08C(StgRec *rec) {
             return;
         }
     }
-    t = (s8)rec->f0F;
+    t = rec->f0F;
     if (t < 0x40) {
         rec->f0F = t + 1;
     }
@@ -3570,7 +3587,8 @@ void func_8010B08C(StgRec *rec) {
     do {
         ent = (StgPair *)((u8 *)tab + i * 2); /* PS1-layout; indexed from the table base: a stepped cursor makes cc1 keep two pointer registers */
         if (ent->flags & 1) {
-            func_8010B29C(rec, (*(u16 *)(obj + 0x56) + 0x800) & 0xFFF, (s8)ent->step); /* PS1-layout */
+            /* matching form: `ent->step` read twice (cached in a local: 68 differing lines, 496 -> 488 B) */
+            func_8010B29C(rec, (*(u16 *)(obj + 0x56) + 0x800) & 0xFFF, ent->step); /* PS1-layout */
             nv = ent->step + 1;
             ent->step = nv;
             if (nv >= 0x19) {
