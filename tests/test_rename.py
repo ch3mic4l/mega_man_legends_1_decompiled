@@ -57,6 +57,7 @@ FILES = {
     "tests/test_real.py": 'PATH = "src/main/game_80010400.c"\nUNIT = "main/game_80010400"\n',
     "docs/commands.md": "see `src/main/game_80010400.c` and func_80010400 and game_zz.c\n",
     "docs/naming.md": "| `0x80010500` | `Zz_known` | func | behaviour: x |\nfunc_80010400 stays here\n",
+    "docs/naming-log.md": "## m7-x r1\nfunc_80010400 was named here\n",
     "docs/progress.csv": "func_80010400,1\n",
     "handoffs/H.md": "func_80010400 game_80010400.c\n",
     ".team/t.md": "func_80010400\n",
@@ -98,6 +99,7 @@ def test_func_main_reaches_every_consumer(tree):
         assert "Zz_first" in read(tree, rel), rel
     assert "func_80010400" in read(tree, "src/logo/main.c")                  # LOGO has its own symbol space
     assert "func_80010400" in read(tree, "docs/naming.md")                    # rows are written by hand
+    assert "func_80010400" in read(tree, "docs/naming-log.md")                # so are the per-task notes
     for rel in ("docs/progress.csv", "handoffs/H.md", ".team/t.md"):          # history
         assert "func_80010400" in read(tree, rel)
     # the test file moves with the function and its derived identifiers follow
