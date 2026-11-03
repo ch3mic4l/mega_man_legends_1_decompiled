@@ -1681,12 +1681,12 @@ void func_8003A538(void) {
 
         for (k = 6; k < 12; k++) {
             u32 *hdr = PS1_KUSEG_P(u32, (rec[k] & PSX_TAG_ADDR_MASK));
+            u32 *list = hdr + 1 + (hdr[0] & 0xFF);
             u32 n = (hdr[0] & 0x3F00) >> 7;
-            u8 *item = (u8 *)hdr + (4 + (hdr[0] & 0xFF) * 4);
             u32 j;
 
-            for (j = 0; j < n; j += 2, item += 8) {
-                func_8003A918(item);
+            for (j = 0; j < n; j += 2) {
+                func_8003A918((u8 *)&list[j]);
             }
         }
     }
