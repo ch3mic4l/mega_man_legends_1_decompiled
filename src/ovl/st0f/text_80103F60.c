@@ -320,7 +320,7 @@ void func_80104264(StgRec *r) {
 /* Init: f56 = 0xC00; f54 = 0; f58 = 0; f64 = 0x80; f48, f46 and f44 = 0; f00 |= 2; func_8002F9C4(r, 0); f158 = 0x1D701D7; the word at f15C = 0x1D7; f15E = 0x4210; f78 = 0;
  * v = func_80048E6C(r): pos.y = (s16)v and f20 = v << 16; f6E, fB0 and fB2 = 0; f10 = the address of D_80106138; func_8001DCD0(0x223); func_800322A8(r, 0, 0); f09 = 0. */
 void func_801043CC(StgRec *r) {
-    s32 temp_v0;
+    s32 v;
 
     r->f56 = 0xC00;
     r->f54 = 0;
@@ -335,9 +335,9 @@ void func_801043CC(StgRec *r) {
     *(u32 *)&r->f15C = 0x1D7;
     r->f15E = 0x4210;
     r->f78 = 0;
-    temp_v0 = func_80048E6C((u8 *)r);
-    r->pos.y = (s16)temp_v0;
-    r->f20 = (u32)temp_v0 << 16;
+    v = func_80048E6C((u8 *)r);
+    r->pos.y = (s16)v;
+    r->f20 = (u32)v << 16;
     r->f6E = 0;
     r->fB0 = 0;
     r->fB2 = 0;

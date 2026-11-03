@@ -119,12 +119,12 @@ void func_8001DF10(void *);
 extern u8 D_80105860[];
 /* When f04 is 0 or 1, calls func_8001DF10 with the list D_80105860 and sets f04 to 0xFF. */
 void func_801002FC(s32 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    s32 st = arg0->f04;
+    StgRec *rec = (StgRec *)h;
+    s32 st = rec->f04;
     if (st < 2) {
         if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
             func_8001DF10(D_80105860);
-            arg0->f04 = 0xFF;
+            rec->f04 = 0xFF;
         }
     }
 }
@@ -146,12 +146,12 @@ void func_8010035C(s32 *hdr) {
 extern u8 D_80105868[];
 /* When f04 is 0 or 1, calls func_8001DF10 with the list D_80105868 and sets f04 to 0xFF. */
 void func_801003A8(s32 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    s32 st = arg0->f04;
+    StgRec *rec = (StgRec *)h;
+    s32 st = rec->f04;
     if (st < 2) {
         if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
             func_8001DF10(D_80105868);
-            arg0->f04 = 0xFF;
+            rec->f04 = 0xFF;
         }
     }
 }
@@ -159,12 +159,12 @@ void func_801003A8(s32 *h) {
 extern u8 D_80105888[];
 /* When f04 is 0 or 1, calls func_8001DF10 with the list D_80105888 and sets f04 to 0xE1. */
 void func_80100400(s32 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    s32 st = arg0->f04;
+    StgRec *rec = (StgRec *)h;
+    s32 st = rec->f04;
     if (st < 2) {
         if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
             func_8001DF10(D_80105888);
-            arg0->f04 = 0xE1;
+            rec->f04 = 0xE1;
         }
     }
 }
@@ -185,13 +185,13 @@ void func_80100460(s32 *hdr) {
 
 /* When f04 is 0 or 1, sets f04 to 0xFF; calls nothing. */
 void func_801004AC(s32 *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *rec = (StgRec *)h;
     s32 v;
 
-    v = arg0->f04;
+    v = rec->f04;
     if (v < 2) {
         if (v >= 0) {
-            arg0->f04 = 0xFF;
+            rec->f04 = 0xFF;
         }
     }
 }
@@ -199,12 +199,12 @@ void func_801004AC(s32 *h) {
 extern u8 D_801058A0[];
 /* When f04 is 0 or 1, calls func_8001DF10 with the list D_801058A0 and sets f04 to 0xE1. */
 void func_801004D4(s32 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    s32 st = arg0->f04;
+    StgRec *rec = (StgRec *)h;
+    s32 st = rec->f04;
     if (st < 2) {
         if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
             func_8001DF10(D_801058A0);
-            arg0->f04 = 0xE1;
+            rec->f04 = 0xE1;
         }
     }
 }
@@ -226,24 +226,24 @@ void func_80100534(s32 *hdr) {
 extern u8 D_80105870[];
 /* When f04 is 0 or 1, calls func_8001DF10 with the list D_80105870 and sets f04 to 0xFF. */
 void func_80100580(s32 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    s32 st = arg0->f04;
+    StgRec *rec = (StgRec *)h;
+    s32 st = rec->f04;
     if (st < 2) {
         if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
             func_8001DF10(D_80105870);
-            arg0->f04 = 0xFF;
+            rec->f04 = 0xFF;
         }
     }
 }
 
 /* When f04 is 0 or 1, calls func_8001DF10 with the list D_801058A0 and sets f04 to 0xE1. */
 void func_801005D8(s32 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    s32 st = arg0->f04;
+    StgRec *rec = (StgRec *)h;
+    s32 st = rec->f04;
     if (st < 2) {
         if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
             func_8001DF10(D_801058A0);
-            arg0->f04 = 0xE1;
+            rec->f04 = 0xE1;
         }
     }
 }
@@ -262,24 +262,24 @@ void func_80100638(s32 *hdr) {
 
 /* When f04 is 0 or 1, calls func_8001DF10 with the list D_80105870 and sets f04 to 0xFF. */
 void func_80100684(s32 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    s32 st = arg0->f04;
+    StgRec *rec = (StgRec *)h;
+    s32 st = rec->f04;
     if (st < 2) {
         if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
             func_8001DF10(D_80105870);
-            arg0->f04 = 0xFF;
+            rec->f04 = 0xFF;
         }
     }
 }
 
 /* When f04 is 0 or 1, calls func_8001DF10 with the list D_801058A0 and sets f04 to 0xE1. */
 void func_801006DC(s32 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    s32 st = arg0->f04;
+    StgRec *rec = (StgRec *)h;
+    s32 st = rec->f04;
     if (st < 2) {
         if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
             func_8001DF10(D_801058A0);
-            arg0->f04 = 0xE1;
+            rec->f04 = 0xE1;
         }
     }
 }
@@ -301,24 +301,24 @@ void func_8010073C(s32 *hdr) {
 extern u8 D_80105878[];
 /* When f04 is 0 or 1, calls func_8001DF10 with the list D_80105878 and sets f04 to 0xFF. */
 void func_80100788(s32 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    s32 st = arg0->f04;
+    StgRec *rec = (StgRec *)h;
+    s32 st = rec->f04;
     if (st < 2) {
         if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
             func_8001DF10(D_80105878);
-            arg0->f04 = 0xFF;
+            rec->f04 = 0xFF;
         }
     }
 }
 
 /* When f04 is 0 or 1, calls func_8001DF10 with the list D_801058A0 and sets f04 to 0xE1. */
 void func_801007E0(s32 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    s32 st = arg0->f04;
+    StgRec *rec = (StgRec *)h;
+    s32 st = rec->f04;
     if (st < 2) {
         if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
             func_8001DF10(D_801058A0);
-            arg0->f04 = 0xE1;
+            rec->f04 = 0xE1;
         }
     }
 }
@@ -337,12 +337,12 @@ void func_80100840(s32 *hdr) {
 
 /* When f04 is 0 or 1, calls func_8001DF10 with the list D_80105878 and sets f04 to 0xFF. */
 void func_8010088C(s32 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    s32 st = arg0->f04;
+    StgRec *rec = (StgRec *)h;
+    s32 st = rec->f04;
     if (st < 2) {
         if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
             func_8001DF10(D_80105878);
-            arg0->f04 = 0xFF;
+            rec->f04 = 0xFF;
         }
     }
 }
@@ -350,12 +350,12 @@ void func_8010088C(s32 *h) {
 extern u8 D_801058A8[];
 /* When f04 is 0 or 1, calls func_8001DF10 with the list D_801058A8 and sets f04 to 0xE1. */
 void func_801008E4(s32 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    s32 st = arg0->f04;
+    StgRec *rec = (StgRec *)h;
+    s32 st = rec->f04;
     if (st < 2) {
         if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
             func_8001DF10(D_801058A8);
-            arg0->f04 = 0xE1;
+            rec->f04 = 0xE1;
         }
     }
 }
@@ -374,24 +374,24 @@ void func_8010093C(s32 *hdr) {
 extern u8 D_80105880[];
 /* When f04 is 0 or 1, calls func_8001DF10 with the list D_80105880 and sets f04 to 0xFF. */
 void func_80100988(s32 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    s32 st = arg0->f04;
+    StgRec *rec = (StgRec *)h;
+    s32 st = rec->f04;
     if (st < 2) {
         if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
             func_8001DF10(D_80105880);
-            arg0->f04 = 0xFF;
+            rec->f04 = 0xFF;
         }
     }
 }
 
 /* When f04 is 0 or 1, calls func_8001DF10 with the list D_801058A8 and sets f04 to 0xE1. */
 void func_801009E0(s32 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    s32 st = arg0->f04;
+    StgRec *rec = (StgRec *)h;
+    s32 st = rec->f04;
     if (st < 2) {
         if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
             func_8001DF10(D_801058A8);
-            arg0->f04 = 0xE1;
+            rec->f04 = 0xE1;
         }
     }
 }
@@ -407,12 +407,12 @@ void func_80100A38(s32 *hdr) {
 
 /* When f04 is 0 or 1, calls func_8001DF10 with the list D_80105880 and sets f04 to 0xFF. */
 void func_80100A84(s32 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    s32 st = arg0->f04;
+    StgRec *rec = (StgRec *)h;
+    s32 st = rec->f04;
     if (st < 2) {
         if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
             func_8001DF10(D_80105880);
-            arg0->f04 = 0xFF;
+            rec->f04 = 0xFF;
         }
     }
 }
@@ -420,12 +420,12 @@ void func_80100A84(s32 *h) {
 extern u8 D_801058B0[];
 /* When f04 is 0 or 1, calls func_8001DF10 with the list D_801058B0 and sets f04 to 0xE1. */
 void func_80100ADC(s32 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    s32 st = arg0->f04;
+    StgRec *rec = (StgRec *)h;
+    s32 st = rec->f04;
     if (st < 2) {
         if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
             func_8001DF10(D_801058B0);
-            arg0->f04 = 0xE1;
+            rec->f04 = 0xE1;
         }
     }
 }
@@ -444,12 +444,12 @@ void func_80100B34(s32 *hdr) {
 extern u8 D_801058E0[];
 /* When f04 is 0 or 1, calls func_8001DF10 with the list D_801058E0 and sets f04 to 0xFF. */
 void func_80100B80(s32 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    s32 st = arg0->f04;
+    StgRec *rec = (StgRec *)h;
+    s32 st = rec->f04;
     if (st < 2) {
         if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
             func_8001DF10(D_801058E0);
-            arg0->f04 = 0xFF;
+            rec->f04 = 0xFF;
         }
     }
 }
@@ -457,12 +457,12 @@ void func_80100B80(s32 *h) {
 extern u8 D_801058B8[];
 /* When f04 is 0 or 1, calls func_8001DF10 with the list D_801058B8 and sets f04 to 0xE1. */
 void func_80100BD8(s32 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    s32 st = arg0->f04;
+    StgRec *rec = (StgRec *)h;
+    s32 st = rec->f04;
     if (st < 2) {
         if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
             func_8001DF10(D_801058B8);
-            arg0->f04 = 0xE1;
+            rec->f04 = 0xE1;
         }
     }
 }
@@ -481,12 +481,12 @@ void func_80100C30(s32 *hdr) {
 extern u8 D_801058E8[];
 /* When f04 is 0 or 1, calls func_8001DF10 with the list D_801058E8 and sets f04 to 0xFF. */
 void func_80100C7C(s32 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    s32 st = arg0->f04;
+    StgRec *rec = (StgRec *)h;
+    s32 st = rec->f04;
     if (st < 2) {
         if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
             func_8001DF10(D_801058E8);
-            arg0->f04 = 0xFF;
+            rec->f04 = 0xFF;
         }
     }
 }
@@ -495,12 +495,12 @@ extern u8 D_801058C0[];
 
 /* When f04 is 0 or 1, calls func_8001DF10 with the list D_801058C0 and sets f04 to 0xE1. */
 void func_80100CD4(s32 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    s32 st = arg0->f04;
+    StgRec *rec = (StgRec *)h;
+    s32 st = rec->f04;
     if (st < 2) {
         if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
             func_8001DF10(D_801058C0);
-            arg0->f04 = 0xE1;
+            rec->f04 = 0xE1;
         }
     }
 }
@@ -520,12 +520,12 @@ extern u8 D_801058F0[];
 
 /* When f04 is 0 or 1, calls func_8001DF10 with the list D_801058F0 and sets f04 to 0xFF. */
 void func_80100D78(s32 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    s32 st = arg0->f04;
+    StgRec *rec = (StgRec *)h;
+    s32 st = rec->f04;
     if (st < 2) {
         if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
             func_8001DF10(D_801058F0);
-            arg0->f04 = 0xFF;
+            rec->f04 = 0xFF;
         }
     }
 }
@@ -551,17 +551,17 @@ extern u8 D_80106118[];
  * advances the state and, by scene flags 0x212/0x214, either sets the flag bit 0x40 of PL_WORK.fBD (Player_work + 0xBD) and the object's byte 3 to 2, or (flags 0x209, 0x211, 0x545) spawns
  * the object of D_80106118; returns 1. Any other state, or D_800C1B62 < 2, resets the state, sets scene flag 0x1FF and returns 0. */
 s32 func_80100E3C(s32 *h) {
-    StgRec *arg0 = (StgRec *)h; /* called through D_80104E24 with the controller block */
+    StgRec *rec = (StgRec *)h; /* called through D_80104E24 with the controller block */
     u8 *obj;
     u8 *flags;
-    s32 st = arg0->f04;
+    s32 st = rec->f04;
 
     if (st != 1) {
         if (st >= 2 || st != 0 || D_800C1B62[0] < 2) {
             goto fail;
         }
         obj = func_8001EB98(D_80106144);
-        arg0->f04++;
+        rec->f04++;
         if (Sce_flag_test(0x212) != 0 && Sce_flag_test(0x214) == 0) {
             flags = &((PL_WORK *)D_800B51B0)->fBD;
             *flags |= 0x40;
@@ -573,7 +573,7 @@ s32 func_80100E3C(s32 *h) {
     }
     return 1;
 fail:
-    arg0->f04 = 0;
+    rec->f04 = 0;
     func_8001DA8C(0x1FF);
     return 0;
 }
@@ -1881,10 +1881,10 @@ void func_80103734(StgRec *r) {
     }
 }
 
-/* Maps the low byte of arg0 to a value: 0, 0x39 and 0x50 give 0; 0x11 gives 1; 0x2A gives 9;
+/* Maps the low byte of code to a value: 0, 0x39 and 0x50 give 0; 0x11 gives 1; 0x2A gives 9;
  * 0x53 gives (rand() & 1) | 8; anything else gives 8. */
-s32 func_8010379C(s32 arg0) {
-    switch (arg0 & 0xFF) {
+s32 func_8010379C(s32 code) {
+    switch (code & 0xFF) {
     case 0:
     case 0x39:
     case 0x50:
@@ -1900,14 +1900,14 @@ s32 func_8010379C(s32 arg0) {
     }
 }
 
-/* Returns 1 when the low byte of arg0 is 0x11, else 0. */
-s32 func_8010383C(s32 arg0) {
-    return (arg0 & 0xFF) == 0x11;
+/* Returns 1 when the low byte of code is 0x11, else 0. */
+s32 func_8010383C(s32 code) {
+    return (code & 0xFF) == 0x11;
 }
 
-/* Returns 0 when arg0 is 0x39, 0x4C or 0x4D, else 1. */
-s32 func_8010384C(u8 arg0) {
-    switch (arg0) {
+/* Returns 0 when code is 0x39, 0x4C or 0x4D, else 1. */
+s32 func_8010384C(u8 code) {
+    switch (code) {
     case 0x39:
     case 0x4C:
     case 0x4D:
@@ -1918,10 +1918,10 @@ s32 func_8010384C(u8 arg0) {
 
 extern u8 D_80105E40[];
 
-/* When (u8)arg1 is not 1: returns 0x40 if f02 is 0x2A, 0x140 if f02 is 5, else 0x180. When it
+/* When (u8)mode is not 1: returns 0x40 if f02 is 0x2A, 0x140 if f02 is 5, else 0x180. When it
  * is 1, returns the byte D_80105E40[f02]. */
-s16 func_8010388C(StgRec *r, s32 arg1) {
-    if ((u8)arg1 != 1) {
+s16 func_8010388C(StgRec *r, s32 mode) {
+    if ((u8)mode != 1) {
         if (r->f02 == 0x2A) {
             return 0x40;
         }
@@ -2053,10 +2053,10 @@ extern s32 D_801060F8;
 
 /* Sets f64 = 0x80, f58 = 0 and f54 = 0, sets the mask 0x02 in f00, sub.flags = (u16)f56, calls
  * func_8002F9C4(rec, 0), sets f158 = 0x02000200, the word at f15C = 0x200, f15E = 0x4210 and f78
- * = 0. Takes y = func_80048E6C(rec) into pos.y and f20 = y << 16, clears f6E, fB0 and fB2, sets
+ * = 0. Takes v = func_80048E6C(rec) into pos.y and f20 = v << 16, clears f6E, fB0 and fB2, sets
  * f10 to the address of D_801060F8, calls func_800322A8(rec, 0, 0) and sets state = 0. */
 void func_80103C28(StgRec *r) {
-    s32 temp_v0;
+    s32 v;
 
     r->f64 = 0x80;
     r->f58 = 0;
@@ -2068,9 +2068,9 @@ void func_80103C28(StgRec *r) {
     *(u32 *)&r->f15C = 0x200;
     r->f15E = 0x4210;
     r->f78 = 0;
-    temp_v0 = func_80048E6C((u8 *)r);
-    r->pos.y = (s16)temp_v0;
-    r->f20 = (u32)temp_v0 << 16;
+    v = func_80048E6C((u8 *)r);
+    r->pos.y = (s16)v;
+    r->f20 = (u32)v << 16;
     r->f6E = 0;
     r->fB0 = 0;
     r->fB2 = 0;
