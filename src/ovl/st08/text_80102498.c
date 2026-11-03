@@ -1681,17 +1681,17 @@ extern u8 D_801137F8[];
 
 /* When the low byte of arg1 is 1, returns D_801137F8[f02]. Otherwise returns 0x40 when f02 is
  * 0x2A, 0x140 when f02 is 5, else 0x180. */
-s16 func_801054AC(StgRec *arg0, s32 arg1) {
+s16 func_801054AC(StgRec *r, s32 arg1) {
     if ((u8)arg1 != 1) {
-        if (arg0->f02 == 0x2A) {
+        if (r->f02 == 0x2A) {
             return 0x40;
         }
-        if (arg0->f02 == 5) {
+        if (r->f02 == 5) {
             return 0x140;
         }
         return 0x180;
     }
-    return D_801137F8[arg0->f02];
+    return D_801137F8[r->f02];
 }
 
 /* Whether the player is within a box in front of the object: the centre is the object's x and z (+0x14, +0x18) displaced by about `ahead` position units along its heading f56
@@ -2453,60 +2453,60 @@ s32 func_80107050(StgRec *);
  * waits for mask 0x08000000 of D_80098A58 to clear, then Camera_move_end_scene_restore() and
  * f08++. Case 4 when func_8003A13C() is 0: clears mask 0x40 of the player's fBD, sets mask 0x02
  * of its f00 and f08 = 1. */
-void func_80106D50(StgRec *arg0, u32 arg1) {
+void func_80106D50(StgRec *r, u32 arg1) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 temp_v0;
 
-    switch (arg0->f08) {
+    switch (r->f08) {
     case 0:
-        func_8010683C(arg0);
-        arg0->f08 = arg0->f08 + 1;
+        func_8010683C(r);
+        r->f08 = r->f08 + 1;
         break;
     case 1:
-        if (func_80107050(arg0) != 0) {
-            arg0->f08 = arg0->f08 + 1;
+        if (func_80107050(r) != 0) {
+            r->f08 = r->f08 + 1;
         }
         break;
     case 2:
-        temp_v0 = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f64);
-        arg0->f56 = ((u16)arg0->f56 + temp_v0) & 0xFFF;
+        temp_v0 = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
+        r->f56 = ((u16)r->f56 + temp_v0) & 0xFFF;
         if (((u32)temp_v0 << 0x10) == 0) {
             if (func_8003A13C() == 0) {
                 func_80053A08(0, 0x2A);
-                func_800322A8((u8 *)arg0, 8, 0);
-                arg0->f09 = 0;
-                arg0->f08 = arg0->f08 + 1;
+                func_800322A8((u8 *)r, 8, 0);
+                r->f09 = 0;
+                r->f08 = r->f08 + 1;
             }
         }
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
             Camera_move_end_scene_restore();
-            arg0->f08 = arg0->f08 + 1;
+            r->f08 = r->f08 + 1;
         }
         break;
     case 4:
         if (func_8003A13C() == 0) {
             pl->fBD = pl->fBD & 0xBF;
             pl->f00 |= 2;
-            arg0->f08 = 1;
+            r->f08 = 1;
         }
         break;
     }
-    func_80051B68((u8 *)arg0, 1, -1, 0);
+    func_80051B68((u8 *)r, 1, -1, 0);
 }
 
 /* Sets the halfwords f360 = 0, f362 = v and f364 = 0. v is (((rand() * a scratchpad halfword) &
  * 0xF) - 8) * 4 when arg1 is 0; otherwise it starts as f362, becomes 0x10 when mask 0x1000 of
  * arg1 is set, then is negated when mask 0x2000 is set. */
-void func_80106EB8(StgRec *arg0, s32 arg1) {
+void func_80106EB8(StgRec *r, s32 arg1) {
     s32 temp_a1;
     s32 temp_v0;
     u16 var_v1;
     u8 *temp_s0;
 
-    var_v1 = (u16)arg0->f362;
-    temp_s0 = (u8 *)arg0 + 0x348; /* PS1-layout */
+    var_v1 = (u16)r->f362;
+    temp_s0 = (u8 *)r + 0x348; /* PS1-layout */
     if (arg1 == 0) {
         var_v1 = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
     } else {
@@ -2603,16 +2603,16 @@ s32 func_80107050(StgRec *r) {
 
 /* When arg1 is nonzero: f0C++; when (s8)f0C >= 0x3D: f0C = 0, f08 = 8 and f66 = (f56 + (rand() &
  * 0x3F) + 0x7D0) & 0xFFF. */
-void func_80107180(StgRec *arg0, s32 arg1) {
+void func_80107180(StgRec *rec, s32 arg1) {
     s32 r;
 
     if (arg1 != 0) {
-        arg0->f0C++;
-        if ((s8)arg0->f0C >= 0x3D) {
-            arg0->f0C = 0;
+        rec->f0C++;
+        if ((s8)rec->f0C >= 0x3D) {
+            rec->f0C = 0;
             r = (rand() & 0x3F) + 0x7D0;
-            arg0->f08 = 8;
-            arg0->f66 = (arg0->f56 + r) & 0xFFF;
+            rec->f08 = 8;
+            rec->f66 = (rec->f56 + r) & 0xFFF;
         }
     }
 }
@@ -2622,13 +2622,13 @@ s32 func_8004B414(u8 *);
 /* Calls func_8002FEA4(&f00, f44, f46, 0). When func_80048DAC(&pos) is nonzero:
  * func_80031824(&f00) and returns 1. Otherwise stores func_8004B414(rec) through arg1 and
  * returns 0. */
-s32 func_801071F4(StgRec *arg0, u32 *arg1) {
-    func_8002FEA4(&arg0->f00, (s32) arg0->f44, (s32) arg0->f46, 0);
-    if (func_80048DAC(&arg0->pos) != 0) {
-        func_80031824(&arg0->f00);
+s32 func_801071F4(StgRec *r, u32 *arg1) {
+    func_8002FEA4(&r->f00, (s32) r->f44, (s32) r->f46, 0);
+    if (func_80048DAC(&r->pos) != 0) {
+        func_80031824(&r->f00);
         return 1;
     }
-    *arg1 = func_8004B414((u8 *) arg0);
+    *arg1 = func_8004B414((u8 *) r);
     return 0;
 }
 
