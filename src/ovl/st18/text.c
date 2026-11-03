@@ -505,7 +505,7 @@ void func_80030150(s32 *arg0, s16 *arg1);
  * func_80030150, calls func_800322A8(rec, 0x16, 0) and adds 1 to state. */
 void func_80100D70(StgRec *arg0) {
     if (arg0->state == 0) {
-        func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
         func_800322A8((u8 *)arg0, 0x16, 0);
         arg0->state++;
     }
@@ -628,17 +628,17 @@ extern u32 D_801024A8[];
  * the direction and flips at the ends) and stores f0E * 0x421 + 0x4210 as the halfword at
  * +0x226. */
 void func_801010FC(StgRec *arg0) {
-    u8 temp_v0;
-    u8 temp_v0_2;
-    u8 temp_v1;
-    u8 temp_v1_2;
-    u8 temp_v1_3;
-    u8 temp_v1_4;
+    u32 temp_v0;
+    u32 temp_v0_2;
+    s32 temp_v1;
+    u32 temp_v1_2;
+    u32 temp_v1_3;
+    u32 temp_v1_4;
     StgRec *rec;
 
     PS1_FN(StgFn, D_801024A8[arg0->f09])(arg0);
     if (arg0->f0D == 0) {
-        func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)((u8 *)arg0 + 0x14)); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
         func_80032488(arg0);
     }
     func_801009A0(arg0);
@@ -648,20 +648,20 @@ void func_801010FC(StgRec *arg0) {
     case 1:
         temp_v1_2 = *PS1_P(u8, arg0->f98);
         if (temp_v1_2 >= 0x22U) {
-            *(u16 *)&rec->f0C = D_8010214C[temp_v1_2];
+            *(u16 *)((u8 *)rec + 0x0C) /* PS1-layout: paired state bytes */ = D_8010214C[temp_v1_2];
         }
         break;
     case 2:
         temp_v1_3 = *PS1_P(u8, arg0->f98);
         if (temp_v1_3 < 5U) {
-            *(u16 *)&rec->f0C = D_801021C8[temp_v1_3];
+            *(u16 *)((u8 *)rec + 0x0C) /* PS1-layout: paired state bytes */ = D_801021C8[temp_v1_3];
         }
         break;
     case 5:
         if ((u8) arg0->fAC == 0x15) {
             temp_v1_4 = *PS1_P(u8, arg0->f98);
             if (temp_v1_4 >= 0x1BU) {
-                *(u16 *)&rec->f0C = D_8010219E[temp_v1_4];
+                *(u16 *)((u8 *)rec + 0x0C) /* PS1-layout: paired state bytes */ = D_8010219E[temp_v1_4];
             }
         }
         break;
@@ -680,7 +680,7 @@ void func_801010FC(StgRec *arg0) {
                 arg0->f0F = 0;
             }
         }
-        *(s16 *)&arg0->pad1E0[0x46] = (s16) ((arg0->f0E * 0x421) + 0x4210);
+        *(s16 *)&arg0->pad1E0[0x46] =   ((arg0->f0E * 0x421) + 0x4210);
     }
 }
 
@@ -865,7 +865,7 @@ extern u32 D_801027C8[]; /* a table of handler addresses (StgFn), indexed by f09
 void func_80101918(StgRec *arg0) {
     PS1_FN(StgFn, D_801027C8[arg0->f09])(arg0);
     if (arg0->f0D == 0) {
-        func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
         func_80032488(arg0);
     }
     func_801014FC(arg0);
@@ -944,7 +944,7 @@ extern u32 D_801027E8[]; /* a table of handler addresses (StgFn), indexed by f09
 
 void func_80101B60(StgRec *arg0) {
     PS1_FN(StgFn, D_801027E8[arg0->f09])(arg0);
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
     func_80032538(arg0);
     func_800334C4(arg0);
 }
