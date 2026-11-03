@@ -1102,13 +1102,13 @@ void func_801196E8(StgRec *arg0) {
     arg0->f08 = arg0->f08 + 1;
 }
 
-void func_80119B78(StgRec *, s32, s32);
+void Stg_linked_slot_create(StgRec *, s32, s32);
 
 s32 func_80119C8C(StgRec *r);
 
 /* The group step of the seven-slot table in st06 (D_8012BAA0 is the mask of the used slots, D_8012BAAC[i] the record of slot i; the caller is not known, so
  * no name): first asks func_80119C8C for a result, then walks the used slots. For a record of kind 0x23 it sets or clears bit 7/8 of the halfword at +0x32C by
- * bit i of rec->f0F and that result, handles the flag bits 2, 8 and 4 of f0C (func_80119B78 starts the free slot of 3..6, the link word at +0x328 is
+ * bit i of rec->f0F and that result, handles the flag bits 2, 8 and 4 of f0C (Stg_linked_slot_create starts the free slot of 3..6, the link word at +0x328 is
  * handed on or cleared) and for flag 1 with f00 set releases the slot: the mask bit is cleared and slots from 3 on are freed with func_80031824. When the
  * mask is empty the record goes to its next state (f09 = 0, f08 + 1). */
 void func_801197D0(StgRec *rec) {
@@ -1145,7 +1145,7 @@ void func_801197D0(StgRec *rec) {
                     }
                     for (j = 3; j < 7; j++) {
                         if (!((D_8012BAA0 >> j) & 1)) {
-                            func_80119B78(slot, j, hold);
+                            Stg_linked_slot_create(slot, j, hold);
                             break;
                         }
                     }
@@ -1220,37 +1220,41 @@ typedef struct {
     u32 peer;
 } St06ObjectLink;
 PS1_LAYOUT(St06ObjectLink, 4);
-void func_80119B78(StgRec *arg0, s32 index_arg, s32 kind_arg)
+/* Creates a type-0x20 slot and links it to owner when the pool has space.
+ * Records the slot in D_8012BAAC and its live mask D_8012BAA0, copying the
+ * owner position and facing. Called by func_801197D0 for indices 3..6;
+ * the remaining record fields have no established names. */
+void Stg_linked_slot_create(StgRec *owner, s32 slot_index, s32 slot_kind)
 {
-    StgRec *o;
-    s16 arg1;
-    u8 arg2;
+    StgRec *slot;
+    s16 index;
+    u8 kind;
 
-    arg1 = index_arg;
-    arg2 = kind_arg;
-    o = (StgRec *)func_80031418();
-    if (o != NULL) {
-        D_8012BAAC[arg1] = PS1_A(o);
-        D_8012BAA0 |= 1u << arg1;
-        ((St06ObjectLink *)((u8 *)o + 0x328))->peer = PS1_A(arg0); /* PS1-layout */
-        o->f00 = 1;
-        o->f02 = 0x20;
-        o->f04 = 0;
-        o->f03 = arg2;
-        o->f0C = 2;
-        o->f0D = arg1 - 3;
-        o->f0E = 0;
-        o->f0F = 1;
-        ((St06ObjectLink *)((u8 *)arg0 + 0x328))->peer = PS1_A(o); /* PS1-layout */
-        o->pos.x = arg0->pos.x;
-        o->pos.y = arg0->pos.y;
-        o->pos.z = arg0->pos.z;
-        o->f1C = arg0->f1C;
-        o->f20 = arg0->f20;
-        o->f24 = arg0->f24;
-        o->f56 = arg0->f56;
-        o->f58 = 0;
-        o->f54 = 0;
+    index = slot_index;
+    kind = slot_kind;
+    slot = (StgRec *)func_80031418();
+    if (slot != NULL) {
+        D_8012BAAC[index] = PS1_A(slot);
+        D_8012BAA0 |= 1u << index;
+        ((St06ObjectLink *)((u8 *)slot + 0x328))->peer = PS1_A(owner); /* PS1-layout */
+        slot->f00 = 1;
+        slot->f02 = 0x20;
+        slot->f04 = 0;
+        slot->f03 = kind;
+        slot->f0C = 2;
+        slot->f0D = index - 3;
+        slot->f0E = 0;
+        slot->f0F = 1;
+        ((St06ObjectLink *)((u8 *)owner + 0x328))->peer = PS1_A(slot); /* PS1-layout */
+        slot->pos.x = owner->pos.x;
+        slot->pos.y = owner->pos.y;
+        slot->pos.z = owner->pos.z;
+        slot->f1C = owner->f1C;
+        slot->f20 = owner->f20;
+        slot->f24 = owner->f24;
+        slot->f56 = owner->f56;
+        slot->f58 = 0;
+        slot->f54 = 0;
     }
 }
 
