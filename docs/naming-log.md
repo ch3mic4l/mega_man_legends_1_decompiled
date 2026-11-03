@@ -10,3 +10,5 @@ The free shot initializers share the established family name `Stg_shot_init`.
   The retained fixture calls `st11__Stg_shot_init`; its legacy test identifier and filename remain stable, so the foreign shared registry files need no edit.
 
 - st05 `Stg_shot_init`: established function name retained; short behavior comment and readable shot, rotation, matrix, vector and coordinate locals. The independent scale-field stores cite the 11-01 ruling.
+
+- st10 `func_8010AF9C`: renamed to the shared family name; short behavior comment and readable shot, rotation, matrix, vector and coordinate locals. The independent scale-field stores cite the 11-01 ruling.
