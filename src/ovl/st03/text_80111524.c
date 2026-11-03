@@ -1572,16 +1572,16 @@ void func_80113D7C(ObjHdr *hdr) {
 
 extern u8 D_8011C915[], D_8011C94F[], D_8011C989[], D_8011C9C3[], D_8011C9FD[];
 
-/* PS1-layout: a small animation record viewed as bytes, offsets 0x08 (step), 0x0C..0x10 (four counters and a row), 0x11..0x15 (the first byte of each of five
- * tables) and the words at 0x1C and 0x20 (HED nodes). FUNCTIONAL: the 2026-11-02 ruling refuses carrying the last table read across the step increment. Fixture:
- * src/pc/functest/st03_func_80113DB8.c. */
+/* Loads two HED nodes for this animation record, freeing it if either lookup fails.
+ * On success resets five row counters, seeds their countdowns and advances the step.
+ * FUNCTIONAL: reads the final countdown at its store, without a carried temp (2026-11-02 ruling). */
 #ifdef NON_MATCHING
 void func_80113DB8(StgRec *rec) {
-    u8 *b;
+    u8 *bytes;
     s32 key;
     s32 key2;
 
-    b = (u8 *)rec; /* PS1-layout */
+    bytes = (u8 *)rec; /* PS1-layout */
     key = func_8003AC24(0x130000);
     rec->f1C = key;
     if ((key == 0) || (key2 = func_8003AC24(0x130200), rec->f20 = key2, (key2 == 0))) {
@@ -1589,17 +1589,17 @@ void func_80113DB8(StgRec *rec) {
         return;
     }
     /* PS1-layout: offsets 0x08 and 0x0C..0x15 of the record */
-    b[0xD] = 0;
-    b[0x10] = 0;
-    b[0xF] = 0;
-    b[0xE] = 0;
-    b[0xC] = 0;
-    b[0x11] = D_8011C915[0];
-    b[0x12] = D_8011C94F[b[0xD] * 2];
-    b[0x13] = D_8011C989[b[0xE] * 2];
-    b[0x14] = D_8011C9C3[b[0xF] * 2];
-    b[0x8] = b[0x8] + 1;
-    b[0x15] = D_8011C9FD[b[0x10] * 2];
+    bytes[0xD] = 0;
+    bytes[0x10] = 0;
+    bytes[0xF] = 0;
+    bytes[0xE] = 0;
+    bytes[0xC] = 0;
+    bytes[0x11] = D_8011C915[0];
+    bytes[0x12] = D_8011C94F[bytes[0xD] * 2];
+    bytes[0x13] = D_8011C989[bytes[0xE] * 2];
+    bytes[0x14] = D_8011C9C3[bytes[0xF] * 2];
+    bytes[0x8] = bytes[0x8] + 1;
+    bytes[0x15] = D_8011C9FD[bytes[0x10] * 2];
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80113DB8);

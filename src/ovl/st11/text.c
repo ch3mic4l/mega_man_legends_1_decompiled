@@ -68,10 +68,9 @@ extern u8 D_80109824[];
 extern u32 D_801098E4[];
 extern u8 D_8010984C[];
 void func_80100284(void);
-/* Draw set-up of the title entry D_800C1B61 selects (st17's copy of the family in the st0f..st1e overlays; the form is the one in st1e:func_8010011C without the x byte pointer): the entry's
- * rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list;
- * D_800B55FE is set to 1; then the spawn list (func_8002EA50), the block and record (func_800371A0), func_8005DC10(0) and the controller's next step func_80100284 follow.
- * The same function as st17's Stg_entry_setup (identical asm: tools/families.py). */
+/* Copies the selected entry's rectangle and table words to scratchpad 0x40..0x53,
+ * enables player entry, then starts its spawn list, block, record and controller.
+ * FUNCTIONAL: reads the extra table word at its scratchpad 0x50 store. */
 #ifdef NON_MATCHING
 void func_8010011C(void) {
     s32 off;

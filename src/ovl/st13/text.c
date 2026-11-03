@@ -2136,31 +2136,32 @@ void func_80103FAC(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x108) = st; /* PS1-layout */
 }
 
-/* Steers the angle f56 (12-bit) toward the target halfword at +0xD6 in steps of 0x40, and eases f54 back to 0 by
- * 0x20 per call; when f56 equals the target it calls func_80103A4C(rec) instead. */
+/* Steps heading f56 toward the target at +0xD6 and eases angle f54 toward zero.
+ * When heading already equals the target, calls func_80103A4C before changing either angle.
+ * FUNCTIONAL: reads the target directly rather than keeping a one-field sub-record pointer. */
 #ifdef NON_MATCHING
-void func_8010405C(StgRec *arg0) {
-    s32 ang;
+void func_8010405C(StgRec *actor) {
+    s32 angle;
 
-    if (arg0->f56 == ((StgSubCC *)((u8 *)arg0 + 0xCC))->f0A /* PS1-layout */) {
-        func_80103A4C(arg0);
+    if (actor->f56 == ((StgSubCC *)((u8 *)actor + 0xCC))->f0A /* PS1-layout */) {
+        func_80103A4C(actor);
         return;
     }
-    ang = arg0->f54;
-    if (ang != 0) {
-        if (ang >= 0x800) {
-            arg0->f54 += 0x20;
+    angle = actor->f54;
+    if (angle != 0) {
+        if (angle >= 0x800) {
+            actor->f54 += 0x20;
         } else {
-            arg0->f54 -= 0x20;
+            actor->f54 -= 0x20;
         }
-        arg0->f54 &= 0xFFF;
+        actor->f54 &= 0xFFF;
     }
-    if (((StgSubCC *)((u8 *)arg0 + 0xCC))->f0A /* PS1-layout */ < arg0->f56) {
-        arg0->f56 -= 0x40;
+    if (((StgSubCC *)((u8 *)actor + 0xCC))->f0A /* PS1-layout */ < actor->f56) {
+        actor->f56 -= 0x40;
     } else {
-        arg0->f56 += 0x40;
+        actor->f56 += 0x40;
     }
-    arg0->f56 &= 0xFFF;
+    actor->f56 &= 0xFFF;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_8010405C);

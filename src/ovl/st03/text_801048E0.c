@@ -2545,12 +2545,9 @@ typedef struct {
 } StgSubBox;
 PS1_LAYOUT(StgSubBox, 0x20);
 
-/* An actor's idle-choice step: a random entry of a per-kind table (kind 0x2A has its own tables) picks the next action: 0 sets the walk-or-wait animation (+0xAC) and the turn
- * target +0x44 (kind-dependent: it waits when the flag +0x0D & 8 or a second table entry says so), 1 sets another animation, 2 is accepted only while the record is inside its box
- * (centre taken from the position group at +0x354, full dimensions +0x35C/+0x35E, half of each used as the offset: both wrapped distances must be under the dimension; +0xAC = 2;
- * outside, the action becomes 0xFF), anything else turns to a random heading (+0x64) and sets +0x366; the pause +0x350 is a table entry and the state byte
- * +0x0A advances by the action + 1 (not when the box test failed). The tables' contents are not read.
- * FUNCTIONAL: the direct pause lookup removes the address held across calls (D7, 2026-11-02 review). */
+/* Idle-choice step: draws a kind-specific action and sets its animation, motion and next state.
+ * The home-box test gates one action; a fresh random draw selects the next pause.
+ * FUNCTIONAL: reads the pause table at the final lookup without holding its address across calls. */
 #ifdef NON_MATCHING
 void func_80108EC0(StgRec *enemy) {
     StgSubBox *box = (StgSubBox *)((u8 *)enemy + 0x348); /* PS1-layout */
@@ -2558,9 +2555,9 @@ void func_80108EC0(StgRec *enemy) {
     u8 *away; /* the table that decides whether a walk goes away from the player */
     s32 hx;
     s32 hz;
-    u16 dx; /* u16: the box test is unsigned on the halfword (andi at the compare); widening dx changes 32 lines (552 -> 548 B), dz 22 */
+    u16 dx; /* unsigned halfword distance, matching the asm compare */
     u16 dz;
-    u8 action;   /* u8: the row byte is kept narrow (andi 0xFF at the 0xFF test); widening it changes 33 lines (552 -> 548 B) */
+    u8 action; /* byte action, including the 0xFF sentinel */
 
     if (enemy->f02 == 0x2A) {
         row = D_80116FCC;
@@ -2586,9 +2583,9 @@ void func_80108EC0(StgRec *enemy) {
     case 2:
         hx = box->f14;
         hz = box->f16;
-        dx = enemy->pos.x - box->pos.x + ((s16)hx >> 1); /* (s16) kept on hx: without it 19 differing lines */
-        dz = enemy->pos.z - box->pos.z + ((s16)hz >> 1); /* (s16) kept on hz: without it 18 differing lines */
-        if (dx < (s16)hx && dz < (s16)hz) { /* (s16) kept on hx and hz: without either 29 or 25 differing lines, 552 -> 548 B */
+        dx = enemy->pos.x - box->pos.x + ((s16)hx >> 1);
+        dz = enemy->pos.z - box->pos.z + ((s16)hz >> 1);
+        if (dx < (s16)hx && dz < (s16)hz) {
             enemy->f44 = func_8010A49C(enemy, 1);
             enemy->fAC = 2;
         } else {
