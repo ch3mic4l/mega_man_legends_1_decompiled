@@ -395,6 +395,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | decomp | m7-lastasm1 r1: main `func_80062CF0`, `func_800392CC`; the 396 B and 456 B stage families | in progress |
 | swfix | m7-names9 r1: comments, local names and certain names in st06/st08/st09/st0a | in progress |
 | lane6 | m7-names10 r1: comments, local names and certain names in st13/st0c/st0d/st0e | in progress |
+| lane4 | m7-retry7a r1: own-only stage FUNCTIONAL retries under the 11-01/11-02 rulings | retry complete: four MATCHING with separate naming passes (st06 Stg_linked_slot_create and all three Stg_stage_slots_create copies); 72 primary baselines and one new field-order miss recorded in `docs/hard-m7-retry7a.md`; exact-SHA final farm verdict belongs to the lane report |
 
 ## Coordination point: `game_80037534.c`
 
