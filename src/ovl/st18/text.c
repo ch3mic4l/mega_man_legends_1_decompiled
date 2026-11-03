@@ -627,6 +627,17 @@ extern u32 D_801024A8[];
  * when the signed byte at +0x14B is not -1, steps f0E up or down between 0 and 0xF (f0F selects
  * the direction and flips at the ends) and stores f0E * 0x421 + 0x4210 as the halfword at
  * +0x226. */
+/* Paired control bytes written together by the stage's state tables. */
+typedef struct {
+    u8 pad0[0x0C];
+    union {
+        struct { s8 f0C, f0D; } bytes;
+        u16 value;
+    } state;
+} St18StatePair;
+PS1_LAYOUT(St18StatePair, 0x0E);
+STATIC_ASSERT(STG_OFF(St18StatePair, state) == 0x0C, st18statepair_state);
+
 void func_801010FC(StgRec *arg0) {
     u32 temp_v0;
     u32 temp_v0_2;
@@ -648,20 +659,20 @@ void func_801010FC(StgRec *arg0) {
     case 1:
         temp_v1_2 = *PS1_P(u8, arg0->f98);
         if (temp_v1_2 >= 0x22U) {
-            *(u16 *)((u8 *)rec + 0x0C) /* PS1-layout: paired state bytes */ = D_8010214C[temp_v1_2];
+            ((St18StatePair *)rec)->state.value = D_8010214C[temp_v1_2];
         }
         break;
     case 2:
         temp_v1_3 = *PS1_P(u8, arg0->f98);
         if (temp_v1_3 < 5U) {
-            *(u16 *)((u8 *)rec + 0x0C) /* PS1-layout: paired state bytes */ = D_801021C8[temp_v1_3];
+            ((St18StatePair *)rec)->state.value = D_801021C8[temp_v1_3];
         }
         break;
     case 5:
         if ((u8) arg0->fAC == 0x15) {
             temp_v1_4 = *PS1_P(u8, arg0->f98);
             if (temp_v1_4 >= 0x1BU) {
-                *(u16 *)((u8 *)rec + 0x0C) /* PS1-layout: paired state bytes */ = D_8010219E[temp_v1_4];
+                ((St18StatePair *)rec)->state.value = D_8010219E[temp_v1_4];
             }
         }
         break;
