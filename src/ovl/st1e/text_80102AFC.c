@@ -119,10 +119,10 @@ void func_80102AFC(StgRec *rec) {
 }
 
 /* If state == 0: func_800322A8(rec, 1, 0); state++. */
-void func_80102BB8(StgRec *arg0) {
-    if (arg0->state == 0) {
-        func_800322A8((u8 *)arg0, 1, 0);
-        arg0->state++;
+void func_80102BB8(StgRec *r) {
+    if (r->state == 0) {
+        func_800322A8((u8 *)r, 1, 0);
+        r->state++;
     }
 }
 
@@ -148,26 +148,26 @@ void func_80102C04(StgRec *rec) {
 }
 
 /* If state == 0: func_800322A8(rec, 5, 0); state++. */
-void func_80102C8C(StgRec *arg0) {
-    if (arg0->state == 0) {
-        func_800322A8((u8 *)arg0, 5, 0);
-        arg0->state++;
+void func_80102C8C(StgRec *r) {
+    if (r->state == 0) {
+        func_800322A8((u8 *)r, 5, 0);
+        r->state++;
     }
 }
 
 /* If state == 0: func_800322A8(rec, 6, 0); state++. */
-void func_80102CD8(StgRec *arg0) {
-    if (arg0->state == 0) {
-        func_800322A8((u8 *)arg0, 6, 0);
-        arg0->state++;
+void func_80102CD8(StgRec *r) {
+    if (r->state == 0) {
+        func_800322A8((u8 *)r, 6, 0);
+        r->state++;
     }
 }
 
 /* If state == 0: func_800322A8(rec, 7, 0); state++. */
-void func_80102D24(StgRec *arg0) {
-    if (arg0->state == 0) {
-        func_800322A8((u8 *)arg0, 7, 0);
-        arg0->state++;
+void func_80102D24(StgRec *r) {
+    if (r->state == 0) {
+        func_800322A8((u8 *)r, 7, 0);
+        r->state++;
     }
 }
 
@@ -202,19 +202,19 @@ void func_80102DE0(ObjHdr *h) {
 extern u16 D_801052EC[];
 
 /* Init: f00 |= 6; func_8002F9C4(rec, &f03); f40 = 0x808080; f38.x, y, z = the three halfwords of D_801052EC[f03 * 3]; f08++. */
-void func_80102E4C(StgRec *arg0) {
+void func_80102E4C(StgRec *r) {
     u16 *temp_v0;
     u16 temp_v1;
 
-    arg0->f00 |= 6;
-    func_8002F9C4((u8 *)arg0, &arg0->f03);
-    arg0->f40 = 0x808080;
-    temp_v0 = &D_801052EC[arg0->f03 * 3];
-    arg0->f38.x = temp_v0[0];
-    arg0->f38.y = temp_v0[1];
+    r->f00 |= 6;
+    func_8002F9C4((u8 *)r, &r->f03);
+    r->f40 = 0x808080;
+    temp_v0 = &D_801052EC[r->f03 * 3];
+    r->f38.x = temp_v0[0];
+    r->f38.y = temp_v0[1];
     temp_v1 = temp_v0[2];
-    arg0->f08 = (u8)(arg0->f08 + 1);
-    arg0->f38.z = temp_v1;
+    r->f08 = (u8)(r->f08 + 1);
+    r->f38.z = temp_v1;
 }
 
 void func_8002CA10(void *, s32, s32, s32);
@@ -252,18 +252,18 @@ void func_80102F68(ObjHdr *hdr) {
 }
 
 /* Init: f08 = 1; f09, state, f0B, f0C, f0D, f0E, f0F = 0; f28 = 0; the halfwords at +0x2C and +0x2E = 0. */
-void func_80102FA4(StgRec *arg0) {
-    arg0->f08 = 1;
-    arg0->f09 = 0;
-    arg0->state = 0;
-    arg0->f0B = 0;
-    arg0->f0C = 0;
-    arg0->f0D = 0;
-    arg0->f0E = 0;
-    arg0->f0F = 0;
-    arg0->f28 = 0;
-    *(u16 *)&arg0->f2C = 0;
-    ((u16 *)&arg0->f2C)[1] = 0;
+void func_80102FA4(StgRec *r) {
+    r->f08 = 1;
+    r->f09 = 0;
+    r->state = 0;
+    r->f0B = 0;
+    r->f0C = 0;
+    r->f0D = 0;
+    r->f0E = 0;
+    r->f0F = 0;
+    r->f28 = 0;
+    *(u16 *)&r->f2C = 0;
+    ((u16 *)&r->f2C)[1] = 0;
 }
 
 typedef struct {
@@ -464,14 +464,14 @@ void func_801033B4(StgRec *obj) {
 }
 void func_801034B8(StgAnim *);
 /* f0D++. If f0C < f0D and func_801036AC(rec) != 0: func_800319F4(rec). Then func_801034B8(rec). */
-void func_80103450(StgRec *arg0) {
-    arg0->f0D++;
-    if (arg0->f0C < (s8)arg0->f0D) {
-        if (func_801036AC((StgAnim *)arg0)) {
-            func_800319F4((u8 *)arg0);
+void func_80103450(StgRec *r) {
+    r->f0D++;
+    if (r->f0C < (s8)r->f0D) {
+        if (func_801036AC((StgAnim *)r)) {
+            func_800319F4((u8 *)r);
         }
     }
-    func_801034B8((StgAnim *)arg0);
+    func_801034B8((StgAnim *)r);
 }
 
 extern u16 D_80105B0C[];
@@ -540,7 +540,7 @@ s32 func_801036AC(StgAnim *a) {
 extern s8 Game_stage;
 extern u32 D_80105BB8[];
 /* base = 5 if Game_stage != 2, else 0. For i = 0 to 4: fx = func_800316BC(); if it is not NULL: fx f2 = 6, kind = 1, f3 = i, f0D = 0, f0C = 0, f0F = 1, f1C = func_8003AC24(D_80105BB8[i + base]), and if the rec has the mask 0x20 in f06, fx f06 |= 0x20. Then func_800319F4(rec). */
-void func_80103760(StgRec *arg0) {
+void func_80103760(StgRec *r) {
     StgFxNode *fx;
     s32 i;
     s32 base;
@@ -558,28 +558,28 @@ void func_80103760(StgRec *arg0) {
             fx->f0F = 1;
             key = D_80105BB8[i + base];
             fx->f1C = func_8003AC24(key);
-            if (arg0->f06 & 0x20) {
+            if (r->f06 & 0x20) {
                 fx->f06 |= 0x20;
             }
         }
     }
-    func_800319F4((u8 *)arg0);
+    func_800319F4((u8 *)r);
 }
 
 s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *func_8002DD1C(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 /* func_8002DC84(sp18, f1C, 0, 4); func_8002DD1C(sp10, sp18[2], 0); f0C++; t = (f0C & 0x18) * 8; sp10[0] = t + 6, sp10[2] = t + 1, sp10[4] = t + 0x3D, sp10[6] = t + 0x3F; func_8002DE04(the table at sp18[2], 0, sp10). */
-void func_80103858(StgRec *arg0) {
+void func_80103858(StgRec *r) {
     u8 sp10[8];
     s32 sp18[4];
     u8 temp_v0;
     s32 temp_v0_2;
 
-    func_8002DC84(sp18, arg0->f1C, 0, 4);
+    func_8002DC84(sp18, r->f1C, 0, 4);
     func_8002DD1C(sp10, sp18[2], 0);
-    temp_v0 = (u8)arg0->f0C + 1;
-    arg0->f0C = temp_v0;
+    temp_v0 = (u8)r->f0C + 1;
+    r->f0C = temp_v0;
     temp_v0_2 = (temp_v0 & 0x18) * 8;
     sp10[0] = temp_v0_2 + 6;
     sp10[2] = temp_v0_2 + 1;
@@ -652,24 +652,24 @@ extern u8 D_80105C09[];
  * D_80105C09[2 * f0D] and steps the frame f0D (9 frames), then writes the frame's UV box (0x30 * D_80105BE0[f0D][0], width 0x2F)
  * into the object's tile.
  * The same function as st02's func_8010644C (identical asm: tools/families.py). */
-void func_80103AA4(StgRec *arg0) {
+void func_80103AA4(StgRec *r) {
     u8 sp10[8];
     s32 sp18[4];
     u8 temp_v0; /* Widening to s32/u32 changes one listing line, with unchanged size. */
     u8 temp_v0_2; /* narrow on purpose: widening it to s32/u32 changes 6 lines and shrinks the function from 224 to 220 bytes (the move/addiu pair before the tile stores goes; as st17:func_80114AA0) */
 
-    func_8002DC84(sp18, arg0->f1C, 0, 6);
+    func_8002DC84(sp18, r->f1C, 0, 6);
     func_8002DD1C(sp10, sp18[2], 0);
-    temp_v0 = arg0->f0C + 1;
-    arg0->f0C = temp_v0;
-    if ((s8)temp_v0 == D_80105C09[arg0->f0D * 2]) {
-        arg0->f0D = arg0->f0D + 1;
-        arg0->f0C = 0;
-        if (arg0->f0D == 9) {
-            arg0->f0D = 0;
+    temp_v0 = r->f0C + 1;
+    r->f0C = temp_v0;
+    if ((s8)temp_v0 == D_80105C09[r->f0D * 2]) {
+        r->f0D = r->f0D + 1;
+        r->f0C = 0;
+        if (r->f0D == 9) {
+            r->f0D = 0;
         }
     }
-    temp_v0_2 = D_80105BE0[arg0->f0D][0] * 0x30;
+    temp_v0_2 = D_80105BE0[r->f0D][0] * 0x30;
     sp10[0] = temp_v0_2;
     sp10[2] = temp_v0_2 + 0x2F;
     sp10[4] = temp_v0_2;
@@ -680,25 +680,25 @@ void func_80103AA4(StgRec *arg0) {
 extern u8 D_80105C1D[];
 extern u8 D_80105C1C[];
 /* The same function as st02's func_8010652C (identical asm: tools/families.py). */
-void func_80103B84(StgRec *arg0) {
+void func_80103B84(StgRec *r) {
     s32 sp10[4];
     u8 sp20[8];
     s32 temp_v0;
     s32 temp_s0;
     s32 temp_s1;
 
-    temp_v0 = (u8)arg0->f0C + 1;
-    arg0->f0C = temp_v0;
-    if ((s8)temp_v0 == D_80105C1D[arg0->f0D * 2]) {
-        arg0->f0D = arg0->f0D + 1;
-        arg0->f0C = 0;
-        if (arg0->f0D == 0xC) {
-            arg0->f0D = 0;
+    temp_v0 = (u8)r->f0C + 1;
+    r->f0C = temp_v0;
+    if ((s8)temp_v0 == D_80105C1D[r->f0D * 2]) {
+        r->f0D = r->f0D + 1;
+        r->f0C = 0;
+        if (r->f0D == 0xC) {
+            r->f0D = 0;
         }
     }
-    temp_s0 = (D_80105C1C[arg0->f0D * 2] % 6) * 0x28;
-    temp_s1 = (D_80105C1C[arg0->f0D * 2] / 6) * 0x28;
-    func_8002DC84(sp10, arg0->f1C, 0, 7);
+    temp_s0 = (D_80105C1C[r->f0D * 2] % 6) * 0x28;
+    temp_s1 = (D_80105C1C[r->f0D * 2] / 6) * 0x28;
+    func_8002DC84(sp10, r->f1C, 0, 7);
     func_8002DD1C(sp20, sp10[2], 0);
     sp20[0] = temp_s0 + 0x23;
     sp20[2] = temp_s0 + 0x26;
@@ -721,6 +721,7 @@ void func_80103B84(StgRec *arg0) {
     func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp10[2]), 1, (s32 *)sp20);
 }
 
+/* Empty: the body does nothing. */
 void func_80103D34(void) {}
 
 void func_80103760(StgRec *arg0);
