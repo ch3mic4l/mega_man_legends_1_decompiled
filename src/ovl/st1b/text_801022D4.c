@@ -1441,7 +1441,7 @@ void func_80105078(StgRec *arg0, s32 *arg1) {
     temp_v0 = arg0->f0C + 1;
     arg0->f0C = temp_v0;
     arg0->f20 = (s32) ((u32)(rsin((s32)((u32)temp_v0 << 0x18) >> 0x12) * 0x140) + ((u32)*(s16 *)arg1 << 0x10));
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
 }
 
 /* Calls func_80031824(record). */
@@ -1507,7 +1507,7 @@ void func_801051F4(StgRec *arg0) {
 void func_80105290(StgRec *arg0) {
     PS1_FN(StgFn, D_8010E6F8[arg0->f09])(arg0);
     if (arg0->f0D == 0) {
-        func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
         func_80032488(arg0);
     }
 }

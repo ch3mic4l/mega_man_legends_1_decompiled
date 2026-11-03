@@ -431,7 +431,7 @@ void func_801060F8(StgRec *arg0) {
 void func_8010617C(StgRec *arg0) {
     PS1_FN(StgFn, D_8010E71C[arg0->f09])(arg0);
     if (arg0->f0D == 0) {
-        func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
         func_80032488(arg0);
     }
 }
@@ -522,13 +522,15 @@ void func_80106498(StgRec *arg0) {
 void func_801064E4(StgRec *arg0) {
     PS1_FN(StgFn, D_8010E768[arg0->f09])(arg0);
     if (arg0->f0D == 0) {
-        func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
         func_80032488(arg0);
     }
     if (arg0->f0C != 0) {
         u8 *tab = D_8010E724;
 
+        /* Caching arg0->f0F: formlint 14 differing lines, size 200 -> 204 B. */
         arg0->f0F = (arg0->f0F + 1) & 0x1F;
+        /* Caching arg0->f0E: formlint 11 differing lines, size 200 -> 196 B. */
         arg0->fFC = *(tab + ((u32)(s32)(s8)arg0->f0E << 5) + arg0->f0F);
         return;
     }
