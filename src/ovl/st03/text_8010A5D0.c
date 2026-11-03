@@ -577,13 +577,13 @@ s32 func_8001A050(s32 id, StgPos *pos);
 /* Runs the player-bound dialogue sequence, advancing states after binding, countdown, turns and messages.
  * Turns toward the player (or a fixed rodata point), then updates the low 12 angle bits and starts animations.
  * Scene flag 0x1A releases the actor; every call ends with the common actor update. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 56 differing lines, 780/780 B; only the frame is left: the PS1 code keeps
- * 16 unused bytes below the rodata vector (frame 0x30, vector at sp+0x20). */
 void func_8010AFC0(StgRec *actor) {
+    /* Shared unused sp+0x10..0x1F slot: original st03 func_8010F248 has
+     * a 0x30 frame, saves at 0x20..0x2C, and no access or address into this interval. */
+    s32 unused[4];
     SVECTOR target;
     PL_WORK *player;
-    /* NEEDED: s32 is 58 differing lines; s16 is 56.
+    /* NEEDED: s32 gives 2 differing lines; s16 matches.
      * Both call results are tested after sll v0,16 at B074/B224: only the low halfword participates. */
     s16 turn_step;
 
@@ -604,8 +604,8 @@ void func_8010AFC0(StgRec *actor) {
     case 2:
         if (actor->state == 0) {
             turn_step = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
-            actor->f56 = ((u16)actor->f56 + (u16)turn_step) & 0xFFF;
-            if ((u16)turn_step == 0) {
+            actor->f56 = (actor->f56 + turn_step) & 0xFFF;
+            if (turn_step == 0) {
                 actor->f08 = actor->f08 + 1;
             }
         } else {
@@ -669,8 +669,8 @@ void func_8010AFC0(StgRec *actor) {
     case 13:
         target = D_80100294;
         turn_step = func_80031BEC((SVECTOR *)&actor->pos, &target, actor->f56, actor->f64);
-        actor->f56 = ((u16)actor->f56 + (u16)turn_step) & 0xFFF;
-        if ((u16)turn_step == 0) {
+        actor->f56 = (actor->f56 + turn_step) & 0xFFF;
+        if (turn_step == 0) {
             func_800322A8((u8 *)actor, 1, 0);
             actor->f09 = 0;
             actor->f08 = actor->f08 + 1;
@@ -690,9 +690,6 @@ void func_8010AFC0(StgRec *actor) {
     }
     func_80051B68((u8 *)actor, 1, -1, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010A5D0", func_8010AFC0);
-#endif
 
 extern s32 D_801170AC;
 
