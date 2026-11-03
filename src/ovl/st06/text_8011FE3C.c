@@ -208,25 +208,25 @@ void func_80120368(StgMove *arg0) {
 }
 
 /* For each of the four object pointers at +0xCC, +0xD0, +0xD4 and +0xD8: when the object's kind is not 0x33, clears the matching mask (1, 2, 4, 8) in the byte at +0xEE. */
-void func_801203D4(StgRec *arg0) {
-    if (PS1_P(ObjHdr, (u32)arg0->fCC)->kind != 0x33) {
-        *((u8 *)arg0 + 0xEE) &= 0xFE; /* PS1-layout */
+void func_801203D4(StgRec *r) {
+    if (PS1_P(ObjHdr, (u32)r->fCC)->kind != 0x33) {
+        *((u8 *)r + 0xEE) &= 0xFE; /* PS1-layout */
     }
-    if (PS1_P(ObjHdr, (u32)arg0->fD0)->kind != 0x33) {
-        *((u8 *)arg0 + 0xEE) &= 0xFD; /* PS1-layout */
+    if (PS1_P(ObjHdr, (u32)r->fD0)->kind != 0x33) {
+        *((u8 *)r + 0xEE) &= 0xFD; /* PS1-layout */
     }
-    if (PS1_P(ObjHdr, (u32)arg0->fD4)->kind != 0x33) {
-        *((u8 *)arg0 + 0xEE) &= 0xFB; /* PS1-layout */
+    if (PS1_P(ObjHdr, (u32)r->fD4)->kind != 0x33) {
+        *((u8 *)r + 0xEE) &= 0xFB; /* PS1-layout */
     }
-    if (PS1_P(ObjHdr, *(u32 *)((u8 *)arg0 + 0xD8))->kind != 0x33) { /* PS1-layout: the word at 0xD8 (fD8) as u32 */
-        *((u8 *)arg0 + 0xEE) &= 0xF7; /* PS1-layout */
+    if (PS1_P(ObjHdr, *(u32 *)((u8 *)r + 0xD8))->kind != 0x33) { /* PS1-layout: the word at 0xD8 (fD8) as u32 */
+        *((u8 *)r + 0xEE) &= 0xF7; /* PS1-layout */
     }
 }
 
 extern u32 D_8012B874[];
 
 /* Copies pos (+0x14) to pos2 (+0x2C), fix to fix2 (the three words) and f28 to f40, rot (+0x54) to rot2 (+0x5C); calls the handler D_8012B874[f08](r); then RotMatrixYXZ(rot, matrix at +0x8C), ScaleMatrix with 0x200 on each axis, the pair at +0xAC = the pair at +0x14; when f00 has mask 1, func_80051B68(r, 1, -1, 0x20000008); when mask 2, func_8002C8CC(r, 0x104, 0x200, 1). */
-void func_8012047C(StgRec *arg0) {
+void func_8012047C(StgRec *r) {
     VECTOR scale;
     MATRIX *temp_s0;
     u32 temp_a1;
@@ -234,55 +234,55 @@ void func_8012047C(StgRec *arg0) {
     s32 fy;
     s32 fz;
 
-    *(Bytes8 *)((u8 *)arg0 + 0x2C) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
+    *(Bytes8 *)((u8 *)r + 0x2C) = *(Bytes8 *)((u8 *)r + 0x14); /* PS1-layout */
     /* matching form: the four words of fix (and f28) are loaded into locals before any of the four stores, as the original does; a direct copy interleaves the loads and stores */
-    fx = ((StgMove *)arg0)->fix.x;
-    fy = ((StgMove *)arg0)->fix.y;
-    fz = ((StgMove *)arg0)->fix.z;
-    temp_a1 = arg0->f28;
-    ((StgMove *)arg0)->fix2.x = fx;
-    ((StgMove *)arg0)->fix2.y = fy;
-    ((StgMove *)arg0)->fix2.z = fz;
-    arg0->f40 = temp_a1;
-    *(Bytes8 *)((u8 *)arg0 + 0x5C) = *(Bytes8 *)((u8 *)arg0 + 0x54); /* PS1-layout */
-    PS1_FN(StgFn, D_8012B874[arg0->f08])(arg0);
-    temp_s0 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), temp_s0); /* PS1-layout */
+    fx = ((StgMove *)r)->fix.x;
+    fy = ((StgMove *)r)->fix.y;
+    fz = ((StgMove *)r)->fix.z;
+    temp_a1 = r->f28;
+    ((StgMove *)r)->fix2.x = fx;
+    ((StgMove *)r)->fix2.y = fy;
+    ((StgMove *)r)->fix2.z = fz;
+    r->f40 = temp_a1;
+    *(Bytes8 *)((u8 *)r + 0x5C) = *(Bytes8 *)((u8 *)r + 0x54); /* PS1-layout */
+    PS1_FN(StgFn, D_8012B874[r->f08])(r);
+    temp_s0 = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)r + 0x54), temp_s0); /* PS1-layout */
     scale.vx = 0x200;
     scale.vy = 0x200;
     scale.vz = 0x200;
     ScaleMatrix(temp_s0, &scale);
-    *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
-    if (arg0->f00 & 1) {
-        func_80051B68((u8 *)arg0, 1, -1, 0x20000008U);
+    *(Bytes8 *)((u8 *)r + 0xAC) = *(Bytes8 *)((u8 *)r + 0x14); /* PS1-layout */
+    if (r->f00 & 1) {
+        func_80051B68((u8 *)r, 1, -1, 0x20000008U);
     }
-    if (arg0->f00 & 2) {
-        func_8002C8CC((u8 *)arg0, 0x104, 0x200, 1);
+    if (r->f00 & 2) {
+        func_8002C8CC((u8 *)r, 0x104, 0x200, 1);
     }
 }
 
 /* The same function as st05's func_801241A8 (identical asm: tools/families.py). */
-void func_801205C4(StgRec *arg0) {
+void func_801205C4(StgRec *r) {
     /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
-    *(StgPos *)((u8 *)arg0 + 0xAC) = arg0->pos; /* PS1-layout */
-    arg0->f54 = 0;
-    arg0->f58 = 0;
-    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
-    arg0->f70 = 0;
-    *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
-    arg0->f00 |= 6;
-    func_8002F9C4((u8 *)arg0, NULL);
-    arg0->f78 = (s32)PS1_A(D_8012B8F8);
-    arg0->f10 = (s32)PS1_A(D_8012B904);
-    if (arg0->f0D != 0) {
-        arg0->f08 = 3;
+    *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
+    r->f54 = 0;
+    r->f58 = 0;
+    *(u32 *)((u8 *)r + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)r + 0x48) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout */
+    r->f70 = 0;
+    *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
+    r->f00 |= 6;
+    func_8002F9C4((u8 *)r, NULL);
+    r->f78 = (s32)PS1_A(D_8012B8F8);
+    r->f10 = (s32)PS1_A(D_8012B904);
+    if (r->f0D != 0) {
+        r->f08 = 3;
     } else {
-        arg0->f08 = 1;
+        r->f08 = 1;
     }
-    arg0->state = 0;
-    arg0->fB4 = 0x808080;
+    r->state = 0;
+    r->fB4 = 0x808080;
 }
 
 /* Stg_facing_check: handler of a stage record (obj) that is the player's current selection (D_800B5334 holds its address), reached through the overlay's handler
@@ -328,26 +328,26 @@ void Stg_facing_check(StgRec *obj) {
 }
 
 /* Switch on the state byte (pl = Player_work). Case 0: state += 1, the words at +0x44 and +0x48 = 0, then falls into case 1. Case 1: when pl->f184 is this record, func_80063BC8(pos, 0, 0, f0C) and state += 1. Case 2: when D_800987B0[0] is 0, state = 1. */
-void func_801207D4(StgRec *arg0) {
+void func_801207D4(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 temp_a0 = arg0->state;
+    u8 temp_a0 = r->state;
     s32 temp_v1 = temp_a0 & 0xFF;
 
     switch (temp_v1) {
     case 0:
-        arg0->state = (u8)(temp_a0 + 1);
-        *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout: a word over f44 and f46 */
-        *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout: a word over f48 and f4A */
+        r->state = (u8)(temp_a0 + 1);
+        *(u32 *)((u8 *)r + 0x44) = 0; /* PS1-layout: a word over f44 and f46 */
+        *(u32 *)((u8 *)r + 0x48) = 0; /* PS1-layout: a word over f48 and f4A */
         /* fallthrough */
     case 1:
-        if (pl->f184 == PS1_A(arg0)) {
-            func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, arg0->f0C);
-            arg0->state = arg0->state + 1;
+        if (pl->f184 == PS1_A(r)) {
+            func_80063BC8((s32)PS1_A(&r->pos), 0, 0, r->f0C);
+            r->state = r->state + 1;
         }
         return;
     case 2:
         if (D_800987B0[0] == 0) {
-            arg0->state = 1;
+            r->state = 1;
         }
         break;
     }
@@ -365,20 +365,20 @@ void func_801208B0(ObjHdr *hdr) {
 }
 
 /* f00 |= 6, func_8002F9C4(r, NULL); f8C, f94 = 0x200; f9C = 0x200; f90, f98 = 0; then f9C's low halfword = 0x400; f08 += 1; RotMatrixYXZ(rot at +0x54, local matrix), MulMatrix2(local matrix, matrix at +0x8C). */
-void func_801208EC(StgRec *arg0) {
+void func_801208EC(StgRec *r) {
     MATRIX sp10;
 
-    arg0->f00 |= 6;
-    func_8002F9C4((u8 *)arg0, NULL);
-    arg0->f8C = 0x200;
-    arg0->f94 = 0x200;
-    arg0->f9C = 0x200; /* matching: the full word is stored first, then its low half is overwritten with 0x400 below; one final-value store changes nine lines and the size */
-    arg0->f90 = 0;
-    arg0->f98 = 0;
-    *(s16 *)&arg0->f9C = 0x400; /* PS1-layout: a halfword over the low half of f9C */
-    arg0->f08 = arg0->f08 + 1;
-    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), &sp10); /* PS1-layout: an SVECTOR at +0x54 */
-    MulMatrix2(&sp10, (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout: a MATRIX at +0x8C */
+    r->f00 |= 6;
+    func_8002F9C4((u8 *)r, NULL);
+    r->f8C = 0x200;
+    r->f94 = 0x200;
+    r->f9C = 0x200; /* matching: the full word is stored first, then its low half is overwritten with 0x400 below; one final-value store changes nine lines and the size */
+    r->f90 = 0;
+    r->f98 = 0;
+    *(s16 *)&r->f9C = 0x400; /* PS1-layout: a halfword over the low half of f9C */
+    r->f08 = r->f08 + 1;
+    RotMatrixYXZ((SVECTOR *)((u8 *)r + 0x54), &sp10); /* PS1-layout: an SVECTOR at +0x54 */
+    MulMatrix2(&sp10, (MATRIX *)((u8 *)r + 0x8C)); /* PS1-layout: a MATRIX at +0x8C */
 }
 
 /* st06 table handler for a child object. Reads its owner (fB8) and the owner's saved record: f14 holds the
@@ -678,23 +678,23 @@ void func_801212C8(StgRec *rec) {
 }
 
 /* The same function as st05's func_8012D2F4 (identical asm: tools/families.py). */
-void func_80121378(StgRec *arg0) {
+void func_80121378(StgRec *r) {
     StgFx *fx; /* every use of arg0 is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */
 
-    if (((StgFx *)arg0)->f09 < 7U) {
-        if (!(((StgFx *)arg0)->f09 & 3)) {
+    if (((StgFx *)r)->f09 < 7U) {
+        if (!(((StgFx *)r)->f09 & 3)) {
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 3;
-                fx->f2 = ((StgFx *)arg0)->f2;
-                fx->f3 = ((StgFx *)arg0)->f3;
-                fx->f0C = ((StgFx *)arg0)->f0C; /* f0C copied before the f0D store: store order kept for the match */
+                fx->f2 = ((StgFx *)r)->f2;
+                fx->f3 = ((StgFx *)r)->f3;
+                fx->f0C = ((StgFx *)r)->f0C; /* f0C copied before the f0D store: store order kept for the match */
                 fx->f0D = 1;
-                fx->f0E = ((StgFx *)arg0)->f0E - (rand() & 0xF);
-                fx->f0F = ((StgFx *)arg0)->f0F;
-                fx->f1C = ((StgFx *)arg0)->f1C - (rand() & 0x3F);
-                fx->f20 = ((StgFx *)arg0)->f20 - (rand() & 0x3F);
-                fx->f1E = ((StgFx *)arg0)->f1E;
+                fx->f0E = ((StgFx *)r)->f0E - (rand() & 0xF);
+                fx->f0F = ((StgFx *)r)->f0F;
+                fx->f1C = ((StgFx *)r)->f1C - (rand() & 0x3F);
+                fx->f20 = ((StgFx *)r)->f20 - (rand() & 0x3F);
+                fx->f1E = ((StgFx *)r)->f1E;
                 fx->f14 = 0x3D48004E;
                 fx->f18 = 0x2E404040;
                 fx->f22 = 0x20;
@@ -702,24 +702,24 @@ void func_80121378(StgRec *arg0) {
                 fx->f24 = (rand() & 0x1F) + 0xA0;
             }
         }
-        ((StgFx *)arg0)->f09 += rand() & 1;
+        ((StgFx *)r)->f09 += rand() & 1;
         return;
     }
-    func_80031988((u8 *)arg0);
+    func_80031988((u8 *)r);
 }
 
 /* The same function as st08's func_8011154C (identical asm: tools/families.py). */
-void func_801214A4(StgRec *arg0) {
-    if (*(s8 *)&((StgFx *)arg0)->f0E > 0) {
-        ((StgFx *)arg0)->f1C = ((StgFx *)arg0)->f1C - (rand() & 3);
-        ((StgFx *)arg0)->f20 = ((StgFx *)arg0)->f20 - (rand() & 3);
-        ((StgFx *)arg0)->f1E = ((StgFx *)arg0)->f1E - (((StgFx *)arg0)->f0F + (rand() & 3));
-        ((StgFx *)arg0)->f0E--;
-        ((StgFx *)arg0)->f24 += 2;
-        ((StgFx *)arg0)->f18 += 0xFFFEFEFF;
+void func_801214A4(StgRec *r) {
+    if (*(s8 *)&((StgFx *)r)->f0E > 0) {
+        ((StgFx *)r)->f1C = ((StgFx *)r)->f1C - (rand() & 3);
+        ((StgFx *)r)->f20 = ((StgFx *)r)->f20 - (rand() & 3);
+        ((StgFx *)r)->f1E = ((StgFx *)r)->f1E - (((StgFx *)r)->f0F + (rand() & 3));
+        ((StgFx *)r)->f0E--;
+        ((StgFx *)r)->f24 += 2;
+        ((StgFx *)r)->f18 += 0xFFFEFEFF;
         return;
     }
-    func_80031988((u8 *)arg0);
+    func_80031988((u8 *)r);
 }
 
 /* Calls D_8012B94C[f03](r) when f0D is 0, else D_8012B950[f03](r). */
@@ -757,8 +757,8 @@ void func_801215CC(StgRec *effect) {
  * jittering the points by rand() on the way; f09 is the frame counter (its top 3 bits pick how many points shift colour, the low 5 the
  * fade), and every 32nd frame the point that wraps is reset from the base point D_8012B954[f0E] (y from D_8012B984 when f26 is 1).
  * When f09 wraps, f0A toggles. */
-void func_801216D8(StgRec *arg0) {
-    StgFx *fx = (StgFx *)arg0;
+void func_801216D8(StgRec *r) {
+    StgFx *fx = (StgFx *)r;
     u32 *p;
     u8 hi;  /* stays u8: u32 or s32 gives 51 differing lines (1016 -> 1020 B) */
     s8 cnt; /* stays s8: s32 gives 77 differing lines (1016 -> 1000 B) */

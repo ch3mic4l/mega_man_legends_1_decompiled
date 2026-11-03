@@ -158,11 +158,11 @@ void func_801005F0(void) {
 }
 
 /* State byte f04: 0 -> 1. 1 -> when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
-void func_80100690(StgRec *arg0) {
+void func_80100690(StgRec *r) {
     s32 temp_v1;
     /* u8 kept: widening `next` to u32/s32 gives 5 differing lines (formlint) */
     u8 next;
-    u8 f04 = arg0->f04;
+    u8 f04 = r->f04;
 
     temp_v1 = f04;
     if (temp_v1 == 0) {
@@ -173,13 +173,13 @@ void func_80100690(StgRec *arg0) {
     } else {
         return;
     }
-    arg0->f04 = next;
+    r->f04 = next;
 }
 
 /* When f04 is 0 it sets f04 = 0xFF. */
-void func_80100708(StgRec *arg0) {
-    if (arg0->f04 == 0) {
-        arg0->f04 = 0xFF;
+void func_80100708(StgRec *r) {
+    if (r->f04 == 0) {
+        r->f04 = 0xFF;
     }
 }
 
@@ -211,13 +211,13 @@ extern u8 D_80112F78[];
 void func_8001DF10(void *);
 
 /* State byte f04. 0: func_8001DF10(D_80112F78), f04 = 1. 1: while mask 0x08000000 of D_80098A58 is clear, scene flag 0x604 -> func_80100724(8, 3, 0, 0, 0), else 0x605 -> func_80100724(8, 4, 0, 0, 0), else 0x606 -> D_800C1B88 = 0, func_8001DA8C(0x200), func_80100724(5, 0, 0x426, -1, 0x239F); then clears scene flags 0x604 and 0x605. Scene flag 0x607 is set when player f16B has mask 2 set, cleared otherwise. */
-void func_80100788(StgRec *arg0) {
+void func_80100788(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    switch (arg0->f04) {
+    switch (r->f04) {
     case 0:
         func_8001DF10(D_80112F78);
-        arg0->f04 = arg0->f04 + 1;
+        r->f04 = r->f04 + 1;
         break;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
@@ -313,20 +313,20 @@ void func_8001E20C(s32 arg0);
 extern u8 D_80112F80[];
 
 /* State byte f04. 0: func_8001DF10(D_80112F80); when scene flag 0x37 is set it calls func_8001E20C(2) and func_8001E20C(3); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
-void func_80100A94(StgRec *arg0) {
-    switch (arg0->f04) {
+void func_80100A94(StgRec *r) {
+    switch (r->f04) {
     case 0:
         func_8001DF10(D_80112F80);
         if (Sce_flag_test(0x37U) != 0) {
             func_8001E20C(2);
             func_8001E20C(3);
         }
-        arg0->f04 = arg0->f04 + 1;
+        r->f04 = r->f04 + 1;
         return;
     case 1:
         if ((Sce_flag_test(0x225U) != 0) || (Sce_flag_test(0x37U) != 0)) {
             func_8001E460(4, 0, 0);
-            arg0->f04 = 0xFF;
+            r->f04 = 0xFF;
         }
         break;
     }
@@ -343,97 +343,97 @@ void func_80100B48(StgRec *obj) {
 }
 
 /* State byte f04. 0: func_8001DF10(D_80112F80); when scene flag 0x37 is set it calls func_8001E20C(2) and func_8001E20C(3); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
-void func_80100B94(StgRec *arg0) {
-    switch (arg0->f04) {
+void func_80100B94(StgRec *r) {
+    switch (r->f04) {
     case 0:
         func_8001DF10(D_80112F80);
         if (Sce_flag_test(0x37U) != 0) {
             func_8001E20C(2);
             func_8001E20C(3);
         }
-        arg0->f04 = arg0->f04 + 1;
+        r->f04 = r->f04 + 1;
         return;
     case 1:
         if ((Sce_flag_test(0x225U) != 0) || (Sce_flag_test(0x37U) != 0)) {
             func_8001E460(4, 0, 0);
-            arg0->f04 = 0xFF;
+            r->f04 = 0xFF;
         }
         break;
     }
 }
 
 /* When f04 is 0 it calls func_8001DF10(D_80112F70) and sets f04 = 0xFF. */
-void func_80100C48(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+void func_80100C48(StgRec *r) {
+    if (r->f04 == 0) {
         func_8001DF10(D_80112F70);
-        arg0->f04 = 0xFF;
+        r->f04 = 0xFF;
     }
 }
 
 /* State byte f04. 0: func_8001DF10(D_80112F80); when scene flag 0x37 is set it calls func_8001E20C(2) and func_8001E20C(3); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
-void func_80100C94(StgRec *arg0) {
-    switch (arg0->f04) {
+void func_80100C94(StgRec *r) {
+    switch (r->f04) {
     case 0:
         func_8001DF10(D_80112F80);
         if (Sce_flag_test(0x37U) != 0) {
             func_8001E20C(2);
             func_8001E20C(3);
         }
-        arg0->f04 = arg0->f04 + 1;
+        r->f04 = r->f04 + 1;
         return;
     case 1:
         if ((Sce_flag_test(0x225U) != 0) || (Sce_flag_test(0x37U) != 0)) {
             func_8001E460(4, 0, 0);
-            arg0->f04 = 0xFF;
+            r->f04 = 0xFF;
         }
         break;
     }
 }
 
 /* When f04 is 0 it calls func_8001DF10(D_80112F70) and sets f04 = 0xFF. */
-void func_80100D48(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+void func_80100D48(StgRec *r) {
+    if (r->f04 == 0) {
         func_8001DF10(D_80112F70);
-        arg0->f04 = 0xFF;
+        r->f04 = 0xFF;
     }
 }
 
 /* State byte f04. 0: func_8001DF10(D_80112F80); when scene flag 0x37 is set it calls func_8001E20C(2) and func_8001E20C(3); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
-void func_80100D94(StgRec *arg0) {
-    switch (arg0->f04) {
+void func_80100D94(StgRec *r) {
+    switch (r->f04) {
     case 0:
         func_8001DF10(D_80112F80);
         if (Sce_flag_test(0x37U) != 0) {
             func_8001E20C(2);
             func_8001E20C(3);
         }
-        arg0->f04 = arg0->f04 + 1;
+        r->f04 = r->f04 + 1;
         return;
     case 1:
         if ((Sce_flag_test(0x225U) != 0) || (Sce_flag_test(0x37U) != 0)) {
             func_8001E460(4, 0, 0);
-            arg0->f04 = 0xFF;
+            r->f04 = 0xFF;
         }
         break;
     }
 }
 
 /* When f04 is 0 it calls func_8001DF10(D_80112F70) and sets f04 = 0xFF. */
-void func_80100E48(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+void func_80100E48(StgRec *r) {
+    if (r->f04 == 0) {
         func_8001DF10(D_80112F70);
-        arg0->f04 = 0xFF;
+        r->f04 = 0xFF;
     }
 }
 
 extern u8 D_80112F88[];
 
 /* State byte f04. 0: func_8001DF10(D_80112F88); when scene flag 0x37 is set it calls func_8001E20C(5) and func_8001E20C(6); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
-void func_80100E94(StgRec *arg0) {
+void func_80100E94(StgRec *r) {
     u32 temp_v1;
     u32 next;
 
-    temp_v1 = arg0->f04;
+    temp_v1 = r->f04;
     switch (temp_v1) {
     case 0:
         func_8001DF10(D_80112F88);
@@ -441,7 +441,7 @@ void func_80100E94(StgRec *arg0) {
             func_8001E20C(5);
             func_8001E20C(6);
         }
-        next = arg0->f04 + 1;
+        next = r->f04 + 1;
         break;
     case 1:
         if (Sce_flag_test(0x225U) == 0 && Sce_flag_test(0x37U) == 0) {
@@ -453,15 +453,15 @@ void func_80100E94(StgRec *arg0) {
     default:
         return;
     }
-    arg0->f04 = next;
+    r->f04 = next;
 }
 
 /* State byte f04. 0: func_8001DF10(D_80112F88); when scene flag 0x37 is set it calls func_8001E20C(5) and func_8001E20C(6); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
-void func_80100F48(StgRec *arg0) {
+void func_80100F48(StgRec *r) {
     u32 temp_v1;
     u32 next;
 
-    temp_v1 = arg0->f04;
+    temp_v1 = r->f04;
     switch (temp_v1) {
     case 0:
         func_8001DF10(D_80112F88);
@@ -469,7 +469,7 @@ void func_80100F48(StgRec *arg0) {
             func_8001E20C(5);
             func_8001E20C(6);
         }
-        next = arg0->f04 + 1;
+        next = r->f04 + 1;
         break;
     case 1:
         if (Sce_flag_test(0x225U) == 0 && Sce_flag_test(0x37U) == 0) {
@@ -481,16 +481,16 @@ void func_80100F48(StgRec *arg0) {
     default:
         return;
     }
-    arg0->f04 = next;
+    r->f04 = next;
 }
 
 extern u8 D_80112F98[];
 /* State byte f04. 0: func_8001DF10(D_80112F98); when scene flag 0x37 is set it calls func_8001E20C(5) and func_8001E20C(6); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
-void func_80100FFC(StgRec *arg0) {
+void func_80100FFC(StgRec *r) {
     u32 temp_v1;
     u32 next;
 
-    temp_v1 = arg0->f04;
+    temp_v1 = r->f04;
     switch (temp_v1) {
     case 0:
         func_8001DF10(D_80112F98);
@@ -498,7 +498,7 @@ void func_80100FFC(StgRec *arg0) {
             func_8001E20C(5);
             func_8001E20C(6);
         }
-        next = arg0->f04 + 1;
+        next = r->f04 + 1;
         break;
     case 1:
         if (Sce_flag_test(0x225U) == 0 && Sce_flag_test(0x37U) == 0) {
@@ -510,17 +510,17 @@ void func_80100FFC(StgRec *arg0) {
     default:
         return;
     }
-    arg0->f04 = next;
+    r->f04 = next;
 }
 
 void func_80101424(void);
 extern u8 D_80112FA0[];
 
 /* State byte f04. 0: func_80101424(), func_8001DF10(&D_80112FA0); when scene flag 0x37 is set it calls func_8001E20C(5) and func_8001E20C(6); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
-void func_801010B0(StgRec *arg0) {
+void func_801010B0(StgRec *r) {
     u32 temp_v1;
 
-    temp_v1 = arg0->f04;
+    temp_v1 = r->f04;
     switch (temp_v1) {
     case 0:
         func_80101424();
@@ -529,12 +529,12 @@ void func_801010B0(StgRec *arg0) {
             func_8001E20C(5);
             func_8001E20C(6);
         }
-        arg0->f04 = arg0->f04 + 1;
+        r->f04 = r->f04 + 1;
         return;
     case 1:
         if ((Sce_flag_test(0x225U) != 0) || (Sce_flag_test(0x37U) != 0)) {
             func_8001E460(4, 0, 0);
-            arg0->f04 = 0xFF;
+            r->f04 = 0xFF;
         }
         break;
     }
@@ -542,10 +542,10 @@ void func_801010B0(StgRec *arg0) {
 
 extern u8 D_80112FA8[];
 /* State byte f04. 0: func_80101424(), func_8001DF10(&D_80112FA8); when scene flag 0x37 is set it calls func_8001E20C(5) and func_8001E20C(6); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
-void func_8010116C(StgRec *arg0) {
+void func_8010116C(StgRec *r) {
     u32 temp_v1;
 
-    temp_v1 = arg0->f04;
+    temp_v1 = r->f04;
     switch (temp_v1) {
     case 0:
         func_80101424();
@@ -554,12 +554,12 @@ void func_8010116C(StgRec *arg0) {
             func_8001E20C(5);
             func_8001E20C(6);
         }
-        arg0->f04 = arg0->f04 + 1;
+        r->f04 = r->f04 + 1;
         return;
     case 1:
         if ((Sce_flag_test(0x225U) != 0) || (Sce_flag_test(0x37U) != 0)) {
             func_8001E460(4, 0, 0);
-            arg0->f04 = 0xFF;
+            r->f04 = 0xFF;
         }
         break;
     }
@@ -567,8 +567,8 @@ void func_8010116C(StgRec *arg0) {
 
 
 /* When f04 is 0, scene flag 0x22E is set and 0x22F is clear it calls func_8001DA8C(0x22F). Always calls func_8001DA8C(0x1FF); returns 0. */
-s32 func_80101228(StgRec *arg0) {
-    if ((arg0->f04 == 0) && (Sce_flag_test(0x22E) != 0) && (Sce_flag_test(0x22F) == 0)) {
+s32 func_80101228(StgRec *r) {
+    if ((r->f04 == 0) && (Sce_flag_test(0x22E) != 0) && (Sce_flag_test(0x22F) == 0)) {
         func_8001DA8C(0x22F);
     }
     func_8001DA8C(0x1FF);
@@ -580,8 +580,8 @@ extern u8 D_801131A4;
 void func_8001EB98(u8 *);
 
 /* When f04 is 0: if D_800C1B62[0] < 8 it calls func_8001DCD0(0x22D); scene flag 0x22D set and 0x22E clear -> func_8001DDE4(0x55); 0x22E and 0x22F both set -> func_8001EB98(&D_80113190); 0x55 set and 0x233 clear -> func_8001EB98(&D_801131A4); then func_8001DA8C(0x7E6). Always calls func_8001DA8C(0x1FF); returns 0. */
-s32 func_80101280(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+s32 func_80101280(StgRec *r) {
+    if (r->f04 == 0) {
         if (D_800C1B62[0] < 8) {
             func_8001DCD0(0x22DU);
         }
@@ -607,8 +607,8 @@ extern u8 D_801131CC[];
 extern u8 D_801131E0[];
 
 /* When f04 is 0 and scene flag 0x233 is set: with flag 0x234 clear it calls func_8001EB98(D_801131B8) and func_8001E3F0(0xB), otherwise func_8001EB98(D_801131CC); then func_8001EB98 on D_801131E0 and D_801131E0 + 0x14. Always calls func_8001DA8C(0x1FF); returns 0. */
-s32 func_80101360(StgRec *arg0) {
-    if ((arg0->f04 == 0) && (Sce_flag_test(0x233U) != 0)) {
+s32 func_80101360(StgRec *r) {
+    if ((r->f04 == 0) && (Sce_flag_test(0x233U) != 0)) {
         if (Sce_flag_test(0x234U) == 0) {
             func_8001EB98(D_801131B8);
             func_8001E3F0(0xB);
@@ -623,7 +623,7 @@ s32 func_80101360(StgRec *arg0) {
 }
 
 /* Calls func_8001DA8C(0x1FF); returns 0. */
-s32 func_80101404(StgRec *arg0) {
+s32 func_80101404(StgRec *r) {
     func_8001DA8C(0x1FF);
     return 0;
 }
@@ -1001,28 +1001,28 @@ extern u8 D_801132EC[];
 void func_8001F158(void);
 
 /* State byte f05. 0: func_8001EAE8(D_80113238) returns an object whose byte 6 has mask 0x20 cleared; func_8001E6C0(0, 0, 0), D_800BC7F0 = address of D_8011324C, fA4 = address of D_801132EC, f05 = 1 and falls into case 1. 1: when func_80042238(player) is non-zero: player kind = 3, player f09 = 0, mask 2 cleared from player f00, f05 = f06 = f07 = 0, f04++ and func_8001F158(). */
-void func_80101FE0(StgRec *arg0) {
+void func_80101FE0(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 *obj;
 
-    switch (arg0->f05) {
+    switch (r->f05) {
     case 0:
         obj = func_8001EAE8(D_80113238);
         obj[6] &= 0xDF; /* PS1-layout */
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8011324C);
-        ((StgHdlRec *)arg0)->fA4 = PS1_A(D_801132EC);
-        arg0->f05 = arg0->f05 + 1;
+        ((StgHdlRec *)r)->fA4 = PS1_A(D_801132EC);
+        r->f05 = r->f05 + 1;
         /* fallthrough */
     case 1:
         if (func_80042238((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             pl->f00 &= 0xFD;
-            arg0->f05 = 0;
-            arg0->f06 = 0;
-            arg0->f07 = 0;
-            arg0->f04 = arg0->f04 + 1;
+            r->f05 = 0;
+            r->f06 = 0;
+            r->f07 = 0;
+            r->f04 = r->f04 + 1;
             func_8001F158();
         }
         break;
@@ -1035,17 +1035,17 @@ void func_8001F070(void);
 void func_80017C30(u32);
 
 /* When f08 is not 0xFF it calls the handler fA4[1] with the record; when func_8001DE84() is then non-zero: func_80017C30(10), f05 = 0, f04 += 1. When f08 is 0xFF: f05 = 0, f04 += 2. Always ends with func_8001EC0C() and func_8001F070(). */
-void func_801020C4(StgRec *arg0) {
-    if (arg0->f08 != 0xFF) {
-        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)arg0)->fA4)[1])(arg0);
+void func_801020C4(StgRec *r) {
+    if (r->f08 != 0xFF) {
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])(r);
         if (func_8001DE84() != 0) {
             func_80017C30(10);
-            arg0->f05 = 0;
-            arg0->f04 += 1;
+            r->f05 = 0;
+            r->f04 += 1;
         }
     } else {
-        arg0->f05 = 0;
-        arg0->f04 += 2;
+        r->f05 = 0;
+        r->f04 += 2;
     }
     func_8001EC0C();
     func_8001F070();
@@ -1066,14 +1066,14 @@ void func_80102158(StgRec *h) {
 void func_8003697C(void);
 
 /* State byte f05. 0: f05 = 1. 1: when D_80098A72 is 0: func_8003697C(), func_80042314(player), D_800A395C = 1, func_80039820(), f05++. 2: fills the block at D_800C3560..D_800C3571 (D_800C356C = 2, D_800C356E = 8, D_800C356F = 1, D_800C3560 = -0x100, D_800C3562 = -1, D_800C3564 = 0x80, D_800C356A = 0, D_800C356D = 0, D_800C3571 = 0xFF, D_800C3570 = 2), ORs mask 3 into player f00, calls func_8001DA8C(0x22E) and sets the record's f00 = 0. */
-void func_801021D8(StgRec *arg0) {
+void func_801021D8(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 state; /* narrow local kept: widening it to u32 changes 12 lines and shrinks the function from 328 to 308 B, to s32 changes 10 lines (324 B) */
 
-    state = arg0->f05;
+    state = r->f05;
     switch (state) {
     case 0:
-        arg0->f05 = state + 1;
+        r->f05 = state + 1;
         break;
     case 1:
         if (D_80098A72 == 0) {
@@ -1081,7 +1081,7 @@ void func_801021D8(StgRec *arg0) {
             func_80042314((u8 *)pl);
             D_800A395C = 1;
             func_80039820();
-            arg0->f05 = arg0->f05 + 1;
+            r->f05 = r->f05 + 1;
         }
         break;
     case 2:
@@ -1097,24 +1097,25 @@ void func_801021D8(StgRec *arg0) {
         D_800C3570 = 2;
         pl->f00 |= 3;
         func_8001DA8C(0x22E);
-        arg0->f00 = 0;
+        r->f00 = 0;
         break;
     }
 }
 
-void func_80102320(StgRec *arg0) {}
+/* Empty: the body does nothing. */
+void func_80102320(StgRec *r) {}
 
 void func_80017C30(u32);
 
 /* State byte f06. 0: func_80017C30(0xA), f06 = 1. 1: when D_80098A72 is 0 it calls func_8001F158(). */
-void func_80102328(StgRec *arg0) {
+void func_80102328(StgRec *r) {
     u8 temp_v1;
 
-    temp_v1 = arg0->f06;
+    temp_v1 = r->f06;
     switch (temp_v1) {
     case 0:
         func_80017C30(0xA);
-        arg0->f06 = (u8)(arg0->f06 + 1);
+        r->f06 = (u8)(r->f06 + 1);
         break;
     case 1:
         if (D_80098A72 == 0) {
@@ -1127,7 +1128,7 @@ void func_80102328(StgRec *arg0) {
 extern s8 D_80118514;
 
 /* When func_80042238(player) is non-zero: D_800B51B9 = 0x10, mask 0x10 ORed into D_800B526D, D_800B55F0 = D_800B55F4 = D_800B51BA = D_80118514 = 0; copies the halfwords at D_800B51C4/C6/C8 to D_800B55E8/EA/EC (and << 16 into the words D_800B55D8/DC/E0), D_800B55F2 = D_800B5206; f05 = f06 = f07 = 0 and f04++. */
-void func_801023A4(StgRec *arg0) {
+void func_801023A4(StgRec *r) {
     if (func_80042238(D_800B51B0) != 0) {
         D_800B51B9 = 0x10;
         D_800B526D |= 0x10;
@@ -1142,9 +1143,9 @@ void func_801023A4(StgRec *arg0) {
         D_800B55DC = (s32)((u32)(u16)D_800B51C6[0] << 16);
         D_800B55E0 = (s32)((u32)(u16)D_800B51C8[0] << 16);
         D_800B55F2 = D_800B5206[0];
-        arg0->f05 = 0;
-        arg0->f06 = 0;
-        arg0->f07 = 0;
-        arg0->f04 = arg0->f04 + 1;
+        r->f05 = 0;
+        r->f06 = 0;
+        r->f07 = 0;
+        r->f04 = r->f04 + 1;
     }
 }
