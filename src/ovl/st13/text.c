@@ -2138,11 +2138,11 @@ void func_80103FAC(StgRec *arg0) {
 
 /* Steers the angle f56 (12-bit) toward the target halfword at +0xD6 in steps of 0x40, and eases f54 back to 0 by
  * 0x20 per call; when f56 equals the target it calls func_80103A4C(rec) instead. */
+#ifdef NON_MATCHING
 void func_8010405C(StgRec *arg0) {
-    StgSubCC *sub = (StgSubCC *)((u8 *)arg0 + 0xCC); /* PS1-layout: the sub-record at +0xCC, viewed as StgSubCC */
     s32 ang;
 
-    if (arg0->f56 == sub->f0A) {
+    if (arg0->f56 == ((StgSubCC *)((u8 *)arg0 + 0xCC))->f0A /* PS1-layout */) {
         func_80103A4C(arg0);
         return;
     }
@@ -2155,13 +2155,16 @@ void func_8010405C(StgRec *arg0) {
         }
         arg0->f54 &= 0xFFF;
     }
-    if (sub->f0A < arg0->f56) {
+    if (((StgSubCC *)((u8 *)arg0 + 0xCC))->f0A /* PS1-layout */ < arg0->f56) {
         arg0->f56 -= 0x40;
     } else {
         arg0->f56 += 0x40;
     }
     arg0->f56 &= 0xFFF;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_8010405C);
+#endif
 
 /* When f54 is nonzero: f54 += 0x20 if f54 >= 0x800, else f54 -= 0x20, then f54 &= 0xFFF. When the low halfword of
  * the word at +0xD0 is 0, calls func_80103A4C(rec) and returns; else decrements it, and calls func_80103AFC(rec)
