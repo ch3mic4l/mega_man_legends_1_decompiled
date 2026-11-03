@@ -1116,8 +1116,8 @@ void func_80108220(StgRec *rec) {
             rec->f0D = 9;
             goto clear_state;
         }
-        dx = pl->pos.x - D_8011C12C;
-        dz = pl->pos.z - D_8011C12E;
+        dx = D_800B51C4[0] - D_8011C12C;
+        dz = D_800B51C8[0] - D_8011C12E;
         if ((u32)dx > (u32)D_8011C130 ||
             (u32)dz > (u32)D_8011C132) {
             rec->f09 = 0;
