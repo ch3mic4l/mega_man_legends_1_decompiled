@@ -1462,10 +1462,10 @@ void func_80102BA8(StgRec *r) {
     }
 }
 
-/* Switch on the low byte of arg0: 0, 0x39 and 0x50 give 0; 0x11 gives 1; 0x2A gives 9; 0x53
+/* Switch on the low byte of value: 0, 0x39 and 0x50 give 0; 0x11 gives 1; 0x2A gives 9; 0x53
  * gives (rand() & 1) | 8; anything else gives 8. */
-s32 func_80102C10(s32 arg0) {
-    switch (arg0 & 0xFF) {
+s32 func_80102C10(s32 value) {
+    switch (value & 0xFF) {
     case 0:
     case 0x39:
     case 0x50:
@@ -1481,14 +1481,14 @@ s32 func_80102C10(s32 arg0) {
     }
 }
 
-/* Return whether the low byte of arg0 equals 0x11. */
-s32 func_80102CB0(s32 arg0) {
-    return (arg0 & 0xFF) == 0x11;
+/* Return whether the low byte of value equals 0x11. */
+s32 func_80102CB0(s32 value) {
+    return (value & 0xFF) == 0x11;
 }
 
-/* Return 0 for arg0 equal to 0x39, 0x4C or 0x4D, otherwise 1. */
-s32 func_80102CC0(u8 arg0) {
-    switch (arg0) {
+/* Return 0 for value equal to 0x39, 0x4C or 0x4D, otherwise 1. */
+s32 func_80102CC0(u8 value) {
+    switch (value) {
     case 0x39:
     case 0x4C:
     case 0x4D:
@@ -1499,10 +1499,10 @@ s32 func_80102CC0(u8 arg0) {
 
 extern u8 D_801041AC[];
 
-/* When the low byte of arg1 is not 1, return 0x40 for f02 0x2A, 0x140 for 5, else 0x180. When it
+/* When the low byte of sel is not 1, return 0x40 for f02 0x2A, 0x140 for 5, else 0x180. When it
  * is 1, return D_801041AC[f02]. */
-s16 func_80102D00(StgRec *r, s32 arg1) {
-    if ((u8)arg1 != 1) {
+s16 func_80102D00(StgRec *r, s32 sel) {
+    if ((u8)sel != 1) {
         if (r->f02 == 0x2A) {
             return 0x40;
         }
@@ -1596,17 +1596,17 @@ extern u8 D_800B526D;
  * 2 if Sce_flag_test(0x40) is set, else f09 + 1. Always call func_80051B68(r, 1, -1, 0). */
 void func_80102F50(StgRec *r) {
     StgRec *obj;
-    u32 var_v0;
+    u32 val;
 
     obj = PS1_P(StgRec, D_800B5334);
     if (obj == r) {
         D_800B526D |= 0x40;
         if (Sce_flag_test(0x40) == 0) {
-            var_v0 = r->f09 + 1;
+            val = r->f09 + 1;
         } else {
-            var_v0 = 2;
+            val = 2;
         }
-        r->f09 = var_v0;
+        r->f09 = val;
     }
     func_80051B68((u8 *)r, 1, -1, 0);
 }
@@ -1764,13 +1764,13 @@ void func_8010343C(StgRec *rec) {
 
 extern u32 D_80104478[];
 
-/* Call D_80104478[f08] with the record, then call func_8002C8CC(arg0, 0x3C, 0x200, 0) when mask
+/* Call D_80104478[f08] with the record, then call func_8002C8CC(r, 0x3C, 0x200, 0) when mask
  * 0x02 of f00 is set. */
 void func_8010345C(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80104478[arg0->f08])(arg0);
-    if (arg0->f00 & 2) {
-        func_8002C8CC((u8 *)arg0, 0x3C, 0x200, 0);
+    StgRec *r = (StgRec *)h;
+    PS1_FN(StgFn, D_80104478[r->f08])(r);
+    if (r->f00 & 2) {
+        func_8002C8CC((u8 *)r, 0x3C, 0x200, 0);
     }
 }
 
