@@ -6968,113 +6968,107 @@ void Stg_near_obj_register(StgRec *obj);
 extern s8 D_800B56B7[], D_800B56B8[];
 extern u8 D_801323F4[];
 
-/* Entry 0 of the table D_80132400 (func_80126940 runs D_80132400[f08]; entry 1 is func_80126D98): the set-up of a shot of the stage objects (the kind 0x40/0x41 records
- * that the sub-states of the +0x328 objects spawn, text_80111F80.c). It points the record at its table D_801323F4 (+0x78), clears +0xC4 and +0xC8 and sets flags 6 in the
- * byte +0 and 0x20 in the byte +6. The aim is a pitch (the halfword +0x66 when bit 6 of the byte +3 is set, else the player's heading from func_80039B80, after
- * Nearobj_mask_clear of the signed byte +0xD) and a yaw (+0x64 & 0xFFF), each spread by a random amount: +-4 steps of 2 for the shots with bit 6, else by the level D_800B56B8
- * (0: +-2 steps, 1: +-4, other: +-8). RotMatrixYXZ builds the matrix at +0x8C from the two, ScaleMatrix scales it by 1.0, ApplyMatrix turns the unit vector (0, 0, -0x1000)
- * and the result times 15/2 (25/4 for the shots with bit 6, or while D_800B56B7 is below 3) is the velocity (+0x44, +0x46, +0x48; func_80126D98 adds them shifted left by 8 to the fixed-point words). The shots with bit 6 also start 0x1C0 velocities ahead. Then the position halfwords come from the high halves of the fixed-point words (+0x1E, +0x22, +0x26)
- * into +0x14 and +0xAC, the four fixed-point words 0x1C..0x28 are copied to 0x34..0x40 and the position to +0x2C, the colour word +0xB4 is set, func_8002F9C4 looks the table up
- * (byte +2 = 0x82 while it does), byte +2 becomes 0x2E, the byte +0xB takes func_80037634(player, 2), the state byte +8 counts up and the record is registered
- * (Stg_shot_fx_spawn with 0, Stg_near_obj_register) and the effect 0x120 starts at the position. */
-void Stg_shot_init(StgRec *r) {
-    SVECTOR rot;
-    VECTOR vec;
-    MATRIX *mtx;
-    u32 x;
-    u32 y;
-    u32 z;
+/* Initializes a shot from its heading or the player aim, with random spread.
+ * Builds its matrix and velocity, saves its starting position, advances the shot
+ * state, spawns its effect, registers it nearby, and plays sound 0x120. */
+void Stg_shot_init(StgRec *shot) {
+    SVECTOR rotation;
+    VECTOR vector;
+    MATRIX *matrix;
+    u32 position_x;
+    u32 position_y;
+    u32 position_z;
 
-    r->fC4 = 0;
-    *(s32 *)((u8 *)r + 0xC8) = 0; /* PS1-layout */
-    r->f78 = PS1_A(D_801323F4);
-    r->f00 |= 6;
-    r->f06 |= 0x20;
-    if (r->f03 & 0x40) {
-        rot.vx = r->f66;
+    shot->fC4 = 0;
+    *(s32 *)((u8 *)shot + 0xC8) = 0; /* PS1-layout */
+    shot->f78 = PS1_A(D_801323F4);
+    shot->f00 |= 6;
+    shot->f06 |= 0x20;
+    if (shot->f03 & 0x40) {
+        rotation.vx = shot->f66;
     } else {
-        Nearobj_mask_clear(r->f0D);
-        rot.vx = func_80039B80();
+        Nearobj_mask_clear(shot->f0D);
+        rotation.vx = func_80039B80();
     }
-    rot.vy = r->f64 & 0xFFF;
-    rot.vz = 0;
+    rotation.vy = shot->f64 & 0xFFF;
+    rotation.vz = 0;
     /* matching form: the f03 bit 6 test is made twice and every arm of the switch adds the spread to both angles itself, `case 2` sharing `default` (the range check of the
      * jump needs the case). Tried and not matching: one mask and base chosen first and a single pair of additions (900 B against 1,032); one switch on `(f03 & 0x40) ? 1 : level`
      * (984 B); the permuter (37,000 iterations, best score 1,845) found nothing nearer. */
-    if (r->f03 & 0x40) {
-        rot.vx += ((rand() & 7) - 4) * 2;
-        rot.vy += ((rand() & 7) - 4) * 2;
+    if (shot->f03 & 0x40) {
+        rotation.vx += ((rand() & 7) - 4) * 2;
+        rotation.vy += ((rand() & 7) - 4) * 2;
     } else {
         switch (D_800B56B8[0]) {
         case 0:
-            rot.vx += ((rand() & 3) - 2) * 2;
-            rot.vy += ((rand() & 3) - 2) * 2;
+            rotation.vx += ((rand() & 3) - 2) * 2;
+            rotation.vy += ((rand() & 3) - 2) * 2;
             break;
         case 1:
-            rot.vx += ((rand() & 7) - 4) * 2;
-            rot.vy += ((rand() & 7) - 4) * 2;
+            rotation.vx += ((rand() & 7) - 4) * 2;
+            rotation.vy += ((rand() & 7) - 4) * 2;
             break;
         case 2:
         default:
-            rot.vx += ((rand() & 0xF) - 8) * 2;
-            rot.vy += ((rand() & 0xF) - 8) * 2;
+            rotation.vx += ((rand() & 0xF) - 8) * 2;
+            rotation.vy += ((rand() & 0xF) - 8) * 2;
             break;
         }
     }
-    mtx = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
-    RotMatrixYXZ(&rot, mtx);
-    /* matching form: the scale vector is stored y, z, x; the natural x, y, z order gives 3 differing lines (score 16) */
-    vec.vy = 0x1000;
-    vec.vz = 0x1000;
-    vec.vx = 0x1000;
-    ScaleMatrix(mtx, &vec);
-    rot.vx = 0;
-    rot.vy = 0;
-    rot.vz = -0x1000;
-    ApplyMatrix(mtx, &rot, &vec);
+    matrix = (MATRIX *)((u8 *)shot + 0x8C); /* PS1-layout */
+    RotMatrixYXZ(&rotation, matrix);
+    /* Independent vector fields may be initialized in any order (11-01 ruling). */
+    vector.vy = 0x1000;
+    vector.vz = 0x1000;
+    vector.vx = 0x1000;
+    ScaleMatrix(matrix, &vector);
+    rotation.vx = 0;
+    rotation.vy = 0;
+    rotation.vz = -0x1000;
+    ApplyMatrix(matrix, &rotation, &vector);
     /* Unsigned products retain the PS1 word result before the logical shift. */
-    if (!(r->f03 & 0x40) && D_800B56B7[0] >= 3) {
-        /* `vec.vx` is read 2 times: cached in a local it gives 14 differing lines (1032 -> 1012 B) (formlint) */
-        r->f44 = ((u32)vec.vx * 0xF) >> 1;
-        /* `vec.vy` is read 2 times: cached in a local it gives 24 differing lines (1032 -> 1004 B) (formlint) */
-        r->f46 = ((u32)vec.vy * 0xF) >> 1;
-        /* `vec.vz` is read 2 times: cached in a local it gives 24 differing lines (1032 -> 1008 B) (formlint) */
-        r->f48 = ((u32)vec.vz * 0xF) >> 1;
+    if (!(shot->f03 & 0x40) && D_800B56B7[0] >= 3) {
+        /* `vector.vx` is read 2 times: cached in a local it gives 14 differing lines (1032 -> 1012 B) (formlint) */
+        shot->f44 = ((u32)vector.vx * 0xF) >> 1;
+        /* `vector.vy` is read 2 times: cached in a local it gives 24 differing lines (1032 -> 1004 B) (formlint) */
+        shot->f46 = ((u32)vector.vy * 0xF) >> 1;
+        /* `vector.vz` is read 2 times: cached in a local it gives 24 differing lines (1032 -> 1008 B) (formlint) */
+        shot->f48 = ((u32)vector.vz * 0xF) >> 1;
     } else {
-        r->f44 = ((u32)vec.vx * 0x19) >> 2;
-        r->f46 = ((u32)vec.vy * 0x19) >> 2;
-        r->f48 = ((u32)vec.vz * 0x19) >> 2;
+        shot->f44 = ((u32)vector.vx * 0x19) >> 2;
+        shot->f46 = ((u32)vector.vy * 0x19) >> 2;
+        shot->f48 = ((u32)vector.vz * 0x19) >> 2;
     }
-    r->f4C = 0;
-    r->f4E = 0;
-    r->f50 = 0;
-    r->f7C = 0;
+    shot->f4C = 0;
+    shot->f4E = 0;
+    shot->f50 = 0;
+    shot->f7C = 0;
     /* Fixed-point position advances wrap at one PS1 word. */
-    if (r->f03 & 0x40) {
-        r->f1C = (u32)r->f1C + r->f44 * 0x1C0;
-        r->f20 = (u32)r->f20 + r->f46 * 0x1C0;
-        r->f24 = (u32)r->f24 + r->f48 * 0x1C0;
+    if (shot->f03 & 0x40) {
+        shot->f1C = (u32)shot->f1C + shot->f44 * 0x1C0;
+        shot->f20 = (u32)shot->f20 + shot->f46 * 0x1C0;
+        shot->f24 = (u32)shot->f24 + shot->f48 * 0x1C0;
     }
-    x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
-    y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
-    z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
-    r->pos.x = x;
-    *(u16 *)((u8 *)r + 0xAC) = x; /* PS1-layout: fAC/fAD as one halfword */
-    r->pos.y = y;
-    r->fAE = y;
-    r->pos.z = z;
-    r->fB0 = z;
-    *(St05P16 *)((u8 *)r + 0x34) = *(St05P16 *)((u8 *)r + 0x1C); /* PS1-layout: the four words 0x1C..0x28 saved at 0x34..0x40 */
-    *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout: the copy of the position at +0x2C */
-    r->fB4 = 0x02808080;
-    r->f02 = 0x82;
-    func_8002F9C4((u8 *)r, NULL);
-    r->f02 = 0x2E;
-    r->f0B = func_80037634(D_800B51B0, 2);
-    r->f08++;
-    Stg_shot_fx_spawn(r, 0);
-    Stg_near_obj_register(r);
-    func_8001A050(0x120, &r->pos);
+    position_x = *(u16 *)((u8 *)shot + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
+    position_y = *(u16 *)((u8 *)shot + 0x22); /* PS1-layout */
+    position_z = *(u16 *)((u8 *)shot + 0x26); /* PS1-layout */
+    shot->pos.x = position_x;
+    *(u16 *)((u8 *)shot + 0xAC) = position_x; /* PS1-layout: fAC/fAD as one halfword */
+    shot->pos.y = position_y;
+    shot->fAE = position_y;
+    shot->pos.z = position_z;
+    shot->fB0 = position_z;
+    *(St05P16 *)((u8 *)shot + 0x34) = *(St05P16 *)((u8 *)shot + 0x1C); /* PS1-layout: the four words 0x1C..0x28 saved at 0x34..0x40 */
+    *(StgPos *)((u8 *)shot + 0x2C) = shot->pos; /* PS1-layout: the copy of the position at +0x2C */
+    shot->fB4 = 0x02808080;
+    shot->f02 = 0x82;
+    func_8002F9C4((u8 *)shot, NULL);
+    shot->f02 = 0x2E;
+    shot->f0B = func_80037634(D_800B51B0, 2);
+    shot->f08++;
+    Stg_shot_fx_spawn(shot, 0);
+    Stg_near_obj_register(shot);
+    func_8001A050(0x120, &shot->pos);
 }
 
 /* Step of the shot: if func_80037694(rec, 0) is not 0 or f7C is not 0, frees the record (func_800318D8 when the mask 0x40 of f03 is set, else func_80031930)
