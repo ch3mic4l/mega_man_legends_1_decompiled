@@ -129,6 +129,12 @@ when a function your lane's own range changed conflicts with master, and name th
     - Allowed, measure first: a per-function compiler setting (gate D1) for st05 `func_8012114C` (a0 vs v1 register choice; 456 B family
       with st06 `func_8011C890`, st08 `func_80109DF4`). Keep it only if the function then matches and nothing else changes; report the
       figures.
+  - User 2026-11-03 (retry2a r1 and F354 questions; the orchestrator's recommendations, user-approved):
+    - Allowed: a named non-const mask local set once (`s32 lock_clear = ~2;`, with a comment) when the asm holds the value in its own
+      register and reuses it for several masked stores; the `const` form folds to `andi` and does not match. st08 `func_801082F0` may
+      go MATCHING; st1a `func_8010693C` / `func_80105DD8` may follow. st16 `func_80100A7C` still needs D7 and stays FUNCTIONAL.
+    - Refused: the F354 early pointer (`u32 *extra = &table[D_800C1B61[0]];` taken before the 0x48 store, read at the 0x50 store). It
+      is the early-address device; st17 / st1d `Stg_entry_setup` go FUNCTIONAL like st0a / st11, and devicelint learns the pattern.
   - A rename resolves the formlint findings it exposes in its callers. If that reaches another lane's files, the name stays a proposal in
     `docs/naming.md`.
 - **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. The fixture exercises
