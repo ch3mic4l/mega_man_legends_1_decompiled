@@ -1264,15 +1264,13 @@ void func_80112D14(StgRec *arg0) {
 /* Builds the record's matrix: a rotation about x by 0x400 (RotMatrix), multiplied by the matrix at +0x2A0 of the actor D_800C4C6C[0]
  * (MulMatrix0) into the MATRIX at +0x18 and scaled by 0x8000 on every axis (ScaleMatrix). Sets f38 to the midpoint of two halfword
  * position triples of that actor (at +0x1A0 and +0x1B8) and f40 to 0x02808080. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with the unused locals `res` and `mul`, which only shape the frame (a D5 device, still in the body); kept as the PC body, the PS1 build is INCLUDE_ASM.
- * Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80112E80(StgRec *rec) {
     /* PS1-layout: the MATRIX at 0x18 of the record; the actor's halfword positions at 0x1A0..0x1A4 and 0x1B8..0x1BC */
     u8 *act;
     VECTOR sc;
     SVECTOR ang;
-    s32 z;
+    /* res and mul are unused frame slots shared with the sibling func_80112D14, whose asm frame holds its res at sp+0x28 and its mul at
+     * sp+0x50, the same offsets */
     SVECTOR res;
     MATRIX rot;
     MATRIX mul;
@@ -1289,13 +1287,9 @@ void func_80112E80(StgRec *rec) {
     ScaleMatrix((MATRIX *)((u8 *)rec + 0x18), &sc); /* PS1-layout */
     rec->f38.x = (*(s16 *)(act + 0x1A0) + *(s16 *)(act + 0x1B8)) / 2; /* PS1-layout */
     rec->f38.y = (*(s16 *)(act + 0x1A2) + *(s16 *)(act + 0x1BA)) / 2; /* PS1-layout */
-    z = (*(s16 *)(act + 0x1A4) + *(s16 *)(act + 0x1BC)) / 2;
+    rec->f38.z = (*(s16 *)(act + 0x1A4) + *(s16 *)(act + 0x1BC)) / 2; /* PS1-layout */
     rec->f40 = 0x02808080;
-    rec->f38.z = z;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112E80);
-#endif
 
 /* The matrix at 0x18 becomes the rotation of 0x400 about x (func_80112E80's rotation without the actor's matrix); the position is the halfwords
  * at 0x180..0x184 of the actor at slot 0 (x less 0x14), the colour 0x02808080. */
