@@ -1456,6 +1456,7 @@ void func_8010CAB4(StgRec *r) {
         temp_v0 = *(s8 *)((u8 *)r + 0x66); /* PS1-layout: byte 0x66 (the low byte of f66) */
         if (temp_v0 == 0) {
             *(s16 *)((u8 *)r + 0x15E) = -0x8000; /* PS1-layout */
+            /* PS1-layout: +0x66, +0x65, +0x64 */
             *((u8 *)r + 0x66) = 0;
             *((u8 *)r + 0x65) = 0;
             *((u8 *)r + 0x64) = 0;
@@ -1463,15 +1464,19 @@ void func_8010CAB4(StgRec *r) {
             r->f15E = (*((u8 *)r + 0x64) & 0x1F) | ((*((u8 *)r + 0x65) & 0x1F) << 5) | ((temp_v0 & 0x1F) << 0xA); /* PS1-layout */
             *((u8 *)r + 0x64) = *((u8 *)r + 0x64) - 4; /* PS1-layout */
             *((u8 *)r + 0x65) = *((u8 *)r + 0x65) - 4; /* PS1-layout */
+            /* PS1-layout: +0x64 */
             if (*(s8 *)((u8 *)r + 0x64) < 0) {
+                /* PS1-layout: +0x64, +0x65 */
                 *((u8 *)r + 0x64) = 0;
                 *((u8 *)r + 0x65) = 0;
                 r->f15E = r->f15E | 0x8000;
             }
             if ((s16)r->f15E & 0x8000) { /* kept as a reread: a cached local changes 26 lines (484 -> 480 bytes) */
                 temp_v0_2 = *((u8 *)r + 0x66) - 1; /* PS1-layout */
+                /* PS1-layout: +0x66 */
                 *((u8 *)r + 0x66) = temp_v0_2;
                 if ((s8)temp_v0_2 < 0) {
+                    /* PS1-layout: +0x66 */
                     *((u8 *)r + 0x66) = 0;
                 }
             }
@@ -3335,6 +3340,7 @@ void func_80110018(StgRec *r) {
     u16 *fl = (u16 *)r->f4E0;
     s32 fv;
 
+    /* PS1-layout: +0x504 */
     if (func_8003648C((u8 *)r + 0x504, (u8 *)r) != 0) {
         fl[0] |= 0x20;
     } else {
