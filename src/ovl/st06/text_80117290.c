@@ -2298,15 +2298,15 @@ void func_8011C5E0(StgRec *rec, u32 dispatch_arg) {
 }
 
 /* func_8011CBE4(r). When func_8011C890(r) is 0 (low halfword): func_8002FEA4(r, f44, 0, 0). Otherwise f09 = 2, fDE += f44 * 3 >> 5 and func_8011CA58(r). */
-void func_8011C618(StgRec *arg0, u32 arg1) {
-    func_8011CBE4((u8 *)arg0);
-    if (((u32)func_8011C890((u8 *)arg0) << 0x10) == 0) {
-        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+void func_8011C618(StgRec *r, u32 arg1) {
+    func_8011CBE4((u8 *)r);
+    if (((u32)func_8011C890((u8 *)r) << 0x10) == 0) {
+        func_8002FEA4((u8 *)r, r->f44, 0, 0);
         return;
     }
-    arg0->f09 = 2;
-    arg0->fDE = (u16)((u16)arg0->fDE + ((s32)(arg0->f44 * 3) >> 5));
-    func_8011CA58((u8 *)arg0);
+    r->f09 = 2;
+    r->fDE = (u16)((u16)r->fDE + ((s32)(r->f44 * 3) >> 5));
+    func_8011CA58((u8 *)r);
 }
 
 /* Cell transition state at record offset 0xCC. */
@@ -2925,12 +2925,12 @@ void func_8011DF9C(StgRec *rec, StgFx *fx) {
     fx->f38 = rec->pos;
 }
 
-/* arg1 gets kind = 1, f2 = 0x19, f3 = 0, f38 = the pos of arg0. */
-void func_8011DFF4(StgRec *arg0, StgFx *arg1) {
+/* arg1 gets kind = 1, f2 = 0x19, f3 = 0, f38 = the pos of r. */
+void func_8011DFF4(StgRec *r, StgFx *arg1) {
     arg1->kind = 1;
     arg1->f2 = 0x19;
     arg1->f3 = 0;
-    arg1->f38 = arg0->pos;
+    arg1->f38 = r->pos;
 }
 
 /* pos2 = pos, fix2 = fix, rot2 = rot; fBE = rand(); the handler D_8012B6D4[f08](r). RotMatrixYXZ of the vector at +0x54 into the matrix at +0x8C, ScaleMatrix(matrix, (0x200, 0x200, 0x200)), func_80051B68(r, 1, -1, 0x01000008). */
