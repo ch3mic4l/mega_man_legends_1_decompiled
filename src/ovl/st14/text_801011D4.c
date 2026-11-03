@@ -2370,7 +2370,7 @@ extern Stg5A64Row D_80115A64[];
 typedef struct {
     u8 f0;
     u8 f1;
-    u8 f2;
+    s8 f2;
     u8 f3;
     u8 f4;
     u8 pad5;
@@ -2409,46 +2409,46 @@ void func_80105898(StgRec *arg0) {
 
 void func_80105D28(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright);
 #ifdef NON_MATCHING
-/* Advances four sparks and emits their line packets. */
-void func_801059A8(StgRec *arg0) {
-    StgRec *obj = (StgRec *)func_80036294((s8)arg0->f0C);
-    Stg5898Ent *entries = (Stg5898Ent *)((u8 *)arg0 + 0x28); /* PS1-layout: actual four-entry record, signed radius in h6. */
-    u32 i;
-    for (i = 0; i < 4; ++i) {
-        Stg5898Ent *e = &entries[i];
-        if (e->f2 == 0) { /* PS1-layout */
-            struct { u16 x0, y0, z0, x1, y1, z1; } ends;
-            s32 bright;
-            s32 angle = (s16)((u32)e->f1 << 8); /* PS1-layout */
-            s32 yaw = (s32)e->f0 * 128; /* PS1-layout */
-            s32 radial = (rsin(angle) * e->f6) >> 12;
-            s32 height = (rcos(angle) * e->f6) >> 12;
-            ends.x0 = (u16)(obj->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
-            ends.z0 = (u16)(obj->f38.z + ((rcos(yaw) * (s16)radial) >> 12));
-            ends.y0 = (u16)(obj->f38.y + height);
-            radial = (rsin(angle) * (e->f6 + e->f3)) >> 12; /* PS1-layout */
-            height = (rcos(angle) * (e->f6 + e->f3)) >> 12; /* PS1-layout */
-            ends.x1 = (u16)(obj->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
-            ends.z1 = (u16)(obj->f38.z + ((rcos(yaw) * (s16)radial) >> 12));
-            ends.y1 = (u16)(obj->f38.y + height);
-            bright = e->f6 >= 24 ? 16 : e->f6 - 8;
-            /* The target passes unwritten upper halves for the z words; the callee
-             * consumes only each low half, so no uninitialised value is needed. */
-            func_80105D28((u32)ends.x0 | ((u32)ends.y0 << 16), ends.z0,
-                          (u32)ends.x1 | ((u32)ends.y1 << 16), (s16)ends.z1, (u8)bright);
-            if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && e->f4 != 2) /* PS1-layout */
-                e->f4--; /* PS1-layout */
-            e->f6 = (u16)((u16)e->f6 - e->f4); /* PS1-layout */
-            if (e->f6 < 8) {
-                e->f0 = rand() & 0x1f; /* PS1-layout */
-                e->f1 = rand() & 0x0f; /* PS1-layout */
-                e->f2 = (rand() & 0x3f) + 1; /* PS1-layout */
-                e->f3 = D_80115A64[arg0->f03].val + (rand() & 0x1f); /* PS1-layout */
-                e->f4 = D_80115A64[arg0->f03].h2; /* PS1-layout */
-                e->f6 = (u16)(D_80115A64[arg0->f03].h4 + (rand() & 0x3f));
+/* Updates four sparks relative to their owner, emits their line packets,
+ * and reseeds expired sparks from the stage configuration and RNG. */
+void func_801059A8(StgRec *effect) {
+    Stg5898Ent *ents = (Stg5898Ent *)((u8 *)effect + 0x28); /* PS1-layout */
+    StgRec *owner = (StgRec *)func_80036294((s8)effect->f0C);
+    u8 i;
+    for (i = 0; i < 4; i++) {
+        if (ents[i].f2 == 0) {
+            s32 angle = (s16)((u32)ents[i].f1 << 8);
+            s32 yaw = ents[i].f0 << 7;
+            s32 radial, height, brightness;
+            SVECTOR p0, p1;
+            radial = (rsin(angle) * ents[i].f6) >> 12;
+            height = (rcos(angle) * ents[i].f6) >> 12;
+            p0.vx = owner->f38.x + ((rsin(yaw) * (s16)radial) >> 12);
+            p0.vz = owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12);
+            p0.vy = owner->f38.y + height;
+            radial = (rsin(angle) * (ents[i].f6 + ents[i].f3)) >> 12;
+            height = (rcos(angle) * (ents[i].f6 + ents[i].f3)) >> 12;
+            p1.vx = owner->f38.x + ((rsin(yaw) * (s16)radial) >> 12);
+            p1.vz = owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12);
+            p1.vy = owner->f38.y + height;
+            brightness = ents[i].f6 >= 24 ? 16 : ents[i].f6 - 8;
+            /* The target passes the unwritten pads as the z words' upper halves; the
+             * callee consumes only each low half. */
+            func_80105D28((u16)p0.vx | ((u32)(u16)p0.vy << 16), p0.vz,
+                          (u16)p1.vx | ((u32)(u16)p1.vy << 16), p1.vz, brightness);
+            if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && ents[i].f4 != 2)
+                ents[i].f4--;
+            ents[i].f6 -= ents[i].f4;
+            if (ents[i].f6 < 8) {
+                ents[i].f0 = rand() & 0x1f;
+                ents[i].f1 = rand() & 0x0f;
+                ents[i].f2 = (rand() & 0x3f) + 1;
+                ents[i].f3 = D_80115A64[effect->f03].val + (rand() & 0x1f);
+                ents[i].f4 = D_80115A64[effect->f03].h2;
+                ents[i].f6 = D_80115A64[effect->f03].h4 + (rand() & 0x3f);
             }
         } else {
-            e->f2--; /* PS1-layout */
+            ents[i].f2--;
         }
     }
 }
