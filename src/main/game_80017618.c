@@ -2103,28 +2103,28 @@ void func_8001B314(void) {
 }
 
 
-/* Starts the sound of each of the four 8-byte slots that is in use: plays by access number alone when the slot's mode byte (+2) is 0,
- * otherwise with its sequence number. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL (m7-names16-r1fix2): the matching form walks one sequence pointer 8 bytes a slot from +4 to +0x24 (0x80098B1C), past the
+ * 32-byte slot table that ends at the flag word D_80098B18, and no honest C object covers that; the slot-record forms miss (this one
+ * 20 lines, 152 of 168 B; the +4 field form 13 lines, 164 B). Checked by its functest. Starts the sound of each of the four 8-byte
+ * slots at D_80098AF8 that is in use: by access number alone when the mode byte (+2) is 0, otherwise with its sequence number (+4). */
 void func_8001B33C(void) {
-    s16 *voice = D_80098AF8;
-    s32 i = 0;
-    s32 none = -1; /* the free marker of both tests, held in s3 ahead of the loop (named-constant rule; `const` gives 9 lines) */
-    u8 *seq = (u8 *)D_80098AFA + 2; /* the slot's seq byte (+4) inside the mode array (+2): seq[-2] is D_80098AFA[i * 8], never before it */
-    s32 mode;
+    SepSlot *slots = (SepSlot *)D_80098AF8; /* PS1-layout */
+    s32 i;
 
-    do {
-        if (*voice != none && (mode = (s8)seq[-2]) != none) {
-            if (mode == 0) {
-                func_80070114(*voice);
+    for (i = 0; i < 4; i++) {
+        if (slots[i].acc != -1 && slots[i].mode != -1) {
+            if (slots[i].mode == 0) {
+                func_80070114(slots[i].acc);
             } else {
-                _SsSndPlay_8007013c(*voice, *seq);
+                _SsSndPlay_8007013c(slots[i].acc, slots[i].seq);
             }
         }
-        seq += 8;
-        i++;
-        voice += 4;
-    } while (i < 4);
+    }
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001B33C);
+#endif
 
 /* One 16-byte record of the CD request queue; a zero kind ends the list. */
 typedef struct CdRequest {
