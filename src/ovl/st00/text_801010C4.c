@@ -161,14 +161,7 @@ void func_80100EFC(TitleCtl *c);
 void func_8010102C(TitleCtl *c);
 /* The title controller's state machine, states 0..7 (the stage-0 title: the same shape as the title overlay's func_8010049C).
  * State 7 hands the game over: it sets the work bytes of main's D_800C3560 block, starts sound 0x604 and queues a CD request. In
- * states 6 and 7 the full-screen tile func_80100614 is drawn while D_80122428 is set. MATCHING (m7-swfix16; was FUNCTIONAL): the
- * player record is named in each state that uses it (a function-wide pointer lives in a saved register through every state), the
- * tile's colour bytes are unsigned, and state 7 stores D_800C356C first (the original loads its 2 before the other constants; the
- * scheduler puts the store after the halfwords). Measured in place with tools/diff.py func_801010C4 --unit st00/text_801010C4: the
- * FUNCTIONAL form, 43 differing lines, 668 vs 672 B; the player record per state, 17 lines, 680 B; the colour bytes unsigned, 7
- * lines (the 2 loaded late); a local for the 2, the same 7; D_800C3570 stored first, 12. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+ * states 6 and 7 the full-screen tile func_80100614 is drawn while D_80122428 is set. */
 void func_801010C4(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
@@ -243,9 +236,6 @@ void func_801010C4(TitleCtl *ctl) {
         func_80100614(D_8012242C, D_80122430, D_80122434, D_80122438);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801010C4);
-#endif
 
 /* Title controller: at its counter f10 == 0 the object gets f15E = 0x2108; at 0x14A the records f2C and obj2 get f0C = 1; at 0x1AE the
  * object takes f09 = 1 and state 0; at 0x1B8 its f0B = 1; at 0x1EF the records f2C and obj2 get f0C = 2; at 0x219 the object takes f09 = 2

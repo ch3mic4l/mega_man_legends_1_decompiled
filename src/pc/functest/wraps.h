@@ -177,7 +177,7 @@ extern int ft_st05_fade_wrap; /* st05_func_80125880 opts into FTG_E3F0 */
 extern int ft_st06_event_wrap; /* st06_func_80103438 / 8011EEBC opt into FTG_E3F0 */
 extern int ft_st1a_wrap; /* gates shared main wrappers for st1a, st0e and st13 tests */
 extern u8 *ft_eae8_ret; /* st06_func_801067CC.c: what func_8001EAE8 returns while ft_st1a_wrap is set (NULL elsewhere) */
-/* st08_func_8010BECC: private hook, inactive for every other fixture. */
+/* st08_Stg_react_with_periodic_effect: private hook, inactive for every other fixture. */
 extern FtGenHook *ft_hook_st08_hit;
 /* st05_func_8010E244: private call boundaries, inactive outside its fixture. */
 extern FtGenHook *ft_hook_st05_countdown;

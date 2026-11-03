@@ -15,6 +15,7 @@
 #include "plwork.h"
 #include "actoranim.h"
 #include "actorhelpers.h"
+#include "ovl/st08_subhit.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 func_80048E6C(u8 *arg0);
 void func_8002C8CC(u8 *, s32, s32, s32);
@@ -1720,151 +1721,146 @@ u8 func_801054FC(StgRec *obj, s32 ahead, s32 margin) {
     return 0;
 }
 
-/* Init: sets mask 0x02 of f00, calls func_8002F9C4(rec, &f03), sets pos.z = 0x328 and pos.x =
- * (f03 ^ 1) << 8, clears the motion words and sub.flags, f56 = 0x400 and the halfwords at +0x34A
- * (0x400) and +0x34C (0). When f03 is 0 sets f158 and the word at +0x15C to 0x5000500 and 0x500
- * and pos.y = -0x64, else 0x3000300, 0x300 and -0x96. Copies pos to pos2, f15E = 0x4210, sets
- * fix and fix2 to pos << 16, calls func_800322A8(rec, 0, 0). When func_80031734() returns a
- * record, its byte 0 = 1, byte 2 = 0x1F and the word at +0x44 = this record. Clears the word at
- * sub+8, f09++. */
-void func_801055A4(StgRec *arg0) {
+/* Init state of one of a pair of moving stage objects (f03 picks which, 0 or 1): places it at
+ * x = (f03 ^ 1) << 8, z = 0x328 and a height by f03, sets its motion words and spawns a linked
+ * helper record (func_80031734) that points back at it. */
+void func_801055A4(StgRec *rec) {
     StgSub348 *sub;
     u8 *obj;
 
-    arg0->f00 |= 2;
-    func_8002F9C4((u8 *)arg0, &arg0->f03);
-    arg0->pos.z = 0x328;
-    arg0->pos.x = (u32)(arg0->f03 ^ 1) << 8; /* f03 is read again here and below: a local for it changes 14 lines and shrinks the function from 372 to 368 bytes */
-    sub = (StgSub348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout: word over two halfwords; cleared twice, the original stores it twice */
-    *(u32 *)((u8 *)arg0 + 0x54) = 0; /* PS1-layout: word over two halfwords */
-    *(u32 *)((u8 *)arg0 + 0x58) = 0; /* PS1-layout: word over two halfwords */
-    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout: word over two halfwords */
-    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout: word over two halfwords */
-    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout: word over two halfwords */
-    arg0->f70 = 0;
-    *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
-    arg0->f0F = 0;
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, &rec->f03);
+    rec->pos.z = 0x328;
+    rec->pos.x = (u32)(rec->f03 ^ 1) << 8; /* f03 is read at each use (a local for it: 14 lines differ, 372 -> 368 B) */
+    sub = (StgSub348 *)((u8 *)rec + 0x348); /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout: word over two halfwords; cleared twice, the original stores it twice */
+    *(u32 *)((u8 *)rec + 0x54) = 0; /* PS1-layout: word over two halfwords */
+    *(u32 *)((u8 *)rec + 0x58) = 0; /* PS1-layout: word over two halfwords */
+    *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout: word over two halfwords */
+    *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout: word over two halfwords */
+    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout: word over two halfwords */
+    rec->f70 = 0;
+    *(u32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
+    rec->f0F = 0;
     sub->flags = 0;
-    arg0->f56 = 0x400;
-    *(u16 *)((u8 *)arg0 + 0x34A) = 0x400; /* PS1-layout */
-    *(u16 *)((u8 *)arg0 + 0x34C) = 0; /* PS1-layout */
-    if (arg0->f03 == 0) {
-        arg0->f158 = 0x5000500;
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x500; /* PS1-layout: word over two halfwords */
-        arg0->pos.y = -0x64;
+    rec->f56 = 0x400;
+    *(u16 *)((u8 *)rec + 0x34A) = 0x400; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0x34C) = 0; /* PS1-layout */
+    if (rec->f03 == 0) {
+        rec->f158 = 0x5000500;
+        *(u32 *)((u8 *)rec + 0x15C) = 0x500; /* PS1-layout: word over two halfwords */
+        rec->pos.y = -0x64;
     } else {
-        arg0->f158 = 0x3000300;
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x300; /* PS1-layout: word over two halfwords */
-        arg0->pos.y = -0x96;
+        rec->f158 = 0x3000300;
+        *(u32 *)((u8 *)rec + 0x15C) = 0x300; /* PS1-layout: word over two halfwords */
+        rec->pos.y = -0x96;
     }
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    arg0->f15E = 0x4210;
-    ((StgMove *)arg0)->fix.x = ((StgMove *)arg0)->fix2.x = (u32)(s32)arg0->pos.x << 0x10;
-    /* z before y: the original loads and stores the three axes in this order */
-    ((StgMove *)arg0)->fix.z = ((StgMove *)arg0)->fix2.z = (u32)(s32)arg0->pos.z << 0x10;
-    ((StgMove *)arg0)->fix.y = ((StgMove *)arg0)->fix2.y = (u32)(s32)arg0->pos.y << 0x10;
-    func_800322A8((u8 *)arg0, 0, 0);
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    rec->f15E = 0x4210;
+    ((StgMove *)rec)->fix.x = ((StgMove *)rec)->fix2.x = (u32)(s32)rec->pos.x << 0x10;
+    /* the axes in the order x, z, y, as in st08's other motion inits (func_80108040) */
+    ((StgMove *)rec)->fix.z = ((StgMove *)rec)->fix2.z = (u32)(s32)rec->pos.z << 0x10;
+    ((StgMove *)rec)->fix.y = ((StgMove *)rec)->fix2.y = (u32)(s32)rec->pos.y << 0x10;
+    func_800322A8((u8 *)rec, 0, 0);
     obj = func_80031734();
     if (obj != NULL) {
         obj[0] = 1; /* PS1-layout */
         obj[2] = 0x1F; /* PS1-layout */
-        *(u32 *)(obj + 0x44) = PS1_A(arg0); /* PS1-layout */
+        *(u32 *)(obj + 0x44) = PS1_A(rec); /* PS1-layout */
     }
     *(u32 *)((u8 *)sub + 8) = 0; /* PS1-layout */
-    arg0->f09++;
+    rec->f09++;
 }
 
 extern u8 D_800C4C48[]; /* the scene record: +0x0A and +0x0B are the two bytes the message-window code steps */
 
-void func_80105718(StgRec *arg0) {
+/* Update of the same pair: in scene state 5 it runs a loop of two straight legs and two half
+ * turns (states f0F 0..3). When func_800341BC has set bit 0x08000000 of its flag word, object 0
+ * adds the scene byte +0x0B plus one to the byte +0x0A, object 1 subtracts it (floor 0), and the
+ * object wobbles for 16 frames. */
+void func_80105718(StgRec *rec) {
     StgPos sp;
-    u16 ang; /* the halfword is computed into a narrow local first, then stored (the plain in-place update loads the angle after the scale) */
-    u8 *tail = (u8 *)arg0 + 0x348; /* PS1-layout: the flag/counter sub-record at 0x348, its flag word at +8 */
+    u8 *tail = (u8 *)rec + 0x348; /* PS1-layout: the flag/counter sub-record at 0x348, its flag word at +8 */
 
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     if (SCENE_STATE_BYTE == 5) {
-        switch ((s8)arg0->f0F) {
+        switch ((s8)rec->f0F) {
         case 0:
-            ((StgMove *)arg0)->pos.x -= 0xA;
-            if (((StgMove *)arg0)->pos.x < -0x100) {
-                arg0->f0E = 0;
-                arg0->f0F++;
+            ((StgMove *)rec)->pos.x -= 0xA;
+            if (((StgMove *)rec)->pos.x < -0x100) {
+                rec->f0E = 0;
+                rec->f0F++;
             }
             break;
         case 1:
-            arg0->f0E++;
-            ((StgMove *)arg0)->pos.x = ((rcos(((s8)arg0->f0E * 128) + 0x400) * 0x28) >> 0xC) - 0x100;
-            ((StgMove *)arg0)->pos.z = ((rsin((s32)((u32)((s8)arg0->f0E + 8) << 7)) * 0x28) >> 0xC) + 0x300;
-            *(u16 *)((u8 *)arg0 + 0x34A) -= 0x80; /* PS1-layout: sub.f2 and sub.cnt */
-            if ((s8)arg0->f0E >= 0x10) {
-                *(u16 *)((u8 *)arg0 + 0x34A) = 0xC00; /* PS1-layout */
-                ((StgMove *)arg0)->pos.z = 0x2D8;
-                arg0->f0F++;
+            rec->f0E++;
+            ((StgMove *)rec)->pos.x = ((rcos(((s8)rec->f0E * 128) + 0x400) * 0x28) >> 0xC) - 0x100;
+            ((StgMove *)rec)->pos.z = ((rsin((s32)((u32)((s8)rec->f0E + 8) << 7)) * 0x28) >> 0xC) + 0x300;
+            *(u16 *)((u8 *)rec + 0x34A) -= 0x80; /* PS1-layout: sub.f2 and sub.cnt */
+            if ((s8)rec->f0E >= 0x10) {
+                *(u16 *)((u8 *)rec + 0x34A) = 0xC00; /* PS1-layout */
+                ((StgMove *)rec)->pos.z = 0x2D8;
+                rec->f0F++;
             }
             break;
         case 2:
-            ((StgMove *)arg0)->pos.x += 0xA;
-            if (((StgMove *)arg0)->pos.x > 0x100) {
-                arg0->f0E = 0;
-                arg0->f0F++;
+            ((StgMove *)rec)->pos.x += 0xA;
+            if (((StgMove *)rec)->pos.x > 0x100) {
+                rec->f0E = 0;
+                rec->f0F++;
             }
             break;
         case 3:
-            arg0->f0E++;
-            ((StgMove *)arg0)->pos.x = ((rcos(((s8)arg0->f0E * 128) + 0xC00) * 0x28) >> 0xC) + 0x100;
-            ((StgMove *)arg0)->pos.z = ((rsin((s32)((u32)((s8)arg0->f0E + 0x18) << 7)) * 0x28) >> 0xC) + 0x300;
-            *(u16 *)((u8 *)arg0 + 0x34A) -= 0x80; /* PS1-layout */
-            if ((s8)arg0->f0E >= 0x10) {
-                *(u16 *)((u8 *)arg0 + 0x34A) = 0x400; /* PS1-layout */
-                ((StgMove *)arg0)->pos.z = 0x328;
-                arg0->f0F = 0;
+            rec->f0E++;
+            ((StgMove *)rec)->pos.x = ((rcos(((s8)rec->f0E * 128) + 0xC00) * 0x28) >> 0xC) + 0x100;
+            ((StgMove *)rec)->pos.z = ((rsin((s32)((u32)((s8)rec->f0E + 0x18) << 7)) * 0x28) >> 0xC) + 0x300;
+            *(u16 *)((u8 *)rec + 0x34A) -= 0x80; /* PS1-layout */
+            if ((s8)rec->f0E >= 0x10) {
+                *(u16 *)((u8 *)rec + 0x34A) = 0x400; /* PS1-layout */
+                ((StgMove *)rec)->pos.z = 0x328;
+                rec->f0F = 0;
             }
             break;
         }
-        /* the z word is stored before y: a fixed store order kept for the match */
-        ((StgMove *)arg0)->fix.x = (u32)(s32)((StgMove *)arg0)->pos.x << 0x10;
-        ((StgMove *)arg0)->fix.z = (u32)(s32)((StgMove *)arg0)->pos.z << 0x10;
-        ((StgMove *)arg0)->fix.y = (u32)(s32)((StgMove *)arg0)->pos.y << 0x10;
-        ((StgMove *)arg0)->rot = *(StgPos *)tail;
-        if (arg0->f0D != 0) {
-            arg0->f0D--;
-            if (arg0->f0D & 1) {
-                ang = ((StgMove *)arg0)->rot.y + 0x100 + ((arg0->f03 ^ 1) * 0x30);
+        /* the axes in the order x, z, y, as in st08's other motion inits (func_80108040) */
+        ((StgMove *)rec)->fix.x = (u32)(s32)((StgMove *)rec)->pos.x << 0x10;
+        ((StgMove *)rec)->fix.z = (u32)(s32)((StgMove *)rec)->pos.z << 0x10;
+        ((StgMove *)rec)->fix.y = (u32)(s32)((StgMove *)rec)->pos.y << 0x10;
+        ((StgMove *)rec)->rot = *(StgPos *)tail;
+        if (rec->f0D != 0) {
+            rec->f0D--;
+            if (rec->f0D & 1) {
+                ((StgMove *)rec)->rot.y += 0x100 + ((rec->f03 ^ 1) * 0x30); /* f03 is read at each use (a local for it: 31 lines differ, 1096 -> 1072 B) */
             } else {
-                ang = ((StgMove *)arg0)->rot.y - 0x100 - ((arg0->f03 ^ 1) * 0x30);
+                ((StgMove *)rec)->rot.y -= 0x100 + ((rec->f03 ^ 1) * 0x30);
             }
-            ((StgMove *)arg0)->rot.y = ang;
         }
         if (*(u32 *)(tail + 8) & 0x08000000) /* PS1-layout: the flag word at 0x350 */ {
-            if (arg0->f03 == 0) {
+            if (rec->f03 == 0) {
                 u8 *p = D_800C4C48 + 0xA; /* PS1-layout */
-                s32 n = *p + 1; /* the plain sum loads the second byte before the first */
-                *p = D_800C4C48[0xB] + n; /* PS1-layout */
+                *p += D_800C4C48[0xB] + 1; /* PS1-layout */
             } else {
                 u8 *p = D_800C4C48 + 0xA; /* PS1-layout */
-                s32 n; /* the plain difference folds into *p - (the second byte + 1) */
                 if (*p < 2) {
                     *p = 0;
                 } else {
-                    n = *p - 1;
-                    *p = n - D_800C4C48[0xB]; /* PS1-layout */
+                    *p -= D_800C4C48[0xB] + 1; /* PS1-layout */
                 }
             }
-            arg0->f0D = 0x10;
+            rec->f0D = 0x10;
         }
     } else {
-        arg0->f0D = 0;
-        ((StgMove *)arg0)->rot = *(StgPos *)tail;
+        rec->f0D = 0;
+        ((StgMove *)rec)->rot = *(StgPos *)tail;
     }
-    sp = ((StgMove *)arg0)->pos;
+    sp = ((StgMove *)rec)->pos;
     sp.y -= 0x28;
-    func_800341BC((u8 *)&sp, 0x4B, 0, 0x8000, arg0->f01, tail + 8, 0x04800000, 0, 0x80); /* PS1-layout: tail + 8 is the flag word at 0x350 */
+    func_800341BC((u8 *)&sp, 0x4B, 0, 0x8000, rec->f01, tail + 8, 0x04800000, 0, 0x80); /* PS1-layout: tail + 8 is the flag word at 0x350 */
     *(u32 *)(tail + 8) = 0; /* PS1-layout */
-    func_80032488(arg0);
-    func_8002C8CC((u8 *)arg0, 0x50, 0x200, 0);
+    func_80032488(rec);
+    func_8002C8CC((u8 *)rec, 0x50, 0x200, 0);
 }
 
 extern u32 D_80113AAC[];
@@ -1878,13 +1874,13 @@ typedef struct {
     u8 b[8];
 } StgBytes8; /* unaligned-capable 8-byte copy unit */
 
-void func_80105B9C(StgRec *arg0, StgRec *arg1) {
+void func_80105B9C(StgRec *arg0, StgSubHit *arg1) {
     u8 sp28[8];
 
     *(StgBytes8 *)sp28 = *(StgBytes8 *)((u8 *)arg0 + 0x14);
     *(u16 *)&sp28[2] -= 0x1E;
-    func_800341BC(sp28, 0x1E, 0, 0x8000, arg0->f01, (u8 *)arg1 + 8, 0x0C800000, 0x800000, 0x80);
-    *(u32 *)((u8 *)arg1 + 8) = 0;
+    func_800341BC(sp28, 0x1E, 0, 0x8000, arg0->f01, (u8 *)&arg1->hits, 0x0C800000, 0x800000, 0x80);
+    arg1->hits = 0;
 }
 
 typedef struct {
@@ -1942,25 +1938,23 @@ extern u8 D_800C4C53;
 extern s32 D_800C4C58;
 s32 func_8001A050(s32 id, StgPos *pos);
 
-/* Copy motion history, then slide toward the origin or react to mask 0x20000000.
- * A hit counts the scene event, optionally spawns a marker and sets velocity
- * toward the player; both paths update collision, animation and drawing.
- * Proposed name: Stg_react_or_slide_actor. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 10 lines differ, 460 / 456 B. A fresh genuine movement view
- * without the early single-field tail and with logical coordinate order is
- * 22 lines / score 1330 / 464 B; retain the closer historical device form. */
-void func_80105D54(StgRec *rec) {
+/* One frame of a waiting object: copy the motion history; on bit 0x20000000 of the
+ * word at +0x350, play sound 0x160, count the event in D_800C4C58, spawn a pool
+ * record (kind 0x21), set a velocity along the bearing to the player and advance
+ * f09; otherwise slide pos.x down by 0x14 to 0. Then collision, animation, draw. */
+void Stg_react_or_slide_actor(StgRec *rec) {
     s32 heading;
     u8 *child;
-    StgRec *tail = (StgRec *)((u8 *)rec + 0x348); /* PS1-layout */
+    s32 *count;
+    StgSubHit *hit = (StgSubHit *)((u8 *)rec + 0x348); /* PS1-layout */
 
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    if (*(u32 *)((u8 *)rec + 0x350) & 0x20000000) { /* PS1-layout */
+    if (hit->hits & 0x20000000) {
         func_8001A050(0x160, &rec->pos);
-        D_800C4C58 += 1;
+        count = &D_800C4C58;
+        *count = (s32)((u32)*count + 1u); /* add modulo 32 bits as the MIPS addiu does */
         child = func_80031518();
         if (child != NULL) {
             child[0] = 1; /* PS1-layout */
@@ -1980,15 +1974,12 @@ void func_80105D54(StgRec *rec) {
         }
     }
     ((StgMove *)rec)->fix.x = (u32)(s32)rec->pos.x << 0x10;
-    ((StgMove *)rec)->fix.z = (u32)(s32)rec->pos.z << 0x10; /* z before y: the store order kept for the match (y, z in source order schedules the z store ahead of y) */
+    ((StgMove *)rec)->fix.z = (u32)(s32)rec->pos.z << 0x10; /* z before y (Q3); in x, y, z order 4 lines differ (score 20) */
     ((StgMove *)rec)->fix.y = (u32)(s32)rec->pos.y << 0x10;
-    func_80105B9C(rec, tail);
+    func_80105B9C(rec, hit);
     func_80032488(rec);
     func_8002C8CC((u8 *)rec, 0x28, 0x200, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80105D54);
-#endif
 
 void func_8003346C(u8 *);
 void func_80033A28(u8 *);
@@ -2022,7 +2013,7 @@ void func_80105F1C(StgRec *rec) {
         rec->f46 = -0x3C;
         rec->f09 += 1;
     } else {
-        func_80105B9C(rec, (StgRec *)((u8 *)rec + 0x348)); /* PS1-layout */
+        func_80105B9C(rec, (StgSubHit *)((u8 *)rec + 0x348)); /* PS1-layout */
     }
     rec->f58 = rec->f58 + 0x400;
     func_80032538(rec);
@@ -2073,17 +2064,23 @@ void func_80106218(StgRec *obj) {
     PS1_FN(StgFn, D_80113AB4[obj->f09])(obj);
 }
 
-/* Register an object that starts on either side of the scene, facing inward.
- * Initialize its motion and animation, allocate an optional child and advance
- * its mode. Proposed name: Stg_init_inward_slide. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: early tail address, separate scale locals and unexplained store
- * order remain. Independent st08_func_80106254 fixture covers call boundaries,
- * both random branches and every child-allocation outcome. */
-void func_80106254(StgRec *rec) {
-    u8 *tail;
+/* The +0x348 block as Stg_init_inward_slide resets it (PS1-layout). */
+typedef struct {
+    u16 f0;
+    u16 f2;         /* 0x02: set to the facing (StgRec f56) */
+    u16 f4;
+    u8 pad6[2];
+    u32 f8;
+} StgInward348;
+PS1_LAYOUT(StgInward348, 0xC);
+
+/* Init state of an object that enters from a random side (x = +-700, z = 600) facing inward (f56) and drifting toward
+ * the middle (f44). Clears its motion, places it at y = -1 then y = -100, resets the +0x348 block, allocates an optional
+ * child that points back at it, then advances f09. */
+void Stg_init_inward_slide(StgRec *rec) {
+    StgInward348 *sub;
     u8 *child;
-    s32 fx, fy, fz, gx, gy, gz;
+    s32 x0, y0, z0, x1, y1, z1;
 
     rec->f03 = 0;
     rec->f00 |= 2;
@@ -2096,7 +2093,7 @@ void func_80106254(StgRec *rec) {
     *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
     rec->f70 = 0;
     *(u32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
-    tail = (u8 *)rec + 0x348; /* PS1-layout */
+    sub = (StgInward348 *)((u8 *)rec + 0x348); /* PS1-layout */
     if (rand() & 1) {
         rec->pos.x = 0x2BC;
         rec->f44 = -0x1E;
@@ -2108,32 +2105,32 @@ void func_80106254(StgRec *rec) {
     }
     rec->pos.y = -1;
     rec->pos.z = 0x258;
-    /* fix and fix2 take one local each, x then z then y: the nested stores or another order schedule the loads differently */
-    fx = (u32)(s32)rec->pos.x << 0x10;
-    ((StgMove *)rec)->fix2.x = fx;
-    ((StgMove *)rec)->fix.x = fx;
-    fz = (u32)(s32)rec->pos.z << 0x10; /* pos.z is read back from memory: a cached local changes 24 lines and shrinks the function from 468 to 460 bytes */
-    ((StgMove *)rec)->fix2.z = fz;
-    ((StgMove *)rec)->fix.z = fz;
-    fy = (u32)(s32)rec->pos.y << 0x10;
-    ((StgMove *)rec)->fix2.y = fy;
-    ((StgMove *)rec)->fix.y = fy;
-    *(u16 *)tail = 0; /* PS1-layout */
-    *(u16 *)(tail + 2) = rec->f56; /* PS1-layout: f2 and cnt as one halfword; stored before f4 to match the order of the loads */
-    *(u16 *)(tail + 4) = 0; /* PS1-layout */
+    /* fix and fix2 take one temporary per axis, x then z then y (each value is stored twice) */
+    x0 = (u32)(s32)rec->pos.x << 0x10;
+    ((StgMove *)rec)->fix2.x = x0;
+    ((StgMove *)rec)->fix.x = x0;
+    z0 = (u32)(s32)rec->pos.z << 0x10; /* pos.z is read back from memory: a cached local changes 24 lines and shrinks the function from 468 to 460 bytes */
+    ((StgMove *)rec)->fix2.z = z0;
+    ((StgMove *)rec)->fix.z = z0;
+    y0 = (u32)(s32)rec->pos.y << 0x10;
+    ((StgMove *)rec)->fix2.y = y0;
+    ((StgMove *)rec)->fix.y = y0;
+    sub->f0 = 0;
+    sub->f2 = rec->f56;
+    sub->f4 = 0;
     *(u32 *)((u8 *)rec + 0x15C) = 0x500; /* PS1-layout */
-    *(u32 *)&rec->f158 = 0x05000500; /* the two stores before pos.y: the other order loads pos.x earlier */
+    rec->f158 = 0x05000500; /* the two stores before pos.y: the other order loads pos.x earlier */
     rec->pos.y = -0x64;
-    /* the same fix/fix2 update again after y changed, with its own locals (reusing fx/fy/fz changes the register allocation) */
-    gx = (u32)(s32)rec->pos.x << 0x10;
-    ((StgMove *)rec)->fix2.x = gx;
-    ((StgMove *)rec)->fix.x = gx;
-    gz = (u32)(s32)rec->pos.z << 0x10;
-    ((StgMove *)rec)->fix2.z = gz;
-    ((StgMove *)rec)->fix.z = gz;
-    gy = (u32)(s32)rec->pos.y << 0x10;
-    ((StgMove *)rec)->fix2.y = gy;
-    ((StgMove *)rec)->fix.y = gy;
+    /* the same fix/fix2 update again after y changed, with its own temporaries */
+    x1 = (u32)(s32)rec->pos.x << 0x10;
+    ((StgMove *)rec)->fix2.x = x1;
+    ((StgMove *)rec)->fix.x = x1;
+    z1 = (u32)(s32)rec->pos.z << 0x10;
+    ((StgMove *)rec)->fix2.z = z1;
+    ((StgMove *)rec)->fix.z = z1;
+    y1 = (u32)(s32)rec->pos.y << 0x10;
+    ((StgMove *)rec)->fix2.y = y1;
+    ((StgMove *)rec)->fix.y = y1;
     *(Bytes8 *)((u8 *)rec + 0x2C) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
     *(Bytes8 *)((u8 *)rec + 0x5C) = *(Bytes8 *)((u8 *)rec + 0x54); /* PS1-layout */
     rec->f15E = 0x4210;
@@ -2145,12 +2142,9 @@ void func_80106254(StgRec *rec) {
         *(u32 *)(child + 0x44) = PS1_A(rec); /* PS1-layout */
         child[3] = 0; /* PS1-layout */
     }
-    *(u32 *)(tail + 8) = 0; /* PS1-layout */
+    sub->f8 = 0;
     rec->f09 += 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80106254);
-#endif
 
 extern u8 D_800C4C52[]; /* the scene record's byte counter at +0x52 (the addend is D_800C4C53) */
 extern s32 D_800C4C54[];

@@ -1,2 +1,4 @@
 // Game symbols for overlay shl_06. Format: name = 0x8XXXXXXX; // type:func size:0x..
 D_800D909C = 0x800D909C; // size:0x30 // 6 x {u, v} (Shl06ShotSize), the size bytes of the shot display position
+
+Shl06_update_shot = 0x800D8A6C; // type:func

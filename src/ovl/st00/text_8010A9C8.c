@@ -1822,15 +1822,15 @@ extern u32 D_8011C630[], D_8011C684[];
  * sets the three scale halfwords to 0x200 and f15E to 0x2108, points D_80122488 / D_8012248C at D_8011C630 / D_8011C684, clears f78 and
  * advances f08. */
 void func_8010DBF0(StgRec *obj) {
-    s16 *scale = (s16 *)((u8 *)obj + 0x158); /* PS1-layout: halfwords +0x158, +0x15A, +0x15C scale */
+    StgScale *scale = (StgScale *)((u8 *)obj + 0x158); /* PS1-layout */
 
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->fAC = 0;
     func_800322A8((u8 *)obj, 0, 0);
-    scale[2] = 0x200;
-    scale[1] = 0x200;
-    scale[0] = 0x200;
+    scale->z = 0x200;
+    scale->y = 0x200;
+    scale->x = 0x200;
     D_80122488 = PS1_A(D_8011C630);
     D_8012248C = PS1_A(D_8011C684);
     obj->f15E = 0x2108;
@@ -2307,7 +2307,7 @@ void func_8010EC54(ObjHdr *h) {
 /* Init step of a stage object (run while f08 is 0): sets fixed values in f1C/f20/f24, resets the animation (fAC = 0), sets the
  * scale halfwords to 0x200, clears f78 and a few bytes in the padding area, sets f15E and advances f08. Run by func_8010F074. */
 void func_8010ECF0(StgRec *obj) {
-    s16 *scale = (s16 *)((u8 *)obj + 0x158); /* PS1-layout: halfwords +0x158, +0x15A, +0x15C scale */
+    StgScale *scale = (StgScale *)((u8 *)obj + 0x158); /* PS1-layout */
 
     func_8002F9C4((u8 *)obj, 0);
     obj->f1C = 0x02000000;
@@ -2318,9 +2318,9 @@ void func_8010ECF0(StgRec *obj) {
     *(s8 *)&obj->pad109[2] = -1; /* +0x10B */
     *(s8 *)&obj->pad101[6] = -1; /* +0x107 */
     obj->pad115[0x13] = 0xD; /* +0x128 */
-    scale[2] = 0x200;
-    scale[1] = 0x200;
-    scale[0] = 0x200;
+    scale->z = 0x200;
+    scale->y = 0x200;
+    scale->x = 0x200;
     obj->f78 = 0;
     obj->pad101[2] = 0; /* +0x103 */
     obj->f15E = 0x14A5;
