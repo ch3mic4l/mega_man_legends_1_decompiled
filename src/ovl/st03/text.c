@@ -1634,7 +1634,7 @@ void func_80102DBC(StgRec *ctl) {
         src = PS1_P(u8, D_8011CB30[0]);
         turn = func_80031BEC((SVECTOR *)&pl->savedPos, (SVECTOR *)(src + 0x14), pl->savedRot.y, 0x50); /* PS1-layout */
         D_8011CA84 = turn;
-        pl->savedRot.y = ((u16)pl->savedRot.y + turn) & 0xFFF;
+        pl->savedRot.y = (pl->savedRot.y + turn) & 0xFFF;
         func_8002FF34(pl, 0x200, 0, 0);
         if (--c->f0C >= 0) {
             break;
