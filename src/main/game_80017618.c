@@ -1917,7 +1917,7 @@ void func_8001AC58(u8 *sreq) {
     if ((cmd[2] & 0xF) < sl->prio) {
         return;
     }
-    if (sl->acc != -1 && sl->mode != -1) {
+    if (sl->acc != -1 && sl->mode != -1) { /* sl->mode is read twice: a cached local is 10 differing lines (formlint) */
         if (sl->mode == 0) {
             func_80070114(sl->acc);
             SsSeqClose(sl->acc);

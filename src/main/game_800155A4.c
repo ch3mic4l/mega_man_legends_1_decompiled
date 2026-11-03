@@ -467,7 +467,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80015DB4);
  * savedRot. */
 void func_80015EE8(PL_WORK *pl, SpawnRec *spawn, s32 clear) {
     pl->pos.x = pl->pos2.x = spawn->x;
-    pl->pos.y = pl->pos2.y = spawn->y;
+    pl->pos.y = pl->pos2.y = spawn->y; /* y and z are read again for fix: a cached local is 11 differing lines (formlint) */
     pl->pos.z = pl->pos2.z = spawn->z;
     pl->fix.x = pl->fix2.x = (s32)(s16)spawn->x * 65536;
     pl->fix.y = pl->fix2.y = (s32)(s16)spawn->y * 65536;
