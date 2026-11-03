@@ -440,7 +440,7 @@ void func_8010324C(StgRec *rec) {
                 rec->f46 = 0x20;
             }
             rec->f24 = rec->f24 + ((u32)rec->f48 << 16);
-            func_80030150((s32 *)((u8 *)rec + 0x1C) /* PS1-layout */, (s16 *)((u8 *)rec + 0x14) /* PS1-layout */); /* the callee reads three words from +0x1C and writes three halfwords from +0x14 */
+            func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* the callee reads fix[0..2] and writes pos[0..2] */
         }
         hit = func_8004B414((u8 *)rec);
         grp->f48 = hit;
