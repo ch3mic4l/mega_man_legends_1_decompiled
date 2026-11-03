@@ -1266,28 +1266,28 @@ void func_80112D14(StgRec *arg0) {
  * position triples of that actor (at +0x1A0 and +0x1B8) and f40 to 0x02808080. */
 void func_80112E80(StgRec *rec) {
     /* PS1-layout: the MATRIX at 0x18 of the record; the actor's halfword positions at 0x1A0..0x1A4 and 0x1B8..0x1BC */
-    u8 *act;
-    VECTOR sc;
-    SVECTOR ang;
-    /* res and mul are unused frame slots shared with the sibling func_80112D14, whose asm frame holds its res at sp+0x28 and its mul at
-     * sp+0x50, the same offsets */
-    SVECTOR res;
-    MATRIX rot;
-    MATRIX mul;
+    u8 *actor;
+    VECTOR scale;
+    SVECTOR angle;
+    /* result and product are unused: frame slots shared with the sibling func_80112D14, whose asm frame holds its res and mul live at the
+     * same sp+0x28 and sp+0x50 */
+    SVECTOR result;
+    MATRIX rotation;
+    MATRIX product;
 
-    act = PS1_P(u8, D_800C4C6C[0]);
-    ang.vx = 0x400;
-    ang.vy = 0;
-    ang.vz = 0;
-    RotMatrix(&ang, &rot);
-    MulMatrix0((MATRIX *)(act + 0x2A0) /* PS1-layout */, &rot, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout */
-    sc.vz = 0x8000;
-    sc.vy = 0x8000;
-    sc.vx = 0x8000;
-    ScaleMatrix((MATRIX *)((u8 *)rec + 0x18), &sc); /* PS1-layout */
-    rec->f38.x = (*(s16 *)(act + 0x1A0) + *(s16 *)(act + 0x1B8)) / 2; /* PS1-layout */
-    rec->f38.y = (*(s16 *)(act + 0x1A2) + *(s16 *)(act + 0x1BA)) / 2; /* PS1-layout */
-    rec->f38.z = (*(s16 *)(act + 0x1A4) + *(s16 *)(act + 0x1BC)) / 2; /* PS1-layout */
+    actor = PS1_P(u8, D_800C4C6C[0]);
+    angle.vx = 0x400;
+    angle.vy = 0;
+    angle.vz = 0;
+    RotMatrix(&angle, &rotation);
+    MulMatrix0((MATRIX *)(actor + 0x2A0) /* PS1-layout */, &rotation, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout */
+    scale.vz = 0x8000;
+    scale.vy = 0x8000;
+    scale.vx = 0x8000;
+    ScaleMatrix((MATRIX *)((u8 *)rec + 0x18), &scale); /* PS1-layout */
+    rec->f38.x = (*(s16 *)(actor + 0x1A0) + *(s16 *)(actor + 0x1B8)) / 2; /* PS1-layout */
+    rec->f38.y = (*(s16 *)(actor + 0x1A2) + *(s16 *)(actor + 0x1BA)) / 2; /* PS1-layout */
+    rec->f38.z = (*(s16 *)(actor + 0x1A4) + *(s16 *)(actor + 0x1BC)) / 2; /* PS1-layout */
     rec->f40 = 0x02808080;
 }
 
@@ -1297,13 +1297,13 @@ void func_80112F70(StgRec *rec) {
     /* PS1-layout: the words at 0x18..0x34 of the record hold a MATRIX; the actor's halfword position at 0x180..0x184 */
     s32 *mat = (s32 *)rec;
     u8 *actor = PS1_P(u8, D_800C4C6C[0]);
-    /* sc, res, rot and mul are unused frame slots shared with the sibling func_80112D14, whose asm frame holds all four live at the same
-     * sp+0x10, sp+0x28, sp+0x30 and sp+0x50, around the same ang at sp+0x20 */
-    VECTOR sc;
-    SVECTOR ang;
-    SVECTOR res;
-    MATRIX rot;
-    MATRIX mul;
+    /* scale, result, rotation and product are unused: frame slots shared with the sibling func_80112D14, whose asm frame holds its sc,
+     * res, rot and mul live at the same sp+0x10, sp+0x28, sp+0x30 and sp+0x50, around the same angle at sp+0x20 */
+    VECTOR scale;
+    SVECTOR angle;
+    SVECTOR result;
+    MATRIX rotation;
+    MATRIX product;
     mat[6] = 0x1000;
     mat[8] = 0x1000;
     mat[10] = 0x1000;
@@ -1312,10 +1312,10 @@ void func_80112F70(StgRec *rec) {
     mat[11] = 0;
     mat[12] = 0;
     mat[13] = 0;
-    ang.vx = 0x400;
-    ang.vy = 0;
-    ang.vz = 0;
-    RotMatrix(&ang, (MATRIX *)&mat[6]);
+    angle.vx = 0x400;
+    angle.vy = 0;
+    angle.vz = 0;
+    RotMatrix(&angle, (MATRIX *)&mat[6]);
     rec->f38.x = *(u16 *)(actor + 0x180) - 0x14;
     rec->f38.y = *(u16 *)(actor + 0x182);
     rec->f38.z = *(u16 *)(actor + 0x184);
