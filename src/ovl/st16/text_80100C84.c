@@ -130,4 +130,5 @@ void func_80100C84(StgStepHdl *arg0) {
     }
 }
 
-void func_80100F60(StgRec *arg0) {}
+/* Empty: the body does nothing. */
+void func_80100F60(StgRec *r) {}
