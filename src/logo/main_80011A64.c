@@ -161,8 +161,8 @@ typedef struct {
 
 extern u8 Logo_scene;
 extern u8 Logo_scene_step;
-extern u8 D_80059C54;
-extern u8 D_80059C55;
+extern u8 Logo_fade_level;
+extern u8 Logo_fade_hold;
 extern LogoPoly D_80059C78[];
 extern u8 D_8005A8F8[];
 
@@ -191,37 +191,37 @@ void Logo_fade_draw(u8 val) {
     }
 }
 
-/* Scene 0, the logo fade: Logo_scene_step is its step. Step 0 raises the grey level D_80059C54 by 4 a frame to 0x80, step 1 holds it 100 frames
- * (D_80059C55), step 2 lowers it by 4 a frame to below 0; each frame draws the logo at that level (Logo_fade_draw). After the fade the scene
+/* Scene 0, the logo fade: Logo_scene_step is its step. Step 0 raises the grey level Logo_fade_level by 4 a frame to 0x80, step 1 holds it 100 frames
+ * (Logo_fade_hold), step 2 lowers it by 4 a frame to below 0; each frame draws the logo at that level (Logo_fade_draw). After the fade the scene
  * number Logo_scene moves on. */
 void Logo_scene_fade(void) {
     switch (Logo_scene_step) {
     case 0:
-        D_80059C54 += 4;
-        if (D_80059C54 >= 0x80) {
+        Logo_fade_level += 4;
+        if (Logo_fade_level >= 0x80) {
             Logo_scene_step += 1;
-            D_80059C54 = 0x80;
+            Logo_fade_level = 0x80;
         }
-        Logo_fade_draw(D_80059C54);
+        Logo_fade_draw(Logo_fade_level);
         break;
     case 1:
-        D_80059C55 += 1;
-        if (D_80059C55 == 0x64) {
+        Logo_fade_hold += 1;
+        if (Logo_fade_hold == 0x64) {
             u8 next_step = Logo_scene_step + 1; /* u8: the original masks the step before the two stores (s32/u32: 328 B) */
-            D_80059C54 = 0x80;
-            D_80059C55 = 0;
+            Logo_fade_level = 0x80;
+            Logo_fade_hold = 0;
             Logo_scene_step = next_step;
         }
         Logo_fade_draw(0x80);
         break;
     case 2:
-        D_80059C54 -= 4;
-        if (D_80059C54 >= 0x80) {
+        Logo_fade_level -= 4;
+        if (Logo_fade_level >= 0x80) {
             Logo_scene_step = 0;
-            D_80059C54 = 0;
+            Logo_fade_level = 0;
             Logo_scene += 1;
         }
-        Logo_fade_draw(D_80059C54);
+        Logo_fade_draw(Logo_fade_level);
         break;
     }
 }
@@ -270,14 +270,14 @@ typedef struct {
 } LogoDrMode;
 
 extern u8 D_800461C4[];
-extern char D_80059B24[];
+extern char Logo_exec_path[];
 extern LogoPoly D_8005A970[2];
 extern LogoDrMode D_80059B40[2];
 extern LogoDrMode D_80059B4C;
 
 /* Scene 3, the last: step 0 sets the display up and loads the two small images (the CLUT at (0, 0xF1) and the 0x24 x 0x20 patch at (0x280, 0x100))
  * and builds the two sprite packets and draw-mode packets (D_8005A970, D_80059B40, D_80059B4C); step 1 waits a frame; step 2 shuts the pad
- * and sound down and starts the main executable with LoadExec (path string D_80059B24, stack 0x801FFF00). Every frame it adds the sprite and the
+ * and sound down and starts the main executable with LoadExec (path string Logo_exec_path, stack 0x801FFF00). Every frame it adds the sprite and the
  * draw mode of the current buffer to the ordering table. */
 void Logo_scene_launch(void) {
     RECT rect;
@@ -334,7 +334,7 @@ void Logo_scene_launch(void) {
         SendPAD();
         StopPAD();
         _96_init();
-        LoadExec(D_80059B24, 0x801FFF00, 0);
+        LoadExec(Logo_exec_path, 0x801FFF00, 0);
         break;
     }
     buf_idx = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
