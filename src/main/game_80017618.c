@@ -1732,16 +1732,16 @@ extern u8 Sound_voice_priority[];
  * (low nibble of cmd's byte 2) is noted in Sound_voice_priority. tone is the 0x18-byte tone record. */
 void func_8001A744(u16 vab, u8 *cmd, u8 *tone, u8 *sreq) {
     VoiceAttr attr;
-    s32 voice = cmd[3] & 0x1F;
+    s32 voice = cmd[3] & 0x1F; /* PS1-layout */
 
     Sound_calc_volume(sreq, tone[2], &attr.left, &attr.right, D_800C1CF0[voice]); /* PS1-layout */
     attr.voice = 1 << voice;
     attr.mask = 0x60093;
     attr.addr = SsUtGetVagAddr((s16)vab, *(s16 *)(tone + 0x16)); /* PS1-layout */
-    attr.pitch = func_8001A6DC(tone[6] - tone[4], tone[5]);
-    attr.adsr1 = *(u16 *)(tone + 0x10);
-    attr.adsr2 = *(u16 *)(tone + 0x12);
-    Sound_voice_priority[voice] = cmd[2] & 0xF;
+    attr.pitch = func_8001A6DC(tone[6] - tone[4], tone[5]); /* PS1-layout */
+    attr.adsr1 = *(u16 *)(tone + 0x10); /* PS1-layout */
+    attr.adsr2 = *(u16 *)(tone + 0x12); /* PS1-layout */
+    Sound_voice_priority[voice] = cmd[2] & 0xF; /* PS1-layout */
     SpuSetKeyOnWithAttr(&attr);
 }
 
@@ -1762,7 +1762,7 @@ s32 func_8001A834(u8 *cmd, u8 *sreq) {
     if (st == 1 && (cmd[2] & 0xF) < Sound_voice_priority[voice]) {
         return 0;
     }
-    if (sreq[0] != 1) {
+    if (sreq[0] != 1) { /* PS1-layout */
         return 1;
     }
     pl = PS1_P(u8, D_80098A50);
@@ -1770,7 +1770,7 @@ s32 func_8001A834(u8 *cmd, u8 *sreq) {
     dx = *(s16 *)(pl + 0x14);
     dx = dx - ax;
     dx = dx * dx;
-    az = *(s16 *)(sreq + 8);
+    az = *(s16 *)(sreq + 8); /* PS1-layout */
     dz = *(s16 *)(pl + 0x18) - az;
     dz = dz * dz;
     d = SquareRoot0(dx + dz);
@@ -1909,7 +1909,7 @@ void func_8001AC58(u8 *sreq) {
         return;
     }
     sl = (SepSlot *)D_80098AF8 + (cmd[2] >> 4);
-    if (*(s32 *)(sreq + 4) == 0 && sl->played != 0 && sl->cmd == *(s16 *)(sreq + 2)) {
+    if (*(s32 *)(sreq + 4) == 0 && sl->played != 0 && sl->cmd == *(s16 *)(sreq + 2)) { /* PS1-layout */
         D_800AD152[0] = 0x7F;
         return;
     }
@@ -1937,7 +1937,7 @@ void func_8001AC58(u8 *sreq) {
             SsSepPlay(sl->acc, sl->seq, 1, 1);
         }
         *(s16 *)(snd + 0x12) = 0x7F;
-        sl->cmd = *(u16 *)(sreq + 2);
+        sl->cmd = *(u16 *)(sreq + 2); /* PS1-layout */
     }
 }
 

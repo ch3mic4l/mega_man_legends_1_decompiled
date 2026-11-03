@@ -267,13 +267,13 @@ u8 *func_80036294(s32 arg) {
 
 /* Clears the state byte +7 of a chase record (the 0x10-byte record of func_800364B0). */
 void func_80036470(u8 *rec) {
-    rec[7] = 0;
+    rec[7] = 0; /* PS1-layout */
 }
 
 /* PS1-layout: sets up a chase record (func_800364B0): the kind +6, the height step +0xF (height >> 4, in 16ths) and the state +7 = 0. */
 void func_80036478(u8 *rec, u8 kind, u32 height) {
-    rec[6] = kind;
-    rec[0xF] = height >> 4;
+    rec[6] = kind; /* PS1-layout */
+    rec[0xF] = height >> 4; /* PS1-layout */
     rec[7] = 0; /* PS1-layout */
 }
 

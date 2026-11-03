@@ -1353,26 +1353,26 @@ void func_8002366C(u8 *bg) {
     s32 lim;
     s32 a, b;
 
-    if (bg[1] != 0) {
+    if (bg[1] != 0) { /* PS1-layout */
         lim = *(s16 *)(bg + 0x24) << 21; /* PS1-layout */
-        while (*(s32 *)(bg + 4) >= lim) {
-            *(s32 *)(bg + 4) -= lim;
+        while (*(s32 *)(bg + 4) >= lim) { /* PS1-layout */
+            *(s32 *)(bg + 4) -= lim; /* PS1-layout */
         }
-        while (*(s32 *)(bg + 4) < 0) {
-            *(s32 *)(bg + 4) += lim;
+        while (*(s32 *)(bg + 4) < 0) { /* PS1-layout */
+            *(s32 *)(bg + 4) += lim; /* PS1-layout */
         }
     }
-    lim = *(s16 *)(bg + 0x26) << 21;
-    while (*(s32 *)(bg + 8) >= lim) {
-        *(s32 *)(bg + 8) -= lim;
+    lim = *(s16 *)(bg + 0x26) << 21; /* PS1-layout */
+    while (*(s32 *)(bg + 8) >= lim) { /* PS1-layout */
+        *(s32 *)(bg + 8) -= lim; /* PS1-layout */
     }
-    while (*(s32 *)(bg + 8) < 0) {
-        *(s32 *)(bg + 8) += lim;
+    while (*(s32 *)(bg + 8) < 0) { /* PS1-layout */
+        *(s32 *)(bg + 8) += lim; /* PS1-layout */
     }
-    a = *(s16 *)(bg + 6);
-    b = *(s16 *)(bg + 0xA);
-    *(s16 *)(bg + 0xC) = a;
-    *(s16 *)(bg + 0xE) = b;
+    a = *(s16 *)(bg + 6); /* PS1-layout */
+    b = *(s16 *)(bg + 0xA); /* PS1-layout */
+    *(s16 *)(bg + 0xC) = a; /* PS1-layout */
+    *(s16 *)(bg + 0xE) = b; /* PS1-layout */
 }
 
 extern u16 D_800C0DE6[];
@@ -1603,10 +1603,10 @@ void func_80023E1C(u8 *blk, s32 depth) {
     u8 *p;
 
     i = 0;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C8)) = *(u32 *)(blk + 4);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1CC)) = *(u32 *)(blk + 8);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C8)) = *(u32 *)(blk + 4); /* PS1-layout */
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1CC)) = *(u32 *)(blk + 8); /* PS1-layout */
     p = blk + (off + 4);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1D0)) = *(u32 *)(blk + 0xC);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1D0)) = *(u32 *)(blk + 0xC); /* PS1-layout */
     do {
         func_80023EA8(p);
         i += 2;
@@ -4544,10 +4544,10 @@ void Model_draw_placed(u8 *rec, s32 flags) {
  * at its average depth / 2. flags mask 0x08 keeps the plain colour; without it each face's colour is the one DPCS made (RGB2), which the next face then also
  * stores. The fog word at scratchpad 0xE0 is or-ed into the first uv word. */
 void func_8002A6E8(u8 *mesh, s32 colour, s32 flags) {
-    u32 n = mesh[0];
-    u16 *uv = PS1_P(u16, *(u32 *)(mesh + 4));
-    u32 w = *(u32 *)(mesh + 0xC);
-    u8 *vtab = PS1_P(u8, *(u32 *)(mesh + 0x10));
+    u32 n = mesh[0]; /* PS1-layout */
+    u16 *uv = PS1_P(u16, *(u32 *)(mesh + 4)); /* PS1-layout */
+    u32 w = *(u32 *)(mesh + 0xC); /* PS1-layout */
+    u8 *vtab = PS1_P(u8, *(u32 *)(mesh + 0x10)); /* PS1-layout */
     SVECTOR *sv = SPAD(0x100);
     u32 col;  /* in memory: the GTE loads and stores it there (lwc2 / swc2) */
     s32 mac0; /* the same (swc2) */
@@ -4603,8 +4603,8 @@ void func_8002A6E8(u8 *mesh, s32 colour, s32 flags) {
         uv += 6;
     }
 
-    n = mesh[1];
-    uv = PS1_P(u16, *(u32 *)(mesh + 8));
+    n = mesh[1]; /* PS1-layout */
+    uv = PS1_P(u16, *(u32 *)(mesh + 8)); /* PS1-layout */
     col = colour | 0x2C000000;
     gte_lwc2(6, &col, 0);
     while (n != 0) {

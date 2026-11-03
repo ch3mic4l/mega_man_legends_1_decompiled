@@ -788,8 +788,8 @@ void func_80013420(void) {
 /* m7-mainfix1: 10 differing lines, 100/100 B; independent assembly model
  * and mutant checks in src/pc/functest/main_task_controls.c. */
 void func_80013578(u8 *task) {
-    task[3] ^= 1;
-    if (task[3] != 0) {
+    task[3] ^= 1; /* PS1-layout */
+    if (task[3] != 0) { /* PS1-layout */
         Game_stage[0] = 1;
     } else {
         Game_stage[0] = 7;
@@ -852,18 +852,18 @@ void func_80013F60(u8 *arg0);
 void func_800136B8(u8 *obj) {
     u32 timer;
 
-    switch ((s8)obj[1]) {
+    switch ((s8)obj[1]) { /* PS1-layout */
     case 0:
         if (D_80098A72[0] != 0) {
             break;
         }
         func_80017C30(2);
-        obj[1]++;
+        obj[1]++; /* PS1-layout */
         /* fall through */
     case 1:
         Moji_work_stop_all();
         *(u16 *)(obj + 4) = 0x384; /* PS1-layout */
-        obj[1]++;
+        obj[1]++; /* PS1-layout */
         Title_draw_backdrop();
         break;
     case 2:
@@ -874,9 +874,9 @@ void func_800136B8(u8 *obj) {
         Title_draw_backdrop();
         func_80014394();
         timer = *(u16 *)(obj + 4) - 1; /* PS1-layout */
-        *(u16 *)(obj + 4) = timer;
+        *(u16 *)(obj + 4) = timer; /* PS1-layout */
         if ((timer << 16) == 0) {
-            obj[1]++;
+            obj[1]++; /* PS1-layout */
             func_80017C30(10);
         }
         break;

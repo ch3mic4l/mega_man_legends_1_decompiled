@@ -958,14 +958,14 @@ void func_80016BF4(void) {
 /* Adds 1 to byte +1 of rec when D_80098A72[0] is 0. */
 void func_80016D0C(u8 *rec) {
     if (D_80098A72[0] == 0) {
-        rec[1]++;
+        rec[1]++; /* PS1-layout */
     }
 }
 
 /* Adds 1 to byte +1 of rec when D_80098A72[0] is 0 (the same body as func_80016D0C). */
 void func_80016D38(u8 *rec) {
     if (D_80098A72[0] == 0) {
-        rec[1]++;
+        rec[1]++; /* PS1-layout */
     }
 }
 

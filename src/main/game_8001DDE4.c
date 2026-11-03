@@ -493,19 +493,20 @@ u8 *func_8001EAE8(u8 *rec) {
     u8 *act;
     s32 cls;
 
+    /* PS1-layout */
     act = func_8001E968(rec[0], rec[1], rec[3], rec + 0xC); /* PS1-layout */
     if (act == 0) {
         return 0;
     }
-    cls = rec[3];
+    cls = rec[3]; /* PS1-layout */
     switch (cls) {
     case 0x20:
     case 0x40:
     case 0x60:
     case 0xE0:
-        act[3] = rec[4];
-        act[4] = rec[2];
-        *(s32 *)(act + 0xC) = *(s32 *)(rec + 8);
+        act[3] = rec[4]; /* PS1-layout */
+        act[4] = rec[2]; /* PS1-layout */
+        *(s32 *)(act + 0xC) = *(s32 *)(rec + 8); /* PS1-layout */
         break;
     }
     return act;
