@@ -630,45 +630,45 @@ void func_8011327C(StgRec *r) {
 
 /* If state == 0: func_800322A8(rec, 5, 0); f108 = 4; func_801139E4(rec, rec + 0x4E0, 7); f0D = 0; state++. Then if D_800C4C58 == 0xA: func_801139E4(rec, rec + 0x4E0, 8). */
 void func_80113350(StgRec *r) {
-    u8 *temp_s1;
+    u8 *sub;
 
-    temp_s1 = (u8 *)r + 0x4E0; /* PS1-layout */
+    sub = (u8 *)r + 0x4E0; /* PS1-layout */
     if (r->state == 0) {
         func_800322A8((u8 *)r, 5, 0);
         r->f108 = 4;
-        func_801139E4(r, (St19Rec14 *)temp_s1, 7);
+        func_801139E4(r, (St19Rec14 *)sub, 7);
         r->f0D = 0;
         r->state = (u8) (r->state + 1);
     }
     if (D_800C4C58 == 0xA) {
-        func_801139E4(r, (St19Rec14 *)temp_s1, 8);
+        func_801139E4(r, (St19Rec14 *)sub, 8);
     }
 }
 
 
 /* Switch on D_800C4C58, then func_801139E4(rec, rec + 0x4E0, v) with v = 0xB for 0x28 and 5, 0xC for 0x14, 0xD for 0x5A, 0xE for 0x69. Other values do nothing. */
 void func_801133E0(StgRec *r) {
-    s32 var_a2;
-    u8 *var_a1 = (u8 *)r + 0x4E0; /* PS1-layout */
+    s32 sel;
+    u8 *sub = (u8 *)r + 0x4E0; /* PS1-layout */
 
     switch (D_800C4C58) {
     case 0x28:
     case 5:
-        var_a2 = 0xB;
+        sel = 0xB;
         break;
     case 0x14:
-        var_a2 = 0xC;
+        sel = 0xC;
         break;
     case 0x5A:
-        var_a2 = 0xD;
+        sel = 0xD;
         break;
     case 0x69:
-        var_a2 = 0xE;
+        sel = 0xE;
         break;
     default:
         return;
     }
-    func_801139E4(r, (St19Rec14 *)var_a1, var_a2);
+    func_801139E4(r, (St19Rec14 *)sub, sel);
 }
 
 /* In state 0 calls func_800322A8(rec, 6, 0), clears f0D and advances the state. Then, while D_800C4C58 is 0xA or 0x1E, calls func_801139E4
@@ -701,22 +701,22 @@ void func_801134E4(StgRec *r) {
 
 /* If state == 0: func_800322A8(rec, 7, 0); func_801139E4(rec, rec + 0x4E0, 0x12); f0D = 0; state++. Then func_801139E4(rec, rec + 0x4E0, 0x13) when D_800C4C58 == 5, and (..., 0x12) when it == 0x3C. */
 void func_80113548(StgRec *r) {
-    u8 *temp_s1;
-    s32 *temp_s2;
+    u8 *sub;
+    s32 *pv;
 
-    temp_s1 = (u8 *)r + 0x4E0; /* PS1-layout */
+    sub = (u8 *)r + 0x4E0; /* PS1-layout */
     if (r->state == 0) {
         func_800322A8((u8 *)r, 7, 0);
-        func_801139E4(r, (St19Rec14 *)temp_s1, 0x12);
+        func_801139E4(r, (St19Rec14 *)sub, 0x12);
         r->f0D = 0;
         r->state = (u8) (r->state + 1);
     }
-    temp_s2 = &D_800C4C58;
-    if (*temp_s2 == 5) {
-        func_801139E4(r, (St19Rec14 *)temp_s1, 0x13);
+    pv = &D_800C4C58;
+    if (*pv == 5) {
+        func_801139E4(r, (St19Rec14 *)sub, 0x13);
     }
-    if (*temp_s2 == 0x3C) {
-        func_801139E4(r, (St19Rec14 *)temp_s1, 0x12);
+    if (*pv == 0x3C) {
+        func_801139E4(r, (St19Rec14 *)sub, 0x12);
     }
 }
 
@@ -801,21 +801,21 @@ void func_801137F0(StgRec *rec) {
 
 /* Switch on D_800C4C58. 0x9B: func_800322A8(rec, 0xB, 0), f114 = 0x14, func_801139E4(rec, rec + 0x4E0, 0x1B), f0D = 0. 0xAA: func_801139E4(rec, rec + 0x4E0, 0x1C). 0xC8: func_801139E4(rec, rec + 0x4E0, 0x1D). */
 void func_80113874(StgRec *r) {
-    u8 *temp_s1;
+    u8 *sub;
 
-    temp_s1 = (u8 *)r + 0x4E0; /* PS1-layout */
+    sub = (u8 *)r + 0x4E0; /* PS1-layout */
     switch (D_800C4C58) {
     case 0x9B:
         func_800322A8((u8 *)r, 0xB, 0);
         r->f114 = 0x14;
-        func_801139E4(r, (St19Rec14 *)temp_s1, 0x1B);
+        func_801139E4(r, (St19Rec14 *)sub, 0x1B);
         r->f0D = 0;
         break;
     case 0xAA:
-        func_801139E4(r, (St19Rec14 *)temp_s1, 0x1C);
+        func_801139E4(r, (St19Rec14 *)sub, 0x1C);
         break;
     case 0xC8:
-        func_801139E4(r, (St19Rec14 *)temp_s1, 0x1D);
+        func_801139E4(r, (St19Rec14 *)sub, 0x1D);
         break;
     }
 }
@@ -852,16 +852,16 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80112D00", func_80113930);
 extern s32 D_80119AE0[];
 extern s32 D_80119B60[];
 
-/* Init of the record arg1: f04, f00, f0A, f06 = 0; f08, f02 = -1; f0C = D_80119AE0[arg2]; f10 = D_80119B60[arg2]. */
-void func_801139E4(void *arg0, St19Rec14 *arg1, s32 arg2) {
-    arg1->f04 = 0;
-    arg1->f00 = 0;
-    arg1->f0A = 0;
-    arg1->f06 = 0;
-    arg1->f08 = -1;
-    arg1->f02 = -1;
-    arg1->f0C = D_80119AE0[arg2];
-    arg1->f10 = D_80119B60[arg2];
+/* Init of the record sub: f04, f00, f0A, f06 = 0; f08, f02 = -1; f0C = D_80119AE0[idx]; f10 = D_80119B60[idx]. */
+void func_801139E4(void *owner, St19Rec14 *sub, s32 idx) {
+    sub->f04 = 0;
+    sub->f00 = 0;
+    sub->f0A = 0;
+    sub->f06 = 0;
+    sub->f08 = -1;
+    sub->f02 = -1;
+    sub->f0C = D_80119AE0[idx];
+    sub->f10 = D_80119B60[idx];
 }
 
 void func_8002D320(u32, u32, s32);
@@ -944,10 +944,10 @@ void func_80113C30(StgRec *r) {
 /* Switch on state (byte +0x0A). 0: halfwords +0x14 = -0x1E, +0x16 = -1, +0x18 = 0x122, +0x56 = -0x200; func_800322A8(rec, 3, 0); state++; falls into 1: func_80032488(rec). */
 void func_80113CEC(StgRec *h) {
     u8 *p = (u8 *)h;
-    u8 temp_v1;
+    u8 st;
 
-    temp_v1 = p[0x0A];
-    switch (temp_v1) {                              /* irregular */
+    st = p[0x0A];
+    switch (st) {                              /* irregular */
     case 0:
         *(s16 *)(p + 0x14) = -0x1E;
         *(s16 *)(p + 0x16) = -1;
