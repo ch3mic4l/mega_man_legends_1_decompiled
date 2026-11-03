@@ -307,7 +307,7 @@ extern u8 D_8011716C[];
 /* Set-up: f54, f58 = 0, f64 = 0x80, f00 |= 2, func_8002F9C4(rec, NULL), f158 = 0x02000200, the word at f15C = 0x200, f15E = 0x4210, f78 = 0;
  * pos.y = func_80048E6C(rec) with f20 = pos.y << 16; f6E, fB0, fB2 = 0; f10 = the PS1 address of D_8011716C; func_800322A8(rec, 3, 0); state = 0. */
 void func_8010E300(StgRec *rec) {
-    s16 py;
+    s32 py;
 
     rec->f54 = 0;
     rec->f58 = 0;
