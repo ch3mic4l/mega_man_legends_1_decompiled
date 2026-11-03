@@ -4035,7 +4035,8 @@ void func_80113FBC(StgRec *rec) {
 
 /* Emits 12 flat quads (one primitive each) around the effect's centre: the angle pairs of the table at +0x28 pick a point on a sphere of
  * radius 0x64 + 2 * f0D, the colour is f0F * 6 in all three bytes, and the texture word depends on the scene byte D_800C4C50 (7: +0x82, else +0x50).
- * FUNCTIONAL: 472 B against the 496 B of the original; the original holds a zero in a spare register and spills the table pointer. */
+ * FUNCTIONAL: 472 B against the 496 B of the original; the original holds a zero in a spare register (ORed into the two uv/clut words)
+ * and spills the table pointer. The scene test is a switch (case 5 shares the default arm), as the asm compares 5, then 7. */
 #ifdef NON_MATCHING
 void func_80114060(StgFx *fx, s32 a1, s32 a2) {
     u8 *ang;
@@ -4070,10 +4071,14 @@ void func_80114060(StgFx *fx, s32 a1, s32 a2) {
         packet[9] = 0x1F5F;
         packet[2] = *(u32 *)&pos.x;     /* PS1-layout: x, y */
         packet[4] = *(u32 *)&pos.z;     /* PS1-layout: z, w */
-        if (D_800C4C50 != 7) {
+        switch (D_800C4C50) {
+        case 5:
+        default:
             packet[6] = (s8)fx->f0D + 0x50;
-        } else {
+            break;
+        case 7:
             packet[6] = (s8)fx->f0D + 0x82;
+            break;
         }
         i++;
         packet[8] = 0;
