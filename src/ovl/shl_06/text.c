@@ -12,9 +12,9 @@ void func_80051BAC(u8 *rec);
 extern u32 D_800D90CC[];
 
 /* Calls the handler whose address is D_800D90CC[f08] with the record, then func_80051BAC(rec). */
-void func_800D8804(StgHdlRec *arg0) {
-    PS1_FN(StgHdlFn, D_800D90CC[arg0->f08])(arg0);
-    func_80051BAC((u8 *)arg0);
+void func_800D8804(StgHdlRec *rec) {
+    PS1_FN(StgHdlFn, D_800D90CC[rec->f08])(rec);
+    func_80051BAC((u8 *)rec);
 }
 
 /* The effect record func_800D8DD8 copies (PS1-layout: offsets in the comments; StgPos and StgPos32 as the stage records have them). */
@@ -32,7 +32,7 @@ typedef struct Shl06Rec {
 } Shl06Rec;
 PS1_LAYOUT(Shl06Rec, 0x68);
 
-void func_800D8DD8(Shl06Rec *arg0, Shl06Rec *arg1);
+void func_800D8DD8(Shl06Rec *src, Shl06Rec *dst);
 void func_800D8E44(StgRec *r, s32 ang, s32 spread);
 
 /* Aims the shot, then allocates two to six copies with random spread.
@@ -102,7 +102,7 @@ typedef struct {
 } Shl06ShotSize;
 PS1_LAYOUT(Shl06ShotSize, 0x08);
 extern Shl06ShotSize D_800D909C[6];
-void func_800D8C2C(StgRec *arg0);
+void func_800D8C2C(StgRec *rec);
 void func_800D8D28(StgRec *obj);
 
 /* Updates shot motion and history, then cycles its six glow colours.
@@ -156,30 +156,31 @@ void Shl06_update_shot(StgHdlRec *header) {
 extern s8 D_800B56D4;
 
 /* If func_80031618() returns a record fx: kind = 5, f2 = 0x80, f3 = 2, f0D = D_800B56D4 capped at
- * 2 (a value >= 3 becomes 2), f0E = 1, f38 = the position of arg0. */
-void func_800D8C2C(StgRec *arg0) {
+ * 2 (a value >= 3 becomes 2), f0E = 1, f38 = the position of rec. */
+void func_800D8C2C(StgRec *rec) {
     StgFx *fx;
-    s32 var_v1;
+    s32 capped;
 
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 5;
         fx->f2 = 0x80;
         fx->f3 = 2;
-        var_v1 = D_800B56D4;
-        if (var_v1 >= 3) {
-            var_v1 = 2;
+        capped = D_800B56D4;
+        if (capped >= 3) {
+            capped = 2;
         }
-        fx->f0D = var_v1;
+        fx->f0D = capped;
         fx->f0E = 1;
-        fx->f38 = arg0->pos;
+        fx->f38 = rec->pos;
     }
 }
 
+/* Empty: the body does nothing. */
 void func_800D8CB8(StgRec *r, MATRIX *m) {}
 
 /* The copy of shl_03's func_800D8CF4 (identical code): spawns an effect record when the allocator has a free one. */
-void func_800D8CC0(ShlSrc *arg0) {
+void func_800D8CC0(ShlSrc *src) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -187,33 +188,33 @@ void func_800D8CC0(ShlSrc *arg0) {
         fx->kind = 1;
         fx->f2 = 0x83;
         fx->f3 = 1;
-        fx->f1C = arg0->h14;
-        fx->f1E = arg0->h16;
-        fx->f20 = arg0->h18;
+        fx->f1C = src->h14;
+        fx->f1E = src->h16;
+        fx->f20 = src->h18;
     }
 }
 
-/* t = func_800375D4(D_800B51B0, 6). Calls func_8003430C(rec + 0x14, 0x20, rec + 0x2C, 0x20,
- * 0x200, flag, f01, rec + 0xC4, t | 0x88000000, 0, 0x80), where flag is 0x6000 if the signed byte
+/* player_val = func_800375D4(D_800B51B0, 6). Calls func_8003430C(rec + 0x14, 0x20, rec + 0x2C, 0x20,
+ * 0x200, flag, f01, rec + 0xC4, player_val | 0x88000000, 0, 0x80), where flag is 0x6000 if the signed byte
  * f0C is nonzero, else 0x4000. */
 void func_800D8D28(StgRec *obj) {
-    s32 t = func_800375D4(D_800B51B0, 6);
+    s32 player_val = func_800375D4(D_800B51B0, 6);
 
     if (obj->f0C != 0) { /* matching: the large func_8003430C call is written in both arms (one call with a local `s32 flag`, assigned `obj->f0C != 0 ? 0x6000 : 0x4000` just before it, changes 21 listing lines and shrinks the function from 176 to 148 bytes) */
-        func_8003430C((u8 *)obj + 0x14 /* PS1-layout */, 0x20, (u8 *)obj + 0x2C /* PS1-layout */, 0x20, 0x200, 0x6000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, t | 0x88000000, 0, 0x80);
+        func_8003430C((u8 *)obj + 0x14 /* PS1-layout */, 0x20, (u8 *)obj + 0x2C /* PS1-layout */, 0x20, 0x200, 0x6000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, player_val | 0x88000000, 0, 0x80);
     } else {
-        func_8003430C((u8 *)obj + 0x14 /* PS1-layout */, 0x20, (u8 *)obj + 0x2C /* PS1-layout */, 0x20, 0x200, 0x4000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, t | 0x88000000, 0, 0x80);
+        func_8003430C((u8 *)obj + 0x14 /* PS1-layout */, 0x20, (u8 *)obj + 0x2C /* PS1-layout */, 0x20, 0x200, 0x4000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, player_val | 0x88000000, 0, 0x80);
     }
 }
 
-/* Copies from arg0 to arg1: f02, f0C, pos, fix and f64; also sets arg1 f00 = 1. */
-void func_800D8DD8(Shl06Rec *arg0, Shl06Rec *arg1) {
-    arg1->f00 = 1;
-    arg1->f02 = arg0->f02;
-    arg1->f0C = arg0->f0C;
-    arg1->pos = arg0->pos;
-    arg1->fix = arg0->fix;
-    arg1->f64 = arg0->f64;
+/* Copies from src to dst: f02, f0C, pos, fix and f64; also sets dst f00 = 1. */
+void func_800D8DD8(Shl06Rec *src, Shl06Rec *dst) {
+    dst->f00 = 1;
+    dst->f02 = src->f02;
+    dst->f0C = src->f0C;
+    dst->pos = src->pos;
+    dst->fix = src->fix;
+    dst->f64 = src->f64;
 }
 
 extern s32 D_800D9090[3]; /* the 12 bytes before D_800D909C */
