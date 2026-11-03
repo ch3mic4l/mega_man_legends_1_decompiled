@@ -3307,12 +3307,11 @@ void Stg_near_obj_register(StgRec *obj);
 typedef struct { s32 a, b, c, d; } St17P16; /* four words copied as one unit */
 PS1_LAYOUT(St17P16, 16);
 
-/* Set-up step of a record: builds a rotation (vx from f66 when bit 6 of f03 is set, else from func_80039B80; vy from f64) plus random
- * jitter whose range depends on f03 bit 6 and D_800B56B8[0], builds the matrix at +0x8C (RotMatrixYXZ, ScaleMatrix), turns the vector (0,
- * 0, -0x1000) with it (ApplyMatrix) into the velocity words f44/f46/f48 (scaled by 0xF/2 when bit 6 of f03 is clear and D_800B56B7[0] >= 3,
- * else by 0x19/4), copies the high halfwords of the fixed-point words into pos, sets fB4 = 0x02808080, calls func_8002F9C4, sets f0B with
- * func_80037634, advances f08, calls Stg_near_obj_register and func_8001A050(0x120, &pos). */
-void func_801128C4(StgRec *r) {
+/* Set-up step of a shot record (the same function as st05's Stg_shot_init, identical asm): a jittered rotation (from f66 or
+ * func_80039B80, and f64) builds the matrix at +0x8C, which turns (0, 0, -0x1000) into the velocity words f44/f46/f48 (scaled by
+ * difficulty, D_800B56B7/D_800B56B8); then the position halfwords, colour fB4, f0B, the next state, Stg_near_obj_register and
+ * sound 0x120 at the position. */
+void Stg_shot_init(StgRec *r) {
     SVECTOR rot;
     VECTOR vec;
     MATRIX *mtx;

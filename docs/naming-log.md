@@ -3,3 +3,7 @@
 - `st17:Stg_anim_palette_step` (MATCHING again: st1d's one-store form, parameter typed `StgAnim *`): short header comment; locals
   were already readable (`first_word`, `blend`, `word_count`, `ticks`, `prev_color`, `next_color`, `red`, `green`, `blue`, `total`).
   Name kept; the `docs/naming.md` row notes the copy is MATCHING again.
+- `st17:Stg_shot_init` (was `func_801128C4`; MATCHING with st10 `func_8010AF9C`'s form): renamed after st05's `Stg_shot_init`
+  (identical asm), header comment shortened to four lines; locals already readable (`rot`, `vec`, `mtx`). `docs/naming.md` row
+  added under st05's. Old-name mentions in the dated hard logs (`hard-m7-devsweep2.md`, `hard-m7-farmhits25.md`,
+  `hard-m7-sweep98.md`) kept as history.
