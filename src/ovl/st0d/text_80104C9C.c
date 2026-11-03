@@ -2539,22 +2539,21 @@ void func_80109204(StgRec *rec, StgPos *arg1) {
 }
 
 u32 *func_8002D464(void);
-/* Fills a packet allocated with func_8002D464 from the spark whose address is the first argument: word 1 is the second argument minus
- * step * 0x10101, word 2 is fA in the low halfword and fC in the high one, word 4 is fE, word 6 is f8 and words 3, 5, 7, 8 and 9 are the
- * constants 0x3D480040, 0x4E005F, 0x1F40, 8 and 0x1F5F. */
-void func_80109324(StgPos *h, s32 color) {
-    StgSpark *p = (StgSpark *)h; /* the table passes the spark entry */
+/* Fills a sprite packet from func_8002D464 for a spark: word 1 is the color minus step * 0x10101,
+ * word 2 the position (fA low, fC high), words 4 and 6 fE and f8, the rest constants. */
+void func_80109324(StgPos *entry, s32 color) {
+    StgSpark *spark = (StgSpark *)entry; /* the table passes the spark entry */
     u32 *packet;
 
     packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    packet[1] = color - p->step * 0x10101;
-    packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
-    packet[4] = p->fE;
+    packet[1] = color - spark->step * 0x10101;
+    packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 16);
+    packet[4] = spark->fE;
     packet[7] = 0x1F40;
     packet[3] = 0x3D480040;
     packet[5] = 0x4E005F;
     packet[9] = 0x1F5F;
-    packet[6] = (u16)p->f8;
+    packet[6] = (u16)spark->f8; /* zero-extended: the plain s16 read would sign-extend */
     packet[8] = 8;
 }
 
