@@ -1090,7 +1090,7 @@ extern StgBurst D_80107B14[4];
 /* Effect handler: f1E--; when it is <= 0 the record is freed with func_80031988. Otherwise, for each of the 4 entries of the table D_80107B14, it
  * builds a copy with x = f1C + entry x and y = f1E + entry y (tag, w and h copied) and passes it to func_8010592C. */
 void func_80105618(StgFx *fx) {
-    StgBurst sp10;
+    StgBurst burst;
     StgBurst *t;
     s32 i;
 
@@ -1102,12 +1102,12 @@ void func_80105618(StgFx *fx) {
     t = D_80107B14;
     i = 0;
     do {
-        sp10.tag = t->tag;
-        sp10.x = fx->f1C + t->x;
-        sp10.y = fx->f1E + t->y;
-        sp10.w = t->w;
-        sp10.h = t->h;
-        func_8010592C(&sp10);
+        burst.tag = t->tag;
+        burst.x = fx->f1C + t->x;
+        burst.y = fx->f1E + t->y;
+        burst.w = t->w;
+        burst.h = t->h;
+        func_8010592C(&burst);
         t++;
         i++;
     } while (i < 4);
@@ -1229,19 +1229,19 @@ void func_8010592C(StgBurst *burst) {
 
 u8 *func_80031618(void);
 
-/* Takes a record from func_80031618; when there is one: kind = 1, f2 = 7, f3 = 3, f0C = 7, f1C = arg0, f1E = arg1, f26 = arg2. */
-void func_80105A48(s16 arg0, s16 arg1, s16 arg2) {
-    StgFx *temp_v0;
+/* Takes a record from func_80031618; when there is one: kind = 1, f2 = 7, f3 = 3, f0C = 7, f1C = x, f1E = y, f26 = f26v. */
+void func_80105A48(s16 x, s16 y, s16 f26v) {
+    StgFx *fx;
 
-    temp_v0 = (StgFx *)func_80031618();
-    if (temp_v0 != NULL) {
-        temp_v0->kind = 1;
-        temp_v0->f2 = 7;
-        temp_v0->f3 = 3;
-        temp_v0->f0C = 7;
-        temp_v0->f1C = arg0;
-        temp_v0->f1E = arg1;
-        temp_v0->f26 = arg2;
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 7;
+        fx->f3 = 3;
+        fx->f0C = 7;
+        fx->f1C = x;
+        fx->f1E = y;
+        fx->f26 = f26v;
     }
 }
 
@@ -1481,88 +1481,88 @@ s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *func_8002DD1C(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
-/* func_8002DC84(sp18, f1C, 0, 4); func_8002DD1C(sp10, sp18[2], 0); f0C += 1; t = (f0C & 0x18) * 8;
- * the bytes sp10[0], [2], [4], [6] = t + 6, t + 1, t + 0x3D, t + 0x3F; then func_8002DE04(the
- * address sp18[2], 0, sp10). */
+/* func_8002DC84(res, f1C, 0, 4); func_8002DD1C(buf, res[2], 0); f0C += 1; t = (f0C & 0x18) * 8;
+ * the bytes buf[0], [2], [4], [6] = t + 6, t + 1, t + 0x3D, t + 0x3F; then func_8002DE04(the
+ * address res[2], 0, buf). */
 void func_80106200(StgRec *rec) {
-    u8 sp10[8];
-    s32 sp18[4];
-    u8 temp_v0;
-    s32 temp_v0_2;
+    u8 buf[8];
+    s32 res[4];
+    u8 tick;
+    s32 base;
 
-    func_8002DC84(sp18, rec->f1C, 0, 4);
-    func_8002DD1C(sp10, sp18[2], 0);
-    temp_v0 = (u8)rec->f0C + 1;
-    rec->f0C = temp_v0;
-    temp_v0_2 = (temp_v0 & 0x18) * 8;
-    sp10[0] = temp_v0_2 + 6;
-    sp10[2] = temp_v0_2 + 1;
-    sp10[4] = temp_v0_2 + 0x3D;
-    sp10[6] = temp_v0_2 + 0x3F;
-    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), 0, (s32 *)sp10);
+    func_8002DC84(res, rec->f1C, 0, 4);
+    func_8002DD1C(buf, res[2], 0);
+    tick = (u8)rec->f0C + 1;
+    rec->f0C = tick;
+    base = (tick & 0x18) * 8;
+    buf[0] = base + 6;
+    buf[2] = base + 1;
+    buf[4] = base + 0x3D;
+    buf[6] = base + 0x3F;
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)res[2]), 0, (s32 *)buf);
 }
 
 extern u8 D_80107E4C[];
 extern u8 D_80107E4D[];
 
-/* func_8002DC84(sp18, f1C, 0, 4); func_8002DD1C(sp10, sp18[2], 0); f0C += 1; when (s8)f0C equals
+/* func_8002DC84(res, f1C, 0, 4); func_8002DD1C(buf, res[2], 0); f0C += 1; when (s8)f0C equals
  * D_80107E4D[f0D * 2]: f0D += 1, f0C = 0, and f0D wraps to 0 on reaching 0xE. t = D_80107E4C[f0D *
- * 2] * 0x30; the bytes sp10[0], [2], [4], [6] = t + 1, t + 0x2E, t + 1, t + 0x2E; then
- * func_8002DE04(the address sp18[2], 0, sp10). */
+ * 2] * 0x30; the bytes buf[0], [2], [4], [6] = t + 1, t + 0x2E, t + 1, t + 0x2E; then
+ * func_8002DE04(the address res[2], 0, buf). */
 void func_8010628C(StgRec *rec) {
-    u8 sp10[8];
-    s32 sp18[4];
-    u8 temp_v0;
-    s32 temp_v0_2;
+    u8 buf[8];
+    s32 res[4];
+    u8 tick;
+    s32 base;
 
-    func_8002DC84(sp18, rec->f1C, 0, 4);
-    func_8002DD1C(sp10, sp18[2], 0);
-    temp_v0 = (u8)rec->f0C + 1;
-    rec->f0C = temp_v0;
-    if ((s8)temp_v0 == D_80107E4D[rec->f0D * 2]) {
+    func_8002DC84(res, rec->f1C, 0, 4);
+    func_8002DD1C(buf, res[2], 0);
+    tick = (u8)rec->f0C + 1;
+    rec->f0C = tick;
+    if ((s8)tick == D_80107E4D[rec->f0D * 2]) {
         rec->f0D = rec->f0D + 1;
         rec->f0C = 0;
         if (rec->f0D == 0xE) {
             rec->f0D = 0;
         }
     }
-    temp_v0_2 = D_80107E4C[rec->f0D * 2] * 0x30;
-    sp10[0] = temp_v0_2 + 1;
-    sp10[2] = temp_v0_2 + 0x2E;
-    sp10[4] = temp_v0_2 + 1;
-    sp10[6] = temp_v0_2 + 0x2E;
-    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), 0, (s32 *)sp10);
+    base = D_80107E4C[rec->f0D * 2] * 0x30;
+    buf[0] = base + 1;
+    buf[2] = base + 0x2E;
+    buf[4] = base + 1;
+    buf[6] = base + 0x2E;
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)res[2]), 0, (s32 *)buf);
 }
 
 extern u8 D_80107E69[];
 
-/* func_8002DC84(sp18, f1C, 0, 5); func_8002DD1C(sp10, sp18[2], 0); f0C += 1; when (s8)f0C equals
+/* func_8002DC84(res, f1C, 0, 5); func_8002DD1C(buf, res[2], 0); f0C += 1; when (s8)f0C equals
  * D_80107E69[f0D * 2]: f0D += 1, f0C = 0, and f0D wraps to 0 on reaching 5. t = D_80107E4C[f0D *
- * 2] * 0x30; the bytes sp10[0], [2], [4], [6] = t + 0x2E, t + 0x2E, t + 1, t + 1; then
- * func_8002DE04(the address sp18[2], 0, sp10). */
+ * 2] * 0x30; the bytes buf[0], [2], [4], [6] = t + 0x2E, t + 0x2E, t + 1, t + 1; then
+ * func_8002DE04(the address res[2], 0, buf). */
 void func_8010636C(StgRec *rec) {
-    u8 sp10[8];
-    s32 sp18[4];
-    u8 temp_v0;
-    s32 temp_v0_2;
+    u8 buf[8];
+    s32 res[4];
+    u8 tick;
+    s32 base;
 
-    func_8002DC84(sp18, rec->f1C, 0, 5);
-    func_8002DD1C(sp10, sp18[2], 0);
-    temp_v0 = (u8)rec->f0C + 1;
-    rec->f0C = temp_v0;
-    if ((s8)temp_v0 == D_80107E69[rec->f0D * 2]) {
+    func_8002DC84(res, rec->f1C, 0, 5);
+    func_8002DD1C(buf, res[2], 0);
+    tick = (u8)rec->f0C + 1;
+    rec->f0C = tick;
+    if ((s8)tick == D_80107E69[rec->f0D * 2]) {
         rec->f0D = rec->f0D + 1;
         rec->f0C = 0;
         if (rec->f0D == 5) {
             rec->f0D = 0;
         }
     }
-    temp_v0_2 = D_80107E4C[rec->f0D * 2] * 0x30;
-    sp10[0] = temp_v0_2 + 0x2E;
-    sp10[2] = temp_v0_2 + 0x2E;
-    sp10[4] = temp_v0_2 + 1;
-    sp10[6] = temp_v0_2 + 1;
-    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), 0, (s32 *)sp10);
+    base = D_80107E4C[rec->f0D * 2] * 0x30;
+    buf[0] = base + 0x2E;
+    buf[2] = base + 0x2E;
+    buf[4] = base + 1;
+    buf[6] = base + 1;
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)res[2]), 0, (s32 *)buf);
 }
 
 extern u8 D_80107E75[];
@@ -1571,28 +1571,28 @@ extern u8 D_80107E75[];
  * D_80107E75[2 * f0D] and steps the frame f0D (9 frames), then writes the frame's UV box (0x30 * D_80107E4C[2 * f0D], width 0x2F)
  * into the object's tile. */
 void func_8010644C(StgRec *rec) {
-    u8 sp10[8];
-    s32 sp18[4];
-    u8 temp_v0; /* Widening to s32/u32 changes one listing line, with unchanged size. */
-    u8 temp_v0_2; /* narrow on purpose: widening it to s32/u32 changes 6 lines and shrinks the function from 224 to 220 bytes (the move/addiu pair before the tile stores goes; as st17:func_80114AA0) */
+    u8 buf[8];
+    s32 res[4];
+    u8 tick; /* Widening to s32/u32 changes one listing line, with unchanged size. */
+    u8 base; /* narrow on purpose: widening it to s32/u32 changes 6 lines and shrinks the function from 224 to 220 bytes (the move/addiu pair before the tile stores goes; as st17:func_80114AA0) */
 
-    func_8002DC84(sp18, rec->f1C, 0, 6);
-    func_8002DD1C(sp10, sp18[2], 0);
-    temp_v0 = rec->f0C + 1;
-    rec->f0C = temp_v0;
-    if ((s8)temp_v0 == D_80107E75[rec->f0D * 2]) {
+    func_8002DC84(res, rec->f1C, 0, 6);
+    func_8002DD1C(buf, res[2], 0);
+    tick = rec->f0C + 1;
+    rec->f0C = tick;
+    if ((s8)tick == D_80107E75[rec->f0D * 2]) {
         rec->f0D = rec->f0D + 1;
         rec->f0C = 0;
         if (rec->f0D == 9) {
             rec->f0D = 0;
         }
     }
-    temp_v0_2 = D_80107E4C[rec->f0D * 2] * 0x30;
-    sp10[0] = temp_v0_2;
-    sp10[2] = temp_v0_2 + 0x2F;
-    sp10[4] = temp_v0_2;
-    sp10[6] = temp_v0_2 + 0x2F;
-    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), 0, (s32 *)sp10);
+    base = D_80107E4C[rec->f0D * 2] * 0x30;
+    buf[0] = base;
+    buf[2] = base + 0x2F;
+    buf[4] = base;
+    buf[6] = base + 0x2F;
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)res[2]), 0, (s32 *)buf);
 }
 
 extern u8 D_80107E88[];
@@ -1600,48 +1600,48 @@ extern u8 D_80107E89[];
 
 /* f0C += 1; when (s8)f0C equals D_80107E89[f0D * 2]: f0D += 1, f0C = 0, and f0D wraps to 0 on
  * reaching 0xC. With k = D_80107E88[f0D * 2]: s0 = (k % 6) * 0x28, s1 = (k / 6) * 0x28.
- * func_8002DC84(sp10, f1C, 0, 7); then for slot 0 and slot 1 in turn: func_8002DD1C(sp20, sp10[2],
- * slot), sets the eight bytes of sp20 from s0 (even bytes) and s1 (odd bytes) plus constants, and
- * calls func_8002DE04(the address sp10[2], slot, sp20). */
+ * func_8002DC84(res, f1C, 0, 7); then for slot 0 and slot 1 in turn: func_8002DD1C(buf, res[2],
+ * slot), sets the eight bytes of buf from s0 (even bytes) and s1 (odd bytes) plus constants, and
+ * calls func_8002DE04(the address res[2], slot, buf). */
 void func_8010652C(StgRec *rec) {
-    s32 sp10[4];
-    u8 sp20[8];
-    s32 temp_v0;
-    s32 temp_s0;
-    s32 temp_s1;
+    s32 res[4];
+    u8 buf[8];
+    s32 tick;
+    s32 bu;
+    s32 bv;
 
-    temp_v0 = (u8)rec->f0C + 1;
-    rec->f0C = temp_v0;
-    if ((s8)temp_v0 == D_80107E89[rec->f0D * 2]) {
+    tick = (u8)rec->f0C + 1;
+    rec->f0C = tick;
+    if ((s8)tick == D_80107E89[rec->f0D * 2]) {
         rec->f0D = rec->f0D + 1;
         rec->f0C = 0;
         if (rec->f0D == 0xC) {
             rec->f0D = 0;
         }
     }
-    temp_s0 = (D_80107E88[rec->f0D * 2] % 6) * 0x28;
-    temp_s1 = (D_80107E88[rec->f0D * 2] / 6) * 0x28;
-    func_8002DC84(sp10, rec->f1C, 0, 7);
-    func_8002DD1C(sp20, sp10[2], 0);
-    sp20[0] = temp_s0 + 0x23;
-    sp20[2] = temp_s0 + 0x26;
-    sp20[4] = temp_s0 + 4;
-    sp20[6] = temp_s0 + 1;
-    sp20[1] = temp_s1 + 0x54;
-    sp20[3] = temp_s1 + 0x67;
-    sp20[5] = temp_s1 + 0x54;
-    sp20[7] = temp_s1 + 0x67;
-    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp10[2]), 0, (s32 *)sp20);
-    func_8002DD1C(sp20, sp10[2], 1);
-    sp20[0] = temp_s0 + 0x20;
-    sp20[2] = temp_s0 + 0x23;
-    sp20[4] = temp_s0 + 7;
-    sp20[6] = temp_s0 + 4;
-    sp20[1] = temp_s1 + 0x41;
-    sp20[3] = temp_s1 + 0x54;
-    sp20[5] = temp_s1 + 0x41;
-    sp20[7] = temp_s1 + 0x54;
-    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp10[2]), 1, (s32 *)sp20);
+    bu = (D_80107E88[rec->f0D * 2] % 6) * 0x28;
+    bv = (D_80107E88[rec->f0D * 2] / 6) * 0x28;
+    func_8002DC84(res, rec->f1C, 0, 7);
+    func_8002DD1C(buf, res[2], 0);
+    buf[0] = bu + 0x23;
+    buf[2] = bu + 0x26;
+    buf[4] = bu + 4;
+    buf[6] = bu + 1;
+    buf[1] = bv + 0x54;
+    buf[3] = bv + 0x67;
+    buf[5] = bv + 0x54;
+    buf[7] = bv + 0x67;
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)res[2]), 0, (s32 *)buf);
+    func_8002DD1C(buf, res[2], 1);
+    buf[0] = bu + 0x20;
+    buf[2] = bu + 0x23;
+    buf[4] = bu + 7;
+    buf[6] = bu + 4;
+    buf[1] = bv + 0x41;
+    buf[3] = bv + 0x54;
+    buf[5] = bv + 0x41;
+    buf[7] = bv + 0x54;
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)res[2]), 1, (s32 *)buf);
 }
 
 void func_801066DC(void) {}
