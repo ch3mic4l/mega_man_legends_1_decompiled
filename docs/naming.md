@@ -2791,3 +2791,9 @@ The `Stg_player_in_front_box` family already has named copies on master. The st0
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st05 0x8012B948` | kept; `rec`, `index`, `count`, `distance`, `unused` | func | MATCHING with the shared original frame slot. Sends one table-derived value to `func_8005C224`; the value purpose, table identities and calling state remain unknown, so function and globals retain their names. The existing assembly-derived fixture stays enabled. |
+
+### m7-retry4a random selector family naming pass
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| st05 `0x8010E0D8`, st08 `0x8010386C`, st0f `0x80101C4C`, st1c `0x801010C0` | `func_` kept; proposed `Stg_pick_action_delay` | func | Behaviour: selector-dependent state increments and animation/speed updates, followed by a random row value in the tail countdown. The actor and the meanings of the three rows are unknown; the subsystem-specific name remains a proposal. The other fourteen family copies are busy. Locals are `rec`, `tail`, `delay_row`, `choice`; no global or shared field is renamed without evidence. MATCHING, with the existing st0f/st1c fixtures retained. |

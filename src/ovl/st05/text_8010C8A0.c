@@ -1095,22 +1095,20 @@ void func_8010E0A4(StgRec *obj) {
 
 extern u8 D_80131230[][16];
 extern u8 D_80131220[];
-/* Random pick: sel = D_80131220[rand() & 0xF]. Case 0 advances the state by 1 (2 when f35E is not 0); with bit 3 of f0D set it sets f44
- * from func_8010FD18(rec, 2) and fAC = 2, otherwise f44 from func_8010FD18(rec, 1) and fAC from func_8010FCD8(f02); it uses row 0 of
- * D_80131230. Case 1 sets fAC from func_8010FCC8(f02), uses row 1 and advances the state by 3. Case 2 sets fAC from func_8010FCD8(f02),
- * f364 = (f56 + 0x800) & 0xFFF, uses row 2 and advances the state by 4. Any other sel leaves row 0 and the state. Then it stores row[rand()
- * & 0xF] in f8 of the tail at record +0x348. */
+/* Chooses a random row, advances the actor state and selects its animation/speed.
+ * The row supplies a second random value for the tail countdown; mask 0x08
+ * selects the fixed animation. Actor identity and row meanings remain unknown. */
 void func_8010E0D8(StgRec *rec) {
     /* Two distinct tail fields: f16 selects the state step; f8 receives the delay.
      * The typed pointer therefore has two honest uses across calls (D7 ruling). */
-    StgSubTail *t;
-    u8 *row = D_80131230[0];
-    u8 sel = D_80131220[rand() & 0xF];
+    StgSubTail *tail;
+    u8 *delay_row = D_80131230[0];
+    u8 choice = D_80131220[rand() & 0xF];
 
-    t = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
-    switch (sel) {
+    tail = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
+    switch (choice) {
     case 0:
-        if (t->f16 == 0) {
+        if (tail->f16 == 0) {
             rec->state++;
         } else {
             rec->state += 2;
@@ -1122,21 +1120,21 @@ void func_8010E0D8(StgRec *rec) {
             rec->f44 = func_8010FD18(rec, 1);
             rec->fAC = func_8010FCD8(rec->f02);
         }
-        row = D_80131230[0];
+        delay_row = D_80131230[0];
         break;
     case 1:
         rec->fAC = func_8010FCC8(rec->f02);
-        row = D_80131230[1];
+        delay_row = D_80131230[1];
         rec->state += 3;
         break;
     case 2:
         rec->fAC = func_8010FCD8(rec->f02);
-        row = D_80131230[2];
+        delay_row = D_80131230[2];
         rec->f364 = (rec->f56 + 0x800) & 0xFFF;
         rec->state += 4;
         break;
     }
-    t->f8 = row[rand() & 0xF];
+    tail->f8 = delay_row[rand() & 0xF];
 }
 
 /* Steps movement and two countdowns, snapping the record position at the turn gates.

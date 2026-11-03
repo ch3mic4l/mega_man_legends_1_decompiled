@@ -793,21 +793,20 @@ void func_80103838(StgRec *r) {
 
 extern u8 D_801139BC[][16];
 extern u8 D_801139AC[];
-/* Random pick: sel = D_801139AC[rand() & 0xF]. Sel 0 adds 1 to state if f35E is 0 and 2 otherwise, sets f44 = func_801054AC(rec, 2) and fAC = 2 when
- * bit 3 (mask 0x8) of f0D is set, else f44 = func_801054AC(rec, 1) and fAC = func_8010546C(f02), and uses row D_801139BC[0]. Sel 1 sets
- * fAC = func_8010545C(f02), adds 3 to state and uses row [1]. Sel 2 sets fAC = func_8010546C(f02), f364 = (f56 + 0x800) & 0xFFF, adds 4 to state
- * and uses row [2]. Any other sel changes nothing but still uses row [0]. Finally the byte at +0x350 (sub-record f8) = row[rand() & 0xF]. */
+/* Chooses a random row, advances the actor state and selects its animation/speed.
+ * The row supplies a second random value for the tail countdown; mask 0x08
+ * selects the fixed animation. Actor identity and row meanings remain unknown. */
 void func_8010386C(StgRec *rec) {
     /* Two distinct tail fields: f16 selects the state step; f8 receives the delay.
      * The typed pointer therefore has two honest uses across calls (D7 ruling). */
-    StgSubTail *t;
-    u8 *row = D_801139BC[0];
-    u8 sel = D_801139AC[rand() & 0xF];
+    StgSubTail *tail;
+    u8 *delay_row = D_801139BC[0];
+    u8 choice = D_801139AC[rand() & 0xF];
 
-    t = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
-    switch (sel) {
+    tail = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
+    switch (choice) {
     case 0:
-        if (t->f16 == 0) {
+        if (tail->f16 == 0) {
             rec->state++;
         } else {
             rec->state += 2;
@@ -819,21 +818,21 @@ void func_8010386C(StgRec *rec) {
             rec->f44 = func_801054AC(rec, 1);
             rec->fAC = func_8010546C(rec->f02);
         }
-        row = D_801139BC[0];
+        delay_row = D_801139BC[0];
         break;
     case 1:
         rec->fAC = func_8010545C(rec->f02);
-        row = D_801139BC[1];
+        delay_row = D_801139BC[1];
         rec->state += 3;
         break;
     case 2:
         rec->fAC = func_8010546C(rec->f02);
-        row = D_801139BC[2];
+        delay_row = D_801139BC[2];
         rec->f364 = (rec->f56 + 0x800) & 0xFFF;
         rec->state += 4;
         break;
     }
-    t->f8 = row[rand() & 0xF];
+    tail->f8 = delay_row[rand() & 0xF];
 }
 
 /* When f362 is 0 and f35C is 0 with f360 == f366, restores f56 from f352 and pos from f354 and
