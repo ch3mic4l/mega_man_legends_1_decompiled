@@ -1103,7 +1103,7 @@ void func_8010E0D8(StgRec *rec) {
      * The typed pointer therefore has two honest uses across calls (D7 ruling). */
     StgSubTail *tail;
     u8 *delay_row = D_80131230[0];
-    u8 choice = D_80131220[rand() & 0xF];
+    s32 choice = D_80131220[rand() & 0xF];
 
     tail = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
     switch (choice) {
@@ -1113,7 +1113,7 @@ void func_8010E0D8(StgRec *rec) {
         } else {
             rec->state += 2;
         }
-        if ((u8)rec->f0D & 8) {
+        if (rec->f0D & 8) {
             rec->f44 = func_8010FD18(rec, 2);
             rec->fAC = 2;
         } else {
