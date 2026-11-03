@@ -614,3 +614,31 @@ def test_d12_condition_with_a_side_effect_is_clean():
 def test_d12_else_if_chain_is_not_an_arm():
     body = "    if (a->f000) {\n        a->f004 = 0;\n    } else if (a->f004) {\n        a->f004 = 0;\n    }"
     assert "D12" not in rules(REC + fn(body))
+
+
+def test_d12_string_literals_are_whole_tokens():
+    body = '    if (a->f000) {\n        g("a b");\n    } else {\n        g("a  b");\n    }'
+    assert "D12" not in rules(REC + fn(body))
+    assert "D12" not in rules(REC + fn("    if (a->f000) {\n        g('a');\n    } else {\n        g('b');\n    }"))
+    body = '    if (a->f000) {\n        g("a \\" b", \'\\n\');\n    } else {\n        g("a \\" b", \'\\n\');\n    }'
+    assert "D12" in rules(REC + fn(body))
+
+
+def test_d12_call_through_a_pointer_or_a_table_is_a_side_effect():
+    assert "D12" not in rules(REC + fn("    if ((*cb)()) {\n        a->f000 = 1;\n    } else {\n        a->f000 = 1;\n    }"))
+    assert "D12" not in rules(REC + fn("    if (cb[a->f000]()) {\n        a->f000 = 1;\n    } else {\n        a->f000 = 1;\n    }"))
+
+
+def test_d11_pointer_to_array_parameter_is_a_nullable_pointer():
+    def d11p(body):
+        return [h for h in lint(REC + fn(body, header="void f(s32 p[][4])")) if h[2] == "D11"]
+    assert d11p("    if (p) {\n        p[0][0] = 1;\n    }") == []
+    assert d11p("    if (p[1][2]) {\n        p[0][0] = 1;\n    }") == []
+    assert d11p("    if (p[1]) {\n        p[0][0] = 1;\n    }")
+
+
+def test_d11_narrowing_cast_is_not_always_true():
+    assert d11("    s32 buf[4];\n    if ((unsigned char)buf) {\n        a->f000 = 1;\n    }") == []
+    assert d11("    s32 buf[4];\n    if ((u16)buf) {\n        a->f000 = 1;\n    }") == []
+    assert d11("    s32 buf[4];\n    if ((s32)buf) {\n        a->f000 = 1;\n    }")
+    assert d11("    s32 buf[4];\n    if ((u8 *)buf) {\n        a->f000 = 1;\n    }")

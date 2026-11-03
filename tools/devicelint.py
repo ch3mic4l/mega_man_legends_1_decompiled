@@ -23,8 +23,11 @@ pointer declarator is not read; a local declared in a for-header is not a local 
 
 D11 (always-true test) resolves types without a second parser: the struct/union/typedef declarations and extern objects of the file itself and of every
 `include/` header (`type_table`) give each name its shape (pointer level and array dimensions), and a chain `a.b->c[i]` is followed member by member
-(`chain_shape`). A name or member whose type is not found gives no finding; a parameter written `T a[]` is a pointer. D12 (identical arms) compares the code
-text of the two arms with whitespace and comments dropped; a condition holding a call, `++`/`--` or an assignment passes (`SIDE_EFFECT`).
+(`chain_shape`). A name or member whose type is not found gives no finding; a parameter written `T a[]` is a pointer and `T a[][N]` a pointer to an
+array (`Pointee`: testing `a` is a null check, testing `a[i]` tests an array). A cast to a type narrower than a PS1 address (`(u8)buf`) can make the value
+zero, so a condition under one is not read. D12 (identical arms) compares the code tokens of the two arms with whitespace and comments dropped (a string
+or character literal is one token, its contents kept); a condition holding a call (`f()`, `(*f)()`, `f[i]()`), `++`/`--` or an assignment passes
+(`SIDE_EFFECT`).
 """
 import bisect
 import os
@@ -930,7 +933,11 @@ def chain_shape(atom, scope, tables):
                 shape = (ty, npt - 1, nd)
             else:
                 return None
+            if isinstance(ty, Pointee) and shape[1:] == (0, 0):
+                shape = expand(tuple(ty), aliases)
             continue
+        if isinstance(ty, Pointee):
+            return None
         arrow = step.startswith("->")
         if (arrow and (npt, nd) not in ((1, 0), (0, 1))) or (not arrow and (npt or nd)):
             return None
@@ -942,8 +949,13 @@ def chain_shape(atom, scope, tables):
     return shape
 
 
+class Pointee(tuple):
+    """The type of a shape whose outer level is a pointer to `self` (a shape): the adjusted `T a[][N]` parameter, a pointer to `T [N]`. Its shape is
+    `(Pointee(inner), 1, 0)`; a subscript takes the pointer and leaves `inner`."""
+
+
 def fn_scope(fn):
-    """{name: (type, pointers, dims)} of the parameters and the locals of `fn` (a `T a[]` parameter is a pointer)."""
+    """{name: (type, pointers, dims)} of the parameters and the locals of `fn` (a `T a[]` parameter is a pointer, `T a[][N]` a pointer to an array)."""
     scope = {}
     head = fn.src.lit[fn.hs:fn.lo].rstrip()
     if head.endswith(")"):
@@ -956,7 +968,10 @@ def fn_scope(fn):
             j -= 1
         for p in split_top(head[j + 1:end]):
             for ty, nm, npt, nd in declarators(p):
-                scope[nm] = (ty, npt + 1, nd - 1) if nd else (ty, npt, nd)
+                if nd > 1:
+                    scope[nm] = (Pointee((ty, npt, nd - 1)), 1, 0)
+                else:
+                    scope[nm] = (ty, npt + 1, nd - 1) if nd else (ty, npt, nd)
     for i in sorted(fn.decl_stmt):
         for ty, nm, npt, nd in declarators(fn.stmts[i][2].strip().rstrip(";")):
             scope[nm] = (ty, npt, nd)
@@ -1045,8 +1060,18 @@ def conditions(fn):
 CAST = re.compile(r"\(\s*(?:(?:const|volatile|unsigned|signed|struct|union)\s+)*([A-Za-z_]\w*)\s*(\**)\s*\)")
 
 
+def narrowing(name, npt, aliases):
+    """True when a cast to `name` with `npt` stars is an integer narrower than a PS1 address (the value can become zero)."""
+    if npt:
+        return False
+    shape = expand((name, 0, 0), aliases)
+    if shape is None or shape[1] or shape[2]:
+        return False
+    return isinstance(shape[0], str) and PRIM_SIZE.get(shape[0], 4) < 4
+
+
 def tested_atom(text, tables):
-    """`text` without its outer parentheses, `!` and casts to a known type."""
+    """`text` without its outer parentheses, `!` and casts to a known type; a narrowing cast (`narrowing`) is kept, so the atom is no chain."""
     records, aliases, _ = tables
     a = text.strip()
     while True:
@@ -1056,6 +1081,8 @@ def tested_atom(text, tables):
             a = a[1:-1].strip()
         elif (c := CAST.match(a)) and c.end() < len(a) and (c.group(2) or c.group(1) in PRIM_SIZE or c.group(1) in records or c.group(1) in aliases
                                                              or c.group(1) in ("int", "void", "long", "short", "char")):
+            if narrowing(c.group(1), len(c.group(2)), aliases):
+                return a
             a = a[c.end():].strip()
         else:
             return a
@@ -1084,7 +1111,8 @@ def rule_d11(fn, out):
                                         "and the asm cannot have it"))
 
 
-SIDE_EFFECT = re.compile(r"\+\+|--|(?<![=!<>])=(?!=)|<<=|>>=|\b(?!(?:" + "|".join(sorted(KEYWORDS)) + r")\b)[A-Za-z_]\w*\s*\(")
+# a call: `f(`, or `(...)(` / `[...](` (through a function pointer: `(*cb)()`, `cb[i]()`; a cast `(T)(x)` also passes, which only skips a finding)
+SIDE_EFFECT = re.compile(r"\+\+|--|(?<![=!<>])=(?!=)|<<=|>>=|\b(?!(?:" + "|".join(sorted(KEYWORDS)) + r")\b)[A-Za-z_]\w*\s*\(|[)\]]\s*\(")
 
 
 def _arm(t, i, hi):
@@ -1109,11 +1137,15 @@ def _arm(t, i, hi):
     return None
 
 
+TOKEN = re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|\w+|\S')
+
+
 def _tokens(code):
+    """The tokens of `code` (comments already blanked): a string or character literal is one token with its contents and escapes."""
     code = code.strip()
     if code.startswith("{") and code.endswith("}"):
         code = code[1:-1]
-    return re.findall(r"\w+|\S", code)
+    return TOKEN.findall(code)
 
 
 def rule_d12(fn, out):
