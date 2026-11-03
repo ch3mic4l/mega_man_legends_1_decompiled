@@ -515,7 +515,8 @@ void func_801109C0(StgHdlRec *h) {
     func_80111C6C((u8 *)pl);
 }
 
-void func_80110AB8(StgHdlRec *arg0) {}
+/* Empty: the body does nothing. */
+void func_80110AB8(StgHdlRec *h) {}
 extern u8 D_800B55F8;
 
 extern u8 D_800B55F8;
@@ -1787,20 +1788,20 @@ void func_80112A60(StgHdlRec *h) {
 
 /* When f10 is 0: the record at f28 gets f09 = 0x11 and state = 0, the record at f30 gets f09 = 4
  * and state = 0. When f10 is 0x6E: the record at f30 gets state = 2. */
-void func_80112A88(StgHdlRec *arg0) {
+void func_80112A88(StgHdlRec *h) {
     StgRec *temp_v1;
     StgRec *temp_v1_2;
 
-    if (((StgRec *)arg0)->f10 == 0) {
-        temp_v1 = PS1_P(StgRec, ((StgRec *)arg0)->f28);
+    if (((StgRec *)h)->f10 == 0) {
+        temp_v1 = PS1_P(StgRec, ((StgRec *)h)->f28);
         temp_v1->f09 = 0x11;
         temp_v1->state = 0;
-        temp_v1_2 = PS1_P(StgRec, ((StgRec *)arg0)->f30);
+        temp_v1_2 = PS1_P(StgRec, ((StgRec *)h)->f30);
         temp_v1_2->f09 = 4;
         temp_v1_2->state = 0;
     }
-    if (((StgRec *)arg0)->f10 == 0x6E) {
-        PS1_P(StgRec, ((StgRec *)arg0)->f30)->state = 2;
+    if (((StgRec *)h)->f10 == 0x6E) {
+        PS1_P(StgRec, ((StgRec *)h)->f30)->state = 2;
     }
 }
 
@@ -1856,16 +1857,16 @@ extern u8 D_801190D8[];
 extern u8 D_801197C0[];
 extern u8 D_8011909C[];
 
-/* Sets D_800BC7F0 = &D_801190D8 and arg0->fA4 = &D_801197C0. For i = 0..8 and then for i = 0..0xB:
+/* Sets D_800BC7F0 = &D_801190D8 and h->fA4 = &D_801197C0. For i = 0..8 and then for i = 0..0xB:
  * calls func_80031618 and, when non-NULL, sets f00 = 1, f02 = 0x1B, f03 = 0 (first loop) or 1
  * (second loop), f0C = i. Then three func_8001EAE8 calls on D_8011909C with stride 0x14. */
-void func_80112BD8(StgHdlRec *arg0) {
+void func_80112BD8(StgHdlRec *h) {
     s32 i;
     StgRec *p;
     u8 *s;
 
     D_800BC7F0 = PS1_A(&D_801190D8);
-    arg0->fA4 = PS1_A(&D_801197C0);
+    h->fA4 = PS1_A(&D_801197C0);
     i = 0;
     do {
         p = (StgRec *)func_80031618();
@@ -1897,10 +1898,10 @@ void func_80112BD8(StgHdlRec *arg0) {
     } while (i < 3);
 }
 
-/* When f08 is not 0xFF: calls the handler PS1_FN(StgHdlFn, word 1 of the table at fA4)(arg0). */
-void func_80112CC0(StgHdlRec *arg0) {
-    if (arg0->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, arg0->fA4)[1])(arg0);
+/* When f08 is not 0xFF: calls the handler PS1_FN(StgHdlFn, word 1 of the table at fA4)(h). */
+void func_80112CC0(StgHdlRec *h) {
+    if (h->f08 != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, h->fA4)[1])(h);
     }
 }
 
