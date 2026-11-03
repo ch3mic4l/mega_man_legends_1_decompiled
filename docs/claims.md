@@ -390,6 +390,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stagesingle2 r5: assigned open singles in st0a/st0b/st12 under the 11-01/11-02 rulings | retry complete: no new MATCHING; four device bodies retained FUNCTIONAL (plain forms 10/10/13/23 lines), five r1 matches verified, st12 frame-gap ruling retained; figures in `docs/hard-m7-stagesingle2.md`; exact-SHA final tests in the lane report |
 | decomp | m7-lastasm1 r1: last ASM main `func_80062CF0`, `func_800392CC`; the 396 B (st05 `func_80121314`, st06 `func_8011CA58`, st08 `func_80109FBC`) and 456 B (st05 `func_8012114C`, st06 `func_8011C890`, st08 `func_80109DF4`) stage families | done (main pair MATCHING; stage families no MATCH, forms in docs/hard-m7-stageasmfam1.md "lastasm1 r1") |
 | decomp | m7-names12 r1: naming pass on st00, st01, st02, st03 (comments, locals, honest names; functions other lanes change skipped) | done |
+| decomp | m7-plain11 r1: formlint PLAIN forms in st03 `text_8010B444.c`, `text_8010BB0C.c`, `text_8010CD68.c`, `text_8010E198.c`; FUNCTIONAL retries in st00, st02, st03, st04, st05 files no other lane changes | open: Part 1 done (7 sites), Part 2 in progress |
 
 ## Coordination point: `game_80037534.c`
 
