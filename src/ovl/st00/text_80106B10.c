@@ -415,31 +415,31 @@ typedef void StgU8Fn(u8 *);
 extern u32 D_8011C028[];
 /* The same function as st09's func_8010A574 (identical asm: tools/families.py). */
 void func_80106F48(StgRec *rec) {
-    u8 *temp_s1;
-    s32 var_v0;
+    u8 *sub;
+    s32 flags;
 
     rec->fAD = rec->fAC;
-    temp_s1 = (u8 *)rec + 0x308; /* PS1-layout */
+    sub = (u8 *)rec + 0x308; /* PS1-layout */
     rec->f15E = 0x4210;
     if (rec->f08 != 0) {
         if (func_8003648C((u8 *)rec + 0x328, (u8 *)rec) != 0) { /* PS1-layout */
             /* f308 is read in each arm: cached in a local the function differs (23 differing lines, 280 -> 272 B) */
-            var_v0 = rec->f308 | 1;
+            flags = rec->f308 | 1;
         } else {
-            var_v0 = rec->f308 & 0xFFFE;
+            flags = rec->f308 & 0xFFFE;
         }
-        rec->f308 = var_v0;
+        rec->f308 = flags;
     }
     PS1_FN(StgU8Fn, D_8011C028[rec->f08])((u8 *)rec);
     if (rec->f08 == 0) {
         func_80051B68((u8 *)rec, 1, -1, 0x01000000);
     } else {
-        func_800341BC(temp_s1 + 8 /* PS1-layout */, *(s16 *)(temp_s1 + 0x16) /* PS1-layout */, 0, 0x8000, rec->f01, temp_s1 + 0x18 /* PS1-layout */, *(s32 *)(temp_s1 + 4) /* PS1-layout */, 0, 0);
+        func_800341BC(sub + 8 /* PS1-layout */, *(s16 *)(sub + 0x16) /* PS1-layout */, 0, 0x8000, rec->f01, sub + 0x18 /* PS1-layout */, *(s32 *)(sub + 4) /* PS1-layout */, 0, 0);
     }
     if (rec->fAD == (u8)rec->fAC) {
         func_80032488(rec);
     }
-    *(u32 *)(temp_s1 + 0x18) = 0; /* PS1-layout */
+    *(u32 *)(sub + 0x18) = 0; /* PS1-layout */
 }
 
 extern u32 D_8008CE74;
@@ -602,15 +602,15 @@ s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 /* Copies the position block at +0x180 of obj to +0xC4 of obj and the pos of D_800B51B0 to its fC4, calls func_80030418(obj, D_800B51B0, {2, 9, 4},
  * buffer); returns 0 when the result has bit 0x10 set, else 1. */
 s32 func_801073F0(u8 *obj) {
-    s32 sp10[4];
-    s16 sp20[3];
+    s32 res[4];
+    s16 probe[3];
 
     *(StgPos *)(obj + 0xC4) = *(StgPos *)(obj + 0x180); /* PS1-layout */
     ((PL_WORK *)D_800B51B0)->fC4 = ((PL_WORK *)D_800B51B0)->pos;
-    sp20[0] = 2;
-    sp20[1] = 9;
-    sp20[2] = 4;
-    if (func_80030418(obj, D_800B51B0, sp20, sp10) & 0x10) {
+    probe[0] = 2;
+    probe[1] = 9;
+    probe[2] = 4;
+    if (func_80030418(obj, D_800B51B0, probe, res) & 0x10) {
         return 0;
     }
     return 1;
@@ -618,14 +618,14 @@ s32 func_801073F0(u8 *obj) {
 
 /* The same function as st09's func_8010AAB4 (identical asm: tools/families.py). */
 void func_80107488(StgRec *rec) {
-    u32 temp_a2;
-    u32 temp_v1;
+    u32 amt;
+    u32 w;
 
-    temp_v1 = *(u32 *)&rec->f320; /* vx and vy as one word */
-    temp_a2 = temp_v1 & (0x1000000 - 1); /* low 24 bits: the damage amount */
-    if ((temp_a2 != 0) && (temp_v1 & 0x38000000)) {
+    w = *(u32 *)&rec->f320; /* vx and vy as one word */
+    amt = w & (0x1000000 - 1); /* low 24 bits: the damage amount */
+    if ((amt != 0) && (w & 0x38000000)) {
         rec->fB2 = rec->f6E;
-        rec->f6E -= temp_a2;
+        rec->f6E -= amt;
         rec->f30A = 0xA;
         if (rec->f6E <= 0) {
             rec->f08 = 4;
@@ -668,19 +668,19 @@ StgPos *func_801074F0(StgPos *out, s32 yaw, s16 x, s16 y, s16 z) {
 
 /* The same function as st09's func_8010ABFC (identical asm: tools/families.py). */
 s32 func_801075D0(StgRec *rec) {
-    u8 *temp_v0;
+    u8 *obj;
     StgMove *r;
     StgMove *m;
     /* u16 kept: widening `f56` to s32/u32 gives 1 differing line (formlint) */
     u16 f56;
 
-    temp_v0 = func_80031518();
-    if (temp_v0 != NULL) {
-        m = (StgMove *)temp_v0;
+    obj = func_80031518();
+    if (obj != NULL) {
+        m = (StgMove *)obj;
         r = (StgMove *)rec;
-        temp_v0[0] = 3; /* PS1-layout */
-        temp_v0[2] = 6; /* PS1-layout */
-        temp_v0[3] = 0; /* PS1-layout */
+        obj[0] = 3; /* PS1-layout */
+        obj[2] = 6; /* PS1-layout */
+        obj[3] = 0; /* PS1-layout */
         func_8002FEA4((u8 *)rec, 0x6E, 0, 0);
         r->pos.y -= 0x3C;
         m->pos = r->pos;
@@ -688,14 +688,14 @@ s32 func_801075D0(StgRec *rec) {
         m->fix.y = (s32)((u32)m->pos.y << 0x10);
         m->fix.z = (s32)((u32)m->pos.z << 0x10);
         f56 = rec->f56;
-        *(u32 *)(temp_v0 + 0x9C) = 0x20; /* PS1-layout */
-        *(u32 *)(temp_v0 + 0xA0) = 0x10; /* PS1-layout */
-        *(u16 *)(temp_v0 + 0x64) = f56; /* PS1-layout */
+        *(u32 *)(obj + 0x9C) = 0x20; /* PS1-layout */
+        *(u32 *)(obj + 0xA0) = 0x10; /* PS1-layout */
+        *(u16 *)(obj + 0x64) = f56; /* PS1-layout */
         r->pos = r->pos2;
         r->fix = r->fix2;
         func_8001A050(0xB2, &r->pos);
     }
-    return temp_v0 != NULL;
+    return obj != NULL;
 }
 
 typedef struct {
@@ -720,36 +720,36 @@ void func_80033A28(u8 *arg0);
 void func_8003346C(u8 *arg0);
 /* The same function as st09's func_8010FBB8 (identical asm: tools/families.py). */
 void func_801076E8(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    StgMove *m = (StgMove *)arg0;
+    StgRec *rec = (StgRec *)h;
+    StgMove *m = (StgMove *)rec;
     StgTabLink *t;
-    u8 temp_a1; /* u8: widened to s32/u32 the function differs (2 differing lines) */
+    u8 ac; /* u8: widened to s32/u32 the function differs (2 differing lines) */
 
-    arg0->fAD = arg0->fAC;
+    rec->fAD = rec->fAC;
     *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
     m->fix2 = m->fix;
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
-    arg0->f15E = 0x4210;
-    t = (StgTabLink *)((u8 *)arg0 + 0x4E0); /* PS1-layout: the sub-record and the words after it (0x4EC position, 0x4F4 flags/link) */
+    rec->f15E = 0x4210;
+    t = (StgTabLink *)((u8 *)rec + 0x4E0); /* PS1-layout: the sub-record and the words after it (0x4EC position, 0x4F4 flags/link) */
     t->f02 = rand();
-    PS1_FN(StgFn, D_8011C054[arg0->f08])(arg0);
+    PS1_FN(StgFn, D_8011C054[rec->f08])(rec);
     if (t->f00 & 0x10) {
-        temp_a1 = arg0->fAC;
-        if (arg0->fAD != temp_a1) {
-            func_800322A8((u8 *)arg0, temp_a1, 0);
+        ac = rec->fAC;
+        if (rec->fAD != ac) {
+            func_800322A8((u8 *)rec, ac, 0);
         } else {
-            func_80032488(arg0);
+            func_80032488(rec);
         }
     } else {
-        func_80033A28((u8 *)arg0);
-        func_8003346C((u8 *)arg0);
+        func_80033A28((u8 *)rec);
+        func_8003346C((u8 *)rec);
     }
-    if (arg0->f00 & 2) {
-        func_8002C8CC((u8 *)arg0, 0x100, 0x200, 0);
+    if (rec->f00 & 2) {
+        func_8002C8CC((u8 *)rec, 0x100, 0x200, 0);
     }
-    if ((arg0->f00 & 1) && (t->f00 & 8)) {
-        *(Bytes8 *)((u8 *)t + 0xC) = *(Bytes8 *)((u8 *)arg0 + 0x180); /* PS1-layout: the 8 bytes at 0x180 to 0x4EC */
-        func_800341BC((u8 *)t + 0xC /* PS1-layout */, 0xD0, 0, 0x8000, arg0->f01, (u8 *)t + 0x14 /* PS1-layout */, (u16)t->f08 | 0x04880008, 0x800000, 0);
+    if ((rec->f00 & 1) && (t->f00 & 8)) {
+        *(Bytes8 *)((u8 *)t + 0xC) = *(Bytes8 *)((u8 *)rec + 0x180); /* PS1-layout: the 8 bytes at 0x180 to 0x4EC */
+        func_800341BC((u8 *)t + 0xC /* PS1-layout */, 0xD0, 0, 0x8000, rec->f01, (u8 *)t + 0x14 /* PS1-layout */, (u16)t->f08 | 0x04880008, 0x800000, 0);
     }
     *(u32 *)((u8 *)t + 0x14) = 0; /* PS1-layout: word at 0x4F4 */
 }
