@@ -28,6 +28,15 @@ The other seven are 75 lines or more off and out of reach for this round.
 
 ## New attempts (stagebig1-r1, lane3)
 
+### 836 B (st00 `func_8011085C`, st09 `func_80114A18`): no gain, FUNCTIONAL kept
+
+The FUNCTIONAL body is kept (13 lines, 836/836, score 260). The difference is the order of the two prologue `addiu`
+that build the `+0x14` pointers (`plpos`, `mypos`). By hand: `mypos = (StgFx *)&arg0->pos` in place of the byte view
+gives the same 13 lines and score. Farm permuter `zvz2dugk` (30 min, 8 cores, white-box, 208,693 iterations): best
+permuter score 70, no match. The score-70 outputs are the `D_801224CC` copy moved below `plpos =` (13 lines, 260 in
+`tools/diff.py`: no gain), and three device forms, rejected: a `do { } while (0)` wrapper, and the `mypos =` assignment moved down with
+`D_800B51CC` retyped `int[]` or `volatile u8[]`.
+
 ### 776 B (st00 `func_8010324C` and its four copies): MATCH
 
 All five copies are MATCHING now (plain C, the functest kept: 324,636 checks, unchanged). Two changes made the
@@ -40,3 +49,48 @@ All five copies are MATCHING now (plain C, the functest kept: 324,636 checks, un
   or s32 locals, the negation first, the abs in a temporary) stayed between 594 and 1,765.
 `D_80098844` stays an incomplete array read as `[0]` in st00 and a scalar `u32` in the four copies (families5:43),
 as before. No farm run was needed.
+
+### 920 B (st09 `func_801174E0`, st0e `func_8010E424`, st11 `func_801090A8`, st14 `func_80112868`): MATCH
+
+All four copies are MATCHING now (plain C, the functest `st14_func_80112868` kept: it runs all four). Two changes
+made the 892 B FUNCTIONAL body match:
+- the scratchpad cursor word is read and written in place, `*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70))`, with no
+  `u32 *` local; the target computes `0x1F800070` again after the first half (no common pointer across the two
+  strip pairs);
+- each packet is taken after the cursor moves, `cursor += sizeof(*move); move = PS1_P(DR_MOVE, cursor - sizeof(*move))`;
+  the target loads the cursor into `v0` and copies it to the saved register. The read-then-advance forms (a `u32` or
+  `s32` address local, assigned inline or not) stayed at 31 or 42 lines.
+st0e and st14 took st09's indexed form (`D_xxx[row_index].x0` each time, as st11 already had) in place of a
+`row` pointer, which was 152 bytes short (cc1 kept the row address in a register). No farm run was needed.
+
+### 820 B (st0e `func_8010A2A4`, st13 `func_80105F14`, st14 `func_801023E4`): not reached, ruling question
+
+The FUNCTIONAL body is kept. The target computes `obj + 0x2C` into `s2` in the prologue and reads it once
+(`+6`, the halfword at `+0x32`) after a call. With that pointer the C matches (17 lines, all relocation form,
+score 85); inlined it is 29 lines, 808/820 (devsweep2). `StgRec` has three separate words at `+0x2C`/`+0x30`/`+0x34`
+(object addresses), so no sub-record type sits there honestly, and one field use is below the 2-field rule (10-26).
+Ruling question in the report.
+
+### 948 B (st05 `func_80115430`, `func_801157E4`, twins in one unit): closer FUNCTIONAL body
+
+Both twins take one new FUNCTIONAL body (functest `st05_func_80115430` kept, 4,299 checks, both twins): 57 → 44 lines
+(`func_80115430`, 944/948 B, score 948) and 57 → 46 lines (`func_801157E4`, score 958). Changes: no `next` row local
+(the row is read again through `PS1_P(St05WalkRow, route->current)` after `current` moves, as the target reloads it)
+and the heading read into a local before the `func_80031BEC` call. What is left is register allocation and the
+order of the case 2 loads. Closer forms found, not adopted:
+- 39 lines, score 218: a `no_link` local holding the "no link" constant across the case 2 test, plus an `old_dir`
+  temporary carried across the `route->direction` store. The carry temp is refused (11-02 ruling).
+- 43 lines, score 643: the `no_link` local alone. The named-const ruling (11-01) asks for a loop the constant is held
+  across; this function has none there, so it needs a ruling. Question in the report.
+Not within 8 lines, so no farm run.
+
+## Not reached (ranked, closest first)
+
+Lines off on the base tree (census above); none had a by-hand pass this round.
+1. 772 B (st03 `func_801125F8` + 4 copies): 75 lines, 728/772 (frame 0x30 vs 0x58, stageasm17:11).
+2. 1216 B (st00 `func_80111810` + 6 copies): 129 lines, 1228/1216.
+3. 764 B (st0a `func_80110D60` + 3 copies): 175 lines, 712/764.
+4. 864 B (st0e `func_8010DF54` + 2 copies): 176 lines, 888/864.
+5. 932 B (st09 `func_8011A09C` + 4 copies): 186 lines, 860/932.
+6. 1328 B (st0a `func_801099DC` + 3 copies): 239 lines, 1172/1328.
+7. 804 B (st0a `func_8010A02C` + 3 copies): 255 lines, 1248/804.
