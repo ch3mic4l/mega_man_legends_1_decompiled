@@ -2801,5 +2801,6 @@ Locals and types: `ModeMenuRec` / `ModeMenuSub` (the record and its cursor part,
 | st08 `0x801082F0` | same | func | kept: MATCHING since m7-lockmask1 (`lock_clear` mask local, 11-03 ruling); the proposal `Stg_run_camera_hold_scene` (m7-stageasm49) waits: renaming moves its functest key in `src/pc/functest/main.c` / `functest.h`, which other lanes are changing |
 | st1a `0x80105DD8` | same | func | kept: a first-tick stage-event step (clears mask 0x02 on the player and on the flag byte at +0x54); which event is not read |
 | st1a `0x8010693C` | same | func | kept: the same kind of first-tick event step (mask 0x02 cleared at the player and f24, set at f28 and f2C); which event is not read |
+| st1a `0x8010441C` | same | func | kept: the timed player-camera entry (stages the camera, then releases both lock bits with mask 0x02); renaming would move its functest key in `src/pc/functest/main.c` / `functest.h`, which other lanes are changing |
 
-Locals: `rec`, `pl`, `target`, `cam` (st08) and `rec`, `pl` (st1a) are role names; `lock_clear` is the ~2 mask the asm holds in its own register.
+Locals: `rec`, `pl`, `target`, `cam` (st08) and `rec`, `pl` (st1a) and `record`, `player`, `y`, `flags` (st1a `func_8010441C`) are role names; `lock_clear` is the ~2 mask the asm holds in its own register.
