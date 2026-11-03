@@ -449,6 +449,8 @@ void func_800433FC(u8 *rec) {
      * covers this complete sp+0x10..0x27 slot (2026-11-02 frame ruling). */
     s32 frame_gap[6];
 
+    /* PS1-layout: rec bytes +8/+B/+C/+D/+E, halfword +1A, words +78/+C4/+C8,
+     * positions +14/+2C; near_obj word +198 and positions +400/+418. */
     rec[0xE] = *(u16 *)(rec + 0x1A);
     near_obj = func_80036294(rec[0xC]);
     *(s32 *)(near_obj + 0x198) = 0;
@@ -459,9 +461,9 @@ void func_800433FC(u8 *rec) {
     *(s32 *)(rec + 0x78) = 0;
     rec[8] += 1;
     if (*(s8 *)(rec + 0xE) != 0) {
-        *(StgPos *)(rec + 0x2C) = *(StgPos *)(near_obj + 0x400);
+        *(StgPos *)(rec + 0x2C) = *(StgPos *)(near_obj + 0x400); /* PS1-layout */
     } else {
-        *(StgPos *)(rec + 0x2C) = *(StgPos *)(near_obj + 0x418);
+        *(StgPos *)(rec + 0x2C) = *(StgPos *)(near_obj + 0x418); /* PS1-layout */
     }
     *(StgPos *)(rec + 0x14) = *(StgPos *)(rec + 0x2C);
     func_800435F8(rec);
