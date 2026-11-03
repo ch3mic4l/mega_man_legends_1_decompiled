@@ -515,6 +515,7 @@ void func_80115DB4(StgRec *r) {
     r->f4C = 0;
     r->f00 |= 6;
     func_8002F9C4((u8 *)r, NULL);
+    /* PS1-layout: +0xD8 */
     func_80036478((u8 *)r + 0xD8, 9, -0x60);
     r->f78 = (s32)PS1_A(&D_8011E320);
     r->f74 = 0;
@@ -695,6 +696,7 @@ void func_801162EC(StgRec *r) {
     r->fF8 = 0;
     *(StgPos *)((u8 *)r + 0xF0) = ((StgMove *)r)->pos; /* PS1-layout */
     *(u16 *)((u8 *)r + 0xF2) -= 0x28; /* PS1-layout */
+    /* PS1-layout: +0xF0, +0xF8, +0x108 */
     func_800341BC((u8 *)r + 0xF0, 0x28, 0, 0x8000, r->f01, (u8 *)r + 0xF8, *(u16 *)((u8 *)r + 0x108) | 0x04080000, 0x800000, 0); /* PS1-layout */
 }
 
