@@ -237,27 +237,27 @@ s32 func_80030254(u8 *, StgRec *);
 /* Picks the mode f08 (+0x08) from the distance func_80030254(Player_work, record). Under 0x190: mode 4. From 0x190 to
  * under 0x258: mode 3, entered once with func_800322A8(record, 2, 0), func_8010CDB0(record, 0) and func_8010CD90(record, 1).
  * 0x258 or more: mode 1 unless already 1 or 2, entered once with func_800322A8(record, 1, 0) and the same two calls. */
-void func_8010CCC8(StgRec *arg0) {
+void func_8010CCC8(StgRec *r) {
     u32 dist;
 
-    dist = func_80030254(D_800B51B0, arg0);
+    dist = func_80030254(D_800B51B0, r);
     if (dist < 0x258) {
         if (dist < 0x190) {
-            if (arg0->f08 != 4) {
-                arg0->f08 = 4;
+            if (r->f08 != 4) {
+                r->f08 = 4;
             }
-        } else if (arg0->f08 != 3) {
-            arg0->f08 = 3;
+        } else if (r->f08 != 3) {
+            r->f08 = 3;
             /* the three calls are repeated in both arms: a shared tail changes the branch layout */
-            func_800322A8((u8 *)arg0, 2, 0);
-            func_8010CDB0(arg0, 0);
-            func_8010CD90(arg0, 1);
+            func_800322A8((u8 *)r, 2, 0);
+            func_8010CDB0(r, 0);
+            func_8010CD90(r, 1);
         }
-    } else if ((u32)(arg0->f08 - 1) >= 2) {
-        arg0->f08 = 1;
-        func_800322A8((u8 *)arg0, 1, 0);
-        func_8010CDB0(arg0, 0);
-        func_8010CD90(arg0, 1);
+    } else if ((u32)(r->f08 - 1) >= 2) {
+        r->f08 = 1;
+        func_800322A8((u8 *)r, 1, 0);
+        func_8010CDB0(r, 0);
+        func_8010CD90(r, 1);
     }
 }
 
@@ -282,24 +282,24 @@ void func_8010CDB0(StgRec *arg0, u8 arg1) {
 }
 
 /* The same function as st04's func_8010528C (identical asm: tools/families.py). */
-s32 func_8010CDD8(StgRec *arg0) {
+s32 func_8010CDD8(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;
     SVECTOR *ppos;
 
-    if (D_800B5334 == PS1_A(arg0)) {
-        pos = (SVECTOR *)&arg0->pos;
+    if (D_800B5334 == PS1_A(r)) {
+        pos = (SVECTOR *)&r->pos;
         ppos = (SVECTOR *)&pl->pos;
         /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */
-        arg0->f64 = ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3)
-                                                                     : ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3);
+        r->f64 = ((s16)func_80031BEC(pos, ppos, r->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, r->f56, 0x800) >> 3)
+                                                                     : ((s16)func_80031BEC(pos, ppos, r->f56, 0x800) >> 3);
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
-        D_8012BA10[0] = arg0->f180[0].vx;
-        D_8012BA10[1] = arg0->f180[0].vy - 0x20;
-        D_8012BA10[2] = arg0->f180[0].vz;
-        Camera_move_start_scene_hold(D_8012BA10, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos) + 0x800, D_800A396C);
+        D_8012BA10[0] = r->f180[0].vx;
+        D_8012BA10[1] = r->f180[0].vy - 0x20;
+        D_8012BA10[2] = r->f180[0].vz;
+        Camera_move_start_scene_hold(D_8012BA10, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;
@@ -334,47 +334,47 @@ s32 func_8010CF7C(StgRec *arg0, u32 *arg1) {
 }
 
 /* Adds 0x20 to f54 (+0x54), capped at 0x400, and 4 to f46 (+0x46), then func_80032538(record) and func_800334C4(record). */
-void func_8010CFEC(StgRec *arg0) {
+void func_8010CFEC(StgRec *r) {
     /* both sums are read into locals first: the plain `f54 += 0x20` form reloads f54 and moves the f46 load after it */
-    s16 step = arg0->f46 + 4;
-    s16 ang = arg0->f54 + 0x20;
+    s16 step = r->f46 + 4;
+    s16 ang = r->f54 + 0x20;
 
-    arg0->f54 = ang;
-    arg0->f46 = step;
+    r->f54 = ang;
+    r->f46 = step;
     if (ang > 0x400) {
-        arg0->f54 = 0x400;
+        r->f54 = 0x400;
     }
-    func_80032538(arg0);
-    func_800334C4((u8 *)arg0);
+    func_80032538(r);
+    func_800334C4((u8 *)r);
 }
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2, then calls the handler D_80125170[f08] (f08 at +0x08) with the record. */
-void func_8010D050(StgRec *arg0) {
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    PS1_FN(StgFn, D_80125170[arg0->f08])(arg0);
+void func_8010D050(StgRec *r) {
+    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
+    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
+    ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
+    PS1_FN(StgFn, D_80125170[r->f08])(r);
 }
 
 /* func_8010C5C4(record); func_800322A8(record, 3, rand() & 3); func_8010CDB0(record, 1); func_8010CD90(record, 0);
  * f46 (+0x46) = -0x10, f74 (+0x74) = 1, pos.y -= 0x50 with f20 (+0x20) = pos.y << 16, next mode f08, then
  * func_8001A050(0x109, &pos). */
-void func_8010D0EC(StgRec *arg0) {
+void func_8010D0EC(StgRec *r) {
     u16 temp_v0;
     u8 temp_v1;
 
-    func_8010C5C4(arg0);
-    func_800322A8((u8 *)arg0, 3, rand() & 3);
-    func_8010CDB0(arg0, 1U);
-    func_8010CD90(arg0, 0U);
-    temp_v1 = arg0->f08 + 1;
-    arg0->f46 = -0x10;
-    arg0->f74 = 1;
-    temp_v0 = arg0->pos.y - 0x50;
-    arg0->pos.y = temp_v0;
-    arg0->f20 = (u32) temp_v0 << 0x10;
-    arg0->f08 = temp_v1;
-    func_8001A050(0x109, &arg0->pos);
+    func_8010C5C4(r);
+    func_800322A8((u8 *)r, 3, rand() & 3);
+    func_8010CDB0(r, 1U);
+    func_8010CD90(r, 0U);
+    temp_v1 = r->f08 + 1;
+    r->f46 = -0x10;
+    r->f74 = 1;
+    temp_v0 = r->pos.y - 0x50;
+    r->pos.y = temp_v0;
+    r->f20 = (u32) temp_v0 << 0x10;
+    r->f08 = temp_v1;
+    func_8001A050(0x109, &r->pos);
 }
 
 /* When pos.y is below func_80048E6C(record) - 0x7D0 (compared as unsigned) calls func_80031824(record). Lowers f46 (+0x46) by 0x10 and, unless
