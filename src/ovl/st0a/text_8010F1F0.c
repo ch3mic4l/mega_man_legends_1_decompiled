@@ -656,7 +656,7 @@ void func_8010FD54(StgRec *r) {
 
     r->f00 |= 0x22;
     *(u16 *)((u8 *)r + 0x9A) = 0; /* PS1-layout */
-    /* `arg0->f0F` is read 5 times: cached in a local it gives 33 differing lines (452 -> 436 B) (formlint) */
+    /* `r->f0F` is read 5 times: cached in a local it gives 33 differing lines (452 -> 436 B) (formlint) */
     flags = r->f0F;
     if (!(flags & 1)) {
         *((u8 *)r + 0x96) = 0x40; /* PS1-layout */
@@ -870,13 +870,13 @@ void func_80110AC4(StgRec *, u16, u8);
 /* fCC counts up; the halfwords at +0x90, +0x92 and +0x94 = pos x, y, z. When f0B is 0: f0C = 1, f08 advances, func_8011092C gives a vector stored at +0xA4, func_8001A050 (0xF1, pos). Otherwise func_80110AC4 (record, pos.z, f0B). */
 void func_8011038C(StgRec *r) {
     StgPos out;
-    u16 temp_a1;
+    u16 pos_z;
 
     r->fCC = r->fCC + 1;
     ((StgPos *)((u8 *)r + 0x90))->x = r->pos.x; /* PS1-layout */
     ((StgPos *)((u8 *)r + 0x90))->y = r->pos.y; /* PS1-layout */
-    temp_a1 = r->pos.z;
-    ((StgPos *)((u8 *)r + 0x90))->z = temp_a1; /* PS1-layout */
+    pos_z = r->pos.z;
+    ((StgPos *)((u8 *)r + 0x90))->z = pos_z; /* PS1-layout */
     if (r->f0B == 0) {
         r->f0C = 1;
         r->f08 = (u8)(r->f08 + 1);
@@ -885,7 +885,7 @@ void func_8011038C(StgRec *r) {
         func_8001A050(0xF1, &r->pos);
         return;
     }
-    func_80110AC4(r, temp_a1, r->f0B);
+    func_80110AC4(r, pos_z, r->f0B);
 }
 
 extern u32 D_801163F8[3];
@@ -894,8 +894,8 @@ void Stg_row_prims_emit(u8 *obj);
 
 /* Per-frame handler. func_80049C24 (record) gives ret; when it is not 0, func_80037738 (ret, D_80116404[f0D]). When ret is not 0 or f9C has mask 0x02000000: f0B = 0x18, fCC = 0, f08 advances, func_8001A050 (0xF2, pos), return. Otherwise pos2 and fix2 = pos and fix. While f0C is not negative: the halfwords at +0x90..+0x94 = pos and the pos is copied into the six history slots +0xD4..+0xFC; return. Otherwise f0B counts down: at 0 func_800318D8 (record); else func_8011092C (&vec, record) and func_80033F04 (&out, vec, +0xA4, 0x32, 0x0FFFB10B) update +0xA4, f44, f46 and f48 = out * 0x19 >> 2, f1C, f20 and f24 += f44, f46 and f48 << 8, func_80030150 (fix, pos), Stg_row_prims_emit (record), the history slots at +0xD4..+0xFC shift by one with pos into +0xD4, and the halfwords at +0x90..+0x94 = pos. When f00 has mask 1: func_800341BC (pos, 0xC0, 0, 0xA000, f01, +0x9C, D_801163F8[f0D] | 0x49000000, 0, 0x80). f9C = 0. */
 void func_80110438(StgRec *r) {
-    SVECTOR sp28;
-    StgPos sp30;
+    SVECTOR out;
+    StgPos vec;
     s32 ret;
 
     ret = func_80049C24((u8 *)r);
@@ -927,12 +927,12 @@ void func_80110438(StgRec *r) {
     if (r->f0B == 0) {
         func_800318D8((u8 *)r);
     } else {
-        func_8011092C(&sp30, r);
-        func_80033F04(&sp28, (SVECTOR *)&sp30, (SVECTOR *)((u8 *)r + 0xA4) /* PS1-layout */, 0x32, 0x0FFFB10B);
-        *(StgPos *)((u8 *)r + 0xA4) = *(StgPos *)&sp28; /* PS1-layout */
-        r->f44 = (sp28.vx * 0x19) >> 2;
-        r->f46 = (sp28.vy * 0x19) >> 2;
-        r->f48 = (sp28.vz * 0x19) >> 2; /* stored before the position update */
+        func_8011092C(&vec, r);
+        func_80033F04(&out, (SVECTOR *)&vec, (SVECTOR *)((u8 *)r + 0xA4) /* PS1-layout */, 0x32, 0x0FFFB10B);
+        *(StgPos *)((u8 *)r + 0xA4) = *(StgPos *)&out; /* PS1-layout */
+        r->f44 = (out.vx * 0x19) >> 2;
+        r->f46 = (out.vy * 0x19) >> 2;
+        r->f48 = (out.vz * 0x19) >> 2; /* stored before the position update */
         r->f1C = r->f1C + ((u32)(s32)r->f44 << 8);
         r->f20 = r->f20 + ((u32)(s32)r->f46 << 8);
         r->f24 = r->f24 + ((u32)(s32)r->f48 << 8);
@@ -1370,14 +1370,14 @@ void func_80111864(StgRec *r) {
 
 /* func_80031618 () gives an effect record; when it is not NULL: kind = 5, f2 = 0x80, f3 = 0x42, f38 = the 8 bytes at record + 0x14. */
 void func_801118B4(StgRec *r) {
-    StgFx *temp_v0;
+    StgFx *fx;
 
-    temp_v0 = (StgFx *)func_80031618();
-    if (temp_v0 != NULL) {
-        temp_v0->kind = 5;
-        temp_v0->f2 = 0x80;
-        temp_v0->f3 = 0x42;
-        *(Bytes8 *)&temp_v0->f38 = *(Bytes8 *)((u8 *)r + 0x14); /* PS1-layout */
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 5;
+        fx->f2 = 0x80;
+        fx->f3 = 0x42;
+        *(Bytes8 *)&fx->f38 = *(Bytes8 *)((u8 *)r + 0x14); /* PS1-layout */
     }
 }
 
@@ -1386,29 +1386,29 @@ extern u32 D_80116530[];
  * clear, starts the effect func_800341BC at the three halfwords +0x90 (0x4000 when the state +0xA is set, else 0x8000) and calls func_80051BAC, then func_8002C8CC.
  * The same function as st00's func_8010F354 (identical asm: tools/families.py). */
 void func_8011191C(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    u16 sp28[4]; /* the fourth halfword stands for the original's unwritten stack padding: func_800341BC reads eight bytes */
+    StgRec *r = (StgRec *)h;
+    u16 at[4]; /* the fourth halfword stands for the original's unwritten stack padding: func_800341BC reads eight bytes */
 
-    PS1_FN(StgFn, D_80116530[arg0->f08])(arg0);
-    /* NEEDED: caching `arg0->f03` in a local gives 9 differing lines, size 296 -> 276 B (formlint). */
-    if (!(arg0->f03 & 1)) {
-        arg0->f0F++;
+    PS1_FN(StgFn, D_80116530[r->f08])(r);
+    /* NEEDED: caching `r->f03` in a local gives 9 differing lines, size 296 -> 276 B (formlint). */
+    if (!(r->f03 & 1)) {
+        r->f0F++;
     }
-    if ((s8)arg0->f0F == 6) {
-        arg0->f0F = 0;
+    if ((s8)r->f0F == 6) {
+        r->f0F = 0;
     }
-    sp28[0] = *(u16 *)((u8 *)arg0 + 0x90); /* PS1-layout */
-    sp28[1] = *(u16 *)((u8 *)arg0 + 0x92); /* PS1-layout */
-    sp28[2] = *(u16 *)((u8 *)arg0 + 0x94); /* PS1-layout */
-    if (!(arg0->f03 & 1)) { /* kept as a reread: a cached local changes 9 lines (296 -> 276 bytes) */
-        if (arg0->state != 0) {
-            func_800341BC((u8 *)sp28, 0x20, 0, 0x4000, arg0->f01, (u8 *)arg0 + 0x9C, 0x08000000, 0, 0x80); /* PS1-layout */
+    at[0] = *(u16 *)((u8 *)r + 0x90); /* PS1-layout */
+    at[1] = *(u16 *)((u8 *)r + 0x92); /* PS1-layout */
+    at[2] = *(u16 *)((u8 *)r + 0x94); /* PS1-layout */
+    if (!(r->f03 & 1)) { /* kept as a reread: a cached local changes 9 lines (296 -> 276 bytes) */
+        if (r->state != 0) {
+            func_800341BC((u8 *)at, 0x20, 0, 0x4000, r->f01, (u8 *)r + 0x9C, 0x08000000, 0, 0x80); /* PS1-layout */
         } else {
-            func_800341BC((u8 *)sp28, 0x20, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0x9C, 0x08000000, 0, 0x80); /* PS1-layout */
+            func_800341BC((u8 *)at, 0x20, 0, 0x8000, r->f01, (u8 *)r + 0x9C, 0x08000000, 0, 0x80); /* PS1-layout */
         }
-        func_80051BAC((u8 *)arg0);
+        func_80051BAC((u8 *)r);
     }
-    func_8002C8CC((u8 *)arg0, 0x3C, 0x200, 0);
+    func_8002C8CC((u8 *)r, 0x3C, 0x200, 0);
 }
 
 extern u16 D_80116518[];
@@ -1423,7 +1423,7 @@ s32 func_8011239C(StgRec *arg0);
  * The same function as st00's func_8010F47C (identical asm: tools/families.py). */
 void func_80111A44(StgRec *r) {
     /* unused frame slot shared with the sibling functions func_8010F8E8, func_8010FC88 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
-    s32 sp10[4]; /* unused: the original's frame has these 16 bytes */
+    s32 pad[4]; /* unused: the original's frame has these 16 bytes */
 
     r->f0B = 0;
     r->state = 0;
@@ -1447,7 +1447,7 @@ void func_80111A44(StgRec *r) {
     func_80030150((s32 *)((u8 *)r + 0x34) /* PS1-layout */, (s16 *)((u8 *)r + 0x2C)); /* PS1-layout */
     r->f78 = 0;
     if (r->f03 & 0x80) {
-        /* kept as written: reread `arg0->f0F` x4 cached in a local changes 34 lines (504 -> 516 B) */
+        /* kept as written: reread `r->f0F` x4 cached in a local changes 34 lines (504 -> 516 B) */
         *((u8 *)r + 0x96) = D_80116518[*(s8 *)&r->f0F * 2]; /* PS1-layout */
         *((u8 *)r + 0x97) = D_8011651A[*(s8 *)&r->f0F * 2]; /* PS1-layout */
     } else {
@@ -1485,7 +1485,7 @@ void func_80111C3C(StgRec *obj);
  * The same function as st00's func_8010F674 (identical asm: tools/families.py). */
 void func_80111C3C(StgRec *r) {
     /* unused frame slot shared with the sibling functions func_80102600 (in this unit): the same 56 B frame, registers saved at sp+40/44/48, unused local area sp+16..39, sp+52..55 */
-    s32 sp10[6]; /* unused: the original's frame has these 24 bytes */
+    s32 pad[6]; /* unused: the original's frame has these 24 bytes */
     u32 f = r->f9C;
     StgFx *fx;
 
@@ -1524,7 +1524,7 @@ hit:
     *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout */
     r->f8C = 0x2C808080;
     if (r->f03 & 0x80) {
-        /* kept as written: reread `arg0->f0F` x4 cached in a local changes 36 lines (628 -> 636 B) */
+        /* kept as written: reread `r->f0F` x4 cached in a local changes 36 lines (628 -> 636 B) */
         *((u8 *)r + 0x96) = D_80116518[*(s8 *)&r->f0F * 2]; /* PS1-layout */
         *((u8 *)r + 0x97) = D_8011651A[*(s8 *)&r->f0F * 2]; /* PS1-layout */
     } else {
@@ -1602,7 +1602,7 @@ void func_80111EB0(StgRec *r) {
  * The same function as st00's func_8010F9F4 (identical asm: tools/families.py). */
 void func_80111FBC(StgRec *r) {
     /* unused frame slot shared with the sibling functions st03:func_80105694, st05:func_80108324, st05:func_80111F80 (in other stage overlays): the same 48 B frame, registers saved at sp+32/36/40, unused local area sp+16..31, sp+44..47 */
-    s32 sp10[4]; /* unused: the original's frame has these 16 bytes */
+    s32 pad[4]; /* unused: the original's frame has these 16 bytes */
     StgFx *fx;
     s16 m;
 
@@ -1640,7 +1640,7 @@ void func_80111FBC(StgRec *r) {
     r->f9C = 0;
     if (*(s32 *)((u8 *)r + 0x44) != 0 || r->f48 != 0) { /* PS1-layout: the words +0x44/+0x46 */
         if (r->f03 & 0x80) {
-            /* kept as written: reread `arg0->f0F` x4 cached in a local changes 39 lines (660 -> 664 B) */
+            /* kept as written: reread `r->f0F` x4 cached in a local changes 39 lines (660 -> 664 B) */
             *((u8 *)r + 0x96) = D_80116518[*(s8 *)&r->f0F * 2]; /* PS1-layout */
             *((u8 *)r + 0x97) = D_8011651A[*(s8 *)&r->f0F * 2]; /* PS1-layout */
         } else {
