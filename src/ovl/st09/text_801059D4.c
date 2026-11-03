@@ -797,7 +797,7 @@ void func_80107334(StgRec *actor) {
     s32 hit_points;
     u8 *group;
     u8 *kind_row;
-    s16 slot; /* a halfword (width recovered from the asm's sign-extensions, so a MATCHING form, not a device): the original sign-extends the counter after every step (a shift-left / shift-right-arithmetic by 16 pair at the loop tails and before the index scaling), which only a 16-bit variable produces; with an s32 the loops are 56 B smaller and the pairs are gone (formlint) */
+    s16 slot; /* a halfword (width recovered from the asm's sign-extensions, so a MATCHING form, not a device): the original sign-extends the counter after every step (a shift-left / shift-right-arithmetic by 16 pair at the loop tails and before the index scaling), which only a 16-bit variable produces; with an s32 49 lines differ, 968 -> 912 B, and the pairs are gone (formlint) */
     u8 *child;
     u8 *extra_rec; /* the fifth record read once for the 8-byte copy pair: the original loads the slot word one time there and reuses it (without this local the function is 8 B longer, the slot word reloaded for each access) */
     u8 *extra;
@@ -2111,9 +2111,9 @@ void func_80109FA0(StgRec *arg0) {
     func_80036478((u8 *)arg0 + 0x328, 0, -0x60);
     func_8010AB1C(&sp18, arg0->f56, *(s16 *)((u8 *)arg0 + 0x318), *(s16 *)((u8 *)arg0 + 0x31A), (s16)arg0->f31C);
     *(StgPos *)((u8 *)arg0 + 0x310) = sp18; /* PS1-layout */
-    *(u16 *)((u8 *)arg0 + 0x310) += (u16)arg0->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)arg0 + 0x312) += (u16)arg0->pos.y; /* PS1-layout */
-    *(u16 *)((u8 *)arg0 + 0x314) += (u16)arg0->pos.z; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x310) += arg0->pos.x; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x312) += arg0->pos.y; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x314) += arg0->pos.z; /* PS1-layout */
     t = PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[8];
     arg0->f09 = 0;
     arg0->f6E = t;
