@@ -99,7 +99,17 @@ ruling as worded. Not adopted: both twins keep the 46-line body, FUNCTIONAL, fun
 
 Lines off on the base tree (census above); none had a by-hand pass this round.
 1. 772 B (st03 `func_801125F8` + 4 copies): 75 lines, 728/772 (frame 0x30 vs 0x58, stageasm17:11).
+   **stagebig2 r1:** 75 lines (unchanged, not committed). A dead `SVECTOR` filled from the `>> 16` values (the target
+   stores them at sp+0x18) gives 56 lines, 752/772, score 2982, frame 0x38; question in the report. Adding a
+   `PL_WORK *pl` at the top gives 51 lines, 764/772, but it is a D7 one-use pointer across a call (refused). Left: the s3
+   prologue pointer (D7), and a 32 B frame gap at 0x20..0x3F that no sibling covers.
 2. 1216 B (st00 `func_80111810` + 6 copies): 129 lines, 1228/1216.
+   **stagebig2 r1:** 105 lines, 1216/1216, score 3746 in all seven copies (committed, functest 322 checks PASS):
+   the entry address stays a `u32` (`w[1]` gets the stored KSEG0/KSEG1 form), `D_801224EC` is read in the ED test's
+   comma, `s0 += 2` after the object call. A pointer walk (`ent++`, `w[1] = PS1_A(ent)`) reaches 82 lines but fails the
+   functest's KSEG1 seed on PC (`PS1_A` gives KSEG0); question in the report. Tried with no gain: inlined or reordered
+   `dx`/`dz`, s32 deltas, reversed compares, two induction variables, declaration order. Left: register allocation
+   (s3/s4 swap, `o` in a1, cur/prev in v1/a0, the xor in the else-branch case delay slots). Permuter not eligible (>8 lines).
 3. 764 B (st0a `func_80110D60` + 3 copies): 175 lines, 712/764.
 4. 864 B (st0e `func_8010DF54` + 2 copies): 176 lines, 888/864.
 5. 932 B (st09 `func_8011A09C` + 4 copies): 186 lines, 860/932.
