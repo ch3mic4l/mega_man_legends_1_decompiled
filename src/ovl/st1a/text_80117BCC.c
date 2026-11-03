@@ -1266,6 +1266,18 @@ typedef struct {
     u8 f493;        /* 0x493 */
 } StgRecFade;
 PS1_LAYOUT(StgRecFade, 0x494);
+/* Array storage over StgRecFade's position and fixed-point coordinates. */
+typedef struct {
+    u8 pad0[0x478];
+    StgPosArr pos;
+    StgPos32Arr fix;
+} StgRecFadeMotionArr;
+PS1_LAYOUT(StgRecFadeMotionArr, 0x490);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(StgRecFadeMotionArr, pos) == 0x478, stgrecfademotionarr_pos);
+STATIC_ASSERT(STG_OFF(StgRecFadeMotionArr, fix) == 0x480, stgrecfademotionarr_fix);
+#endif
+
 /* The same block addressed from 0x440, as the original's loops and its last arm do (PS1-layout: offsets from 0x440 in the comments). */
 typedef struct {
     u16 f00;        /* 0x00 (0x440) */
@@ -1344,7 +1356,7 @@ void func_8011A080(StgRec *arg0) {
         r->f480.x = 0;
         arg0->f00 |= 2;
         arg0->state = next;
-        func_80030150((s32 *)&r->f480, (s16 *)&r->f478);
+        func_80030150(((StgRecFadeMotionArr *)r)->fix.values, ((StgRecFadeMotionArr *)r)->pos.values);
         func_8002FFC4((s16 *)&r->f478, (s32 *)&r->f480, func_80031198((SVECTOR *)&r->f478, (SVECTOR *)&((StgMove *)arg0)->pos2) & 0xFFF, 0x3000, 0, 0);
         ((StgMove *)arg0)->pos = r->f478;
         ((StgMove *)arg0)->fix = r->f480;
@@ -1395,6 +1407,18 @@ typedef struct {
     s16 f7A;        /* 0x7A */
 } StgTail440C;
 PS1_LAYOUT(StgTail440C, 0x7C);
+/* Array storage over StgTail440C's position and fixed-point coordinates. */
+typedef struct {
+    u8 pad0[0x38];
+    StgPosArr pos;
+    StgPos32Arr fix;
+} StgTail440CMotionArr;
+PS1_LAYOUT(StgTail440CMotionArr, 0x50);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(StgTail440CMotionArr, pos) == 0x38, stgtail440cmotionarr_pos);
+STATIC_ASSERT(STG_OFF(StgTail440CMotionArr, fix) == 0x40, stgtail440cmotionarr_fix);
+#endif
+
 
 /* State switch with the sub-record at +0x440. 0 sets fAC = 6, f50 = 0x60, f08 from byte +0xA of
  * the D_8009884C entry, f72 = f73 = 0, plays func_8001A050(0x1D7), and when f7A <= 0 sets
@@ -1576,7 +1600,7 @@ void func_8011A8A8(StgRec *arg0) {
             ((StgMove *)arg0)->fix.y = (s32)0xFFBF0000;
             ((StgMove *)arg0)->fix.x = 0;
             ((StgMove *)arg0)->fix.z = 0x04000000;
-            func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&arg0->pos);
+            func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
             func_8001A050(0x1DD, &arg0->pos);
         }
         break;
@@ -1634,8 +1658,12 @@ void func_8011A8A8(StgRec *arg0) {
                     fx->f0D = 1;
                     fx->f0E = 0;
                     fx->f38 = arg0->pos;
+                    /* Retain (u16): removing this cast gives 3 differing lines. (formlint). */
+                    /* Retain & 0xFF: removing this mask gives 11 differing lines, size 1880 -> 1876 B. (formlint). */
                     fx->f38.x = (u16)(fx->f38.x - 0x80 + (rand() & 0xFF));
                     fx->f38.y = func_80048E6C((u8 *)arg0);
+                    /* Retain (u16): removing this cast gives 3 differing lines. (formlint). */
+                    /* Retain & 0xFF: removing this mask gives 1 differing line. (formlint). */
                     fx->f38.z = (u16)(fx->f38.z - 0x80 + (rand() & 0xFF));
                 }
             }
@@ -1695,7 +1723,9 @@ void func_8011B000(StgRec *obj) {
     StgTail440C *tail = (StgTail440C *)((u8 *)obj + 0x440); /* PS1-layout */
     StgPos *obj_pos;
     StgFx *effect;
+    /* Widening `ground_y`: s16 -> s32: formlint 12 differing lines, size 1204 -> 1196 B. */
     s16 ground_y;
+    /* Widening `count`: s16 -> s32: formlint 8 differing lines. */
     s16 count;
 
     switch (obj->state) {
@@ -1714,7 +1744,7 @@ void func_8011B000(StgRec *obj) {
             tail->f40.y = (s32)0xFF3F0000;
             tail->f40.x = 0;
             tail->f40.z = 0x04000000;
-            func_80030150((s32 *)&tail->f40, (s16 *)&tail->f38);
+            func_80030150(((StgTail440CMotionArr *)tail)->fix.values, ((StgTail440CMotionArr *)tail)->pos.values);
             func_8002FFC4((s16 *)&tail->f38, (s32 *)&tail->f40, func_80031198((SVECTOR *)&tail->f38, (SVECTOR *)D_800B51C4) & 0xFFF, (func_80030374((s16 *)&tail->f38, D_800B51C4) - 0x100) * 0x10, 0, 0);
         }
         obj_pos = &obj->pos;
@@ -1725,7 +1755,7 @@ void func_8011B000(StgRec *obj) {
     case 1:
         /* the countdown is unsigned: both reads are lhu, and the second comes after the f4E store (different base, so no merge) */
         obj->f4E = (0x10 - (u16)tail->f04) * 4;
-        count = (u16)tail->f04 - 1;
+        count =  tail->f04 - 1;
         tail->f04 = count;
         func_8002FEA4((u8 *)obj, obj->f4C * 0x10, obj->f4E * 0x10, 0);
         if (obj->fA7 < 0) {
@@ -1771,8 +1801,10 @@ void func_8011B000(StgRec *obj) {
                 effect->f0D = 2;
                 effect->f0E = 0;
                 effect->f38 = obj->pos;
+                /* Retain (u16): removing this cast gives 3 differing lines. (formlint). */
                 effect->f38.x = (u16)(effect->f38.x - 0x100 + (rand() & 0x1FF));
                 effect->f38.y = func_80048E6C((u8 *)obj);
+                /* Retain (u16): removing this cast gives 3 differing lines. (formlint). */
                 effect->f38.z = (u16)(effect->f38.z - 0x100 + (rand() & 0x1FF));
                 func_800398F8(0x1E, 0x800, 0xC00, (s16 *)((u8 *)effect + 0x38) /* PS1-layout: the position pair f38 */);
             }
@@ -2067,7 +2099,7 @@ s32 func_8011BC80(void) {
         obj->f20 = 0xFF3F0000;
         obj->f24 = 0x08FC0000;
         obj->f56 = 0;
-        func_80030150((s32 *)&((StgMove *)obj)->fix, (s16 *)&((StgMove *)obj)->pos);
+        func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
         obj->f06 |= 0x20;
         return 0;
     }

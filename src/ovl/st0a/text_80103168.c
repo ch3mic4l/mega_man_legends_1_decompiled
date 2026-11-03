@@ -912,7 +912,7 @@ void func_801043F8(StgRec *r) {
         func_8002FEA4((u8 *)r, 0xC0, 0, 0);
         ((StgMove *)PS1_P(u8, *(u32 *)(s + 0x3C)))->fix = ((StgMove *)r)->fix; /* PS1-layout */
         *(u32 *)(PS1_P(u8, *(u32 *)(s + 0x3C)) + 0x20) = (u32)(s32)(r->pos.y - 0x64) << 16; /* PS1-layout */
-        func_80030150((s32 *)(PS1_P(u8, *(u32 *)(s + 0x3C /* PS1-layout */)) + 0x1C), (s16 *)(PS1_P(u8, *(u32 *)(s + 0x3C /* PS1-layout */)) + 0x14)); /* PS1-layout */
+        func_80030150(((StgMotionArr *)PS1_P(u8, ((StgGrp328 *)s)->f3C))->fix.values, ((StgMotionArr *)PS1_P(u8, ((StgGrp328 *)s)->f3C))->pos.values); /* PS1-layout */
         break;
     case 2:
         turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, 0x80);

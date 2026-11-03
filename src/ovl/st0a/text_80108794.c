@@ -3419,7 +3419,7 @@ s32 func_8010EB40(void) {
         rec->f0D = 0;
         rec->f0E = 0;
         rec->f24 = 0x1A000000;
-        func_80030150((s32 *)&((StgMove *)rec)->fix, (s16 *)&((StgMove *)rec)->pos);
+        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         rec->fB0 = 0;
         rec->f6E = 0;
         Hud_row_take((u8 *)rec, 0, 0, 0x50, 0x208080);

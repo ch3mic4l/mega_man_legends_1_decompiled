@@ -830,11 +830,11 @@ void func_80101350(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         func_8002F9C4((u8 *)h, 0);
         ((StgRec *)h)->f158 = 0x02000200;
-        *(u32 *)&((StgRec *)h)->f15C = 0x42100200; /* PS1-layout */
+        *(u32 *)((u8 *)h + 0x15C) = 0x42100200; /* PS1-layout */
         func_800322A8((u8 *)h, 1, 0);
         ((StgRec *)h)->f08++;
     }
-    func_80030150((s32 *)&((StgMove *)h)->fix, (s16 *)&((StgMove *)h)->pos);
+    func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values);
     func_80032488((void *)h);
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)h, 0x32, 0x2AB, 0);
@@ -849,11 +849,11 @@ void func_801013FC(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         func_8002F9C4((u8 *)h, 0);
         ((StgRec *)h)->f158 = 0x02000200;
-        *(u32 *)&((StgRec *)h)->f15C = 0x42100200; /* PS1-layout */
+        *(u32 *)((u8 *)h + 0x15C) = 0x42100200; /* PS1-layout */
         func_800322A8((u8 *)h, 1, 0);
         ((StgRec *)h)->f08++;
     }
-    func_80030150((s32 *)&((StgMove *)h)->fix, (s16 *)&((StgMove *)h)->pos);
+    func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values);
     func_80032488((void *)h);
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)h, 0x32, 0x2AB, 0);
@@ -868,11 +868,11 @@ void func_801014A8(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         func_8002F9C4((u8 *)h, 0);
         ((StgRec *)h)->f158 = 0x02000200;
-        *(u32 *)&((StgRec *)h)->f15C = 0x42100200; /* PS1-layout */
+        *(u32 *)((u8 *)h + 0x15C) = 0x42100200; /* PS1-layout */
         func_800322A8((u8 *)h, 1, 0);
         ((StgRec *)h)->f08++;
     }
-    func_80030150((s32 *)&((StgMove *)h)->fix, (s16 *)&((StgMove *)h)->pos);
+    func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values);
     func_80032488((void *)h);
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)h, 0x32, 0x2AB, 0);
@@ -887,11 +887,11 @@ void func_80101554(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         func_8002F9C4((u8 *)h, 0);
         ((StgRec *)h)->f158 = 0x02000200;
-        *(u32 *)&((StgRec *)h)->f15C = 0x42100200; /* PS1-layout */
+        *(u32 *)((u8 *)h + 0x15C) = 0x42100200; /* PS1-layout */
         func_800322A8((u8 *)h, 1, 0);
         ((StgRec *)h)->f08++;
     }
-    func_80030150((s32 *)&((StgMove *)h)->fix, (s16 *)&((StgMove *)h)->pos);
+    func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values);
     func_80032488((void *)h);
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)h, 0x32, 0x2AB, 0);
@@ -924,7 +924,7 @@ void func_80101600(ObjHdr *h) {
             rec->state += 1;
         }
     }
-    func_80030150((s32 *)((u8 *)rec + 0x1C) /* PS1-layout: the fixed-point position, three words */, (s16 *)&rec->pos);
+    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
     func_80032488(rec);
     if (rec->f00 & 2) {
         func_8002C8CC((u8 *)rec, 0x32, 0x2AB, 0);
@@ -939,11 +939,11 @@ void func_801016EC(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         func_8002F9C4((u8 *)h, 0);
         ((StgRec *)h)->f158 = 0x02000200;
-        *(u32 *)&((StgRec *)h)->f15C = 0x42100200; /* PS1-layout */
+        *(u32 *)((u8 *)h + 0x15C) = 0x42100200; /* PS1-layout */
         func_800322A8((u8 *)h, 1, 0);
         ((StgRec *)h)->f08++;
     }
-    func_80030150((s32 *)&((StgMove *)h)->fix, (s16 *)&((StgMove *)h)->pos);
+    func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values);
     func_80032488((void *)h);
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)h, 0x32, 0x2AB, 0);
@@ -958,11 +958,11 @@ void func_80101798(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         func_8002F9C4((u8 *)h, 0);
         ((StgRec *)h)->f158 = 0x02000200;
-        *(u32 *)&((StgRec *)h)->f15C = 0x42100200; /* PS1-layout */
+        *(u32 *)((u8 *)h + 0x15C) = 0x42100200; /* PS1-layout */
         func_800322A8((u8 *)h, 1, 0);
         ((StgRec *)h)->f08++;
     }
-    func_80030150((s32 *)&((StgMove *)h)->fix, (s16 *)&((StgMove *)h)->pos);
+    func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values);
     func_80032488((void *)h);
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)h, 0x32, 0x2AB, 0);
@@ -995,7 +995,7 @@ void func_80101844(ObjHdr *h) {
             arg0->state += 1;
         }
     }
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout: the fixed-point position, three words */, (s16 *)&arg0->pos);
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
     func_80032488(arg0);
     if (arg0->f00 & 2) {
         func_8002C8CC((u8 *)arg0, 0x32, 0x2AB, 0);
@@ -1111,7 +1111,7 @@ extern u32 D_80104A24[];
 void func_80101C0C(StgRec *arg0) {
     PS1_FN(StgFn, D_80104A24[arg0->f09])(arg0);
     if (arg0->f0D == 0) {
-        func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
         func_80032488((void *)arg0);
     }
 }
@@ -1198,7 +1198,7 @@ extern u32 D_80104A4C[];
 void func_80101EC4(ObjHdr *h) {
     PS1_FN(StgFn, D_80104A4C[((StgRec *)h)->f08])((StgRec *)h);
     if (((StgRec *)h)->f0D == 0) {
-        func_80030150((s32 *)((u8 *)h + 0x1C), (s16 *)((u8 *)h + 0x14)); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
+        func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
         if (((StgRec *)h)->f09 == 4) {
             func_80032538((StgRec *)h);
             func_800334C4((StgRec *)h);
@@ -1467,7 +1467,7 @@ extern u32 D_80104E1C[];
 void func_80102698(StgRec *arg0) {
     PS1_FN(StgFn, D_80104E1C[arg0->f09])(arg0);
     if (arg0->f0D == 0) {
-        func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
         func_80032488((void *)arg0);
     }
     func_80102134(arg0);

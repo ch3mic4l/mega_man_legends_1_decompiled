@@ -150,8 +150,8 @@ extern u32 D_80116790[];
  * and again on the word at +0x1C and pos. */
 void func_80104A74(StgRec *arg0) {
     PS1_FN(StgFn, D_80116790[arg0->f0C])(arg0);
-    func_80030150((s32 *)((u8 *)arg0 + 0x428), (s16 *)((u8 *)arg0 + 0x438)); /* PS1-layout */
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout */
+    func_80030150(((PlSavedMotionArr *)arg0)->savedFix.values, ((PlSavedMotionArr *)arg0)->savedPos.values); /* PS1-layout */
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout */
 }
 
 void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
@@ -314,8 +314,8 @@ extern u32 D_80116860[];
  * and again on the word at +0x1C and pos. */
 void func_80104EBC(StgRec *arg0) {
     PS1_FN(StgFn, D_80116860[arg0->f0C])(arg0);
-    func_80030150((s32 *)((u8 *)arg0 + 0x428), (s16 *)((u8 *)arg0 + 0x438)); /* PS1-layout */
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout */
+    func_80030150(((PlSavedMotionArr *)arg0)->savedFix.values, ((PlSavedMotionArr *)arg0)->savedPos.values); /* PS1-layout */
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout */
 }
 
 u8 *func_8001EAE8(u8 *arg0);

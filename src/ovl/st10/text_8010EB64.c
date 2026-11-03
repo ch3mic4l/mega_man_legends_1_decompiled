@@ -282,26 +282,26 @@ void func_8010EB64(StgRec *rec) {
     }
 }
 
-/* f0B--; when it reaches 0: func_80031988(arg0) and return. Otherwise the word at +0x18 +=
+/* f0B--; when it reaches 0: func_80031988(obj) and return. Otherwise the word at +0x18 +=
  * 0xFFDFDFE0 (that is, minus 0x202020) and the halfword at +0x24 += 8. */
-void func_8010EDF4(StgRec *arg0) {
-    arg0->f0B--;
-    if (arg0->f0B == 0) {
-        func_80031988((u8 *)arg0);
+void func_8010EDF4(StgRec *obj) {
+    obj->f0B--;
+    if (obj->f0B == 0) {
+        func_80031988((u8 *)obj);
         return;
     }
-    *(s32 *)((u8 *)arg0 + 0x18) += 0xFFDFDFE0; /* PS1-layout */
-    *(u16 *)((u8 *)arg0 + 0x24) += 8; /* PS1-layout */
+    *(s32 *)((u8 *)obj + 0x18) += 0xFFDFDFE0; /* PS1-layout */
+    *(u16 *)((u8 *)obj + 0x24) += 8; /* PS1-layout */
 }
 
 /* Returns at once when f09 is not 0 or 1 (f09 is a byte, never negative). When f09 is 0: f09 = 1, then on the byte at f0C: 0 gives f18 = 0x2E000080 and f26 = 8; 1 gives f18 = 0x2E008000 and f26 = 0x800; 2 gives f18 = 0x2E008080 and f26 = 0x808.
  * Then (f09 is 0 on the way in or 1): when f24 is 0x20 or more, f09 = 2 and f24 = 0; otherwise f24 += 6 and f18 += f26. */
 void func_8010EE58(StgRec *h) {
-    StgFx *arg0 = (StgFx *)h;
+    StgFx *obj = (StgFx *)h;
     s16 temp; /* matching: temp stays an s16 (an s32 local removes the eight-byte frame, changes twelve listing lines and shrinks the function by twelve bytes) */
     s32 mode;
 
-    mode = arg0->f09; /* s32 local: the original compares signed (slti), a u8 field gives sltiu */
+    mode = obj->f09; /* s32 local: the original compares signed (slti), a u8 field gives sltiu */
     if (mode != 1) {
         if (mode >= 2) {
             return;
@@ -309,30 +309,30 @@ void func_8010EE58(StgRec *h) {
         if (mode != 0) {
             return;
         }
-        arg0->f09 = 1;
-        switch (*(s8 *)&arg0->f0C) {
+        obj->f09 = 1;
+        switch (*(s8 *)&obj->f0C) {
         case 0:
-            arg0->f18 = 0x2E000080;
-            arg0->f26 = 8;
+            obj->f18 = 0x2E000080;
+            obj->f26 = 8;
             break;
         case 1:
-            arg0->f18 = 0x2E008000;
-            arg0->f26 = 0x800;
+            obj->f18 = 0x2E008000;
+            obj->f26 = 0x800;
             break;
         case 2:
-            arg0->f18 = 0x2E008080;
-            arg0->f26 = 0x808;
+            obj->f18 = 0x2E008080;
+            obj->f26 = 0x808;
             break;
         }
     }
-    temp = arg0->f24;
+    temp = obj->f24;
     if (temp >= 0x20) {
-        arg0->f09 = 2;
-        arg0->f24 = 0;
+        obj->f09 = 2;
+        obj->f24 = 0;
         return;
     }
-    arg0->f24 = temp + 6;
-    arg0->f18 += arg0->f26;
+    obj->f24 = temp + 6;
+    obj->f18 += obj->f26;
 }
 
 /* When f24 is 0 or less: func_80031988(arg0). Otherwise f24 -= 8 and f18 -= f26. */
@@ -345,13 +345,13 @@ void func_8010EF3C(StgRec *h) {
     ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
-/* When f09 is 0: func_80031988(arg0). Otherwise the word at 0x18 += 0xFFF5F5F6, the halfword at 0x24 += f0C and f09 -= 1. */
-void func_8010EF90(StgRec *arg0) {
-    if (arg0->f09 == 0) {
-        func_80031988((u8 *)arg0);
+/* When f09 is 0: func_80031988(obj). Otherwise the word at 0x18 += 0xFFF5F5F6, the halfword at 0x24 += f0C and f09 -= 1. */
+void func_8010EF90(StgRec *obj) {
+    if (obj->f09 == 0) {
+        func_80031988((u8 *)obj);
         return;
     }
-    *(s32 *)((u8 *)arg0 + 0x18) += 0xFFF5F5F6; /* PS1-layout */
-    *(u16 *)((u8 *)arg0 + 0x24) += arg0->f0C; /* PS1-layout */
-    arg0->f09--;
+    *(s32 *)((u8 *)obj + 0x18) += 0xFFF5F5F6; /* PS1-layout */
+    *(u16 *)((u8 *)obj + 0x24) += obj->f0C; /* PS1-layout */
+    obj->f09--;
 }

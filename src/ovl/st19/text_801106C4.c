@@ -1472,7 +1472,7 @@ void func_80112328(StgHdlRec *h) {
         e = PS1_P(StgRec, ((StgRec *)h)->f30);
         *(u8 *)e &= m;
         pl->savedFix.x = 0x01040000;
-        func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos);
+        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
     }
     if (((StgRec *)h)->f10 == 0xA) {
         e = PS1_P(StgRec, ((StgRec *)h)->f28);
@@ -1512,7 +1512,7 @@ void func_80112464(StgHdlRec *h) {
     }
     if (((StgRec *)h)->f10 < 0xC) {
         pl->savedFix.x += 0xFFFD0000;
-        func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos);
+        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
     }
     if (((StgRec *)h)->f10 == 0xC) {
         func_80111E84(1);

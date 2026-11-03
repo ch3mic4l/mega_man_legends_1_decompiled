@@ -30,6 +30,7 @@
 #include "ps1ptr.h"
 #include "runtime.h"
 #include "stgmove.h"
+#include "stgpos.h"
 #include "r4.h"
 #include "psyq/libgte.h"
 
@@ -409,13 +410,13 @@ static s32 model(const Case *cs) {
             func_800301A8(&mm, (VECTOR *)(ps1ram + AC), (VECTOR *)vecarr);
         }
         if (flaw != F_NO_30150_A) {
-            func_80030150((s32 *)(ps1ram + AC), (s16 *)(g_scratch + 0xC0));
+            func_80030150(((StgPos32Arr *)(ps1ram + AC))->values, ((StgPosArr *)(g_scratch + 0xC0))->values);
         }
     } else {
         memcpy(g_scratch + 0xC0, ps1ram + t + (flaw == F_COPY_OFF ? 0x1C : 0x14), 8);
     }
     if (flaw != F_NO_30150_B) {
-        func_80030150(vecarr, (s16 *)(g_scratch + 0xE0));
+        func_80030150(vecarr, ((StgPosArr *)(g_scratch + 0xE0))->values);
     }
     ent = rd32(rd32(o + 0x88) & MASK) & MASK;
     if (rd32(ent + 8) != 0) {

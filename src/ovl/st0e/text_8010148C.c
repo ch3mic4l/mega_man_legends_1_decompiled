@@ -2435,23 +2435,24 @@ void Stg_move_hit_step(StgRec *obj) {
         obj->f66 = 0x400;
         obj->f00 |= 2;
     }
-    obj->f44 = (s16)((u16)obj->f44 + (u16)obj->f4C);
-    obj->f46 = (s16)((u16)obj->f46 + (u16)obj->f4E);
-    obj->f48 = (s16)((u16)obj->f48 + (u16)obj->f50);
+    obj->f44 = obj->f44 + obj->f4C;
+    /* Caching obj->f46: formlint 19 differing lines. */
+    obj->f46 = obj->f46 + obj->f4E;
+    obj->f48 = obj->f48 + obj->f50;
     ((StgMove *)obj)->fix.x = ((StgMove *)obj)->fix.x + (s32)((u32)obj->f44 << 8);
     ((StgMove *)obj)->fix.y = ((StgMove *)obj)->fix.y + (s32)((u32)obj->f46 << 8);
     ((StgMove *)obj)->fix.z = ((StgMove *)obj)->fix.z + (s32)((u32)obj->f48 << 8);
-    func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)&((StgMove *)obj)->pos);
+    func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
     if (func_8004B414((u8 *)obj) & 0x1000) {
         if (obj->f66 == 0) {
             obj->fBC = obj->fBC | 1;
         }
         obj->f4C = 0;
         obj->f50 = 0;
-        obj->f44 = (s16)(obj->f44 >> 1);
-        obj->f48 = (s16)(obj->f48 >> 1);
-        obj->f56 = (obj->f56 + (u16)obj->f66) & 0xFFF;
-        obj->f66 = (u16)obj->f66 - 0x20;
+        obj->f44 = obj->f44 >> 1;
+        obj->f48 = obj->f48 >> 1;
+        obj->f56 = (obj->f56 + obj->f66) & 0xFFF;
+        obj->f66 =  obj->f66 - 0x20;
         obj->fBC = obj->fBC | 2;
     }
 }
@@ -3080,7 +3081,7 @@ void func_80106F9C(StgRec *r) {
             sub->f12 = h;
         }
         r->f20 = ((u32)(sub->f12 + sub->f14) << 16) + (u32)(rsin(sub->f10) * 0x190);
-        func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&((StgMove *)r)->pos);
+        func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
     }
 }
 
@@ -3134,7 +3135,7 @@ void func_8010714C(StgRec *r) {
             }
             r->f20 = ((u32)(sub->f12 + sub->f14) << 16);
             r->f20 += (u32)(rsin(sub->f10) * 0x190);
-            func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&((StgMove *)r)->pos);
+            func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
         }
     } else {
         func_8004AE88((u16 *)&r->f66, hit);

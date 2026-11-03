@@ -671,7 +671,7 @@ extern u32 D_80102CE8[];
 void func_80101148(StgRec *arg0) {
     PS1_FN(StgFn, D_80102CE8[arg0->f09])(arg0);
     if (arg0->f0D == 0) {
-        func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
         func_80032488(arg0);
     }
     func_80100EA8(arg0);
@@ -898,7 +898,7 @@ extern u32 D_80102E88[];
 void func_8010191C(StgRec *arg0) {
     PS1_FN(StgFn, D_80102E88[arg0->f09])(arg0);
     if (arg0->f0D == 0) {
-        func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
         func_80032488(arg0);
     }
     func_801013DC(arg0);
@@ -942,7 +942,7 @@ extern u32 D_80102EAC[];
 void func_80101AB8(StgRec *arg0) {
     PS1_FN(StgFn, D_80102EAC[arg0->f09])(arg0);
     if (arg0->f0D == 0) {
-        func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
         func_80032488(arg0);
     }
 }
@@ -977,7 +977,7 @@ void func_80101B94(ObjHdr *obj) {
         ((StgRec *)obj)->f08++;
     }
     PS1_FN(StgFn, D_80102EB4[((StgRec *)obj)->f09])((StgRec *)obj);
-    func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)((u8 *)obj + 0x14) /* PS1-layout */);
+    func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
     func_80032488(obj);
 }
 
@@ -1016,7 +1016,7 @@ extern u32 D_80102EBC[];
 void func_80101D4C(StgRec *arg0) {
     PS1_FN(StgFn, D_80102EBC[arg0->f09])(arg0);
     if (arg0->f0D == 0) {
-        func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
         func_80032488(arg0);
     }
 }
@@ -1088,7 +1088,7 @@ extern u32 D_80102EC0[];
 void func_80101F3C(StgRec *arg0) {
     PS1_FN(StgFn, D_80102EC0[arg0->f09])(arg0);
     if (arg0->f0D == 0) {
-        func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
         func_80032488(arg0);
     }
 }

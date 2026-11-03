@@ -1575,7 +1575,9 @@ void func_8011F578(StgRec *arg0) {
 void func_8011F73C(StgRec *arg0) {
     s32 idx;
     s32 r;
-    u8 flags;
+    u32 flags;
+    /* Widening `cnt`: u8 -> u32: formlint 19 differing lines, size 616 -> 608 B. */
+    /* Widening `cnt`: u8 -> s32: formlint 18 differing lines, size 616 -> 612 B. */
     u8 cnt;
 
     flags = arg0->f0F;
@@ -1596,13 +1598,16 @@ void func_8011F73C(StgRec *arg0) {
         func_8002CA10(&arg0->pos, 0x30, 0x200, 0);
     }
     if ((arg0->f0B != 0) && (arg0->pos.y < 0)) {
+        /* Caching arg0->f44: formlint 17 differing lines. */
         arg0->f44 = arg0->f44 + arg0->f4C;
+        /* Caching arg0->f46: formlint 16 differing lines. */
         arg0->f46 = arg0->f46 + arg0->f4E;
+        /* Caching arg0->f48: formlint 21 differing lines. */
         arg0->f48 = arg0->f48 + arg0->f50;
         arg0->f1C = arg0->f1C + (s32)((u32)(s32)arg0->f44 << 8);
         arg0->f20 = arg0->f20 + (s32)((u32)(s32)arg0->f46 << 8);
         arg0->f24 = arg0->f24 + (s32)((u32)(s32)arg0->f48 << 8);
-        func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)&arg0->pos);
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
         *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
         *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y; /* PS1-layout */
         *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
@@ -1888,7 +1893,7 @@ void func_8011FFAC(StgRec *arg0) {
         ((StgMove *)arg0)->fix.x += (u32)(s32)(arg0->f44 + arg0->f4C) << 16;
         ((StgMove *)arg0)->fix.y += (u32)(s32)arg0->f46 << 16;
         ((StgMove *)arg0)->fix.z += (u32)(s32)(arg0->f48 + arg0->f50) << 16;
-        func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
         cnt = arg0->f0E;
         if (cnt != 0) {
             cnt = cnt - 1;
@@ -2137,7 +2142,7 @@ void func_801207A0(StgRec *r) {
             sub->f12 = h;
         }
         r->f20 = ((u32)(sub->f12 + sub->f14) << 16) + (u32)(rsin(sub->f10) * 0x190);
-        func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&((StgMove *)r)->pos);
+        func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
     }
 }
 
@@ -2194,7 +2199,7 @@ void func_80120950(StgRec *rec) {
             }
             rec->f20 = ((u32)(sub->f12 + sub->f14) << 16);
             rec->f20 += (u32)(rsin(sub->f10) * 0x190);
-            func_80030150((s32 *)&((StgMove *)rec)->fix, (s16 *)&((StgMove *)rec)->pos);
+            func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         }
     } else {
         func_8004AE88((u16 *)&rec->f66, hit);

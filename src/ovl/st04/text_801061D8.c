@@ -1515,8 +1515,8 @@ void func_801085EC(StgRec *arg0) {
     if (arg0->state != 0) {
         arg0->f74 = 1;
         arg0->f58 = 0;
-        arg0->f54 = ((u16)arg0->f54 + (u16)arg0->f64) & 0xFFF;
-        arg0->f56 = ((u16)arg0->f56 + (u16)arg0->f66) & 0xFFF;
+        arg0->f54 = (arg0->f54 + arg0->f64) & 0xFFF;
+        arg0->f56 = (arg0->f56 + arg0->f66) & 0xFFF;
     } else {
         arg0->f74 = 0;
     }
@@ -1538,7 +1538,7 @@ void func_801085EC(StgRec *arg0) {
         arg0->state = 1;
         func_8001A050(0x138, &arg0->pos);
     }
-    func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
 }
 
 /* Collision step of a thrown object: bounces the record by func_8004B414's mask. On a floor hit (bit 0x1000) a vertical speed of at most 0xA00
@@ -1604,7 +1604,7 @@ void func_801088BC(StgRec *arg0) {
     arg0->f1C = arg0->f1C + ((u32)(s32)arg0->f44 << 8);
     arg0->f20 = arg0->f20 + ((u32)(s32)arg0->f46 << 8);
     arg0->f24 = arg0->f24 + ((u32)(s32)arg0->f48 << 8);
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)&arg0->pos);
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
 }
 
 extern u32 D_8010CBB8[];

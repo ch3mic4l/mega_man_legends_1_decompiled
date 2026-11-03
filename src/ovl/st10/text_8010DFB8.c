@@ -201,54 +201,54 @@ extern u32 D_80114A50[];
  * Case 3: when pl->fA7 is negative: func_8005C150(2, 0, D_80114A50[f03], 0); when f03 is 0: f00 |= 2 and f38 = (pl pos.x, pos.y - 0xC8, pos.z); then f09++.
  * Case 4: when D_80098A58 has mask 0x08000000: when f03 is 0, the 8 words at 0x18 are set (words 0, 2, 4 = 0x1000, the other five 0) and ScaleMatrix(m, (0x400, 0x400, 0x400)), RotMatrixZ(0, m), RotMatrixY(state << 4, m), RotMatrixX(0, m) follow; then, whether or not f03 was 0, state += 0xA. Otherwise (mask clear): when f03 is 0, pl->f448 = 0x35 and f09++, otherwise f09 = 0xA; f00 &= 0xFD.
  * Case 5: when pl->fA7 is negative: f09 = 0xA.
- * Case 10: func_8001DA8C(D_80114A10[f03]); func_80042314(pl); pl->f184 = 0; pl->f00 |= 2; func_80031A4C(arg0). */
-void func_8010DFB8(StgRec *arg0) {
+ * Case 10: func_8001DA8C(D_80114A10[f03]); func_80042314(pl); pl->f184 = 0; pl->f00 |= 2; func_80031A4C(obj). */
+void func_8010DFB8(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     VECTOR sc;
     u32 *m;
 
-    switch (arg0->f09) {
+    switch (obj->f09) {
     case 0:
         if (func_80042238((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             *(u32 *)((u8 *)pl + 0xC) = 0 /* PS1-layout */;
-            arg0->f09 = arg0->f09 + 1;
+            obj->f09 = obj->f09 + 1;
         }
         break;
     case 1:
         pl->f448 = 0x34;
-        arg0->state = 0;
-        arg0->f09 = arg0->f09 + 1;
+        obj->state = 0;
+        obj->f09 = obj->f09 + 1;
         break;
     case 2:
-        if (arg0->state >= 0x11U) {
+        if (obj->state >= 0x11U) {
             /* f09 and f00 are read into locals first so the loads come in the original's order (f09, then f00) */
-            u8 n = arg0->f09 + 1;
-            u8 fl = arg0->f00;
-            arg0->state = 0;
-            arg0->f00 = fl & 0xFD;
-            arg0->f09 = n;
+            u8 n = obj->f09 + 1;
+            u8 fl = obj->f00;
+            obj->state = 0;
+            obj->f00 = fl & 0xFD;
+            obj->f09 = n;
         } else {
-            arg0->state = arg0->state + 1;
+            obj->state = obj->state + 1;
         }
         break;
     case 3:
         if (pl->fA7 < 0) {
-            func_8005C150(2, 0, D_80114A50[arg0->f03], 0);
-            if (arg0->f03 == 0) {
-                arg0->f00 |= 2;
-                arg0->f38.x = pl->pos.x;
-                arg0->f38.y = pl->pos.y - 0xC8;
-                arg0->f38.z = pl->pos.z;
+            func_8005C150(2, 0, D_80114A50[obj->f03], 0);
+            if (obj->f03 == 0) {
+                obj->f00 |= 2;
+                obj->f38.x = pl->pos.x;
+                obj->f38.y = pl->pos.y - 0xC8;
+                obj->f38.z = pl->pos.z;
             }
-            arg0->f09 = arg0->f09 + 1;
+            obj->f09 = obj->f09 + 1;
         }
         break;
     case 4:
         if (D_80098A58 & 0x08000000) {
-            if (arg0->f03 == 0) {
-                m = (u32 *)((u8 *)arg0 + 0x18) /* PS1-layout */;
+            if (obj->f03 == 0) {
+                m = (u32 *)((u8 *)obj + 0x18) /* PS1-layout */;
                 /* the matrix is cleared as eight words in this order (0, 2, 4, 1, 3, 5, 6, 7): typed MATRIX halfword stores change 24 listing lines and shrink the function by 16 bytes */
                 m[0] = 0x1000;
                 m[2] = 0x1000;
@@ -263,31 +263,31 @@ void func_8010DFB8(StgRec *arg0) {
                 sc.vx = 0x400;
                 ScaleMatrix((MATRIX *)m, &sc);
                 RotMatrixZ(0, (MATRIX *)m);
-                RotMatrixY((u32)arg0->state << 4, (MATRIX *)m);
+                RotMatrixY((u32)obj->state << 4, (MATRIX *)m);
                 RotMatrixX(0, (MATRIX *)m);
             }
-            arg0->state = arg0->state + 0xA;
+            obj->state = obj->state + 0xA;
         } else {
-            if (arg0->f03 == 0) {
+            if (obj->f03 == 0) {
                 pl->f448 = 0x35;
-                arg0->f09 = arg0->f09 + 1;
+                obj->f09 = obj->f09 + 1;
             } else {
-                arg0->f09 = 0xA;
+                obj->f09 = 0xA;
             }
-            arg0->f00 &= 0xFD;
+            obj->f00 &= 0xFD;
         }
         break;
     case 5:
         if (pl->fA7 < 0) {
-            arg0->f09 = 0xA;
+            obj->f09 = 0xA;
         }
         break;
     case 10:
-        func_8001DA8C(D_80114A10[arg0->f03]);
+        func_8001DA8C(D_80114A10[obj->f03]);
         func_80042314((u8 *)pl);
         pl->f184 = 0;
         pl->f00 |= 2;
-        func_80031A4C((u8 *)arg0);
+        func_80031A4C((u8 *)obj);
         break;
     }
 }
@@ -302,12 +302,12 @@ void func_8010E248(StgFx *fx) {
 extern u32 D_80114A60[];
 extern u32 D_80114A70[];
 
-/* Calls D_80114A60[f03](arg0) when f0D is 0, otherwise D_80114A70[f03](arg0). */
-void func_8010E264(ObjHdr *arg0) {
-    if (((StgRec *)arg0)->f0D == 0) {
-        PS1_FN(StgFn, D_80114A60[((StgRec *)arg0)->f03])((StgRec *)arg0);
+/* Calls D_80114A60[f03](obj) when f0D is 0, otherwise D_80114A70[f03](obj). */
+void func_8010E264(ObjHdr *obj) {
+    if (((StgRec *)obj)->f0D == 0) {
+        PS1_FN(StgFn, D_80114A60[((StgRec *)obj)->f03])((StgRec *)obj);
     } else {
-        PS1_FN(StgFn, D_80114A70[((StgRec *)arg0)->f03])((StgRec *)arg0);
+        PS1_FN(StgFn, D_80114A70[((StgRec *)obj)->f03])((StgRec *)obj);
     }
 }
 
@@ -442,25 +442,25 @@ void func_8010E628(StgRec *rec) {
     }
 }
 
-/* Does nothing unless f0F is 1. Then, when f09 has none of the bits of mask 0x07 set: fx = func_80031618(); when it is non-null: fx->kind = 3; f2, f3, f0C, f0F copied from arg0; f0D = 1; f0E = 0x40 - (rand() & 0xF); f1C = arg0's f1C - (rand() & 0x7F); f20 likewise; f1E copied; f14 = 0x3D48004E; f18 = 0x2E404040; f22 = 0x20; f23 = 0; f24 = (rand() & 0x3F) + 0xDC. In either case f09 += rand() & 3. */
+/* Does nothing unless f0F is 1. Then, when f09 has none of the bits of mask 0x07 set: fx = func_80031618(); when it is non-null: fx->kind = 3; f2, f3, f0C, f0F copied from obj; f0D = 1; f0E = 0x40 - (rand() & 0xF); f1C = obj's f1C - (rand() & 0x7F); f20 likewise; f1E copied; f14 = 0x3D48004E; f18 = 0x2E404040; f22 = 0x20; f23 = 0; f24 = (rand() & 0x3F) + 0xDC. In either case f09 += rand() & 3. */
 void func_8010E768(StgRec *r) {
-    StgFx *arg0 = (StgFx *)r;
+    StgFx *obj = (StgFx *)r;
     StgFx *fx;
 
-    if (arg0->f0F == 1) {
-        if (!(arg0->f09 & 7)) {
+    if (obj->f0F == 1) {
+        if (!(obj->f09 & 7)) {
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 3;
-                fx->f2 = arg0->f2;
-                fx->f3 = arg0->f3;
-                fx->f0C = arg0->f0C; /* f0C copied before the f0D store: store order kept for the match */
+                fx->f2 = obj->f2;
+                fx->f3 = obj->f3;
+                fx->f0C = obj->f0C; /* f0C copied before the f0D store: store order kept for the match */
                 fx->f0D = 1;
                 fx->f0E = 0x40 - (rand() & 0xF);
-                fx->f0F = arg0->f0F;
-                fx->f1C = arg0->f1C - (rand() & 0x7F);
-                fx->f20 = arg0->f20 - (rand() & 0x7F);
-                fx->f1E = arg0->f1E; /* f1E before f14/f18: store order kept for the match */
+                fx->f0F = obj->f0F;
+                fx->f1C = obj->f1C - (rand() & 0x7F);
+                fx->f20 = obj->f20 - (rand() & 0x7F);
+                fx->f1E = obj->f1E; /* f1E before f14/f18: store order kept for the match */
                 fx->f14 = 0x3D48004E;
                 fx->f18 = 0x2E404040;
                 fx->f22 = 0x20;
@@ -468,7 +468,7 @@ void func_8010E768(StgRec *r) {
                 fx->f24 = (rand() & 0x3F) + 0xDC;
             }
         }
-        arg0->f09 += rand() & 3;
+        obj->f09 += rand() & 3;
     }
 }
 
@@ -487,38 +487,38 @@ typedef struct {
 PS1_LAYOUT(Stg114Debris, 0x28);
 /* When life is above 0: f1C -= rand() & 7; f20 -= rand() & 7; f1E = f1E - 0xA - (rand() & 7); life--; f24 += 2; f18 += 0xFFFEFEFF. Otherwise func_80031988(h). */
 void func_8010E890(StgRec *h) {
-    Stg114Debris *arg0 = (Stg114Debris *)h; /* PS1-layout */
+    Stg114Debris *debris = (Stg114Debris *)h; /* PS1-layout */
 
-    if (arg0->life > 0) {
-        arg0->f1C = arg0->f1C - (rand() & 7);
-        arg0->f20 = arg0->f20 - (rand() & 7);
-        arg0->f1E = (u16)(arg0->f1E - 0xA) - (rand() & 7); /* the narrow cast of the first step keeps cc1 from folding 0xA into the random term */
-        arg0->life--;
-        arg0->f24 += 2;
-        arg0->f18 += 0xFFFEFEFF;
+    if (debris->life > 0) {
+        debris->f1C = debris->f1C - (rand() & 7);
+        debris->f20 = debris->f20 - (rand() & 7);
+        debris->f1E = (u16)(debris->f1E - 0xA) - (rand() & 7); /* the narrow cast of the first step keeps cc1 from folding 0xA into the random term */
+        debris->life--;
+        debris->f24 += 2;
+        debris->f18 += 0xFFFEFEFF;
         return;
     }
     func_80031988((u8 *)h);
 }
 
 /* The same function as st05's func_8012D2F4 (identical asm: tools/families.py). */
-void func_8010E940(StgRec *arg0) {
-    StgFx *fx; /* every use of arg0 is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */
+void func_8010E940(StgRec *obj) {
+    StgFx *fx; /* every use of obj is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */
 
-    if (((StgFx *)arg0)->f09 < 7U) {
-        if (!(((StgFx *)arg0)->f09 & 3)) {
+    if (((StgFx *)obj)->f09 < 7U) {
+        if (!(((StgFx *)obj)->f09 & 3)) {
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 3;
-                fx->f2 = ((StgFx *)arg0)->f2;
-                fx->f3 = ((StgFx *)arg0)->f3;
-                fx->f0C = ((StgFx *)arg0)->f0C; /* f0C copied before the f0D store: store order kept for the match */
+                fx->f2 = ((StgFx *)obj)->f2;
+                fx->f3 = ((StgFx *)obj)->f3;
+                fx->f0C = ((StgFx *)obj)->f0C; /* f0C copied before the f0D store: store order kept for the match */
                 fx->f0D = 1;
-                fx->f0E = ((StgFx *)arg0)->f0E - (rand() & 0xF);
-                fx->f0F = ((StgFx *)arg0)->f0F;
-                fx->f1C = ((StgFx *)arg0)->f1C - (rand() & 0x3F);
-                fx->f20 = ((StgFx *)arg0)->f20 - (rand() & 0x3F);
-                fx->f1E = ((StgFx *)arg0)->f1E;
+                fx->f0E = ((StgFx *)obj)->f0E - (rand() & 0xF);
+                fx->f0F = ((StgFx *)obj)->f0F;
+                fx->f1C = ((StgFx *)obj)->f1C - (rand() & 0x3F);
+                fx->f20 = ((StgFx *)obj)->f20 - (rand() & 0x3F);
+                fx->f1E = ((StgFx *)obj)->f1E;
                 fx->f14 = 0x3D48004E;
                 fx->f18 = 0x2E404040;
                 fx->f22 = 0x20;
@@ -526,24 +526,24 @@ void func_8010E940(StgRec *arg0) {
                 fx->f24 = (rand() & 0x1F) + 0xA0;
             }
         }
-        ((StgFx *)arg0)->f09 += rand() & 1;
+        ((StgFx *)obj)->f09 += rand() & 1;
         return;
     }
-    func_80031988((u8 *)arg0);
+    func_80031988((u8 *)obj);
 }
 
-/* When the signed byte at f0E is above 0: f1C -= rand() & 3; f20 -= rand() & 3; f1E -= f0F + (rand() & 3); f0E--; f24 += 2; f18 += 0xFFFEFEFF. Otherwise func_80031988(arg0). */
-void func_8010EA6C(StgRec *arg0) {
-    if (*(s8 *)&((StgFx *)arg0)->f0E > 0) {
-        ((StgFx *)arg0)->f1C = ((StgFx *)arg0)->f1C - (rand() & 3);
-        ((StgFx *)arg0)->f20 = ((StgFx *)arg0)->f20 - (rand() & 3);
-        ((StgFx *)arg0)->f1E = ((StgFx *)arg0)->f1E - (((StgFx *)arg0)->f0F + (rand() & 3));
-        ((StgFx *)arg0)->f0E--;
-        ((StgFx *)arg0)->f24 += 2;
-        ((StgFx *)arg0)->f18 += 0xFFFEFEFF;
+/* When the signed byte at f0E is above 0: f1C -= rand() & 3; f20 -= rand() & 3; f1E -= f0F + (rand() & 3); f0E--; f24 += 2; f18 += 0xFFFEFEFF. Otherwise func_80031988(obj). */
+void func_8010EA6C(StgRec *obj) {
+    if (*(s8 *)&((StgFx *)obj)->f0E > 0) {
+        ((StgFx *)obj)->f1C = ((StgFx *)obj)->f1C - (rand() & 3);
+        ((StgFx *)obj)->f20 = ((StgFx *)obj)->f20 - (rand() & 3);
+        ((StgFx *)obj)->f1E = ((StgFx *)obj)->f1E - (((StgFx *)obj)->f0F + (rand() & 3));
+        ((StgFx *)obj)->f0E--;
+        ((StgFx *)obj)->f24 += 2;
+        ((StgFx *)obj)->f18 += 0xFFFEFEFF;
         return;
     }
-    func_80031988((u8 *)arg0);
+    func_80031988((u8 *)obj);
 }
 
 extern u32 D_80114A80[];

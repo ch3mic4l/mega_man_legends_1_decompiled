@@ -732,7 +732,7 @@ PS1_LAYOUT(StgFxView, 0x10);
  * to pos; the rounded x, y, z are saved at 0x90..0x94); otherwise it is removed. Then it waits for the hit word at 0xBC (bit 0x02000000 set: the state steps), else
  * registers itself (func_800341BC) and steps the state when func_80049C24 says so; bit 2 of f0F suppresses the sound func_80037738(.., 0x28). */
 void func_8010FF18(StgRec *r) {
-    u8 flags = r->f0F;
+    u32 flags = r->f0F;
     s32 idx;
     s32 ret;
 
@@ -752,13 +752,16 @@ void func_8010FF18(StgRec *r) {
         func_8002CA10(&r->pos, 0x30, 0x200, 0);
     }
     if (r->f0B != 0 && r->pos.y < 0) {
+        /* Caching r->f44: formlint 17 differing lines. */
         r->f44 = r->f44 + r->f4C;
+        /* Caching r->f46: formlint 16 differing lines. */
         r->f46 = r->f46 + r->f4E;
+        /* Caching r->f48: formlint 21 differing lines. */
         r->f48 = r->f48 + r->f50;
         r->f1C += (u32)(s32)r->f44 << 8;
         r->f20 += (u32)(s32)r->f46 << 8;
         r->f24 += (u32)(s32)r->f48 << 8;
-        func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&((StgMove *)r)->pos);
+        func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
         ((StgFxView *)((u8 *)r + 0x8C))->f90 = r->pos.x; /* PS1-layout */
         ((StgFxView *)((u8 *)r + 0x8C))->f92 = r->pos.y; /* PS1-layout */
         ((StgFxView *)((u8 *)r + 0x8C))->f94 = r->pos.z; /* PS1-layout */
@@ -936,7 +939,7 @@ void func_80110438(StgRec *r) {
         r->f1C = r->f1C + ((u32)(s32)r->f44 << 8);
         r->f20 = r->f20 + ((u32)(s32)r->f46 << 8);
         r->f24 = r->f24 + ((u32)(s32)r->f48 << 8);
-        func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&((StgMove *)r)->pos);
+        func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
         Stg_row_prims_emit((u8 *)r);
         *(StgPos *)((u8 *)r + 0xFC) = *(StgPos *)((u8 *)r + 0xF4); /* PS1-layout */
         *(StgPos *)((u8 *)r + 0xF4) = *(StgPos *)((u8 *)r + 0xEC); /* PS1-layout */
@@ -1440,11 +1443,11 @@ void func_80111A44(StgRec *r) {
     r->f88 = 0x3D48000E;
     r->f4E = 0x200;
     r->f8C = 0x2C808080;
-    func_80030150((s32 *)((u8 *)r + 0x1C), (s16 *)&r->pos); /* PS1-layout */
+    func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values); /* PS1-layout */
     *(s32 *)((u8 *)r + 0x34) = r->f1C - ((u32)r->f44 << 10); /* PS1-layout */
     *(s32 *)((u8 *)r + 0x38) = r->f20; /* PS1-layout */
     *(s32 *)((u8 *)r + 0x3C) = r->f24 - ((u32)r->f48 << 10); /* PS1-layout */
-    func_80030150((s32 *)((u8 *)r + 0x34) /* PS1-layout */, (s16 *)((u8 *)r + 0x2C)); /* PS1-layout */
+    func_80030150(((StgMoveArr *)r)->fix2.values, ((StgMoveArr *)r)->pos2.values); /* PS1-layout */
     r->f78 = 0;
     if (r->f03 & 0x80) {
         /* kept as written: reread `r->f0F` x4 cached in a local changes 34 lines (504 -> 516 B) */
@@ -1532,8 +1535,8 @@ hit:
         *((u8 *)r + 0x97) = D_80116502[*(s8 *)&r->f0F * 2]; /* PS1-layout */
     }
     func_80112638(r);
-    func_80030150((s32 *)((u8 *)r + 0x34) /* PS1-layout */, (s16 *)((u8 *)r + 0x2C)); /* PS1-layout */
-    func_80030150((s32 *)((u8 *)r + 0x1C), (s16 *)&r->pos); /* PS1-layout */
+    func_80030150(((StgMoveArr *)r)->fix2.values, ((StgMoveArr *)r)->pos2.values); /* PS1-layout */
+    func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values); /* PS1-layout */
     if ((s16)func_8011239C(r)) { /* kept as written: cast `(s16)` removed changes 6 lines (628 -> 624 B) */
         r->f08 = 3;
         r->f0D = 0;
@@ -1651,8 +1654,8 @@ void func_80111FBC(StgRec *r) {
     *(StgPos32 *)((u8 *)r + 0x34) = *(StgPos32 *)((u8 *)r + 0x1C); /* PS1-layout */
     *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout */
     func_80112638(r);
-    func_80030150((s32 *)((u8 *)r + 0x34) /* PS1-layout */, (s16 *)((u8 *)r + 0x2C)); /* PS1-layout */
-    func_80030150((s32 *)((u8 *)r + 0x1C), (s16 *)&r->pos); /* PS1-layout */
+    func_80030150(((StgMoveArr *)r)->fix2.values, ((StgMoveArr *)r)->pos2.values); /* PS1-layout */
+    func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values); /* PS1-layout */
     func_8011239C(r);
     *(u16 *)((u8 *)r + 0x90) = r->pos.x; /* PS1-layout */
     *(u16 *)((u8 *)r + 0x92) = r->pos.y - 0x10; /* PS1-layout */
@@ -1695,7 +1698,7 @@ void func_80112250(StgRec *r) {
     r->f8C = 0x2C808080;
     r->f7C = 0;
     *((u8 *)r + 0x76) = 0; /* PS1-layout */
-    func_80030150((s32 *)((u8 *)r + 0x1C), (s16 *)&r->pos); /* PS1-layout */
+    func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values); /* PS1-layout */
     /* the saved halfwords are stored x, y, z */
     ((StgFxView *)((u8 *)r + 0x8C))->f90 = r->pos.x; /* PS1-layout */
     ((StgFxView *)((u8 *)r + 0x8C))->f92 = r->pos.y - 0x10; /* PS1-layout */
@@ -1961,7 +1964,7 @@ void func_80112AC8(StgRec *rec) {
         ((StgMove *)rec)->fix.x += (u32)(rec->f44 + rec->f4C) << 16;
         ((StgMove *)rec)->fix.y += (u32)(s32)rec->f46 << 16;
         ((StgMove *)rec)->fix.z += (u32)(rec->f48 + rec->f50) << 16;
-        func_80030150((s32 *)&((StgMove *)rec)->fix, (s16 *)&rec->pos);
+        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         if (*(s8 *)&rec->f0E == 0 || (--*(s8 *)&rec->f0E, *(s8 *)&rec->f0E == 0)) { /* NEEDED: `rec->f0E` is read again at each of its 3 uses, as the original does: a local for it changes 4 differing lines */
             trail = (StgFx *)func_80031618();
             if (trail != 0) {

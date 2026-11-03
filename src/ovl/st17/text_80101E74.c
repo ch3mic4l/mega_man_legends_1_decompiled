@@ -35,9 +35,12 @@ void func_80101D04(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011AF14[];
 void func_80101D10(ObjHdr *arg0);
 void func_801022BC(u8 *arg0, s32 arg1, s32 arg2);
+/* Update six groups from the low three masks of object bytes +0x0C and +0x0D.
+ * Advance active groups through func_801022BC; clear eight entries when a group turns off.
+ * The groups retain their table and offset names because their purpose is unknown. */
 void func_80101E74(StgRec *rec, s32 *tab) { /* the table's type; the bytes are read through byte views */
-    u8 *arg0 = (u8 *)rec;
-    u8 *arg1 = (u8 *)tab;
+    u8 *record_bytes = (u8 *)rec;
+    u8 *group_bytes = (u8 *)tab;
     u8 i; /* matching: byte-sized i, j and n, like func_801021F4; asm: `andi v0,s2,0xff` narrows the counter (s2) that an addiu steps */
     u8 j; /* asm: `andi v0,s2,0xff` narrows the counter (s2) that an addiu steps */
     u8 n;
@@ -46,39 +49,39 @@ void func_80101E74(StgRec *rec, s32 *tab) { /* the table's type; the bytes are r
 
     on = 0;
     for (i = 0; i < 6; i++) {
-        arg1[0] = (i < 3) ? 1 : 2; /* PS1-layout */
+        group_bytes[0] = (i < 3) ? 1 : 2; /* PS1-layout */
         switch (i) {
         case 0:
-            on = arg0[0xC] & 1; /* PS1-layout */
+            on = record_bytes[0xC] & 1; /* PS1-layout */
             break;
         case 1:
-            on = (arg0[0xC] >> 1) & 1; /* PS1-layout */
+            on = (record_bytes[0xC] >> 1) & 1; /* PS1-layout */
             break;
         case 2:
-            on = (arg0[0xC] >> 2) & 1; /* PS1-layout */
+            on = (record_bytes[0xC] >> 2) & 1; /* PS1-layout */
             break;
         case 3:
-            on = arg0[0xD] & 1; /* PS1-layout */
+            on = record_bytes[0xD] & 1; /* PS1-layout */
             break;
         case 4:
-            on = (arg0[0xD] >> 1) & 1; /* PS1-layout */
+            on = (record_bytes[0xD] >> 1) & 1; /* PS1-layout */
             break;
         case 5:
-            on = (arg0[0xD] >> 2) & 1; /* PS1-layout */
+            on = (record_bytes[0xD] >> 2) & 1; /* PS1-layout */
             break;
         }
         if (on) {
-            n = (arg1 + i)[4] >> 3; /* PS1-layout */
+            n = (group_bytes + i)[4] >> 3; /* PS1-layout */
             for (j = 0; j < n; j++) {
-                func_801022BC(arg1, i, j);
+                func_801022BC(group_bytes, i, j);
             }
-            if ((arg1 + i)[4] < 0x40) { /* PS1-layout */
-                (arg1 + i)[4]++;
+            if ((group_bytes + i)[4] < 0x40) { /* PS1-layout */
+                (group_bytes + i)[4]++;
             }
-        } else if ((arg1 + i)[4] >= 8) { /* PS1-layout */
-            (arg1 + i)[4] = 7;
+        } else if ((group_bytes + i)[4] >= 8) { /* PS1-layout */
+            (group_bytes + i)[4] = 7;
             for (j = 0; j < 8; j++) {
-                e = arg1 + (((u32)i << 7) + 0x14) + ((u32)j << 4); /* PS1-layout */
+                e = group_bytes + (((u32)i << 7) + 0x14) + ((u32)j << 4); /* PS1-layout */
                 e[4] = 0; /* PS1-layout */
                 e[5] = 0; /* PS1-layout */
                 *(u16 *)(e + 6) = 0; /* PS1-layout */
@@ -87,7 +90,10 @@ void func_80101E74(StgRec *rec, s32 *tab) { /* the table's type; the bytes are r
     }
 }
 
-void func_80102038(StgRec *arg0, s32 *arg1) { /* the table's type; the bytes are read through byte views */
+/* Update the sub-record groups selected by masks of object byte +0x0C.
+ * Advance active groups through func_801022BC; clear eight entries when a group turns off.
+ * The group count is sub-record byte +3; the group purpose is unknown. */
+void func_80102038(StgRec *obj, s32 *sub_words) { /* the table's type; the bytes are read through byte views */
     u8 i; /* matching: byte-sized i, j and n, like func_801021F4; asm: `andi v1,s2,0xff` narrows the counter (s2) that an addiu steps */
     u8 j; /* asm: `andi v1,s2,0xff` narrows the counter (s2) that an addiu steps */
     u8 n;
@@ -95,39 +101,39 @@ void func_80102038(StgRec *arg0, s32 *arg1) { /* the table's type; the bytes are
     u8 *e;
 
     on = 0;
-    for (i = 0; i < ((u8 *)arg1)[3]; i++) { /* PS1-layout */
+    for (i = 0; i < ((u8 *)sub_words)[3]; i++) { /* PS1-layout */
         switch (i) {
         case 0:
-            on = ((u8 *)arg0)[0xC] & 1; /* PS1-layout */
+            on = ((u8 *)obj)[0xC] & 1; /* PS1-layout */
             break;
         case 1:
-            on = (((u8 *)arg0)[0xC] >> 1) & 1; /* PS1-layout */
+            on = (((u8 *)obj)[0xC] >> 1) & 1; /* PS1-layout */
             break;
         case 2:
-            on = (((u8 *)arg0)[0xC] >> 2) & 1; /* PS1-layout */
+            on = (((u8 *)obj)[0xC] >> 2) & 1; /* PS1-layout */
             break;
         case 3:
-            on = (((u8 *)arg0)[0xC] >> 3) & 1; /* PS1-layout */
+            on = (((u8 *)obj)[0xC] >> 3) & 1; /* PS1-layout */
             break;
         case 4:
-            on = (((u8 *)arg0)[0xC] >> 4) & 1; /* PS1-layout */
+            on = (((u8 *)obj)[0xC] >> 4) & 1; /* PS1-layout */
             break;
         case 5:
-            on = (((u8 *)arg0)[0xC] >> 5) & 1; /* PS1-layout */
+            on = (((u8 *)obj)[0xC] >> 5) & 1; /* PS1-layout */
             break;
         }
         if (on) {
-            n = (((u8 *)arg1) + i)[4] >> 3; /* PS1-layout */
+            n = (((u8 *)sub_words) + i)[4] >> 3; /* PS1-layout */
             for (j = 0; j < n; j++) {
-                func_801022BC(((u8 *)arg1), i, j);
+                func_801022BC(((u8 *)sub_words), i, j);
             }
-            if ((((u8 *)arg1) + i)[4] < 0x40) { /* PS1-layout */
-                (((u8 *)arg1) + i)[4]++;
+            if ((((u8 *)sub_words) + i)[4] < 0x40) { /* PS1-layout */
+                (((u8 *)sub_words) + i)[4]++;
             }
-        } else if ((((u8 *)arg1) + i)[4] >= 8) { /* PS1-layout */
-            (((u8 *)arg1) + i)[4] = 7;
+        } else if ((((u8 *)sub_words) + i)[4] >= 8) { /* PS1-layout */
+            (((u8 *)sub_words) + i)[4] = 7;
             for (j = 0; j < 8; j++) {
-                e = ((u8 *)arg1) + (((u32)i << 7) + 0x14) + ((u32)j << 4); /* PS1-layout */
+                e = ((u8 *)sub_words) + (((u32)i << 7) + 0x14) + ((u32)j << 4); /* PS1-layout */
                 e[4] = 0; /* PS1-layout */
                 e[5] = 0; /* PS1-layout */
                 *(u16 *)(e + 6) = 0; /* PS1-layout */
@@ -136,21 +142,23 @@ void func_80102038(StgRec *arg0, s32 *arg1) { /* the table's type; the bytes are
     }
 }
 
-void func_801021F4(StgRec *arg0, s32 *arg1) { /* the table's type; the bytes are read through byte views */
+/* Advance all six sub-record groups through func_801022BC, saturating their
+ * counters at 0x40, then increment table word 3. The group purpose is unknown. */
+void func_801021F4(StgRec *unused_0, s32 *sub_words) { /* the table's type; the bytes are read through byte views */
     u8 i; /* matching: byte-sized i, j and n (widening i/j changes 39 listing lines and the size, widening n five); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
     u8 j; /* asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
     u8 n;
 
     for (i = 0; i < 6; i++) {
-        n = ((u8 *)arg1 + i)[4] >> 3; /* PS1-layout */
+        n = ((u8 *)sub_words + i)[4] >> 3; /* PS1-layout */
         for (j = 0; j < n; j++) {
-            func_801022BC((u8 *)arg1, i, j);
+            func_801022BC((u8 *)sub_words, i, j);
         }
-        if (((u8 *)arg1 + i)[4] < 0x40) { /* PS1-layout */
-            ((u8 *)arg1 + i)[4]++;
+        if (((u8 *)sub_words + i)[4] < 0x40) { /* PS1-layout */
+            ((u8 *)sub_words + i)[4]++;
         }
     }
-    arg1[3]++;
+    sub_words[3]++;
 }
 
 typedef void StgTextFnA(u8 *, u8 *);
@@ -158,161 +166,167 @@ typedef void StgTextFnB(u8 *, s32);
 extern u32 D_8011AF24[];
 extern u32 D_8011AF38[];
 
-/* Calls D_8011AF24[arg0 byte 0](arg0, entry), entry = arg0 + 0x14 + (arg1 & 0xFF) * 0x80 + (arg2 & 0xFF) * 0x10. If arg0 byte 1 has the mask (1 << (arg1 & 0xFF)) set, also calls D_8011AF38[arg0 byte +0xB](entry, word at arg0 + 0x10). */
-void func_801022BC(u8 *arg0, s32 arg1, s32 arg2) {
-    s32 temp_s0;
-    u8 *temp_s2;
+/* Calls D_8011AF24[groups_bytes byte 0](groups_bytes, entry), entry = groups_bytes + 0x14 + (group_index & 0xFF) * 0x80 + (entry_index & 0xFF) * 0x10. If groups_bytes byte 1 has the mask (1 << (group_index & 0xFF)) set, also calls D_8011AF38[groups_bytes byte +0xB](entry, word at groups_bytes + 0x10). */
+void func_801022BC(u8 *groups_bytes, s32 group_index, s32 entry_index) {
+    s32 group;
+    u8 *entry;
 
-    temp_s0 = arg1 & 0xFF;
-    temp_s2 = arg0 + (((u32)temp_s0 << 7) + 0x14) + ((arg2 & 0xFF) << 4); /* PS1-layout */
-    PS1_FN(StgTextFnA, D_8011AF24[*(s8 *)arg0])(arg0, temp_s2);
-    if ((arg0[1] >> temp_s0) & 1) {
-        PS1_FN(StgTextFnB, D_8011AF38[*(s8 *)(arg0 + 0xB)])(temp_s2, *(s32 *)(arg0 + 0x10)); /* PS1-layout */
+    /* NEEDED (formlint plain variants): mask & 0xFF removed: 1 differing lines.
+     */
+    group = group_index & 0xFF;
+    entry = groups_bytes + (((u32)group << 7) + 0x14) + ((entry_index & 0xFF) << 4); /* PS1-layout */
+    PS1_FN(StgTextFnA, D_8011AF24[*(s8 *)groups_bytes])(groups_bytes, entry);
+    if ((groups_bytes[1] >> group) & 1) { /* PS1-layout: fields of the enclosing record */
+        /* PS1-layout: views of the enclosing records at 0x10 / 0xB */
+        PS1_FN(StgTextFnB, D_8011AF38[*(s8 *)(groups_bytes + 0xB)])(entry, *(s32 *)(groups_bytes + 0x10)); /* PS1-layout */ /* PS1-layout: fields of the enclosing record */
     }
 }
 
-/* Spark update (arg1 = spark entry, one rand() per call). Phase 0: phase++, life = 0x40 - (r & 7), f8 = 0x40 - 0..7, step = 0, fA, fC, fE = source pos x, y, z, with x and z each lowered by 0..0x1F.
+/* Spark update (spark_bytes = spark entry, one rand() per call). Phase 0: phase++, life = 0x40 - (r & 7), f8 = 0x40 - 0..7, step = 0, fA, fC, fE = source pos x, y, z, with x and z each lowered by 0..0x1F.
  * Otherwise: step += 2, life--, f8 += 2, fC -= 8 + (r & 7), fE += 0x10 + 0..7; life 0 sets phase back to 0. */
-void func_80102368(u8 *arg0, u8 *arg1) {
+void func_80102368(u8 *unused_0, u8 *spark_bytes) {
     s32 r;
     s32 t;
 
     r = rand();
-    if (((StgSpark *)arg1)->phase == 0) {
-        ((StgSpark *)arg1)->phase++;
+    if (((StgSpark *)spark_bytes)->phase == 0) {
+        ((StgSpark *)spark_bytes)->phase++;
         t = (s32)((u32)r << 0x10);
-        ((StgSpark *)arg1)->life = 0x40 - (r & 7);
-        ((StgSpark *)arg1)->f8 = 0x40 - ((t >> 0x12) & 7);
-        ((StgSpark *)arg1)->step = 0;
-        ((StgSpark *)arg1)->fA = PS1_P(StgPos, ((StgSpark *)arg1)->src)->x - ((t >> 0x14) & 0x1F);
-        ((StgSpark *)arg1)->fC = PS1_P(StgPos, ((StgSpark *)arg1)->src)->y;
-        ((StgSpark *)arg1)->fE = PS1_P(StgPos, ((StgSpark *)arg1)->src)->z - ((t >> 0x16) & 0x1F);
+        ((StgSpark *)spark_bytes)->life = 0x40 - (r & 7);
+        ((StgSpark *)spark_bytes)->f8 = 0x40 - ((t >> 0x12) & 7);
+        ((StgSpark *)spark_bytes)->step = 0;
+        ((StgSpark *)spark_bytes)->fA = PS1_P(StgPos, ((StgSpark *)spark_bytes)->src)->x - ((t >> 0x14) & 0x1F);
+        ((StgSpark *)spark_bytes)->fC = PS1_P(StgPos, ((StgSpark *)spark_bytes)->src)->y;
+        ((StgSpark *)spark_bytes)->fE = PS1_P(StgPos, ((StgSpark *)spark_bytes)->src)->z - ((t >> 0x16) & 0x1F);
         return;
     }
-    ((StgSpark *)arg1)->step += 2;
-    ((StgSpark *)arg1)->life--;
-    ((StgSpark *)arg1)->f8 += 2;
-    ((StgSpark *)arg1)->fC = ((StgSpark *)arg1)->fC - (8 + (r & 7));
-    ((StgSpark *)arg1)->fE = ((StgSpark *)arg1)->fE + 0x10 + (((u32)r >> 2) & 7);
-    if (((StgSpark *)arg1)->life == 0) {
-        ((StgSpark *)arg1)->phase = 0;
+    ((StgSpark *)spark_bytes)->step += 2;
+    ((StgSpark *)spark_bytes)->life--;
+    ((StgSpark *)spark_bytes)->f8 += 2;
+    ((StgSpark *)spark_bytes)->fC = ((StgSpark *)spark_bytes)->fC - (8 + (r & 7));
+    ((StgSpark *)spark_bytes)->fE = ((StgSpark *)spark_bytes)->fE + 0x10 + (((u32)r >> 2) & 7);
+    if (((StgSpark *)spark_bytes)->life == 0) {
+        ((StgSpark *)spark_bytes)->phase = 0;
     }
 }
 
-/* Spark update (arg1 = spark entry, one rand() per call). Phase 0: phase++, life = 0x40 - (r & 7), f8 = 0xC4 - 0..7, step = 0, fA, fC, fE = source pos x, y, z, with x and z each lowered by 0..0x3F.
+/* Spark update (spark_bytes = spark entry, one rand() per call). Phase 0: phase++, life = 0x40 - (r & 7), f8 = 0xC4 - 0..7, step = 0, fA, fC, fE = source pos x, y, z, with x and z each lowered by 0..0x3F.
  * Otherwise: step++, life--, f8 += 3, fA -= 0xC + (r & 7), fC -= 0xC + 0..7, fE += 0x10 + 0..7; life 0 sets phase back to 0. */
-void func_80102470(u8 *arg0, u8 *arg1) {
+void func_80102470(u8 *unused_0, u8 *spark_bytes) {
     s32 r;
 
     r = rand();
-    if (((StgSpark *)arg1)->phase == 0) {
-        ((StgSpark *)arg1)->phase++;
-        ((StgSpark *)arg1)->life = 0x40 - (r & 7);
-        ((StgSpark *)arg1)->f8 = 0xC4 - (((s16)r >> 1) & 7);
-        ((StgSpark *)arg1)->step = 0;
-        ((StgSpark *)arg1)->fA = PS1_P(StgPos, ((StgSpark *)arg1)->src)->x - (((s16)r >> 2) & 0x3F);
-        ((StgSpark *)arg1)->fC = PS1_P(StgPos, ((StgSpark *)arg1)->src)->y;
-        ((StgSpark *)arg1)->fE = PS1_P(StgPos, ((StgSpark *)arg1)->src)->z - (((s16)r >> 4) & 0x3F);
+    if (((StgSpark *)spark_bytes)->phase == 0) {
+        ((StgSpark *)spark_bytes)->phase++;
+        ((StgSpark *)spark_bytes)->life = 0x40 - (r & 7);
+        ((StgSpark *)spark_bytes)->f8 = 0xC4 - (((s16)r >> 1) & 7);
+        ((StgSpark *)spark_bytes)->step = 0;
+        ((StgSpark *)spark_bytes)->fA = PS1_P(StgPos, ((StgSpark *)spark_bytes)->src)->x - (((s16)r >> 2) & 0x3F);
+        ((StgSpark *)spark_bytes)->fC = PS1_P(StgPos, ((StgSpark *)spark_bytes)->src)->y;
+        ((StgSpark *)spark_bytes)->fE = PS1_P(StgPos, ((StgSpark *)spark_bytes)->src)->z - (((s16)r >> 4) & 0x3F);
         return;
     }
-    ((StgSpark *)arg1)->step += 1;
-    ((StgSpark *)arg1)->life -= 1;
-    ((StgSpark *)arg1)->life = ((StgSpark *)arg1)->life; /* the original reloads and stores life again here; without this the lhu/lbu of life and step swap order */
-    ((StgSpark *)arg1)->f8 += 3;
-    ((StgSpark *)arg1)->fA -= 0xC + (r & 7);
-    ((StgSpark *)arg1)->fC -= 0xC + (((s16)r >> 2) & 7);
-    ((StgSpark *)arg1)->fE += 0x10 + (((s16)r >> 4) & 7);
-    if (((StgSpark *)arg1)->life == 0) {
-        ((StgSpark *)arg1)->phase = 0;
+    ((StgSpark *)spark_bytes)->step += 1;
+    ((StgSpark *)spark_bytes)->life -= 1;
+    ((StgSpark *)spark_bytes)->life = ((StgSpark *)spark_bytes)->life; /* the original reloads and stores life again here; without this the lhu/lbu of life and step swap order */
+    ((StgSpark *)spark_bytes)->f8 += 3;
+    ((StgSpark *)spark_bytes)->fA -= 0xC + (r & 7);
+    ((StgSpark *)spark_bytes)->fC -= 0xC + (((s16)r >> 2) & 7);
+    ((StgSpark *)spark_bytes)->fE += 0x10 + (((s16)r >> 4) & 7);
+    if (((StgSpark *)spark_bytes)->life == 0) {
+        ((StgSpark *)spark_bytes)->phase = 0;
     }
 }
 
 /* The step of a spark of the scatter effect (sibling of func_80102368 and func_801064E4; the first parameter, the owner, is not used). Phase 0 starts it: life 0x40 - (rand & 7),
  * size 0xC4 minus a random 0..7, and a position near its source (x + 0..0x3F, y, z - 0..0x3F, from the bits of rand); later calls count the step byte up, the life down, grow
  * the size by 3 and drift the position (x + 0xC.., y - 0xC.., z + 0x10..) until the life reaches 0, which sets the phase back to 0. */
-void func_80102598(u8 *arg0, u8 *arg1) {
+void func_80102598(u8 *unused_0, u8 *spark_bytes) {
     s32 r;
     s16 life; /* the decremented life is held across the step increment, as in the original; an s32 local changes 1 line */
 
     r = rand();
-    if (((StgSpark *)arg1)->phase == 0) {
-        ((StgSpark *)arg1)->phase++;
-        ((StgSpark *)arg1)->life = 0x40 - (r & 7);
-        ((StgSpark *)arg1)->f8 = 0xC4 - (((s16)r >> 2) & 7);
-        ((StgSpark *)arg1)->step = 0;
-        ((StgSpark *)arg1)->fA = PS1_P(StgPos, ((StgSpark *)arg1)->src)->x + (((s16)r >> 4) & 0x3F);
-        ((StgSpark *)arg1)->fC = PS1_P(StgPos, ((StgSpark *)arg1)->src)->y;
-        ((StgSpark *)arg1)->fE = PS1_P(StgPos, ((StgSpark *)arg1)->src)->z - (((s16)r >> 6) & 0x3F);
+    if (((StgSpark *)spark_bytes)->phase == 0) {
+        ((StgSpark *)spark_bytes)->phase++;
+        ((StgSpark *)spark_bytes)->life = 0x40 - (r & 7);
+        ((StgSpark *)spark_bytes)->f8 = 0xC4 - (((s16)r >> 2) & 7);
+        ((StgSpark *)spark_bytes)->step = 0;
+        ((StgSpark *)spark_bytes)->fA = PS1_P(StgPos, ((StgSpark *)spark_bytes)->src)->x + (((s16)r >> 4) & 0x3F);
+        ((StgSpark *)spark_bytes)->fC = PS1_P(StgPos, ((StgSpark *)spark_bytes)->src)->y;
+        ((StgSpark *)spark_bytes)->fE = PS1_P(StgPos, ((StgSpark *)spark_bytes)->src)->z - (((s16)r >> 6) & 0x3F);
         return;
     }
-    ((StgSpark *)arg1)->step += 1;
-    life = ((StgSpark *)arg1)->life;
+    ((StgSpark *)spark_bytes)->step += 1;
+    life = ((StgSpark *)spark_bytes)->life;
     life -= 1;
-    ((StgSpark *)arg1)->life = life;
-    ((StgSpark *)arg1)->f8 += 3;
-    ((StgSpark *)arg1)->fA += 0xC + (r & 7);
-    ((StgSpark *)arg1)->fC -= 0xC + (((s16)r >> 2) & 7);
-    ((StgSpark *)arg1)->fE += 0x10 + (((s16)r >> 4) & 7);
-    if (((StgSpark *)arg1)->life == 0) {
-        ((StgSpark *)arg1)->phase = 0;
+    ((StgSpark *)spark_bytes)->life = life;
+    ((StgSpark *)spark_bytes)->f8 += 3;
+    ((StgSpark *)spark_bytes)->fA += 0xC + (r & 7);
+    ((StgSpark *)spark_bytes)->fC -= 0xC + (((s16)r >> 2) & 7);
+    ((StgSpark *)spark_bytes)->fE += 0x10 + (((s16)r >> 4) & 7);
+    if (((StgSpark *)spark_bytes)->life == 0) {
+        ((StgSpark *)spark_bytes)->phase = 0;
     }
 }
 
-/* Spark update (arg1 = spark entry, one rand() per call); the same phase 0 as func_80102368 (life = 0x40 - (r & 7), f8 = 0x40 - 0..7, x and z lowered by 0..0x1F).
+/* Spark update (spark_bytes = spark entry, one rand() per call); the same phase 0 as func_80102368 (life = 0x40 - (r & 7), f8 = 0x40 - 0..7, x and z lowered by 0..0x1F).
  * Otherwise: step += 2, life--, f8 += 2, fC -= 8 + (r & 7), fE unchanged; life 0 sets phase back to 0. */
-void func_801026C0(u8 *arg0, u8 *arg1) {
+void func_801026C0(u8 *unused_0, u8 *spark_bytes) {
     /* codegen: the spark pointer is re-formed at each access and the decrement goes through a u16 local, which keeps it in the parameter register */
     u32 r;
     s32 r16;
 
     r = rand();
-    if (((StgSpark *)arg1)->phase == 0) {
-        ((StgSpark *)arg1)->phase = ((StgSpark *)arg1)->phase + 1;
-        ((StgSpark *)arg1)->life = 0x40 - (r & 7);
+    if (((StgSpark *)spark_bytes)->phase == 0) {
+        ((StgSpark *)spark_bytes)->phase = ((StgSpark *)spark_bytes)->phase + 1;
+        ((StgSpark *)spark_bytes)->life = 0x40 - (r & 7);
         r16 = r << 16;
-        ((StgSpark *)arg1)->f8 = 0x40 - ((r16 >> 18) & 7);
-        ((StgSpark *)arg1)->step = 0;
-        ((StgSpark *)arg1)->fA = PS1_P(StgPos, ((StgSpark *)arg1)->src)->x - ((r16 >> 20) & 0x1F);
-        ((StgSpark *)arg1)->fC = PS1_P(StgPos, ((StgSpark *)arg1)->src)->y;
-        ((StgSpark *)arg1)->fE = PS1_P(StgPos, ((StgSpark *)arg1)->src)->z - ((r16 >> 22) & 0x1F);
+        ((StgSpark *)spark_bytes)->f8 = 0x40 - ((r16 >> 18) & 7);
+        ((StgSpark *)spark_bytes)->step = 0;
+        ((StgSpark *)spark_bytes)->fA = PS1_P(StgPos, ((StgSpark *)spark_bytes)->src)->x - ((r16 >> 20) & 0x1F);
+        ((StgSpark *)spark_bytes)->fC = PS1_P(StgPos, ((StgSpark *)spark_bytes)->src)->y;
+        ((StgSpark *)spark_bytes)->fE = PS1_P(StgPos, ((StgSpark *)spark_bytes)->src)->z - ((r16 >> 22) & 0x1F);
         return;
     }
-    ((StgSpark *)arg1)->step = ((StgSpark *)arg1)->step + 2;
-    ((StgSpark *)arg1)->life = ((StgSpark *)arg1)->life - 1;
-    ((StgSpark *)arg1)->f8 = ((StgSpark *)arg1)->f8 + 2;
-    ((StgSpark *)arg1)->fC = (((StgSpark *)arg1)->fC - 8) - (r & 7);
-    if (((StgSpark *)arg1)->life == 0) {
-        ((StgSpark *)arg1)->phase = 0;
+    ((StgSpark *)spark_bytes)->step = ((StgSpark *)spark_bytes)->step + 2;
+    ((StgSpark *)spark_bytes)->life = ((StgSpark *)spark_bytes)->life - 1;
+    ((StgSpark *)spark_bytes)->f8 = ((StgSpark *)spark_bytes)->f8 + 2;
+    ((StgSpark *)spark_bytes)->fC = (((StgSpark *)spark_bytes)->fC - 8) - (r & 7);
+    if (((StgSpark *)spark_bytes)->life == 0) {
+        ((StgSpark *)spark_bytes)->phase = 0;
     }
 }
 
-/* Spark update (arg1 = spark entry, one rand() per call). Phase 0: phase++, life = 0x40 - (r & 3), f8 = 7 - 0..1, step = 0, fA, fC, fE = source pos x, y, z, each lowered by 0..3.
- * Phase 1: step++, life--, fC--; when life reaches 0, phase = 2 if the word at arg0 + 0xC is >= 0x12D, else 0. */
+/* Spark update (spark = spark entry, one rand() per call). Phase 0: phase++, life = 0x40 - (r & 3), f8 = 7 - 0..1, step = 0, fA, fC, fE = source pos x, y, z, each lowered by 0..3.
+ * Phase 1: step++, life--, fC--; when life reaches 0, phase = 2 if the word at obj + 0xC is >= 0x12D, else 0. */
 void func_801027B0(u8 *a, u8 *h) {
-    StgRec *arg0 = (StgRec *)a;
-    StgSpark *arg1 = (StgSpark *)h;
+    StgRec *obj = (StgRec *)a;
+    StgSpark *spark = (StgSpark *)h;
     s32 r;
     s32 t;
 
     r = rand();
-    if (arg1->phase == 0) {
-        arg1->phase++;
-        arg1->life = 0x40 - (r & 3);
+    if (spark->phase == 0) {
+        spark->phase++;
+        spark->life = 0x40 - (r & 3);
         t = (s32)((u32)r << 0x10);
-        arg1->f8 = 7 - ((t >> 0x12) & 1);
-        arg1->step = 0;
-        arg1->fA = PS1_P(StgPos, arg1->src)->x - ((t >> 0x14) & 3);
-        arg1->fC = PS1_P(StgPos, arg1->src)->y - ((t >> 0x16) & 3);
-        arg1->fE = PS1_P(StgPos, arg1->src)->z - ((t >> 0x18) & 3);
-    } else if (arg1->phase == 1) {
-        arg1->step++;
-        arg1->life = arg1->life - 1; /* written out: `life--` keeps the value in a register instead of reloading it for the test */
-        arg1->fC = arg1->fC - 1;
-        if (arg1->life == 0) {
-            if (*(s32 *)((u8 *)arg0 + 0xC) /* PS1-layout */ >= 0x12D) {
-                arg1->phase = 2;
+        spark->f8 = 7 - ((t >> 0x12) & 1);
+        spark->step = 0;
+        /* NEEDED (formlint plain variants): reread spark->src x3 cached in a new local of the
+         * field's own type: 13 differing lines, size 288 -> 280 B.
+         */
+        spark->fA = PS1_P(StgPos, spark->src)->x - ((t >> 0x14) & 3);
+        spark->fC = PS1_P(StgPos, spark->src)->y - ((t >> 0x16) & 3);
+        spark->fE = PS1_P(StgPos, spark->src)->z - ((t >> 0x18) & 3);
+    } else if (spark->phase == 1) {
+        spark->step++;
+        spark->life = spark->life - 1; /* written out: `life--` keeps the value in a register instead of reloading it for the test */
+        spark->fC = spark->fC - 1;
+        if (spark->life == 0) {
+            if (*(s32 *)((u8 *)obj + 0xC) /* PS1-layout */ >= 0x12D) {
+                spark->phase = 2;
             } else {
-                arg1->phase = 0;
+                spark->phase = 0;
             }
         }
     }
@@ -346,8 +360,8 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101E74", func_801028D0);
 
 extern u8 D_8011AF44[];
 
-/* Fills a packet from func_8002D464(): word 1 = arg1 - step * 0x10101, 2 = fA | fC << 16, 3 = id | 0x3D480000, 4 = fE, 5 = (id + 0x1F) | 0x4E0000, 6 = f8, 7 = id | 0x1F00, 8 = 8, 9 = (id + 0x1F) | 0x1F00; id = D_8011AF44[life >> 2]. */
-void func_80102974(u8 *h, s32 arg1) {
+/* Fills a packet from func_8002D464(): word 1 = color - step * 0x10101, 2 = fA | fC << 16, 3 = id | 0x3D480000, 4 = fE, 5 = (id + 0x1F) | 0x4E0000, 6 = f8, 7 = id | 0x1F00, 8 = 8, 9 = (id + 0x1F) | 0x1F00; id = D_8011AF44[life >> 2]. */
+void func_80102974(u8 *h, s32 color) {
     StgSpark *p = (StgSpark *)h; /* the table passes the spark entry */
     u32 id;
     u32 e;
@@ -356,7 +370,7 @@ void func_80102974(u8 *h, s32 arg1) {
 
     id = D_8011AF44[p->life >> 2];
     packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    packet[1] = arg1 - p->step * 0x10101;
+    packet[1] = color - p->step * 0x10101;
     packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
     e = p->fE;
     packet[3] = id | 0x3D480000;
@@ -364,13 +378,15 @@ void func_80102974(u8 *h, s32 arg1) {
     packet[7] = id | 0x1F00;
     packet[9] = (id + 0x1F) | 0x1F00;
     packet[4] = e;
+    /* NEEDED (formlint plain variants): cast (u16) removed: 1 differing lines.
+     */
     w = (u16)p->f8;
     packet[8] = 8;
     packet[6] = w;
 }
 
 /* As func_80102974 (word 5 = (id + 0x1F) | 0x2E0000), but only while phase < 2. */
-void func_80102A44(u8 *h, s32 arg1) {
+void func_80102A44(u8 *h, s32 color) {
     StgSpark *p = (StgSpark *)h; /* the table passes the spark entry */
     u32 id;
     u32 e;
@@ -380,7 +396,7 @@ void func_80102A44(u8 *h, s32 arg1) {
     if (p->phase < 2) {
         id = D_8011AF44[p->life >> 2];
         packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-        packet[1] = arg1 - p->step * 0x10101;
+        packet[1] = color - p->step * 0x10101;
         packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
         e = p->fE;
         packet[3] = id | 0x3D480000;
@@ -404,72 +420,75 @@ extern u8 D_800C4C48[];
  * 5: f03 = 0, func_8002F9C4(rec, rec + 3), f158/f15C/f15E as in 0, f78 = 0, fAC = 0, fAD = 0xFF, f08++, then falls into 6: f58 -= 0xAB.
  * Finally if fAC != fAD, func_80032304(rec, fAC, 0), else func_80032538(rec); then func_800334C4(rec). */
 void func_80102B28(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *obj = (StgRec *)h;
     u8 *sc;
+    /* NEEDED (formlint plain variants): local a: u8 -> u32: 1 differing lines. local a: u8 -> s32:
+     * 1 differing lines.
+     */
     u8 a;
 
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     sc = D_800C4C48;
-    arg0->fAD = arg0->fAC;
-    switch (arg0->f08) {
+    obj->fAD = obj->fAC;
+    switch (obj->f08) {
     case 0:
-        arg0->f03 = 1;
-        arg0->f00 |= 2;
-        func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout */
-        arg0->f158 = 0x02000200;
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E, then f15E is stored on top; both stores stay for the match, one final word store changes the code */
-        arg0->f15E = 0x4210;
-        arg0->fAD = 0xFF;
-        arg0->f78 = 0;
-        arg0->fAC = 0;
-        arg0->f58 = -0x13F;
-        arg0->f08 += 1;
+        obj->f03 = 1;
+        obj->f00 |= 2;
+        func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout */
+        obj->f158 = 0x02000200;
+        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E, then f15E is stored on top; both stores stay for the match, one final word store changes the code */
+        obj->f15E = 0x4210;
+        obj->fAD = 0xFF;
+        obj->f78 = 0;
+        obj->fAC = 0;
+        obj->f58 = -0x13F;
+        obj->f08 += 1;
         break;
     case 1:
         if (sc[7] == 1) { /* PS1-layout: scene byte +7 */
-            arg0->f08 += 1;
+            obj->f08 += 1;
         }
         break;
     case 2:
-        arg0->f58 += 0x3F;
+        obj->f58 += 0x3F;
         if (sc[7] == 2) { /* PS1-layout: scene byte +7 */
-            arg0->f08 += 1;
+            obj->f08 += 1;
         }
         break;
     case 3:
-        arg0->f58 = 0x1F4;
+        obj->f58 = 0x1F4;
         if (sc[7] == 3) { /* PS1-layout: scene byte +7 */
-            arg0->f08 += 1;
+            obj->f08 += 1;
         }
         break;
     case 4:
-        arg0->f58 -= 0xAB;
+        obj->f58 -= 0xAB;
         if (sc[7] == 4) { /* PS1-layout: scene byte +7 */
-            arg0->f08 += 1;
+            obj->f08 += 1;
         }
         break;
     case 5:
-        arg0->f03 = 0;
-        func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout */
-        arg0->f158 = 0x02000200;
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E, then f15E is stored on top; both stores stay for the match, one final word store changes the code */
-        arg0->f15E = 0x4210;
-        arg0->f78 = 0;
-        arg0->fAC = 0;
-        arg0->fAD = 0xFF;
-        arg0->f08 += 1;
+        obj->f03 = 0;
+        func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout */
+        obj->f158 = 0x02000200;
+        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E, then f15E is stored on top; both stores stay for the match, one final word store changes the code */
+        obj->f15E = 0x4210;
+        obj->f78 = 0;
+        obj->fAC = 0;
+        obj->fAD = 0xFF;
+        obj->f08 += 1;
     /* fall through */
     case 6:
-        arg0->f58 -= 0xAB;
+        obj->f58 -= 0xAB;
         break;
     }
-    a = arg0->fAC;
-    if (a != arg0->fAD) {
-        func_80032304((u8 *)arg0, a, 0);
+    a = obj->fAC;
+    if (a != obj->fAD) {
+        func_80032304((u8 *)obj, a, 0);
     } else {
-        func_80032538(arg0);
+        func_80032538(obj);
     }
-    func_800334C4((u8 *)arg0);
+    func_800334C4((u8 *)obj);
 }

@@ -84,7 +84,7 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st17 func_801028D0` | 0 | 0 | FUNCTIONAL unchanged | 164 / 164 | Foreign family: st0a, st0b, st0d; Recorded exclusion: early pointer/store order (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st17 func_80106848` | 0 | 0 | FUNCTIONAL unchanged | 164 / 164 | Foreign family: st0a, st0b, st0d; Recorded exclusion: early pointer/store order (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st17 func_8010787C` | 0 | 0 | FUNCTIONAL unchanged | 116 / 116 | Foreign family: st0b (includes conservative unverified candidate); Recorded exclusion: early pointer (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
-| `st17 func_8010A7E4` | 2 | 2 | FUNCTIONAL unchanged | 160 / 160 | Recorded exclusion: parked mask constant (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
+| `st17 St17_apply_first_hit` | 2 | 2 | FUNCTIONAL unchanged | 160 / 160 | Recorded exclusion: parked mask constant (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st17 func_8010A884` | 20 | 20 | FUNCTIONAL unchanged | 328 / 328 | Recorded exclusion: Two held table addresses banned by D7; hard-m7-farmhits24 |
 | `st17 func_8010B68C` | 10 | 10 | FUNCTIONAL unchanged | 280 / 280 | Recorded exclusion: target omits real sixth argument (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st17 func_8010B7A4` | 0 | 0 | FUNCTIONAL unchanged | 452 / 452 | Recorded exclusion: cancelling increments (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
@@ -105,7 +105,7 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st19 func_80101B4C` | 0 | 0 | FUNCTIONAL unchanged | 364 / 364 | Foreign family: st03, st04, st05, st08, st0a, st0b, st0c, st0d, st0f, st10, st11, st12, st13, st1a, st1b, st1c |
 | `st19 func_80104124` | 140 | 140 | FUNCTIONAL unchanged | 888 / 912 | Eligible; earlier attempts must be read before a new probe |
 | `st19 func_801046A0` | 16 | 16 | FUNCTIONAL unchanged | 692 / 692 | Recorded exclusion: field-interior view/store order (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
-| `st19 func_8010601C` | 28 | 28 | FUNCTIONAL unchanged | 544 / 540 | Eligible; Bounded side switch worsens to 33; player address hoisting and helper registers differ |
+| `st19 St19_fire_muzzle` | 28 | 28 | FUNCTIONAL unchanged | 544 / 540 | Eligible; Bounded side switch worsens to 33; player address hoisting and helper registers differ |
 | `st19 func_80106238` | 26 | 26 | FUNCTIONAL unchanged | 612 / 616 | Eligible; Sector switch worsens to 57; selector/call registers and branches differ |
 | `st19 func_8010720C` | 31 | 31 | FUNCTIONAL unchanged | 412 / 440 | Recorded exclusion: Early single-use +0x2E8/+0x360 addresses; hard-m7-stageasm4/22 |
 | `st19 func_80109A38` | 31 | 31 | FUNCTIONAL unchanged | 224 / 224 | Foreign family: st0b, st10 |
@@ -165,7 +165,7 @@ Returned files are local build artifacts under `build/us/stageasm47/farm-<seed-t
 - `st00 func_801129D4`: 8 lines, 224 / 224 B.
 - `st0e func_80104F10`: 20 lines, 400 / 400 B.
 - `st19 func_80106238`: 26 lines, 612 / 616 B.
-- `st19 func_8010601C`: 28 lines, 544 / 540 B.
+- `st19 St19_fire_muzzle`: 28 lines, 544 / 540 B.
 - `st17 func_80111AB8`: 31 lines, 664 / 668 B.
 - `st17 func_80115C24`: 32 lines, 1092 / 1096 B.
 - `st06 func_80103438`: 47 lines, 708 / 728 B.

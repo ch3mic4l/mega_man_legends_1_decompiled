@@ -1708,7 +1708,7 @@ void func_8010D768(StgRec *obj) {
  * ends with func_8002C8CC(rec, 0x32, 0x2AB, 0). */
 void func_8010D7A4(StgRec *arg0) {
     PS1_FN(StgFn, D_8011C4DC[arg0->f09])(arg0);
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)((u8 *)arg0 + 0x14)); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
     if (arg0->f0C == 0) {
         func_80032488(arg0);
     }
@@ -1846,14 +1846,14 @@ void func_8010DBF0(StgRec *obj) {
 /* The same function as st00's func_80104764 (identical asm: tools/families.py). */
 void func_8010DC84(StgRec *arg0) {
     /* the callee reads three words from +0x1C and writes three halfwords from +0x14 */
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
 }
 
 /* State step: sets the animation fAC to 2 and starts it, runs the position/motion update func_80030150 on obj, advances state.
  * Caller is not visible in C (state table). */
 void func_8010DCAC(StgRec *obj) {
     obj->fAC = 2;
-    func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)((u8 *)obj + 0x14) /* PS1-layout */);
+    func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
     func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0); /* lbu: fAC is s8 */
     obj->state++;
 }
@@ -1879,7 +1879,7 @@ void func_8010DD2C(StgRec *obj) {
 /* State step: sets the animation fAC to 0x12 and starts it, runs func_80030150 on obj, advances state. */
 void func_8010DDA4(StgRec *obj) {
     obj->fAC = 0x12;
-    func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)((u8 *)obj + 0x14) /* PS1-layout */);
+    func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
     func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0); /* lbu: fAC is s8 */
     obj->state++;
 }
@@ -1892,7 +1892,7 @@ void func_8010DDFC(StgRec *obj) {
         func_800322A8((u8 *)obj, 0, 0);
         obj->state++;
     }
-    func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)((u8 *)obj + 0x14) /* PS1-layout */);
+    func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
 }
 
 void func_8010DE60(StgRec *unused) {}
@@ -1929,7 +1929,7 @@ extern u32 D_8011C700[];
 /* Object step: runs the state handler D_8011C700[state] on obj, then the motion update func_80030150. */
 void func_8010DF5C(StgRec *obj) {
     PS1_FN(StgFn, D_8011C700[obj->state])(obj);
-    func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)((u8 *)obj + 0x14) /* PS1-layout */);
+    func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
 }
 
 /* State step: on state 0 starts animation 0x15 and advances state. */
@@ -1980,7 +1980,7 @@ void func_8010E0AC(StgRec *obj) {
 void func_8010E144(StgRec *obj) {
     obj->fAC = 0x19;
     func_800322A8((u8 *)obj, 0x19, 0);
-    func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)((u8 *)obj + 0x14) /* PS1-layout */);
+    func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
     obj->state++;
 }
 
@@ -1995,7 +1995,7 @@ void func_8010E198(StgRec *obj) {
 /* The same function as st00's func_80104764 (identical asm: tools/families.py). */
 void func_8010E1E4(StgRec *arg0) {
     /* the callee reads three words from +0x1C and writes three halfwords from +0x14 */
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
 }
 
 extern u32 D_8011C70C[];
@@ -2053,7 +2053,7 @@ extern u32 D_8011C718[];
 /* Object step: runs the state handler D_8011C718[state] on obj, then the motion update func_80030150. */
 void func_8010E3A8(StgRec *obj) {
     PS1_FN(StgFn, D_8011C718[obj->state])(obj);
-    func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)((u8 *)obj + 0x14) /* PS1-layout */);
+    func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
 }
 
 /* State step: on state 0 sets the three position-like words f1C/f20/f24 to fixed values, starts animation 0x1B and advances state;
@@ -2067,7 +2067,7 @@ void func_8010E3FC(StgRec *obj) {
         func_800322A8((u8 *)obj, 0x1B, 0);
         obj->state++;
     }
-    func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)((u8 *)obj + 0x14) /* PS1-layout */);
+    func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
 }
 
 extern u32 D_8011C72C[];
@@ -2285,7 +2285,7 @@ extern u32 D_8011C7DC[];
 /* Object step: runs the handler D_8011C7DC[f09] on obj, then func_80030150, func_80032488 and func_8002C8CC (0x32, 0x2AB). */
 void func_8010EBE4(StgRec *obj) {
     PS1_FN(StgFn, D_8011C7DC[obj->f09])(obj);
-    func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)((u8 *)obj + 0x14) /* PS1-layout */);
+    func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
     func_80032488(obj);
     func_8002C8CC((u8 *)obj, 0x32, 0x2AB, 0);
 }
@@ -2402,7 +2402,7 @@ extern u32 D_8011C7FC[];
  * func_80032488. Called by func_8010F074. */
 void func_8010F004(StgRec *obj) {
     PS1_FN(StgFn, D_8011C7FC[obj->f09])(obj);
-    func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)((u8 *)obj + 0x14) /* PS1-layout */);
+    func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
     func_8002C8CC((u8 *)obj, 0x190, 0x200, 0);
     func_80032488(obj);
 }
@@ -2480,7 +2480,7 @@ extern u32 D_8011C80C[];
 /* Object step (f08 != 0): runs func_80030150 on obj, then the handler D_8011C80C[f09], then func_8002C8CC (0x190, 0x200).
  * Called by func_8010F314. */
 void func_8010F2AC(StgRec *obj) {
-    func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)((u8 *)obj + 0x14) /* PS1-layout */);
+    func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
     PS1_FN(StgFn, D_8011C80C[obj->f09])(obj);
     func_8002C8CC((u8 *)obj, 0x190, 0x200, 0);
 }
@@ -2552,11 +2552,11 @@ void func_8010F47C(StgRec *arg0) {
     arg0->f88 = 0x3D48000E;
     arg0->f4E = 0x200;
     arg0->f8C = 0x2C808080;
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout */
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout */
     *(s32 *)((u8 *)arg0 + 0x34) = arg0->f1C - ((u32)arg0->f44 << 10); /* PS1-layout */
     *(s32 *)((u8 *)arg0 + 0x38) = arg0->f20;
     *(s32 *)((u8 *)arg0 + 0x3C) = arg0->f24 - ((u32)arg0->f48 << 10);
-    func_80030150((s32 *)((u8 *)arg0 + 0x34), (s16 *)((u8 *)arg0 + 0x2C));
+    func_80030150(((StgMoveArr *)arg0)->fix2.values, ((StgMoveArr *)arg0)->pos2.values);
     arg0->f78 = 0;
     if (arg0->f03 & 0x80) {
         /* kept as written: reread `arg0->f0F` x4 cached in a local changes 34 lines (504 -> 516 B) */
@@ -2637,8 +2637,8 @@ hit:
         *((u8 *)arg0 + 0x97) = D_8011C81E[*(s8 *)&arg0->f0F * 2];
     }
     func_80110070(arg0);
-    func_80030150((s32 *)((u8 *)arg0 + 0x34), (s16 *)((u8 *)arg0 + 0x2C));
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos);
+    func_80030150(((StgMoveArr *)arg0)->fix2.values, ((StgMoveArr *)arg0)->pos2.values);
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
     if ((s16)func_8010FDD4(arg0)) { /* kept as written: cast `(s16)` removed changes 6 lines (628 -> 624 B) */
         arg0->f08 = 3;
         arg0->f0D = 0;
@@ -2749,8 +2749,8 @@ void func_8010F9F4(StgRec *arg0) {
     *(StgPos32 *)((u8 *)arg0 + 0x34) = *(StgPos32 *)((u8 *)arg0 + 0x1C); /* PS1-layout */
     *(StgPos *)((u8 *)arg0 + 0x2C) = arg0->pos;
     func_80110070(arg0);
-    func_80030150((s32 *)((u8 *)arg0 + 0x34), (s16 *)((u8 *)arg0 + 0x2C));
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos);
+    func_80030150(((StgMoveArr *)arg0)->fix2.values, ((StgMoveArr *)arg0)->pos2.values);
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
     func_8010FDD4(arg0);
     *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
     *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y - 0x10; /* PS1-layout */
@@ -2789,7 +2789,7 @@ void func_8010FC88(StgRec *arg0) {
     arg0->f8C = 0x2C808080;
     arg0->f7C = 0;
     *(u8 *)((u8 *)arg0 + 0x76) = 0; /* PS1-layout */
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14)); /* PS1-layout */
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout */
     *(u16 *)((u8 *)arg0 + 0x90) = m->pos.x; /* PS1-layout */
     *(s16 *)((u8 *)arg0 + 0x92) = m->pos.y - 0x10; /* PS1-layout */
     *(u16 *)((u8 *)arg0 + 0x94) = m->pos.z; /* PS1-layout */

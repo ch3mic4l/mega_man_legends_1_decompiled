@@ -117,9 +117,23 @@ typedef struct {
     u8 f474[0x80];  /* 0x474 */
     PlTail f4F4;    /* 0x4F4, the last 0x100 bytes: the per-player words, the four stat bytes and the rest (copied whole by the save image) */
 } PL_WORK;
+
+/* Saved player motion, with arrays for func_80030150's indexed arguments. */
+typedef struct {
+    u8 pad0[0x428];
+    StgPos32Arr savedFix;
+    StgPosArr savedPos;
+} PlSavedMotionArr;
+PS1_LAYOUT(PlSavedMotionArr, 0x440);
+
+
 PS1_LAYOUT(PL_WORK, 0x5F4);
 #ifndef STG_OFF
 #define STG_OFF(T, f) ((long)&((T *)0)->f)
+#endif
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(PlSavedMotionArr, savedFix) == 0x428, plsavedmotionarr_fix);
+STATIC_ASSERT(STG_OFF(PlSavedMotionArr, savedPos) == 0x438, plsavedmotionarr_pos);
 #endif
 #ifndef VERSION_PC /* checked on the PS1 build, as in ovl/stgrec.h: the PC build cannot take this form of offsetof as a constant */
 /* The offset of every named member (sizeof above checks only the total, which compensating padding could keep). */

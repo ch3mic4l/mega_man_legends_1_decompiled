@@ -1,4 +1,5 @@
 #include "common.h"
+#include "ovl/stgrec.h"
 #include "gamehelpers.h"
 #include "memmap.h"
 #include "ps1ptr.h"
@@ -4194,7 +4195,7 @@ s32 func_80051F08(u32 obj, u32 target, u32 obj2, s32 arg, u32 val, s32 flag) {
             *(u32 *)(t + 0xC0) = 0;
         }
     }
-    func_80030150((s32 *)(t + 0x1C), (s16 *)(t + 0x14));
+    func_80030150(((StgMotionArr *)t)->fix.values, ((StgMotionArr *)t)->pos.values);
     return r;
 }
 
@@ -4283,11 +4284,11 @@ s32 Contact_probe_floor(u32 target, u32 obj, s32 *vec, s32 flag, u32 flip) {
         rot.vz = -*(u16 *)(PS1_P(u8, obj) + 0x58);
         RotMatrix(&rot, &m);
         func_800301A8(&m, &D_80098AC0, (VECTOR *)vec);
-        func_80030150((s32 *)&D_80098AC0, (s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0))); /* PS1-layout: the three words of the vector */
+        func_80030150(((StgPos32Arr *)&D_80098AC0)->values, ((StgPosArr *)MEMMAP_PTR(SCRATCHPAD(0xC0)))->values); /* PS1-layout: the three words of the vector */
     } else {
         *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = *(Bytes8 *)(tgt + 0x14); /* PS1-layout */
     }
-    func_80030150(vec, (s16 *)MEMMAP_PTR(SCRATCHPAD(0xE0)));
+    func_80030150(vec, ((StgPosArr *)MEMMAP_PTR(SCRATCHPAD(0xE0)))->values);
     ent = PS1_P(u8, *(u32 *)PS1_P(u8, *(u32 *)(PS1_P(u8, obj) + 0x88)));
     if (*(u32 *)(ent + 8) != 0) {
         do {
@@ -4367,7 +4368,7 @@ s32 Contact_move_target(u32 obj, u32 target, s32 arg, s32 mode) {
         func_800534E0(obj, target, a, b, cur, sav);
         res = func_80052B04(obj, a, cur, sav, mode, flip);
         if (res != 0) {
-            s32 *p = (s32 *)(tgt + 0x1C); /* PS1-layout */
+            s32 *p = ((StgMotionArr *)tgt)->fix.values; /* PS1-layout */
 
             if (res & 0x300) {
                 p[0] = cur[0];
@@ -4378,7 +4379,7 @@ s32 Contact_move_target(u32 obj, u32 target, s32 arg, s32 mode) {
             if (res & 0x3000) {
                 p[1] = cur[1];
             }
-            func_80030150(p, (s16 *)(tgt + 0x14)); /* PS1-layout */
+            func_80030150(p, ((StgMotionArr *)tgt)->pos.values); /* PS1-layout */
         }
     }
     return res;
@@ -4427,9 +4428,9 @@ s32 func_80052B04(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode) {
         func_800301A8(&m, (VECTOR *)sav, (VECTOR *)v1);
         func_800301A8(&m, (VECTOR *)cur, (VECTOR *)v1);
     }
-    func_80030150(v1, (s16 *)MEMMAP_PTR(SCRATCHPAD(0xE0)));
-    func_80030150(sav, (s16 *)MEMMAP_PTR(SCRATCHPAD(0xC8)));
-    func_80030150(cur, (s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)));
+    func_80030150(v1, ((StgPosArr *)MEMMAP_PTR(SCRATCHPAD(0xE0)))->values);
+    func_80030150(sav, ((StgPosArr *)MEMMAP_PTR(SCRATCHPAD(0xC8)))->values);
+    func_80030150(cur, ((StgPosArr *)MEMMAP_PTR(SCRATCHPAD(0xC0)))->values);
     *(Bytes8 *)org = *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
     SPAD16(0x100) = 0;
     SPAD16(0x102) = 0;
@@ -4588,7 +4589,7 @@ void func_80053158(u8 *rec, u8 *o) {
         *(s32 *)(rec + 0x1C) = a.vx + b.vx - c.vx; /* PS1-layout */
         *(s32 *)(rec + 0x20) = a.vy + b.vy - c.vy; /* PS1-layout */
         *(s32 *)(rec + 0x24) = a.vz + b.vz - c.vz; /* PS1-layout */
-        func_80030150((s32 *)(rec + 0x1C) /* PS1-layout */, (s16 *)(rec + 0x14) /* PS1-layout */);
+        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         *(u16 *)(rec + 0x56) += *(u16 *)(o + 0x56) - *(u16 *)(o + 0x5E); /* PS1-layout */
     }
 }
@@ -4625,7 +4626,7 @@ void func_8005331C(u8 *rec, u8 *o) {
         *(s32 *)(rec + 0x428) = pos.vx + o_pos.vx - o_pivot.vx; /* PS1-layout */
         *(s32 *)(rec + 0x42C) = pos.vy + o_pos.vy - o_pivot.vy; /* PS1-layout */
         *(s32 *)(rec + 0x430) = pos.vz + o_pos.vz - o_pivot.vz; /* PS1-layout */
-        func_80030150((s32 *)(rec + 0x428) /* PS1-layout */, (s16 *)(rec + 0x438) /* PS1-layout */);
+        func_80030150(((PlSavedMotionArr *)rec)->savedFix.values, ((PlSavedMotionArr *)rec)->savedPos.values);
         *(u16 *)(rec + 0x442) += *(u16 *)(o + 0x56) - *(u16 *)(o + 0x5E); /* PS1-layout */
     }
 }
