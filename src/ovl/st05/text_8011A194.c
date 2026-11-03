@@ -7032,26 +7032,28 @@ void Stg_shot_init(StgRec *r) {
     rot.vy = 0;
     rot.vz = -0x1000;
     ApplyMatrix(mtx, &rot, &vec);
+    /* Unsigned products retain the PS1 word result before the logical shift. */
     if (!(r->f03 & 0x40) && D_800B56B7[0] >= 3) {
         /* `vec.vx` is read 2 times: cached in a local it gives 14 differing lines (1032 -> 1012 B) (formlint) */
-        r->f44 = (u32)(vec.vx * 0xF) >> 1;
+        r->f44 = ((u32)vec.vx * 0xF) >> 1;
         /* `vec.vy` is read 2 times: cached in a local it gives 24 differing lines (1032 -> 1004 B) (formlint) */
-        r->f46 = (u32)(vec.vy * 0xF) >> 1;
+        r->f46 = ((u32)vec.vy * 0xF) >> 1;
         /* `vec.vz` is read 2 times: cached in a local it gives 24 differing lines (1032 -> 1008 B) (formlint) */
-        r->f48 = (u32)(vec.vz * 0xF) >> 1;
+        r->f48 = ((u32)vec.vz * 0xF) >> 1;
     } else {
-        r->f44 = (u32)(vec.vx * 0x19) >> 2;
-        r->f46 = (u32)(vec.vy * 0x19) >> 2;
-        r->f48 = (u32)(vec.vz * 0x19) >> 2;
+        r->f44 = ((u32)vec.vx * 0x19) >> 2;
+        r->f46 = ((u32)vec.vy * 0x19) >> 2;
+        r->f48 = ((u32)vec.vz * 0x19) >> 2;
     }
     r->f4C = 0;
     r->f4E = 0;
     r->f50 = 0;
     r->f7C = 0;
+    /* Fixed-point position advances wrap at one PS1 word. */
     if (r->f03 & 0x40) {
-        r->f1C += r->f44 * 0x1C0;
-        r->f20 += r->f46 * 0x1C0;
-        r->f24 += r->f48 * 0x1C0;
+        r->f1C = (u32)r->f1C + r->f44 * 0x1C0;
+        r->f20 = (u32)r->f20 + r->f46 * 0x1C0;
+        r->f24 = (u32)r->f24 + r->f48 * 0x1C0;
     }
     x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
     y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
