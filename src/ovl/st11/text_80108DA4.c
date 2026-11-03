@@ -265,11 +265,11 @@ void func_80109050(ObjHdr *hdr) {
 }
 
 /* f09 = 0; state = 0; f0B = 0; f08++. */
-void func_8010908C(StgRec *arg0) {
-    arg0->f09 = 0;
-    arg0->state = 0;
-    arg0->f0B = 0;
-    arg0->f08++;
+void func_8010908C(StgRec *obj) {
+    obj->f09 = 0;
+    obj->state = 0;
+    obj->f0B = 0;
+    obj->f08++;
 }
 
 /* One 12-byte scroll configuration row. */
