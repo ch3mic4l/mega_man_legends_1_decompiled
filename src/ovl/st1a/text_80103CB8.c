@@ -254,6 +254,7 @@ void func_8010441C(StgRec *record) {
     switch (record->f06) {
     case 0:
         *PS1_P(u8, record->f28) &= lock_clear;
+        /* f24 is read twice: one cached local is 26 differing lines, 528 B (formlint). */
         *PS1_P(u8, record->f24) &= lock_clear;
         PS1_P(StgRec, record->f24)->f46 = 0;
         func_80103B34(2, 0, -0xC1, 0x780, 0x800U);
@@ -284,6 +285,7 @@ void func_8010441C(StgRec *record) {
         player->fBD = flags;
         D_800B55E0 = (u32)y << 0x10;
 
+        /* f10 is read at each test: one cached local is 16 differing lines, 524 B (formlint). */
         if (record->f10 == 0x10) {
             D_800B55F8 = 0x82;
         } else if (record->f10 == 0x1C) {
