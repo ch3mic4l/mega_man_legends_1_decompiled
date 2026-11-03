@@ -675,14 +675,14 @@ void func_801012E8(StgRec *rec) {
     if (rec->f06 & 0x80) {
         temp_v1 = *(u16 *)(e + 0x38);
         if (temp_v1 < 0x1EU) {
-            *(u16 *)(e + 0x38) = temp_v1 + 1;
+            *(u16 *)(e + 0x38 /* PS1-layout */) = temp_v1 + 1;
         }
     } else {
         *(u16 *)(e + 0x38) = 0U;
     }
     temp_v0 = *(u16 *)(e + 0x36);
     if (temp_v0 != 0) {
-        *(u16 *)(e + 0x36) = temp_v0 - 1;
+        *(u16 *)(e + 0x36 /* PS1-layout */) = temp_v0 - 1;
     } else if ((*(u16 *)(e + 0x38 /* PS1-layout */) >= 0x1EU) && ((u32)rec->f80 <= 0x9C400U) && (temp_a0 != 0)) {
         if ((rand() & 0xF) < 7) {
             func_80101C4C(rec);
