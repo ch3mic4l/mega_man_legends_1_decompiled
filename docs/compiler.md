@@ -638,8 +638,11 @@ user and added here. `tools/devicelint.py` reads the device rulings below off th
 reason there.
 
 - **Scheduling devices are not MATCHING** (2026-10-23): operations that cancel (`x++; x--;`), an empty `do {} while (0)`, unused pad locals, a
-  constant parked in a local, statement orders that nothing in the logic explains, `volatile` added only to steer the scheduler. A function whose
-  only matching form needs one stays FUNCTIONAL (or `INCLUDE_ASM`).
+  constant parked in a local, statement orders that nothing in the logic explains, `volatile` added only to steer the scheduler, a condition
+  that is always true because it tests an array object (an array member, local or extern used as a value) or an address `&x` / `&p->f`
+  (devicelint D11, no allowed reason: the asm cannot hold the test), and an `if (...) A else B` whose two arms are the same statements once
+  whitespace and comments are normalised (D12; allowed only when the condition has a side effect: a call, `++`/`--` or an assignment). A
+  function whose only matching form needs one stays FUNCTIONAL (or `INCLUDE_ASM`).
 - **A read of a never-assigned local is undefined behaviour** (2026-10-23): FUNCTIONAL, since the PC build compiles the same C (st13
   `func_80107D40`).
 - **A defined but unused memory read is MATCHING** when its comment gives the reason (2026-10-23, `func_8002D22C`).
