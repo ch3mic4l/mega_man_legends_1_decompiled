@@ -1549,13 +1549,12 @@ void func_801080E8(StgRec *rec) {
         Stg_effect_bind_pos(rec, &rec->f180);
     }
     if (rec->f03 == 0) {
-        u8 *bytes = (u8 *)rec;
-        int i;
         rec->f00 = 1;
         rec->f02 = 0;
         rec->f03 = 1;
         rec->f04 = 1;
-        for (i = 8; i < 16; i++) bytes[i] = 0; /* PS1-layout: clear both record words */
+        *(u32 *)&rec->f08 = 0; /* PS1-layout: clear the words at 0x08 and 0x0C */
+        *(u32 *)&rec->f0C = 0; /* PS1-layout */
         Stg_copy_position(&rec->pos, &rec->f180[2]);
         rec->f1C = (u32)(s32)rec->f180[2].vx << 16;
         rec->f20 = (u32)(s32)rec->f180[2].vy << 16;
