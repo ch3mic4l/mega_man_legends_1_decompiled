@@ -2764,3 +2764,9 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | --- | --- | --- | --- |
 | st0a `0x8010A02C`, st0c `0x80106FAC`, st10 `0x80106CD0`, st11 `0x801058E8` | keep `func_` | func, MATCHING | The attack step its caller runs in state 3 (the caller sets the tail's timer 3, cooldown 0 and clears flag bits 0xA first): when `fAD` lags `fAC` and the cooldown is 0, it passes `fAC` to `func_80032304` and fires a pool object (kind 3) from the part at `f180[1]` with sound 0xDD along heading `f56` + `turn`, sets the player work's `fC4` 0x2000 further on and adds an effect (kind 3) on the shot; otherwise losing bit 2 of `func_80030628` restores the saved mode and state with cooldown 0x1E. Which actor it is was not seen, so no name. Parameter `actor` (was `r`); locals `sub`, `pl`, `shot`, `fx` kept. |
 | `StgBurstTail` (+0x2E8 tail, 0x54 bytes) | `turn` +0x44, `mode` +0x48, `resume_mode` / `resume_state` +0x4C / +0x4D, `flags` +0x4E, `timer` +0x52, `cooldown` +0x53 | type, fields | Taken over from the old st0c FUNCTIONAL; each copy defines it once. `turn` is added to the heading, `resume_*` are written back to `f09` / `state`, `cooldown` is reset to 0x1E and counted down here, `timer` is tested for 0 and decremented. `f32E`, `f332`, `f338` stay unnamed (not read here). |
+
+## m7-retry1a r1: stage actor set-up family (st1a, st09)
+
+| Source | Name / disposition | Kind | Evidence and scope |
+| --- | --- | --- | --- |
+| st1a `0x8010E9E4`, st09 `0x8010E7BC` | keep `func_` | func, MATCHING | Set-up of a stage actor (`StgRec`) with the sub-record at +0x348: the hit points from byte +8 of the per-kind record `D_80098844[f02]` (times 16, into the life f6E and fB0 / fB2), pos.y on the ground (`func_80048E6C`), animation 5. Which actor it sets up is unknown. Locals `hit_points`, `ground_y`, `kind_rec`. st13 `func_8010F310` (same asm) is in a file lane6 changes and is left alone |
