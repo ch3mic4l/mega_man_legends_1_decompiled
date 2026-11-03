@@ -849,46 +849,48 @@ void func_8012B298(StgRec *arg0);
  * mask 0x02 of f00 and does f09++. Case 3, when pl's signed byte fA7 is negative, calls
  * func_80063BC8(rec + 0x38, 2, 0, 0x45) and func_8001DA8C(0x546), then f09++. Case 4, when
  * D_80098A58 & 0x08000000 is clear, calls func_80042314(pl) and func_80031A4C(rec). */
-void func_8012B314(StgRec *arg0) {
+void func_8012B314(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    switch (arg0->f09) {
+    switch (obj->f09) {
     case 0:
         if (func_80042238((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout */
-            arg0->state = 0;
-            arg0->f09 = arg0->f09 + 1;
+            obj->state = 0;
+            obj->f09 = obj->f09 + 1;
         }
         break;
     case 1:
         pl->f448 = 0x34;
-        arg0->state = 0;
-        arg0->f09 = arg0->f09 + 1;
+        obj->state = 0;
+        obj->f09 = obj->f09 + 1;
         break;
     case 2:
-        if (arg0->state >= 0x11U) {
-            u8 next = arg0->f09 + 1; /* read first, stored last: the plain `f09 = f09 + 1` in any statement order swaps v0/v1 or the andi/addiu order */
+        if (obj->state >= 0x11U) {
+            /* NEEDED (formlint): local `next`: u8 -> u32: 4 differing lines. */
+            /* NEEDED (formlint): local `next`: u8 -> s32: 4 differing lines. */
+            u8 next = obj->f09 + 1; /* read first, stored last: the plain `f09 = f09 + 1` in any statement order swaps v0/v1 or the andi/addiu order */
 
-            arg0->state = 0;
-            arg0->f00 &= 0xFD;
-            arg0->f09 = next;
+            obj->state = 0;
+            obj->f00 &= 0xFD;
+            obj->f09 = next;
         } else {
-            arg0->state = arg0->state + 1;
+            obj->state = obj->state + 1;
         }
         break;
     case 3:
         if (pl->fA7 < 0) {
-            func_80063BC8((s32)PS1_A((u8 *)arg0 + 0x38), 2, 0, 0x45); /* PS1-layout */
+            func_80063BC8((s32)PS1_A((u8 *)obj + 0x38), 2, 0, 0x45); /* PS1-layout */
             func_8001DA8C(0x546);
-            arg0->f09 = arg0->f09 + 1;
+            obj->f09 = obj->f09 + 1;
         }
         break;
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
             func_80042314((u8 *)pl);
-            func_80031A4C((u8 *)arg0);
+            func_80031A4C((u8 *)obj);
         }
         break;
     }
@@ -896,14 +898,14 @@ void func_8012B314(StgRec *arg0) {
 
 /* Sets the three 32-bit components of a local VECTOR to 0x200 (pad 0) and calls ScaleMatrix on
  * the matrix at +0x18 of the record. */
-void func_8012B44C(StgRec *arg0) {
+void func_8012B44C(StgRec *obj) {
     VECTOR sc;
 
     sc.vz = 0x200;
     sc.vy = 0x200;
     sc.vx = 0x200;
     sc.pad = 0;
-    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x18), &sc); /* PS1-layout */
+    ScaleMatrix((MATRIX *)((u8 *)obj + 0x18), &sc); /* PS1-layout */
 }
 
 u8 *func_80031518(void);
@@ -995,27 +997,32 @@ extern u8 D_80137A14[];
  * f0F) and stores them in D_800B55E8 / D_800B55EC / D_800B55F2; the first and second also go to
  * D_800B55D8 and D_800B55E0 shifted left 16. D_800B55EA = -1, D_800B55DC = 0xFFFF0000, and
  * D_800B55F0, D_800B55F4, D_800B55F8 = 0. */
-void func_8012B680(StgRec *arg0) {
-    u16 temp_a1;
-    u16 temp_v1;
-    u16 temp_v0;
+void func_8012B680(StgRec *obj) {
+    u16 start_x;
+    u16 start_z;
+    u16 heading;
 
     *(u8 *)&D_800B51B8 = 3;
     D_800B51B9 = 1;
     D_800B526D |= 0x10;
-    temp_a1 = *(u16 *)(D_80137A10 + (s8)arg0->f0F * 0x34);
+    /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
+    /* NEEDED (formlint): reread `obj->f0F` x3 cached in a new local of the field's own type: 41 differing lines,
+     * size 264 -> 212 B. */
+    start_x = *(u16 *)(D_80137A10 + (s8)obj->f0F * 0x34);
     D_800B55EA = -1;
-    D_800B55E8 = temp_a1;
-    temp_v1 = *(u16 *)(D_80137A12 + (s8)arg0->f0F * 0x34);
-    D_800B55D8 = (s32)((u32)temp_a1 << 0x10);
+    D_800B55E8 = start_x;
+    /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
+    start_z = *(u16 *)(D_80137A12 + (s8)obj->f0F * 0x34);
+    D_800B55D8 = (s32)((u32)start_x << 0x10);
     D_800B55DC = 0xFFFF0000;
     D_800B55F0 = 0;
-    D_800B55EC = (s16) temp_v1;
-    D_800B55E0 = (s32)((u32)temp_v1 << 0x10);
-    temp_v0 = *(u16 *)(D_80137A14 + (s8)arg0->f0F * 0x34);
+    D_800B55EC = (s16) start_z;
+    D_800B55E0 = (s32)((u32)start_z << 0x10);
+    /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
+    heading = *(u16 *)(D_80137A14 + (s8)obj->f0F * 0x34);
     D_800B55F4 = 0;
     D_800B55F8 = 0;
-    D_800B55F2 = temp_v0;
+    D_800B55F2 = heading;
 }
 
 /* Walks the Ent6 list of the stage entry r->f0F up to x == 0: the first entry whose band (n * 64 around the player's midpoint on the other axis) holds the player and
@@ -1077,12 +1084,13 @@ void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
 /* Calls func_8001A008(0x1D, 1, 0), then clears f09, the byte at +0xA and f0B and sets f0E = f0F
  * + 1. */
-void func_8012B8FC(StgRec *arg0) {
+void func_8012B8FC(StgRec *obj) {
     func_8001A008(0x1D, 1, 0);
-    arg0->f09 = 0;
-    ((u8 *)arg0)[0x0A] = 0;
-    arg0->f0B = 0;
-    arg0->f0E = arg0->f0F + 1;
+    obj->f09 = 0;
+    /* PS1-layout: record views use the explicit byte offsets below. */
+    ((u8 *)obj)[0x0A] = 0;
+    obj->f0B = 0;
+    obj->f0E = obj->f0F + 1;
 }
 
 /* The 0x34-byte entry of the table that starts at D_801379F8. */
@@ -1196,17 +1204,17 @@ extern s16 D_800AD146;
  * D_80098A72 and D_80098788 are both 0, sets D_800AD146 = 0x50, calls func_8001A008(0x1D, 1, 0)
  * and func_80053A08(0, 0x2F), then f09++. Case 3, when D_80098A58 & 0x08000000 is clear, sets
  * f0E = 0 and f09 = 0 and does f08++. */
-void func_8012BBF8(StgRec *arg0) {
-    switch (arg0->f09) {
+void func_8012BBF8(StgRec *obj) {
+    switch (obj->f09) {
     case 0:
         func_8001D854(0x10);
         func_8001DA8C(0x7E0);
         func_8012BB3C();
-        arg0->f09 = (u8) (arg0->f09 + 1);
+        obj->f09 = (u8) (obj->f09 + 1);
         return;
     case 1:
         if (func_80042238(D_800B51B0) != 0) {
-            arg0->f09 = (u8) (arg0->f09 + 1);
+            obj->f09 = (u8) (obj->f09 + 1);
         }
         return;
     case 2:
@@ -1214,14 +1222,14 @@ void func_8012BBF8(StgRec *arg0) {
             D_800AD146 = 0x50;
             func_8001A008(0x1D, 1, 0);
             func_80053A08(0, 0x2F);
-            arg0->f09 = (u8) (arg0->f09 + 1);
+            obj->f09 = (u8) (obj->f09 + 1);
         }
         return;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
-            arg0->f0E = 0;
-            arg0->f09 = 0;
-            arg0->f08 = (u8) (arg0->f08 + 1);
+            obj->f0E = 0;
+            obj->f09 = 0;
+            obj->f08 = (u8) (obj->f08 + 1);
         }
         return;
     }
