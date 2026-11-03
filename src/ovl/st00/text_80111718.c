@@ -1273,7 +1273,7 @@ void func_80112E80(StgRec *rec) {
      * same sp+0x28 and sp+0x50 */
     SVECTOR result;
     MATRIX rotation;
-    MATRIX product;
+    MATRIX product; /* the sibling func_80112D14's slot */
 
     actor = PS1_P(u8, D_800C4C6C[0]);
     angle.vx = 0x400;
@@ -1301,9 +1301,9 @@ void func_80112F70(StgRec *rec) {
      * res, rot and mul live at the same sp+0x10, sp+0x28, sp+0x30 and sp+0x50, around the same angle at sp+0x20 */
     VECTOR scale;
     SVECTOR angle;
-    SVECTOR result;
-    MATRIX rotation;
-    MATRIX product;
+    SVECTOR result; /* the sibling func_80112D14's slot */
+    MATRIX rotation; /* the sibling func_80112D14's slot */
+    MATRIX product; /* the sibling func_80112D14's slot */
     mat[6] = 0x1000;
     mat[8] = 0x1000;
     mat[10] = 0x1000;
