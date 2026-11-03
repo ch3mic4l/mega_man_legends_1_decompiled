@@ -400,6 +400,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | decomp | m7-names12 r1: naming pass on st00, st01, st02, st03 (comments, locals, honest names; functions other lanes change skipped) | done |
 | decomp | m7-plain11 r1: formlint PLAIN forms in st03 `text_8010B444.c`, `text_8010BB0C.c`, `text_8010CD68.c`, `text_8010E198.c`; FUNCTIONAL retries in st00, st02, st03, st04, st05 files no other lane changes | done (m7-plain11 r1, review APPROVE): Part 1 7 PLAIN sites in st03; Part 2 st00 `func_8010038C` MATCHING + named `Stg_entry_setup` (11-02 field-read order), `func_80108220` FUNCTIONAL closer (41 -> 33 lines; superseded at the merge by master's MATCHING F687 form, m7-stagerule1); the rest logged in `docs/hard-m7-plain11.md`; farmtest j565 on 18c922a2e PASS (pc-functest FARM 90,390,652 checks / 639 functions, pc-cardtest 12,110, pc-san 22 programs + 12 negative controls) |
 | decomp | m7-lastasm2 r1: last ASM / FUNCTIONAL retries in the free pool files (main `game_80037534.c`, `game_8005ECE0.c`; st03 `text_8010A5D0.c`, `text_8010CD68.c`) | done (`func_8003A538` closer FUNCTIONAL, 2 register lines; the rest unchanged, forms in docs/hard-m7-lastasm2.md) |
+| decomp | m7-retry10a r1: FUNCTIONAL retries in the free pool files (main `game_80037534.c`, `game_8003B5B4.c`, `game_8006259C.c`) | done (`func_8003B5B4` closer FUNCTIONAL, 43 → 6 lines; the rest unchanged, forms in docs/hard-m7-retry10a.md) |
 
 ## Coordination point: `game_80037534.c`
 
