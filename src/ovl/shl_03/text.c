@@ -107,17 +107,18 @@ void func_800D8CF4(ShlSrc *arg0);
 /* Updates an accelerating shot, its motion history and alternating display size.
  * Contact spawns an impact effect; reaching the player's lifetime limit frees
  * the shot. Live odd frames emit a trail after collision registration. */
-#ifdef NON_MATCHING
 /* The position has both its four-halfword storage and named point components. */
 typedef union ShlFlightPos { StgPos point; s16 coords[4]; } ShlFlightPos;
 PS1_LAYOUT(ShlFlightPos, 8);
 typedef struct ShlFlightHead { u8 prefix[0x14]; ShlFlightPos position; } ShlFlightHead;
 PS1_LAYOUT(ShlFlightHead, 0x1C);
-/* FUNCTIONAL: 8 lines off, 496 / 496 B; only the frame differs (0x40 vs 0x20: a 32 B pad, D5). */
-void func_800D8A7C(u8 *record) {
+void Shl03_update_shot(u8 *record) {
+    /* Unused slot sp+0x10..0x2F shared with the original per-frame shot
+     * siblings shl_06:Shl06_update_shot and shl_04:Shl04_update_follow. */
+    s32 shared_frame_slot[8];
     StgRec *shot = (StgRec *)record;
-    u16 x, y, z;
-    u8 previous_age;
+    u32 x, y, z;
+    s32 previous_age;
 
     if (func_80037694(record, 0x20) != 0 || shot->f7C != 0) {
         func_800D8C6C(record);
@@ -141,6 +142,7 @@ void func_800D8A7C(u8 *record) {
             record[0x96] = 0x80; /* PS1-layout */
             record[0x97] = 0x80; /* PS1-layout */
         }
+        /* NEEDED: caching the f1C reread changes 19 lines (496 B baseline). */
         shot->f1C = (u32)shot->f1C + ((u32)(s32)shot->f44 << 8);
         shot->f20 += (u32)(s32)shot->f46 << 8;
         shot->f24 += (u32)(s32)shot->f48 << 8;
@@ -163,9 +165,6 @@ void func_800D8A7C(u8 *record) {
         func_800D8CF4((ShlSrc *)shot);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/shl_03/nonmatchings/text", func_800D8A7C);
-#endif
 
 extern u8 D_800D8E2C[];
 

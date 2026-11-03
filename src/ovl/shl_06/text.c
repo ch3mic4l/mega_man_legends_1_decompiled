@@ -108,11 +108,12 @@ void func_800D8D28(StgRec *obj);
 /* Updates shot motion and history, then cycles its six glow colours.
  * Contact spawns a burst and frees the shot; reaching its lifetime limit
  * also frees it. Live shots update their collision entry after moving. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 12 lines off, 448 B both; only the 32 B frame pad (D5) differs (the other lines are its offsets and relocation text). */
-void func_800D8A6C(StgHdlRec *header) {
+void Shl06_update_shot(StgHdlRec *header) {
+    /* Unused slot sp+0x10..0x2F shared with the original shot-update
+     * sibling shl_03:Shl03_update_shot (saved registers start at sp+0x30). */
+    s32 shared_frame_slot[8];
     StgRec *shot = (StgRec *)header;
-    u16 x, y, z;
+    u32 x, y, z;
 
     if (func_80037694((u8 *)shot, 0x20) != 0 || shot->f7C != 0) {
         func_800D8C2C(shot);
@@ -129,6 +130,7 @@ void func_800D8A6C(StgHdlRec *header) {
         func_80031930((u8 *)shot);
         return;
     }
+    /* NEEDED: caching the f1C reread changes 21 lines (448 B baseline). */
     shot->f1C = (u32)shot->f1C + ((u32)(s32)shot->f44 << 8);
     shot->f20 += (u32)(s32)shot->f46 << 8;
     shot->f24 += (u32)(s32)shot->f48 << 8;
@@ -150,9 +152,6 @@ void func_800D8A6C(StgHdlRec *header) {
     ((u8 *)shot)[0x96] = D_800D909C[shot->f09].u; /* PS1-layout */
     ((u8 *)shot)[0x97] = D_800D909C[shot->f09].v; /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/shl_06/nonmatchings/text", func_800D8A6C);
-#endif
 
 extern s8 D_800B56D4;
 

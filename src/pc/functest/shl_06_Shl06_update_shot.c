@@ -6,7 +6,7 @@
 #include "runtime.h"
 #include <string.h>
 #include <stdint.h>
-void shl_06__func_800D8A6C(StgHdlRec *);
+void shl_06__Shl06_update_shot(StgHdlRec *);
 #define REC 0x140000u
 #define SIZE 0x400u
 #define TABLE 0xD909Cu
@@ -21,7 +21,7 @@ static u16 r16(const u8 *p) { u16 x; memcpy(&x,p,2); return x; }
 static u32 r32(const u8 *p) { u32 x; memcpy(&x,p,4); return x; }
 static void w16(u8 *p,u16 x) { memcpy(p,&x,2); }
 static void w32(u8 *p,u32 x) { memcpy(p,&x,4); }
-void functest_shl_06_func_800D8A6C(void) {
+void functest_shl_06_Shl06_update_shot(void) {
     static const u8 ages[]={0,89,90,255}, frames[]={0,4,5,255};
     u8 saved[SIZE], table[48], expected[SIZE]; unsigned h,k,age,frame,i; int want[4], count;
     memcpy(saved,ps1ram+REC,SIZE); memcpy(table,ps1ram+TABLE,48);
@@ -47,7 +47,7 @@ void functest_shl_06_func_800D8A6C(void) {
                 expected[0x96]=0x10+2*expected[9]; expected[0x97]=0x11+2*expected[9];
             }
         }
-        shl_06__func_800D8A6C((StgHdlRec *)(ps1ram+REC));
+        shl_06__Shl06_update_shot((StgHdlRec *)(ps1ram+REC));
         FT_CHECK(n==count && memcmp(events,want,count*sizeof(int))==0); FT_CHECK(memcmp(ps1ram+REC,expected,SIZE)==0);
     }
     ft_gen_hook=NULL; ft_hook_pool=NULL; memcpy(ps1ram+REC,saved,SIZE); memcpy(ps1ram+TABLE,table,48);

@@ -45,23 +45,28 @@ typedef struct {
 } Shl04Near;
 PS1_LAYOUT(Shl04Near, 0x51C);
 
-/* The per-frame step of the record: its position follows the position +0x3C8 of the near-object of id +0xC (func_80036294) extrapolated by four times its
- * distance from the position +0x3C0. A hit (func_80037694, mask 0x80) calls func_800D8ADC and plays sound 0x125. When the near-object's byte +0x170 is 4 and
- * its timer +0x51A is running (not 0; counted down unless it is 0x7FFF), its byte +0x100 is at most D_80089AB6 and its byte +0x174 is set, the record keeps
- * going: the near-object's matrix is placed with the rotation (+0xB & 7) << 9 (func_800D8AE4), the byte +0xB is decremented and the record re-registered
- * (func_800D89F8). Otherwise the record is freed (func_80031930), with sound 0x124 when the byte +0x170 was 4. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the PS1 build retains the original assembly and stack frame. */
-void func_800D8894(StgRec *rec) {
+/* Follows the near-object's extrapolated position and handles contact effects.
+ * A live near-object timer keeps the record registered with a rotating matrix;
+ * an inactive object, expired timer or failed activity gate frees it.
+ * D_80089AB6 is the activity threshold; shared fields keep their offset names. */
+void Shl04_update_follow(StgRec *rec) {
+    /* Unused slot sp+0x10..0x2F shared with the original shot-update
+     * sibling shl_06:Shl06_update_shot (saved registers start at sp+0x30). */
+    s32 shared_frame_slot[8];
     SVECTOR rot;
     Shl04Near *obj;
-    s16 timer;
+    s16 timer; /* NEEDED: original lh/sign-extended timer; s32 changes 17 lines, 356 -> 352 B. */
+    /* Original lh at +0x3C8/+0x3CA/+0x3CC; each s32 cache changes 8 lines (356 B). */
+    s16 follow_x, follow_y, follow_z;
 
     PS1_RESIDUE(rot.pad);
     obj = (Shl04Near *)func_80036294(rec->f0C);
-    rec->pos.x = obj->outx + (obj->outx - obj->x) * 4;
-    rec->pos.y = obj->outy + (obj->outy - obj->y) * 4;
-    rec->pos.z = obj->outz + (obj->outz - obj->z) * 4;
+    follow_x = obj->outx;
+    rec->pos.x = follow_x + (follow_x - obj->x) * 4;
+    follow_y = obj->outy;
+    rec->pos.y = follow_y + (follow_y - obj->y) * 4;
+    follow_z = obj->outz;
+    rec->pos.z = follow_z + (follow_z - obj->z) * 4;
     if (func_80037694((u8 *)rec, 0x80) != 0) {
         func_800D8ADC(rec, 1);
         func_8001A008(0x125, 0, 0);
@@ -96,9 +101,6 @@ void func_800D8894(StgRec *rec) {
     rec->f0B = rec->f0B - 1;
     func_800D89F8(rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/shl_04/nonmatchings/text", func_800D8894);
-#endif
 
 /* Registers the record in the near-object table (func_8003430C): the first position is the position +0x3C8 of the near-object of id +0xC
  * (func_80036294) extrapolated by four times its distance from the position +0x3C0, the second that position +0x3C8 itself (extents 8 and 0x14),
@@ -121,7 +123,7 @@ void func_800D89F8(void *arg0) {
     *(s32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
 }
 
-void func_800D8ADC(StgRec *rec, s32 arg1) {} /* an empty step: func_800D8894 passes the record and 1 */
+void func_800D8ADC(StgRec *rec, s32 arg1) {} /* an empty step: Shl04_update_follow passes the record and 1 */
 
 extern u32 D_800DD600; /* the address of a record whose vector +0x20 is the offset applied (PS1_P) */
 
