@@ -877,7 +877,64 @@ void func_80038894(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80038894);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_800392CC);
+extern s32 D_800A3968[], D_800A39A4[], D_800A39A8[];
+extern u8 D_800A3960[];
+extern u16 D_800C0C2A[];
+extern u32 D_800A3958[];
+extern s16 D_800B5206[];
+extern s32 D_80097D4C, D_80097D50, D_80097D54;
+
+/* PS1-layout: fields of the camera block at D_800A3958 by byte offset. These two read-modify-written fields must be
+ * addressed from the block symbol (one lui per access, as the original); through `cam` the address is CSE'd into a register. */
+#define CAMW4(o) (*(s32 *)((u8 *)D_800A3958 + (o))) /* PS1-layout: a word of the 0xE4-byte camera block */
+#define CAMB4(o) (*((u8 *)D_800A3958 + (o))) /* PS1-layout: a byte of the camera block */
+/* The scene camera's step while the hold byte +6 is set (func_80038894 calls it): the camera sits behind the player (+0x48 vector from
+ * Player_work's position, 0xD2 up; yaw +0x10 = the player's + 0x800). Pad bit 1 of D_800C0C2A cycles +6 between 1 and 2, which blends the
+ * distance word +0xC over 16 frames to 0x4B0 or 0x190 (counter D_80097D50, goal D_80097D54, busy flag D_80097D4C). Then it aims with
+ * func_80037FB4, the shake byte +7 taken off the height and counted down by 10, as the caller's plain aim does. */
+void func_800392CC(void) {
+    u8 *cam = (u8 *)D_800A3958; /* PS1-layout */
+
+    D_800A39A0[0] = D_800B51C4[0];
+    D_800A39A4[0] = D_800B51C6[0] - 0xD2;
+    D_800A39A8[0] = D_800B51C8[0];
+    D_800A3968[0] = D_800B5206[0] + 0x800;
+    if (D_80097D4C != 0) {
+        s32 n = --D_80097D50;
+        if (n == 0) {
+            D_80097D4C = 0;
+        }
+        CAMW4(0xC) = (CAMW4(0xC) * n + D_80097D54 * (16 - n)) >> 4;
+    } else if (D_800C0C2A[0] & 1) {
+        if (++CAMB4(6) >= 3) {
+            CAMB4(6) = 1;
+        }
+        switch (CAMB4(6) - 1) {
+        case 0:
+            D_80097D54 = 0x4B0;
+            D_80097D50 = 0x10;
+            D_80097D4C = 1;
+            break;
+        case 1:
+            D_80097D54 = 0x190;
+            D_80097D50 = 0x10;
+            D_80097D4C = 1;
+            break;
+        }
+    }
+    *(s32 *)(cam + 0x4C) -= cam[7];
+    D_800A3960[0] = 1;
+    func_80037FB4((s32 *)(cam + 0x48), *(s32 *)(cam + 0xC), *(s32 *)(cam + 0x10), *(s32 *)(cam + 0x14));
+    if (cam[7] != 0) {
+        if (cam[7] < 10) {
+            cam[7] = 0;
+        } else {
+            cam[7] -= 10;
+        }
+    }
+}
+#undef CAMW4
+#undef CAMB4
 
 void func_8003949C(void) {
 }
@@ -887,7 +944,6 @@ void func_800394A4(void) {
 
 extern s32 D_800A396C[], D_800A3964[], D_800A39B4[];
 extern s8 D_800A3962[], D_800A3959[];
-extern u8 D_800A3960[];
 extern s32 D_80097D2C;
 typedef struct {
     s32 w[4];
@@ -1023,7 +1079,6 @@ void Camera_distances_reset(void) {
 }
 
 extern s8 D_800A3959[];
-extern s16 D_800B5206[];
 
 /* Puts the camera back behind the player: the defaults of Camera_distances_reset (D_800A396C 0x30, D_80097D2C and D_800A3964 0x200, D_800A3962 -1,
  * the player's byte D_800B55FD 0) plus D_800A3959 0 and the height offset D_800A39B4 0x96; the player's position (D_800B51C4/C6/C8) goes into
@@ -1148,7 +1203,6 @@ void func_80039A60(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039A60);
 #endif
 
-extern u8 D_800A3960[];
 extern s8 D_800A395A[], D_800A395B[];
 
 #ifdef NON_MATCHING

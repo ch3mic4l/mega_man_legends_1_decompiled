@@ -462,11 +462,11 @@ void func_80101064(TitleCtl *h) {
 }
 
 /* When state is 0: func_80103AB0(0x13), func_80103AB0(0x25), state = 0xFF. */
-void func_801010C8(TitleCtl *arg0) {
-    if (arg0->state == 0) {
+void func_801010C8(TitleCtl *ctl) {
+    if (ctl->state == 0) {
         func_80103AB0(0x13);
         func_80103AB0(0x25);
-        arg0->state = 0xFF;
+        ctl->state = 0xFF;
     }
 }
 
@@ -479,14 +479,14 @@ void func_80101114(TitleCtl *h) {
     }
 }
 
-void func_80101158(TitleCtl *arg0) {}
+void func_80101158(TitleCtl *ctl) {}
 
 /* When state is 0: func_80103AB0(0x13), func_80103AB0(0x25), state = 0xFF (the same body as func_801010C8). */
-void func_80101160(TitleCtl *arg0) {
-    if (arg0->state == 0) {
+void func_80101160(TitleCtl *ctl) {
+    if (ctl->state == 0) {
         func_80103AB0(0x13);
         func_80103AB0(0x25);
-        arg0->state = 0xFF;
+        ctl->state = 0xFF;
     }
 }
 
@@ -526,7 +526,7 @@ void func_80101278(TitleCtl *h) {
     }
 }
 
-void func_801012BC(TitleCtl *arg0) {}
+void func_801012BC(TitleCtl *ctl) {}
 
 /* When f04 is 0: func_80103AB0(0x13), then f04 = 0xFF. */
 void func_801012C4(TitleCtl *h) {
@@ -1873,7 +1873,7 @@ void func_80103578(StgRec *arg0) {
 }
 
 /* Calls func_8001EC0C() then func_8001F070(); the argument is not used. */
-void func_80103A88(StgHdlRec *arg0) {
+void func_80103A88(StgHdlRec *scene) {
     func_8001EC0C();
     func_8001F070();
 }
@@ -2005,8 +2005,8 @@ void func_80053AA4(s32);
  * f0E = 8, pos.z = 0x413C, f24 = 0x413C0000; func_8001E6C0(0, 0, 0); six constant words at +0x10, +0x14, +0x18, +0x40, +0x44, +0x48 of D_800BC730's record; func_80053A08(0, 0x68),
  * sub++ and falls into sub 4. Sub 4, once D_80098A58 has no 0x08000000: sub = 0, state++. After the switch, when func_8001DE84() is non-zero and state is 1: func_80053AA4(0),
  * D_8011CA88 = 1, sub = 0, state++. */
-void func_80103EBC(StgRec *arg0) {
-    TitleCtl *c = (TitleCtl *)arg0;
+void func_80103EBC(StgRec *rec) {
+    TitleCtl *c = (TitleCtl *)rec;
     u8 *obj = D_800BC730; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *r;
@@ -2097,8 +2097,8 @@ void func_80039820(void);
 /* Title-flow step: sub 0 (once D_8011CA88 is set) stores the saved player position/fix/rotation, sets bit 4 of fBD and moves the
  * sprite object to z 0x413C, then puts the object into mode 0x69 (f0D, f08 and f04 cleared) and clears the two halfwords
  * D_800C0F9A and D_800C0F96[0]; sub 1 resets the player, queues the scene (D_800A395C) and clears the controller's byte 0. */
-void func_801041C8(StgRec *arg0) {
-    TitleCtl *c = (TitleCtl *)arg0;
+void func_801041C8(StgRec *rec) {
+    TitleCtl *c = (TitleCtl *)rec;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (c->sub) {
@@ -2163,8 +2163,8 @@ extern s8 D_8011CA90;
  * slot past the pool) and keep it as the controller's obj; set bit 4 of the player's fBD, clear the scene flag D_8011CA90, save
  * the player's position (as halfwords and 16.16) and its y rotation (x and z zero), reset the sub-state counters and go to the
  * next state. */
-void func_80104364(StgRec *arg0) {
-    TitleCtl *c = (TitleCtl *)arg0;
+void func_80104364(StgRec *rec) {
+    TitleCtl *c = (TitleCtl *)rec;
     StgPoolSlot0 *p;
     s32 i;
     u16 x, y, z; /* narrow copies as the original keeps them: widening any one of them to s32 or u32 changes one listing line */
@@ -2207,8 +2207,8 @@ void func_80104364(StgRec *arg0) {
  * f0E = 2, f44 = 0x320, D_800A395C = 1, func_80039820(), sub++. Sub 2: when obj f56 is 0x800: fBD |= 0x10, rot.y = func_80031198(pl pos, obj pos), and f56 = 0xC00 once obj pos.z
  * is -0x3B23 or more; else when obj pos.x is 0x12D or more, func_80031824(obj). When the object's f00 byte is 0: sub = 0, state++. After the switch, when func_8001DE84() is
  * non-zero and state is 1: D_8011CA90 = 1, func_80053AA4(0), sub = 0, state++. */
-void func_801044A4(StgRec *arg0) {
-    TitleCtl *c = (TitleCtl *)arg0;
+void func_801044A4(StgRec *rec) {
+    TitleCtl *c = (TitleCtl *)rec;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *r;
     StgRec *r2;
@@ -2280,8 +2280,8 @@ void func_8001D974(void);
 /* Title-flow step: sub 0 (once D_8011CA90 is set) stores the saved player position/fix/rotation, flags the player
  * (f00 bit 1, fBD bit 4), starts the object's script and queues the scene (D_800A395C); sub 1 resets the player and
  * clears the controller's byte 0. */
-void func_80104778(StgRec *arg0) {
-    TitleCtl *c = (TitleCtl *)arg0;
+void func_80104778(StgRec *rec) {
+    TitleCtl *c = (TitleCtl *)rec;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (c->sub) {
@@ -2319,6 +2319,6 @@ void func_8010489C(StgRec *obj) {
     PS1_FN(StgFn, D_801166B4[obj->f04])(obj);
 }
 
-void func_801048D8(StgHdlRec *arg0) {}
+void func_801048D8(StgHdlRec *scene) {}
 
 INCLUDE_RODATA("asm/us/ovl/st03/nonmatchings/text", D_80100108);

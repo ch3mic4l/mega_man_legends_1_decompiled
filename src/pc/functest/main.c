@@ -618,6 +618,7 @@ static const struct {
     {"func_80016798", functest_func_80016798},
     {"Island_map_step", functest_Island_map_step},
     {"Dbg_menu_step", functest_Dbg_menu_step},
+    {"Mode_menu_step", functest_Mode_menu_step},
     {"Island_map_marker_draw", functest_Island_map_marker_draw},
     {"func_80060618", functest_func_80060618},
     {"func_8005C2B8", functest_func_8005C2B8},

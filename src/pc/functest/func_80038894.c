@@ -23,7 +23,7 @@
  *     ((+0x78 * t3 + +0x48 * t2) / t1, the same of +0x7C/+0x4C, of +0x80/+0x50; its fourth word never written) and func_80037FB4(vec, (+0x30, +0xC), (+0x34, a2), (+0x38, +0x14) blended
  *     the same way), return. t2 zero: +0x4C -= the shake byte +7; func_80037FB4(block + 0x48, +0xC, +0x10 + +0x1C, +0x14 + +0x20); then +7 (read again) counts down by 10 to 0.
  *
- * The callees: func_8001E550 and func_800392CC through the generic hook (FTG_1E550, FTG_392CC: --wrap), func_80049C54 and func_80037FB4 through their own hooks (the second a FUNCTEST_DOUBLES
+ * The callees: func_8001E550 and func_800392CC through the generic hook (FTG_1E550 by --wrap, FTG_392CC a FUNCTEST_DOUBLES double), func_80049C54 and func_80037FB4 through their own hooks (the second a FUNCTEST_DOUBLES
  * double), all recorded in order with their arguments and the probe's halfwords at the call; the probe answers `r49`, the aim may store a byte into +7 (`fx7`: the asm reads +7 again after it).
  * func_80039A60 runs for real with its count word D_80097D70 at 0 (it returns at once), Camera_yaw_distance and Camera_yaw_limit run for real (both MATCHING, tested on their own),
  * func_80039A38 is empty. The vector's fourth word is not compared (the C writes 0 there, the asm leaves the stack).

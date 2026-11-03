@@ -38,3 +38,26 @@ Figures are `tools/diff.py --nonmatching` (differing lines, built/expected size,
   `func_8010F6C4` stay ASM (no MATCH to port).
 - **720 B (st05 `func_801214A0`), not attempted.** The 32-byte frame (`addiu sp,sp,-0x20`, no call, no register saved, no slot used) is unused, and the 11-01
   ruling allows a frame gap only through a sibling-shared slot; the function has none. Needs a new ruling before any work. st06/st08 stay ASM.
+
+## lastasm1 r1 (decomp lane, 2026-11-02)
+
+Figures as above (`tools/diff.py --nonmatching`, differing lines, built/expected size, score). No MATCH in either family, so the
+committed st05 FUNCTIONAL bodies stay and st06/st08 stay as they are. No permuter run: the 396 B draft is more than 8 lines off, and the
+456 B body is the one zs30s800 already searched.
+
+- **396 B (st05 `func_80121314`), committed 23 lines, 388/396 B, score 910.** The target loads the `dir` byte (`lbu 0xd8`) between the two
+  stores and reloads `f1C`/`f24` with `lw` in every arm (order `f24, f1C` in arms 0 and 2, `f1C, f24` in arms 1 and default). Ours hoists the
+  byte load above both stores, and CSE forwards the stored values. New forms, none better:
+  every read through the cell (`sub->tbl`, `sub->idx`, `sub->f12`, `sub->dir` in the chain): 23 lines, 910 (unchanged);
+  the two stores through a `s32 *fix` local (`fix[0]`, `fix[2]`, also the call argument): 31 lines, 400/396 B, 1446 (`fix` held in s4, still forwarded);
+  the two stores through `((StgMove *)arg0)->fix.x` / `.z` with the arms on `f1C`/`f24` (different address expressions): 23 lines, 910;
+  `sinv` shifted after the stores: 34 lines, 975; one reused temporary for both stored values and `sinv`: 34 lines, 975 (and a device);
+  `switch (sub->dir)` on the all-cell body: 38 lines, 412/396 B, 2095.
+  The forwarding is the blocker: every store/load spelling of the same address gets CSE'd, so the reload needs a block boundary the C
+  does not show.
+- **456 B (st05 `func_8012114C`), committed 12 lines, 456/456 B, score 120.** Blocker unchanged: the `sub->dir` reload lands in `a0` (target
+  `v1`), so `z - 0x41` cannot move up into `v1` right after `srl`. New forms, none better:
+  arms swapped (`if (!(sub->dir & 1))`): 19 lines, 660; `bit` as `s32`: 49 lines, 452 B, 1270; `bit` as `u32`: 38 lines, 464 B, 2190; `dir` as
+  `s32`: 31 lines, 452 B, 1025; f18 arm as `sub->f18 + p - 1`: 19 lines, 460 B, 765; both arms as `field - 1 + p`: 20 lines, 460 B, 690;
+  parity terms commuted (`((dir >> 1) & 1) + bit + 1`): 12 lines, 120 (unchanged); four local-declaration orders: 12 lines/120 twice, 21 lines/305
+  twice; `sum = 0x200 - sum` then one `f12` store: 30 lines, 1525.
