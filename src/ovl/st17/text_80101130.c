@@ -45,50 +45,50 @@ void func_80032488(void *rec);
  * 3: if f0C < 0x40, f58 += 3 and f0C++; if f0D < 0x3C, f44 -= 8, f48 += 0x10 and f0D++; func_8002FEA4(rec, f44, 0, f48); then as 4: func_80032538(rec), func_800334C4(rec).
  * Always ends with func_80051B68(rec, 1, -1, 0). */
 void func_80101130(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    StgMove *r = (StgMove *)arg0;
+    StgRec *obj = (StgRec *)h;
+    StgMove *r = (StgMove *)obj;
 
     r->pos2 = r->pos;
     r->fix2 = r->fix;
     r->rot2 = r->rot;
-    arg0->fAD = arg0->fAC;
-    switch (arg0->f08) {
+    obj->fAD = obj->fAC;
+    switch (obj->f08) {
     case 0:
-        arg0->f00 |= 2;
-        func_8002F9EC((u8 *)arg0, NULL);
-        arg0->f158 = 0x02000200;
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E, then f15E is stored on top; both stores stay for the match, one final word store changes the code */
-        arg0->f15E = 0x4210;
-        arg0->f78 = 0;
-        arg0->f44 = 0;
-        arg0->f48 = 0xC0;
-        func_800322A8((u8 *)arg0, 1, 0x2E);
-        arg0->f08++;
+        obj->f00 |= 2;
+        func_8002F9EC((u8 *)obj, NULL);
+        obj->f158 = 0x02000200;
+        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E, then f15E is stored on top; both stores stay for the match, one final word store changes the code */
+        obj->f15E = 0x4210;
+        obj->f78 = 0;
+        obj->f44 = 0;
+        obj->f48 = 0xC0;
+        func_800322A8((u8 *)obj, 1, 0x2E);
+        obj->f08++;
         break;
     case 2:
-        func_8002FEA4((u8 *)arg0, arg0->f44, 0, arg0->f48);
+        func_8002FEA4((u8 *)obj, obj->f44, 0, obj->f48);
         /* fallthrough */
     case 1:
-        func_80032488(arg0);
+        func_80032488(obj);
         break;
     case 3:
-        if (arg0->f0C < 0x40) {
-            arg0->f58 += 3;
-            arg0->f0C++;
+        if (obj->f0C < 0x40) {
+            obj->f58 += 3;
+            obj->f0C++;
         }
-        if (arg0->f0D < 0x3C) {
-            arg0->f44 -= 8;
-            arg0->f48 += 0x10;
-            arg0->f0D++;
+        if (obj->f0D < 0x3C) {
+            obj->f44 -= 8;
+            obj->f48 += 0x10;
+            obj->f0D++;
         }
-        func_8002FEA4((u8 *)arg0, arg0->f44, 0, arg0->f48);
+        func_8002FEA4((u8 *)obj, obj->f44, 0, obj->f48);
         /* fallthrough */
     case 4:
-        func_80032538(arg0);
-        func_800334C4((u8 *)arg0);
+        func_80032538(obj);
+        func_800334C4((u8 *)obj);
         break;
     }
-    func_80051B68((u8 *)arg0, 1, -1, 0);
+    func_80051B68((u8 *)obj, 1, -1, 0);
 }
 
 void func_80053158(u8 *rec, u8 *o);
@@ -98,37 +98,37 @@ extern u32 D_800C4C6C[];
  * 0: f00 |= 2, func_8002F9EC(rec, NULL), f158/f15C/f15E = 0x02000200/0x200/0x4210, f78, f44, f46, f48, f0C, f0D = 0, func_800322A8(rec, 0, 0), f08++, return.
  * 1: pos.x -= 5, fix x, y, z = pos x, y, z << 16, func_80053158(D_800C4C6C[2], rec), then as 2: func_80032488(rec). */
 void func_8010130C(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    StgMove *r = (StgMove *)arg0;
+    StgRec *obj = (StgRec *)h;
+    StgMove *r = (StgMove *)obj;
 
     r->pos2 = r->pos;
     r->fix2 = r->fix;
     r->rot2 = r->rot;
-    switch (arg0->f08) {
+    switch (obj->f08) {
     case 0:
-        arg0->f00 |= 2;
-        func_8002F9EC((u8 *)arg0, NULL);
-        arg0->f158 = 0x02000200;
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E, then f15E is stored on top; both stores stay for the match, one final word store changes the code */
-        arg0->f15E = 0x4210;
-        arg0->f78 = 0;
-        arg0->f44 = 0;
-        arg0->f46 = 0;
-        arg0->f48 = 0;
-        arg0->f0C = 0;
-        arg0->f0D = 0;
-        func_800322A8((u8 *)arg0, 0, 0);
-        arg0->f08++;
+        obj->f00 |= 2;
+        func_8002F9EC((u8 *)obj, NULL);
+        obj->f158 = 0x02000200;
+        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E, then f15E is stored on top; both stores stay for the match, one final word store changes the code */
+        obj->f15E = 0x4210;
+        obj->f78 = 0;
+        obj->f44 = 0;
+        obj->f46 = 0;
+        obj->f48 = 0;
+        obj->f0C = 0;
+        obj->f0D = 0;
+        func_800322A8((u8 *)obj, 0, 0);
+        obj->f08++;
         return;
     case 1:
         r->pos.x -= 5;
         r->fix.x = (u32)(u16)r->pos.x << 16;
         r->fix.y = (u32)(s32)r->pos.y << 16;
         r->fix.z = (u32)(s32)r->pos.z << 16;
-        func_80053158(PS1_P(u8, D_800C4C6C[2]), (u8 *)arg0);
+        func_80053158(PS1_P(u8, D_800C4C6C[2]), (u8 *)obj);
         /* fallthrough */
     case 2:
-        func_80032488(arg0);
+        func_80032488(obj);
         return;
     }
 }
@@ -137,15 +137,15 @@ extern u32 D_8011AEF0[];
 
 /* Calls D_8011AEF0[f09](rec), then copies pos, fix, rot to pos2, fix2, rot2 and calls func_80032538(rec), func_800334C4(rec). */
 void func_8010147C(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    StgMove *r = (StgMove *)arg0;
+    StgRec *obj = (StgRec *)h;
+    StgMove *r = (StgMove *)obj;
 
-    PS1_FN(StgFn, D_8011AEF0[arg0->f09])(arg0);
+    PS1_FN(StgFn, D_8011AEF0[obj->f09])(obj);
     r->pos2 = r->pos;
     r->fix2 = r->fix;
     r->rot2 = r->rot;
-    func_80032538(arg0);
-    func_800334C4((u8 *)arg0);
+    func_80032538(obj);
+    func_800334C4((u8 *)obj);
 }
 
 void func_80101990(StgRec *arg0);
@@ -201,68 +201,68 @@ void func_80101630(StgRec *obj) {
 extern u16 D_8011AF0C[];
 
 /* On D_800C4C58: 0x28, 0x46, 0xA: f0C++; 0x5A, 0x3C, 0x19: f0C = 0. Then with t = the halfword at scratchpad +2: pos.y += D_800BBCF8[t & 0x3F] >> 10, and if f0C != 0, f58 += D_8011AF0C[t & 3]. */
-void func_801016B4(StgRec *arg0) {
-    u16 temp_a2;
+void func_801016B4(StgRec *obj) {
+    u16 scratch_phase;
 
     switch (D_800C4C58) {
     case 0x28:
     case 0x46:
     case 0xA:
-        arg0->f0C = arg0->f0C + 1;
+        obj->f0C = obj->f0C + 1;
         break;
     case 0x5A:
     case 0x3C:
     case 0x19:
-        arg0->f0C = 0;
+        obj->f0C = 0;
         break;
     }
-    temp_a2 = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
-    arg0->pos.y += D_800BBCF8[temp_a2 & 0x3F] >> 10;
-    if (arg0->f0C != 0) {
-        arg0->f58 += D_8011AF0C[temp_a2 & 3];
+    scratch_phase = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
+    obj->pos.y += D_800BBCF8[scratch_phase & 0x3F] >> 10;
+    if (obj->f0C != 0) {
+        obj->f58 += D_8011AF0C[scratch_phase & 3];
     }
 }
 
 /* By D_800C4C58: below 0x18, f58 -= 4; below 0x38, f58 += 6 and pos.x += 0xA; else pos.x += 0x14. */
-void func_801017A0(StgRec *arg0) {
+void func_801017A0(StgRec *obj) {
     if (D_800C4C58 < 0x18) {
-        arg0->f58 -= 4;
+        obj->f58 -= 4;
         return;
     }
     if (D_800C4C58 < 0x38) {
-        arg0->f58 += 6;
-        arg0->pos.x += 0xA;
+        obj->f58 += 6;
+        obj->pos.x += 0xA;
         return;
     }
-    arg0->pos.x += 0x14;
+    obj->pos.x += 0x14;
 }
 
 /* By D_800C4C58: below 0x64, pos.x += 0x10; below 0x7C, f58 -= 4 and pos.x += 8; else pos.z -= 0x30. */
-void func_80101808(StgRec *arg0) {
+void func_80101808(StgRec *obj) {
     if (D_800C4C58 < 0x64) {
-        arg0->pos.x += 0x10;
+        obj->pos.x += 0x10;
         return;
     }
     if (D_800C4C58 < 0x7C) {
-        arg0->f58 -= 4;
-        arg0->pos.x += 8;
+        obj->f58 -= 4;
+        obj->pos.x += 8;
         return;
     }
-    arg0->pos.z -= 0x30;
+    obj->pos.z -= 0x30;
 }
 
 /* If state == 0: pos = (0, -0x7D0, -0x4B0), f54 = f56 = f58 = 0, state++. Then pos.z -= 0x20. */
-void func_80101870(StgRec *arg0) {
-    if (arg0->state == 0) {
-        arg0->pos.y = -0x7D0;
-        arg0->pos.x = 0;
-        arg0->pos.z = -0x4B0;
-        arg0->f54 = 0;
-        arg0->f56 = 0;
-        arg0->f58 = 0;
-        arg0->state++;
+void func_80101870(StgRec *obj) {
+    if (obj->state == 0) {
+        obj->pos.y = -0x7D0;
+        obj->pos.x = 0;
+        obj->pos.z = -0x4B0;
+        obj->f54 = 0;
+        obj->f56 = 0;
+        obj->f58 = 0;
+        obj->state++;
     }
-    arg0->pos.z -= 0x20;
+    obj->pos.z -= 0x20;
 }
 
 /* A phase handler of an st17 flyby object (one of D_8011AEF0, run by func_8010147C for phase f09): in state 0 puts the object at pos (0, -0x1F40, -0x1B58) and advances state.
@@ -291,8 +291,8 @@ void func_801018BC(StgRec *obj) {
     obj->pos.x -= 0x19;
 }
 
-/* Calls func_80031618() 0x18 times; each non-NULL result gets kind = 1, f2 = 0x1A, f3 = 1, f0C = arg0 f01, f0D = the loop index. */
-void func_80101990(StgRec *arg0) {
+/* Calls func_80031618() 0x18 times; each non-NULL result gets kind = 1, f2 = 0x1A, f3 = 1, f0C = obj f01, f0D = the loop index. */
+void func_80101990(StgRec *obj) {
     StgFx *fx;
     u32 i;
 
@@ -303,7 +303,7 @@ void func_80101990(StgRec *arg0) {
             fx->kind = 1;
             fx->f2 = 0x1A;
             fx->f3 = 1;
-            fx->f0C = arg0->f01;
+            fx->f0C = obj->f01;
             fx->f0D = i;
         }
         i++;
@@ -449,23 +449,23 @@ u8 *func_80101B58(StgRec *actor, s8 kind, u8 *entry_val) {
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_80101B58);
 #endif
 
-/* Stores arg1 & 0x3F in the byte at +0x89. */
-void func_80101D04(StgRec89 *arg0, s32 arg1) {
-    arg0->f89 = arg1 & 0x3F;
+/* Stores value & 0x3F in the byte at +0x89. */
+void func_80101D04(StgRec89 *obj, s32 value) {
+    obj->f89 = value & 0x3F;
 }
 
 extern u32 D_8011AF14[];
 /* Calls D_8011AF14[f03](rec, rec + 0x88). */
 void func_80101D10(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn2, D_8011AF14[arg0->f03])(arg0, (s32 *)((u8 *)arg0 + 0x88) /* PS1-layout: the row block past f88 */);
+    StgRec *obj = (StgRec *)h;
+    PS1_FN(StgFn2, D_8011AF14[obj->f03])(obj, (s32 *)((u8 *)obj + 0x88) /* PS1-layout: the row block past f88 */);
 }
 
 extern u16 D_800C1B6E;
 extern s16 D_800C1B6C;
 void func_801022BC(u8 *arg0, s32 arg1, s32 arg2);
-/* With m = (s16)D_800C1B6E, count = 3 if D_800C1B6C <= m / 4, 2 if <= m / 2, 1 if <= m / 4 * 3, else 0. For each i below count: n = (the byte at arg1 + 4 + i) >> 3, func_801022BC(arg1, i, j) for j below n, then that byte is incremented if it is below 0x40. */
-void func_80101D4C(StgRec *arg0, s32 *arg1) {
+/* With m = (s16)D_800C1B6E, count = 3 if D_800C1B6C <= m / 4, 2 if <= m / 2, 1 if <= m / 4 * 3, else 0. For each i below count: n = (the byte at sub_words + 4 + i) >> 3, func_801022BC(sub_words, i, j) for j below n, then that byte is incremented if it is below 0x40. */
+void func_80101D4C(StgRec *unused_0, s32 *sub_words) {
     s32 m;
     s32 q;
     u8 i; /* matching: byte-sized i, j and n, separately from count (widening i/j changes 45 listing lines and the size, widening n four); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
@@ -485,12 +485,12 @@ void func_80101D4C(StgRec *arg0, s32 *arg1) {
     i = 0;
     if (count != 0) {
         do {
-            n = *((u8 *)arg1 + i + 4) >> 3; /* PS1-layout */
+            n = *((u8 *)sub_words + i + 4) >> 3; /* PS1-layout */
             for (j = 0; j < n; j++) {
-                func_801022BC((u8 *)arg1, i, j);
+                func_801022BC((u8 *)sub_words, i, j);
             }
-            if (*((u8 *)arg1 + i + 4) < 0x40) { /* PS1-layout */
-                *((u8 *)arg1 + i + 4) += 1; /* PS1-layout */
+            if (*((u8 *)sub_words + i + 4) < 0x40) { /* PS1-layout */
+                *((u8 *)sub_words + i + 4) += 1; /* PS1-layout */
             }
             i++;
         } while ((u32)i < count); /* unsigned compare of the narrow count (sltu) */
