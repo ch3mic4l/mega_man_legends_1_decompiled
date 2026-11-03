@@ -93,7 +93,89 @@ void func_80103CB8(StgRec *record) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_80103CB8);
 #endif
 
+/* Proposed Stage_intro_effect_step: initializes the saved player pose and
+ * three linked effects, then advances the stage intro state. Frame events
+ * emit bursts, advance a linked effect and release it at frame 90. Calls the
+ * intro helpers; the scene and effect identities remain unconfirmed. */
+#ifdef NON_MATCHING
+void func_80103ECC(StgRec *obj) {
+    PL_WORK *player;
+    u16 effectPos[3];
+    u32 frame;
+
+    player = (PL_WORK *)D_800B51B0;
+    switch (obj->f06) {
+    case 0:
+        player->kind = 3;
+        player->f09 = 1;
+        player->savedFix.x = 0;
+        player->savedFix.y = 0xFF3F0000;
+        player->savedFix.z = 0x05DC0000;
+        player->savedPos.x = 0;
+        player->savedPos.y = -193;
+        player->savedPos.z = 1500;
+        player->savedRot.x = 0;
+        player->savedRot.y = 0x800;
+        player->savedRot.z = 0;
+        player->f448 = 0x80;
+        player->f76 = 0;
+        player->f74 = 0;
+        player->f00 |= 3;
+        player->fBD |= 0x10;
+        func_80103A14(0);
+        func_801039DC(0);
+        effectPos[0] = 150;
+        effectPos[1] = (u16)-193;
+        effectPos[2] = 1500;
+        obj->fA0 = PS1_A(func_8012B320(effectPos, 10, 1, 20, -3, 1, 1));
+        effectPos[0] = 0;
+        effectPos[1] = (u16)-193;
+        effectPos[2] = 2200;
+        obj->f9C = PS1_A(func_8012B320(effectPos, 4, 2, 20, -3, 1, 0));
+        effectPos[0] = (u16)-150;
+        effectPos[1] = (u16)-193;
+        effectPos[2] = 2400;
+        obj->f98 = PS1_A(func_8012B320(effectPos, 10, 1, 20, -3, 1, 0));
+        obj->f06++;
+        break;
+    case 1:
+        player->f00 &= ~1;
+        obj->f06++;
+        break;
+    case 2:
+        if (D_80098A72 == 0) {
+            func_801039DC(4);
+            obj->f05++;
+            D_80139710 &= ~0x80;
+            obj->f06++;
+        }
+        break;
+    }
+    func_80103A4C();
+    switch (obj->f10) {
+    case 30:
+        func_8012B440(0, 80, 0, 15, 128, 3);
+        break;
+    case 40:
+        func_8012B440(0, 40, 3, 20, 96, 4);
+        break;
+    case 45:
+        func_8012B440(0, 80, 2, 20, 128, 4);
+        /* fall through: frame 45 emits both effects. */
+    case 65:
+        func_8012B440(0, 50, 1, 20, 128, 6);
+        break;
+    }
+    frame = obj->f10;
+    if (frame - 31 < 59) {
+        PS1_P(StgFx, obj->fA0)->f0D++;
+    } else if (frame == 90) {
+        func_80031988(PS1_P(u8, obj->fA0));
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_80103ECC);
+#endif
 
 /* On f10 == 0: f06 = 0, sets mask 0x01 of pl->f00, func_80103A14(4), func_801039DC(1). On f10 ==
  * 15, func_80103A14(1). Every call ends with func_80103A4C(). */
@@ -133,7 +215,9 @@ void func_801042B0(StgRec *arg0) {
     }
 }
 
-void func_80104370(StgRec *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_80104370(StgRec *unused) {}
 
 /* On f10 == 0: func_80103B34(0xB, 0, 0, 0, 0), clears mask 0x02 of pl->f00,
  * func_8001EAE8(D_8012FF8C); on the record at f24 sets pos = (0, -0x64, -0xC8), f46 = -0x18 and

@@ -15,6 +15,9 @@ asks for come as an addendum at the end of your brief. Do them first. Never rese
 
 **Merge conflicts with master.** Resolve the routine ones yourself (user 2026-10-30); don't stop BLOCKED for them:
 - `docs/claims.md`, `docs/naming.md` and other row lists: keep **both** sides' rows.
+  - `docs/claims.md` is one table: one line per row, exactly 3 cells (lane | scope | state), no blank or other line among the rows. Write an
+    honest current state; the orchestrator writes the final state at merge. `python3 tools/claimslint.py` must pass (`make hygiene` and the
+    pre-commit hook run it).
 - A file your lane's range did not change: take master's version (`git checkout --theirs PATH`).
 - The same lines on both sides in a different order (e.g. `src/pc/functest/wraps.c`): keep master's order and **one** copy of each line.
 Then `make check` and `make pc-check` on the merged tree before the merge commit. List each resolution in your report. Stop BLOCKED only
@@ -38,9 +41,88 @@ when a function your lane's own range changed conflicts with master, and name th
     to survive a call, is still the D7 device.
   - Not allowed: a scalar extern for an array object indexed by its address (`extern s32 D_x; ... (&D_x)[i]`) is UB, so the function stays
     FUNCTIONAL if only that form matches (user 2026-10-28, `func_80031AA4`).
+  - User 2026-11-01 (stagesingle1/4 r1 questions):
+    - Allowed: any order of independent stores to distinct fields with no read or call between them. The order alone is never a device
+      (it reverses the m7-farmhits20 ruling on `func_8012AD08`); the "statement order" device above covers orders that move reads or calls.
+    - Allowed: a call with fewer arguments than the callee's parameters through an empty-paren (unprototyped) declaration, only when the
+      callee provably never reads the missing parameters (name them in the comment; st0e `func_80102104` calling `func_801021D4`).
+    - Allowed: a scaled table value `table[i] * K >> S` with a constant amplitude (st1a `func_8011BA74`, `func_80119B18`).
+    - Allowed: `PS1_SLLV(x, n)` (`include/ps1ops.h`) for a shift whose count comes from data: `x << n` on the PS1, `x << (n & 31)` on the PC.
+    - Not allowed: an index past an inner array bound (`[][7]` overrun, UB); unused frame locals with no known source (`func_80122268`);
+      a helper that only exists to shape codegen (`Stg_flags_clear`).
+    - Retyping a shared field (for example `PL_WORK.f00` / `StgRec.f00` to `s8`) is struct work: its own commit, kept only if `make check`
+      stays green with no other function changed.
+  - User 2026-11-01 (stagesingle1 r2 questions):
+    - Allowed: an array-walking pointer cursor (`p = arr; ... p++`) over a typed array, when the asm walks it that way (D7 ruling;
+      st08 `func_80105D54`, `func_8010BECC`).
+    - Per-function `-fno-schedule-insns` for st05 `func_80125F34` is approved measure-first: keep it only if it gains (D1 amendment).
+  - User 2026-11-01 (stagesingle4 r3 questions):
+    - Allowed: `PS1_SRAV(x, n)` (`include/ps1ops.h`), the right-shift twin of `PS1_SLLV`: `x >> n` on the PS1, `x >> (n & 31)` on the PC
+      (st0e `func_8010E8A0`).
+    - Allowed: a `goto` retry loop in place of a structured loop when the structured form shapes codegen differently (st1a `func_8011CB80`);
+      valid C, no UB. A short comment says why the loop is a `goto`.
+  - User 2026-11-01 (stagesingle2 r3 question):
+    - Allowed, with limits: a named constant local (`s32 step = 0x40;`) when the asm keeps that constant in its own register ahead of
+      the loop. The local has a real name, is set once at its declaration, is never reassigned, and stands where the asm uses that
+      register. Declare it `const` (devicelint D4 accepts that); if `const` breaks the match, a short comment says what the
+      constant means. Any other parked constant stays a device. Raised for st0b `func_80105118`, `func_801045F8`, st0a `func_8010BECC`,
+      `func_80111680`.
+  - User 2026-11-01 (stagesingle2 r1/r2 questions; the orchestrator's recommendations, user-approved):
+    - Frame gaps: no known per-function compiler setting adds unused frame space, so an unused frame area stays under the rule above. It is
+      allowed only as a slot that sibling functions' frames share at the same offsets (siblings named in the comment); a gap only one
+      function has stays FUNCTIONAL. Raised for st12 `func_801019EC` (0x10 unused at sp+0x10..0x1F) and st0b `func_80112D10` (0x28 against 0x18).
+    - Prototypes follow the callers' asm: when every caller passes an argument the same way (`lbu` with no sign extension) and the callee
+      matches either way, the shared prototype takes that type. `func_8005D844`'s third parameter is now `u8` in main and in both
+      callers' declarations (st0b `func_80116728`, st17 `func_80115C24`). Overlays keep the shared prototype, never a private one.
+  - User 2026-11-02 (stagesingle1 r4 questions; the orchestrator's recommendations, user-approved):
+    - Allowed: a named typed pointer (sub-record or whole record) used for one field access plus one pass as an argument to a callee whose
+      parameter has that type: two honest uses. A cast at the pass means the types disagree, so it is not covered: retype the callee's
+      parameter (prototypes follow the callers) or keep the old form. Raised for st08 `func_80105D54` (`StgSubHit`), st05 `func_80101420`.
+    - Allowed: reordering statements that read fields (field order), when no moved statement reads a field another moved statement writes
+      and no call or volatile access lies between them, so the order cannot be observed. Raised for st05 `func_8011B0B4` case 5.
+    - Unchanged (orchestrator, existing rule): a pointer used once, only to survive a call, stays the D7 device (st03 `func_8010AA28`,
+      `func_8010AB8C`).
+  - User 2026-11-02 (leftover1 r1 questions): a typed pointer that reads one field twice is one use, not two: the 2+ field-accesses rule
+    counts distinct fields (or one field plus one typed pass); shl_0d `func_800D8988` stays FUNCTIONAL. Logo `func_80011940`: a per-function
+    compiler setting (no gcse / `-fno-cse-follow-jumps` or similar) may be measured; keep it only on an exact MATCH with `make check` green
+    and no other logo function changed (D1 amendment, measure first).
+  - User 2026-11-02 (mainrule1 r1 questions; the orchestrator's recommendations, user-approved):
+    - Allowed: reusing a local for a second value when the first value is fully used before the reassignment (no read of the old value
+      after it). The local gets a neutral honest name. Raised for main `func_8002CB18` (+6, then +8).
+    - Allowed, under the named-constant-local limits above: a one-use pointer local set once at the top from a global when the asm holds
+      that address in its own register from there, with no call between the set and the use; a real name, never reassigned. A pointer that
+      survives a call stays the D7 device. Raised for main `func_800664BC` (`D_800C3558`, used at `[0x15]`).
+    - Frame gaps: a sibling counts by its original asm, whatever its tier; the slot must sit at the same offsets in the sibling's asm frame,
+      and the comment names the sibling. Raised for main `func_8002786C` (sibling `func_800534E0`, FUNCTIONAL).
+    - Refused: copying a record through a pair of locals (two loads into two locals, then two stores) only to steer registers; main
+      `func_8002DD1C` stays FUNCTIONAL (devsweep2 local-pair copy).
+  - User 2026-11-02 (stagerule1 r1 questions; the orchestrator's recommendations, user-approved):
+    - Allowed: the same statements written in each arm of an if/else (each arm complete, constants per arm, for example
+      `fAC = 9; anim(9);` / `fAC = 0xB; anim(0xB);`, or the same reset store in both arms) instead of one shared copy after the branch:
+      plain C with the same behaviour. Raised for st14 `func_8010AF40` (sibling st09 `func_8010CDEC`).
+    - Refused: a temp that carries one read across an unrelated store only to put the load first (`last = tbl[i]; b[8]++; b[0x15] = last;`).
+      It is the statement-order device; st03 `func_80113DB8` stays FUNCTIONAL and its sibling st13 `func_8011465C` is demoted.
+    - Unchanged (orchestrator, existing rules): independent field-read reorder covers st0b F855 (f20/f34); an if / else-if on `StgSubTail`
+      f1A is plain C (F62); the scalar extern for `D_80098844` stays refused, so st09 `func_801088B0` is demoted (10-28 rule); a sibling
+      that reads one field twice through a pointer is one use, so st13 `func_8010405C` is demoted (F534).
+  - User 2026-11-02 (stagesingle1 r6 and lane3 questions; the orchestrator's recommendations, user-approved):
+    - Refused: passing an argument to a function that takes none through an unprototyped declaration (`void func_80103BA0();` called
+      as `func_80103BA0(0)`), even when the asm sets a0 before the call. It is undefined behaviour and hides the real prototype;
+      stagesingle1 row 43 stays FUNCTIONAL (or keeps its earlier closest form).
+    - Refused: recomputing a loop-invariant value inside the loop body (`roff = rec * 12` on every pass) to steer the allocation, even when
+      the asm recomputes it. It is a steering device; main `func_80037CD8` stays FUNCTIONAL.
+  - User 2026-11-02 (stagebig1 r1 questions; the orchestrator's recommendations, user-approved):
+    - Allowed: the named const local of the 11-01 rule without a loop. The asm keeps the value in its own register across a later test,
+      set once, never reassigned, declared `const`, real name (st05 `func_80115430` / `func_801157E4` `no_link`; still FUNCTIONAL).
+    - Refused: a one-use pointer local into a record (`obj + 0x2C`) set in the prologue and read once after a call, where no honest
+      sub-record type exists. A pointer that survives a call stays the D7 device; st0e `func_8010A2A4` (st13 `func_80105F14`, st14
+      `func_801023E4`) stays FUNCTIONAL.
+    - Unchanged (orchestrator, existing rules): the `old_dir` temp carried across the `route->direction` store stays refused (11-02
+      carry-temp rule).
   - A rename resolves the formlint findings it exposes in its callers. If that reaches another lane's files, the name stays a proposal in
     `docs/naming.md`.
-- **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. Big path stops
+- **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. The fixture exercises
+  every branch check of the asm and verifies the order of its calls; the report claims only what the test proves. Big path stops
   (over 1,000 B) go FUNCTIONAL first.
 - **Naming pass** after a function is done: a human comment, readable locals and parameters, and names for the function, its globals and its
   fields when honest. It goes in its own `[sym]` commit with a `docs/naming.md` row. The comment is **short** (about 4 lines: what it reads,
@@ -65,8 +147,15 @@ when a function your lane's own range changed conflicts with master, and name th
   big function refills any limit (mainbig2 stalled this way on 2026-10-29).
 - Read earlier reports only where your brief says, and only their summary and the part it names.
 - To wait on a long job, use `run_in_background` and let it wake you. Never `until ! pgrep -f NAME`, since it matches itself.
-- Never run `make pc-test-farm`, `make pc-san-test-farm`, a full `make pc-test` or `tools/ci_remote.sh` in the pane. Iterate with
-  `make pc-test-quick` or `build/pc/pc_functest --only NAME`.
+- **Farm first** (user 2026-11-01: local function-test suites slow the host). Never run `make pc-test-quick`, a full `make pc-test`,
+  `make pc-san-test` or `tools/pc/functest_par.py` in the pane, nor `tools/ci_remote.sh`. Iterate with `build/pc/pc_functest --only NAME`,
+  one function at a time, only your range's functions. A wider check mid-task is `make pc-test-farm 2>&1 | tail -n 3` with
+  `run_in_background` (the suite runs on the farm; slow is fine). The full verdict comes from the farmtest you park on.
+  **Local window** (user 2026-11-01, host local time): every day 23:00–24:00, Mon–Fri 00:00–06:00, Sat–Sun 00:00–07:00. Outside it,
+  never run a suite locally, even with the farm down: wait and retry the farm. Inside it, you may run `make pc-test-quick` once, and
+  only when the farm can't give a verdict (a `functest_farm:` error and no `pc-functest FARM:` line) or its wait is over 2 hours; say
+  so in the report. `tools/local_window.py` checks the window (exit 0 inside, 1 outside); the `-farm` targets apply the rule themselves
+  (`functest_farm.py --local-in-window`: a `pc-functest LOCAL:` line naming its reason).
 
 **Parking on the final tests.** When every commit is in and the checks above have results:
 1. Write the report with everything except the final-test lines and the `STATUS:` line, plus a line `Tested: <full sha of HEAD>`.

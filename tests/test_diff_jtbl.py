@@ -59,7 +59,7 @@ def verdict(proj, capsys, *extra):
 def test_jump_table_function_matches(proj, capsys):
     add(proj, switch(False))
     rc, out, _ = verdict(proj, capsys)
-    assert rc == 0 and out == "diff: f (a): MATCH\n"
+    assert rc == 0 and out == "diff: f (a) (by name): MATCH\n"
 
 
 def unnamed(**kw):
@@ -118,7 +118,7 @@ def test_mutant_is_a_difference(proj, capsys, name):
     add(proj, switch(False, **MUTANTS[name]))
     rc, out, _ = verdict(proj, capsys)
     assert rc == 1, out
-    assert out.splitlines()[-1].startswith("diff: f (a): ")
+    assert out.splitlines()[-1].startswith("diff: f (a) (by name): ")
 
 
 def test_table_entry_difference_is_reported_by_entry(proj, capsys):

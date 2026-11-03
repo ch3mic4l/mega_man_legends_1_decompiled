@@ -194,6 +194,8 @@ void func_80101024(StgHdlRec *h) {
     }
 }
 
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
 void func_801010A0(StgHdlRec *h) {}
 
 /* Switch on f10, acting on the object at f24. 0: sets its f09 to 3 and f0E to 0. 0x64: sets its

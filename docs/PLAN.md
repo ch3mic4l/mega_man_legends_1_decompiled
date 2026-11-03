@@ -70,6 +70,7 @@
 ```bash
 sudo apt install -y binutils-mipsel-linux-gnu cpp-mipsel-linux-gnu ninja-build mame-tools \
                     libfuse2t64 gdb-multiarch
+# Ubuntu 26.04 has no cpp-mipsel-linux-gnu: install cpp-12 instead (configure.CPP falls back to it)
 ~/.pyenv/versions/3.14.3/bin/python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # your pyenv 3.14.3
 git submodule update --init   # tools/maspsx, asm-differ, decomp-permuter, mkpsxiso
 make tools                    # tools/fetch.py → bin/, sha256-pinned in tools/tools.lock
@@ -259,7 +260,7 @@ disks/ extract/ asm/ assets/ build/ expected/ bin/      ← gitignored
   - `tools/progress.py` (`make progress`) puts every game function in one tier, from the C source: `INCLUDE_ASM` = ASM,
     `#ifdef NON_MATCHING` C with the `INCLUDE_ASM` in its `#else` = FUNCTIONAL, plain C = MATCHING. The function set and
     sizes come from the expected objects' function symbols, so an original function that is neither in the C nor
-    `INCLUDE_ASM`'d is an error. The C is not parsed for conditions: each file goes through the real `mipsel-linux-gnu-cpp`
+    `INCLUDE_ASM`'d is an error. The C is not parsed for conditions: each file goes through the build's cpp (`configure.CPP`)
     with the unit's build flags (`configure.cpp_flags`), plain and with `-DNON_MATCHING`, and the output is scanned for
     top-level definitions in `.c` text (linemarkers; `.inc.c` bodies count); `INCLUDE_ASM` is recognised by the
     `# mml-include-asm NAME` assembler comment its expansion carries (`include/include_asm.h`). It reports functions and bytes per category, can cross-check its counts against an
@@ -352,7 +353,7 @@ make check && git commit -m "[main] match func_X -> Cd_read_comb"
   - **Score** = sum of `weight * factor`, every factor 0..1, weights in one dict at the top of the script: size (instructions, smaller first), leaf, fraction of its game callees already C (own unit, and main for an overlay), callers among the still-ASM functions of the segment, other copies from `tools/dupes.py` (mapped to the function by start address, cached in `build/us/next/dupes.json`, off with a note if the disc is not extracted), the tier from `config/roadmap.us.yaml` (format in the file; no rule = neutral), and finishing a TU (1 / functions still ASM in its file).
   - `--explain` prints every factor as `value*weight`; `--json` is the same data for scripts. The main segment takes about a second once dupes is cached.
 - **`.venv/bin/python tools/m2ctx.py` and `.venv/bin/python tools/decompile.py func_X [--write]`.**
-  - `m2ctx.py` runs the real `mipsel-linux-gnu-cpp` on the unit's C file with the unit's own flags (`configure.cpp_flags`, the same source `tools/progress.py` uses) plus `-DM2CTX`, and cleans the result for m2c's parser: no linemarkers or `#` lines, every function definition reduced to its prototype, no stray `;`. It writes `build/us/ctx/<unit>.ctx.c`. `INCLUDE_ASM` is empty under `M2CTX` (`include/include_asm.h`).
+  - `m2ctx.py` runs the build's cpp (`configure.CPP`) on the unit's C file with the unit's own flags (`configure.cpp_flags`, the same source `tools/progress.py` uses) plus `-DM2CTX`, and cleans the result for m2c's parser: no linemarkers or `#` lines, every function definition reduced to its prototype, no stray `;`. It writes `build/us/ctx/<unit>.ctx.c`. `INCLUDE_ASM` is empty under `M2CTX` (`include/include_asm.h`).
   - `decompile.py` finds the unit as `diff.py` does, reads the `INCLUDE_ASM("<folder>", func_X);` line for the function's `.s` and the unit's data directory, and runs m2c (`--target mipsel-gcc-c --context <ctx>`) on that `.s` plus every other `.s` that defines a rodata symbol (`jtbl_*`, `D_*`) the function uses but does not define itself: the `INCLUDE_RODATA` files next to it, the unit's `*.rodata.s`, and for a `jtbl_*` any data `.s` (overlays keep their tables in `data`). In LOGO and main the tables and single-use strings are already in the function's own `.s`. `%gp_rel(sym)($gp)` needs no extra input.
   - `--write` replaces that one line with m2c's C and the externs m2c reports, turned into C the compiler takes (unknown return type `void`, unknown parameter types `()`, unknown data type `s32`) and not repeated if the file has them. In a unit with a small-data limit (main) it comments the data symbols the asm reaches through `%hi/%lo` instead of `$gp`: a scalar `extern` is addressed through `$gp` (our maspsx patch), so those must be declared larger than `-G` or unsized. It refuses when the line is not there (already C), is there twice, or is inside `#ifdef NON_MATCHING`, and warns about `M2C_*` macros, `?` types and jump tables.
   - The output is raw m2c: `void *arg0` with `arg0->unk4` needs a struct before it compiles. A `switch` function in LOGO or main links (its table leaves with it), but only matches if its table has the right address in its `game*.c` file (`docs/rodata.md`: the T8 split put each table parity in its own file; a C string behind a blob of its file does not match); in an overlay the table stays in the data `.s` and its dangling `.L` labels break the link until it is removed by hand (`--write` warns).

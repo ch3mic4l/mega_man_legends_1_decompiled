@@ -5,6 +5,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "ovl/st08_subhit.h"
 #include "ovl/stgcount.h"
 #include "psyq/libc.h"
 #include "scene.h"
@@ -215,7 +216,7 @@ void func_80105B60(StgRec *arg0);
 typedef struct {
     u8 b[8];
 } StgBytes8; /* unaligned-capable 8-byte copy unit */
-void func_80105B9C(StgRec *arg0, StgRec *arg1);
+void func_80105B9C(StgRec *arg0, StgSubHit *arg1);
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
@@ -338,7 +339,7 @@ extern s32 D_80114230[]; /* the second word of the 8-byte entries of D_8011422C 
 extern u8 D_80118598;
 void Cd_enqueue_4_id(u32);
 void func_80042314(u8 *);
-void func_8005C230(u32);
+void func_8005C230(s32);
 u8 func_80110314(u32 *, u32);
 void func_801103A8(StgRec *);
 s32 func_80110434(StgRec *);

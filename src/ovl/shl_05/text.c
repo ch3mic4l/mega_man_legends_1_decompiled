@@ -5,16 +5,21 @@
 #include "ovl/stgrec.h"
 #include "stgqueue.h"
 #include "playerpos.h"
+#include "plwork.h"
 #include "scene.h"
 #include "mojislot.h"
 #include "psyq/libgte.h"
+#include "psyq/libc.h"
 
 extern u32 D_800D9600;
 u32 func_800D9508(StgPos *arg0, StgPos *arg1);
 
 void func_8002C8CC(u8 *, s32, s32, s32);
 void func_80051BAC(u8 *);
-extern u8 D_80089C6C[];
+/* Eight-byte tuning rows: signed rendering value at +0 and velocity scale at +4. */
+typedef struct { s16 f0, f2, scale, f6; } Shl05Tuning;
+PS1_LAYOUT(Shl05Tuning, 8);
+extern Shl05Tuning D_80089C6C[];
 extern u32 D_800D95EC[];
 extern s8 D_800B56CC;
 
@@ -31,22 +36,15 @@ void func_800D8804(StgRec *arg0) {
     sp[2] = p90->z;
     if (arg0->f0C != 0) {
         func_800341BC((u8 *)sp, 8, 0, 0x6000, arg0->f01, (u8 *)arg0 + 0xC4, /* PS1-layout */
-                      *(s16 *)(D_80089C6C + (D_800B56CC * 8)) | 0x08000000, 0, 0x80);
+                      D_80089C6C[D_800B56CC].f0 | 0x08000000, 0, 0x80);
     } else {
         func_800341BC((u8 *)sp, 8, 0, 0x4000, arg0->f01, (u8 *)arg0 + 0xC4, /* PS1-layout */
-                      *(s16 *)(D_80089C6C + (D_800B56CC * 8)) | 0x08000000, 0, 0x80);
+                      D_80089C6C[D_800B56CC].f0 | 0x08000000, 0, 0x80);
     }
     func_8002C8CC((u8 *)arg0, 0x18, 0x200, 0);
     func_80051BAC((u8 *)arg0);
 }
 
-/* A row of the 8-byte table at D_80089C70 (the velocity scale, picked by the signed byte D_800B56CE; only the first halfword is read here). */
-typedef struct { s16 f0, f2, f4, f6; } Tbl8;
-PS1_LAYOUT(Tbl8, 8);
-extern Tbl8 D_80089C70[];
-/* matching: declared as an array and read as [0] (a plain scalar lets cc1 keep the byte in a register across the three products, the original reloads it: as a scalar
- * the function differs in 21 lines (tools/diff.py) and shrinks from 616 to 596 bytes; the frame stays 0x60) */
-extern s8 D_800B56CE[];
 extern u32 D_800D95B0[];
 extern s32 D_800D95BC[12]; /* six (w, h) pairs of size bytes, picked by f09 */
 extern s32 D_800D95C0[11]; /* the same table from its second word (PS1-layout: D_800D95BC + 4; func_800D8DF4 reads the h column through it) */
@@ -66,72 +64,74 @@ typedef struct {
 } StgDisp;
 PS1_LAYOUT(StgDisp, 0x9A);
 
-/* Spawns the object: clears the child words and state, takes the facing of func_80039B80 and the record's heading f64, turns the unit vector (0, 0, -0x1000) by it into the velocity f44..f48 (scaled by the table row D_800B56CE picks, >> 4), saves the fix/pos pair at 0x34/0x2C, sets the handler table D_800D95B0 and the first size pair, steps to the next state and queues the effect 0x127; a landing (func_800D90B0) switches to handler 3. */
+/* Initializes a shot using the player-selected scale and the current aim.
+ * Sets its velocity, previous motion and display state, registers it, then
+ * queues the firing sound. A landing selects the landing handler. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a field stored back to itself, the loads and stores the original has (devicelint D2; the plain form is 8-24 B short and the farm permuter's best is not a match); kept as the PC body. Its byte identity at commit 1808e9c6c is the equivalence proof (no functest). */
-void func_800D8928(StgRec *rec) {
-    SVECTOR dir;
-    SVECTOR ang;
-    VECTOR out;
-    MATRIX m;
-    s32 vx;
-    StgMove *mv = (StgMove *)rec; /* PS1-layout */
-    StgDisp *d = (StgDisp *)rec; /* PS1-layout */
+/* FUNCTIONAL: 15 lines off, 608 / 616 B; the target loads the flags byte at +0 before
+ * the clears and stores it back unchanged (8 B, a cancelling op: D2). The scale entry
+ * is read again for each axis. The assembly-derived fixture checks the real arguments. */
+typedef union { StgPos point; s16 values[4]; } Shl05Pos;
+typedef union { StgPos32 point; s32 values[4]; } Shl05Fix;
+typedef struct { u8 prefix[0x14]; Shl05Pos pos; Shl05Fix fix; Shl05Pos previous_pos; Shl05Fix previous_fix; } Shl05Motion;
+PS1_LAYOUT(Shl05Motion, 0x44);
+void func_800D8928(StgRec *shot) {
+    SVECTOR direction;
+    SVECTOR rotation;
+    VECTOR velocity;
+    MATRIX matrix;
 
-    PS1_RESIDUE(ang.pad);
-    PS1_RESIDUE(dir.pad);
-    Nearobj_mask_clear(rec->f0C);
-    rec->f09 = 0;
-    rec->f0B = 0;
-    rec->state = 0;
-    rec->f0E = 0;
-    rec->fC4 = 0;
-    *(u32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
-    rec->f00 = rec->f00; /* matching: the original loads the flags byte here and stores it back unchanged after the call */
-    rec->f06 |= 0x20;
-    ang.vx = func_80039B80();
-    ang.vy = rec->f64 & 0xFFF;
-    ang.vz = 0;
-    RotMatrixYXZ(&ang, &m);
-    dir.vx = 0;
-    dir.vy = 0;
-    dir.vz = -0x1000;
-    ApplyMatrix(&m, &dir, &out);
-    vx = out.vx;
-    dir.vx = vx;
-    dir.vy = out.vy;
-    dir.vz = out.vz;
-    rec->f44 = ((s16)vx * D_80089C70[D_800B56CE[0]].f0) >> 4;
-    rec->f46 = (dir.vy * D_80089C70[D_800B56CE[0]].f0) >> 4;
-    rec->f48 = (dir.vz * D_80089C70[D_800B56CE[0]].f0) >> 4;
-    rec->f4C = 0;
-    rec->f50 = 0;
-    rec->f7C = 0;
-    rec->f88 = 0x3D48000E;
-    rec->f8C = 0x2C808080;
-    rec->f4E = 0x200;
-    func_80030150((s32 *)&mv->fix, (s16 *)&mv->pos);
-    mv->fix2.x = mv->fix.x - (s32)((u32)(s32)rec->f44 << 10);
-    mv->fix2.y = mv->fix.y;
-    mv->fix2.z = mv->fix.z - (s32)((u32)(s32)rec->f48 << 10);
-    func_80030150((s32 *)&mv->fix2, (s16 *)&mv->pos2);
-    rec->f78 = (s32)PS1_A(D_800D95B0);
-    d->f96 = D_800D95BC[0];
-    d->f97 = D_800D95C0[0];
-    d->f98 = 0x18;
-    rec->f00 |= 2;
-    rec->f74 = 1;
-    func_800D94C0(rec);
-    d->f90 = rec->pos.x;
-    d->f92 = rec->pos.y - 8;
-    d->f94 = rec->pos.z;
-    rec->f0E &= 0xFB;
-    rec->f08++;
-    func_8001A050(0x127, &rec->pos);
-    /* the result is tested as a halfword (sll 16): without the cast 3 lines change and the function shrinks from 616 to 612 bytes */
-    if ((s16)func_800D90B0(rec) != 0) {
-        rec->f08 = 3;
-        rec->f0D = 0;
+    PS1_RESIDUE(rotation.pad);
+    PS1_RESIDUE(direction.pad);
+    Nearobj_mask_clear(shot->f0C);
+    shot->f09 = 0;
+    shot->f0B = 0;
+    shot->state = 0;
+    shot->f0E = 0;
+    shot->fC4 = 0;
+    *(u32 *)((u8 *)shot + 0xC8) = 0; /* PS1-layout */
+    shot->f06 |= 0x20;
+    rotation.vx = func_80039B80();
+    rotation.vy = shot->f64 & 0xFFF;
+    rotation.vz = 0;
+    RotMatrixYXZ(&rotation, &matrix);
+    direction.vx = 0;
+    direction.vy = 0;
+    direction.vz = -0x1000;
+    ApplyMatrix(&matrix, &direction, &velocity);
+    direction.vx = velocity.vx;
+    direction.vy = velocity.vy;
+    direction.vz = velocity.vz;
+    shot->f44 = (direction.vx * D_80089C6C[((s8 *)(PL_WORK *)D_800B51B0)[0x51E]].scale) >> 4; /* PS1-layout: signed player index */
+    shot->f46 = (direction.vy * D_80089C6C[((s8 *)(PL_WORK *)D_800B51B0)[0x51E]].scale) >> 4; /* PS1-layout: signed player index */
+    shot->f48 = (direction.vz * D_80089C6C[((s8 *)(PL_WORK *)D_800B51B0)[0x51E]].scale) >> 4; /* PS1-layout: signed player index */
+    shot->f4C = 0;
+    shot->f50 = 0;
+    shot->f7C = 0;
+    shot->f88 = 0x3D48000E;
+    shot->f8C = 0x2C808080;
+    shot->f4E = 0x200;
+    func_80030150(((Shl05Motion *)shot)->fix.values, ((Shl05Motion *)shot)->pos.values);
+    ((Shl05Motion *)shot)->previous_fix.point.x = (s32)((u32)((Shl05Motion *)shot)->fix.point.x - ((u32)(s32)shot->f44 << 10));
+    ((Shl05Motion *)shot)->previous_fix.point.y = ((Shl05Motion *)shot)->fix.point.y;
+    ((Shl05Motion *)shot)->previous_fix.point.z = (s32)((u32)((Shl05Motion *)shot)->fix.point.z - ((u32)(s32)shot->f48 << 10));
+    func_80030150(((Shl05Motion *)shot)->previous_fix.values, ((Shl05Motion *)shot)->previous_pos.values);
+    shot->f78 = (s32)PS1_A(D_800D95B0);
+    ((StgDisp *)shot)->f96 = D_800D95BC[0]; /* PS1-layout */
+    ((StgDisp *)shot)->f97 = D_800D95C0[0]; /* PS1-layout */
+    ((StgDisp *)shot)->f98 = 0x18;
+    shot->f00 |= 2;
+    shot->f74 = 1;
+    func_800D94C0(shot);
+    ((StgDisp *)shot)->f90 = shot->pos.x;
+    ((StgDisp *)shot)->f92 = shot->pos.y - 8;
+    ((StgDisp *)shot)->f94 = shot->pos.z;
+    shot->f0E &= 0xFB;
+    shot->f08++;
+    func_8001A050(0x127, &shot->pos);
+    if ((s16)func_800D90B0(shot) != 0) {
+        shot->f08 = 3;
+        shot->f0D = 0;
     }
 }
 #else
@@ -399,14 +399,13 @@ s32 func_800D90B0(StgRec *arg0) {
     return ret;
 }
 
-/* Velocity step: adds f4C/f4E/f50 to f44/f46/f48, clamps each to +-0x6000, adds each shifted left 8 to the fixed-point words
- * f1C/f20/f24 and stores pos back to itself. */
+/* Velocity step: adds f4C/f4E/f50 to f44/f46/f48, clamps each to +-0x6000, then adds each shifted left 8 to the fixed-point words. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a field stored back to itself, the loads and stores the original has (devicelint D2; the plain form is 8-24 B short and the farm permuter's best is not a match); kept as the PC body. Its byte identity at commit 3098d7978 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the position self-stores in the original have no observable effect; see the assembly-derived functest. */
 void func_800D935C(StgRec *rec) {
-    rec->f44 += rec->f4C;
-    rec->f46 += rec->f4E;
-    rec->f48 += rec->f50;
+    rec->f44 = (s16)((u16)rec->f44 + (u16)rec->f4C);
+    rec->f46 = (s16)((u16)rec->f46 + (u16)rec->f4E);
+    rec->f48 = (s16)((u16)rec->f48 + (u16)rec->f50);
     if (rec->f44 < -0x6000) {
         rec->f44 = -0x6000;
     } else if (rec->f44 > 0x6000) {
@@ -425,9 +424,6 @@ void func_800D935C(StgRec *rec) {
     rec->f1C += (u32)rec->f44 << 8;
     rec->f20 += (u32)rec->f46 << 8;
     rec->f24 += (u32)rec->f48 << 8;
-    rec->pos.x = rec->pos.x;
-    rec->pos.y = rec->pos.y;
-    rec->pos.z = rec->pos.z;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/shl_05/nonmatchings/text", func_800D935C);

@@ -396,27 +396,32 @@ typedef struct {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 void func_8004B3C0(Vec3i *arg0);
-s32 func_8004B1E0(SVECTOR *pos, s32 arg1);
+s32 Map_cells_around_point(SVECTOR *pos, s32 arg1);
 
 /* The height probe: finds the highest floor under the point pos (8 bytes, copied to scratchpad 0xC0) that is not above `ceil`: for each cell
- * func_8004B1E0 lists, either the cell's own height (a negative tile: from its bits 8..12, relative to the offset at 0x12E, when the cell is the
+ * Map_cells_around_point lists, either the cell's own height (a negative tile: from its bits 8..12, relative to the offset at 0x12E, when the cell is the
  * one Map_cell_index names) or the box lists of the cell's record (table at scratchpad 0x4C, 12-byte records, positions at +0..+4, list at +8):
  * each box is tested (the table D_8008AA24 by its type), and each part of it that survives, not of the kind arg3 masks out, is cut by
  * func_8004A060 and lowers the candidate to its top, if it lies below it and above the probe point's bottom (halfword 0xC2; arg2 >= 0 also keeps
  * the candidate under the bottom). Repeats until the candidate stops moving. Returns it plus the offset at 0x12E. */
+/* mainretry4: FUNCTIONAL, 66 differing lines, 904 bytes; see docs/hard-m7-mainretry4.md. */
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3) {
+    typedef struct {u16 x, y, z, flags; u32 chain;} Cell;
+    typedef struct {u16 y0, y1, type, flags;} Part;
+    typedef struct {u16 x0, x1, z0, z1;} Bounds;
+    PS1_LAYOUT(Cell, 12);
+    PS1_LAYOUT(Part, 8);
+    PS1_LAYOUT(Bounds, 8);
     s16 box[6];  /* x0, x1, z0, z1 of the box under test, then the part's two heights (the callee reads all six) */
     u16 org[3];  /* the cell record's position */
     s32 best = 0x7FFF;
     s32 prev, n, k, flip;
-    u32 w0, w4;
+    Bytes8 point;
 
-    /* both words of pos are read before either is stored: pos may overlap the destination (the asm's lwl/lwr pairs, then swl/swr) */
-    memcpy(&w0, pos, 4);
-    memcpy(&w4, pos + 4, 4); /* PS1-layout */
-    memcpy(MEMMAP_PTR(SCRATCHPAD(0xC0)), &w0, 4);
-    memcpy(MEMMAP_PTR(SCRATCHPAD(0xC4)), &w4, 4); /* PS1-layout */
-    n = func_8004B1E0(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
+    point = *(Bytes8 *)pos; /* snapshot before either potentially overlapping store */
+    PS1_ORDER();
+    *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
+    n = Map_cells_around_point(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     func_8004B3C0((Vec3i *)vec);
     flip = (func_8002FE74(arg3) == 0) << 15;
     do {
@@ -433,43 +438,45 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3) {
                     }
                 }
             } else {
-                u8 *rec = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile * 0xC;
-                u8 *ent = PS1_P(u8, (*(u32 *)(rec + 8) & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
+                Cell *rec = PS1_P(Cell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile;
+                u8 *ent = PS1_KUSEG_P(u8, rec->chain & PSX_TAG_ADDR_MASK);
 
-                if (*(u16 *)(rec + 6) & 0xFFF) {
+                if (rec->flags & 0xFFF) {
                     ent = PS1_P(u8, *(u32 *)(ent + 4));
                 } else {
                     ent = PS1_P(u8, *(u32 *)(ent + 8));
                 }
-                org[0] = *(u16 *)(rec + 0);
-                org[1] = *(u16 *)(rec + 2);
-                org[2] = *(u16 *)(rec + 4);
+                org[0] = rec->x;
+                org[1] = rec->y;
+                org[2] = rec->z;
                 if (*(u32 *)(ent + 8) != 0) {
                     do {
-                        u8 *part;
+                        Part *part;
+                        Bounds *bounds = (Bounds *)ent;
                         u32 type;
                         s32 cnt;
 
                         /* PS1-layout: ent is the 16-byte entry (halfwords +0..+6, part pointer +8, count +0xC), part the 8-byte part (+0..+6) */
-                        box[0] = org[0] + *(u16 *)(ent + 0);
-                        box[1] = org[0] + *(u16 *)(ent + 2);
-                        box[2] = org[2] + *(u16 *)(ent + 4);
-                        box[3] = org[2] + *(u16 *)(ent + 6);
-                        part = PS1_P(u8, *(u32 *)(ent + 8));
-                        type = *(u16 *)(part + 4);
+                        box[0] = org[0] + bounds->x0;
+                        box[1] = org[0] + bounds->x1;
+                        box[2] = org[2] + bounds->z0;
+                        box[3] = org[2] + bounds->z1;
+                        part = PS1_P(Part, *(u32 *)(ent + 8));
+                        type = part->type;
                         if (type < 0x100 && PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) != 0) {
                             cnt = *(s32 *)(ent + 0xC); /* PS1-layout */
                             do {
-                                if (!(*(u16 *)(part + 6) & (flip ^ 0x8000))) { /* PS1-layout */
-                                    box[4] = org[1] + *(u16 *)(part + 0);
-                                    box[5] = org[1] + *(u16 *)(part + 2); /* PS1-layout */
-                                    func_8004A060(box, *(u16 *)(part + 4)); /* PS1-layout */
+                                if (!(part->flags & (flip ^ 0x8000))) { /* PS1-layout */
+                                    box[4] = org[1] + part->y0;
+                                    box[5] = org[1] + part->y1; /* PS1-layout */
+                                    func_8004A060(box, part->type); /* PS1-layout */
                                     if (arg2 >= 0) {
                                         if (box[4] < best) {
-                                            s16 floor = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
+                                            /* best is representable here: box[4] < best <= 0x7FFF. */
+                                            s32 floor = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
 
                                             if (best < floor) {
-                                                floor = (s16)best;
+                                                floor = best;
                                             }
                                             if (floor < box[5]) {
                                                 best = box[4];
@@ -479,7 +486,7 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3) {
                                         best = box[4];
                                     }
                                 }
-                                part += 8;
+                                part++;
                             } while (--cnt != 0);
                         }
                         ent += 0x10;
@@ -495,7 +502,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048EA4);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (docs/hard.md); equivalence test: src/pc/functest/func_8004920C.c. */
+/* FUNCTIONAL: 58 differing lines, 592 / 572 B; point-copy code, frame and loop registers differ.
+ * Equivalence test: src/pc/functest/func_8004920C.c. */
 /* The ground height under a point (8 bytes at arg0, copied to scratchpad 0xC0): the tile of its map cell (Map_cell_tile); at or below 0 it is a flat floor
  * and the result is ~((tile & 0x1F00) >> 1). A tile above 0 selects a record of the table at scratchpad 0x4C (the origin in its first three halfwords, the
  * box list of the chain block its word at +8 names, at +4 when the halfword at +6 has a bit in 0xFFF, else at +8): the scratchpad words 0x124, 0x128, 0x12C
@@ -503,67 +511,72 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048EA4);
  * part's type, called with the box and the type) accepts has its parts cut by func_8004A060; a part whose top (box[4]) is below the candidate and whose
  * bottom (box[5]) is above the point's height (halfword 0xC2) lowers the candidate to its top. The result is the candidate (0x7FFF at the start). */
 s32 func_8004920C(s16 *arg0) {
+    typedef struct {u16 x, y, z, flags; u32 chain;} Cell;
+    typedef struct {u32 tag, normal, alternate;} Chain;
+    typedef struct {u16 x0, x1, z0, z1; u32 parts; s32 count;} Box;
+    typedef struct {u16 y0, y1, type, flags;} Part;
+    PS1_LAYOUT(Cell, 12);
+    PS1_LAYOUT(Chain, 12);
+    PS1_LAYOUT(Box, 16);
+    PS1_LAYOUT(Part, 8);
     s16 box[6]; /* x0, x1, z0, z1 of the box under test, then the part's two heights (the callees read all six) */
     u16 org[3]; /* the cell record's position */
     s32 best = 0x7FFF;
     s32 tile;
-    u8 *rec;
+    Cell *rec;
     u8 *ent;
-    u8 *lst;
-    u32 p0, p4;
+    Box *entry;
+    StgPos point;
 
     tile = Map_cell_tile(arg0);
     if (tile <= 0) {
         return ~((tile & 0x1F00) >> 1);
     }
-    memcpy(&p0, arg0, 4); /* PS1-layout, unaligned on the PS1 (a defined byte copy on the host) */
-    memcpy(&p4, (u8 *)arg0 + 4, 4); /* both words are loaded before either store, as the asm (arg0 can lie on 0xBC..0xC3) */
+    point = *(StgPos *)arg0; /* snapshot before the potentially overlapping destination stores */
     PS1_ORDER();
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = p0;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) = p4;
-    rec = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile * 0xC;
-    ent = PS1_KUSEG_P(u8, *(u32 *)(rec + 8) & PSX_TAG_ADDR_MASK);
-    if (*(u16 *)(rec + 6) & 0xFFF) {
-        ent = PS1_P(u8, *(u32 *)(ent + 4));
-    } else {
-        ent = PS1_P(u8, *(u32 *)(ent + 8));
+    *(StgPos *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
+    rec = PS1_P(Cell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile;
+    {
+        Chain *chain = PS1_KUSEG_P(Chain, rec->chain & PSX_TAG_ADDR_MASK);
+        if (rec->flags & 0xFFF) {
+            ent = PS1_P(u8, chain->normal);
+        } else {
+            ent = PS1_P(u8, chain->alternate);
+        }
     }
-    org[0] = *(u16 *)(rec + 0);
-    org[1] = *(u16 *)(rec + 2);
-    org[2] = *(u16 *)(rec + 4);
+    org[0] = rec->x;
+    org[1] = rec->y;
+    org[2] = rec->z;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x124)) = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x12C)) = 0;
-    lst = ent + 8;
-    if (*(u32 *)lst != 0) {
+    entry = (Box *)ent;
+    if (entry->parts != 0) {
         do {
-            u8 *part = PS1_P(u8, *(u32 *)lst);
-            u16 type = *(u16 *)(part + 4);
+            Part *part = PS1_P(Part, entry->parts);
+            u16 type = part->type;
             s32 cnt;
 
-            box[0] = org[0] + *(u16 *)(ent + 0);
-            box[1] = org[0] + *(u16 *)(lst - 6);
-            box[2] = org[2] + *(u16 *)(lst - 4);
-            box[3] = org[2] + *(u16 *)(lst - 2);
+            box[0] = org[0] + entry->x0;
+            box[1] = org[0] + entry->x1;
+            box[2] = org[2] + entry->z0;
+            box[3] = org[2] + entry->z1;
             if (PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) != 0) {
-                u8 *q = part + 4;
 
-                cnt = *(s32 *)(lst + 4);
+                cnt = entry->count;
                 do {
-                    box[4] = org[1] + *(u16 *)(part + 0);
-                    box[5] = org[1] + *(u16 *)(q - 2);
-                    func_8004A060(box, *(u16 *)q);
+                    box[4] = org[1] + part->y0;
+                    box[5] = org[1] + part->y1;
+                    func_8004A060(box, part->type);
                     if (box[4] < best && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) < box[5]) {
                         best = box[4];
                     }
-                    q += 8;
                     cnt--;
-                    part += 8;
+                    part++;
                 } while (cnt != 0);
             }
-            lst += 0x10;
-            ent += 0x10;
-        } while (*(u32 *)lst != 0);
+            entry++;
+        } while (entry->parts != 0);
     }
     return best;
 }
@@ -583,19 +596,26 @@ s32 func_80049448(u8 *rec) {
 /* FUNCTIONAL: not matched (docs/hard.md, m7-userpath55); equivalence test: src/pc/functest/func_80049470.c. */
 
 /* The ceiling probe, the upward sibling of func_80048EA4 (same cell walk and box lists, the point copied to scratchpad 0xC0 the same way). */
+/* mainretry4: FUNCTIONAL, 109 differing lines, 768 bytes; see docs/hard-m7-mainretry4.md. */
 s32 func_80049470(SVECTOR *pos, s32 *vec, u32 arg2) {
+    typedef struct {u16 x, y, z, flags; u32 chain;} Cell;
+    typedef struct {u16 x0, x1, z0, z1; u32 parts; s32 count;} Box;
+    typedef struct {u32 header, primary, secondary;} Chain;
+    typedef struct {u16 y0, y1, type, flags;} Part;
+    PS1_LAYOUT(Cell, 12);
+    PS1_LAYOUT(Box, 16);
+    PS1_LAYOUT(Chain, 12);
+    PS1_LAYOUT(Part, 8);
     s16 box[6]; /* x0, x1, z0, z1 of the box under test, then the part's two heights */
     u16 org[3]; /* the cell record's position */
     s32 best = -0x7FFF;
     s32 k, mask;
-    u32 p0, p4;
+    Bytes8 point;
 
-    memcpy(&p0, pos, 4); /* PS1-layout, unaligned on the PS1 (a defined byte copy on the host) */
-    memcpy(&p4, (u8 *)pos + 4, 4); /* both words are loaded before either store, as the asm (pos can lie on 0xBC..0xC3) */ /* PS1-layout */
+    point = *(Bytes8 *)pos;
     PS1_ORDER();
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = p0;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) = p4;
-    k = func_8004B1E0(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
+    *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
+    k = Map_cells_around_point(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     func_8004B3C0((Vec3i *)vec);
     mask = ((func_8002FE74(arg2) == 0) << 15) ^ 0x8000;
     if (k-- != 0) do {
@@ -619,50 +639,46 @@ s32 func_80049470(SVECTOR *pos, s32 *vec, u32 arg2) {
                 }
             }
         } else {
-            u8 *rec = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile * 0xC;
-            u8 *ent = PS1_KUSEG_P(u8, *(u32 *)(rec + 8) & PSX_TAG_ADDR_MASK); /* PS1-layout */
-            u8 *lst;
-
-            if (*(u16 *)(rec + 6) & 0xFFF) { /* PS1-layout */
-                ent = PS1_P(u8, *(u32 *)(ent + 4)); /* PS1-layout */
+            Cell *rec = PS1_P(Cell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile;
+            Chain *chain = PS1_KUSEG_P(Chain, rec->chain & PSX_TAG_ADDR_MASK);
+            Box *ent;
+            if (rec->flags & 0xFFF) {
+                ent = PS1_P(Box, chain->primary);
             } else {
-                ent = PS1_P(u8, *(u32 *)(ent + 8)); /* PS1-layout */
+                ent = PS1_P(Box, chain->secondary);
             }
-            org[0] = *(u16 *)(rec + 0);
-            org[1] = *(u16 *)(rec + 2); /* PS1-layout */
-            org[2] = *(u16 *)(rec + 4); /* PS1-layout */
-            lst = ent + 8; /* PS1-layout */
-            if (*(u32 *)lst != 0) {
+            org[0] = rec->x;
+            org[1] = rec->y; /* PS1-layout */
+            org[2] = rec->z; /* PS1-layout */
+            if (ent->parts != 0) { /* PS1-layout: next part pointer at +8. */
                 do {
-                    u8 *part = PS1_P(u8, *(u32 *)lst);
-                    u16 type = *(u16 *)(part + 4); /* PS1-layout */
+                    Part *part = PS1_P(Part, ent->parts); /* PS1-layout */
+                    u16 type = part->type; /* PS1-layout */
 
-                    box[0] = org[0] + *(u16 *)(ent + 0);
-                    box[1] = org[0] + *(u16 *)(lst - 6);
-                    box[2] = org[2] + *(u16 *)(lst - 4);
-                    box[3] = org[2] + *(u16 *)(lst - 2);
+                    box[0] = org[0] + ent->x0;
+                    box[1] = org[0] + ent->x1;
+                    box[2] = org[2] + ent->z0;
+                    box[3] = org[2] + ent->z1;
                     if (type < 0x100 && PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) != 0) {
-                        u8 *q = part + 2; /* PS1-layout */
-                        s32 cnt = *(s32 *)(lst + 4); /* PS1-layout */
+
+                        s32 cnt = ent->count; /* PS1-layout */
 
                         inner:
                         {
-                            if (!(*(u16 *)(q + 4) & mask)) { /* PS1-layout */
-                                box[4] = org[1] + *(u16 *)(part + 0) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12E));
-                                box[5] = org[1] + *(u16 *)q - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12C));
+                            if (!(part->flags & mask)) { /* PS1-layout */
+                                box[4] = org[1] + part->y0 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12E));
+                                box[5] = org[1] + part->y1 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12C));
                                 if (box[4] < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) && best < box[5]) {
                                     best = box[5];
                                 }
                             }
-                            q += 8;
-                            part += 8;
+                            part++;
                             cnt--;
                         }
                         if (cnt != 0) goto inner;
                     }
-                    lst += 0x10;
-                    ent += 0x10;
-                } while (*(u32 *)lst != 0);
+                    ent++;
+                } while (ent->parts != 0); /* PS1-layout: next part pointer at +8. */
             }
         }
     } while (k-- != 0);
@@ -693,7 +709,7 @@ s32 func_8004976C(u8 *rec) {
  * Not matched (docs/hard-m7-lane6.md): 110 differing lines, 1,076 vs 1,112 bytes, score 3,937 (m7-lane6big2; 172, 1,096 B, 7,771 before): the asm keeps 0x1F8000C0
  * in s8 for two of the result tests, does not sign-extend Map_tile_by_index's result, and keeps each result test's store apart where cc1 shares one. */
 /* The wall probe, the sideways sibling of func_80048EA4 (same cell walk, box lists and parts; the point is copied to scratchpad 0xC0 the same way):
- * `dir` 0..3 picks the axis and the side (any other value tests no range, moves nothing, and still cuts every part). The result starts at -0x7FFF (dir 0 and 1) or 0x7FFF (dir 2 and 3). For each cell func_8004B1E0 lists
+ * `dir` 0..3 picks the axis and the side (any other value tests no range, moves nothing, and still cuts every part). The result starts at -0x7FFF (dir 0 and 1) or 0x7FFF (dir 2 and 3). For each cell Map_cells_around_point lists
  * (last to first; a tile <= 0 has no boxes), each box whose range along the other axis holds the probe point (dir 0 and 2: x, halfword 0xC0 between
  * the box's x0 - [0x126] and x1 - [0x124]; dir 1 and 3: z, halfword 0xC4 against z0 - [0x12A] and z1 - [0x128], both strictly) is tested part by part (the parts func_80048EA4's
  * test selects: a part is skipped when its flag halfword has a bit outside `flip ^ 0x8000`, flip being 0x8000 when func_8002FE74(arg3) is 0); each
@@ -709,7 +725,7 @@ s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u32 arg3) {
     s32 n, flip;
 
     *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = *(Bytes8 *)pos;
-    n = func_8004B1E0(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
+    n = Map_cells_around_point(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     func_8004B3C0((Vec3i *)vec);
     flip = (func_8002FE74(arg3) == 0) << 15;
     while (n-- != 0) {
@@ -814,7 +830,7 @@ s32 func_80049C24(u8 *rec) {
 /* The move probe, the sibling of func_800497CC and func_80048EA4 (the same cell walk, box lists and parts): is the step from the point `pos` (8 bytes,
  * copied to scratchpad 0xC0) to the point `pos2` (8 bytes, copied to 0xC8) blocked? The step is refused at once: 0x80000000 when the x halfwords (or the z halfwords, 0xC4
  * and 0xCC) differ in the sign bit and the first one's magnitude is above 0x4000 (a jump across the world's wrap), 0x40000000 when the tile at the start point (Map_cell_tile) is 0.
- * Else the cells func_8004B1E0 lists (mode 1; func_8004B3C0 takes the vector `vec`, func_8002FE74 the class of arg3, whose flip is 0x8000 for class 0) are
+ * Else the cells Map_cells_around_point lists (mode 1; func_8004B3C0 takes the vector `vec`, func_8002FE74 the class of arg3, whose flip is 0x8000 for class 0) are
  * walked from the last to the first: a tile <= 0 is a floor height (its bits 8..12, as func_80048EA4 reads them): the cell that holds the point blocks, returning the
  * tile's low 16 bits, when the point's height (halfword 0xC2) is above that floor, or (bits 13..14 non-zero) above the floor lowered by 0x180 per step of them;
  * a positive tile selects a 12-byte record (table at scratchpad 0x4C) and its box lists as in func_80048EA4: each box (x0 x1 z0 z1 added to the record's x and z, no
@@ -843,7 +859,7 @@ s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3) {
     if (Map_cell_tile((s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0))) == 0) {
         return 0x40000000;
     }
-    n = func_8004B1E0(MEMMAP_PTR(SCRATCHPAD(0xC0)), 1);
+    n = Map_cells_around_point(MEMMAP_PTR(SCRATCHPAD(0xC0)), 1);
     func_8004B3C0((Vec3i *)vec);
     flip = (func_8002FE74(arg3) == 0) << 15;
     while (n-- != 0) {
@@ -1270,31 +1286,38 @@ extern s8 D_800B5224[]; /* a flag byte (outside the gp window) */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: not matched (docs/hard.md); equivalence test: src/pc/functest/func_8004AF28.c. */
 /* The collision probe of a point (8 bytes at pos, copied to scratchpad 0xC0): clears the scratchpad words 0x124, 0x128, 0x12C, then walks the cells
- * func_8004B1E0 lists (the halfwords from 0x118, last to first). A cell with a tile at or below 0 is a flat floor: when it is the cell of the point
+ * Map_cells_around_point lists (the halfwords from 0x118, last to first). A cell with a tile at or below 0 is a flat floor: when it is the cell of the point
  * and the point's y (0xC2) equals the floor height ~((tile & 0x1F00) >> 1) minus the offset at 0x12E, the result is 0. A tile above 0 selects a record of the
  * table at scratchpad 0x4C (the origin in its first three halfwords, a list of boxes of 0x10 bytes, each with a part list); a box whose test
  * (D_8008AA24 by the high nibble of the first part's type, called with the box and the type) accepts runs func_8004A060 on each of its parts, and a part
  * with the flag 0x4000 in its halfword at +6, while D_800B5224 is 0 and the scratchpad byte 0xFE is not, ends the walk with that byte as the result.
  * Otherwise 0. */
 s32 func_8004AF28(SVECTOR *pos) {
+    typedef struct {u16 x, y, z, flags; u32 chain;} Cell;
+    typedef struct {u16 y0, y1, type, flags;} Part;
+    typedef struct {u16 x0, x1, z0, z1; u32 parts; s32 count;} Box;
+    typedef struct {u32 header, primary, secondary;} Chain;
+    PS1_LAYOUT(Cell, 12);
+    PS1_LAYOUT(Part, 8);
+    PS1_LAYOUT(Box, 16);
+    PS1_LAYOUT(Chain, 12);
     u16 org[3];
     s16 box[6];
     s32 n, k;
-    u32 p0, p4;
+    Bytes8 point;
 
-    memcpy(&p0, pos, 4); /* PS1-layout, unaligned on the PS1 (a defined byte copy on the host) */
-    memcpy(&p4, (u8 *)pos + 4, 4); /* both words are loaded before either store, as the asm (pos can lie on 0xBC..0xC3) */
+    point = *(Bytes8 *)pos;
     PS1_ORDER();
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = p0;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) = p4;
-    n = func_8004B1E0((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
+    *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
+    n = Map_cells_around_point((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x124)) = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x12C)) = 0;
     if (n == 0) {
         return 0;
     }
-    for (k = n - 1;; k--) {
+    k = n;
+    while (k-- != 0) {
         s32 tile = Map_tile_by_index(((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[k]);
 
         if (tile <= 0) {
@@ -1305,94 +1328,91 @@ s32 func_8004AF28(SVECTOR *pos) {
                 return 0;
             }
         } else {
-            u8 *rec = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile * 0xC;
-            u8 *ent = PS1_P(u8, (*(u32 *)(rec + 8) & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
-
-            if (*(u16 *)(rec + 6) & 0xFFF) {
-                ent = PS1_P(u8, *(u32 *)(ent + 4));
+            Cell *rec = PS1_P(Cell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile;
+            /* PS1-layout: chain slots +4/+8; boxes have parts +8, count +12, stride 16. */
+            Chain *chain = PS1_KUSEG_P(Chain, rec->chain & PSX_TAG_ADDR_MASK);
+            Box *ent;
+            if (rec->flags & 0xFFF) {
+                ent = PS1_P(Box, chain->primary);
             } else {
-                ent = PS1_P(u8, *(u32 *)(ent + 8));
+                ent = PS1_P(Box, chain->secondary);
             }
-            org[0] = *(u16 *)(rec + 0);
-            org[1] = *(u16 *)(rec + 2);
-            org[2] = *(u16 *)(rec + 4);
-            if (*(u32 *)(ent + 8) != 0) {
+            org[0] = rec->x;
+            org[1] = rec->y;
+            org[2] = rec->z;
+            if (ent->parts != 0) {
                 do {
-                    u8 *part = PS1_P(u8, *(u32 *)(ent + 8));
+                    Part *part = PS1_P(Part, ent->parts); /* PS1-layout */
                     u16 type;
 
-                    box[0] = org[0] + *(u16 *)(ent + 0);
-                    box[1] = org[0] + *(u16 *)(ent + 2);
-                    box[2] = org[2] + *(u16 *)(ent + 4);
-                    box[3] = org[2] + *(u16 *)(ent + 6);
-                    type = *(u16 *)(part + 4);
+                    box[0] = org[0] + ent->x0;
+                    box[1] = org[0] + ent->x1;
+                    box[2] = org[2] + ent->z0;
+                    box[3] = org[2] + ent->z1;
+                    type = part->type;
                     if (PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) != 0) {
-                        u8 *q = part + 6;
-                        s32 cnt = *(s32 *)(ent + 0xC);
+                        s32 cnt = ent->count;
 
                         do {
-                            box[4] = org[1] + *(u16 *)(part + 0);
-                            box[5] = org[1] + *(u16 *)(q - 4);
-                            func_8004A060(box, *(u16 *)(q - 2));
-                            if ((*(u16 *)q & 0x4000) && D_800B5224[0] == 0 && *(s8 *)MEMMAP_PTR(SCRATCHPAD(0xFE)) != 0) {
+                            box[4] = org[1] + part->y0;
+                            box[5] = org[1] + part->y1;
+                            func_8004A060(box, part->type);
+                            if ((part->flags & 0x4000) && D_800B5224[0] == 0 && *(s8 *)MEMMAP_PTR(SCRATCHPAD(0xFE)) != 0) {
                                 return *(s8 *)MEMMAP_PTR(SCRATCHPAD(0xFE));
                             }
-                            q += 8;
-                            cnt--;
-                            part += 8;
-                        } while (cnt != 0);
+                            part++;
+                        } while (--cnt != 0);
                     }
-                    ent += 0x10;
-                } while (*(u32 *)(ent + 8) != 0);
+                    ent++;
+                } while (ent->parts != 0);
             }
         }
-        if (k == 0) {
-            return 0;
-        }
     }
+    return 0;
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004AF28);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B1E0.c (pc_functest: the cell and tile read at every edge of the 0x101 window and the 16-bit grid sizes, the signed duplicate scan and the stored low 16 bits); the title-rung RAM compare (M7) is pending. */
-/* Collects the cells of the collision grid that the square around the point (vx, vz) of `pos` touches, into the halfword list at scratchpad
- * 0x118 (cell = x + z * the grid width, with the grid origin bytes at 0x40 / 0x41 and its size halfwords at 0x44 / 0x46): the four corners
- * (0x7E00 or 0x8200 away in each axis depending on bit 8 of the coordinate) are tried in turn; a cell is added when it holds something (Map_tile_by_index
- * nonzero) or arg1 is set, unless an entry already in the list has the same positive value. A corner outside the grid ends the scan.
+/* Lists the collision-grid cells under the four corners of the square around the point (vx, vz) of `pos` into the halfword list at
+ * scratchpad 0x118 (cell = x + z * the grid width; grid origin bytes 0x40 / 0x41, size halfwords 0x44 / 0x46). A cell is listed when its
+ * tile is nonzero or `list_empty` is set, unless a listed cell has the same positive tile; a corner outside the grid ends the scan.
  * Returns the number of cells listed. */
-s32 func_8004B1E0(SVECTOR *pos, s32 arg1) {
-    s16 off[4][2]; /* x and z offsets of the four corners */
-    s16 *list = MEMMAP_PTR(SCRATCHPAD(0x118));
-    s32 count = 0;
+s32 Map_cells_around_point(SVECTOR *pos, s32 list_empty) {
+    u16 off[4][2]; /* x and z offsets of the four corners */
+    s16 *list;
+    s32 count;
     s32 k;
-    s16 ox = ((u16)pos->vx & 0x1FF) >= 0x101 ? 0x8200 : 0x7E00;
-    s16 oz = ((u16)pos->vz & 0x1FF) >= 0x101 ? 0x8200 : 0x7E00;
-
-    off[0][0] = 0x8000;
-    off[0][1] = 0x8000;
-    off[1][0] = ox;
-    off[1][1] = 0x8000;
-    off[2][0] = 0x8000;
-    off[2][1] = oz;
-    off[3][0] = ox;
-    off[3][1] = oz;
-    for (k = 0; k < 4; k++) {
-        u32 cx = ((pos->vx + (u16)off[k][0]) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40));
+    off[0][0] = off[2][0] = 0x8000;
+    off[0][1] = off[1][1] = 0x8000;
+    /* pos->vx read again in the loop: an s16 local costs 39 lines, 480 -> 492 B */
+    if ((pos->vx & 0x1FF) >= 0x101) {
+        off[1][0] = off[3][0] = 0x8200;
+    } else {
+        off[1][0] = off[3][0] = 0x7E00;
+    }
+    /* pos->vz likewise: an s16 local costs 41 lines, 480 -> 492 B */
+    if ((pos->vz & 0x1FF) >= 0x101) {
+        off[2][1] = off[3][1] = 0x8200;
+    } else {
+        off[2][1] = off[3][1] = 0x7E00;
+    }
+    count = 0;
+    for (k = 0, list = MEMMAP_PTR(SCRATCHPAD(0x118)); k < 4; k++) {
+        u32 cx = ((pos->vx + off[k][0]) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40));
         u32 cz;
         s32 cell, tile, dup, j;
 
         if (cx >= *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44))) {
-            return count;
+            break;
         }
-        cz = ((pos->vz + (u16)off[k][1]) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41));
+        cz = ((pos->vz + off[k][1]) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41));
         if (cz >= *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46))) {
-            return count;
+            break;
         }
         cell = cx + cz * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44));
         tile = Map_tile_by_index(cell);
-        if (tile != 0 || arg1 != 0) {
+        if (tile != 0 || list_empty != 0) {
             dup = 0;
             for (j = 0; j < count; j++) {
                 if (tile > 0 && tile == Map_tile_by_index(list[j])) {
@@ -1408,9 +1428,6 @@ s32 func_8004B1E0(SVECTOR *pos, s32 arg1) {
     }
     return count;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B1E0);
-#endif
 
 /* Copies the vector vec (x, y, z) to the words at scratchpad 0x124, 0x128 and 0x12C, which the box tests of func_80048EA4 and func_800497CC read as halfwords;
  * with NULL they are cleared. */
@@ -1535,13 +1552,13 @@ s32 func_8004B5CC(StgPos *dst, StgPos *src, s32 mode, void *tab) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B6AC.c (pc_functest: 48 truth-table rows and random scenes against a model of the asm walk, on the production callees func_8004B1E0, Map_tile_by_index, Map_cell_index and func_8004BDC8 (its asm model, bdmodel.h, in the walk's model) behind the real box tests func_8004E304 at the table's indices 0 and 1: BDC8's arguments, its nonzero result, the adjustment's additions of 0x106/0x108/0x10A and the shifts of nonzero corrections are covered; the box tests at indices 2..7 are not reached by the scenes); a match attempt (20 minutes: the plain scratchpad form compiles to 1,740 bytes against 1,820, frame 0x80 against 0x70, cc1 keeps the addresses of 0xD2 and 0xC2 in stack slots; volatile accesses 1,988 bytes) was not close; m7-lane6big5 brought it to 1,840 of 1,820 bytes, docs/hard-m7-lane6.md; m7-lane6big6
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B6AC.c (pc_functest: 48 truth-table rows and random scenes against a model of the asm walk, on the production callees Map_cells_around_point, Map_tile_by_index, Map_cell_index and func_8004BDC8 (its asm model, bdmodel.h, in the walk's model) behind the real box tests func_8004E304 at the table's indices 0 and 1: BDC8's arguments, its nonzero result, the adjustment's additions of 0x106/0x108/0x10A and the shifts of nonzero corrections are covered; the box tests at indices 2..7 are not reached by the scenes); a match attempt (20 minutes: the plain scratchpad form compiles to 1,740 bytes against 1,820, frame 0x80 against 0x70, cc1 keeps the addresses of 0xD2 and 0xC2 in stack slots; volatile accesses 1,988 bytes) was not close; m7-lane6big5 brought it to 1,840 of 1,820 bytes, docs/hard-m7-lane6.md; m7-lane6big6
  * from 237 differing lines, score 8,243 to 168 lines, 1,824 bytes, score 5,278 (tools/diff.py --nonmatching): the passes and the cells as the asm's gotos (a cell loop
  * written as a for or a do-while 1,844 bytes, 5,965), `flag ^ 0x8000` once per pass, the part's top read at part + 2, the adjustment written out plainly (in one block
  * with its reads first 5,588). The residue: cc1 keeps the addresses of 0xC2, 0xD2 and 0xC4 in registers across the function (the asm builds each access from lui; y read
  * at each test, the deltas as s16 or the cell and tile declared at the top: no change). */
 /* The collision move of an actor: pushes the working position (the 8 bytes at `pos` copied to scratchpad 0xC0, x y z) out of the floor, ceiling and
- * boxes of the cells around it (func_8004B1E0 lists them; the target position `dst` is copied to 0xC8 and the byte `mode` to 0xF6). A pass visits the cells
+ * boxes of the cells around it (Map_cells_around_point lists them; the target position `dst` is copied to 0xC8 and the byte `mode` to 0xF6). A pass visits the cells
  * from the last listed to the first: a cell with a height tile (tile <= 0, only the cell Map_cell_index names for the point) lowers y to the
  * ceiling it encodes (bits 8..12, relative to the offset at 0x12E; resets the byte at 0xF6 when the move was upward, i.e. the delta at 0xD2 is
  * positive) or raises it above the floor its bits 13..14 add (relative to 0x12C), and ends the pass; a cell with a record (tile > 0) walks its boxes
@@ -1586,13 +1603,13 @@ s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
     SPAD16(0xD8) = SPAD16(0xC0) - SPAD16(0xC8);
     SPAD16(0xDA) = SPAD16(0xC2) - SPAD16(0xCA);
     SPAD16(0xDC) = SPAD16(0xC4) - SPAD16(0xCC);
-    n = func_8004B1E0((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
+    n = Map_cells_around_point((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
 retry: /* a pass over the cells; after a hit the corrections move on and the next pass starts */
     if (n != 0) {
         u32 skip = flag ^ 0x8000;
 
         k = n - 1;
-    next_cell: /* the cells func_8004B1E0 listed, the last first */
+    next_cell: /* the cells Map_cells_around_point listed, the last first */
         {
             {
                 s32 cell, tile;
@@ -1750,17 +1767,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B6AC);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm and by pc_functest (func_8004BDC8.c); no match attempt of any size (a 9,532-byte function with an 86-entry jump
- * table, listed big stop, user decision 2026-10-05). The collision of the working position with one box part `box` (halfwords x0 x1 z0 z1 ya yb; the type selects the shape;
- * the scratchpad holds the working position S+0xC0.., the motion S+0xD0.. / 0xD8.. and the edges S+0xF0..0xFC): the y range of the part is (lo, hi) = (ya - S+0x12E,
- * yb - S+0x12C) against the working y S+0xC2. Types 0x56 and above, and the ones the jump table sends to its return (0x14..0x17, 0x26..0x2F, 0x36..0x3F, 0x46..0x4F), return 0
- * at once. The shapes, by type (type & 0xF is the number inside a family): 0 (also 0x20, 0x30, 0x40, 0x50) only reports whether y is inside; 1 .. 3, 0xF, 4 .. 7, 0x1C .. 0x1F,
- * 0x21 .. 0x22, 0x23 (also 0x33, 0x43, 0x53), 0x31 .. 0x32, 0x41 .. 0x42, 0x51 .. 0x52 are walls and floors that store the contact range S+0xF2/0xFA and hand over to func_8004F44C,
- * func_8004F8BC, func_8004FBE8, func_8004FF14 or func_800501E8 (their results end with the corrections cleared and S+0xF6 set); 8 .. 0xB, 0x18 .. 0x1B, 0x24 .. 0x25, 0x34 .. 0x35,
- * 0x44 .. 0x45, 0x54 .. 0x55 are slopes (a point on the slope from the box's slope parameters S+0x124..0x12A, a new edge for the contact range) that end in the common finish
- * (lower the position within 0x20 or call func_8004F44C), 0xC and 0xD the slopes split at the middle of the box, 0xE a diagonal, 0x10 .. 0x13 ramps. Every division of
- * the asm (a zero divisor or INT_MIN / -1 breaks) is a plain C division here; a product is the low 32 bits. The loads and stores keep the asm's order where one
- * address is stored and read again (S+0xF4, S+0xFC, S+0xF0, S+0xF8 in the slope tails), everything else commutes (different addresses; the callees run in the asm's order). */
+/* FUNCTIONAL: the literal rows and independent asm model in func_8004BDC8.c
+ * check each box-part shape, scratchpad writes and the real contact callees.
+ * The low type byte selects walls, floors, slopes or ramps; the result reports
+ * contact. Division traps retain the original's restricted input domain. */
 s32 func_8004F44C(s16 *arg0, s16 *arg1, s32 arg2);
 s32 func_8004F8BC(s16 *pos, s16 *dst, s32 edge_sel);
 s32 func_8004FBE8(s16 *pos, s16 *dst, s32 edge_sel);
@@ -1780,7 +1790,7 @@ static void Bdc8_clear(void) {
 }
 
 /* after func_8004F44C, func_8004FF14 or func_800501E8 returned `r`: a nonzero result sets S+0xF6 (when the motion S+0xD2 is not downward) and clears the corrections */
-static void Bdc8_after(s32 r) {
+static inline void Bdc8_after(s32 r) {
     if (r != 0) {
         if (SPAD16S(0xD2) >= 0) {
             SPAD16(0xF6) = 0x100;
@@ -1790,7 +1800,7 @@ static void Bdc8_after(s32 r) {
 }
 
 /* after func_8004F8BC or func_8004FBE8 returned `r` (.L8004C0C8): the result also clears S+0x108 and sets S+0xF6; S+0x106 and S+0x10A are always cleared */
-static void Bdc8_after_wall(s32 r) {
+static inline void Bdc8_after_wall(s32 r) {
     if (r != 0) {
         if (SPAD16S(0xD2) >= 0) {
             SPAD16(0xF6) = 0x100;
@@ -1867,7 +1877,7 @@ static s32 Bdc8_ramp_end(s32 y, s32 lo) {
 
 /* types 8 .. 0xB: the slope along z (`z` set: working z S+0xC4, bounds z0 z1, slope S+0x12A - S+0x128, edge S+0xF4 (sg +1) or S+0xFC (sg -1)) or along x (S+0xC0, x0 x1,
  * S+0x126 - S+0x124, edge S+0xF0 (sg +1) or S+0xF8 (sg -1)); c0 c1 are the bounds of the axis. The edge moves by sg * q3, the finish limit is sg * (c - edge). */
-static s32 Bdc8_slope(s32 lo, s32 hi, s32 ya, s32 yb, s32 c0, s32 c1, s32 mask, int z, int sg) {
+static inline s32 Bdc8_slope(s32 lo, s32 hi, s32 ya, s32 yb, s32 c0, s32 c1, s32 mask, int z, int sg) {
     s32 s, c, a2, q, a3, t1, v, q2, q3, e, lim, t0;
     s32 eo;
 
@@ -1898,7 +1908,7 @@ static s32 Bdc8_slope(s32 lo, s32 hi, s32 ya, s32 yb, s32 c0, s32 c1, s32 mask, 
 
 /* types 0xC (z) and 0xD (x): the slope split at the middle of the box: the half the working point is in decides the edge (z: S+0xF4 below the middle, S+0xFC above; x: S+0xF8
  * below, S+0xF0 above) and the limit */
-static s32 Bdc8_mid(s32 lo, s32 hi, s32 ya, s32 yb, s32 c0, s32 c1, int z) {
+static inline s32 Bdc8_mid(s32 lo, s32 hi, s32 ya, s32 yb, s32 c0, s32 c1, int z) {
     s32 s, a1, q, a3, a0, c, t0, n, lim;
 
     s = z ? SPAD16S(0x12A) - SPAD16S(0x128) : SPAD16S(0x126) - SPAD16S(0x124);
@@ -1947,7 +1957,7 @@ static s32 Bdc8_mid(s32 lo, s32 hi, s32 ya, s32 yb, s32 c0, s32 c1, int z) {
 
 /* type 0xE: the diagonal slope. The working point's x against the points x0 + (cz - z0) * w / (z1 - z0) and x0 + (z1 - cz) * w / (z1 - z0) (w = x1 - x0) picks one of four
  * moves (edge S+0xF8, S+0xF4, S+0xFC or S+0xF0) */
-static s32 Bdc8_diag14(s32 lo, s32 hi, s32 ya, s32 yb, s32 x0, s32 x1, s32 z0, s32 z1) {
+static inline s32 Bdc8_diag14(s32 lo, s32 hi, s32 ya, s32 yb, s32 x0, s32 x1, s32 z0, s32 z1) {
     s32 cz = SPAD16S(0xC4);
     s32 w = x1 - x0, s1 = cz - z0, a2 = z1 - z0;
     s32 p1 = (s1 * w) / a2;
@@ -1999,7 +2009,7 @@ static s32 Bdc8_diag14(s32 lo, s32 hi, s32 ya, s32 yb, s32 x0, s32 x1, s32 z0, s
 
 /* types 0x10 .. 0x13: the ramps. y runs from a3 = ya + q along the box by (c1 - c0) (z for 0x10, 0x11: S+0x12A - S+0x128, the point z1 - cz or cz - z0; x for 0x12, 0x13:
  * S+0x126 - S+0x124, cx - x0 or x1 - cx) and is capped at yb */
-static s32 Bdc8_ramp(s32 lo, s32 ya, s32 yb, s32 c0, s32 c1, int z, int far) {
+static inline s32 Bdc8_ramp(s32 lo, s32 ya, s32 yb, s32 c0, s32 c1, int z, int far) {
     s32 s = z ? SPAD16S(0x12A) - SPAD16S(0x128) : SPAD16S(0x126) - SPAD16S(0x124);
     s32 den = c1 - c0;
     s32 a3 = ya + ((yb - ya) * s) / den;
@@ -2017,7 +2027,7 @@ static s32 Bdc8_ramp(s32 lo, s32 ya, s32 yb, s32 c0, s32 c1, int z, int far) {
  * (lim = F8 - cx, the numerator's x term cx - x0, the edge moves by -q2) and xs 1 the edge S+0xF0 (cx - F0, x1 - cx, +q2); zs 0 takes S+0xF4 (cz - F4, z1 - cz, +q3), zs 1
  * S+0xFC (FC - cz, cz - z0, -q3); `up` 0: the new y is ya + q and `skip` (types 0x18 .. 0x1B) ends before the edges move (the finish is called at once), `up` 1: yb - q,
  * the edges always move. The edge values the stores start from are the ones read at the top (the asm keeps them in registers). */
-static s32 Bdc8_diag(int skip, s32 lo, s32 hi, s32 ya, s32 yb, s32 x0, s32 x1, s32 z0, s32 z1, s32 mask, int xs, int zs, int up) {
+static inline s32 Bdc8_diag(int skip, s32 lo, s32 hi, s32 ya, s32 yb, s32 x0, s32 x1, s32 z0, s32 z1, s32 mask, int xs, int zs, int up) {
     s32 xe, ze, cx, cz, lim, a0, a2, w, num, q, t0, a3, q2, q3;
     s32 xo = xs ? 0xF0 : 0xF8, zo = zs ? 0xFC : 0xF4;
 
@@ -2061,7 +2071,7 @@ static s32 Bdc8_ff14(u32 t) {
 
 /* the diagonal walls 0x21/0x22, 0x31/0x32, 0x41/0x42, 0x51/0x52: P1 = a * (x1 - x0) against P2 = b * (z1 - z0) (32-bit products) decides the side: P2 < P1 with the contact
  * bit `m1` of S+0xFF set sends it to func_8004F8BC (mode `w1`), P1 < P2 with `m2` to func_8004FBE8 (mode `w2`), everything else to func_8004FF14 */
-static s32 Bdc8_dwall(u32 t, s32 a, s32 b, s32 x0, s32 x1, s32 z0, s32 z1, s32 m1, s32 w1, s32 m2, s32 w2) {
+static inline s32 Bdc8_dwall(u32 t, s32 a, s32 b, s32 x0, s32 x1, s32 z0, s32 z1, s32 m1, s32 w1, s32 m2, s32 w2) {
     s32 p1 = a * (x1 - x0);
     s32 p2 = b * (z1 - z0);
 
@@ -2097,6 +2107,139 @@ s32 func_8004BDC8(s16 *box, u32 type, s32 res) {
     case 0x40:
     case 0x50:
         return lo < cy && cy < hi;
+    case 0x01:
+        if (!(lo < cy) || !(cy < hi)) {
+            return 0;
+        }
+        SPAD16(0xF2) = lo;
+        SPAD16(0xFA) = hi;
+        if (SPAD8(0xF6) == 0 && cy - lo < 8 && SPAD8(0xFF) == 0) {
+            SPAD16(0xC2) = lo;
+            SPAD16(0xF6) = 0x100;
+            Bdc8_clear();
+            return 1;
+        }
+        Bdc8_after(func_8004F44C(SPADP(0xC0), SPADP(0xC8), 1));
+        return 1;
+    case 0x02:
+        if (!(lo < cy) || !(cy < hi)) {
+            return 0;
+        }
+        SPAD16(0xF2) = lo;
+        SPAD16(0xFA) = hi;
+        Bdc8_after(func_8004F44C(SPADP(0xC0), SPADP(0xC8), 0));
+        return 1;
+    case 0x03:
+        if (!(lo < cy) || !(cy < hi)) {
+            return 0;
+        }
+        d2 = SPAD16S(0xD2);
+        SPAD16(0xF2) = lo;
+        SPAD16(0xFA) = hi;
+        if (d2 >= 0 || SPAD8(0xF6) == 0) {
+            SPAD16(0xC2) = lo;
+            SPAD16(0xF6) = 0x100;
+            Bdc8_clear();
+            return 1;
+        }
+        if (func_8004F44C(SPADP(0xC0), SPADP(0xC8), 3) != 0) {
+            Bdc8_clear();
+        }
+        return 1;
+    case 0x0F:
+        if (!(lo < cy) || !(cy < hi)) {
+            return 0;
+        }
+        SPAD16(0xF2) = lo;
+        SPAD16(0xFA) = hi;
+        SPAD16(0xC2) = hi;
+        Bdc8_clear();
+        return 1;
+    case 0x04:
+    case 0x05:
+        if (!(lo < cy) || !(cy < hi)) {
+            return 0;
+        }
+        SPAD16(0xF2) = lo;
+        SPAD16(0xFA) = hi;
+        Bdc8_after_wall(func_8004F8BC(SPADP(0xC0), SPADP(0xC8), t - 4));
+        return 1;
+    case 0x06:
+    case 0x07:
+        if (!(lo < cy) || !(cy < hi)) {
+            return 0;
+        }
+        SPAD16(0xF2) = lo;
+        SPAD16(0xFA) = hi;
+        Bdc8_after_wall(func_8004FBE8(SPADP(0xC0), SPADP(0xC8), t - 6));
+        return 1;
+    case 0x1C:
+    case 0x1D:
+    case 0x1E:
+    case 0x1F:
+        if (!(lo < cy) || !(cy < hi)) {
+            return 0;
+        }
+        SPAD16(0xF2) = lo;
+        SPAD16(0xFA) = hi;
+        Bdc8_after(func_800501E8(SPADP(0xC0), t - 0x1C));
+        return 1;
+    case 0x21:
+    case 0x22:
+        if (!(lo < cy) || !(cy < hi)) {
+            return 0;
+        }
+        d8 = SPAD16S(0xD8);
+        dc = SPAD16S(0xDC);
+        SPAD16(0xF2) = lo;
+        SPAD16(0xFA) = hi;
+        return Bdc8_dwall(t, SPAD16S(0x126) + (d8 < 0 ? -d8 : d8), (dc < 0 ? -dc : dc) - SPAD16S(0x128), x0, x1, z0, z1, 1, 0, 8, 0);
+    case 0x31:
+    case 0x32:
+        if (!(lo < cy) || !(cy < hi)) {
+            return 0;
+        }
+        d8 = SPAD16S(0xD8);
+        dc = SPAD16S(0xDC);
+        SPAD16(0xF2) = lo;
+        SPAD16(0xFA) = hi;
+        return Bdc8_dwall(t, (d8 < 0 ? -d8 : d8) - SPAD16S(0x124), (dc < 0 ? -dc : dc) - SPAD16S(0x128), x0, x1, z0, z1, 2, 0, 8, 1);
+    case 0x41:
+    case 0x42:
+        if (!(lo < cy) || !(cy < hi)) {
+            return 0;
+        }
+        d8 = SPAD16S(0xD8);
+        dc = SPAD16S(0xDC);
+        SPAD16(0xF2) = lo;
+        SPAD16(0xFA) = hi;
+        return Bdc8_dwall(t, SPAD16S(0x126) + (d8 < 0 ? -d8 : d8), SPAD16S(0x12A) + (dc < 0 ? -dc : dc), x0, x1, z0, z1, 1, 1, 4, 0);
+    case 0x51:
+    case 0x52:
+        if (!(lo < cy) || !(cy < hi)) {
+            return 0;
+        }
+        d8 = SPAD16S(0xD8);
+        dc = SPAD16S(0xDC);
+        SPAD16(0xF2) = lo;
+        SPAD16(0xFA) = hi;
+        return Bdc8_dwall(t, SPAD16S(0x126) + (d8 < 0 ? -d8 : d8), (dc < 0 ? -dc : dc) - SPAD16S(0x128), x0, x1, z0, z1, 2, 1, 4, 1);
+    case 0x23:
+    case 0x33:
+    case 0x43:
+    case 0x53:
+        if (!(lo < cy) || !(cy < hi)) {
+            return 0;
+        }
+        d2 = SPAD16S(0xD2);
+        SPAD16(0xF2) = lo;
+        SPAD16(0xFA) = hi;
+        if (d2 < 0) {
+            return Bdc8_ff14(t);
+        }
+        SPAD16(0xC2) = lo;
+        SPAD16(0xF6) = 0x100;
+        return 1;
     case 0x08:
         return Bdc8_slope(lo, hi, ya, yb, z0, z1, 8, 1, 1);
     case 0x09:
@@ -2144,107 +2287,7 @@ s32 func_8004BDC8(s16 *box, u32 type, s32 res) {
     case 0x55:
         return Bdc8_diag(0, lo, hi, ya, yb, x0, x1, z0, z1, 9, 1, 1, 1);
     default:
-        break;
-    }
-    /* the walls and floors: the range test first (the asm does it in every body), then the contact range */
-    switch (t) {
-    case 0x01:
-    case 0x02:
-    case 0x03:
-    case 0x0F:
-    case 0x04:
-    case 0x05:
-    case 0x06:
-    case 0x07:
-    case 0x1C:
-    case 0x1D:
-    case 0x1E:
-    case 0x1F:
-    case 0x21:
-    case 0x22:
-    case 0x23:
-    case 0x31:
-    case 0x32:
-    case 0x33:
-    case 0x41:
-    case 0x42:
-    case 0x43:
-    case 0x51:
-    case 0x52:
-    case 0x53:
-        break;
-    default:
         return 0;
-    }
-    if (!(lo < cy) || !(cy < hi)) {
-        return 0;
-    }
-    d2 = SPAD16S(0xD2);
-    d8 = SPAD16S(0xD8);
-    dc = SPAD16S(0xDC);
-    SPAD16(0xF2) = lo;
-    SPAD16(0xFA) = hi;
-    switch (t) {
-    case 0x01:
-        if (SPAD8(0xF6) == 0 && cy - lo < 8 && SPAD8(0xFF) == 0) {
-            SPAD16(0xC2) = lo;
-            SPAD16(0xF6) = 0x100;
-            Bdc8_clear();
-            return 1;
-        }
-        Bdc8_after(func_8004F44C(SPADP(0xC0), SPADP(0xC8), 1));
-        return 1;
-    case 0x02:
-        Bdc8_after(func_8004F44C(SPADP(0xC0), SPADP(0xC8), 0));
-        return 1;
-    case 0x03:
-        if (d2 >= 0 || SPAD8(0xF6) == 0) {
-            SPAD16(0xC2) = lo;
-            SPAD16(0xF6) = 0x100;
-            Bdc8_clear();
-            return 1;
-        }
-        if (func_8004F44C(SPADP(0xC0), SPADP(0xC8), 3) != 0) {
-            Bdc8_clear();
-        }
-        return 1;
-    case 0x0F:
-        SPAD16(0xC2) = hi;
-        Bdc8_clear();
-        return 1;
-    case 0x04:
-    case 0x05:
-        Bdc8_after_wall(func_8004F8BC(SPADP(0xC0), SPADP(0xC8), t - 4));
-        return 1;
-    case 0x06:
-    case 0x07:
-        Bdc8_after_wall(func_8004FBE8(SPADP(0xC0), SPADP(0xC8), t - 6));
-        return 1;
-    case 0x1C:
-    case 0x1D:
-    case 0x1E:
-    case 0x1F:
-        Bdc8_after(func_800501E8(SPADP(0xC0), t - 0x1C));
-        return 1;
-    case 0x21:
-    case 0x22:
-        return Bdc8_dwall(t, SPAD16S(0x126) + (d8 < 0 ? -d8 : d8), (dc < 0 ? -dc : dc) - SPAD16S(0x128), x0, x1, z0, z1, 1, 0, 8, 0);
-    case 0x31:
-    case 0x32:
-        return Bdc8_dwall(t, (d8 < 0 ? -d8 : d8) - SPAD16S(0x124), (dc < 0 ? -dc : dc) - SPAD16S(0x128), x0, x1, z0, z1, 2, 0, 8, 1);
-    case 0x41:
-    case 0x42:
-        return Bdc8_dwall(t, SPAD16S(0x126) + (d8 < 0 ? -d8 : d8), SPAD16S(0x12A) + (dc < 0 ? -dc : dc), x0, x1, z0, z1, 1, 1, 4, 0);
-    case 0x51:
-    case 0x52:
-        return Bdc8_dwall(t, SPAD16S(0x126) + (d8 < 0 ? -d8 : d8), (dc < 0 ? -dc : dc) - SPAD16S(0x128), x0, x1, z0, z1, 2, 1, 4, 1);
-    default: /* 0x23, 0x33, 0x43, 0x53 */
-        if (d2 < 0) {
-            return Bdc8_ff14(t);
-        }
-        SPAD16(0xC2) = lo;
-        SPAD16(0xF6) = 0x100;
-        return 1;
     }
 }
 #undef SPAD16
@@ -2511,46 +2554,58 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004ECD0);
 /* The box test of the types 0x60..0x6F (no second argument, no sign flip): a diamond. Moves the box by the scratchpad offsets (x0 - 0x126, x1 - 0x124,
  * y0 - 0x12A, y1 - 0x128), cuts its four corners by the distance of the point (halfwords 0xC0, 0xC4) from the middle of the sides, stores the cut box in
  * 0xF0, 0xF8, 0xF4, 0xFC and returns 1 when the point (0xC0, 0xC4) is inside it, else 0. */
+/* mainretry4: FUNCTIONAL, 93 differing lines, 412 bytes; see docs/hard-m7-mainretry4.md. */
 s32 func_8004EF90(s16 *box) {
+    typedef struct {
+        s16 px; u16 reserved02; s16 py; u8 reserved06[0x2A];
+        s16 xl; u16 reserved32; s16 yt; u16 reserved36;
+        s16 xr; u16 reserved3A; s16 yb; u8 reserved3E[0x26];
+        u16 x1, x0, y1, y0;
+    } DiamondWork;
+    PS1_LAYOUT(DiamondWork, 0x6C);
+    DiamondWork *work = MEMMAP_PTR(SCRATCHPAD(0xC0));
+    typedef struct {s16 x0, x1, y0, y1;} Bounds;
+    PS1_LAYOUT(Bounds, 8);
+    Bounds *bounds = (Bounds *)box;
     s16 x0, x1, y0, y1, px, py;
     s32 dx, dy, m, d, cx, cy, xl, xr, yt, yb;
 
-    x0 = box[0];
-    x1 = box[1];
-    y0 = box[2];
-    y1 = box[3];
-    box[0] = x0 = x0 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
-    box[1] = x1 = x1 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
-    box[2] = y0 = y0 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
-    box[3] = y1 = y1 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
+    x0 = bounds->x0;
+    x1 = bounds->x1;
+    y0 = bounds->y0;
+    y1 = bounds->y1;
+    bounds->x0 = x0 = x0 - work->x0;
+    bounds->x1 = x1 = x1 - work->x1;
+    bounds->y0 = y0 = y0 - work->y0;
+    bounds->y1 = y1 = y1 - work->y1;
     dy = y1 - y0;
-    py = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+    py = work->py;
     m = y0 + dy / 2;
     d = m - py;
     if (d < 0) {
-        d = py - m;
+        d = -d;
     }
-    cx = (d * (x1 - x0)) / dy;
+    cx = (s32)((u32)d * (u32)(x1 - x0)) / dy;
     dx = x1 - x0;
-    px = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
+    px = work->px;
     m = x0 + dx / 2;
     d = m - px;
     if (d < 0) {
-        d = px - m;
+        d = -d;
     }
-    cy = (d * (y1 - y0)) / dx;
-    px = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
-    xl = x0 + cx;
-    xr = x1 - cx;
+    cy = (s32)((u32)d * (u32)(y1 - y0)) / dx;
+    px = work->px;
+    xl = (s32)((u32)x0 + (u32)cx);
+    xr = (s32)((u32)x1 - (u32)cx);
     if (xl < px && px < xr) {
-        yt = y0 + cy;
-        py = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
-        yb = y1 - cy;
+        yt = (s32)((u32)y0 + (u32)cy);
+        py = work->py;
+        yb = (s32)((u32)y1 - (u32)cy);
         if (yt < py && py < yb) {
-            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) = xl;
-            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) = xr;
-            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) = yt;
-            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) = yb;
+            work->xl = xl;
+            work->xr = xr;
+            work->yt = yt;
+            work->yb = yb;
             return 1;
         }
     }
@@ -2566,21 +2621,42 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004EF90);
  * the box, cuts the corners by the distance of the point from the middle of the sides scaled by 0x16A1 / 0x1000 (1.4143, the diagonal), then clamps the
  * cut box to the moved box with a 53 / 256 (0.207) inset and stores it in 0xF0, 0xF8, 0xF4, 0xFC (x low: replaced by x0 when below x0; x high and y high: replaced by the
  * edge when above it; y low: replaced by y0 when y0 is below it, as the asm compares at 0x8004F3FC). Returns 1 when the point is inside the cut box, else 0. */
+/* Scratchpad octagon work block, 0xC0..0x12B. */
+typedef struct {
+    s16 px; u16 reserved02; s16 py; u8 reserved06[0x2A];
+    s16 xl; u16 reserved32; s16 yt; u16 reserved36;
+    s16 xr; u16 reserved3A; s16 yb; u8 reserved3E[0x26];
+    u16 x1, x0, y1, y0;
+} OctagonWork;
+PS1_LAYOUT(OctagonWork, 0x6C);
+typedef struct { u16 x0, x1, y0, y1; } OctagonBox;
+PS1_LAYOUT(OctagonBox, 8);
 s32 func_8004F150(s16 *box) {
-    s16 x0, x1, y0, y1, px, py, f;
+    OctagonWork *work = MEMMAP_PTR(SCRATCHPAD(0xC0));
+    const OctagonBox *bounds = (const OctagonBox *)box;
+    s32 x0, x1, y0, y1;
+    s16 px, py, f;
     s32 dx, dy, m, d, cx, cy, xl, xr, yt, yb, ix, iy;
 
-    x0 = box[0];
-    x1 = box[1];
-    y0 = box[2];
-    y1 = box[3];
-    box[0] = x0 = x0 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
-    box[1] = x1 = x1 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
-    box[2] = y0 = y0 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
-    box[3] = y1 = y1 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
-    px = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
+    x0 = bounds->x0;
+    x1 = bounds->x1;
+    y0 = bounds->y0;
+    y1 = bounds->y1;
+    x0 -= work->x0;
+    box[0] = x0;
+    x0 = (s16)x0;
+    x1 -= work->x1;
+    box[1] = x1;
+    x1 = (s16)x1;
+    y0 -= work->y0;
+    box[2] = y0;
+    y0 = (s16)y0;
+    y1 -= work->y1;
+    box[3] = y1;
+    y1 = (s16)y1;
+    px = work->px;
     if (x0 < px && px < x1) {
-        py = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+        py = work->py;
         if (y0 < py && py < y1) {
             dy = y1 - y0;
             m = y0 + dy / 2;
@@ -2590,38 +2666,38 @@ s32 func_8004F150(s16 *box) {
             }
             cx = (((d * (x1 - x0)) / dy) * 0x16A1) >> 12;
             dx = x1 - x0;
-            px = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
+            px = work->px;
             m = x0 + dx / 2;
             d = m - px;
             if (d < 0) {
                 d = px - m;
             }
             cy = (((d * (y1 - y0)) / dx) * 0x16A1) >> 12;
-            px = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
+            px = work->px;
             xl = x0 + cx;
             xr = x1 - cx;
             if (xl < px && px < xr) {
                 yt = y0 + cy;
-                py = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+                py = work->py;
                 yb = y1 - cy;
                 if (yt < py && py < yb) {
                     ix = ((x1 - x0) * 0x35) >> 8;
-                    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) = f = xl - ix;
+                    work->xl = f = xl - ix;
                     if (f < x0) {
-                        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) = x0;
+                        work->xl = x0;
                     }
-                    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) = f = xr + ix;
+                    work->xr = f = xr + ix;
                     if (x1 < f) {
-                        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) = x1;
+                        work->xr = x1;
                     }
                     iy = ((y1 - y0) * 0x35) >> 8;
-                    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) = f = yt - iy;
+                    work->yt = f = yt - iy;
                     if (y0 < f) {
-                        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) = y0;
+                        work->yt = y0;
                     }
-                    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) = f = yb + iy;
+                    work->yb = f = yb + iy;
                     if (y1 < f) {
-                        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) = y1;
+                        work->yb = y1;
                     }
                     return 1;
                 }
@@ -2638,8 +2714,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004F150);
 /* FUNCTIONAL: equivalence checked against the asm and by pc_functest (func_8004F44C.c). Listed big stop (1,136 B), user decision 2026-10-06. m7-lane6big6 brought it from
  * 219 differing lines to 92; m7-mainuntried3 to 57 lines, 1,156 of 1,136 bytes, score 933 (tools/diff.py --nonmatching): the cases in the asm's order (z, x, then the y move
  * they share, then both walls), |e| written out at each comparison, and the three e[] differences computed first (z, x, y) as the asm does. The residue: arg0 and the first
- * probe result sit in s2/s1 where the asm has them swapped, and the first x and z moves keep their own tails where the asm jumps into the shared ones (the stores to
- * 0x10C and 0x110, func_80050B74 / func_80050BB4, 0). */
+ * probe result sit in s2/s1 where the asm has them swapped. m7-mainbig5 shares the repeated x-move tail: still 57 lines, now 1,136/1,136 bytes, score 888.
+ * The first z move still has its own tail; sharing that tail worsens the distance to 65 lines (score 1,523). */
 s32 func_80050400(s16 *arg0, s16 *arg1, s32 arg2);
 s32 func_80050808(s16 *arg0);
 s32 func_800508BC(s16 *arg0);
@@ -2709,9 +2785,7 @@ s32 func_8004F44C(s16 *arg0, s16 *arg1, s32 arg2) {
         }
         if (w == 0 || ABS(e[1]) > ABS(e[0])) {
             arg0[0] += e[0];
-            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x10C)) = -(u16)e[0];
-            func_80050B74(e);
-            return 0;
+            goto move_x_tail;
         }
     }
     arg0[1] += e[1];
@@ -2728,6 +2802,7 @@ both: /* both walls */
     if (ABS(e[0]) < ABS(e[2])) {
         arg0[0] += e[0];
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x100)) = -(u16)e[0];
+move_x_tail:
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x10C)) = -(u16)e[0];
         func_80050B74(e);
         return 0;
@@ -2898,59 +2973,64 @@ s32 func_8004FBE8(s16 *pos, s16 *dst, s32 edge_sel) {
  * e[1] = (S+0xD2 > 0 ? S+0xF2 : S+0xFA) - S+0xC2. With S+0xD2 nonzero, |e[0]| >= |e[1]| and |e[2]| >= |e[1]| (the second test only when the first fails) the y move is
  * made: arg0[1] += e[1], S+0xFF = 0x20, S+0x102 = -e[1], result 1; every other case arg0[0] += e[0], arg0[2] += e[2], S+0x10C = -e[0], S+0x110 = -e[2],
  * func_80050B74(e), func_80050BB4(e), result 0. */
+/* mainretry4: FUNCTIONAL, 114 differing lines, 744 bytes; see docs/hard-m7-mainretry4.md. */
 s32 func_8004FF14(s16 *arg0, s32 arg1) {
+    typedef struct {s16 x, y, z;} Point;
+    PS1_LAYOUT(Point, 6);
+    Point *point = (Point *)arg0;
     s16 e[3];
-    s32 dx, dz, t, den, ax, ay;
+    s32 dx, dz, t, den, ax, ay, dy;
 
     switch (arg1) {
     case 0:
-        dx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) - (arg0[0] - 4);
-        dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - (arg0[2] + 4);
+        dx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) - (point->x - 4);
+        dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - (point->z + 4);
         break;
     case 1:
-        dx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) - (arg0[0] + 4);
-        dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - (arg0[2] + 4);
+        dx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) - (point->x + 4);
+        dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - (point->z + 4);
         break;
     case 2:
-        dx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) - (arg0[0] - 4);
-        dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) - (arg0[2] - 4);
+        dx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) - (point->x - 4);
+        dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) - (point->z - 4);
         break;
     case 3:
-        dx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) - (arg0[0] + 4);
-        dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) - (arg0[2] - 4);
+        dx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) - (point->x + 4);
+        dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) - (point->z - 4);
         break;
     default:
         return 0;
     }
-    t = dx * dz;
-    den = dx * dx + dz * dz;
-    e[0] = (t * dz) / den;
-    e[2] = (t * dx) / den;
+    t = (u32)dx * (u32)dz;
+    den = (u32)dx * (u32)dx + (u32)dz * (u32)dz;
+    e[0] = (s32)((u32)t * (u32)dz) / den;
+    e[2] = (s32)((u32)t * (u32)dx) / den;
     if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2)) > 0) {
         e[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF2)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
     } else {
         e[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
     }
     if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2)) != 0) {
+        dy = e[1];
         ax = e[0];
         if (ax < 0) {
             ax = -ax;
         }
-        if (!(e[1] >= 0 ? ax < e[1] : ax < -e[1])) {
+        if (dy >= 0 ? ax >= dy : ax >= -dy) {
             ay = e[2];
             if (ay < 0) {
                 ay = -ay;
             }
-            if (!(e[1] >= 0 ? ay < e[1] : ay < -e[1])) {
-                arg0[1] += e[1];
+            if (dy >= 0 ? ay >= dy : ay >= -dy) {
+                point->y += e[1];
                 *(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) = 0x20;
                 *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -(u16)e[1];
                 return 1;
             }
         }
     }
-    arg0[0] += e[0];
-    arg0[2] += e[2];
+    point->x += e[0];
+    point->z += e[2];
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x10C)) = -(u16)e[0];
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x110)) = -(u16)e[2];
     func_80050B74(e);
@@ -2962,13 +3042,14 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004FF14);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm and by pc_functest (func_800501E8.c); no match attempt (the shape of func_8004FF14 without the division). A callee of
+/* FUNCTIONAL: equivalence checked against the asm and by pc_functest (func_800501E8.c); 88 differing lines (the shape of func_8004FF14 without the division). A callee of
  * func_8004F44C.
  * For the mode arg1 (0..3; another mode returns 0) the distances to the scratchpad's edges, 16-bit values subtracted in 32 bits: dx = S+0xF8 (modes 0, 2) or S+0xF0 (1, 3)
  * minus x, dz = S+0xF4 (0, 1) or S+0xFC (2, 3) minus z (x and z the halfwords at arg0 +0 and +4; the loads are in this order: edge x, x, edge z, z). Of the two the smaller
  * in size keeps its sign pattern: |dz| < |dx| gives e[0] = +|dz| when dx > 0 else -|dz|, e[2] = dz; otherwise e[0] = dx, e[2] = +|dx| when dz > 0 else -|dx|.
  * e[1] = (S+0xD2 > 0 ? S+0xF2 : S+0xFA) - S+0xC2. With S+0xD2 nonzero and |e[0]| >= |e[1]| the y move is made: arg0[1] += e[1], S+0xFF = 0x20, S+0x102 = -e[1], result 1;
  * every other case arg0[0] += e[0], arg0[2] += e[2], func_80050B74(e), func_80050BB4(e), result 0. */
+/* mainretry4: FUNCTIONAL, 88 differing lines, 532 bytes; see docs/hard-m7-mainretry4.md. */
 s32 func_800501E8(s16 *arg0, s32 arg1) {
     s16 e[3];
     s32 fx, fz, dx, dz, ax, az;
@@ -3009,11 +3090,19 @@ s32 func_800501E8(s16 *arg0, s32 arg1) {
         az = -az;
     }
     if (az < ax) {
-        e[0] = dx > 0 ? az : -az;
+        if (dx > 0) {
+            e[0] = az;
+        } else {
+            e[0] = -az;
+        }
         e[2] = dz;
     } else {
         e[0] = dx;
-        e[2] = dz > 0 ? ax : -ax;
+        if (dz > 0) {
+            e[2] = ax;
+        } else {
+            e[2] = -ax;
+        }
     }
     if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2)) > 0) {
         e[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF2)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
@@ -3021,11 +3110,12 @@ s32 func_800501E8(s16 *arg0, s32 arg1) {
         e[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
     }
     if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2)) != 0) {
+        s32 dy = e[1];
         ax = e[0];
         if (ax < 0) {
             ax = -ax;
         }
-        if (!(e[1] >= 0 ? ax < e[1] : ax < -e[1])) {
+        if (dy >= 0 ? ax >= dy : ax >= -dy) {
             arg0[1] += e[1];
             *(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) = 0x20;
             *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -(u16)e[1];
@@ -3596,7 +3686,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80050C2C);
  * pointer (925 -> 895); the one-argument call on the PS1 side only (a VERSION_PC site) measures 335, not a match: the identity's first word is stored before
  * RotMatrixY's arguments where the asm stores it in the call's delay slot, and the record pointers swap s3/s4 and s1/s2, so the site is not kept. */
 /* The trigger lookup of an actor record: moves the record's position 0x40 units along its heading (the rotation about Y by the halfword at +0x56 applied
- * to (0, 0, -0x40)), lists the cells func_8004B1E0 finds for the unmoved position, and walks each cell's boxes (the 12-byte records of the table at
+ * to (0, 0, -0x40)), lists the cells Map_cells_around_point finds for the unmoved position, and walks each cell's boxes (the 12-byte records of the table at
  * scratchpad 0x4C, as func_80048EA4 does) for a trigger part: a part whose halfword at +4 is 0x100 or more, whose box test (D_8008AA24 by the high
  * nibble of the low byte, called with the box and the stale register value 0x1F8000C0 the asm leaves in a1) accepts the probe point (the moved position
  * when bit 15 of the part's halfword +6 is set, else the unmoved one) and whose sub-parts, cut by func_8004A060, enclose the probe height (scratchpad
@@ -3616,7 +3706,7 @@ s32 func_800514FC(u8 *rec, u32 vec, Stg_hit *out) {
 
     mov = *(SVECTOR *)(rec + 0x14); /* PS1-layout */
     pos = mov;
-    n = func_8004B1E0(&pos, 0);
+    n = Map_cells_around_point(&pos, 0);
     mw[1] = 0;
     mw[2] = 0x1000;
     mw[3] = 0;
@@ -3857,8 +3947,7 @@ void func_80051BAC(u8 *rec) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
-/* The jump table is at 4 mod 8 of the file's .rodata, so this cannot match yet (docs/rodata.md). */
+/* FUNCTIONAL: instruction-derived queue fixture in src/pc/functest/func_80051BE4.c. */
 extern u8 D_8009A784[]; /* a work block (PS1-layout); the helpers get its address minus 0x14 */
 s32 Contact_move_target(u32 obj, u32 target, s32 arg, s32 mode);
 
@@ -3868,10 +3957,21 @@ s32 Contact_move_target(u32 obj, u32 target, s32 arg, s32 mode);
  * twice, and shifted up 16 as a word twice) and call the same pair on the block (kinds 4, 6 Contact_move_target with -1 and mode 1; kinds 5, 7
  * func_80051F08 with -1 and flag 1); anything else tests nothing. The first nonzero result is stored in the target's halfword +0x7C and the
  * same target is tested again, up to nine times, then the next one. Last empties both queues. */
+/* Complete contact work block, including the two coordinate copies and vectors. */
+typedef struct {
+    u16 position[3], reserved06;
+    u32 fixed[3], reserved14;
+    u16 position2[3], reserved1E;
+    u32 fixed2[3], reserved2C;
+    s16 zero30[3]; u8 reserved36[0xA];
+    s16 zero40[3]; u8 reserved46[0x1E];
+    u32 word64; u8 reserved68[0xC]; u32 word74;
+} ContactQueueWork;
+PS1_LAYOUT(ContactQueueWork, 0x78);
 void func_80051BE4(void) {
     u32 *tgt = (u32 *)D_800BC360; /* PS1-layout */
     HitRec *rec;
-    u8 *w;
+    ContactQueueWork *w;
     u8 *o;
     s32 n = 0;
     s32 hit;
@@ -3902,35 +4002,36 @@ void func_80051BE4(void) {
                         case 5:
                         case 6:
                         case 7:
-                            w = D_8009A784;
+                            w = (ContactQueueWork *)D_8009A784;
                             o = PS1_P(u8, rec->obj);
                             a = *(u16 *)(o + 0x38);
+                            w->position2[0] = a;
+                            w->position[0] = a;
                             b = *(u16 *)(o + 0x3A);
+                            w->position2[1] = b;
+                            w->position[1] = b;
                             c = *(u16 *)(o + 0x3C);
-                            *(u16 *)(w + 0x18) = a;
-                            *(u16 *)(w + 0x00) = a;
-                            *(u16 *)(w + 0x1A) = b;
-                            *(u16 *)(w + 0x02) = b;
-                            *(u32 *)(w + 0x20) = a << 16;
-                            *(u32 *)(w + 0x08) = a << 16;
-                            *(u32 *)(w + 0x24) = b << 16;
-                            *(u32 *)(w + 0x0C) = b << 16;
-                            *(u16 *)(w + 0x40) = 0;
-                            *(u16 *)(w + 0x42) = 0;
-                            *(u16 *)(w + 0x44) = 0;
-                            *(u16 *)(w + 0x30) = 0;
-                            *(u16 *)(w + 0x32) = 0;
-                            *(u16 *)(w + 0x34) = 0;
-                            *(u16 *)(w + 0x1C) = c;
-                            *(u16 *)(w + 0x04) = c;
-                            *(u32 *)(w + 0x28) = c << 16;
-                            *(u32 *)(w + 0x10) = c << 16;
-                            *(u32 *)(w + 0x74) = *(u32 *)(o + 0x14);
-                            *(u32 *)(w + 0x64) = *(u32 *)(o + 0x44);
+                            w->fixed2[0] = a << 16;
+                            w->fixed[0] = a << 16;
+                            w->fixed2[1] = b << 16;
+                            w->fixed[1] = b << 16;
+                            w->zero40[0] = 0;
+                            w->zero40[1] = 0;
+                            w->zero40[2] = 0;
+                            w->zero30[0] = 0;
+                            w->zero30[1] = 0;
+                            w->zero30[2] = 0;
+                            w->position2[2] = c;
+                            w->position[2] = c;
+                            w->fixed2[2] = c << 16;
+                            w->fixed[2] = c << 16;
+                            /* PS1-layout: source words +0x14 and +0x44, after all coordinate stores. */
+                            w->word74 = *(u32 *)(o + 0x14);
+                            w->word64 = *(u32 *)(o + 0x44);
                             if ((rec->kind & 1) == 0) {
-                                hit = Contact_move_target(PS1_A(w - 0x14), *tgt, -1, 1);
+                                hit = Contact_move_target(PS1_A(w) - 0x14, *tgt, -1, 1);
                             } else {
-                                hit = func_80051F08(PS1_A(w - 0x14), *tgt, rec->obj, -1, rec->val, 1);
+                                hit = func_80051F08(PS1_A(w) - 0x14, *tgt, rec->obj, -1, rec->val, 1);
                             }
                             break;
                         }
@@ -6689,7 +6790,9 @@ void func_800579D8(MojiSlot *slot) {
 /* FUNCTIONAL: saves the parse position and switches to the script selected by
  * D_80098830 after setting its scene flag. Test: src/pc/functest/func_80057A24.c. */
 s32 func_80057A24(MojiSlot *slot) {
-    slot->stack2[slot->hC0++] = (s32)((u32)slot->w6C + 1);
+    u16 depth = slot->hC0++;
+    /* PS1-layout: the unchecked depth addresses words from +0x4C, including beyond stack2. */
+    *PS1_P(s32, PS1_A(slot) + 0x4C + (u32)depth * 4) = (s32)((u32)slot->w6C + 1);
     func_8001DA8C(D_80098830 | 0x500);
     slot->w6C = D_8008CBA4[D_80098830];
     return 1;
@@ -8439,7 +8542,8 @@ void func_8005BC90(MojiSlot *slot) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (docs/hard-ptrorder.md); equivalence test: src/pc/functest/func_8005BCE4.c. */
+/* FUNCTIONAL: 51 differing lines, 552 / 556 B; initial allocation registers and gradient loop base/constant scheduling differ.
+ * Equivalence test: src/pc/functest/func_8005BCE4.c. */
 extern u8 D_80097F6C[]; /* 6 bytes per entry: two RGB triples */
 extern u8 D_80097F79[], D_80097F7A[], D_80097F7B[]; /* the table at D_80097F78: 4 gradient intensities per quad, one per vertex (only these three addresses are symbols) */
 
@@ -8455,6 +8559,10 @@ extern u8 D_80097F79[], D_80097F7A[], D_80097F7B[]; /* the table at D_80097F78: 
  * 0x38, the intensities 4 per quad from the table at D_80097F78). */
 void func_8005BCE4(MojiSlot *arg0, s32 arg1) {
     u32 p;
+    typedef struct { u8 a, b, c, d; } Gradient;
+    PS1_LAYOUT(Gradient, 4);
+    Gradient *gradient = (Gradient *)(D_80097F6C + 12); /* four gradient records follow the two RGB pairs */
+
     s32 i;
 
     p = *MOJI_PRIM_PTR;
@@ -8480,18 +8588,18 @@ void func_8005BCE4(MojiSlot *arg0, s32 arg1) {
         arg0->prim[2 + i] = p;
         MOJI_PB(p, 3) = 8; /* the allocated pointer, kept for this store */
         MOJI_PB(arg0->prim[2 + i], 7) = 0x38;
-        MOJI_PB(arg0->prim[2 + i], 4) = D_80097F79[i * 4 - 1];
-        MOJI_PB(arg0->prim[2 + i], 5) = D_80097F79[i * 4 - 1];
-        MOJI_PB(arg0->prim[2 + i], 6) = D_80097F79[i * 4 - 1];
-        MOJI_PB(arg0->prim[2 + i], 0xC) = D_80097F79[i * 4];
-        MOJI_PB(arg0->prim[2 + i], 0xD) = D_80097F79[i * 4];
-        MOJI_PB(arg0->prim[2 + i], 0xE) = D_80097F79[i * 4];
-        MOJI_PB(arg0->prim[2 + i], 0x14) = D_80097F7A[i * 4];
-        MOJI_PB(arg0->prim[2 + i], 0x15) = D_80097F7A[i * 4];
-        MOJI_PB(arg0->prim[2 + i], 0x16) = D_80097F7A[i * 4];
-        MOJI_PB(arg0->prim[2 + i], 0x1C) = D_80097F7B[i * 4];
-        MOJI_PB(arg0->prim[2 + i], 0x1D) = D_80097F7B[i * 4];
-        MOJI_PB(arg0->prim[2 + i], 0x1E) = D_80097F7B[i * 4];
+        MOJI_PB(arg0->prim[2 + i], 4) = gradient[i].a;
+        MOJI_PB(arg0->prim[2 + i], 5) = gradient[i].a;
+        MOJI_PB(arg0->prim[2 + i], 6) = gradient[i].a;
+        MOJI_PB(arg0->prim[2 + i], 0xC) = gradient[i].b;
+        MOJI_PB(arg0->prim[2 + i], 0xD) = gradient[i].b;
+        MOJI_PB(arg0->prim[2 + i], 0xE) = gradient[i].b;
+        MOJI_PB(arg0->prim[2 + i], 0x14) = gradient[i].c;
+        MOJI_PB(arg0->prim[2 + i], 0x15) = gradient[i].c;
+        MOJI_PB(arg0->prim[2 + i], 0x16) = gradient[i].c;
+        MOJI_PB(arg0->prim[2 + i], 0x1C) = gradient[i].d;
+        MOJI_PB(arg0->prim[2 + i], 0x1D) = gradient[i].d;
+        MOJI_PB(arg0->prim[2 + i], 0x1E) = gradient[i].d;
     }
 }
 #else
@@ -8506,23 +8614,21 @@ extern s32 D_800986F0;   /* set once a non-zero digit has been written (the lead
 /* Writes `value` as six decimal glyph codes at the text address `dst` (dst..dst+5, the place values 100000 down to 1 of D_8008AF24), then one more glyph, the code of the digit 0, at
  * dst+6. A leading zero (no non-zero digit written yet) is the blank glyph D_8008AF3C[mode] instead of a digit glyph; `mode` is 0 in the one call of the message commands seen so far.
  * D_800986F0 is the "a digit has been written" state: it is set at the first non-zero digit and cleared at the end, so it is 0 on return. Only the message-command number fields call it
- * (Moji_draw_BA_copy_game_word and four other asm commands). Matching form: the constant 1 lives in a variable (`one`) that is used for the compare and the store. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with the constant 1 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+ * (Moji_draw_BA_copy_game_word and four other asm commands). Matching form: the constant 1 is a named local, `written`, set once and used for the compare and the store
+ * (named const local, user 2026-11-01; `const` moves its load, so it is plain `s32`). */
 void Moji_write_number(s32 mode, u32 value, s32 dst) {
+    s32 written = 1; /* the "a digit has been written" value; not const: the asm keeps it in its own register ahead of the loop (const moves its load) */
     u8 *p;
     u32 *place;
     u32 digit;
-    s32 one;
 
-    one = 1;
     place = D_8008AF24;
     p = PS1_P(u8, dst);
     do {
         digit = value / *place;
-        if (D_800986F0 == one || digit != 0) {
+        if (D_800986F0 == written || digit != 0) {
             *p = D_8008D028[digit];
-            D_800986F0 = one;
+            D_800986F0 = written;
         } else {
             *p = D_8008AF3C[mode];
         }
@@ -8533,9 +8639,6 @@ void Moji_write_number(s32 mode, u32 value, s32 dst) {
     D_800986F0 = 0;
     PS1_P(u8, dst)[6] = D_8008D028[0];
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_write_number);
-#endif
 
 /* Timer_write_glyphs (proposed). Converts a 30 Hz frame count to five timer glyphs.
  * Writes positions 6, 5, 3, 2 and 0 in instruction order, including overlap. */
@@ -8625,7 +8728,8 @@ typedef struct {
     u8 blink;    /* 0x0C: record 0: draw the blink sprite (1: once) */
     u8 gauge;    /* 0x0D: record 0: the gauge state: 0 closed, 1 open, 2 opening, 3 closing */
     u8 own_pos; /* set: the draw routines use x, y; clear: their default place */
-    u8 pad2[5];
+    u8 close_inhibit; /* 0x0F: func_8005D528 leaves the gauge open when this byte is 1. */
+    u8 pad10[4];
     s16 x, y;
     u8 pad3[4];
     s16 count0, count1; /* the first record's two countdowns */
@@ -9300,23 +9404,15 @@ void func_8005D4F8(void) {
 
 extern u8 D_800BBD87[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Idle timeout of the menu cursor: unless D_800BBD87 is 1, a D_800BBD85 of 1 or 2 becomes 3 and D_800BBD81 becomes 6. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a zero index parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* On the menu cursor idle timeout, closes an open/opening HUD gauge with six animation steps.
+ * The HUD record's close_inhibit byte blocks the request when it is 1; makes no calls. */
 void func_8005D528(void) {
-    s32 i; /* a zero index: without it the load and the stores of D_800BBD85 share one address register */
-
-    if (D_800BBD87[0] != 1) {
-        i = 0;
-        if ((u32)(D_800BBD85[i] - 1) < 2) {
-            D_800BBD85[i] = 3;
-            D_800BBD81[i] = 6;
-        }
+    HudRec* hud = &D_800BBD78[0].rec[0];
+    if (hud->close_inhibit != 1 && (u32)(hud->gauge - 1) < 2) {
+        hud->gauge = 3;
+        hud->steps = 6;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D528);
-#endif
 
 /* Like Hud_row_take without its fifth argument: takes the first free row (mode 0) of rows 2..4 of the HUD block D_800BBD78 while
  * fewer than three are taken (D_80098AF0), counts it, and sets its h18 / h1A / bC, its object address (+0x20 = obj), mode 3 and
@@ -9423,7 +9519,8 @@ extern s32 D_800BBE2C[], D_800BBE30[], D_800BBE34[], D_800BBE38[], D_800BBE3C[],
 extern s8 D_800BBE39[];
 extern s16 D_800BBE46[];
 
-void func_8005D844(s16 x, s16 y, s8 arg2) {
+/* The third parameter is a u8: both callers (st0b func_80116728, st17 func_80115C24) load it with lbu and pass it without a sign extension. */
+void func_8005D844(s16 x, s16 y, u8 arg2) {
     *(s8 *)D_800BBE2C = 3;
     *(s16 *)D_800BBE44 = x;
     D_800BBE46[0] = y;
@@ -9699,14 +9796,15 @@ void func_8005E144(RectU16 *a, RectU16 *b, RectU16 *c, RectU16 *d);
 void func_8005E9F8(RectU16 *arg0);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Matching stopped at 41 differing lines (store/load scheduling of the halfword fills; 272 vs 276 bytes); the C as written is 40, same
- * size (m7-swfix17, `tools/diff.py` with the #ifdef dropped). D_800B51C4/C8 are lui-addressed through [] externs, a MATCHING form (the m7-swfix17 ruling). */
+/* FUNCTIONAL: direct asm-derived fixture src/pc/functest/func_8005DE28.c checks
+ * gates, signed cell deltas, call order and callee-visible rectangles. Grouping
+ * the four live rectangles reduced 45 to 41 differing lines, 276/276 B
+ * (m7-mainfix1). Remaining differences are load/store and register scheduling. */
 /* Draws the stage marker on the map overlay while D_80098004 has bit 1 set and D_800C1B69 is 0: the cursor position D_80098014/D_80098018
  * (reset to (8, 0x60) while D_8009801C is 0), the player's offset from the current stage's table entry in units of 0x200, and a
  * 0x36-square frame behind it (func_8005E9F8). */
 void func_8005DE28(void) {
-    RectU16 pos, size, delta, frame;
+    struct { RectU16 pos, size, delta, frame; } draw;
 
     if (D_800C1B69[0] != 0) {
         return;
@@ -9718,19 +9816,19 @@ void func_8005DE28(void) {
         D_80098014 = 8;
         D_80098018 = 0x60;
     }
-    delta.x = ((D_800B51C4[0] - D_8008D1A4[D_80098794 * 6]) >> 9) - 5;
-    delta.y = ((D_800B51C8[0] - D_8008D1A6[D_80098794 * 6]) >> 9) - 5;
+    draw.delta.x = ((D_800B51C4[0] - D_8008D1A4[D_80098794 * 6]) >> 9) - 5;
+    draw.delta.y = ((D_800B51C8[0] - D_8008D1A6[D_80098794 * 6]) >> 9) - 5;
     D_80098034 = 6;
-    size.x = 0xB;
-    size.y = 0xB;
-    frame.w = 0x36;
-    frame.h = 0x36;
-    pos.x = D_80098014;
-    pos.y = D_80098018;
-    frame.x = D_80098014 + 6;
-    frame.y = D_80098018 - 0x3C;
-    func_8005E144(&pos, &size, &delta, &frame);
-    func_8005E9F8(&frame);
+    draw.size.x = 0xB;
+    draw.size.y = 0xB;
+    draw.frame.w = 0x36;
+    draw.frame.h = 0x36;
+    draw.pos.x = D_80098014;
+    draw.pos.y = D_80098018;
+    draw.frame.x = D_80098014 + 6;
+    draw.frame.y = D_80098018 - 0x3C;
+    func_8005E144(&draw.pos, &draw.size, &draw.delta, &draw.frame);
+    func_8005E9F8(&draw.frame);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DE28);

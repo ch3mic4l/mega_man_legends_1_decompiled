@@ -886,9 +886,7 @@ s32 Save_image_check(void) {
     return ring[0x7BC] != ~ring[0x7BD] + (ring[0x7BE] ^ 0xAAAAAAAA) + (ring[0x7BF] ^ 0x55555555) ? 3 : 0;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_800664BC.c (pc_functest: every stored field and the mode byte from the flag byte sign and the stage halfword); the boot-rung RAM compare (M7) is pending. */
-/* Matching stopped at 11 differing lines (docs/hard.md). The part of Game_work (PS1-layout, 0x210 bytes) this routine resets;
+/* The part of Game_work (PS1-layout, 0x210 bytes) func_800664BC resets;
  * the fields are named by offset, their meaning is not known. */
 typedef struct {
     u8 pad00[0xC];
@@ -920,48 +918,43 @@ PS1_LAYOUT(ResetWork, 0x210);
 extern u8 D_800C3558[];      /* a record; byte 0x15 is set (PS1-layout) */
 extern u8 D_800C3570[];      /* the byte at 0x18 of that record */
 
-/* Reset Game_work to the start state and choose the mode byte (0xFF, or 2 outside stage 0 when the flag is clear). */
+/* Resets Game_work to its start state (func_80015634 calls it when bit 0 of +0x82 is clear, func_80065AA8 otherwise) and sets the mode
+ * byte D_800C3570: 0xFF, or 2 outside stage 0 when flag 0x80 is clear; then byte 0x15 of D_800C3558 = 1. `rec` is one local set at the
+ * top and used once at the end, with no call between (user 2026-11-02, mainrule1 r1 Q2). */
 void func_800664BC(void) {
-    ResetWork *w = (ResetWork *)D_800C1B10;
-    u8 mode;
+    ResetWork *game = (ResetWork *)D_800C1B10;
+    u8 *rec = D_800C3558;
 
-    w->w60 = 0x80;
-    w->b79 = -1;
-    w->b7A = -1;
-    w->b5A = 1;
-    w->w0C = 0;
-    w->w1C[0] = 0;
-    w->w1C[1] = 0;
-    w->w1C[2] = 0;
-    w->w1C[3] = 0;
-    w->w1C[4] = 0;
-    w->w1C[5] = 0;
-    w->w1C[6] = 0;
-    w->w1C[7] = 0;
-    w->w1C[8] = 0;
-    w->w40[0] = 0;
-    w->w40[1] = 0;
-    w->w40[2] = 0;
-    w->w40[3] = 0;
-    w->w40[4] = 0;
-    w->w40[5] = 0;
-    w->w4C = 0;
-    w->b78 = 0;
-    w->b7B = 0;
-    w->b7C = 0;
-    w->b7D = 0;
-    w->w62 = 0;
-    w->w64 = 0;
-    mode = 0xFF;
-    if (!(w->b82 & 0x80) && w->stage != 0) {
-        mode = 2;
-    }
-    D_800C3570[0] = mode;
-    D_800C3558[0x15] = 1; /* PS1-layout */
+    game->w60 = 0x80;
+    game->b79 = -1;
+    game->b7A = -1;
+    game->b5A = 1;
+    game->w0C = 0;
+    game->w1C[0] = 0;
+    game->w1C[1] = 0;
+    game->w1C[2] = 0;
+    game->w1C[3] = 0;
+    game->w1C[4] = 0;
+    game->w1C[5] = 0;
+    game->w1C[6] = 0;
+    game->w1C[7] = 0;
+    game->w1C[8] = 0;
+    game->w40[0] = 0;
+    game->w40[1] = 0;
+    game->w40[2] = 0;
+    game->w40[3] = 0;
+    game->w40[4] = 0;
+    game->w40[5] = 0;
+    game->w4C = 0;
+    game->b78 = 0;
+    game->b7B = 0;
+    game->b7C = 0;
+    game->b7D = 0;
+    game->w62 = 0;
+    game->w64 = 0;
+    D_800C3570[0] = ((game->b82 & 0x80) || game->stage == 0) ? 0xFF : 2;
+    rec[0x15] = 1; /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_800664BC);
-#endif
 
 extern s16 D_80098910;
 extern s32 D_80098914[]; /* extent unknown; incomplete array preserves absolute addressing */
@@ -1694,7 +1687,7 @@ void func_80067E4C(void) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_80067E6C.c (pc_functest: the fill of the fifteen records from the tables, every nonzero argument taking the restore path); the boot-rung RAM compare (M7) is pending. */
-/* Matching stopped at 87 differing lines: the original steps pointers through 16-byte strides (docs/hard.md). */
+/* Matching stopped at 75 differing lines: the original steps pointers through 16-byte strides (docs/hard.md). */
 extern u32 D_8008FF64[]; /* nine words */
 extern u32 D_8008D034[]; /* nine pairs */
 extern u32 D_8008D07C[]; /* six pairs */
@@ -1703,24 +1696,32 @@ extern u32 D_80098148[]; /* three words */
 extern u8 D_800B7AF0[];  /* the saved copy of the fifteen records */
 void func_800176A4(void *src, void *dst, s32 count); /* copies `count` 16-byte blocks (INCLUDE_ASM, docs/hard.md) */
 
+/* mainretry4: FUNCTIONAL, 75 differing lines, 372 bytes; see docs/hard-m7-mainretry4.md. */
 void func_80067E6C(s32 arg0) {
+    typedef struct {u32 b, c;} Pair;
+    PS1_LAYOUT(Pair, 8);
     s32 i;
+
+    /* PS1-layout: each 16-byte record contains the b/c sub-record at +4. */
 
     if (arg0 == 0) {
         for (i = 0; i < 9; i++) {
+            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
             D_800C1B94[i].a = D_8008FF64[i];
-            D_800C1B94[i].b = D_8008D034[i * 2];
-            D_800C1B94[i].c = D_8008D034[i * 2 + 1];
+            pair->b = D_8008D034[i * 2];
+            pair->c = D_8008D034[i * 2 + 1];
             D_800C1B94[i].zero = 0;
         }
         for (i = 0; i < 3; i++) {
+            Pair *pair = (Pair *)((u8 *)&D_800C1B94[9 + i] + 4);
+            Pair *tail = (Pair *)((u8 *)&D_800C1B94[12 + i] + 4);
             D_800C1B94[9 + i].a = D_8009813C[i];
-            D_800C1B94[9 + i].b = D_8008D07C[i * 2];
-            D_800C1B94[9 + i].c = D_8008D07C[i * 2 + 1];
+            pair->b = D_8008D07C[i * 2];
+            pair->c = D_8008D07C[i * 2 + 1];
             D_800C1B94[9 + i].zero = 0;
             D_800C1B94[12 + i].a = D_80098148[i];
-            D_800C1B94[12 + i].b = D_8008D07C[i * 2 + 6];
-            D_800C1B94[12 + i].c = D_8008D07C[i * 2 + 7];
+            tail->b = D_8008D07C[i * 2 + 6];
+            tail->c = D_8008D07C[i * 2 + 7];
             D_800C1B94[12 + i].zero = 0;
         }
     } else {

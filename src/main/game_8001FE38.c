@@ -7,20 +7,10 @@
  * cursor D_8009893C and the debug switches D_800987D4/D_800987DC by lui/%lo per access, which only -G0 produces for these scalars of the gp window. */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL; equivalence test: src/pc/functest/func_8001FE38.c. Structured from the asm (m7-lane6big5: 1,180 of 1,348 bytes, docs/hard-m7-lane6.md);
- * m7-lane6big9 took it from 243 differing lines, score 9,310 to 172 lines, score 6,155, 1,180 B (tools/diff.py --nonmatching on a built tree; at -G0, symbols
- * compared by name: 209 lines, 5,798 -> 104 lines, 2,610, 1,308 B): each append a post-increment of the cursor (the asm's register changes from one append to the next), the string and %c arguments read as bytes
- * through a pointer that is not const (the asm loads the character after the cursor store), a number's argument read inside the call, the `$` test first,
- * flags cleared before the argument walk starts, the range tests as two compares. m7-lane6big11, in the -G0 block (D1 amendment 2026-10-25): 132 lines,
- * score 2,750, 1,308 B -> 88 lines, 835, 1,340 B: a number's argument read as a `long` after %l (VA_LONG; the test of the 0x10000000 bit is what keeps that
- * constant in s1, and it folds away since both reads are the same word), the argument and the conversion flags in locals before one shared call (`number`),
- * %u joining %d's tail (`decimal`), the width loop on a pointer of its own, multiply then add; then (the farm permuter's lead) -> 73 lines, 475, 1,344 B:
- * the digit read through a pointer to it (`digit`, the pointer before the step). Left: one register copy in the width loop (4 bytes) and the offsets after it.
- * The debug-text formatter: unless the debug text is switched off (D_80098A58 bit 0x400000, D_80098824,
- * or D_800987D4 set and different from D_800987DC) and the buffer is not full (the cursor D_8009893C below D_800BEF88), it appends to the buffer a record of
- * four header bytes taken from arg0 (bit 8, the low byte, bits 9..16, bits 17..19), then fmt formatted, then a 0 byte. In the format: `%` [flag - + space 0]
- * [width digits or *] [l] then b c d i o s u x X (numbers through func_800207F8, which writes at the cursor and returns the length), `%%`, `$$` (a `$`) and `$A`..`$\`
- * (the character +0x3E, so 0x7F..0x9A); any other `$` is dropped. */
+/* The debug-text formatter appends a header, formatted text and a terminator at D_8009893C unless the debug gates disable it or the buffer is full.
+ * It handles width, flags, numbers through func_800207F8, strings and the debug `$` escapes. The cursor is stored before each byte and reloaded after the number call.
+ * FUNCTIONAL; asm-model equivalence test: src/pc/functest/func_8001FE38.c. m7-mainbig5: 73 -> 1 differing line, score 5, 1,348/1,348 B.
+ * All instructions match; C's final jump table lacks the original four-byte tail padding, so promotion shifts later sections and fails make check. */
 extern s32 D_80098A58[];
 extern s32 D_80098824[];
 extern s8 D_800987D4, D_800987DC;
@@ -82,10 +72,11 @@ void func_8001FE38(u32 arg0, const u8 *fmt, ...) {
                 width = 0;
                 do {
                     width *= 10;
-                    digit = p++;
+                    digit = p;
+                    fmt = digit + 1; /* PS1-layout: the next byte of the format string */
                     width += *digit - '0';
-                    fmt = p;
-                } while ((u32)(*fmt - '0') < 10);
+                    p = fmt;
+                } while ((u32)(digit[1] - '0') < 10); /* PS1-layout: the next format character */
             } else {
                 width = -1;
                 if (*fmt == '*') {

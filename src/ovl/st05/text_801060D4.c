@@ -69,7 +69,6 @@ void func_80030150(s32 *, s16 *);
 void func_801016F0(void);
 extern u8 D_800A395A;
 extern u8 D_800A395B;
-extern u8 D_8012E7FC[0x78];
 extern s32 D_8012E874[0x1D];
 extern s32 D_8012EE28[4];
 extern s8 D_80137DF8;
@@ -332,11 +331,10 @@ void func_80106524(StgHdlRec *arg0) {
 
 void func_80017C30(u32);
 
-/* Title controller, the intro cut: state 0 starts stage program 10, state 1 waits for the fade (D_80098A72) to end,
- * state 2 sets the camera (-0x40, -1, 0xD0) with yaw 0x400 and mode 2, then clears byte 0 of the controller. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80106564(TitleCtl *h) {
+/* Title state handler: starts stage program 10 (func_80017C30), waits for the fade (D_80098A72), then fills the
+ * intro camera request (position (-64, -1, 208), yaw 1024, mode 2) and clears h->f00 to stop the controller.
+ * The fill is independent stores only, so their order is not a device (user ruling Q3, 2026-11-01). */
+void Title_intro_camera_request(TitleCtl *h) {
     switch (h->state) {
     case 0:
         func_80017C30(0xA);
@@ -348,7 +346,7 @@ void func_80106564(TitleCtl *h) {
         }
         break;
     case 2:
-        D_800C356C = 2; /* written first, as the other request fillers do: the scheduler sinks this store below the 356A one (written after 356A it costs the hoisted li v1,2) */
+        D_800C356C = 2; /* the mode first, as the other request fillers write it */
         D_800C356E = 0xF;
         D_800C356F = 1;
         D_800C3560 = -0x40;
@@ -362,9 +360,6 @@ void func_80106564(TitleCtl *h) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_80106564);
-#endif
 
 void func_8001F158(void);
 

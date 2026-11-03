@@ -197,7 +197,9 @@ void func_80127F00(StgFx *h) {
     *(u32 *)((u8 *)arg0 + 0x48) = *(u32 *)((u8 *)p + 0x48); /* PS1-layout: a word over f48 and the 2 bytes of pad4A after it */
 }
 
-void func_80127F14(StgFx *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_80127F14(StgFx *unused) {}
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80127F1C(StgRec *rec) {
@@ -721,55 +723,58 @@ typedef struct {
 } StgFxSparkTail;
 PS1_LAYOUT(StgFxSparkTail, 0x1C);
 /* The same function as st13's func_80104C9C (identical asm: tools/families.py). */
+/* Updates the effect shade, texture frame and oscillating position while
+ * collision and flag checks allow. Clamps height through func_80048EA4,
+ * calls func_800341BC and advances f08 on expiry or collision. */
 void func_80128B28(StgRec *h) {
-    StgFxSpark *arg0 = (StgFxSpark *)h;
-    StgFxSparkTail *t = (StgFxSparkTail *)((u8 *)arg0 + 0x28 /* PS1-layout */);
-    StgPos sp; /* func_80048EA4 copies all eight bytes of the position; w is never written (stack residue on the PS1) */
-    s32 ang;
-    s32 f2E;
-    s32 f18;
-    s16 gy; /* kept s16: s32 changes 4 lines (628 -> 624 bytes) */
+    StgFxSpark *effect_record = (StgFxSpark *)h;
+    StgFxSparkTail *tail = (StgFxSparkTail *)((u8 *)effect_record + 0x28 /* PS1-layout */);
+    StgPos ground_probe; /* func_80048EA4 copies all eight bytes of the position; w is never written (stack residue on the PS1) */
+    s32 heading;
+    s32 scale_input;
+    s32 shade;
+    s16 ground_height; /* kept s16: s32 changes 4 lines (628 -> 624 bytes) */
 
-    if (func_80049C54((u8 *)arg0 + 0x1C /* PS1-layout */, (u8 *)arg0 + 0x1C /* PS1-layout */, D_80138CEC, arg0->f01) == 0 && !(arg0->f30 & 0x02000000)) {
-        f2E = arg0->f2E;
-        if (f2E >= 6) {
-            arg0->f40 = 0x80;
+    if (func_80049C54((u8 *)effect_record + 0x1C /* PS1-layout */, (u8 *)effect_record + 0x1C /* PS1-layout */, D_80138CEC, effect_record->f01) == 0 && !(effect_record->f30 & 0x02000000)) {
+        scale_input = effect_record->f2E;
+        if (scale_input >= 6) {
+            effect_record->f40 = 0x80;
         } else {
-            arg0->f40 = f2E * 0x10;
+            effect_record->f40 = scale_input * 0x10;
         }
-        f18 = t->f18;
-        arg0->f18 = 0x2E000000 | ((u32)f18 << 16) | ((u32)f18 << 8) | f18;
-        t->f19 = t->f19 + 1;
-        if (t->f19 >= 7) {
-            t->f19 = 0;
+        shade = tail->f18;
+        effect_record->f18 = 0x2E000000 | ((u32)shade << 16) | ((u32)shade << 8) | shade;
+        tail->f19 = tail->f19 + 1;
+        if (tail->f19 >= 7) {
+            tail->f19 = 0;
         }
-        arg0->f22 = D_80138CDC[t->f19 * 2];
-        arg0->f23 = D_80138CDD[t->f19 * 2];
-        arg0->f24 = arg0->f24 + 2;
-        t->f1A = t->f1A + 1;
-        ang = (t->f0 + ((s32)((u32)rsin((u32)(t->f1A & 0x3F) << 6) << 8) >> 12)) & 0xFFF;
-        arg0->f1C = arg0->f1C + ((rsin(ang) * 0x28) >> 12);
-        arg0->f20 = arg0->f20 + ((rcos(ang) * 0x28) >> 12);
-        t->f4 = (t->f4 + 0x20) & 0xFFF;
-        arg0->f1E = t->f12 + ((rsin(t->f4) * 0x50) >> 12);
-        sp.x = arg0->f1C;
-        sp.y = arg0->f1E;
-        sp.z = arg0->f20;
-        PS1_RESIDUE(sp.w);
-        sp.y = func_80048EA4((u8 *)&sp, D_80138CEC, 0, arg0->f01);
-        gy = sp.y;
-        if (gy < (s16)arg0->f1E) {
-            arg0->f1E = gy;
+        effect_record->f22 = D_80138CDC[tail->f19 * 2];
+        effect_record->f23 = D_80138CDD[tail->f19 * 2];
+        effect_record->f24 = effect_record->f24 + 2;
+        tail->f1A = tail->f1A + 1;
+        heading = (tail->f0 + ((s32)((u32)rsin((u32)(tail->f1A & 0x3F) << 6) << 8) >> 12)) & 0xFFF;
+        effect_record->f1C = effect_record->f1C + ((rsin(heading) * 0x28) >> 12);
+        effect_record->f20 = effect_record->f20 + ((rcos(heading) * 0x28) >> 12);
+        tail->f4 = (tail->f4 + 0x20) & 0xFFF;
+        effect_record->f1E = tail->f12 + ((rsin(tail->f4) * 0x50) >> 12);
+        ground_probe.x = effect_record->f1C;
+        ground_probe.y = effect_record->f1E;
+        ground_probe.z = effect_record->f20;
+        PS1_RESIDUE(ground_probe.w);
+        ground_probe.y = func_80048EA4((u8 *)&ground_probe, D_80138CEC, 0, effect_record->f01);
+        ground_height = ground_probe.y;
+        if (ground_height < (s16)effect_record->f1E) {
+            effect_record->f1E = ground_height;
         }
-        func_800341BC((u8 *)arg0 + 0x1C /* PS1-layout */, arg0->f24, 0, 0xA000, arg0->f01, (u8 *)t + 8 /* PS1-layout */, 0x68000010, 0, 0x80);
-        t->f8 = 0;
-        /* NEEDED: caching `t->f6` in a local gives 6 differing lines, size 628 -> 620 B (formlint). */
-        t->f6 = t->f6 - 1;
-        if (t->f6 == 0) { /* kept as a reread: a cached local changes 6 lines (628 -> 620 bytes) */
-            arg0->f08 = arg0->f08 + 1;
+        func_800341BC((u8 *)effect_record + 0x1C /* PS1-layout */, effect_record->f24, 0, 0xA000, effect_record->f01, (u8 *)tail + 8 /* PS1-layout */, 0x68000010, 0, 0x80);
+        tail->f8 = 0;
+        /* NEEDED: caching `tail->f6` in a local gives 6 differing lines, size 628 -> 620 B (formlint). */
+        tail->f6 = tail->f6 - 1;
+        if (tail->f6 == 0) { /* kept as a reread: a cached local changes 6 lines (628 -> 620 bytes) */
+            effect_record->f08 = effect_record->f08 + 1;
         }
     } else {
-        arg0->f08 = arg0->f08 + 1;
+        effect_record->f08 = effect_record->f08 + 1;
     }
 }
 
@@ -811,14 +816,108 @@ void func_80128E1C(StgRec *arg0) {
     }
 }
 
+void func_801292AC(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright);
+#ifdef NON_MATCHING
+/* Read the overlay table through PS1 RAM: its row fields have separate linker symbols. */
+static u16 st1a_spark_table_half(u32 row, u32 offset) {
+    u16 value;
+    const u8 *p = PS1_P(u8, PS1_A(D_80138D08) + row * 8 + offset);
+    memcpy(&value, p, sizeof value);
+    return value;
+}
+/* Advances four sparks and emits their line packets. */
+void func_80128F2C(StgRec *arg0) {
+    StgRec *obj = (StgRec *)func_80036294((s8)arg0->f0C);
+    Ent8 *entries = (Ent8 *)((u8 *)arg0 + 0x28); /* PS1-layout: actual four-entry record, signed radius in h6. */
+    u32 i;
+    for (i = 0; i < 4; ++i) {
+        Ent8 *e = &entries[i];
+        if (e->b2 == 0) { /* PS1-layout */
+            struct { u16 x0, y0, z0, x1, y1, z1; } ends;
+            s32 bright;
+            s32 angle = (s16)((u32)e->b1 << 8); /* PS1-layout */
+            s32 yaw = (s32)e->b0 * 128; /* PS1-layout */
+            s32 radial = (rsin(angle) * ((s16)e->h6)) >> 12;
+            s32 height = (rcos(angle) * ((s16)e->h6)) >> 12;
+            ends.x0 = (u16)(obj->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
+            ends.z0 = (u16)(obj->f38.z + ((rcos(yaw) * (s16)radial) >> 12));
+            ends.y0 = (u16)(obj->f38.y + height);
+            radial = (rsin(angle) * (((s16)e->h6) + e->b3)) >> 12; /* PS1-layout */
+            height = (rcos(angle) * (((s16)e->h6) + e->b3)) >> 12; /* PS1-layout */
+            ends.x1 = (u16)(obj->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
+            ends.z1 = (u16)(obj->f38.z + ((rcos(yaw) * (s16)radial) >> 12));
+            ends.y1 = (u16)(obj->f38.y + height);
+            bright = ((s16)e->h6) >= 24 ? 16 : ((s16)e->h6) - 8;
+            /* The target passes unwritten upper halves for the z words; the callee
+             * consumes only each low half, so no uninitialised value is needed. */
+            func_801292AC((u32)ends.x0 | ((u32)ends.y0 << 16), ends.z0,
+                          (u32)ends.x1 | ((u32)ends.y1 << 16), (s16)ends.z1, (u8)bright);
+            if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && e->b4 != 2) /* PS1-layout */
+                e->b4--; /* PS1-layout */
+            e->h6 = (u16)((u16)((s16)e->h6) - e->b4); /* PS1-layout */
+            if (((s16)e->h6) < 8) {
+                e->b0 = rand() & 0x1f; /* PS1-layout */
+                e->b1 = rand() & 0x0f; /* PS1-layout */
+                e->b2 = (rand() & 0x3f) + 1; /* PS1-layout */
+                e->b3 = *PS1_P(u8, PS1_A(D_80138D08) + (u32)arg0->f03 * 8) + (rand() & 0x1f); /* PS1-layout */
+                e->b4 = st1a_spark_table_half(arg0->f03, 2); /* PS1-layout */
+                e->h6 = (u16)(st1a_spark_table_half(arg0->f03, 4) + (rand() & 0x3f));
+            }
+        } else {
+            e->b2--; /* PS1-layout */
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80128F2C);
+#endif
+
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_8012928C(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
+#ifdef NON_MATCHING
+/* A 0x20-byte slot of the line buffer func_8002D4B8 hands out: a shaded 3D line (LINE_G2 code 0x52), as in shl_08 (PS1-layout, 0x20 bytes). */
+typedef struct {
+    u32 xy0;   /* 0x00 */
+    u32 rgb0;  /* 0x04, colour | code 0x52 */
+    u32 xy1;   /* 0x08 */
+    u32 rgb1;  /* 0x0C */
+    u32 z;     /* 0x10, (z0 << 16) + z1 */
+    u32 f14;   /* 0x14 */
+    u32 tpage; /* 0x18 */
+    u32 f1C;   /* 0x1C */
+} St1aSparkLine;
+PS1_LAYOUT(St1aSparkLine, 0x20);
+
+u32 *func_8002D4B8(void);
+
+/* Spark-line effect: queues one shaded 3D line in a slot of func_8002D4B8's buffer, from start_xy (depth start_z) to end_xy (depth end_z),
+ * each colour channel a random 6..13 times `bright`. Proposed name Stg_fx_spark_line. */
+void func_801292AC(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright) {
+    St1aSparkLine *line;
+    u32 red, green, blue;
+
+    red = (rand() & 7) + 6;
+    red = red * bright;
+    green = (rand() & 7) + 6;
+    green = green * bright;
+    blue = (rand() & 7) + 6;
+    blue = blue * bright;
+    line = (St1aSparkLine *)func_8002D4B8(); /* no NULL check, as in the asm */
+    line->xy0 = start_xy;
+    line->rgb1 = 0x10101;
+    line->xy1 = end_xy;
+    line->rgb0 = ((red & 0xFF) << 16) | (((green & 0xFF) << 8) | 0x52000000) | (blue & 0xFF);
+    line->tpage = 0xE1000020;
+    line->z = ((u32)(s32)start_z << 16) + end_z;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_801292AC);
+#endif
+
 
 /* Calls D_80138D74[f3](fx). */
 void func_801293A4(ObjHdr *h) {
@@ -1061,17 +1160,15 @@ void func_80129B7C(StgRec *arg0) {
 }
 
 extern s32 D_800A39F0[];
-#ifdef NON_MATCHING
 /* Copies its owner position and faces the captured camera x/z point.
- * Applies sine/cosine offsets and a vertical drop, then reads signed-frame
- * texture bytes and packs the shade reloaded after the trig calls. */
+ * Applies sine/cosine offsets and a vertical drop, reads both texture bytes
+ * for the signed frame f0F, then packs the gray shade f0B into the code word. */
 void func_80129BD8(void *record) {
     StgFx *rec = record;
     StgRec *owner = (StgRec *)func_80036294((s8)rec->f0C);
     StgPos eye;
     s32 angle;
     s32 offset;
-    s32 frame;
     u32 color;
 
     rec->f1C = owner->f38.x;
@@ -1081,20 +1178,17 @@ void func_80129BD8(void *record) {
     eye.y = D_800A39F0[1]; /* Defined unused read: the original captures all three eye words before ratan2. */
     eye.z = D_800A39F0[2];
     angle = ratan2(eye.x - rec->f1C, eye.z - rec->f20) & 0xFFF;
-    offset = (s32)((u32)rsin(angle) * 60) >> 12;
-    rec->f1C += offset;
+    offset = rsin(angle);
+    rec->f1C += (s32)((u32)offset * 60) >> 12;
     rec->f1E -= 230;
-    offset = (s32)((u32)rcos(angle) * 60) >> 12;
-    rec->f20 += offset;
-    frame = (s8)rec->f0F;
-    rec->f22 = *PS1_P(u8, PS1_A(D_80138D5C) + frame * 2);
-    color = rec->f0B;
-    rec->f18 = 0x2E000000 | (color << 3) | (color << 11) | (color << 19);
-    rec->f23 = *PS1_P(u8, PS1_A(D_80138D5D) + frame * 2);
+    offset = rcos(angle);
+    rec->f20 += (s32)((u32)offset * 60) >> 12;
+    /* f0F is read once per table byte: the original loads it twice (two lb). */
+    rec->f22 = *PS1_P(u8, PS1_A(D_80138D5C) + rec->f0F * 2);
+    rec->f23 = *PS1_P(u8, PS1_A(D_80138D5D) + rec->f0F * 2);
+    color = rec->f0B << 3;
+    rec->f18 = 0x2E000000 | (color << 16) | (color << 8) | color;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80129BD8);
-#endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_80138DBC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void func_80129D28(StgFx *hdr) {
@@ -1422,9 +1516,13 @@ void func_8012A374(StgRec *r) {
     RotMatrixY((u32)++r->f0B << 7, m);
 }
 
-void func_8012A6C4(StgRec *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_8012A6C4(StgRec *unused) {}
 
-void func_8012A6CC(StgRec *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_8012A6CC(StgRec *unused) {}
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_8012A6D4(StgRec *rec) {
@@ -1583,12 +1681,19 @@ void func_8012A984(ObjHdr *h) {
     }
 }
 
+/* The signed weighted sum r + g * 0x100 + b * 0x10000 + code * 0x1000000 (mod 2^32). With r, g, b in 0..255 it is a GPU colour
+ * word (channels in the low three bytes, primitive code on top); a negative channel borrows from the bytes above it, so
+ * r = g = b = -1 with code 0x2E gives 0x2DFEFEFF, not 0x2EFFFFFF. */
+static inline s32 Stg_rgb_code_sum(s32 r, s32 g, s32 b, s32 code) {
+    return r + ((u32)g << 8) + ((u32)b << 16) + ((u32)code << 24);
+}
+
 /* Switch on f08. 0: sets bit 1 of kind, adds 1 to f08 and continues into 1. 1: subtracts 2 from f1C when f18 of the record whose address is
- * in f2C is nonzero; decrements f0D, and when its low byte is 0 sets f0D = 0 and adds 1 to f08; sets the word f18 to f0D (signed byte) *
- * 0x10101 + 0x2E000000, adds f0F to f24 and f28 to f1E. 2: calls func_80031988(fx). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+ * in f2C is nonzero; decrements f0D, and when its low byte is 0 sets f0D = 0 and adds 1 to f08; sets the word f18 to the weighted sum of the signed
+ * byte f0D on all three channels with code 0x2E (Stg_rgb_code_sum), adds f0F to f24 and f28 to f1E. 2: calls func_80031988(fx). */
 void func_8012ABE0(StgFx *fx) {
+    s32 shade;
+
     switch (fx->f08) {
     case 0:
         fx->kind |= 2;
@@ -1603,8 +1708,8 @@ void func_8012ABE0(StgFx *fx) {
             fx->f0D = 0;
             fx->f08++;
         }
-        /* d * 0x10101 written as shifts and adds: the plain multiply schedules differently (kept for the match) */
-        fx->f18 = (s32)(*(s8 *)&fx->f0D + ((u32)(s32)*(s8 *)&fx->f0D << 8) + ((u32)(s32)*(s8 *)&fx->f0D << 16) + 0x2E000000);
+        shade = *(s8 *)&fx->f0D;
+        fx->f18 = Stg_rgb_code_sum(shade, shade, shade, 0x2E);
         fx->f24 += fx->f0F;
         fx->f1E += fx->f28;
         return;
@@ -1613,22 +1718,14 @@ void func_8012ABE0(StgFx *fx) {
         return;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012ABE0);
-#endif
 
 /* The per-frame step of a particle emitter (st1a): its tick counter (+0x0B) counts to 8, then it makes one particle (class 1, kind 0x21) at the
  * emitter's position with a random 0..15 offset on x and z, a heading mirrored about 0x40 (0x40 - emitter heading + random 0..14), a random
  * size (0x20..0x80, steps of 0x20) and its own owner pointer (+0x2C), runs the particle step `func_8012ABE0` once for each of the emitter's
  * pending steps (+0x26), clears them and restarts the counter at a random 0..3. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: a plain-C form with the compiler's store order does not match (the f14 store right after the heading store: 6 differing lines); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8012AD08(StgFx *emitter) {
     StgFx *fx; /* the new particle */
     s32 i;
-    s32 zjitter;
-    s32 jitter;
-    s32 base;
 
     emitter->f0B++; /* the emitter's tick counter */
     if (emitter->f0B == 8) {
@@ -1639,21 +1736,15 @@ void func_8012AD08(StgFx *emitter) {
             fx->f3 = 1;
             fx->f06 = emitter->f06;
             fx->f0C = 0;
-            jitter = rand() & 7;
-            /* base and jitter are separate locals: folding the -0x40 into the sum (jitter * 2 + 0x40 - f0D) schedules differently (kept for the match) */
-            base = emitter->f0D - 0x40;
-            fx->f0D = jitter * 2 - base;
+            fx->f0D = (rand() & 7) * 2 - (u8)(emitter->f0D - 0x40); /* the emitter heading turned back a quarter (u8 angle) */
             fx->f1C = emitter->f1C + (rand() & 0xF);
             fx->f1E = emitter->f1E;
-            zjitter = rand() & 0xF;
-            /* the rand result is held in a local and f14 is stored after f20: the original's order (kept for the match) */
-            fx->f20 = emitter->f20 + zjitter;
+            fx->f20 = emitter->f20 + (rand() & 0xF);
             fx->f14 = 0x3D48004E;
             fx->f22 = ((rand() & 3) << 5) + 0x20;
             fx->f23 = 0;
-            fx->f24 = (s8)emitter->f0E;
+            fx->f24 = (s8)emitter->f0E; /* sign-extended byte: without (s8), 2 differing lines (344 -> 336 B) */
             fx->f0F = emitter->f0F;
-            /* f28 is copied before f2C: with the other order the f2C store moves up beside the f0F copy (kept for the match) */
             fx->f28 = emitter->f28;
             fx->f2C = PS1_A(emitter);
             for (i = 0; i < (s32)emitter->f26; i++) {
@@ -1664,9 +1755,6 @@ void func_8012AD08(StgFx *emitter) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012AD08);
-#endif
 
 /* One texture rectangle of the table D_801393C0 (index: the effect record's byte 0x0C): top-left u, v and the width and height. */
 typedef struct {

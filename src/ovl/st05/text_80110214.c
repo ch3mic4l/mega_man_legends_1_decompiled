@@ -68,7 +68,6 @@ void func_80030150(s32 *, s16 *);
 void func_801016F0(void);
 extern u8 D_800A395A;
 extern u8 D_800A395B;
-extern u8 D_8012E7FC[0x78];
 extern s32 D_8012E874[0x1D];
 extern s32 D_8012EE28[4];
 extern s8 D_80137DF8;
@@ -389,44 +388,46 @@ void func_8010FF58(StgRec *arg0);
 void func_801100BC(StgRec *arg0);
 void func_801100DC(StgRec *arg0);
 void func_801100FC(StgRec *arg0);
-/* Step handler of a stage object (entry 4 of the mode table D_8013132C): the object turns toward the player (func_80031BEC on its heading f56, speed 0x20) for 0x28 frames in animation 1 (steps 0, 1);
- * step 2 switches to animation 0 and sets a 0x14-frame countdown; step 3 turns the wander angle in the sub-record (+0xA of the block at +0x368) toward the player in the same way until the
- * countdown ends; step 4 does nothing. Each countdown that reaches 0 moves to the next step. */
+/* Turn toward the player during two timed animation phases, advancing the
+ * state when each countdown expires. Proposed name: Stg_run_turn_countdown. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an increment and decrement that cancel (devicelint D2); the plain form scores 835 and the farm permuter's best is 10, not a match; kept as the PC body. Its byte identity at commit 8039d9f6f is the equivalence proof (no functest). */
-void func_80110214(StgRec *obj) {
-    u8 *sub = (u8 *)obj + 0x368; /* PS1-layout: the sub-record; its halfword at +4 is the step's countdown, at +0xA the wander angle */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    char st = obj->state;
-    u16 cnt;
-    int base; /* an int on purpose: with an s16 the compiler adds other code (measured: 2 lines differ) */
+/* FUNCTIONAL: cancelling pointer steps remain; plain decrement form is 12
+ * lines / 300 B versus 304 B. Independent fixture covers all states and timer
+ * wrap. Cast the countdown to u32 before shifting to keep top-bit values
+ * defined; this preserves the 0-line / 304 B NON_MATCHING result. */
+void func_80110214(StgRec *rec) {
+    u8 *countdown = (u8 *)rec + 0x368; /* PS1-layout: the countdown-record; its halfword at +4 is the step's countdown, at +0xA the wander angle */
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    char state = rec->state;
+    u16 frames_left;
+    int angle; /* sum of the two signed halfword angles */
 
-    switch (st) {
+    switch (state) {
     case 0:
-        obj->fAC = 1;
-        obj->state = obj->state + 1;
-        obj->f64 = 0x20;
-        *(s16 *)(sub + 4) = 0x28;
+        rec->fAC = 1;
+        rec->state = rec->state + 1;
+        rec->f64 = 0x20;
+        *(s16 *)(countdown + 4) /* PS1-layout */ = 0x28;
         /* fallthrough */
     case 1:
-        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->f64)) & 0xFFF;
-        cnt = *(u16 *)(sub + 4) - 1;
+        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, rec->f56, rec->f64)) & 0xFFF;
+        frames_left = *(u16 *)(countdown + 4) /* PS1-layout */ - 1;
         goto count;
     case 2:
-        obj->fAC = 0;
-        obj->state = obj->state + 1;
-        *(s16 *)(sub + 4) = 0x14;
+        rec->fAC = 0;
+        rec->state = rec->state + 1;
+        *(s16 *)(countdown + 4) /* PS1-layout */ = 0x14;
         break;
     case 3:
-        base = obj->f56 + *(s16 *)(sub + 0xA);
-        *(u16 *)(sub + 0xA) = (*(u16 *)(sub + 0xA) + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, base & 0xFFF, obj->f64)) & 0xFFF;
-        sub++; /* the no-op pair is what the permuter found to give the original's schedule (the load of the countdown after the store) */
-        sub--;
-        cnt = *(u16 *)(sub + 4) - 1;
+        angle = rec->f56 + *(s16 *)(countdown + 0xA) /* PS1-layout */;
+        *(u16 *)(countdown + 0xA) /* PS1-layout */ = (*(u16 *)(countdown + 0xA) /* PS1-layout */ + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, angle & 0xFFF, rec->f64)) & 0xFFF;
+        countdown++; /* the no-op pair is what the permuter found to give the original's schedule (the load of the countdown after the store) */
+        countdown--;
+        frames_left = *(u16 *)(countdown + 4) /* PS1-layout */ - 1;
     count:
-        *(u16 *)(sub + 4) = cnt;
-        if ((cnt << 16) == 0) {
-            obj->state = obj->state + 1;
+        *(u16 *)(countdown + 4) /* PS1-layout */ = frames_left;
+        if (((u32)frames_left << 16) == 0) {
+            rec->state = rec->state + 1;
         }
         break;
     case 4:

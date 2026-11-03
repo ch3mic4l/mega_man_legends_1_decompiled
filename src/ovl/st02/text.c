@@ -234,18 +234,23 @@ extern s32 D_800BBAD0;
 extern u32 D_8010A5D8;
 extern u32 D_8010A5DC;
 
+/* Scene handler: initializes the linked record and display controls on frame zero,
+ * then interpolates their positions and shared phase during the first 180 frames.
+ * The D_8010A5xx controls retain offset names because their scene-wide roles are unknown.
+ * FUNCTIONAL: 10 lines, 360 / 360 B; the D_8010A5DC load schedules two slots late. */
 #ifdef NON_MATCHING
-void func_80100524(StgHdlRec *h) {
+void func_80100524(StgHdlRec *scene) {
     StgRec *rec;
-    u32 temp;
+    u32 phase;
+    s32 *p;
 
-    if (((StgRec *)h)->f10 == 0) {
+    if (((StgRec *)scene)->f10 == 0) {
         D_800BBA90 = 3;
         D_800BBAC8 = 3;
         D_800BBB00 = 0;
         D_800BBA98 = 0xF00000;
         D_800BBAD0 = 0xF00000;
-        rec = PS1_P(StgRec, ((StgRec *)h)->f30);
+        rec = PS1_P(StgRec, *(u32 *)((u8 *)scene + 0x30)); /* PS1-layout */
         D_8010A5D8 = 0x500000;
         D_8010A5DC = 0xFF060000;
         rec->f09 = 6;
@@ -257,15 +262,16 @@ void func_80100524(StgHdlRec *h) {
         PS1_P(StgRec, D_8010A5D4)->f0D = 1;
         D_8010A5E4 = 1;
     }
-    if (((StgRec *)h)->f10 < 0xB4) {
-        D_800BBA98 += (s32)0xFFFEAAAB;
+    if (((StgRec *)scene)->f10 < 0xB4) {
+        p = &D_800BBA98;
+        *p += (s32)0xFFFEAAAB;
         D_800BBAD0 += (s32)0xFFFEAAAB;
-        temp = D_8010A5DC + 0x15555;
-        *(u16 *)((u8 *)PS1_P(StgRec, D_8010A5D4) + 0x1E) = temp >> 16; /* PS1-layout: the high half of f1C */
-        D_8010A5DC = temp;
+        phase = D_8010A5DC + 0x15555;
+        *(u16 *)((u8 *)PS1_P(StgRec, D_8010A5D4) + 0x1E) = phase >> 16; /* PS1-layout: the high half of f1C */
+        D_8010A5DC = phase;
         D_8010A5E4 = 1;
         D_8010A5F4 = 1;
-        D_8010A5F0 = ((StgRec *)h)->f10 * 96 / 180;
+        D_8010A5F0 = ((StgRec *)scene)->f10 * 96 / 180;
         D_8010A5EC = D_8010A5F0;
         D_8010A5E8 = D_8010A5F0;
     }
@@ -287,17 +293,17 @@ extern s8 D_800BBCF0;
  * and D_800BBCF0 to 1, clears f0D of the record at D_8010A5D4 and calls func_80105884 with the word at +0x30 and the constants 0x3E8, 0 and
  * -0x1F4. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: device-free plain form, 15 lines off (score 395): the original loads the constant 3 before the branch and shares the register for both stores, which only a constant parked in a local reproduces (docs/hard-m7-stageasm19.md). Its equivalence test is functest st02_func_80100694. */
-void func_80100694(StgHdlRec *h) {
-    StgRec *rec = (StgRec *)h;
+/* FUNCTIONAL: device-free plain form, 8 lines off (score 140; 4 of them relocation spelling), 148 / 148 B (the independent stores in the best order found, stagesingle1 r4; 16 lines / 400 in source order, stageasm51): the original loads the constant 3 before the branch and shares the register for both stores, which only a constant parked in a local reproduces (docs/hard-m7-stageasm19.md). Its equivalence test is functest st02_func_80100694. */
+void func_80100694(StgHdlRec *scene) {
+    StgRec *rec = (StgRec *)scene;
     if (rec->f10 == 0) {
         D_8010A5E4 = 0;
         PS1_P(StgRec, D_8010A5D4)->f0D = 0;
-        D_800BBC3A = 0x80;
-        D_800BBCE2 = 0x100;
         D_800BBAC8 = 0;
         D_800BBA90 = 0;
         D_800BBC18 = 3;
+        D_800BBC3A = 0x80;
+        D_800BBCE2 = 0x100;
         D_800BBCC0 = 3;
         D_800BBCF0 = 1;
         func_80105884((s32)rec->f30, 0x3E8, 0, -0x1F4);
@@ -526,23 +532,21 @@ u8 * func_80104448(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 /* Scene step of the st02 handler: on its first frame (f10 == 0) it enters mode 1, clears D_800BBCC0, sets flag bit 1 of the f2C record and clears
  * it on the f30 record, resets the five D_8010A5xx counters, starts the 0x40/0x80 effect and places two 0x18-byte records at fixed positions. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80100B6C(StgHdlRec *h) {
+/* FUNCTIONAL: plain C, 3 lines off (288 vs 292 B): the compiler loads f2C before the D_800BBCC0 store, which the original does after it. Only a
+ * raw-offset read of f2C keeps the order (a device); round 1 of stagesingle1 dropped that and the parked -3 local. The fixture (513 checks) stands. */
+void func_80100B6C(StgHdlRec *scene) {
     s16 spawn_pos[3];
     u8 *obj_a;
     u8 *obj_b;
-    s32 mask;
     s32 flags;
 
-    if (((StgRec *)h)->f10 == 0) {
+    if (((StgRec *)scene)->f10 == 0) {
         func_801002C8(1);
         D_800BBCC0 = 0;
-        /* matching form: the raw read of f2C (not the field) keeps the load after the global store */
-        obj_a = PS1_P(u8, *(u32 *)((u8 *)h + 0x2C)); /* PS1-layout */
+        obj_a = PS1_P(u8, ((StgRec *)scene)->f2C);
         *obj_a |= 2;
-        obj_b = PS1_P(u8, ((StgRec *)h)->f30);
-        mask = ~2; /* matching form: the original keeps -3 in a register (s0), shared by the clear below and the 5th argument of func_80104448 */
-        flags = *obj_b & mask; /* matching form: the clear through a word-wide local keeps the register and (a plain `*p &= mask` folds to andi 0xFD) */
+        obj_b = PS1_P(u8, ((StgRec *)scene)->f30);
+        flags = *obj_b & ~2;
         *obj_b = flags;
         D_8010A5E4 = 1;
         D_8010A5F0 = 0x20;
@@ -553,11 +557,11 @@ void func_80100B6C(StgHdlRec *h) {
         spawn_pos[0] = -0x7DA;
         spawn_pos[1] = -0x17;
         spawn_pos[2] = 0x82A;
-        func_80104448(spawn_pos, 0x18, 0, 0x1E, mask, 1);
+        func_80104448(spawn_pos, 0x18, 0, 0x1E, -3, 1);
         spawn_pos[0] = -0x7BC;
         spawn_pos[1] = -0x64;
         spawn_pos[2] = 0x88E;
-        func_80104448(spawn_pos, 0x18, 0, 0x1E, mask, 1);
+        func_80104448(spawn_pos, 0x18, 0, 0x1E, -3, 1);
     }
 }
 #else
@@ -689,16 +693,17 @@ extern s32 D_800BBBE8;
 extern s16 D_800BBC02;
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL (m7-stageasm19): equivalence checked against the asm by the native test src/pc/functest/st02_func_80100F88.c. Best device-free form: 328 B vs 332 B, 35 lines off (score 1690/1700):
- * the target keeps the mask -3 in one register for the four `and`s and reuses one pointer register, which needs a mask local (the sibling func_80100A28 carries `s32 mask = ~2`) or raw word stores
- * (docs/hard-m7-sweep88.md, docs/hard-m7-sw29.md, docs/hard-m7-stageasm19.md). Init when f10 == 0 (the record at f30 reset, the globals cleared, bit 1 cleared on four records and set on f30); every call: D_800BBC02 -= 6,
- * and func_80105724(f30, 0x190, -0x64, 0x12C, 1) when the low three bits of the scratchpad halfword at 2 are all set. */
-void func_80100F88(StgHdlRec *h) {
+/* FUNCTIONAL: 10 lines, 332 / 332 B; the three rec word clears schedule 3 slots late.
+ * Initializes the linked record, clears mask 0x02 on four others, and changes the
+ * scene controls on frame zero; every frame lowers D_800BBC02 and conditionally
+ * spawns an effect from the scratchpad flags. Its fixture models the assembly. */
+void func_80100F88(StgHdlRec *scene) {
     StgRec *rec;
+    s16 *p;
 
-    if (((StgRec *)h)->f10 == 0) {
+    if (((StgRec *)scene)->f10 == 0) {
         func_801002C8(0);
-        rec = PS1_P(StgRec, ((StgRec *)h)->f30);
+        rec = PS1_P(StgRec, ((StgRec *)scene)->f30);
         rec->f09 = 1;
         rec->f1C = 0;
         rec->f20 = 0;
@@ -710,15 +715,21 @@ void func_80100F88(StgHdlRec *h) {
         D_800BBBE8 = 0;
         D_800BBBE4 = 0;
         D_800BBC02 = -0x200;
-        *PS1_P(u8, ((StgRec *)h)->f24) &= 0xFD;
-        *PS1_P(u8, ((StgRec *)h)->f28) &= 0xFD;
-        *PS1_P(u8, ((StgRec *)h)->f2C) &= 0xFD;
-        *PS1_P(u8, ((StgRec *)h)->f34) &= 0xFD;
-        *PS1_P(u8, ((StgRec *)h)->f30) |= 2;
+        rec = PS1_P(StgRec, *(u32 *)((u8 *)scene + 0x24)); /* PS1-layout */
+        *(s8 *)rec &= ~2;
+        rec = PS1_P(StgRec, ((StgRec *)scene)->f28);
+        *(s8 *)rec &= ~2;
+        rec = PS1_P(StgRec, ((StgRec *)scene)->f2C);
+        *(s8 *)rec &= ~2;
+        rec = PS1_P(StgRec, ((StgRec *)scene)->f34);
+        *(s8 *)rec &= ~2;
+        rec = PS1_P(StgRec, ((StgRec *)scene)->f30);
+        *(s8 *)rec |= 2;
     }
-    D_800BBC02 -= 6;
+    p = &D_800BBC02;
+    *p -= 6;
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7) == 7) {
-        func_80105724(((StgRec *)h)->f30, 0x190, -0x64, 0x12C, 1);
+        func_80105724(((StgRec *)scene)->f30, 0x190, -0x64, 0x12C, 1);
     }
 }
 
@@ -1042,25 +1053,18 @@ void func_8010189C(StgHdlRec *h) {
 
 /* Setup step of a scene: on its first frame (f10 == 0) it clears bit 1 of the first byte of the object at f28 (three
  * times, as the original does), places two markers with func_80104448 and starts mode 3; on frame 0x3B it fades in.
- * Not matched without a device: the original keeps -3 in one register for the three masks and the first call's fifth
- * argument; a literal ~2 folds the masks to andi 0xFD and loads -3 again for the call (a local holding -3 matches). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: device-free form, 14 lines off and 4 bytes longer (docs/hard-m7-stageasm19.md); the PS1 build is INCLUDE_ASM. Equivalence: src/pc/functest/st02_func_801018DC.c. */
-void func_801018DC(StgHdlRec *h) {
+ * The masked byte goes through an int, so -3 stays in one register for the masks and the first call's fifth argument. */
+void Stg_scene_pair_start(StgHdlRec *scene) {
     s16 spawn_pos[3];
-    u8 *obj;
     s32 bits;
 
-    if (((StgRec *)h)->f10 == 0) {
-        obj = PS1_P(u8, ((StgRec *)h)->f28);
-        bits = *obj & ~2;
-        *obj = bits;
-        obj = PS1_P(u8, ((StgRec *)h)->f28);
-        bits = *obj & ~2;
-        *obj = bits;
-        obj = PS1_P(u8, ((StgRec *)h)->f28);
-        bits = *obj & ~2;
-        *obj = bits;
+    if (((StgRec *)scene)->f10 == 0) {
+        bits = *PS1_P(u8, ((StgRec *)scene)->f28) & ~2;
+        *PS1_P(u8, ((StgRec *)scene)->f28) = bits;
+        bits = *PS1_P(u8, ((StgRec *)scene)->f28) & ~2;
+        *PS1_P(u8, ((StgRec *)scene)->f28) = bits;
+        bits = *PS1_P(u8, ((StgRec *)scene)->f28) & ~2;
+        *PS1_P(u8, ((StgRec *)scene)->f28) = bits;
         spawn_pos[0] = 0x12C;
         spawn_pos[1] = -0x1F4;
         spawn_pos[2] = 0x1900;
@@ -1071,13 +1075,10 @@ void func_801018DC(StgHdlRec *h) {
         func_80104448(spawn_pos, 0x30, 1, 0x1E, -2, 1);
         func_801002C8(3);
     }
-    if (((StgRec *)h)->f10 == 0x3B) {
+    if (((StgRec *)scene)->f10 == 0x3B) {
         func_8002EE90(0x40, 0x80);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_801018DC);
-#endif
 
 u8 * func_80104448(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 
@@ -1189,95 +1190,92 @@ s32 func_8001D878(void);
 s32 func_8001DE84(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void Cd_enqueue_2(s32, s32);
+void Cd_enqueue_2(s32, s32, s32);
 extern s16 D_80098A72;
 extern s32 D_800BC7D0;
 extern s32 D_800BC7D4;
 extern s16 D_801074B4[4];
 extern s16 D_801074BC[2];
 
-/* The step handler of the stage-2 start scene (the family of st0c func_801019A8 and st0b func_80118D40), on the step byte f04 of its record: 0 waits until func_80042238 lets the
- * player be set and clears the player's two low flag bits, 1 queues the CD chunk 0x20000004, 2 waits for func_8001D878 and loads the word at +0xC with 0x14, 3 counts it down to 0
- * and calls func_80017C30 (2), 4 runs the scene's set-up func_80101B2C, 4 and 5 wait until D_80098A72 is 0 and the byte at the address in fA4 is 0xFF or func_8001DE84 reports
- * done, then call func_80017C30 (10). Steps 4 to 6 each frame run the table handler (func_80101C80), func_8001EC0C and, while D_8010A5E4 is set, the fade func_8010032C, set the
- * word D_800BC7D4 or D_800BC7D0 by the mode D_8010A5E0 (0: clear D_800BC7D4, 1 and 2: a halfword of a 4- or 2-entry table, indexed by the scratchpad halfword at +2, shifted up 16) and call func_8001F070; in step
- * 6 with D_80098A72 clear they set the camera mode 2 with request 3 / 1 and no position, clear the record's f00 (so it stops), queue Cd_enqueue_2 (0, 1), set bit 0 of the
- * player's first byte and call func_80042314. */
+/* Updates the stage-2 start scene through its step byte and countdown.
+ * Waits for player/CD readiness, runs the script and optional fade, and applies
+ * scratchpad-selected camera offsets. On completion it resets the camera,
+ * queues the CD pause/fade routine, and releases the player. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with the constant 2 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80101CC0(StgHdlRec *scn) {
-    switch (((StgRec *)scn)->f04) {
+/* FUNCTIONAL: independent assembly model and call-order checks in
+ * src/pc/functest/st02_func_80101CC0.c; residual-a2 decision in docs/hard-m7-stageasm54.md. */
+void func_80101CC0(StgHdlRec *scene) {
+    s32 cd_extra = 0;
+
+    switch (((StgRec *)scene)->f04) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
             ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
-            ((StgRec *)scn)->f04 += 1;
+            ((StgRec *)scene)->f04 += 1;
         }
         return;
     case 1:
         Cd_enqueue_4_id(0x20000004);
-        ((StgRec *)scn)->f04 += 1;
+        ((StgRec *)scene)->f04 += 1;
         return;
     case 2:
         if (func_8001D878() != 0) {
-            *(s32 *)((u8 *)scn + 0xC) = 0x14; /* PS1-layout */
-            ((StgRec *)scn)->f04 += 1;
+            *(s32 *)((u8 *)scene + 0xC) = 0x14; /* PS1-layout */
+            ((StgRec *)scene)->f04 += 1;
         }
         return;
     case 3:
-        *(s32 *)((u8 *)scn + 0xC) -= 1; /* PS1-layout */
-        if (*(s32 *)((u8 *)scn + 0xC) == 0) { /* PS1-layout */
+        *(u32 *)((u8 *)scene + 0xC) -= 1u; /* PS1-layout: MIPS countdown wraps. */
+        if (*(s32 *)((u8 *)scene + 0xC) == 0) { /* PS1-layout */
             func_80017C30(2);
-            ((StgRec *)scn)->f04 += 1;
+            ((StgRec *)scene)->f04 += 1;
         }
         return;
     case 4:
-        func_80101B2C(scn);
-        ((StgRec *)scn)->f04 += 1;
+        func_80101B2C(scene);
+        ((StgRec *)scene)->f04 += 1;
         /* fallthrough */
     case 5:
-        if (D_80098A72 == 0 && (*PS1_P(u8, scn->fA4) == 0xFF || func_8001DE84() != 0)) {
+        if (D_80098A72 == 0 && (*PS1_P(u8, scene->fA4) == 0xFF || func_8001DE84() != 0)) {
             func_80017C30(0xA);
-            ((StgRec *)scn)->f04 += 1;
+            ((StgRec *)scene)->f04 += 1;
         }
         /* fallthrough */
     case 6:
-        func_80101C80(scn);
+        func_80101C80(scene);
         func_8001EC0C();
         if (D_8010A5E4 != 0) {
             func_8010032C(D_8010A5E8, D_8010A5EC, D_8010A5F0, D_8010A5F4);
+            cd_extra = PSX_TAG_ADDR_MASK;
         }
         switch (D_8010A5E0) {
         case 0:
             D_800BC7D4 = 0;
             break;
         case 1:
-            D_800BC7D4 = D_801074B4[*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 3] << 16;
+            D_800BC7D4 = D_801074B4[*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 3] * 0x10000;
             break;
         case 2:
-            D_800BC7D0 = D_801074BC[*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1] << 16;
+            D_800BC7D0 = D_801074BC[*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1] * 0x10000;
             break;
         }
         func_8001F070();
-        if (((StgRec *)scn)->f04 == 6 && D_80098A72 == 0) {
-            s32 two = 2; /* matching: the constant in a local, and the identical arms below (the permuter's find) split the block so that the delay slot of the test above takes `li v1, 2` */
-            if (scn) {
-                D_800C356E = 3;
-            } else {
-                D_800C356E = 3;
-            }
+        if (((StgRec *)scene)->f04 == 6 && D_80098A72 == 0) {
+            D_800C356E = 3;
             D_800C356F = 1;
-            D_800C356C = two;
+            D_800C356C = 2;
             D_800C3560 = 0;
             D_800C3562 = 0;
             D_800C3564 = 0;
             D_800C356A = 0;
             D_800C356D = 0;
             D_800C3571 = 0xFF;
-            D_800C3570 = two;
+            D_800C3570 = 2;
             func_8001DCD0(0x600);
             func_8001DCD0(0);
-            ((StgRec *)scn)->f00 = 0;
-            Cd_enqueue_2(0, 1);
+            ((StgRec *)scene)->f00 = 0;
+            /* +0xC is not consumed for routine 1: Cd_state_dispatch -> func_8001B644. */
+            Cd_enqueue_2(0, 1, cd_extra);
             ((PL_WORK *)D_800B51B0)->f00 |= 1;
             func_80042314(D_800B51B0);
         }
@@ -1295,11 +1293,11 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 /* func_8002F9C4(arg0, NULL); the words at 0x158 = 0x02000200, 0x15C = 0x21080200 and 0x78 = 0; func_800322A8(arg0, 0, 0); f08++. */
 void func_80101FD8(StgRec *arg0) {
     func_8002F9C4((u8 *)arg0, NULL);
-    *(u32 *)((u8 *)arg0 + 0x158) = 0x02000200;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x21080200;
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x21080200; /* PS1-layout: a word over f15C (0x200) and f15E (0x2108) */
     *(s32 *)((u8 *)arg0 + 0x78) = 0;
     func_800322A8((u8 *)arg0, 0, 0);
-    arg0->f08 = (u8)(arg0->f08 + 1);
+    arg0->f08++;
 }
 
 void func_80030150(s32 *, s16 *);
@@ -1647,33 +1645,44 @@ void func_80102A68(StgRec *arg0, s32 arg1) {
 }
 
 #ifdef NON_MATCHING
-/* Two sequence players: each steps its cursor entry by one tick and, on the entry's tick count, moves to the next entry and starts its effect. A cursor of 0 reads
- * low RAM (PS1_P_LOW). FUNCTIONAL: 65 lines / 396 B vs the 360 B original with the cursors volatile (47 lines / 336 B without, which shifts three
- * siblings); docs/hard-m7-stageasm19.md. */
+/* Two sequence players: each steps its cursor entry by one tick and, on the entry's tick count, moves to the next entry and starts its effect; an
+ * entry with ticks <= 0 jumps back by -ticks entries and restarts its count. A cursor of 0 reads low RAM (PS1_P_LOW); a step adds to the stored address, keeping its alias. Same code as
+ * st00 func_8010C6B8. FUNCTIONAL: 39 differing lines, 356 B against the 360 B symbol; the original keeps the counter's address in a3 and updates
+ * the cursor through its address, which only an early `&counter` local and a volatile cursor pointer reach (devices; docs/hard-m7-swfix14.md). */
 typedef struct { u8 id; u8 pad; s16 ticks; } StgSeqEnt; /* PS1-layout, 4 bytes (byte 4 is the next entry's id) */
 PS1_LAYOUT(StgSeqEnt, 4);
 void func_80102ADC(StgRec *a) {
-    s32 n = PS1_P_LOW(StgSeqEnt, D_8010A5F8)->ticks;
-    if (n <= 0) {
+    StgSeqEnt *p;
+    u32 c; /* the cursor as the PS1 address stored (any alias, 0 included), never rebuilt from p */
+    s16 d;
+    u16 n;
+    d = PS1_P_LOW(StgSeqEnt, D_8010A5F8)->ticks;
+    if (d <= 0) {
         D_8010A5FC = 0;
-        D_8010A5F8 += n * 4;
+        D_8010A5F8 += d * 4;
     }
-    D_8010A5FC++;
-    if ((s16)D_8010A5FC == PS1_P_LOW(StgSeqEnt, D_8010A5F8)->ticks) {
-        D_8010A5F8 += 4;
+    n = D_8010A5FC + 1;
+    D_8010A5FC = n;
+    c = D_8010A5F8;
+    p = PS1_P_LOW(StgSeqEnt, c);
+    if ((s16)n == p->ticks) {
+        D_8010A5F8 = c + 4;
         D_8010A5FC = 0;
-        func_8002D320(a->f88, 0x110010, func_8002D404(PS1_P_LOW(StgSeqEnt, D_8010A5F8)->id, 0x2A, 0x33, 6));
+        func_8002D320(a->f88, 0x110010, func_8002D404(p[1].id, 0x2A, 0x33, 6));
     }
-    n = PS1_P_LOW(StgSeqEnt, D_8010A600)->ticks;
-    if (n <= 0) {
+    d = PS1_P_LOW(StgSeqEnt, D_8010A600)->ticks;
+    if (d <= 0) {
         D_8010A604 = 0;
-        D_8010A600 += n * 4;
+        D_8010A600 += d * 4;
     }
-    D_8010A604++;
-    if ((s16)D_8010A604 == PS1_P_LOW(StgSeqEnt, D_8010A600)->ticks) {
-        D_8010A600 += 4;
+    n = D_8010A604 + 1;
+    D_8010A604 = n;
+    c = D_8010A600;
+    p = PS1_P_LOW(StgSeqEnt, c);
+    if ((s16)n == p->ticks) {
+        D_8010A600 = c + 4;
         D_8010A604 = 0;
-        func_8002D320(a->f88, 0x130012, func_8002D404(PS1_P_LOW(StgSeqEnt, D_8010A600)->id, 0x2A, 0x33, 6));
+        func_8002D320(a->f88, 0x130012, func_8002D404(p[1].id, 0x2A, 0x33, 6));
     }
 }
 #else
@@ -1717,7 +1726,7 @@ extern u8 D_80107688[];
 void func_80102D54(StgRec *arg0) {
     func_8002F9C4((u8 *)arg0, NULL);
     func_800322A8((u8 *)arg0, 0x10, 0);
-    *(u32 *)((u8 *)arg0 + 0x158) = 0x02000200; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x158) = 0x02000200; /* PS1-layout: f158 through a byte offset (the field store moves: 6 differing lines) */
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout */
     D_8010A608 = PS1_A(D_80107644);
     D_8010A60C = PS1_A(D_80107688);
@@ -1930,30 +1939,40 @@ void func_80103418(StgRec *arg0, s32 arg1) {
 }
 
 #ifdef NON_MATCHING
-/* The twin of func_80102ADC over cursors D_8010A610 and D_8010A618 (id call 0x33, 0x37, 5). FUNCTIONAL: 69 lines / 396 B vs the 360 B original with the
- * cursors volatile (47 lines / 336 B without, which shifts three siblings); docs/hard-m7-stageasm19.md. */
+/* The twin of func_80102ADC over cursors D_8010A610 and D_8010A618 (id call 0x33, 0x37, 5), in its form. FUNCTIONAL: 39 lines, 356 B vs
+ * the 360 B original; the rest needs the counter's address held early (the refused `&counter` device); docs/hard-m7-stagesingle1.md. */
 void func_8010348C(StgRec *a) {
-    s32 n = PS1_P_LOW(StgSeqEnt, D_8010A610)->ticks;
-    if (n <= 0) {
+    StgSeqEnt *p;
+    u32 c;
+    s16 d;
+    u16 n;
+    d = PS1_P_LOW(StgSeqEnt, D_8010A610)->ticks;
+    if (d <= 0) {
         D_8010A614 = 0;
-        D_8010A610 += n * 4;
+        D_8010A610 += d * 4;
     }
-    D_8010A614++;
-    if ((s16)D_8010A614 == PS1_P_LOW(StgSeqEnt, D_8010A610)->ticks) {
-        D_8010A610 += 4;
+    n = D_8010A614 + 1;
+    D_8010A614 = n;
+    c = D_8010A610;
+    p = PS1_P_LOW(StgSeqEnt, c);
+    if ((s16)n == p->ticks) {
+        D_8010A610 = c + 4;
         D_8010A614 = 0;
-        func_8002D320(a->f88, 0x110010, func_8002D404(PS1_P_LOW(StgSeqEnt, D_8010A610)->id, 0x33, 0x37, 5));
+        func_8002D320(a->f88, 0x110010, func_8002D404(p[1].id, 0x33, 0x37, 5));
     }
-    n = PS1_P_LOW(StgSeqEnt, D_8010A618)->ticks;
-    if (n <= 0) {
+    d = PS1_P_LOW(StgSeqEnt, D_8010A618)->ticks;
+    if (d <= 0) {
         D_8010A61C = 0;
-        D_8010A618 += n * 4;
+        D_8010A618 += d * 4;
     }
-    D_8010A61C++;
-    if ((s16)D_8010A61C == PS1_P_LOW(StgSeqEnt, D_8010A618)->ticks) {
-        D_8010A618 += 4;
+    n = D_8010A61C + 1;
+    D_8010A61C = n;
+    c = D_8010A618;
+    p = PS1_P_LOW(StgSeqEnt, c);
+    if ((s16)n == p->ticks) {
+        D_8010A618 = c + 4;
         D_8010A61C = 0;
-        func_8002D320(a->f88, 0x130012, func_8002D404(PS1_P_LOW(StgSeqEnt, D_8010A618)->id, 0x33, 0x37, 5));
+        func_8002D320(a->f88, 0x130012, func_8002D404(p[1].id, 0x33, 0x37, 5));
     }
 }
 #else

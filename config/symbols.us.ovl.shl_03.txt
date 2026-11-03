@@ -1,1 +1,2 @@
 // Game symbols for overlay shl_03. Format: name = 0x8XXXXXXX; // type:func size:0x..
+Shl03_update_shot = 0x800D8A7C; // type:func

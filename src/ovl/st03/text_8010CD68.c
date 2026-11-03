@@ -497,13 +497,16 @@ void func_8010D400(StgRec *rec) {
     u8 state;
 
     state = rec->state;
-    if (state != 0 && state != 1) {
-        return;
-    }
-    if (state == 0) {
+    switch (state) {
+    case 0:
         rec->state++;
         rec->fAC = 0;
         rec->f64 = 0x20;
+        /* fall through */
+    case 1:
+        break;
+    default:
+        return;
     }
     target = (StgRec *)func_80036294(rec->f0C);
     rec->f354 = target->pos;

@@ -371,10 +371,10 @@ extern SVECTOR D_8011709C[];
  * negative (fAC = 0x15); 3 waits for 0x609 again (fAC = 0x11, heading 0x800); 4 waits for 0x609 once more (fAC = 1); 5 turns the object
  * toward D_8011709C (0x40 per step) and, once it faces it, sets scene flag 0x607 and fAC = 0x11. Each step advances the step byte. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: assembly-derived state and call checks cover the PC body. */
 void func_8010AA28(StgRec *r) {
-    StgSub *sub = &r->sub;
     s32 turn;
+    SVECTOR own_pos;
 
     switch (r->state) {
     case 0:
@@ -385,7 +385,7 @@ void func_8010AA28(StgRec *r) {
             func_8001DCD0(0x609U);
             r->fAC = 0x14;
             r->state = r->state + 1;
-            sub->f4 = 0x46;
+            r->sub.f4 = 0x46;
         }
         break;
     case 2:
@@ -410,8 +410,9 @@ void func_8010AA28(StgRec *r) {
         }
         break;
     case 5:
-        turn = func_80031BEC((SVECTOR *)&r->pos, D_8011709C, r->f56, 0x40);
-        r->f56 = ((u16) r->f56 + turn) & 0xFFF;
+        memcpy(&own_pos, &r->pos, sizeof(own_pos));
+        turn = func_80031BEC(&own_pos, D_8011709C, r->f56, 0x40);
+        r->f56 = ((u16) r->f56 + (u16)turn) & 0xFFF;
         if ((s16) turn == 0) {
             func_8001DA8C(0x607U);
             r->fAC = 0x11;
@@ -434,17 +435,16 @@ extern s16 D_801170A8;
  * 0x140 (func_8002FEA4), calls func_8004B414 and, once the squared x/z distance to D_801170A4 is under 0x800, sets scene flag 0x607
  * (func_8001DA8C) and advances the state; it also plays sound 0x10B when fA6 is 1. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL (18 lines, 364 B vs 368 B): the asm keeps &rec->sub in s0 from entry for its one store (a single-use early pointer, the D7 device:
+ * with it 5 lines, score 25, relocation spelling only); direct access is used instead. */
 void func_8010AB8C(StgRec *rec) {
-    StgSub *sub = &rec->sub;
+    s32 turn;
     s32 dx;
     s32 dz;
-    s32 state_sel;
     u8 cur_state;
 
     cur_state = rec->state;
-    state_sel = cur_state & 0xFF;
-    switch (state_sel) {
+    switch (cur_state) {
     case 0:
         rec->state = (u8) (cur_state + 1);
         /* fallthrough */
@@ -453,17 +453,18 @@ void func_8010AB8C(StgRec *rec) {
             func_8001DCD0(0x609);
             rec->fAC = 2;
             rec->state = (u8) (rec->state + 1);
-            sub->f4 = 0x5A;
+            rec->sub.f4 = 0x5A;
             return;
         }
         return;
     case 2:
-        rec->f56 = (s16) (((u16) rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, &D_801170A4, rec->f56, 0x50)) & 0xFFF);
+        turn = func_80031BEC((SVECTOR *)&rec->pos, &D_801170A4, rec->f56, 0x50);
+        rec->f56 = ((u16)rec->f56 + (u32)turn) & 0xFFF;
         func_8002FEA4((u8 *)rec, 0x140, 0, 0);
         func_8004B414((u8 *)rec);
         dx = rec->pos.x - D_801170A4.vx;
-        dz = rec->pos.z - D_801170A8;
-        if (((dx * dx) + (dz * dz)) < 0x800) {
+        dz = rec->pos.z - D_801170A4.vz;
+        if ((s32)((u32)dx * (u32)dx + (u32)dz * (u32)dz) < 0x800) {
             func_8001DA8C(0x607U);
             rec->state = (u8) (rec->state + 1);
         }
@@ -573,122 +574,121 @@ void func_8010B2CC(StgRec *);
 void func_8001F158(void);
 s32 func_8001A050(s32 id, StgPos *pos);
 
-/* The 15-step sequence (f08) of a stage object that takes over the player: 0 runs func_8010B2CC; 1 waits for the player to be bound to this object (Player_work
- * +0x184 == the object), frees the binding, sets the title record's state byte to 4 (D_800989F8 + 4, the word D_800989FC) and a countdown of 5 in the byte at +0xA;
- * 2 counts it down, then turns the object toward the player (func_80031BEC returns the remaining turn); 3, 7 and 11 each print a message (func_80053A08 0xD, 0xF, 0x11)
- * and start animation 8; 4, 6, 8, 10 and 12 wait until the message window flag 0x08000000 of D_80098A58 clears (4, 10 and 12 also call func_8001F158); 5 and 9 print
- * messages 0xE and 0x10; 13 turns the object toward the point rodata vector D_80100294 and starts animation 1; 14 walks forward by 0x50 while the scene flag
- * 0x1A is clear, with an effect when the move hit (fA6). With the flag 0x1A set the object is freed; the call func_80051B68 runs in every step. */
+/* Runs the player-bound dialogue sequence, advancing states after binding, countdown, turns and messages.
+ * Turns toward the player (or a fixed rodata point), then updates the low 12 angle bits and starts animations.
+ * Scene flag 0x1A releases the actor; every call ends with the common actor update. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010AFC0(StgRec *obj) {
-    s32 pad[4]; /* matching form: the frame holds a 16-byte hole under the vector */
+/* FUNCTIONAL: 56 differing lines, 780/780 B; only the frame is left: the PS1 code keeps
+ * 16 unused bytes below the rodata vector (frame 0x30, vector at sp+0x20). */
+void func_8010AFC0(StgRec *actor) {
     SVECTOR target;
-    PL_WORK *pl;
-    s32 turn;
+    PL_WORK *player;
+    /* NEEDED: s32 is 58 differing lines; s16 is 56.
+     * Both call results are tested after sll v0,16 at B074/B224: only the low halfword participates. */
+    s16 turn_step;
 
-    pl = (PL_WORK *)D_800B51B0;
-    switch (obj->f08) {
+    player = (PL_WORK *)D_800B51B0;
+    switch (actor->f08) {
     case 0:
-        func_8010B2CC(obj);
-        obj->f08 = obj->f08 + 1;
+        func_8010B2CC(actor);
+        actor->f08 = actor->f08 + 1;
         break;
     case 1:
-        if (pl->f184 == PS1_A(obj)) {
-            pl->f184 = 0;
+        if (player->f184 == PS1_A(actor)) {
+            player->f184 = 0;
             D_800989F8.state = 4;
-            obj->state = 5; /* here the byte at +0xA is a countdown */
-            obj->f08 = obj->f08 + 1;
+            actor->state = 5; /* here the byte at +0xA is a countdown */
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 2:
-        if (obj->state == 0) {
-            turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->f64);
-            obj->f56 = (obj->f56 + turn) & 0xFFF;
-            if ((s32)((u32)turn << 16) == 0) { /* matching form: the remaining turn is tested through the shift, as the original does */
-                obj->f08 = obj->f08 + 1;
+        if (actor->state == 0) {
+            turn_step = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
+            actor->f56 = ((u16)actor->f56 + (u16)turn_step) & 0xFFF;
+            if ((u16)turn_step == 0) {
+                actor->f08 = actor->f08 + 1;
             }
         } else {
-            obj->state = obj->state - 1;
+            actor->state = actor->state - 1;
         }
         break;
     case 3:
         func_80053A08(0, 0xD);
-        func_800322A8((u8 *)obj, 8, 0);
-        obj->f09 = 0;
-        obj->f08 = obj->f08 + 1;
+        func_800322A8((u8 *)actor, 8, 0);
+        actor->f09 = 0;
+        actor->f08 = actor->f08 + 1;
         break;
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
             func_8001F158();
-            obj->f08 = obj->f08 + 1;
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 5:
         func_80053A08(0, 0xE);
-        obj->f08 = obj->f08 + 1;
+        actor->f08 = actor->f08 + 1;
         break;
     case 6:
         if (!(D_80098A58 & 0x08000000)) {
-            obj->f08 = obj->f08 + 1;
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 7:
         func_80053A08(0, 0xF);
-        func_800322A8((u8 *)obj, 8, 0);
-        obj->f09 = 0;
-        obj->f08 = obj->f08 + 1;
+        func_800322A8((u8 *)actor, 8, 0);
+        actor->f09 = 0;
+        actor->f08 = actor->f08 + 1;
         break;
     case 8:
         if (!(D_80098A58 & 0x08000000)) {
-            obj->f08 = obj->f08 + 1;
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 9:
         func_80053A08(0, 0x10);
-        obj->f08 = obj->f08 + 1;
+        actor->f08 = actor->f08 + 1;
         break;
     case 10:
         if (!(D_80098A58 & 0x08000000)) {
             func_8001F158();
-            obj->f08 = obj->f08 + 1;
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 11:
         func_80053A08(0, 0x11);
-        func_800322A8((u8 *)obj, 8, 0);
-        obj->f09 = 0;
-        obj->f08 = obj->f08 + 1;
+        func_800322A8((u8 *)actor, 8, 0);
+        actor->f09 = 0;
+        actor->f08 = actor->f08 + 1;
         break;
     case 12:
         if (!(D_80098A58 & 0x08000000)) {
             func_8001F158();
-            obj->f08 = obj->f08 + 1;
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 13:
         target = D_80100294;
-        turn = func_80031BEC((SVECTOR *)&obj->pos, &target, obj->f56, obj->f64);
-        obj->f56 = (obj->f56 + turn) & 0xFFF;
-        if ((s32)((u32)turn << 16) == 0) {
-            func_800322A8((u8 *)obj, 1, 0);
-            obj->f09 = 0;
-            obj->f08 = obj->f08 + 1;
+        turn_step = func_80031BEC((SVECTOR *)&actor->pos, &target, actor->f56, actor->f64);
+        actor->f56 = ((u16)actor->f56 + (u16)turn_step) & 0xFFF;
+        if ((u16)turn_step == 0) {
+            func_800322A8((u8 *)actor, 1, 0);
+            actor->f09 = 0;
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 14:
         if (Sce_flag_test(0x1AU) == 0) {
-            func_8002FEA4((u8 *)obj, 0x50, 0, 0);
-            if (obj->fA6 != 0) {
-                func_8001A050(0x111, &obj->pos);
+            func_8002FEA4((u8 *)actor, 0x50, 0, 0);
+            if (actor->fA6 != 0) {
+                func_8001A050(0x111, &actor->pos);
             }
         }
         break;
     }
     if (Sce_flag_test(0x1AU) != 0) {
-        func_80031824((u8 *)obj);
+        func_80031824((u8 *)actor);
     }
-    func_80051B68((u8 *)obj, 1, -1, 0);
+    func_80051B68((u8 *)actor, 1, -1, 0);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010A5D0", func_8010AFC0);

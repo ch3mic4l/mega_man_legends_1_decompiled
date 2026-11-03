@@ -279,16 +279,16 @@ def discover(sup, binary, timeout, mem_bytes, poll=0.05):
     return names, ""
 
 
-def quick_tail(quick):
-    """The end of the QUICK line: what was skipped, or why nothing was, and where the full run is."""
+def quick_tail(quick, full="make pc-test"):
+    """The end of the QUICK line: what was skipped, or why nothing was, and where the full run is (`full`: functest_farm.py names its own)."""
     _, skipped, why = quick
-    return f"{skipped} skipped, " + (f"all run because {why}, " if why else "") + "full run: make pc-test"
+    return f"{skipped} skipped, " + (f"all run because {why}, " if why else "") + f"full run: {full}"
 
 
-def run(sup, names, binary, jobs, timeout, mem_bytes, verbose, times_file, poll=0.05, out=None, quick=None, fail_on=None):
+def run(sup, names, binary, jobs, timeout, mem_bytes, verbose, times_file, poll=0.05, out=None, quick=None, fail_on=None, full="make pc-test"):
     """Run every function of `names`; returns (exit code, summary line); (130, None) when cancelled. `quick` is None for a full run, else
     (listed, skipped, why): the number of functions `--list` gave, the number left out and, when the quick tier ran everything, the reason, for the
-    summary line."""
+    summary line (`full`: the full run it names)."""
     out = out or sys.stdout
     times = load_times(times_file)
     pending = order(names, times)
@@ -325,14 +325,14 @@ def run(sup, names, binary, jobs, timeout, mem_bytes, verbose, times_file, poll=
         bad = sum(j.status[2] for j in failed)
         names_ = ", ".join(f"{j.name} ({j.status[3]})" for j in sorted(failed, key=lambda j: j.name))
         if quick:
-            return 1, f"pc-functest QUICK: FAIL ({bad} of {checks} checks, {len(done)} of {quick[0]} functions; {quick_tail(quick)}); failed: {names_}"
+            return 1, f"pc-functest QUICK: FAIL ({bad} of {checks} checks, {len(done)} of {quick[0]} functions; {quick_tail(quick, full)}); failed: {names_}"
         return 1, f"pc-functest: FAIL ({bad} of {checks} checks, {len(done)} function(s)); failed: {names_}"
     if quick:
-        return 0, f"pc-functest QUICK: PASS ({checks} checks, {len(done)} of {quick[0]} functions; {quick_tail(quick)})"
+        return 0, f"pc-functest QUICK: PASS ({checks} checks, {len(done)} of {quick[0]} functions; {quick_tail(quick, full)})"
     return 0, f"pc-functest: PASS ({checks} checks, {len(done)} function(s))"
 
 
-def quick_names(names, times, since, slow_over, root=ROOT):
+def quick_names(names, times, since, slow_over, root=ROOT, who="functest_par"):
     """The quick tier: (the names to run, the number skipped, why everything runs or ""). Prints what was selected because it changed, what changed
     but selects nothing and what was skipped (name and last seconds), to stderr, before anything runs. When it cannot tell what changed (git fails,
     a bad `--since`) or a changed file cannot be ruled out for any test (`functest_select.changed_tests`), every function runs and `why` says so."""
@@ -341,20 +341,20 @@ def quick_names(names, times, since, slow_over, root=ROOT):
         changed = functest_select.changed_files(root, base)
     except RuntimeError as e:
         why = f"cannot tell what changed since {base[:12]} ({' '.join(str(e).split())[:120]})"      # one line: it ends up in the summary
-        print(f"functest_par: --quick: {why}; every function runs", file=sys.stderr)
+        print(f"{who}: --quick: {why}; every function runs", file=sys.stderr)
         return list(names), 0, why
     hit, unmapped, why = functest_select.changed_tests(root, names, changed)
     if why:
-        print(f"functest_par: --quick: {len(changed)} file(s) changed since {base[:12]}; every function runs: {why}", file=sys.stderr)
+        print(f"{who}: --quick: {len(changed)} file(s) changed since {base[:12]}; every function runs: {why}", file=sys.stderr)
         return list(names), 0, why
     run_, skipped = functest_select.select(names, times, hit, slow_over)
     shown = sorted(hit)[:12]
-    print(f"functest_par: --quick: {len(changed)} file(s) changed since {base[:12]}; {len(hit)} function(s) selected as changed: "
+    print(f"{who}: --quick: {len(changed)} file(s) changed since {base[:12]}; {len(hit)} function(s) selected as changed: "
           f"{', '.join(shown) or 'none'}{', ...' if len(hit) > len(shown) else ''}", file=sys.stderr)
     if unmapped:
-        print(f"functest_par: --quick: {len(unmapped)} changed file(s) select no test (only the full run covers them): {', '.join(unmapped[:8])}"
+        print(f"{who}: --quick: {len(unmapped)} changed file(s) select no test (only the full run covers them): {', '.join(unmapped[:8])}"
               f"{', ...' if len(unmapped) > 8 else ''}", file=sys.stderr)
-    print(f"functest_par: --quick: skipped (last full run over {slow_over:g} s, not changed): "
+    print(f"{who}: --quick: skipped (last full run over {slow_over:g} s, not changed): "
           f"{', '.join(f'{n} {t:.0f}s' for n, t in sorted(skipped, key=lambda x: -x[1])) or 'none'}", file=sys.stderr)
     return run_, len(skipped), ""
 

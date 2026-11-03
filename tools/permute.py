@@ -125,7 +125,8 @@ def refuse_if_asm(text, func, source):
         raise PermuteError(f"{func} is still INCLUDE_ASM in {source} (line {live[0][0] + 1}): nothing to permute; "
                            f"tools/decompile.py {func} --write first")
     code = decompile.scan_source(text)[0]
-    if not re.search(r"\b" + re.escape(func) + r"\s*\([^;{}]*\)\s*\{", code):
+    # A prototyped definition, or a K&R one (parameter declarations between the `)` and the `{`).
+    if not re.search(r"\b" + re.escape(func) + r"\s*\([^;{}]*\)\s*(?:[^;{}()]+;\s*)*\{", code):
         raise PermuteError(f"{source} has no definition of {func}")
 
 

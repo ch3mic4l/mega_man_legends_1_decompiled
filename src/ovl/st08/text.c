@@ -1,5 +1,10 @@
 #include "common.h"
 #include "nearobj.h"
+#include "sndseq.h"
+#include "stgqueue.h"
+#include "gamehelpers.h"
+#include "cdqueue.h"
+#include "cornerrec.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
 #include "stgturn.h"
@@ -739,9 +744,10 @@ extern u16 D_800C0C2A[];
 u8 *func_80031418(void);
 
 #ifdef NON_MATCHING
-/* Frame counter D_800C4C54 (+1 per call): at 900 sets rec f04 = 6; every 300 frames allocates a pool slot (func_80031418) and
- * marks it f0 = 1, f2 = 8, f8 = 2. Then narrows the two button masks D_800C0C26/2A to the player's pad bits (mask 0x09 kept)
- * and drops the left/right bits when the stick Y is past +-0xC8. */
+/* Advances the stage frame counter; 900 ends this step, and each 300th frame
+ * spawns a pool object. Narrows both pad masks to player actions and stick limits.
+ * FUNCTIONAL: an honest scalar-counter pointer is still 3 lines / score 65 off
+ * (404 / 404 B); the final flag reload moves before its preceding store. */
 void func_80101604(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 *slot;
@@ -831,7 +837,149 @@ void func_80101858(void) {
     }
 }
 
+void func_8001E6C0(s32, s32, s32);
+void func_80039820(void);
+void func_80042314(u8 *arg0);
+s32 func_80042238(u8 *);
+extern s16 D_80098A72;
+extern u8 D_800A395C;
+#ifdef NON_MATCHING
+extern u8 D_800BC730[], D_800C1C24[], D_8011320C[];
+extern u8 D_80098788, D_80118510;
+extern s8 D_800C1B93, D_800B55FB;
+extern s16 D_800AD146;
+extern s32 D_800C4C58;
+void func_8005C230(s32);
+void func_8005C23C(s32);
+typedef struct {
+    u8 pad0[0x10];
+    u32 f10, f14, f18;
+    u8 pad1C[0x24];
+    u32 f40, f44, f48;
+} St08SceneMotion;
+PS1_LAYOUT(St08SceneMotion, 0x4C);
+/* Run the score scene through motion, messages, ranking and reward states.
+ * Read the player and scene gates, update motion and stage state, and call
+ * the score display helpers every frame, including while waiting. */
+void func_801018CC(void *record) {
+    StgRec *controller = (StgRec *)record;
+    St08SceneMotion *motion = (St08SceneMotion *)D_800BC730;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    int message, flag;
+    switch (controller->f04) {
+    case 0:
+        if (func_80042238(D_800B51B0)) {
+            func_8001D854(0x10); func_80101798();
+            D_800C1B93 = 2; func_800425FC((CornerRec *)player, 0);
+            D_800B55FB = 1; func_8001E6C0(0, 0, 0);
+            motion->f14 = (u32)-0x01000000; motion->f18 = 0x04900000;
+            motion->f40 = 0x08000000; motion->f44 = 0x00700000;
+            motion->f10 = 0; motion->f48 = 0x02000000;
+            controller->f04 = 1;
+        }
+        break;
+    case 1:
+        if (D_80098A72 == 0 && D_80098788 == 0) {
+            func_8001A008(0x19, 1, 0); controller->f04 = 2;
+        }
+        break;
+    case 2:
+        if (controller->f05 == 0) {
+            motion->f18 += 0xFFEE0000u;
+            if ((s32)motion->f18 <= -0x020E0000) {
+                motion->f18 = (u32)-0x020E0000; ++controller->f05;
+            }
+        } else {
+            motion->f40 += 0xFFD30000u;
+            if ((s32)motion->f40 <= 0) {
+                motion->f40 = 0; func_80053A08(0, 0);
+                controller->f04 = 3; controller->f05 = 0;
+            }
+        }
+        break;
+    case 3:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8001D854(0x10); func_80053A08(0, (u32)D_800C1C30 + 9);
+            controller->f04 = 4;
+        }
+        break;
+    case 4:
+        if (!(D_80098A58 & 0x08000000) && D_80098788 == 0) {
+            func_8001A050(0x163, &player->pos); D_800AD146 = 0x1E;
+            Cd_enqueue_4_id(0x2001000F); D_800C4C52[0] = 0;
+            D_800C4C58 = 0; D_800C4C54[0] = 0; func_80042314(D_800B51B0);
+            func_80053A08(2, 0x1A); func_80053A08(1, 0x23);
+            func_80053A08(3, (u32)D_800C1C30 + 0x2D); controller->f04 = 5;
+        }
+        break;
+    case 5: func_80101604(controller); break;
+    case 6:
+        if (func_80042238(D_800B51B0)) {
+            func_8001A050(0x163, &player->pos); func_8001D854(0x40);
+            func_80053AA4(2); func_80053AA4(3); func_80053AA4(1);
+            func_80053A08(0, 0x1F); controller->f04 = 7;
+        }
+        break;
+    case 7:
+        if (!(D_80098A58 & 0x08000000) && D_80098788 == 0) {
+            if (D_800C4C52[0] < D_8011320C[(u32)D_800C1C30 * 8]) {
+                func_8001A008(0x1A, 1, 0); func_80053A08(0, 3); D_80118510 = 0xFF;
+            } else {
+                D_80118510 = func_80101508(D_800C1C24, D_800C4C52[0]);
+                func_8001E3F0(7);
+                flag = Sce_flag_test(0x314);
+                if (D_80118510 == 0) {
+                    if (!flag && D_800C1C30 == 3) {
+                        func_8005C218(100); func_80053A08(0, 7); func_8001DA8C(0x314);
+                    } else { func_80101858(); func_80053A08(0, 6); }
+                    func_8001A008(0x1C, 1, 0); func_8001A050(0x164, &player->pos);
+                } else {
+                    if (!flag && D_800C1C30 == 3) {
+                        func_8005C218(100); func_8001DA8C(0x314); func_80053A08(0, 5);
+                    } else { func_80101858(); func_80053A08(0, 4); }
+                    func_8001A008(0x1B, 1, 0);
+                }
+                if ((u32)D_800C1C30 < 3) ++D_800C1C30;
+            }
+            controller->f04 = 8;
+        }
+        break;
+    case 8:
+        if (!(D_80098A58 & 0x08000000)) {
+            message = 0x1D;
+            if (D_80118510 < 3) { func_8005C24C(D_80118510 + 9); message = 0x1C; }
+            func_80053A08(0, message); controller->f04 = 9;
+        }
+        break;
+    case 9:
+        if (!(D_80098A58 & 0x08000000) && func_8001A0A8(0) == 0) {
+            if ((u8)D_80098A58 == 0) { func_80017C30(9); controller->f04 = 10; }
+            else { func_80053A08(0, 8); controller->f04 = 13; }
+        }
+        break;
+    case 10: if (D_80098A72 == 0) controller->f04 = 11; break;
+    case 11: func_80101798(); func_80017C30(1); controller->f04 = 12; break;
+    case 12: if (D_80098A72 == 0) controller->f04 = 3; break;
+    case 13:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8010159C(-190, -65, 662, 0x800); controller->f04 = 14;
+        }
+        break;
+    case 14:
+        if (D_800C356C == 2) {
+            func_8001D854(0xA0); D_800C1B93 = 0; D_800C356C = (u8)D_800C356C + 1;
+            func_80042314(D_800B51B0); D_800A395C = 1; D_800B55FB = 0;
+            func_80039820(); D_800AD146 = 0x7F; func_800425FC((CornerRec *)player, D_800C1B64[0]);
+            controller->f00 = 0;
+        }
+        break;
+    }
+    func_8005C230(D_800C4C54[0]); func_8005C23C(D_800C4C52[0]);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_801018CC);
+#endif
+
 
 /* One-call wrapper: func_801018CC(arg0). */
 void func_80101F84(void *arg0) {
@@ -845,13 +993,11 @@ void func_80101FA4(StgRec *obj) {
     PS1_FN(StgFn, D_80113228[obj->f04])(obj);
 }
 
-void func_8001E6C0(s32, s32, s32);
 u8 *func_8001EAE8(u8 *);
 extern u32 D_800BC7F0;
 extern u8 D_80113238[];
 extern u8 D_8011324C[];
 extern u8 D_801132EC[];
-s32 func_80042238(u8 *);
 void func_8001F158(void);
 
 /* State byte f05. 0: func_8001EAE8(D_80113238) returns an object whose byte 6 has mask 0x20 cleared; func_8001E6C0(0, 0, 0), D_800BC7F0 = address of D_8011324C, fA4 = address of D_801132EC, f05 = 1 and falls into case 1. 1: when func_80042238(player) is non-zero: player kind = 3, player f09 = 0, mask 2 cleared from player f00, f05 = f06 = f07 = 0, f04++ and func_8001F158(). */
@@ -905,7 +1051,6 @@ void func_801020C4(StgRec *arg0) {
     func_8001F070();
 }
 
-extern s16 D_80098A72;
 /* When f08 is not 0xFF it calls the handler fA4[1] with the record. When D_80098A72 is 0 the byte at +4 is incremented. Ends with func_8001EC0C() and func_8001F070(). */
 void func_80102158(StgRec *h) {
     if (((StgHdlRec *)h)->f08 != 0xFF) {
@@ -919,9 +1064,6 @@ void func_80102158(StgRec *h) {
 }
 
 void func_8003697C(void);
-void func_80039820(void);
-void func_80042314(u8 *);
-extern u8 D_800A395C;
 
 /* State byte f05. 0: f05 = 1. 1: when D_80098A72 is 0: func_8003697C(), func_80042314(player), D_800A395C = 1, func_80039820(), f05++. 2: fills the block at D_800C3560..D_800C3571 (D_800C356C = 2, D_800C356E = 8, D_800C356F = 1, D_800C3560 = -0x100, D_800C3562 = -1, D_800C3564 = 0x80, D_800C356A = 0, D_800C356D = 0, D_800C3571 = 0xFF, D_800C3570 = 2), ORs mask 3 into player f00, calls func_8001DA8C(0x22E) and sets the record's f00 = 0. */
 void func_801021D8(StgRec *arg0) {
@@ -963,7 +1105,6 @@ void func_801021D8(StgRec *arg0) {
 void func_80102320(StgRec *arg0) {}
 
 void func_80017C30(u32);
-extern s16 D_80098A72;
 
 /* State byte f06. 0: func_80017C30(0xA), f06 = 1. 1: when D_80098A72 is 0 it calls func_8001F158(). */
 void func_80102328(StgRec *arg0) {

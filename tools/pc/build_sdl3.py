@@ -15,6 +15,9 @@ The build runs at `nice -n 19` with at most 16 jobs (`-j`, default 16; tools/pc/
 It is never part of `make`, `make check`, `make tools` or tools/ci_local.sh: `make pc` runs it through the ninja file
 tools/pc/configure_pc.py writes.
 
+`MML_SDL3_HEADLESS=1` in the environment: a headless SDL3 (`SDL_UNIX_CONSOLE_BUILD=ON`, no X11/Wayland video drivers),
+for a system without their development packages; only tools/pc/pc_farm_build.py's farm job sets it.
+
 Exit 0; 2 when the source is missing, or CMake is not installed; else CMake's own status.
 """
 import argparse
@@ -50,10 +53,22 @@ BACKEND_HINTS = ("Video drivers", "Audio drivers", "Joystick drivers", "Camera d
                  "SDL_ALSA", "SDL_PULSEAUDIO", "SDL_PIPEWIRE", "SDL_KMSDRM", "SDL_VULKAN", "SDL_OPENGL", "SDL_UNIX_CONSOLE")
 
 
-def configure_command(src, build, install):
-    """The cmake command that configures `src` into `build` (an install prefix of `install`)."""
+HEADLESS_ENV = "MML_SDL3_HEADLESS"
+
+
+def configure_command(src, build, install, headless=False):
+    """The cmake command that configures `src` into `build` (an install prefix of `install`).
+
+    `--fresh` (CMake 3.24+) drops the old CMakeCache.txt, so every rebuild re-detects the backends on the system as it
+    is now: a cache from before an OS upgrade had kept dev packages the upgrade removed (libdecor, ibus; 2026-11-01).
+    `headless`: `SDL_UNIX_CONSOLE_BUILD=ON`, SDL3's own switch for a system without X11/Wayland development packages
+    (the farm image, tools/pc/pc_farm_build.py): no desktop video drivers, the dummy and offscreen ones remain (the
+    tests run on those)."""
     opts = dict(CMAKE_OPTIONS, CMAKE_INSTALL_PREFIX=str(install))
-    return ["cmake", "-S", str(src), "-B", str(build), "-G", "Ninja", *[f"-D{k}={v}" for k, v in opts.items()]]
+    if headless:
+        opts["SDL_UNIX_CONSOLE_BUILD"] = "ON"
+    return ["cmake", "-S", str(src), "-B", str(build), "-G", "Ninja", "--fresh",
+            *[f"-D{k}={v}" for k, v in opts.items()]]
 
 
 def build_command(build, jobs):
@@ -87,7 +102,7 @@ def main(argv=None):
     build.mkdir(parents=True, exist_ok=True)
     log = build / "configure.log"
     with open(log, "w") as f:
-        rc = run(configure_command(src, build, install), f)
+        rc = run(configure_command(src, build, install, headless=os.environ.get(HEADLESS_ENV) == "1"), f)
     if rc != 0:
         print(log.read_text(), file=sys.stderr)
         print(f"build_sdl3: cmake configure failed (exit {rc}), log {log}", file=sys.stderr)

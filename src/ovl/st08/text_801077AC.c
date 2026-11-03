@@ -5,6 +5,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "ovl/st08_subhit.h"
 #include "ovl/stgsteer.h"
 #include "psyq/libc.h"
 #include "scene.h"
@@ -218,7 +219,7 @@ void func_80105B60(StgRec *arg0);
 typedef struct {
     u8 b[8];
 } StgBytes8; /* unaligned-capable 8-byte copy unit */
-void func_80105B9C(StgRec *arg0, StgRec *arg1);
+void func_80105B9C(StgRec *arg0, StgSubHit *arg1);
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
@@ -572,20 +573,11 @@ extern u8 D_80113B1C[]; /* declared as an array: with a scalar declaration cc1 m
 extern u8 D_80113B1D[];
 extern u8 D_80113B24[];
 
-/* Initialisation: ORs mask 0x2 into f00, calls func_8002F9C4(rec, 0), zeroes the words at +0x44, +0x48, +0x58, +0x60, +0x64 and
- * +0x74, f54, f5C, f70, f78 and the word at sub (+0x308), sets f158 = 0x02000200 and the word at +0x15C = 0x42100200, copies rot and pos to
- * rot2 and pos2 and sets fix and fix2 to pos shifted left 16. The byte at +0x35A is 0, the byte at +0x358 is D_80113B1C[0] and the byte at
- * +0x359 is D_80113B1D[byte(+0x35A) * 2]; it calls func_800322A8(rec, byte(+0x358), 0), sets f10 to the address of D_80113B24 and adds 1 to
- * f08. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80108040(StgRec *rec) {
-    /* tx/ty/tz: the shifted position is kept in a local and stored to fix2 then fix, as the original does; z is written before y, the order that
-     * gives the original scheduling of the three halfword loads */
-    s32 tx;
-    s32 ty;
-    s32 tz;
-
+/* State 0 of D_80113B3C (run by func_8010859C): registers the record, clears its
+ * motion words, sets scale 0x200 and colour 0x4210, copies position and rotation
+ * to their saved copies and the position to both fixed-point copies, starts
+ * animation D_80113B1C[0], points f10 at D_80113B24 and advances to state 1. */
+void Stg_init_animated_object(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
@@ -603,15 +595,10 @@ void func_80108040(StgRec *rec) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     *(u8 *)((u8 *)rec + 0x35A) = 0; /* PS1-layout */
-    tx = (s32)((u32)(s32)rec->pos.x << 16);
-    ((StgMove *)rec)->fix2.x = tx;
-    ((StgMove *)rec)->fix.x = tx;
-    tz = (s32)((u32)(s32)rec->pos.z << 16);
-    ((StgMove *)rec)->fix2.z = tz;
-    ((StgMove *)rec)->fix.z = tz;
-    ty = (s32)((u32)(s32)rec->pos.y << 16);
-    ((StgMove *)rec)->fix2.y = ty;
-    ((StgMove *)rec)->fix.y = ty;
+    /* fix2 before fix, components x, z, y: the order of the st08 motion inits (text_8010B248.c); x, y, z changes six lines */
+    ((StgMove *)rec)->fix.x = ((StgMove *)rec)->fix2.x = (u32)(s32)rec->pos.x << 16;
+    ((StgMove *)rec)->fix.z = ((StgMove *)rec)->fix2.z = (u32)(s32)rec->pos.z << 16;
+    ((StgMove *)rec)->fix.y = ((StgMove *)rec)->fix2.y = (u32)(s32)rec->pos.y << 16;
     *(u8 *)((u8 *)rec + 0x358) = D_80113B1C[0]; /* PS1-layout */
     *(u8 *)((u8 *)rec + 0x359) = D_80113B1D[*(u8 *)((u8 *)rec + 0x35A) * 2]; /* PS1-layout */
     func_800322A8((u8 *)rec, *(u8 *)((u8 *)rec + 0x358), 0); /* PS1-layout */
@@ -620,9 +607,6 @@ void func_80108040(StgRec *rec) {
     *(u32 *)&rec->sub = 0;
     rec->f08 = rec->f08 + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80108040);
-#endif
 
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_800C4C6C[];
@@ -670,9 +654,10 @@ void func_80108180(StgRec *arg0) {
     func_80051B68((u8 *)arg0, 1, -1, 0U);
 }
 
-/* Scripted camera scene driven by rec->state: 0 holds the camera on the record func_80107FF8 returns
- * (player and rec lose flag 2), 1 starts func_80063BC8 on rec, 2 restores the camera and flag 2,
- * 3 resets rec's animation (bytes +0x358..+0x35A, D_800B526D mask 0xBF) and ends the scene (state 0, f09--). */
+/* Holds the camera on a pool actor, waits for the scene, then restores player
+ * control and restarts this actor's animation. State and pad flags advance after
+ * the camera calls. FUNCTIONAL: direct byte flag clears differ by 3 lines
+ * (464 / 464 B); a two-lock loop grows to 488 B / 34 lines, score 1753. */
 #ifdef NON_MATCHING
 void func_801082F0(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -830,8 +815,8 @@ void func_8010876C(StgRec *rec) {
     rec->f15E = 0x4210;
     rec->f78 = PS1_A(D_80113B74);
     rec->f15C = size;
-    *(u16 *)((u8 *)rec + 0x15A) = size; /* PS1-layout */
-    *(u16 *)&rec->f158 = size;
+    ((StgScale *)((u8 *)rec + 0x158))->y = size; /* PS1-layout */
+    ((StgScale *)((u8 *)rec + 0x158))->x = size; /* PS1-layout */
     rec->pos.y = func_80048E6C((u8 *)rec);
     rec->f20 = (u32)(s32)rec->pos.y << 0x10;
     *(StgPos *)((u8 *)rec + 0x36C) = rec->pos; /* PS1-layout */
@@ -1104,65 +1089,66 @@ void func_80108EF0(StgRec *arg0) {
     arg0->f09 = 0;
 }
 
-#ifdef NON_MATCHING
-void func_80108F00(StgRec *arg0) {
-    StgSteerSub *sub = (StgSteerSub *)((u8 *)arg0 + 0x348); /* PS1-layout */
-    u32 hit;
-    s32 spd;
-    s32 dec;
+/* Steps actor movement and decay while checking the steering subrecord and target distance.
+ * Updates position, heading and state; calls movement, collision and animation helpers.
+ * The actor's game identity is unknown. */
+void func_80108F00(StgRec *rec) {
+    StgSteerSub *sub = (StgSteerSub *)((u8 *)rec + 0x348); /* PS1-layout */
+    u32 contact;
+    /* NEEDED s16: the fields are s16 (lh); s32 speed costs 16 lines (556 B), decel 19 lines (552 vs 556 B) */
+    s16 speed;
+    s16 decel;
 
-    switch (arg0->f09) {
+    switch (rec->f09) {
     case 0:
-        arg0->f44 = arg0->f46 = 0x200;
+        rec->f56 = D_800B5206[0];
+        rec->f44 = rec->f46 = 0x200;
         sub->f1C = 0x18;
-        arg0->f368 = 0;
-        arg0->f366 = 0;
-        arg0->f56 = D_800B5206[0];
-        func_800322A8((u8 *)arg0, 4, 0);
-        arg0->f0B = 0;
-        arg0->f09 += 1;
+        rec->f368 = 0;
+        rec->f366 = 0;
+        func_800322A8((u8 *)rec, 4, 0);
+        rec->f0B = 0;
+        rec->f09 += 1;
         /* fallthrough */
     case 1:
         if (sub->fC & 0x2000000) {
-            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
-            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
-            if ((u8)arg0->fAC != 0) {
-                func_800322A8((u8 *)arg0, 0, 0);
-                arg0->f0B = 0;
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
+            /* NEEDED unsigned byte: removing the cast changes 1 line. */
+            if ((u8)rec->fAC != 0) {
+                func_800322A8((u8 *)rec, 0, 0);
+                rec->f0B = 0;
             }
             break;
         }
-        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
-        hit = func_8004B414((u8 *)arg0);
-        if (hit != 0) {
-            func_8004AC8C((SVECTOR *)((u8 *)arg0 + 0x44) /* PS1-layout */, hit);
+        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+        contact = func_8004B414((u8 *)rec);
+        if (contact != 0) {
+            func_8004AC8C((SVECTOR *)((u8 *)rec + 0x44) /* PS1-layout */, contact);
         }
-        spd = arg0->f44;
-        dec = sub->f1C;
-        if ((spd >= 0 ? spd : -spd) <= (dec >= 0 ? dec : -dec)) {
+        speed = rec->f44;
+        decel = sub->f1C;
+        if ((speed >= 0 ? speed : -speed) <= (decel >= 0 ? decel : -decel)) {
             sub->f1C = 0;
-            arg0->f44 = 0;
+            rec->f44 = 0;
         } else {
-            arg0->f44 = spd >= 0 ? spd - dec : spd + dec;
+            rec->f44 = speed >= 0 ? speed - decel : speed + decel;
         }
-        if (func_800302E4((u8 *)&arg0->pos, (u8 *)&sub->target) > 0x1000) {
-            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
-            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+        if (func_800302E4((u8 *)&rec->pos, (u8 *)&sub->target) > 0x1000) {
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         }
-        func_801094A4(arg0, hit);
-        if (arg0->fA7 < 0) {
-            func_800322A8((u8 *)arg0, 0, 0);
-            arg0->f44 = arg0->f46 = arg0->f48 = 0;
-            arg0->f08 = 1;
-            arg0->f09 = 0;
-            arg0->f0B = 0;
+        func_801094A4(rec, contact);
+        if (rec->fA7 < 0) {
+            func_800322A8((u8 *)rec, 0, 0);
+            rec->f44 = rec->f46 = rec->f48 = 0;
+            rec->f08 = 1;
+            rec->f09 = 0;
+            rec->f0B = 0;
         }
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80108F00);
-#endif
 
 /* Per-frame, switch on f09. 0: when func_80042238(player) is non-zero, player kind = 3, player f09 = 0, the word at player +0xC = 0, f09++. 1: player f448 = 0x30, f09++, then falls into 2. 2: when D_80098A72 is 0, func_80063BC8(&rec +0x14, 2, 0, 5), f44 = 0x200, f56 = 0xA8C, ORs mask 2 into f00, the timer at +0x34C = 0xB4, copies the player's position and fix words into the record (pos, pos2, the copy at +0x36C, fix, fix2), pos.y -= 0x32, f09++. 3: counts the +0x34C timer down and on 0 does f09++, then falls into 4. 4: func_8002FEA4(rec, f44, 0, 0), func_801094A4(rec, func_8004B414(rec)); when D_800987B0[0] is 0: func_80042314(player), ORs mask 2 into player f00, func_8001DA8C(0x239), f08 = 1, f09 = 0. */
 void func_8010912C(StgRec *arg0) {
@@ -1454,10 +1440,10 @@ void func_80109B1C(StgRec *rec) {
 
 void func_80109B3C(StgRec *arg0) {}
 
-void func_8010A54C(StgRec *);
-/* Calls func_8010A54C(rec), then f09++. */
+void Stg_cell_select_next(StgRec *);
+/* Calls Stg_cell_select_next(rec), then f09++. */
 void func_80109B44(StgRec *arg0, u32 arg1) {
-    func_8010A54C(arg0);
+    Stg_cell_select_next(arg0);
     arg0->f09 = arg0->f09 + 1;
 }
 
@@ -1530,7 +1516,7 @@ void func_80109BF8(StgRec *rec, u32 arg1) {
         }
         rec->f1C = (u32)(s32)rec->pos.x << 16;
         rec->f24 = (u32)(s32)rec->pos.z << 16;
-        func_8010A54C(rec);
+        Stg_cell_select_next(rec);
         cell->flags &= 0xFE;
         cell->f12 = 0;
         rec->f09 = 1;
@@ -1586,7 +1572,56 @@ void func_8010A418(StgRec *rec, s32 step) {
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010A418);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010A54C);
+extern s16 D_80113B8C[][4];
+
+/* Selects the next cell when a track starts or crosses a cell boundary.
+ * Type 6 steps the sequence at fD4; other types try random cell transitions.
+ * D_80113B8C supplies the sequence length in each 8-byte row; the other
+ * columns and shared record fields are not decoded here. */
+void Stg_cell_select_next(StgRec *rec) {
+    StgSubCC *track = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout */
+    s32 entry_index = rec->f0D;
+    u8 *entry = PS1_P(u8, entry_index * 8 + (u32)rec->fD0);
+    /* NEEDED: sll/sra 16 sign-extends the loop index in the asm; s32 differs in 37 lines (420 -> 392 B). */
+    s16 choice;
+    u32 next_cell;
+
+    if (entry[4] == 6) { /* PS1-layout: type byte of the 8-byte entry */
+        /* NEEDED: caching f09 differs in 38 lines (420 -> 416 B). */
+        if (rec->f09 == 0) {
+            *(s16 *)((u8 *)rec + 0xE6) /* PS1-layout */ = entry[5]; /* PS1-layout */
+        }
+        rec->fDA = PS1_P(u8, rec->fD4)[*(s16 *)((u8 *)rec + 0xE6)]; /* PS1-layout */
+        *(s16 *)((u8 *)rec + 0xE6) /* PS1-layout */ =
+            (*(s16 *)((u8 *)rec + 0xE6) + 1) % D_80113B8C[rec->f0C][0]; /* PS1-layout */
+        return;
+    }
+    for (choice = 0; choice < 4; choice++) {
+        u8 *choices;
+        s32 random_bits;
+        s32 threshold;
+        if (rec->f09 == 0) {
+            choices = PS1_P(u8, rec->f0D * 8 + (u32)track->f04 + choice);
+            next_cell = choices[5]; /* PS1-layout: transition bytes of the 8-byte entry */
+            if (choice == 2) {
+                break;
+            }
+        } else {
+            choices = PS1_P(u8, track->f0E * 8 + (u32)track->f00 + choice);
+            next_cell = choices[4]; /* PS1-layout: transition bytes of the 8-byte entry */
+            if (choice == 3) {
+                break;
+            }
+        }
+        random_bits = rand() >> (choice * 4);
+        threshold = PS1_P(u8, track->f00)[next_cell * 8 + 2] & 0xF;
+        if ((random_bits & 0xF) < threshold || threshold == 0) {
+            break;
+        }
+    }
+    track->f0E = next_cell;
+}
+
 
 extern u32 D_80113FE0[];
 

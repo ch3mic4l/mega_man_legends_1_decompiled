@@ -51,7 +51,7 @@ def test_cc_command_is_the_pinned_pipeline():
     assert cmd.startswith("bash -o pipefail -c ")
     stages = [s.strip() for s in cmd.split("bash -o pipefail -c ", 1)[1].strip("'").split(" | ")]
     assert [s.split()[0] for s in stages] == [
-        "mipsel-linux-gnu-cpp", "bin/gcc-2.7.2-psx/cc1", ".venv/bin/python", "mipsel-linux-gnu-as"]
+        configure.CPP, "bin/gcc-2.7.2-psx/cc1", ".venv/bin/python", "mipsel-linux-gnu-as"]
     assert "-G0" in stages[1].split() and "-funsigned-char" in stages[1].split()
     assert "--aspsx-version=2.56" in stages[2] and "--expand-div" in stages[2] and "-G0" in stages[2].split()
     assert stages[3].split()[1:8] == ["-march=r3000", "-mtune=r3000", "-no-pad-sections", "-O1", "-G0",

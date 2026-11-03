@@ -6,13 +6,14 @@
 "Reviewer rules" section, and briefs cite it instead of the sections below. A rule change goes into both.
 
 **Model profiles (user 2026-10-29).** `config/team-profiles.yaml` records each pane group's agent, model and effort
-for two setups, and `active:` names the one the team runs: **classic** (coders Claude Sonnet 5.5 high, coder5/6 Claude
+for three setups, and `active:` names the one the team runs: **opus** (user 2026-11-01, active: all six coders Claude Opus 5.5
+high, reviewers Codex `gpt-6.1-sol` medium; `MML_CODER_MODEL` overrides coders 1–4 in `tools/team.sh`), **classic** (coders Claude Sonnet 5.5 high, coder5/6 Claude
 Opus 5.5 high, reviewers Codex `gpt-6.1-sol` medium) and **cross** (coders 1–4 Codex `gpt-6.1-terra` high, coder5/6 Codex
 `gpt-6.1-sol` high, reviewers Claude Opus 5.5; Servbot's `cross_provider_reviews` keeps every review on the other
 provider). To switch: set `active:`, make the `start`/`start_extra_coder`/`start_reviewer_agent` lines in `tools/team.sh`
 and the pane models in `config/servbot.yaml` match the profile (write team.sh as a new file and `mv` it, never in place),
 re-register the queue (`servbot queue add mml --config config/servbot.yaml --replace`), restart the dispatcher, and
-restart each pane after its current task. The text below describes the classic profile.
+restart each pane after its current task. The text below describes the classic profile (under opus, read Opus 5.5 for every coder).
 
 Inside Herdr, these roles share this repo: **mml-orchestrator** (you, talking to the user and
 delegating), **mml-coder** (Claude Sonnet 5.5, high effort — implements), **mml-coder2** (same model and
@@ -365,7 +366,8 @@ would tell the orchestrator the worker is done when it may still be editing.
    pane with the path and one line.
 5. If CHANGES REQUESTED: orchestrator gives the coder a fix task naming a new report path with the
    next attempt number (`.team/foo-r2-report.md`); go to 1 with that number.
-6. On APPROVE: orchestrator (or coder, if told to) commits per CLAUDE.md's commit rules.
+6. On APPROVE: orchestrator (or coder, if told to) commits per CLAUDE.md's commit rules. At the merge the orchestrator writes the lane's
+   `docs/claims.md` row its final state (done, merge SHA, final farm figures) in the `[docs]` commit, and `tools/claimslint.py` must pass.
 
 ## Herdr restarts
 
@@ -527,7 +529,7 @@ sat idle for 2.5 hours this way on 2026-10-11); if you must poll, use `pgrep -x`
 (run it with `run_in_background`; the last line is `pc-functest FARM: PASS (...)`, never the local run's `pc-functest: PASS`). Exit 2 is a farm or setup error,
 never a verdict: fall back to the runner (`tools/ci_remote.sh --rev SHA --steps pc-test,pc-san-test`) or to the local `make pc-test`. Exit 1 is a real FAIL: the
 function is named, the output printed. The binary is kept on the farm's data share (`/farm/data/chris/mml/functest/`, game-derived, user's decision
-2026-10-23; `tools/pc/functest_farm.py --gc N` prunes it), the run's folder is deleted on every exit path. Iterate with `make pc-test-quick`, as before.
+2026-10-23; `tools/pc/functest_farm.py --gc N` prunes it), the run's folder is deleted on every exit path. Iterate with single `build/pc/pc_functest --only NAME` runs; suites go to the farm (farm first, user 2026-11-01, `docs/lane-rules.md`).
 
 ## Coder 2 brief
 

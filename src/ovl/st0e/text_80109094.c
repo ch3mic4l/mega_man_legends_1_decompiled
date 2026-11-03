@@ -2,6 +2,7 @@
 #include "common.h"
 #include "nearobj.h"
 #include "ps1ptr.h"
+#include "ps1ops.h"
 #include "ovl/stgrec.h"
 #include "ovl/stgrowspawn.h"
 #include "ovl/stgspawnpass.h"
@@ -2328,6 +2329,23 @@ typedef struct {
 } StgSparkRowB;
 STATIC_ASSERT(sizeof(StgSparkRowB) == 0x14, stgsparkrowb_size);
 
+/* The twelve bytes both spark rows begin with: the radial speed (scaled by rsin / rcos of the spark's angle), three halfwords the spark keeps as they are, and the word f8. */
+typedef struct {
+    s16 speed;
+    u16 f2;
+    u16 f4;
+    u16 f6;
+    u32 f8;
+} StgSparkHead;
+PS1_LAYOUT(StgSparkHead, 0x0C);
+
+typedef union {
+    StgSparkHead head;
+    StgSparkRowA a;
+    StgSparkRowB b;
+} StgSparkRow;
+PS1_LAYOUT(StgSparkRow, 0x14);
+
 extern StgSparkRowA D_80110B3C[];
 extern StgSparkRowB D_80110BDC[];
 
@@ -2382,16 +2400,15 @@ void func_8010D9F8(s32 kind, s32 idx, s32 count, void *pos) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010D9F8);
 #endif
 
-/* Same spark spawner as func_8010D9F8, but the angle range comes from the caller: the first angle is `start`, each spark advances it by (end - start) / count plus rand() & 0x3F.
- * FUNCTIONAL (functest src/pc/functest/st0e_func_8010DC00.c): plain C stays far from the asm, cc1 hoists the table row addresses out of the loop where the target keeps only idx * 0x14 (docs/hard-m7-farmhits24.md). */
-#ifdef NON_MATCHING
-void func_8010DC00(s32 kind, s32 idx, s32 count, void *pos, s32 start, s32 end) {
-    s16 *origin = pos;
+/* A ring of `count` sparks around the position `pos` (three halfwords), the angle running from `start` by (end - start) / count plus rand() & 0x3F per spark (drawn after a missing record too); the same
+ * spawner as st0b's func_80115270. Each spark takes a record from func_80031618 (none: skipped); `kind` 0 reads row `idx` of the 0x10-byte table D_80110B3C, any other kind the 0x14-byte table D_80110BDC.
+ * Both rows begin with the head speed, three halfwords and a word, so one row pointer serves both arms (the target keeps only idx * 0x14 hoisted). count 0 divides by zero (the asm traps). */
+void func_8010DC00(s32 kind, s32 idx, s32 count, s16 *pos, s32 start, s32 end) {
     s32 angle = start;
     s32 step = (end - start) / count;
     s32 i;
     StgFx *fx;
-    s16 *speed_row;
+    StgSparkRow *row;
 
     for (i = 0; i < count; i++) {
         fx = (StgFx *)func_80031618();
@@ -2401,36 +2418,29 @@ void func_8010DC00(s32 kind, s32 idx, s32 count, void *pos, s32 start, s32 end) 
             fx->f3 = kind;
             fx->f0C = idx;
             fx->f18 = 0x2E808080;
-            fx->f1C = origin[0];
-            fx->f1E = origin[1];
-            fx->f20 = origin[2];
+            fx->f1C = pos[0];
+            fx->f1E = pos[1];
+            fx->f20 = pos[2];
             if (kind != 0) {
-                StgSparkRowB *b = &D_80110BDC[idx];
-
-                fx->f34 = b->f8;
-                *(u32 *)((u8 *)fx + 0x38) /* PS1-layout */ = b->fC;
-                *(u32 *)((u8 *)fx + 0x3C) /* PS1-layout */ = b->f10;
-                speed_row = (s16 *)b;
+                row = (StgSparkRow *)&D_80110BDC[idx];
+                fx->f34 = row->b.f8;
+                *(u32 *)((u8 *)fx + 0x38) /* PS1-layout */ = row->b.fC;
+                *(u32 *)((u8 *)fx + 0x3C) /* PS1-layout */ = row->b.f10;
             } else {
-                StgSparkRowA *a = &D_80110B3C[idx];
-
-                fx->f14 = a->f8;
-                fx->f22 = a->fC;
-                fx->f23 = a->fD;
-                speed_row = (s16 *)a;
+                row = (StgSparkRow *)&D_80110B3C[idx];
+                fx->f14 = row->a.f8;
+                fx->f22 = row->a.fC;
+                fx->f23 = row->a.fD;
             }
-            *(s16 *)((u8 *)fx + 0x28) /* PS1-layout */ = (rsin(angle) * speed_row[0]) >> 12;
-            *(s16 *)((u8 *)fx + 0x2C) /* PS1-layout */ = (rcos(angle) * speed_row[0]) >> 12;
-            *(u16 *)((u8 *)fx + 0x2A) /* PS1-layout */ = speed_row[1];
-            *(u16 *)((u8 *)fx + 0x2E) /* PS1-layout */ = speed_row[2];
-            fx->f24 = speed_row[3];
+            *(s16 *)((u8 *)fx + 0x28) /* PS1-layout */ = (rsin(angle) * row->head.speed) >> 12;
+            *(s16 *)((u8 *)fx + 0x2C) /* PS1-layout */ = (rcos(angle) * row->head.speed) >> 12;
+            *(u16 *)((u8 *)fx + 0x2A) /* PS1-layout */ = row->head.f2;
+            *(u16 *)((u8 *)fx + 0x2E) /* PS1-layout */ = row->head.f4;
+            fx->f24 = row->head.f6;
         }
         angle += step + (rand() & 0x3F);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010DC00);
-#endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_80110C10 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void func_8010DE08(ObjHdr *hdr) {
@@ -2477,7 +2487,64 @@ void func_8010DE44(StgRec *arg0) {
     } while ((u32)(i & 0xFF) < 4U);
 }
 
+void func_8010E2D4(u32, u16, u32, s16, u8);
+#ifdef NON_MATCHING
+/* Read the signed radius through bytes: the entries share the record's storage. */
+static s16 st0e_spark_radius(const u8 *e) {
+    s16 value;
+    memcpy(&value, e + 6, sizeof value); /* PS1-layout */
+    return value;
+}
+static void st0e_spark_set_radius(u8 *e, s16 value) {
+    memcpy(e + 6, &value, sizeof value); /* PS1-layout */
+}
+/* Updates four sparks relative to their owner, emits their line packets,
+ * and reseeds expired sparks from the stage configuration and RNG. */
+void func_8010DF54(StgRec *effect) {
+    StgRec *owner = (StgRec *)func_80036294((s8)effect->f0C);
+    u8 *entries = (u8 *)effect + 0x28; /* PS1-layout: four 8-byte entries in the record */
+    u32 spark;
+    for (spark = 0; spark < 4; ++spark) {
+        u8 *entry = entries + spark * 8;
+        if (entry[2] == 0) { /* PS1-layout */
+            s32 angle = (s16)((u32)entry[1] << 8); /* PS1-layout */
+            s32 yaw = (s32)entry[0] * 128; /* PS1-layout */
+            s32 radial = (rsin(angle) * st0e_spark_radius(entry)) >> 12;
+            s32 height = (rcos(angle) * st0e_spark_radius(entry)) >> 12;
+            u16 x0 = (u16)(owner->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
+            u16 z0 = (u16)(owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12));
+            u16 y0 = (u16)(owner->f38.y + height);
+            u16 x1, y1, z1;
+            s32 brightness;
+            radial = (rsin(angle) * (st0e_spark_radius(entry) + entry[3])) >> 12; /* PS1-layout */
+            height = (rcos(angle) * (st0e_spark_radius(entry) + entry[3])) >> 12; /* PS1-layout */
+            x1 = (u16)(owner->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
+            z1 = (u16)(owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12));
+            y1 = (u16)(owner->f38.y + height);
+            brightness = st0e_spark_radius(entry) >= 24 ? 16 : st0e_spark_radius(entry) - 8;
+            /* The target passes unwritten upper halves for the z words; the callee
+             * consumes only each low half, so no uninitialised value is needed. */
+            func_8010E2D4((u32)x0 | ((u32)y0 << 16), z0,
+                          (u32)x1 | ((u32)y1 << 16), (s16)z1, (u8)brightness);
+            if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && entry[4] != 2) /* PS1-layout */
+                entry[4]--; /* PS1-layout */
+            st0e_spark_set_radius(entry, (u16)st0e_spark_radius(entry) - entry[4]); /* PS1-layout */
+            if (st0e_spark_radius(entry) < 8) {
+                entry[0] = rand() & 0x1f; /* PS1-layout */
+                entry[1] = rand() & 0x0f; /* PS1-layout */
+                entry[2] = (rand() & 0x3f) + 1; /* PS1-layout */
+                entry[3] = D_80110C00[effect->f03].val + (rand() & 0x1f); /* PS1-layout */
+                entry[4] = D_80110C00[effect->f03].h2; /* PS1-layout */
+                st0e_spark_set_radius(entry, D_80110C00[effect->f03].h4 + (rand() & 0x3f));
+            }
+        } else {
+            entry[2]--; /* PS1-layout */
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010DF54);
+#endif
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_8010E2B4(StgRec *rec) {
@@ -2533,7 +2600,54 @@ void func_8010E408(StgRec *arg0) {
     arg0->f08++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010E424);
+/* One 12-byte scroll configuration row. */
+typedef struct {
+    s16 x0, y0, x1, y1;
+    u8 step, pad;
+    u16 flag;
+} St0eScrollRow;
+PS1_LAYOUT(St0eScrollRow, 12);
+typedef struct { u8 pad[0x88]; u32 ot; } St0eScrollDB;
+PS1_LAYOUT(St0eScrollDB, 0x8c);
+extern St0eScrollRow D_80110C1C[];
+extern u32 D_80098934[];
+
+/* Texture scroll step: copy of st09 func_801174E0 (see there); functest st14_func_80112868 runs all four. */
+void func_8010E424(StgRec *rec) {
+    s32 row_index = rec->f03;
+    s32 phase = rec->state;
+    u32 *ot;
+    DR_MOVE *move;
+    RECT rect;
+    if (!Sce_flag_test(D_80110C1C[row_index].flag)) return;
+    if ((s8)rec->f0C != 2) {
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*move); move = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*move));
+        rect.x = D_80110C1C[row_index].x0; rect.y = D_80110C1C[row_index].y0 + phase; rect.w = 16; rect.h = 64 - phase;
+        SetDrawMove(move, &rect, D_80110C1C[row_index].x0, D_80110C1C[row_index].y0 - 64);
+        ot = &PS1_P(St0eScrollDB, D_80098934[0])->ot; addPrim(ot, move);
+        if (phase) {
+            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*move); move = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*move));
+            rect.y = D_80110C1C[row_index].y0; rect.h = phase;
+            SetDrawMove(move, &rect, D_80110C1C[row_index].x0, D_80110C1C[row_index].y0 - phase);
+            ot = &PS1_P(St0eScrollDB, D_80098934[0])->ot; addPrim(ot, move);
+        }
+    }
+    phase >>= 1;
+    if ((s8)rec->f0C != 1) {
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*move); move = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*move));
+        rect.x = D_80110C1C[row_index].x1; rect.y = D_80110C1C[row_index].y1 + phase; rect.w = 8; rect.h = 32 - phase;
+        SetDrawMove(move, &rect, D_80110C1C[row_index].x1, D_80110C1C[row_index].y1 - 32);
+        ot = &PS1_P(St0eScrollDB, D_80098934[0])->ot; addPrim(ot, move);
+        if (phase) {
+            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*move); move = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*move));
+            rect.y = D_80110C1C[row_index].y1; rect.h = phase;
+            SetDrawMove(move, &rect, D_80110C1C[row_index].x1, D_80110C1C[row_index].y1 - phase);
+            ot = &PS1_P(St0eScrollDB, D_80098934[0])->ot; addPrim(ot, move);
+        }
+    }
+    if (rec->f0B) rec->state = (rec->state + D_80110C1C[row_index].step) & 0x3f;
+    else rec->state = (rec->state - D_80110C1C[row_index].step) & 0x3f;
+}
 
 /* Runs the state handler of a stage record: calls the function that the table D_80110C60 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void func_8010E7BC(ObjHdr *hdr) {
@@ -2567,11 +2681,13 @@ extern u32 D_80110CA8[];
 
 typedef s32 St0eCondFn(StgRec *);
 
-/* Entry check for a trigger zone: while the game is in mode 3 and not all of D_800C1C84 is set, takes the
- * player's halfword position >> 9 and finds the zone slot (0..5) whose D_80110C90 box func_8010ECB0 accepts.
- * With the slot unseen, its condition true and its Sce_flag clear, f09 = 1 (slots 0..1) or 2, state = 0. */
+/* Entry check for a trigger zone: while the game is in mode 3 and not all six bits of the zones-done mask D_800C1C84
+ * are set (func_8010EA14 sets bit f0C), takes the player's halfword position >> 9 and finds the zone slot (0..5) whose
+ * D_80110C90 box func_8010ECB0 accepts. With its bit clear, its condition true and its Sce_flag clear: f09 = 1
+ * (slots 0..1) or 2, state = 0. */
 void func_8010E8A0(StgRec *rec) {
-    /* s8: the asm sign-extends slot (sll 24; sra 24); as s32 the function is 356 B, not 372, 39 lines off. */
+    /* s8: the asm sign-extends slot (sll 24; sra 24). slot = 0 is its only init (not the dead i = 0 before a for-init that
+     * hard-m7-sw29 rejected); written as a for-init instead, it gives 17 lines off, 368 vs 372 B. */
     s8 slot = 0;
 
     if (D_800C1B62[0] != 3 || D_800C1C84 == 0x3F) {
@@ -2590,7 +2706,7 @@ void func_8010E8A0(StgRec *rec) {
     if (rec->f0C == -1) {
         return;
     }
-    if ((D_800C1C84 >> rec->f0C) & 1) {
+    if (PS1_SRAV(D_800C1C84, rec->f0C) & 1) {
         return;
     }
     if (PS1_FN(St0eCondFn, D_80110C78[rec->f0C])(rec) == 0) {
@@ -2599,7 +2715,8 @@ void func_8010E8A0(StgRec *rec) {
     if (Sce_flag_test(D_80110CA8[rec->f0C]) != 0) {
         return;
     }
-    if ((3 >> rec->f0C) & 1) {
+    /* f0C is reread: Sce_flag_test may change it. SRAV masks the count (PS1_SRAV). */
+    if (PS1_SRAV(3, rec->f0C) & 1) {
         rec->f09 = 1;
     } else {
         rec->f09 = 2;

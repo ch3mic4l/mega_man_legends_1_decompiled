@@ -14,6 +14,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT))
+import configure  # noqa: E402
 import formlint  # noqa: E402
 import gprobe  # noqa: E402
 import m2ctx  # noqa: E402
@@ -21,7 +22,7 @@ import m2ctx  # noqa: E402
 needs_pipeline = pytest.mark.skipif(
     not all((ROOT / p).exists() for p in ("bin/gcc-2.7.2-psx/cc1", "tools/maspsx/maspsx.py", ".venv/bin/python",
                                             "tools/asm-differ/diff.py"))
-    or shutil.which("mipsel-linux-gnu-cpp") is None or shutil.which("mipsel-linux-gnu-as") is None
+    or shutil.which(configure.CPP) is None or shutil.which("mipsel-linux-gnu-as") is None
     or shutil.which("mipsel-linux-gnu-objdump") is None or shutil.which("ninja") is None,
     reason="needs cc1 (make tools), the maspsx and asm-differ submodules, the venv, ninja and the mipsel binutils")
 

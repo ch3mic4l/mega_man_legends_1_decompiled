@@ -7,7 +7,6 @@ MATCHING this task: `Cd_enqueue_7` (afc802728), `func_800194C4` (b666c0460). The
 | Function | Size | Best device-free form | Why it stops |
 |---|---|---|---|
 | func_80039B80 | 36 | 9 forms; best 3 lines (score 20) | the temp lands in v0, the target uses v1; the `r = 0`-first forms are 7 lines (240); the farm permuter result was lost (run folder gone), not rerun |
-| func_8005D528 | 76 | plain forms (u32 range, `\|\|`, early return, u8 local) 5 lines (225) | the permuter reaches score 0 only with a zero-index local (D4/D5 device); store order swapped 9 lines, `switch` 9 lines and 80 B |
 | Camera_move_start_scene_hold | 80 | plain 9 lines (245); direct store 9 lines (440) | the target shares the address register for the `D_800C4C49` load and store but not for `D_800C4C48`; the 0xFF mark needs an int local (`li 0xff` vs `li -1`) |
 | Moji_write_number | 176 | one literal form with no local, 3 lines (65) | the target hoists `li t2,1` above the `lui t0`/`addiu`/`move t1,a2` triple; permuter score 0 only with the constant parked in a local (`new_var = 1`, D4); swapped init order 3 lines (125), `digit != 0` first 23, `!=` loop test 5 |
 | func_8005DE28 | 276 | g0 (`ox`/`oy` s32 locals for the row halfwords, `idx = D_80098794 * 6`, rect locals) 6 lines (130) | the `D_80098034 = 6` store is scheduled after `lw a1,D_80098018`, the target after `lw v1,D_80098014`; 13 store positions and 5 read orders for `px`/`py` all stay at 6; permuter score 0 (rsk4vdhg) moves `pos.x = D_80098014;` between the `oy` load and `delta.x`, with no logic reason (ruling wanted) |

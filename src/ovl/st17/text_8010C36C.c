@@ -2305,7 +2305,39 @@ void func_8011058C(void *arg0) {
     }
 }
 
+u32 *func_8002D464(void);
+/* Four packets from the overlay texture table; offsets address PS1 RAM. */
+#ifdef NON_MATCHING
+extern u8 D_8011C0D8[];
+/* FUNCTIONAL: 8 lines off the asm, same size: only the s2/s3 allocation of the table index and the record
+ * pointer differs (the 224 B family, docs/hard-m7-stagefam6.md). */
+void func_801105F8(u8 *obj) {
+    u32 *packet;
+    s32 count;
+    u32 idx;
+    u32 u;
+    u32 v;
+    u32 entry;
+
+    for (count = 0, idx = 0; count < 4; count++) {
+        u = D_8011C0D8[idx];
+        v = D_8011C0D8[idx + 1];
+        idx += 2;
+        packet = (u32 *)func_8002D464();
+        packet[1] = 0x2E808080;
+        entry = PS1_A(obj) + count * 8; /* PS1-layout: four two-word entries from record offset 0xD4, stride 8 */
+        packet[2] = *PS1_P(u32, entry + 0xD4);
+        packet[4] = *PS1_P(u32, entry + 0xD8);
+        packet[3] = 0x3D480000 | (v << 8) | u;
+        packet[5] = 0x2E0000 | (v << 8) | (u + 0x1F);
+        packet[7] = ((v + 0x1F) << 8) | u;
+        packet[9] = ((v + 0x1F) << 8) | (u + 0x1F);
+        packet[6] = 0x14;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_801105F8);
+#endif
 
 extern u32 D_8011C104[];
 /* Saves pos, fix, rot into pos2, fix2, rot2, then calls the handler D_8011C104[f08] with the
@@ -2694,7 +2726,6 @@ StgPos *func_8011134C(StgPos *arg0, StgRec *arg1) {
     return arg0;
 }
 
-u32 *func_8002D464(void);
 /* Stg_row_prims_emit: fills six packets taken from func_8002D464 (the game's packet allocator), one per index k = 0..5, with fixed words (+0x04 0x2E80C080,
  * +0x0C 0x3D482080, +0x14 0x2E209F, +0x1C 0x3F80, +0x24 0x3F9F, +0x20 0), the two words at obj + 0xD4 + 8*k and +0xD8 + 8*k copied to +0x08 and +0x10, and
  * the word 0xC0 - 0x18*k at +0x18, so the six packets sit 0x18 apart. What the packet kind and its fields are is not known (the layout looks like a textured quad). */
@@ -2723,9 +2754,106 @@ void Stg_row_prims_emit(u8 *obj) {
     } while ((u32)(count & 0xFF) < 6U);
 }
 
+#ifdef NON_MATCHING
+extern s16 D_8011C138[];
+/* Emit packets for the active rows of the expanding ring. */
+void func_801114E4(StgRec *r, u16 unused_z, u8 unused_count) {
+    s32 i;
+    (void)unused_z;
+    (void)unused_count;
+    for (i = 0; i < 24; i++) {
+        s16 t = (s16)r->fCC;
+        s16 base = D_8011C138[i * 4];
+        if (base < t && t < base + 16) {
+            u32 *packet = func_8002D464();
+            s32 delta = (u32)r->fCC - (u16)D_8011C138[i * 4];
+            s16 d = (s16)delta;
+            s32 angle = ((u16)D_8011C138[i * 4 + 2] + d * 24) & 0xfff;
+            s32 h = D_8011C138[i * 4 + 3];
+            s32 radius = D_8011C138[i * 4 + 1];
+            s32 rise = (u32)h - (u32)delta * (u32)(h / 16);
+            s16 radial = (u32)radius - (u32)delta * (u32)(radius / 16);
+            s32 red = d < 8 ? (d + 1) * 12 : 0x60;
+            s32 green = d < 8 ? (d + 1) * 28 : 0xe0;
+            s16 x = (u16)r->pos.x + ((rsin(angle) * (s32)radial) >> 12);
+            s16 z = (u16)r->pos.z + ((rcos(angle) * (s32)radial) >> 12);
+            s16 y = (u16)r->pos.y + (u32)rise;
+            packet[1] = 0x2e000000 | ((red & 0xff) << 16) | ((green & 0xff) << 8) | (red & 0xff);
+            packet[2] = ((u32)(u16)y << 16) + (u32)(s32)x;
+            packet[3] = 0x3d482040;
+            packet[4] = (s32)z;
+            packet[5] = 0x2e205f;
+            packet[6] = 0x40;
+            packet[7] = 0x3f40;
+            packet[8] = 0;
+            packet[9] = 0x3f5f;
+            t = d;
+        }
+        if (t == (s32)D_8011C138[i * 4] + 16) {
+            u16 width;
+            r->f0B--;
+            memcpy(&width, (u8 *)r + 0x98 /* PS1-layout */, sizeof(width));
+            width += 8;
+            memcpy((u8 *)r + 0x98 /* PS1-layout */, &width, sizeof(width));
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_801114E4);
+#endif
 
+
+#ifdef NON_MATCHING
+/* Emit and fade the active rows of the packet ring. */
+void func_80111780(u8 *obj) {
+    StgRec *r = (StgRec *)obj;
+    s32 i;
+    for (i = 0; i < 24; i++) {
+        s32 base = D_8011C138[i * 4];
+        if ((u32)r->fCC < (u32)(base + 16)) {
+            u32 *packet = func_8002D464();
+            u32 elapsed = r->fCC;
+            s32 h = D_8011C138[i * 4 + 3];
+            s32 radius = D_8011C138[i * 4 + 1];
+            s32 angle = (s16)D_8011C138[i * 4 + 2];
+            s32 red, green;
+            u32 height, radial;
+            s16 x, y, z;
+            base = D_8011C138[i * 4];
+            if (elapsed < (u32)base) {
+                red = 0x60;
+                green = 0xe0;
+                height = elapsed * (u32)(h / 16);
+                radial = elapsed * (u32)(radius / 16);
+            } else {
+                u32 delta = elapsed - (u32)base;
+                s16 d = (s16)delta;
+                red = 0x60 - d * 6;
+                green = -0x20 - d * 14;
+                height = (u32)base * (u32)(h / 16) + delta * (u32)(h / 32);
+                radial = (u32)base * (u32)(radius / 16) + delta * (u32)(radius / 32);
+            }
+            x = (u16)r->pos.x + ((rsin(angle) * (s32)(s16)radial) >> 12);
+            z = (u16)r->pos.z + ((rcos(angle) * (s32)(s16)radial) >> 12);
+            y = (u16)r->pos.y + height;
+            packet[1] = 0x2e000000 | ((red & 0xff) << 16) | ((green & 0xff) << 8) | (red & 0xff);
+            packet[2] = ((u32)(u16)y << 16) + (u32)(s32)x;
+            packet[3] = 0x3d482040;
+            packet[4] = (s32)z;
+            packet[5] = 0x2e205f;
+            packet[6] = 0x30;
+            packet[7] = 0x3f40;
+            packet[8] = 0;
+            packet[9] = 0x3f5f;
+        }
+        if ((u32)r->fCC == (u32)(D_8011C138[i * 4] + 16))
+            r->f0B--;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80111780);
+#endif
+
 
 extern u32 D_8011C1F8[];
 
@@ -2769,7 +2897,7 @@ STATIC_ASSERT(STG_OFF(StgSlotAB, fE) == 0xE, offset_StgSlotAB_fE);
  * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
 void func_80111AB8(StgRec *rec, s32 *slot_raw) {
     StgSlotAB *slot = (StgSlotAB *)slot_raw;
-    u32 r;
+    u32 r; /* Convert bounded masks to s32 when subtracting a signed velocity. */
 
     rec->f00 |= 2;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -2784,7 +2912,7 @@ void func_80111AB8(StgRec *rec, s32 *slot_raw) {
     case 1:
         if (rec->f0C == 0) {
             slot->fA = rec->pos.x - ((r & 0xF) + 0x1900);
-            rec->f44 = -0x50 - ((r >> 2) & 3);
+            rec->f44 = -0x50 - (s32)((r >> 2) & 3);
         } else {
             slot->fA = rec->pos.x + ((r & 0xF) + 0x1900);
             rec->f44 = ((r >> 2) & 3) + 0x50;
@@ -2800,11 +2928,11 @@ void func_80111AB8(StgRec *rec, s32 *slot_raw) {
         switch (rec->f0C) {
         case 0:
         case 7:
-            rec->f4C = -0x20 - (r & 0xF);
+            rec->f4C = -0x20 - (s32)(r & 0xF);
             break;
         case 1:
         case 6:
-            rec->f4C = -0x10 - (r & 7);
+            rec->f4C = -0x10 - (s32)(r & 7);
             break;
         case 2:
         case 5:
@@ -2816,7 +2944,7 @@ void func_80111AB8(StgRec *rec, s32 *slot_raw) {
             break;
         }
         if (!(rec->f0C & 1)) {
-            rec->f4E = -0x20 - ((r >> 3) & 0xF);
+            rec->f4E = -0x20 - (s32)((r >> 3) & 0xF);
             rec->f50 = -0x10;
         } else {
             rec->f4E = ((r >> 3) & 0xF) + 0x20;
@@ -3440,49 +3568,45 @@ void func_801130C4(StgFx *arg0) {
     func_80031988((u8 *)arg0);
 }
 
-#ifdef NON_MATCHING
 /* Effect handler like func_8011338C: every fifth frame spawns a record at the position stored at +0x44, jittered by one
  * rand() word (x and z get a signed 9-bit offset, y is raised by 0x400 less a byte); after 41 frames calls func_80031988. */
-void func_80113234(StgFx *arg0) {
+void func_80113234(StgFx *self) {
     StgFx *fx;
     StgPos *p;
-    u32 r;
-    s16 r2;
-    s32 dx;
-    s32 dz;
+    u32 rnd;
+    s16 rnd16;
+    s16 dx; /* s16 like the StgPos coordinates they offset (as s32: 7 differing lines) */
+    s16 dz;
 
-    if ((s8)arg0->f0E % 5 == 0) {
+    if ((s8)self->f0E % 5 == 0) {
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
             fx->kind = 5;
             fx->f2 = 0x80;
             fx->f3 = 0x41;
             fx->f0D = 2;
-            fx->f38 = *PS1_P(StgPos, *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */);
+            fx->f38 = *PS1_P(StgPos, *(u32 *)((u8 *)self + 0x44) /* PS1-layout */);
             p = &fx->f38;
-            r = rand();
-            r2 = r;
-            dx = (r2 >> 2) & 0x1FF;
-            if (!(r & 1)) {
+            rnd = rand();
+            rnd16 = rnd;
+            dx = (rnd16 >> 2) & 0x1FF;
+            if (!(rnd & 1)) {
                 dx = -dx;
             }
-            dz = (r2 >> 6) & 0x1FF;
-            if (!((r2 >> 4) & 1)) {
+            dz = (rnd16 >> 6) & 0x1FF;
+            if (!((rnd16 >> 4) & 1)) {
                 dz = -dz;
             }
             p->x += dx;
-            p->y += 0x400 - ((r2 >> 8) & 0xFF);
+            p->y += 0x400 - ((rnd16 >> 8) & 0xFF);
             p->z += dz;
         }
     }
-    arg0->f0E++;
-    if ((s8)arg0->f0E == 0x29) {
-        func_80031988((u8 *)arg0);
+    self->f0E++;
+    if ((s8)self->f0E == 0x29) {
+        func_80031988((u8 *)self);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80113234);
-#endif
 
 /* Effect handler: when the byte f0E (as s8) is a multiple of 5, calls func_80031618(); when it
  * returns non-NULL, sets that record's kind = 5, f2 = 0x80, f3 = 0x41, f0D = 2, copies to its f38
@@ -3582,49 +3706,45 @@ void func_80113528(StgFx *arg0) {
     }
 }
 
-#ifdef NON_MATCHING
 /* Twin of func_80113234: every fifth frame spawns a record at the position stored at +0x44, jittered by one rand() word
  * (x and y get a signed 9-bit offset, z is lowered by 0x280 less a byte); after 51 frames calls func_80031988. */
-void func_801136C4(StgFx *arg0) {
+void func_801136C4(StgFx *self) {
     StgFx *fx;
     StgPos *p;
-    u32 r;
-    s16 r2;
-    s32 dx;
-    s32 dy;
+    u32 rnd;
+    s16 rnd16;
+    s16 dx; /* s16 like the StgPos coordinates they offset (as s32: 19 differing lines) */
+    s16 dy;
 
-    if ((s8)arg0->f0E % 5 == 0) {
+    if ((s8)self->f0E % 5 == 0) {
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
             fx->kind = 5;
             fx->f2 = 0x80;
             fx->f3 = 0x41;
             fx->f0D = 2;
-            fx->f38 = *PS1_P(StgPos, *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */);
+            fx->f38 = *PS1_P(StgPos, *(u32 *)((u8 *)self + 0x44) /* PS1-layout */);
             p = &fx->f38;
-            r = rand();
-            r2 = r;
-            dx = (r2 >> 2) & 0x1FF;
-            if (!(r & 1)) {
+            rnd = rand();
+            rnd16 = rnd;
+            dx = (rnd16 >> 2) & 0x1FF;
+            if (!(rnd & 1)) {
                 dx = -dx;
             }
-            dy = (r2 >> 6) & 0x1FF;
-            if (!((r2 >> 4) & 1)) {
+            dy = (rnd16 >> 6) & 0x1FF;
+            if (!((rnd16 >> 4) & 1)) {
                 dy = -dy;
             }
             p->x += dx;
             p->y += dy;
-            p->z += ((r2 >> 8) & 0xFF) - 0x280;
+            p->z += ((rnd16 >> 8) & 0xFF) - 0x280;
         }
     }
-    arg0->f0E++;
-    if ((s8)arg0->f0E == 0x33) {
-        func_80031988((u8 *)arg0);
+    self->f0E++;
+    if ((s8)self->f0E == 0x33) {
+        func_80031988((u8 *)self);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_801136C4);
-#endif
 
 extern u32 D_8011C288[];
 
@@ -3644,14 +3764,17 @@ void func_80113858(StgFx *hdr) {
 
 extern u8 D_8011C270[];
 extern u8 D_8011C271[];
-extern u16 D_8011C2A4[];
-extern u16 D_8011C2A6[];
+/* One slot's x/z offset (D_8011C2A4, indexed by f0D - 1), turned by the slot's matrix. */
+typedef struct {
+    u16 x;
+    u16 z;
+} St17FxOffset;
+PS1_LAYOUT(St17FxOffset, 4);
+extern St17FxOffset D_8011C2A4[];
 
-/* Effect initialisation: sets f08 = 1, f0E = 2, clears f09/f0A/f0B/f0F, sets f18 = 0x2E404040, f14 = 0x3D080029, f24 = 0x30, takes f22 and
- * f23 from D_8011C270/D_8011C271 by f0F, then gets the entry func_80036294(f0C), transforms a table offset (D_8011C2A4/D_8011C2A6 by f0D)
- * by that entry's matrix (ApplyMatrix), adds the entry's position and stores it in f1C/f1E/f20, and sets f28 = f0D * 10 + 0xA0. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with the constant 2 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* Effect init (state 1): sets the effect's state and draw fields, takes f22/f23 from D_8011C270 by f0F, then places it on
+ * slot f0D of the entry func_80036294(f0C): the slot's {x, z} offset from D_8011C2A4, turned by the slot's matrix
+ * (ApplyMatrix) and added to the slot's position, goes to f1C/f1E/f20; f28 = f0D * 10 + 0xA0 (the countdown). */
 void func_80113894(StgRec *rec)
 {
     StgFx *fx = (StgFx *)rec;
@@ -3660,27 +3783,24 @@ void func_80113894(StgRec *rec)
     StgPos pos;
     VECTOR out;
     MATRIX mtx;
-    s32 *pz;
-    s32 stride;
 
     fx->f08 = 1;
     fx->f0E = 2;
     fx->f0F = 0;
-    stride = 2; /* a variable, not the literal: the literal folds the -1 into the table address */
     fx->f09 = 0;
     fx->f0A = 0;
     fx->f0B = 0;
     fx->f18 = 0x2E404040;
     fx->f14 = 0x3D080029;
     fx->f06 |= 0x20;
-    fx->f22 = D_8011C270[fx->f0F * stride]; /* f0F is reread for the second table read; caching it in a local changes 12 lines and shrinks 476 to 472 B */
+    fx->f22 = D_8011C270[fx->f0F * 2]; /* NEEDED: f0F reread for both bytes; one u8 local costs 12 lines, 476 -> 472 B (formlint) */
     fx->f23 = D_8011C271[fx->f0F * 2];
     fx->f24 = 0x30;
     obj = func_80036294((s8)fx->f0C);
     mtx = *(MATRIX *)(obj + (s8)fx->f0D * 0x20 + 0x1E8); /* PS1-layout */
-    in.vx = D_8011C2A4[((s8)fx->f0D - 1) * stride];
+    in.vx = D_8011C2A4[(s8)fx->f0D - 1].x;
     in.vy = 0;
-    in.vz = D_8011C2A6[((s8)fx->f0D - 1) * stride];
+    in.vz = D_8011C2A4[(s8)fx->f0D - 1].z;
     ApplyMatrix(&mtx, &in, &out);
     pos = *(StgPos *)(obj + (s8)fx->f0D * 8 + 0x180); /* PS1-layout */
     out.vx += pos.x;
@@ -3688,13 +3808,9 @@ void func_80113894(StgRec *rec)
     out.vz += pos.z;
     fx->f1C = out.vx;
     fx->f1E = out.vy;
-    pz = &out.vz; /* reading vz through a pointer keeps its reload after the f28 store; out.vz directly loads it earlier */
+    fx->f20 = out.vz;
     fx->f28 = (s8)fx->f0D * 10 + 0xA0;
-    fx->f20 = *pz;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80113894);
-#endif
 
 /* Decrements f28; when it reaches 0, sets f08 = 2 and f28 = 4. */
 void func_80113A70(StgRec *arg0) {
@@ -4494,21 +4610,19 @@ void func_80115034(StgRec *arg0) {
 }
 
 /* Puts the player at a fixed spot: calls func_80115C24, sets the player's pos, fixed pos and rot (rot.y 0x800) and bits 0-1 of f00, copies
- * them to pos2/fix2/rot2, sets f76 = 1, f74 = 0 and fC0 = D_80122B48. Resets the record to f08 = 1 with f09, state and f0B cleared. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with the rotation stored z, x, y only for the scheduler (D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
+ * them to pos2/fix2/rot2, sets f76 = 1, f74 = 0 and fC0 = D_80122B48. Resets the record to f08 = 1 with f09, state and f0B cleared.
+ * Keeps func_: no C caller (reached through data) and its twin func_801153D0 shares the body, so which entry it serves is unknown. */
 void func_80115274(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     func_80115C24(rec);
+    pl->pos.x = 0;
     pl->pos.y = -0x5C1;
     pl->pos.z = -0x100;
-    pl->fix.y = 0xFA3F0000;
-    pl->pos.x = 0;
     pl->fix.x = 0;
+    pl->fix.y = 0xFA3F0000;
     pl->fix.z = -0x1000000;
-    pl->rot.z = 0; /* matching: the rotation is stored z, x, y (coordinate order changes 12 lines, including the flag load scheduling) */
-    pl->rot.x = 0;
+    pl->rot.x = pl->rot.z = 0;
     pl->rot.y = 0x800;
     pl->f00 |= 3;
     pl->pos2 = pl->pos;
@@ -4522,26 +4636,21 @@ void func_80115274(StgRec *rec) {
     rec->state = 0;
     rec->f0B = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80115274);
-#endif
 
 /* Puts the player at a fixed spot: calls func_80115C24, sets the player's pos, fixed pos and rot (rot.y 0x800) and bits 0-1 of f00, copies
- * them to pos2/fix2/rot2, sets f76 = 1, f74 = 0 and fC0 = D_80122B48. Resets the record to f08 = 1 with f09, state and f0B cleared. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with the rotation stored z, x, y only for the scheduler (D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
+ * them to pos2/fix2/rot2, sets f76 = 1, f74 = 0 and fC0 = D_80122B48. Resets the record to f08 = 1 with f09, state and f0B cleared.
+ * Keeps func_ for the same reason as its twin func_80115274. */
 void func_801153D0(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     func_80115C24(rec);
+    pl->pos.x = 0;
     pl->pos.y = -0x5C1;
     pl->pos.z = -0x100;
-    pl->fix.y = 0xFA3F0000;
-    pl->pos.x = 0;
     pl->fix.x = 0;
+    pl->fix.y = 0xFA3F0000;
     pl->fix.z = -0x1000000;
-    pl->rot.z = 0; /* matching: the rotation is stored z, x, y (coordinate order changes 12 lines, including the flag load scheduling) */
-    pl->rot.x = 0;
+    pl->rot.x = pl->rot.z = 0;
     pl->rot.y = 0x800;
     pl->f00 |= 3;
     pl->pos2 = pl->pos;
@@ -4555,6 +4664,3 @@ void func_801153D0(StgRec *rec) {
     rec->state = 0;
     rec->f0B = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_801153D0);
-#endif

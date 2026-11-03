@@ -16,13 +16,13 @@
 extern s32 D_800988E0[]; /* [] as the asm reaches it by lui (outside the gp window) */
 extern u8 D_80097D02, D_80097D03, D_8009A300[]; /* the masks are bytes of D_80097D00 the asm reads gp_rel, one scalar each */
 s32 func_80036D40(u8 *blk);
-void func_80036C50(u32 id, u32 addr);
+void Nearobj_list_add(u32 id, u32 addr);
 
 /* Picks the record of the near-object table closest to the actor's position (the SVECTOR at actor +0x14): first runs func_80036D40 on the four
  * 0x14-byte blocks at D_8009A300, then walks the D_800988E0 records whose class passes the mask (bit 7 of D_80097D03 if actor[1] is set, else D_80097D02, shifted by
  * the class) and whose object (the word at +4 of its address, bit 7 clear) and id (< 0x80) are usable. A record whose flags have bits 9 or 10
  * takes its position as the mean of itself and the next record and consumes the next one. Only records within 2000 on every axis and 4,000,000
- * in squared distance count; one whose object word has none of the bits of (actor[1] + 1) set goes to func_80036C50 at once, the others compete
+ * in squared distance count; one whose object word has none of the bits of (actor[1] + 1) set goes to Nearobj_list_add at once, the others compete
  * for the nearest. Counts down D_80098568; the nearest record (id < 0x80) is then handed to func_80036294 when the countdown is zero (restarting
  * it at 0x18 when the id differs from D_80098564) or when it is the same id as D_80098564. Returns the address of func_80036294's object for that id (the original passes it on in v0), else 0.
  * The name stays func_: what the near objects are in the game (doors, pickups, talk targets) and what the mask bytes select is not known. */
@@ -91,7 +91,7 @@ u32 func_800358F0(u8 *actor) {
             continue;
         }
         if ((obj_word & (byte1 + 1)) == 0) {
-            func_80036C50(D_800A2F48[i].link >> 24, D_800A2F48[i].link & 0x7FFFFF);
+            Nearobj_list_add(D_800A2F48[i].link >> 24, D_800A2F48[i].link & 0x7FFFFF);
             continue;
         }
         if (dist2 < nearest_d2) {
@@ -179,45 +179,57 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", func_80035C90);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: 78 differing lines, 452 / 552 B. Independent whole-RAM fixture: src/pc/functest/func_8003606C.c; see docs/hard-m7-mainretry4.md. */
 extern u8 D_8009F108[], D_800C3580[], D_8009CF88[]; /* pools of 16 records of 0x3C0, 4 of 0x5A4 and 32 of 0x10C; Player_work (PS1-layout) */
 
-/* The squared distance (in half units) from the point (px, pz) to each live record of one pool, stored at +0x80 + 4 * player: -1 past
- * 0x10000000, else shifted left by 2. */
-static void Near_pool(u8 *rec, s32 count, s32 stride, s32 px, s32 pz, s32 slot) {
-    s32 i;
-
-    for (i = 0; i < count; i++, rec += stride) {
-        u32 d;
-        s32 dx, dz;
-
-        if ((rec[0] | 1) == 0) { /* always false: the original ors the flag byte with 1 */
-            continue;
-        }
-        dx = (*(s16 *)(rec + 0x14) - px) >> 1; /* PS1-layout */
-        dz = (*(s16 *)(rec + 0x18) - pz) >> 1;
-        d = dx * dx + dz * dz;
-        if (d > 0x10000000) {
-            *(s32 *)(rec + 0x80 + slot) = -1;
-        } else {
-            *(s32 *)(rec + 0x80 + slot) = d << 2;
-        }
-    }
-}
-
-/* For both players, the distance of every record of the three pools to the player's position (the halfwords at +0x14 and +0x18 of its
- * record in Player_work, 0x5F4 apart): see Near_pool. */
+/* For both players, update all 16/4/32 pool records. The assembly ORs flags with
+ * one, so even zero-flag records are visited. Differences are halved before
+ * squaring; equality at 0x10000000 is retained, strictly larger sums become -1.
+ * Independent whole-RAM fixture: func_8003606C. */
 void func_8003606C(void) {
-    s32 p;
-
-    for (p = 0; p < 2; p++) {
-        u8 *pl = D_800B51B0 + p * 0x5F4;
-        s32 px = *(s16 *)(pl + 0x14);
-        s32 pz = *(s16 *)(pl + 0x18);
-
-        Near_pool(D_8009F108, 16, 0x3C0, px, pz, p * 4);
-        Near_pool(D_800C3580, 4, 0x5A4, px, pz, p * 4);
-        Near_pool(D_8009CF88, 32, 0x10C, px, pz, p * 4);
+    typedef struct { u8 flags, pad01[0x13]; StgPos pos; u8 pad1C[0x64]; u32 distance[2]; u8 tail[0x338]; } Pool16;
+    PS1_LAYOUT(Pool16, 0x3C0);
+    typedef struct { u8 flags, pad01[0x13]; StgPos pos; u8 pad1C[0x64]; u32 distance[2]; u8 tail[0x51C]; } Pool4;
+    PS1_LAYOUT(Pool4, 0x5A4);
+    typedef struct { u8 flags, pad01[0x13]; StgPos pos; u8 pad1C[0x64]; u32 distance[2]; u8 tail[0x84]; } Pool32;
+    PS1_LAYOUT(Pool32, 0x10C);
+    PL_WORK *players = (PL_WORK *)D_800B51B0;
+    s32 p, i;
+    for (p = 0; p < 2; ++p) {
+        StgPos at = players[p].pos;
+        {
+            Pool16 *records = (Pool16 *)D_8009F108;
+            for (i = 0; i < 16; ++i) {
+                s32 dx = (records[i].pos.x - at.x) >> 1;
+                s32 dz = (records[i].pos.z - at.z) >> 1;
+                u32 d;
+                d = (u32)(dx * dx) + (u32)(dz * dz);
+                if (d > 0x10000000) records[i].distance[p] = -1;
+                else records[i].distance[p] = d << 2;
+            }
+        }
+        {
+            Pool4 *records = (Pool4 *)D_800C3580;
+            for (i = 0; i < 4; ++i) {
+                s32 dx = (records[i].pos.x - at.x) >> 1;
+                s32 dz = (records[i].pos.z - at.z) >> 1;
+                u32 d;
+                d = (u32)(dx * dx) + (u32)(dz * dz);
+                if (d > 0x10000000) records[i].distance[p] = -1;
+                else records[i].distance[p] = d << 2;
+            }
+        }
+        {
+            Pool32 *records = (Pool32 *)D_8009CF88;
+            for (i = 0; i < 32; ++i) {
+                s32 dx = (records[i].pos.x - at.x) >> 1;
+                s32 dz = (records[i].pos.z - at.z) >> 1;
+                u32 d;
+                d = (u32)(dx * dx) + (u32)(dz * dz);
+                if (d > 0x10000000) records[i].distance[p] = -1;
+                else records[i].distance[p] = d << 2;
+            }
+        }
     }
 }
 #else
@@ -504,16 +516,14 @@ extern u8 D_8009A310[]; /* the word +0x10 of the first 0x14-byte entry */
 
 /* Adds an entry to the near-object list D_8009A300 (four 0x14-byte entries; the byte +6 is the id, 0 = free): nothing happens if the id is in one of
  * the four already or the count D_80098560 is 4 or more. The first free entry gets the id (byte +6) and the address word (+0x10), has its flag byte
- * (+0xF) toggled and raises the count. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit d907a6a7e is the equivalence proof (no functest). */
-void func_80036C50(u32 id, u32 addr) {
+ * (+0xF) toggled and raises the count. Matching form: the flag's "set" value is a named local declared where the search starts (named const
+ * local, user 2026-11-01). */
+void Nearobj_list_add(u32 id, u32 addr) {
     u8 *b = D_8009A306;
     u8 *p;
     s8 *f;
     s32 off;
     u32 i;
-    s8 one; /* a local: with a literal 1 cc1 loads the constant after the loop pointers instead of before them */
 
     if (b[0] == (id & 0xFF) || D_8009A31A[0] == (id & 0xFF) || D_8009A32E[0] == (id & 0xFF) || D_8009A342[0] == (id & 0xFF)) {
         return;
@@ -522,30 +532,30 @@ void func_80036C50(u32 id, u32 addr) {
         return;
     }
     i = 0;
-    one = 1;
-    f = (s8 *)b + 9;
-    p = b;
-    off = 0;
-    for (; i < 4; i++) {
-        if (p[0] == 0) {
-            p[0] = id;
-            *(u32 *)(D_8009A310 + off) = addr;
-            if (f[0] != 0) {
-                f[0] = 0;
-            } else {
-                f[0] = one;
+    {
+        s32 set = 1; /* the flag's "set" value; not const: the asm keeps it in its own register ahead of the loop (const folds it into the store) */
+
+        f = (s8 *)b + 9;
+        p = b;
+        off = 0;
+        for (; i < 4; i++) {
+            if (p[0] == 0) {
+                p[0] = id;
+                *(u32 *)(D_8009A310 + off) = addr;
+                if (f[0] != 0) {
+                    f[0] = 0;
+                } else {
+                    f[0] = set;
+                }
+                D_80098560++;
+                return;
             }
-            D_80098560++;
-            return;
+            f += 0x14;
+            p += 0x14;
+            off += 0x14;
         }
-        f += 0x14;
-        p += 0x14;
-        off += 0x14;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", func_80036C50);
-#endif
 
 extern s32 D_800A39F0[], D_800A39F4[], D_800A39F8[], D_800B5206[]; /* D_800B5206: a halfword (the [] link) */
 extern s32 D_80097D18[3]; /* the same kind of vector as D_80097D0C, sized for the same reason */
@@ -665,7 +675,7 @@ s32 func_80036D40(u8 *blk) {
     }
     if ((u16)(BX(0) - target.vx + 0x64) < 0xC8 && (u16)(BX(2) - target.vy + 0x64) < 0xC8) {
         if ((u16)(BX(4) - target.vz + 0x64) < 0xC8) {
-            u32 *w = PS1_KUSEG_P(u32, *(u32 *)(blk + 0x10)); /* PS1-layout; func_80036C50 stored the address masked with 0x7FFFFF */
+            u32 *w = PS1_KUSEG_P(u32, *(u32 *)(blk + 0x10)); /* PS1-layout; Nearobj_list_add stored the address masked with 0x7FFFFF */
             s32 cnt;
             u32 flags;
 

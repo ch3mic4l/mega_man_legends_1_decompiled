@@ -13,6 +13,7 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "actorhelpers.h"
+#include "nearobj.h"
 #include "ovl/stgrect.h"
 #include "ovl/titlectl.h"
 #include "playerpos.h"
@@ -604,7 +605,7 @@ void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844;
 extern u8 D_80113EA4[]; /* data whose address goes to +0x78 */
 void func_800322A8(u8 *, s32, s32);
-void func_80101510(StgRec *obj);
+void func_80101510(u8 *obj);
 /* Entry 0 of the mode table D_80113E84 (func_80101338 runs D_80113E84[f08] and then clears the word at +0x35C): the set-up of a stage object with the sub-record at +0x348 that the throw (sub-state 2,
  * st05's func_80112444) makes (func_80031618: byte +0 = 5, +2 = 0x80, +3 = 0x42). It sets flag bit 1, the bank wrapper func_8002F9C4, the draw words (+0x158 = 0x02000200, +0x15C = 0x200, +0x15E = 0x4210), clears
  * the words at +0x44, +0x48, +0x64 and, in the sub-record, the four words at +0x34C, +0x350, +0x35C and +0x360 (not +0x354 / +0x358) and the halfword +0x37C, sets its flags to 0x10E and +0x37E to 0x12C, func_80036478 on +0x36C, the three halfwords +0x6E, +0xB0 and +0xB2 from the byte +0x18
@@ -663,10 +664,58 @@ void func_80101384(u8 *h) {
         func_800322A8((u8 *)obj, 0, 0);
         break;
     }
-    func_80101510(obj);
+    func_80101510((u8 *)obj);
 }
 
+void func_80032488(void *);
+void func_8002C8CC(u8 *, s32, s32, s32);
+#ifdef NON_MATCHING
+s32 func_801020E0(StgRec *arg0);
+extern u32 D_80113E90[];
+/* Stg_actor_effect_step (proposed): saves the actor transform, dispatches its state, and advances animation
+ * and timers. Mask 0x02 enables collision; mask 0x01 enables its effect. */
+void func_80101510(u8 *object) {
+    StgRec *actor = (StgRec *)object;
+    u16 random;
+    u8 *actor_bytes = (u8 *)actor;
+    actor->fAD = (u8)actor->fAC;
+    memcpy(actor_bytes + 0x2c /* PS1-layout */, actor_bytes + 0x14, 8); /* PS1-layout */
+    memcpy(actor_bytes + 0x34 /* PS1-layout */, actor_bytes + 0x1c, 16); /* PS1-layout */
+    memcpy(actor_bytes + 0x5c /* PS1-layout */, actor_bytes + 0x54, 8); /* PS1-layout */
+    actor->f15E = 0x4210;
+    random = rand();
+    memcpy(actor_bytes + 0x34a, &random, 2); /* PS1-layout */
+    if ((actor->sub.flags & 0x104) == 0x104)
+        func_801020E0(actor);
+    PS1_FN(StgFn, D_80113E90[actor->f09])(actor);
+    if (actor->sub.flags & 1) {
+        if (actor->f09 < 3 || actor->f09 == 4)
+            actor->f09 = 4;
+        actor->state = 0;
+        actor->f0B = 0;
+        actor->sub.flags &= 0xfffe;
+    }
+    if ((u16)actor->f37E == 0 && (u32)actor->f80 > 0x800000 && !(actor->f06 & 0x80))
+        func_80031824(actor_bytes);
+    if ((s16)actor->f352 != 0)
+        actor->f352--;
+    if ((u16)actor->f37E != 0)
+        actor->f37E = (u16)actor->f37E - 1;
+    if (actor->fAD != (u8)actor->fAC)
+        func_800322A8(actor_bytes, (u8)actor->fAC, 0);
+    else
+        func_80032488(actor);
+    if (actor->f00 & 2)
+        func_8002C8CC(actor_bytes, 0x30, 0x200, 0);
+    if ((actor->f00 & 1) && (actor->sub.flags & 2)) {
+        actor->f354 = actor->pos;
+        actor->f354.y = (u16)actor->f354.y - 0x28;
+        func_800341BC((u8 *)&actor->f354, 0x28, 0, 0x8000, actor->f01, actor_bytes + 0x35c /* PS1-layout */, 0x04000000, 0x800000, 0x80);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80101510);
+#endif
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80101794(u8 *rec) {
@@ -965,14 +1014,15 @@ enter_fall:
  * 0x10, pos and fix are restored from pos2 and fix2 and 0x800 is added to f56. Then, when the low nine bits of the halfword at sub-record +2 are 0,
  * it sets f09 = 1 and clears the halfword at +0x0A (state and f0B). */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: direct fields and a byte copy remove the saved-register pointer device. */
 void func_80101F5C(StgRec *rec) {
-    StgSub *s2 = &rec->sub;
     s32 hit;
+    s32 turn;
+    SVECTOR own_pos, player_pos;
+    s16 saved_y;
     s16 d;
     u8 st;
     PL_WORK *pl;
-    StgPos *v;
 
     st = rec->state;
     pl = (PL_WORK *)D_800B51B0; /* read after st: matching order */
@@ -987,30 +1037,33 @@ void func_80101F5C(StgRec *rec) {
     rec->f66 = 0x18;
     rec->fAC = 9;
 steer: /* shared tail of the first-call setup and state 1 */
-    v = &pl->pos;
-    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)v, (SVECTOR *)&rec->pos, rec->f56, 0x18)) & 0xFFF;
+    memcpy(&player_pos, &pl->pos, sizeof(player_pos));
+    memcpy(&own_pos, &rec->pos, sizeof(own_pos));
+    turn = func_80031BEC(&player_pos, &own_pos, rec->f56, 0x18);
+    rec->f56 = ((u16)rec->f56 + (u32)turn) & 0xFFF;
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
     hit = func_8004B414((u8 *)rec);
     d = func_80048E6C((u8 *)rec);
     rec->pos.y = d;
     rec->f20 = (u32)(s32)d << 16;
+    saved_y = (s16)(rec->f2C >> 16);
     if ((hit & 0xF00) == 0) {
-        if ((s32)(rec->pos.y - ((StgMove *)rec)->pos2.y) >= 0) {
-            if ((s32)(rec->pos.y - ((StgMove *)rec)->pos2.y) >= 0x11) {
+        if ((s32)(rec->pos.y - saved_y) >= 0) {
+            if ((s32)(rec->pos.y - saved_y) >= 0x11) {
                 goto turn;
             }
-        } else if ((s32)(((StgMove *)rec)->pos2.y - rec->pos.y) >= 0x11) {
+        } else if ((s32)(saved_y - rec->pos.y) >= 0x11) {
             goto turn;
         }
     } else {
 turn: /* shared: snap back to the saved position and half-turn */
-        ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
-        ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
+        memcpy((u8 *)rec + 0x14 /* PS1-layout */, (u8 *)rec + 0x2C /* PS1-layout */, 0x18); /* PS1-layout */
         rec->f56 = (rec->f56 + 0x800) & 0xFFF;
     }
-    if ((*(u16 *)((u8 *)s2 + 2) /* PS1-layout */ & 0x1FF) == 0) {
+    if (((rec->sub.f2 | ((u32)rec->sub.cnt << 8)) & 0x1FF) == 0) {
         rec->f09 = 1;
-        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: halfword store over state and f0B */
+        rec->state = 0;
+        rec->f0B = 0;
     }
 }
 #else
@@ -1178,8 +1231,6 @@ extern u32 D_80114430[];
 
 u8 func_80104CA0(StgRec *, s32, s32);
 void func_80104AF8(StgRec *);
-void func_80032488(void *);
-void func_8002C8CC(u8 *, s32, s32, s32);
 void func_80051B68(u8 *, s32, s32, u32);
 
 /* An actor's per-frame step while the player is near (state 1 of the state table; Stg_near_actor_init runs it once at the end of its set-up): only when the player

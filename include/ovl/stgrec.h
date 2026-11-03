@@ -84,6 +84,48 @@ typedef struct {
 } StgSaved06;
 STATIC_ASSERT(sizeof(StgSaved06) == 0x18, stgsaved06_size);
 
+typedef struct { u32 word, tail; } St1dEffect;
+
+/* st1d: fixed and rounded positions, four effect slots and state at record +0x3E0. */
+typedef struct {
+    s32 fix[3];
+    u8 pad0C[4];
+    s16 pos[4];
+    St1dEffect eff18, eff20, eff28, eff30;
+    u8 pad38[0x14];
+    u16 f42C;
+    u8 pad4E[6];
+    u16 f434;
+    u8 pad56[3];
+    u8 f59;
+    u8 f5A;
+    u8 f5B;
+    u8 pad5C[4];
+} St1dFx3E0;
+PS1_LAYOUT(St1dFx3E0, 0x60);
+
+/* The halfwords at 0x158..0x15F of a StgRec: scale x, y, z (0x200 is the usual size) and a colour (0x4210 a mid grey).
+ * StgRec keeps the fields f158 (a word over x and y) and f15C/f15E there, which every overlay uses (the PS1 compiler
+ * has no anonymous unions): code that reads the halfwords takes this view of the record, (StgScale *)((u8 *)r + 0x158), tagged PS1-layout. */
+typedef struct StgScale {
+    s16 x;          /* 0x0 (StgRec 0x158) */
+    s16 y;          /* 0x2 (0x15A) */
+    s16 z;          /* 0x4 (0x15C) */
+    u16 colour;     /* 0x6 (0x15E) */
+} StgScale;
+PS1_LAYOUT(StgScale, 0x8);
+
+/* The halfwords at 0x1E0..0x1E7 of an st00 StgRec that bobs up and down (Stg_init_bobbing_object sets them, func_80106218 reads
+ * them): pos.y = f1DA + ((amp * rsin(step * phase)) >> 12), and phase counts 0 .. period - 1. A view of pad1E0, which
+ * st18 and st1d use as bytes: (StgWave *)r->pad1E0. */
+typedef struct StgWave {
+    s16 phase;      /* 0x0 (StgRec 0x1E0) */
+    s16 period;     /* 0x2 (0x1E2) */
+    s16 step;       /* 0x4 (0x1E4), 0x1000 / period: one sine turn a period */
+    s16 amp;        /* 0x6 (0x1E6) */
+} StgWave;
+PS1_LAYOUT(StgWave, 0x8);
+
 typedef struct StgRec {
     u8 f00;         /* 0x00 */
     u8 f01;         /* 0x01 */
@@ -194,9 +236,9 @@ typedef struct StgRec {
     u8 pad111[0x3];
     u8 f114;        /* 0x114 */
     u8 pad115[0x43];
-    u32 f158;       /* 0x158 */
-    u16 f15C;       /* 0x15C */
-    u16 f15E;       /* 0x15E */
+    u32 f158;       /* 0x158, the scale x and y halfwords (StgScale, the view of 0x158..0x15F, taken from the record base); every overlay stores them as one word */
+    u16 f15C;       /* 0x15C, the scale z (StgScale.z); stored as a word over it and f15E: *(u32 *)&r->f15C */
+    u16 f15E;       /* 0x15E, the colour (StgScale.colour, 0x4210 a mid grey) */
     MATRIX f160;    /* 0x160, a rotation matrix (st06 passes it to ApplyMatrix; st1d clears it word by word) */
     SVECTOR f180[11]; /* 0x180, 8-byte vectors (vx, vy, vz, pad); copied whole (lwl/lwr pairs) and read as halfwords; the pad halfword of [0..4] (0x186 + 8 * i) is a brightness (0x4210 or 0x7FFF), and func_8001A050 is handed the 16-byte pairs at 0x188 and 0x198 */
     s16 f1D8;       /* 0x1D8 */
@@ -205,7 +247,7 @@ typedef struct StgRec {
     u8 f1DD;        /* 0x1DD */
     u8 f1DE;        /* 0x1DE, st0a also stores a halfword over it and f1DF: *(u16 *)&r->f1DE */
     u8 f1DF;        /* 0x1DF */
-    u8 pad1E0[0xE8]; /* st09: three MATRIXes at 0x208, 0x228, 0x248; st0d and st18: 8-byte entries from 0x210 (halfword at +6: 0x216, 0x21E, 0x226) */
+    u8 pad1E0[0xE8]; /* st00: the wave of a bobbing object at 0x1E0..0x1E7 (StgWave: (StgWave *)r->pad1E0); st09: three MATRIXes at 0x208, 0x228, 0x248; st0d and st18: 8-byte entries from 0x210 (halfword at +6: 0x216, 0x21E, 0x226) */
     StgSaved06 f2C8; /* 0x2C8, st06's saved-position record (st19 uses the bytes from 0x2C8 as its own sub-record: cast from (u8 *)r + 0x2C8) */
     u8 pad2E0[0x28];
     u16 f308;       /* 0x308 */
@@ -263,7 +305,8 @@ typedef struct StgRec {
     u8 f395;        /* 0x395 */
     u8 pad396[0x1C];
     u16 f3B2;       /* 0x3B2 */
-    u8 pad3B4[0x8C];
+    u8 pad3B4[0x2C];
+    St1dFx3E0 st1dFx; /* 0x3E0 */
     u16 f440;       /* 0x440 */
     u8 pad442[0x9E];
     u8 f4E0[0x14];  /* 0x4E0, a sub-record the overlays view as StgTabRec (st06), a script cursor (st07) ...: cast its address */
@@ -276,6 +319,11 @@ typedef struct StgRec {
 STATIC_ASSERT(sizeof(StgRec) == 0x574, stgrec_partial_end);
 #ifndef VERSION_PC /* checked on the PS1 build: the fields are the same types on the PC build, which cannot take this form of offsetof as a constant */
 /* The offsets of the fields named for the swarm leftovers (m7-headers1, m7-headers2) and the ones after them; sizeof above checks the total. */
+STATIC_ASSERT(STG_OFF(StgRec, st1dFx) == 0x3E0, stgrec_off_st1dfx);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, f42C) == 0x4C, st1dfx_off_42c);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, f434) == 0x54, st1dfx_off_434);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, f59) == 0x59, st1dfx_off_439);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, f5B) == 0x5B, st1dfx_off_43b);
 STATIC_ASSERT(STG_OFF(StgRec, f01) == 0x01, stgrec_off_f01);
 STATIC_ASSERT(STG_OFF(StgRec, f02) == 0x02, stgrec_off_f02);
 STATIC_ASSERT(STG_OFF(StgRec, f03) == 0x03, stgrec_off_f03);
@@ -473,6 +521,22 @@ typedef struct {
 } StgSubTail;
 STATIC_ASSERT(sizeof(StgSubTail) == 0x20, stgsubtail_size);
 
+/* The two words over StgRec f35C/f35E and f360/f362 (0x35C and 0x360) as st09 func_80105870 clears them with word stores (sw 0x35C, sw 0x360):
+ * reach them as ((StgWords35C *)((u8 *)r + 0x35C))->w0 and ->w4, tagged PS1-layout (a cast of &r->f35C reads past that s16). */
+typedef struct {
+    u32 w0;         /* 0x00 (StgRec 0x35C: f35C, f35E) */
+    u32 w4;         /* 0x04 (StgRec 0x360: f360, f362) */
+} StgWords35C;
+PS1_LAYOUT(StgWords35C, 8);
+
+/* The record tail from +0x348 as st0e func_80104F10 uses it: the 0x10-byte chase record that func_8003648C (func_800364B0) advances, then the
+ * word at 0x358 that keeps the step's result (PS1-layout: offsets from 0x348; reach it as (StgChase348 *)((u8 *)r + 0x348)). */
+typedef struct {
+    u8 chase[0x10]; /* 0x00 (StgRec 0x348..0x357), the chase record */
+    s32 hit;        /* 0x10 (StgRec 0x358), func_8003648C's result */
+} StgChase348;
+PS1_LAYOUT(StgChase348, 0x14);
+
 /* StgSubTail extended through the 8-byte bearing record at +0x1C that func_80031F84 reads (PS1-layout; st0c and st10 use it). */
 typedef struct {
     u8 pad0[0x8];
@@ -634,6 +698,27 @@ typedef struct {
     StgPos rot2;    /* 0x5C */
 } StgMove;
 STATIC_ASSERT(sizeof(StgMove) == 0x64, stgmove_size);
+
+/* The head of the same motion block with pos and fix as arrays, for func_80030150 (main), which indexes its two arguments [0..2]
+ * (PS1-layout view over the record, as Shl05Motion in shl_05). */
+typedef union {
+    StgPos point;
+    s16 values[4];
+} StgPosArr;
+typedef union {
+    StgPos32 point;
+    s32 values[4];
+} StgPos32Arr;
+typedef struct {
+    u8 pad0[0x14];
+    StgPosArr pos;    /* 0x14 */
+    StgPos32Arr fix;  /* 0x1C */
+} StgMotionArr;
+PS1_LAYOUT(StgMotionArr, 0x2C);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(StgMotionArr, pos) == 0x14, stgmotionarr_pos);
+STATIC_ASSERT(STG_OFF(StgMotionArr, fix) == 0x1C, stgmotionarr_fix);
+#endif
 
 /* The two bytes `state` (0x0A) and f0B of a StgRec as one halfword, for the handlers that clear both with one store (PS1-layout view over
  * the head of the record). */

@@ -46,8 +46,8 @@ pointer/struct-shape blocker that D7 or a real type now allows, or no figure at 
 
 | Function(s) | Reason |
 |---|---|
-| `func_80106FCC`, `func_80107024`, `func_80108690`, `func_801086E8` | 88 B family, 8 lines, score 140; same figure as the family rows |
-| `func_801083B4`/`func_8010840C`, `func_8010B710`/`func_8010B768` | 88 B pairs, same family figure |
+| `func_80106FCC`, `func_80107024`, `func_80108690`, `func_801086E8` | 88 B family, 8 lines, score 140; same figure as the family rows; MATCHING in m7-famport3 (see hard-m7-famport3.md) |
+| `func_801083B4`/`func_8010840C`, `func_8010B710`/`func_8010B768` | 88 B pairs, same family figure; st0c/st10/st11 copies MATCHING in m7-famport3 (see hard-m7-famport3.md) |
 | `func_80105D28`, `func_8010E2D4`, `func_801292AC` | 248 B x 3: 42 lines, score 3228 |
 | `func_8010C7F4` | 200 B x 6 family |
 | `func_8010C8BC`, `func_801040F4`, `func_8010AA10`, `func_8010E30C` | 236 B x 6 colour-fade family |

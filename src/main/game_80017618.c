@@ -120,18 +120,14 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017734);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_800177CC.c
  * (pc_functest: one word to 0x400 words, the region's ends, random ranges). Zeroes
- * the words from `first` up to and including `last`; no match found, docs/hard.md. */
+ * the words from `first` up to and including `last`; 2 lines / 24 vs 20 B, docs/hard-m7-mainretry3.md. */
 void func_800177CC(void *first, void *last) {
     u32 *p = first;
     u32 *end = last;
 
-    for (;;) {
+    do {
         *p = 0;
-        if (p == end) {
-            break;
-        }
-        p++;
-    }
+    } while (end != p++);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800177CC);
@@ -139,18 +135,14 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800177CC);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/func_800177E0.c
- * (pc_functest). Fills the words from `first` up to and including `last` with -1 (the twin of func_800177CC); no match found, docs/hard.md. */
+ * (pc_functest). Fills the words from `first` up to and including `last` with -1 (the twin of func_800177CC); 4 lines / 28 vs 24 B, docs/hard-m7-mainretry3.md. */
 void func_800177E0(void *first, void *last) {
     s32 *p = first;
     s32 *end = last;
 
-    for (;;) {
+    do {
         *p = -1;
-        if (p == end) {
-            break;
-        }
-        p++;
-    }
+    } while (end != p++);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800177E0);
@@ -161,13 +153,13 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800177E0);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: inclusive scan of the word range, returning -1 on the first
  * value other than -1, or zero when the entire range is clear.
- * Equivalence test: src/pc/functest/func_800177F8.c. */
+ * Equivalence test: src/pc/functest/func_800177F8.c; 3 lines, 40 / 40 B (docs/hard-m7-mainretry3.md). */
 s32 func_800177F8(s32 *first, s32 *last) {
     for (;;) {
         if (*first != -1) {
             return -1;
         }
-        if (first == last) {
+        if (last == first) {
             return 0;
         }
         first++;
@@ -182,7 +174,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017820);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8001782C.c
  * (pc_functest: edge-value pairs, src == dst, every overlap).
- * Register allocation only (8 differing lines, permuter best 65). */
+ * Register allocation only (7 differing lines, 52 / 52 B; docs/hard-m7-mainretry3.md). */
 /* Clears in dst (64 words) every bit set in src. */
 void func_8001782C(s32 *src, s32 *dst) {
     s32 *end = src + 0x40;
@@ -196,7 +188,7 @@ void func_8001782C(s32 *src, s32 *dst) {
         *dst = b & (a ^ ones);
         src++;
         dst++;
-    } while (src != end);
+    } while (end != src);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001782C);
@@ -1384,6 +1376,8 @@ extern SndSlot D_800C1CC8[5];
  * 25 differing lines, sizes equal (m7-swfix23; 39 with the slot loop counting slots, `[i * 8]`: cc1 then keeps a pointer per array, the
  * original one byte offset): left is the order of the 0x7F volume stores against the D_80098788 / D_80098958 clears and the 0xF load (the
  * original loads 0x7F early into v1); chained or reordered stores do not change it. */
+/* m7-mainfix1: 39 differing lines, 436/436 B; independent assembly model
+ * and mutant checks in src/pc/functest/func_80019DE0.c. */
 extern u8 D_800C1010[]; /* the sequence-player table buffer */
 extern u16 D_800AD146; /* as declared below */
 extern s16 D_800AD144[], D_800AD148[], D_800AD14A[], D_800AD14C[], D_800AD14E[], D_800AD152[];
@@ -1801,10 +1795,10 @@ void func_8001A968(u8 *arg0) {
     if (slot == -1) {
         return;
     }
-    tone = PS1_P(u8, slot * 0x1820 + ((((cmd[1] & 0x7F) * 0x10 + (cmd[2] >> 4)) << 5) + (VAB_AREA + 0x820)));
     voice = cmd[3] & 0x1F;
     n = (cmd[3] & 0x60) >> 5;
-    vab = *(u16 *)&D_800C1CC8[slot];
+    tone = PS1_P(u8, slot * 0x1820 + ((((cmd[1] & 0x7F) * 0x10 + (cmd[2] >> 4)) << 5) + (VAB_AREA + 0x820)));
+    vab = D_800C1CC8[slot].v;
     for (; n >= 0; n--, voice++, tone += 0x20) {
         if ((u16)voice >= 0x18) {
             break;
@@ -1855,10 +1849,14 @@ void func_8001AA8C(u8 *arg) {
         }
     }
     slot->access = SsSeqOpen(*(u32 *)(D_80098AD4 + sequence * 8), D_800C1CC8[bank].v);
-    slot->mode = 0;
     slot->priority = command[2] & 15;
+    slot->mode = 0;
     if (slot->access != -1) {
-        SsSeqPlay(slot->access, 1, command[1] ? 0 : 1);
+        if (command[1]) {
+            SsSeqPlay(slot->access, 1, 0);
+        } else {
+            SsSeqPlay(slot->access, 1, 1);
+        }
         D_800AD152[0] = 0x7F;
         /* PS1-layout: 8-byte command argument: signed id +2, force word +4; 4-byte command: bank +0, sequence +1, slot/priority +2; player slots use MainSeqSlot (8 bytes). */
         slot->command = *(u16 *)(arg + 2);
@@ -2827,6 +2825,8 @@ c3:
  * Matches only under -fno-expensive-optimizations (docs/hard.md). The per-frame CD supervisor (once per frame from game.c): after an
  * error reset the drive; while reading, poll the status and, once the position reaches the end of the request's range, queue the next
  * chunk or pause; then run the state handler of the current request. */
+/* m7-mainfix1: 31 differing lines, 340/336 B; independent assembly model
+ * and mutant checks in src/pc/functest/Cd_supervise.c. */
 extern u8 D_80098A9D[]; /* the position bytes of the last result */
 extern u32 D_80087680[]; /* per request kind: code address of its state handler */
 extern u32 D_800989D8, D_800989B8, D_800989C0;
@@ -3387,8 +3387,9 @@ s32 Sce_flag_test(u32 flag) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8001DA8C.c (pc_functest); the boot-rung RAM compare (M7) is pending. */
-/* Matching stopped at 12 differing lines: the target does not fill the first branch's delay slot (the store stays above the compare);
- * the permuter's only better result read an uninitialised variable (docs/hard.md). The form tried: `u32 n`, a `u8 *p` and a `s8 *sum`. */
+/* Nested mode tests reduce the current configured build from 50 to 38 differing
+ * lines (584 B against 580 B); flag-store and branch-delay scheduling remain.
+ * The older permuter result reading an uninitialized local remains rejected. */
 extern u8 D_800B5604[]; /* thirty-two slots, each a flag number + 1 or 0 for free */
 extern s8 D_800B531C[]; /* mode 12's byte (an array in every unit; this body is FUNCTIONAL, the address is a pointer anyway) */
 
@@ -3410,8 +3411,10 @@ void func_8001DA8C(u32 n) {
         }
     }
     sum = D_800B531C;
-    if (*sum != 0 && (n - 0x53A) < 3) {
-        *sum = Sce_flag_test(0x53A) + Sce_flag_test(0x53B) + Sce_flag_test(0x53C);
+    if (*sum != 0) {
+        if ((n - 0x53A) < 3) {
+            *sum = Sce_flag_test(0x53A) + Sce_flag_test(0x53B) + Sce_flag_test(0x53C);
+        }
     }
     v = n - 0x500;
     if (v < 0x80) {

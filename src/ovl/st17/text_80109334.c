@@ -768,39 +768,22 @@ extern u8 D_80122A88[0x40];
 extern s8 D_8011BCF0[];
 extern s16 D_8011BCF8[];
 
-#ifdef NON_MATCHING
 /* Fills the eight 8-byte entries of D_80122AC8: each copies one of the object's vectors (selected by
- * D_8011BCF0) to D_80122A88 and registers it as a near object (func_800341BC) with the angle D_8011BCF8. */
+ * D_8011BCF0) to D_80122A88 and registers it as a near object (func_800341BC) with the angle D_8011BCF8.
+ * Only the first entry passes 0 as the last argument; the rest pass 0x80. */
 void func_8010A884(StgRec *obj) {
     u32 i;
-    u8 *slot;
-    u32 off;
-    u8 *entry;
-    u8 *slot0;
-    u8 *entry0;
 
-    entry0 = D_80122AC8;
-    entry = entry0;
-    slot0 = D_80122A88;
-    slot = slot0;
-    off = 0;
     for (i = 0; i < 8; i++) {
-        *(u32 *)(D_80122AC8 + off) = 0;
-        *(SVECTOR *)slot = *(SVECTOR *)((u8 *)obj + 0x180 + D_8011BCF0[i] * 8); /* PS1-layout */
+        *(u32 *)(D_80122AC8 + (i << 3)) = 0; /* PS1-layout */
+        *(SVECTOR *)&D_80122A88[i * 8] = *(SVECTOR *)((u8 *)obj + 0x180 + D_8011BCF0[i] * 8); /* PS1-layout */
         if (i == 0) {
-            func_800341BC(slot0, D_8011BCF8[0], 0, 0x8000, ((u8 *)obj)[1], entry0, 0x04080000, 0, 0); /* PS1-layout */
+            func_800341BC(D_80122A88, D_8011BCF8[i], 0, 0x8000, ((u8 *)obj)[1], D_80122AC8, 0x04080000, 0, 0); /* PS1-layout */
         } else {
-            /* PS1-layout: the s16 table read at byte 2 * i (off is 8 * i); this index form is the closest to the asm */
-            func_800341BC(slot, *(s16 *)((u8 *)D_8011BCF8 + (off >> 2)), 0, 0x8000, ((u8 *)obj)[1], entry, 0x04080000, 0, 0x80);
+            func_800341BC(&D_80122A88[i * 8], D_8011BCF8[i], 0, 0x8000, ((u8 *)obj)[1], &D_80122AC8[i * 8], 0x04080000, 0, 0x80); /* PS1-layout */
         }
-        slot += 8;
-        entry += 8;
-        off += 8;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010A884);
-#endif
 void func_8010B58C(StgRec *arg0);
 void func_8010B5DC(StgRec *arg0);
 void func_8010BE04(StgRec *arg0);
@@ -1230,12 +1213,11 @@ u8 *func_80031618(void);
  * from the point table by D_8011BD50[rand & 0xF], otherwise f04 is decremented. Then sets the position (f1C/f1E/f20) of the four records
  * whose addresses are held at +0x504.. from the point table entry D_8011BCC8[2i], with y lowered by D_8011BCC9[2i]. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an increment and decrement that cancel (devicelint D2); the plain form scores 225 and the farm permuter's best is 80, not a match; kept as the PC body. Its byte identity at commit dc834c6fe is the equivalence proof (no functest). */
+/* FUNCTIONAL: 2 lines off (the inits of j and of the &c->fx[i] cursor are swapped); the earlier MATCH needed an increment and decrement that cancel (devicelint D2). The assembly-based functest covers countdown, allocations and cursor updates. */
 void func_8010B7A4(u8 *a0) {
     StgRec *rec = (StgRec *)a0;
     StgCursorFx *c = (StgCursorFx *)((u8 *)rec + 0x4E0); /* PS1-layout */
     StgPos pos;
-    u8 *slot;
     u32 i;
     u32 j;
 
@@ -1257,22 +1239,13 @@ void func_8010B7A4(u8 *a0) {
     } else {
         c->f04 = c->f04 - 1;
     }
-    i = 0;
-    slot = (u8 *)c;
-    j = 0;
-    do {
+    for (i = 0, j = 0; i < 4; i++, j += 2) {
         pos = *(StgPos *)&((StgEffectPoints *)rec)->points[D_8011BCC8[j]];
         pos.y = pos.y - D_8011BCC9[j];
-        i++;
-        PS1_P(StgFx, *(u32 *)(slot + 0x24))->f1C = pos.x; /* PS1-layout */
-        j += 2;
-        PS1_P(StgFx, *(u32 *)(slot + 0x24))->f1E = pos.y; /* PS1-layout */
-        PS1_P(StgFx, *(u32 *)(slot + 0x24))->f20 = pos.z; /* PS1-layout */
-        /* the cursor steps up and down by one before its step of four: without the pair the compiler folds the 0x24 into the cursor's start value and the pointer loads lose their offset */
-        slot++;
-        slot--;
-        slot += 4;
-    } while (i < 4);
+        PS1_P(StgFx, c->fx[i])->f1C = pos.x;
+        PS1_P(StgFx, c->fx[i])->f1E = pos.y;
+        PS1_P(StgFx, c->fx[i])->f20 = pos.z;
+    }
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010B7A4);

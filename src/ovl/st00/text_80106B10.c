@@ -444,7 +444,57 @@ void func_80106F48(StgRec *arg0) {
 
 extern u32 D_8008CE74;
 
+/* A timed step handler (state byte +9). 0 runs func_80106974 and animation 0; 1 waits until the player is bound to the record and func_801073F0 answers nonzero (else releases him);
+ * 3 starts text slot 4, animation 1 and sound 0x103, then 4 releases the player and sets the counter (byte +0xA) to 1; 5 counts it down and at 0 resets to state 1 with
+ * counter 0x2D and the group word 0x048C0002. */
+#ifdef NON_MATCHING /* device-free body: the group word is stored where it is used (21 lines differ, 344 B vs 352 B); the matching form needs an early pointer to +0x308 kept only for scheduling */
+void func_80107060(u8 *arg) {
+    StgRec *rec = (StgRec *)arg;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (rec->f09) {
+    case 0:
+        func_80106974(rec);
+        func_800322A8((u8 *)rec, 0, 0);
+        rec->f09 = rec->f09 + 1;
+        break;
+    case 1:
+        if (pl->f184 == PS1_A(rec)) {
+            if (func_801073F0((u8 *)rec) & 0xFF) { /* low-byte mask of the s32 answer (as above): without it 11 lines differ, 348 B vs 352 B */
+                rec->f09 = rec->f09 + 1;
+            } else {
+                pl->f184 = 0;
+            }
+        }
+        break;
+    case 2:
+        rec->f09 = rec->f09 + 1;
+        break;
+    case 3:
+        func_8005382C(4, D_8008CE74, -1);
+        func_800322A8((u8 *)rec, 1, 0);
+        func_8001A050(0x103, &rec->pos);
+        rec->f09 = rec->f09 + 1;
+        /* fallthrough */
+    case 4:
+        pl->f184 = 0;
+        ((u8 *)rec)[0xA] = 1; /* PS1-layout: byte of f0A, a counter */
+        rec->f09 = rec->f09 + 1;
+        break;
+    case 5:
+        ((u8 *)rec)[0xA] = ((u8 *)rec)[0xA] - 1; /* PS1-layout: byte of f0A, a counter */
+        if (((u8 *)rec)[0xA] == 0) { /* PS1-layout: byte of f0A, a counter */
+            rec->f08 = 1;
+            rec->f09 = 0;
+            ((u8 *)rec)[0xA] = 0x2D; /* PS1-layout: byte of f0A, a counter */
+            *(u32 *)((u8 *)rec + 0x30C) = 0x048C0002; /* PS1-layout: the word over f30C and f30E */
+        }
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80107060);
+#endif
 
 void func_80107488(StgRec *);
 /* The same function as st09's func_8010A7EC (identical asm: tools/families.py). */
@@ -679,7 +729,7 @@ void func_801076E8(ObjHdr *h) {
     *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
     m->fix2 = m->fix;
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
-    *(u16 *)((u8 *)arg0 + 0x15E) = 0x4210; /* PS1-layout: halfword over the upper half of f15C */
+    arg0->f15E = 0x4210;
     t = (StgTabLink *)((u8 *)arg0 + 0x4E0); /* PS1-layout: the sub-record and the words after it (0x4EC position, 0x4F4 flags/link) */
     t->f02 = rand();
     PS1_FN(StgFn, D_8011C054[arg0->f08])(arg0);
@@ -1031,7 +1081,92 @@ void func_80107FAC(StgRec *obj) {
     }
 }
 
+typedef struct {
+    u8 pad00[8];
+    u16 f08;
+    u8 pad0A[0x32];
+    s16 f3C;
+} St00Patrol;
+PS1_LAYOUT(St00Patrol, 0x3E);
+
+extern s16 D_8011C0B4, D_8011C0B6, D_8011C0B8, D_8011C0BA;
+extern s16 D_8011C0C0, D_8011C0C2, D_8011C0C4, D_8011C0C6;
+extern s16 D_8011C12C, D_8011C12E, D_8011C130, D_8011C132;
+
+/* Update the patrol state, turning toward the player and probing the ground as it moves. */
+#ifdef NON_MATCHING
+void func_80108220(StgRec *rec) {
+    St00Patrol *patrol = PS1_P(St00Patrol, PS1_A(rec) + 0x4E0);
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 height;
+    u32 dx, dz;
+
+    switch (rec->state) {
+    case 0:
+        rec->state = 1;
+        rec->fAC = 1;
+        patrol->f08 = 0;
+        /* fall through */
+    case 1:
+        dx = pl->pos.x - D_8011C0B4;
+        dz = pl->pos.z - D_8011C0B6;
+        if ((u32)dx < (u32)D_8011C0B8 &&
+            (u32)dz < (u32)D_8011C0BA) {
+            rec->f09 = 10;
+            rec->f0D = 9;
+            goto clear_state;
+        }
+        dx = pl->pos.x - D_8011C12C;
+        dz = pl->pos.z - D_8011C12E;
+        if ((u32)dx > (u32)D_8011C130 ||
+            (u32)dz > (u32)D_8011C132) {
+            rec->f09 = 0;
+            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
+            rec->fAC = rec->fAD;
+            return;
+        }
+        if ((u32)rec->f80 <= 0xC7FFF) {
+            rec->fAC = rec->fAD;
+            if (func_80031DCC((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x80, (VECTOR *)&pl->fix, pl->rot.y, 0x800) == 0) {
+                rec->f09 = 3;
+                rec->f0D = 13;
+            } else {
+                rec->f09 = 13;
+            }
+            goto clear_state;
+        }
+        if (patrol->f3C == 0 && (u32)rec->f80 > 0x200000) {
+            if (func_80031DCC((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x800) == 0) {
+                rec->f09 = 3;
+                rec->f0D = 12;
+            } else {
+                rec->f09 = 12;
+            }
+            goto clear_state;
+        }
+        func_8002FEA4((u8 *)rec, 0x100, 0, 0);
+        func_8004B414((u8 *)rec);
+        if ((rec->fA4 & 3) == 0)
+            func_8001A050(0xC8, &rec->pos);
+        height = func_80048E6C((u8 *)rec);
+        rec->pos.y = height;
+        ((StgMove *)rec)->fix.y = (u32)height << 16;
+        dx = rec->pos.x - D_8011C0C0;
+        dz = rec->pos.z - D_8011C0C2;
+        if ((u32)dx > (u32)D_8011C0C4 ||
+            (u32)dz > (u32)D_8011C0C6) {
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
+            rec->f09 = 11;
+clear_state:
+            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
+        }
+        return;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80108220);
+#endif
 
 s32 func_80031E60(VECTOR *, s32, s32, VECTOR *, s32, s32);
 extern s16 D_8011C14C[3];
@@ -1247,7 +1382,39 @@ step_fall:
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80108C18);
+/* Turn state at the actor's +0x4E0. */
+typedef struct {
+    u16 flags, f02, countdown, f06, f08;
+} St00TurnState;
+PS1_LAYOUT(St00TurnState, 10);
+
+/* Turns toward the player over twelve steps, sets the turn flag at expiry,
+ * and plays sound 0xC8 on alternating frames. */
+void func_80108C18(StgRec *rec) {
+    St00TurnState *turnState = (St00TurnState *)rec->f4E0;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s16 turn; /* NEEDED: s32 is 8 lines off, 296 vs 304 bytes; asm sign-extends the quotient with sll/sra. */
+
+    switch (rec->state) {
+    case 0:
+        rec->state = 1;
+        rec->fAC = 3;
+        turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) / 12;
+        turnState->countdown = 12;
+        turnState->f08 = 0;
+        rec->f66 = turn < 0 ? -turn : turn;
+        /* fall through */
+    case 1:
+        turnState->countdown--;
+        if ((s16)turnState->countdown <= 0)
+            turnState->flags |= 1;
+        turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, rec->f66);
+        rec->f56 = ((u32)rec->f56 + (u32)turn) & 0xFFF;
+        if (rec->fA4 & 1)
+            func_8001A050(0xC8, &rec->pos);
+        break;
+    }
+}
 
 extern u16 D_8011C0F0[4];
 extern u16 D_8011C0CC[4];
@@ -2135,7 +2302,7 @@ void func_8010A844(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     kind = obj->f02;
-    *(u32 *)((u8 *)obj + 0x158) = 0x02000200; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x158) = 0x02000200; /* PS1-layout: f158 through a byte offset (the field store moves: 6 differing lines) */
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
     grp = (u8 *)obj + 0x4E0; /* PS1-layout */
     *(u16 *)grp = 0x2E;

@@ -1081,7 +1081,7 @@ void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844[];
 extern u8 D_80115914[]; /* data whose address goes to +0x78 */
 void func_800322A8(u8 *, s32, s32);
-void func_80101F80(StgRec *obj);
+void func_80101F80(u8 *obj);
 /* Entry 0 of the mode table D_801158F4 (func_80101DA8 runs D_801158F4[f08] and then clears the word at +0x35C): the set-up of a stage object with the sub-record at +0x348 that the throw (sub-state 2,
  * st05's func_80112444) makes (func_80031618: byte +0 = 5, +2 = 0x80, +3 = 0x42). It sets flag bit 1, the bank wrapper func_8002F9C4, the draw words (+0x158 = 0x02000200, +0x15C = 0x200, +0x15E = 0x4210), clears
  * the words at +0x44, +0x48, +0x64 and, in the sub-record, the four words at +0x34C, +0x350, +0x35C and +0x360 (not +0x354 / +0x358) and the halfword +0x37C, sets its flags to 0x10E and +0x37E to 0x12C, func_80036478 on +0x36C, the three halfwords +0x6E, +0xB0 and +0xB2 from the byte +0x18
@@ -1140,10 +1140,58 @@ void func_80101DF4(u8 *h) {
         func_800322A8((u8 *)obj, 0, 0);
         break;
     }
-    func_80101F80(obj);
+    func_80101F80((u8 *)obj);
 }
 
+void func_80032488(void *);
+void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+#ifdef NON_MATCHING
+s32 func_80102B50(StgRec *arg0);
+extern u32 D_80115900[];
+/* Save the previous transform, run the actor state handler, and update its animation and effects. */
+void func_80101F80(u8 *obj) {
+    StgRec *r = (StgRec *)obj;
+    u16 random;
+    u8 *bytes = (u8 *)r;
+    r->fAD = (u8)r->fAC;
+    memcpy(bytes + 0x2c /* PS1-layout */, bytes + 0x14, 8); /* PS1-layout */
+    memcpy(bytes + 0x34 /* PS1-layout */, bytes + 0x1c, 16); /* PS1-layout */
+    memcpy(bytes + 0x5c /* PS1-layout */, bytes + 0x54, 8); /* PS1-layout */
+    r->f15E = 0x4210;
+    random = rand();
+    memcpy(bytes + 0x34a, &random, 2); /* PS1-layout */
+    if ((r->sub.flags & 0x104) == 0x104)
+        func_80102B50(r);
+    PS1_FN(StgFn, D_80115900[r->f09])(r);
+    if (r->sub.flags & 1) {
+        if (r->f09 < 3 || r->f09 == 4)
+            r->f09 = 4;
+        r->state = 0;
+        r->f0B = 0;
+        r->sub.flags &= 0xfffe;
+    }
+    if ((u16)r->f37E == 0 && (u32)r->f80 > 0x800000 && !(r->f06 & 0x80))
+        func_80031824(bytes);
+    if ((s16)r->f352 != 0)
+        r->f352--;
+    if ((u16)r->f37E != 0)
+        r->f37E = (u16)r->f37E - 1;
+    if (r->fAD != (u8)r->fAC)
+        func_800322A8(bytes, (u8)r->fAC, 0);
+    else
+        func_80032488(r);
+    if (r->f00 & 2)
+        func_8002C8CC(bytes, 0x30, 0x200, 0);
+    if ((r->f00 & 1) && (r->sub.flags & 2)) {
+        r->f354 = r->pos;
+        r->f354.y = (u16)r->f354.y - 0x28;
+        func_800341BC((u8 *)&r->f354, 0x28, 0, 0x8000, r->f01, bytes + 0x35c /* PS1-layout */, 0x04000000, 0x800000, 0x80);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80101F80);
+#endif
+
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80102204(u8 *rec) {
@@ -1538,7 +1586,6 @@ s32 func_80102B50(StgRec *arg0) {
     return 1;
 }
 
-void func_80032488(void *);
 extern u8 D_800C4C48[]; /* main's scene record */
 extern u32 D_80115938[];
 typedef void StgFnScene(StgRec *, u8 *, s16 *);
@@ -1563,7 +1610,6 @@ void func_80102DA8(ObjHdr *h) {
     }
 }
 
-void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 
 /* State f08 0 sets f00 mask 2, calls func_8002F9C4, sets f158 0x02000200, the word at +0x15C 0x200, f15E 0x4210, fAC 0x19, f78 0, fAD 0xFF and adds 1 to f08; f08 1 sets fAD 0xFF
  * and adds 1 to f08 when arg1[9] is 5. Every call ends with func_8002C8CC(rec, 0x28, 0x200, 0). */
@@ -1619,7 +1665,6 @@ void func_80102F58(StgRec *arg0, u8 *arg1, s16 *arg2) {
     func_8002C8CC((u8 *)arg0, 0x28, 0x200, 0);
 }
 
-void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 extern u32 D_80115948[];
 
 /* The state handlers of D_80115948 and D_80115960 take the record, a byte block (the handlers' arg1[7]) and a halfword counter

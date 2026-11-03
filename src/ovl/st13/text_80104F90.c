@@ -1791,14 +1791,92 @@ void func_80107DDC(ObjHdr *h) {
     }
 }
 
-/* Calls Stg_row_spawn_walk(rec, table) (include/ovl/stgrowspawn.h): it walks the row list at address `table` and makes an object for each row of
- * kind 0x20, 0x60 or 0xE0; some rows are skipped on the scene flags numbered by f2C, f30 and f34 of `rec`. */
+/* Walks the spawn rows, preserving the skip latch only across kind-0x20 rows.
+ * Actor pools share the field-copy path; kind 0xE0 initializes a separate record layout. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st13_func_80108090.c, which runs this copy and its two siblings: st0e func_8010C968, st13 func_80108090, st14
- * func_80104058; identical asm under masking of the relocations, 700 bytes). The honest form measures 708 bytes against 700 (docs/hard-m7-families4.md; the register split of the skip flag and the
- * place of the 0xE0 arm). The walker is in include/ovl/stgrowspawn.h. */
+/* FUNCTIONAL: 41 differing lines (score 2346), 688/700 B at -G0; retained direct StgRec fields.
+ * Equivalence fixture: src/pc/functest/st13_func_80108090.c runs all three family copies.
+ * The st0e/st14 copies keep Stg_row_spawn_walk; no foreign body changes without a match. */
 void func_80108090(StgRec *rec, u32 table) {
-    Stg_row_spawn_walk(rec, (u32)table);
+    StgSpawnRow14 *row = PS1_P(StgSpawnRow14, table);
+    u32 skip = 0; /* kept from row to row only across 0x20 rows */
+
+    do {
+        StgRowObj *obj;
+
+        if (row->kind == 0x20) {
+            if (row->f02 == 0x35 && Sce_flag_test(rec->f34) != 0) {
+                skip = 1;
+            }
+            if (skip != 0) {
+                continue;
+            }
+            if (Sce_flag_test(0x60C) != 0) {
+                func_8001DCD0(0x60C);
+            }
+            obj = (StgRowObj *)func_80031418();
+            goto copy_actor;
+        } else {
+            skip = 0;
+            if (row->kind == 0x60) {
+                if (row->f02 == 0x2A) {
+                    if (row->f08 == 2) {
+                        skip = Sce_flag_test(rec->f2C) != 0;
+                    } else if (row->f08 == 1) {
+                        if (Sce_flag_test(rec->f30) != 0) {
+                            skip = 1;
+                        }
+                    }
+                }
+                if (skip != 0) {
+                    continue;
+                }
+                obj = (StgRowObj *)func_80031518();
+
+                /* Both actor pools use the same row-to-actor field copy. */
+copy_actor:
+                if (obj != NULL) {
+                    obj->f00 = row->f00;
+                    obj->f02 = row->f02;
+                    obj->f03 = row->f03;
+                    obj->f04 = row->f04;
+                    obj->f05 = row->f05;
+                    obj->f56 = row->f07 << 4;
+                    obj->f0C = row->f08;
+                    obj->f0D = row->f09;
+                    obj->f0E = row->f0A;
+                    obj->f0F = row->f0B;
+                    obj->f14 = row->f0C;
+                    obj->f16 = row->f0E;
+                    obj->f1C = (s32)((u32)(s32)obj->f14 << 16);
+                    obj->f18 = row->f10;
+                    obj->f20 = (s32)((u32)(s32)obj->f16 << 16);
+                    obj->f24 = (s32)((u32)(s32)obj->f18 << 16);
+                }
+                continue;
+            } else if (row->kind == 0xE0) {
+                StgRowRec *r = (StgRowRec *)func_80031734();
+
+                if (r != NULL) {
+                    r->f00 = row->f00;
+                    r->f02 = row->f02;
+                    r->f03 = row->f03;
+                    r->f04 = row->f04;
+                    r->f05 = row->f05;
+                    r->f0C = row->f08;
+                    r->f0D = row->f09;
+                    r->f0E = row->f0A;
+                    r->f0F = row->f0B;
+                    r->f38 = row->f0C;
+                    r->f3A = row->f0E;
+                    r->f3C = row->f10;
+                }
+                continue;
+            } else {
+                continue;
+            }
+        }
+    } while ((++row)->f00 != -1);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80108090);
@@ -4105,18 +4183,14 @@ void func_8010C764(ObjHdr *h) {
 void func_8010CAD4(StgRec *);
 void func_8003354C(u8 *);
 
-/* Calls func_8003354C, clears f54 and f58, ORs 2 into f00, calls func_8002F9C4(rec, 0), sets f158 = 0x01000100, the word at +0x15C = 0x100,
- * f78 = D_80118474, f15E = 0x4210 and f4E = 0x30, and clears several fields (+0x64, f70, +0x74, +0x386, +0x67, fCA, f1D8, f1DC), with
- * f1DD = 0x1E. The bytes 0xA and 0xB of the record D_80098844[f02] go to +0x73 and +0xC8, and byte 8 << 4 to f6E, fB0 and fB2; func_80036478
- * is called on +0x368 with 5 and -0x60. f08 = 1; when f03 is 0 it sets f44 = 0x50, fAC = 1 and clears f09, +0x0A and f0F, otherwise f08 = 3,
- * f44 = 0x1E0 and fAC = 0; both set f385 = 0x78 and clear +0x384. Then it calls func_800322A8(rec, fAC, 0), clears the word at +0x350 and
- * calls func_8010CAD4. */
+/* Sets the actor type, life and variant fields from the descriptor table.
+ * Initializes the motion block, starts its animation and enters its first tick. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010C93C(StgRec *actor) {
-    u8 *rec;
-    s32 h;
-    u32 tblB;
+void Stg_actor_variant_init(StgRec *actor) {
+    u8 *block;
+    s32 type_life;
+    u32 type_flags;
 
     func_8003354C((u8 *)actor);
     actor->f54 = 0;
@@ -4131,19 +4205,19 @@ void func_8010C93C(StgRec *actor) {
     *(u32 *)((u8 *)actor + 0x74) = 0; /* PS1-layout */
     *((u8 *)actor + 0x386) = 0; /* PS1-layout */
     *((u8 *)actor + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA]; /* PS1-layout */
-    tblB = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB]; /* codegen: loaded ahead of the stores that follow, as the object does */
+    type_flags = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB]; /* codegen: loaded ahead of the stores that follow, as the object does */
     actor->f1DC = 0;
     actor->f1D8 = 0;
     actor->f1DD = 0x1E;
     *((u8 *)actor + 0x67) = 0; /* PS1-layout */
     actor->fCA = 0;
-    *(s16 *)((u8 *)actor + 0xC8) = tblB; /* PS1-layout */
+    *(s16 *)((u8 *)actor + 0xC8) = type_flags; /* PS1-layout */
     func_80036478((u8 *)actor + 0x368, 5, -0x60); /* PS1-layout */
-    h = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
-    rec = (u8 *)actor + 0x348; /* PS1-layout */
-    actor->f6E = h;
-    actor->fB0 = h;
-    actor->fB2 = h;
+    type_life = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
+    block = (u8 *)actor + 0x348; /* PS1-layout */
+    actor->f6E = type_life;
+    actor->fB0 = type_life;
+    actor->fB2 = type_life;
     actor->f08 = 1;
     if (actor->f03 == 0) {
         actor->f44 = 0x50;
@@ -4163,11 +4237,11 @@ void func_8010C93C(StgRec *actor) {
     actor->f15E = 0x4210;
     actor->f4E = 0x30;
     func_800322A8((u8 *)actor, (u8)actor->fAC, 0); /* (u8) kept: fAC is s8, the plain form loads it with lb where the original has lbu (1 differing line) */
-    *(s32 *)(rec + 8) = 0; /* PS1-layout */
+    *(s32 *)(block + 8) = 0; /* PS1-layout */
     func_8010CAD4(actor);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010C93C);
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_actor_variant_init);
 #endif
 
 extern u32 D_80118490[];
@@ -4735,7 +4809,7 @@ void func_8010DB94(StgRec *arg0) {
 
 void func_8010D928(StgRec *);
 void func_8010DDCC(StgRec *);
-void func_8010DEF4(StgRec *);
+void Stg_actor_update_fade(StgRec *);
 extern u8 D_800B51CC[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own in the original */
 
 void func_8010DC5C(StgRec *arg0) {
@@ -4764,7 +4838,7 @@ void func_8010DC5C(StgRec *arg0) {
         func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
         func_8001A050(0x15B, &arg0->pos);
         *(s16 *)((u8 *)arg0 + 0xC8) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xC]; /* PS1-layout */
-        func_8010DEF4(arg0);
+        Stg_actor_update_fade(arg0);
         return;
     }
     func_8010D928(arg0);
@@ -4812,30 +4886,31 @@ void func_8010DEC0(StgRec *arg0) {
     arg0->f44 = 0x50;
 }
 
-#ifdef NON_MATCHING
-/* Per-frame update: calls func_8010D928 while fA6 == 0; in state 2 packs the three 5-bit
- * fade bytes (+0x64..0x66) into f15E and steps them (+0x66 held at 0x10, +0x64/+0x65 by 4
- * once it is reached); when fA7 == -1 leaves: state 2 sets f09 = 8, else resets the walk.
- * 340 B vs 340 B, 15 lines off (load order of +0x64..+0x66; docs/hard-m7-stageasm18.md). */
-void func_8010DEF4(StgRec *rec) {
-    u8 *fade = (u8 *)rec + 0x64;   /* PS1-layout */
+/* Per-frame update: runs func_8010D928 while fA6 == 0 (f382 = 0x20). In f03 state 2
+ * it packs the bytes +0x64..+0x66 into the 5:5:5 colour f15E and steps the
+ * fade (bit 15 set until +0x66 reaches 0x10). On fA7 == -1, state 2 sets
+ * f09 = 8 and state 0; others reset f09/f44, +0x382/+0x386 and fCA/fCB. */
+void Stg_actor_update_fade(StgRec *rec) {
+    StgBytes64 *fade = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
     u8 *group = (u8 *)rec + 0x348; /* PS1-layout */
     u8 *flags = (u8 *)rec + 0xC4; /* PS1-layout */
+    u32 tint;
 
     if (rec->fA6 == 0) {
         rec->f382 = 0x20;
         func_8010D928(rec);
     }
-    if (rec->f03 == 2) {
-        rec->f15E = (fade[0] & 0x1F) | ((fade[1] & 0x1F) << 5) | ((fade[2] & 0x1F) << 10); /* PS1-layout */
-        fade[2]++; /* PS1-layout */
-        rec->f15E = (s16)rec->f15E | (s16)0x8000;
-        if ((s8)fade[2] >= 0x10) { /* PS1-layout */
-            rec->f15E &= 0x7FFF;
-            fade[2] = 0x10; /* PS1-layout */
-            if ((s8)fade[0] != 0x10) { /* PS1-layout */
-                fade[0] = (s8)fade[0] + 4; /* PS1-layout */
-                fade[1] += 4; /* PS1-layout */
+    if (rec->f03 == 2) { /* f03 reread below, not cached: a local is 5 differing lines (formlint) */
+        rec->f15E = (fade->f0 & 0x1F) | ((fade->f1 & 0x1F) << 5) | ((fade->f2 & 0x1F) << 10); /* f0 reread below, not cached: a local is 35 differing lines, 340 -> 348 B (formlint) */
+        fade->f2++;
+        tint = rec->f15E | (-0x8000);
+        rec->f15E = tint;
+        if (fade->f2 >= 0x10) {
+            rec->f15E = tint & 0x7FFF;
+            fade->f2 = 0x10;
+            if (fade->f0 != 0x10) {
+                fade->f0 += 4;
+                fade->f1 += 4;
             }
         }
     }
@@ -4854,9 +4929,6 @@ void func_8010DEF4(StgRec *rec) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010DEF4);
-#endif
 
 extern u32 D_801184E4[];
 
@@ -4936,21 +5008,22 @@ void func_8010E1A8(StgRec *arg0) {
     }
 }
 
-/* Colour fade step: sets fAC = 5 (func_800322A8(rec, 5, 0)) and state = 6, packs the three bytes at +0x64..0x66 (5 bits each) into f15E with
- * bit 15 set, and counts +0x66 up. At 0x10 it clears bit 15, holds +0x66 and, unless +0x64 is 0x10, adds 4 to +0x64 and +0x65. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 15 lines off (196 of 200 bytes): the target loads the bytes +0x64..0x66 (0x66 twice) before the state store and the C orders the loads differently. */
-void func_8010E244(StgRec *rec) {
+/* One colour-fade step of the stage actor (the Stg_actor_* family): starts animation 5 (fAC, func_800322A8) and sets state 6,
+ * packs the 5-bit channels +0x64..+0x66 into f15E with bit 15 set and counts +0x66 up; at 0x10 bit 15 is cleared and +0x64/+0x65
+ * rise by 4 until +0x64 is 0x10. What f15E colours is not read. Same asm in st09/st0e/st13/st14 and twice in st1d (docs/naming.md). */
+void Stg_actor_fade_step(StgRec *rec) {
     StgBytes64 *fade = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
+    u32 tint;
 
     rec->fAC = 5;
     func_800322A8((u8 *)rec, 5, 0);
     rec->state = 6;
-    rec->f15E = ((u8)fade->f0 & 0x1F) | (((u8)fade->f1 & 0x1F) << 5) | (((u8)fade->f2 & 0x1F) << 10);
+    rec->f15E = (fade->f0 & 0x1F) | ((fade->f1 & 0x1F) << 5) | ((fade->f2 & 0x1F) << 10); /* f0 reread below, not cached: a local is 33 differing lines, 200 -> 208 B (formlint) */
     fade->f2++;
-    rec->f15E = (s16)rec->f15E | (s16)0x8000;
+    tint = rec->f15E | (-0x8000);
+    rec->f15E = tint;
     if (fade->f2 >= 0x10) {
-        rec->f15E &= 0x7FFF;
+        rec->f15E = tint & 0x7FFF;
         fade->f2 = 0x10;
         if (fade->f0 != 0x10) {
             fade->f0 += 4;
@@ -4958,28 +5031,26 @@ void func_8010E244(StgRec *rec) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010E244);
-#endif
 
-/* Turn step plus colour fade: f56 = (f56 + func_80031BEC(pos, D_800B51C4, f56, f382)) & 0xFFF (f56 is read after the call);
- * state = 0 when fA7 == -1. Then the same fade as func_8010E244 on the bytes +0x64..0x66 (f15E packed, bit 15 set,
- * +0x66 counts up and holds at 0x10, +0x64/+0x65 step by 4 unless +0x64 is 0x10). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 15 lines off (232 of 236 bytes): only the load order differs; the target loads +0x64, +0x65, +0x66, +0x66 before the ands, the C loads the second +0x66 first. */
-void func_8010E30C(StgRec *rec) {
+/* Stg_actor_face_player_fade: turns the heading f56 toward the player
+ * (func_80031BEC, limit f382), resets state to 0 once fA7 == -1, then
+ * runs the Stg_actor_fade_step fade on the bytes +0x64..+0x66 into f15E.
+ * The actor identity is unknown. */
+void Stg_actor_face_player_fade(StgRec *rec) {
     StgBytes64 *fade = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
     s32 turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382);
+    u32 tint;
 
-    rec->f56 = (s16)(((u16)rec->f56 + turn) & 0xFFF);
+    rec->f56 = (rec->f56 + turn) & 0xFFF; /* f56 is read after the call */
     if (rec->fA7 == -1) {
         rec->state = 0;
     }
-    rec->f15E = ((u8)fade->f0 & 0x1F) | (((u8)fade->f1 & 0x1F) << 5) | (((u8)fade->f2 & 0x1F) << 10);
+    rec->f15E = (fade->f0 & 0x1F) | ((fade->f1 & 0x1F) << 5) | ((fade->f2 & 0x1F) << 10); /* f0 reread below, not cached: a local is 30 differing lines, 236 -> 244 B (formlint) */
     fade->f2++;
-    rec->f15E = (s16)rec->f15E | (s16)0x8000;
+    tint = rec->f15E | (-0x8000);
+    rec->f15E = tint;
     if (fade->f2 >= 0x10) {
-        rec->f15E &= 0x7FFF;
+        rec->f15E = tint & 0x7FFF;
         fade->f2 = 0x10;
         if (fade->f0 != 0x10) {
             fade->f0 += 4;
@@ -4987,9 +5058,6 @@ void func_8010E30C(StgRec *rec) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010E30C);
-#endif
 
 /* Adds func_80031BEC(pos, D_800B51C4, f56, f382) to f56 (& 0xFFF). When fA7 == -1: f09 = 1, state
  * = 0. When f03 == 2: f15E = the low 5 bits of the bytes +0x64, +0x65, +0x66 packed at shifts 0,
@@ -5297,33 +5365,33 @@ void func_8010EB98(StgRec *obj) {
     }
 }
 
-/* Starts animation 0xD (halfword f1DA bit 0 set; f0E = 0) or 0xE (clear; f0E = 1) via func_800322A8, copies f56 to f380, then sets
- * state = 1, f387 = 1 and the three bytes at +0x64 to 0x10. */
+/* Chooses animation D/E from the hit flag, saves the heading and enters state 1.
+ * Sets the reaction flag and starts all three tint channels at 0x10. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: the target keeps the +0x348 address in a saved register (s2) across the call (D7 device), so the PS1 build stays INCLUDE_ASM; 168 B vs 180 B. Test: src/pc/functest/st13_func_8010EC98.c. */
-void func_8010EC98(StgRec *rec) {
-    StgBytes64 *b;
+/* FUNCTIONAL: the target keeps the +0x348 address in a saved register (s2) across the call (D7 device), so the PS1 build stays INCLUDE_ASM; 168 B vs 180 B. Test: src/pc/functest/st13_Stg_actor_reaction_begin.c. */
+void Stg_actor_reaction_begin(StgRec *actor) {
+    StgBytes64 *tint;
 
-    b = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
-    if (*(u16 *)&rec->f1DA & 1) {
-        rec->fAC = 0xD;
-        func_800322A8((u8 *)rec, 0xD, 0);
-        rec->f0E = 0;
-        *(u16 *)&rec->f380 = *(u16 *)&rec->f56;
+    tint = (StgBytes64 *)((u8 *)actor + 0x64); /* PS1-layout */
+    if (*(u16 *)&actor->f1DA & 1) {
+        actor->fAC = 0xD;
+        func_800322A8((u8 *)actor, 0xD, 0);
+        actor->f0E = 0;
+        *(u16 *)&actor->f380 = *(u16 *)&actor->f56;
     } else {
-        rec->fAC = 0xE;
-        func_800322A8((u8 *)rec, 0xE, 0);
-        rec->f0E = 1;
-        *(u16 *)&rec->f380 = *(u16 *)&rec->f56;
+        actor->fAC = 0xE;
+        func_800322A8((u8 *)actor, 0xE, 0);
+        actor->f0E = 1;
+        *(u16 *)&actor->f380 = *(u16 *)&actor->f56;
     }
-    rec->state = 1;
-    rec->f387 = 1;
-    b->f0 = 0x10;
-    b->f1 = 0x10;
-    b->f2 = 0x10;
+    actor->state = 1;
+    actor->f387 = 1;
+    tint->f0 = 0x10;
+    tint->f1 = 0x10;
+    tint->f2 = 0x10;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010EC98);
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_actor_reaction_begin);
 #endif
 
 /* Calls func_8010D718(r), then sets byte +0x387 = 1 and bytes +0x64, +0x65, +0x66 = 0x10. */

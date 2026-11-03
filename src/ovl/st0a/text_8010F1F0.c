@@ -1030,9 +1030,106 @@ void Stg_row_prims_emit(u8 *obj) {
     } while ((u32)(count & 0xFF) < 6U);
 }
 
+#ifdef NON_MATCHING
+extern s16 D_80116420[];
+/* Emit packets for the active rows of the expanding ring. */
+void func_80110AC4(StgRec *r, u16 unused_z, u8 unused_count) {
+    s32 i;
+    (void)unused_z;
+    (void)unused_count;
+    for (i = 0; i < 24; i++) {
+        s16 t = (s16)r->fCC;
+        s16 base = D_80116420[i * 4];
+        if (base < t && t < base + 16) {
+            u32 *packet = func_8002D464();
+            s32 delta = (u32)r->fCC - (u16)D_80116420[i * 4];
+            s16 d = (s16)delta;
+            s32 angle = ((u16)D_80116420[i * 4 + 2] + d * 24) & 0xfff;
+            s32 h = D_80116420[i * 4 + 3];
+            s32 radius = D_80116420[i * 4 + 1];
+            s32 rise = (u32)h - (u32)delta * (u32)(h / 16);
+            s16 radial = (u32)radius - (u32)delta * (u32)(radius / 16);
+            s32 red = d < 8 ? (d + 1) * 12 : 0x60;
+            s32 green = d < 8 ? (d + 1) * 28 : 0xe0;
+            s16 x = (u16)r->pos.x + ((rsin(angle) * (s32)radial) >> 12);
+            s16 z = (u16)r->pos.z + ((rcos(angle) * (s32)radial) >> 12);
+            s16 y = (u16)r->pos.y + (u32)rise;
+            packet[1] = 0x2e000000 | ((red & 0xff) << 16) | ((green & 0xff) << 8) | (red & 0xff);
+            packet[2] = ((u32)(u16)y << 16) + (u32)(s32)x;
+            packet[3] = 0x3d482040;
+            packet[4] = (s32)z;
+            packet[5] = 0x2e205f;
+            packet[6] = 0x40;
+            packet[7] = 0x3f40;
+            packet[8] = 0;
+            packet[9] = 0x3f5f;
+            t = d;
+        }
+        if (t == (s32)D_80116420[i * 4] + 16) {
+            u16 width;
+            r->f0B--;
+            memcpy(&width, (u8 *)r + 0x98 /* PS1-layout */, sizeof(width));
+            width += 8;
+            memcpy((u8 *)r + 0x98 /* PS1-layout */, &width, sizeof(width));
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80110AC4);
+#endif
 
+
+#ifdef NON_MATCHING
+/* Emit and fade the active rows of the packet ring. */
+void func_80110D60(u8 *obj) {
+    StgRec *r = (StgRec *)obj;
+    s32 i;
+    for (i = 0; i < 24; i++) {
+        s32 base = D_80116420[i * 4];
+        if ((u32)r->fCC < (u32)(base + 16)) {
+            u32 *packet = func_8002D464();
+            u32 elapsed = r->fCC;
+            s32 h = D_80116420[i * 4 + 3];
+            s32 radius = D_80116420[i * 4 + 1];
+            s32 angle = (s16)D_80116420[i * 4 + 2];
+            s32 red, green;
+            u32 height, radial;
+            s16 x, y, z;
+            base = D_80116420[i * 4];
+            if (elapsed < (u32)base) {
+                red = 0x60;
+                green = 0xe0;
+                height = elapsed * (u32)(h / 16);
+                radial = elapsed * (u32)(radius / 16);
+            } else {
+                u32 delta = elapsed - (u32)base;
+                s16 d = (s16)delta;
+                red = 0x60 - d * 6;
+                green = -0x20 - d * 14;
+                height = (u32)base * (u32)(h / 16) + delta * (u32)(h / 32);
+                radial = (u32)base * (u32)(radius / 16) + delta * (u32)(radius / 32);
+            }
+            x = (u16)r->pos.x + ((rsin(angle) * (s32)(s16)radial) >> 12);
+            z = (u16)r->pos.z + ((rcos(angle) * (s32)(s16)radial) >> 12);
+            y = (u16)r->pos.y + height;
+            packet[1] = 0x2e000000 | ((red & 0xff) << 16) | ((green & 0xff) << 8) | (red & 0xff);
+            packet[2] = ((u32)(u16)y << 16) + (u32)(s32)x;
+            packet[3] = 0x3d482040;
+            packet[4] = (s32)z;
+            packet[5] = 0x2e205f;
+            packet[6] = 0x30;
+            packet[7] = 0x3f40;
+            packet[8] = 0;
+            packet[9] = 0x3f5f;
+        }
+        if ((u32)r->fCC == (u32)(D_80116420[i * 4] + 16))
+            r->f0B--;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80110D60);
+#endif
+
 
 void func_80111788(StgMove *arg0);
 void func_801118B4(StgRec *arg0);
@@ -1207,9 +1304,8 @@ void func_80051BAC(u8 *rec);
 /* Projectile step: adds f44/f46/f48 shifted left 8 to f1C/f20/f24, stores the high halfwords of those into pos and the halfwords at
  * +0xAC/+0xAE/+0xB0, adds f4C/f4E/f50 to f44/f46/f48 and caps f46 at 0x3200. Counts
  * f0B down; at 0 it calls func_801118B4 and releases the record (func_800318D8), otherwise sets state 3 and calls func_80051BAC. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: device-free form is 264 B against 264 B and 24 lines off (the plain cap compiles to slti 0x3201 and reschedules the loads and stores; the MATCH needed a constant parked in a local, a D4 device); covered by functest st0a_func_80111680. The PS1 build is INCLUDE_ASM. */
 void func_80111680(StgRec *rec) {
+    s32 cap = 0x3200; /* the most f46 (the Y velocity) may reach; not const: const breaks the match */
     s32 tx;
     s32 ty;
     s32 tz;
@@ -1217,7 +1313,7 @@ void func_80111680(StgRec *rec) {
     rec->f1C += (u32)(s32)rec->f44 << 8;
     rec->f20 += (u32)(s32)rec->f46 << 8;
     rec->f24 += (u32)(s32)rec->f48 << 8;
-    /* the position stores come before the velocity updates: the order that schedules like the original */
+    /* the new position is published before the velocities step: pos and +0xAC..+0xB0 show this frame's position */
     tx = *(u16 *)((u8 *)rec + 0x1E) /* PS1-layout */;
     ty = *(u16 *)((u8 *)rec + 0x22) /* PS1-layout */;
     tz = *(u16 *)((u8 *)rec + 0x26) /* PS1-layout */;
@@ -1230,8 +1326,8 @@ void func_80111680(StgRec *rec) {
     rec->f44 = rec->f44 + rec->f4C;
     rec->f46 = rec->f46 + rec->f4E;
     rec->f48 = rec->f48 + rec->f50;
-    if (rec->f46 > 0x3200) {
-        rec->f46 = 0x3200;
+    if (rec->f46 > cap) {
+        rec->f46 = cap;
     }
     rec->f0B--;
     if (rec->f0B == 0) {
@@ -1242,9 +1338,6 @@ void func_80111680(StgRec *rec) {
     rec->state = 3;
     func_80051BAC((u8 *)rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80111680);
-#endif
 
 /* If (fC4 & 0x1A000000) is nonzero, func_80049C24(rec) != 0 or f7C != 0: func_801118B4(rec),
  * func_800318D8(rec) and return. Otherwise fix2 = fix, pos2 = pos, and the matrix at rec + 0x8C =
