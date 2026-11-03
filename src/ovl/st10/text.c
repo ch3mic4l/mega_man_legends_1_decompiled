@@ -361,7 +361,7 @@ void func_80100C10(StgRec *arg0) {
             pl->savedFix.y = 0xFFFF0000;
             pl->savedFix.z = 0xFEDD0000;
             pl->fBD |= 0x10;
-            func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos);
+            func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
             pl->savedRot.y = 0x800;
             pl->savedRot.x = 0;
             pl->savedRot.z = 0;
@@ -495,8 +495,8 @@ extern u32 D_801101E0[];
  * the halfwords at +0x438, and again with the words at +0x1C and pos. */
 void func_80101068(StgRec *arg0) {
     PS1_FN(StgFn, D_801101E0[arg0->f0C])(arg0);
-    func_80030150((s32 *)((u8 *)arg0 + 0x428) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x438) /* PS1-layout */);
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)&arg0->pos);
+    func_80030150(((PlSavedMotionArr *)arg0)->savedFix.values, ((PlSavedMotionArr *)arg0)->savedPos.values);
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
 }
 
 extern s32 D_800B51BC;

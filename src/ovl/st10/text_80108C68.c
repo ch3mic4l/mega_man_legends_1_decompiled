@@ -1031,7 +1031,7 @@ extern u8 D_801148A9[11]; /* element 1 of D_801148A8: k is even and at most 10, 
 extern u8 D_801148B5[11]; /* element 1 of D_801148B4, same bound */
 
 void func_8010A8C4(StgRec *arg0) {
-    u8 flags = arg0->f0F;
+    u32 flags = arg0->f0F;
     s32 k;
     s32 ret;
 
@@ -1057,7 +1057,7 @@ void func_8010A8C4(StgRec *arg0) {
         ((StgMove *)arg0)->fix.x += (u32)(s32)arg0->f44 << 8;
         ((StgMove *)arg0)->fix.y += (u32)(s32)arg0->f46 << 8;
         ((StgMove *)arg0)->fix.z += (u32)(s32)arg0->f48 << 8;
-        func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
         *(u16 *)&arg0->f90 = ((StgMove *)arg0)->pos.x;
         *(u16 *)((u8 *)arg0 + 0x92) = ((StgMove *)arg0)->pos.y; /* PS1-layout */
         *(u16 *)((u8 *)arg0 + 0x94) = ((StgMove *)arg0)->pos.z; /* PS1-layout */
