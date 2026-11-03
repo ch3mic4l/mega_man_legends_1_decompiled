@@ -10,6 +10,11 @@ needed: each miss below is a form question or a known regalloc residual, not a n
 
 - **`func_8001B33C`**: MATCHING. The asm holds `-1` in `s3` before the loop and uses it for both "free" tests: a named
   local `none = -1`, set once (11-01 named-constant rule; `const` gives 9 lines, so a comment says what it means).
+  r1fix (review P2): the first form walked `seq = D_80098AFC` and read the mode as `seq[-2]`, a read before that
+  array (UB). Now `seq = (u8 *)D_80098AFA + 2`: the mode is `seq[-2]` = `D_80098AFA[8i]`, the sequence `seq[0]` =
+  `D_80098AFA[8i + 2]`, every access inside the mode array; MATCH 168/168 B. Slot-struct views were measured and lose:
+  a `SepSlot *` with `(u8 *)slot + 4` (also `&slot->seq`, `(u8 *)D_80098AF8 + 4`) 164 B, 13 lines (gcc derives the
+  second pointer from the first, `addiu s0,s1,4`); indexed `slots[i]` 152 B, score 682; per-field indexed externs 33 lines.
 - **`func_80063334`** (question, not committed): the only match reuses the loop counter as the constant 2
   (`i = 2; if (rec->hold == i)`) and a later loop reassigns `i`. That needs both the 11-02 reuse ruling (first value
   fully used) and the named-constant rule for a value the loop later overwrites; neither ruling covers the

@@ -2109,7 +2109,7 @@ void func_8001B33C(void) {
     s16 *voice = D_80098AF8;
     s32 i = 0;
     s32 none = -1; /* the free marker of both tests, held in s3 ahead of the loop (named-constant rule; `const` gives 9 lines) */
-    u8 *seq = D_80098AFC;
+    u8 *seq = (u8 *)D_80098AFA + 2; /* the slot's seq byte (+4) inside the mode array (+2): seq[-2] is D_80098AFA[i * 8], never before it */
     s32 mode;
 
     do {
