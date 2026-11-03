@@ -300,7 +300,7 @@ void func_8010B444(u8 *rec) {
 /* Set-up: f64 = 0x80, f00 |= 2, func_8002F9C4(rec, rec + 3), f158 = 0x02000200, the word at f15C = 0x200, f15E = 0x4210, f78 = 0. pos.y = func_80048E6C(rec)
  * and f20 = that value << 16; f6E, fB0, fB2 = 0; func_800322A8(rec, 0, 0); f09 = 0. */
 void func_8010B63C(StgRec *arg0) {
-    s16 temp_v0;
+    s16 py;
 
     arg0->f64 = 0x80;
     arg0->f00 |= 2;
@@ -309,9 +309,9 @@ void func_8010B63C(StgRec *arg0) {
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
     arg0->f15E = 0x4210;
     arg0->f78 = 0;
-    temp_v0 = func_80048E6C((u8 *)arg0);
-    arg0->pos.y = temp_v0;
-    arg0->f20 = (u32)temp_v0 << 0x10;
+    py = func_80048E6C((u8 *)arg0);
+    arg0->pos.y = py;
+    arg0->f20 = (u32)py << 0x10;
     arg0->f6E = 0;
     arg0->fB0 = 0;
     arg0->fB2 = 0;
@@ -416,16 +416,16 @@ extern u32 D_801170C4[];
 void func_8010B96C(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     StgMove *m = (StgMove *)arg0;
-    s32 temp_a1;
+    s32 fix_w;
 
     *(Bytes8 *)((u8 *)arg0 + 0x2C) = *(Bytes8 *)((u8 *)arg0 + 0x14);
     m->fix2.x = m->fix.x;
     m->fix2.y = m->fix.y;
     m->fix2.z = m->fix.z;
-    temp_a1 = m->fix.w;
-    m->fix2.w = temp_a1;
+    fix_w = m->fix.w;
+    m->fix2.w = fix_w;
     *(Bytes8 *)((u8 *)arg0 + 0x5C) = *(Bytes8 *)((u8 *)arg0 + 0x54);
-    PS1_FN(StgFnV1, D_801170C4[arg0->f03])(arg0, temp_a1);
+    PS1_FN(StgFnV1, D_801170C4[arg0->f03])(arg0, fix_w);
     if (arg0->f00 & 2) {
         func_8002C8CC((u8 *)arg0, 0xC, 0x200, 0);
     }
