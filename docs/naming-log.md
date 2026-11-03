@@ -463,3 +463,21 @@ The pass keeps function, global and field symbols unchanged. Names below follow 
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `main 0x8001B33C` | same | func | kept, FUNCTIONAL (m7-names16-r1fix2): starts every used one of the four 8-byte sound slots at `D_80098AF8` (by access number alone when the mode byte +2 is 0, else with the sequence number at +4); its siblings (`func_8001AEF0` and the other slot walkers) and the callees `func_80070114` / `_SsSndPlay_8007013c` are not named yet, so a name would be a guess. Locals `slots` (the `SepSlot` view of the table, as in its siblings) and `i` (slot index); the matching asm's sequence cursor runs past the table (`docs/hard-m7-retry3a.md`). |
+
+### m7-retry5a palette fade naming pass
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st00 0x80119580` | `Stg_anim_palette_fade` proposed | func | MATCHING; the function interpolates sixteen palette colours by elapsed animation ticks, or copies the previous palette once. Renaming is deferred because its declarations are in lane3/lane4-owned st00 files. Local names describe palette slot, colours, channels and timing. The shared palette globals retain their names; their broader ownership is not established. |
+
+### m7-retry5a actor dialogue naming pass
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st03 0x8010AFC0` | `Stg_player_dialog_step` proposed | func | MATCHING; player-bound dialogue sequence with messages, turning, animation and release. Actor identity and the fixed target's broader role are unknown. Actor/player/turn-step locals are role names. Global and offset field names stay until their broader meanings are established. Rename deferred because the fixture registration files are busy in lane3/lane4; the original fixture name and registrations remain. |
+
+### m7-retry11a stage effect setup naming pass
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `main 0x800433FC` | `func_` kept | func | MATCHING; state 0 of a stage effect, dispatched by `func_800433C0`. The effect identity and offset fields' broader meanings are unknown. `rec` is the effect record and `near_obj` the object selected by its near-object id. Existing assembly-derived fixture retained; no global or shared field rename. |
