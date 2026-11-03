@@ -98,7 +98,7 @@ Five MATCHING functions and one FUNCTIONAL (`st00:func_8010324C`) got comments f
 | `0x8005ED9C` | same | func | kept: the START screen's choice list (choices 0x40 to 0x43 by the low byte of `D_80098B30`); the items they stand for are not read (`func_8005D9C4`, `func_80037594`, `func_8005EBB4`, `func_8005EBA4` are the actions) |
 | `0x8003FFB0` | same | func | kept: the idle check of an actor record whose kind is not seen |
 | `0x80045170` | same | func | kept: state 1 of an effect record (`D_8008A288` dispatches the states) whose kind is not seen |
-| `0x8010324C` | same (st00) | func (FUNCTIONAL) | kept: the launch and bounce state handler of an actor slot of the first stage (a comment above the C says what it does); which actor it is, is not seen. Test `src/pc/functest/st00_func_8010324C.c` |
+| `0x8010324C` | same (st00) | func | kept (MATCHING since m7-stagebig1): the launch and bounce state handler of an actor slot of the first stage (a comment above the C says what it does); which actor it is, is not seen. Test `src/pc/functest/st00_func_8010324C.c` |
 
 ### The next play-path stops (m7-userpath37, 2026-10-14)
 One rename, five kept names. The START screen's helpers and the actor slots they belong to are still not identified.
@@ -1440,10 +1440,10 @@ or has overlay callers that `tools/rename.py` would have to move together with t
 | `st1d 0x801109A4` | `func_801109A4` (kept) | func | the third copy of the per-frame watch of a stage record (row above: `st00:func_80111810`, `st13:func_80105088`; FUNCTIONAL, its test is the st00 test's third unit): proposed name with the family when it matches |
 | `st09 0x801179AC` | `func_801179AC` (kept) | func | the fourth copy of the per-frame watch of a stage record (rows above: `st00:func_80111810`, `st13:func_80105088`, `st1d:func_801109A4`; FUNCTIONAL, its test is the st00 test's fourth unit): proposed name with the family when it matches |
 | `st0e 0x8010918C` | `func_8010918C` (kept) | func | the per-frame watch of a stage record (FUNCTIONAL; the same asm as `st00:func_80111810`, 1,216 B, data 0x11814 below st00's; the `st00_func_80111810` test's fifth unit): proposed name `Stg_watch_update` with the family when it matches |
-| `st09 0x80104430` | `func_80104430` (kept) | func | a bouncing-object state handler of an actor slot whose group sits at +0x328 (FUNCTIONAL; the same asm as `st00:func_8010324C`, 776 B, no unit-specific symbol; the `st00_func_8010324C` test runs it as a unit) |
-| `st14 0x80106E00` | `func_80106E00` (kept) | func | the same handler (FUNCTIONAL, a unit of the same test) |
-| `st1a 0x80108318` | `func_80108318` (kept) | func | the same handler (FUNCTIONAL, a unit of the same test) |
-| `st1d 0x80106560` | `func_80106560` (kept) | func | the same handler (FUNCTIONAL, a unit of the same test) |
+| `st09 0x80104430` | `func_80104430` (kept) | func | a bouncing-object state handler of an actor slot whose group sits at +0x328 (MATCHING since m7-stagebig1; the same asm as `st00:func_8010324C`, 776 B, no unit-specific symbol; the `st00_func_8010324C` test runs it as a unit) |
+| `st14 0x80106E00` | `func_80106E00` (kept) | func | the same handler (MATCHING since m7-stagebig1, a unit of the same test) |
+| `st1a 0x80108318` | `func_80108318` (kept) | func | the same handler (MATCHING since m7-stagebig1, a unit of the same test) |
+| `st1d 0x80106560` | `func_80106560` (kept) | func | the same handler (MATCHING since m7-stagebig1, a unit of the same test) |
 | `st14 0x801012CC` | `func_801012CC` (kept) | func | the per-frame watch of a stage record (FUNCTIONAL; same asm, data 0xC28C below st00's; the test's sixth unit): proposed name `Stg_watch_update` |
 | `st1a 0x80124158` | `func_80124158` (kept) | func | the per-frame watch of a stage record (FUNCTIONAL; same asm, data 0x17270 *above* st00's; the test's seventh unit): proposed name `Stg_watch_update` |
 | `st09 0x8011A09C` | `func_8011A09C` (kept) | func | the stage spawn pass of st09 (the same asm as `st13:func_80108B70`, class 0x2F objects; st09's other pass `func_801196C0` makes class 0x21 ones; FUNCTIONAL, its test is the stg_spawn_pass test's fifth unit): proposed name `Stg_spawn_pass` with the family when it matches |
@@ -2487,7 +2487,7 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | Address | Name | Kind | Evidence |
 |---|---|---|---|
 | `st0e 0x8010DF54` | kept; `effect`, `owner`, `entry`, `spark`, `brightness` | func / locals | Four spark entries follow an owner and feed the existing line helper; expired entries consume the stage row and RNG. The scene-specific effect identity is unconfirmed. |
-| `st0e 0x8010E424` | kept; `effect`, `row`, `phase` | func / locals | Scene-flagged texture scroll rows emit two wrapping strips; the direction byte selects phase addition or subtraction. Texture identity is unconfirmed. |
+| `st0e 0x8010E424` | kept; `rec`, `row_index`, `phase`, `move` | func / locals | MATCHING since m7-stagebig1 (st09's indexed form). Scene-flagged texture scroll rows emit two wrapping strips; the direction byte selects phase addition or subtraction. Texture identity is unconfirmed. |
 | `st06 0x80108520` | kept; `object`, `actor`, `actor_bytes` | func / locals | Saves the actor transform and dispatches its state, with independent collision and effect bits. Actor identity is unconfirmed. |
 | `st19 0x8010A924` | kept; `effect`, `row`, `time`, `start`, `age`, `height` | func / locals | Expanding ring rows emit packets in an open time window and update count and width at its terminal time. Scene identity is unconfirmed. |
 | `st19 0x8010ABC0` | kept; `record`, `effect`, `row`, `start`, `age`, `height_limit` | func / locals | Ring rows rise and fade before retiring at their terminal time; table words have distinct time, radius, angle and height roles. Scene identity is unconfirmed. |
@@ -2509,7 +2509,7 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | m7-famport2 r2 | `Stg_effect_bind_famport` → `Stg_effect_bind_pos` | PC bridge | behaviour: Binds a stage effect record to its position through the typed two-argument effect call. |
 | m7-famport2 r2 | st0c `func_80109974` → `Stg_route_turn_step` (proposal) | FUNCTIONAL | behaviour: turns the route walker, dispatches arrival/contact work, then refreshes its bearing. Local vectors and the record parameter now have descriptive names. |
 | m7-famport2 r2 | st0c `func_80101E90`, st10 `func_80101510`, st11 `func_801007CC` → `Stg_actor_effect_step` (proposal) | FUNCTIONAL family | behaviour: saves transforms, dispatches state, updates animation/timers and runs collision/effect work. Typed `actor`, `object`, `actor_bytes` and `random` locals expose their roles. |
-| m7-famport2 r2 | st11 `func_801090A8` → `Stg_texture_scroll_step` (proposal) | FUNCTIONAL | behaviour: flags select rows whose texture strips move with phase wrap; typed rows, buffer and GPU packets document storage and work. |
+| m7-famport2 r2 | st11 `func_801090A8` → `Stg_texture_scroll_step` (proposal) | MATCHING since m7-stagebig1 | behaviour: flags select rows whose texture strips move with phase wrap; typed rows, buffer and GPU packets document storage and work. |
 | m7-famport2 r2 | st0d `func_80108040` → `Stg_camera_scene_step` (proposal) | FUNCTIONAL | behaviour: holds/restores player control around dialogue and fades, sets a scene flag and optionally publishes a camera request. Typed record/player/entry locals and copied argument words retain the actual scene ABI. |
 
 | `func_801072D0` (st0c), `func_80106FF4` (st10), `func_80105C0C` (st11) | `Stg_timed_retreat_step` | C + asm-derived functest: countdown movement opposite heading, ground following and repeating sound; MATCHING (m7-famport3) |
@@ -2522,7 +2522,7 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 
 | Address / overlay | Proposed name | Kind | Evidence |
 |---|---|---|---|
-| st09 `0x801174E0` | `Stg_scroll_vram_strips` | func (proposed) | FUNCTIONAL; enabled strip scroll packets, active display OT links and phase update. The comment and `rec`, `phase`, `cursor_slot`, `packet` locals describe observed roles. Owning object and shared globals retain their existing names. |
+| st09 `0x801174E0` | `Stg_scroll_vram_strips` | func (proposed) | MATCHING since m7-stagebig1 (with st0e `func_8010E424`, st11 `func_801090A8`, st14 `func_80112868`; test `st14_func_80112868`); enabled strip scroll packets, active display OT links and phase update. The comment and `rec`, `row_index`, `phase`, `packet` locals describe observed roles. Owning object and shared globals retain their existing names. |
 | st09 `0x80106B78` | `Stg_turn_toward_player` (was `func_80106B78`) | func | behaviour (m7-stageasm49 r1, MATCHING): updates the facing toward the player with a maximum step of 32 and sets the tail completion flag below that step. `rec`, `tail` and `step` express the roles; the owning object and unnamed tail fields remain unknown. Renamed through `tools/rename.py`, including its fixture. |
 | st04 `0x801076F0` | `Stg_pick_weighted_branch` | func | behaviour: sums the three byte weights of row +0x384 of `D_8010CA9C` until the sum passes the low nibble of +0x34A, then sets `f09` (3, or 5 with sub flags mask 0x40 set / cleared); `func_80106A24` calls it for f09 3 and 4. MATCHING (m7-stagesingle1 r1), renamed with the four steps; `D_8010CA9C` keeps its name (only this user, the rows' meaning is unknown) |
 | st02 `0x801018DC` | `Stg_scene_pair_start` (was `func_801018DC`); `scene`, `spawn_pos`, `bits` | func / locals | behaviour (m7-stagesingle1-r1, MATCHING; name proposed at m7-stageasm51): on the first frame clears bit 1 of the byte at f28, places two markers with `func_80104448` and starts mode 3; on frame 0x3B it fades in. The scene's identity is still open. |

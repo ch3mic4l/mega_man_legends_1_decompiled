@@ -2600,7 +2600,6 @@ void func_8010E408(StgRec *arg0) {
     arg0->f08++;
 }
 
-#ifdef NON_MATCHING
 /* One 12-byte scroll configuration row. */
 typedef struct {
     s16 x0, y0, x1, y1;
@@ -2613,48 +2612,42 @@ PS1_LAYOUT(St0eScrollDB, 0x8c);
 extern St0eScrollRow D_80110C1C[];
 extern u32 D_80098934[];
 
-/* Reads the selected scroll row and scene flag, emits moves for the enabled
- * texture strips, and wraps their phase according to the direction byte. */
-void func_8010E424(StgRec *effect) {
-    St0eScrollRow *row = &D_80110C1C[effect->f03];
-    s32 phase = effect->state;
-    u32 *cursor;
+/* Texture scroll step: copy of st09 func_801174E0 (see there); functest st14_func_80112868 runs all four. */
+void func_8010E424(StgRec *rec) {
+    s32 row_index = rec->f03;
+    s32 phase = rec->state;
     u32 *ot;
     DR_MOVE *move;
     RECT rect;
-    if (!Sce_flag_test(row->flag)) return;
-    cursor = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
-    if ((s8)effect->f0C != 2) {
-        move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
-        rect.x = row->x0; rect.y = row->y0 + phase; rect.w = 16; rect.h = 64 - phase;
-        SetDrawMove(move, &rect, row->x0, row->y0 - 64);
+    if (!Sce_flag_test(D_80110C1C[row_index].flag)) return;
+    if ((s8)rec->f0C != 2) {
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*move); move = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*move));
+        rect.x = D_80110C1C[row_index].x0; rect.y = D_80110C1C[row_index].y0 + phase; rect.w = 16; rect.h = 64 - phase;
+        SetDrawMove(move, &rect, D_80110C1C[row_index].x0, D_80110C1C[row_index].y0 - 64);
         ot = &PS1_P(St0eScrollDB, D_80098934[0])->ot; addPrim(ot, move);
         if (phase) {
-            move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
-            rect.y = row->y0; rect.h = phase;
-            SetDrawMove(move, &rect, row->x0, row->y0 - phase);
+            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*move); move = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*move));
+            rect.y = D_80110C1C[row_index].y0; rect.h = phase;
+            SetDrawMove(move, &rect, D_80110C1C[row_index].x0, D_80110C1C[row_index].y0 - phase);
             ot = &PS1_P(St0eScrollDB, D_80098934[0])->ot; addPrim(ot, move);
         }
     }
     phase >>= 1;
-    if ((s8)effect->f0C != 1) {
-        move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
-        rect.x = row->x1; rect.y = row->y1 + phase; rect.w = 8; rect.h = 32 - phase;
-        SetDrawMove(move, &rect, row->x1, row->y1 - 32);
+    if ((s8)rec->f0C != 1) {
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*move); move = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*move));
+        rect.x = D_80110C1C[row_index].x1; rect.y = D_80110C1C[row_index].y1 + phase; rect.w = 8; rect.h = 32 - phase;
+        SetDrawMove(move, &rect, D_80110C1C[row_index].x1, D_80110C1C[row_index].y1 - 32);
         ot = &PS1_P(St0eScrollDB, D_80098934[0])->ot; addPrim(ot, move);
         if (phase) {
-            move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
-            rect.y = row->y1; rect.h = phase;
-            SetDrawMove(move, &rect, row->x1, row->y1 - phase);
+            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*move); move = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*move));
+            rect.y = D_80110C1C[row_index].y1; rect.h = phase;
+            SetDrawMove(move, &rect, D_80110C1C[row_index].x1, D_80110C1C[row_index].y1 - phase);
             ot = &PS1_P(St0eScrollDB, D_80098934[0])->ot; addPrim(ot, move);
         }
     }
-    if (effect->f0B) effect->state = (effect->state + row->step) & 0x3f;
-    else effect->state = (effect->state - row->step) & 0x3f;
+    if (rec->f0B) rec->state = (rec->state + D_80110C1C[row_index].step) & 0x3f;
+    else rec->state = (rec->state - D_80110C1C[row_index].step) & 0x3f;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010E424);
-#endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_80110C60 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void func_8010E7BC(ObjHdr *hdr) {
