@@ -1678,79 +1678,69 @@ extern u8 D_8010C900[];
 extern u8 D_8010C8D0[];
 extern u8 D_8010C8F0[];
 extern u8 D_8010C910[];
-/* Picks the next action of the st05 enemy from a random row (D_8010C8E0 for kind 0x2A, else D_8010C8D0): 0 = walk (toward the player, func_80104A34, or
- * away when f0D bit 3 or a second random row says so), 1 = turn (func_80104A24), 2 = return to the home position when the object is outside its box
- * (else nothing), 3 = turn to a random heading and set f366; then draws the countdown f350 from D_8010C910 and adds the action to the state.
- * The same function as st05's func_8010E73C (identical asm: tools/families.py). */
-void func_80103498(StgRec *obj) {
-    StgSubBox *t = (StgSubBox *)((u8 *)obj + 0x348); /* PS1-layout */
-    u8 *row;
-    u8 *away;
-    u8 *wait;
+/* Idle-choice step: draws a kind-specific action and sets animation, motion and next state.
+ * The home-box test gates one action; a fresh random draw selects the next pause.
+ * Reads the pause table at the final lookup without holding its address across calls. */
+#ifdef NON_MATCHING
+void func_80103498(StgRec *enemy) {
+    StgSubBox *box = (StgSubBox *)((u8 *)enemy + 0x348); /* PS1-layout */
+    u8 *row; /* the action table for this kind of enemy */
+    u8 *away; /* the table that decides whether a walk goes away from the player */
     s32 hx;
     s32 hz;
-    /* NEEDED (formlint): local `dx`: u16 -> u32: 32 differing lines, size 552 -> 548 B. */
-    /* NEEDED (formlint): local `dx`: u16 -> s32: 32 differing lines, size 552 -> 548 B. */
-    u16 dx; /* u16: the box test is unsigned on the halfword (andi at the compare); widening dx changes 32 lines (552 -> 548 B), dz 22 */
-    /* NEEDED (formlint): local `dz`: u16 -> u32: 22 differing lines, size 552 -> 548 B. */
-    /* NEEDED (formlint): local `dz`: u16 -> s32: 22 differing lines, size 552 -> 548 B. */
+    u16 dx; /* unsigned halfword distance, matching the asm compare */
     u16 dz;
-    /* NEEDED (formlint): local `s`: u8 -> u32: 36 differing lines, size 552 -> 528 B. */
-    /* NEEDED (formlint): local `s`: u8 -> s32: 33 differing lines, size 552 -> 548 B. */
-    u8 s;   /* u8: the row byte is kept narrow (andi 0xFF at the 0xFF test); widening it changes 33 lines (552 -> 548 B) */
+    u8 action; /* byte action, including the 0xFF sentinel */
 
-    if (obj->f02 == 0x2A) {
+    if (enemy->f02 == 0x2A) {
         row = D_8010C8E0;
         away = D_8010C900;
-        wait = D_8010C910; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
     } else {
         row = D_8010C8D0;
         away = D_8010C8F0;
-        wait = D_8010C910;
     }
-    s = row[rand() & 0xF];
-    switch (s) {
+    action = row[rand() & 0xF];
+    switch (action) {
     case 0:
-        if ((obj->f0D & 8) || away[rand() & 0xF] != 0) {
-            obj->fAC = 2;
-            obj->f44 = func_80104A74(obj, 2);
+        if ((enemy->f0D & 8) || away[rand() & 0xF] != 0) {
+            enemy->fAC = 2;
+            enemy->f44 = func_80104A74(enemy, 2);
         } else {
-            obj->fAC = func_80104A34(obj->f02);
-            obj->f44 = func_80104A74(obj, 1);
+            enemy->fAC = func_80104A34(enemy->f02);
+            enemy->f44 = func_80104A74(enemy, 1);
         }
         break;
     case 1:
-        obj->fAC = func_80104A24(obj->f02);
+        enemy->fAC = func_80104A24(enemy->f02);
         break;
     case 2:
-        hx = t->f14;
-        hz = t->f16;
-        /* NEEDED (formlint): cast `(s16)` removed (expression): 19 differing lines. */
-        dx = obj->pos.x - t->pos.x + ((s16)hx >> 1);
-        /* NEEDED (formlint): cast `(s16)` removed (expression): 18 differing lines. */
-        dz = obj->pos.z - t->pos.z + ((s16)hz >> 1);
-        /* NEEDED (formlint): cast `(s16)` removed (expression): 29 differing lines, size 552 -> 548 B. */
-        /* NEEDED (formlint): cast `(s16)` removed (expression): 25 differing lines, size 552 -> 548 B. */
+        hx = box->f14;
+        hz = box->f16;
+        dx = enemy->pos.x - box->pos.x + ((s16)hx >> 1);
+        dz = enemy->pos.z - box->pos.z + ((s16)hz >> 1);
         if (dx < (s16)hx && dz < (s16)hz) {
-            obj->f44 = func_80104A74(obj, 1);
-            obj->fAC = 2;
+            enemy->f44 = func_80104A74(enemy, 1);
+            enemy->fAC = 2;
         } else {
-            s = 0xFF;
+            action = 0xFF;
         }
         break;
     default:
-        obj->f64 = rand() & 0xFFF;
-        obj->fAC = func_80104A34(obj->f02);
-        t->f1E = 1;
+        enemy->f64 = rand() & 0xFFF;
+        enemy->fAC = func_80104A34(enemy->f02);
+        box->f1E = 1;
         break;
     }
-    t->f8 = wait[rand() & 0xF];
-    if (s != 0xFF) {
-        s32 st = obj->state + 1;
+    box->f8 = D_8010C910[rand() & 0xF];
+    if (action != 0xFF) {
+        s32 next = enemy->state + 1;
 
-        obj->state = s + st;
+        enemy->state = action + next;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80103498);
+#endif
 
 /* When func_80104AC4(obj, 0x40, 0x64) is nonzero it returns after either (f02 == 0x2A) saving state in f360 and
  * (u8)fAC in f362 and setting state 6, or setting state 1. Otherwise it calls func_8002FEA4(obj, f44, 0, 0) and
