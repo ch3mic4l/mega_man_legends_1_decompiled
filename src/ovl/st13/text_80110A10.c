@@ -588,6 +588,7 @@ void func_80111474(StgRec *rec, u32 arg1) {
     s32 temp_v0;
     s32 var_v1;
 
+    /* matching form: the `(u16)` cast (without it: 1 differing line, same size) */
     var_v1 = (u16)rec->f66;
     if (arg1 == 0) {
         var_v1 = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
@@ -596,6 +597,7 @@ void func_80111474(StgRec *rec, u32 arg1) {
             var_v1 = 0x10;
         }
         if (arg1 & 0xA00) {
+            /* matching form: the `(s16)` cast (without it: 4 differing lines, 124 -> 120 B) */
             temp_v0 = (s16)var_v1;
             var_v1 = -temp_v0;
         }
@@ -633,6 +635,7 @@ s32 func_80048E6C(u8 *rec);
  * pos.y = h, f46 = 0. Then f20 = pos.y * 0x10000. */
 void func_801115A8(StgRec *rec, u32 arg1) {
     s32 h = func_80048E6C((u8 *)rec);
+    /* matching form: u16 `d` (as u32 or s32: 1 differing line, same size); s16 `y` (as s32: 16 differing lines, 140 -> 132 B) */
     u16 d;
     s16 y;
 
@@ -665,7 +668,7 @@ void func_80111634(StgRec *rec, s32 arg1) {
             rec->sub.flags = 0;
             r = (rand() & 0x3F) + 0x7D0;
             rec->f09 = 0x14;
-            *(s16 *)((u8 *)rec + 0x34A) = (s16)(((u16)rec->f56 + r) & 0xFFF); /* PS1-layout */
+            *(s16 *)((u8 *)rec + 0x34A) = (rec->f56 + r) & 0xFFF; /* PS1-layout */
         }
     }
 }
