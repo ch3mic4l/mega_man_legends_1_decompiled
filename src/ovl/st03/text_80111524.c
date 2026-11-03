@@ -1477,18 +1477,18 @@ extern u8 D_8011C810[][8];
 extern u8 D_8011C910[];
 
 /* Walks a script of byte pairs at D_8011C8C0[f0C] (first byte of the script: the value f0E is reloaded with, pair n at +n*2: time byte, tile byte), at pair f0D. When the pair's
- * first byte is non-zero: func_8002DC84(sp18, f20, 0, D_8011C910[f03]), f0E--; when f0E is then 0 the pair index f0D advances (back to 0 on a 0xFF pair; on a 0 pair the function returns here) and
- * f0E is reloaded from the script's first byte. Then, in the same non-zero case, func_8002DD1C(sp10, sp18[2], 0), the 8 bytes of row [tile byte] of D_8011C810 are copied to sp10 and
- * func_8002DE04(sp18[2] as a PS1 pointer, 0, sp10) is called. */
+ * first byte is non-zero: func_8002DC84(res, f20, 0, D_8011C910[f03]), f0E--; when f0E is then 0 the pair index f0D advances (back to 0 on a 0xFF pair; on a 0 pair the function returns here) and
+ * f0E is reloaded from the script's first byte. Then, in the same non-zero case, func_8002DD1C(buf, res[2], 0), the 8 bytes of row [tile byte] of D_8011C810 are copied to buf and
+ * func_8002DE04(res[2] as a PS1 pointer, 0, buf) is called. */
 void func_80113A30(StgRec *rec) {
-    u8 sp10[8];
-    s32 sp18[4];
+    u8 buf[8];
+    s32 res[4];
     u8 *cur;
 
     /* PS1-layout: cur walks a script of byte pairs (frame time, tile index): its start, its step by 2 and the pair's index byte cur[1] */
     cur = PS1_P(u8, D_8011C8C0[rec->f0C]) + rec->f0D * 2;
     if (*cur != 0) {
-        func_8002DC84(sp18, rec->f20, 0, D_8011C910[rec->f03]);
+        func_8002DC84(res, rec->f20, 0, D_8011C910[rec->f03]);
         rec->f0E = rec->f0E - 1;
         if ((s8)rec->f0E == 0) { /* narrow test: the plain u8 compare masks with andi, the original shifts left 24 */
             cur += 2;
@@ -1501,17 +1501,17 @@ void func_80113A30(StgRec *rec) {
             }
             rec->f0E = *PS1_P(u8, D_8011C8C0[rec->f0C]);
         }
-        func_8002DD1C(sp10, sp18[2], 0);
+        func_8002DD1C(buf, res[2], 0);
         /* PS1-layout: cur[1] is the pair's tile index byte, indexing the 8-byte rows of D_8011C810 */
-        sp10[0] = D_8011C810[(s8)cur[1]][0];
-        sp10[1] = D_8011C810[(s8)cur[1]][1];
-        sp10[2] = D_8011C810[(s8)cur[1]][2];
-        sp10[3] = D_8011C810[(s8)cur[1]][3];
-        sp10[4] = D_8011C810[(s8)cur[1]][4];
-        sp10[5] = D_8011C810[(s8)cur[1]][5];
-        sp10[6] = D_8011C810[(s8)cur[1]][6];
-        sp10[7] = D_8011C810[(s8)cur[1]][7];
-        func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), 0, (s32 *)sp10);
+        buf[0] = D_8011C810[(s8)cur[1]][0];
+        buf[1] = D_8011C810[(s8)cur[1]][1];
+        buf[2] = D_8011C810[(s8)cur[1]][2];
+        buf[3] = D_8011C810[(s8)cur[1]][3];
+        buf[4] = D_8011C810[(s8)cur[1]][4];
+        buf[5] = D_8011C810[(s8)cur[1]][5];
+        buf[6] = D_8011C810[(s8)cur[1]][6];
+        buf[7] = D_8011C810[(s8)cur[1]][7];
+        func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)res[2]), 0, (s32 *)buf);
     }
 }
 
@@ -1623,8 +1623,8 @@ extern u8 D_8011CA4C[];
 extern u8 D_8011CA38[][4];
 /* The same function as st13's func_80114748 (identical asm: tools/families.py). */
 void func_80113EA4(StgRec *rec) {
-    u8 sp10[8];
-    s32 sp18[4];
+    u8 buf[8];
+    s32 res[4];
     s16 n; /* asm: `sll v0,s3,16; sra s1,v0,16` narrows the counter (s3/s1) that an addiu steps */
     s32 i;
     u8 *b;
@@ -1641,13 +1641,13 @@ void func_80113EA4(StgRec *rec) {
                 b[0xC] = 0; /* PS1-layout */
             }
             b[0x11] = D_8011C914[i][b[0xC]].time; /* PS1-layout */
-            func_8002DC84(sp18, *(s32 *)((u8 *)rec + D_8011CA54[i] * 4 + 0x1C) /* PS1-layout */, 0, 2);
-            func_8002DD1C(sp10, sp18[2], D_8011CA4C[i]);
-            sp10[0] = D_8011CA38[i][0] + ((u32)D_8011C914[i][b[0xC]].frame << 6); /* PS1-layout */
-            sp10[2] = D_8011CA38[i][1] + ((u32)D_8011C914[i][b[0xC]].frame << 6); /* PS1-layout */
-            sp10[4] = D_8011CA38[i][2] + ((u32)D_8011C914[i][b[0xC]].frame << 6); /* PS1-layout */
-            sp10[6] = D_8011CA38[i][3] + ((u32)D_8011C914[i][b[0xC]].frame << 6); /* PS1-layout */
-            func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), D_8011CA4C[i], (s32 *)sp10);
+            func_8002DC84(res, *(s32 *)((u8 *)rec + D_8011CA54[i] * 4 + 0x1C) /* PS1-layout */, 0, 2);
+            func_8002DD1C(buf, res[2], D_8011CA4C[i]);
+            buf[0] = D_8011CA38[i][0] + ((u32)D_8011C914[i][b[0xC]].frame << 6); /* PS1-layout */
+            buf[2] = D_8011CA38[i][1] + ((u32)D_8011C914[i][b[0xC]].frame << 6); /* PS1-layout */
+            buf[4] = D_8011CA38[i][2] + ((u32)D_8011C914[i][b[0xC]].frame << 6); /* PS1-layout */
+            buf[6] = D_8011CA38[i][3] + ((u32)D_8011C914[i][b[0xC]].frame << 6); /* PS1-layout */
+            func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)res[2]), D_8011CA4C[i], (s32 *)buf);
         }
         n++;
     } while (n < 5);
