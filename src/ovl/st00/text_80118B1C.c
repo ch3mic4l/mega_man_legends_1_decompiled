@@ -879,11 +879,9 @@ s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *func_8002DD1C(u8 *dst, u32 table, s32 i);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
-/* Per call: phase += 0x1000 (wraps at 0x40000), count++ (back to 0 when count * 128 >= 0x800).
- * Writes the first 8 words of row k of D_80122640 (0x40 bytes a row), plus ((phase >> 12) & 0x3F) in
- * both halfwords, to the source of image set k (k = 0..2). For each list n of D_8011CE88[4], reads
- * entries 0 .. D_8011CE88[n].count - 1 (func_8002DD1C), adds 1 to bytes 0, 2, 4 and 6 (and subtracts
- * 0x40 from them too when the phase wrapped this call), writes each back (func_8002DE04). */
+/* Palette-animation step, per call: advances its phase and count, refreshes the three
+ * image sources from D_80122640, and updates every entry of the four lists in D_8011CE88 through
+ * func_8002DD1C / func_8002DE04, compensating when the phase wraps. */
 #ifdef NON_MATCHING
 void func_8011917C(StgRec *rec) {
     StgPalAnim *a = (StgPalAnim *)rec; /* PS1-layout */
