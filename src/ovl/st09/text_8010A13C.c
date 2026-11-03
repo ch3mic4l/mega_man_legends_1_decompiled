@@ -2456,12 +2456,9 @@ extern u8 D_8011E0E4[];
  * the byte 8 << 4 (into f6E, fB0, fB2) and the bytes 11 and 12 (into f354.z and f35C). Sets pos.y to the ground height (func_80048E6C),
  * starts animation 5 (func_800322A8), sets the sub-record f4 = 180 and its flag bit 0, clears f350, f354.w and the words at +0x368, +0x36C,
  * +0x378 and +0x37C and saves pos at +0x398. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010E7BC(StgRec *rec) {
     s32 m;
     s32 h;
-    s32 t;
     u8 *tab;
 
     rec->f54 = 0;
@@ -2496,7 +2493,7 @@ void func_8010E7BC(StgRec *rec) {
     rec->sub.f6 = 0;
     rec->sub.flags |= 1;
     rec->f354.z = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xB];
-    t = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xC]; /* read before the zero stores, as the original schedules it */
+    rec->f35C = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xC];
     rec->f354.w = 0;
     rec->f35E = 0;
     *(u32 *)((u8 *)rec + 0x368) = 0; /* PS1-layout */
@@ -2504,12 +2501,8 @@ void func_8010E7BC(StgRec *rec) {
     *(u32 *)((u8 *)rec + 0x378) = 0; /* PS1-layout */
     *(u32 *)((u8 *)rec + 0x37C) = 0; /* PS1-layout */
     rec->f350 = 0;
-    rec->f35C = t;
     *(StgPos *)((u8 *)rec + 0x398) = rec->pos; /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010E7BC);
-#endif
 
 s32 func_800302E4(u8 *, u8 *);
 s32 func_8010F8E8(StgRec *);
