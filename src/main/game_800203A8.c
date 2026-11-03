@@ -1166,10 +1166,9 @@ typedef struct {
     s16 x, y;
 } TitleXY;
 
-/* Loads the eleven 0x38-byte records of D_800BBA90 from tables (one halfword block per record; a NULL entry skips the record; tables is kept in
- * scratchpad 0x54): eleven halfwords into the record's fields, +0x22 cleared, and at +0x34 the address six halfwords past the last. With the byte at
- * +1 set, +0x18 and +0xC take the halfword pair at +0x1C, and w4/w10, w8/w14 the halfwords at +0x1C/+0x1E << 16. Returns at once when D_800C356C[0] is
- * -1 and D_800C4C48[0] is nonzero; when D_800C356C[0] is not -1 it clears D_80098970[0] and D_80098A78[0] first. */
+/* Loads the eleven title-background records of D_800BBA90 from tables, skipping NULL entries.
+ * Returns at once when D_800C356C[0] is -1 and D_800C4C48[0] is nonzero; when D_800C356C[0] is
+ * not -1 it first clears D_80098970[0] and D_80098A78[0]. */
 void func_80022FD4(u32 *tables) {
     TitleRec *rec;
     s32 i;

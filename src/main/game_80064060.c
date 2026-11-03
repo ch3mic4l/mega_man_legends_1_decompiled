@@ -780,9 +780,9 @@ extern u8 D_800C1B62[], D_800C1B63[], D_800C1B65[], D_800C1B66[], D_800C1B68[], 
 extern u8 D_800C1B88[];
 extern s8 D_800C356D[];
 
-/* Copies the D_800B5ED8..D_800B5FB7 and D_800B7AB0..D_800B7AD2 globals into Game_work +0x0C..+0x7D (the stage byte also into D_800C356E, the next
- * into D_800C356F), stores the word D_800B5F90 at +0x64 and zeroes its low halfword, zeroes the counters +0x66 (>= 0x18) and +0x67 (>= 6), copies the
- * eight bytes D_800B5F70 to D_800C3560, sets D_800C3570 = 2, D_800C356D = 0 and D_800C356A = D_800B5F78. */
+/* Restores the saved globals (D_800B5ED8.. and D_800B7AB0..) into Game_work and its neighbours,
+ * zeroing the two counters at +0x66/+0x67 when they are out of range, and resets the related
+ * state (D_800C3560 copy, D_800C3570 = 2, D_800C356D = 0). */
 void func_80065AA8(void) {
     D_800C1B20[0] = D_800B5ED8[0];
     D_800C1B24[0] = D_800B5EDC[0];

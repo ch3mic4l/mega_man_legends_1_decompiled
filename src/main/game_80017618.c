@@ -1405,11 +1405,9 @@ typedef struct {
 } SpuEnvRec;
 PS1_LAYOUT(SpuEnvRec, 8);
 
-/* The sound start-up: SsInit, SsSetTableSize(D_800C1010, 4, 4), tick mode 1, SsSetSerialAttr(0, 0, 1), SsSetSerialVol(0, 0x7F, 0x7F),
- * then SpuSetEnv (mask 1, value 0) and SsStart. D_800AD144/146/14C/14E/150/152 = 0x7F, D_800AD148 = 0x40, D_800AD14A = 0x64, D_800AD158 = 0xF,
- * D_800AD15C = address of D_800821F8, D_800AD159/15A/160 = 0, D_80098840 = 4; clears D_80098788 and D_80098958, marks the five D_800C1CC8
- * entries and four D_80098AFA/D_80098AD0 slots empty (-1 / 0xFF), points D_80098938 at D_800BE4F8 and D_80098A50 at D_800B51B0, and last
- * sets mask 0x01 of D_80098958. */
+/* Sound start-up: initialises the libsnd/SPU system (SsInit, table size, tick mode, serial input,
+ * SpuSetEnv, SsStart), then resets its runtime state: default volumes and settings, its slot tables
+ * marked empty, its two work pointers set, and its flag word cleared before mask 0x01 is set. */
 void func_80019DE0(void) {
     SpuEnvRec env;
     s32 i;
