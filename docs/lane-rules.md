@@ -142,6 +142,11 @@ when a function your lane's own range changed conflicts with master, and name th
       `func_80031618()`), even when the value is used once after the call: no compiler moves a load across an opaque call, so the order
       is the asm's own. Loads only: early address arithmetic held across a call stays the D7 / F354 device. st1a `func_80103CB8` goes
       MATCHING.
+  - User 2026-11-03 (retry10b question; the orchestrator's recommendation, user-approved):
+    - Allowed: two pointer locals into one record when each names a real sub-object the asm addresses through its own register
+      (st15 `func_801003A0`: `child` for the f34/f2C/f38/f30 children, `obj` for f24/f28), with the 11-03 non-const mask local. A
+      word read through a cast (`*(u32 *)&rec->f38`) is not part of the ruling: type the field honestly (a `u32` field or a union)
+      and read it as such. st15 `func_801003A0` may go MATCHING.
   - A rename resolves the formlint findings it exposes in its callers. If that reaches another lane's files, the name stays a proposal in
     `docs/naming.md`.
 - **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. The fixture exercises
