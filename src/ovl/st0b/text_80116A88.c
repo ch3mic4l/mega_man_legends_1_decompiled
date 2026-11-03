@@ -1526,8 +1526,8 @@ extern u32 D_80120314[];
 /* Calls the handler D_80120314[f0C](arg0), then func_80030150 on (the word at 0x428, the halfword at 0x438) and on (fix, pos). */
 void func_80118854(u8 *arg0) {
     PS1_FN(StgFn, D_80120314[((StgRec *)arg0)->f0C])((StgRec *)arg0);
-    func_80030150((s32 *)((u8 *)arg0 + 0x428) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x438) /* PS1-layout */);
-    func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
+    func_80030150(((PlSavedMotionArr *)arg0)->savedFix.values, ((PlSavedMotionArr *)arg0)->savedPos.values);
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
 }
 
 /* When f10 is 0, calls func_801186E8(2) if *Game_stage is 0xB and func_801186E8(0) otherwise, and sets the player's savedFix and savedRot.y = 0x800:

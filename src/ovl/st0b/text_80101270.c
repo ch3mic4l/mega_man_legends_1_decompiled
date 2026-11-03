@@ -870,7 +870,7 @@ void func_801026E4(StgHdlRec *arg0) {
 void func_80102704(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     s32 sp18[4];
-    StgPos sp28;
+    StgPosArr sp28;
     StgRec *o;
 
     o = PS1_P(StgRec, arg0->f24);
@@ -891,9 +891,9 @@ void func_80102704(StgHdlRec *h) {
         break;
     }
     Offset_rotate_y(sp18, o->f56, D_8012034C, 0, 0);
-    func_80030150(sp18, (s16 *)&sp28);
-    o->pos.x = o->pos.x + sp28.x;
-    o->pos.z = o->pos.z + sp28.z;
+    func_80030150(sp18, sp28.values);
+    o->pos.x = o->pos.x + sp28.point.x;
+    o->pos.z = o->pos.z + sp28.point.z;
 }
 
 /* Switch on f06. Cases 0 and 1 increment f06; case 2 calls func_80017C30(0xA) and increments f06;
@@ -902,7 +902,7 @@ void func_80102704(StgHdlRec *h) {
  * adds its x and z to that record's pos. */
 void func_801027F4(StgHdlRec *h) {
     s32 sp18[4];
-    StgPos sp28;
+    StgPosArr sp28;
     StgRec *o;
 
     o = PS1_P(StgRec, ((StgRec *)h)->f24);
@@ -922,9 +922,9 @@ void func_801027F4(StgHdlRec *h) {
         break;
     }
     Offset_rotate_y(sp18, o->f56, D_8012034C, 0, 0);
-    func_80030150(sp18, (s16 *)&sp28);
-    o->pos.x = o->pos.x + sp28.x;
-    o->pos.z = o->pos.z + sp28.z;
+    func_80030150(sp18, sp28.values);
+    o->pos.x = o->pos.x + sp28.point.x;
+    o->pos.z = o->pos.z + sp28.point.z;
 }
 
 void func_80032488(void *rec);
