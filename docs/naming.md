@@ -2797,3 +2797,9 @@ The `Stg_player_in_front_box` family already has named copies on master. The st0
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | st05 `0x8010E0D8`, st08 `0x8010386C`, st0f `0x80101C4C`, st1c `0x801010C0` | `func_` kept; proposed `Stg_pick_action_delay` | func | Behaviour: selector-dependent state increments and animation/speed updates, followed by a random row value in the tail countdown. The actor and the meanings of the three rows are unknown; the subsystem-specific name remains a proposal. The other fourteen family copies are busy. Locals are `rec`, `tail`, `delay_row`, `choice`; no global or shared field is renamed without evidence. MATCHING, with the existing st0f/st1c fixtures retained. |
+
+### m7-retry5a palette fade naming pass
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st00 0x80119580` | `Stg_anim_palette_fade` proposed | func | MATCHING; the function interpolates sixteen palette colours by elapsed animation ticks, or copies the previous palette once. Renaming is deferred because its declarations are in lane3/lane4-owned st00 files. Local names describe palette slot, colours, channels and timing. The shared palette globals retain their names; their broader ownership is not established. |
