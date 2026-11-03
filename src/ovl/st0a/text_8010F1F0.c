@@ -2172,22 +2172,22 @@ void Stg_shot_init(StgRec *r) {
     rot.vz = -0x1000;
     ApplyMatrix(mtx, &rot, &vec);
     if (!(r->f03 & 0x40) && *(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x507) >= 3 /* PS1-layout */) {
-        r->f44 = (u32)(vec.vx * 0xF) >> 1; /* each vec word read in both arms: a local changes 14 lines, 1032 -> 1012 B (formlint) */
-        r->f46 = (u32)(vec.vy * 0xF) >> 1; /* a local: 24 lines, 1004 B */
-        r->f48 = (u32)(vec.vz * 0xF) >> 1; /* a local: 24 lines, 1008 B */
+        r->f44 = ((u32)vec.vx * 0xF) >> 1; /* each vec word read in both arms: a local changes 14 lines, 1032 -> 1012 B (formlint) */
+        r->f46 = ((u32)vec.vy * 0xF) >> 1; /* a local: 24 lines, 1004 B */
+        r->f48 = ((u32)vec.vz * 0xF) >> 1; /* a local: 24 lines, 1008 B */
     } else {
-        r->f44 = (u32)(vec.vx * 0x19) >> 2;
-        r->f46 = (u32)(vec.vy * 0x19) >> 2;
-        r->f48 = (u32)(vec.vz * 0x19) >> 2;
+        r->f44 = ((u32)vec.vx * 0x19) >> 2;
+        r->f46 = ((u32)vec.vy * 0x19) >> 2;
+        r->f48 = ((u32)vec.vz * 0x19) >> 2;
     }
     r->f4C = 0;
     r->f4E = 0;
     r->f50 = 0;
     r->f7C = 0;
     if (r->f03 & 0x40) {
-        r->f1C += r->f44 * 0x1C0;
-        r->f20 += r->f46 * 0x1C0;
-        r->f24 += r->f48 * 0x1C0;
+        r->f1C = (u32)r->f1C + r->f44 * 0x1C0;
+        r->f20 = (u32)r->f20 + r->f46 * 0x1C0;
+        r->f24 = (u32)r->f24 + r->f48 * 0x1C0;
     }
     x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
     y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */

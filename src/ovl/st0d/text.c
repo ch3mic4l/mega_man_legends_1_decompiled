@@ -2094,7 +2094,7 @@ void func_8010390C(StgRec *rec, s32 arg1, StgInitA *arg2) {
     case 1:
         func_8002FEA4((u8 *)rec, 0x2E, 0, 0);
         if (*(s32 *)(PS1_P(u8, arg1) + 0x10) >= 0xD) { /* PS1-layout */
-            rec->f56 =  rec->f56 - 0x16;
+            rec->f56 = rec->f56 - 0x16;
         }
         if (*(s32 *)(PS1_P(u8, arg1) + 0x10) == 0x20) { /* PS1-layout */
             rec->fAC = 2;

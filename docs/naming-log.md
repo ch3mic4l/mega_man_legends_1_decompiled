@@ -499,3 +499,14 @@ The pass keeps function, global and field symbols unchanged. Names below follow 
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | st05 `0x80129ACC`, st06 `0x80119EFC`, st08 `0x8010F024` | `Stg_stage_slots_create` | func | MATCHING family: selects the count-table row from stage/entry state, creates pool slots and records their addresses, or releases its own record for an unsupported selection. The object role is uncertain; globals keep their established names. |
+
+## m7-retry7b r1
+
+The free shot initializers share the established family name `Stg_shot_init`.
+
+- st0a and st11 `Stg_shot_init`: already named by the lane6 merge (m7-stagerule1); the merge kept master's names and locals and ported only lane4's overflow-free `u32` arithmetic.
+  The st11 fixture is master's `st11_Stg_shot_init.c`, with lane4's extra edge vectors folded in.
+
+- st05 `Stg_shot_init`: established function name retained; short behavior comment and readable shot, rotation, matrix, vector and coordinate locals. The independent scale-field stores cite the 11-01 ruling.
+
+- st10 `func_8010AF9C`: renamed to the shared family name; short behavior comment and readable shot, rotation, matrix, vector and coordinate locals. The independent scale-field stores cite the 11-01 ruling.

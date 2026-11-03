@@ -3590,7 +3590,7 @@ spawn_fx_and_free:
         arg0->f08 = 3;
         arg0->f0D = 0;
     } else {
-        arg0->f0C =  arg0->f0C + 1;
+        arg0->f0C = arg0->f0C + 1;
     }
     *(u16 *)((u8 *)arg0 + 0x90) = ((StgMove *)arg0)->pos.x; /* PS1-layout */
     *(u16 *)((u8 *)arg0 + 0x92) = ((StgMove *)arg0)->pos.y - 0x10; /* PS1-layout */

@@ -1755,7 +1755,7 @@ void func_8011B000(StgRec *obj) {
     case 1:
         /* the countdown is unsigned: both reads are lhu, and the second comes after the f4E store (different base, so no merge) */
         obj->f4E = (0x10 - (u16)tail->f04) * 4;
-        count =  tail->f04 - 1;
+        count = tail->f04 - 1;
         tail->f04 = count;
         func_8002FEA4((u8 *)obj, obj->f4C * 0x10, obj->f4E * 0x10, 0);
         if (obj->fA7 < 0) {

@@ -1256,7 +1256,7 @@ void func_801187DC(StgRec *arg0) {
     case 1:
         func_80032488(arg0);
         temp_v0 = *(u16 *)&arg0->f56 + *(u16 *)&arg0->fB4; /* PS1-layout */
-        *(s16 *)&arg0->f56 =  temp_v0;
+        *(s16 *)&arg0->f56 = temp_v0;
         if ((s32)((u32)temp_v0 << 16) <= 0) {
             *(s16 *)&arg0->f56 = 0;
             arg0->f48 = -0x719;

@@ -1930,22 +1930,22 @@ void Stg_shot_init(StgRec *rec) {
     rot.vz = -0x1000;
     ApplyMatrix(m, &rot, &scale);
     if (!(rec->f03 & 0x40) && (D_800B56B7 >= 3)) {
-        rec->f44 = (u32)(scale.vx * 0xF) >> 1; /* each scale word read in both arms: a local changes 14 lines, 1032 -> 1012 B (formlint) */
-        rec->f46 = (u32)(scale.vy * 0xF) >> 1; /* a local: 24 lines, 1004 B */
-        rec->f48 = (u32)(scale.vz * 0xF) >> 1; /* a local: 24 lines, 1008 B */
+        rec->f44 = ((u32)scale.vx * 0xF) >> 1; /* each scale word read in both arms: a local changes 14 lines, 1032 -> 1012 B (formlint) */
+        rec->f46 = ((u32)scale.vy * 0xF) >> 1; /* a local: 24 lines, 1004 B */
+        rec->f48 = ((u32)scale.vz * 0xF) >> 1; /* a local: 24 lines, 1008 B */
     } else {
-        rec->f44 = (u32)(scale.vx * 0x19) >> 2;
-        rec->f46 = (u32)(scale.vy * 0x19) >> 2;
-        rec->f48 = (u32)(scale.vz * 0x19) >> 2;
+        rec->f44 = ((u32)scale.vx * 0x19) >> 2;
+        rec->f46 = ((u32)scale.vy * 0x19) >> 2;
+        rec->f48 = ((u32)scale.vz * 0x19) >> 2;
     }
     rec->f4C = 0;
     rec->f4E = 0;
     rec->f50 = 0;
     rec->f7C = 0;
     if (rec->f03 & 0x40) {
-        rec->f1C += rec->f44 * 0x1C0;
-        rec->f20 += rec->f46 * 0x1C0;
-        rec->f24 += rec->f48 * 0x1C0;
+        rec->f1C = (u32)rec->f1C + rec->f44 * 0x1C0;
+        rec->f20 = (u32)rec->f20 + rec->f46 * 0x1C0;
+        rec->f24 = (u32)rec->f24 + rec->f48 * 0x1C0;
     }
     a = (u32)rec->f1C >> 16;
     b = (u32)rec->f20 >> 16;
