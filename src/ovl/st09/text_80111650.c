@@ -1623,7 +1623,8 @@ void func_801149F0(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-void func_80114A10(StgRec *arg0) {} /* called through D_8011E2E4 as StgFn; the parameter is unused */
+/* Empty: the body does nothing. */
+void func_80114A10(StgRec *r) {} /* called through D_8011E2E4 as StgFn; the parameter is unused */
 
 /* The part of the record from 0xBC on that func_80114D5C works on (PS1-layout: offsets from 0xBC, with the StgRec offsets): the flag halfword, the
  * countdown, the byte at 0xC4, and the hit word at 0xD0. */
