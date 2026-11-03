@@ -22,61 +22,61 @@
  * 0x14), pos = (0x1EA, -1, -0x1371), f44 = 0x140, f0C = -0x22, f56 = 0, f1C/f20/f24 = pos
  * x/y/z << 16, f09++. 4: f0C--; when f0C == 0: f08 = 2, f09 = 0; then when fA6 != 0:
  * func_8001A008(0x112, 0, 0) and, when (rand() & 3) == 0, func_8001A008(0x171, 0, 0). After
- * the switch, always func_8002FEA4(arg0, f44, 0, 0). */
-void func_80113EA0(StgRec *arg0) {
-    switch (arg0->f09) {
+ * the switch, always func_8002FEA4(r, f44, 0, 0). */
+void func_80113EA0(StgRec *r) {
+    switch (r->f09) {
     case 0:
         if (D_80098A72 == 0) {
             func_80053A08(0, 0x12);
-            arg0->f09 = arg0->f09 + 1;
+            r->f09 = r->f09 + 1;
             func_8001A008(0x16F, 0, 0);
         }
         break;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
-            arg0->f44 = 0x200;
-            arg0->f0C = -0x60;
-            arg0->f09 = arg0->f09 + 1;
+            r->f44 = 0x200;
+            r->f0C = -0x60;
+            r->f09 = r->f09 + 1;
         }
         break;
     case 2:
-        arg0->f0C = arg0->f0C - 1;
-        if (arg0->f0C == 0) {
+        r->f0C = r->f0C - 1;
+        if (r->f0C == 0) {
             func_8001F158();
-            arg0->f0C = 3;
-            arg0->f44 = 0;
-            arg0->f09 = arg0->f09 + 1;
+            r->f0C = 3;
+            r->f44 = 0;
+            r->f09 = r->f09 + 1;
         }
-        if (arg0->fA6 != 0) {
-            func_8001A050(0x112, &arg0->pos);
+        if (r->fA6 != 0) {
+            func_8001A050(0x112, &r->pos);
             if (!(rand() & 3)) {
-                func_8001A050(0x171, &arg0->pos);
+                func_8001A050(0x171, &r->pos);
             }
         }
         /* fallthrough */
     case 3:
         if (D_800C4C51 == 2) {
             func_80053A08(0, 0x14);
-            arg0->pos.x = 0x1EA;
-            arg0->pos.y = -1;
-            arg0->pos.z = -0x1371;
-            arg0->f44 = 0x140;
-            arg0->f0C = -0x22;
-            arg0->f56 = 0;
-            arg0->f1C = (u32)(s32)arg0->pos.x << 0x10;
+            r->pos.x = 0x1EA;
+            r->pos.y = -1;
+            r->pos.z = -0x1371;
+            r->f44 = 0x140;
+            r->f0C = -0x22;
+            r->f56 = 0;
+            r->f1C = (u32)(s32)r->pos.x << 0x10;
             /* store order kept for the match: f20 before f24, f09 last (cc1 interleaves the loads and the stores) */
-            arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
-            arg0->f24 = (u32)(s32)arg0->pos.z << 0x10;
-            arg0->f09++;
+            r->f20 = (u32)(s32)r->pos.y << 0x10;
+            r->f24 = (u32)(s32)r->pos.z << 0x10;
+            r->f09++;
         }
         break;
     case 4:
-        arg0->f0C = arg0->f0C - 1;
-        if (arg0->f0C == 0) {
-            arg0->f08 = 2;
-            arg0->f09 = 0;
+        r->f0C = r->f0C - 1;
+        if (r->f0C == 0) {
+            r->f08 = 2;
+            r->f09 = 0;
         }
-        if (arg0->fA6 != 0) {
+        if (r->fA6 != 0) {
             func_8001A008(0x112, 0, 0);
             if (!(rand() & 3)) {
                 func_8001A008(0x171, 0, 0);
@@ -84,7 +84,7 @@ void func_80113EA0(StgRec *arg0) {
         }
         break;
     }
-    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+    func_8002FEA4((u8 *)r, r->f44, 0, 0);
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
