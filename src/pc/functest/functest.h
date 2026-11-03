@@ -534,6 +534,7 @@ void functest_func_80033F04(void);
 void functest_func_80016798(void);
 void functest_Island_map_step(void);
 void functest_Dbg_menu_step(void);
+void functest_Mode_menu_step(void);
 void functest_Island_map_marker_draw(void);
 void functest_func_80060618(void);
 void functest_func_8005C2B8(void);

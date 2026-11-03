@@ -316,7 +316,7 @@ FUNCTEST_GEN_WRAPS = ["func_8005D7C0", "func_80050C2C", "func_8001D854", "func_8
                       "func_8003648C",
                       # st1a func_80100DFC's test (src/pc/functest/st1a_func_80100DFC.c, also st06_func_801067CC.c for func_8001EAE8): main's effect starters
                       "func_8001F580", "func_8001EAE8", "func_8001EC0C", "func_8001F070",
-                      # Dbg_menu_step's test (src/pc/functest/Dbg_menu_step.c): the sound sync and the player-record copy (func_8001FE38 runs for real)
+                      # Dbg_menu_step's and Mode_menu_step's tests (src/pc/functest/Dbg_menu_step.c, Mode_menu_step.c): the sound sync and the player-record copy (func_8001FE38 runs for real)
                       "func_8001F5E4", "func_800425FC",
                       # st12 func_80105DA0's test (src/pc/functest/st12_func_80105DA0.c, also st03 func_8010F060): the camera restore (its own hook, ft_hook_camera_end_restore)
                       "Camera_move_end_scene_restore", "func_80031D5C", "func_8003A13C", "func_80037634", "Nearobj_mask_clear", "func_80039B80",

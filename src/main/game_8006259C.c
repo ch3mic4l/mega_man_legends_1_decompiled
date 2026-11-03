@@ -370,45 +370,23 @@ s32 func_80062C6C(ChannelBlock *rec) {
     return 1;
 }
 
-/* The cursor part of the 14-row menu record (PS1-layout, at +0x10): step, selected row, previous row. */
-typedef struct {
-    s8 step;
-    u8 pad01[3];
-    u8 sel;
-    u8 pad05;
-    s16 prev;
-} ModeMenuSub;
-PS1_LAYOUT(ModeMenuSub, 8);
-
-/* The record of the 14-row menu step (PS1-layout): pad edges at +4 (repeat bits in the high half), the active byte at +0xC, the row copy at +0xD. */
-typedef struct {
-    u8 pad00[4];
-    union {
-        u16 buttons;
-        u32 word;
-    } pad;
-    u8 pad08[4];
-    s8 active;
-    s8 sel;
-    u8 pad0E[2];
-    ModeMenuSub sub;
-} ModeMenuRec;
-PS1_LAYOUT(ModeMenuRec, 0x18);
-
 extern u32 D_8008DBF4[][4]; /* extent: 14 rows; flags of row i at [i][0] (bit 0x40000: selected) */
 extern u8 D_8008DBF8[][16]; /* extent: 14 rows; format string of row i; [i][0] is the cursor mark */
 extern u32 D_80098700;      /* key-repeat counter */
 extern s8 D_800987D4[];
 
+#ifdef NON_MATCHING
 /*
  * Cursor step of a 14-row debug-text menu: state 0 marks the row held in Player_work f170, 2 takes the cursor from rec->sel, 1 moves it
  * with the pad (mask 0x10 up, 0x40 down; a held key repeats after 16 steps, counted in D_80098700) and prints the rows with func_8001FE38, 3 writes a changed
  * row to f170 and f172 (f44F set when it is not 0), then calls func_8001F5E4 and Cd_wait_idle. Returns 0. The 14-row twin of
  * func_80063058; what the menu chooses is not identified, so the name stays.
+ * FUNCTIONAL (5 lines off, score 265, see docs/hard-m7-lastasm1.md): the original loads the row's flag word before the D_800987D4
+ * store; the only matching form carries a temp across the store (device). Equivalence: src/pc/functest/Mode_menu_step.c.
  */
 s32 func_80062CF0(ModeMenuRec *rec) {
     s32 i;
-    s8 sel; /* NEEDED: an s8 (the field's type): s32 gives 35 differing lines, 872 -> 868 B */
+    s8 sel; /* the field's type; s32 gives 35 differing lines, 872 -> 868 B */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     ModeMenuSub *sub = &rec->sub;
 
@@ -418,7 +396,7 @@ s32 func_80062CF0(ModeMenuRec *rec) {
             D_8008DBF4[i][0] &= 0xFFFBFFFF;
         }
         sub->prev = pl->f170;
-        D_8008DBF4[sub->prev][0] |= 0x40000; /* NEEDED: sub->prev is reread, not cached: caching gives 34 differing lines, 872 -> 876 B */
+        D_8008DBF4[sub->prev][0] |= 0x40000; /* sub->prev is reread, not cached; caching gives 34 differing lines, 872 -> 876 B */
     case 2:
         sel = rec->sel;
         if (sel >= 14) {
@@ -437,7 +415,7 @@ s32 func_80062CF0(ModeMenuRec *rec) {
             if (buttons & 0x2000) {
                 D_8008DBF4[sub->prev][0] &= 0xFFFBFFFF;
                 D_8008DBF4[(s8)sub->sel][0] |= 0x40000;
-                sub->prev = (s8)sub->sel; /* NEEDED: the (s8) narrowing: without it 18 differing lines, 872 -> 864 B */
+                sub->prev = (s8)sub->sel; /* the (s8) narrowing; without it 18 differing lines, 872 -> 864 B */
                 D_80098700 = 0;
             } else if (buttons & 0x10) {
                 sub->sel--;
@@ -468,14 +446,13 @@ s32 func_80062CF0(ModeMenuRec *rec) {
             D_8008DBF8[(s8)sub->sel][0] = 0x3E;
         }
         for (i = 0; i < 14; i++) {
-            u32 flags = D_8008DBF4[i][0]; /* NEEDED: read before the D_800987D4 store: inline in the call, 5 differing lines */
             D_800987D4[0] = 0;
-            func_8001FE38(flags, D_8008DBF8[i]);
+            func_8001FE38(D_8008DBF4[i][0], D_8008DBF8[i]);
         }
         return 0;
     case 3: {
-        /* NEEDED: through Player_work, not D_800B5320: the scalar mode byte gives 8 differing lines (its address is not shared) */
-        s16 prev = rec->sub.prev; /* NEEDED: the field's type: s32 gives 17 differing lines, 872 -> 868 B */
+        /* through Player_work, not D_800B5320; the scalar mode byte gives 8 differing lines (its address is not shared) */
+        s16 prev = rec->sub.prev; /* the field's type; s32 gives 17 differing lines, 872 -> 868 B */
 
         if (prev != ((PL_WORK *)D_800B51B0)->f170) {
             ((PL_WORK *)D_800B51B0)->f170 = ((PL_WORK *)D_800B51B0)->f172 = prev;
@@ -491,3 +468,6 @@ s32 func_80062CF0(ModeMenuRec *rec) {
         return 0;
     }
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8006259C", func_80062CF0);
+#endif
