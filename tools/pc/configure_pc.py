@@ -368,11 +368,10 @@ FUNCTEST_GEN_WRAPS = ["func_8005D7C0", "func_80050C2C", "func_8001D854", "func_8
 FUNCTEST_HIT_WRAPS = ["MulMatrix2", "MulMatrix", "ApplyMatrix",
                       # st1a_func_8011BDD8.c: radial packet allocator.
                       "func_8002D464",
-                      # st1a_func_80125628.c: matrix transform and anchor lookup;
-                      # st1a_func_80129EC4.c: anchor lookup.
+                      # st1a_func_80129EC4.c: anchor lookup; ApplyMatrixSV's hook has no user since
+                      # st1a func_80125628 matched (kept as a pass-through).
                       "ApplyMatrixSV", "func_80036294",
-                      # func_80051F08.c: hit and rotation; st1a_func_80125628.c: rotation;
-                      # st05_func_80125880.c: rotation (RotMatrix).
+                      # func_80051F08.c: hit and rotation; st05_func_80125880.c: rotation (RotMatrix).
                       "func_800301A8", "RotMatrixYXZ", "RotMatrix",
                       # st1a_func_801226E4.c: hit and normalization, with production fallback when unset.
                       "func_80037694", "VectorNormalS", "OuterProduct0", "VectorNormal", "NormalColorCol", "TransposeMatrix", "ApplyMatrixLV"]
