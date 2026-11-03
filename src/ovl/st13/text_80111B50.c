@@ -469,7 +469,8 @@ void func_80111F88(StgRec *rec) {
  * func_8001A050(0xD5, &pos). */
 void func_80112180(StgRec *rec) {
     StgLiftSub *sub;
-    u8 state;
+    u32 state;
+    s32 y;
 
     state = rec->state;
     sub = (StgLiftSub *)((u8 *)rec + 0x4E0); /* PS1-layout */
@@ -496,7 +497,8 @@ void func_80112180(StgRec *rec) {
         if (func_8004B414((u8 *)rec) & 0xF00) {
             rec->f56 = (rec->f56 + 0x800) & 0xFFF;
         }
-        if (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0 ? rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - rec->pos.y >= 0x21) {
+        y = rec->pos.y;
+        if (y - ((StgMove *)rec)->pos2.y >= 0 ? y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - y >= 0x21) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             rec->f56 = (rec->f56 + 0x800) & 0xFFF;
@@ -702,6 +704,7 @@ void func_80112850(StgRec *rec) {
         }
         return;
     case 2:
+        /* matching form: `rec->f46` read twice (cached in a local: 73 differing lines, 516 -> 524 B) */
         func_8002FEA4((u8 *)rec, 0, rec->f46, 0);
         oldY = rec->pos.y;
         rec->pos.y = rec->f180[0].vy - (rec->f46 >> 4);
@@ -950,7 +953,7 @@ void func_80112D7C(StgRec *rec) {
 void func_80112F78(StgRec *rec) {
     StgLiftSub *sub;
     PL_WORK *pl;
-    u8 state;
+    u32 state;
 
     state = rec->state;
     sub = (StgLiftSub *)((u8 *)rec + 0x4E0); /* PS1-layout */
@@ -986,8 +989,9 @@ void func_80112F78(StgRec *rec) {
 void func_8011305C(StgRec *rec) {
     StgLiftSub *sub;
     PL_WORK *pl;
+    /* matching form: u16 `ground` (as u32 or s32: 1 differing line, same size) */
     u16 ground;
-    u8 state;
+    s32 state;
 
     state = rec->state;
     sub = (StgLiftSub *)((u8 *)rec + 0x4E0); /* PS1-layout */
@@ -1298,6 +1302,7 @@ extern u8 D_80118D4C;
  * and clears pl->f171 and pl->f170. */
 void func_801138C0(StgHdlRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    /* matching form: u8 `temp_v0` (as u32 or s32: 1 differing line, same size); u8 `temp_a0` (as u32 or s32: 1 differing line, same size) */
     u8 temp_v0;
     u8 temp_a0;
 
