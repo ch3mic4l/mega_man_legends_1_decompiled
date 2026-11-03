@@ -162,60 +162,60 @@ s32 func_8010CDD8(StgRec *);
  * the turn is 0 and func_8003A13C() is 0, plays func_80053A08(0, 0x2A), func_800322A8(record, 8, 0), clears f09 and goes to
  * the next mode. 3: once mask 0x08000000 of D_80098A58 is clear, Camera_move_end_scene_restore() and next mode. 4: when
  * func_8003A13C() is 0 clears mask 0x40 of the player's byte +0xBD, ORs 2 into its f00 and returns to mode 1. */
-void func_8010CAD8(StgRec *arg0, s32 arg1) {
+void func_8010CAD8(StgRec *r, s32 arg1) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
 
-    switch (arg0->f08) {
+    switch (r->f08) {
     case 0:
-        func_8010C5C4(arg0);
-        arg0->f08 = arg0->f08 + 1;
+        func_8010C5C4(r);
+        r->f08 = r->f08 + 1;
         break;
     case 1:
-        if (func_8010CDD8(arg0) != 0) {
-            arg0->f08 = arg0->f08 + 1;
+        if (func_8010CDD8(r) != 0) {
+            r->f08 = r->f08 + 1;
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f64);
-        arg0->f56 = (arg0->f56 + turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
+        r->f56 = (r->f56 + turn) & 0xFFF;
         if (((u32)turn << 0x10) == 0) {
             if (func_8003A13C() == 0) {
                 func_80053A08(0, 0x2A);
-                func_800322A8((u8 *)arg0, 8, 0);
-                arg0->f09 = 0;
-                arg0->f08 = arg0->f08 + 1;
+                func_800322A8((u8 *)r, 8, 0);
+                r->f09 = 0;
+                r->f08 = r->f08 + 1;
             }
         }
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
             Camera_move_end_scene_restore();
-            arg0->f08 = arg0->f08 + 1;
+            r->f08 = r->f08 + 1;
         }
         break;
     case 4:
         if (func_8003A13C() == 0) {
             pl->fBD = pl->fBD & 0xBF;
             pl->f00 |= 2;
-            arg0->f08 = 1;
+            r->f08 = 1;
         }
         break;
     }
-    func_80051B68((u8 *)arg0, 1, -1, 0U);
+    func_80051B68((u8 *)r, 1, -1, 0U);
 }
 
 /* Sets the sub-record at +0x348 (StgSubTail): f18 = 0, the halfword at +0x1A = a turn value and the halfword at +0x1C = 0.
  * The turn value is ((rand() * halfword at scratchpad 0x2) & 0xF) - 8, times 4, when arg1 is 0; otherwise 0x10 if mask 0x1000 of
  * arg1 is set, and negated if mask 0x2000 is set; with neither mask it keeps the halfword at +0x362. */
-void func_8010CC40(StgRec *arg0, s32 arg1) {
+void func_8010CC40(StgRec *r, s32 arg1) {
     s32 temp_a1;
     s32 temp_v0;
     u16 var_v1;
     StgSubTail *temp_s0;
 
-    var_v1 = (u16)arg0->f362;
-    temp_s0 = (StgSubTail *)((u8 *)arg0 + 0x348); /* PS1-layout: the sub-record at +0x348, viewed as StgSubTail */
+    var_v1 = (u16)r->f362;
+    temp_s0 = (StgSubTail *)((u8 *)r + 0x348); /* PS1-layout: the sub-record at +0x348, viewed as StgSubTail */
     if (arg1 == 0) {
         var_v1 = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
     } else {
@@ -262,22 +262,22 @@ void func_8010CCC8(StgRec *r) {
 }
 
 /* Writes the byte at +0x107 of the record: 0 when arg1 is non-zero, else -1. */
-void func_8010CD90(StgRec *arg0, u8 arg1) {
+void func_8010CD90(StgRec *r, u8 arg1) {
     if (arg1) {
-        *((s8 *)arg0 + 0x107) = 0; /* PS1-layout: a flag byte in pad101, 0 or -1 */
+        *((s8 *)r + 0x107) = 0; /* PS1-layout: a flag byte in pad101, 0 or -1 */
     } else {
-        *((s8 *)arg0 + 0x107) = -1; /* PS1-layout */
+        *((s8 *)r + 0x107) = -1; /* PS1-layout */
     }
 }
 
 /* Writes the bytes at +0xFF and +0x103 of the record: both 0 when arg1 is non-zero, else both -1. */
-void func_8010CDB0(StgRec *arg0, u8 arg1) {
+void func_8010CDB0(StgRec *r, u8 arg1) {
     if (arg1) {
-        *((s8 *)arg0 + 0xFF) = 0; /* PS1-layout: flag bytes in padFD and pad101, 0 or -1 */
-        *((s8 *)arg0 + 0x103) = 0; /* PS1-layout */
+        *((s8 *)r + 0xFF) = 0; /* PS1-layout: flag bytes in padFD and pad101, 0 or -1 */
+        *((s8 *)r + 0x103) = 0; /* PS1-layout */
     } else {
-        *((s8 *)arg0 + 0xFF) = -1; /* PS1-layout */
-        *((s8 *)arg0 + 0x103) = -1; /* PS1-layout */
+        *((s8 *)r + 0xFF) = -1; /* PS1-layout */
+        *((s8 *)r + 0x103) = -1; /* PS1-layout */
     }
 }
 
@@ -307,29 +307,29 @@ s32 func_8010CDD8(StgRec *r) {
 
 /* When arg1 is non-zero, increments f0C (+0x0C); once it reaches 0x3D, clears it, sets the mode f08 (+0x08) = 8 and
  * f66 (+0x66) = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF. */
-void func_8010CF08(StgRec *arg0, s32 arg1) {
+void func_8010CF08(StgRec *rec, s32 arg1) {
     s32 r;
 
     if (arg1 != 0) {
-        arg0->f0C++;
-        if ((s8)arg0->f0C >= 0x3D) {
-            arg0->f0C = 0;
+        rec->f0C++;
+        if ((s8)rec->f0C >= 0x3D) {
+            rec->f0C = 0;
             r = (rand() & 0x3F) + 0x7D0;
-            arg0->f08 = 8;
-            arg0->f66 = (arg0->f56 + r) & 0xFFF;
+            rec->f08 = 8;
+            rec->f66 = (rec->f56 + r) & 0xFFF;
         }
     }
 }
 
 /* func_8002FEA4(record, f44, f46, 0). When func_80048DAC(&pos) is non-zero calls func_80031824(record) and returns 1;
  * otherwise stores func_8004B414(record) in *arg1 and returns 0. */
-s32 func_8010CF7C(StgRec *arg0, u32 *arg1) {
-    func_8002FEA4((u8 *)arg0, (s32) arg0->f44, (s32) arg0->f46, 0);
-    if (func_80048DAC(&arg0->pos) != 0) {
-        func_80031824((u8 *)arg0);
+s32 func_8010CF7C(StgRec *r, u32 *arg1) {
+    func_8002FEA4((u8 *)r, (s32) r->f44, (s32) r->f46, 0);
+    if (func_80048DAC(&r->pos) != 0) {
+        func_80031824((u8 *)r);
         return 1;
     }
-    *arg1 = func_8004B414((u8 *) arg0);
+    *arg1 = func_8004B414((u8 *) r);
     return 0;
 }
 
