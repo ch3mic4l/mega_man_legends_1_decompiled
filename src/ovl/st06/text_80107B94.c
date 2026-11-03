@@ -2055,17 +2055,17 @@ s32 func_8010BC20(u8 arg0) {
 
 /* When (u8)arg1 is not 1: returns 0x40 when f02 is 0x2A, 0x140 when f02 is 5, else 0x180. When it
  * is 1, returns the byte D_80124E7C[f02]. */
-s16 func_8010BC60(StgRec *arg0, s32 arg1) {
+s16 func_8010BC60(StgRec *r, s32 arg1) {
     if ((u8)arg1 != 1) {
-        if (arg0->f02 == 0x2A) {
+        if (r->f02 == 0x2A) {
             return 0x40;
         }
-        if (arg0->f02 == 5) {
+        if (r->f02 == 5) {
             return 0x140;
         }
         return 0x180;
     }
-    return D_80124E7C[arg0->f02];
+    return D_80124E7C[r->f02];
 }
 
 /* Whether the player is within a box in front of the object: the centre is the object's x and z (+0x14, +0x18) displaced by about `ahead` position units along its heading f56
