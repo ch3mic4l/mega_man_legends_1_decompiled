@@ -842,37 +842,40 @@ typedef struct {
     u8 timer, cooldown;
 } StgBurstTail;
 PS1_LAYOUT(StgBurstTail, 0x54);
-/* Advance the attack state, launching a projectile and effect when ready. */
-void func_80106FAC(StgRec *r) {
-    StgBurstTail *sub = (StgBurstTail *)((u8 *)r + 0x2E8); /* PS1-layout */
+/* Burst attack step (the caller's state 3). When fAD lags fAC and the +0x53 cooldown is 0, it passes fAC to func_80032304 and
+ * fires: a pool object (kind 3) from the part at f180[1] with sound 0xDD, sent along heading f56 + turn, the player work's fC4 set
+ * 0x2000 further on, and an effect (kind 3) on the shot. Otherwise, while the cooldown runs or once fA7 is -1, losing bit 2 of
+ * func_80030628 restores the saved mode and state (cooldown 0x1E); keeping it with timer 0 re-arms the shot (fAC 1, fAD 0). */
+void func_80106FAC(StgRec *actor) {
+    StgBurstTail *sub = (StgBurstTail *)((u8 *)actor + 0x2E8); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *shot;
     StgFx *fx;
 
     sub->mode = 0;
-    if (r->fAD != (u8)r->fAC) {
+    if (actor->fAD != (u8)actor->fAC) {
         if (sub->cooldown == 0) {
-            func_80032304((u8 *)r, (u8)r->fAC, 0);
-            r->fAD = r->fAC;
+            func_80032304((u8 *)actor, (u8)actor->fAC, 0);
+            actor->fAD = actor->fAC;
             shot = (StgRec *)func_80031518();
             if (shot != NULL) {
-                func_8001A050(0xDD, &r->pos);
+                func_8001A050(0xDD, &actor->pos);
                 shot->f00 = 3;
                 shot->f02 = 1;
                 shot->f04 = 0;
                 shot->f0F = 3;
-                shot->pos.x = r->f180[1].vx;
-                shot->pos.y = r->f180[1].vy - 0x41;
-                shot->pos.z = r->f180[1].vz;
+                shot->pos.x = actor->f180[1].vx;
+                shot->pos.y = actor->f180[1].vy - 0x41;
+                shot->pos.z = actor->f180[1].vz;
                 shot->f1C = (u32)(s32)shot->pos.x << 16;
                 shot->f20 = (u32)(s32)shot->pos.y << 16;
                 shot->f24 = (u32)(s32)shot->pos.z << 16;
-                func_8002FFC4((s16 *)&shot->pos, (s32 *)&((StgMove *)shot)->fix, (r->f56 + sub->turn) & 0xFFF, 0xC00, 0, 0); /* NEEDED: shot->pos is reread below; cached in a local it is 39 differing lines (formlint) */
+                func_8002FFC4((s16 *)&shot->pos, (s32 *)&((StgMove *)shot)->fix, (actor->f56 + sub->turn) & 0xFFF, 0xC00, 0, 0); /* NEEDED: shot->pos is reread below; cached in a local it is 39 differing lines (formlint) */
                 pl->fC4 = shot->pos;
-                ((s32 *)((u8 *)r + 0x318))[0] = (u32)(s32)pl->fC4.x << 16; /* PS1-layout: three fixed-point words */
-                ((s32 *)((u8 *)r + 0x318))[1] = (u32)(s32)pl->fC4.y << 16; /* PS1-layout */
-                ((s32 *)((u8 *)r + 0x318))[2] = (u32)(s32)pl->fC4.z << 16; /* PS1-layout */
-                func_8002FFC4((s16 *)&pl->fC4, (s32 *)((u8 *)r + 0x318) /* PS1-layout */, (r->f56 + sub->turn) & 0xFFF, 0x2000, 0, 0);
+                ((s32 *)((u8 *)actor + 0x318))[0] = (u32)(s32)pl->fC4.x << 16; /* PS1-layout: three fixed-point words */
+                ((s32 *)((u8 *)actor + 0x318))[1] = (u32)(s32)pl->fC4.y << 16; /* PS1-layout */
+                ((s32 *)((u8 *)actor + 0x318))[2] = (u32)(s32)pl->fC4.z << 16; /* PS1-layout */
+                func_8002FFC4((s16 *)&pl->fC4, (s32 *)((u8 *)actor + 0x318) /* PS1-layout */, (actor->f56 + sub->turn) & 0xFFF, 0x2000, 0, 0);
                 pl->fC4.y += 0x50;
                 func_80030EE8((u8 *)shot, &pl->fC4, 0x30);
                 fx = (StgFx *)func_80031618();
@@ -888,27 +891,27 @@ void func_80106FAC(StgRec *r) {
             }
         } else {
             sub->cooldown--;
-            if (!(func_80030628((u8 *)r, (u8 *)pl, (SVECTOR *)((u8 *)r + 0x310) /* PS1-layout */, (VECTOR *)((u8 *)r + 0x318) /* PS1-layout */, r->f56 + sub->turn) & 2)) {
-                r->fAC = 0;
-                func_80032304((u8 *)r, 0, 0);
+            if (!(func_80030628((u8 *)actor, (u8 *)pl, (SVECTOR *)((u8 *)actor + 0x310) /* PS1-layout */, (VECTOR *)((u8 *)actor + 0x318) /* PS1-layout */, actor->f56 + sub->turn) & 2)) {
+                actor->fAC = 0;
+                func_80032304((u8 *)actor, 0, 0);
                 sub->cooldown = 0x1E;
-                r->fAD = r->fAC;
-                r->f09 = sub->resume_mode;
-                r->state = sub->resume_state;
+                actor->fAD = actor->fAC;
+                actor->f09 = sub->resume_mode;
+                actor->state = sub->resume_state;
             }
         }
-    } else if (r->fA7 == -1) {
-        if ((func_80030628((u8 *)r, (u8 *)pl, (SVECTOR *)((u8 *)r + 0x310) /* PS1-layout */, (VECTOR *)((u8 *)r + 0x318) /* PS1-layout */, r->f56 + sub->turn) & 2) && sub->timer == 0) {
-            r->fAC = 1;
-            r->fAD = 0;
+    } else if (actor->fA7 == -1) {
+        if ((func_80030628((u8 *)actor, (u8 *)pl, (SVECTOR *)((u8 *)actor + 0x310) /* PS1-layout */, (VECTOR *)((u8 *)actor + 0x318) /* PS1-layout */, actor->f56 + sub->turn) & 2) && sub->timer == 0) {
+            actor->fAC = 1;
+            actor->fAD = 0;
             sub->flags |= 4;
             sub->timer--;
         } else {
-            r->fAC = 0;
-            func_80032304((u8 *)r, 0, 0);
-            r->fAD = r->fAC;
-            r->f09 = sub->resume_mode;
-            r->state = sub->resume_state;
+            actor->fAC = 0;
+            func_80032304((u8 *)actor, 0, 0);
+            actor->fAD = actor->fAC;
+            actor->f09 = sub->resume_mode;
+            actor->state = sub->resume_state;
             sub->cooldown = 0x1E;
         }
     }
