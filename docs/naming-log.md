@@ -7,3 +7,6 @@
   (identical asm), header comment shortened to four lines; locals already readable (`rot`, `vec`, `mtx`). `docs/naming.md` row
   added under st05's. Old-name mentions in the dated hard logs (`hard-m7-devsweep2.md`, `hard-m7-farmhits25.md`,
   `hard-m7-sweep98.md`) kept as history.
+- `st17:func_801105F8`, `st19:func_80109A38` (MATCHING, the 224 B textured-quad family): four-line header comments; locals
+  `packet`, `count`, `u`, `v`, the record view `obj`; types `St17/St19TexUV` (fields `u`, `v`) and `St17/St19QuadRec` (`quad[4]`,
+  fields `xy0`, `xy1`). Function names kept: word 6 = 0x14 does not fit a plain textured-quad vertex. st17 row added under st19's.
