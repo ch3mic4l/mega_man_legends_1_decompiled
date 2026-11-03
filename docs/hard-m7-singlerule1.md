@@ -43,6 +43,14 @@ FUNCTIONAL body with a device would still need the device removed before promoti
 
 ## Retry results
 
+- st1a `func_801022DC`: **MATCHING**, 7 lines (395), 344 B to MATCH, 348 B.
+  After the RNG draw, a named global-table pointer is initialized once, followed
+  by the row pointer. The original holds the table address in a0 from that point;
+  no call intervenes before its sole use. `u8 *const` gives 6 (130), 348 B, with
+  the comparison commented as required. The table remains one real flat byte
+  array; column 7 is not an inner-array overrun. Required farm run zzwm0zw7/j545
+  is still being collected; the retained MATCH is a hand candidate.
+
 - st17 `St17_apply_first_hit` (was `func_8010A7E4`): **MATCHING**, 2 lines (60) to MATCH, 160 B. A named
   `u32 hit_mask` is initialized once, at its declaration inside the entry test,
   ahead of the loop; the original keeps the mask in a0 there. It is never

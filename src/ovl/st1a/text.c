@@ -1169,10 +1169,15 @@ void func_80102290(StgRec *rec) {
     }
 }
 
-#ifdef NON_MATCHING
 /* Picks a byte of the table D_8012F710 (rows of 7 columns, a random column 0..7) and, when it is not 0, draws a 0x140 by 0xF0 tile (code 0x62, grey level = the byte's low 7 bits)
  * and a draw-mode packet (mode = ((byte >> 7) + 1) << 5 | 0xF) from the scratchpad primitive pointer; both go into the ordering table of D_80098934[0]. */
 void func_801022DC(s32 unused, s32 row_index) {
+    u32 column = rand();
+    /* Original a0 holds the table address after rand, with no intervening call
+     * before its use. Set once here; u8 *const stays 6 lines (130), 348 B,
+     * while this named non-const pointer MATCHES at 348 B. */
+    u8 *shade_table = D_8012F710;
+    u8 *shade_row = shade_table + row_index * 7;
     TILE *tile;
     DR_MODE *dm; /* PS1-layout: the tile's slot is 0x28 bytes, the packet follows it */
     u32 *prim_ptr;
@@ -1181,7 +1186,7 @@ void func_801022DC(s32 unused, s32 row_index) {
     u32 mode;
     u8 grey;
 
-    shade_mode = D_8012F710[row_index * 7 + (rand() & 7)];
+    shade_mode = shade_row[column & 7];
     if (shade_mode != 0) {
         prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
         grey = shade_mode & 0x7F;
@@ -1206,9 +1211,6 @@ void func_801022DC(s32 unused, s32 row_index) {
         addPrim(ot, dm);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801022DC);
-#endif
 
 /* Zeroes D_80139702, D_80139701 and D_80139700 and sets D_80139708 = D_8012F74C[sequence_index]. */
 void func_80102438(s32 sequence_index) {
