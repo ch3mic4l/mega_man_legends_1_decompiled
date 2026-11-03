@@ -9,5 +9,8 @@ section records the names one task or review round gave, kept or proposed. New s
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `0x80101DF8` | same (st15) | func | kept: initialises a stage record (f158/f15C constants, `func_800322A8(rec, 0, 0)`, the six f180 entries' brightness 0x4210 with bit 15 on entry 3, f0E/f0F cleared, f08 stepped); what the record is in st15 is not identified, so no name |
+| `0x80100AE8` | same (st18) | func | kept: the init handler of an st18 stage record (scratch cleared, f158/f15C constants, the two schedule cursors `D_801078C4`/`D_801078C8` set to their tables, 24 brightness halfwords 0x4210, f08 stepped); what the record controls is not identified, so no name |
 
 Locals: `rec` (the `StgRec`), `i` (the f180 entry, counting down), `bright` (the fill brightness 0x4210, the 11-01 named-constant local). The old `St15InitControl` view is gone; the function now uses the `StgRec` fields.
+
+`func_80100AE8` locals: `r` (the `StgRec`), `i` (the entry, counting down), `bright` (the 11-01 named-constant local). The cursors `D_801078C4`/`D_801078C8` keep their names: what their tables schedule is not identified.
