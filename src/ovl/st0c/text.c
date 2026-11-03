@@ -659,8 +659,8 @@ void func_801014BC(u8 *arg0) {
     PL_WORK *pl = (PL_WORK *)arg0;
 
     PS1_FN(StgFn, D_8010CE3C[*(s8 *)&pl->f0C])((StgRec *)pl);
-    func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos);
-    func_80030150((s32 *)&pl->fix, (s16 *)&pl->pos);
+    func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
+    func_80030150(((StgMotionArr *)pl)->fix.values, ((StgMotionArr *)pl)->pos.values);
 }
 
 
