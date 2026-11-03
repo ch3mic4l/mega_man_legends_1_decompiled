@@ -650,7 +650,7 @@ void Stg_init_bobbing_object(StgRec *rec) {
     rec->f1C = (u32)D_8011BF60[rec->f03].x << 16;
     rec->f20 = (u32)D_8011BF60[rec->f03].y << 16;
     rec->f24 = (u32)D_8011BF60[rec->f03].z << 16;
-    func_80030150((s32 *)((u8 *)rec + 0x1C), (s16 *)&rec->pos); /* PS1-layout: three words from 0x1C */
+    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
     rec->f44 = D_8011BF60[rec->f03].f44;
     rec->f46 = 0;
     rec->f48 = 0;
