@@ -302,241 +302,241 @@ void func_8010FA0C(StgRec *, StgTimerRec *, s32);
 void func_8010FBD0(StgRec *, StgTimerRec *);
 
 /* Scripted step, state in f08, driven by the owner record arg1 (its f9 and f10, a step and a count) and the timer record arg2. 0: mask 2 set in f00; func_8002F9C4 (record, NULL); f158 = 0x01400140, the word at +0x15C = 0x140, f15E = 0x4210; fAC = 1, f78 = 0, fAD = 0xFF; func_8010FA0C (record, arg2, 0); f09, state and f0B = 0; advance. 1: fAD = 0xFF; at arg1 f9 = 2, f10 = 10 / 40 selects func_8010FA0C row 1 / 2 and f10 = 45 advances. 2: while fA7 is not -1 and fA4 >= 0x25 func_8002FEA4 (record, 0x48, 0, 0); at f9 = 3, f10 = 1: row 4, advance. 3: fAC = 2. 4: func_8002FEA4 (record, 0x40, 0, 0); at fA7 = -1 advance. 5: fAC = 7. 6: at f9 = 4: f10 = 0x3C row 3, 0x82 row 4, 0x8C advance. 7: fAC = 3, row 5. 8: at f9 = 4, f10 = 0x96 row 6; at f9 = 5, f10 = 1 row 8 and advance. 9: fAC = 4, fAD = 0xFF; at f9 = 5, f10 = 0x6E advance. 10: f10 = 0x78 row 7; func_8002FEA4 (record, 0xA0, 0, 0); at fA7 = -1 row 8 and advance. 11: fAC = 8. 12: at f9 = 6, f10 = 1: fAC = 5, row 0xA, advance. 13: fAD = 0xFF; f10 = 0xC8, 0x104, 0x6E, 0xA row 9; 0x15E row 9 and advance; 0x136, 0x64, 0xF0, 0xAA row 0xA. 14: at f9 = 6, f10 = 0x168 row 0xA; at f9 = 7, f10 = 0xA advance. 15: fAC = 6. 16: when fA4 >= 0x12: f56 += 0x14 and func_8002FEA4 (record, -0xA0, 0, 0). */
-void func_8010F1F0(StgRec *arg0, StgOwnerRec *arg1, StgTimerRec *arg2) {
-    switch (arg0->f08) {
+void func_8010F1F0(StgRec *r, StgOwnerRec *arg1, StgTimerRec *arg2) {
+    switch (r->f08) {
     case 0:
-        arg0->f00 |= 2;
-        func_8002F9C4((u8 *)arg0, NULL);
-        arg0->f158 = 0x01400140;
+        r->f00 |= 2;
+        func_8002F9C4((u8 *)r, NULL);
+        r->f158 = 0x01400140;
         /* The word store and the halfword store over its upper half are kept as the original has them. */
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x140; /* PS1-layout */
-        arg0->f15E = 0x4210;
-        arg0->fAC = 1;
-        arg0->f78 = 0;
-        arg0->fAD = 0xFF;
-        func_8010FA0C(arg0, arg2, 0);
-        arg0->f09 = 0;
-        arg0->state = 0;
-        arg0->f0B = 0;
-        arg0->f08++;
+        *(u32 *)((u8 *)r + 0x15C) = 0x140; /* PS1-layout */
+        r->f15E = 0x4210;
+        r->fAC = 1;
+        r->f78 = 0;
+        r->fAD = 0xFF;
+        func_8010FA0C(r, arg2, 0);
+        r->f09 = 0;
+        r->state = 0;
+        r->f0B = 0;
+        r->f08++;
         break;
     case 1:
-        arg0->fAD = 0xFF;
+        r->fAD = 0xFF;
         if (arg1->f9 == 2) {
             switch (arg1->f10) {
             case 10:
-                func_8010FA0C(arg0, arg2, 1);
+                func_8010FA0C(r, arg2, 1);
                 break;
             case 40:
-                func_8010FA0C(arg0, arg2, 2);
+                func_8010FA0C(r, arg2, 2);
                 break;
             case 45:
-                arg0->f08++;
+                r->f08++;
                 break;
             }
         }
         break;
     case 2:
-        if (arg0->fA7 != -1 && arg0->fA4 >= 0x25) {
-            func_8002FEA4((u8 *)arg0, 0x48, 0, 0);
+        if (r->fA7 != -1 && r->fA4 >= 0x25) {
+            func_8002FEA4((u8 *)r, 0x48, 0, 0);
         }
         if (arg1->f9 == 3 && arg1->f10 == 1) {
-            func_8010FA0C(arg0, arg2, 4);
-            arg0->f08++;
+            func_8010FA0C(r, arg2, 4);
+            r->f08++;
         }
         break;
     case 3:
-        arg0->fAC = 2;
-        arg0->f08++;
+        r->fAC = 2;
+        r->f08++;
         break;
     case 4:
-        func_8002FEA4((u8 *)arg0, 0x40, 0, 0);
-        if (arg0->fA7 == -1) {
-            arg0->f08++;
+        func_8002FEA4((u8 *)r, 0x40, 0, 0);
+        if (r->fA7 == -1) {
+            r->f08++;
         }
         break;
     case 5:
-        arg0->fAC = 7;
-        arg0->f08++;
+        r->fAC = 7;
+        r->f08++;
         break;
     case 6:
         if (arg1->f9 == 4) {
             switch (arg1->f10) {
             case 0x3C:
-                func_8010FA0C(arg0, arg2, 3);
+                func_8010FA0C(r, arg2, 3);
                 break;
             case 0x82:
-                func_8010FA0C(arg0, arg2, 4);
+                func_8010FA0C(r, arg2, 4);
                 break;
             case 0x8C:
-                arg0->f08++;
+                r->f08++;
                 break;
             }
         }
         break;
     case 7:
-        arg0->fAC = 3;
-        func_8010FA0C(arg0, arg2, 5);
-        arg0->f08++;
+        r->fAC = 3;
+        func_8010FA0C(r, arg2, 5);
+        r->f08++;
         break;
     case 8:
         if (arg1->f9 == 4 && arg1->f10 == 0x96) {
-            func_8010FA0C(arg0, arg2, 6);
+            func_8010FA0C(r, arg2, 6);
             break;
         }
         if (arg1->f9 == 5 && arg1->f10 == 1) {
-            func_8010FA0C(arg0, arg2, 8);
-            arg0->f08++;
+            func_8010FA0C(r, arg2, 8);
+            r->f08++;
         }
         break;
     case 9:
-        arg0->fAC = 4;
-        arg0->fAD = 0xFF;
+        r->fAC = 4;
+        r->fAD = 0xFF;
         if (arg1->f9 == 5 && arg1->f10 == 0x6E) {
-            arg0->f08++;
+            r->f08++;
         }
         break;
     case 10:
         if (arg1->f10 == 0x78) {
-            func_8010FA0C(arg0, arg2, 7);
+            func_8010FA0C(r, arg2, 7);
         }
-        func_8002FEA4((u8 *)arg0, 0xA0, 0, 0);
-        if (arg0->fA7 == -1) {
-            func_8010FA0C(arg0, arg2, 8);
-            arg0->f08++;
+        func_8002FEA4((u8 *)r, 0xA0, 0, 0);
+        if (r->fA7 == -1) {
+            func_8010FA0C(r, arg2, 8);
+            r->f08++;
         }
         break;
     case 11:
-        arg0->fAC = 8;
-        arg0->f08++;
+        r->fAC = 8;
+        r->f08++;
         break;
     case 12:
         if (arg1->f9 == 6 && arg1->f10 == 1) {
-            arg0->fAC = 5;
-            func_8010FA0C(arg0, arg2, 0xA);
-            arg0->f08++;
+            r->fAC = 5;
+            func_8010FA0C(r, arg2, 0xA);
+            r->f08++;
         }
         break;
     case 13:
-        arg0->fAD = 0xFF;
+        r->fAD = 0xFF;
         switch (arg1->f10) {
         case 0xC8:
         case 0x104:
         case 0x6E:
         case 0xA:
-            func_8010FA0C(arg0, arg2, 9);
+            func_8010FA0C(r, arg2, 9);
             break;
         case 0x15E:
-            func_8010FA0C(arg0, arg2, 9);
-            arg0->f08++;
+            func_8010FA0C(r, arg2, 9);
+            r->f08++;
             break;
         case 0x136:
         case 0x64:
         case 0xF0:
         case 0xAA:
-            func_8010FA0C(arg0, arg2, 0xA);
+            func_8010FA0C(r, arg2, 0xA);
             break;
         }
         break;
     case 14:
         if (arg1->f9 == 6 && arg1->f10 == 0x168) {
-            func_8010FA0C(arg0, arg2, 0xA);
+            func_8010FA0C(r, arg2, 0xA);
             break;
         }
         if (arg1->f9 == 7 && arg1->f10 == 0xA) {
-            arg0->f08++;
+            r->f08++;
         }
         break;
     case 15:
-        arg0->fAC = 6;
-        arg0->f08++;
+        r->fAC = 6;
+        r->f08++;
         break;
     case 16:
-        if (arg0->fA4 >= 0x12) {
-            arg0->f56 = arg0->f56 + 0x14;
-            func_8002FEA4((u8 *)arg0, -0xA0, 0, 0);
+        if (r->fA4 >= 0x12) {
+            r->f56 = r->f56 + 0x14;
+            func_8002FEA4((u8 *)r, -0xA0, 0, 0);
         }
         break;
     }
 }
 
 /* Scripted step, state in f08, driven by the owner record arg1 and the timer record arg2. 0: mask 2 set in f00; func_8002F9C4 (record, NULL); f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210; fAC = 0x10, f78 = 0, fAD = 0xFF; func_8010FA0C (record, arg2, 1); func_8010FBD0 (record, arg2); f09, state and f0B = 0; advance. 1: at arg1 f9 = 0: f10 = 0x2D or 0x5F row 0, 0x41 or 0xEB row 1; at f9 = 1 and f7 = 1: row 0, arg2 f0 = 0, advance. 2: fAC = 0x11, advance into 3. 3: when arg1 f7 = 2 advance. 4: arg2 f0 = 0, fAC = 0x12, advance. 5: when arg2 f0 >= 0x1F arg1 f7 = 3; f0 counts up; at fA7 = -1 advance; when fA4 >= 0x10 func_8002FEA4 (record, -0x37, 0, 0). 6: fAC = 0x13, row 2, advance. 7: func_80031824 on the record at arg2 f14, advance. 8: nothing. After the switch, while f08 (as updated) is below 6: func_8002C8CC (record, 0x40, 0x200, 0). */
-void func_8010F774(StgRec *arg0, StgOwnerRec *arg1, StgTimerRec *arg2) {
-    switch (arg0->f08) {
+void func_8010F774(StgRec *r, StgOwnerRec *arg1, StgTimerRec *arg2) {
+    switch (r->f08) {
     case 0:
-        arg0->f00 |= 2;
-        func_8002F9C4((u8 *)arg0, NULL);
-        arg0->f158 = 0x02000200;
+        r->f00 |= 2;
+        func_8002F9C4((u8 *)r, NULL);
+        r->f158 = 0x02000200;
         /* The word store and the halfword store over its upper half are kept as the original has them: one store of the final word 0x42100200 changes 36 listing lines and the size. */
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
-        arg0->f15E = 0x4210;
-        arg0->fAC = 0x10;
-        arg0->f78 = 0;
-        arg0->fAD = 0xFF;
-        func_8010FA0C(arg0, arg2, 1);
-        func_8010FBD0(arg0, arg2);
-        arg0->f09 = 0;
-        arg0->state = 0;
-        arg0->f0B = 0;
-        arg0->f08++;
+        *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout */
+        r->f15E = 0x4210;
+        r->fAC = 0x10;
+        r->f78 = 0;
+        r->fAD = 0xFF;
+        func_8010FA0C(r, arg2, 1);
+        func_8010FBD0(r, arg2);
+        r->f09 = 0;
+        r->state = 0;
+        r->f0B = 0;
+        r->f08++;
         break;
     case 1:
         if (arg1->f9 == 0) {
             switch (arg1->f10) {
             case 0x2D:
             case 0x5F:
-                func_8010FA0C(arg0, arg2, 0);
+                func_8010FA0C(r, arg2, 0);
                 break;
             case 0x41:
             case 0xEB:
-                func_8010FA0C(arg0, arg2, 1);
+                func_8010FA0C(r, arg2, 1);
                 break;
             }
         } else if (arg1->f9 == 1 && arg1->f7 == 1) {
-            func_8010FA0C(arg0, arg2, 0);
+            func_8010FA0C(r, arg2, 0);
             arg2->f0 = 0;
-            arg0->f08++;
+            r->f08++;
         }
         break;
     case 2:
-        arg0->fAC = 0x11;
-        arg0->f08++;
+        r->fAC = 0x11;
+        r->f08++;
     case 3: /* case 2 falls through */
         if (arg1->f7 == 2) {
-            arg0->f08++;
+            r->f08++;
         }
         break;
     case 4:
         arg2->f0 = 0;
-        arg0->fAC = 0x12;
-        arg0->f08++;
+        r->fAC = 0x12;
+        r->f08++;
         break;
     case 5:
         if (arg2->f0 >= 0x1F) {
             arg1->f7 = 3;
         }
         arg2->f0 = arg2->f0 + 1;
-        if (arg0->fA7 == -1) {
-            arg0->f08++;
+        if (r->fA7 == -1) {
+            r->f08++;
         }
-        if (arg0->fA4 >= 0x10) {
-            func_8002FEA4((u8 *)arg0, -0x37, 0, 0);
+        if (r->fA4 >= 0x10) {
+            func_8002FEA4((u8 *)r, -0x37, 0, 0);
         }
         break;
     case 6:
-        arg0->fAC = 0x13;
-        func_8010FA0C(arg0, arg2, 2);
-        arg0->f08++;
+        r->fAC = 0x13;
+        func_8010FA0C(r, arg2, 2);
+        r->f08++;
         break;
     case 7:
         func_80031824(PS1_P(u8, arg2->f14));
-        arg0->f08++;
+        r->f08++;
         break;
     case 8:
         break;
     }
-    if (arg0->f08 < 6) {
-        func_8002C8CC((u8 *)arg0, 0x40, 0x200, 0);
+    if (r->f08 < 6) {
+        func_8002C8CC((u8 *)r, 0x40, 0x200, 0);
     }
 }
 
@@ -546,14 +546,14 @@ extern u32 D_8011638C[3];
 extern u32 D_80116398[3];
 
 /* Resets the timer record arg1 (fE, fC, f11, fF = 0; f10 = fD = -1) and loads f4 and f8 from the row arg2 of D_80116334 and D_80116360 when f03 is 0, else of D_8011638C and D_80116398. */
-void func_8010FA0C(StgRec *arg0, StgTimerRec *arg1, s32 arg2) {
+void func_8010FA0C(StgRec *r, StgTimerRec *arg1, s32 arg2) {
     arg1->fE = 0; /* matching: the byte stores in the order fE, fC, f11, fF, f10, fD (field order changes four listing lines) */
     arg1->fC = 0;
     arg1->f11 = 0;
     arg1->fF = 0;
     arg1->f10 = -1;
     arg1->fD = -1;
-    if (arg0->f03 == 0) {
+    if (r->f03 == 0) {
         arg1->f4 = D_80116334[arg2];
         arg1->f8 = D_80116360[arg2];
     } else {
@@ -805,21 +805,21 @@ void func_80110180(StgRec *r) {
 }
 
 /* Fills the effect record: kind = 7, f2 = 0x80, f3 = 0x42, f38 = pos of the record. */
-void func_801101EC(StgRec *arg0, StgFx *arg1) {
+void func_801101EC(StgRec *r, StgFx *arg1) {
     arg1->kind = 7;
     arg1->f2 = 0x80;
     arg1->f3 = 0x42;
-    arg1->f38 = arg0->pos;
+    arg1->f38 = r->pos;
 }
 
 /* Fills the effect record: kind = 3, f2 = 0x83, f3 = 0, f1C = pos.x, f1E = -1, f20 = pos.z of the record. */
-void func_8011022C(StgRec *arg0, StgFx *arg1) {
+void func_8011022C(StgRec *r, StgFx *arg1) {
     arg1->kind = 3;
     arg1->f2 = 0x83;
     arg1->f3 = 0;
-    arg1->f1C = arg0->pos.x;
+    arg1->f1C = r->pos.x;
     arg1->f1E = -1;
-    arg1->f20 = arg0->pos.z;
+    arg1->f20 = r->pos.z;
 }
 
 extern u32 D_80116410[];
@@ -1813,25 +1813,25 @@ void func_80112638(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80112638);
 #endif
 
-/* Fills the effect record arg1: kind = 5, f2 = 0x80, f3 = 0x42 if arg0 state == 0 else 2, f38 =
- * the position of arg0. */
-void func_8011272C(StgRec *arg0, StgFx *arg1) {
+/* Fills the effect record arg1: kind = 5, f2 = 0x80, f3 = 0x42 if r state == 0 else 2, f38 =
+ * the position of r. */
+void func_8011272C(StgRec *r, StgFx *arg1) {
     arg1->kind = 5;
     arg1->f2 = 0x80;
-    if (arg0->state == 0) {
+    if (r->state == 0) {
         arg1->f3 = 0x42;
     } else {
         arg1->f3 = 2;
     }
-    arg1->f38 = arg0->pos;
+    arg1->f38 = r->pos;
 }
 
-/* Fills the effect record arg1: kind = 1, f2 = 0x19, f3 = 0, f38 = pos of the record arg0. */
-void func_80112784(StgRec *arg0, StgFx *arg1) {
+/* Fills the effect record arg1: kind = 1, f2 = 0x19, f3 = 0, f38 = pos of the record r. */
+void func_80112784(StgRec *r, StgFx *arg1) {
     arg1->kind = 1;
     arg1->f2 = 0x19;
     arg1->f3 = 0;
-    arg1->f38 = arg0->pos;
+    arg1->f38 = r->pos;
 }
 
 extern u32 D_80116544[];
