@@ -475,7 +475,7 @@ void func_80111810(StgRec *rec) {
                 u32 dz = (D_800B51C8[0] >> 9) - ent->z;
 
                 if (dx < ent->w && dz < ent->h) {
-                    if ((s8)((u8 *)w)[8] != -1 && (s1 = D_801224EC, D_801224ED[0] != 0xFF)) {
+                    if ((s8)((u8 *)w)[8] != -1 && (s1 = D_801224EC, D_801224ED[0] != 0xFF)) { /* PS1-layout */
                         s0 = s1 + 1;
                         do {
                             ObjHdr *o;
