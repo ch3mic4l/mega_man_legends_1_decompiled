@@ -883,7 +883,8 @@ void func_80118D98(StgRec *rec) {
     func_80031A4C((u8 *)rec);
 }
 
-void func_80118DB8(StgRec *arg0) {} /* called through D_8011E4E4 as StgFn; the parameter is unused */
+/* Empty: the body does nothing. */
+void func_80118DB8(StgRec *r) {} /* called through D_8011E4E4 as StgFn; the parameter is unused */
 
 void func_80052528(s32 arg0);
 extern VECTOR D_8011E4FC[1];
