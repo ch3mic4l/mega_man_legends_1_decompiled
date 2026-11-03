@@ -375,7 +375,7 @@ s32 func_8001A050(s32, StgPos *);
 
 /* When fA4 is 7 or 0x17: func_8001A050(0x10C, &pos). */
 void func_8010D0B4(StgRec *rec) {
-    u8 fa4 = rec->fA4;
+    u32 fa4 = rec->fA4;
     if (fa4 == 7 || fa4 == 0x17) {
         func_8001A050(0x10C, &rec->pos);
     }
@@ -437,12 +437,13 @@ extern u32 D_80117110[];
  * previous-frame copies, runs the handler of the state byte +9 (D_80117110), clears the sub-record's request bit 0 with a reset of the state,
  * then starts the animation when it changed (else func_80032488), and, when bit 1 of the flags is set, func_8002C8CC. */
 void func_8010D268(StgRec *rec) {
-    rec->fAD = (u8)rec->fAC;
+    rec->fAD = rec->fAC;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
     *(s16 *)((u8 *)rec + 0x34A) = rand(); /* PS1-layout */
+    /* NEEDED: f09 is read again after the handler call, which can change it; one local for both reads is 15 differing lines. */
     PS1_FN(StgFn, D_80117110[rec->f09])(rec);
     if (rec->sub.flags & 1) {
         if (rec->f09 == 0) {
