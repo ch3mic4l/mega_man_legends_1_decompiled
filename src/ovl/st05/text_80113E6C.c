@@ -1754,19 +1754,26 @@ void func_801169F0(ObjHdr *hdr) {
     PS1_FN(StgFn, D_801317FC[obj->f08])(obj);
 }
 
+/* The record tail from +0x348 as func_80116A2C sets it up (PS1-layout: offsets from 0x348): the flag halfword, a word,
+ * a halfword at +0xA (StgRec f352) and the rounded position at +0xC (StgRec f354). */
+typedef struct {
+    u16 flags;      /* 0x0 */
+    u16 f2;         /* 0x2 */
+    u32 f4;         /* 0x4 */
+    s16 f8;         /* 0x8 */
+    s16 fA;         /* 0xA */
+    StgPos pos;     /* 0xC */
+} StgSupport348;
+PS1_LAYOUT(StgSupport348, 0x14);
+
 extern s32 D_80137F58[4];
 extern u32 D_80131814[];
 
 /* Register this actor, initialize its support flags and positions, then start
  * its animation and run the first frame. Proposed name:
  * Stg_init_support_choice_actor; the concrete object is still unknown. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: raw support view and overlapping field stores remain. A genuine
- * typed tail is 6 lines / score 225 / 324 B versus 5 lines / 324 B and fails
- * nine overlapping-placement checks without the memory-order barrier. The
- * existing independent fixture passes 15,700 checks. */
 void func_80116A2C(StgRec *rec) {
-    u8 *support = (u8 *)rec + 0x348; /* PS1-layout: the support-record (flag halfword, word, a position at +0xC) */
+    StgSupport348 *support = (StgSupport348 *)&rec->sub; /* PS1-layout */
 
     rec->f00 |= 2;
     if (rec->f03 != 0) {
@@ -1775,33 +1782,30 @@ void func_80116A2C(StgRec *rec) {
         func_8002F9C4((u8 *)rec, 0);
     }
     rec->f158 = 0x021A021A;
-    *(u32 *)((u8 *)rec + 0x15C) = 0x21A; /* PS1-layout: the word over f15C/f15E, formed from the record */
+    *(u32 *)&rec->f15C = 0x21A; /* the word over f15C and f15E (stgrec.h); f15E is stored on top, as the original has it */
     rec->f15E = 0x4210;
-    *(u16 *)support = 0;
-    *(u32 *)(support + 4) /* PS1-layout */ = 0;
+    support->flags = 0;
+    support->f4 = 0;
     *(StgPos32 *)D_80137F58 = *(StgPos32 *)&rec->f1C; /* PS1-layout: the fixed-point position */
     PS1_ORDER(); /* the original reads pos after those stores (they reach it when the record sits just below D_80137F58) */
-    *(StgPos *)(support + 0xC) = rec->pos; /* PS1-layout */
-    func_8002FFC4((s16 *)(support + 0xC) /* PS1-layout */, D_80137F58, rec->f56, 0x100, 0, 0);
-    *(u16 *)(support + 0xA) /* PS1-layout */ = 0;
+    support->pos = rec->pos;
+    func_8002FFC4(&support->pos.x, D_80137F58, rec->f56, 0x100, 0, 0);
+    support->fA = 0;
     rec->f6E = 0x80;
     rec->fB0 = 0x80;
     rec->fB2 = 0x80;
     rec->f78 = PS1_A(D_80131814);
     rec->f54 = 0;
     rec->f58 = 0;
-    *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout: the words over f44/f46 and f48/f4A, formed from the record */
+    *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout: the words over f44/f46 and f48/f4A */
     *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
     rec->f10 = 0;
     rec->f08 = 1;
     rec->f09 = 0;
-    *(u16 *)((u8 *)rec + 0x0A) = 0; /* PS1-layout: the halfword over state and f0B, formed from the record */
+    *(u16 *)((u8 *)rec + 0x0A) = 0; /* PS1-layout: the halfword over state and f0B */
     func_800322A8((u8 *)rec, 0, 0);
     func_80116B70(rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80116A2C);
-#endif
 
 extern u32 D_80131808[];
 
