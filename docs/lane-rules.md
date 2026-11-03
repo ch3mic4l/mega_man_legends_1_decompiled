@@ -111,6 +111,14 @@ when a function your lane's own range changed conflicts with master, and name th
       stagesingle1 row 43 stays FUNCTIONAL (or keeps its earlier closest form).
     - Refused: recomputing a loop-invariant value inside the loop body (`roff = rec * 12` on every pass) to steer the allocation, even when
       the asm recomputes it. It is a steering device; main `func_80037CD8` stays FUNCTIONAL.
+  - User 2026-11-02 (stagebig1 r1 questions; the orchestrator's recommendations, user-approved):
+    - Allowed: the named const local of the 11-01 rule without a loop. The asm keeps the value in its own register across a later test,
+      set once, never reassigned, declared `const`, real name (st05 `func_80115430` / `func_801157E4` `no_link`; still FUNCTIONAL).
+    - Refused: a one-use pointer local into a record (`obj + 0x2C`) set in the prologue and read once after a call, where no honest
+      sub-record type exists. A pointer that survives a call stays the D7 device; st0e `func_8010A2A4` (st13 `func_80105F14`, st14
+      `func_801023E4`) stays FUNCTIONAL.
+    - Unchanged (orchestrator, existing rules): the `old_dir` temp carried across the `route->direction` store stays refused (11-02
+      carry-temp rule).
   - A rename resolves the formlint findings it exposes in its callers. If that reaches another lane's files, the name stays a proposal in
     `docs/naming.md`.
 - **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. The fixture exercises
