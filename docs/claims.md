@@ -397,6 +397,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | swfix | m7-names11 r1: comments, local names and certain names in st0f/st1e/st16/st15/st18/st07/st1c/st19 (`src/ovl/st0f/`, `src/ovl/st1e/`, `src/ovl/st16/`, `src/ovl/st15/`, `src/ovl/st18/`, `src/ovl/st07/`, `src/ovl/st1c/`, `src/ovl/st19/`; no code change; functions changed by farmhits/lane4/lane3/decomp/lane6 skipped) | done 2026-11-02: comment and local pass, no function names given; leftovers per overlay in .team/m7-names11-r1-report.md |
 | lane6 | m7-names10 r1: comments, local names and certain names in st13/st0c/st0d/st0e | in progress |
 | lane1 | m7-names14 r1: naming pass in st04/st05, starting at bbdcce1b1; skip functions changed by farmhits/lane4/lane3/decomp; no master merge | naming complete: 24 human comments, locals/parameters in 533 functions; symbols retained, protected families untouched; farm/review status in .team/m7-names14-r1-report.md |
+| farmhits | m7-retry4a: free st05/st14 FUNCTIONAL retries and assigned st05/main conversion pool; busy and protected files excluded | five MATCHING promotions: st05 `func_8012B948` via an original shared frame slot, plus the four free F22 copies in st05/st08/st0f/st1c via two distinct typed tail fields; separate naming passes; remaining retry figures in `docs/hard-m7-retry4a.md`; final exact-SHA farm verdict in `.team/m7-retry4a-report.md` |
 
 ## Coordination point: `game_80037534.c`
 

@@ -1106,7 +1106,7 @@ void func_8005C224(s32 value);
  * The value purpose and caller state are unknown, so func_ and D_ names stay. */
 void func_8012B948(StgRec *rec) {
     /* NEEDED: original unused sp+0x10..0x17, shared in the original asm of
-     * st03 func_80110148 (0x20 frame, ra at 0x18). Without it: four frame
+     * sibling st03 func_80110148 (0x20 frame, ra at 0x18). Without it: four frame
      * instructions differ (204/204 B, score 26 before relocation display noise). */
     s32 unused[2];
     s32 index = (s8)rec->f0F; /* NEEDED: original signed byte index; removing the cast changes one instruction. */
