@@ -648,9 +648,9 @@ s32 func_80106D1C(StgRec *arg0) {
     u32 w = *(u32 *)((u8 *)arg0 + 0x35C) /* PS1-layout */;
     s32 a = w & PSX_TAG_ADDR_MASK;
     u8 *s = (u8 *)arg0 + 0x348; /* PS1-layout */
-    u16 sum;
-    s16 ang; /* matching form: the bearing is narrowed to a halfword (an s32 changes the sign extension of its uses) */
-    s16 id;
+    u32 sum;
+    s16 ang; /* NEEDED: s32 changes 30 lines, 688 -> 664 B; the asm sign-extends the bearing. */
+    s32 id;
 
     if (a != 0) {
         if (!(arg0->sub.flags & 0x400) && (w & 0x38000000)) {
