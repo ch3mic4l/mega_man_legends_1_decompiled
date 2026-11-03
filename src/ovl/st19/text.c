@@ -3480,10 +3480,9 @@ extern u8 D_80117B84[];
 extern u8 D_80117B86[];
 s32 func_80042208(void);
 
-/* Only when fA7 is -1: plays sound 0x1B5 once (flag byte f36A). While f35E is not 0, every fourth
- * tick copies 8 bytes of row f360 & 7 of D_80117B86 (10-byte rows) to +0x30C and spawns a kind 5
- * effect at point f180[slot] plus that offset, then counts f35E down. At 0: when func_80042208
- * returns non-zero, calls func_8001DA8C(0x52), plays sound 0xA4 and adds 1 to f09; else f35E = 0x78. */
+/* Runs only when fA7 is -1: plays sound 0x1B5 once (f36A), then while the f35E countdown runs spawns kind 5 effects
+ * (func_80031618) at f180 points picked and offset by the 10-byte rows of D_80117B84. When it ends, func_80042208 decides: either
+ * func_8001DA8C(0x52), sound 0xA4 and f09 advances, or the countdown restarts. */
 void func_8010720C(StgRec *r) {
     StgFx *fx;
     u8 slot;

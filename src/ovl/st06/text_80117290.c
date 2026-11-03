@@ -159,12 +159,9 @@ void func_801177A4(StgRec *r) {
 
 s32 func_80030374(s16 *a, s16 *b);
 
-/* Six-state handler on state (t = the StgTail440 at +0x440, pl = PL_WORK); each step forward adds 1 to state. State 0: fAC = 7, t f04 = 0x1E,
- * t f00 |= 0x20, func_8001A050(0xFD, &pos), t f88 = 0, then on into state 1: t f04 -= 1; below 0: t f04 = 0x10, clears t f00 mask 0x20. State 2:
- * turns f56 toward pl pos (limit 0x40), f4C = func_80030374(pos, t + 0x38) / (t f04 + 1), 0x40 when its s16 is 0x41 or more, func_8002FEA4; when
- * func_80118708 is not 0 state = 5 and t f00 |= 0x20, else t f04 -= 1 and below 0: t f00 |= 0x20 and 0xC0, t f04 = 0x10. State 3: func_8001A050(0xFE)
- * when fA6 is not 0; when fA7 is negative fAC = 0, t f04 = 0x10, clears t f00 mask 0xC0. State 4: turns toward D_801258B8 (t f00 mask 0x400) or pl
- * pos (limit 0x20), func_8002FEA4; t f04 -= 1 and below 0: f0D = 6, t f0C = 0x1E, t f00 |= 1. State 5: when fA7 is negative the same with f0D = 5. */
+/* Six-step handler on state, timed by t f04 (t = the StgTail440 at +0x440). It plays sound 0xFD on entry, turns r toward the player
+ * (PL_WORK) or D_801258B8 and moves it with func_80030374 / func_8002FEA4, plays 0xFE while fA6 is set, and jumps ahead when
+ * func_80118708 is not 0. It sets flags in t f00 along the way; the last steps hand over by setting f0D (6 or 5). */
 void func_801177D0(StgRec *rec) {
     StgTail440 *t = (StgTail440 *)((u8 *)rec + 0x440); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -3218,11 +3215,9 @@ void func_8011E7E8(StgRec *r, s32 *arg1) {
 
 void func_8011EEBC(StgRec *, void *);
 
-/* pos2, fix2, rot2 = pos, fix, rot; func_8011EEBC(r, sub). On f09 (h = sub as halfwords): 0: pos.y = -0xC00. 1: pos.x -= 0xC until negative,
- * then pos.x = 0, h[1] = 0x800. 2: h[1] and f56 = (+ 2) & 0xFFF, pos.x = (u32)(rsin(h[1]) * 0xB) >> 4, pos.z = ((rcos(h[1]) * 0xB00) >> 12) + 0x7D8
- * until f56 is 0x800. 3: pos.z += 0xC until above 0x1000, then pos = (-0xB00, -0xC00, 0x1000), f56 = 0x800, f54 = f58 = 0, h[1] = 0xC00, f09 = 0,
- * f08 += 1. In 1 to 3 pos.y = ((s16)D_800BBCF8[h[2]] >> 8) - 0xC00, h[2] = (h[2] + 1) & 0x3F. Each step forward adds 1 to f09. Then f1C, f20,
- * f24 = pos << 16, func_8011F1B4(r), the StgPos at +0xAC = pos. */
+/* Moves r along a fixed path stepped on f09: saves pos/fix/rot into pos2/fix2/rot2 and calls func_8011EEBC(r, sub), then slides
+ * along x, arcs round with rsin/rcos, slides along z and resets (f08 += 1), bobbing pos.y from the D_800BBCF8 table (index in sub).
+ * Ends by rebuilding fix from pos, calling func_8011F1B4(r) and copying pos to the StgPos at +0xAC. */
 void func_8011EA08(StgRec *r, s32 *sub) {
     s16 *h = (s16 *)sub;
     u32 bob; /* the original loads the table entry as a signed halfword through this word (as in func_8011E7E8); a plain s16 expression gives lhu + sll/sra */

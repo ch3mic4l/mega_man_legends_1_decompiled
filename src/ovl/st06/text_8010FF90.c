@@ -16,11 +16,10 @@
 #include "plwork.h"
 #include "actorhelpers.h"
 #include "ovl/st06_decls.h"
-/* Steps on state (+0x0A), f0B (+0x0B) marking a step as started; the timer of the group at +0x328 (f08) ends each step. Start: fAC and
- * f330 per state (0: 7/0x44, 1: 8/0xE with sound 0xED, 3: 9/0x1E, 4: 0xA/0x14). Running, f330 -= 1: state 0 moves with f44 = -0x90,
- * state 2 with f44 = 0x400; on a hit (func_80049C24) with *D_800C4C48 == 0 and func_80037BB4(hit) != 0 it calls func_80110734 at f180
- * minus rsin/rcos(f56) >> 5, then plays sound 0xEE and goes to 3; state 3 adds 0x10 to a negative f44, else restores pos and sets
- * f44 = 0; state 4 clears the halfword at +0x0A and ORs 0x801 into the group's f04. */
+/* Step machine on state (f0B marks a started step); each step sets fAC and f330, and the group timer at +0x328 ends it. Steps 0,
+ * 2 and 3 move r with func_8002FEA4. Any hit (func_80049C24) in step 2 restores pos, plays sound 0xEE and goes to step 3;
+ * only when *D_800C4C48 is 0 does the hit also get func_80037738, plus the func_80110734 effect near f180 when func_80037BB4 is
+ * not 0. The last step sets mask 0x801 in the group's f04. */
 void func_8010FF90(StgRec *r) {
     StgGrp328 *grp;
     StgPos at;

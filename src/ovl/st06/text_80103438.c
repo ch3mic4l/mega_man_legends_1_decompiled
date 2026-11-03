@@ -113,11 +113,10 @@ extern u8 D_80123E70[];
 extern u8 D_80123E80[];
 extern u8 D_80123EF0[6]; /* byte, halfword at +2, halfword at +4 */
 
-/* Four steps on f05 (+0x05); each step forward adds 1 to f05. Step 0: func_8001E6C0(0, 0, 0), state = 0x80, word +0x0C = 0, D_800BC7F0 = D_80123A30,
- * fA4 = D_80123E70, func_8001EAE8(D_801239F4), copies D_80123EF0 (byte, halfwords at +2 and +4) to D_800BBA90, D_800BBAB0 and D_800BBAB2. Step 1:
- * func_80017C30(3), Cd_enqueue_6(0x62). Step 2: when D_80098A72 is 0 and Cd_is_busy() is 0, Cd_enqueue_4_id(0x20000007). Step 3: when func_8001D878()
- * is not 0: func_8001F1DC(), D_800BC7F0 = D_80123A80, fA4 = D_80123E80, f05 = 0, state keeps only mask 0x01, f04 += 1. Then state |= 1 when
- * func_8001DE84() is not 0; ends with func_8001EC0C() and func_8001F070(). */
+/* Four-step sequence on f05: step 0 initialises (func_8001E6C0, func_8001EAE8, the D_80123A30/D_80123E70 tables, D_80123EF0 copied
+ * to D_800BBA90/D_800BBAB0/D_800BBAB2); steps 1 and 2 queue CD requests (Cd_enqueue_6, then Cd_enqueue_4_id once Cd_is_busy and
+ * D_80098A72 are 0); step 3 waits for func_8001D878, switches to the D_80123A80/D_80123E80 tables and advances f04. Each call also
+ * sets state mask 0x01 when func_8001DE84 is not 0 and calls func_8001EC0C and func_8001F070. */
 void func_8010374C(StgRec *r) {
     StgHdlRec *h = (StgHdlRec *)r;
     u8 next; /* u8 as in the original: a u32/s32 local differs in 5 lines */

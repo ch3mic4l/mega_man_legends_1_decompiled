@@ -679,9 +679,9 @@ void func_80103AA4(StgRec *r) {
 
 extern u8 D_80105C1D[];
 extern u8 D_80105C1C[];
-/* Steps the frame counter f0C against D_80105C1D[2 * f0D] and the frame f0D (12 frames). The cell of D_80105C1C[2 * f0D]
- * (column % 6, row / 6, 0x28 pixels each) gives two UV boxes, written with func_8002DD1C/func_8002DE04 into tiles 0 and 1
- * of the header func_8002DC84(hdr, f1C, 0, 7) returns.
+/* Plays a 12-frame sprite animation: f0D is the frame, f0C its tick count; D_80105C1C holds a (cell, ticks) byte pair per
+ * frame. It writes the cell's UVs (6-column sheet, 0x28-pixel cells) into tiles 0 and 1 of the header from func_8002DC84
+ * (func_8002DD1C/func_8002DE04).
  * The same function as st02's func_8010652C (identical asm: tools/families.py). */
 void func_80103B84(StgRec *r) {
     s32 hdr[4];
