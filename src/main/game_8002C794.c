@@ -97,7 +97,7 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2) {
         off = n * 12;
         *(u16 *)((u8 *)D_800ACE00 + off) = *(u16 *)(actor + 0x14); /* PS1-layout */
         if (*(s8 *)(actor + 0x76) != 0) {
-            h = *(s16 *)(actor + 0x16);
+            h = *(s16 *)(actor + 0x16); /* PS1-layout */
         } else {
             h = func_80048E6C(actor);
             w16 = *(s16 *)(actor + 0x16); /* PS1-layout */
@@ -107,11 +107,11 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2) {
         }
         *(s16 *)((u8 *)D_800ACE02 + off) = h;
         D_800ACE04[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
-        w56 = *(u16 *)(actor + 0x56);
+        w56 = *(u16 *)(actor + 0x56); /* PS1-layout */
         D_800ACE08[n * 6] = flags8 | (top2 << 14);
         cnt = D_800987D8_view[0];
         D_800ACE06[n * 6] = (w56 & 0xFFF) | ((div64 >> 6) << 12);
-        w16 = *(u16 *)(actor + 0x16);
+        w16 = *(u16 *)(actor + 0x16); /* PS1-layout */
         D_800987D8_view[0] = cnt + 1;
         D_800ACE0A[n * 6] = h - w16;
     }
