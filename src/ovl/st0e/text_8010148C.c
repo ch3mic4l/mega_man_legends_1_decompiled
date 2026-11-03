@@ -3101,11 +3101,10 @@ void func_80106F9C(StgRec *r) {
 
 s32 func_8004AE88(u16 *angle, s32 flags);
 extern s32 D_800B51D0;
-/* f09 = 0 when func_80106E78 is nonzero; fDC += 0x22, f20 = (fDE + fE0) << 16; f46 steps 5 (-5 when D_800B51D0 - f20 is
- * negative), clamped to +-0xA0; sub f14 += f46 >> 4, capped at sub f16 (f46 = 0); f20 = ((f12 + f14) << 16) + rsin(f10) *
- * 0x190; f56 += 0x14, f66 += func_80031BEC(pos, Player_work pos, f66, 0x20), f44 += 5 up to 0xA0, then func_8002FFC4.
- * func_8004B414 zero: sub f12 moves 0xA toward func_80048E6C (or takes it when closer), then f20 again and
- * func_80030150, only when they differ; nonzero: func_8004AE88(&f66, hit). */
+/* Per-frame flight step of a stage record (r) with its sub-record at +0xCC: the vertical speed f46 steps toward D_800B51D0
+ * (clamped to 0xA0) and moves the sub-record's offset up to its cap; f20 = base + offset plus a sine bob. Both headings advance
+ * and wrap to 12 bits (f56 spins, f66 turns toward the player via func_80031BEC); f44 speeds up to 0xA0 and func_8002FFC4 moves r.
+ * With no hit (func_8004B414) the base follows the ground height (func_80048E6C), else func_8004AE88 reacts to the hit on f66. */
 #ifdef NON_MATCHING
 void func_8010714C(StgRec *r) {
     StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout: the sub-record starts at +0xCC */

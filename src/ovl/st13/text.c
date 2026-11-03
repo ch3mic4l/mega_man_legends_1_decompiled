@@ -1656,14 +1656,10 @@ void func_80102E40(StgRec *rec) {
 extern u8 D_801175A4[8];
 extern u8 D_801175A5[7]; /* PS1-layout: the same 8-byte table as D_801175A4, from its element 1 (the state is 0, 2, 4 or 6, so the index stays inside it) */
 
-/* Sets fix2 = fix, pos2 = pos and f0B -= 1. When f0B is then 0, calls func_800318D8(rec); otherwise: state = 0 if it
- * was 6 else state + 2, the bytes at +0x96/+0x97 = D_801175A4[(u8)state]/D_801175A5[state], the +0x9A halfword =
- * (+0x9A + 8) & 0x3F, fix.x += (u32)(f44 + f4C) << 16, fix.y += (u32)f46 << 16, fix.z += (u32)(f48 + f50) << 16 and
- * func_80030150(&fix, &pos); when (s8)f0E is 0, or becomes 0 after f0E -= 1, allocates an StgFx (kind 1, f2 0xF, f3 4,
- * f0C = 0, f1C/f1E/f20 from the halfwords at +0x90/+0x92/+0x94) and, only when it is non-NULL, sets f0E = 2; then
- * copies pos.x/y/z into +0x90/+0x92/+0x94. Whichever branch ran: when func_80049C24(rec) is nonzero or f9C has mask
- * 0x02000000, f08 = 4 with +0x96 = 0 and +0x97 = 0x40; else when f00 has mask 0x01, func_800341BC(&pos, ...). Last
- * f9C = 0. */
+/* Per-frame step of a moving stage record (rec) that leaves a trail: saves its previous position, then counts f0B down;
+ * at 0 func_800318D8 ends it. Otherwise it cycles state through 0/2/4/6 (animation bytes from D_801175A4), moves by
+ * f44/f46/f48 plus f4C/f50 (func_80030150) and every third frame spawns an StgFx (kind 1) at the last trail position.
+ * func_80049C24 nonzero or f9C mask 0x02000000 sets f08 = 4; else, with f00 mask 0x01, it calls func_800341BC. Clears f9C. */
 void func_8010310C(StgRec *rec) {
     StgFx *fx;
     s32 next;

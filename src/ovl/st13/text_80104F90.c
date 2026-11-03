@@ -1603,11 +1603,10 @@ void func_80107A38(StgRec *area, u32 entry, s32 mode_offset) {
 
 extern u8 D_800C4C48[]; /* main's scene record */
 
-/* Handler 2 of D_80117828, called by func_80107D40; entry and mode_offset are not read. State 0: if flag 0x4C or
- * 0x647 is set, clears f08 and f09 and returns; otherwise state++ and falls through. State 1: returns while
- * D_800C4C48[0] is nonzero, else state++ and falls through. State 2: when func_80042238(D_800B51B0) is nonzero:
- * func_8001DA8C(0x647), func_80053A08(0, 0xB) and state++. State 3: when D_80098A58 lacks mask 0x08000000:
- * func_80042314(D_800B51B0) and clears f08 and f09. */
+/* Handler 2 of D_80117828 (called by func_80107D40; entry and mode_offset are not read): a one-shot area event. It ends at
+ * once (f08 = f09 = 0) when scene flag 0x4C or 0x647 is set; else it waits for D_800C4C48[0] to clear and for
+ * func_80042238(Player_work), then sets scene flag 0x647 and starts message 0xB (func_80053A08). It ends after
+ * func_80042314(Player_work) once D_80098A58 mask 0x08000000 is clear. */
 void func_80107B1C(StgRec *area, u32 entry, s32 mode_offset) {
     switch (area->state) {
     case 0:
@@ -4834,11 +4833,10 @@ void func_8010DDCC(StgRec *);
 void Stg_actor_update_fade(StgRec *);
 extern u8 D_800B51CC[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own in the original */
 
-/* When func_80031DCC(rec + 0x1C, f56, 0x400, D_800B51CC, D_800B5206[0], 0x400) is 0 or f1DE is 0: if f03 is 2 and
- * f1DE is 0, f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0) and fCA |= 0x40; otherwise state = 3, f385 = 0x14,
- * padCB[0] = 0, fCA |= 0x80 and func_8010DDCC(rec). Else f1DE -= 1; then when (u32)f80 <= 0x1387F: fAC = 4, f09 = 2,
- * fCA |= 2, func_800322A8(rec, (u8)fAC, 0), func_8001A050(0x15B, &pos), the s16 at +0xC8 = byte 0xC of descriptor
- * D_80098844[f02] and Stg_actor_update_fade(rec); otherwise func_8010D928(rec). */
+/* Approach step of a stage enemy (rec): when the player leaves its bearing windows (func_80031DCC) or the timer f1DE runs
+ * out, it goes back to state 0 with animation 6 (f03 2, timer out) or to state 3 through func_8010DDCC. Otherwise it counts
+ * f1DE down; within range (f80 <= 0x1387F) it starts animation 4 with sound 0x15B, copies byte 0xC of its D_80098844
+ * descriptor to +0xC8 and calls Stg_actor_update_fade, else func_8010D928. */
 void func_8010DC5C(StgRec *rec) {
     /* f1DE is read again below, not cached in a local: the local form differs in 26 lines */
     if ((func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (rec->f1DE == 0)) {
@@ -6240,13 +6238,10 @@ void func_80110408(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* flags = the word at +0x368, step = its low 24 bits, lim = byte 9 of descriptor D_80098844[f02]. When step is nonzero
- * and flags has any bit of mask 0x38000000: f354.w = (u16)f354.w + step, fB2 = f6E, f6E = (u16)f6E - step (0 when that
- * is negative as s16), the f354 word = func_80031F84(&pos, rec + 0x370, f56, 0) and f15E = 0x7FFF. Then when
- * lim < (u16)f354.w or f6E is 0: f354.w = 0, func_8001A050(0xA2, &pos), sub.flags |= 0x10 if the f354 word's high half
- * is nonzero, else |= 8, and the result is -1; otherwise func_8001A050(0xA0, &pos) and the result is 1. Last the f354
- * word gets + 0x800 when its high half is nonzero and its high half is cleared. Returns the result, 0 when step is 0
- * or no bit of mask 0x38000000 is set. */
+/* Hit step of a stage enemy (rec): when the word at +0x368 has a step (low 24 bits) and a bit of mask 0x38000000, it adds
+ * the step to f354.w, takes it from f6E (floor 0) and stores the bearing to +0x370 (func_80031F84) in the f354 word. Past
+ * the descriptor's limit (D_80098844 byte 9) or with f6E at 0 it plays sound 0xA2, sets sub.flags 0x10 or 8 by that word's
+ * high half and returns -1; else sound 0xA0 and 1. Returns 0 without a step. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 func_8011043C(StgRec *rec) {

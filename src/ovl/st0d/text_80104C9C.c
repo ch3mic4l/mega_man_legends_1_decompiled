@@ -3627,10 +3627,9 @@ static __inline__ void Stg_famport_vector_packet(u32 *packet, const SVECTOR *pos
     packet[8] = 0;
     packet[6] = w6;
 }
-/* Each packet comes from func_8002D464 and gets word 6 = Stg_packet_table_value(f0D) - step * 2.
- * First: a = (angle + step * 16 + 0x400) & 0xFFF, k = step * 15; x = low half of f1C + (rsin(a) * k >> 12),
- * z = f20 + (rcos(a) * k >> 12), y = high half of f1C, less rsin((step << 7) & 0xFFF) * 40 >> 12 when
- * step < 0x11. Second: the same x and z with b = (a - 0x800 - step * 32) & 0xFFF and k = (s16)k; y kept. */
+/* Spawns two effect packets (func_8002D464) on a circle around rec's position at f1C/f20: the radius and the angle grow
+ * with step, the second point lies at another angle on the same circle, and the first rises in an arc while step < 0x11.
+ * Word 6 of each packet is the D_801124B0 entry for f0D less step * 2. */
 void func_8010B29C(void *record, s32 angle, s8 step_arg) {
     StgRec *rec = (StgRec *)record;
     s32 step = step_arg;
