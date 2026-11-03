@@ -1330,12 +1330,12 @@ void func_80119EC0(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80125A5C[obj->f08])(obj);
 }
 
-/* Sets f03 from Game_stage and D_800C1B62[0] (stage 5: 0 to 3; stage 6: 4 to 7; stage 8: 8 or 9; stage 0x19: 0xA; otherwise 0xFF), and to 0xFF
- * whenever the byte at +0x51 of Game_work is not 0. For 0xFF it calls func_80031A4C(rec) and returns. Otherwise, for each of D_80125A04[f03].count
- * slots it calls func_80031518 and, if that returns a record, sets its f00 = 5, f02 = 4, f0C = f03 and f0D = i, stores its index (address minus
- * D_8009CF88, divided by 0x10C) at byte +0x14 + i of rec and its address in D_8012BAC8[i]. Then it adds 1 to f08. */
-void func_80119EFC(StgRec *rec) {
-    s16 i; /* halfword loop index: widening it to s32 changes 49 lines and shrinks the function from 536 to 508 bytes; asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
+/* Creates record-pool slots for the stage and entry-point selection.
+ * D_80125A04 supplies each group count; D_8012BAC8 holds the slots.
+ * A nonzero entry point or unsupported stage releases this record.
+ * The spawned objects have no established game name. */
+void Stg_stage_slots_create(StgRec *rec) {
+    s16 index; /* halfword loop index: widening it to s32 changes 49 lines and shrinks the function from 536 to 508 bytes; asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
     StgRec *slot;
     /* Named global address: the asm holds Game_work from entry until this read,
      * with no intervening call (11-02 ruling). Making the pointer const gives
@@ -1386,7 +1386,7 @@ void func_80119EFC(StgRec *rec) {
         func_80031A4C((u8 *)rec);
         return;
     }
-    for (i = 0; i < D_80125A04[rec->f03].count; i++) {
+    for (index = 0; index < D_80125A04[rec->f03].count; index++) {
         slot = (StgRec *)func_80031518();
         if (slot == NULL) {
             continue;
@@ -1394,9 +1394,9 @@ void func_80119EFC(StgRec *rec) {
         slot->f00 = 5;
         slot->f02 = 4;
         slot->f0C = rec->f03;
-        slot->f0D = i;
-        *((u8 *)rec + 0x14 + i) = ((u32)PS1_A(slot) - (u32)PS1_A(D_8009CF88)) / 0x10C; /* PS1-layout */
-        D_8012BAC8[i] = PS1_A(slot);
+        slot->f0D = index;
+        *((u8 *)rec + 0x14 + index) = ((u32)PS1_A(slot) - (u32)PS1_A(D_8009CF88)) / 0x10C; /* PS1-layout */
+        D_8012BAC8[index] = PS1_A(slot);
     }
     rec->f08++;
 }

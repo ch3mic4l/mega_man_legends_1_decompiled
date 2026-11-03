@@ -9,3 +9,4 @@ Stg_advance_player_entry4 = 0x80105234; // type:func
 Stg_child_refresh_or_release = 0x80120968; // type:func
 Stg_cell_select_next = 0x8011CFE8; // type:func
 Stg_linked_slot_create = 0x80119B78; // type:func
+Stg_stage_slots_create = 0x80119EFC; // type:func

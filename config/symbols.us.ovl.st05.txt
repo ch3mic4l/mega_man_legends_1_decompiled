@@ -22,3 +22,4 @@ Stg_route_point_reached = 0x80125F34; // type:func
 D_8012E7E8 = 0x8012E7E8; // size:0x8C // seven 0x14-byte text-block records (func_80101A70 walks them from one base, func_801019DC passes the second)
 Stg_init_actor_companion = 0x801139EC; // type:func
 Stg_cell_select_next = 0x801218A4; // type:func
+Stg_stage_slots_create = 0x80129ACC; // type:func

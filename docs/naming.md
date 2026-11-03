@@ -2803,3 +2803,7 @@ The pass keeps function, global and field symbols unchanged. Names below follow 
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | st06 `0x80119B78` | `Stg_linked_slot_create` | func | MATCHING: allocates a type-0x20 slot, registers its index, links it to the owner and copies position/facing. Called for indices 3..6; the game role and other record fields are uncertain. Existing assembly-derived fixture retained. |
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| st05 `0x80129ACC`, st06 `0x80119EFC`, st08 `0x8010F024` | `Stg_stage_slots_create` | func | MATCHING family: selects the count-table row from stage/entry state, creates pool slots and records their addresses, or releases its own record for an unsupported selection. The object role is uncertain; globals keep their established names. |

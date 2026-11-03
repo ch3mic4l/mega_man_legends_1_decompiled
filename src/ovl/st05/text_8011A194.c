@@ -8694,8 +8694,12 @@ extern StgCountEnt D_801376EC[];
 extern u32 D_80137FC8[];
 /* The 32-slot record pool (0x10C bytes a slot) starting at D_8009CF88. */
 extern u8 D_8009CF88[];
-void func_80129ACC(StgRec *rec) {
-    s16 i; /* halfword loop index: widening it to s32 changes 49 lines and shrinks the function from 536 to 508 bytes; asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
+/* Creates record-pool slots for the stage and entry-point selection.
+ * D_801376EC supplies each group count; D_80137FC8 holds the slots.
+ * A nonzero entry point or unsupported stage releases this record.
+ * The spawned objects have no established game name. */
+void Stg_stage_slots_create(StgRec *rec) {
+    s16 index; /* halfword loop index: widening it to s32 changes 49 lines and shrinks the function from 536 to 508 bytes; asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
     StgRec *slot;
     /* Named global address: the asm holds Game_work from entry until this read,
      * with no intervening call (11-02 ruling). Making the pointer const gives
@@ -8746,7 +8750,7 @@ void func_80129ACC(StgRec *rec) {
         func_80031A4C((u8 *)rec);
         return;
     }
-    for (i = 0; i < D_801376EC[rec->f03].count; i++) {
+    for (index = 0; index < D_801376EC[rec->f03].count; index++) {
         slot = (StgRec *)func_80031518();
         if (slot == NULL) {
             continue;
@@ -8754,9 +8758,9 @@ void func_80129ACC(StgRec *rec) {
         slot->f00 = 5;
         slot->f02 = 4;
         slot->f0C = rec->f03;
-        slot->f0D = i;
-        *((u8 *)rec + 0x14 + i) = ((u32)PS1_A(slot) - (u32)PS1_A(D_8009CF88)) / 0x10C; /* PS1-layout */
-        D_80137FC8[i] = PS1_A(slot);
+        slot->f0D = index;
+        *((u8 *)rec + 0x14 + index) = ((u32)PS1_A(slot) - (u32)PS1_A(D_8009CF88)) / 0x10C; /* PS1-layout */
+        D_80137FC8[index] = PS1_A(slot);
     }
     rec->f08++;
 }
