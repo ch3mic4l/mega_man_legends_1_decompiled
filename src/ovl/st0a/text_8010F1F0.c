@@ -1365,7 +1365,7 @@ void func_80111788(StgMove *arg0) {
 
 /* func_800341BC (record + 0x14, 0x20, 0, 0x8000, f01, record + 0xC4, 0x04000005, 0, 0). */
 void func_80111864(StgRec *r) {
-    func_800341BC((u8 *)r + 0x14, 0x20, 0, 0x8000, r->f01, (u8 *)r + 0xC4, 0x04000005, 0, 0);
+    func_800341BC((u8 *)r + 0x14 /* PS1-layout */, 0x20, 0, 0x8000, r->f01, (u8 *)r + 0xC4 /* PS1-layout */, 0x04000005, 0, 0);
 }
 
 /* func_80031618 () gives an effect record; when it is not NULL: kind = 5, f2 = 0x80, f3 = 0x42, f38 = the 8 bytes at record + 0x14. */
@@ -1377,7 +1377,7 @@ void func_801118B4(StgRec *r) {
         temp_v0->kind = 5;
         temp_v0->f2 = 0x80;
         temp_v0->f3 = 0x42;
-        *(Bytes8 *)&temp_v0->f38 = *(Bytes8 *)((u8 *)r + 0x14);
+        *(Bytes8 *)&temp_v0->f38 = *(Bytes8 *)((u8 *)r + 0x14); /* PS1-layout */
     }
 }
 
@@ -2338,8 +2338,8 @@ void func_80113988(StgRec *r) {
     }
     c = r->f0D;
     *(s32 *)((u8 *)r + 0x18) = c + ((u32)c << 8) + ((u32)c << 16) + 0x2E000000; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x24) += (s8)r->f0F;
-    *(u16 *)((u8 *)r + 0x1E) += r->f28;
+    *(u16 *)((u8 *)r + 0x24) += (s8)r->f0F; /* PS1-layout */
+    *(u16 *)((u8 *)r + 0x1E) += r->f28; /* PS1-layout */
 }
 
 /* Mask 2 set in f00; f08 advances; func_80113988 (record). */
@@ -2372,24 +2372,24 @@ void func_80113AA4(StgRec *rec) {
         if (p != NULL) {
             p[0] = 1;
             p[3] = 1;
-            p[6] = rec->f06;
+            p[6] = rec->f06; /* PS1-layout */
             p[0xC] = 0;
             p[0xD] = (rand() & 7) * 2 + 0x40;
-            *(u16 *)(p + 0x1C) = *(u16 *)((u8 *)rec + 0x1C) + (rand() & 0xF);
-            *(u16 *)(p + 0x1E) = *(u16 *)((u8 *)rec + 0x1E);
+            *(u16 *)(p + 0x1C) = *(u16 *)((u8 *)rec + 0x1C) + (rand() & 0xF); /* PS1-layout */
+            *(u16 *)(p + 0x1E) = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */
             r = rand() & 0xF;
-            *(u16 *)(p + 0x20) = *(u16 *)((u8 *)rec + 0x20) + r;
+            *(u16 *)(p + 0x20) = *(u16 *)((u8 *)rec + 0x20) + r; /* PS1-layout */
             *(u32 *)(p + 0x14) = 0x3D48004E;
             p[0x22] = (rand() & 3) * 0x20 + 0x20;
             p[0x23] = 0;
-            *(u16 *)(p + 0x24) = (s8)rec->f0E;
-            p[0xF] = rec->f0F;
-            *(u32 *)(p + 0x28) = rec->f28;
-            *(u32 *)(p + 0x2C) = PS1_A(rec);
-            for (i = 0; i < *(u16 *)((u8 *)rec + 0x26); i++) {
+            *(u16 *)(p + 0x24) = (s8)rec->f0E; /* PS1-layout */
+            p[0xF] = rec->f0F; /* PS1-layout */
+            *(u32 *)(p + 0x28) = rec->f28; /* PS1-layout */
+            *(u32 *)(p + 0x2C) = PS1_A(rec); /* PS1-layout */
+            for (i = 0; i < *(u16 *)((u8 *)rec + 0x26); i++) { /* PS1-layout */
                 func_80113A68((StgRec *)p);
             }
-            *(u16 *)((u8 *)rec + 0x26) = 0;
+            *(u16 *)((u8 *)rec + 0x26) = 0; /* PS1-layout */
             rec->f0B = rand() & 3;
         }
     }
