@@ -287,7 +287,7 @@ void func_80106560(StgRec *rec) {
         if (hit & 0xF00) {
             func_8001A050(0xDE, &rec->pos);
         }
-        hit_x = grp->f48;
+        hit_x = grp->f48; /* one lw for the 0x100/0x200 tests, reread for 0x400/0x800 */
         if (hit_x & 0x100) {
             rec->f44 = -(rec->f44 < 0 ? -rec->f44 : rec->f44);
         } else if (hit_x & 0x200) {
