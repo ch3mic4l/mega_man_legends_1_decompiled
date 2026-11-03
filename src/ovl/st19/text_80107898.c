@@ -1100,30 +1100,26 @@ void func_801099CC(void *arg0) {
 }
 
 u32 *func_8002D464(void);
-extern u8 D_80118044[];
+typedef struct { u8 u, v; } St19TexUV;
+extern St19TexUV D_80118044[];
+typedef struct { u8 pad[0xD4]; struct { u32 xy0, xy1; } quad[4]; } St19QuadRec; /* PS1-layout, partial */
 
-/* Four times: takes a packet buffer from func_8002D464 and fills words 1-9 from the two words at +0xD4/+0xD8 of
- * the record (stride 8 per row) and the byte pair at D_80118044 + 2 * row. What the packets are is not read. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 8 lines off the asm, same size: only the s2/s3 allocation of the table index and the record
- * pointer differs (the 224 B family, docs/hard-m7-stagefam6.md). */
-void func_80109A38(u8 *obj) {
+/* Fills four textured-quad packets: the screen words come from the record's four quads at 0xD4,
+ * the texture corners from the overlay's u/v table (a 0x1F-texel square per quad). Same as st17 func_801105F8. */
+void func_80109A38(u8 *rec) {
     u32 *packet;
+    St19QuadRec *obj = (St19QuadRec *)rec;
     s32 count;
-    u32 idx;
     u32 u;
     u32 v;
-    u32 entry;
 
-    for (count = 0, idx = 0; count < 4; count++) {
-        u = D_80118044[idx];
-        v = D_80118044[idx + 1];
-        idx += 2;
+    for (count = 0; count < 4; count++) {
+        u = D_80118044[count].u;
+        v = D_80118044[count].v;
         packet = func_8002D464();
         packet[1] = 0x2E808080;
-        entry = PS1_A(obj) + count * 8; /* PS1-layout: four two-word entries from record offset 0xD4, stride 8 */
-        packet[2] = *PS1_P(u32, entry + 0xD4);
-        packet[4] = *PS1_P(u32, entry + 0xD8);
+        packet[2] = obj->quad[count].xy0;
+        packet[4] = obj->quad[count].xy1;
         packet[3] = 0x3D480000 | (v << 8) | u;
         packet[5] = 0x2E0000 | (v << 8) | (u + 0x1F);
         packet[7] = ((v + 0x1F) << 8) | u;
@@ -1131,9 +1127,6 @@ void func_80109A38(u8 *obj) {
         packet[6] = 0x14;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_80109A38);
-#endif
 
 extern u32 D_80118070[];
 /* Copies pos, fix and rot into pos2, fix2 and rot2, then calls the handler D_80118070[f08]

@@ -74,7 +74,6 @@ void functest_func_80048A40(void);
 void functest_Stage_idx_damage(void);
 void functest_func_80037818(void);
 void functest_st05_func_8010301C(void);
-void functest_st19_func_80109A38(void);
 void functest_st19_func_80110630(void);
 void functest_st19_func_80111B1C(void);
 void functest_st19_func_8010FCD4(void);
@@ -571,7 +570,6 @@ void functest_st10_func_801080E8(void);
 void functest_st0c_func_801083C4(void);
 
 void functest_st10_func_8010A584(void);
-void functest_st17_func_801105F8(void);
 
 void functest_famport1_angles(void);
 void functest_stagefam8_200(void);

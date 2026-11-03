@@ -2306,28 +2306,25 @@ void func_8011058C(void *arg0) {
 }
 
 u32 *func_8002D464(void);
-/* Four packets from the overlay texture table; offsets address PS1 RAM. */
-#ifdef NON_MATCHING
-extern u8 D_8011C0D8[];
-/* FUNCTIONAL: 8 lines off the asm, same size: only the s2/s3 allocation of the table index and the record
- * pointer differs (the 224 B family, docs/hard-m7-stagefam6.md). */
-void func_801105F8(u8 *obj) {
+typedef struct { u8 u, v; } St17TexUV;
+extern St17TexUV D_8011C0D8[];
+typedef struct { u8 pad[0xD4]; struct { u32 xy0, xy1; } quad[4]; } St17QuadRec; /* PS1-layout, partial */
+/* Fills four textured-quad packets: the screen words come from the record's four quads at 0xD4,
+ * the texture corners from the overlay's u/v table (a 0x1F-texel square per quad). */
+void func_801105F8(u8 *rec) {
     u32 *packet;
+    St17QuadRec *obj = (St17QuadRec *)rec;
     s32 count;
-    u32 idx;
     u32 u;
     u32 v;
-    u32 entry;
 
-    for (count = 0, idx = 0; count < 4; count++) {
-        u = D_8011C0D8[idx];
-        v = D_8011C0D8[idx + 1];
-        idx += 2;
+    for (count = 0; count < 4; count++) {
+        u = D_8011C0D8[count].u;
+        v = D_8011C0D8[count].v;
         packet = (u32 *)func_8002D464();
         packet[1] = 0x2E808080;
-        entry = PS1_A(obj) + count * 8; /* PS1-layout: four two-word entries from record offset 0xD4, stride 8 */
-        packet[2] = *PS1_P(u32, entry + 0xD4);
-        packet[4] = *PS1_P(u32, entry + 0xD8);
+        packet[2] = obj->quad[count].xy0;
+        packet[4] = obj->quad[count].xy1;
         packet[3] = 0x3D480000 | (v << 8) | u;
         packet[5] = 0x2E0000 | (v << 8) | (u + 0x1F);
         packet[7] = ((v + 0x1F) << 8) | u;
@@ -2335,9 +2332,6 @@ void func_801105F8(u8 *obj) {
         packet[6] = 0x14;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_801105F8);
-#endif
 
 extern u32 D_8011C104[];
 /* Saves pos, fix, rot into pos2, fix2, rot2, then calls the handler D_8011C104[f08] with the
