@@ -57,9 +57,9 @@ void func_8002C794(u8 *actor, s32 flags8, s32 div64, s32 top2) {
     u32 w56, w116, w16;
 
     if (n < 0x40) {
-        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(actor + 0x14);
-        if (*(s8 *)(actor + 0x76) != 0) {
-            h = *(s16 *)(actor + 0x16);
+        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(actor + 0x14); /* PS1-layout */
+        if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
+            h = *(s16 *)(actor + 0x16); /* PS1-layout */
         } else {
             h = func_80048E6C(actor);
         }
@@ -67,12 +67,12 @@ void func_8002C794(u8 *actor, s32 flags8, s32 div64, s32 top2) {
         D_800ACE04[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
         /* the original's order of loads and stores (they can overlap when actor lies in the queue or on the count): +0x56 and +0x116 before the store
          * of +8, the count read before the store of +6, +0x16 read after it and before the count's store */
-        w56 = *(u16 *)(actor + 0x56);
-        w116 = *(u16 *)(actor + 0x116);
+        w56 = *(u16 *)(actor + 0x56); /* PS1-layout */
+        w116 = *(u16 *)(actor + 0x116); /* PS1-layout */
         D_800ACE08[n * 6] = flags8 | (top2 << 14);
         cnt = D_800987D8_view[0];
         D_800ACE06[n * 6] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
-        w16 = *(u16 *)(actor + 0x16);
+        w16 = *(u16 *)(actor + 0x16); /* PS1-layout */
         D_800987D8_view[0] = cnt + 1;
         D_800ACE0A[n * 6] = h - w16;
     }
@@ -96,7 +96,7 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2) {
     if (n < 0x40) {
         off = n * 12;
         *(u16 *)((u8 *)D_800ACE00 + off) = *(u16 *)(actor + 0x14); /* PS1-layout */
-        if (*(s8 *)(actor + 0x76) != 0) {
+        if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
             h = *(s16 *)(actor + 0x16); /* PS1-layout */
         } else {
             h = func_80048E6C(actor);
