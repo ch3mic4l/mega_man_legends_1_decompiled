@@ -1197,23 +1197,23 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_80113878);
 
 /* Fills an effect record: kind = 5, f2 = 0x80, f3 = 0x42 when the stage record's state is 0 and
  * 2 otherwise, and f38 = the stage record's pos. */
-void func_8011396C(StgRec *arg0, StgFx *arg1) {
+void func_8011396C(StgRec *r, StgFx *arg1) {
     arg1->kind = 5;
     arg1->f2 = 0x80;
-    if (arg0->state == 0) {
+    if (r->state == 0) {
         arg1->f3 = 0x42;
     } else {
         arg1->f3 = 2;
     }
-    arg1->f38 = arg0->pos;
+    arg1->f38 = r->pos;
 }
 
 /* Fills an effect record: kind = 1, f2 = 0x19, f3 = 0, f38 = the record's pos. */
-void func_801139C4(StgRec *arg0, StgFx *arg1) {
+void func_801139C4(StgRec *r, StgFx *arg1) {
     arg1->kind = 1;
     arg1->f2 = 0x19;
     arg1->f3 = 0;
-    arg1->f38 = arg0->pos;
+    arg1->f38 = r->pos;
 }
 
 extern u32 D_8011E2BC[];
