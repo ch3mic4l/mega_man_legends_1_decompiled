@@ -4340,53 +4340,47 @@ typedef struct {
     s32 w[4];
 } Words4; /* four words, copied as one record */
 
-/* The contact move of one target record against an object (the caller func_80051F08 asks it for each of the object's parts): both records are PS1 addresses (C1), accessed at raw byte offsets (PS1-layout).
- * The object's two position vectors a and b come from func_800536B0 (arg selects its part), the box test vector from the word +0x78 of the target, and the flip is 0x8000 for the class 0 of the
- * target's byte +1. When the floor probe finds ground, the target's current position (+0x1C..0x28) and its previous one (+0x34..0x40) are copied to the stack, carried along with the object's
- * move (func_800534E0) and moved by the collision (func_80052B04, whose result bits 0x300, 0xC00 and 0x3000 say that x, z and y were corrected): the corrected axes are stored back into the target
- * (+0x1C x, +0x24 z, +0x20 y), then func_80030150 rounds the position to the halfwords at +0x14. Returns the collision's answer (0 when there was no ground). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-s32 Contact_move_target(u32 obj, u32 target, s32 arg, s32 mode) {
-    u8 *tgt = PS1_P(u8, target);
-    s32 pad0[8]; /* codegen: unused stack the original's frame holds below and above the four vectors (0x20 and 0x10 bytes) */
-    s32 cur[4];
-    s32 sav[4];
-    s32 a[4];
-    s32 b[4];
-    s32 pad1[4];
-    s32 res;
+/* Moves a target actor with an object's selected part, then resolves box collisions.
+ * Reads both PS1-addressed records; updates the target position and rounded halfwords.
+ * Called by func_80051F08 for each part. Returns collision flags, or zero without ground. */
+s32 Contact_move_target(u32 object, u32 target, s32 part_index, s32 probe_mode) {
+    u8 *target_rec = PS1_P(u8, target);
+    s32 pad0[8]; /* Original sibling: func_8004BDC8 leaves sp+0x10..0xAF unused,
+                   * covering all of this function's sp+0x20..0x37 and sp+0x78..0x87. */
+    s32 current_pos[4];
+    s32 previous_pos[4];
+    s32 object_pos[4];
+    s32 object_prev[4];
+    s32 pad1[4]; /* Original sibling: func_8004BDC8, as above. */
+    s32 result;
     u32 flip;
 
-    func_800536B0(obj, a, b, arg);
-    res = 0;
-    func_8004B3C0(PS1_P(Vec3i, *(u32 *)(tgt + 0x78))); /* PS1-layout */
-    flip = (func_8002FE74(*(u8 *)(tgt + 1)) == 0) << 0xF; /* PS1-layout */
-    if (Contact_probe_floor(target, obj, a, mode, flip) != 0) {
-        *(Words4 *)cur = *(Words4 *)(tgt + 0x1C); /* PS1-layout */
-        *(Words4 *)sav = *(Words4 *)(tgt + 0x34); /* PS1-layout */
-        func_800534E0(obj, target, a, b, cur, sav);
-        res = func_80052B04(obj, a, cur, sav, mode, flip);
-        if (res != 0) {
-            s32 *p = ((StgMotionArr *)tgt)->fix.values; /* PS1-layout */
+    func_800536B0(object, object_pos, object_prev, part_index);
+    result = 0;
+    func_8004B3C0(PS1_P(Vec3i, *(u32 *)(target_rec + 0x78))); /* PS1-layout */
+    flip = (func_8002FE74(*(u8 *)(target_rec + 1)) == 0) << 0xF; /* PS1-layout */
+    if (Contact_probe_floor(target, object, object_pos, probe_mode, flip) != 0) {
+        *(Words4 *)current_pos = *(Words4 *)(target_rec + 0x1C); /* PS1-layout */
+        *(Words4 *)previous_pos = *(Words4 *)(target_rec + 0x34); /* PS1-layout */
+        func_800534E0(object, target, object_pos, object_prev, current_pos, previous_pos);
+        result = func_80052B04(object, object_pos, current_pos, previous_pos, probe_mode, flip);
+        if (result != 0) {
+            s32 *p = ((StgMotionArr *)target_rec)->fix.values; /* PS1-layout */
 
-            if (res & 0x300) {
-                p[0] = cur[0];
+            if (result & 0x300) {
+                p[0] = current_pos[0];
             }
-            if (res & 0xC00) {
-                p[2] = cur[2];
+            if (result & 0xC00) {
+                p[2] = current_pos[2];
             }
-            if (res & 0x3000) {
-                p[1] = cur[1];
+            if (result & 0x3000) {
+                p[1] = current_pos[1];
             }
-            func_80030150(p, ((StgMotionArr *)tgt)->pos.values); /* PS1-layout */
+            func_80030150(p, ((StgMotionArr *)target_rec)->pos.values); /* PS1-layout */
         }
     }
-    return res;
+    return result;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Contact_move_target);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_80052B04.c (pc_functest: recording doubles for the callees, a model of the asm in its order, literal rows,
