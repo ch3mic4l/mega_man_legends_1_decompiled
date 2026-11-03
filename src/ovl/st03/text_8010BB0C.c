@@ -428,10 +428,10 @@ void func_8010BF4C(StgRec *arg0, s32 arg1) {
 void func_8010C0B4(StgRec *rec, s32 arg1) {
     s32 t;
     s32 sv;
-    u16 v;
+    u32 v;
     u8 *sub;
 
-    v = (u16)rec->f362;
+    v = (u16)rec->f362; /* NEEDED: the plain read is 1 differing line */
     sub = (u8 *)rec + 0x348; /* PS1-layout */
     if (arg1 == 0) {
         v = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
@@ -441,7 +441,7 @@ void func_8010C0B4(StgRec *rec, s32 arg1) {
             v = 0x10;
         }
         if (t & 2) {
-            sv = (s16)v;
+            sv = (s16)v; /* NEEDED: without the cast 4 differing lines, 136 -> 132 B */
             v = -sv;
         }
     }
@@ -615,13 +615,13 @@ void func_8010C5F4(StgRec *r) {
     u32 lim_word;
     u32 lim;
 
-    lim = (s16) func_80048E6C((u8 *)r) - 0x7D0;
+    lim = (s16) func_80048E6C((u8 *)r) - 0x7D0; /* NEEDED: the return halfword; without the cast 2 differing lines, 120 -> 112 B */
     lim_word = lim;
     if ((u32) r->pos.y < lim) {
         func_80031824((u8 *)r);
     }
-    r->f46 = (s16) (r->f46 - 0x10);
-    if (!(func_8010C3F0(r, &lim_word) & 0xFF)) {
+    r->f46 = r->f46 - 0x10;
+    if (!(func_8010C3F0(r, &lim_word) & 0xFF)) { /* NEEDED: the return byte; without the mask 1 differing line, 120 -> 116 B */
         func_80032488(r);
     }
 }
