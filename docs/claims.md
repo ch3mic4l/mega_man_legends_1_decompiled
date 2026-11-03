@@ -386,7 +386,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stagefam8 r1: 200/236/340 B families (st09/st0e/st13/st14/st1d): ASM copies to FUNCTIONAL, honest-MATCH search | done 2026-11-02: all 17 copies (6 + 6 + 5) MATCHING and named (`Stg_actor_fade_step`, `Stg_actor_face_player_fade`, `Stg_actor_update_fade`); step 3: 8010CF78 has no sibling-shared slot (stays FUNCTIONAL), other four have no new ruling angle; figures in `docs/hard-m7-stagefam8.md` |
 | lane4 | m7-mainrule1 r1: main FUNCTIONALs that the 2026-11-01/11-02 rulings may re-open (census, closest first) | in progress: census in `docs/hard-m7-mainrule1.md` |
 | lane1 | m7-stagerule1 r1: stage family members re-opened by the 2026-11-01/11-02 rulings (census in `docs/hard-m7-stagerule1.md`); `~/MML1-farmhits`, branch `farmhits` | r1 in review on `farmhits` 2026-11-02: 18 families MATCHING (results in `docs/hard-m7-stagerule1.md`); F193 st05 and F730 not matched, F534 excluded (ruling question); F760 and the other F193 copies not reached |
-| lane1 | m7-names14 r1: naming pass in st04/st05, starting at bbdcce1b1; skip functions changed by farmhits/lane4/lane3/decomp; no master merge | in progress: comments and readable parameters/locals only; protected families untouched; report .team/m7-names14-r1-report.md |
+| lane1 | m7-names14 r1: naming pass in st04/st05, starting at bbdcce1b1; skip functions changed by farmhits/lane4/lane3/decomp; no master merge | naming complete: 24 human comments, locals/parameters in 533 functions; symbols retained, protected families untouched; farm/review status in .team/m7-names14-r1-report.md |
 
 ## Coordination point: `game_80037534.c`
 

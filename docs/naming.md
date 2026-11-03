@@ -2751,3 +2751,15 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | F499: st03 `0x80113DB8`, st13 `0x8011465C` | propose `Stg_anim_rows_init`; keep `func_` | func, FUNCTIONAL; locals | Two HED lookups with free-on-failure, then five animation row counters/countdowns and step advance. Both use `rec`, `bytes`, `key` and `key2`. Shared fields and table globals keep offset/address names because their other uses are outside this bounded pass. |
 | F534: st13 `0x8010405C` | propose `Stg_heading_ease`; keep `func_` | func, FUNCTIONAL; locals | `actor` and `angle` replace argument/register names; direct target reads retain the real `StgSubCC` view. The heading/easing behavior is known, but other callers and siblings keep numeric symbols. |
 | F730: st09 `0x801088B0` | keep `func_`; `actor`, `effect`, `hit_points` retained | func, FUNCTIONAL; locals | Existing short comment describes kind-derived initialization, scene-flag hiding, ground placement and animation. Actor identity and descriptor contents remain undecoded; no speculative global or field names. F274's existing locals/comments were reviewed and its ruling citation was updated separately. |
+
+### st04 / st05 readability pass (m7-names14 r1)
+
+Short human comments were added to empty handlers and three FUNCTIONAL route helpers; default local and parameter names were replaced throughout the eligible functions in these overlays. Function, data and field symbols otherwise stay: the stage-object identities and the wider roles of their dispatch and data tables are not established by the bodies. Empty handlers keep their names because the table slots belong to different objects. No type, access form or executable expression changes in this pass.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st05 0x8012114C` | `Stg_route_check_entry` | func (proposed) | FUNCTIONAL: tests the current route-entry cell, prepares its turn position and direction, and returns whether the entry was reached; mask 0xE0 equal to 0x40 selects the next entry and returns 0. Live name stays `func_8012114C` |
+| `st05 0x801214A0` | `Stg_route_update_speed` | func (proposed) | FUNCTIONAL: route distance and mode select braking flags; adjusts speed f44 and acceleration f4C toward target fDC. Live name stays `func_801214A0` |
+| `st05 0x8012A16C` | `Stg_route_check_separation` | func (proposed) | FUNCTIONAL: for matching axis cells, accepts a nearer signed separation, can reduce the target speed, and sets proximity masks 0x02/0x04. Live name stays `func_8012A16C` |
+
+The `Stg_player_in_front_box` family already has named copies on master. The st04 copy `func_80104AC4` remains unnamed here: family member files are changed on lane3, lane4, swfix and lane6, so the task's family ownership rule defers the complete rename. Other symbol names remain proposals or unknown rather than expanding this pass into another lane's files or executable lint repairs. The task report lists the exact skipped functions and the existing access/prototype findings that defer their local renames.
