@@ -1,0 +1,13 @@
+# Naming log
+
+Per-task naming notes, split off `docs/naming.md` on 2026-11-03 (that file holds the rules and the `## Names` table). Each
+section records the names one task or review round gave, kept or proposed. New sections go at the end of this file.
+`tools/rename.py` never rewrites this file: it records old names on purpose.
+
+## m7-retry10b r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80101DF8` | same (st15) | func | kept: initialises a stage record (f158/f15C constants, `func_800322A8(rec, 0, 0)`, the six f180 entries' brightness 0x4210 with bit 15 on entry 3, f0E/f0F cleared, f08 stepped); what the record is in st15 is not identified, so no name |
+
+Locals: `rec` (the `StgRec`), `i` (the f180 entry, counting down), `bright` (the fill brightness 0x4210, the 11-01 named-constant local). The old `St15InitControl` view is gone; the function now uses the `StgRec` fields.
