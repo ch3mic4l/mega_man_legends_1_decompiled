@@ -15,7 +15,7 @@ FUNCTIONAL body with a device would still need the device removed before promoti
 
 | overlay | function | bytes | fresh lines (score) | blocker | ruling or retry angle |
 |---|---|---|---|---|---|
-| st17 | `func_8010A7E4` | 160 | 2 (60) | mask load / loop-init order | Within 8 lines; parked scalar mask remains refused, not a global-pointer exemption. |
+| st17 | `func_8010A7E4` | 160 | 2 (60) | mask load / loop-init order | Within 8 lines; named constant rule applies to the original before-loop mask register; const/non-const comparison required. |
 | st17 | `func_8010B7A4` | 452 | 2 (20) | point index / effect cursor init order | Within 8 lines; independent field reads and typed array cursors may be reordered. |
 | st14 | `func_8010CDB0` | 1076 | 4 (20) | second interpolation product register | Within 8 lines; independent field-read order and fully consumed local reuse. |
 | st1a | `func_801022DC` | 348 | 7 (395), C 344 B | table row/column addressing and packet setup | Within 8 lines; keep the real flat array bounds and callee prototypes. |
@@ -42,6 +42,13 @@ FUNCTIONAL body with a device would still need the device removed before promoti
   duplicated-arm st1a `func_80125628`: the brief explicitly forbids touching it.
 
 ## Retry results
+
+- st17 `func_8010A7E4`: **MATCHING**, 2 lines (60) to MATCH, 160 B. A named
+  `u32 hit_mask` is initialized once, at its declaration inside the entry test,
+  ahead of the loop; the original keeps the mask in a0 there. It is never
+  reassigned. `const` stays 2 lines (160 B); the non-const comparison is commented,
+  as the named-constant ruling requires. Prior comments treated every constant
+  local as D4 and predate that exception. No repeated farm search.
 
 - st19 `St19_fire_muzzle` (was `func_8010601C`): **MATCHING**, 25 lines (148) to MATCH, 540 B. The complete
   duplicated `f180` arms fix the saved-register swap. A local, layout-checked
