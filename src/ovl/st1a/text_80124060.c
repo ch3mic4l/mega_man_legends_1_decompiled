@@ -103,8 +103,7 @@ void func_80124158(StgRec *rec) {
                 u32 dz = (D_800B51C8[0] >> 9) - ent->z;
 
                 if (dx < ent->w && dz < ent->h) {
-                    if ((s8)((u8 *)w)[8] != -1 && D_8013975D != 0xFF) { /* PS1-layout */
-                        s1 = D_8013975C;
+                    if ((s8)((u8 *)w)[8] != -1 && (s1 = D_8013975C, D_8013975D != 0xFF)) { /* PS1-layout */
                         s0 = s1 + 1;
                         do {
                             ObjHdr *o;
@@ -116,8 +115,8 @@ void func_80124158(StgRec *rec) {
                                     goto notify;
                                 }
                                 ((u8 *)o)[8] = 2; /* PS1-layout: the state byte of the object */
-                                s0 += 2;
                                 PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[o->kind])[o->sub])(o);
+                                s0 += 2;
                                 break;
                             case 0x40:
                                 o = (ObjHdr *)func_80036294(s0[0]);
@@ -125,8 +124,8 @@ void func_80124158(StgRec *rec) {
                                     goto notify;
                                 }
                                 ((u8 *)o)[8] = 2; /* PS1-layout */
-                                s0 += 2;
                                 PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[o->kind])[o->sub])(o);
+                                s0 += 2;
                                 break;
                             case 0x60:
                                 o = (ObjHdr *)func_80036294(s0[0]);
@@ -134,8 +133,8 @@ void func_80124158(StgRec *rec) {
                                     goto notify;
                                 }
                                 ((u8 *)o)[8] = 2; /* PS1-layout */
-                                s0 += 2;
                                 PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[o->kind])(o);
+                                s0 += 2;
                                 break;
                             case 0xE0:
                                 o = (ObjHdr *)func_80036294(s0[0]);
@@ -146,8 +145,8 @@ void func_80124158(StgRec *rec) {
                                     break;
                                 }
                                 ((u8 *)o)[8] = 2; /* PS1-layout */
-                                s0 += 2;
                                 PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[o->kind])(o);
+                                s0 += 2;
                                 break;
                             default:
                                 s0 += 2;
@@ -159,8 +158,7 @@ void func_80124158(StgRec *rec) {
                     w[1] = e;
                     rec->f08 = 2;
                 }
-            } else if (D_8013975D != 0xFF) {
-                s1 = D_8013975C;
+            } else if (s1 = D_8013975C, D_8013975D != 0xFF) {
                 s0 = s1 + 1;
                 do {
                     u32 cur, prev;
