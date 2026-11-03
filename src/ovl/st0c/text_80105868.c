@@ -829,9 +829,8 @@ void func_80106E8C(StgRec *arg0) {
     }
 }
 
-#ifdef NON_MATCHING
 void func_80030EE8(u8 *, StgPos *, s32);
-/* Burst state in the actor's actual +0x2E8 tail; vectors are copied through their byte representations. */
+/* Burst state in the actor's +0x2E8 tail. */
 typedef struct {
     u8 pad0[0x44];
     s16 turn;
@@ -845,84 +844,75 @@ typedef struct {
 PS1_LAYOUT(StgBurstTail, 0x54);
 /* Advance the attack state, launching a projectile and effect when ready. */
 void func_80106FAC(StgRec *r) {
+    StgBurstTail *sub = (StgBurstTail *)((u8 *)r + 0x2E8); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *shot;
     StgFx *fx;
-    SVECTOR probe;
-    VECTOR transformed;
-    s16 pos[4];
-    s32 fix[3];
-    StgBurstTail *sub = (StgBurstTail *)((u8 *)r + 0x2E8); /* PS1-layout */
-    s32 hit;
+
     sub->mode = 0;
     if (r->fAD != (u8)r->fAC) {
         if (sub->cooldown == 0) {
             func_80032304((u8 *)r, (u8)r->fAC, 0);
-            r->fAD = (u8)r->fAC;
+            r->fAD = r->fAC;
             shot = (StgRec *)func_80031518();
             if (shot != NULL) {
-                func_8001A050(0xdd, &r->pos);
-                shot->f00 = 3; shot->f02 = 1; shot->f04 = 0; shot->f0F = 3;
+                func_8001A050(0xDD, &r->pos);
+                shot->f00 = 3;
+                shot->f02 = 1;
+                shot->f04 = 0;
+                shot->f0F = 3;
                 shot->pos.x = r->f180[1].vx;
                 shot->pos.y = r->f180[1].vy - 0x41;
                 shot->pos.z = r->f180[1].vz;
-                fix[0] = (u32)(u16)shot->pos.x << 16;
-                fix[1] = (u32)(u16)shot->pos.y << 16;
-                fix[2] = (u32)(u16)shot->pos.z << 16;
-                memcpy(pos, &shot->pos, sizeof(pos));
-                func_8002FFC4(pos, fix, (r->f56 + sub->turn) & 0xfff, 0xc00, 0, 0);
-                memcpy(&shot->pos, pos, sizeof(pos));
-                memcpy(&shot->f1C, fix, sizeof(fix));
+                shot->f1C = shot->pos.x << 16;
+                shot->f20 = shot->pos.y << 16;
+                shot->f24 = shot->pos.z << 16;
+                func_8002FFC4((s16 *)&shot->pos, (s32 *)&shot->f1C, (r->f56 + sub->turn) & 0xFFF, 0xC00, 0, 0); /* NEEDED: shot->pos is reread below; cached in a local it is 39 differing lines (formlint) */
                 pl->fC4 = shot->pos;
-                fix[0] = (u32)(u16)pl->fC4.x << 16;
-                fix[1] = (u32)(u16)pl->fC4.y << 16;
-                fix[2] = (u32)(u16)pl->fC4.z << 16;
-                memcpy(pos, &pl->fC4, sizeof(pos));
-                func_8002FFC4(pos, fix, (r->f56 + sub->turn) & 0xfff, 0x2000, 0, 0);
-                memcpy(&pl->fC4, pos, sizeof(pos));
-                memcpy((u8 *)r + 0x318 /* PS1-layout */, fix, sizeof(fix));
-                pl->fC4.y = (u16)pl->fC4.y + 0x50;
+                ((s32 *)((u8 *)r + 0x318))[0] = pl->fC4.x << 16; /* PS1-layout: three fixed-point words */
+                ((s32 *)((u8 *)r + 0x318))[1] = pl->fC4.y << 16; /* PS1-layout */
+                ((s32 *)((u8 *)r + 0x318))[2] = pl->fC4.z << 16; /* PS1-layout */
+                func_8002FFC4((s16 *)&pl->fC4, (s32 *)((u8 *)r + 0x318) /* PS1-layout */, (r->f56 + sub->turn) & 0xFFF, 0x2000, 0, 0);
+                pl->fC4.y += 0x50;
                 func_80030EE8((u8 *)shot, &pl->fC4, 0x30);
                 fx = (StgFx *)func_80031618();
                 if (fx != NULL) {
-                    fx->kind = 3; fx->f2 = 0xf; fx->f3 = 3; fx->f0C = 1;
-                    fx->f1C = shot->pos.x; fx->f1E = shot->pos.y; fx->f20 = shot->pos.z;
+                    fx->kind = 3;
+                    fx->f2 = 0xF;
+                    fx->f3 = 3;
+                    fx->f0C = 1;
+                    fx->f1C = shot->pos.x;
+                    fx->f1E = shot->pos.y;
+                    fx->f20 = shot->pos.z;
                 }
             }
         } else {
             sub->cooldown--;
-            memcpy(&probe, (u8 *)r + 0x310 /* PS1-layout */, sizeof(probe));
-            memcpy(&transformed, (u8 *)r + 0x318 /* PS1-layout */, sizeof(transformed));
-            hit = func_80030628((u8 *)r, (u8 *)pl, &probe, &transformed, r->f56 + sub->turn);
-            memcpy((u8 *)r + 0x318 /* PS1-layout */, &transformed, sizeof(transformed));
-            if (!(hit & 2)) {
+            if (!(func_80030628((u8 *)r, (u8 *)pl, (SVECTOR *)((u8 *)r + 0x310), (VECTOR *)((u8 *)r + 0x318), r->f56 + sub->turn) & 2)) { /* PS1-layout */
                 r->fAC = 0;
                 func_80032304((u8 *)r, 0, 0);
-                sub->cooldown = 0x1e;
-                r->fAD = (u8)r->fAC;
-                r->f09 = sub->resume_mode; r->state = sub->resume_state;
+                sub->cooldown = 0x1E;
+                r->fAD = r->fAC;
+                r->f09 = sub->resume_mode;
+                r->state = sub->resume_state;
             }
         }
     } else if (r->fA7 == -1) {
-        memcpy(&probe, (u8 *)r + 0x310 /* PS1-layout */, sizeof(probe));
-        memcpy(&transformed, (u8 *)r + 0x318 /* PS1-layout */, sizeof(transformed));
-        hit = func_80030628((u8 *)r, (u8 *)pl, &probe, &transformed, r->f56 + sub->turn);
-        memcpy((u8 *)r + 0x318 /* PS1-layout */, &transformed, sizeof(transformed));
-        if ((hit & 2) && sub->timer == 0) {
-            r->fAC = 1; r->fAD = 0;
-            sub->flags |= 4; sub->timer--;
+        if ((func_80030628((u8 *)r, (u8 *)pl, (SVECTOR *)((u8 *)r + 0x310), (VECTOR *)((u8 *)r + 0x318), r->f56 + sub->turn) & 2) && sub->timer == 0) { /* PS1-layout */
+            r->fAC = 1;
+            r->fAD = 0;
+            sub->flags |= 4;
+            sub->timer--;
         } else {
             r->fAC = 0;
             func_80032304((u8 *)r, 0, 0);
-            r->fAD = (u8)r->fAC;
-            r->f09 = sub->resume_mode; r->state = sub->resume_state;
-            sub->cooldown = 0x1e;
+            r->fAD = r->fAC;
+            r->f09 = sub->resume_mode;
+            r->state = sub->resume_state;
+            sub->cooldown = 0x1E;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_80106FAC);
-#endif
 
 
 /* During the retreat countdown, moves opposite the heading and follows the ground.
