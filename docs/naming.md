@@ -525,6 +525,22 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st03 0x8010885C` | `func_8010885C` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
+| `st04 0x80102E34` | `func_80102E34` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
+| `st05 0x8010E0D8` | `func_8010E0D8` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
+| `st06 0x8010A020` | `func_8010A020` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
+| `st08 0x8010386C` | `func_8010386C` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
+| `st0a 0x801056F0` | `func_801056F0` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
+| `st0b 0x80107F78` | `func_80107F78` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
+| `st0c 0x80103990` | `func_80103990` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
+| `st0f 0x80101C4C` | `func_80101C4C` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
+| `st10 0x80103010` | `func_80103010` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
+| `st11 0x801022CC` | `func_801022CC` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
+| `st12 0x801027E0` | `func_801027E0` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
+| `st19 0x80101B4C` | `func_80101B4C` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
+| `st1a 0x8010A218` | `func_8010A218` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
+| `st1b 0x801031BC` | `func_801031BC` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
+| `st1c 0x801010C0` | `func_801010C0` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
 | `st10 0x8010AF9C` | `Stg_shot_init` (was `func_8010AF9C`) | func | behaviour: shot initialization, random aim spread, matrix and velocity, effect and nearby registration; MATCHING family of st05 Stg_shot_init (m7-retry7b r1) |
 | `st11 0x801076F8` | `Stg_shot_init` (was `func_801076F8`) | func | behaviour: shot initialization, random aim spread, matrix and velocity, effect and nearby registration; MATCHING family of st05 Stg_shot_init (m7-retry7b r1) |
 | `st0a 0x801131C4` | `Stg_shot_init` (was `func_801131C4`) | func | behaviour: shot initialization, random aim spread, matrix and velocity, effect and nearby registration; MATCHING family of st05 Stg_shot_init (m7-retry7b r1) |

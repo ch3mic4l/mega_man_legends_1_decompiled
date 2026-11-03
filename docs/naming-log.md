@@ -12,3 +12,10 @@ The free shot initializers share the established family name `Stg_shot_init`.
 - st05 `Stg_shot_init`: established function name retained; short behavior comment and readable shot, rotation, matrix, vector and coordinate locals. The independent scale-field stores cite the 11-01 ruling.
 
 - st10 `func_8010AF9C`: renamed to the shared family name; short behavior comment and readable shot, rotation, matrix, vector and coordinate locals. The independent scale-field stores cite the 11-01 ruling.
+
+
+## m7-retry7c r1
+
+The 364-byte random-action family now uses a genuine three-field `StgChoiceTail` in all 16 free copies. Each has a short behavior comment, `action` and `countdowns` locals, and the tail fields `countdown` and `heading`. The f35E field keeps its offset name; its meaning and the actor identity are not known, so function and global address names remain. No shared record field was renamed.
+
+Copies: st03 `func_8010885C`, st04 `func_80102E34`, st05 `func_8010E0D8`, st06 `func_8010A020`, st08 `func_8010386C`, st0a `func_801056F0`, st0b `func_80107F78`, st0c `func_80103990`, st0f `func_80101C4C`, st10 `func_80103010`, st11 `func_801022CC`, st12 `func_801027E0`, st19 `func_80101B4C`, st1a `func_8010A218`, st1b `func_801031BC`, st1c `func_801010C0`. The st0d/st13 files are busy and untouched. Existing equivalence fixtures remain registered; their stable function names need no harness edit.

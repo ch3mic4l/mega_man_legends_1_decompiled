@@ -793,28 +793,28 @@ void func_80103838(StgRec *arg0) {
 
 extern u8 D_801139BC[][16];
 extern u8 D_801139AC[];
-/* Random pick: sel = D_801139AC[rand() & 0xF]. Sel 0 adds 1 to state if f35E is 0 and 2 otherwise, sets f44 = func_801054AC(rec, 2) and fAC = 2 when
- * bit 3 (mask 0x8) of f0D is set, else f44 = func_801054AC(rec, 1) and fAC = func_8010546C(f02), and uses row D_801139BC[0]. Sel 1 sets
- * fAC = func_8010545C(f02), adds 3 to state and uses row [1]. Sel 2 sets fAC = func_8010546C(f02), f364 = (f56 + 0x800) & 0xFFF, adds 4 to state
- * and uses row [2]. Any other sel changes nothing but still uses row [0]. Finally the byte at +0x350 (sub-record f8) = row[rand() & 0xF]. */
 /* Tail fields used by the random action chooser (PS1-layout, offsets from record +0x348). */
 typedef struct {
     u8 pad0[8];
-    s16 f8;       /* +0x08: countdown, record +0x350 */
+    s16 countdown; /* +0x08: countdown, record +0x350 */
     u8 padA[12];
     s16 f16;     /* +0x16: record +0x35E */
     u8 pad18[4];
-    s16 f1C;     /* +0x1C: heading, record +0x364 */
+    s16 heading;  /* +0x1C: heading, record +0x364 */
 } StgChoiceTail;
 PS1_LAYOUT(StgChoiceTail, 0x1E);
 
+/* Chooses a state action from D_801139AC, updating the actor's animation and turn target.
+ * Case 0 uses f35E and mask 0x08 of f0D; case 2 stores the opposite heading.
+ * A second random draw from the selected D_801139BC row sets the countdown.
+ * The actor and table meanings are unknown, so their address names remain. */
 void func_8010386C(StgRec *rec) {
     StgChoiceTail *tail;
-    u8 *row = D_801139BC[0];
-    s32 sel = D_801139AC[rand() & 0xF];
+    u8 *countdowns = D_801139BC[0];
+    s32 action = D_801139AC[rand() & 0xF];
 
-    tail = (StgChoiceTail *)((u8 *)rec + 0x348); /* PS1-layout */
-    switch (sel) {
+    tail = (StgChoiceTail *)((u8 *)rec + 0x348); /* PS1-layout: f16, heading and countdown are distinct fields (D7 ruling). */
+    switch (action) {
     case 0:
         if (tail->f16 == 0) {
             rec->state++;
@@ -828,21 +828,21 @@ void func_8010386C(StgRec *rec) {
             rec->f44 = func_801054AC(rec, 1);
             rec->fAC = func_8010546C(rec->f02);
         }
-        row = D_801139BC[0];
+        countdowns = D_801139BC[0];
         break;
     case 1:
         rec->fAC = func_8010545C(rec->f02);
-        row = D_801139BC[1];
+        countdowns = D_801139BC[1];
         rec->state += 3;
         break;
     case 2:
         rec->fAC = func_8010546C(rec->f02);
-        row = D_801139BC[2];
-        tail->f1C = (rec->f56 + 0x800) & 0xFFF;
+        countdowns = D_801139BC[2];
+        tail->heading = (rec->f56 + 0x800) & 0xFFF;
         rec->state += 4;
         break;
     }
-    tail->f8 = row[rand() & 0xF];
+    tail->countdown = countdowns[rand() & 0xF];
 }
 
 /* When f362 is 0 and f35C is 0 with f360 == f366, restores f56 from f352 and pos from f354 and

@@ -2341,28 +2341,28 @@ void func_80108828(StgRec *arg0) {
 
 extern u8 D_80116F70[][16];
 extern u8 D_80116F60[];
-/* Random pick: sel = D_80116F60[rand() & 0xF]. Case 0 advances the state by 1 (2 when f35E is not 0), sets f44 from func_8010A49C and fAC
- * (2, or func_8010A45C(f02) when bit 3 of f0D is clear) and uses row 0 of D_80116F70; case 1 sets fAC from func_8010A44C(f02), uses row 1
- * and advances the state by 3; case 2 sets fAC from func_8010A45C(f02), f364 = (f56 + 0x800) & 0xFFF, uses row 2 and advances the state by
- * 4 (any other sel leaves row 0 and the state). Then it stores row[rand() & 0xF] in f8 of the tail at record +0x348. */
 /* Tail fields used by the random action chooser (PS1-layout, offsets from record +0x348). */
 typedef struct {
     u8 pad0[8];
-    s16 f8;       /* +0x08: countdown, record +0x350 */
+    s16 countdown; /* +0x08: countdown, record +0x350 */
     u8 padA[12];
     s16 f16;     /* +0x16: record +0x35E */
     u8 pad18[4];
-    s16 f1C;     /* +0x1C: heading, record +0x364 */
+    s16 heading;  /* +0x1C: heading, record +0x364 */
 } StgChoiceTail;
 PS1_LAYOUT(StgChoiceTail, 0x1E);
 
+/* Chooses a state action from D_80116F60, updating the actor's animation and turn target.
+ * Case 0 uses f35E and mask 0x08 of f0D; case 2 stores the opposite heading.
+ * A second random draw from the selected D_80116F70 row sets the countdown.
+ * The actor and table meanings are unknown, so their address names remain. */
 void func_8010885C(StgRec *rec) {
     StgChoiceTail *tail;
-    u8 *row = D_80116F70[0];
-    s32 sel = D_80116F60[rand() & 0xF];
+    u8 *countdowns = D_80116F70[0];
+    s32 action = D_80116F60[rand() & 0xF];
 
-    tail = (StgChoiceTail *)((u8 *)rec + 0x348); /* PS1-layout */
-    switch (sel) {
+    tail = (StgChoiceTail *)((u8 *)rec + 0x348); /* PS1-layout: f16, heading and countdown are distinct fields (D7 ruling). */
+    switch (action) {
     case 0:
         if (tail->f16 == 0) {
             rec->state++;
@@ -2376,21 +2376,21 @@ void func_8010885C(StgRec *rec) {
             rec->f44 = func_8010A49C(rec, 1);
             rec->fAC = func_8010A45C(rec->f02);
         }
-        row = D_80116F70[0];
+        countdowns = D_80116F70[0];
         break;
     case 1:
         rec->fAC = func_8010A44C(rec->f02);
-        row = D_80116F70[1];
+        countdowns = D_80116F70[1];
         rec->state += 3;
         break;
     case 2:
         rec->fAC = func_8010A45C(rec->f02);
-        row = D_80116F70[2];
-        tail->f1C = (rec->f56 + 0x800) & 0xFFF;
+        countdowns = D_80116F70[2];
+        tail->heading = (rec->f56 + 0x800) & 0xFFF;
         rec->state += 4;
         break;
     }
-    tail->f8 = row[rand() & 0xF];
+    tail->countdown = countdowns[rand() & 0xF];
 }
 
 /* Per frame: when f362 is 0 and f35C is 0 and f360 == f366, loads f56 from f352 and pos from
