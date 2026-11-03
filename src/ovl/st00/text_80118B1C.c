@@ -985,8 +985,8 @@ void func_80119518(StgAnim *a) {
 /* Fades the 16-colour palette at the entry's slot of the image table from the previous frame's colours to the current
  * frame's, by ticks_shown of entry_ticks (per 5-bit channel); an entry without the fade flag copies the previous colours once. */
 void func_80119580(StgAnim *anim) {
-    /* Shared unused sibling slot at sp+0x10..0x17 slot: original st03 func_80110148 has
-     * anim 0x20 frame, ra at 0x18, and no access or address into this interval. */
+    /* Shared unused sibling slot at sp+0x10..0x17: original st03 func_80110148 has
+     * a 0x20 frame, ra at 0x18, and no access or address into this interval. */
     s32 unused[2];
     s32 palette_slot = D_8011CF38[anim->script_id * 2];
     s32 i;
@@ -1002,7 +1002,7 @@ void func_80119580(StgAnim *anim) {
             red += (((current & 0x1F) - red) * elapsed_ticks) / duration;
             green += (((((current & 0x3E0) >> 5)) - green) * elapsed_ticks) / duration;
             blue += (((((current & 0x7C00) >> 10)) - blue) * elapsed_ticks) / duration;
-            /* shifted as u32 (the interpolated channel can go negative, and anim signed << of that is UB); the (s32) on the green term keeps the ~0x7FFF OR signed: all-u32 changes the constant's hoist (26 differing lines, 496 B), the cast on both terms 20 */
+            /* shifted as u32 (the interpolated channel can go negative, and a signed << of that is UB); the (s32) on the green term keeps the ~0x7FFF OR signed: all-u32 changes the constant's hoist (26 differing lines, 496 B), the cast on both terms 20 */
             *(u16 *)(D_800AD168 + (palette_slot + i) * 2) = red | ((s32)((u32)green << 5) | ~0x7FFF) | ((u32)blue << 10);
         }
         return;
