@@ -1124,7 +1124,7 @@ void func_80102224(StgRec *ctl) {
         pl->savedFix.x = 0xF6400000;
         pl->savedFix.y = 0xFFFF0000;
         pl->savedFix.z = 0x13C90000;
-        func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos); /* PS1-layout */
+        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values); /* PS1-layout */
         pl->savedRot.y = 0x8C0;
         PS1_P(u8, D_8011CB3C[0])[9] = 1;
         *(s16 *)(PS1_P(u8, D_8011CB3C[0]) + 0xA) = 0; /* PS1-layout: the state byte and f0B cleared together */
@@ -1184,7 +1184,7 @@ void func_80102224(StgRec *ctl) {
         pl->savedFix.x = 0xF6400000;
         pl->savedFix.y = 0xFFFF0000;
         pl->savedFix.z = 0x13C90000;
-        func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos); /* PS1-layout */
+        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values); /* PS1-layout */
     }
 }
 
@@ -1737,7 +1737,7 @@ void func_80103578(StgRec *arg0) {
             pl->savedFix.x = 0x1CDC0000;
             pl->savedFix.y = 0xFFFF0000;
             pl->savedFix.z = 0x50400000;
-            func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos); /* PS1-layout */
+            func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values); /* PS1-layout */
             pl->savedRot.y = 0x59C;
             /* the stores below are repeated in each arm: with a shared tail the constants get another register */
             pl->savedRot.x = 0;
@@ -1747,7 +1747,7 @@ void func_80103578(StgRec *arg0) {
             pl->savedFix.x = 0x170B0000;
             pl->savedFix.y = 0xFFFF0000;
             pl->savedFix.z = 0x5E9F0000;
-            func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos); /* PS1-layout */
+            func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values); /* PS1-layout */
             pl->savedRot.y = 0x1D1;
             pl->savedRot.x = 0;
             pl->savedRot.z = 0;
@@ -1843,13 +1843,13 @@ void func_80103578(StgRec *arg0) {
                 pl->savedFix.x = 0x1BDA0000;
                 pl->savedFix.y = 0xFFFF0000;
                 pl->savedFix.z = 0x50FD0000;
-                func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos); /* PS1-layout */
+                func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values); /* PS1-layout */
                 pl->savedRot.y = 0x315;
             } else {
                 pl->savedFix.x = 0x16100000;
                 pl->savedFix.y = 0xFFFF0000;
                 pl->savedFix.z = 0x5D7D0000;
-                func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos); /* PS1-layout */
+                func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values); /* PS1-layout */
                 pl->savedRot.y = 0xFCF;
             }
             pl->savedRot.x = 0;
