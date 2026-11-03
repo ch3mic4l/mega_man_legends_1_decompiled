@@ -525,6 +525,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st0a 0x801131C4` | `Stg_shot_init` (was `func_801131C4`) | func | behaviour: shot initialization, random aim spread, matrix and velocity, effect and nearby registration; MATCHING family of st05 Stg_shot_init (m7-retry7b r1) |
 | `0x8001B3E4` | `Cd_loader_init` | func | behaviour: `CdInit` retry loop, resets the loader's state and zeroes the request queue, sends CdlSetmode (0xE) |
 | `0x8001B4CC` | `Cd_state_read_buffer` | func | behaviour: four-step state handler: wait for the drive, `Cd_set_mode(0xA0)`, start the buffered read of file `[req+4]` into `[req+8]` (installs `Cd_ready_cb_buffer`), wait up to 0x96 frames (error bit 2), finish |
 | `0x8001B858` | `Cd_state_dispatch` | func | behaviour: calls the handler `D_80087670[<request word at +8>]` |

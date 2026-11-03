@@ -2112,98 +2112,100 @@ extern u8 D_80116560[];
 void func_80113888(StgRec *rec, s32 mode);
 void Stg_near_obj_register(StgRec *obj);
 
-/* The set-up of a shot (the same function as st05's Stg_shot_init, with a different store order): aim from the player's heading or the shot's own, spread by a random amount, velocity from the unit vector. */
-void func_801131C4(StgRec *r) {
-    SVECTOR rot;
-    VECTOR vec;
-    MATRIX *mtx;
-    s32 x;
-    s32 y;
-    s32 z;
+/* Initializes a shot from its heading or the player aim, with random spread.
+ * Builds its matrix and velocity, saves its starting position, advances the shot
+ * state, spawns its effect, registers it nearby, and plays sound 0x120. */
+void Stg_shot_init(StgRec *shot) {
+    SVECTOR rotation;
+    VECTOR vector;
+    MATRIX *matrix;
+    s32 position_x;
+    s32 position_y;
+    s32 position_z;
 
-    r->fC4 = 0;
-    *(s32 *)((u8 *)r + 0xC8) = 0; /* PS1-layout */
-    r->f78 = PS1_A(D_80116560);
-    r->f00 |= 6;
-    r->f06 |= 0x20;
-    if (r->f03 & 0x40) {
-        rot.vx = r->f66;
+    shot->fC4 = 0;
+    *(s32 *)((u8 *)shot + 0xC8) = 0; /* PS1-layout */
+    shot->f78 = PS1_A(D_80116560);
+    shot->f00 |= 6;
+    shot->f06 |= 0x20;
+    if (shot->f03 & 0x40) {
+        rotation.vx = shot->f66;
     } else {
-        Nearobj_mask_clear(r->f0D);
-        rot.vx = func_80039B80();
+        Nearobj_mask_clear(shot->f0D);
+        rotation.vx = func_80039B80();
     }
-    rot.vy = r->f64 & 0xFFF;
-    rot.vz = 0;
-    if (r->f03 & 0x40) {
-        rot.vx += ((rand() & 7) - 4) * 2;
-        rot.vy += ((rand() & 7) - 4) * 2;
+    rotation.vy = shot->f64 & 0xFFF;
+    rotation.vz = 0;
+    if (shot->f03 & 0x40) {
+        rotation.vx += ((rand() & 7) - 4) * 2;
+        rotation.vy += ((rand() & 7) - 4) * 2;
     } else {
         switch (*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x508)) /* PS1-layout */ {
         case 0:
-            rot.vx += ((rand() & 3) - 2) * 2;
-            rot.vy += ((rand() & 3) - 2) * 2;
+            rotation.vx += ((rand() & 3) - 2) * 2;
+            rotation.vy += ((rand() & 3) - 2) * 2;
             break;
         case 1:
-            rot.vx += ((rand() & 7) - 4) * 2;
-            rot.vy += ((rand() & 7) - 4) * 2;
+            rotation.vx += ((rand() & 7) - 4) * 2;
+            rotation.vy += ((rand() & 7) - 4) * 2;
             break;
         case 2:
         default:
-            rot.vx += ((rand() & 0xF) - 8) * 2;
-            rot.vy += ((rand() & 0xF) - 8) * 2;
+            rotation.vx += ((rand() & 0xF) - 8) * 2;
+            rotation.vy += ((rand() & 0xF) - 8) * 2;
             break;
         }
     }
-    mtx = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
-    RotMatrixYXZ(&rot, mtx);
-    vec.vy = 0x1000;
-    vec.vz = 0x1000;
-    vec.vx = 0x1000;
-    ScaleMatrix(mtx, &vec);
-    rot.vx = 0;
-    rot.vy = 0;
-    rot.vz = -0x1000;
-    ApplyMatrix(mtx, &rot, &vec);
+    matrix = (MATRIX *)((u8 *)shot + 0x8C); /* PS1-layout */
+    RotMatrixYXZ(&rotation, matrix);
+    vector.vy = 0x1000;
+    vector.vz = 0x1000;
+    vector.vx = 0x1000;
+    ScaleMatrix(matrix, &vector);
+    rotation.vx = 0;
+    rotation.vy = 0;
+    rotation.vz = -0x1000;
+    ApplyMatrix(matrix, &rotation, &vector);
     /* Unsigned products retain the PS1 word result before the logical shift. */
-    if (!(r->f03 & 0x40) && *(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x507) >= 3 /* PS1-layout */) {
-        r->f44 = ((u32)vec.vx * 0xF) >> 1; /* NEEDED: cached vx: 14 differing lines, 1032 -> 1012 B. */
-        r->f46 = ((u32)vec.vy * 0xF) >> 1; /* NEEDED: cached vy: 24 differing lines, 1032 -> 1004 B. */
-        r->f48 = ((u32)vec.vz * 0xF) >> 1; /* NEEDED: cached vz: 24 differing lines, 1032 -> 1008 B. */
+    if (!(shot->f03 & 0x40) && *(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x507) >= 3 /* PS1-layout */) {
+        shot->f44 = ((u32)vector.vx * 0xF) >> 1; /* NEEDED: cached vx: 14 differing lines, 1032 -> 1012 B. */
+        shot->f46 = ((u32)vector.vy * 0xF) >> 1; /* NEEDED: cached vy: 24 differing lines, 1032 -> 1004 B. */
+        shot->f48 = ((u32)vector.vz * 0xF) >> 1; /* NEEDED: cached vz: 24 differing lines, 1032 -> 1008 B. */
     } else {
-        r->f44 = ((u32)vec.vx * 0x19) >> 2;
-        r->f46 = ((u32)vec.vy * 0x19) >> 2;
-        r->f48 = ((u32)vec.vz * 0x19) >> 2;
+        shot->f44 = ((u32)vector.vx * 0x19) >> 2;
+        shot->f46 = ((u32)vector.vy * 0x19) >> 2;
+        shot->f48 = ((u32)vector.vz * 0x19) >> 2;
     }
-    r->f4C = 0;
-    r->f4E = 0;
-    r->f50 = 0;
-    r->f7C = 0;
+    shot->f4C = 0;
+    shot->f4E = 0;
+    shot->f50 = 0;
+    shot->f7C = 0;
     /* Fixed-point position advances wrap at one PS1 word. */
-    if (r->f03 & 0x40) {
-        r->f1C = (u32)r->f1C + r->f44 * 0x1C0;
-        r->f20 = (u32)r->f20 + r->f46 * 0x1C0;
-        r->f24 = (u32)r->f24 + r->f48 * 0x1C0;
+    if (shot->f03 & 0x40) {
+        shot->f1C = (u32)shot->f1C + shot->f44 * 0x1C0;
+        shot->f20 = (u32)shot->f20 + shot->f46 * 0x1C0;
+        shot->f24 = (u32)shot->f24 + shot->f48 * 0x1C0;
     }
-    x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
-    y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
-    z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
-    r->pos.x = x;
-    *(u16 *)((u8 *)r + 0xAC) = x; /* PS1-layout: fAC/fAD as one halfword */
-    r->pos.y = y;
-    r->fAE = y;
-    r->pos.z = z;
-    r->fB0 = z;
-    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
-    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
-    r->fB4 = 0x02808080;
-    r->f02 = 0x82;
-    func_8002F9C4((u8 *)r, NULL);
-    r->f02 = 0x2E;
-    r->f0B = func_80037634(D_800B51B0, 2);
-    r->f08++;
-    func_80113888(r, 0);
-    Stg_near_obj_register(r);
-    func_8001A050(0x120, &r->pos);
+    position_x = *(u16 *)((u8 *)shot + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
+    position_y = *(u16 *)((u8 *)shot + 0x22); /* PS1-layout */
+    position_z = *(u16 *)((u8 *)shot + 0x26); /* PS1-layout */
+    shot->pos.x = position_x;
+    *(u16 *)((u8 *)shot + 0xAC) = position_x; /* PS1-layout: fAC/fAD as one halfword */
+    shot->pos.y = position_y;
+    shot->fAE = position_y;
+    shot->pos.z = position_z;
+    shot->fB0 = position_z;
+    ((StgMove *)shot)->fix2 = ((StgMove *)shot)->fix;
+    ((StgMove *)shot)->pos2 = ((StgMove *)shot)->pos;
+    shot->fB4 = 0x02808080;
+    shot->f02 = 0x82;
+    func_8002F9C4((u8 *)shot, NULL);
+    shot->f02 = 0x2E;
+    shot->f0B = func_80037634(D_800B51B0, 2);
+    shot->f08++;
+    func_80113888(shot, 0);
+    Stg_near_obj_register(shot);
+    func_8001A050(0x120, &shot->pos);
 }
 /* If func_80037694(r, 0) != 0 or f7C != 0: func_800318D8(r) if f03 & 0x40 else func_80031930(r),
  * then func_80113888(r, 1) and return. Otherwise copies f1C, f20, f24, f28 to f34, +0x38, +0x3C,
