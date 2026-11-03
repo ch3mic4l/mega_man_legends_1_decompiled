@@ -333,47 +333,50 @@ void func_80108794(StgRec *rec, s32 *tab) {
     }
 }
 
-void func_80108958(StgRec *arg0, s32 *arg1) { /* the table's type; the bytes are read through byte views */
+/* For each i below byte 3 of tbl: on = bit i of byte +0xC of r (for i 0..5; a later i keeps the last value). When on: calls
+ * func_80108BDC(tbl, i, j) for each j below byte 4 + i of tbl >> 3, then bumps that byte while it is below 0x40. When off and that
+ * byte is 8 or more: sets it to 7 and clears bytes 4, 5 and halfword 6 of the eight 0x10-byte entries at tbl + 0x14 + i * 0x80. */
+void func_80108958(StgRec *r, s32 *tbl) { /* the table's type; the bytes are read through byte views */
     u8 on = 0;
     u8 i; /* asm: `andi v1,s2,0xff` narrows the counter (s2) that an addiu steps */
     u8 j; /* asm: `andi v1,s2,0xff` narrows the counter (s2) that an addiu steps */
     u8 n;
     u8 *e;
 
-    for (i = 0; i < ((u8 *)arg1)[3]; i++) { /* PS1-layout */
+    for (i = 0; i < ((u8 *)tbl)[3]; i++) { /* PS1-layout */
         switch (i) {
         case 0:
-            on = ((u8 *)arg0)[0xC] & 1; /* PS1-layout */
+            on = ((u8 *)r)[0xC] & 1; /* PS1-layout */
             break;
         case 1:
-            on = (((u8 *)arg0)[0xC] >> 1) & 1; /* PS1-layout */
+            on = (((u8 *)r)[0xC] >> 1) & 1; /* PS1-layout */
             break;
         case 2:
-            on = (((u8 *)arg0)[0xC] >> 2) & 1; /* PS1-layout */
+            on = (((u8 *)r)[0xC] >> 2) & 1; /* PS1-layout */
             break;
         case 3:
-            on = (((u8 *)arg0)[0xC] >> 3) & 1; /* PS1-layout */
+            on = (((u8 *)r)[0xC] >> 3) & 1; /* PS1-layout */
             break;
         case 4:
-            on = (((u8 *)arg0)[0xC] >> 4) & 1; /* PS1-layout */
+            on = (((u8 *)r)[0xC] >> 4) & 1; /* PS1-layout */
             break;
         case 5:
-            on = (((u8 *)arg0)[0xC] >> 5) & 1; /* PS1-layout */
+            on = (((u8 *)r)[0xC] >> 5) & 1; /* PS1-layout */
             break;
         }
         if (on) {
-            n = ((u8 *)arg1 + i)[4] >> 3; /* PS1-layout */
+            n = ((u8 *)tbl + i)[4] >> 3; /* PS1-layout */
             for (j = 0; j < n; j++) {
-                func_80108BDC(arg1, i, j);
+                func_80108BDC(tbl, i, j);
             }
-            if (((u8 *)arg1 + i)[4] < 0x40) { /* PS1-layout */
-                ((u8 *)arg1 + i)[4]++;
+            if (((u8 *)tbl + i)[4] < 0x40) { /* PS1-layout */
+                ((u8 *)tbl + i)[4]++;
             }
         } else {
-            if (((u8 *)arg1 + i)[4] >= 8) { /* PS1-layout */
-                ((u8 *)arg1 + i)[4] = 7;
+            if (((u8 *)tbl + i)[4] >= 8) { /* PS1-layout */
+                ((u8 *)tbl + i)[4] = 7;
                 for (j = 0; j < 8; j++) {
-                    e = (u8 *)arg1 + 0x14 + i * 0x80 + j * 0x10; /* PS1-layout */
+                    e = (u8 *)tbl + 0x14 + i * 0x80 + j * 0x10; /* PS1-layout */
                     e[4] = 0; /* PS1-layout */
                     e[5] = 0; /* PS1-layout */
                     *(u16 *)(e + 6) = 0; /* PS1-layout */
@@ -383,21 +386,23 @@ void func_80108958(StgRec *arg0, s32 *arg1) { /* the table's type; the bytes are
     }
 }
 
-void func_80108B14(StgRec *arg0, s32 *arg1) { /* the table's type; the bytes are read through byte views */
+/* For i 0..5: calls func_80108BDC(tbl, i, j) for each j below byte 4 + i of tbl >> 3, then bumps that byte while it is
+ * below 0x40. Then tbl[3] += 1. r is unused. */
+void func_80108B14(StgRec *r, s32 *tbl) { /* the table's type; the bytes are read through byte views */
     u8 i; /* matching: byte-sized i, j and n (widening i/j changes 39 listing lines and the size, widening n five); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
     u8 j; /* asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
     u8 n;
 
     for (i = 0; i < 6; i++) {
-        n = ((u8 *)arg1 + i)[4] >> 3; /* PS1-layout */
+        n = ((u8 *)tbl + i)[4] >> 3; /* PS1-layout */
         for (j = 0; j < n; j++) {
-            func_80108BDC(arg1, i, j);
+            func_80108BDC(tbl, i, j);
         }
-        if (((u8 *)arg1 + i)[4] < 0x40) { /* PS1-layout */
-            ((u8 *)arg1 + i)[4]++;
+        if (((u8 *)tbl + i)[4] < 0x40) { /* PS1-layout */
+            ((u8 *)tbl + i)[4]++;
         }
     }
-    arg1[3]++;
+    tbl[3]++;
 }
 
 extern u32 D_80116154[];
