@@ -47,7 +47,8 @@ leaves the extent; a cast to a complete type larger than what is left (`[3d] ...
 extent is smaller than the bytes the callee touches through it: `CALLEE_NEED` is a small hand-kept table (callee -> argument index -> bytes, each entry with the review
 or source that established it). The fix is a view that covers the bytes (a bigger typed view from the enclosing record, tagged PS1-layout) or passing the enclosing
 record, never an untouched tag: the `/* PS1-layout */` tag does NOT waive an extent hit. `extentlint.py --selftest` runs the wave 13 and 14 recall cases and their
-fixed forms."""
+fixed forms. Check 3e rejects an s32/s16 pointer cast in a func_80030150 argument, including tagged casts: this callee indexes three elements of
+each argument, so callers must pass real arrays (typically a motion/position view's `.values` member)."""
 import difflib, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))     # the checkout this file lives in (tools/..); the worktree the tool runs in wins, see `_root`
@@ -1985,6 +1986,14 @@ def lint(orig, new, funcs=None, overlay=True):
 
     for fn, b in nbodies.items():
         for callee, args in calls(b):
+            # This callee indexes three elements of each argument. A scalar cast
+            # (including one tagged PS1-layout) cannot supply array storage.
+            if callee == "func_80030150" and re.search(
+                    r"\(\s*(?:(?:const|volatile)\s+)*s(?:16|32)\s*(?:(?:const|volatile)\s+)*\*\s*\)"
+                    r"|\bPS1_P\s*\(\s*s(?:16|32)\s*,", args):
+                hits.append(f"{fn}: [3e] `func_80030150({args})` has a scalar-pointer cast argument: pass real array storage "
+                            "(`StgMotionArr` / `StgPosArr` / `StgPos32Arr` `.values`, or a local array); "
+                            "PS1-layout does not establish an array's extent")
             for a in re.finditer(r"(?:^|,)\s*(?:\(\s*(?:u8|void|s8)\s*\*\s*\)\s*)?&\s*(\w+)\s*->\s*(f00|f0)\b", args):
                 hits.append(f"{fn}: `{callee}(... &{a.group(1)}->{a.group(2)} ...)` passes the address of the record's first BYTE member to a callee that takes the "
                             f"record: pass `(u8 *){a.group(1)}`")
@@ -2076,8 +2085,10 @@ SELFTEST_CASES = [
     ("w14 st10 (u8 *)t + 0x1C as func_80031F84 arg 1 over a 0x20 view",
      "void f(Rec *arg0, StgPos *p) { Sub *t = (Sub *)((u8 *)arg0 + 0x348); func_80031F84(p, (u8 *)t + 0x3E, 0, 0); }", 1),
     # the fixed forms: no hit
-    ("fixed: the whole struct passed (m->fix, m->pos)",
-     "void f(Mv *m) { func_80030150((s32 *)&m->fix, (s16 *)&m->pos); }", 0),
+    ("fixed: real arrays passed to the indexed callee",
+     "void f(void) { s32 fix[4]; s16 pos[4]; func_80030150(fix, pos); }", 0),
+    ("array guard: even a tagged whole-struct cast is not an array",
+     "void f(Mv *m) { func_80030150((s32 *)&m->fix, (s16 *)&m->pos); /* PS1-layout */ }", 1, "[3e]"),
     ("fixed: a view that covers the touched bytes",
      "void f(Rec *arg0) { Sub *s0 = (Sub *)((u8 *)arg0 + 0x348); *(s16 *)((u8 *)s0 + 0x3E) = 0; }", 0),
     ("fixed: the sixth argument formed from the enclosing record",
