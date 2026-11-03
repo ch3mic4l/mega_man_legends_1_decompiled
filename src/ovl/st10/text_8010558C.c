@@ -1327,7 +1327,9 @@ void func_8010777C(ObjHdr *h) {
     *(u32 *)(s + 0x28) = 0; /* PS1-layout */
 }
 
-/* Initialises an actor, registers it and sets its collision group. Descriptor bytes select the group parameter and height; height is read after setup. */
+/* Actor setup: registers the record (func_8002F9C4), clears its motion and
+ * collision fields, takes the group parameter from descriptor byte 10 and the
+ * height from byte 8 (* 16) into f6E/fB0/fB2. Actor identity unknown. */
 void func_80107940(u8 *record) {
     StgRec *r = (StgRec *)record;
     s32 height;

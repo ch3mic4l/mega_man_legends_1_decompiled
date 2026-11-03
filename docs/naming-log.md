@@ -13,3 +13,6 @@
 - `st17:func_80118578` (MATCHING: `f448` as the PL_WORK field, 11-03 `lock_clear` mask local): header comment rewritten
   (four lines); the flag pointer and `flags` locals are gone, locals now `obj` and `lock_clear`, param `stg`. Name kept: what the
   two steps start is not read. New `docs/naming.md` row under the old one.
+- `st10:func_80107940`, `st0c:func_80107C1C` (MATCHING: PS1-layout word clears per `stgrec.h`, 11-01 store order): header
+  comment cut to three lines; locals already readable (`r`, `height`, st10's `record` param). Names kept: the actor is not
+  identified. The `docs/naming.md` row now says which copies are MATCHING (st0a/st11 stay FUNCTIONAL, busy).
