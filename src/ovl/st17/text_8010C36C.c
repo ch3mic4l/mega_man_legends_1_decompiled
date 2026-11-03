@@ -2793,7 +2793,7 @@ void func_801114E4(StgRec *r, u16 unused_z, u8 unused_count) {
             v.vz = r->pos.z + ((rcos(angle) * (s16)radial) >> 12);
             v.vy = r->pos.y + rise;
             packet[1] = ((blue & 0xFF) << 16) | 0x2E000000 | ((green & 0xFF) << 8) | (red & 0xFF);
-            packet[2] = (v.vy << 16) + v.vx;
+            packet[2] = ((u32)(s32)v.vy << 16) + v.vx;
             packet[3] = 0x3D482040;
             packet[4] = v.vz;
             packet[5] = 0x2E205F;

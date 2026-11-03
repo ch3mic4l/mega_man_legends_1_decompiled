@@ -1201,25 +1201,25 @@ void func_80107C1C(StgRec *r) {
     r->f58 = 0;
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
-    *(u32 *)&r->f328 = 0; /* PS1-layout; matching: word clears over the halfword pairs (f328/f32A, f310/f312, ...) */
+    *(u32 *)((u8 *)r + 0x328) /* PS1-layout */ = 0; /* matching: word clears over the halfword pairs (f328/f32A, f310/f312, ...) */
     r->f158 = 0x02000200;
-    *(u32 *)&r->f15C = 0x200; /* PS1-layout: f15C = 0x200, f15E = 0 */
+    *(u32 *)((u8 *)r + 0x15C) /* PS1-layout */ = 0x200; /* f15C = 0x200, f15E = 0 */
     *(u8 *)&r->f36A = 8;
     r->f366 = 0x28;
     r->sub.f4 = 2;
     r->sub.f6 = 9;
     r->f350 = 4;
-    *(u32 *)&r->f310 = 0; /* PS1-layout */
+    *(u32 *)((u8 *)r + 0x310) /* PS1-layout */ = 0;
     r->f314 = 0;
     r->f318 = 0;
-    *(u32 *)&r->f31C = 0; /* PS1-layout */
+    *(u32 *)((u8 *)r + 0x31C) /* PS1-layout */ = 0;
     *(u32 *)&r->f320.vx = 0; /* PS1-layout */
     *(u32 *)&r->f320.vz = 0; /* PS1-layout */
-    *(u32 *)&r->f32C = 0; /* PS1-layout */
-    *(u32 *)&r->f330 = 0; /* PS1-layout */
-    *(u32 *)&r->f334 = 0; /* PS1-layout */
+    *(u32 *)((u8 *)r + 0x32C) /* PS1-layout */ = 0;
+    *(u32 *)((u8 *)r + 0x330) /* PS1-layout */ = 0;
+    *(u32 *)((u8 *)r + 0x334) /* PS1-layout */ = 0;
     *(u8 *)&r->f36C = 0;
-    ((u8 *)&r->f36A)[1] = 0;
+    *((u8 *)r + 0x36B) /* PS1-layout */ = 0;
     *(u8 *)&r->f370 = 0;
     r->f368 = r->f328;
     memcpy(&r->sub, &r->f80, sizeof(r->f80));
@@ -1333,12 +1333,12 @@ void func_80108028(StgRec *r) {
         shot->pos.x = r->f180[3].vx;
         shot->pos.y = r->f180[3].vy;
         shot->pos.z = r->f180[3].vz;
-        shot->f1C = shot->pos.x << 16;
-        shot->f20 = shot->pos.y << 16;
-        shot->f24 = shot->pos.z << 16;
+        shot->f1C = (u32)(s32)shot->pos.x << 16;
+        shot->f20 = (u32)(s32)shot->pos.y << 16;
+        shot->f24 = (u32)(s32)shot->pos.z << 16;
         pl->fC4 = pl->pos;
         *(StgPos *)((u8 *)r + 0xC4) = *(StgPos *)((u8 *)r + 0x190); /* PS1-layout */
-        if (func_80030628((u8 *)r, D_800B51B0, (SVECTOR *)((u8 *)r + 0x34C), (VECTOR *)((u8 *)r + 0x354), r->f56 + r->f320.vy) & 2) { /* PS1-layout */
+        if (func_80030628((u8 *)r, D_800B51B0, (SVECTOR *)((u8 *)r + 0x34C /* PS1-layout */), (VECTOR *)((u8 *)r + 0x354 /* PS1-layout */), r->f56 + r->f320.vy) & 2) {
             pl->fC4.x = pl->pos.x;
             pl->fC4.y = pl->pos.y - 0x50;
             pl->fC4.z = pl->pos.z;
@@ -1418,8 +1418,8 @@ void func_801083C4(StgRec *rec) {
         rec->f02 = 0;
         rec->f03 = 1;
         rec->f04 = 1;
-        *(u32 *)&rec->f08 = 0; /* PS1-layout: clear the words at 0x08 and 0x0C */
-        *(u32 *)&rec->f0C = 0; /* PS1-layout */
+        *(u32 *)((u8 *)rec + 0x08) = 0; /* PS1-layout: clear the words at 0x08 and 0x0C */
+        *(u32 *)((u8 *)rec + 0x0C) = 0; /* PS1-layout */
         Stg_copy_position(&rec->pos, &rec->f180[2]);
         rec->f1C = (u32)(s32)rec->f180[2].vx << 16;
         rec->f20 = (u32)(s32)rec->f180[2].vy << 16;
