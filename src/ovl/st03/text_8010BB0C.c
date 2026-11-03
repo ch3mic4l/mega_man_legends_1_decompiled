@@ -425,14 +425,14 @@ void func_8010BF4C(StgRec *arg0, s32 arg1) {
 
 /* Sets three halfwords of the StgSub view at +0x348 (+0x18 = 0, +0x1A = v, +0x1C = 0). v starts as f362. With arg1 == 0 it becomes
  * (((rand() * scratchpad halfword at +0x2) & 0xF) - 8) * 4; otherwise, with t = arg1 >> 12: mask 0x01 of t sets v = 0x10, then mask 0x02 of t negates v. */
-void func_8010C0B4(StgRec *arg0, s32 arg1) {
+void func_8010C0B4(StgRec *rec, s32 arg1) {
     s32 temp_a1;
     s32 temp_v0;
     u16 var_v1;
     u8 *temp_s0;
 
-    var_v1 = (u16)arg0->f362;
-    temp_s0 = (u8 *)arg0 + 0x348; /* PS1-layout */
+    var_v1 = (u16)rec->f362;
+    temp_s0 = (u8 *)rec + 0x348; /* PS1-layout */
     if (arg1 == 0) {
         var_v1 = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
     } else {
@@ -454,27 +454,27 @@ s32 func_80030254(u8 *, StgRec *);
 /* Picks f08 by the distance dist = func_80030254(player, rec). Below 0x190: f08 = 4. 0x190 to 0x257: f08 = 3, and on entering it func_800322A8(rec, 2, 0),
  * func_8010C224(rec, 0), func_8010C204(rec, 1). From 0x258 on, unless f08 is already 1 or 2: f08 = 1 with func_800322A8(rec, 1, 0), func_8010C224(rec, 0),
  * func_8010C204(rec, 1). */
-void func_8010C13C(StgRec *arg0) {
+void func_8010C13C(StgRec *rec) {
     u32 dist;
 
-    dist = func_80030254(D_800B51B0, arg0);
+    dist = func_80030254(D_800B51B0, rec);
     if (dist < 0x258) {
         if (dist < 0x190) {
-            if (arg0->f08 != 4) {
-                arg0->f08 = 4;
+            if (rec->f08 != 4) {
+                rec->f08 = 4;
             }
-        } else if (arg0->f08 != 3) {
-            arg0->f08 = 3;
+        } else if (rec->f08 != 3) {
+            rec->f08 = 3;
             /* the three calls are repeated in both arms: a shared tail changes the branch layout */
-            func_800322A8((u8 *)arg0, 2, 0);
-            func_8010C224((u8 *)arg0, 0);
-            func_8010C204((u8 *)arg0, 1);
+            func_800322A8((u8 *)rec, 2, 0);
+            func_8010C224((u8 *)rec, 0);
+            func_8010C204((u8 *)rec, 1);
         }
-    } else if ((u32)(arg0->f08 - 1) >= 2) {
-        arg0->f08 = 1;
-        func_800322A8((u8 *)arg0, 1, 0);
-        func_8010C224((u8 *)arg0, 0);
-        func_8010C204((u8 *)arg0, 1);
+    } else if ((u32)(rec->f08 - 1) >= 2) {
+        rec->f08 = 1;
+        func_800322A8((u8 *)rec, 1, 0);
+        func_8010C224((u8 *)rec, 0);
+        func_8010C204((u8 *)rec, 1);
     }
 }
 
@@ -537,16 +537,16 @@ s32 func_8010C24C(u8 *arg0) {
 }
 
 /* When arg1 != 0: f0C++; once (s8)f0C reaches 0x3D it is reset to 0, f08 = 8 and f66 = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF. */
-void func_8010C37C(StgRec *arg0, s32 arg1) {
+void func_8010C37C(StgRec *rec, s32 arg1) {
     s32 r;
 
     if (arg1 != 0) {
-        arg0->f0C++;
-        if ((s8)arg0->f0C >= 0x3D) {
-            arg0->f0C = 0;
+        rec->f0C++;
+        if ((s8)rec->f0C >= 0x3D) {
+            rec->f0C = 0;
             r = (rand() & 0x3F) + 0x7D0;
-            arg0->f08 = 8;
-            arg0->f66 = (arg0->f56 + r) & 0xFFF;
+            rec->f08 = 8;
+            rec->f66 = (rec->f56 + r) & 0xFFF;
         }
     }
 }
@@ -566,27 +566,27 @@ s32 func_8010C3F0(StgRec *arg0, u32 *arg1) {
 
 void func_800334C4(u8 *);
 /* f46 += 4 and f54 += 0x20 (f54 is capped at 0x400), then func_80032538(rec) and func_800334C4(rec). */
-void func_8010C460(StgRec *arg0) {
+void func_8010C460(StgRec *rec) {
     /* both sums are read into locals first: the plain `f54 += 0x20` form reloads f54 and moves the f46 load after it */
-    s16 step = arg0->f46 + 4;
-    s16 ang = arg0->f54 + 0x20;
+    s16 step = rec->f46 + 4;
+    s16 ang = rec->f54 + 0x20;
 
-    arg0->f54 = ang;
-    arg0->f46 = step;
+    rec->f54 = ang;
+    rec->f46 = step;
     if (ang > 0x400) {
-        arg0->f54 = 0x400;
+        rec->f54 = 0x400;
     }
-    func_80032538(arg0);
-    func_800334C4((u8 *)arg0);
+    func_80032538(rec);
+    func_800334C4((u8 *)rec);
 }
 
 extern u32 D_801170CC[];
 /* Copies pos, fix and rot to pos2, fix2 and rot2, then calls D_801170CC[f08](rec). */
-void func_8010C4C4(StgRec *arg0) {
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    PS1_FN(StgFn, D_801170CC[arg0->f08])(arg0);
+void func_8010C4C4(StgRec *rec) {
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
+    PS1_FN(StgFn, D_801170CC[rec->f08])(rec);
 }
 
 /* Set-up: func_8010BA38(rec); func_800322A8(rec, 3, rand() & 3); func_8010C224(rec, 1); func_8010C204(rec, 0); f08++; f46 = -0x10; f74 = 1;
@@ -721,10 +721,10 @@ void func_8010C934(StgRec *rec) {
 }
 
 /* When state is 0: state = 1 and fAC = 0. */
-void func_8010C954(StgRec *arg0) {
-    if (arg0->state == 0) {
-        arg0->state++;
-        arg0->fAC = 0;
+void func_8010C954(StgRec *rec) {
+    if (rec->state == 0) {
+        rec->state++;
+        rec->fAC = 0;
     }
 }
 
@@ -848,19 +848,19 @@ void func_8010CB4C(ObjHdr *arg0) {
 void func_8010CD68(u8 *);
 /* Per-frame update like func_8010AEEC with func_8010CD68(rec) as the step: copies 8 bytes from +0x14 to +0x2C, 16 bytes from +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C,
  * calls func_8010CD68(rec), with f00 mask 0x02 set func_8002C8CC(rec, 0x30, 0x200, 0); on the first pass (f09 == 0) it only does f09++, afterwards func_80032488(rec). */
-void func_8010CC94(ObjHdr *arg0) {
-    u8 *r = (u8 *)arg0;
+void func_8010CC94(ObjHdr *obj) {
+    u8 *r = (u8 *)obj;
 
     *(Bytes8 *)(r + 0x2C) = *(Bytes8 *)(r + 0x14); /* PS1-layout */
     *(Quad4 *)(r + 0x34) = *(Quad4 *)(r + 0x1C); /* PS1-layout */
     *(Bytes8 *)(r + 0x5C) = *(Bytes8 *)(r + 0x54); /* PS1-layout */
     func_8010CD68(r);
-    if (((StgRec *)arg0)->f00 & 2) {
+    if (((StgRec *)obj)->f00 & 2) {
         func_8002C8CC(r, 0x30, 0x200, 0);
     }
-    if (((StgRec *)arg0)->f09 != 0) {
+    if (((StgRec *)obj)->f09 != 0) {
         func_80032488(r);
     } else {
-        ((StgRec *)arg0)->f09++;
+        ((StgRec *)obj)->f09++;
     }
 }
