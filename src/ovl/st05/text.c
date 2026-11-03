@@ -396,17 +396,16 @@ void func_80053AA4(s32);
 s32 Camera_move_end_scene_restore(void);
 void func_80039C54(s32 *, s32, s32, s32);
 
-/* A state handler of the title (f04 is the state; every state but the last ends by stepping it): 0 runs func_80101330, 1 waits for the player's record (func_80042238)
- * and sets it up (kind 3, f09 0, f448 0x30), 2 waits for the object's callback or a finished CD read, 3 waits for the scene flag bit 0x08000000 to clear,
- * 4 for D_80098788 to clear, 5 starts the player at the title position (fix and saved vectors, f09 stepped), aims the camera from the player's
- * position and hands the player back (func_80042314); it does not step the state. The step is written in each case because cc1 then merges the tails
- * the way the original has them. `p` points at the player's f09 (the original keeps its address in a register for the call at the end: p - 9 is the record).
- * The vector is written x, y, z: another order changes the load schedule. */
+/* Advance title setup through player creation, CD completion and scene gates.
+ * The final state places the player, restores the camera and frees owned
+ * children. Proposed name: Title_finish_player_handoff. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: interior f09 pointer and PS1 stack residue remain. Defined plain
+ * full-player/direct-base forms differ by 44 lines (716 / 712 B). Independent
+ * st05_func_80101420 fixture compares defined outputs and post-call reloads. */
 void func_80101420(StgRec *rec) {
-    u8 *p;
-    VECTOR v;
+    u8 *player_mode;
+    VECTOR camera_position;
 
     D_80137DA0 = PS1_A(D_800B51B0);
     switch (rec->f04) {
@@ -464,15 +463,15 @@ void func_80101420(StgRec *rec) {
         PS1_P(PL_WORK, D_80137DA0)->rot.y = 0x64;
         func_80030150((s32 *)&PS1_P(PL_WORK, D_80137DA0)->savedFix, (s16 *)&PS1_P(PL_WORK, D_80137DA0)->savedPos);
         func_80030150((s32 *)&PS1_P(PL_WORK, D_80137DA0)->fix, (s16 *)&PS1_P(PL_WORK, D_80137DA0)->pos);
-        p = &((PL_WORK *)D_800B51B0)->f09; /* kept as an interior pointer of the record; p - 9 below is the record's base (PS1-layout) */
-        *p += 1;
+        player_mode = &((PL_WORK *)D_800B51B0)->f09; /* kept as an interior pointer of the record; p - 9 below is the record's base (PS1-layout) */
+        *player_mode += 1;
         PS1_P(PL_WORK, D_80137DA0)->f00 |= 2;
-        v.vx = D_800B51C4[0];
-        v.vy = D_800B51C6[0] - 0x96;
-        v.vz = D_800B51C8[0];
-        PS1_RESIDUE(v.pad); /* the fourth word is PS1 stack residue (func_80039C54 copies all 16 bytes) */
+        camera_position.vx = D_800B51C4[0];
+        camera_position.vy = D_800B51C6[0] - 0x96;
+        camera_position.vz = D_800B51C8[0];
+        PS1_RESIDUE(camera_position.pad); /* the fourth word is PS1 stack residue (func_80039C54 copies all 16 bytes) */
         Camera_move_end_scene_restore();
-        func_80039C54((s32 *)&v, 0x258, ((s16)(u16)D_800B5206[0] - 0x824) & 0xFFF, 0);
+        func_80039C54((s32 *)&camera_position, 0x258, ((s16)(u16)D_800B5206[0] - 0x824) & 0xFFF, 0);
         rec->f00 = 0;
         if (!(rec->state & 0x10)) {
             func_8003187C(PS1_P(u8, rec->f24));
@@ -481,7 +480,7 @@ void func_80101420(StgRec *rec) {
             func_80031824(PS1_P(u8, rec->f28));
         }
         D_800AD146 = 0x7F;
-        func_80042314(p - 9);
+        func_80042314(player_mode - 9);
         break;
     }
 }
@@ -631,28 +630,27 @@ void func_801017C4(StgRec *arg0) {
 
 extern u8 D_800A395A;
 extern u8 D_800A395B;
-extern u8 D_8012E7FC[0x78];
+extern u8 D_8012E7E8[0x8C]; /* seven 0x14-byte text-block records; func_801019DC passes the second, func_80101A70 the 1st, 3rd..7th */
 extern s32 D_8012E874[0x1D];
 extern s32 D_8012EE28[4];
 u8 *func_8001EAE8(u8 *arg0);
 
 /* Init: f0B = D_800A395A and state = D_800A395B (both overwritten by the zeroing below), func_8001E6C0(0, 0, 0),
-   sets D_800BC7F0 = D_8012E874, func_8001EAE8(D_8012E7FC), fA4 = D_8012EE28, then zeroes f0B, state, f0C (word), D_80137DF8 and D_80137DBC. */
+   sets D_800BC7F0 = D_8012E874, func_8001EAE8(the second D_8012E7E8 record), fA4 = D_8012EE28, then zeroes f0B, state, f0C (word), D_80137DF8 and D_80137DBC. */
 void func_801019DC(StgRec *arg0) {
     arg0->f0B = D_800A395A;
     arg0->state = D_800A395B;
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_8012E874);
-    func_8001EAE8(D_8012E7FC);
+    func_8001EAE8(D_8012E7E8 + 0x14);
     ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8012EE28);
     arg0->f0B = 0;
     arg0->state = 0;
-    *(u32 *)&arg0->f0C = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout: word over f0C..f0F */
     D_80137DF8 = 0;
     D_80137DBC = 0;
 }
 
-extern u8 D_8012E7E8[];
 extern s32 D_8012E8E8[];
 extern s32 D_8012EE38[];
 extern u8 D_80137DC0[];
@@ -662,50 +660,39 @@ extern s8 D_80137DC6;
 extern s8 D_80137DD4;
 extern s8 D_80137DD5;
 extern s8 D_80137DD6;
-extern u8 D_80137DC7;
-extern s16 D_80137DC8;
-extern s16 D_80137DCA;
-extern s16 D_80137DCC;
-extern s16 D_80137DCE;
-extern u8 D_80137DD7;
-extern s16 D_80137DD8;
-extern s16 D_80137DDA;
-extern s16 D_80137DDC;
-extern s16 D_80137DDE;
 
 /* After the title loader's CD read, initialise its record, six text blocks and two
  * full-screen tiles. Select the text and handler tables, reset the drawing setup
  * and clear the loader flags. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 19 lines off, 380 B vs 372 B; see docs/hard-m7-stageasm30.md. */
 void func_80101A70(StgRec *loader) {
+    TILE *tile = PS1_P(TILE, PS1_A(D_80137DC0));
     *(u32 *)((u8 *)loader + 0x14) = 0; /* PS1-layout: the position's first word */
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_8012E8E8);
     func_8001EAE8(D_8012E7E8);
-    func_8001EAE8(D_8012E7FC + 0x14);
-    func_8001EAE8(D_8012E7FC + 0x28);
-    func_8001EAE8(D_8012E7FC + 0x3C);
-    func_8001EAE8(D_8012E7FC + 0x50);
-    func_8001EAE8(D_8012E7FC + 0x64);
-    SetTile(PS1_P(TILE, PS1_A(D_80137DC0)));
-    SetTile(PS1_P(TILE, PS1_A(D_80137DC0)) + 1);
-    D_80137DD4 = 8;
-    D_80137DC4 = 8;
-    D_80137DD5 = 8;
-    D_80137DC5 = 8;
-    D_80137DD6 = 8;
-    D_80137DC6 = 8;
-    D_80137DDC = 0x140;
-    D_80137DCC = 0x140;
-    D_80137DDE = 0xF0;
-    D_80137DCE = 0xF0;
-    D_80137DD8 = 0;
-    D_80137DC8 = 0;
-    D_80137DDA = 0;
-    D_80137DCA = 0;
-    D_80137DC7 |= 2;
-    D_80137DD7 |= 2;
+    func_8001EAE8(D_8012E7E8 + 0x28);
+    func_8001EAE8(D_8012E7E8 + 0x3C);
+    func_8001EAE8(D_8012E7E8 + 0x50);
+    func_8001EAE8(D_8012E7E8 + 0x64);
+    func_8001EAE8(D_8012E7E8 + 0x78);
+    SetTile(&tile[0]);
+    SetTile(&tile[1]);
+    tile[1].r0 = 8;
+    tile[0].r0 = 8;
+    tile[1].g0 = 8;
+    tile[0].g0 = 8;
+    tile[1].b0 = 8;
+    tile[0].b0 = 8;
+    tile[1].w = 0x140;
+    tile[0].w = 0x140;
+    tile[1].h = 0xF0;
+    tile[0].h = 0xF0;
+    tile[1].x0 = 0;
+    tile[0].x0 = 0;
+    tile[1].y0 = 0;
+    tile[0].y0 = 0;
+    setSemiTrans(&tile[0], 1);
+    setSemiTrans(&tile[1], 1);
     ((StgHdlRec *)loader)->fA4 = PS1_A(D_8012EE38);
     loader->f0B = 0;
     loader->state = 0;
@@ -714,9 +701,6 @@ void func_80101A70(StgRec *loader) {
     D_80137DF8 = 0;
     D_80137DBC = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80101A70);
-#endif
 
 /* Same as func_801013E0: runs the second word of the table at fA4 as a TitleFn, unless f08 == 0xFF. */
 void func_80101BE4(StgHdlRec *arg0) {

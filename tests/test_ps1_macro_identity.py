@@ -1,8 +1,8 @@
 """cc1 identity of the portable forms (docs/PLAN.md section 2.7, conventions C1 and C6; docs/pc-port.md, "Matching
 safety"): on the PS1 build, `PS1_P`/`PS1_A` and the libgpu link macros must compile, through the project's real PS1
 pipeline (`configure.cc_stages`: cpp, cc1, maspsx, as), to the same `.text` and relocations as the forms m2c writes
-(a pointer-typed field, a plain cast, `& 0xFFFFFF` / `& 0xFF000000` link math). A later edit of include/ps1ptr.h or
-include/psyq/libgpu.h that changes PS1 codegen fails here, in seconds, before `make check`.
+(a pointer-typed field, a plain cast, `& 0xFFFFFF` / `& 0xFF000000` link math). A later edit of include/ps1ptr.h,
+include/ps1ops.h or include/psyq/libgpu.h that changes PS1 codegen fails here, in seconds, before `make check`.
 
 Each pair is two spellings of one function (the same name and signature, `A` through the header macros, `B` as
 written without them). All the A spellings go into one C file and all the B spellings into another, which are
@@ -41,12 +41,13 @@ import gprobe  # noqa: E402
 OBJDUMP = "mipsel-linux-gnu-objdump"
 pytestmark = pytest.mark.skipif(
     not all((ROOT / p).exists() for p in ("bin/gcc-2.7.2-psx/cc1", "tools/maspsx/maspsx.py", ".venv/bin/python"))
-    or any(shutil.which(f"mipsel-linux-gnu-{t}") is None for t in ("cpp", "as", "objdump")),
+    or shutil.which(configure.CPP) is None  # the MIPS cpp, else the host cpp-12 (Ubuntu 26.04 has no MIPS cpp)
+    or any(shutil.which(f"mipsel-linux-gnu-{t}") is None for t in ("as", "objdump")),
     reason="needs cc1 (make tools), the maspsx submodule, the venv and the mipsel binutils")
 
 Pair = namedtuple("Pair", "name a b")
 
-PRELUDE = '#include "common.h"\n#include "ps1ptr.h"\n#include "psyq/libgpu.h"\n'
+PRELUDE = '#include "common.h"\n#include "ps1ptr.h"\n#include "ps1ops.h"\n#include "psyq/libgpu.h"\n'
 
 # --- C1: a stored address as u32 followed with PS1_P / turned back with PS1_A -------------------------------------
 
@@ -140,6 +141,29 @@ P_PAIRS = [
     Pair("a_ptr_to_u32",  # PS1_A against the plain (u32) cast
          "u32 f_a_ptr_to_u32(void *p) { return PS1_A(p); }\n",
          "u32 f_a_ptr_to_u32(void *p) { return (u32)p; }\n"),
+    Pair("sllv_byte",  # PS1_SLLV (include/ps1ops.h): a bit picked by a count read from a byte field
+         "typedef struct { u8 pad; u8 n; } SllvA;\n"
+         "s32 f_sllv_byte(SllvA *r, s32 m) { return m & PS1_SLLV(1, r->n); }\n",
+         "typedef struct { u8 pad; u8 n; } SllvB;\n"
+         "s32 f_sllv_byte(SllvB *r, s32 m) { return m & (1 << r->n); }\n"),
+    Pair("sllv_word",  # PS1_SLLV with a signed word on both sides
+         "s32 f_sllv_word(s32 x, s32 n) { return PS1_SLLV(x, n); }\n",
+         "s32 f_sllv_word(s32 x, s32 n) { return x << n; }\n"),
+    Pair("srav_byte",  # PS1_SRAV: a constant shifted right by a count read from a byte field (st0e func_8010E8A0)
+         "typedef struct { u8 pad; u8 n; } SravA;\n"
+         "s32 f_srav_byte(SravA *r) { return PS1_SRAV(3, r->n) & 1; }\n",
+         "typedef struct { u8 pad; u8 n; } SravB;\n"
+         "s32 f_srav_byte(SravB *r) { return (3 >> r->n) & 1; }\n"),
+    Pair("srav_extern",  # PS1_SRAV: a signed word global shifted by a byte-field count, one bit tested (func_8010E8A0)
+         "typedef struct { u8 pad; u8 n; } SravC;\n"
+         "extern s32 g_srav_mask;\n"
+         "s32 f_srav_extern(SravC *r) { return PS1_SRAV(g_srav_mask, r->n) & 1; }\n",
+         "typedef struct { u8 pad; u8 n; } SravD;\n"
+         "extern s32 g_srav_mask;\n"
+         "s32 f_srav_extern(SravD *r) { return (g_srav_mask >> r->n) & 1; }\n"),
+    Pair("srav_word",  # PS1_SRAV with a signed word on both sides (srav)
+         "s32 f_srav_word(s32 x, s32 n) { return PS1_SRAV(x, n); }\n",
+         "s32 f_srav_word(s32 x, s32 n) { return x >> n; }\n"),
 ]
 
 # --- C6: the libgpu link macros ----------------------------------------------------------------------------------
@@ -324,6 +348,11 @@ SET = [
      "*(u32 *)p1 = (n << 24) | *(u32 *)ot; *(u32 *)ot = (u32)p0 & 0xFFFFFF;"),
     ("addPrimsLen_const", "void", "void *ot, void *p0, void *p1", "addPrimsLen(ot, p0, p1, 12);",
      "*(u32 *)p1 = (12 << 24) | *(u32 *)ot; *(u32 *)ot = (u32)p0 & 0xFFFFFF;"),
+    # the whole-word setlen + catPrim (commit 3be2426): one store of p1's link with the length in the top byte
+    ("catPrimLen", "void", "void *p0, void *p1, u32 n", "catPrimLen(p0, p1, n);",
+     "*(u32 *)p0 = ((u32)p1 & 0xFFFFFF) | (n << 24);"),
+    ("catPrimLen_const", "void", "void *p0, void *p1", "catPrimLen(p0, p1, 4);",
+     "*(u32 *)p0 = ((u32)p1 & 0xFFFFFF) | (4 << 24);"),
 ]
 
 # the m2c mask form of the length store: the tag word read-modified-written, then the command byte
@@ -631,3 +660,4 @@ def test_the_pairs_are_unique_and_cover_every_link_macro():
     assert macros - covered == set(), f"libgpu.h macros without a pair: {sorted(macros - covered)}"
     p_text = " ".join(p.a for p in P_PAIRS)
     assert re.search(r"\bPS1_P\(", p_text) and re.search(r"\bPS1_A\(", p_text) and re.search(r"\bPS1_FN\(", p_text)
+    assert re.search(r"\bPS1_SLLV\(", p_text) and re.search(r"\bPS1_SRAV\(", p_text)

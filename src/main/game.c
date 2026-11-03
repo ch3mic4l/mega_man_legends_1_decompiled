@@ -342,6 +342,8 @@ void Pad_double_tap_button(PadState *pad, s32 mask, s32 slot) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending.
  * Matches only at -G0 with the volatile count (docs/hard.md): the VSync callback adds 1 to the frame's vsync count and returns it. */
+/* m7-mainfix1: 7 differing lines, 36/40 B; independent assembly model
+ * and mutant checks in src/pc/functest/main_task_controls.c. */
 s32 func_800123FC(void) {
     Frame_vsync_count[0] += 1;
     return Frame_vsync_count[0];
@@ -416,7 +418,7 @@ void func_80012BC4(void) {
         slot->sp = stack;
         stack += 0x400;
         slot->gp = gp;
-        slot->tcb = tcbs + off;
+        slot->tcb = *(u32 *)MEMMAP_PTR(PS1_KSEG0_BASE + PS1_KVAR_TCB) + off;
         off += sizeof(Tcb);
         PS1_P(Tcb, slot->tcb)->sr = 0x40000404;
         slot->restore = 0;
@@ -699,6 +701,8 @@ void func_80013420(void);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
+/* m7-mainfix1: 9 differing lines, 52/64 B; independent assembly model
+ * and mutant checks in src/pc/functest/main_task_controls.c. */
 /* Matching needs the D1 file-boundary decision for the Z tail after the cut window (docs/hard.md, func_800133D8). */
 void func_800133D8(s8 *arg0) {
     *(s32 *)&D_80098AA8 = 0; /* PS1-layout: the record's first word */
@@ -778,6 +782,8 @@ void func_80013420(void) {
  * (m7-farmperm3) put the store of D_800C1B92 in a `do { } while (0)` block, a scheduling device that is not accepted as MATCHING C (review 2026-10-23); without it 8 differing lines.
  * Toggles the title/stage switch (the byte +3 of the task record), sets the stage number (1 when the byte is now set, 7 when clear), clears the stage's
  * sub-index (D_800C1B61) and puts -0x80 in D_800C1B92, then restarts the main task at func_800155A4. */
+/* m7-mainfix1: 10 differing lines, 100/100 B; independent assembly model
+ * and mutant checks in src/pc/functest/main_task_controls.c. */
 void func_80013578(u8 *arg0) {
     arg0[3] ^= 1;
     if (arg0[3] != 0) {
@@ -884,7 +890,7 @@ extern u32 D_800A4D40[]; /* the big ordering tables, 0x1000 words each (two buff
 void func_800175D8(void);
 void func_800175FC(void);
 void func_80016FD4(void);
-void func_80038370(u8 *a, u8 *b);
+void func_80038370(s32 *eye, s32 *target);
 void func_80028DE0(void);
 
 #ifdef NON_MATCHING
@@ -899,12 +905,13 @@ void func_800137D4(void) {
     func_800175D8();
     func_80015428((u8 *)&D_80098AA8); /* the TaskRec above */
     func_80016FD4();
-    func_80038370(D_800979DC, D_800979EC);
+    func_80038370((s32 *)D_800979DC, (s32 *)D_800979EC); /* PS1-layout: two 3-word vectors */
     func_800175FC();
     func_80028DE0();
     ot = (u8 *)D_800A4D40 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 14); /* PS1-layout: 0x4000 bytes per buffer */
     db = PS1_P(GameDB, D_80098934[0]);
-    addPrims(&db->ot[4], ot + 0x3FFC, ot);
+    /* PS1-layout: each buffer has 4096 ordering-table words. */
+    addPrims(&db->ot[4], &((u32 (*)[0x1000])D_800A4D40)[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][0xFFF], ot);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800137D4);

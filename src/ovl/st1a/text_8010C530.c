@@ -586,21 +586,24 @@ s32 func_8010D4B4(StgRec *arg0) {
 
 /* The same function as st09's func_8010AAB4 (identical asm: tools/families.py).
  * The same function as st00's func_80107488 (identical asm: tools/families.py). */
-void func_8010D54C(StgRec *arg0) {
-    u32 temp_a2;
-    u32 temp_v1;
+/* Applies the low 24-bit damage value when the packed flags allow it.
+ * Saves prior life, sets the damage countdown and brightness, and selects
+ * f08 = 4 on nonpositive life. The actor identity is unknown. */
+void func_8010D54C(StgRec *rec) {
+    u32 damage_amount;
+    u32 damage_flags;
 
-    temp_v1 = *(u32 *)&arg0->f320; /* vx and vy as one word */
-    temp_a2 = temp_v1 & (0x1000000 - 1); /* low 24 bits: the damage amount */
-    if ((temp_a2 != 0) && (temp_v1 & 0x38000000)) {
-        arg0->fB2 = arg0->f6E;
-        arg0->f6E -= temp_a2;
-        arg0->f30A = 0xA;
-        if (arg0->f6E <= 0) {
-            arg0->f08 = 4;
-            arg0->f09 = 0;
+    damage_flags = *(u32 *)&rec->f320; /* vx and vy as one word */
+    damage_amount = damage_flags & (0x1000000 - 1); /* low 24 bits: the damage amount */
+    if ((damage_amount != 0) && (damage_flags & 0x38000000)) {
+        rec->fB2 = rec->f6E;
+        rec->f6E -= damage_amount;
+        rec->f30A = 0xA;
+        if (rec->f6E <= 0) {
+            rec->f08 = 4;
+            rec->f09 = 0;
         }
-        arg0->f15E = 0x7FFF;
+        rec->f15E = 0x7FFF;
     }
 }
 
@@ -681,8 +684,12 @@ void func_8010D7AC(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80131E44[obj->f08])(obj);
 }
 
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1a_func_8010D7E8.c). The best plain form is 8 differing lines (score 240, docs/hard-m7-sweep82.md): the four word stores at
- * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order, the target has them right after the store of fB2 and before the second type lookup. The same asm is st09's func_8010D5C0 and st14's func_8010B714
+extern u8 D_80131E50[];
+
+/* Sets shield and motion fields from the actor type descriptor, including life and flags.
+ * Runs bank/model setup and the animation helper, then enters state 1. */
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1a_Stg_actor_init.c). The best plain form is 8 differing lines (score 240, docs/hard-m7-sweep82.md): the four word stores at
+ * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order, the target has them right after the store of fB2 and before the second type lookup. The same asm is st09's Stg_actor_init and st14's Stg_actor_init
  * (they differ in the address stored at +0x78).
  *
  * The set-up of an actor record (PS1-layout offsets): the shield halfwords 0x158..0x15C = 0x200 and 0x15E = 0x4210, the motion halfwords +0x44..+0x58 cleared, the first byte |= 2, the bank wrapper
@@ -690,46 +697,44 @@ void func_8010D7AC(ObjHdr *hdr) {
  * D_80098844 and the record's byte +2) times 16, 0xB2 = 0, the words +0x358 / +0x35C / +0x368 / +0x36C cleared, +0x37C = 0x100, +0x37E = 0x40, the word +0x378 = byte +0xB of the type record | 0x01000000
  * (read after the clears), func_800322A8 on the record, then the state f08 = 1, f09 = state = f0B = 0. */
 #ifdef NON_MATCHING
-extern u8 D_80131E50[];
+void Stg_actor_init(StgRec *actor) {
+    u32 type_flags;
 
-void func_8010D7E8(StgRec *r) {
-    u32 w;
-
-    r->f158 = 0x02000200;
-    r->f15C = 0x200;
-    r->f15E = 0x4210;
-    r->f54 = 0;
-    r->f58 = 0;
-    r->f48 = 0;
-    r->f46 = 0;
-    r->f44 = 0;
-    r->f50 = 0;
-    r->f4E = 0;
-    r->f4C = 0;
-    r->f00 |= 2;
-    func_8002F9C4((u8 *)r, 0);
-    func_80036478((u8 *)r + 0x348 /* PS1-layout */, 4, -0x60);
-    r->f78 = PS1_A(D_80131E50);
-    r->f74 = 0;
-    r->fB0 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[8] << 4;
-    r->f6E = r->fB0;
-    r->fB2 = 0;
-    *(u32 *)((u8 *)r + 0x358) /* PS1-layout */ = 0;
-    *(u32 *)((u8 *)r + 0x35C) /* PS1-layout */ = 0;
-    *(u32 *)((u8 *)r + 0x368) /* PS1-layout */ = 0;
-    *(u32 *)((u8 *)r + 0x36C) /* PS1-layout */ = 0;
-    w = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xB] | 0x01000000;
-    r->f37C = 0x100;
-    r->f37E = 0x40;
-    *(u32 *)((u8 *)r + 0x378) /* PS1-layout: the word over f378 and f37A */ = w;
-    func_800322A8((u8 *)r, 0, 0);
-    r->f08 = 1;
-    r->f09 = 0;
-    r->state = 0;
-    r->f0B = 0;
+    actor->f158 = 0x02000200;
+    actor->f15C = 0x200;
+    actor->f15E = 0x4210;
+    actor->f54 = 0;
+    actor->f58 = 0;
+    actor->f48 = 0;
+    actor->f46 = 0;
+    actor->f44 = 0;
+    actor->f50 = 0;
+    actor->f4E = 0;
+    actor->f4C = 0;
+    actor->f00 |= 2;
+    func_8002F9C4((u8 *)actor, 0);
+    func_80036478((u8 *)actor + 0x348 /* PS1-layout */, 4, -0x60);
+    actor->f78 = PS1_A(D_80131E50);
+    actor->f74 = 0;
+    actor->fB0 = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
+    actor->f6E = actor->fB0;
+    actor->fB2 = 0;
+    *(u32 *)((u8 *)actor + 0x358) /* PS1-layout */ = 0;
+    *(u32 *)((u8 *)actor + 0x35C) /* PS1-layout */ = 0;
+    *(u32 *)((u8 *)actor + 0x368) /* PS1-layout */ = 0;
+    *(u32 *)((u8 *)actor + 0x36C) /* PS1-layout */ = 0;
+    type_flags = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB] | 0x01000000;
+    actor->f37C = 0x100;
+    actor->f37E = 0x40;
+    *(u32 *)((u8 *)actor + 0x378) /* PS1-layout: the word over f378 and f37A */ = type_flags;
+    func_800322A8((u8 *)actor, 0, 0);
+    actor->f08 = 1;
+    actor->f09 = 0;
+    actor->state = 0;
+    actor->f0B = 0;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010D7E8);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_actor_init);
 #endif
 
 /* Per-frame step of a stage object (its kind is not known; the mode handlers are the table D_80131E5C, indexed by f09): saves the position, fixed-point position and rotation
@@ -1128,7 +1133,26 @@ void func_8010E430(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* Applies the landing impulse, then advances the actor. */
+void func_8010E470(StgRec *arg0) {
+    func_8010E564(arg0);
+    if ((s8)arg0->f74 == 0) {
+        if (arg0->f09 == 6) {
+            arg0->f44 = 0x40;
+            arg0->f46 = -0xe0;
+        } else {
+            arg0->f44 = 0x40;
+            arg0->f46 = -0xa0;
+        }
+        arg0->f4E = 0x20;
+        arg0->state++;
+    }
+    func_8010E588(arg0);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010E470);
+#endif
 
 /* Calls func_8010E564(rec). When the signed byte f74 is 0: with f09 == 6 it sets fAC = 4, f09 =
  * 7, state = 0, otherwise it calls func_8010E624(rec). When f74 is nonzero it calls
@@ -1163,7 +1187,9 @@ void func_8010E588(StgRec *arg0) {
     arg0->f46 = (u16) arg0->f46 + (u16) arg0->f4E;
 }
 
-void func_8010E5D8(StgRec *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_8010E5D8(StgRec *unused) {}
 
 /* Sets f37C = 0x100, fAC = 0, f09 = 0, state = 0. */
 void func_8010E5E0(StgRec *arg0) {
@@ -3600,7 +3626,9 @@ void func_80112F48(StgRec *arg0, StgRec *arg1, StgRec *arg2) {
     }
 }
 
-void func_801130A0(StgRec *arg0, StgRec *arg1, StgRec *arg2) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_801130A0(StgRec *unused, StgRec *unused1, StgRec *unused2) {}
 
 /* Clears arg1 state and f08, stores -1 in its byte f09 and stores the word D_8013231C[arg2] at
  * +4. */

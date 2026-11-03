@@ -40,6 +40,8 @@ segments:
       - [0x800, .rodata, main]             # one 0x18-byte game jump table
       - [0x818, rodata, psyq_rodata]       # library strings and jump tables
       - [0xfe8, c, main]                   # game .text from logo_main (0x800107e8)
+      - [0x2140, c, main_80011940]         # func_80011940 alone, its own opt (D1 amendment 2026-11-02)
+      - [0x2264, c, main_80011A64]         # the rest of the game .text
       - [0x2e24, asm, psyq_text]
       - [0xdbb4, data, data]
       - [0x4a314, sdata, sdata]

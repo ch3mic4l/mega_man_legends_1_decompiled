@@ -73,7 +73,6 @@ void func_80030150(s32 *, s16 *);
 void func_801016F0(void);
 extern u8 D_800A395A;
 extern u8 D_800A395B;
-extern u8 D_8012E7FC[0x78];
 extern s32 D_8012E874[0x1D];
 extern s32 D_8012EE28[4];
 extern s8 D_80137DF8;
@@ -1078,7 +1077,7 @@ void func_8011366C(StgRec *obj) {
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
 typedef struct {
-    u16 flags;      /* 0x00: bit 3 = queue the shadow, bit 8 = turn the other way; bit 9 = no table entry (set-up by func_801139EC) */
+    u16 flags;      /* 0x00: bit 3 = queue the shadow, bit 8 = turn the other way; bit 9 = no table entry (set-up by Stg_init_actor_companion) */
     u16 f2;         /* 0x02 */
     u16 f4;         /* 0x04 */
     u16 f6;         /* 0x06 */
@@ -1088,7 +1087,7 @@ typedef struct {
     u32 f14;        /* 0x14 */
     u32 f18;        /* 0x18 */
     u8 pad1C[0x18];
-    u32 comp;       /* 0x34, address of the companion object made by the set-up func_801139EC (PS1_P) */
+    u32 comp;       /* 0x34, address of the companion object made by the set-up Stg_init_actor_companion (PS1_P) */
     u32 f38;        /* 0x38, address of a 0x14-byte table entry */
     u32 f3C;        /* 0x3C, address of a 0x14-byte table entry */
     u16 f40;        /* 0x40 */
@@ -1170,25 +1169,11 @@ extern u32 D_801380B8[];
 extern u32 D_801380A4;
 extern u32 D_80138020;
 
-/* Entry 0 of the mode table D_801313DC (func_801137AC calls it when the mode byte +8 is 0): the set-up of a stage object with the sub-record at +0x308. The flag bits of the byte +3
- * pick the mode and the sub-record's flags: 0x20 mode 6 / flags 8, 0x40 mode 4 / flags 0x208, no 0x80 mode 1 (byte +9 = 5) / flags 8, else mode 5 / flags 0. A companion object
- * (func_80031418: type 0x1A, byte +3 = the kind, byte +0xD = the object's byte +1, the 8-byte vector +0x180 as its position and, shifted up by 16, as its fixed-point position)
- * is made and linked at sub-record +0x34; if the pool has none free the object is freed (func_80031824) and the set-up ends there. The kind is then cut to its low five bits
- * (byte +3 & 0x1F) and, unless the flags have bit 9, selects the turn rate +0x44, +0x4C and +0x66 from three halfword tables (D_8013179C, D_801317A4, D_801317AC), the heading
- * +0x56 comes from the low three bits of byte +0xC, the three halfwords +0x6E, +0xB0 and +0xB2 from byte 0xA of the type's table entry shifted left by five (D_80098844 by the byte +2), and the
- * object is put on the ground (func_80048E6C). The sub-record's flags get bits 1 and 2, func_80036478 takes the sub-record at +0x24 and the byte +0xF of the table entry. Unless bit 9 is set,
- * two 0x14-byte rows of the table D_80131790 (picked by D_801317B4 and D_801317BA per kind) are linked at +0x38 and +0x3C, their halfwords +4 and +6 copied to +0x40 and +0x44, and the
- * companion and the object itself are recorded by kind in D_801380A0 / D_801380B8 (the scratchpad byte 0 in D_80138020, D_80138080 cleared); kind 2 also makes a second object
- * (func_80031518: type 0xD) at D_80138094 and sets bit 6 of the byte +0xF of the object at D_801380A4. The animation is started (func_800322A8, 0). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_801139EC(StgRec *obj) {
+/* Initializes the actor and companion from its kind/mode bits and table rows.
+ * Records both objects, copies the source position and starts animation zero.
+ * Kind 2 may allocate an extra child; companion allocation failure releases it. */
+void Stg_init_actor_companion(StgRec *obj) {
     St05Rec308 *sub = (St05Rec308 *)((u8 *)obj + 0x308); /* PS1-layout */
-    u8 *comp;
-    StgRec *comp_rec;
-    u8 *scratch;
-    u8 *obj_bytes;
-    u8 kind;
 
     if (obj->f03 & 0x20) {
         obj->f08 = 6;
@@ -1203,17 +1188,14 @@ void func_801139EC(StgRec *obj) {
         obj->f09 = 5;
         sub->flags = 8;
     } else {
-        if (1) { /* matching form: shifts the register allocation */
-            obj->f08 = 5;
-        }
+        obj->f08 = 5;
         obj->f09 = 0;
         sub->flags = 0;
     }
     *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
-    comp = func_80031418();
-    sub->comp = PS1_A(comp);
-    if (comp != 0) {
-        *comp = 1;
+    sub->comp = PS1_A(func_80031418());
+    if (sub->comp != 0) {
+        PS1_P(StgRec, sub->comp)->f00 = 1;
         PS1_P(StgRec, sub->comp)->f02 = 0x1A;
         PS1_P(StgRec, sub->comp)->f03 = obj->f03;
         *(u32 *)((u8 *)PS1_P(StgRec, sub->comp) + 0x8) = 0; /* PS1-layout: a word over f08 and f09 and the halfword at +0xA */
@@ -1221,8 +1203,7 @@ void func_801139EC(StgRec *obj) {
         PS1_P(StgRec, sub->comp)->f1C = (u32)(s32)obj->f180[0].vx << 16;
         PS1_P(StgRec, sub->comp)->f20 = (u32)(s32)obj->f180[0].vy << 16;
         PS1_P(StgRec, sub->comp)->f24 = (u32)(s32)obj->f180[0].vz << 16;
-        comp_rec = PS1_P(StgRec, sub->comp);
-        *(P8 *)((u8 *)comp_rec + 0x14) = *(P8 *)&obj->f180[0]; /* PS1-layout */
+        *(P8 *)&PS1_P(StgRec, sub->comp)->pos = *(P8 *)&obj->f180[0]; /* PS1-layout: StgPos from an SVECTOR */
         PS1_P(StgRec, sub->comp)->f0D = obj->f01;
     } else {
         func_80031824((u8 *)obj);
@@ -1232,9 +1213,8 @@ void func_801139EC(StgRec *obj) {
     obj->f58 = 0;
     *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
     obj->f00 |= 2;
-    obj->f56 = ((u32)(s32)obj->f0C << 9) & 0xE00;
     obj->f03 = obj->f03 & 0x1F;
-    obj_bytes = (u8 *)obj;
+    obj->f56 = ((u32)(s32)obj->f0C << 9) & 0xE00;
     if (!(sub->flags & 0x200)) {
         obj->f44 = D_8013179C[obj->f03];
         obj->f4C = D_801317A4[obj->f03];
@@ -1259,7 +1239,6 @@ void func_801139EC(StgRec *obj) {
     obj->f158 = 0x02000200;
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
     *(u32 *)((u8 *)sub + 4) = 0;  /* PS1-layout */
-    scratch = (u8 *)MEMMAP_PTR(SCRATCHPAD(0));
     *(u32 *)((u8 *)sub + 8) = 0;  /* PS1-layout: a word over f8 and fA */
     sub->f14 = 0;
     sub->f18 = 0;
@@ -1269,15 +1248,15 @@ void func_801139EC(StgRec *obj) {
         sub->f38 = D_80131790[obj->f03] + D_801317B4[obj->f03] * 0x14;
         sub->f3C = D_80131790[obj->f03] + D_801317BA[obj->f03] * 0x14;
         sub->f49 = 3;
+        /* f38 read twice: caching it in a local gives 14 differing lines (1152 -> 1148 B) (formlint) */
         sub->f40 = ((u16 *)PS1_P(u8, sub->f38))[2];
         sub->f42 = 0;
         sub->f44 = ((u16 *)PS1_P(u8, sub->f38))[3];
         sub->f4A = D_801317B7[obj->f03];
-        D_801380A0[obj->f03] = *(u32 *)((u8 *)sub + 0x34);
-        kind = obj->f03;
+        D_801380A0[obj->f03] = sub->comp;
+        D_801380B8[obj->f03] = PS1_A(obj);
         D_80138080 = 0;
-        D_80138020 = *scratch;
-        D_801380B8[kind] = PS1_A(obj);
+        D_80138020 = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
         if (obj->f03 == 2) {
             D_80138094 = PS1_A(func_80031518());
             if (D_80138094 != 0) {
@@ -1295,8 +1274,5 @@ void func_801139EC(StgRec *obj) {
     sub->f54 = 0x140;
     sub->f50 = 0;
     sub->f4B = 0;
-    func_800322A8(obj_bytes, 0, 0);
+    func_800322A8((u8 *)obj, 0, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_801139EC);
-#endif

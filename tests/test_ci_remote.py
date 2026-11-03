@@ -212,6 +212,75 @@ def test_ci_local_steps_rejected(local_repo, args):
     assert "ci_local:" in r.stderr
 
 
+# pc-farm-build then the disc checks (m7-farmfirst3): a stub .venv/bin/python (committed: the worktree is a fresh checkout) answers
+# pc_farm_build.py with $FARM_LINE and logs every call; a stub ninja on PATH logs too. After a farm PASS no configure_pc.py, no Ninja
+# and no make for the disc checks may run here: each check runs its script --no-build on the fetched programs.
+PY_STUB = """#!/usr/bin/env bash
+echo "$*" >>"$PY_LOG"
+case "$1" in tools/pc/pc_farm_build.py) echo "$FARM_LINE"; [[ $FARM_LINE != *FAIL* ]] ;; esac
+"""
+DISC = ["pc-cd", "pc-xa", "pc-data", "pc-gtelib"]
+
+
+def farm_repo(local_repo):
+    repo, env, tmp = local_repo
+    py = repo / ".venv/bin/python"
+    py.parent.mkdir(parents=True)
+    py.write_text(PY_STUB)
+    os.chmod(py, 0o755)
+    run(GIT + ["-C", str(repo), "add", "-A"], check=True)
+    run(GIT + ["-C", str(repo), "commit", "-q", "-m", "stub python"], check=True)
+    ninja = Path(env["PATH"].split(":")[0]) / "ninja"
+    ninja.write_text('#!/usr/bin/env bash\necho "$*" >>"$NINJA_LOG"\n')
+    os.chmod(ninja, 0o755)
+    env.update(PY_LOG=str(tmp / "py.log"), NINJA_LOG=str(tmp / "ninja.log"))
+    return repo, env, tmp
+
+
+def logged(path):
+    return [line for line in path.read_text().split("\n") if line] if path.exists() else []
+
+
+def test_ci_local_farm_pass_disc_checks_no_build(local_repo):
+    repo, env, tmp = farm_repo(local_repo)
+    env["FARM_LINE"] = "pc-farm-build: PASS (abc: job 1 on n, 38 programs, build 1 s wall, peak 1 MB, fetched 1.0 MB)"
+    r, targets = ci_local(local_repo, "--steps", "pc-farm-build,pc-cd,pc-xa,pc-data,pc-gtelib")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert targets == BASE                                   # make ran none of the disc checks (their wrapper runs configure_pc.py)
+    py = logged(tmp / "py.log")
+    assert py == ["tools/pc/pc_farm_build.py --local-in-window"] + [f"tools/pc/{s[3:]}_check.py --no-build" for s in DISC]
+    assert not any("configure_pc" in line for line in py)
+    assert logged(tmp / "ninja.log") == []
+    assert "PASS (setup, tools, extract, build, check, hygiene, pc-farm-build, pc-cd, pc-xa, pc-data, pc-gtelib, clean tree)" in r.stdout
+
+
+def test_ci_local_farm_pass_other_steps_reuse(local_repo):
+    repo, env, tmp = farm_repo(local_repo)
+    env["FARM_LINE"] = "pc-farm-build: PASS (abc: job 1 on n, 38 programs, build 1 s wall, peak 1 MB, fetched 1.0 MB)"
+    r, targets = ci_local(local_repo, "--steps", "pc-farm-build,pc-test,pc-cd")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert targets == BASE + ["-o pc -o pc-san pc-test"]
+    assert logged(tmp / "py.log")[1:] == ["tools/pc/cd_check.py --no-build"]
+
+
+def test_ci_local_local_build_keeps_make(local_repo):
+    # a LOCAL PASS built here inside the window: the later steps keep `make -o pc -o pc-san` (the behaviour before m7-farmfirst3)
+    repo, env, tmp = farm_repo(local_repo)
+    env["FARM_LINE"] = "pc-farm-build: LOCAL PASS (window + farm unreachable)"
+    r, targets = ci_local(local_repo, "--steps", "pc-farm-build,pc-cd,pc-gtelib")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert targets == BASE + ["-o pc -o pc-san pc-cd", "-o pc -o pc-san pc-gtelib"]
+    assert logged(tmp / "py.log") == ["tools/pc/pc_farm_build.py --local-in-window"]
+
+
+def test_ci_local_farm_fail_stops(local_repo):
+    repo, env, tmp = farm_repo(local_repo)
+    env["FARM_LINE"] = "pc-farm-build: FAIL (ninja build/pc)"
+    r, targets = ci_local(local_repo, "--steps", "pc-farm-build,pc-cd")
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert targets == BASE and logged(tmp / "py.log") == ["tools/pc/pc_farm_build.py --local-in-window"]
+
+
 # --- ci_remote.sh against the fake host --------------------------------------------------------------------------------
 
 def test_pass(world):

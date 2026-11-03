@@ -1,6 +1,7 @@
 #include "common.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
+#include "psyq/libgpu.h"
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
@@ -271,4 +272,51 @@ void func_8010908C(StgRec *arg0) {
     arg0->f08++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_80108DA4", func_801090A8);
+/* One 12-byte scroll configuration row. */
+typedef struct {
+    s16 x0, y0, x1, y1;
+    u8 step, pad;
+    u16 flag;
+} St11ScrollRow;
+PS1_LAYOUT(St11ScrollRow, 12);
+typedef struct { u8 pad[0x88]; u32 ot; } St11ScrollDB;
+PS1_LAYOUT(St11ScrollDB, 0x8c);
+extern St11ScrollRow D_8010E230[];
+extern u32 D_80098934[];
+
+/* Texture scroll step: copy of st09 func_801174E0 (see there); functest st14_func_80112868 runs all four. */
+void func_801090A8(StgRec *rec) {
+    s32 row_index = rec->f03;
+    s32 phase = rec->state;
+    u32 *ot;
+    DR_MOVE *move;
+    RECT rect;
+    if (!Sce_flag_test(D_8010E230[row_index].flag)) return;
+    if ((s8)rec->f0C != 2) {
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*move); move = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*move));
+        rect.x = D_8010E230[row_index].x0; rect.y = D_8010E230[row_index].y0 + phase; rect.w = 16; rect.h = 64 - phase;
+        SetDrawMove(move, &rect, D_8010E230[row_index].x0, D_8010E230[row_index].y0 - 64);
+        ot = &PS1_P(St11ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
+        if (phase) {
+            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*move); move = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*move));
+            rect.y = D_8010E230[row_index].y0; rect.h = phase;
+            SetDrawMove(move, &rect, D_8010E230[row_index].x0, D_8010E230[row_index].y0 - phase);
+            ot = &PS1_P(St11ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
+        }
+    }
+    phase >>= 1;
+    if ((s8)rec->f0C != 1) {
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*move); move = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*move));
+        rect.x = D_8010E230[row_index].x1; rect.y = D_8010E230[row_index].y1 + phase; rect.w = 8; rect.h = 32 - phase;
+        SetDrawMove(move, &rect, D_8010E230[row_index].x1, D_8010E230[row_index].y1 - 32);
+        ot = &PS1_P(St11ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
+        if (phase) {
+            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*move); move = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*move));
+            rect.y = D_8010E230[row_index].y1; rect.h = phase;
+            SetDrawMove(move, &rect, D_8010E230[row_index].x1, D_8010E230[row_index].y1 - phase);
+            ot = &PS1_P(St11ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
+        }
+    }
+    if (rec->f0B) rec->state = (rec->state + D_8010E230[row_index].step) & 0x3f;
+    else rec->state = (rec->state - D_8010E230[row_index].step) & 0x3f;
+}

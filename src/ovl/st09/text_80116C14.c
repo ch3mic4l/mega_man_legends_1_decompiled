@@ -468,7 +468,61 @@ void func_801174C4(StgRec *arg0) {
     arg0->f08++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80116C14", func_801174E0);
+/* Proposed Stg_scroll_vram_strips: scrolls the enabled full/half-height VRAM strips.
+ * Reads the record and its configuration row, calls SetDrawMove, links packets to
+ * the active display OT and advances the phase modulo 64. The owning object is unknown. */
+/* One 12-byte scroll configuration row. */
+typedef struct { s16 x, y; } St09ScrollOrigin;
+PS1_LAYOUT(St09ScrollOrigin, 4);
+typedef struct {
+    St09ScrollOrigin origin[2];
+    u8 step, pad;
+    u16 flag;
+} St09ScrollRow;
+PS1_LAYOUT(St09ScrollRow, 12);
+typedef struct { u8 pad[0x88]; u32 ot; } St09ScrollDB;
+PS1_LAYOUT(St09ScrollDB, 0x8c);
+extern St09ScrollRow D_8011E3E0[];
+extern u32 D_80098934[];
+
+/* Texture scroll step: with the row's scene flag set, emits DR_MOVE pairs
+ * that rotate a 16x64 and an 8x32 VRAM strip by the phase (f0C 2 or 1 skips one strip), then steps the phase
+ * (state) by the row's step, up or down by f0B, wrapping at 64. Copies in st0e, st11 and st14. */
+void func_801174E0(StgRec *rec) {
+    s32 row_index = rec->f03;
+    s32 phase = rec->state;
+    u32 *ot;
+    DR_MOVE *packet;
+    RECT rect;
+    if (!Sce_flag_test(D_8011E3E0[row_index].flag)) return;
+    if ((s8)rec->f0C != 2) {
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*packet); packet = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*packet));
+        rect.x = D_8011E3E0[row_index].origin[0].x; rect.y = D_8011E3E0[row_index].origin[0].y + phase; rect.w = 16; rect.h = 64 - phase;
+        SetDrawMove(packet, &rect, D_8011E3E0[row_index].origin[0].x, D_8011E3E0[row_index].origin[0].y - 64);
+        ot = &PS1_P(St09ScrollDB, D_80098934[0])->ot; addPrim(ot, packet);
+        if (phase) {
+            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*packet); packet = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*packet));
+            rect.y = D_8011E3E0[row_index].origin[0].y; rect.h = phase;
+            SetDrawMove(packet, &rect, D_8011E3E0[row_index].origin[0].x, D_8011E3E0[row_index].origin[0].y - phase);
+            ot = &PS1_P(St09ScrollDB, D_80098934[0])->ot; addPrim(ot, packet);
+        }
+    }
+    phase >>= 1;
+    if ((s8)rec->f0C != 1) {
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*packet); packet = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*packet));
+        rect.x = D_8011E3E0[row_index].origin[1].x; rect.y = D_8011E3E0[row_index].origin[1].y + phase; rect.w = 8; rect.h = 32 - phase;
+        SetDrawMove(packet, &rect, D_8011E3E0[row_index].origin[1].x, D_8011E3E0[row_index].origin[1].y - 32);
+        ot = &PS1_P(St09ScrollDB, D_80098934[0])->ot; addPrim(ot, packet);
+        if (phase) {
+            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*packet); packet = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*packet));
+            rect.y = D_8011E3E0[row_index].origin[1].y; rect.h = phase;
+            SetDrawMove(packet, &rect, D_8011E3E0[row_index].origin[1].x, D_8011E3E0[row_index].origin[1].y - phase);
+            ot = &PS1_P(St09ScrollDB, D_80098934[0])->ot; addPrim(ot, packet);
+        }
+    }
+    if (rec->f0B) rec->state = (rec->state + D_8011E3E0[row_index].step) & 0x3f;
+    else rec->state = (rec->state - D_8011E3E0[row_index].step) & 0x3f;
+}
 
 extern u32 D_8011E424[];
 

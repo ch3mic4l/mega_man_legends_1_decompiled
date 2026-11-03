@@ -8,8 +8,11 @@
 #               absent or empty and outside this repo
 #   --keep      keep the worktree after a pass (it is always kept after a failure or interrupt)
 #   --pc        also run the native PC port's checks (opt-in, after hygiene): make pc-check, pc-test, pc-san-test, pc-cd, pc-xa, pc-data, pc-gtelib
-#   --steps LIST  which PC checks to add: `base` (none), `all` (= --pc) or a comma list of pc-check,pc-test,pc-san-test,pc-test-farm,
-#               pc-san-test-farm,pc-cd,pc-xa,pc-data,pc-gtelib (the two -farm steps run the function tests on the compute farm; `all` leaves them out)
+#   --steps LIST  which PC checks to add: `base` (none), `all` (= --pc) or a comma list of pc-check,pc-farm-build,pc-test,pc-san-test,
+#               pc-test-farm,pc-san-test-farm,pc-cd,pc-xa,pc-data,pc-gtelib (the two -farm steps run the function tests on the compute farm;
+#               pc-farm-build builds build/pc and build/pc-san as one farm job and fetches the programs; after its farm PASS the disc
+#               checks pc-cd/pc-xa/pc-data/pc-gtelib run their *_check.py --no-build (no configure_pc.py, no Ninja here) and the other
+#               steps `make -o pc -o pc-san`; after a LOCAL build every later step `make -o pc -o pc-san`; `all` leaves those three out)
 # Exit: 0 pass, 1 a step or the final cleanup failed, 2 usage or precondition error, 130 interrupted.
 set -euo pipefail
 
@@ -39,9 +42,13 @@ Options:
   --keep      keep the worktree after a pass (a failed or interrupted run always keeps it)
   --pc        also run the PC port's checks (see above); adds the PC build's time (SDL3 is the long part) and ~1 GB
   --steps LIST  the PC checks to add: `base` (none, the default), `all` (the same as --pc) or a comma list of
-              pc-check,pc-test,pc-san-test,pc-test-farm,pc-san-test-farm,pc-cd,pc-xa,pc-data,pc-gtelib (run in that order,
-              whatever the order given; the -farm steps send the function tests to the compute farm and are not in `all`;
-              the base steps always run). tools/ci_remote.sh passes its --steps through
+              pc-check,pc-farm-build,pc-test,pc-san-test,pc-test-farm,pc-san-test-farm,pc-cd,pc-xa,pc-data,pc-gtelib (run in
+              that order, whatever the order given; the -farm steps send the function tests to the compute farm; pc-farm-build
+              builds build/pc and build/pc-san as one farm job (tools/pc/pc_farm_build.py --local-in-window: a local build only
+              inside the local window, after a 2 h queue or with the farm unreachable); after its farm PASS (programs fetched)
+              pc-cd, pc-xa, pc-data and pc-gtelib run tools/pc/<name>_check.py --no-build on them (no configure_pc.py and no
+              Ninja here) and the other later steps `make -o pc -o pc-san`; after a LOCAL build every later step runs
+              `make -o pc -o pc-san`; none of these three is in `all`; the base steps always run). tools/ci_remote.sh passes its --steps through
   --help      this text
 
 Output: one line per step and one summary line. Each step's full output is in <DIR>.logs/NN-<step>.log (next to
@@ -87,7 +94,7 @@ cd "$ROOT"
 REV=HEAD
 DIR=""
 KEEP=0
-PC_ALL=(pc-check pc-test pc-san-test pc-test-farm pc-san-test-farm pc-cd pc-xa pc-data pc-gtelib)
+PC_ALL=(pc-check pc-farm-build pc-test pc-san-test pc-test-farm pc-san-test-farm pc-cd pc-xa pc-data pc-gtelib)
 PC_LOCAL=(pc-check pc-test pc-san-test pc-cd pc-xa pc-data pc-gtelib)   # `all` / --pc: the function tests run here, not on the farm
 PC_STEPS=()    # the PC checks to run, in PC_ALL's order
 while [[ $# -gt 0 ]]; do
@@ -220,6 +227,7 @@ run_step() {
   NUM=$((NUM + 1))
   local log
   printf -v log '%s/%02d-%s.log' "$LOGS" "$NUM" "$name"
+  LAST_LOG="$log"
   STEP="$label"
   local t0=$SECONDS rc=0
   (
@@ -263,8 +271,22 @@ PASSED="setup, tools, extract, build, check, hygiene"
 if [[ ${#PC_STEPS[@]} -gt 0 ]]; then
   # nice 19 and at most 16 jobs come from the Makefile's PC_JOBS (the cap was 3 on 31 GiB of RAM, where big parallel builds froze
   # the machine; 12 since the machine had 62 GiB, 2026-10-09; 16 since 2026-10-22, the new 16-core CPU)
+  # pc-farm-build (first after pc-check): the farm builds build/pc and build/pc-san and this tree gets the programs (a farm
+  # build failure has already failed its step). farm_built: 1 after its farm PASS: the disc checks run their script --no-build on
+  # the fetched programs (their make wrapper would run configure_pc.py and a Ninja build here) and the other steps
+  # `make -o pc -o pc-san`; 2 after a LOCAL PASS (built here, inside the window): every later step `make -o pc -o pc-san`
+  farm_built=0
   for s in "${PC_STEPS[@]}"; do
-    run_step "$s" "$s" make "$s"
+    if [[ $s == pc-farm-build ]]; then
+      run_step "$s" "$s" .venv/bin/python tools/pc/pc_farm_build.py --local-in-window
+      if grep -q '^pc-farm-build: PASS ' "$LAST_LOG"; then farm_built=1; else farm_built=2; fi
+    elif ((farm_built == 1)) && [[ $s == pc-cd || $s == pc-xa || $s == pc-data || $s == pc-gtelib ]]; then
+      run_step "$s" "$s" .venv/bin/python "tools/pc/${s#pc-}_check.py" --no-build
+    elif ((farm_built)); then
+      run_step "$s" "$s" make -o pc -o pc-san "$s"
+    else
+      run_step "$s" "$s" make "$s"
+    fi
     PASSED="$PASSED, $s"
   done
 fi

@@ -293,7 +293,9 @@ extern s8 D_80089EEC[], D_80089EF4[], D_80089EFC[], D_80089F00[]; /* neighbour c
  * cells around it (four, D_80089EFC / D_80089F00) with another record, a node of the same key (halfword +2 of the node word at +8) and a count left go on the stack.
  * The record's 12 * rec is formed as a local in the loop because that is how the original schedules it; `pad` is an unused local array: the original's frame has 8 bytes more. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (direct fixture added in m7-mainfix1). */
+/* m7-mainfix1: 0 differing lines, 648/648 B; independent assembly model
+ * and mutant checks in src/pc/functest/func_80037CD8.c. */
 void func_80037CD8(u16 cell) {
     u32 x, z, i, nx, nz;
     s32 c;
@@ -352,7 +354,7 @@ extern SVECTOR D_800A3A10[]; /* the camera angles, passed to RotMatrixYXZ */
 extern s32 D_800A39F0[], D_800A3A00[]; /* two 16-byte blocks; the first receives the negated offset after the copy to the second */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: 106 differing lines, 908 / 880 B. Independent whole-RAM fixture: src/pc/functest/func_80037FB4.c; see docs/hard-m7-mainretry4.md. */
 extern s32 D_80098678[]; /* the camera target block (16 bytes; unsized: addressed absolutely in the original) */
 extern s32 D_80098688, D_8009868C, D_80098690;
 void RotMatrixYXZ(SVECTOR *r, MATRIX *m);
@@ -366,21 +368,19 @@ s32 rcos(s32 a);
  * `cam_dist`: stores the angles, the rotation (scratchpad 0xC0, its transpose at 0xE0, copied to 0x08), the camera's offset rotated into view
  * (0xF4 and 0x30..0x38) and the negated offsets (0x28..0x2C, D_800A39F0..F8). */
 void func_80037FB4(s32 *vec, s32 cam_dist, s32 yaw, s32 pitch) {
-    s32 dist, p[4]; /* a VECTOR: ApplyMatrixLV writes four words */
+    s32 dist;
+    VECTOR p;
     MATRIX *rot = MEMMAP_PTR(SCRATCHPAD(0xC0));
     MATRIX *inv = MEMMAP_PTR(SCRATCHPAD(0xE0));
-    s32 *cp = MEMMAP_PTR(SCRATCHPAD(0x08));
-    s32 *ip = (s32 *)inv;
     s32 *sp = MEMMAP_PTR(SCRATCHPAD(0x30));
     s16 *neg = MEMMAP_PTR(SCRATCHPAD(0x28));
-    s32 i;
-    u8 sh = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74));
+    u8 sh = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)) & 31;
 
     D_80098678[0] = vec[0];
     D_80098678[1] = vec[1];
     D_80098678[2] = vec[2];
     D_80098678[3] = vec[3];
-    D_800A3A10[0].vx = -pitch & 0xFFF;
+    D_800A3A10[0].vx = (0u - (u32)pitch) & 0xFFF;
     D_80098688 = cam_dist;
     D_8009868C = yaw;
     D_80098690 = pitch;
@@ -389,29 +389,28 @@ void func_80037FB4(s32 *vec, s32 cam_dist, s32 yaw, s32 pitch) {
     RotMatrixYXZ(&D_800A3A10[0], rot);
     TransposeMatrix(rot, inv);
     dist = (u32)cam_dist << sh;
-    p[0] = (-(u32)vec[0] << sh) + MUL12(MUL12(dist, rsin(yaw)), rcos(pitch));
-    p[1] = (-(u32)vec[1] << sh) + MUL12(dist, rsin(pitch));
-    p[2] = (-(u32)vec[2] << sh) + MUL12(MUL12(dist, rcos(yaw)), rcos(pitch));
-    ApplyMatrixLV(inv, (VECTOR *)p, (VECTOR *)MEMMAP_PTR(SCRATCHPAD(0xF4)));
-    for (i = 0; i < 8; i++) {
-        cp[i] = ip[i];
-    }
-    p[0] = MUL12(MUL12(cam_dist, rsin(yaw)), rcos(pitch)) - vec[0];
-    p[1] = MUL12(cam_dist, rsin(pitch)) - vec[1];
-    for (i = 0; i < 4; i++) {
-        D_800A3A00[i] = D_800A39F0[i];
-    }
-    neg[0] = -p[0];
-    neg[1] = -p[1];
-    D_800A39F0[0] = (s16)-p[0];
-    p[2] = MUL12(MUL12(cam_dist, rcos(yaw)), rcos(pitch)) - vec[2];
-    D_800A39F0[1] = (s16)-p[1];
-    neg[2] = -p[2];
-    D_800A39F0[2] = (s16)-p[2];
-    ApplyMatrixLV(inv, (VECTOR *)p, (VECTOR *)p);
-    sp[0] = p[0];
-    sp[1] = p[1];
-    sp[2] = p[2];
+    p.vx = (-(u32)vec[0] << sh) + MUL12(MUL12(dist, rsin(yaw)), rcos(pitch));
+    p.vy = (-(u32)vec[1] << sh) + MUL12(dist, rsin(pitch));
+    p.vz = (-(u32)vec[2] << sh) + MUL12(MUL12(dist, rcos(yaw)), rcos(pitch));
+    ApplyMatrixLV(inv, &p, (VECTOR *)MEMMAP_PTR(SCRATCHPAD(0xF4)));
+    *(MATRIX *)MEMMAP_PTR(SCRATCHPAD(0x08)) = *inv;
+    /* PS1-layout: MATRIX bytes 18/19 are padding; preserve both after the value copy, as assembly copies all 32 bytes. */
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x1A)) = ((u8 *)inv)[18];
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x1B)) = ((u8 *)inv)[19];
+    p.vx = MUL12(MUL12(cam_dist, rsin(yaw)), rcos(pitch)) - (u32)vec[0];
+    p.vy = MUL12(cam_dist, rsin(pitch)) - (u32)vec[1];
+    p.vz = MUL12(MUL12(cam_dist, rcos(yaw)), rcos(pitch)) - (u32)vec[2];
+    *(VECTOR *)D_800A3A00 = *(VECTOR *)D_800A39F0;
+    neg[0] = (0u - (u32)p.vx);
+    neg[1] = (0u - (u32)p.vy);
+    D_800A39F0[0] = (s16)(0u - (u32)p.vx);
+    D_800A39F0[1] = (s16)(0u - (u32)p.vy);
+    neg[2] = (0u - (u32)p.vz);
+    D_800A39F0[2] = (s16)(0u - (u32)p.vz);
+    ApplyMatrixLV(inv, &p, &p);
+    sp[0] = p.vx;
+    sp[1] = p.vy;
+    sp[2] = p.vz;
 }
 #undef MUL12
 #else
@@ -493,6 +492,8 @@ void func_800384F0(s32 *eye, s32 pitch, s32 yaw) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* m7-mainfix1: 86 differing lines, 628/588 B; independent assembly model
+ * and mutant checks in src/pc/functest/func_80038648.c. */
 extern u32 D_800A3958[]; /* the camera block (0xE4 bytes, PS1-layout): offsets below are from it */
 extern s32 D_80098668, D_8009866C, D_80098670, D_80098674, D_8009867C, D_80098680, D_80098688, D_8009868C, D_80098690, D_80098694,
     D_80098698;
@@ -908,17 +909,16 @@ PS1_LAYOUT(CamPos, 0x30);
 extern CamPos D_800A39C0[];
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_800394AC.c (pc_functest); not matched (docs/hard-ptrorder.md): 66 differing lines of 79 (the 16-byte copies come ahead of the
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_800394AC.c (pc_functest); not matched (docs/hard-ptrorder.md): 67 differing lines of 79 (the 16-byte copies come ahead of the
  * stores before them, the base registers of the copies, the loads of D_800A3962, D_800A3964 and D_800A396C at the top). */
 /* The camera's turn-around (the state byte D_800A3960 set): D_800A3962 = 0x40 - D_800A3962 (read as unsigned), D_800A397C = D_800A3964, D_800A3984 = D_800A396C, the 16-byte vector D_800A39A0
  * copied to D_800A39C0 and D_800A39E0, D_800A3994 = 0x200, D_800A399C = 0x30, D_800A39B4 = 0x96, state 0, D_800A39E4 = the player's height minus 0x96, D_800A3961 = -8, D_800A3998 = D_800A3980 = D_800A3968;
  * with the state clear it only resets D_800A396C = 0x30, D_800A3964 = 0x200 and D_800A3962 = 0. */
 void func_800394AC(void) {
     if (D_800A3960[0] != 0) {
-        u32 a = *(u8 *)D_800A3962;
         s32 b = D_800A3964[0];
         s32 c = D_800A396C[0];
-        D_800A3962[0] = 0x40 - a;
+        D_800A3962[0] = 0x40 - *(u8 *)D_800A3962;
         D_800A397C[0] = b;
         D_800A3984[0] = c;
         *(Vec16 *)D_800A39C0 = *(Vec16 *)D_800A39A0;
@@ -953,39 +953,52 @@ void func_800395E8(void) {
 }
 
 
+/* The scene camera block at D_800A3958; named fields are used by its startup paths. */
+typedef struct {
+    u8 f00; s8 mode; u8 pad02[4], lock, pad07, state; s8 transition, ticks; u8 pad0B;
+    s32 followDistance, heading, cameraDistance; u8 pad18[0xC];
+    s32 f24, yaw, f2C; u8 pad30[0xC];
+    s32 distance, goal, f44; Vec16 home; u8 pad58[4];
+    s32 height; u8 pad60[8]; Vec16 position; u8 pad78[0x10];
+    Vec16 target; u8 pad98[0x4C];
+} CameraWork;
+PS1_LAYOUT(CameraWork, 0xE4);
+
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80039630.c (pc_functest); not matched (docs/hard-ptrorder.md): 90 differing lines of 120 (the order of the loads and stores of the
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80039630.c (pc_functest); not matched (docs/hard-m7-mainretry4.md): 38 differing lines (the order of the loads and stores of the
  * start-up block, the base registers of the two 16-byte copies, the address register of D_800A3960). */
 /* The camera's start-up on a new target (the second argument is not read; cam_dist is the camera's distance word): with the lock byte D_800A395E set only D_800A396C = cam_dist; with the byte D_800A3959
  * clear, state D_800A3960 0 loads the defaults (D_800A3962 = 0x40, D_80097D2C = 0x200, D_800A397C = D_800A3964, D_800A3984 = D_800A396C, the 16-byte vector D_800A39A0 copied to D_800A39C0 and
  * D_800A39E0, D_800A3994 = 0x190, D_800A399C = cam_dist, D_800A39B4 = 0xD2, D_800A39E4 = the player's height minus 0xD2, state 3, D_800A3961 = -8, D_800A3998 = D_800A3980 = D_800A3968); state 3
  * stores cam_dist in D_800A396C and D_800A399C and, with D_800A3962 not positive, follows the player (D_800A39A0 = x, +8 = z, +4 = y minus D_800A39B4). */
+/* mainretry4: FUNCTIONAL, 38 differing lines, 440 bytes; see docs/hard-m7-mainretry4.md. */
 void func_80039630(s32 cam_dist, s32 unused) {
-    if (D_800A395E[0] != 0) {
-        D_800A396C[0] = cam_dist;
-    } else if (*(u8 *)D_800A3959 == 0) {
-        if (D_800A3960[0] == 0) {
-            D_800A3962[0] = 0x40;
+    CameraWork *camera = (CameraWork *)D_800A3958;
+    if (camera->lock != 0) {
+        camera->cameraDistance = cam_dist;
+    } else if ((u8)camera->mode == 0) {
+        if (camera->state == 0) {
+            camera->ticks = 0x40;
             D_80097D2C = 0x200;
-            D_800A397C[0] = D_800A3964[0];
-            D_800A3984[0] = D_800A396C[0];
-            *(Vec16 *)D_800A39C0 = *(Vec16 *)D_800A39A0;
-            D_800A3994[0] = 0x190;
-            D_800A399C[0] = cam_dist;
-            *(Vec16 *)&D_800A39C0[0].tx = *(Vec16 *)D_800A39A0;
-            D_800A39B4[0] = 0xD2;
-            D_800A39C0[0].ty = D_800B51C6[0] - 0xD2; /* through D_800A39E0: the copy above must stay ahead of it */
-            D_800A3960[0] = 3;
-            D_800A3961[0] = -8;
-            D_800A3998[0] = D_800A3968[0];
-            D_800A3980[0] = D_800A3968[0];
-        } else if (D_800A3960[0] == 3) {
-            D_800A396C[0] = cam_dist;
-            D_800A399C[0] = cam_dist;
-            if (D_800A3962[0] <= 0) {
-                D_800A39A0[0] = D_800B51C4[0];
-                D_800A39A0[2] = D_800B51C8[0];
-                D_800A39A0[1] = D_800B51C6[0] - D_800A39B4[0];
+            camera->f24 = camera->followDistance;
+            camera->f2C = camera->cameraDistance;
+            camera->position = camera->home;
+            camera->distance = 0x190;
+            camera->f44 = cam_dist;
+            camera->target = camera->home;
+            camera->height = 0xD2;
+            camera->target.w[1] = D_800B51C6[0] - 0xD2; /* through D_800A39E0: the copy above must stay ahead of it */
+            camera->state = 3;
+            camera->transition = -8;
+            camera->goal = camera->heading;
+            camera->yaw = camera->heading;
+        } else if (camera->state == 3) {
+            camera->cameraDistance = cam_dist;
+            camera->f44 = cam_dist;
+            if (camera->ticks <= 0) {
+                camera->home.w[0] = D_800B51C4[0];
+                camera->home.w[2] = D_800B51C8[0];
+                camera->home.w[1] = D_800B51C6[0] - camera->height;
             }
         }
     }
@@ -1471,34 +1484,35 @@ s32 Camera_yaw_distance(s32 yaw) {
  * Aims yaw opposite the player heading using the strict shorter arc;
  * exact half-turn ties keep the yaw values. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: starts the camera behind the player, choosing the short yaw arc.
+/* FUNCTIONAL: 28 differing lines, 336 / 336 B; global loads and copy/compare registers differ.
  * Equivalence test: src/pc/functest/func_8003A264.c. */
 void func_8003A264(void) {
+    CameraWork *camera = (CameraWork *)D_800A3958;
     s32 current, goal;
-    D_800A3959[0] = 2;
-    D_800A3962[0] = 0x40;
-    memcpy(D_800A39C0, D_80098678, 16);
+    camera->mode = 2;
+    camera->ticks = 0x40;
+    camera->position = *(Vec16 *)D_80098678;
     D_80097D2C = 0x200;
-    D_800A3994[0] = 0x200;
-    D_800A397C[0] = D_80098688;
-    D_800A39B4[0] = 0x96;
-    D_800A399C[0] = 0x30;
-    D_800A3961[0] = -4;
+    camera->distance = 0x200;
+    camera->f24 = D_80098688;
+    camera->height = 0x96;
+    camera->f44 = 0x30;
+    camera->transition = -4;
     current = D_8009868C & 0xFFF;
-    D_800A39C0[0].tx = D_800B51C4[0];
+    camera->target.w[0] = D_800B51C4[0];
     D_800B55FD[0] = 0;
-    D_800A3980[0] = current;
-    D_800A3984[0] = D_80098690;
-    D_800A39C0[0].ty = D_800B51C6[0] - 0x96;
-    D_800A39C0[0].tz = D_800B51C8[0];
+    camera->yaw = current;
+    camera->f2C = D_80098690;
+    camera->target.w[1] = D_800B51C6[0] - 0x96;
+    camera->target.w[2] = D_800B51C8[0];
     goal = (D_800B5206[0] + 0x800) & 0xFFF;
-    D_800A3998[0] = goal;
+    camera->goal = goal;
     if (goal < current) {
-        if (goal - (current - 0x1000) < current - goal)
-            D_800A3998[0] = goal + 0x1000;
+        if (current - goal > 0x1000 - (current - goal))
+            camera->goal = goal + 0x1000;
     } else {
-        if (current - (goal - 0x1000) < goal - current)
-            D_800A3980[0] = current + 0x1000;
+        if (goal - current > 0x1000 - (goal - current))
+            camera->yaw = current + 0x1000;
     }
 }
 #else
@@ -1576,15 +1590,16 @@ void Light_reset_defaults(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: 25 differing lines, 520 / 524 B. The item pointer and counter use different registers; relocation references remain.
+ * Equivalence test: src/pc/functest/func_8003A538.c. */
 
 /* Sets the GTE's back colour, light matrix (nine halfwords from D_80098870 on) and colour matrix (nine bytes from D_80098858, scaled by 16),
  * then walks the stage's list at D_8013A004: for each entry six records (the words at +0x18 of the entry's target), each a header word (size byte
  * +0, count in bits 8..13, in units of two) followed by that many eight-byte items, each handed to func_8003A918. */
 void func_8003A538(void) {
     MATRIX m;
-    u32 *e;
-    s32 k;
+    HedRecord *e;
+    u32 k;
 
     SetBackColor(D_80098900, D_80098904[0], D_80098908[0]);
     m.m[0][0] = (u16)D_80098870;
@@ -1598,22 +1613,22 @@ void func_8003A538(void) {
     m.m[2][2] = (u16)D_80098884[0];
     SetLightMatrix(&m);
     m.m[0][0] = (u8)D_80098858 << 4;
-    m.m[0][1] = (u8)D_8009885C[0] << 4;
-    m.m[0][2] = (u8)D_80098860[0] << 4;
     m.m[1][0] = (u8)D_80098859[0] << 4;
-    m.m[1][1] = (u8)D_8009885D[0] << 4;
-    m.m[1][2] = (u8)D_80098861[0] << 4;
     m.m[2][0] = (u8)D_8009885A[0] << 4;
+    m.m[0][1] = (u8)D_8009885C[0] << 4;
+    m.m[1][1] = (u8)D_8009885D[0] << 4;
     m.m[2][1] = (u8)D_8009885E[0] << 4;
+    m.m[0][2] = (u8)D_80098860[0] << 4;
+    m.m[1][2] = (u8)D_80098861[0] << 4;
     m.m[2][2] = (u8)D_80098862[0] << 4;
     SetColorMatrix(&m);
-    for (e = (u32 *)D_8013A004; e[0] != 0; e += 2) {
-        u32 *rec = PS1_P(u32, (e[0] & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
+    for (e = MEMMAP_PTR(STAGE_HED); e->node != 0; e++) {
+        u32 *rec = PS1_KUSEG_P(u32, (e->node & PSX_TAG_ADDR_MASK));
 
         for (k = 6; k < 12; k++) {
-            u32 *hdr = PS1_P(u32, (rec[k] & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
+            u32 *hdr = PS1_KUSEG_P(u32, (rec[k] & PSX_TAG_ADDR_MASK));
             u32 n = (hdr[0] & 0x3F00) >> 7;
-            u8 *item = (u8 *)hdr + (hdr[0] & 0xFF) * 4 + 4;
+            u8 *item = (u8 *)hdr + (4 + (hdr[0] & 0xFF) * 4);
             u32 j;
 
             for (j = 0; j < n; j += 2, item += 8) {
@@ -1682,7 +1697,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A744);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: 122 differing lines, 808 / 780 B. Independent whole-RAM fixture: src/pc/functest/func_8003A918.c; see docs/hard-m7-mainretry4.md. */
 /* An item (+4: a primitive count in the top byte, the address of the primitive array below it): lights each 16-byte primitive: a flags
  * word (skipped when bit 26 is set and bit 24 is clear), then three packed corners (signed bytes, the y bytes negated); the face normal (the cross
  * product of two edges, scaled down to keep its largest component under 0x6883, then VectorNormal) goes through NormalColorCol with a
@@ -1691,25 +1706,27 @@ void func_8003A918(u8 *item) {
     SVECTOR v[3];
     CVECTOR in, out;
     VECTOR e1, e2, n, ns;
+    typedef struct { u32 flags, a, b, c; } Prim;
+    PS1_LAYOUT(Prim, 16);
     u32 w = *(u32 *)(item + 4); /* PS1-layout */
     u32 cnt = w >> 24;
-    u32 *prim = PS1_P(u32, (w & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
+    Prim *prim = PS1_KUSEG_P(Prim, w & PSX_TAG_ADDR_MASK);
 
     in.r = 0x80;
     in.g = 0x80;
     in.b = 0x80;
     in.cd = 0;
-    for (; cnt != 0; cnt--, prim += 4) {
-        u32 flags = prim[0];
+    for (; cnt != 0; cnt--, prim++) {
+        u32 flags = prim->flags;
         u32 a, b, c;
-        s32 ax, m, s;
+        s32 m, s;
 
         if ((flags & 0x05000000) == 0x04000000) {
             continue;
         }
-        a = prim[1];
-        b = prim[2];
-        c = prim[3];
+        a = prim->a;
+        b = prim->b;
+        c = prim->c;
         v[0].vx = (s8)a;
         v[0].vy = -(s32)((a >> 8) & 0xFF);
         v[0].vz = (s8)(a >> 16);
@@ -1726,14 +1743,12 @@ void func_8003A918(u8 *item) {
         e2.vy = v[2].vy - v[0].vy;
         e2.vz = v[2].vz - v[0].vz;
         OuterProduct0(&e1, &e2, &n);
-        ax = n.vx < 0 ? -n.vx : n.vx;
-        m = (n.vy < 0 ? -n.vy : n.vy) < ax ? n.vx : n.vy; /* the larger of x and y by magnitude */
-        if ((n.vz < 0 ? -n.vz : n.vz) >= (m < 0 ? -m : m)) {
-            m = n.vz;
-        }
-        if (m < 0) {
-            m = -m;
-        }
+        m = (n.vz < 0 ? -n.vz : n.vz) <
+            ((n.vx < 0 ? -n.vx : n.vx) > (n.vy < 0 ? -n.vy : n.vy) ?
+             (n.vx < 0 ? -n.vx : n.vx) : (n.vy < 0 ? -n.vy : n.vy)) ?
+            ((n.vx < 0 ? -n.vx : n.vx) > (n.vy < 0 ? -n.vy : n.vy) ?
+             (n.vx < 0 ? -n.vx : n.vx) : (n.vy < 0 ? -n.vy : n.vy)) :
+            (n.vz < 0 ? -n.vz : n.vz);
         s = 0;
         if (m >= 0x6883) {
             do {
@@ -1749,7 +1764,7 @@ void func_8003A918(u8 *item) {
         v[0].vy = e1.vy;
         v[0].vz = e1.vz;
         NormalColorCol(&v[0], &in, &out);
-        prim[0] = (out.r | (out.g << 8) | (out.b << 16)) | ((flags >> 24) << 24);
+        prim->flags = (out.r | ((u32)out.g << 8) | ((u32)out.b << 16)) | ((flags >> 24) << 24);
     }
 }
 #else
@@ -2077,17 +2092,19 @@ s32 func_8003B420(s32 rec_no) {
  * Equivalence test: src/pc/functest/func_8003B4BC.c. */
 s32 func_8003B4BC(s32 stage, s32 record) {
     s32 group;
-    u32 *word;
+    u32 *word, *row;
     u32 shift, choice;
 
     if (record < 0) return -1;
     group = D_80089F04[stage];
     if (group < 0) return -1;
-    word = (u32 *)D_800BD3B8 + group * 128 + (record >> 4);
+    row = (u32 *)((u8 *)D_800BD3B8 + group * 512); /* PS1-layout */
+    word = &row[record >> 4];
     shift = (record & 15) * 2;
     choice = (*word >> shift) & 3;
     if (choice == 3) return 0;
-    *word = (*word & ~(3u << shift)) | ((choice + 1) << shift);
+    choice++;
+    *word = (*word & ~(3u << shift)) | (choice << shift);
     return 1;
 }
 #else

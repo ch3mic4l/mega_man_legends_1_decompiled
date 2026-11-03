@@ -53,9 +53,9 @@ Census after the four fixes (before the sweep's own changes): 639 findings (646 
 | `Camera_move_start_scene_hold` | main/game_80037534 | D4 | c | plain form 7 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
 | `func_800534E0` | main/game_800485E4 | D4 | c | plain form 11 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
 | `func_8010CB1C` | st0a/text_80108794 | D4 | c | plain form 2 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
-| `func_80105118` | st0b/text_80101270 | D4 | c | the brightness-fill loop family: plain form 2 lines off (the constant is loaded after the counter); the farm permuter's score-0 form re-adds the local; m7-repromote1: do-while, `!= -1` and `--i >= 0` loop shapes also 2 lines off (11 lines for `!= -1`), the constant still loads after the counter |
-| `func_8010BECC` | st0a/text_80108794 | D4 | c | the brightness-fill loop family: plain form 4 lines off (the constant is loaded after the counter); same loop shape as func_80105118, whose permuter run applies |
-| `func_801045F8` | st0b/text_80101270 | D4 | c | the brightness-fill loop family: plain form 2 lines off (the constant is loaded after the counter); same loop shape as func_80105118, whose permuter run applies |
+| `func_80105118` | st0b/text_80101270 | D4 | c | the brightness-fill loop family: plain form 2 lines off (the constant is loaded after the counter); the farm permuter's score-0 form re-adds the local; m7-repromote1: do-while, `!= -1` and `--i >= 0` loop shapes also 2 lines off (11 lines for `!= -1`), the constant still loads after the counter; **MATCH in m7-stagesingle2 r4** (named constant local, user ruling 2026-11-01) |
+| `func_8010BECC` | st0a/text_80108794 | D4 | c | the brightness-fill loop family: plain form 4 lines off (the constant is loaded after the counter); same loop shape as func_80105118, whose permuter run applies; **MATCH in m7-stagesingle2 r4** (named constant local, user ruling 2026-11-01) |
+| `func_801045F8` | st0b/text_80101270 | D4 | c | the brightness-fill loop family: plain form 2 lines off (the constant is loaded after the counter); same loop shape as func_80105118, whose permuter run applies; **MATCH in m7-stagesingle2 r4** (named constant local, user ruling 2026-11-01) |
 | `func_80101DF8` | st15/text | D4 | c | the brightness-fill loop family: plain form 2 lines off (the constant is loaded after the counter); same loop shape as func_80105118, whose permuter run applies |
 | `func_80119320` | st1a/text_80117BCC | D4 | c | the brightness-fill loop family: plain form 2 lines off (the constant is loaded after the counter); same loop shape as func_80105118, whose permuter run applies |
 | `func_80119714` | st1a/text_80117BCC | D4 | c | the brightness-fill loop family: plain form 2 lines off (the constant is loaded after the counter); same loop shape as func_80105118, whose permuter run applies |
@@ -73,9 +73,7 @@ Census after the four fixes (before the sweep's own changes): 639 findings (646 
 | `func_800D8FEC` | shl_05/text | D8 | c | two byte stores at +0x96/+0x97 of the primitive at +0x90 (`p90->w` as bytes): the primitive's real layout (POLY-style, u/v/clut) needs a struct of its own, not started |
 | `func_800D8A6C` | shl_06/text | D8 | c | two byte stores at +0x96/+0x97 of the primitive at +0x90 (`p90->w` as bytes): the primitive's real layout (POLY-style, u/v/clut) needs a struct of its own, not started |
 | `func_800D8E44` | shl_06/text | D8 | c | two byte stores at +0x96/+0x97 of the primitive at +0x90 (`p90->w` as bytes): the primitive's real layout (POLY-style, u/v/clut) needs a struct of its own, not started |
-| `func_80112D10` | st0b/text_8010A110 | D8 | c | two byte stores at +0x96/+0x97 of the primitive at +0x90 (`p90->w` as bytes): the primitive's real layout (POLY-style, u/v/clut) needs a struct of its own, not started |
-| `func_801080AC` | st0e/text_8010148C | D8 | c | a byte store at +0xFB of the s32 fF8: no byte field |
-| `func_80104548` | st19/text | D8 | c | bytes of StgSub's halfwords (flags, f4, f6 high bytes): splitting the halfwords into byte fields is struct work for another commit |
+| `func_80112D10` | st0b/text_8010A110 | D8 | c | two byte stores at +0x96/+0x97 of the primitive at +0x90 (`p90->w` as bytes): the primitive's real layout (POLY-style, u/v/clut) needs a struct of its own, not started; **MATCH in m7-stagesingle2 r4** (typed `StgPosUV` view at +0x90, frame slot shared with sibling func_80113120, user ruling 2026-11-01) |
 | `func_801046A0` | st19/text | D8 | c | bytes of StgSub's halfwords (flags, f4, f6 high bytes): splitting the halfwords into byte fields is struct work for another commit |
 | `func_80104E94` | st19/text | D8 | c | bytes of StgSub's halfwords (flags, f4, f6 high bytes): splitting the halfwords into byte fields is struct work for another commit |
 | `Moji_work_reset` | main/game_800485E4 | D8 (file) | a | MojiSlot idx / w48 instead of the SlotHalf and SlotWord extern views; matches |
@@ -92,3 +90,5 @@ Census after the four fixes (before the sweep's own changes): 639 findings (646 
 - D5, D7, D9, D10 remain (D5 174 findings, D7 100, D9 109, D10 158; `devicelint --tree src`).
 - The D8 struct work that would make the five `p90->w` functions and the st19 sub-record bytes MATCHING: the primitive at +0x88 of the shl_05/shl_06/st0b records (POLY-style x/y/u/v/clut), and byte fields for StgSub's halfwords. Both are struct commits of their own.
 - No function in the three claimed-overlay lanes was skipped: no open claim covered a function of this list.
+
+Resolved in m7-stageasm39: `func_801080AC`, `func_80104548`. Current MATCHING forms and proof: `docs/hard-m7-stageasm39.md`.

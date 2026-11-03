@@ -231,14 +231,19 @@ void func_80042314(u8 *);
 extern s8 D_800A395C;
 extern u8 D_800BC730[]; /* an object record (PS1-layout) */
 
+/* Runs the scripted actor sequence: initializes it, steers the player/camera,
+ * waits for flags and byte timers, then restores control and releases it.
+ * Cancel input from step 21 onward jumps to the final release state. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: retained frame padding and early step local. Plain C removes both:
+ * 10 lines, score 138, 912 / 912 B; only the 16-byte frame difference remains.
+ * Independent fixture: 3,265,760 checks; timer mutant rejected in 128 checks. */
 void func_801061D8(StgRec *rec) {
-    u8 *obj = D_800BC730; /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    StgPos *c4;
-    s32 turn;
-    u8 next; /* the incremented step is read ahead of the stores in case 27 (the in-place increment schedules its load after them) */
+    u8 *camera = D_800BC730; /* PS1-layout */
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    StgPos *target;
+    s32 turn_step;
+    u8 next_step; /* the incremented step is read ahead of the stores in case 27 (the in-place increment schedules its load after them) */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger (codegen: frame size) */
 
     if (rec->f08 >= 0x15U && func_8001DE84() != 0) {
@@ -254,24 +259,24 @@ void func_801061D8(StgRec *rec) {
         break;
     case 1:
         if (Sce_flag_test(0x60FU) != 0) {
-            c4 = (StgPos *)((u8 *)rec + 0xC4); /* PS1-layout */
-            c4->x = -0xCB8;
-            c4->y = -1;
-            c4->z = 0x111D;
+            target = (StgPos *)((u8 *)rec + 0xC4); /* PS1-layout */
+            target->x = -0xCB8;
+            target->y = -1;
+            target->z = 0x111D;
             rec->f08 = 0x14;
         }
         break;
     case 20:
         func_8001E6C0(0, 0, 0);
-        *(s32 *)(obj + 0x10) = 0xF2180000; /* PS1-layout */
-        *(s32 *)(obj + 0x14) = 0xFF380000; /* PS1-layout */
-        *(s32 *)(obj + 0x18) = 0x0BDB0000; /* PS1-layout */
-        *(s32 *)(obj + 0x44) = 0x01800000; /* PS1-layout */
-        *(s32 *)(obj + 0x40) = 0; /* PS1-layout */
-        *(s32 *)(obj + 0x48) = 0x02000000; /* PS1-layout */
-        turn = func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos, pl->rot.y, 0x800);
-        pl->f448 = 0x30;
-        pl->savedRot.y = (pl->savedRot.y + turn) & 0xFFF;
+        *(s32 *)(camera + 0x10) = 0xF2180000; /* PS1-layout */
+        *(s32 *)(camera + 0x14) = 0xFF380000; /* PS1-layout */
+        *(s32 *)(camera + 0x18) = 0x0BDB0000; /* PS1-layout */
+        *(s32 *)(camera + 0x44) = 0x01800000; /* PS1-layout */
+        *(s32 *)(camera + 0x40) = 0; /* PS1-layout */
+        *(s32 *)(camera + 0x48) = 0x02000000; /* PS1-layout */
+        turn_step = func_80031BEC((SVECTOR *)&player->pos, (SVECTOR *)&rec->pos, player->rot.y, 0x800);
+        player->f448 = 0x30;
+        player->savedRot.y = (player->savedRot.y + turn_step) & 0xFFF;
         rec->f08 = rec->f08 + 1;
         break;
     case 21:
@@ -302,9 +307,9 @@ void func_801061D8(StgRec *rec) {
         }
         break;
     case 25:
-        turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0xC4), rec->f56, rec->f64); /* PS1-layout */
-        rec->f56 = (rec->f56 + turn) & 0xFFF;
-        if ((s16)turn == 0) {
+        turn_step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0xC4), rec->f56, rec->f64); /* PS1-layout */
+        rec->f56 = (rec->f56 + turn_step) & 0xFFF;
+        if ((s16)turn_step == 0) {
             rec->f44 = 0x140;
             rec->state = 0x14;
             rec->f08 = rec->f08 + 1;
@@ -323,10 +328,10 @@ void func_801061D8(StgRec *rec) {
     case 27:
         rec->state = rec->state - 1;
         if (rec->state == 0) {
-            next = rec->f08 + 1;
+            next_step = rec->f08 + 1;
             rec->state = 0x1E;
             rec->f00 &= 0xFD;
-            rec->f08 = next;
+            rec->f08 = next_step;
             break;
         }
         func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
@@ -344,8 +349,8 @@ void func_801061D8(StgRec *rec) {
         if (func_8003A13C() == 0) {
             D_800A395C = 1;
             func_80039820();
-            func_80042314((u8 *)pl);
-            pl->f00 |= 2;
+            func_80042314((u8 *)player);
+            player->f00 |= 2;
             func_80031824((u8 *)rec);
         }
         break;
@@ -528,9 +533,9 @@ void func_80106918(StgRec *arg0) {
     }
 }
 
-s32 func_801076F0(StgRec *);
+s32 Stg_pick_weighted_branch(StgRec *);
 
-/* Per frame: func_80107850 if sub flags & 0x10; call D_8010CA4C[f09]; count f352 down when non-zero. When sub flags & 1: f09 is remapped 5 -> 3, 3 and 4 -> func_801076F0(rec), 1 -> 4,
+/* Per frame: func_80107850 if sub flags & 0x10; call D_8010CA4C[f09]; count f352 down when non-zero. When sub flags & 1: f09 is remapped 5 -> 3, 3 and 4 -> Stg_pick_weighted_branch(rec), 1 -> 4,
  * 0 -> 0, the state halfword and mask 0x01 of the sub flags are cleared. */
 void func_80106A24(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
@@ -554,7 +559,7 @@ void func_80106A24(StgRec *arg0) {
             break;
         case 3:
         case 4:
-            func_801076F0(arg0);
+            Stg_pick_weighted_branch(arg0);
             break;
         case 1:
             arg0->f09 = 4;
@@ -620,64 +625,61 @@ extern u16 D_8010CA7E[];
 extern u16 D_8010CA80[];
 extern u16 D_8010CA82[];
 
-/* Gate-tour of the sentinel: state 0 centres f37C/f380 on the box in table entry [f384]; state 1 follows the heading, drops to the ground height (abs test against +0x2E: out of range turns round and returns), and when pos is inside the entry's box steps f384 (mod 4) and sets flags |= 1.
- * FUNCTIONAL: the best device-free C is 4 B longer than the asm (24 lines off, docs/hard-m7-stageasm21.md), which breaks the overlay packing. */
-#ifdef NON_MATCHING
-void func_80106C5C(StgRec *arg0) {
-    StgTail348 *t = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
-    u16 *idx;
-    s32 hit;
-    s32 yaw;
-    s32 dx;
-    s32 dz;
-    s32 px;
-    s32 pz;
+/* Gate tour of the sentinel. State 0 aims f37C/f380 at the centre of the box in waypoint
+ * entry [f384]; state 1 turns towards it, walks and drops to the ground height (a step of
+ * more than 0x20 from +0x2E turns it round), and once pos is inside the entry's box moves
+ * to the next of the four entries and sets flags bit 0. */
+void func_80106C5C(StgRec *actor) {
+    StgTail348 *tail = (StgTail348 *)((u8 *)actor + 0x348); /* PS1-layout */
+    u16 *waypoint_index;
+    s32 collision;
+    s32 ground_height;
+    s32 delta_y;
+    s32 pos_y;
+    s32 offset_x;
+    s32 offset_z;
 
-    switch (arg0->state) {
+    switch (actor->state) {
     case 0:
-        arg0->state = 1;
-        arg0->fAC = 1;
-        arg0->f44 = 0x31;
-        idx = (u16 *)((u8 *)arg0 + 0x384); /* PS1-layout */
-        arg0->f37C = D_8010CA7C[*idx * 4] + ((s16)D_8010CA80[*idx * 4] >> 1);
-        arg0->f37E = 0;
-        arg0->f380 = D_8010CA7E[*idx * 4] + ((s16)D_8010CA82[*idx * 4] >> 1);
-        *(s16 *)((u8 *)t + 8) = 0; /* PS1-layout */
+        actor->state = 1;
+        actor->fAC = 1;
+        actor->f44 = 0x31;
+        waypoint_index = (u16 *)((u8 *)actor + 0x384); /* PS1-layout */
+        actor->f37C = D_8010CA7C[*waypoint_index * 4] + ((s16)D_8010CA80[*waypoint_index * 4] >> 1);
+        actor->f37E = 0;
+        actor->f380 = D_8010CA7E[*waypoint_index * 4] + ((s16)D_8010CA82[*waypoint_index * 4] >> 1);
+        *(s16 *)((u8 *)tail + 8) = 0; /* PS1-layout */
     case 1:
-        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)t + 0x34), arg0->f56, 8)) & 0xFFF; /* PS1-layout */
-        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
-        hit = func_8004B414((u8 *)arg0);
-        yaw = func_80048E6C((u8 *)arg0);
-        arg0->pos.y = yaw;
-        arg0->f20 = (u32)yaw << 16;
-        dx = arg0->pos.y - *(s16 *)((u8 *)arg0 + 0x2E); /* PS1-layout */
-        if ((dx < 0 ? -(arg0->pos.y - *(s16 *)((u8 *)arg0 + 0x2E)) : dx) >= 0x21) { /* PS1-layout */
-            arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
-            arg0->pos.y = *(u16 *)((u8 *)arg0 + 0x2E); /* PS1-layout */
-            arg0->f20 = *(u32 *)((u8 *)arg0 + 0x38); /* PS1-layout */
+        actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)((u8 *)tail + 0x34), actor->f56, 8)) & 0xFFF; /* PS1-layout */
+        func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
+        collision = func_8004B414((u8 *)actor);
+        ground_height = func_80048E6C((u8 *)actor);
+        actor->pos.y = ground_height;
+        actor->f20 = (u32)ground_height << 16;
+        pos_y = actor->pos.y;
+        delta_y = pos_y - *(s16 *)((u8 *)actor + 0x2E); /* PS1-layout */
+        if ((delta_y < 0 ? -(pos_y - *(s16 *)((u8 *)actor + 0x2E)) : delta_y) >= 0x21) { /* PS1-layout */
+            actor->f56 = (actor->f56 + 0x800) & 0xFFF;
+            actor->pos.y = *(u16 *)((u8 *)actor + 0x2E); /* PS1-layout */
+            actor->f20 = *(u32 *)((u8 *)actor + 0x38); /* PS1-layout */
             return;
         }
-        if (hit & 0xF00) {
-            arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+        if (collision & 0xF00) {
+            actor->f56 = (actor->f56 + 0x800) & 0xFFF;
         }
-        idx = (u16 *)((u8 *)t + 0x3C); /* PS1-layout */
-        px = arg0->pos.x;
-        pz = arg0->pos.z;
-        dz = pz - (s16)D_8010CA7E[*idx * 4];
-        dx = px - (s16)D_8010CA7C[*idx * 4];
-        if ((u32)dx < (u32)(s16)D_8010CA80[*idx * 4] && (u32)dz < (u32)(s16)D_8010CA82[*idx * 4]) {
-            (*idx)++;
-            if (*idx >= 4) {
-                *idx = 0;
+        waypoint_index = (u16 *)((u8 *)tail + 0x3C); /* PS1-layout */
+        offset_x = actor->pos.x - (s16)D_8010CA7C[*waypoint_index * 4];
+        offset_z = actor->pos.z - (s16)D_8010CA7E[*waypoint_index * 4];
+        if ((u32)offset_x < (u32)(s16)D_8010CA80[*waypoint_index * 4] && (u32)offset_z < (u32)(s16)D_8010CA82[*waypoint_index * 4]) {
+            (*waypoint_index)++;
+            if (*waypoint_index >= 4) {
+                *waypoint_index = 0;
             }
-            t->flags |= 1;
+            tail->flags |= 1;
         }
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80106C5C);
-#endif
 
 /* State chain 0 -> 1 -> 2 -> 3. State 0: fAC = 0x10, sub f4 = 0x14. Next: fAC = 0x11, sub f4 = (sub f2 & 3) * 0x17. Next: fAC = 0x17, sub f4 = 0x14. Last: sub flags |= 1.
  * State 0 (which also sets f350 = 0) and each state that expires fall through into the next state's countdown in the same call. */
@@ -816,7 +818,7 @@ void func_80106F90(StgRec *arg0) {
     }
 }
 
-extern u8 D_800A395A;
+extern u8 D_800A395A[];
 extern u8 D_800A395B;
 extern u8 D_80111D60;
 extern u8 D_80111D64;
@@ -836,6 +838,7 @@ extern u8 D_800B526D;
  * sound helpers and updates the object timer and state. */
 void func_80107264(StgRec *obj) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
+    StgSub64 *tail = (StgSub64 *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 turn;
     u8 saved_a;
     u8 saved_b;
@@ -851,9 +854,9 @@ void func_80107264(StgRec *obj) {
             turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
         }
         obj->f64 = (u32)turn >> 3;
-        ((StgSub64 *)((u8 *)obj + 0x348))->f3E = 0; /* PS1-layout */
-        saved_a = D_800A395A;
-        D_800A395A = 0x10;
+        tail->f3E = 0;
+        saved_a = D_800A395A[0];
+        D_800A395A[0] = 0x10;
         saved_b = D_800A395B;
         D_800A395B = 0xF0;
         player->f00 = player->f00 & 0xFD;
@@ -867,42 +870,42 @@ void func_80107264(StgRec *obj) {
         D_800A3990 = D_800A396C;
         break;
     case 1:
-        if (D_800A395A != 0) {
-            D_800A395A = D_800A395A - 1;
+        if (D_800A395A[0] != 0) {
+            D_800A395A[0] = D_800A395A[0] - 1;
         }
         turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f64);
         obj->f56 = (u16)obj->f56 + turn;
         obj->f56 &= 0xFFF;
         if ((s16)turn == 0) {
-            if (D_800A395A == 1) {
+            if (D_800A395A[0] == 1) {
                 obj->state = 2;
                 obj->fAC = 8;
                 func_80053A08(0, obj->f0D);
-                obj->sub.f4 = 0x78;
+                tail->sub.f4 = 0x78;
             }
         }
         break;
     case 2:
-        obj->sub.f4 = obj->sub.f4 - 1;
-        if (obj->sub.f4 < 0) {
+        tail->sub.f4 = tail->sub.f4 - 1;
+        if (tail->sub.f4 < 0) {
             obj->fAD = 0xFF;
-            obj->sub.f4 = 0x78;
+            tail->sub.f4 = 0x78;
         }
         if (!(D_80098A58 & 0x08000000)) {
             obj->state = 3;
         }
         break;
     case 3:
-        if (D_800A395A < 0x10) {
-            D_800A395A = D_800A395A + 1;
-        } else {
+        if (D_800A395A[0] >= 0x10) {
             D_800B5334 = 0;
-            D_800A395A = D_80111D60;
+            D_800A395A[0] = D_80111D60;
             D_800A395B = D_80111D64;
             D_800A3988 = D_800A3964;
             D_800B526D &= 0x7F;
             player->f00 |= 2;
-            obj->sub.flags |= 0x11;
+            tail->sub.flags |= 0x11;
+        } else {
+            D_800A395A[0] = D_800A395A[0] + 1;
         }
         break;
     }
@@ -954,25 +957,20 @@ void func_8010754C(StgRec *arg0) {
     }
 }
 
-extern u8 D_8010CA9C[];
+extern u8 D_8010CA9C[][3];
 
-/* Branch pick: takes the three bytes of row (u16 at +0x384) of D_8010CA9C and finds the first index i whose running sum of the bytes
- * exceeds (the u16 at +0x34A & 0xF); i is 3 if none does. i 0 sets f09 to 3; i 1 sets f09 to 5 and sets bit 0x40 of the sub-record's
- * flags; i 2 sets f09 to 5 and clears that bit; i 3 changes nothing. Returns 1. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-s32 func_801076F0(StgRec *rec) {
+/* Sums the three byte weights of row +0x384 of D_8010CA9C until the sum passes
+ * the low nibble of +0x34A: weight 0 sets f09 = 3, weight 1 or 2 sets f09 = 5 and
+ * sets / clears sub flags mask 0x40, none leaves the record as it is. Returns 1.
+ * func_80106A24 calls it when f09 is 3 or 4; the branch meanings are unknown. */
+s32 Stg_pick_weighted_branch(StgRec *rec) {
     StgSub *sub = &rec->sub;
     s16 sum = 0;
     s16 i; /* asm: `sll v0,a1,16; sra v0,v0,16` narrows the counter (a1/v0) that an addiu steps */
-    u8 *row;
-    u8 *tab = D_8010CA9C; /* a local for the table base: it fixes the register and the order of the loads */
-    u16 idx = *(u16 *)((u8 *)rec + 0x384); /* PS1-layout */
-
-    row = tab + idx * 3;
+    u32 idx = *(u16 *)((u8 *)rec + 0x384); /* PS1-layout */
 
     for (i = 0; i < 3; i++) {
-        sum += row[i];
+        sum += D_8010CA9C[idx][i];
         if ((*(u16 *)((u8 *)rec + 0x34A) & 0xF) < sum) { /* PS1-layout */
             break;
         }
@@ -992,9 +990,6 @@ s32 func_801076F0(StgRec *rec) {
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_801076F0);
-#endif
 
 /* The word at +0x35C holds the tick in its low 24 bits (mask 0x00FFFFFF). When the tick is nonzero
  * and the word has a bit of mask 0x18000000: fB2 = f6E; f6E -= tick; if f6E <= 0, sub.flags =

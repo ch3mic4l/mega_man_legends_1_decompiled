@@ -587,15 +587,11 @@ void func_801118E0(StgRec *obj) {
     }
 }
 
-/* Rebuilds the matrix at +0x18 (0x1000 on the three diagonal words, f1C and f24 cleared, the first element f0B << 8, then a rotation about
- * Y by f0C << 10) and decrements f0B. When it reaches 0 it calls func_8001B2F0(0x10), adds 1 to f08, clears bit 1 of f00 and sets
- * IDX_TILE_NODE(f44 * 12) = f30. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1d_func_80111AF0.c); not matched, 1 differing line (docs/hard-m7-sweep74.md). The tick of a tile-spawned object (class 0x35, state 3 of func_80111D78's objects): the matrix at +0x18 is the identity scaled to 0x1000 with its first halfword replaced by f0B << 8, then turned
- * about Y by the turn f0C; f0B counts down, and at 0 the sound 0x10 plays, the state advances, bit 1 of f00 is cleared and the tile node the object had retargeted (f2C, from f44) is put back as f30. */
-void func_80111AF0(StgRec *obj) {
-    s32 off;
-
+/* Rotates the class-0x35 tile object's matrix and counts down its size byte.
+ * On expiry, plays sound 0x10, advances its state and clears flag mask 0x02.
+ * Restores the saved node to the object's IDX tile row.
+ * Runs each frame while the tile object returns to its original state. */
+void Stg_tile_restore_tick(StgRec *obj) {
     /* PS1-layout: the matrix words at 0x18..0x28 of the record and the word f44 */
     *(s32 *)((u8 *)obj + 0x18) = 0x1000;
     *(s32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
@@ -609,13 +605,9 @@ void func_80111AF0(StgRec *obj) {
         func_8001B2F0(0x10);
         obj->f08 = obj->f08 + 1;
         obj->f00 = obj->f00 & 0xFD;
-        off = *(s32 *)((u8 *)obj + 0x44) * 12; /* PS1-layout */
-        IDX_TILE_NODE(off) = obj->f30;
+        PS1_P(IdxRecord, STAGE_IDX)[*(s32 *)((u8 *)obj + 0x44)].node = obj->f30; /* PS1-layout */
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_80111AF0);
-#endif
 
 /* Adds 1 to f08 when Sce_flag_test(0x5F) is nonzero. */
 void func_80111BA8(StgRec *arg0) {
@@ -633,30 +625,30 @@ void func_80111BEC(StgRec *arg0) {
 }
 
 /* f09 == 0: D_800C356C = 1, D_800C356E = 0x1D; with temp = D_800C1B61[0] * 10 the halfwords D_800C3560[0], D_800C3562[0], D_800C3564[0] and D_800C356A[0] are loaded from D_80115258, D_8011525A, D_8011525C and D_8011525E at offset temp, D_800C3571[0] = 0xFF, D_800C356D[0] = 0, D_800C3570[0] = 2, D_800C356F = D_80115260[temp], f09 += 1 and it returns. Otherwise, when D_800C356C is 2: D_800C356C = 3, func_80042314(D_800B51B0) and f08 = 2. */
-void func_80111C1C(StgRec *arg0) {
-    s32 temp_v0;
-    s32 temp_v1;
+void func_80111C1C(StgRec *rec) {
+    s32 row_offset;
+    s32 event_value;
 
-    if (arg0->f09 == 0) {
+    if (rec->f09 == 0) {
         D_800C356C = 1;
         D_800C356E = 0x1D;
-        temp_v0 = D_800C1B61[0] * 0xA;
-        D_800C3560[0] = *(u16 *)(D_80115258 + temp_v0);
-        D_800C3562[0] = *(u16 *)(D_8011525A + temp_v0);
-        D_800C3564[0] = *(u16 *)(D_8011525C + temp_v0);
-        D_800C356A[0] = *(u16 *)(D_8011525E + temp_v0);
-        temp_v1 = D_80115260[temp_v0];
+        row_offset = D_800C1B61[0] * 0xA;
+        D_800C3560[0] = *(u16 *)(D_80115258 + row_offset);
+        D_800C3562[0] = *(u16 *)(D_8011525A + row_offset);
+        D_800C3564[0] = *(u16 *)(D_8011525C + row_offset);
+        D_800C356A[0] = *(u16 *)(D_8011525E + row_offset);
+        event_value = D_80115260[row_offset];
         D_800C3571[0] = 0xFF;
         D_800C356D[0] = 0;
         D_800C3570[0] = 2;
-        D_800C356F = temp_v1;
-        arg0->f09 = arg0->f09 + 1;
+        D_800C356F = event_value;
+        rec->f09 = rec->f09 + 1;
         return;
     }
     if (D_800C356C == 2) {
         D_800C356C += 1;
         func_80042314(D_800B51B0);
-        arg0->f08 = 2;
+        rec->f08 = 2;
     }
 }
 
@@ -675,7 +667,7 @@ extern StgSpawnMap D_80115220[];
 extern u32 D_8011A758;
 
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1d_func_80111D78.c); not matched (docs/hard-m7-sweep74.md): the two groups are one macro (SPAWN_GROUP),
- * the best form measured is 174 differing lines, 1196 B against 1248 (the loop over the groups: 912 B), the registers and the stack slots of the window differ.
+ * the map-index form is 142 differing lines, 1220 B against 1248 (the earlier group loop: 912 B), the registers and the stack slots of the window differ.
  * The spawn pass of the stage-object step func_8011174C (a variant of func_801113A4's tile walk): when the table D_80115220 has an entry for the stage and entry point
  * (Game_stage[0], [1]), it walks the tiles of the scratchpad window and, for each tile index > 0, publishes the tile's node key in D_8011A758 and looks at two groups of the
  * entry's rows (row 0 and row 1 of the list, 0x10 bytes each): a group that has not made an object yet and whose head word or key word equals D_8011A758 makes two objects
@@ -684,7 +676,7 @@ extern u32 D_8011A758;
  * its turn f0C and f0D from the row's two kind bytes, a position from the tile plus the row's dx, dz (the y is the tile's), the matrix turned about Y by the turn, the tile index in f44, the tile's
  * node in f2C and func_8003AC24(head) in f30. A group is done once one of its allocations succeeded. */
 void func_80111D78(void) {
-    StgSpawnMap *m;
+    s32 mapIndex;
     StgSpawnRow *row;
     StgSpawnRow *sr;
     StgRec *o;
@@ -694,9 +686,9 @@ void func_80111D78(void) {
     u8 done0 = 0, done1 = 0;
     s32 x, y, x0, y0, x1, y1, j, cell, off, match;
 
-    for (m = D_80115220; m->stage != 0xFF; m++) {
-        if (Game_stage[0] == m->stage && Game_stage[1] == m->entry) {
-            rows = m->rows;
+    for (mapIndex = 0; D_80115220[mapIndex].stage != 0xFF; mapIndex++) {
+        if (Game_stage[0] == D_80115220[mapIndex].stage && Game_stage[1] == D_80115220[mapIndex].entry) {
+            rows = D_80115220[mapIndex].rows;
             found = 1;
             break;
         }

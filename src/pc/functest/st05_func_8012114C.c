@@ -2,7 +2,7 @@
 /* Equivalence test of the FUNCTIONAL `func_8012114C` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__func_8012114C). The expectation is a model written
  * from the original asm, instruction by instruction. r = the stage record, sub = r + 0xCC (the word at r+0xCC is the address of a table of 8-byte cells):
  *
- *   - flags = byte r+0xDB: when (flags & 0xE0) == 0x40 the function calls func_801218A4 (asm only, so a recording double defined here: the weak stub of the PC build gives way to it),
+ *   - flags = byte r+0xDB: when (flags & 0xE0) == 0x40 the function calls Stg_cell_select_next (a recording double here replaces the weakened production function in pc_functest),
  *     clears bit 0x40 of r+0xDB and returns 0;
  *   - else dir = (s16 r+0x56) >> 10 (the low byte is stored at r+0xD8 at once), x = ((s16 r+0x14) >> 9) + 0x40 and z = ((s16 r+0x18) >> 9) + 0x40, with z + 1 for dir 0 and x + 1 for dir 1;
  *   - cell = table + (byte r+0xDA) * 8: x must equal cell[0] and z cell[1], else the result is 0 (nothing more is stored); bit = (cell[2] & 0x10) >> 4;
@@ -24,7 +24,7 @@
 #include <string.h>
 
 s32 st05__func_8012114C(u8 *);
-void st05__func_801218A4(StgRec *);
+void st05__Stg_cell_select_next(StgRec *);
 
 #define REC 0x001F0000u
 #define REC_LEN 0x400u
@@ -60,8 +60,8 @@ static void wr16(u8 *m, u32 off, s32 v) {
     memcpy(m + off, &h, 2);
 }
 
-/* the recording double of func_801218A4: logs the record */
-void st05__func_801218A4(StgRec *r) {
+/* the recording double of Stg_cell_select_next: logs the record */
+void st05__Stg_cell_select_next(StgRec *r) {
     (void)r;
     g_calls++;
     memcpy(g_rec_at_call, ps1ram + REC, REC_LEN);

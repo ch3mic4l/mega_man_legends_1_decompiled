@@ -8,6 +8,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "ovl/st08_subhit.h"
 #include "ovl/stgcount.h"
 #include "psyq/libc.h"
 #include "scene.h"
@@ -217,7 +218,7 @@ void func_80105B60(StgRec *arg0);
 typedef struct {
     u8 b[8];
 } StgBytes8; /* unaligned-capable 8-byte copy unit */
-void func_80105B9C(StgRec *arg0, StgRec *arg1);
+void func_80105B9C(StgRec *arg0, StgSubHit *arg1);
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
@@ -696,19 +697,12 @@ void func_8010BDC0(StgRec *arg0) {
 extern u8 D_800C4C53;
 extern s32 D_800C4C58;
 
-/* Per-frame step of a hit-reacting object: saves pos, fix and rot to pos2, fix2 and rot2. When bit 0x20000000 of the word at +0xBC is set
- * it plays the sound 0x160 at pos (func_8001A050), adds 1 to the counter D_800C4C58 and, on every fifth count, calls func_80031418 and sets
- * bytes 0, 2 and 8 of the record it returns to 1, 8 and 1; otherwise it calls func_80031518 and sets bytes 0 and 2 of its record to 1 and
- * 0x21. It then clears D_800C4C53, takes the bearing from pos to the player's pos (func_80031198), sets f44/f46/f48 from it (rsin, rcos,
- * f46 = -0x10) and adds 1 to f08. Without the bit: if pos.x > 0 it subtracts 0x14 from pos.x and 0x100 from f58, else it sets pos.x to 0.
- * Finally it sets fix from pos shifted left 16, calls func_8010BCBC and func_8010BD3C and calls func_8002C8CC(obj, 0x28, 0x200, 0). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: PS1 retains INCLUDE_ASM. The 359cd9866 body was byte-identical;
- * 7c68203cb rewrote its counter access for the scalar extern. Equivalence
- * follows from the same scalar load/store and increment modulo 32 bits;
- * the remaining body is unchanged. No functest covers this function. */
-void func_8010BECC(StgRec *rec) {
-    s32 n;
+/* The twin of Stg_react_or_slide_actor for this record (hit word at +0xBC, state
+ * f08): on a hit, sound 0x160 and the D_800C4C58 count; every fifth count spawns
+ * a func_80031418 record (kind 8), the others a func_80031518 one (kind 0x21).
+ * Otherwise slide pos.x down by 0x14 to 0 (f58 -= 0x100). Then matrix and draw. */
+void Stg_react_with_periodic_effect(StgRec *rec) {
+    s32 *count;
     s32 bearing;
     u8 *spark;
     u8 *spark2;
@@ -718,10 +712,10 @@ void func_8010BECC(StgRec *rec) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     if (*(u32 *)((u8 *)rec + 0xBC) & 0x20000000) { /* PS1-layout */
         func_8001A050(0x160, &((StgMove *)rec)->pos);
-        /* One scalar counter; add modulo 32 bits as the MIPS addiu does. */
-        n = (s32)((u32)D_800C4C58 + 1u);
-        D_800C4C58 = n;
-        if (n % 5 == 0) {
+        count = &D_800C4C58;
+        /* add modulo 32 bits as the MIPS addiu does */
+        *count = (s32)((u32)*count + 1u);
+        if (*count % 5 == 0) {
             spark = func_80031418();
             if (spark != NULL) {
                 spark[0] = 1; /* PS1-layout */
@@ -729,7 +723,7 @@ void func_8010BECC(StgRec *rec) {
                 spark[8] = 1; /* PS1-layout */
             }
         } else {
-            spark2 = func_80031518(); /* a second pointer: a shared one takes the other register */
+            spark2 = func_80031518(); /* a second local; with one shared pointer 4 lines differ (score 20) */
             if (spark2 != NULL) {
                 spark2[0] = 1; /* PS1-layout */
                 spark2[2] = 0x21; /* PS1-layout */
@@ -742,21 +736,18 @@ void func_8010BECC(StgRec *rec) {
         rec->f48 = (u32)(rcos(bearing) * 0xF) >> 9;
         rec->f08 += 1;
     } else if (((StgMove *)rec)->pos.x > 0) {
-        rec->f58 = (u16)(rec->f58 - 0x100);
-        ((StgMove *)rec)->pos.x = (u16)((StgMove *)rec)->pos.x - 0x14;
+        rec->f58 = rec->f58 - 0x100;
+        ((StgMove *)rec)->pos.x = ((StgMove *)rec)->pos.x - 0x14;
     } else {
         ((StgMove *)rec)->pos.x = 0;
     }
     ((StgMove *)rec)->fix.x = (u32)(s32)((StgMove *)rec)->pos.x << 0x10;
-    ((StgMove *)rec)->fix.z = (u32)(s32)((StgMove *)rec)->pos.z << 0x10; /* z is written before y: the original's store order after scheduling */
+    ((StgMove *)rec)->fix.z = (u32)(s32)((StgMove *)rec)->pos.z << 0x10; /* z before y (Q3); in x, y, z order 4 lines differ (score 20) */
     ((StgMove *)rec)->fix.y = (u32)(s32)((StgMove *)rec)->pos.y << 0x10;
     func_8010BCBC((StgFx *)rec, 0x200);
     func_8010BD3C(rec);
     func_8002C8CC((u8 *)rec, 0x28, 0x200, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010BECC);
-#endif
 
 /* Per frame: pos2, fix2 and rot2 take the old pos, fix and rot; pos += (f44, f46, f48); f54 -=
  * 0x100; f1C, f20, f24 = pos x, y, z << 16. When pos.z >= 0x400 or the word at +0xBC has mask
@@ -916,90 +907,81 @@ void func_8010C670(StgRec *arg0, u8 *unused_arg) { /* unused_arg is unused: the 
     arg0->f08 += 1;
 }
 
-/* Per-frame step of a thrown object. Saves pos, fix and rot to pos2, fix2 and rot2; on every fourth frame (SCRATCHPAD word & 3) while f0E is set it
- * advances f03 by 1 and, past f0C * 4 + 3, resets it to f0C * 4 and clears f0E, then calls func_8002F9C4(rec, rec + 3). By the word at +0xBC:
- * 0x20000000 sets fCC = (rand() & 3) * 10 + 300 and aims at D_800B51C4; 0x02000000 aims at D_800B51C4; 0x08000000 plays 0x16B or 0x16C (by f0C) and
- * either ends (f0D == 2: bumps a field of arg1, frees the record) or steps f0D and spawns with func_8010C544; 0x04000000 aims at the point at +0xC4.
- * Aiming sets f44/f48 from the bearing (rsin, rcos times fCC) and f0E = 1. Then f56 += 8, f46 += f4E, fix += (f44, f46, f48) << 12 and the
- * collision (func_8004B414) sets f0E = 1 and bounces; func_8010C3D8, func_8010C4AC and func_8002C8CC(rec, 0x64 - f0D * 20, 0x200, 0) finish. */
-#ifdef NON_MATCHING
-void func_8010C784(StgRec *arg0, u8 *arg1) {
+/* Per-frame step of a thrown object (a D_801140F4 handler; obj is the record's near object). Animates f03 while f0E is set, then by the
+ * flag word at +0xBC aims at the player (D_800B51C4) or at the point at +0xC4; flag 0x08000000 plays a sound and either ends the throw
+ * (f0D == 2: bumps a field of obj, frees the record) or steps f0D and spawns (func_8010C544). Then gravity, movement, collision and bounce. */
+void func_8010C784(StgRec *rec, u8 *obj) {
     u32 flags;
-    SVECTOR *from;
-    SVECTOR *target;
     s32 bearing;
     s32 hit;
 
-    ((StgMove *)arg0)->pos2 = arg0->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    if ((s8)arg0->f0E != 0 && (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 3) == 0) {
-        arg0->f03 += 1;
-        if ((s32)(arg0->f0C * 4 + 3) < (s32)arg0->f03) {
-            arg0->f03 = arg0->f0C * 4;
-            arg0->f0E = 0;
+    ((StgMove *)rec)->pos2 = rec->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
+    if ((s8)rec->f0E != 0 && (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 3) == 0) {
+        rec->f03++;
+        if (rec->f03 > rec->f0C * 4 + 3) {
+            rec->f03 = rec->f0C * 4;
+            rec->f0E = 0;
         }
-        func_8002F9C4((u8 *)arg0, &arg0->f03);
+        func_8002F9C4((u8 *)rec, &rec->f03);
     }
-    flags = *(u32 *)((u8 *)arg0 + 0xBC); /* PS1-layout */
+    flags = *(u32 *)((u8 *)rec + 0xBC); /* PS1-layout */
     if (flags & 0x20000000) {
-        arg0->fCC = (rand() & 3) * 10 + 300;
-        from = (SVECTOR *)&arg0->pos;
-        target = (SVECTOR *)D_800B51C4;
+        rec->fCC = (rand() & 3) * 10 + 300;
+        bearing = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4);
+        rec->f44 = (u32)(rsin(bearing) * rec->fCC) >> 12;
+        rec->f48 = (u32)(rcos(bearing) * rec->fCC) >> 12;
+        rec->f0E = 1;
     } else if (flags & 0x02000000) {
-        from = (SVECTOR *)&arg0->pos;
-        target = (SVECTOR *)D_800B51C4;
+        bearing = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4);
+        rec->f44 = (u32)(rsin(bearing) * rec->fCC) >> 12;
+        rec->f48 = (u32)(rcos(bearing) * rec->fCC) >> 12;
+        rec->f0E = 1;
     } else if (flags & 0x08000000) {
-        func_8001A050(arg0->f0C != 0 ? 0x16B : 0x16C, &arg0->pos);
-        if (arg0->f0D == 2) {
-            if (arg0->f0C != 0) {
-                arg1[0xC] += 1; /* PS1-layout */
+        if (rec->f0C != 0) {
+            func_8001A050(0x16B, &rec->pos);
+        } else {
+            func_8001A050(0x16C, &rec->pos);
+        }
+        if (rec->f0D == 2) {
+            if (rec->f0C != 0) {
+                obj[0xC] += 1; /* PS1-layout */
             } else {
-                *(s32 *)(arg1 + 0x48) += 0x1E; /* PS1-layout */
+                *(s32 *)(obj + 0x48) += 0x1E; /* PS1-layout */
                 func_80053A08(4, 0x2C);
             }
-            func_800318D8((u8 *)arg0);
+            func_800318D8((u8 *)rec);
             return;
         }
-        arg0->f0D += 1;
-        arg0->f0E = 1;
-        arg0->f78 = PS1_A(D_801140D0) + arg0->f0D * 0xC;
-        from = (SVECTOR *)&arg0->pos;
-        target = (SVECTOR *)D_800B51C4;
-        bearing = func_80031198(from, target);
-        arg0->f44 = (u32)(rsin(bearing + 0x400) * arg0->fCC) >> 12;
-        arg0->f48 = (u32)(rcos(bearing + 0x400) * arg0->fCC) >> 12;
-        func_8010C544(arg0, bearing);
-        goto move;
+        rec->f0D++;
+        rec->f0E = 1;
+        rec->f78 = PS1_A(D_801140D0) + rec->f0D * 0xC;
+        bearing = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4);
+        rec->f44 = (u32)(rsin(bearing + 0x400) * rec->fCC) >> 12;
+        rec->f48 = (u32)(rcos(bearing + 0x400) * rec->fCC) >> 12;
+        func_8010C544(rec, bearing);
     } else if (flags & 0x04000000) {
-        from = (SVECTOR *)&arg0->pos;
-        target = (SVECTOR *)((u8 *)arg0 + 0xC4); /* PS1-layout */
-    } else {
-        goto move;
+        bearing = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0xC4)); /* PS1-layout */
+        rec->f44 = (u32)(rsin(bearing) * rec->fCC) >> 12;
+        rec->f48 = (u32)(rcos(bearing) * rec->fCC) >> 12;
+        rec->f0E = 1;
     }
-    bearing = func_80031198(from, target);
-    arg0->f44 = (u32)(rsin(bearing) * arg0->fCC) >> 12;
-    arg0->f48 = (u32)(rcos(bearing) * arg0->fCC) >> 12;
-    arg0->f0E = 1;
-move:
-    arg0->f56 = (arg0->f56 + 8) & 0xFFF;
-    arg0->f46 += arg0->f4E;
-    ((StgMove *)arg0)->fix.x = (s32)((u32)((StgMove *)arg0)->fix.x + ((u32)(s32)arg0->f44 << 12));
-    ((StgMove *)arg0)->fix.z = (s32)((u32)((StgMove *)arg0)->fix.z + ((u32)(s32)arg0->f48 << 12));
-    ((StgMove *)arg0)->fix.y = (s32)((u32)((StgMove *)arg0)->fix.y + ((u32)(s32)arg0->f46 << 12));
-    func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&arg0->pos);
-    hit = func_8004B414((u8 *)arg0);
+    rec->f56 = (rec->f56 + 8) & 0xFFF;
+    rec->f46 += rec->f4E;
+    ((StgMove *)rec)->fix.x = (s32)((u32)((StgMove *)rec)->fix.x + ((u32)(s32)rec->f44 << 12));
+    ((StgMove *)rec)->fix.z = (s32)((u32)((StgMove *)rec)->fix.z + ((u32)(s32)rec->f48 << 12));
+    ((StgMove *)rec)->fix.y = (s32)((u32)((StgMove *)rec)->fix.y + ((u32)(s32)rec->f46 << 12));
+    func_80030150((s32 *)&((StgMove *)rec)->fix, (s16 *)&rec->pos);
+    hit = func_8004B414((u8 *)rec);
     if (hit != 0) {
-        arg0->f0E = 1;
-        func_8004AC8C((SVECTOR *)((u8 *)arg0 + 0x44), hit); /* PS1-layout */
+        rec->f0E = 1;
+        func_8004AC8C((SVECTOR *)((u8 *)rec + 0x44), hit); /* PS1-layout */
     }
-    func_8010C3D8(arg0);
-    func_8010C4AC(arg0);
-    func_8002C8CC((u8 *)arg0, 0x64 - arg0->f0D * 20, 0x200, 0);
+    func_8010C3D8(rec);
+    func_8010C4AC(rec);
+    func_8002C8CC((u8 *)rec, 0x64 - rec->f0D * 20, 0x200, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010C784);
-#endif
 
 extern u32 D_801140F4[];
 
@@ -2401,27 +2383,24 @@ void func_8010F274(StgRec *arg0) {
 
 void func_8010F324(StgRec *arg0) {}
 
-/* Unpacks the word table at +0x14 of the record into the byte array D_80118588: one byte per entry (count taken from
- * D_801141BC[f03]), four bytes per word, lowest byte first. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a narrow counter without asm evidence (D9) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010F32C(StgRec *rec) {
-    s16 i; /* signed halfword index keeps the original narrowing; s32 fails matching */
-    u32 w;
 
-    w = 0;
-    for (i = 0; i < D_801141BC[rec->f03].count; i++) {
-        if ((i & 3) == 0) {
-            w = *(u32 *)((u8 *)rec + 0x14 + (i >> 2) * 4); /* PS1-layout: the word table at 0x14 */
-            D_80118588[i] = w; /* the byte store sits in each arm: the original keeps them apart */
+/* Unpacks the record's words at +0x14 into the D_80118588 byte buffer, lowest byte first.
+ * The count comes from the record-type row of D_801141BC.
+ * Its caller prepares the unpacked data before the following stage helpers. */
+void func_8010F32C(StgRec *rec) {
+    s16 byte_index; /* asm: `sll v1,a1,16; sra v1,v1,16` narrows the counter (a1/v1) that an addiu steps; NEEDED: s32 is 31 lines off, 176 -> 144 B. */
+    u32 packed_word;
+
+    packed_word = 0;
+    for (byte_index = 0; byte_index < D_801141BC[rec->f03].count; byte_index++) {
+        if ((byte_index & 3) == 0) {
+            packed_word = *(u32 *)((u8 *)rec + 0x14 + (byte_index >> 2) * 4) /* PS1-layout */;
+            D_80118588[byte_index] = packed_word;
         } else {
-            D_80118588[i] = w >> ((i & 3) * 8);
+            D_80118588[byte_index] = packed_word >> ((byte_index & 3) * 8);
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010F32C);
-#endif
 
 /* The flag byte and the timer halfword of the sub-record at 0xCC (PS1-layout: StgRec 0xDB and 0xE8). */
 typedef struct {

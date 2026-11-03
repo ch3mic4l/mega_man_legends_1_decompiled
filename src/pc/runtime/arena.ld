@@ -12,6 +12,9 @@ SECTIONS
     .ps1arena :
     {
         . = ALIGN(4096);
+        /* a guard page: no .bss object (g_scratch above all) may end right at ps1ram, or a pointer one past it would
+         * be ps1ram[0] and ps1_from_host could not tell the two apart (GNU ld 2.46 put g_scratch there, 2026-11-01) */
+        . += 4096;
         g_arena = .;
         *(.ps1ram)
         *(.psxprim)

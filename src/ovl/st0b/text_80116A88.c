@@ -992,8 +992,8 @@ void func_80117938(StgRec *arg0) {
 u8 *func_80031498(void);
 
 /* Takes a record from func_80031498(); when it is not NULL: f02 = 0xC, pos = (-0x200, -1, -0x1600), f56 = 0xC00, f00 = 1, f04 = 1, f03 = 0, f1C, f20 and f24 = pos << 16 per axis,
- * f0C = byte 1 of the record at D_80120364, f0F = 1, and D_80120368 = the record's address. */
-void func_80117A74(void) {
+ * f0C = byte 1 of the record at D_80120364, f0F = 1, and D_80120368 = the record's address. `caller` (the record of func_80116728, passed in a0) is unused. */
+void func_80117A74(StgRec *caller) {
     StgRec *r;
 
     r = (StgRec *)func_80031498();
@@ -1021,36 +1021,39 @@ extern u8 D_8011C190[], D_8011C1E4[], D_8011C1F0[];
 /* Whether the player has reached the trigger row of record `arg0` (row f0C of 6 bytes in D_8011C190 for mode 0, D_8011C1E4 for mode 1,
  * D_8011C1F0 otherwise). Row: [0] kind (0xFF: no row, returns 0; 1: only the z test; else the x test first), [1] second test
  * (3: z below the row's, 5 or kind 1: z above, other: none), halfwords +2 (x) and +4 (z). The player's x and z are D_800B51C4/C8.
- * FUNCTIONAL, functest st0b_func_80117B14: the asm is a goto net the structured form does not match. */
+ * FUNCTIONAL, functest st0b_func_80117B14: 6 lines off: two comparison load orders remain. */
+typedef struct { u8 kind, direction; s16 x, z; } StgTriggerRow;
+STATIC_ASSERT(sizeof(StgTriggerRow)==6, stgtriggerrow_size);
 s32 func_80117B14(StgRec *arg0, s32 arg1) {
-    u8 *row;
+    StgTriggerRow *row;
     s32 ready = 0;
+    s32 hit;
+    s16 *playerX;
 
-    if (arg1 == 0) {
-        row = D_8011C190 + arg0->f0C * 6;
-    } else if (arg1 == 1) {
-        row = D_8011C1E4 + arg0->f0C * 6;
-    } else {
-        row = D_8011C1F0 + arg0->f0C * 6;
+    switch (arg1) {
+    case 0: row = (StgTriggerRow *)D_8011C190 + arg0->f0C; break;
+    case 1: row = (StgTriggerRow *)D_8011C1E4 + arg0->f0C; break;
+    default: row = (StgTriggerRow *)D_8011C1F0 + arg0->f0C; break;
     }
-    if (row[0] == 0xFF) {
-        return 0;
+    if (row->kind == 0xFF) return 0;
+    playerX = D_800B51C4;
+    if (row->kind == 1) {
+        if (row->direction != 3) goto above;
+    below:
+        hit = D_800B51C8[0] > row->z;
+        goto test_z;
     }
-    if (row[0] != 1) {
-        s32 hit = (row[0] == 0) ? (*(s16 *)(row + 2) < D_800B51C4[0]) : (D_800B51C4[0] < *(s16 *)(row + 2)); /* PS1-layout */
-
-        if (!hit) {
-            return 0;
-        }
-        if (row[1] != 3 && row[1] != 5) {
-            return 1;
-        }
-    }
-    if (row[1] == 3) {
-        ready = *(s16 *)(row + 4) < D_800B51C8[0]; /* PS1-layout */
-    } else {
-        ready = D_800B51C8[0] < *(s16 *)(row + 4); /* PS1-layout */
-    }
+    hit = row->kind == 0 ? *playerX > row->x : row->x > *playerX;
+    if (!hit) goto done;
+    if (row->direction == 3) goto below;
+    if (row->direction != 5) goto found;
+above:
+    hit = row->z > D_800B51C8[0];
+test_z:
+    if (!hit) goto done;
+found:
+    ready = 1;
+done:
     return ready;
 }
 #else
@@ -1189,7 +1192,7 @@ typedef struct {
     u32 ot;
 } StgDB88;
 PS1_LAYOUT(StgDB88, 0x8C);
-extern u32 D_80098934[];
+extern u32 D_80098934; /* a scalar, as in the -G0 main files: each read is its own lui/lw (87 lines still differ: the register order of the strip copies) */
 
 void func_80117F30(StgRec *obj) {
     RECT rc;
@@ -1206,20 +1209,18 @@ void func_80117F30(StgRec *obj) {
     rc.y = scroll + 0x140;
     rc.h = 0x40 - scroll;
     SetDrawMove(dm, &rc, 0x2D0, 0x100);
-    ot = &PS1_P(StgDB88, D_80098934[0])->ot;
+    ot = &PS1_P(StgDB88, D_80098934)->ot;
     addPrim(ot, dm);
     if (scroll != 0) {
-        dm = PS1_P(DR_MOVE, *prim_ptr);
+        DR_MOVE *dm2 = PS1_P(DR_MOVE, *prim_ptr);
         rc.y = 0x140;
         rc.h = scroll;
-        *prim_ptr = PS1_A(dm) + sizeof(*dm);
-        SetDrawMove(dm, &rc, 0x2D0, 0x140 - scroll);
-        ot = &PS1_P(StgDB88, D_80098934[0])->ot;
-        addPrim(ot, dm);
-        obj->state = obj->state - 2;
-    } else {
-        obj->state = 0x3E;
+        *prim_ptr = PS1_A(dm2) + sizeof(*dm2);
+        SetDrawMove(dm2, &rc, 0x2D0, 0x140 - scroll);
+        ot = &PS1_P(StgDB88, D_80098934)->ot;
+        addPrim(ot, dm2);
     }
+    if (scroll == 0) obj->state = 0x3E; else obj->state = obj->state - 2;
     }
 
     {
@@ -1234,20 +1235,18 @@ void func_80117F30(StgRec *obj) {
     rc.y = scroll + 0x120;
     rc.h = 0x20 - scroll;
     SetDrawMove(dm, &rc, 0x2C8, 0x100);
-    ot = &PS1_P(StgDB88, D_80098934[0])->ot;
+    ot = &PS1_P(StgDB88, D_80098934)->ot;
     addPrim(ot, dm);
     if (scroll != 0) {
-        dm = PS1_P(DR_MOVE, *prim_ptr);
+        DR_MOVE *dm2 = PS1_P(DR_MOVE, *prim_ptr);
         rc.y = 0x120;
         rc.h = scroll;
-        *prim_ptr = PS1_A(dm) + sizeof(*dm);
-        SetDrawMove(dm, &rc, 0x2C8, 0x120 - scroll);
-        ot = &PS1_P(StgDB88, D_80098934[0])->ot;
-        addPrim(ot, dm);
-        obj->f0B = obj->f0B - 1;
-    } else {
-        obj->f0B = 0x1F;
+        *prim_ptr = PS1_A(dm2) + sizeof(*dm2);
+        SetDrawMove(dm2, &rc, 0x2C8, 0x120 - scroll);
+        ot = &PS1_P(StgDB88, D_80098934)->ot;
+        addPrim(ot, dm2);
     }
+    if (scroll == 0) obj->f0B = 0x1F; else obj->f0B = obj->f0B - 1;
     }
 
     {
@@ -1262,20 +1261,18 @@ void func_80117F30(StgRec *obj) {
     rc.y = scroll + 0x140;
     rc.h = 0x40 - scroll;
     SetDrawMove(dm, &rc, 0x370, 0x100);
-    ot = &PS1_P(StgDB88, D_80098934[0])->ot;
+    ot = &PS1_P(StgDB88, D_80098934)->ot;
     addPrim(ot, dm);
     if (scroll != 0) {
-        dm = PS1_P(DR_MOVE, *prim_ptr);
+        DR_MOVE *dm2 = PS1_P(DR_MOVE, *prim_ptr);
         rc.y = 0x140;
         rc.h = scroll;
-        *prim_ptr = PS1_A(dm) + sizeof(*dm);
-        SetDrawMove(dm, &rc, 0x370, 0x140 - scroll);
-        ot = &PS1_P(StgDB88, D_80098934[0])->ot;
-        addPrim(ot, dm);
-        obj->f0C = obj->f0C - 2;
-    } else {
-        obj->f0C = 0x3E;
+        *prim_ptr = PS1_A(dm2) + sizeof(*dm2);
+        SetDrawMove(dm2, &rc, 0x370, 0x140 - scroll);
+        ot = &PS1_P(StgDB88, D_80098934)->ot;
+        addPrim(ot, dm2);
     }
+    if (scroll == 0) obj->f0C = 0x3E; else obj->f0C = obj->f0C - 2;
     }
 
     {
@@ -1290,20 +1287,18 @@ void func_80117F30(StgRec *obj) {
     rc.y = scroll + 0x160;
     rc.h = 0x20 - scroll;
     SetDrawMove(dm, &rc, 0x368, 0x140);
-    ot = &PS1_P(StgDB88, D_80098934[0])->ot;
+    ot = &PS1_P(StgDB88, D_80098934)->ot;
     addPrim(ot, dm);
     if (scroll != 0) {
-        dm = PS1_P(DR_MOVE, *prim_ptr);
+        DR_MOVE *dm2 = PS1_P(DR_MOVE, *prim_ptr);
         rc.y = 0x160;
         rc.h = scroll;
-        *prim_ptr = PS1_A(dm) + sizeof(*dm);
-        SetDrawMove(dm, &rc, 0x368, 0x160 - scroll);
-        ot = &PS1_P(StgDB88, D_80098934[0])->ot;
-        addPrim(ot, dm);
-        obj->f0D = obj->f0D - 1;
-    } else {
-        obj->f0D = 0x1F;
+        *prim_ptr = PS1_A(dm2) + sizeof(*dm2);
+        SetDrawMove(dm2, &rc, 0x368, 0x160 - scroll);
+        ot = &PS1_P(StgDB88, D_80098934)->ot;
+        addPrim(ot, dm2);
     }
+    if (scroll == 0) obj->f0D = 0x1F; else obj->f0D = obj->f0D - 1;
     }
 }
 
@@ -1311,7 +1306,9 @@ void func_80117F30(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80117F30);
 #endif
 
-void func_801183FC(StgRec *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_801183FC(StgRec *unused) {}
 
 /* f38.x += 2 and f38.y -= 1; when f38.y is then -100, f09++. */
 void func_80118404(StgRec *arg0) {
@@ -1325,7 +1322,9 @@ void func_80118404(StgRec *arg0) {
     }
 }
 
-void func_80118448(StgRec *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_80118448(StgRec *unused) {}
 
 /* f38.x -= 2 and f38.y += 1; when f38.y is then 0, f09 = 0. */
 void func_80118450(StgRec *arg0) {
@@ -1347,7 +1346,9 @@ void func_8011847C(StgRec *obj) {
     PS1_FN(StgFn, D_8011C40C[obj->f09])(obj);
 }
 
-void func_801184B8(StgRec *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_801184B8(StgRec *unused) {}
 
 /* f38.x -= 2 and f38.y += 1; when f38.y is then 0x64, f09++. */
 void func_801184C0(StgRec *r) {
@@ -1363,7 +1364,9 @@ void func_801184C0(StgRec *r) {
     }
 }
 
-void func_80118504(StgRec *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_80118504(StgRec *unused) {}
 
 /* f38.x += 2 and f38.y -= 1; when f38.x is then 0, f09 = 0. */
 void func_8011850C(StgRec *arg0) {
@@ -1381,6 +1384,8 @@ void func_8011853C(StgRec *obj) {
     PS1_FN(StgFn, D_8011C41C[obj->f09])(obj);
 }
 
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
 void func_80118578(void) {}
 
 /* The halfword at 0x0C += 0x11. */
@@ -1615,31 +1620,34 @@ void func_80118A74(StgHdlRec *h) {
 }
 
 /* The same function as st0c's func_801017A0 (identical asm: tools/families.py). */
+/* At age zero, sets mask 0x02 in two linked records, calls the stage-selected
+ * event helper and clears the saved player fixed position. Later ages advance
+ * the linked states and player f0C/f0D; the event identity is unknown. */
 void func_80118B38(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *rec = (StgRec *)h;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    if (arg0->f10 == 0) {
-        PS1_P(StgRec, arg0->f28)->f00 |= 2;
-        PS1_P(StgRec, arg0->f2C)->f00 |= 2;
+    if (rec->f10 == 0) {
+        PS1_P(StgRec, rec->f28)->f00 |= 2;
+        PS1_P(StgRec, rec->f2C)->f00 |= 2;
         if (*Game_stage == 0xB) {
             func_801186E8(7);
         } else {
             func_801186E8(2);
         }
-        pl->savedFix.x = 0; /* matching: the saved fixed-position clear in the order x, z, y (x, y, z order changes two listing lines) */
-        pl->savedFix.z = 0;
-        pl->savedFix.y = 0;
-        pl->f0D = 0;
-        pl->f0C = 0;
+        player->savedFix.x = 0; /* matching: the saved fixed-position clear in the order x, z, y (x, y, z order changes two listing lines) */
+        player->savedFix.z = 0;
+        player->savedFix.y = 0;
+        player->f0D = 0;
+        player->f0C = 0;
     }
-    if (arg0->f10 == 0xF) {
-        PS1_P(StgRec, arg0->f28)->f09 = PS1_P(StgRec, arg0->f28)->f09 + 1;
-        PS1_P(StgRec, arg0->f2C)->f09 = PS1_P(StgRec, arg0->f2C)->f09 + 1;
+    if (rec->f10 == 0xF) {
+        PS1_P(StgRec, rec->f28)->f09 = PS1_P(StgRec, rec->f28)->f09 + 1;
+        PS1_P(StgRec, rec->f2C)->f09 = PS1_P(StgRec, rec->f2C)->f09 + 1;
     }
-    if (arg0->f10 == 0x46) {
-        pl->f0C = 2;
-        pl->f0D = 0;
+    if (rec->f10 == 0x46) {
+        player->f0C = 2;
+        player->f0D = 0;
     }
 }
 

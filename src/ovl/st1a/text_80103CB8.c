@@ -215,7 +215,9 @@ void func_801042B0(StgRec *arg0) {
     }
 }
 
-void func_80104370(StgRec *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_80104370(StgRec *unused) {}
 
 /* On f10 == 0: func_80103B34(0xB, 0, 0, 0, 0), clears mask 0x02 of pl->f00,
  * func_8001EAE8(D_8012FF8C); on the record at f24 sets pos = (0, -0x64, -0xC8), f46 = -0x18 and

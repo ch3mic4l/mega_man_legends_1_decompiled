@@ -1,1 +1,2 @@
 // Game symbols for overlay shl_04. Format: name = 0x8XXXXXXX; // type:func size:0x..
+Shl04_update_follow = 0x800D8894; // type:func

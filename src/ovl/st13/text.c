@@ -1172,40 +1172,37 @@ void func_80102D70(StgRec *arg0, StgFx *arg1);
 /* Two tables of 4-byte entries: the halfword at +0 and the halfword at +2 are read through their own symbols. */
 void func_80102C7C(StgRec *arg0);
 
-/* Reads and clears the hit word f9C. With bit 0x20000000 set it takes f44/f46/f48 from the player's yaw (rsin/rcos, f46 = -0x1000), sets
- * state = 1 and carries on. Otherwise a hit is any of bits 0x1C000000 (state non-zero) or 0x1A000000 (state 0), and so is f7C non-zero
- * while bit 0 of f03 is clear (with bit 0 set, f7C is cleared instead). A hit calls func_80031618, passes its result (if any) to
- * func_80102D70, sets f00 = 0 and releases the record with func_800318D8. With no hit it copies fix and pos to fix2 and pos2, sets
- * f8C = 0x2C808080, stores bytes at +0x96 and +0x97 from tables indexed by f0F (which pair depends on bit 7 of f03), calls func_80102C7C
- * and func_80030150 (on both copies), and sets f08 = 3 and f0D = 0 when func_801029E0 returns non-zero. Separately, when f0C has reached 0x96 it
- * sets f08 = 3 and f0D = 0 too, otherwise it adds 1 to f0C. It stores pos.x, pos.y - 0x10 and pos.z at +0x90, +0x92 and +0x94. */
+/* Clears hit flags and either releases the actor with an optional hit effect,
+ * or saves its motion history, advances it and updates the screen position.
+ * Mask 0x20000000 starts recoil from the player's yaw; the unsigned lifetime
+ * limit and collision result select the terminal state. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80102280(StgRec *rec) {
-    StgFx *fx;
-    s16 *yaw;
-    u32 flags;
-    u8 life; /* unsigned copy of the s8 f0C: the compare is sltiu, not slti (matching form) */
+    StgFx *effect;
+    s16 *player_yaw;
+    u32 hit_flags;
+    u8 frames_alive; /* unsigned copy of the s8 f0C: the compare is sltiu, not slti (matching form) */
     s32 frame_pad[6]; /* unused: the original frame is larger (matching form) */
 
-    flags = rec->f9C;
-    if (flags & 0x20000000) {
-        yaw = &((PL_WORK *)D_800B51B0)->rot.y;
-        /* a pointer to the yaw: the original holds its address in s0 across the rsin/rcos calls, direct pl->rot.y expressions reload it */
-        rec->f44 = (-rsin(*yaw) * 0x20) >> 4;
+    hit_flags = rec->f9C;
+    if (hit_flags & 0x20000000) {
+        player_yaw = &((PL_WORK *)D_800B51B0)->rot.y;
+        /* a pointer to the player_yaw: the original holds its address in s0 across the rsin/rcos calls, direct pl->rot.y expressions reload it */
+        rec->f44 = (-rsin(*player_yaw) * 0x20) >> 4;
         rec->f46 = -0x1000;
-        rec->f48 = (-rcos(*yaw) * 0x20) >> 4;
+        rec->f48 = (-rcos(*player_yaw) * 0x20) >> 4;
         rec->state = 1;
         rec->f9C = 0;
         goto step;
     }
     if (rec->state != 0) {
-        if (!(flags & 0x1C000000)) {
+        if (!(hit_flags & 0x1C000000)) {
             goto step;
         }
         goto hit;
     }
-    if (flags & 0x1A000000) {
+    if (hit_flags & 0x1A000000) {
         goto hit;
     }
 step:
@@ -1214,9 +1211,9 @@ step:
         if (rec->f7C != 0) {
 hit:
             rec->f9C = 0;
-            fx = (StgFx *)func_80031618();
-            if (fx != NULL) {
-                func_80102D70(rec, fx);
+            effect = (StgFx *)func_80031618();
+            if (effect != NULL) {
+                func_80102D70(rec, effect);
             }
             rec->f00 = 0;
             func_800318D8((u8 *)rec);
@@ -1242,12 +1239,12 @@ hit:
         rec->f08 = 3;
         rec->f0D = 0;
     }
-    life = rec->f0C;
-    if (life >= 0x96U) {
+    frames_alive = rec->f0C;
+    if (frames_alive >= 0x96U) {
         rec->f08 = 3;
         rec->f0D = 0;
     } else {
-        rec->f0C = life + 1;
+        rec->f0C = frames_alive + 1;
     }
     /* store order kept for the match: the scheduler places the loads of pos.y and pos.z by it */
     *(u16 *)((u8 *)rec + 0x90) = rec->pos.x; /* PS1-layout */
@@ -1298,58 +1295,52 @@ void func_801024F4(StgRec *arg0) {
     func_800318D8((u8 *)arg0);
 }
 
-/* Reads and clears the hit word f9C. With bit 0x20000000 set it takes f44/f46/f48 from the player's yaw (rsin/rcos, f46 = -0x1000), sets
- * state = 1, f08 = 1, f4C = 0, f4E = 0x200 and f50 = 0. A hit is any of bits 0x1C000000 (state non-zero) or 0x1A000000 (state 0), or f0D
- * having reached 0x1E; it calls func_80031618, passes its result (if any) to func_80102D70, sets f00 = 0 and releases the record with
- * func_800318D8. Otherwise, when the word at +0x44 (f44, f46) or f48 is non-zero it stores bytes at +0x96 and +0x97 from tables indexed by f0F (which pair
- * depends on bit 7 of f03); it copies fix and pos to fix2 and pos2, calls func_80102C7C, func_80030150 (on both copies) and func_801029E0,
- * stores pos.x, pos.y - 0x10 and pos.z at +0x90, +0x92 and +0x94, and while f0D is below 0x1E toggles f8C between 0x2C808080 and 0x2CFFFFFF
- * (for every value of f0D from 0xF, for odd values before that) and adds 1 to f0D. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80102600(StgRec *rec) {
-    StgFx *fx;
-    s16 *yaw;
-    u32 flags;
-    s32 life;
-    s16 mask; /* halfword mask: the original sign-extends it (sll/sra 16) before the AND (matching form) */
-    s32 hitmask;
-    s32 frame_pad[4]; /* unused: the original frame is 16 bytes larger (matching form) */
 
-    flags = rec->f9C;
-    if (flags & 0x20000000) {
-        yaw = &((PL_WORK *)D_800B51B0)->rot.y;
-        /* a pointer to the yaw: the original holds its address in s0 across the rsin/rcos calls, direct pl->rot.y expressions reload it */
-        rec->f44 = (-rsin(*yaw) * 0x20) >> 4;
+/* Handles throw/hit flags, motion history and a signed lifetime counter.
+ * Reads player yaw and shape tables; updates motion, colour and position copies.
+ * Calls movement and collision helpers, then allocates a hit effect and releases
+ * the record on a hit or timeout. The actor's game identity is unknown. */
+void func_80102600(StgRec *rec) {
+    /* unused frame slot shared with the sibling functions st03:func_80105694, st05:func_80108324, st05:func_80111F80 (in other stage overlays): the same 48 B frame, registers saved at sp+32/36/40, unused local area sp+16..31, sp+44..47 */
+    s32 shared_frame_slot[4]; /* unused: the original's frame has these 16 bytes */
+    StgFx *fx;
+    s16 blink_mask; /* asm: sll v0,v1,16; sra v0,v0,16 before the lifetime AND; NEEDED: s32 is 10 lines off, 660 -> 652 B. */
+
+    if (rec->f9C & 0x20000000) {
+        rec->f44 = (s32)((u32)-rsin(D_800B5206[0]) << 5) >> 4;
         rec->f46 = -0x1000;
-        rec->f48 = (-rcos(*yaw) * 0x20) >> 4;
+        rec->f48 = (s32)((u32)-rcos(D_800B5206[0]) << 5) >> 4;
         rec->state = 1;
         rec->f08 = 1;
         rec->f4C = 0;
         rec->f4E = 0x200;
         rec->f50 = 0;
         rec->f9C = 0;
-        goto step;
-    }
-    /* The hit test is shared by both masks and the state == 0 mask sits out of line after it (matching form: an if/else or a ternary
-     * compiles to a different block layout). */
-    if (rec->state == 0) {
-        goto mask_low;
-    }
-    hitmask = 0x1C000000;
-test_hit:
-    if (flags & hitmask) {
+    } else if (rec->state != 0) {
+        if (rec->f9C & 0x1C000000) {
+            rec->f9C = 0;
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                func_80102D70(rec, fx);
+            }
+            rec->f00 = 0;
+            func_800318D8((u8 *)rec);
+            return;
+        }
+    } else if (rec->f9C & 0x1A000000) {
         rec->f9C = 0;
-        goto hit;
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            func_80102D70(rec, fx);
+        }
+        rec->f00 = 0;
+        func_800318D8((u8 *)rec);
+        return;
     }
-    goto step;
-mask_low:
-    hitmask = 0x1A000000;
-    goto test_hit;
-step:
     rec->f9C = 0;
-    if (*(s32 *)((u8 *)rec + 0x44) != 0 || rec->f48 != 0) { /* PS1-layout: a word over f44 and f46 */
+    if (*(s32 *)((u8 *)rec + 0x44) != 0 || rec->f48 != 0) { /* PS1-layout: the words +0x44/+0x46 */
         if (rec->f03 & 0x80) {
+            /* kept as written: reread `rec->f0F` x4 cached in a local changes 39 lines (660 -> 664 B) */
             *((u8 *)rec + 0x96) = D_80117564[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
             *((u8 *)rec + 0x97) = D_80117566[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
         } else {
@@ -1357,43 +1348,39 @@ step:
             *((u8 *)rec + 0x97) = D_8011754E[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
         }
     }
-    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
-    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    *(StgPos32 *)((u8 *)rec + 0x34) = *(StgPos32 *)((u8 *)rec + 0x1C); /* PS1-layout */
+    *(StgPos *)((u8 *)rec + 0x2C) = rec->pos; /* PS1-layout */
     func_80102C7C(rec);
-    func_80030150((s32 *)&((StgMove *)rec)->fix2, (s16 *)&((StgMove *)rec)->pos2);
-    func_80030150((s32 *)&((StgMove *)rec)->fix, (s16 *)&((StgMove *)rec)->pos);
+    func_80030150((s32 *)((u8 *)rec + 0x34) /* PS1-layout */, (s16 *)((u8 *)rec + 0x2C)); /* PS1-layout */
+    func_80030150((s32 *)((u8 *)rec + 0x1C), (s16 *)&rec->pos); /* PS1-layout */
     func_801029E0(rec);
-    /* store order and the late read of f0D are kept for the match: the scheduler places the loads by them */
     *(u16 *)((u8 *)rec + 0x90) = rec->pos.x; /* PS1-layout */
     *(u16 *)((u8 *)rec + 0x92) = rec->pos.y - 0x10; /* PS1-layout */
     *(u16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
-    life = rec->f0D;
-    if (life < 0x1E) {
-        mask = -1;
-        if (life < 0xF) {
-            mask = 1;
+    if (rec->f0D < 0x1E) {
+        if (rec->f0D < 0xF) {
+            blink_mask = 1;
+        } else {
+            blink_mask = -1;
         }
-        if (life & mask) {
-            if (*(u8 *)&rec->f8C == 0xFF) {
+        if (rec->f0D & blink_mask) {
+            /* NEEDED colour byte: removing the cast changes 1 line. */
+            if ((u8)rec->f8C == 0xFF) {
                 rec->f8C = 0x2C808080;
             } else {
                 rec->f8C = 0x2CFFFFFF;
             }
         }
-        rec->f0D = (u8)rec->f0D + 1;
-        return;
+        rec->f0D = rec->f0D + 1;
+    } else {
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            func_80102D70(rec, fx);
+        }
+        rec->f00 = 0;
+        func_800318D8((u8 *)rec);
     }
-hit:
-    fx = (StgFx *)func_80031618();
-    if (fx != NULL) {
-        func_80102D70(rec, fx);
-    }
-    rec->f00 = 0;
-    func_800318D8((u8 *)rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80102600);
-#endif
 
 /* Sets f88 = 0x3D48000E, f8C = 0x2C808080, f7C = 0 and pad75[1] = 0, calls func_80030150(&fix, &pos); the
  * halfwords at +0x90/+0x92/+0x94 = pos.x, pos.y - 0x10, pos.z; fix2 = fix, pos2 = pos. The bytes at +0x96/+0x97

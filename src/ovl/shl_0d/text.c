@@ -72,6 +72,7 @@ void func_800D8840(StgRec *arg0) {
     func_8001A050(0x136, &arg0->pos);
 }
 
+
 /* Per-frame step: sets the byte at +0xBD to n + 8 when n < 0x40, else to 0x40. When func_800D8A6C returns nonzero (low byte) it plays sound
  * 0x137 at pos and releases the record (func_80031930). Otherwise it replaces the byte +0xBD with a nonzero func_800D9010 result, stores
  * 0x02808080 in fB4 when func_800D91FC is nonzero, and tests the halfword at PL_WORK+0x562: when it is 0 it plays sound 0x137 and releases
@@ -81,29 +82,29 @@ void func_800D8840(StgRec *arg0) {
  * sound 0x137. Otherwise func_800D9010 may replace the level, func_800D91FC lights the colour +0xB4 (0x02808080), and the player's timer +0x562
  * decides: at 0 the record is freed with sound 0x137, else it is counted down (unless 0x7FFF) and the record is redrawn (func_800D8AB8) and stepped
  * (func_800D8D08). */
-/* FUNCTIONAL: this C was MATCHING with a pointer into the record taken before a call and used after it only to get a saved register (D7); the plain form is 16 B shorter and 19 lines differ; kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the former matching form held a record pointer across a call only
+ * for register allocation (D7); direct accesses differ by 19 lines and 16 bytes.
+ * The PC body now has an assembly-derived test; the PS1 build retains assembly. */
 void func_800D8988(StgRec *rec) {
-    u8 *sub;
     s16 *timer;
     u32 level;
     s32 new_level;
 
-    sub = (u8 *)rec + 0xBC; /* PS1-layout */
     level = *((u8 *)rec + 0xBD); /* PS1-layout */
     *((u8 *)rec + 0xBD) = (level < 0x40) ? level + 8 : 0x40; /* PS1-layout */
-    if ((func_800D8A6C(rec) & 0xFF) != 0) { /* the result is tested as a byte: without the mask the test changes 8 lines and shrinks the function from 228 to 224 bytes */
+    if ((func_800D8A6C(rec) & 0xFF) != 0) {
         func_8001A050(0x137, &rec->pos);
         func_80031930((u8 *)rec);
     } else {
         new_level = func_800D9010(rec);
         if (new_level != 0) {
-            sub[1] = new_level; /* PS1-layout */
+            *((u8 *)rec + 0xBD) = new_level; /* PS1-layout */
         }
         if (func_800D91FC(rec) != 0) {
             rec->fB4 = 0x02808080;
         }
-        timer = (s16 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x562); /* PS1-layout */ /* the address stays in a register across the load and the store */
-        if (*timer == 0) { /* the free call repeated in both arms: cc1 cross-jumps them as the original (one shared call changes the block order) */
+        timer = (s16 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x562); /* PS1-layout */
+        if (*timer == 0) {
             func_8001A050(0x137, &rec->pos);
             func_80031930((u8 *)rec);
         } else {
@@ -189,7 +190,75 @@ void func_800D8AB8(StgRec *arg0) {
     ScaleMatrix(temp_s2, &scl);
 }
 
+#ifdef NON_MATCHING
+#include "nearobj.h"
+
+typedef struct {
+    u8 f00;
+    u8 count;     /* +0xBD: full segments in bits 3..7, tail length in bits 0..2 */
+    u8 f02;
+    s8 f03;
+    s32 width;    /* +0xC0 */
+    s32 color;    /* +0xC4 */
+} Shl0dBeam;
+PS1_LAYOUT(Shl0dBeam, 0x0C);
+
+/* Rebuild the beam segments from the level, direction and position. Each full
+ * segment and any short tail is sent to func_8003430C, then its two words are cleared. */
+/* FUNCTIONAL: 45 lines off, 768 / 776 B. The rest is the rotation of the three saved
+ * registers (record, count, segment offset), two hi/lo-hazard nops and the final
+ * clear's base register. The PS1 build retains the assembly. */
+void func_800D8D08(StgRec *rec) {
+    VECTOR d;
+    SVECTOR pa;
+    SVECTOR pb;
+    Shl0dBeam *beam;
+    u8 n;
+    s32 k;
+    u8 hi;
+    u8 lo;
+    s32 tail;
+
+    PS1_RESIDUE(pa.pad);
+    PS1_RESIDUE(pb.pad);
+    d.vx = rec->f44 * 256;
+    d.vy = rec->f46 * 256;
+    d.vz = rec->f48 * 256;
+    beam = (Shl0dBeam *)((u8 *)rec + 0xBC); /* PS1-layout */
+    for (n = 0; n < (beam->count >> 3); n++) {
+        k = n * 8;
+        hi = k | 6;
+        lo = k | 1;
+        pa.vx = (s32)((u32)((StgMove *)rec)->fix.x + (u32)d.vx * hi) >> 16;
+        pa.vy = (s32)((u32)((StgMove *)rec)->fix.y + (u32)d.vy * hi) >> 16;
+        pa.vz = (s32)((u32)((StgMove *)rec)->fix.z + (u32)d.vz * hi) >> 16;
+        pb.vx = (s32)((u32)((StgMove *)rec)->fix.x + (u32)d.vx * lo) >> 16;
+        pb.vy = (s32)((u32)((StgMove *)rec)->fix.y + (u32)d.vy * lo) >> 16;
+        pb.vz = (s32)((u32)((StgMove *)rec)->fix.z + (u32)d.vz * lo) >> 16;
+        func_8003430C((u8 *)&pa, beam->width, (u8 *)&pb, beam->width, 0x200, 0x4000, rec->f01, (u8 *)rec + 0xCC + n * 4, beam->color | 0x08000000, 0, 0x80); /* PS1-layout */
+        *(u32 *)((u8 *)rec + k + 0xCC) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)rec + k + 0xD0) = 0; /* PS1-layout */
+    }
+    tail = beam->count & 7;
+    if (tail != 0 && n < 8) {
+        k = n * 8;
+        hi = k | tail;
+        lo = k;
+        pa.vx = (s32)((u32)((StgMove *)rec)->fix.x + (u32)d.vx * hi) >> 16;
+        pa.vy = (s32)((u32)((StgMove *)rec)->fix.y + (u32)d.vy * hi) >> 16;
+        pa.vz = (s32)((u32)((StgMove *)rec)->fix.z + (u32)d.vz * hi) >> 16;
+        pb.vx = (s32)((u32)((StgMove *)rec)->fix.x + (u32)d.vx * lo) >> 16;
+        pb.vy = (s32)((u32)((StgMove *)rec)->fix.y + (u32)d.vy * lo) >> 16;
+        pb.vz = (s32)((u32)((StgMove *)rec)->fix.z + (u32)d.vz * lo) >> 16;
+        func_8003430C((u8 *)&pa, beam->width, (u8 *)&pb, beam->width, 0x200, 0x4000, rec->f01, (u8 *)rec + 0xCC + n * 4, beam->color | 0x08000000, 0, 0x80); /* PS1-layout */
+        *(u32 *)((u8 *)rec + k + 0xCC) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)rec + k + 0xD0) = 0; /* PS1-layout */
+    }
+}
+
+#else
 INCLUDE_ASM("asm/us/ovl/shl_0d/nonmatchings/text", func_800D8D08);
+#endif
 
 s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
 u8 *func_80031618(void);

@@ -39,6 +39,13 @@ with open(os.path.join(state, "ssh.log"), "a") as f:
 with open(os.path.join(state, "hosts.log"), "a") as f:
     f.write(host + "\n")
 cfg = json.load(open(os.path.join(state, "cfg.json")))
+down = cfg.get("down")                  # {"host", "times" (-1: always), "rc", "err"}: the next `times` calls to that host fail as ssh itself would
+if down and host == down["host"] and down["times"] != 0:
+    if down["times"] > 0:
+        down["times"] -= 1
+        json.dump(cfg, open(os.path.join(state, "cfg.json"), "w"))
+    sys.stderr.write(down["err"] + "\n")
+    sys.exit(down["rc"])
 fail = cfg.get("fail_cmd")              # [host, text]: that command on that host fails without running
 if fail and host == fail[0] and fail[1] in cmd:
     sys.stderr.write("fake ssh: command refused\n")
@@ -66,6 +73,9 @@ st = json.load(open(sp)) if os.path.exists(sp) else {{"jobs": [], "calls": [], "
 cfg = json.load(open(cp))
 def save():
     json.dump(st, open(sp, "w"))
+NODES = """NODE     CPU            AVX2  DATA  MODE   USERS  ORDER  FREE CPU  FREE MEM  RUNNING
+big-box  Ryzen 9 5900X  yes   ok    nfs    all    1      20/24     50G       0
+"""
 a = sys.argv[1:]
 st["calls"].append({{"argv": a, "cwd": os.getcwd()}})
 cmd = a[0]
@@ -111,6 +121,8 @@ if cmd == "map":
             job.update(state="failed", active=False, reason="exit code 3", exit=3)
         elif cfg.get("hold"):
             job.update(state="running")
+        elif cfg.get("queue"):
+            pass                        # the farm is full: the job stays queued until it is cancelled
         else:
             env = dict(os.environ, FARM_NODE="fake-node", FARM_CPUS="1")
             run_cwd = os.getcwd()
@@ -152,6 +164,12 @@ elif cmd == "wait":
         sys.exit(124)
     save()
     sys.exit(0 if all(x["state"] == "done" for x in jobs) else 1)
+elif cmd == "nodes":
+    save()
+    if cfg.get("nodes_rc"):
+        print("farm: cannot read the nodes", file=sys.stderr)
+        sys.exit(cfg["nodes_rc"])
+    print(cfg.get("nodes", NODES))
 elif cmd == "cancel":
     target = a[-1]
     st["cancels"].append(target)
@@ -929,3 +947,283 @@ def test_a_batch_the_farm_has_no_record_of_is_resubmitted_once_then_an_error(env
     assert keys[0].endswith("-a1") and keys[1].endswith("-a2") and keys[0][:-3] == keys[1][:-3]
     cap = capsys.readouterr()
     assert "no result for" in cap.err and "pc-functest FARM" not in cap.out
+
+
+# ---- m7-farmfirst1: --quick (functest_par's selection) and --local-in-window (inside the local window only: the same functions here) ----
+
+def quick_select(monkeypatch, changed=(), why=""):
+    """functest_select with git replaced (as in test_functest_par.py): `changed` is what git would report, `why` what the selector says when everything must run."""
+    monkeypatch.setattr(ff.fp.functest_select, "default_base", lambda root: "0123456789abcdef")
+    monkeypatch.setattr(ff.fp.functest_select, "changed_files", lambda root, ref: list(changed))
+    monkeypatch.setattr(ff.fp.functest_select, "changed_tests", lambda root, names, ch: ({c for c in ch if c in names}, [], why))
+
+
+QUICK_RE = re.compile(r"^pc-functest FARM QUICK: PASS \((\d+) checks, (\d+) of 6 functions; (\d+) skipped, full run: make pc-test-farm; "
+                      r"(\d+) job\(s\), \d+ s wall, peak \d+ MB\)$")
+
+
+def test_quick_runs_the_selection_and_says_the_skipped_count_on_the_last_line(env, capsys, monkeypatch):
+    quick_select(monkeypatch, changed=["f_c"])
+    (env.work / "functest-times.json").write_text(json.dumps({"f_a": 1.0, "f_b": 300.0, "f_c": 300.0, "f_d": 1.0, "f_e": 99.0, "f_f": 2.0}))
+    assert env.run("--quick") == 0
+    cap = capsys.readouterr()
+    line = cap.out.strip().splitlines()[-1]
+    m = QUICK_RE.match(line)
+    assert m, line
+    assert int(m.group(2)) == 4 and int(m.group(3)) == 2                 # f_b and f_e skipped; f_c is slow but changed
+    assert "functest_farm: --quick:" in cap.err and "f_b 300s" in cap.err and "selected as changed: f_c" in cap.err
+    sent = {x["argv"][-1] for x in env.st()["jobs"]}
+    ran = set(json.loads((env.work / "functest-farm-times.json").read_text()))
+    assert ran == {"f_a", "f_c", "f_d", "f_f"} and len(sent) >= 1
+    assert runs_left(env) == []
+
+
+def test_quick_merges_the_farm_times_and_results(env, capsys, monkeypatch):
+    (env.work / "functest-farm-times.json").write_text(json.dumps({"f_b": 300.0, "old": 5.0}))
+    (env.work / "functest-farm-results.json").write_text(json.dumps({"f_b": [True, 4], "old": [True, 1]}))
+    (env.work / "functest-times.json").write_text(json.dumps({"f_b": 300.0}))
+    quick_select(monkeypatch)
+    assert env.run("--quick") == 0
+    t = json.loads((env.work / "functest-farm-times.json").read_text())
+    assert t["f_b"] == 300.0 and t["old"] == 5.0 and {"f_a", "f_c", "f_d", "f_e", "f_f"} <= t.keys()
+    r = json.loads((env.work / "functest-farm-results.json").read_text())
+    assert r["old"] == [True, 1] and r["f_a"] == [True, 4]
+
+
+def test_quick_slow_over_and_the_san_full_run_name(env, capsys, monkeypatch):
+    quick_select(monkeypatch)
+    (env.work / "functest-times.json").write_text(json.dumps({"f_a": 1.0, "f_b": 0.2}))
+    assert env.run("--quick", "--slow-over", "0.5", san=True) == 0
+    line = last_line(capsys)
+    assert line.startswith("pc-functest FARM QUICK: PASS (") and "5 of 6 functions; 1 skipped, full run: make pc-san-test-farm; " in line
+
+
+def test_quick_with_everything_skipped_submits_nothing(env, capsys, monkeypatch):
+    quick_select(monkeypatch)
+    (env.work / "functest-times.json").write_text(json.dumps({n: 500.0 for n in ["f_a", "f_b", "f_c", "f_d", "f_e", "f_f"]}))
+    assert env.run("--quick") == 0
+    assert last_line(capsys) == ("pc-functest FARM QUICK: PASS (0 checks, 0 of 6 functions; 6 skipped, full run: make pc-test-farm; nothing to run)")
+    assert env.calls("map") == []
+
+
+def test_quick_when_the_selector_cannot_tell_runs_everything(env, capsys, monkeypatch):
+    quick_select(monkeypatch, changed=["include/x.h"], why="include/x.h is shared code")
+    (env.work / "functest-times.json").write_text(json.dumps({"f_a": 999.0}))
+    assert env.run("--quick") == 0
+    line = last_line(capsys)
+    assert "6 of 6 functions; 0 skipped, all run because include/x.h is shared code, full run: make pc-test-farm; " in line
+
+
+@pytest.mark.parametrize("opts", [["--since", "HEAD"], ["--slow-over", "5"], ["--farm-wait", "7300"], ["--quick", "--slow-over", "-1"],
+                                  ["--local-in-window", "--farm-wait", "-1"], ["--local-in-window", "--farm-wait", "10"],
+                                  ["--local-in-window", "--farm-wait", "7199"]])
+def test_option_pairs_and_negatives_are_usage_errors(env, capsys, opts):
+    with pytest.raises(SystemExit) as e:
+        env.run(*opts)
+    assert e.value.code == 2
+
+
+INSIDE, OUTSIDE = "2026-11-02T05:30", "2026-11-01T21:00"         # Mon 05:30 (Mon-Fri 00:00-06:00); Sun 21:00
+LOCAL_RE = re.compile(r"^pc-functest LOCAL: PASS \((\d+) checks, 6 function\(s\); (window \+ farm .*)\)$")
+
+
+def assert_ran_locally(env, capsys, why):
+    cap = capsys.readouterr()
+    assert re.search(r"^functest_farm: local window \(" + re.escape(why) + r"\), running locally -j \d+$", cap.err, re.M), cap.err
+    line = cap.out.strip().splitlines()[-1]
+    m = LOCAL_RE.match(line)
+    assert m and m.group(2) == why, line
+    assert runs_left(env) == []
+    assert not any(x["active"] for x in env.st()["jobs"])                # nothing of this run is left on the farm
+    return cap
+
+
+def test_forced_wait_inside_the_window_runs_locally(env, capsys, monkeypatch):
+    monkeypatch.setenv("FUNCTEST_FARM_TEST_FORCE_FULL", "1")
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
+    assert env.run("--local-in-window") == 0
+    assert_ran_locally(env, capsys, "window + farm wait 2.0h (forced: FUNCTEST_FARM_TEST_FORCE_FULL=1)")
+
+
+def test_forced_wait_outside_the_window_stays_on_the_farm(env, capsys, monkeypatch):
+    monkeypatch.setenv("FUNCTEST_FARM_TEST_FORCE_FULL", "1")
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", OUTSIDE)
+    assert env.run("--local-in-window") == 0
+    cap = capsys.readouterr()
+    assert PASS_RE.match(cap.out.strip().splitlines()[-1]) and "running locally" not in cap.err
+    assert "outside the local window (Sun 21:00; next opens 23:00): staying on the farm" in cap.err
+
+
+def test_queued_jobs_inside_the_window_are_cancelled_and_run_locally(env, capsys, monkeypatch):
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
+    monkeypatch.setenv("FUNCTEST_FARM_TEST_CLOCK", "1800")          # the injected clock: 30 min per look, the real --farm-wait (2 h)
+    env.cfg(queue=True)
+    assert env.run("--local-in-window") == 0
+    assert_ran_locally(env, capsys, "window + farm wait 2.0h")
+    jobs = env.st()["jobs"]
+    assert jobs and all(x["state"] == "cancelled" for x in jobs)
+    assert sorted(env.st()["cancels"]) == sorted(x["id"] for x in jobs)   # only this run's own job ids, never --all
+
+
+def test_the_wait_before_a_local_run_is_the_full_farm_wait(env, capsys, monkeypatch):
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
+    monkeypatch.setenv("FUNCTEST_FARM_TEST_CLOCK", "900")           # 15 min per look: 8 looks see the jobs queued, only then the local run
+    env.cfg(queue=True)
+    assert env.run("--local-in-window") == 0
+    assert_ran_locally(env, capsys, "window + farm wait 2.0h")
+    looks = [c for c in env.calls("ls") if c[1:] == ["--json"]]
+    assert len(looks) >= 9, looks                                     # 8 looks up to 2 h, then the 2 h look
+
+
+def test_a_short_farm_wait_is_refused(capsys):
+    with pytest.raises(SystemExit) as e:
+        ff.parse(["--local-in-window", "--farm-wait", "60"])
+    assert e.value.code == 2 and "--farm-wait must be at least 7200 s" in capsys.readouterr().err
+    assert ff.parse(["--local-in-window", "--farm-wait", "7200"]).farm_wait == ff.FARM_WAIT
+
+
+def test_the_window_closing_during_the_cleanup_means_no_local_run(env, capsys, monkeypatch):
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", "2026-11-02T05:59")          # Mon 05:59: inside, one minute left
+    monkeypatch.setenv("FUNCTEST_FARM_TEST_CLOCK", "1800")
+    env.cfg(queue=True)
+    cleanup = ff.Run.cleanup
+
+    def slow_cleanup(self):                                          # the cleanup takes the clock past Monday 06:00
+        problems = cleanup(self)
+        monkeypatch.setenv("LOCAL_WINDOW_NOW", "2026-11-02T06:00:30")
+        return problems
+    monkeypatch.setattr(ff.Run, "cleanup", slow_cleanup)
+    assert env.run("--local-in-window") == 2
+    cap = capsys.readouterr()
+    assert "window + farm wait 2.0h, but the window closed before the local run (outside the local window" in cap.err, cap.err
+    assert "running locally" not in cap.err and "pc-functest" not in cap.out
+    assert "no local run, retry the farm later" in cap.err
+    assert runs_left(env) == [] and not any(x["active"] for x in env.st()["jobs"])
+
+
+def test_queued_jobs_outside_the_window_wait_on_until_the_deadline(env, capsys, monkeypatch):
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", OUTSIDE)
+    monkeypatch.setenv("FUNCTEST_FARM_TEST_CLOCK", "1800")
+    env.cfg(queue=True)
+    assert env.run("--local-in-window", "--deadline", "1") == 2
+    cap = capsys.readouterr()
+    assert "staying on the farm" in cap.err and "deadline" in cap.err and "running locally" not in cap.err and "pc-functest" not in cap.out
+    assert "no local run, retry the farm later" in cap.err
+    assert not any(x["active"] for x in env.st()["jobs"])
+
+
+def test_a_job_that_starts_ends_the_wait(env, capsys, monkeypatch):
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
+    monkeypatch.setenv("FUNCTEST_FARM_TEST_CLOCK", "1800")
+    assert env.run("--local-in-window") == 0
+    cap = capsys.readouterr()
+    assert PASS_RE.match(cap.out.strip().splitlines()[-1]) and "running locally" not in cap.err
+
+
+def test_quick_runs_locally_with_the_local_quick_label(env, capsys, monkeypatch):
+    quick_select(monkeypatch)
+    monkeypatch.setenv("FUNCTEST_FARM_TEST_FORCE_FULL", "1")
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
+    (env.work / "functest-times.json").write_text(json.dumps({"f_a": 500.0}))
+    assert env.run("--quick", "--local-in-window") == 0
+    line = last_line(capsys)
+    assert re.match(r"^pc-functest LOCAL QUICK: PASS \(\d+ checks, 5 of 6 functions; 1 skipped, full run: make pc-test-farm; "
+                    r"window \+ farm wait 2\.0h \(forced: FUNCTEST_FARM_TEST_FORCE_FULL=1\)\)$", line), line
+
+
+def test_a_local_failure_fails(env, capsys, monkeypatch):
+    monkeypatch.setenv("FUNCTEST_FARM_TEST_FORCE_FULL", "1")
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
+    env.cfg(behaviour={"f_b": "fail"})
+    assert env.run("--local-in-window") == 1
+    assert last_line(capsys).startswith("pc-functest LOCAL: FAIL (")
+
+
+REFUSED = "ssh: connect to host fake port 22: Connection refused"
+
+
+def probes(env):
+    return (env.state / "ssh.log").read_text().splitlines().count("true")
+
+
+def down(times, rc=255, err=REFUSED):
+    return {"host": "fake@host", "times": times, "rc": rc, "err": err}
+
+
+def test_an_unreachable_farm_inside_the_window_runs_locally(env, capsys, monkeypatch):
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
+    env.cfg(down=down(-1))                          # every probe: ssh's network error
+    assert env.run("--local-in-window") == 0
+    cap = assert_ran_locally(env, capsys, "window + farm unreachable")
+    assert probes(env) == 1 + len(ff.REACH_PAUSES) and cap.err.count("functest_farm: farm probe ") == probes(env)
+    assert env.calls("map") == []
+
+
+def test_a_failed_probe_then_recovery_stays_on_the_farm(env, capsys, monkeypatch):
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
+    env.cfg(down=down(2))                           # two probes fail, the third answers
+    assert env.run("--local-in-window") == 0
+    cap = capsys.readouterr()
+    assert PASS_RE.match(cap.out.strip().splitlines()[-1]) and "running locally" not in cap.err
+    assert "the farm answered on try 3" in cap.err
+
+
+def test_a_timed_out_probe_counts_as_an_outage(env, capsys, monkeypatch):
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
+    monkeypatch.setattr(ff.Remote, "text", lambda self, cmd, **kw: (-1, "", "ssh timed out after 60 s"))
+    assert env.run("--local-in-window") == 0
+    assert_ran_locally(env, capsys, "window + farm unreachable")
+
+
+@pytest.mark.parametrize("rc, err", [(255, "chris@chris: Permission denied (publickey)."), (255, "Host key verification failed."),
+                                     (255, "ssh: Could not resolve hostname chriss: Name or service not known"), (1, "fake ssh: command refused")])
+def test_an_ssh_setup_error_inside_the_window_is_exit_2_not_a_local_run(env, capsys, monkeypatch, rc, err):
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
+    env.cfg(down=down(-1, rc, err))
+    assert env.run("--local-in-window") == 2
+    cap = capsys.readouterr()
+    assert f"not an outage (ssh config, key or host key?): no local run" in cap.err and "running locally" not in cap.err
+    assert "pc-functest" not in cap.out and probes(env) == 1               # no retries either: a setup error does not heal by waiting
+
+
+def test_an_unreachable_farm_outside_the_window_keeps_exit_2(env, capsys, monkeypatch):
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", OUTSIDE)
+    env.cfg(down=down(-1))
+    assert env.run("--local-in-window") == 2
+    cap = capsys.readouterr()
+    assert "farm unreachable (exit 255" in cap.err and "4 tries" in cap.err and "outside the local window" in cap.err and "running locally" not in cap.err
+    assert "pc-functest" not in cap.out and "no local run, retry the farm later" in cap.err
+
+
+def test_without_local_in_window_an_unreachable_farm_is_exit_2(env, capsys, monkeypatch):
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
+    env.cfg(fail_cmd=["fake@host", ""])
+    assert env.run() == 2
+    assert "running locally" not in capsys.readouterr().err
+
+
+def test_a_bad_window_clock_is_a_farm_error(env, capsys, monkeypatch):
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", "not-a-time")
+    monkeypatch.setenv("FUNCTEST_FARM_TEST_FORCE_FULL", "1")
+    assert env.run("--local-in-window") == 2
+    assert "LOCAL_WINDOW_NOW:" in capsys.readouterr().err
+
+
+def test_with_reason_puts_the_reason_in_the_first_parentheses():
+    assert ff.with_reason("pc-functest LOCAL: PASS (3 checks, 6 function(s))", "window + farm unreachable") == \
+        "pc-functest LOCAL: PASS (3 checks, 6 function(s); window + farm unreachable)"
+    assert ff.with_reason("no parentheses", "x") == "no parentheses"
+
+
+def test_san_test_accepts_the_local_verdict():
+    import importlib
+    sys.path.insert(0, str(ROOT / "tools/pc"))
+    st_ = importlib.import_module("san_test")
+    src = (ROOT / "tools/pc/san_test.py").read_text()
+    assert "--functest-local-in-window" in src and "--local-in-window" in src
+    pat = re.search(r'r"(pc-functest \(\?:FARM\|LOCAL\)[^"]*)"', src).group(1)
+    for ok in ("pc-functest FARM: PASS (1 checks", "pc-functest LOCAL: PASS (1 checks, 2 function(s); window + farm wait 2.1h)",
+               "pc-functest LOCAL QUICK: PASS (1"):
+        assert re.search(pat, ok)
+    assert not re.search(pat, "pc-functest LOCAL: FAIL (1 of 2")
+    assert st_ is not None

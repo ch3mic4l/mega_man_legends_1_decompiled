@@ -23,7 +23,7 @@ needs_as = pytest.mark.skipif(shutil.which(AS) is None or shutil.which("mipsel-l
                               reason="needs the mipsel binutils")
 needs_pipeline = pytest.mark.skipif(
     not all((ROOT / p).exists() for p in ("bin/gcc-2.7.2-psx/cc1", "tools/maspsx/maspsx.py", ".venv/bin/python"))
-    or shutil.which("mipsel-linux-gnu-cpp") is None or shutil.which(AS) is None,
+    or shutil.which(configure.CPP) is None or shutil.which(AS) is None,
     reason="needs cc1 (make tools), the maspsx submodule, the venv and the mipsel binutils")
 
 
@@ -397,8 +397,8 @@ def test_diff_cli_nonmatching_compiles_a_scratch_object(tmp_path, monkeypatch, c
     assert diff.main(["f", "--nonmatching"], root=tmp_path) == diff.MATCH
     assert diff.main(["f", "--nonmatching", "-G", "64"], root=tmp_path) == diff.MATCH
     assert calls == [(None, True), (64, True)]
-    assert capsys.readouterr().out.splitlines() == ["diff: f (main/t) (nonmatching): MATCH",
-                                                    "diff: f (main/t) at -G64 (nonmatching): MATCH"]
+    assert capsys.readouterr().out.splitlines() == ["diff: f (main/t) (nonmatching, by name): MATCH",
+                                                    "diff: f (main/t) at -G64 (nonmatching, by name): MATCH"]
     for flag in ("-m", "--watch"):
         assert diff.main(["f", "--nonmatching", flag], root=tmp_path) == diff.ERROR
     assert "not with --watch or -m" in capsys.readouterr().err

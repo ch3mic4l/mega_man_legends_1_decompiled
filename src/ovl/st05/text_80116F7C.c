@@ -69,7 +69,6 @@ void func_80030150(s32 *, s16 *);
 void func_801016F0(void);
 extern u8 D_800A395A;
 extern u8 D_800A395B;
-extern u8 D_8012E7FC[0x78];
 extern s32 D_8012E874[0x1D];
 extern s32 D_8012EE28[4];
 extern s8 D_80137DF8;
@@ -1264,14 +1263,14 @@ void func_80033A28(u8 *);
 
 s32 func_8004B414(u8 *);
 
+/* Steps actor motion and responds to collision flags.
+ * Reads the player and D_801318B8 motion table; updates the record, player and control globals,
+ * and calls movement, sound and effect helpers. The actor's game identity is unknown. */
 #ifdef NON_MATCHING
-/* Steps the stage object, updates its motion, and responds to collision flags. */
 void func_801188C0(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 hit;
     s8 count;
-    u16 initial_lift;
-    u8 next_state;
     StgFx *fx;
 
     switch ((s8)rec->f0F) {
@@ -1280,13 +1279,10 @@ void func_801188C0(StgRec *rec) {
         func_800322A8((u8 *)rec, 0x16, 0);
         rec->f48 = (s16)(-(rcos(pl->rot.y) * 1024) >> 12);
         rec->f44 = (s16)(-(rsin(pl->rot.y) * 1024) >> 12);
-        PS1_ORDER();
-        initial_lift = D_801318B8[0];
-        next_state = rec->f0F + 1;
         rec->f4E = 0x80;
         rec->f0E = 0;
-        rec->f46 = initial_lift;
-        rec->f0F = next_state;
+        rec->f0F++;
+        rec->f46 = D_801318B8[0];
         D_800B526D |= 0x20;
         func_8001D854(0x10);
         func_8001E3F0(3);
@@ -1317,12 +1313,18 @@ void func_801188C0(StgRec *rec) {
         func_8001A050(0x129, &rec->pos);
         if (hit & 0x1000) {
             count = (s8)rec->f0E;
-            rec->f0E = (u8)(count + 1);
             if (count >= 2) {
-                rec->f44 = rec->f46 = rec->f48 = 0;
-                rec->f4C = rec->f4E = rec->f50 = rec->f54 = 0;
+                rec->f0E = count + 1;
+                rec->f44 = 0;
+                rec->f46 = 0;
+                rec->f48 = 0;
+                rec->f4C = 0;
+                rec->f4E = 0;
+                rec->f50 = 0;
+                rec->f54 = 0;
                 return;
             }
+            rec->f0E = count + 1;
             /* The signed byte selects a halfword even before this symbol. */
             rec->f46 = *PS1_P(s16, PS1_A(D_801318B8) + (u32)((s32)(s8)rec->f0E * 2));
             rec->f48 >>= 2;

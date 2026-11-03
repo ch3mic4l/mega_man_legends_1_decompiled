@@ -1,10 +1,10 @@
 /* Equivalence test of the FUNCTIONAL `func_800514FC` (src/main/game_800485E4.c): the trigger lookup of an actor record. Stage rung of
- * `build/pc/fncov/default.json` (the stop at pass 7339 after func_80050C2C). Its callees run for real: func_8004B1E0, Map_tile_by_index, func_8004B3C0,
+ * `build/pc/fncov/default.json` (the stop at pass 7339 after func_80050C2C). Its callees run for real: Map_cells_around_point, Map_tile_by_index, func_8004B3C0,
  * func_8004A060, func_8004E304 (through the box-test table D_8008AA24), RotMatrixY and ApplyMatrixSV (the libgte HLE).
  * The expectation comes from the original asm, read instruction by instruction (func_800514FC.s of the matching build's split), record R:
  *
  *   - the 8 bytes at R+0x14 (x, y, z, pad halfwords) are the point `pos`; `mov` is a copy whose x and z halfwords get the x and z of ApplyMatrixSV(
- *     RotMatrixY(halfword R+0x56), (0, 0, -0x40)) added (16-bit, each stored back as a halfword); func_8004B1E0(&pos, 0) lists the cells of the 2 x 2 block
+ *     RotMatrixY(halfword R+0x56), (0, 0, -0x40)) added (16-bit, each stored back as a halfword); Map_cells_around_point(&pos, 0) lists the cells of the 2 x 2 block
  *     around pos (the count n; the list is at scratchpad 0x118); the second argument `vec` zero clears the words at scratchpad 0x124, 0x128, 0x12C, else
  *     the three words at that PS1 address go there;
  *   - the cells are walked from the last listed to the first. Each cell's tile (Map_tile_by_index, a signed halfword) is skipped when it is not positive. The tile
@@ -26,7 +26,7 @@
  *
  * Two independent expectations per case: (1) `by_construction()`, which walks the scene description of `trigscene.h` (the test's own structs); (2) `asm_model()`,
  * which walks the bytes in `ps1ram` as the asm does (halfword and word reads at the offsets above, the 16-bit wraps). Both take the cell list from `model_cells`:
- * the 2 x 2 block rule of func_8004B1E0 (its own test, func_8004B1E0.c, checks the function against the asm), written with floor divisions. Neither calls the C.
+ * the 2 x 2 block rule of Map_cells_around_point (its own test, Map_cells_around_point.c, checks the function against the asm), written with floor divisions. Neither calls the C.
  * Synthetic data: one scene per case from a seeded generator (random tiles incl. zero and negative, positions on both sides of the grid, boxes whose edges fall
  * on the probe, lists chosen by +6, part types below and above 0x100, sub-parts, bit 15 of the parameter, the four quadrant headings (the HLE's table
  * is the true sine table for them), `vec` zero or three words of small signed offsets); every scratchpad byte of 0x30..0x13F and every byte of the scene,
@@ -97,7 +97,7 @@ static s32 floordiv(s32 a, s32 b) {
     return (a % b != 0 && ((a < 0) != (b < 0))) ? q - 1 : q;
 }
 
-/* the cells of the 2 x 2 block, as func_8004B1E0 lists them: [0..n) cell numbers, in order */
+/* the cells of the 2 x 2 block, as Map_cells_around_point lists them: [0..n) cell numbers, in order */
 static int model_cells(const TsScene *s, s16 vx, s16 vz, s16 *list) {
     int ox = ((u16)vx & 0x1FF) >= 0x101 ? 0x8200 : 0x7E00;
     int oz = ((u16)vz & 0x1FF) >= 0x101 ? 0x8200 : 0x7E00;
@@ -334,7 +334,7 @@ static Exp asm_model(const Case *c, const u8 *rec, const Hit *out_in, const u8 *
     sp12A = (u16)rd16u(e.sc + 0x12A);
     sp12C = (u16)rd16u(e.sc + 0x12C);
     sp12E = (u16)rd16u(e.sc + 0x12E);
-    /* the cells: the scratchpad's grid parameters and the tile table as the asm of func_8004B1E0 reads them */
+    /* the cells: the scratchpad's grid parameters and the tile table as the asm of Map_cells_around_point reads them */
     memset(&dummy, 0, sizeof(dummy));
     dummy.orgx = g_scratch[0x40];
     dummy.orgz = g_scratch[0x41];

@@ -364,7 +364,8 @@ extern s8 D_800B55FE[];
  * flag 0x1A is set, else 0; in any other scene D_8010C47E becomes 3 (below scene 7) or 0x1B and the player's byte f44E 1. Then the spawn list (func_8002EA50), the block and record
  * (func_800371A0), func_8005DC10(0) and the controller's next step func_80100DE8. The player pointer is taken after the 0x48 store (matching form: it then stays out of a saved register). */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the reused rectangle offset/word is a scheduling device. The PS1
+ * build retains assembly. Test: src/pc/functest/st0c_Stg_entry_setup.c. */
 void Stg_entry_setup(void) {
     s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
     s32 x, y, w, h;
@@ -988,10 +989,68 @@ void func_80101D04(u8 *h) {
         func_800322A8((u8 *)obj, 0, 0);
         break;
     }
-    func_80101E90(obj);
+    func_80101E90((u8 *)obj);
 }
 
+void func_80032488(void *);
+void func_8002C8CC(u8 *, s32, s32, s32);
+#ifdef NON_MATCHING
+s32 func_80102A60(StgRec *arg0);
+extern u32 D_8010CE80[];
+/* Flags, timers and shadow position at actor +0x348; no fields overlap. */
+typedef struct {
+    StgSub control;
+    s16 f350;
+    u16 countdown;
+    StgPos shadow;
+    u8 pad14[0x22];
+    s16 timer;
+} StgEffectTail;
+PS1_LAYOUT(StgEffectTail, 0x38);
+/* Stg_actor_effect_step (proposed): saves the actor transform, dispatches its state, and advances animation
+ * and timers. Mask 0x02 enables collision; mask 0x01 enables its effect. */
+void func_80101E90(u8 *object) {
+    StgRec *actor = (StgRec *)object;
+    StgEffectTail *tail = (StgEffectTail *)((u8 *)actor + 0x348); /* PS1-layout */
+    u16 random;
+    actor->fAD = (u8)actor->fAC;
+    memcpy((u8 *)actor + 0x2c /* PS1-layout */, (u8 *)actor + 0x14, 8); /* PS1-layout */
+    memcpy((u8 *)actor + 0x34 /* PS1-layout */, (u8 *)actor + 0x1c, 16); /* PS1-layout */
+    memcpy((u8 *)actor + 0x5c /* PS1-layout */, (u8 *)actor + 0x54, 8); /* PS1-layout */
+    actor->f15E = 0x4210;
+    random = rand();
+    memcpy((u8 *)&tail->control + 2, &random, 2); /* PS1-layout */
+    if ((tail->control.flags & 0x104) == 0x104)
+        func_80102A60(actor);
+    PS1_FN(StgFn, D_8010CE80[actor->f09])(actor);
+    if (tail->control.flags & 1) {
+        if (actor->f09 < 3 || actor->f09 == 4)
+            actor->f09 = 4;
+        actor->state = 0;
+        actor->f0B = 0;
+        tail->control.flags &= 0xfffe;
+    }
+    if ((u16)tail->timer == 0 && (u32)actor->f80 > 0x800000 && !(actor->f06 & 0x80))
+        func_80031824((u8 *)actor);
+    if ((s16)tail->countdown != 0)
+        tail->countdown--;
+    if ((u16)tail->timer != 0)
+        tail->timer = (u16)tail->timer - 1;
+    if (actor->fAD != (u8)actor->fAC)
+        func_800322A8((u8 *)actor, (u8)actor->fAC, 0);
+    else
+        func_80032488(actor);
+    if (actor->f00 & 2)
+        func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
+    if ((actor->f00 & 1) && (tail->control.flags & 2)) {
+        tail->shadow = actor->pos;
+        tail->shadow.y = (u16)tail->shadow.y - 0x28;
+        func_800341BC((u8 *)&tail->shadow, 0x28, 0, 0x8000, actor->f01, (u8 *)actor + 0x35c /* PS1-layout */, 0x04000000, 0x800000, 0x80);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80101E90);
+#endif
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80102114(u8 *rec) {

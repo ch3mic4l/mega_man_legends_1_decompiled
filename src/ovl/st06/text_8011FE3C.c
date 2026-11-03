@@ -2,6 +2,7 @@
 #include "nearobj.h"
 #include "movecheck.h"
 #include "ps1ptr.h"
+#include "ps1ops.h"
 #include "psyq/libgte.h"
 #include "stgturn.h"
 #include "stgmove.h"
@@ -380,38 +381,34 @@ void func_801208EC(StgRec *arg0) {
     MulMatrix2(&sp10, (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout: a MATRIX at +0x8C */
 }
 
-/* Child record tick: the parent's address is in fB8. When the parent's f2C8.f14 >> 1 equals f03 and bit 0 of f2C8.f14 is set it sets f8C = 0x200,
- * f90 = 0, f94 = 0x200, f98 = 0 and f9C = 0x200, builds a rotation matrix from the SVECTOR at +0x54 (RotMatrixYXZ) and multiplies it into the
- * matrix at +0x8C (MulMatrix2). Independently, it releases the record (func_800318D8) when bit f03 of the parent's f2C8.f10 is clear. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80120968(StgRec *rec) {
+/* st06 table handler for a child object. Reads its owner (fB8) and the owner's saved record: f14 holds the
+ * selected child index (<< 1) with flag mask 0x01, f10 the live-child mask. When this child is selected and
+ * flagged it resets its scale words (f8C..f9C) and rebuilds its matrix (RotMatrixYXZ, MulMatrix2); when its bit
+ * is clear in the live mask it ends itself (func_800318D8). */
+void Stg_child_refresh_or_release(StgRec *child) {
     MATRIX rot;
-    StgRec *parent;
-    StgSaved06 *saved;
-    u32 flags;
+    StgRec *owner;
+    StgSaved06 *owner_state;
+    u32 owner_flags;
 
-    parent = PS1_P(StgRec, rec->fB8);
-    flags = parent->f2C8.f14;
-    saved = &parent->f2C8; /* matching form: the original keeps parent + 0x2C8 in a register; indexing parent->f2C8.f10 directly changes 5 lines (lw 0x2d8 off the parent) */
-    if ((flags >> 1) == rec->f03) {
-        if (flags & 1) {
-            rec->f8C = 0x200;
-            rec->f90 = 0;
-            rec->f94 = 0x200;
-            rec->f98 = 0;
-            rec->f9C = 0x200;
-            RotMatrixYXZ((SVECTOR *)((u8 *)rec + 0x54), &rot); /* PS1-layout: an SVECTOR at +0x54 */
-            MulMatrix2(&rot, (MATRIX *)((u8 *)rec + 0x8C)); /* PS1-layout: a MATRIX at +0x8C */
+    owner = PS1_P(StgRec, child->fB8);
+    owner_state = &owner->f2C8;
+    owner_flags = owner_state->f14;
+    if ((owner_flags >> 1) == child->f03) {
+        if (owner_flags & 1) {
+            child->f8C = 0x200;
+            child->f90 = 0;
+            child->f94 = 0x200;
+            child->f98 = 0;
+            child->f9C = 0x200;
+            RotMatrixYXZ((SVECTOR *)((u8 *)child + 0x54), &rot); /* PS1-layout: an SVECTOR at +0x54 */
+            MulMatrix2(&rot, (MATRIX *)((u8 *)child + 0x8C)); /* PS1-layout: a MATRIX at +0x8C */
         }
     }
-    if (!(saved->f10 & (1 << rec->f03))) {
-        func_800318D8((u8 *)rec);
+    if (!(owner_state->f10 & PS1_SLLV(1u, child->f03))) {
+        func_800318D8((u8 *)child);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_80120968);
-#endif
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80120A0C(StgRec *rec) {

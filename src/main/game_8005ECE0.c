@@ -1633,7 +1633,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061C50);
 #endif
 
 
-#ifdef NON_MATCHING /* FUNCTIONAL: 25 differing lines of the asm (size 540 B) after the time box: the original keeps the primitive pointer in a3 with a copy s0 for the final link, gcc takes the base from the copy; equiv: src/pc/functest/func_80061E0C.c */
+#ifdef NON_MATCHING /* FUNCTIONAL: 90 differing lines of the asm (552 / 540 B) after the time box: the original keeps the primitive pointer in a3 with a copy s0 for the final link, gcc takes the base from the copy; equiv: src/pc/functest/func_80061E0C.c */
 extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
 /* Draws the START screen's status strip as one primitive chain, from the scratchpad's primitive pointer (0x1F800070), and links it into the ordering table of the display buffer D_80098934
  * points at: a draw-mode packet (0xE100000D), then one 8 x 8 sprite (code 0x64) a 16 units of the gauge maximum D_800B5260 (x = 0x31 + 5 a sprite, y = 0x24; the texture word picks the full,
@@ -1642,20 +1642,21 @@ extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
  * The tags are made with the libgpu accessors (C6), the accesses in the asm's order: the last tag word is read before D_80098934, the table's word is read twice (the link copied into the
  * last tag, then the table's own link set to the head). */
 void func_80061E0C(void) {
+    typedef struct {u32 tag, rgb, xy, uv, wh;} Packet;
+    PS1_LAYOUT(Packet, 20);
     u32 *start = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
-    u32 *prim = start;
+    Packet *prim = (Packet *)start;
     s32 last_cell = (PLAYER_LIFE_MAX - 1) >> 4;
     s32 life = PLAYER_LIFE;
     s32 i = 0;
     u32 buf, last_tag, ot_tag;
     P_TAG *ot;
 
-    prim[1] = 0xE100000D;
-    setaddr(prim, 0);
-    setlen(prim, 2);
-    prim[2] = 0;
-    catPrim(prim, prim + 5);
-    prim += 5;
+    prim->rgb = 0xE100000D;
+
+    prim->xy = 0;
+    catPrimLen(prim, prim + 1, 2);
+    prim++;
     if (last_cell >= 0) {
         s32 x = 0x31;
 
@@ -1663,11 +1664,10 @@ void func_80061E0C(void) {
             s32 fill_from = i * 16;
             u32 uv;
 
-            catPrim(prim, prim + 5);
-            setlen(prim, 4);
-            prim[2] = x | 0x240000;
-            prim[1] = 0x64808080;
-            prim[4] = 0x80008;
+            catPrimLen(prim, prim + 1, 4);
+            prim->xy = x | 0x240000;
+            prim->rgb = 0x64808080;
+            prim->wh = 0x80008;
             if (fill_from < life) {
                 if (fill_from < life - 0x10 || (life & 0xF) == 0) {
                     uv = 0x3E75B870;
@@ -1677,21 +1677,21 @@ void func_80061E0C(void) {
             } else {
                 uv = 0x3E75B880;
             }
-            prim[3] = uv;
-            prim += 5;
+            prim->uv = uv;
+            prim++;
             i++;
             x += 5;
         } while (i <= last_cell);
     }
-    prim = PS1_P(u32, func_80062028(PS1_A(prim), 0x2400A4, D_800C1B2C[0], 0x306));
-    prim = PS1_P(u32, func_80062028(PS1_A(prim), 0x240106, D_800C1B1C[0] / 108000, 2));
-    prim = PS1_P(u32, func_80062028(PS1_A(prim), 0x24011A, (D_800C1B1C[0] / 1800) % 60, 2));
-    last_tag = prim[-5];
+    prim = PS1_P(Packet, func_80062028(PS1_A(prim), 0x2400A4, D_800C1B2C[0], 0x306));
+    prim = PS1_P(Packet, func_80062028(PS1_A(prim), 0x240106, D_800C1B1C[0] / 108000, 2));
+    prim = PS1_P(Packet, func_80062028(PS1_A(prim), 0x24011A, (D_800C1B1C[0] / 1800) % 60, 2));
+    last_tag = prim[-1].tag;
     buf = D_80098934[0];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(prim);
     ot = &PS1_P(DispBuf, buf)->ot;
     setaddr(&last_tag, getaddr(ot));
-    prim[-5] = last_tag;
+    prim[-1].tag = last_tag;
     ot_tag = *(u32 *)ot;
     catPrim(&ot_tag, start);
     *(u32 *)ot = ot_tag;
@@ -1777,6 +1777,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80062118);
 u32 func_8006227C(u32 prim, u32 xy, s32 value, s32 flags) {
     s32 rightmost = (flags & 0xFF) - 1;
     s32 i;
+    u32 position = xy + (u32)rightmost * 7;
     for (i = rightmost; i >= 0; i--) {
         s32 digit = value % 10;
         if (!((i != rightmost || (flags & 0x200)) && value == 0 && (flags & 0x100))) {
@@ -1784,11 +1785,12 @@ u32 func_8006227C(u32 prim, u32 xy, s32 value, s32 flags) {
             catPrim(packet, packet + 5);
             setlen(packet, 4);
             packet[1] = 0x64808080;
-            packet[2] = xy + (u32)i * 7;
+            packet[2] = position;
             packet[4] = 0x80006;
             packet[3] = 0x3E82C000u | ((u32)digit * 8);
             prim += 20;
         }
+        position -= 7;
         value /= 10;
     }
     return prim;

@@ -6,9 +6,9 @@ is not on master yet, so there is no devicelint result. No stop was covered by a
 
 | rank | walks | stop | size | what happened |
 |---|---|---|---|---|
-| 1 | 16 | `st14:func_801132F4` | 60 B | FUNCTIONAL + functest (`st14_func_801132F4.c`); 3 lines short as plain C (the target copies the call result to `v1` before the `beqz`) |
+| 1 | 16 | `st14:Stg_test_flag529_scene_zero` | 60 B | MATCHING with retained functest (`st14_Stg_test_flag529_scene_zero.c`), promoted in m7-stageasm45; normal linked diff MATCH |
 | 2 | 9 | `st0e:func_8010D9F8` | 520 B | FUNCTIONAL + functest (`st0e_func_8010D9F8.c`); 61 lines short as plain C (spark rows, `rand`, `rsin`/`rcos` loop) |
-| 3 | 4 | `st1a:func_8010D7E8` | 300 B | FUNCTIONAL + functest (`st1a_func_8010D7E8.c`); 8 lines short (the `+0x358..` words land late); family with st09 `func_8010D5C0`, st14 `func_8010B714` |
+| 3 | 4 | `st1a:Stg_actor_init` | 300 B | FUNCTIONAL + functest (`st1a_Stg_actor_init.c`); 8 lines short (the `+0x358..` words land late); family with st09 `func_8010D5C0`, st14 `func_8010B714` |
 | 4 | 2 | `st1a:func_80116874` | 316 B | FUNCTIONAL + functest (`st1a_func_80116874.c`); 16 lines short: the target forms `rec + 0x4E0` (`s1`) only after `func_801169B0`, in the delay slot of the branch on `f0C` |
 | 5 | 2 | `st1a:func_80100DFC` | 456 B | FUNCTIONAL + functest (`st1a_func_80100DFC.c`); 1 line short (score 10, `addu at,v1,at` against `addu at,at,v1`), many index forms and 110,000 permuter iterations did not move it |
 | 6 | 1 | `st0e:func_8010381C` | 272 B | **ASM, logged hard** (below) |

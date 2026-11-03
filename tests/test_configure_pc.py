@@ -692,10 +692,12 @@ def test_ninja_accepts_the_file_and_plans_every_object(tmp_path):
     (tmp_path / "objdiff.json").write_text("{}")
     bd = tmp_path / "build" / "pc"
     bd.mkdir(parents=True)
-    (bd / "build.ninja").write_text(text)
+    # Ninja drops the status lines of edges that finish while a console-pool edge (SDL3) runs (1 line in 1.11,
+    # 31 in 1.13), so the dry run plans without the pool; the pool itself is checked above.
+    (bd / "build.ninja").write_text(text.replace("  pool = console\n", ""))
     r = subprocess.run(["ninja", "-n", "-f", "build/pc/build.ninja"], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr + r.stdout
-    assert r.stdout.count("CC ") == 58 and "OVL st05" in r.stdout and "CLOSURE" in r.stdout and "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
+    assert r.stdout.count("CC ") == 59 and "OVL st05" in r.stdout and "CLOSURE" in r.stdout and "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
     assert "LINK build/pc/pc_gputest" in r.stdout and "LINK build/pc/pc_gpusoft" in r.stdout
     assert "LINK build/pc/pc_gtetest" in r.stdout
 
@@ -711,10 +713,38 @@ def test_main_needs_a_built_matching_tree(tmp_path, capsys, monkeypatch):
 def test_sdl3_is_configured_static_release_without_tests():
     cmd = build_sdl3.configure_command(Path("bin/sdl3-src"), Path("build/pc/sdl3"), Path("build/pc/sdl3/install"))
     assert cmd[:6] == ["cmake", "-S", "bin/sdl3-src", "-B", "build/pc/sdl3", "-G"] and cmd[6] == "Ninja"
+    assert "--fresh" in cmd  # a stale cache must not outlive an OS upgrade
     for opt in ("-DCMAKE_BUILD_TYPE=Release", "-DSDL_SHARED=OFF", "-DSDL_STATIC=ON", "-DSDL_TESTS=OFF",
                 "-DSDL_EXAMPLES=OFF", "-DCMAKE_INSTALL_PREFIX=build/pc/sdl3/install"):
         assert opt in cmd
     assert any(o.startswith("-DCMAKE_IGNORE_PREFIX_PATH=") for o in cmd)
+
+
+def test_sdl3_headless_is_a_console_build_and_only_on_request(tmp_path, monkeypatch):
+    """MML_SDL3_HEADLESS=1 (the farm image has no X11/Wayland headers) adds SDL_UNIX_CONSOLE_BUILD; the default does not."""
+    args = (Path("s"), Path("b"), Path("b/install"))
+    assert "-DSDL_UNIX_CONSOLE_BUILD=ON" in build_sdl3.configure_command(*args, headless=True)
+    assert not any("CONSOLE" in o for o in build_sdl3.configure_command(*args))
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "CMakeLists.txt").write_text("")
+    monkeypatch.setattr(build_sdl3.shutil, "which", lambda name: f"/usr/bin/{name}")
+    for env, want in (("1", True), ("0", False), (None, False)):
+        seen = []
+        monkeypatch.setattr(build_sdl3, "run", lambda cmd, log=None: seen.append(cmd) or 1)
+        if env is None:
+            monkeypatch.delenv(build_sdl3.HEADLESS_ENV, raising=False)
+        else:
+            monkeypatch.setenv(build_sdl3.HEADLESS_ENV, env)
+        build_sdl3.main(["--src", str(tmp_path / "src"), "--build", str(tmp_path / "b")])
+        assert seen and ("-DSDL_UNIX_CONSOLE_BUILD=ON" in seen[0]) == want, env
+
+
+def test_repo_root_option_overrides_the_baked_root(tmp_path):
+    """--repo-root (the farm build: the tree the fetched programs run in) replaces the generating tree's root."""
+    out = io.StringIO()
+    configure_pc.generate(make_tree(tmp_path, TREE), "build/pc", fake_flags, "build/us/main.elf", out, repo_root="/home/x/tree")
+    cflags = edges(out.getvalue())["build/pc/obj/src/pc/xacheck/xacheck.o"][2]["cflags"]
+    assert '-DPC_REPO_ROOT="/home/x/tree"' in shlex.split(cflags) and str(tmp_path.resolve()) not in cflags
 
 
 def test_sdl3_build_is_niced_and_capped_at_sixteen_jobs():

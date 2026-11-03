@@ -1,1 +1,2 @@
 // Game symbols for overlay shl_0b. Format: name = 0x8XXXXXXX; // type:func size:0x..
+Shl_update_timed_effect = 0x800D8D14; // type:func

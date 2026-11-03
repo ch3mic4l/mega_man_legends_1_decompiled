@@ -618,14 +618,14 @@ const SVECTOR D_801000CC = {0, 0, 0, 0};
 #endif
 
 void func_80106218(StgRec *arg0);
-void func_8010606C(StgRec *arg0);
+void Stg_init_bobbing_object(StgRec *arg0);
 /* The same function as st00's func_80104474 (identical asm: tools/families.py). */
 void func_8010602C(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
         func_80106218((StgRec *)h);
         return;
     }
-    func_8010606C((StgRec *)h);
+    Stg_init_bobbing_object((StgRec *)h);
 }
 
 typedef struct StgInitRow {
@@ -635,16 +635,14 @@ PS1_LAYOUT(StgInitRow, 0x10);
 extern StgInitRow D_8011BF60[];
 void func_80030150(s32 *, s16 *);
 
-/* Init step of a placed object: sets bit 1 (mask 2) of f00, calls func_8002F9C4(rec, 0), sets fAC = 0 and calls func_800322A8(rec, 0, 0).
- * From the row D_8011BF60[f03] it loads x, y, z as 16.16 words into f1C/f20/f24 (converted into pos by func_80030150), f44, f56, f1D8, f1DA
- * (the row's y) and the halfwords at +0x1E2 (period), +0x1E4 (0x1000 / period) and +0x1E6; +0x1E0 is cleared. Sets the three scale
- * halfwords to 0x200, the halfword at +0x15E to 0x4210, and advances f08. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010606C(StgRec *rec) {
-    s16 *scale = (s16 *)((u8 *)rec + 0x158); /* PS1-layout: halfwords +0x158, +0x15A, +0x15C scale, +0x15E colour */
-    s16 *wave = (s16 *)((u8 *)rec + 0x1E0); /* PS1-layout: halfwords +0x1E0 phase, +0x1E2 period, +0x1E4 speed, +0x1E6 amplitude */
-    /* period stays u16: keeps the unsigned halfword load and the narrowing/scheduling around the signed division; s32 changes 22 lines (428 -> 416 bytes) */
+/* First frame of a bobbing object (state 0 of func_8010602C): places it from its row D_8011BF60[f03] (x, y, z as 16.16 words,
+ * f44, yaw, f1D8 and the rest height f1DA), sets the scale to 0x200 and the colour to 0x4210, arms the wave at 0x1E0 (StgWave:
+ * period and amp from the row, step = 0x1000 / period), starts the animation and advances f08; func_80106218 then bobs it. */
+void Stg_init_bobbing_object(StgRec *rec) {
+    StgScale *scale = (StgScale *)((u8 *)rec + 0x158); /* PS1-layout */
+    StgWave *wave = (StgWave *)rec->pad1E0;
+    /* u16 as the asm shows: lhu at 0x80106168, then sll 16 / sra 16 at 0x80106170-0x80106174 before the division.
+     * s32 gives 22 differing lines, 428 -> 416 B. */
     u16 period;
 
     rec->f00 |= 2;
@@ -659,41 +657,37 @@ void func_8010606C(StgRec *rec) {
     rec->f56 = D_8011BF60[rec->f03].yaw;
     rec->fAC = 0;
     func_800322A8((u8 *)rec, 0, 0);
-    /* scale stores kept in z/y/x order as in the original; x/y/z order swaps two stores */
-    scale[2] = 0x200;
-    scale[1] = 0x200;
-    scale[0] = 0x200;
-    scale[3] = 0x4210;
-    wave[0] = 0;
+    scale->z = 0x200;
+    scale->y = 0x200;
+    scale->x = 0x200;
+    scale->colour = 0x4210;
+    wave->phase = 0;
     period = D_8011BF60[rec->f03].period;
-    wave[1] = period;
-    wave[2] = 0x1000 / (s16)period;
-    wave[3] = D_8011BF60[rec->f03].amp;
+    wave->period = period;
+    wave->step = 0x1000 / (s16)period;
+    wave->amp = D_8011BF60[rec->f03].amp;
     rec->f1D8 = D_8011BF60[rec->f03].f1D8;
     rec->f1DA = D_8011BF60[rec->f03].y;
     rec->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_8010606C);
-#endif
 
-/* Calls func_8002FEA4(record, f44, 0, 0) and adds f1D8 to f56 (masked with 0xFFF). With the halfwords w[0..3] from offset 0x1E0 it sets
- * pos.y = f1DA + ((w[3] * rsin(w[2] * w[0])) >> 12), then nx = (s16)(w[0] + 1) and w[0] = nx % w[1]; ends with func_80032488(record). */
+/* Calls func_8002FEA4(record, f44, 0, 0) and adds f1D8 to f56 (masked with 0xFFF). With the wave at 0x1E0 (StgWave) it sets
+ * pos.y = f1DA + ((amp * rsin(step * phase)) >> 12), then nx = (s16)(phase + 1) and phase = nx % period; ends with func_80032488(record). */
 void func_80106218(StgRec *arg0) {
-    s16 *wave = (s16 *)((u8 *)arg0 + 0x1E0); /* PS1-layout: halfwords +0x1E0 phase, +0x1E2 period, +0x1E4 speed, +0x1E6 amplitude */
+    StgWave *wave = (StgWave *)arg0->pad1E0;
     /* unused frame slot shared with the sibling functions func_801131D8 (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
     s32 pad[2]; /* unused: the original's frame is 8 bytes larger */
 
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
     arg0->f56 = (arg0->f56 + arg0->f1D8) & 0xFFF;
     {
-        s32 sn = rsin(wave[2] * wave[0]);
+        s32 sn = rsin(wave->step * wave->phase);
         /* nx stays s16: the signed-halfword narrowing before the remainder is part of the original; an s32 local drops it (212 -> 204 bytes) */
-        s16 nx = wave[0] + 1;
+        s16 nx = wave->phase + 1;
 
-        wave[0] = nx;
-        arg0->pos.y = arg0->f1DA + ((wave[3] * sn) >> 12);
-        wave[0] = nx % wave[1];
+        wave->phase = nx;
+        arg0->pos.y = arg0->f1DA + ((wave->amp * sn) >> 12);
+        wave->phase = nx % wave->period;
     }
     func_80032488(arg0);
 }

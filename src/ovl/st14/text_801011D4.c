@@ -1155,7 +1155,9 @@ void func_801032A4(StgFx *hdr) {
     PS1_FN(StgFn, D_80115524[obj->f08])(obj);
 }
 
-void func_801032E0(StgFx *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_801032E0(StgFx *unused) {}
 
 extern u32 D_80115538[];
 
@@ -1262,7 +1264,9 @@ void func_801035A8(StgRec *arg0) {
     }
 }
 
-void func_801035DC(StgRec *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_801035DC(StgRec *unused) {}
 
 /* func_80031A4C(rec). */
 void func_801035E4(StgFx *h) {
@@ -1270,7 +1274,9 @@ void func_801035E4(StgFx *h) {
     func_80031A4C(arg0);
 }
 
-void func_80103604(StgFx *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_80103604(StgFx *unused) {}
 
 typedef void StgU8Fn(u8 *);
 extern u32 D_80115550[];
@@ -1340,7 +1346,9 @@ void func_801037E8(u8 *rec) {
     func_80031A4C(rec);
 }
 
-void func_80103808(StgRec *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_80103808(StgRec *unused) {}
 
 /* For f05 of 0, 1 or 2 takes scene flag 0x605, 0x606 or 0x604: if it is clear, plays sound 0x11E at f38; then sets it. Then sets f2C to
  * 0x10, f09 to 2 and f0B to 0x80. */
@@ -2054,10 +2062,13 @@ typedef struct {
 extern Bytes3 D_801000A4;
 extern Bytes3 D_801000A8;
 /* The same function as st09's func_80116C14 (identical asm: tools/families.py). */
+/* Initializes effect packet fields and state according to f3, with f0C
+ * selecting colour or table entries in some cases. Sets mask 0x02 in kind,
+ * and mask 0x20 for modes 3 and 4; the effect identity is unknown. */
 void func_80104F18(StgRec *h) {
     StgFx *obj = (StgFx *)h;
-    Bytes3 sp0;
-    Bytes3 sp8;
+    Bytes3 size_table;
+    Bytes3 mode_table;
 
     obj->kind |= 2;
     switch (obj->f3) {
@@ -2113,10 +2124,10 @@ void func_80104F18(StgRec *h) {
         *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
         obj->f18 = 0x2E808080;
         obj->f26 = 0;
-        sp0 = D_801000A4;
-        sp8 = D_801000A8;
-        obj->f24 = *((u8 *)&sp0 + (s8)obj->f0C);
-        obj->f0C = *((u8 *)&sp8 + (s8)obj->f0C);
+        size_table = D_801000A4;
+        mode_table = D_801000A8;
+        obj->f24 = *((u8 *)&size_table + (s8)obj->f0C);
+        obj->f0C = *((u8 *)&mode_table + (s8)obj->f0C);
         obj->kind |= 0x20;
         break;
     case 4:
@@ -2254,7 +2265,85 @@ void func_801053F0(StgRec *r) {
     r->f0B = D_80115A54[r->f03];
 }
 
+#ifdef NON_MATCHING
+typedef struct { s16 v0, v1, v2, v3, v4, v5; } St14Motion;
+
+/* Advances the effect motion and colour, spawning a child at the transition.
+ * Frees expired records; otherwise updates the rotation and scale matrices. */
+void func_80105578(StgRec *rec) {
+    St14Motion *motion = PS1_P(St14Motion, PS1_A(rec) + 0x2C); /* PS1-layout */
+    SVECTOR rot;
+    VECTOR scale;
+    StgFx *fx;
+    u8 shade;
+    u32 colour;
+
+    motion->v0 = (u16)motion->v0 + (u16)motion->v1;
+    motion->v2 = (u16)motion->v2 + (u16)motion->v0;
+    if (rec->f03 != 0) {
+        shade = rec->f0B;
+        colour = shade * 4;
+        if (shade != 0) {
+            rec->f0B--;
+        }
+        rec->f40 = 0x02000000 | (colour << 16) | (colour << 8) | colour;
+        if (motion->v0 < 0) {
+            func_80031988((u8 *)rec);
+            return;
+        }
+        scale.vx = scale.vy = scale.vz = motion->v2;
+    } else {
+        if (motion->v3 > 0) {
+            motion->v3 = motion->v3 + (u16)motion->v4;
+            motion->v5 = (u16)motion->v5 + motion->v3;
+            if (motion->v3 == 0) {
+                if (rec->f0C & 1) {
+                    motion->v1 = motion->v5 * 3 / 4;
+                } else {
+                    motion->v1 = motion->v5 / 2;
+                }
+                fx = (StgFx *)func_80031618();
+                if (fx != NULL) {
+                    fx->kind = 5;
+                    fx->f2 = 0x17;
+                    fx->f3 = 1;
+                    fx->f0C = rec->f0C;
+                    fx->f38 = rec->f38;
+                }
+            }
+        }
+        if (motion->v3 <= 0) {
+            shade = rec->state;
+            if (shade != 0) {
+                rec->state -= 0x10;
+            }
+            rec->f40 = (((u32)shade << 8) | 0x02000000) | ((u32)shade << 16) | shade;
+            motion->v5 = (u16)motion->v5 - 0x32;
+            motion->v1 = (u16)motion->v1 + 0x14;
+            scale.vx = scale.vy = motion->v1;
+        } else {
+            if (rec->f0C & 1) {
+                scale.vx = scale.vy = motion->v5 * 3 / 4;
+            } else {
+                scale.vx = scale.vy = motion->v5 / 2;
+            }
+        }
+        scale.vz = motion->v5 * 2;
+        if (motion->v5 < 0 || rec->state == 0) {
+            func_80031988((u8 *)rec);
+            return;
+        }
+    }
+    rot.vx = 0;
+    rot.vy = (((u32)(s32)rec->f0C << 10) & 0x800) - 0x400;
+    rot.vz = 0;
+    RotMatrixYXZ(&rot, PS1_P(MATRIX, PS1_A(rec) + 0x18)); /* PS1-layout */
+    ScaleMatrix(PS1_P(MATRIX, PS1_A(rec) + 0x18), &scale); /* PS1-layout */
+}
+
+#else
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80105578);
+#endif
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_8010583C(StgRec *rec) {
@@ -2320,7 +2409,54 @@ void func_80105898(StgRec *arg0) {
     } while ((u32)(i & 0xFF) < 4U);
 }
 
+void func_80105D28(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright);
+#ifdef NON_MATCHING
+/* Advances four sparks and emits their line packets. */
+void func_801059A8(StgRec *arg0) {
+    StgRec *obj = (StgRec *)func_80036294((s8)arg0->f0C);
+    Stg5898Ent *entries = (Stg5898Ent *)((u8 *)arg0 + 0x28); /* PS1-layout: actual four-entry record, signed radius in h6. */
+    u32 i;
+    for (i = 0; i < 4; ++i) {
+        Stg5898Ent *e = &entries[i];
+        if (e->f2 == 0) { /* PS1-layout */
+            struct { u16 x0, y0, z0, x1, y1, z1; } ends;
+            s32 bright;
+            s32 angle = (s16)((u32)e->f1 << 8); /* PS1-layout */
+            s32 yaw = (s32)e->f0 * 128; /* PS1-layout */
+            s32 radial = (rsin(angle) * e->f6) >> 12;
+            s32 height = (rcos(angle) * e->f6) >> 12;
+            ends.x0 = (u16)(obj->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
+            ends.z0 = (u16)(obj->f38.z + ((rcos(yaw) * (s16)radial) >> 12));
+            ends.y0 = (u16)(obj->f38.y + height);
+            radial = (rsin(angle) * (e->f6 + e->f3)) >> 12; /* PS1-layout */
+            height = (rcos(angle) * (e->f6 + e->f3)) >> 12; /* PS1-layout */
+            ends.x1 = (u16)(obj->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
+            ends.z1 = (u16)(obj->f38.z + ((rcos(yaw) * (s16)radial) >> 12));
+            ends.y1 = (u16)(obj->f38.y + height);
+            bright = e->f6 >= 24 ? 16 : e->f6 - 8;
+            /* The target passes unwritten upper halves for the z words; the callee
+             * consumes only each low half, so no uninitialised value is needed. */
+            func_80105D28((u32)ends.x0 | ((u32)ends.y0 << 16), ends.z0,
+                          (u32)ends.x1 | ((u32)ends.y1 << 16), (s16)ends.z1, (u8)bright);
+            if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && e->f4 != 2) /* PS1-layout */
+                e->f4--; /* PS1-layout */
+            e->f6 = (u16)((u16)e->f6 - e->f4); /* PS1-layout */
+            if (e->f6 < 8) {
+                e->f0 = rand() & 0x1f; /* PS1-layout */
+                e->f1 = rand() & 0x0f; /* PS1-layout */
+                e->f2 = (rand() & 0x3f) + 1; /* PS1-layout */
+                e->f3 = D_80115A64[arg0->f03].val + (rand() & 0x1f); /* PS1-layout */
+                e->f4 = D_80115A64[arg0->f03].h2; /* PS1-layout */
+                e->f6 = (u16)(D_80115A64[arg0->f03].h4 + (rand() & 0x3f));
+            }
+        } else {
+            e->f2--; /* PS1-layout */
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_801059A8);
+#endif
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80105D08(StgRec *rec) {

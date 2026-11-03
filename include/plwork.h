@@ -107,7 +107,7 @@ typedef struct {
     StgPos savedPos;   /* 0x438 */
     StgPos savedRot;   /* 0x440 */
     u8 f448;        /* 0x448 */
-    u8 f449;        /* 0x449 */
+    s8 f449;        /* 0x449 */
     u8 pad44A[0x3];
     u8 f44D;        /* 0x44D */
     u8 f44E;        /* 0x44E */

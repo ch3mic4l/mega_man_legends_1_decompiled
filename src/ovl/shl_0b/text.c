@@ -20,7 +20,14 @@ void func_80051BAC(u8 *rec);
 
 /* PS1-layout: the parts of the record of the SHL effect handlers that these functions read and write (offsets in the
  * comments; the rest is not understood yet). */
-typedef struct {
+typedef struct ShlFxTail {
+    s32 timer;     /* 0xCC: decremented each effect update */
+    s32 alternate; /* 0xD0: chooses the tint and ending-effect row */
+    s32 ending;    /* 0xD4: passed to the contact effect */
+} ShlFxTail;
+PS1_LAYOUT(ShlFxTail, 0xC);
+
+typedef struct ShlFxRec {
     u8 pad0;
     u8 f01;         /* 0x01 */
     u8 pad2[0x6];
@@ -52,14 +59,14 @@ typedef struct {
     u16 fAC;        /* 0xAC */
     u16 fAE;        /* 0xAE */
     u16 fB0;        /* 0xB0 */
-    u8 padB2[0xA];
+    u16 padB2;
+    u32 fB4;        /* 0xB4 */
+    u8 padB8[4];
     u32 fBC;        /* 0xBC */
     u32 fC0;        /* 0xC0 */
     u32 fC4;        /* 0xC4 */
     u32 fC8;        /* 0xC8 */
-    s32 fCC;        /* 0xCC */
-    s32 fD0;        /* 0xD0 */
-    s32 fD4;        /* 0xD4 */
+    ShlFxTail tail; /* 0xCC: lifetime, alternate tint, ending */
 } ShlFxRec;
 STATIC_ASSERT(sizeof(ShlFxRec) == 0xD8, shlfxrec_size);
 
@@ -237,67 +244,61 @@ void func_800D8C1C(u8 *arg0) {
     r->fAC = r->f14;
     r->fAE = r->f16;
     r->fB0 = r->f18;
-    if (--r->fCC == 0) {
-        r->fCC = 0x3C;
+    if (--r->tail.timer == 0) {
+        r->tail.timer = 0x3C;
         r->f08 = 3;
     }
     func_800D8E64(r, 0x6000);
 }
 
-/* Per-frame step of a lit SHL effect: like func_800D8C1C (floor probe, saved motion, height snap, position
- * copy to +0xAC) but the colour +0xB4 follows the pad halfword at scratchpad +2: bit 1 set gives 0xE0E0E0 (and
- * with bit 0 also set plays sound 0x133 at the position), else +0xD0 chooses 0x8080C0 or 0x808080. When the
- * frame counter +0xCC runs out it spawns the end effect and frees the record instead of the contact box. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_800D8D14(u8 *fx) {
-    ShlFxRec *r;
-    /* The counter's address is taken before the floor probe: the original keeps it in a saved register across
-     * the calls (a plain `--r->fCC` folds the offset into the load and store). */
-    s32 *timer = &((ShlFxRec *)fx)->fCC;
+/* Update a lit effect's motion, floor height and scratchpad-selected tint each frame.
+ * The lifetime tail chooses the alternate tint and expires with an end effect;
+ * otherwise update the contact box. Pad mask 0x02 selects the bright tint, and
+ * mask 0x01 also plays sound 0x133 at the effect position. */
+void Shl_update_timed_effect(u8 *fx) {
+    ShlFxRec *effect;
+    ShlFxTail *tail;
     StgPos *pos;
     u32 pad;
 
+    tail = &((ShlFxRec *)fx)->tail;
     if (func_80037694(fx, 0) == 0x7FFF) {
         func_800D8EF4(fx);
         func_80031930(fx);
     } else {
-        r = (ShlFxRec *)fx;
-        pos = &((StgMove *)r)->pos;
-        ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
-        ((StgMove *)r)->pos2 = *pos;
-        func_80050C2C((u8 *)r);
-        func_8004B414((u8 *)r);
-        /* The height is stored straight from the call and f16 read back (as in func_800D8C1C): caching it in
-         * a local folds the reread. */
-        r->f16 = func_80048E6C((u8 *)r);
-        r->f20 = (u32)r->f16 << 0x10;
-        r->fAC = r->f14;
-        r->fAE = r->f16;
-        r->fB0 = r->f18;
+        effect = (ShlFxRec *)fx;
+        pos = &((StgMove *)effect)->pos;
+        ((StgMove *)effect)->fix2 = ((StgMove *)effect)->fix;
+        ((StgMove *)effect)->pos2 = *pos;
+        func_80050C2C((u8 *)effect);
+        func_8004B414((u8 *)effect);
+        /* NEEDED reload: caching f16 changes 12 lines, 336 -> 332 B (stageasm54). */
+        effect->f16 = func_80048E6C((u8 *)effect);
+        effect->f20 = (u32)effect->f16 << 0x10;
+        effect->fAC = effect->f14;
+        effect->fAE = effect->f16;
+        effect->fB0 = effect->f18;
         pad = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
-        /* The colour store is written in each arm (a shared local hoists the common lui above the +0xD0 test). */
         if (pad & 2) {
             if (pad & 1) {
                 func_8001A050(0x133, pos);
             }
-            *(u32 *)((u8 *)r + 0xB4) = 0xE0E0E0; /* PS1-layout */
-        } else if (r->fD0 != 0) {
-            *(u32 *)((u8 *)r + 0xB4) = 0x8080C0; /* PS1-layout */
+            effect->fB4 = 0xE0E0E0;
+        } else if (tail->alternate != 0) {
+            effect->fB4 = 0x8080C0;
         } else {
-            *(u32 *)((u8 *)r + 0xB4) = 0x808080; /* PS1-layout */
+            effect->fB4 = 0x808080;
         }
-        if (--*timer == 0) {
-            func_800D8EF4((u8 *)r);
-            func_80031930((u8 *)r);
+        /* NEEDED reload: caching timer changes 3 lines at the same 336 B (stageasm54). */
+        tail->timer = (s32)((u32)tail->timer - 1u);
+        if (tail->timer == 0) {
+            func_800D8EF4((u8 *)effect);
+            func_80031930((u8 *)effect);
         } else {
-            func_800D8E64(r, 0x6000);
+            func_800D8E64(effect, 0x6000);
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/shl_0b/nonmatchings/text", func_800D8D14);
-#endif
 
 /* Builds a position (f14, f16 - 0x28, f18), calls func_800341BC(&pos, 0x30, 0, arg1 & 0xFFFF, f01, rec + 0xC4,
  * fD4 | 0x08000000, 0, 0x80) and zeroes the words fBC, fC0, fC4 and fC8. */
@@ -307,7 +308,7 @@ void func_800D8E64(ShlFxRec *arg0, s32 arg1) {
     pos.x = arg0->f14;
     pos.y = arg0->f16 - 0x28;
     pos.z = arg0->f18;
-    func_800341BC((u8 *)&pos, 0x30, 0, arg1 & 0xFFFF, arg0->f01, (u8 *)arg0 + 0xC4 /* PS1-layout */, arg0->fD4 | 0x08000000, 0, 0x80);
+    func_800341BC((u8 *)&pos, 0x30, 0, arg1 & 0xFFFF, arg0->f01, (u8 *)arg0 + 0xC4 /* PS1-layout */, arg0->tail.ending | 0x08000000, 0, 0x80);
     arg0->fBC = 0;
     arg0->fC0 = 0;
     arg0->fC4 = 0;
@@ -318,7 +319,7 @@ void func_800D8E64(ShlFxRec *arg0, s32 arg1) {
  * f0D = D_800D8F98[fD0 of the SHL record], and the 8 bytes at +0x14 of the SHL record are copied to its f38. */
 void func_800D8EF4(u8 *rec) {
     StgFx *fx;
-    u8 b;
+    u32 b;
 
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
@@ -326,7 +327,7 @@ void func_800D8EF4(u8 *rec) {
         fx->f2 = 0x80;
         fx->f3 = 2;
         fx->f0C = 1;
-        b = D_800D8F98[((ShlFxRec *)rec)->fD0];
+        b = D_800D8F98[((ShlFxRec *)rec)->tail.alternate];
         fx->f0E = 1;
         fx->f0D = b;
         memcpy(&fx->f38, rec + 0x14, 8);

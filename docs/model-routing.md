@@ -1,0 +1,79 @@
+# Choosing a model for decompilation work by function size
+
+Lessons from this project (2026-10-09 to 2026-11-02), kept for future projects. For a byte-matching
+decompilation, the size of the target function (bytes of MIPS code) was the best predictor of which model
+could match it within budget:
+
+| Function size | Model that worked | Notes |
+| --- | --- | --- |
+| < 128 B | Haiku | ~84 % matched in a cheap swarm worker |
+| 128-255 B | Haiku first pass, Sonnet for its give-ups | Haiku ~48 % |
+| 256-999 B | Sonnet | Haiku fell to ~18 %; Sonnet matched most of what Haiku gave up |
+| 1,000 B and up, and every give-up of the two above | Opus (or GPT Sol high) | Also anything needing headers, the permuter or a FUNCTIONAL fallback |
+
+`make check` (byte-identical rebuild) proves every match, so a weaker model only costs throughput and review
+rounds, never correctness. That is what made a cheap first pass worth running.
+
+## The evidence
+
+- **Haiku 5.5 swarm, wave 5 (2026-10-11):** 341 workers, 242 matched, 479 give-ups (442 of them out of call
+  budget), ~3 h, 24M tokens. Yield by size: < 128 B 84 %, 128-255 B 48 %, 256-399 B 18 %, 400-600 B 18 %.
+- **Sonnet 5.5 pilot, wave 8 (2026-10-13):** matched 11 of 13 families (352-424 B) that Haiku had failed.
+  After that the user split the work: Haiku swarm for easy functions (mostly < 256 B), Sonnet swarm for
+  Haiku's give-ups and the 256-999 B range, families first.
+- **Sonnet wave 20 (2026-10-18):** 416 candidates (91 never tried, 325 Haiku give-ups); 202 matched, many
+  of the give-ups were "needs header" (a worker may not edit `include/`), not model limits.
+- **Fable wave 27 (2026-10-22, one-off):** matched ~87 % of the Haiku/Sonnet give-ups it attempted. So on
+  the hard pool the blocker was model strength, not the task.
+- **Opus 5.5 lane (coder5, 2026-10-22):** 12 hard-pool functions in ~4 h 20 min (2 review rounds), then 11
+  FUNCTIONAL-to-MATCHING in ~2 h 15 min (all review findings were wording or figures). Kept on Opus.
+- **Late waves:** wave 28 still hit ~48 % on the give-up pool; wave 29 fell to 40 %. The rule then was to
+  stop swarms below ~15-20 % and hand the rest to pane lanes.
+
+### Haiku by finer size band
+
+Waves 1-5 counted per unique function, not per attempt. A function counts as matched if Haiku matched it
+in any wave: 591 matched, 1,202 never matched. A retried function had several tries, so these rates are
+higher than a first-try rate. That is why the < 128 B row reads 64 % here and 84 % in wave 5 alone.
+
+| Function size | Haiku matched |
+| --- | --- |
+| < 128 B | 64 % |
+| 128-159 B | 43 % |
+| 160-191 B | 38 % |
+| 192-223 B | 33 % |
+| 224-255 B | 24 % |
+| 256-399 B | 22 % |
+| 400-599 B | 14 % |
+
+- 128-179 B: 42 %. 180-255 B: 29 %.
+- The rate drops steadily as size grows; there is no single cliff. The biggest drop is after 192-223 B.
+- **Suggested cut:** run Haiku first up to ~180 B and Sonnet first from ~180 B. Above 180 B, Haiku fails
+  about 7 times in 10, and each give-up spends the worker's whole call budget before Sonnet starts.
+
+## Cost notes
+
+- A Haiku worker was not cheap at first: the first 220 functions cost about the same as Sonnet per function,
+  because every worker started at ~84k tokens of context: a 123 KB CLAUDE.md (mostly a 109 KB commands table),
+  re-read every turn. Cutting CLAUDE.md to ~17 KB (later ~7.5 KB) and capping each worker's tool calls
+  (peak context under ~100k) is what made Haiku pay off.
+- Opus costs much more per token. While the pool still held Sonnet-sized work, Opus lanes got only the
+  hardest tasks and were allowed to sit idle.
+
+## What changed by the end
+
+By 2026-11-02 the easy and medium pools were used up: what was left was Opus or GPT Sol level work
+(stage FUNCTIONALs, big families, rulings-heavy cleanups). The user then lifted the "Opus lanes hard-only"
+rule: any coder lane may take any task.
+
+## Advice for a future project
+
+1. Bucket the function list by size before starting.
+2. Run a cheap Haiku pass on the functions under ~180 B first (see the finer bands above), with a slim
+   brief and a call budget per worker.
+3. Run Sonnet on Haiku's give-ups and the ~180-999 B range, families first.
+4. Give the rest (1,000 B+, what both gave up, header or struct work) to Opus or GPT Sol lanes that can
+   edit headers, run the permuter and fall back to FUNCTIONAL.
+5. Track the hit rate per wave, and stop a tier once it falls below ~15-20 %.
+6. Review every wave with a model from another provider; byte matching does not catch PC-safety or
+   naming problems.

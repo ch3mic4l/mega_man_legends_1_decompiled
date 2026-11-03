@@ -14,7 +14,90 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "ovl/st06_decls.h"
+extern u8 D_80123908[];
+extern u8 D_8012391C[];
+void func_8005D7C0(void);
+
+/* Advances the stage intro state, coordinating player setup, effects, CD requests and the next stage.
+ * The active state is f04; gates and callees decide when it advances. */
+/* FUNCTIONAL: assembly-derived test in src/pc/functest/st06_func_80103438.c. */
+#ifdef NON_MATCHING
+void func_80103438(StgRec *rec) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    switch (rec->f04) {
+    case 0:
+        func_8010338C(rec);
+        rec->f04++;
+        break;
+    case 1:
+        if (func_80042238((u8 *)player)) {
+            player->kind = 3;
+            player->f09 = 0;
+            player->f448 = 0;
+            func_8001EAE8(D_80123908);
+            func_8001EAE8(PS1_P(u8, PS1_A(D_80123908) + 0x28));
+            Cd_enqueue_4_id(0x2000000B);
+            rec->f04++;
+        }
+        break;
+    case 2:
+        if (func_8001D878()) {
+            rec->state |= 1;
+            func_8005D7C0();
+            *(u32 *)((u8 *)rec + 0xC) /* PS1-layout */ = 0;
+            rec->f04++;
+        }
+        break;
+    case 3:
+        *(u32 *)((u8 *)rec + 0xC) /* PS1-layout */ += 1;
+        if (*(u32 *)((u8 *)rec + 0xC) /* PS1-layout */ == 0x20) {
+            rec->f04++;
+            player->f00 ^= 2;
+            func_8001EAE8(D_8012391C);
+        }
+        break;
+    case 4:
+        if (rec->f08 == 0xFF) {
+            rec->f04++;
+        } else if (func_8001DE84() && rec->state == 1 && !D_80098A72 && !D_80098788) {
+            func_80017C30(10);
+            rec->f04++;
+        } else {
+            func_801033F8((StgHdlRec *)rec);
+            func_8001EC0C();
+            func_8001F070();
+        }
+        break;
+    case 5:
+        if (!D_80098A72 && !D_80098788) {
+            D_800A395C = 1;
+            func_80039820();
+            rec->f04++;
+            if (!Sce_flag_test(0x629)) func_8001E3F0(0x12);
+        }
+        break;
+    case 6:
+        if (!(D_80098A58 & 0x08000000)) {
+            Cd_enqueue_2(0, 1, 0);
+            player->f09++;
+            func_80039820();
+            func_8002EE90(0x56, 0x80);
+            D_800C356C = -1;
+            D_800C356E = 6;
+            D_800C356F = 5;
+            D_800C356D = 0;
+            D_800C3571 = 0xFF;
+            D_800C3570 = 2;
+            player->f76 = 0;
+            player->f00 &= 0xFC;
+            rec->f00 = 0;
+        }
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", func_80103438);
+#endif
 
 /* Runs the handler of a stage record: calls the function that the table D_801239E8 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
 void func_80103710(StgRec *obj) {
@@ -487,34 +570,30 @@ void func_801041FC(StgHdlRec *h) {
     }
 }
 
-/* Per-frame step of a cutscene: on its first frame it sets the player's counter, each frame it lifts the player's saved
- * position by 5 units (the fixed-point copy, then the integer one), and on frame 0x96 it files the stage request
- * (stage 6, entry 1) and moves the handler to its next state. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80104344(StgHdlRec *h) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Moves the player's saved position 5 units along z each frame (16.16 copy and integer copy); sets f44 of the
+ * linked record on frame 1 and on frame 0x96 requests stage 6, entry 1 and resets the handler. The request stores
+ * follow the order func_80103438 and func_80103ED0 use (func_80106A44 orders them differently); the unsigned addition
+ * keeps the wrapping position update defined. */
+void Stg_advance_player_entry1(StgHdlRec *hdr) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    if (((StgRec *)h)->f10 == 1) {
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f44 = 0x40;
+    if (((StgRec *)hdr)->f10 == 1) {
+        PS1_P(StgRec, ((StgRec *)hdr)->f24)->f44 = 0x40;
     }
-    pl->savedFix.z += 0x50000;
-    pl->savedPos.z = pl->savedFix.z >> 16;
-    if (((StgRec *)h)->f10 == 0x96) {
-        D_800C356C = 1; /* stored first in the C (the scheduler moves it below the next two): the constant 1 is loaded before 6 in the original */
+    player->savedFix.z = (u32)player->savedFix.z + 0x50000u;
+    player->savedPos.z = player->savedFix.z >> 16; /* integer copy read back from the stored 16.16 field */
+    if (((StgRec *)hdr)->f10 == 0x96) {
+        D_800C356C = 1;
         D_800C356E = 6;
-        D_800C3571 = 0xA;
         D_800C356F = 1;
         D_800C356D = 0;
+        D_800C3571 = 0xA;
         D_800C3570 = 0xFF;
-        ((StgRec *)h)->f0B = 1;
-        ((StgRec *)h)->state = 0;
+        ((StgRec *)hdr)->f0B = 1;
+        ((StgRec *)hdr)->state = 0;
         func_8001F158();
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", func_80104344);
-#endif
 
 void func_801043F4(StgHdlRec *arg0) {}
 
@@ -900,33 +979,28 @@ void func_801050EC(StgHdlRec *h) {
     }
 }
 
-/* Per-frame step of a cutscene, the twin of func_80104344 with stage entry 4: sets the player's counter on its first frame,
- * lifts the player's saved position by 5 units each frame and on frame 0x96 files the stage request and moves the handler on. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80105234(StgHdlRec *h) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Twin of Stg_advance_player_entry1 that requests entry 4: moves the player's saved position 5 units along z
+ * each frame, sets f44 of the linked record on frame 1 and on frame 0x96 requests stage 6, entry 4. */
+void Stg_advance_player_entry4(StgHdlRec *hdr) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    if (((StgRec *)h)->f10 == 1) {
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f44 = 0x40;
+    if (((StgRec *)hdr)->f10 == 1) {
+        PS1_P(StgRec, ((StgRec *)hdr)->f24)->f44 = 0x40;
     }
-    pl->savedFix.z += 0x50000;
-    pl->savedPos.z = pl->savedFix.z >> 16;
-    if (((StgRec *)h)->f10 == 0x96) {
-        D_800C356C = 1; /* stored first in the C (the scheduler moves it below the next three): the constant 1 is loaded before 6 in the original */
+    player->savedFix.z = (u32)player->savedFix.z + 0x50000u;
+    player->savedPos.z = player->savedFix.z >> 16; /* integer copy read back from the stored 16.16 field */
+    if (((StgRec *)hdr)->f10 == 0x96) {
+        D_800C356C = 1;
         D_800C356E = 6;
         D_800C356F = 4;
-        D_800C3571 = 0xA;
         D_800C356D = 0;
+        D_800C3571 = 0xA;
         D_800C3570 = 0xFF;
-        ((StgRec *)h)->f0B = 1;
-        ((StgRec *)h)->state = 0;
+        ((StgRec *)hdr)->f0B = 1;
+        ((StgRec *)hdr)->state = 0;
         func_8001F158();
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", func_80105234);
-#endif
 
 void func_801052E8(StgHdlRec *arg0) {}
 

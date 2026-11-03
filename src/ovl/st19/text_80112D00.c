@@ -6,6 +6,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "ovl/st19_rec14.h"
 #include "objhdr.h"
 #include "stgqueue.h"
 #include "scene.h"
@@ -558,18 +559,6 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80112D00", func_80113048);
 
 void func_8002F9C4(u8 *a, u8 *b);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
-/* A 0x14-byte record the caller allocates (PS1-layout: the offsets are in the names; the fields are not understood yet). */
-typedef struct {
-    s16 f00;
-    s16 f02;
-    s16 f04;
-    s16 f06;
-    s16 f08;
-    s16 f0A;
-    s32 f0C;
-    s32 f10;
-} St19Rec14;
-PS1_LAYOUT(St19Rec14, 0x14);
 void func_801139E4(void *, St19Rec14 *, s32);
 
 /* If state == 0: f54, f56, f58 = 0; f158 = 0x02000200; the word at +0x15C = 0x42100200; f00 |= 2; func_8002F9C4(rec, &f03); func_800322A8(rec, 2, 0); func_801139E4(rec, f4E0, 0); f0D = 0; f0E++, f09++, state++. */
@@ -685,17 +674,15 @@ void func_801133E0(StgRec *arg0) {
 /* In state 0 calls func_800322A8(rec, 6, 0), clears f0D and advances the state. Then, while D_800C4C58 is 0xA or 0x1E, calls func_801139E4
  * (argument 0xF) on the block at +0x4E0. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80113460(StgRec *rec) {
-    u8 *sub_rec = (u8 *)rec + 0x4E0; /* PS1-layout */
-
-    if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 6, 0);
-        rec->f0D = 0;
-        rec->state++;
+/* FUNCTIONAL: the final-use sub-record address removes D7; 120 / 132 B, 12 differing lines. */
+void func_80113460(StgRec *actor) {
+    if (actor->state == 0) {
+        func_800322A8((u8 *)actor, 6, 0);
+        actor->f0D = 0;
+        actor->state++;
     }
     if (D_800C4C58 == 0xA || D_800C4C58 == 0x1E) {
-        func_801139E4(rec, (St19Rec14 *)sub_rec, 0xF);
+        func_801139E4(actor, (St19Rec14 *)actor->f4E0, 0xF);
     }
 }
 #else

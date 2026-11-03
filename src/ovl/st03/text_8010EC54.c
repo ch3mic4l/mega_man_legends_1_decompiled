@@ -1563,40 +1563,42 @@ void func_80111524(StgRec *obj);
 
 /* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
  * passes or reaches the heading it snaps to it, sets f09 = 3 and calls func_80111524. Then f44 -= f4C or += f4C (by f1A vs f1C),
- * func_8002FEA4, func_80111A50 and the new heading from func_80031198 against route point D_80117388[point]. */
+ * func_8002FEA4, func_80111A50 and the new heading from func_80031198 against route point D_80117388[point]. The asm reads the
+ * route heading again (lh 0xE4) after each f56 store, hence the tgt re-reads (st03 28 lines off, from 44). */
 void func_8011137C(StgRec *rec) {
     St03Route *route = (St03Route *)((u8 *)rec + 0xCC); /* PS1-layout */
-    s32 diff = rec->f56 - route->heading;
-
-    if ((diff < 0 ? -diff : diff) >= 0x800) {
-        if (route->heading < rec->f56) {
-            rec->f56 = (rec->f56 + 0x14) & 0xFFF;
-            diff = rec->f56 - route->heading;
-            if ((diff < 0 ? -diff : diff) < 0x800 && !(rec->f56 < route->heading)) {
-                goto snap;
-            }
+    s16 cur = rec->f56;
+    s16 tgt = route->heading;
+    s32 diff = cur - tgt;
+    if (diff < 0) diff = -diff;
+    if (diff >= 0x800) {
+        if (tgt < cur) {
+            rec->f56 = (cur + 0x14) & 0xFFF;
+            tgt = route->heading;
+            diff = rec->f56 - tgt;
+            if (diff < 0) diff = -diff;
+            if (diff >= 0x800 || rec->f56 < tgt) goto move;
         } else {
-            rec->f56 = (rec->f56 - 0x14) & 0xFFF;
-            diff = rec->f56 - route->heading;
-            if ((diff < 0 ? -diff : diff) < 0x800 && !(route->heading < rec->f56)) {
-                goto snap;
-            }
+            rec->f56 = (cur - 0x14) & 0xFFF;
+            tgt = route->heading;
+            diff = rec->f56 - tgt;
+            if (diff < 0) diff = -diff;
+            if (diff >= 0x800 || tgt < rec->f56) goto move;
         }
-    } else if (route->heading < rec->f56) {
-        rec->f56 = (rec->f56 - 0x14) & 0xFFF;
-        if (!(route->heading < rec->f56)) {
-            goto snap;
-        }
+    } else if (tgt < cur) {
+        rec->f56 = (cur - 0x14) & 0xFFF;
+        tgt = route->heading;
+        if (tgt < rec->f56) goto move;
     } else {
-        rec->f56 = (rec->f56 + 0x14) & 0xFFF;
-        if (!(rec->f56 < route->heading)) {
-snap:
-            rec->f56 = route->heading;
-            rec->f09 = 3;
-            func_80111524(rec);
-        }
+        rec->f56 = (cur + 0x14) & 0xFFF;
+        tgt = route->heading;
+        if (rec->f56 < tgt) goto move;
     }
-    if (route->f1C < route->f1A) {
+    rec->f56 = tgt;
+    rec->f09 = 3;
+    func_80111524(rec);
+move:
+    if (route->f1A > route->f1C) {
         rec->f44 = rec->f44 - rec->f4C;
     } else {
         rec->f44 = rec->f44 + rec->f4C;

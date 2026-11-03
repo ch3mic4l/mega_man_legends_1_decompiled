@@ -380,7 +380,7 @@ void func_80115A24(StgFx *h) {
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
-void func_8005D844(s16, s16, s8);
+void func_8005D844(s16, s16, u8);
 extern u16 D_800C1B6E;
 extern s16 D_800C1B6C;
 extern u32 D_80098844;
@@ -403,8 +403,8 @@ void func_80115C24(StgRec *owner) {
         pool_rec->f00 = 1;
         pool_rec->f02 = 0xA;
         pool_rec->f04 = 1;
-        pool_rec->pos.x = 0;
         pool_rec->f03 = owner->f03;
+        pool_rec->pos.x = 0;
         pool_rec->pos.y = -0x400;
         pool_rec->pos.z = 0;
         pool_rec->f58 = 0;
@@ -1888,19 +1888,21 @@ extern u8 D_800C3558[];
 void func_80118578(StgRec *stg) {
     s32 flags;
     u8 *obj;
-    PL_WORK *player;
+    u8 *flag;
 
     if (stg->f10 == 0) {
         D_800B55F8 = 0;
-        player = (PL_WORK *)D_800B51B0;
-        flags = player->f00;
-        player->f00 = flags & ~2;
-        obj = PS1_P(u8, stg->f28);
-        flags = obj[0]; /* PS1-layout */
-        obj[0] = flags & ~2; /* PS1-layout */
-        obj = PS1_P(u8, stg->f24);
-        flags = obj[0]; /* PS1-layout */
-        obj[0] = flags & ~2; /* PS1-layout */
+        /* One pointer walks the flag byte of the three records (18 lines, 212/212 B; a typed `pl->f00` for the
+         * first is 23, a plain `&= ~2` 14 at 208 B: the target keeps -3 in a register). */
+        flag = &((PL_WORK *)D_800B51B0)->f00;
+        flags = *flag;
+        *flag = flags & ~2;
+        flag = PS1_P(u8, stg->f28); /* PS1-layout */
+        flags = *flag;
+        *flag = flags & ~2;
+        flag = PS1_P(u8, stg->f24); /* PS1-layout */
+        flags = *flag;
+        *flag = flags & ~2;
         func_8001EAE8(D_80121A6C);
         func_8001EAE8(D_80121A6C + 0x14);
         func_8011896C(D_800C3558, 1);

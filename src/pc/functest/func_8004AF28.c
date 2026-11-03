@@ -1,11 +1,11 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, record offsets and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `func_8004AF28` (src/main/game_800485E4.c): the collision probe of a point (stage rung of `build/pc/fncov/default.json`,
- * the callee of func_8003C88C). The callee chain is the production one, nothing is replaced: func_8004B1E0, Map_tile_by_index, Map_cell_index, the box tests
+ * the callee of func_8003C88C). The callee chain is the production one, nothing is replaced: Map_cells_around_point, Map_tile_by_index, Map_cell_index, the box tests
  * through the table D_8008AA24 as the game has it (the indices 0 and 1 func_8004E304, 2 func_8004E490, 3 func_8004E750, all C; 4..7 the asm functions, not
  * registered: the scenes use only the types 0x00..0x3F, so a call to one would abort) and func_8004A060 (C). The asm is read from func_8004AF28.s of the matching
  * build's split. S is the scratchpad, R the record table at S+0x4C:
  *
- *   - the 8 bytes at the argument are copied to S+0xC0; n = func_8004B1E0(S+0xC0, 0); then the words S+0x124, 0x128, 0x12C are zeroed (after the call); n == 0
+ *   - the 8 bytes at the argument are copied to S+0xC0; n = Map_cells_around_point(S+0xC0, 0); then the words S+0x124, 0x128, 0x12C are zeroed (after the call); n == 0
  *     returns 0; the cells are walked from the last listed to the first (s5 = n - 1 down to 0);
  *   - a cell with tile = Map_tile_by_index(cell) <= 0 (the signed halfword): when cell == Map_cell_index(S+0xC0) and the halfword S+0xC2 equals
  *     ~((tile & 0x1F00) >> 1) - (halfword S+0x12E) the result is 0 at once; else on to the next cell;
@@ -34,7 +34,7 @@
  * fixtures give the exact crossing: height 32747 / 32748, -32768, with y0 = 0, y1 = 20 and the type 8 marker). Named paths are counted and asserted. The scene is
  * only read (checked). Hand mutations of the C under test that this test fails are listed in the commit (the copy's second word read after the first store; the
  * record's height dropped from the part heights).
- * What no scene can show, and why: the own cell (list index 0: func_8004B1E0 lists the cell of the point first, the three neighbours after it) is walked
+ * What no scene can show, and why: the own cell (list index 0: Map_cells_around_point lists the cell of the point first, the three neighbours after it) is walked
  * LAST, so the flat-floor return of 0 and its conditions (tile <= 0, the cell equals the point's cell, the height formula) make the same result as walking on
  * and ending at 0; they are covered by the model-equals-C comparison only. The records' height is visible only through the wrapped difference of box[4] and box[5]
  * (func_8004A060 works on that difference, and the stack box is not read back): the fixtures above pin it. The random domain's bounds: positions within +-0x3F0
@@ -53,7 +53,7 @@
 #include <string.h>
 
 s32 func_8004AF28(SVECTOR *pos);
-s32 func_8004B1E0(SVECTOR *, s32);
+s32 Map_cells_around_point(SVECTOR *, s32);
 s32 Map_tile_by_index(s32 arg0);
 s32 Map_cell_index(s16 *arg0);
 s32 func_8004E304(s16 *box, s32 arg1);
@@ -145,7 +145,7 @@ static s32 model(const u8 *src, Stat *st) {
     memcpy(&p4, src + 4, 4);
     wr32(sc, 0xC0, p0);
     wr32(sc, 0xC4, p4);
-    s5 = func_8004B1E0((SVECTOR *)(sc + 0xC0), 0);
+    s5 = Map_cells_around_point((SVECTOR *)(sc + 0xC0), 0); /* PS1-layout */
     wr32(sc, 0x124, 0);
     wr32(sc, 0x128, 0);
     wr32(sc, 0x12C, 0);
@@ -268,7 +268,7 @@ typedef struct {
     s32 ret;
     u8 fe; /* the byte S+0xFE afterwards (0xA6 when never written) */
     u8 box_taken; /* a box test accepted a box (the point strictly inside x and z of [-5, 5]): S+0xF0, 0xF4, 0xF8, 0xFC = -5, -5, 5, 5 */
-    u8 ncell; /* the cells func_8004B1E0 lists at S+0x118 (halfwords), in the order the corners are tried (the list is walked from its last entry) */
+    u8 ncell; /* the cells Map_cells_around_point lists at S+0x118 (halfwords), in the order the corners are tried (the list is walked from its last entry) */
     s16 cells[4];
     int src; /* where the 8 bytes of the argument lie: 0 at ARGS, 1 at ARGS + 1 (odd), 2 at S+0xBC (overlapping the copy's destination S+0xC0) */
 } Fx;

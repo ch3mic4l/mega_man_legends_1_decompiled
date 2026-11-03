@@ -68,7 +68,6 @@ void func_80030150(s32 *, s16 *);
 void func_801016F0(void);
 extern u8 D_800A395A;
 extern u8 D_800A395B;
-extern u8 D_8012E7FC[0x78];
 extern s32 D_8012E874[0x1D];
 extern s32 D_8012EE28[4];
 extern s8 D_80137DF8;
@@ -421,85 +420,100 @@ extern u32 D_80138028[], D_801380A0[], D_801380B8[];
 extern u32 D_80137F48, D_80137F4C, D_80137F50, D_80137F54;
 extern u8 D_801317C0[], D_801317C8[];
 void func_80116528(StgRec *);
+/* The actor's control block at +0x308: flag halfword, first countdown, the query block, second countdown. */
+typedef struct St05Ctrl {
+    u16 flags;
+    u8 pad02[8];
+    s16 timer;
+    u8 pad0C[0x18];
+    u8 query[0x2E];
+    s16 timer2;
+} St05Ctrl;
+PS1_LAYOUT(St05Ctrl, 0x54);
+STATIC_ASSERT(STG_OFF(St05Ctrl, query) == 0x24, st05ctrl_off_query);
+STATIC_ASSERT(STG_OFF(St05Ctrl, timer2) == 0x52, st05ctrl_off_timer2);
 /* Once per scratchpad frame, selects a nearby actor pair and starts its actions.
  * Updates this actor through collision, state dispatch and transition handling,
  * then advances the two countdowns. */
 void func_80113E6C(StgRec *obj) {
-    int pair, side;
-    StgRec *first, *second, *actor, *companion;
+    int pair, slot;
+    StgRec *first, *second;
     u32 dx, dz;
-    u8 a, b;
-    u16 *timer;
+    St05Ctrl *ctrl = (St05Ctrl *)((u8 *)obj + 0x308); /* PS1-layout */
     if (D_80138078 == 0 && D_80138020 != *(u8 *)MEMMAP_PTR(SCRATCHPAD(0))) {
         if (D_80138080 != 0) {
             D_80138080--;
         } else {
-            for (pair = 0; pair < 3; pair++) {
-                first = PS1_P(StgRec, D_801380A0[D_801317C0[2 * pair]]);
-                second = PS1_P(StgRec, D_801380A0[D_801317C0[2 * pair + 1]]);
+            for (pair = 0, slot = 0; pair < 3; pair++, slot += 2) {
+                first = PS1_P(StgRec, D_801380A0[D_801317C0[slot]]);
                 D_80137F48 = PS1_A(first);
+                second = PS1_P(StgRec, D_801380A0[D_801317C0[slot + 1]]);
                 D_80137F4C = PS1_A(second);
                 dx = (u32)((s32)first->pos.x - second->pos.x);
                 dz = (u32)((s32)first->pos.z - second->pos.z);
                 D_80138028[pair] = dx * dx + dz * dz;
             }
-            for (pair = 0; pair < 3; pair++) {
+            for (pair = 0, slot = 0; pair < 3; pair++, slot += 2) {
                 if (D_80138028[pair] > 0x7FFFFFu) continue;
-                a = D_801317C0[2 * pair];
-                b = D_801317C0[2 * pair + 1];
-                D_80137F48 = D_801380A0[a];
-                D_80137F4C = D_801380A0[b];
-                D_80137F50 = D_801380B8[a];
-                D_80137F54 = D_801380B8[b];
+                D_80137F48 = D_801380A0[D_801317C0[slot]];
+                D_80137F4C = D_801380A0[D_801317C0[slot + 1]];
+                D_80137F50 = D_801380B8[D_801317C0[slot]];
+                D_80137F54 = D_801380B8[D_801317C0[slot + 1]];
                 first = PS1_P(StgRec, D_80137F48);
                 second = PS1_P(StgRec, D_80137F4C);
                 if (!((first->f0F | second->f0F) & 0x40) ||
                     (first->f0E & 0x4C) || (second->f0E & 0x4C)) continue;
-                for (side = 0; side < 2; side++) {
-                    actor = PS1_P(StgRec, side ? D_80137F4C : D_80137F48);
-                    companion = PS1_P(StgRec, side ? D_80137F54 : D_80137F50);
-                    actor->f0D = side ? a : b;
-                    actor->f0E |= 2;
-                    if (actor->f0F & 0x40) {
-                        actor->f0E |= 0x80;
-                        actor->f09 = 8;
-                    } else actor->f09 = 7;
-                    companion->f09 = 10;
-                    *(u16 *)((u8 *)actor + 0xA) = 0; /* PS1-layout: halfword +0xA. */
-                    *(u16 *)((u8 *)companion + 0xA) = 0; /* PS1-layout: halfword +0xA. */
-                }
+                /* Each actor records its partner's slot and starts its action; its companion follows. */
+                first->f0D = D_801317C0[slot + 1];
+                PS1_P(StgRec, D_80137F48)->f0E |= 2;
+                if (PS1_P(StgRec, D_80137F48)->f0F & 0x40) {
+                    PS1_P(StgRec, D_80137F48)->f0E |= 0x80;
+                    PS1_P(StgRec, D_80137F48)->f09 = 8;
+                } else PS1_P(StgRec, D_80137F48)->f09 = 7;
+                PS1_P(StgRec, D_80137F50)->f09 = 10;
+                *PS1_P(u16, D_80137F48 + 0xA) = 0; /* PS1-layout: halfword +0xA. */
+                *PS1_P(u16, D_80137F50 + 0xA) = 0; /* PS1-layout: halfword +0xA. */
+                PS1_P(StgRec, D_80137F4C)->f0D = D_801317C0[slot];
+                PS1_P(StgRec, D_80137F4C)->f0E |= 2;
+                if (PS1_P(StgRec, D_80137F4C)->f0F & 0x40) {
+                    PS1_P(StgRec, D_80137F4C)->f0E |= 0x80;
+                    PS1_P(StgRec, D_80137F4C)->f09 = 8;
+                } else PS1_P(StgRec, D_80137F4C)->f09 = 7;
+                PS1_P(StgRec, D_80137F54)->f09 = 10;
+                *PS1_P(u16, D_80137F4C + 0xA) = 0; /* PS1-layout: halfword +0xA. */
+                *PS1_P(u16, D_80137F54 + 0xA) = 0; /* PS1-layout: halfword +0xA. */
                 D_80138078 = 1;
                 break;
             }
         }
         D_80138020 = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
     }
-    if (func_8003648C((u8 *)obj + 0x32C, (u8 *)obj)) obj->f308 |= 0x10; /* PS1-layout: query block at +32C. */
-    else obj->f308 &= ~0x10;
-    if (obj->f308 & 2) func_80116254(obj);
+    if (func_8003648C(ctrl->query, (u8 *)obj)) ctrl->flags |= 0x10;
+    else ctrl->flags &= ~0x10;
+    if (ctrl->flags & 2) func_80116254(obj);
     PS1_FN(StgFn, D_801313F8[obj->f09])(obj);
-    if (obj->f308 & 1) {
+    if (ctrl->flags & 1) {
         switch (obj->f09) {
         case 1: obj->f09 = D_801317C8[obj->f03]; break;
         case 9:
             if (func_80031DCC((VECTOR *)((u8 *)obj + 0x1C) /* PS1-layout: four fixed-position words. */, obj->f56, 0x400,
                     (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, ((PL_WORK *)D_800B51B0)->rot.y, 0x800)) func_80116528(obj);
-            else obj->f308 &= ~0x20;
+            else ctrl->flags &= ~0x20;
             obj->f09 = 5; break;
         case 6: case 7: obj->f09 = 5; break;
-        case 5: obj->f09 = obj->f308 & 0x20 ? 2 : 1; break;
+        case 5:
+            if (!(ctrl->flags & 0x20)) { obj->f09 = 1; break; }
+            /* fall through */
         case 4: obj->f09 = 2; break;
         case 3: obj->f09 = 1; break;
-        case 10: obj->f308 &= ~0x80; obj->f09 = 5; break;
+        case 10: ctrl->flags &= ~0x80; obj->f09 = 5; break;
         default: obj->f09 = 0; break;
         }
         *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: halfword +0xA. */
-        obj->f308 &= ~1;
+        ctrl->flags &= ~1;
     }
-    timer = (u16 *)((u8 *)obj + 0x312); /* PS1-layout: countdown halfword +312. */
-    if (*timer) --*timer;
-    timer = (u16 *)((u8 *)obj + 0x35A); /* PS1-layout: countdown halfword +35A. */
-    if (*timer) --*timer;
+    if (ctrl->timer) ctrl->timer--;
+    if (ctrl->timer2) ctrl->timer2--;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80113E6C);
@@ -881,87 +895,83 @@ void func_80114CA0(StgRec *arg0) {
 
 extern u32 D_80131790[];
 extern u16 D_801317A4[];
-s16 func_80115E98(StgRec *r);
 void func_80036470(u8 *arg0);
 
-/* A 0x14-byte row of the table D_80131790 (PS1-layout: offsets in the comments). */
+/* Route rows hold signed x/z coordinates and byte-sized links (including the
+ * sentinel slot at +0x10 used when the selector returns 4). */
 typedef struct {
-    u16 f00;        /* 0x00 */
-    u16 f02;        /* 0x02 */
-    u16 f04;        /* 0x04 */
-    u16 f06;        /* 0x06 */
-    u8 pad08[4];
-    s8 f0C;         /* 0x0C */
-    u8 pad0D[7];
-} St05Row14;
-PS1_LAYOUT(St05Row14, 0x14);
+    u16 id, unused02;
+    s16 x, z;
+    u8 unused08[4];
+    s8 links[8];
+} St05WalkRow;
+PS1_LAYOUT(St05WalkRow, 0x14);
 
-/* The sub-record at +0x308 of the stage object of this kind (PS1-layout: offsets in the comments). */
+/* Route state at actor +0x308; stored addresses retain their PS1 width. */
 typedef struct {
-    u16 flags;      /* 0x00: flag bits (bit 4 is cleared when a row is reached; func_80114DB8 sets bits 0 and 5 once bit 4 is set) */
-    u8 pad02[0x32];
-    u32 comp;       /* 0x34, address of the companion object */
-    u32 f38;        /* 0x38, address of a row of D_80131790 */
-    u32 f3C;        /* 0x3C, address of the previous row */
-    SVECTOR f40;    /* 0x40 */
-    u8 pad48;
-    u8 f49;         /* 0x49 */
-    s8 f4A;         /* 0x4A */
-    u8 pad4B[7];
-    s16 f52;        /* 0x52 */
-    u8 pad54[4];
-} St05Sub308;
-PS1_LAYOUT(St05Sub308, 0x58);
+    u16 flags, random;
+    s16 timer;
+    u8 unused06[0x2E];
+    u32 companion, current, previous;
+    SVECTOR target;
+    u8 unused48, previous_id;
+    s8 direction, old_direction;
+    u8 unused4C[4];
+    u16 blocked;
+    s16 cooldown;
+    u8 unused54[4];
+} St05WalkSub;
+PS1_LAYOUT(St05WalkSub, 0x58);
 
-/* Switch on f0B (sub = the record at +0x308), case 0: f0B = 1, f4C = D_801317A4[f03] / 2, f310 = 0, func_80036470(rec + 0x32C), f308 &= 0xFEEF; falls into case 1. Case 1: with the row at sub f38 (x, z at row +4/+6): when
- * (pos - row)^2 summed in x and z <= 0x1FFFFF: sel = func_80115E98(rec); sub f49 = row f00; sub f3C = sub f38; sub f38 = D_80131790[f03] + the f0C of the row at sub f38 + sel; sub f40 = the new row's (x, 0, z);
- * dir = sel & 3; when it differs from sub f4A: f09 = 3, the +0xA halfword = 0, mask 0x04 of byte 0xE of the sub comp set; then in either case sub f4A = dir; sub flags &= 0xFFEF. When the sum is above 0x1FFFFF instead,
- * f56 = (f56 + func_80031BEC(pos, sub f40, f56, 0x800)) & 0xFFF. Then, when f44 < D_8013179C[f03], f44 += f4C once; func_8002FEA4(rec, f44, 0, 0) always; when sub f52 == 0 and sub flags & 0x10: flags |= 0x21, func_80116528(rec). */
+/* Follows linked route rows from the object's +0x308 sub-record, selecting a
+ * new target within the squared-distance threshold and turning toward it.
+ * Updates direction, speed and flags; calls cleanup when cooldown permits. */
 void func_80114DB8(StgRec *arg0) {
-    St05Sub308 *sub;
-    St05Row14 *row;
+    St05WalkSub *sub;
+    St05WalkRow *row;
     s32 dx;
     s32 dz;
-    s16 sel; /* stays s16: widening it changes the code (as in func_80114FF4) */
-    s8 dir; /* stays s8, as in func_80114FF4 */
+    s16 sel; /* NEEDED: s32 changes 14 listing lines. */
+    s8 dir; /* NEEDED: s32 changes 12 lines, 572 -> 568 B. */
 
-    sub = (St05Sub308 *)((u8 *)arg0 + 0x308); /* PS1-layout */
+    sub = (St05WalkSub *)((u8 *)arg0 + 0x308); /* PS1-layout */
     switch (arg0->f0B) {
     case 0:
         arg0->f0B = 1;
         arg0->f4C = (s16)D_801317A4[arg0->f03] >> 1; /* store order kept for the match: the original loads the table entry before it clears f310 */
+        /* Signed table value; removing the cast changes 10 lines, 572 -> 568 B. */
         arg0->f310 = 0;
         func_80036470((u8 *)arg0 + 0x32C); /* PS1-layout */
         arg0->f308 &= 0xFEEF;
         /* fallthrough */
     case 1:
-        row = PS1_P(St05Row14, sub->f38);
-        dx = arg0->pos.x - (s16)row->f04;
-        dz = arg0->pos.z - (s16)row->f06;
+        row = PS1_P(St05WalkRow, sub->current);
+        dx = arg0->pos.x - row->x;
+        dz = arg0->pos.z - row->z;
         if (dx * dx + dz * dz <= 0x1FFFFF) {
             sel = func_80115E98(arg0);
-            sub->f49 = PS1_P(St05Row14, sub->f38)->f00;
-            sub->f3C = sub->f38;
-            sub->f38 = PS1_A(PS1_P(St05Row14, D_80131790[arg0->f03]) + PS1_P(St05Row14, sub->f38 + sel)->f0C); /* the row picked by the byte offset sel */
-            sub->f40.vx = PS1_P(St05Row14, sub->f38)->f04;
-            sub->f40.vy = 0;
-            sub->f40.vz = PS1_P(St05Row14, sub->f38)->f06;
+            sub->previous_id = PS1_P(St05WalkRow, sub->current)->id;
+            sub->previous = sub->current;
+            sub->current = PS1_A(PS1_P(St05WalkRow, D_80131790[arg0->f03]) + PS1_P(St05WalkRow, sub->current + sel)->links[0]); /* the row picked by the byte offset sel */
+            sub->target.vx = PS1_P(St05WalkRow, sub->current)->x;
+            sub->target.vy = 0;
+            sub->target.vz = PS1_P(St05WalkRow, sub->current)->z;
             dir = sel & 3;
-            if (sub->f4A != dir) {
+            if (sub->direction != dir) {
                 arg0->f09 = 3;
                 *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
-                *(u8 *)PS1_P(u8, sub->comp + 0xE) |= 4;
+                *(u8 *)PS1_P(u8, sub->companion + 0xE) |= 4;
             }
-            sub->f4A = dir;
+            sub->direction = dir;
             sub->flags &= 0xFFEF;
         } else {
-            arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, &sub->f40, arg0->f56, 0x800)) & 0xFFF;
+            arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, &sub->target, arg0->f56, 0x800)) & 0xFFF;
         }
-        if (arg0->f44 < (s16)D_8013179C[arg0->f03]) {
+        if (arg0->f44 < (s16)D_8013179C[arg0->f03]) { /* Signed limit; removing the cast changes 1 listing line. */
             arg0->f44 = arg0->f44 + arg0->f4C;
         }
         func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
-        if (sub->f52 == 0) {
+        if (sub->cooldown == 0) {
             if (sub->flags & 0x10) {
                 sub->flags |= 0x21;
                 func_80116528(arg0);
@@ -975,46 +985,47 @@ void func_80114DB8(StgRec *arg0) {
 
 /* As func_80114DB8 for the row walk, but case 0 clears f308 with 0xFEFF without calling func_80036470, and without the final flags test or the flags & 0xFFEF step. */
 void func_80114FF4(StgRec *arg0) {
-    St05Sub308 *sub;
-    St05Row14 *row;
+    St05WalkSub *sub;
+    St05WalkRow *row;
     s32 dx;
     s32 dz;
     s16 sel; /* stays s16: widening it changes 14 listing lines */
     s8 dir; /* stays s8: widening it changes 11 lines and shrinks the function from 500 to 496 bytes */
     s32 turn;
 
-    sub = (St05Sub308 *)((u8 *)arg0 + 0x308); /* PS1-layout */
+    sub = (St05WalkSub *)((u8 *)arg0 + 0x308); /* PS1-layout */
     switch (arg0->f0B) {
     case 0:
         arg0->f0B = 1;
         turn = (s16)D_801317A4[arg0->f03] >> 1; /* read before the flag stores: the original loads the table entry first */
+        /* Signed table value; removing the cast changes 9 lines, 500 -> 496 B. */
         arg0->f310 = 0;
         arg0->f308 &= 0xFEFF;
         arg0->f4C = turn;
         /* fallthrough */
     case 1:
-        row = PS1_P(St05Row14, sub->f38);
-        dx = arg0->pos.x - (s16)row->f04;
-        dz = arg0->pos.z - (s16)row->f06;
+        row = PS1_P(St05WalkRow, sub->current);
+        dx = arg0->pos.x - row->x;
+        dz = arg0->pos.z - row->z;
         if (dx * dx + dz * dz <= 0x1FFFFF) {
             sel = func_80115E98(arg0);
-            sub->f49 = PS1_P(St05Row14, sub->f38)->f00;
-            sub->f3C = sub->f38;
-            sub->f38 = PS1_A(PS1_P(St05Row14, D_80131790[arg0->f03]) + PS1_P(St05Row14, sub->f38 + sel)->f0C); /* the row picked by the byte offset sel */
-            sub->f40.vx = PS1_P(St05Row14, sub->f38)->f04;
-            sub->f40.vy = 0;
-            sub->f40.vz = PS1_P(St05Row14, sub->f38)->f06;
+            sub->previous_id = PS1_P(St05WalkRow, sub->current)->id;
+            sub->previous = sub->current;
+            sub->current = PS1_A(PS1_P(St05WalkRow, D_80131790[arg0->f03]) + PS1_P(St05WalkRow, sub->current + sel)->links[0]); /* the row picked by the byte offset sel */
+            sub->target.vx = PS1_P(St05WalkRow, sub->current)->x;
+            sub->target.vy = 0;
+            sub->target.vz = PS1_P(St05WalkRow, sub->current)->z;
             dir = sel & 3;
-            if (sub->f4A != dir) {
+            if (sub->direction != dir) {
                 arg0->f09 = 3;
                 *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
-                *(u8 *)PS1_P(u8, sub->comp + 0xE) |= 4;
+                *(u8 *)PS1_P(u8, sub->companion + 0xE) |= 4;
             }
-            sub->f4A = dir;
+            sub->direction = dir;
         } else {
-            arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, &sub->f40, arg0->f56, 0x800)) & 0xFFF;
+            arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, &sub->target, arg0->f56, 0x800)) & 0xFFF;
         }
-        if (arg0->f44 < (s16)D_8013179C[arg0->f03]) {
+        if (arg0->f44 < (s16)D_8013179C[arg0->f03]) { /* Signed limit; removing the cast changes 1 listing line. */
             arg0->f44 = arg0->f44 + arg0->f4C;
         }
         func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
@@ -1022,52 +1033,53 @@ void func_80114FF4(StgRec *arg0) {
     }
 }
 
-/* As func_80114DB8 (the row walk on sub f38, f0B switch) but case 0 clears f308 with 0xFEFF (not 0xFEEF; func_80036470 is still called), and the final test is: sub f52 == 0, f308 & 0x10 and (u32)f80 <= 0x120000, then f308 |= 0x21 (no func_80116528 call). */
+/* As func_80114DB8 (the row walk on sub current, f0B switch) but case 0 clears f308 with 0xFEFF (not 0xFEEF; func_80036470 is still called), and the final test is: sub cooldown == 0, f308 & 0x10 and (u32)f80 <= 0x120000, then f308 |= 0x21 (no func_80116528 call). */
 void func_801151E8(StgRec *arg0) {
-    St05Sub308 *sub;
-    St05Row14 *row;
+    St05WalkSub *sub;
+    St05WalkRow *row;
     s32 dx;
     s32 dz;
-    s16 sel; /* stays s16: widening it changes the code (as in func_80114FF4) */
-    s8 dir; /* stays s8, as in func_80114FF4 */
+    s16 sel; /* NEEDED: s32 changes 14 listing lines. */
+    s8 dir; /* NEEDED: s32 changes 11 lines, 584 -> 580 B. */
 
-    sub = (St05Sub308 *)((u8 *)arg0 + 0x308); /* PS1-layout */
+    sub = (St05WalkSub *)((u8 *)arg0 + 0x308); /* PS1-layout */
     switch (arg0->f0B) {
     case 0:
         arg0->f0B = 1;
         arg0->f4C = (s16)D_801317A4[arg0->f03] >> 1; /* store order kept for the match: the original loads the table entry before it clears f310 */
+        /* Signed table value; removing the cast changes 9 lines, 584 -> 580 B. */
         arg0->f310 = 0;
         func_80036470((u8 *)arg0 + 0x32C); /* PS1-layout */
         arg0->f308 &= 0xFEFF;
         /* fallthrough */
     case 1:
-        row = PS1_P(St05Row14, sub->f38);
-        dx = arg0->pos.x - (s16)row->f04;
-        dz = arg0->pos.z - (s16)row->f06;
+        row = PS1_P(St05WalkRow, sub->current);
+        dx = arg0->pos.x - row->x;
+        dz = arg0->pos.z - row->z;
         if (dx * dx + dz * dz <= 0x1FFFFF) {
             sel = func_80115E98(arg0);
-            sub->f49 = PS1_P(St05Row14, sub->f38)->f00;
-            sub->f3C = sub->f38;
-            sub->f38 = PS1_A(PS1_P(St05Row14, D_80131790[arg0->f03]) + PS1_P(St05Row14, sub->f38 + sel)->f0C); /* the row picked by the byte offset sel */
-            sub->f40.vx = PS1_P(St05Row14, sub->f38)->f04;
-            sub->f40.vy = 0;
-            sub->f40.vz = PS1_P(St05Row14, sub->f38)->f06;
+            sub->previous_id = PS1_P(St05WalkRow, sub->current)->id;
+            sub->previous = sub->current;
+            sub->current = PS1_A(PS1_P(St05WalkRow, D_80131790[arg0->f03]) + PS1_P(St05WalkRow, sub->current + sel)->links[0]); /* the row picked by the byte offset sel */
+            sub->target.vx = PS1_P(St05WalkRow, sub->current)->x;
+            sub->target.vy = 0;
+            sub->target.vz = PS1_P(St05WalkRow, sub->current)->z;
             dir = sel & 3;
-            if (sub->f4A != dir) {
+            if (sub->direction != dir) {
                 arg0->f09 = 3;
                 *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
-                *(u8 *)PS1_P(u8, sub->comp + 0xE) |= 4;
+                *(u8 *)PS1_P(u8, sub->companion + 0xE) |= 4;
             }
-            sub->f4A = dir;
+            sub->direction = dir;
             sub->flags &= 0xFFEF;
         } else {
-            arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, &sub->f40, arg0->f56, 0x800)) & 0xFFF;
+            arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, &sub->target, arg0->f56, 0x800)) & 0xFFF;
         }
-        if (arg0->f44 < (s16)D_8013179C[arg0->f03]) {
+        if (arg0->f44 < (s16)D_8013179C[arg0->f03]) { /* Signed limit; removing the cast changes 1 listing line. */
             arg0->f44 = arg0->f44 + arg0->f4C;
         }
         func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
-        if (sub->f52 == 0) {
+        if (sub->cooldown == 0) {
             if ((sub->flags & 0x10) && (u32)arg0->f80 <= 0x120000) {
                 sub->flags |= 0x21;
             }
@@ -1076,9 +1088,200 @@ void func_801151E8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80115430);
+/* Steps a route-following actor: selects the next row near a waypoint, turns
+ * while approaching it, and retreats before a wrapping pause countdown. Updates
+ * route links/flags and calls the direction, movement and cleanup helpers. */
+#ifdef NON_MATCHING
+void func_80115430(StgRec *rec) {
+    St05WalkSub *route = (St05WalkSub *)((u8 *)rec + 0x308); /* PS1-layout */
+    St05WalkRow *row;
+    s32 dx, dz;
+    s16 direction; /* asm sign-extends both selector returns before comparing */
 
+    switch (rec->f0B) {
+    case 0:
+        /* Initialize the actor's movement state before its route flags. */
+        rec->f0B = 2;
+        rec->f4C = (s16)D_801317A4[rec->f03] >> 1;
+        route->flags |= 0x100;
+        if (route->flags & 0x40) {
+            row = PS1_P(St05WalkRow, route->previous);
+            if (row->links[(route->direction + 2) & 3] != -1) {
+                rec->f0B = 3;
+                route->blocked |= 0x8000 >> ((route->old_direction + 2) & 3);
+                goto retreat;
+            }
+        }
+        route->flags &= ~0x40;
+        /* fallthrough */
+    case 2:
+        row = PS1_P(St05WalkRow, route->current);
+        dx = rec->pos.x - row->x;
+        dz = rec->pos.z - row->z;
+        /* MULT/ADDU keep the low word, even for extreme s16 coordinates. */
+        if ((s32)((u32)dx * (u32)dx + (u32)dz * (u32)dz) <= 0x1FFFFF) {
+            direction = func_801160F8(rec);
+            if (direction != 4) {
+                rec->f0B = 3;
+                direction = route->direction;
+            } else {
+                direction = func_80115E98(rec);
+                if (route->direction != direction) {
+                    rec->f09 = 4;
+                    *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
+                    route->flags |= 0x40;
+                    PS1_P(u8, route->companion)[0xE] |= 4;
+                }
+            }
+            route->previous_id = PS1_P(St05WalkRow, route->current)->id;
+            route->previous = route->current;
+            route->current = D_80131790[rec->f03] + (s32)PS1_P(St05WalkRow, route->current)->links[direction] * 0x14;
+            route->target.vx = PS1_P(St05WalkRow, route->current)->x;
+            route->target.vy = 0;
+            route->target.vz = PS1_P(St05WalkRow, route->current)->z;
+            route->old_direction = route->direction;
+            route->direction = direction & 3;
+        } else {
+            s32 heading = rec->f56;
+            s32 turn = func_80031BEC((SVECTOR *)&rec->pos, &route->target, (heading + 0x800) & 0xFFF, 0x800);
+            rec->f56 = (rec->f56 + (u32)turn) & 0xFFF;
+        }
+        goto move;
+    case 3:
+retreat:
+        row = PS1_P(St05WalkRow, route->previous);
+        dx = rec->pos.x - row->x;
+        dz = rec->pos.z - row->z;
+        if ((s32)((u32)dx * (u32)dx + (u32)dz * (u32)dz) > 0x200000) {
+            rec->f0B = 4;
+            rec->fAC = 6;
+            rec->f44 = 0;
+            route->timer = 10;
+            goto wait;
+        }
+move:
+        if (rec->f44 < (s16)D_8013179C[rec->f03]) {
+            rec->f44 = (u16)rec->f44 + (u16)rec->f4C;
+        }
+        func_8002FEA4((u8 *)rec, -rec->f44, 0, 0);
+        break;
+    case 4:
+wait:
+        route->timer = (u16)route->timer - 1;
+        if (route->timer < 0) {
+            rec->f09 = 5;
+            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
+            route->flags &= ~0x20;
+            if (!(route->flags & 0x40)) {
+                route->blocked |= 0x8000 >> ((route->direction + 2) & 3);
+            }
+            func_80116528(rec);
+            route->cooldown = 0x78;
+            route->flags &= ~0x40;
+        }
+        break;
+    }
+}
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80115430);
+#endif
+
+/* Identical route step at another handler-table entry: selects/turns/moves,
+ * retreats, then expires the pause through the same route flags and helpers. */
+#ifdef NON_MATCHING
+void func_801157E4(StgRec *rec) {
+    St05WalkSub *route = (St05WalkSub *)((u8 *)rec + 0x308); /* PS1-layout */
+    St05WalkRow *row;
+    s32 dx, dz;
+    s16 direction; /* asm sign-extends both selector returns before comparing */
+
+    switch (rec->f0B) {
+    case 0:
+        /* Initialize the actor's movement state before its route flags. */
+        rec->f0B = 2;
+        rec->f4C = (s16)D_801317A4[rec->f03] >> 1;
+        route->flags |= 0x100;
+        if (route->flags & 0x40) {
+            row = PS1_P(St05WalkRow, route->previous);
+            if (row->links[(route->direction + 2) & 3] != -1) {
+                rec->f0B = 3;
+                route->blocked |= 0x8000 >> ((route->old_direction + 2) & 3);
+                goto retreat;
+            }
+        }
+        route->flags &= ~0x40;
+        /* fallthrough */
+    case 2:
+        row = PS1_P(St05WalkRow, route->current);
+        dx = rec->pos.x - row->x;
+        dz = rec->pos.z - row->z;
+        /* MULT/ADDU keep the low word, even for extreme s16 coordinates. */
+        if ((s32)((u32)dx * (u32)dx + (u32)dz * (u32)dz) <= 0x1FFFFF) {
+            direction = func_801160F8(rec);
+            if (direction != 4) {
+                rec->f0B = 3;
+                direction = route->direction;
+            } else {
+                direction = func_80115E98(rec);
+                if (route->direction != direction) {
+                    rec->f09 = 4;
+                    *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
+                    route->flags |= 0x40;
+                    PS1_P(u8, route->companion)[0xE] |= 4;
+                }
+            }
+            route->previous_id = PS1_P(St05WalkRow, route->current)->id;
+            route->previous = route->current;
+            route->current = D_80131790[rec->f03] + (s32)PS1_P(St05WalkRow, route->current)->links[direction] * 0x14;
+            route->target.vx = PS1_P(St05WalkRow, route->current)->x;
+            route->target.vy = 0;
+            route->target.vz = PS1_P(St05WalkRow, route->current)->z;
+            route->old_direction = route->direction;
+            route->direction = direction & 3;
+        } else {
+            s32 heading = rec->f56;
+            s32 turn = func_80031BEC((SVECTOR *)&rec->pos, &route->target, (heading + 0x800) & 0xFFF, 0x800);
+            rec->f56 = (rec->f56 + (u32)turn) & 0xFFF;
+        }
+        goto move;
+    case 3:
+retreat:
+        row = PS1_P(St05WalkRow, route->previous);
+        dx = rec->pos.x - row->x;
+        dz = rec->pos.z - row->z;
+        if ((s32)((u32)dx * (u32)dx + (u32)dz * (u32)dz) > 0x200000) {
+            rec->f0B = 4;
+            rec->fAC = 6;
+            rec->f44 = 0;
+            route->timer = 10;
+            goto wait;
+        }
+move:
+        if (rec->f44 < (s16)D_8013179C[rec->f03]) {
+            rec->f44 = (u16)rec->f44 + (u16)rec->f4C;
+        }
+        func_8002FEA4((u8 *)rec, -rec->f44, 0, 0);
+        break;
+    case 4:
+wait:
+        route->timer = (u16)route->timer - 1;
+        if (route->timer < 0) {
+            rec->f09 = 5;
+            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
+            route->flags &= ~0x20;
+            if (!(route->flags & 0x40)) {
+                route->blocked |= 0x8000 >> ((route->direction + 2) & 3);
+            }
+            func_80116528(rec);
+            route->cooldown = 0x78;
+            route->flags &= ~0x40;
+        }
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_801157E4);
+#endif
 
 /* sub = the halfwords at +0x308 (flags at +0, counter at +0x30C). State 0: state = 1, fAC = 6, f44 = 0, f30C = 0xA, f310 = 0, byte 0xE of the record at f33C |= 5, f308 &= 0xFEFF; runs on into state 1. State 1: the counter at +0x30C counts down;
  * below 0: state = 2 and the counter = 0x78 and on into state 2 at once. State 2: counts down again; below 0: state = 3 and on into state 3 at once. State 3: when (u32)f80 > 0x120000: f308 |= 1 and byte 0xE of the record at f33C &= 0xFA. */
@@ -1554,48 +1757,47 @@ void func_801169F0(ObjHdr *hdr) {
 extern s32 D_80137F58[4];
 extern u32 D_80131814[];
 
-/* The init of a stage object (the same shape as func_8010FE4C, with a position): marks the record live (bit 1 of the first byte), looks its entry up with func_8002F9C4 (the address of byte
- * +3 as the key, or 0 when that byte is 0), stores the words 0x158 and 0x15C and the halfword 0x15E, clears the sub-record at +0x348, copies the fixed-point position (+0x1C..+0x2B) to the
- * scratch position D_80137F58 and the 16-bit position (+0x14) into the sub-record at +0xC, rounds them with func_8002FFC4 (angle: the halfword at +0x56, offsets 0x100, 0, 0), clears the
- * work words, moves the record to step 1 (+8 = 1, +9 = 0), starts animation 0 (func_800322A8) and runs one frame of it (func_80116B70). Name: unknown (which object it drives was not seen on screen).
- * codegen: the lookup is an if/else of two calls (one call with `?:`: 32 differing lines, 324 -> 296 B); the record is addressed through `obj` only (a `u8 *` copy of it: 13 lines, 332 B); the two positions
- * are struct copies (word by word: 17 lines, 336 B; halfword by halfword: 12 lines, 336 B); `sub` is a local (folded into each use: 29
- * lines, 304 B). */
+/* Register this actor, initialize its support flags and positions, then start
+ * its animation and run the first frame. Proposed name:
+ * Stg_init_support_choice_actor; the concrete object is still unknown. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80116A2C(StgRec *obj) {
-    u8 *sub = (u8 *)obj + 0x348; /* PS1-layout: the sub-record (flag halfword, word, a position at +0xC) */
+/* FUNCTIONAL: raw support view and overlapping field stores remain. A genuine
+ * typed tail is 6 lines / score 225 / 324 B versus 5 lines / 324 B and fails
+ * nine overlapping-placement checks without the memory-order barrier. The
+ * existing independent fixture passes 15,700 checks. */
+void func_80116A2C(StgRec *rec) {
+    u8 *support = (u8 *)rec + 0x348; /* PS1-layout: the support-record (flag halfword, word, a position at +0xC) */
 
-    obj->f00 |= 2;
-    if (obj->f03 != 0) {
-        func_8002F9C4((u8 *)obj, &obj->f03);
+    rec->f00 |= 2;
+    if (rec->f03 != 0) {
+        func_8002F9C4((u8 *)rec, &rec->f03);
     } else {
-        func_8002F9C4((u8 *)obj, 0);
+        func_8002F9C4((u8 *)rec, 0);
     }
-    obj->f158 = 0x021A021A;
-    *(u32 *)((u8 *)obj + 0x15C) = 0x21A; /* PS1-layout: the word over f15C/f15E, formed from the record */
-    obj->f15E = 0x4210;
-    *(u16 *)sub = 0;
-    *(u32 *)(sub + 4) = 0;
-    *(StgPos32 *)D_80137F58 = *(StgPos32 *)&obj->f1C; /* PS1-layout: the fixed-point position */
+    rec->f158 = 0x021A021A;
+    *(u32 *)((u8 *)rec + 0x15C) = 0x21A; /* PS1-layout: the word over f15C/f15E, formed from the record */
+    rec->f15E = 0x4210;
+    *(u16 *)support = 0;
+    *(u32 *)(support + 4) /* PS1-layout */ = 0;
+    *(StgPos32 *)D_80137F58 = *(StgPos32 *)&rec->f1C; /* PS1-layout: the fixed-point position */
     PS1_ORDER(); /* the original reads pos after those stores (they reach it when the record sits just below D_80137F58) */
-    *(StgPos *)(sub + 0xC) = obj->pos; /* PS1-layout */
-    func_8002FFC4((s16 *)(sub + 0xC) /* PS1-layout */, D_80137F58, obj->f56, 0x100, 0, 0);
-    *(u16 *)(sub + 0xA) = 0;
-    obj->f6E = 0x80;
-    obj->fB0 = 0x80;
-    obj->fB2 = 0x80;
-    obj->f78 = PS1_A(D_80131814);
-    obj->f54 = 0;
-    obj->f58 = 0;
-    *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout: the words over f44/f46 and f48/f4A, formed from the record */
-    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
-    obj->f10 = 0;
-    obj->f08 = 1;
-    obj->f09 = 0;
-    *(u16 *)((u8 *)obj + 0x0A) = 0; /* PS1-layout: the halfword over state and f0B, formed from the record */
-    func_800322A8((u8 *)obj, 0, 0);
-    func_80116B70(obj);
+    *(StgPos *)(support + 0xC) = rec->pos; /* PS1-layout */
+    func_8002FFC4((s16 *)(support + 0xC) /* PS1-layout */, D_80137F58, rec->f56, 0x100, 0, 0);
+    *(u16 *)(support + 0xA) /* PS1-layout */ = 0;
+    rec->f6E = 0x80;
+    rec->fB0 = 0x80;
+    rec->fB2 = 0x80;
+    rec->f78 = PS1_A(D_80131814);
+    rec->f54 = 0;
+    rec->f58 = 0;
+    *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout: the words over f44/f46 and f48/f4A, formed from the record */
+    *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
+    rec->f10 = 0;
+    rec->f08 = 1;
+    rec->f09 = 0;
+    *(u16 *)((u8 *)rec + 0x0A) = 0; /* PS1-layout: the halfword over state and f0B, formed from the record */
+    func_800322A8((u8 *)rec, 0, 0);
+    func_80116B70(rec);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80116A2C);

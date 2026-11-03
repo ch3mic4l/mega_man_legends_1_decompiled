@@ -358,7 +358,7 @@ void func_80109648(StgRec *arg0);
 void func_8010979C(StgRec *arg0);
 void func_80109814(StgRec *arg0);
 void func_80109F28(StgRec *r);
-void func_8010A048(StgMove *arg0);
+void func_8010A048(StgRec *arg0);
 void func_8010A0B4(StgRec *arg0);
 void func_8010A15C(StgFx *arg0);
 void func_8010A4B4(StgRec *arg0);
@@ -415,7 +415,7 @@ extern u8 D_8010D5C8[];
 extern u8 D_8010D5E8[];
 void func_80036478(u8 *, u8, u32);
 extern u8 D_8010CE94[]; /* data whose address goes to +0x78 */
-void func_80101E90(StgRec *obj);
+void func_80101E90(u8 *obj);
 extern s32 D_801129B0[4];
 
 #endif

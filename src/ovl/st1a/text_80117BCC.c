@@ -663,7 +663,9 @@ void func_80118638(StgRec *arg0, void *p1, void *p2) {
     }
 }
 
-void func_801190BC(StgRec *arg0, void *arg1, void *arg2) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_801190BC(StgRec *unused, void *unused1, void *unused2) {}
 
 /* Sets fE = 0, fC = 0, fD = -1 and f04 = D_80132D38[arg2] on the init record arg1. */
 void func_801190C4(void *arg0, StgInitA *arg1, s32 arg2) {
@@ -696,40 +698,43 @@ typedef struct {
 } StgTextCur2;
 PS1_LAYOUT(StgTextCur2, 0x14);
 /* The same function as st1a's func_80111C40 (identical asm: tools/families.py), with this copy's own sound constants 0xE000D and 0x10000F. */
-void func_80119114(StgRec *arg0, void *cursors) {
-    StgTextCur2 *arg1 = (StgTextCur2 *)cursors;
-    s8 idx = arg1->idx1; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
-    s32 c = PS1_P(s8, arg1->str1)[idx + 1];
-    s8 idx2; /* a second pair of locals: reusing idx and c for the second cursor changes the scheduling; matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
-    s32 c2;
+/* Steps two byte-sequence cursors supplied by the caller and updates
+ * their current and previous bytes. A changed byte calls the sound helpers
+ * with constants 0xE000D or 0x10000F; the sequences are unidentified. */
+void func_80119114(StgRec *rec, void *cursors) {
+    StgTextCur2 *sequence_pair = (StgTextCur2 *)cursors;
+    s8 first_cursor = sequence_pair->idx1; /* matching: the index locals stay signed bytes (an s32 first_cursor changes twelve listing lines and frame offsets; an s32 second_cursor changes eighteen lines and shrinks the function from 328 to 320 bytes) */
+    s32 first_next_byte = PS1_P(s8, sequence_pair->str1)[first_cursor + 1];
+    s8 second_cursor; /* a second pair of locals: reusing first_cursor and first_next_byte for the second cursor changes the scheduling; matching: the index locals stay signed bytes (an s32 first_cursor changes twelve listing lines and frame offsets; an s32 second_cursor changes eighteen lines and shrinks the function from 328 to 320 bytes) */
+    s32 second_next_byte;
 
-    if (c != 0x7E) {
-        if (c == 0x7F) {
-            arg1->idx1 = 0;
+    if (first_next_byte != 0x7E) {
+        if (first_next_byte == 0x7F) {
+            sequence_pair->idx1 = 0;
         } else {
-            arg1->idx1 = idx + 1;
+            sequence_pair->idx1 = first_cursor + 1;
         }
     }
-    arg1->cur1 = PS1_P(u8, arg1->str1)[arg1->idx1];
-    if ((s8)arg1->cur1 != arg1->prev1) {
-        func_8002D320(arg0->f88, 0xE000D, func_8002D404((s8)arg1->cur1, 0x3E, 0x3A, 4));
+    sequence_pair->cur1 = PS1_P(u8, sequence_pair->str1)[sequence_pair->idx1];
+    if ((s8)sequence_pair->cur1 != sequence_pair->prev1) {
+        func_8002D320(rec->f88, 0xE000D, func_8002D404((s8)sequence_pair->cur1, 0x3E, 0x3A, 4));
     }
-    arg1->prev1 = arg1->cur1;
-    idx2 = arg1->idx2;
-    /* `arg1->str2` is read 2 times: cached in a local it gives 7 differing lines (328 -> 324 B) (formlint) */
-    c2 = PS1_P(s8, arg1->str2)[idx2 + 1];
-    if (c2 != 0x7E) {
-        if (c2 == 0x7F) {
-            arg1->idx2 = 0;
+    sequence_pair->prev1 = sequence_pair->cur1;
+    second_cursor = sequence_pair->idx2;
+    /* `sequence_pair->str2` is read 2 times: cached in a local it gives 7 differing lines (328 -> 324 B) (formlint) */
+    second_next_byte = PS1_P(s8, sequence_pair->str2)[second_cursor + 1];
+    if (second_next_byte != 0x7E) {
+        if (second_next_byte == 0x7F) {
+            sequence_pair->idx2 = 0;
         } else {
-            arg1->idx2 = idx2 + 1;
+            sequence_pair->idx2 = second_cursor + 1;
         }
     }
-    arg1->cur2 = PS1_P(u8, arg1->str2)[arg1->idx2];
-    if ((s8)arg1->cur2 != arg1->prev2) {
-        func_8002D320(arg0->f88, 0x10000F, func_8002D404((s8)arg1->cur2, 0x3E, 0x3A, 4));
+    sequence_pair->cur2 = PS1_P(u8, sequence_pair->str2)[sequence_pair->idx2];
+    if ((s8)sequence_pair->cur2 != sequence_pair->prev2) {
+        func_8002D320(rec->f88, 0x10000F, func_8002D404((s8)sequence_pair->cur2, 0x3E, 0x3A, 4));
     }
-    arg1->prev2 = arg1->cur2;
+    sequence_pair->prev2 = sequence_pair->cur2;
 }
 
 extern u32 D_80132DA0[];
@@ -820,30 +825,32 @@ PS1_LAYOUT(StgFoeEff, 0xE);
 
 void func_80119714(StgRec *arg0);
 
+/* Sets the colour halfword (the pad of the 16 vectors from 0x180) of a foe record to c. */
+static inline void Foe_set_tint(StgRec *rec, u16 c) {
+    s32 i;
+
+    for (i = 15; i >= 0; i--) {
+        *(s16 *)((u8 *)rec + 0x186 + i * 8) = c; /* PS1-layout: the pad halfword of the 16 vectors from 0x180 (the loop runs past f180[10]) */
+    }
+}
+
 /* Initialises a foe record: sets bit 1 of f00, calls func_8002F9C4, sets the pad halfwords of the 16 vectors from 0x180 to 0x4210 and
  * clears fields of the record and of the block at +0x440 (f00 = 0x26, f7A = -1). Four times it calls func_80031518 and stores the result in
  * f58/f5C/f60/f64 of the block; when it is non-null it sets *e = 1, f02 = 0x34, fC = the record's f01, fD = 5/0xA/6/0xB and bit 5 of f06.
  * It sets f6E/fB0/fB2 to byte 8 of the entry D_8009884C[f02] shifted left 7, fills D_80139738 with f6E/10 times 9, 6, 4 and 1 followed by
  * -1 and stores its address in the block's f74, sets f08 = 1 and f09 = 0, and calls func_800322A8(rec, 0, 0), Hud_row_take(rec, 0, 0, 0x81,
  * 0x805058) and func_80119714. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit ae389b996 is the equivalence proof (no functest). */
 void func_80119320(StgRec *rec) {
     StgFoeInit *s = (StgFoeInit *)((u8 *)rec + 0x440); /* PS1-layout */
     u8 *e;
-    s32 br;
     s32 hp;
-    s32 i;
 
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;
     *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: word over f15C and f15E; the halfword store of f15E below overlaps it, as the original has it; matching: this halfword store stays although the word store already clears those bits (removing it changes ten listing lines and shrinks the function by 4 bytes) */
     rec->f15E = 0;
-    br = 0x4210; /* matching form: a local for the stored brightness; matching: the local itself stays (a literal in the loop reverses the brightness/counter constant-load order) */
-    for (i = 15; i >= 0; i--) {
-        *(s16 *)((u8 *)rec + 0x186 + i * 8) = br; /* PS1-layout: the pad halfword of the 16 vectors from 0x180 (the loop runs past f180[10]) */
-    }
+    Foe_set_tint(rec, 0x4210);
     rec->f54 = 0;
     rec->f58 = 0;
     *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout: word over f64 and f66 */
@@ -932,9 +939,6 @@ void func_80119320(StgRec *rec) {
     Hud_row_take((u8 *)rec, 0, 0, 0x81, 0x805058);
     func_80119714(rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80119320);
-#endif
 
 /* Per-tick update of a foe record: copies fAC to fAD and pos/fix/rot to pos2/fix2/rot2, sets the pad halfwords of the 16 vectors from 0x180
  * to 0x4210, stores rand() in f02 of the block at +0x440, calls func_8005D4C0, calls func_8011C260 when bit 2 of the block's f00 is set and
@@ -946,23 +950,16 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80119320);
  * pos.x/y/z since pos2, calls func_8002C8CC when bit 1 of f00 is set and the first pad halfword is 0x4210, and, when bit 0 of f00 and bit 1
  * of the block's f00 are set, rotates a vector (0, +-0x200, 0) by the matrix at +0x240 and calls func_800341BC with the first pad vector
  * plus the result. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit a62e26494 is the equivalence proof (no functest). */
 void func_80119714(StgRec *rec) {
     StgFoeSub *s = (StgFoeSub *)((u8 *)rec + 0x440); /* PS1-layout */
-    u16 br;
-    s32 i;
-    s32 v;
-    u8 a1;
+    s32 entry;
+    u8 anim; /* matching: u8, the type of fAC (u32 or s32 changes 2 lines) */
 
-    br = 0x4210; /* matching form: a local for the stored brightness makes cc1 load it before the loop counter */
     rec->fAD = rec->fAC;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    for (i = 15; i >= 0; i--) {
-        *(s16 *)((u8 *)rec + 0x186 + i * 8) = br; /* PS1-layout: the pad halfword of the 16 vectors from 0x180 (the loop runs past f180[10]) */
-    }
+    Foe_set_tint(rec, 0x4210);
     s->f02 = rand();
     func_8005D4C0();
     rec->f0E &= 0xF8;
@@ -971,9 +968,9 @@ void func_80119714(StgRec *rec) {
         func_8011C260(rec);
     }
     PS1_FN(StgFn, D_80132DAC[rec->f09])(rec);
-    v = D_80132DE4[s->f53];
-    rec->f78 = v;
-    if (v != 0) {
+    entry = D_80132DE4[s->f53];
+    rec->f78 = entry;
+    if (entry != 0) {
         s->fC = func_8004B414((u8 *)rec);
     } else {
         s->fC = 0;
@@ -981,6 +978,7 @@ void func_80119714(StgRec *rec) {
     if (s->f00 & 1) {
         switch (rec->f09) {
         case 5:
+            /* rec->f6E read again in each test: cached in a local, 40 differing lines (996 -> 1004 B) */
             if (rec->f6E > 0 && --s->f70 != 0) {
                 break;
             }
@@ -1015,9 +1013,9 @@ void func_80119714(StgRec *rec) {
         s->f7A = -1;
     }
     if (s->f00 & 0x20) {
-        a1 = rec->fAC;
-        if (rec->fAD != a1) {
-            func_800322A8((u8 *)rec, a1, 0);
+        anim = rec->fAC;
+        if (rec->fAD != anim) {
+            func_800322A8((u8 *)rec, anim, 0);
         } else {
             func_80032488(rec);
         }
@@ -1047,9 +1045,6 @@ void func_80119714(StgRec *rec) {
                       (u8 *)s + 0x18 /* PS1-layout: the object's record */, D_80132DF0[s->f52] | s->f08, 0, 0);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80119714);
-#endif
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80119AF8(StgRec *rec) {
@@ -1992,7 +1987,6 @@ typedef struct {
 } StgHalFx;
 PS1_LAYOUT(StgHalFx, 0x34);
 
-#ifdef NON_MATCHING
 /* Initializes the actor's halo effect and steps its vertical motion.
  * Reads the ground height and indexed sine offset before moving the actor.
  * At the last angle, marks optional children, releases all four effects,
@@ -2000,7 +1994,8 @@ PS1_LAYOUT(StgHalFx, 0x34);
 void func_8011BA74(StgRec *record) {
     StgHalSub *actor = (StgHalSub *)((u8 *)record + 0x440); /* PS1-layout */
     StgHalFx *effect;
-    s16 height;
+    s16 height; /* s16 (asm): the sum is built by addu/subu at 0x8011BB84/88, stored with sh 0x4E at 0x8011BB8C, then narrowed by the pair
+                 * sll 16 (0x8011BB94) / sra 16 (0x8011BBA8) before the addu into func_8002FEA4's a2 (0x8011BBB4); as s32: 14 lines, 516 B */
     s32 ground;
 
     switch (record->state) {
@@ -2035,7 +2030,7 @@ void func_8011BA74(StgRec *record) {
         ground = func_80048E6C((u8 *)record);
         height = (u32)actor->f50 + (u32)ground - (u32)(s32)((StgMove *)record)->pos.y;
         record->f4E = height;
-        func_8002FEA4((u8 *)record, 0, (*PS1_P(s16, PS1_A(D_800BBCF8) + actor->f04 * 2) >> 8) + height, 0);
+        func_8002FEA4((u8 *)record, 0, (D_800BBCF8[actor->f04] * 0x100 >> 16) + height, 0); /* the sine entry scaled by 0x100 / 0x10000, as in func_80119B18 */
         if (actor->f04 == 0x3F) {
             if (actor->f00 & 0x80) {
                 PS1_P(u8, actor->f68)[0xE] = 1;
@@ -2054,28 +2049,22 @@ void func_8011BA74(StgRec *record) {
         actor->f04 = (actor->f04 + 1) & 0x3F;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BA74);
-#endif
 
-/* Takes a record from func_80031498 and, when it is non-null, sets f02 = 0x13, f04 = 2, f20 and f24 to constants, f00 = 1, f0F = 1,
- * f03/f1C/f56 = 0 and bit 5 of f06, and calls func_80030150 on its fix and pos. Returns 0, or 1 if there was no record. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with the constant 1 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* Spawns one object with f02 = 0x13 from the func_80031498 pool: f00 = f0F = 1, f04 = 2, the constant words f20/f24, the other
+ * fields 0 and bit 5 of f06, then rounds its fixed-point position to pos (func_80030150). Returns 0, or 1 when the pool had no
+ * free slot. What the object is, is not known. */
 s32 func_8011BC80(void) {
     StgRec *obj;
-    s32 one;
 
     obj = (StgRec *)func_80031498();
-    one = 1;
     if (obj != NULL) {
+        obj->f00 = 1;
         obj->f02 = 0x13;
-        obj->f04 = 2;
-        obj->f20 = 0xFF3F0000;
-        obj->f00 = one;
         obj->f03 = 0;
-        obj->f0F = one;
+        obj->f04 = 2;
+        obj->f0F = 1;
         obj->f1C = 0;
+        obj->f20 = 0xFF3F0000;
         obj->f24 = 0x08FC0000;
         obj->f56 = 0;
         func_80030150((s32 *)&((StgMove *)obj)->fix, (s16 *)&((StgMove *)obj)->pos);
@@ -2084,9 +2073,6 @@ s32 func_8011BC80(void) {
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BC80);
-#endif
 
 /* The effect slot func_80031518 hands out, as this function fills it (PS1-layout: offsets in the comments). */
 typedef struct {
@@ -2202,11 +2188,11 @@ s32 func_8011C080(StgRec *rec) {
     St1aChoice *choice = (St1aChoice *)((u8 *)rec + 0x440); /* PS1-layout */
     u8 *weights;
     /* NEEDED: asm sign-extends loop indices and sums with sll/sra 16.
-     * s16: 480/480 bytes, 35 lines (score 300); s32 indices: 420/480, 85 (4800). */
+     * Shared s16 index: 480/480 bytes, 37 lines (score 450);
+     * s32 index: 424/480 bytes, 84 lines (score 4210). */
     s16 weightSum;
     s16 prefixWeight;
     s16 weightIndex;
-    s16 stateIndex;
 
     if (!(choice->flags & 0x40)) {
         choice->flags |= 0x40;
@@ -2228,13 +2214,13 @@ s32 func_8011C080(StgRec *rec) {
         }
     }
     prefixWeight = 0;
-    for (stateIndex = 0; stateIndex < 5; stateIndex++) {
-        prefixWeight += weights[stateIndex];
+    for (weightIndex = 0; weightIndex < 5; weightIndex++) {
+        prefixWeight += weights[weightIndex];
         if ((s32)choice->random % weightSum < prefixWeight) { /* PS1-layout: random halfword */
             break;
         }
     }
-    rec->f09 = D_80132EDC[stateIndex];
+    rec->f09 = D_80132EDC[weightIndex];
     *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: clear both state bytes */
     if (rec->f09 == 5) {
         choice->movement = 1; /* PS1-layout: movement flag */

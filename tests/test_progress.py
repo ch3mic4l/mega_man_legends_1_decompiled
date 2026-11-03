@@ -27,8 +27,8 @@ def write(tmp_path, name, text):
 
 HACK = "-DMASPSX_INCLUDE_ASM_HACK"
 FLAGS = ["-undef", "-nostdinc", f"-I{ROOT / 'include'}", "-DVERSION_US"]
-needs_cpp = pytest.mark.skipif(shutil.which(f"{progress.configure.TOOLS}cpp") is None,
-                               reason="needs mipsel-linux-gnu-cpp")
+needs_cpp = pytest.mark.skipif(shutil.which(progress.configure.CPP) is None,
+                               reason="needs the build cpp (configure.CPP)")
 pytestmark = needs_cpp
 
 
