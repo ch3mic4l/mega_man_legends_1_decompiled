@@ -905,7 +905,7 @@ void func_80101C1C(StgRec *arg0) {
             pl->savedFix.y = 0xFFFF0000;
             pl->savedFix.z = 0x01300000;
             pl->fBD |= 0x10;
-            func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos);
+            func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
             pl->savedRot.x = 0;
             pl->savedRot.y = 0;
             pl->savedRot.z = 0;
