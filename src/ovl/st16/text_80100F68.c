@@ -356,7 +356,7 @@ extern u32 D_80103BB8[];
 void func_80101790(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     PS1_FN(U8Fn, D_80103BB8[r->f08])((u8 *)r);
-    func_80030150((s32 *)((u8 *)r + 0x1C) /* PS1-layout */, (s16 *)((u8 *)r + 0x14) /* PS1-layout */);
+    func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
     func_80032538(r);
     func_800334C4((u8 *)r);
 }
@@ -705,7 +705,7 @@ extern u32 D_80103C64[];
 void func_8010225C(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     PS1_FN(U8Fn, D_80103C64[r->f08])((u8 *)r);
-    func_80030150((s32 *)((u8 *)r + 0x1C) /* PS1-layout */, (s16 *)((u8 *)r + 0x14) /* PS1-layout */);
+    func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
     func_80032538(r);
     func_800334C4((u8 *)r);
 }
