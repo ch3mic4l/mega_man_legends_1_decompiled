@@ -285,7 +285,7 @@ void func_80103F5C(StgRec *arg0) {
         }
         func_80032488(arg0);
     }
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
 }
 
 /* When state == 0: func_800322A8(arg0, 2, 0), state++. Otherwise func_80032488(arg0); when the byte at the address in f98 is 0x47: f09 = 0 and state = 0.
@@ -301,12 +301,12 @@ void func_80103FEC(StgRec *arg0) {
             arg0->state = 0;
         }
     }
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
 }
 
 /* func_80030150(arg0 + 0x1C, arg0 + 0x14) first. When state == 0: func_800322A8(arg0, 3, 0), f0C = 0, state++ and return. Otherwise func_80032488(arg0). */
 void func_80104070(StgRec *arg0) {
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)((u8 *)arg0 + 0x14)); /* PS1-layout: three words from +0x1C, three halfwords at +0x14 */
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from +0x1C, three halfwords at +0x14 */
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 3, 0);
         arg0->f0C = 0;
