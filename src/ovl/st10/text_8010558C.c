@@ -1002,14 +1002,14 @@ void func_80106CD0(StgRec *r) {
                 shot->pos.x = r->f180[1].vx;
                 shot->pos.y = r->f180[1].vy - 0x41;
                 shot->pos.z = r->f180[1].vz;
-                shot->f1C = shot->pos.x << 16;
-                shot->f20 = shot->pos.y << 16;
-                shot->f24 = shot->pos.z << 16;
-                func_8002FFC4((s16 *)&shot->pos, (s32 *)&shot->f1C, (r->f56 + sub->turn) & 0xFFF, 0xC00, 0, 0); /* NEEDED: shot->pos is reread below; cached in a local it is 39 differing lines (formlint) */
+                shot->f1C = (u32)(s32)shot->pos.x << 16;
+                shot->f20 = (u32)(s32)shot->pos.y << 16;
+                shot->f24 = (u32)(s32)shot->pos.z << 16;
+                func_8002FFC4((s16 *)&shot->pos, (s32 *)&((StgMove *)shot)->fix, (r->f56 + sub->turn) & 0xFFF, 0xC00, 0, 0); /* NEEDED: shot->pos is reread below; cached in a local it is 39 differing lines (formlint) */
                 pl->fC4 = shot->pos;
-                ((s32 *)((u8 *)r + 0x318))[0] = pl->fC4.x << 16; /* PS1-layout: three fixed-point words */
-                ((s32 *)((u8 *)r + 0x318))[1] = pl->fC4.y << 16; /* PS1-layout */
-                ((s32 *)((u8 *)r + 0x318))[2] = pl->fC4.z << 16; /* PS1-layout */
+                ((s32 *)((u8 *)r + 0x318))[0] = (u32)(s32)pl->fC4.x << 16; /* PS1-layout: three fixed-point words */
+                ((s32 *)((u8 *)r + 0x318))[1] = (u32)(s32)pl->fC4.y << 16; /* PS1-layout */
+                ((s32 *)((u8 *)r + 0x318))[2] = (u32)(s32)pl->fC4.z << 16; /* PS1-layout */
                 func_8002FFC4((s16 *)&pl->fC4, (s32 *)((u8 *)r + 0x318) /* PS1-layout */, (r->f56 + sub->turn) & 0xFFF, 0x2000, 0, 0);
                 pl->fC4.y += 0x50;
                 func_80030EE8((u8 *)shot, &pl->fC4, 0x30);
@@ -1026,7 +1026,7 @@ void func_80106CD0(StgRec *r) {
             }
         } else {
             sub->cooldown--;
-            if (!(func_80030628((u8 *)r, (u8 *)pl, (SVECTOR *)((u8 *)r + 0x310), (VECTOR *)((u8 *)r + 0x318), r->f56 + sub->turn) & 2)) { /* PS1-layout */
+            if (!(func_80030628((u8 *)r, (u8 *)pl, (SVECTOR *)((u8 *)r + 0x310) /* PS1-layout */, (VECTOR *)((u8 *)r + 0x318) /* PS1-layout */, r->f56 + sub->turn) & 2)) {
                 r->fAC = 0;
                 func_80032304((u8 *)r, 0, 0);
                 sub->cooldown = 0x1E;
@@ -1036,7 +1036,7 @@ void func_80106CD0(StgRec *r) {
             }
         }
     } else if (r->fA7 == -1) {
-        if ((func_80030628((u8 *)r, (u8 *)pl, (SVECTOR *)((u8 *)r + 0x310), (VECTOR *)((u8 *)r + 0x318), r->f56 + sub->turn) & 2) && sub->timer == 0) { /* PS1-layout */
+        if ((func_80030628((u8 *)r, (u8 *)pl, (SVECTOR *)((u8 *)r + 0x310) /* PS1-layout */, (VECTOR *)((u8 *)r + 0x318) /* PS1-layout */, r->f56 + sub->turn) & 2) && sub->timer == 0) {
             r->fAC = 1;
             r->fAD = 0;
             sub->flags |= 4;
