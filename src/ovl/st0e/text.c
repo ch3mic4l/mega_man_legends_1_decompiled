@@ -285,7 +285,7 @@ void func_801007A8(StgRec *ctl) {
  * case 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x528); func_8001E3F0(0xD); func_8001D974(); func_8001D854(0x20); f00 = 0; func_80017C30(2).
  * Then, whether or not D_80098A72 was 0, when state is non-zero: func_8001EC0C(); func_8001F070(). */
 void func_80100870(StgRec *rec) {
-    u8 temp_v1;
+    s32 temp_v1;
 
     if (D_80098A72 == 0) {
         temp_v1 = rec->f05;
@@ -301,7 +301,7 @@ void func_80100870(StgRec *rec) {
             func_80042314(D_800B51B0);
             ((PL_WORK *)D_800B51B0)->f00 |= 3;
 advance_state:
-            rec->f05 = (u8)(rec->f05 + 1);
+            rec->f05++;
             break;
         case 2:
             func_8002EE90(0x56, 0xA);
@@ -329,6 +329,7 @@ void func_801009AC(StgRec *rec) {
 
     switch (rec->f10) {
     case 0x5:
+        /* matching form: `rec->f24` read 4 times (cached in a local: 20 differing lines, 268 -> 264 B) */
         obj = PS1_P(StgRec, rec->f24);
         obj->f09 = 1;
         obj->state = 0;
@@ -376,6 +377,7 @@ void func_80100AC0(StgRec *rec) {
 void func_80100AE8(StgRec *rec) {
     StgRec *obj;
 
+    /* matching form: `rec->f10` read twice (cached in a local: 6 differing lines, same size); `rec->f24` read twice (cached in a local: 8 differing lines, 80 -> 68 B) */
     if (rec->f10 == 0) {
         obj = PS1_P(StgRec, rec->f24);
         obj->f09 = 5;
@@ -534,7 +536,7 @@ void func_80100F50(StgRec *r) {
         *(s8 *)((u8 *)r + 0x143) = -1; /* PS1-layout */
         *(s8 *)((u8 *)r + 0x14F) = -1; /* PS1-layout */
         func_80101090((s32)PS1_A(r), (void *)tab, 8);
-        *(u8 *)((u8 *)r + 0x0A) = (u8)(*(u8 *)((u8 *)r + 0x0A) + 1); /* PS1-layout */
+        *(u8 *)((u8 *)r + 0x0A) += 1; /* PS1-layout */
     }
     switch (*(s32 *)(scene + 0x10) /* PS1-layout */) {
     case 0xA0:
@@ -670,9 +672,9 @@ void func_801012F0(StgRec *rec) {
     func_80036478((u8 *)rec + 0x328, 0, -0x60); /* PS1-layout: the address of f328 passed to func_80036478 as a byte pointer */
     func_80101E6C(&sp18, rec->f56, *(s16 *)((u8 *)rec + 0x318) /* PS1-layout: the halfword at the start of f318 */, *(s16 *)((u8 *)rec + 0x31A) /* PS1-layout: the upper halfword of f318 */, (s16)rec->f31C);
     *(StgPos *)((u8 *)rec + 0x310) = sp18; /* PS1-layout */
-    rec->f310 += (u16)rec->pos.x;
-    rec->f312 += (u16)rec->pos.y;
-    *(u16 *)((u8 *)rec + 0x314) += (u16)rec->pos.z; /* PS1-layout */
+    rec->f310 += rec->pos.x;
+    rec->f312 += rec->pos.y;
+    *(u16 *)((u8 *)rec + 0x314) += rec->pos.z; /* PS1-layout */
     t = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8];
     rec->f09 = 0;
     rec->f6E = t;
