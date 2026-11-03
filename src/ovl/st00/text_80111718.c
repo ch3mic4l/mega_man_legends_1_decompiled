@@ -1293,14 +1293,17 @@ void func_80112E80(StgRec *rec) {
 
 /* The matrix at 0x18 becomes the rotation of 0x400 about x (func_80112E80's rotation without the actor's matrix); the position is the halfwords
  * at 0x180..0x184 of the actor at slot 0 (x less 0x14), the colour 0x02808080. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the original frame is 0x80 bytes with 0x48 unused above `ang` and 0x10 below; only unused locals (a D5 device) reproduce that, so this device-free form is kept as the PC body
- * (functest st00_func_80112F70) and the PS1 build is INCLUDE_ASM. */
 void func_80112F70(StgRec *rec) {
     /* PS1-layout: the words at 0x18..0x34 of the record hold a MATRIX; the actor's halfword position at 0x180..0x184 */
     s32 *mat = (s32 *)rec;
     u8 *actor = PS1_P(u8, D_800C4C6C[0]);
+    /* sc, res, rot and mul are unused frame slots shared with the sibling func_80112D14, whose asm frame holds all four live at the same
+     * sp+0x10, sp+0x28, sp+0x30 and sp+0x50, around the same ang at sp+0x20 */
+    VECTOR sc;
     SVECTOR ang;
+    SVECTOR res;
+    MATRIX rot;
+    MATRIX mul;
     mat[6] = 0x1000;
     mat[8] = 0x1000;
     mat[10] = 0x1000;
@@ -1318,9 +1321,6 @@ void func_80112F70(StgRec *rec) {
     rec->f38.z = *(u16 *)(actor + 0x184);
     rec->f40 = 0x02808080;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112F70);
-#endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA10 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
 void func_80113010(StgRec *obj) {

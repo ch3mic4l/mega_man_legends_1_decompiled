@@ -323,7 +323,6 @@ static const struct {
     {"st02_func_80100694", functest_st02_func_80100694},
     {"st02_Stg_scene_pair_start", functest_st02_Stg_scene_pair_start},
     {"st02_func_80101CC0", functest_st02_func_80101CC0},
-    {"st00_func_80112F70", functest_st00_func_80112F70},
     {"st02_func_8010469C", functest_st02_func_8010469C},
     {"st00_func_8011917C", functest_st00_func_8011917C},
     {"st00_func_8011085C", functest_st00_func_8011085C},
