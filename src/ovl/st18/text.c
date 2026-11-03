@@ -655,6 +655,7 @@ void func_801010FC(StgRec *arg0) {
     func_801009A0(arg0);
     temp_v1 = arg0->f09;
     rec = PS1_P(StgRec, D_800C4C78);
+    /* Caching arg0->f98: formlint 29 differing lines, size 476 -> 468 B. */
     switch (temp_v1) {                              /* irregular */
     case 1:
         temp_v1_2 = *PS1_P(u8, arg0->f98);

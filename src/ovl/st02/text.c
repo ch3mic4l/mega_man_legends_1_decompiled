@@ -1546,7 +1546,7 @@ s32 rsin(s32);
 
 /* When state == 0: f0C = 0, state++. Otherwise f0C++ (a byte) and f20 = rsin(f0C << 6, the byte taken as signed) * 0x320. Always func_80030150(arg0 + 0x1C, &pos). */
 void func_801027A8(StgRec *arg0) {
-    u8 temp_v0;
+    u8 temp_v0; /* u8 needed: u32 and s32 each give 1 differing line (formlint). */
 
     if (arg0->state == 0) {
         arg0->f0C = 0;

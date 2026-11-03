@@ -1358,7 +1358,7 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_801188C0);
  * halfwords at +0x14, +0x16, +0x18 with rand() offsets. Always ends with func_80032488(rec) and
  * f0F++. */
 void func_80118BD0(StgRec *arg0) {
-    s8 temp_v0;
+    s8 temp_v0; /* s8 needed: s32 gives 1 differing line (formlint). */
     StgFx *temp_v0_2;
 
     if ((s8)arg0->f0F == 0x46) {
