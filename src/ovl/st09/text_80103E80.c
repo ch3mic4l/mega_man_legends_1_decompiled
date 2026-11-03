@@ -507,6 +507,7 @@ s32 func_8004B414(u8 *);
  * decrements the counter; below 0 sets mask 0x09 of the flags and returns, else stores
  * func_80031BEC(pos, D_800B51C4, f56, 0x80) at +0x36C and adds it to f56 (& 0xFFF). */
 void func_80104A70(StgRec *rec) {
+    /* PS1-layout: +0x328 */
     u8 *s = (u8 *)rec + 0x328;
     s32 v;
     s32 r;
@@ -527,12 +528,14 @@ void func_80104A70(StgRec *rec) {
             b = *tab;
             *(s16 *)(s + 2) = 7;
             *(u16 *)(s + 4) = b;
+            /* PS1-layout: s +0x8, s +0x6 */
             *(s16 *)(s + 8) = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[*(s16 *)(s + 6) * 16 + 0xB];
         } else {
             rec->f44 = 0x10;
             *(u32 *)(s + 0x3C) = PS1_A(D_8011DE8C);
             *(u16 *)(s + 4) = D_8011DE8C[0];
         }
+        /* PS1-layout: +0x6E */
         if (*(s16 *)((u8 *)rec + 0x6E) <= 0) {
             *(u16 *)s &= 0xFFFB;
         }
@@ -543,6 +546,7 @@ void func_80104A70(StgRec *rec) {
     case 2:
         t = *(u16 *)(s + 4) - 1;
         *(s16 *)(s + 4) = t;
+        /* PS1-layout: s +0x3C */
         v = PS1_P(u8, *(u32 *)(s + 0x3C))[rec->f0B + 1] - t;
         rec->f46 = v * 8;
         func_8002FEA4((u8 *)rec, rec->f44 * 16, rec->f46 * 16, 0);
@@ -565,6 +569,7 @@ void func_80104A70(StgRec *rec) {
                 } else {
                     rec->f44 = 0x10;
                 }
+                /* PS1-layout: +0x6E */
                 *(s16 *)(s + 4) = PS1_P(u8, *(u32 *)(s + 0x3C))[rec->f0B];
                 *(u16 *)s |= 8;
             } else if (*(s16 *)((u8 *)rec + 0x6E) <= 0) {
@@ -582,6 +587,7 @@ void func_80104A70(StgRec *rec) {
             *(u16 *)s |= 9;
             return;
         }
+        /* PS1-layout: s +0x44 */
         *(s16 *)(s + 0x44) = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);
         rec->f56 = (rec->f56 + *(s16 *)(s + 0x44)) & 0xFFF;
         break;
@@ -606,16 +612,19 @@ s32 func_80048E6C(u8 *);
  * 0, +0x80 is <= 0x11FFFF, the step is under 0x10 in magnitude and ((+0x36E + 0x400) & 0xFFF) <
  * 0x800. If none returned and mask 0x10 of the flags is clear, it sets mask 0x01. */
 void func_80104D3C(StgRec *r) {
+    /* PS1-layout: +0x328 */
     u8 *s = (u8 *)r + 0x328;
     s16 step;
     s32 h;
     u16 f;
 
+    /* PS1-layout: +0x36E */
     *(s16 *)((u8 *)r + 0x36E) = func_80031198((SVECTOR *)D_800B51C4, (SVECTOR *)&r->pos) - *(u16 *)D_800B5206;
     switch (r->state) {
     case 0:
         r->state = 1;
         r->fAC = 1;
+        /* PS1-layout: +0x32C, +0x330, +0x80 */
         *(s16 *)((u8 *)r + 0x32C) = 0x5A;
         *(s16 *)((u8 *)r + 0x330) = 0;
     case 1:
@@ -628,6 +637,7 @@ void func_80104D3C(StgRec *r) {
         *(s16 *)(s + 0x44) = step;
         r->f56 = (r->f56 + step) & 0xFFF;
         func_8002FEA4((u8 *)r, 0x34, 0, 0);
+        /* PS1-layout: s +0x48 */
         *(s32 *)(s + 0x48) = func_8004B414((u8 *)r);
         if (r->fA6 == 1) {
             func_8001A050(0xB0, &r->pos);
@@ -647,12 +657,14 @@ restart:
             r->f0E = 4;
             return;
         }
+        /* PS1-layout: +0x80 */
         if (*(s16 *)(s + 0x36) == 0 && *(u32 *)((u8 *)r + 0x80) <= 0x11FFF) {
             r->f09 = 0xA;
             *(u16 *)&r->state = 0;
             *(u16 *)s = *(u16 *)s & 0xFFFE;
             return;
         }
+        /* PS1-layout: +0x80 */
         if (*(s16 *)(s + 0x34) == 0 && *(u32 *)((u8 *)r + 0x80) <= 0x11FFFF) {
             s16 t = *(s16 *)(s + 0x44);
 
@@ -681,6 +693,7 @@ restart:
  * func_80048E6C with fix.y = pos.y << 16 and restores pos and fix from pos2 and fix2 when pos.y is
  * more than 0x20 from pos2.y. */
 void func_80104FE0(StgRec *r) {
+    /* PS1-layout: +0x328 */
     u8 *s = (u8 *)r + 0x328;
     s16 step;
     s32 h;
@@ -689,6 +702,7 @@ void func_80104FE0(StgRec *r) {
     case 0:
         r->state = 1;
         r->fAC = 4;
+        /* PS1-layout: +0x32C, +0x330, +0x32E */
         *(s16 *)((u8 *)r + 0x32C) = 0x2D;
         *(s16 *)((u8 *)r + 0x330) = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[*(s16 *)((u8 *)r + 0x32E) * 16 + 0xA];
     case 1:
@@ -704,6 +718,7 @@ void func_80104FE0(StgRec *r) {
         *(s16 *)(s + 0x44) = step;
         r->f56 = (r->f56 + step) & 0xFFF;
         func_8002FEA4((u8 *)r, 0x34, 0, 0);
+        /* PS1-layout: s +0x48 */
         *(s32 *)(s + 0x48) = func_8004B414((u8 *)r);
         h = func_80048E6C((u8 *)r);
         r->pos.y = h;
@@ -764,13 +779,17 @@ u8 *func_80031518(void);
  * halfword at +0x64) into it and calls func_80030150(+0x1C, +0x14) and func_8002FFC4(+0x14, +0x1C,
  * halfword +0x64, 0x6E0, 0, 0) on it. */
 void func_8010525C(StgRec *r) {
+    /* PS1-layout: +0x328 */
     u8 *s = (u8 *)r + 0x328;
     u8 *o = func_80031518();
 
+    /* PS1-layout: +0x374 */
     *(u32 *)((u8 *)r + 0x374) = PS1_A(o);
     if (o != 0) {
+        /* PS1-layout: +0x374, +0x32E */
         PS1_P(u8, *(u32 *)((u8 *)r + 0x374))[0] = 1;
         if (*(s16 *)((u8 *)r + 0x32E) == 0) {
+            /* PS1-layout: +0x374, +0x20 */
             PS1_P(u8, *(u32 *)((u8 *)r + 0x374))[2] = 6;
             PS1_P(u8, *(u32 *)((u8 *)r + 0x374))[3] = 0;
             *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)r + 0x374)) + 0x20) = *(s32 *)((u8 *)r + 0x20) + 0xFFC40000;
@@ -778,10 +797,12 @@ void func_8010525C(StgRec *r) {
             *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)r + 0x374)) + 0xA0) = 0x10;
             func_8001A050(0xB2, &r->pos);
         } else {
+            /* PS1-layout: +0x374, +0x20 */
             PS1_P(u8, *(u32 *)((u8 *)r + 0x374))[2] = 9;
             PS1_P(u8, *(u32 *)((u8 *)r + 0x374))[3] = 3;
             *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)r + 0x374)) + 0x20) = *(s32 *)((u8 *)r + 0x20) + 0xFFB00000;
         }
+        /* PS1-layout: +0x1C, +0x24 */
         *(s32 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x1C) = *(s32 *)((u8 *)r + 0x1C);
         *(s32 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x24) = *(s32 *)((u8 *)r + 0x24);
         *(u16 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x64) = r->f56;
@@ -806,6 +827,7 @@ extern StgPos D_8011DEA8;
  * table byte, except 0xA0 when f09 == 5, else 0xA0. Then f15E = 0x7FFF and mask 0x40 of f03 is
  * cleared. Without any of mask 0x38000000: func_8001A050(0xA3, pos). */
 s32 func_80105394(StgRec *r) {
+    /* PS1-layout: +0x328 */
     u8 *s = (u8 *)r + 0x328;
     u32 w = *(u32 *)(s + 0x14);
     s32 a = w & PSX_TAG_ADDR_MASK;
@@ -814,16 +836,19 @@ s32 func_80105394(StgRec *r) {
 
     if (a != 0) {
         if (w & 0x38000000) {
+            /* PS1-layout: +0xB2, +0x6E */
             *(u16 *)((u8 *)r + 0xB2) = *(u16 *)((u8 *)r + 0x6E);
             *(u16 *)((u8 *)r + 0x6E) -= a;
             if ((s16)*(u16 *)((u8 *)r + 0x6E) <= 0) {
                 *(u16 *)s = (*(u16 *)s & 0xFFFD) | 0x48;
+                /* PS1-layout: s +0x6 */
                 a = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[*(s16 *)(s + 6) * 16 + 9];
             }
             if (*(u16 *)s & 8) {
                 sum = *(u16 *)(s + 0xA) + a;
                 *(u16 *)(s + 0xA) = sum;
                 if (!(*(u32 *)(s + 0x14) & 0x20000000)
+                    /* PS1-layout: s +0x6 */
                     && (s16)sum < PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[*(s16 *)(s + 6) * 16 + 9]) {
                     if (*(s16 *)(s + 6) == 0) {
                         if (r->f09 != 6) {
@@ -838,21 +863,27 @@ s32 func_80105394(StgRec *r) {
                 }
                 func_8001A050(0xA2, &r->pos);
                 if (*(u16 *)(s + 0x22) & 1) {
+                    /* PS1-layout: s +0x44, s +0x1C */
                     *(s16 *)(s + 0x44) = func_80031198((SVECTOR *)&r->pos, (SVECTOR *)(s + 0x1C));
                     if ((((r->f56 - *(s16 *)(s + 0x44)) + 0x400) & 0xFFF) < 0x800) {
                         r->f09 = 7;
+                        /* PS1-layout: s +0x44 */
                         r->f56 = *(u16 *)(s + 0x44);
                     } else {
                         r->f09 = 8;
+                        /* PS1-layout: s +0x44 */
                         r->f56 = (*(u16 *)(s + 0x44) + 0x800) & 0xFFF;
                     }
                 } else {
                     *(s16 *)(s + 0x44) = func_80031198((SVECTOR *)&D_8011DEA8, (SVECTOR *)(s + 0x1C));
+                    /* PS1-layout: s +0x44 */
                     if ((((*(s16 *)(s + 0x44) - r->f56) + 0x400) & 0xFFF) < 0x800) {
                         r->f09 = 8;
+                        /* PS1-layout: s +0x44 */
                         r->f56 = *(u16 *)(s + 0x44);
                     } else {
                         r->f09 = 7;
+                        /* PS1-layout: s +0x44 */
                         r->f56 = (*(u16 *)(s + 0x44) + 0x800) & 0xFFF;
                     }
                 }
@@ -860,6 +891,7 @@ s32 func_80105394(StgRec *r) {
                 *(u16 *)(s + 0xA) = 0;
             } else {
                 if ((*(u32 *)(s + 0x14) & 0x20000000)
+                    /* PS1-layout: s +0xA, s +0x6 */
                     || (id = 0xA0, !(*(s16 *)(s + 0xA) < PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[*(s16 *)(s + 6) * 16 + 9]))) {
                     id = 0xA2;
                     if (r->f09 == 5) {
