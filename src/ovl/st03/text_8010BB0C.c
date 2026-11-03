@@ -426,28 +426,28 @@ void func_8010BF4C(StgRec *arg0, s32 arg1) {
 /* Sets three halfwords of the StgSub view at +0x348 (+0x18 = 0, +0x1A = v, +0x1C = 0). v starts as f362. With arg1 == 0 it becomes
  * (((rand() * scratchpad halfword at +0x2) & 0xF) - 8) * 4; otherwise, with t = arg1 >> 12: mask 0x01 of t sets v = 0x10, then mask 0x02 of t negates v. */
 void func_8010C0B4(StgRec *rec, s32 arg1) {
-    s32 temp_a1;
-    s32 temp_v0;
-    u16 var_v1;
-    u8 *temp_s0;
+    s32 t;
+    s32 sv;
+    u16 v;
+    u8 *sub;
 
-    var_v1 = (u16)rec->f362;
-    temp_s0 = (u8 *)rec + 0x348; /* PS1-layout */
+    v = (u16)rec->f362;
+    sub = (u8 *)rec + 0x348; /* PS1-layout */
     if (arg1 == 0) {
-        var_v1 = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
+        v = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
     } else {
-        temp_a1 = arg1 >> 0xC;
-        if (temp_a1 & 1) {
-            var_v1 = 0x10;
+        t = arg1 >> 0xC;
+        if (t & 1) {
+            v = 0x10;
         }
-        if (temp_a1 & 2) {
-            temp_v0 = (s16)var_v1;
-            var_v1 = -temp_v0;
+        if (t & 2) {
+            sv = (s16)v;
+            v = -sv;
         }
     }
-    *(s16 *)(temp_s0 + 0x18) = 0; /* PS1-layout */
-    *(s16 *)(temp_s0 + 0x1A) = var_v1; /* PS1-layout */
-    *(s16 *)(temp_s0 + 0x1C) = 0; /* PS1-layout */
+    *(s16 *)(sub + 0x18) = 0; /* PS1-layout */
+    *(s16 *)(sub + 0x1A) = v; /* PS1-layout */
+    *(s16 *)(sub + 0x1C) = 0; /* PS1-layout */
 }
 
 s32 func_80030254(u8 *, StgRec *);
@@ -612,16 +612,16 @@ void func_8010C560(StgRec *arg0) {
 /* Frees the record (func_80031824) when pos.y is below func_80048E6C(rec) - 0x7D0. f46 -= 0x10; then func_8010C3F0(rec, &sp10), and when that returns 0
  * func_80032488(rec). */
 void func_8010C5F4(StgRec *r) {
-    u32 sp10;
-    u32 temp_v0;
+    u32 lim_word;
+    u32 lim;
 
-    temp_v0 = (s16) func_80048E6C((u8 *)r) - 0x7D0;
-    sp10 = temp_v0;
-    if ((u32) r->pos.y < temp_v0) {
+    lim = (s16) func_80048E6C((u8 *)r) - 0x7D0;
+    lim_word = lim;
+    if ((u32) r->pos.y < lim) {
         func_80031824((u8 *)r);
     }
     r->f46 = (s16) (r->f46 - 0x10);
-    if (!(func_8010C3F0(r, &sp10) & 0xFF)) {
+    if (!(func_8010C3F0(r, &lim_word) & 0xFF)) {
         func_80032488(r);
     }
 }
