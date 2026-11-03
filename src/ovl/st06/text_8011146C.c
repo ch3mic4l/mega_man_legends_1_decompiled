@@ -609,89 +609,89 @@ void func_801124BC(ObjHdr *h) {
  * D_80098A58 has no mask 0x08000000: if its low byte is 0 then func_8001F158(), f08 = 0xA; else turn and, once the result is 0 and
  * func_8003A13C() is 0: func_80053A08(0, 0x31), func_800322A8(record, 8, 0), f09 = 0, f08 += 1. 8: when D_80098A58 has no mask
  * 0x08000000: f08 = 6. 9: nothing. 10: f03 = 1, f08 = 1, f09 = 0. */
-void func_801125AC(StgRec *arg0, s32 arg1) {
+void func_801125AC(StgRec *r, s32 arg1) {
     u8 *scene = D_800C4C48;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 n;
 
     if (scene[0] == 0) {
-        arg0->f08 = 0xA;
+        r->f08 = 0xA;
     }
-    switch (arg0->f08) {
+    switch (r->f08) {
     case 0:
-        func_801129A4(arg0);
-        arg0->f08 = arg0->f08 + 1;
+        func_801129A4(r);
+        r->f08 = r->f08 + 1;
         break;
     case 1:
         if (D_800C1B11 == 2) {
             func_80053A08(0, 0x29);
-            func_800322A8((u8 *)arg0, 8, 0);
-            arg0->f08 = arg0->f08 + 1;
+            func_800322A8((u8 *)r, 8, 0);
+            r->f08 = r->f08 + 1;
         }
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
             func_8001F158();
-            arg0->f08 = arg0->f08 + 1;
+            r->f08 = r->f08 + 1;
         }
         break;
     case 3:
         if (scene[9] == 1) { /* PS1-layout: scene byte +9 */
-            arg0->f56 = ((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f64)) & 0xFFF;
+            r->f56 = ((u16)r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64)) & 0xFFF;
         } else {
-            arg0->f08 = arg0->f08 + 1;
+            r->f08 = r->f08 + 1;
         }
         break;
     case 4:
         if (scene[9] == 3) { /* PS1-layout: scene byte +9 */
-            arg0->pos.x = 0xA0;
-            arg0->pos.z = -0x12C;
-            arg0->f56 = 0x700;
-            arg0->f08 = arg0->f08 + 1;
+            r->pos.x = 0xA0;
+            r->pos.z = -0x12C;
+            r->f56 = 0x700;
+            r->f08 = r->f08 + 1;
         }
         break;
     case 5:
         if (scene[9] == 5) { /* PS1-layout: scene byte +9 */
-            arg0->f08 = arg0->f08 + 1;
+            r->f08 = r->f08 + 1;
         }
         break;
     case 6:
-        n = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f64);
-        arg0->f56 = ((u16)arg0->f56 + n) & 0xFFF;
+        n = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
+        r->f56 = ((u16)r->f56 + n) & 0xFFF;
         if ((s16)n == 0 && func_8003A13C() == 0) {
             func_80053A08(0, 0x30);
-            arg0->f09 = 0;
-            arg0->f08 = arg0->f08 + 1;
+            r->f09 = 0;
+            r->f08 = r->f08 + 1;
         }
         break;
     case 7:
         if (!(D_80098A58 & 0x08000000)) {
             if (!(D_80098A58 & 0xFF)) {
                 func_8001F158();
-                arg0->f08 = 0xA;
+                r->f08 = 0xA;
                 break;
             }
-            n = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f64);
-            arg0->f56 = ((u16)arg0->f56 + n) & 0xFFF;
+            n = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
+            r->f56 = ((u16)r->f56 + n) & 0xFFF;
             if ((s16)n == 0 && func_8003A13C() == 0) {
                 func_80053A08(0, 0x31);
-                func_800322A8((u8 *)arg0, 8, 0);
-                arg0->f09 = 0;
-                arg0->f08 = arg0->f08 + 1;
+                func_800322A8((u8 *)r, 8, 0);
+                r->f09 = 0;
+                r->f08 = r->f08 + 1;
             }
         }
         break;
     case 8:
         if (!(D_80098A58 & 0x08000000)) {
-            arg0->f08 = 6;
+            r->f08 = 6;
         }
         break;
     case 9:
         break;
     case 10:
-        arg0->f03 = 1;
-        arg0->f08 = 1;
-        arg0->f09 = 0;
+        r->f03 = 1;
+        r->f08 = 1;
+        r->f09 = 0;
         break;
     }
 }
@@ -703,45 +703,45 @@ s32 func_80112A60(StgRec *);
  * and func_8003A13C() is 0: func_80053A08(0, 0x49), func_800322A8(record, 8, 0), f09 = 0, f08 += 1. 3: when D_80098A58 has no mask
  * 0x08000000: Camera_move_end_scene_restore(), f08 += 1. 4: when func_8003A13C() is 0: Player_work fBD &= 0xBF, Player_work f00
  * |= 2, f08 = 1. */
-void func_8011283C(StgRec *arg0, s32 arg1) {
+void func_8011283C(StgRec *r, s32 arg1) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 n;
 
-    switch (arg0->f08) {
+    switch (r->f08) {
     case 0:
-        func_801129A4(arg0);
-        arg0->f08 = arg0->f08 + 1;
+        func_801129A4(r);
+        r->f08 = r->f08 + 1;
         break;
     case 1:
-        if (func_80112A60(arg0) != 0) {
-            arg0->f08 = arg0->f08 + 1;
+        if (func_80112A60(r) != 0) {
+            r->f08 = r->f08 + 1;
         }
         break;
     case 2:
-        n = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f64);
-        arg0->f56 = ((u16)arg0->f56 + n) & 0xFFF;
+        n = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
+        r->f56 = ((u16)r->f56 + n) & 0xFFF;
         if ((s16)n == 0 && func_8003A13C() == 0) {
             func_80053A08(0, 0x49);
-            func_800322A8((u8 *)arg0, 8, 0);
-            arg0->f09 = 0;
-            arg0->f08 = arg0->f08 + 1;
+            func_800322A8((u8 *)r, 8, 0);
+            r->f09 = 0;
+            r->f08 = r->f08 + 1;
         }
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
             Camera_move_end_scene_restore();
-            arg0->f08 = arg0->f08 + 1;
+            r->f08 = r->f08 + 1;
         }
         break;
     case 4:
         if (func_8003A13C() == 0) {
             pl->fBD &= 0xBF;
             pl->f00 |= 2;
-            arg0->f08 = 1;
+            r->f08 = 1;
         }
         break;
     }
-    func_80051B68((u8 *)arg0, 1, -1, 0);
+    func_80051B68((u8 *)r, 1, -1, 0);
 }
 
 /* Initialises the record: f56 = 0x12C, f64 = 0x80, f54, f58, f44, f46, f48, f6E, fB0, fB2, f78 = 0, ORs 2 into f00,
