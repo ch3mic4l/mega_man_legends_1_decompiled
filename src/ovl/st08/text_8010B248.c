@@ -880,33 +880,36 @@ void func_8010C544(StgRec *r, s32 arg1) {
 void func_8010C3D8(StgRec *arg0);
 extern u8 D_801140D0[];
 
-void func_8010C670(StgRec *arg0, u8 *unused_arg) { /* unused_arg is unused: the handler table D_801140F4 calls it with a second argument */
-    StgMove *m = (StgMove *)arg0;
+/* A D_801140F4 handler: zeroes +0x64, the words at rot.x and rot.z, f70, +0x74, f46, f4C, f50; f56 = 0x400, f00 |= mask 0x06, pos2 = pos,
+ * f4E = 0x10, fB4 = 0x808080, fix and fix2 = (u32)(s32)pos << 0x10 per axis, f78 = D_801140D0 + f0D * 0xC. Then func_8010C3D8(r),
+ * f03 = f0C * 4, func_8002F9C4(r, &f03), func_8010C4AC(r) and f08 += 1. */
+void func_8010C670(StgRec *r, u8 *unused_arg) { /* unused_arg is unused: the handler table D_801140F4 calls it with a second argument */
+    StgMove *m = (StgMove *)r;
 
-    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout */
     *(u32 *)&m->rot.x = 0; /* PS1-layout */
     *(u32 *)&m->rot.z = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout: the repeated zero store stays for the match, removing the second one changes four lines */
-    arg0->f70 = 0;
-    *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
-    arg0->f56 = 0x400;
-    arg0->f00 |= 6;
+    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout: the repeated zero store stays for the match, removing the second one changes four lines */
+    r->f70 = 0;
+    *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
+    r->f56 = 0x400;
+    r->f00 |= 6;
     m->pos2 = m->pos;
-    arg0->f4E = 0x10;
-    arg0->f46 = 0;
-    arg0->f4C = 0;
-    arg0->f50 = 0;
-    arg0->fB4 = 0x808080;
+    r->f4E = 0x10;
+    r->f46 = 0;
+    r->f4C = 0;
+    r->f50 = 0;
+    r->fB4 = 0x808080;
     /* each copy (fix2) is stored before the current value and the components go x, z, y, as in the original: any other order changes six lines */
-    m->fix.x = m->fix2.x = (u32)(s32)arg0->pos.x << 0x10;
-    m->fix.z = m->fix2.z = (u32)(s32)arg0->pos.z << 0x10;
-    m->fix.y = m->fix2.y = (u32)(s32)arg0->pos.y << 0x10;
-    arg0->f78 = PS1_A(D_801140D0) + arg0->f0D * 0xC;
-    func_8010C3D8(arg0);
-    arg0->f03 = arg0->f0C * 4;
-    func_8002F9C4((u8 *)arg0, &arg0->f03);
-    func_8010C4AC(arg0);
-    arg0->f08 += 1;
+    m->fix.x = m->fix2.x = (u32)(s32)r->pos.x << 0x10;
+    m->fix.z = m->fix2.z = (u32)(s32)r->pos.z << 0x10;
+    m->fix.y = m->fix2.y = (u32)(s32)r->pos.y << 0x10;
+    r->f78 = PS1_A(D_801140D0) + r->f0D * 0xC;
+    func_8010C3D8(r);
+    r->f03 = r->f0C * 4;
+    func_8002F9C4((u8 *)r, &r->f03);
+    func_8010C4AC(r);
+    r->f08 += 1;
 }
 
 /* Per-frame step of a thrown object (a D_801140F4 handler; obj is the record's near object). Animates f03 while f0E is set, then by the
