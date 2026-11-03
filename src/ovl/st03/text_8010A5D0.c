@@ -547,8 +547,8 @@ void func_8010ACFC(StgRec *r) {
     }
 }
 
-void Stg_player_dialog_step(StgRec *);
-/* Per-frame update: copies 8 bytes from +0x14 to +0x2C, 16 bytes from +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C, calls Stg_player_dialog_step(rec), and with f00
+void func_8010AFC0(StgRec *);
+/* Per-frame update: copies 8 bytes from +0x14 to +0x2C, 16 bytes from +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C, calls func_8010AFC0(rec), and with f00
  * mask 0x02 set func_8002C8CC(rec, 0x30, 0x200, 0). On the first pass (f09 == 0) it only does f09++, afterwards it calls func_80032488(rec). */
 void func_8010AEEC(ObjHdr *arg0) {
     u8 *r = (u8 *)arg0;
@@ -556,7 +556,7 @@ void func_8010AEEC(ObjHdr *arg0) {
     *(Bytes8 *)(r + 0x2C) = *(Bytes8 *)(r + 0x14); /* PS1-layout */
     *(Quad4 *)(r + 0x34) = *(Quad4 *)(r + 0x1C); /* PS1-layout */
     *(Bytes8 *)(r + 0x5C) = *(Bytes8 *)(r + 0x54); /* PS1-layout */
-    Stg_player_dialog_step((StgRec *)r);
+    func_8010AFC0((StgRec *)r);
     if (((StgRec *)arg0)->f00 & 2) {
         func_8002C8CC(r, 0x30, 0x200, 0);
     }
@@ -577,13 +577,13 @@ s32 func_8001A050(s32 id, StgPos *pos);
 /* Runs an actor's player-bound dialogue sequence: messages, turns and animation changes.
  * Scene flag 0x1A releases the actor; every call ends with the common actor update.
  * The actor's identity and the fixed turn target's purpose are unknown. */
-void Stg_player_dialog_step(StgRec *actor) {
-    /* Shared unused sp+0x10..0x1F slot: original st03 func_8010F248 has
+void func_8010AFC0(StgRec *actor) {
+    /* Shared unused sibling slot at sp+0x10..0x1F slot: original st03 func_8010F248 has
      * a 0x30 frame, saves at 0x20..0x2C, and no access or address into this interval. */
     s32 unused[4];
     SVECTOR target;
     PL_WORK *player;
-    /* NEEDED: s32 gives 2 differing lines; s16 matches.
+    /* NEEDED: s32 gives 35 differing lines (780 -> 772 B); s16 matches.
      * Both call results are tested after sll v0,16 at B074/B224: only the low halfword participates. */
     s16 turn_step;
 

@@ -985,7 +985,7 @@ void func_80119518(StgAnim *a) {
 /* Fades the 16-colour palette at the entry's slot of the image table from the previous frame's colours to the current
  * frame's, by ticks_shown of entry_ticks (per 5-bit channel); an entry without the fade flag copies the previous colours once. */
 void func_80119580(StgAnim *anim) {
-    /* Shared unused sp+0x10..0x17 slot: original st03 func_80110148 has
+    /* Shared unused sibling slot at sp+0x10..0x17 slot: original st03 func_80110148 has
      * anim 0x20 frame, ra at 0x18, and no access or address into this interval. */
     s32 unused[2];
     s32 palette_slot = D_8011CF38[anim->script_id * 2];

@@ -2808,4 +2808,4 @@ The `Stg_player_in_front_box` family already has named copies on master. The st0
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `st03 0x8010AFC0` | `Stg_player_dialog_step` | func | MATCHING; player-bound dialogue sequence with messages, turning, animation and release. Actor identity and the fixed target's broader role are unknown. Existing actor/player/turn-step locals are role names. Global and offset field names stay until their broader meanings are established. The assembly-derived fixture and its registrations move with the symbol. |
+| `st03 0x8010AFC0` | `Stg_player_dialog_step` proposed | func | MATCHING; player-bound dialogue sequence with messages, turning, animation and release. Actor identity and the fixed target's broader role are unknown. Actor/player/turn-step locals are role names. Global and offset field names stay until their broader meanings are established. Rename deferred because the fixture registration files are busy in lane3/lane4; the original fixture name and registrations remain. |

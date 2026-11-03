@@ -6,4 +6,3 @@ Stg_entry_setup = 0x80100524; // type:func
 Stg_near_actor_init = 0x80107BC0; // type:func
 Stg_near_actor_step = 0x80107D80; // type:func
 Stg_anim_palette_step = 0x801134F4; // type:func
-Stg_player_dialog_step = 0x8010AFC0; // type:func
