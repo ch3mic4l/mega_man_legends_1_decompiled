@@ -1803,17 +1803,15 @@ void func_80109028(StgRec *obj) {
 /* Turn step: on state 0 sets fAC to 1, the state to 1 and clears f350. Then adds the step from func_80031BEC (limit f66) to f56 (& 0xFFF):
  * with arguments (own pos, player pos), or (player pos, own pos) when f03 < 2 and f0C is 0. When the step is 0 it sets bit 0 (mask 0x1) of
  * the sub-record's flags instead. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801090AC(StgRec *rec) {
-    StgSub *sub = &rec->sub;
+    StgTail348 *sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: f8 (record f350) and flags share the tail. */
     s32 turn;
 
     switch (rec->state) {
     case 0:
         rec->fAC = 1;
         rec->state = 1;
-        rec->f350 = 0;
+        sub->f8 = 0;
         /* fallthrough */
     case 1:
         break;
@@ -1825,15 +1823,12 @@ void func_801090AC(StgRec *rec) {
     } else {
         turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56, rec->f66);
     }
-    if ((s16)turn == 0) {
+    if ((s16)turn == 0) { /* NEEDED: without the s16 cast, 4 differing lines, 232 vs 236 B. */
         sub->flags |= 1;
         return;
     }
     rec->f56 = (rec->f56 + turn) & 0xFFF;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_801090AC);
-#endif
 
 /* Switch on state, with fallthrough. 0: sub f4 = 0xF (sub = the block at +0x348), fAC = 0x30,
  * state = 1, f350 = 0, and falls into 1 in the same call. 1: f4 -= 1; while (s16)f4 >= 0 it
