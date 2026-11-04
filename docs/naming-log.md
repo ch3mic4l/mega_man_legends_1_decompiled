@@ -832,3 +832,10 @@ No MATCHING promotions: four fresh misses and twelve functions screened without
 a new source form. All sixteen FUNCTIONAL bodies and existing fixtures remain
 unchanged. No symbol, global, field, parameter, or local rename landed; no
 names-table row or [sym] commit is needed. Evidence: `docs/hard-m7-solsw48.md`.
+
+## m7-solsw49 r1
+
+No MATCHING promotions: 6 fresh misses and 10 entries screened without a new form.
+All sixteen FUNCTIONAL bodies and their existing fixtures remain at the base.
+No naming pass, symbol rename, names-table row or fixture retirement is needed.
+The measured forms and family boundaries are in `docs/hard-m7-solsw49.md`.
