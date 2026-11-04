@@ -42,3 +42,32 @@ packed-word register or prologue schedule. Production is unchanged.
 
 Family: `tools/families.py` identifies the 416 B copy `func_800267AC`; it is
 outside this worker's pool and was not edited.
+
+## func_800238B4: unchanged (4 minutes)
+
+Initial: 115 differing lines, 812 / 852 B, score 4371. The paired control after
+the map-window promotion is 113 lines, 812 B, score 4361. Prior notes read:
+`hard-m7-mainretry3.md`, `hard-m7-mainretry4.md`, `hard-m7-mainretry5.md`,
+`hard-m7-mainuntried2.md`, `hard-m7-mainmid1.md`, `hard-m7-swfix23.md`,
+`hard-m7-mainrule1.md`, and the scene-view entry in `hard-ptrorder.md`.
+The old per-word matrix loads and indexed GTE word view were not repeated.
+
+| New form | Lines | Score | Built B |
+|---|---:|---:|---:|
+| Complete 0x10C-byte marker-slot type, pointer cursor | 113 | 4361 | 812 |
+| Same actual slot array indexed directly | 105 | 3733 | 796 |
+| Compute the current record address at each iteration | 105 | 3543 | 804 |
+| Store the mode byte before the independent resets | 113 | 4361 | 812 |
+| Matrix address at its two immediate GTE uses | 88 | 3821 | 812 |
+| Existing whole-vector `gte_ldv0` interface | 108 | 3943 | 804 |
+| Direct global byte-array indexing | 132 | 5197 | 844 |
+| Global indexing plus whole-vector load | 125 | 4909 | 836 |
+| Global indexing, inline matrix addresses, whole-vector load | 101 | 4374 | 836 |
+
+The typed record uses real flag/kind/state, dimensions and the position at
++0xAC, with a complete 0x10C layout. These forms respect the typed-pointer,
+array-cursor and independent-field-order rulings, but none matches. The 88-line
+form has fewer lines but a worse score than the 3543-point form; neither is
+retained. The handwritten GTE address registers, stack layout, loop state and
+timer-address schedule remain different. No frame gap or early one-use pointer
+was introduced. Production is unchanged.
