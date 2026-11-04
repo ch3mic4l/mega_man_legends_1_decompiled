@@ -1693,18 +1693,15 @@ void func_8003A538(void) {
     }
 }
 
-/* Lights the models of one fixed list: the same set-up as func_8003A538 (the GTE back colour from D_80098900.., the light matrix from the halfwords at D_80098870.. and the
- * colour matrix from the bytes at D_80098858.., each colour byte times 16), then for each of the six header words at DRAW_LIST_FIRST: the header (a size byte, the item count in
- * bits 8..13) and its eight-byte items, each handed to func_8003A918 (which lights one item's primitives). No arguments, no result. Called once by the SUPPORT screen's state
- * (Support_screen_state, sub-state 3) right after the overlay's start-up; who writes the six list words is not traced.
- * Proposed name `Light_fixed_models` (behaviour: sets the light and walks the fixed list's items through the lighting function); its twin func_8003A538 would be `Light_stage_models`.
- * The rename waits for a match. */
-/* The assembly-derived func_8003A744 fixture remains as a regression check. */
+/* Loads GTE scene lighting and walks the six fixed lists at DRAW_LIST_FIRST.
+ * Each tagged header supplies eight-byte items passed to func_8003A918.
+ * Support_screen_state calls it; the lighting globals' wider ownership is unknown.
+ * The assembly-derived func_8003A744 fixture remains as a regression check. */
 void func_8003A744(void) {
     MATRIX matrix;
-    u32 list_no = 6;
+    u32 slot_index = 6;
     u32 address_mask = PSX_TAG_ADDR_MASK; /* Header address bits; const: 6 differing lines, 468 -> 468 B. */
-    u32 *list_word = MEMMAP_PTR(DRAW_LIST_FIRST);
+    u32 *header_slot = MEMMAP_PTR(DRAW_LIST_FIRST);
 
     SetBackColor(D_80098900, D_80098904[0], D_80098908[0]);
     matrix.m[0][0] = D_80098870;
@@ -1727,16 +1724,16 @@ void func_8003A744(void) {
     matrix.m[1][2] = D_80098861[0] << 4;
     matrix.m[2][2] = D_80098862[0] << 4;
     SetColorMatrix(&matrix);
-    for (; list_no < 12; list_no++, list_word++) {
-        u32 *list = PS1_KUSEG_P(u32, *list_word & address_mask);
-        u32 header_word = list[0];
+    for (; slot_index < 12; slot_index++, header_slot++) {
+        u32 *words = PS1_KUSEG_P(u32, *header_slot & address_mask);
+        u32 header_word = words[0];
         u32 twice_count = (header_word & 0x3F00) >> 7;
-        u32 item_no;
+        u32 item_word;
 
-        /* The header value is consumed before list becomes the item cursor. */
-        list += 1 + (header_word & 0xFF);
-        for (item_no = 0; item_no < twice_count; item_no += 2) {
-            func_8003A918((u8 *)&list[item_no]);
+        /* The header value is consumed before words becomes the item cursor. */
+        words += 1 + (header_word & 0xFF);
+        for (item_word = 0; item_word < twice_count; item_word += 2) {
+            func_8003A918((u8 *)&words[item_word]);
         }
     }
 }
