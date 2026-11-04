@@ -117,3 +117,29 @@ Initial whole-unit NON_MATCHING: 25 / 355, 572 / 572 B. No improvement or
 match; original FUNCTIONAL body and fixture retained. Its exact copies
 `st06:func_8011A59C` and `st08:func_8010F6C4` are outside this pool and untouched.
 Approximately 2 minutes of focused history/probe work.
+
+## main func_80035724: complete side arms
+
+Earlier: `.team/prior/m7-solsw10-report.md`,
+`.team/prior/hard-m7-solsw10.md`, `.team/prior/m7-solsw20-report.md`,
+`.team/prior/hard-m7-solsw20.md`, `hard-m7-mainsecond4.md`,
+`hard-m7-swfix24.md`, `hard-m7-mainrule1.md` and `hard-ptrorder.md`.
+The earlier typed position sub-records, slot address spellings, reversed arms
+and completed permuter runs were not repeated.
+
+New 11-02 complete-arm forms put the slot-decrement calculation and condition
+in both side arms. A second form also places all final effect-field assignments
+in each arm. Each arm preserves the original memory-effect order. No early
+read, volatile, new local or compiler-setting change is introduced.
+
+| Normal scratch form | Lines | Score | Built / target B |
+| --- | ---: | ---: | ---: |
+| Original body | 17 | 1000 | 432 / 452 |
+| Slot decrement in each side arm | 17 | 1000 | 432 / 452 |
+| Complete side arms through effect finalization | 17 | 1000 | 432 / 452 |
+
+The compiler shares the tails again; neither form improves the match.
+Original FUNCTIONAL body and fixture retained. The existing unused frame area
+is not newly justified: an old same-frame citation alone is not proof of a
+semantically related original sibling covering the entire same-offset gap.
+No exact family copy. Approximately 2 minutes of focused history/probe work.
