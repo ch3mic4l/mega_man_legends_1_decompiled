@@ -661,3 +661,10 @@ No new naming pass, symbol rename, names-table row, or fixture retirement.
 
 No FUNCTIONAL function reached MATCHING in this retry pass. No symbol, parameter,
 local, field or comment changes were retained, and no names-table rows were added.
+
+## m7-solsw48 r1
+
+No MATCHING promotions: four fresh misses and twelve functions screened without
+a new source form. All sixteen FUNCTIONAL bodies and existing fixtures remain
+unchanged. No symbol, global, field, parameter, or local rename landed; no
+names-table row or [sym] commit is needed. Evidence: `docs/hard-m7-solsw48.md`.
