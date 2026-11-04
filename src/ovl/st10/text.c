@@ -1595,49 +1595,57 @@ void func_80102FDC(StgRec *obj) {
 
 extern u8 D_8011456C[][16];
 extern u8 D_8011455C[];
-/* sel = D_8011455C[rand() & 0xF]. Case 0 adds 1 (or 2 when f35E is non-zero) to the state; when bit 3 of f0D is set it sets f44 =
- * func_80104C50(rec, 2) and fAC = 2, otherwise f44 = func_80104C50(rec, 1) and fAC = func_80104C10(f02). Case 1 sets fAC =
- * func_80104C00(f02) and adds 3 to the state. Case 2 sets fAC = func_80104C10(f02), f364 = (f56 + 0x800) & 0xFFF and adds 4 to the state.
- * Cases 0, 1 and 2 use row 0, 1 and 2 of D_8011456C (any other sel row 0); the byte at a random index (rand() & 0xF) of that row is stored
- * in f8 of the tail at +0x348. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: plain device-free form, 352 vs 364 B, 22 differing lines, diff score 454: no MATCH without an address parked in a pointer local across a call (D7, devicelint). Equivalence: functest st10_func_80103010 (scripted rand, real callees, tables in ps1ram). */
-void func_80103010(StgRec *rec) {
-    u8 *row = D_8011456C[0];
-    u8 sel = D_8011455C[rand() & 0xF];
+/* Tail fields used by the random action chooser (PS1-layout, offsets from record +0x348). */
+typedef struct {
+    u8 pad0[8];
+    s16 countdown; /* +0x08: countdown, record +0x350 */
+    u8 padA[12];
+    s16 f16;     /* +0x16: record +0x35E */
+    u8 pad18[4];
+    s16 heading;  /* +0x1C: heading, record +0x364 */
+} StgChoiceTail;
+PS1_LAYOUT(StgChoiceTail, 0x1E);
 
-    switch (sel) {
+/* Chooses a state action from D_8011455C, updating the actor's animation and turn target.
+ * Case 0 uses f35E and mask 0x08 of f0D; case 2 stores the opposite heading.
+ * A second random draw from the selected D_8011456C row sets the countdown.
+ * The actor and table meanings are unknown, so their address names remain. */
+void func_80103010(StgRec *rec) {
+    StgChoiceTail *tail;
+    u8 *countdowns = D_8011456C[0];
+    s32 action = D_8011455C[rand() & 0xF];
+
+    tail = (StgChoiceTail *)((u8 *)rec + 0x348); /* PS1-layout: f16, heading and countdown are distinct fields (D7 ruling). */
+    switch (action) {
     case 0:
-        if (rec->f35E == 0) {
+        if (tail->f16 == 0) {
             rec->state++;
         } else {
             rec->state += 2;
         }
-        if ((u8)rec->f0D & 8) {
+        if (rec->f0D & 8) {
             rec->f44 = func_80104C50(rec, 2);
             rec->fAC = 2;
         } else {
             rec->f44 = func_80104C50(rec, 1);
             rec->fAC = func_80104C10(rec->f02);
         }
+        countdowns = D_8011456C[0];
         break;
     case 1:
         rec->fAC = func_80104C00(rec->f02);
-        row = D_8011456C[1];
+        countdowns = D_8011456C[1];
         rec->state += 3;
         break;
     case 2:
         rec->fAC = func_80104C10(rec->f02);
-        row = D_8011456C[2];
-        rec->f364 = (rec->f56 + 0x800) & 0xFFF;
+        countdowns = D_8011456C[2];
+        tail->heading = (rec->f56 + 0x800) & 0xFFF;
         rec->state += 4;
         break;
     }
-    ((StgSubTail *)((u8 *)rec + 0x348))->f8 = row[rand() & 0xF]; /* PS1-layout */
+    tail->countdown = countdowns[rand() & 0xF];
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80103010);
-#endif
 
 /* When f362 is 0 and f35C is 0 with f360 == f366, or when f362 is non-zero with sub f14 == 0 and
  * f18 == 1, it sets the position (f354 or the tail's +0xC) and f56 (f352 or (fA + 0x800) & 0xFFF)
