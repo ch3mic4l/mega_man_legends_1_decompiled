@@ -1732,36 +1732,36 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80062028);
 
 extern s16 D_800B56AA[];
 
-/* START screen: draws a small framed pair of numbers (the cell halfword of D_800B56AA[n * 4] and func_80037604(Player_work, n)) as one
+/* START screen: draws a small framed pair of numbers (the halfword D_800B56AA[n * 4] and func_80037604(Player_work, n)) as one
  * primitive chain: tags and a sprite built from the scratchpad pointer (+0x70), two Number_draw-style calls, then linked into the display
  * buffer's table. Draws nothing when the second value is 0x7FFF or more.
- * Matches with the cursor form of its sibling func_80062368 (head copy, q for the sprite's next packet; m7-retry10d). */
+ * Matches with the cursor form of its sibling func_80062368 (head copy, digits = the sprite's next packet; m7-retry10d). */
 void func_80062118(s32 n) {
     u32 *prim_slot = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     u32 *p = PS1_P(u32, *prim_slot);
     u32 *head = p;
-    s32 cell = D_800B56AA[n * 4];
-    s32 val = func_80037604(D_800B51B0, n);
-    u32 *q;
-    u32 *disp;
+    s32 first = D_800B56AA[n * 4];
+    s32 second = func_80037604(D_800B51B0, n);
+    u32 *digits;
+    u32 *disp_slot;
     /* unused frame slot shared with the sibling functions func_8005CCF4 and func_8001BB4C (their asm): the same 56 B frame, unused local area sp+16..23 */
     u8 pad[8];
 
-    if (val < 0x7FFF) {
+    if (second < 0x7FFF) {
         p[0] = 0x02000000;
         p[1] = 0xE100000C;
         p[2] = 0;
         p[0] = ((u32)2 << PSX_TAG_LEN_SHIFT) | PSX_LINK(p + 5);
         p += 5;
-        q = p + 5;
-        p[0] = ((u32)4 << PSX_TAG_LEN_SHIFT) | PSX_LINK(q);
+        digits = p + 5;
+        p[0] = ((u32)4 << PSX_TAG_LEN_SHIFT) | PSX_LINK(digits);
         p[1] = 0x64808080;
         p[2] = 0x8C00D1;
         p[4] = 0x80006;
         p[3] = 0x3E82F040;
-        p = PS1_P(u32, func_8006227C(func_8006227C(PS1_A(q), 0x8C00B4, cell, 4), 0x8C00D8, val, 4));
-        disp = D_80098934;
-        addPrims(&PS1_P(DispBuf, disp[0])->ot, head, p - 5);
+        p = PS1_P(u32, func_8006227C(func_8006227C(PS1_A(digits), 0x8C00B4, first, 4), 0x8C00D8, second, 4));
+        disp_slot = D_80098934;
+        addPrims(&PS1_P(DispBuf, disp_slot[0])->ot, head, p - 5);
         *prim_slot = PS1_A(p);
     }
 }
