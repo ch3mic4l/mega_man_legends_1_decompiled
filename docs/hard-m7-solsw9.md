@@ -117,3 +117,19 @@ same 29 lines / score 1445 / 192 B. Reading the kernel word through the existing
 setting or kernel macro was changed. The slot/stack register choices and the
 store/reload remain; no volatile view or increment/decrement device was tried.
 Restored the original body and fixture. Time: 3 minutes.
+
+## func_80046F38 — unchanged FUNCTIONAL
+
+Initial: 131 lines, score 12525, 208 / 528 B. Earlier unrolled forms and the
+missing frame are in `hard-m7-mainseventh1.md` and `hard-ptrorder.md:471`.
+
+Tried a real five-element sample-index array, initialised with the five wrapped
+phase offsets, with twenty explicit per-type stores. Every array element is
+used for all four types; there is no unused local or artificial padding. The
+six-entry replication tail uses typed array cursors with four explicit source
+reads/stores per entry (2026-11-01 array-cursor ruling). Result: 101 lines,
+score 4060, 548 / 528 B, with a 0x40 frame and real array stores, against the
+original's 0x28 frame. This is closer in size than the retained loop rewrite,
+but does not match. No pad, combined-sibling frame justification or old B/C
+statement-order form was introduced. Restored the original body and fixture.
+Time: 3 minutes.
