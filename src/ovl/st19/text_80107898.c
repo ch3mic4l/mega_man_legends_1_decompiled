@@ -1101,8 +1101,10 @@ void func_801099CC(void *arg0) {
 
 u32 *func_8002D464(void);
 typedef struct { u8 u, v; } St19TexUV;
+PS1_LAYOUT(St19TexUV, 2);
 extern St19TexUV D_80118044[];
 typedef struct { u8 pad[0xD4]; struct { u32 xy0, xy1; } quad[4]; } St19QuadRec; /* PS1-layout, partial */
+PS1_LAYOUT(St19QuadRec, 0xF4);
 
 /* Fills four textured-quad packets: the screen words come from the record's four quads at 0xD4,
  * the texture corners from the overlay's u/v table (a 0x1F-texel square per quad). Same as st17 func_801105F8. */
@@ -1530,6 +1532,7 @@ typedef struct {
     u16 angle;  /* 0x4 */
     s16 rise;   /* 0x6 */
 } StgRingRow;
+PS1_LAYOUT(StgRingRow, 8);
 extern StgRingRow D_801180A4[];
 /* Reads the 24 ring rows, emits packets inside their open time windows,
  * and retires rows at the upper boundary while widening the effect. */
