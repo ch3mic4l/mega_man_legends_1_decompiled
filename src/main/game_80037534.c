@@ -2160,12 +2160,9 @@ s32 func_8003B4BC(s32 stage, s32 record) {
     return 1;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8003B540.c (pc_functest). Not matched: the best C found (the permuter reached 15 of 35) keeps the group row and the word
- * address in other registers than the original (docs/hard-ptrorder.md, m7-userpath47). The plain form leaves 5 lines; the only match found, `(u32 *)row - -(rec >> 4)`, steers the register
- * order of an address add with a cancelling negation, a device the no-device ruling rejects (m7-lane4g review, 2026-10-24; docs/hard-m7-lane4h.md). */
-/* Sets the 2-bit choice of the stage window record `rec` to `state` (not masked: a state above 3 reaches the neighbouring pairs) in the stage's group of D_800BD3B8; returns 1, or -1 for a
- * negative record or a stage without a group. */
+/* Sets one packed two-bit choice selected by the stage's signed group byte.
+ * Negative records/groups return -1; state is shifted without masking.
+ * The assembly-derived func_8003B540 fixture remains as a regression check. */
 s32 func_8003B540(s32 stage, s32 rec, s32 state) {
     u8 *row;
     u32 *word;
@@ -2179,11 +2176,9 @@ s32 func_8003B540(s32 stage, s32 rec, s32 state) {
         return -1;
     }
     row = (u8 *)D_800BD3B8 + ((u32)stage << 9); /* PS1-layout: a group is 0x200 bytes */
-    word = (u32 *)row + (rec >> 4);
+    /* Advance the mapped row address by the selected word's byte offset. */
+    word = PS1_P(u32, ((u32)(rec >> 4) * 4) + PS1_A(row));
     sh = (rec & 0xF) * 2;
-    *word = (*word & ~(3 << sh)) | ((u32)state << sh);
+    *word = (*word & ~(3u << sh)) | ((u32)state << sh);
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B540);
-#endif
