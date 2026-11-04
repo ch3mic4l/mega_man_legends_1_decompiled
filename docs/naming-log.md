@@ -712,3 +712,8 @@ Search measurements and family scope are in `docs/hard-m7-solsw28.md`.
 ## m7-solsw31 r1
 
 No FUNCTIONAL-to-MATCHING promotion was retained. All trial source edits were restored; existing comments, local names, symbols, naming-table rows and fixtures remain unchanged. The fresh misses and measured pool are recorded in `docs/hard-m7-solsw31.md`; no separate `[sym]` commit is needed.
+
+## m7-solsw34 r1
+
+No function was promoted. All trial source edits were restored, so no naming pass or names-table row
+was required. The exact st05 byte-test candidate remains a ruling question in `docs/hard-m7-solsw34.md`.
