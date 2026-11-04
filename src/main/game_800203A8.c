@@ -3528,8 +3528,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002786C);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 33 differing lines, 428 / 436 B (the original copies mesh to t1 in the prologue, recomputes &t[1] in the loop and loads the bias again after
- * the tag store; register allocation follows); equivalence test: src/pc/functest/func_80027BE0.c. */
+/* FUNCTIONAL: 49 differing lines, 416 / 436 B (the original walks the index word and the primitive as two cursors of one record stride, copies mesh to t1
+ * in the prologue, recomputes &t[1] in the loop and loads the bias again after the tag store; register allocation follows); equivalence test:
+ * src/pc/functest/func_80027BE0.c. */
 /* the three vertices of an index word into the GTE and RTPT */
 #define MESH_RTPT3(vt, w) \
     do { \
@@ -3570,9 +3571,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002786C);
 void func_80027BE0(MeshHdr *mesh, u32 *ot, u32 *verts) {
     MeshTriRec *rec = PS1_KUSEG_P(MeshTriRec, mesh->tris);
     s32 n = mesh->ntri;
-    MeshTri *p = &rec->prim[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))];
+    s32 buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
     SVECTOR *vt = PS1_KUSEG_P(SVECTOR, *verts);
-    u32 *idx = &rec->idx;
+    MeshTri *p;
     u32 col;
     u32 w;
     s32 t[2];
@@ -3590,7 +3591,8 @@ void func_80027BE0(MeshHdr *mesh, u32 *ot, u32 *verts) {
             u32 *fog = (u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
 
             do {
-                w = *idx;
+                p = &rec->prim[buf];
+                w = rec->idx;
                 { /* MESH_RTPT3M written out: the macro's do-while inside the loop changes cc1's register allocation */
                     SVECTOR *a_ = vt + (w & 0xFF);
                     SVECTOR *b_ = vt + ((w & 0xFF00) >> 8);
@@ -3621,8 +3623,7 @@ void func_80027BE0(MeshHdr *mesh, u32 *ot, u32 *verts) {
                     ot[t[1] - D_80098550] = PS1_A(p) & addr_mask;
                     p->rgb0 = col;
                 }
-                idx += sizeof(MeshTriRec) / sizeof(*idx);
-                p = (MeshTri *)((MeshTriRec *)p + 1); /* the same primitive of the next record */
+                rec++;
             } while (n != 0);
         }
     }
