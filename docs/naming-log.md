@@ -846,3 +846,10 @@ No MATCHING promotions. All 16 pool functions retain their original FUNCTIONAL
 bodies, comments and names; the seven fresh misses are recorded in
 `docs/hard-m7-solsw51.md`. No symbol, local, field, names-table row or fixture change
 was retained, so there is no finished-function naming pass or `[sym]` commit.
+
+## m7-solsw52 r1
+
+No MATCHING promotions. All 16 pool functions retain their existing FUNCTIONAL
+bodies and fixtures; the three fresh misses are recorded in `docs/hard-m7-solsw52.md`.
+No symbol, global, field or local rename, names-table row, or fixture retirement
+is due, so there is no conversion or `[sym]` commit.
