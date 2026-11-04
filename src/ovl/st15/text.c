@@ -182,6 +182,7 @@ void func_801003A0(StgRec *parent) {
         child = PS1_P(StgRec, ((StgCompoundLinks *)parent)->child38);
         child->f09 = 1;
         child->f00 &= lock_clear;
+        /* NEEDED (formlint): caching the two parent->f24 reads changes 23 lines. */
         active_child = PS1_P(StgRec, parent->f24);
         active_child->f1C = 0xFF380000;
         active_child->f09 = 0;
