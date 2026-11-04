@@ -786,3 +786,9 @@ the readable `word`, `seed_hi` and `seed_lo` locals and a comment describing the
 block layout and checksums. `Save_image_seal` is a certain behaviour name, recorded
 as proposed in `docs/naming.md`: applying it would change PC callers and fixture
 files outside this task's source pool. No global or field needs a new name.
+
+## m7-solsw39 r1
+
+No functions promoted or renamed. All 17 pool entries keep their existing
+names, comments and fixtures; no names-table row is added. The measured
+misses and prior-only exclusions are in `docs/hard-m7-solsw39.md`.
