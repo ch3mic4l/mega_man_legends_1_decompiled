@@ -799,3 +799,10 @@ No MATCHING promotions. All 17 pool functions retain their original bodies,
 comments, locals, symbols and fixtures. Four fresh misses and thirteen
 history-screened entries are recorded in `docs/hard-m7-solsw40.md`.
 No naming pass, names-table row or fixture retirement was needed.
+
+## m7-solsw41 r1
+
+No MATCHING promotions: five fresh retries missed; twelve other pool functions
+were measured and history-screened without a new source form. All production
+bodies and fixtures remain unchanged. No naming pass, symbol rename, names-table
+row or [sym] commit is needed. Evidence: `docs/hard-m7-solsw41.md`.
