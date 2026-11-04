@@ -102,3 +102,18 @@ distinct fields, and the two honest record pointers of 2026-11-03. The result is
 unchanged: 115 lines, score 1360, 1308 / 1296 B. A preceding cast-only view gave
 the same figures; the embedded member probe avoids relying on that view's
 sub-object extent. All type and body changes were restored. Time: 4 minutes.
+
+## func_80012BC4 — unchanged FUNCTIONAL
+
+Initial and retained: 29 lines, score 1445, 192 / 188 B. The existing cursor
+and kernel-table forms are in `hard-m7-swfix20.md`, with the older best-13-line
+record in `hard-m7-mainninth1.md`.
+
+The asm holds the initial status word in its own register through the slot loop.
+A named `const u32 initial_status = 0x40000404` at the declaration, used for the
+TCB status stores, follows the 2026-11-01 named-constant ruling. It gives the
+same 29 lines / score 1445 / 192 B. Reading the kernel word through the existing
+`PS1_KUSEG_P` macro as well gives 36 lines / score 1755 / 184 B. No compiler
+setting or kernel macro was changed. The slot/stack register choices and the
+store/reload remain; no volatile view or increment/decrement device was tried.
+Restored the original body and fixture. Time: 3 minutes.
