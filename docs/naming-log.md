@@ -596,3 +596,7 @@ The existing independent fixture and its registration remain unchanged; executio
 ## m7-solsw12 r1
 
 `st09 func_80118DC0` keeps its symbol: the code shows a state handler that spawns an effect, fades and scales a record, then releases it, but does not identify the stage object. The short comment describes those effects; locals `hit_kind`, `effect` and `scale` replace `hit`, `fx` and `t`. The halfwords at actor +0x2C keep their offset forms (`f2C`, `p2C + 2`) because their broader meaning is unknown. `D_8011E4FC` keeps its name: these growing scale components have other users. No symbol or shared-field rename, so no names-table row. Reversing the three local names and removing comments preserves every function C token. The function is FUNCTIONAL (review r1: the D7 one-use pointer `p2C`); these names are in its PC body, and the PS1 build is `INCLUDE_ASM`. No standalone functest exists; its byte identity at 359cd9866 is the equivalence evidence. The st00 family copy `func_80114170` is outside the pool and untouched.
+
+## m7-solsw11 r1
+
+st0d `func_801060A4` retains its address name: the code shows a random action chooser, but does not identify the actor. Locals are `rec`, `tail`, `action` and `countdowns`. The short comment describes the state/animation changes, heading and second random countdown. The descriptor and countdown tables, and the uncertain f16 tail field, retain their names. The independent `st0d_func_801060A4` fixture remains registered and unchanged.

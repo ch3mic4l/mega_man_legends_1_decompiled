@@ -534,6 +534,7 @@ What happens elsewhere (measured on the loader rename):
 |---|---|---|---|
 | `st05 0x801090AC` | `func_801090AC` (retained) | func | m7-solsw30 r1: turn step using player/object positions; stage object and sub flag identities remain unknown. FUNCTIONAL (review r1: D7); readable record, sub and turn_step locals. |
 | `main 0x800534E0` | `Contact_carry_position` (proposed; `func_800534E0` retained) | func | m7-solsw1 r1: carries the previous position with an object's translation and change of rotation for the contact helpers; MATCHING. A complete rename requires PC fixtures outside this worker's source pool. |
+| `st0d 0x801060A4` | `func_801060A4` (retained) | func | m7-solsw11 r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
 | `st03 0x8010885C` | `func_8010885C` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
 | `st04 0x80102E34` | `func_80102E34` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
 | `st0a 0x801056F0` | `func_801056F0` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
