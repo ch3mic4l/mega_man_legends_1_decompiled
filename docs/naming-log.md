@@ -792,3 +792,10 @@ files outside this task's source pool. No global or field needs a new name.
 No functions promoted or renamed. All 17 pool entries keep their existing
 names, comments and fixtures; no names-table row is added. The measured
 misses and prior-only exclusions are in `docs/hard-m7-solsw39.md`.
+
+## m7-solsw40 r1
+
+No MATCHING promotions. All 17 pool functions retain their original bodies,
+comments, locals, symbols and fixtures. Four fresh misses and thirteen
+history-screened entries are recorded in `docs/hard-m7-solsw40.md`.
+No naming pass, names-table row or fixture retirement was needed.
