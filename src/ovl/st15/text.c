@@ -164,39 +164,39 @@ typedef struct {
 } StgCompoundLinks;
 PS1_LAYOUT(StgCompoundLinks, 0x3C);
 
-/* Per-frame step of a compound object (child record addresses in f24..f38). When f10 is 0 it calls func_801002B8(0), clears bit 1 of f00
- * on the f34, f2C and f38 children (f09 = 1 on f38), sets f1C/f24 and clears f09 and the state on the f24 child and sets bit 1 of
- * f00 on the f24, f28 and f30 children. When f10 is 0x96 it sets f09 = 1 and the state to 0 on the f24 child. */
-void func_801003A0(StgRec *rec) {
+/* Updates linked parts of an unidentified st15 compound object. At f10 == 0,
+ * calls func_801002B8 and changes child flags, position words and state.
+ * At f10 == 0x96, sets the f24 child's f09 to 1 and clears its state. */
+void func_801003A0(StgRec *parent) {
     StgRec *child;
-    StgRec *obj;
+    StgRec *active_child;
     /* Mask 0x02: reused non-const clear mask (2026-11-03 ruling); const folds to andi. */
     s32 lock_clear = ~2;
 
-    if (rec->f10 == 0) {
+    if (parent->f10 == 0) {
         func_801002B8(0);
-        child = PS1_P(StgRec, rec->f34);
+        child = PS1_P(StgRec, parent->f34);
         child->f00 &= lock_clear;
-        child = PS1_P(StgRec, rec->f2C);
+        child = PS1_P(StgRec, parent->f2C);
         child->f00 &= lock_clear;
-        child = PS1_P(StgRec, ((StgCompoundLinks *)rec)->child38);
+        child = PS1_P(StgRec, ((StgCompoundLinks *)parent)->child38);
         child->f09 = 1;
         child->f00 &= lock_clear;
-        obj = PS1_P(StgRec, rec->f24);
-        obj->f1C = 0xFF380000;
-        obj->f09 = 0;
-        obj->state = 0;
-        obj->f24 = 0xFF9C0000;
-        obj->f00 |= 2;
-        obj = PS1_P(StgRec, rec->f28);
-        obj->f00 |= 2;
-        child = PS1_P(StgRec, rec->f30);
+        active_child = PS1_P(StgRec, parent->f24);
+        active_child->f1C = 0xFF380000;
+        active_child->f09 = 0;
+        active_child->state = 0;
+        active_child->f24 = 0xFF9C0000;
+        active_child->f00 |= 2;
+        active_child = PS1_P(StgRec, parent->f28);
+        active_child->f00 |= 2;
+        child = PS1_P(StgRec, parent->f30);
         child->f00 |= 2;
     }
-    if (rec->f10 == 0x96) {
-        obj = PS1_P(StgRec, rec->f24);
-        obj->f09 = 1;
-        obj->state = 0;
+    if (parent->f10 == 0x96) {
+        active_child = PS1_P(StgRec, parent->f24);
+        active_child->f09 = 1;
+        active_child->state = 0;
     }
 }
 

@@ -530,3 +530,7 @@ Merge note (orchestrator, 2026-11-03): master already held st05 `func_8010E0D8`,
 Locals: `rec` (the `StgRec`), `i` (the f180 entry, counting down), `bright` (the fill brightness 0x4210, the 11-01 named-constant local). The old `St15InitControl` view is gone; the function now uses the `StgRec` fields.
 
 `func_80100AE8` locals: `r` (the `StgRec`), `i` (the entry, counting down), `bright` (the 11-01 named-constant local). The cursors `D_801078C4`/`D_801078C8` keep their names: what their tables schedule is not identified.
+
+## m7-solsw5 r1
+
+st15 `func_801003A0` keeps its address name: the code identifies a compound object's linked parts, but not the object's identity. The header comment is three lines. Locals and parameter are `parent`, `child`, `active_child` and `lock_clear`; the two child pointers and named mask retain the approved 2026-11-03 form. The +0x38 word is honestly typed as the child address `child38` in the file-local `StgCompoundLinks` view. No shared field or global is renamed. Reversing the parameter/local renames and removing comments proves token identity with the promotion commit. The existing assembly-derived fixture stays registered under its unchanged symbol.
