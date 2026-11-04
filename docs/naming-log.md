@@ -839,3 +839,10 @@ No MATCHING promotions: 6 fresh misses and 10 entries screened without a new for
 All sixteen FUNCTIONAL bodies and their existing fixtures remain at the base.
 No naming pass, symbol rename, names-table row or fixture retirement is needed.
 The measured forms and family boundaries are in `docs/hard-m7-solsw49.md`.
+
+## m7-solsw51 r1
+
+No MATCHING promotions. All 16 pool functions retain their original FUNCTIONAL
+bodies, comments and names; the seven fresh misses are recorded in
+`docs/hard-m7-solsw51.md`. No symbol, local, field, names-table row or fixture change
+was retained, so there is no finished-function naming pass or `[sym]` commit.
