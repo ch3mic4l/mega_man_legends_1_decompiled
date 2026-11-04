@@ -2553,31 +2553,24 @@ void func_80109324(StgPos *entry, s32 color) {
 
 extern u8 D_8010E4C0[];
 
-/* Takes a primitive from func_8002D464() and fills it from the spark: an index D_8010E4C0[life
- * >> 2] gives the texture words (OR 0x3D480000 and 0x4E0000), the color is arg1 - step *
- * 0x10101, the position comes from fA, fC and fE, (u16)f8 is stored as a word and a constant 8
- * is stored. */
-void func_801093C8(StgPos *rec, s32 arg1) {
-    StgSpark *arg0 = (StgSpark *)rec; /* the table passes the spark as a StgPos pointer */
-    s32 temp_s1;
-    s32 temp_a0;
-    s32 temp_a1;
-    u8 *temp_v0;
+/* Like func_80109324 above, but words 3, 5, 7 and 9 carry a texture base from D_8010E4C0[life >> 2]
+ * (base + 0x1F in words 5 and 9) in their low byte. */
+void func_801093C8(StgPos *entry, s32 color) {
+    StgSpark *spark = (StgSpark *)entry; /* the table passes the spark entry */
+    u32 base;
+    u32 *packet;
 
-    temp_s1 = D_8010E4C0[arg0->life >> 2];
-    temp_v0 = (u8 *)func_8002D464();
-    /* PS1-layout: the packet from func_8002D464, words at +0x04, 0x08, 0x0C, 0x10, 0x14, 0x18, 0x1C, 0x20, 0x24 */
-    *(s32 *)(temp_v0 + 4) = arg1 - arg0->step * 0x10101;
-    *(s32 *)(temp_v0 + 8) = (u16)arg0->fA | ((u32)(s32)arg0->fC << 0x10);
-    temp_a1 = arg0->fE; /* matching form: the load is read here, stored after the 0x24 word (the plain store did not match) */
-    temp_a0 = temp_s1 + 0x1F;
-    *(s32 *)(temp_v0 + 0xC) = temp_s1 | 0x3D480000;
-    *(s32 *)(temp_v0 + 0x14) = temp_a0 | 0x4E0000;
-    *(s32 *)(temp_v0 + 0x1C) = temp_s1 | 0x1F00;
-    *(s32 *)(temp_v0 + 0x24) = temp_a0 | 0x1F00;
-    *(s32 *)(temp_v0 + 0x10) = temp_a1;
-    *(s32 *)(temp_v0 + 0x18) = (u16)arg0->f8; /* matching form: stored before the constant 8 so the scheduler orders them as the original */
-    *(s32 *)(temp_v0 + 0x20) = 8;
+    base = D_8010E4C0[spark->life >> 2];
+    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    packet[1] = color - spark->step * 0x10101;
+    packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 16);
+    packet[4] = spark->fE;
+    packet[3] = base | 0x3D480000;
+    packet[5] = (base + 0x1F) | 0x4E0000;
+    packet[7] = base | 0x1F00;
+    packet[9] = (base + 0x1F) | 0x1F00;
+    packet[6] = (u16)spark->f8; /* zero-extended: the plain s16 read would sign-extend */
+    packet[8] = 8;
 }
 
 /* Like func_801093C8 but only when phase < 2 (unsigned compare), with 0x2E0000 in place of

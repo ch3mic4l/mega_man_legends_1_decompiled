@@ -578,56 +578,43 @@ void func_801090D0(StgRec *rec, StgSpark *arg1) {
 
 u32 *func_8002D464(void);
 
-/* Fills a GPU packet for a spark particle: [1] = color - step * 0x10101, [2] = fA (low halfword) | fC << 16, [3] = 0x3D480040, [4] = fE,
- * [5] = 0x4E005F, [6] = f8 (as u16), [7] = 0x1F40, [8] = 8, [9] = 0x1F5F. The primitive type is not identified. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the device-free form (stores in word order) is not byte-identical: the target stores the constant words first and reads fE
- * ahead of the stores (docs/hard-m7-stageasm12.md). Functest st0a_func_801091F0. The PS1 build is INCLUDE_ASM. */
-void func_801091F0(StgSpark *p, s32 color) {
+/* Fills a sprite packet from func_8002D464 for a spark: word 1 is the color minus step * 0x10101,
+ * word 2 the position (fA low, fC high), words 4 and 6 fE and f8, the rest constants. */
+void func_801091F0(StgSpark *spark, s32 color) {
     u32 *packet;
 
-    packet = func_8002D464();
-    packet[1] = color - p->step * 0x10101;
-    packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
-    packet[3] = 0x3D480040;
-    packet[4] = p->fE;
-    packet[5] = 0x4E005F;
-    packet[6] = (u16)p->f8;
+    packet = func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    packet[1] = color - spark->step * 0x10101;
+    packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 16);
+    packet[4] = spark->fE;
     packet[7] = 0x1F40;
-    packet[8] = 8;
+    packet[3] = 0x3D480040;
+    packet[5] = 0x4E005F;
     packet[9] = 0x1F5F;
+    packet[6] = (u16)spark->f8; /* zero-extended: the plain s16 read would sign-extend */
+    packet[8] = 8;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_801091F0);
-#endif
 
 extern u8 D_80116174[];
 
-/* Fills a GPU packet for a spark particle like the one above, but takes the byte base from D_80116174[life >> 2] and writes it in the low
- * byte of packet words 3 and 7 and base + 0x1F in the low byte of words 5 and 9 (constants above them, as in the one above). The primitive
- * type is not identified. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the device-free form (stores in word order, no early reads) is not byte-identical: the target reads fE ahead of the stores and
- * stores f8 before the constant 8 (docs/hard-m7-stageasm12.md). Functest st0a_func_80109294. The PS1 build is INCLUDE_ASM. */
-void func_80109294(StgSpark *p, s32 color) {
+/* Like func_801091F0 above, but words 3, 5, 7 and 9 carry a texture base from D_80116174[life >> 2]
+ * (base + 0x1F in words 5 and 9) in their low byte. */
+void func_80109294(StgSpark *spark, s32 color) {
     u32 base;
     u32 *packet;
 
-    base = D_80116174[(s32)((u32)(u16)p->life << 16) >> 18];
-    packet = func_8002D464();
-    packet[1] = color - p->step * 0x10101;
-    packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
+    base = D_80116174[(s32)((u32)(u16)spark->life << 16) >> 18];
+    packet = func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    packet[1] = color - spark->step * 0x10101;
+    packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 16);
+    packet[4] = spark->fE;
     packet[3] = base | 0x3D480000;
-    packet[4] = p->fE;
     packet[5] = (base + 0x1F) | 0x4E0000;
-    packet[6] = (u16)p->f8;
     packet[7] = base | 0x1F00;
-    packet[8] = 8;
     packet[9] = (base + 0x1F) | 0x1F00;
+    packet[6] = (u16)spark->f8; /* zero-extended: the plain s16 read would sign-extend */
+    packet[8] = 8;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80109294);
-#endif
 
 /* Does nothing unless phase < 2 (unsigned byte). Otherwise t = D_80116174[(s16)life >> 2],
  * packet = func_8002D464(), and its words: [1] = base - step * 0x10101, [2] = fA (low

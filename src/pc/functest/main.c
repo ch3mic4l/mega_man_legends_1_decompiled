@@ -376,7 +376,6 @@ static const struct {
     {"stagefam8_236", functest_stagefam8_236},
     {"stagefam8_340", functest_stagefam8_340},
     {"st0a_func_8010CB1C", functest_st0a_func_8010CB1C},
-    {"st0a_func_801091F0", functest_st0a_func_801091F0},
     {"st0a_Stg_timed_retreat_step", functest_st0a_Stg_timed_retreat_step},
     {"st0a_func_8010B444", functest_st0a_func_8010B444},
     {"st11_func_80106D00", functest_st11_func_80106D00},
