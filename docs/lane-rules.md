@@ -27,6 +27,19 @@ when a function your lane's own range changed conflicts with master, and name th
 
 **Per function** (the loop in `CLAUDE.md`). Tiers: ASM → FUNCTIONAL (`#ifdef NON_MATCHING`, PC build only, with an equivalence test) → MATCHING
 (plain C).
+- **Refused forms checklist (read this first; GPT Sol lanes and swarm workers especially).** Reviews keep finding these in
+  promotions. Each one makes the function FUNCTIONAL, however well it matches (full rulings below):
+  - a one-use pointer (typed or raw) that only survives a call, or a sub-record view whose layout is not honest (D7, 10-26 and 11-02);
+  - a frame-gap local, unless one named sibling function's frame covers the gap. Not a union of several siblings, and not a function
+    picked only for its frame (11-02, 11-03);
+  - a global's address held across a call for one read-modify-write, or an address taken early only for a saved register (11-02, 11-03);
+  - an integer round trip through `PS1_A`/`PS1_P` to flip operand order (that is not C1), a negated index, a dummy read with no reason,
+    a constant parked in a local, a narrow copy, or a carry temp across a store (11-01, 11-02);
+  - `do {} while (0)` or another empty block used as a reload boundary, unused pad locals, `volatile` for the scheduler (11-03);
+  - a scalar extern for an array object, an index past an inner array bound, a never-assigned local read (UB; 10-28, 11-01).
+  - **Lint evidence before review:** a MATCHING promotion's report pastes the `devicelint --range BASE HEAD` and `formlint --range BASE`
+    output lines for each promoted function (or "no findings"). The orchestrator re-runs both before queuing the review, and a finding
+    left open sends the task back. Reviews always go to a model from another provider than the coder's (user 2026-11-03).
 - **MATCHING means plain C.** The rulings (`docs/compiler.md` section 7; the user rules any new case):
   - Not MATCHING: scheduling devices. That means operations that cancel (`x++; x--;`), an empty `do {} while (0)`, unused pad locals, a constant
     parked in a local, a statement order nothing in the logic explains, an address taken early only to get a saved register, an overlapping or
