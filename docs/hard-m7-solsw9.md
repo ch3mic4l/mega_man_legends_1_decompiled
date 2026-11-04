@@ -156,3 +156,18 @@ removes an instruction the original has. Restored the original body and fixture.
 Time: 4 minutes. Non-pool related bodies `func_80015DB4` and SUPPORT
 `func_801D8490` were not edited; neither is a reported exact-asm family copy in
 the families census for this pool.
+
+## func_800441CC — unchanged FUNCTIONAL
+
+Initial and retained: 65 lines, score 2925, 572 / 592 B. Previous typed-position,
+complete-player, squared-distance, kind-dispatch and shared-draw-tail attempts
+are in `hard-m7-mainsecond2.md`, `hard-m7-mainretry4.md` and
+`hard-m7-mainretry5.md`.
+
+Tried a readonly named `count_mask` for the low 24 bits of `D_800B5338`, read both
+normally and complemented in the existing count-update expression. The asm has
+the full mask in its own register. The result is unchanged: 65 lines / score
+2925 / 572 B. This does not use the new non-const-mask exception or substitute a
+scalar extern for an array. The dispatcher reloads record fields after its
+opaque handler call, as before; the early-load ruling does not justify moving
+those loads. Restored the original body and fixture. Time: 2 minutes.
