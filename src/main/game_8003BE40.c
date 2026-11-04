@@ -34,11 +34,6 @@ typedef struct {
     u32 w[4];
 } Words16; /* aligned 16-byte copy unit */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Not
- * attempted for a match (decomp7 time box). Resets an actor record (PS1-layout, 0x5F4 bytes) for a new stage; the player's record
- * (D_800B51B0) is told apart by address. With arg1 == 0 the record starts from defaults; otherwise its fields come from the save image
- * staged in Cd_sector_ring. */
 typedef struct {
     u8 b0, pad1;
     union { s16 h; u8 b[2]; } h2;
@@ -93,77 +88,76 @@ void func_800177CC(void *first, void *last);
 void func_800176DC(void *src, void *dst, s32 blocks);
 void func_80037534(u8 *arg0);
 
+/* Reset an actor for a new stage, distinguishing the player by its address.
+ * With arg1 zero, use defaults; otherwise restore fields from Cd_sector_ring. */
 void func_8003BE6C(void *actor, s32 arg1) {
-    ActorInit *a = actor;
     SaveStage *sv;
 
     D_8009888C[0] = 1u << 31; /* a flag word; bit 31 only */
     sv = (SaveStage *)Cd_sector_ring;
     if (D_800C1B92[0] & 0x80) {
-        a->b0 = 0;
-        a->b6 = 0;
+        ((ActorInit *)actor)->b0 = 0;
+        ((ActorInit *)actor)->b6 = 0;
     } else {
-        a->b0 = 3;
-        a->b6 = 3;
-        a->h2.h = 0;
-        a->h4 = 0;
-        a->wC = 0;
-        a->w8 = 0;
+        ((ActorInit *)actor)->b0 = 3;
+        ((ActorInit *)actor)->b6 = 3;
+        ((ActorInit *)actor)->h2.h = 0;
+        ((ActorInit *)actor)->h4 = 0;
+        ((ActorInit *)actor)->wC = 0;
+        ((ActorInit *)actor)->w8 = 0;
     }
-    a->addr78 = PS1_A(D_80097D90);
-    a->bBD = 0;
-    a->b75 = 0;
-    a->b74 = 0;
-    a->b77 = 0;
-    a->b76 = 0;
-    a->w184 = 0;
-    a->b110 = 0;
-    a->b111 = 0;
-    a->b449 = 0;
-    if ((u8 *)a == D_800B51B0) {
-        a->h2.b[0] = 0;
+    ((ActorInit *)actor)->addr78 = PS1_A(D_80097D90);
+    ((ActorInit *)actor)->bBD = 0;
+    ((ActorInit *)actor)->b75 = 0;
+    ((ActorInit *)actor)->b74 = 0;
+    ((ActorInit *)actor)->b77 = 0;
+    ((ActorInit *)actor)->b76 = 0;
+    ((ActorInit *)actor)->w184 = 0;
+    ((ActorInit *)actor)->b110 = 0;
+    ((ActorInit *)actor)->b111 = 0;
+    ((ActorInit *)actor)->b449 = 0;
+    if ((u8 *)actor == D_800B51B0) {
+        ((ActorInit *)actor)->h2.b[0] = 0;
     } else {
-        a->h2.b[0] = 1;
+        ((ActorInit *)actor)->h2.b[0] = 1;
     }
-    func_800425FC((CornerRec *)a, D_800C1B64[0]);
+    func_800425FC((CornerRec *)actor, D_800C1B64[0]);
     if (arg1 == 0) {
-        a->hB0 = 0x50;
-        a->h6E = 0x50;
-        a->b16A = 0;
-        a->b16B = 0;
-        a->b16C = 0;
-        a->b170 = 0;
-        a->b172 = 0;
-        a->b171 = 0;
-        a->b173 = 1;
-        a->b44C = 0;
-        a->b44E = 0;
-        a->w450 = 0;
-        func_800177CC(&a->w454[0], &a->w454[1]);
-        func_800177CC(&a->w474[0], &a->w474[15]); /* inclusive: the last word cleared is +0x4B0 */
-        func_80037534((u8 *)a);
+        ((ActorInit *)actor)->hB0 = 0x50;
+        ((ActorInit *)actor)->h6E = 0x50;
+        ((ActorInit *)actor)->b16A = 0;
+        ((ActorInit *)actor)->b16B = 0;
+        ((ActorInit *)actor)->b16C = 0;
+        ((ActorInit *)actor)->b170 = 0;
+        ((ActorInit *)actor)->b172 = 0;
+        ((ActorInit *)actor)->b171 = 0;
+        ((ActorInit *)actor)->b173 = 1;
+        ((ActorInit *)actor)->b44C = 0;
+        ((ActorInit *)actor)->b44E = 0;
+        ((ActorInit *)actor)->w450 = 0;
+        func_800177CC(&((ActorInit *)actor)->w454[0], &((ActorInit *)actor)->w454[1]);
+        func_800177CC(&((ActorInit *)actor)->w474[0], &((ActorInit *)actor)->w474[15]); /* inclusive: the last word cleared is +0x4B0 */
+        func_80037534((u8 *)actor);
     } else {
-        a->h6E = a->hB0 = sv->h1CE;
-        a->b16A = sv->b1D4;
-        a->b16B = sv->b1D5;
-        a->b16C = sv->b1D6;
-        a->b170 = sv->b1D8;
-        a->b171 = sv->b1D9;
-        a->b172 = sv->b1DA;
-        a->b173 = sv->b1DB;
-        a->b44C = sv->b1DC;
-        a->b44E = sv->b1DE;
-        a->b44F = sv->b1DF;
-        a->w450 = sv->w208;
-        func_800176DC(sv->src20C, a->w454, 1);
-        func_800176DC((u8 *)sv + 0x1C80, a->w474, 4); /* PS1-layout */
-        func_800176DC((u8 *)sv + 0x22C, a->w4F4, 8); /* PS1-layout */
+        ((ActorInit *)actor)->h6E = ((ActorInit *)actor)->hB0 = sv->h1CE;
+        ((ActorInit *)actor)->b16A = sv->b1D4;
+        ((ActorInit *)actor)->b16B = sv->b1D5;
+        ((ActorInit *)actor)->b16C = sv->b1D6;
+        ((ActorInit *)actor)->b170 = sv->b1D8;
+        ((ActorInit *)actor)->b171 = sv->b1D9;
+        ((ActorInit *)actor)->b172 = sv->b1DA;
+        ((ActorInit *)actor)->b173 = sv->b1DB;
+        ((ActorInit *)actor)->b44C = sv->b1DC;
+        ((ActorInit *)actor)->b44E = sv->b1DE;
+        ((ActorInit *)actor)->b44F = sv->b1DF;
+        ((ActorInit *)actor)->w450 = sv->w208;
+        func_800176DC(sv->src20C, ((ActorInit *)actor)->w454, 1);
+        func_800176DC((u8 *)sv + 0x1C80, ((ActorInit *)actor)->w474, 4); /* PS1-layout */
+        func_800176DC((u8 *)sv + 0x22C, ((ActorInit *)actor)->w4F4, 8); /* PS1-layout */
         func_80037594();
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003BE6C);
-#endif
+
 
 extern u16 D_800C0C26[], D_800C0F96[], D_800C0FE6[]; /* rows of Game_work (outside the gp window: []); four halfwords each at +0, +4, +6, +8 */
 void func_8003C418(void *rec);
