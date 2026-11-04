@@ -40,3 +40,28 @@ and ad/heading mean fAD/f56 = 0. All other statements stay in place.
 
 No improvement or match; original FUNCTIONAL body and fixture retained.
 No exact family copy. Approximately 3 minutes of focused history/probe work.
+
+## st05 func_8011B534: complete turning arms
+
+Earlier: `.team/prior/m7-solsw17-report.md`,
+`.team/prior/hard-m7-solsw17.md`, `hard-m7-stagesingle1.md` (case-1
+load/store and cast trials), `hard-m7-stageasm49.md` (typed cycle),
+`hard-m7-farmhits7.md` and `hard-m7-farmperm4.md` (completed searches).
+Those typed-view, constant-temp and arithmetic spelling trials were not replayed.
+
+New 11-02 complete-arm forms duplicate the counter assignment into both
+contact-direction arms, then duplicate both the counter assignment and state
+increment. Each arm computes its turn delta before those effects, as before;
+no load is deliberately carried across a store, and no helper or barrier is added.
+
+| Normal scratch form | Lines | Score | Built / target B |
+| --- | ---: | ---: | ---: |
+| Original body, ordinary PS1 context | 4 | 215 | 956 / 956 |
+| Counter assignment in each arm | 35 | 632 | 948 / 956 |
+| Counter and state increment in each arm | 50 | 1777 | 972 / 956 |
+
+The initial whole-unit NON_MATCHING figure is 27 / 330, 956 / 956 B;
+its relocation drift is not a promotion gain. The ordinary-context baseline
+still hoists f56 above the direction-byte store in the negative-turn arm.
+No improvement or match; original FUNCTIONAL body and fixture retained.
+No exact family copy. Approximately 2 minutes of focused history/probe work.
