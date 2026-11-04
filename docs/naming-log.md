@@ -540,3 +540,8 @@ Spark packet store-order family (03deb3d60, naming pass e5346d711). No function,
   st0d `func_80109324` got in m7-retry6a.
 - Short comments: the 164 B copies fill a sprite packet (color minus step * 0x10101, position, fE and f8, constants);
   the 208 B copies add a texture base in words 3, 5, 7 and 9. The `(u16)` read of f8 carries a comment (zero-extended).
+
+## m7-solsw9 r1
+
+No FUNCTIONAL function reached MATCHING in this retry pass. No symbol, parameter,
+local, field or comment changes were retained, and no names-table rows were added.
