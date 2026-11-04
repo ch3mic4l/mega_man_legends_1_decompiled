@@ -634,3 +634,12 @@ st06 `func_80117BF0` keeps its symbol because the stage object's identity is not
 ## m7-solsw24 r1
 
 - Main `func_80039630`: added a short camera-state comment. Existing role names `camera`, `cam_dist` and `unused` remain; the lint-required heading snapshot is named `heading`. `Camera_target_start` is proposed in `docs/naming.md`; callers and PC fixture consumers are outside this task's pool, so the symbol is not renamed. `D_800A3958` remains the shared camera block, with its existing `CameraWork` field names and layout contract; player-coordinate externs and the shared distance word retain their established names. The assembly-derived fixture remains registered and unchanged.
+
+## m7-solsw6 r1
+
+`func_80020A4C` is MATCHING (ad770aa7b), with its existing equivalence fixture kept.
+The proposed name is `Map_window_draw`; the symbol stays because the PC fixture and
+recording doubles are outside the worker's source pool. Its short comment describes
+the mode-1 window draw and queue/bitmap work. Locals `x`/`y` are `col`/`row`,
+`x0`/`y0` are `first_col`/`first_row`, and `x1`/`y1` are `col_end`/`row_end`;
+`pos` and `tile` already name their roles. Shared globals keep their names.
