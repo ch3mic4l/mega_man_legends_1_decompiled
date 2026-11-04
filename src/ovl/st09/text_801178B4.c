@@ -948,7 +948,8 @@ void func_80118DC0(StgRec *rec) {
             return;
         }
         rec->f40 += 0xFFDFDFE0;
-        scale = D_8011E4FC[0].vx + rec->f0C * 0x14;
+        /* The original addu wraps the growing component at 32 bits. */
+        scale = (s32)((u32)D_8011E4FC[0].vx + (u32)(rec->f0C * 0x14));
         D_8011E4FC[0].vx = scale;
         D_8011E4FC[0].vz = scale;
         D_8011E4FC[0].vy = scale;
