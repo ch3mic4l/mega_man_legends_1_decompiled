@@ -2441,7 +2441,6 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st0e 0x8010DC00` | kept; `kind`, `idx`, `count`, `start`, `end`, `angle`, `step` | func | Allocates and initializes radial effects; the object purpose remains uncertain. |
 | `st19 0x80106238` | `St19_choose_direction` (proposed); `rec`, `pl`, `work`, `direction`, `choice` | func | Selects a direction with collision fallback; shared fields retain established names. |
 | `st19 0x80104124` | kept; `rec`, `pl`, `work`, `child`, `side`, `turn`, `joint` | func | Aims and releases a spawned body part; its exact identity remains uncertain. |
-
 | `st04 0x801061D8` | kept; `target_pos`, `heading_delta`, `shared_frame` | func | behaviour: scripted player/camera sequence and actor release; the actor identity and camera-record layout remain uncertain (m7-solsw13 r1). |
 
 ## Per-task naming notes
