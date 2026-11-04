@@ -1,18 +1,17 @@
 # m7-solsw5 r1: FUNCTIONAL to MATCHING retries
 
-Promoted **1** function; **4** misses; **45** untried beyond scoring/history screening (50 total).
+Promoted **0** functions; **5** misses (the one promotion, st15 `func_801003A0`, was refused in the fix round); **45** untried beyond scoring/history screening (50 total).
 A miss means a new source-form probe or new frame-eligibility investigation; it does not mean every unpromoted function was retried.
-The four investigations and the matched form are below. All other source bodies remain exactly at the base revision.
+The four investigations and the refused matched form are below. All source bodies remain exactly at the base revision.
 The pass finished before the 22:00 local conversion cutoff; no permuter, compiler-setting change, farm test or local PC test was run.
 
 Base: `a945233aad0779534440ffa7ab14b4fd7b55d6a1` (`a945233aa`). All main pool files retain -G32; overlays retain -G0, resolved through `config/compilers.yaml`.
 
-## Landed form
+## Refused promotion (fix round m7-solsw5-fix)
 
-- st15 `func_801003A0`, 256 B: 20 differing lines / score 1320 to exact scratch and normal-build MATCH. Promotion `a04b8e181`; naming `af1f892d7`; measured reread comment `2260ac072`.
-- The 2026-11-03 retry10b ruling permits the two child pointers. The reused non-const `lock_clear = ~2` is the 11-03 mask exception; the source comment states why it is not const.
-- A file-local `StgCompoundLinks` with `PS1_LAYOUT(..., 0x3C)` makes +0x38 an actual `u32` child-address field. The cast of `StgPos` to `u32 *` from the old refused form is not used. Only the function's NON_MATCHING wrapper was removed.
-- `tools/families.py` finds no exact-family copy for this st15 member. The existing `st15_func_801003A0` fixture and its main.c registration remain unchanged; no new execution claim is made. The short human comment and readable parent/child names are in the separate naming pass. Reversing its local renames and stripping comments gave token identity.
+- st15 `func_801003A0`, 256 B: miss. The typed `StgCompoundLinks` cast + reused mask + second pointer local matches (20 differing lines / score 1320 to exact scratch and normal-build MATCH; promotion `a04b8e181`, naming `af1f892d7`, `2260ac072`, `91fa310fd`), but the cast is the refused f38 union form (user ruling 2026-11-03); stays FUNCTIONAL.
+- Attempt record: a file-local `StgCompoundLinks` with `PS1_LAYOUT(..., 0x3C)` gave +0x38 a `u32` child-address field, read through `((StgCompoundLinks *)rec)->child38`; a second pointer local `child` beside `obj`; the non-const `lock_clear = ~2` mask local. Reading the same word through a second layout type is the refused form, whatever the type is called.
+- The fix round restored master's FUNCTIONAL form (`#ifdef NON_MATCHING` body with one `obj` local and `~2` written directly, `INCLUDE_ASM` on the PS1 side) and removed the type. The `st15_func_801003A0` functest passes as on master.
 
 ## New misses
 
@@ -54,7 +53,7 @@ Distances are initial `tools/diff.py FUNC --unit UNIT --nonmatching` results, no
 | `src/ovl/st19/text_80112D00.c` | `func_80113460` | 12 | unchanged; untried | `a945233aa` | 0 | D7: early single pass still refused |
 | `src/ovl/st1a/text_8011C870.c` | `func_80122268` | 13 | unchanged; untried | `a945233aa` | 0 | D5: union of sibling slots expressly refused |
 | `src/ovl/st03/text_8010A5D0.c` | `func_8010AB8C` | 18 | unchanged; untried | `a945233aa` | 0 | D7: early single-use address still refused |
-| `src/ovl/st15/text.c` | `func_801003A0` | 20 | MATCHING | `a04b8e181` | 3 | 11-03 retry10b two pointers, honest word field, reused mask |
+| `src/ovl/st15/text.c` | `func_801003A0` | 20 | unchanged; miss (refused) | `a945233aa` | 3 | Matching `StgCompoundLinks` cast is the refused f38 union form (11-03); stays FUNCTIONAL |
 | `src/ovl/st1a/text_8011C870.c` | `func_80121ED4` | 22 | unchanged; miss | `a945233aa` | 1 | 11-01/02 independent counter order plus unsigned decrement: no match |
 | `src/ovl/st0b/text_80101270.c` | `func_80105DF4` | 23 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/ovl/st0b/text_80101270.c` | `func_801058E4` | 27 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |

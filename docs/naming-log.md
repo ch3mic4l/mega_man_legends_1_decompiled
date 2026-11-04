@@ -533,4 +533,4 @@ Locals: `rec` (the `StgRec`), `i` (the f180 entry, counting down), `bright` (the
 
 ## m7-solsw5 r1
 
-st15 `func_801003A0` keeps its address name: the code identifies a compound object's linked parts, but not the object's identity. The header comment is three lines. Locals and parameter are `parent`, `child`, `obj` and `lock_clear`; the two child pointers and named mask retain the approved 2026-11-03 form. The +0x38 word is honestly typed as the child address `child38` in the file-local `StgCompoundLinks` view. No shared field or global is renamed. Reversing the parameter/local renames and removing comments proves token identity with the promotion commit. The existing assembly-derived fixture stays registered under its unchanged symbol.
+st15 `func_801003A0`: the r1 naming pass (`parent`, `child`, `lock_clear`, the file-local `StgCompoundLinks` view with `child38`) belonged to the MATCHING form refused in the fix round (f38 union ruling, user 2026-11-03) and was dropped with it. The function is back to master's FUNCTIONAL form, comment and names; no name changed.
