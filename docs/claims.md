@@ -403,7 +403,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | decomp | m7-retry10a r1: FUNCTIONAL retries in the free pool files (main `game_80037534.c`, `game_8003B5B4.c`, `game_8006259C.c`) | done (`func_8003B5B4` closer FUNCTIONAL, 43 → 13 lines; the rest unchanged, forms in docs/hard-m7-retry10a.md) |
 | decomp | m7-retry10b r1: retries in the free stage files (st15 `text.c`, st18 `text.c`, st1b `text_801079C0.c`/`text_80109988.c`, st1e `text.c`/`text_80102AFC.c`, st07 `text.c`, st02 `text_80103D8C.c`) | done (st15 `func_80101DF8` and st18 `func_80100AE8` MATCHING under the 11-01 named-constant rule; the rest unchanged, forms in docs/hard-m7-retry10b.md) |
 | decomp | m7-retry10c r1: FUNCTIONAL retries in the free pool files (main `game_80064060.c`, `game_800358F0.c`, `game_8003450C.c`; st15 `func_801003A0`) | done (`func_80067B7C` and `func_800679B8` MATCHING; the rest unchanged, forms in docs/hard-m7-retry10c.md) |
-| decomp | m7-retry10d r1: rule-delta recheck of the main FUNCTIONALs excluded by docs/hard-m7-mainrule1.md (`game_80017618.c`, `game_80031618.c`, `game_8003BE40.c`, `game_800203A8.c`, `game_80037534.c`, `game_8005ECE0.c`) | done (`func_80062118` MATCHING; eight closer FUNCTIONAL; the rest unchanged, forms in docs/hard-m7-retry10d.md) |
+| decomp | m7-retry10d r1: rule-delta recheck of the main FUNCTIONALs excluded by docs/hard-m7-mainrule1.md (`game_80017618.c`, `game_80031618.c`, `game_8003BE40.c`, `game_800203A8.c`, `game_80037534.c`, `game_8005ECE0.c`) | done (`func_80062118` MATCHING; six closer FUNCTIONAL after the r1fix review fixes, `func_80025900` back to its pre-retry10d body; the rest unchanged, forms in docs/hard-m7-retry10d.md) |
 
 ## Coordination point: `game_80037534.c`
 
