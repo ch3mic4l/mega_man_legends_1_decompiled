@@ -171,3 +171,22 @@ the full mask in its own register. The result is unchanged: 65 lines / score
 scalar extern for an array. The dispatcher reloads record fields after its
 opaque handler call, as before; the early-load ruling does not justify moving
 those loads. Restored the original body and fixture. Time: 2 minutes.
+
+## func_80046B34 — unchanged FUNCTIONAL
+
+Initial and retained: 65 lines, score 1875, 1032 / 1028 B. Previous type-row,
+record/scale views and narrow-counter forms are in `hard-m7-maintwentyfirst1.md`,
+`hard-m7-mainbig5.md` and `hard-m7-lane6.md`.
+
+Tried reusing the first row index, once its row pointer is made, as the first
+spray's effect-type index. The variable is neutrally named `index`, and its old
+value is never read after the reassignment (2026-11-02 local-reuse ruling).
+Result: 76 lines, score 2236, 1032 / 1028 B.
+
+Also tried integer PS1 address formation for the horizontal and vertical speed
+reads, translating at each halfword dereference. This represents the documented
+type-4 read beyond the four horizontal coefficients as a physical address,
+without inventing a larger C array (`hard-ptrorder.md:425`). Result: the retained
+65 lines / score 1875 / 1032 B. No early-address pointer, field-view widening or
+compiler setting was introduced. Restored the original body and fixture.
+Time: 3 minutes.
