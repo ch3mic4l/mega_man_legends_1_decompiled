@@ -249,7 +249,7 @@ void func_80100788(StgRec *h) {
             pl->savedFix.y = 0xFDBF0000;
             pl->savedFix.z = 0x1D8B0000;
             pl->fBD |= 0x10;
-            func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos); /* PS1-layout */
+            func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values); /* PS1-layout */
             pl->savedRot.y = 0xDD4;
             pl->savedRot.x = 0;
             pl->savedRot.z = 0;
@@ -313,7 +313,7 @@ void func_80100788(StgRec *h) {
             pl->savedFix.x = 0x58620000;
             pl->savedFix.y = 0xFDBF0000;
             pl->savedFix.z = 0x1D8B0000;
-            func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos); /* PS1-layout */
+            func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values); /* PS1-layout */
             pl->savedRot.y = 0x961;
             pl->savedRot.x = 0;
             pl->savedRot.z = 0;

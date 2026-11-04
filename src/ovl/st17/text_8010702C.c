@@ -61,49 +61,49 @@ extern s32 D_800C4C58;
  * Then t f00 += 1 and, by D_800C4C58: 0x1E, 0x37, 0x91: func_80107308(rec, t, 1); 0x87: func_801072E0(rec, t, 1) and func_80107308(rec, t, 0); 0x2D, 0xAF: func_80107308(rec, t, 0).
  * Then func_80107330(rec, t). If fAC differs from fAD, func_800322A8(rec, fAC, t f02); else func_80032488(rec). */
 void func_8010702C(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *obj = (StgRec *)h;
     StgTabRec *t;
     u8 a;
 
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    arg0->fAD = *(u8 *)&arg0->fAC; /* fAC is s8 in StgRec; the original loads it unsigned */
-    t = (StgTabRec *)((u8 *)arg0 + 0x4E0) /* PS1-layout */;
-    switch (arg0->f08) {
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    obj->fAD = *(u8 *)&obj->fAC; /* fAC is s8 in StgRec; the original loads it unsigned */
+    t = (StgTabRec *)((u8 *)obj + 0x4E0) /* PS1-layout */;
+    switch (obj->f08) {
     case 0:
-        arg0->f00 |= 2;
-        func_8002F9C4((u8 *)arg0, 0);
-        arg0->f158 = 0x02000200;
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top; kept for matching, a single final word changes code generation */
-        arg0->f15E = 0x4210;
-        arg0->fAC = 6;
-        arg0->fAD = 0xFF;
-        arg0->f78 = 0;
+        obj->f00 |= 2;
+        func_8002F9C4((u8 *)obj, 0);
+        obj->f158 = 0x02000200;
+        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top; kept for matching, a single final word changes code generation */
+        obj->f15E = 0x4210;
+        obj->fAC = 6;
+        obj->fAD = 0xFF;
+        obj->f78 = 0;
         t->f02 = 0x37;
         t->f00 = 0;
-        func_801072E0(arg0, (StgInitA *)t, 0);
-        func_80107308(arg0, (StgInitB *)t, 0);
-        arg0->f08 += 1;
+        func_801072E0(obj, (StgInitA *)t, 0);
+        func_80107308(obj, (StgInitB *)t, 0);
+        obj->f08 += 1;
         /* fall through */
     case 1:
         if (t->f00 == 0x92) {
-            arg0->f08 += 1;
+            obj->f08 += 1;
         }
         break;
     case 2:
-        arg0->fAC = 7;
+        obj->fAC = 7;
         t->f02 = 0;
-        arg0->f08 += 1;
+        obj->f08 += 1;
         break;
     case 3:
-        if (arg0->fA7 == -1) {
-            arg0->f08 += 1;
+        if (obj->fA7 == -1) {
+            obj->f08 += 1;
         }
         break;
     case 4:
-        arg0->fAC = 8;
-        arg0->f08 += 1;
+        obj->fAC = 8;
+        obj->f08 += 1;
         break;
     case 5: /* empty arm kept: the jump table has six entries */
         break;
@@ -111,48 +111,48 @@ void func_8010702C(ObjHdr *h) {
     *(u16 *)t += 1; /* PS1-layout: a bare halfword store; a struct-field store lets cc1 hoist the D_800C4C58 load above it */
     switch (D_800C4C58) { /* the arms with identical bodies (0x1E, 0x37, 0x91) are kept apart: merged, cc1 compiles them to one shared block */
     case 0x1E:
-        func_80107308(arg0, (StgInitB *)t, 1);
+        func_80107308(obj, (StgInitB *)t, 1);
         break;
     case 0x37:
-        func_80107308(arg0, (StgInitB *)t, 1);
+        func_80107308(obj, (StgInitB *)t, 1);
         break;
     case 0x87:
-        func_801072E0(arg0, (StgInitA *)t, 1);
-        func_80107308(arg0, (StgInitB *)t, 0);
+        func_801072E0(obj, (StgInitA *)t, 1);
+        func_80107308(obj, (StgInitB *)t, 0);
         break;
     case 0x91:
-        func_80107308(arg0, (StgInitB *)t, 1);
+        func_80107308(obj, (StgInitB *)t, 1);
         break;
     case 0xAF:
     case 0x2D:
-        func_80107308(arg0, (StgInitB *)t, 0);
+        func_80107308(obj, (StgInitB *)t, 0);
         break;
     }
-    func_80107330((u8 *)arg0, t);
-    a = *(u8 *)&arg0->fAC;
-    if (a != arg0->fAD) {
-        func_800322A8((u8 *)arg0, a, t->f02);
+    func_80107330((u8 *)obj, t);
+    a = *(u8 *)&obj->fAC;
+    if (a != obj->fAD) {
+        func_800322A8((u8 *)obj, a, t->f02);
         return;
     }
-    func_80032488(arg0);
+    func_80032488(obj);
 }
 
 extern u32 D_8011B5F8[];
-/* Resets the first script cursor of arg1: fE = fC = 0, fD = -1, f04 = D_8011B5F8[arg2]. */
-void func_801072E0(void *arg0, StgInitA *arg1, s32 arg2) {
-    arg1->fE = 0;
-    arg1->fC = 0;
-    arg1->fD = -1;
-    arg1->f04 = D_8011B5F8[arg2];
+/* Resets the first script cursor of cursor: fE = fC = 0, fD = -1, f04 = D_8011B5F8[script_index]. */
+void func_801072E0(void *unused_owner, StgInitA *cursor, s32 script_index) {
+    cursor->fE = 0;
+    cursor->fC = 0;
+    cursor->fD = -1;
+    cursor->f04 = D_8011B5F8[script_index];
 }
 
 extern u32 D_8011B600[];
-/* Resets the second script cursor of arg1: f11 = fF = 0, f10 = -1, f08 = D_8011B600[arg2]. */
-void func_80107308(void *arg0, StgInitB *arg1, s32 arg2) {
-    arg1->f11 = 0;
-    arg1->fF = 0;
-    arg1->f10 = -1;
-    arg1->f08 = D_8011B600[arg2];
+/* Resets the second script cursor of cursor: f11 = fF = 0, f10 = -1, f08 = D_8011B600[script_index]. */
+void func_80107308(void *unused_owner, StgInitB *cursor, s32 script_index) {
+    cursor->f11 = 0;
+    cursor->fF = 0;
+    cursor->f10 = -1;
+    cursor->f08 = D_8011B600[script_index];
 }
 
 /* Two message-script cursors of one record (PS1-layout): a script pointer, its byte index, the byte shown last. */
@@ -170,61 +170,72 @@ typedef struct {
 PS1_LAYOUT(StgScriptCur, 0x14);
 /* Steps the two byte scripts of cur (first at f04 and fE, second at f08 and f11): next byte 0x7E holds, 0x7F wraps to 0, else advances. When the byte read (fC, then fF) differs from the previous one (fD, then f10), calls func_8002D320(rec f88, 0x110010, func_8002D404(byte, 0x33, 0x37, 5)) (0x130012 for the second). */
 void func_80107330(u8 *rec, void *cur) {
-    StgRec *arg0 = (StgRec *)rec;
-    StgScriptCur *arg1 = (StgScriptCur *)cur;
+    StgRec *obj = (StgRec *)rec;
+    StgScriptCur *cursor = (StgScriptCur *)cur;
+    /* NEEDED (formlint plain variants): local idx: s8 -> s32: 16 differing lines.
+     */
     s8 idx;
+    /* NEEDED (formlint plain variants): local idx2: s8 -> s32: 18 differing lines, size 328 -> 320
+     * B.
+     */
     s8 idx2;
 
-    idx = arg1->fE;
-    if (PS1_P(s8, arg1->f04)[idx + 1] != 0x7E) {
-        if (PS1_P(s8, arg1->f04)[idx + 1] == 0x7F) {
-            arg1->fE = 0;
+    idx = cursor->fE;
+    /* NEEDED (formlint plain variants): reread cursor->f04 x3 cached in a new local of the field's
+     * own type: 8 differing lines, size 328 -> 324 B.
+     */
+    if (PS1_P(s8, cursor->f04)[idx + 1] != 0x7E) {
+        if (PS1_P(s8, cursor->f04)[idx + 1] == 0x7F) {
+            cursor->fE = 0;
         } else {
-            arg1->fE = idx + 1;
+            cursor->fE = idx + 1;
         }
     }
-    arg1->fC = PS1_P(u8, arg1->f04)[arg1->fE];
-    if ((s8)arg1->fC != arg1->fD) {
-        func_8002D320(arg0->f88, 0x110010, func_8002D404((s8)arg1->fC, 0x33, 0x37, 5));
+    cursor->fC = PS1_P(u8, cursor->f04)[cursor->fE];
+    if ((s8)cursor->fC != cursor->fD) {
+        func_8002D320(obj->f88, 0x110010, func_8002D404((s8)cursor->fC, 0x33, 0x37, 5));
     }
-    arg1->fD = arg1->fC;
-    idx2 = arg1->f11;
-    if (PS1_P(s8, arg1->f08)[idx2 + 1] != 0x7E) {
-        if (PS1_P(s8, arg1->f08)[idx2 + 1] == 0x7F) {
-            arg1->f11 = 0;
+    cursor->fD = cursor->fC;
+    idx2 = cursor->f11;
+    /* NEEDED (formlint plain variants): reread cursor->f08 x3 cached in a new local of the field's
+     * own type: 7 differing lines, size 328 -> 324 B.
+     */
+    if (PS1_P(s8, cursor->f08)[idx2 + 1] != 0x7E) {
+        if (PS1_P(s8, cursor->f08)[idx2 + 1] == 0x7F) {
+            cursor->f11 = 0;
         } else {
-            arg1->f11 = idx2 + 1;
+            cursor->f11 = idx2 + 1;
         }
     }
-    arg1->fF = PS1_P(u8, arg1->f08)[arg1->f11];
-    if ((s8)arg1->fF != arg1->f10) {
-        func_8002D320(arg0->f88, 0x130012, func_8002D404((s8)arg1->fF, 0x33, 0x37, 5));
+    cursor->fF = PS1_P(u8, cursor->f08)[cursor->f11];
+    if ((s8)cursor->fF != cursor->f10) {
+        func_8002D320(obj->f88, 0x130012, func_8002D404((s8)cursor->fF, 0x33, 0x37, 5));
     }
-    arg1->f10 = arg1->fF;
+    cursor->f10 = cursor->fF;
 }
 
 extern u32 D_8011B618[];
 
-/* Clears bytes +4 and +5 of arg0 and sets the word at +8 = D_8011B618[arg1]. */
-void func_80107478(u8 *arg0, s32 arg1) {
+/* Clears bytes +4 and +5 of cursor_bytes and sets the word at +8 = D_8011B618[script_index]. */
+void func_80107478(u8 *cursor_bytes, s32 script_index) {
     u32 word;
 
-    arg0[4] = 0;
-    word = D_8011B618[arg1];
-    arg0[5] = 0;
-    *(u32 *)(arg0 + 8) = word; /* PS1-layout */
+    cursor_bytes[4] = 0; /* PS1-layout: fields of the enclosing record */
+    word = D_8011B618[script_index];
+    cursor_bytes[5] = 0; /* PS1-layout: fields of the enclosing record */
+    *(u32 *)(cursor_bytes + 8) = word; /* PS1-layout */
 }
 
 extern u32 D_8011B63C[];
 
-/* Clears bytes +6 and +7 of arg0 and sets the word at +0xC = D_8011B63C[arg1]. */
-void func_80107498(u8 *arg0, s32 arg1) {
+/* Clears bytes +6 and +7 of cursor_bytes and sets the word at +0xC = D_8011B63C[script_index]. */
+void func_80107498(u8 *cursor_bytes, s32 script_index) {
     u32 word;
 
-    arg0[6] = 0;
-    word = D_8011B63C[arg1];
-    arg0[7] = 0;
-    *(u32 *)(arg0 + 0xC) = word; /* PS1-layout */
+    cursor_bytes[6] = 0; /* PS1-layout: fields of the enclosing record */
+    word = D_8011B63C[script_index];
+    cursor_bytes[7] = 0; /* PS1-layout: fields of the enclosing record */
+    *(u32 *)(cursor_bytes + 0xC) = word; /* PS1-layout */
 }
 
 /* The script cursors (two text streams) at 0x4 of the sub-record handed to func_801074B8 (PS1-layout, as the setters above). */
@@ -235,9 +246,9 @@ typedef struct {
 } StgTxtCur;
 PS1_LAYOUT(StgTxtCur, 0x10);
 
-/* Steps two text scripts of arg1 (first: pointer f8, index f4, wait f5; second: pointer fC, index f6, wait f7). When the wait byte is 0 and the byte at the index is not 0x7E: (a 0x7F byte first resets the index to 0) calls func_8002D320(rec f88, 0x110010 (0x130012 for the second), func_8002D404(byte, 0x33, 0x37, 5)), loads the wait from the next byte and advances the index by 2. A nonzero wait is decremented. */
-void func_801074B8(u8 *arg0, u8 *arg1) {
-    StgTxtCur *t = (StgTxtCur *)arg1;
+/* Steps two text scripts of record_bytes (first: pointer f8, index f4, wait f5; second: pointer fC, index f6, wait f7). When the wait byte is 0 and the byte at the index is not 0x7E: (a 0x7F byte first resets the index to 0) calls func_8002D320(rec f88, 0x110010 (0x130012 for the second), func_8002D404(byte, 0x33, 0x37, 5)), loads the wait from the next byte and advances the index by 2. A nonzero wait is decremented. */
+void func_801074B8(u8 *obj_bytes, u8 *record_bytes) {
+    StgTxtCur *t = (StgTxtCur *)record_bytes;
 
     /* The text pointer is re-read at every use (a local copy changes the register use and the load order). */
     if (t->f5 == 0) {
@@ -245,7 +256,7 @@ void func_801074B8(u8 *arg0, u8 *arg1) {
             if (PS1_P(s8, t->f8)[t->f4] == 0x7F) {
                 t->f4 = 0;
             }
-            func_8002D320(((StgRec *)arg0)->f88, 0x110010, func_8002D404(PS1_P(s8, t->f8)[t->f4], 0x33, 0x37, 5));
+            func_8002D320(((StgRec *)obj_bytes)->f88, 0x110010, func_8002D404(PS1_P(s8, t->f8)[t->f4], 0x33, 0x37, 5));
             t->f5 = PS1_P(s8, t->f8)[t->f4 + 1];
             t->f4 = t->f4 + 2;
         }
@@ -257,7 +268,7 @@ void func_801074B8(u8 *arg0, u8 *arg1) {
             if (PS1_P(s8, t->fC)[t->f6] == 0x7F) {
                 t->f6 = 0;
             }
-            func_8002D320(((StgRec *)arg0)->f88, 0x130012, func_8002D404(PS1_P(s8, t->fC)[t->f6], 0x33, 0x37, 5));
+            func_8002D320(((StgRec *)obj_bytes)->f88, 0x130012, func_8002D404(PS1_P(s8, t->fC)[t->f6], 0x33, 0x37, 5));
             t->f7 = PS1_P(s8, t->fC)[t->f6 + 1];
             t->f6 = t->f6 + 2;
         }
@@ -276,46 +287,46 @@ extern u8 D_800C4C48[];
  * 2: f48 = 0x20, f08++, then as 3: func_8002FEA4(rec, f48, 0, 0), func_80032488(rec). 1 and 4: func_80033A28(rec), func_8003346C(rec).
  * If scene byte +9 == 6: by the scene word at +0x10: 0x2D, 0xA0, 0xC8: func_80107478(t, 1); 0x35, 0xA8, 0xD0: func_80107478(t, 0); 0x41: func_80107498(t, 2); 0x96, 0xE6: func_80107498(t, 0); 0xDA: func_80107498(t, 1). Then func_801074B8(rec, t). */
 void func_8010761C(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *obj = (StgRec *)h;
     u8 *t;
     u8 *sc;
     s32 v;
 
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     sc = D_800C4C48;
-    t = (u8 *)arg0 + 0x4E0; /* PS1-layout */
-    switch (arg0->f08) {
+    t = (u8 *)obj + 0x4E0; /* PS1-layout */
+    switch (obj->f08) {
     case 0:
-        arg0->f00 |= 2;
-        func_8002F9C4((u8 *)arg0, 0);
-        arg0->f158 = 0x02000200;
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top; kept for matching, a single final word changes code generation */
-        arg0->f15E = 0x4210;
-        arg0->f78 = 0;
-        arg0->f44 = 0;
-        arg0->f46 = 0;
-        arg0->f48 = 0;
-        arg0->f0C = 0;
-        arg0->f0D = 0;
+        obj->f00 |= 2;
+        func_8002F9C4((u8 *)obj, 0);
+        obj->f158 = 0x02000200;
+        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top; kept for matching, a single final word changes code generation */
+        obj->f15E = 0x4210;
+        obj->f78 = 0;
+        obj->f44 = 0;
+        obj->f46 = 0;
+        obj->f48 = 0;
+        obj->f0C = 0;
+        obj->f0D = 0;
         func_80107478(t, 0);
         func_80107498(t, 0);
-        func_800322A8((u8 *)arg0, 1, 0);
-        arg0->f08 += 1;
+        func_800322A8((u8 *)obj, 1, 0);
+        obj->f08 += 1;
         break;
     case 2:
-        arg0->f48 = 0x20;
-        arg0->f08 += 1;
+        obj->f48 = 0x20;
+        obj->f08 += 1;
         /* fall through */
     case 3:
-        func_8002FEA4((u8 *)arg0, arg0->f48, 0, 0);
-        func_80032488(arg0);
+        func_8002FEA4((u8 *)obj, obj->f48, 0, 0);
+        func_80032488(obj);
         break;
     case 1:
     case 4:
-        func_80033A28((u8 *)arg0);
-        func_8003346C((u8 *)arg0);
+        func_80033A28((u8 *)obj);
+        func_8003346C((u8 *)obj);
         break;
     }
     if (sc[9] == 6) {
@@ -342,7 +353,7 @@ void func_8010761C(ObjHdr *h) {
         } else if (v == 0xE6) {
             func_80107498(t, 0);
         }
-        func_801074B8((u8 *)arg0, t);
+        func_801074B8((u8 *)obj, t);
     }
 }
 
@@ -369,44 +380,44 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_8010787C);
 void func_80107AA4(StgRec *unused, StgTabRec *t, s32 arg2);
 
 /* Init: f158 = 0x02000200, word at f15C = 0x42100200, f00 |= 2, func_8002F9C4(rec, 0), func_800322A8(rec, 1, 0), func_80107AA4(rec, rec + 0x4E0, 6), f0D = 0, f09++. */
-void func_801078F0(StgRec *arg0) {
-    arg0->f158 = 0x02000200;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout */
-    arg0->f00 |= 0x2;
-    func_8002F9C4((u8 *)arg0, 0);
-    func_800322A8((u8 *)arg0, 1, 0);
-    func_80107AA4(arg0, (StgTabRec *)((u8 *)arg0 + 0x4E0) /* PS1-layout */, 6);
-    arg0->f0D = 0;
-    arg0->f09 += 1;
+void func_801078F0(StgRec *obj) {
+    obj->f158 = 0x02000200;
+    *(u32 *)((u8 *)obj + 0x15C) = 0x42100200; /* PS1-layout */
+    obj->f00 |= 0x2;
+    func_8002F9C4((u8 *)obj, 0);
+    func_800322A8((u8 *)obj, 1, 0);
+    func_80107AA4(obj, (StgTabRec *)((u8 *)obj + 0x4E0) /* PS1-layout */, 6);
+    obj->f0D = 0;
+    obj->f09 += 1;
 }
 
 /* By D_800C4C58 with t = rec + 0x4E0: 0x1E: func_800322A8(rec, 2, 0) and func_80107AA4(rec, t, 0); 0x2D: func_80107AA4(.., 1); 0x5F: 2; 0x64: 3; 0x78: func_800322A8(rec, 3, 0); 0x8C: func_80107AA4(.., 4); 0xBE: func_80107AA4(.., 5). */
 void func_80107970(StgRec *r) {
-    u8 *arg0 = (u8 *)r;
-    StgTabRec *t = (StgTabRec *)(arg0 + 0x4E0) /* PS1-layout */;
+    u8 *record_bytes = (u8 *)r;
+    StgTabRec *t = (StgTabRec *)(record_bytes + 0x4E0) /* PS1-layout */;
 
     switch (D_800C4C58) {
     case 0x1E:
-        func_800322A8(arg0, 2, 0);
-        func_80107AA4((StgRec *)arg0, t, 0);
+        func_800322A8(record_bytes, 2, 0);
+        func_80107AA4((StgRec *)record_bytes, t, 0);
         break;
     case 0x2D:
-        func_80107AA4((StgRec *)arg0, t, 1);
+        func_80107AA4((StgRec *)record_bytes, t, 1);
         break;
     case 0x5F:
-        func_80107AA4((StgRec *)arg0, t, 2);
+        func_80107AA4((StgRec *)record_bytes, t, 2);
         break;
     case 0x64:
-        func_80107AA4((StgRec *)arg0, t, 3);
+        func_80107AA4((StgRec *)record_bytes, t, 3);
         break;
     case 0x78:
-        func_800322A8(arg0, 3, 0);
+        func_800322A8(record_bytes, 3, 0);
         break;
     case 0x8C:
-        func_80107AA4((StgRec *)arg0, t, 4);
+        func_80107AA4((StgRec *)record_bytes, t, 4);
         break;
     case 0xBE:
-        func_80107AA4((StgRec *)arg0, t, 5);
+        func_80107AA4((StgRec *)record_bytes, t, 5);
         break;
     }
 }
@@ -414,23 +425,26 @@ void func_80107970(StgRec *r) {
 extern u32 D_8011B700[];
 extern u32 D_8011B71C[];
 
-/* Resets the halfword scripts of t: f04 = f00 = f0A = f06 = 0, f08 = f02 = -1, f0C = D_8011B700[arg2], f10 = D_8011B71C[arg2]. */
-void func_80107AA4(StgRec *unused, StgTabRec *t, s32 arg2) {
+/* Resets the halfword scripts of t: f04 = f00 = f0A = f06 = 0, f08 = f02 = -1, f0C = D_8011B700[script_index], f10 = D_8011B71C[script_index]. */
+void func_80107AA4(StgRec *unused, StgTabRec *t, s32 script_index) {
     t->f04 = 0;
     t->f00 = 0;
     t->f0A = 0;
     t->f06 = 0;
     t->f08 = -1;
     t->f02 = -1;
-    t->f0C = D_8011B700[arg2];
-    t->f10 = D_8011B71C[arg2];
+    t->f0C = D_8011B700[script_index];
+    t->f10 = D_8011B71C[script_index];
 }
 
 /* Steps the two halfword scripts of t (first: pointer f0C, index f04; second: pointer f10, index f0A): next halfword 0x3FFF holds, 0x7FFF wraps to 0, else advances. The halfword read (f00, then f06) is compared with the previous one (f02, then f08); when it differs, calls func_8002D320(rec f88, 0x110010 (0x130012 for the second), func_8002D404(value, 0x33, 0x37, 5)). The previous value is then updated. */
-void func_80107AEC(void *arg0, void *arg1) {
-    StgTabRec *t = (StgTabRec *)arg1;
+void func_80107AEC(void *owner_bytes, void *cursor_bytes) {
+    StgTabRec *t = (StgTabRec *)cursor_bytes;
     u16 val;
 
+    /* NEEDED (formlint plain variants): reread t->f0C x3 cached in a new local of the field's own
+     * type: 5 differing lines.
+     */
     if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) != 0x3FFF) {
         if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) == 0x7FFF) {
             t->f04 = 0;
@@ -441,10 +455,13 @@ void func_80107AEC(void *arg0, void *arg1) {
     val = *(u16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2);
     t->f00 = val;
     if ((s16)val != t->f02) {
-        func_8002D320(((StgRec *)arg0)->f88, 0x110010, func_8002D404((s16)val, 0x33, 0x37, 5));
+        func_8002D320(((StgRec *)owner_bytes)->f88, 0x110010, func_8002D404((s16)val, 0x33, 0x37, 5));
     }
     t->f02 = (s16)t->f00;
 
+    /* NEEDED (formlint plain variants): reread t->f10 x3 cached in a new local of the field's own
+     * type: 10 differing lines.
+     */
     if (*(s16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2 + 2) != 0x3FFF) {
         if (*(s16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2 + 2) == 0x7FFF) {
             t->f0A = 0;
@@ -455,7 +472,7 @@ void func_80107AEC(void *arg0, void *arg1) {
     val = *(u16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2);
     t->f06 = val;
     if ((s16)val != t->f08) {
-        func_8002D320(((StgRec *)arg0)->f88, 0x130012, func_8002D404((s16)val, 0x33, 0x37, 5));
+        func_8002D320(((StgRec *)owner_bytes)->f88, 0x130012, func_8002D404((s16)val, 0x33, 0x37, 5));
     }
     t->f08 = (s16)t->f06;
 }
@@ -471,117 +488,128 @@ extern u8 D_800C4C51;
  * 2: by D_800C4C58: 0x1E, 0x46: func_80107ED0(rec, t, 2); 0x32: func_80107EA8(rec, t, 2); 0x8C: func_80107EA8(rec, t, 2) and then as 0x3C: func_80107ED0(rec, t, 1).
  * Then func_80107EF8(rec, t). If fAC differs from fAD, func_800322A8(rec, fAC, t f02); else func_80032488(rec). */
 void func_80107C38(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *obj = (StgRec *)h;
     StgTabRec *t;
     u8 a;
 
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    arg0->fAD = *(u8 *)&arg0->fAC; /* fAC is s8 in StgRec; the original loads it unsigned */
-    t = (StgTabRec *)((u8 *)arg0 + 0x4E0) /* PS1-layout */;
-    switch (arg0->f08) {
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    obj->fAD = *(u8 *)&obj->fAC; /* fAC is s8 in StgRec; the original loads it unsigned */
+    t = (StgTabRec *)((u8 *)obj + 0x4E0) /* PS1-layout */;
+    switch (obj->f08) {
     case 0:
-        arg0->f00 |= 2;
-        func_8002F9C4((u8 *)arg0, 0);
-        arg0->f158 = 0x02000200;
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top; kept for matching, a single final word changes code generation */
-        arg0->f15E = 0x4210;
-        arg0->fAC = 1;
-        arg0->f78 = 0;
-        arg0->fAD = 0xFF;
+        obj->f00 |= 2;
+        func_8002F9C4((u8 *)obj, 0);
+        obj->f158 = 0x02000200;
+        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top; kept for matching, a single final word changes code generation */
+        obj->f15E = 0x4210;
+        obj->fAC = 1;
+        obj->f78 = 0;
+        obj->fAD = 0xFF;
         t->f02 = 0;
-        func_80107EA8(arg0, (StgInitA *)t, 0);
-        func_80107ED0(arg0, (StgInitB *)t, 0);
-        arg0->f08 += 1;
+        func_80107EA8(obj, (StgInitA *)t, 0);
+        func_80107ED0(obj, (StgInitB *)t, 0);
+        obj->f08 += 1;
         break;
     case 1:
-        arg0->fAD = 0xFF;
+        obj->fAD = 0xFF;
         if (D_800C4C51 == 3 && D_800C4C58 == 0xA) {
-            func_80107EA8(arg0, (StgInitA *)t, 2);
-            arg0->f08 += 1;
+            func_80107EA8(obj, (StgInitA *)t, 2);
+            obj->f08 += 1;
         }
         break;
     case 2:
         switch (D_800C4C58) { /* 0x1E and 0x46 have identical bodies, kept apart as in the original layout */
         case 0x1E:
-            func_80107ED0(arg0, (StgInitB *)t, 2);
+            func_80107ED0(obj, (StgInitB *)t, 2);
             break;
         case 0x32:
-            func_80107EA8(arg0, (StgInitA *)t, 2);
+            func_80107EA8(obj, (StgInitA *)t, 2);
             break;
         case 0x46:
-            func_80107ED0(arg0, (StgInitB *)t, 2);
+            func_80107ED0(obj, (StgInitB *)t, 2);
             break;
         case 0x8C:
-            func_80107EA8(arg0, (StgInitA *)t, 2);
+            func_80107EA8(obj, (StgInitA *)t, 2);
             /* fall through */
         case 0x3C:
-            func_80107ED0(arg0, (StgInitB *)t, 1);
+            func_80107ED0(obj, (StgInitB *)t, 1);
             break;
         }
         break;
     }
-    func_80107EF8((u8 *)arg0, t);
-    a = *(u8 *)&arg0->fAC;
-    if (a != arg0->fAD) {
-        func_800322A8((u8 *)arg0, a, t->f02);
+    func_80107EF8((u8 *)obj, t);
+    a = *(u8 *)&obj->fAC;
+    if (a != obj->fAD) {
+        func_800322A8((u8 *)obj, a, t->f02);
         return;
     }
-    func_80032488(arg0);
+    func_80032488(obj);
 }
 
 extern u32 D_8011B774[];
-/* Resets the first script cursor of arg1: fE = fC = 0, fD = -1, f04 = D_8011B774[arg2]. */
-void func_80107EA8(void *arg0, StgInitA *arg1, s32 arg2) {
-    arg1->fE = 0;
-    arg1->fC = 0;
-    arg1->fD = -1;
-    arg1->f04 = D_8011B774[arg2];
+/* Resets the first script cursor of cursor: fE = fC = 0, fD = -1, f04 = D_8011B774[script_index]. */
+void func_80107EA8(void *unused_owner, StgInitA *cursor, s32 script_index) {
+    cursor->fE = 0;
+    cursor->fC = 0;
+    cursor->fD = -1;
+    cursor->f04 = D_8011B774[script_index];
 }
 
 extern u32 D_8011B780[];
-/* Resets the second script cursor of arg1: f11 = fF = 0, f10 = -1, f08 = D_8011B780[arg2]. */
-void func_80107ED0(void *arg0, StgInitB *arg1, s32 arg2) {
-    arg1->f11 = 0;
-    arg1->fF = 0;
-    arg1->f10 = -1;
-    arg1->f08 = D_8011B780[arg2];
+/* Resets the second script cursor of cursor: f11 = fF = 0, f10 = -1, f08 = D_8011B780[script_index]. */
+void func_80107ED0(void *unused_owner, StgInitB *cursor, s32 script_index) {
+    cursor->f11 = 0;
+    cursor->fF = 0;
+    cursor->f10 = -1;
+    cursor->f08 = D_8011B780[script_index];
 }
 
 /* Steps the two byte scripts of cur (first at f04 and fE, second at f08 and f11): next byte 0x7E holds, 0x7F wraps to 0, else advances. When the byte read (fC, then fF) differs from the previous one (fD, then f10), calls func_8002D320(rec f88, 0x10000F, func_8002D404(byte, 0x33, 0x37, 5)) (0x120011 for the second). */
 void func_80107EF8(u8 *rec, void *cur) {
-    StgRec *arg0 = (StgRec *)rec;
-    StgScriptCur *arg1 = (StgScriptCur *)cur;
+    StgRec *obj = (StgRec *)rec;
+    StgScriptCur *cursor = (StgScriptCur *)cur;
+    /* NEEDED (formlint plain variants): local idx: s8 -> s32: 16 differing lines.
+     */
     s8 idx;
+    /* NEEDED (formlint plain variants): local idx2: s8 -> s32: 18 differing lines, size 328 -> 320
+     * B.
+     */
     s8 idx2;
 
-    idx = arg1->fE;
-    if (PS1_P(s8, arg1->f04)[idx + 1] != 0x7E) {
-        if (PS1_P(s8, arg1->f04)[idx + 1] == 0x7F) {
-            arg1->fE = 0;
+    idx = cursor->fE;
+    /* NEEDED (formlint plain variants): reread cursor->f04 x3 cached in a new local of the field's
+     * own type: 8 differing lines, size 328 -> 324 B.
+     */
+    if (PS1_P(s8, cursor->f04)[idx + 1] != 0x7E) {
+        if (PS1_P(s8, cursor->f04)[idx + 1] == 0x7F) {
+            cursor->fE = 0;
         } else {
-            arg1->fE = idx + 1;
+            cursor->fE = idx + 1;
         }
     }
-    arg1->fC = PS1_P(u8, arg1->f04)[arg1->fE];
-    if ((s8)arg1->fC != arg1->fD) {
-        func_8002D320(arg0->f88, 0x10000F, func_8002D404((s8)arg1->fC, 0x33, 0x37, 5));
+    cursor->fC = PS1_P(u8, cursor->f04)[cursor->fE];
+    if ((s8)cursor->fC != cursor->fD) {
+        func_8002D320(obj->f88, 0x10000F, func_8002D404((s8)cursor->fC, 0x33, 0x37, 5));
     }
-    arg1->fD = arg1->fC;
-    idx2 = arg1->f11;
-    if (PS1_P(s8, arg1->f08)[idx2 + 1] != 0x7E) {
-        if (PS1_P(s8, arg1->f08)[idx2 + 1] == 0x7F) {
-            arg1->f11 = 0;
+    cursor->fD = cursor->fC;
+    idx2 = cursor->f11;
+    /* NEEDED (formlint plain variants): reread cursor->f08 x3 cached in a new local of the field's
+     * own type: 7 differing lines, size 328 -> 324 B.
+     */
+    if (PS1_P(s8, cursor->f08)[idx2 + 1] != 0x7E) {
+        if (PS1_P(s8, cursor->f08)[idx2 + 1] == 0x7F) {
+            cursor->f11 = 0;
         } else {
-            arg1->f11 = idx2 + 1;
+            cursor->f11 = idx2 + 1;
         }
     }
-    arg1->fF = PS1_P(u8, arg1->f08)[arg1->f11];
-    if ((s8)arg1->fF != arg1->f10) {
-        func_8002D320(arg0->f88, 0x120011, func_8002D404((s8)arg1->fF, 0x33, 0x37, 5));
+    cursor->fF = PS1_P(u8, cursor->f08)[cursor->f11];
+    if ((s8)cursor->fF != cursor->f10) {
+        func_8002D320(obj->f88, 0x120011, func_8002D404((s8)cursor->fF, 0x33, 0x37, 5));
     }
-    arg1->f10 = arg1->fF;
+    cursor->f10 = cursor->fF;
 }
 
 void func_8010832C(void *arg0, StgInitA *arg1, s32 arg2);
@@ -595,52 +623,52 @@ void func_8010837C(u8 *rec, void *cur);
  * 3: by D_800C4C58: 0x28, 0xA: func_80108354(rec, t, 3); 0x4B, 0x1E: func_80108354(rec, t, 1); 0x5A: func_8010832C(rec, t, 3).
  * Then func_8010837C(rec, t). If fAC differs from fAD, func_800322A8(rec, fAC, t f02); else func_80032488(rec). */
 void func_80108040(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *obj = (StgRec *)h;
     StgTabRec *t;
     u8 *sc;
     u8 a;
 
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     sc = D_800C4C48;
-    arg0->fAD = *(u8 *)&arg0->fAC; /* fAC is s8 in StgRec; the original loads it unsigned */
-    t = (StgTabRec *)((u8 *)arg0 + 0x4E0) /* PS1-layout */;
-    switch (arg0->f08) {
+    obj->fAD = *(u8 *)&obj->fAC; /* fAC is s8 in StgRec; the original loads it unsigned */
+    t = (StgTabRec *)((u8 *)obj + 0x4E0) /* PS1-layout */;
+    switch (obj->f08) {
     case 0:
-        arg0->f00 |= 2;
-        func_8002F9C4((u8 *)arg0, 0);
-        arg0->f158 = 0x02000200;
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top; kept for matching, a single final word changes code generation */
-        arg0->f15E = 0x4210;
-        arg0->fAC = 1;
-        arg0->f78 = 0;
-        arg0->fAD = 0xFF;
+        obj->f00 |= 2;
+        func_8002F9C4((u8 *)obj, 0);
+        obj->f158 = 0x02000200;
+        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top; kept for matching, a single final word changes code generation */
+        obj->f15E = 0x4210;
+        obj->fAC = 1;
+        obj->f78 = 0;
+        obj->fAD = 0xFF;
         t->f02 = 0;
-        func_8010832C(arg0, (StgInitA *)t, 1);
-        func_80108354(arg0, (StgInitB *)t, 0);
-        arg0->f08 += 1;
+        func_8010832C(obj, (StgInitA *)t, 1);
+        func_80108354(obj, (StgInitB *)t, 0);
+        obj->f08 += 1;
         break;
     case 1:
-        arg0->fAD = 0xFF;
+        obj->fAD = 0xFF;
         if (D_800C4C51 == 3) {
             if (D_800C4C58 == 0x37) {
-                func_8010832C(arg0, (StgInitA *)t, 3);
+                func_8010832C(obj, (StgInitA *)t, 3);
             } else if (D_800C4C58 == 0x41) {
-                func_80108354(arg0, (StgInitB *)t, 2);
-                arg0->f08 += 1;
+                func_80108354(obj, (StgInitB *)t, 2);
+                obj->f08 += 1;
             }
         }
         break;
     case 2:
         if (D_800C4C51 == 3 && D_800C4C58 == 0x73) {
-            func_80108354(arg0, (StgInitB *)t, 0);
+            func_80108354(obj, (StgInitB *)t, 0);
         } else if (sc[9] == 4) {
             if (*(u32 *)(sc + 0x10) == 1) { /* PS1-layout */
-                arg0->fAC = 2;
-                func_8010832C(arg0, (StgInitA *)t, 1);
-                func_80108354(arg0, (StgInitB *)t, 1);
-                arg0->f08 += 1;
+                obj->fAC = 2;
+                func_8010832C(obj, (StgInitA *)t, 1);
+                func_80108354(obj, (StgInitB *)t, 1);
+                obj->f08 += 1;
             }
         }
         break;
@@ -648,90 +676,101 @@ void func_80108040(ObjHdr *h) {
         switch (D_800C4C58) {
         case 0x28:
         case 0xA:
-            func_80108354(arg0, (StgInitB *)t, 3);
+            func_80108354(obj, (StgInitB *)t, 3);
             break;
         case 0x4B:
         case 0x1E:
-            func_80108354(arg0, (StgInitB *)t, 1);
+            func_80108354(obj, (StgInitB *)t, 1);
             break;
         case 0x5A:
-            func_8010832C(arg0, (StgInitA *)t, 3);
+            func_8010832C(obj, (StgInitA *)t, 3);
             break;
         }
         break;
     }
-    func_8010837C((u8 *)arg0, t);
-    a = *(u8 *)&arg0->fAC;
-    if (a != arg0->fAD) {
-        func_800322A8((u8 *)arg0, a, t->f02);
+    func_8010837C((u8 *)obj, t);
+    a = *(u8 *)&obj->fAC;
+    if (a != obj->fAD) {
+        func_800322A8((u8 *)obj, a, t->f02);
         return;
     }
-    func_80032488(arg0);
+    func_80032488(obj);
 }
 
 extern u32 D_8011B7F4[];
-/* Resets the first script cursor of arg1: fE = fC = 0, fD = -1, f04 = D_8011B7F4[arg2]. */
-void func_8010832C(void *arg0, StgInitA *arg1, s32 arg2) {
-    arg1->fE = 0;
-    arg1->fC = 0;
-    arg1->fD = -1;
-    arg1->f04 = D_8011B7F4[arg2];
+/* Resets the first script cursor of cursor: fE = fC = 0, fD = -1, f04 = D_8011B7F4[script_index]. */
+void func_8010832C(void *unused_owner, StgInitA *cursor, s32 script_index) {
+    cursor->fE = 0;
+    cursor->fC = 0;
+    cursor->fD = -1;
+    cursor->f04 = D_8011B7F4[script_index];
 }
 
 extern u32 D_8011B804[];
-/* Resets the second script cursor of arg1: f11 = fF = 0, f10 = -1, f08 = D_8011B804[arg2]. */
-void func_80108354(void *arg0, StgInitB *arg1, s32 arg2) {
-    arg1->f11 = 0;
-    arg1->fF = 0;
-    arg1->f10 = -1;
-    arg1->f08 = D_8011B804[arg2];
+/* Resets the second script cursor of cursor: f11 = fF = 0, f10 = -1, f08 = D_8011B804[script_index]. */
+void func_80108354(void *unused_owner, StgInitB *cursor, s32 script_index) {
+    cursor->f11 = 0;
+    cursor->fF = 0;
+    cursor->f10 = -1;
+    cursor->f08 = D_8011B804[script_index];
 }
 
 /* Steps the two byte scripts of cur (first at f04 and fE, second at f08 and f11): next byte 0x7E holds, 0x7F wraps to 0, else advances. When the byte read (fC, then fF) differs from the previous one (fD, then f10), calls func_8002D320(rec f88, 0x10000F, func_8002D404(byte, 0x33, 0x37, 5)) (0x120011 for the second). */
 void func_8010837C(u8 *rec, void *cur) {
-    StgRec *arg0 = (StgRec *)rec;
-    StgScriptCur *arg1 = (StgScriptCur *)cur;
+    StgRec *obj = (StgRec *)rec;
+    StgScriptCur *cursor = (StgScriptCur *)cur;
+    /* NEEDED (formlint plain variants): local idx: s8 -> s32: 16 differing lines.
+     */
     s8 idx;
+    /* NEEDED (formlint plain variants): local idx2: s8 -> s32: 18 differing lines, size 328 -> 320
+     * B.
+     */
     s8 idx2;
 
-    idx = arg1->fE;
-    if (PS1_P(s8, arg1->f04)[idx + 1] != 0x7E) {
-        if (PS1_P(s8, arg1->f04)[idx + 1] == 0x7F) {
-            arg1->fE = 0;
+    idx = cursor->fE;
+    /* NEEDED (formlint plain variants): reread cursor->f04 x3 cached in a new local of the field's
+     * own type: 8 differing lines, size 328 -> 324 B.
+     */
+    if (PS1_P(s8, cursor->f04)[idx + 1] != 0x7E) {
+        if (PS1_P(s8, cursor->f04)[idx + 1] == 0x7F) {
+            cursor->fE = 0;
         } else {
-            arg1->fE = idx + 1;
+            cursor->fE = idx + 1;
         }
     }
-    arg1->fC = PS1_P(u8, arg1->f04)[arg1->fE];
-    if ((s8)arg1->fC != arg1->fD) {
-        func_8002D320(arg0->f88, 0x10000F, func_8002D404((s8)arg1->fC, 0x33, 0x37, 5));
+    cursor->fC = PS1_P(u8, cursor->f04)[cursor->fE];
+    if ((s8)cursor->fC != cursor->fD) {
+        func_8002D320(obj->f88, 0x10000F, func_8002D404((s8)cursor->fC, 0x33, 0x37, 5));
     }
-    arg1->fD = arg1->fC;
-    idx2 = arg1->f11;
-    if (PS1_P(s8, arg1->f08)[idx2 + 1] != 0x7E) {
-        if (PS1_P(s8, arg1->f08)[idx2 + 1] == 0x7F) {
-            arg1->f11 = 0;
+    cursor->fD = cursor->fC;
+    idx2 = cursor->f11;
+    /* NEEDED (formlint plain variants): reread cursor->f08 x3 cached in a new local of the field's
+     * own type: 7 differing lines, size 328 -> 324 B.
+     */
+    if (PS1_P(s8, cursor->f08)[idx2 + 1] != 0x7E) {
+        if (PS1_P(s8, cursor->f08)[idx2 + 1] == 0x7F) {
+            cursor->f11 = 0;
         } else {
-            arg1->f11 = idx2 + 1;
+            cursor->f11 = idx2 + 1;
         }
     }
-    arg1->fF = PS1_P(u8, arg1->f08)[arg1->f11];
-    if ((s8)arg1->fF != arg1->f10) {
-        func_8002D320(arg0->f88, 0x120011, func_8002D404((s8)arg1->fF, 0x33, 0x37, 5));
+    cursor->fF = PS1_P(u8, cursor->f08)[cursor->f11];
+    if ((s8)cursor->fF != cursor->f10) {
+        func_8002D320(obj->f88, 0x120011, func_8002D404((s8)cursor->fF, 0x33, 0x37, 5));
     }
-    arg1->f10 = arg1->fF;
+    cursor->f10 = cursor->fF;
 }
 
 extern u32 D_8011B820[];
 
-/* Clears bytes +4 and +5 of arg0 and sets the word at +8 = D_8011B820[arg1]. */
-void func_801084C4(u8 *arg0, s32 arg1) {
+/* Clears bytes +4 and +5 of cursor_bytes and sets the word at +8 = D_8011B820[script_index]. */
+void func_801084C4(u8 *cursor_bytes, s32 script_index) {
     u32 word;
 
-    arg0[4] = 0;
-    word = D_8011B820[arg1];
-    arg0[5] = 0;
-    *(u32 *)(arg0 + 8) = word; /* PS1-layout */
+    cursor_bytes[4] = 0; /* PS1-layout: fields of the enclosing record */
+    word = D_8011B820[script_index];
+    cursor_bytes[5] = 0; /* PS1-layout: fields of the enclosing record */
+    *(u32 *)(cursor_bytes + 8) = word; /* PS1-layout */
 }
 
 extern u32 D_8011B83C[];
@@ -746,9 +785,9 @@ void func_801084E4(StgRec *r, s32 arg1) {
     *(u32 *)&r->f0C = word; /* PS1-layout */
 }
 
-/* Steps two text scripts of arg1 (first: pointer f8, index f4, wait f5; second: pointer fC, index f6, wait f7). When the wait byte is 0 and the byte at the index is not 0x7E: (a 0x7F byte first resets the index to 0) calls func_8002D320(rec f88, 0x10000F (0x120011 for the second), func_8002D404(byte, 0x33, 0x37, 5)), loads the wait from the next byte and advances the index by 2. A nonzero wait is decremented. */
-void func_80108504(u8 *arg0, u8 *arg1) {
-    StgTxtCur *t = (StgTxtCur *)arg1;
+/* Steps two text scripts of record_bytes (first: pointer f8, index f4, wait f5; second: pointer fC, index f6, wait f7). When the wait byte is 0 and the byte at the index is not 0x7E: (a 0x7F byte first resets the index to 0) calls func_8002D320(rec f88, 0x10000F (0x120011 for the second), func_8002D404(byte, 0x33, 0x37, 5)), loads the wait from the next byte and advances the index by 2. A nonzero wait is decremented. */
+void func_80108504(u8 *obj_bytes, u8 *record_bytes) {
+    StgTxtCur *t = (StgTxtCur *)record_bytes;
 
     /* The text pointer is re-read at every use (a local copy changes the register use and the load order). */
     if (t->f5 == 0) {
@@ -756,7 +795,7 @@ void func_80108504(u8 *arg0, u8 *arg1) {
             if (PS1_P(s8, t->f8)[t->f4] == 0x7F) {
                 t->f4 = 0;
             }
-            func_8002D320(((StgRec *)arg0)->f88, 0x10000F, func_8002D404(PS1_P(s8, t->f8)[t->f4], 0x33, 0x37, 5));
+            func_8002D320(((StgRec *)obj_bytes)->f88, 0x10000F, func_8002D404(PS1_P(s8, t->f8)[t->f4], 0x33, 0x37, 5));
             t->f5 = PS1_P(s8, t->f8)[t->f4 + 1];
             t->f4 = t->f4 + 2;
         }
@@ -768,7 +807,7 @@ void func_80108504(u8 *arg0, u8 *arg1) {
             if (PS1_P(s8, t->fC)[t->f6] == 0x7F) {
                 t->f6 = 0;
             }
-            func_8002D320(((StgRec *)arg0)->f88, 0x120011, func_8002D404(PS1_P(s8, t->fC)[t->f6], 0x33, 0x37, 5));
+            func_8002D320(((StgRec *)obj_bytes)->f88, 0x120011, func_8002D404(PS1_P(s8, t->fC)[t->f6], 0x33, 0x37, 5));
             t->f7 = PS1_P(s8, t->fC)[t->f6 + 1];
             t->f6 = t->f6 + 2;
         }
@@ -784,37 +823,37 @@ void func_80108504(u8 *arg0, u8 *arg1);
  * 1 and 3: func_80032488(rec). 2: nothing.
  * Then by the scene word at +0x10: 0xA, 0x69: func_801084E4(t, 1); 0x55: func_801084E4(t, 0) and func_801084C4(t, 1); 0x96: func_801084E4(t, 0); 0xA0, 0xAA: func_801084C4(t, 1). Then func_80108504(rec, t). */
 void func_80108668(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *obj = (StgRec *)h;
     u8 *t;
     u8 *sc;
     s32 v;
 
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    t = (u8 *)arg0 + 0x4E0; /* PS1-layout */
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    t = (u8 *)obj + 0x4E0; /* PS1-layout */
     sc = D_800C4C48; /* the scene base is formed before the first switch in the original; reading it at the use site changes the code */
-    switch (arg0->f08) {
+    switch (obj->f08) {
     case 0:
-        arg0->f00 |= 2;
-        func_8002F9C4((u8 *)arg0, 0);
-        arg0->f158 = 0x02000200;
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top; kept for matching, a single final word changes code generation */
-        arg0->f15E = 0x4210;
-        arg0->f78 = 0;
-        arg0->f44 = 0;
-        arg0->f46 = 0;
-        arg0->f48 = 0;
-        arg0->f0C = 0;
-        arg0->f0D = 0;
+        obj->f00 |= 2;
+        func_8002F9C4((u8 *)obj, 0);
+        obj->f158 = 0x02000200;
+        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top; kept for matching, a single final word changes code generation */
+        obj->f15E = 0x4210;
+        obj->f78 = 0;
+        obj->f44 = 0;
+        obj->f46 = 0;
+        obj->f48 = 0;
+        obj->f0C = 0;
+        obj->f0D = 0;
         func_801084C4(t, 0);
         func_801084E4((StgRec *)t, 0);
-        func_800322A8((u8 *)arg0, 3, 0);
-        arg0->f08 += 1;
+        func_800322A8((u8 *)obj, 3, 0);
+        obj->f08 += 1;
         break;
     case 1:
     case 3:
-        func_80032488(arg0);
+        func_80032488(obj);
         break;
     case 2:
         break;
@@ -837,7 +876,7 @@ set_first:
 set_second:
         func_801084C4(t, 1);
     }
-    func_80108504((u8 *)arg0, t);
+    func_80108504((u8 *)obj, t);
 }
 
 /* State handler. Copies pos, fix, rot to pos2, fix2, rot2, then switches on f08. 0: f00 |= 2, func_8002F9C4(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, f78, f44, f46, f48, f0C, f0D = 0, func_800322A8(rec, 1, 0), f08++. 1: nothing. 2: func_80032488(rec). */

@@ -23,7 +23,7 @@ extern s32 Logo_strip_read_idx;
 extern LogoCmd *Logo_cmd_tail;
 extern u8 Logo_cmd_queue[];
 
-extern volatile u8 D_80059BC8;
+extern volatile u8 Logo_cd_status;
 extern u8 Logo_cd_idle;
 extern u8 Logo_cd_errors;
 
@@ -299,7 +299,7 @@ void Logo_cd_init(void) {
     }
     D_80059BCA = 0;
     D_80059C00 = 0;
-    D_80059BC8 = 0;
+    Logo_cd_status = 0;
     D_80059C74 = 7;
     Logo_cd_mode = 0;
     D_80059C48 = 0;
@@ -318,7 +318,8 @@ void Logo_cd_init(void) {
     D_80059BC9 = 0;
 }
 
-void func_800110E4(void) {
+/* The handler of command codes 0..4 in Logo_cmd_handlers: does nothing. */
+void Logo_cmd_nop(void) {
 }
 
 /* Takes the current strip buffer if the CD callback has filled it: returns 0 while Logo_strip_ready[Logo_strip_read_idx] is clear, else 1 with
@@ -345,9 +346,9 @@ void Logo_strip_release(void) {
     Logo_strip_read_idx = (Logo_strip_read_idx + 1) & 3;
 }
 
-extern u32 D_80059BA0;
-extern u8 *D_80059BB8;
-extern volatile s32 D_80059C2C;
+extern u32 Logo_slice_count;
+extern u8 *Logo_slice_dst;
+extern volatile s32 Logo_decode_busy;
 extern RECT Logo_slice_rects[];
 extern s32 Logo_frame_parity;
 extern s32 Logo_last_frame;
@@ -356,7 +357,7 @@ void Logo_slice_done_cb(void);
 void Logo_cd_stop(void);
 void Logo_cd_set_volume(u8 vol);
 void Logo_movie_read_start(s32 file);
-void Logo_cd_set_mode(u8 arg0);
+void Logo_cd_set_mode(u8 mode);
 void Logo_cmd_pop(void);
 void Logo_strip_release(void);
 
@@ -465,17 +466,17 @@ found2:
                 header[2] == Logo_last_frame || (Logo_cd_errors | D_80059BA4) != 0) {
                 Logo_movie_state += 1;
             }
-            D_80059C2C = 1;
+            Logo_decode_busy = 1;
             DecDCTReset(1);
             DecDCToutCallback(Logo_slice_done_cb);
-            D_80059BA0 = 0;
-            D_80059BB8 = (u8 *)MEMMAP_PTR(Logo_frame_parity * 0x25800 + LOGO_FRAME_BUF);
+            Logo_slice_count = 0;
+            Logo_slice_dst = (u8 *)MEMMAP_PTR(Logo_frame_parity * 0x25800 + LOGO_FRAME_BUF);
             DecDCTin((u32 *)MEMMAP_PTR(LOGO_MDEC_BUF + (Logo_frame_parity << 16)), 0);
-            DecDCTout(D_80059BB8, 0x780);
+            DecDCTout(Logo_slice_dst, 0x780);
             Logo_frame_parity ^= 1;
             DecDCTvlc((s32 *)strip, (u32 *)MEMMAP_PTR(LOGO_MDEC_BUF + (Logo_frame_parity << 16)));
             Logo_strip_release();
-            while (D_80059C2C != 0) {
+            while (Logo_decode_busy != 0) {
             }
         }
         break;
@@ -492,15 +493,15 @@ found2:
     }
 }
 
-/* The MDEC output callback: one slice of the frame has been decoded (D_80059BA0 counts them); the next one is requested until all twenty are in,
- * then D_80059C2C (the busy flag the movie player waits on) is cleared and the callback removed. */
+/* The MDEC output callback: one slice of the frame has been decoded (Logo_slice_count counts them); the next one is requested until all twenty are in,
+ * then Logo_decode_busy (the busy flag the movie player waits on) is cleared and the callback removed. */
 void Logo_slice_done_cb(void) {
-    D_80059BA0 += 1;
-    D_80059BB8 += 0x1E00;
-    if (D_80059BA0 < 0x14) {
-        DecDCTout(D_80059BB8, 0x780);
+    Logo_slice_count += 1;
+    Logo_slice_dst += 0x1E00;
+    if (Logo_slice_count < 0x14) {
+        DecDCTout(Logo_slice_dst, 0x780);
     } else {
-        D_80059C2C = 0;
+        Logo_decode_busy = 0;
         DecDCToutCallback(0);
     }
 }
@@ -591,14 +592,14 @@ void Logo_cd_stop(void) {
 }
 
 /* The CdSync callback that Logo_cd_stop installs: removes itself; when the pause completed (result 2) the drive is marked idle (Logo_cd_idle = 1,
- * status D_80059BC8 = 0), otherwise the status byte becomes 0x80 and error flag 8 is set. */
+ * status Logo_cd_status = 0), otherwise the status byte becomes 0x80 and error flag 8 is set. */
 void Logo_cd_sync_cb(u8 result_code, u8 *result) {
     CdSyncCallback(0);
     if (result_code == 2) {
         Logo_cd_idle = 1;
-        D_80059BC8 = 0;
+        Logo_cd_status = 0;
         return;
     }
-    D_80059BC8 = 0x80;
+    Logo_cd_status = 0x80;
     Logo_cd_errors |= 8;
 }

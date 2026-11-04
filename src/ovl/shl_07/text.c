@@ -16,13 +16,13 @@ void func_800D8804(StgRec *obj) {
 }
 
 /* Calls Nearobj_mask_clear(f0D); f0B = 0; f08 += 1; func_8001A050(0x12B, &pos). */
-void func_800D8840(StgRec *arg0) {
+void func_800D8840(StgRec *rec) {
     /* unused frame slot shared with the sibling functions shl_04:func_800D8840 (in other stage overlays): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[6]; /* unused: the original's frame is 0x18 bytes larger than the C needs */
-    Nearobj_mask_clear(arg0->f0D);
-    arg0->f0B = 0;
-    arg0->f08 = arg0->f08 + 1;
-    func_8001A050(0x12B, &arg0->pos);
+    Nearobj_mask_clear(rec->f0D);
+    rec->f0B = 0;
+    rec->f08 = rec->f08 + 1;
+    func_8001A050(0x12B, &rec->pos);
 }
 
 extern u8 D_80089ADA;
@@ -41,11 +41,11 @@ void func_8004B5CC(StgPos *dst, StgPos *src, s32 arg2, u8 *arg3);
  * through func_8004B5CC(&cur, &old, 1, D_8008A310 + f0A * 0xC); with speed <= 0, f38 is set to
  * near minus ((rand() & 0x1F) - 0x10) times dir >> 12 on x and z, y = near.y - 0x8C,
  * and the loop stops. After the loop: when obj->f170 == 7, the halfword at obj+0x532 is tested; if
- * it is 0, func_8001A008(0x12C, 0, 0) and then falls to func_80031930(arg0); otherwise it is
+ * it is 0, func_8001A008(0x12C, 0, 0) and then falls to func_80031930(rec); otherwise it is
  * decremented unless it is 0x7FFF and, if the byte at obj+0x100 is above D_80089ADA,
- * func_8001A008(0x12C, 0, 0) and then func_80031930(arg0), else the function returns. When f170 is
- * not 7 it calls func_80031930(arg0) directly. */
-void func_800D888C(StgRec *arg0) {
+ * func_8001A008(0x12C, 0, 0) and then func_80031930(rec), else the function returns. When f170 is
+ * not 7 it calls func_80031930(rec) directly. */
+void func_800D888C(StgRec *rec) {
     StgPos near;
     StgPos dir;
     StgPos old;
@@ -58,8 +58,8 @@ void func_800D888C(StgRec *arg0) {
     u32 i; /* unsigned: the loop test is sltiu */
     s16 timer;
 
-    arg0->f0B++;
-    obj = (PL_WORK *)func_80036294(arg0->f0C);
+    rec->f0B++;
+    obj = (PL_WORK *)func_80036294(rec->f0C);
     near = obj->pos;
     r = func_80037634(D_800B51B0, 7);
     speed = D_800D8C30[D_800B56E0];
@@ -114,7 +114,8 @@ void func_800D888C(StgRec *arg0) {
             }
         }
     }
-    func_80031930((u8 *)arg0);
+    func_80031930((u8 *)rec);
 }
 
+/* Empty: the body does nothing. */
 void func_800D8C20(void) {}

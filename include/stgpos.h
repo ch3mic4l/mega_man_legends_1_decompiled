@@ -15,4 +15,20 @@ PS1_LAYOUT(StgPosUV, 8);
 typedef struct { s32 x, y, z, w; } StgPos32;
 STATIC_ASSERT(sizeof(StgPos32) == 16, stgpos32_size);
 
+/* Array views of the same positions for callees that index all three coordinates. */
+typedef union {
+    StgPos point;
+    s16 values[4];
+} StgPosArr;
+typedef union {
+    StgPos32 point;
+    s32 values[4];
+} StgPos32Arr;
+PS1_LAYOUT(StgPosArr, 8);
+PS1_LAYOUT(StgPos32Arr, 16);
+#ifndef VERSION_PC
+STATIC_ASSERT((long)&((StgPosArr *)0)->values == 0, stgposarr_values);
+STATIC_ASSERT((long)&((StgPos32Arr *)0)->values == 0, stgpos32arr_values);
+#endif
+
 #endif

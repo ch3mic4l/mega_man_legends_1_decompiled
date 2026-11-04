@@ -260,7 +260,7 @@ u8 func_80102D50(StgRec *, s32, s32);
 void func_80102BA8(StgRec *arg0);
 extern u32 D_80104234[];
 void func_80032488(void *rec);
-void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80051B68(u8 *, s32, s32, u32);
 /* An actor's per-frame step while the player is near (state 1 of the table D_8010C73C; func_80102198 runs it once at the end of its set-up): only when the player
  * is inside the box of half-width f368 around the actor (func_80102D50 with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
@@ -606,49 +606,47 @@ void func_8010108C(StgRec *r) {
 
 extern u8 D_80104370[][16];
 extern u8 D_80104360[];
-/* Chooses sel = D_80104360[rand() & 0xF]. Case 0 adds 1 to state (2 if f35E is nonzero), then if bit 3 of f0D is set sets f44 =
- * func_80102D00(rec, 2) and fAC = 2, else f44 = func_80102D00(rec, 1) and fAC = func_80102CC0(f02); case 1 sets fAC from func_80102CB0(f02)
- * and adds 3 to state; case 2 sets fAC from func_80102CC0(f02), f364 = (f56 + 0x800) & 0xFFF and adds 4 to state. Cases 0, 1 and 2 use row
- * 0, 1 and 2 of D_80104370 (row 0 for any other sel); row[rand() & 0xF] is stored in f8 of the sub-record at +0x348 (record +0x350). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: direct field access removes the saved-register pointer device; the PS1 build retains assembly. */
+/* Chooses a random row, advances the actor state and selects its animation/speed.
+ * The row supplies a second random value for the tail countdown; mask 0x08
+ * selects the fixed animation. Actor identity and row meanings remain unknown. */
 void func_801010C0(StgRec *rec) {
-    u8 *row = D_80104370[0];
-    u8 sel = D_80104360[rand() & 0xF];
+    /* Two distinct tail fields: f16 selects the state step; f8 receives the delay.
+     * The typed pointer therefore has two honest uses across calls (D7 ruling). */
+    StgSubTail *tail;
+    u8 *delay_row = D_80104370[0];
+    s32 choice = D_80104360[rand() & 0xF];
 
-    switch (sel) {
+    tail = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
+    switch (choice) {
     case 0:
-        if (rec->f35E == 0) {
+        if (tail->f16 == 0) {
             rec->state++;
         } else {
             rec->state += 2;
         }
-        if ((u8)rec->f0D & 8) {
+        if (rec->f0D & 8) {
             rec->f44 = func_80102D00(rec, 2);
             rec->fAC = 2;
         } else {
             rec->f44 = func_80102D00(rec, 1);
             rec->fAC = func_80102CC0(rec->f02);
         }
-        row = D_80104370[0];
+        delay_row = D_80104370[0];
         break;
     case 1:
         rec->fAC = func_80102CB0(rec->f02);
-        row = D_80104370[1];
+        delay_row = D_80104370[1];
         rec->state += 3;
         break;
     case 2:
         rec->fAC = func_80102CC0(rec->f02);
-        row = D_80104370[2];
+        delay_row = D_80104370[2];
         rec->f364 = (rec->f56 + 0x800) & 0xFFF;
         rec->state += 4;
         break;
     }
-    rec->f350 = row[rand() & 0xF];
+    tail->f8 = delay_row[rand() & 0xF];
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", func_801010C0);
-#endif
 
 /* When f362 is 0 with f35C 0 and f360 equal to f366 (f56 = f352), or f362 nonzero with f35C 0
  * and f360 equal to 1 (f56 = (f352 + 0x800) & 0xFFF), it sets pos from f354 and syncs f1C, f20,

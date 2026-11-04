@@ -13,9 +13,9 @@ void func_80051BAC(u8 *rec);
 extern u32 D_800D9014[];
 
 /* Calls the handler at D_800D9014[f08] with the record, then func_80051BAC(rec). */
-void func_800D8804(StgRec *arg0) {
-    PS1_FN(StgFn, D_800D9014[arg0->f08])(arg0);
-    func_80051BAC((u8 *)arg0);
+void func_800D8804(StgRec *rec) {
+    PS1_FN(StgFn, D_800D9014[rec->f08])(rec);
+    func_80051BAC((u8 *)rec);
 }
 
 s32 func_8001A050(s32 id, StgPos *pos);

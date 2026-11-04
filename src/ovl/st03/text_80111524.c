@@ -864,7 +864,7 @@ void func_80112448(StgRec *r) {
             sub->f12 = h;
         }
         r->f20 = ((u32)(sub->f12 + sub->f14) << 16) + (u32)(rsin(sub->f10) * 0x190);
-        func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&((StgMove *)r)->pos);
+        func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
     }
 }
 
@@ -918,7 +918,7 @@ void func_801125F8(StgRec *r) {
             }
             r->f20 = ((u32)(sub->f12 + sub->f14) << 16);
             r->f20 += (u32)(rsin(sub->f10) * 0x190);
-            func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&((StgMove *)r)->pos);
+            func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
         }
     } else {
         func_8004AE88((u16 *)&r->f66, hit);
@@ -1572,39 +1572,35 @@ void func_80113D7C(ObjHdr *hdr) {
 
 extern u8 D_8011C915[], D_8011C94F[], D_8011C989[], D_8011C9C3[], D_8011C9FD[];
 
-/* Loads two HED nodes for this animation record, freeing it if either lookup fails.
- * On success resets five row counters, seeds their countdowns and advances the step.
- * FUNCTIONAL: reads the final countdown at its store, without a carried temp (2026-11-02 ruling). */
-#ifdef NON_MATCHING
+/* Loads two HED nodes, freeing the animation record if either lookup fails.
+ * Resets its row counters, seeds countdowns and advances the step on success.
+ * The stage object kind and countdown table ownership are unknown. */
 void func_80113DB8(StgRec *rec) {
-    u8 *bytes;
-    s32 key;
-    s32 key2;
+    u8 *record_bytes;
+    s32 first_node;
+    s32 second_node;
 
-    bytes = (u8 *)rec; /* PS1-layout */
-    key = func_8003AC24(0x130000);
-    rec->f1C = key;
-    if ((key == 0) || (key2 = func_8003AC24(0x130200), rec->f20 = key2, (key2 == 0))) {
+    record_bytes = (u8 *)rec; /* PS1-layout */
+    first_node = func_8003AC24(0x130000);
+    rec->f1C = first_node;
+    if ((first_node == 0) || (second_node = func_8003AC24(0x130200), rec->f20 = second_node, (second_node == 0))) {
         func_800319F4((u8 *)rec);
         return;
     }
     /* PS1-layout: offsets 0x08 and 0x0C..0x15 of the record */
-    bytes[0xD] = 0;
-    bytes[0x10] = 0;
-    bytes[0xF] = 0;
-    bytes[0xE] = 0;
-    bytes[0xC] = 0;
-    bytes[0x11] = D_8011C915[0];
-    bytes[0x12] = D_8011C94F[bytes[0xD] * 2];
-    bytes[0x13] = D_8011C989[bytes[0xE] * 2];
-    bytes[0x14] = D_8011C9C3[bytes[0xF] * 2];
-    bytes[0x8] = bytes[0x8] + 1;
-    bytes[0x15] = D_8011C9FD[bytes[0x10] * 2];
+    record_bytes[0xD] = 0;
+    record_bytes[0x10] = 0;
+    record_bytes[0xF] = 0;
+    record_bytes[0xE] = 0;
+    record_bytes[0xC] = 0;
+    record_bytes[0x11] = D_8011C915[0];
+    record_bytes[0x12] = D_8011C94F[record_bytes[0xD] * 2];
+    record_bytes[0x13] = D_8011C989[record_bytes[0xE] * 2];
+    record_bytes[0x14] = D_8011C9C3[record_bytes[0xF] * 2];
+    /* Independent countdown and step stores; no carried load (11-02 field-order ruling). */
+    record_bytes[0x15] = D_8011C9FD[record_bytes[0x10] * 2];
+    record_bytes[0x8] = record_bytes[0x8] + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80113DB8);
-#endif
-
 
 typedef struct {
     u8 frame;

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, packet words and constants read from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_801022DC(arg0, arg1)` of the st1a overlay (src/ovl/st1a/text.c; the C symbol of the PC build is st1a__func_801022DC): a screen-wide flash. It
+/* Equivalence test of `St1a_draw_screen_flash(arg0, arg1)` of the st1a overlay (src/ovl/st1a/text.c; the C symbol of the PC build is st1a__St1a_draw_screen_flash): a screen-wide flash. It
  * reads v = D_8012F710[arg1 * 7 + (rand() & 7)] (rows of seven, a random column 0..7: the asm uses the PC's native rand, run for real; the model draws the same value from a second
  * seeding) and does nothing when v is 0. Otherwise it takes two packets from the scratchpad cursor (0x70): a TILE at the cursor (len 3, code 0x60 | 2, rgb = v & 0x7F, x0 = y0 = 0,
  * w = 0x140, h = 0xF0) and 0x28 bytes on a DR_MODE (SetDrawMode(dm, 0, 0, mode)) with mode = ((v >> 7) + 1) << 5 | 0xF, moves the cursor 0x50 on, and links the tile and then the
@@ -20,7 +20,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st1a__func_801022DC(s32 arg0, s32 arg1);
+void st1a__St1a_draw_screen_flash(s32 arg0, s32 arg1);
 void psyq_srand(u32 seed);
 int psyq_rand(void);
 
@@ -95,9 +95,9 @@ static void model(u8 *ram, u8 *scr, s32 arg1, u32 rseed, int flaw) {
     put32(scr, 0x70, cursor + (flaw == 9 ? 0x28u : 0x50u));
 }
 
-static void lane_flash_functest_st1a_func_801022DC(void);
+static void lane_flash_functest_st1a_St1a_draw_screen_flash(void);
 
-void functest_st1a_func_801022DC(void) {
+void functest_st1a_St1a_draw_screen_flash(void) {
     u8 *saved = malloc(PS1_RAM_SIZE), *base = malloc(PS1_RAM_SIZE), *exp = malloc(PS1_RAM_SIZE);
     u8 saved_scr[PS1_SCRATCH_SIZE], base_scr[PS1_SCRATCH_SIZE], exp_scr[PS1_SCRATCH_SIZE];
     u32 s = 0x1022DCu;
@@ -142,7 +142,7 @@ void functest_st1a_func_801022DC(void) {
         memcpy(base_scr, g_scratch, PS1_SCRATCH_SIZE);
 
         psyq_srand(rseed);
-        st1a__func_801022DC(0x1234, arg1);
+        st1a__St1a_draw_screen_flash(0x1234, arg1);
         memcpy(exp, ps1ram, PS1_RAM_SIZE); /* the C's result */
         memcpy(exp_scr, g_scratch, PS1_SCRATCH_SIZE);
 
@@ -170,7 +170,7 @@ void functest_st1a_func_801022DC(void) {
     free(saved);
     free(base);
     free(exp);
-    lane_flash_functest_st1a_func_801022DC();
+    lane_flash_functest_st1a_St1a_draw_screen_flash();
 }
 
 /* Additional lane cases: every byte, bank, column, aliased OT and rand-side writes. */
@@ -213,7 +213,7 @@ static void lane_flash_model(unsigned entry,unsigned ot) {
     lane_flash_put(lane_flash_expected+dm+8,0);
     lane_flash_link_packet(lane_flash_expected,ot,tile); lane_flash_link_packet(lane_flash_expected,ot,dm);
 }
-static void lane_flash_functest_st1a_func_801022DC(void) {
+static void lane_flash_functest_st1a_St1a_draw_screen_flash(void) {
     static const unsigned ot_offsets[]={0x374,lane_flash_TILE_OFF,lane_flash_TILE_OFF+0x28,lane_flash_TILE_OFF+4};
     u8 saved[lane_flash_SIZE], saved_table[24], table[24];
     u32 *write_pointer=(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
@@ -234,7 +234,7 @@ static void lane_flash_functest_st1a_func_801022DC(void) {
         lane_flash_display=PS1_A(ps1ram+lane_flash_REC+ot_offsets[alias]-0x74);
         *write_pointer=PS1_A(ps1ram+lane_flash_REC+0x500); D_80098934[0]=0;
         lane_flash_draws=0; ft_gen_hook=lane_flash_random_hook;
-        st1a__func_801022DC((s32)(value*0x10203u),bank);
+        st1a__St1a_draw_screen_flash((s32)(value*0x10203u),bank);
         ft_gen_hook=saved_hook;
         FT_CHECK(lane_flash_draws==1); FT_CHECK(memcmp(lane_flash_expected,ps1ram+lane_flash_REC,lane_flash_SIZE)==0);
         FT_CHECK(*write_pointer==lane_flash_cursor+(value?0x50:0));

@@ -382,9 +382,11 @@ void func_8004441C(u8 *rec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_8004441C);
 #endif
 
+/* Does nothing. */
 void func_8004492C(void) {
 }
 
+/* Does nothing. */
 void func_80044934(void) {
 }
 
@@ -876,6 +878,8 @@ void func_8004557C(u8 *rec) {
 /* Codegen of func_8004559C, func_80045608 and func_80045650 (all three): the table index is spelled `(fx->state - 5 << 2)`, not `(fx->state - 5) * 4`: with the multiplication all three
  * lose the match and come out 8 B shorter (the `- 5` is folded into the address); the explicit shift keeps it a separate addiu. The +0x22 store comes before the +0x23 store and
  * both before the state change (and in func_8004559C before the sound call) in the source, as in the asm. */
+/* Sets the bytes +0x22 and +0x23 from the halfword tables D_80097E08 and D_80097E0A at entry state - 5, moves to the next state and calls
+ * func_8001A050(0x121) with the position at +0x1C. */
 void func_8004559C(u8 *rec) {
     StgFxMv *fx = (StgFxMv *)rec;
 
@@ -885,6 +889,7 @@ void func_8004559C(u8 *rec) {
     func_8001A050(0x121, (StgPos *)&rec[0x1C]); /* PS1-layout: the position at +0x1C */
 }
 
+/* The same table load as func_8004559C, then the next state; no call. */
 void func_80045608(u8 *rec) {
     StgFxMv *fx = (StgFxMv *)rec;
 
@@ -893,6 +898,7 @@ void func_80045608(u8 *rec) {
     fx->state++;
 }
 
+/* The same table load as func_8004559C, then state 4. */
 void func_80045650(u8 *rec) {
     StgFxMv *fx = (StgFxMv *)rec;
 

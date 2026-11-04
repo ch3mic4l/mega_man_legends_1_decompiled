@@ -850,11 +850,11 @@ void func_80112C84(StgRec *r) {
     r->f88 = 0x3D48000E;
     r->f4E = 0x200;
     r->f8C = 0x2C808080;
-    func_80030150((s32 *)((u8 *)r + 0x1C), (s16 *)&r->pos); /* PS1-layout */
+    func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values); /* PS1-layout */
     *(s32 *)((u8 *)r + 0x34) = r->f1C - ((u32)r->f44 << 10); /* PS1-layout */
     *(s32 *)((u8 *)r + 0x38) = r->f20; /* PS1-layout */
     *(s32 *)((u8 *)r + 0x3C) = r->f24 - ((u32)r->f48 << 10); /* PS1-layout */
-    func_80030150((s32 *)((u8 *)r + 0x34) /* PS1-layout */, (s16 *)((u8 *)r + 0x2C)); /* PS1-layout */
+    func_80030150(((StgMoveArr *)r)->fix2.values, ((StgMoveArr *)r)->pos2.values); /* PS1-layout */
     r->f78 = 0;
     if (r->f03 & 0x80) {
         /* kept as written: reread `arg0->f0F` x4 cached in a local changes 34 lines (504 -> 516 B) */
@@ -934,8 +934,8 @@ hit:
         *((u8 *)r + 0x97) = D_8011E27A[*(s8 *)&r->f0F * 2]; /* PS1-layout */
     }
     func_80113878(r);
-    func_80030150((s32 *)&((StgMove *)r)->fix2, (s16 *)&((StgMove *)r)->pos2);
-    func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&r->pos);
+    func_80030150(((StgMoveArr *)r)->fix2.values, ((StgMoveArr *)r)->pos2.values);
+    func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
     if ((s16)func_801135DC(r)) { /* kept as written: cast `(s16)` removed changes 6 lines (628 -> 624 B) */
         r->f08 = 3;
         r->f0D = 0;
@@ -1040,8 +1040,8 @@ void func_801131FC(StgRec *r) {
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
     func_80113878(r);
-    func_80030150((s32 *)&((StgMove *)r)->fix2, (s16 *)&((StgMove *)r)->pos2);
-    func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&r->pos);
+    func_80030150(((StgMoveArr *)r)->fix2.values, ((StgMoveArr *)r)->pos2.values);
+    func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
     func_801135DC(r);
     c = r->f0D;
     *(u16 *)((u8 *)r + 0x90) = r->pos.x; /* PS1-layout */
@@ -1077,7 +1077,7 @@ void func_80113490(StgRec *r) {
     r->f8C = 0x2C808080;
     r->f7C = 0;
     *((u8 *)r + 0x76) = 0; /* PS1-layout */
-    func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&r->pos);
+    func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
     *(u16 *)((u8 *)r + 0x90) = r->pos.x; /* PS1-layout */
     *(u16 *)((u8 *)r + 0x92) = r->pos.y - 0x10; /* PS1-layout */
     *(u16 *)((u8 *)r + 0x94) = r->pos.z; /* PS1-layout */
@@ -1344,7 +1344,7 @@ void func_80113D08(StgRec *rec) {
         ((StgMove *)rec)->fix.x += (u32)(rec->f44 + rec->f4C) << 16;
         ((StgMove *)rec)->fix.y += (u32)(s32)rec->f46 << 16;
         ((StgMove *)rec)->fix.z += (u32)(rec->f48 + rec->f50) << 16;
-        func_80030150((s32 *)&((StgMove *)rec)->fix, (s16 *)&rec->pos);
+        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         if (*(s8 *)&rec->f0E == 0 || (--*(s8 *)&rec->f0E, *(s8 *)&rec->f0E == 0)) { /* NEEDED: `rec->f0E` is read again at each of its 3 uses, as the original does: a local for it changes 4 differing lines */
             trail = (StgFx *)func_80031618();
             if (trail != 0) {

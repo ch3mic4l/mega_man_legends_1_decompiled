@@ -987,36 +987,33 @@ void func_80119518(StgAnim *a) {
 
 /* Fades the 16-colour palette at the entry's slot of the image table from the previous frame's colours to the current
  * frame's, by ticks_shown of entry_ticks (per 5-bit channel); an entry without the fade flag copies the previous colours once. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80119580(StgAnim *a) {
-    s32 pad[2]; /* an unused local: the original frame is 8 bytes larger */
-    s32 base = D_8011CF38[a->script_id * 2];
+void func_80119580(StgAnim *anim) {
+    /* Shared unused sibling slot at sp+0x10..0x17: original st03 func_80110148 has
+     * a 0x20 frame, ra at 0x18, and no access or address into this interval. */
+    s32 unused[2];
+    s32 palette_slot = D_8011CF38[anim->script_id * 2];
     s32 i;
-    if (D_8011CF3A[a->script_id * 2] != 0) {
+    if (D_8011CF3A[anim->script_id * 2] != 0) {
         for (i = 0; i < 16; i++) {
-            s32 t = a->ticks_shown; /* read in the loop: one local for this read and the one after the loop gives 43 differing lines (460 -> 456 B) */
-            s32 p = PS1_P(u16, a->prev_image)[i];
-            s32 q = PS1_P(u16, a->cur_image)[i];
-            s32 r = p & 0x1F;
-            s32 g = (p & 0x3E0) >> 5;
-            s32 bl = (p & 0x7C00) >> 10;
-            s32 n = a->entry_ticks;
-            r += (((q & 0x1F) - r) * t) / n;
-            g += (((((q & 0x3E0) >> 5)) - g) * t) / n;
-            bl += (((((q & 0x7C00) >> 10)) - bl) * t) / n;
+            s32 elapsed_ticks = anim->ticks_shown; /* read in the loop: one local for this read and the one after the loop gives 43 differing lines (460 -> 456 B) */
+            s32 previous = PS1_P(u16, anim->prev_image)[i];
+            s32 current = PS1_P(u16, anim->cur_image)[i];
+            s32 red = previous & 0x1F;
+            s32 green = (previous & 0x3E0) >> 5;
+            s32 blue = (previous & 0x7C00) >> 10;
+            s32 duration = anim->entry_ticks;
+            red += (((current & 0x1F) - red) * elapsed_ticks) / duration;
+            green += (((((current & 0x3E0) >> 5)) - green) * elapsed_ticks) / duration;
+            blue += (((((current & 0x7C00) >> 10)) - blue) * elapsed_ticks) / duration;
             /* shifted as u32 (the interpolated channel can go negative, and a signed << of that is UB); the (s32) on the green term keeps the ~0x7FFF OR signed: all-u32 changes the constant's hoist (26 differing lines, 496 B), the cast on both terms 20 */
-            *(u16 *)(D_800AD168 + (base + i) * 2) = r | ((s32)((u32)g << 5) | ~0x7FFF) | ((u32)bl << 10);
+            *(u16 *)(D_800AD168 + (palette_slot + i) * 2) = red | ((s32)((u32)green << 5) | ~0x7FFF) | ((u32)blue << 10);
         }
         return;
     }
-    if (a->ticks_shown == 0) {
-        func_800176DC(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, 1);
+    if (anim->ticks_shown == 0) {
+        func_800176DC(PS1_P(u8, anim->prev_image), D_800AD168 + palette_slot * 2, 1);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", func_80119580);
-#endif
 
 /* Steps the animation script of a: prev_image = cur_image. With ctl the signed control byte of the
  * current entry: -1 returns -1 if entry_ticks == ticks_shown (otherwise the entry stays), another

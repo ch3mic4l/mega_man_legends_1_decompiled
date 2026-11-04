@@ -44,7 +44,7 @@ extern u8 D_80098788;
 extern s8 D_801DC138[];
 extern s32 D_801DC214, D_801DC218, D_801DC21C, D_801DC224, D_801DC228, D_801DC22C;
 extern s32 D_801EE000, D_801EE004, D_801EE008, D_801EE800, D_801EE804, D_801EE808;
-void func_801DBC5C(s32 arg0);
+void func_801DBC5C(s32 entry);
 void func_8001B314(void);
 
 /* Matching: the step byte is reached through a pointer into the state block (`step`, &D_801DC208[1], held in a1), counted up with (*step)++, and the switch lists
@@ -201,8 +201,8 @@ void func_8002F9C4(u8 *, u8 *);
 /* A handler for the command record (assumed: an entry of the tables D_801DC19C / D_801DC1A8, which Support_call_handler_a and _b call with SUPPORT_CMD_A / _B; which entry is
  * not identified, so the name stays func_): sets up the record: two view rectangles' values (-0x30, -0x48, 0x22 in both the halfword and its 16-bit-shifted word copy), the three halfwords at 0x54..0x58 (0, -0x150, 0),
  * the words 0x158 and 0x15C, calls func_8002F9C4 (with a null second argument) and func_800322A8 (arguments 1 and 0), then counts the step byte up. */
-void func_801D85D4(void *arg0) {
-    SupCmd *rec = arg0;
+void func_801D85D4(void *ptr) {
+    SupCmd *rec = ptr;
 
     rec->f2C = -0x30;
     rec->f14 = -0x30;
@@ -223,12 +223,13 @@ void func_801D85D4(void *arg0) {
     rec->f8 += 1;
 }
 
-/* One-call wrapper: calls func_80032488(arg0). */
-void func_801D869C(void *arg0) {
-    func_80032488(arg0);
+/* One-call wrapper: calls func_80032488(rec). */
+void func_801D869C(void *rec) {
+    func_80032488(rec);
 }
 
-void func_801D86BC(void *arg0) {}
+/* Empty: the body does nothing. */
+void func_801D86BC(void *rec) {}
 
 extern u32 D_801DC1A8[];
 
@@ -240,14 +241,14 @@ void Support_call_handler_b(void) {
 
 /* Sets the move record m: pos.x and pos2.x to 0x40, pos.z and pos2.z to 0x60, pos.y and pos2.y to
  * 0, rot.x, rot.y and rot.z to 0, and the fix and fix2 words of each axis to the matching
- * pos.x/y/z << 16. Then calls func_8002F9C4(arg0, 0), stores 0x02000200 into f158 and 0x42100200
- * into the word at f15C, calls func_800322A8(arg0, 0, 0), adds 1 to the byte f08 and sets
+ * pos.x/y/z << 16. Then calls func_8002F9C4(ptr, 0), stores 0x02000200 into f158 and 0x42100200
+ * into the word at f15C, calls func_800322A8(ptr, 0, 0), adds 1 to the byte f08 and sets
  * D_801DC29C to 0. */
-void func_801D8704(void *arg0) {
-    StgMove *m = (StgMove *)arg0;
-    s32 temp_v0;
-    s32 temp_v1;
-    s32 temp_v1_2;
+void func_801D8704(void *ptr) {
+    StgMove *m = (StgMove *)ptr;
+    s32 fix_y;
+    s32 fix_x;
+    s32 fix_z;
 
     m->pos.x = 0x40;
     m->pos2.x = 0x40;
@@ -258,37 +259,38 @@ void func_801D8704(void *arg0) {
     m->rot.y = 0;
     m->rot.z = 0;
     m->rot.x = 0;
-    temp_v1 = m->pos.x << 0x10;
-    m->fix2.x = temp_v1;
-    m->fix.x = temp_v1;
-    temp_v0 = m->pos.y << 0x10;
-    m->fix2.y = temp_v0;
-    m->fix.y = temp_v0;
-    temp_v1_2 = m->pos.z << 0x10;
-    m->fix2.z = temp_v1_2;
-    m->fix.z = temp_v1_2;
-    func_8002F9C4(arg0, 0);
-    ((StgRec *)arg0)->f158 = 0x02000200;
-    *(u32 *)&((StgRec *)arg0)->f15C = 0x42100200; /* PS1-layout */
-    func_800322A8(arg0, 0, 0);
-    ((StgRec *)arg0)->f08 = (u8)(((StgRec *)arg0)->f08 + 1);
+    fix_x = m->pos.x << 0x10;
+    m->fix2.x = fix_x;
+    m->fix.x = fix_x;
+    fix_y = m->pos.y << 0x10;
+    m->fix2.y = fix_y;
+    m->fix.y = fix_y;
+    fix_z = m->pos.z << 0x10;
+    m->fix2.z = fix_z;
+    m->fix.z = fix_z;
+    func_8002F9C4(ptr, 0);
+    ((StgRec *)ptr)->f158 = 0x02000200;
+    *(u32 *)&((StgRec *)ptr)->f15C = 0x42100200; /* PS1-layout */
+    func_800322A8(ptr, 0, 0);
+    ((StgRec *)ptr)->f08 = (u8)(((StgRec *)ptr)->f08 + 1);
     D_801DC29C = 0;
 }
 
 /* Once the timer D_801DC29C is set, runs func_800322A8 with it and clears it; otherwise the animation tick. */
-void func_801D87CC(void *arg0) {
+void func_801D87CC(void *rec) {
     s16 *timer;
 
     timer = &D_801DC29C;
     if (*timer != 0) {
-        func_800322A8((u8 *)arg0, *timer, 0);
+        func_800322A8((u8 *)rec, *timer, 0);
         *timer = 0;
         return;
     }
-    func_80032488(arg0);
+    func_80032488(rec);
 }
 
-void func_801D881C(void *arg0) {}
+/* Empty: the body does nothing. */
+void func_801D881C(void *rec) {}
 
 extern s16 D_801DC212[]; /* an array on purpose: func_801D952C reaches D_801DC29A (+0x88) from its address, and the compiler then keeps that address in a register */
 extern s32 D_801DC218;
@@ -412,23 +414,23 @@ void Support_roll_talk_step(void) {
  * and B the matching word of D_801DC24C, D_801DC250, D_801DC254, D_801DC25C, D_801DC260,
  * D_801DC264. */
 void func_801D8B68(void) {
-    s32 temp_a0;
+    s32 u;
 
-    temp_a0 = 0x10 - D_801DC212[0];
-    D_801DC214 = (s32) ((D_801DC230 * D_801DC212[0]) + (D_801DC24C * temp_a0)) >> 4;
-    D_801DC218 = (s32) ((D_801DC234 * D_801DC212[0]) + (D_801DC250 * temp_a0)) >> 4;
-    D_801DC21C = (s32) ((D_801DC238 * D_801DC212[0]) + (D_801DC254 * temp_a0)) >> 4;
-    D_801DC224 = (s32) ((D_801DC240 * D_801DC212[0]) + (D_801DC25C * temp_a0)) >> 4;
-    D_801DC228 = (s32) ((D_801DC244 * D_801DC212[0]) + (D_801DC260 * temp_a0)) >> 4;
-    D_801DC22C = (s32) ((D_801DC248 * D_801DC212[0]) + (D_801DC264 * temp_a0)) >> 4;
+    u = 0x10 - D_801DC212[0];
+    D_801DC214 = (s32) ((D_801DC230 * D_801DC212[0]) + (D_801DC24C * u)) >> 4;
+    D_801DC218 = (s32) ((D_801DC234 * D_801DC212[0]) + (D_801DC250 * u)) >> 4;
+    D_801DC21C = (s32) ((D_801DC238 * D_801DC212[0]) + (D_801DC254 * u)) >> 4;
+    D_801DC224 = (s32) ((D_801DC240 * D_801DC212[0]) + (D_801DC25C * u)) >> 4;
+    D_801DC228 = (s32) ((D_801DC244 * D_801DC212[0]) + (D_801DC260 * u)) >> 4;
+    D_801DC22C = (s32) ((D_801DC248 * D_801DC212[0]) + (D_801DC264 * u)) >> 4;
 }
 
 extern u8 D_801DC1B4[], D_801DC1B6[], D_801DC1B8[], D_801DC1BA[], D_801DC1BC[], D_801DC1BE[];
 
-/* Starts a 16-frame camera move to row arg0 of the table of six halfwords at D_801DC1B4: the live words D_801DC214.. are copied to D_801DC230.. and D_801DC224.. to D_801DC240.., the row sets
+/* Starts a 16-frame camera move to the row `row` of the table of six halfwords at D_801DC1B4: the live words D_801DC214.. are copied to D_801DC230.. and D_801DC224.. to D_801DC240.., the row sets
  * D_801DC24C, D_801DC250, D_801DC254, D_801DC25C, D_801DC260 and D_801DC264, and the halfword D_801DC212 is set to 16. Matching form: the copy and the three D_801DC224.. reads all go through the state block D_801DC208
  * (the same object): with D_801DC224.. read as separate globals the compiler hoists those reads above the copy and the output differs by 20 lines. The table's six columns are six u8 symbols indexed with the row size 0xC. */
-void func_801D8CC8(s32 arg0) {
+void func_801D8CC8(s32 row) {
     Support_quad *src = (Support_quad *)(D_801DC208 + 0xC); /* PS1-layout: the four words from D_801DC214 */
     Support_quad *dst = (Support_quad *)(D_801DC208 + 0x28); /* PS1-layout: D_801DC230 */
 
@@ -436,12 +438,12 @@ void func_801D8CC8(s32 arg0) {
     D_801DC240 = *(s32 *)(D_801DC208 + 0x1C); /* PS1-layout: D_801DC224 */
     D_801DC244 = *(s32 *)(D_801DC208 + 0x20); /* PS1-layout: D_801DC228 */
     D_801DC248 = *(s32 *)(D_801DC208 + 0x24); /* PS1-layout: D_801DC22C */
-    D_801DC24C = *(s16 *)(D_801DC1B4 + arg0 * 0xC);
-    D_801DC250 = *(s16 *)(D_801DC1B6 + arg0 * 0xC);
-    D_801DC254 = *(s16 *)(D_801DC1B8 + arg0 * 0xC);
-    D_801DC25C = *(s16 *)(D_801DC1BA + arg0 * 0xC);
-    D_801DC260 = *(s16 *)(D_801DC1BC + arg0 * 0xC);
-    D_801DC264 = *(s16 *)(D_801DC1BE + arg0 * 0xC);
+    D_801DC24C = *(s16 *)(D_801DC1B4 + row * 0xC);
+    D_801DC250 = *(s16 *)(D_801DC1B6 + row * 0xC);
+    D_801DC254 = *(s16 *)(D_801DC1B8 + row * 0xC);
+    D_801DC25C = *(s16 *)(D_801DC1BA + row * 0xC);
+    D_801DC260 = *(s16 *)(D_801DC1BC + row * 0xC);
+    D_801DC264 = *(s16 *)(D_801DC1BE + row * 0xC);
     D_801DC212[0] = 0x10;
 }
 
@@ -707,6 +709,7 @@ void func_801D9504(void) {
     func_801D9C74();
 }
 
+/* Empty: the body does nothing. */
 void func_801D9524(void) {}
 
 extern u16 D_800C0C26, D_800C0C2A;
@@ -2079,44 +2082,44 @@ extern u8 D_800B5226;
 extern u16 D_800B520E;
 extern s16 D_800B5206[];
 
-/* Takes entry arg0 of the 8-byte entries at D_801DC0E8 (four halfwords), but entry 9 when
+/* Takes the entry `entry` of the 8-byte entries at D_801DC0E8 (four halfwords), but entry 9 when
  * Game_stage is 0xB13 or 0x61B. The first halfword goes to D_800B51DC[0] and D_800B51C4[0] and, <<
  * 16, to D_800B51E4 and D_800B51CC; the second to D_800B51DE[0] and D_800B51C6[0] and, << 16, to
  * D_800B51E8 and D_800B51D0; the third to D_800B51E0[0] and D_800B51C8[0] and, << 16, to
  * D_800B51EC and D_800B51D4; the fourth to D_800B520E and D_800B5206[0]. Also zeros D_800B520C,
  * D_800B5204, D_800B5210, D_800B5208 and the bytes D_800B5224 to D_800B5227. */
-void func_801DBC5C(s32 arg0) {
-    s32 var_a0;
-    s32 var_v1;
+void func_801DBC5C(s32 entry) {
+    s32 index;
+    s32 offset;
     s32 v;
 
-    var_a0 = arg0;
+    index = entry;
     if (Game_stage == 0xB13) {
-        var_a0 = 9;
+        index = 9;
     }
-    var_v1 = var_a0 * 8;
+    offset = index * 8;
     if (Game_stage == 0x61B) {
-        var_a0 = 9;
+        index = 9;
     }
-    var_v1 = var_a0 * 8;
-    v = *(u16 *)&D_801DC0E8[var_v1];
+    offset = index * 8;
+    v = *(u16 *)&D_801DC0E8[offset];
     D_800B51DC[0] = v;
     D_800B51C4[0] = v;
     D_800B51E4 = (s32)((u32)v << 16);
     D_800B51CC = (s32)((u32)v << 16);
-    v = *(u16 *)&D_801DC0EA[var_v1];
+    v = *(u16 *)&D_801DC0EA[offset];
     D_800B51DE[0] = v;
     D_800B51C6[0] = v;
     D_800B51E8 = (s32)((u32)v << 16);
     D_800B51D0 = (s32)((u32)v << 16);
-    v = *(u16 *)&D_801DC0EC[var_v1];
+    v = *(u16 *)&D_801DC0EC[offset];
     D_800B520C = 0;
     D_800B5204 = 0;
     D_800B51E0[0] = v;
     D_800B51C8[0] = v;
     D_800B51EC = (s32)((u32)v << 16);
     D_800B51D4 = (s32)((u32)v << 16);
-    v = *(u16 *)&D_801DC0EE[var_v1];
+    v = *(u16 *)&D_801DC0EE[offset];
     D_800B5210 = 0;
     D_800B5208 = 0;
     D_800B5225 = 0;

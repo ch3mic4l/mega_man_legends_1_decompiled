@@ -25,68 +25,68 @@ extern s16 D_80098A72;
  3: if D_80098A58 mask 0x08000000 is clear: Camera_move_end_scene_restore(), state++.
  4: if func_8003A13C() == 0: func_80042314(player), player f00 |= 2; f0B, state, f09, f08, f0C, f0F, f0E, f0D = 0; f04 = 1. */
 void func_80106810(u8 *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *obj = (StgRec *)h;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s32 sp10[4];
+    s32 camera_pos[4];
     SVECTOR *a;
     SVECTOR *b;
     s32 t0;
     s32 t1;
 
-    switch (arg0->state) {
+    switch (obj->state) {
     case 0:
         if (func_80042238((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: the original clears the word at 0x0C (f0C..f0F) */
-            arg0->state++;
+            obj->state++;
         }
         break;
     case 1:
         if (D_80098A72 == 0) {
             pl->f448 = 0x30;
-            sp10[0] = arg0->f180[0].vx;
-            sp10[1] = arg0->f180[0].vy - 0x20;
-            sp10[2] = arg0->f180[0].vz;
-            PS1_RESIDUE(sp10[3]); /* Camera_move_start_scene_hold's helper copies four words; the fourth is stack residue on the PS1 */
-            Camera_move_start_scene_hold(sp10, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos) + 0x800, D_800A396C);
+            camera_pos[0] = obj->f180[0].vx;
+            camera_pos[1] = obj->f180[0].vy - 0x20;
+            camera_pos[2] = obj->f180[0].vz;
+            PS1_RESIDUE(camera_pos[3]); /* Camera_move_start_scene_hold's helper copies four words; the fourth is stack residue on the PS1 */
+            Camera_move_start_scene_hold(camera_pos, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
             pl->f00 &= 0xFD;
-            arg0->state++;
+            obj->state++;
         }
         break;
     case 2:
-        a = (SVECTOR *)&arg0->pos;
+        a = (SVECTOR *)&obj->pos;
         b = (SVECTOR *)&pl->pos;
-        t1 = func_80031BEC(a, b, arg0->f56, arg0->f64);
-        t0 = func_80031BEC(b, a, pl->rot.y, arg0->f64);
-        arg0->f56 = ((u16)arg0->f56 + t1) & 0xFFF;
+        t1 = func_80031BEC(a, b, obj->f56, obj->f64);
+        t0 = func_80031BEC(b, a, pl->rot.y, obj->f64);
+        obj->f56 = ((u16)obj->f56 + t1) & 0xFFF;
         *(u16 *)((u8 *)pl + 0x442) = (*(u16 *)((u8 *)pl + 0x442) + t0) & 0xFFF; /* PS1-layout */
         if (((s16)t1 + (s16)t0) == 0 && func_8003A13C() == 0) {
             func_80053A08(0, 0x35);
-            func_800322A8((u8 *)arg0, 8, 0);
-            arg0->f09 = 0;
-            arg0->state++;
+            func_800322A8((u8 *)obj, 8, 0);
+            obj->f09 = 0;
+            obj->state++;
         }
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
             Camera_move_end_scene_restore();
-            arg0->state++;
+            obj->state++;
         }
         break;
     case 4:
         if (func_8003A13C() == 0) {
             func_80042314((u8 *)pl);
             pl->f00 |= 2;
-            arg0->f0B = 0;
-            arg0->state = 0;
-            arg0->f09 = 0;
-            arg0->f08 = 0;
-            arg0->f0C = 0;
-            arg0->f0F = 0;
-            arg0->f0E = 0;
-            arg0->f0D = 0;
-            arg0->f04 = 1;
+            obj->f0B = 0;
+            obj->state = 0;
+            obj->f09 = 0;
+            obj->f08 = 0;
+            obj->f0C = 0;
+            obj->f0F = 0;
+            obj->f0E = 0;
+            obj->f0D = 0;
+            obj->f04 = 1;
         }
         break;
     }
@@ -98,83 +98,83 @@ void func_80106A34(u8 *rec) {
 }
 
 /* The same function as st1b's func_80106228 (identical asm: tools/families.py). */
-void func_80106A54(StgRec *arg0) {
-    arg0->f00 |= 2;
-    func_8002F9C4((u8 *)arg0, 0);
-    arg0->f158 = 0x02000200;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over two halfwords */
-    arg0->f08 = arg0->f08 + 1;
+void func_80106A54(StgRec *obj) {
+    obj->f00 |= 2;
+    func_8002F9C4((u8 *)obj, 0);
+    obj->f158 = 0x02000200;
+    *(u32 *)((u8 *)obj + 0x15C) = 0x42100200; /* PS1-layout: a word over two halfwords */
+    obj->f08 = obj->f08 + 1;
 }
 
 /* If state == 0: func_800322A8(rec, 0x14, 0), state++. */
-void func_80106AB0(StgRec *arg0) {
-    if (arg0->state == 0) {
-        func_800322A8((u8 *)arg0, 0x14, 0);
-        arg0->state++;
+void func_80106AB0(StgRec *obj) {
+    if (obj->state == 0) {
+        func_800322A8((u8 *)obj, 0x14, 0);
+        obj->state++;
     }
 }
 
 /* If state == 0: func_800322A8(rec, 0x15, 0), state++. */
-void func_80106AFC(StgRec *arg0) {
-    if (arg0->state == 0) {
-        func_800322A8((u8 *)arg0, 0x15, 0);
-        arg0->state++;
+void func_80106AFC(StgRec *obj) {
+    if (obj->state == 0) {
+        func_800322A8((u8 *)obj, 0x15, 0);
+        obj->state++;
     }
 }
 
 /* If state == 0: func_800322A8(rec, 0x16, 0), state++. */
-void func_80106B48(StgRec *arg0) {
-    if (arg0->state == 0) {
-        func_800322A8((u8 *)arg0, 0x16, 0);
-        arg0->state++;
+void func_80106B48(StgRec *obj) {
+    if (obj->state == 0) {
+        func_800322A8((u8 *)obj, 0x16, 0);
+        obj->state++;
     }
 }
 
 /* If state == 0: func_800322A8(rec, 0x17, 0), state++. */
-void func_80106B94(StgRec *arg0) {
-    if (arg0->state == 0) {
-        func_800322A8((u8 *)arg0, 0x17, 0);
-        arg0->state++;
+void func_80106B94(StgRec *obj) {
+    if (obj->state == 0) {
+        func_800322A8((u8 *)obj, 0x17, 0);
+        obj->state++;
     }
 }
 
 /* If state == 0: func_800322A8(rec, 0x1A, 0), state++. */
-void func_80106BE0(StgRec *arg0) {
-    if (arg0->state == 0) {
-        func_800322A8((u8 *)arg0, 0x1a, 0);
-        arg0->state++;
+void func_80106BE0(StgRec *obj) {
+    if (obj->state == 0) {
+        func_800322A8((u8 *)obj, 0x1a, 0);
+        obj->state++;
     }
 }
 
 /* Switch on state. 0: func_800322A8(rec, 0x18, 0), state++.
  1: reads the byte at the address in f98; if it is >= 0x31: func_8002FEA4(rec, -0x40, 0, 0); if it == 0x45: func_800322A8(rec, 0x19, 0), state++.
  2: func_8002FEA4(rec, -0x40, 0, 0). */
-void func_80106C2C(StgRec *arg0) {
-    switch (arg0->state) {
+void func_80106C2C(StgRec *obj) {
+    switch (obj->state) {
     case 0:
-        func_800322A8((u8 *)arg0, 0x18, 0);
-        arg0->state++;
+        func_800322A8((u8 *)obj, 0x18, 0);
+        obj->state++;
         return;
     case 1:
-        if (*PS1_P(u8, arg0->f98) >= 0x31) {
-            func_8002FEA4((u8 *)arg0, -0x40, 0, 0);
+        if (*PS1_P(u8, obj->f98) >= 0x31) {
+            func_8002FEA4((u8 *)obj, -0x40, 0, 0);
         }
-        if (*PS1_P(u8, arg0->f98) == 0x45) {
-            func_800322A8((u8 *)arg0, 0x19, 0);
-            arg0->state++;
+        if (*PS1_P(u8, obj->f98) == 0x45) {
+            func_800322A8((u8 *)obj, 0x19, 0);
+            obj->state++;
         }
         return;
     case 2:
-        func_8002FEA4((u8 *)arg0, -0x40, 0, 0);
+        func_8002FEA4((u8 *)obj, -0x40, 0, 0);
         break;
     }
 }
 
 /* If state == 0: func_800322A8(rec, 0x19, 0), state++. */
-void func_80106D08(StgRec *arg0) {
-    if (arg0->state == 0) {
-        func_800322A8((u8 *)arg0, 0x19, 0);
-        arg0->state++;
+void func_80106D08(StgRec *obj) {
+    if (obj->state == 0) {
+        func_800322A8((u8 *)obj, 0x19, 0);
+        obj->state++;
     }
 }
 
@@ -182,7 +182,7 @@ void func_80106D08(StgRec *arg0) {
 void func_80106D54(StgRec *arg0) {
     PS1_FN(StgFn, D_8010E794[arg0->f09])(arg0);
     if (arg0->f0D == 0) {
-        func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout: three words */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout: three halfwords */);
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
         func_80032488(arg0);
     }
 }

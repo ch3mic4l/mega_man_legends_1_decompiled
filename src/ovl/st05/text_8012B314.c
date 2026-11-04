@@ -409,7 +409,7 @@ void func_80110970(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
 void func_80110B78(StgRec *arg0);
 extern u32 D_80131364[];
-void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80110B98(ObjHdr *h);
 void func_80111430(u8 *arg0, u8 arg1);
 void func_80111450(u8 *arg0, u8 arg1);
@@ -1101,11 +1101,15 @@ extern StgCountRec D_800C1BA0[];
 
 void func_8005C224(s32 value);
 
-#ifdef NON_MATCHING
-/* Sends a value from the indexed stage row to func_8005C224. At count 3,
- * derives the value from the squared, scaled distance to the record word. */
+/* Reads the signed entry index and its count/row tables, then sends one value
+ * to func_8005C224. At count 3 it uses the record word and squared distance.
+ * The value purpose and caller state are unknown, so func_ and D_ names stay. */
 void func_8012B948(StgRec *rec) {
-    s32 index = (s8)rec->f0F;
+    /* NEEDED: original unused sp+0x10..0x17, shared in the original asm of
+     * sibling st03 func_80110148 (0x20 frame, ra at 0x18). Without it: four frame
+     * instructions differ (204/204 B, score 26 before relocation display noise). */
+    s32 unused[2];
+    s32 index = (s8)rec->f0F; /* NEEDED: original signed byte index; removing the cast changes one instruction. */
     u32 count = D_800C1BA0[index].count;
     u32 distance;
     if (count == 3) {
@@ -1115,9 +1119,6 @@ void func_8012B948(StgRec *rec) {
         func_8005C224(D_801379F8[index].f04[count]);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012B948);
-#endif
 
 /* The same 15 sixteen-byte records as Rec16 (D_800C1B94), seen from the halfwords at +4 (D_800C1B98 = D_800C1B94 + 4): the original keeps this second symbol in a register. */
 typedef struct {

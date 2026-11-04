@@ -163,8 +163,8 @@ void func_8010F4DC(StgRec *obj) {
     }
 }
 
-/* Chooses animation D/E from the hit flag, saves the heading and enters state 1.
- * Sets the reaction flag and starts all three tint channels at 0x10. */
+/* Starts reaction animation D/E from the hit flag and saves the actor heading.
+ * Enters state 1 with a one-frame tint hold and all three channels at 0x10. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void Stg_actor_reaction_begin_alt(StgRec *actor) {
@@ -363,7 +363,7 @@ void func_8010F9B4(StgRec *arg0) {
 
 /* f0B -= 1. If f0F has the mask 1 clear: f9A = (f9A + 8) & 0x3F. Otherwise idx = (0xF0 - (f0B & 0xFF)) % 6; f96, f97 = D_80114EE4[idx * 2], D_80114EE5[idx * 2] (or D_80114EF0, D_80114EF1 if f0F has the mask 8); f8C = 0x2C808080; func_8002CA10(&pos, 0x30, 0x200, 0). Then if f0B != 0 and pos.y < 0: f44 += f4C, f46 += f4E, f48 += f50; f1C += f44 << 8, f20 += f46 << 8, f24 += f48 << 8; func_80030150(fix, pos); f90, f92, f94 = pos.x, y, z. Otherwise f00 = 0 and func_800318D8(rec). If the word at +0xBC has the mask 0x02000000: it is cleared, f08++, and the function returns. Otherwise func_800341BC(&pos, the halfword at f98, 0, 0xA000, f01, the address rec + 0xBC, f0E | 0x08000000, 0, 0x80); the word at +0xBC = 0; hit = func_80049C24(rec); if hit != 0: f08++. Then, whether or not hit was nonzero, if f0F has the mask 4 clear: func_80037738(hit, 0x28). */
 void func_8010FB78(StgRec *arg0) {
-    u8 flags;
+    u32 flags;
     s32 idx;
     s32 cnt;
     s32 hit;
@@ -386,13 +386,16 @@ void func_8010FB78(StgRec *arg0) {
         func_8002CA10(&arg0->pos, 0x30, 0x200, 0);
     }
     if (arg0->f0B != 0 && arg0->pos.y < 0) {
+        /* Caching arg0->f44: formlint 17 differing lines. */
         arg0->f44 = arg0->f44 + arg0->f4C;
+        /* Caching arg0->f46: formlint 16 differing lines. */
         arg0->f46 = arg0->f46 + arg0->f4E;
+        /* Caching arg0->f48: formlint 21 differing lines. */
         arg0->f48 = arg0->f48 + arg0->f50;
         arg0->f1C += (u32)(s32)arg0->f44 << 8;
         arg0->f20 += (u32)(s32)arg0->f46 << 8;
         arg0->f24 += (u32)(s32)arg0->f48 << 8;
-        func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&arg0->pos);
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
         ((StgTail90 *)arg0)->f90 = arg0->pos.x;
         ((StgTail90 *)arg0)->f92 = arg0->pos.y;
         ((StgTail90 *)arg0)->f94 = arg0->pos.z;
@@ -572,8 +575,8 @@ void func_801101C4(StgRec *arg0) {
         arg0->f1C += (u32)(s32)(arg0->f44 + arg0->f4C) << 16;
         arg0->f20 += (u32)(s32)arg0->f46 << 16;
         arg0->f24 += (u32)(s32)(arg0->f48 + arg0->f50) << 16;
-        func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&arg0->pos);
-        if ((s8)arg0->f0E == 0 || (arg0->f0E = (s8)arg0->f0E - 1, ((u32)(s32)(s8)arg0->f0E << 24) == 0)) {
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
+        if ((s8)arg0->f0E == 0 || (arg0->f0E = arg0->f0E - 1, ((u32)(s32)(s8)arg0->f0E << 24) == 0)) {
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 1;

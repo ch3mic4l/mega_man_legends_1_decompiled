@@ -66,6 +66,32 @@ By 2026-11-02 the easy and medium pools were used up: what was left was Opus or 
 (stage FUNCTIONALs, big families, rulings-heavy cleanups). The user then lifted the "Opus lanes hard-only"
 rule: any coder lane may take any task.
 
+## Sol and Opus lanes (2026-11-03)
+
+After a week with two GPT 6.1 Sol (high) coder lanes beside four Opus 5.5 (high) lanes and three Sol swarms,
+the work is routed like this:
+
+| Work | Coder | Reviewer |
+|---|---|---|
+| Easy-first ASM to MATCHING, retry sweeps, measure-first compiler settings, family batches | Sol | Opus high |
+| Big FUNCTIONALs, PC-port and Jev bugs, struct and type work, naming passes, tooling, fix rounds, borderline promotions | Opus | Codex (Sol) |
+| Swarms | Sol, only when the user asks, on leftover Codex usage | Opus high |
+
+Evidence:
+- Speed and cost on the same function: Sol 9 min 41 s and 18.5k tokens; Opus 27 min 50 s and 70.9k tokens.
+- Approval at the first review: Sol 63-80 %, Opus 32-35 %.
+- Blocked tasks: Sol 7, Opus 0.
+- Sol's misses are refused forms: 14 in stagefam1, 4 of 9 in swarm 1, 2 in solsw2 (func_8003B4BC, func_8003B540) and 3 in solsw4.
+  So Sol promotions get the refused-forms checklist at the top of the brief (`docs/lane-rules.md`), paste the
+  devicelint and formlint output in the report, and the orchestrator re-runs both lints before queuing the review.
+- Reviewer depth: in a planted-fault test, Opus at medium effort caught 2 of 6 faults and Codex caught 6 of 6. Opus
+  reviewers now run at high effort.
+- The easy pool is used up: swarm 3 had only 11 untried functions left, so the split stays at 2 Sol and 4 Opus lanes.
+
+**Hard rule (user 2026-11-03): a review always goes to a model from another provider than the coder's.** A model
+never reviews work its own provider produced. Sol work goes to Opus, Opus work goes to Codex. No single-reviewer
+or same-provider trials.
+
 ## Advice for a future project
 
 1. Bucket the function list by size before starting.

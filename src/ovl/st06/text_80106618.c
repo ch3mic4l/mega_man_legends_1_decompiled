@@ -65,8 +65,8 @@ extern u32 D_801245AC[];
  * s32 at +0x428 and of its s16 at +0x438, and again with the addresses of its fix and pos fields. */
 void func_80106720(u8 *h) {
     PS1_FN(StgFn, D_801245AC[((StgRec *)h)->f0C])((StgRec *)h);
-    func_80030150((s32 *)(h + 0x428) /* PS1-layout */, (s16 *)(h + 0x438) /* PS1-layout */);
-    func_80030150((s32 *)&((StgMove *)h)->fix, (s16 *)&((StgMove *)h)->pos);
+    func_80030150(((PlSavedMotionArr *)h)->savedFix.values, ((PlSavedMotionArr *)h)->savedPos.values);
+    func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values);
 }
 
 /* At f10 (+0x10) == 0: D_800B55E0 = 0xFE3E0000, D_800B55D8 = 0, D_800B55DC = 0, D_800B55F2 = 0x800. */
