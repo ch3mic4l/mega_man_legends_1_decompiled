@@ -4797,94 +4797,125 @@ void func_8002AB70(StgModelRec *rec, s32 flags) {
  * them by GTE depth through the scratchpad ordering table. */
 #ifdef NON_MATCHING
 #include "psyq/libc.h"
-/* FUNCTIONAL: Gouraud triangles and quads with per-vertex attribute words.
- * Equivalence test: src/pc/functest/func_8002AEE4.c. */
+/* FUNCTIONAL: 114 differing lines, 1004 / 996 B (register allocation: the original keeps the header in t6, the tag and mask words in t7/t8 and
+ * &t[1] in s0); equivalence test: src/pc/functest/func_8002AEE4.c. */
 void func_8002AEE4(u32 list, s32 w30) {
     u8 *head = PS1_P(u8, list);
-    /* PS1-layout: model header: counts +0/+1, lists +4/+8, vertex table +10; 40-byte quad: command +4, XY +8/+10/+18/+20. */
-    u32 table = *(u32 *)(head + 0x10), attributes = (u32)w30;
+    u32 *attr = PS1_P(u32, (u32)w30);
+    /* the tag and mask words and the scratchpad addresses are named locals, not const (cc1 folds a const local back into its use): the asm holds
+     * each in its own register before the loops */
+    u32 tag = 0x06000000;
+    u32 addr_mask = PSX_TAG_ADDR_MASK;
+    u8 *vtx = MEMMAP_PTR(SCRATCHPAD(0x100));
+    u32 colour, address;
+    s32 n;
+    u8 *rec, *table;
+    u32 *cursor, *otp, *packet, *slot, *aw;
+
+    n = head[0];
+    rec = PS1_P(u8, *(u32 *)(head + 4)); /* PS1-layout: model header: counts +0/+1, lists +4/+8, vertex table +0x10; 12-byte face records, indices +8.. */
+    colour = 0x30000000;
+    table = PS1_P(u8, *(u32 *)(head + 0x10));
+    gte_lwc2(6, &colour, 0);
     {
-        /* PS1-layout: model header: counts +0/+1, lists +4/+8, vertex table +10; 40-byte quad: command +4, XY +8/+10/+18/+20. */
-        u32 count = head[0], faces = *(u32 *)(head + 4), face;
-        u32 colour = 0x30000000;
-        gte_lwc2(6, &colour, 0);
-        for (face = 0; face < count; face++, faces += 12, attributes += 12) {
-            u32 k, address, *packet, *slot;
-            u8 *record = PS1_P(u8, faces);
-            u8 *vertices = MEMMAP_PTR(SCRATCHPAD(0x100));
-            for (k = 0; k < 3; k++) {
-                u32 words[2];
-                /* Both unaligned source words precede either scratch write. */
-                memcpy(words, PS1_P(u8, table + record[8 + k] * 8), 8);
-                memcpy(vertices + k * 8, words, 8);
-            }
-            gte_lwc2(0, vertices, 0);
-            gte_lwc2(1, vertices, 4);
-            gte_lwc2(2, vertices, 8);
-            gte_lwc2(3, vertices, 12);
-            gte_lwc2(4, vertices, 16);
-            gte_lwc2(5, vertices, 20);
-            gte_ld_wait();
-            gte_rtpt();
-            gte_nclip();
-            if ((s32)gte_mfc2(24) <= 0) continue;
-            address = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
-            packet = PS1_P(u32, address);
-            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = address + 28;
-            gte_swc2(12, packet + 2, 0);
-            gte_swc2(13, packet + 4, 0);
-            gte_swc2(14, packet + 6, 0);
-            gte_avsz3();
-            slot = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C))) + (gte_mfc2(7) >> 1);
-            addPrimLen(slot, packet, 6);
-            packet[1] = colour | *PS1_P(u32, attributes);
-            packet[3] = *PS1_P(u32, attributes + 4);
-            packet[5] = *PS1_P(u32, attributes + 8);
+        /* the GTE results are declared after the colour word took its frame slot: the asm keeps it at sp+0, below them */
+        u32 t[2];
+        if (n != 0) {
+            cursor = MEMMAP_PTR(SCRATCHPAD(0x70));
+            otp = MEMMAP_PTR(SCRATCHPAD(0x3C));
+            aw = attr + 2;
+            do {
+                memcpy(vtx + 0x00, table + rec[8] * 8, 8);
+                memcpy(vtx + 0x08, table + rec[9] * 8, 8);
+                memcpy(vtx + 0x10, table + rec[10] * 8, 8);
+                gte_lwc2(0, vtx, 0x00);
+                gte_lwc2(1, vtx, 0x04);
+                gte_lwc2(2, vtx, 0x08);
+                gte_lwc2(3, vtx, 0x0C);
+                gte_lwc2(4, vtx, 0x10);
+                gte_lwc2(5, vtx, 0x14);
+                gte_ld_wait();
+                gte_rtpt();
+                gte_ld_wait();
+                gte_nclip();
+                n--;
+                gte_swc2(24, &t[0], 0);
+                if ((s32)t[0] > 0) {
+                    address = *cursor;
+                    packet = PS1_P(u32, address);
+                    *cursor = address + 0x1C;
+                    gte_swc2(12, packet, 0x08); /* xy0 */
+                    gte_swc2(13, packet, 0x10); /* xy1 */
+                    gte_swc2(14, packet, 0x18); /* xy2 */
+                    gte_ld_wait();
+                    gte_avsz3();
+                    gte_swc2(7, &t[1], 0);
+                    slot = PS1_P(u32, *otp) + (t[1] >> 1);
+                    packet[0] = tag | *slot;
+                    *slot = address & addr_mask;
+                    packet[1] = colour | *attr;
+                    packet[3] = aw[-1];
+                    packet[5] = aw[0];
+                }
+                aw += 3;
+                attr += 3;
+                rec += 12;
+            } while (n != 0);
         }
-    }
-    {
-        /* PS1-layout: model header: counts +0/+1, lists +4/+8, vertex table +10; 40-byte quad: command +4, XY +8/+10/+18/+20. */
-        u32 count = head[1], faces = *(u32 *)(head + 8), face;
-        u32 colour = 0x38000000;
+        tag = 0x08000000;
+        n = head[1];
+        rec = PS1_P(u8, *(u32 *)(head + 8));
+        colour = 0x38000000;
         gte_lwc2(6, &colour, 0);
-        for (face = 0; face < count; face++, faces += 12, attributes += 16) {
-            u32 k, address, *packet, *slot;
-            u8 *record = PS1_P(u8, faces);
-            u8 *vertices = MEMMAP_PTR(SCRATCHPAD(0x100));
-            for (k = 0; k < 4; k++) {
-                u32 words[2];
-                /* Both unaligned source words precede either scratch write. */
-                memcpy(words, PS1_P(u8, table + record[8 + k] * 8), 8);
-                memcpy(vertices + k * 8, words, 8);
-            }
-            gte_lwc2(0, vertices, 0);
-            gte_lwc2(1, vertices, 4);
-            gte_lwc2(2, vertices, 8);
-            gte_lwc2(3, vertices, 12);
-            gte_lwc2(4, vertices, 16);
-            gte_lwc2(5, vertices, 20);
-            gte_ld_wait();
-            gte_rtpt();
-            gte_nclip();
-            if ((s32)gte_mfc2(24) <= 0) continue;
-            address = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
-            packet = PS1_P(u32, address);
-            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = address + 36;
-            gte_swc2(12, packet + 2, 0);
-            gte_swc2(13, packet + 4, 0);
-            gte_swc2(14, packet + 6, 0);
-            gte_lwc2(0, vertices, 24);
-            gte_lwc2(1, vertices, 28);
-            gte_ld_wait();
-            gte_rtps();
-            gte_swc2(14, packet + 8, 0);
-            gte_avsz4();
-            slot = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C))) + (gte_mfc2(7) >> 1);
-            addPrimLen(slot, packet, 8);
-            packet[1] = colour | *PS1_P(u32, attributes);
-            packet[3] = *PS1_P(u32, attributes + 4);
-            packet[5] = *PS1_P(u32, attributes + 8);
-            packet[7] = *PS1_P(u32, attributes + 12);
+        if (n != 0) {
+            u8 *vq = vtx + 0x18;
+            cursor = MEMMAP_PTR(SCRATCHPAD(0x70));
+            otp = MEMMAP_PTR(SCRATCHPAD(0x3C));
+            aw = attr + 3;
+            do {
+                memcpy(vtx + 0x00, table + rec[8] * 8, 8);
+                memcpy(vtx + 0x08, table + rec[9] * 8, 8);
+                memcpy(vtx + 0x10, table + rec[10] * 8, 8);
+                memcpy(vtx + 0x18, table + rec[11] * 8, 8);
+                gte_lwc2(0, vtx, 0x00);
+                gte_lwc2(1, vtx, 0x04);
+                gte_lwc2(2, vtx, 0x08);
+                gte_lwc2(3, vtx, 0x0C);
+                gte_lwc2(4, vtx, 0x10);
+                gte_lwc2(5, vtx, 0x14);
+                gte_ld_wait();
+                gte_rtpt();
+                gte_ld_wait();
+                gte_nclip();
+                n--;
+                gte_swc2(24, &t[0], 0);
+                if ((s32)t[0] > 0) {
+                    address = *cursor;
+                    packet = PS1_P(u32, address);
+                    *cursor = address + 0x24;
+                    gte_swc2(12, packet, 0x08); /* xy0 */
+                    gte_swc2(13, packet, 0x10); /* xy1 */
+                    gte_swc2(14, packet, 0x18); /* xy2 */
+                    gte_lwc2(0, vq, 0);
+                    gte_lwc2(1, vq, 4);
+                    gte_ld_wait();
+                    gte_rtps();
+                    gte_swc2(14, packet + 8, 0); /* xy3 */
+                    gte_ld_wait();
+                    gte_avsz4();
+                    gte_swc2(7, &t[1], 0);
+                    slot = PS1_P(u32, *otp) + (t[1] >> 1);
+                    packet[0] = tag | *slot;
+                    *slot = address & addr_mask;
+                    packet[1] = colour | *attr;
+                    packet[3] = aw[-2];
+                    packet[5] = aw[-1];
+                    packet[7] = aw[0];
+                }
+                aw += 4;
+                attr += 4;
+                rec += 12;
+            } while (n != 0);
         }
     }
 }
