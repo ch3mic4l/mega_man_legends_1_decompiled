@@ -376,9 +376,9 @@ s32 func_80031EF0(SVECTOR *a, s32 base1, s32 w1, SVECTOR *b, s32 base2, s32 w2) 
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by pc_functest (func_80031F84); not matched: 6 differing lines, all the order of the register saves in the prologue and the place of `result = 0`
- * (the asm sets it before the first branch and saves s0 first; cc1 puts the zero in the branch's delay slot). The permuter's best (score 25, 12 minutes local) was an `if (t)` around the
- * pad test with two identical arms, a device, and is not used (docs/hard-m7-stops9.md). */
+/* FUNCTIONAL: equivalence checked against the asm by pc_functest (func_80031F84); not matched: 12 differing lines, all one register swap (the asm keeps angle in s2 and flag in s1, cc1
+ * the reverse). The call written in each arm (duplicated if/else arms, 2026-11-02 ruling) puts the prologue in the asm's order. With `u16 flag` it matches (plain build, 2026-11-03), but
+ * the shared prototype is `s32 flag` in 20 declarations: open question in docs/hard-m7-retry10d.md. */
 /* The quadrant of the bearing between two positions against an angle (the bearing is func_80031198's, 0..0xFFF; `b` is the second position, `b->pad` bit 0 says it is a real position: when it is clear the bearing
  * is taken from b to the static position D_80097CF4 instead). With flag's low 16 bits zero the result is one of two halves, (bearing + 0x800) & 0xFFF when the bearing is within 0x400 either side
  * of the angle and the bearing with 0x10000 otherwise; otherwise the circle is cut into four windows of 0x400 around the angle: (bearing + 0x800) & 0xFFF, ((bearing + 0x400) & 0xFFF) | 0x20000, the bearing | 0x10000 and
@@ -389,11 +389,11 @@ s32 func_80031F84(SVECTOR *a, SVECTOR *b, s16 angle, s32 flag) {
     s32 result = 0;
     s32 t;
 
-    if (!(b->pad & 1)) {
-        a = b;
-        b = (SVECTOR *)D_80097CF4;
+    if (b->pad & 1) {
+        t = func_80031198(a, b);
+    } else {
+        t = func_80031198(b, (SVECTOR *)D_80097CF4);
     }
-    t = func_80031198(a, b);
     if ((flag & 0xFFFF) == 0) {
         s32 bearing = (s16)t;
 
