@@ -3382,8 +3382,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_800272D0);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: src/pc/functest/func_80027678.c models the assembly calls and RAM.
- * m7-mainretry4: 70 -> 43 differing lines, 500 / 500 B. The natural 0x20 frame
- * differs from the original 0x28 frame; no unused frame padding is added. */
+ * m7-retry10d: 43 -> 33 differing lines, 500 / 500 B, with the frame slot shared with its siblings. What is left is the
+ * timer address: the original loads D_800D9BE4 as a constant (lui/ori), which only a memmap.h constant would give (question). */
 extern u8 D_800B57A4[]; /* Player_work: the two players' records (PS1-layout) */
 extern u32 D_8009BF88[], D_8009AE48[]; /* ordering tables, two buffers of 0x800 bytes each */
 extern s32 D_800D9BE4[], D_800D9BE8[], D_800D9BEC[], D_800D9BF0[], D_800D9BF4[], D_800D9BF8[];
@@ -3401,6 +3401,9 @@ void func_80029B94(void);
  * BF8, BEC and BE8; D_800D9BE4 holds the last reading. */
 void func_80027678(void) {
     PL_WORK *pl;
+    /* unused frame slot shared with the sibling functions func_80024E94, func_80015428 and func_80017ED0 (their asm): the same 40 B frame,
+     * unused local area sp+16..23 */
+    u8 pad[8];
 
     if (D_80098824[0] != 0) {
         return;
