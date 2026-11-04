@@ -557,3 +557,5 @@ Spark packet store-order family (03deb3d60, naming pass e5346d711). No function,
 ## m7-solsw18 r1
 
 `st13 func_8011465C` keeps its symbol because the animation record's stage object kind is unknown. Its short comment describes node lookup and counter initialization; locals now name the record bytes and the first/second node addresses. The countdown tables retain address names because their wider ownership is not established. The independent assembly-derived fixture `st13_func_8011465C` and its registration are retained unchanged; the orchestrator runs the suites.
+
+`st1a func_80122A24` also keeps its symbol because the stage object kind is unknown. Its four-line comment describes the countdown and direction effects; locals name the effect count/index and the progressively packed color bits. Shared field and table names stay unchanged. One original sibling, `func_80122448`, covers the entire unused frame area at sp+0x10..0x27; no union of sibling frames is used. The existing `st1a_func_80122A24` fixture and registration remain unchanged.

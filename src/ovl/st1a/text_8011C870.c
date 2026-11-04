@@ -3017,14 +3017,15 @@ extern s16 D_80133160[5];
 
 /* Starts a 16-tick fade and, at height -30 or above, emits three or five
  * direction effects toward the player. Later calls count down and free the
- * actor at zero; the countdown also supplies the packed color channels. */
+ * actor at zero; the countdown also supplies the packed color channels.
+ * The stage object kind is unknown. */
 void func_80122A24(StgRec *rec) {
     /* Unused original sp+0x10..0x27 slot is covered by same-table sibling func_80122448 alone: VECTOR at 0x10, SVECTOR at 0x20. */
     s32 shared_slot[4];
     s32 heading;
-    s32 low_channel, middle_channel, high_channel;
-    s32 count;
-    s32 i;
+    s32 packed_color, middle_bits, upper_bits;
+    s32 effect_count;
+    s32 effect_index;
     StgEffObj *effect;
 
     if (rec->f09 == 0) {
@@ -3032,18 +3033,18 @@ void func_80122A24(StgRec *rec) {
         rec->f09++;
         if (rec->pos.y >= -30) {
             func_8001A050(0x1F6, &rec->pos);
-            count = 3;
+            effect_count = 3;
             heading = ratan2(*D_800B51C4 - rec->pos.x, *D_800B51C8 - rec->pos.z);
-            if (D_800C1B6B >= 2) count = 5;
-            for (i = 0; i < count; i++) {
+            if (D_800C1B6B >= 2) effect_count = 5;
+            for (effect_index = 0; effect_index < effect_count; effect_index++) {
                 effect = (StgEffObj *)func_80031518();
                 if (effect != NULL) {
                     effect->f00 = 1;
                     effect->f02 = 0x32;
                     effect->f03 = 3;
-                    effect->dir.vx = rsin(heading + D_80133160[i]);
+                    effect->dir.vx = rsin(heading + D_80133160[effect_index]);
                     effect->dir.vy = 0;
-                    effect->dir.vz = rcos(heading + D_80133160[i]);
+                    effect->dir.vz = rcos(heading + D_80133160[effect_index]);
                     effect->pos = rec->pos;
                 }
             }
@@ -3052,11 +3053,11 @@ void func_80122A24(StgRec *rec) {
         rec->state--;
         if (rec->state == 0) func_800318D8((u8 *)rec);
     }
-    low_channel = rec->state << 3;
-    middle_channel = (rec->state << 11) | 0x02000000;
-    low_channel |= middle_channel;
-    high_channel = rec->state << 19;
-    rec->fB4 = low_channel | high_channel;
+    packed_color = rec->state << 3;
+    middle_bits = (rec->state << 11) | 0x02000000;
+    packed_color |= middle_bits;
+    upper_bits = rec->state << 19;
+    rec->fB4 = packed_color | upper_bits;
 }
 
 /* Calls func_800341BC(&pos, fB2 / 2, 0, 0xA000, f01, the address 0xC4 in the record, flags, 0,

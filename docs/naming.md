@@ -2447,6 +2447,8 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 
 | `st13 0x8011465C` | kept; `rec`, `record_bytes`, `first_node`, `second_node` | func | Loads two HED nodes, resets animation row counters and seeds countdowns. The stage object kind and table ownership are unknown (m7-solsw18). |
 
+| `st1a 0x80122A24` | kept; `rec`, `heading`, `effect_count`, `effect_index`, `effect`, `packed_color`, `middle_bits`, `upper_bits` | func | Starts a countdown, emits direction effects and packs the countdown into the draw color. The stage object kind is unknown (m7-solsw18). |
+
 ## Per-task naming notes
 
 The per-task sections (one per task or review round: the names a task gave, kept or proposed, with their evidence) live in
