@@ -604,71 +604,74 @@ void func_8010AA4C(StgRec *arg0, s32 arg1) {
 
 u32 *func_8002D464(void);
 
-/* Fills a packet allocated with func_8002D464 from the spark whose address is the first argument: word 1 is the second argument minus
- * step * 0x10101, word 2 is built from fA and fC, words 4 and 6 are fE and f8 and the other words are constants. The primitive type is
- * not identified. */
+/* Allocates a packet with func_8002D464 and fills it from the spark at spark_ref,
+ * fading color by the spark's step. The packet primitive and effect identity are
+ * not identified, so the function keeps its address name. */
 void func_8010AB6C(s32 spark_ref, s32 color) {
-    StgSpark *p = PS1_P(StgSpark, (u32)spark_ref);
+    StgSpark *spark = PS1_P(StgSpark, (u32)spark_ref);
     u32 *packet;
 
     packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    packet[1] = (u32)color - p->step * 0x10101;
-    packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
-    packet[4] = p->fE;
+    packet[1] = (u32)color - spark->step * 0x10101;
+    packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 16);
+    packet[4] = spark->fE;
     /* Independent packet fields may be stored in this order (11-01 ruling). */
     packet[7] = 0x1F40;
     packet[3] = 0x3D480040;
     packet[5] = 0x4E005F;
     packet[9] = 0x1F5F;
-    packet[6] = (u16)p->f8;
+    packet[6] = (u16)spark->f8; /* NEEDED: without the cast, 1 differing line, 164 -> 164 B. */
     packet[8] = 8;
 }
 
 extern u8 D_8011B3D8[];
 
-/* Fills a packet allocated with func_8002D464 like func_8010AB6C, but words 3, 5, 7 and 9 carry base = D_8011B3D8[life >> 2] (words 3 and 7)
- * and base + 0x1F (words 5 and 9) in their low bits. The primitive type is not identified. */
+/* Builds a fading spark packet, using the lifetime-indexed D_8011B3D8 coordinate values.
+ * The packet primitive and effect identity are not identified, so the function
+ * and coordinate table keep their address names. */
 void func_8010AC10(s32 spark_ref, s32 color) {
-    StgSpark *p = PS1_P(StgSpark, (u32)spark_ref);
-    u32 base;
+    StgSpark *spark = PS1_P(StgSpark, (u32)spark_ref);
+    u32 table_value;
     u32 *packet;
-    u32 end;
+    u32 last_value;
 
-    base = D_8011B3D8[(s32)((u32)(u16)p->life << 16) >> 18];
+    table_value = D_8011B3D8[(s32)((u32)(u16)spark->life << 16) >> 18];
     packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    packet[1] = (u32)color - p->step * 0x10101;
-    packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
-    packet[4] = p->fE;
-    end = base + 0x1F;
+    packet[1] = (u32)color - spark->step * 0x10101;
+    packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 16);
+    packet[4] = spark->fE;
+    last_value = table_value + 0x1F;
     /* Independent packet fields may be stored in this order (11-01 ruling). */
-    packet[3] = base | 0x3D480000;
-    packet[5] = end | 0x4E0000;
-    packet[7] = base | 0x1F00;
-    packet[9] = end | 0x1F00;
-    packet[6] = (u16)p->f8;
+    packet[3] = table_value | 0x3D480000;
+    packet[5] = last_value | 0x4E0000;
+    packet[7] = table_value | 0x1F00;
+    packet[9] = last_value | 0x1F00;
+    packet[6] = (u16)spark->f8; /* NEEDED: without the cast, 1 differing line, 208 -> 208 B. */
     packet[8] = 8;
 }
 
-/* The same as func_8010AC10, but only while the spark's phase is below 2, and word 5 has 0x2E0000 ORed in where func_8010AC10 has 0x4E0000. */
+/* Builds the table-driven spark packet only while phase is below 2, with an
+ * alternate word-5 marker. The packet primitive and effect identity are not
+ * identified, so the function and coordinate table keep their address names. */
 void func_8010ACE0(s32 spark_ref, s32 color) {
-    StgSpark *p = PS1_P(StgSpark, (u32)spark_ref);
-    u32 base;
+    StgSpark *spark = PS1_P(StgSpark, (u32)spark_ref);
+    u32 table_value;
     u32 *packet;
-    u32 end;
+    u32 last_value;
 
-    if (p->phase < 2) {
-        base = D_8011B3D8[(s32)((u32)(u16)p->life << 16) >> 18];
+    if (spark->phase < 2) {
+        table_value = D_8011B3D8[(s32)((u32)(u16)spark->life << 16) >> 18];
         packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-        packet[1] = (u32)color - p->step * 0x10101;
-        packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
-        packet[4] = p->fE;
-        end = base + 0x1F;
+        packet[1] = (u32)color - spark->step * 0x10101;
+        packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 16);
+        packet[4] = spark->fE;
+        last_value = table_value + 0x1F;
         /* Independent packet fields may be stored in this order (11-01 ruling). */
-        packet[3] = base | 0x3D480000;
-        packet[5] = end | 0x2E0000;
-        packet[7] = base | 0x1F00;
-        packet[9] = end | 0x1F00;
-        packet[6] = (u16)p->f8;
+        packet[3] = table_value | 0x3D480000;
+        packet[5] = last_value | 0x2E0000;
+        packet[7] = table_value | 0x1F00;
+        packet[9] = last_value | 0x1F00;
+        packet[6] = (u16)spark->f8; /* NEEDED: without the cast, 1 differing line, 228 -> 228 B. */
         packet[8] = 8;
     }
 }
@@ -5638,8 +5641,6 @@ void func_80114E3C(StgRec *rec) {
 extern u32 D_8011BE20[];
 typedef void StgRawFn(u8 *); /* the D_8011BE20 handlers take the record as a byte pointer (func_80115048 is shared with other files of the overlay) */
 
-/* An object-loop handler (D_80119260 slot): runs the per-state handler D_8011BE20[f08] on the record, then, when f03 is set, takes a packet from func_8002D464 and fills it with the record's
- * words (+0x18, +0x1C, +0x20, +0x34, +0x38, the low and high halves of +0x3C, and the halfword +0x24). */
 /* Packet source fields of the 0x48-byte effect record (PS1-layout). */
 typedef struct {
     u8 pad0[3];
@@ -5658,24 +5659,27 @@ typedef struct {
 } StgFxPacket;
 PS1_LAYOUT(StgFxPacket, 0x40);
 
-void func_80114E5C(ObjHdr *h) {
-    StgFxPacket *r = (StgFxPacket *)h;
+/* Runs the effect's state handler, then allocates and fills a packet when f03
+ * is set. The state table holds its handlers; the packet primitive and effect
+ * identity are not identified, so their address names remain. */
+void func_80114E5C(ObjHdr *header) {
+    StgFxPacket *effect = (StgFxPacket *)header;
     u32 *packet;
-    u32 w;
+    u32 packed_pair;
 
-    PS1_FN(StgRawFn, D_8011BE20[r->f08])((u8 *)r);
-    if (r->f03 != 0) {
+    PS1_FN(StgRawFn, D_8011BE20[effect->f08])((u8 *)effect);
+    if (effect->f03 != 0) {
         packet = (u32 *)func_8002D464();
-        packet[1] = r->f18;
-        packet[2] = (u32)r->f1C;
+        packet[1] = effect->f18;
+        packet[2] = (u32)effect->f1C;
         /* Independent field stores, allowed by the 11-01 ruling. */
-        packet[4] = r->f20;
-        packet[3] = r->f34;
-        packet[5] = r->f38;
-        w = r->f3C;
-        packet[7] = w & 0xFFFF;
-        packet[9] = w >> 0x10;
-        packet[6] = r->f24;
+        packet[4] = effect->f20;
+        packet[3] = effect->f34;
+        packet[5] = effect->f38;
+        packed_pair = effect->f3C;
+        packet[7] = packed_pair & 0xFFFF; /* NEEDED: without the mask, 2 differing lines, 192 -> 188 B. */
+        packet[9] = packed_pair >> 0x10;
+        packet[6] = effect->f24;
     }
 }
 

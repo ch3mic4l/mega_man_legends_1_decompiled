@@ -2826,3 +2826,8 @@ The pass keeps function, global and field symbols unchanged. Names below follow 
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | st05 `0x80129ACC`, st06 `0x80119EFC`, st08 `0x8010F024` | `Stg_stage_slots_create` | func | MATCHING family: selects the count-table row from stage/entry state, creates pool slots and records their addresses, or releases its own record for an unsupported selection. The object role is uncertain; globals keep their established names. |
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| st0b `0x8010AB6C`, `0x8010AC10`, `0x8010ACE0` | address names retained | funcs / locals | MATCHING spark packet writers: readable spark, table_value and last_value locals; packet primitive and effect identity remain unknown. D_8011B3D8 is a lifetime-indexed coordinate table, with address name retained. |
+| st0b `0x80114E5C`, st0e `0x8010D7EC` | address names retained | funcs / locals | MATCHING effect packet dispatch family: header, effect, packet and packed_pair describe their roles; handler tables and record fields retain address/offset names because the effect and primitive are unidentified. |

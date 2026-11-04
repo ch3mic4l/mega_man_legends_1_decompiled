@@ -2216,9 +2216,6 @@ void func_8010D448(void) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010D448);
 #endif
 
-/* Calls D_80110BF0[f08](rec) as a StgFn. When f03 != 0: t = func_8002D464() and stores into it +4 = the word at
- * rec+0x18, +8 = f1C, +0x10 = f20, +0xC = f34, +0x14 = fix2.y, +0x1C = the low 16 bits and +0x24 = the high 16
- * bits of fix2.z, +0x18 = the u16 at rec+0x24. */
 /* Packet source fields of the 0x48-byte effect record (PS1-layout). */
 typedef struct {
     u8 pad0[3];
@@ -2237,24 +2234,27 @@ typedef struct {
 } StgFxPacket;
 PS1_LAYOUT(StgFxPacket, 0x40);
 
-void func_8010D7EC(ObjHdr *h) {
-    StgFxPacket *arg0 = (StgFxPacket *)h;
-    u32 temp_v1;
-    u32 *temp_v0;
+/* Runs the effect's state handler, then allocates and fills a packet when f03
+ * is set. The state table holds its handlers; the packet primitive and effect
+ * identity are not identified, so their address names remain. */
+void func_8010D7EC(ObjHdr *header) {
+    StgFxPacket *effect = (StgFxPacket *)header;
+    u32 packed_pair;
+    u32 *packet;
 
-    PS1_FN(StgFn, D_80110BF0[arg0->f08])((StgRec *)arg0);
-    if (arg0->f03 != 0) {
-        temp_v0 = (u32 *)func_8002D464();
-        temp_v0[1] = arg0->f18;
-        temp_v0[2] = arg0->f1C;
+    PS1_FN(StgFn, D_80110BF0[effect->f08])((StgRec *)effect);
+    if (effect->f03 != 0) {
+        packet = (u32 *)func_8002D464();
+        packet[1] = effect->f18;
+        packet[2] = effect->f1C;
         /* Independent field stores, allowed by the 11-01 ruling. */
-        temp_v0[4] = arg0->f20;
-        temp_v0[3] = arg0->f34;
-        temp_v0[5] = arg0->f38;
-        temp_v1 = arg0->f3C;
-        temp_v0[7] = temp_v1 & 0xFFFF;
-        temp_v0[9] = temp_v1 >> 0x10;
-        temp_v0[6] = arg0->f24;
+        packet[4] = effect->f20;
+        packet[3] = effect->f34;
+        packet[5] = effect->f38;
+        packed_pair = effect->f3C;
+        packet[7] = packed_pair & 0xFFFF; /* NEEDED: without the mask, 2 differing lines, 192 -> 188 B. */
+        packet[9] = packed_pair >> 0x10;
+        packet[6] = effect->f24;
     }
 }
 
