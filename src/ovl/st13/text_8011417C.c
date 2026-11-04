@@ -406,30 +406,30 @@ extern u8 D_80118BD5[];
  * On success resets five row counters, seeds their countdowns and advances the step.
  * The stage object kind is unknown. */
 void func_8011465C(StgRec *rec) {
-    u8 *bytes;
-    s32 key;
-    s32 key2;
+    u8 *record_bytes;
+    s32 first_node;
+    s32 second_node;
 
-    bytes = (u8 *)rec; /* PS1-layout */
-    key = func_8003AC24(0x130000);
-    rec->f1C = key;
-    if ((key == 0) || (key2 = func_8003AC24(0x130200), rec->f20 = key2, (key2 == 0))) {
+    record_bytes = (u8 *)rec; /* PS1-layout */
+    first_node = func_8003AC24(0x130000);
+    rec->f1C = first_node;
+    if ((first_node == 0) || (second_node = func_8003AC24(0x130200), rec->f20 = second_node, (second_node == 0))) {
         func_800319F4((u8 *)rec);
         return;
     }
     /* PS1-layout: record offsets 0x08 and 0x0C..0x15. */
-    bytes[0xD] = 0;
-    bytes[0x10] = 0;
-    bytes[0xF] = 0;
-    bytes[0xE] = 0;
-    bytes[0xC] = 0;
-    bytes[0x11] = D_80118AED;
-    bytes[0x12] = D_80118B27[bytes[0xD] * 2];
-    bytes[0x13] = D_80118B61[bytes[0xE] * 2];
-    bytes[0x14] = D_80118B9B[bytes[0xF] * 2];
+    record_bytes[0xD] = 0;
+    record_bytes[0x10] = 0;
+    record_bytes[0xF] = 0;
+    record_bytes[0xE] = 0;
+    record_bytes[0xC] = 0;
+    record_bytes[0x11] = D_80118AED;
+    record_bytes[0x12] = D_80118B27[record_bytes[0xD] * 2];
+    record_bytes[0x13] = D_80118B61[record_bytes[0xE] * 2];
+    record_bytes[0x14] = D_80118B9B[record_bytes[0xF] * 2];
     /* Independent countdown/step stores may run in this order (2026-11-01 ruling). */
-    bytes[0x15] = D_80118BD5[bytes[0x10] * 2]; /* PS1-layout: animation countdown byte +0x15 */
-    bytes[0x8] = bytes[0x8] + 1;
+    record_bytes[0x15] = D_80118BD5[record_bytes[0x10] * 2]; /* PS1-layout: animation countdown byte +0x15 */
+    record_bytes[0x8] = record_bytes[0x8] + 1;
 }
 
 typedef struct {
