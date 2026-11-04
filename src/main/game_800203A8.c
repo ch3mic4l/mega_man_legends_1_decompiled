@@ -282,30 +282,29 @@ void func_800221E0(void);
 #define SP_U8(o) (*(u8 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SP_U32(o) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(o)))
 
-/* The tile map's draw step for mode 1 (a handwritten function in the original), the short sibling of func_80020BB4: clears D_8009886C, loads the
- * GTE translation from the scratchpad words 0x30..0x38 and sends every nonzero tile of the map window (the origin bytes 0x40, 0x41 up to the
- * extent bytes 0x42, 0x43) to Map_cell_cull with its position; the tile is the halfword at column + row * width (0x44) in the map at the
- * scratchpad word 0x48. The work area STAGE_CLEAR_LOW_FIRST gets its bits cleared (func_8001782C) and func_800221E0 runs. */
+/* Draws the nonzero tiles in the scratchpad map window for scene mode 1.
+ * Loads its GTE translation, resets the D_8009886C queue count, and culls each cell.
+ * Then clears the overlapping bitmap bits and draws the queued tiles. */
 void func_80020A4C(void) {
-    s32 x, y, x0, x1, y0, y1;
+    s32 col, row, first_col, col_end, first_row, row_end;
     SVECTOR pos;
 
     D_8009886C[0] = 0;
     gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x30)));
-    y0 = SP_U8(0x41);
-    y1 = SP_U8(0x43);
-    x0 = SP_U8(0x40);
-    x1 = SP_U8(0x42);
+    first_row = SP_U8(0x41);
+    row_end = SP_U8(0x43);
+    first_col = SP_U8(0x40);
+    col_end = SP_U8(0x42);
     pos.pad = 0x320;
-    for (y = y0; y < y1; y++) {
-        pos.vz = (y * 0x200) - 0x7F00;
-        for (x = x0; x < x1; x++) {
+    for (row = first_row; row < row_end; row++) {
+        pos.vz = (row * 0x200) - 0x7F00;
+        for (col = first_col; col < col_end; col++) {
             s32 tile;
 
-            pos.vx = (x * 0x200) - 0x7F00;
-            tile = *(PS1_P(s16, SP_U32(0x48)) + (x - SP_U8(0x40)) + (y - SP_U8(0x41)) * SP_U16(0x44));
+            pos.vx = (col * 0x200) - 0x7F00;
+            tile = *(PS1_P(s16, SP_U32(0x48)) + (col - SP_U8(0x40)) + (row - SP_U8(0x41)) * SP_U16(0x44));
             if (tile != 0) {
-                Map_cell_cull(x, y, tile, &pos);
+                Map_cell_cull(col, row, tile, &pos);
             }
         }
     }
