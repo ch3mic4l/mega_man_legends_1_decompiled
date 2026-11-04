@@ -147,6 +147,9 @@ when a function your lane's own range changed conflicts with master, and name th
       (st15 `func_801003A0`: `child` for the f34/f2C/f38/f30 children, `obj` for f24/f28), with the 11-03 non-const mask local. A
       word read through a cast (`*(u32 *)&rec->f38`) is not part of the ruling: type the field honestly (a `u32` field or a union)
       and read it as such. st15 `func_801003A0` may go MATCHING.
+  - Orchestrator 2026-11-03 (retry7c question; existing rules): the same table-address assignment in both arms of an if/else
+    (`wait = D_80116FFC;`) is allowed as arm duplication, but the address it holds still survives opaque calls to one use, and that
+    stays the D7 / F354 device (11-02 one-use pointer, 11-03 "loads only"). st03 `func_80108EC0` stays FUNCTIONAL.
   - A rename resolves the formlint findings it exposes in its callers. If that reaches another lane's files, the name stays a proposal in
     `docs/naming.md`.
 - **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. The fixture exercises
