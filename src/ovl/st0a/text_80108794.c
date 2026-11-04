@@ -1689,44 +1689,51 @@ void func_8010B804(StgRec *, s16, s16);
  * word changes, recalculate the target from the player position and speed;
  * retain the watched word for the next update. */
 void func_8010B548(StgRec *r) {
+    u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
+    u16 target, current;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u32 previous = r->sub.flags | ((u32)r->sub.f2 << 16) | ((u32)r->sub.cnt << 24);
-    s16 target, current;
-    if (previous == (u32)r->f80) {
+
+    if (*(s32 *)((u8 *)r + 0x348) == r->f80) { /* PS1-layout */
         if ((s16)r->f368 != (s16)r->f328) {
             target = r->f368 & 0xfff;
             current = r->f328 & 0xfff;
             if (target < 0x800) {
-                if (current >= 0x800 && current < 0xfff) func_8010B710(r, target, current);
-                else func_8010B768(r, target, current);
+                if (current >= 0x800 && current < 0xfff) {
+                    func_8010B710(r, target, current);
+                } else {
+                    func_8010B768(r, target, current);
+                }
             }
             if (target >= 0x800 && target < 0xfff) {
-                if (current < 0x800) func_8010B710(r, target, current);
-                else func_8010B768(r, target, current);
+                if (current < 0x800) {
+                    func_8010B710(r, target, current);
+                } else {
+                    func_8010B768(r, target, current);
+                }
             }
         }
     } else {
-        s16 from[3], to[3];
-        pl->fC4 = pl->pos;
         current = r->f328 & 0xfff;
-        from[0] = r->f180[3].vx; from[1] = r->f180[3].vy; from[2] = r->f180[3].vz;
-        to[0] = pl->fC4.x; to[1] = pl->fC4.y; to[2] = pl->fC4.z;
-        target = func_80030D30(from, to, r->f366, 0, 0xac) & 0xfff;
+        pl->fC4 = pl->pos;
+        target = func_80030D30(((StgRecVec3Arr *)r)->f198.values, ((PlWorkPosArr *)pl)->fC4.values, r->f366, 0, 0xac) & 0xfff;
         r->f368 = target;
         r->f328 = target;
         if (current < 0x800) {
-            if (target >= 0x800 && target < 0xfff) func_8010B7C0(r, current, target);
-            else func_8010B804(r, current, target);
+            if (target >= 0x800 && target < 0xfff) {
+                func_8010B7C0(r, current, target);
+            } else {
+                func_8010B804(r, current, target);
+            }
         }
         if (current >= 0x800 && current < 0xfff) {
-            if (target < 0x800) func_8010B7C0(r, current, target);
-            else func_8010B804(r, current, target);
+            if (target < 0x800) {
+                func_8010B7C0(r, current, target);
+            } else {
+                func_8010B804(r, current, target);
+            }
         }
     }
-    previous = (u32)r->f80;
-    r->sub.flags = (u16)previous;
-    r->sub.f2 = (u8)(previous >> 16);
-    r->sub.cnt = (u8)(previous >> 24);
+    *(s32 *)(sub + 0x40) = r->f80; /* PS1-layout */
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010B548);

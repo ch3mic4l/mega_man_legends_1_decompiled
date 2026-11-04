@@ -1443,43 +1443,51 @@ void func_80108784(StgRec *, s16, s16);
  * word changes, recalculate the target from the player position and speed;
  * retain the watched word for the next update. */
 void func_801084C8(StgRec *r) {
+    u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
+    u16 target, current;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u32 previous;
-    s16 target, current;
-    memcpy(&previous, &r->sub, sizeof(previous));
-    if (previous == (u32)r->f80) {
+
+    if (*(s32 *)((u8 *)r + 0x348) == r->f80) { /* PS1-layout */
         if ((s16)r->f368 != (s16)r->f328) {
             target = r->f368 & 0xfff;
             current = r->f328 & 0xfff;
             if (target < 0x800) {
-                if (current >= 0x800 && current < 0xfff) Stg_step_angle_away(r, target, current);
-                else Stg_step_angle_toward(r, target, current);
+                if (current >= 0x800 && current < 0xfff) {
+                    Stg_step_angle_away(r, target, current);
+                } else {
+                    Stg_step_angle_toward(r, target, current);
+                }
             }
             if (target >= 0x800 && target < 0xfff) {
-                if (current < 0x800) Stg_step_angle_away(r, target, current);
-                else Stg_step_angle_toward(r, target, current);
+                if (current < 0x800) {
+                    Stg_step_angle_away(r, target, current);
+                } else {
+                    Stg_step_angle_toward(r, target, current);
+                }
             }
         }
     } else {
-        s16 from[4], to[4];
-        pl->fC4 = pl->pos;
         current = r->f328 & 0xfff;
-        memcpy(from, &r->f180[3], sizeof(from));
-        memcpy(to, &pl->fC4, sizeof(to));
-        target = func_80030D30(from, to, r->f366, 0, 0xac) & 0xfff;
+        pl->fC4 = pl->pos;
+        target = func_80030D30(((StgRecVec3Arr *)r)->f198.values, ((PlWorkPosArr *)pl)->fC4.values, r->f366, 0, 0xac) & 0xfff;
         r->f368 = target;
         r->f328 = target;
         if (current < 0x800) {
-            if (target >= 0x800 && target < 0xfff) func_80108740(r, current, target);
-            else func_80108784(r, current, target);
+            if (target >= 0x800 && target < 0xfff) {
+                func_80108740(r, current, target);
+            } else {
+                func_80108784(r, current, target);
+            }
         }
         if (current >= 0x800 && current < 0xfff) {
-            if (target < 0x800) func_80108740(r, current, target);
-            else func_80108784(r, current, target);
+            if (target < 0x800) {
+                func_80108740(r, current, target);
+            } else {
+                func_80108784(r, current, target);
+            }
         }
     }
-    previous = (u32)r->f80;
-    memcpy(&r->sub, &previous, sizeof(previous));
+    *(s32 *)(sub + 0x40) = r->f80; /* PS1-layout */
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_801084C8);
