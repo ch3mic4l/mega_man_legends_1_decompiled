@@ -673,3 +673,9 @@ and proposals stay as they were. The measurements are in `docs/hard-m7-solsw10.m
 No FUNCTIONAL function became MATCHING. No naming pass, symbol change or
 names-table row was needed; the existing function comments and locals remain.
 The nine-function census and four fresh retries are in `hard-m7-solsw14.md`.
+
+## m7-solsw23 r1
+
+No function was promoted: 17 pool functions were measured and history-screened; fresh interpolation-rounding,
+shadow-position and typed-band-cursor forms all missed. All FUNCTIONAL bodies, comments, names and fixtures
+remain unchanged. There is no new names-table row or naming commit. Retry evidence is in `docs/hard-m7-solsw23.md`.
