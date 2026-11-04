@@ -693,10 +693,13 @@ void Save_image_build(void) {
 #undef GW
 #undef PW
 
-/* Seals the save image in Cd_sector_ring with six random seeds, three checksums
- * per block and four combined words. Card_slot_save_load calls it before writing
- * the card file. The existing func_80065384 fixture checks the image and rand state.
- * Proposed name: Save_image_seal. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80065384.c (pc_functest; the model is in savesum.h, written from the asm).
+ * Near-match: 22 differing lines, same size (score 210). The original schedules the last seed's `seed_hi <<= 16; seed_hi |= seed_lo` later, among the
+ * first block's set-up. A live-init + sum cursor form (i = 0 hoisted before the shift) matched but was refused as a placement device (solsw53 review). */
+/* Seals the save image in Cd_sector_ring (PS1-layout word indices): six blocks [first, end), each with a random seed word at end and three result words
+ * after it: (seed ^ m0) + the rotate-16 sum, (seed ^ m1) + the odd-index sum and (seed ^ m2) + the even-index sum of word ^ (seed + index); then the four
+ * combined words at 0x7BC..0x7BF. Proposed name: Save_image_seal. */
 void func_80065384(void) {
     u32 sum[3];
     u32 *ring = (u32 *)Cd_sector_ring;
@@ -704,59 +707,37 @@ void func_80065384(void) {
     u32 word;
     u32 seed_hi;
     u32 seed_lo;
-    u32 *sum_cursor;
 
-#define SAVE_SEED(n)  \
-    seed_hi = rand();      \
-    seed_lo = rand();      \
-    seed_hi <<= 16;        \
-    seed_hi |= seed_lo;         \
+#define SAVE_SEED(n)        \
+    seed_hi = rand();       \
+    seed_lo = rand();       \
+    seed_hi <<= 16;         \
+    seed_hi |= seed_lo;     \
     ((u32 *)Cd_sector_ring)[n] = seed_hi
     SAVE_SEED(0x5C);
     SAVE_SEED(0x6C);
     SAVE_SEED(0x7C);
     SAVE_SEED(0xDC);
     SAVE_SEED(0x74C);
-    seed_hi = rand();
-    seed_lo = rand();
-    /* Initialize the first sum-clear loop once; sum_cursor walks the three sum words. */
-    i = 0;
-    sum_cursor = sum;
-    seed_hi <<= 16;
-    seed_hi |= seed_lo;
-    ((u32 *)Cd_sector_ring)[0x7B8] = seed_hi;
+    SAVE_SEED(0x7B8);
 #undef SAVE_SEED
-#define SAVE_SEAL(first, end, m0, m1, m2)      \
-    for (i = 0; i < 3; i++) {                  \
-        sum[i] = 0;                            \
-    }                                          \
-    for (i = first; i < end; i++) {            \
-        word = ring[i];                           \
-        sum[0] += (word << 16) | (word >> 16);       \
-        if (i & 1) {                           \
-            sum[1] += word ^ (ring[end] + i);     \
-        } else {                               \
-            sum[2] += word ^ (ring[end] + i);     \
-        }                                      \
-    }                                          \
-    ring[end + 1] = (ring[end] ^ m0) + sum[0]; \
-    ring[end + 2] = (ring[end] ^ m1) + sum[1]; \
+#define SAVE_SEAL(first, end, m0, m1, m2)        \
+    for (i = 0; i < 3; i++) {                    \
+        sum[i] = 0;                              \
+    }                                            \
+    for (i = first; i < end; i++) {              \
+        word = ring[i];                          \
+        sum[0] += (word << 16) | (word >> 16);   \
+        if (i & 1) {                             \
+            sum[1] += word ^ (ring[end] + i);    \
+        } else {                                 \
+            sum[2] += word ^ (ring[end] + i);    \
+        }                                        \
+    }                                            \
+    ring[end + 1] = (ring[end] ^ m0) + sum[0];   \
+    ring[end + 2] = (ring[end] ^ m1) + sum[1];   \
     ring[end + 3] = (ring[end] ^ m2) + sum[2]
-    for (; i < 3; i++) {
-        *sum_cursor++ = 0;
-    }
-    for (i = 0; i < 0x5C; i++) {
-        word = ring[i];
-        sum[0] += (word << 16) | (word >> 16);
-        if (i & 1) {
-            sum[1] += word ^ (ring[0x5C] + i);
-        } else {
-            sum[2] += word ^ (ring[0x5C] + i);
-        }
-    }
-    ring[0x5D] = ring[0x5C] + sum[0];
-    ring[0x5E] = (ring[0x5C] ^ 0xE1E1E1E1) + sum[1];
-    ring[0x5F] = (ring[0x5C] ^ 0x57575757) + sum[2];
+    SAVE_SEAL(0x00, 0x5C, 0x00000000, 0xE1E1E1E1, 0x57575757);
     SAVE_SEAL(0x60, 0x6C, 0xFFFFFFFF, 0x33333333, 0xCCCCCCCC);
     SAVE_SEAL(0x70, 0x7C, 0x69696969, 0x2B2B2B2B, 0xB8B8B8B8);
     SAVE_SEAL(0x80, 0xDC, 0x00000000, 0x1E1E1E1E, 0x75757575);
@@ -768,6 +749,9 @@ void func_80065384(void) {
     ring[0x7BF] = ((ring[0x5F] + ring[0x6F]) ^ ring[0x5C]) + ((ring[0x7F] + ring[0xDF]) ^ ring[0x6C]) + ((ring[0x74F] + ring[0x7BB]) ^ ring[0x7C]);
     ring[0x7BC] = ~ring[0x7BD] + (ring[0x7BE] ^ 0xAAAAAAAA) + (ring[0x7BF] ^ 0x55555555);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80065384);
+#endif
 
 /* The load's unpacker, the inverse of Save_image_build: copies the loaded image's fields (the ring's copy in Player_work's and the save's areas) back into
  * Game_work and the stage and mode bytes, in the order of the original (its loads are grouped by the compiler, not by the source); D_800C1B74's low

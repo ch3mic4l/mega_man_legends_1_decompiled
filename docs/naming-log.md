@@ -664,10 +664,9 @@ local, field or comment changes were retained, and no names-table rows were adde
 
 ## m7-solsw53 r1
 
-`main:func_80065384` is MATCHING and has a short purpose comment and readable
-`word`, `seed_hi`, `seed_lo` and `sum_cursor` locals. The cursor walks the real
-three-word checksum array; its initialization and the index initialization are
-live and occur after the last rand call. `Save_image_seal` is a certain behaviour
-name, recorded as proposed in `docs/naming.md`: applying it would change PC
-callers and fixture files outside this task's source pool. The existing fixture
-and its registration are retained. No global or field needs a new name.
+`main:func_80065384` stays FUNCTIONAL: its matching form (hoisted `i = 0` plus a
+sum cursor) was refused in review as a placement device. The FUNCTIONAL body keeps
+the readable `word`, `seed_hi` and `seed_lo` locals and a comment describing the
+block layout and checksums. `Save_image_seal` is a certain behaviour name, recorded
+as proposed in `docs/naming.md`: applying it would change PC callers and fixture
+files outside this task's source pool. No global or field needs a new name.

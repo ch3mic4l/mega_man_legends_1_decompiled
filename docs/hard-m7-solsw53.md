@@ -1,40 +1,33 @@
 # m7-solsw53 r1: bounded MATCHING retry
 
 Base `6b31b3403`; pool: `.team/m7-solsw53-pool.txt` (16 functions).
-Result: **1 promotion / 1 fresh miss / 14 untried with a new source form**.
+Result: **0 promotions (1 matching form refused in review) / 1 fresh miss / 14 untried with a new source form**.
 All 16 were measured with the configured compiler and screened against earlier
 hard logs and `.team/prior/` reports. Main `game_80064060` uses -G32;
 main `game_8003545C` and all assigned overlays use -G0. No settings changed.
 The sandbox cannot run the legacy compiler; successful scratch measurements and
 builds used approved execution outside it. No permuter or PC/farm test ran.
 
-## Promotion: main func_80065384
+## Refused form: main func_80065384 (stays FUNCTIONAL)
 
 Initial resolved NON_MATCHING control: 19 lines / score 195, 1828 / 1828 B.
 By-name control: 22 / 210, 1828 / 1828 B. These modes normalize relocations
 differently; their scores are not interchangeable.
 
-The earlier dead `i = 0` experiment (`hard-m7-mainuntried3.md`) was not repeated.
-The fresh first-loop form initializes `i` once after the final rand call and
-removes the first clear loop's redundant initializer: by-name 20 / 150.
-Adding an explicit cursor over the real three-word sum array, initialized beside
-that live index and incremented by the first clear loop, gives by-name 18 / 90;
-all remaining differences there are relocation identities. A pointer-limit
-termination alternative was worse: 123 / 1820. All variants are 1828 B.
+Hoisting the first clear loop's `i = 0` after the last rand call (and dropping the
+loop's own initializer) gives by-name 20 / 150. Adding a cursor over `sum[3]`,
+initialized beside it and incremented by the first clear loop, gives 18 / 90 and is
+MATCH in the normal build (`make check` green). A pointer-limit termination was
+worse: 123 / 1820. All variants are 1828 B.
 
-The retained cursor form is **MATCH in the normal matching build**, and `make
-check` verifies all rebuilt payloads and the disc. The loop index and cursor both
-serve the clear loop; no dead assignment, unused frame local, early memory load,
-address surviving a call, artificial reload boundary or cancelled operation is
-introduced. This is the 11-01 typed-array cursor ruling with live loop setup.
-The cursor is formed after the last call, points into `sum[3]`, dereferences
-only entries 0..2 and reaches one-past only after the last store.
-
-Conversion: `cf7be3843e526c0412fbd03fbe858845af2e7eed`.
-Naming: `88630b8735162ee4342d85aa2dfd59d041309db6`.
-The independent existing checksum fixture and its registration remain intact.
-`Save_image_seal` stays a proposal because its PC callers and fixture files are
-outside the source pool. No exact normalized family was found for the promotion.
+**Refused in the solsw53 review (Opus): a placement device.** It is the same
+statement in the same place as the earlier dead `i = 0` experiment E2
+(`hard-m7-mainuntried3.md`), made to look live; nothing in the logic puts the loop
+set-up between the last rand and the seed's shift/store. The cursor is gcc's
+strength reduction of `sum[i] = 0`, present in all six blocks, so the 11-01
+array-cursor ruling does not apply; five blocks keep the macro and only one needs
+the hand-placed initializer. The function was reverted to FUNCTIONAL, keeping the
+renamed locals (`word`, `seed_hi`, `seed_lo`) and the `Save_image_seal` proposal.
 
 ## Fresh miss: main func_8006430C
 
