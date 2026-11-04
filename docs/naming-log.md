@@ -746,3 +746,10 @@ st15 `func_801003A0`: the r1 naming pass (`parent`, `child`, `lock_clear`, the f
 No function reached a legal MATCHING form. No new names, field renames or naming-table rows were added;
 all existing comments, locals and fixtures remain unchanged. Retry figures and rejected forms are recorded
 in `docs/hard-m7-solsw15.md`.
+
+
+## m7-solsw19 r1
+
+No function reached MATCHING. The three retried bodies and all other pool functions retain
+their existing names, comments, types and fixtures. No naming-table row or symbol change
+was made; retry measurements are in `docs/hard-m7-solsw19.md`.
