@@ -1020,14 +1020,6 @@ typedef struct {
 } CameraWork;
 PS1_LAYOUT(CameraWork, 0xE4);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80039630.c (pc_functest); not matched (docs/hard-m7-mainretry4.md): 38 differing lines (the order of the loads and stores of the
- * start-up block, the base registers of the two 16-byte copies, the address register of D_800A3960). */
-/* The camera's start-up on a new target (the second argument is not read; cam_dist is the camera's distance word): with the lock byte D_800A395E set only D_800A396C = cam_dist; with the byte D_800A3959
- * clear, state D_800A3960 0 loads the defaults (D_800A3962 = 0x40, D_80097D2C = 0x200, D_800A397C = D_800A3964, D_800A3984 = D_800A396C, the 16-byte vector D_800A39A0 copied to D_800A39C0 and
- * D_800A39E0, D_800A3994 = 0x190, D_800A399C = cam_dist, D_800A39B4 = 0xD2, D_800A39E4 = the player's height minus 0xD2, state 3, D_800A3961 = -8, D_800A3998 = D_800A3980 = D_800A3968); state 3
- * stores cam_dist in D_800A396C and D_800A399C and, with D_800A3962 not positive, follows the player (D_800A39A0 = x, +8 = z, +4 = y minus D_800A39B4). */
-/* mainretry4: FUNCTIONAL, 38 differing lines, 440 bytes; see docs/hard-m7-mainretry4.md. */
 void func_80039630(s32 cam_dist, s32 unused) {
     CameraWork *camera = (CameraWork *)D_800A3958;
     if (camera->lock != 0) {
@@ -1053,15 +1045,12 @@ void func_80039630(s32 cam_dist, s32 unused) {
             camera->f44 = cam_dist;
             if (camera->ticks <= 0) {
                 camera->home.w[0] = D_800B51C4[0];
-                camera->home.w[2] = D_800B51C8[0];
                 camera->home.w[1] = D_800B51C6[0] - camera->height;
+                camera->home.w[2] = D_800B51C8[0];
             }
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039630);
-#endif
 
 extern s32 D_800A396C[], D_800A3964[]; /* single words of the camera block; [] keeps lui addressing (outside the gp window) */
 extern s8 D_800A3962[], D_800B55FD[];
