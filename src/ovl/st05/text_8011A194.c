@@ -2022,21 +2022,24 @@ void func_8011C9B0(StgRec *arg0) {
 s32 func_800302E4(u8 *, u8 *);
 void func_80037738(s32 a, s32 b);
 
+/* The radial effect's control block, based at the actor's +0x440. */
+typedef struct {
+    u16 flags;
+    u8 pad02[0xDE];
+    u32 radius; /* +0xE0 (actor +0x520), distance bound */
+} St05RadialTail;
+PS1_LAYOUT(St05RadialTail, 0xE4);
+
 /* Spawns a radial effect whose radius grows with the actor's state. Distance
  * and collision results clear mask 0x40 of f440. The original still probes
  * address 0x24 after allocation failure; that path currently aborts on PC. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the defined plain form is 39 lines off / score 426, 440 B against
- * 440 B, so the closer-only task rule retains this early flag pointer and reused
- * address/cosine local. The new fixture checks successful allocation and kills
- * the state-boundary mutant; allocation failure is a separately recorded abort. */
 void func_8011CC64(StgRec *rec) {
     StgFx *effect;
-    s32 pos; /* PS1 address of the new effect's position (+0x14), 0 while there is no effect; it also holds the rcos result meanwhile (one variable for both, as the original's register allocation has it) */
+    s32 pos; /* Cosine first, then the effect position address; the values have disjoint lifetimes. */
     StgPos position;
     s32 hit_mask;
     s32 radial_product;
-    u16 *flags = &rec->f440; /* the flag word's address taken up front, held in a register across the calls: needed for the match */
+    St05RadialTail *tail = (St05RadialTail *)((u8 *)rec + 0x440); /* PS1-layout */
 
     pos = 0;
     effect = (StgFx *)func_80031618();
@@ -2053,23 +2056,20 @@ void func_8011CC64(StgRec *rec) {
         pos = (s32)PS1_A(effect) + 0x14;
         effect->f38 = position;
     }
-    if ((u32)func_800302E4((u8 *)&rec->pos, PS1_P(u8, pos + 0x24)) > *(u32 *)((u8 *)rec + 0x520) + 0x200 && rec->state >= 0x3D) { /* PS1-layout */
-        rec->f440 &= 0xFFBF;
+    if ((u32)func_800302E4((u8 *)&rec->pos, PS1_P(u8, pos + 0x24)) > tail->radius + 0x200 && rec->state >= 0x3D) { /* PS1-layout */
+        tail->flags &= 0xFFBF;
     }
     pos += 0x24; /* the effect's position copy at +0x38 */
     hit_mask = func_80049C54(PS1_P(u8, pos), PS1_P(u8, pos), NULL, 0xFFFF);
     if (hit_mask != 0) {
         if ((s16)func_80037BB4(hit_mask) != 0) { /* The asm tests the low signed halfword. */
             func_80037738(hit_mask, 0x190);
-            *flags &= 0xFFBF;
+            tail->flags &= 0xFFBF;
         } else if (func_80048EA4(PS1_P(u8, pos), NULL, 0, *((u8 *)effect + 1)) < -0x80) { /* PS1-layout: the unnamed byte at +1 */
-            *flags &= 0xFFBF;
+            tail->flags &= 0xFFBF;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011CC64);
-#endif
 
 extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
 
