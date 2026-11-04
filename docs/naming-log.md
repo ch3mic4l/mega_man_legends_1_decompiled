@@ -911,3 +911,10 @@ No MATCHING promotions: all 16 pool functions keep their existing names,
 comments, locals and fixtures. Four functions received fresh scratch forms;
 none matched. No naming-table row or symbol change is due. Measurements and
 screened exclusions are in `docs/hard-m7-solsw66.md`.
+
+## m7-solsw67 r1
+
+No MATCHING promotion resulted from four fresh investigations and twelve screened
+entries. All source, function/local names, comments, proposed names and fixtures
+remain unchanged; no names-table row or separate `[sym]` commit is due.
+Measurements and family scope are in `docs/hard-m7-solsw67.md`.
