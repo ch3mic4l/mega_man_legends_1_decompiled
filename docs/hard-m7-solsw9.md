@@ -34,12 +34,15 @@ New explicit forms measured:
 | Readonly probability-word local (`const u32 odds_v`) | 25 | 151 | 764 / 764 |
 | Reuse `r` for the consumed odds draw and the later speed/type draw | 47 | 486 | 764 / 764 |
 | Initialise the actual loop counter at its declaration, before `rand` | 49 | 888 | 768 / 764 |
+| Separate loop bound initialised from count, then clamped by `if` | 27 | 206 | 764 / 764 |
+| Separate clamped count and row locals, with the probability copy | 27 | 206 | 764 / 764 |
+| Separate clamped count and row locals, direct probability argument | 27 | 206 | 764 / 764 |
 
 The ternary measurement was by name; all others used a current matching linked ELF.
 The random-sample reuse follows the 2026-11-02 ruling: no old value is read after
 reassignment. It still differs. No mask-local or early-load ruling supplies a
 missing operation in this prologue. Restored the original body and fixture.
-Time: 7 minutes across the explicit candidates and inspection. No copies reported
+Time: 10 minutes across the explicit candidates and inspection. No copies reported
 by `tools/families.py`.
 
 ## func_80013578 — unchanged FUNCTIONAL
