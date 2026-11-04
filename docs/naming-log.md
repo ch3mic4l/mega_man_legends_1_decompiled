@@ -559,3 +559,9 @@ Spark packet store-order family (03deb3d60, naming pass e5346d711). No function,
 `func_80067B7C` (main, MATCHING): name kept. It turns the 30 Hz frame counter `D_800C1B24` into h:mm:ss and writes six digit glyphs from `D_8008D028` to `D_80097FF4..FB`. Locals: `sec`, `min`, `hr`, and `d` (the current digit, reused for each lookup). The proposal `Save_timer_write_clock` is dropped: nothing proves the clock text belongs to the save screen (the only caller is an st15 stage step). The globals keep their address names.
 
 `func_800679B8` (main, MATCHING): name kept. The twin of `func_80067B7C` on the frame counter `D_800C1B1C`: it stores the six h:mm:ss digits at `D_80098800..05` and their glyphs at `D_80097FD4..DB`. Locals: `sec`, `min`, `hr`, `d` (the current digit). The only caller is in `game_800155A4.c`; the globals keep their address names.
+
+## m7-solsw3 r1
+
+`st1a func_8011C260` keeps its symbol: the damage reaction is clear, but the foe kind and descriptor table are not identified.
+The comment is shortened to its inputs, effects and return value. Locals name the hit sub-record, hit word, damage,
+threshold test and pad-fill loop. No globals or shared fields are renamed.
