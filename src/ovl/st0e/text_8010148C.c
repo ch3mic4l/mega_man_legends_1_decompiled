@@ -668,16 +668,16 @@ extern u32 D_80098844;
 extern u8 D_801102EC[];
 void func_801028BC(StgRec *);
 void func_8003354C(u8 *);
-/* Sets the actor type, life and variant fields from the descriptor table.
- * Initializes the motion block, starts its animation and enters its first tick. */
+/* Initializes actor motion, hit flags and life from its descriptor.
+ * Selects the variant speed and animation, clears pending damage and starts its tick. */
 void Stg_actor_variant_init(StgRec *actor) {
     /* Typed tail: damage, phase and countdown are distinct field uses. */
     typedef struct {
         u8 pad00[8];
-        u32 damage;
+        u32 damage; /* Actor +0x350, consumed by the hit update. */
         u8 pad0C[0x30];
-        u8 phase;
-        u8 countdown;
+        u8 f3C; /* Actor +0x384; its wider role is unknown. */
+        u8 countdown; /* Actor +0x385, initialized to 0x78. */
     } VariantTail;
     PS1_LAYOUT(VariantTail, 0x40);
     VariantTail *block;
@@ -716,13 +716,13 @@ void Stg_actor_variant_init(StgRec *actor) {
         actor->f0F = 0;
         actor->fAC = 1;
         block->countdown = 0x78;
-        block->phase = 0; /* PS1-layout */
+        block->f3C = 0; /* PS1-layout */
     } else {
         actor->f08 = 3;
         actor->f44 = 0x1E0;
         actor->fAC = 0;
         block->countdown = 0x78;
-        block->phase = 0; /* PS1-layout */
+        block->f3C = 0; /* PS1-layout */
     }
     actor->f15E = 0x4210;
     actor->f4E = 0x30;
