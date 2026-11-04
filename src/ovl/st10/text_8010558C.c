@@ -1604,7 +1604,7 @@ void func_801081EC(StgRec *r) {
     } else {
         current = r->f328 & 0xfff;
         pl->fC4 = pl->pos;
-        target = func_80030D30((s16 *)&r->f180[3], (s16 *)&pl->fC4, r->f366, 0, 0xac) & 0xfff;
+        target = func_80030D30(((StgRecVec3Arr *)r)->f198.values, ((PlWorkPosArr *)pl)->fC4.values, r->f366, 0, 0xac) & 0xfff;
         r->f368 = target;
         r->f328 = target;
         if (current < 0x800) {

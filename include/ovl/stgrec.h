@@ -732,6 +732,17 @@ PS1_LAYOUT(PlWorkPosArr, 0xCC);
 STATIC_ASSERT(STG_OFF(PlWorkPosArr, fC4) == 0xC4, plworkposarr_fc4);
 #endif
 
+/* StgRec's fourth f180 vector (0x198) as an array, for func_80030D30 (main), which indexes its two position arguments [0..2]
+ * (PS1-layout view over the record, as PlWorkPosArr). */
+typedef struct {
+    u8 pad0[0x198];
+    StgPosArr f198;   /* 0x198, f180[3] */
+} StgRecVec3Arr;
+PS1_LAYOUT(StgRecVec3Arr, 0x1A0);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(StgRecVec3Arr, f198) == 0x198, stgrecvec3arr_f198);
+#endif
+
 /* The two bytes `state` (0x0A) and f0B of a StgRec as one halfword, for the handlers that clear both with one store (PS1-layout view over
  * the head of the record). */
 typedef struct {
