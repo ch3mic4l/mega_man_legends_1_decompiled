@@ -723,3 +723,8 @@ was required. The exact st05 byte-test candidate remains a ruling question in `d
 No MATCHING promotion survived this retry pass, so no naming pass is due. The
 two SUPPORT trials were restored. Function, global, field and local names and
 all existing comments remain unchanged; no names-table row was added.
+
+## m7-solsw37 r1
+
+No functions reached MATCHING in this retry. No naming pass, name-table row,
+source comment, local rename, symbol rename or fixture change was made.
