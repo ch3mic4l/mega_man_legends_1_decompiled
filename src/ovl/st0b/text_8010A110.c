@@ -4689,31 +4689,37 @@ void func_8011325C(StgRec *arg0) {
     func_80115068(1, 0, 8, &((StgMove *)arg0)->pos);
 }
 
-/* Fills five packets taken from func_8002D464, one per entry i = 0..4: fixed word +0x04 0x2E808080 and +0x18 0x64, the words at obj + 0xCC + 8*i and
- * +0xD0 + 8*i copied to +0x08 and +0x10, and the coordinate pair (u, v) = D_8011BC4C[i + 1] packed as u/v and u+0x1F/v+0x1F into
- * +0x0C, +0x14, +0x1C and +0x24 (a textured quad whose corners are 0x1F apart; word +0x20 is left alone). */
 typedef struct { u32 xy0, xy1; } StgQuadSource;
 PS1_LAYOUT(StgQuadSource, 8);
 typedef StgQuadSource StgQuadSources[5];
 PS1_LAYOUT(StgQuadSources, 0x28);
 
-void func_80113324(StgRec *arg0) {
-    u32 *packet; s32 count; s32 next; u32 u; u32 v; u32 right; u32 bottom;
+/* Allocates five textured-quad packets, copying the five sources at obj + 0xCC
+ * and using coordinate-table entries 1..5 from D_8011BC4C. The owning actor is
+ * unidentified, so the function and table keep their address names. */
+void func_80113324(StgRec *obj) {
+    u32 *packet;
+    s32 count;
+    s32 entry_index;
+    u32 u;
+    u32 v;
+    u32 right_u;
+    u32 bottom_v;
     for (count = 0; count < 5; count++) {
-        next = count + 1;
-        u = D_8011BC4C[next].u;
-        v = D_8011BC4C[next].v;
+        entry_index = count + 1;
+        u = D_8011BC4C[entry_index].u;
+        v = D_8011BC4C[entry_index].v;
         packet = (u32 *)func_8002D464();
         packet[1] = 0x2E808080;
-        packet[2] = (*(StgQuadSources *)((u8 *)arg0 + 0xCC))[count].xy0; /* PS1-layout: five two-word entries from record offset 0xCC, stride 8 */
+        packet[2] = (*(StgQuadSources *)((u8 *)obj + 0xCC))[count].xy0; /* PS1-layout: five two-word entries from record offset 0xCC, stride 8 */
         /* Independent source reads and packet stores (11-01/11-02 rulings). */
-        packet[4] = (*(StgQuadSources *)((u8 *)arg0 + 0xCC))[count].xy1; /* PS1-layout */
+        packet[4] = (*(StgQuadSources *)((u8 *)obj + 0xCC))[count].xy1; /* PS1-layout */
         packet[3] = ((v << 8) | 0x3DC80000) | u;
-        right = u + 0x1F;
-        bottom = (v + 0x1F) << 8;
-        packet[5] = ((v << 8) | 0x2A0000) | right;
-        packet[7] = bottom | u;
-        packet[9] = bottom | right;
+        right_u = u + 0x1F;
+        bottom_v = (v + 0x1F) << 8;
+        packet[5] = ((v << 8) | 0x2A0000) | right_u;
+        packet[7] = bottom_v | u;
+        packet[9] = bottom_v | right_u;
         packet[6] = 0x64;
     }
 }
