@@ -600,3 +600,9 @@ The existing independent fixture and its registration remain unchanged; executio
 ## m7-solsw11 r1
 
 st0d `func_801060A4` retains its address name: the code shows a random action chooser, but does not identify the actor. Locals are `rec`, `tail`, `action` and `countdowns`. The short comment describes the state/animation changes, heading and second random countdown. The descriptor and countdown tables, and the uncertain f16 tail field, retain their names. The independent `st0d_func_801060A4` fixture remains registered and unchanged.
+
+## m7-solsw13 r1
+
+st04 `func_801061D8` is MATCHING after `8b86f4fd3`. Its short comment describes the scripted player/camera sequence, cancellation and actor release. The actor is not identified, so the function and its globals keep their names; the kept-name row is in `docs/naming.md`.
+
+Locals `target_pos`, `heading_delta` and `shared_frame` identify the position target, heading correction and shared unused frame slot. The existing `rec`, `camera`, `player` and `status` already describe their roles. No field type or symbol is changed. The independent `st04_func_801061D8` fixture is retained for the orchestrator's tests.

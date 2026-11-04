@@ -231,20 +231,17 @@ void func_80042314(u8 *);
 extern s8 D_800A395C;
 extern u8 D_800BC730[]; /* an object record (PS1-layout) */
 
-/* Runs the scripted actor sequence: initializes it, steers the player/camera,
- * waits for flags and byte timers, then restores control and releases it.
- * Cancel input from step 21 onward jumps to the final release state. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: retained frame padding and early step local. Plain C removes both:
- * 10 lines, score 138, 912 / 912 B; only the 16-byte frame difference remains.
- * Independent fixture: 3,265,760 checks; timer mutant rejected in 128 checks. */
+/* Runs an unidentified actor's scripted player/camera sequence, gated by flags
+ * and byte timers, then restores control and releases the actor.
+ * Cancel input from step 21 onward skips to the release state. */
 void func_801061D8(StgRec *rec) {
     u8 *camera = D_800BC730; /* PS1-layout */
     PL_WORK *player = (PL_WORK *)D_800B51B0;
-    StgPos *target;
-    s32 turn_step;
-    u8 next_step; /* the incremented step is read ahead of the stores in case 27 (the in-place increment schedules its load after them) */
-    s32 pad[4]; /* unused: the original frame is 16 bytes larger (codegen: frame size) */
+    StgPos *target_pos;
+    s32 heading_delta;
+    /* Shared unused slot: sibling func_801092F8 has the same original 0x30-byte
+     * frame, unused sp+0x10..0x1F, and saved registers at sp+0x20..0x2F. */
+    s32 shared_frame[4];
 
     if (rec->f08 >= 0x15U && func_8001DE84() != 0) {
         func_8001DA8C(0x618U);
@@ -259,10 +256,10 @@ void func_801061D8(StgRec *rec) {
         break;
     case 1:
         if (Sce_flag_test(0x60FU) != 0) {
-            target = (StgPos *)((u8 *)rec + 0xC4); /* PS1-layout */
-            target->x = -0xCB8;
-            target->y = -1;
-            target->z = 0x111D;
+            target_pos = (StgPos *)((u8 *)rec + 0xC4); /* PS1-layout */
+            target_pos->x = -0xCB8;
+            target_pos->y = -1;
+            target_pos->z = 0x111D;
             rec->f08 = 0x14;
         }
         break;
@@ -274,9 +271,9 @@ void func_801061D8(StgRec *rec) {
         *(s32 *)(camera + 0x44) = 0x01800000; /* PS1-layout */
         *(s32 *)(camera + 0x40) = 0; /* PS1-layout */
         *(s32 *)(camera + 0x48) = 0x02000000; /* PS1-layout */
-        turn_step = func_80031BEC((SVECTOR *)&player->pos, (SVECTOR *)&rec->pos, player->rot.y, 0x800);
+        heading_delta = func_80031BEC((SVECTOR *)&player->pos, (SVECTOR *)&rec->pos, player->rot.y, 0x800);
         player->f448 = 0x30;
-        player->savedRot.y = (player->savedRot.y + turn_step) & 0xFFF;
+        player->savedRot.y = (player->savedRot.y + heading_delta) & 0xFFF;
         rec->f08 = rec->f08 + 1;
         break;
     case 21:
@@ -307,9 +304,10 @@ void func_801061D8(StgRec *rec) {
         }
         break;
     case 25:
-        turn_step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0xC4), rec->f56, rec->f64); /* PS1-layout */
-        rec->f56 = (rec->f56 + turn_step) & 0xFFF;
-        if ((s16)turn_step == 0) {
+        heading_delta = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0xC4), rec->f56, rec->f64); /* PS1-layout */
+        rec->f56 = (rec->f56 + heading_delta) & 0xFFF;
+        /* NEEDED (formlint): removing (s16) changes 36 lines, 912 -> 908 B. */
+        if ((s16)heading_delta == 0) {
             rec->f44 = 0x140;
             rec->state = 0x14;
             rec->f08 = rec->f08 + 1;
@@ -328,15 +326,18 @@ void func_801061D8(StgRec *rec) {
     case 27:
         rec->state = rec->state - 1;
         if (rec->state == 0) {
-            next_step = rec->f08 + 1;
             rec->state = 0x1E;
             rec->f00 &= 0xFD;
-            rec->f08 = next_step;
+            rec->f08++;
             break;
         }
         func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
-        if (rec->fA4 == 3 || rec->fA4 == 0xA) {
-            func_8001A050(0x10C, &rec->pos);
+        {
+            u32 status = rec->fA4;
+
+            if (status == 3 || status == 0xA) {
+                func_8001A050(0x10C, &rec->pos);
+            }
         }
         break;
     case 28:
@@ -356,9 +357,6 @@ void func_801061D8(StgRec *rec) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_801061D8);
-#endif
 
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
