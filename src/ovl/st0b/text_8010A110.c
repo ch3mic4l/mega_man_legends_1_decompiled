@@ -650,34 +650,28 @@ void func_8010AC10(s32 spark_ref, s32 color) {
 }
 
 /* The same as func_8010AC10, but only while the spark's phase is below 2, and word 5 has 0x2E0000 ORed in where func_8010AC10 has 0x4E0000. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010ACE0(s32 spark_ref, s32 color) {
     StgSpark *p = PS1_P(StgSpark, (u32)spark_ref);
     u32 base;
     u32 *packet;
     u32 end;
-    s32 drift;
 
     if (p->phase < 2) {
         base = D_8011B3D8[(s32)((u32)(u16)p->life << 16) >> 18];
         packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-        packet[1] = color - p->step * 0x10101;
+        packet[1] = (u32)color - p->step * 0x10101;
         packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
-        drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */
+        packet[4] = p->fE;
         end = base + 0x1F;
+        /* Independent packet fields may be stored in this order (11-01 ruling). */
         packet[3] = base | 0x3D480000;
         packet[5] = end | 0x2E0000;
         packet[7] = base | 0x1F00;
         packet[9] = end | 0x1F00;
-        packet[4] = drift;
-        packet[6] = (u16)p->f8; /* codegen: stored before the constant 8 to reproduce the instruction scheduling */
+        packet[6] = (u16)p->f8;
         packet[8] = 8;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010ACE0);
-#endif
 
 void func_8010AE94(StgRec *arg0, StgTabRec *arg1);
 void func_8010AF98(StgRec *r, StgTabRec *h);
