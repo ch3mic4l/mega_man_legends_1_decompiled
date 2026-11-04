@@ -540,3 +540,10 @@ Spark packet store-order family (03deb3d60, naming pass e5346d711). No function,
   st0d `func_80109324` got in m7-retry6a.
 - Short comments: the 164 B copies fill a sprite packet (color minus step * 0x10101, position, fE and f8, constants);
   the 208 B copies add a texture base in words 3, 5, 7 and 9. The `(u16)` read of f8 carries a comment (zero-extended).
+
+## m7-solsw7 r1
+
+No MATCHING promotions: thirteen fresh retries missed and three other pool
+functions were audited without a new form. All FUNCTIONAL bodies and fixtures
+remain unchanged. No symbol, global, field, or local rename landed; no names-table
+row or [sym] commit is needed. Evidence: `docs/hard-m7-solsw7.md`.
