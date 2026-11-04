@@ -532,6 +532,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st0e 0x80104A80`, `st1d 0x8010A9CC`, `st1d 0x8010F5DC` | `Stg_actor_reaction_begin` / `Stg_actor_reaction_begin_alt` | func | Existing names retained after MATCHING promotion: animation D/E from the hit flag, heading saved at +0x380 and one-frame tint hold at +0x387; local `ReactionTail.saved_heading` and `tint_hold` describe those distinct fields (m7-solsw16 r1). |
 | `main 0x800534E0` | `Contact_carry_position` (proposed; `func_800534E0` retained) | func | m7-solsw1 r1: carries the previous position with an object's translation and change of rotation for the contact helpers; MATCHING. A complete rename requires PC fixtures outside this worker's source pool. |
 | `st03 0x8010885C` | `func_8010885C` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
 | `st04 0x80102E34` | `func_80102E34` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |

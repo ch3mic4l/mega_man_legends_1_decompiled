@@ -160,15 +160,15 @@ void func_8010A8CC(StgRec *arg0) {
     }
 }
 
-/* Chooses animation D/E from the hit flag, saves the heading and enters state 1.
- * Sets the reaction flag and starts all three tint channels at 0x10. */
+/* Starts reaction animation D/E from the hit flag and saves the actor heading.
+ * Enters state 1 with a one-frame tint hold and all three channels at 0x10. */
 void Stg_actor_reaction_begin(StgRec *actor) {
     /* Typed tail: saved heading and reaction flag are distinct field uses. */
     typedef struct {
         u8 pad00[0x38];
-        u16 heading;
+        u16 saved_heading; /* Actor +0x380, copied from f56. */
         u8 pad3A[5];
-        u8 active;
+        u8 tint_hold; /* Actor +0x387, decremented by the tint step. */
     } ReactionTail;
     PS1_LAYOUT(ReactionTail, 0x40);
     StgBytes64 *tint;
@@ -180,15 +180,15 @@ void Stg_actor_reaction_begin(StgRec *actor) {
         actor->fAC = 0xD;
         func_800322A8((u8 *)actor, 0xD, 0);
         actor->f0E = 0;
-        reaction->heading = *(u16 *)&actor->f56;
+        reaction->saved_heading = *(u16 *)&actor->f56;
     } else {
         actor->fAC = 0xE;
         func_800322A8((u8 *)actor, 0xE, 0);
         actor->f0E = 1;
-        reaction->heading = *(u16 *)&actor->f56;
+        reaction->saved_heading = *(u16 *)&actor->f56;
     }
     actor->state = 1;
-    reaction->active = 1;
+    reaction->tint_hold = 1;
     tint->f0 = 0x10;
     tint->f1 = 0x10;
     tint->f2 = 0x10;
