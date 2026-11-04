@@ -864,3 +864,9 @@ renames, names-table rows, fixture retirements or [sym] commit were needed.
 ## m7-retry11c r1
 
 No functions were promoted or changed. The shl_04 matching scratch form needs a ruling on whether the different shl_06 shot initializer counts as a sibling for its unused frame slot; it is not retained. No naming-table rows or source naming pass are warranted. The complete census, new rejected component/store orders, family ownership and frame evidence are in `docs/hard-m7-retry11c.md`.
+
+## m7-solsw56 r1
+
+No function reached MATCHING. All production source trials were restored, so no
+naming pass or names-table row is due. Existing names, comments, locals and
+fixtures remain unchanged. Measurements are in `docs/hard-m7-solsw56.md`.
