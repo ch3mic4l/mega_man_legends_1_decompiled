@@ -780,27 +780,20 @@ void func_80013420(void) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Not matched: the farm permuter's hit
- * (m7-farmperm3) put the store of D_800C1B92 in a `do { } while (0)` block, a scheduling device that is not accepted as MATCHING C (review 2026-10-23); without it 8 differing lines.
- * Toggles the title/stage switch (the byte +3 of the task record), sets the stage number (1 when the byte is now set, 7 when clear), clears the stage's
- * sub-index (D_800C1B61) and puts -0x80 in D_800C1B92, then restarts the main task at func_800155A4. */
-/* m7-mainfix1: 10 differing lines, 100/100 B; independent assembly model
- * and mutant checks in src/pc/functest/main_task_controls.c. */
+/* Keep the sub-index clear in each complete stage-selection arm (11-02 ruling).
+ * Sharing it after the branch gives 10 differing lines; this form is 100 B. */
 void func_80013578(u8 *task) {
     task[3] ^= 1; /* PS1-layout */
     if (task[3] != 0) { /* PS1-layout */
         Game_stage[0] = 1;
+        D_800C1B61[0] = 0;
     } else {
         Game_stage[0] = 7;
+        D_800C1B61[0] = 0;
     }
-    D_800C1B61[0] = 0;
     D_800C1B92[0] = -0x80;
     func_80012F78(func_800155A4);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013578);
-#endif
 
 extern s32 D_80098810[]; /* nonzero: skip DrawOTag */
 extern s32 D_80098864[]; /* the scene number */
