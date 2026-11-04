@@ -625,7 +625,10 @@ void func_8001319C(void) {
     }
 }
 
-/* The task thread's body: clear the two-byte task record, then dispatch on its state byte and yield, forever. */
+/* The body of task 0, installed by func_80011C90 before its frame loop: clears the two-byte record
+ * D_80098B1C (state, sub-step), then each frame calls the handler that the state byte selects
+ * from D_80080894 (title, ...: entry 1 is func_800133D8), passing it the record, and yields
+ * (func_80012E98(1)). It never returns; the handlers step `state` and `sub` themselves. */
 typedef struct {
     s8 state;
     s8 sub;
