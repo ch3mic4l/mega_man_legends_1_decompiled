@@ -4625,37 +4625,39 @@ void func_8005331C(u8 *rec, u8 *o) {
     }
 }
 
-/* Carries the moved position d along with the object's own move (obj, a PS1 address; the records are accessed at raw byte offsets, PS1-layout; target is not used): d += a - b; then, when
- * the object's turn (the three halfwords at +0x54, masked to 12 bits, zero test of the word +0x54 against 0x0FFF0FFF) is not zero, the position c (a VECTOR) is turned about the point a by
- * the inverse of the object's turn (RotMatrix of the negated angles at +0x5C), then by the turn itself (RotMatrixYXZ of the angles at +0x54), and d += (turned c) - c. */
-void func_800534E0(u32 obj, u32 target, s32 *a, s32 *b, s32 *c, s32 *d) {
-    MATRIX m;
-    VECTOR v;
-    SVECTOR ang;
-    SVECTOR inv;
-    VECTOR *carried = (VECTOR *)d; /* Both callers supply a complete four-word position vector. */
-    u8 *o = PS1_P(u8, obj);
+/* Carries previous_pos with the object's translation, then with its change of rotation.
+ * Reads the PS1 object record; rotation helpers turn current_pos about object_pos.
+ * Used by func_80051F08 and Contact_move_target. The target argument is unused. */
+void func_800534E0(u32 object, u32 target, s32 *object_pos, s32 *object_prev, s32 *current_pos, s32 *previous_pos) {
+    MATRIX rotation;
+    VECTOR turned_pos;
+    SVECTOR turn;
+    SVECTOR inverse_turn;
+    VECTOR *carried = (VECTOR *)previous_pos; /* Both callers supply complete four-word position vectors. */
+    u8 *object_rec = PS1_P(u8, object);
 
     /* Unsigned arithmetic keeps the PS1 low-word displacement at wrap boundaries. */
-    carried->vx = (u32)carried->vx + ((u32)a[0] - (u32)b[0]);
-    carried->vy = (u32)carried->vy + ((u32)a[1] - (u32)b[1]);
-    carried->vz = (u32)carried->vz + ((u32)a[2] - (u32)b[2]);
-    if ((*(u32 *)(o + 0x54) & 0x0FFF0FFF) != 0) {
-        inv.vx = -*(u16 *)(o + 0x5C) & 0xFFF;
-        inv.vy = -*(u16 *)(o + 0x5E) & 0xFFF;
-        inv.vz = -*(u16 *)(o + 0x60) & 0xFFF;
-        ang.vx = *(u16 *)(o + 0x54) & 0xFFF;
-        ang.vy = *(u16 *)(o + 0x56) & 0xFFF;
-        ang.vz = *(u16 *)(o + 0x58) & 0xFFF;
-        if (inv.vx != -ang.vx || inv.vy != -ang.vy || inv.vz != -ang.vz) {
-            v = *(VECTOR *)c;
-            RotMatrix(&inv, &m);
-            func_800301A8(&m, &v, (VECTOR *)a);
-            RotMatrixYXZ(&ang, &m);
-            func_800301A8(&m, &v, (VECTOR *)a);
-            carried->vx = (u32)carried->vx + ((u32)v.vx - (u32)c[0]);
-            carried->vy = (u32)carried->vy + ((u32)v.vy - (u32)c[1]);
-            carried->vz = (u32)carried->vz + ((u32)v.vz - (u32)c[2]);
+    carried->vx = (u32)carried->vx + ((u32)object_pos[0] - (u32)object_prev[0]);
+    carried->vy = (u32)carried->vy + ((u32)object_pos[1] - (u32)object_prev[1]);
+    carried->vz = (u32)carried->vz + ((u32)object_pos[2] - (u32)object_prev[2]);
+    /* PS1-layout: the object's current turn at +0x54 and previous turn at +0x5C. */
+    if ((*(u32 *)(object_rec + 0x54) & 0x0FFF0FFF) != 0) {
+        /* PS1-layout: turn halfwords +0x54..0x58 and +0x5C..0x60. */
+        inverse_turn.vx = -*(u16 *)(object_rec + 0x5C) & 0xFFF;
+        inverse_turn.vy = -*(u16 *)(object_rec + 0x5E) & 0xFFF;
+        inverse_turn.vz = -*(u16 *)(object_rec + 0x60) & 0xFFF;
+        turn.vx = *(u16 *)(object_rec + 0x54) & 0xFFF;
+        turn.vy = *(u16 *)(object_rec + 0x56) & 0xFFF;
+        turn.vz = *(u16 *)(object_rec + 0x58) & 0xFFF;
+        if (inverse_turn.vx != -turn.vx || inverse_turn.vy != -turn.vy || inverse_turn.vz != -turn.vz) {
+            turned_pos = *(VECTOR *)current_pos;
+            RotMatrix(&inverse_turn, &rotation);
+            func_800301A8(&rotation, &turned_pos, (VECTOR *)object_pos);
+            RotMatrixYXZ(&turn, &rotation);
+            func_800301A8(&rotation, &turned_pos, (VECTOR *)object_pos);
+            carried->vx = (u32)carried->vx + ((u32)turned_pos.vx - (u32)current_pos[0]);
+            carried->vy = (u32)carried->vy + ((u32)turned_pos.vy - (u32)current_pos[1]);
+            carried->vz = (u32)carried->vz + ((u32)turned_pos.vz - (u32)current_pos[2]);
         }
     }
 }
