@@ -1314,7 +1314,6 @@ void func_80106394(StgRec *arg0) {
 }
 
 /* Initialises an actor, registers it and sets its collision group. Descriptor bytes select the group parameter and height; height is read after setup. */
-#ifdef NON_MATCHING
 void func_80106558(u8 *record) {
     StgRec *r = (StgRec *)record;
     s32 height;
@@ -1322,23 +1321,25 @@ void func_80106558(u8 *record) {
     r->f58 = 0;
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
-    r->f328 = r->f32A = 0;
+    *(u32 *)((u8 *)r + 0x328) /* PS1-layout */ = 0; /* matching: word clears over the halfword pairs (f328/f32A, f310/f312, ...) */
     r->f158 = 0x02000200;
-    r->f15C = 0x200;
-    r->f15E = 0;
+    *(u32 *)((u8 *)r + 0x15C) /* PS1-layout */ = 0x200; /* f15C = 0x200, f15E = 0 */
     *(u8 *)&r->f36A = 8;
     r->f366 = 0x28;
     r->sub.f4 = 2;
     r->sub.f6 = 9;
     r->f350 = 4;
-    r->f310 = r->f312 = 0;
-    r->f314 = r->f318 = 0;
-    r->f31C = r->f31E = 0;
-    r->f320.vx = r->f320.vy = r->f320.vz = r->f320.pad = 0;
-    r->f32C = r->f32E = 0;
-    r->f330 = r->f332 = r->f334 = r->f336 = 0;
+    *(u32 *)((u8 *)r + 0x310) /* PS1-layout */ = 0;
+    r->f314 = 0;
+    r->f318 = 0;
+    *(u32 *)((u8 *)r + 0x31C) /* PS1-layout */ = 0;
+    *(u32 *)&r->f320.vx = 0; /* PS1-layout */
+    *(u32 *)&r->f320.vz = 0; /* PS1-layout */
+    *(u32 *)((u8 *)r + 0x32C) /* PS1-layout */ = 0;
+    *(u32 *)((u8 *)r + 0x330) /* PS1-layout */ = 0;
+    *(u32 *)((u8 *)r + 0x334) /* PS1-layout */ = 0;
     *(u8 *)&r->f36C = 0;
-    ((u8 *)&r->f36A)[1] = 0;
+    *((u8 *)r + 0x36B) /* PS1-layout */ = 0;
     *(u8 *)&r->f370 = 0;
     r->f368 = r->f328;
     memcpy(&r->sub, &r->f80, sizeof(r->f80));
@@ -1346,14 +1347,11 @@ void func_80106558(u8 *record) {
     func_80036478((u8 *)r + 0x338, 12, (u32)-0x60); /* PS1-layout */
     height = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[8] * 16;
     r->f08 = 1;
-    r->f09 = r->state = 0;
+    r->state = r->f09 = 0;
     r->f15E = 0x4210;
     r->f78 = 0;
-    r->f6E = r->fB0 = r->fB2 = height;
+    r->fB2 = r->fB0 = r->f6E = height;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_80106558);
-#endif
 
 extern u32 D_8010A450[];
 /* The same function as st0a's func_8010ADD8 (identical asm: tools/families.py). */
