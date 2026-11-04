@@ -2445,7 +2445,7 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st19 0x80106238` | `St19_choose_direction` (proposed); `rec`, `pl`, `work`, `direction`, `choice` | func | Selects a direction with collision fallback; shared fields retain established names. |
 | `st19 0x80104124` | kept; `rec`, `pl`, `work`, `child`, `side`, `turn`, `joint` | func | Aims and releases a spawned body part; its exact identity remains uncertain. |
 | `st13 0x8011465C` | kept; `rec`, `record_bytes`, `first_node`, `second_node` | func | Loads two HED nodes, resets animation row counters and seeds countdowns. The stage object kind and table ownership are unknown (m7-solsw18). |
-| `st1a 0x80122A24` | kept; `rec`, `heading`, `effect_count`, `effect_index`, `effect`, `packed_color`, `middle_bits`, `upper_bits` | func | Starts a countdown, emits direction effects and packs the countdown into the draw color. The stage object kind is unknown (m7-solsw18). |
+| `st1a 0x80122A24` | kept; `rec`, `heading`, `effect_count`, `effect_index`, `effect` | func | Starts a countdown, emits direction effects and packs the countdown into the draw color. FUNCTIONAL after review round 1; the stage object kind is unknown (m7-solsw18). |
 
 ## Per-task naming notes
 
