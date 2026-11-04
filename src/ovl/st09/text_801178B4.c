@@ -887,6 +887,14 @@ void func_80118DB8(StgRec *r) {} /* called through D_8011E4E4 as StgFn; the para
 void func_80052528(s32 arg0);
 extern VECTOR D_8011E4FC[1];
 
+/* Paired flag halfwords at actor +0x2C: mask 0x08 is cleared at setup,
+ * and mask 0x01 of the second halfword selects the release effect. */
+typedef struct {
+    u16 f00;
+    u16 f02;
+} Stg09Flags2C;
+PS1_LAYOUT(Stg09Flags2C, 4);
+
 /* Three-state handler. State 0: sets f40 = 0x808080, clears bit 3 of the halfword f2C, calls func_80052528 and, when func_80031618 returns
  * a record, fills it (kind 5, f2 = 0x80, f3 = 0x42, f38 = this f38 with y - 0x80), then falls into state 1: counts f0C down and at 0 goes
  * to state 2 with f40 = 0x2E808080. State 2: counts f0C up. At 5 it calls func_80031A4C, then func_80047228 (third argument 2 when f03 &
