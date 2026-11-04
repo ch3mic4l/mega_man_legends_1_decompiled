@@ -708,3 +708,7 @@ No MATCHING promotion resulted from the five fresh retries and twelve screened
 functions. Existing function/local names, comments, proposed names and fixtures
 remain unchanged. No naming-table row or `[sym]` commit is needed for this attempt.
 Search measurements and family scope are in `docs/hard-m7-solsw28.md`.
+
+## m7-solsw31 r1
+
+No FUNCTIONAL-to-MATCHING promotion was retained. All trial source edits were restored; existing comments, local names, symbols, naming-table rows and fixtures remain unchanged. The fresh misses and measured pool are recorded in `docs/hard-m7-solsw31.md`; no separate `[sym]` commit is needed.
