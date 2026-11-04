@@ -701,3 +701,10 @@ No function was promoted: four fresh retries missed and thirteen entries were
 measured and screened against prior attempts. Existing FUNCTIONAL names, local
 names, comments and fixtures are unchanged. No new name or naming-table row is
 proposed; there is no newly finished function requiring a `[sym]` commit.
+
+## m7-solsw28 r1
+
+No MATCHING promotion resulted from the five fresh retries and twelve screened
+functions. Existing function/local names, comments, proposed names and fixtures
+remain unchanged. No naming-table row or `[sym]` commit is needed for this attempt.
+Search measurements and family scope are in `docs/hard-m7-solsw28.md`.
