@@ -806,3 +806,11 @@ No MATCHING promotions: five fresh retries missed; twelve other pool functions
 were measured and history-screened without a new source form. All production
 bodies and fixtures remain unchanged. No naming pass, symbol rename, names-table
 row or [sym] commit is needed. Evidence: `docs/hard-m7-solsw41.md`.
+
+
+## m7-solsw44 r1
+
+No MATCHING promotions: five fresh misses and twelve measured/history-screened functions remain
+FUNCTIONAL. No symbol, local, parameter, field or comment change is retained, and no names-table
+row or [sym] commit is needed. The bounded probes and family exclusions are in
+`docs/hard-m7-solsw44.md`; existing equivalence fixtures remain unchanged.
