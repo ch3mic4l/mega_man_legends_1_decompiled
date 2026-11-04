@@ -717,3 +717,9 @@ No FUNCTIONAL-to-MATCHING promotion was retained. All trial source edits were re
 
 No function was promoted. All trial source edits were restored, so no naming pass or names-table row
 was required. The exact st05 byte-test candidate remains a ruling question in `docs/hard-m7-solsw34.md`.
+
+## m7-solsw36 r1
+
+No MATCHING promotion survived this retry pass, so no naming pass is due. The
+two SUPPORT trials were restored. Function, global, field and local names and
+all existing comments remain unchanged; no names-table row was added.
