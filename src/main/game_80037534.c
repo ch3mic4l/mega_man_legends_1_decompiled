@@ -2138,9 +2138,9 @@ s32 func_8003B420(s32 rec_no) {
     }
 }
 
-/* Stage_choice_increment (proposed). Increments a packed two-bit choice in the selected group.
- * Negative inputs fail; the saturated value 3 returns zero without a store. */
-/* The assembly-derived func_8003B4BC fixture remains as a regression check. */
+/* Increments one packed two-bit choice in the stage's group of D_800BD3B8.
+ * D_80089F04 selects the group; negative records/groups return -1, and a full
+ * choice returns 0. The tables' wider role is unknown; name remains proposed. */
 s32 func_8003B4BC(s32 stage, s32 record) {
     s32 group;
     u32 *word, *row;

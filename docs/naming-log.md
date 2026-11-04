@@ -530,3 +530,7 @@ Merge note (orchestrator, 2026-11-03): master already held st05 `func_8010E0D8`,
 Locals: `rec` (the `StgRec`), `i` (the f180 entry, counting down), `bright` (the fill brightness 0x4210, the 11-01 named-constant local). The old `St15InitControl` view is gone; the function now uses the `StgRec` fields.
 
 `func_80100AE8` locals: `r` (the `StgRec`), `i` (the entry, counting down), `bright` (the 11-01 named-constant local). The cursors `D_801078C4`/`D_801078C8` keep their names: what their tables schedule is not identified.
+
+## m7-solsw2 r1
+
+- Main `func_8003B4BC`: retained readable `stage`, `record`, `group`, `row`, `word`, `shift` and `choice`; shortened the behaviour comment after promotion. `Stage_choice_increment` stays proposed because its PC fixture identifiers are outside the source pool. D_80089F04/D_800BD3B8 keep address names: the signed group selection and packed choices are established, their wider ownership is not. Existing assembly-derived fixture retained.
