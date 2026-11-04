@@ -661,3 +661,9 @@ No new naming pass, symbol rename, names-table row, or fixture retirement.
 
 No FUNCTIONAL function reached MATCHING in this retry pass. No symbol, parameter,
 local, field or comment changes were retained, and no names-table rows were added.
+
+## m7-solsw10 r1
+
+No functions were promoted from FUNCTIONAL to MATCHING. All scratch forms were
+restored, so no naming pass or names-table row was added. Existing names, comments
+and proposals stay as they were. The measurements are in `docs/hard-m7-solsw10.md`.
