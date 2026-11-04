@@ -1,26 +1,10 @@
 # m7-solsw30 r1: FUNCTIONAL-to-MATCHING retries
 
 Base: `dd2602acd`. Worktree/branch: `MML1-solsw30` / `solsw30`.
-Counts: **1 promoted / 2 misses / 14 untried**. All 17 functions were scored and screened.
+Counts: **0 promoted / 3 misses / 14 untried**. All 17 functions were scored and screened.
 Untried means no new source-form experiment after the history/ruling audit; it does not mean unscored.
 Only owned pool sources were edited. No compiler settings, claims, foreign copies, PC fixtures, or queues changed.
 No permuter, farm test, or local PC test ran.
-
-## Promotion
-
-st05 `func_801090AC`, 236 B: `e88d70f4237744a204d972778fe898fd5df6883f`;
-naming: `e140de43be95c2cba991ddda5f405c4b56d7856e`.
-The existing `StgTail348` type describes both flags at record +0x348 and f8 at +0x350.
-The same pointer now resets f8 during setup and updates flags on a zero turn step, two distinct fields.
-This is the 2026-10-26 typed-subrecord ruling; no new type or synthetic field use was introduced.
-The initial by-name display's four remaining differences were the player-position alias
-`D_800B51B0 + 0x14` versus `D_800B51C4`, not instructions. After linking, normal `tools/diff.py`
-says MATCH, and `make check` proves all 251 files byte-identical.
-The old NON_MATCHING/INCLUDE_ASM split is removed. No standalone fixture existed; none was removed.
-The low-halfword turn test retains its s16 cast: removing it gives four differing lines and 232/236 B.
-The naming pass changes only the short human comment and local names (verified by reversing names
-and stripping comments). The actor/flag identities remain unknown, so the address symbol stays.
-Out-of-pool family copy: st03 `func_8010641C`, unchanged.
 
 ## Fresh misses (original source restored)
 
@@ -48,6 +32,18 @@ only the already-measured pad removal or the rejected frame-donor form.
 Result in explicit by-name scratch mode: **60 lines, score 1624, 2312/2296 B**.
 The 2026-11-03 early-load ruling covers loads, not an address kept across calls. No actual
 scene-handler sibling covering the whole frame gap was established. Original source restored.
+
+### st05 func_801090AC (restored FUNCTIONAL after review r1)
+
+MATCH only with the f350 store re-spelled through `StgTail348`; asm stores f350 via $s0, $s1 serves
+flags only; D7 unchanged; restored FUNCTIONAL. The r1 form (`e88d70f42`, naming `e140de43b`) moved
+the case 0 `record->f350 = 0` store into the overlapping `StgTail348` view (`tail->f8`) so that the
+held pointer seemed to serve two fields. The asm (`addiu $s1,$s0,0x348`; case 0 `sh $zero,0x350($s0)`)
+holds $s1 only for the flags RMW after the func_80031BEC call, which is the D7 device. The fix round
+(`f69ad9299`) restored the base body (`StgSub *sub = &record->sub;`, `record->f350 = 0;`) under
+`#ifdef NON_MATCHING` with `INCLUDE_ASM` for the PS1 build, keeping the naming pass (`record`,
+`turn_step`, short comment). Byte identity at 359cd9866 stays the equivalence proof. Out-of-pool
+family copy st03 `func_8010641C` unchanged.
 
 ## Closest-first history screening
 
