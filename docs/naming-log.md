@@ -753,3 +753,9 @@ in `docs/hard-m7-solsw15.md`.
 No function reached MATCHING. The three retried bodies and all other pool functions retain
 their existing names, comments, types and fixtures. No naming-table row or symbol change
 was made; retry measurements are in `docs/hard-m7-solsw19.md`.
+
+## m7-solsw21 r1
+
+No function was promoted in the 34-entry retry pool. All production bodies, existing names,
+and fixtures remain unchanged; no naming pass or names-table row is required. Fresh misses
+and the complete measured survey are recorded in `docs/hard-m7-solsw21.md`.
