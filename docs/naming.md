@@ -2460,6 +2460,8 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 
 | `0x80039630` | `Camera_target_start` (proposed) | func | MATCHING, m7-solsw24: updates locked distance or initializes/follows the camera target in mode zero. Callers and PC fixture names are outside the source pool, so the symbol stays unchanged. |
 
+| `st03 0x80113DB8` | kept; `rec`, `record_bytes`, `first_node`, `second_node` | func | Loads two HED nodes, resets animation row counters and seeds countdowns; stage object kind and table ownership unknown (m7-solsw42 r1). |
+
 ## Per-task naming notes
 
 The per-task sections (one per task or review round: the names a task gave, kept or proposed, with their evidence) live in
