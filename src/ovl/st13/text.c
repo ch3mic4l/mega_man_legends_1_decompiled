@@ -1176,37 +1176,37 @@ void func_80102D70(StgRec *arg0, StgFx *arg1);
 /* Two tables of 4-byte entries: the halfword at +0 and the halfword at +2 are read through their own symbols. */
 void func_80102C7C(StgRec *arg0);
 
-/* Clears hit flags and either releases the actor with an optional hit effect,
- * or saves its motion history, advances it and updates the screen position.
- * Mask 0x20000000 starts recoil from the player's yaw; the unsigned lifetime
- * limit and collision result select the terminal state. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* Steps a stage actor whose kind is unknown: contact flags start recoil from
+ * the player's yaw or release it with an optional hit effect. Otherwise saves
+ * and advances its motion, selects frame-table bytes and updates the screen
+ * position; collision or age selects state 3. */
 void func_80102280(StgRec *rec) {
-    StgFx *effect;
-    s16 *player_yaw;
-    u32 hit_flags;
-    u8 frames_alive; /* unsigned copy of the s8 f0C: the compare is sltiu, not slti (matching form) */
-    s32 frame_pad[6]; /* unused: the original frame is larger (matching form) */
+    StgFx *hit_effect;
+    s32 player_yaw;
+    u32 contact_flags;
+    u8 frames_alive; /* NEEDED: widening to s32/u32 changes 1 line (628 B); the asm uses an unsigned byte. */
+    /* Shared unused frame slot: sibling st00 func_8010F674 has the same
+     * sp+0x10..0x27 gap and saves s0/s1/ra at sp+0x28/0x2C/0x30. */
+    s32 shared_frame[6];
 
-    hit_flags = rec->f9C;
-    if (hit_flags & 0x20000000) {
-        player_yaw = &((PL_WORK *)D_800B51B0)->rot.y;
-        /* a pointer to the player_yaw: the original holds its address in s0 across the rsin/rcos calls, direct pl->rot.y expressions reload it */
-        rec->f44 = (-rsin(*player_yaw) * 0x20) >> 4;
+    contact_flags = rec->f9C;
+    if (contact_flags & 0x20000000) {
+        player_yaw = D_800B5206[0];
+        rec->f44 = (-rsin(player_yaw) * 0x20) >> 4;
         rec->f46 = -0x1000;
-        rec->f48 = (-rcos(*player_yaw) * 0x20) >> 4;
+        player_yaw = D_800B5206[0];
+        rec->f48 = (-rcos(player_yaw) * 0x20) >> 4;
         rec->state = 1;
         rec->f9C = 0;
         goto step;
     }
     if (rec->state != 0) {
-        if (!(hit_flags & 0x1C000000)) {
+        if (!(contact_flags & 0x1C000000)) {
             goto step;
         }
         goto hit;
     }
-    if (hit_flags & 0x1A000000) {
+    if (contact_flags & 0x1A000000) {
         goto hit;
     }
 step:
@@ -1215,9 +1215,9 @@ step:
         if (rec->f7C != 0) {
 hit:
             rec->f9C = 0;
-            effect = (StgFx *)func_80031618();
-            if (effect != NULL) {
-                func_80102D70(rec, effect);
+            hit_effect = (StgFx *)func_80031618();
+            if (hit_effect != NULL) {
+                func_80102D70(rec, hit_effect);
             }
             rec->f00 = 0;
             func_800318D8((u8 *)rec);
@@ -1229,6 +1229,7 @@ hit:
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     rec->f8C = 0x2C808080;
+    /* NEEDED: caching the f0F reads changes 36 lines (628 -> 636 B). */
     if (rec->f03 & 0x80) {
         *((u8 *)rec + 0x96) = D_80117564[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
         *((u8 *)rec + 0x97) = D_80117566[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
@@ -1239,7 +1240,7 @@ hit:
     func_80102C7C(rec);
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-    if ((func_801029E0(rec) << 0x10) != 0) {
+    if (((u32)func_801029E0(rec) << 0x10) != 0) {
         rec->f08 = 3;
         rec->f0D = 0;
     }
@@ -1250,15 +1251,12 @@ hit:
     } else {
         rec->f0C = frames_alive + 1;
     }
-    /* store order kept for the match: the scheduler places the loads of pos.y and pos.z by it */
+    /* Independent stores to the screen position and its flag byte. */
     *(u16 *)((u8 *)rec + 0x90) = rec->pos.x; /* PS1-layout */
     *(u16 *)((u8 *)rec + 0x92) = rec->pos.y - 0x10; /* PS1-layout */
     rec->pad75[1] = 0;
     *(u16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80102280);
-#endif
 
 
 /* Sets f88 = 0x3D48000E and f8C = 0x2C808080; copies the halfwords at +0x1E, +0x22, +0x26 into pos and into the

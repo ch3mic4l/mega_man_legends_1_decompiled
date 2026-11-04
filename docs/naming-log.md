@@ -565,3 +565,17 @@ Spark packet store-order family (03deb3d60, naming pass e5346d711). No function,
 `st1a func_8011C260` keeps its symbol: the damage reaction is clear, but the foe kind and descriptor table are not identified.
 The comment is shortened to its inputs, effects and return value. Locals name the hit sub-record, hit word, damage,
 threshold test and pad-fill loop. No globals or shared fields are renamed.
+
+
+## m7-soltest1 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st13 0x80102280` | (name kept) | func | Steps a stage actor, starts recoil from the player's yaw, releases it on contact, or advances motion and screen position; the actor kind is unknown, so no function name is inferred. |
+
+The short comment states the behavior and the unknown actor identity. Locals are
+`rec`, `hit_effect`, `player_yaw`, `contact_flags`, `frames_alive` and
+`shared_frame`. `D_800B5206[0]` remains the shared address alias of
+`Player_work.rot.y`; the frame tables and stage-dependent record fields retain
+their existing names. No global, field, type or function symbol is renamed.
+The existing independent fixture remains registered under its stable name.
