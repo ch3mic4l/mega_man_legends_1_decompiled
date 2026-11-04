@@ -739,3 +739,10 @@ See `docs/hard-m7-solsw38.md` for measurements and the screened exclusions.
 ## m7-solsw5 r1
 
 st15 `func_801003A0`: the r1 naming pass (`parent`, `child`, `lock_clear`, the file-local `StgCompoundLinks` view with `child38`) belonged to the MATCHING form refused in the fix round (f38 union ruling, user 2026-11-03) and was dropped with it. The function is back to master's FUNCTIONAL form, comment and names; no name changed.
+
+## m7-solsw70 r1
+
+No MATCHING promotion or new FUNCTIONAL implementation landed. All fifteen pool
+functions retain their names, comments, locals, guards and existing fixtures.
+No naming pass or names-table row is due; retry evidence is in
+`docs/hard-m7-solsw70.md`.
