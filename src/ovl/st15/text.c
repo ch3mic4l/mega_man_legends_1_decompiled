@@ -165,11 +165,12 @@ typedef struct {
 PS1_LAYOUT(StgCompoundLinks, 0x3C);
 
 /* Updates linked parts of an unidentified st15 compound object. At f10 == 0,
- * calls func_801002B8 and changes child flags, position words and state.
- * At f10 == 0x96, sets the f24 child's f09 to 1 and clears its state. */
+ * calls func_801002B8, sets or clears bit 0x02 in the children's f00 and writes
+ * the f24 child's f1C, f24, f09 and state. At f10 == 0x96, sets the f24 child's
+ * f09 to 1 and clears its state. */
 void func_801003A0(StgRec *parent) {
     StgRec *child;
-    StgRec *active_child;
+    StgRec *obj;
     /* Mask 0x02: reused non-const clear mask (2026-11-03 ruling); const folds to andi. */
     s32 lock_clear = ~2;
 
@@ -183,21 +184,21 @@ void func_801003A0(StgRec *parent) {
         child->f09 = 1;
         child->f00 &= lock_clear;
         /* NEEDED (formlint): caching the two parent->f24 reads changes 23 lines. */
-        active_child = PS1_P(StgRec, parent->f24);
-        active_child->f1C = 0xFF380000;
-        active_child->f09 = 0;
-        active_child->state = 0;
-        active_child->f24 = 0xFF9C0000;
-        active_child->f00 |= 2;
-        active_child = PS1_P(StgRec, parent->f28);
-        active_child->f00 |= 2;
+        obj = PS1_P(StgRec, parent->f24);
+        obj->f1C = 0xFF380000;
+        obj->f09 = 0;
+        obj->state = 0;
+        obj->f24 = 0xFF9C0000;
+        obj->f00 |= 2;
+        obj = PS1_P(StgRec, parent->f28);
+        obj->f00 |= 2;
         child = PS1_P(StgRec, parent->f30);
         child->f00 |= 2;
     }
     if (parent->f10 == 0x96) {
-        active_child = PS1_P(StgRec, parent->f24);
-        active_child->f09 = 1;
-        active_child->state = 0;
+        obj = PS1_P(StgRec, parent->f24);
+        obj->f09 = 1;
+        obj->state = 0;
     }
 }
 
