@@ -3018,11 +3018,12 @@ extern s16 D_80133160[5];
 #ifdef NON_MATCHING
 /* Starts a 16-tick fade and, at height -30 or above, emits three or five
  * direction effects toward the player. Later calls count down and free the
- * actor at zero; the countdown also supplies the packed color channels. */
+ * actor at zero; the countdown also supplies the packed color channels.
+ * The stage object kind is unknown. */
 void func_80122A24(StgRec *rec) {
     s32 heading;
-    s32 count;
-    s32 i;
+    s32 effect_count;
+    s32 effect_index;
     StgEffObj *effect;
 
     if (rec->f09 == 0) {
@@ -3030,18 +3031,18 @@ void func_80122A24(StgRec *rec) {
         rec->f09++;
         if (rec->pos.y >= -30) {
             func_8001A050(0x1F6, &rec->pos);
-            count = 3;
+            effect_count = 3;
             heading = ratan2(*D_800B51C4 - rec->pos.x, *D_800B51C8 - rec->pos.z);
-            if (D_800C1B6B >= 2) count = 5;
-            for (i = 0; i < count; i++) {
+            if (D_800C1B6B >= 2) effect_count = 5;
+            for (effect_index = 0; effect_index < effect_count; effect_index++) {
                 effect = (StgEffObj *)func_80031518();
                 if (effect != NULL) {
                     effect->f00 = 1;
                     effect->f02 = 0x32;
                     effect->f03 = 3;
-                    effect->dir.vx = rsin(heading + D_80133160[i]);
+                    effect->dir.vx = rsin(heading + D_80133160[effect_index]);
                     effect->dir.vy = 0;
-                    effect->dir.vz = rcos(heading + D_80133160[i]);
+                    effect->dir.vz = rcos(heading + D_80133160[effect_index]);
                     effect->pos = rec->pos;
                 }
             }

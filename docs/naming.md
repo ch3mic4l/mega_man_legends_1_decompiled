@@ -2454,6 +2454,8 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st1a 0x8011C260` | kept; `rec`, `hit`, `hit_word`, `damage`, `under_threshold`, `remaining`, `pad_address`, `pad_fill` | func | Damage reaction and threshold sounds; foe kind and descriptor identity unknown. |
 | `st04 0x801061D8` | kept; `target_pos`, `heading_delta`, `shared_frame` | func | behaviour: scripted player/camera sequence and actor release; the actor identity and camera-record layout remain uncertain (m7-solsw13 r1). |
 | `st06 0x80117BF0` | kept; `obj`, `player`, `child`, `tail`, `turn` | func | Turns toward the player, launches a child and waits for its f0C to become nonzero; object identity unknown. |
+| `st13 0x8011465C` | kept; `rec`, `record_bytes`, `first_node`, `second_node` | func | Loads two HED nodes, resets animation row counters and seeds countdowns. The stage object kind and table ownership are unknown (m7-solsw18). |
+| `st1a 0x80122A24` | kept; `rec`, `heading`, `effect_count`, `effect_index`, `effect` | func | Starts a countdown, emits direction effects and packs the countdown into the draw color. FUNCTIONAL after review round 1; the stage object kind is unknown (m7-solsw18). |
 
 ## Per-task naming notes
 
