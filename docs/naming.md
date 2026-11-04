@@ -531,6 +531,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st09 0x80116104` | `func_80116104` (kept) | func | behaviour: hit reaction enters state 6 with a bearing-derived heading and a countdown; actor identity and shared flag meanings remain unknown. MATCHING, m7-solsw4. |
+| `st06 0x80105D20` | `func_80105D20` (kept) | func | behaviour: sequences player placement, handler waits and child release for an unidentified cutscene; shared request globals and child identities remain unnamed. MATCHING, m7-solsw4. |
 | `st03 0x8010885C` | `func_8010885C` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
 | `st04 0x80102E34` | `func_80102E34` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
 | `st0a 0x801056F0` | `func_801056F0` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
@@ -2441,10 +2443,6 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st0e 0x8010DC00` | kept; `kind`, `idx`, `count`, `start`, `end`, `angle`, `step` | func | Allocates and initializes radial effects; the object purpose remains uncertain. |
 | `st19 0x80106238` | `St19_choose_direction` (proposed); `rec`, `pl`, `work`, `direction`, `choice` | func | Selects a direction with collision fallback; shared fields retain established names. |
 | `st19 0x80104124` | kept; `rec`, `pl`, `work`, `child`, `side`, `turn`, `joint` | func | Aims and releases a spawned body part; its exact identity remains uncertain. |
-
-| `st09 0x80116104` | `func_80116104` (kept) | func | behaviour: hit reaction enters state 6 with a bearing-derived heading and a countdown; actor identity and shared flag meanings remain unknown. MATCHING, m7-solsw4. |
-
-| `st06 0x80105D20` | `func_80105D20` (kept) | func | behaviour: sequences player placement, handler waits and child release for an unidentified cutscene; shared request globals and child identities remain unnamed. MATCHING, m7-solsw4. |
 
 ## Per-task naming notes
 
