@@ -775,9 +775,9 @@ def rule_d11(fn, out):
             continue                        # a pointer used twice or more is a value, not a one-use hoist
         i1 = uses[0]
         use = fn.stmts[i1][2]
-        if len(re.findall(r"(?<![\w.>])" + re.escape(lc.name) + r"\b", use)) != 1 or lc.reads.count(i1) != 1:
+        if len(re.findall(r"(?<![\w.])(?<!->)" + re.escape(lc.name) + r"\b", use)) != 1 or lc.reads.count(i1) != 1:
             continue                        # two accesses in the use statement (`e[0] + e[1]`): a value read twice, not a one-use hoist
-        if not re.search(r"(?:(?<![\w)\]])\*\s*" + re.escape(lc.name) + r"\b|(?<![\w.>])" + re.escape(lc.name) + r"\s*(?:\[|->))", use):
+        if not re.search(r"(?:(?<![\w)\]])\*\s*" + re.escape(lc.name) + r"\b|(?<![\w.])(?<!->)" + re.escape(lc.name) + r"\s*(?:\[|->))", use):
             continue                        # the use passes the pointer on (a call argument, a copy): no load to hoist
         if block_of(fn, i0) != block_of(fn, i1) or i1 - i0 < 2:
             continue

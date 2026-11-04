@@ -445,6 +445,22 @@ def test_d11_not_flagged():
     assert rules(fn(head + store + "    a->f50 = *extra;\n    extra = &D_8011AD44[1];", hdr)) == []    # assigned again after the use: the single-write guard
 
 
+def test_d11_comparison_and_shift_before_the_pointer():
+    store = "    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;\n"
+    head = "    u32 *extra;\n    extra = &D_8011AD44[D_800C1B61[0]];\n"
+    hdr = "void f(u32 off)"
+    assert rules(fn(head + store + "    a->f50 = off>extra[0];", hdr)) == ["D11"]                    # `>` is a comparison, not `->`
+    assert rules(fn(head + store + "    a->f50 = off>>extra[0];", hdr)) == ["D11"]                   # `>>` is a shift, not `->`
+
+
+def test_d11_member_named_like_the_pointer():
+    store = "    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;\n"
+    head = "    u32 *extra;\n    extra = &D_8011AD44[D_800C1B61[0]];\n"
+    hdr = "void f(u32 off)"
+    assert rules(fn(head + store + "    a->f50 = *extra + b->extra;", hdr)) == ["D11"]               # the member is not a second read
+    assert rules(fn(head + store + "    func_80100000(extra, b->extra[0]);", hdr)) == []             # the member's `[` is not the pointer's
+
+
 def test_d11_ignores_functional_bodies():
     src = "#ifdef NON_MATCHING\n" + fn(F354, "void Stg_entry_setup(u32 off)") + "#else\nINCLUDE_ASM(\"asm/x\", Stg_entry_setup);\n#endif\n"
     assert rules(src) == []
