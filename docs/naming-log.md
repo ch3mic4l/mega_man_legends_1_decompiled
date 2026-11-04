@@ -661,3 +661,9 @@ No new naming pass, symbol rename, names-table row, or fixture retirement.
 
 No FUNCTIONAL function reached MATCHING in this retry pass. No symbol, parameter,
 local, field or comment changes were retained, and no names-table rows were added.
+
+
+## m7-solsw45 r1
+
+No pool function became MATCHING. Source comments, locals, symbols, name-table rows and fixtures remain unchanged.
+The five fresh misses and twelve measured/history-screened entries are recorded in `docs/hard-m7-solsw45.md`.

@@ -36,3 +36,33 @@ ASM measurements of the original INCLUDE_ASM are not C matches.
   gives 11 / 80 / 224 B by name. The original index/object saved-register swap persists. No cancelling
   operations were added. Prior history: `hard-m7-families15.md`, `hard-m7-stagefam6.md`, prior Sol swarm 3.
   Source restored exactly; no fixture changed.
+
+- st1e `func_80102FD8`, final typed-row follow-up (about 2 more minutes): a genuine four-field row record and a table
+  pointer used for all three glyph fields and the previous row height gives 47 / 1613 / 480:512 B by name. It eliminates
+  too much index work. This also was restored; no source improvement or type change was retained.
+- st06 `func_8011FC94` (about 3 focused minutes): a real +0xCC route sub-record plus a shared Boolean arrival condition
+  gives 29 / 1863 / 412:424 B by name. A full-width heading in that same fresh form gives 36 / 1562 / 396 B by name.
+  The source still differs in facing/heading reloads, prologue scheduling and merged branch tails. Earlier typed route,
+  s16, reload and shared-exit work is in `hard-m7-stagefam5.md` and `hard-m7-stageasm6.md`. Original body restored.
+
+## Measured and history-screened without a fresh form
+
+These twelve entries are untried in the fresh-form count; their entry measurements are not new attempts.
+No fixture or declaration was altered. Entries with a historic device remain FUNCTIONAL.
+
+| Function (unit) | Entry lines / score / bytes if unequal | Reason and consulted history |
+| --- | --- | --- |
+| `func_8011DEA8` (st06) | MATCH, 244 B | Position self-stores are D2; `hard-m7-stagefam4.md`, prior Sol swarm 22. |
+| `func_801028DC` (st0c) | 3 / 15 | Explicitly excluded 388 B family despite appearing in the pool. The 11-03 solsw34 ruling refuses splitting its one halfword read into manufactured field uses. `hard-m7-stagefam3.md`, prior Sol swarm 11/19. |
+| `func_80062CF0` (main) | 5 / 265 | Row-word carry across an unrelated clear remains refused by the 11-02 ruling; no opaque call intervenes. `hard-m7-lastasm1.md`, prior Sol swarm 5/19. |
+| `func_8011EEBC` (st06) | 6 / 320 / 756:760 B | Signed random shift/register choice remains; parking 0xF has no target-held-register evidence. `hard-m7-stagesingle1.md`, `hard-m7-retry7b.md`, prior Sol swarm 22. |
+| `func_80101E90` (st0c) | 7 / 285 / 640:644 B | Shadow-copy/y-update scheduling gap. Typed, arithmetic and complete-copy probes already logged in prior Sol swarm 11/19/22 and `hard-m7-stagerule1.md`. |
+| `func_800D8988` (shl_0d) | 19 / 684 / 212:228 B | Explicit 11-02 refusal: two reads of the same level byte are one distinct field; no second use may be manufactured. `hard-m7-leftover1.md`. |
+| `func_8011CEB4` (st06) | 21 / 780 / 304:308 B | Callee copies eight bytes. Six-byte probes are invalid, complete-copy/pad-value probes already logged. `hard-m7-stagefam2.md`, `hard-m7-stageasm6.md`, prior Sol swarm 22. |
+| `func_800D8D08` (shl_0d) | 45 / 443 / 768:776 B | Register rotation and hazard nops; goto/while, offset type, reversed clears and real segment-view forms already tried in prior Sol swarm 14. |
+| `func_80103438` (st06) | 47 / 950 / 708:728 B | Closer mixed player views are a device; `hard-m7-stagesingle1.md`, `hard-m7-retry2a.md`, prior Sol swarm 17. |
+| `func_80047EC8` (main) | 79 / 3785 / 924:928 B | Complete radial-record, loop widths and arithmetic reassociations already logged; trig/primitive allocation remains. `hard-m7-mainretry5.md`, `hard-m7-maintwentieth1.md`, prior Sol swarm 19. |
+| `func_800477A0` (main) | 88 / 3270, 1064 B | Complete motion/matrix and per-case forms already logged; branch/register choices remain. `hard-m7-mainbig5.md`, `hard-m7-stageasm48.md`, prior Sol swarm 19. |
+| `func_80047354` (main) | 153 / 9548 / 768:848 B | Mode-specific stores and duplicated switch arms already tried; tail merging remains. `hard-m7-mainretry5.md`, `hard-m7-maintwentieth1.md`, prior Sol swarm 19. |
+
+Outcome: 0 promoted / 5 fresh misses / 12 untried. All source probes were restored exactly to the base.
