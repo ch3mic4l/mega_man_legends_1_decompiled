@@ -2444,8 +2444,6 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 
 | `st1a 0x8011C260` | kept; `rec`, `hit`, `hit_word`, `damage`, `under_threshold`, `remaining`, `pad_address`, `brightness` | func | Damage reaction and threshold sounds; foe kind and descriptor identity unknown. |
 
-| `st05 0x8011CC64` | kept; `tail`, `value`, `effect`, `position`, `hit_mask`, `radial_product` | func | Radial effect with distance and collision checks; exact effect kind unknown. `value` holds a cosine, then an address after its last cosine use. |
-
 ## Per-task naming notes
 
 The per-task sections (one per task or review round: the names a task gave, kept or proposed, with their evidence) live in
