@@ -679,3 +679,12 @@ The nine-function census and four fresh retries are in `hard-m7-solsw14.md`.
 No function was promoted: 17 pool functions were measured and history-screened; fresh interpolation-rounding,
 shadow-position and typed-band-cursor forms all missed. All FUNCTIONAL bodies, comments, names and fixtures
 remain unchanged. There is no new names-table row or naming commit. Retry evidence is in `docs/hard-m7-solsw23.md`.
+
+
+## m7-solsw25 r1
+
+All 17 owned FUNCTIONAL entries were measured and history-screened. Five fresh
+retries produced no closer form or MATCHING promotion; every production body
+and existing fixture remains unchanged. No naming pass, symbol rename, new
+name proposal or names-table row is due. The retry forms, earlier-attempt
+boundaries and complete family census are in `docs/hard-m7-solsw25.md`.
