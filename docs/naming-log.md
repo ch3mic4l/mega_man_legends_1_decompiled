@@ -859,3 +859,8 @@ is due, so there is no conversion or `[sym]` commit.
 No MATCHING promotions. All sixteen pool functions remain FUNCTIONAL; the two
 fresh misses are recorded in `docs/hard-m7-solsw54.md`. No source changes, symbol
 renames, names-table rows, fixture retirements or [sym] commit were needed.
+`Contact_move_target` keeps its established behaviour name. Shortened the comment and named the object part index, probe mode, target record, current/previous positions and collision result. Original sibling `func_8004BDC8` alone leaves sp+0x10..0xAF unused: its 0xC8 frame saves only at +0xB0..0xC0, forms no stack address, and calls functions with at most three arguments. It covers both complete unused intervals of `Contact_move_target`, +0x18..0x37 and +0x78..0x87. No union of siblings or artificial C frame is used. The original byte identity and the fresh normal-link MATCH (404 B) support promotion; no standalone equivalence fixture exists and no new PC-model claim is made. Reversing local/parameter names and removing comments preserves every C token.
+
+## m7-retry11c r1
+
+No functions were promoted or changed. The shl_04 matching scratch form needs a ruling on whether the different shl_06 shot initializer counts as a sibling for its unused frame slot; it is not retained. No naming-table rows or source naming pass are warranted. The complete census, new rejected component/store orders, family ownership and frame evidence are in `docs/hard-m7-retry11c.md`.

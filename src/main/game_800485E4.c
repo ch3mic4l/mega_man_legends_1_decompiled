@@ -4346,7 +4346,7 @@ typedef struct {
 s32 Contact_move_target(u32 object, u32 target, s32 part_index, s32 probe_mode) {
     u8 *target_rec = PS1_P(u8, target);
     s32 pad0[8]; /* Original sibling: func_8004BDC8 leaves sp+0x10..0xAF unused,
-                   * covering all of this function's sp+0x20..0x37 and sp+0x78..0x87. */
+                   * covering all of this function's sp+0x18..0x37 and sp+0x78..0x87. */
     s32 current_pos[4];
     s32 previous_pos[4];
     s32 object_pos[4];
