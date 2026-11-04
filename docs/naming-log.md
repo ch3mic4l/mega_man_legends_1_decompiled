@@ -588,3 +588,7 @@ Locals name the actor, probe position, zero angles, best distance, target addres
 Pool globals keep their D_ names because their actor identities are not established; no shared field is renamed.
 Reversing the local renames and removing comments proves token identity to the conversion commit.
 The existing independent fixture and its registration remain unchanged; execution belongs to the orchestrator.
+
+## m7-solsw30 r1
+
+`st05:func_801090AC` keeps its address name because the stage object and its completion flag are not identified. The short comment describes the state-0 reset (clears record f350) and the position-based turn step. Its parameter and locals are `record`, `sub` and `turn_step`; shared fields and the player-storage symbol retain their established names. FUNCTIONAL (review r1: the MATCH re-spelled the f350 store through `StgTail348`, D7 unchanged, restored); byte identity at 359cd9866 stays the equivalence proof. The out-of-pool st03 copy is unchanged.
