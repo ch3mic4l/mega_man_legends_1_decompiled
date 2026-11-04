@@ -265,20 +265,21 @@ u8 *func_80036294(s32 arg) {
     return 0;
 }
 
-void func_80036470(u8 *arg0) {
-    arg0[7] = 0;
+/* Clears the state byte +7 of a chase record (the 0x10-byte record of func_800364B0). */
+void func_80036470(u8 *rec) {
+    rec[7] = 0; /* PS1-layout */
 }
 
-/* PS1-layout: byte fields at 6, 7 and 0xF of an unidentified record */
-void func_80036478(u8 *arg0, u8 arg1, u32 arg2) {
-    arg0[6] = arg1;
-    arg0[0xF] = arg2 >> 4;
-    arg0[7] = 0;
+/* PS1-layout: sets up a chase record (func_800364B0): the kind +6, the height step +0xF (height >> 4, in 16ths) and the state +7 = 0. */
+void func_80036478(u8 *rec, u8 kind, u32 height) {
+    rec[6] = kind; /* PS1-layout */
+    rec[0xF] = height >> 4; /* PS1-layout */
+    rec[7] = 0; /* PS1-layout */
 }
 
-/* PS1-layout: func_800364B0 on the same two arguments and the halfword +0x56 of the second (an actor record) */
-s32 func_8003648C(void *arg0, u8 *arg1) {
-    return func_800364B0(arg0, arg1, *(s16 *)(arg1 + 0x56));
+/* PS1-layout: func_800364B0 on the chase record blk and the actor record obj, with obj's halfword +0x56 as check_arg */
+s32 func_8003648C(void *blk, u8 *obj) {
+    return func_800364B0(blk, obj, *(s16 *)(obj + 0x56) /* PS1-layout */);
 }
 
 /* The shape is the asm's: the out-of-range clear first (the state-1 failures jump back to it), the states as a switch with case 0 sharing the
@@ -464,8 +465,9 @@ void Fog_third_setup(void) {
     SetFogNear(start, 0x180);
 }
 
-void func_80036A78(s16 arg0) {
-    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x76)) = arg0;
+/* Stores value in the scratchpad halfword 0x76 (the fog set-ups above store 0xE00, 0x680 or 0x300 there). */
+void func_80036A78(s16 value) {
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x76)) = value;
 }
 
 extern u8 D_8009A370[], D_8009A371[], D_8009A372[]; /* not $gp in the asm: [] */
@@ -490,11 +492,12 @@ typedef struct {
 } CopyRec;
 PS1_LAYOUT(CopyRec, 8);
 
-void func_80036B00(CopyRec *arg0) {
-    arg0->w0 = D_8009A370[0];
-    arg0->w2 = D_8009A371[0];
-    arg0->w4 = D_8009A372[0];
-    arg0->w6 = D_8009A374[0];
+/* Copies the far colour bytes and the fog start that func_80036A88 kept into the four halfwords of out. */
+void func_80036B00(CopyRec *out) {
+    out->w0 = D_8009A370[0];
+    out->w2 = D_8009A371[0];
+    out->w4 = D_8009A372[0];
+    out->w6 = D_8009A374[0];
 }
 
 extern u8 D_800BC818[], D_800BC819[], D_800BC81A[];

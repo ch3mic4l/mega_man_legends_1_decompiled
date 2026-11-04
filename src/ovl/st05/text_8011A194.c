@@ -1964,6 +1964,7 @@ void func_8011C9B0(StgRec *arg0) {
     StgRec *made; /* the pool record func_80031518 hands out (0 when the pool is full) */
     StgRec *e;
     s32 ang;
+    /* Widening `spread`: s16 -> s32: formlint 7 differing lines, size 692 -> 684 B. */
     s16 spread;
     s32 c;
     s32 sn;
@@ -1985,6 +1986,7 @@ void func_8011C9B0(StgRec *arg0) {
         sn = rsin(arg0->f56 + ang);
         ((StgPos *)((u8 *)arg0 + 0xC4))->x = arg0->pos.x + ((u32)(sn * *(s32 *)(flags + 0xE0)) >> 0xC); /* PS1-layout */
         if ((s8)e->f0F == 1) {
+            /* Caching pl->f3AA: formlint 32 differing lines, size 692 -> 684 B. */
             ((StgPos *)((u8 *)arg0 + 0xC4))->y = pl->f3AA + 0x50; /* PS1-layout */
         } else {
             ((StgPos *)((u8 *)arg0 + 0xC4))->y = pl->f3AA; /* PS1-layout */
@@ -2002,7 +2004,7 @@ void func_8011C9B0(StgRec *arg0) {
         e->f1C = (u32)e->f1C << 0x10;
         e->f20 = (u32)e->f20 << 0x10;
         e->f24 = (u32)e->f24 << 0x10;
-        func_80030150((s32 *)((u8 *)e + 0x1C) /* PS1-layout */, (s16 *)&e->pos);
+        func_80030150(((StgMotionArr *)e)->fix.values, ((StgMotionArr *)e)->pos.values);
         pl->fC4.x = ((StgPos *)((u8 *)arg0 + 0xC4))->x; /* PS1-layout */
         pl->fC4.y = ((StgPos *)((u8 *)arg0 + 0xC4))->y; /* PS1-layout */
         pl->fC4.z = ((StgPos *)((u8 *)arg0 + 0xC4))->z; /* PS1-layout */
@@ -2106,7 +2108,7 @@ void func_8011CE1C(StgRec *rec) {
         child->f1C = (u32)child->f1C << 0x10;
         child->f20 = (u32)child->f20 << 0x10;
         child->f24 = (u32)child->f24 << 0x10;
-        func_80030150((s32 *)((u8 *)child + 0x1C) /* PS1-layout */, (s16 *)&child->pos);
+        func_80030150(((StgMotionArr *)child)->fix.values, ((StgMotionArr *)child)->pos.values);
         ((PL_WORK *)D_800B51B0)->fC4.x = target->x;
         ((PL_WORK *)D_800B51B0)->fC4.y = target->y;
         ((PL_WORK *)D_800B51B0)->fC4.z = target->z;
@@ -3980,7 +3982,9 @@ void func_80120560(StgRec *obj) {
  * +0xBC is cleared, and when func_80049C24 returns nonzero f08 moves up; when the mask 4 of f0F is clear it calls
  * func_80037738(result, 0x28). */
 void func_80120724(StgRec *arg0) {
-    u8 flags;
+    u32 flags;
+    /* Widening `t`: u8 -> u32: formlint 19 differing lines, size 616 -> 608 B. */
+    /* Widening `t`: u8 -> s32: formlint 18 differing lines, size 616 -> 612 B. */
     u8 t;
     s32 rem;
     s32 r;
@@ -4003,13 +4007,16 @@ void func_80120724(StgRec *arg0) {
         func_8002CA10(&arg0->pos, 0x30, 0x200, 0);
     }
     if ((arg0->f0B != 0) && (arg0->pos.y < 0)) {
+        /* Caching arg0->f44: formlint 17 differing lines. */
         arg0->f44 = arg0->f44 + arg0->f4C;
+        /* Caching arg0->f46: formlint 16 differing lines. */
         arg0->f46 = arg0->f46 + arg0->f4E;
+        /* Caching arg0->f48: formlint 21 differing lines. */
         arg0->f48 = arg0->f48 + arg0->f50;
         arg0->f1C = arg0->f1C + (s32)((u32)(s32)arg0->f44 << 8);
         arg0->f20 = arg0->f20 + ((u32)(s32)arg0->f46 << 8);
         arg0->f24 = arg0->f24 + ((u32)(s32)arg0->f48 << 8);
-        func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)&arg0->pos);
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
         *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
         *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y; /* PS1-layout */
         *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
@@ -4358,7 +4365,7 @@ void func_80121314(StgRec *arg0) {
         arg0->f1C += sinv;
         arg0->f24 += sign * cosv;
     }
-    func_80030150((s32 *)&((StgMove *)arg0)->fix /* PS1-layout */, (s16 *)&arg0->pos);
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
     arg0->f56 = (sub->dir << 10) + sign * (u16)sub->f12;
 }
 #else
@@ -4628,11 +4635,11 @@ void func_80121B70(StgRec *arg0) {
     arg0->f88 = 0x3D48000E;
     arg0->f4E = 0x200;
     arg0->f8C = 0x2C808080;
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout */
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout */
     *(s32 *)((u8 *)arg0 + 0x34) = arg0->f1C - ((u32)arg0->f44 << 10); /* PS1-layout */
     *(s32 *)((u8 *)arg0 + 0x38) = arg0->f20; /* PS1-layout */
     *(s32 *)((u8 *)arg0 + 0x3C) = arg0->f24 - ((u32)arg0->f48 << 10); /* PS1-layout */
-    func_80030150((s32 *)((u8 *)arg0 + 0x34) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x2C)); /* PS1-layout */
+    func_80030150(((StgMoveArr *)arg0)->fix2.values, ((StgMoveArr *)arg0)->pos2.values); /* PS1-layout */
     arg0->f78 = 0;
     if (arg0->f03 & 0x80) {
         /* kept as written: reread `arg0->f0F` x4 cached in a local changes 34 lines (504 -> 516 B) */
@@ -4730,8 +4737,8 @@ body:
         *((u8 *)arg0 + 0x97) = D_80132142[(s8)arg0->f0F * 2]; /* PS1-layout */
     }
     func_80122764(arg0);
-    func_80030150((s32 *)&((StgMove *)arg0)->fix2, (s16 *)&((StgMove *)arg0)->pos2);
-    func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
+    func_80030150(((StgMoveArr *)arg0)->fix2.values, ((StgMoveArr *)arg0)->pos2.values);
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
     if ((s16)func_801224C8(arg0) != 0) { /* kept as written: cast `(s16)` removed changes 6 lines (628 -> 624 B) */
         arg0->f08 = 3;
         arg0->f0D = 0;
@@ -4854,8 +4861,8 @@ void func_801220E8(StgRec *arg0) {
     *(StgPos32 *)((u8 *)arg0 + 0x34) = *(StgPos32 *)((u8 *)arg0 + 0x1C); /* PS1-layout */
     *(StgPos *)((u8 *)arg0 + 0x2C) = arg0->pos; /* PS1-layout */
     func_80122764(arg0);
-    func_80030150((s32 *)((u8 *)arg0 + 0x34) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x2C)); /* PS1-layout */
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout */
+    func_80030150(((StgMoveArr *)arg0)->fix2.values, ((StgMoveArr *)arg0)->pos2.values); /* PS1-layout */
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout */
     func_801224C8(arg0);
     *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
     *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y - 0x10; /* PS1-layout */
@@ -4897,7 +4904,7 @@ void func_8012237C(StgRec *arg0) {
     arg0->f8C = 0x2C808080;
     arg0->f7C = 0;
     *(u8 *)((u8 *)arg0 + 0x76) = 0; /* PS1-layout */
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14)); /* PS1-layout */
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout */
     *(u16 *)((u8 *)arg0 + 0x90) = m->pos.x; /* PS1-layout */
     *(s16 *)((u8 *)arg0 + 0x92) = m->pos.y - 0x10; /* PS1-layout */
     *(u16 *)((u8 *)arg0 + 0x94) = m->pos.z; /* PS1-layout */
@@ -5237,23 +5244,24 @@ void Stg_move_hit_step(StgRec *obj) {
         obj->f66 = 0x400;
         obj->f00 |= 2;
     }
-    obj->f44 = (s16)((u16)obj->f44 + (u16)obj->f4C);
-    obj->f46 = (s16)((u16)obj->f46 + (u16)obj->f4E);
-    obj->f48 = (s16)((u16)obj->f48 + (u16)obj->f50);
+    obj->f44 = obj->f44 + obj->f4C;
+    /* Caching obj->f46: formlint 19 differing lines. */
+    obj->f46 = obj->f46 + obj->f4E;
+    obj->f48 = obj->f48 + obj->f50;
     ((StgMove *)obj)->fix.x = ((StgMove *)obj)->fix.x + (s32)((u32)obj->f44 << 8);
     ((StgMove *)obj)->fix.y = ((StgMove *)obj)->fix.y + (s32)((u32)obj->f46 << 8);
     ((StgMove *)obj)->fix.z = ((StgMove *)obj)->fix.z + (s32)((u32)obj->f48 << 8);
-    func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)&((StgMove *)obj)->pos);
+    func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
     if (func_8004B414((u8 *)obj) & 0x1000) {
         if (obj->f66 == 0) {
             obj->fBC = obj->fBC | 1;
         }
         obj->f4C = 0;
         obj->f50 = 0;
-        obj->f44 = (s16)(obj->f44 >> 1);
-        obj->f48 = (s16)(obj->f48 >> 1);
-        obj->f56 = (obj->f56 + (u16)obj->f66) & 0xFFF;
-        obj->f66 = (u16)obj->f66 - 0x20;
+        obj->f44 = obj->f44 >> 1;
+        obj->f48 = obj->f48 >> 1;
+        obj->f56 = (obj->f56 + obj->f66) & 0xFFF;
+        obj->f66 = obj->f66 - 0x20;
         obj->fBC = obj->fBC | 2;
     }
 }
@@ -6054,7 +6062,7 @@ void func_801245DC(StgRec *r) {
             sub->f12 = h;
         }
         r->f20 = ((u32)(sub->f12 + sub->f14) << 16) + (u32)(rsin(sub->f10) * 0x190);
-        func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&((StgMove *)r)->pos);
+        func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
     }
 }
 
@@ -6108,7 +6116,7 @@ void func_8012478C(StgRec *r) {
             }
             r->f20 = ((u32)(sub->f12 + sub->f14) << 16);
             r->f20 += (u32)(rsin(sub->f10) * 0x190);
-            func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&((StgMove *)r)->pos);
+            func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
         }
     } else {
         func_8004AE88((u16 *)&r->f66, hit);
@@ -6347,14 +6355,15 @@ void func_801251FC(StgRec *arg0) {
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    ((StgMove *)arg0)->rot.x = (s16)((u16)((StgMove *)arg0)->rot.x + 0x200);
-    ((StgMove *)arg0)->rot.y = (s16)((u16)((StgMove *)arg0)->rot.y + 0x100);
+    ((StgMove *)arg0)->rot.x = ((StgMove *)arg0)->rot.x + 0x200;
+    ((StgMove *)arg0)->rot.y = ((StgMove *)arg0)->rot.y + 0x100;
     func_80124E28((u8 *)arg0, 0x200);
-    arg0->f46 = (s16)((u16)arg0->f46 + (u16)arg0->f4E);
+    /* Caching arg0->f46: formlint 12 differing lines, size 344 -> 340 B. */
+    arg0->f46 = arg0->f46 + arg0->f4E;
     ((StgMove *)arg0)->fix.x = ((StgMove *)arg0)->fix.x + (s32)((u32)arg0->f44 << 12);
     ((StgMove *)arg0)->fix.z = ((StgMove *)arg0)->fix.z + (s32)((u32)arg0->f48 << 12);
     ((StgMove *)arg0)->fix.y = ((StgMove *)arg0)->fix.y + (s32)((u32)arg0->f46 << 12);
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)&((StgMove *)arg0)->pos);
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
     *(StgPos *)((u8 *)arg0 + 0xAC) /* PS1-layout */ = ((StgMove *)arg0)->pos;
     if (func_8004B414((u8 *)arg0) != 0) {
         arg0->f44 = 0;
@@ -6363,7 +6372,7 @@ void func_801251FC(StgRec *arg0) {
         arg0->f4C = 0;
         arg0->f4E = 0;
         arg0->f50 = 0;
-        arg0->f08 = (u8)(arg0->f08 + 1);
+        arg0->f08 = arg0->f08 + 1;
     }
 }
 
@@ -7107,111 +7116,107 @@ void Stg_near_obj_register(StgRec *obj);
 extern s8 D_800B56B7[], D_800B56B8[];
 extern u8 D_801323F4[];
 
-/* Entry 0 of the table D_80132400 (func_80126940 runs D_80132400[f08]; entry 1 is func_80126D98): the set-up of a shot of the stage objects (the kind 0x40/0x41 records
- * that the sub-states of the +0x328 objects spawn, text_80111F80.c). It points the record at its table D_801323F4 (+0x78), clears +0xC4 and +0xC8 and sets flags 6 in the
- * byte +0 and 0x20 in the byte +6. The aim is a pitch (the halfword +0x66 when bit 6 of the byte +3 is set, else the player's heading from func_80039B80, after
- * Nearobj_mask_clear of the signed byte +0xD) and a yaw (+0x64 & 0xFFF), each spread by a random amount: +-4 steps of 2 for the shots with bit 6, else by the level D_800B56B8
- * (0: +-2 steps, 1: +-4, other: +-8). RotMatrixYXZ builds the matrix at +0x8C from the two, ScaleMatrix scales it by 1.0, ApplyMatrix turns the unit vector (0, 0, -0x1000)
- * and the result times 15/2 (25/4 for the shots with bit 6, or while D_800B56B7 is below 3) is the velocity (+0x44, +0x46, +0x48; func_80126D98 adds them shifted left by 8 to the fixed-point words). The shots with bit 6 also start 0x1C0 velocities ahead. Then the position halfwords come from the high halves of the fixed-point words (+0x1E, +0x22, +0x26)
- * into +0x14 and +0xAC, the four fixed-point words 0x1C..0x28 are copied to 0x34..0x40 and the position to +0x2C, the colour word +0xB4 is set, func_8002F9C4 looks the table up
- * (byte +2 = 0x82 while it does), byte +2 becomes 0x2E, the byte +0xB takes func_80037634(player, 2), the state byte +8 counts up and the record is registered
- * (Stg_shot_fx_spawn with 0, Stg_near_obj_register) and the effect 0x120 starts at the position. */
-void Stg_shot_init(StgRec *r) {
-    SVECTOR rot;
-    VECTOR vec;
-    MATRIX *mtx;
-    u32 x;
-    u32 y;
-    u32 z;
+/* Initializes a shot from its heading or the player aim, with random spread.
+ * Builds its matrix and velocity, saves its starting position, advances the shot
+ * state, spawns its effect, registers it nearby, and plays sound 0x120. */
+void Stg_shot_init(StgRec *shot) {
+    SVECTOR rotation;
+    VECTOR vector;
+    MATRIX *matrix;
+    u32 position_x;
+    u32 position_y;
+    u32 position_z;
 
-    r->fC4 = 0;
-    *(s32 *)((u8 *)r + 0xC8) = 0; /* PS1-layout */
-    r->f78 = PS1_A(D_801323F4);
-    r->f00 |= 6;
-    r->f06 |= 0x20;
-    if (r->f03 & 0x40) {
-        rot.vx = r->f66;
+    shot->fC4 = 0;
+    *(s32 *)((u8 *)shot + 0xC8) = 0; /* PS1-layout */
+    shot->f78 = PS1_A(D_801323F4);
+    shot->f00 |= 6;
+    shot->f06 |= 0x20;
+    if (shot->f03 & 0x40) {
+        rotation.vx = shot->f66;
     } else {
-        Nearobj_mask_clear(r->f0D);
-        rot.vx = func_80039B80();
+        Nearobj_mask_clear(shot->f0D);
+        rotation.vx = func_80039B80();
     }
-    rot.vy = r->f64 & 0xFFF;
-    rot.vz = 0;
+    rotation.vy = shot->f64 & 0xFFF;
+    rotation.vz = 0;
     /* matching form: the f03 bit 6 test is made twice and every arm of the switch adds the spread to both angles itself, `case 2` sharing `default` (the range check of the
      * jump needs the case). Tried and not matching: one mask and base chosen first and a single pair of additions (900 B against 1,032); one switch on `(f03 & 0x40) ? 1 : level`
      * (984 B); the permuter (37,000 iterations, best score 1,845) found nothing nearer. */
-    if (r->f03 & 0x40) {
-        rot.vx += ((rand() & 7) - 4) * 2;
-        rot.vy += ((rand() & 7) - 4) * 2;
+    if (shot->f03 & 0x40) {
+        rotation.vx += ((rand() & 7) - 4) * 2;
+        rotation.vy += ((rand() & 7) - 4) * 2;
     } else {
         switch (D_800B56B8[0]) {
         case 0:
-            rot.vx += ((rand() & 3) - 2) * 2;
-            rot.vy += ((rand() & 3) - 2) * 2;
+            rotation.vx += ((rand() & 3) - 2) * 2;
+            rotation.vy += ((rand() & 3) - 2) * 2;
             break;
         case 1:
-            rot.vx += ((rand() & 7) - 4) * 2;
-            rot.vy += ((rand() & 7) - 4) * 2;
+            rotation.vx += ((rand() & 7) - 4) * 2;
+            rotation.vy += ((rand() & 7) - 4) * 2;
             break;
         case 2:
         default:
-            rot.vx += ((rand() & 0xF) - 8) * 2;
-            rot.vy += ((rand() & 0xF) - 8) * 2;
+            rotation.vx += ((rand() & 0xF) - 8) * 2;
+            rotation.vy += ((rand() & 0xF) - 8) * 2;
             break;
         }
     }
-    mtx = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
-    RotMatrixYXZ(&rot, mtx);
-    /* matching form: the scale vector is stored y, z, x; the natural x, y, z order gives 3 differing lines (score 16) */
-    vec.vy = 0x1000;
-    vec.vz = 0x1000;
-    vec.vx = 0x1000;
-    ScaleMatrix(mtx, &vec);
-    rot.vx = 0;
-    rot.vy = 0;
-    rot.vz = -0x1000;
-    ApplyMatrix(mtx, &rot, &vec);
-    if (!(r->f03 & 0x40) && D_800B56B7[0] >= 3) {
-        /* `vec.vx` is read 2 times: cached in a local it gives 14 differing lines (1032 -> 1012 B) (formlint) */
-        r->f44 = (u32)(vec.vx * 0xF) >> 1;
-        /* `vec.vy` is read 2 times: cached in a local it gives 24 differing lines (1032 -> 1004 B) (formlint) */
-        r->f46 = (u32)(vec.vy * 0xF) >> 1;
-        /* `vec.vz` is read 2 times: cached in a local it gives 24 differing lines (1032 -> 1008 B) (formlint) */
-        r->f48 = (u32)(vec.vz * 0xF) >> 1;
+    matrix = (MATRIX *)((u8 *)shot + 0x8C); /* PS1-layout */
+    RotMatrixYXZ(&rotation, matrix);
+    /* Independent vector fields may be initialized in any order (11-01 ruling). */
+    vector.vy = 0x1000;
+    vector.vz = 0x1000;
+    vector.vx = 0x1000;
+    ScaleMatrix(matrix, &vector);
+    rotation.vx = 0;
+    rotation.vy = 0;
+    rotation.vz = -0x1000;
+    ApplyMatrix(matrix, &rotation, &vector);
+    /* Unsigned products retain the PS1 word result before the logical shift. */
+    if (!(shot->f03 & 0x40) && D_800B56B7[0] >= 3) {
+        /* `vector.vx` is read 2 times: cached in a local it gives 14 differing lines (1032 -> 1012 B) (formlint) */
+        shot->f44 = ((u32)vector.vx * 0xF) >> 1;
+        /* `vector.vy` is read 2 times: cached in a local it gives 24 differing lines (1032 -> 1004 B) (formlint) */
+        shot->f46 = ((u32)vector.vy * 0xF) >> 1;
+        /* `vector.vz` is read 2 times: cached in a local it gives 24 differing lines (1032 -> 1008 B) (formlint) */
+        shot->f48 = ((u32)vector.vz * 0xF) >> 1;
     } else {
-        r->f44 = (u32)(vec.vx * 0x19) >> 2;
-        r->f46 = (u32)(vec.vy * 0x19) >> 2;
-        r->f48 = (u32)(vec.vz * 0x19) >> 2;
+        shot->f44 = ((u32)vector.vx * 0x19) >> 2;
+        shot->f46 = ((u32)vector.vy * 0x19) >> 2;
+        shot->f48 = ((u32)vector.vz * 0x19) >> 2;
     }
-    r->f4C = 0;
-    r->f4E = 0;
-    r->f50 = 0;
-    r->f7C = 0;
-    if (r->f03 & 0x40) {
-        r->f1C += r->f44 * 0x1C0;
-        r->f20 += r->f46 * 0x1C0;
-        r->f24 += r->f48 * 0x1C0;
+    shot->f4C = 0;
+    shot->f4E = 0;
+    shot->f50 = 0;
+    shot->f7C = 0;
+    /* Fixed-point position advances wrap at one PS1 word. */
+    if (shot->f03 & 0x40) {
+        shot->f1C = (u32)shot->f1C + shot->f44 * 0x1C0;
+        shot->f20 = (u32)shot->f20 + shot->f46 * 0x1C0;
+        shot->f24 = (u32)shot->f24 + shot->f48 * 0x1C0;
     }
-    x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
-    y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
-    z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
-    r->pos.x = x;
-    *(u16 *)((u8 *)r + 0xAC) = x; /* PS1-layout: fAC/fAD as one halfword */
-    r->pos.y = y;
-    r->fAE = y;
-    r->pos.z = z;
-    r->fB0 = z;
-    *(St05P16 *)((u8 *)r + 0x34) = *(St05P16 *)((u8 *)r + 0x1C); /* PS1-layout: the four words 0x1C..0x28 saved at 0x34..0x40 */
-    *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout: the copy of the position at +0x2C */
-    r->fB4 = 0x02808080;
-    r->f02 = 0x82;
-    func_8002F9C4((u8 *)r, NULL);
-    r->f02 = 0x2E;
-    r->f0B = func_80037634(D_800B51B0, 2);
-    r->f08++;
-    Stg_shot_fx_spawn(r, 0);
-    Stg_near_obj_register(r);
-    func_8001A050(0x120, &r->pos);
+    position_x = *(u16 *)((u8 *)shot + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
+    position_y = *(u16 *)((u8 *)shot + 0x22); /* PS1-layout */
+    position_z = *(u16 *)((u8 *)shot + 0x26); /* PS1-layout */
+    shot->pos.x = position_x;
+    *(u16 *)((u8 *)shot + 0xAC) = position_x; /* PS1-layout: fAC/fAD as one halfword */
+    shot->pos.y = position_y;
+    shot->fAE = position_y;
+    shot->pos.z = position_z;
+    shot->fB0 = position_z;
+    *(St05P16 *)((u8 *)shot + 0x34) = *(St05P16 *)((u8 *)shot + 0x1C); /* PS1-layout: the four words 0x1C..0x28 saved at 0x34..0x40 */
+    *(StgPos *)((u8 *)shot + 0x2C) = shot->pos; /* PS1-layout: the copy of the position at +0x2C */
+    shot->fB4 = 0x02808080;
+    shot->f02 = 0x82;
+    func_8002F9C4((u8 *)shot, NULL);
+    shot->f02 = 0x2E;
+    shot->f0B = func_80037634(D_800B51B0, 2);
+    shot->f08++;
+    Stg_shot_fx_spawn(shot, 0);
+    Stg_near_obj_register(shot);
+    func_8001A050(0x120, &shot->pos);
 }
 
 /* Step of the shot: if func_80037694(rec, 0) is not 0 or f7C is not 0, frees the record (func_800318D8 when the mask 0x40 of f03 is set, else func_80031930)
@@ -8879,12 +8884,17 @@ extern StgCountEnt D_801376EC[];
 extern u32 D_80137FC8[];
 /* The 32-slot record pool (0x10C bytes a slot) starting at D_8009CF88. */
 extern u8 D_8009CF88[];
-/* The device `gw = &Game_work` (formed in the prologue and held in a register to the byte at +0x51) is needed for the bytes: with the address at its use the function is 532 B against 536 B (the payload is 4 B short), so this stays FUNCTIONAL (the devicelint ruling, keeping the device C). */
-#ifdef NON_MATCHING
-void func_80129ACC(StgRec *rec) {
-    s16 i; /* asm: `sll v0,s1,16; sra v0,v0,16` sign-extends the counter (s1) before each use as an index; widening it to s32 changes 51 lines and shrinks the function from 536 to 508 bytes */
-    StgRec *p;
-    u8 *gw = PS1_P(u8, PS1_A(&D_800C1B10)); /* PS1-layout: the original holds the Game_work address in a register from the start, for the byte at +0x51 */
+/* Creates record-pool slots for the stage and entry-point selection.
+ * D_801376EC supplies each group count; D_80137FC8 holds the slots.
+ * A nonzero entry point or unsupported stage releases this record.
+ * The spawned objects have no established game name. */
+void Stg_stage_slots_create(StgRec *rec) {
+    s16 index; /* halfword loop index: widening it to s32 changes 51 lines and shrinks the function from 536 to 508 bytes; asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
+    StgRec *slot;
+    /* Named global address: the asm holds Game_work from entry until this read,
+     * with no intervening call (11-02 ruling). Making the pointer const gives
+     * 532/536 B and 25 differing lines in st06; the pointed-to bytes are read-only. */
+    const s8 *game_work = PS1_P(s8, PS1_A(&D_800C1B10)); /* PS1-layout */
 
     switch (*(s8 *)&Game_stage) {
     case 5:
@@ -8923,29 +8933,27 @@ void func_80129ACC(StgRec *rec) {
         rec->f03 = 0xFF;
         break;
     }
-    if (*(s8 *)(gw + 0x51) != 0) { /* PS1-layout: Game_work +0x51 */
+    if (game_work[0x51] /* PS1-layout: Game_work entry point */ != 0) {
         rec->f03 = 0xFF;
     }
     if (rec->f03 == 0xFF) {
         func_80031A4C((u8 *)rec);
         return;
     }
-    for (i = 0; i < D_801376EC[rec->f03].count; i++) {
-        p = (StgRec *)func_80031518();
-        if (p != NULL) {
-            p->f00 = 5;
-            p->f02 = 4;
-            p->f0C = rec->f03;
-            p->f0D = i;
-            *((u8 *)rec + 0x14 + i) = (u32)((u8 *)p - D_8009CF88) / 0x10C; /* PS1-layout */
-            D_80137FC8[i] = PS1_A(p);
+    for (index = 0; index < D_801376EC[rec->f03].count; index++) {
+        slot = (StgRec *)func_80031518();
+        if (slot == NULL) {
+            continue;
         }
+        slot->f00 = 5;
+        slot->f02 = 4;
+        slot->f0C = rec->f03;
+        slot->f0D = index;
+        *((u8 *)rec + 0x14 + index) = ((u32)PS1_A(slot) - (u32)PS1_A(D_8009CF88)) / 0x10C; /* PS1-layout */
+        D_80137FC8[index] = PS1_A(slot);
     }
-    rec->f08 = rec->f08 + 1;
+    rec->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80129ACC);
-#endif
 
 void func_80129DD4(u8 *);
 void func_80129E84(StgRec *);

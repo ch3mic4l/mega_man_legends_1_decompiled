@@ -695,30 +695,25 @@ void Save_image_build(void) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80065384.c (pc_functest; the model is in savesum.h, written from the asm).
- * Near-match: 22 differing lines, same size (score 210; it was 447 lines, 408 vs 1828 bytes, score 39856, as one routine over a table of the six
- * blocks). The asm writes the six blocks out, as here; what is left is the last seed's `hi <<= 16; hi |= lo`, which the original schedules later (among
- * the first block's set-up) than this does, and the six jumps that move with it. Hand forms of the seed (the halves combined in one expression, the
- * global or `ring` as the base, the seeds after the first block) do not move it; the farm permuter (20 min, 8 cores, 23202 iterations) only tied. */
-/* The checksums of the save image in Cd_sector_ring (PS1-layout, word indices of the image): six blocks of words [first, end) with a seed word at end and
- * three result words after it, the four combined words at 0x7BC..0x7BF. A block's sums: the words rotated by 16 added; by the parity of the word index the
- * word xor (seed + index) added to the odd or the even sum. The result words: (seed ^ m0) + the rotated sum (m0 0 or ~0), (seed ^ m1) + the odd sum,
- * (seed ^ m2) + the even sum. */
-/* Seals the save image: a random word (two rand calls, the first the high half) at each seed word, the results of the six blocks after them and the combined
- * words. */
+ * Near-match: 22 differing lines, same size (score 210). The original schedules the last seed's `seed_hi <<= 16; seed_hi |= seed_lo` later, among the
+ * first block's set-up. A live-init + sum cursor form (i = 0 hoisted before the shift) matched but was refused as a placement device (solsw53 review). */
+/* Seals the save image in Cd_sector_ring (PS1-layout word indices): six blocks [first, end), each with a random seed word at end and three result words
+ * after it: (seed ^ m0) + the rotate-16 sum, (seed ^ m1) + the odd-index sum and (seed ^ m2) + the even-index sum of word ^ (seed + index); then the four
+ * combined words at 0x7BC..0x7BF. Proposed name: Save_image_seal. */
 void func_80065384(void) {
     u32 sum[3];
     u32 *ring = (u32 *)Cd_sector_ring;
     u32 i;
-    u32 w;
-    u32 hi;
-    u32 lo;
+    u32 word;
+    u32 seed_hi;
+    u32 seed_lo;
 
-#define SAVE_SEED(n)  \
-    hi = rand();      \
-    lo = rand();      \
-    hi <<= 16;        \
-    hi |= lo;         \
-    ((u32 *)Cd_sector_ring)[n] = hi
+#define SAVE_SEED(n)        \
+    seed_hi = rand();       \
+    seed_lo = rand();       \
+    seed_hi <<= 16;         \
+    seed_hi |= seed_lo;     \
+    ((u32 *)Cd_sector_ring)[n] = seed_hi
     SAVE_SEED(0x5C);
     SAVE_SEED(0x6C);
     SAVE_SEED(0x7C);
@@ -726,21 +721,21 @@ void func_80065384(void) {
     SAVE_SEED(0x74C);
     SAVE_SEED(0x7B8);
 #undef SAVE_SEED
-#define SAVE_SEAL(first, end, m0, m1, m2)      \
-    for (i = 0; i < 3; i++) {                  \
-        sum[i] = 0;                            \
-    }                                          \
-    for (i = first; i < end; i++) {            \
-        w = ring[i];                           \
-        sum[0] += (w << 16) | (w >> 16);       \
-        if (i & 1) {                           \
-            sum[1] += w ^ (ring[end] + i);     \
-        } else {                               \
-            sum[2] += w ^ (ring[end] + i);     \
-        }                                      \
-    }                                          \
-    ring[end + 1] = (ring[end] ^ m0) + sum[0]; \
-    ring[end + 2] = (ring[end] ^ m1) + sum[1]; \
+#define SAVE_SEAL(first, end, m0, m1, m2)        \
+    for (i = 0; i < 3; i++) {                    \
+        sum[i] = 0;                              \
+    }                                            \
+    for (i = first; i < end; i++) {              \
+        word = ring[i];                          \
+        sum[0] += (word << 16) | (word >> 16);   \
+        if (i & 1) {                             \
+            sum[1] += word ^ (ring[end] + i);    \
+        } else {                                 \
+            sum[2] += word ^ (ring[end] + i);    \
+        }                                        \
+    }                                            \
+    ring[end + 1] = (ring[end] ^ m0) + sum[0];   \
+    ring[end + 2] = (ring[end] ^ m1) + sum[1];   \
     ring[end + 3] = (ring[end] ^ m2) + sum[2]
     SAVE_SEAL(0x00, 0x5C, 0x00000000, 0xE1E1E1E1, 0x57575757);
     SAVE_SEAL(0x60, 0x6C, 0xFFFFFFFF, 0x33333333, 0xCCCCCCCC);
@@ -780,6 +775,9 @@ extern u8 D_800C1B62[], D_800C1B63[], D_800C1B65[], D_800C1B66[], D_800C1B68[], 
 extern u8 D_800C1B88[];
 extern s8 D_800C356D[];
 
+/* Restores the saved globals (D_800B5ED8.. and D_800B7AB0..) into Game_work and its neighbours,
+ * zeroing the two counters at +0x66/+0x67 when they are out of range, and resets the related
+ * state (D_800C3560 copy, D_800C3570 = 2, D_800C356D = 0). */
 void func_80065AA8(void) {
     D_800C1B20[0] = D_800B5ED8[0];
     D_800C1B24[0] = D_800B5EDC[0];
@@ -1054,10 +1052,10 @@ s32 func_80066714(ScreenWork *w) {
 }
 
 /* PS1-layout: fields at 0 (s16) and 4 (s32, then its low byte) of an unidentified record */
-s32 func_80066750(u8 *arg0) {
-    *(s16 *)arg0 = 0;
-    *(s32 *)(arg0 + 4) = 0;
-    arg0[4] = 0;
+s32 func_80066750(u8 *rec) {
+    *(s16 *)rec = 0;
+    *(s32 *)(rec + 4) = 0; /* PS1-layout */
+    rec[4] = 0; /* PS1-layout */
     return 1;
 }
 
@@ -1597,55 +1595,64 @@ void func_80067884(void) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_800679B8.c (pc_functest: the digits and glyphs for edge, boundary, every-second and random counters up to 0xFFFFFFFF). */
-extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
 extern u8 D_8008D028[];  /* glyph per digit */
+
+extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
 extern u8 D_80098800[], D_80098801[], D_80098802[], D_80098803[], D_80098804[], D_80098805[]; /* the six digits */
 extern u8 D_80097FD4[], D_80097FD5[], D_80097FD7[], D_80097FD8[], D_80097FDA[], D_80097FDB[];   /* their glyphs */
 
-/* Splits the frame counter into hours, minutes and seconds (30 frames to the second; hours modulo 100) and stores the six digits and
- * their glyphs (the two glyph slots between the pairs are left alone). */
+/* Turns the 30 Hz frame counter D_800C1B1C (Game_work + 0x0C) into h:mm:ss (hours wrap at 100). Stores the six
+ * digits at D_80098800..05 and their glyphs from D_8008D028 at D_80097FD4..DB (the separator slots are left alone).
+ * `d` is the current digit. Twin of func_80067B7C, which reads D_800C1B24 and writes glyphs only.
+ * Name kept: what the clock text belongs to is not proven. */
 void func_800679B8(void) {
-    u32 sec = D_800C1B1C[0] / 30;
-    u32 min = sec / 60;
-    u32 hr = min / 60;
-
-    D_80098805[0] = sec % 10;
-    D_80097FDB[0] = D_8008D028[sec % 10];
-    D_80098804[0] = (sec % 60) / 10;
-    D_80097FDA[0] = D_8008D028[(sec % 60) / 10];
-    D_80098803[0] = min % 10;
-    D_80097FD8[0] = D_8008D028[min % 10];
-    D_80098802[0] = (min % 60) / 10;
-    D_80097FD7[0] = D_8008D028[(min % 60) / 10];
-    D_80098801[0] = hr % 10;
-    D_80097FD5[0] = D_8008D028[hr % 10];
-    D_80098800[0] = (hr % 100) / 10;
-    D_80097FD4[0] = D_8008D028[(hr % 100) / 10];
+    u32 sec, min, hr, d;
+    sec = D_800C1B1C[0] / 30;
+    min = sec / 60;
+    d = sec % 10;
+    D_80097FDB[0] = D_8008D028[d];
+    D_80098805[0] = d;
+    d = (sec % 60) / 10;
+    D_80097FDA[0] = D_8008D028[d];
+    D_80098804[0] = d;
+    hr = min / 60;
+    d = min % 10;
+    D_80097FD8[0] = D_8008D028[d];
+    D_80098803[0] = d;
+    d = (min % 60) / 10;
+    D_80097FD7[0] = D_8008D028[d];
+    D_80098802[0] = d;
+    d = hr % 10;
+    D_80097FD5[0] = D_8008D028[d];
+    D_80098801[0] = d;
+    d = (hr % 100) / 10;
+    D_80097FD4[0] = D_8008D028[d];
+    D_80098800[0] = d;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_800679B8);
-#endif
 
-/* Save_timer_write_clock (proposed). Reads the saved 30 Hz frame counter and digit glyph table.
- * Writes six glyphs for hours, minutes and seconds into the save display. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: displays the saved 30 Hz counter as six hour/minute/second glyphs.
- * Equivalence test: src/pc/functest/func_80067B7C.c. */
+/* Turns the 30 Hz frame counter D_800C1B24 (Game_work + 0x14) into h:mm:ss and
+ * writes six digit glyphs from D_8008D028 into the clock text at D_80097FF4..FB
+ * (hours wrap at 100). `d` is the current digit. Called from an st15 stage step.
+ * Name kept: what the clock text belongs to is not proven. */
 extern u8 D_80097FF4[], D_80097FF5[], D_80097FF7[], D_80097FF8[], D_80097FFA[], D_80097FFB[];
 void func_80067B7C(void) {
-    u32 frames = (u32)D_800C1B24[0];
-    D_80097FFB[0] = D_8008D028[(frames / 30) % 10];
-    D_80097FFA[0] = D_8008D028[((frames / 30) % 60) / 10];
-    D_80097FF8[0] = D_8008D028[((frames / 30) / 60) % 10];
-    D_80097FF7[0] = D_8008D028[(((frames / 30) / 60) % 60) / 10];
-    D_80097FF5[0] = D_8008D028[(((frames / 30) / 60) / 60) % 10];
-    D_80097FF4[0] = D_8008D028[((((frames / 30) / 60) / 60) % 100) / 10];
+    u32 sec, min, hr, d;
+    sec = (u32)D_800C1B24[0] / 30;
+    min = sec / 60;
+    d = sec % 10;
+    D_80097FFB[0] = D_8008D028[d];
+    d = (sec % 60) / 10;
+    D_80097FFA[0] = D_8008D028[d];
+    hr = min / 60;
+    d = min % 10;
+    D_80097FF8[0] = D_8008D028[d];
+    d = (min % 60) / 10;
+    D_80097FF7[0] = D_8008D028[d];
+    d = hr % 10;
+    D_80097FF5[0] = D_8008D028[d];
+    d = (hr % 100) / 10;
+    D_80097FF4[0] = D_8008D028[d];
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80067B7C);
-#endif
 
 extern u8 D_80098800[], D_80098801[], D_80098802[], D_80098803[], D_80098804[], D_80098805[]; /* the six digits */
 extern u16 D_80098124[], D_80098126[]; /* two names of one halfword table (the second is its entry 1) */
@@ -1696,15 +1703,17 @@ extern u32 D_80098148[]; /* three words */
 extern u8 D_800B7AF0[];  /* the saved copy of the fifteen records */
 void func_800176A4(void *src, void *dst, s32 count); /* copies `count` 16-byte blocks (INCLUDE_ASM, docs/hard.md) */
 
-/* mainretry4: FUNCTIONAL, 75 differing lines, 372 bytes; see docs/hard-m7-mainretry4.md. */
-void func_80067E6C(s32 arg0) {
+/* mainretry4: FUNCTIONAL, 75 differing lines, 372 bytes; see docs/hard-m7-mainretry4.md.
+ * With restore 0, fills the fifteen 16-byte records D_800C1B94 (word, pair, zero) from the tables above; otherwise copies the fifteen records back
+ * from the saved copy D_800B7AF0. */
+void func_80067E6C(s32 restore) {
     typedef struct {u32 b, c;} Pair;
     PS1_LAYOUT(Pair, 8);
     s32 i;
 
     /* PS1-layout: each 16-byte record contains the b/c sub-record at +4. */
 
-    if (arg0 == 0) {
+    if (restore == 0) {
         for (i = 0; i < 9; i++) {
             Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
             D_800C1B94[i].a = D_8008FF64[i];

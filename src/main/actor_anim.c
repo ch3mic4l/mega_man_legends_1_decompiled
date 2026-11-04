@@ -508,6 +508,8 @@ static inline u32 Pose_slot(u8 *r, u32 num_off) {
     return base + idx * 4;
 }
 
+/* The frame list of slot `slot` (the PS1 address of a word holding the list's address): its entry number is the byte the word at r + ent_off
+ * points to, and the frame is the address stored at list + 4 * entry. */
 static inline s32 *Pose_frame(u8 *r, u32 slot, u32 ent_off) {
     u32 frames = *PS1_P(u32, slot);
     u32 f = *PS1_P(u8, *(u32 *)(r + ent_off));
@@ -690,6 +692,7 @@ void func_800333B4(MATRIX *m) {
     *PS1_P(MATRIX, top - 0x20) = *m;
 }
 
+/* Pop: copies the matrix at the top D_80098A80 into m and moves the top up by 0x20. */
 void func_8003340C(MATRIX *m) {
     *m = *PS1_P(MATRIX, D_80098A80);
     D_80098A80 += 0x20;

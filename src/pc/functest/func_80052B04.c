@@ -34,6 +34,7 @@
 #include "ps1ptr.h"
 #include "runtime.h"
 #include "stgmove.h"
+#include "stgpos.h"
 #include "r4.h"
 #include "psyq/libgte.h"
 
@@ -456,10 +457,10 @@ static s32 model(const Case *cs) {
         }
     }
     if (flaw != F_NO_30150_E0) {
-        func_80030150(a1save, (s16 *)(g_scratch + 0xE0));
+        func_80030150(a1save, ((StgPosArr *)(g_scratch + 0xE0))->values);
     }
-    func_80030150(s0v, (s16 *)(g_scratch + (flaw == F_30150_CSWAP ? 0xC0 : 0xC8)));
-    func_80030150(fp, (s16 *)(g_scratch + (flaw == F_30150_CSWAP ? 0xC8 : 0xC0)));
+    func_80030150(s0v, ((StgPosArr *)(g_scratch + (flaw == F_30150_CSWAP ? 0xC0 : 0xC8)))->values);
+    func_80030150(fp, ((StgPosArr *)(g_scratch + (flaw == F_30150_CSWAP ? 0xC8 : 0xC0)))->values);
     memcpy(loc, g_scratch + (flaw == F_ORG_C8 ? 0xC8 : 0xC0), 8);
     sp16w(0x100, 0);
     sp16w(0x102, 0);

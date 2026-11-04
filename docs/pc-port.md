@@ -1602,7 +1602,7 @@ library call, so without the hook the wait reads the same word forever (`make pc
   wait is already satisfied advances no time in the idle hook. `tools/pc/game_run.py` passes `--frames 600` by default (`--frames N`, `--frames 0` for none; an own `--frames`
   after `--` wins), so `make pc-game` ends by itself: `pc-game: exited with status 0 (pc_game: frames 600 reached)`. A `pc_missing_*` stop before that is the same stop as before.
 - **Busy waits.** The scan of the C sources and of every still-asm function of main (a label, up to five instructions of loads and ALU work without a call or a store, a
-  branch back to it) finds this one spin only (the other hits are loops over a finite range or list); LOGO's `while (D_80059C2C != 0)` is not in `pc_game`. The other waits of
+  branch back to it) finds this one spin only (the other hits are loops over a finite range or list); LOGO's `while (Logo_decode_busy != 0)` is not in `pc_game`. The other waits of
   the boot rung are library calls and the kernel yield: `CdSync` and `VSync` move the clock (the CD layer's waits), but `DrawSync` returns synchronously without moving time (the
   software GPU is not asynchronous), and `ChangeTh` switches coroutines without advancing the clock itself; a task that yields returns control to the frame loop, whose idle hook
   then spends the time. `make pc-game` currently stops earlier, at an address-translation abort from `D_800AD15C` (`s32 *D_800AD15C[]` in `src/main/game_80017618.c` holds a

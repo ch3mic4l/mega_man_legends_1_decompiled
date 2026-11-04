@@ -62,6 +62,8 @@ KEEP = "rename:keep"
 # the one place the marker means anything: a markdown table row of a docs/ file that records an old name (docs/naming.md's file table)
 KEEP_ROW = re.compile(r"^\s*\|.*\|\s*<!--\s*rename:keep\s*-->\s*$")
 HISTORY = ("handoffs/", ".team/", "HANDOFF.md", "docs/progress.csv")
+# the naming docs record old names on purpose: never rewritten, never a leftover
+NAMING_DOCS = ("docs/naming.md", "docs/naming-log.md")
 OWN = ("tools/rename.py", "tests/test_rename.py")        # the tool and its tests hold invented names as fixtures: a real rename never touches them
 SKIP_TOP = {".git", "asm", "build", "expected", "extract", "assets", "disks", "bin", ".venv"}     # generated or private, at the top level only
 SKIP_ANY = {"__pycache__", ".pytest_cache", "node_modules"}
@@ -520,7 +522,7 @@ def rename_symbol(tree, kind, old, new, unit, address, allow_asm, report):
     for rel in tree.files():
         if rel == unit.symbols or tree.is_history(rel):
             continue
-        if rel == "docs/naming.md":
+        if rel in NAMING_DOCS:
             continue
         if rel == unit.psyq:
             continue
@@ -566,7 +568,7 @@ def leftovers_symbol(tree, old, unit):
     q = qualified_re(unit.id, old)
     found = []
     for rel in tree.files():
-        if tree.is_history(rel) or rel == "docs/naming.md" or rel == unit.psyq:
+        if tree.is_history(rel) or rel in NAMING_DOCS or rel == unit.psyq:
             continue
         text = tree.read(rel)
         if text is None:

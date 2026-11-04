@@ -103,8 +103,7 @@ void func_80124158(StgRec *rec) {
                 u32 dz = (D_800B51C8[0] >> 9) - ent->z;
 
                 if (dx < ent->w && dz < ent->h) {
-                    if ((s8)((u8 *)w)[8] != -1 && D_8013975D != 0xFF) { /* PS1-layout */
-                        s1 = D_8013975C;
+                    if ((s8)((u8 *)w)[8] != -1 && (s1 = D_8013975C, D_8013975D != 0xFF)) { /* PS1-layout */
                         s0 = s1 + 1;
                         do {
                             ObjHdr *o;
@@ -116,8 +115,8 @@ void func_80124158(StgRec *rec) {
                                     goto notify;
                                 }
                                 ((u8 *)o)[8] = 2; /* PS1-layout: the state byte of the object */
-                                s0 += 2;
                                 PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[o->kind])[o->sub])(o);
+                                s0 += 2;
                                 break;
                             case 0x40:
                                 o = (ObjHdr *)func_80036294(s0[0]);
@@ -125,8 +124,8 @@ void func_80124158(StgRec *rec) {
                                     goto notify;
                                 }
                                 ((u8 *)o)[8] = 2; /* PS1-layout */
-                                s0 += 2;
                                 PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[o->kind])[o->sub])(o);
+                                s0 += 2;
                                 break;
                             case 0x60:
                                 o = (ObjHdr *)func_80036294(s0[0]);
@@ -134,8 +133,8 @@ void func_80124158(StgRec *rec) {
                                     goto notify;
                                 }
                                 ((u8 *)o)[8] = 2; /* PS1-layout */
-                                s0 += 2;
                                 PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[o->kind])(o);
+                                s0 += 2;
                                 break;
                             case 0xE0:
                                 o = (ObjHdr *)func_80036294(s0[0]);
@@ -146,8 +145,8 @@ void func_80124158(StgRec *rec) {
                                     break;
                                 }
                                 ((u8 *)o)[8] = 2; /* PS1-layout */
-                                s0 += 2;
                                 PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[o->kind])(o);
+                                s0 += 2;
                                 break;
                             default:
                                 s0 += 2;
@@ -159,8 +158,7 @@ void func_80124158(StgRec *rec) {
                     w[1] = e;
                     rec->f08 = 2;
                 }
-            } else if (D_8013975D != 0xFF) {
-                s1 = D_8013975C;
+            } else if (s1 = D_8013975C, D_8013975D != 0xFF) {
                 s0 = s1 + 1;
                 do {
                     u32 cur, prev;
@@ -723,10 +721,8 @@ void func_80125438(StgRec *arg0, s16 *arg1) {
 
 u32 *func_8002D464(void);
 
-#ifdef NON_MATCHING
-/* Reads the partner frame to choose a rising, held or falling red shade.
- * Allocates one quad, then writes its position, depth and texture fields.
- * Position loads retain their order when the record aliases the output packet. */
+/* Adds a red quad at the object's position (f38) to the frame's packets (func_8002D464 allocates it). The shade comes from the partner's
+ * counter f10 minus 5 (low byte): rising for 0..15, full (0x80) for 16..32, falling (48 - age) above 32. */
 void func_801254E8(StgRec *obj, StgRec *partner) {
     u32 age = ((u32)partner->f10 - 5) & 255;
     StgPos *position = &obj->f38;
@@ -739,19 +735,15 @@ void func_801254E8(StgRec *obj, StgRec *partner) {
     } else {
         packet[1] = 0x2E000080;
     }
-    /* XY coordinates precede the UV/texture state of the four vertices. */
     packet[2] = ((position->x - 24) & 65535) | ((u32)(position->y + 36) << 16);
     packet[4] = position->z - 16;
-    packet[6] = 8;
-    packet[8] = 8;
-    packet[3] = 0x3D4860A0;
-    packet[5] = 0x002E60BF;
     packet[7] = 0x7FA0;
     packet[9] = 0x7FBF;
+    packet[3] = 0x3D4860A0;
+    packet[5] = 0x002E60BF;
+    packet[6] = 8;
+    packet[8] = 8;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_801254E8);
-#endif
 
 /* fx = func_80031618(); when non-NULL: flag = 1, kind = 0x1C, f3 = 0, f0C = rec f01, f0D = rec
  * f03. */
@@ -768,9 +760,9 @@ void func_801255CC(StgRec *arg0) {
     }
 }
 
-#ifdef NON_MATCHING
 /* Build the staged object matrix and the derived attachment position.
- * Substate zero copies the owner matrix in two load/store groups for overlap.
+ * Substate zero copies the owner matrix; substates one and two are written
+ * as separate identical arms (one `||` arm folds into a range test).
  * The other substates rotate and scale the local matrix through GTE helpers.
  * Preserve helper-visible writes and reload anchor coordinates after the call. */
 void func_80125628(ObjHdr *header) {
@@ -792,15 +784,7 @@ void func_80125628(ObjHdr *header) {
         substate = record->f09;
         if (substate == 0) {
             anchor = (StgRec *)func_80036294(*(u8 *)&record->f0C); /* unsigned load (lbu) of the s8 field */
-            /* PS1-layout: two 16-byte load/store groups, including partial overlap. */
-            {
-                u32 *from = PS1_P(u32, PS1_A(anchor) + 0x1E8);
-                u32 *to = PS1_P(u32, PS1_A(record) + 0x18);
-                u32 a = from[0], b = from[1], c = from[2], d = from[3];
-                to[0] = a; to[1] = b; to[2] = c; to[3] = d;
-                a = from[4]; b = from[5]; c = from[6]; d = from[7];
-                to[4] = a; to[5] = b; to[6] = c; to[7] = d;
-            }
+            *(MATRIX *)((u8 *)record + 0x18) = *(MATRIX *)((u8 *)anchor + 0x1E8); /* PS1-layout */
             rotation.vx = 0;
             rotation.vy = (u32)((StgMove *)record)->ang.y + 0x5DCu;
             rotation.vz = 0;
@@ -808,7 +792,23 @@ void func_80125628(ObjHdr *header) {
             record->f38.x = position.vx + anchor->f180[0].vx;
             record->f38.y = position.vy + anchor->f180[0].vy;
             record->f38.z = position.vz + anchor->f180[0].vz;
-        } else if (substate == 1 || substate == 2) {
+        } else if (substate == 1) {
+            rotation.vx = 0;
+            rotation.vy = 0;
+            rotation.vz = 0x200;
+            RotMatrixYXZ(&rotation, (MATRIX *)((u8 *)record + 0x18) /* PS1-layout */);
+            scale.vx = 0x200;
+            scale.vy = 0x200;
+            scale.vz = 0x200;
+            ScaleMatrix((MATRIX *)((u8 *)record + 0x18) /* PS1-layout */, &scale);
+            rotation.vx = 0;
+            rotation.vy = ((StgMove *)record)->ang.y;
+            rotation.vz = 0;
+            ApplyMatrixSV((MATRIX *)((u8 *)record + 0x18) /* PS1-layout */, &rotation, &position);
+            record->f38.x = position.vx;
+            record->f38.y = position.vy;
+            record->f38.z = position.vz;
+        } else if (substate == 2) {
             rotation.vx = 0;
             rotation.vy = 0;
             rotation.vz = 0x200;
@@ -837,9 +837,7 @@ void func_80125628(ObjHdr *header) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80125628);
-#endif
+
 
 void func_80125E80(void);
 extern u32 D_801335A8[];
@@ -1072,73 +1070,82 @@ extern u16 D_80133598[];
 extern u8 D_800C1B8E[];
 
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/stg_spawn_pass.c, its sixth and seventh units). Same asm as st13 func_80108B70 under masking of the relocations (932 B); the best hand form of that
- * body is 167 to 181 differing lines (docs/hard-m7-sweep71.md); this is the readable form of the same loop, which has a dead 8-byte copy of the tile's position to the stack (not written here).
+ * body was 167 to 181 differing lines (docs/hard-m7-sweep71.md); this form is 149 (docs/hard-m7-stagebig1.md, stagebig2 r1). The asm has a dead 8-byte copy of the tile's position to the stack (not written here).
  * The stage spawn pass (the shape of st13 func_80108B70, include/ovl/stgspawnpass.h): when the table D_80133458 has an entry for the stage
  * and entry point (Game_stage, D_800C1B61), it walks the tiles of the scratchpad window (x from TILEWIN_X0 to X1, y from Y0 to Y1) and, for each tile index > 0, the entry's list of spawn
  * rows (ended by a row whose head word is 0). Each row whose key word equals the first word of the tile's node makes two objects (class 0x2F, state 5; the high nibble of
  * kind[k] is f03, the low nibble the turn f0C in quarters), placed at the tile's position plus the row's offsets and the turn's offset pair, with the matrix at +0x18 turned about Y. The counter
  * D_800C1B8E is bumped once per row, and the running count goes into each object's f0D. */
 void func_80125E80(void) {
-    StgSpawnMap *m;
+    s32 x0, x1, y0, y1;
+    s32 y;
+    s32 count;
+    s32 key;
+    StgSpawnRow *rows;
     StgSpawnRow *row;
+    s32 mi;
     StgRec *o;
-    s16 *tiles;
-    u32 rows = 0;
-    s32 found = 0;
-    s32 x, y, x0, y0, x1, y1, k, cnt, cell, off, nodekey;
+    u8 *rec;
+    s32 found;
+    s32 x;
+    s32 cell;
+    s32 off;
+    s32 i;
 
-    for (m = D_80133458; m->stage != 0xFF; m++) {
-        if (Game_stage[0] == m->stage && D_800C1B61[0] == m->entry) {
-            rows = m->rows;
+    rows = 0;
+    found = 0;
+    for (mi = 0; D_80133458[mi].stage != 0xFF; mi++) {
+        if (Game_stage[0] == D_80133458[mi].stage && D_800C1B61[0] == D_80133458[mi].entry) {
             found = 1;
+            rows = PS1_P(StgSpawnRow, D_80133458[mi].rows);
             break;
         }
     }
     if (found) {
-        cnt = D_800C1B8E[0];
-        y0 = TILEWIN_Y0;
+        count = D_800C1B8E[0];
+        y = y0 = TILEWIN_Y0;
         y1 = TILEWIN_Y1;
         x0 = TILEWIN_X0;
         x1 = TILEWIN_X1;
-        for (y = y0; y < y1; y++) {
+        for (; y < y1; y++) {
             for (x = x0; x < x1; x++) {
-                tiles = PS1_P(s16, TILEWIN_MAP);
-                cell = tiles[(y - y0) * TILEWIN_WIDTH + (x - x0)];
-                if (cell <= 0)
-                    continue;
-                off = cell * 12;
-                nodekey = *PS1_P(s32, IDX_TILE_NODE(off));
-                row = PS1_P(StgSpawnRow, rows);
-                do {
-                    if (row->key == (u32)nodekey) {
-                        for (k = 0; k < 2; k++) {
-                            o = (StgRec *)func_80031734();
-                            if (o == NULL)
-                                continue;
-                            o->f00 = 5;
-                            o->f02 = 0x2F;
-                            o->f03 = row->kind[k] >> 4;
-                            func_8002F9C4((u8 *)o, (u8 *)o + 3); /* PS1-layout: the address of f03 as a byte pointer */
-                            o->f0D = cnt;
-                            o->f0C = row->kind[k] & 0xF;
-                            o->f38.x = D_80133598[o->f0C * 2] + IDX_TILE_X(off) + row->dx;
-                            o->f38.z = D_80133598[o->f0C * 2 + 1] + IDX_TILE_Z(off) + row->dz;
-                            o->f38.y = IDX_TILE_Y(off) + row->dy;
-                            *(s32 *)((u8 *)o + 0x18) /* PS1-layout */ = 0x1000;
-                            o->f1C = 0;
-                            o->f20 = 0x1000;
-                            o->f24 = 0;
-                            o->f28 = 0x1000;
-                            RotMatrixY((u32)(s32)o->f0C << 10, (MATRIX *)((u8 *)o + 0x18) /* PS1-layout */);
-                            *(s32 *)((u8 *)o + 0x44) /* PS1-layout: a word over f44/f46 */ = cell;
-                            o->f2C = IDX_TILE_NODE(off);
-                            o->f30 = func_8003AC24(row->head);
+                cell = (PS1_P(s16, TILEWIN_MAP) + (x - x0))[(y - y0) * TILEWIN_WIDTH];
+                if (cell > 0) {
+                    off = cell * 12;
+                    key = *PS1_P(u32, IDX_TILE_NODE(off));
+                    row = rows;
+                    do {
+                        if (row->key == key) {
+                            for (i = 0; i < 2; i++) {
+                                rec = func_80031734();
+                                if (rec != NULL) {
+                                    o = (StgRec *)rec;
+                                    o->f00 = 5;
+                                    o->f02 = 0x2F;
+                                    o->f03 = row->kind[i] >> 4;
+                                    func_8002F9C4(rec, &o->f03);
+                                    o->f0C = row->kind[i] & 0xF;
+                                    o->f0D = count;
+                                    o->f38.x = IDX_TILE_X(off) + row->dx + D_80133598[o->f0C * 2];
+                                    o->f38.z = IDX_TILE_Z(off) + row->dz + D_80133598[o->f0C * 2 + 1];
+                                    o->f38.y = IDX_TILE_Y(off) + row->dy;
+                                    *(s32 *)((u8 *)o + 0x18) /* PS1-layout */ = 0x1000;
+                                    o->f1C = 0;
+                                    o->f20 = 0x1000;
+                                    o->f24 = 0;
+                                    o->f28 = 0x1000;
+                                    RotMatrixY((u32)(s32)o->f0C << 10, (MATRIX *)((u8 *)o + 0x18) /* PS1-layout */);
+                                    *(s32 *)((u8 *)o + 0x44) /* PS1-layout: a word over f44/f46 */ = cell;
+                                    o->f2C = IDX_TILE_NODE(off);
+                                    o->f30 = func_8003AC24(row->head);
+                                }
+                            }
+                            count++;
+                            D_800C1B8E[0]++;
                         }
-                        cnt++;
-                        D_800C1B8E[0]++;
-                    }
-                    row++;
-                } while (row->head != 0);
+                        row++;
+                    } while (row->head != 0);
+                }
             }
         }
     }

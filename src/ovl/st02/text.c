@@ -1302,7 +1302,7 @@ void func_800334C4(s32);
 
 /* func_80030150(arg0 + 0x1C, arg0 + 0x14); func_80032538(arg0); func_800334C4 with the record's PS1 address. */
 void func_80102040(StgRec *arg0) {
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)((u8 *)arg0 + 0x14));
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
     func_80032538(arg0);
     func_800334C4((s32)PS1_A(arg0));
 }
@@ -1349,7 +1349,7 @@ void func_801021D8(StgRec *arg0) {
     arg0->f54 = x;
     arg0->f56 = y;
     arg0->f58 = z;
-    func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
 }
 
 /* state++. */
@@ -1370,7 +1370,7 @@ extern u32 D_801074CC[];
 /* Calls the handler D_801074CC[state] with the record, then func_80030150(arg0 + 0x1C, arg0 + 0x14). */
 void func_80102278(StgRec *arg0) {
     PS1_FN(StgFn, D_801074CC[arg0->state])(arg0);
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)((u8 *)arg0 + 0x14));
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
 }
 
 /* f0C = 0x4B, f54 = f56 = f58 = 0, state++. */
@@ -1456,7 +1456,7 @@ void func_80102458(StgRec *arg0) {
     arg0->f54 = a;
     arg0->f56 = b;
     arg0->f58 = c;
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3) == 3) {
         func_80105724(PS1_A(arg0), 0x190, -0x64, 0, 1);
         func_80105724(PS1_A(arg0), -0x190, -0x64, 0xC8, 1);
@@ -1536,24 +1536,24 @@ void func_801026E8(StgRec *arg0) {
     arg0->f54 = t0;
     arg0->f56 = t1;
     arg0->f58 = t2;
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)((u8 *)arg0 + 0x14));
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
 }
 
 s32 rsin(s32);
 
 /* When state == 0: f0C = 0, state++. Otherwise f0C++ (a byte) and f20 = rsin(f0C << 6, the byte taken as signed) * 0x320. Always func_80030150(arg0 + 0x1C, &pos). */
 void func_801027A8(StgRec *arg0) {
-    u8 temp_v0;
+    u8 temp_v0; /* u8 needed: u32 and s32 each give 1 differing line (formlint). */
 
     if (arg0->state == 0) {
         arg0->f0C = 0;
-        arg0->state = (u8) (arg0->state + 1);
+        arg0->state = arg0->state + 1;
     } else {
         temp_v0 = arg0->f0C + 1;
         arg0->f0C = temp_v0;
         arg0->f20 = (s32) (rsin((s32) ((u32) temp_v0 << 0x18) >> 0x12) * 0x320);
     }
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *) &arg0->pos); /* PS1-layout: three words from 0x1C */
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
 }
 
 extern u32 D_80107504[];
@@ -1610,7 +1610,7 @@ extern u32 D_80107520[];
 void func_80102990(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80107520[arg0->f08])(arg0);
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)((u8 *)arg0 + 0x14));
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
     func_80032538(arg0);
     func_800334C4((s32)PS1_A(arg0));
 }
@@ -1885,7 +1885,7 @@ extern u32 D_80107720[];
 void func_801032B8(StgRec *arg0) {
     PS1_FN(StgFn, D_80107720[arg0->f09])(arg0);
     if (arg0->f0D == 0) {
-        func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)((u8 *)arg0 + 0x14)); /* PS1-layout: three words from +0x1C, three halfwords at +0x14 */
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from +0x1C, three halfwords at +0x14 */
         func_80032488(arg0);
     }
 }
@@ -2209,7 +2209,7 @@ void func_80103D18(ObjHdr *h) {
     }
     func_80103CDC((StgRec *)h);
     if (((StgRec *)h)->f0C == 0) {
-        func_80030150((s32 *)((u8 *)h + 0x1C), (s16 *)((u8 *)h + 0x14)); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
+        func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
         func_80032488((u8 *)(StgRec *)h);
     }
     func_801035F4((StgRec *)h);

@@ -1800,36 +1800,36 @@ void func_80109028(StgRec *obj) {
     }
 }
 
-/* Turn step: on state 0 sets fAC to 1, the state to 1 and clears f350. Then adds the step from func_80031BEC (limit f66) to f56 (& 0xFFF):
- * with arguments (own pos, player pos), or (player pos, own pos) when f03 < 2 and f0C is 0. When the step is 0 it sets bit 0 (mask 0x1) of
- * the sub-record's flags instead. */
+/* Steps f56 from the player/object positions in states 0 and 1; state 0 also
+ * sets animation 1 and clears record f350. A zero low-halfword step sets sub
+ * flag mask 0x01. The stage object's identity is unknown, so its name stays. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_801090AC(StgRec *rec) {
-    StgSub *sub = &rec->sub;
-    s32 turn;
+void func_801090AC(StgRec *record) {
+    StgSub *sub = &record->sub;
+    s32 turn_step;
 
-    switch (rec->state) {
+    switch (record->state) {
     case 0:
-        rec->fAC = 1;
-        rec->state = 1;
-        rec->f350 = 0;
+        record->fAC = 1;
+        record->state = 1;
+        record->f350 = 0;
         /* fallthrough */
     case 1:
         break;
     default:
         return;
     }
-    if (rec->f03 < 2 && rec->f0C == 0) {
-        turn = func_80031BEC((SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, (SVECTOR *)&rec->pos, rec->f56, rec->f66);
+    if (record->f03 < 2 && record->f0C == 0) {
+        turn_step = func_80031BEC((SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, (SVECTOR *)&record->pos, record->f56, record->f66);
     } else {
-        turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56, rec->f66);
+        turn_step = func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66);
     }
-    if ((s16)turn == 0) {
+    if ((s16)turn_step == 0) { /* the asm tests the low halfword (sll 16; bnez). */
         sub->flags |= 1;
         return;
     }
-    rec->f56 = (rec->f56 + turn) & 0xFFF;
+    record->f56 = (record->f56 + turn_step) & 0xFFF;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_801090AC);

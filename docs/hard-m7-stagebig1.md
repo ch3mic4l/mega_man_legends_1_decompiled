@@ -20,8 +20,8 @@ Ranked by lines off.
 | 764 B | st0a `func_80110D60` | st0b `func_80110540`, st17 `func_80111780`, st19 `func_8010ABC0` | 175 | 712/764 | 12246 | families2, stageasm12/34/37/44 | none named |
 | 864 B | st0e `func_8010DF54` | st14 `func_801059A8`, st1a `func_80128F2C` | 176 | 888/864 | 12689 | stageasm34/37/39/47 | none named |
 | 932 B | st09 `func_8011A09C` | st0e `func_8010D448`, st13 `func_80108B70`, st14 `func_80104B38`, st1a `func_80125E80` | 186 | 860/932 | 9143 | families5, farmhits23, ptrorder, stageasm45/49 | none named |
-| 1328 B | st0a `func_801099DC` | st0c `func_8010695C`, st10 `func_80106680`, st11 `func_80105298` | 239 | 1172/1328 | 10841 | families4/5/7, famport3 | none named |
-| 804 B | st0a `func_8010A02C` | st0c `func_80106FAC`, st10 `func_80106CD0`, st11 `func_801058E8` | 255 | 1248/804 | 16340 | families5/6/7, devsweep2:287 | none named |
+| 1328 B | st0a `func_801099DC` | st0c `func_8010695C`, st10 `func_80106680`, st11 `func_80105298` | 239 | 1172/1328 | 10841 | families4/5/7, famport3; **stagebig2 r1: MATCH** (8e5e68651) | none named |
+| 804 B | st0a `func_8010A02C` | st0c `func_80106FAC`, st10 `func_80106CD0`, st11 `func_801058E8` | 255 | 1248/804 | 16340 | families5/6/7, devsweep2:287; **stagebig2 r1: MATCH** (dabee1bae) | none named |
 
 Order of work: 836 B, 776 B, 820 B (within reach of a by-hand pass and one farm run each), then 920 B and 948 B if time allows.
 The other seven are 75 lines or more off and out of reach for this round.
@@ -99,9 +99,56 @@ ruling as worded. Not adopted: both twins keep the 46-line body, FUNCTIONAL, fun
 
 Lines off on the base tree (census above); none had a by-hand pass this round.
 1. 772 B (st03 `func_801125F8` + 4 copies): 75 lines, 728/772 (frame 0x30 vs 0x58, stageasm17:11).
+   **stagebig2 r1:** 75 lines (unchanged, not committed). A dead `SVECTOR` filled from the `>> 16` values (the target
+   stores them at sp+0x18) gives 56 lines, 752/772, score 2982, frame 0x38; question in the report. Adding a
+   `PL_WORK *pl` at the top gives 51 lines, 764/772, but it is a D7 one-use pointer across a call (refused). Left: the s3
+   prologue pointer (D7), and a 32 B frame gap at 0x20..0x3F that no sibling covers.
 2. 1216 B (st00 `func_80111810` + 6 copies): 129 lines, 1228/1216.
+   **stagebig2 r1:** 105 lines, 1216/1216, score 3746 in all seven copies (committed, functest 322 checks PASS):
+   the entry address stays a `u32` (`w[1]` gets the stored KSEG0/KSEG1 form), `D_801224EC` is read in the ED test's
+   comma, `s0 += 2` after the object call. A pointer walk (`ent++`, `w[1] = PS1_A(ent)`) reaches 82 lines but fails the
+   functest's KSEG1 seed on PC (`PS1_A` gives KSEG0); question in the report. Tried with no gain: inlined or reordered
+   `dx`/`dz`, s32 deltas, reversed compares, two induction variables, declaration order. Left: register allocation
+   (s3/s4 swap, `o` in a1, cur/prev in v1/a0, the xor in the else-branch case delay slots). Permuter not eligible (>8 lines).
 3. 764 B (st0a `func_80110D60` + 3 copies): 175 lines, 712/764.
+   **stagebig2 r1:** 110 lines, 764/764, score 2340 in all four copies (committed, functests of `func_80110D60` 5121
+   checks and of the sibling `func_80110AC4` 561 checks PASS): the table is `s16 D[][4]` (base, radius, angle, height;
+   the per-access `lui/addu/lh` the asm shows, and the sibling's uses converted), `u8` row index, an `SVECTOR` on the
+   stack for the three coordinates, the fade branch as two partial sums (`base * (h / 16)` then `+= delta * (h / 32)`),
+   `blue` as its own variable (the asm's `move s7,s5`), and `green << 8 | 0x2E000000` ORed after `blue << 16`. Tried with
+   no gain: angle first or last, declaration orders, s32 angle, s32/u32 index (153 lines), a flat `s16 D[]` (125), other
+   OR orders. Left: frame 0x40 vs 0x48 (an 8 B gap at sp+0x18; the sibling only spills there, so it does not cover it),
+   register allocation (obj s4 vs s3, row offset s0 vs s1, base kept in s1 vs a2), and `packet[2]` stored after the
+   constants. Permuter not eligible (>8 lines).
 4. 864 B (st0e `func_8010DF54` + 2 copies): 176 lines, 888/864.
+   **stagebig2 r1:** st0e and st14 94 lines, 828/864, score 2736; st1a 92 lines, score 2726 (committed 85f740504;
+   functest `st14_func_801059A8` 3481 checks PASS). Before: st0e 175, st14 127, st1a 134. Form: indexed `ents[i]`
+   fields, two `SVECTOR` end points, the spawn byte `f2`/`b2` typed `s8` (the asm reads it with `lb`), st1a's table rows
+   read through their own symbols in PS1 RAM (`D_80138D0A`/`D_80138D0C`, no memcpy helper). No honest MATCH: the
+   target passes each SVECTOR's never-written `pad` as the upper half of the z word (`lhu 0x1E`/`0x26`). That needs a
+   by-value `SVECTOR` callee (probe: 70 lines, 868/864; rejected: changes the 248 B family's signature) or an
+   uninitialised read (rejected). Question in the report. Tried with no gain: five brightness forms (ternary, if/else,
+   default-then-if, s16/s32 temp). Left: frame 0x58 vs 0x60, the scratchpad branch reusing the entry register where
+   the target recomputes, the brightness branch shape, register allocation. Permuter not eligible (>8 lines).
 5. 932 B (st09 `func_8011A09C` + 4 copies): 186 lines, 860/932.
+   **stagebig2 r1:** st09, st0e, st14 151 lines, st13 152, st1a 149; 892/932, score 6557 (committed 2fb4e2e4d;
+   functest `stg_spawn_pass` 1705 checks PASS). Before: 185/184/185/186. Form: the map search by index, the scratchpad
+   map pointer read per tile, a row cursor walked from the entry's rows, f0C stored before f0D. A form with a pointer to
+   the tile index (`STAGE_IDX`) set per tile and used once after the calls gave 142 (rejected: D7 one-use pointer across
+   a call). No honest MATCH: the target keeps a dead 8-byte `lwl`/`lwr` copy of the tile's position at sp+0x10 (an unused
+   frame local) and parks 1 in the rows slot at sp+0x50 before the search (a parked constant); it also reads
+   D_800C1B61 as `lb 1(a3)` off the Game_stage base (no honest C form: a scalar extern read past its end).
+   Questions in the report. Tried with no gain: the tile-index pointer hoisted to before the y loop (159) or the top of
+   the y loop (149 with the device), a `u8` count (no change). Left: frame 0x78 vs 0x88, count kept in s8 where the
+   target spills it to sp+0x40, the 0x8015C000 base computed in the loop where the target spills it once (sp+0x58),
+   the slot order. Permuter not eligible (>8 lines).
 6. 1328 B (st0a `func_801099DC` + 3 copies): 239 lines, 1172/1328.
+   **stagebig2 r1: MATCH** in all four copies (committed 8e5e68651, naming 0cb894fbd; functest `st0a_func_801099DC`
+   21145 checks PASS). What fixed it: the turn calls pass `(SVECTOR *)&actor->pos` and the player's `pos` straight to
+   `func_80031BEC` (no helper), mode 1 sets `turn = 0` in an if/else, and `turn` / `side` are `s16` (the asm
+   sign-extends each result). Permuter not needed.
 7. 804 B (st0a `func_8010A02C` + 3 copies): 255 lines, 1248/804.
+   **stagebig2 r1: MATCH** in all four copies (committed dabee1bae, lint fixes 944bbb804, naming b60a4d027; functest
+   `st0a_func_8010A02C` 2305 checks PASS). What fixed it: no memcpy locals, the record fields go straight to the callees,
+   and the +0x2E8 tail is typed as `StgBurstTail` (from the old st0c FUNCTIONAL). One NEEDED reread of `shot->pos`
+   (cached in a local it is 39 differing lines). Permuter not needed.

@@ -53,7 +53,7 @@ void func_80014394(void) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence test src/pc/functest/func_8001456C.c. Near-match: 25 differing lines, size 1360 vs 1364 bytes (score 1115 at -G0; it was 51 lines, score 2550 at -G32 and 304 lines,
  * 840 vs 1364 bytes, score 26490, with the quad as a called helper and the fourth tab filled per case). What is left is scheduling and branch layout:
- * the third tab's y and right-x stores, which the original makes after the colour bytes; the fourth tab's clut choice, whose arm for arg0 == 3 the
+ * the third tab's y and right-x stores, which the original makes after the colour bytes; the fourth tab's clut choice, whose arm for tab == 3 the
  * original reaches by a taken beq (here the other arm is, by a bne: eight forms of the choice tried, none moves it); the delay slots of the fourth
  * tab's default and of the plate's branch. */
 extern s8 D_800C1B6B[];
@@ -86,20 +86,20 @@ extern s8 D_800C1B6B[];
         AddPrim(&db->ot[2], p);                                        \
     }
 
-/* Draws the title menu's tab strip (arg0 = the highlighted tab, 0..3): three tabs (rows at y 0x94, 0xA4 and 0xB4, the clut x 0x20 for the
+/* Draws the title menu's tab strip (tab = the highlighted tab, 0..3): three tabs (rows at y 0x94, 0xA4 and 0xB4, the clut x 0x20 for the
  * highlighted one and 0x10 for the others), a fourth tab only while D_800C1B28 is set (its picture and clut follow the signed byte
  * D_800C1B6B, 0..2; any other value leaves the packet unfilled but still links it) and a semi-transparent black plate behind them. The callers
  * pass a signed byte; the original compares the whole register, so the parameter is a word. */
-void func_8001456C(s32 arg0) {
+void func_8001456C(s32 tab) {
     POLY_FT4 *p = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
     POLY_F4 *f;
     GameDB *db;
 
-    MENU_TAB_QUAD(p, arg0 == 0 ? 0x20 : 0x10, 0x68, 0x94, 0xD8, 0xA4, 0, 0xC8, 0x70, 0xD8);
+    MENU_TAB_QUAD(p, tab == 0 ? 0x20 : 0x10, 0x68, 0x94, 0xD8, 0xA4, 0, 0xC8, 0x70, 0xD8);
     p++;
-    MENU_TAB_QUAD(p, arg0 == 1 ? 0x20 : 0x10, 0x68, 0xA4, 0xD8, 0xB4, 0x70, 0xC8, 0xE0, 0xD8);
+    MENU_TAB_QUAD(p, tab == 1 ? 0x20 : 0x10, 0x68, 0xA4, 0xD8, 0xB4, 0x70, 0xC8, 0xE0, 0xD8);
     p++;
-    MENU_TAB_QUAD(p, arg0 == 2 ? 0x20 : 0x10, 0x78, 0xB4, 0xC8, 0xC4, 0, 0xD8, 0x50, 0xE8);
+    MENU_TAB_QUAD(p, tab == 2 ? 0x20 : 0x10, 0x78, 0xB4, 0xC8, 0xC4, 0, 0xD8, 0x50, 0xE8);
     p++;
     if (D_800C1B28[0] != 0) {
         s32 t;
@@ -108,7 +108,7 @@ void func_8001456C(s32 arg0) {
         setcode(p, 0x2C);
         p->tpage = GetTPage(0, 0, 0x140, 0x100);
         t = ((s8)D_800C1B6B[0] + 1) * 2;
-        p->clut = GetClut((arg0 == 3 ? t + 1 : t + 2) * 0x10, 0x1F1);
+        p->clut = GetClut((tab == 3 ? t + 1 : t + 2) * 0x10, 0x1F1);
         setRGB0(p, 0x80, 0x80, 0x80);
         setSemiTrans(p, 0);
         switch ((s8)D_800C1B6B[0]) {

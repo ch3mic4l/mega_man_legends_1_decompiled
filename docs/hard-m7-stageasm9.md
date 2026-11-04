@@ -4,7 +4,7 @@ The st17 functions, smallest first. Lines off = `tools/diff.py` differing lines;
 
 | Function | Unit | Size (ours / expected) | Lines off | Result |
 |---|---|---|---|---|
-| `func_8010A7E4` | `text_80109334.c` | 160 / 160 | 2 | FUNCTIONAL + functest (`st17_func_8010A7E4`) |
+| `func_8010A7E4` | `text_80109334.c` | 160 / 160 | 2 | FUNCTIONAL + functest (`st17_St17_apply_first_hit`) |
 | `func_80100E5C` | `text.c` | 180 / 180 | 0 | MATCHING (device-free: `s8 i`, `s32 off = i * 8`, argument expressions `obj + (off + K)`; earlier sw29/sweep rows needed a parked constant, the compiler hoists 0x02000000 itself) |
 | `func_8011696C` | `text_8011552C.c` | 248 / 248 | 0 | MATCHING (device-free: `s16` extern, `u32 node` declared inside the loop body against rotation, second loop keeps `rec` as an offset from STAGE_IDX (a full address reorders the base setup, 5 lines off); found by the farm permuter) |
 | `func_80118578` | `text_8011552C.c` | 212 / 212 | 19 | FUNCTIONAL + functest (`st17_func_80118578`). Register allocation only: the target keeps the three object pointers in v1 and -3 in a1, ours swaps them. The farm permuter's score-0 form (job tg4xds98) needs `if (v = (arg0 && arg0) && arg0) {}`, a scheduling device, so it is not taken |

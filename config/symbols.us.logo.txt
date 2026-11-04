@@ -2,7 +2,7 @@
 // Psy-Q library symbols live in symbols.us.logo.psyq.txt (generated; do not hand-edit).
 Logo_scene = 0x80059C50; // size:0x1
 Logo_scene_step = 0x80059C51; // size:0x1
-D_80059C55 = 0x80059C55; // size:0x1
+Logo_fade_hold = 0x80059C55; // size:0x1
 // The game's RAM objects past the image (0x8005A000; splat.us.logo.yaml `global_vram_end`), sized as the C
 // declares them, so splat prints `D_8005B570+0x34` for a reference into one rather than inventing a symbol
 // per accessed address (the expected objects then relocate against the same symbol as ours).
@@ -68,3 +68,10 @@ Logo_strip_write_addr = 0x80059BA8;
 Logo_cd_idle = 0x80059BD4;
 Logo_cd_result = 0x80059C40; // size:0x8
 Logo_strip_get = 0x800110EC; // type:func
+Logo_cmd_nop = 0x800110E4; // type:func
+Logo_slice_count = 0x80059BA0;
+Logo_slice_dst = 0x80059BB8;
+Logo_decode_busy = 0x80059C2C;
+Logo_fade_level = 0x80059C54;
+Logo_exec_path = 0x80059B24;
+Logo_cd_status = 0x80059BC8;

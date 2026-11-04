@@ -702,14 +702,6 @@ STATIC_ASSERT(sizeof(StgMove) == 0x64, stgmove_size);
 
 /* The head of the same motion block with pos and fix as arrays, for func_80030150 (main), which indexes its two arguments [0..2]
  * (PS1-layout view over the record, as Shl05Motion in shl_05). */
-typedef union {
-    StgPos point;
-    s16 values[4];
-} StgPosArr;
-typedef union {
-    StgPos32 point;
-    s32 values[4];
-} StgPos32Arr;
 typedef struct {
     u8 pad0[0x14];
     StgPosArr pos;    /* 0x14 */
@@ -737,6 +729,36 @@ STATIC_ASSERT(STG_OFF(StgEffectStepTail, countdown) == 0xa, effectstep_countdown
 STATIC_ASSERT(STG_OFF(StgEffectStepTail, shadow) == 0xc, effectstep_shadow);
 STATIC_ASSERT(STG_OFF(StgEffectStepTail, effect_words) == 0x14, effectstep_words);
 STATIC_ASSERT(STG_OFF(StgEffectStepTail, timer) == 0x36, effectstep_timer);
+
+/* Current and previous motion blocks with array storage for indexed callees. */
+typedef struct {
+    u8 pad0[0x14];
+    StgPosArr pos;
+    StgPos32Arr fix;
+    StgPosArr pos2;
+    StgPos32Arr fix2;
+    StgPos32 ang;
+    StgPos rot;
+    StgPos rot2;
+} StgMoveArr;
+PS1_LAYOUT(StgMoveArr, 0x64);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(StgMoveArr, pos) == 0x14, stgmovearr_pos);
+STATIC_ASSERT(STG_OFF(StgMoveArr, fix) == 0x1C, stgmovearr_fix);
+STATIC_ASSERT(STG_OFF(StgMoveArr, pos2) == 0x2C, stgmovearr_pos2);
+STATIC_ASSERT(STG_OFF(StgMoveArr, fix2) == 0x34, stgmovearr_fix2);
+#endif
+
+/* PL_WORK's fC4 position as an array, for func_8002FFC4 (main), which indexes its pos argument [0..2] (PS1-layout view over the player
+ * work, as StgMotionArr). */
+typedef struct {
+    u8 pad0[0xC4];
+    StgPosArr fC4;    /* 0xC4 */
+} PlWorkPosArr;
+PS1_LAYOUT(PlWorkPosArr, 0xCC);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(PlWorkPosArr, fC4) == 0xC4, plworkposarr_fc4);
+#endif
 
 /* The two bytes `state` (0x0A) and f0B of a StgRec as one halfword, for the handlers that clear both with one store (PS1-layout view over
  * the head of the record). */

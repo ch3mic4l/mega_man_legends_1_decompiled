@@ -984,7 +984,7 @@ void func_80110148(StgRec *arg0) {
             speed = arg0->f46 + arg0->f4E;
             arg0->f46 = speed;
             ((StgMove *)arg0)->fix.y += (s32)((u32)speed << 12);
-            func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
+            func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
             break;
         }
         arg0->state++;
@@ -999,7 +999,7 @@ void func_80110148(StgRec *arg0) {
         speed = arg0->f46 + arg0->f4E;
         arg0->f46 = speed;
         ((StgMove *)arg0)->fix.y += (s32)((u32)speed << 12);
-        func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
         break;
     }
 }
@@ -1070,7 +1070,7 @@ void func_801103F0(StgRec *arg0) {
     speed = arg0->f46 + arg0->f4E;
     arg0->f46 = speed;
     ((StgMove *)arg0)->fix.y += (s32)((u32)speed << 12);
-    func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
     count = *(u16 *)((u8 *)arg0 + 0xC0) - 1; /* PS1-layout: the counter halfword in fC0 */
     *(u16 *)((u8 *)arg0 + 0xC0) = count; /* PS1-layout */
     if ((s16)count < 0) {

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8010601C(rec)` of the st19 overlay (src/ovl/st19/text.c; the C symbol of the PC build is st19__func_8010601C): the shot step of a stage record.
+/* Equivalence test of the FUNCTIONAL `St19_fire_muzzle(rec)` of the st19 overlay (src/ovl/st19/text.c; the C symbol of the PC build is st19__St19_fire_muzzle): the shot step of a stage record.
  * The asm, in its order, on the record r (r+N = the byte offset N), sel = signed byte r+0x366, h(N) = signed halfword r+N:
  *   - sel 0 reads v = h(0x358), sel 1 reads v = h(0x35A), any other sel returns at once;
  *   - v <= 0: r+0x364 := 0x14, r+0x365 := 0, r+0x366 ^= 1, return;
@@ -30,7 +30,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st19__func_8010601C(StgRec *arg0);
+void st19__St19_fire_muzzle(StgRec *arg0);
 void func_80030EE8(u8 *obj, StgPos *to, s32 spd);
 
 #define REC 0x001F0000u
@@ -260,7 +260,7 @@ static s32 rnd_s16(u32 *s) {
     return ((*s >> 16) & 1u) ? pick[(*s >> 20) % 9u] : (s16)(*s >> 8);
 }
 
-void functest_st19_func_8010601C(void) {
+void functest_st19_St19_fire_muzzle(void) {
     u8 *saved = malloc(PS1_RAM_SIZE), *exp = malloc(PS1_RAM_SIZE), *tmp = malloc(PS1_RAM_SIZE);
     u32 s = 0x10601Cu;
     int diff[NFLAW + 1] = {0};
@@ -327,7 +327,7 @@ void functest_st19_func_8010601C(void) {
         ft_hook_func_8001A050 = h_sound;
         ft_hook_func_8002FFC4 = h_move;
         ft_hook_debris = h_debris;
-        st19__func_8010601C((StgRec *)(ps1ram + REC));
+        st19__St19_fire_muzzle((StgRec *)(ps1ram + REC));
         ft_hook_func_80031518 = NULL;
         ft_hook_func_8001A050 = NULL;
         ft_hook_func_8002FFC4 = NULL;

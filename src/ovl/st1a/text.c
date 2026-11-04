@@ -735,9 +735,9 @@ void func_8010194C(StgRec *unused) {}
 /* When f10 == 0, for i = 0 to 3 and the child object at the word 0x5C + 4 * i, makes three
  * func_80031618() objects (each when non-NULL, with flag = 1 and kind = 0x1C, f0C = the
  * child's byte +1) with f3 = 3 and f0D = 0, then f3 = 4, f0D = i and f0E = 0, then f3 = 4, f0D
- * = i and f0E = 1. Outside that test, when f10 >= 5, calls func_801022DC(rec, 0). */
+ * = i and f0E = 1. Outside that test, when f10 >= 5, calls St1a_draw_screen_flash(rec, 0). */
 void func_80101954(StgRec *rec) {
-    u8 i; /* asm: `andi v0,s0,0xff` narrows the counter (s0) that an addiu steps */
+    u8 i; /* asm: andi v0,s0,0xff narrows s0; u32/s32: 43 lines, 308 vs 312 B. */
     StgFx *fx;
     u8 *child;
 
@@ -775,20 +775,20 @@ void func_80101954(StgRec *rec) {
         } while (i < 4);
     }
     if (rec->f10 >= 5) {
-        func_801022DC((s32)PS1_A(rec), 0);
+        St1a_draw_screen_flash((s32)PS1_A(rec), 0);
     }
 }
 
-/* When f10 >= 5, calls func_801022DC(rec, 0). */
+/* When f10 >= 5, calls St1a_draw_screen_flash(rec, 0). */
 void func_80101A8C(StgRec *rec) {
     if (rec->f10 >= 5) {
-        func_801022DC((s32)PS1_A(rec), 0);
+        St1a_draw_screen_flash((s32)PS1_A(rec), 0);
     }
 }
 
 /* When f10 == 0, makes a func_80031618() object and, when non-NULL, sets flag = 1, kind =
  * 0x1C, f3 = 2, f0C = byte f01 of the object at f24 and f0D = 0. Always calls
- * func_801022DC(rec, 0). */
+ * St1a_draw_screen_flash(rec, 0). */
 void func_80101AC0(StgRec *rec) {
     StgFx *effect;
     StgRec *linked_record;
@@ -806,22 +806,22 @@ void func_80101AC0(StgRec *rec) {
             effect->f0C = linked_byte;
         }
     }
-    func_801022DC((s32)PS1_A(rec), 0);
+    St1a_draw_screen_flash((s32)PS1_A(rec), 0);
 }
 
-/* Calls func_801022DC(rec, 1). */
+/* Calls St1a_draw_screen_flash(rec, 1). */
 void func_80101B38(StgRec *rec) {
-    func_801022DC(PS1_A(rec), 0x1);
+    St1a_draw_screen_flash(PS1_A(rec), 0x1);
 }
 
-/* Calls func_801022DC(rec, 2). */
+/* Calls St1a_draw_screen_flash(rec, 2). */
 void func_80101B58(StgRec *rec) {
-    func_801022DC(PS1_A(rec), 0x2);
+    St1a_draw_screen_flash(PS1_A(rec), 0x2);
 }
 
 /* When f10 == 0, makes a func_80031618() object and, when non-NULL, sets flag = 1, kind =
  * 0x1C, f3 = 2, f0C = byte +1 of the object at f24 and f0D = 1. Always calls
- * func_801022DC(rec, 0). */
+ * St1a_draw_screen_flash(rec, 0). */
 void func_80101B78(StgRec *rec) {
     StgFx *fx;
     u8 *obj;
@@ -837,7 +837,7 @@ void func_80101B78(StgRec *rec) {
             fx->f0D = 1;
         }
     }
-    func_801022DC((s32)PS1_A(rec), 0);
+    St1a_draw_screen_flash((s32)PS1_A(rec), 0);
 }
 
 /* On the StgMove at the word at +0x50, sets pos.z = (u16)(pos.z + 3) and fix.z = (u16)pos.z <<
@@ -955,7 +955,7 @@ void func_80101DC0(StgRec *rec) {
  * then sets the StgMove at f28 to pos = (0x227, -1, -0x15A) with rot.y = 0x4AA and the StgMove
  * at f2C to pos = (0x182, -1, -0x300) with rot.y = 0x400; rot.x and rot.z = 0 in both. The fix
  * fields are (0x02270000, 0xFFFF0000, 0xFEA60000) for f28 and (0x01820000, 0xFFFF0000,
- * 0xFD000000) for f2C. Always calls func_801022DC(rec, 1) after the closing brace. */
+ * 0xFD000000) for f2C. Always calls St1a_draw_screen_flash(rec, 1) after the closing brace. */
 void func_80101E54(StgRec *rec) {
     s32 i;
     StgRec *h;
@@ -994,7 +994,7 @@ void func_80101E54(StgRec *rec) {
                 o->f0E = 1;
             }
             i++;
-        } while ((u8)i < 4);
+        } while ((u8)i < 4); /* NEEDED: no cast: 3 lines, 420 vs 424 B. */
         /* rotation stores in z, x, y order: swapping the two zero stores changes four lines across the two blocks */
         m = (StgMove *)PS1_P(StgRec, rec->f28);
         m->pos.x = 0x227;
@@ -1018,13 +1018,13 @@ void func_80101E54(StgRec *rec) {
         m->rot.x = 0;
         m->rot.y = 0x400;
     }
-    func_801022DC(PS1_A(rec), 1);
+    St1a_draw_screen_flash(PS1_A(rec), 1);
 }
 
-/* When the signed f10 < 0x55, calls func_801022DC(rec, 1). */
+/* When the signed f10 < 0x55, calls St1a_draw_screen_flash(rec, 1). */
 void func_80101FFC(StgRec *rec) {
     if (rec->f10 < 0x55) {
-        func_801022DC((s32)PS1_A(rec), 1);
+        St1a_draw_screen_flash((s32)PS1_A(rec), 1);
     }
 }
 
@@ -1169,24 +1169,33 @@ void func_80102290(StgRec *rec) {
     }
 }
 
-#ifdef NON_MATCHING
-/* Picks a byte of the table D_8012F710 (rows of 7 columns, a random column 0..7) and, when it is not 0, draws a 0x140 by 0xF0 tile (code 0x62, grey level = the byte's low 7 bits)
- * and a draw-mode packet (mode = ((byte >> 7) + 1) << 5 | 0xF) from the scratchpad primitive pointer; both go into the ordering table of D_80098934[0]. */
-void func_801022DC(s32 unused, s32 row_index) {
+/* Draws a full-screen grey flash from D_8012F710's selected shade/mode byte.
+ * The flat table has stride 7 and a random offset 0..7, so offset 7 overlaps
+ * the next row. A nonzero byte emits a tile and draw-mode packet into the
+ * current buffer's ordering table and advances the scratch primitive cursor. */
+void St1a_draw_screen_flash(s32 unused, s32 row_index) {
+    u32 random_value = rand();
+    /* Original a0 holds the table address after rand, with no intervening call
+     * before its use. Set once here; u8 *const stays 6 lines (130), 348 B,
+     * while this named non-const pointer MATCHES at 348 B. */
+    u8 *shade_table = D_8012F710;
+    u8 *shade_row = shade_table + row_index * 7;
     TILE *tile;
-    DR_MODE *dm; /* PS1-layout: the tile's slot is 0x28 bytes, the packet follows it */
-    u32 *prim_ptr;
-    u32 *ot;
+    DR_MODE *draw_mode; /* PS1-layout: the tile's slot is 0x28 bytes, the packet follows it */
+    u32 *next_primitive;
+    u32 *ordering_table;
     u32 shade_mode; /* Byte-valued shade/mode table: asm lbu at 0x80102318. */
     u32 mode;
+    /* Byte channel derived from the original lbu at 0x80102318 and mask 0x7F.
+     * NEEDED: u32 or s32 grey is 16 differing lines, 348 vs 348 B. */
     u8 grey;
 
-    shade_mode = D_8012F710[row_index * 7 + (rand() & 7)];
+    shade_mode = shade_row[random_value & 7];
     if (shade_mode != 0) {
-        prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+        next_primitive = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
         grey = shade_mode & 0x7F;
         mode = (((shade_mode >> 7) + 1) << 5) | 0xF;
-        tile = PS1_P(TILE, *prim_ptr);
+        tile = PS1_P(TILE, *next_primitive);
         setlen(tile, 3);
         setcode(tile, 0x60);
         tile->w = 0x140;
@@ -1197,18 +1206,15 @@ void func_801022DC(s32 unused, s32 row_index) {
         tile->g0 = grey;
         tile->r0 = grey;
         setcode(tile, getcode(tile) | 2);
-        dm = PS1_P(DR_MODE, *prim_ptr + 0x28);
-        *prim_ptr = PS1_A(dm);
-        SetDrawMode(dm, 0, 0, mode, NULL);
-        *prim_ptr += 0x28;
-        ot = &PS1_P(StgDB, D_80098934[0])->ot;
-        addPrim(ot, tile);
-        addPrim(ot, dm);
+        draw_mode = PS1_P(DR_MODE, *next_primitive + 0x28);
+        *next_primitive = PS1_A(draw_mode);
+        SetDrawMode(draw_mode, 0, 0, mode, NULL);
+        *next_primitive += 0x28;
+        ordering_table = &PS1_P(StgDB, D_80098934[0])->ot;
+        addPrim(ordering_table, tile);
+        addPrim(ordering_table, draw_mode);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801022DC);
-#endif
 
 /* Zeroes D_80139702, D_80139701 and D_80139700 and sets D_80139708 = D_8012F74C[sequence_index]. */
 void func_80102438(s32 sequence_index) {
