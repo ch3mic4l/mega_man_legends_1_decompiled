@@ -91,3 +91,29 @@ is carried over a call, and no loop-invariant offset is recomputed as a device.
 
 No improvement or match; original FUNCTIONAL body and fixture retained.
 No exact family copy. Approximately 3 minutes of focused history/probe work.
+
+## st05 func_8012A16C: reuse a consumed speed difference
+
+Earlier: `.team/prior/m7-solsw17-report.md`,
+`.team/prior/hard-m7-solsw17.md`, `hard-m7-stageasm53.md`,
+`hard-m7-stageasm6.md`, `hard-m7-stagefam2.md` and `hard-m7-retry7a.md`.
+The prior flag-width, typed axis-cell, cached-speed, comparison and cell-width
+forms were not repeated. Three earlier family searches are already logged.
+
+New forms apply the 11-02 disjoint-value-reuse ruling. First, the signed speed
+difference occupies the local later used for signed position separation;
+its speed value is completely consumed in the braking-limit expression before
+that local receives the position value. Second, the speed difference occupies
+the distance-limit local, which is then replaced by its computed limit. Both
+forms preserve every memory access and arithmetic operation.
+
+| Normal scratch form | Lines | Score | Built / target B |
+| --- | ---: | ---: | ---: |
+| Original body | 22 | 340 | 572 / 572 |
+| Speed difference, then signed position separation | 41 | 460 | 572 / 572 |
+| Speed difference, then computed distance limit | 29 | 385 | 572 / 572 |
+
+Initial whole-unit NON_MATCHING: 25 / 355, 572 / 572 B. No improvement or
+match; original FUNCTIONAL body and fixture retained. Its exact copies
+`st06:func_8011A59C` and `st08:func_8010F6C4` are outside this pool and untouched.
+Approximately 2 minutes of focused history/probe work.
