@@ -427,7 +427,7 @@ void func_8011465C(StgRec *rec) {
     record_bytes[0x12] = D_80118B27[record_bytes[0xD] * 2];
     record_bytes[0x13] = D_80118B61[record_bytes[0xE] * 2];
     record_bytes[0x14] = D_80118B9B[record_bytes[0xF] * 2];
-    /* Independent countdown/step stores may run in this order (2026-11-01 ruling). */
+    /* 2026-11-02 field-order ruling: neither moved statement reads a field the other writes. */
     record_bytes[0x15] = D_80118BD5[record_bytes[0x10] * 2]; /* PS1-layout: animation countdown byte +0x15 */
     record_bytes[0x8] = record_bytes[0x8] + 1;
 }

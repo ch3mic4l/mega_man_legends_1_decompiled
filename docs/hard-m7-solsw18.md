@@ -22,8 +22,9 @@ Prior: `hard-m7-stagerule1.md` F499/review dispositions, `hard-m7-retry6a.md`,
 `hard-m7-stageasm45.md`, `hard-m7-stageasm51.md`, `hard-m7-devsweep2.md`.
 The refused form held a table load across an unrelated step increment in a local.
 The new form directly assigns the final countdown, then increments the step; no carried
-value is introduced. These distinct-field stores are covered by the 2026-11-01 independent
-store ruling. The asm reads the final countdown before changing the step.
+value is introduced. The moved statements read fields, so the 2026-11-02 field-order
+ruling applies: neither reads a field the other writes. The asm reads the final countdown
+before changing the step.
 
 - Baseline: 14 differing lines, score 520, 240/236 B.
 - Direct countdown store before step increment: scratch MATCH, then linked MATCH and full
