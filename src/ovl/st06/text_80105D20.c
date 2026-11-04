@@ -30,13 +30,17 @@ extern u8 D_80123F4C[];
 /* A stage handler (state byte f04, 17 states). It places the player and the stage objects f24..f34 for a cut scene: states 0 to 3 set the player up (flags,
  * saved position), 4 to 9 wait for the pad words and call the record's own handler through func_80105CE0 (the common tail of those states runs
  * func_8001EC0C and func_8001F070), 11 to 16 move the player and the objects to the scene positions and release them, and state 12 fills the request record. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* Child addresses used by the cutscene handler, including the word at +0x38. */
+typedef struct {
+    u8 pad00[0x24];
+    u32 f24, f28, f2C, f30, f34, f38;
+} St06SceneRefs;
+PS1_LAYOUT(St06SceneRefs, 0x3C);
 void func_80105D20(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     St06Req *req;
     s8 *mode;
-    s32 pad[4]; /* Matching form: unused, the original frame is 0x10 bytes larger than the C needs */
+    s32 original_slot[4]; /* Original sibling slot sp+0x10..0x1F: func_8011FC94 alone leaves sp+0x10..0x37 unused. */
 
     switch (rec->f04) {
     case 0:
@@ -260,7 +264,7 @@ void func_80105D20(StgRec *rec) {
             func_8001DA8C(0x2C);
             func_80042314(D_800B51B0);
             func_80031824(PS1_P(u8, rec->f34));
-            func_80031824(PS1_P(u8, *(u32 *)&rec->f38 /* PS1-layout: a word over the halfwords at 0x38 */));
+            func_80031824(PS1_P(u8, ((St06SceneRefs *)rec)->f38));
             func_80031824(PS1_P(u8, rec->f30));
             func_8001EAE8(D_80123F4C);
             func_8001EAE8(D_80123F4C + 0x14);
@@ -311,6 +315,3 @@ void func_80105D20(StgRec *rec) {
         return;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80105D20", func_80105D20);
-#endif
