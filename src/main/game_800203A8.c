@@ -3528,7 +3528,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002786C);
 #define MESH_RTPT3(vt, w) \
     do { \
         SVECTOR *a_ = (vt) + ((w) & 0xFF); \
-        SVECTOR *b_ = (vt) + (((w) >> 8) & 0xFF); \
+        SVECTOR *b_ = (vt) + (((w) & 0xFF00) >> 8); \
         SVECTOR *c_ = (vt) + (((w) >> 16) & 0xFF); \
         gte_lwc2(0, a_, 0); \
         gte_lwc2(1, a_, 4); \
@@ -3626,52 +3626,74 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80027BE0);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 65 differing lines, 452 / 484 B; one index snapshot feeds the GTE loads and fourth vertex; equivalence test: src/pc/functest/func_80027D94.c. */
+/* FUNCTIONAL: 13 differing lines, 476 / 484 B (the original copies mesh to t0 in the prologue and loads the bias again after the tag store); equivalence
+ * test: src/pc/functest/func_80027D94.c. */
 /* As func_80027BE0 for the mesh's Gouraud quads (the list at +8, the count at +1): the fourth vertex (byte 3 of the index word) goes through RTPS after the
  * first three, its screen point is stored too, the depth is AVSZ4 and the length 9; the first colour word is the colour word at scratchpad 0xE4 with 0x08000000
  * or'ed in (the quad code). */
 void func_80027D94(MeshHdr *mesh, u32 *ot, u32 *verts) {
     MeshQuadRec *rec = PS1_KUSEG_P(MeshQuadRec, mesh->quads);
     s32 n = mesh->nquad;
-    s32 buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+    MeshQuad *p = &rec->prim[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))];
     SVECTOR *vt = PS1_KUSEG_P(SVECTOR, *verts);
-    MeshQuad *p;
+    u32 *idx = &rec->idx;
     SVECTOR *d_;
-    u32 col, idx;
+    u32 col;
+    u32 w;
     s32 t[2];
 
-    MESH_RTPT3(vt, rec->idx);
-    col = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) | 0x08000000u;
-    if (n == 0) {
-        return;
-    }
-    do {
-        p = &rec->prim[buf];
-        idx = rec->idx;
-        MESH_RTPT3(vt, idx);
-        gte_nclip();
-        n--;
-        gte_swc2(24, &t[0], 0);
-        if (t[0] > 0) {
-            gte_swc2(12, &p->xy0, 0);
-            gte_swc2(13, &p->xy1, 0);
-            gte_swc2(14, &p->xy2, 0);
-            d_ = vt + (idx >> 24);
-            gte_lwc2(0, d_, 0);
-            gte_lwc2(1, d_, 4);
-            gte_ld_wait();
-            gte_rtps();
-            gte_swc2(14, &p->xy3, 0);
-            gte_avsz4();
-            p->rgb1 = (p->rgb1 & 0xFFF8FFFF) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
-            gte_swc2(7, &t[1], 0);
-            p->tag = ot[t[1] - D_80098550] | (9u << PSX_TAG_LEN_SHIFT);
-            PS1_ORDER(); /* the asm loads the bias again after the tag store: p can lie on D_80098550 in ps1ram, the host compiler must not reuse the first load */
-            ot[t[1] - D_80098550] = PS1_A(p) & PSX_TAG_ADDR_MASK;
-            p->rgb0 = col;
+    w = rec->idx;
+    MESH_RTPT3(vt, w);
+    {
+        /* the masks are named locals, not const (cc1 folds a const local back into its use): the asm holds each in its own register before the loop */
+        u32 addr_mask = PSX_TAG_ADDR_MASK;
+        u32 tag_len;
+        col = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) | 0x08000000u;
+        tag_len = 9u << PSX_TAG_LEN_SHIFT;
+        if (n != 0) {
+            do {
+                w = *idx;
+                { /* MESH_RTPT3 written out: the macro's do-while inside the loop changes cc1's register allocation */
+                    SVECTOR *a_ = vt + (w & 0xFF);
+                    SVECTOR *b_ = vt + ((w & 0xFF00) >> 8);
+                    SVECTOR *c_ = vt + ((w >> 16) & 0xFF);
+                    gte_lwc2(0, a_, 0);
+                    gte_lwc2(1, a_, 4);
+                    gte_lwc2(2, b_, 0);
+                    gte_lwc2(3, b_, 4);
+                    gte_lwc2(4, c_, 0);
+                    gte_lwc2(5, c_, 4);
+                    gte_ld_wait();
+                    gte_rtpt();
+                }
+                gte_ld_wait();
+                gte_nclip();
+                n--;
+                gte_swc2(24, &t[0], 0);
+                if (t[0] > 0) {
+                    gte_swc2(12, p, 0x08); /* xy0 */
+                    gte_swc2(13, p, 0x10); /* xy1 */
+                    gte_swc2(14, p, 0x18); /* xy2 */
+                    d_ = vt + (w >> 24);
+                    gte_lwc2(0, d_, 0);
+                    gte_lwc2(1, d_, 4);
+                    gte_ld_wait();
+                    gte_rtps();
+                    gte_swc2(14, &p->xy3, 0);
+                    gte_ld_wait();
+                    gte_avsz4();
+                    p->rgb1 = (p->rgb1 & 0xFFF8FFFF) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
+                    gte_swc2(7, &t[1], 0);
+                    p->tag = tag_len | ot[t[1] - D_80098550];
+                    PS1_ORDER(); /* the asm loads the bias again after the tag store: p can lie on D_80098550 in ps1ram, the host compiler must not reuse the first load */
+                    ot[t[1] - D_80098550] = PS1_A(p) & addr_mask;
+                    p->rgb0 = col;
+                }
+                idx += sizeof(MeshQuadRec) / sizeof(*idx);
+                p = (MeshQuad *)((MeshQuadRec *)p + 1); /* the same primitive of the next record */
+            } while (n != 0);
         }
-        rec++;
-    } while (n != 0);
+    }
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80027D94);
