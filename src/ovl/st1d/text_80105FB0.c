@@ -1156,10 +1156,10 @@ extern u32 D_80098844;
 extern u8 D_80114CA4[];
 void func_80108808(StgRec *);
 void func_8003354C(u8 *);
-/* Initializes actor motion, hit flags and life from its descriptor.
+/* Initializes actor motion and reads hit flags and life from its descriptor.
  * Selects the variant speed and animation, clears pending damage and starts its tick. */
 void Stg_actor_variant_init(StgRec *actor) {
-    /* Typed tail: damage, phase and countdown are distinct field uses. */
+    /* Typed tail: damage, f3C and countdown are distinct field uses. */
     typedef struct {
         u8 pad00[8];
         u32 damage; /* Actor +0x350, consumed by the hit update. */
