@@ -667,3 +667,9 @@ local, field or comment changes were retained, and no names-table rows were adde
 No functions were promoted from FUNCTIONAL to MATCHING. All scratch forms were
 restored, so no naming pass or names-table row was added. Existing names, comments
 and proposals stay as they were. The measurements are in `docs/hard-m7-solsw10.md`.
+
+## m7-solsw14 r1
+
+No FUNCTIONAL function became MATCHING. No naming pass, symbol change or
+names-table row was needed; the existing function comments and locals remain.
+The nine-function census and four fresh retries are in `hard-m7-solsw14.md`.
