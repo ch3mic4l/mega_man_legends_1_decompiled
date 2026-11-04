@@ -401,6 +401,51 @@ def test_d10_a_comment_that_says_the_original_schedules_it_so():
     assert rules(fn("    a->f10 = 1; /* the same two schedules as the sibling handler */")) == []
 
 
+# --- D11 early table pointer (F354) ---------------------------------------------------------------------------------------------
+
+F354 = """    u32 *extra;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = 3;
+    extra = &D_8011AD44[D_800C1B61[0]];
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
+    func_8002EA50(D_8011AD1C[D_800C1B61[0]]);"""
+
+
+def test_d11_st17_entry_setup_shape():
+    assert rules(fn(F354, "void Stg_entry_setup(u32 off)")) == ["D11"]
+    h = lint(fn(F354, "void Stg_entry_setup(u32 off)"))[0]
+    assert h[0] == 4 and "extra" in h[3] and "&D_8011AD44[D_800C1B61[0]]" in h[3]
+
+
+def test_d11_other_forms_of_the_entry_and_the_use():
+    body = "    u32 *e = D_80100DA4 + D_800C1B61[0];\n    D_800B55FE[0] = 1;\n    a->f50 = e[0];"
+    assert rules(fn(body)) == ["D11"]
+    body = "    StgRec *e;\n    e = &D_80100DA4[Cur_stage];\n    a->f48 = 1;\n    a->f4C = 2;\n    a->f50 = e->f00;"
+    assert rules(fn(body)) == ["D11"]
+
+
+def test_d11_not_flagged():
+    store = "    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;\n"
+    head = "    u32 *extra;\n    extra = &D_8011AD44[D_800C1B61[0]];\n"
+    hdr = "void f(u32 off, s32 i)"
+    assert rules(fn(head + "    a->f50 = *extra;", hdr)) == []                                       # used at once: nothing between
+    assert rules(fn(head + store + "    a->f50 = *extra;\n    a->f54 = extra[1];", hdr)) == []          # used twice: a value
+    assert rules(fn(head + "    func_80100000();\n    a->f50 = *extra;", hdr)) == []                 # a call between (D7's ground, and D7 refuses a variable index)
+    assert rules(fn(head + "    off = 3;\n    a->f50 = *extra;", hdr)) == []                         # a local assigned between, not a memory store
+    assert rules(fn(head + "    D_800C1B61[0] = 2;\n    a->f50 = *extra;", hdr)) == []                # the store writes the index: the early entry is a real snapshot
+    assert rules(fn(head + "    D_8011AD44[0] = 2;\n    a->f50 = *extra;", hdr)) == []                # the store writes the table
+    assert rules(fn(head + store + "    func_80100000(extra);", hdr)) == []                           # passed on, not dereferenced
+    assert rules(fn("    u32 *extra = &D_8011AD44[i];\n" + store + "    a->f50 = *extra;", hdr)) == []    # indexed by a parameter
+    assert rules(fn(head + "    if (off) {\n    a->f48 = off;\n    a->f50 = *extra;\n    }", hdr)) == []  # set and use in different blocks
+    assert rules(fn("    u32 *extra = &D_8011AD44[D_800C1B61[0]];\n    a->f48 = off;\n    extra = &D_8011AD44[1];\n"
+                    "    a->f50 = *extra;", hdr)) == []                                                # assigned twice
+
+
+def test_d11_ignores_functional_bodies():
+    src = "#ifdef NON_MATCHING\n" + fn(F354, "void Stg_entry_setup(u32 off)") + "#else\nINCLUDE_ASM(\"asm/x\", Stg_entry_setup);\n#endif\n"
+    assert rules(src) == []
+
+
 # --- the matching-build reduction -----------------------------------------------------------------------------------------
 
 def test_only_matching_functions_are_checked():
