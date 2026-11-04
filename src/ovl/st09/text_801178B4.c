@@ -900,11 +900,10 @@ PS1_LAYOUT(Stg09Flags2C, 4);
  * to state 2 with f40 = 0x2E808080. State 2: counts f0C up. At 5 it calls func_80031A4C, then func_80047228 (third argument 2 when f03 &
  * 0xF is 1, else bit 0 of the halfword at +0x2E) and, when f03 & 0xF is 1 or 2, sets scene flag f46 (func_8001DA8C), and ends. On the other
  * ticks it subtracts 0x202020 from f40 and scales the matrix at +0x18 by D_8011E4FC, whose components are grown by f0C * 0x14. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80118DC0(StgRec *rec) {
-    u8 *p2C = (u8 *)rec + 0x2C; /* PS1-layout */
-    u8 hit;
+    /* Typed flag pair: setup clears f00; release reads the distinct f02. */
+    Stg09Flags2C *flags = (Stg09Flags2C *)((u8 *)rec + 0x2C); /* PS1-layout */
+    u32 hit;
     StgFx *fx;
     s32 t;
 
@@ -913,7 +912,7 @@ void func_80118DC0(StgRec *rec) {
         rec->state = 1;
         rec->f0C = 1;
         rec->f40 = 0x808080;
-        *(u16 *)&rec->f2C &= 0xFFF7;
+        flags->f00 &= 0xFFF7;
         func_80052528(PS1_A(rec));
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
@@ -946,7 +945,7 @@ void func_80118DC0(StgRec *rec) {
             if (hit == 2) {
                 func_8001DA8C(rec->f46);
             }
-            func_80047228(rec, &rec->f38, *(u16 *)(p2C + 2) & 1); /* PS1-layout */
+            func_80047228(rec, &rec->f38, flags->f02 & 1);
             return;
         }
         rec->f40 += 0xFFDFDFE0;
@@ -958,9 +957,6 @@ void func_80118DC0(StgRec *rec) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_80118DC0);
-#endif
 
 /* Returns 1. When f30 & 0x00FFFFFF (damage) is nonzero: with mask 0x1C000000 of f30 set, f44 -=
  * damage; at f44 <= 0 sets f09 = 1, zeroes the halfword over state and f0B, clears mask 0x0002 of
