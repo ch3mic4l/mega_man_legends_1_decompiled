@@ -27,47 +27,43 @@ PS1_LAYOUT(St06Req, 0x1A);
 extern St06Req D_800C3558[]; /* unsized: out of the gp window, as in main */
 extern u8 D_80123F4C[];
 
-/* Child addresses used by the cutscene handler, including the word at +0x38. */
-typedef struct {
-    u8 pad00[0x24];
-    u32 f24, f28, f2C, f30, f34, f38;
-} St06SceneRefs;
-PS1_LAYOUT(St06SceneRefs, 0x3C);
-/* Steps a cutscene through player placement, handler waits and child
- * release, updating the stage request bytes. The script and child identities
- * are not established, so the function and shared globals keep their names. */
+/* A stage handler (state byte f04, 17 states). It places the player and the stage objects f24..f34 for a cut scene: states 0 to 3 set the player up (flags,
+ * saved position), 4 to 9 wait for the pad words and call the record's own handler through func_80105CE0 (the common tail of those states runs
+ * func_8001EC0C and func_8001F070), 11 to 16 move the player and the objects to the scene positions and release them, and state 12 fills the request record. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80105D20(StgRec *rec) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
-    St06Req *request;
-    s8 *request_mode;
-    s32 original_slot[4]; /* Original sibling slot sp+0x10..0x1F: func_8011FC94 alone leaves sp+0x10..0x37 unused. */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    St06Req *req;
+    s8 *mode;
+    s32 pad[4]; /* Matching form: unused, the original frame is 0x10 bytes larger than the C needs */
 
     switch (rec->f04) {
     case 0:
         func_80017C30(2);
         func_80105C3C(rec);
         rec->f04 += 1;
-        player->f00 |= 3;
+        pl->f00 |= 3;
         /* Matching form: the tail (func_8001EC0C, func_8001F070, return) is written in each arm; cc1 cross-jumps it, which keeps every arm's own
          * `f04 += 1` unmerged as in the original */
         func_8001EC0C();
         func_8001F070();
         return;
     case 1:
-        if (func_80042238((u8 *)player) != 0) {
-            player->kind = 3;
-            player->f09 = 1;
-            player->f448 = 0x30;
-            player->savedPos.x = 0x200;
-            player->savedPos.y = -0x301;
-            player->savedPos.z = 0x2E8;
-            player->savedFix.x = 0x02000000;
-            player->savedFix.y = 0xFCFF0000;
-            player->savedFix.z = 0x02E80000;
-            player->savedRot.x = 0;
-            player->savedRot.y = 0x800;
-            player->savedRot.z = 0;
-            player->fBD |= 0x10;
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 1;
+            pl->f448 = 0x30;
+            pl->savedPos.x = 0x200;
+            pl->savedPos.y = -0x301;
+            pl->savedPos.z = 0x2E8;
+            pl->savedFix.x = 0x02000000;
+            pl->savedFix.y = 0xFCFF0000;
+            pl->savedFix.z = 0x02E80000;
+            pl->savedRot.x = 0;
+            pl->savedRot.y = 0x800;
+            pl->savedRot.z = 0;
+            pl->fBD |= 0x10;
             rec->f04 += 1;
         }
         func_8001EC0C();
@@ -82,7 +78,7 @@ void func_80105D20(StgRec *rec) {
         return;
     case 3:
         D_800C0F96[0] = 0;
-        player->fBD |= 0x20;
+        pl->fBD |= 0x20;
         rec->state = 1;
         func_8001F158();
         rec->f04 += 1;
@@ -104,11 +100,11 @@ void func_80105D20(StgRec *rec) {
         rec->f04 += 1;
         return;
     case 5:
-        request_mode = &D_800C356C; /* Matching form: the address is kept in a register across the call, as the original does */
-        if (*request_mode == 2) {
+        mode = &D_800C356C; /* Matching form: the address is kept in a register across the call, as the original does */
+        if (*mode == 2) {
             func_80031824(PS1_P(u8, rec->f24));
             rec->f04 += 1;
-            (*request_mode)++;
+            (*mode)++;
         }
         func_80105CE0((StgHdlRec *)rec);
         func_8001EC0C();
@@ -162,7 +158,7 @@ void func_80105D20(StgRec *rec) {
         if (D_80098A58 & 0x08000000) {
             return;
         }
-        ((PL_WORK *)D_800B51B0)->f00 |= 2; /* Matching form: the player record is addressed afresh here, not through the cached player */
+        ((PL_WORK *)D_800B51B0)->f00 |= 2; /* Matching form: the player record is addressed afresh here, not through the cached pl */
         func_80042314(D_800B51B0);
         func_8003697C();
         D_800A395C = 1;
@@ -187,7 +183,7 @@ void func_80105D20(StgRec *rec) {
         rec->f00 = 0;
         return;
     case 12:
-        request = D_800C3558; /* Matching form: one base register for the three request bytes */
+        req = D_800C3558; /* Matching form: one base register for the three request bytes */
         D_800C356C = 1;
         D_800C356E = 6;
         if (Sce_flag_test(0x629) != 0) {
@@ -195,39 +191,39 @@ void func_80105D20(StgRec *rec) {
         } else {
             D_800C356F = 1;
         }
-        request->b19 = 9;
-        request->b15 = 0;
-        request->b18 = 0xFF;
+        req->b19 = 9;
+        req->b15 = 0;
+        req->b18 = 0xFF;
         rec->f04 += 1;
         return;
     case 13:
-        request_mode = &D_800C356C;
-        if (*request_mode == 2) {
+        mode = &D_800C356C;
+        if (*mode == 2) {
             func_80031824(PS1_P(u8, rec->f24));
             func_8003697C();
             D_800A395C = 1;
             func_80039820();
             rec->f04 += 1;
-            (*request_mode)++;
+            (*mode)++;
         }
         return;
     case 14:
         if (D_800C356C == 0) {
-            player->savedPos.x = -0x4E;
-            player->pos.x = -0x4E;
-            player->savedPos.y = -1;
-            player->pos.y = -1;
-            player->savedPos.z = -0x51;
-            player->pos.z = -0x51;
-            player->savedFix.x = 0xFFB20000;
-            player->fix.x = 0xFFB20000;
-            player->savedFix.y = 0xFFFF0000;
-            player->fix.y = 0xFFFF0000;
-            player->savedFix.z = 0xFFAF0000;
-            player->fix.z = 0xFFAF0000;
-            player->savedRot.y = 0x800;
-            player->rot.y = 0x800;
-            player->f448 = 0x30;
+            pl->savedPos.x = -0x4E;
+            pl->pos.x = -0x4E;
+            pl->savedPos.y = -1;
+            pl->pos.y = -1;
+            pl->savedPos.z = -0x51;
+            pl->pos.z = -0x51;
+            pl->savedFix.x = 0xFFB20000;
+            pl->fix.x = 0xFFB20000;
+            pl->savedFix.y = 0xFFFF0000;
+            pl->fix.y = 0xFFFF0000;
+            pl->savedFix.z = 0xFFAF0000;
+            pl->fix.z = 0xFFAF0000;
+            pl->savedRot.y = 0x800;
+            pl->rot.y = 0x800;
+            pl->f448 = 0x30;
             ((PL_WORK *)D_800B51B0)->f00 |= 2;
             func_8001EAE8(D_80123EFC);
             PS1_P(StgRec, rec->f24)->pos.x = 0x6F;
@@ -264,7 +260,7 @@ void func_80105D20(StgRec *rec) {
             func_8001DA8C(0x2C);
             func_80042314(D_800B51B0);
             func_80031824(PS1_P(u8, rec->f34));
-            func_80031824(PS1_P(u8, ((St06SceneRefs *)rec)->f38));
+            func_80031824(PS1_P(u8, *(u32 *)&rec->f38 /* PS1-layout: a word over the halfwords at 0x38 */));
             func_80031824(PS1_P(u8, rec->f30));
             func_8001EAE8(D_80123F4C);
             func_8001EAE8(D_80123F4C + 0x14);
@@ -315,3 +311,6 @@ void func_80105D20(StgRec *rec) {
         return;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80105D20", func_80105D20);
+#endif

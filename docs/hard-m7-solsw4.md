@@ -3,44 +3,25 @@
 Base: `a945233aad0779534440ffa7ab14b4fd7b55d6a1`; branch `solsw4`, no merge.
 51 baselines measured at the configured compiler settings: overlays -G0; main -G32,
 except game_80063058.c, game_80014394.c and game_8005ECE0.c at their configured -G0.
-No compiler setting changed. Two promotions (2516 B), two new-form misses, 47 without
-new source forms after their histories were screened. Every unpromoted source is unchanged.
+No compiler setting changed. No promotions: two matches reverted after review (below),
+two new-form misses, 47 without new source forms. Every source is unchanged from the base.
 Untried below means no new form, not an omitted measurement. No permuter or farm run.
 
-## Promotions
+## Reverted after review (orchestrator, review r1 opus-5.5-medium)
 
-- st09 `func_80116104`: 220/220 B normal-build MATCH. `Stg09Reaction` is a real
-  +0xCC view with the countdown at +0xD4 and the separately cleared halfword at
-  +0x108, both accessed through the typed pointer. This changes the former one-use
-  raw pointer into the 2026-10-26 allowed two-distinct-field case. It adds no load,
-  store or early address used only once. The independent velocity stores are allowed
-  by 2026-11-01. The bearing-result addition uses unsigned word arithmetic; the
-  final sum of signed halfwords needs no redundant u16 casts and matches plainly.
-  Original asm forms +0xCC at 80116124, clears +0x108 before the bearing call and
-  writes +8 of that sub-record after it. Conversion `00968570e`; naming `03a3c9b09`.
-  Names remain honest address names. No standalone fixture existed; original byte
-  identity and the fresh full linked comparison are the equivalence evidence.
-  Outside-pool siblings: st0e `func_80106380`, st13 `func_80103B44`, untouched.
-- st06 `func_80105D20`: 2296/2296 B normal-build MATCH. Its original unused
-  sp+0x10..0x1F is covered by one original same-overlay sibling alone:
-  `func_8011FC94`, frame 0x48, saves only at +0x38/+0x3C/+0x40, no other sp access,
-  frame-pointer alias or formed stack address. The four direct callees take 1, 4,
-  1 and 2 arguments (func_8011FE3C, func_8002FEA4, func_80120368, func_80031198),
-  so the complete +0x10..0x37 interval is unused. This is the 11-02 original-sibling
-  rule with the 11-03 whole-gap restriction; earlier exclusions predate this evidence.
-  `St06SceneRefs` reads +0x38 as an actual u32 child-address field instead of a cast
-  over halfword fields, as required by 11-03. The global mode address is first used
-  in its condition before any opaque call and then updated; it is not an address
-  first used only after a call. A direct-global alternative was measured below.
-  Conversion `f0205e3de`; naming `f3e80665f`. No identical-body family was found.
-  No standalone fixture existed; historical and fresh linked byte identity remain
-  the equivalence evidence. No new independent native-test claim is made.
+Both normal-build matches were found and then reverted to FUNCTIONAL; the sources
+are back at the base. They are kept here as measured misses, not promotions.
 
-Both NON_MATCHING copies are removed. Their separate naming commits have short
-human comments and readable locals; reversing the scoped substitutions and stripping
-comments proves executable-token identity. No shared field, global or function symbol
-is renamed. New naming rows are in docs/naming.md; the section is at the end of
-naming-log.md.
+- st09 `func_80116104`: 220/220 B with a `Stg09Reaction` view at +0xCC. In the
+  original asm only the +0xD4 store goes through the +0xCC pointer; the +0x108
+  clear is `sh $zero,0x108($s0)` off the record base. So one field uses the view,
+  which is still the 2026-10-26 D7 device (11-02: one field is not two).
+- st06 `func_80105D20`: 2296/2296 B. The frame-gap sibling `func_8011FC94` is an
+  actor-state handler in another unit (text_80117290.c, table D_8012B860), not a
+  sibling of this scene handler; one frame of the right shape is not sibling
+  evidence. Also, the address of D_800C356C is held in $s0 across the opaque
+  func_80031824 call for one test-and-increment of a byte: the 11-02 / 11-03 early
+  address device. Stays FUNCTIONAL on either count.
 
 ## New misses and discarded alternatives
 
@@ -75,12 +56,12 @@ history review and overlapping builds (st09 about 4 minutes; st06 about 8 minute
 |---|---|---|---|---|
 | `main/game_8002D004` | `func_8002DD1C` | 0 / 0; 76/76 B | untried | Refused two-local copy device (11-02); no new form. `hard-m7-retry11b.md` |
 | `st09/text_80115014` | `func_8011661C` | 0 / 0; 168/168 B | untried | Only one distinct heading field; two reads are still one field (11-02). `hard-m7-retry2a.md` |
-| `st09/text_80115014` | `func_80116104` | 0 / 0; 220/220 B | promoted | Typed two-field reaction view; normal-build MATCH. `hard-m7-retry2a.md` |
+| `st09/text_80115014` | `func_80116104` | 0 / 0; 220/220 B | reverted | Match via a one-field +0xCC view (+0x108 is off the base): D7, review r1. `hard-m7-retry2a.md` |
 | `st00/text_8010A9C8` | `func_80110070` | 0 / 0; 244/244 B | untried | Self-store/address device; independent-store ruling does not permit self-stores. `hard-m7-retry7b.md` |
 | `st09/text_80115014` | `func_801161E0` | 0 / 0; 268/268 B | untried | Only one distinct +0xCC-view field; repeated flag accesses do not satisfy D7. `hard-m7-retry2a.md` |
 | `st05/text_80110214` | `func_80110214` | 0 / 0; 304/304 B | untried | Cancelling pointer increments; direct countdown form already logged. `hard-m7-retry4a.md` |
 | `st05/text_8010C8A0` | `func_8010CE38` | 0 / 0; 396/396 B | untried | One-field tail pointer across calls; typed pass would need a foreign callee change. `hard-m7-retry4a.md` |
-| `st06/text_80105D20` | `func_80105D20` | 0 / 0; 2296/2296 B | promoted | One original sibling covers the entire gap; actual child-address word field; normal-build MATCH. `hard-m7-retry2a.md` |
+| `st06/text_80105D20` | `func_80105D20` | 0 / 0; 2296/2296 B | reverted | Match via an unrelated frame donor (func_8011FC94) and an early global address held across func_80031824: review r1. `hard-m7-retry2a.md` |
 | `st03/text_8010CD68` | `func_8010D3E4` | 1 / 100; 32/28 B | untried | Overlapping entry owns the final delay-slot nop; split/ABI change is outside this task. `hard-m7-retry7c.md` |
 | `st19/text_8010F628` | `func_80110630` | 1 / 200; 148/148 B | untried | jalr argument delay slot; prior closer forms require UB/devices. `hard-m7-retry2a.md` |
 | `st1a/text_80113460` | `func_80116C10` | 1 / 5; 248/248 B | untried | Only one distinct field of the held +0x4E0 pointer (D7). `hard-m7-stagerule1.md` |

@@ -531,8 +531,6 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `st09 0x80116104` | `func_80116104` (kept) | func | behaviour: hit reaction enters state 6 with a bearing-derived heading and a countdown; actor identity and shared flag meanings remain unknown. MATCHING, m7-solsw4. |
-| `st06 0x80105D20` | `func_80105D20` (kept) | func | behaviour: sequences player placement, handler waits and child release for an unidentified cutscene; shared request globals and child identities remain unnamed. MATCHING, m7-solsw4. |
 | `st03 0x8010885C` | `func_8010885C` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
 | `st04 0x80102E34` | `func_80102E34` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
 | `st0a 0x801056F0` | `func_801056F0` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
