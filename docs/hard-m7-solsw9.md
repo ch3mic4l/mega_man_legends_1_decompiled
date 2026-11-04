@@ -133,3 +133,26 @@ original's 0x28 frame. This is closer in size than the retained loop rewrite,
 but does not match. No pad, combined-sibling frame justification or old B/C
 statement-order form was introduced. Restored the original body and fixture.
 Time: 3 minutes.
+
+## func_800137D4 — unchanged FUNCTIONAL
+
+Initial and retained: 13 lines, score 275, 188 / 188 B. The earlier 2-D row,
+local-index, operand-order and literal-address probes are documented in
+`hard-m7-swfix18.md` and `hard-m7-mainninth1.md`; they were not repeated alone.
+
+New forms measured:
+
+| Form | Lines | Score | C / original B |
+|---|---:|---:|---:|
+| Integer PS1 address for the table head, tail from that pointer | 28 | 505 | 184 / 188 |
+| Integer PS1 head address with the existing 2-D tail expression | 13 | 275 | 188 / 188 |
+| A layout-checked `BigOt` containing the actual 4096-word array | 28 | 505 | 184 / 188 |
+
+The integer address form was motivated by the pickup probe, and introduces no
+raw link masks or compiler setting. The record view represents a whole table;
+no oversized scalar, padding-only view or early one-use pointer was introduced.
+The old base/index register swap remains, or commoning the two end addresses
+removes an instruction the original has. Restored the original body and fixture.
+Time: 4 minutes. Non-pool related bodies `func_80015DB4` and SUPPORT
+`func_801D8490` were not edited; neither is a reported exact-asm family copy in
+the families census for this pool.
