@@ -259,22 +259,29 @@ void func_801177D0(StgRec *rec) {
  * smaller than 0x40 in magnitude and fA7 is negative it calls func_80031418 and, if that returns a record, stores its address at +0x4C4 and fills
  * it (f00 = 1, f02 = 0x2E, f04 = 0, pos from f180[1], rot from rot, f0C = 0); then sets fAC = 5 and advances state. State 2: when the child's f0C
  * is not 0 sets fAC = 6 and advances state. State 3: when fA7 is negative sets the halfword at +0x44C to 0x3C and bit 0 (mask 0x1) of f440. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+typedef struct {
+    u16 flags;
+    u8 pad02[0xA];
+    u16 timer;
+    u8 pad0E[0x76];
+    u32 child;
+    u16 count;
+    u8 pad8A[2];
+} St06SpawnTail;
+PS1_LAYOUT(St06SpawnTail, 0x8C);
 void func_80117BF0(StgRec *rec) {
-    u8 *p = (u8 *)rec + 0x440; /* PS1-layout */
+    St06SpawnTail *tail = (St06SpawnTail *)((u8 *)rec + 0x440); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    /* NEEDED (formlint): s32 turn gives 8 differing lines, 508 vs 516 B; asm narrows with sll/sra 16. */
     s16 turn;
     StgRec *d;
-    u16 n; /* the counter is read before the stores: the plain `+= 1` after them loads it late */
 
     switch (rec->state) {
     case 0:
-        n = *(u16 *)((u8 *)rec + 0x4C8) + 1; /* PS1-layout */
         rec->state++;
         rec->fAC = 4;
-        rec->f440 |= 0x20;
-        *(u16 *)((u8 *)rec + 0x4C8) = n; /* PS1-layout */
+        tail->flags |= 0x20;
+        tail->count++;
         func_8001A050(0x141, &rec->pos);
         return;
     case 1:
@@ -287,7 +294,7 @@ void func_80117BF0(StgRec *rec) {
             if (rec->fA7 < 0) {
                 d = (StgRec *)func_80031418();
                 if (d != NULL) {
-                    *(u32 *)(p + 0x84) = PS1_A(d); /* PS1-layout */
+                    tail->child = PS1_A(d); /* PS1-layout */
                     d->f00 = 1;
                     d->f02 = 0x2E;
                     d->f04 = 0;
@@ -302,7 +309,7 @@ void func_80117BF0(StgRec *rec) {
         }
         break;
     case 2:
-        if (PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x4C4))->f0C != 0) { /* PS1-layout */
+        if (PS1_P(StgRec, tail->child)->f0C != 0) { /* PS1-layout */
             rec->fAC = 6;
             rec->state++;
             return;
@@ -310,15 +317,12 @@ void func_80117BF0(StgRec *rec) {
         break;
     case 3:
         if (rec->fA7 < 0) {
-            *(u16 *)((u8 *)rec + 0x44C) = 0x3C; /* PS1-layout */
-            rec->f440 |= 1;
+            tail->timer = 0x3C; /* PS1-layout */
+            tail->flags |= 1;
         }
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_80117BF0);
-#endif
 
 /* Four-state handler on state (pl = PL_WORK). State 0: fAC = 1, the halfword at +0x4C8 = 0, f440 |= 0x20. State 1: turns f56 toward pl pos
  * (func_80031BEC, limit 0x40); when the turn is below 0x40 in magnitude and fA7 is negative, fAC = 2. State 2: when fA7 is negative calls
