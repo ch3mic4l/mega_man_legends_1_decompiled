@@ -1,7 +1,8 @@
 # m7-solsw12 r1: bounded FUNCTIONAL to MATCHING retries
 
 Base: `b056cb15b667d0ba5f2f517f49cdfecf55a4fe3e`, branch `solsw12`.
-Result: **1 promotion, 10 misses, 4 not retried after the prior-attempt screen**.
+Result: **0 promotions, 11 misses, 4 not retried after the prior-attempt screen** (the one promotion,
+`func_80118DC0`, went back to FUNCTIONAL in review r1, see below).
 Conversion work ended before the revised 22:20 PST cutoff on 2026-11-03.
 Only the listed pool files were used for source trials; all misses were restored.
 No compiler setting, claim row, fixture, foreign copy, farm job or permuter changed.
@@ -17,7 +18,7 @@ therefore used approved execution outside the sandbox, with no pipeline change.
 |---|---|---:|---:|---|
 | support | `func_801D9388` | 0 / 0, device body | 380 / 380 | unchanged, miss |
 | st0a | `func_801029CC` | 3 / 15 | 388 / 388 | unchanged, not retried |
-| st09 | `func_80118DC0` | 6 / 30 | 512 / 512 | MATCHING, normal-link 0 / 0 |
+| st09 | `func_80118DC0` | 6 / 30 | 512 / 512 | miss: typed flag pair matches 0/0, but the asm uses `$s1` once after calls (D7, 11-02 stagebig1 refusal); stays FUNCTIONAL |
 | st0a | `func_8010B444` | 7 / 35 | 260 / 260 | unchanged, miss |
 | st0a | `func_80101F80` | 7 / 285 | 640 / 644 | unchanged, not retried |
 | support | `func_801D8490` | 8 / 250 | 148 / 148 | unchanged, not retried |
@@ -36,26 +37,25 @@ the linked ELF stale. By-name controls were also measured; do not compare their
 line/score totals directly with the address-resolved initial table. In particular,
 st09 watch is 103 / 3731, spawn 932 is 140 / 6502, spawn 924 is 173 / 8722,
 st0a initializer is 34 / 3575, shooter is 144 / 9760 and steering is 2 / 10.
-The promoted function's verdict comes from the **normal matching build**, not
+The (later reverted) promotion's verdict comes from the **normal matching build**, not
 from the whole-unit NON_MATCHING compile's relocation differences.
 
-## Promotion
+## Reverted promotion (review r1)
 
-`st09 func_80118DC0`: `Stg09Flags2C` describes the actual two halfwords at +0x2C,
-with `PS1_LAYOUT(..., 4)`. The typed pointer clears mask 0x08 of `f00` during
-setup and reads mask 0x01 of the distinct `f02` during release. This satisfies
-the 2026-10-26 typed-subrecord/two-distinct-fields ruling, clarified 2026-11-02;
-it replaces the old one-use raw byte pointer without changing statement order.
-The unused NON_MATCHING/INCLUDE_ASM alternative is removed. Formlint's widening
-of `hit` from u8 to u32 was applied. The scale sum now uses unsigned 32-bit
-addition and a signed result cast, defining the original addu wrapping.
-
-Commits: type `4cea470ba`, promotion `127e65d7c`, naming `0bd0c9f10`, defined
-addition `aa3a46a9a`. Full `make check` stayed byte-identical before each commit.
-The naming commit alone preserves C tokens after reversing the three local
-renames and removing comments. No standalone functest existed; the previous
-byte-identity evidence and fresh 512-byte normal-link MATCH are retained.
-The st00 copy `func_80114170` is outside the pool and untouched.
+`st09 func_80118DC0`: a file-local `Stg09Flags2C` (two u16 at +0x2C) with a
+pointer local `flags` used for an `f00` clear in setup and an `f02` read at release
+matched 0 / 0 in the normal-link build (commits `4cea470ba`, `127e65d7c`). Review r1
+refused it: the asm holds `rec + 0x2C` in `$s1` from the prologue and uses `$s1` once,
+for the `f02` read after the calls to `func_80031A4C` / `func_8001DA8C`; the `f00`
+clear goes through `$s0`, and the two uses lie on exclusive paths. That is the D7
+one-use pointer that survives a call (11-02 stagebig1 refusal), and the view is not
+a member of `StgRec` (0x2C is the `u32 f2C` word). The function is FUNCTIONAL again
+(fix round commit `[st09] func_80118DC0: back to FUNCTIONAL`): the PC body is the
+359cd9866 pointer form with the [sym] renames (`hit_kind`, `effect`, `scale`), the
+short comment and the defined 32-bit wrapping addition (`aa3a46a9a`); `Stg09Flags2C`
+is dropped. Equivalence evidence stays the byte identity of that C at 359cd9866
+(no functest). Typing 0x2C honestly (a `StgRec` union) would be struct work with its
+own measurement; other users in the file read it as a word.
 
 ## Fresh misses
 
