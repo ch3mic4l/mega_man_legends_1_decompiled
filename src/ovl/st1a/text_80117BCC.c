@@ -2269,77 +2269,71 @@ s32 func_8011C080(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011C080);
 #endif
 
-/* Hit reaction of a foe record. Takes the damage from the low 24 bits of the word at +0x458; when it is nonzero and a bit of 0x38000000 is
- * set, copies the life f6E to fB2 and lowers f6E by the damage. A life of 0 or less becomes 1, unless func_80042208() is nonzero: then bits
- * 2 and 3 of the block's f00 (at +0x440) are cleared, f6E and fB2 are set to 0 and the damage value becomes byte 9 of the D_8009884C[f02]
- * entry. Next, depending on f7A, it calls func_8001A050 with 0x1E1 when the life is below the entry at the block's f74 (which then advances
- * by 4), or with 0x1E5/0x1E6/0x1E7 when it is below 70/50/20 percent of fB0 (each once, flagged by 0x800/0x1000/0x2000 in the block's f00).
- * If bit 3 of the block's f00 is set it adds the damage to the block's fA and, when bit 29 of the block's f18 is set or fA reaches byte 9
- * of the entry, calls func_8001A050 with 0xA2 and clears fA; if bit 3 is clear it calls it with 0xA0. Then it sets the 16 pad halfwords
- * from 0x180 to 0x7FFF and bit 1 of f0F. When the damage is nonzero but no bit of 0x38000000 is set, it only calls func_8001A050 with 0xA3.
- * Returns 1. */
+/* Handles damage at +0x458, updates life and hit counters, and plays reaction sounds.
+ * Life thresholds can trigger one-shot sounds; a hit restores the pad brightness.
+ * The foe kind and the descriptor table's identity remain unknown. Returns 1. */
 s32 func_8011C260(StgRec *rec) {
-    StgHitSub *s;
-    u32 w;
-    u32 dmg;
-    s32 v;
-    s32 k;
-    u32 p; /* the loop's cursor is a PS1 address: it ends 8 bytes before the record */
+    StgHitSub *hit;
+    u32 hit_word;
+    u32 damage;
+    s32 under_threshold;
+    s32 remaining;
+    u32 pad_address; /* the loop'hit cursor is a PS1 address: it ends 8 bytes before the record */
 
-    w = *(u32 *)((u8 *)rec + 0x458); /* PS1-layout */
-    dmg = w & 0x00FFFFFF; /* the low 24 bits are the damage; written 0x00FFFFFF so the PC lint does not take it for an OT-link mask */
-    s = (StgHitSub *)((u8 *)rec + 0x440); /* PS1-layout */
-    if (dmg != 0) {
-        if (w & 0x38000000) {
+    hit_word = *(u32 *)((u8 *)rec + 0x458); /* PS1-layout */
+    damage = hit_word & 0x00FFFFFF; /* the low 24 bits are the damage; written 0x00FFFFFF so the PC lint does not take it for an OT-link mask */
+    hit = (StgHitSub *)((u8 *)rec + 0x440); /* PS1-layout */
+    if (damage != 0) {
+        if (hit_word & 0x38000000) {
             /* f6E is read twice (once for fB2, once for the subtraction), as the original does; a shared load does not match */
             rec->fB2 = rec->f6E;
-            rec->f6E = rec->f6E - dmg;
+            rec->f6E = rec->f6E - damage;
             if (rec->f6E <= 0) {
                 if (func_80042208() != 0) {
-                    s->f00 &= 0xFFF3;
+                    hit->f00 &= 0xFFF3;
                     rec->fB2 = 0;
                     rec->f6E = 0;
-                    dmg = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[9]; /* PS1-layout: entry of the table, byte +9 */
+                    damage = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[9]; /* PS1-layout: entry of the table, byte +9 */
                 } else {
                     rec->f6E = 1;
                 }
             }
-            v = s->f7A;
-            if (s->f7A < 0) {
-                if (rec->f6E < *PS1_P(s32, s->f74)) {
-                    s->f7A = 0;
-                    s->f78 = 0x3C;
-                    s->f74 += 4;
+            under_threshold = hit->f7A;
+            if (hit->f7A < 0) {
+                if (rec->f6E < *PS1_P(s32, hit->f74)) {
+                    hit->f7A = 0;
+                    hit->f78 = 0x3C;
+                    hit->f74 += 4;
                     func_8001A050(0x1E1, &rec->pos);
                 }
-                v = s->f7A < 3;
+                under_threshold = hit->f7A < 3;
             } else {
-                v = v < 3;
+                under_threshold = under_threshold < 3;
             }
-            if (v != 0) {
-                if (rec->f6E < (rec->fB0 / 10) * 7 && !(s->f00 & 0x800)) {
-                    s->f7A = 3;
-                    s->f78 = 0x3C;
-                    s->f00 |= 0x800;
+            if (under_threshold != 0) {
+                if (rec->f6E < (rec->fB0 / 10) * 7 && !(hit->f00 & 0x800)) {
+                    hit->f7A = 3;
+                    hit->f78 = 0x3C;
+                    hit->f00 |= 0x800;
                     func_8001A050(0x1E5, &rec->pos);
-                } else if (rec->f6E < (rec->fB0 / 10) * 5 && !(s->f00 & 0x1000)) {
-                    s->f7A = 3;
-                    s->f78 = 0x3C;
-                    s->f00 |= 0x1000;
+                } else if (rec->f6E < (rec->fB0 / 10) * 5 && !(hit->f00 & 0x1000)) {
+                    hit->f7A = 3;
+                    hit->f78 = 0x3C;
+                    hit->f00 |= 0x1000;
                     func_8001A050(0x1E6, &rec->pos);
-                } else if (rec->f6E < (rec->fB0 / 10) * 2 && !(s->f00 & 0x2000)) {
-                    s->f7A = 3;
-                    s->f78 = 0x3C;
-                    s->f00 |= 0x2000;
+                } else if (rec->f6E < (rec->fB0 / 10) * 2 && !(hit->f00 & 0x2000)) {
+                    hit->f7A = 3;
+                    hit->f78 = 0x3C;
+                    hit->f00 |= 0x2000;
                     func_8001A050(0x1E7, &rec->pos);
                 }
             }
             /* NEEDED (formlint): caching fA changes 7 lines, 868 -> 872 B. */
-            if (s->f00 & 8) {
-                s->fA = s->fA + dmg;
-                if ((s->f18 & 0x20000000) || (s16)s->fA >= (s32)PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[9]) { /* PS1-layout */
+            if (hit->f00 & 8) {
+                hit->fA = hit->fA + damage;
+                if ((hit->f18 & 0x20000000) || (s16)hit->fA >= (s32)PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[9]) { /* PS1-layout */
                     func_8001A050(0xA2, &rec->pos);
-                    s->fA = 0;
+                    hit->fA = 0;
                 }
             } else {
                 func_8001A050(0xA0, &rec->pos);
@@ -2347,13 +2341,13 @@ s32 func_8011C260(StgRec *rec) {
             {
                 /* Pad brightness: const changes 6 lines (score 95); the asm holds this value ahead of the loop. */
                 s32 brightness = 0x7FFF;
-                k = 0xF;
-                p = PS1_A(rec) + 0x78;
+                remaining = 0xF;
+                pad_address = PS1_A(rec) + 0x78;
                 do {
-                    *PS1_P(s16, p + 0x186) = brightness; /* PS1-layout */
-                    k -= 1;
-                    p -= 8;
-                } while (k >= 0);
+                    *PS1_P(s16, pad_address + 0x186) = brightness; /* PS1-layout */
+                    remaining -= 1;
+                    pad_address -= 8;
+                } while (remaining >= 0);
             }
             rec->f0F |= 2;
         } else {

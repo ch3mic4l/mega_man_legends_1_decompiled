@@ -530,3 +530,9 @@ Merge note (orchestrator, 2026-11-03): master already held st05 `func_8010E0D8`,
 Locals: `rec` (the `StgRec`), `i` (the f180 entry, counting down), `bright` (the fill brightness 0x4210, the 11-01 named-constant local). The old `St15InitControl` view is gone; the function now uses the `StgRec` fields.
 
 `func_80100AE8` locals: `r` (the `StgRec`), `i` (the entry, counting down), `bright` (the 11-01 named-constant local). The cursors `D_801078C4`/`D_801078C8` keep their names: what their tables schedule is not identified.
+
+## m7-solsw3 r1
+
+`st1a func_8011C260` keeps its symbol: the damage reaction is clear, but the foe kind and descriptor table are not identified.
+The comment is shortened to its inputs, effects and return value. Locals name the hit sub-record, hit word, damage,
+threshold test and pad-brightness loop. No globals or shared fields are renamed.
