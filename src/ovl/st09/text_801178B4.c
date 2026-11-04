@@ -895,17 +895,16 @@ typedef struct {
 } Stg09Flags2C;
 PS1_LAYOUT(Stg09Flags2C, 4);
 
-/* Three-state handler. State 0: sets f40 = 0x808080, clears bit 3 of the halfword f2C, calls func_80052528 and, when func_80031618 returns
- * a record, fills it (kind 5, f2 = 0x80, f3 = 0x42, f38 = this f38 with y - 0x80), then falls into state 1: counts f0C down and at 0 goes
- * to state 2 with f40 = 0x2E808080. State 2: counts f0C up. At 5 it calls func_80031A4C, then func_80047228 (third argument 2 when f03 &
- * 0xF is 1, else bit 0 of the halfword at +0x2E) and, when f03 & 0xF is 1 or 2, sets scene flag f46 (func_8001DA8C), and ends. On the other
- * ticks it subtracts 0x202020 from f40 and scales the matrix at +0x18 by D_8011E4FC, whose components are grown by f0C * 0x14. */
+/* State handler that spawns a kind-5 effect from f38, then counts down before
+ * fading f40 and scaling the matrix with growing D_8011E4FC components. At count 5
+ * it releases the record; f03 and the flag pair select effects and scene-flag writes.
+ * The stage object is unidentified, so its function and flag fields keep their names. */
 void func_80118DC0(StgRec *rec) {
     /* Typed flag pair: setup clears f00; release reads the distinct f02. */
     Stg09Flags2C *flags = (Stg09Flags2C *)((u8 *)rec + 0x2C); /* PS1-layout */
-    u32 hit;
-    StgFx *fx;
-    s32 t;
+    u32 hit_kind;
+    StgFx *effect;
+    s32 scale;
 
     switch (rec->state) {
     case 0:
@@ -914,13 +913,13 @@ void func_80118DC0(StgRec *rec) {
         rec->f40 = 0x808080;
         flags->f00 &= 0xFFF7;
         func_80052528(PS1_A(rec));
-        fx = (StgFx *)func_80031618();
-        if (fx != NULL) {
-            fx->kind = 5;
-            fx->f2 = 0x80;
-            fx->f3 = 0x42;
-            fx->f38 = rec->f38;
-            fx->f38.y -= 0x80;
+        effect = (StgFx *)func_80031618();
+        if (effect != NULL) {
+            effect->kind = 5;
+            effect->f2 = 0x80;
+            effect->f3 = 0x42;
+            effect->f38 = rec->f38;
+            effect->f38.y -= 0x80;
         }
         /* fall through */
     case 1:
@@ -936,23 +935,23 @@ void func_80118DC0(StgRec *rec) {
         rec->f0C += 1;
         if (rec->f0C == 5) {
             func_80031A4C((u8 *)rec);
-            hit = rec->f03 & 0xF;
-            if (hit == 1) {
+            hit_kind = rec->f03 & 0xF;
+            if (hit_kind == 1) {
                 func_80047228(rec, &rec->f38, 2);
                 func_8001DA8C(rec->f46);
                 return;
             }
-            if (hit == 2) {
+            if (hit_kind == 2) {
                 func_8001DA8C(rec->f46);
             }
             func_80047228(rec, &rec->f38, flags->f02 & 1);
             return;
         }
         rec->f40 += 0xFFDFDFE0;
-        t = D_8011E4FC[0].vx + rec->f0C * 0x14;
-        D_8011E4FC[0].vx = t;
-        D_8011E4FC[0].vz = t;
-        D_8011E4FC[0].vy = t;
+        scale = D_8011E4FC[0].vx + rec->f0C * 0x14;
+        D_8011E4FC[0].vx = scale;
+        D_8011E4FC[0].vz = scale;
+        D_8011E4FC[0].vy = scale;
         ScaleMatrix((MATRIX *)((u8 *)rec + 0x18), D_8011E4FC); /* PS1-layout */
         break;
     }

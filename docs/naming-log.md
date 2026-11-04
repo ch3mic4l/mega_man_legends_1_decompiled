@@ -540,3 +540,7 @@ Spark packet store-order family (03deb3d60, naming pass e5346d711). No function,
   st0d `func_80109324` got in m7-retry6a.
 - Short comments: the 164 B copies fill a sprite packet (color minus step * 0x10101, position, fE and f8, constants);
   the 208 B copies add a texture base in words 3, 5, 7 and 9. The `(u16)` read of f8 carries a comment (zero-extended).
+
+## m7-solsw12 r1
+
+`st09 func_80118DC0` keeps its symbol: the code shows a state handler that spawns an effect, fades and scales a record, then releases it, but does not identify the stage object. The short comment describes those effects; locals `hit_kind`, `effect` and `scale` replace `hit`, `fx` and `t`. The `flags` pointer names the actual two-halfword flag pair at actor +0x2C; its distinct fields retain offset names because their broader meaning is unknown. `D_8011E4FC` keeps its name: these growing scale components have other users. No symbol or shared-field rename, so no names-table row. Reversing the three local names and removing comments preserves every function C token. No standalone functest exists for this function; its original MATCHING byte identity was the prior equivalence evidence, and the fresh normal-link MATCH and full `make check` verify this promotion. The st00 family copy `func_80114170` is outside the pool and untouched.
