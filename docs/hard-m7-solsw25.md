@@ -65,3 +65,29 @@ its relocation drift is not a promotion gain. The ordinary-context baseline
 still hoists f56 above the direction-byte store in the negative-turn arm.
 No improvement or match; original FUNCTIONAL body and fixture retained.
 No exact family copy. Approximately 2 minutes of focused history/probe work.
+
+## st00 func_8011917C: typed source-row and word cursors
+
+Earlier: `.team/prior/m7-solsw21-report.md`,
+`.team/prior/hard-m7-solsw21.md`, `hard-m7-sweep96.md`,
+`hard-m7-sweep100.md`, `hard-m7-stageasm19.md`, `hard-m7-stageasm47.md`,
+`hard-m7-stageasm48.md`, `hard-m7-stageasm50.md`,
+`hard-m7-stagesingle1.md`, `hard-m7-retry5a.md`,
+`hard-m7-retry11a.md`, `hard-m7-retry11b.md` and `hard-m7-plain11.md`.
+The previous outer-counter/index spelling and permuter searches were not repeated.
+The existing defined union byte/word entry buffer remains intact.
+
+New forms use the 11-01 typed-array cursor ruling: a pointer to the actual
+16-word source row advances once per image set. Within each row either one
+word cursor reads a pair and advances by two, or even/odd word cursors each
+advance by two. Each accessed element stays within the source row. No pointer
+is carried over a call, and no loop-invariant offset is recomputed as a device.
+
+| Normal scratch form | Lines | Score | Built / target B |
+| --- | ---: | ---: | ---: |
+| Original body | 27 | 1240 | 528 / 540 |
+| Row cursor plus paired-word cursor | 35 | 1560 | 520 / 540 |
+| Row cursor plus even/odd word cursors | 37 | 1990 | 524 / 540 |
+
+No improvement or match; original FUNCTIONAL body and fixture retained.
+No exact family copy. Approximately 3 minutes of focused history/probe work.
