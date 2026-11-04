@@ -656,3 +656,8 @@ row or [sym] commit is needed. Evidence: `docs/hard-m7-solsw7.md`.
 No MATCHING promotions. The 21-function loader pool remains FUNCTIONAL;
 the two fresh retries are recorded in `docs/hard-m7-solsw8.md`.
 No new naming pass, symbol rename, names-table row, or fixture retirement.
+
+## m7-solsw9 r1
+
+No FUNCTIONAL function reached MATCHING in this retry pass. No symbol, parameter,
+local, field or comment changes were retained, and no names-table rows were added.
