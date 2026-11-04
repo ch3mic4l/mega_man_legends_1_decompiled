@@ -661,3 +661,10 @@ No new naming pass, symbol rename, names-table row, or fixture retirement.
 
 No FUNCTIONAL function reached MATCHING in this retry pass. No symbol, parameter,
 local, field or comment changes were retained, and no names-table rows were added.
+
+## m7-solsw49 r1
+
+No MATCHING promotions: 6 fresh misses and 10 entries screened without a new form.
+All sixteen FUNCTIONAL bodies and their existing fixtures remain at the base.
+No naming pass, symbol rename, names-table row or fixture retirement is needed.
+The measured forms and family boundaries are in `docs/hard-m7-solsw49.md`.
