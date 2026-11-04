@@ -86,29 +86,34 @@ void func_801067BC(StgHdlRec *h) {}
 /* Empty: the body does nothing. */
 void func_801067C4(StgHdlRec *h) {}
 
-#ifdef NON_MATCHING
 extern u8 D_80124434[];
 extern u8 D_80124484[];
 extern u8 D_801245B0[];
 
 /* Handler for step 0 of the scene record: func_8001E6C0(0, 0, 0), D_800BC7F0 = D_80124484, fA4 = D_801245B0, then clears mask 0x20 of
- * byte 6 of the two 0x14-byte records func_8001EAE8 makes from D_80124434; sets D_800B51B8 = 3, D_800B51B9 = 1, D_800B51BC = 0. */
+ * byte 6 of the two 0x14-byte records func_8001EAE8 makes from D_80124434; sets D_800B51B8 = 3, D_800B51B9 = 1, D_800B51BC = 0.
+ * The loop is a goto (ruling 2026-11-01): the asm steps the record only when another pass follows; for/while/do forms
+ * schedule it apart (3 to 8 lines off). */
 void func_801067CC(StgHdlRec *h) {
     s32 i;
+    u8 *rec;
 
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_80124484);
     h->fA4 = PS1_A(D_801245B0);
-    for (i = 0; i < 2; i++) {
-        func_8001EAE8(D_80124434 + i * 0x14)[6] &= 0xDF;
+    i = 0;
+    rec = D_80124434;
+next:
+    func_8001EAE8(rec)[6] &= 0xDF;
+    i++;
+    if (i < 2) {
+        rec += 0x14;
+        goto next;
     }
     D_800B51B8 = 3;
     D_800B51B9 = 1;
     D_800B51BC = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80106618", func_801067CC);
-#endif
 
 /* Unless f08 (+0x08) is 0xFF, calls the handler stored as word 1 of the table at fA4 (+0xA4) with the record. */
 void func_8010687C(StgHdlRec *h) {
