@@ -540,3 +540,7 @@ Spark packet store-order family (03deb3d60, naming pass e5346d711). No function,
   st0d `func_80109324` got in m7-retry6a.
 - Short comments: the 164 B copies fill a sprite packet (color minus step * 0x10101, position, fE and f8, constants);
   the 208 B copies add a texture base in words 3, 5, 7 and 9. The `(u16)` read of f8 carries a comment (zero-extended).
+
+## m7-solsw11 r1
+
+st0d `func_801060A4` retains its address name: the code shows a random action chooser, but does not identify the actor. Locals are `rec`, `tail`, `action` and `countdowns`. The short comment describes the state/animation changes, heading and second random countdown. The descriptor and countdown tables, and the uncertain f16 tail field, retain their names. The independent `st0d_func_801060A4` fixture remains registered and unchanged.

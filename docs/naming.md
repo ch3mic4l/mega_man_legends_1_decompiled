@@ -531,6 +531,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st0d 0x801060A4` | `func_801060A4` (retained) | func | m7-solsw11 r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
 | `st03 0x8010885C` | `func_8010885C` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
 | `st04 0x80102E34` | `func_80102E34` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
 | `st0a 0x801056F0` | `func_801056F0` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |

@@ -846,10 +846,6 @@ void func_80106070(StgRec *rec) {
 
 extern u8 D_8010E32C[][16];
 extern u8 D_8010E31C[];
-/* sel = D_8010E31C[rand() & 0xF]. Case 0 adds 1 to the state (2 when f35E is nonzero), sets f44 = func_80107CE4(rec, 2) and fAC = 2 when bit 3
- * of f0D is set, else f44 = func_80107CE4(rec, 1) and fAC = func_80107CA4(f02); case 1 sets fAC = func_80107C94(f02) and adds 3 to the state;
- * case 2 sets fAC = func_80107CA4(f02), f364 = (f56 + 0x800) & 0xFFF and adds 4 to the state. Cases 0..2 pick row 0..2 of D_8010E32C; the
- * function ends by storing row[rand() & 0xF] in the tail's f8 (f350). */
 /* Action-choice fields within the actor tail at record +0x348. */
 typedef struct {
     u8 pad0[8];
@@ -861,15 +857,19 @@ typedef struct {
 } StgChoiceTail;
 PS1_LAYOUT(StgChoiceTail, 0x1E);
 
+/* Chooses an action from D_8010E31C, updating the actor's state and animation.
+ * Case 0 tests f35E and mask 0x08 of f0D; case 2 saves the opposite heading.
+ * A second random draw from a D_8010E32C row sets the countdown.
+ * The actor and table identities are unknown, so their address names remain. */
 void func_801060A4(StgRec *rec) {
-    StgChoiceTail *t;
-    u8 *row = D_8010E32C[0];
-    s32 sel = D_8010E31C[rand() & 0xF];
+    StgChoiceTail *tail;
+    u8 *countdowns = D_8010E32C[0];
+    s32 action = D_8010E31C[rand() & 0xF];
 
-    t = (StgChoiceTail *)((u8 *)rec + 0x348); /* PS1-layout: three distinct tail fields, allowed by the D7 ruling. */
-    switch (sel) {
+    tail = (StgChoiceTail *)((u8 *)rec + 0x348); /* PS1-layout: three distinct tail fields, allowed by the D7 ruling. */
+    switch (action) {
     case 0:
-        if (t->f16 == 0) {
+        if (tail->f16 == 0) {
             rec->state++;
         } else {
             rec->state += 2;
@@ -881,21 +881,21 @@ void func_801060A4(StgRec *rec) {
             rec->f44 = func_80107CE4(rec, 1);
             rec->fAC = func_80107CA4(rec->f02);
         }
-        row = D_8010E32C[0];
+        countdowns = D_8010E32C[0];
         break;
     case 1:
         rec->fAC = func_80107C94(rec->f02);
-        row = D_8010E32C[1];
+        countdowns = D_8010E32C[1];
         rec->state += 3;
         break;
     case 2:
         rec->fAC = func_80107CA4(rec->f02);
-        row = D_8010E32C[2];
-        t->heading = (rec->f56 + 0x800) & 0xFFF;
+        countdowns = D_8010E32C[2];
+        tail->heading = (rec->f56 + 0x800) & 0xFFF;
         rec->state += 4;
         break;
     }
-    t->countdown = row[rand() & 0xF];
+    tail->countdown = countdowns[rand() & 0xF];
 }
 
 /* Works on the tail at +0x348 (f350, f35E, f360 are its f8, f16, f18). When f362 == 0: if f35C
