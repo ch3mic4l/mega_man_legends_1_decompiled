@@ -780,6 +780,9 @@ void func_80013420(void) {
     }
 }
 
+/* Title task kind 0 toggles byte 3 and selects stage 1 or 7. It clears the
+ * stage sub-index, sets the transition byte to -0x80 and restarts the main task.
+ * Title_toggle_stage remains proposed because its PC fixture is outside this pool. */
 /* Keep the sub-index clear in each complete stage-selection arm (11-02 ruling).
  * Sharing it after the branch gives 10 differing lines; this form is 100 B. */
 void func_80013578(u8 *task) {
