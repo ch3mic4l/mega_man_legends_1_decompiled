@@ -534,3 +534,4 @@ Locals: `rec` (the `StgRec`), `i` (the f180 entry, counting down), `bright` (the
 ## m7-solsw2 r1
 
 - Main `func_8003B4BC`: retained readable `stage`, `record`, `group`, `row`, `word`, `shift` and `choice`; shortened the behaviour comment after promotion. `Stage_choice_increment` stays proposed because its PC fixture identifiers are outside the source pool. D_80089F04/D_800BD3B8 keep address names: the signed group selection and packed choices are established, their wider ownership is not. Existing assembly-derived fixture retained.
+- Main `func_8003B540`: `rec` becomes `record` and `sh` becomes `shift`; kept the parameter types and declaration order. Short comment documents the signed group and unmasked state. `Stage_choice_set` stays proposed because callers and PC fixtures lie outside the pool. The two tables retain address names for the same ownership reason as the increment function; the assembly-derived setter fixture remains.

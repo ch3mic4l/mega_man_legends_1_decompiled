@@ -2160,15 +2160,15 @@ s32 func_8003B4BC(s32 stage, s32 record) {
     return 1;
 }
 
-/* Sets one packed two-bit choice selected by the stage's signed group byte.
- * Negative records/groups return -1; state is shifted without masking.
- * The assembly-derived func_8003B540 fixture remains as a regression check. */
-s32 func_8003B540(s32 stage, s32 rec, s32 state) {
+/* Sets a packed choice in D_800BD3B8, using the signed group from D_80089F04.
+ * Negative records/groups return -1; state is shifted without masking, so
+ * values above 3 also affect later pairs. The tables' wider role is unknown. */
+s32 func_8003B540(s32 stage, s32 record, s32 state) {
     u8 *row;
     u32 *word;
-    s32 sh;
+    s32 shift;
 
-    if (rec < 0) {
+    if (record < 0) {
         return -1;
     }
     stage = D_80089F04[stage];
@@ -2177,8 +2177,8 @@ s32 func_8003B540(s32 stage, s32 rec, s32 state) {
     }
     row = (u8 *)D_800BD3B8 + ((u32)stage << 9); /* PS1-layout: a group is 0x200 bytes */
     /* Advance the mapped row address by the selected word's byte offset. */
-    word = PS1_P(u32, ((u32)(rec >> 4) * 4) + PS1_A(row));
-    sh = (rec & 0xF) * 2;
-    *word = (*word & ~(3u << sh)) | ((u32)state << sh);
+    word = PS1_P(u32, ((u32)(record >> 4) * 4) + PS1_A(row));
+    shift = (record & 0xF) * 2;
+    *word = (*word & ~(3u << shift)) | ((u32)state << shift);
     return 1;
 }
