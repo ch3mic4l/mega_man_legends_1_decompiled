@@ -610,3 +610,7 @@ Locals `target_pos`, `heading_delta` and `shared_frame` identify the position ta
 ## m7-solsw20 r1
 
 Main `func_80013578` has a short comment describing title task kind 0's stage toggle, sub-index clear, transition byte and main-task restart. The parameter `task` already names its role; there are no locals. `Title_toggle_stage` stays proposed in `docs/naming.md` because the symbol and fixture rename reaches `src/pc/functest/` outside the source pool. `D_800C1B61` and `D_800C1B92` keep their established names pending a wider naming pass. The assembly-derived fixture in `main_task_controls.c` remains registered, including its aliased task-byte cases; no fixture or harness file was changed.
+
+## m7-solsw22 r1
+
+st06 `func_80117BF0` keeps its symbol because the stage object's identity is not established. Its short comment describes the turn, child launch and f0C wait. Parameters and locals now read `obj`, `player`, `child`, `tail` and `turn`; the typed tail documents its field offsets and PS1 child address. Shared record fields and globals retain their established names. The narrow turn local keeps its measured NEEDED comment. No standalone functest existed for this function; the exact original-byte match remains its equivalence evidence.

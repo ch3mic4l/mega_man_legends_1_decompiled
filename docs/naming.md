@@ -2450,6 +2450,7 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st19 0x80104124` | kept; `rec`, `pl`, `work`, `child`, `side`, `turn`, `joint` | func | Aims and releases a spawned body part; its exact identity remains uncertain. |
 | `st1a 0x8011C260` | kept; `rec`, `hit`, `hit_word`, `damage`, `under_threshold`, `remaining`, `pad_address`, `pad_fill` | func | Damage reaction and threshold sounds; foe kind and descriptor identity unknown. |
 | `st04 0x801061D8` | kept; `target_pos`, `heading_delta`, `shared_frame` | func | behaviour: scripted player/camera sequence and actor release; the actor identity and camera-record layout remain uncertain (m7-solsw13 r1). |
+| `st06 0x80117BF0` | kept; `obj`, `player`, `child`, `tail`, `turn` | func | Turns toward the player, launches a child and waits for its f0C to become nonzero; object identity unknown. |
 
 ## Per-task naming notes
 
