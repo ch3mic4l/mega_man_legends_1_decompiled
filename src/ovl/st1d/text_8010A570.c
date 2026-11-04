@@ -1472,22 +1472,21 @@ void func_8010D0A4(ObjHdr *h) {
     *(u32 *)(tail_bytes + 8) = 0; /* PS1-layout */
 }
 
-/* Calls func_8003354C, sets f02 to 0x37 and bit 1 of f00, calls func_8002F9C4(rec, 0), then sets f02 to 0x67, the words f158/f15C and f78
- * (address of D_80114E38), and the life f6E/fB0/fB2 from byte 8 of the D_80098844[f02] entry shifted left 4 (bytes 0xA and 0xB of the entry
- * go to +0x73 and +0xC8). If f03 is 0 it sets f08 = 1, f44 = 0x80, fAC = 1; otherwise f08 = 3, f44 = 0x2D0, fAC = 0. It then calls
- * func_800322A8(rec, fAC, 0) and func_8010D424(rec). */
-void func_8010D27C(u8 *h) {
-    StgRec *rec = (StgRec *)h;
+/* Initializes actor type and descriptor-based life, hit flags and motion.
+ * Selects the variant speed and animation, clears damage and starts its tick;
+ * the actor kind is unknown, so the function keeps its address name. */
+void func_8010D27C(u8 *actor_bytes) {
+    StgRec *rec = (StgRec *)actor_bytes;
     typedef struct {
         u8 pad00[8];
-        u32 damage;
+        u32 damage; /* Actor +0x350, consumed by the hit update. */
         u8 pad0C[0x30];
-        u8 f3C;
-        u8 countdown;
+        u8 f3C; /* Actor +0x384; its wider role is unknown. */
+        u8 countdown; /* Actor +0x385, initialized to 0x78. */
     } VariantTail;
     PS1_LAYOUT(VariantTail, 0x40);
-    VariantTail *sub;
-    s32 v;
+    VariantTail *tail;
+    s32 type_life;
 
     func_8003354C((u8 *)rec);
     rec->f54 = 0;
@@ -1511,11 +1510,11 @@ void func_8010D27C(u8 *h) {
     *((u8 *)rec + 0x67) = 0; /* PS1-layout */
     rec->fCA = 0;
     func_80036478((u8 *)rec + 0x368, 5, -0x60U); /* PS1-layout */
-    v = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] << 4; /* PS1-layout: byte +8 of the translated per-kind record */
-    sub = (VariantTail *)((u8 *)rec + 0x348); /* PS1-layout */
-    rec->f6E = v;
-    rec->fB0 = v;
-    rec->fB2 = v;
+    type_life = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] << 4; /* PS1-layout: byte +8 of the translated per-kind record */
+    tail = (VariantTail *)((u8 *)rec + 0x348); /* PS1-layout */
+    rec->f6E = type_life;
+    rec->fB0 = type_life;
+    rec->fB2 = type_life;
     rec->f08 = 1;
     /* The f385/f384 stores are written in each arm: a store after the join loads 0x78 after the call setup and moves the f384 store, and the original has the byte loaded in each arm. */
     if (rec->f03 == 0) {
@@ -1524,19 +1523,19 @@ void func_8010D27C(u8 *h) {
         rec->state = 0;
         rec->f0F = 0;
         rec->fAC = 1;
-        sub->countdown = 0x78;
-        sub->f3C = 0; /* PS1-layout */
+        tail->countdown = 0x78;
+        tail->f3C = 0; /* PS1-layout */
     } else {
         rec->f08 = 3;
         rec->f44 = 0x2D0;
         rec->fAC = 0;
-        sub->countdown = 0x78;
-        sub->f3C = 0; /* PS1-layout */
+        tail->countdown = 0x78;
+        tail->f3C = 0; /* PS1-layout */
     }
     rec->f15E = 0x4210;
     rec->f4E = 0x60;
     func_800322A8((u8 *)rec, (u8)rec->fAC, 0); /* (u8) kept: fAC is s8, the plain form loads it with lb where the original has lbu (1 differing line) */
-    sub->damage = 0; /* PS1-layout: the word at +0x350 */
+    tail->damage = 0; /* PS1-layout: the word at +0x350 */
     func_8010D424((u8 *)rec);
 }
 
