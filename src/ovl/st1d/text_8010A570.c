@@ -1476,11 +1476,17 @@ void func_8010D0A4(ObjHdr *h) {
  * (address of D_80114E38), and the life f6E/fB0/fB2 from byte 8 of the D_80098844[f02] entry shifted left 4 (bytes 0xA and 0xB of the entry
  * go to +0x73 and +0xC8). If f03 is 0 it sets f08 = 1, f44 = 0x80, fAC = 1; otherwise f08 = 3, f44 = 0x2D0, fAC = 0. It then calls
  * func_800322A8(rec, fAC, 0) and func_8010D424(rec). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Equivalence: functest st1d_func_8010D27C (an asm model, recorded callee calls). */
 void func_8010D27C(u8 *h) {
     StgRec *rec = (StgRec *)h;
-    u8 *sub;
+    typedef struct {
+        u8 pad00[8];
+        u32 damage;
+        u8 pad0C[0x30];
+        u8 f3C;
+        u8 countdown;
+    } VariantTail;
+    PS1_LAYOUT(VariantTail, 0x40);
+    VariantTail *sub;
     s32 v;
 
     func_8003354C((u8 *)rec);
@@ -1506,7 +1512,7 @@ void func_8010D27C(u8 *h) {
     rec->fCA = 0;
     func_80036478((u8 *)rec + 0x368, 5, -0x60U); /* PS1-layout */
     v = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] << 4; /* PS1-layout: byte +8 of the translated per-kind record */
-    sub = (u8 *)rec + 0x348; /* PS1-layout */
+    sub = (VariantTail *)((u8 *)rec + 0x348); /* PS1-layout */
     rec->f6E = v;
     rec->fB0 = v;
     rec->fB2 = v;
@@ -1518,24 +1524,21 @@ void func_8010D27C(u8 *h) {
         rec->state = 0;
         rec->f0F = 0;
         rec->fAC = 1;
-        rec->f385 = 0x78;
-        *((u8 *)rec + 0x384) = 0; /* PS1-layout */
+        sub->countdown = 0x78;
+        sub->f3C = 0; /* PS1-layout */
     } else {
         rec->f08 = 3;
         rec->f44 = 0x2D0;
         rec->fAC = 0;
-        rec->f385 = 0x78;
-        *((u8 *)rec + 0x384) = 0; /* PS1-layout */
+        sub->countdown = 0x78;
+        sub->f3C = 0; /* PS1-layout */
     }
     rec->f15E = 0x4210;
     rec->f4E = 0x60;
     func_800322A8((u8 *)rec, (u8)rec->fAC, 0); /* (u8) kept: fAC is s8, the plain form loads it with lb where the original has lbu (1 differing line) */
-    *(u32 *)(sub + 8) = 0; /* PS1-layout: the word at +0x350 */
+    sub->damage = 0; /* PS1-layout: the word at +0x350 */
     func_8010D424((u8 *)rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010D27C);
-#endif
 
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 extern u32 D_80114E54[];
