@@ -163,6 +163,14 @@ when a function your lane's own range changed conflicts with master, and name th
   - Orchestrator 2026-11-03 (retry7c question; existing rules): the same table-address assignment in both arms of an if/else
     (`wait = D_80116FFC;`) is allowed as arm duplication, but the address it holds still survives opaque calls to one use, and that
     stays the D7 / F354 device (11-02 one-use pointer, 11-03 "loads only"). st03 `func_80108EC0` stays FUNCTIONAL.
+  - User 2026-11-03 (solsw34 question; the orchestrator's recommendation, user-approved):
+    - Refused: splitting one masked halfword read (`lhu +2; andi 0x1FF`, a halfword the dispatcher seeds with one `rand()`) into two
+      byte-field tests (`s2->f2 == 0 && (s2->cnt & 1) == 0`) to reach "two distinct field uses". It is still one read, so the early
+      `StgSub *` pointer stays the D7 device. st05 `func_8010B438` and its 388 B family (st06/st0a/st0c/st10/st11) stay FUNCTIONAL.
+  - User 2026-11-03 (solsw33 question; the orchestrator's recommendation, user-approved):
+    - Refused: turning a local's initializer into a whole-record write through a pointer to that same in-scope local
+      (`*to_origin = zero_origin;`) so that the pointer gets "a use plus a typed pass". The local is right there, so the write is a
+      manufactured use and the early pointer stays the D7 device. st00 `func_80105DEC` and its st09 twin `func_80109C94` stay FUNCTIONAL.
   - A rename resolves the formlint findings it exposes in its callers. If that reaches another lane's files, the name stays a proposal in
     `docs/naming.md`.
 - **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. The fixture exercises
