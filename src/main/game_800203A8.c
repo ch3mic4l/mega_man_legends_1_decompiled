@@ -2511,7 +2511,8 @@ void func_80025874(u8 *block, s32 depth) {
  * read bit 25 where the asm reads bit 24. The asm keeps the corner word in a register across the six LWC2 before RTPT, so those loads had no memory clobber:
  * m7-lane6big9 writes them with gte_lwc2_m (6,735 -> 6,633, 177 lines, 2,404 B; the two before RTPS and the one before DPCS keep gte_lwc2: as gte_lwc2_m
  * they cost 120 / 80 more, all nine 6,833). The residue, measured: it stores SZ0..SZ3 from four address registers built first (a four-store
- * form gave 6,816 -> 6,191), and the 0xFFFFFF link mask in s6 (a mask local, against C6 on the PC, gave 3,808 at 2,420 B); docs/hard-m7-lane6.md. */
+ * form gave 6,816 -> 6,191), and the 0xFFFFFF link mask in s6; docs/hard-m7-lane6.md. m7-retry10d: the link mask as a named local set once (the mask-local ruling,
+ * as func_80027BE0) gives 181 -> 173 lines, score 6,428 -> 4,691, 2,428 B. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define SW(o) (*(u32 *)SPAD(o))
 #define SB(w, k) ((s32)(s8)((w) >> (8 * (k))))
@@ -2547,8 +2548,10 @@ void func_80025900(u8 *pair) {
     u32 *p;
     QuadWork *wk = SPAD(0x100); /* the asm's base register s0 */
     u32 tag9;
+    u32 addr_mask; /* a named local, not const (cc1 folds a const local back into its use): the asm holds it in s6 from the prologue */
 
     tag9 = 9 << PSX_TAG_LEN_SHIFT;
+    addr_mask = PSX_TAG_ADDR_MASK;
     SW(0x1FC) = nfaces;
     SW(0x158) = clutw & 0xFFFF0000;
     SW(0x15C) = clutw << 16;
@@ -2767,12 +2770,12 @@ void func_80025900(u8 *pair) {
             hp = PS1_P(u32, head);
 
             PSX_TAG_WORD(p) = tag9 | PSX_TAG_WORD(hp);
-            PSX_TAG_WORD(hp) = tag9 | PSX_LINK(p);
+            PSX_TAG_WORD(hp) = tag9 | (PS1_A(p) & addr_mask);
         } else {
             u32 *slot = PS1_P(u32, SW(0x3C)) + (z0 >> 3);
 
             PSX_TAG_WORD(p) = tag9 | PSX_TAG_WORD(slot);
-            PSX_TAG_WORD(slot) = PSX_LINK(p);
+            PSX_TAG_WORD(slot) = PS1_A(p) & addr_mask;
         }
         p[3] = (z2 & 0xFFFF) | wk->clut | wk->fog;
         if (!FL_BIT(fl, 28)) {
