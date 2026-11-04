@@ -1022,6 +1022,7 @@ PS1_LAYOUT(CameraWork, 0xE4);
 
 void func_80039630(s32 cam_dist, s32 unused) {
     CameraWork *camera = (CameraWork *)D_800A3958;
+    s32 heading;
     if (camera->lock != 0) {
         camera->cameraDistance = cam_dist;
     } else if ((u8)camera->mode == 0) {
@@ -1030,6 +1031,7 @@ void func_80039630(s32 cam_dist, s32 unused) {
             D_80097D2C = 0x200;
             camera->f24 = camera->followDistance;
             camera->f2C = camera->cameraDistance;
+            /* NEEDED: caching camera->home differs by 61 lines, 440 -> 484 B. */
             camera->position = camera->home;
             camera->distance = 0x190;
             camera->f44 = cam_dist;
@@ -1038,8 +1040,9 @@ void func_80039630(s32 cam_dist, s32 unused) {
             camera->target.w[1] = D_800B51C6[0] - 0xD2; /* through D_800A39E0: the copy above must stay ahead of it */
             camera->state = 3;
             camera->transition = -8;
-            camera->goal = camera->heading;
-            camera->yaw = camera->heading;
+            heading = camera->heading;
+            camera->goal = heading;
+            camera->yaw = heading;
         } else if (camera->state == 3) {
             camera->cameraDistance = cam_dist;
             camera->f44 = cam_dist;
