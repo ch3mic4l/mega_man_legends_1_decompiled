@@ -4692,9 +4692,11 @@ void func_8011325C(StgRec *arg0) {
 /* Fills five packets taken from func_8002D464, one per entry i = 0..4: fixed word +0x04 0x2E808080 and +0x18 0x64, the words at obj + 0xCC + 8*i and
  * +0xD0 + 8*i copied to +0x08 and +0x10, and the coordinate pair (u, v) = D_8011BC4C[i + 1] packed as u/v and u+0x1F/v+0x1F into
  * +0x0C, +0x14, +0x1C and +0x24 (a textured quad whose corners are 0x1F apart; word +0x20 is left alone). */
-#ifdef NON_MATCHING
 typedef struct { u32 xy0, xy1; } StgQuadSource;
-STATIC_ASSERT(sizeof(StgQuadSource) == 8, stgquadsource_size);
+PS1_LAYOUT(StgQuadSource, 8);
+typedef StgQuadSource StgQuadSources[5];
+PS1_LAYOUT(StgQuadSources, 0x28);
+
 void func_80113324(StgRec *arg0) {
     u32 *packet; s32 count; s32 next; u32 u; u32 v; u32 right; u32 bottom;
     for (count = 0; count < 5; count++) {
@@ -4703,20 +4705,18 @@ void func_80113324(StgRec *arg0) {
         v = D_8011BC4C[next].v;
         packet = (u32 *)func_8002D464();
         packet[1] = 0x2E808080;
-        packet[2] = ((StgQuadSource *)((u8 *)arg0 + 0xCC))[count].xy0; /* PS1-layout: five two-word entries from record offset 0xCC, stride 8 */
-        packet[3] = 0x3DC80000 | u | (v << 8);
-        packet[4] = ((StgQuadSource *)((u8 *)arg0 + 0xCC))[count].xy1; /* PS1-layout */
+        packet[2] = (*(StgQuadSources *)((u8 *)arg0 + 0xCC))[count].xy0; /* PS1-layout: five two-word entries from record offset 0xCC, stride 8 */
+        /* Independent source reads and packet stores (11-01/11-02 rulings). */
+        packet[4] = (*(StgQuadSources *)((u8 *)arg0 + 0xCC))[count].xy1; /* PS1-layout */
+        packet[3] = ((v << 8) | 0x3DC80000) | u;
         right = u + 0x1F;
         bottom = (v + 0x1F) << 8;
-        packet[5] = right | ((v << 8) | 0x2A0000);
-        packet[6] = 0x64;
+        packet[5] = ((v << 8) | 0x2A0000) | right;
         packet[7] = bottom | u;
         packet[9] = bottom | right;
+        packet[6] = 0x64;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80113324);
-#endif
 
 /* f0D-- (s8); when f0D is 0 or the record at f2C (the parent) has f08 == 2: f0D = 0, f08++. Then
  * the word at +0x18 = c + (c << 8) + (c << 16) + 0x2E000000 with c = f0D; the halfword at +0x24
