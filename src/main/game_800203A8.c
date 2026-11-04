@@ -4812,8 +4812,9 @@ void func_8002AEE4(u32 list, s32 w30) {
     u8 *rec, *table;
     u32 *cursor, *otp, *packet, *slot, *aw;
 
+    /* PS1-layout: model header: counts +0/+1, lists +4/+8, vertex table +0x10; 12-byte face records, indices +8.. */
     n = head[0];
-    rec = PS1_P(u8, *(u32 *)(head + 4)); /* PS1-layout: model header: counts +0/+1, lists +4/+8, vertex table +0x10; 12-byte face records, indices +8.. */
+    rec = PS1_P(u8, *(u32 *)(head + 4));
     colour = 0x30000000;
     table = PS1_P(u8, *(u32 *)(head + 0x10));
     gte_lwc2(6, &colour, 0);
@@ -4825,6 +4826,7 @@ void func_8002AEE4(u32 list, s32 w30) {
             otp = MEMMAP_PTR(SCRATCHPAD(0x3C));
             aw = attr + 2;
             do {
+                /* PS1-layout: the scratchpad vertex buffer holds 8-byte SVECTORs at +0x00..+0x18, the face record its vertex indices at +8..+11 */
                 memcpy(vtx + 0x00, table + rec[8] * 8, 8);
                 memcpy(vtx + 0x08, table + rec[9] * 8, 8);
                 memcpy(vtx + 0x10, table + rec[10] * 8, 8);
@@ -4863,16 +4865,18 @@ void func_8002AEE4(u32 list, s32 w30) {
             } while (n != 0);
         }
         tag = 0x08000000;
+    /* PS1-layout: the quad list: count at header +1, records at header +8 */
         n = head[1];
         rec = PS1_P(u8, *(u32 *)(head + 8));
         colour = 0x38000000;
         gte_lwc2(6, &colour, 0);
         if (n != 0) {
-            u8 *vq = vtx + 0x18;
+            u8 *vq = vtx + 0x18; /* PS1-layout: the fourth vertex slot */
             cursor = MEMMAP_PTR(SCRATCHPAD(0x70));
             otp = MEMMAP_PTR(SCRATCHPAD(0x3C));
             aw = attr + 3;
             do {
+                /* PS1-layout: the scratchpad vertex buffer holds 8-byte SVECTORs at +0x00..+0x18, the face record its vertex indices at +8..+11 */
                 memcpy(vtx + 0x00, table + rec[8] * 8, 8);
                 memcpy(vtx + 0x08, table + rec[9] * 8, 8);
                 memcpy(vtx + 0x10, table + rec[10] * 8, 8);
