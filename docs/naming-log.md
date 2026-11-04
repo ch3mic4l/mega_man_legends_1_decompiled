@@ -918,3 +918,11 @@ No MATCHING promotion resulted from four fresh investigations and twelve screene
 entries. All source, function/local names, comments, proposed names and fixtures
 remain unchanged; no names-table row or separate `[sym]` commit is due.
 Measurements and family scope are in `docs/hard-m7-solsw67.md`.
+
+## m7-solsw68 r1
+
+No MATCHING promotions: the sixteen measured pool entries retain their names,
+comments, locals and tiers (one ASM, fifteen FUNCTIONAL). Two functions received
+fresh scratch trials; none matched in an allowed form. No naming-table row,
+symbol change or fixture change is due. Measurements and screened exclusions
+are recorded in `docs/hard-m7-solsw68.md`.
