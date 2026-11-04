@@ -2766,7 +2766,7 @@ void func_801114E4(StgRec *r, u16 unused_z, u8 unused_count) {
     u8 i;
     s16 t;
     s16 d;
-    s32 delta;
+    u32 delta;
     s32 angle;
     s32 rise;
     s32 radial;
@@ -2777,12 +2777,13 @@ void func_801114E4(StgRec *r, u16 unused_z, u8 unused_count) {
         t = r->fCC;
         if (D_8011C138[i].start < t && t < D_8011C138[i].start + 16) {
             packet = func_8002D464();
-            delta = r->fCC - (u16)D_8011C138[i].start;
-            t = delta;
-            d = delta;
+            /* PS1 word arithmetic: unsigned (modular) delta, products and differences, converted to the signed word afterward. */
+            delta = (u32)r->fCC - (u16)D_8011C138[i].start;
+            t = (s16)delta;
+            d = (s16)delta;
             angle = ((u16)D_8011C138[i].angle + d * 24) & 0xFFF;
-            rise = D_8011C138[i].rise - delta * (D_8011C138[i].rise / 16);
-            radial = D_8011C138[i].radius - delta * (D_8011C138[i].radius / 16);
+            rise = (s32)((u32)D_8011C138[i].rise - delta * (u32)(D_8011C138[i].rise / 16));
+            radial = (s32)((u32)D_8011C138[i].radius - delta * (u32)(D_8011C138[i].radius / 16));
             if (d < 8) {
                 red = (d + 1) * 12;
                 green = (d + 1) * 28;
@@ -2794,7 +2795,7 @@ void func_801114E4(StgRec *r, u16 unused_z, u8 unused_count) {
             }
             v.vx = r->pos.x + ((rsin(angle) * (s16)radial) >> 12);
             v.vz = r->pos.z + ((rcos(angle) * (s16)radial) >> 12);
-            v.vy = r->pos.y + rise;
+            v.vy = (u16)r->pos.y + (u32)rise;
             packet[1] = ((blue & 0xFF) << 16) | 0x2E000000 | ((green & 0xFF) << 8) | (red & 0xFF);
             packet[2] = ((u32)(s32)v.vy << 16) + v.vx;
             packet[3] = 0x3D482040;
