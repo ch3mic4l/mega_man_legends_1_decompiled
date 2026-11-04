@@ -90,24 +90,24 @@ extern u8 D_80124434[];
 extern u8 D_80124484[];
 extern u8 D_801245B0[];
 
-/* Handler for step 0 of the scene record: func_8001E6C0(0, 0, 0), D_800BC7F0 = D_80124484, fA4 = D_801245B0, then clears mask 0x20 of
- * byte 6 of the two 0x14-byte records func_8001EAE8 makes from D_80124434; sets D_800B51B8 = 3, D_800B51B9 = 1, D_800B51BC = 0.
+/* Step 0 of the st06 scene handler: func_8001E6C0(0, 0, 0), D_800BC7F0 = D_80124484, handler table fA4 = D_801245B0; spawns
+ * the actors of the two 0x14-byte records at D_80124434, clears flag 0x20 in byte 6 of each, then sets Player_work +8/+9/+0xC.
  * The loop is a goto (ruling 2026-11-01): the asm steps the record only when another pass follows; for/while/do forms
  * schedule it apart (3 to 8 lines off). */
 void func_801067CC(StgHdlRec *h) {
-    s32 i;
-    u8 *rec;
+    s32 pass;
+    u8 *spawn_rec;
 
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_80124484);
     h->fA4 = PS1_A(D_801245B0);
-    i = 0;
-    rec = D_80124434;
+    pass = 0;
+    spawn_rec = D_80124434;
 next:
-    func_8001EAE8(rec)[6] &= 0xDF;
-    i++;
-    if (i < 2) {
-        rec += 0x14;
+    func_8001EAE8(spawn_rec)[6] &= 0xDF;
+    pass++;
+    if (pass < 2) {
+        spawn_rec += 0x14;
         goto next;
     }
     D_800B51B8 = 3;
