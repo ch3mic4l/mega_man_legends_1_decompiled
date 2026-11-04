@@ -926,3 +926,10 @@ comments, locals and tiers (one ASM, fifteen FUNCTIONAL). Two functions received
 fresh scratch trials; none matched in an allowed form. No naming-table row,
 symbol change or fixture change is due. Measurements and screened exclusions
 are recorded in `docs/hard-m7-solsw68.md`.
+
+## m7-solsw69 r1
+
+No MATCHING promotions. All 15 pool functions keep their names, comments,
+locals and fixtures. Fresh trials on three functions missed; no naming pass,
+names-table row or symbol change is due. Measurements and prior-form exclusions
+are recorded in `docs/hard-m7-solsw69.md`.
