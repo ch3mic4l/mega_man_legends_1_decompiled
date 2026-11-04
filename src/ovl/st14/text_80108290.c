@@ -1932,7 +1932,7 @@ void func_8010BCD8(StgRec *r);
 
 /* Per-frame step of a stage object (its kind is not known; the mode handlers are the table D_80115BEC, indexed by f09): saves the position, fixed-point position and rotation
  * (pos2, fix2, rot2), sets the colour halfword f15E to 0x4210 and copies the animation number fAC to fAD (the previous one), then runs func_8010B98C. Unless f08 is 2 it
- * reads the tail group at +0x348 (func_8003648C, result stored at +0x358), calls the mode handler, restarts the animation when fAC changed (func_800322A8; the plain tick
+ * steps the chase record at +0x348 (StgChase348: func_8003648C, result stored in hit at +0x358), calls the mode handler, restarts the animation when fAC changed (func_800322A8; the plain tick
  * func_80032488 otherwise), runs func_8010BCD8 and func_8010BC50 and, with f00 bit 1 set, draws the object (func_8002C8CC). */
 void func_8010B840(StgRec *rec) {
     StgMove *mv = (StgMove *)rec; /* PS1-layout */

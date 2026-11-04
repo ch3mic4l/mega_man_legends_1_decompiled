@@ -2775,3 +2775,9 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | Source | Name / disposition | Kind | Evidence and scope |
 | --- | --- | --- | --- |
 | st1a `0x8010E9E4`, st09 `0x8010E7BC` | keep `func_` | func, MATCHING | Set-up of a stage actor (`StgRec`) with the sub-record at +0x348: the hit points from byte +8 of the per-kind record `D_80098844[f02]` (times 16, into the life f6E and fB0 / fB2), pos.y on the ground (`func_80048E6C`), animation 5. Which actor it sets up is unknown. Locals `hit_points`, `ground_y`, `kind_rec`. st13 `func_8010F310` (same asm) is in a file lane6 changes and is left alone |
+
+## m7-retry8d r1: per-frame step family (st14, st09, st1a)
+
+| Source | Name / disposition | Kind | Evidence and scope |
+| --- | --- | --- | --- |
+| st14 `0x8010B840`, st09 `0x8010D6EC`, st1a `0x8010D914` | keep `func_` | func, MATCHING | Per-frame step of a stage object (kind not seen on screen, so no name); all three now reach the +0x348 tail as the typed `StgChase348 *tail` (`chase` passed to `func_8003648C`, its result stored in `hit`), locals `rec` / `obj`, `mv` (the `StgMove` view), `tail`. The `StgChase348` header comment names the new users. |

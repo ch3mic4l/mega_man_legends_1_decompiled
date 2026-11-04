@@ -23,3 +23,10 @@
   10-26 typed sub-record ruling): header comment rewritten (four lines: what it sets up, why no name). Locals were already
   readable (`rec`, `support`). Name kept: the object it drives was not seen on screen. New `docs/naming.md` row under the old
   one; `StgSupport348` matches master's `StgEffectStepTail` and should be folded into it at the merge.
+
+## m7-retry8d r1
+
+- `st14:func_8010B840`, `st09:func_8010D6EC`, `st1a:func_8010D914` (MATCHING: the typed `StgChase348 *tail`, two distinct
+  field uses `chase` and `hit`, the 10-26 typed sub-record ruling): header comments say "chase record" instead of "tail group";
+  the st09 local `m` is now `mv` like its siblings. Names kept: the object kind was not seen. The `StgChase348` comment in
+  `include/ovl/stgrec.h` lists the family. New `docs/naming.md` section `m7-retry8d r1`.

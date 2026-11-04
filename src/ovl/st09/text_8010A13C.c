@@ -1869,12 +1869,12 @@ void func_8010DAFC(StgRec *r);
  * obj)'s result at +0x358, runs the state handler D_8011E0B4[f09], restarts the animation when fAC changed or steps it, calls
  * func_8010DB84 and func_8010DAFC, and calls func_8002C8CC with 0x78 when f00 bit 1 is set. */
 void func_8010D6EC(StgRec *obj) {
-    StgMove *m = (StgMove *)obj;
+    StgMove *mv = (StgMove *)obj;
     StgChase348 *tail = (StgChase348 *)((u8 *)obj + 0x348); /* PS1-layout; D7 ruling: a typed sub-record, two field uses (chase, hit) */
 
-    m->pos2 = m->pos;
-    m->fix2 = m->fix;
-    m->rot2 = m->rot;
+    mv->pos2 = mv->pos;
+    mv->fix2 = mv->fix;
+    mv->rot2 = mv->rot;
     obj->f15E = 0x4210;
     obj->fAD = obj->fAC;
     *((u8 *)obj + 0x75) = obj->f74; /* PS1-layout */
