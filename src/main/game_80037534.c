@@ -1643,52 +1643,51 @@ void Light_reset_defaults(void) {
     D_80098908[0] = 0xA0;
 }
 
-/* The assembly-derived func_8003A538 fixture remains as a regression check. */
-
-/* Sets the GTE's back colour, light matrix (nine halfwords from D_80098870 on) and colour matrix (nine bytes from D_80098858, scaled by 16),
- * then walks the stage's list at D_8013A004: for each entry six records (the words at +0x18 of the entry's target), each a header word (size byte
- * +0, count in bits 8..13, in units of two) followed by that many eight-byte items, each handed to func_8003A918. */
+/* Loads GTE lighting from the scene's colour and coefficient globals, then walks STAGE_HED.
+ * Each linked block supplies six tagged headers; their eight-byte items go to func_8003A918.
+ * The globals and item handler keep address names pending evidence of their wider roles.
+ * The assembly-derived func_8003A538 fixture remains as a regression check. */
 void func_8003A538(void) {
-    MATRIX m;
-    HedRecord *e;
-    u32 k;
+    MATRIX matrix;
+    HedRecord *entry;
+    u32 slot_index;
 
     SetBackColor(D_80098900, D_80098904[0], D_80098908[0]);
-    m.m[0][0] = D_80098870;
-    m.m[0][1] = D_80098872[0];
-    m.m[0][2] = D_80098874[0];
-    m.m[1][0] = D_80098878[0];
-    m.m[1][1] = D_8009887A[0];
-    m.m[1][2] = D_8009887C[0];
-    m.m[2][0] = D_80098880[0];
-    m.m[2][1] = D_80098882[0];
-    m.m[2][2] = D_80098884[0];
-    SetLightMatrix(&m);
-    m.m[0][0] = D_80098858 << 4;
-    m.m[1][0] = D_80098859[0] << 4;
-    m.m[2][0] = D_8009885A[0] << 4;
-    m.m[0][1] = D_8009885C[0] << 4;
-    m.m[1][1] = D_8009885D[0] << 4;
-    m.m[2][1] = D_8009885E[0] << 4;
-    m.m[0][2] = D_80098860[0] << 4;
-    m.m[1][2] = D_80098861[0] << 4;
-    m.m[2][2] = D_80098862[0] << 4;
-    SetColorMatrix(&m);
-    /* NEEDED: caching e->node changes 35 lines, 524 -> 504 B (formlint). */
-    for (e = MEMMAP_PTR(STAGE_HED); e->node != 0; e++) {
-        u32 *rec = PS1_KUSEG_P(u32, (e->node & PSX_TAG_ADDR_MASK));
+    matrix.m[0][0] = D_80098870;
+    matrix.m[0][1] = D_80098872[0];
+    matrix.m[0][2] = D_80098874[0];
+    matrix.m[1][0] = D_80098878[0];
+    matrix.m[1][1] = D_8009887A[0];
+    matrix.m[1][2] = D_8009887C[0];
+    matrix.m[2][0] = D_80098880[0];
+    matrix.m[2][1] = D_80098882[0];
+    matrix.m[2][2] = D_80098884[0];
+    SetLightMatrix(&matrix);
+    matrix.m[0][0] = D_80098858 << 4;
+    matrix.m[1][0] = D_80098859[0] << 4;
+    matrix.m[2][0] = D_8009885A[0] << 4;
+    matrix.m[0][1] = D_8009885C[0] << 4;
+    matrix.m[1][1] = D_8009885D[0] << 4;
+    matrix.m[2][1] = D_8009885E[0] << 4;
+    matrix.m[0][2] = D_80098860[0] << 4;
+    matrix.m[1][2] = D_80098861[0] << 4;
+    matrix.m[2][2] = D_80098862[0] << 4;
+    SetColorMatrix(&matrix);
+    /* NEEDED: caching entry->node changes 35 lines, 524 -> 504 B (formlint). */
+    for (entry = MEMMAP_PTR(STAGE_HED); entry->node != 0; entry++) {
+        u32 *block_words = PS1_KUSEG_P(u32, (entry->node & PSX_TAG_ADDR_MASK));
 
-        for (k = 6; k < 12; k++) {
-            u32 *list = PS1_KUSEG_P(u32, (rec[k] & PSX_TAG_ADDR_MASK));
-            u32 word = list[0];
-            u32 n = (word & 0x3F00) >> 7;
-            u32 j;
+        for (slot_index = 6; slot_index < 12; slot_index++) {
+            u32 *words = PS1_KUSEG_P(u32, (block_words[slot_index] & PSX_TAG_ADDR_MASK));
+            u32 header_word = words[0];
+            u32 twice_count = (header_word & 0x3F00) >> 7;
+            u32 item_word;
 
-            /* The header value is consumed before list becomes the item cursor. */
-            list += 1 + (word & 0xFF);
+            /* The header value is consumed before words becomes the item cursor. */
+            words += 1 + (header_word & 0xFF);
 
-            for (j = 0; j < n; j += 2) {
-                func_8003A918((u8 *)&list[j]);
+            for (item_word = 0; item_word < twice_count; item_word += 2) {
+                func_8003A918((u8 *)&words[item_word]);
             }
         }
     }
