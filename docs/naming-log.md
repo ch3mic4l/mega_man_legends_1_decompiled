@@ -853,3 +853,9 @@ No MATCHING promotions. All 16 pool functions retain their existing FUNCTIONAL
 bodies and fixtures; the three fresh misses are recorded in `docs/hard-m7-solsw52.md`.
 No symbol, global, field or local rename, names-table row, or fixture retirement
 is due, so there is no conversion or `[sym]` commit.
+
+## m7-solsw54 r1
+
+No MATCHING promotions. All sixteen pool functions remain FUNCTIONAL; the two
+fresh misses are recorded in `docs/hard-m7-solsw54.md`. No source changes, symbol
+renames, names-table rows, fixture retirements or [sym] commit were needed.
