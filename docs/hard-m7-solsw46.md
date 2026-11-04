@@ -50,9 +50,9 @@ Isolated baseline: 4 / 30, 2076/2076 B. Fresh disjoint-lifetime reuse probes:
 | consumed signed handler-loop index | 4 / 30 | 2 / 10 |
 | consumed u32 handler-bit value | 9 / 60 | 7 / 40 |
 
-Every fresh candidate above is 2076 B. The closest new combination still has the two
-v0/v1 toggle differences. The 11-02 consumed-local reuse and 11-01 named loop-constant
-rulings cover the investigated forms; they do not turn a nonzero diff into MATCHING.
+Every fresh candidate above is 2076 B. The closest new combination still has two toggle
+register differences (target v1, actual s0). The 11-02 consumed-local reuse and 11-01 named
+loop-constant rulings cover the investigated forms; they do not turn a nonzero diff into MATCHING.
 No form or scheduling device was retained. About 4 focused minutes.
 
 Process deviation: ternary and reversed-if controls were also inadvertently remeasured
