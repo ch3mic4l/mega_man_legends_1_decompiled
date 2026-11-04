@@ -2445,6 +2445,8 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st19 0x80106238` | `St19_choose_direction` (proposed); `rec`, `pl`, `work`, `direction`, `choice` | func | Selects a direction with collision fallback; shared fields retain established names. |
 | `st19 0x80104124` | kept; `rec`, `pl`, `work`, `child`, `side`, `turn`, `joint` | func | Aims and releases a spawned body part; its exact identity remains uncertain. |
 
+| `0x80039630` | `Camera_target_start` (proposed) | func | MATCHING, m7-solsw24: updates locked distance or initializes/follows the camera target in mode zero. Callers and PC fixture names are outside the source pool, so the symbol stays unchanged. |
+
 ## Per-task naming notes
 
 The per-task sections (one per task or review round: the names a task gave, kept or proposed, with their evidence) live in

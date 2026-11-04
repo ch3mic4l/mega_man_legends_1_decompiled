@@ -1020,6 +1020,9 @@ typedef struct {
 } CameraWork;
 PS1_LAYOUT(CameraWork, 0xE4);
 
+/* Updates the locked camera's distance. In mode zero, initializes its home/target
+ * state or follows the player's position with the stored height offset.
+ * The second argument is unused; the wider role of these camera states is unknown. */
 void func_80039630(s32 cam_dist, s32 unused) {
     CameraWork *camera = (CameraWork *)D_800A3958;
     s32 heading;
