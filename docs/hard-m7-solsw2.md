@@ -1,11 +1,16 @@
 # m7-solsw2 r1 retry log
 
-Four promotions, six fresh misses, 41 measured/history-screened functions without a fresh retry (51 total).
+Two promotions (four claimed; two demoted in review, see below), six fresh misses, 41 measured/history-screened functions without a fresh retry (51 total).
 Only `src/main/game_80037534.c` changes production code. All other pool bodies remain FUNCTIONAL.
 Compiler settings remain fixed: overlays -G0; main `game_8002C794.c`, `game_80031618.c`, `game_8003B5B4.c` -G0;
 `game_80037534.c` -G32 with its -G64 tripwire. No permuter, farm suite or local pc-test was run.
 
 ## Promoted
+
+**Review r1 (orchestrator, 2026-11-03):** the `func_8003B4BC` and `func_8003B540` matches are devices: the PS1_A/PS1_P
+byte-offset form only flips the word address add's operand order, like the refused cancelling negation (lane4h). Both are back
+to FUNCTIONAL with the plain `&row[record >> 4]` / `row + (record >> 4)` form; the renames, comments and 3u mask stay.
+
 
 | Function | Bytes | Conversion | Naming | Form |
 | --- | ---: | --- | --- | --- |

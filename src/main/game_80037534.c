@@ -2129,6 +2129,9 @@ s32 func_8003B420(s32 rec_no) {
 /* Increments one packed two-bit choice in the stage's group of D_800BD3B8.
  * D_80089F04 selects the group; negative records/groups return -1, and a full
  * choice returns 0. The tables' wider role is unknown; name remains proposed. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence test src/pc/functest/func_8003B4BC.c. The only match found
+ * flips the word address add through PS1_A arithmetic, a device (m7-solsw2 review). */
 s32 func_8003B4BC(s32 stage, s32 record) {
     s32 group;
     u32 *word, *row;
@@ -2138,8 +2141,7 @@ s32 func_8003B4BC(s32 stage, s32 record) {
     group = D_80089F04[stage];
     if (group < 0) return -1;
     row = (u32 *)((u8 *)D_800BD3B8 + group * 512); /* PS1-layout */
-    /* Advance the mapped row address by the selected word's byte offset. */
-    word = PS1_P(u32, ((u32)(record >> 4) * 4) + PS1_A(row));
+    word = &row[record >> 4];
     shift = (record & 15) * 2;
     choice = (*word >> shift) & 3;
     if (choice == 3) return 0;
@@ -2147,10 +2149,16 @@ s32 func_8003B4BC(s32 stage, s32 record) {
     *word = (*word & ~(3u << shift)) | (choice << shift);
     return 1;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B4BC);
+#endif
 
 /* Sets a packed choice in D_800BD3B8, using the signed group from D_80089F04.
  * Negative records/groups return -1; state is shifted without masking, so
  * values above 3 also affect later pairs. The tables' wider role is unknown. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence test src/pc/functest/func_8003B540.c. Matches found only steer the
+ * address add's operand order (negation or PS1_A arithmetic), devices (lane4h, m7-solsw2 reviews). */
 s32 func_8003B540(s32 stage, s32 record, s32 state) {
     u8 *row;
     u32 *word;
@@ -2164,9 +2172,11 @@ s32 func_8003B540(s32 stage, s32 record, s32 state) {
         return -1;
     }
     row = (u8 *)D_800BD3B8 + ((u32)stage << 9); /* PS1-layout: a group is 0x200 bytes */
-    /* Advance the mapped row address by the selected word's byte offset. */
-    word = PS1_P(u32, ((u32)(record >> 4) * 4) + PS1_A(row));
+    word = (u32 *)row + (record >> 4);
     shift = (record & 0xF) * 2;
     *word = (*word & ~(3u << shift)) | ((u32)state << shift);
     return 1;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B540);
+#endif
