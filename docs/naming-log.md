@@ -579,3 +579,12 @@ The short comment states the behavior and the unknown actor identity. Locals are
 `Player_work.rot.y`; the frame tables and stage-dependent record fields retain
 their existing names. No global, field, type or function symbol is renamed.
 The existing independent fixture remains registered under its stable name.
+
+## m7-solsw32 r1
+
+`main:Actor_seek_target` is MATCHING with one typed cursor for the fourth pool's 0x50-byte slots.
+Its existing behaviour name stays; the comment describes selection and the stored PS1 address.
+Locals name the actor, probe position, zero angles, best distance, target address and candidates.
+Pool globals keep their D_ names because their actor identities are not established; no shared field is renamed.
+Reversing the local renames and removing comments proves token identity to the conversion commit.
+The existing independent fixture and its registration remain unchanged; execution belongs to the orchestrator.
