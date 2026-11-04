@@ -3633,17 +3633,17 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80027BE0);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 13 differing lines, 476 / 484 B (the original copies mesh to t0 in the prologue and loads the bias again after the tag store); equivalence
- * test: src/pc/functest/func_80027D94.c. */
+/* FUNCTIONAL: 31 differing lines, 464 / 484 B (the original walks the index word and the primitive as two cursors of one record stride, copies mesh to t0
+ * in the prologue and loads the bias again after the tag store); equivalence test: src/pc/functest/func_80027D94.c. */
 /* As func_80027BE0 for the mesh's Gouraud quads (the list at +8, the count at +1): the fourth vertex (byte 3 of the index word) goes through RTPS after the
  * first three, its screen point is stored too, the depth is AVSZ4 and the length 9; the first colour word is the colour word at scratchpad 0xE4 with 0x08000000
  * or'ed in (the quad code). */
 void func_80027D94(MeshHdr *mesh, u32 *ot, u32 *verts) {
     MeshQuadRec *rec = PS1_KUSEG_P(MeshQuadRec, mesh->quads);
     s32 n = mesh->nquad;
-    MeshQuad *p = &rec->prim[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))];
+    s32 buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
     SVECTOR *vt = PS1_KUSEG_P(SVECTOR, *verts);
-    u32 *idx = &rec->idx;
+    MeshQuad *p;
     SVECTOR *d_;
     u32 col;
     u32 w;
@@ -3659,7 +3659,8 @@ void func_80027D94(MeshHdr *mesh, u32 *ot, u32 *verts) {
         tag_len = 9u << PSX_TAG_LEN_SHIFT;
         if (n != 0) {
             do {
-                w = *idx;
+                p = &rec->prim[buf];
+                w = rec->idx;
                 { /* MESH_RTPT3 written out: the macro's do-while inside the loop changes cc1's register allocation */
                     SVECTOR *a_ = vt + (w & 0xFF);
                     SVECTOR *b_ = vt + ((w & 0xFF00) >> 8);
@@ -3696,8 +3697,7 @@ void func_80027D94(MeshHdr *mesh, u32 *ot, u32 *verts) {
                     ot[t[1] - D_80098550] = PS1_A(p) & addr_mask;
                     p->rgb0 = col;
                 }
-                idx += sizeof(MeshQuadRec) / sizeof(*idx);
-                p = (MeshQuad *)((MeshQuadRec *)p + 1); /* the same primitive of the next record */
+                rec++;
             } while (n != 0);
         }
     }
