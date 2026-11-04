@@ -16,7 +16,9 @@
 # {repo-relative C file: {g: N, opt: "<cc1 flags>"}} (one or both keys): that file is compiled at its own -G (cc1 and
 # maspsx, and the INCLUDE_ASM hack define) and/or with its own optimisation flags `opt` (the `-O` level included,
 # e.g. "-O2 -fno-expensive-optimizations"; a string of cc1 flags that replaces the unit's) instead of the unit's.
-# Only `g` and `opt` may be overridden. A file with its own `g` is fixed, not provisional: the -G tripwire below skips
+# A file may also list `absolute_externs: [SYM, ...]`: those symbols' `.extern` size is withheld from maspsx
+# (tools/extern_absolute.py), so it addresses them by lui/%lo and not through $gp; cc1 is unchanged.
+# Only `g`, `opt` and `absolute_externs` may be overridden. A file with its own `g` is fixed, not provisional: the -G tripwire below skips
 # it; a file with only its own `opt` is still probed, at -G64 with that `opt`. Resolve a file's settings with
 # configure.unit_compiler(compilers, unit, source).
 #
