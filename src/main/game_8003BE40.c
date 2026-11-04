@@ -3136,98 +3136,98 @@ typedef struct {
     u16 pos[3];
     u8 pad1A[2];
     u16 pos_a[3];
-    u8 pad22[0x38-0x22];
+    u8 pad22[0x38 - 0x22];
     u16 pos_b[3];
-    u8 pad3E[0x50-0x3E];
+    u8 pad3E[0x50 - 0x3E];
 } SeekPoolSlot50;
 PS1_LAYOUT(SeekPoolSlot50, 0x50);
 
-
-/* Picks the nearest live record of the four actor pools to the record's reach test (func_800414F0 answers a distance, 0 = out of reach) and
- * stores its distance (+0x182) and address (+0x184); answers 1 when one is within 0xD0, else clears +0x184 and answers 0.
+/* Selects the nearest live, reachable actor from four pools when targeting is allowed.
+ * Stores its distance and PS1 address and returns 1 if it is within 0xD0;
+ * otherwise clears the target address. The pool identities are not established.
  * Equivalence fixture retained: src/pc/functest/Actor_seek_target.c. */
-s32 Actor_seek_target(u8 *arg) {
-    SeekRec *rec = (SeekRec *)arg;
-    u16 pos[3];
-    s16 no_ang[3];
-    u32 best;
-    u32 found;
-    u32 dist;
-    PoolHead *obj;
-    SeekPoolSlot50 *slot;
+s32 Actor_seek_target(u8 *actor_bytes) {
+    SeekRec *actor = (SeekRec *)actor_bytes;
+    u16 probe_pos[3];
+    s16 zero_angles[3];
+    u32 best_distance;
+    u32 target_address;
+    u32 distance;
+    PoolHead *candidate;
+    SeekPoolSlot50 *candidate_slot;
     s32 i;
-    u16 held; /* u16 like the field: u32 or s32 is 2 differing lines */
-    u32 flags;
+    u16 held_buttons; /* NEEDED: widening to u32 or s32 changes 2 lines; both stay 788 B. */
+    u32 slot_flags;
 
-    found = 0;
-    if (func_8003A13C() != 0 || (rec->b174 & 0xC0) != 0 || rec->b177 != 0) {
+    target_address = 0;
+    if (func_8003A13C() != 0 || (actor->b174 & 0xC0) != 0 || actor->b177 != 0) {
         return 0;
     }
-    held = rec->held;
-    no_ang[2] = 0;
-    no_ang[1] = 0;
-    no_ang[0] = 0;
-    best = 0x7FFF;
-    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x100)) = rsin(rec->yaw);
-    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = rcos(rec->yaw);
-    if ((held & rec->mask) != 0 && rec->mode == 0) {
-        obj = (PoolHead *)D_8009F108;
-        for (i = 0; i < 0x10; i++, obj = (PoolHead *)((u8 *)obj + 0x3C0)) {
-            if ((obj->flag & 3) == 3 && obj->owner != 0) {
-                dist = func_800414F0(rec, obj->pos, obj->ang, obj->owner);
-                if (dist != 0 && dist < best) {
-                    best = dist;
-                    found = PS1_A(obj);
+    held_buttons = actor->held;
+    zero_angles[2] = 0;
+    zero_angles[1] = 0;
+    zero_angles[0] = 0;
+    best_distance = 0x7FFF;
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x100)) = rsin(actor->yaw);
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = rcos(actor->yaw);
+    if ((held_buttons & actor->mask) != 0 && actor->mode == 0) {
+        candidate = (PoolHead *)D_8009F108;
+        for (i = 0; i < 0x10; i++, candidate = (PoolHead *)((u8 *)candidate + 0x3C0)) {
+            if ((candidate->flag & 3) == 3 && candidate->owner != 0) {
+                distance = func_800414F0(actor, candidate->pos, candidate->ang, candidate->owner);
+                if (distance != 0 && distance < best_distance) {
+                    best_distance = distance;
+                    target_address = PS1_A(candidate);
                 }
             }
         }
-        obj = (PoolHead *)D_800C3580;
-        for (i = 0; i < 4; i++, obj = (PoolHead *)((u8 *)obj + 0x5A4)) {
-            if ((obj->flag & 3) == 3 && obj->owner != 0) {
-                dist = func_800414F0(rec, obj->pos, obj->ang, obj->owner);
-                if (dist != 0 && dist < best) {
-                    best = dist;
-                    found = PS1_A(obj);
+        candidate = (PoolHead *)D_800C3580;
+        for (i = 0; i < 4; i++, candidate = (PoolHead *)((u8 *)candidate + 0x5A4)) {
+            if ((candidate->flag & 3) == 3 && candidate->owner != 0) {
+                distance = func_800414F0(actor, candidate->pos, candidate->ang, candidate->owner);
+                if (distance != 0 && distance < best_distance) {
+                    best_distance = distance;
+                    target_address = PS1_A(candidate);
                 }
             }
         }
-        obj = (PoolHead *)D_8009CF88;
-        for (i = 0; i < 0x20; i++, obj = (PoolHead *)((u8 *)obj + 0x10C)) {
-            if ((obj->flag & 3) == 3 && obj->kind < 0x80 && obj->owner != 0) {
-                dist = func_800414F0(rec, obj->pos, obj->ang, obj->owner);
-                if (dist != 0 && dist < best) {
-                    best = dist;
-                    found = PS1_A(obj);
+        candidate = (PoolHead *)D_8009CF88;
+        for (i = 0; i < 0x20; i++, candidate = (PoolHead *)((u8 *)candidate + 0x10C)) {
+            if ((candidate->flag & 3) == 3 && candidate->kind < 0x80 && candidate->owner != 0) {
+                distance = func_800414F0(actor, candidate->pos, candidate->ang, candidate->owner);
+                if (distance != 0 && distance < best_distance) {
+                    best_distance = distance;
+                    target_address = PS1_A(candidate);
                 }
             }
         }
-        slot = (SeekPoolSlot50 *)D_800BF118;
-        for (i = 0; i < 0x20; i++, slot++) {
-            flags = slot->flag;
-            if ((flags & 3) == 3 && slot->owner != 0) {
-                if (flags & 4) {
-                    pos[0] = slot->pos_b[0];
-                    pos[1] = slot->pos_b[1];
-                    pos[2] = slot->pos_b[2];
+        candidate_slot = (SeekPoolSlot50 *)D_800BF118;
+        for (i = 0; i < 0x20; i++, candidate_slot++) {
+            slot_flags = candidate_slot->flag;
+            if ((slot_flags & 3) == 3 && candidate_slot->owner != 0) {
+                if (slot_flags & 4) {
+                    probe_pos[0] = candidate_slot->pos_b[0];
+                    probe_pos[1] = candidate_slot->pos_b[1];
+                    probe_pos[2] = candidate_slot->pos_b[2];
                 } else {
-                    pos[0] = slot->pos_a[0];
-                    pos[1] = slot->pos_a[1];
-                    pos[2] = slot->pos_a[2];
+                    probe_pos[0] = candidate_slot->pos_a[0];
+                    probe_pos[1] = candidate_slot->pos_a[1];
+                    probe_pos[2] = candidate_slot->pos_a[2];
                 }
-                dist = func_800414F0(rec, pos, no_ang, slot->owner);
-                if (dist != 0 && dist < best) {
-                    best = dist;
-                    found = PS1_A(slot);
+                distance = func_800414F0(actor, probe_pos, zero_angles, candidate_slot->owner);
+                if (distance != 0 && distance < best_distance) {
+                    best_distance = distance;
+                    target_address = PS1_A(candidate_slot);
                 }
             }
         }
-        if (best < 0xD0) {
-            rec->dist = best;
-            rec->target = found;
+        if (best_distance < 0xD0) {
+            actor->dist = best_distance;
+            actor->target = target_address;
             return 1;
         }
     }
-    rec->target = 0;
+    actor->target = 0;
     return 0;
 }
 
