@@ -1472,17 +1472,11 @@ void func_8010D0A4(ObjHdr *h) {
 /* Initializes actor type and descriptor-based life, hit flags and motion.
  * Selects the variant speed and animation, clears damage and starts its tick;
  * the actor kind is unknown, so the function keeps its address name. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Equivalence: functest st1d_func_8010D27C (an asm model, recorded callee calls). */
 void func_8010D27C(u8 *actor_bytes) {
     StgRec *rec = (StgRec *)actor_bytes;
-    typedef struct {
-        u8 pad00[8];
-        u32 damage; /* Actor +0x350, consumed by the hit update. */
-        u8 pad0C[0x30];
-        u8 f3C; /* Actor +0x384; its wider role is unknown. */
-        u8 countdown; /* Actor +0x385, initialized to 0x78. */
-    } VariantTail;
-    PS1_LAYOUT(VariantTail, 0x40);
-    VariantTail *tail;
+    u8 *tail;
     s32 type_life;
 
     func_8003354C((u8 *)rec);
@@ -1508,7 +1502,7 @@ void func_8010D27C(u8 *actor_bytes) {
     rec->fCA = 0;
     func_80036478((u8 *)rec + 0x368, 5, -0x60U); /* PS1-layout */
     type_life = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] << 4; /* PS1-layout: byte +8 of the translated per-kind record */
-    tail = (VariantTail *)((u8 *)rec + 0x348); /* PS1-layout */
+    tail = (u8 *)rec + 0x348; /* PS1-layout */
     rec->f6E = type_life;
     rec->fB0 = type_life;
     rec->fB2 = type_life;
@@ -1520,21 +1514,24 @@ void func_8010D27C(u8 *actor_bytes) {
         rec->state = 0;
         rec->f0F = 0;
         rec->fAC = 1;
-        tail->countdown = 0x78;
-        tail->f3C = 0; /* PS1-layout */
+        rec->f385 = 0x78;
+        *((u8 *)rec + 0x384) = 0; /* PS1-layout */
     } else {
         rec->f08 = 3;
         rec->f44 = 0x2D0;
         rec->fAC = 0;
-        tail->countdown = 0x78;
-        tail->f3C = 0; /* PS1-layout */
+        rec->f385 = 0x78;
+        *((u8 *)rec + 0x384) = 0; /* PS1-layout */
     }
     rec->f15E = 0x4210;
     rec->f4E = 0x60;
     func_800322A8((u8 *)rec, (u8)rec->fAC, 0); /* (u8) kept: fAC is s8, the plain form loads it with lb where the original has lbu (1 differing line) */
-    tail->damage = 0; /* PS1-layout: the word at +0x350 */
+    *(u32 *)(tail + 8) = 0; /* PS1-layout: the word at +0x350 */
     func_8010D424((u8 *)rec);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010D27C);
+#endif
 
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 extern u32 D_80114E54[];
