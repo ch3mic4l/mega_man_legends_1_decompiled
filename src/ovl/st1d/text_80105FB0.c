@@ -1158,12 +1158,18 @@ void func_80108808(StgRec *);
 void func_8003354C(u8 *);
 /* Sets the actor type, life and variant fields from the descriptor table.
  * Initializes the motion block, starts its animation and enters its first tick. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void Stg_actor_variant_init(StgRec *actor) {
-    u8 *block;
+    /* Typed tail: damage, phase and countdown are distinct field uses. */
+    typedef struct {
+        u8 pad00[8];
+        u32 damage;
+        u8 pad0C[0x30];
+        u8 phase;
+        u8 countdown;
+    } VariantTail;
+    PS1_LAYOUT(VariantTail, 0x40);
+    VariantTail *block;
     s32 type_life;
-    u32 type_flags;
 
     func_8003354C((u8 *)actor);
     actor->f54 = 0;
@@ -1178,16 +1184,15 @@ void Stg_actor_variant_init(StgRec *actor) {
     *(u32 *)((u8 *)actor + 0x74) = 0; /* PS1-layout */
     *((u8 *)actor + 0x386) = 0; /* PS1-layout */
     *((u8 *)actor + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA]; /* PS1-layout */
-    type_flags = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB]; /* codegen: loaded ahead of the stores that follow, as the object does */
+    *(s16 *)((u8 *)actor + 0xC8) = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB]; /* PS1-layout */
     actor->f1DC = 0;
     actor->f1D8 = 0;
     actor->f1DD = 0x1E;
     *((u8 *)actor + 0x67) = 0; /* PS1-layout */
     actor->fCA = 0;
-    *(s16 *)((u8 *)actor + 0xC8) = type_flags; /* PS1-layout */
     func_80036478((u8 *)actor + 0x368, 5, -0x60); /* PS1-layout */
     type_life = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
-    block = (u8 *)actor + 0x348; /* PS1-layout */
+    block = (VariantTail *)((u8 *)actor + 0x348); /* PS1-layout */
     actor->f6E = type_life;
     actor->fB0 = type_life;
     actor->fB2 = type_life;
@@ -1198,24 +1203,21 @@ void Stg_actor_variant_init(StgRec *actor) {
         *((u8 *)actor + 0xA) = 0; /* PS1-layout */
         actor->f0F = 0;
         actor->fAC = 1;
-        actor->f385 = 0x78;
-        *((u8 *)actor + 0x384) = 0; /* PS1-layout */
+        block->countdown = 0x78;
+        block->phase = 0; /* PS1-layout */
     } else {
         actor->f08 = 3;
         actor->f44 = 0x1E0;
         actor->fAC = 0;
-        actor->f385 = 0x78;
-        *((u8 *)actor + 0x384) = 0; /* PS1-layout */
+        block->countdown = 0x78;
+        block->phase = 0; /* PS1-layout */
     }
     actor->f15E = 0x4210;
     actor->f4E = 0x30;
     func_800322A8((u8 *)actor, (u8)actor->fAC, 0); /* (u8) kept: fAC is s8, the plain form loads it with lb where the original has lbu (1 differing line) */
-    *(s32 *)(block + 8) = 0; /* PS1-layout */
+    block->damage = 0; /* PS1-layout */
     func_80108808(actor);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", Stg_actor_variant_init);
-#endif
 
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 extern u32 D_80114CC0[];
