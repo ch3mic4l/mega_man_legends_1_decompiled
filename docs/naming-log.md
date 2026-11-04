@@ -606,3 +606,7 @@ st0d `func_801060A4` retains its address name: the code shows a random action ch
 st04 `func_801061D8` is MATCHING after `8b86f4fd3`. Its short comment describes the scripted player/camera sequence, cancellation and actor release. The actor is not identified, so the function and its globals keep their names; the kept-name row is in `docs/naming.md`.
 
 Locals `target_pos`, `heading_delta` and `shared_frame` identify the position target, heading correction and shared unused frame slot. The existing `rec`, `camera`, `player` and `status` already describe their roles. No field type or symbol is changed. The independent `st04_func_801061D8` fixture is retained for the orchestrator's tests.
+
+## m7-solsw20 r1
+
+Main `func_80013578` has a short comment describing title task kind 0's stage toggle, sub-index clear, transition byte and main-task restart. The parameter `task` already names its role; there are no locals. `Title_toggle_stage` stays proposed in `docs/naming.md` because the symbol and fixture rename reaches `src/pc/functest/` outside the source pool. `D_800C1B61` and `D_800C1B92` keep their established names pending a wider naming pass. The assembly-derived fixture in `main_task_controls.c` remains registered, including its aliased task-byte cases; no fixture or harness file was changed.
