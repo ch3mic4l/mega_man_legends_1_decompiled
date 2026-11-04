@@ -820,3 +820,8 @@ row or [sym] commit is needed. The bounded probes and family exclusions are in
 
 No pool function became MATCHING. Source comments, locals, symbols, name-table rows and fixtures remain unchanged.
 The five fresh misses and twelve measured/history-screened entries are recorded in `docs/hard-m7-solsw45.md`.
+
+## m7-solsw46 r1
+
+No pool function reached MATCHING. No symbol, local, parameter, field or human-comment
+change was retained; no names-table row or fixture retirement was needed.
