@@ -2270,7 +2270,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011C080);
 #endif
 
 /* Handles damage at +0x458, updates life and hit counters, and plays reaction sounds.
- * Life thresholds can trigger one-shot sounds; a hit restores the pad brightness.
+ * Life thresholds can trigger one-shot sounds; a hit fills the pad halfwords.
  * The foe kind and the descriptor table's identity remain unknown. Returns 1. */
 s32 func_8011C260(StgRec *rec) {
     StgHitSub *hit;
@@ -2331,6 +2331,7 @@ s32 func_8011C260(StgRec *rec) {
             /* NEEDED (formlint): caching fA changes 7 lines, 868 -> 872 B. */
             if (hit->f00 & 8) {
                 hit->fA = hit->fA + damage;
+                /* NEEDED (formlint): signed fA comparison; dropping its cast changes 5 lines. */
                 if ((hit->f18 & 0x20000000) || (s16)hit->fA >= (s32)PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[9]) { /* PS1-layout */
                     func_8001A050(0xA2, &rec->pos);
                     hit->fA = 0;
@@ -2339,12 +2340,12 @@ s32 func_8011C260(StgRec *rec) {
                 func_8001A050(0xA0, &rec->pos);
             }
             {
-                /* Pad brightness: const changes 6 lines (score 95); the asm holds this value ahead of the loop. */
-                s32 brightness = 0x7FFF;
+                /* Pad fill value: const changes 6 lines (score 95); the asm holds it ahead of the loop. */
+                s32 pad_fill = 0x7FFF;
                 remaining = 0xF;
                 pad_address = PS1_A(rec) + 0x78;
                 do {
-                    *PS1_P(s16, pad_address + 0x186) = brightness; /* PS1-layout */
+                    *PS1_P(s16, pad_address + 0x186) = pad_fill; /* PS1-layout */
                     remaining -= 1;
                     pad_address -= 8;
                 } while (remaining >= 0);
