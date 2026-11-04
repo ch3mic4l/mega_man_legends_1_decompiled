@@ -1217,8 +1217,8 @@ void func_80022FD4(u32 *tables) {
  * +0x20/+0x22 zero-extended, m7-lane6big9: the asm loads them signed). m7-lane6big9 also took it from 282 differing lines, score 20,481,
  * 1,416 B to 180 lines, score 4,715, 1,316 of 1,320 B (tools/diff.py --nonmatching on a built tree): a pointer walk over the records, the camera fields all from
  * D_800A39F0, byte reads of the flags and the slot, the tag set as a word before its link (the mode's command word read in between), w and h
- * as one word, the table pointer read once and the colour word once per tile. The rest is register choice and where cc1 puts three of the
- * loop constants. */
+ * as one word, the table pointer read once and the colour word once per tile. m7-retry10d (named const local ruling): the w/h word and the SPRT
+ * command word as locals set once per tile row, 173 lines, score 4,300. The rest is register choice and where cc1 puts the loop constants. */
 extern s32 D_800A39F0[], D_800A3A00[], D_800D9BD8[]; /* D_800A39F0/D_800A3A00: two 16-byte blocks (words 0 and 2 used here) */
 s32 SquareRoot0(s32 x);
 s32 ratan2(s32 y, s32 x);
@@ -1305,6 +1305,9 @@ void func_80023144(void) {
             row = hv7 / 32;
             col0 = REC_S16(0xC) / 32;
             for (y = -(s16)(hv7 - row * 32); y < 0xF0; y += 0x20) {
+                u32 cw = 0x64000000 | code; /* the SPRT command word: 0x64, plus the semi-transparency bit from +0x30 */
+                u32 wh = 0x00200020;
+
                 col = col0;
                 for (x = -(s16)(REC_S16(0xC) % 32); x < 0x140; x += 0x20) {
                     spr = (SPRT *)pp;
@@ -1317,8 +1320,8 @@ void func_80023144(void) {
                     }
                     PSX_TAG_WORD(spr) = (u32)4 << PSX_TAG_LEN_SHIFT;
                     catPrim(spr, pp + sizeof(SPRT));
-                    *(u32 *)&spr->w = 0x00200020; /* PS1-layout: w and h (32, 32) as one word */
-                    *(u32 *)&spr->r0 = (*(u32 *)&rec->h2C & PSX_TAG_ADDR_MASK) | code | 0x64000000; /* PS1-layout: r0, g0, b0 and code as one word, from +0x2C */
+                    *(u32 *)&spr->w = wh; /* PS1-layout: w and h (32, 32) as one word */
+                    *(u32 *)&spr->r0 = (*(u32 *)&rec->h2C & PSX_TAG_ADDR_MASK) | cw; /* PS1-layout: r0, g0, b0 and code as one word, from +0x2C */
                     pp += sizeof(SPRT);
                 }
                 row++;
