@@ -1801,17 +1801,19 @@ void func_80109028(StgRec *obj) {
 }
 
 /* Steps f56 from the player/object positions in states 0 and 1; state 0 also
- * sets animation 1 and clears tail f350. A zero low-halfword step sets tail
+ * sets animation 1 and clears record f350. A zero low-halfword step sets sub
  * flag mask 0x01. The stage object's identity is unknown, so its name stays. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801090AC(StgRec *record) {
-    StgTail348 *tail = (StgTail348 *)((u8 *)record + 0x348); /* PS1-layout: f8 (record f350) and flags share the tail. */
+    StgSub *sub = &record->sub;
     s32 turn_step;
 
     switch (record->state) {
     case 0:
         record->fAC = 1;
         record->state = 1;
-        tail->f8 = 0;
+        record->f350 = 0;
         /* fallthrough */
     case 1:
         break;
@@ -1823,12 +1825,15 @@ void func_801090AC(StgRec *record) {
     } else {
         turn_step = func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66);
     }
-    if ((s16)turn_step == 0) { /* NEEDED: without the s16 cast, 4 differing lines, 232 vs 236 B. */
-        tail->flags |= 1;
+    if ((s16)turn_step == 0) { /* the asm tests the low halfword (sll 16; bnez). */
+        sub->flags |= 1;
         return;
     }
     record->f56 = (record->f56 + turn_step) & 0xFFF;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_801090AC);
+#endif
 
 /* Switch on state, with fallthrough. 0: sub f4 = 0xF (sub = the block at +0x348), fAC = 0x30,
  * state = 1, f350 = 0, and falls into 1 in the same call. 1: f4 -= 1; while (s16)f4 >= 0 it
