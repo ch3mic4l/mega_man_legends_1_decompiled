@@ -14,5 +14,5 @@ tries below were made in place and the files left unchanged.
 | `func_800331A0` | main/actor_anim | | 8-byte frame hole at sp+0x30 with no sibling (devsweep2, mainsecond2): D5, not retried | none |
 | `func_80035508` | main/game_8003545C | byte-identical with the pad word `sxy[1]` | no sibling shares the pad (m7-lane6big12); not retried | none |
 | `func_80033F04` | main/actor_anim | | gp-relative against absolute `sym+offset` extern (D1); the single-member struct near match is a device; not retried | none |
-| `func_800329D4` | main/actor_anim | | register allocation, excluded earlier; not retried | none |
+| `func_800329D4` | main/actor_anim | historical (`hard-m7-mainbig6.md:40`): 522 -> 474 lines, 2008 / 1996 B (explicit padded vectors, word extraction) | not retried here. No refused device: the gap is structural (the original unpacks in place on the scratchpad, dispatches through a table and allocates registers differently), far past the 8-line permuter bar | none |
 | `func_801DA7DC`, `func_801D9C74` | support/text | 196 and 574 lines | too far for the time box; not retried | none |
