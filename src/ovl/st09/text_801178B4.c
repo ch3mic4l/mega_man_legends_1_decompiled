@@ -887,22 +887,15 @@ void func_80118DB8(StgRec *r) {} /* called through D_8011E4E4 as StgFn; the para
 void func_80052528(s32 arg0);
 extern VECTOR D_8011E4FC[1];
 
-/* Paired flag halfwords at actor +0x2C: mask 0x08 is cleared at setup,
- * and mask 0x01 of the second halfword selects the release effect. */
-typedef struct {
-    u16 f00;
-    u16 f02;
-} Stg09Flags2C;
-PS1_LAYOUT(Stg09Flags2C, 4);
-
 /* State handler that spawns a kind-5 effect from f38, then counts down before
  * fading f40 and scaling the matrix with growing D_8011E4FC components. At count 5
  * it releases the record; f03 and the flag pair select effects and scene-flag writes.
  * The stage object is unidentified, so its function and flag fields keep their names. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80118DC0(StgRec *rec) {
-    /* Typed flag pair: setup clears f00; release reads the distinct f02. */
-    Stg09Flags2C *flags = (Stg09Flags2C *)((u8 *)rec + 0x2C); /* PS1-layout */
-    u32 hit_kind;
+    u8 *p2C = (u8 *)rec + 0x2C; /* PS1-layout */
+    u8 hit_kind;
     StgFx *effect;
     s32 scale;
 
@@ -911,7 +904,7 @@ void func_80118DC0(StgRec *rec) {
         rec->state = 1;
         rec->f0C = 1;
         rec->f40 = 0x808080;
-        flags->f00 &= 0xFFF7;
+        *(u16 *)&rec->f2C &= 0xFFF7;
         func_80052528(PS1_A(rec));
         effect = (StgFx *)func_80031618();
         if (effect != NULL) {
@@ -944,7 +937,7 @@ void func_80118DC0(StgRec *rec) {
             if (hit_kind == 2) {
                 func_8001DA8C(rec->f46);
             }
-            func_80047228(rec, &rec->f38, flags->f02 & 1);
+            func_80047228(rec, &rec->f38, *(u16 *)(p2C + 2) & 1); /* PS1-layout */
             return;
         }
         rec->f40 += 0xFFDFDFE0;
@@ -957,6 +950,9 @@ void func_80118DC0(StgRec *rec) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_80118DC0);
+#endif
 
 /* Returns 1. When f30 & 0x00FFFFFF (damage) is nonzero: with mask 0x1C000000 of f30 set, f44 -=
  * damage; at f44 <= 0 sets f09 = 1, zeroes the halfword over state and f0B, clears mask 0x0002 of
