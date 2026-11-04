@@ -618,25 +618,24 @@ void func_801160BC(StgRec *r) {
 }
 
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
-/* The same function as st0e's func_80106380 (identical asm: tools/families.py). */
-/* Hit reaction: when f09 is not 6 and the hit bits (fF8 & 0x38000000) are set: clears the halfword at 0x108, sets f56 from func_80031F84 (a result
- * with high bits set is adjusted by +0x800 and masked to 0xFFF), sets f44 = 0x80, f46 = -0x300, f4E = 0x80, the halfword at 0xD4 = 8 and f74 = 1,
- * calls func_8002FEA4 with f44/f46/f48, then sets f09 = 6, the state to 0 and adds f4E to f46. */
 /* Reaction bookkeeping at +0xCC: the countdown at +0xD4 and the
  * bearing-reset halfword at +0x108 are distinct fields of this view. */
 typedef struct {
     u8 pad00[8];
-    s16 f08;
+    s16 countdown; /* +0xD4; func_80116AB8 decrements this timer. */
     u8 pad0A[0x32];
     u16 f3C;
 } Stg09Reaction;
 PS1_LAYOUT(Stg09Reaction, 0x3E);
+/* Hit reaction for an unidentified stage object: derives the heading from
+ * its bearing record, starts a short countdown and vertical motion, then
+ * enters state 6. The object and shared flag meanings are not identified. */
 void func_80116104(StgRec *rec) {
     s32 facing;
-    Stg09Reaction *sub = (Stg09Reaction *)((u8 *)rec + 0xCC); /* PS1-layout */
+    Stg09Reaction *reaction = (Stg09Reaction *)((u8 *)rec + 0xCC); /* PS1-layout */
 
     if ((rec->f09 != 6) && (rec->fF8 & 0x38000000)) {
-        sub->f3C = 0; /* PS1-layout */
+        reaction->f3C = 0; /* PS1-layout */
         facing = func_80031F84(&rec->pos, (u8 *)rec + 0x100 /* PS1-layout: the bearing record the callee reads */, rec->f56, 0);
         if (facing & 0xFFFF0000) {
             rec->f56 = ((u32)facing + 0x800) & 0xFFF;
@@ -646,7 +645,7 @@ void func_80116104(StgRec *rec) {
         rec->f44 = 0x80; /* Independent velocity stores: allowed 2026-11-01. */
         rec->f46 = -0x300;
         rec->f4E = 0x80;
-        sub->f08 = 8; /* PS1-layout */
+        reaction->countdown = 8; /* PS1-layout */
         rec->f74 = 1;
         func_8002FEA4((u8 *)rec, (s32) rec->f44, (s32) rec->f46, (s32) rec->f48);
         rec->f09 = 6;

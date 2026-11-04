@@ -2442,6 +2442,8 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st19 0x80106238` | `St19_choose_direction` (proposed); `rec`, `pl`, `work`, `direction`, `choice` | func | Selects a direction with collision fallback; shared fields retain established names. |
 | `st19 0x80104124` | kept; `rec`, `pl`, `work`, `child`, `side`, `turn`, `joint` | func | Aims and releases a spawned body part; its exact identity remains uncertain. |
 
+| `st09 0x80116104` | `func_80116104` (kept) | func | behaviour: hit reaction enters state 6 with a bearing-derived heading and a countdown; actor identity and shared flag meanings remain unknown. MATCHING, m7-solsw4. |
+
 ## Per-task naming notes
 
 The per-task sections (one per task or review round: the names a task gave, kept or proposed, with their evidence) live in

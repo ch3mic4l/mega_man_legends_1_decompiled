@@ -530,3 +530,7 @@ Merge note (orchestrator, 2026-11-03): master already held st05 `func_8010E0D8`,
 Locals: `rec` (the `StgRec`), `i` (the f180 entry, counting down), `bright` (the fill brightness 0x4210, the 11-01 named-constant local). The old `St15InitControl` view is gone; the function now uses the `StgRec` fields.
 
 `func_80100AE8` locals: `r` (the `StgRec`), `i` (the entry, counting down), `bright` (the 11-01 named-constant local). The cursors `D_801078C4`/`D_801078C8` keep their names: what their tables schedule is not identified.
+
+## m7-solsw4 r1
+
+`st09:func_80116104` keeps its address name: the hit reaction is clear, but the actor is not identified. Its short comment describes the reaction; `reaction` names the typed +0xCC view, `facing` the bearing result, and `countdown` the +0xD4 timer. The +0x108 halfword retains `f3C`; its wider state meaning is unknown. Shared fields and globals keep their existing names. There was no standalone fixture; the existing byte-identity evidence is retained, and the normal linked build is byte-identical.
