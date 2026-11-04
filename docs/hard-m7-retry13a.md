@@ -44,7 +44,7 @@ Fresh `tools/families.py --json` census: 1,096 families. Qualify members by
 overlay and name; unqualified `func_8010A380` and `func_80103A74` also name
 unrelated functions in other overlays. Ownership is the union of
 `git diff --name-only master...BRANCH -- src` for decomp/lane3/lane4/lane6/swfix.
-All eight assigned source files were free. No family form was promoted or ported.
+All seven assigned source files were free. No family form was promoted or ported.
 
 | Family | Free members | Busy members skipped |
 |---|---|---|
