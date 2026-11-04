@@ -530,6 +530,7 @@ Merge note (orchestrator, 2026-11-03): master already held st05 `func_8010E0D8`,
 Locals: `rec` (the `StgRec`), `i` (the f180 entry, counting down), `bright` (the fill brightness 0x4210, the 11-01 named-constant local). The old `St15InitControl` view is gone; the function now uses the `StgRec` fields.
 
 `func_80100AE8` locals: `r` (the `StgRec`), `i` (the entry, counting down), `bright` (the 11-01 named-constant local). The cursors `D_801078C4`/`D_801078C8` keep their names: what their tables schedule is not identified.
+
 ## m7-copies1 r1
 
 Spark packet store-order family (03deb3d60, naming pass e5346d711). No function, global or field names; no `docs/naming.md` rows.
@@ -540,3 +541,8 @@ Spark packet store-order family (03deb3d60, naming pass e5346d711). No function,
   st0d `func_80109324` got in m7-retry6a.
 - Short comments: the 164 B copies fill a sprite packet (color minus step * 0x10101, position, fE and f8, constants);
   the 208 B copies add a texture base in words 3, 5, 7 and 9. The `(u16)` read of f8 carries a comment (zero-extended).
+
+
+## m7-solsw1 r1
+
+`func_800534E0` is MATCHING through a typed carried-vector pointer with three distinct coordinate fields. Its comment describes the contact helpers' translation and rotation work; parameters and locals now name the object, position vectors, matrix and turns. `Contact_carry_position` is proposed in `docs/naming.md`. The symbol remains because the complete rename would edit `src/pc/functest/` outside the pool. Shared fields retain their existing names and offsets. No standalone fixture exists for this function; the existing callers' fixtures and typed recording-double hooks remain registered.
