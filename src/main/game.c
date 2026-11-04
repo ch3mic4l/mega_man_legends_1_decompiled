@@ -626,25 +626,22 @@ void func_8001319C(void) {
 }
 
 /* The task thread's body: clear the two-byte task record, then dispatch on its state byte and yield, forever. */
-typedef void StateFn(s8 *rec);
-extern s8 D_80098B1C[], D_80098B1D[];
+typedef struct {
+    s8 state;
+    s8 sub;
+} TaskStateRec;
+typedef void TaskStateFn(TaskStateRec *rec);
+extern TaskStateRec D_80098B1C; /* addressed by lui/%lo, not $gp: `absolute_externs` in config/compilers.yaml (D1) */
 extern u32 D_80080894[]; /* per state: PS1 code address of its handler */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit a092a4818 (reached master as bf5130319) is the equivalence proof (no functest). */
 void func_800131FC(void) {
-    D_80098B1C[0] = 0;
-    D_80098B1D[0] = 0;
+    D_80098B1C.state = 0;
+    D_80098B1C.sub = 0;
     for (;;) {
-        s32 zero = 0; /* the state byte is indexed through a zero local (farm permuter hit; D_80098B1C[0] directly is 21 differing lines) */
-
-        PS1_FN(StateFn, D_80080894[D_80098B1C[zero]])(D_80098B1C);
+        PS1_FN(TaskStateFn, D_80080894[D_80098B1C.state])(&D_80098B1C);
         func_80012E98(1);
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800131FC);
-#endif
 /* MATCHING (m7-swfix19; was FUNCTIONAL): the length byte is stored through the indexed element before `t` takes its address (reduced by hand
  * from a 15-min farm permuter hit). The old note had the bias the wrong way round: it is our pointer form that cc1 biases by 0xE, not the original's. */
 extern DR_MODE D_80098A10[]; /* two draw-mode packets, then the two TILEs below (incomplete arrays keep absolute addressing) */
