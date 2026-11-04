@@ -940,3 +940,9 @@ No MATCHING promotion or new FUNCTIONAL implementation landed. All fifteen pool
 functions retain their names, comments, locals, guards and existing fixtures.
 No naming pass or names-table row is due; retry evidence is in
 `docs/hard-m7-solsw70.md`.
+
+## m7-retry7d r1
+
+The three st0b spark packet writers (`func_8010AB6C`, `func_8010AC10`, `func_8010ACE0`) have short behavior comments and readable locals. The naming changes for st0b `func_80114E5C` and st0e `func_8010D7EC` were dropped with the refused packet view; both functions retain their base names and comments. The packet primitives and effect identities are not established, so function, field and global address names remain. Narrowing comments record formlint's measured alternatives. The existing two-word handler signatures remain intact; no ABI changes or fixture registration changes were needed.
+
+The additional st0b `func_80113324` promotion has its own subsequent naming commit: a short behavior comment and readable object, coordinate-entry and corner-coordinate locals. Its genuine five-element source array and assembly-derived fixture remain intact. The owning actor is not identified, so function, field and coordinate-table names remain unchanged.
