@@ -532,6 +532,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x8003BE6C` | `Actor_reset_stage` (proposed; `func_8003BE6C` retained) | func | behaviour: reset an actor for a stage, copying its D_8008A04C row (func_800425FC) and restoring defaults or Cd_sector_ring save fields. MATCHING, m7-solsw50 r1; a complete rename reaches PC fixtures outside this worker's source pool. |
 | `st05 0x801090AC` | `func_801090AC` (retained) | func | m7-solsw30 r1: turn step using player/object positions; stage object and sub flag identities remain unknown. FUNCTIONAL (review r1: D7); readable record, sub and turn_step locals. |
 | `main 0x80013578` | `Title_toggle_stage` (proposed; `func_80013578` retained) | func | m7-solsw20 r1: title task kind 0 toggles task byte 3, selects stage 1 or 7, clears the sub-index, writes the transition byte and restarts the main task; MATCHING. A complete rename reaches PC fixtures outside this worker's source pool. |
 | `st1d 0x8010D27C` | `func_8010D27C` (retained) | func, FUNCTIONAL | Initializes actor type, descriptor life, hit flags, motion and animation; actor kind uncertain. Readable `actor_bytes`, `tail`, `type_life` locals retained in the restored FUNCTIONAL body; private tail view removed after D7 review (m7-solsw16 r1). |

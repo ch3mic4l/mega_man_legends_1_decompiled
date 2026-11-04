@@ -767,3 +767,13 @@ are understood, but the stage object kind and countdown table ownership are not.
 It has a short behavior comment and readable `record_bytes`, `first_node` and
 `second_node` locals. Its existing assembly-derived fixture stays registered.
 No shared global or field names changed; the names-table row is in `docs/naming.md`.
+
+## m7-solsw50 r1
+
+`main:func_8003BE6C` is MATCHING after removing its redundant actor-pointer local.
+The naming pass calls its restore selector `restore_save` and the staged-image view
+`save_image`, and supplies a short behavior comment. `Actor_reset_stage` is a proposal
+in the names table: completing the symbol rename would edit PC fixtures outside the
+source pool. Unknown fields and globals keep their existing names. The registered
+assembly-derived fixture remains unchanged. Reversing the two scoped renames and
+stripping comments proves token identity with the conversion commit.

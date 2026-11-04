@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_8003BE6C` (src/main/game_8003BE40.c), mode 0 (arg1 == 0): resets an actor record from defaults.
+/* Equivalence test of `func_8003BE6C` (MATCHING since m7-solsw50) (src/main/game_8003BE40.c), mode 0 (arg1 == 0): resets an actor record from defaults.
  * The expectation comes from the original asm (func_8003BE6C.s of the matching build's split), the mode-0 path, call by call:
  *
  *   - `func_800177CC(rec+0x454, rec+0x458)` then `func_800177CC(rec+0x474, rec+0x4B0)`: the callee clears first..last INCLUDE-
