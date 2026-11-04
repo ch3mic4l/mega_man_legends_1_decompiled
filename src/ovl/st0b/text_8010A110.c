@@ -607,28 +607,22 @@ u32 *func_8002D464(void);
 /* Fills a packet allocated with func_8002D464 from the spark whose address is the first argument: word 1 is the second argument minus
  * step * 0x10101, word 2 is built from fA and fC, words 4 and 6 are fE and f8 and the other words are constants. The primitive type is
  * not identified. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010AB6C(s32 spark_ref, s32 color) {
     StgSpark *p = PS1_P(StgSpark, (u32)spark_ref);
     u32 *packet;
-    s32 drift;
 
     packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    packet[1] = color - p->step * 0x10101;
+    packet[1] = (u32)color - p->step * 0x10101;
     packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
-    drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */
+    packet[4] = p->fE;
+    /* Independent packet fields may be stored in this order (11-01 ruling). */
     packet[7] = 0x1F40;
     packet[3] = 0x3D480040;
     packet[5] = 0x4E005F;
     packet[9] = 0x1F5F;
-    packet[4] = drift;
-    packet[6] = (u16)p->f8; /* codegen: stored before the constant 8 to reproduce the instruction scheduling */
+    packet[6] = (u16)p->f8;
     packet[8] = 8;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010AB6C);
-#endif
 
 extern u8 D_8011B3D8[];
 
