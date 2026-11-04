@@ -2278,7 +2278,7 @@ s32 func_8011C260(StgRec *rec) {
     u32 damage;
     s32 under_threshold;
     s32 remaining;
-    u32 pad_address; /* the loop'hit cursor is a PS1 address: it ends 8 bytes before the record */
+    u32 pad_address; /* the loop's cursor is a PS1 address: it ends 8 bytes before the record */
 
     hit_word = *(u32 *)((u8 *)rec + 0x458); /* PS1-layout */
     damage = hit_word & 0x00FFFFFF; /* the low 24 bits are the damage; written 0x00FFFFFF so the PC lint does not take it for an OT-link mask */
