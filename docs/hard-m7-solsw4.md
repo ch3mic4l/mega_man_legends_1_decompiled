@@ -37,11 +37,9 @@ are back at the base. They are kept here as measured misses, not promotions.
   Legacy C89 requires a lexical scope for the second declaration. Corrected form:
   35 lines / score 2764, 316/312 B, identical to the baseline. Rejected; no production
   edit or port to func_8010E6E0. The initial mixed-declaration compile error is not a score.
-- st06 frame evidence with original mode pointer and word-typed child reference:
-  scratch MATCH, 2296 B. Replacing mode-pointer accesses with direct global accesses
-  instead gives 71 lines / score 1525, 2312/2296 B; rejected. The retained scalar
-  pointer reads the mode before the call and writes it after; the sibling-slot
-  evidence and real word view make the retained body device-free.
+- st06 alternative: replacing the mode-pointer accesses with direct global accesses
+  gives 71 lines / score 1525, 2312/2296 B; rejected. The 2296 B match above
+  (mode pointer kept) was reverted at review r1: see "Reverted after review".
 
 ## Measured pool and history boundary
 
