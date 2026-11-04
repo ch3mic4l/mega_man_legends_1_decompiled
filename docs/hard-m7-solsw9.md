@@ -54,3 +54,33 @@ score 910, 108 / 100 B. The compound condition `(task[3] ^= 1) != 0`, without
 duplicated arms, gives the retained 10 lines / score 505 / 100 B. Neither changes
 the scheduler's early constant/function-address materialization into the target's
 order. Restored the original body and fixture. Time: 3 minutes.
+
+## func_80046A0C — unchanged FUNCTIONAL; new best plain form
+
+Initial: 22 lines, score 810, 296 / 296 B. Earlier notes in
+`hard-m7-mainold1.md`, `hard-m7-swfix24.md` and `hard-m7-mainnineteenth1.md`
+cover the 2-D views and assigned-in-argument `row16` device. Neither was repeated.
+
+The new form uses `u32` PS1 addresses for the reach and reward tables and translates
+only at the halfword dereference. This also represents signed reward-row offsets
+without forming a native pointer before a table symbol. The reach loaded as `u16`
+is held in `s32`; the bounding comparisons stay unsigned. Reward address formation
+uses an ordinary local and has no assignment inside a call argument.
+
+| Explicit form | Lines | Score | C / original B |
+|---|---:|---:|---:|
+| Integer addresses, word-sized reach, separate `twice` local | 18 | 345 | 296 / 296 |
+| Reuse entry offset for the reward-row offset | 46 | 1615 | 292 / 296 |
+| Inline `reach * 2` in the three bounds | 16 | 285 | 296 / 296 |
+| Entry-first spelling of the final address addition | 16 | 285 | 296 / 296 |
+| Reverse the kind branch spelling | 24 | 570 | 296 / 296 |
+| Best candidate in the normal matching build | **3** | **220** | **296 / 296** |
+| Unsigned entry offset in the normal build | 3 | 220 | 296 / 296 |
+| Early return after the zenny call in the normal build | 3 | 220 | 296 / 296 |
+
+The first five measurements are NON_MATCHING scratch builds. The normal-build
+probe separates relocation-name noise from the remaining three instructions: an
+extra entry-offset copy into `t1`, and the operand order of the two final address
+adds. Reuse follows the 2026-11-02 ruling; integer address arithmetic and the
+ordinary branch forms need no scheduling device. No exact match, so the original
+FUNCTIONAL body and fixture were restored. Time: 8 minutes.
