@@ -99,3 +99,26 @@ forms, but none matches. The best score still has the additional saved
 register/frame, yaw-address CSE, and changed arithmetic registers. The typed
 angle pair has fewer bytes than the original but a worse score. Production
 is unchanged; all new forms were scratch-only.
+
+## func_80023144: unchanged (2 minutes)
+
+Initial: 179 differing lines, 1316 / 1320 B, score 4710. Paired control after
+the map-window promotion: 179 lines, 1316 B, score 4715. Prior notes read:
+the entries in `hard-m7-lane6.md`, `hard-m7-mainbig5.md`,
+`hard-m7-mainretry3.md`, `hard-m7-mainrule1.md`, `hard-m7-userpath61.md`,
+and `hard-ptrorder.md`. The 16 typed camera/background/coordinate-copy forms,
+mode-command reorder and old local 32x32-size form were not repeated.
+
+| New form | Lines | Score | Built B |
+|---|---:|---:|---:|
+| Named const mode/sprite lengths and RGB mask before the record loop | 179 | 4715 | 1316 |
+| Reverse independent sprite x/y stores | 179 | 4730 | 1316 |
+| Both of the preceding forms | 179 | 4730 | 1316 |
+| Load the scratchpad cursor before the independent coordinate reads | 179 | 4715 | 1316 |
+| Reuse the consumed x delta for ratan2's heading result | 182 | 4890 | 1316 |
+
+The named-constant, independent-store/read-order and dead-local-reuse rulings
+cover these candidates. The constants retain their original logical purpose
+and are set once ahead of the loop; no dummy local or compiler setting was
+added. None matches or improves on the paired control, so production is
+unchanged.
