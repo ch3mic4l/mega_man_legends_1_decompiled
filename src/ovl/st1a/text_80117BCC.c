@@ -2278,15 +2278,12 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011C080);
  * of the entry, calls func_8001A050 with 0xA2 and clears fA; if bit 3 is clear it calls it with 0xA0. Then it sets the 16 pad halfwords
  * from 0x180 to 0x7FFF and bit 1 of f0F. When the damage is nonzero but no bit of 0x38000000 is set, it only calls func_8001A050 with 0xA3.
  * Returns 1. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 func_8011C260(StgRec *rec) {
     StgHitSub *s;
     u32 w;
     u32 dmg;
     s32 v;
     s32 k;
-    s32 fill;
     u32 p; /* the loop's cursor is a PS1 address: it ends 8 bytes before the record */
 
     w = *(u32 *)((u8 *)rec + 0x458); /* PS1-layout */
@@ -2346,14 +2343,17 @@ s32 func_8011C260(StgRec *rec) {
             } else {
                 func_8001A050(0xA0, &rec->pos);
             }
-            fill = 0x7FFF; /* kept in a local, set before the loop counter, for the original register order */
-            k = 0xF;
-            p = PS1_A(rec) + 0x78;
-            do {
-                *PS1_P(s16, p + 0x186) = fill; /* PS1-layout */
-                k -= 1;
-                p -= 8;
-            } while (k >= 0);
+            {
+                /* Pad brightness: const changes 6 lines (score 95); the asm holds this value ahead of the loop. */
+                s32 brightness = 0x7FFF;
+                k = 0xF;
+                p = PS1_A(rec) + 0x78;
+                do {
+                    *PS1_P(s16, p + 0x186) = brightness; /* PS1-layout */
+                    k -= 1;
+                    p -= 8;
+                } while (k >= 0);
+            }
             rec->f0F |= 2;
         } else {
             func_8001A050(0xA3, &rec->pos);
@@ -2361,9 +2361,6 @@ s32 func_8011C260(StgRec *rec) {
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011C260);
-#endif
 
 /* Calls the function at D_80132EE4[f08] with the record, then func_8002C8CC(rec, 0x100, 0x200,
  * 0). */
