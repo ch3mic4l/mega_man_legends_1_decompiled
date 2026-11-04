@@ -997,55 +997,55 @@ void func_8002C8CC(u8 *, s32, s32, s32);
 #ifdef NON_MATCHING
 s32 func_80102A60(StgRec *arg0);
 extern u32 D_8010CE80[];
-/* Flags, timers and shadow position at actor +0x348; no fields overlap. */
-typedef struct {
-    StgSub control;
-    s16 f350;
-    u16 countdown;
-    StgPos shadow;
-    u8 pad14[0x22];
-    s16 timer;
-} StgEffectTail;
-PS1_LAYOUT(StgEffectTail, 0x38);
+typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
+PS1_LAYOUT(P8, 8);
 /* Stg_actor_effect_step (proposed): saves the actor transform, dispatches its state, and advances animation
  * and timers. Mask 0x02 enables collision; mask 0x01 enables its effect. */
 void func_80101E90(u8 *object) {
     StgRec *actor = (StgRec *)object;
-    StgEffectTail *tail = (StgEffectTail *)((u8 *)actor + 0x348); /* PS1-layout */
-    u16 random;
-    actor->fAD = (u8)actor->fAC;
-    memcpy((u8 *)actor + 0x2c /* PS1-layout */, (u8 *)actor + 0x14, 8); /* PS1-layout */
-    memcpy((u8 *)actor + 0x34 /* PS1-layout */, (u8 *)actor + 0x1c, 16); /* PS1-layout */
-    memcpy((u8 *)actor + 0x5c /* PS1-layout */, (u8 *)actor + 0x54, 8); /* PS1-layout */
+    u8 *sub;
+
+    actor->fAD = actor->fAC;
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
     actor->f15E = 0x4210;
-    random = rand();
-    memcpy((u8 *)&tail->control + 2, &random, 2); /* PS1-layout */
-    if ((tail->control.flags & 0x104) == 0x104)
+    *(u16 *)((u8 *)actor + 0x34A) = rand(); /* PS1-layout */
+    sub = (u8 *)actor + 0x348; /* PS1-layout */
+    if ((*(u16 *)sub & 0x104) == 0x104) {
         func_80102A60(actor);
-    PS1_FN(StgFn, D_8010CE80[actor->f09])(actor);
-    if (tail->control.flags & 1) {
-        if (actor->f09 < 3 || actor->f09 == 4)
-            actor->f09 = 4;
-        actor->state = 0;
-        actor->f0B = 0;
-        tail->control.flags &= 0xfffe;
     }
-    if ((u16)tail->timer == 0 && (u32)actor->f80 > 0x800000 && !(actor->f06 & 0x80))
+    PS1_FN(StgFn, D_8010CE80[actor->f09])(actor);
+    if (*(u16 *)sub & 1) {
+        s32 mode = actor->f09;
+        if (mode >= 0 && (mode < 3 || mode == 4)) {
+            actor->f09 = 4;
+        }
+        *(u16 *)((u8 *)actor + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        *(u16 *)sub &= 0xFFFE;
+    }
+    if (*(u16 *)(sub + 0x36) == 0 && (u32)actor->f80 > 0x800000 && !(actor->f06 & 0x80)) { /* PS1-layout */
         func_80031824((u8 *)actor);
-    if ((s16)tail->countdown != 0)
-        tail->countdown--;
-    if ((u16)tail->timer != 0)
-        tail->timer = (u16)tail->timer - 1;
-    if (actor->fAD != (u8)actor->fAC)
-        func_800322A8((u8 *)actor, (u8)actor->fAC, 0);
-    else
+    }
+    if (*(s16 *)(sub + 0xA) != 0) { /* PS1-layout */
+        *(s16 *)(sub + 0xA) -= 1; /* PS1-layout */
+    }
+    if (*(u16 *)(sub + 0x36) != 0) { /* PS1-layout */
+        *(u16 *)(sub + 0x36) -= 1; /* PS1-layout */
+    }
+    if (actor->fAD != *(u8 *)&actor->fAC) {
+        func_800322A8((u8 *)actor, *(u8 *)&actor->fAC, 0);
+    } else {
         func_80032488(actor);
-    if (actor->f00 & 2)
+    }
+    if (actor->f00 & 2) {
         func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
-    if ((actor->f00 & 1) && (tail->control.flags & 2)) {
-        tail->shadow = actor->pos;
-        tail->shadow.y = (u16)tail->shadow.y - 0x28;
-        func_800341BC((u8 *)&tail->shadow, 0x28, 0, 0x8000, actor->f01, (u8 *)actor + 0x35c /* PS1-layout */, 0x04000000, 0x800000, 0x80);
+    }
+    if ((actor->f00 & 1) && (*(u16 *)sub & 2)) {
+        *(P8 *)(sub + 0xC) = *(P8 *)((u8 *)actor + 0x14); /* PS1-layout */
+        *(u16 *)(sub + 0xE) -= 0x28; /* PS1-layout */
+        /* PS1-layout: the sub-record's +0xC position copy and +0x14 flag word, by address */
+        func_800341BC(sub + 0xC, 0x28, 0, 0x8000, ((u8 *)actor)[1], sub + 0x14, 0x4000000, 0x800000, 0x80);
     }
 }
 #else
