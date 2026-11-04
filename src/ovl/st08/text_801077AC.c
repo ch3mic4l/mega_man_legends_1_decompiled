@@ -661,13 +661,14 @@ void func_80108180(StgRec *r) {
 
 /* Holds the camera on a pool actor, waits for the scene, then restores player
  * control and restarts this actor's animation. State and pad flags advance after
- * the camera calls. FUNCTIONAL: direct byte flag clears differ by 3 lines
- * (464 / 464 B); a two-lock loop grows to 488 B / 34 lines, score 1753. */
-#ifdef NON_MATCHING
+ * the camera calls. */
 void func_801082F0(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *target;
     s32 cam[3];
+    /* The asm holds ~2 in its own register (li a0,-3) for both masked stores of case 0;
+     * `const` folds it back to andi (user ruling 2026-11-03, lock_clear mask local). */
+    s32 lock_clear = ~2;
 
     switch (rec->state) {
     case 0:
@@ -676,8 +677,8 @@ void func_801082F0(StgRec *rec) {
         cam[1] = target->pos.y - 0x79;
         cam[2] = target->pos.z + 0x18;
         Camera_move_start_scene_hold(cam, 0x107, target->f56 - 0x800, 0x12);
-        pl->f00 &= ~2;
-        rec->f00 &= ~2;
+        pl->f00 &= lock_clear;
+        rec->f00 &= lock_clear;
         rec->state++;
         break;
     case 1:
@@ -708,10 +709,6 @@ void func_801082F0(StgRec *rec) {
         break;
     }
 }
-
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_801082F0);
-#endif
 
 void func_80032488(void *rec);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);

@@ -954,3 +954,35 @@ All eight assigned stage functions remain unchanged FUNCTIONAL. No newly allowed
 ## m7-retry10d r1
 
 `func_80062118` (main, MATCHING): name kept (what the two numbers are is not identified). It draws a framed pair of numbers on the START screen from the scratchpad primitive cursor. Locals: `prim_slot` (scratchpad +0x70), `p` (cursor), `head` (first primitive), `first`/`second` (the two drawn values), `digits` (the packet after the sprite, where the digits start), `disp_slot` (`D_80098934`), `pad` (the frame slot shared with `func_8005CCF4`/`func_8001BB4C`).
+
+## m7-lockmask1 r1 (swfix)
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| st08 `0x801082F0` | same | func | kept: MATCHING since m7-lockmask1 (`lock_clear` mask local, 11-03 ruling); the proposal `Stg_run_camera_hold_scene` (m7-stageasm49) waits: renaming moves its functest key in `src/pc/functest/main.c` / `functest.h`, which other lanes are changing |
+| st1a `0x80105DD8` | same | func | kept: a first-tick stage-event step (clears mask 0x02 on the player and on the flag byte at +0x54); which event is not read |
+| st1a `0x8010693C` | same | func | kept: the same kind of first-tick event step (mask 0x02 cleared at the player and f24, set at f28 and f2C); which event is not read |
+| st1a `0x8010441C` | same | func | kept: the timed player-camera entry (stages the camera, then releases both lock bits with mask 0x02); renaming would move its functest key in `src/pc/functest/main.c` / `functest.h`, which other lanes are changing |
+
+Locals: `rec`, `pl`, `target`, `cam` (st08) and `rec`, `pl` (st1a) and `record`, `player`, `y`, `flags` (st1a `func_8010441C`) are role names; `lock_clear` is the ~2 mask the asm holds in its own register.
+
+## m7-retry9b r1
+
+Two functions became MATCHING (st17 `func_8010A7E4`, st02 `func_80100B6C`). Both already had readable locals and parameters; their
+comments were checked against the code. st02 `func_80100B6C`'s comment said it "starts the 0x40/0x80 effect": `func_8002EE90(0x40, 0x80)`
+kills the actors of pool mask 0x40 (`include/gamehelpers.h`), so the comment now says that. **Neither is renamed**: the objects
+they serve are unknown, so a `Subsys_verb_noun` would be a guess. Their globals keep `D_` for the same reason.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st17 0x8010A7E4` | same | func | kept: hit check of an unknown st17 object (takes the first 24-bit hit value of `D_80122AC8` off `f6E`) |
+| `st02 0x80100B6C` | same | func | kept: first-frame setup step of an unknown st02 scene handler |
+
+## m7-retry13c r1
+
+st06 `func_801067CC` became MATCHING. Its locals are now `pass` and `spawn_rec`, and its comment states what the asm does and why the
+loop is a goto. **It is not renamed**: it is step 0 of an st06 scene handler whose object is unknown, so a `Subsys_verb_noun` would be
+a guess. `D_800BC7F0`, `D_80124434`, `D_80124484` and `D_801245B0` keep `D_` for the same reason.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st06 0x801067CC` | same | func | kept: step-0 handler of an unknown st06 scene record (spawns two actors, clears flag 0x20 in byte 6) |

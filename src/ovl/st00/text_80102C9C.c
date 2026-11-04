@@ -1099,88 +1099,79 @@ void func_80104864(ObjHdr *h) {
     *(u32 *)((u8 *)s + 0x14) = 0;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st00_func_80104A08.c (pc_functest). A match attempt (a permuter run of
- * 20 minutes after the by-hand variants) stays 4 differing lines short, docs/hard-ptrorder.md. */
 extern u8 D_8011BF50[];
 s32 func_80048E6C(u8 *);
 extern u32 D_80098844[]; /* the stored address of a table; incomplete array (as in the main unit), absolute addressing */
 void func_80036478(u8 *, u8, u32);
+typedef struct { u32 w0, w4; } Stg00Fx; /* the 8 bytes func_800341BC reads and ORs at the object address it is handed (st09 Stg09Obj) */
+PS1_LAYOUT(Stg00Fx, 8);
 
-/* Sets an actor slot up (PS1-layout: as func_8010648C, the descriptor table D_80098844 by the byte +2 gives the byte +8 for the halfwords
- * +0x6E, +0xB0, +0xB2 and the byte +0xF for func_80036478 on +0x36C; the halfword +0x1A moves to +0x37C and +0x37E = 4), then by the byte +3: 0, and 1 with
- * its scene flag (the halfword +0x37C) set or any other value, put the record on the ground (func_80048E6C into y, state 1, animation 0, and for the
- * flagged cases state byte 1); a flag-clear 1 hides the record (state 4, byte +0xA = 0xFF, flag bit 1 off, group flags +0x40 set and 2, 4 off). The
- * table word D_80098844 is read where the asm reads it (the first time after the stores of +0x348, +0x34C and +0x350, before those of +0x35C and
- * +0x360; again after the stores of +0x1A, +0x37C and +0x37E), the descriptor bytes after the stores before them. */
-void func_80104A08(StgRec *rec) {
-    u8 *r = (u8 *)rec;
-    u32 tab;
-    u16 w;
-    s32 v;
-    s32 y;
+/* Sets an actor slot up from its kind descriptor (D_80098844[0][f02]): motion, effect state, hit points (byte +8) and colour (byte +0xF
+ * for func_80036478 on +0x36C). The halfword pos.w moves to +0x37C and +0x37E = 4. By f03: 0 grounds the record; 1 with its scene flag
+ * (+0x37C) clear hides it (f09 = 4, state 0xFF, flag bit 1 off, group flags +0x40 set and 2, 4 off); 1 with the flag set and any other
+ * value ground it. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the st09 func_801088B0 body (typed effect clears), 6 differing lines / score 130; the asm reads the kind byte before the
+ * +0x34C store and the table word before the effect clears, which C only gets with a carry temp (refused 2026-11-02). Equivalence:
+ * src/pc/functest/st00_func_80104A08.c (pc_functest). */
+void func_80104A08(StgRec *actor) {
+    s32 hit_points;
+    Stg00Fx *effect = (Stg00Fx *)((u8 *)actor + 0x35C); /* PS1-layout: the embedded object passed to func_800341BC */
 
-    *(u16 *)(r + 0x54) = 0;
-    *(u16 *)(r + 0x58) = 0;
-    *(u32 *)(r + 0x64) = 0;
-    rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, 0);
-    rec->f158 = 0x02000200;
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
-    rec->sub.flags = 0xE;
-    *(u32 *)(r + 0x34C) = 0;
-    *(u32 *)(r + 0x350) = 0;
-    PS1_ORDER();
-    tab = D_80098844[0];
-    *(u32 *)(r + 0x35C) = 0;
-    *(u32 *)(r + 0x360) = 0;
-    func_80036478(r + 0x36C, PS1_P(u8, PS1_P(u32, tab)[rec->f02])[0xF], -0x60); /* PS1-layout */
-    w = *(u16 *)(r + 0x1A);
-    *(u16 *)(r + 0x37E) = 4;
-    *(u16 *)(r + 0x1A) = 0;
-    *(u16 *)(r + 0x37C) = w;
-    PS1_ORDER();
-    tab = D_80098844[0];
-    v = PS1_P(u8, PS1_P(u32, tab)[rec->f02])[8];
-    rec->f78 = PS1_A(D_8011BF50);
-    rec->f10 = 0;
-    *(u16 *)(r + 0x6E) = v;
-    *(u16 *)(r + 0xB0) = v;
-    *(u16 *)(r + 0xB2) = v;
-    switch (rec->f03) {
+    actor->f54 = 0;
+    actor->f58 = 0;
+    *(u32 *)((u8 *)actor + 0x64) = 0; /* PS1-layout */
+    actor->f00 |= 2;
+    func_8002F9C4((u8 *)actor, NULL);
+    actor->f158 = 0x02000200;
+    *(u32 *)((u8 *)actor + 0x15C) = 0x200; /* PS1-layout */
+    actor->sub.flags = 0xE;
+    *(u32 *)((u8 *)actor + 0x34C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)actor + 0x350) = 0; /* PS1-layout */
+    effect->w0 = 0;
+    effect->w4 = 0;
+    func_80036478((u8 *)actor + 0x36C, PS1_P(u8, PS1_P(u32, D_80098844[0])[actor->f02])[0xF], -0x60); /* PS1-layout */
+    *(s16 *)((u8 *)actor + 0x37E) = 4; /* PS1-layout */
+    *(s16 *)((u8 *)actor + 0x37C) = actor->pos.w; /* PS1-layout */
+    actor->pos.w = 0;
+    hit_points = PS1_P(u8, PS1_P(u32, D_80098844[0])[actor->f02])[8];
+    actor->f78 = PS1_A(D_8011BF50);
+    actor->f10 = 0;
+    actor->f6E = hit_points;
+    actor->fB0 = hit_points;
+    actor->fB2 = hit_points;
+    switch (actor->f03) {
     case 0:
-        y = func_80048E6C(r);
-        ((StgMove *)rec)->pos.y = y;
-        ((StgMove *)rec)->fix.y = (u32)y << 16;
-        rec->f08 = 1;
-        rec->f09 = 0;
-        ((StgStateHw *)rec)->state_f0B = 0;
-        func_800322A8((u8 *)rec, 0, 0);
+        actor->pos.y = func_80048E6C((u8 *)actor);
+        actor->f20 = (u32)(s32)actor->pos.y << 16;
+        actor->f08 = 1;
+        actor->f09 = 0;
+        *(u16 *)((u8 *)actor + 0xA) = 0; /* PS1-layout: the state byte and the one after it */
+        func_800322A8((u8 *)actor, 0, 0);
         break;
     case 1:
-        if (Sce_flag_test(*(u16 *)(r + 0x37C)) == 0) { /* PS1-layout */
-            rec->f08 = 1;
-            rec->f09 = 4;
-            rec->state = 0xFF;
-            rec->f0B = 0;
-            rec->f00 &= 0xFD;
-            func_800322A8((u8 *)rec, 0, 0);
-            rec->sub.flags = (rec->sub.flags | 0x40) & 0xFFF9;
+        if (Sce_flag_test(*(u16 *)((u8 *)actor + 0x37C)) == 0) { /* PS1-layout */
+            actor->f08 = 1;
+            actor->f09 = 4;
+            actor->state = 0xFF;
+            actor->f0B = 0;
+            actor->f00 &= 0xFD;
+            func_800322A8((u8 *)actor, 0, 0);
+            actor->sub.flags = (actor->sub.flags | 0x40) & 0xFFF9;
             break;
         }
         /* fall through */
     default:
-        y = func_80048E6C(r);
-        ((StgMove *)rec)->pos.y = y;
-        ((StgMove *)rec)->fix.y = (u32)y << 16;
-        rec->f08 = 1;
-        rec->f09 = 1;
-        ((StgStateHw *)rec)->state_f0B = 0;
-        func_800322A8((u8 *)rec, 0, 0);
-        rec->f66 = 0;
+        actor->pos.y = func_80048E6C((u8 *)actor);
+        actor->f20 = (u32)(s32)actor->pos.y << 16;
+        actor->f08 = 1;
+        actor->f09 = 1;
+        *(u16 *)((u8 *)actor + 0xA) = 0; /* PS1-layout: the state byte and the one after it */
+        func_800322A8((u8 *)actor, 0, 0);
+        actor->f66 = 0;
         break;
     }
-    rec->f15E = 0x4210;
+    actor->f15E = 0x4210;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_80104A08);
