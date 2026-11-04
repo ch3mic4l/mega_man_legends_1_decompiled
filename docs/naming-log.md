@@ -898,3 +898,9 @@ No MATCHING promotions: all 16 pool functions retain their names, comments,
 locals and fixtures. Seven functions received fresh scratch forms; none matched
 in an allowed form. No naming-table row or symbol change is due. Measurements
 and the nine screened exclusions are in `docs/hard-m7-solsw64.md`.
+
+## m7-solsw65 r1
+
+No promotions or newly finished functions. All sixteen FUNCTIONAL bodies and their
+existing comments, readable locals, names and fixtures remain unchanged. No new
+names-table row or `[sym]` commit is due. Retry evidence: `docs/hard-m7-solsw65.md`.
