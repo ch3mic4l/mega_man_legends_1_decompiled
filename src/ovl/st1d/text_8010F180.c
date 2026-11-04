@@ -163,8 +163,8 @@ void func_8010F4DC(StgRec *obj) {
     }
 }
 
-/* Chooses animation D/E from the hit flag, saves the heading and enters state 1.
- * Sets the reaction flag and starts all three tint channels at 0x10. */
+/* Starts reaction animation D/E from the hit flag and saves the actor heading.
+ * Enters state 1 with a one-frame tint hold and all three channels at 0x10. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void Stg_actor_reaction_begin_alt(StgRec *actor) {

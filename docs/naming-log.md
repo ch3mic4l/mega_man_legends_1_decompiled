@@ -614,3 +614,12 @@ Main `func_80013578` has a short comment describing title task kind 0's stage to
 ## m7-solsw22 r1
 
 st06 `func_80117BF0` keeps its symbol because the stage object's identity is not established. Its short comment describes the turn, child launch and f0C wait. Parameters and locals now read `obj`, `player`, `child`, `tail` and `turn`; the typed tail documents its field offsets and PS1 child address. Shared record fields and globals retain their established names. The narrow turn local keeps its measured NEEDED comment. No standalone functest existed for this function; the exact original-byte match remains its equivalence evidence.
+
+
+## m7-solsw16 r1 (review fixes)
+
+- Reaction family: st0e `Stg_actor_reaction_begin`, st1d `Stg_actor_reaction_begin` and `Stg_actor_reaction_begin_alt` retain their symbols, readable `actor`, `reaction` and `tint` locals, and short animation/heading/tint comments. All three are restored to the base FUNCTIONAL bodies with byte pointers and StgRec heading accesses. The private ReactionTail view is removed: rerouting a base-addressed heading access did not remove D7. Original historical byte-identity equivalence comments remain; there are no standalone fixtures to retire.
+
+- Variant initializer family: st0e/st1d `Stg_actor_variant_init` retains its name, short descriptor/motion/animation comment, and readable `actor`, `block`, `type_life` and `type_flags` locals. Both are restored to the base FUNCTIONAL bodies, including the original descriptor-flags temporary and store order. VariantTail is removed; +0x385 again uses StgRec and +0x384 keeps its uncertain offset access. Original historical byte-identity equivalence comments remain; neither copy has a standalone fixture.
+
+- st1d `func_8010D27C`: retains the short initialization comment and the `h` to `actor_bytes`, `sub` to `tail`, and `v` to `type_life` renames in its restored FUNCTIONAL body. The actor kind and descriptor table retain their address names. VariantTail is removed and the original StgRec/byte-offset accesses return. The independent assembly-derived fixture `st1d_func_8010D27C` remains registered and unchanged.

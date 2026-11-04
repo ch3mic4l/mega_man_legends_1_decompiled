@@ -1156,8 +1156,8 @@ extern u32 D_80098844;
 extern u8 D_80114CA4[];
 void func_80108808(StgRec *);
 void func_8003354C(u8 *);
-/* Sets the actor type, life and variant fields from the descriptor table.
- * Initializes the motion block, starts its animation and enters its first tick. */
+/* Initializes actor motion and reads hit flags and life from its descriptor.
+ * Selects the variant speed and animation, clears pending damage and starts its tick. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void Stg_actor_variant_init(StgRec *actor) {
