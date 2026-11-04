@@ -2317,23 +2317,24 @@ s32 func_8011C260(StgRec *rec) {
                 v = v < 3;
             }
             if (v != 0) {
-                if (rec->f6E < (s16)(rec->fB0 / 10) * 7 && !(s->f00 & 0x800)) {
+                if (rec->f6E < (rec->fB0 / 10) * 7 && !(s->f00 & 0x800)) {
                     s->f7A = 3;
                     s->f78 = 0x3C;
                     s->f00 |= 0x800;
                     func_8001A050(0x1E5, &rec->pos);
-                } else if (rec->f6E < (s16)(rec->fB0 / 10) * 5 && !(s->f00 & 0x1000)) {
+                } else if (rec->f6E < (rec->fB0 / 10) * 5 && !(s->f00 & 0x1000)) {
                     s->f7A = 3;
                     s->f78 = 0x3C;
                     s->f00 |= 0x1000;
                     func_8001A050(0x1E6, &rec->pos);
-                } else if (rec->f6E < (s16)(rec->fB0 / 10) * 2 && !(s->f00 & 0x2000)) {
+                } else if (rec->f6E < (rec->fB0 / 10) * 2 && !(s->f00 & 0x2000)) {
                     s->f7A = 3;
                     s->f78 = 0x3C;
                     s->f00 |= 0x2000;
                     func_8001A050(0x1E7, &rec->pos);
                 }
             }
+            /* NEEDED (formlint): caching fA changes 7 lines, 868 -> 872 B. */
             if (s->f00 & 8) {
                 s->fA = s->fA + dmg;
                 if ((s->f18 & 0x20000000) || (s16)s->fA >= (s32)PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[9]) { /* PS1-layout */
