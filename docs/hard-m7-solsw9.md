@@ -18,3 +18,26 @@ The earlier pointer-for-argument attempt is in `hard-m7-mainretry1.md`; this var
 also uses the pointer for the initial store and state read. The table and task
 addresses are both held, unlike the original. Restored the original body.
 Time: 3 minutes, including failed candidate setup and its corrected measurement.
+
+## StgFx_spray — unchanged FUNCTIONAL
+
+Initial and best retained: 25 differing lines, score 151, 764 / 764 B.
+Earlier work: `hard-m7-mainbig2.md`, plus the mainretry3/mainrule1 census. The
+remaining substantive mismatch is the saved-register/argument-copy order in the prologue.
+
+New explicit forms measured:
+
+| Form | Lines | Score | C / original B |
+|---|---:|---:|---:|
+| Ternary count clamp | 10 | 711 | 772 / 764 |
+| Separate bounded `limit`, leaving the input count unchanged | 30 | 661 | 764 / 764 |
+| Readonly probability-word local (`const u32 odds_v`) | 25 | 151 | 764 / 764 |
+| Reuse `r` for the consumed odds draw and the later speed/type draw | 47 | 486 | 764 / 764 |
+| Initialise the actual loop counter at its declaration, before `rand` | 49 | 888 | 768 / 764 |
+
+The ternary measurement was by name; all others used a current matching linked ELF.
+The random-sample reuse follows the 2026-11-02 ruling: no old value is read after
+reassignment. It still differs. No mask-local or early-load ruling supplies a
+missing operation in this prologue. Restored the original body and fixture.
+Time: 7 minutes across the explicit candidates and inspection. No copies reported
+by `tools/families.py`.
