@@ -743,9 +743,8 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_actor_init);
  * func_80032488 otherwise), runs func_8010DDAC and func_8010DD24 and, with f00 bit 1 set, draws the object (func_8002C8CC).
  * The same function as st14's func_8010B840 (identical asm: tools/families.py). */
 void func_8010D914(StgRec *rec) {
-    u8 *bytes = (u8 *)rec; /* PS1-layout */
-    StgMove *mv = (StgMove *)bytes; /* PS1-layout */
-    u8 *tail = bytes + 0x348; /* PS1-layout */
+    StgMove *mv = (StgMove *)rec; /* PS1-layout */
+    StgChase348 *tail = (StgChase348 *)((u8 *)rec + 0x348); /* PS1-layout; D7 ruling: a typed sub-record, two field uses (chase, hit) */
 
     mv->pos2 = mv->pos;
     mv->fix2 = mv->fix;
@@ -755,7 +754,7 @@ void func_8010D914(StgRec *rec) {
     rec->pad75[0] = rec->f74; /* PS1-layout: the byte after f74, copied */
     func_8010DA60(rec);
     if (rec->f08 != 2) {
-        *(s32 *)((u8 *)rec + 0x358) = func_8003648C(tail, (u8 *)rec); /* PS1-layout */
+        tail->hit = func_8003648C(tail->chase, (u8 *)rec);
         PS1_FN(StgFn, D_80131E5C[rec->f09])(rec);
         if ((u8)rec->fAC != rec->fAD) {
             func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
