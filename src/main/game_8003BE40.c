@@ -3128,27 +3128,38 @@ typedef struct {
 } PoolHead;
 PS1_LAYOUT(PoolHead, 0x5C); /* 0x5A of fields, padded to the word */
 
+/* Fourth actor pool: 32 slots of 0x50 bytes; this pool uses the two stored positions. */
+typedef struct {
+    u8 flag, pad01, kind, pad03;
+    u8 pad04[0xC];
+    u32 owner;
+    u16 pos[3];
+    u8 pad1A[2];
+    u16 pos_a[3];
+    u8 pad22[0x38-0x22];
+    u16 pos_b[3];
+    u8 pad3E[0x50-0x3E];
+} SeekPoolSlot50;
+PS1_LAYOUT(SeekPoolSlot50, 0x50);
+
+
 /* Picks the nearest live record of the four actor pools to the record's reach test (func_800414F0 answers a distance, 0 = out of reach) and
  * stores its distance (+0x182) and address (+0x184); answers 1 when one is within 0xD0, else clears +0x184 and answers 0.
- * FUNCTIONAL (m7-lane6big16-r2): the one-cursor form below is 44 differing lines as plain C (score 260; 56 under diff.py --nonmatching), all register
- * allocation: the asm keeps the counter in s1, best in s2 and parks the 3 of the first three loops in s3, which loop 4 reuses for its byte cursor.
- * The two 0x50-stepped registers of loop 4 are gcc's strength reduction of the one record pointer, not a second C stream. A byte cursor beside the
- * record pointer matched, but it is a register-steering device (review of m7-lane6big16). Earlier best: 23 lines with a parked 3 and a reused counter.
- * equiv: src/pc/functest/Actor_seek_target.c */
-#ifdef NON_MATCHING
+ * Equivalence fixture retained: src/pc/functest/Actor_seek_target.c. */
 s32 Actor_seek_target(u8 *arg) {
     SeekRec *rec = (SeekRec *)arg;
     u16 pos[3];
     s16 no_ang[3];
     u32 best;
-    PoolHead *found;
+    u32 found;
     u32 dist;
     PoolHead *obj;
+    SeekPoolSlot50 *slot;
     s32 i;
     u16 held; /* u16 like the field: u32 or s32 is 2 differing lines */
     u32 flags;
 
-    found = NULL;
+    found = 0;
     if (func_8003A13C() != 0 || (rec->b174 & 0xC0) != 0 || rec->b177 != 0) {
         return 0;
     }
@@ -3166,7 +3177,7 @@ s32 Actor_seek_target(u8 *arg) {
                 dist = func_800414F0(rec, obj->pos, obj->ang, obj->owner);
                 if (dist != 0 && dist < best) {
                     best = dist;
-                    found = obj;
+                    found = PS1_A(obj);
                 }
             }
         }
@@ -3176,7 +3187,7 @@ s32 Actor_seek_target(u8 *arg) {
                 dist = func_800414F0(rec, obj->pos, obj->ang, obj->owner);
                 if (dist != 0 && dist < best) {
                     best = dist;
-                    found = obj;
+                    found = PS1_A(obj);
                 }
             }
         }
@@ -3186,42 +3197,39 @@ s32 Actor_seek_target(u8 *arg) {
                 dist = func_800414F0(rec, obj->pos, obj->ang, obj->owner);
                 if (dist != 0 && dist < best) {
                     best = dist;
-                    found = obj;
+                    found = PS1_A(obj);
                 }
             }
         }
-        obj = (PoolHead *)D_800BF118;
-        for (i = 0; i < 0x20; i++, obj = (PoolHead *)((u8 *)obj + 0x50)) {
-            flags = obj->flag;
-            if ((flags & 3) == 3 && obj->owner != 0) {
+        slot = (SeekPoolSlot50 *)D_800BF118;
+        for (i = 0; i < 0x20; i++, slot++) {
+            flags = slot->flag;
+            if ((flags & 3) == 3 && slot->owner != 0) {
                 if (flags & 4) {
-                    pos[0] = obj->pos_b[0];
-                    pos[1] = obj->pos_b[1];
-                    pos[2] = obj->pos_b[2];
+                    pos[0] = slot->pos_b[0];
+                    pos[1] = slot->pos_b[1];
+                    pos[2] = slot->pos_b[2];
                 } else {
-                    pos[0] = obj->pos_a[0];
-                    pos[1] = obj->pos_a[1];
-                    pos[2] = obj->pos_a[2];
+                    pos[0] = slot->pos_a[0];
+                    pos[1] = slot->pos_a[1];
+                    pos[2] = slot->pos_a[2];
                 }
-                dist = func_800414F0(rec, pos, no_ang, obj->owner);
+                dist = func_800414F0(rec, pos, no_ang, slot->owner);
                 if (dist != 0 && dist < best) {
                     best = dist;
-                    found = obj;
+                    found = PS1_A(slot);
                 }
             }
         }
         if (best < 0xD0) {
             rec->dist = best;
-            rec->target = PS1_A(found);
+            rec->target = found;
             return 1;
         }
     }
     rec->target = 0;
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", Actor_seek_target);
-#endif
 
 #ifdef NON_MATCHING
 void func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b);
