@@ -1643,9 +1643,7 @@ void Light_reset_defaults(void) {
     D_80098908[0] = 0xA0;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 25 differing lines, 520 / 524 B. The item pointer and counter use different registers; relocation references remain.
- * Equivalence test: src/pc/functest/func_8003A538.c. */
+/* The assembly-derived func_8003A538 fixture remains as a regression check. */
 
 /* Sets the GTE's back colour, light matrix (nine halfwords from D_80098870 on) and colour matrix (nine bytes from D_80098858, scaled by 16),
  * then walks the stage's list at D_8013A004: for each entry six records (the words at +0x18 of the entry's target), each a header word (size byte
@@ -1680,10 +1678,13 @@ void func_8003A538(void) {
         u32 *rec = PS1_KUSEG_P(u32, (e->node & PSX_TAG_ADDR_MASK));
 
         for (k = 6; k < 12; k++) {
-            u32 *hdr = PS1_KUSEG_P(u32, (rec[k] & PSX_TAG_ADDR_MASK));
-            u32 *list = hdr + 1 + (hdr[0] & 0xFF);
-            u32 n = (hdr[0] & 0x3F00) >> 7;
+            u32 *list = PS1_KUSEG_P(u32, (rec[k] & PSX_TAG_ADDR_MASK));
+            u32 word = list[0];
+            u32 n = (word & 0x3F00) >> 7;
             u32 j;
+
+            /* The header value is consumed before list becomes the item cursor. */
+            list += 1 + (word & 0xFF);
 
             for (j = 0; j < n; j += 2) {
                 func_8003A918((u8 *)&list[j]);
@@ -1691,9 +1692,6 @@ void func_8003A538(void) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A538);
-#endif
 
 /* Lights the models of one fixed list: the same set-up as func_8003A538 (the GTE back colour from D_80098900.., the light matrix from the halfwords at D_80098870.. and the
  * colour matrix from the bytes at D_80098858.., each colour byte times 16), then for each of the six header words at DRAW_LIST_FIRST: the header (a size byte, the item count in
