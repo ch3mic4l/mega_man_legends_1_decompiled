@@ -186,6 +186,11 @@ when a function your lane's own range changed conflicts with master, and name th
       the callers' asm (11-01). main `func_80031F84` stays FUNCTIONAL.
     - Refused: a cast word store over typed fields (`*(u32 *)&rec->tag = ...`), as with the 11-03 cast word read. main
       `func_80027BE0` and `func_80027D94` stay FUNCTIONAL.
+  - User 2026-11-04 (retry13c question; the orchestrator's recommendation, user-approved):
+    - Refused: a union at an overlapping offset (StgRec +0x15C as a `u32` word or a `u16` pair) used to write a word and then a
+      halfword over its upper half. It builds the same code as the refused cast word store and is the same device. The f15C group
+      (st06 `func_8010DD70`, `func_8010E234`, `func_80112C9C`, `func_80112F34`, copies st06 `func_8010C0F4` and st05
+      `func_80116A2C`) stays FUNCTIONAL. A MATCHING function that still uses the cast word store at +0x15C is demoted by a later sweep.
   - A rename resolves the formlint findings it exposes in its callers. If that reaches another lane's files, the name stays a proposal in
     `docs/naming.md`.
 - **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. The fixture exercises
