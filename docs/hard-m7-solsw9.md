@@ -84,3 +84,18 @@ extra entry-offset copy into `t1`, and the operand order of the two final addres
 adds. Reuse follows the 2026-11-02 ruling; integer address arithmetic and the
 ordinary branch forms need no scheduling device. No exact match, so the original
 FUNCTIONAL body and fixture were restored. Time: 8 minutes.
+
+## func_8004441C — unchanged FUNCTIONAL
+
+Initial and retained: 115 differing lines, score 1360, 1308 / 1296 B. Earlier
+`hard-m7-mainfifteenth1.md` and `hard-m7-mainbig5.md` cover direct halfwords,
+fade-table types, declaration orders and shared-step/index forms.
+
+Tried the velocity/acceleration pair as an actual `FxMotion` member at +0x44 of
+`StgInitRec`, with `PS1_LAYOUT(FxMotion, 4)`, and `FxMotion *step = &fx->motion`.
+The initializer's two field accesses were updated to the nested member solely
+for this scratch measurement. This is the typed-sub-record ruling with two
+distinct fields, and the two honest record pointers of 2026-11-03. The result is
+unchanged: 115 lines, score 1360, 1308 / 1296 B. A preceding cast-only view gave
+the same figures; the embedded member probe avoids relying on that view's
+sub-object extent. All type and body changes were restored. Time: 4 minutes.
