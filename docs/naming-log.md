@@ -553,3 +553,8 @@ Spark packet store-order family (03deb3d60, naming pass e5346d711). No function,
 - Main `func_8003B540`: `rec` becomes `record` and `sh` becomes `shift`; kept the parameter types and declaration order. Short comment documents the signed group and unmasked state. `Stage_choice_set` stays proposed because callers and PC fixtures lie outside the pool. The two tables retain address names for the same ownership reason as the increment function; the assembly-derived setter fixture remains.
 - Main `func_8003A538`: short behaviour comment; locals are `matrix`, `entry`, `slot_index`, `block_words`, `words`, `header_word`, `twice_count` and `item_word`. The header pointer becomes the item-word cursor after its header value is read (11-02 dead-value reuse). `Light_stage_models` stays proposed because callers/PC fixtures lie outside the pool; lighting globals retain address names. Existing assembly-derived fixture retained.
 - Main `func_8003A744`: short behaviour comment; retained `matrix`, `address_mask`, `header_word` and `twice_count`, with `slot_index`, `header_slot`, `words` and `item_word` for the cursors. Named non-const address mask is set once before the loop (11-01 ruling; const is six lines off). `Light_fixed_models` stays proposed because callers/PC fixtures are outside the pool. Existing assembly-derived fixture retained; lighting globals keep address names pending wider ownership evidence.
+
+## m7-solsw34 r1
+
+No function was promoted. All trial source edits were restored, so no naming pass or names-table row
+was required. The exact st05 byte-test candidate remains a ruling question in `docs/hard-m7-solsw34.md`.
