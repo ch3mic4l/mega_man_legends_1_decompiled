@@ -1,35 +1,46 @@
-# m7-solsw16 r1 retry log
+# m7-solsw16 r1 retry log (review fixes)
 
-6 pool copies promoted, 3 fresh misses/withheld forms, 8 untried after scoring and history screening (17 total).
+0 accepted promotions; all six attempted promotions restored to FUNCTIONAL after review.
+The 17-copy pool contains those six restorations, 3 fresh misses/withheld forms and 8 untried copies.
 All production changes are in the four pool source files. Overlay settings remain -G0/-O2 from
 `config/compilers.yaml`; no compiler setting, claim, fixture, shared header or foreign source changed.
 No permuter, farm suite or local pc-test ran. The existing st1d_func_8010D27C fixture stays registered.
 
-## Promotions
+## Rejected promotions restored to FUNCTIONAL
 
-| Pool member | Conversion | Naming | Allowed form |
-|---|---|---|---|
-| st0e Stg_actor_reaction_begin | 139ee48aa | 2322e812d | Typed +0x348 tail reaches saved heading (+0x380) and tint hold (+0x387); StgBytes64 reaches three distinct channels. |
-| st1d Stg_actor_reaction_begin | 139ee48aa | 2322e812d | Same two-field tail and three-channel view. |
-| st1d Stg_actor_reaction_begin_alt | 139ee48aa | 2322e812d | Same two-field tail and three-channel view. |
-| st0e Stg_actor_variant_init | effe3ac49 | 92d2f03c2 | Typed tail reaches +0x350 damage, +0x384 byte and +0x385 countdown. Direct descriptor flags store precedes the independent reset stores; no early-load temporary remains. |
-| st1d Stg_actor_variant_init | effe3ac49 | 92d2f03c2 | Same three-field tail and direct descriptor flags store. |
-| st1d func_8010D27C | 4879ffb64 | 3132dbcaa | Same three real tail fields; its descriptor flags were already stored directly. Existing fixture retained. |
+| Pool member | Current tier | Remaining limit |
+|---|---|---|
+| st0e Stg_actor_reaction_begin | FUNCTIONAL | two-field form only by rerouting base-addressed accesses; D7 remains |
+| st1d Stg_actor_reaction_begin | FUNCTIONAL | two-field form only by rerouting base-addressed accesses; D7 remains |
+| st1d Stg_actor_reaction_begin_alt | FUNCTIONAL | two-field form only by rerouting base-addressed accesses; D7 remains |
+| st0e Stg_actor_variant_init | FUNCTIONAL | two-field form only by rerouting base-addressed accesses; D7 remains |
+| st1d Stg_actor_variant_init | FUNCTIONAL | two-field form only by rerouting base-addressed accesses; D7 remains |
+| st1d func_8010D27C | FUNCTIONAL | two-field form only by rerouting base-addressed accesses; D7 remains |
 
-These use the 2026-10-26 typed sub-record ruling (2+ distinct fields) and the 2026-11-01/02 independent
-store/field-order rulings. The reaction and variant tail ranges agree with the existing tail views in
-include/ovl/stgrec.h. Each promotion drops its NON_MATCHING/INCLUDE_ASM alternative. All conversion and separate naming
-commits passed make check before commit. A final naming clarification leaves the +0x384 byte explicitly
-uncertain instead of calling it a phase. Linked func_8010D27C
-is MATCH: its two remaining scratch differences were section-relative relocations caused by compiling
-surrounding FUNCTIONAL bodies, not final linked-code differences.
+All six restore the `89ed4096a` NON_MATCHING bodies, original FUNCTIONAL comments and INCLUDE_ASM
+alternatives. The short behavior comments and readable local names from the [sym] commits remain;
+func_8010D27C retains `actor_bytes`, `tail` and `type_life`. Its registered assembly-derived fixture
+is unchanged. The other five copies retain their original historical byte-identity equivalence comments.
+
+The rejected ReactionTail and VariantTail views routed record-base accesses through the +0x348
+pointer to reach the two-field count. The asm still used that saved address for only one store after
+a call. Matching output did not establish an honest second use. All function-local views are removed,
+including their overlapping fields and mismatched countdown type. The original StgRec accesses remain;
+no shared replacement view is introduced. Any later re-promotion needs a user ruling first and then
+honest shared family layouts with field types that agree with StgRec. No new matching form was tried.
+The reaction family's StgBytes64 tint view was honest on its own, but the exact base-body restoration
+also returns its three accesses to the original byte pointer.
+
+The variant direct descriptor-flags store is allowed independently of the tail issue. This round
+restores the exact base bodies, including the original `type_flags` temporary and store order, under
+NON_MATCHING. The byte at +0x384 keeps its offset access because its wider role is unknown.
 
 Prior rows read: hard-m7-functd7 (blk64 family), hard-m7-devsweep2, hard-m7-stagerule1 (F228/F285),
 hard-m7-stageasm18/39/45/49/52, hard-m7-retry2a/5a, hard-m7-stagefam8 and hard-m7-stageasm42.
-The fresh reaction form accesses the heading through the typed tail as well as the hold byte;
-the earlier StgBytes64-only experiment still left a separate one-field D7 pointer.
-The variant direct descriptor read at the old final store position was 21 lines, score 660, 412/408 B;
-placing that complete independent store before the reset stores produced MATCH with no carry temp.
+Historical rejected-form measurements: the variant direct descriptor read at the old final store
+position was 21 lines, score 660, 412/408 B; moving the independent store before resets produced
+byte-identical output, but D7 still prevented promotion. Linked func_8010D27C also matched bytes;
+its two scratch differences were section-relative relocations, which did not remove the D7 limitation.
 
 ## Fresh misses and withheld form
 
@@ -78,7 +89,7 @@ old scratch body only; it does not approve its recorded device.
 
 ## Family boundaries
 
-Promoted reaction family members outside the pool remain untouched: st09, st13 and st14
+Reaction family members outside the pool remain untouched: st09, st13 and st14
 Stg_actor_reaction_begin. Variant family outside the pool: st09, st13 and st14 Stg_actor_variant_init.
 The tools/families.py inventory has no exact family for func_8010D27C.
 
