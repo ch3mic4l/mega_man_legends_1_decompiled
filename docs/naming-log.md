@@ -661,3 +661,13 @@ No new naming pass, symbol rename, names-table row, or fixture retirement.
 
 No FUNCTIONAL function reached MATCHING in this retry pass. No symbol, parameter,
 local, field or comment changes were retained, and no names-table rows were added.
+
+## m7-solsw50 r1
+
+`main:func_8003BE6C` is MATCHING after removing its redundant actor-pointer local.
+The naming pass calls its restore selector `restore_save` and the staged-image view
+`save_image`, and supplies a short behavior comment. `Actor_reset_stage` is a proposal
+in the names table: completing the symbol rename would edit PC fixtures outside the
+source pool. Unknown fields and globals keep their existing names. The registered
+assembly-derived fixture remains unchanged. Reversing the two scoped renames and
+stripping comments proves token identity with the conversion commit.
