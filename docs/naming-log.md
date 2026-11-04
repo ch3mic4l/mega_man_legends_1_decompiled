@@ -540,3 +540,9 @@ Spark packet store-order family (03deb3d60, naming pass e5346d711). No function,
   st0d `func_80109324` got in m7-retry6a.
 - Short comments: the 164 B copies fill a sprite packet (color minus step * 0x10101, position, fE and f8, constants);
   the 208 B copies add a texture base in words 3, 5, 7 and 9. The `(u16)` read of f8 carries a comment (zero-extended).
+
+## m7-solsw13 r1
+
+st04 `func_801061D8` is MATCHING after `8b86f4fd3`. Its short comment describes the scripted player/camera sequence, cancellation and actor release. The actor is not identified, so the function and its globals keep their names; the kept-name row is in `docs/naming.md`.
+
+Locals `target_pos`, `heading_delta` and `shared_frame` identify the position target, heading correction and shared unused frame slot. The existing `rec`, `camera`, `player` and `status` already describe their roles. No field type or symbol is changed. The independent `st04_func_801061D8` fixture is retained for the orchestrator's tests.
