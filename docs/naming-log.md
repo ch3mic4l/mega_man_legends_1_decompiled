@@ -777,3 +777,12 @@ in the names table: completing the symbol rename would edit PC fixtures outside 
 source pool. Unknown fields and globals keep their existing names. The registered
 assembly-derived fixture remains unchanged. Reversing the two scoped renames and
 stripping comments proves token identity with the conversion commit.
+
+## m7-solsw53 r1
+
+`main:func_80065384` stays FUNCTIONAL: its matching form (hoisted `i = 0` plus a
+sum cursor) was refused in review as a placement device. The FUNCTIONAL body keeps
+the readable `word`, `seed_hi` and `seed_lo` locals and a comment describing the
+block layout and checksums. `Save_image_seal` is a certain behaviour name, recorded
+as proposed in `docs/naming.md`: applying it would change PC callers and fixture
+files outside this task's source pool. No global or field needs a new name.

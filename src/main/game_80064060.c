@@ -695,30 +695,25 @@ void Save_image_build(void) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80065384.c (pc_functest; the model is in savesum.h, written from the asm).
- * Near-match: 22 differing lines, same size (score 210; it was 447 lines, 408 vs 1828 bytes, score 39856, as one routine over a table of the six
- * blocks). The asm writes the six blocks out, as here; what is left is the last seed's `hi <<= 16; hi |= lo`, which the original schedules later (among
- * the first block's set-up) than this does, and the six jumps that move with it. Hand forms of the seed (the halves combined in one expression, the
- * global or `ring` as the base, the seeds after the first block) do not move it; the farm permuter (20 min, 8 cores, 23202 iterations) only tied. */
-/* The checksums of the save image in Cd_sector_ring (PS1-layout, word indices of the image): six blocks of words [first, end) with a seed word at end and
- * three result words after it, the four combined words at 0x7BC..0x7BF. A block's sums: the words rotated by 16 added; by the parity of the word index the
- * word xor (seed + index) added to the odd or the even sum. The result words: (seed ^ m0) + the rotated sum (m0 0 or ~0), (seed ^ m1) + the odd sum,
- * (seed ^ m2) + the even sum. */
-/* Seals the save image: a random word (two rand calls, the first the high half) at each seed word, the results of the six blocks after them and the combined
- * words. */
+ * Near-match: 22 differing lines, same size (score 210). The original schedules the last seed's `seed_hi <<= 16; seed_hi |= seed_lo` later, among the
+ * first block's set-up. A live-init + sum cursor form (i = 0 hoisted before the shift) matched but was refused as a placement device (solsw53 review). */
+/* Seals the save image in Cd_sector_ring (PS1-layout word indices): six blocks [first, end), each with a random seed word at end and three result words
+ * after it: (seed ^ m0) + the rotate-16 sum, (seed ^ m1) + the odd-index sum and (seed ^ m2) + the even-index sum of word ^ (seed + index); then the four
+ * combined words at 0x7BC..0x7BF. Proposed name: Save_image_seal. */
 void func_80065384(void) {
     u32 sum[3];
     u32 *ring = (u32 *)Cd_sector_ring;
     u32 i;
-    u32 w;
-    u32 hi;
-    u32 lo;
+    u32 word;
+    u32 seed_hi;
+    u32 seed_lo;
 
-#define SAVE_SEED(n)  \
-    hi = rand();      \
-    lo = rand();      \
-    hi <<= 16;        \
-    hi |= lo;         \
-    ((u32 *)Cd_sector_ring)[n] = hi
+#define SAVE_SEED(n)        \
+    seed_hi = rand();       \
+    seed_lo = rand();       \
+    seed_hi <<= 16;         \
+    seed_hi |= seed_lo;     \
+    ((u32 *)Cd_sector_ring)[n] = seed_hi
     SAVE_SEED(0x5C);
     SAVE_SEED(0x6C);
     SAVE_SEED(0x7C);
@@ -726,21 +721,21 @@ void func_80065384(void) {
     SAVE_SEED(0x74C);
     SAVE_SEED(0x7B8);
 #undef SAVE_SEED
-#define SAVE_SEAL(first, end, m0, m1, m2)      \
-    for (i = 0; i < 3; i++) {                  \
-        sum[i] = 0;                            \
-    }                                          \
-    for (i = first; i < end; i++) {            \
-        w = ring[i];                           \
-        sum[0] += (w << 16) | (w >> 16);       \
-        if (i & 1) {                           \
-            sum[1] += w ^ (ring[end] + i);     \
-        } else {                               \
-            sum[2] += w ^ (ring[end] + i);     \
-        }                                      \
-    }                                          \
-    ring[end + 1] = (ring[end] ^ m0) + sum[0]; \
-    ring[end + 2] = (ring[end] ^ m1) + sum[1]; \
+#define SAVE_SEAL(first, end, m0, m1, m2)        \
+    for (i = 0; i < 3; i++) {                    \
+        sum[i] = 0;                              \
+    }                                            \
+    for (i = first; i < end; i++) {              \
+        word = ring[i];                          \
+        sum[0] += (word << 16) | (word >> 16);   \
+        if (i & 1) {                             \
+            sum[1] += word ^ (ring[end] + i);    \
+        } else {                                 \
+            sum[2] += word ^ (ring[end] + i);    \
+        }                                        \
+    }                                            \
+    ring[end + 1] = (ring[end] ^ m0) + sum[0];   \
+    ring[end + 2] = (ring[end] ^ m1) + sum[1];   \
     ring[end + 3] = (ring[end] ^ m2) + sum[2]
     SAVE_SEAL(0x00, 0x5C, 0x00000000, 0xE1E1E1E1, 0x57575757);
     SAVE_SEAL(0x60, 0x6C, 0xFFFFFFFF, 0x33333333, 0xCCCCCCCC);
