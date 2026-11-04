@@ -661,3 +661,11 @@ No new naming pass, symbol rename, names-table row, or fixture retirement.
 
 No FUNCTIONAL function reached MATCHING in this retry pass. No symbol, parameter,
 local, field or comment changes were retained, and no names-table rows were added.
+
+## m7-solsw42 r1
+
+st03 `func_80113DB8` keeps its symbol: its node-loading and animation-row setup
+are understood, but the stage object kind and countdown table ownership are not.
+It has a short behavior comment and readable `record_bytes`, `first_node` and
+`second_node` locals. Its existing assembly-derived fixture stays registered.
+No shared global or field names changed; the names-table row is in `docs/naming.md`.
