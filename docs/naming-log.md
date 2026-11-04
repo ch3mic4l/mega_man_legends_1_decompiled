@@ -661,3 +661,13 @@ No new naming pass, symbol rename, names-table row, or fixture retirement.
 
 No FUNCTIONAL function reached MATCHING in this retry pass. No symbol, parameter,
 local, field or comment changes were retained, and no names-table rows were added.
+
+## m7-solsw53 r1
+
+`main:func_80065384` is MATCHING and has a short purpose comment and readable
+`word`, `seed_hi`, `seed_lo` and `sum_cursor` locals. The cursor walks the real
+three-word checksum array; its initialization and the index initialization are
+live and occur after the last rand call. `Save_image_seal` is a certain behaviour
+name, recorded as proposed in `docs/naming.md`: applying it would change PC
+callers and fixture files outside this task's source pool. The existing fixture
+and its registration are retained. No global or field needs a new name.

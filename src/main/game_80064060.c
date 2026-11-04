@@ -693,67 +693,65 @@ void Save_image_build(void) {
 #undef GW
 #undef PW
 
-/* The checksums of the save image in Cd_sector_ring (PS1-layout, word indices of the image): six blocks of words [first, end) with a seed word at end and
- * three result words after it, the four combined words at 0x7BC..0x7BF. A block's sums: the words rotated by 16 added; by the parity of the word index the
- * word xor (seed + index) added to the odd or the even sum. The result words: (seed ^ m0) + the rotated sum (m0 0 or ~0), (seed ^ m1) + the odd sum,
- * (seed ^ m2) + the even sum. */
-/* Seals the save image: a random word (two rand calls, the first the high half) at each seed word, the results of the six blocks after them and the combined
- * words. */
+/* Seals the save image in Cd_sector_ring with six random seeds, three checksums
+ * per block and four combined words. Card_slot_save_load calls it before writing
+ * the card file. The existing func_80065384 fixture checks the image and rand state.
+ * Proposed name: Save_image_seal. */
 void func_80065384(void) {
     u32 sum[3];
     u32 *ring = (u32 *)Cd_sector_ring;
     u32 i;
-    u32 w;
-    u32 hi;
-    u32 lo;
-    u32 *part;
+    u32 word;
+    u32 seed_hi;
+    u32 seed_lo;
+    u32 *sum_cursor;
 
 #define SAVE_SEED(n)  \
-    hi = rand();      \
-    lo = rand();      \
-    hi <<= 16;        \
-    hi |= lo;         \
-    ((u32 *)Cd_sector_ring)[n] = hi
+    seed_hi = rand();      \
+    seed_lo = rand();      \
+    seed_hi <<= 16;        \
+    seed_hi |= seed_lo;         \
+    ((u32 *)Cd_sector_ring)[n] = seed_hi
     SAVE_SEED(0x5C);
     SAVE_SEED(0x6C);
     SAVE_SEED(0x7C);
     SAVE_SEED(0xDC);
     SAVE_SEED(0x74C);
-    hi = rand();
-    lo = rand();
-    /* Initialize the first sum-clear loop once; part walks the three sum words. */
+    seed_hi = rand();
+    seed_lo = rand();
+    /* Initialize the first sum-clear loop once; sum_cursor walks the three sum words. */
     i = 0;
-    part = sum;
-    hi <<= 16;
-    hi |= lo;
-    ((u32 *)Cd_sector_ring)[0x7B8] = hi;
+    sum_cursor = sum;
+    seed_hi <<= 16;
+    seed_hi |= seed_lo;
+    ((u32 *)Cd_sector_ring)[0x7B8] = seed_hi;
 #undef SAVE_SEED
 #define SAVE_SEAL(first, end, m0, m1, m2)      \
     for (i = 0; i < 3; i++) {                  \
         sum[i] = 0;                            \
     }                                          \
     for (i = first; i < end; i++) {            \
-        w = ring[i];                           \
-        sum[0] += (w << 16) | (w >> 16);       \
+        word = ring[i];                           \
+        sum[0] += (word << 16) | (word >> 16);       \
         if (i & 1) {                           \
-            sum[1] += w ^ (ring[end] + i);     \
+            sum[1] += word ^ (ring[end] + i);     \
         } else {                               \
-            sum[2] += w ^ (ring[end] + i);     \
+            sum[2] += word ^ (ring[end] + i);     \
         }                                      \
     }                                          \
     ring[end + 1] = (ring[end] ^ m0) + sum[0]; \
     ring[end + 2] = (ring[end] ^ m1) + sum[1]; \
     ring[end + 3] = (ring[end] ^ m2) + sum[2]
     for (; i < 3; i++) {
-        *part++ = 0;
+        *sum_cursor++ = 0;
     }
     for (i = 0; i < 0x5C; i++) {
-        w = ring[i];
-        sum[0] += (w << 16) | (w >> 16);
+        word = ring[i];
+        sum[0] += (word << 16) | (word >> 16);
         if (i & 1) {
-            sum[1] += w ^ (ring[0x5C] + i);
+            sum[1] += word ^ (ring[0x5C] + i);
         } else {
-            sum[2] += w ^ (ring[0x5C] + i);
+            sum[2] += word ^ (ring[0x5C] + i);
         }
     }
     ring[0x5D] = ring[0x5C] + sum[0];

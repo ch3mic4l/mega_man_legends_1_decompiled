@@ -2460,6 +2460,8 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 
 | `0x80039630` | `Camera_target_start` (proposed) | func | MATCHING, m7-solsw24: updates locked distance or initializes/follows the camera target in mode zero. Callers and PC fixture names are outside the source pool, so the symbol stays unchanged. |
 
+| `0x80065384` | `Save_image_seal` (proposed; was `func_80065384`) | func | behaviour (m7-solsw53, MATCHING): seals the save image in Cd_sector_ring with six random seeds, three checksums per block and four combined words before Card_slot_save_load writes the card file. The rename needs PC callers and fixture files outside this task's source pool. |
+
 ## Per-task naming notes
 
 The per-task sections (one per task or review round: the names a task gave, kept or proposed, with their evidence) live in
