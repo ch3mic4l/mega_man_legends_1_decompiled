@@ -4,8 +4,9 @@
  * Task replacement is intercepted with its real callback type. All RAM and
  * scratchpad are checked, including aliases of the task byte with each output. */
 #include "fullmem.h"
+#include "taskrec.h"
 s32 func_800123FC(void);
-void func_800133D8(s8 *);
+void func_800133D8(TaskStateRec *);
 void func_80013578(u8 *);
 void func_80013420(void);
 void func_800155A4(void);
@@ -40,7 +41,7 @@ void functest_func_800133D8(void) {
     for(k=0;k<4;++k) {
         w32(ps1ram,0x98AA8,0x12340000+k);w32(ps1ram,0x98AAC,0xABCDEF01+k);w32(ps1ram,0x98AB0,0x98765432+k);
         fm_save(&want);memset(want.ram+0x98AA8,0,12);calls=0;active=1;
-        func_800133D8(k?(s8 *)ps1ram+0x98AA8:NULL);active=0; /* PS1-layout */
+        func_800133D8(k?(TaskStateRec *)(ps1ram+0x98AA8):NULL);active=0; /* PS1-layout */
         FT_CHECK(calls==1);check();
         fm_copy(&control,&want);control.ram[0x98AB0]=1;killed+=!fm_equal(&want,&control); /* omitted third clear */
     }
