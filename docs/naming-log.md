@@ -870,3 +870,10 @@ No functions were promoted or changed. The shl_04 matching scratch form needs a 
 No function reached MATCHING. All production source trials were restored, so no
 naming pass or names-table row is due. Existing names, comments, locals and
 fixtures remain unchanged. Measurements are in `docs/hard-m7-solsw56.md`.
+
+## m7-solsw57 r1
+
+No MATCHING promotions. All sixteen pool functions retain their existing names,
+comments, locals and fixtures; no naming-table row or symbol change is due.
+Three fresh scratch retries missed. See `docs/hard-m7-solsw57.md` for their
+measurements and the thirteen history-screened entries.
