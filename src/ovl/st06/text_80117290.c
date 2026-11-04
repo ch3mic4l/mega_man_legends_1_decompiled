@@ -254,69 +254,68 @@ void func_801177D0(StgRec *rec) {
     }
 }
 
-/* Four-state handler on state. State 0: sets fAC = 4, sets bit 5 (mask 0x20) of f440, adds 1 to the halfword at +0x4C8, plays sound 0x141 and
- * advances state. State 1: plays sound 0x154 if fA6 is not 0, turns f56 toward PL_WORK's position (func_80031BEC, limit 0x40); when the turn is
- * smaller than 0x40 in magnitude and fA7 is negative it calls func_80031418 and, if that returns a record, stores its address at +0x4C4 and fills
- * it (f00 = 1, f02 = 0x2E, f04 = 0, pos from f180[1], rot from rot, f0C = 0); then sets fAC = 5 and advances state. State 2: when the child's f0C
- * is not 0 sets fAC = 6 and advances state. State 3: when fA7 is negative sets the halfword at +0x44C to 0x3C and bit 0 (mask 0x1) of f440. */
+/* Tail at object +0x440, used by func_80117BF0. */
 typedef struct {
-    u16 flags;
+    u16 flags;     /* 0x00 */
     u8 pad02[0xA];
-    u16 timer;
+    u16 timer;     /* 0x0C */
     u8 pad0E[0x76];
-    u32 child;
-    u16 count;
+    u32 child;     /* 0x84: PS1 address of the spawned record */
+    u16 count;     /* 0x88 */
     u8 pad8A[2];
 } St06SpawnTail;
 PS1_LAYOUT(St06SpawnTail, 0x8C);
-void func_80117BF0(StgRec *rec) {
-    St06SpawnTail *tail = (St06SpawnTail *)((u8 *)rec + 0x440); /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Turns this stage object toward the player and launches a child at a position
+ * stored in the parent. Advances the animation when the child's f0C is nonzero, then
+ * arms the tail timer and flag. The object's identity is not established. */
+void func_80117BF0(StgRec *obj) {
+    St06SpawnTail *tail = (St06SpawnTail *)((u8 *)obj + 0x440); /* PS1-layout */
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
     /* NEEDED (formlint): s32 turn gives 8 differing lines, 508 vs 516 B; asm narrows with sll/sra 16. */
     s16 turn;
-    StgRec *d;
+    StgRec *child;
 
-    switch (rec->state) {
+    switch (obj->state) {
     case 0:
-        rec->state++;
-        rec->fAC = 4;
+        obj->state++;
+        obj->fAC = 4;
         tail->flags |= 0x20;
         tail->count++;
-        func_8001A050(0x141, &rec->pos);
+        func_8001A050(0x141, &obj->pos);
         return;
     case 1:
-        if (rec->fA6 != 0) {
-            func_8001A050(0x154, &rec->pos);
+        if (obj->fA6 != 0) {
+            func_8001A050(0x154, &obj->pos);
         }
-        turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x40);
-        rec->f56 = (rec->f56 + turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x40);
+        obj->f56 = (obj->f56 + turn) & 0xFFF;
         if (turn >= 0 ? turn < 0x40 : -turn < 0x40) {
-            if (rec->fA7 < 0) {
-                d = (StgRec *)func_80031418();
-                if (d != NULL) {
-                    tail->child = PS1_A(d); /* PS1-layout */
-                    d->f00 = 1;
-                    d->f02 = 0x2E;
-                    d->f04 = 0;
-                    d->pos = *(StgPos *)&rec->f180[1];
-                    ((StgMove *)d)->rot = ((StgMove *)rec)->rot;
-                    d->f0C = 0;
+            if (obj->fA7 < 0) {
+                child = (StgRec *)func_80031418();
+                if (child != NULL) {
+                    tail->child = PS1_A(child); /* PS1-layout */
+                    child->f00 = 1;
+                    child->f02 = 0x2E;
+                    child->f04 = 0;
+                    child->pos = *(StgPos *)&obj->f180[1];
+                    ((StgMove *)child)->rot = ((StgMove *)obj)->rot;
+                    child->f0C = 0;
                 }
-                rec->fAC = 5;
-                rec->state++;
+                obj->fAC = 5;
+                obj->state++;
                 return;
             }
         }
         break;
     case 2:
         if (PS1_P(StgRec, tail->child)->f0C != 0) { /* PS1-layout */
-            rec->fAC = 6;
-            rec->state++;
+            obj->fAC = 6;
+            obj->state++;
             return;
         }
         break;
     case 3:
-        if (rec->fA7 < 0) {
+        if (obj->fA7 < 0) {
             tail->timer = 0x3C; /* PS1-layout */
             tail->flags |= 1;
         }
