@@ -536,3 +536,7 @@ Locals: `rec` (the `StgRec`), `i` (the f180 entry, counting down), `bright` (the
 `st1a func_8011C260` keeps its symbol: the damage reaction is clear, but the foe kind and descriptor table are not identified.
 The comment is shortened to its inputs, effects and return value. Locals name the hit sub-record, hit word, damage,
 threshold test and pad-brightness loop. No globals or shared fields are renamed.
+
+`st05 func_8011CC64` also keeps its symbol because the effect kind is unidentified. The control-tail fields name
+its flags and radius bound. `value` has successive cosine and address lifetimes, as permitted by the 11-02 local-reuse ruling.
+The existing equivalence fixture is retained; no globals or shared fields move.

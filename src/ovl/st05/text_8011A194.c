@@ -2032,40 +2032,41 @@ PS1_LAYOUT(St05RadialTail, 0xE4);
 
 /* Spawns a radial effect whose radius grows with the actor's state. Distance
  * and collision results clear mask 0x40 of f440. The original still probes
- * address 0x24 after allocation failure; that path currently aborts on PC. */
+ * address 0x24 after allocation failure; that path currently aborts on PC.
+ * The effect kind is unidentified, so the function keeps its symbol. */
 void func_8011CC64(StgRec *rec) {
     StgFx *effect;
-    s32 pos; /* Cosine first, then the effect position address; the values have disjoint lifetimes. */
+    s32 value; /* Cosine first, then the effect position address; the values have disjoint lifetimes. */
     StgPos position;
     s32 hit_mask;
     s32 radial_product;
     St05RadialTail *tail = (St05RadialTail *)((u8 *)rec + 0x440); /* PS1-layout */
 
-    pos = 0;
+    value = 0;
     effect = (StgFx *)func_80031618();
     if (effect != NULL) {
         effect->kind = 7;
         effect->f2 = 0x80;
         effect->f3 = 0xFE;
-        pos = rcos(rec->f56 + 0x800);
+        value = rcos(rec->f56 + 0x800);
         PS1_RESIDUE(position.w);
         radial_product = rsin(rec->f56 + 0x800) * (rec->state + 4);
         position.x = rec->pos.x + (radial_product >> 6);
         position.y = -1;
-        position.z = rec->pos.z + ((pos * (rec->state + 4)) >> 6);
-        pos = (s32)PS1_A(effect) + 0x14;
+        position.z = rec->pos.z + ((value * (rec->state + 4)) >> 6);
+        value = (s32)PS1_A(effect) + 0x14;
         effect->f38 = position;
     }
-    if ((u32)func_800302E4((u8 *)&rec->pos, PS1_P(u8, pos + 0x24)) > tail->radius + 0x200 && rec->state >= 0x3D) { /* PS1-layout */
+    if ((u32)func_800302E4((u8 *)&rec->pos, PS1_P(u8, value + 0x24)) > tail->radius + 0x200 && rec->state >= 0x3D) { /* PS1-layout */
         tail->flags &= 0xFFBF;
     }
-    pos += 0x24; /* the effect's position copy at +0x38 */
-    hit_mask = func_80049C54(PS1_P(u8, pos), PS1_P(u8, pos), NULL, 0xFFFF);
+    value += 0x24; /* the effect's position copy at +0x38 */
+    hit_mask = func_80049C54(PS1_P(u8, value), PS1_P(u8, value), NULL, 0xFFFF);
     if (hit_mask != 0) {
-        if ((s16)func_80037BB4(hit_mask) != 0) { /* The asm tests the low signed halfword. */
+        if ((s16)func_80037BB4(hit_mask) != 0) { /* NEEDED (formlint): low signed halfword; removing the cast changes 2 lines, 440 -> 436 B. */
             func_80037738(hit_mask, 0x190);
             tail->flags &= 0xFFBF;
-        } else if (func_80048EA4(PS1_P(u8, pos), NULL, 0, *((u8 *)effect + 1)) < -0x80) { /* PS1-layout: the unnamed byte at +1 */
+        } else if (func_80048EA4(PS1_P(u8, value), NULL, 0, *((u8 *)effect + 1)) < -0x80) { /* PS1-layout: the unnamed byte at +1 */
             tail->flags &= 0xFFBF;
         }
     }
