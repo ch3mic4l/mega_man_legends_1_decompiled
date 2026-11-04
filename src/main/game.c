@@ -634,14 +634,14 @@ typedef struct {
     s8 sub;
 } TaskStateRec;
 typedef void TaskStateFn(TaskStateRec *rec);
-extern TaskStateRec D_80098B1C; /* addressed by lui/%lo, not $gp: `absolute_externs` in config/compilers.yaml (D1) */
+extern TaskStateRec D_80098B1C[1]; /* addressed by lui/%lo, not $gp: `absolute_externs` in config/compilers.yaml (D1) */
 extern u32 D_80080894[]; /* per state: PS1 code address of its handler */
 
 void func_800131FC(void) {
-    D_80098B1C.state = 0;
-    D_80098B1C.sub = 0;
+    D_80098B1C[0].state = 0;
+    D_80098B1C[0].sub = 0;
     for (;;) {
-        PS1_FN(TaskStateFn, D_80080894[D_80098B1C.state])(&D_80098B1C);
+        PS1_FN(TaskStateFn, D_80080894[D_80098B1C[0].state])(D_80098B1C);
         func_80012E98(1);
     }
 }
