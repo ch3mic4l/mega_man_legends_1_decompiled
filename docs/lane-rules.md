@@ -171,6 +171,21 @@ when a function your lane's own range changed conflicts with master, and name th
     - Refused: turning a local's initializer into a whole-record write through a pointer to that same in-scope local
       (`*to_origin = zero_origin;`) so that the pointer gets "a use plus a typed pass". The local is right there, so the write is a
       manufactured use and the early pointer stays the D7 device. st00 `func_80105DEC` and its st09 twin `func_80109C94` stay FUNCTIONAL.
+  - User 2026-11-04 (earlyload1, retry11c and retry8d-r1fix questions; the orchestrator's recommendations, user-approved):
+    - Refused: a plain field or global read moved above independent stores with no call between. The 11-03 retry9a ruling covers
+      only loads the asm makes before an opaque call; with no call, the order is a scheduling device. sup `func_801D9388`, st02
+      `func_8010469C` and st04 `func_801061D8` stay FUNCTIONAL.
+    - Refused: a frame gap covered by a sibling in another overlay (shl_06 `func_800D8854` for shl_04 `func_800D8AE4`). The sibling
+      must be in the same overlay (or both in main). shl_04 `func_800D8AE4` stays FUNCTIONAL.
+    - The 11-01 named const local needs a loop (the asm holds it in its own register before the loop). Without one it is a device;
+      st00 `func_80111718` stays FUNCTIONAL.
+  - 2026-11-04, retry10d questions (user on the first; orchestrator calls from earlier rulings on the rest):
+    - Refused (user): a game variable reached through a `memmap.h` fixed-address constant instead of its extern. `memmap.h` is for
+      hardware and system addresses. main `func_80027678` stays FUNCTIONAL.
+    - Refused: a narrower parameter type than the callers pass (`u16 flag` when every caller passes a full word). Prototypes follow
+      the callers' asm (11-01). main `func_80031F84` stays FUNCTIONAL.
+    - Refused: a cast word store over typed fields (`*(u32 *)&rec->tag = ...`), as with the 11-03 cast word read. main
+      `func_80027BE0` and `func_80027D94` stay FUNCTIONAL.
   - A rename resolves the formlint findings it exposes in its callers. If that reaches another lane's files, the name stays a proposal in
     `docs/naming.md`.
 - **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. The fixture exercises
