@@ -694,3 +694,10 @@ boundaries and complete family census are in `docs/hard-m7-solsw25.md`.
 No MATCHING promotions: six fresh retries missed and eleven other pool entries were measured and
 history-screened. Production source and existing names remain unchanged; no new name or naming-table row.
 Details: `docs/hard-m7-solsw26.md`.
+
+## m7-solsw27 r1
+
+No function was promoted: four fresh retries missed and thirteen entries were
+measured and screened against prior attempts. Existing FUNCTIONAL names, local
+names, comments and fixtures are unchanged. No new name or naming-table row is
+proposed; there is no newly finished function requiring a `[sym]` commit.
