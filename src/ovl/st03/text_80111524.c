@@ -1597,12 +1597,10 @@ void func_80113DB8(StgRec *rec) {
     record_bytes[0x12] = D_8011C94F[record_bytes[0xD] * 2];
     record_bytes[0x13] = D_8011C989[record_bytes[0xE] * 2];
     record_bytes[0x14] = D_8011C9C3[record_bytes[0xF] * 2];
-    /* Independent countdown and step stores; no carried load (11-01/02 rulings). */
+    /* Independent countdown and step stores; no carried load (11-02 field-order ruling). */
     record_bytes[0x15] = D_8011C9FD[record_bytes[0x10] * 2];
     record_bytes[0x8] = record_bytes[0x8] + 1;
 }
-
-
 
 typedef struct {
     u8 frame;
