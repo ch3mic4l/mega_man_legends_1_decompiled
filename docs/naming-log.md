@@ -728,3 +728,10 @@ all existing comments remain unchanged; no names-table row was added.
 
 No functions reached MATCHING in this retry. No naming pass, name-table row,
 source comment, local rename, symbol rename or fixture change was made.
+
+## m7-solsw38 r1
+
+No MATCHING promotions: all 16 assigned FUNCTIONAL functions keep their names,
+comments, locals and fixtures. Five functions received fresh scratch trials;
+none matched in an allowed form. No naming-table row or symbol change is due.
+See `docs/hard-m7-solsw38.md` for measurements and the screened exclusions.
