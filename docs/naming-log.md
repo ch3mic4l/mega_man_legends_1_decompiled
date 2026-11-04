@@ -688,3 +688,9 @@ retries produced no closer form or MATCHING promotion; every production body
 and existing fixture remains unchanged. No naming pass, symbol rename, new
 name proposal or names-table row is due. The retry forms, earlier-attempt
 boundaries and complete family census are in `docs/hard-m7-solsw25.md`.
+
+## m7-solsw26 r1
+
+No MATCHING promotions: six fresh retries missed and eleven other pool entries were measured and
+history-screened. Production source and existing names remain unchanged; no new name or naming-table row.
+Details: `docs/hard-m7-solsw26.md`.
