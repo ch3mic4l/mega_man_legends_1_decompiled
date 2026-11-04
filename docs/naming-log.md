@@ -530,3 +530,17 @@ Merge note (orchestrator, 2026-11-03): master already held st05 `func_8010E0D8`,
 Locals: `rec` (the `StgRec`), `i` (the f180 entry, counting down), `bright` (the fill brightness 0x4210, the 11-01 named-constant local). The old `St15InitControl` view is gone; the function now uses the `StgRec` fields.
 
 `func_80100AE8` locals: `r` (the `StgRec`), `i` (the entry, counting down), `bright` (the 11-01 named-constant local). The cursors `D_801078C4`/`D_801078C8` keep their names: what their tables schedule is not identified.
+
+
+## m7-soltest1 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st13 0x80102280` | (name kept) | func | Steps a stage actor, starts recoil from the player's yaw, releases it on contact, or advances motion and screen position; the actor kind is unknown, so no function name is inferred. |
+
+The short comment states the behavior and the unknown actor identity. Locals are
+`rec`, `hit_effect`, `player_yaw`, `contact_flags`, `frames_alive` and
+`shared_frame`. `D_800B5206[0]` remains the shared address alias of
+`Player_work.rot.y`; the frame tables and stage-dependent record fields retain
+their existing names. No global, field, type or function symbol is renamed.
+The existing independent fixture remains registered under its stable name.

@@ -1176,37 +1176,37 @@ void func_80102D70(StgRec *arg0, StgFx *arg1);
 /* Two tables of 4-byte entries: the halfword at +0 and the halfword at +2 are read through their own symbols. */
 void func_80102C7C(StgRec *arg0);
 
-/* Clears hit flags and either releases the actor with an optional hit effect,
- * or saves its motion history, advances it and updates the screen position.
- * Mask 0x20000000 starts recoil from the player's yaw; the unsigned lifetime
- * limit and collision result select the terminal state. */
+/* Steps a stage actor whose kind is unknown: contact flags start recoil from
+ * the player's yaw or release it with an optional hit effect. Otherwise saves
+ * and advances its motion, selects frame-table bytes and updates the screen
+ * position; collision or age selects state 3. */
 void func_80102280(StgRec *rec) {
-    StgFx *effect;
-    s32 yaw;
-    u32 hit_flags;
+    StgFx *hit_effect;
+    s32 player_yaw;
+    u32 contact_flags;
     u8 frames_alive; /* NEEDED: widening to s32/u32 changes 1 line (628 B); the asm uses an unsigned byte. */
     /* Shared unused frame slot: sibling st00 func_8010F674 has the same
      * sp+0x10..0x27 gap and saves s0/s1/ra at sp+0x28/0x2C/0x30. */
-    s32 frame_pad[6];
+    s32 shared_frame[6];
 
-    hit_flags = rec->f9C;
-    if (hit_flags & 0x20000000) {
-        yaw = D_800B5206[0];
-        rec->f44 = (-rsin(yaw) * 0x20) >> 4;
+    contact_flags = rec->f9C;
+    if (contact_flags & 0x20000000) {
+        player_yaw = D_800B5206[0];
+        rec->f44 = (-rsin(player_yaw) * 0x20) >> 4;
         rec->f46 = -0x1000;
-        yaw = D_800B5206[0];
-        rec->f48 = (-rcos(yaw) * 0x20) >> 4;
+        player_yaw = D_800B5206[0];
+        rec->f48 = (-rcos(player_yaw) * 0x20) >> 4;
         rec->state = 1;
         rec->f9C = 0;
         goto step;
     }
     if (rec->state != 0) {
-        if (!(hit_flags & 0x1C000000)) {
+        if (!(contact_flags & 0x1C000000)) {
             goto step;
         }
         goto hit;
     }
-    if (hit_flags & 0x1A000000) {
+    if (contact_flags & 0x1A000000) {
         goto hit;
     }
 step:
@@ -1215,9 +1215,9 @@ step:
         if (rec->f7C != 0) {
 hit:
             rec->f9C = 0;
-            effect = (StgFx *)func_80031618();
-            if (effect != NULL) {
-                func_80102D70(rec, effect);
+            hit_effect = (StgFx *)func_80031618();
+            if (hit_effect != NULL) {
+                func_80102D70(rec, hit_effect);
             }
             rec->f00 = 0;
             func_800318D8((u8 *)rec);
