@@ -650,3 +650,9 @@ No MATCHING promotions: thirteen fresh retries missed and three other pool
 functions were audited without a new form. All FUNCTIONAL bodies and fixtures
 remain unchanged. No symbol, global, field, or local rename landed; no names-table
 row or [sym] commit is needed. Evidence: `docs/hard-m7-solsw7.md`.
+
+## m7-solsw8 r1
+
+No MATCHING promotions. The 21-function loader pool remains FUNCTIONAL;
+the two fresh retries are recorded in `docs/hard-m7-solsw8.md`.
+No new naming pass, symbol rename, names-table row, or fixture retirement.
