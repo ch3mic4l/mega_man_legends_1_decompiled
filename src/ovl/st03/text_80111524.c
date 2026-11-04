@@ -1574,8 +1574,7 @@ extern u8 D_8011C915[], D_8011C94F[], D_8011C989[], D_8011C9C3[], D_8011C9FD[];
 
 /* Loads two HED nodes for this animation record, freeing it if either lookup fails.
  * On success resets five row counters, seeds their countdowns and advances the step.
- * FUNCTIONAL: reads the final countdown at its store, without a carried temp (2026-11-02 ruling). */
-#ifdef NON_MATCHING
+ * The final countdown store precedes the independent step increment (11-01/02 rulings). */
 void func_80113DB8(StgRec *rec) {
     u8 *bytes;
     s32 key;
@@ -1598,12 +1597,10 @@ void func_80113DB8(StgRec *rec) {
     bytes[0x12] = D_8011C94F[bytes[0xD] * 2];
     bytes[0x13] = D_8011C989[bytes[0xE] * 2];
     bytes[0x14] = D_8011C9C3[bytes[0xF] * 2];
-    bytes[0x8] = bytes[0x8] + 1;
     bytes[0x15] = D_8011C9FD[bytes[0x10] * 2];
+    bytes[0x8] = bytes[0x8] + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80113DB8);
-#endif
+
 
 
 typedef struct {
