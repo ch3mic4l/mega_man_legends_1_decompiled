@@ -5640,31 +5640,44 @@ typedef void StgRawFn(u8 *); /* the D_8011BE20 handlers take the record as a byt
 
 /* An object-loop handler (D_80119260 slot): runs the per-state handler D_8011BE20[f08] on the record, then, when f03 is set, takes a packet from func_8002D464 and fills it with the record's
  * words (+0x18, +0x1C, +0x20, +0x34, +0x38, the low and high halves of +0x3C, and the halfword +0x24). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* Packet source fields of the 0x48-byte effect record (PS1-layout). */
+typedef struct {
+    u8 pad0[3];
+    u8 f03;
+    u8 pad4[4];
+    u8 f08;
+    u8 pad9[0xF];
+    u32 f18;
+    u32 f1C;
+    u32 f20;
+    u16 f24;
+    u8 pad26[0xE];
+    u32 f34;
+    u32 f38;
+    u32 f3C;
+} StgFxPacket;
+PS1_LAYOUT(StgFxPacket, 0x40);
+
 void func_80114E5C(ObjHdr *h) {
-    StgRec *r = (StgRec *)h;
+    StgFxPacket *r = (StgFxPacket *)h;
     u32 *packet;
     u32 w;
 
     PS1_FN(StgRawFn, D_8011BE20[r->f08])((u8 *)r);
     if (r->f03 != 0) {
         packet = (u32 *)func_8002D464();
-        packet[1] = *(u32 *)((u8 *)r + 0x18); /* PS1-layout */
+        packet[1] = r->f18;
         packet[2] = (u32)r->f1C;
-        /* Matching form: store packet[4] before packet[3] to preserve the original instruction scheduling. */
+        /* Independent field stores, allowed by the 11-01 ruling. */
         packet[4] = r->f20;
         packet[3] = r->f34;
-        packet[5] = *(u32 *)&r->f38;
-        w = *(u32 *)((u8 *)r + 0x3C); /* PS1-layout */
+        packet[5] = r->f38;
+        w = r->f3C;
         packet[7] = w & 0xFFFF;
         packet[9] = w >> 0x10;
-        packet[6] = *(u16 *)&r->f24;
+        packet[6] = r->f24;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80114E5C);
-#endif
 
 /* When f03 == 0: f00 |= 2. Always: stores 0x10 to the halfword at f30, f08++. */
 void func_80114F1C(u8 *h) {

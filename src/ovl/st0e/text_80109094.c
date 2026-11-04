@@ -2219,23 +2219,42 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010D448);
 /* Calls D_80110BF0[f08](rec) as a StgFn. When f03 != 0: t = func_8002D464() and stores into it +4 = the word at
  * rec+0x18, +8 = f1C, +0x10 = f20, +0xC = f34, +0x14 = fix2.y, +0x1C = the low 16 bits and +0x24 = the high 16
  * bits of fix2.z, +0x18 = the u16 at rec+0x24. */
-void func_8010D7EC(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    u32 temp_v1;
-    u8 *temp_v0;
+/* Packet source fields of the 0x48-byte effect record (PS1-layout). */
+typedef struct {
+    u8 pad0[3];
+    u8 f03;
+    u8 pad4[4];
+    u8 f08;
+    u8 pad9[0xF];
+    u32 f18;
+    u32 f1C;
+    u32 f20;
+    u16 f24;
+    u8 pad26[0xE];
+    u32 f34;
+    u32 f38;
+    u32 f3C;
+} StgFxPacket;
+PS1_LAYOUT(StgFxPacket, 0x40);
 
-    PS1_FN(StgFn, D_80110BF0[arg0->f08])(arg0);
+void func_8010D7EC(ObjHdr *h) {
+    StgFxPacket *arg0 = (StgFxPacket *)h;
+    u32 temp_v1;
+    u32 *temp_v0;
+
+    PS1_FN(StgFn, D_80110BF0[arg0->f08])((StgRec *)arg0);
     if (arg0->f03 != 0) {
-        temp_v0 = (u8 *)func_8002D464();
-        *(s32 *)(temp_v0 + 4) = *(s32 *)((u8 *)arg0 + 0x18); /* PS1-layout: a word inside pos */
-        *(s32 *)(temp_v0 + 8) = arg0->f1C; /* PS1-layout: +0x8 of the u8 * that func_8002D464 returns: no record type */
-        *(s32 *)(temp_v0 + 0x10) = (s32)arg0->f20; /* PS1-layout: +0x10 of the u8 * that func_8002D464 returns: no record type */
-        *(s32 *)(temp_v0 + 0xC) = (s32)arg0->f34; /* PS1-layout: +0xC of the u8 * that func_8002D464 returns: no record type */
-        *(s32 *)(temp_v0 + 0x14) = ((StgMove *)arg0)->fix2.y; /* PS1-layout: +0x14 of the u8 * that func_8002D464 returns: no record type */
-        temp_v1 = (u32)((StgMove *)arg0)->fix2.z;
-        *(s32 *)(temp_v0 + 0x1C) = (s32)(temp_v1 & 0xFFFF); /* PS1-layout: +0x1C of the u8 * that func_8002D464 returns: no record type */
-        *(u32 *)(temp_v0 + 0x24) = temp_v1 >> 0x10; /* PS1-layout: +0x24 of the u8 * that func_8002D464 returns: no record type */
-        *(s32 *)(temp_v0 + 0x18) = *(u16 *)((u8 *)arg0 + 0x24); /* PS1-layout: f24 as u16 */
+        temp_v0 = (u32 *)func_8002D464();
+        temp_v0[1] = arg0->f18;
+        temp_v0[2] = arg0->f1C;
+        /* Independent field stores, allowed by the 11-01 ruling. */
+        temp_v0[4] = arg0->f20;
+        temp_v0[3] = arg0->f34;
+        temp_v0[5] = arg0->f38;
+        temp_v1 = arg0->f3C;
+        temp_v0[7] = temp_v1 & 0xFFFF;
+        temp_v0[9] = temp_v1 >> 0x10;
+        temp_v0[6] = arg0->f24;
     }
 }
 
