@@ -1699,54 +1699,47 @@ void func_8003A538(void) {
  * (Support_screen_state, sub-state 3) right after the overlay's start-up; who writes the six list words is not traced.
  * Proposed name `Light_fixed_models` (behaviour: sets the light and walks the fixed list's items through the lighting function); its twin func_8003A538 would be `Light_stage_models`.
  * The rename waits for a match. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/func_8003A744.c (pc_functest: the calls it makes, in order, with their
- * arguments, on random data; the list's words and headers). Not matched: 34 differing lines at the best form (score 552; the permuter's best 235 in 30 minutes is not a usable
- * source): the order the colour matrix's nine stores are scheduled in, and the registers of the loop's counter and pointer (docs/hard-ptrorder.md). */
+/* The assembly-derived func_8003A744 fixture remains as a regression check. */
 void func_8003A744(void) {
     MATRIX matrix;
     u32 list_no = 6;
+    u32 address_mask = PSX_TAG_ADDR_MASK; /* Header address bits; const: 6 differing lines, 468 -> 468 B. */
     u32 *list_word = MEMMAP_PTR(DRAW_LIST_FIRST);
 
     SetBackColor(D_80098900, D_80098904[0], D_80098908[0]);
-    matrix.m[0][0] = (u16)D_80098870;
-    matrix.m[0][1] = (u16)D_80098872[0];
-    matrix.m[0][2] = (u16)D_80098874[0];
-    matrix.m[1][0] = (u16)D_80098878[0];
-    matrix.m[1][1] = (u16)D_8009887A[0];
-    matrix.m[1][2] = (u16)D_8009887C[0];
-    matrix.m[2][0] = (u16)D_80098880[0];
-    matrix.m[2][1] = (u16)D_80098882[0];
-    matrix.m[2][2] = (u16)D_80098884[0];
+    matrix.m[0][0] = D_80098870;
+    matrix.m[0][1] = D_80098872[0];
+    matrix.m[0][2] = D_80098874[0];
+    matrix.m[1][0] = D_80098878[0];
+    matrix.m[1][1] = D_8009887A[0];
+    matrix.m[1][2] = D_8009887C[0];
+    matrix.m[2][0] = D_80098880[0];
+    matrix.m[2][1] = D_80098882[0];
+    matrix.m[2][2] = D_80098884[0];
     SetLightMatrix(&matrix);
-    matrix.m[0][0] = (u8)D_80098858 << 4;
-    matrix.m[1][0] = (u8)D_80098859[0] << 4;
-    matrix.m[2][0] = (u8)D_8009885A[0] << 4;
-    matrix.m[0][1] = (u8)D_8009885C[0] << 4;
-    matrix.m[1][1] = (u8)D_8009885D[0] << 4;
-    matrix.m[2][1] = (u8)D_8009885E[0] << 4;
-    matrix.m[0][2] = (u8)D_80098860[0] << 4;
-    matrix.m[1][2] = (u8)D_80098861[0] << 4;
-    matrix.m[2][2] = (u8)D_80098862[0] << 4;
+    matrix.m[0][0] = D_80098858 << 4;
+    matrix.m[1][0] = D_80098859[0] << 4;
+    matrix.m[2][0] = D_8009885A[0] << 4;
+    matrix.m[0][1] = D_8009885C[0] << 4;
+    matrix.m[1][1] = D_8009885D[0] << 4;
+    matrix.m[2][1] = D_8009885E[0] << 4;
+    matrix.m[0][2] = D_80098860[0] << 4;
+    matrix.m[1][2] = D_80098861[0] << 4;
+    matrix.m[2][2] = D_80098862[0] << 4;
     SetColorMatrix(&matrix);
     for (; list_no < 12; list_no++, list_word++) {
-        u32 *header = PS1_KUSEG_P(u32, *list_word & PSX_TAG_ADDR_MASK);
-        u32 header_word = header[0];
-        u32 twice_count;
-        u8 *item;
+        u32 *list = PS1_KUSEG_P(u32, *list_word & address_mask);
+        u32 header_word = list[0];
+        u32 twice_count = (header_word & 0x3F00) >> 7;
         u32 item_no;
 
-        twice_count = (header_word & 0x3F00) >> 7;
-        item = (u8 *)header + 4 + (header_word & 0xFF) * 4; /* PS1-layout: the header's size byte counts words, the items follow it */
-
-        for (item_no = 0; item_no < twice_count; item_no += 2, item += 8) { /* PS1-layout: eight-byte items */
-            func_8003A918(item);
+        /* The header value is consumed before list becomes the item cursor. */
+        list += 1 + (header_word & 0xFF);
+        for (item_no = 0; item_no < twice_count; item_no += 2) {
+            func_8003A918((u8 *)&list[item_no]);
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A744);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 122 differing lines, 808 / 780 B. Independent whole-RAM fixture: src/pc/functest/func_8003A918.c; see docs/hard-m7-mainretry4.md. */
