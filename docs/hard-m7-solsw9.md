@@ -41,3 +41,16 @@ reassignment. It still differs. No mask-local or early-load ruling supplies a
 missing operation in this prologue. Restored the original body and fixture.
 Time: 7 minutes across the explicit candidates and inspection. No copies reported
 by `tools/families.py`.
+
+## func_80013578 — unchanged FUNCTIONAL
+
+Initial and retained: 10 differing lines, score 505, 100 / 100 B. Earlier
+`hard-m7-mainsixteenth1.md` tried independent store reordering; the known match
+uses an empty `do` separator, still refused. Do not repeat either form.
+
+Tried complete then/else arms, each storing the stage number and both reset bytes
+and calling the restart routine (2026-11-02 arm-duplication ruling): 13 lines,
+score 910, 108 / 100 B. The compound condition `(task[3] ^= 1) != 0`, without
+duplicated arms, gives the retained 10 lines / score 505 / 100 B. Neither changes
+the scheduler's early constant/function-address materialization into the target's
+order. Restored the original body and fixture. Time: 3 minutes.
