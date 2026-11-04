@@ -643,3 +643,10 @@ recording doubles are outside the worker's source pool. Its short comment descri
 the mode-1 window draw and queue/bitmap work. Locals `x`/`y` are `col`/`row`,
 `x0`/`y0` are `first_col`/`first_row`, and `x1`/`y1` are `col_end`/`row_end`;
 `pos` and `tile` already name their roles. Shared globals keep their names.
+
+## m7-solsw7 r1
+
+No MATCHING promotions: thirteen fresh retries missed and three other pool
+functions were audited without a new form. All FUNCTIONAL bodies and fixtures
+remain unchanged. No symbol, global, field, or local rename landed; no names-table
+row or [sym] commit is needed. Evidence: `docs/hard-m7-solsw7.md`.
