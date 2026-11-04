@@ -422,6 +422,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | decomp | m7-retry10a r1: FUNCTIONAL retries in the free pool files (main `game_80037534.c`, `game_8003B5B4.c`, `game_8006259C.c`) | done (`func_8003B5B4` closer FUNCTIONAL, 43 → 13 lines; the rest unchanged, forms in docs/hard-m7-retry10a.md) |
 | decomp | m7-retry10b r1: retries in the free stage files (st15 `text.c`, st18 `text.c`, st1b `text_801079C0.c`/`text_80109988.c`, st1e `text.c`/`text_80102AFC.c`, st07 `text.c`, st02 `text_80103D8C.c`) | done (st15 `func_80101DF8` and st18 `func_80100AE8` MATCHING under the 11-01 named-constant rule; the rest unchanged, forms in docs/hard-m7-retry10b.md) |
 | lane6 | m7-copies1 r1: spark packet store-order family (st0a `func_801091F0`, `func_80109294`; st17 `func_801028D0`, `func_80106848`; st0d `func_801093C8` cleanup), free files only | done 2026-11-03: all five MATCHING (11-01 store-order ruling, 164 B order `1,2,4,7,3,5,9,6,8`, 208 B order `1,2,4,3,5,7,9,6,8`) with their naming pass; functest `st0a_func_801091F0` retired; remaining copies st0b `func_8010AB6C`, `func_8010AC10`, `func_8010ACE0` (lane4 file) |
+| decomp | m7-retry10c r1: FUNCTIONAL retries in the free pool files (main `game_80064060.c`, `game_800358F0.c`, `game_8003450C.c`; st15 `func_801003A0`) | done (`func_80067B7C` and `func_800679B8` MATCHING; the rest unchanged, forms in docs/hard-m7-retry10c.md) |
 
 ## Coordination point: `game_80037534.c`
 
