@@ -534,3 +534,5 @@ Locals: `rec` (the `StgRec`), `i` (the f180 entry, counting down), `bright` (the
 ## m7-solsw4 r1
 
 `st09:func_80116104` keeps its address name: the hit reaction is clear, but the actor is not identified. Its short comment describes the reaction; `reaction` names the typed +0xCC view, `facing` the bearing result, and `countdown` the +0xD4 timer. The +0x108 halfword retains `f3C`; its wider state meaning is unknown. Shared fields and globals keep their existing names. There was no standalone fixture; the existing byte-identity evidence is retained, and the normal linked build is byte-identical.
+
+`st06:func_80105D20` also keeps its address name because the cutscene is not identified. The comment summarizes its sequence; locals are `player`, `request`, and `request_mode`. The child-reference fields keep their offsets because the child roles differ by script state. The naming changes preserve all executable tokens after reversing these local substitutions. Its historical byte identity remains the equivalence evidence; no standalone fixture is retired.

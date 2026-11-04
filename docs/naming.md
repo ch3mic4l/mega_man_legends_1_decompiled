@@ -2444,6 +2444,8 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 
 | `st09 0x80116104` | `func_80116104` (kept) | func | behaviour: hit reaction enters state 6 with a bearing-derived heading and a countdown; actor identity and shared flag meanings remain unknown. MATCHING, m7-solsw4. |
 
+| `st06 0x80105D20` | `func_80105D20` (kept) | func | behaviour: sequences player placement, handler waits and child release for an unidentified cutscene; shared request globals and child identities remain unnamed. MATCHING, m7-solsw4. |
+
 ## Per-task naming notes
 
 The per-task sections (one per task or review round: the names a task gave, kept or proposed, with their evidence) live in
