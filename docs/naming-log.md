@@ -950,3 +950,7 @@ The additional st0b `func_80113324` promotion has its own subsequent naming comm
 ## m7-retry13a r1
 
 All eight assigned stage functions remain unchanged FUNCTIONAL. No newly allowed, unlogged form was found, so there is no conversion or naming pass and no new names-table row. Fresh measurements, the applicable refusals, earlier attempts and free/busy family members are recorded in `docs/hard-m7-retry13a.md`. Existing behavior names, comments, locals and fixtures remain intact.
+
+## m7-retry10d r1
+
+`func_80062118` (main, MATCHING): name kept (what the two numbers are is not identified). It draws a framed pair of numbers on the START screen from the scratchpad primitive cursor. Locals: `prim_slot` (scratchpad +0x70), `p` (cursor), `head` (first primitive), `first`/`second` (the two drawn values), `digits` (the packet after the sprite, where the digits start), `disp_slot` (`D_80098934`), `pad` (the frame slot shared with `func_8005CCF4`/`func_8001BB4C`).
