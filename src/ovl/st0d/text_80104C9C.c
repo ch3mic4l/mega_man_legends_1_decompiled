@@ -850,22 +850,31 @@ extern u8 D_8010E31C[];
  * of f0D is set, else f44 = func_80107CE4(rec, 1) and fAC = func_80107CA4(f02); case 1 sets fAC = func_80107C94(f02) and adds 3 to the state;
  * case 2 sets fAC = func_80107CA4(f02), f364 = (f56 + 0x800) & 0xFFF and adds 4 to the state. Cases 0..2 pick row 0..2 of D_8010E32C; the
  * function ends by storing row[rand() & 0xF] in the tail's f8 (f350). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Equivalence test: src/pc/functest/st0d_func_801060A4.c (the st10 row-family twin of it). */
-void func_801060A4(StgRec *rec) {
-    StgSubTail *t;
-    u8 *row = D_8010E32C[0];
-    u8 sel = D_8010E31C[rand() & 0xF];
+/* Action-choice fields within the actor tail at record +0x348. */
+typedef struct {
+    u8 pad0[8];
+    s16 countdown; /* record +0x350 */
+    u8 padA[12];
+    s16 f16;      /* record +0x35E */
+    u8 pad18[4];
+    s16 heading;  /* record +0x364 */
+} StgChoiceTail;
+PS1_LAYOUT(StgChoiceTail, 0x1E);
 
-    t = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
+void func_801060A4(StgRec *rec) {
+    StgChoiceTail *t;
+    u8 *row = D_8010E32C[0];
+    s32 sel = D_8010E31C[rand() & 0xF];
+
+    t = (StgChoiceTail *)((u8 *)rec + 0x348); /* PS1-layout: three distinct tail fields, allowed by the D7 ruling. */
     switch (sel) {
     case 0:
-        if (rec->f35E == 0) {
+        if (t->f16 == 0) {
             rec->state++;
         } else {
             rec->state += 2;
         }
-        if ((u8)rec->f0D & 8) {
+        if (rec->f0D & 8) {
             rec->f44 = func_80107CE4(rec, 2);
             rec->fAC = 2;
         } else {
@@ -882,15 +891,12 @@ void func_801060A4(StgRec *rec) {
     case 2:
         rec->fAC = func_80107CA4(rec->f02);
         row = D_8010E32C[2];
-        rec->f364 = (rec->f56 + 0x800) & 0xFFF;
+        t->heading = (rec->f56 + 0x800) & 0xFFF;
         rec->state += 4;
         break;
     }
-    t->f8 = row[rand() & 0xF];
+    t->countdown = row[rand() & 0xF];
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_801060A4);
-#endif
 
 /* Works on the tail at +0x348 (f350, f35E, f360 are its f8, f16, f18). When f362 == 0: if f35C
  * == 0 and f360 == f366, f56 = f352 and pos = f354, then fix = pos << 16 per axis; with f362
