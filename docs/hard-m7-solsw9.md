@@ -88,6 +88,44 @@ adds. Reuse follows the 2026-11-02 ruling; integer address arithmetic and the
 ordinary branch forms need no scheduling device. No exact match, so the original
 FUNCTIONAL body and fixture were restored. Time: 8 minutes.
 
+### Best pickup candidate, recorded for a future pass
+
+This is the measured three-line miss, not production code or a MATCHING claim.
+
+```c
+void func_80046A0C(u8 *rec) {
+    u32 table = PS1_A(D_80097EEC);
+    StgPos *pos = (StgPos *)(rec + 0x38); /* PS1-layout */
+    u32 kind_row = table + rec[3] * 8;
+    s32 entry = rec[0xA] * 2;
+    s32 dx = D_800B51C4[0] - pos->x;
+    s32 reach = *PS1_P(u16, entry + kind_row);
+    u32 address;
+    u32 rise;
+
+    if ((u32)(dx + reach + 0x32) > (u32)(reach * 2 + 0x64)) {
+        return;
+    }
+    if ((u32)(reach * 2 + 0x64) < (u32)(D_800B51C8[0] - pos->z + reach + 0x32)) {
+        return;
+    }
+    rise = (u32)(D_800B51C6[0] - pos->y + reach);
+    if (reach * 2 + 0x96 < rise) {
+        return;
+    }
+    rec[8] = 5;
+    if (rec[3] == 0) {
+        address = PS1_A(D_8008A678) + D_800C1B6B[0] * 0x10;
+        address = entry + address;
+        Game_zenny_add(*PS1_P(u16, address), 0, 0);
+    } else {
+        address = PS1_A(D_8008A680) + D_800C1B6B[0] * 0x10;
+        address = entry + address;
+        func_80043340(*PS1_P(u16, address), 0);
+    }
+}
+```
+
 ## func_8004441C — unchanged FUNCTIONAL
 
 Initial and retained: 115 differing lines, score 1360, 1308 / 1296 B. Earlier
