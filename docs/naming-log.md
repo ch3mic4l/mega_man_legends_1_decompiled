@@ -933,3 +933,10 @@ No MATCHING promotions. All 15 pool functions keep their names, comments,
 locals and fixtures. Fresh trials on three functions missed; no naming pass,
 names-table row or symbol change is due. Measurements and prior-form exclusions
 are recorded in `docs/hard-m7-solsw69.md`.
+
+## m7-solsw70 r1
+
+No MATCHING promotion or new FUNCTIONAL implementation landed. All fifteen pool
+functions retain their names, comments, locals, guards and existing fixtures.
+No naming pass or names-table row is due; retry evidence is in
+`docs/hard-m7-solsw70.md`.
