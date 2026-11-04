@@ -431,14 +431,18 @@ def test_d11_not_flagged():
     assert rules(fn(head + "    a->f50 = *extra;", hdr)) == []                                       # used at once: nothing between
     assert rules(fn(head + store + "    a->f50 = *extra;\n    a->f54 = extra[1];", hdr)) == []          # used twice: a value
     assert rules(fn(head + "    func_80100000();\n    a->f50 = *extra;", hdr)) == []                 # a call between (D7's ground, and D7 refuses a variable index)
+    assert rules(fn(head + "    a->f48 = func_80100000();\n    a->f50 = *extra;", hdr)) == []        # a store whose value is a call: the call guard
     assert rules(fn(head + "    off = 3;\n    a->f50 = *extra;", hdr)) == []                         # a local assigned between, not a memory store
     assert rules(fn(head + "    D_800C1B61[0] = 2;\n    a->f50 = *extra;", hdr)) == []                # the store writes the index: the early entry is a real snapshot
     assert rules(fn(head + "    D_8011AD44[0] = 2;\n    a->f50 = *extra;", hdr)) == []                # the store writes the table
+    assert rules(fn(head + "    a->f48 = D_800C1B61[0]++;\n    a->f50 = *extra;", hdr)) == []         # the index moves on the store's right side
+    assert rules(fn(head + store + "    a->f50 = extra[0] + extra[1];", hdr)) == []                  # two reads in one expression: a value
     assert rules(fn(head + store + "    func_80100000(extra);", hdr)) == []                           # passed on, not dereferenced
     assert rules(fn("    u32 *extra = &D_8011AD44[i];\n" + store + "    a->f50 = *extra;", hdr)) == []    # indexed by a parameter
     assert rules(fn(head + "    if (off) {\n    a->f48 = off;\n    a->f50 = *extra;\n    }", hdr)) == []  # set and use in different blocks
     assert rules(fn("    u32 *extra = &D_8011AD44[D_800C1B61[0]];\n    a->f48 = off;\n    extra = &D_8011AD44[1];\n"
                     "    a->f50 = *extra;", hdr)) == []                                                # assigned twice
+    assert rules(fn(head + store + "    a->f50 = *extra;\n    extra = &D_8011AD44[1];", hdr)) == []    # assigned again after the use: the single-write guard
 
 
 def test_d11_ignores_functional_bodies():

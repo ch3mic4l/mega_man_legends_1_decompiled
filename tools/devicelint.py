@@ -767,14 +767,17 @@ def rule_d11(fn, out):
         if not m:
             continue
         table, index = m.group("t1") or m.group("t2"), m.group("i1") or m.group("i2")
-        words = set(re.findall(r"[A-Za-z_]\w*", index)) | {table}
+        words = set(re.findall(r"\b[A-Za-z_]\w*", index)) | {table}
         if words & names or has_call(rhs):
             continue                        # a table indexed by a local or a parameter, or a local table: not a global entry
         uses = sorted(set(j for j in lc.reads if j > i0))
         if len(uses) != 1 or any(j < i0 for j in lc.reads):
             continue                        # a pointer used twice or more is a value, not a one-use hoist
         i1 = uses[0]
-        if not re.search(r"(?:(?<![\w)\]])\*\s*" + re.escape(lc.name) + r"\b|(?<![\w.])" + re.escape(lc.name) + r"\s*(?:\[|->))", fn.stmts[i1][2]):
+        use = fn.stmts[i1][2]
+        if len(re.findall(r"(?<![\w.>])" + re.escape(lc.name) + r"\b", use)) != 1 or lc.reads.count(i1) != 1:
+            continue                        # two accesses in the use statement (`e[0] + e[1]`): a value read twice, not a one-use hoist
+        if not re.search(r"(?:(?<![\w)\]])\*\s*" + re.escape(lc.name) + r"\b|(?<![\w.>])" + re.escape(lc.name) + r"\s*(?:\[|->))", use):
             continue                        # the use passes the pointer on (a call argument, a copy): no load to hoist
         if block_of(fn, i0) != block_of(fn, i1) or i1 - i0 < 2:
             continue
@@ -783,8 +786,8 @@ def rule_d11(fn, out):
         for t in mids:
             sm = MEM_STORE.match(t)
             if not sm or has_call(t) or re.search(r"\b(?:if|else|while|for|do|switch|return|goto|case)\b", t) \
-                    or re.search(r"(?<![\w.])" + re.escape(lc.name) + r"\b", t) or set(re.findall(r"[A-Za-z_]\w*", sm.group("lhs"))) & words:
-                ok = False
+                    or re.search(r"(?<![\w.])" + re.escape(lc.name) + r"\b", t) or set(re.findall(r"\b[A-Za-z_]\w*", t)) & words:
+                ok = False                  # the whole store, both sides: `a->f48 = Cur++;` moves the index, so the early entry is a real snapshot
                 break
         if not ok:
             continue
