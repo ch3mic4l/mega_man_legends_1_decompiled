@@ -891,3 +891,10 @@ No MATCHING promotions. The two ASM and fourteen FUNCTIONAL pool functions keep
 all existing names, comments, locals and fixtures. Three functions received new
 scratch forms; none matched. No naming-table row or symbol change is due.
 Measurements and prior-form exclusions: `docs/hard-m7-solsw61.md`.
+
+## m7-solsw64 r1
+
+No MATCHING promotions: all 16 pool functions retain their names, comments,
+locals and fixtures. Seven functions received fresh scratch forms; none matched
+in an allowed form. No naming-table row or symbol change is due. Measurements
+and the nine screened exclusions are in `docs/hard-m7-solsw64.md`.
