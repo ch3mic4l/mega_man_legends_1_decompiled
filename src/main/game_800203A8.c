@@ -4804,15 +4804,13 @@ void func_8002AB70(StgModelRec *rec, s32 flags) {
  * them by GTE depth through the scratchpad ordering table. */
 #ifdef NON_MATCHING
 #include "psyq/libc.h"
-/* FUNCTIONAL: 114 differing lines, 1004 / 996 B (register allocation: the original keeps the header in t6, the tag and mask words in t7/t8 and
- * &t[1] in s0); equivalence test: src/pc/functest/func_8002AEE4.c. */
+/* FUNCTIONAL: 151 differing lines, 996 / 996 B (the original keeps the header in t6 and the tag and link mask words in t7/t8 across the
+ * loops; addPrimLen (C6) builds them in place, and register allocation follows); equivalence test: src/pc/functest/func_8002AEE4.c. */
 void func_8002AEE4(u32 list, s32 w30) {
     u8 *head = PS1_P(u8, list);
     u32 *attr = PS1_P(u32, (u32)w30);
-    /* the tag and mask words and the scratchpad addresses are named locals, not const (cc1 folds a const local back into its use): the asm holds
-     * each in its own register before the loops */
-    u32 tag = 0x06000000;
-    u32 addr_mask = PSX_TAG_ADDR_MASK;
+    /* the scratchpad addresses are named locals, not const (cc1 folds a const local back into its use): the asm holds each in its own
+     * register before the loops */
     u8 *vtx = MEMMAP_PTR(SCRATCHPAD(0x100));
     u32 colour, address;
     s32 n;
@@ -4860,8 +4858,7 @@ void func_8002AEE4(u32 list, s32 w30) {
                     gte_avsz3();
                     gte_swc2(7, &t[1], 0);
                     slot = PS1_P(u32, *otp) + (t[1] >> 1);
-                    packet[0] = tag | *slot;
-                    *slot = address & addr_mask;
+                    addPrimLen(slot, packet, 6);
                     packet[1] = colour | *attr;
                     packet[3] = aw[-1];
                     packet[5] = aw[0];
@@ -4871,7 +4868,6 @@ void func_8002AEE4(u32 list, s32 w30) {
                 rec += 12;
             } while (n != 0);
         }
-        tag = 0x08000000;
     /* PS1-layout: the quad list: count at header +1, records at header +8 */
         n = head[1];
         rec = PS1_P(u8, *(u32 *)(head + 8));
@@ -4916,8 +4912,7 @@ void func_8002AEE4(u32 list, s32 w30) {
                     gte_avsz4();
                     gte_swc2(7, &t[1], 0);
                     slot = PS1_P(u32, *otp) + (t[1] >> 1);
-                    packet[0] = tag | *slot;
-                    *slot = address & addr_mask;
+                    addPrimLen(slot, packet, 8);
                     packet[1] = colour | *attr;
                     packet[3] = aw[-2];
                     packet[5] = aw[-1];
