@@ -629,3 +629,8 @@ st06 `func_80117BF0` keeps its symbol because the stage object's identity is not
 `st13 func_8011465C` keeps its symbol because the animation record's stage object kind is unknown. Its short comment describes node lookup and counter initialization; locals now name the record bytes and the first/second node addresses. The countdown tables retain address names because their wider ownership is not established. The independent assembly-derived fixture `st13_func_8011465C` and its registration are retained unchanged; the orchestrator runs the suites.
 
 `st1a func_80122A24` also keeps its symbol because the stage object kind is unknown. Its four-line comment describes the countdown and direction effects; locals name the effect count/index. Shared field and table names stay unchanged. Review round 1 restores FUNCTIONAL: sp+0x10..0x27 is unexplained, and `func_80122448` has live locals there rather than the same empty slot. The frame local and split color temporaries are removed. The existing `st1a_func_80122A24` fixture and registration remain unchanged.
+
+
+## m7-solsw24 r1
+
+- Main `func_80039630`: added a short camera-state comment. Existing role names `camera`, `cam_dist` and `unused` remain; the lint-required heading snapshot is named `heading`. `Camera_target_start` is proposed in `docs/naming.md`; callers and PC fixture consumers are outside this task's pool, so the symbol is not renamed. `D_800A3958` remains the shared camera block, with its existing `CameraWork` field names and layout contract; player-coordinate externs and the shared distance word retain their established names. The assembly-derived fixture remains registered and unchanged.

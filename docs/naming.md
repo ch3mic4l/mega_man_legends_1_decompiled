@@ -2457,6 +2457,8 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st13 0x8011465C` | kept; `rec`, `record_bytes`, `first_node`, `second_node` | func | Loads two HED nodes, resets animation row counters and seeds countdowns. The stage object kind and table ownership are unknown (m7-solsw18). |
 | `st1a 0x80122A24` | kept; `rec`, `heading`, `effect_count`, `effect_index`, `effect` | func | Starts a countdown, emits direction effects and packs the countdown into the draw color. FUNCTIONAL after review round 1; the stage object kind is unknown (m7-solsw18). |
 
+| `0x80039630` | `Camera_target_start` (proposed) | func | MATCHING, m7-solsw24: updates locked distance or initializes/follows the camera target in mode zero. Callers and PC fixture names are outside the source pool, so the symbol stays unchanged. |
+
 ## Per-task naming notes
 
 The per-task sections (one per task or review round: the names a task gave, kept or proposed, with their evidence) live in
