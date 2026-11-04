@@ -2140,10 +2140,7 @@ s32 func_8003B420(s32 rec_no) {
 
 /* Stage_choice_increment (proposed). Increments a packed two-bit choice in the selected group.
  * Negative inputs fail; the saturated value 3 returns zero without a store. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: increments the stage record's two-bit choice up to three.
- * Returns -1 for a negative record or group, zero if full, otherwise one.
- * Equivalence test: src/pc/functest/func_8003B4BC.c. */
+/* The assembly-derived func_8003B4BC fixture remains as a regression check. */
 s32 func_8003B4BC(s32 stage, s32 record) {
     s32 group;
     u32 *word, *row;
@@ -2153,7 +2150,8 @@ s32 func_8003B4BC(s32 stage, s32 record) {
     group = D_80089F04[stage];
     if (group < 0) return -1;
     row = (u32 *)((u8 *)D_800BD3B8 + group * 512); /* PS1-layout */
-    word = &row[record >> 4];
+    /* Advance the mapped row address by the selected word's byte offset. */
+    word = PS1_P(u32, ((u32)(record >> 4) * 4) + PS1_A(row));
     shift = (record & 15) * 2;
     choice = (*word >> shift) & 3;
     if (choice == 3) return 0;
@@ -2161,9 +2159,6 @@ s32 func_8003B4BC(s32 stage, s32 record) {
     *word = (*word & ~(3u << shift)) | (choice << shift);
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B4BC);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8003B540.c (pc_functest). Not matched: the best C found (the permuter reached 15 of 35) keeps the group row and the word
