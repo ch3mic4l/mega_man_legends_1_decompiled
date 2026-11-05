@@ -208,9 +208,9 @@ void func_801004D0(StgStepHdl *h) {
         linked_bytes = PS1_P(u8, ((StgRec *)h)->f2C);
         *linked_bytes &= 0xFD;
         linked_bytes = PS1_P(u8, ((StgRec *)h)->f24);
-        linked_bytes[0x8] = 2;
-        linked_bytes[0x9] = 1;
-        linked_bytes[0xA] = 2;
+        linked_bytes[0x8] = 2; /* PS1-layout: linked record at f24 */
+        linked_bytes[0x9] = 1; /* PS1-layout: linked record at f24 */
+        linked_bytes[0xA] = 2; /* PS1-layout: linked record at f24 */
         *linked_bytes = *linked_bytes | 3;
     }
 }
