@@ -1427,12 +1427,14 @@ void func_80102330(StgRec *rec) {}
 extern u32 D_801074D8[];
 
 /* Calls the handler D_801074D8[state] with the record, then func_8002FEA4(arg0, 0x100, 0, 0). */
+/* Proposed: Stg_scene_step_turning_actor. */
 void func_80102338(StgRec *rec) {
     PS1_FN(StgFn, D_801074D8[rec->state])(rec);
     func_8002FEA4((u8 *)rec, 0x100, 0, 0);
 }
 
 /* f48 = 0x04000000, f4C = 0xFF000000, f44 = 0, f0C = 1, state++. */
+/* Proposed: Stg_scene_init_actor_spin. */
 void func_80102394(StgRec *arg0) {
     *(u32 *)&arg0->f48 = 0x04000000; /* PS1-layout */
     *(u32 *)&arg0->f4C = (u32)-0x1000000; /* PS1-layout */
@@ -1442,29 +1444,31 @@ void func_80102394(StgRec *arg0) {
 }
 
 /* f0C-- (a byte); when it reaches 0: f0C = 0x2D and state++. */
+/* Proposed: Stg_scene_arm_spin_countdown. */
 void func_801023C0(StgRec *rec) {
-    u8 n;
+    u8 ticks_left;
 
-    n = rec->f0C - 1;
-    rec->f0C = n;
-    if (((u32)n << 0x18) == 0) {
+    ticks_left = rec->f0C - 1;
+    rec->f0C = ticks_left;
+    if (((u32)ticks_left << 0x18) == 0) {
         rec->f0C = 0x2D;
         rec->state = (u8) (rec->state + 1);
     }
 }
 
 /* f0C-- (a byte); when it reaches 0: f0C = 0x2D and state++. Always: the word at 0x48 += 0xFFE82223, the word at 0x4C += 0x111111. */
-void func_801023F4(StgRec *arg0) {
-    u8 temp_v0;
+/* Proposed: Stg_scene_step_actor_spin. */
+void func_801023F4(StgRec *rec) {
+    u8 ticks_left;
 
-    temp_v0 = ((u8 *)arg0)[0xC] - 1;
-    ((u8 *)arg0)[0xC] = temp_v0;
-    if (((u32)temp_v0 << 0x18) == 0) {
-        ((u8 *)arg0)[0xC] = 0x2D;
-        arg0->state = (u8)(arg0->state + 1);
+    ticks_left = ((u8 *)rec)[0xC] - 1; /* PS1-layout: byte timer +0x0C; angular words +0x48/+0x4C. */
+    ((u8 *)rec)[0xC] = ticks_left; /* PS1-layout: byte timer +0x0C; angular words +0x48/+0x4C. */
+    if (((u32)ticks_left << 0x18) == 0) {
+        ((u8 *)rec)[0xC] = 0x2D; /* PS1-layout: byte timer +0x0C; angular words +0x48/+0x4C. */
+        rec->state = (u8)(rec->state + 1);
     }
-    *(s32 *)((u8 *)arg0 + 0x48) = *(s32 *)((u8 *)arg0 + 0x48) + 0xFFE82223;
-    *(s32 *)((u8 *)arg0 + 0x4C) = *(s32 *)((u8 *)arg0 + 0x4C) + 0x111111;
+    *(s32 *)((u8 *)rec + 0x48) = *(s32 *)((u8 *)rec + 0x48) + 0xFFE82223; /* PS1-layout: byte timer +0x0C; angular words +0x48/+0x4C. */
+    *(s32 *)((u8 *)rec + 0x4C) = *(s32 *)((u8 *)rec + 0x4C) + 0x111111; /* PS1-layout: byte timer +0x0C; angular words +0x48/+0x4C. */
 }
 
 /* Empty: the body does nothing. */
@@ -1472,25 +1476,26 @@ void func_80102450(StgRec *rec) {}
 
 extern u32 D_801074E4[];
 
-/* Calls the handler D_801074E4[state] with the record, copies f46, f4A, f4E to f54, f56, f58, then func_80030150(arg0 + 0x1C, arg0 + 0x14).
- * Whenever the low two bits of the halfword at scratchpad 0x2 are both set: func_80105724(arg0, 0x190, -0x64, 0, 1) and func_80105724(arg0, -0x190, -0x64, 0xC8, 1). */
-void func_80102458(StgRec *arg0) {
-    s32 a, b, c; /* s32 temporaries keep the signed halfword loads */
-    PS1_FN(StgFn, D_801074E4[arg0->state])(arg0);
-    a = arg0->f46;
-    b = arg0->f4A;
-    c = arg0->f4E;
-    arg0->f54 = a;
-    arg0->f56 = b;
-    arg0->f58 = c;
-    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
+/* Calls the handler D_801074E4[state] with the record, copies f46, f4A, f4E to f54, f56, f58, then func_80030150(rec + 0x1C, rec + 0x14).
+ * Whenever the low two bits of the halfword at scratchpad 0x2 are both set: func_80105724(rec, 0x190, -0x64, 0, 1) and func_80105724(rec, -0x190, -0x64, 0xC8, 1). */
+void Stg_scene_step_spinning_actor(StgRec *rec) {
+    s32 angle_x, angle_y, angle_z; /* s32 temporaries keep the signed halfword loads */
+    PS1_FN(StgFn, D_801074E4[rec->state])(rec);
+    angle_x = rec->f46;
+    angle_y = rec->f4A;
+    angle_z = rec->f4E;
+    rec->f54 = angle_x;
+    rec->f56 = angle_y;
+    rec->f58 = angle_z;
+    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3) == 3) {
-        func_80105724(PS1_A(arg0), 0x190, -0x64, 0, 1);
-        func_80105724(PS1_A(arg0), -0x190, -0x64, 0xC8, 1);
+        func_80105724(PS1_A(rec), 0x190, -0x64, 0, 1);
+        func_80105724(PS1_A(rec), -0x190, -0x64, 0xC8, 1);
     }
 }
 
 /* f44 = 0, f48 = 0x08000000, f4C = 0, f0C = 0, state++. */
+/* Proposed: Stg_scene_init_actor_ascent. */
 void func_80102514(StgRec *arg0) {
     *(u32 *)&arg0->f44 = 0; /* PS1-layout */
     *(u32 *)&arg0->f48 = 0x08000000; /* PS1-layout */
@@ -1503,13 +1508,14 @@ void func_80105C28();
 
 /* f0C++ (a byte). While the signed f0C >= 0x46 and f0C is odd: func_80105724(arg0, x, 0x1F4, 0x190, 0) for x = 0, -0x64, 0x64.
  * When f0C == 0x5A: func_80105C28(arg0, 0, 0x1F4, 0x258). When f0C == 0x64: f0C = 0x32, state++. Always f24 += 0xA00000 and f20 += 0xA0000. */
+/* Proposed: Stg_scene_step_actor_ascent. */
 void func_80102538(StgRec *rec) {
-    u8 t;
+    u8 elapsed_ticks;
 
-    t = *(u8 *)&rec->f0C + 1;
-    *(u8 *)&rec->f0C = t;
-    if ((s8)t >= 0x46) {
-        if (t & 1) {
+    elapsed_ticks = *(u8 *)&rec->f0C + 1;
+    *(u8 *)&rec->f0C = elapsed_ticks;
+    if ((s8)elapsed_ticks >= 0x46) {
+        if (elapsed_ticks & 1) {
             func_80105724(PS1_A(rec), 0, 0x1F4, 0x190, 0);
             func_80105724(PS1_A(rec), -0x64, 0x1F4, 0x190, 0);
             func_80105724(PS1_A(rec), 0x64, 0x1F4, 0x190, 0);
@@ -1527,6 +1533,7 @@ void func_80102538(StgRec *rec) {
 }
 
 /* f0C--; when it reaches 0, state++. Always f24 += 0xA00000. While f0C is odd: func_80105724(arg0, x, 0x1F4, 0x12C, 0) for x = 0, -0x64, 0x64. */
+/* Proposed: Stg_scene_step_actor_departure. */
 void func_8010262C(StgRec *rec) {
     rec->f0C--;
     if (rec->f0C == 0) {

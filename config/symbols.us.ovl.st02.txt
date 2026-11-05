@@ -5,3 +5,4 @@ Stg_scene_pair_start = 0x801018DC; // type:func
 Stg_scene_pair_spawn = 0x80100B6C; // type:func
 Stg_scene_init_script = 0x80101B2C; // type:func
 Stg_scene_step_actor_drift = 0x801020B0; // type:func
+Stg_scene_step_spinning_actor = 0x80102458; // type:func

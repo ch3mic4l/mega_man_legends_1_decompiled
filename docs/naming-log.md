@@ -1085,4 +1085,14 @@ The report lists every other family copy and all dispositions.
 | `func_80102278` | `Stg_scene_step_back_motion` (proposed) | D_80107504 mode dispatches D_801074CC[state] and converts fixed position to pos. |
 | `func_801022CC` | `Stg_scene_init_actor_turn` (proposed) | D_801074D8 state arms a 75-tick countdown, clears rotation and advances state. |
 | `func_801022F0` | `Stg_scene_step_actor_turn` (proposed) | D_801074D8 state adds 5 to yaw each tick and advances state when the byte countdown expires. |
+| `func_80102330` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
+| `func_80102338` | `Stg_scene_step_turning_actor` (proposed) | D_80107504 mode dispatches D_801074D8[state], then applies func_8002FEA4 with scale 0x100. |
+| `func_80102394` | `Stg_scene_init_actor_spin` (proposed) | D_801074E4 state initializes three angular words and a one-tick countdown, then advances state. |
+| `func_801023C0` | `Stg_scene_arm_spin_countdown` (proposed) | D_801074E4 state waits for the byte countdown, then arms 45 ticks and advances state. |
+| `func_801023F4` | `Stg_scene_step_actor_spin` (proposed) | D_801074E4 state changes two angular words each tick and advances after rearming the expired byte countdown. |
+| `func_80102450` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
+| `func_80102458` | `Stg_scene_step_spinning_actor` (renamed) | D_80107504 mode dispatches D_801074E4[state], updates rotation/position and emits paired effects on scratchpad mask 0x03. |
+| `func_80102514` | `Stg_scene_init_actor_ascent` (proposed) | D_801074F4 state clears the byte timer and sets angular words before advancing state. |
+| `func_80102538` | `Stg_scene_step_actor_ascent` (proposed) | D_801074F4 state raises fixed Y/Z, emits timed effects and advances state after 100 ticks. |
+| `func_8010262C` | `Stg_scene_step_actor_departure` (proposed) | D_801074F4 state advances fixed Z, emits effects on odd countdown ticks and advances state at zero. |
 | `StgHdlRec.fA4` | `script_entry` (proposed field) | Initializer installs D_8010738C; tick reads handler word 1 and controller tests its first byte for 0xFF. |
