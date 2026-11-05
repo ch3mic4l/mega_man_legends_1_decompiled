@@ -1014,3 +1014,14 @@ their source, existing comments and names are unchanged. Eight fresh scratch
 forms and the screened barriers are recorded in `docs/hard-m7-retry14b.md`.
 No rename, proposed name, field/global name, or `docs/naming.md` row was added;
 there is no new naming pass or `[sym]` commit to perform.
+
+## m7-solsw97 r1
+
+The clarified conversion deadline is 02:00 PST on 2026-11-05. After resuming,
+eight pool functions received fresh bounded source-form trials; all missed.
+Result: 0 promoted / 8 fresh misses / 14 screened without a fresh form.
+Every production probe was restored. No function finished, so no new name,
+proposal row, source-comment change or [sym] commit is due. Existing names,
+guards and equivalence fixtures remain. See `docs/hard-m7-solsw97.md` for the
+candidate scores, the inline-helper boundary and all exclusion dispositions.
+Fix round 1 is done: corrected the E3D0 census disposition and singular minute headings.
