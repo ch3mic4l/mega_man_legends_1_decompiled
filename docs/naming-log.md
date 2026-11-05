@@ -2162,3 +2162,11 @@ copies), family 205 (six copies), and st0a `func_80103098`. No function, global
 or field is renamed and no naming claim is added. The typed-halfword probes
 do not reproduce the refused +0x15C word store; the existing comments, locals
 and fixtures remain. Measurements: `docs/hard-m7-retry15a.md`.
+
+## m7-retry15c r1
+
+2026-11-05: family 185 (st13 `func_8010C420`, st1d `func_80113ACC`) became
+MATCHING. Each got a short comment: a readiness test on scene flag
+0x400 + `f0C` and the signed byte `f0E`. The parameter keeps its name `obj`. No
+function or field name is asserted, because the flag's meaning and the role of
+`f0E` are not known, so there are no `docs/naming.md` rows.
