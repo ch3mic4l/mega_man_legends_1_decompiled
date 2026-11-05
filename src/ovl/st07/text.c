@@ -1965,7 +1965,7 @@ extern u8 D_800C4C51;
 
 /* The two-script sub-record at +0x4E0 of the actor record func_8010384C handles (PS1-layout, 0xE bytes seen): the addresses of two byte
  * scripts (u32, followed with PS1_P) and, per script, the index into it, the value at that index and the value kept from the last step
- * (func_80103A6C); the kept values start at -1. */
+ * (Stg_step_byte_scripts); the kept values start at -1. */
 typedef struct {
     u32 f0;  /* 0x00 */
     u32 f4;  /* 0x04 */
@@ -1977,7 +1977,7 @@ typedef struct {
     s8 fD;   /* 0x0D */
 } StgSeq;
 void Stg_reset_byte_scripts(StgRec *, StgSeq *, s32);
-void func_80103A6C(StgRec *, StgSeq *);
+void Stg_step_byte_scripts(StgRec *, StgSeq *);
 
 /* Proposed Stg_step_scripted_actor. Initializes a grounded actor and two byte scripts, changes script
  * selection at scene cues and steps the scripts each frame. */
@@ -2026,7 +2026,7 @@ void func_8010384C(ObjHdr *h) {
         }
         func_80032488(a);
     }
-    func_80103A6C(a, q);
+    Stg_step_byte_scripts(a, q);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010384C);
@@ -2047,14 +2047,12 @@ void Stg_reset_byte_scripts(StgRec *a, StgSeq *q, s32 n) {
     q->f4 = D_80106950[n];
 }
 
-/* Steps the two scripts of the sub-record q (see Stg_reset_byte_scripts) once for the actor a: for each script the index (+0xA / +0xD) advances by
- * one unless the byte after the current one is 0x7E (stay) or 0x7F (back to 0); the value at the index is kept (+8 / +0xB) and, when it
- * differs from the one kept last time (+9 / +0xC), func_8002D320 gets the actor's word +0x88, 0x110010 (first script) or 0x130012
- * (second) and what func_8002D404 returns for the value, 0x2A, 0x40 and 6. */
-void func_80103A6C(StgRec *a, StgSeq *q) {
-    s8 t;
+/* Steps both byte scripts, obeying hold 0x7E and loop 0x7F, and applies changed values to model-entry
+ * pairs 0x10/0x11 and 0x12/0x13. */
+void Stg_step_byte_scripts(StgRec *a, StgSeq *q) {
+    s8 t; /* NEEDED: s32 gives 19 differing lines, 328 -> 320 B. */
 
-    t = ((s8 *)PS1_P(u8, q->f0))[q->fA + 1];
+    t = ((s8 *)PS1_P(u8, q->f0))[q->fA + 1]; /* NEEDED: caching q->f0 gives 8 differing lines, 328 -> 324 B. */
     if (t != 0x7E) {
         if (t == 0x7F) {
             q->fA = 0;
@@ -2063,11 +2061,11 @@ void func_80103A6C(StgRec *a, StgSeq *q) {
         }
     }
     q->f8 = PS1_P(u8, q->f0)[q->fA];
-    if ((s8)q->f8 != q->f9) {
-        func_8002D320(a->f88, 0x110010, func_8002D404((s8)q->f8, 0x2A, 0x40, 6));
+    if ((s8)q->f8 != q->f9) { /* NEEDED: removing s8 gives 12 differing lines, 328 -> 332 B. */
+        func_8002D320(a->f88, 0x110010, func_8002D404((s8)q->f8, 0x2A, 0x40, 6)); /* NEEDED: removing s8 gives 6 differing lines. */
     }
     q->f9 = q->f8;
-    t = ((s8 *)PS1_P(u8, q->f4))[q->fD + 1];
+    t = ((s8 *)PS1_P(u8, q->f4))[q->fD + 1]; /* NEEDED: caching q->f4 gives 7 differing lines, 328 -> 324 B. */
     if (t != 0x7E) {
         if (t == 0x7F) {
             q->fD = 0;
@@ -2076,28 +2074,31 @@ void func_80103A6C(StgRec *a, StgSeq *q) {
         }
     }
     q->fB = PS1_P(u8, q->f4)[q->fD];
-    if ((s8)q->fB != q->fC) {
-        func_8002D320(a->f88, 0x130012, func_8002D404((s8)q->fB, 0x2A, 0x40, 6));
+    if ((s8)q->fB != q->fC) { /* NEEDED: removing s8 gives 11 differing lines, 328 -> 332 B. */
+        func_8002D320(a->f88, 0x130012, func_8002D404((s8)q->fB, 0x2A, 0x40, 6)); /* NEEDED: removing s8 gives 6 differing lines. */
     }
     q->fC = q->fB;
 }
 
 void func_80103BB4(StgRec *);
 
-/* Clears the counter D_80108C2C and calls func_8002D320(f88, 0x110010, func_8002D404(byte at *D_80108C28, 0x2A, 0x40, 6)). */
+/* Proposed Stg_restart_track_10_11. Clears D_80108C2C and applies the current D_80108C28 command to model
+ * entries 0x10/0x11 through func_8002D320. */
 void func_80103BB4(StgRec *r) {
     D_80108C2C = 0;
     func_8002D320(r->f88, 0x110010, func_8002D404(*PS1_P(u8, D_80108C28), 0x2A, 0x40, 6));
 }
 
 extern s16 D_80108C34;
-/* Clears the counter D_80108C34 and calls func_8002D320(f88, 0x130012, func_8002D404(byte at *D_80108C30, 0x2A, 0x40, 6)). */
+/* Proposed Stg_restart_track_12_13. Clears D_80108C34 and applies the current D_80108C30 command to model
+ * entries 0x12/0x13 through func_8002D320. */
 void func_80103C10(StgRec *r) {
     D_80108C34 = 0;
     func_8002D320(r->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80108C30), 0x2A, 0x40, 6));
 }
 
-/* Steps two animation tracks: a track word points at 4-byte entries whose halfword at +2 is the duration (0 = stopped, negative = jump back by that many entries and restart). */
+/* Proposed Stg_step_timed_tracks. Steps the D_80108C28 and D_80108C30 four-byte command streams, handling
+ * duration jumps and elapsed durations. */
 void func_80103C6C(StgRec *r) {
     s16 dur;
     s16 cnt;
@@ -2145,7 +2146,8 @@ void func_80103C6C(StgRec *);
 extern u32 D_80106A38[], D_80106AC8[];
 extern u32 D_80108C38, D_80108C3C;
 
-/* Same walk as func_80103318 over the 6-byte entry lists D_80108C38 (selects D_80106A38[f4] into D_80108C28, then func_80103BB4) and D_80108C3C (selects D_80106AC8[f4] into D_80108C30, then func_80103C10); the entry matches when the low byte of f0 is not 0xFF and f0 equals the halfword at +8 of D_800C4C48 and f2 equals the word at +0x1C. Ends with func_80103C6C(r). */
+/* Proposed Stg_select_scene_tracks. Selects D_80106A38 and D_80106AC8 scripts from scene-key/counter
+ * schedules and advances the timed tracks. */
 void func_80103D94(StgRec *r) {
     u8 *scene;
     SceneEnt *e;
@@ -2170,8 +2172,8 @@ extern u8 D_80106B0C[], D_80106B20[], D_80106B7C[];
 extern u32 D_80108C38, D_80108C3C; /* two addresses (PS1-layout words) */
 void func_80104320(StgRec *);
 
-/* Set-up of the actor slot whose stage byte D_800C1B62 is 6 or not: flag group, animation 0, the two words of the size and colour; the words
- * D_80108C38 and D_80108C3C get the addresses of the two tables, then the handler func_80104320 runs on it after the counter +8 steps. */
+/* Proposed Stg_init_scene_tracks_alt. Initializes the model and alternate schedules chosen by stage 6,
+ * advances f08 and calls func_80104320. */
 #ifdef NON_MATCHING
 void func_80103EDC(StgRec *r) {
     u32 var;
@@ -2196,7 +2198,8 @@ void func_80103EDC(StgRec *r) {
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103EDC);
 #endif
 
-/* When state == 0: func_800322A8(r, 0, 0), state += 1. */
+/* Proposed Stg_start_anim_0. State zero starts animation 0 through func_800322A8 and advances state; later
+ * calls do nothing. */
 void func_80103F90(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0, 0);
@@ -2204,7 +2207,8 @@ void func_80103F90(StgRec *r) {
     }
 }
 
-/* When state == 0: func_800322A8(r, 1, 0), state += 1. */
+/* Proposed Stg_start_anim_1. State zero starts animation 1 through func_800322A8 and advances state; later
+ * calls do nothing. */
 void func_80103FDC(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
@@ -2212,7 +2216,8 @@ void func_80103FDC(StgRec *r) {
     }
 }
 
-/* When state == 0: func_800322A8(r, 2, 0), state += 1. */
+/* Proposed Stg_start_anim_2. State zero starts animation 2 through func_800322A8 and advances state; later
+ * calls do nothing. */
 void func_80104028(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 2, 0);
@@ -2220,7 +2225,8 @@ void func_80104028(StgRec *r) {
     }
 }
 
-/* When state == 0: func_800322A8(r, 3, 0), state += 1. */
+/* Proposed Stg_start_anim_3. State zero starts animation 3 through func_800322A8 and advances state; later
+ * calls do nothing. */
 void func_80104074(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 3, 0);

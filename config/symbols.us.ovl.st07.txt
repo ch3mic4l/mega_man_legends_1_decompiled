@@ -36,5 +36,6 @@ Stg_start_anim_3 = 0x80102854; // type:func
 Stg_step_optional_actor_animation = 0x80102A24; // type:func
 Stg_step_scheduled_actor = 0x8010377C; // type:func
 Stg_reset_byte_scripts = 0x80103A24; // type:func
+Stg_step_byte_scripts = 0x80103A6C; // type:func
 Title_enable_scene_7_actors = 0x80100D9C; // type:func
 Title_enable_scene_7_uniform_actors = 0x801016DC; // type:func
