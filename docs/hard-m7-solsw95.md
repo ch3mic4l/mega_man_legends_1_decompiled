@@ -1,6 +1,6 @@
 # m7-solsw95 r1: FUNCTIONAL-to-MATCHING retries
 
-Current outcome: **0 promoted, 8 fresh conversion misses, 12 untried**.
+Outcome: **0 promoted, 9 fresh conversion misses, 11 untried**.
 All pool source remains at `897f4a11d801ea639da51f2c7fd929d30d2514c4`.
 
 The orchestrator clarified at 21:10 PST on 2026-11-04 that the cutoff is
@@ -59,7 +59,7 @@ below; conversion minutes in this initial table describe the first audit only.
 
 ## Fresh conversion attempts after the cutoff clarification
 
-### func_80017B24: unchanged FUNCTIONAL (about 6 active minutes)
+### func_80017B24: unchanged FUNCTIONAL (about 6 minutes)
 
 Earlier attempts: `hard-m7-swfix24.md`, `hard-m7-mainretry1.md`,
 `hard-m7-mainrule1.md` (r2), and `hard-m7-solsw15.md`.
@@ -95,7 +95,7 @@ or call before its use; the consumed-index form follows the 11-02 fully
 consumed local rule. Neither removes the buffer/mask a2/a3 swap. No source,
 frame local, macro change or fixture change is retained. No new ruling question.
 
-### func_8001A968: unchanged FUNCTIONAL (about 6 active minutes)
+### func_8001A968: unchanged FUNCTIONAL (about 6 minutes)
 
 Earlier: `hard-m7-swfix20.md`, `hard-m7-mainsecond4.md`,
 `hard-m7-mainretry3.md`, and `hard-m7-solsw40.md`.
@@ -124,7 +124,7 @@ all forms remain 288/292 B. Prefix arithmetic, command-byte load scheduling
 and a missing initial instruction remain. No source or fixture is retained,
 no permuter was run, and no new ruling question is raised.
 
-### func_80019DE0: unchanged FUNCTIONAL (about 4 active minutes)
+### func_80019DE0: unchanged FUNCTIONAL (about 4 minutes)
 
 Earlier: `hard-m7-mainthird1.md`, `hard-m7-retry3a.md`,
 `hard-m7-solsw8.md` and the complete census in `hard-m7-solsw56.md`.
@@ -152,7 +152,7 @@ none closes the constant-load/store scheduling gap. Fresh best equals control:
 25 lines / score 885, 436/436 B (includes relocation-rendering differences).
 No source, type or fixture change is retained and no new ruling is requested.
 
-### func_8001DA8C: unchanged FUNCTIONAL (about 6 active minutes)
+### func_8001DA8C: unchanged FUNCTIONAL (about 6 minutes)
 
 Earlier: `hard-m7-swfix21.md`, `hard-m7-mainretry3.md`,
 `hard-m7-solsw26.md`, `hard-m7-solsw58.md` and the mainrule1 census.
@@ -305,3 +305,65 @@ Direct typed fields and immediate head loads tie the 15-line / score-90,
 692/692 B control. The named root, shared packet and dispatch alternatives
 worsen it. The display-buffer/row-offset register swap remains; no source,
 layout, field-type or fixture change is retained. No new ruling question.
+
+### func_8001A6DC: unchanged FUNCTIONAL (about 3 minutes)
+
+Earlier: `hard-m7-swfix21.md`, `hard-m7-mainleast1.md`,
+`hard-m7-solsw23.md`, and `hard-m7-solsw40.md`.
+The old expression, postincrement and empty-do attempts were not replayed as
+fresh forms. A consumed-index version is measured only as a combination control.
+
+Fresh combinations reuse n after its pitch-index value has been consumed,
+then spell division by 128 as the real negative-product correction (+127)
+and arithmetic shift, or use complete signed-return arms. A separate form
+reuses frac for its consumed product. These combine the 11-02 fully-consumed
+local rule with previously measured signed-rounding arithmetic. They preserve
+both pitch calls, their order, and rounding toward zero. No opaque boundary,
+extra memory read, parked constant or artificial block is introduced.
+
+| Selected-function form | Lines | Score | C / expected B |
+|---|---:|---:|---:|
+| Unchanged control | 9 | 539 | 96 / 104 |
+| Previously logged consumed-index form (control) | 8 | 303 | 104 / 104 |
+| Consumed n plus explicit signed correction and shift | 13 | 338 | 104 / 104 |
+| Consumed fraction product plus signed correction | 14 | 584 | 96 / 104 |
+| Consumed n plus complete signed-return arms | 12 | 523 | 104 / 104 |
+
+Fresh explicit correction gives 13 lines / score 338, 104/104 B; complete
+arms give 12 / 523, 104 B, and fraction reuse is 14 / 584, 96 B. None improves
+the 8-line / score-303, 104/104 B combination control or matches the original
+argument/result lifetimes and multiply operand order. No source or fixture is
+retained; the empty-do scheduling device stays refused. No new ruling question.
+
+## History-screened exclusions (11 without a fresh source form)
+
+These entries were scored in the initial census. They are excluded for the
+specific established blockers below, rather than the earlier cutoff mistake.
+No forbidden form or logged exhaustive search was rerun.
+
+| Function | Established blocker and evidence |
+|---|---|
+| func_800177CC | Extra inclusive-loop pointer copy. Direct, goto, recursive, postincrement and one-past forms exhausted; `hard-m7-swfix16.md`, `hard-m7-farmperm3.md`, `hard-m7-mainretry3.md`. The low search hits change the program or read an unset pointer. |
+| func_800177E0 | Same inclusive-loop copy plus constant register; four device-free forms and two invalid search hits already closed in `hard.md` and `hard-m7-mainretry3.md`. No new ruling applies. |
+| func_8001782C | Register-allocation dead end in mainrule1; complement, cursor and index forms exhausted in `hard-m7-mainfn1.md` / `hard-m7-swfix21.md`. The redundant-algebra search output remains refused. |
+| Cd_enqueue_4_id | Raw word-node MATCH is a refused view. Typed node, current-request and range forms miss; `hard-m7-mainsecond4.md`, `hard-m7-retry3a.md`, `hard-m7-solsw15.md`. No cast-word view is reopened. |
+| func_8001AA8C | The only known match holds a one-use sound-state address across SsSeqPlay. This remains D7; the 11-03 exception covers loads, not address arithmetic. `hard-m7-maintenth1.md`, `hard-m7-mainretry3.md`, `hard-m7-solsw40.md`. |
+| func_800176A4 | Whole-block load-before-store order is required for partial overlaps; explicit, aggregate and postincrement forms exhausted. `hard-m7-mainretry2.md`, `hard-m7-farmperm4.md`, `hard-m7-solsw55.md`. No new ruling covers the copy-loop moves. |
+| Cd_supervise | Result-array address CSE and call scheduling; scalar-for-array alias and compiler workaround remain closed. `hard-m7-d1lane1.md`, `hard-m7-mainrule1.md`, `hard-m7-solsw15.md`. |
+| func_800176DC | Eight-word whole-block load/store scheduling dead end, with overlap snapshots preserved; mainrule1 exclusion and `hard-m7-mainretry3.md`, `hard-m7-solsw55.md`. |
+| func_80017734 | Original inlined copy and t-register/ra-only calling shape were audited as hand assembly in `hard-m7-mainretry2.md` and mainrule1. No ABI or callee rewrite is authorized. |
+| func_80018BB8 | Large ring-draw register dead end: 32 typed sin/cos, angle/quad cursor and state-chain alternatives already failed; `hard-m7-mainbig5.md:46`, mainrule1, `hard-m7-solsw56.md`. |
+| func_8001BB4C | D1 record-pointer/register obstacle; four typed chunk-header/state forms already failed. `hard-m7-mainbig5.md:58`, `hard-m7-mainrule1.md:194`, `hard-m7-solsw56.md`. No compiler-setting approval exists for this pool. |
+
+## Completion
+
+Conversion work ended at approximately 21:36 PST on 2026-11-04, before the
+clarified 02:00 cutoff on 2026-11-05. Nine functions received fresh bounded
+alternatives, with 48 successful selected-function measurements including
+controls; none reached a zero diff. Each retry ended below its 45-minute cap
+when the tested ruling path and bounded follow-ups missed. The other eleven
+have the exclusions above. No permuter, farm suite or local pc-test was run.
+
+Production source, headers, compiler configuration, symbols and fixtures are
+identical to the base. No new name or naming pass is due. Final check results,
+per-function audit commits and the exact Tested SHA are in the task report.
