@@ -106,7 +106,7 @@ The log header is `libsnd 2`. The parser also accepts `libsnd 1`, which has no f
 carries `frame=N`, the probe's GPU::Vsync count. A passive Write breakpoint over the SPU registers (0x1F801C00, 0x200
 bytes) decodes the store (sb/sh/sw) at the faulting pc and keeps a shadow of the 24 voices and of the KON/KOFF words.
 It writes:
-- `key FRAME on|off MASK pc=PC`, once per key-on/off store from game-side code;
+- `key FRAME on|off MASK in=SEQ|- pc=PC`, once per key-on/off store from game-side code (`in=` names the open library call, by its `seq`, or `-`);
 - `voice FRAME V vl=.. vr=.. pitch=.. addr=.. adsr1=.. adsr2=.. repeat=..` for each voice keyed on. A register that was
   never written prints `?`.
 - one `spu REG COUNT` summary per written register at the end.
