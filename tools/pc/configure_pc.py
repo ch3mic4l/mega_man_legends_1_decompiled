@@ -422,7 +422,15 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C"]), ("st02", ["func_801002C8", 
                         # the 372 B family (src/pc/functest/st0d_func_801042D0.c): the table loader and the row-table maker it calls, in its own overlay (st0d and st0b)
                         ("st0d", ["func_80104800", "Stg_rowtab_create"]),
                         # st0b_func_801058E4.c: waypoint steps; st0b_func_801048FC.c: component steps.
-                        ("st0b", ["func_801123C0", "Stg_rowtab_create", "func_80106C90", "func_80106F6C", "func_80106550", "func_80106E4C", "func_80117938", "func_80117A74"]),
+                        ("st0b", ["func_801123C0", "Stg_rowtab_create", "func_80106C90", "func_80106F6C", "func_80106550", "func_80106E4C", "func_80117938", "func_80117A74",
+                                    "func_80103BC8",
+                                    "func_80102D90",
+                                    "func_80104404",
+                                    "func_801033C8",
+                                    "func_80102DD8",
+                                    "func_80103410",
+                                    "func_80103C10",
+                                    "func_8010444C"]),
                         ("st14", ["func_8011130C", "func_8010E5DC", "func_8010F888", "func_8010DDD0"]),
                         # st1d func_80113788's test (src/pc/functest/st1d_func_80113788.c): the init routine its state 0 calls and the answer routine its state 1 calls, in its own overlay
                         ("st1d", ["func_8011309C", "func_80113B18", "func_8010D424"]),

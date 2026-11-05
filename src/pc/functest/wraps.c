@@ -2291,9 +2291,6 @@ FTG_D(FTG_ST17_A3A8, st17__func_8010A3A8, (void *a, void *b), (a, b), a, b, 0)
 
 FtGenHook *ft_hook_st06_func_8010C408;
 
-void __real_func_8002F9EC(u8 *, u8 *);
-
-void __wrap_func_8002F9EC(u8 *a, u8 *b) { if (ft_hook_st06_func_8010C408) ft_hook_st06_func_8010C408(FTG_F9EC, FTG_ARG(a), FTG_ARG(b), 0); else __real_func_8002F9EC(a, b); }
 
 FtGenHook *ft_hook_st00_func_80112E80;
 
@@ -2322,3 +2319,28 @@ _Static_assert(FT_SAME_TYPE(__wrap_SquareRoot0, SquareRoot0), "SquareRoot0 wrapp
 _Static_assert(FT_SAME_TYPE(__wrap_ratan2, ratan2), "ratan2 wrapper type");
 
 _Static_assert(FT_SAME_TYPE(__wrap_RotMatrixX, RotMatrixX), "RotMatrixX wrapper type");
+
+FTG_D(FTG_ST0B_3BC8, st0b__func_80103BC8, (void *a, u8 *b, s32 c), (a,b,c), a,b,c)
+
+FTG_D(FTG_ST0B_2D90, st0b__func_80102D90, (void *a, u8 *b, s32 c), (a,b,c), a,b,c)
+
+FTG_D(FTG_ST0B_4404, st0b__func_80104404, (void *a, u8 *b, s32 c), (a,b,c), a,b,c)
+
+FTG_D(FTG_ST0B_33C8, st0b__func_801033C8, (void *a, u8 *b, s32 c), (a,b,c), a,b,c)
+
+FTG_D(FTG_ST0B_2DD8, st0b__func_80102DD8, (void *a, void *b), (a,b), a,b,0)
+
+FTG_D(FTG_ST0B_3410, st0b__func_80103410, (void *a, void *b), (a,b), a,b,0)
+
+FTG_D(FTG_ST0B_3C10, st0b__func_80103C10, (void *a, void *b), (a,b), a,b,0)
+
+FTG_D(FTG_ST0B_444C, st0b__func_8010444C, (void *a, void *b), (a,b), a,b,0)
+
+int ft_solsw100_entry_wrap;
+void __real_func_8002F9EC(u8 *, u8 *);
+/* shared by st06 func_8010C408's test (own hook) and st0b func_80104364's (flag + generic hook) */
+void __wrap_func_8002F9EC(u8 *a, u8 *b) {
+    if (ft_hook_st06_func_8010C408) ft_hook_st06_func_8010C408(FTG_F9EC, FTG_ARG(a), FTG_ARG(b), 0);
+    else if (ft_solsw100_entry_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW100_F9EC, FTG_ARG(a), FTG_ARG(b), 0);
+    else __real_func_8002F9EC(a, b);
+}

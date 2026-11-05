@@ -546,4 +546,24 @@ enum { FT_STAGEFIX_SPEED = 6101, FT_STAGEFIX_EBC, FT_STAGEFIX_ECC,
 extern FtGenHook *ft_hook_st06_func_8010C408;
 extern FtGenHook *ft_hook_st00_func_80112E80;
 extern FtGenHook *ft_hook_st00_func_801164A8;
+
+enum { FTG_ST0B_3BC8 = 45304 };
+
+enum { FTG_ST0B_2D90 = 41664 };
+
+enum { FTG_ST0B_4404 = 47412 };
+
+enum { FTG_ST0B_33C8 = 43256 };
+
+enum { FTG_ST0B_2DD8 = 41736 };
+
+enum { FTG_ST0B_3410 = 43328 };
+
+enum { FTG_ST0B_3C10 = 45376 };
+
+enum { FTG_ST0B_444C = 47484 };
+
+enum { FTG_SOLSW100_F9EC = 67500 };
+extern int ft_solsw100_entry_wrap;
+
 #endif
