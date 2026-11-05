@@ -17,15 +17,21 @@ The main reason is compatibility: sound results control game state, not just wha
 The silent stubs can admit sounds the original rejects and can leave a jingle playing forever. A software
 SPU alone cannot fix this: the PC executable contains no original libsnd sequencer to drive it.
 
+For the decision, jump to the [options](#implementation-options) and [first milestone](#first-milestone-and-acceptance).
+The call and data inventories below provide the evidence behind them.
+
 ## Evidence and boundaries
 
 Repository evidence is at base `897f4a11d801ea639da51f2c7fd929d30d2514c4`, inspected 2026-11-04.
 Below, **game** means our game C and its generated game assembly; **recorded** means the existing Redux
-measurements documented in `docs/pc-port.md:1210–1270`; **proposed** means work still to do. No new Redux
-run or listening test was performed for this study. The disc census below was run read-only in this
+measurements documented in `docs/pc-port.md:1210–1270`; **proposed** means work still to do. No new game
+playback probe or listening test has run yet. A native emulator API capability query is recorded below.
+The disc census was run read-only in this
 worktree and records only filenames, addresses, sizes and counts.
-The local worktree has no `bin/pcsx-redux/pcsx-redux` executable, so new black-box timing/audio results
-would require a separate emulator setup. Existing recorded results below were not silently refreshed.
+The local worktree initially had no `bin/pcsx-redux/pcsx-redux` executable. A pinned `JOBS=4 make redux`
+setup attempt passed the host-package check but stopped when its cgroup memory-limit check could not
+verify the required limits. No limit override was used and no new probe ran. Existing recorded results
+below were not silently refreshed; implementation planning must allow time to make that setup usable.
 
 D8 fixes the public API boundary and black-box comparison method (`docs/PLAN.md:396`); D9 already excludes
 an interpreter (`docs/PLAN.md:485`, `docs/PLAN.md:549`). Use public format/hardware descriptions and observed
@@ -122,7 +128,7 @@ again. Declared size is header +4; sector padding is excluded.
 
 Hashing each logical payload locally gives **94 distinct VAB contents and 33 distinct SEP contents**;
 different header paths can alias the same contents. No one header path has multiple contents in this
-census. These counts describe asset identities, not permission to distribute the hashes' input files.
+census. These identities use declared logical sizes, excluding sector padding.
 All 182 bank occurrences report VAB version 7. Their 5,282 active tone records use only modes 0 (4,389)
 and 4 (893); all sample numbers are in 1..the bank's declared sample count. The public format calls mode
 4 reverberation, so deferring reverb is an explicit fidelity limitation, not an unused-feature shortcut.
@@ -196,6 +202,10 @@ assuming that every collection of banks can coexist, or that every reverb worksp
 Inspecting their compressed blocks finds all five documented ADPCM filter IDs and loop-start/repeat/end
 flags. This is a static census, not a trace of which blocks execute. It still rules out a decoder that
 only understands a single filter or assumes every sample is a one-shot PCM buffer.
+Linear score walks peak at 16 simultaneously active channel/key pairs in 14 of the 125 sequence
+occurrences. This counts note messages, not sounding SPU voices: tone selection, layering, release tails
+and allocation policy change the latter. It provides a concrete stress case for the reservation request
+of 15; a mixer must not assume every active note always receives an available voice.
 
 Sequence bytes stay in main RAM at `SEQ_AREA` (0x8013B000) plus chunk offsets. Distinguish the data lookup
 at `D_80098AD0` from the four eight-byte player slots at `D_80098AF8`: `func_8001A238` scans **five**
@@ -215,6 +225,14 @@ current zero assumption. The original head rewrite changes 534–584 bytes in pr
 game reads are seven loads per sound start, all in unchanged tone records (`docs/pc-port.md:1246`).
 This supports retaining original VH bytes for the measured paths; it does not prove other stages never
 read rewritten fields. Account for existing RAM comparison exclusions before changing that behavior.
+Keep the game's `Sound_calc_volume` and `func_8001A6DC` results: direct SE attributes already contain the
+computed stereo attenuation and pitch (S:1599–1668, :1696–1703, :1737–1744). Recomputing positional audio
+or tuning inside libspu HLE would apply game logic twice. Conversely, sequenced notes still need their
+own MIDI/channel-to-voice mapping above the common renderer.
+The runtime's present `SpuVoiceAttrHead` is only eight bytes (`include/psyq/libspu.h:11–22`), while the
+game's private attribute record is 0x40. Before a real HLE reads more fields, agree one shared declaration
+from the observed layout and check its size/offsets; the two-word stub interface is not a complete voice
+contract. Preserve mask-based reads of initialized fields.
 
 ## Contracts, clocks and failure modes
 
@@ -233,6 +251,11 @@ design: copy bytes before returning, preserve the partial-bank count, and do not
 pointer for an audio thread. Emulated DMA bus cycles are unnecessary unless a trace exposes their effect;
 the waiting/callback order still needs comparison. There is **no game-installed sound transfer callback**
 in the census. CD callbacks and the ring consumer must remain able to progress.
+The existing sound trace logs phase counts, not per-call cycle timestamps (`redux/libsnd_probe.lua:180`,
+:235–243), so it cannot establish transfer latency or tick phase. Reuse the `PCSX.getCPUCycles()` timing
+approach of our CD/card probes (`redux/libcd_probe.lua:7`, `redux/libcard_probe.lua:237–245`) in a future
+sound probe. If transfer waits change a visible boundary, schedule completion in virtual time; an
+instantaneous copy has not been proven equivalent merely because its return count matches.
 
 Other result-bearing contracts matter beyond boot:
 
@@ -265,6 +288,10 @@ tick behaves across `StopCallback`, critical sections and coroutine waits; add a
 without replacing `VSyncCallback(func_800123FC)` (`src/main/game.c:239`). Decide explicitly whether a
 suppressed interrupt coalesces sequence ticks while sample rendering continues; the clock's current
 game-callback rule is not proof of libsnd's rule.
+In particular, the existing vblank observer is skipped when callback handling is disabled
+(`src/pc/runtime/clock.c:83–90`); it is not by itself an always-running audio clock. Rendering must advance
+with model time even when game callbacks are suppressed, with the sequencer's interrupt behavior modeled
+separately once observed.
 
 The software SPU needs 24 voices, 512 KiB RAM, 44,100 Hz output, SPU ADPCM (16-byte blocks / 28 samples),
 pitch and looping, ADSR, interpolation and reverb. XA has a different block packing and bypasses voice
@@ -302,6 +329,9 @@ RAM retains the game's data and public slot values. Use explicit endian reads an
 disc-derived addresses, with no host pointer written to `ps1ram`. The software SPU is an implementation
 detail behind D8's API, not a new game-visible hardware-register interface. Its sample RAM must preserve
 the requested bank bases, reuse and reverb workspace rather than allocating unlimited host samples.
+Option A's predecoded buffers would still need those semantics: the VH length table describes sample
+allocation, whereas SPU playback follows addresses, ADPCM flags and envelopes. Do not invent an automatic
+voice cutoff at a file boundary or keep playing an old private sample copy after its SPU RAM was replaced.
 
 Support note on/off, program change, channel volume/pan, pitch bend, tempo, running status, end-of-track,
 repeat/loop behavior and the controllers actually present in the assets. Unknown events should be
@@ -352,13 +382,26 @@ Proposed order and exit evidence:
    envelope and stereo levels, then aligned PCM/error metrics. Exact PCM is appropriate for isolated
    deterministic decoder tests; for mixed output publish measured differences and any tolerances
    agreed with the user. Listening supplements these checks. No game audio or trace bytes in git.
+   Current [official Redux API documentation](https://pcsx-redux.consoledev.net/Lua/redux-basics/#spu-logger)
+   describes SPU register logging and SPD export, including a selectable fixed-point tick rate and
+   optional sound-RAM capture. This could supply voice-state evidence; it is not documented here as
+   mixed PCM capture. A read-only Lua capability query on our built `6a5223a1` plus the repository patches
+   (`tools/redux.lock:5`, local `build/pc/d9-capability/capability.log`) found `getCPUCycles` available,
+   `PCSX.SPU` a table, and **`PCSX.SPU.Logger` absent**. It ran no game or BIOS code. Use the existing
+   breakpoint approach on this pin; adopting a newer logger would require a separate tooling change,
+   then checking timestamp precision and later sample-memory transfers. Keep any SPD local.
+   Upstream commit metadata records [a WAV capture addition on 2026-10-22](https://github.com/grumpycoders/pcsx-redux/commit/02119dcfb97ed7d5167f9aad0b9630d83584ff21),
+   outside the pinned commit's ancestry. This is a concrete newer-tool capture route to evaluate, not
+   a claim that it was exercised here. A tool update also changes the rendering reference; repeat
+   baselines and distinguish API parity from audio-renderer fidelity before accepting it.
 5. **Regress and expand.** Keep synthetic, asset-free unit cases; extend existing sound replay tests
    (`docs/pc-port.md:1272`) and run the project's farm suites/sanitizers in an implementation lane.
    Recheck RAM hashes at the same rungs, plus original XA playback with serial volume, mono and
    reverb controls. Then cover first-stage music, natural end/repeats, transitions, and the two census
    edge cases before claiming wider coverage. Byte identity still requires `make check`.
 
-This study performs none of that implementation or new runtime validation. The existing replay numbers
+This study implements no sound HLE and claims no audio equivalence. The tooling capability query is
+not a sound-implementation validation. The existing replay numbers
 (26,912 game calls, 3,048 compared returns, 177 acknowledged mismatches) are historical probe results,
 not evidence that a real sound implementation passes (`docs/pc-port.md:1268–1270`).
 
@@ -368,8 +411,9 @@ not evidence that a real sound implementation passes (`docs/pc-port.md:1268–12
   envelope/reverb differences? Is the 12–20-day budget acceptable before expanding coverage?
 - What is the fidelity bar: matching timing/voice decisions and convincing playback first, or a
   measured PCM tolerance including interpolation/reverb before calling D9 complete?
-- Can the local Redux setup capture deterministic mixed audio, or should the first acceptance use
-  timed voice/return traces plus a listening check while capture is established?
+- Approve a separate tooling evaluation for newer WAV/SPD capture, or use timed voice/return traces
+  and a listening check first? The current pin's Lua logger is absent; mixed-output capture remains
+  untested in this worktree.
 - Should the first implementation retain the runtime's exact-60-Hz convention? A console-rate clock
   change affects CD/video too and deserves a separate decision. Exact libsnd tick phase, suppressed
   tick handling, natural EOS/repeat semantics, the meaning of status value 3, the oversized VH lifetime and
