@@ -122,6 +122,8 @@ typedef void FtModelBlock(void *head);
 extern FtModelBlock *ft_hook_func_80029608;
 /* the model block drawer func_8002E3D0, called by func_8002DEEC in its own unit (func_8002DEEC.c; a FUNCTEST_DOUBLES entry); NULL outside that test */
 extern FtModelBlock *ft_hook_func_8002E3D0;
+/* the jointed model drawer func_8002DEEC, called by func_8002DE5C in its own unit (func_8002DEEC.c; a FUNCTEST_DOUBLES entry); NULL outside that test */
+extern FtModelBlock *ft_hook_func_8002DEEC;
 
 /* func_8003AC24 (the HED lookup) is defined in the object of its caller func_8003AC9C: pc_functest links a -fno-inline, weakened copy of that object (FUNCTEST_DOUBLES) and wraps.c defines
  * the strong func_8003AC24, which calls the hook when set and else ft_real_func_8003AC24, the copy's own body under a second name. Not in pc_game. */

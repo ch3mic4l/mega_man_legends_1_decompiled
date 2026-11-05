@@ -250,6 +250,7 @@ void functest_func_8005A634(void);
 void functest_func_80046A0C(void);
 void functest_Model_draw_jointed(void);
 void functest_func_8002DEEC(void);
+void functest_func_8002DE5C(void); /* func_8002DEEC.c */
 void functest_func_8002E3D0(void);
 void functest_func_8002B2C8(void);
 void functest_func_8002B644(void);

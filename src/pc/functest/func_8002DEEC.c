@@ -35,6 +35,7 @@
 #include "wraps.h"
 
 void func_8002DEEC(u8 *obj);
+void func_8002DE5C(void);
 
 #define OFF_REC 0x00130000u /* the record in ps1ram (0x560 bytes) */
 #define OFF_TAB 0x00140000u /* the table of the three model block addresses (+0x70, +0x74, +0x78) */
@@ -724,4 +725,112 @@ void functest_func_8002DEEC(void) {
     printf("\n");
     fm_load(&saved);
     pc_gte_set_regs(keep_g);
+}
+
+/* Equivalence test of the FUNCTIONAL `func_8002DE5C` (the same unit, 144 bytes; the asm is func_8002DE5C.s of the matching build's split): two backward sweeps over 0x560-byte
+ * records, n = 4 from rec = 0x800C4B00 - 0x560, then n = 16 from rec = 0x800A4708 - 0x560; each step tests the byte rec[0] & 2 (lbu, andi, beqz), then n-- (the delay slot),
+ * calls func_8002DEEC(rec) when set, and loops on n != 0 with rec -= 0x560 in the delay slot. The callee is reached through its FUNCTEST_DOUBLES double: the hook logs each record
+ * address and writes nothing. Expectations: (1) the call log equals the model's (the records with bit 1 set, sweep A then sweep B, highest first) on literal rows (no flags,
+ * every flag, only bit 1, every bit but bit 1, alternating) and 400 seeded random flag patterns, the bytes at the stride 0x5A4 and one record past each sweep's ends
+ * randomised too; (2) the whole RAM and scratchpad unchanged; (3) the model-only controls (bit 0 tested, 3 or 5 records in sweep A, 15 records in sweep B, lowest first,
+ * stride 0x5A4, the sweeps in the other order, the first record at the end address) must each differ from the asm model on at least three cases. */
+enum { G_NONE, G_BIT0, G_A3, G_A5, G_B15, G_UPWARD, G_STRIDE5A4, G_SWAPPED, G_FROM_END, G_NFLAW };
+#define DE5C_A_END 0x000C4B00u /* JOINTREC_A_END in ps1ram */
+#define DE5C_B_END 0x000A4708u /* JOINTREC_B_END in ps1ram */
+static u32 de5c_got[32], de5c_want[32];
+static unsigned de5c_ngot, de5c_nwant;
+
+static void de5c_hook(void *obj) {
+    if (de5c_ngot < 32)
+        de5c_got[de5c_ngot] = (u32)((u8 *)obj - ps1ram);
+    de5c_ngot++;
+}
+
+static unsigned de5c_model(u32 *log, int flaw) {
+    static const u32 ends[2] = {DE5C_A_END, DE5C_B_END};
+    unsigned n = 0, w, k;
+
+    for (w = 0; w < 2; w++) {
+        u32 end = ends[flaw == G_SWAPPED ? 1 - w : w];
+        unsigned cnt = end == DE5C_A_END ? (flaw == G_A3 ? 3 : flaw == G_A5 ? 5 : 4) : (flaw == G_B15 ? 15 : 16);
+        u32 stride = flaw == G_STRIDE5A4 ? 0x5A4u : REC_LEN;
+
+        for (k = 0; k < cnt; k++) {
+            u32 idx = flaw == G_UPWARD ? cnt - k : k + 1;
+            u32 off = end - stride * (flaw == G_FROM_END ? idx - 1 : idx);
+
+            if (ps1ram[off] & (flaw == G_BIT0 ? 1 : 2))
+                log[n++] = off;
+        }
+    }
+    return n;
+}
+
+static void de5c_set(u32 off, u8 v) { ps1ram[off] = v; }
+
+void functest_func_8002DE5C(void) {
+    static const u8 lit[5][2] = {{0x00, 0x00}, {0xFF, 0xFF}, {0x02, 0x02}, {0xFD, 0xFD}, {0x02, 0xFD}};
+    unsigned i, k, f, rej[G_NFLAW] = {0}, ncalls = 0, nrows = 0;
+    u32 s = 0x2DE5Cu, alt[32];
+
+    fm_save(&saved);
+    fm_pattern();
+    fm_save(&im_base);
+    ft_hook_func_8002DEEC = de5c_hook;
+    for (i = 0; i < 5 + 400; i++) {
+        fm_load(&im_base);
+        for (k = 0; k <= 17; k++) { /* one record past each end and the stride 0x5A4 too */
+            u8 a, b;
+
+            if (i < 5) {
+                a = lit[i][k & 1];
+                b = lit[i][(k + 1) & 1];
+            } else {
+                s = s * 1664525u + 1013904223u;
+                a = (u8)(s >> 24);
+                b = (u8)(s >> 16);
+            }
+            de5c_set(DE5C_A_END - REC_LEN * k, a);
+            de5c_set(DE5C_B_END - REC_LEN * k, b);
+            de5c_set(DE5C_A_END - 0x5A4u * k, (u8)(a ^ (k ? 0x02 : 0)));
+            de5c_set(DE5C_B_END - 0x5A4u * k, (u8)(b ^ (k ? 0x02 : 0)));
+        }
+        fm_save(&im_entry);
+        de5c_nwant = de5c_model(de5c_want, G_NONE);
+        de5c_ngot = 0;
+        func_8002DE5C();
+        fm_save(&im_c);
+        if (de5c_ngot != de5c_nwant || memcmp(de5c_got, de5c_want, de5c_nwant * sizeof(u32)) != 0) {
+            fprintf(stderr, "func_8002DE5C: case %u: %u calls, model %u\n", i, de5c_ngot, de5c_nwant);
+            for (k = 0; k < de5c_ngot && k < 32; k++)
+                fprintf(stderr, "  call %u: 0x%06X (model 0x%06X)\n", k, de5c_got[k], k < de5c_nwant ? de5c_want[k] : 0);
+            FT_CHECK(0);
+        }
+        FT_CHECK(fm_cmp("func_8002DE5C", "the C", &im_entry, &im_c) == 0);
+        if (i == 0)
+            FT_CHECK(de5c_nwant == 0);
+        if (i == 1)
+            FT_CHECK(de5c_nwant == 20 && de5c_want[0] == DE5C_A_END - REC_LEN && de5c_want[19] == DE5C_B_END - 16 * REC_LEN);
+        if (i == 3)
+            FT_CHECK(de5c_nwant == 0);
+        ncalls += de5c_nwant;
+        nrows++;
+        for (f = G_NONE + 1; f < G_NFLAW; f++) {
+            unsigned n = de5c_model(alt, (int)f);
+
+            if (n != de5c_nwant || memcmp(alt, de5c_want, n * sizeof(u32)) != 0)
+                rej[f]++;
+        }
+    }
+    ft_hook_func_8002DEEC = NULL;
+    for (f = G_NONE + 1; f < G_NFLAW; f++) {
+        if (rej[f] < 3)
+            fprintf(stderr, "func_8002DE5C: the model-only control %u differs on %u cases only\n", f, rej[f]);
+        FT_CHECK(rej[f] >= 3);
+    }
+    printf("func_8002DE5C: %u cases, %u calls; controls rejected:", nrows, ncalls);
+    for (f = G_NONE + 1; f < G_NFLAW; f++)
+        printf(" %u", rej[f]);
+    printf("\n");
+    fm_load(&saved);
 }
