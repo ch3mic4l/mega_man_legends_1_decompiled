@@ -314,6 +314,9 @@ The tool reads local inputs through `mmlarc.walk_archive`, `bootflow.read_file_t
 `bootflow.parse_disc_xml`. It writes no files and prints only aggregate metadata and names, never
 payload bytes or digest values. Controller/filter/flag outputs are deduplicated field IDs; sample
 tables contribute only validation counts. DMA endpoints use the observed 64-byte rounding rule.
+Joined VAB details give head/padded-head/body sizes, the archive-relative VB byte offset, requested
+SPU byte base and tone-mode counts. SEP details give data slots and destination offsets; the
+destination tally uses `slot@offset:load_count`.
 `--check` compares the computed output with this expected block
 (exit 0 = equal, 1 = metadata differs, 2 = missing/invalid inputs):
 
@@ -334,6 +337,8 @@ max_end=0x7e000 max_dma_end=0x7e020 logical_banks_in_ram=182 dma_banks_in_ram=18
 ADPCM_filter_ids=0,1,2,3,4 flag_values=0,1,2,3,4,5,6,7
 ADPCM_loop_flags start_blocks=3857 repeat_blocks=562248 end_blocks=3857
 SEP sequences=125 per_container=1..4 open_equal=68 open_differ=7
+SEP data_slots=0:74,3:1
+SEP destinations=0@0x0:74,3@0xf000:1
 score resolution=48..48 note_messages=156380 zero_offs=78190 programs=714 bends=898 controls=2377
 score running_status=56911 EOT=125 peak_pairs=16 sequences_at_peak=14
 bends center=740 noncenter=158 distinct=22
@@ -348,19 +353,32 @@ restricted ST0F_02.BIN requested=1 physical=2
 restricted ST0F_02B.BIN requested=1 physical=2
 restricted ST0F_02C.BIN requested=1 physical=2
 restricted ST0F_02D.BIN requested=1 physical=2
-oversized ST19_03.BIN chunk=0x3c800 name=t_tw04a.vab head=0x1a20 slot=2
+oversized ST19_03.BIN chunk=0x3c800 name=t_tw04a.vab head=0x1a20 slot=2 spu_base=0x28000
 file_table_entries=248
 file 0x19 GAMEOVER.BIN LBA=1593 bytes=327680
   VAB chunk=0x4800 name=e_gover.vab bytes=126480
+    bank_slot=3 head=4128 padded_head=6144 body_bytes=122352 vb_offset=0x6800 spu_base=0x28000
+    programs=3 sample_count=6 active_tones=11 tone_modes=0:11 fine_tuned_tones=0
   VAB chunk=0x24800 name=m_gover.vab bytes=167072
+    bank_slot=4 head=4128 padded_head=6144 body_bytes=162944 vb_offset=0x26800 spu_base=0x45df0
+    programs=3 sample_count=5 active_tones=9 tone_modes=4:9 fine_tuned_tones=1
   SEP chunk=0x4e800 name=m_gover.sep bytes=314
+    data_slot=0 offset=0x0 open_count=1
 file 0x1d INIT_DAT.BIN LBA=1788 bytes=204800
   SEP chunk=0x30000 name=common2.sep bytes=3732
+    data_slot=3 offset=0xf000 open_count=1
 file 0x26 ST00.BIN LBA=2084 bytes=1024000
   VAB chunk=0x9e000 name=t_op01b.vab bytes=76928
+    bank_slot=2 head=4128 padded_head=6144 body_bytes=72800 vb_offset=0xa0000 spu_base=0x28000
+    programs=3 sample_count=21 active_tones=36 tone_modes=0:36 fine_tuned_tones=0
   VAB chunk=0xb2000 name=e_op01b.vab bytes=64960
+    bank_slot=3 head=5664 padded_head=6144 body_bytes=59296 vb_offset=0xb4000 spu_base=0x39c60
+    programs=6 sample_count=10 active_tones=34 tone_modes=0:34 fine_tuned_tones=12
   VAB chunk=0xc2800 name=m_op01b.vab bytes=202432
+    bank_slot=4 head=4640 padded_head=6144 body_bytes=197792 vb_offset=0xc4800 spu_base=0x48400
+    programs=4 sample_count=14 active_tones=19 tone_modes=0:3,4:16 fine_tuned_tones=8
   SEP chunk=0xf5000 name=m_op01b.sep bytes=14859
+    data_slot=0 offset=0x0 open_count=2
 ```
 <!-- sound-census:end -->
 

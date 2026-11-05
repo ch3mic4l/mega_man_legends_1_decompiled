@@ -40,6 +40,10 @@ def ids(values):
     return ",".join(str(value) for value in sorted(values)) or "none"
 
 
+def tally(counts):
+    return ",".join(f"{key}:{counts[key]}" for key in sorted(counts)) or "none"
+
+
 def score(data, start, end):
     """Walk one public-format event stream; retain aggregate metadata only."""
     pos, running, ticks, peak = start, None, 0, 0
@@ -112,6 +116,7 @@ def census(root=ROOT):
     program_counts, sample_counts = [], []
     flags, logical_ends, dma_ends = Counter(), [], []
     tone_samples_in_range = sample_layouts_valid = entry0_zero = 0
+    bank_details, data_slots, destinations = {}, Counter(), Counter()
     restricted, oversized, loaded = [], [], {}
     for archive in archives:
         chunks = walk_archive(archive.read_bytes())
@@ -155,16 +160,26 @@ def census(root=ROOT):
                 entry0_zero += sizes[0] == 0
                 filters.update(byte >> 4 for byte in vb[::16])
                 flags.update(vb[1::16])
+                local_modes, fine_tuned = Counter(), 0
                 for program in range(programs):
                     for tone in range(payload[32 + program * 16]):
                         base = 0x820 + program * 0x200 + tone * 32
                         modes[payload[base + 1]] += 1
+                        local_modes[payload[base + 1]] += 1
+                        fine_tuned += payload[base + 5] != 0
                         zero_modulation += not any(payload[base + 8:base + 12])
                         tone_samples_in_range += 1 <= u16(payload, base + 22) <= sample_count
+                bank_details[(archive.name, chunk.offset)] = [
+                    f"    bank_slot={h.param} head={head} padded_head={offset} body_bytes={body} "
+                    f"vb_offset={chunk.offset + 0x800 + offset:#x} spu_base={spu_base:#x}",
+                    f"    programs={programs} sample_count={sample_count} active_tones={sum(local_modes.values())} "
+                    f"tone_modes={tally(local_modes)} fine_tuned_tones={fine_tuned}"]
                 if head > 0x1820:
                     oversized.append(f"oversized {archive.name} chunk={chunk.offset:#x} "
-                                     f"name={name(h.path)} head={head:#x} slot={h.param}")
+                                     f"name={name(h.path)} head={head:#x} slot={h.param} spu_base={spu_base:#x}")
             elif h.type == 8:
+                data_slots[h.param] += 1
+                destinations[(h.param, h.unknown_fields[2])] += 1
                 data = payload[:h.size]
                 digest = hashlib.sha256(data).digest()
                 identities[8].add(digest)
@@ -209,6 +224,9 @@ def census(root=ROOT):
               f"end_blocks={sum(n for value, n in flags.items() if value & 1)}",
               f"SEP sequences={len(resolutions)} per_container={span(physical)} "
               f"open_equal={len(physical) - len(restricted)} open_differ={len(restricted)}",
+              f"SEP data_slots={tally(data_slots)}",
+              "SEP destinations=" + ",".join(f"{slot}@{offset:#x}:{destinations[(slot, offset)]}"
+                                             for slot, offset in sorted(destinations)),
               f"score resolution={span(resolutions)} note_messages={events[9]} zero_offs={events['zero_off']} "
               f"programs={events[12]} bends={events[14]} controls={events[11]}",
               f"score running_status={events['running']} EOT={events['eot']} "
@@ -234,6 +252,12 @@ def census(root=ROOT):
             if chunk.header.type in KINDS:
                 lines.append(f"  {KINDS[chunk.header.type]} chunk={chunk.offset:#x} "
                              f"name={name(chunk.header.path)} bytes={chunk.header.size}")
+                if chunk.header.type == 5:
+                    lines.extend(bank_details[(archive_name, chunk.offset)])
+                elif chunk.header.type == 8:
+                    h = chunk.header
+                    lines.append(f"    data_slot={h.param} offset={h.unknown_fields[2]:#x} "
+                                 f"open_count={h.unknown_fields[1]}")
     return lines
 
 
