@@ -1544,7 +1544,63 @@ void func_80109BF8(StgRec *rec, u32 arg1) {
     }
 }
 
+/* Checks whether the record has reached its route cell and prepares the next turn (the st05 func_8012114C copy).
+ * FUNCTIONAL; equivalence test: src/pc/functest/st05_func_8012114C.c. The st05 copy's C, ported unchanged: x and z sit in
+ * swapped registers, 12 differing lines (docs/hard-m7-arrarg1.md, docs/hard-m7-families9.md). */
+#ifdef NON_MATCHING
+s32 func_80109DF4(u8 *record_bytes) {
+    StgRec *obj = (StgRec *)record_bytes;
+    StgSubCCCell *sub = (StgSubCCCell *)(record_bytes + 0xCC); /* PS1-layout */
+    u8 direction;
+    u8 turn_bit;
+    s16 cell_z;
+    s16 cell_x;
+    s32 cell_offset_sum;
+    s32 at_corner;
+
+    if ((sub->flags & 0xE0) == 0x40) {
+        Stg_cell_select_next(obj);
+        sub->flags &= 0xBF;
+        return 0;
+    }
+    at_corner = 0;
+    direction = obj->f56 >> 10;
+    sub->dir = direction;
+    cell_x = (obj->pos.x >> 9) + 0x40;
+    cell_z = (obj->pos.z >> 9) + 0x40;
+    if (direction == 0) {
+        cell_z += 1;
+    } else if (direction == 1) {
+        cell_x += 1;
+    }
+    if (cell_x == PS1_P(u8, sub->tbl)[sub->idx * 8] && cell_z == PS1_P(u8, sub->tbl)[sub->idx * 8 + 1]) {
+        turn_bit = (PS1_P(u8, sub->tbl)[sub->idx * 8 + 2] & 0x10) >> 4;
+        cell_offset_sum = (obj->pos.x & 0x1FF) + (obj->pos.z & 0x1FF);
+        sub->f12 = cell_offset_sum;
+        if (sub->dir < 2) {
+            sub->f12 = 0x200 - cell_offset_sum;
+        }
+        sub->f16 = cell_x - 0x40;
+        sub->f18 = cell_z - 0x40;
+        if (sub->dir & 1) {
+            sub->f18 = (((turn_bit + ((sub->dir >> 1) & 1) + 1) & 1) * 2) - 1 + sub->f18;
+        } else {
+            sub->f16 += (((turn_bit + ((sub->dir >> 1) & 1)) & 1) * 2) - 1;
+        }
+        sub->f16 = (u32)(s32)sub->f16 << 9;
+        sub->f18 = (u32)(s32)sub->f18 << 9;
+        if (turn_bit) {
+            sub->turn = (sub->dir + 3) & 3;
+        } else {
+            sub->turn = (sub->dir + 1) & 3;
+        }
+        at_corner = 1;
+    }
+    return at_corner;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80109DF4);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80109FBC);
 

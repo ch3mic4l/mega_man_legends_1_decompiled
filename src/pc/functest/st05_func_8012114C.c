@@ -10,7 +10,9 @@
  *   - dir odd: r+0xE4 = z - 0x41 + (((bit + ((dir >> 1) & 1) + 1) & 1) * 2); else r+0xE2 = r+0xE2 - 1 + (((bit + ((dir >> 1) & 1)) & 1) * 2); then r+0xE2 and r+0xE4 are shifted left by 9;
  *   - r+0xD9 = (dir + 3) & 3 when bit, else (dir + 1) & 3; the result is 1.
  *
- * Paths counted: the call path, a miss on x, a miss on z, and the full path for each of the dirs 0..3 with each bit. */
+ * Paths counted: the call path, a miss on x, a miss on z, and the full path for each of the dirs 0..3 with each bit.
+ * The st06 copy func_8011C890 and the st08 copy func_80109DF4 (same asm, FUNCTIONAL since m7-lastasm3) run the same cases; their Stg_cell_select_next doubles
+ * record only while this test runs and call the production function otherwise. */
 #include "functest.h"
 
 #include "common.h"
@@ -24,7 +26,13 @@
 #include <string.h>
 
 s32 st05__func_8012114C(u8 *);
+s32 st06__func_8011C890(u8 *);
+s32 st08__func_80109DF4(u8 *);
 void st05__Stg_cell_select_next(StgRec *);
+void st06__Stg_cell_select_next(StgRec *);
+void st08__Stg_cell_select_next(StgRec *);
+void __real_st06__Stg_cell_select_next(StgRec *);
+void __real_st08__Stg_cell_select_next(StgRec *);
 
 #define REC 0x001F0000u
 #define REC_LEN 0x400u
@@ -35,6 +43,7 @@ void st05__Stg_cell_select_next(StgRec *);
 static u32 seed;
 static u8 g_rec_at_call[REC_LEN];
 static unsigned g_calls;
+static int g_active; /* the st06 and st08 doubles record only while this test runs */
 
 static u32 rnd(void) {
     seed = seed * 1664525u + 1013904223u;
@@ -65,6 +74,20 @@ void st05__Stg_cell_select_next(StgRec *r) {
     (void)r;
     g_calls++;
     memcpy(g_rec_at_call, ps1ram + REC, REC_LEN);
+}
+void st06__Stg_cell_select_next(StgRec *r) {
+    if (!g_active) {
+        __real_st06__Stg_cell_select_next(r);
+        return;
+    }
+    st05__Stg_cell_select_next(r);
+}
+void st08__Stg_cell_select_next(StgRec *r) {
+    if (!g_active) {
+        __real_st08__Stg_cell_select_next(r);
+        return;
+    }
+    st05__Stg_cell_select_next(r);
 }
 
 /* x and z of the asm (before the compare), and the direction byte it stores */
@@ -128,7 +151,7 @@ static s32 model(u8 *m, unsigned *called) {
     return 1;
 }
 
-void functest_st05_func_8012114C(void) {
+static void run(s32 (*fn)(u8 *)) {
     static u8 ram_save[PS1_RAM_SIZE];
     static u8 guard_save[REC_LEN + 2 * GUARD];
     u32 hits[16]; /* 0: call, 1: miss on x, 2: miss on z, 3 + dir * 2 + bit: full path */
@@ -178,7 +201,7 @@ void functest_st05_func_8012114C(void) {
         memcpy(want, ps1ram + REC, REC_LEN);
         want_ret = model(want, &want_called);
         g_calls = 0;
-        got_ret = st05__func_8012114C(ps1ram + REC);
+        got_ret = fn(ps1ram + REC);
         memcpy(got, ps1ram + REC, REC_LEN);
         FT_CHECK(got_ret == want_ret);
         FT_CHECK(g_calls == want_called);
@@ -201,4 +224,16 @@ void functest_st05_func_8012114C(void) {
         FT_CHECK(hits[i] > 200);
     }
     memcpy(ps1ram, ram_save, PS1_RAM_SIZE);
+}
+
+void functest_st05_func_8012114C(void) { run(st05__func_8012114C); }
+void functest_st06_func_8011C890(void) {
+    g_active = 1;
+    run(st06__func_8011C890);
+    g_active = 0;
+}
+void functest_st08_func_80109DF4(void) {
+    g_active = 1;
+    run(st08__func_80109DF4);
+    g_active = 0;
 }

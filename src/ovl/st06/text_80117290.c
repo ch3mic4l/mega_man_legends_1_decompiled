@@ -2377,7 +2377,63 @@ void func_8011C694(StgRec *rec, u32 dispatch_arg) {
 }
 
 
+/* Checks whether the record has reached its route cell and prepares the next turn (the st05 func_8012114C copy).
+ * FUNCTIONAL; equivalence test: src/pc/functest/st05_func_8012114C.c. The st05 copy's C, ported unchanged: x and z sit in
+ * swapped registers, 12 differing lines (docs/hard-m7-arrarg1.md, docs/hard-m7-families9.md). */
+#ifdef NON_MATCHING
+s32 func_8011C890(u8 *record_bytes) {
+    StgRec *obj = (StgRec *)record_bytes;
+    StgSubCCCell *sub = (StgSubCCCell *)(record_bytes + 0xCC); /* PS1-layout */
+    u8 direction;
+    u8 turn_bit;
+    s16 cell_z;
+    s16 cell_x;
+    s32 cell_offset_sum;
+    s32 at_corner;
+
+    if ((sub->flags & 0xE0) == 0x40) {
+        Stg_cell_select_next(obj);
+        sub->flags &= 0xBF;
+        return 0;
+    }
+    at_corner = 0;
+    direction = obj->f56 >> 10;
+    sub->dir = direction;
+    cell_x = (obj->pos.x >> 9) + 0x40;
+    cell_z = (obj->pos.z >> 9) + 0x40;
+    if (direction == 0) {
+        cell_z += 1;
+    } else if (direction == 1) {
+        cell_x += 1;
+    }
+    if (cell_x == PS1_P(u8, sub->tbl)[sub->idx * 8] && cell_z == PS1_P(u8, sub->tbl)[sub->idx * 8 + 1]) {
+        turn_bit = (PS1_P(u8, sub->tbl)[sub->idx * 8 + 2] & 0x10) >> 4;
+        cell_offset_sum = (obj->pos.x & 0x1FF) + (obj->pos.z & 0x1FF);
+        sub->blend = cell_offset_sum;
+        if (sub->dir < 2) {
+            sub->blend = 0x200 - cell_offset_sum;
+        }
+        sub->edge_x = cell_x - 0x40;
+        sub->edge_z = cell_z - 0x40;
+        if (sub->dir & 1) {
+            sub->edge_z = (((turn_bit + ((sub->dir >> 1) & 1) + 1) & 1) * 2) - 1 + sub->edge_z;
+        } else {
+            sub->edge_x += (((turn_bit + ((sub->dir >> 1) & 1)) & 1) * 2) - 1;
+        }
+        sub->edge_x = (u32)(s32)sub->edge_x << 9;
+        sub->edge_z = (u32)(s32)sub->edge_z << 9;
+        if (turn_bit) {
+            sub->turn = (sub->dir + 3) & 3;
+        } else {
+            sub->turn = (sub->dir + 1) & 3;
+        }
+        at_corner = 1;
+    }
+    return at_corner;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011C890);
+#endif
 
 /* With track = rec + 0xCC: sign = -1 when byte 2 of entry byte +0xDA of the table at +0xCC has mask 0x10, else 1. x and z are the halfwords at
  * +0xE2 and +0xE4 << 16; byte +0xD8 (0, 1, 2, other) picks how rsin(a) * 0x2000 and sign * rcos(a) * 0x2000 (a = the halfword at +0xDE) are
