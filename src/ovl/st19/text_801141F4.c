@@ -792,11 +792,15 @@ void func_80115008(void *arg0, void *arg1);
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): runs the state handler D_80119D68[f09], saves
  * the previous position, fixed-point position and rotation, then steps the animation with func_80032488 when f0D is 0 and with
  * func_80033A28 and func_8003346C otherwise, and calls func_80115008 for the object and the block at +0x4E0.
- * The same function as st19's func_80113048 (identical asm: tools/families.py). */
+ * The same function as st19's func_80113048 (identical asm: tools/families.py).
+ * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across calls only to land in a saved register (D7, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit cf9cbcda5 is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_80114CC0(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     u8 *blk;
 
+    /* device: early address held across calls (D7), refused */
     blk = (u8 *)obj + 0x4E0; /* PS1-layout */
     PS1_FN(StgFn, D_80119D68[obj->f09])(obj);
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
@@ -810,6 +814,9 @@ void func_80114CC0(ObjHdr *h) {
     }
     func_80115008(obj, blk);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801141F4", func_80114CC0);
+#endif
 
 void func_80114FC4(u8 *arg0, St19Ent *arg1, s32 arg2);
 
