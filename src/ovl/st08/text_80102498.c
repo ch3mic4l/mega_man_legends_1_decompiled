@@ -393,6 +393,7 @@ void Stg_near_actor_step(StgRec *);
  * copy of the position and the heading f56. Then points f10 at a stage-local table, clears f54, f58, f44, f48, f6E, fB0, fB2 and f78, sets f08 = 1 (the state
  * of the table whose handler is Stg_near_actor_step), state = 0, f0B = 0 and f09 = f0D & 7 (the mode), starts animation 0 (func_800322A8) and runs
  * Stg_near_actor_step once. Argument: the actor record. Returns nothing. */
+#ifdef NON_MATCHING
 void Stg_near_actor_init(StgRec *actor) {
     StgSub348 *sub = (StgSub348 *)((u8 *)actor + 0x348); /* PS1-layout */
     u32 size_b;
@@ -418,6 +419,7 @@ void Stg_near_actor_init(StgRec *actor) {
         actor->f158 = 0x2000200;
         size_b = 0x200;
     }
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)actor + 0x15C) = size_b; /* PS1-layout */
     actor->f15E = 0x4210;
     sub->flags = 2;
@@ -446,6 +448,9 @@ void Stg_near_actor_init(StgRec *actor) {
     func_800322A8((u8 *)actor, 0, 0);
     Stg_near_actor_step(actor);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", Stg_near_actor_init);
+#endif
 
 extern u32 D_80113318[];
 extern u32 D_80113880[];
@@ -1720,6 +1725,7 @@ u8 func_801054FC(StgRec *obj, s32 ahead, s32 margin) {
 /* Init state of one of a pair of moving stage objects (f03 picks which, 0 or 1): places it at
  * x = (f03 ^ 1) << 8, z = 0x328 and a height by f03, sets its motion words and spawns a linked
  * helper record (func_80031734) that points back at it. */
+#ifdef NON_MATCHING
 void func_801055A4(StgRec *rec) {
     StgSub348 *sub;
     u8 *obj;
@@ -1744,10 +1750,12 @@ void func_801055A4(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x34C) = 0; /* PS1-layout */
     if (rec->f03 == 0) {
         rec->f158 = 0x5000500;
+        /* device: cast word store at +0x15C, refused 2026-11-04 */
         *(u32 *)((u8 *)rec + 0x15C) = 0x500; /* PS1-layout: word over two halfwords */
         rec->pos.y = -0x64;
     } else {
         rec->f158 = 0x3000300;
+        /* device: cast word store at +0x15C, refused 2026-11-04 */
         *(u32 *)((u8 *)rec + 0x15C) = 0x300; /* PS1-layout: word over two halfwords */
         rec->pos.y = -0x96;
     }
@@ -1767,6 +1775,9 @@ void func_801055A4(StgRec *rec) {
     *(u32 *)((u8 *)sub + 8) = 0; /* PS1-layout */
     rec->f09++;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_801055A4);
+#endif
 
 extern u8 D_800C4C48[]; /* the scene record: +0x0A and +0x0B are the two bytes the message-window code steps */
 
@@ -1894,6 +1905,7 @@ void func_800322A8(u8 *, s32, s32);
  * at +0x54 to +0x5C. Sets f158 and the word at +0x15C to 0x02000200 and 0x200, f15E = 0x4210,
  * calls func_8002F9C4(rec, &f03) and func_800322A8(rec, 0, 0), clears the word at f350 and f09
  * += 1. */
+#ifdef NON_MATCHING
 void func_80105C2C(StgRec *r) {
     s32 temp_v1;
     s32 temp_v0;
@@ -1902,16 +1914,16 @@ void func_80105C2C(StgRec *r) {
     r->pos.x = 0x1F4;
     r->pos.y = -1;
     r->pos.z = -0xA0;
-    *(u32 *)&r->f54 = 0; /* PS1-layout */
+    *(u32 *)((u8 *)r + 0x54) = 0; /* PS1-layout */
     r->f56 = 0x400;
     r->f03 = 0;
-    *(u32 *)&r->f64 = 0; /* PS1-layout */
-    *(u32 *)&r->f58 = 0; /* PS1-layout */
-    *(u32 *)&r->f44 = 0; /* PS1-layout */
-    *(u32 *)&r->f48 = 0; /* PS1-layout */
-    *(u32 *)&r->f64 = 0; /* PS1-layout */
+    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)r + 0x58) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)r + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)r + 0x48) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout */
     r->f70 = 0;
-    *(u32 *)&r->f74 = 0; /* PS1-layout */
+    *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
     r->f00 |= 2;
     temp_v1 = (s32)((u32)r->pos.x << 16);
     ((StgMove *)r)->fix2.x = temp_v1;
@@ -1925,14 +1937,18 @@ void func_80105C2C(StgRec *r) {
     /* PS1-layout: +0x2C, +0x14, +0x5C, +0x54, +0x3 */
     *(Bytes8 *)((u8 *)r + 0x2C) = *(Bytes8 *)((u8 *)r + 0x14);
     *(Bytes8 *)((u8 *)r + 0x5C) = *(Bytes8 *)((u8 *)r + 0x54);
-    *(u32 *)&r->f15C = 0x200; /* PS1-layout */
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
+    *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout */
     *(u32 *)&r->f158 = 0x02000200;
     r->f15E = 0x4210;
     func_8002F9C4((u8 *)r, (u8 *)r + 3);
     func_800322A8((u8 *)r, 0, 0);
-    *(u32 *)&r->f350 = 0; /* PS1-layout */
+    *(u32 *)((u8 *)r + 0x350) = 0; /* PS1-layout */
     r->f09 += 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80105C2C);
+#endif
 
 extern u8 D_800C4C53;
 extern s32 D_800C4C58;
@@ -2077,6 +2093,7 @@ PS1_LAYOUT(StgInward348, 0xC);
 /* Init state of an object that enters from a random side (x = +-700, z = 600) facing inward (f56) and drifting toward
  * the middle (f44). Clears its motion, places it at y = -1 then y = -100, resets the +0x348 block, allocates an optional
  * child that points back at it, then advances f09. */
+#ifdef NON_MATCHING
 void Stg_init_inward_slide(StgRec *rec) {
     StgInward348 *sub;
     u8 *child;
@@ -2118,6 +2135,7 @@ void Stg_init_inward_slide(StgRec *rec) {
     sub->f0 = 0;
     sub->f2 = rec->f56;
     sub->f4 = 0;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)rec + 0x15C) = 0x500; /* PS1-layout */
     rec->f158 = 0x05000500; /* the two stores before pos.y: the other order loads pos.x earlier */
     rec->pos.y = -0x64;
@@ -2145,6 +2163,9 @@ void Stg_init_inward_slide(StgRec *rec) {
     sub->f8 = 0;
     rec->f09 += 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", Stg_init_inward_slide);
+#endif
 
 extern u8 D_800C4C52[]; /* the scene record's byte counter at +0x52 (the addend is D_800C4C53) */
 extern s32 D_800C4C54[];
@@ -2261,6 +2282,7 @@ extern u8 D_80113AE8[];
  * sets f158 and the word at +0x15C to 0x02000200 and 0x200, f15E = 0x4210 and f78 to the address
  * of D_80113AE8. Sets pos.y and f20 (<< 16) from func_80048E6C(rec), f360 = 0xA, f44 = 0x80,
  * f354 = 0x80, clears the other motion, sub and timer fields, and f09 and f0C = 0. */
+#ifdef NON_MATCHING
 void func_8010683C(StgRec *r) {
     s32 h;
 
@@ -2270,6 +2292,7 @@ void func_8010683C(StgRec *r) {
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
     r->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout; word store over the halfword pair, f15E is written next; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
     r->f15E = 0x4210;
     r->f78 = PS1_A(D_80113AE8);
@@ -2294,6 +2317,9 @@ void func_8010683C(StgRec *r) {
     r->f09 = 0;
     r->f0C = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_8010683C);
+#endif
 
 void func_80106F40(StgRec *arg0);
 void func_80107180(StgRec *arg0, s32 arg1);
@@ -2740,6 +2766,7 @@ void func_80107560(StgRec *r) {
  * sets f158 and the word at +0x15C to 0x02000200 and 0x200, f15E = 0x4210, f78 = 0. Sets pos.y
  * and f20 (<< 16) from func_80048E6C(rec), clears f6E, fB0 and fB2, calls func_800322A8(rec, 2,
  * 0) and sets state = 0. */
+#ifdef NON_MATCHING
 void func_80107620(StgRec *r) {
     s16 temp_v0;
 
@@ -2750,7 +2777,8 @@ void func_80107620(StgRec *r) {
     /* PS1-layout: +0x3 */
     func_8002F9C4((u8 *)r, (u8 *)r + 3);
     r->f158 = 0x02000200;
-    *(u32 *)&r->f15C = 0x200; /* PS1-layout */
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
+    *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout */
     r->f15E = 0x4210;
     r->f78 = 0;
     temp_v0 = func_80048E6C((u8 *)r);
@@ -2762,6 +2790,9 @@ void func_80107620(StgRec *r) {
     func_800322A8((u8 *)r, 2, 0);
     r->state = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80107620);
+#endif
 
 extern u32 D_80113AF8[];
 
