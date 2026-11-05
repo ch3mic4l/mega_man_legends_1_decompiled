@@ -906,3 +906,4 @@ void functest_st13_func_80111E90(void);
 void functest_st13_func_801119CC(void);
 void functest_st13_func_80111814(void);
 void functest_st13_func_80112638(void);
+void functest_st13_func_80112348(void);
