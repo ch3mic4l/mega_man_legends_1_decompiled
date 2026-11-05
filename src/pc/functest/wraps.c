@@ -610,12 +610,12 @@ u16 __wrap_func_80050C2C(u8 *p) {
     return ft_gen_hook != NULL ? (u16)ft_gen_hook(FTG_50C2C, FTG_ARG(p), 0, 0) : __real_func_80050C2C(p);
 }
 typedef struct ShlFxRec ShlFxRec;
-FTG_D(FTG_SHL0B_8E64, shl_0b__func_800D8E64, (ShlFxRec *p, s32 v), (p, v), p, v, 0)
-FTG_D(FTG_SHL0B_8EF4, shl_0b__func_800D8EF4, (u8 *p), (p), p, 0, 0)
-void func_800D8E64(ShlFxRec *, s32);
-void func_800D8EF4(u8 *);
-_Static_assert(FT_SAME_TYPE(shl_0b__func_800D8E64, func_800D8E64), "shl0b box double type");
-_Static_assert(FT_SAME_TYPE(shl_0b__func_800D8EF4, func_800D8EF4), "shl0b effect double type");
+FTG_D(FTG_SHL0B_8E64, shl_0b__Shl_update_effect_contact, (ShlFxRec *p, s32 v), (p, v), p, v, 0)
+FTG_D(FTG_SHL0B_8EF4, shl_0b__Shl_spawn_ending_effect, (u8 *p), (p), p, 0, 0)
+void Shl_update_effect_contact(ShlFxRec *, s32);
+void Shl_spawn_ending_effect(u8 *);
+_Static_assert(FT_SAME_TYPE(shl_0b__Shl_update_effect_contact, Shl_update_effect_contact), "shl0b box double type");
+_Static_assert(FT_SAME_TYPE(shl_0b__Shl_spawn_ending_effect, Shl_spawn_ending_effect), "shl0b effect double type");
 FTG_V(FTG_42314, func_80042314, (u8 * p), (p), p, 0, 0)
 FTG_V(FTG_1F1DC, func_8001F1DC, (void), (), 0, 0, 0)
 FTG_V(FTG_E6C0, func_8001E6C0, (s32 a, s32 b, s32 c), (a, b, c), a, b, c)
@@ -1011,8 +1011,8 @@ void __wrap_func_80042734(u8 *arg0) {
 }
 
 FTG_DR(FTG_SHL_8A6C, shl_0d__func_800D8A6C, (StgRec *a), (a), a, 0, 0)
-FTG_DR(FTG_SHL_9010, shl_0d__func_800D9010, (StgRec *a), (a), a, 0, 0)
-FTG_DR(FTG_SHL_91FC, shl_0d__func_800D91FC, (StgRec *a), (a), a, 0, 0)
+FTG_DR(FTG_SHL_9010, shl_0d__Shl_probe_beam_path, (StgRec *a), (a), a, 0, 0)
+FTG_DR(FTG_SHL_91FC, shl_0d__Shl_test_beam_contact, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_SHL_8AB8, shl_0d__func_800D8AB8, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_SHL_8D08, shl_0d__func_800D8D08, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_SHL04_8ADC, shl_04__func_800D8ADC, (StgRec *a, s32 b), (a, b), a, b, 0)
@@ -1025,13 +1025,13 @@ _Static_assert(FT_SAME_TYPE(shl_04__func_800D8ADC, func_800D8ADC), "shl_04 hit d
 _Static_assert(FT_SAME_TYPE(shl_04__func_800D8AE4, func_800D8AE4), "shl_04 matrix double type");
 _Static_assert(FT_SAME_TYPE(shl_04__func_800D89F8, func_800D89F8), "shl_04 register double type");
 s32 func_800D8A6C(StgRec *);
-s32 func_800D9010(StgRec *);
-s32 func_800D91FC(StgRec *);
+s32 Shl_probe_beam_path(StgRec *);
+s32 Shl_test_beam_contact(StgRec *);
 void func_800D8AB8(StgRec *);
 void func_800D8D08(StgRec *);
 _Static_assert(FT_SAME_TYPE(shl_0d__func_800D8A6C, func_800D8A6C), "shl_0d completion double type");
-_Static_assert(FT_SAME_TYPE(shl_0d__func_800D9010, func_800D9010), "shl_0d level double type");
-_Static_assert(FT_SAME_TYPE(shl_0d__func_800D91FC, func_800D91FC), "shl_0d light double type");
+_Static_assert(FT_SAME_TYPE(shl_0d__Shl_probe_beam_path, Shl_probe_beam_path), "shl_0d level double type");
+_Static_assert(FT_SAME_TYPE(shl_0d__Shl_test_beam_contact, Shl_test_beam_contact), "shl_0d light double type");
 _Static_assert(FT_SAME_TYPE(shl_0d__func_800D8AB8, func_800D8AB8), "shl_0d draw double type");
 _Static_assert(FT_SAME_TYPE(shl_0d__func_800D8D08, func_800D8D08), "shl_0d step double type");
 FTG_D(FTG_ST15_02B8, st15__func_801002B8, (s8 a), (a), a, 0, 0)

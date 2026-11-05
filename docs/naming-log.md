@@ -1405,3 +1405,58 @@ Finding 1: restored `St1eScroll.h` in its declaration, offset assertion and all 
 Finding 2: restored the original seven-line `func_80101158` comment, retaining every state condition, the 30-frame countdown and the request details. Only `func_80101078` became `Stg_start_scene_script` and `0x15 (unread)` became `0x15 (the requested stage)`, as identified by `stgreq_ids.h`. The proposed name and caller boundary have a separate two-line comment.
 
 Finding 3: rebuilt all ten migrated rows as four-cell rows, with uniquely linked, complete original Source text above. The st03 orphan fragment was removed from the table and its missing tail restored in the log, including escaped `f00 \|= 3`. All other migrated rows were checked; none contained another inner pipe. The report enumerates all ten migrations and all naming-table rows changed in this lane.
+
+## Archived names4 wrapper and dispatcher notes
+
+Moved verbatim from naming.md to keep its names table below 512 KiB.
+
+### The names4 one-call pool-release wrappers (m7-names4 r1, 2026-10-27): names kept
+
+206 functions in 90 files of `src/ovl/st00`-`st1e` and the support overlays have one shape: a stage-record parameter handed unchanged to one of six of the seven pool-slot callees of `src/main/game_80031618.c` (`func_80031824`, `func_8003187C`, `func_800318D8`, `func_80031988`, `func_800319F4`, `func_80031A4C`; the seventh, `func_80031930`, has no one-call wrapper among them), which marks the record's slot for deferred release (it sets a pending bit, masked by the pool's in-use word, and leaves the in-use bit set; `func_80031AA4` later clears the in-use bits of the pending words, so no allocation in between can reuse the slot) and clears the record's first byte. Every copy got one comment that names the pool its callee serves, and the parameter is `rec` (the `u8 *arg0` local copy of the old form is gone; the cast is at the call). No function got a name: the seven callees stay `func_` (the paragraph above) and a wrapper named after an unnamed callee would add nothing, so the wrappers stay `func_` too.
+
+Left out on purpose: 27 wrappers whose function another lane (lane4, farmhits, decomp, sw29int) changes in the same hunk range (found by hunk proximity per function, not per file), 15 wrappers whose callee is an overlay-local `func_` (not one of the seven), and 24 wrappers of a different shape (extra call, extra argument, other return). They are candidates for a later family pass.
+
+### The names4 stage-record state-dispatch stubs (m7-names4 r1, 2026-10-27): names kept
+
+219 functions in 89 files of `src/ovl/st00`-`st1e` and the support overlays have one shape: the stage record is the only parameter, and the function calls the handler that a per-overlay table (`D_xxxxxxxx`, a different table in each overlay) holds at the record's state byte `f08` (offset 0x08), with the record as the handler's argument. Every copy got one comment saying so, and the parameter is `obj` (direct call) or `hdr` (header-typed parameter, with the `StgRec *obj` cast as the first local, or the cast inline where the old form had it). The table's own name is kept per copy because it is a different table in each overlay. No function got a name: the handlers are the per-overlay state functions (the names4 stage-object families above name three of them), so the dispatcher has no honest shared name, and `func_` stays.
+
+Left out on purpose: 14 dispatchers whose function another lane changes in the same hunk range (hunk proximity per function), 2 whose body did not match the form (`StgAnim` variants), 2 with a different layout (blank line, extra statement) and 2 that already carried a comment.
+
+### The names4 stage-record dispatch stubs on `state`, `sub.cnt` and `f09` (m7-names4 r1, 2026-10-27): names kept
+
+Three more families of the same shape as the `f08` dispatchers above, differing only in the byte of the stage record that selects the handler from the per-overlay table: 105 copies on `state` (offset 0x0A), 90 on `sub.cnt` (offset 0x34B, the counter in the sub-record at 0x348) and 44 on `f09` (offset 0x09), in 50 files. Each family got one comment naming its selector byte, and the parameter is `obj` (`hdr` where the parameter is header-typed and `obj` is the cast local). The table names stay per copy and no function got a name: as with the `f08` family, the dispatcher has no honest shared name, and `func_` stays.
+
+Left out on purpose: 4 `f09` dispatchers in `st16/text_80100F68.c` that `sw29int` changes in the same hunk range, 1 `f09` variant with three record arguments (`StgFnRec3`) and 5 `state` copies in `st00/text_8010A9C8.c` that already carried an accurate comment.
+
+### The names4 countdown and once-only spawn stubs (m7-names4 r1, 2026-10-27): names kept
+
+Two more overlay families. 54 copies decrement the halfword at offset 0x350 of a stage record and set its state byte (offset 0x0A) to 1 when it reaches zero (`obj`; the 48 copies that read the record as bytes keep their `PS1-layout` comment, `hdr` is the typed parameter); 44 copies run once per record: while the byte `f04` (offset 0x04) is 0 they spawn the objects of a spawn list with `func_8001DF10` (the spawn-list loop, `docs/hard-m7-sweep64.md`) and set `f04` to 0xFF. Both comments say what the stub does and which record fields it touches; no function got a name, because what the countdown waits for and what each list spawns is different in every copy, and `func_` stays.
+
+Left out on purpose: 5 once-only spawn stubs in `st0c/text.c` that `lane4` changes in the same hunk range and 1 `TitleCtl` variant in `st13/text.c` (it names the field `state`, a different record).
+
+### The names4 stage-record dispatch stubs on `f04` (m7-names4 r1, 2026-10-27): names kept
+
+One more dispatcher family, 27 copies in 19 overlay files: the handler comes from the per-overlay table at the stage record's byte `f04` (offset 0x04). Same comment and `obj` parameter as the `f08`, `state`, `sub.cnt` and `f09` dispatchers above; no function got a name, because the dispatcher has no honest shared name, and `func_` stays.
+
+Left out on purpose: 6 copies that `lane4` or `sw29int` change in the same hunk range (for example `func_80100DC0` in `st1a/text.c`), 4 that are not MATCHING yet, and 1 in `st07/text.c` that already carried a comment. The 3 copies in `src/main/game_800485E4.c` were commented by an earlier pass.
+
+
+## m7-solsw93 r1
+
+Naming-only audit of all 26 finished functions in shl_0a through shl_0d.
+Types, expressions, statement order and tiers are preserved. No shared header edits.
+
+- `shl_0a`: 5 functions audited; 1 function name and `Shl_shell_widths` named. 3 proposed function names; dispatcher family kept unnamed. D12 in the untouched flight body defers it and renames of its callees.
+- `shl_0b`: 7 functions audited; 5 function names and `Shl_ending_effect_variants` named. 0 proposed function names; dispatcher family kept unnamed. Existing `Shl_update_timed_effect` comment/locals retained; corrected grounded-state timer description.
+- `shl_0c`: 6 functions audited; 1 function name and `Shl_record_bearing_half_angles` named. 4 proposed function names; dispatcher family kept unnamed. Existing update/contact plain-form findings defer their names and affected callee/family names.
+- `shl_0d`: 8 functions audited; 2 function names landed. 5 proposed function names and proposed data name `Shl_beam_widths`; dispatcher family kept unnamed. Both tested FUNCTIONAL functions retain their symbols and receive proposals/readable locals; shared gate proposal agrees with shl_0c. A final extent finding on the initializer player row defers its name, transform-callee name and width-table name; the initializer body stays exactly at base.
+
+### Fix round 1
+
+Restored the existing base descriptions throughout all four pool files, retaining
+renamed C references and the grounded-timer correction. Proposal/defer notes and
+NEEDED figures remain additive. Audited all 205 original comment blocks
+(42/64/44/55 by file) and prose occurrences for all 58 effective local renames;
+English words such as from, at and a retain their ordinary meanings. This round
+changes comments only; the nine function names, three data names and proposals
+are unchanged.

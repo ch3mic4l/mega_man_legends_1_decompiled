@@ -24,15 +24,15 @@ extern u8 D_800D9080[];
 
 /* Init handler (f08 == 0): registers the record, aims it along the player's facing scaled by D_800D908C[f0F], and seeds its position from
  * the player's sound position f3C8 one step ahead, then steps to the next state. */
-void func_800D8840(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    MATRIX *mtx;
-    SVECTOR ang;
+void Shl_initialize_player_bound_effect(StgRec *rec) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    MATRIX *matrix;
+    SVECTOR angles;
     StgPos origin;
-    VECTOR scl;
-    s32 hx;
-    s32 hy;
-    s32 hz;
+    VECTOR direction;
+    s32 pos_x;
+    s32 pos_y;
+    s32 pos_z;
 
     rec->f78 = PS1_A(D_800D9080);
     rec->f00 |= 6;
@@ -42,36 +42,36 @@ void func_800D8840(StgRec *rec) {
     rec->fC4 = 0;
     *(u32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
     Nearobj_mask_clear(rec->f0D);
-    rec->f0F = *((u8 *)pl + 0x558); /* PS1-layout */
-    mtx = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
-    ang.vx = func_80039B80();
-    ang.vz = 0;
-    ang.vy = pl->rot.y & 0xFFF;
-    RotMatrixYXZ(&ang, mtx);
-    scl.vz = D_800D908C[(s8)rec->f0F];
-    scl.vy = scl.vz;
-    scl.vx = scl.vz;
-    ScaleMatrix(mtx, &scl);
-    ang.vx = 0;
-    ang.vy = 0;
-    ang.vz = -0x1000;
-    ApplyMatrix(mtx, &ang, &scl);
-    rec->f44 = (u32)(scl.vx * 5) >> 1;
-    rec->f46 = (u32)(scl.vy * 5) >> 1;
-    rec->f48 = (u32)(scl.vz * 5) >> 1;
-    origin = pl->f3C8;
+    rec->f0F = *((u8 *)player + 0x558); /* PS1-layout */
+    matrix = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
+    angles.vx = func_80039B80();
+    angles.vz = 0;
+    angles.vy = player->rot.y & 0xFFF;
+    RotMatrixYXZ(&angles, matrix);
+    direction.vz = D_800D908C[(s8)rec->f0F];
+    direction.vy = direction.vz;
+    direction.vx = direction.vz;
+    ScaleMatrix(matrix, &direction);
+    angles.vx = 0;
+    angles.vy = 0;
+    angles.vz = -0x1000;
+    ApplyMatrix(matrix, &angles, &direction);
+    rec->f44 = (u32)(direction.vx * 5) >> 1;
+    rec->f46 = (u32)(direction.vy * 5) >> 1;
+    rec->f48 = (u32)(direction.vz * 5) >> 1;
+    origin = player->f3C8;
     ((StgMove *)rec)->fix.x = (s32)((u32)(s32)origin.x << 16) + (s32)((u32)(s32)rec->f44 << 10);
     ((StgMove *)rec)->fix.y = (s32)((u32)(s32)origin.y << 16) + (s32)((u32)(s32)rec->f46 << 10);
     ((StgMove *)rec)->fix.z = (s32)((u32)(s32)origin.z << 16) + (s32)((u32)(s32)rec->f48 << 10);
-    hx = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout: the upper halves of the 16.16 words */
-    hy = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
-    hz = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
-    ((StgMove *)rec)->pos.x = hx;
-    *(u16 *)((u8 *)rec + 0xAC) = hx; /* PS1-layout: fAC/fAD as one halfword */
-    ((StgMove *)rec)->pos.y = hy;
-    rec->fAE = hy;
-    ((StgMove *)rec)->pos.z = hz;
-    rec->fB0 = hz;
+    pos_x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout: the upper halves of the 16.16 words */
+    pos_y = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
+    pos_z = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
+    ((StgMove *)rec)->pos.x = pos_x;
+    *(u16 *)((u8 *)rec + 0xAC) = pos_x; /* PS1-layout: fAC/fAD as one halfword */
+    ((StgMove *)rec)->pos.y = pos_y;
+    rec->fAE = pos_y;
+    ((StgMove *)rec)->pos.z = pos_z;
+    rec->fB0 = pos_z;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     rec->fB4 = 0x02808080;
@@ -93,6 +93,10 @@ s32 func_800D8D28(void);
  * player's rot.y, ScaleMatrix by D_800D908C[f0F]), applies it to (0, 0, -0x1000) for f44/f46/f48
  * = (5 * result) >> 1 per axis, sets fix = (the player's f3C8 position << 16) + (f44/f46/f48 << 10) and pos = the
  * upper halves of fix (also stored at +0xAC..+0xB0), copies fix/pos to fix2/pos2 and calls func_800D8D74(rec). */
+/* Proposed Shl_update_player_bound_effect: follow the player aim and f3C8.
+ * Contact and nearby-record tests set player flags at +0x44C; the player
+ * gate or timer ends it with sound 0x135, otherwise refresh contact.
+ * Existing plain-form findings require a separate body-change task. */
 void func_800D8A88(StgRec *rec) {
     MATRIX *mtx;
     u8 *sub;
@@ -163,6 +167,10 @@ void func_800D8A88(StgRec *rec) {
 }
 
 /* Returns 0 when the flag halfwords 0x52CC and 0x52EC share a bit and func_8004324C returns nonzero for the player record; otherwise 1. */
+/* Proposed Shl_test_player_effect_end: return zero only when the player flag
+ * halfwords share a mask and func_8004324C succeeds; otherwise return one.
+ * The player-bound effect uses this as its termination gate; its caller has
+ * plain-form findings, so the two-copy family is deferred. */
 s32 func_800D8D28(void) {
     if (D_800B52CC & D_800B52EC) {
         if (func_8004324C((s8 *)D_800B51B0) != 0) {
@@ -188,6 +196,10 @@ STATIC_ASSERT(sizeof(StgSubWords) == 0xCC, stgsubwords_size);
 /* pos = (fix + (f44/f46/f48 << 10)) >> 16 per axis; calls func_800341BC with it and
  * D_800D90AC[f0F] twice (output block +0xC4 with 0x02000001, then +0xBC with 0x28000001 and
  * 0x4000); then zeroes the four words at +0xBC..+0xC8. */
+/* Proposed Shl_update_player_effect_contact: register two contact areas ahead
+ * of the fixed-point position using D_800D90AC[f0F], then clear their results.
+ * Called during initialization and updates; existing plain-form findings
+ * require a separate body-change task. */
 void func_800D8D74(StgRec *rec) {
     StgPos pos;
     StgMove *mv = (StgMove *)rec;
@@ -205,52 +217,56 @@ void func_800D8D74(StgRec *rec) {
 }
 
 extern u8 D_8009CF88[];
-extern s32 D_800D90CC[];
+extern s32 Shl_record_bearing_half_angles[];
 
 /* Returns 1 when some live record of the 32-entry table at D_8009CF88 lies within 2000 units of the player on every axis and within
- * ~1000 units in all, and its direction from the player is within the half-angle D_800D90CC[f0F] of the player's facing (rot.y); else 0. */
+ * ~1000 units in all, and its direction from the player is within the half-angle Shl_record_bearing_half_angles[f0F] of the player's facing (rot.y); else 0. */
+/* Proposed Shl_test_nearby_record_bearing: scan 32 live records in D_8009CF88.
+ * Return one for squared distance at most 999999 and an open bearing window
+ * around player yaw, using Shl_record_bearing_half_angles[f0F]; otherwise zero. The update caller
+ * has plain-form findings, so its symbol rename is deferred. */
 s32 func_800D8E8C(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    StgPos ppos;
-    StgPos prot;
-    StgPos opos;
-    VECTOR d;   /* the deltas, stored to the stack by the original but never read back from it (kept for the match: without it the frame shrinks and the three stores vanish) */
-    u32 n;
-    s32 half;
-    StgRec *r;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    StgPos player_pos;
+    StgPos player_rot;
+    StgPos other_pos;
+    VECTOR delta;   /* the deltas, stored to the stack by the original but never read back from it (kept for the match: without it the frame shrinks and the three stores vanish) */
+    u32 index;
+    s32 half_angle;
+    StgRec *other;
     s32 dx, dy, dz;
-    s32 ry;
-    u32 ang;
-    u32 hi;
+    s32 yaw;
+    u32 bearing;
+    u32 upper_angle;
 
-    ppos = pl->pos;
-    prot = pl->rot;
-    half = D_800D90CC[(s8)rec->f0F];
-    for (n = 0; n < 0x20; n++) {
-        r = (StgRec *)(D_8009CF88 + n * 0x10C); /* PS1-layout */
-        if ((s8)r->f00 != 0) {
-            opos = r->pos;
-            dx = ppos.x - opos.x;
-            d.vx = dx;
+    player_pos = player->pos;
+    player_rot = player->rot;
+    half_angle = Shl_record_bearing_half_angles[(s8)rec->f0F];
+    for (index = 0; index < 0x20; index++) {
+        other = (StgRec *)(D_8009CF88 + index * 0x10C); /* PS1-layout */
+        if ((s8)other->f00 != 0) {
+            other_pos = other->pos;
+            dx = player_pos.x - other_pos.x;
+            delta.vx = dx;
             if ((u32)(dx + 0x7D0) < 0xFA1) {
-                dy = ppos.y - opos.y;
-                d.vy = dy;
+                dy = player_pos.y - other_pos.y;
+                delta.vy = dy;
                 if ((u32)(dy + 0x7D0) < 0xFA1) {
-                    dz = ppos.z - opos.z;
-                    d.vz = dz;
+                    dz = player_pos.z - other_pos.z;
+                    delta.vz = dz;
                     if ((u32)(dz + 0x7D0) < 0xFA1) {
                         if ((u32)(dx * dx + dy * dy + dz * dz) <= 999999) {
-                            ang = ratan2(dx, dz) & 0xFFF;
-                            ry = prot.y;
-                            hi = (ry + half) & 0xFFF;
-                            /* the lower bound (ry - half) & 0xFFF is recomputed where it is needed: the original evaluates it lazily on each path */
-                            if (hi < (u32)ry || (u32)ry < ((ry - half) & 0xFFF)) {
+                            bearing = ratan2(dx, dz) & 0xFFF;
+                            yaw = player_rot.y;
+                            upper_angle = (yaw + half_angle) & 0xFFF;
+                            /* the lower bound (yaw - half_angle) & 0xFFF is recomputed where it is needed: the original evaluates it lazily on each path */
+                            if (upper_angle < (u32)yaw || (u32)yaw < ((yaw - half_angle) & 0xFFF)) {
                                 /* the window wraps around 0x1000 */
-                                if (ang < hi || ((ry - half) & 0xFFF) < ang) {
+                                if (bearing < upper_angle || ((yaw - half_angle) & 0xFFF) < bearing) {
                                     return 1;
                                 }
                             } else {
-                                if (ang < hi && ((ry - half) & 0xFFF) < ang) {
+                                if (bearing < upper_angle && ((yaw - half_angle) & 0xFFF) < bearing) {
                                     return 1;
                                 }
                             }

@@ -1,1 +1,3 @@
 // Game symbols for overlay shl_0a. Format: name = 0x8XXXXXXX; // type:func size:0x..
+Shl_initialize_ballistic_shell = 0x800D8854; // type:func
+Shl_shell_widths = 0x800D8F10;
