@@ -44,7 +44,7 @@ static long long log_call(int kind,long long a,long long b,long long c){
         FT_CHECK(memcmp(ps1ram+REC,before[stage],sizeof(StgRec))==0 && D_80098844==roots[stage]);
         if(stage==2)FT_CHECK(b==5 && (u32)c==(u32)-0x60);
         else FT_CHECK(b==(stage==3?anim:0) && c==0);
-        call_effects(ps1ram+REC,&D_80098844,stage);
+        {u32 root=D_80098844;call_effects(ps1ram+REC,&root,stage);D_80098844=root;}
     }
     return 0;
 }
