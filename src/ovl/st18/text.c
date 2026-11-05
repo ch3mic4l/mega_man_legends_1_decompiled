@@ -17,12 +17,12 @@ extern s16 Stg_vertex5_ticks_12;
 extern u32 Stg_vertex5_script_10;
 extern s16 Stg_vertex5_ticks_10;
 
-extern u32 D_801078D4;
-extern s16 D_801078D8;
+extern u32 Stg_vertex6_script_12;
+extern s16 Stg_vertex6_ticks_12;
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
-extern u32 D_801078CC;
-extern s16 D_801078D0;
+extern u32 Stg_vertex6_script_10;
+extern s16 Stg_vertex6_ticks_10;
 
 void func_801019CC(StgRec *);
 void func_80101B60(StgRec *);
@@ -720,22 +720,22 @@ void func_801012D8(ObjHdr *h) {
     func_801010FC((StgRec *)h);
 }
 
-/* Clears D_801078D0, then calls func_8002D320(f88, 0x110010, func_8002D404(byte at the address
- * in D_801078CC, 0x33, 0x37, 5)). */
+/* Clears Stg_vertex6_ticks_10, then calls func_8002D320(f88, 0x110010, func_8002D404(byte at the address
+ * in Stg_vertex6_script_10, 0x33, 0x37, 5)). */
 void func_8010131C(StgRec *r) {
-    D_801078D0 = 0;
-    func_8002D320(r->f88, 0x110010, func_8002D404(*PS1_P(u8, D_801078CC), 0x33, 0x37, 5));
+    Stg_vertex6_ticks_10 = 0;
+    func_8002D320(r->f88, 0x110010, func_8002D404(*PS1_P(u8, Stg_vertex6_script_10), 0x33, 0x37, 5));
 }
 
-/* Clears D_801078D8, then calls func_8002D320(f88, 0x130012, func_8002D404(byte at the address
- * in D_801078D4, 0x33, 0x37, 5)). */
+/* Clears Stg_vertex6_ticks_12, then calls func_8002D320(f88, 0x130012, func_8002D404(byte at the address
+ * in Stg_vertex6_script_12, 0x33, 0x37, 5)). */
 void func_80101378(StgRec *r) {
-    D_801078D8 = 0;
-    func_8002D320(r->f88, 0x130012, func_8002D404(*PS1_P(u8, D_801078D4), 0x33, 0x37, 5));
+    Stg_vertex6_ticks_12 = 0;
+    func_8002D320(r->f88, 0x130012, func_8002D404(*PS1_P(u8, Stg_vertex6_script_12), 0x33, 0x37, 5));
 }
 
-/* Steps two cursors (D_801078CC with counter D_801078D0 calling func_8010131C, and D_801078D4
- * with counter D_801078D8 calling func_80101378). For each, reads the signed halfword at +2 of
+/* Steps two cursors (Stg_vertex6_script_10 with counter Stg_vertex6_ticks_10 calling func_8010131C, and Stg_vertex6_script_12
+ * with counter Stg_vertex6_ticks_12 calling func_80101378). For each, reads the signed halfword at +2 of
  * the 4-byte entry it points to. If it is nonzero and negative, adds dur * 4 to the cursor and
  * calls the function. If positive, adds 1 to the counter and, when the counter equals that
  * halfword, adds 4 to the cursor and calls the function. */
@@ -743,38 +743,38 @@ void func_801013D4(StgRec *r) {
     s16 dur;
     s16 cnt;
 
-    dur = PS1_P(s16, D_801078CC)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    dur = PS1_P(s16, Stg_vertex6_script_10)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (dur != 0) {
         if (dur < 0) {
-            u32 *pos = &D_801078CC; /* read-modify-write through the global's address, as the original does (plain `D_801078CC += ...` is cached) */
+            u32 *pos = &Stg_vertex6_script_10; /* read-modify-write through the global's address, as the original does (plain `Stg_vertex6_script_10 += ...` is cached) */
 
             *pos += dur * 4;
             func_8010131C(r); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
-            s16 *ctr = &D_801078D0; /* through the counter's address, as the original */
+            s16 *ctr = &Stg_vertex6_ticks_10; /* through the counter's address, as the original */
 
             cnt = *ctr + 1;
             *ctr = cnt;
-            if (cnt == PS1_P(s16, D_801078CC)[1]) { /* PS1-layout: duration halfword */
-                D_801078CC += 4;
+            if (cnt == PS1_P(s16, Stg_vertex6_script_10)[1]) { /* PS1-layout: duration halfword */
+                Stg_vertex6_script_10 += 4;
                 func_8010131C(r);
             }
         }
     }
-    dur = PS1_P(s16, D_801078D4)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    dur = PS1_P(s16, Stg_vertex6_script_12)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (dur != 0) {
         if (dur < 0) {
-            u32 *pos = &D_801078D4; /* read-modify-write through the global's address, as the original does (plain `D_801078D4 += ...` is cached) */
+            u32 *pos = &Stg_vertex6_script_12; /* read-modify-write through the global's address, as the original does (plain `Stg_vertex6_script_12 += ...` is cached) */
 
             *pos += dur * 4;
             func_80101378(r); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
-            s16 *ctr = &D_801078D8; /* through the counter's address, as the original */
+            s16 *ctr = &Stg_vertex6_ticks_12; /* through the counter's address, as the original */
 
             cnt = *ctr + 1;
             *ctr = cnt;
-            if (cnt == PS1_P(s16, D_801078D4)[1]) { /* PS1-layout: duration halfword */
-                D_801078D4 += 4;
+            if (cnt == PS1_P(s16, Stg_vertex6_script_12)[1]) { /* PS1-layout: duration halfword */
+                Stg_vertex6_script_12 += 4;
                 func_80101378(r);
             }
         }
@@ -784,45 +784,45 @@ void func_801013D4(StgRec *r) {
 void func_801013D4(StgRec *arg0);
 extern s32 D_80102618[];
 extern s32 D_8010264C[];
-extern u32 D_801078DC;
-extern u32 D_801078E0;
+extern u32 Stg_vertex6_schedule_10;
+extern u32 Stg_vertex6_schedule_12;
 
-/* For each of two 6-byte entry lists (cursors D_801078DC and D_801078E0), when the entry's first
+/* For each of two 6-byte entry lists (cursors Stg_vertex6_schedule_10 and Stg_vertex6_schedule_12), when the entry's first
  * byte is not 0xFF and its first halfword equals the halfword at +8 of D_800C4C48 and its second
  * halfword equals D_800C4C64 (first list) or the word at +0x1C of D_800C4C48 (second list),
- * stores D_80102618[e[2]] in D_801078CC and calls func_8010131C (second list, D_8010264C into
- * D_801078D4 and func_80101378) and adds 6 to the cursor. Always ends with func_801013D4. */
+ * stores D_80102618[e[2]] in Stg_vertex6_script_10 and calls func_8010131C (second list, D_8010264C into
+ * Stg_vertex6_script_12 and func_80101378) and adds 6 to the cursor. Always ends with func_801013D4. */
 void func_801014FC(StgRec *r) {
     u16 *e;
     u8 *scene;
 
-    e = PS1_P(u16, D_801078DC); /* PS1-layout: 6-byte entries, a byte 0xFF ends the list */
+    e = PS1_P(u16, Stg_vertex6_schedule_10); /* PS1-layout: 6-byte entries, a byte 0xFF ends the list */
     scene = D_800C4C48;
     if (((u8 *)e)[0] != 0xFF && e[0] == *(u16 *)(D_800C4C48 + 8) && e[1] == D_800C4C64) { /* PS1-layout */
-        D_801078CC = D_80102618[e[2]];
+        Stg_vertex6_script_10 = D_80102618[e[2]];
         func_8010131C(r);
-        D_801078DC += 6;
+        Stg_vertex6_schedule_10 += 6;
     }
-    e = PS1_P(u16, D_801078E0);
+    e = PS1_P(u16, Stg_vertex6_schedule_12);
     if (((u8 *)e)[0] != 0xFF && e[0] == *(u16 *)&scene[8] && e[1] == *(s32 *)&scene[0x1C]) {
-        D_801078D4 = D_8010264C[e[2]];
+        Stg_vertex6_script_12 = D_8010264C[e[2]];
         func_80101378(r);
-        D_801078E0 += 6;
+        Stg_vertex6_schedule_12 += 6;
     }
     func_801013D4(r);
 }
 
 extern u8 D_80102688[], D_801026DC[];
 
-/* Init handler: clears the stage record's scratch state (func_8002F9C4), sets the two flag words at +0x158 and +0x15C, points the stage's two schedule cursors (D_801078DC and D_801078E0) at their first entries and steps to the next state (f08). */
+/* Init handler: clears the stage record's scratch state (func_8002F9C4), sets the two flag words at +0x158 and +0x15C, points the stage's two schedule cursors (Stg_vertex6_schedule_10 and Stg_vertex6_schedule_12) at their first entries and steps to the next state (f08). */
 #ifdef NON_MATCHING
 void func_80101644(StgRec *rec) {
     func_8002F9C4((u8 *)rec, NULL);
     *(u32 *)((u8 *)rec + 0x158) = 0x02000200; /* PS1-layout */
     /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout */
-    D_801078DC = PS1_A(D_80102688);
-    D_801078E0 = PS1_A(D_801026DC);
+    Stg_vertex6_schedule_10 = PS1_A(D_80102688);
+    Stg_vertex6_schedule_12 = PS1_A(D_801026DC);
     rec->f08++;
 }
 #else
