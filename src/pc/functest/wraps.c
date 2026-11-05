@@ -2375,7 +2375,7 @@ FTG_D(FTG_ST14_3B10, st14__func_80103B10, (u8 *a), (a), a, 0, 0)
 
 FtAlloc *ft_hook_func_80031734;
 u8 *__real_func_80031734(void);
-u8 *func_80031734(void) { return ft_hook_func_80031734 ? ft_hook_func_80031734() : __real_func_80031734(); }
+u8 *func_80031734(void) { if (ft_hook_func_80031734) return ft_hook_func_80031734(); if (ft_hook_solsw105) return (u8 *)(intptr_t)ft_hook_solsw105(FTG_31734, 0, 0, 0); return __real_func_80031734(); }
 
 FTG_D(FTG_ST14_80F4, st14__func_801080F4, (StgRec *a), (a), a, 0, 0)
 
@@ -2426,8 +2426,6 @@ s32 __real_st13__func_8010B7EC(u8 a);
 s32 st13__func_8010B7EC(u8 a) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_ST13_B7EC, FTG_ARG(a), 0, 0) : __real_st13__func_8010B7EC(a); }
 void __real_st13__func_8010CAD4(StgRec *a);
 void st13__func_8010CAD4(StgRec *a) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST13_CAD4, FTG_ARG(a), 0, 0); else __real_st13__func_8010CAD4(a); }
-u8 * __real_func_80031734(void);
-u8 * __wrap_func_80031734(void) { return ft_hook_solsw105 ? (u8 *)(intptr_t)ft_hook_solsw105(FTG_31734, 0, 0, 0) : __real_func_80031734(); }
 void __real_st13__func_80107640(u8 *a);
 void st13__func_80107640(u8 *a) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST13_7640, FTG_ARG(a), 0, 0); else __real_st13__func_80107640(a); }
 void __real_Model_draw_jointed_st17(u8 *a);
