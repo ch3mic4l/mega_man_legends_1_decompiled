@@ -2550,3 +2550,6 @@ void st1a__func_8010DDAC(StgRec *a) { if (ft_st1a_motion_wrap && ft_gen_hook) ft
 
 void __real_st1a__func_8010DD24(StgRec *a);
 void st1a__func_8010DD24(StgRec *a) { if (ft_st1a_motion_wrap && ft_gen_hook) ft_gen_hook(FTG_ST1A_DD24, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st1a__func_8010DD24(a); }
+
+FTG_D(FTG_ST0D_283C, st0d__func_8010283C, (void *a, void *b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST0D_2864, st0d__func_80102864, (void *a, void *b, s32 c), (a, b, c), a, b, c)
