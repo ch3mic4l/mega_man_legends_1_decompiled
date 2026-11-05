@@ -688,3 +688,5 @@ void functest_st09_func_8010BED8(void);
 void functest_st05_func_801090AC(void);
 
 void functest_st09_Stg_actor_variant_init(void);
+
+void functest_st09_func_8010A68C(void);
