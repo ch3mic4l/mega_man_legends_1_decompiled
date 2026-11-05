@@ -503,7 +503,7 @@ extern u8 D_80103934[];
 extern u8 D_80103AD4[];
 
 /* D_800BC7F0 = the address of D_80103934 and fA4 = the address of D_80103AD4; then three times
- * func_8001EAE8(p) with p starting at D_801038F8 and advancing by 0x14 each time. */
+ * func_8001EAE8(script_record) with script_record starting at D_801038F8 and advancing by 0x14 each time. */
 void func_80100BDC(StgStepHdl *h) {
     s32 i;
     u8 *script_record;
