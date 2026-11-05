@@ -1,6 +1,7 @@
 /* DATA-OK: synthetic records. Asm signed timer <60 increments; otherwise
  * FF starts animation 7, or signed D/E matching unsigned target looks it up.
- * Full actor/target images verify flag masking, halfword reset and state wrap. */
+ * Full actor/target images verify flag masking, halfword reset and state wrap.
+ * The animation stub can alter flags/state before their post-call reloads. */
 #include "functest.h"
 #include "wraps.h"
 #include "common.h"
@@ -13,7 +14,7 @@ void st1d__func_8010253C(StgRec *);
 #define OTHER 0x142000u
 #define SIZE (sizeof(StgRec) + 32)
 static u8 expected[SIZE], target_expected[64];
-static unsigned calls, target_id;
+static unsigned calls, target_id, change;
 static void snapshot(void) {
     FT_CHECK(memcmp(ps1ram+BASE, expected, SIZE) == 0);
     FT_CHECK(memcmp(ps1ram+OTHER, target_expected, sizeof(target_expected)) == 0);
@@ -23,7 +24,12 @@ static u8 *lookup(s32 id) {
 }
 static long long animation(int kind, long long a, long long b, long long c) {
     FT_CHECK(kind == FTG_22A8 && (void *)(uintptr_t)a == ps1ram+BASE+16 && b == 7 && c == 0);
-    FT_CHECK(calls++ == 0); snapshot(); return 0;
+    FT_CHECK(calls++ == 0); snapshot();
+    if(change) {
+        expected[16+0xC]^=0x80; expected[16+0xA]^=0x80;
+        memcpy(ps1ram+BASE,expected,SIZE);
+    }
+    return 0;
 }
 void functest_st1d_func_8010253C(void) {
     static const s16 timers[] = {-32768, -1, 0, 58, 59, 60, 61, 32767};
@@ -33,7 +39,7 @@ void functest_st1d_func_8010253C(void) {
     memcpy(saved, ps1ram+BASE, SIZE); memcpy(target_saved, ps1ram+OTHER, sizeof(target_saved));
     ft_gen_hook = animation; ft_hook_func_80036294 = lookup;
     for (t=0; t<8; t++) for (d=0; d<7; d++) for (e=0; e<7; e++)
-    for (target=0; target<7; target++) for (wrap=0; wrap<2; wrap++) {
+    for (target=0; target<7; target++) for (wrap=0; wrap<2; wrap++) for(change=0;change<2;change++) {
         s16 timer = timers[t];
         int match = (ids[d]<0x80 && ids[d]==ids[target]) || (ids[e]<0x80 && ids[e]==ids[target]);
         for (i=0; i<SIZE; i++) expected[i] = (u8)(i*37+t+d+e+target+wrap);
