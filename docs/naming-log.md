@@ -1144,3 +1144,5 @@ Naming pass for the eight assigned shell files, based at `897f4a11d`. No gamepla
 - shl_05 comments/locals, part 2: clarified record and temporary roles; shortened the human summaries. Types, operators, constants and shared declarations are unchanged.
 
 - shl_09 comments/locals, part 1: clarified record and temporary roles; shortened the human summaries. Types, operators, constants and shared declarations are unchanged.
+
+- shl_09 comments/locals, part 2: clarified record and temporary roles; shortened the human summaries. Types, operators, constants and shared declarations are unchanged.

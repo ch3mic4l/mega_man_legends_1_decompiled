@@ -28,8 +28,6 @@ extern u32 D_800D973C[];
 void func_800D8848(StgFx *header) {
     StgRec *effect = (StgRec *)header;
     PS1_FN(StgFn, D_800D973C[effect->f08])(effect);
-}gRec *)header;
-    PS1_FN(StgFn, D_800D973C[effect->f08])(effect);
 }
 
 void func_800D9570(StgRec *rec);
@@ -105,7 +103,9 @@ extern u32 D_800D9744[];
 void func_800D8A5C(StgFx *header) {
     StgRec *effect = (StgRec *)header;
     PS1_FN(StgFn, D_800D9744[effect->f08])(effect);
-}hment position using current aim and yaw.
+}
+
+/* Initializes a flying effect at the player attachment position using current aim and yaw.
  * Builds its matrix, forward velocity and collision entry; the player's slot-9 value sets lifetime.
  * Runs as state 0 of the flying mode. */
 void func_800D8A98(StgRec *rec) {
@@ -226,11 +226,33 @@ extern u32 D_800D9750[];
 void func_800D8E2C(StgFx *header) {
     StgRec *effect = (StgRec *)header;
     PS1_FN(StgFn, D_800D9750[effect->f08])(effect);
-}exed through (s8) below; an s32 n changes a listing line */
+}
 
-    n = rec->f0D + 1;
-    rec->f0D = n;
-    *((u8 *)rec + 0x96) = D_800D9724[(s8)n * 2]; /* PS1-layout */
+extern u8 D_800D9724[];
+extern u8 D_800D9725[];
+
+/* Initializes the transient effect display, first table-driven size pair and frame counter.
+ * Runs as state 0 of the third effect mode. */
+void func_800D8E68(StgRec *rec) {
+    rec->f08 = 1;
+    rec->f0D = 0;
+    rec->f88 = 0x3D48002C;
+    rec->f8C = 0x2E808080;
+    rec->f00 = rec->f00 | 0x22;
+    *((u8 *)rec + 0x96) = D_800D9724[rec->f0D * 2]; /* PS1-layout */
+    *((u8 *)rec + 0x97) = D_800D9725[rec->f0D * 2]; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0x98) = 0x60; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0x9A) = 0xB; /* PS1-layout */
+}
+
+/* Advances the transient effect frame and loads its display size pair from D_800D9724/D_800D9725.
+ * Releases the effect from frame 6 onward; runs after transient effect initialization. */
+void func_800D8EDC(StgRec *rec) {
+    u8 frame; /* matching: a narrow unsigned copy, indexed through (s8) below; an s32 n changes a listing line */
+
+    frame = rec->f0D + 1;
+    rec->f0D = frame;
+    *((u8 *)rec + 0x96) = D_800D9724[(s8)frame * 2]; /* PS1-layout */
     *((u8 *)rec + 0x97) = D_800D9725[rec->f0D * 2]; /* PS1-layout */
     if (rec->f0D >= 6) {
         func_80031930((u8 *)rec);
@@ -248,61 +270,59 @@ typedef struct {
 PS1_LAYOUT(ShlScaleRow, 8);
 extern ShlScaleRow D_800D9798[8];
 
-/* Builds the record's matrix +0x8C: the identity scaled by 0x1000, times the player's matrix (Player_work +0x248); the vector (0, 0x1000, 0) turned by it,
- * times 0x50 / 16, then (as 8.8) times D_800D9758[sel] and added to the base position D_800B5578 as 16.16, gives the near-object position (its upper
- * halves); the matrix is then scaled by the row D_800D9798[sel] + 0x1000, and the record is registered in the near-object table (func_8003430C) with
- * that position and its own (+0x14), the radius D_800D9778[sel], the flag 0x4000 and the player's table value (slot 9) | 0x28000000; the words
- * +0xBC/+0xC0 are cleared. sel is the player's signed byte +0x53C. */
+/* Builds the effect matrix from the player matrix and registers its offset collision span.
+ * Player byte +0x53C selects offset, radius and scale tables; clears the contact-result words.
+ * Called at initialization and each attached-effect frame. */
 void func_800D8F50(StgRec *rec) {
-    MATRIX m;
-    SVECTOR sv;
-    StgPos pos;
-    VECTOR v;
-    MATRIX *mtx;
-    s32 sel;
-    s32 player_val;
+    MATRIX player_matrix;
+    SVECTOR offset;
+    StgPos attachment_pos;
+    VECTOR vector;
+    MATRIX *effect_matrix;
+    s32 level;
+    s32 contact_value;
 
-    PS1_RESIDUE(sv.pad);
-    PS1_RESIDUE(v.pad);
+    PS1_RESIDUE(offset.pad);
+    PS1_RESIDUE(vector.pad);
     /* matching: the byte through an address formed from the symbol (a plain `pl->` field read would use the constant address and make the call
      * below load the record address again instead of deriving it from the one in a register) */
-    sel = *(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x53C); /* PS1-layout: the player's signed byte +0x53C */
-    player_val = func_800375D4(D_800B51B0, 9);
-    m = *(MATRIX *)((u8 *)(PL_WORK *)D_800B51B0 + 0x248); /* PS1-layout: the player's matrix +0x248 */
-    pos = ((PL_WORK *)D_800B51B0)->f3C8;
-    mtx = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
-    /* matching: the identity matrix stored word-wise over the halfword pairs, as the original does; nine ordinary `mtx->m[i][j]` halfword assignments plus the zero padding halfword at +0x12 change 41 lines and grow the function from 732 to 752 bytes */
-    *(u32 *)&mtx->m[0][0] = 0x1000;
-    *(u32 *)&mtx->m[0][2] = 0;
-    *(u32 *)&mtx->m[1][1] = 0x1000;
-    *(u32 *)&mtx->m[2][0] = 0;
-    *(u32 *)&mtx->m[2][2] = 0x1000;
-    mtx->t[0] = 0;
-    mtx->t[1] = 0;
-    mtx->t[2] = 0;
-    v.vz = 0x1000; /* stored z, y, x: the original's store order (x, y, z swaps two stack stores) */
-    v.vy = 0x1000;
-    v.vx = 0x1000;
-    ScaleMatrix(mtx, &v);
-    MulMatrix2(&m, mtx);
-    sv.vx = 0;
-    sv.vy = 0x1000;
-    sv.vz = 0;
-    ApplyMatrix(mtx, &sv, &v);
-    sv.vx = (v.vx * 0x50) >> 4;
-    sv.vy = (v.vy * 0x50) >> 4;
-    sv.vz = (v.vz * 0x50) >> 4;
-    v.vx = (s32)((u32)pos.x << 16) + (s32)((u32)sv.vx << 8) * D_800D9758[sel];
-    v.vy = (s32)((u32)pos.y << 16) + (s32)((u32)sv.vy << 8) * D_800D9758[sel];
-    v.vz = (s32)((u32)pos.z << 16) + (s32)((u32)sv.vz << 8) * D_800D9758[sel];
-    sv.vx = v.vx >> 16;
-    sv.vy = v.vy >> 16;
-    sv.vz = v.vz >> 16;
-    v.vx = D_800D9798[sel].xz + 0x1000;
-    v.vz = D_800D9798[sel].xz + 0x1000;
-    v.vy = D_800D9798[sel].y + 0x1000;
-    ScaleMatrix(mtx, &v);
-    func_8003430C((u8 *)&sv, D_800D9778[sel], (u8 *)rec + 0x14 /* PS1-layout */, D_800D9778[sel], 0x200, 0x4000, rec->f01, (u8 *)rec + 0xBC /* PS1-layout */, player_val | 0x28000000, 0, 0x80);
+    level = *(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x53C); /* PS1-layout: the player's signed byte +0x53C */
+    contact_value = func_800375D4(D_800B51B0, 9);
+    player_matrix = *(MATRIX *)((u8 *)(PL_WORK *)D_800B51B0 + 0x248); /* PS1-layout: the player's matrix +0x248 */
+    attachment_pos = ((PL_WORK *)D_800B51B0)->f3C8;
+    effect_matrix = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
+    /* matching: the identity matrix stored word-wise over the halfword pairs, as the original does; nine ordinary `effect_matrix->m[i][j]` halfword assignments plus the zero padding halfword at +0x12 change 41 lines and grow the function from 732 to 752 bytes */
+    *(u32 *)&effect_matrix->m[0][0] = 0x1000;
+    *(u32 *)&effect_matrix->m[0][2] = 0;
+    *(u32 *)&effect_matrix->m[1][1] = 0x1000;
+    *(u32 *)&effect_matrix->m[2][0] = 0;
+    *(u32 *)&effect_matrix->m[2][2] = 0x1000;
+    effect_matrix->t[0] = 0;
+    effect_matrix->t[1] = 0;
+    effect_matrix->t[2] = 0;
+    vector.vz = 0x1000; /* stored z, y, x: the original's store order (x, y, z swaps two stack stores) */
+    vector.vy = 0x1000;
+    vector.vx = 0x1000;
+    ScaleMatrix(effect_matrix, &vector);
+    MulMatrix2(&player_matrix, effect_matrix);
+    offset.vx = 0;
+    offset.vy = 0x1000;
+    offset.vz = 0;
+    ApplyMatrix(effect_matrix, &offset, &vector);
+    offset.vx = (vector.vx * 0x50) >> 4;
+    offset.vy = (vector.vy * 0x50) >> 4;
+    offset.vz = (vector.vz * 0x50) >> 4;
+    vector.vx = (s32)((u32)attachment_pos.x << 16) + (s32)((u32)offset.vx << 8) * D_800D9758[level];
+    vector.vy = (s32)((u32)attachment_pos.y << 16) + (s32)((u32)offset.vy << 8) * D_800D9758[level];
+    vector.vz = (s32)((u32)attachment_pos.z << 16) + (s32)((u32)offset.vz << 8) * D_800D9758[level];
+    offset.vx = vector.vx >> 16;
+    offset.vy = vector.vy >> 16;
+    offset.vz = vector.vz >> 16;
+    vector.vx = D_800D9798[level].xz + 0x1000;
+    vector.vz = D_800D9798[level].xz + 0x1000;
+    vector.vy = D_800D9798[level].y + 0x1000;
+    ScaleMatrix(effect_matrix, &vector);
+    func_8003430C((u8 *)&offset, D_800D9778[level], (u8 *)rec + 0x14 /* PS1-layout */, D_800D9778[level], 0x200, 0x4000, rec->f01, (u8 *)rec + 0xBC /* PS1-layout */, contact_value | 0x28000000, 0, 0x80);
     *(u32 *)((u8 *)rec + 0xBC) = 0; /* PS1-layout */
     rec->fC0 = 0;
 }
@@ -310,65 +330,66 @@ void func_800D8F50(StgRec *rec) {
 extern s32 D_800D9704[];
 extern s32 D_800D97D8[];
 
-/* Registers the record in the near-object table (func_8003430C) around the player: the player's 16.16 position (PL_WORK fix) lowered by 0x50, plus the
- * facing step of func_800D9608 (length 0x3C) scaled by 2 for the position and by 1 for the copy, both as halfwords; the radius for both comes from
- * D_800D97D8 picked by the signed byte D_800B56EC, the flag is 0x4000 and the range the player's table value (func_800375D4, slot 9) | 0x28000000.
- * Then clears the words +0xC4 and +0xC8. */
+/* Registers a forward span below the player using current aim and the player's slot-9 contact value.
+ * Player byte +0x53C selects D_800D97D8's radius; clears the contact-result words.
+ * Called at timer 8..10 of the attached effect. */
 void func_800D922C(ShlSrc *src) {
-    StgRec *r = (StgRec *)src;
-    s16 step[4];
-    StgPos pos;
-    StgPos pos2;
-    StgPos32 fix;
-    s32 range;
-    s32 player_val;
+    StgRec *effect = (StgRec *)src;
+    s16 forward_step[4];
+    StgPos far_pos;
+    StgPos near_pos;
+    StgPos32 player_fix;
+    s32 radius;
+    s32 contact_value;
     s32 x, y, z;
 
-    PS1_RESIDUE(pos.w);  /* func_8003430C copies 8 bytes from each position: the fourth halfword is never written (stack residue on the PS1) */
-    PS1_RESIDUE(pos2.w);
+    PS1_RESIDUE(far_pos.w);  /* func_8003430C copies 8 bytes from each position: the fourth halfword is never written (stack residue on the PS1) */
+    PS1_RESIDUE(near_pos.w);
     /* matching: the copy through the field's address, straight from the symbol; a plain `pl->fix` (or a `PL_WORK *pl` local) makes cc1
      * copy the words 3+1 and reload the record address for the call below instead of deriving it from the field's */
-    fix = *(StgPos32 *)&((PL_WORK *)D_800B51B0)->fix;
-    fix.y += -0x500000;
-    range = D_800D97D8[*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x53C)]; /* PS1-layout: the player's signed byte +0x53C */
-    player_val = func_800375D4(D_800B51B0, 9);
-    func_800D9608(step, 0x3C);
-    x = fix.x;
-    y = fix.y;
-    z = fix.z;
-    pos.x = (x + (s32)((u32)step[0] << 9)) >> 16;
-    pos.y = (y + (s32)((u32)step[1] << 9)) >> 16;
-    pos.z = (z + (s32)((u32)step[2] << 9)) >> 16;
-    pos2.x = (x + (s32)((u32)step[0] << 8)) >> 16;
-    pos2.y = (y + (s32)((u32)step[1] << 8)) >> 16;
-    pos2.z = (z + (s32)((u32)step[2] << 8)) >> 16;
-    func_8003430C((u8 *)&pos, range, (u8 *)&pos2, range, 0x200, 0x4000, r->f01, (u8 *)r + 0xC4 /* PS1-layout */, player_val | 0x28000000, 0, 0x80);
-    r->fC4 = 0;
-    *(s32 *)((u8 *)r + 0xC8) = 0; /* PS1-layout */
+    player_fix = *(StgPos32 *)&((PL_WORK *)D_800B51B0)->fix;
+    player_fix.y += -0x500000;
+    radius = D_800D97D8[*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x53C)]; /* PS1-layout: the player's signed byte +0x53C */
+    contact_value = func_800375D4(D_800B51B0, 9);
+    func_800D9608(forward_step, 0x3C);
+    x = player_fix.x;
+    y = player_fix.y;
+    z = player_fix.z;
+    far_pos.x = (x + (s32)((u32)forward_step[0] << 9)) >> 16;
+    far_pos.y = (y + (s32)((u32)forward_step[1] << 9)) >> 16;
+    far_pos.z = (z + (s32)((u32)forward_step[2] << 9)) >> 16;
+    near_pos.x = (x + (s32)((u32)forward_step[0] << 8)) >> 16;
+    near_pos.y = (y + (s32)((u32)forward_step[1] << 8)) >> 16;
+    near_pos.z = (z + (s32)((u32)forward_step[2] << 8)) >> 16;
+    func_8003430C((u8 *)&far_pos, radius, (u8 *)&near_pos, radius, 0x200, 0x4000, effect->f01, (u8 *)effect + 0xC4 /* PS1-layout */, contact_value | 0x28000000, 0, 0x80);
+    effect->fC4 = 0;
+    *(s32 *)((u8 *)effect + 0xC8) = 0; /* PS1-layout */
 }
 
 
-/* Registers the record in the near-object table (func_8003430C): its position +0x14 with radius 8, its copy +0x2C with radius 0x5C, the flag 0x4000,
- * and the range from D_800D9704 picked by the signed byte D_800B56EC; then clears the words +0xC4 and +0xC8. */
+/* Registers the flying effect's current and previous positions with radii 8 and 0x5C.
+ * Player byte +0x53C selects D_800D9704's contact value; clears the contact-result words.
+ * Called at initialization and each live flight step. */
 void func_800D9398(StgRec *rec) {
-    s32 sel = *((u8 *)(PL_WORK *)D_800B51B0 + 0x53C); /* PS1-layout; the table index: the signed byte read unsigned and sign-extended at the index (lbu, sll 24, sra 22) */
+    s32 level = *((u8 *)(PL_WORK *)D_800B51B0 + 0x53C); /* PS1-layout; the table index: the signed byte read unsigned and sign-extended at the index (lbu, sll 24, sra 22) */
 
-    func_8003430C((u8 *)rec + 0x14 /* PS1-layout */, 8, (u8 *)rec + 0x2C /* PS1-layout */, 0x5C, 0x200, 0x4000, rec->f01, (u8 *)rec + 0xC4 /* PS1-layout */, D_800D9704[(s8)sel] | 0x08000000, 0, 0x80);
+    func_8003430C((u8 *)rec + 0x14 /* PS1-layout */, 8, (u8 *)rec + 0x2C /* PS1-layout */, 0x5C, 0x200, 0x4000, rec->f01, (u8 *)rec + 0xC4 /* PS1-layout */, D_800D9704[(s8)level] | 0x08000000, 0, 0x80);
     rec->fC4 = 0;
     *(s32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
 }
 
-/* Spawns an effect record (kind 1, f3 1) when the allocator has a free one: f2 from the caller's byte 2, f0C from its byte 1. */
+/* Allocates a flying-mode child carrying the source effect type and owner.
+ * Called at timer 9 of the attached effect when D_800B56EE enables it. */
 void func_800D942C(ShlSrc *src) {
     StgFx *fx;
-    u8 b;
+    u8 effect_type;
 
     fx = (StgFx *)func_80031598();
     if (fx != NULL) {
         fx->kind = 1;
-        b = src->b2;
+        effect_type = src->b2;
         fx->f3 = 1;
-        fx->f2 = b;
+        fx->f2 = effect_type;
         fx->f0C = src->b1;
     }
 }
@@ -379,88 +400,88 @@ typedef struct {
 
 extern ShlVecRaw D_800B5558;
 
-/* Copies 8 bytes from D_800B5558, calls func_800D9608(out, 0x64) and adds each of its 3 results << 8 to the matching source
- * halfword << 16. If func_80031598 returns a record: sets its kind = 1, f3 = 2, f2 = b2 and f0C = b1 of the caller's record, and
- * stores the upper halfword of each of the 3 sums at +0x90, +0x92 and +0x94. */
-void func_800D947C(ShlSrc *rec) {
-    s16 out[3];
+/* Allocates a transient effect carrying the source effect type and owner.
+ * Places its display 0x64 scaled units forward of D_800B5558 using current aim and player yaw.
+ * Called at timer 9 of the attached effect. */
+void func_800D947C(ShlSrc *source) {
+    s16 forward_step[3];
     union {
         ShlVecRaw raw;
         s16 h[4];
-    } src;
+    } base_pos;
     union {
         s32 w[3];
         s16 h[6];
-    } acc;
+    } display_fix;
     StgFx *fx;
-    u8 b2;
-    s32 hw;
+    u8 effect_type;
+    s32 coordinate;
 
-    src.raw = D_800B5558;
-    func_800D9608(out, 0x64);
-    acc.w[0] = (s32)(((u32)src.h[0] << 0x10) + ((u32)out[0] << 8));
-    acc.w[1] = (s32)(((u32)src.h[1] << 0x10) + ((u32)out[1] << 8));
-    acc.w[2] = (s32)(((u32)src.h[2] << 0x10) + ((u32)out[2] << 8));
+    base_pos.raw = D_800B5558;
+    func_800D9608(forward_step, 0x64);
+    display_fix.w[0] = (s32)(((u32)base_pos.h[0] << 0x10) + ((u32)forward_step[0] << 8));
+    display_fix.w[1] = (s32)(((u32)base_pos.h[1] << 0x10) + ((u32)forward_step[1] << 8));
+    display_fix.w[2] = (s32)(((u32)base_pos.h[2] << 0x10) + ((u32)forward_step[2] << 8));
     fx = (StgFx *)func_80031598();
     if (fx != NULL) {
         fx->kind = 1;
-        b2 = rec->b2;
+        effect_type = source->b2;
         fx->f3 = 2;
-        fx->f2 = b2;
-        fx->f0C = rec->b1;
-        hw = acc.h[1];
-        *(s16 *)((u8 *)fx + 0x90) = hw; /* PS1-layout */
-        hw = acc.h[3];
-        *(s16 *)((u8 *)fx + 0x92) = hw; /* PS1-layout */
-        hw = acc.h[5];
-        *(s16 *)((u8 *)fx + 0x94) = hw; /* PS1-layout */
+        fx->f2 = effect_type;
+        fx->f0C = source->b1;
+        coordinate = display_fix.h[1];
+        *(s16 *)((u8 *)fx + 0x90) = coordinate; /* PS1-layout */
+        coordinate = display_fix.h[3];
+        *(s16 *)((u8 *)fx + 0x92) = coordinate; /* PS1-layout */
+        coordinate = display_fix.h[5];
+        *(s16 *)((u8 *)fx + 0x94) = coordinate; /* PS1-layout */
     }
 }
 
 
-/* Reads the 3-coordinate position at D_800B5578: sets fix to each coordinate << 16, pos to the coordinates, and stores the same
- * three halfwords at +0xAC, +0xAE and +0xB0. */
+/* Copies D_800B5578 into the effect's position, fixed-point coordinates and display position.
+ * Called at initialization and each attached-effect frame. */
 void func_800D9570(StgRec *rec) {
-    StgPos p;
-    u16 h;
+    StgPos attachment_pos;
+    u16 coordinate;
 
-    p = *(StgPos *)D_800B5578;
-    ((StgMove *)rec)->fix.x = (s32)((u32)p.x << 0x10);
-    ((StgMove *)rec)->fix.y = (s32)((u32)p.y << 0x10);
-    ((StgMove *)rec)->fix.z = (s32)((u32)p.z << 0x10);
-    h = p.x;
-    ((StgMove *)rec)->pos.x = h;
-    *(u16 *)((u8 *)rec + 0xAC) = h; /* PS1-layout */
-    h = p.y;
-    ((StgMove *)rec)->pos.y = h;
-    *(u16 *)((u8 *)rec + 0xAE) = h; /* PS1-layout */
-    h = p.z;
-    ((StgMove *)rec)->pos.z = h;
-    *(u16 *)((u8 *)rec + 0xB0) = h; /* PS1-layout */
+    attachment_pos = *(StgPos *)D_800B5578;
+    ((StgMove *)rec)->fix.x = (s32)((u32)attachment_pos.x << 0x10);
+    ((StgMove *)rec)->fix.y = (s32)((u32)attachment_pos.y << 0x10);
+    ((StgMove *)rec)->fix.z = (s32)((u32)attachment_pos.z << 0x10);
+    coordinate = attachment_pos.x;
+    ((StgMove *)rec)->pos.x = coordinate;
+    *(u16 *)((u8 *)rec + 0xAC) = coordinate; /* PS1-layout */
+    coordinate = attachment_pos.y;
+    ((StgMove *)rec)->pos.y = coordinate;
+    *(u16 *)((u8 *)rec + 0xAE) = coordinate; /* PS1-layout */
+    coordinate = attachment_pos.z;
+    ((StgMove *)rec)->pos.z = coordinate;
+    *(u16 *)((u8 *)rec + 0xB0) = coordinate; /* PS1-layout */
 }
 
 extern s16 D_800B5206[];
 
-/* Builds a rotation (x = func_80039B80(), y = D_800B5206[0], z = 0) with RotMatrixYXZ, scales it by 0x1000 on each axis, applies
- * it to the vector (0, 0, -0x1000) and stores (component * length) >> 4 for x, y and z in out[0..2]. */
+/* Writes a three-component forward step from current aim, player yaw and the supplied length.
+ * Called by flying-effect initialization, forward collision registration and transient effect spawning. */
 void func_800D9608(s16 *out, s32 length) {
-    MATRIX m;
-    SVECTOR sv;
-    VECTOR v;
+    MATRIX matrix;
+    SVECTOR transform_input;
+    VECTOR vector;
 
-    sv.vx = func_80039B80();
-    sv.vz = 0;
-    sv.vy = D_800B5206[0];
-    RotMatrixYXZ(&sv, &m);
-    v.vz = 0x1000;
-    v.vy = 0x1000;
-    v.vx = 0x1000;
-    ScaleMatrix(&m, &v);
-    sv.vx = 0;
-    sv.vy = 0;
-    sv.vz = -0x1000;
-    ApplyMatrix(&m, &sv, &v);
-    out[0] = (s32) (v.vx * length) >> 4;
-    out[1] = (s32) (v.vy * length) >> 4;
-    out[2] = (s32) (v.vz * length) >> 4;
+    transform_input.vx = func_80039B80();
+    transform_input.vz = 0;
+    transform_input.vy = D_800B5206[0];
+    RotMatrixYXZ(&transform_input, &matrix);
+    vector.vz = 0x1000;
+    vector.vy = 0x1000;
+    vector.vx = 0x1000;
+    ScaleMatrix(&matrix, &vector);
+    transform_input.vx = 0;
+    transform_input.vy = 0;
+    transform_input.vz = -0x1000;
+    ApplyMatrix(&matrix, &transform_input, &vector);
+    out[0] = (s32) (vector.vx * length) >> 4;
+    out[1] = (s32) (vector.vy * length) >> 4;
+    out[2] = (s32) (vector.vz * length) >> 4;
 }
