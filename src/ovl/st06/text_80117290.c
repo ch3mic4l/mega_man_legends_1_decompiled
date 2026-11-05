@@ -1514,7 +1514,71 @@ void func_8011A2B4(StgRec *rec) {
     }
 }
 
+/* Compares two route actors on the same axis cell; a nearer one can lower the target speed (mask 0x02), one closer than 0x3C0 stops it (mask 0x04).
+ * FUNCTIONAL; equivalence test: src/pc/functest/st05_func_8012A16C.c. The st05 copy's C (func_8012A16C), ported unchanged (same asm). */
+#ifdef NON_MATCHING
+void func_8011A59C(StgRec *obj, StgRec *other) {
+    StgSubCC *cell = (StgSubCC *)((u8 *)obj + 0xCC); /* PS1-layout */
+    StgSubCC *other_cell = (StgSubCC *)((u8 *)other + 0xCC); /* PS1-layout */
+    u16 directions; /* four flag bytes combine to at most 0x3FFF */
+    s16 obj_axis_cell;
+    s16 other_axis_cell;
+    s32 distance_limit;
+    s32 signed_distance;
+    s32 speed_delta;
+    s16 narrow_distance;
+
+    directions = obj->padD8[1] | (obj->padD8[0] << 2) | (other->padD8[1] << 4) | (other->padD8[0] << 6);
+    if (directions & 1) {
+        obj_axis_cell = (obj->pos.z >> 9) + 0x40;
+        other_axis_cell = (other->pos.z >> 9) + 0x40;
+        if (obj->f09 == 2 && (directions & 0xC) == 8) {
+            obj_axis_cell += 1;
+        }
+        if (other->f09 == 2 && ((directions & 0x30) == 0 || (directions & 0xF3) == 0xB3 || (directions & 0xF3) == 0x91)) {
+            other_axis_cell += 1;
+        }
+    } else {
+        obj_axis_cell = (obj->pos.x >> 9) + 0x40;
+        other_axis_cell = (other->pos.x >> 9) + 0x40;
+        if (obj->f09 == 2 && (directions & 0xC) == 0xC) {
+            obj_axis_cell += 1;
+        }
+        if (other->f09 == 2 && ((directions & 0x30) == 0x10 || (directions & 0xF3) == 0xE2 || (directions & 0xF3) == 0xC0)) {
+            other_axis_cell += 1;
+        }
+    }
+    if (obj_axis_cell != other_axis_cell) {
+        return;
+    }
+    speed_delta = obj->f44 - other->f44;
+    distance_limit = (speed_delta * ((speed_delta >> 4) + 6)) >> 4;
+    if (obj->f44 > 0x100 || obj->f44 == 0) {
+        distance_limit += 0x600;
+    } else {
+        distance_limit += 0x400;
+    }
+    if (directions & 1) {
+        narrow_distance = signed_distance = ((directions & 3) - 2) * (other->pos.x - obj->pos.x);
+    } else {
+        narrow_distance = signed_distance = ((directions & 3) - 1) * (other->pos.z - obj->pos.z);
+    }
+    if (narrow_distance < 0 || narrow_distance >= distance_limit || narrow_distance >= cell->f14) {
+        return;
+    }
+    if (obj->f44 > other_cell->f10) {
+        cell->f10 = other_cell->f10;
+    }
+    cell->f0F |= 2;
+    if (narrow_distance < 0x3C0) {
+        cell->f0F |= 4;
+        cell->f10 = 0;
+    }
+    cell->f14 = signed_distance;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011A59C);
+#endif
 
 /* Four halfwords of a box (PS1-layout, 8 bytes). */
 typedef struct {
