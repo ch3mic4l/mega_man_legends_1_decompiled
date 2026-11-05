@@ -32,25 +32,29 @@ static long long call(int kind,long long a,long long b,long long c) {
     }
     return 0;
 }
+static void exercise(unsigned flag,unsigned value,unsigned seed) {
+    for(unsigned i=0;i<WIN;i++) expected[i]=(u8)(i*37+seed);
+    expected[0]=(u8)flag;expected[8]=(u8)value;
+    memcpy(ps1ram+REC,expected,WIN);state=value;counter=flag;phase=0;
+    if(state==0) expected[0]|=2;
+    else {
+        memcpy(expected+0x2c,expected+0x14,8);
+        memcpy(expected+0x34,expected+0x1c,16);
+        memcpy(expected+0x5c,expected+0x54,8);
+    }
+    st06__func_8010C408((StgFx *)(ps1ram+REC));
+    if(state==0) expected[8]=(u8)(counter+1);
+    FT_CHECK(phase==(state==0?2u:1u) && memcmp(ps1ram+REC,expected,WIN)==0);
+}
 void functest_st06_func_8010C408(void) {
     static const u8 states[]={0,1,2,127,255};
     u8 saved[WIN];FtGenHook *oldhook=ft_gen_hook,*oldreset=ft_hook_st06_func_8010C408;
-    unsigned flag,j,i;
+    unsigned flag,j,cases=0;
     memcpy(saved,ps1ram+REC,WIN);ft_gen_hook=call;ft_hook_st06_func_8010C408=call;
     for(flag=0;flag<256;flag++) for(j=0;j<5;j++) {
-        for(i=0;i<WIN;i++) expected[i]=(u8)(i*37+flag+j);
-        expected[0]=(u8)flag;expected[8]=states[j];
-        memcpy(ps1ram+REC,expected,WIN);
-        state=states[j];counter=flag;phase=0;
-        if(state==0) expected[0]|=2;
-        else {
-            memcpy(expected+0x2c,expected+0x14,8);
-            memcpy(expected+0x34,expected+0x1c,16);
-            memcpy(expected+0x5c,expected+0x54,8);
-        }
-        st06__func_8010C408((StgFx *)(ps1ram+REC));
-        if(state==0) expected[8]=(u8)(counter+1);
-        FT_CHECK(phase==(state==0?2u:1u) && memcmp(ps1ram+REC,expected,WIN)==0);
+        exercise(flag,states[j],flag+j);cases++;
     }
+    for(j=0;j<256;j++) { exercise(j^0xa5,j,0x1000+j);cases++; }
+    FT_CHECK(cases==1536);
     ft_gen_hook=oldhook;ft_hook_st06_func_8010C408=oldreset;memcpy(ps1ram+REC,saved,WIN);
 }
