@@ -299,6 +299,7 @@ void func_8010B444(u8 *rec) {
 
 /* Set-up: f64 = 0x80, f00 |= 2, func_8002F9C4(rec, rec + 3), f158 = 0x02000200, the word at f15C = 0x200, f15E = 0x4210, f78 = 0. pos.y = func_80048E6C(rec)
  * and f20 = that value << 16; f6E, fB0, fB2 = 0; func_800322A8(rec, 0, 0); f09 = 0. */
+#ifdef NON_MATCHING
 void func_8010B63C(StgRec *arg0) {
     s32 py;
 
@@ -306,6 +307,7 @@ void func_8010B63C(StgRec *arg0) {
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3);
     arg0->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
     arg0->f15E = 0x4210;
     arg0->f78 = 0;
@@ -318,14 +320,19 @@ void func_8010B63C(StgRec *arg0) {
     func_800322A8((u8 *)arg0, 0, 0);
     arg0->f09 = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010B444", func_8010B63C);
+#endif
 
 /* Places the record at its start: f03 = 1, f00 |= 2, motion block cleared, colour words set, facing 0x800 (rot2 = rot),
  * position (-0x9C0, -1, -0x5277) with fix = fix2 = pos << 16, then frame setup, animation 0 and the next f08 step.
  * `m` is the StgMove view of the same record. */
+#ifdef NON_MATCHING
 void func_8010B6D0(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
 
     rec->f03 = 1;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout */
     rec->f158 = 0x02000200;
     *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
@@ -350,6 +357,9 @@ void func_8010B6D0(StgRec *rec) {
     func_800322A8((u8 *)rec, 0, 0);
     rec->f08 = rec->f08 + 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010B444", func_8010B6D0);
+#endif
 
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
@@ -435,6 +445,7 @@ extern u8 D_801170D4[];
 /* Set-up: f54 = f58 = 0, f64 = 0x40, f00 |= 2, func_8002F9C4(rec, NULL), f158 = 0x02000200, the word at f15C = 0x200, f15E = 0x4210, f78 = the address of D_801170D4.
  * pos.y = func_80048E6C(rec) and f20 = that value << 16. f360 = 0xA, f44 = 0x80, the word at f354 = 0x80; f6E, fB0, fB2, f10, f362, f364, f74, the two words of sub,
  * f46, f48 and the word at +0x350 are cleared, f09 = 0, f0C = 0. */
+#ifdef NON_MATCHING
 void func_8010BA38(u8 *rec) {
     StgRec *arg0 = (StgRec *)rec;
     s32 h;
@@ -445,6 +456,7 @@ void func_8010BA38(u8 *rec) {
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, NULL);
     arg0->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout; word store over the halfword pair, f15E is written next; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
     arg0->f15E = 0x4210;
     arg0->f78 = PS1_A(D_801170D4);
@@ -469,3 +481,6 @@ void func_8010BA38(u8 *rec) {
     arg0->f09 = 0;
     arg0->f0C = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010B444", func_8010BA38);
+#endif

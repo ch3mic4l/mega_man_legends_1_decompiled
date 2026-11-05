@@ -53,6 +53,9 @@ extern s32 D_80101EA8;
 /* Stores the addresses of D_80101DF0, D_80101E1C, D_80101E38, D_80101E3C, D_80101E78 and
  * D_80101EA8 as words at scratchpad offsets 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C, then clears
  * D_800B5320. */
+/* Proposed Stg_install_object_tables: installs six table addresses at
+ * scratchpad 0x58..0x6C and clears D_800B5320. Stage_main_step calls it
+ * through D_80089714[0x18] each frame; main is outside this pool. */
 void func_80100004(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(&D_80101DF0);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(&D_80101E1C);
@@ -76,7 +79,11 @@ void func_8005DC10(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st18's copy of the family in the st0f..st1e overlays; the form is the one in st1e:Stg_entry_setup without the x byte pointer): the entry's
  * rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list;
- * D_800B55FE is cleared; then the spawn list (func_8002EA50), the block and record (func_800371A0), func_8005DC10(0) and the controller's next step func_801001D8 follow. */
+ * D_800B55FE is cleared; then the spawn list (func_8002EA50), the block and record (func_800371A0), func_8005DC10(0) and the controller's next step func_801001D8 follow.
+ * FUNCTIONAL: this C was MATCHING with the table word's address taken early, before the 0x48 store, only to steer the schedule (F354
+ * early pointer, refused 2026-11-03); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit cf9cbcda5 is the
+ * equivalence proof. */
+#ifdef NON_MATCHING
 void Stg_entry_setup(void) {
     s32 off;
     s32 x, y, w, h;
@@ -98,6 +105,7 @@ void Stg_entry_setup(void) {
     off = STAGE_RECT_WORD(off);
     D_800B55FE[0] = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
+    /* device: early table pointer (F354), refused 2026-11-03 */
     extra = &D_80101FC0[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
@@ -107,6 +115,9 @@ void Stg_entry_setup(void) {
     func_8005DC10(0);
     func_801001D8();
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", Stg_entry_setup);
+#endif
 
 extern u32 D_800989FC;
 /* Clears the word D_800989FC. */
@@ -119,12 +130,16 @@ extern u32 D_801020E8[];
 extern u8 D_800989F8[];
 /* Calls the handler at index (s8)D_800C1B61 of the table addressed by D_801020E8[D_800C1B62[0]],
  * passing the record at D_800989F8. */
+/* Proposed Stg_dispatch_entry: selects the stage/entry table by D_800C1B62/D_800C1B61 and dispatches
+ * D_800989F8. Other overlay copies defer the family rename.
+ */
 void func_801001E8(void) {
     PS1_FN(StgFn, PS1_P(u32, D_801020E8[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
 /* When f04 is 0, calls func_8001DDE4(0x30) and adds 1 to f04. */
-void func_8010023C(StgRec *r) {
+/* Starts transition mode 0x30 once through func_8001DDE4, then advances f04. */
+void Stg_begin_transition_30(StgRec *r) {
     if (r->f04 == 0) {
         func_8001DDE4(0x30);
         r->f04 += 1;
@@ -243,6 +258,11 @@ void func_801005B0(StgRec *h) {
 }
 
 /* Sets f0D to 5 and adds 1 to f08. */
+/* Starts a five-tick emission countdown in f0D and advances f08.
+ * The following handler func_801005E8 reloads this countdown. */
+/* Proposed StgFx_begin_emission_5. Skipped (lint needs a body edit): the original emission cast or
+ * narrow local/shift needs an executable edit.
+ */
 void func_801005D0(StgRec *r) {
     r->f0D = 5;
     r->f08 = (u8) (r->f08 + 1);
@@ -255,6 +275,13 @@ void func_801005D0(StgRec *r) {
  * this record, mask 0x20 in f06, the halfword at +0x3E = rand() & 0xFFF, f40 = (s16 at this f28)
  * << 16 and f30 = (halfword at this +0x1E) << 16. Then, whether or not a record came back, sets
  * f0D to 5. */
+/* Active emitter state: counts f0D down and allocates a type-0x0E child
+ * every five ticks when the pool has room, inheriting variant, parent and
+ * radial position. Reloads five even when allocation fails. The original
+ * signed-promotion shift is retained under this naming-only brief. */
+/* Proposed StgFx_emit_every_5. Skipped (lint needs a body edit): the original emission cast or
+ * narrow local/shift needs an executable edit.
+ */
 void func_801005E8(StgRec *r) {
     StgRec *child;
     u8 src03;
@@ -301,9 +328,13 @@ void func_801006C0(ObjHdr *h) {
 }
 
 /* Spawns an effect record of kind 1 / type 0xE (func_80031618; returns NULL when the pool is full, else the record): its position halfwords f1C/f1E/f20 are the three
- * halfwords at pos, f0C is 0, f3 is variant (picks the sub-handler), f06 gets bit 0x20 and the low halfword of f28 is param (meaning unknown).
+ * halfwords at pos, f0C is 0, f3 is variant (picks the sub-handler), f06 gets bit 0x20 and the low halfword of f28 is radius (meaning unknown).
  * Arguments: pointer to an x/y/z halfword triple, a parameter, a variant byte. Returns the new record or NULL. */
-StgFx *func_8010072C(u16 *pos, s16 param, s8 variant) {
+/* Spawns a kind 1/type 0x0E effect at pos, with radius and sub-handler variant.
+ * Returns NULL on pool exhaustion. Its emission handler uses the saved radius
+ * to place child effects about the parent. */
+
+StgFx *StgFx_spawn_type_0E(u16 *pos, s16 radius, s8 variant) {
     u32 pos_z;
     StgFx *fx = (StgFx *)func_80031618();
 
@@ -316,7 +347,7 @@ StgFx *func_8010072C(u16 *pos, s16 param, s8 variant) {
         fx->f0C = 0;
         fx->f3 = variant;
         fx->f06 |= 0x20;
-        *(s16 *)&fx->f28 = param; /* PS1-layout: the low halfword */
+        *(s16 *)&fx->f28 = radius; /* PS1-layout: the low halfword */
         fx->f20 = pos_z;
         return fx;
     }
@@ -325,6 +356,9 @@ StgFx *func_8010072C(u16 *pos, s16 param, s8 variant) {
 
 /* Clears D_801078B8, then calls func_8002D320(f88, 0x110010, func_8002D404(byte at the address
  * in D_801078B4, 0x2A, 0x33, 6)). */
+/* Proposed Stg_apply_slot5_vertex_pair_10: clears the first script tick counter and applies its
+ * current byte to model vertex pair 0x110010. Other overlay copies defer the family rename.
+ */
 void func_801007C0(StgRec *r) {
     D_801078B8 = 0;
     func_8002D320(r->f88, 0x110010, func_8002D404(*PS1_P(u8, D_801078B4), 0x2A, 0x33, 6));
@@ -332,6 +366,9 @@ void func_801007C0(StgRec *r) {
 
 /* Clears D_801078C0, then calls func_8002D320(f88, 0x130012, func_8002D404(byte at the address
  * in D_801078BC, 0x2A, 0x33, 6)). */
+/* Proposed Stg_apply_slot5_vertex_pair_12: clears the second script tick counter and applies its
+ * current byte to model vertex pair 0x130012. Other overlay copies defer the family rename.
+ */
 void func_8010081C(StgRec *r) {
     D_801078C0 = 0;
     func_8002D320(r->f88, 0x130012, func_8002D404(*PS1_P(u8, D_801078BC), 0x2A, 0x33, 6));
@@ -342,6 +379,9 @@ void func_8010081C(StgRec *r) {
  * the 4-byte entry it points to. If it is nonzero and negative, adds dur * 4 to the cursor and
  * calls the function. If positive, adds 1 to the counter and, when the counter equals that
  * halfword, adds 4 to the cursor and calls the function. */
+/* Proposed Stg_step_slot5_vertex_scripts: steps each four-byte vertex-script cursor by its signed
+ * duration, with zero hold and negative relative jumps. Other overlay copies defer the family rename.
+ */
 void func_80100878(StgRec *r) {
     s16 dur;
     s16 cnt;
@@ -389,30 +429,34 @@ extern u8 D_800C4C48[];
 extern s32 D_800C4C64;
 extern s32 D_80102348[];
 extern s32 D_80102378[];
-extern u32 D_801078C4;
-extern u32 D_801078C8;
+extern u32 Stg_vertex5_schedule_10;
+extern u32 Stg_vertex5_schedule_12;
 
-/* For each of two 6-byte entry lists (cursors D_801078C4 and D_801078C8), when the entry's first
+/* For each of two 6-byte entry lists (cursors Stg_vertex5_schedule_10 and Stg_vertex5_schedule_12), when the entry's first
  * byte is not 0xFF and its first halfword equals the halfword at +8 of D_800C4C48 and its second
  * halfword equals D_800C4C64 (first list) or the word at +0x1C of D_800C4C48 (second list),
  * stores D_80102348[e[2]] in D_801078B4 and calls func_801007C0 (second list, D_80102378 into
  * D_801078BC and func_8010081C) and adds 6 to the cursor. Always ends with func_80100878. */
+/* Proposed Stg_trigger_slot5_vertex_scripts: matches two six-byte schedule entries against scene
+ * state/counters, selects scripts and runs their timed step. Other overlay copies defer the family
+ * rename.
+ */
 void func_801009A0(StgRec *r) {
     u16 *e;
     u8 *scene;
 
-    e = PS1_P(u16, D_801078C4); /* PS1-layout: 6-byte entries, a byte 0xFF ends the list */
+    e = PS1_P(u16, Stg_vertex5_schedule_10); /* PS1-layout: 6-byte entries, a byte 0xFF ends the list */
     scene = D_800C4C48;
     if (((u8 *)e)[0] != 0xFF && e[0] == *(u16 *)(D_800C4C48 + 8) && e[1] == D_800C4C64) { /* PS1-layout */
         D_801078B4 = D_80102348[e[2]];
         func_801007C0(r);
-        D_801078C4 += 6;
+        Stg_vertex5_schedule_10 += 6;
     }
-    e = PS1_P(u16, D_801078C8);
+    e = PS1_P(u16, Stg_vertex5_schedule_12);
     if (((u8 *)e)[0] != 0xFF && e[0] == *(u16 *)&scene[8] && e[1] == *(s32 *)&scene[0x1C]) {
         D_801078BC = D_80102378[e[2]];
         func_8010081C(r);
-        D_801078C8 += 6;
+        Stg_vertex5_schedule_12 += 6;
     }
     func_80100878(r);
 }
@@ -422,14 +466,19 @@ extern u8 D_80102418[];
 
 /* Init handler: clears the stage record's scratch state (func_8002F9C4), sets the flag words at +0x158 and +0x15C, points the two
  * schedule cursors at their tables, sets the 24 brightness halfwords to 0x4210 and steps to the next state (f08). */
+/* Proposed Stg_init_vertex_schedule_and_brightness: initializes the slot-5 schedule cursors and fills
+ * 24 brightness halfwords with 0x4210. Retained for FUNCTIONAL; fixture st18_func_80100AE8.c.
+ */
+#ifdef NON_MATCHING
 void func_80100AE8(StgRec *r) {
     s32 i;
 
     func_8002F9C4((u8 *)r, NULL);
     r->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout: one word over f15C and f15E */
-    D_801078C4 = PS1_A(D_801023C8);
-    D_801078C8 = PS1_A(D_80102418);
+    Stg_vertex5_schedule_10 = PS1_A(D_801023C8);
+    Stg_vertex5_schedule_12 = PS1_A(D_80102418);
     {
         /* The fill brightness (0x4210: 16,16,16 in 5:5:5); the asm holds it in its own register ahead of the loop
          * (11-01 named-constant ruling, as st15 func_80101DF8). Not const: const folds it into the loop and breaks the match. */
@@ -441,8 +490,14 @@ void func_80100AE8(StgRec *r) {
     *(u16 *)((u8 *)r + 0xE) = 0; /* PS1-layout: a halfword over f0E and f0F */
     r->f08++;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80100AE8);
+#endif
 
 /* When state is 0, calls func_800322A8(rec, 0x10, 0) and adds 1 to state. */
+/* Proposed Stg_start_animation_10: selects animation 0x10 through func_800322A8 once at state zero,
+ * then advances state. Other overlay copies defer the family rename.
+ */
 void func_80100B74(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0x10, 0);
@@ -451,6 +506,9 @@ void func_80100B74(StgRec *r) {
 }
 
 /* When state is 0, calls func_800322A8(rec, 0x11, 0) and adds 1 to state. */
+/* Proposed Stg_start_animation_11: selects animation 0x11 through func_800322A8 once at state zero,
+ * then advances state. Other overlay copies defer the family rename.
+ */
 void func_80100BC0(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0x11, 0);
@@ -459,6 +517,9 @@ void func_80100BC0(StgRec *r) {
 }
 
 /* When state is 0, calls func_800322A8(rec, 0x12, 0) and adds 1 to state. */
+/* Proposed Stg_start_animation_12: selects animation 0x12 through func_800322A8 once at state zero,
+ * then advances state. Other overlay copies defer the family rename.
+ */
 void func_80100C0C(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0x12, 0);
@@ -467,6 +528,9 @@ void func_80100C0C(StgRec *r) {
 }
 
 /* When state is 0, calls func_800322A8(rec, 0x13, 0) and adds 1 to state. */
+/* Proposed Stg_start_animation_13: selects animation 0x13 through func_800322A8 once at state zero,
+ * then advances state. Other overlay copies defer the family rename.
+ */
 void func_80100C58(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0x13, 0);
@@ -475,6 +539,9 @@ void func_80100C58(StgRec *r) {
 }
 
 /* When state is 0, calls func_800322A8(rec, 0x14, 0) and adds 1 to state. */
+/* Proposed Stg_start_animation_14: selects animation 0x14 through func_800322A8 once at state zero,
+ * then advances state. Other overlay copies defer the family rename.
+ */
 void func_80100CA4(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0x14, 0);
@@ -485,13 +552,15 @@ void func_80100CA4(StgRec *r) {
 /* State 0 calls func_800322A8(rec, 0x1B, 0) and adds 1 to state. State 1, when the byte at the
  * address in f98 is 0x35, calls func_800322A8(rec, 0x15, 0) and adds 1 to state. Other states do
  * nothing. */
-void func_80100CF0(StgRec *r) {
-    s32 st;
+/* Starts animation 0x1B once, waits for its current entry byte to reach 0x35,
+ * then selects animation 0x15 and advances state. Called as a phase handler. */
+void Stg_chain_animation_1B_15(StgRec *r) {
+    s32 state;
 
-    st = r->state;
-    if (st != 1) {
-        if (st < 2) {
-            if (st == 0) {
+    state = r->state;
+    if (state != 1) {
+        if (state < 2) {
+            if (state == 0) {
                 func_800322A8((u8 *)r, 0x1B, 0);
                 r->state++;
             }
@@ -506,15 +575,20 @@ void func_80030150(s32 *arg0, s16 *arg1);
 
 /* When state is 0, rounds the fixed-point position (words from +0x1C) into the halfword pos with
  * func_80030150, calls func_800322A8(rec, 0x16, 0) and adds 1 to state. */
-void func_80100D70(StgRec *arg0) {
-    if (arg0->state == 0) {
-        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
-        func_800322A8((u8 *)arg0, 0x16, 0);
-        arg0->state++;
+/* On phase entry, rounds the fixed-point position into pos, selects animation
+ * 0x16 through func_800322A8 and advances state. */
+void Stg_start_animation_16(StgRec *rec) {
+    if (rec->state == 0) {
+        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
+        func_800322A8((u8 *)rec, 0x16, 0);
+        rec->state++;
     }
 }
 
 /* When state is 0, calls func_800322A8(rec, 0x17, 0) and adds 1 to state. */
+/* Proposed Stg_start_animation_17: selects animation 0x17 through func_800322A8 once at state zero,
+ * then advances state. Other overlay copies defer the family rename.
+ */
 void func_80100DCC(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0x17, 0);
@@ -523,6 +597,9 @@ void func_80100DCC(StgRec *r) {
 }
 
 /* When state is 0, calls func_800322A8(rec, 0x18, 0) and adds 1 to state. */
+/* Proposed Stg_start_animation_18: selects animation 0x18 through func_800322A8 once at state zero,
+ * then advances state. Other overlay copies defer the family rename.
+ */
 void func_80100E18(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0x18, 0);
@@ -531,6 +608,9 @@ void func_80100E18(StgRec *r) {
 }
 
 /* When state is 0, calls func_800322A8(rec, 0x19, 0) and adds 1 to state. */
+/* Proposed Stg_start_animation_19: selects animation 0x19 through func_800322A8 once at state zero,
+ * then advances state. Other overlay copies defer the family rename.
+ */
 void func_80100E64(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0x19, 0);
@@ -539,6 +619,9 @@ void func_80100E64(StgRec *r) {
 }
 
 /* When state is 0, calls func_800322A8(rec, 0x1a, 0) and adds 1 to state. */
+/* Proposed Stg_start_animation_1A: selects animation 0x1A through func_800322A8 once at state zero,
+ * then advances state. Other overlay copies defer the family rename.
+ */
 void func_80100EB0(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0x1a, 0);
@@ -641,61 +724,65 @@ typedef struct {
 PS1_LAYOUT(St18StatePair, 0x0E);
 STATIC_ASSERT(STG_OFF(St18StatePair, state) == 0x0C, st18statepair_state);
 
-void func_801010FC(StgRec *arg0) {
-    u32 temp_v0;
-    u32 temp_v0_2;
-    s32 temp_v1;
-    u32 temp_v1_2;
-    u32 temp_v1_3;
-    u32 temp_v1_4;
-    StgRec *rec;
+/* Runs the f09 phase and scene-triggered vertex scripts each frame, ticking
+ * the animation when f0D is zero. Frame-indexed tables update the linked
+ * actor state; f0E/f0F pulse brightness when the display flag allows it.
+ * The object identity is unknown, so its address name remains. */
+void func_801010FC(StgRec *rec) {
+    u32 brightened;
+    u32 dimmed;
+    s32 phase;
+    u32 frame_phase1;
+    u32 frame_phase2;
+    u32 frame_phase5;
+    StgRec *linked_actor;
 
-    PS1_FN(StgFn, D_801024A8[arg0->f09])(arg0);
-    if (arg0->f0D == 0) {
-        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
-        func_80032488(arg0);
+    PS1_FN(StgFn, D_801024A8[rec->f09])(rec);
+    if (rec->f0D == 0) {
+        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
+        func_80032488(rec);
     }
-    func_801009A0(arg0);
-    temp_v1 = arg0->f09;
-    rec = PS1_P(StgRec, D_800C4C78);
-    /* Caching arg0->f98: formlint 29 differing lines, size 476 -> 468 B. */
-    switch (temp_v1) {                              /* irregular */
+    func_801009A0(rec);
+    phase = rec->f09;
+    linked_actor = PS1_P(StgRec, D_800C4C78);
+    /* Caching rec->f98: formlint 29 differing lines, size 476 -> 468 B. */
+    switch (phase) {                              /* irregular */
     case 1:
-        temp_v1_2 = *PS1_P(u8, arg0->f98);
-        if (temp_v1_2 >= 0x22U) {
-            ((St18StatePair *)rec)->state.value = D_8010214C[temp_v1_2];
+        frame_phase1 = *PS1_P(u8, rec->f98);
+        if (frame_phase1 >= 0x22U) {
+            ((St18StatePair *)linked_actor)->state.value = D_8010214C[frame_phase1];
         }
         break;
     case 2:
-        temp_v1_3 = *PS1_P(u8, arg0->f98);
-        if (temp_v1_3 < 5U) {
-            ((St18StatePair *)rec)->state.value = D_801021C8[temp_v1_3];
+        frame_phase2 = *PS1_P(u8, rec->f98);
+        if (frame_phase2 < 5U) {
+            ((St18StatePair *)linked_actor)->state.value = D_801021C8[frame_phase2];
         }
         break;
     case 5:
-        if ((u8) arg0->fAC == 0x15) {
-            temp_v1_4 = *PS1_P(u8, arg0->f98);
-            if (temp_v1_4 >= 0x1BU) {
-                ((St18StatePair *)rec)->state.value = D_8010219E[temp_v1_4];
+        if ((u8) rec->fAC == 0x15) {
+            frame_phase5 = *PS1_P(u8, rec->f98);
+            if (frame_phase5 >= 0x1BU) {
+                ((St18StatePair *)linked_actor)->state.value = D_8010219E[frame_phase5];
             }
         }
         break;
     }
-    if ((s8) arg0->pad115[0x36] != -1) {
-        if ((s8) arg0->f0F == 0) {
-            temp_v0 = arg0->f0E + 1;
-            arg0->f0E = temp_v0;
-            if ((s8) temp_v0 == 0xF) {
-                arg0->f0F = 1;
+    if ((s8) rec->pad115[0x36] != -1) {
+        if ((s8) rec->f0F == 0) {
+            brightened = rec->f0E + 1;
+            rec->f0E = brightened;
+            if ((s8) brightened == 0xF) {
+                rec->f0F = 1;
             }
         } else {
-            temp_v0_2 = arg0->f0E - 1;
-            arg0->f0E = temp_v0_2;
-            if (((u32)temp_v0_2 << 0x18) == 0) {
-                arg0->f0F = 0;
+            dimmed = rec->f0E - 1;
+            rec->f0E = dimmed;
+            if (((u32)dimmed << 0x18) == 0) {
+                rec->f0F = 0;
             }
         }
-        *(s16 *)&arg0->pad1E0[0x46] = (arg0->f0E * 0x421) + 0x4210;
+        *(s16 *)&rec->pad1E0[0x46] = (rec->f0E * 0x421) + 0x4210;
     }
 }
 
@@ -709,6 +796,9 @@ void func_801012D8(ObjHdr *h) {
 
 /* Clears D_801078D0, then calls func_8002D320(f88, 0x110010, func_8002D404(byte at the address
  * in D_801078CC, 0x33, 0x37, 5)). */
+/* Proposed Stg_apply_slot6_vertex_pair_10: clears the first script tick counter and applies its
+ * current byte to model vertex pair 0x110010. Other overlay copies defer the family rename.
+ */
 void func_8010131C(StgRec *r) {
     D_801078D0 = 0;
     func_8002D320(r->f88, 0x110010, func_8002D404(*PS1_P(u8, D_801078CC), 0x33, 0x37, 5));
@@ -716,6 +806,9 @@ void func_8010131C(StgRec *r) {
 
 /* Clears D_801078D8, then calls func_8002D320(f88, 0x130012, func_8002D404(byte at the address
  * in D_801078D4, 0x33, 0x37, 5)). */
+/* Proposed Stg_apply_slot6_vertex_pair_12: clears the second script tick counter and applies its
+ * current byte to model vertex pair 0x130012. Other overlay copies defer the family rename.
+ */
 void func_80101378(StgRec *r) {
     D_801078D8 = 0;
     func_8002D320(r->f88, 0x130012, func_8002D404(*PS1_P(u8, D_801078D4), 0x33, 0x37, 5));
@@ -726,6 +819,9 @@ void func_80101378(StgRec *r) {
  * the 4-byte entry it points to. If it is nonzero and negative, adds dur * 4 to the cursor and
  * calls the function. If positive, adds 1 to the counter and, when the counter equals that
  * halfword, adds 4 to the cursor and calls the function. */
+/* Proposed Stg_step_slot6_vertex_scripts: steps each four-byte vertex-script cursor by its signed
+ * duration, with zero hold and negative relative jumps. Other overlay copies defer the family rename.
+ */
 void func_801013D4(StgRec *r) {
     s16 dur;
     s16 cnt;
@@ -771,47 +867,59 @@ void func_801013D4(StgRec *r) {
 void func_801013D4(StgRec *arg0);
 extern s32 D_80102618[];
 extern s32 D_8010264C[];
-extern u32 D_801078DC;
-extern u32 D_801078E0;
+extern u32 Stg_vertex6_schedule_10;
+extern u32 Stg_vertex6_schedule_12;
 
-/* For each of two 6-byte entry lists (cursors D_801078DC and D_801078E0), when the entry's first
+/* For each of two 6-byte entry lists (cursors Stg_vertex6_schedule_10 and Stg_vertex6_schedule_12), when the entry's first
  * byte is not 0xFF and its first halfword equals the halfword at +8 of D_800C4C48 and its second
  * halfword equals D_800C4C64 (first list) or the word at +0x1C of D_800C4C48 (second list),
  * stores D_80102618[e[2]] in D_801078CC and calls func_8010131C (second list, D_8010264C into
  * D_801078D4 and func_80101378) and adds 6 to the cursor. Always ends with func_801013D4. */
+/* Proposed Stg_trigger_slot6_vertex_scripts: matches two six-byte schedule entries against scene
+ * state/counters, selects scripts and runs their timed step. Other overlay copies defer the family
+ * rename.
+ */
 void func_801014FC(StgRec *r) {
     u16 *e;
     u8 *scene;
 
-    e = PS1_P(u16, D_801078DC); /* PS1-layout: 6-byte entries, a byte 0xFF ends the list */
+    e = PS1_P(u16, Stg_vertex6_schedule_10); /* PS1-layout: 6-byte entries, a byte 0xFF ends the list */
     scene = D_800C4C48;
     if (((u8 *)e)[0] != 0xFF && e[0] == *(u16 *)(D_800C4C48 + 8) && e[1] == D_800C4C64) { /* PS1-layout */
         D_801078CC = D_80102618[e[2]];
         func_8010131C(r);
-        D_801078DC += 6;
+        Stg_vertex6_schedule_10 += 6;
     }
-    e = PS1_P(u16, D_801078E0);
+    e = PS1_P(u16, Stg_vertex6_schedule_12);
     if (((u8 *)e)[0] != 0xFF && e[0] == *(u16 *)&scene[8] && e[1] == *(s32 *)&scene[0x1C]) {
         D_801078D4 = D_8010264C[e[2]];
         func_80101378(r);
-        D_801078E0 += 6;
+        Stg_vertex6_schedule_12 += 6;
     }
     func_801013D4(r);
 }
 
 extern u8 D_80102688[], D_801026DC[];
 
-/* Init handler: clears the stage record's scratch state (func_8002F9C4), sets the two flag words at +0x158 and +0x15C, points the stage's two schedule cursors (D_801078DC and D_801078E0) at their first entries and steps to the next state (f08). */
+/* Init handler: clears the stage record's scratch state (func_8002F9C4), sets the two flag words at +0x158 and +0x15C, points the stage's two schedule cursors (Stg_vertex6_schedule_10 and Stg_vertex6_schedule_12) at their first entries and steps to the next state (f08). */
+#ifdef NON_MATCHING
 void func_80101644(StgRec *rec) {
     func_8002F9C4((u8 *)rec, NULL);
     *(u32 *)((u8 *)rec + 0x158) = 0x02000200; /* PS1-layout */
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout */
-    D_801078DC = PS1_A(D_80102688);
-    D_801078E0 = PS1_A(D_801026DC);
+    Stg_vertex6_schedule_10 = PS1_A(D_80102688);
+    Stg_vertex6_schedule_12 = PS1_A(D_801026DC);
     rec->f08++;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101644);
+#endif
 
 /* When state is 0, calls func_800322A8(rec, 1, 0) and adds 1 to state. */
+/* Proposed Stg_start_animation_1: selects animation 0x1 through func_800322A8 once at state zero, then
+ * advances state. Other overlay copies defer the family rename.
+ */
 void func_801016B8(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
@@ -820,6 +928,9 @@ void func_801016B8(StgRec *r) {
 }
 
 /* When state is 0, calls func_800322A8(rec, 2, 0) and adds 1 to state. */
+/* Proposed Stg_start_animation_2: selects animation 0x2 through func_800322A8 once at state zero, then
+ * advances state. Other overlay copies defer the family rename.
+ */
 void func_80101704(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 2, 0);
@@ -828,6 +939,9 @@ void func_80101704(StgRec *r) {
 }
 
 /* When state is 0, calls func_800322A8(rec, 3, 0) and adds 1 to state. */
+/* Proposed Stg_start_animation_3: selects animation 0x3 through func_800322A8 once at state zero, then
+ * advances state. Other overlay copies defer the family rename.
+ */
 void func_80101750(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 3, 0);
@@ -836,6 +950,9 @@ void func_80101750(StgRec *r) {
 }
 
 /* When state is 0, calls func_800322A8(rec, 4, 0) and adds 1 to state. */
+/* Proposed Stg_start_animation_4: selects animation 0x4 through func_800322A8 once at state zero, then
+ * advances state. Other overlay copies defer the family rename.
+ */
 void func_8010179C(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 4, 0);
@@ -844,6 +961,9 @@ void func_8010179C(StgRec *r) {
 }
 
 /* When state is 0, calls func_800322A8(rec, 5, 0) and adds 1 to state. */
+/* Proposed Stg_start_animation_5: selects animation 0x5 through func_800322A8 once at state zero, then
+ * advances state. Other overlay copies defer the family rename.
+ */
 void func_801017E8(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 5, 0);
@@ -852,6 +972,9 @@ void func_801017E8(StgRec *r) {
 }
 
 /* When state is 0, calls func_800322A8(rec, 6, 0) and adds 1 to state. */
+/* Proposed Stg_start_animation_6: selects animation 0x6 through func_800322A8 once at state zero, then
+ * advances state. Other overlay copies defer the family rename.
+ */
 void func_80101834(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 6, 0);
@@ -860,6 +983,9 @@ void func_80101834(StgRec *r) {
 }
 
 /* When state is 0, calls func_800322A8(rec, 7, 0) and adds 1 to state. */
+/* Proposed Stg_start_animation_7: selects animation 0x7 through func_800322A8 once at state zero, then
+ * advances state. Other overlay copies defer the family rename.
+ */
 void func_80101880(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 7, 0);
@@ -868,6 +994,9 @@ void func_80101880(StgRec *r) {
 }
 
 /* When state is 0, calls func_800322A8(rec, 8, 0) and adds 1 to state. */
+/* Proposed Stg_start_animation_8: selects animation 0x8 through func_800322A8 once at state zero, then
+ * advances state. Other overlay copies defer the family rename.
+ */
 void func_801018CC(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 8, 0);
@@ -876,14 +1005,16 @@ void func_801018CC(StgRec *r) {
 }
 
 extern u32 D_801027C8[]; /* a table of handler addresses (StgFn), indexed by f09 */
-
-void func_80101918(StgRec *arg0) {
-    PS1_FN(StgFn, D_801027C8[arg0->f09])(arg0);
-    if (arg0->f0D == 0) {
-        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
-        func_80032488(arg0);
+/* Proposed Stg_step_scheduled_animation: dispatches f09, rounds and ticks animation when f0D is zero,
+ * then runs the scene-triggered vertex scripts. Other overlay copies defer the family rename.
+ */
+void func_80101918(StgRec *rec) {
+    PS1_FN(StgFn, D_801027C8[rec->f09])(rec);
+    if (rec->f0D == 0) {
+        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
+        func_80032488(rec);
     }
-    func_801014FC(arg0);
+    func_801014FC(rec);
 }
 
 /* An object-loop handler (D_80101E1C[6][0], slot 0x5C): main calls it through ObjCall; the slot is viewed as a StgRec. */
@@ -896,39 +1027,44 @@ void func_80101988(ObjHdr *h) {
 
 /* Calls func_8002F9C4(rec, 0), sets f158 = 0x02000200, the word over f15C and f15E = 0x42100200
  * and f20 = 0xFE700000, calls func_800322A8(rec, 0, 0) and adds 1 to f08. */
+#ifdef NON_MATCHING
 void func_801019CC(StgRec *r) {
     func_8002F9C4((u8 *)r, 0);
     r->f158 = 0x02000200;
-    *(u32 *)&r->f15C = 0x42100200; /* PS1-layout: a word over f15C and f15E, one store */
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
+    *(u32 *)((u8 *)r + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E, one store */
     r->f20 = 0xFE700000;
     func_800322A8((u8 *)r, 0, 0);
     r->f08 += 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_801019CC);
+#endif
 
 /* Empty: the body does nothing. */
 void func_80101A38(StgRec *r) {}
 
 /* Switch on state (read once as a byte). Case 0 adds 1 to state, builds a halfword triple from
- * the halfwords at +0x1E and +0x26 (middle entry 0) and calls func_8010072C(triple, 0x1F4, 0).
+ * the halfwords at +0x1E and +0x26 (middle entry 0) and calls StgFx_spawn_type_0E(position, 0x1F4, 0).
  * Case 1 adds 0xFFFF0000 to f20, case 2 adds 0xFFFE0000. */
 void func_80101A40(StgRec *r) {
-    s16 triple[4];
+    s16 position[4];
     s32 x;
     s32 z;
-    u8 st; /* narrow byte local: a u32/s32 local changes 14 lines and shrinks the function from 164 to 156 bytes (the state is read once, st + 1 is stored back) */
-    s32 k;
+    u8 state_byte; /* narrow byte local: a u32/s32 local changes 14 lines and shrinks the function from 164 to 156 bytes (the state is read once, state_byte + 1 is stored back) */
+    s32 state;
 
-    st = r->state;
-    k = st;
-    switch (k) {
+    state_byte = r->state;
+    state = state_byte;
+    switch (state) {
     case 0:
-        r->state = st + 1;
+        r->state = state_byte + 1;
         x = *(s16 *)((u8 *)r + 0x1E); /* PS1-layout; an s32 temp makes the load sign-extending (lh), the direct s16 copy gives lhu */
-        triple[1] = 0;
-        triple[0] = x;
+        position[1] = 0;
+        position[0] = x;
         z = *(s16 *)((u8 *)r + 0x26); /* PS1-layout */
-        triple[2] = z;
-        func_8010072C((u16 *)triple, 0x1F4, 0);
+        position[2] = z;
+        StgFx_spawn_type_0E((u16 *)position, 0x1F4, 0);
         break;
     case 1:
         r->f20 += 0xFFFF0000;
@@ -942,6 +1078,9 @@ void func_80101A40(StgRec *r) {
 s32 rsin(s32);
 /* When state is 0, clears f0C and adds 1 to state and returns. Otherwise increments the byte f0C
  * and sets f20 = rsin(f0C as a signed byte, scaled by 64) * 0x140 + 0xFC180000. */
+/* Proposed Stg_step_sine_height: initializes the phase counter, then writes fixed-point height from a
+ * signed-byte sine phase. Other overlay copies defer the family rename.
+ */
 void func_80101AE4(StgRec *r) {
     u8 temp;
 
@@ -957,12 +1096,14 @@ void func_80101AE4(StgRec *r) {
 
 void func_800334C4(StgRec *);
 extern u32 D_801027E8[]; /* a table of handler addresses (StgFn), indexed by f09 */
-
-void func_80101B60(StgRec *arg0) {
-    PS1_FN(StgFn, D_801027E8[arg0->f09])(arg0);
-    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
-    func_80032538(arg0);
-    func_800334C4(arg0);
+/* Runs the f09 phase, rounds fixed-point position and updates the object
+ * transform through func_80032538/func_800334C4. The object kind is unknown,
+ * so its address name remains. */
+void func_80101B60(StgRec *rec) {
+    PS1_FN(StgFn, D_801027E8[rec->f09])(rec);
+    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
+    func_80032538(rec);
+    func_800334C4(rec);
 }
 
 /* An object-loop handler (D_80101DF0[10][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
@@ -978,6 +1119,9 @@ void func_80101BC4(ObjHdr *h) {
  * 0x1000, 0, 0x1000, 0, 0, 0 at +0x18..+0x34, writes the same eight words into a local matrix,
  * calls RotMatrix on the vector (0, 0x800, halfword at +0x0C) into it and calls MulMatrix with
  * the matrix at +0x18 and the local one. */
+/* Proposed Stg_build_object_matrix: initializes object flags, writes monochrome intensity, and builds
+ * the object matrix from halfword rotation. Retained for main ObjCall caller.
+ */
 void func_80101C08(ObjHdr *obj) {
     s32 mat[8];
     s16 sv[4];
@@ -1052,15 +1196,19 @@ PS1_LAYOUT(StgPoolSlotB, 0x20);
 
 /* Calls func_800316BC; when it returns a slot, sets kind = 1, f2 = 0xB, f0D = 0, f0C = 0 and f1C
  * = func_8003AC24(0xC0000). */
+/* Proposed Stg_spawn_type_0B: allocates a 0x24-byte pool slot of type 0x0B and initializes its key
+ * through func_8003AC24(0xC0000). Retained for main func_8006888C and shared include/memmap.h /
+ * pc_hooks.h.
+ */
 void func_80101D94(void) {
-    StgPoolSlotB *p;
+    StgPoolSlotB *slot;
 
-    p = (StgPoolSlotB *)func_800316BC();
-    if (p != NULL) {
-        p->kind = 1;
-        p->f2 = 0xB;
-        p->f0D = 0;
-        p->f0C = 0;
-        p->f1C = func_8003AC24(0xC0000);
+    slot = (StgPoolSlotB *)func_800316BC();
+    if (slot != NULL) {
+        slot->kind = 1;
+        slot->f2 = 0xB;
+        slot->f0D = 0;
+        slot->f0C = 0;
+        slot->f1C = func_8003AC24(0xC0000);
     }
 }

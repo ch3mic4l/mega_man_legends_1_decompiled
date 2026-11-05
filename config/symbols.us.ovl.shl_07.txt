@@ -1,1 +1,2 @@
 // Game symbols for overlay shl_07. Format: name = 0x8XXXXXXX; // type:func size:0x..
+Shl07_state_handlers = 0x800D8C28;

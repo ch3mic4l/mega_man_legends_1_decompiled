@@ -1,11 +1,11 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `func_80102FD8` of the st1e overlay (src/ovl/st1e/text_80102AFC.c; the C symbol of the PC build is st1e__func_80102FD8): the asm (512 bytes), step by step:
  *   - frame word f28 (s32), row s16 at 0x2C, h u16 at 0x2E; y = 0x102 - f28 % 18. Row >= 0: loop { stop when (s16)y < -17; y2 = y - (s16)h * 18;
- *     func_8010320C(0, list[row][0], (s16)y2), (1, list[row][1], ..), (2, list[row][2], ..); the next h = list[row-1][3] (the asm loads it at row 0 too: a dead read);
+ *     Stg_draw_scroll_sprite(0, list[row][0], (s16)y2), (1, list[row][1], ..), (2, list[row][2], ..); the next h = list[row-1][3] (the asm loads it at row 0 too: a dead read);
  *     row--; y = y2 - 18; stop when row < 0 }.
  *   - f28 += 1; at a multiple of 18: list[row][3] == 0: row += 1, h = 0; else h += 1 and, when (s16)h == list[row][3] + 1, row += 1, h = 0.
  *   - row >= 0xA5: byte 8 = 2.
- * The callee func_8010320C (sprite idx of the table D_80105330, 4 bytes an entry; idx 0 draws nothing) is modelled by its stores: the primitive (POLY_FT4, 40 bytes) at the scratchpad pointer 0x70, which advances by 40,
+ * The callee Stg_draw_scroll_sprite (sprite idx of the table Stg_scroll_sprite_data, 4 bytes an entry; idx 0 draws nothing) is modelled by its stores: the primitive (POLY_FT4, 40 bytes) at the scratchpad pointer 0x70, which advances by 40,
  * and its link into the ordering table word at the display buffer D_80098934[0] + 0x78.
  *
  * Expectations. (1) `lits`: literal rows written by hand (frame, row, h). (2) `model()`: the asm on a copy of ps1ram and the scratchpad; the whole of both from the C's run must equal the model's. Model-only controls
@@ -29,7 +29,7 @@ void st1e__func_80102FD8(StgRec *arg0);
 #define O_ARG 0x001F0000u   /* the record passed in */
 #define O_DB 0x001F4000u    /* the display buffer: the ordering-table word at +0x78 */
 #define O_PRIM 0x001F8000u  /* the primitive area, 32 KB */
-#define O_SPR 0x00105330u   /* D_80105330: 195 sprites of 4 bytes */
+#define O_SPR 0x00105330u   /* Stg_scroll_sprite_data: 195 sprites of 4 bytes */
 #define O_LIST 0x0010563Cu  /* then the list: 168 rows of 4 bytes */
 #define O_DBPTR 0x00098934u /* D_80098934[0] */
 #define NROW 168
@@ -55,7 +55,7 @@ static u32 r32(const u8 *ram, u32 o) {
     return (u32)ram[o] | (u32)ram[o + 1] << 8 | (u32)ram[o + 2] << 16 | (u32)ram[o + 3] << 24;
 }
 
-/* func_8010320C on the model: sprite idx of the table drawn at row y */
+/* Stg_draw_scroll_sprite on the model: sprite idx of the table drawn at row y */
 static void sprite(u8 *ram, u8 *scr, unsigned mode, u8 idx, s16 y) {
     u32 cur, p, db, ot, tag;
     const u8 *s;

@@ -507,6 +507,7 @@ extern s32 D_80131824[3];
 /* Init: f64 = 0x80, f00 |= 2, func_8002F9C4(rec, 0), f158 = 0x01D701D7, the word at +0x15C =
  * 0x1D7 then f15E = 0x4210, f78 = 0; pos.y = func_80048E6C(rec) and f20 = that value << 16; f6E,
  * fB0, fB2 = 0; f10 = the address of D_80131824; func_800322A8(rec, 0, 0); f09 = 0. */
+#ifdef NON_MATCHING
 void func_80117130(StgRec *arg0) {
     s32 t;
 
@@ -514,7 +515,8 @@ void func_80117130(StgRec *arg0) {
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, 0);
     arg0->f158 = 0x1D701D7;
-    *(u32 *)&arg0->f15C = 0x1D7; /* PS1-layout */
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x1D7; /* PS1-layout */
     arg0->f15E = 0x4210;
     arg0->f78 = 0;
     t = func_80048E6C((u8 *)arg0);
@@ -527,6 +529,9 @@ void func_80117130(StgRec *arg0) {
     func_800322A8((u8 *)arg0, 0, 0);
     arg0->f09 = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80117130);
+#endif
 
 extern s32 D_80137F68[4];
 extern s32 D_800A396C;
@@ -592,12 +597,14 @@ void func_80117490(StgRec *arg0);
  * func_8002FFC4 on it with a local copy of fix, f56, 0x100, 0, 0; f6E, fB0, fB2 = 0x80; f78 =
  * the address of D_8013184C; f10, f54, f58 and the words at +0x44 and +0x48 = 0; f08 = 1, f09 =
  * 0, the halfword at +0xA = 0; func_800322A8(rec, 0, 0), then func_80117490(rec). */
+#ifdef NON_MATCHING
 void func_80117380(StgRec *obj) {
     StgPos32 fix;
 
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
     obj->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout; matching: the word store then the overlapping f15E store (one word store of the final value changes the code) */
     obj->f15E = 0x4210;
     obj->f368 = 0;
@@ -620,6 +627,9 @@ void func_80117380(StgRec *obj) {
     func_800322A8((u8 *)obj, 0, 0);
     func_80117490(obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80117380);
+#endif
 
 extern u32 D_8013183C[];
 
@@ -799,6 +809,7 @@ extern s32 D_80131894[];
  * 0x200; clears f44, f46, f48, f4C, f4E, f50, f54, f58 and f0D; f1C, f20, f24 = pos.x, pos.y,
  * pos.z << 16; f0E = D_80131894[0]; func_800322A8 with the word four bytes before D_80131894 as
  * its second argument; D_8013808C = the address of rec; f08++. */
+#ifdef NON_MATCHING
 void func_801179D4(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
@@ -807,6 +818,7 @@ void func_801179D4(StgRec *obj) {
     obj->pos.y = func_80048E6C((u8 *)obj);
     obj->f158 = 0x02000200;
     obj->f56 = 0x400;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
     obj->f44 = 0;
     obj->f46 = 0;
@@ -825,6 +837,9 @@ void func_801179D4(StgRec *obj) {
     D_8013808C = PS1_A(obj);
     obj->f08 = obj->f08 + 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_801179D4);
+#endif
 
 extern s32 D_80131890[];
 extern s32 D_80131898;

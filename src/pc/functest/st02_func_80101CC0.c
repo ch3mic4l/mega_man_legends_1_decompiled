@@ -16,7 +16,7 @@
 #include <string.h>
 #include <stdio.h>
 void st02__func_80101CC0(StgHdlRec *);
-void __real_st02__func_80101B2C(StgHdlRec *);
+void __real_st02__Stg_scene_init_script(StgHdlRec *);
 void __real_st02__func_80101C80(StgHdlRec *);
 void __real_st02__func_8010032C(u8,u8,u8,u16);
 #define REC 0x1D0000u
@@ -64,8 +64,8 @@ static long long hook(int kind,long long a,long long b,long long c) {
     return kind==FTG_42238||kind==FTG_DE84?ready:0;
 }
 static s32 cd_ready(void) { call(&actual,ps1ram,READY,0,0,0,0);return ready; }
-void st02__func_80101B2C(StgHdlRec *r) {
-    if(!active) { __real_st02__func_80101B2C(r);return; }
+void st02__Stg_scene_init_script(StgHdlRec *r) {
+    if(!active) { __real_st02__Stg_scene_init_script(r);return; }
     call(&actual,ps1ram,SETUP,(u32)((u8 *)r-ps1ram),0,0,0);
 }
 void st02__func_80101C80(StgHdlRec *r) {

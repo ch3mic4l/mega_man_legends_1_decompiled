@@ -385,10 +385,12 @@ void func_80111EA8(ObjHdr *hdr) {
  * func_8002FFC4(+0x354, D_8012BA50, f56, 0x100, 0, 0). f6E, fB0 and fB2 = 0x80, f78 = &D_80125384, f10 = &D_80125390, f352, f54,
  * f58 and the words at +0x44 and +0x48 = 0. f09 = 1 when f03 is non-zero, else 0; f08 = 1; state and f0B = 0.
  * Ends with func_800322A8(record, 0, 0) and func_8011201C(record). */
+#ifdef NON_MATCHING
 void func_80111EE4(StgRec *r) {
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, 0);
     r->f158 = 0x021A021A;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)r + 0x15C) = 0x21A; /* PS1-layout: a word over f15C and f15E */
     r->f15E = 0x4210;
     r->sub.flags = 2;
@@ -416,6 +418,9 @@ void func_80111EE4(StgRec *r) {
     func_800322A8((u8 *)r, 0, 0);
     func_8011201C(r);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", func_80111EE4);
+#endif
 
 void func_8003346C(u8 *);
 extern u32 D_80125374[];
@@ -754,6 +759,7 @@ void func_8011283C(StgRec *r, s32 arg1) {
 /* Initialises the record: f56 = 0x12C, f64 = 0x80, f54, f58, f44, f46, f48, f6E, fB0, fB2, f78 = 0, ORs 2 into f00,
  * func_8002F9C4(record, 0), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, f10 = &D_801253C4, pos.y =
  * func_80048E6C(record) and f20 = pos.y << 16, func_800322A8(record, 0, 0), f09 = 0. */
+#ifdef NON_MATCHING
 void func_801129A4(StgRec *r) {
     s32 t;
 
@@ -767,6 +773,7 @@ void func_801129A4(StgRec *r) {
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, 0);
     r->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
     r->f15E = 0x4210;
     r->f78 = 0;
@@ -780,6 +787,9 @@ void func_801129A4(StgRec *r) {
     func_800322A8((u8 *)r, 0, 0);
     r->f09 = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", func_801129A4);
+#endif
 
 /* The same function as st04's func_8010528C (identical asm: tools/families.py). */
 s32 func_80112A60(StgRec *r) {

@@ -939,6 +939,7 @@ void func_80036478(u8 *, u8, u32);
  * D_80098844 (by the byte +2, then the record index), the halfwords +0x35C.. cleared and +0x362 = 4, +0x3A = +0x1A, the halfwords +0x6E, +0xB0, +0xB2 =
  * descriptor byte +8 * 16 * ((+0xF & 0x7F) + 1), the state handler row D_8011BED4. With flag bit 6 of +3: state row 1, 8, y += 0x20 and animation 0xC; else on the
  * ground (func_80048E6C into y), animation 0. */
+#ifdef NON_MATCHING
 void func_80102410(StgRec *arg0) {
     u8 *s;
     s32 v;
@@ -952,7 +953,8 @@ void func_80102410(StgRec *arg0) {
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, 0);
     arg0->f158 = 0x02000200;
-    *(u32 *)&arg0->f15C = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
     s = (u8 *)arg0 + 0x328;
     if (arg0->f03 & 0x20) {
         *(u16 *)s = 0;
@@ -983,21 +985,24 @@ void func_80102410(StgRec *arg0) {
     if (arg0->f03 & 0x40) {
         arg0->f08 = 1;
         arg0->f09 = 8;
-        *(u16 *)&arg0->state = 0; /* PS1-layout: the halfword over state and f0B */
+        *(u16 *)((u8 *)arg0 + 0x0A) = 0; /* PS1-layout: the halfword over state and f0B */
         ((StgMove *)arg0)->pos.y += 0x20;
-        ((StgMove *)arg0)->fix.y = ((StgMove *)arg0)->pos.y << 16;
+        ((StgMove *)arg0)->fix.y = (u32)(s32)(((StgMove *)arg0)->pos.y) << 16;
         func_800322A8((u8 *)arg0, 0xC, 0);
     } else {
         y = func_80048E6C((u8 *)arg0);
         ((StgMove *)arg0)->pos.y = y;
-        ((StgMove *)arg0)->fix.y = y << 16;
+        ((StgMove *)arg0)->fix.y = (u32)y << 16;
         arg0->f08 = 1;
         arg0->f09 = 0;
-        *(u16 *)&arg0->state = 0;
+        *(u16 *)((u8 *)arg0 + 0x0A) = 0; /* PS1-layout */
         func_800322A8((u8 *)arg0, 0, 0);
     }
     arg0->f15E = 0x4210;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80102410);
+#endif
 
 extern u32 D_8011BEA8[];
 s32 func_8003648C(void *, u8 *);

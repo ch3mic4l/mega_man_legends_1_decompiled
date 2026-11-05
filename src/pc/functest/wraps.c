@@ -351,6 +351,7 @@ s32 __wrap_func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3) {
 }
 
 s32 __wrap_func_8001A050(s32 id, StgPos *pos) {
+    if (ft_hook_func_8001A050_word != NULL) { ft_hook_func_8001A050_word(id, pos); return 0; }
     if (ft_hook_func_8001A050 != NULL) {
         ft_hook_func_8001A050(id, pos);
         return 0;
@@ -555,33 +556,33 @@ FTG_D(FTG_SHL02_REGISTER, shl_02__Stg_near_obj_register, (StgRec *p), (p), p, 0,
 _Static_assert(FT_SAME_TYPE(shl_02__func_800D8F08, __real_shl_02__func_800D8F08), "projectile setup signature");
 _Static_assert(FT_SAME_TYPE(shl_02__Stg_near_obj_register, __real_shl_02__Stg_near_obj_register), "projectile register signature");
 FTG_D(FTG_SHL03_8C6C, shl_03__func_800D8C6C, (u8 *p), (p), p, 0, 0)
-FTG_D(FTG_SHL03_8CF4, shl_03__func_800D8CF4, (ShlSrc *p), (p), p, 0, 0)
-FTG_D(FTG_SHL03_8D5C, shl_03__func_800D8D5C, (StgRec *p), (p), p, 0, 0)
+FTG_D(FTG_SHL03_8CF4, shl_03__Shl_spawn_trail_effect, (ShlSrc *p), (p), p, 0, 0)
+FTG_D(FTG_SHL03_8D5C, shl_03__Shl03_register_collision, (StgRec *p), (p), p, 0, 0)
 FTG_R(FTG_37634, func_80037634, (u8 *p, s32 n), (p, n), p, n, 0)
 _Static_assert(FT_SAME_TYPE(__wrap_func_80037634, func_80037634), "projectile limit signature");
 _Static_assert(FT_SAME_TYPE(shl_03__func_800D8C6C, __real_shl_03__func_800D8C6C), "impact signature");
-_Static_assert(FT_SAME_TYPE(shl_03__func_800D8CF4, __real_shl_03__func_800D8CF4), "trail signature");
-_Static_assert(FT_SAME_TYPE(shl_03__func_800D8D5C, __real_shl_03__func_800D8D5C), "registration signature");
+_Static_assert(FT_SAME_TYPE(shl_03__Shl_spawn_trail_effect, __real_shl_03__Shl_spawn_trail_effect), "trail signature");
+_Static_assert(FT_SAME_TYPE(shl_03__Shl03_register_collision, __real_shl_03__Shl03_register_collision), "registration signature");
 
 FTG_D(FTG_ST03_B2CC, st03__func_8010B2CC, (StgRec *p), (p), p, 0, 0)
 _Static_assert(FT_SAME_TYPE(st03__func_8010B2CC, __real_st03__func_8010B2CC), "scene setup signature");
-FTG_D(FTG_SHL05_94C0, shl_05__func_800D94C0, (StgRec *p), (p), p, 0, 0)
-FTG_DR(FTG_SHL05_90B0, shl_05__func_800D90B0, (StgRec *p), (p), p, 0, 0)
-_Static_assert(FT_SAME_TYPE(shl_05__func_800D94C0, __real_shl_05__func_800D94C0), "spawn distance signature");
-_Static_assert(FT_SAME_TYPE(shl_05__func_800D90B0, __real_shl_05__func_800D90B0), "spawn landing signature");
+FTG_D(FTG_SHL05_94C0, shl_05__Shl05_update_distance_value, (StgRec *p), (p), p, 0, 0)
+FTG_DR(FTG_SHL05_90B0, shl_05__Shl05_resolve_shot_contact, (StgRec *p), (p), p, 0, 0)
+_Static_assert(FT_SAME_TYPE(shl_05__Shl05_update_distance_value, __real_shl_05__Shl05_update_distance_value), "spawn distance signature");
+_Static_assert(FT_SAME_TYPE(shl_05__Shl05_resolve_shot_contact, __real_shl_05__Shl05_resolve_shot_contact), "spawn landing signature");
 typedef struct Shl06Rec Shl06Rec;
-FTG_D(FTG_SHL06_8DD8, shl_06__func_800D8DD8, (Shl06Rec *p, Shl06Rec *q), (p, q), p, q, 0)
-FTG_D(FTG_SHL06_8E44, shl_06__func_800D8E44, (StgRec *p, s32 a, s32 b), (p, a, b), p, a, b)
+FTG_D(FTG_SHL06_8DD8, shl_06__Shl06_copy_shot, (Shl06Rec *p, Shl06Rec *q), (p, q), p, q, 0)
+FTG_D(FTG_SHL06_8E44, shl_06__Shl06_launch_shot, (StgRec *p, s32 a, s32 b), (p, a, b), p, a, b)
 FTG_V(FTG_NEARCLEAR, Nearobj_mask_clear, (s8 a), (a), a, 0, 0)
 FTG_R(FTG_39B80, func_80039B80, (void), (), 0, 0, 0)
-_Static_assert(FT_SAME_TYPE(shl_06__func_800D8DD8, __real_shl_06__func_800D8DD8), "projectile copy signature");
-_Static_assert(FT_SAME_TYPE(shl_06__func_800D8E44, __real_shl_06__func_800D8E44), "projectile aim signature");
+_Static_assert(FT_SAME_TYPE(shl_06__Shl06_copy_shot, __real_shl_06__Shl06_copy_shot), "projectile copy signature");
+_Static_assert(FT_SAME_TYPE(shl_06__Shl06_launch_shot, __real_shl_06__Shl06_launch_shot), "projectile aim signature");
 _Static_assert(FT_SAME_TYPE(__wrap_Nearobj_mask_clear, Nearobj_mask_clear), "near clear signature");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80039B80, func_80039B80), "heading signature");
-FTG_D(FTG_SHL06_8C2C, shl_06__func_800D8C2C, (StgRec *p), (p), p, 0, 0)
-FTG_D(FTG_SHL06_8D28, shl_06__func_800D8D28, (StgRec *p), (p), p, 0, 0)
-_Static_assert(FT_SAME_TYPE(shl_06__func_800D8C2C, __real_shl_06__func_800D8C2C), "flight burst signature");
-_Static_assert(FT_SAME_TYPE(shl_06__func_800D8D28, __real_shl_06__func_800D8D28), "flight near signature");
+FTG_D(FTG_SHL06_8C2C, shl_06__Shl06_spawn_impact, (StgRec *p), (p), p, 0, 0)
+FTG_D(FTG_SHL06_8D28, shl_06__Shl06_register_collision, (StgRec *p), (p), p, 0, 0)
+_Static_assert(FT_SAME_TYPE(shl_06__Shl06_spawn_impact, __real_shl_06__Shl06_spawn_impact), "flight burst signature");
+_Static_assert(FT_SAME_TYPE(shl_06__Shl06_register_collision, __real_shl_06__Shl06_register_collision), "flight near signature");
 
 /* st0f's scene phase: typed overlay doubles and main queries. */
 FTG_D(FTG_ST0F_3C28, st0f__func_80103C28, (StgRec *p), (p), p, 0, 0)
@@ -610,12 +611,12 @@ u16 __wrap_func_80050C2C(u8 *p) {
     return ft_gen_hook != NULL ? (u16)ft_gen_hook(FTG_50C2C, FTG_ARG(p), 0, 0) : __real_func_80050C2C(p);
 }
 typedef struct ShlFxRec ShlFxRec;
-FTG_D(FTG_SHL0B_8E64, shl_0b__func_800D8E64, (ShlFxRec *p, s32 v), (p, v), p, v, 0)
-FTG_D(FTG_SHL0B_8EF4, shl_0b__func_800D8EF4, (u8 *p), (p), p, 0, 0)
-void func_800D8E64(ShlFxRec *, s32);
-void func_800D8EF4(u8 *);
-_Static_assert(FT_SAME_TYPE(shl_0b__func_800D8E64, func_800D8E64), "shl0b box double type");
-_Static_assert(FT_SAME_TYPE(shl_0b__func_800D8EF4, func_800D8EF4), "shl0b effect double type");
+FTG_D(FTG_SHL0B_8E64, shl_0b__Shl_update_effect_contact, (ShlFxRec *p, s32 v), (p, v), p, v, 0)
+FTG_D(FTG_SHL0B_8EF4, shl_0b__Shl_spawn_ending_effect, (u8 *p), (p), p, 0, 0)
+void Shl_update_effect_contact(ShlFxRec *, s32);
+void Shl_spawn_ending_effect(u8 *);
+_Static_assert(FT_SAME_TYPE(shl_0b__Shl_update_effect_contact, Shl_update_effect_contact), "shl0b box double type");
+_Static_assert(FT_SAME_TYPE(shl_0b__Shl_spawn_ending_effect, Shl_spawn_ending_effect), "shl0b effect double type");
 FTG_V(FTG_42314, func_80042314, (u8 * p), (p), p, 0, 0)
 FTG_V(FTG_1F1DC, func_8001F1DC, (void), (), 0, 0, 0)
 FTG_V(FTG_E6C0, func_8001E6C0, (s32 a, s32 b, s32 c), (a, b, c), a, b, c)
@@ -963,8 +964,8 @@ MATRIX *__wrap_RotMatrixY(s32 r, MATRIX *m) {
     return ft_hook_RotMatrixY != NULL ? ft_hook_RotMatrixY(r, m) : __real_RotMatrixY(r, m);
 }
 
-/* Support_draw_models's callee (src/pc/functest/support_func_801D8490.c): the generic hook; the other callers are in main's own translation unit (not reached, and not observed) */
-FTG_V(FTG_28F90, Model_draw_jointed, (u8 * obj), (obj), obj, 0, 0)
+/* Model drawer calls across units and within the pool walker's unit use the same recording hook (FUNCTEST_DOUBLES). */
+FTG_D(FTG_28F90, Model_draw_jointed, (u8 * obj), (obj), obj, 0, 0)
 
 /* Scene_view_draw's model block (Scene_view_draw is MATCHING; its own test is dropped): C in the same translation unit as the caller (a FUNCTEST_DOUBLES entry: FTG_D) */
 FTG_D(FTG_24E94, func_80024E94, (u8 * data, s32 depth), (data, depth), data, depth, 0)
@@ -1011,27 +1012,27 @@ void __wrap_func_80042734(u8 *arg0) {
 }
 
 FTG_DR(FTG_SHL_8A6C, shl_0d__func_800D8A6C, (StgRec *a), (a), a, 0, 0)
-FTG_DR(FTG_SHL_9010, shl_0d__func_800D9010, (StgRec *a), (a), a, 0, 0)
-FTG_DR(FTG_SHL_91FC, shl_0d__func_800D91FC, (StgRec *a), (a), a, 0, 0)
+FTG_DR(FTG_SHL_9010, shl_0d__Shl_probe_beam_path, (StgRec *a), (a), a, 0, 0)
+FTG_DR(FTG_SHL_91FC, shl_0d__Shl_test_beam_contact, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_SHL_8AB8, shl_0d__func_800D8AB8, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_SHL_8D08, shl_0d__func_800D8D08, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_SHL04_8ADC, shl_04__func_800D8ADC, (StgRec *a, s32 b), (a, b), a, b, 0)
 FTG_D(FTG_SHL04_8AE4, shl_04__func_800D8AE4, (u8 *a, SVECTOR *b), (a, b), a, b, 0)
-FTG_D(FTG_SHL04_89F8, shl_04__func_800D89F8, (void *a), (a), a, 0, 0)
+FTG_D(FTG_SHL04_89F8, shl_04__Shl04_register_follow_collision, (void *a), (a), a, 0, 0)
 void func_800D8ADC(StgRec *, s32);
 void func_800D8AE4(u8 *, SVECTOR *);
 void func_800D89F8(void *);
 _Static_assert(FT_SAME_TYPE(shl_04__func_800D8ADC, func_800D8ADC), "shl_04 hit double type");
 _Static_assert(FT_SAME_TYPE(shl_04__func_800D8AE4, func_800D8AE4), "shl_04 matrix double type");
-_Static_assert(FT_SAME_TYPE(shl_04__func_800D89F8, func_800D89F8), "shl_04 register double type");
+_Static_assert(FT_SAME_TYPE(shl_04__Shl04_register_follow_collision, func_800D89F8), "shl_04 register double type");
 s32 func_800D8A6C(StgRec *);
-s32 func_800D9010(StgRec *);
-s32 func_800D91FC(StgRec *);
+s32 Shl_probe_beam_path(StgRec *);
+s32 Shl_test_beam_contact(StgRec *);
 void func_800D8AB8(StgRec *);
 void func_800D8D08(StgRec *);
 _Static_assert(FT_SAME_TYPE(shl_0d__func_800D8A6C, func_800D8A6C), "shl_0d completion double type");
-_Static_assert(FT_SAME_TYPE(shl_0d__func_800D9010, func_800D9010), "shl_0d level double type");
-_Static_assert(FT_SAME_TYPE(shl_0d__func_800D91FC, func_800D91FC), "shl_0d light double type");
+_Static_assert(FT_SAME_TYPE(shl_0d__Shl_probe_beam_path, Shl_probe_beam_path), "shl_0d level double type");
+_Static_assert(FT_SAME_TYPE(shl_0d__Shl_test_beam_contact, Shl_test_beam_contact), "shl_0d light double type");
 _Static_assert(FT_SAME_TYPE(shl_0d__func_800D8AB8, func_800D8AB8), "shl_0d draw double type");
 _Static_assert(FT_SAME_TYPE(shl_0d__func_800D8D08, func_800D8D08), "shl_0d step double type");
 FTG_D(FTG_ST15_02B8, st15__func_801002B8, (s8 a), (a), a, 0, 0)
@@ -1364,7 +1365,6 @@ _Static_assert(FT_SAME_TYPE(__wrap_Cd_wait_idle, Cd_wait_idle), "__wrap_Cd_wait_
 _Static_assert(FT_SAME_TYPE(__real_Scene_view_draw, Scene_view_draw), "__real_Scene_view_draw vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Scene_view_draw, Scene_view_draw), "__wrap_Scene_view_draw vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Model_draw_jointed, Model_draw_jointed), "__real_Model_draw_jointed vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_Model_draw_jointed, Model_draw_jointed), "__wrap_Model_draw_jointed vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80037FB4, func_80037FB4), "__real_func_80037FB4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80024E94, func_80024E94), "__real_func_80024E94 vs its declaration");
 _Static_assert(FT_SAME_TYPE(func_80024E94, __real_func_80024E94), "func_80024E94 (the double) vs its declaration");
@@ -2284,3 +2284,250 @@ void st11__Stg_near_obj_register(StgRec *r) {
 FTG_D(FTG_ST11_0284, st11__func_80100284, (void), (), 0, 0, 0)
 
 FTG_D(FTG_ST13_3A4C, st13__func_80103A4C, (StgRec * a), (a), a, 0, 0)
+
+FTG_D(FTG_ST17_7AEC, st17__func_80107AEC, (void *a, void *b), (a, b), a, b, 0)
+
+FTG_D(FTG_ST17_A3A8, st17__func_8010A3A8, (void *a, void *b), (a, b), a, b, 0)
+
+FtGenHook *ft_hook_st06_func_8010C408;
+
+
+FtGenHook *ft_hook_st00_func_80112E80;
+
+MATRIX *__real_MulMatrix0(MATRIX *, MATRIX *, MATRIX *);
+
+MATRIX *__wrap_MulMatrix0(MATRIX *a, MATRIX *b, MATRIX *c) { if (ft_hook_st00_func_80112E80) { ft_hook_st00_func_80112E80(FTG_MUL0, FTG_ARG(a), FTG_ARG(b), FTG_ARG(c)); return c; } return __real_MulMatrix0(a, b, c); }
+
+_Static_assert(FT_SAME_TYPE(__wrap_MulMatrix0, MulMatrix0), "MulMatrix0 wrapper type");
+
+FtGenHook *ft_hook_st00_func_801164A8;
+
+s32 __real_SquareRoot0(s32);
+
+s32 __wrap_SquareRoot0(s32 a) { if (ft_hook_st00_func_801164A8) return (s32)ft_hook_st00_func_801164A8(FTG_ROOT0, a, 0, 0); if (ft_hook_solsw105) return (s32)ft_hook_solsw105(FTG_SQROOT0, FTG_ARG(a), 0, 0); return __real_SquareRoot0(a); }
+
+s32 __real_ratan2(s32, s32);
+
+s32 __wrap_ratan2(s32 a, s32 b) { if (ft_hook_st00_func_801164A8) return (s32)ft_hook_st00_func_801164A8(FTG_ATAN2, a, b, 0); if (ft_hook_solsw105) return (s32)ft_hook_solsw105(FTG_ATAN2, FTG_ARG(a), FTG_ARG(b), 0); return __real_ratan2(a, b); }
+
+MATRIX *__real_RotMatrixX(s32, MATRIX *);
+
+MATRIX *__wrap_RotMatrixX(s32 a, MATRIX *b) { if (ft_hook_st00_func_801164A8) { ft_hook_st00_func_801164A8(FTG_ROTX, a, FTG_ARG(b), 0); return b; } return __real_RotMatrixX(a, b); }
+
+_Static_assert(FT_SAME_TYPE(__wrap_SquareRoot0, SquareRoot0), "SquareRoot0 wrapper type");
+
+_Static_assert(FT_SAME_TYPE(__wrap_ratan2, ratan2), "ratan2 wrapper type");
+
+_Static_assert(FT_SAME_TYPE(__wrap_RotMatrixX, RotMatrixX), "RotMatrixX wrapper type");
+
+FTG_D(FTG_ST0B_3BC8, st0b__func_80103BC8, (void *a, u8 *b, s32 c), (a,b,c), a,b,c)
+
+FTG_D(FTG_ST0B_2D90, st0b__func_80102D90, (void *a, u8 *b, s32 c), (a,b,c), a,b,c)
+
+FTG_D(FTG_ST0B_4404, st0b__func_80104404, (void *a, u8 *b, s32 c), (a,b,c), a,b,c)
+
+FTG_D(FTG_ST0B_33C8, st0b__func_801033C8, (void *a, u8 *b, s32 c), (a,b,c), a,b,c)
+
+FTG_D(FTG_ST0B_2DD8, st0b__func_80102DD8, (void *a, void *b), (a,b), a,b,0)
+
+FTG_D(FTG_ST0B_3410, st0b__func_80103410, (void *a, void *b), (a,b), a,b,0)
+
+FTG_D(FTG_ST0B_3C10, st0b__func_80103C10, (void *a, void *b), (a,b), a,b,0)
+
+FTG_D(FTG_ST0B_444C, st0b__func_8010444C, (void *a, void *b), (a,b), a,b,0)
+
+int ft_solsw100_entry_wrap;
+void __real_func_8002F9EC(u8 *, u8 *);
+/* shared by st06 func_8010C408's test (own hook) and st0b func_80104364's (flag + generic hook) */
+void __wrap_func_8002F9EC(u8 *a, u8 *b) {
+    if (ft_hook_st06_func_8010C408) ft_hook_st06_func_8010C408(FTG_F9EC, FTG_ARG(a), FTG_ARG(b), 0);
+    else if (ft_solsw100_entry_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW100_F9EC, FTG_ARG(a), FTG_ARG(b), 0);
+    else __real_func_8002F9EC(a, b);
+}
+
+FTG_D(FTG_ST09_600C, st09__func_8011600C, (StgRec *a), (a), a, 0, 0)
+
+FTG_D(FTG_ST09_B084, st09__func_8010B084, (u8 *a), (a), a, 0, 0)
+
+FTG_D(FTG_ST09_9FA0, st09__func_80109FA0, (StgRec *a), (a), a, 0, 0)
+FTG_DR(FTG_ST09_AA1C, st09__func_8010AA1C, (StgRec *a), (a), a, 0, 0)
+
+int ft_st09_d6ec_wrap;
+void __real_st09__func_8010D838(StgRec *a);
+void st09__func_8010D838(StgRec *a) { if (ft_st09_d6ec_wrap && ft_gen_hook) ft_gen_hook(FTG_ST09_D838, FTG_ARG(a), 0, 0); else __real_st09__func_8010D838(a); }
+void __real_st09__func_8010DB84(StgRec *a);
+void st09__func_8010DB84(StgRec *a) { if (ft_st09_d6ec_wrap && ft_gen_hook) ft_gen_hook(FTG_ST09_DB84, FTG_ARG(a), 0, 0); else __real_st09__func_8010DB84(a); }
+void __real_st09__func_8010DAFC(StgRec *a);
+void st09__func_8010DAFC(StgRec *a) { if (ft_st09_d6ec_wrap && ft_gen_hook) ft_gen_hook(FTG_ST09_DAFC, FTG_ARG(a), 0, 0); else __real_st09__func_8010DAFC(a); }
+
+int ft_st09_e94c_wrap;
+s32 __real_func_800302E4(u8 *a, u8 *b);
+s32 __wrap_func_800302E4(u8 *a, u8 *b) { if ((ft_st09_e94c_wrap || ft_st1a_damage_step_wrap) && ft_gen_hook) return (s32)ft_gen_hook(FTG_302E4, FTG_ARG(a), FTG_ARG(b), 0); if (ft_hook_solsw105) return (s32)ft_hook_solsw105(FTG_302E4, FTG_ARG(a), FTG_ARG(b), 0); return __real_func_800302E4(a,b); }
+s32 __real_st09__func_8010F8E8(StgRec *a);
+s32 st09__func_8010F8E8(StgRec *a) { return ft_st09_e94c_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST09_F8E8, FTG_ARG(a), 0, 0) : __real_st09__func_8010F8E8(a); }
+
+FTG_D(FTG_ST14_E594, st14__func_8010E594, (s32 a, StgRec *b, s32 c), (a, b, c), a, b, c)
+
+FTG_D(FTG_ST14_91D8, st14__func_801091D8, (u8 *a), (a), a, 0, 0)
+
+FTG_D(FTG_ST1D_8808, st1d__func_80108808, (StgRec *a), (a), a, 0, 0)
+
+FTG_D(FTG_ST14_3B10, st14__func_80103B10, (u8 *a), (a), a, 0, 0)
+
+FtAlloc *ft_hook_func_80031734;
+u8 *__real_func_80031734(void);
+u8 *func_80031734(void) { if (ft_hook_func_80031734) return ft_hook_func_80031734(); if (ft_hook_solsw105) return (u8 *)(intptr_t)ft_hook_solsw105(FTG_31734, 0, 0, 0); return __real_func_80031734(); }
+
+FTG_D(FTG_ST14_80F4, st14__func_801080F4, (StgRec *a), (a), a, 0, 0)
+
+FTG_DR(FTG_ST14_8B70, st14__func_80108B70, (StgRec *a), (a), a, 0, 0)
+
+FtGenHook *ft_hook_st14_B840;
+
+void __real_st14__func_8010B98C(StgRec *a);
+void st14__func_8010B98C(StgRec *a) { if (ft_hook_st14_B840) ft_hook_st14_B840(FTG_ST14_B98C, FTG_ARG(a), 0, 0); else __real_st14__func_8010B98C(a); }
+
+void __real_st14__func_8010BCD8(StgRec *a);
+void st14__func_8010BCD8(StgRec *a) { if (ft_hook_st14_B840) ft_hook_st14_B840(FTG_ST14_BCD8, FTG_ARG(a), 0, 0); else __real_st14__func_8010BCD8(a); }
+
+void __real_st14__func_8010BC50(StgRec *a);
+void st14__func_8010BC50(StgRec *a) { if (ft_hook_st14_B840) ft_hook_st14_B840(FTG_ST14_BC50, FTG_ARG(a), 0, 0); else __real_st14__func_8010BC50(a); }
+
+FTG_DR(FTG_ST1D_3ACC, st1d__func_80113ACC, (StgRec *a), (a), a, 0, 0)
+
+FtGenHook *ft_hook_st06_func_80105D20;
+void __real_st06__func_80105C3C(StgRec *);
+void st06__func_80105C3C(StgRec *r) { if (ft_hook_st06_func_80105D20) ft_hook_st06_func_80105D20(FTG_ST06_SCENE_INIT, FTG_ARG(r), 0, 0); else __real_st06__func_80105C3C(r); }
+void __real_st06__func_80105CE0(StgHdlRec *);
+void st06__func_80105CE0(StgHdlRec *r) { if (ft_hook_st06_func_80105D20) ft_hook_st06_func_80105D20(FTG_ST06_SCENE_DISPATCH, FTG_ARG(r), 0, 0); else __real_st06__func_80105CE0(r); }
+void __real_func_8003697C(void);
+void __wrap_func_8003697C(void) { if (ft_hook_st06_func_80105D20) ft_hook_st06_func_80105D20(FTG_ST06_SCENE_CAMERA, 0, 0, 0); else __real_func_8003697C(); }
+void __real_func_8001D974(void);
+void __wrap_func_8001D974(void) { if (ft_hook_st06_func_80105D20) ft_hook_st06_func_80105D20(FTG_ST06_SCENE_FINISH, 0, 0, 0); else __real_func_8001D974(); }
+
+FtGenHook *ft_hook_solsw105;
+void __real_st19__func_80113A2C(void *, void *);
+void st19__func_80113A2C(void *a, void *b) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST19_13A2C, FTG_ARG(a), FTG_ARG(b), 0); else __real_st19__func_80113A2C(a,b); }
+void __real_st19__func_80115008(void *a, void *b);
+void st19__func_80115008(void *a, void *b) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST19_15008, FTG_ARG(a), FTG_ARG(b), 0); else __real_st19__func_80115008(a,b); }
+s32 __real_SquareRoot0(s32 a);
+s32 __real_ratan2(s32 a, s32 b);
+void __real_st13__func_8010B9F0(StgRec *a);
+void st13__func_8010B9F0(StgRec *a) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST13_B9F0, FTG_ARG(a), 0, 0); else __real_st13__func_8010B9F0(a); }
+s32 __real_st13__func_8010C46C(StgRec *a);
+s32 st13__func_8010C46C(StgRec *a) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_ST13_C46C, FTG_ARG(a), 0, 0) : __real_st13__func_8010C46C(a); }
+s32 __real_func_800302E4(u8 *a, u8 *b);
+s32 __real_st13__func_8011043C(StgRec *a);
+s32 st13__func_8011043C(StgRec *a) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_ST13_1043C, FTG_ARG(a), 0, 0) : __real_st13__func_8011043C(a); }
+s16 __real_st13__func_8010B82C(StgRec *a, s32 b);
+s16 st13__func_8010B82C(StgRec *a, s32 b) { return ft_hook_solsw105 ? (s16)ft_hook_solsw105(FTG_ST13_B82C, FTG_ARG(a), FTG_ARG(b), 0) : __real_st13__func_8010B82C(a,b); }
+s32 __real_st13__func_8010B7DC(s32 a);
+s32 st13__func_8010B7DC(s32 a) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_ST13_B7DC, FTG_ARG(a), 0, 0) : __real_st13__func_8010B7DC(a); }
+s32 __real_st13__func_8010B7EC(u8 a);
+s32 st13__func_8010B7EC(u8 a) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_ST13_B7EC, FTG_ARG(a), 0, 0) : __real_st13__func_8010B7EC(a); }
+void __real_st13__func_8010CAD4(StgRec *a);
+void st13__func_8010CAD4(StgRec *a) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST13_CAD4, FTG_ARG(a), 0, 0); else __real_st13__func_8010CAD4(a); }
+void __real_st13__func_80107640(u8 *a);
+void st13__func_80107640(u8 *a) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST13_7640, FTG_ARG(a), 0, 0); else __real_st13__func_80107640(a); }
+void __real_Model_draw_jointed_st17(u8 *a);
+void Model_draw_jointed_st17(u8 *a) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_JOINTED17, FTG_ARG(a), 0, 0); else __real_Model_draw_jointed_st17(a); }
+
+/* Wrap the existing double's fallback alias; its private active path is unchanged. */
+void __real___real_Cd_control_b_retry(u8 a,u8 *b,u8 *c);
+void __wrap___real_Cd_control_b_retry(u8 a,u8 *b,u8 *c) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_CD_CONTROL_ALIAS,FTG_ARG(a),FTG_ARG(b),FTG_ARG(c));else __real___real_Cd_control_b_retry(a,b,c); }
+u8 *__real_CdIntToPos(s32 a,u8 *b);
+u8 *__wrap_CdIntToPos(s32 a,u8 *b) { return ft_hook_solsw105?(u8 *)(intptr_t)ft_hook_solsw105(FTG_CD_POSITION,FTG_ARG(a),FTG_ARG(b),0):__real_CdIntToPos(a,b); }
+void __real_Cd_set_mix_volume(u8 a);
+void Cd_set_mix_volume(u8 a) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_CD_VOLUME,FTG_ARG(a),0,0);else __real_Cd_set_mix_volume(a); }
+
+/* Bounded main frame-loop fixture: private hook; NULL forwards to production. */
+void __real_Game_system_init(void);
+void Game_system_init(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_INIT,0,0,0);else __real_Game_system_init(); }
+void __real_Pads_update(void);
+void Pads_update(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_PADS,0,0,0);else __real_Pads_update(); }
+void __real_func_80012938(void);
+void func_80012938(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STARTUP,0,0,0);else __real_func_80012938(); }
+void __real_func_80012C80(void);
+void func_80012C80(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP12C80,0,0,0);else __real_func_80012C80(); }
+void __real_func_80017734(void);
+void func_80017734(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP17734,0,0,0);else __real_func_80017734(); }
+void __real_func_800178FC(void);
+void func_800178FC(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP178FC,0,0,0);else __real_func_800178FC(); }
+void __real_func_80017B24(void);
+void func_80017B24(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP17B24,0,0,0);else __real_func_80017B24(); }
+void __real_func_8001A110(void);
+void func_8001A110(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP1A110,0,0,0);else __real_func_8001A110(); }
+void __real_Cd_supervise(void);
+void Cd_supervise(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_CD_SUPERVISE,0,0,0);else __real_Cd_supervise(); }
+void __real_func_800203A8(void);
+void func_800203A8(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP203A8,0,0,0);else __real_func_800203A8(); }
+void __real_func_80053B40(void);
+void func_80053B40(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP53B40,0,0,0);else __real_func_80053B40(); }
+void __real_func_80064060(void);
+void func_80064060(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP64060,0,0,0);else __real_func_80064060(); }
+void __real_func_80012E10(s32 a,void (*b)(void));
+void func_80012E10(s32 a,void (*b)(void)) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_THREAD,a,(long long)(intptr_t)b,0);else __real_func_80012E10(a,b); }
+void __real___main(void);
+void __wrap___main(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_BOOT,0,0,0);else __real___main(); }
+s32 __real_DrawSync(s32 a);
+s32 __wrap_DrawSync(s32 a) { return ft_hook_solsw105?(s32)ft_hook_solsw105(FTG_FRAME_DRAW_SYNC,a,0,0):__real_DrawSync(a); }
+void __real_ResetGraph(s32 a);
+void __wrap_ResetGraph(s32 a) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_RESET_GRAPH,a,0,0);else __real_ResetGraph(a); }
+void * __real_PutDispEnv(void *a);
+void * __wrap_PutDispEnv(void *a) { return ft_hook_solsw105?(void *)(intptr_t)ft_hook_solsw105(FTG_FRAME_DISP_ENV,FTG_ARG(a),0,0):__real_PutDispEnv(a); }
+void * __real_PutDrawEnv(void *a);
+void * __wrap_PutDrawEnv(void *a) { return ft_hook_solsw105?(void *)(intptr_t)ft_hook_solsw105(FTG_FRAME_DRAW_ENV,FTG_ARG(a),0,0):__real_PutDrawEnv(a); }
+void __real_DrawOTag(u32 *a);
+void __wrap_DrawOTag(u32 *a) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_DRAW_OT,FTG_ARG(a),0,0);else __real_DrawOTag(a); }
+u32 * __real_ClearOTagR(u32 *a,s32 b);
+u32 * __wrap_ClearOTagR(u32 *a,s32 b) { return ft_hook_solsw105?(u32 *)(intptr_t)ft_hook_solsw105(FTG_FRAME_CLEAR_OT,FTG_ARG(a),b,0):__real_ClearOTagR(a,b); }
+void __real_pc_hook_idle(int a);
+void __wrap_pc_hook_idle(int a) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_IDLE,a,0,0);else __real_pc_hook_idle(a); }
+
+FtSoundWord *ft_hook_func_8001A050_word;
+
+int ft_stage_event_wrap;
+
+s32 __real_st1a__func_80107110(s32 a);
+s32 st1a__func_80107110(s32 a) { return ft_stage_event_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST1A_7110, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)) : __real_st1a__func_80107110(a); }
+
+int ft_st0e_init_wrap;
+
+void __real_st0e__func_801028BC(StgRec *a);
+void st0e__func_801028BC(StgRec *a) { if (ft_st0e_init_wrap && ft_gen_hook) ft_gen_hook(FTG_ST0E_28BC, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st0e__func_801028BC(a); }
+
+void __real_st0e__func_80101090(s32 a, StgTabRec *b, s32 c);
+void st0e__func_80101090(s32 a, StgTabRec *b, s32 c) { if (ft_st0e_init_wrap && ft_gen_hook) ft_gen_hook(FTG_ST0E_1090, FTG_ARG(a), FTG_ARG(b), FTG_ARG(c)); else __real_st0e__func_80101090(a, b, c); }
+
+void __real_st0e__func_8010B9D0(StgRec *a);
+void st0e__func_8010B9D0(StgRec *a) { if (ft_st0e_init_wrap && ft_gen_hook) ft_gen_hook(FTG_ST0E_B9D0, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st0e__func_8010B9D0(a); }
+
+int ft_stage_sixmode_wrap;
+
+void __real_st1a__func_8010CA38(StgRec *a);
+void st1a__func_8010CA38(StgRec *a) { if (ft_stage_sixmode_wrap && ft_gen_hook) ft_gen_hook(FTG_ST1A_CA38, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st1a__func_8010CA38(a); }
+
+s32 __real_st1a__func_8010D4B4(StgRec *a);
+s32 st1a__func_8010D4B4(StgRec *a) { return ft_stage_sixmode_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST1A_D4B4, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)) : __real_st1a__func_8010D4B4(a); }
+
+void __real_st0e__func_801012F0(StgRec *a);
+void st0e__func_801012F0(StgRec *a) { if (ft_stage_sixmode_wrap && ft_gen_hook) ft_gen_hook(FTG_ST0E_12F0, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st0e__func_801012F0(a); }
+
+s32 __real_st0e__func_80101D6C(StgRec *a);
+s32 st0e__func_80101D6C(StgRec *a) { return ft_stage_sixmode_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST0E_1D6C, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)) : __real_st0e__func_80101D6C(a); }
+
+int ft_st1a_damage_step_wrap;
+
+s32 __real_st1a__func_8010FB10(StgRec *a);
+s32 st1a__func_8010FB10(StgRec *a) { return ft_st1a_damage_step_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST1A_FB10, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)) : __real_st1a__func_8010FB10(a); }
+
+int ft_st1a_motion_wrap;
+
+void __real_st1a__func_8010DA60(StgRec *a);
+void st1a__func_8010DA60(StgRec *a) { if (ft_st1a_motion_wrap && ft_gen_hook) ft_gen_hook(FTG_ST1A_DA60, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st1a__func_8010DA60(a); }
+
+void __real_st1a__func_8010DDAC(StgRec *a);
+void st1a__func_8010DDAC(StgRec *a) { if (ft_st1a_motion_wrap && ft_gen_hook) ft_gen_hook(FTG_ST1A_DDAC, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st1a__func_8010DDAC(a); }
+
+void __real_st1a__func_8010DD24(StgRec *a);
+void st1a__func_8010DD24(StgRec *a) { if (ft_st1a_motion_wrap && ft_gen_hook) ft_gen_hook(FTG_ST1A_DD24, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st1a__func_8010DD24(a); }

@@ -771,6 +771,7 @@ s32 func_80049448(u8 *);
  * halfword +0x3C = +0x1A, the halfwords +0x6E, +0xB0, +0xB2 = descriptor byte +8 * 16 (`life`), the state handler row D_8011860C. With the low bits of +3 clear: state 1, mode 1
  * and the height from func_80049448 (also in the group's +0x3E); else on the ground (func_80048E6C), mode 0.
  * The same function as st00's func_8010A844 (identical asm: tools/families.py). */
+#ifdef NON_MATCHING
 void func_801119CC(StgRec *obj) {
     u8 *grp;
     s32 life;
@@ -785,6 +786,7 @@ void func_801119CC(StgRec *obj) {
     func_8002F9C4((u8 *)obj, 0);
     kind = obj->f02;
     *(u32 *)((u8 *)obj + 0x158) = 0x02000200; /* PS1-layout */
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
     grp = (u8 *)obj + 0x4E0; /* PS1-layout */
     *(u16 *)grp = 0x2E;
@@ -824,3 +826,6 @@ void func_801119CC(StgRec *obj) {
     }
     obj->f15E = 0x4210;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80110A10", func_801119CC);
+#endif

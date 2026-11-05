@@ -639,6 +639,7 @@ void func_80101224(ObjHdr *h) {
  * h = func_80048E6C(rec) goes to pos.y and, shifted left 16, to f20. f78 = the address of D_801102BC, f10 = the address of D_801102B0, f44 = 0xA, f46, f48, f74, f308 = 0.
  * Fields around 0x308..0x31E are set (f318 = -0x30, f31A = -0x48, f31E = 0x48, f31C = 0, the word at 0x30C = 0x08880000, f30A = 0), func_80036478(rec + 0x328, 0, -0x60) is called, and the position at 0x310 is
  * rotated via func_80101E6C(&tmp, f56, f318, f31A, f31C) and offset by pos. Finally, with t = byte 8 of the record whose address is D_80098844[f02]: f09 = 0, and f6E, fB0 and fB2 = t. */
+#ifdef NON_MATCHING
 void func_801012F0(StgRec *rec) {
     StgPos sp18;
     s32 h;
@@ -650,6 +651,7 @@ void func_801012F0(StgRec *rec) {
     rec->f00 |= 6;
     func_8002F9C4((u8 *)rec, 0);
     rec->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
     rec->f15E = 0x4210;
     h = func_80048E6C((u8 *)rec);
@@ -681,3 +683,6 @@ void func_801012F0(StgRec *rec) {
     rec->fB0 = t;
     rec->fB2 = t;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_801012F0);
+#endif

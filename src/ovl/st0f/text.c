@@ -57,7 +57,11 @@ extern s8 D_800C356D[], D_800B55FE[];
 
 /* Draw set-up of the title entry D_800C1B61 selects. The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to scratchpad 0x40..0x47
  * (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to 0x4C, a word of the entry's table to 0x50. D_800B55FE is cleared first.
- * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (func_800371A0) are started and func_8005DC10(0) runs and the controller's next step func_80100210 follows. */
+ * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (func_800371A0) are started and func_8005DC10(0) runs and the controller's next step func_80100210 follows.
+ * FUNCTIONAL: this C was MATCHING with the table word's address taken early, before the 0x48 store, only to steer the schedule (F354
+ * early pointer, refused 2026-11-03); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit cf9cbcda5 is the
+ * equivalence proof. */
+#ifdef NON_MATCHING
 void Stg_entry_setup(void) {
     s32 off;
     s32 x, y, w, h;
@@ -77,6 +81,7 @@ void Stg_entry_setup(void) {
     off = STAGE_RECT_WORD(off); /* from here the offset local holds the entry's word (the form that matches) */
     D_800B55FE[0] = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
+    /* device: early table pointer (F354), refused 2026-11-03 */
     extra = &D_80104C54[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
@@ -86,6 +91,9 @@ void Stg_entry_setup(void) {
     func_8005DC10(0);
     func_80100210();
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", Stg_entry_setup);
+#endif
 
 /* Calls func_8001DEE4(), then func_8001E4C4(&D_801058F8, &D_80105900[D_800C1B62[0]]), then
  * clears D_800989FC. */
@@ -616,6 +624,7 @@ void Stg_near_actor_step(StgRec *);
  * copy of the position and the heading f56. Then points f10 at a stage-local table, clears f54, f58, f44, f48, f6E, fB0, fB2 and f78, sets f08 = 1 (the state
  * of the table whose handler is Stg_near_actor_step), state = 0, f0B = 0 and f09 = f0D & 7 (the mode), starts animation 0 (func_800322A8) and runs
  * Stg_near_actor_step once. Argument: the actor record. Returns nothing. */
+#ifdef NON_MATCHING
 void Stg_near_actor_init(StgRec *actor) {
     StgSub348 *sub = (StgSub348 *)((u8 *)actor + 0x348); /* PS1-layout */
     u32 size_b;
@@ -641,6 +650,7 @@ void Stg_near_actor_init(StgRec *actor) {
         actor->f158 = 0x2000200;
         size_b = 0x200;
     }
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)actor + 0x15C) = size_b; /* PS1-layout */
     actor->f15E = 0x4210;
     sub->flags = 2;
@@ -669,6 +679,9 @@ void Stg_near_actor_init(StgRec *actor) {
     func_800322A8((u8 *)actor, 0, 0);
     Stg_near_actor_step(actor);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", Stg_near_actor_init);
+#endif
 
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_80105960[];
@@ -2052,6 +2065,7 @@ extern s32 D_801060F8;
  * func_8002F9C4(rec, 0), sets f158 = 0x02000200, the word at f15C = 0x200, f15E = 0x4210 and f78
  * = 0. Takes v = func_80048E6C(rec) into pos.y and f20 = v << 16, clears f6E, fB0 and fB2, sets
  * f10 to the address of D_801060F8, calls func_800322A8(rec, 0, 0) and sets state = 0. */
+#ifdef NON_MATCHING
 void func_80103C28(StgRec *r) {
     s32 v;
 
@@ -2062,7 +2076,8 @@ void func_80103C28(StgRec *r) {
     r->sub.flags = (u16)r->f56;
     func_8002F9C4((u8 *)r, 0);
     r->f158 = 0x02000200;
-    *(u32 *)&r->f15C = 0x200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
+    *(u32 *)((u8 *)r + 0x15C) /* PS1-layout */ = 0x200;
     r->f15E = 0x4210;
     r->f78 = 0;
     v = func_80048E6C((u8 *)r);
@@ -2075,6 +2090,9 @@ void func_80103C28(StgRec *r) {
     func_800322A8((u8 *)r, 0, 0);
     r->state = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80103C28);
+#endif
 
 extern s32 D_801061A0[4];
 /* The same function as st04's func_8010528C (identical asm: tools/families.py). */

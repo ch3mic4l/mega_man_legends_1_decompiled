@@ -644,7 +644,9 @@ reason there.
   that is always true because it tests an array object (an array member, local or extern used as a value) or an address `&x` / `&p->f`
   (devicelint D11, no allowed reason: the asm cannot hold the test), and an `if (...) A else B` whose two arms are the same statements once
   whitespace and comments are normalised (D12; allowed only when the condition has a side effect: a call, `++`/`--` or an assignment), and
-  a pointer taken early to a global table's entry and dereferenced once after unrelated stores (D13, the F354 early pointer, 2026-11-03). A
+  a pointer taken early to a global table's entry and dereferenced once after unrelated stores (D13, the F354 early pointer, 2026-11-03),
+  and a cast word store or read at record offset 0x15C over the `u16` pair f15C/f15E (`*(u32 *)((u8 *)X + 0x15C)`, `*(u32 *)&X->f15C`;
+  D14, refused 2026-11-04 in retry10d and retry13c, also as a union; no allowed reason). A
   function whose only matching form needs one stays FUNCTIONAL (or `INCLUDE_ASM`).
 - **A read of a never-assigned local is undefined behaviour** (2026-10-23): FUNCTIONAL, since the PC build compiles the same C (st13
   `func_80107D40`).

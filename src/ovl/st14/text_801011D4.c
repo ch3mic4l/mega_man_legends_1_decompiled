@@ -2548,6 +2548,7 @@ s32 func_80048E6C(u8 *);
  * v = (table byte << 4) * ((f0F & 0x7F) + 1) goes into the halfwords +0x6E, +0xB0, +0xB2.
  * If f03 has mask 0x40: f08 = 1, f09 = 8, the halfword at +0xA = 0, pos.y += 0x20, fix.y = pos.y << 16, func_800322A8(rec, 0xC, 0).
  * Else: y = func_80048E6C(rec), pos.y = y, fix.y = y << 16, f08 = 1, f09 = 0, the halfword at +0xA = 0, func_800322A8(rec, 0, 0). */
+#ifdef NON_MATCHING
 void func_80105FC4(u8 *h) {
     StgRec *arg0 = (StgRec *)h; /* PS1-layout */
     u8 *s;
@@ -2562,7 +2563,8 @@ void func_80105FC4(u8 *h) {
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, 0);
     arg0->f158 = 0x02000200;
-    *(u32 *)&arg0->f15C = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
+    *(u32 *)((u8 *)arg0 + 0x15C) /* PS1-layout */ = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
     s = (u8 *)arg0 + 0x328;
     if (arg0->f03 & 0x20) {
         *(u16 *)s = 0;
@@ -2593,7 +2595,7 @@ void func_80105FC4(u8 *h) {
     if (arg0->f03 & 0x40) {
         arg0->f08 = 1;
         arg0->f09 = 8;
-        *(u16 *)&arg0->state = 0; /* PS1-layout: the halfword over state and f0B */
+        *(u16 *)((u8 *)arg0 + 0x0A) /* PS1-layout */ = 0; /* PS1-layout: the halfword over state and f0B */
         ((StgMove *)arg0)->pos.y += 0x20;
         ((StgMove *)arg0)->fix.y = ((u32)((StgMove *)arg0)->pos.y) << 16;
         func_800322A8((u8 *)arg0, 0xC, 0);
@@ -2603,11 +2605,14 @@ void func_80105FC4(u8 *h) {
         ((StgMove *)arg0)->fix.y = (u32)y << 16;
         arg0->f08 = 1;
         arg0->f09 = 0;
-        *(u16 *)&arg0->state = 0;
+        *(u16 *)((u8 *)arg0 + 0x0A) /* PS1-layout */ = 0;
         func_800322A8((u8 *)arg0, 0, 0);
     }
     arg0->f15E = 0x4210;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80105FC4);
+#endif
 
 s32 func_80107B60(StgRec *);
 s32 func_80107D64(StgRec *);

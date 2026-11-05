@@ -825,6 +825,7 @@ void func_80107788(ObjHdr *h) {
  * the per-kind record D_80098844[byte +2] shifted left 4, the height from the ground (func_80048E6C), f08 = 1, f09 = 2 with flag 0x40 else 0, and the colour
  * f15E = 0x4210. What the slots stand for is not decoded.
  * The same function as st09's func_80107334 (identical asm: tools/families.py). */
+#ifdef NON_MATCHING
 void func_80107AF0(StgRec *arg0) {
     s32 k;
     u8 *g;
@@ -895,6 +896,7 @@ void func_80107AF0(StgRec *arg0) {
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, NULL);
     arg0->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
     *(u32 *)(g + 0x34) = 0; /* PS1-layout */
     *(u32 *)(g + 0x38) = 0; /* PS1-layout */
@@ -922,6 +924,9 @@ void func_80107AF0(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the state byte and the one after it */ /* PS1-layout: a halfword over state and f0B */
     arg0->f15E = 0x4210;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_80107AF0);
+#endif
 
 /* Calls func_801083E4(rec) if f328 has mask 2, then D_80114C88[f09](rec). Decrements f332 if nonzero. If f328 lacks mask 8, calls func_80051B68(rec, 3, -1, 0). */
 void func_80107EB8(StgRec *rec) {

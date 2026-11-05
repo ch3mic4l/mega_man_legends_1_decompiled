@@ -18,72 +18,72 @@ void func_800D8804(StgHdlRec *rec) {
 s32 func_8001A050(s32 id, StgPos *pos);
 void func_800D8E48(StgRec *obj);
 extern u8 D_800D8F04[0xC];
-extern u16 D_800D8F10[8];
+extern u16 Shl_shell_widths[8];
 extern s32 D_800D8F20[8];
 
 /* The spawn of the shell: flags it (f00 |= 0xA, f06 |= 0x20), clears its near-object mask, aims it at the angle of func_80039B80 less 0x80 and the
  * record's heading f64, and scales the unit forward vector by the speed func_80037634(player, 0xA) into f44..f48 (the vector itself kept at +0xA4) with an upward pull f4E of 0x200; the
  * position is taken from the high halfwords of the 16.16 words (and copied to +0x90), the player's byte +0x544 picks the word f88 from D_800D8F20 and
- * the halfword +0x98 from D_800D8F10, the fixed-point position and the position are saved at +0x34 and +0x2C, and the launch sound 0x12F plays. */
-void func_800D8854(StgHdlRec *h) {
-    StgRec *r = (StgRec *)h;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    SVECTOR v;
-    VECTOR out;
-    MATRIX m;
+ * the halfword +0x98 from Shl_shell_widths, the fixed-point position and the position are saved at +0x34 and +0x2C, and the launch sound 0x12F plays. */
+void Shl_initialize_ballistic_shell(StgHdlRec *handler) {
+    StgRec *shell = (StgRec *)handler;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    SVECTOR direction;
+    VECTOR rotated;
+    MATRIX rotation;
     s32 speed;
     s32 x;
     s32 y;
     s32 z;
 
-    r->f00 |= 0xA;
-    r->f06 |= 0x20;
-    Nearobj_mask_clear(r->f0D);
-    r->fC4 = 0;
-    *(s32 *)((u8 *)r + 0xC8) = 0; /* PS1-layout */
-    r->f78 = PS1_A(D_800D8F04);
-    v.vx = func_80039B80() - 0x80;
-    v.vy = r->f64 & 0xFFF;
-    v.vz = 0;
-    RotMatrixYXZ(&v, &m);
-    v.vx = 0;
-    v.vy = 0;
-    v.vz = -0x1000;
-    ApplyMatrix(&m, &v, &out);
-    v.vx = out.vx;
-    v.vy = out.vy;
-    v.vz = out.vz;
+    shell->f00 |= 0xA;
+    shell->f06 |= 0x20;
+    Nearobj_mask_clear(shell->f0D);
+    shell->fC4 = 0;
+    *(s32 *)((u8 *)shell + 0xC8) = 0; /* PS1-layout */
+    shell->f78 = PS1_A(D_800D8F04);
+    direction.vx = func_80039B80() - 0x80;
+    direction.vy = shell->f64 & 0xFFF;
+    direction.vz = 0;
+    RotMatrixYXZ(&direction, &rotation);
+    direction.vx = 0;
+    direction.vy = 0;
+    direction.vz = -0x1000;
+    ApplyMatrix(&rotation, &direction, &rotated);
+    direction.vx = rotated.vx;
+    direction.vy = rotated.vy;
+    direction.vz = rotated.vz;
     speed = func_80037634(D_800B51B0, 0xA);
-    r->f44 = (v.vx * speed) >> 4;
-    r->f46 = (v.vy * speed) >> 4;
-    r->f48 = (v.vz * speed) >> 4;
-    PS1_RESIDUE(v.pad);
-    *(SVECTOR *)((u8 *)r + 0xA4) = v; /* PS1-layout */
-    r->f4C = 0;
-    r->f4E = 0x200;
-    r->f50 = 0;
-    r->f88 = D_800D8F20[*((s8 *)pl + 0x544)]; /* PS1-layout: the player's signed byte +0x544 (no named field); read as pointer + offset, which marks it an aggregate element so it stays after the f4C..f50 stores: the `*(s8 *)((u8 *)pl + 0x544)` spelling moves the load above them and changes 20 lines */
-    r->f8C = 0x2C808080;
-    x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
-    y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
-    z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
-    r->pos.x = x;
-    *(u16 *)((u8 *)r + 0x90) = x; /* PS1-layout: f90/f94 as halfwords */
-    r->pos.y = y;
-    *(u16 *)((u8 *)r + 0x92) = y; /* PS1-layout */
-    r->pos.z = z;
-    *(u16 *)((u8 *)r + 0x94) = z; /* PS1-layout */
-    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
-    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
-    *(u8 *)((u8 *)r + 0x96) = 0; /* PS1-layout */
-    *(u8 *)((u8 *)r + 0x97) = 0; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x98) = D_800D8F10[*(s8 *)((u8 *)pl + 0x544)]; /* PS1-layout: the halfword at +0x98 and the player's byte +0x544 */
-    r->f7C = 0;
-    r->f0B = 0;
-    r->f09 = 0;
-    r->f08++;
-    func_800D8E48(r);
-    func_8001A050(0x12F, &r->pos);
+    shell->f44 = (direction.vx * speed) >> 4;
+    shell->f46 = (direction.vy * speed) >> 4;
+    shell->f48 = (direction.vz * speed) >> 4;
+    PS1_RESIDUE(direction.pad);
+    *(SVECTOR *)((u8 *)shell + 0xA4) = direction; /* PS1-layout */
+    shell->f4C = 0;
+    shell->f4E = 0x200;
+    shell->f50 = 0;
+    shell->f88 = D_800D8F20[*((s8 *)player + 0x544)]; /* PS1-layout: the player's signed byte +0x544 (no named field); read as pointer + offset, which marks it an aggregate element so it stays after the f4C..f50 stores: the `*(s8 *)((u8 *)player + 0x544)` spelling moves the load above them and changes 20 lines */
+    shell->f8C = 0x2C808080;
+    x = *(u16 *)((u8 *)shell + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
+    y = *(u16 *)((u8 *)shell + 0x22); /* PS1-layout */
+    z = *(u16 *)((u8 *)shell + 0x26); /* PS1-layout */
+    shell->pos.x = x;
+    *(u16 *)((u8 *)shell + 0x90) = x; /* PS1-layout: f90/f94 as halfwords */
+    shell->pos.y = y;
+    *(u16 *)((u8 *)shell + 0x92) = y; /* PS1-layout */
+    shell->pos.z = z;
+    *(u16 *)((u8 *)shell + 0x94) = z; /* PS1-layout */
+    ((StgMove *)shell)->fix2 = ((StgMove *)shell)->fix;
+    ((StgMove *)shell)->pos2 = ((StgMove *)shell)->pos;
+    *(u8 *)((u8 *)shell + 0x96) = 0; /* PS1-layout */
+    *(u8 *)((u8 *)shell + 0x97) = 0; /* PS1-layout */
+    *(u16 *)((u8 *)shell + 0x98) = Shl_shell_widths[*(s8 *)((u8 *)player + 0x544)]; /* PS1-layout: the halfword at +0x98 and the player's byte +0x544 */
+    shell->f7C = 0;
+    shell->f0B = 0;
+    shell->f09 = 0;
+    shell->f08++;
+    func_800D8E48(shell);
+    func_8001A050(0x12F, &shell->pos);
 }
 
 void func_800D8BE8(StgRec *obj);
@@ -95,6 +95,10 @@ extern u8 D_800D8F40[16]; /* 8 byte pairs, indexed by (f0B & 7) * 2 */
  * counter f0B picks the byte pair at +0x96/+0x97 from D_800D8F40 before the near-object registration of func_800D8E48.
  * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
  * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
+/* Proposed Shl_update_ballistic_shell: advance shell motion and size animation.
+ * A hit or nonzero f7C spawns the burst, plays sound 0x130 and frees the shell;
+ * otherwise refresh its contact registration. Existing identical arms need a
+ * separate body-change task, so this name remains proposed. */
 #ifdef NON_MATCHING
 void func_800D8A88(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
@@ -159,6 +163,9 @@ extern s8 D_800B56F4;
  * f38 = obj->pos, then four (i = 0 to 3) with f0D = 0 and f38 = obj->pos offset in x by (rcos(i <<
  * 10) * 0x96) >> 12 and in z by (rsin(i << 10) * 0x96) >> 12. Otherwise: one with f0D = 2 and f38
  * = obj->pos, then eight (i = 0 to 7) with f0D = 1 and the offsets from i << 9 with radius 0xFA. */
+/* Proposed Shl_spawn_shell_burst: allocate the shell termination effects.
+ * D_800B56F4 selects four or eight radial effects plus a central effect at obj.
+ * Its flight-state caller needs a separate body-change task before renaming. */
 void func_800D8BE8(StgRec *obj) {
     StgFx *fx;
     s32 i;
@@ -212,16 +219,19 @@ void func_800D8BE8(StgRec *obj) {
     }
 }
 
-/* a = the halfword at +0x98; t = func_800375D4(D_800B51B0, 1); calls func_8003430C with the
- * position at +0x14, a, the position at +0x2C, a, 0x200, 0x6000 when f0C != 0 (0x4000 otherwise),
- * f01, the area at +0xC4, t | 0x88000000, 0 and 0x80. */
+/* width = the halfword at +0x98; damage = func_800375D4(D_800B51B0, 1); calls func_8003430C with the
+ * position at +0x14, width, the position at +0x2C, width, 0x200, 0x6000 when f0C != 0 (0x4000 otherwise),
+ * f01, the area at +0xC4, damage | 0x88000000, 0 and 0x80. */
+/* Proposed Shl_update_shell_contact: register contact between the current and
+ * saved shell positions, using its width and the player damage value.
+ * f0C selects mask 0x6000 or 0x4000; the flight caller blocks a rename here. */
 void func_800D8E48(StgRec *obj) {
-    s32 a = *(u16 *)&obj->f98;
-    s32 t = func_800375D4(D_800B51B0, 1);
+    s32 width = *(u16 *)&obj->f98;
+    s32 damage = func_800375D4(D_800B51B0, 1);
 
     if (obj->f0C != 0) { /* matching: the large func_8003430C call is written in both arms (one call with a conditional flag argument changes 20 listing lines and shrinks the function from 188 to 164 bytes) */
-        func_8003430C((u8 *)obj + 0x14 /* PS1-layout */, a, (u8 *)obj + 0x2C /* PS1-layout */, a, 0x200, 0x6000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, t | 0x88000000, 0, 0x80);
+        func_8003430C((u8 *)obj + 0x14 /* PS1-layout */, width, (u8 *)obj + 0x2C /* PS1-layout */, width, 0x200, 0x6000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, damage | 0x88000000, 0, 0x80);
     } else {
-        func_8003430C((u8 *)obj + 0x14 /* PS1-layout */, a, (u8 *)obj + 0x2C /* PS1-layout */, a, 0x200, 0x4000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, t | 0x88000000, 0, 0x80);
+        func_8003430C((u8 *)obj + 0x14 /* PS1-layout */, width, (u8 *)obj + 0x2C /* PS1-layout */, width, 0x200, 0x4000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, damage | 0x88000000, 0, 0x80);
     }
 }

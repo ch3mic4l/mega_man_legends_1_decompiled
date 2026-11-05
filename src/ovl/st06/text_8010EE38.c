@@ -65,12 +65,14 @@ void func_8010EE38(StgRec *actor) {
 /* Initialises the record: ORs 2 into f00, func_8002F9C4(record, 0), f158 = 0x02000200, the word at +0x15C = 0x200,
  * f15E = 0x4210, f78 = 0, pos.y = func_80048E6C(record) with f20 (+0x20) = pos.y << 16, f10 (+0x10) = &D_801251F8, f6E, fB0,
  * fB2 and fAC = 0, fAD = 0xFF. */
+#ifdef NON_MATCHING
 void func_8010EF94(StgRec *r) {
     s16 temp_v0;
 
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
     r->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout: a word store into the halfword pair at 0x15C */
     r->f15E = 0x4210;
     r->f78 = 0;
@@ -84,6 +86,9 @@ void func_8010EF94(StgRec *r) {
     r->fAC = 0;
     r->fAD = 0xFF;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010EE38", func_8010EF94);
+#endif
 
 extern s32 D_8012BA40[4];
 /* Returns 1 when D_800B5334 equals the record's address, else 0. On 1: f64 (+0x64) = |func_80031BEC(pos, Player_work pos,
@@ -175,6 +180,7 @@ extern u8 D_80125240[];
  * entry D_80098844[f02] shifted left by 4 when f03 is 0, else by 3; fB0 and fB2 = f6E; f78 = &D_80125240. The mode f08 is
  * 4 when mask 0x02 of f0C is set, else 3 when mask 0x10 is set, else 1; f09 = 0 and the halfword over state and f0B = 0.
  * Then func_800322A8(record, 0, 0) and last f15E = 0x4210. */
+#ifdef NON_MATCHING
 void func_8010F35C(StgRec *r) {
     u16 type_size; /* halfword copy of f6E: s32/u32 here changes 1 line (formlint) */
     u8 flags; /* byte copy of f0C: s32/u32 here changes 1 line (formlint) */
@@ -185,6 +191,7 @@ void func_8010F35C(StgRec *r) {
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, (u8 *)r + 3); /* PS1-layout: the address of f03 */
     r->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)r + 0x15C) /* PS1-layout: a word store over two halfwords */ = 0x200;
     r->f32C = 0x5E;
     *(u32 *)((u8 *)r + 0x330) /* PS1-layout: a word store over two halfwords */ = 0;
@@ -220,6 +227,9 @@ void func_8010F35C(StgRec *r) {
     func_800322A8((u8 *)r, 0, 0);
     r->f15E = 0x4210;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010EE38", func_8010F35C);
+#endif
 
 /* When mask 2 of f32C is set calls func_80110AF0(); calls the handler D_80125218[f09] (f09 at +0x09); when mask 1 of f32C is
  * set calls func_801107A0(record), clears the halfword over state and f0B and clears mask 1 of f32C; then

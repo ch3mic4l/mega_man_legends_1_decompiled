@@ -785,6 +785,7 @@ void Hud_row_take(u8 *, s32, s32, s32, s32);
  * descriptor byte +0xF of the table D_8009884C (by the bytes +2 and +3, entries of 0x10 bytes), the draw words, the state handler row at +0x78, the halfwords +0x6E, +0xB0 and
  * +0xB2 = the descriptor byte +8 * 0x20 and the ground height (func_80048E6C). With byte +3 non-zero: +0x107 = -1, mode +8 = 1, animation 0 and the HUD row (Hud_row_take 0x51,
  * 0x203050); else mode +8 = 4, +9 = 0xE and animation 1. The colour halfword +0x15E = 0x4210. */
+#ifdef NON_MATCHING
 void func_801078B8(StgRec *obj) {
     Stg4E0Grp *grp = (Stg4E0Grp *)((u8 *)obj + 0x4E0); /* PS1-layout */
     u8 *c;
@@ -828,6 +829,7 @@ void func_801078B8(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
     grp->flags = 0x1E;
     grp->f4 = 0;
@@ -860,6 +862,9 @@ void func_801078B8(StgRec *obj) {
     }
     obj->f15E = 0x4210;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801078B8);
+#endif
 
 s32 func_8010A448(StgRec *);
 extern u32 D_8011C068[];
@@ -2295,6 +2300,7 @@ s32 func_80049448(u8 *);
  * flags 0x2E, func_80036478 on +0x504 with the descriptor byte +0xF of the table D_8009884C (by the byte +2, then the record index +0xD times 16), the group's
  * halfword +0x3C = +0x1A, the halfwords +0x6E, +0xB0, +0xB2 = descriptor byte +8 * 16 (`life`), the state handler row D_8011C1B4. With the low bits of +3 clear: state 1, mode 1
  * and the height from func_80049448 (also in the group's +0x3E); else on the ground (func_80048E6C), mode 0. */
+#ifdef NON_MATCHING
 void func_8010A844(StgRec *obj) {
     u8 *grp;
     s32 life;
@@ -2309,6 +2315,7 @@ void func_8010A844(StgRec *obj) {
     func_8002F9C4((u8 *)obj, 0);
     kind = obj->f02;
     *(u32 *)((u8 *)obj + 0x158) = 0x02000200; /* PS1-layout: f158 through a byte offset (the field store moves: 6 differing lines) */
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
     grp = (u8 *)obj + 0x4E0; /* PS1-layout */
     *(u16 *)grp = 0x2E;
@@ -2348,3 +2355,6 @@ void func_8010A844(StgRec *obj) {
     }
     obj->f15E = 0x4210;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_8010A844);
+#endif
