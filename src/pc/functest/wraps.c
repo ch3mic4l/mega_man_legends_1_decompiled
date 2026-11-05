@@ -2298,3 +2298,5 @@ FTG_D(FTG_ST0B_2DD8, st0b__func_80102DD8, (void *a, void *b), (a,b), a,b,0)
 FTG_D(FTG_ST0B_3410, st0b__func_80103410, (void *a, void *b), (a,b), a,b,0)
 
 FTG_D(FTG_ST0B_3C10, st0b__func_80103C10, (void *a, void *b), (a,b), a,b,0)
+
+FTG_D(FTG_ST0B_444C, st0b__func_8010444C, (void *a, void *b), (a,b), a,b,0)

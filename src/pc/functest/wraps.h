@@ -550,4 +550,6 @@ enum { FTG_ST0B_3410 = 43328 };
 
 enum { FTG_ST0B_3C10 = 45376 };
 
+enum { FTG_ST0B_444C = 47484 };
+
 #endif
