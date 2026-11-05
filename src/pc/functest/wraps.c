@@ -351,6 +351,7 @@ s32 __wrap_func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3) {
 }
 
 s32 __wrap_func_8001A050(s32 id, StgPos *pos) {
+    if (ft_hook_func_8001A050_word != NULL) { ft_hook_func_8001A050_word(id, pos); return 0; }
     if (ft_hook_func_8001A050 != NULL) {
         ft_hook_func_8001A050(id, pos);
         return 0;
@@ -2305,3 +2306,5 @@ s32 __real_func_800302E4(u8 *a, u8 *b);
 s32 __wrap_func_800302E4(u8 *a, u8 *b) { return ft_st09_e94c_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_302E4, FTG_ARG(a), FTG_ARG(b), 0) : __real_func_800302E4(a,b); }
 s32 __real_st09__func_8010F8E8(StgRec *a);
 s32 st09__func_8010F8E8(StgRec *a) { return ft_st09_e94c_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST09_F8E8, FTG_ARG(a), 0, 0) : __real_st09__func_8010F8E8(a); }
+
+FtSoundWord *ft_hook_func_8001A050_word;
