@@ -113,7 +113,8 @@ RULES = [
      "cast word store/read over the u16 pair f15C/f15E, refused 2026-11-04 (retry10d, retry13c)", None),
     ("D15", "carry-temp",
      "a scalar local assigned once from memory, read only as the whole value of a later plain memory store, with one or more unrelated plain memory "
-     "stores between in the same block; no call, branch, loop head or label, and no change to the source object or its address dependencies",
+     "stores between in the same block; independent side-effect-free scalar local assignments/initializers may intervene; no call, branch, loop head "
+     "or label, and no change to the source object or its address dependencies",
      "carry temp across an unrelated store, refused 2026-11-02 (st03 func_80113DB8 / st13 func_8011465C; retry15b func_8011CF8C)", None),
 ]
 RULE = {r[0]: r for r in RULES}
@@ -1402,8 +1403,8 @@ def object_words(text):
     return set(re.findall(r"(?<![\w.])(?<!->)\b[A-Za-z_]\w*\b", re.sub(r"(?:->|\.)\s*[A-Za-z_]\w*", "", text))) - KEYWORDS
 
 
-def plain_memory_store(text, names, globals_):
-    """A single plain memory assignment, not a declaration/control statement or an expression with further side effects. Unknown macros/calls and
+def plain_assignment(text):
+    """A single plain assignment, not a declaration/control statement or an expression with further side effects. Unknown macros/calls and
     pointer/table calls are barriers too, even when has_call treats an uppercase helper or a cast as harmless."""
     if parse_decl(text) or re.search(r"\b(?:if|else|while|for|do|switch|return|goto|case|default|break|continue)\b|[{}:]|\+\+|--|,", text):
         return None
@@ -1411,16 +1412,44 @@ def plain_memory_store(text, names, globals_):
     if not m or has_call(text):
         return None
     lhs, rhs = m.groups()
-    if re.search(r"(?:[-+*/%&|^]|<<|>>)=$", lhs + "=") or re.search(r"(?<![=!<>])=(?!=)|\)\s*\(|\]\s*\(|\b[A-Za-z_]\w*\s*\(", without_casts(lhs + " " + rhs)):
+    if re.search(r"(?:[-+*/%&|^]|<<|>>)=$", lhs + "=") or any(
+            re.search(r"(?<![=!<>])=(?!=)|\)\s*\(|\]\s*\(|\b[A-Za-z_]\w*\s*\(", without_casts(part)) for part in (lhs, rhs)):
         return None
-    if MEM_STORE.match(text) or (lhs.strip() in globals_ and lhs.strip() not in names):
+    return lhs.strip(), rhs.strip()
+
+
+def plain_memory_store(text, names, globals_):
+    store = plain_assignment(text)
+    if not store:
+        return None
+    lhs, rhs = store
+    if MEM_STORE.match(text) or (lhs in globals_ and lhs not in names):
         return lhs, rhs.strip()
+    return None
+
+
+def plain_local_set(text, scalar_locals):
+    """An assignment or single initializer of a scalar local (including a pointer), with the same side-effect barriers as a plain store."""
+    decl = parse_decl(text)
+    if decl:
+        if len(decl) != 1 or not decl[0][5]:
+            return None
+        text = f"{decl[0][2]} = {decl[0][5]};"
+    assignment = plain_assignment(text)
+    if assignment and assignment[0] in scalar_locals:
+        return assignment
     return None
 
 
 def rule_d15(fn, out):
     _, aliases, globals_ = file_tables(fn.src)
     names = fn.params | {l.name for l in fn.locals}
+    scalar_locals = set()
+    for local in fn.locals:
+        shape = expand((local.type, int(local.is_ptr), int(local.is_arr)), aliases)
+        if shape and not shape[2] and (shape[1] or shape[0] in SCALAR_TYPES) \
+                and not ({"static", "volatile"} & set(local.quals.split())) and not local.volatile_obj:
+            scalar_locals.add(local.name)
     for lc in fn.locals:
         shape = expand((lc.type, int(lc.is_ptr), int(lc.is_arr)), aliases)
         if not shape or shape[1] or shape[2] or shape[0] not in SCALAR_TYPES or "static" in lc.quals.split() \
@@ -1449,11 +1478,19 @@ def rule_d15(fn, out):
         use = plain_memory_store(fn.stmts[i1][2], names, globals_)
         if not use or use[1] != lc.name:
             continue
-        mids = [plain_memory_store(fn.stmts[j][2], names, globals_) for j in range(i0 + 1, i1)]
-        if any(store is None or object_words(store[0]) & deps for store in mids):
-            continue
-        out.append((fn.line_of(i0), fn.name, "D15", f"local `{lc.name}` reads `{rhs.strip()[:60]}` before the unrelated store at line "
-                    f"{fn.line_of(i0 + 1)} and is read only as the store value at line {fn.line_of(i1)}: a carry temp across a store"))
+        first_store = None
+        for j in range(i0 + 1, i1):
+            text = fn.stmts[j][2]
+            store = plain_memory_store(text, names, globals_)
+            assignment = store or plain_local_set(text, scalar_locals)
+            if not assignment or object_words(assignment[0]) & deps:
+                break
+            if store and first_store is None:
+                first_store = j
+        else:
+            if first_store is not None:
+                out.append((fn.line_of(i0), fn.name, "D15", f"local `{lc.name}` reads `{rhs.strip()[:60]}` before the unrelated store at line "
+                            f"{fn.line_of(first_store)} and is read only as the store value at line {fn.line_of(i1)}: a carry temp across a store"))
 
 
 FUNC_RULES = [rule_d1, rule_d2, rule_d3, rule_locals, rule_d7, rule_d8, rule_d9, rule_d10, rule_d11, rule_d12, rule_d13, rule_d14, rule_d15]

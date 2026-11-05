@@ -590,13 +590,74 @@ def test_d15_memory_read_forms(source):
                    preamble="extern u16 Global_x;\nextern u16 D_80000000;\n")) == 1
 
 
-@pytest.mark.parametrize("middle", ["fx->f1E = -0x14;", "fx->f1E = 1; fx->f20 = 2;", "Global_y = 1;", "*(u16 *)(fx + 4) = 1;"])
+@pytest.mark.parametrize("middle", ["fx->f1E = -0x14;", "fx->f1E = 1; fx->f20 = 2;", "Global_y = 1;", "*(u16 *)(fx + 4) = 1;",
+                                    "fx->f1E = (3 + 1) | 2;", "Global_y = (3 + 1) | 2;"])
 def test_d15_plain_intervening_stores(middle):
     assert len(d15(f"    u16 source_x = step[2];\n    {middle}\n    fx->f1C = source_x;", preamble="extern u16 Global_y;\n")) == 1
 
 
 def test_d15_global_destination():
     assert d15("    u16 source_x = step[2];\n    fx->f1E = 1;\n    Global_y = source_x;", preamble="extern u16 Global_y;\n")
+
+
+@pytest.mark.parametrize("initialized", [False, True])
+def test_d15_group_of_four_carry_temps(initialized):
+    names = ["scene_flags0", "scene_flags1", "scene_flags2", "mode"]
+    declarations = "" if initialized else "\n".join(f"u8 {name};" for name in names)
+    reads = "\n".join(f"{'u8 ' if initialized else ''}{name} = step[{i}];" for i, name in enumerate(names))
+    stores = "\n".join(f"fx->f{i} = {name};" for i, name in enumerate(names))
+    body = declarations + "\n" + reads + "\nGlobal_y = 0;\n" + stores
+    hits = d15(body, preamble="extern u8 Global_y;\n")
+    assert len(hits) == 4
+    store_line = next(i for i, line in enumerate(("extern u8 Global_y;\n" + fn(body)).splitlines(), 1) if line == "Global_y = 0;")
+    for name, hit in zip(names, hits):
+        assert f"local `{name}`" in hit[3]
+        assert f"unrelated store at line {store_line}" in hit[3]
+
+
+@pytest.mark.parametrize("middle", ["table = step + 0x88;", "u8 *table = step + 0x88;"])
+def test_d15_rowtab_pointer_assignment_is_not_a_barrier(middle):
+    declaration = "u8 *table;" if middle.startswith("table =") else ""
+    assert len(d15(f"{declaration} u8 t = owner->f01; {middle} fx->f1E = 1; fx->f1C = t;",
+                   "void f(StgRec *fx, u8 *step, StgRec *owner)")) == 1
+
+
+@pytest.mark.parametrize("middle", ["other = step[3];", "u16 other = step[3];", "other = (u16)step[3];",
+                                    "other = ((u16 *)step)[3];", "u16 other = ((u16 *)step)[3];"])
+def test_d15_independent_local_between_read_and_store(middle):
+    declaration = "u16 other;" if middle.startswith("other =") else ""
+    assert len(d15(f"{declaration} u16 t = step[2]; {middle} fx->f1E = 1; fx->f1C = t;")) == 1
+
+
+@pytest.mark.parametrize("middle", [
+    "i = 3;",                                                  # source dependency reassigned
+    "other = call();", "u16 other = MACRO();",                 # calls, including unknown macros
+    "other = (*cb)();", "other = callbacks[0]();",             # indirect calls
+    "other = i++;", "u16 other = --i;",                        # increments/decrements
+    "other = (i, 3);", "u16 other = (i, 3);",                  # comma expression
+    "other = i = 3;", "u16 other = i = 3;",                    # embedded assignment
+    "other += 1;", "u16 a = 1, b = 2;",                        # compound assignment/multiple declarators
+    "u16 other;", "{ other = 1; }", "again: other = 1;",       # no initializer/block/label
+    "u16 values[2] = {1, 2};", "Pair pair = source;",           # aggregates are not scalars
+    "static u16 saved = 1;", "volatile u16 observed = 1;",      # not a harmless automatic local
+])
+def test_d15_intervening_local_barriers(middle):
+    declaration = "" if middle.startswith("u16 other") else "u16 other;"
+    assert not d15(f"{declaration} u16 t = step[i]; {middle} fx->f1E = 1; fx->f1C = t;",
+                   "void f(StgRec *fx, u8 *step, u16 i)", preamble="typedef struct { u16 x; } Pair;\nextern Pair source;\n")
+
+
+@pytest.mark.parametrize("middle", ["other = step[3];", "u16 other = step[3];", "u8 *table = step + 4;"])
+def test_d15_locals_alone_do_not_count_as_memory_stores(middle):
+    declaration = "u16 other;" if middle.startswith("other =") else ""
+    assert not d15(f"{declaration} u16 t = step[2]; {middle} fx->f1C = t;")
+
+
+def test_d15_batched_four_word_copy():
+    hits = d15("u32 w0 = step[0]; u32 w1 = step[1]; u32 w2 = step[2]; u32 w3 = step[3];\n"
+               "fx->f0 = w0; fx->f1 = w1; fx->f2 = w2; fx->f3 = w3; use(w3);")
+    assert len(hits) == 2
+    assert "local `w1`" in hits[0][3] and "local `w2`" in hits[1][3]
 
 
 @pytest.mark.parametrize("body", [
