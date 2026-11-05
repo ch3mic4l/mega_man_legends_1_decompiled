@@ -11,18 +11,18 @@
 
 void func_8001DDE4(s32 arg0);
 
-extern u32 Stg_vertex5_script_12;
-extern s16 Stg_vertex5_ticks_12;
+extern u32 D_801078BC;
+extern s16 D_801078C0;
 
-extern u32 Stg_vertex5_script_10;
-extern s16 Stg_vertex5_ticks_10;
+extern u32 D_801078B4;
+extern s16 D_801078B8;
 
-extern u32 Stg_vertex6_script_12;
-extern s16 Stg_vertex6_ticks_12;
+extern u32 D_801078D4;
+extern s16 D_801078D8;
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
-extern u32 Stg_vertex6_script_10;
-extern s16 Stg_vertex6_ticks_10;
+extern u32 D_801078CC;
+extern s16 D_801078D0;
 
 void func_801019CC(StgRec *);
 void func_80101B60(StgRec *);
@@ -354,28 +354,28 @@ StgFx *StgFx_spawn_type_0E(u16 *pos, s16 radius, s8 variant) {
     return NULL;
 }
 
-/* Clears Stg_vertex5_ticks_10, then calls func_8002D320(f88, 0x110010, func_8002D404(byte at the address
- * in Stg_vertex5_script_10, 0x2A, 0x33, 6)). */
+/* Clears D_801078B8, then calls func_8002D320(f88, 0x110010, func_8002D404(byte at the address
+ * in D_801078B4, 0x2A, 0x33, 6)). */
 /* Proposed Stg_apply_slot5_vertex_pair_10: clears the first script tick counter and applies its
  * current byte to model vertex pair 0x110010. Other overlay copies defer the family rename.
  */
 void func_801007C0(StgRec *r) {
-    Stg_vertex5_ticks_10 = 0;
-    func_8002D320(r->f88, 0x110010, func_8002D404(*PS1_P(u8, Stg_vertex5_script_10), 0x2A, 0x33, 6));
+    D_801078B8 = 0;
+    func_8002D320(r->f88, 0x110010, func_8002D404(*PS1_P(u8, D_801078B4), 0x2A, 0x33, 6));
 }
 
-/* Clears Stg_vertex5_ticks_12, then calls func_8002D320(f88, 0x130012, func_8002D404(byte at the address
- * in Stg_vertex5_script_12, 0x2A, 0x33, 6)). */
+/* Clears D_801078C0, then calls func_8002D320(f88, 0x130012, func_8002D404(byte at the address
+ * in D_801078BC, 0x2A, 0x33, 6)). */
 /* Proposed Stg_apply_slot5_vertex_pair_12: clears the second script tick counter and applies its
  * current byte to model vertex pair 0x130012. Other overlay copies defer the family rename.
  */
 void func_8010081C(StgRec *r) {
-    Stg_vertex5_ticks_12 = 0;
-    func_8002D320(r->f88, 0x130012, func_8002D404(*PS1_P(u8, Stg_vertex5_script_12), 0x2A, 0x33, 6));
+    D_801078C0 = 0;
+    func_8002D320(r->f88, 0x130012, func_8002D404(*PS1_P(u8, D_801078BC), 0x2A, 0x33, 6));
 }
 
-/* Steps two cursors (Stg_vertex5_script_10 with counter Stg_vertex5_ticks_10 calling func_801007C0, and Stg_vertex5_script_12
- * with counter Stg_vertex5_ticks_12 calling func_8010081C). For each, reads the signed halfword at +2 of
+/* Steps two cursors (D_801078B4 with counter D_801078B8 calling func_801007C0, and D_801078BC
+ * with counter D_801078C0 calling func_8010081C). For each, reads the signed halfword at +2 of
  * the 4-byte entry it points to. If it is nonzero and negative, adds dur * 4 to the cursor and
  * calls the function. If positive, adds 1 to the counter and, when the counter equals that
  * halfword, adds 4 to the cursor and calls the function. */
@@ -384,40 +384,40 @@ void func_8010081C(StgRec *r) {
  */
 void func_80100878(StgRec *r) {
     s16 dur;
-    s16 cnt; /* NEEDED: s32 changes 13 lines, 296 -> 288 B. */
+    s16 cnt;
 
-    dur = PS1_P(s16, Stg_vertex5_script_10)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    dur = PS1_P(s16, D_801078B4)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (dur != 0) {
         if (dur < 0) {
-            u32 *pos = &Stg_vertex5_script_10; /* read-modify-write through the global's address, as the original does (plain `Stg_vertex5_script_10 += ...` is cached) */
+            u32 *pos = &D_801078B4; /* read-modify-write through the global's address, as the original does (plain `D_801078B4 += ...` is cached) */
 
             *pos += dur * 4;
             func_801007C0(r); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
-            s16 *ctr = &Stg_vertex5_ticks_10; /* through the counter's address, as the original */
+            s16 *ctr = &D_801078B8; /* through the counter's address, as the original */
 
             cnt = *ctr + 1;
             *ctr = cnt;
-            if (cnt == PS1_P(s16, Stg_vertex5_script_10)[1]) { /* PS1-layout: duration halfword */
-                Stg_vertex5_script_10 += 4;
+            if (cnt == PS1_P(s16, D_801078B4)[1]) { /* PS1-layout: duration halfword */
+                D_801078B4 += 4;
                 func_801007C0(r);
             }
         }
     }
-    dur = PS1_P(s16, Stg_vertex5_script_12)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    dur = PS1_P(s16, D_801078BC)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (dur != 0) {
         if (dur < 0) {
-            u32 *pos = &Stg_vertex5_script_12; /* read-modify-write through the global's address, as the original does (plain `Stg_vertex5_script_12 += ...` is cached) */
+            u32 *pos = &D_801078BC; /* read-modify-write through the global's address, as the original does (plain `D_801078BC += ...` is cached) */
 
             *pos += dur * 4;
             func_8010081C(r); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
-            s16 *ctr = &Stg_vertex5_ticks_12; /* through the counter's address, as the original */
+            s16 *ctr = &D_801078C0; /* through the counter's address, as the original */
 
             cnt = *ctr + 1;
             *ctr = cnt;
-            if (cnt == PS1_P(s16, Stg_vertex5_script_12)[1]) { /* PS1-layout: duration halfword */
-                Stg_vertex5_script_12 += 4;
+            if (cnt == PS1_P(s16, D_801078BC)[1]) { /* PS1-layout: duration halfword */
+                D_801078BC += 4;
                 func_8010081C(r);
             }
         }
@@ -435,8 +435,8 @@ extern u32 Stg_vertex5_schedule_12;
 /* For each of two 6-byte entry lists (cursors Stg_vertex5_schedule_10 and Stg_vertex5_schedule_12), when the entry's first
  * byte is not 0xFF and its first halfword equals the halfword at +8 of D_800C4C48 and its second
  * halfword equals D_800C4C64 (first list) or the word at +0x1C of D_800C4C48 (second list),
- * stores D_80102348[e[2]] in Stg_vertex5_script_10 and calls func_801007C0 (second list, D_80102378 into
- * Stg_vertex5_script_12 and func_8010081C) and adds 6 to the cursor. Always ends with func_80100878. */
+ * stores D_80102348[e[2]] in D_801078B4 and calls func_801007C0 (second list, D_80102378 into
+ * D_801078BC and func_8010081C) and adds 6 to the cursor. Always ends with func_80100878. */
 /* Proposed Stg_trigger_slot5_vertex_scripts: matches two six-byte schedule entries against scene
  * state/counters, selects scripts and runs their timed step. Other overlay copies defer the family
  * rename.
@@ -448,13 +448,13 @@ void func_801009A0(StgRec *r) {
     e = PS1_P(u16, Stg_vertex5_schedule_10); /* PS1-layout: 6-byte entries, a byte 0xFF ends the list */
     scene = D_800C4C48;
     if (((u8 *)e)[0] != 0xFF && e[0] == *(u16 *)(D_800C4C48 + 8) && e[1] == D_800C4C64) { /* PS1-layout */
-        Stg_vertex5_script_10 = D_80102348[e[2]];
+        D_801078B4 = D_80102348[e[2]];
         func_801007C0(r);
         Stg_vertex5_schedule_10 += 6;
     }
     e = PS1_P(u16, Stg_vertex5_schedule_12);
     if (((u8 *)e)[0] != 0xFF && e[0] == *(u16 *)&scene[8] && e[1] == *(s32 *)&scene[0x1C]) {
-        Stg_vertex5_script_12 = D_80102378[e[2]];
+        D_801078BC = D_80102378[e[2]];
         func_8010081C(r);
         Stg_vertex5_schedule_12 += 6;
     }
@@ -794,28 +794,28 @@ void func_801012D8(ObjHdr *h) {
     func_801010FC((StgRec *)h);
 }
 
-/* Clears Stg_vertex6_ticks_10, then calls func_8002D320(f88, 0x110010, func_8002D404(byte at the address
- * in Stg_vertex6_script_10, 0x33, 0x37, 5)). */
+/* Clears D_801078D0, then calls func_8002D320(f88, 0x110010, func_8002D404(byte at the address
+ * in D_801078CC, 0x33, 0x37, 5)). */
 /* Proposed Stg_apply_slot6_vertex_pair_10: clears the first script tick counter and applies its
  * current byte to model vertex pair 0x110010. Other overlay copies defer the family rename.
  */
 void func_8010131C(StgRec *r) {
-    Stg_vertex6_ticks_10 = 0;
-    func_8002D320(r->f88, 0x110010, func_8002D404(*PS1_P(u8, Stg_vertex6_script_10), 0x33, 0x37, 5));
+    D_801078D0 = 0;
+    func_8002D320(r->f88, 0x110010, func_8002D404(*PS1_P(u8, D_801078CC), 0x33, 0x37, 5));
 }
 
-/* Clears Stg_vertex6_ticks_12, then calls func_8002D320(f88, 0x130012, func_8002D404(byte at the address
- * in Stg_vertex6_script_12, 0x33, 0x37, 5)). */
+/* Clears D_801078D8, then calls func_8002D320(f88, 0x130012, func_8002D404(byte at the address
+ * in D_801078D4, 0x33, 0x37, 5)). */
 /* Proposed Stg_apply_slot6_vertex_pair_12: clears the second script tick counter and applies its
  * current byte to model vertex pair 0x130012. Other overlay copies defer the family rename.
  */
 void func_80101378(StgRec *r) {
-    Stg_vertex6_ticks_12 = 0;
-    func_8002D320(r->f88, 0x130012, func_8002D404(*PS1_P(u8, Stg_vertex6_script_12), 0x33, 0x37, 5));
+    D_801078D8 = 0;
+    func_8002D320(r->f88, 0x130012, func_8002D404(*PS1_P(u8, D_801078D4), 0x33, 0x37, 5));
 }
 
-/* Steps two cursors (Stg_vertex6_script_10 with counter Stg_vertex6_ticks_10 calling func_8010131C, and Stg_vertex6_script_12
- * with counter Stg_vertex6_ticks_12 calling func_80101378). For each, reads the signed halfword at +2 of
+/* Steps two cursors (D_801078CC with counter D_801078D0 calling func_8010131C, and D_801078D4
+ * with counter D_801078D8 calling func_80101378). For each, reads the signed halfword at +2 of
  * the 4-byte entry it points to. If it is nonzero and negative, adds dur * 4 to the cursor and
  * calls the function. If positive, adds 1 to the counter and, when the counter equals that
  * halfword, adds 4 to the cursor and calls the function. */
@@ -824,40 +824,40 @@ void func_80101378(StgRec *r) {
  */
 void func_801013D4(StgRec *r) {
     s16 dur;
-    s16 cnt; /* NEEDED: s32 changes 13 lines, 296 -> 288 B. */
+    s16 cnt;
 
-    dur = PS1_P(s16, Stg_vertex6_script_10)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    dur = PS1_P(s16, D_801078CC)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (dur != 0) {
         if (dur < 0) {
-            u32 *pos = &Stg_vertex6_script_10; /* read-modify-write through the global's address, as the original does (plain `Stg_vertex6_script_10 += ...` is cached) */
+            u32 *pos = &D_801078CC; /* read-modify-write through the global's address, as the original does (plain `D_801078CC += ...` is cached) */
 
             *pos += dur * 4;
             func_8010131C(r); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
-            s16 *ctr = &Stg_vertex6_ticks_10; /* through the counter's address, as the original */
+            s16 *ctr = &D_801078D0; /* through the counter's address, as the original */
 
             cnt = *ctr + 1;
             *ctr = cnt;
-            if (cnt == PS1_P(s16, Stg_vertex6_script_10)[1]) { /* PS1-layout: duration halfword */
-                Stg_vertex6_script_10 += 4;
+            if (cnt == PS1_P(s16, D_801078CC)[1]) { /* PS1-layout: duration halfword */
+                D_801078CC += 4;
                 func_8010131C(r);
             }
         }
     }
-    dur = PS1_P(s16, Stg_vertex6_script_12)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    dur = PS1_P(s16, D_801078D4)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (dur != 0) {
         if (dur < 0) {
-            u32 *pos = &Stg_vertex6_script_12; /* read-modify-write through the global's address, as the original does (plain `Stg_vertex6_script_12 += ...` is cached) */
+            u32 *pos = &D_801078D4; /* read-modify-write through the global's address, as the original does (plain `D_801078D4 += ...` is cached) */
 
             *pos += dur * 4;
             func_80101378(r); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
-            s16 *ctr = &Stg_vertex6_ticks_12; /* through the counter's address, as the original */
+            s16 *ctr = &D_801078D8; /* through the counter's address, as the original */
 
             cnt = *ctr + 1;
             *ctr = cnt;
-            if (cnt == PS1_P(s16, Stg_vertex6_script_12)[1]) { /* PS1-layout: duration halfword */
-                Stg_vertex6_script_12 += 4;
+            if (cnt == PS1_P(s16, D_801078D4)[1]) { /* PS1-layout: duration halfword */
+                D_801078D4 += 4;
                 func_80101378(r);
             }
         }
@@ -873,8 +873,8 @@ extern u32 Stg_vertex6_schedule_12;
 /* For each of two 6-byte entry lists (cursors Stg_vertex6_schedule_10 and Stg_vertex6_schedule_12), when the entry's first
  * byte is not 0xFF and its first halfword equals the halfword at +8 of D_800C4C48 and its second
  * halfword equals D_800C4C64 (first list) or the word at +0x1C of D_800C4C48 (second list),
- * stores D_80102618[e[2]] in Stg_vertex6_script_10 and calls func_8010131C (second list, D_8010264C into
- * Stg_vertex6_script_12 and func_80101378) and adds 6 to the cursor. Always ends with func_801013D4. */
+ * stores D_80102618[e[2]] in D_801078CC and calls func_8010131C (second list, D_8010264C into
+ * D_801078D4 and func_80101378) and adds 6 to the cursor. Always ends with func_801013D4. */
 /* Proposed Stg_trigger_slot6_vertex_scripts: matches two six-byte schedule entries against scene
  * state/counters, selects scripts and runs their timed step. Other overlay copies defer the family
  * rename.
@@ -886,13 +886,13 @@ void func_801014FC(StgRec *r) {
     e = PS1_P(u16, Stg_vertex6_schedule_10); /* PS1-layout: 6-byte entries, a byte 0xFF ends the list */
     scene = D_800C4C48;
     if (((u8 *)e)[0] != 0xFF && e[0] == *(u16 *)(D_800C4C48 + 8) && e[1] == D_800C4C64) { /* PS1-layout */
-        Stg_vertex6_script_10 = D_80102618[e[2]];
+        D_801078CC = D_80102618[e[2]];
         func_8010131C(r);
         Stg_vertex6_schedule_10 += 6;
     }
     e = PS1_P(u16, Stg_vertex6_schedule_12);
     if (((u8 *)e)[0] != 0xFF && e[0] == *(u16 *)&scene[8] && e[1] == *(s32 *)&scene[0x1C]) {
-        Stg_vertex6_script_12 = D_8010264C[e[2]];
+        D_801078D4 = D_8010264C[e[2]];
         func_80101378(r);
         Stg_vertex6_schedule_12 += 6;
     }
