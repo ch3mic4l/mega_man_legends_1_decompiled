@@ -942,6 +942,7 @@ void func_80101750(StgRec *r) {
     }
 }
 
+/* When state is 0, calls func_800322A8(rec, 4, 0) and adds 1 to state. */
 /* Proposed Stg_start_animation_4: selects animation 0x4 through func_800322A8 once at state zero, then
  * advances state. Other overlay copies defer the family rename.
  */
@@ -952,6 +953,7 @@ void func_8010179C(StgRec *r) {
     }
 }
 
+/* When state is 0, calls func_800322A8(rec, 5, 0) and adds 1 to state. */
 /* Proposed Stg_start_animation_5: selects animation 0x5 through func_800322A8 once at state zero, then
  * advances state. Other overlay copies defer the family rename.
  */
@@ -962,6 +964,7 @@ void func_801017E8(StgRec *r) {
     }
 }
 
+/* When state is 0, calls func_800322A8(rec, 6, 0) and adds 1 to state. */
 /* Proposed Stg_start_animation_6: selects animation 0x6 through func_800322A8 once at state zero, then
  * advances state. Other overlay copies defer the family rename.
  */
@@ -972,6 +975,7 @@ void func_80101834(StgRec *r) {
     }
 }
 
+/* When state is 0, calls func_800322A8(rec, 7, 0) and adds 1 to state. */
 /* Proposed Stg_start_animation_7: selects animation 0x7 through func_800322A8 once at state zero, then
  * advances state. Other overlay copies defer the family rename.
  */
@@ -982,6 +986,7 @@ void func_80101880(StgRec *r) {
     }
 }
 
+/* When state is 0, calls func_800322A8(rec, 8, 0) and adds 1 to state. */
 /* Proposed Stg_start_animation_8: selects animation 0x8 through func_800322A8 once at state zero, then
  * advances state. Other overlay copies defer the family rename.
  */
@@ -992,7 +997,8 @@ void func_801018CC(StgRec *r) {
     }
 }
 
-extern u32 D_801027C8[]; /* Proposed Stg_step_scheduled_animation: dispatches f09, rounds and ticks animation when f0D is zero,
+extern u32 D_801027C8[]; /* a table of handler addresses (StgFn), indexed by f09 */
+/* Proposed Stg_step_scheduled_animation: dispatches f09, rounds and ticks animation when f0D is zero,
  * then runs the scene-triggered vertex scripts. Other overlay copies defer the family rename.
  */
 void func_80101918(StgRec *rec) {
@@ -1038,7 +1044,7 @@ void func_80101A40(StgRec *r) {
     s16 position[4];
     s32 x;
     s32 z;
-    u8 state_byte; /* narrow byte local: a u32/s32 local changes 14 lines and shrinks the function from 164 to 156 bytes (the state is read once, state_byte + 1 is stored back) */
+    u8 state_byte; /* narrow byte local: a u32/s32 local changes 14 lines and shrinks the function from 164 to 156 bytes (the state is read once, st + 1 is stored back) */
     s32 state;
 
     state_byte = r->state;
@@ -1063,6 +1069,8 @@ void func_80101A40(StgRec *r) {
 }
 
 s32 rsin(s32);
+/* When state is 0, clears f0C and adds 1 to state and returns. Otherwise increments the byte f0C
+ * and sets f20 = rsin(f0C as a signed byte, scaled by 64) * 0x140 + 0xFC180000. */
 /* Proposed Stg_step_sine_height: initializes the phase counter, then writes fixed-point height from a
  * signed-byte sine phase. Other overlay copies defer the family rename.
  */
@@ -1080,7 +1088,8 @@ void func_80101AE4(StgRec *r) {
 }
 
 void func_800334C4(StgRec *);
-extern u32 D_801027E8[]; /* Runs the f09 phase, rounds fixed-point position and updates the object
+extern u32 D_801027E8[]; /* a table of handler addresses (StgFn), indexed by f09 */
+/* Runs the f09 phase, rounds fixed-point position and updates the object
  * transform through func_80032538/func_800334C4. The object kind is unknown,
  * so its address name remains. */
 void func_80101B60(StgRec *rec) {
@@ -1098,6 +1107,11 @@ void func_80101BC4(ObjHdr *h) {
     func_80101B60((StgRec *)h);
 }
 
+/* When f08 is 0, sets mask 0x04 in f00, calls func_8002F9C4(obj, NULL), clears the halfword at
+ * +0x0C and adds 1 to f08. Every call then sets f40 = f0E * 0x10101, writes the words 0x1000, 0,
+ * 0x1000, 0, 0x1000, 0, 0, 0 at +0x18..+0x34, writes the same eight words into a local matrix,
+ * calls RotMatrix on the vector (0, 0x800, halfword at +0x0C) into it and calls MulMatrix with
+ * the matrix at +0x18 and the local one. */
 /* Proposed Stg_build_object_matrix: initializes object flags, writes monochrome intensity, and builds
  * the object matrix from halfword rotation. Retained for main ObjCall caller.
  */
