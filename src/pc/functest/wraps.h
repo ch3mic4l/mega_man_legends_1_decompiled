@@ -170,6 +170,7 @@ extern FtSceneSetup *ft_hook_Scene_view_draw;
  * test) calls the production function. These are test doubles of pc_functest only; pc_game links none of it. */
 typedef long long FtGenHook(int kind, long long a, long long b, long long c);
 extern FtGenHook *ft_gen_hook;
+extern FtGenHook *ft_hook_st17_init; /* st17 init helpers; forwards when NULL */
 extern int ft_st05_collision_wrap; /* st05_func_801188C0 opts into its three main-function doubles */
 extern int ft_st1a_tone_wrap; /* st1a_func_8011BA74 opts into the shared tone double */
 extern int ft_st08_wrap; /* st08_func_801018CC opts into FTG_D854 and FTG_E3F0 */
@@ -200,7 +201,7 @@ enum {
     /* st05_func_80118FF8.c (the kind-0 set-up handler) */
     FTG_6478, FTG_F9C4,
     /* st03_Stg_entry_setup.c (the title controller's set-up of the draw parameters): its asm callee func_801007B4 */
-    FTG_ST03_7B4, FTG_ST03_B2CC,
+    FTG_ST03_7B4, FTG_ST03_B2CC, FTG_ST03_A788, FTG_ST03_C7E8, FTG_ST03_D268, FTG_ST03_DAE8,
     /* st03_func_80100BF8.c (the title-style controller's state handler): the overlay's func_80103AB0 (queue and spawn) and func_80103BA0 (run the queue), C in its own translation unit */
     FTG_ST03_AB0, FTG_ST03_BA0,
     /* func_80016798.c (a per-frame step of an actor record, case 2): the callees it has besides the ones above */
@@ -279,6 +280,10 @@ enum {
     FTG_ST19_B7F4, FTG_ST19_BD20,
     /* st0a_func_8010BECC.c (a stage record's set-up): the overlay's per-frame routine it ends on (C, FTG_D) */
     FTG_ST0A_C0A0,
+    /* st0a_func_80104030.c (a stage record's set-up): the overlay's per-frame wrapper it ends on (C, FTG_D) */
+    FTG_ST0A_4154,
+    /* st0a_func_8010F774.c (a stage record's step): the overlay's two timer routines it calls (C, FTG_D) */
+    FTG_ST0A_FA0C, FTG_ST0A_FBD0,
     /* st0a_Stg_entry_setup.c (the stage entry set-up): the overlay's tail routine it ends on (C, FTG_D) */
     FTG_ST0A_04E4, FTG_ST07_020C,
     FTG_ST11_0284,
@@ -409,6 +414,36 @@ enum {
     FTG_ST05_BD0C, FTG_ST05_C37C, FTG_ST05_A9EC,
     /* st05_func_8012C6A0.c, st05_func_8012C344.c, st05_func_8012BF74.c: the same-overlay helpers of the 8012xxxx machines */
     FTG_ST05_B8FC, FTG_ST05_B948, FTG_ST05_B788, FTG_ST05_BA14,
+    FTG_ST07_OPTANIM,
+    FTG_ST07_3080,
+    FTG_ST07_SCHED,
+    FTG_ST07_SCHEDALT,
+    FTG_ST07_RESETBS,
+    FTG_ST07_STEPBS,
+
+    FTG_ST17_5A0C, FTG_ST17_1990,
+
+    FTG_ST06_6A8C,
+
+    FTG_ST17_7AA4,
+    FTG_ST17_919C,
+    FTG_ST17_91C4,
+    FTG_ST17_91EC,
+    FTG_ST17_84C4,
+    FTG_ST17_84E4,
+    FTG_ST17_8504,
+    FTG_ST17_7EA8,
+    FTG_ST17_7ED0,
+    FTG_ST17_7EF8,
+    FTG_ST17_832C,
+    FTG_ST17_8354,
+    FTG_ST17_837C,
+    FTG_ST17_72E0,
+    FTG_ST17_7308,
+    FTG_ST17_7330,
+    FTG_ST17_7478,
+    FTG_ST17_7498,
+    FTG_ST17_74B8,
     FTG_N
 };
 

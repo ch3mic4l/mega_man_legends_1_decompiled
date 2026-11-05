@@ -482,7 +482,7 @@ failure are in `docs/shift.md`.
   snapshot). In its place: a link-closure tool (`tools/pc/closure.py`) and `pc_missing_func` stubs, so the
   next function to decompile is the one that blocks the next PC frame. **D4 retired**; **D4′** is a checkpoint at the end of
   M6 (confirm the data model and the exit tests; choose the first PC milestone).
-- **D9 (open):** libsnd/libspu is native HLE only (the interpreter option is gone); decide after the title boots.
+- **D9 (decided 2026-11-05, option C of `docs/sound-d9-study.md`):** native libsnd HLE above a software SPU, with libspu HLE feeding the same voices (one sample memory, 24 voices, one timeline); budget 12–20 developer days. First milestone: the game-over jingle plays and ends without a Start press, its calls, voice events and end frame compared with PCSX-Redux; a dry first render is labeled "no reverb". Taken as the study's defaults, not asked: fidelity bar first = timing and voice decisions plus a convincing listening check (a measured PCM tolerance incl. interpolation/reverb comes later, before D9 is called complete); timed voice/return traces plus listening first, no new capture-tooling evaluation yet; keep the runtime's exact-60-Hz clock (a console-rate clock is a separate decision).
 - **GPU:** software first on 64-bit; the NVIDIA 64-bit stack is available for a later GL/SDL_GPU backend.
 - **Defaults:** SDL3 release-3.4.16 via a `tools/fetch.py` tarball + sha256 (the `sdl3-src` lock entry; CMake is used only to build SDL3 itself), built 64-bit from the installed amd64 packages (no apt step); own ninja generator `tools/pc/configure_pc.py`;
   `make pc*` is never part of `make`, `make check` or `tools/ci_local.sh`; XA checked against our own Python reference
@@ -546,7 +546,7 @@ Parallel worktrees on overlays shorten the long tail.
 | D6 | Project license | Before publishing |
 | D7 | Disc rebuild method (in-place patching vs mkpsxiso) | Only if files grow (**decided 2026-10-01**: keep `ROCK_NEO.EXE` at 825,344 bytes by giving up zero fill after `.bss`, budget 0x13178 bytes; in-place patching stays; mkpsxiso only if a build exceeds the budget) |
 | D8 | PC/game boundary: HLE at the Psy-Q API (own platform layer) vs register-level LLE | M6 (**decided 2026-10-01**: HLE at the Psy-Q API, verified by Redux trace-and-compare; library code stays `INCLUDE_ASM`) |
-| D9 | libsnd/libspu: native HLE (the interpreter option is gone); real sound only. Until then API-boundary stubs without audio (D-M7) | After the title boots; open |
+| D9 | libsnd/libspu: **option C (decided 2026-11-05)**: native libsnd HLE + libspu HLE over one shared software SPU; first milestone the game-over jingle vs Redux; details in "Decisions" above and `docs/sound-d9-study.md` | Decided 2026-11-05 |
 | D10 | PC data model: how stored PS1 addresses are followed (**decided 2026-10-01**: translate at access with a host-chosen 2 MiB `ps1ram`; a fixed 0x80000000 mapping rejected because it fails under ASan) | M6 (**confirmed at D4′ 2026-10-03** as tested; the per-format relocation fallback stays as written) |
 
 ---

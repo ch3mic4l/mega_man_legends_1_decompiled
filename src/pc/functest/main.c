@@ -1,3 +1,13 @@
+void functest_st17_func_8010C014(void);
+void functest_st17_func_8010F41C(void);
+void functest_st17_func_80101534(void);
+void functest_st17_func_80100978(void);
+void functest_st17_func_8010F7DC(void);
+void functest_st17_func_80103014(void);
+void functest_st17_func_801033E4(void);
+void functest_st17_func_80100828(void);
+void functest_st17_func_8010F23C(void);
+void functest_st17_func_80104F98(void);
 void functest_st13_func_80102600(void);
 void functest_st05_func_8010E244(void);
 void functest_st05_func_80128FC8(void);
@@ -5,6 +15,7 @@ void functest_st13_func_80102280(void);
 void functest_st08_Stg_react_with_periodic_effect(void);
 void functest_st08_Stg_react_or_slide_actor(void);
 void functest_st05_func_8011CE1C(void);
+void functest_st13_func_801102D4(void);
 void functest_st05_Stg_run_periodic_spawn(void);
 /* `pc_functest`: the native equivalence tests of the FUNCTIONAL game functions (`make pc-test`; docs/pc-port.md, "FUNCTIONAL equivalence
  * tests"). The program links the game's C (`libgame.a`, the overlays' `libpcovl.a`, the closure's `libpcstubs.a`, `libpcrt.a`) and
@@ -31,6 +42,16 @@ static const struct {
     const char *name;
     void (*run)(void);
 } tests[] = {
+    {"st17_func_8010C014", functest_st17_func_8010C014},
+    {"st17_func_8010F41C", functest_st17_func_8010F41C},
+    {"st17_func_80101534", functest_st17_func_80101534},
+    {"st17_func_80100978", functest_st17_func_80100978},
+    {"st17_func_8010F7DC", functest_st17_func_8010F7DC},
+    {"st17_func_80103014", functest_st17_func_80103014},
+    {"st17_func_801033E4", functest_st17_func_801033E4},
+    {"st17_func_80100828", functest_st17_func_80100828},
+    {"st17_func_8010F23C", functest_st17_func_8010F23C},
+    {"st17_func_80104F98", functest_st17_func_80104F98},
     {"func_800203A8", functest_func_800203A8},
     {"func_8002196C", functest_func_8002196C},
     {"func_80037CD8", functest_func_80037CD8},
@@ -52,6 +73,7 @@ static const struct {
     {"st08_Stg_react_with_periodic_effect", functest_st08_Stg_react_with_periodic_effect},
     {"st08_Stg_react_or_slide_actor", functest_st08_Stg_react_or_slide_actor},
     {"st05_func_8011CE1C", functest_st05_func_8011CE1C},
+    {"st13_func_801102D4", functest_st13_func_801102D4},
     {"st05_Stg_run_periodic_spawn", functest_st05_Stg_run_periodic_spawn},
     {"func_8005D528", functest_func_8005D528},
     {"func_8002F420", functest_func_8002F420},
@@ -804,6 +826,55 @@ static const struct {
     {"st05_func_8012BF74", functest_st05_func_8012BF74},
     {"st05_func_80111CEC", functest_st05_func_80111CEC},
     {"st06_func_8010F35C", functest_st06_func_8010F35C},
+    {"st07_func_801026F8", functest_st07_func_801026F8},
+    {"st07_func_8010212C", functest_st07_func_8010212C},
+    {"st07_func_80102B28", functest_st07_func_80102B28},
+    {"st07_func_80103EDC", functest_st07_func_80103EDC},
+    {"st07_func_80102D84", functest_st07_func_80102D84},
+    {"st07_func_8010384C", functest_st07_func_8010384C},
+    {"st03_func_8010A5D0", functest_st03_func_8010A5D0},
+    {"st03_func_8010B63C", functest_st03_func_8010B63C},
+    {"st03_func_8010BA38", functest_st03_func_8010BA38},
+    {"st03_func_8010C6A8", functest_st03_func_8010C6A8},
+    {"st03_func_8010CB4C", functest_st03_func_8010CB4C},
+    {"st03_func_8010D020", functest_st03_func_8010D020},
+    {"st03_func_8010D130", functest_st03_func_8010D130},
+    {"st03_func_8010D9A4", functest_st03_func_8010D9A4},
+    {"st0a_func_80102E8C", functest_st0a_func_80102E8C},
+    {"st0a_func_80103098", functest_st0a_func_80103098},
+    {"st0a_func_801038EC", functest_st0a_func_801038EC},
+    {"st0a_func_8010B938", functest_st0a_func_8010B938},
+    {"st0a_func_8010BCC0", functest_st0a_func_8010BCC0},
+    {"st0a_func_80104030", functest_st0a_func_80104030},
+    {"st0a_func_80107428", functest_st0a_func_80107428},
+    {"st0a_func_8010F774", functest_st0a_func_8010F774},
+    {"st06_func_8011692C", functest_st06_func_8011692C},
+    {"st06_func_80116048", functest_st06_func_80116048},
+    {"st06_func_80116488", functest_st06_func_80116488},
+    {"st06_func_8011620C", functest_st06_func_8011620C},
+    {"st06_func_80116304", functest_st06_func_80116304},
+    {"st06_func_80115524", functest_st06_func_80115524},
+    {"st06_func_80115FA8", functest_st06_func_80115FA8},
+    {"st06_func_80116570", functest_st06_func_80116570},
+    {"st06_func_80116760", functest_st06_func_80116760},
+    {"st06_func_8011611C", functest_st06_func_8011611C},
+    {"st06_func_8011594C", functest_st06_func_8011594C},
+    {"st06_func_80115BAC", functest_st06_func_80115BAC},
+    {"st06_func_8011661C", functest_st06_func_8011661C},
+
+    {"st17_func_80108998", functest_st17_func_80108998},
+    {"st17_func_801078F0", functest_st17_func_801078F0},
+    {"st17_func_80108B28", functest_st17_func_80108B28},
+    {"st19_func_80114DAC", functest_st19_func_80114DAC},
+    {"st17_func_80107970", functest_st17_func_80107970},
+    {"st17_func_80108864", functest_st17_func_80108864},
+    {"st12_func_80105308", functest_st12_func_80105308},
+    {"st17_func_80108A28", functest_st17_func_80108A28},
+    {"st17_func_80108668", functest_st17_func_80108668},
+    {"st17_func_80107C38", functest_st17_func_80107C38},
+    {"st17_func_80108040", functest_st17_func_80108040},
+    {"st17_func_8010702C", functest_st17_func_8010702C},
+    {"st17_func_8010761C", functest_st17_func_8010761C},
 };
 
 int main(int argc, char **argv) {
