@@ -7,6 +7,7 @@
 #include "runtime.h"
 #include "ovl/stgrec.h"
 #include "memmap.h"
+#include "playerpos.h"
 #include <string.h>
 void st0e__func_80103710(StgRec *);
 #define REC 0x140000u
@@ -16,7 +17,7 @@ static s32 delta;
 static void half(unsigned off, u16 v) { memcpy(expected + off, &v, 2); }
 static s32 turn(SVECTOR *p, SVECTOR *target, s16 heading, s32 limit) {
     s16 h, l; memcpy(&h, expected + 0x56, 2); memcpy(&l, expected + 0x382, 2);
-    FT_CHECK((u8 *)p == ps1ram + REC + 0x14 && (void *)target == (void *)((u8 *)D_800B51B0 + 0x14));
+    FT_CHECK((u8 *)p == ps1ram + REC + 0x14 && (void *)target == (void *)D_800B51C4);
     FT_CHECK(heading == h && limit == l && calls++ == 0);
     FT_CHECK(memcmp(ps1ram + REC, expected, sizeof(expected)) == 0);
     return delta;
