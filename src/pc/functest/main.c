@@ -823,6 +823,7 @@ static const struct {
     {"st06_func_80116994", functest_st06_func_80116994},
     {"st06_func_8011680C", functest_st06_func_8011680C},
     {"st06_func_80116D28", functest_st06_func_80116D28},
+    {"st06_func_801144DC", functest_st06_func_801144DC},
 };
 
 int main(int argc, char **argv) {
