@@ -2039,3 +2039,31 @@ All 345 original pool comments are retained beside the new summaries, with only 
 - Review rollback, shl_09: deferred 6 function names and 1 data names as proposals. Reverted their symbol and PC consumers, including renamed callees that selected the flagged bodies. The flagged definitions now equal the base verbatim; all comments remain.
 
 Final review counts: 66 functions reviewed; 27 function definitions renamed, 31 function-name proposals, five existing names retained and three empty hooks unnamed. There are 23 named globals and five data-name proposals. The three shared-field proposals remain. The saved body patches are unapplied; required range lints are rerun on the final revision.
+
+## m7-solsw99 r1
+
+`func_800331A0` is MATCHING with one original pose-decoding sibling covering its
+whole unused slot. Its four-line human comment describes the per-bone matrix
+and weighted point, and its parameters/locals now name the actor, bone index,
+rotation, position, transformed offset and matrix offset. D_80097CFC remains an
+address name; the comment states only its observed uniform-scale use.
+
+`Actor_bone_pose_build` is proposed in docs/naming.md. Completing that rename
+would update the non-pool Actor_pose_build caller and shared fixture/memmap
+references outside this task's owned source files. The address symbol remains;
+source ownership is not broadened. The shared Actor_pose_build fixture stays.
+Other pool names remain unchanged; the complete retry log is in
+`docs/hard-m7-solsw99.md`.
+
+`func_80063334` also receives its own following `[sym]` pass: `menu`,
+`row`, `selection`, `player` and `cursor` describe the actual locals. A short
+comment states its checked-row synchronization with Player_work f16A and its
+input/printing path. The option controlled by f16A remains unidentified, so
+the function, globals and fields keep their address/offset names; no guessed
+name or shared-field rename is introduced. The shared Dbg_menu_step fixture
+stays under its existing name and signature.
+
+Final pool disposition: two MATCHING promotions, eight fresh misses and five
+entries without a new source form. Every unchanged function keeps its existing
+name, comment and fixture; the hard log records all exclusions and rejected
+probes. No additional proposed names, globals, fields or shared types changed.
