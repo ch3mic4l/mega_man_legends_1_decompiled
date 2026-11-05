@@ -1000,3 +1000,11 @@ a guess. `D_800BC7F0`, `D_80124434`, `D_80124484` and `D_801245B0` keep `D_` for
   (the handlers read and step them, for example `func_8001326C`'s `state`), and the handler type is `TaskStateFn`. The
   function, `D_80098B1C` and `D_80080894` keep their default names: only entry 1 of the table (`func_800133D8`, title) has
   been traced, which is not enough for an honest name for the whole loop. No `docs/naming.md` rows.
+
+## m7-retry14b r1
+
+No function finished or promoted: all seven pool entries remain FUNCTIONAL and
+their source, existing comments and names are unchanged. Eight fresh scratch
+forms and the screened barriers are recorded in `docs/hard-m7-retry14b.md`.
+No rename, proposed name, field/global name, or `docs/naming.md` row was added;
+there is no new naming pass or `[sym]` commit to perform.
