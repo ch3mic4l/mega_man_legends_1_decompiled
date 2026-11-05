@@ -1216,8 +1216,12 @@ typedef void StgFnInit(StgRec *, s32, StgInitA *);
 /* Per frame: copies pos, fix and rot to pos2, fix2 and rot2, sets fAD = fAC, then calls
  * D_8010D440[f08](rec, address of D_800C4C48, sub-record at +0x4E0) and func_8010288C(rec, sub).
  * If fAC now differs from fAD, calls func_800322A8(rec, fAC, the halfword at +0x4E2) and returns;
- * otherwise calls func_80032488(h). */
+ * otherwise calls func_80032488(h).
+ * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit adabe8d91 is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_80102068(ObjHdr *h) {
+    /* device: early address held across calls (D7), refused */
     u8 temp_a1;
     StgInitA *temp_s0;
 
@@ -1235,6 +1239,9 @@ void func_80102068(ObjHdr *h) {
     }
     func_80032488(h);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80102068);
+#endif
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 

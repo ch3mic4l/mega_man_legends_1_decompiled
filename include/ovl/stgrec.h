@@ -531,7 +531,8 @@ typedef struct {
 } StgWords35C;
 PS1_LAYOUT(StgWords35C, 8);
 
-/* The record tail from +0x348 as st0e func_80104F10 uses it: the 0x10-byte chase record that func_8003648C (func_800364B0) advances, then the
+/* The record tail from +0x348 as st0e func_80104F10 and the per-frame step family (st14 func_8010B840, st09 func_8010D6EC, st1a
+ * func_8010D914) use it: the 0x10-byte chase record that func_8003648C (func_800364B0) advances, then the
  * word at 0x358 that keeps the step's result (PS1-layout: offsets from 0x348; reach it as (StgChase348 *)((u8 *)r + 0x348)). */
 typedef struct {
     u8 chase[0x10]; /* 0x00 (StgRec 0x348..0x357), the chase record */
@@ -759,6 +760,17 @@ typedef struct {
 PS1_LAYOUT(PlWorkPosArr, 0xCC);
 #ifndef VERSION_PC
 STATIC_ASSERT(STG_OFF(PlWorkPosArr, fC4) == 0xC4, plworkposarr_fc4);
+#endif
+
+/* StgRec's fourth f180 vector (0x198) as an array, for func_80030D30 (main), which indexes its two position arguments [0..2]
+ * (PS1-layout view over the record, as PlWorkPosArr). */
+typedef struct {
+    u8 pad0[0x198];
+    StgPosArr f198;   /* 0x198, f180[3] */
+} StgRecVec3Arr;
+PS1_LAYOUT(StgRecVec3Arr, 0x1A0);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(StgRecVec3Arr, f198) == 0x198, stgrecvec3arr_f198);
 #endif
 
 /* The two bytes `state` (0x0A) and f0B of a StgRec as one halfword, for the handlers that clear both with one store (PS1-layout view over

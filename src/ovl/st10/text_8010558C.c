@@ -1470,55 +1470,59 @@ void func_80107BA8(StgRec *actor) {
 void func_80030968(u8 *, PL_WORK *, s32, s32, s32);
 /* Turn toward the player, launch a shot and effect, and advance the burst. */
 void func_80107D4C(StgRec *r) {
+    u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *shot;
     StgFx *fx;
-    SVECTOR origin, player, probe;
-    VECTOR transformed;
-    s32 cosine, sine, hit;
-    u32 bits;
-    if (((s8 *)&r->f36C)[1] == 0) return;
-    memcpy(&origin, &r->pos, sizeof(origin));
-    memcpy(&player, &pl->pos, sizeof(player));
-    r->f320.vy = (r->f320.vy + func_80031BEC(&origin, &player, (r->f56 + r->f320.vy) & 0xfff, 0x10)) & 0xfff;
+    s32 cosine, sine;
+    s32 heading;
+
+    if (((s8 *)sub)[0x65] == 0) { /* PS1-layout */
+        return;
+    }
+    heading = r->f56 + r->f320.vy;
+    r->f320.vy = (r->f320.vy + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, heading & 0xFFF, 0x10)) & 0xFFF;
     shot = (StgRec *)func_80031518();
     if (shot != NULL) {
         func_8001A050(0x148, &r->pos);
-        shot->f00 = 3; shot->f02 = 1; shot->f04 = 0; shot->f0F = 3;
+        shot->f00 = 3;
+        shot->f02 = 1;
+        shot->f04 = 0;
+        shot->f0F = 3;
         shot->pos.x = r->f180[3].vx;
         shot->pos.y = r->f180[3].vy;
-        bits = (u32)(u16)shot->pos.x << 16; memcpy(&shot->f1C, &bits, 4);
         shot->pos.z = r->f180[3].vz;
-        shot->f20 = (u32)(u16)shot->pos.y << 16;
-        shot->f24 = (u32)(u16)shot->pos.z << 16;
+        shot->f1C = (u32)(s32)shot->pos.x << 16;
+        shot->f20 = (u32)(s32)shot->pos.y << 16;
+        shot->f24 = (u32)(s32)shot->pos.z << 16;
         pl->fC4 = pl->pos;
-        memcpy((u8 *)r + 0xc4 /* PS1-layout */, &r->f180[2], 8);
-        memcpy(&probe, (u8 *)r + 0x34c /* PS1-layout */, sizeof(probe));
-        memcpy(&transformed, (u8 *)r + 0x354 /* PS1-layout */, sizeof(transformed));
-        hit = func_80030628((u8 *)r, (u8 *)pl, &probe, &transformed, r->f56 + r->f320.vy);
-        memcpy((u8 *)r + 0x354 /* PS1-layout */, &transformed, sizeof(transformed));
-        if (hit & 2) {
+        *(StgPos *)((u8 *)r + 0xC4) = *(StgPos *)((u8 *)r + 0x190); /* PS1-layout */
+        if (func_80030628((u8 *)r, D_800B51B0, (SVECTOR *)((u8 *)r + 0x34C /* PS1-layout */), (VECTOR *)((u8 *)r + 0x354 /* PS1-layout */), r->f56 + r->f320.vy) & 2) {
             pl->fC4.x = pl->pos.x;
-            pl->fC4.z = pl->pos.z;
             pl->fC4.y = pl->pos.y - 0x50;
+            pl->fC4.z = pl->pos.z;
         } else {
             r->f80 = SquareRoot0(r->f80);
-            cosine = rcos(r->f56 + r->f320.vy + 0x800);
-            sine = rsin(r->f56 + r->f320.vy + 0x800);
+            cosine = rcos(r->f56 + 0x800 + r->f320.vy);
+            sine = rsin(r->f56 + 0x800 + r->f320.vy);
+            pl->fC4.x = r->pos.x + ((u32)(sine * r->f80) >> 12);
             pl->fC4.y = pl->pos.y - 0x50;
-            pl->fC4.x = (u16)r->pos.x + (((u32)sine * (u32)r->f80) >> 12);
-            pl->fC4.z = (u16)r->pos.z + (((u32)cosine * (u32)r->f80) >> 12);
+            pl->fC4.z = r->pos.z + ((u32)(cosine * r->f80) >> 12);
         }
-        func_80030968((u8 *)shot, pl, r->f366, 0, 0xac);
+        func_80030968((u8 *)shot, pl, *(s16 *)(sub + 0x5E), 0, 0xAC); /* PS1-layout */
         func_801081EC(r);
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
-            fx->kind = 3; fx->f2 = 0x83; fx->f3 = 0;
-            fx->f1C = r->f180[3].vx; fx->f1E = r->f180[3].vy; fx->f20 = r->f180[3].vz;
+            fx->kind = 3;
+            fx->f2 = 0x83;
+            fx->f3 = 0;
+            fx->f1C = r->f180[3].vx;
+            fx->f1E = r->f180[3].vy;
+            fx->f20 = r->f180[3].vz;
         }
     }
-    r->pad36E[0] = 0x46;
-    ((u8 *)&r->f36C)[1]--;
+    sub[0x66] = 0x46; /* PS1-layout */
+    sub[0x65]--; /* PS1-layout */
     r->f09 = 2;
 }
 #else
@@ -1569,13 +1573,12 @@ void func_801080E8(StgRec *rec) {
         Stg_effect_bind_pos(rec, &rec->f180);
     }
     if (rec->f03 == 0) {
-        u8 *bytes = (u8 *)rec;
-        int i;
         rec->f00 = 1;
         rec->f02 = 0;
         rec->f03 = 1;
         rec->f04 = 1;
-        for (i = 8; i < 16; i++) bytes[i] = 0; /* PS1-layout: clear both record words */
+        *(u32 *)((u8 *)rec + 0x08) = 0; /* PS1-layout: clear the words at 0x08 and 0x0C */
+        *(u32 *)((u8 *)rec + 0x0C) = 0; /* PS1-layout */
         Stg_copy_position(&rec->pos, &rec->f180[2]);
         rec->f1C = (u32)(s32)rec->f180[2].vx << 16;
         rec->f20 = (u32)(s32)rec->f180[2].vy << 16;
@@ -1598,45 +1601,54 @@ void func_801084A8(StgRec *, s16, s16);
 /* Turn the stored pitch toward its target in steps of 0x20. When the watched
  * word changes, recalculate the target from the player position and speed;
  * retain the watched word for the next update. */
-void func_801081EC(StgRec *actor) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
-    u32 previous;
-    s16 target, current;
-    memcpy(&previous, &actor->sub, sizeof(previous));
-    if (previous == (u32)actor->f80) {
-        if ((s16)actor->f368 != (s16)actor->f328) {
-            target = actor->f368 & 0xfff;
-            current = actor->f328 & 0xfff;
+void func_801081EC(StgRec *r) {
+    u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
+    u16 target, current;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (*(s32 *)((u8 *)r + 0x348) == r->f80) { /* PS1-layout */
+        if ((s16)r->f368 != (s16)r->f328) {
+            target = r->f368 & 0xfff;
+            current = r->f328 & 0xfff;
             if (target < 0x800) {
-                if (current >= 0x800 && current < 0xfff) Stg_step_angle_away(actor, target, current);
-                else Stg_step_angle_toward(actor, target, current);
+                if (current >= 0x800 && current < 0xfff) {
+                    Stg_step_angle_away(r, target, current);
+                } else {
+                    Stg_step_angle_toward(r, target, current);
+                }
             }
             if (target >= 0x800 && target < 0xfff) {
-                if (current < 0x800) Stg_step_angle_away(actor, target, current);
-                else Stg_step_angle_toward(actor, target, current);
+                if (current < 0x800) {
+                    Stg_step_angle_away(r, target, current);
+                } else {
+                    Stg_step_angle_toward(r, target, current);
+                }
             }
         }
     } else {
-        s16 from[4], to[4];
-        player->fC4 = player->pos;
-        current = actor->f328 & 0xfff;
-        memcpy(from, &actor->f180[3], sizeof(from));
-        memcpy(to, &player->fC4, sizeof(to));
-        target = func_80030D30(from, to, actor->f366, 0, 0xac) & 0xfff;
-        actor->f368 = target;
-        actor->f328 = target;
+        current = r->f328 & 0xfff;
+        pl->fC4 = pl->pos;
+        target = func_80030D30(((StgRecVec3Arr *)r)->f198.values, ((PlWorkPosArr *)pl)->fC4.values, r->f366, 0, 0xac) & 0xfff;
+        r->f368 = target;
+        r->f328 = target;
         if (current < 0x800) {
-            if (target >= 0x800 && target < 0xfff) func_80108464(actor, current, target);
-            else func_801084A8(actor, current, target);
+            if (target >= 0x800 && target < 0xfff) {
+                func_80108464(r, current, target);
+            } else {
+                func_801084A8(r, current, target);
+            }
         }
         if (current >= 0x800 && current < 0xfff) {
-            if (target < 0x800) func_80108464(actor, current, target);
-            else func_801084A8(actor, current, target);
+            if (target < 0x800) {
+                func_80108464(r, current, target);
+            } else {
+                func_801084A8(r, current, target);
+            }
         }
     }
-    previous = (u32)actor->f80;
-    memcpy(&actor->sub, &previous, sizeof(previous));
+    *(s32 *)(sub + 0x40) = r->f80; /* PS1-layout */
 }
+
 #else
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_801081EC);
 #endif
