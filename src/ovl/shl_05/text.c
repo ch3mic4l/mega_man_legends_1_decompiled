@@ -23,6 +23,10 @@ extern Shl05Tuning D_80089C6C[];
 extern u32 Shl05_state_handlers[];
 extern s8 D_800B56CC;
 
+/* Calls Shl05_state_handlers[f08](rec), copies the halfwords x, y, z of the position at +0x90 into a
+ * local, then calls func_800341BC(local, 8, 0, 0x6000 if f0C != 0 else 0x4000, f01, rec +
+ * 0xC4, the halfword at D_80089C6C + D_800B56CC * 8 | 0x08000000, 0, 0x80); finally
+ * func_8002C8CC(rec, 0x18, 0x200, 0) and func_80051BAC(rec), whichever branch ran. */
 /* Runs the shot state, then registers its display position for contact.
  * Uses D_80089C6C's selected contact value, updates its display and queues the contact target.
  * Called by the shell overlay entry table. */
@@ -63,6 +67,9 @@ typedef struct {
 } StgDisp;
 PS1_LAYOUT(StgDisp, 0x9A);
 
+/* Initializes a shot using the player-selected scale and the current aim.
+ * Sets its velocity, previous motion and display state, registers it, then
+ * queues the firing sound. A landing selects the landing handler. */
 /* Initializes a shot using the player-selected scale and current aim.
  * Sets motion history and display, updates distance and queues the firing sound.
  * A landing selects the landed state; runs as state 0.
@@ -142,6 +149,11 @@ extern s8 Game_stage[];
 void func_800D935C(StgRec *rec);
 void Shl05_fill_impact_effect(StgRec *, StgRec *);
 
+/* Per-frame step of the object: a hit (func_80037694) or a set f7C ends it (an effect record from the pool, if one is free, is set up by
+ * Shl05_fill_impact_effect; then the record is cleared and released); otherwise the previous fix/pos are saved at 0x34/0x2C, the display word reset,
+ * the motion stepped (func_800D935C) and both positions refreshed. In stages 0x10/0x11 at or above y -1 the object is released too.
+ * A landing (Shl05_resolve_shot_contact) or the 150th frame of the state counter switches to handler 3; otherwise the counter and the 6-frame size
+ * cycle f09 advance. The display position at 0x90 follows pos (y raised by 8) with the size pair of the cycle at 0x96/0x97. */
 /* Advances the flying shot, motion history and six-frame display cycle.
  * Contact or the stage height rule releases it; landing or the age limit selects state 3.
  * Updates the distance value used by the shot's display. */
@@ -193,6 +205,9 @@ void Shl05_update_flying_shot(StgRec *shot) {
     *((u8 *)shot + 0x97) = Shl05_display_size_pairs[shot->f09 * 2 + 1]; /* PS1-layout */
 }
 
+/* Ends the record's flight: sets up its display (words 0x88/0x8C, size pair 0xD8/0xD8 at 0x96/0x97, 0x20 at 0x98) with the position and the display
+ * position at 0x90 both taken from the high halves of the fixed-point position at 0x1C, hands an effect record from the pool (func_80031618), if one is
+ * free, to Shl05_fill_impact_effect, then clears the record and releases it (func_80031930). */
 /* Refreshes the shot's display and position from its fixed-point coordinates.
  * Allocates its impact effect when possible, then clears and releases the shot.
  * Runs as the flight-ending state. */
@@ -225,14 +240,21 @@ void Shl05_release_shot(StgRec *rec) {
     func_80031930((u8 *)rec);
 }
 
+/* Per-frame step of the object once it has landed: a hit (func_80037694) or a set f7C releases it (an effect record from the pool, if one is
+ * free, is set up by Shl05_fill_impact_effect, then the record is cleared and released); otherwise the previous fix/pos are saved at 0x34/0x2C, the
+ * motion stepped (func_800D935C) and both positions refreshed. In stages 0x10/0x11 at or above y -1 the record is cleared and released at
+ * once. Then the landing test (Shl05_resolve_shot_contact), the display position at 0x90 (y raised by 8) with the size pair of the cycle f09 at
+ * 0x96/0x97 (the cycle advances while the x speed f44 is not zero), Shl05_update_distance_value, and for 30 frames of f0D the display word 0x8C blinks
+ * (every frame for the first 15, every other frame after) between 0x2C808080 and 0x2CFFFFFF; after them the record is released. */
 /* Advances the landed shot and display cycle, updating the distance value.
  * Blinks it for its final frames, then emits an impact and releases it.
  * Contact or the stage height rule can release it earlier. */
+/* Original-note local names: `mask` is now `blink_mask`. */
 void Shl05_update_landed_shot(StgRec *shot) {
     StgMove *motion = (StgMove *)shot; /* PS1-layout */
     u8 *fx;
     s32 fade_age;
-    s16 blink_mask; /* a halfword blink_mask (sll/sra 16 before the and): an s32 one changes 11 lines and shrinks the function from 504 to 496 bytes */
+    s16 blink_mask; /* a halfword mask (sll/sra 16 before the and): an s32 one changes 11 lines and shrinks the function from 504 to 496 bytes */
 
     if (func_80037694((u8 *)shot, 0) != 0 || shot->f7C != 0) {
         shot->f9C = 0;
@@ -285,6 +307,9 @@ void Shl05_update_landed_shot(StgRec *shot) {
     func_80031930((u8 *)shot);
 }
 
+/* Sets the record up for its next placement: the two display words at 0x88/0x8C, the halfword position refreshed from the fixed-point one
+ * (func_80030150), the display position at 0x90 (y raised by 16), the fix/pos copies at 0x34/0x2C, the two size bytes at 0x96/0x97, 0x20
+ * at 0x98 and bit 1 of the flags. */
 /* Refreshes the shot's display position and motion history from fixed-point coordinates.
  * Sets its display size and enables mask 0x02 for the next placement. */
 void Shl05_refresh_shot_display(StgRec *rec) {
