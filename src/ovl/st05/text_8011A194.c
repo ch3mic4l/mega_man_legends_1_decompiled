@@ -2133,26 +2133,19 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011CE1C);
 /* Spawns four effect records (kind 3, bytes 2 and 3 = 0x83 and 3, +4 cleared, +0x1E = -0x14), one per i = 0..3, each from the pool of func_80031618 (a full pool skips it): the halfwords +0x1C and +0x20 of the
  * record are the halfwords at +0x180 and +0x184 of the (i + 1)-th 0x18-byte step of obj (the first and third halfword of the vector f180[3 * (i + 1)]). func_8011B0B4 runs it at the landing (state 6) and on
  * the odd counts of state 2.
- * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
-#ifdef NON_MATCHING
+ */
 void func_8011CF8C(StgRec *obj) {
     s16 i; /* narrow: the asm re-extends the counter with an sll/sra pair by 0x10 on each use */
     StgFx *fx;
 
     for (i = 0; i < 4; i++) {
-        /* device: identical if/else arms (D12), refused 2026-11-02 */
-        if (i) { /* both arms alike: the doubled call is what the original's branch layout needs (permuter) */
-            fx = (StgFx *)func_80031618();
-        } else {
-            fx = (StgFx *)func_80031618();
-        }
+        fx = (StgFx *)func_80031618();
         if (fx != NULL) {
             u8 *step = (u8 *)obj + (i + 1) * 0x18; /* PS1-layout: the (i + 1)-th 0x18-byte step from the record's start */
             u32 vx;
 
-            fx->f2 = 0x83;
             fx->kind = 3;
+            fx->f2 = 0x83;
             *((u8 *)fx + 4) = 0; /* PS1-layout: the unnamed byte at 0x04 */
             fx->f3 = 3;
             vx = *(u16 *)(step + 0x180); /* PS1-layout */
@@ -2162,9 +2155,6 @@ void func_8011CF8C(StgRec *obj) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011CF8C);
-#endif
 
 /* Makes an effect record (func_80031618; nothing happens when the pool is full) with kind 1. When the low byte of variant is 0 it
  * gets f2 0x84, f3 1 and f0C 0x20, else f2 0x83 and f3 3; the byte at +4 is cleared in both. Its f1C, f1E and f20
