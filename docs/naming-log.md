@@ -1019,3 +1019,7 @@ there is no new naming pass or `[sym]` commit to perform.
 
 Naming-only audit of `st1e/text.c` and `st1e/text_80102AFC.c`, based on 897f4a11d.
 `Stg_request_entry` prepares a stage-0x1E request; `Stg_start_scene_script` starts the script and its twelve actor rows. Both have only pool callers and no reported family after `make expected`. Remaining work and proposals are recorded below as the pool audit completes.
+
+Local-only follow-up: `temp`/`p` became `obj` in `func_80100998`, `func_80100C9C`; `arg0` became `rec` in `func_80101844`, `func_80101C0C`, `func_80102698`. Existing types, declarations, casts and expressions remain. Their actor identities and clip/state meanings are not decoded, so their function names remain. The existing FUNCTIONAL proposal `Stg_reset_linked_records` is now in `func_80100D84`'s comment; its old "stage timer" description was wrong (`Stg_request_entry(5)` prepares a request).
+
+`func_801005B0` keeps its existing local `temp`: a trial local rename exposed two pre-existing `PLAIN MATCHES` casts. The trial was restored because this brief forbids expression changes; any cast cleanup belongs to a separate code task. Other new NEEDED rereads now carry measured figures in comments.

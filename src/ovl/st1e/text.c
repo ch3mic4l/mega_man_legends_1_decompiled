@@ -427,23 +427,24 @@ void func_801008F0(StgRec *r) {
  * at +0x44 gets f56 = 0x800, f1C = 0xF4480000 and mask 0x02 set in f00. At 0xD2 both of those
  * records get f09 = 1 and state = 0. */
 void func_80100998(StgRec *r) {
-    StgRec *p;
+    StgRec *obj;
 
+    /* NEEDED: caching r->f10 changes 6 listing lines, unchanged 124 B (formlint). */
     if (r->f10 == 0) {
-        p = PS1_P(StgRec, *(u32 *)((u8 *)r + 0x50) /* PS1-layout */);
-        p->f00 |= 2;
-        p = PS1_P(StgRec, *(u32 *)((u8 *)r + 0x44) /* PS1-layout */);
-        p->f56 = 0x800;
-        p->f1C = 0xF4480000;
-        p->f00 |= 2;
+        obj = PS1_P(StgRec, *(u32 *)((u8 *)r + 0x50) /* PS1-layout */);
+        obj->f00 |= 2;
+        obj = PS1_P(StgRec, *(u32 *)((u8 *)r + 0x44) /* PS1-layout */);
+        obj->f56 = 0x800;
+        obj->f1C = 0xF4480000;
+        obj->f00 |= 2;
     }
     if (r->f10 == 0xD2) {
-        p = PS1_P(StgRec, *(u32 *)((u8 *)r + 0x50) /* PS1-layout */);
-        p->f09 = 1;
-        p->state = 0;
-        p = PS1_P(StgRec, *(u32 *)((u8 *)r + 0x44) /* PS1-layout */);
-        p->f09 = 1;
-        p->state = 0;
+        obj = PS1_P(StgRec, *(u32 *)((u8 *)r + 0x50) /* PS1-layout */);
+        obj->f09 = 1;
+        obj->state = 0;
+        obj = PS1_P(StgRec, *(u32 *)((u8 *)r + 0x44) /* PS1-layout */);
+        obj->f09 = 1;
+        obj->state = 0;
     }
 }
 
@@ -548,49 +549,53 @@ void func_80100C64(StgRec *r) {
  * the f30 record only, and at 0x69 on the f2C record only. At 0x71 the f30 record gets f0E = 0 and
  * f09 = 4. */
 void func_80100C9C(StgRec *r) {
-    StgRec *temp;
+    StgRec *obj;
 
+    /* NEEDED: caching r->f10 changes 20 listing lines, 232 -> 204 B (formlint). */
     if (r->f10 == 0) {
-        temp = PS1_P(StgRec, r->f2C);
-        temp->f09 = 5;
-        temp->state = 0;
-        temp->f0D = 1;
-        temp = PS1_P(StgRec, r->f30);
-        temp->f09 = 3;
-        temp->state = 0;
-        temp->f0D = 1;
+        /* NEEDED: caching r->f2C changes 12 listing lines, 232 -> 208 B (formlint). */
+        obj = PS1_P(StgRec, r->f2C);
+        obj->f09 = 5;
+        obj->state = 0;
+        obj->f0D = 1;
+        /* NEEDED: caching r->f30 changes 14 listing lines, 232 -> 204 B (formlint). */
+        obj = PS1_P(StgRec, r->f30);
+        obj->f09 = 3;
+        obj->state = 0;
+        obj->f0D = 1;
     }
     if (r->f10 == 0x3C) {
-        temp = PS1_P(StgRec, r->f2C);
-        temp->f0D = 0;
-        temp = PS1_P(StgRec, r->f30);
-        temp->f0D = 0;
+        obj = PS1_P(StgRec, r->f2C);
+        obj->f0D = 0;
+        obj = PS1_P(StgRec, r->f30);
+        obj->f0D = 0;
     }
     if (r->f10 == 0x55) {
-        temp = PS1_P(StgRec, r->f2C);
-        temp->f0D = 1;
-        temp = PS1_P(StgRec, r->f30);
-        temp->f0D = 1;
+        obj = PS1_P(StgRec, r->f2C);
+        obj->f0D = 1;
+        obj = PS1_P(StgRec, r->f30);
+        obj->f0D = 1;
     }
     if (r->f10 == 0x67) {
-        temp = PS1_P(StgRec, r->f30);
-        temp->f0D = 0;
+        obj = PS1_P(StgRec, r->f30);
+        obj->f0D = 0;
     }
     if (r->f10 == 0x69) {
-        temp = PS1_P(StgRec, r->f2C);
-        temp->f0D = 0;
+        obj = PS1_P(StgRec, r->f2C);
+        obj->f0D = 0;
     }
     if (r->f10 == 0x71) {
-        temp = PS1_P(StgRec, r->f30);
-        temp->f0E = 0;
-        temp->f09 = 4;
+        obj = PS1_P(StgRec, r->f30);
+        obj->f0E = 0;
+        obj->f09 = 4;
     }
 }
 
 void Stg_request_entry(s32);
 
-/* Starts the stage timer when f10 is zero, clears mask 0x02 in three linked records,
- * and resets the linked record at f24. The linked actors and their game roles are unknown. */
+/* Proposed Stg_reset_linked_records (FUNCTIONAL): at f10 == 0 requests entry 5 of
+ * stage 0x1E, clears mask 0x02 in three linked records and resets the f24 record.
+ * The linked actors and their game roles are unknown; this prepares a request, not a timer. */
 #ifdef NON_MATCHING
 void func_80100D84(StgRec *rec) {
     StgRec *child;
@@ -1024,31 +1029,31 @@ INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101798);
  * 0) when mask 0x02 of f00 is set. */
 #ifdef NON_MATCHING
 void func_80101844(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *rec = (StgRec *)h;
 
 
-    if (arg0->f08 == 0) {
-        func_8002F9C4((u8 *)arg0, (u8 *)0);
-        arg0->f158 = 0x02000200;
+    if (rec->f08 == 0) {
+        func_8002F9C4((u8 *)rec, (u8 *)0);
+        rec->f158 = 0x02000200;
         /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
-        arg0->f08 += 1;
+        *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
+        rec->f08 += 1;
     }
-    if (arg0->f09 == 0) {
-        if (arg0->state == 0) {
-            func_800322A8((u8 *)arg0, 0, 0);
-            arg0->state += 1;
+    if (rec->f09 == 0) {
+        if (rec->state == 0) {
+            func_800322A8((u8 *)rec, 0, 0);
+            rec->state += 1;
         }
     } else {
-        if (arg0->state == 0) {
-            func_800322A8((u8 *)arg0, 1, 0);
-            arg0->state += 1;
+        if (rec->state == 0) {
+            func_800322A8((u8 *)rec, 1, 0);
+            rec->state += 1;
         }
     }
-    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
-    func_80032488(arg0);
-    if (arg0->f00 & 2) {
-        func_8002C8CC((u8 *)arg0, 0x32, 0x2AB, 0);
+    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+    func_80032488(rec);
+    if (rec->f00 & 2) {
+        func_8002C8CC((u8 *)rec, 0x32, 0x2AB, 0);
     }
 }
 #else
@@ -1166,11 +1171,11 @@ extern u32 D_80104A24[];
 
 /* Calls the handler at D_80104A24[f09] with the record. Afterwards, when f0D is 0, runs
  * func_80030150 on the three words from 0x1C and pos, then func_80032488. */
-void func_80101C0C(StgRec *arg0) {
-    PS1_FN(StgFn, D_80104A24[arg0->f09])(arg0);
-    if (arg0->f0D == 0) {
-        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
-        func_80032488((void *)arg0);
+void func_80101C0C(StgRec *rec) {
+    PS1_FN(StgFn, D_80104A24[rec->f09])(rec);
+    if (rec->f0D == 0) {
+        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
+        func_80032488((void *)rec);
     }
 }
 
@@ -1532,13 +1537,13 @@ extern u32 D_80104E1C[];
 /* Calls the handler at D_80104E1C[f09] with the record. When f0D is 0 it then runs func_80030150
  * on the three words from 0x1C and pos, then func_80032488. Regardless, it finishes with
  * func_80102134(rec). */
-void func_80102698(StgRec *arg0) {
-    PS1_FN(StgFn, D_80104E1C[arg0->f09])(arg0);
-    if (arg0->f0D == 0) {
-        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
-        func_80032488((void *)arg0);
+void func_80102698(StgRec *rec) {
+    PS1_FN(StgFn, D_80104E1C[rec->f09])(rec);
+    if (rec->f0D == 0) {
+        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
+        func_80032488((void *)rec);
     }
-    func_80102134(arg0);
+    func_80102134(rec);
 }
 
 void func_8010227C(StgRec *);
