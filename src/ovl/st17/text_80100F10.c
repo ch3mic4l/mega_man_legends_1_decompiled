@@ -42,6 +42,7 @@ void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
  * from fAD, calls func_800322A8(rec, 1, 0x2E) and fAD = fAC; otherwise calls func_80032538(rec)
  * and func_800334C4(rec) when f08 is 4, else func_80032488(rec). Ends with func_80051B68(rec, 1,
  * -1, 0). */
+#ifdef NON_MATCHING
 void func_80100F10(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgMove *r = (StgMove *)obj;
@@ -57,6 +58,7 @@ void func_80100F10(ObjHdr *h) {
         obj->f00 |= 2;
         func_8002F9EC((u8 *)obj, NULL);
         obj->f158 = 0x02000200;
+        /* device: cast word store at +0x15C, refused 2026-11-04 */
         *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E, then f15E is stored on top; both stores stay for the match */
         obj->f15E = 0x4210;
         obj->f44 = -0x10E;
@@ -96,3 +98,6 @@ void func_80100F10(ObjHdr *h) {
     }
     func_80051B68((u8 *)obj, 1, -1, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80100F10", func_80100F10);
+#endif
