@@ -201,6 +201,7 @@ void func_80103D8C(StgRec *rec) {
     s32 sample; /* a signed local: the load is lh, and a direct -table[i] store compiles to lhu */
 
     target->f0C = 1;
+    /* NEEDED: caching the f98 address changes 58 lines (380 -> 340 B); each arm reads the source frame. */
     switch ((u8)rec->fAC) {
     case 0:
         return;
@@ -365,8 +366,8 @@ void func_80104184(StgRec *rec) {
     intensity = rec->f0D;
     *(s32 *)((u8 *)rec + 0x18) = intensity + ((u32)intensity << 8) + ((u32)intensity << 16) + 0x2E000000; /* PS1-layout */
     /* (s8) kept: without it 5 differing lines (140 -> 132 B) (formlint) */
-    *(u16 *)((u8 *)rec + 0x24) += (s8)rec->f0F;
-    *(u16 *)((u8 *)rec + 0x1E) += rec->f28;
+    *(u16 *)((u8 *)rec + 0x24) += (s8)rec->f0F; /* PS1-layout: child size halfword */
+    *(u16 *)((u8 *)rec + 0x1E) += rec->f28; /* PS1-layout: child y halfword */
 }
 
 /* Begins a child from func_801042A0 by setting mask 0x02 and advancing f08,
@@ -389,45 +390,44 @@ void func_80104264(StgRec *obj) {
     PS1_FN(StgFn, D_80107AB8[obj->f08])(obj);
 }
 
-/* f0B++; when it reaches 8: takes a record from func_80031618 and, when there is one, fills it: bytes 0 and 3 = 1, byte 6 = f06, byte 0xC = 0, byte 0xD = (rand() & 7) * 2 + 0x40,
- * the halfword at 0x1C = f1C's halfword + (rand() & 0xF), the one at 0x1E = f1E's, the one at 0x20 = f20's + (rand() & 0xF), the word at 0x14 = 0x3D48004E,
- * byte 0x22 = (rand() & 3) * 0x20 + 0x20, byte 0x23 = 0, the halfword at 0x24 = (s8)f0E, byte 0xF = f0F, the word at 0x28 = f28, the word at 0x2C = the PS1 address of arg0.
- * Then func_80104264 runs on the new record once per count in the halfword at 0x26 of arg0, that halfword is cleared and f0B = rand() & 3. */
-void func_801042A0(StgRec *arg0) {
-    u8 *p;
-    s32 i;
-    s32 r;
+/* Every eighth tick allocates a child, copies emitter parameters and randomized x/z offsets,
+ * then advances it by the saved step count. Called by func_801043E8 and func_80104448; effect identity is unknown. */
+void func_801042A0(StgRec *emitter) {
+    u8 *child;
+    s32 step;
+    s32 spread_z;
 
-    if (++arg0->f0B == 8) {
-        p = func_80031618();
-        if (p != NULL) {
-            p[0] = 1;
-            p[3] = 1;
-            p[6] = arg0->f06;
-            p[0xC] = 0;
-            p[0xD] = (rand() & 7) * 2 + 0x40;
-            *(u16 *)(p + 0x1C) = *(u16 *)((u8 *)arg0 + 0x1C) + (rand() & 0xF);
-            *(u16 *)(p + 0x1E) = *(u16 *)((u8 *)arg0 + 0x1E);
-            r = rand() & 0xF;
-            *(u16 *)(p + 0x20) = *(u16 *)((u8 *)arg0 + 0x20) + r;
-            *(u32 *)(p + 0x14) = 0x3D48004E;
-            p[0x22] = (rand() & 3) * 0x20 + 0x20;
-            p[0x23] = 0;
+    if (++emitter->f0B == 8) {
+        child = func_80031618();
+        if (child != NULL) {
+            child[0] = 1; /* PS1-layout: effect record field */
+            child[3] = 1; /* PS1-layout: effect record field */
+            child[6] = emitter->f06; /* PS1-layout: effect record field */
+            child[0xC] = 0; /* PS1-layout: effect record field */
+            child[0xD] = (rand() & 7) * 2 + 0x40; /* PS1-layout: effect record field */
+            *(u16 *)(child + 0x1C) = *(u16 *)((u8 *)emitter + 0x1C) + (rand() & 0xF); /* PS1-layout: effect record field */
+            *(u16 *)(child + 0x1E) = *(u16 *)((u8 *)emitter + 0x1E); /* PS1-layout: effect record field */
+            spread_z = rand() & 0xF;
+            *(u16 *)(child + 0x20) = *(u16 *)((u8 *)emitter + 0x20) + spread_z; /* PS1-layout: effect record field */
+            *(u32 *)(child + 0x14) = 0x3D48004E; /* PS1-layout: effect record field */
+            child[0x22] = (rand() & 3) * 0x20 + 0x20; /* PS1-layout: effect record field */
+            child[0x23] = 0; /* PS1-layout: effect record field */
             /* (s8) kept: without it 2 differing lines (328 -> 320 B) (formlint) */
-            *(u16 *)(p + 0x24) = (s8)arg0->f0E;
-            p[0xF] = arg0->f0F;
-            *(u32 *)(p + 0x28) = arg0->f28;
-            *(u32 *)(p + 0x2C) = PS1_A(arg0);
-            for (i = 0; i < *(u16 *)((u8 *)arg0 + 0x26); i++) {
-                func_80104264((StgRec *)p);
+            *(u16 *)(child + 0x24) = (s8)emitter->f0E; /* PS1-layout: effect record field */
+            child[0xF] = emitter->f0F; /* PS1-layout: effect record field */
+            *(u32 *)(child + 0x28) = emitter->f28; /* PS1-layout: effect record field */
+            *(u32 *)(child + 0x2C) = PS1_A(emitter); /* PS1-layout: effect record field */
+            for (step = 0; step < *(u16 *)((u8 *)emitter + 0x26); step++) { /* PS1-layout: effect record field */
+                func_80104264((StgRec *)child);
             }
-            *(u16 *)((u8 *)arg0 + 0x26) = 0;
-            arg0->f0B = rand() & 3;
+            *(u16 *)((u8 *)emitter + 0x26) = 0; /* PS1-layout: effect record field */
+            emitter->f0B = rand() & 3;
         }
     }
 }
 
-/* An object-loop handler (D_80106868[0], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
+/* Object-loop slot 0x64: steps subtype-1 children, emits children for other live records,
+ * or releases a state-2 emitter through func_80031988. The visible effect identity is unknown. */
 void func_801043E8(ObjHdr *h) {
     if (((StgRec *)h)->f03 == 1) {
         func_80104264((StgRec *)h);
@@ -441,36 +441,34 @@ void func_801043E8(ObjHdr *h) {
 }
 
 u8 *func_80031618(void);
-/* Allocates a record p with func_80031618(); when it is non-NULL: bytes p[0] = 1, p[2] = 0, p[3] =
- * 0, p[0xC] = 0, p[0xE] = a, p[0xF] = b; halfwords at +0x1C, +0x1E, +0x20 = pos[0], pos[1],
- * pos[2]; halfword at +0x26 = n; mask 0x20 of byte p[6] is set when flag != 0, else cleared; word
- * at +0x28 = w; then calls func_801042A0(p) n times. Returns p (NULL when the allocation failed). */
-u8 *func_80104448(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
-    u8 *p = func_80031618();
-    s32 i;
+/* Allocates an emitter at pos, stores child initial size, growth and vertical step and mask 0x20,
+ * then warms it up through func_801042A0. Returns NULL when full; scene-pair setup uses it, but effect identity is unknown. */
+u8 *func_80104448(u16 *pos, u8 initial_size, u8 size_step, s16 warmup_ticks, u32 vertical_step, u8 draw_flag) {
+    u8 *emitter = func_80031618();
+    s32 tick;
 
-    if (p != NULL) {
-        p[0] = 1;
-        p[2] = 0;
-        p[3] = 0;
-        p[0xC] = 0;
-        p[0xE] = a;
-        p[0xF] = b;
-        *(u16 *)(p + 0x1C) = pos[0]; /* PS1-layout */
-        *(u16 *)(p + 0x1E) = pos[1];
-        *(u16 *)(p + 0x20) = pos[2];
-        *(u16 *)(p + 0x26) = n;
-        if (flag != 0) {
-            p[6] |= 0x20;
+    if (emitter != NULL) {
+        emitter[0] = 1; /* PS1-layout: effect record field */
+        emitter[2] = 0; /* PS1-layout: effect record field */
+        emitter[3] = 0; /* PS1-layout: effect record field */
+        emitter[0xC] = 0; /* PS1-layout: effect record field */
+        emitter[0xE] = initial_size; /* PS1-layout: effect record field */
+        emitter[0xF] = size_step; /* PS1-layout: effect record field */
+        *(u16 *)(emitter + 0x1C) = pos[0]; /* PS1-layout */
+        *(u16 *)(emitter + 0x1E) = pos[1]; /* PS1-layout: effect record field */
+        *(u16 *)(emitter + 0x20) = pos[2]; /* PS1-layout: effect record field */
+        *(u16 *)(emitter + 0x26) = warmup_ticks; /* PS1-layout: effect record field */
+        if (draw_flag != 0) {
+            emitter[6] |= 0x20; /* PS1-layout: effect record field */
         } else {
-            p[6] &= 0xDF;
+            emitter[6] &= 0xDF; /* PS1-layout: effect record field */
         }
-        *(u32 *)(p + 0x28) = w;
-        for (i = 0; i < n; i++) {
-            func_801042A0((StgRec *)p);
+        *(u32 *)(emitter + 0x28) = vertical_step; /* PS1-layout: effect record field */
+        for (tick = 0; tick < warmup_ticks; tick++) {
+            func_801042A0((StgRec *)emitter);
         }
     }
-    return p;
+    return emitter;
 }
 
 /* A table of ten 8-byte entries (PS1-layout); the word stores below name the words by their own symbols, as the original references them. */
@@ -491,12 +489,13 @@ extern u32 D_8010A65C;
 extern u32 D_8010A660;
 extern u32 D_8010A664;
 
-/* Clears every 8th byte (offsets 0x48 down to 0) of D_8010A628, then stores the 16 constant words D_8010A628 = 0x500201, D_8010A62C..D_8010A664, and f08++. */
-void func_80104550(StgRec *rec) {
-    s32 i;
+/* Initializes the ten glow entries at D_8010A628 and advances the record state.
+ * Called once by func_80104870 before the glow drawing phase. */
+void Stg_glow_init(StgRec *rec) {
+    s32 offset;
 
-    for (i = 0x48; i >= 0; i -= 8) {
-        D_8010A628[i] = 0;
+    for (offset = 0x48; offset >= 0; offset -= 8) {
+        D_8010A628[offset] = 0;
     }
     *(u32 *)D_8010A628 = 0x500201; /* PS1-layout */
     D_8010A62C = 0x20204028;
@@ -535,9 +534,9 @@ typedef struct {
     u32 ot;
 } StgBurstDB;
 
-/* With f0D set, draws each active glow entry of D_8010A628 as a POLY_FT4 (code 0x2E, clut 0x7F48, tpage 0x3B) from the scratchpad
- * primitive pointer at SCRATCHPAD(0x70): the quad is centred on the entry's scaled offset from the record's x/y about (0xA0,0x78), its
- * half size is the entry size, u/v come from the tile and the colour from the entry. It is linked into the ordering table of D_80098934. */
+/* Draws active D_8010A628 glow entries while f0D is set, using scaled record x/y,
+ * entry colour/size/tile, SCRATCHPAD(0x70) primitives and the display-buffer ordering table.
+ * Proposed name: Stg_glow_draw (FUNCTIONAL; fixture st02_func_8010469C). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: device-free best form, 7 lines off (468 B, the symbol is 468 B); the original loads the D_80098934 pointer and the prim tag before the clut/tpage stores, which only an early-read local reproduces (docs/hard-m7-stageasm19.md). Its equivalence test is functest st02_func_8010469C. */
 void func_8010469C(StgRec *object) {
@@ -595,67 +594,66 @@ void func_8010469C(StgRec *object) {
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_8010469C);
 #endif
 
-void func_80104550(StgRec *);
+void Stg_glow_init(StgRec *);
 
-/* When f0D != 0: func_80104550(h) if f08 == 0, else func_8010469C(h). */
+/* Object-loop handler for the glow: while f0D is set, initializes the table once,
+ * then draws it through func_8010469C. Proposed name: Stg_glow_update; main calls this slot outside the pool. */
 void func_80104870(ObjHdr *h) {
     if (((StgRec *)h)->f0D != 0) {
         if (((StgRec *)h)->f08 == 0) {
-            func_80104550((StgRec *)h);
+            Stg_glow_init((StgRec *)h);
         } else {
             func_8010469C((StgRec *)h);
         }
     }
 }
 
-/* Per frame: f34 += 0x8000; fix2.y -= 0x147A; pos2.y += fix2.y >> 16; pos2.x = (pos2.x + (fix2.x
- * >> 16)) & 0xFFF. When pos2.y < 0 calls func_80031988(arg0) and returns. Otherwise builds in =
- * (rcos(pos2.x) * pos2.y >> 12, rsin(pos2.x) * pos2.y >> 12, 0), rotates it by RotMatrixY(pos2.z)
- * / ApplyMatrixSV, and sets the halfwords f1C, f1E, f20 to the same fields of the record whose
- * address is in f28 plus the rotated x, y, z. */
+/* Steps a detached kind-6 child: integrates radius and angle, rotates its offset by yaw,
+ * and adds the parent position; releases a negative radius. Proposed name: Stg_fx_orbit_step (copies outside pool). */
 void func_801048C0(StgRec *rec) {
-    StgMove *m = (StgMove *)rec;
+    StgMove *motion = (StgMove *)rec;
     StgFx *fx = (StgFx *)rec;
-    s32 mtx[8]; /* the MATRIX, built by word stores like func_80104FF8's */
-    SVECTOR in;
-    SVECTOR out;
-    s32 fall;
-    s32 prod;
-    s32 rot;
-    s32 spd;
+    s32 yaw_matrix[8]; /* the MATRIX, built by word stores like func_80104FF8's */
+    SVECTOR local_offset;
+    SVECTOR world_offset;
+    s32 radial_velocity;
+    s32 sine_product;
+    s32 yaw;
+    s32 angular_step;
 
-    fall = m->fix2.y - 0x147A;
+    radial_velocity = motion->fix2.y - 0x147A;
     rec->f34 += 0x8000;
-    m->fix2.y = fall;
-    m->pos2.y += fall >> 16;
-    spd = m->fix2.x >> 16;
-    m->pos2.x = (m->pos2.x + spd) & 0xFFF;
-    if (m->pos2.y < 0) {
+    motion->fix2.y = radial_velocity;
+    motion->pos2.y += radial_velocity >> 16;
+    angular_step = motion->fix2.x >> 16;
+    motion->pos2.x = (motion->pos2.x + angular_step) & 0xFFF;
+    if (motion->pos2.y < 0) {
         func_80031988((u8 *)rec);
         return;
     }
-    in.vx = (rcos(m->pos2.x) * m->pos2.y) >> 12;
-    prod = rsin(m->pos2.x) * m->pos2.y;
-    in.vz = 0;
-    mtx[1] = 0;
-    mtx[3] = 0;
-    mtx[5] = 0;
-    mtx[6] = 0;
-    mtx[7] = 0;
-    mtx[2] = 0x1000;
-    mtx[4] = 0x1000;
-    in.vy = prod >> 12;
-    rot = m->pos2.z;
-    mtx[0] = 0x1000;
-    RotMatrixY(rot, (MATRIX *)mtx);
-    ApplyMatrixSV((MATRIX *)mtx, &in, &out);
-    /* the parent address is read again for each halfword: caching it in a local changes 4 listing lines */
-    fx->f1C = PS1_P(StgFx, rec->f28)->f1C + out.vx;
-    fx->f1E = PS1_P(StgFx, rec->f28)->f1E + out.vy;
-    fx->f20 = PS1_P(StgFx, rec->f28)->f20 + out.vz;
+    local_offset.vx = (rcos(motion->pos2.x) * motion->pos2.y) >> 12;
+    sine_product = rsin(motion->pos2.x) * motion->pos2.y;
+    local_offset.vz = 0;
+    yaw_matrix[1] = 0;
+    yaw_matrix[3] = 0;
+    yaw_matrix[5] = 0;
+    yaw_matrix[6] = 0;
+    yaw_matrix[7] = 0;
+    yaw_matrix[2] = 0x1000;
+    yaw_matrix[4] = 0x1000;
+    local_offset.vy = sine_product >> 12;
+    yaw = motion->pos2.z;
+    yaw_matrix[0] = 0x1000;
+    RotMatrixY(yaw, (MATRIX *)yaw_matrix);
+    ApplyMatrixSV((MATRIX *)yaw_matrix, &local_offset, &world_offset);
+    /* the parent address is read again for each halfword: caching it local_offset a local changes 4 listing lines */
+    fx->f1C = PS1_P(StgFx, rec->f28)->f1C + world_offset.vx;
+    fx->f1E = PS1_P(StgFx, rec->f28)->f1E + world_offset.vy;
+    fx->f20 = PS1_P(StgFx, rec->f28)->f20 + world_offset.vz;
 }
 
-/* When f08 is 0: sets mask 0x02 in f00 and f08 += 1. Then always calls func_801048C0(arg0). */
+/* Sets mask 0x02 on a detached kind-6 child once, then runs its orbit step.
+ * Proposed name: Stg_fx_orbit_update; family copies outside the pool require coordinated naming. */
 void func_80104A04(StgRec *rec) {
     if (rec->f08 == 0) {
         rec->f00 |= 2;
