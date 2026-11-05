@@ -2067,6 +2067,43 @@ Final pool disposition: two MATCHING promotions, eight fresh misses and five
 entries without a new source form. Every unchanged function keeps its existing
 name, comment and fixture; the hard log records all exclusions and rejected
 probes. No additional proposed names, globals, fields or shared types changed.
+
+## m7-astrasw1 r1
+
+Typed-field retry audit: st02 `func_80101FD8`, `func_801028C8`,
+`func_80102D54`, `func_80103704`, and `func_80103F08` all remain unchanged
+FUNCTIONAL. No function was promoted or newly finished, so their existing
+comments, parameters, locals, globals, and fields remain unchanged. The code
+shows registration and initialization of stage records, but does not establish
+their identities well enough for new names. No rename is proposed.
+Measurements: `docs/hard-m7-astrasw1.md`.
+
+## m7-astrasw2 r1
+
+The six st07 typed scale-store retries (`func_8010212C`, `func_80102D84`,
+`func_80102EA8`, `func_80103460`, `func_8010384C`, `func_80103EDC`) produced no
+MATCHING promotions. Their source, comments, locals, symbols and existing
+FUNCTIONAL fixtures remain unchanged. No new finished function or sufficiently
+certain name resulted, so no rename or `[sym]` source commit is due. Measurements
+and the retained FUNCTIONAL dispositions are in `docs/hard-m7-astrasw2.md`.
+
+## m7-astrasw3 r1
+
+No promotions or new FUNCTIONAL conversions. st15 `func_80101524`,
+`func_80101B94`, `func_80101DF8` and st18 `func_801019CC` retain their existing
+names, comments, locals and fixtures. All typed +0x15C probes missed and were
+restored; no naming changes are justified by this retry. See
+`docs/hard-m7-astrasw3.md` for the measurements and shared-layout question.
+
+## m7-astrasw4 r1
+
+2026-11-04: no promotions or renames. The six +0x15C rematch candidates
+(st16 `func_801010D4`, `func_801012A0`, `func_80101B88`, `func_80101D24`;
+st1e `func_80101AF0`, `func_80101CB8`) remain unchanged FUNCTIONAL. Their
+existing comments, locals, fixtures and names are retained. No new name is
+asserted: the stage objects are not identified beyond their existing behaviour.
+See `docs/hard-m7-astrasw4.md` for the typed-field and StgScale measurements.
+
 ## m7-retry8b r1
 
 - `st17:Stg_anim_palette_step` (MATCHING again: st1d's one-store form, parameter typed `StgAnim *`): short header comment; locals
@@ -2117,3 +2154,11 @@ probes. No additional proposed names, globals, fields or shared types changed.
 - `st05:func_80116A2C`, `st10:func_80107940`, `st0c:func_80107C1C` and `st00:func_80112F70` are FUNCTIONAL again (master's C
   and comments). The cause is the 2026-11-04 rulings on the f15C union and on cast word stores. The local `StgSupport348` view
   (m7-retry8c) is gone. Names are unchanged.
+
+## m7-retry15a r1
+
+All 16 assigned functions remain unchanged FUNCTIONAL: family 92 (nine assigned
+copies), family 205 (six copies), and st0a `func_80103098`. No function, global
+or field is renamed and no naming claim is added. The typed-halfword probes
+do not reproduce the refused +0x15C word store; the existing comments, locals
+and fixtures remain. Measurements: `docs/hard-m7-retry15a.md`.
