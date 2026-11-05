@@ -5,10 +5,11 @@
  * relative to calls; hook writes test reloads and preservation of callee changes. */
 #include "functest.h"
 #include "wraps.h"
+#include "objhdr.h"
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st1e__func_80101554(void *);
+void st1e__func_80101554(ObjHdr *);
 #define BASE 0x140000u
 #define SIZE 0x220u
 #define R (ps1ram + BASE + 0x10)
@@ -57,7 +58,7 @@ void functest_st1e_func_80101554(void) {
         e()[8] = states[i]; e()[0] = flags[j];
         memcpy(ps1ram + BASE, expected, SIZE);
         pending = states[i] == 0 ? 0 : 2;
-        st1e__func_80101554(R);
+        st1e__func_80101554((ObjHdr *)R);
         FT_CHECK(pending == 5); image();
     }
     ft_gen_hook = NULL;
