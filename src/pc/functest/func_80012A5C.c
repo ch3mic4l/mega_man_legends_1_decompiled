@@ -38,6 +38,7 @@ static s32 numfmt(u32 flags, s32 value, u32 buf, s32 width) {
         cur->a[cur->n][2] = (u32)width;
     }
     cur->n++;
+    /* PS1-layout: two bytes of the text buffer */
     p[0] = (u8)value;
     p[1] = (u8)((u32)value >> 8);
     return 2;
@@ -69,9 +70,10 @@ static void model(u32 addr, s32 mode, unsigned flaw) {
                 func_8001FE38(pos, D_800979BC, a, rd16(a), rd16(a + 2), rd16(a + 4), rd16(a + 6));
         } else if (mode == 2) {
             u8 *b = at(a);
+            /* PS1-layout: the row's bytes 0..7 */
             if (flaw == 7)
                 func_8001FE38(pos, (const u8 *)fmt_b, a, (s8)b[0], (s8)b[1], (s8)b[2], (s8)b[3], (s8)b[4], (s8)b[5], (s8)b[6], (s8)b[7]);
-            else
+            else /* PS1-layout */
                 func_8001FE38(pos, (const u8 *)fmt_b, a, b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]);
         }
     }

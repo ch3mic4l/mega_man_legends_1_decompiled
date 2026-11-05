@@ -398,7 +398,7 @@ void func_80012988(u32 *cursor) {
 INCLUDE_RODATA("asm/us/main/nonmatchings/game", D_80010000);
 
 #ifdef NON_MATCHING
-extern s8 D_800987D4;
+extern s8 D_800987D4[]; /* unsized, as in game_800485E4.c and game_8006259C.c */
 extern u8 D_800979AC[]; /* unsized: its address is an argument (the word-row format) */
 extern u8 D_800979BC[]; /* the halfword-row format */
 
@@ -412,7 +412,7 @@ void func_80012A5C(u32 addr, s32 mode) {
     u32 i;
     u32 pos = 0x5000;
 
-    D_800987D4 = 0;
+    D_800987D4[0] = 0;
     switch (mode) {
     case 0:
         for (i = 0; i < 16; i++, pos += 0x1000, addr += 8) {
@@ -429,6 +429,7 @@ void func_80012A5C(u32 addr, s32 mode) {
     case 2:
         for (i = 0; i < 16; i++, pos += 0x1000, addr += 8) {
             u8 *b = PS1_P(u8, addr);
+            /* PS1-layout: the row's bytes 0..7 */
             func_8001FE38(pos | 0x10, (const u8 *)"%08x %02x %02x %02x %02x %02x %02x %02x %02x", addr, b[0], b[1], b[2], b[3], b[4], b[5],
                           b[6], b[7]);
         }

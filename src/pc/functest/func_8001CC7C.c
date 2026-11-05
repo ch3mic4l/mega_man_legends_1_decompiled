@@ -67,6 +67,7 @@ static void model(u8 *ram, Log *g, u32 file, u32 dest_off, unsigned flaw) {
     u8 cmd = flaw == 3 ? 7 : 6;
 
     g->n = 0;
+    /* PS1-layout: the CD globals' bytes 0x988C0, 0x98B42, 0x9896C and 0x98964 of the RAM image */
     ram[0x988C0] = flaw == 1 ? 2 : 1;
     ram[0x98B42] = flaw == 2 ? 6 : 7;
     if (flaw != 8) ram[0x9896C] = 0;

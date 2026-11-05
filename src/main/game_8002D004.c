@@ -580,7 +580,7 @@ void func_8002DE5C(void) {
     n = 4;
     do {
         n--;
-        if (rec[0] & 2)
+        if (rec[0] & 2) /* PS1-layout: the record's flag byte */
             func_8002DEEC(rec);
         rec -= 0x560; /* PS1-layout */
     } while (n != 0);
@@ -588,7 +588,7 @@ void func_8002DE5C(void) {
     n = 16;
     do {
         n--;
-        if (rec[0] & 2)
+        if (rec[0] & 2) /* PS1-layout: the record's flag byte */
             func_8002DEEC(rec);
         rec -= 0x560; /* PS1-layout */
     } while (n != 0);
