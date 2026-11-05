@@ -7,3 +7,5 @@ Stg_fx_fade_expand = 0x80105380; // type:func
 Stg_fx_fade_expand_fast = 0x80105464; // type:func
 Stg_fx_follow_parent = 0x8010554C; // type:func
 Stg_burst_step = 0x80105618; // type:func
+Stg_burst_draw = 0x8010592C; // type:func
+Stg_burst_spawn = 0x80105A48; // type:func

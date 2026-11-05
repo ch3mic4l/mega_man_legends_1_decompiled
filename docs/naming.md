@@ -532,6 +532,13 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st02 StgBurst +8/+10` | `height` / `width` | fields | m7-solsw88 r1: Stg_burst_draw uses old w on y, old h on x; private type. |
+| `st02 0x80105724` | `Stg_fx7_spawn` | func | proposed; m7-solsw88 r1: Allocates a kind-7 effect by subtype: a parent gives yaw-rotated random x/z. |
+| `st02 0x80105884` | `Stg_fx_follow_spawn` | func | proposed; m7-solsw88 r1: Allocates a kind-7 subtype-2 parent-following sprite, stores its offset and. |
+| `st02 0x8010592C` | `Stg_burst_draw` | func | m7-solsw88 r1: Draws a StgBurst textured quad centred at x/y with its width and height,. |
+| `st02 0x80105A48` | `Stg_burst_spawn` | func | m7-solsw88 r1: Allocates a kind-7 subtype-3 burst at x/y, stores aux_value in f26 and. |
+| `st02 0x80105DF8` | `Stg_anim_update` | func | proposed; m7-solsw88 r1: Counts displayed ticks, advances an expired animation command and releases. |
+| `st02 0x80105E60` | `Stg_anim_palette_step` | func | proposed; m7-solsw88 r1: Updates the script-selected palette in D_800AD168: interpolates RGB channels. |
 | `st02 0x801051EC` | `Stg_fx_expand_pair_update` | func | proposed; m7-solsw88 r1: For a kind-6 source, advances initial state and spawns an expanding pair;. |
 | `st02 0x80105298` | `Stg_fx6_dispatch` | func | proposed; m7-solsw88 r1: Releases kind-6 records in state 2; otherwise dispatches D_80107B04 by. |
 | `st02 0x801052F4` | `Stg_fx6_spawn` | func | proposed; m7-solsw88 r1: Allocates a kind-6 source with parent address, local offset and subtype;. |

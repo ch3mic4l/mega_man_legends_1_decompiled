@@ -1077,22 +1077,22 @@ void Stg_fx_follow_parent(StgFx *fx) {
     fx->f20 = ((s32)parent->f24 >> 16) + fx->f34;
 }
 
-/* One spark of the burst table at D_80107B14 (4 entries of 12 bytes, PS1-layout), as func_8010592C takes it: the shape byte, then the offset and the size. */
+/* One spark of the burst table at D_80107B14 (4 entries of 12 bytes, PS1-layout), as Stg_burst_draw takes it: the shape byte, then the offset and the size. */
 typedef struct {
     u8 tag;
     u8 pad1[3];
     u16 x;
     u16 y;
-    u16 w;
-    u16 h;
+    u16 height; /* Stg_burst_draw uses this for the vertical extent. */
+    u16 width;  /* Stg_burst_draw uses this for the horizontal extent. */
 } StgBurst;
 PS1_LAYOUT(StgBurst, 0xC);
 
-void func_8010592C(StgBurst *);
+void Stg_burst_draw(StgBurst *);
 extern StgBurst D_80107B14[4];
 
 /* Kind-7 subtype 3 from D_80107B44: decrements y and releases the record at zero;
- * otherwise draws four translated entries from D_80107B14 through func_8010592C. */
+ * otherwise draws four translated entries from D_80107B14 through Stg_burst_draw. */
 void Stg_burst_step(StgFx *fx) {
     StgBurst burst;
     StgBurst *entry;
@@ -1109,9 +1109,9 @@ void Stg_burst_step(StgFx *fx) {
         burst.tag = entry->tag;
         burst.x = fx->f1C + entry->x;
         burst.y = fx->f1E + entry->y;
-        burst.w = entry->w;
-        burst.h = entry->h;
-        func_8010592C(&burst);
+        burst.height = entry->height;
+        burst.width = entry->width;
+        Stg_burst_draw(&burst);
         entry++;
         i++;
     } while (i < 4);
@@ -1126,48 +1126,48 @@ void func_801056E8(ObjHdr *h) {
     PS1_FN(StgFxFn, D_80107B44[fx->f3])(fx);
 }
 
-/* Spawns a kind-7 effect of sub-kind arg4 at (arg1, arg2, arg3): relative to the parent at arg0 (a StgMove address), with a random spread of 0..127 on x and z and
- * rotated about its heading, or at the absolute position when there is no parent. Returns the effect or NULL when the pool is full. */
-StgFx *func_80105724(u32 arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4) {
-    s32 mtx[8]; /* the MATRIX, built by word stores: matching (see func_80104FF8) */
-    SVECTOR in;
-    SVECTOR out;
+/* Allocates a kind-7 effect by subtype: a parent gives yaw-rotated random x/z spread,
+ * otherwise the coordinates are absolute. Returns NULL when full; proposed name: Stg_fx7_spawn (callers outside pool). */
+StgFx *func_80105724(u32 parent_address, s32 offset_x, s32 offset_y, s32 offset_z, u8 subtype) {
+    s32 yaw_matrix[8]; /* the MATRIX, built by word stores: matching (see func_80104FF8) */
+    SVECTOR local_offset;
+    SVECTOR world_offset;
     StgMove *parent;
     StgFx *fx;
-    s32 rot;
+    s32 yaw;
     /* matching form: the original's x, y, z parameters are halfwords (each one is copied into a second register at entry, as cc1 2.7.2 does for an s16
-     * parameter), but the overlay declares them s32: these narrow copies, declared in this order, make the same registers; the plain form (the parameters
-     * stored directly) puts the copies in v1/a0 and changes 22 lines */
-    s16 x = arg1; /* narrow: an s32 copy changes 20 lines and shrinks the function from 352 to 340 bytes */
-    s16 z = arg3; /* narrow: an s32 copy changes 21 lines and shrinks the function from 352 to 340 bytes */
-    s16 y = arg2; /* narrow: an s32 copy swaps the s5/s6 registers of y and z (9 lines) */
+     * parameter), but the overlay declares them s32: these narrow copies, declared local_offset this order, make the same registers; the plain form (the parameters
+     * stored directly) puts the copies local_offset v1/a0 and changes 22 lines */
+    s16 x = offset_x; /* narrow: an s32 copy changes 20 lines and shrinks the function from 352 to 340 bytes */
+    s16 z = offset_z; /* narrow: an s32 copy changes 21 lines and shrinks the function from 352 to 340 bytes */
+    s16 y = offset_y; /* narrow: an s32 copy swaps the s5/s6 registers of y and z (9 lines) */
 
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 7;
-        fx->f3 = arg4;
+        fx->f3 = subtype;
         fx->f0C = 7;
         fx->f0D = 0;
-        if (arg0 != 0) {
-            parent = PS1_P(StgMove, arg0);
-            in.vx = arg1 + (rand() & 0x7F);
-            in.vy = arg2;
-            in.vz = arg3 + (rand() & 0x7F);
-            mtx[1] = 0;
-            mtx[2] = 0x1000;
-            mtx[3] = 0;
-            mtx[4] = 0x1000;
-            mtx[5] = 0;
-            mtx[6] = 0;
-            mtx[7] = 0;
-            rot = parent->rot.y; /* read into a local before the last matrix store: keeps the original order of the load and the store */
-            mtx[0] = 0x1000;
-            RotMatrixY(rot, (MATRIX *)mtx);
-            ApplyMatrixSV((MATRIX *)mtx, &in, &out);
-            fx->f1C = out.vx + (parent->fix.x >> 16);
-            fx->f1E = out.vy + (parent->fix.y >> 16);
-            fx->f20 = out.vz + (parent->fix.z >> 16);
+        if (parent_address != 0) {
+            parent = PS1_P(StgMove, parent_address);
+            local_offset.vx = offset_x + (rand() & 0x7F);
+            local_offset.vy = offset_y;
+            local_offset.vz = offset_z + (rand() & 0x7F);
+            yaw_matrix[1] = 0;
+            yaw_matrix[2] = 0x1000;
+            yaw_matrix[3] = 0;
+            yaw_matrix[4] = 0x1000;
+            yaw_matrix[5] = 0;
+            yaw_matrix[6] = 0;
+            yaw_matrix[7] = 0;
+            yaw = parent->rot.y; /* read into a local before the last matrix store: keeps the original order of the load and the store */
+            yaw_matrix[0] = 0x1000;
+            RotMatrixY(yaw, (MATRIX *)yaw_matrix);
+            ApplyMatrixSV((MATRIX *)yaw_matrix, &local_offset, &world_offset);
+            fx->f1C = world_offset.vx + (parent->fix.x >> 16);
+            fx->f1E = world_offset.vy + (parent->fix.y >> 16);
+            fx->f20 = world_offset.vz + (parent->fix.z >> 16);
         } else {
             fx->f1C = x;
             fx->f1E = y;
@@ -1178,9 +1178,9 @@ StgFx *func_80105724(u32 arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4) {
     return NULL;
 }
 
-/* Takes a record from func_80031618; when there is one: kind = 1, f2 = 7, f3 = 2, f06 |= 0x20, f0C = 7, f28 = arg0, f2C = arg1, f30 = arg2,
- * f34 = arg3. Returns the record (NULL when none was free). */
-StgFx *func_80105884(s32 arg0, s16 arg1, s16 arg2, s16 arg3) {
+/* Allocates a kind-7 subtype-2 parent-following sprite, stores its offset and sets
+ * mask 0x20. Returns NULL when full; proposed name: Stg_fx_follow_spawn (callers outside pool). */
+StgFx *func_80105884(s32 parent_address, s16 offset_x, s16 offset_y, s16 offset_z) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -1190,23 +1190,22 @@ StgFx *func_80105884(s32 arg0, s16 arg1, s16 arg2, s16 arg3) {
         fx->f3 = 2;
         fx->f06 |= 0x20;
         fx->f0C = 7;
-        fx->f28 = arg0;
-        fx->f2C = arg1;
-        fx->f30 = arg2;
-        fx->f34 = arg3;
+        fx->f28 = parent_address;
+        fx->f2C = offset_x;
+        fx->f30 = offset_y;
+        fx->f34 = offset_z;
     }
     return fx;
 }
 PS1_LAYOUT(StgBurstDB, 0x7C);
 
-/* Draws one textured sprite quad (POLY_FT4, code 0x2E, grey 0x20, clut 0x3C48) from the scratchpad primitive pointer at SCRATCHPAD(0x70).
- * It is centred on the record's x/y, h wide and w high, with u taken from tag << 5, and is linked into the ordering table of
- * D_80098934[0]. */
-void func_8010592C(StgBurst *burst) {
+/* Draws a StgBurst textured quad centred at x/y with its width and height, using tag
+ * for the texture column. Allocates at SCRATCHPAD(0x70) and links the display-buffer ordering table. */
+void Stg_burst_draw(StgBurst *burst) {
     u32 *prim_cursor = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     POLY_FT4 *prim = PS1_P(POLY_FT4, *prim_cursor);
-    s32 x;
-    s32 y;
+    s32 left;
+    s32 top;
     s32 u_base;
     u32 *ot;
     *prim_cursor = PS1_A(prim + 1);
@@ -1214,13 +1213,13 @@ void func_8010592C(StgBurst *burst) {
     prim->code = 0x2E;
     /* The paired corners are chained stores (one computed value, no reload of burst between the two stores). */
     prim->r0 = prim->g0 = prim->b0 = 0x20;
-    x = burst->x - ((s16)burst->h >> 1);
-    prim->x0 = prim->x2 = x;
-    prim->x1 = prim->x3 = burst->h + x;
-    /* Caching burst->w in a local of its own type (s16) changes 61 lines and 284 -> 276 B; the field is read twice as the asm does. */
-    y = burst->y - ((s16)burst->w >> 1);
-    prim->y0 = prim->y1 = y;
-    prim->y2 = prim->y3 = burst->w + y;
+    left = burst->x - ((s16)burst->width >> 1);
+    prim->x0 = prim->x2 = left;
+    prim->x1 = prim->x3 = burst->width + left;
+    /* Caching burst->height in a local of its own type (s16) changes 61 lines and 284 -> 276 B; the field is read twice as the asm does. */
+    top = burst->y - ((s16)burst->height >> 1);
+    prim->y0 = prim->y1 = top;
+    prim->y2 = prim->y3 = burst->height + top;
     u_base = (u32)burst->tag << 5;
     prim->u0 = prim->u2 = u_base + 0x20;
     prim->u1 = prim->u3 = u_base + 0x3F;
@@ -1234,8 +1233,9 @@ void func_8010592C(StgBurst *burst) {
 
 u8 *func_80031618(void);
 
-/* Takes a record from func_80031618; when there is one: kind = 1, f2 = 7, f3 = 3, f0C = 7, f1C = x, f1E = y, f26 = f26v. */
-void func_80105A48(s16 x, s16 y, s16 f26v) {
+/* Allocates a kind-7 subtype-3 burst at x/y, stores aux_value in f26 and returns
+ * without a result when the pool is full. Its subtype is stepped by Stg_burst_step. */
+void Stg_burst_spawn(s16 x, s16 y, s16 aux_value) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -1246,7 +1246,7 @@ void func_80105A48(s16 x, s16 y, s16 f26v) {
         fx->f0C = 7;
         fx->f1C = x;
         fx->f1E = y;
-        fx->f26 = f26v;
+        fx->f26 = aux_value;
     }
 }
 
@@ -1307,32 +1307,32 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80105AB8);
 
 u8 *func_80031734(void);
 
-/* Takes a record from func_80031734; when there is one: kind = 1, f2 = 0xD. The offset (arg1, arg2, arg3) is rotated about Y by the angle f56 of
- * arg0 (RotMatrixY, ApplyMatrixSV) into the record's vector at f38, to which the high halves of arg0's fixed-point position are added; f40 = 0x808080. */
-void func_80105C28(StgRec *rec, s32 arg1, s32 arg2, s32 arg3) {
+/* Allocates a kind-0x0D record, rotates its local offset by the parent yaw and adds
+ * the parent fixed-point position. Sets grey 0x808080; the rendered object identity is unknown. */
+void func_80105C28(StgRec *rec, s32 offset_x, s32 offset_y, s32 offset_z) {
     StgFx *fx;
-    s32 mtx[8]; /* declared before in: the matrix sits below the vector in the frame */
-    StgPos in;
-    s32 ang;
+    s32 yaw_matrix[8]; /* declared before local_offset: the matrix sits below the vector local_offset the frame */
+    StgPos local_offset;
+    s32 yaw;
 
     fx = (StgFx *)func_80031734();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 0xD;
-        in.x = arg1;
-        in.y = arg2;
-        in.z = arg3;
-        mtx[1] = 0; /* mtx[0] is stored last, as in the original */
-        mtx[2] = 0x1000;
-        mtx[3] = 0;
-        mtx[4] = 0x1000;
-        mtx[5] = 0;
-        mtx[6] = 0;
-        mtx[7] = 0;
-        ang = rec->f56; /* read into a local before the last matrix store: keeps the original order of the load and the store */
-        mtx[0] = 0x1000;
-        RotMatrixY(ang, (MATRIX *)mtx);
-        ApplyMatrixSV((MATRIX *)mtx, (SVECTOR *)&in, (SVECTOR *)&fx->f38);
+        local_offset.x = offset_x;
+        local_offset.y = offset_y;
+        local_offset.z = offset_z;
+        yaw_matrix[1] = 0; /* yaw_matrix[0] is stored last, as local_offset the original */
+        yaw_matrix[2] = 0x1000;
+        yaw_matrix[3] = 0;
+        yaw_matrix[4] = 0x1000;
+        yaw_matrix[5] = 0;
+        yaw_matrix[6] = 0;
+        yaw_matrix[7] = 0;
+        yaw = rec->f56; /* read into a local before the last matrix store: keeps the original order of the load and the store */
+        yaw_matrix[0] = 0x1000;
+        RotMatrixY(yaw, (MATRIX *)yaw_matrix);
+        ApplyMatrixSV((MATRIX *)yaw_matrix, (SVECTOR *)&local_offset, (SVECTOR *)&fx->f38);
         fx->f38.x += ((StgMove *)rec)->fix.x >> 16;
         fx->f38.y += ((StgMove *)rec)->fix.y >> 16;
         fx->f38.z += ((StgMove *)rec)->fix.z >> 16;
@@ -1342,7 +1342,8 @@ void func_80105C28(StgRec *rec, s32 arg1, s32 arg2, s32 arg3) {
 
 extern u32 D_80107E1C[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80107E1C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Dispatches a palette-animation record through D_80107E1C by state f08.
+ * The identical generic dispatcher family covers unrelated table owners; the address name is retained. */
 void func_80105D20(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80107E1C[obj->f08])(obj);
@@ -1353,27 +1354,26 @@ extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_80106054(StgAnim *a);
 void func_800319F4(u8 *);
 
-/* entry = D_80107D0C[script_id]; script = entry; entry_ticks = the dur of the command at entry;
- * ticks_shown = 0; cur_image = D_800AD168 + (lo + (hi << 8)) * 2 for the command at script. When
- * func_80106054(h) is nonzero calls func_800319F4(h). Then always f08 = 1. */
-void Stg_anim_start(StgRec *h) {
-    StgAnimCmd *c;
+/* Starts the script selected by script_id from D_80107D0C, selects its image words
+ * in D_800AD168 and advances the first command. Releases an ended animation and sets state 1. */
+void Stg_anim_start(StgRec *rec) {
+    StgAnimCmd *command;
 
-    ((StgAnim *)h)->entry = D_80107D0C[((StgAnim *)h)->script_id];
-    ((StgAnim *)h)->script = ((StgAnim *)h)->entry;
-    ((StgAnim *)h)->entry_ticks = PS1_P(StgAnimCmd, ((StgAnim *)h)->entry)->dur;
-    ((StgAnim *)h)->ticks_shown = 0;
-    c = PS1_P(StgAnimCmd, ((StgAnim *)h)->script);
-    ((StgAnim *)h)->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
-    if (func_80106054((StgAnim *)h) != 0) {
-        func_800319F4((u8 *)h);
+    ((StgAnim *)rec)->entry = D_80107D0C[((StgAnim *)rec)->script_id];
+    ((StgAnim *)rec)->script = ((StgAnim *)rec)->entry;
+    ((StgAnim *)rec)->entry_ticks = PS1_P(StgAnimCmd, ((StgAnim *)rec)->entry)->dur;
+    ((StgAnim *)rec)->ticks_shown = 0;
+    command = PS1_P(StgAnimCmd, ((StgAnim *)rec)->script);
+    ((StgAnim *)rec)->cur_image = PS1_A(D_800AD168) + (command->lo + ((u32)command->hi << 8)) * 2;
+    if (func_80106054((StgAnim *)rec) != 0) {
+        func_800319F4((u8 *)rec);
     }
-    ((StgAnim *)h)->f08 = 1;
+    ((StgAnim *)rec)->f08 = 1;
 }
 
 void func_80105E60(StgRec *);
-/* f0D += 1; when f0C < (s8)f0D, calls func_800319F4(arg0) if func_80106054(arg0) is nonzero. Then
- * always calls func_80105E60(arg0). */
+/* Counts displayed ticks, advances an expired animation command and releases an ended
+ * record, then steps its palette. Proposed name: Stg_anim_update (copies outside pool). */
 void func_80105DF8(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < (s8)rec->f0D) {
@@ -1386,38 +1386,40 @@ void func_80105DF8(StgRec *rec) {
 
 extern u16 D_80107D78[], D_80107D7A[], D_80107D7C[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
 
-/* The same palette step as the other overlays' Stg_anim_palette_step, on this overlay's table. */
-/* The record is viewed through arg0 at each use: a StgAnim *a local copy compiles the argument register differently (12 differing lines). */
-void func_80105E60(StgRec *arg0) {
+/* Updates the script-selected palette in D_800AD168: interpolates RGB channels for a
+ * fade, otherwise copies the previous image on tick zero. Called after animation stepping.
+ * Proposed name: Stg_anim_palette_step (established family name; copies outside pool). */
+/* The record is viewed through rec at each use: a StgAnim *a local copy compiles the argument register differently (12 differing lines). */
+void func_80105E60(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st03:Stg_anim_palette_step, st05:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 pad[4]; /* unused locals: the original frame is larger */
-    s32 base = D_80107D78[((StgAnim *)arg0)->script_id * 3];
-    s32 fade = D_80107D7C[((StgAnim *)arg0)->script_id * 3];
-    s32 n = D_80107D7A[((StgAnim *)arg0)->script_id * 3];
-    if (fade != 0) {
+    s32 palette_base = D_80107D78[((StgAnim *)rec)->script_id * 3];
+    s32 fade_enabled = D_80107D7C[((StgAnim *)rec)->script_id * 3];
+    s32 colour_count = D_80107D7A[((StgAnim *)rec)->script_id * 3];
+    if (fade_enabled != 0) {
         s32 i;
-        for (i = 0; i < n; i++) {
-            s32 t = ((StgAnim *)arg0)->ticks_shown;
-            s32 p = PS1_P(u16, ((StgAnim *)arg0)->prev_image)[i];
-            s32 q = PS1_P(u16, ((StgAnim *)arg0)->cur_image)[i];
-            s32 r = p & 0x1F;
-            s32 g = (p & 0x3E0) >> 5;
-            s32 bl = (p & 0x7C00) >> 10;
-            s32 d = ((StgAnim *)arg0)->entry_ticks;
-            s32 gs;
-            s32 bs;
-            r += (((q & 0x1F) - r) * t) / d;
-            g += (((((q & 0x3E0) >> 5)) - g) * t) / d;
-            bl += (((((q & 0x7C00) >> 10)) - bl) * t) / d;
+        for (i = 0; i < colour_count; i++) {
+            s32 ticks = ((StgAnim *)rec)->ticks_shown;
+            s32 previous = PS1_P(u16, ((StgAnim *)rec)->prev_image)[i];
+            s32 current = PS1_P(u16, ((StgAnim *)rec)->cur_image)[i];
+            s32 red = previous & 0x1F;
+            s32 green = (previous & 0x3E0) >> 5;
+            s32 blue = (previous & 0x7C00) >> 10;
+            s32 duration = ((StgAnim *)rec)->entry_ticks;
+            s32 green_bits;
+            s32 blue_bits;
+            red += (((current & 0x1F) - red) * ticks) / duration;
+            green += (((((current & 0x3E0) >> 5)) - green) * ticks) / duration;
+            blue += (((((current & 0x7C00) >> 10)) - blue) * ticks) / duration;
             /* the shifts go through s32 locals: a cast in the expression folds ~0x7FFF into an ori (7 differing lines), the plain signed shift is UB on the 64-bit build */
-            gs = (u32)g << 5;
-            bs = (u32)bl << 10;
-            *(u16 *)(D_800AD168 + (base + i) * 2) = r | (gs | ~0x7FFF) | bs;
+            green_bits = (u32)green << 5;
+            blue_bits = (u32)blue << 10;
+            *(u16 *)(D_800AD168 + (palette_base + i) * 2) = red | (green_bits | ~0x7FFF) | blue_bits;
         }
         return;
     }
-    if (((StgAnim *)arg0)->ticks_shown == 0) {
-        func_800176DC(PS1_P(u8, ((StgAnim *)arg0)->prev_image), D_800AD168 + base * 2, n / 16);
+    if (((StgAnim *)rec)->ticks_shown == 0) {
+        func_800176DC(PS1_P(u8, ((StgAnim *)rec)->prev_image), D_800AD168 + palette_base * 2, colour_count / 16);
     }
 }
 
