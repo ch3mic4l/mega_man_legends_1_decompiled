@@ -2,7 +2,8 @@
  * func_80118DC0.s retains its selected state path across calls, reloads
  * position after allocation and kind after release, and reads the flag
  * argument/mode at their separate call sites. Signed byte scaling wraps
- * at 32 bits. Compare every call image and complete final object images. */
+ * at 32 bits. Compare every call image and complete final object images.
+ * Four focused other-kind cases keep nibble bits 2/3 from aliasing 1/2. */
 #include "functest.h"
 #include "wraps.h"
 #include "common.h"
@@ -53,14 +54,15 @@ static void expect(int kind,StgRec *r,StgFx *e,VECTOR *v){
     kinds[needed]=kind;memcpy(actors[needed],r,sizeof(*r));memcpy(children[needed],e,sizeof(*e));memcpy(vectors[needed++],v,sizeof(*v));call_effects(kind,r,e,v);
 }
 void functest_st09_func_80118DC0(void){
-    static const u8 states[]={0,1,2,3,255},counts[]={0,1,2,3,4,5,127,128,254,255},types[]={0,1,2,3,0x11,0x12,0xff};
+    static const u8 states[]={0,1,2,3,255},counts[]={0,1,2,3,4,5,127,128,254,255},types[]={0,1,2,3,0x11,0x12,0xff,5,6,9,10};
     static const u16 flags[]={0,1,0xffff};static const u32 scales[]={0,0x7fffffff,(1u<<31),0xffffffff};static const s16 halves[]={-32768,-1,0,32767};
     u8 saved[sizeof(StgRec)],cs[sizeof(StgFx)],vs[sizeof(VECTOR)],initial[sizeof(StgRec)],ci[sizeof(StgFx)],vi[sizeof(VECTOR)];
     StgRec expected;StgFx ce;VECTOR ve;u8 *r=(u8 *)&expected,*child=(u8 *)&ce;unsigned s,c,a,t,f,v,h,i,e;
     memcpy(saved,ps1ram+REC,sizeof(saved));memcpy(cs,ps1ram+CHILD,sizeof(cs));memcpy(vs,D_8011E4FC,sizeof(vs));
     ft_hook_pool=pool;ft_hook_debris=alloc_hook;ft_hook_func_80047228=effect;ft_hook_ScaleMatrix=scale;ft_gen_hook=flag;
-    for(e=0;e<5;e++)for(s=0;s<5;s++)for(c=0;c<10;c++)for(a=0;a<2;a++)for(t=0;t<7;t++)for(f=0;f<3;f++)for(v=0;v<4;v++)for(h=0;h<4;h++){
+    for(e=0;e<5;e++)for(s=0;s<5;s++)for(c=0;c<10;c++)for(a=0;a<2;a++)for(t=0;t<11;t++)for(f=0;f<3;f++)for(v=0;v<4;v++)for(h=0;h<4;h++){
         unsigned state=states[s],count,subtype;
+        if(t>=7 && (e || s!=2 || c!=4 || a || f || v || h))continue;
         if(e && state!=0 && state!=2)continue;
         for(i=0;i<sizeof(initial);i++)initial[i]=(u8)(i*37+s+c+a+t+f+v+h+e);
         for(i=0;i<sizeof(ci);i++)ci[i]=(u8)(i*53+s+c+a+t+f+v+h+e);
