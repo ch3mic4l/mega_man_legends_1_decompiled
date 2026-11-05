@@ -402,7 +402,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C"]), ("st02", ["func_801002C8", 
                         ("shl_06", ["func_800D8C2C", "func_800D8D28", "func_800D8DD8", "func_800D8E44"]),
                         ("shl_04", ["func_800D8ADC", "func_800D8AE4", "func_800D89F8"]),
                         ("shl_0b", ["Shl_update_effect_contact", "Shl_spawn_ending_effect"]),
-                        ("shl_0d", ["func_800D8A6C", "func_800D9010", "func_800D91FC", "func_800D8AB8", "func_800D8D08"]),
+                        ("shl_0d", ["func_800D8A6C", "Shl_probe_beam_path", "Shl_test_beam_contact", "Shl_update_beam_transform", "func_800D8D08"]),
                         ("st12", ["func_801070D0", "func_801075FC"]),
                         ("st1b", ["func_8010A528", "func_8010AA54"]),
                         # st19 func_80114E60 and func_80111458 (src/pc/functest/st19_func_80114E60.c, st19_func_80111458.c): the spawn routine and the sound-slot setter, C in their own translation unit

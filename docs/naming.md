@@ -2852,3 +2852,14 @@ The pass keeps function, global and field symbols unchanged. Names below follow 
 | `shl_0c func_800D8D74` | `Shl_update_player_effect_contact` | func | proposed; behaviour: two func_800341BC areas ahead of fixed position use D_800D90AC[f0F], then clear results. Existing removable s16 casts and the update caller findings require a separate body-change task. |
 | `shl_0c func_800D8E8C` | `Shl_test_nearby_record_bearing` | func | proposed; behaviour: scans D_8009CF88 live records with squared distance <=999999 and open bearing interval around player yaw, half-angle from the variant table. Unique body; rename would modify the update caller with existing plain-form findings. |
 | `shl_0c D_800D90CC` | `Shl_record_bearing_half_angles` | data | behaviour: nearby-record query selects the open bearing-window half-angle by f0F. All users are in this file; same-address symbols in shl_06/08 belong to separate overlays. |
+
+| Address / unit | Name | Kind | Source |
+|---|---|---|---|
+| `shl_0d 0x800D8840` | `Shl_initialize_segmented_beam` | func | behaviour: state 0 seeds player-slot 0xD beam, contacts and sound 0x136. |
+| `shl_0d 0x800D8988` | `Shl_update_segmented_beam` | func | proposed; FUNCTIONAL: grow level, probe path, expire on player gate/timer. |
+| `shl_0d 0x800D8A6C` | `Shl_test_player_effect_end` | func | proposed; same gate as shl_0c:func_800D8D28; its caller blocks the family. |
+| `shl_0d 0x800D8AB8` | `Shl_update_beam_transform` | func | behaviour: aim/origin matrix, path step, width and level-dependent length. |
+| `shl_0d 0x800D8D08` | `Shl_update_beam_contact` | func | proposed; FUNCTIONAL: register full/short beam segments, clear contacts. |
+| `shl_0d 0x800D9010` | `Shl_probe_beam_path` | func | behaviour: first path hit index plus one; optional effect 0x8A at start. |
+| `shl_0d 0x800D91FC` | `Shl_test_beam_contact` | func | behaviour: any full-segment contact word has flags outside address mask. |
+| `shl_0d D_800D9268` | `Shl_beam_widths` | data | behaviour: variant width at +0xC0 feeds both contact endpoint widths. |

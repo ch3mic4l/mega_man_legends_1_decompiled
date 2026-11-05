@@ -1055,6 +1055,7 @@ Left out on purpose: 6 copies that `lane4` or `sw29int` change in the same hunk 
 Naming-only audit of all 26 finished functions in shl_0a through shl_0d.
 Types, expressions, statement order and tiers are preserved. No shared header edits.
 
-- `shl_0a`: 5 functions audited; 1 function names and `Shl_shell_widths` named. 3 proposed function names; dispatcher family kept unnamed. D12 in the untouched flight body defers it and renames of its callees.
+- `shl_0a`: 5 functions audited; 1 function name and `Shl_shell_widths` named. 3 proposed function names; dispatcher family kept unnamed. D12 in the untouched flight body defers it and renames of its callees.
 - `shl_0b`: 7 functions audited; 5 function names and `Shl_ending_effect_variants` named. 0 proposed function names; dispatcher family kept unnamed. Existing `Shl_update_timed_effect` comment/locals retained; corrected grounded-state timer description.
-- `shl_0c`: 6 functions audited; 1 function names and `Shl_record_bearing_half_angles` named. 4 proposed function names; dispatcher family kept unnamed. Existing update/contact plain-form findings defer their names and affected callee/family names.
+- `shl_0c`: 6 functions audited; 1 function name and `Shl_record_bearing_half_angles` named. 4 proposed function names; dispatcher family kept unnamed. Existing update/contact plain-form findings defer their names and affected callee/family names.
+- `shl_0d`: 8 functions audited; 4 function names and `Shl_beam_widths` named. 3 proposed function names; dispatcher family kept unnamed. Both tested FUNCTIONAL functions retain their symbols and receive proposals/readable locals; shared gate proposal agrees with shl_0c.
