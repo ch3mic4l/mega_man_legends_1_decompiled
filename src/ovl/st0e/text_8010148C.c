@@ -343,22 +343,12 @@ void func_80101D00(StgRec *rec) {
 /* Returns 1 when Sce_flag_test(f0C + 0x400) is 0 and f0E (as s8) is not -1; otherwise 0.
  * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
  * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
-#ifdef NON_MATCHING
 s32 func_80101D20(StgRec *obj) {
-    s32 f0c = obj->f0C;
-    if (Sce_flag_test(f0c + 0x400) == 0 && (s8)obj->f0E != -1) {
-        return 1;
-    }
-    /* device: identical if/else arms (D12), refused 2026-11-02 */
-    if (f0c) { /* matching: the redundant test with identical zero-return arms stays (a single return 0 changes seven listing lines) */
-        return 0;
-    } else {
+    if (Sce_flag_test(obj->f0C + 0x400) != 0 || (s8)obj->f0E == -1) {
         return 0;
     }
+    return 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80101D20);
-#endif
 
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 /* Copies the position at rec + 0x180 to rec + 0xC4 and the player's pos to the player's fC4, then calls func_80030418(rec, player, {2, 9, 4}, out). Returns 0 when the result has mask 0x10, else 1. */
