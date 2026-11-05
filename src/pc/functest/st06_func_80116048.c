@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic bytes. Assembly-derived state-zero initialization and
- * signed scene-word dispatch; full record/global snapshots at every call and
+ * preservation of the scene word; full record/global snapshots at every call and
  * return. Callee writes exercise state reloads, byte wrap and scene rereads. */
 #include "functest.h"
 #include "wraps.h"
@@ -45,14 +45,14 @@ static long long call(int kind, long long a, long long b, long long c) {
 }
 static void model(void) {
     if (expected[0xA] == 0) {
-        
+
         plan(FTG_22A8, 1, 0);
-        
+
         plan(FTG_ST06_6A8C, 0, 0);
         expected[0x10C] = 0x14;
         expected[0xA]++;
     }
-    
+
 }
 void functest_st06_func_80116048(void) {
     static const s32 ticks[] = {-1, 0, 1};
