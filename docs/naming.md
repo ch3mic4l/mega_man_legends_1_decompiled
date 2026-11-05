@@ -2834,3 +2834,7 @@ The m7-names13 r1 file census is in [naming-log.md](naming-log.md#m7-names13-r1-
 | st18 `D_801078CC / D_801078D4` | `Stg_vertex6_script_10 / Stg_vertex6_script_12` | data | behaviour: slot 6 vertex-pair 0x110010/0x130012 script cursors; m7-solsw90 r1. |
 | st18 `D_801078D0 / D_801078D8` | `Stg_vertex6_ticks_10 / Stg_vertex6_ticks_12` | data | behaviour: slot 6 elapsed script ticks; m7-solsw90 r1. |
 | st18 `D_801078DC / D_801078E0` | `Stg_vertex6_schedule_10 / Stg_vertex6_schedule_12` | data | behaviour: slot 6 six-byte scene trigger cursors; m7-solsw90 r1. |
+| `st16 80101210` | `Stg_step_animation_1` | func | proposed; starts animation 1, ticks each frame . |
+| `st16 80101264,80101CE8` | `Stg_dispatch_phase` | func | proposed; f09-indexed phase table . |
+| `st16 801014A4,80101F34,80101F84` | `Stg_select_vertex_script_10` | func | proposed; first byte-script reset/select . |
+| `st16 801014CC,80101F5C,80101FAC` | `Stg_select_vertex_script_12` | func | proposed; second byte-script reset/select . |

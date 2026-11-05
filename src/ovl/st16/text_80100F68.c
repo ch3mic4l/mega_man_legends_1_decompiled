@@ -149,7 +149,9 @@ void func_801011B4(StgRec *r) {
     func_8003346C((u8 *)r);
 }
 
-/* When state is 0: func_800322A8(rec, 1, 0) and state += 1. Then always func_80032488(rec). */
+/* Proposed Stg_step_animation_1: selects animation 1 on state entry and ticks it through func_80032488
+ * each frame. Other overlay copies defer the family rename.
+ */
 void func_80101210(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
@@ -160,7 +162,9 @@ void func_80101210(StgRec *r) {
 
 extern u32 D_80103BAC[];
 
-/* Calls the function at D_80103BAC[f09] with rec. */
+/* Proposed Stg_dispatch_phase: calls the handler at the record f09 index of the local phase table.
+ * Other overlay copies defer the family rename.
+ */
 void func_80101264(StgRec *r) {
     PS1_FN(StgFn, D_80103BAC[r->f09])(r);
 }
@@ -238,7 +242,9 @@ INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_801012A0);
 #endif
 
 extern u32 D_80103B8C[];
-/* Sets the bytes fE and fC to 0, fD to -1 and the word f04 to D_80103B8C[idx]. */
+/* Proposed Stg_select_vertex_script_10: selects the first vertex script, resets its byte index/current
+ * value and sets the previous value to -1. Other overlay copies defer the family rename.
+ */
 void func_801014A4(void *unused, StgInitA *init, s32 idx) {
     init->fE = 0;
     init->fC = 0;
@@ -247,7 +253,9 @@ void func_801014A4(void *unused, StgInitA *init, s32 idx) {
 }
 
 extern u32 D_80103B9C[];
-/* Sets the bytes f11 and fF to 0, f10 to -1 and the word f08 to D_80103B9C[idx]. */
+/* Proposed Stg_select_vertex_script_12: selects the second vertex script, resets its byte
+ * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
+ */
 void func_801014CC(void *unused, StgInitB *init, s32 idx) {
     init->f11 = 0;
     init->fF = 0;
@@ -535,7 +543,9 @@ void func_80101CE0(void) {}
 
 extern u32 D_80103C5C[];
 
-/* Calls the function at D_80103C5C[f09] with rec. */
+/* Proposed Stg_dispatch_phase: calls the handler at the record f09 index of the local phase table.
+ * Other overlay copies defer the family rename.
+ */
 void func_80101CE8(StgRec *r) {
     PS1_FN(StgFn, D_80103C5C[r->f09])(r);
 }
@@ -614,7 +624,9 @@ INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80101D24);
 #endif
 
 extern u32 D_80103C3C[];
-/* Sets the bytes fE and fC to 0, fD to -1 and the word f04 to D_80103C3C[idx]. */
+/* Proposed Stg_select_vertex_script_10: selects the first vertex script, resets its byte index/current
+ * value and sets the previous value to -1. Other overlay copies defer the family rename.
+ */
 void func_80101F34(void *unused, StgInitA *init, s32 idx) {
     init->fE = 0;
     init->fC = 0;
@@ -623,7 +635,9 @@ void func_80101F34(void *unused, StgInitA *init, s32 idx) {
 }
 
 extern u32 D_80103C4C[];
-/* Sets the bytes f11 and fF to 0, f10 to -1 and the word f08 to D_80103C4C[idx]. */
+/* Proposed Stg_select_vertex_script_12: selects the second vertex script, resets its byte
+ * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
+ */
 void func_80101F5C(void *unused, StgInitB *init, s32 idx) {
     init->f11 = 0;
     init->fF = 0;
@@ -632,7 +646,9 @@ void func_80101F5C(void *unused, StgInitB *init, s32 idx) {
 }
 
 extern u32 D_80103C44[];
-/* Sets the bytes fE and fC to 0, fD to -1 and the word f04 to D_80103C44[idx]. */
+/* Proposed Stg_select_vertex_script_10: selects the first vertex script, resets its byte index/current
+ * value and sets the previous value to -1. Other overlay copies defer the family rename.
+ */
 void func_80101F84(void *unused, StgInitA *init, s32 idx) {
     init->fE = 0;
     init->fC = 0;
@@ -641,7 +657,9 @@ void func_80101F84(void *unused, StgInitA *init, s32 idx) {
 }
 
 extern u32 D_80103C54[];
-/* Sets the bytes f11 and fF to 0, f10 to -1 and the word f08 to D_80103C54[idx]. */
+/* Proposed Stg_select_vertex_script_12: selects the second vertex script, resets its byte
+ * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
+ */
 void func_80101FAC(void *unused, StgInitB *init, s32 idx) {
     init->f11 = 0;
     init->fF = 0;

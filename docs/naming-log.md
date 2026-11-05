@@ -1076,3 +1076,13 @@ Naming-only pass over st16 text units and st18 text.c from 897f4a11d.
 - st16/text.c locals: linked_bytes/flags28 describe the reused byte view and flags pointer; script_record walks the three 0x14-byte script records; the empty step parameter is unused. func_801003D8 now describes mask 0x02. Frozen func_80100A7C body and both Stg_entry_setup bodies are unchanged.
 - st18 object-table slot 6: named the parallel script, elapsed-tick and scene-trigger cursors. func_801013D4 and func_801014FC supply the cursor/timing evidence; func_80101988 is slot 6. No game users outside text.c and no native-pointer registry entries for these u32/s16 objects.
 - Added PS1-layout tags to the existing byte stores at linked record offsets 0x08/0x09/0x0A in func_801004D0. Extentlint exposed the missing tags after its local name changed; executable tokens are unchanged.
+
+- `st16:func_80101210` -> proposed `Stg_step_animation_1`: selects animation 1 on state entry and ticks it through func_80032488 each frame; deferred for other overlay copies.
+- `st16:func_80101264` -> proposed `Stg_dispatch_phase`: calls the handler at the record f09 index of the local phase table; deferred for other overlay copies.
+- `st16:func_80101CE8` -> proposed `Stg_dispatch_phase`: calls the handler at the record f09 index of the local phase table; deferred for other overlay copies.
+- `st16:func_801014A4` -> proposed `Stg_select_vertex_script_10`: selects the first vertex script, resets its byte index/current value and sets the previous value to -1; deferred for other overlay copies.
+- `st16:func_80101F34` -> proposed `Stg_select_vertex_script_10`: selects the first vertex script, resets its byte index/current value and sets the previous value to -1; deferred for other overlay copies.
+- `st16:func_80101F84` -> proposed `Stg_select_vertex_script_10`: selects the first vertex script, resets its byte index/current value and sets the previous value to -1; deferred for other overlay copies.
+- `st16:func_801014CC` -> proposed `Stg_select_vertex_script_12`: selects the second vertex script, resets its byte index/current value and sets the previous value to -1; deferred for other overlay copies.
+- `st16:func_80101F5C` -> proposed `Stg_select_vertex_script_12`: selects the second vertex script, resets its byte index/current value and sets the previous value to -1; deferred for other overlay copies.
+- `st16:func_80101FAC` -> proposed `Stg_select_vertex_script_12`: selects the second vertex script, resets its byte index/current value and sets the previous value to -1; deferred for other overlay copies.
