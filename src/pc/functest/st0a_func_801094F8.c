@@ -8,8 +8,8 @@
 #include <stdint.h>
 #include <string.h>
 void st0a__func_801094F8(u8 *);
-extern s8 Game_stage[];
-extern u32 D_80098844[];
+extern u8 Game_stage[];
+extern u32 D_80098844; /* stored descriptor-table address word, as in the PC fixtures */
 extern u8 D_80116188[];
 #define REC 0x140000u
 #define SIZE 0x580u
@@ -51,10 +51,10 @@ static long long hook(int kind, long long a, long long b, long long c) {
 }
 void functest_st0a_func_801094F8(void) {
     static const u16 stages[] = {0, 9, 10, 11, 0x10A, 0xFFFF};
-    u8 saved[SIZE], saved_tab[0x3000], table_image[0x3000], saved_stage[2]; u32 saved_root = D_80098844[0];
+    u8 saved[SIZE], saved_tab[0x3000], table_image[0x3000], saved_stage[2]; u32 saved_root = D_80098844;
     unsigned s, k, i;
     memcpy(saved, ps1ram + REC, SIZE); memcpy(saved_tab, ps1ram + TAB, sizeof(saved_tab)); memcpy(saved_stage, Game_stage, 2);
-    D_80098844[0] = PS1_KSEG0_BASE + TAB; memset(ps1ram + TAB, 0xC6, sizeof(saved_tab));
+    D_80098844 = PS1_KSEG0_BASE + TAB; memset(ps1ram + TAB, 0xC6, sizeof(saved_tab));
     for (i = 0; i < 256; i++) {
         u32 address = PS1_KSEG0_BASE + DESC + i * 32;
         memcpy(ps1ram + TAB + i * 4, &address, 4); ps1ram[DESC + i * 32 + 8] = (u8)(i * 71 + 0x80);
@@ -69,9 +69,9 @@ void functest_st0a_func_801094F8(void) {
         bank_kind = stages[s] == 10 ? FTG_SOLSW100_F9EC : FTG_F9C4; calls = 0;
         st0a__func_801094F8(ps1ram + REC);
         FT_CHECK(calls == 4 && memcmp(ps1ram + REC, expected, SIZE) == 0);
-        FT_CHECK(D_80098844[0] == PS1_KSEG0_BASE + TAB && memcmp(Game_stage, &stages[s], 2) == 0);
+        FT_CHECK(D_80098844 == PS1_KSEG0_BASE + TAB && memcmp(Game_stage, &stages[s], 2) == 0);
         FT_CHECK(memcmp(ps1ram + TAB, table_image, sizeof(table_image)) == 0);
     }
-    ft_gen_hook = NULL; ft_solsw100_entry_wrap = 0; D_80098844[0] = saved_root;
+    ft_gen_hook = NULL; ft_solsw100_entry_wrap = 0; D_80098844 = saved_root;
     memcpy(ps1ram + REC, saved, SIZE); memcpy(ps1ram + TAB, saved_tab, sizeof(saved_tab)); memcpy(Game_stage, saved_stage, 2);
 }
