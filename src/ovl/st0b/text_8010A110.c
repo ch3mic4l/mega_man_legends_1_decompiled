@@ -2203,7 +2203,10 @@ void func_8010DA20(StgRec *rec, u8 *arg1) {
 }
 
 /* Returns 1 when f56 is within 0x50 of func_800310CC(rec + 0x1C, player fix) (difference tested
- * in either direction, no wrap), else 0. The call is made again in each arm. */
+ * in either direction, no wrap), else 0. The call is made again in each arm.
+ * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
+#ifdef NON_MATCHING
 s32 func_8010DB7C(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     VECTOR *pos = (VECTOR *)((u8 *)rec + 0x1C); /* PS1-layout */
@@ -2221,6 +2224,7 @@ s32 func_8010DB7C(StgRec *rec) {
     target = (u8 *)&pl->fix;
     if (rec->f56 - func_800310CC(pos, (VECTOR *)target) >= 0x50) {
         /* identical arms kept apart so cc1 leaves the two return 0 tails as the original has them */
+        /* device: identical if/else arms (D12), refused 2026-11-02 */
         if (target) {
             return 0;
         } else {
@@ -2229,6 +2233,9 @@ s32 func_8010DB7C(StgRec *rec) {
     }
     return 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010DB7C);
+#endif
 
 /* When state is 0: the halfword at arg1 +0x18 = (halfword at +0x16) % 40 + 0x5A, state++. Then r
  * = func_8003648C(arg1 + 0x40, arg0), func_8002FEA4(arg0, 0x300, 0, 0), and the halfword at
