@@ -2,7 +2,8 @@
  * func_8010F8E8.s saves the descriptor limit before calls, but reloads
  * counter/health after bearing and the hit word/flags after sound.
  * Five callee-effect modes distinguish those lifetimes. Sound IDs are
- * recorded as full words, matching the callee's s32 parameter. */
+ * recorded as full words, matching the callee's s32 parameter. The root
+ * and every descriptor-table entry are guarded against extra writes. */
 #include "functest.h"
 #include "wraps.h"
 #include "common.h"
@@ -52,12 +53,12 @@ void functest_st09_func_8010F8E8(void){
     static const u16 halves[]={0,1,32767,32768,65535};
     static const u8 limits[]={0,1,255},indices[]={0,255};
     static const s32 bearings[]={0,0xffff,-1,0x10000,-32768,0x12345678};
-    u8 saved[sizeof(StgRec)],ts[1024],ds[16],initial[sizeof(StgRec)],expected[sizeof(StgRec)],desc_expected[16];
+    u8 saved[sizeof(StgRec)],ts[1024],ds[16],initial[sizeof(StgRec)],expected[sizeof(StgRec)],desc_expected[16],table_expected[1024];
     u32 root=D_80098844;unsigned s,m,h,c,l,b,n,e,i,active;int want,actual;
     memcpy(saved,ps1ram+REC,sizeof(saved));memcpy(ts,ps1ram+TABLE,sizeof(ts));memcpy(ds,ps1ram+DESC,sizeof(ds));
     D_80098844=PS1_A(ps1ram+TABLE);ft_hook_func_80031F84=bearing;ft_hook_func_8001A050_word=sound;
     for(s=0;s<4;s++)for(m=0;m<7;m++)for(h=0;h<5;h++)for(c=0;c<5;c++)for(l=0;l<3;l++)for(b=0;b<6;b++)for(n=0;n<2;n++)for(e=0;e<5;e++){
-        memset(ps1ram+TABLE,0,1024);put32(ps1ram+TABLE+indices[n]*4,PS1_A(ps1ram+DESC));
+        memset(ps1ram+TABLE,0,1024);put32(ps1ram+TABLE+indices[n]*4,PS1_A(ps1ram+DESC));memcpy(table_expected,ps1ram+TABLE,sizeof(table_expected));
         memset(desc_expected,0x5a,16);entry_limit=limits[l];desc_expected[9]=(u8)entry_limit;memcpy(ps1ram+DESC,desc_expected,16);
         for(i=0;i<sizeof(initial);i++)initial[i]=(u8)(i*37+s+m+h+c+l+b+n+e);
         initial[2]=indices[n];put32(initial+0x368,masks[m]|steps[s]);put16(initial+0x6E,halves[h]);put16(initial+0x35A,halves[c]);
@@ -80,6 +81,7 @@ void functest_st09_func_8010F8E8(void){
         memcpy(ps1ram+REC,initial,sizeof(initial));calls=0;actual=st09__func_8010F8E8((StgRec *)(ps1ram+REC));
         FT_CHECK(actual==want && calls==(active?2:0));
         FT_CHECK(memcmp(ps1ram+REC,expected,sizeof(expected))==0 && memcmp(ps1ram+DESC,desc_expected,16)==0);
+        FT_CHECK(D_80098844==PS1_A(ps1ram+TABLE) && memcmp(ps1ram+TABLE,table_expected,sizeof(table_expected))==0);
     }
     ft_hook_func_80031F84=NULL;ft_hook_func_8001A050_word=NULL;D_80098844=root;
     memcpy(ps1ram+REC,saved,sizeof(saved));memcpy(ps1ram+TABLE,ts,sizeof(ts));memcpy(ps1ram+DESC,ds,sizeof(ds));
