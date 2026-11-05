@@ -98,7 +98,7 @@ static void run(u32 flags,u8 state,u32 motion,u16 z,u8 variant,u8 selector,u8 ti
     memcpy(ps1ram+BASE,expected,SIZE); yaw=(s16)0x9345; ((PL_WORK *)D_800B51B0)->rot.y=yaw;
     if(flags&0x20000000) pending=0;
     else if(flags&(state?0x1C000000:0x1A000000)) { p32(0x9C,0); pending=6; }
-    else common();
+    else { common(); }
     st09__func_801131FC((StgRec *)R); FT_CHECK(pending==10); image();
 }
 void functest_st09_func_801131FC(void) {
