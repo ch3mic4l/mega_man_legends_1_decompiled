@@ -10,11 +10,14 @@
 #include "psyq/libc.h"
 
 void func_80051BAC(u8 *rec);
-extern u32 D_800D9014[];
+extern u32 Shl02_state_handlers[];
 
-/* Calls the handler at D_800D9014[f08] with the record, then func_80051BAC(rec). */
+/* Calls the handler at Shl02_state_handlers[f08] with the record, then func_80051BAC(rec). */
+/* Runs the shell state selected by f08, then queues its contact target and clears f7C.
+ * Called by the shell overlay entry table; the state table is local to this shell.
+ * Proposed Stg_dispatch_and_queue_contact; family copies outside this pool. */
 void func_800D8804(StgRec *rec) {
-    PS1_FN(StgFn, D_800D9014[rec->f08])(rec);
+    PS1_FN(StgFn, Shl02_state_handlers[rec->f08])(rec);
     func_80051BAC((u8 *)rec);
 }
 
@@ -129,6 +132,9 @@ void func_800318D8(u8 *arg0);
  * byte f0B (post-decremented) was nonzero, adds f44/f46/f48 << 8 to f1C/f20/f24, stores their
  * high halfwords into pos and the copies at +0xAC, fAE, fB0, and calls Stg_near_obj_register(r);
  * if f0B was 0, calls func_800318D8 (f03 & 0x40) or func_80031930 and returns. */
+/* Updates the aimed shot and its saved positions, then registers its collision span.
+ * Contact emits a shot effect and releases the slot; an expired lifetime also releases it.
+ * Proposed Shl_update_aimed_shot; family copies outside this pool. */
 void func_800D8C4C(StgRec *r) {
     u16 x;
     u16 y;
@@ -178,6 +184,9 @@ extern s8 D_800B5321;
  * 0x08000005 when bit 6 of the byte +3 is set, otherwise 0x6000 when the signed byte +0xC is not 0 and 0x4000 when it is, and the tag is the player's table
  * value (func_800375D4(Player_work, 2), 0x1000 when D_800B5321 is 0) | 0x08000000. The other arguments are 0x200, the record's byte +1, its area +0xC4, 0 and
  * 0x80. Called directly by other functions of the overlay. */
+/* Registers an aimed shot between its extrapolated position and its current position.
+ * Uses the player's slot-2 value unless D_800B5321 disables it; mask 0x40 selects the special tag.
+ * Called after initialization and each live flight step. */
 void Stg_near_obj_register(StgRec *obj) {
     s16 rel_pos[4]; /* func_8003430C copies 8 bytes from its first argument: the fourth halfword is never written (stack residue on the PS1) */
     s32 player_val;
@@ -203,6 +212,9 @@ u8 *func_80031618(void);
 /* Spawns the effect record kind 1 / 0x85 for a shot (mode 0 from its set-up, 1 from its step): the position (+0x14) goes to +0x1C of the new record and the
  * velocity (+0x44, +0x46, +0x48) to +0x30. The shot kinds 0x40..0x42 (byte +3) give the new record's byte +3 as mode + 0x10, the others mode; its word +0x40 is
  * the shot's yaw (+0x64) turned a quarter turn (+0x400 for 0x40 and the others, -0x400 for 0x41; & 0xFFF), or 0xFFFF for the kind 0x42 (st05's Stg_shot_fx_spawn). */
+/* Allocates a shot effect at the shot position with its velocity and quarter-turned yaw.
+ * The shot kind chooses the effect mode and yaw; called at launch and on contact.
+ * Proposed Stg_shot_fx_spawn; family copies outside this pool. */
 void func_800D8F08(StgRec *rec, s32 mode) {
     StgFx *fx;
     s32 kind;

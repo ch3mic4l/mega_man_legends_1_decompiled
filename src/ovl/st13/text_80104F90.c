@@ -4032,18 +4032,25 @@ void func_8010C400(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* Returns 1 when Sce_flag_test(f0C + 0x400) is 0 and (s8)f0E != -1; returns 0 otherwise. */
+/* Returns 1 when Sce_flag_test(f0C + 0x400) is 0 and (s8)f0E != -1; returns 0 otherwise.
+ * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
+#ifdef NON_MATCHING
 s32 func_8010C420(StgRec *obj) {
     s32 f0c = obj->f0C;
     if (Sce_flag_test(f0c + 0x400) == 0 && (s8)obj->f0E != -1) {
         return 1;
     }
+    /* device: identical if/else arms (D12), refused 2026-11-02 */
     if (f0c) { /* matching: the redundant test with identical zero-return arms stays (a single return 0 changes seven listing lines, including nor/sltu generation and register use) */
         return 0;
     } else {
         return 0;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010C420);
+#endif
 
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 
@@ -5998,7 +6005,10 @@ void func_8010FBF8(StgRec *r) {
     }
 }
 
-/* Forward drift that spawns an effect or sets the mode when the animation ends. */
+/* Forward drift that spawns an effect or sets the mode when the animation ends.
+ * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_8010FD0C(StgRec *r) {
     StgSub *sub;
     StgFx *fx;
@@ -6016,6 +6026,7 @@ void func_8010FD0C(StgRec *r) {
                 fx->f38 = r->pos;
             }
             /* The two arms are identical on purpose: they reproduce the original's two return paths; one shared return changes the code. */
+            /* device: identical if/else arms (D12), refused 2026-11-02 */
             if (sub) {
                 r->f08 = 7;
                 r->f09 = 0;
@@ -6035,6 +6046,9 @@ void func_8010FD0C(StgRec *r) {
         r->f09++;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010FD0C);
+#endif
 
 /* Stg_push_step: per-frame step of a stage record (obj) that is pushed along its heading f354, a mode handler reached through the overlay's handler table.
  * The frame counter sub.f4 (step) gives the push distance: 0 below 5, 0x15 below 0xB, 0xA below 0xE, 0 from then on. The counter is incremented, and obj's position x and z
@@ -6196,13 +6210,17 @@ void func_80110070(StgRec *rec) {
 
 /* When f03 == 0 or sub.f4 != 0: pos.x and pos.z advance by (rsin and rcos of f56 + 0x800) * 6 >>
  * 12, and a nonzero sub.f4 is decremented. Then func_8001A050(0x1B6, &pos) when the byte fA4 is 5
- * or 0x14; and when fA7 < 0 and sub.f4 is 0: fAC = 7, f09 += 1. */
+ * or 0x14; and when fA7 < 0 and sub.f4 is 0: fAC = 7, f09 += 1.
+ * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_801102D4(StgRec *r) {
     StgSub *sub;
     s16 t;
     u8 k;
 
     /* The two arms are identical on purpose: the branch keeps the later sub->f4 reload from being folded into r->sub.f4. */
+    /* device: identical if/else arms (D12), refused 2026-11-02 */
     if (r->pos.z) {
         sub = &r->sub;
     } else {
@@ -6225,6 +6243,9 @@ void func_801102D4(StgRec *r) {
         r->f09++;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_801102D4);
+#endif
 
 /* When fA7 < 0: f08 = 2, f09 = 0, mask 0x02 cleared in sub.flags. */
 void func_801103DC(StgRec *r) {

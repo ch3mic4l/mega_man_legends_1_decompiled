@@ -30,7 +30,7 @@ void func_80100328(StgRec *arg0);
 extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
 extern s8 D_800C356C, D_800C356D;
 extern u8 D_800C3570, D_800C3571;
-void func_80100374(s8 arg0);
+void Stg_request_10(s8 arg0);
 void func_80100668(StgStepHdl *arg0);
 void func_80100970(s8 arg0);
 void func_80100A74(StgStepHdl *arg0);
@@ -150,6 +150,9 @@ void func_801011B4(StgRec *r) {
 }
 
 /* When state is 0: func_800322A8(rec, 1, 0) and state += 1. Then always func_80032488(rec). */
+/* Proposed Stg_step_animation_1: selects animation 1 on state entry and ticks it through func_80032488
+ * each frame. Other overlay copies defer the family rename.
+ */
 void func_80101210(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
@@ -161,6 +164,9 @@ void func_80101210(StgRec *r) {
 extern u32 D_80103BAC[];
 
 /* Calls the function at D_80103BAC[f09] with rec. */
+/* Proposed Stg_dispatch_vertex_A_phase: calls the handler at the record f09 index of the local phase
+ * table. Other overlay copies defer the family rename.
+ */
 void func_80101264(StgRec *r) {
     PS1_FN(StgFn, D_80103BAC[r->f09])(r);
 }
@@ -239,6 +245,9 @@ INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_801012A0);
 
 extern u32 D_80103B8C[];
 /* Sets the bytes fE and fC to 0, fD to -1 and the word f04 to D_80103B8C[idx]. */
+/* Proposed Stg_select_vertex_A_first_script: selects the first vertex script, resets its byte
+ * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
+ */
 void func_801014A4(void *unused, StgInitA *init, s32 idx) {
     init->fE = 0;
     init->fC = 0;
@@ -248,6 +257,9 @@ void func_801014A4(void *unused, StgInitA *init, s32 idx) {
 
 extern u32 D_80103B9C[];
 /* Sets the bytes f11 and fF to 0, f10 to -1 and the word f08 to D_80103B9C[idx]. */
+/* Proposed Stg_select_vertex_A_second_script: selects the second vertex script, resets its byte
+ * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
+ */
 void func_801014CC(void *unused, StgInitB *init, s32 idx) {
     init->f11 = 0;
     init->fF = 0;
@@ -256,6 +268,7 @@ void func_801014CC(void *unused, StgInitB *init, s32 idx) {
 }
 
 /* Two message-script cursors of one record (PS1-layout): a script pointer, its byte index, the byte shown last. */
+/* Two vertex-animation byte-script cursors of one record (PS1-layout): a script pointer, its byte index, the byte shown last. */
 typedef struct {
     u8 pad0[0x4];
     u32 f04;        /* 0x04 */
@@ -274,13 +287,18 @@ PS1_LAYOUT(StgScriptCur, 0x14);
  * index is stored as the shown byte and, when it differs (as s8) from the last byte,
  * func_8002D320(rec f88, 0x110010 for the first cursor or 0x130012 for the second,
  * func_8002D404(byte, 0x33, 0x37, 5)) is called; the last byte is then set to the shown byte. */
+/* Proposed Stg_step_vertex_A_scripts: steps two byte scripts with hold 0x7E and loop 0x7F controls,
+ * updating vertex pairs 0x110010/0x130012 on a value change. Other overlay copies defer the family
+ * rename.
+ */
 void func_801014F4(u8 *rec, void *cur) {
     StgRec *r = (StgRec *)rec;
     StgScriptCur *sc = (StgScriptCur *)cur;
-    s8 idx;
-    s8 idx2;
+    s8 idx; /* NEEDED: widening to s32 changes 16 listing lines. */
+    s8 idx2; /* NEEDED: s32 changes 18 lines, 328 -> 320 B. */
 
     idx = sc->fE;
+    /* NEEDED: caching sc->f04 changes 8 lines, 328 -> 324 B. */
     if (PS1_P(s8, sc->f04)[idx + 1] != 0x7E) {
         if (PS1_P(s8, sc->f04)[idx + 1] == 0x7F) {
             sc->fE = 0;
@@ -294,6 +312,7 @@ void func_801014F4(u8 *rec, void *cur) {
     }
     sc->fD = sc->fC;
     idx2 = sc->f11;
+    /* NEEDED: caching sc->f08 changes 7 lines, 328 -> 324 B. */
     if (PS1_P(s8, sc->f08)[idx2 + 1] != 0x7E) {
         if (PS1_P(s8, sc->f08)[idx2 + 1] == 0x7F) {
             sc->f11 = 0;
@@ -536,6 +555,9 @@ void func_80101CE0(void) {}
 extern u32 D_80103C5C[];
 
 /* Calls the function at D_80103C5C[f09] with rec. */
+/* Proposed Stg_dispatch_vertex_B_phase: calls the handler at the record f09 index of the local phase
+ * table. Other overlay copies defer the family rename.
+ */
 void func_80101CE8(StgRec *r) {
     PS1_FN(StgFn, D_80103C5C[r->f09])(r);
 }
@@ -615,6 +637,9 @@ INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80101D24);
 
 extern u32 D_80103C3C[];
 /* Sets the bytes fE and fC to 0, fD to -1 and the word f04 to D_80103C3C[idx]. */
+/* Proposed Stg_select_vertex_B_first_script: selects the first vertex script, resets its byte
+ * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
+ */
 void func_80101F34(void *unused, StgInitA *init, s32 idx) {
     init->fE = 0;
     init->fC = 0;
@@ -624,6 +649,9 @@ void func_80101F34(void *unused, StgInitA *init, s32 idx) {
 
 extern u32 D_80103C4C[];
 /* Sets the bytes f11 and fF to 0, f10 to -1 and the word f08 to D_80103C4C[idx]. */
+/* Proposed Stg_select_vertex_B_second_script: selects the second vertex script, resets its byte
+ * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
+ */
 void func_80101F5C(void *unused, StgInitB *init, s32 idx) {
     init->f11 = 0;
     init->fF = 0;
@@ -633,6 +661,9 @@ void func_80101F5C(void *unused, StgInitB *init, s32 idx) {
 
 extern u32 D_80103C44[];
 /* Sets the bytes fE and fC to 0, fD to -1 and the word f04 to D_80103C44[idx]. */
+/* Proposed Stg_select_vertex_C_first_script: selects the first vertex script, resets its byte
+ * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
+ */
 void func_80101F84(void *unused, StgInitA *init, s32 idx) {
     init->fE = 0;
     init->fC = 0;
@@ -642,6 +673,9 @@ void func_80101F84(void *unused, StgInitA *init, s32 idx) {
 
 extern u32 D_80103C54[];
 /* Sets the bytes f11 and fF to 0, f10 to -1 and the word f08 to D_80103C54[idx]. */
+/* Proposed Stg_select_vertex_C_second_script: selects the second vertex script, resets its byte
+ * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
+ */
 void func_80101FAC(void *unused, StgInitB *init, s32 idx) {
     init->f11 = 0;
     init->fF = 0;
@@ -652,13 +686,18 @@ void func_80101FAC(void *unused, StgInitB *init, s32 idx) {
 /* Same body as func_801014F4: steps the two byte-script cursors (f04/fE/fC/fD and f08/f11/fF/f10),
  * calling func_8002D320(rec f88, 0x110010 or 0x130012, func_8002D404(byte, 0x33, 0x37, 5)) when a
  * shown byte differs from the last one. */
+/* Proposed Stg_step_vertex_B_scripts: steps two byte scripts with hold 0x7E and loop 0x7F controls,
+ * updating vertex pairs 0x110010/0x130012 on a value change. Other overlay copies defer the family
+ * rename.
+ */
 void func_80101FD4(u8 *rec, void *cur) {
     StgRec *r = (StgRec *)rec;
     StgScriptCur *sc = (StgScriptCur *)cur;
-    s8 idx;
-    s8 idx2;
+    s8 idx; /* NEEDED: widening to s32 changes 16 listing lines. */
+    s8 idx2; /* NEEDED: s32 changes 18 lines, 328 -> 320 B. */
 
     idx = sc->fE;
+    /* NEEDED: caching sc->f04 changes 8 lines, 328 -> 324 B. */
     if (PS1_P(s8, sc->f04)[idx + 1] != 0x7E) {
         if (PS1_P(s8, sc->f04)[idx + 1] == 0x7F) {
             sc->fE = 0;
@@ -672,6 +711,7 @@ void func_80101FD4(u8 *rec, void *cur) {
     }
     sc->fD = sc->fC;
     idx2 = sc->f11;
+    /* NEEDED: caching sc->f08 changes 7 lines, 328 -> 324 B. */
     if (PS1_P(s8, sc->f08)[idx2 + 1] != 0x7E) {
         if (PS1_P(s8, sc->f08)[idx2 + 1] == 0x7F) {
             sc->f11 = 0;
@@ -750,6 +790,10 @@ void func_8010225C(ObjHdr *h) {
 
 void func_80031988(u8 *arg0);
 /* The same function as st02's func_801048C0 (identical asm: tools/families.py). */
+/* Proposed StgFx_step_radial_fall: integrates radial speed with acceleration -0x147A, frees a
+ * negative-radius effect, or rotates its radial position about the parent. Other overlay copies defer
+ * the family rename.
+ */
 void func_801022C0(StgRec *r) {
     StgMove *m = (StgMove *)r;
     StgFx *fx = (StgFx *)r;
@@ -805,6 +849,9 @@ extern s8 Game_stage;
 /* Sets f0E = 0, ORs 2 into kind, f14 = 0x3CC80027 when Game_stage == 0x16 (else 0x3C880026), f18 =
  * 0x2E808080, the word at +0x38 = 0xA0000, f26 = 0, f34 = 0, the word at +0x3C = 0xFFFF0000, then
  * f08++. */
+/* Proposed StgFx_init_particle_emitter: initializes a type-6 emitter with stage-specific sprite words,
+ * radial state and frame zero. Other overlay copies defer the family rename.
+ */
 void func_8010244C(StgFx *fx) {
     fx->f0E = 0;
     fx->kind |= 2;
@@ -835,6 +882,9 @@ void func_801024B8(StgFx *);
  * 0x80, f23 0xA0, f18 0x2E202020, f28 = this record, +0x2C = rand() & 0xFFF, +0x2E = (rand() &
  * 0x1F) + 0x64, +0x30 = src f56, words +0x34/+0x38 = this record's +0x38/+0x3C); f0E = 0
  * afterwards either way. */
+/* Proposed StgFx_step_particle_emitter: follows the rotated parent offset, advances the sprite cycle
+ * and spawns a radial particle every four ticks. Other overlay copies defer the family rename.
+ */
 void func_801024B8(StgFx *self) {
     s32 mtx[8];
     SVECTOR in;
@@ -912,6 +962,9 @@ void func_801026CC(StgRec *r) {
 
 /* ORs 2 into kind, sets f14 = 0x3CC80027 when Game_stage == 0x16 (else 0x3C880026), f18 =
  * 0x2E808080, f26 = 0 and f08++. */
+/* Proposed StgFx_init_attached_sprite: sets the stage-specific sprite words, tint and frame zero, then
+ * advances f08. Other overlay copies defer the family rename.
+ */
 void func_80102730(StgFx *fx) {
     fx->kind |= 2;
     if (Game_stage == 0x16) {
@@ -933,6 +986,9 @@ typedef struct {
 extern StgFxFrame D_80103C80[4];
 /* Places the effect at its parent's position offset by pos2 rotated about the parent's heading, then steps its 4-frame animation cycle.
  * The same function as st02's func_80104D88 (identical asm: tools/families.py). */
+/* Proposed StgFx_step_attached_sprite: rotates the local offset about the parent heading and advances
+ * the four-frame sprite cycle. Other overlay copies defer the family rename.
+ */
 void func_80102788(StgRec *r) {
     s32 mtx[8]; /* the MATRIX, built by word stores: matching (see func_80104FF8) */
     SVECTOR in;
@@ -982,6 +1038,9 @@ void func_801028C8(StgRec *r) {
 extern s32 D_80103C90[];
 /* Step of an effect record that fades out (the same code as st00's func_801181E4; the table here is D_80103C90): counts f0F up; at 8 frees the record (func_80031988),
  * otherwise loads f18 from the table indexed by f0F and adds 0x10 to f24, clamped to 0x120. Called by func_8010299C. Argument: the effect record. No return value. */
+/* Proposed StgFx_step_growing_fade: steps the eight-tick tint table, grows f24 to at most 0x120 and
+ * frees the effect at tick eight. Other overlay copies defer the family rename.
+ */
 void func_8010291C(StgFx *fx) {
     fx->f0F++;
     if (fx->f0F == 8) {
@@ -1005,6 +1064,9 @@ void func_8010299C(StgRec *r) {
 }
 
 /* Increments the byte at +8 of the record. */
+/* Proposed Stg_advance_record_state: increments the record state byte at offset 0x08. Other overlay
+ * copies defer the family rename.
+ */
 void func_801029E4(u8 *p) {
     /* PS1-layout: byte counter at +8 of an unidentified record */
     p[8]++;
@@ -1015,6 +1077,9 @@ void func_801029E4(u8 *p) {
  * fills it: kind 1, f2 6, f3 2, f0C 6, f0D 1, f0E 0 (first) or 1 (second), f0F 0, f14 = 0x3CC80027
  * when Game_stage == 0x16 (else 0x3C880026), f24 0x90 or 0x24, f22 0xA0, f23 0x20, f1C/f1E/f20 =
  * rotated vector plus the parent's fix x/y/z >> 16, f18 0x2E808080. */
+/* Proposed StgFx_spawn_sprite_pair: rotates the parent-relative offset and allocates two type-6
+ * sprites with sizes 0x90 and 0x24. Other overlay copies defer the family rename.
+ */
 void func_801029F8(StgRec *r) {
     s32 mtx[8]; /* the MATRIX, built by word stores: matching (a typed MATRIX with equivalent component stores changes 16 listing lines and grows the function by 20 bytes) */
     SVECTOR in;
@@ -1121,21 +1186,25 @@ void func_80102C98(ObjHdr *h) {
     PS1_FN(StgFn, D_80103CB0[((StgRec *)h)->f03])((StgRec *)h);
 }
 
-/* Asks func_80031618 for a record; when non-NULL sets kind 1, f2 6, f3 = b3, f0D 0, f28 = w28,
- * the halfwords at +0x2C/+0x2E/+0x30 = h2c/h2e/h30 and returns it; returns NULL otherwise. */
-StgFx *func_80102CF4(s32 w28, s16 h2c, s16 h2e, s16 h30, u8 b3) {
+/* Asks func_80031618 for a record; when non-NULL sets kind 1, f2 6, f3 = variant, f0D 0, f28 = parent_addr,
+ * the halfwords at +0x2C/+0x2E/+0x30 = offset_x/offset_y/offset_z and returns it; returns NULL otherwise. */
+/* Proposed StgFx_spawn_attached: allocates a type-6 effect and stores its parent address, local offset
+ * and variant, returning NULL when full. Other overlay copies defer the family rename.
+ */
+
+StgFx *func_80102CF4(s32 parent_addr, s16 offset_x, s16 offset_y, s16 offset_z, u8 variant) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 6;
-        fx->f3 = b3;
+        fx->f3 = variant;
         fx->f0D = 0;
-        fx->f28 = w28;
-        *(s16 *)((u8 *)fx + 0x2C) = h2c; /* PS1-layout */
-        *(s16 *)((u8 *)fx + 0x2E) = h2e; /* PS1-layout */
-        *(s16 *)((u8 *)fx + 0x30) = h30; /* PS1-layout */
+        fx->f28 = parent_addr;
+        *(s16 *)((u8 *)fx + 0x2C) = offset_x; /* PS1-layout */
+        *(s16 *)((u8 *)fx + 0x2E) = offset_y; /* PS1-layout */
+        *(s16 *)((u8 *)fx + 0x30) = offset_z; /* PS1-layout */
         return fx;
     }
     return NULL;
@@ -1175,6 +1244,9 @@ void Stg_anim_start(StgRec *obj) {
 void Stg_anim_palette_step(StgRec *);
 /* f0D += 1. When f0C < (s8)f0D: func_801030B4(rec) and, if that returns non-zero,
  * func_800319F4(rec). Then always Stg_anim_palette_step(rec). */
+/* Proposed Stg_anim_step: counts the displayed ticks, advances or ends the animation entry and runs
+ * palette interpolation. Other overlay copies defer the family rename.
+ */
 void func_80102E58(StgRec *r) {
     r->f0D++;
     if (r->f0C < (s8)r->f0D) {
@@ -1231,6 +1303,10 @@ void Stg_anim_palette_step(StgRec *rec) {
  * negative sets entry = script + (ctl & 0x7F) * 4. A non-negative byte advances entry by 4. Then
  * loads entry_ticks from the entry, clears ticks_shown, sets cur_image from the entry's frame
  * index (lo + hi * 256, scaled by 2 into D_800AD168) and returns 0. */
+/* Proposed Stg_anim_advance_entry: decodes entry control/duration and the image index, returning -1 at
+ * a completed terminal entry. Other overlay copies defer the family rename.
+ */
+
 s32 func_801030B4(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */

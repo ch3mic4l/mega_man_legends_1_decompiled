@@ -1095,6 +1095,7 @@ void func_80101F80(u8 *obj);
  * of the table entry of the object's type (D_80098844 by the byte +2), and the word +0x78 to D_80115914. The byte +3 then picks the mode (+8 = 1 and +9) and the animation (func_800322A8, 0): 0 mode 0, 1 mode 2
  * (and bit 8 of the flags cleared), 2 mode 3; any other value (the throw makes 0x42) keeps +8 and +9 and starts no animation. The next set-up step func_80101F80 runs at the end.
  * The same function as st05's func_8010A860 (identical asm: tools/families.py). */
+#ifdef NON_MATCHING
 void func_80101DF4(u8 *h) {
     StgRec *obj = (StgRec *)h;
     StgTail348 *sub;
@@ -1102,6 +1103,7 @@ void func_80101DF4(u8 *h) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
     obj->f15E = 0x4210;
     obj->f54 = 0;
@@ -1149,6 +1151,9 @@ void func_80101DF4(u8 *h) {
     }
     func_80101F80((u8 *)obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80101DF4);
+#endif
 
 void func_80032488(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
@@ -1621,6 +1626,7 @@ void func_80102DA8(ObjHdr *h) {
 
 /* State f08 0 sets f00 mask 2, calls func_8002F9C4, sets f158 0x02000200, the word at +0x15C 0x200, f15E 0x4210, fAC 0x19, f78 0, fAD 0xFF and adds 1 to f08; f08 1 sets fAD 0xFF
  * and adds 1 to f08 when arg1[9] is 5. Every call ends with func_8002C8CC(rec, 0x28, 0x200, 0). */
+#ifdef NON_MATCHING
 void func_80102E8C(StgRec *r, u8 *arg1, s16 *arg2) {
     s32 state = r->f08; /* signed: the original's slti; a u8 makes it sltiu */
 
@@ -1632,6 +1638,7 @@ void func_80102E8C(StgRec *r, u8 *arg1, s16 *arg2) {
                 r->f00 |= 2;
                 func_8002F9C4((u8 *)r, 0);
                 r->f158 = 0x02000200;
+                /* device: cast word store at +0x15C, refused 2026-11-04 */
                 *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout */
                 r->f15E = 0x4210;
                 r->fAC = 0x19;
@@ -1648,15 +1655,20 @@ void func_80102E8C(StgRec *r, u8 *arg1, s16 *arg2) {
     }
     func_8002C8CC((u8 *)r, 0x28, 0x200, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80102E8C);
+#endif
 
 /* State f08 0 sets f00 mask 2, calls func_8002F9C4, sets f158 0x02000200, the word at +0x15C 0x200, f15E 0x4210, fAC 9, f78 0, fAD 0xFF and adds 1 to f08; f08 1 calls func_8002FEA4(rec, 0x80, 0, 0)
  * when arg1[9] is 5. Every call ends with func_8002C8CC(rec, 0x28, 0x200, 0). */
+#ifdef NON_MATCHING
 void func_80102F58(StgRec *r, u8 *arg1, s16 *arg2) {
     switch (r->f08) {
     case 0:
         r->f00 |= 2;
         func_8002F9C4((u8 *)r, 0);
         r->f158 = 0x02000200;
+        /* device: cast word store at +0x15C, refused 2026-11-04 */
         *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout */
         r->f15E = 0x4210;
         r->fAC = 9;
@@ -1672,6 +1684,9 @@ void func_80102F58(StgRec *r, u8 *arg1, s16 *arg2) {
     }
     func_8002C8CC((u8 *)r, 0x28, 0x200, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80102F58);
+#endif
 
 extern u32 D_80115948[];
 
@@ -1689,13 +1704,15 @@ void func_80103028(StgRec *r, u8 *arg1, s16 *arg2) {
 
 /* On f09 0 sets f00 mask 2, calls func_8002F9C4, sets f158 0x02000200, the word at +0x15C 0x200, f15E 0x4210, fAC 0x10, f78 0, fAD 0xFF and arg2[1] 0, and adds 1 to f09; on f09 1, when arg1[6] is 4,
  * clears f09 and adds 1 to f08. */
+#ifdef NON_MATCHING
 void func_80103098(StgRec *r, u8 *arg1, s16 *arg2) {
     switch (r->f09) {
     case 0:
         r->f00 |= 2;
         func_8002F9C4((u8 *)r, 0);
         r->f158 = 0x02000200;
-        *(u32 *)&r->f15C = 0x200; /* PS1-layout */
+        /* device: cast word store at +0x15C, refused 2026-11-04 */
+        *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout */
         r->f15E = 0x4210;
         r->fAC = 0x10;
         r->f78 = 0;
@@ -1711,3 +1728,6 @@ void func_80103098(StgRec *r, u8 *arg1, s16 *arg2) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80103098);
+#endif

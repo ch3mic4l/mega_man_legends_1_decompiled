@@ -124,6 +124,7 @@ void func_801024E4(ObjHdr *hdr) {
  * copy of the position and the heading f56. Then points f10 at a stage-local table, clears f54, f58, f44, f48, f6E, fB0, fB2 and f78, sets f08 = 1 (the state
  * of the table whose handler is Stg_near_actor_step), state = 0, f0B = 0 and f09 = f0D & 7 (the mode), starts animation 0 (func_800322A8) and runs
  * Stg_near_actor_step once. Argument: the actor record. Returns nothing. */
+#ifdef NON_MATCHING
 void Stg_near_actor_init(StgRec *actor) {
     StgSub348 *sub = (StgSub348 *)((u8 *)actor + 0x348); /* PS1-layout */
     u32 size_b;
@@ -149,6 +150,7 @@ void Stg_near_actor_init(StgRec *actor) {
         actor->f158 = 0x2000200;
         size_b = 0x200;
     }
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)actor + 0x15C) = size_b; /* PS1-layout */
     actor->f15E = 0x4210;
     sub->flags = 2;
@@ -177,6 +179,9 @@ void Stg_near_actor_init(StgRec *actor) {
     func_800322A8((u8 *)actor, 0, 0);
     Stg_near_actor_step(actor);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801022D4", Stg_near_actor_init);
+#endif
 
 /* An actor's per-frame step while the player is near (state 1 of the state table; Stg_near_actor_init runs it once at the end of its set-up): only when the player
  * is inside the box of half-width f368 around the actor (func_80104E4C with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
@@ -1481,10 +1486,12 @@ void func_80104EF4(ObjHdr *h) {
 /* Sets mask 0x42 of f00, calls func_8002F9C4(record, 0), sets the word f158 = 0x02000200 and the
  * word at +0x15C = 0x42100200, then f78, fAC, f0C, f48, f46, f44 and f09 = 0 and fAD = 0xFF.
  * Stores (u16)pos.y in the halfword sub_words points to and increments f08. */
+#ifdef NON_MATCHING
 void func_80104FE4(StgRec *obj, s32 *sub_words) {
     obj->f00 |= 0x42;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)obj + 0x15C) = 0x42100200; /* PS1-layout: a word over two halfwords */
     obj->f78 = 0;
     obj->fAC = 0;
@@ -1497,6 +1504,9 @@ void func_80104FE4(StgRec *obj, s32 *sub_words) {
     obj->f09 = 0;
     obj->f08++;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801022D4", func_80104FE4);
+#endif
 
 /* Increments f0C (a byte), sets f20 = rsin((s8)f0C << 6) * 0x140 + (the halfword arg1 points to <<
  * 16), then calls func_80030150(the three words at +0x1C, pos). */
@@ -1516,14 +1526,19 @@ void func_801050E8(StgRec *obj, s32 *unused_sub) {
 
 /* Sets mask 0x02 of f00, calls func_8002F9C4(record, 0), sets the word f158 = 0x02000200 and the
  * word at +0x15C = 0x42100200, calls func_800322A8(record, 0, 0) and increments f08. */
+#ifdef NON_MATCHING
 void func_80105108(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)obj + 0x15C) = 0x42100200; /* PS1-layout: a word over two halfwords */
     func_800322A8((u8 *)obj, 0, 0);
     obj->f08 = (u8)(obj->f08 + 1);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801022D4", func_80105108);
+#endif
 
 /* When state is 0: f0C = 0, state = 1 and returns. Otherwise increments f0C (a byte) and sets f20
  * = rsin((s8)f0C << 6) * 0x140 + 0xFC180000. */
@@ -1620,6 +1635,7 @@ extern u8 D_8010E710[];
  * = the address of D_8010E710, sets mask 0x02 of f00 and calls func_8002F9C4(record, NULL). Sets
  * the word f158 = 0x02000200, the word at +0x15C = 0x200 and then f15E = 0x4210. h =
  * func_80048E6C(record) is stored in pos.y and, shifted left by 16 as an s16, in f20. */
+#ifdef NON_MATCHING
 void func_80105408(StgRec *obj) {
     s32 h;
 
@@ -1629,6 +1645,7 @@ void func_80105408(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
     obj->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout; word store over the halfword pair, f15E is written next; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
     obj->f15E = 0x4210;
     obj->f78 = PS1_A(D_8010E710);
@@ -1653,3 +1670,6 @@ void func_80105408(StgRec *obj) {
     obj->f09 = 0;
     obj->f0C = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801022D4", func_80105408);
+#endif

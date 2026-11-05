@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `func_80100D84` of the st1e overlay (src/ovl/st1e/text.c; the C symbol of the PC build is st1e__func_80100D84): the asm (220 bytes), step by step:
  *   - a frame of 0x20, s0 = a0 (the record), ra saved; v0 = lw 0x10(s0); non-zero: nothing else happens.
- *   - zero: func_8010033C(5) [plain C of the same file: D_800C356C = 0xFF (byte), D_800C356E = 0x1E, D_800C356F = 5, the halfwords D_800C3560, 3562, 3564 and 356A = 0, the byte 356D = 0, D_800C3571 and
+ *   - zero: Stg_request_entry(5) [plain C of the same file: D_800C356C = 0xFF (byte), D_800C356E = 0x1E, D_800C356F = 5, the halfwords D_800C3560, 3562, 3564 and 356A = 0, the byte 356D = 0, D_800C3571 and
  *     D_800C3570 = 0xFF]. Then, for the pointers at 0x2C, 0x28 and 0x30 in this order: byte = byte & 0xFD.
  *   - a0 = lw 0x24(s0), the second record: byte 9 = 3; halfwords at 0x15C, 0x15A and 0x158 = 0x20; word 0x1C = 0xFED40000; word 0x20 = 0xFE700000; byte 0xA = 0; word 0x24 = 0; halfword 0x56 = 0xDAC;
  *     byte 0 = byte 0 | 2. Then three dead halfword stores into the frame (the original source's local position), which nothing reads.

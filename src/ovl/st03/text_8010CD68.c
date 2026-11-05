@@ -351,6 +351,7 @@ s32 func_80048E6C(u8 *rec);
 
 /* Set-up: f64 = 0x40, f00 |= 2, func_8002F9C4(rec, rec + 3), f158 = 0x021A021A, the word at f15C = 0x21A, f15E = 0x4210, f78 = 0;
  * pos.y = func_80048E6C(rec) with f20 = pos.y << 16; f6E, fB0, fB2 = 0; func_800322A8(rec, 0, 0); f09 = 0. */
+#ifdef NON_MATCHING
 void func_8010D020(StgRec *arg0) {
     s16 temp_v0;
 
@@ -358,7 +359,8 @@ void func_8010D020(StgRec *arg0) {
     arg0->f00 = (u8)(arg0->f00 | 2);
     func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3);
     arg0->f158 = 0x021A021A;
-    *(u32 *)&arg0->f15C = 0x21A; /* PS1-layout */
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x21A; /* PS1-layout */
     arg0->f15E = 0x4210;
     arg0->f78 = 0;
     temp_v0 = func_80048E6C((u8 *)arg0);
@@ -370,6 +372,9 @@ void func_8010D020(StgRec *arg0) {
     func_800322A8((u8 *)arg0, 0, 0);
     arg0->f09 = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010D020);
+#endif
 
 s32 func_8001A050(s32, StgPos *);
 
@@ -399,10 +404,12 @@ void func_8010D268(StgRec *arg0);
 
 /* The initialiser of this stage's object record: sets the colour words, saves the position and the 16 bytes at +0x1C (to D_8011CAC8) and moves the saved
  * position by the angle (func_8002FFC4), sets the state byte +9 to 0 (kind +3 is 0) or 5, starts animation 0 and runs the update func_8010D268. */
+#ifdef NON_MATCHING
 void func_8010D130(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
     rec->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout */
     rec->f15E = 0x4210;
     rec->sub.flags = 0;
@@ -430,6 +437,9 @@ void func_8010D130(StgRec *rec) {
     func_800322A8((u8 *)rec, 0, 0);
     func_8010D268(rec);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010D130);
+#endif
 
 extern u32 D_80117110[];
 
@@ -688,6 +698,7 @@ void func_8010DAE8(StgRec *arg0);
 /* The initialiser of this stage's object record (the sibling of func_8010D130): binds the record (to its kind byte +3 when it is set), sets the colour words,
  * saves the position and the 16 bytes at +0x1C (to D_8011CAD8) and moves the saved position by the angle (func_8002FFC4), sets the state byte +9 to 3,
  * starts animation 0 and runs the update func_8010DAE8. */
+#ifdef NON_MATCHING
 void func_8010D9A4(StgRec *rec) {
     StgTail348 *sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: the StgSub and the saved position at +0xC from the record base */
 
@@ -698,6 +709,7 @@ void func_8010D9A4(StgRec *rec) {
         func_8002F9C4((u8 *)rec, 0);
     }
     rec->f158 = 0x01D701D7;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)rec + 0x15C) = 0x1D7; /* PS1-layout */
     rec->f15E = 0x4210;
     sub->flags = 0;
@@ -721,6 +733,9 @@ void func_8010D9A4(StgRec *rec) {
     func_800322A8((u8 *)rec, 0, 0);
     func_8010DAE8(rec);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010D9A4);
+#endif
 
 extern u32 D_8011714C[];
 void func_80051B68(u8 *, s32, s32, u32);
