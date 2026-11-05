@@ -160,6 +160,7 @@ void func_80100778(StgRec *obj) {
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
+#ifdef NON_MATCHING
 void func_80100828(ObjHdr *arg0) {
     u8 temp_a1;
 
@@ -174,7 +175,8 @@ void func_80100828(ObjHdr *arg0) {
         ((StgRec *)arg0)->f00 |= 2;
         func_8002F9C4((u8 *)arg0, 0);
         ((StgRec *)arg0)->f158 = 0x02000200;
-        *(u32 *)&((StgRec *)arg0)->f15C = 0x200;
+        /* device: cast word store at +0x15C, refused 2026-11-04 */
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
         ((StgRec *)arg0)->f15E = 0x4210;
         ((StgRec *)arg0)->f78 = 0;
         ((StgRec *)arg0)->fAC = 0;
@@ -188,6 +190,9 @@ void func_80100828(ObjHdr *arg0) {
     }
     func_80032488(arg0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text", func_80100828);
+#endif
 
 extern u32 D_8011AEE4[];
 
@@ -201,9 +206,11 @@ void func_80032488(void *rec);
 
 /* Initialize the object on state == 0, move its position according to f0C,
  * save its transform and advance its animation. The object kind is unknown. */
+#ifdef NON_MATCHING
 void func_80100978(StgRec *obj) {
     if (obj->state == 0) {
         obj->f158 = 0x02000200;
+        /* device: cast word store at +0x15C, refused 2026-11-04 */
         *(u32 *)((u8 *)obj + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
         obj->f00 |= 2;
         func_8002F9C4((u8 *)obj, 0);
@@ -226,6 +233,9 @@ void func_80100978(StgRec *obj) {
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     func_80032488(obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text", func_80100978);
+#endif
 
 #include "psyq/libc.h"
 
@@ -263,6 +273,7 @@ u8 *Stg_row_table_alloc(StgRec *arg0, s8 arg1, u8 *arg2);
 /* Set-up of a stage object and its three-entry block in arg1 (entries 8 bytes apart): flags 0x42, the 0x200 size words and
  * colour, then for entry i the halfwords x, y, 0x200 at +0xC, 0, y - 200, (i - 1) * 400 - 200 at +0x24 and two cleared words
  * at +0x3C; entry 0's x moves 0x100 left and entry 1's 0x100 right before Stg_row_table_alloc builds from +0xC. Counts byte +8. */
+#ifdef NON_MATCHING
 void func_80100BD0(StgRec *arg0, u8 *arg1) {
     u8 *p;
     s8 i; /* stays s8: the asm sign-extends it each pass; s32 changes 26 lines and shrinks the function from 284 to 248 B */
@@ -270,6 +281,7 @@ void func_80100BD0(StgRec *arg0, u8 *arg1) {
     arg0->f00 |= 0x42;
     func_8002F9EC((u8 *)arg0, NULL);
     arg0->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout */
     arg0->f78 = 0;
     *(u16 *)(arg1 + 4) = 1; /* PS1-layout */
@@ -291,6 +303,9 @@ void func_80100BD0(StgRec *arg0, u8 *arg1) {
     Stg_row_table_alloc(arg0, 0, arg1 + 0xC); /* PS1-layout */
     arg0->f08++;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text", func_80100BD0);
+#endif
 
 void func_80100D2C(StgRec *arg0, u8 *arg1);
 void func_80100E5C(StgRec *rec, u8 *obj);

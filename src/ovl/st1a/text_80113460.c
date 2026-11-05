@@ -303,12 +303,14 @@ PS1_LAYOUT(StgMsgCur, 0x14);
 /* Init step of an st1a stage object (caller not visible in C): sets the record up (flag 2, func_8002F9C4, the f158 group, f15E = 0x4210, animation 0x1A, f108 and f114),
  * starts the message cursor (f12 = 1, f02 = 0), runs the three sub-record initialisers (func_80114478 with 0xB, func_801144A0 with 0xC, func_801144C8), clears f09, state and f0B,
  * advances f08 and starts the animation at the cursor's f02. */
+#ifdef NON_MATCHING
 void func_80113E04(StgRec *arg0, void *arg1, void *arg2_) {
     StgMsgCur *arg2 = (StgMsgCur *)arg2_;
 
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, 0);
     arg0->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
     arg0->f15E = 0x4210;
     arg0->fAC = 0x1A;
@@ -327,6 +329,9 @@ void func_80113E04(StgRec *arg0, void *arg1, void *arg2_) {
     arg0->f08++;
     func_800322A8((u8 *)arg0, *(u8 *)&arg0->fAC /* lbu: fAC is s8 */, arg2->f02);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80113E04);
+#endif
 
 /* Per-tick handler like func_80113460 (same motion copy, switch on f09 for 0 to 17, same message
  * scripts). Cases 14, 15 and 16 call func_8002FEA4(rec, 0x200, 0, 0) every tick. Afterwards,
@@ -736,10 +741,12 @@ void func_801146D8(ObjHdr *h) {
  * bit 1 (mask 0x2) of f00, scale words (f158/f15C) to 0x200, fAC = 1, fAD = 0xFF, f78 = 0; clears
  * sub->f02 and primes the two message cursors in sub (the +0x4E0 sub-record) with
  * func_80114B20 / func_80114B48 entry 0; clears f09 and advances f08. */
+#ifdef NON_MATCHING
 void func_80114A7C(StgRec *rec, void *sub) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
     rec->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
     rec->fAC = 1;
     rec->f78 = 0;
@@ -750,6 +757,9 @@ void func_80114A7C(StgRec *rec, void *sub) {
     rec->f09 = 0;
     rec->f08++;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80114A7C);
+#endif
 
 /* Restarts the first script cursor of arg1: fE = 0, fC = 0, fD = -1 and f04 = D_801326B4[arg2].
  * arg0 is unused. */
@@ -847,10 +857,12 @@ void func_80114CB8(ObjHdr *h) {
  * and f15E = 0x200 and then f15E = 0x4210, fAC = 1, f78 = 0, fAD = 0xFF. Clears the halfwords at
  * +0 and +2 and the byte at +0x12 of arg2, calls func_801157D8 and func_80115800 with index 0,
  * clears f09, state and f0B, and increments f08. */
+#ifdef NON_MATCHING
 void func_80114DD8(StgRec *arg0, void *arg1, void *arg2) {
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, NULL);
     arg0->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
     arg0->f15E = 0x4210;
     arg0->fAC = 1;
@@ -866,6 +878,9 @@ void func_80114DD8(StgRec *arg0, void *arg1, void *arg2) {
     arg0->f0B = 0;
     arg0->f08 = (u8)(arg0->f08 + 1);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80114DD8);
+#endif
 
 /* The input record this handler reads (PS1-layout): a step byte at +9 and a word at +0x10. */
 typedef struct {
@@ -1251,10 +1266,12 @@ void func_80115970(ObjHdr *h) {
  * the word over f15C and f15E = 0x200 and then f15E = 0x4210, fAC = 1, f78 = 0, fAD = 0xFF; clears
  * the halfwords at +0 and +2 and the byte at +0x12 of arg2; calls func_801165AC and func_801165D4
  * with index 0; clears f09, state and f0B; f08++. */
+#ifdef NON_MATCHING
 void func_80115A90(StgRec *arg0, void *arg1, void *arg2) {
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, NULL);
     arg0->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
     arg0->f15E = 0x4210;
     arg0->fAC = 1;
@@ -1270,6 +1287,9 @@ void func_80115A90(StgRec *arg0, void *arg1, void *arg2) {
     arg0->f0B = 0;
     arg0->f08 = (u8)(arg0->f08 + 1);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80115A90);
+#endif
 
 /* Message-driven state handler: switches on f09 (0 to 22), nothing runs after the switch. Most
  * cases test byte +9 and the word at +0x10 of arg1 (or fA4 / fA7) and then restart the cursors of
@@ -2319,14 +2339,19 @@ void func_80117950(StgRec *arg0, s32 cur) {
 
 /* f00 |= 2 (mask 0x02), func_8002F9C4(rec, 0), f158 = 0x02000200, the word over f15C and f15E =
  * 0x200 and then f15E = 0x4210, f78 = 0. */
+#ifdef NON_MATCHING
 void func_80117AB4(StgRec *arg0) {
     arg0->f00 = (u8) (arg0->f00 | 2);
     func_8002F9C4((u8 *)arg0, 0);
     arg0->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
     arg0->f15E = 0x4210;
     arg0->f78 = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80117AB4);
+#endif
 
 /* Initializes a record through func_80117AB4, advances its phase byte f08,
  * then passes the record and owner to func_80118138. Used as a two-argument

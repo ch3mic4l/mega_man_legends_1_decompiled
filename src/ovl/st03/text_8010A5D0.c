@@ -214,10 +214,12 @@ void func_8010A788(StgRec *arg0);
 /* The initialiser of this stage's object record: sets the colour words, saves the position and the 16 bytes at +0x1C (to D_8011CA98) and moves the saved
  * position by the angle (func_8002FFC4), then by the kind in +3 (0..4) sets the state byte +9 (0, 2, 3, 4, 5 for the kinds 0, 1, 2, 3, 4; the animation 0x10
  * with sound 0x1D for kind 2, animation 0 for the rest) and starts it, and runs the update func_8010A788. */
+#ifdef NON_MATCHING
 void func_8010A5D0(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
     rec->f158 = 0x1D701D7;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)rec + 0x15C) = 0x1D7; /* PS1-layout */
     rec->f15E = 0x4210;
     rec->sub.flags = 0;
@@ -268,6 +270,9 @@ void func_8010A5D0(StgRec *rec) {
     }
     func_8010A788(rec);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010A5D0", func_8010A5D0);
+#endif
 
 extern u32 D_8011706C[];
 void func_80051B68(u8 *, s32, s32, u32);
@@ -699,6 +704,7 @@ s32 func_80048E6C(u8 *rec);
 
 /* Set-up: f64 = 0x80, f00 |= 2, func_8002F9C4(rec, rec + 3), f158 = 0x02000200, the word at f15C = 0x200, f15E = 0x4210, f78 = 0. pos.y = func_80048E6C(rec)
  * and f20 = that value << 16; f6E, fB0, fB2 = 0; f10 = the address of D_801170AC; func_800322A8(rec, 0, 0); f09 = 0, state = 0. */
+#ifdef NON_MATCHING
 void func_8010B2CC(StgRec *arg0) {
     s32 temp;
 
@@ -706,7 +712,8 @@ void func_8010B2CC(StgRec *arg0) {
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3);
     arg0->f158 = 0x02000200;
-    *(u32 *)&arg0->f15C = 0x200; /* PS1-layout */
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
     arg0->f15E = 0x4210;
     arg0->f78 = 0;
     temp = func_80048E6C((u8 *)arg0);
@@ -720,6 +727,9 @@ void func_8010B2CC(StgRec *arg0) {
     arg0->f09 = 0;
     arg0->state = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010A5D0", func_8010B2CC);
+#endif
 
 void func_8010B444(u8 *);
 /* Per-frame update like func_8010AEEC, but it calls func_8010B444(rec) between the copies and the f00 test: copies 8 bytes from +0x14 to +0x2C, 16 bytes from

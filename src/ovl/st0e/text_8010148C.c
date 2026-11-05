@@ -340,18 +340,25 @@ void func_80101D00(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* Returns 1 when Sce_flag_test(f0C + 0x400) is 0 and f0E (as s8) is not -1; otherwise 0. */
+/* Returns 1 when Sce_flag_test(f0C + 0x400) is 0 and f0E (as s8) is not -1; otherwise 0.
+ * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
+#ifdef NON_MATCHING
 s32 func_80101D20(StgRec *obj) {
     s32 f0c = obj->f0C;
     if (Sce_flag_test(f0c + 0x400) == 0 && (s8)obj->f0E != -1) {
         return 1;
     }
+    /* device: identical if/else arms (D12), refused 2026-11-02 */
     if (f0c) { /* matching: the redundant test with identical zero-return arms stays (a single return 0 changes seven listing lines) */
         return 0;
     } else {
         return 0;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80101D20);
+#endif
 
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 /* Copies the position at rec + 0x180 to rec + 0xC4 and the player's pos to the player's fC4, then calls func_80030418(rec, player, {2, 9, 4}, out). Returns 0 when the result has mask 0x10, else 1. */
@@ -487,6 +494,7 @@ void func_80102064(ObjHdr *h) {
 void func_801021D4();
 /* Sets up a stage 0e actor: clears its motion words, gives it the hit points of its kind record (byte +8 of D_80098844[f02]), the
  * colour 0x4210 and the address D_801102C8 (in f78 and f10), starts animation 0, then runs its per-frame handler func_801021D4 once. */
+#ifdef NON_MATCHING
 void func_80102104(StgRec *actor, s32 arg1, s32 arg2) {
     s32 hit_points;
 
@@ -495,6 +503,7 @@ void func_80102104(StgRec *actor, s32 arg1, s32 arg2) {
     actor->f00 |= 2;
     func_8002F9C4((u8 *)actor, NULL);
     actor->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)actor + 0x15C) = 0x200; /* PS1-layout */
     hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8];
     actor->f08 = 1;
@@ -513,6 +522,9 @@ void func_80102104(StgRec *actor, s32 arg1, s32 arg2) {
     actor->f4E = 0x30;
     func_801021D4(actor);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80102104);
+#endif
 
 /* Per-frame handler. When pos.x is above 0: a record from func_80031618() gets flag = 5, kind = 0x80, f3 = 0x40 and the 8 bytes at f180[1]; func_8010D9F8(0, 1, 2, f180 + 1), (0, 2, 2, ...) and (0, 3, 4, ...);
  * a record from func_80031518() gets flag = 1, kind = 0x2A, byte 3 = 1, the 8 bytes at 0x14 and byte 0x0C = 3; func_80052528(arg0); f08 = 2; returns.
@@ -3012,7 +3024,10 @@ s32 func_80106E78(u8 *arg0) {
 
 /* Init: f00 |= 6; func_8002F9C4(arg0, 0); f78 = the address of D_80110480; f74 = 1; f0C = 0; f44 = 0; f56 = rand() & 0xFFF; fB4 = 0x808080; fE4 = 0x02000000; func_80036478(arg0 + 0xCC, 1, -0x60);
  * fEC = 0; fE8 = 0; fDC = rand() & 0xFFF; h = func_80048E6C(arg0); fDE = h. When pos.y is above (s16)h - 0x82: pos.y = h - 0x82 and fE0 = 0x82; otherwise fE0 = pos.y - h.
- * The halfword at 0xE2 = -0x82; f08 += 1. */
+ * The halfword at 0xE2 = -0x82; f08 += 1.
+ * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_80106E9C(StgRec *r, s32 arg1) {
     s32 h;
     s32 y;
@@ -3044,6 +3059,7 @@ void func_80106E9C(StgRec *r, s32 arg1) {
     r->fDE = h;
     if (lim < y) {
         /* The two arms are identical on purpose: the split makes the compiler copy the y value into its own register. */
+        /* device: identical if/else arms (D12), refused 2026-11-02 */
         if (t) {
             r->pos.y = h - 0x82;
             d = 0x82;
@@ -3059,6 +3075,9 @@ void func_80106E9C(StgRec *r, s32 arg1) {
     ((s16 *)(sub + 0x16))[0] = -0x82;
     r->f08++;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106E9C);
+#endif
 
 /*
  * A stage object's per-frame step (st0e; the same code as the copies in the other stages): the phase fDC advances by 0x22 and, with the sine of it, sets f20 (the y

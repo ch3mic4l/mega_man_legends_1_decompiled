@@ -456,6 +456,7 @@ extern u8 D_8010D668[];
 /* Init: f54 = f58 = 0, mask 2 of f00 set; func_8002F9EC(arg0, 0) when *Game_stage is 0xA, else func_8002F9C4(arg0, 0); f158 = 0x03000300 and the word at 0x15C = 0x300; fills the sub-record at 0x2E8
  * (f4A = 8, f28 = 2, f2A = 9, f2C = 4, the rest 0); f44 = 0xA0 when f03 is 1; func_80036478(the record at 0x300, 0xB, -0x60); height = byte 8 of the descriptor D_80098844[f02] times 0x10 into f6E, fB0, fB2;
  * fAC = fAD = f09 = f74 = 0, f08 = 1, f15E = 0x4210, f78 = D_8010D668; func_80032304(arg0, fAC, 0); func_8003346C(arg0). */
+#ifdef NON_MATCHING
 void func_80106478(u8 *h) {
     u32 kind; /* the kind byte f03, read once */
     StgRec *arg0 = (StgRec *)h;
@@ -472,6 +473,7 @@ void func_80106478(u8 *h) {
         func_8002F9C4((u8 *)arg0, NULL);
     }
     arg0->f158 = 0x03000300;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x300; /* PS1-layout: a word over f15C/f15E; matching: one word store over f15C/f15E (separate halfword stores change four listing lines and add 4 bytes) */
     sub->f4A = 8;
     sub->f28 = 2;
@@ -510,6 +512,9 @@ void func_80106478(u8 *h) {
     func_80032304((u8 *)arg0, *(u8 *)&arg0->fAC, 0); /* the unsigned byte reloaded after the store */
     func_8003346C((u8 *)arg0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_80106478);
+#endif
 
 s32 func_8003648C(void *, u8 *);
 extern u8 D_800C4C48[]; /* main's scene record */
@@ -1585,6 +1590,7 @@ void func_801087C8(ObjHdr *hdr) {
 /* Init: f54 = f56 = f58 = 0, f64 = 0x80, mask 2 of f00 set, f66 = (rand() & 0xF) - 8; func_8002F9C4(rec, 0); f158 = 0x01800180, the word at 0x15C = 0x180, f15E = 0x4210, f78 = 0;
  * pos.y = func_80048E6C(rec) - 0x64, f20 = pos.y << 16; the position at 0x364 = pos; f6E = fB0 = fB2 = 0, f44 = 0x10, f46 = f48 = 0; the halfword at 0x34C = (rand() & 0x7F) | 1;
  * func_800322A8(rec, 0, 0); f08 = 1, f0B = 0. */
+#ifdef NON_MATCHING
 void func_801088B8(StgRec *rec) {
     s32 temp_v0;
 
@@ -1596,6 +1602,7 @@ void func_801088B8(StgRec *rec) {
     rec->f66 = (rand() & 0xF) - 8;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x01800180;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)rec + 0x15C) = 0x180; /* PS1-layout */
     rec->f15E = 0x4210;
     rec->f78 = 0;
@@ -1614,6 +1621,9 @@ void func_801088B8(StgRec *rec) {
     rec->f08 = 1;
     rec->f0B = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_801088B8);
+#endif
 
 /* f56 = (f56 + f66) & 0xFFF; when --sub.f4 reaches 0: f08 = 3, f09 = 0. Then func_80108B10(rec). */
 void func_801089B8(StgRec *rec) {

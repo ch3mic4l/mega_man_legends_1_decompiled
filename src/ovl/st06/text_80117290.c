@@ -2596,7 +2596,10 @@ void func_8011D2B4(StgRec *r) {
  * 0x1C000000 (other states), or a nonzero f7C while f03 bit 0 is clear, end the object: func_8011DF9C(rec, ...) is called with the object func_80031618 returns (when there is one), f00
  * is cleared and the record is released (func_800318D8). Otherwise it saves the fixed-point position and position (fix2, pos2), picks the two bytes at +0x96 and +0x97 from a table
  * (D_8012B690/92, or D_8012B6A8/AA with f03 bit 7), runs func_8011DEA8 and func_80030150 on both copies, and ends the object by f08 = 3 when func_8011DC0C reports a hit
- * or the counter f0C (a frame count) reaches 0x96; the last stores copy the position to +0x90..+0x94 with y lowered by 0x10. */
+ * or the counter f0C (a frame count) reaches 0x96; the last stores copy the position to +0x90..+0x94 with y lowered by 0x10.
+ * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_8011D4AC(StgRec *rec) {
     u32 contact = rec->f9C;
     StgFx *effect;
@@ -2614,6 +2617,7 @@ void func_8011D4AC(StgRec *rec) {
             goto kill;
         }
     } else if (contact & 0x1C000000) {
+        /* device: identical if/else arms (D12), refused 2026-11-02 */
         if (rec->state != 0) { /* both arms go to kill: the test is only there for the branch layout (permuter) */
             goto kill;
         } else {
@@ -2665,6 +2669,9 @@ kill:
     *(u8 *)((u8 *)rec + 0x76) = 0; /* PS1-layout */
     *(u16 *)((u8 *)rec + 0x94) = ((StgMove *)rec)->pos.z; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011D4AC);
+#endif
 
 /* pos and the halfwords at +0x90/+0x92/+0x94 = the halfwords at +0x1E, +0x22, +0x26; f88 = 0x3D48000E, f8C = 0x2C808080. The bytes at +0x96/+0x97 come from D_8012B6A8/D_8012B6AA (when f03 has mask 0x80) or D_8012B690/D_8012B692, indexed by f0F * 2; the halfword at +0x98 = 0x20. A record from func_80031618() (when non-NULL) goes to func_8011DF9C(r, it). Then f00 = 0, func_800318D8(r). */
 void func_8011D720(StgRec *r) {

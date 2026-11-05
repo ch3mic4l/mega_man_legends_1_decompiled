@@ -562,6 +562,7 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_801139E4(void *, St19Rec14 *, s32);
 
 /* If state == 0: f54, f56, f58 = 0; f158 = 0x02000200; the word at +0x15C = 0x42100200; f00 |= 2; func_8002F9C4(rec, &f03); func_800322A8(rec, 2, 0); func_801139E4(rec, f4E0, 0); f0D = 0; f0E++, f09++, state++. */
+#ifdef NON_MATCHING
 void func_80113134(StgRec *r) {
     u8 *sub = r->f4E0;
 
@@ -570,7 +571,8 @@ void func_80113134(StgRec *r) {
         r->f56 = 0;
         r->f58 = 0;
         r->f158 = 0x02000200;
-        *(u32 *)&r->f15C = 0x42100200; /* PS1-layout */
+        /* device: cast word store at +0x15C, refused 2026-11-04 */
+        *(u32 *)((u8 *)r + 0x15C) /* PS1-layout */ = 0x42100200; /* PS1-layout */
         r->f00 |= 2;
         func_8002F9C4((u8 *)r, &r->f03);
         func_800322A8((u8 *)r, 2, 0);
@@ -581,6 +583,9 @@ void func_80113134(StgRec *r) {
         r->state++;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80112D00", func_80113134);
+#endif
 
 extern s32 D_800C4C58;
 

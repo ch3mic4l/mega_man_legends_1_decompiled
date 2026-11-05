@@ -1091,6 +1091,7 @@ typedef struct {
 PS1_LAYOUT(St05Row, 0x34);
 extern St05Row D_801379F8[];
 
+#ifdef NON_MATCHING
 /* A 0x30-byte record of the table D_800C1BA0, indexed by the entry index f0F; only its first word (a count that stops at 3) is used here. */
 typedef struct {
     u32 count;
@@ -1098,18 +1099,24 @@ typedef struct {
 } StgCountRec;
 PS1_LAYOUT(StgCountRec, 0x30);
 extern StgCountRec D_800C1BA0[];
+#endif
 
 void func_8005C224(s32 value);
 
 /* Reads the signed entry index and its count/row tables, then sends one value
  * to func_8005C224. At count 3 it uses the record word and squared distance.
- * The value purpose and caller state are unknown, so func_ and D_ names stay. */
+ * The value purpose and caller state are unknown, so func_ and D_ names stay.
+ * FUNCTIONAL: this C was MATCHING through the extern D_800C1BA0, which starts 8 bytes into a Row16 element of D_800C1B98 (D8, refused);
+ * the honest read D_800C1B94[index * 3].zero matched but indexes past Rec16[15] for the bytes the asm accepts (UBSan, functest indices
+ * -128..127). Kept as the PC body, the PS1 build is INCLUDE_ASM; the functest st05_func_8012B948 is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_8012B948(StgRec *rec) {
     /* NEEDED: original unused sp+0x10..0x17, shared in the original asm of
      * sibling st03 func_80110148 (0x20 frame, ra at 0x18). Without it: four frame
      * instructions differ (204/204 B, score 26 before relocation display noise). */
     s32 unused[2];
     s32 index = (s8)rec->f0F; /* NEEDED: original signed byte index; removing the cast changes one instruction. */
+    /* device: mid-record extern view (D8), refused */
     u32 count = D_800C1BA0[index].count;
     u32 distance;
     if (count == 3) {
@@ -1119,6 +1126,9 @@ void func_8012B948(StgRec *rec) {
         func_8005C224(D_801379F8[index].f04[count]);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012B948);
+#endif
 
 /* The same 15 sixteen-byte records as Rec16 (D_800C1B94), seen from the halfwords at +4 (D_800C1B98 = D_800C1B94 + 4): the original keeps this second symbol in a register. */
 typedef struct {

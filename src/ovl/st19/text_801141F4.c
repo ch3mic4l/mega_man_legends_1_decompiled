@@ -451,6 +451,7 @@ void func_80114690(void *arg0, StgInitB *arg1, s32 arg2);
  * the word at +0x10 of D_800C4C48 with fixed values and calls func_80114668 / func_80114690 on the
  * sub-record with fixed indices. Finally func_801146B8 and an increment of the first halfword of
  * the sub-record. */
+#ifdef NON_MATCHING
 void func_801141F4(ObjHdr *h) {
     u8 *scene;
     StgTabRec *sub;
@@ -465,6 +466,7 @@ void func_801141F4(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         func_8002F9C4((u8 *)h, NULL);
         ((StgRec *)h)->f158 = 0x02000200;
+        /* device: cast word store at +0x15C, refused 2026-11-04 */
         *(u32 *)((u8 *)h + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E, f15E is stored on top; matching form: a plain f15C = 0x200 changes the word store into a halfword store */
         ((StgRec *)h)->f15E = 0x4210;
         ((StgRec *)h)->f78 = 0;
@@ -565,6 +567,9 @@ void func_801141F4(ObjHdr *h) {
     func_801146B8((u8 *)h, sub);
     *(u16 *)sub += 1; /* PS1-layout: the first halfword of the record at 0x4E0 */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801141F4", func_801141F4);
+#endif
 
 extern u32 D_80119CCC[];
 /* Sets fE = 0, fC = 0, fD = -1 and loads the word f04 from D_80119CCC[idx]. */
@@ -823,6 +828,7 @@ void func_80114FC4(u8 *arg0, St19Ent *arg1, s32 arg2);
 /* When state is 0: f54 = 0, f56 = 0x400, f58 = 0, f158 = 0x02000200, the word at 0x15C =
  * 0x42100200, f00 |= 2, func_8002F9C4, func_800322A8(rec, 1, 0), func_80114FC4 on the sub-record
  * at f4E0 with index 1, f0D = 0, f09++, state++. */
+#ifdef NON_MATCHING
 void func_80114DAC(StgRec *r) {
     u8 *sub = r->f4E0;
 
@@ -831,6 +837,7 @@ void func_80114DAC(StgRec *r) {
         r->f56 = 0x400;
         r->f58 = 0;
         r->f158 = 0x02000200;
+        /* device: cast word store at +0x15C, refused 2026-11-04 */
         *(u32 *)((u8 *)r + 0x15C) = 0x42100200; /* PS1-layout */
         r->f00 |= 2;
         func_8002F9C4((u8 *)r, NULL);
@@ -841,6 +848,9 @@ void func_80114DAC(StgRec *r) {
         r->state++;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801141F4", func_80114DAC);
+#endif
 
 void func_800322A8(u8 *, s32, s32);
 
@@ -1199,6 +1209,7 @@ void func_80116060(void *arg0, StgInitA *arg1, s32 arg2);
  * each case compares the word at +0x10 of D_800C4C48 with fixed values and calls func_80116060 /
  * func_80116038 on the sub-record with fixed indices. Finally func_80116088 and an increment of
  * the first halfword of the sub-record. */
+#ifdef NON_MATCHING
 void func_801158C4(ObjHdr *h) {
     u8 *scene;
     StgTabRec *sub;
@@ -1213,6 +1224,7 @@ void func_801158C4(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         func_8002F9C4((u8 *)h, NULL);
         ((StgRec *)h)->f158 = 0x02000200;
+        /* device: cast word store at +0x15C, refused 2026-11-04 */
         *(u32 *)((u8 *)h + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E, f15E is stored on top; matching form: a plain f15C = 0x200 changes the word store into a halfword store */
         ((StgRec *)h)->f15E = 0x4210;
         ((StgRec *)h)->f78 = 0;
@@ -1395,6 +1407,9 @@ void func_801158C4(ObjHdr *h) {
     func_80116088((u8 *)h, sub);
     *(u16 *)sub += 1; /* PS1-layout: the first halfword of the record at 0x4E0 */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801141F4", func_801158C4);
+#endif
 
 extern u32 D_8011A308[];
 /* Sets f11 = 0, fF = 0, f10 = -1 and loads the word f08 from D_8011A308[idx]. */

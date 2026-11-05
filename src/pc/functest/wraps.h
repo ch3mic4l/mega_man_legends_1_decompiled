@@ -322,6 +322,84 @@ enum {
     FTG_SHL04_8ADC, FTG_SHL04_8AE4, FTG_SHL04_89F8,
     FTG_37694, FTG_50C2C, FTG_SHL0B_8E64, FTG_SHL0B_8EF4,
     FTG_ST0E_ECB0, FTG_ST06_338C, FTG_ST06_33F8, FTG_1D878, FTG_5D7C0,
+    FTG_ST17_7AEC,
+    FTG_ST17_A3A8,
+    FTG_F9EC,
+    FTG_MUL0,
+    FTG_ROOT0,
+    FTG_ATAN2,
+    FTG_ROTX,
+    FTG_ST09_600C,
+    FTG_ST09_B084,
+    FTG_ST09_9FA0,
+    FTG_ST09_AA1C,
+    FTG_ST09_D838,
+    FTG_ST09_DB84,
+    FTG_ST09_DAFC,
+    FTG_302E4,
+    FTG_ST09_F8E8,
+    FTG_ST14_E594,
+    FTG_ST14_91D8,
+    FTG_ST1D_8808,
+    FTG_ST14_3B10,
+    FTG_ST14_80F4,
+    FTG_ST14_8B70,
+    FTG_ST14_B98C,
+    FTG_ST14_BCD8,
+    FTG_ST14_BC50,
+    FTG_ST1D_3ACC,
+    FTG_ST06_SCENE_INIT,
+    FTG_ST06_SCENE_DISPATCH,
+    FTG_ST06_SCENE_CAMERA,
+    FTG_ST06_SCENE_FINISH,
+    FTG_ST19_13A2C,
+    FTG_ST19_15008,
+    FTG_SQROOT0,
+    FTG_ST13_B9F0,
+    FTG_ST13_C46C,
+    FTG_ST13_1043C,
+    FTG_ST13_B82C,
+    FTG_ST13_B7DC,
+    FTG_ST13_B7EC,
+    FTG_ST13_CAD4,
+    FTG_31734,
+    FTG_ST13_7640,
+    FTG_JOINTED17,
+    FTG_CD_CONTROL_ALIAS, FTG_CD_POSITION, FTG_CD_VOLUME,
+    FTG_FRAME_BOOT,
+    FTG_FRAME_INIT,
+    FTG_FRAME_PADS,
+    FTG_FRAME_STARTUP,
+    FTG_FRAME_STEP12C80,
+    FTG_FRAME_THREAD,
+    FTG_FRAME_STEP17734,
+    FTG_FRAME_STEP178FC,
+    FTG_FRAME_STEP17B24,
+    FTG_FRAME_STEP1A110,
+    FTG_FRAME_CD_SUPERVISE,
+    FTG_FRAME_STEP203A8,
+    FTG_FRAME_STEP53B40,
+    FTG_FRAME_STEP64060,
+    FTG_FRAME_DRAW_SYNC,
+    FTG_FRAME_RESET_GRAPH,
+    FTG_FRAME_DISP_ENV,
+    FTG_FRAME_DRAW_ENV,
+    FTG_FRAME_DRAW_OT,
+    FTG_FRAME_CLEAR_OT,
+    FTG_FRAME_IDLE,
+
+    FTG_ST1A_7110,
+    FTG_ST0E_28BC,
+    FTG_ST0E_1090,
+    FTG_ST0E_B9D0,
+    FTG_ST1A_CA38,
+    FTG_ST1A_D4B4,
+    FTG_ST0E_12F0,
+    FTG_ST0E_1D6C,
+    FTG_ST1A_FB10,
+    FTG_ST1A_DA60,
+    FTG_ST1A_DDAC,
+    FTG_ST1A_DD24,
     FTG_N
 };
 
@@ -536,4 +614,53 @@ extern FtGenHook *ft_hook_stagefix1;
 enum { FT_STAGEFIX_SPEED = 6101, FT_STAGEFIX_EBC, FT_STAGEFIX_ECC,
        FT_STAGEFIX_ROLL_STEP, FT_STAGEFIX_REGISTER };
 
+extern FtGenHook *ft_hook_st06_func_8010C408;
+extern FtGenHook *ft_hook_st00_func_80112E80;
+extern FtGenHook *ft_hook_st00_func_801164A8;
+
+enum { FTG_ST0B_3BC8 = 45304 };
+
+enum { FTG_ST0B_2D90 = 41664 };
+
+enum { FTG_ST0B_4404 = 47412 };
+
+enum { FTG_ST0B_33C8 = 43256 };
+
+enum { FTG_ST0B_2DD8 = 41736 };
+
+enum { FTG_ST0B_3410 = 43328 };
+
+enum { FTG_ST0B_3C10 = 45376 };
+
+enum { FTG_ST0B_444C = 47484 };
+
+enum { FTG_SOLSW100_F9EC = 67500 };
+extern int ft_solsw100_entry_wrap;
+
+extern FtAlloc *ft_hook_func_80031734;
+
+extern FtGenHook *ft_hook_st14_B840;
+
+extern FtGenHook *ft_hook_st06_func_80105D20;
+
+extern FtGenHook *ft_hook_solsw105;
+
+/* Optional word-wide sound-ID recorder; NULL preserves the legacy hook. */
+typedef void FtSoundWord(s32 id, void *pos);
+extern FtSoundWord *ft_hook_func_8001A050_word;
+
 #endif
+
+extern int ft_st09_d6ec_wrap;
+
+extern int ft_st09_e94c_wrap;
+
+extern int ft_stage_event_wrap;
+
+extern int ft_st0e_init_wrap;
+
+extern int ft_stage_sixmode_wrap;
+
+extern int ft_st1a_damage_step_wrap;
+
+extern int ft_st1a_motion_wrap;

@@ -647,6 +647,7 @@ void func_8010C7E8(StgRec *arg0);
  * cleared, the fixed-point position (+0x1C) copied to D_8011CAB8 and the position (+0x14) to +0x354, both handed to func_8002FFC4 with the turn f56 and
  * 0x100; f6E, fB0, fB2 = 0x80, f78 = D_801170F8, the words +0x10, +0x44, +0x48 and f54/f58 cleared, state 1; then func_800322A8 and the per-frame
  * step func_8010C7E8. */
+#ifdef NON_MATCHING
 void func_8010C6A8(StgRec *rec) {
     StgTail348 *sub;
 
@@ -658,6 +659,7 @@ void func_8010C6A8(StgRec *rec) {
         func_8002F9C4((u8 *)rec, 0);
     }
     rec->f158 = 0x021A021A;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)rec + 0x15C) = 0x21A; /* PS1-layout */
     rec->f15E = 0x4210;
     sub->flags = 0;
@@ -680,6 +682,9 @@ void func_8010C6A8(StgRec *rec) {
     func_800322A8((u8 *)rec, 0, 0);
     func_8010C7E8(rec);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010BB0C", func_8010C6A8);
+#endif
 
 extern u32 D_801170EC[];
 void func_80051B68(u8 *, s32, s32, u32);
@@ -807,13 +812,15 @@ s32 func_8001A050(s32 id, StgPos *pos);
 /* Switch on f08. 0: f00 |= 2, func_8002F9C4(rec, NULL), f158 = 0x021A021A, the word at f15C = 0x21A, f15E = 0x4210; f78, f10, f44, f46, f48, f4C, f4E, f50 = 0;
  * func_800322A8(rec, (s8)f0E, 0); f0D = 0; f08++. 1: when f44 != 0: func_8001A050(0x10B, &pos) only when mask 0x7 of the scratchpad halfword at +0x2 is clear, and func_8002FEA4(rec, f44, 0, 0) each time;
  * then with f0D == 0 func_80032488(rec), otherwise func_800322A8(rec, (s8)f0E, 0) and f0D = 0; then always func_8002C8CC(rec, 0x30, 0x200, 0). */
+#ifdef NON_MATCHING
 void func_8010CB4C(ObjHdr *arg0) {
     switch (((StgRec *)arg0)->f08) {
     case 0:
         ((StgRec *)arg0)->f00 |= 2;
         func_8002F9C4((u8 *)arg0, NULL);
         ((StgRec *)arg0)->f158 = 0x021A021A;
-        *(u32 *)&((StgRec *)arg0)->f15C = 0x21A; /* PS1-layout */
+        /* device: cast word store at +0x15C, refused 2026-11-04 */
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x21A; /* PS1-layout */
         ((StgRec *)arg0)->f78 = 0;
         ((StgRec *)arg0)->f10 = 0;
         ((StgRec *)arg0)->f15E = 0x4210;
@@ -844,6 +851,9 @@ void func_8010CB4C(ObjHdr *arg0) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010BB0C", func_8010CB4C);
+#endif
 
 void func_8010CD68(u8 *);
 /* Per-frame update like func_8010AEEC with func_8010CD68(rec) as the step: copies 8 bytes from +0x14 to +0x2C, 16 bytes from +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C,

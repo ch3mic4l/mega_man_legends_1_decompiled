@@ -3,7 +3,7 @@
  * The asm (140 bytes), in order:
  *   - func_8002F9C4(rec, 0) (the bank wrapper: clears the record's scratch state);
  *   - word +0x158 = 0x02000200, word +0x15C = 0x200;
- *   - word D_801078C4 = 0x801023C8, word D_801078C8 = 0x80102418 (the two schedule cursors);
+ *   - word Stg_vertex5_schedule_10 = 0x801023C8, word Stg_vertex5_schedule_12 = 0x80102418 (the two schedule cursors);
  *   - 24 halfwords at +0x186 + 8 * i (i = 23 down to 0) = 0x4210;
  *   - v = byte +8 (read AFTER the call), halfword +0xE = 0 (a halfword over the bytes +0xE and +0xF), byte +8 = v + 1.
  *
@@ -29,8 +29,8 @@
 void st18__func_80100AE8(StgRec *arg0);
 
 #define REC 0x001F0000u
-#define O_CUR0 0x001078C4u /* D_801078C4 */
-#define O_CUR1 0x001078C8u /* D_801078C8 */
+#define O_CUR0 0x001078C4u /* Stg_vertex5_schedule_10 */
+#define O_CUR1 0x001078C8u /* Stg_vertex5_schedule_12 */
 #define NFLAW 10
 #define NCASE 3000
 

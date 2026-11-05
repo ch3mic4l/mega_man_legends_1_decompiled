@@ -244,6 +244,7 @@ void Support_call_handler_b(void) {
  * pos.x/y/z << 16. Then calls func_8002F9C4(ptr, 0), stores 0x02000200 into f158 and 0x42100200
  * into the word at f15C, calls func_800322A8(ptr, 0, 0), adds 1 to the byte f08 and sets
  * D_801DC29C to 0. */
+#ifdef NON_MATCHING
 void func_801D8704(void *ptr) {
     StgMove *m = (StgMove *)ptr;
     s32 fix_y;
@@ -259,22 +260,26 @@ void func_801D8704(void *ptr) {
     m->rot.y = 0;
     m->rot.z = 0;
     m->rot.x = 0;
-    fix_x = m->pos.x << 0x10;
+    fix_x = (u32)(s32)m->pos.x << 0x10;
     m->fix2.x = fix_x;
     m->fix.x = fix_x;
-    fix_y = m->pos.y << 0x10;
+    fix_y = (u32)(s32)m->pos.y << 0x10;
     m->fix2.y = fix_y;
     m->fix.y = fix_y;
-    fix_z = m->pos.z << 0x10;
+    fix_z = (u32)(s32)m->pos.z << 0x10;
     m->fix2.z = fix_z;
     m->fix.z = fix_z;
     func_8002F9C4(ptr, 0);
     ((StgRec *)ptr)->f158 = 0x02000200;
-    *(u32 *)&((StgRec *)ptr)->f15C = 0x42100200; /* PS1-layout */
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
+    *(u32 *)((u8 *)ptr + 0x15C) /* PS1-layout */ = 0x42100200; /* PS1-layout */
     func_800322A8(ptr, 0, 0);
     ((StgRec *)ptr)->f08 = (u8)(((StgRec *)ptr)->f08 + 1);
     D_801DC29C = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8704);
+#endif
 
 /* Once the timer D_801DC29C is set, runs func_800322A8 with it and clears it; otherwise the animation tick. */
 void func_801D87CC(void *rec) {
