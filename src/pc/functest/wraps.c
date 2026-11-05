@@ -553,6 +553,17 @@ FTG_D(FTG_ST06_33F8, st06__func_801033F8, (StgHdlRec *p), (p), p, 0, 0)
 FTG_D(FTG_ST06_201C, st06__func_8011201C, (StgRec *p), (p), p, 0, 0)
 FTG_D(FTG_ST06_7290, st06__func_80117290, (u8 *p), (p), p, 0, 0)
 FTG_D(FTG_ST05_7490, st05__func_80117490, (StgRec *p), (p), p, 0, 0)
+FTG_D(FTG_ST05_BD0C, st05__func_8010BD0C, (StgRec *p), (p), p, 0, 0)
+FTG_D(FTG_ST05_C37C, st05__func_8010C37C, (StgRec *p), (p), p, 0, 0)
+FTG_D(FTG_ST05_A9EC, st05__func_8010A9EC, (StgRec *p), (p), p, 0, 0)
+FTG_D(FTG_ST05_B8FC, st05__func_8012B8FC, (StgRec *p), (p), p, 0, 0)
+FTG_D(FTG_ST05_B948, st05__func_8012B948, (StgRec *p), (p), p, 0, 0)
+FTG_DR(FTG_ST05_BA14, st05__func_8012BA14, (StgRec *p), (p), p, 0, 0)
+/* func_8012B788 returns a byte: the double truncates the scripted result as the callee's own return would */
+u8 __real_st05__func_8012B788(StgRec *p);
+u8 st05__func_8012B788(StgRec *p) {
+    return ft_gen_hook != NULL ? (u8)ft_gen_hook(FTG_ST05_B788, FTG_ARG(p), 0, 0) : __real_st05__func_8012B788(p);
+}
 FTG_V(FTG_5D7C0, func_8005D7C0, (void), (), 0, 0, 0)
 FTG_D(FTG_SHL02_8F08, shl_02__func_800D8F08, (StgRec *p, s32 mode), (p, mode), p, mode, 0)
 FTG_D(FTG_SHL02_REGISTER, shl_02__Stg_near_obj_register, (StgRec *p), (p), p, 0, 0)
