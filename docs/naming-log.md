@@ -2103,3 +2103,11 @@ st1e `func_80101AF0`, `func_80101CB8`) remain unchanged FUNCTIONAL. Their
 existing comments, locals, fixtures and names are retained. No new name is
 asserted: the stage objects are not identified beyond their existing behaviour.
 See `docs/hard-m7-astrasw4.md` for the typed-field and StgScale measurements.
+
+## m7-retry15a r1
+
+All 16 assigned functions remain unchanged FUNCTIONAL: family 92 (nine assigned
+copies), family 205 (six copies), and st0a `func_80103098`. No function, global
+or field is renamed and no naming claim is added. The typed-halfword probes
+do not reproduce the refused +0x15C word store; the existing comments, locals
+and fixtures remain. Measurements: `docs/hard-m7-retry15a.md`.
