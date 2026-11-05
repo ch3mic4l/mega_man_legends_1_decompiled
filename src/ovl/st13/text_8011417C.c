@@ -402,34 +402,34 @@ extern u8 D_80118B61[];
 extern u8 D_80118B9B[];
 extern u8 D_80118BD5[];
 
-/* f1C = func_8003AC24(0x130000); if that is 0, or f20 = func_8003AC24(0x130200) is 0,
- * func_800319F4(rec) and return. Otherwise bytes 0x0C to 0x10 = 0, byte 0x11 = D_80118AED, bytes
- * 0x12 to 0x15 = the first bytes of D_80118B27, D_80118B61, D_80118B9B and D_80118BD5, and f08++. */
-void func_8011465C(StgRec *arg0) {
-    u8 *b;
-    s32 temp_v0;
-    s32 temp_v0_2;
-    u8 temp_v1;
+/* Loads two HED nodes for this animation record, freeing it if either lookup fails.
+ * On success resets five row counters, seeds their countdowns and advances the step.
+ * The stage object kind is unknown. */
+void func_8011465C(StgRec *rec) {
+    u8 *record_bytes;
+    s32 first_node;
+    s32 second_node;
 
-    b = (u8 *)arg0; /* PS1-layout */
-    temp_v0 = func_8003AC24(0x130000);
-    arg0->f1C = temp_v0;
-    if ((temp_v0 == 0) || (temp_v0_2 = func_8003AC24(0x130200), arg0->f20 = temp_v0_2, (temp_v0_2 == 0))) {
-        func_800319F4((u8 *)arg0);
+    record_bytes = (u8 *)rec; /* PS1-layout */
+    first_node = func_8003AC24(0x130000);
+    rec->f1C = first_node;
+    if ((first_node == 0) || (second_node = func_8003AC24(0x130200), rec->f20 = second_node, (second_node == 0))) {
+        func_800319F4((u8 *)rec);
         return;
     }
-    b[0xD] = 0;
-    b[0x10] = 0;
-    b[0xF] = 0;
-    b[0xE] = 0;
-    b[0xC] = 0;
-    b[0x11] = D_80118AED;
-    b[0x12] = D_80118B27[b[0xD] * 2];
-    b[0x13] = D_80118B61[b[0xE] * 2];
-    b[0x14] = D_80118B9B[b[0xF] * 2];
-    temp_v1 = D_80118BD5[b[0x10] * 2];
-    b[0x8] = b[0x8] + 1;
-    b[0x15] = temp_v1;
+    /* PS1-layout: record offsets 0x08 and 0x0C..0x15. */
+    record_bytes[0xD] = 0;
+    record_bytes[0x10] = 0;
+    record_bytes[0xF] = 0;
+    record_bytes[0xE] = 0;
+    record_bytes[0xC] = 0;
+    record_bytes[0x11] = D_80118AED;
+    record_bytes[0x12] = D_80118B27[record_bytes[0xD] * 2];
+    record_bytes[0x13] = D_80118B61[record_bytes[0xE] * 2];
+    record_bytes[0x14] = D_80118B9B[record_bytes[0xF] * 2];
+    /* 2026-11-02 field-order ruling: neither moved statement reads a field the other writes. */
+    record_bytes[0x15] = D_80118BD5[record_bytes[0x10] * 2]; /* PS1-layout: animation countdown byte +0x15 */
+    record_bytes[0x8] = record_bytes[0x8] + 1;
 }
 
 typedef struct {

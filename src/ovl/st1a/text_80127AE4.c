@@ -818,53 +818,46 @@ void func_80128E1C(StgRec *arg0) {
 
 void func_801292AC(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright);
 #ifdef NON_MATCHING
-/* Read the overlay table through PS1 RAM: its row fields have separate linker symbols. */
-static u16 st1a_spark_table_half(u32 row, u32 offset) {
-    u16 value;
-    const u8 *p = PS1_P(u8, PS1_A(D_80138D08) + row * 8 + offset);
-    memcpy(&value, p, sizeof value);
-    return value;
-}
-/* Advances four sparks and emits their line packets. */
-void func_80128F2C(StgRec *arg0) {
-    StgRec *obj = (StgRec *)func_80036294((s8)arg0->f0C);
-    Ent8 *entries = (Ent8 *)((u8 *)arg0 + 0x28); /* PS1-layout: actual four-entry record, signed radius in h6. */
-    u32 i;
-    for (i = 0; i < 4; ++i) {
-        Ent8 *e = &entries[i];
-        if (e->b2 == 0) { /* PS1-layout */
-            struct { u16 x0, y0, z0, x1, y1, z1; } ends;
-            s32 bright;
-            s32 angle = (s16)((u32)e->b1 << 8); /* PS1-layout */
-            s32 yaw = (s32)e->b0 * 128; /* PS1-layout */
-            s32 radial = (rsin(angle) * ((s16)e->h6)) >> 12;
-            s32 height = (rcos(angle) * ((s16)e->h6)) >> 12;
-            ends.x0 = (u16)(obj->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
-            ends.z0 = (u16)(obj->f38.z + ((rcos(yaw) * (s16)radial) >> 12));
-            ends.y0 = (u16)(obj->f38.y + height);
-            radial = (rsin(angle) * (((s16)e->h6) + e->b3)) >> 12; /* PS1-layout */
-            height = (rcos(angle) * (((s16)e->h6) + e->b3)) >> 12; /* PS1-layout */
-            ends.x1 = (u16)(obj->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
-            ends.z1 = (u16)(obj->f38.z + ((rcos(yaw) * (s16)radial) >> 12));
-            ends.y1 = (u16)(obj->f38.y + height);
-            bright = ((s16)e->h6) >= 24 ? 16 : ((s16)e->h6) - 8;
-            /* The target passes unwritten upper halves for the z words; the callee
-             * consumes only each low half, so no uninitialised value is needed. */
-            func_801292AC((u32)ends.x0 | ((u32)ends.y0 << 16), ends.z0,
-                          (u32)ends.x1 | ((u32)ends.y1 << 16), (s16)ends.z1, (u8)bright);
-            if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && e->b4 != 2) /* PS1-layout */
-                e->b4--; /* PS1-layout */
-            e->h6 = (u16)((u16)((s16)e->h6) - e->b4); /* PS1-layout */
-            if (((s16)e->h6) < 8) {
-                e->b0 = rand() & 0x1f; /* PS1-layout */
-                e->b1 = rand() & 0x0f; /* PS1-layout */
-                e->b2 = (rand() & 0x3f) + 1; /* PS1-layout */
-                e->b3 = *PS1_P(u8, PS1_A(D_80138D08) + (u32)arg0->f03 * 8) + (rand() & 0x1f); /* PS1-layout */
-                e->b4 = st1a_spark_table_half(arg0->f03, 2); /* PS1-layout */
-                e->h6 = (u16)(st1a_spark_table_half(arg0->f03, 4) + (rand() & 0x3f));
+/* Updates four sparks relative to their owner, emits their line packets,
+ * and reseeds expired sparks from the stage configuration and RNG. */
+void func_80128F2C(StgRec *effect) {
+    Ent8 *ents = (Ent8 *)((u8 *)effect + 0x28); /* PS1-layout */
+    StgRec *owner = (StgRec *)func_80036294((s8)effect->f0C);
+    u8 i;
+    for (i = 0; i < 4; i++) {
+        if (ents[i].b2 == 0) {
+            s32 angle = (s16)((u32)ents[i].b1 << 8);
+            s32 yaw = ents[i].b0 << 7;
+            s32 radial, height, brightness;
+            SVECTOR p0, p1;
+            radial = (rsin(angle) * ents[i].h6) >> 12;
+            height = (rcos(angle) * ents[i].h6) >> 12;
+            p0.vx = owner->f38.x + ((rsin(yaw) * (s16)radial) >> 12);
+            p0.vz = owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12);
+            p0.vy = owner->f38.y + height;
+            radial = (rsin(angle) * (ents[i].h6 + ents[i].b3)) >> 12;
+            height = (rcos(angle) * (ents[i].h6 + ents[i].b3)) >> 12;
+            p1.vx = owner->f38.x + ((rsin(yaw) * (s16)radial) >> 12);
+            p1.vz = owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12);
+            p1.vy = owner->f38.y + height;
+            brightness = ents[i].h6 >= 24 ? 16 : ents[i].h6 - 8;
+            /* The target passes the unwritten pads as the z words' upper halves; the
+             * callee consumes only each low half. */
+            func_801292AC((u16)p0.vx | ((u32)(u16)p0.vy << 16), p0.vz,
+                          (u16)p1.vx | ((u32)(u16)p1.vy << 16), p1.vz, brightness);
+            if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && ents[i].b4 != 2)
+                ents[i].b4--;
+            ents[i].h6 -= ents[i].b4;
+            if (ents[i].h6 < 8) {
+                ents[i].b0 = rand() & 0x1f;
+                ents[i].b1 = rand() & 0x0f;
+                ents[i].b2 = (rand() & 0x3f) + 1;
+                ents[i].b3 = *PS1_P(u8, PS1_A(D_80138D08) + (u32)effect->f03 * 8) + (rand() & 0x1f);
+                ents[i].b4 = *PS1_P(u16, PS1_A(D_80138D0A) + (u32)effect->f03 * 8);
+                ents[i].h6 = *PS1_P(u16, PS1_A(D_80138D0C) + (u32)effect->f03 * 8) + (rand() & 0x3f);
             }
         } else {
-            e->b2--; /* PS1-layout */
+            ents[i].b2--;
         }
     }
 }

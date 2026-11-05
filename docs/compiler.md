@@ -392,7 +392,7 @@ main, unsigned char) and vary one axis.
 
 - *D1 amendment, 2026-10-28 (fifteenth): `src/main/game_80063058.c` (the four cursor-menu steps of the debug menu: `func_80063058`, `func_80063334`, `func_80063604`, `func_800638D8`, 0x80063058..0x80063BA8, 2,904 B) is compiled at `-G0`, cut out of `game_8006259C.c`.* Approved by the user (2026-10-28), adopted in m7-statefam1-r2. Evidence, measured on the binary and the C
   (`docs/hard-m7-statefam1.md`): the four functions read scalar externs (`D_800987D4`, `D_800B531A/B`, `D_800B5321/3`) by an absolute `lui` pair, which at the main unit's `-G32` becomes `$gp`-relative.
-  - The cut is `game_8006259C.c` (0x8006259C..0x80063058, `-G32`; the still-ASM `func_80062CF0` is its last function), `game_80063058.c` (the block, `-G0`) and `game_80063BA8.c` (0x80063BA8..0x80064060, the rest of
+  - The cut is `game_8006259C.c` (0x8006259C..0x80063058, `-G32`; `func_80062CF0` (FUNCTIONAL, ASM in the PS1 build) is its last function), `game_80063058.c` (the block, `-G0`) and `game_80063BA8.c` (0x80063BA8..0x80064060, the rest of
     the original unit, `-G32`). `config/splat.us.main.yaml` has the code starts 0x53858 and 0x543a8. The shift census gives each of the three objects its own acknowledged `abs-sym` counts
     (`config/shift_acknowledged.us.yaml`). `tests/test_expected.py` and `tests/test_compilers_config.py` follow. No MATCHING function moved into the -G0 file.
   - Mechanism: `units.main.files: {src/main/game_80063058.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".
@@ -640,8 +640,12 @@ user and added here. `tools/devicelint.py` reads the device rulings below off th
 reason there.
 
 - **Scheduling devices are not MATCHING** (2026-10-23): operations that cancel (`x++; x--;`), an empty `do {} while (0)`, unused pad locals, a
-  constant parked in a local, statement orders that nothing in the logic explains, `volatile` added only to steer the scheduler. A function whose
-  only matching form needs one stays FUNCTIONAL (or `INCLUDE_ASM`).
+  constant parked in a local, statement orders that nothing in the logic explains, `volatile` added only to steer the scheduler, a condition
+  that is always true because it tests an array object (an array member, local or extern used as a value) or an address `&x` / `&p->f`
+  (devicelint D11, no allowed reason: the asm cannot hold the test), and an `if (...) A else B` whose two arms are the same statements once
+  whitespace and comments are normalised (D12; allowed only when the condition has a side effect: a call, `++`/`--` or an assignment), and
+  a pointer taken early to a global table's entry and dereferenced once after unrelated stores (D13, the F354 early pointer, 2026-11-03). A
+  function whose only matching form needs one stays FUNCTIONAL (or `INCLUDE_ASM`).
 - **A read of a never-assigned local is undefined behaviour** (2026-10-23): FUNCTIONAL, since the PC build compiles the same C (st13
   `func_80107D40`).
 - **A defined but unused memory read is MATCHING** when its comment gives the reason (2026-10-23, `func_8002D22C`).

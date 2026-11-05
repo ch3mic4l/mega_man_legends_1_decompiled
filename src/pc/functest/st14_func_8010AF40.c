@@ -1,4 +1,4 @@
-/* Assembly model of the st14 drift, fade, animation and floor-impact step. */
+/* Assembly model of the st14 drift, fade, animation and floor-impact step (func_8010AF40, MATCHING since m7-stagerule1). */
 #include "functest.h"
 #include "wraps.h"
 #include "common.h"

@@ -20,6 +20,7 @@
 #include "common.h"
 #include "fullmem.h"
 #include "memmap.h"
+#include "ovl/stgrec.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
 #include "runtime.h"
@@ -87,7 +88,7 @@ static void sp_model(u8 *r, unsigned flaw) {
     wr32(r + 0x1C, f1c); /* PS1-layout */
     wr32(r + 0x24, f24); /* PS1-layout */
     if (flaw != 13)
-        func_80030150((s32 *)(r + 0x1C /* PS1-layout */), (s16 *)(r + 0x14 /* PS1-layout */));
+        func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
     {
         u32 fac = (u32)r[0xD8] << (flaw == 10 ? 9 : 10); /* PS1-layout */
         s32 a = flaw == 11 ? (s32)r[0xDE] : (s32)rd16(r + 0xDE); /* PS1-layout */

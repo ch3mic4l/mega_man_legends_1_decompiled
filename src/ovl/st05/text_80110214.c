@@ -499,48 +499,50 @@ s32 func_80048E6C(u8 *);
 void func_800322A8(u8 *, s32, s32);
 
 /* Init: f00 |= 2; func_8002F9C4; f158 = 0x02000200, word at +0x15C = 0x200, f15E = 0x4210; f78 = 0; the halfword at +0x16 += func_80048E6C(rec) - 0x4C0 and f20 = that << 16;
- * arg2: word at +4 = 0x88000, halfword at +0 = 0; func_800322A8(rec, 0, 0); f08++. */
-void func_8011049C(StgRec *arg0, StgRec *arg1, StgCnt *arg2) {
-    u32 temp_v1;
+ * motion: word at +4 = 0x88000, halfword at +0 = 0; func_800322A8(rec, 0, 0); f08++. */
+void func_8011049C(StgRec *obj, StgRec *owner, StgCnt *motion) {
+    u32 start_y;
 
-    arg0->f00 |= 2;
-    func_8002F9C4((u8 *) arg0, 0);
-    arg0->f158 = 0x02000200;
-    *(u32 *) ((u8 *) arg0 + 0x15C) = 0x200; /* PS1-layout */
-    arg0->f15E = 0x4210;
-    arg0->f78 = 0;
-    temp_v1 = (*(u16 *) ((u8 *) arg0 + 0x16) + func_80048E6C((u8 *) arg0)) - 0x4C0; /* PS1-layout */
-    *(u16 *) ((u8 *) arg0 + 0x16) = temp_v1;
-    arg0->f20 = (u32) temp_v1 << 0x10;
-    ((u32 *) arg2)[1] = 0x88000;
-    *(u16 *) arg2 = 0;
-    func_800322A8((u8 *) arg0, 0, 0);
-    arg0->f08 = arg0->f08 + 1;
+    obj->f00 |= 2;
+    func_8002F9C4((u8 *) obj, 0);
+    obj->f158 = 0x02000200;
+    *(u32 *) ((u8 *) obj + 0x15C) = 0x200; /* PS1-layout */
+    obj->f15E = 0x4210;
+    obj->f78 = 0;
+    start_y = (*(u16 *) ((u8 *) obj + 0x16) + func_80048E6C((u8 *) obj)) - 0x4C0; /* PS1-layout */
+    /* PS1-layout: record views use the explicit byte offsets below. */
+    *(u16 *) ((u8 *) obj + 0x16) = start_y;
+    obj->f20 = (u32) start_y << 0x10;
+    ((u32 *) motion)[1] = 0x88000;
+    *(u16 *) motion = 0;
+    func_800322A8((u8 *) obj, 0, 0);
+    obj->f08 = obj->f08 + 1;
 }
 
-/* While arg2 f04 > 0x8000: pos.y += f04 >> 16, f20 += f04, arg2 f00++ and at 0x10 arg2 f00 = 0, f04 -= 0x8000. Otherwise, when arg1 f09 == 4 and arg1 f10 >= 0x79: arg2 f08 = 0, f0A = 0xE, f0C = 0, arg0 f08++.
+/* While motion f04 > 0x8000: pos.y += f04 >> 16, f20 += f04, motion f00++ and at 0x10 motion f00 = 0, f04 -= 0x8000. Otherwise, when owner f09 == 4 and owner f10 >= 0x79: motion f08 = 0, f0A = 0xE, f0C = 0, obj f08++.
  * Then func_80032488 (always). */
-void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2) {
-    s32 temp_v1;
-    u16 temp_v0;
+void func_80110550(StgRec *obj, StgRec *owner, StgCnt *motion) {
+    s32 vertical_speed;
+    u16 counter;
 
-    temp_v1 = arg2->f04;
-    if (temp_v1 > 0x8000) {
-        arg0->pos.y = (u16)(arg0->pos.y + (temp_v1 >> 16));
-        arg0->f20 = arg0->f20 + arg2->f04;
-        temp_v0 = arg2->f00 + 1;
-        arg2->f00 = temp_v0;
-        if ((s16)temp_v0 == 0x10) {
-            arg2->f00 = 0;
-            arg2->f04 = arg2->f04 - 0x8000;
+    vertical_speed = motion->f04;
+    if (vertical_speed > 0x8000) {
+        obj->pos.y = (u16)(obj->pos.y + (vertical_speed >> 16));
+        obj->f20 = obj->f20 + motion->f04;
+        counter = motion->f00 + 1;
+        motion->f00 = counter;
+        /* NEEDED (formlint): cast `(s16)` removed (expression): 3 differing lines, size 204 -> 200 B. */
+        if ((s16)counter == 0x10) {
+            motion->f00 = 0;
+            motion->f04 = motion->f04 - 0x8000;
         }
-    } else if ((arg1->f09 == 4) && (arg1->f10 >= 0x79)) {
-        arg2->f08 = 0;
-        arg2->f0A = 0xE;
-        arg2->f0C = 0;
-        arg0->f08 = arg0->f08 + 1;
+    } else if ((owner->f09 == 4) && (owner->f10 >= 0x79)) {
+        motion->f08 = 0;
+        motion->f0A = 0xE;
+        motion->f0C = 0;
+        obj->f08 = obj->f08 + 1;
     }
-    func_80032488(arg0);
+    func_80032488(obj);
 }
 
 
@@ -605,21 +607,22 @@ void func_8011070C(StgRec *obj, StgRec *scene, StgCnt *group) {
 
 void func_80032488(void *rec);
 
-/* The halfword at +0x16 -= the halfword at arg2 +6; f20 -= arg2 f04; arg2 f00++ and at 5: arg2 f00 = 0, f04 += 0x8000. Then func_80032488. */
-void func_801107D8(StgRec *arg0, StgRec *arg1, StgCnt *arg2) {
-    u32 temp_v0;
-    s32 temp_v1;
+/* The halfword at +0x16 -= the halfword at motion +6; f20 -= motion f04; motion f00++ and at 5: motion f00 = 0, f04 += 0x8000. Then func_80032488. */
+void func_801107D8(StgRec *obj, StgRec *owner, StgCnt *motion) {
+    u32 counter;
+    s32 vertical_step;
 
-    temp_v1 = *(s16 *)((u8 *)arg2 + 6); /* PS1-layout */
-    *(u16 *)((u8 *)arg0 + 0x16) = *(u16 *)((u8 *)arg0 + 0x16) - temp_v1; /* PS1-layout */
-    arg0->f20 = (s32) (arg0->f20 - arg2->f04);
-    temp_v0 = *(u16 *)arg2 + 1;
-    *(u16 *)arg2 = temp_v0;
-    if ((s16) temp_v0 == 5) {
-        *(u16 *)arg2 = 0U;
-        arg2->f04 = (s32) (arg2->f04 + 0x8000);
+    vertical_step = *(s16 *)((u8 *)motion + 6); /* PS1-layout */
+    *(u16 *)((u8 *)obj + 0x16) = *(u16 *)((u8 *)obj + 0x16) - vertical_step; /* PS1-layout */
+    obj->f20 = (s32) (obj->f20 - motion->f04);
+    counter = *(u16 *)motion + 1;
+    *(u16 *)motion = counter;
+    /* NEEDED (formlint): cast `(s16)` removed (expression): 5 differing lines, size 120 -> 112 B. */
+    if ((s16) counter == 5) {
+        *(u16 *)motion = 0U;
+        motion->f04 = (s32) (motion->f04 + 0x8000);
     }
-    func_80032488(arg0);
+    func_80032488(obj);
 }
 
 extern u32 D_80131358[];
@@ -669,52 +672,56 @@ void func_80110970(StgRec *arg0) {
 
 /* First call (f0B == 0): f0B = 1, sub f4 = 0, then by state: 0 -> fAC = 9, f110 = 7, f44 = 0xC0, func_8002FEA4(rec, 0xC0, 0, 0); 1 -> fAC = 0, f110 = 6, f44 = 0; 2 -> fAC = 9, f110 = 7.
  * Later calls: sub f4++, then by state: 0 -> func_8002FEA4(rec, f44, 0, 0); 1 -> f110 = 7 when sub f4 is 5 or 0xF, f110 = 6 when it is 0xA or 0x14; 2 -> f56 = (f56 + 0x100) & 0xFFF. */
-void func_80110A00(StgRec *arg0) {
-    StgSub *sub = &arg0->sub;
-    s16 temp_v1_3;
-    u16 temp_a1;
-    s32 temp_v1;
+void func_80110A00(StgRec *obj) {
+    StgSub *sub = &obj->sub;
+    s16 signed_timer;
+    /* NEEDED (formlint): local `timer`: u16 -> u32: 1 differing line. */
+    /* NEEDED (formlint): local `timer`: u16 -> s32: 1 differing line. */
+    u16 timer;
+    s32 state;
 
-    if (arg0->f0B == 0) {
-        temp_v1 = arg0->state;
-        arg0->f0B = 1U;
-        arg0->sub.f4 = 0;
-        switch (temp_v1) {
+    if (obj->f0B == 0) {
+        state = obj->state;
+        obj->f0B = 1U;
+        obj->sub.f4 = 0;
+        switch (state) {
         case 0:
-            arg0->fAC = 9;
-            arg0->f110 = 7;
-            arg0->f44 = 0xC0;
-            func_8002FEA4((u8 *)arg0, 0xC0, 0, 0);
+            obj->fAC = 9;
+            obj->f110 = 7;
+            obj->f44 = 0xC0;
+            func_8002FEA4((u8 *)obj, 0xC0, 0, 0);
             return;
         case 1:
-            arg0->fAC = 0;
-            arg0->f110 = 6;
-            arg0->f44 = 0;
+            obj->fAC = 0;
+            obj->f110 = 6;
+            obj->f44 = 0;
             return;
         case 2:
-            arg0->fAC = 9;
-            arg0->f110 = 7;
+            obj->fAC = 9;
+            obj->f110 = 7;
             return;
         }
     } else {
-        temp_a1 = arg0->sub.f4 + 1;
-        arg0->sub.f4 = temp_a1;
-        switch (arg0->state) {
+        timer = obj->sub.f4 + 1;
+        obj->sub.f4 = timer;
+        switch (obj->state) {
         case 0:
-            func_8002FEA4((u8 *)arg0, (s32) arg0->f44, 0, 0);
+            func_8002FEA4((u8 *)obj, (s32) obj->f44, 0, 0);
             return;
         case 1:
-            if (((s16) temp_a1 == 5) || ((s16) temp_a1 == 0xF)) {
-                arg0->f110 = 7;
+            /* NEEDED (formlint): cast `(s16)` removed (expression): 25 differing lines, size 376 -> 384 B. */
+            /* NEEDED (formlint): cast `(s16)` removed (expression): 17 differing lines, size 376 -> 384 B. */
+            if (((s16) timer == 5) || ((s16) timer == 0xF)) {
+                obj->f110 = 7;
             }
-            temp_v1_3 = sub->f4;
-            if ((temp_v1_3 == 0xA) || (temp_v1_3 == 0x14)) {
-                arg0->f110 = 6;
+            signed_timer = sub->f4;
+            if ((signed_timer == 0xA) || (signed_timer == 0x14)) {
+                obj->f110 = 6;
                 return;
             }
             return;
         case 2:
-            arg0->f56 = (u16) ((arg0->f56 + 0x100) & 0xFFF);
+            obj->f56 = (u16) ((obj->f56 + 0x100) & 0xFFF);
             break;
         }
     }
@@ -730,54 +737,54 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
 /* Saves pos2, fix2 and rot2; calls D_80131364[f03](rec, f28); if f00 & 2, func_8002C8CC(rec, 0xC, 0x200, 0). */
 void func_80110B98(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    s32 temp_a1;
+    StgRec *obj = (StgRec *)h;
+    s32 context_address;
 
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2.x = arg0->f1C;
-    ((StgMove *)arg0)->fix2.y = arg0->f20;
-    ((StgMove *)arg0)->fix2.z = arg0->f24;
-    temp_a1 = arg0->f28;
-    ((StgMove *)arg0)->fix2.w = temp_a1;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    PS1_FN(StgFn2, D_80131364[arg0->f03])(arg0, PS1_P(s32, temp_a1));
-    if (arg0->f00 & 2) {
-        func_8002C8CC((u8 *)arg0, 0xC, 0x200, 0);
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2.x = obj->f1C;
+    ((StgMove *)obj)->fix2.y = obj->f20;
+    ((StgMove *)obj)->fix2.z = obj->f24;
+    context_address = obj->f28;
+    ((StgMove *)obj)->fix2.w = context_address;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    PS1_FN(StgFn2, D_80131364[obj->f03])(obj, PS1_P(s32, context_address));
+    if (obj->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0xC, 0x200, 0);
     }
 }
 
 extern u8 D_80131374[];
 /* The same function as st08's func_8010683C (identical asm: tools/families.py). */
-void func_80110C64(StgRec *arg0) {
+void func_80110C64(StgRec *obj) {
     s32 h;
 
-    arg0->f54 = 0;
-    arg0->f58 = 0;
-    arg0->f64 = 0x40;
-    arg0->f00 |= 2;
-    func_8002F9C4((u8 *)arg0, NULL);
-    arg0->f158 = 0x02000200;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout; word store over the halfword pair, f15E is written next; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
-    arg0->f15E = 0x4210;
-    arg0->f78 = PS1_A(D_80131374);
-    h = func_80048E6C((u8 *)arg0);
-    arg0->pos.y = h;
-    arg0->f20 = (u32)(s32)(s16)h << 0x10;
-    arg0->f360 = 0xA;
-    arg0->f44 = 0x80;
-    arg0->f6E = 0;
-    arg0->fB0 = 0;
-    arg0->fB2 = 0;
-    arg0->f10 = 0;
-    arg0->f362 = 0;
-    arg0->f364 = 0;
-    arg0->f74 = 0;
-    *(u32 *)&arg0->sub = 0;
-    *(u32 *)&arg0->sub.f4 = 0;
-    arg0->f46 = 0;
-    arg0->f48 = 0;
-    *(u32 *)((u8 *)arg0 + 0x350) = 0; /* PS1-layout */
-    *(u32 *)&arg0->f354 = 0x80;
-    arg0->f09 = 0;
-    arg0->f0C = 0;
+    obj->f54 = 0;
+    obj->f58 = 0;
+    obj->f64 = 0x40;
+    obj->f00 |= 2;
+    func_8002F9C4((u8 *)obj, NULL);
+    obj->f158 = 0x02000200;
+    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout; word store over the halfword pair, f15E is written next; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
+    obj->f15E = 0x4210;
+    obj->f78 = PS1_A(D_80131374);
+    h = func_80048E6C((u8 *)obj);
+    obj->pos.y = h;
+    obj->f20 = (u32)(s32)(s16)h << 0x10;
+    obj->f360 = 0xA;
+    obj->f44 = 0x80;
+    obj->f6E = 0;
+    obj->fB0 = 0;
+    obj->fB2 = 0;
+    obj->f10 = 0;
+    obj->f362 = 0;
+    obj->f364 = 0;
+    obj->f74 = 0;
+    *(u32 *)&obj->sub = 0;
+    *(u32 *)&obj->sub.f4 = 0;
+    obj->f46 = 0;
+    obj->f48 = 0;
+    *(u32 *)((u8 *)obj + 0x350) = 0; /* PS1-layout */
+    *(u32 *)&obj->f354 = 0x80;
+    obj->f09 = 0;
+    obj->f0C = 0;
 }

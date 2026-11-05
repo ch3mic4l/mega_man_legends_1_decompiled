@@ -111,7 +111,7 @@ void func_8003187C(u8 *arg0);
 
 void func_80031824(u8 *arg0);
 
-/* The title controller's draw set-up (func_8010038C): main's data and the stage chunk's tables. */
+/* The title controller's draw set-up (Stg_entry_setup): main's data and the stage chunk's tables. */
 extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
 extern u32 D_8009888C;
 extern u32 D_8011A6F0[], D_8011AB3C[], D_8011AC40[], D_8011AC54[], D_8011ADE4[], D_8011AD1C[], D_8011A0FC[];
@@ -159,38 +159,32 @@ void func_80100324(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_8011A6CC);
 }
 
-/* Set up the draw parameters for the entry D_800C1B61 selects (the same as the title overlay's func_80100098: a rectangle in
- * scratchpad 0x40..0x47, its table word at 0x48, 0x8015C000 at 0x4C, the table word at 0x50), then draw, and set the player
- * record's mode bits and its 0x44E byte by the entry (0, 4: stop with sound 0x604 / 0x605, 1: bits 0..1 set, 2, 3: only the
- * flag byte); the follow-up draw calls end it. MATCHING (m7-swfix16; was FUNCTIONAL): the rectangle through st01's STAGE_RECT_*
- * macros (the table's fixed address, include/ovl/stgrect.h), the entry's word read into the offset local before the 0x4C store (as
- * st01 does), the player pointer set just before the switch (set at the top it lives across func_80022FD4 in a saved register) and
- * a second index local for the last call. Measured in place with tools/diff.py func_8010038C: the FUNCTIONAL form (the per-field
- * symbols D_80164004..8), 26 differing lines; the macros, 20; the word read first, 16; the player pointer set late, 3. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010038C(void) {
+/* Set up the draw parameters for the entry D_800C1B61 selects (as st01's Stg_entry_setup): its rectangle in scratchpad 0x40..0x47,
+ * its table word at 0x48, 0x8015C000 at 0x4C and the table word at 0x50, then draw. Entries 0 and 4 stop the player (sound 0x604 /
+ * 0x605), 1 sets its mode bits 0..1 and the 0x44E flag byte, 2 and 3 only the flag byte. The rectangle fields are read as each store
+ * needs them (no read follows a write of the same data, 11-02 field-order ruling); `val` holds the entry's offset, then its word. */
+void Stg_entry_setup(void) {
     s32 i;
-    s32 rect;
+    s32 val;
     s32 entry;
     s32 x, y, w, h;
     PL_WORK *pl;
     func_80022FD4(PS1_P(void, D_8011A6F0[D_800C1B61[0]]));
     i = D_800C1B61[0];
-    rect = i * 8;
-    w = STAGE_RECT_W(rect);
+    val = i * 8;
+    w = STAGE_RECT_W(val);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
-    h = STAGE_RECT_H(rect);
+    h = STAGE_RECT_H(val);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
-    x = STAGE_RECT_X(rect);
+    x = STAGE_RECT_X(val);
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
-    y = STAGE_RECT_Y(rect);
+    y = STAGE_RECT_Y(val);
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
-    rect = STAGE_RECT_WORD(rect);
+    val = STAGE_RECT_WORD(val);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = rect;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = val;
     pl = (PL_WORK *)D_800B51B0;
     switch (i) {
     case 0:
@@ -221,9 +215,6 @@ void func_8010038C(void) {
     func_800371A0((u8 *)&D_8011AD1C[D_8011ADE4[entry] * 2], (u8 *)&D_8011AC54[entry * 10]);
     func_8005DC10(D_8011A0FC[D_800C1B61[0]]);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010038C);
-#endif
 
 /* Walks the 4-byte entries of D_8011ADF8 (a halfword flag, a byte value) until the flag 0xFFFF: at the first entry whose flag
  * Sce_flag_test reports nonzero, calls func_8001DDE4(value) and stops; calls nothing when none is set. */

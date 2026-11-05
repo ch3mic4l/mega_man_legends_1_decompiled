@@ -401,7 +401,7 @@ def test_d10_a_comment_that_says_the_original_schedules_it_so():
     assert rules(fn("    a->f10 = 1; /* the same two schedules as the sibling handler */")) == []
 
 
-# --- D11 early table pointer (F354) ---------------------------------------------------------------------------------------------
+# --- D13 early table pointer (F354) ---------------------------------------------------------------------------------------------
 
 F354 = """    u32 *extra;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = 3;
@@ -412,16 +412,16 @@ F354 = """    u32 *extra;
 
 
 def test_d11_st17_entry_setup_shape():
-    assert rules(fn(F354, "void Stg_entry_setup(u32 off)")) == ["D11"]
+    assert rules(fn(F354, "void Stg_entry_setup(u32 off)")) == ["D13"]
     h = lint(fn(F354, "void Stg_entry_setup(u32 off)"))[0]
     assert h[0] == 4 and "extra" in h[3] and "&D_8011AD44[D_800C1B61[0]]" in h[3]
 
 
 def test_d11_other_forms_of_the_entry_and_the_use():
     body = "    u32 *e = D_80100DA4 + D_800C1B61[0];\n    D_800B55FE[0] = 1;\n    a->f50 = e[0];"
-    assert rules(fn(body)) == ["D11"]
+    assert rules(fn(body)) == ["D13"]
     body = "    StgRec *e;\n    e = &D_80100DA4[Cur_stage];\n    a->f48 = 1;\n    a->f4C = 2;\n    a->f50 = e->f00;"
-    assert rules(fn(body)) == ["D11"]
+    assert rules(fn(body)) == ["D13"]
 
 
 def test_d11_not_flagged():
@@ -449,15 +449,15 @@ def test_d11_comparison_and_shift_before_the_pointer():
     store = "    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;\n"
     head = "    u32 *extra;\n    extra = &D_8011AD44[D_800C1B61[0]];\n"
     hdr = "void f(u32 off)"
-    assert rules(fn(head + store + "    a->f50 = off>extra[0];", hdr)) == ["D11"]                    # `>` is a comparison, not `->`
-    assert rules(fn(head + store + "    a->f50 = off>>extra[0];", hdr)) == ["D11"]                   # `>>` is a shift, not `->`
+    assert rules(fn(head + store + "    a->f50 = off>extra[0];", hdr)) == ["D13"]                    # `>` is a comparison, not `->`
+    assert rules(fn(head + store + "    a->f50 = off>>extra[0];", hdr)) == ["D13"]                   # `>>` is a shift, not `->`
 
 
 def test_d11_member_named_like_the_pointer():
     store = "    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;\n"
     head = "    u32 *extra;\n    extra = &D_8011AD44[D_800C1B61[0]];\n"
     hdr = "void f(u32 off)"
-    assert rules(fn(head + store + "    a->f50 = *extra + b->extra;", hdr)) == ["D11"]               # the member is not a second read
+    assert rules(fn(head + store + "    a->f50 = *extra + b->extra;", hdr)) == ["D13"]               # the member is not a second read
     assert rules(fn(head + store + "    func_80100000(extra, b->extra[0]);", hdr)) == []             # the member's `[` is not the pointer's
 
 
@@ -587,3 +587,123 @@ def test_a_value_used_write_is_a_read():
     assert rules(fn("    u8 *p;\n    if (a->f00 > ((p = a->q) + 1)[0]) {\n        a->f04 = 1;\n    }")) == []
     assert rules(fn("    s32 w;\n    a->f00 = w = a->f04;")) == []
     assert rules(fn("    s32 w;\n    w = a->f04;")) == ["D6"]
+
+
+# --- D11 always-true tests, D12 identical arms ------------------------------------------------------------
+
+REC = """typedef struct {
+    s16 vx, vy, vz, pad;
+} SVECTOR;
+
+typedef struct {
+    s32 f000;
+    u8 *f004;
+    union {
+        struct {
+            s16 f008[4];
+        } inner;
+        s32 f008w;
+    } u;
+    SVECTOR f180[11];
+} StgRec;
+
+extern s32 D_80001000[];
+extern s32 D_80001004[4];
+extern s32 D_80001008;
+
+"""
+
+
+def d11(body):
+    return [h for h in lint(REC + fn(body)) if h[2] == "D11"]
+
+
+def test_d11_st19_member_array():
+    hits = d11("    if (a->f180) {\n        a->f000 = 1;\n    }")
+    assert len(hits) == 1 and "a->f180" in hits[0][3]
+
+
+def test_d11_nested_member_array_and_logical_operands():
+    assert d11("    if (a->f000 && a->u.inner.f008) {\n        a->f000 = 1;\n    }")
+    assert d11("    a->f000 = a->f180 ? 1 : 2;")
+    assert d11("    if (!a->f180) {\n        a->f000 = 1;\n    }")
+
+
+def test_d11_local_array():
+    assert d11("    s32 buf[4];\n    while (buf) {\n        a->f000++;\n    }")
+
+
+def test_d11_extern_array():
+    assert d11("    if (D_80001000) {\n        a->f000 = 1;\n    }")
+    assert d11("    if (a->f000 || D_80001004) {\n        a->f000 = 1;\n    }")
+
+
+def test_d11_address_of_an_object():
+    assert d11("    if (&D_80001008) {\n        a->f000 = 1;\n    }")
+    assert d11("    if (&a->f000) {\n        a->f000 = 1;\n    }")
+
+
+def test_d11_pointer_scalar_and_element_are_clean():
+    assert d11("    if (a->f004) {\n        a->f000 = 1;\n    }") == []
+    assert d11("    if (a->f000 && D_80001008) {\n        a->f000 = 1;\n    }") == []
+    assert d11("    if (a->f180[2].vx) {\n        a->f000 = 1;\n    }") == []
+    assert d11("    if (D_80001000[a->f000] & 1) {\n        a->f000 = 1;\n    }") == []
+    assert d11("    if (a->f000 & 1) {\n        a->f000 = 1;\n    }") == []
+
+
+def test_d11_array_parameter_is_a_pointer():
+    assert [h for h in lint(REC + fn("    if (p) {\n        p[0] = 1;\n    }", header="void f(s32 p[])")) if h[2] == "D11"] == []
+
+
+def test_d11_unknown_type_is_clean():
+    assert d11("    if (a->nosuch) {\n        a->f000 = 1;\n    }") == []
+
+
+def test_d12_identical_arms():
+    body = "    if (a->f000) {\n        a->f004 = 0; /* x */\n    } else {\n        a->f004 = 0;\n    }"
+    assert rules(REC + fn(body)) == ["D12"]
+    assert rules(REC + fn("    if (a->f000)\n        a->f000 = 2;\n    else\n        a->f000 = 2;")) == ["D12"]
+
+
+def test_d12_arms_that_differ_in_a_constant_are_clean():
+    body = "    if (a->f000) {\n        a->f004 = 0;\n    } else {\n        a->f004 = (u8 *)4;\n    }"
+    assert "D12" not in rules(REC + fn(body))
+    assert "D12" not in rules(REC + fn("    if (a->f000) {\n        a->f000 = 1;\n    } else {\n        a->f000 = 2;\n    }"))
+
+
+def test_d12_condition_with_a_side_effect_is_clean():
+    assert "D12" not in rules(REC + fn("    if (g(a)) {\n        a->f000 = 1;\n    } else {\n        a->f000 = 1;\n    }"))
+    assert "D12" not in rules(REC + fn("    if (a->f000++) {\n        a->f004 = 0;\n    } else {\n        a->f004 = 0;\n    }"))
+
+
+def test_d12_else_if_chain_is_not_an_arm():
+    body = "    if (a->f000) {\n        a->f004 = 0;\n    } else if (a->f004) {\n        a->f004 = 0;\n    }"
+    assert "D12" not in rules(REC + fn(body))
+
+
+def test_d12_string_literals_are_whole_tokens():
+    body = '    if (a->f000) {\n        g("a b");\n    } else {\n        g("a  b");\n    }'
+    assert "D12" not in rules(REC + fn(body))
+    assert "D12" not in rules(REC + fn("    if (a->f000) {\n        g('a');\n    } else {\n        g('b');\n    }"))
+    body = '    if (a->f000) {\n        g("a \\" b", \'\\n\');\n    } else {\n        g("a \\" b", \'\\n\');\n    }'
+    assert "D12" in rules(REC + fn(body))
+
+
+def test_d12_call_through_a_pointer_or_a_table_is_a_side_effect():
+    assert "D12" not in rules(REC + fn("    if ((*cb)()) {\n        a->f000 = 1;\n    } else {\n        a->f000 = 1;\n    }"))
+    assert "D12" not in rules(REC + fn("    if (cb[a->f000]()) {\n        a->f000 = 1;\n    } else {\n        a->f000 = 1;\n    }"))
+
+
+def test_d11_pointer_to_array_parameter_is_a_nullable_pointer():
+    def d11p(body):
+        return [h for h in lint(REC + fn(body, header="void f(s32 p[][4])")) if h[2] == "D11"]
+    assert d11p("    if (p) {\n        p[0][0] = 1;\n    }") == []
+    assert d11p("    if (p[1][2]) {\n        p[0][0] = 1;\n    }") == []
+    assert d11p("    if (p[1]) {\n        p[0][0] = 1;\n    }")
+
+
+def test_d11_narrowing_cast_is_not_always_true():
+    assert d11("    s32 buf[4];\n    if ((unsigned char)buf) {\n        a->f000 = 1;\n    }") == []
+    assert d11("    s32 buf[4];\n    if ((u16)buf) {\n        a->f000 = 1;\n    }") == []
+    assert d11("    s32 buf[4];\n    if ((s32)buf) {\n        a->f000 = 1;\n    }")
+    assert d11("    s32 buf[4];\n    if ((u8 *)buf) {\n        a->f000 = 1;\n    }")

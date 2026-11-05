@@ -42,7 +42,7 @@ The five store-width candidates started from their historical 1-line independent
 | `st0e func_80104F10` | 20 | 20 | FUNCTIONAL (unchanged) | 400 / 400 | Constant materialization and position-word argument register allocation. |
 | `st19 func_80111B1C` | 23 | 23 | FUNCTIONAL (unchanged) | 236 / 236 | Stack-index and output-byte register allocation. |
 | `st19 func_80106238` | 26 | 26 | FUNCTIONAL (unchanged) | 612 / 616 | Selector-byte and call argument register allocation. |
-| `st19 func_8010601C` | 28 | 28 | FUNCTIONAL (unchanged) | 544 / 540 | Player address hoisting and helper/branch register allocation. |
+| `st19 St19_fire_muzzle` | 28 | 28 | FUNCTIONAL (unchanged) | 544 / 540 | Player address hoisting and helper/branch register allocation. |
 | `st19 func_80114E60` | 29 | 29 | FUNCTIONAL (unchanged) | 344 / 356 | Saved +0x4E0 address and call argument scheduling; smaller frame/body. |
 | `st19 func_8010720C` | 31 | 31 | FUNCTIONAL (unchanged) | 412 / 440 | Saved-register/frame allocation and call sequencing. |
 | `st0e func_8010E8A0` | 33 | 33 | FUNCTIONAL (unchanged) | 376 / 372 | Signed selector register and branch/call scheduling. |

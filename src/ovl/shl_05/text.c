@@ -166,8 +166,8 @@ void func_800D8B90(StgRec *arg0) {
     m->pos2 = m->pos;
     arg0->f8C = 0x2C808080;
     func_800D935C(arg0);
-    func_80030150((s32 *)&m->fix2, (s16 *)&m->pos2); /* PS1-layout: three words from 0x34, three halfwords from 0x2C */
-    func_80030150((s32 *)&m->fix, (s16 *)&m->pos); /* PS1-layout: three words from 0x1C, three halfwords from 0x14 */
+    func_80030150(((StgMoveArr *)m)->fix2.values, ((StgMoveArr *)m)->pos2.values); /* PS1-layout: three words from 0x34, three halfwords from 0x2C */
+    func_80030150(((StgMotionArr *)m)->fix.values, ((StgMotionArr *)m)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords from 0x14 */
     if ((u32)((u8)Game_stage[0] - 0x10) < 2 && arg0->pos.y >= -1) {
         arg0->f00 = 0;
         func_80031930((u8 *)arg0);
@@ -245,8 +245,8 @@ void func_800D8DF4(StgRec *arg0) {
         m->fix2 = m->fix;
         m->pos2 = m->pos;
         func_800D935C(arg0);
-        func_80030150((s32 *)&m->fix2, (s16 *)&m->pos2); /* PS1-layout: three words from 0x34, three halfwords from 0x2C */
-        func_80030150((s32 *)&m->fix, (s16 *)&m->pos); /* PS1-layout: three words from 0x1C, three halfwords from 0x14 */
+        func_80030150(((StgMoveArr *)m)->fix2.values, ((StgMoveArr *)m)->pos2.values); /* PS1-layout: three words from 0x34, three halfwords from 0x2C */
+        func_80030150(((StgMotionArr *)m)->fix.values, ((StgMotionArr *)m)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords from 0x14 */
         if ((u32)((u8)Game_stage[0] - 0x10) < 2 && arg0->pos.y >= -1) {
             arg0->f00 = 0;
             func_80031930((u8 *)arg0);
@@ -301,7 +301,7 @@ void func_800D8FEC(StgRec *rec) {
     rec->f8C = 0x2C808080;
     /* fix and pos are read again below after the call (the callee reads the fixed-point words and writes pos: caching them in locals changes 22 lines and grows the
      * function from 196 to 228 bytes) */
-    func_80030150((s32 *)&m->fix, (s16 *)&m->pos); /* PS1-layout: three words from 0x1C, three halfwords from 0x14 */
+    func_80030150(((StgMotionArr *)m)->fix.values, ((StgMotionArr *)m)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords from 0x14 */
     p90->x = rec->pos.x;
     p90->y = rec->pos.y - 0x10;
     p90->z = rec->pos.z;

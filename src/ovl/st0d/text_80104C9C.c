@@ -846,51 +846,57 @@ void func_80106070(StgRec *rec) {
 
 extern u8 D_8010E32C[][16];
 extern u8 D_8010E31C[];
-/* sel = D_8010E31C[rand() & 0xF]. Case 0 adds 1 to the state (2 when f35E is nonzero), sets f44 = func_80107CE4(rec, 2) and fAC = 2 when bit 3
- * of f0D is set, else f44 = func_80107CE4(rec, 1) and fAC = func_80107CA4(f02); case 1 sets fAC = func_80107C94(f02) and adds 3 to the state;
- * case 2 sets fAC = func_80107CA4(f02), f364 = (f56 + 0x800) & 0xFFF and adds 4 to the state. Cases 0..2 pick row 0..2 of D_8010E32C; the
- * function ends by storing row[rand() & 0xF] in the tail's f8 (f350). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Equivalence test: src/pc/functest/st0d_func_801060A4.c (the st10 row-family twin of it). */
-void func_801060A4(StgRec *rec) {
-    StgSubTail *t;
-    u8 *row = D_8010E32C[0];
-    u8 sel = D_8010E31C[rand() & 0xF];
+/* Action-choice fields within the actor tail at record +0x348. */
+typedef struct {
+    u8 pad0[8];
+    s16 countdown; /* record +0x350 */
+    u8 padA[12];
+    s16 f16;      /* record +0x35E */
+    u8 pad18[4];
+    s16 heading;  /* record +0x364 */
+} StgChoiceTail;
+PS1_LAYOUT(StgChoiceTail, 0x1E);
 
-    t = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
-    switch (sel) {
+/* Chooses an action from D_8010E31C, updating the actor's state and animation.
+ * Case 0 tests f35E and mask 0x08 of f0D; case 2 saves the opposite heading.
+ * A second random draw from a D_8010E32C row sets the countdown.
+ * The actor and table identities are unknown, so their address names remain. */
+void func_801060A4(StgRec *rec) {
+    StgChoiceTail *tail;
+    u8 *countdowns = D_8010E32C[0];
+    s32 action = D_8010E31C[rand() & 0xF];
+
+    tail = (StgChoiceTail *)((u8 *)rec + 0x348); /* PS1-layout: three distinct tail fields, allowed by the D7 ruling. */
+    switch (action) {
     case 0:
-        if (rec->f35E == 0) {
+        if (tail->f16 == 0) {
             rec->state++;
         } else {
             rec->state += 2;
         }
-        if ((u8)rec->f0D & 8) {
+        if (rec->f0D & 8) {
             rec->f44 = func_80107CE4(rec, 2);
             rec->fAC = 2;
         } else {
             rec->f44 = func_80107CE4(rec, 1);
             rec->fAC = func_80107CA4(rec->f02);
         }
-        row = D_8010E32C[0];
+        countdowns = D_8010E32C[0];
         break;
     case 1:
         rec->fAC = func_80107C94(rec->f02);
-        row = D_8010E32C[1];
+        countdowns = D_8010E32C[1];
         rec->state += 3;
         break;
     case 2:
         rec->fAC = func_80107CA4(rec->f02);
-        row = D_8010E32C[2];
-        rec->f364 = (rec->f56 + 0x800) & 0xFFF;
+        countdowns = D_8010E32C[2];
+        tail->heading = (rec->f56 + 0x800) & 0xFFF;
         rec->state += 4;
         break;
     }
-    t->f8 = row[rand() & 0xF];
+    tail->countdown = countdowns[rand() & 0xF];
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_801060A4);
-#endif
 
 /* Works on the tail at +0x348 (f350, f35E, f360 are its f8, f16, f18). When f362 == 0: if f35C
  * == 0 and f360 == f366, f56 = f352 and pos = f354, then fix = pos << 16 per axis; with f362
@@ -2072,22 +2078,20 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
  * 0, 1 or 4, the row count at +0x8B is 3, 6 or 6, +0x93 is 1, 1 or 2 and the word at +0x98 is 0x2E808080 (kind 0) or 0x2E404040; +0x89 is
  * 0x3F and +0x8A is actor->f01. Each row has 8 entries whose first word is entry_val, plus 8 for each further row. Any other kind releases
  * the record (func_80031824) and returns NULL. Returns the record. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Test: src/pc/functest/st0d_func_801085AC.c. */
-u8 *func_801085AC(StgRec *actor, s8 kind, s32 entry_val) {
+u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, s32 entry_val) {
     u8 *rec;
     u8 *table;
-    u8 *row_ptr;
+    u8 *row;
     u8 *entry;
-    u32 row_idx;
-    u32 entry_idx;
+    u8 row_idx; /* narrow counters: the asm masks both with andi 0xff at each use */
+    u8 entry_idx;
 
     rec = func_80031418();
     if (rec == NULL) {
         return NULL;
     }
     table = rec + 0x88; /* PS1-layout */
-    rec[0] = 1; /* PS1-layout; stored first only to put the constant 1 in a1 before 0x12 (register order of the original) */
+    rec[0] = 1; /* PS1-layout */
     rec[2] = 0x12; /* PS1-layout */
     rec[4] = 0; /* PS1-layout */
     rec[3] = kind; /* PS1-layout */
@@ -2118,30 +2122,26 @@ u8 *func_801085AC(StgRec *actor, s8 kind, s32 entry_val) {
     table[1] = 0x3F; /* PS1-layout */
     table[2] = actor->f01; /* PS1-layout */
     row_idx = 0;
-    *(u32 *)(table + 0xC) = 0; /* PS1-layout; after the row_idx = 0, which is where the original schedules it */
+    *(u32 *)(table + 0xC) = 0; /* PS1-layout */
     if (table[3] != 0) { /* PS1-layout */
         do {
-            /* matching: row_idx and entry_idx are masked with & 0xFF at every use, including both loop tests (removing the row masks changes 27 listing lines, the entry masks nine) */
-            *(&table[row_idx & 0xFF] + 4) = 7; /* PS1-layout; the index added to the base first, as in Stg_rowtab_create */
+            *(table + row_idx + 4) = 7; /* PS1-layout; NEEDED form: table[row_idx + 4] swaps the addu operands (1 line off) */
             entry_idx = 0;
-            row_ptr = table + (((row_idx & 0xFF) << 7) + 0x14); /* PS1-layout */
+            row = table + ((row_idx << 7) + 0x14); /* PS1-layout */
             do {
-                entry = row_ptr + ((entry_idx & 0xFF) << 4); /* PS1-layout */
+                entry = row + (entry_idx << 4); /* PS1-layout */
                 entry_idx += 1;
                 *(s32 *)entry = entry_val;
                 entry[4] = 0; /* PS1-layout */
                 entry[5] = 0; /* PS1-layout */
                 *(s16 *)(entry + 6) = 0; /* PS1-layout */
-            } while ((entry_idx & 0xFF) < 8);
+            } while (entry_idx < 8);
             row_idx += 1;
             entry_val += 8;
-        } while ((row_idx & 0xFF) < table[3]); /* PS1-layout */
+        } while (row_idx < table[3]); /* PS1-layout */
     }
     return rec;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_801085AC);
-#endif
 
 /* f89 = x & 0x3F. */
 void func_80108758(StgRec89 *rec, s32 arg1) {

@@ -169,97 +169,97 @@ void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 s32 func_80104490(StgRec *);
 s32 func_801045C0(void);
 
-/* Switch on f08, then func_80051B68(arg0, 1, -1, 0). Case 0: func_801043CC(arg0), f08 += 1. Case 1: when func_80104490(arg0) is non-zero, f08 += 1.
- * Case 2: turn = func_80031BEC(&pos, &Player_work.pos, f56, f64), f56 = (f56 + turn) & 0xFFF; when (s16)turn is 0 and func_8003A13C() is 0: func_80063BC8(&pos, 3, 0, func_801045C0()), func_800322A8(arg0, 8, 0), f09 = 0, f08 += 1.
+/* Switch on f08, then func_80051B68(r, 1, -1, 0). Case 0: func_801043CC(r), f08 += 1. Case 1: when func_80104490(r) is non-zero, f08 += 1.
+ * Case 2: turn = func_80031BEC(&pos, &Player_work.pos, f56, f64), f56 = (f56 + turn) & 0xFFF; when (s16)turn is 0 and func_8003A13C() is 0: func_80063BC8(&pos, 3, 0, func_801045C0()), func_800322A8(r, 8, 0), f09 = 0, f08 += 1.
  * Case 3: when D_800987B0[0] is 0: Camera_move_end_scene_restore(), f08 += 1. Case 4: when func_8003A13C() is 0: Player_work.fBD &= 0xBF, Player_work.f00 |= 2, f08 = 1. */
-void func_80103F60(StgRec *arg0) {
+void func_80103F60(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
 
-    switch (arg0->f08) {
+    switch (r->f08) {
     case 0:
-        func_801043CC(arg0);
-        arg0->f08 += 1;
+        func_801043CC(r);
+        r->f08 += 1;
         break;
     case 1:
-        if (func_80104490(arg0) != 0) {
-            arg0->f08 += 1;
+        if (func_80104490(r) != 0) {
+            r->f08 += 1;
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f64);
-        arg0->f56 = ((u16)arg0->f56 + turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
+        r->f56 = ((u16)r->f56 + turn) & 0xFFF;
         if ((s16)turn == 0) {
             if (func_8003A13C() == 0) {
-                func_80063BC8((s32)PS1_A(&arg0->pos), 3, 0, func_801045C0());
-                func_800322A8((u8 *)arg0, 8, 0);
-                arg0->f09 = 0;
-                arg0->f08 += 1;
+                func_80063BC8((s32)PS1_A(&r->pos), 3, 0, func_801045C0());
+                func_800322A8((u8 *)r, 8, 0);
+                r->f09 = 0;
+                r->f08 += 1;
             }
         }
         break;
     case 3:
         if (D_800987B0[0] == 0) {
             Camera_move_end_scene_restore();
-            arg0->f08 += 1;
+            r->f08 += 1;
         }
         break;
     case 4:
         if (func_8003A13C() == 0) {
             pl->fBD &= 0xBF;
             pl->f00 |= 2;
-            arg0->f08 = 1;
+            r->f08 = 1;
         }
         break;
     }
-    func_80051B68((u8 *)arg0, 1, -1, 0);
+    func_80051B68((u8 *)r, 1, -1, 0);
 }
 
 /* Same switch as func_80103F60 with differences: case 2 passes 1 as the last argument of func_80063BC8; case 3 waits for D_80098A58 to have no 0x08000000 mask instead of D_800987B0[0] == 0;
  * case 4 also sets f03 = 0 and calls func_8001DA8C(0x204). */
-void func_801040E0(StgRec *arg0) {
+void func_801040E0(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
 
-    switch (arg0->f08) {
+    switch (r->f08) {
     case 0:
-        func_801043CC(arg0);
-        arg0->f08 += 1;
+        func_801043CC(r);
+        r->f08 += 1;
         break;
     case 1:
-        if (func_80104490(arg0) != 0) {
-            arg0->f08 += 1;
+        if (func_80104490(r) != 0) {
+            r->f08 += 1;
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f64);
-        arg0->f56 = ((u16)arg0->f56 + turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
+        r->f56 = ((u16)r->f56 + turn) & 0xFFF;
         if ((s16)turn == 0) {
             if (func_8003A13C() == 0) {
-                func_80063BC8((s32)PS1_A(&arg0->pos), 3, 0, 1);
-                func_800322A8((u8 *)arg0, 8, 0);
-                arg0->f09 = 0;
-                arg0->f08 += 1;
+                func_80063BC8((s32)PS1_A(&r->pos), 3, 0, 1);
+                func_800322A8((u8 *)r, 8, 0);
+                r->f09 = 0;
+                r->f08 += 1;
             }
         }
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
             Camera_move_end_scene_restore();
-            arg0->f08 += 1;
+            r->f08 += 1;
         }
         break;
     case 4:
         if (func_8003A13C() == 0) {
             pl->fBD &= 0xBF;
             pl->f00 |= 2;
-            arg0->f08 = 1;
-            arg0->f03 = 0;
+            r->f08 = 1;
+            r->f03 = 0;
             func_8001DA8C(0x204);
         }
         break;
     }
-    func_80051B68((u8 *)arg0, 1, -1, 0);
+    func_80051B68((u8 *)r, 1, -1, 0);
 }
 
 void func_8001E390(u32 which);
@@ -270,33 +270,33 @@ extern s8 D_800C1B88;
 void func_8001DCD0(u32 arg0);
 extern s32 D_80106138;
 
-/* Switch on f08, then func_80051B68(arg0, 1, -1, 0). Case 0: func_801043CC(arg0), f08 += 1. Case 1: when D_80098A72 is 0, f08 += 1.
- * Case 2: func_8005C224(0x7D0), func_80063BC8(&pos, 2, 0, 0x21), func_800322A8(arg0, 8, 0), f09 = 0, f08 += 1. Case 3: when D_80098A58 has no 0x08000000 mask: Camera_move_end_scene_restore(), f08 += 1.
+/* Switch on f08, then func_80051B68(r, 1, -1, 0). Case 0: func_801043CC(r), f08 += 1. Case 1: when D_80098A72 is 0, f08 += 1.
+ * Case 2: func_8005C224(0x7D0), func_80063BC8(&pos, 2, 0, 0x21), func_800322A8(r, 8, 0), f09 = 0, f08 += 1. Case 3: when D_80098A58 has no 0x08000000 mask: Camera_move_end_scene_restore(), f08 += 1.
  * Case 4: when func_8003A13C() is 0: Player_work.fBD &= 0xBF, Player_work.f00 |= 2, func_8001DA8C(0x223), (0x214) and (0x24C), func_8001E390(0x2E3), D_800C1B88 = 1, func_8001E3F0(0xA), f08 = 1, f03 = 0. */
-void func_80104264(StgRec *arg0) {
+void func_80104264(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    switch (arg0->f08) {
+    switch (r->f08) {
     case 0:
-        func_801043CC(arg0);
-        arg0->f08 += 1;
+        func_801043CC(r);
+        r->f08 += 1;
         break;
     case 1:
         if (D_80098A72 == 0) {
-            arg0->f08 += 1;
+            r->f08 += 1;
         }
         break;
     case 2:
         func_8005C224(0x7D0);
-        func_80063BC8((s32)PS1_A(&arg0->pos), 2, 0, 0x21);
-        func_800322A8((u8 *)arg0, 8, 0);
-        arg0->f09 = 0;
-        arg0->f08 += 1;
+        func_80063BC8((s32)PS1_A(&r->pos), 2, 0, 0x21);
+        func_800322A8((u8 *)r, 8, 0);
+        r->f09 = 0;
+        r->f08 += 1;
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
             Camera_move_end_scene_restore();
-            arg0->f08 += 1;
+            r->f08 += 1;
         }
         break;
     case 4:
@@ -309,42 +309,42 @@ void func_80104264(StgRec *arg0) {
             func_8001E390(0x2E3);
             D_800C1B88 = 1;
             func_8001E3F0(0xA);
-            arg0->f08 = 1;
-            arg0->f03 = 0;
+            r->f08 = 1;
+            r->f03 = 0;
         }
         break;
     }
-    func_80051B68((u8 *)arg0, 1, -1, 0);
+    func_80051B68((u8 *)r, 1, -1, 0);
 }
 
-/* Init: f56 = 0xC00; f54 = 0; f58 = 0; f64 = 0x80; f48, f46 and f44 = 0; f00 |= 2; func_8002F9C4(arg0, 0); f158 = 0x1D701D7; the word at f15C = 0x1D7; f15E = 0x4210; f78 = 0;
- * v = func_80048E6C(arg0): pos.y = (s16)v and f20 = v << 16; f6E, fB0 and fB2 = 0; f10 = the address of D_80106138; func_8001DCD0(0x223); func_800322A8(arg0, 0, 0); f09 = 0. */
-void func_801043CC(StgRec *arg0) {
-    s32 temp_v0;
+/* Init: f56 = 0xC00; f54 = 0; f58 = 0; f64 = 0x80; f48, f46 and f44 = 0; f00 |= 2; func_8002F9C4(r, 0); f158 = 0x1D701D7; the word at f15C = 0x1D7; f15E = 0x4210; f78 = 0;
+ * v = func_80048E6C(r): pos.y = (s16)v and f20 = v << 16; f6E, fB0 and fB2 = 0; f10 = the address of D_80106138; func_8001DCD0(0x223); func_800322A8(r, 0, 0); f09 = 0. */
+void func_801043CC(StgRec *r) {
+    s32 v;
 
-    arg0->f56 = 0xC00;
-    arg0->f54 = 0;
-    arg0->f58 = 0;
-    arg0->f64 = 0x80;
-    arg0->f48 = 0;
-    arg0->f46 = 0;
-    arg0->f44 = 0;
-    arg0->f00 |= 2;
-    func_8002F9C4((u8 *)arg0, 0);
-    arg0->f158 = 0x1D701D7;
-    *(u32 *)&arg0->f15C = 0x1D7;
-    arg0->f15E = 0x4210;
-    arg0->f78 = 0;
-    temp_v0 = func_80048E6C((u8 *)arg0);
-    arg0->pos.y = (s16)temp_v0;
-    arg0->f20 = (u32)temp_v0 << 16;
-    arg0->f6E = 0;
-    arg0->fB0 = 0;
-    arg0->fB2 = 0;
-    arg0->f10 = (s32)PS1_A(&D_80106138);
+    r->f56 = 0xC00;
+    r->f54 = 0;
+    r->f58 = 0;
+    r->f64 = 0x80;
+    r->f48 = 0;
+    r->f46 = 0;
+    r->f44 = 0;
+    r->f00 |= 2;
+    func_8002F9C4((u8 *)r, 0);
+    r->f158 = 0x1D701D7;
+    *(u32 *)&r->f15C = 0x1D7;
+    r->f15E = 0x4210;
+    r->f78 = 0;
+    v = func_80048E6C((u8 *)r);
+    r->pos.y = (s16)v;
+    r->f20 = (u32)v << 16;
+    r->f6E = 0;
+    r->fB0 = 0;
+    r->fB2 = 0;
+    r->f10 = (s32)PS1_A(&D_80106138);
     func_8001DCD0(0x223);
-    func_800322A8((u8 *)arg0, 0, 0);
-    arg0->f09 = 0;
+    func_800322A8((u8 *)r, 0, 0);
+    r->f09 = 0;
 }
 
 extern s32 D_801061B0[4];
@@ -352,24 +352,24 @@ s32 func_80031198(SVECTOR *a, SVECTOR *b);
 extern s32 D_800A396C;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 /* The same function as st04's func_8010528C (identical asm: tools/families.py). */
-s32 func_80104490(StgRec *arg0) {
+s32 func_80104490(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;
     SVECTOR *ppos;
 
-    if (D_800B5334 == PS1_A(arg0)) {
-        pos = (SVECTOR *)&arg0->pos;
+    if (D_800B5334 == PS1_A(r)) {
+        pos = (SVECTOR *)&r->pos;
         ppos = (SVECTOR *)&pl->pos;
         /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */
-        arg0->f64 = ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3)
-                                                                     : ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3);
+        r->f64 = ((s16)func_80031BEC(pos, ppos, r->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, r->f56, 0x800) >> 3)
+                                                                     : ((s16)func_80031BEC(pos, ppos, r->f56, 0x800) >> 3);
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
-        D_801061B0[0] = arg0->f180[0].vx;
-        D_801061B0[1] = arg0->f180[0].vy - 0x20;
-        D_801061B0[2] = arg0->f180[0].vz;
-        Camera_move_start_scene_hold(D_801061B0, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos) + 0x800, D_800A396C);
+        D_801061B0[0] = r->f180[0].vx;
+        D_801061B0[1] = r->f180[0].vy - 0x20;
+        D_801061B0[2] = r->f180[0].vz;
+        Camera_move_start_scene_hold(D_801061B0, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;

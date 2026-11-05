@@ -36,38 +36,38 @@ void func_8005C224(s32 value);
  * 0x69, Game_zenny_add(-0x5DC, 0, 1), func_8001DA8C(0x233) and f09 = 0xFF. Case 10 - choice 0 as
  * case 0 choice 0, choice 1 message 0x57 and f09 = 0xFF. Case 0xFF -
  * Camera_move_end_scene_restore(), f0E = 1, f0D = 1, f08 += 1. */
-void func_8010E4C4(StgRec *arg0) {
+void func_8010E4C4(StgRec *r) {
     u32 sel;
     s32 amt;
     s32 tmp; /* the counter goes through a local: a plain `counter += amt` puts the pointer and the value in swapped registers (15 lines differ) */
 
-    switch (arg0->f09) {
+    switch (r->f09) {
     case 0:
         if ((s32)D_80098A58 >= 0) {
             sel = D_80098A58 & 0xFF; /* the mask is needed: without it 68 lines differ and the function shrinks from 1472 to 1468 bytes */
             if (sel == 1) {
                 func_80053A08(0, 0x63);
-                arg0->f0E = 8;
-                arg0->f0D = 1;
-                arg0->f09 = 0xFF;
+                r->f0E = 8;
+                r->f0D = 1;
+                r->f09 = 0xFF;
             } else if (sel == 0) {
                 if (func_8004327C(-1) == -1) {
                     func_80053A08(0, 0x68);
-                    arg0->f0E = 8;
-                    arg0->f0D = 1;
-                    arg0->f09 = 0xFF;
+                    r->f0E = 8;
+                    r->f0D = 1;
+                    r->f09 = 0xFF;
                 } else {
                     func_80053A08(0, 0x58);
-                    arg0->f0E = 8;
-                    arg0->f0D = 1;
-                    arg0->f09 = 1;
+                    r->f0E = 8;
+                    r->f0D = 1;
+                    r->f09 = 1;
                 }
             } else if (sel == 2) {
                 func_8005C224(0x5DC);
                 func_80053A08(0, 0x67);
-                arg0->f0E = 8;
-                arg0->f0D = 1;
-                arg0->f09 = 9;
+                r->f0E = 8;
+                r->f0D = 1;
+                r->f09 = 9;
             }
         }
         break;
@@ -93,13 +93,13 @@ void func_8010E4C4(StgRec *arg0) {
                 func_8005C224(D_800C1B76 * 0x96 - D_800C1B48[0]);
                 break;
             case 6:
-                arg0->f09 = 0xFF;
+                r->f09 = 0xFF;
                 return;
             }
             func_80053A08(0, (u8)D_80098A58 + 0x6C);
-            arg0->f0E = 8;
-            arg0->f0D = 1;
-            arg0->f09 += 1 + D_80098A58;
+            r->f0E = 8;
+            r->f0D = 1;
+            r->f09 += 1 + D_80098A58;
         }
         break;
     case 2:
@@ -112,9 +112,9 @@ void func_8010E4C4(StgRec *arg0) {
                 Game_zenny_add(-amt, 0, 1);
                 func_80053A08(0, 0x73);
             }
-            arg0->f09 = 0xFF;
-            arg0->f0E = 8;
-            arg0->f0D = 1;
+            r->f09 = 0xFF;
+            r->f0E = 8;
+            r->f0D = 1;
         }
         break;
     case 3:
@@ -127,9 +127,9 @@ void func_8010E4C4(StgRec *arg0) {
                 Game_zenny_add(-amt, 0, 1);
                 func_80053A08(0, 0x73);
             }
-            arg0->f09 = 0xFF;
-            arg0->f0E = 8;
-            arg0->f0D = 1;
+            r->f09 = 0xFF;
+            r->f0E = 8;
+            r->f0D = 1;
         }
         break;
     case 4:
@@ -142,9 +142,9 @@ void func_8010E4C4(StgRec *arg0) {
                 Game_zenny_add(-amt, 0, 1);
                 func_80053A08(0, 0x73);
             }
-            arg0->f09 = 0xFF;
-            arg0->f0E = 8;
-            arg0->f0D = 1;
+            r->f09 = 0xFF;
+            r->f0E = 8;
+            r->f0D = 1;
         }
         break;
     case 5:
@@ -157,9 +157,9 @@ void func_8010E4C4(StgRec *arg0) {
                 Game_zenny_add(-amt, 0, 1);
                 func_80053A08(0, 0x73);
             }
-            arg0->f09 = 0xFF;
-            arg0->f0E = 8;
-            arg0->f0D = 1;
+            r->f09 = 0xFF;
+            r->f0E = 8;
+            r->f0D = 1;
         }
         break;
     case 6:
@@ -172,9 +172,9 @@ void func_8010E4C4(StgRec *arg0) {
                 Game_zenny_add(-amt, 0, 1);
                 func_80053A08(0, 0x73);
             }
-            arg0->f09 = 0xFF;
-            arg0->f0E = 8;
-            arg0->f0D = 1;
+            r->f09 = 0xFF;
+            r->f0E = 8;
+            r->f0D = 1;
         }
         break;
     case 7:
@@ -187,9 +187,9 @@ void func_8010E4C4(StgRec *arg0) {
                 Game_zenny_add(-amt, 0, 1);
                 func_80053A08(0, 0x73);
             }
-            arg0->f09 = 0xFF;
-            arg0->f0E = 8;
-            arg0->f0D = 1;
+            r->f09 = 0xFF;
+            r->f0E = 8;
+            r->f0D = 1;
         }
         break;
     case 8:
@@ -197,22 +197,22 @@ void func_8010E4C4(StgRec *arg0) {
             switch (D_80098A58 & 0xFF) {
             case 0:
                 func_80053A08(0, 0x62);
-                arg0->f0E = 8;
-                arg0->f0D = 1;
-                arg0->f09 = 0xFF;
+                r->f0E = 8;
+                r->f0D = 1;
+                r->f09 = 0xFF;
                 break;
             case 1:
                 func_80053A08(0, 0x63);
-                arg0->f0E = 8;
-                arg0->f0D = 1;
-                arg0->f09 = 0xFF;
+                r->f0E = 8;
+                r->f0D = 1;
+                r->f09 = 0xFF;
                 break;
             case 2:
                 func_8005C224(0x5DC);
                 func_80053A08(0, 0x67);
-                arg0->f0E = 8;
-                arg0->f0D = 1;
-                arg0->f09 = 9;
+                r->f0E = 8;
+                r->f0D = 1;
+                r->f09 = 9;
                 break;
             }
         }
@@ -221,21 +221,21 @@ void func_8010E4C4(StgRec *arg0) {
         if ((s32)D_80098A58 >= 0) {
             if (D_80098A58 & 0xFF) {
                 func_80053A08(0, 0x6A);
-                arg0->f0E = 8;
-                arg0->f0D = 1;
-                arg0->f09 = 0xFF;
+                r->f0E = 8;
+                r->f0D = 1;
+                r->f09 = 0xFF;
             } else if (func_8004327C(-0x5DC) == -1) {
                 func_80053A08(0, 0x68);
-                arg0->f0E = 8;
-                arg0->f0D = 1;
-                arg0->f09 = 0xFF;
+                r->f0E = 8;
+                r->f0D = 1;
+                r->f09 = 0xFF;
             } else {
                 func_80053A08(0, 0x69);
-                arg0->f0E = 8;
-                arg0->f0D = 1;
+                r->f0E = 8;
+                r->f0D = 1;
                 Game_zenny_add(-0x5DC, 0, 1);
                 func_8001DA8C(0x233);
-                arg0->f09 = 0xFF;
+                r->f09 = 0xFF;
             }
         }
         break;
@@ -245,21 +245,21 @@ void func_8010E4C4(StgRec *arg0) {
             case 0:
                 if (func_8004327C(-1) == -1) {
                     func_80053A08(0, 0x68);
-                    arg0->f0E = 8;
-                    arg0->f0D = 1;
-                    arg0->f09 = 0xFF;
+                    r->f0E = 8;
+                    r->f0D = 1;
+                    r->f09 = 0xFF;
                 } else {
                     func_80053A08(0, 0x58);
-                    arg0->f0E = 8;
-                    arg0->f0D = 1;
-                    arg0->f09 = 1;
+                    r->f0E = 8;
+                    r->f0D = 1;
+                    r->f09 = 1;
                 }
                 break;
             case 1:
                 func_80053A08(0, 0x57);
-                arg0->f0E = 8;
-                arg0->f0D = 1;
-                arg0->f09 = 0xFF;
+                r->f0E = 8;
+                r->f0D = 1;
+                r->f09 = 0xFF;
                 break;
             }
         }
@@ -267,18 +267,18 @@ void func_8010E4C4(StgRec *arg0) {
     case 0xFF:
         if ((s32)D_80098A58 >= 0) {
             Camera_move_end_scene_restore();
-            arg0->f0E = 1;
-            arg0->f0D = 1;
-            arg0->f08 = arg0->f08 + 1;
+            r->f0E = 1;
+            r->f0D = 1;
+            r->f08 = r->f08 + 1;
         }
         break;
     }
-    if (arg0->f0D == 0) {
-        func_80032488(arg0);
+    if (r->f0D == 0) {
+        func_80032488(r);
         return;
     }
-    func_800322A8((u8 *)arg0, (s8)arg0->f0E, 0);
-    arg0->f0D = 0;
+    func_800322A8((u8 *)r, (s8)r->f0E, 0);
+    r->f0D = 0;
 }
 
 /* Turns f56 (+0x56) by func_80031D5C(f5E, f56, f64) (mask 0xFFF). When the turn is 0 and func_8003A13C() is 0:
@@ -375,9 +375,9 @@ void func_8010ECE8(ObjHdr *h) {
 }
 
 /* At mode f08 (+0x08) == 0: func_8010EF94(record) and next mode. */
-void func_8010EDEC(StgRec *arg0) {
-    if (arg0->f08 == 0) {
-        func_8010EF94(arg0);
-        arg0->f08 = arg0->f08 + 1;
+void func_8010EDEC(StgRec *r) {
+    if (r->f08 == 0) {
+        func_8010EF94(r);
+        r->f08 = r->f08 + 1;
     }
 }

@@ -38,6 +38,8 @@ extern u8 D_8011AAD8[];
 extern u8 D_8011AB44[];
 extern u8 D_8011ABB4[];
 
+/* Install six stage table addresses in scratchpad 0x58..0x6C and clear D_800B5320.
+ * The tables retain their address names because their contents are not identified. */
 void func_8010052C(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(&D_8011A82C);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(&D_8011A9CC);
@@ -100,46 +102,54 @@ void Stg_entry_setup(void) {
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text", Stg_entry_setup);
 #endif
 
+/* Empty handler; no state changes or calls. */
 void func_80100704(void) {}
 
 extern s8 D_800C1B62[];
 extern u32 D_8011AEA4[];
 extern u8 D_800989F8[];
+/* Dispatch the stage controller through D_8011AEA4 using the two entry bytes,
+ * passing D_800989F8 as the controller record. The table roles are not identified. */
 void func_8010070C(void) {
     PS1_FN(StgFn, PS1_P(u32, D_8011AEA4[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-void func_80100760(StgRec *arg0) {}
+/* Empty handler; the argument is unused. */
+void func_80100760(StgRec *unused_0) {}
 
-void func_80100768(StgRec *arg0) {}
+/* Empty handler; the argument is unused. */
+void func_80100768(StgRec *unused_0) {}
 
-void func_80100770(StgRec *arg0) {}
+/* Empty handler; the argument is unused. */
+void func_80100770(StgRec *unused_0) {}
 
 s32 Sce_flag_test(u32 n);
 void func_8001DDE4(s32 arg0);
 
-void func_80100778(StgRec *arg0) {
-    switch (arg0->f04) {
+/* Advance the controller f04 sequence: call func_8001DDE4 for entries 0x34..0x37,
+ * waiting for scene flags 0x605..0x607 between entries. Their roles are not identified. */
+void func_80100778(StgRec *obj) {
+    switch (obj->f04) {
     case 0:
         func_8001DDE4(0x34);
-        arg0->f04++;
+        obj->f04++;
         break;
     case 1:
         if (Sce_flag_test(0x605) != 0) {
             func_8001DDE4(0x35);
-            arg0->f04++;
+            obj->f04++;
         }
         break;
     case 2:
         if (Sce_flag_test(0x606) != 0) {
             func_8001DDE4(0x36);
-            arg0->f04++;
+            obj->f04++;
         }
         break;
     case 3:
         if (Sce_flag_test(0x607) != 0) {
             func_8001DDE4(0x37);
-            arg0->f04++;
+            obj->f04++;
         }
         break;
     case 4:
@@ -189,30 +199,32 @@ void func_8010093C(ObjHdr *hdr) {
 
 void func_80032488(void *rec);
 
-void func_80100978(StgRec *arg0) {
-    if (arg0->state == 0) {
-        arg0->f158 = 0x02000200;
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
-        arg0->f00 |= 2;
-        func_8002F9C4((u8 *)arg0, 0);
-        func_800322A8((u8 *)arg0, arg0->f03, 0);
-        arg0->state++;
+/* Initialize the object on state == 0, move its position according to f0C,
+ * save its transform and advance its animation. The object kind is unknown. */
+void func_80100978(StgRec *obj) {
+    if (obj->state == 0) {
+        obj->f158 = 0x02000200;
+        *(u32 *)((u8 *)obj + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
+        obj->f00 |= 2;
+        func_8002F9C4((u8 *)obj, 0);
+        func_800322A8((u8 *)obj, obj->f03, 0);
+        obj->state++;
     }
-    switch (arg0->f0C) {
+    switch (obj->f0C) {
     case 1:
-        arg0->pos.x++;
+        obj->pos.x++;
         break;
     case 2:
-        arg0->pos.z -= 6;
+        obj->pos.z -= 6;
         break;
     case 3:
-        arg0->pos.z += 2;
+        obj->pos.z += 2;
         break;
     }
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    func_80032488(arg0);
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    func_80032488(obj);
 }
 
 #include "psyq/libc.h"
@@ -246,11 +258,11 @@ void func_80100ACC(ObjHdr *hdr) {
 }
 
 void func_8002F9EC(u8 *rec, u8 *key);
-u8 *func_80101B58(StgRec *arg0, s8 arg1, u8 *arg2);
+u8 *Stg_row_table_alloc(StgRec *arg0, s8 arg1, u8 *arg2);
 
 /* Set-up of a stage object and its three-entry block in arg1 (entries 8 bytes apart): flags 0x42, the 0x200 size words and
  * colour, then for entry i the halfwords x, y, 0x200 at +0xC, 0, y - 200, (i - 1) * 400 - 200 at +0x24 and two cleared words
- * at +0x3C; entry 0's x moves 0x100 left and entry 1's 0x100 right before func_80101B58 builds from +0xC. Counts byte +8. */
+ * at +0x3C; entry 0's x moves 0x100 left and entry 1's 0x100 right before Stg_row_table_alloc builds from +0xC. Counts byte +8. */
 void func_80100BD0(StgRec *arg0, u8 *arg1) {
     u8 *p;
     s8 i; /* stays s8: the asm sign-extends it each pass; s32 changes 26 lines and shrinks the function from 284 to 248 B */
@@ -276,23 +288,28 @@ void func_80100BD0(StgRec *arg0, u8 *arg1) {
     } while (i < 3);
     *(s16 *)(arg1 + 0xC) -= 0x100; /* PS1-layout */
     *(s16 *)(arg1 + 0x14) += 0x100; /* PS1-layout */
-    func_80101B58(arg0, 0, arg1 + 0xC); /* PS1-layout */
+    Stg_row_table_alloc(arg0, 0, arg1 + 0xC); /* PS1-layout */
     arg0->f08++;
 }
 
 void func_80100D2C(StgRec *arg0, u8 *arg1);
 void func_80100E5C(StgRec *rec, u8 *obj);
 
-void func_80100CEC(StgRec *arg0, u8 *arg1) {
-    func_80100D2C(arg0, arg1);
-    func_80100E5C(arg0, arg1);
+/* Update the supplied object and sub-record through func_80100D2C, then
+ * func_80100E5C. The sub-record role is not yet identified. */
+void func_80100CEC(StgRec *obj, u8 *record_bytes) {
+    func_80100D2C(obj, record_bytes);
+    func_80100E5C(obj, record_bytes);
 }
 
 #include "distbyte.h"
 extern s16 D_800C1B6C;
 extern u32 D_800C1C84[];
 
-void func_80100D2C(StgRec *arg0, u8 *arg1) {
+/* Inspect three sub-record hit words and use the last qualifying word.
+ * If enabled and the scene permits it, reduce D_800C1B6C and play the hit sound;
+ * otherwise use sound 0xA3. The owning object is not identified. */
+void func_80100D2C(StgRec *obj, u8 *record_bytes) {
     u16 cur;
     u8 *p;
     u32 v;
@@ -302,7 +319,7 @@ void func_80100D2C(StgRec *arg0, u8 *arg1) {
     i = 0;
     found = 0;
     do {
-        p = arg1 + i * 8; /* entry pointer kept in a local: the one-expression form adds the operands in the other order */
+        p = record_bytes + i * 8; /* entry pointer kept in a local: the one-expression form adds the operands in the other order */
         v = *(u32 *)(p + 0x3C); /* PS1-layout */
         if ((v & 0x00FFFFFF) && (v & 0x1C000000)) {
             found = v;
@@ -310,20 +327,20 @@ void func_80100D2C(StgRec *arg0, u8 *arg1) {
         i++;
     } while (i < 3);
     if ((s16)found != 0) {
-        if (*(u16 *)(arg1 + 4) & 1) { /* PS1-layout */
+        if (*(u16 *)(record_bytes + 4) & 1) { /* PS1-layout */
             if (*(u16 *)D_800C1C84 == 0) { /* PS1-layout */
-                func_800398F8(0x1E, 0x400, 0x2800, (s16 *)&((StgMove *)arg0)->pos);
+                func_800398F8(0x1E, 0x400, 0x2800, (s16 *)&((StgMove *)obj)->pos);
                 cur = D_800C1B6C;
                 cur -= found;
                 D_800C1B6C = cur;
                 if ((s16)cur <= 0) {
                     D_800C1B6C = 0;
-                    *(u16 *)(arg1 + 4) &= 0xFFFE; /* PS1-layout */
+                    *(u16 *)(record_bytes + 4) &= 0xFFFE; /* PS1-layout */
                 }
-                func_8001A050(0xA0, &((StgMove *)arg0)->pos);
+                func_8001A050(0xA0, &((StgMove *)obj)->pos);
             }
         } else {
-            func_8001A050(0xA3, &((StgMove *)arg0)->pos);
+            func_8001A050(0xA3, &((StgMove *)obj)->pos);
         }
     }
 }

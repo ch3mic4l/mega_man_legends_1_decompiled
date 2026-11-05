@@ -43,56 +43,56 @@ void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
  * and func_800334C4(rec) when f08 is 4, else func_80032488(rec). Ends with func_80051B68(rec, 1,
  * -1, 0). */
 void func_80100F10(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    StgMove *r = (StgMove *)arg0;
+    StgRec *obj = (StgRec *)h;
+    StgMove *r = (StgMove *)obj;
 
     r->pos2 = r->pos;
     r->fix2 = r->fix;
     r->rot2 = r->rot;
-    switch (arg0->f08) {
+    switch (obj->f08) {
     case 1:
     case 3:
         break;
     case 0:
-        arg0->f00 |= 2;
-        func_8002F9EC((u8 *)arg0, NULL);
-        arg0->f158 = 0x02000200;
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E, then f15E is stored on top; both stores stay for the match */
-        arg0->f15E = 0x4210;
-        arg0->f44 = -0x10E;
-        arg0->f48 = -0x10E;
-        arg0->fAC = 1;
-        arg0->f78 = 0;
-        arg0->f0C = 0;
-        arg0->f0D = 0;
-        arg0->fAD = 0xFF;
-        arg0->f08++;
+        obj->f00 |= 2;
+        func_8002F9EC((u8 *)obj, NULL);
+        obj->f158 = 0x02000200;
+        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E, then f15E is stored on top; both stores stay for the match */
+        obj->f15E = 0x4210;
+        obj->f44 = -0x10E;
+        obj->f48 = -0x10E;
+        obj->fAC = 1;
+        obj->f78 = 0;
+        obj->f0C = 0;
+        obj->f0D = 0;
+        obj->fAD = 0xFF;
+        obj->f08++;
         break;
     case 2:
-        arg0->pos.x += 0xC;
-        arg0->f1C = (u32)arg0->pos.x << 0x10;
+        obj->pos.x += 0xC;
+        obj->f1C = (u32)obj->pos.x << 0x10;
         break;
     case 4:
-        if (arg0->f0C < 0x40) {
-            arg0->f58 -= 3;
-            arg0->f0C++;
+        if (obj->f0C < 0x40) {
+            obj->f58 -= 3;
+            obj->f0C++;
         }
-        if (arg0->f0D < 0x3C) {
-            arg0->f44 -= 9;
-            arg0->f48 -= 9;
-            arg0->f0D++;
+        if (obj->f0D < 0x3C) {
+            obj->f44 -= 9;
+            obj->f48 -= 9;
+            obj->f0D++;
         }
-        func_8002FEA4((u8 *)arg0, arg0->f44, 0, arg0->f48);
+        func_8002FEA4((u8 *)obj, obj->f44, 0, obj->f48);
         break;
     }
-    if ((u8)arg0->fAC != arg0->fAD) { /* the asm reads fAC as a byte (lbu), the field is s8 */
-        func_800322A8((u8 *)arg0, 1, 0x2E);
-        arg0->fAD = arg0->fAC;
-    } else if (arg0->f08 == 4) {
-        func_80032538(arg0);
-        func_800334C4((u8 *)arg0);
+    if ((u8)obj->fAC != obj->fAD) { /* the asm reads fAC as a byte (lbu), the field is s8 */
+        func_800322A8((u8 *)obj, 1, 0x2E);
+        obj->fAD = obj->fAC;
+    } else if (obj->f08 == 4) {
+        func_80032538(obj);
+        func_800334C4((u8 *)obj);
     } else {
-        func_80032488(arg0);
+        func_80032488(obj);
     }
-    func_80051B68((u8 *)arg0, 1, -1, 0);
+    func_80051B68((u8 *)obj, 1, -1, 0);
 }

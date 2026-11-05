@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8012B948` of the st05 overlay (src/ovl/st05/text_8012B314.c; the C symbol of the PC build is st05__func_8012B948): the asm (204 bytes), step by step:
+/* Equivalence test of the MATCHING `func_8012B948` of the st05 overlay (src/ovl/st05/text_8012B314.c; the C symbol of the PC build is st05__func_8012B948): the asm (204 bytes), step by step:
  *   - i = (s8)the byte at 0xF of the record; n = the word at 0x800C1BA0 + i * 0x30; row = 0x801379F8 + i * 0x34.
  *   - n == 3: q = (row.w0 - (the record's word at 0x48 & ~3)) / 15, unsigned (multu 0x88888889, srl 3); func_8005C224(row.w10 + q * q).
  *   - otherwise: func_8005C224(the word at row + 4 + n * 4). Nothing is stored; n is 0..3 (the game's count stops at 3).

@@ -1402,7 +1402,7 @@ void func_801139E8(StgGateRec *gate) {
             pl->savedFix.y = 0xFF9F0000;
             pl->savedFix.z = 0xF00000;
             pl->fBD |= 0x10;
-            func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos); /* PS1-layout: the whole vectors (three words, three halfwords) */
+            func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values); /* PS1-layout: the whole vectors (three words, three halfwords) */
             /* the stores go x, z, y: the order y, z of the plain form changes two lines */
             pl->savedRot.x = 0;
             pl->savedRot.z = 0;

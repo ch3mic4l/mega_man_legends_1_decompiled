@@ -668,8 +668,8 @@ extern u32 D_80098844;
 extern u8 D_801102EC[];
 void func_801028BC(StgRec *);
 void func_8003354C(u8 *);
-/* Sets the actor type, life and variant fields from the descriptor table.
- * Initializes the motion block, starts its animation and enters its first tick. */
+/* Initializes actor motion and reads hit flags and life from its descriptor.
+ * Selects the variant speed and animation, clears pending damage and starts its tick. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void Stg_actor_variant_init(StgRec *actor) {
@@ -1784,8 +1784,8 @@ void func_80104980(StgRec *rec) {
     }
 }
 
-/* Chooses animation D/E from the hit flag, saves the heading and enters state 1.
- * Sets the reaction flag and starts all three tint channels at 0x10. */
+/* Starts reaction animation D/E from the hit flag and saves the actor heading.
+ * Enters state 1 with a one-frame tint hold and all three channels at 0x10. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void Stg_actor_reaction_begin(StgRec *actor) {
@@ -2447,23 +2447,24 @@ void Stg_move_hit_step(StgRec *obj) {
         obj->f66 = 0x400;
         obj->f00 |= 2;
     }
-    obj->f44 = (s16)((u16)obj->f44 + (u16)obj->f4C);
-    obj->f46 = (s16)((u16)obj->f46 + (u16)obj->f4E);
-    obj->f48 = (s16)((u16)obj->f48 + (u16)obj->f50);
+    obj->f44 = obj->f44 + obj->f4C;
+    /* Caching obj->f46: formlint 19 differing lines. */
+    obj->f46 = obj->f46 + obj->f4E;
+    obj->f48 = obj->f48 + obj->f50;
     ((StgMove *)obj)->fix.x = ((StgMove *)obj)->fix.x + (s32)((u32)obj->f44 << 8);
     ((StgMove *)obj)->fix.y = ((StgMove *)obj)->fix.y + (s32)((u32)obj->f46 << 8);
     ((StgMove *)obj)->fix.z = ((StgMove *)obj)->fix.z + (s32)((u32)obj->f48 << 8);
-    func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)&((StgMove *)obj)->pos);
+    func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
     if (func_8004B414((u8 *)obj) & 0x1000) {
         if (obj->f66 == 0) {
             obj->fBC = obj->fBC | 1;
         }
         obj->f4C = 0;
         obj->f50 = 0;
-        obj->f44 = (s16)(obj->f44 >> 1);
-        obj->f48 = (s16)(obj->f48 >> 1);
-        obj->f56 = (obj->f56 + (u16)obj->f66) & 0xFFF;
-        obj->f66 = (u16)obj->f66 - 0x20;
+        obj->f44 = obj->f44 >> 1;
+        obj->f48 = obj->f48 >> 1;
+        obj->f56 = (obj->f56 + obj->f66) & 0xFFF;
+        obj->f66 = obj->f66 - 0x20;
         obj->fBC = obj->fBC | 2;
     }
 }
@@ -3095,7 +3096,7 @@ void func_80106F9C(StgRec *r) {
             sub->f12 = h;
         }
         r->f20 = ((u32)(sub->f12 + sub->f14) << 16) + (u32)(rsin(sub->f10) * 0x190);
-        func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&((StgMove *)r)->pos);
+        func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
     }
 }
 
@@ -3153,7 +3154,7 @@ void func_8010714C(StgRec *r) {
             }
             r->f20 = ((u32)(sub->f12 + sub->f14) << 16);
             r->f20 += (u32)(rsin(sub->f10) * 0x190);
-            func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&((StgMove *)r)->pos);
+            func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
         }
     } else {
         func_8004AE88((u16 *)&r->f66, hit);

@@ -6,7 +6,7 @@
 #include "psyq/libcd.h"
 
 extern u8 Logo_strip_ready[4];
-extern volatile u8 D_80059BC8;
+extern volatile u8 Logo_cd_status;
 extern u8 Logo_cd_idle;
 extern u8 Logo_cd_errors;
 extern u8 Logo_cd_result[8];
@@ -40,7 +40,7 @@ void Logo_movie_read_start(s32 file) {
     Logo_strip_ready[2] = 0;
     Logo_strip_ready[1] = 0;
     Logo_strip_ready[0] = 0;
-    D_80059BC8 = 1;
+    Logo_cd_status = 1;
     D_80059C74 = 7;
     Logo_cd_errors = 0;
     Logo_cd_idle = 0;
