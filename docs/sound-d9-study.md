@@ -24,6 +24,8 @@ Below, **game** means our game C and its generated game assembly; **recorded** m
 measurements documented in `docs/pc-port.md:1210–1270`; **proposed** means work still to do. No new Redux
 run or listening test was performed for this study. The disc census below was run read-only in this
 worktree and records only filenames, addresses, sizes and counts.
+The local worktree has no `bin/pcsx-redux/pcsx-redux` executable, so new black-box timing/audio results
+would require a separate emulator setup. Existing recorded results below were not silently refreshed.
 
 D8 fixes the public API boundary and black-box comparison method (`docs/PLAN.md:396`); D9 already excludes
 an interpreter (`docs/PLAN.md:485`, `docs/PLAN.md:549`). Use public format/hardware descriptions and observed
@@ -39,6 +41,9 @@ entries / 37 sites in `docs/psyq.md:521–552`, plus four address-named entries 
 boundary. All these direct calls are in main, with **zero direct sound-library calls from stage, SHL or SUPPORT**
 in that census. LOGO separately calls three of the same API names at three sites
 (`docs/psyq.md:698–701`): 46 sound call sites across the two executables, not 46 APIs.
+An independent read-only scan of direct J/JAL targets within 1,147 linked main game-function ranges
+(`build/us/main.elf`, excluding library text except the documented game pocket) reproduced all 36/43.
+That scan checks the direct calls; the wider computed-call coverage remains the documented Psy-Q census.
 
 Counts below are original instruction sites, not C statements or run-time invocations. Conditional C
 branches can share one machine call, as with `SsSeqPlay`. File references abbreviated **S** mean
@@ -115,6 +120,13 @@ again. Declared size is header +4; sector padding is excluded.
 | SEP, type 8 | 75 / 75 / 38 | 55–37,235 bytes; 1–4 embedded sequences by walking their length fields |
 | SEQ, type 7 | 0 / 0 / 0 | No standalone disc example in this census; retain the game's API path |
 
+Hashing each logical payload locally gives **94 distinct VAB contents and 33 distinct SEP contents**;
+different header paths can alias the same contents. No one header path has multiple contents in this
+census. These counts describe asset identities, not permission to distribute the hashes' input files.
+All 182 bank occurrences report VAB version 7. Their 5,282 active tone records use only modes 0 (4,389)
+and 4 (893); all sample numbers are in 1..the bank's declared sample count. The public format calls mode
+4 reverberation, so deferring reverb is an explicit fidelity limitation, not an unused-feature shortcut.
+
 For all 182 VABs, the chunk's declared size equals the VAB total-size field, the chunk's +0x18 field
 equals the parsed head size, and the sample-size sum plus head equals total. Program counts are 1–8,
 sample counts 1–35. For all 75 SEPs, walking records from byte 6 using each big-endian length at record
@@ -122,6 +134,21 @@ sample counts 1–35. For all 75 SEPs, walking records from byte 6 using each bi
 count in 68; seven have one requested sequence and two physically present (`ST06_01`, `ST06_01B`,
 `ST06_04`, `ST0F_02`, `ST0F_02B`, `ST0F_02C`, `ST0F_02D`). Do not silently replace the game's count
 with the physical count. Whether it intentionally exposes only the first sequence needs a trace.
+
+A second read-only pass walked variable-length deltas, channel messages and the final meta event in
+all **125 embedded sequence occurrences**: every walk ended exactly at its declared length. All use
+48 ticks per quarter note. The event census is 156,380 note-on messages (78,190 zero-velocity note-offs),
+714 program changes, 898 pitch bends and 2,377 control changes; 56,911 channel events use running status.
+Only controllers 6/7/10/11/99 occur, and the only meta type found is end-of-track (125). This is syntactic
+asset inspection, not an executed sequencer or proof of note/loop semantics. Occurrences include repeats
+of the same assets, so these are not unique-song counts.
+
+CC99 occurs 113 times with value 20 and 113 with value 30; CC6 occurs 113 times, always value 127.
+Public format research describes these as loop start/end and infinite loop count. Consequently a player
+that merely reaches the file's final event will end most music incorrectly. That research also describes
+SEQ tempo events without an SMF-style length and with meta running status; none occurs in this corpus,
+so a generic MIDI parser working on these 125 scores is not proof it implements every SEQ event.
+([loveemu's original format notes](https://loveemu.hatenablog.com/entry/20060630/PSX_SEQ_Format))
 
 Concrete file-table join, using `tools/bootflow.py:2010–2026` against this worktree's EXE and disc XML:
 
@@ -162,9 +189,20 @@ parts (S:2684–2703). The sample base is an SPU byte address, not a native poin
 512 KiB sample-memory model, transfer bounds, and per-bank sample offsets. In `ST00.BIN`, bank slots
 2/3/4 request bases 0x28000 / 0x39c60 / 0x48400 respectively; VB sizes are 72,800 / 59,296 / 197,792.
 Do not transfer sector padding as additional samples after the logical body ends.
+All 2,109 nonzero sample-length entries across the bank occurrences are multiples of 16 bytes, at
+table indices 1 through the declared sample count (entry 0 is zero). Every requested base plus logical
+body fits within 512 KiB; the largest end is 0x7e000. This bounds useful transfer/address fixtures without
+assuming that every collection of banks can coexist, or that every reverb workspace fits above them.
+Inspecting their compressed blocks finds all five documented ADPCM filter IDs and loop-start/repeat/end
+flags. This is a static census, not a trace of which blocks execute. It still rules out a decoder that
+only understands a single filter or assumes every sample is a one-shot PCM buffer.
 
-Sequence bytes stay in main RAM at `SEQ_AREA` (0x8013B000) plus chunk offsets, with four eight-byte data
-slots at `D_80098AD0` and four eight-byte player slots at `D_80098AF8`. Type 7 takes its destination
+Sequence bytes stay in main RAM at `SEQ_AREA` (0x8013B000) plus chunk offsets. Distinguish the data lookup
+at `D_80098AD0` from the four eight-byte player slots at `D_80098AF8`: `func_8001A238` scans **five**
+data records (S:1575–1584), although initialization resets only four IDs (S:1441–1444). The actual 75
+SEP loads use data slot 0 (74) or 3 (one); the latter is `common2.sep` at offset 0xf000, while all slot-0
+loads use offset zero. Do not infer a fifth player or silently shorten that lookup from a source comment.
+Type 7 takes its destination
 offset from +0x14, type 8 from +0x18; type 8 also saves its count from +0x14 (S:2613–2630,
 :2705–2745). SEQ/SEP HLE reads those RAM bytes and the selected bank; it must not load files by name or
 treat sequence bytes as PCM. `SsSetTableSize(_, 4, 4)` is the actual capacity request.
@@ -214,6 +252,11 @@ it does **not** establish exact tick phase or callback order. Those remain a fir
 The current `SsSetTickMode` only records its argument (`src/pc/psyq/libsnd.c:308`), and `SsStart` installs
 no sequencer. Do not mistake the game's once-per-frame command/volume pass for the missing library tick.
 
+The game also owns a separate **30 sound-pass reverb delay**: `func_8001AEF0` sets type/on, sets its
+counter to 0x1e, and applies depth/output volume only after the following 30 decrements (S:2067–2084).
+Keep that logic in the game. An HLE adding another half-second delay would delay the change twice;
+converting those game passes to fixed seconds would also ignore the frame pacing chosen by the game.
+
 Use virtual time, not SDL device callbacks, to advance sound state. The runtime clock is 9,000 ticks/s,
 with one vblank every 150 ticks and CD delivery before game vsync callbacks
 (`src/pc/runtime/clock.h:8–20`, `:46–65`). The game can request two vsyncs per frame, e.g. game-over
@@ -249,7 +292,7 @@ closure merely to reach a sound scenario.
 
 | Option | Rough developer days | Fidelity and risk | Test strategy |
 |---|---|---|---|
-| **A. High-level libsnd:** native SEQ/SEP parser, bank mapping, voice allocator and direct PCM voice mixer; libspu calls translate into that mixer | 8–14 for measured paths | Fastest route to tunes and effects. Approximate envelopes/interpolation/reverb can sound different; a second model for direct SEs risks inconsistent status and allocation. Still must implement all four libspu entries and real EOS. | Compare API returns and timed note/voice events with Redux; single-sample pitch/envelope vectors; captured output and listener checks. Declare every deliberate approximation. |
+| **A. High-level libsnd:** native SEQ/SEP parser, bank mapping, voice allocator and direct PCM voice mixer; libspu calls translate into that mixer | 8–14 for measured paths | Fastest route to tunes and effects. Can share both routes, predecoding samples into host PCM, but approximate envelopes/interpolation/reverb can sound different. Must explicitly retain PS1 address, loop and key-status semantics even without a hardware-shaped core. All four libspu entries and real EOS remain necessary. | Compare API returns and timed note/voice events with Redux; single-sample pitch/envelope vectors; captured output and listener checks. Declare every deliberate approximation. |
 | **B. Low-level SPU with original libsnd logic** | 10–20 for a standalone SPU core; **no finite completion estimate within current constraints** for original-logic playback | Hardware detail alone produces no sequencer. Original library code stays `INCLUDE_ASM` and never enters the native PC binary (`docs/PLAN.md:396`). Game C wrappers are clients, not libsnd. Executing that library would require an excluded execution engine; translating its implementation violates the agreed source boundary. Thus this combination is not a viable D9 option. | An isolated core could compare legal stimulus/output vectors against Redux, but those tests cannot demonstrate game sequencing. More SPU accuracy does not retire the missing libsnd logic. |
 | **C. libsnd HLE + libspu HLE onto one software SPU** | **12–20**, milestone 5–8; allow a further 5–10 if reverb/rare controllers need extensive fitting | Recommended. Public API remains native; a private voice/sample model supplies the hardware behavior both paths need. Higher initial cost than A, fewer divergent state models. Do not grow a general register/BIOS machine or assume SPU fidelity solves undocumented libsnd allocation. | Compare the same API/event traces as A; independently test ADPCM, loops, ADSR, pitch, clipping and reverb; compare combined XA/voice output and status at exact virtual times. |
 
@@ -278,6 +321,10 @@ Reading the command metadata at `D_8008241C[0x41 * 4]` confirms kind 1, dispatch
 `func_8001AC58`, player 0 and subsequence 0; its clear repeat flag makes the caller pass repeat count 1
 (S:1549, :1934–1938). The expected convention is 1 = one pass, 0 = indefinite repeat; natural end and
 the precise repeat behavior still need original-library measurement.
+The game-over score has no CC99 loop and, from its 614 delta ticks at resolution 48 and header tempo
+571,428 microseconds per quarter, has a **linear score length of about 7.31 seconds**. This supports a
+short acceptance scenario. It does not assert the original's EOS frame or when release/reverb tails
+become silent; those are exactly the measurements the milestone must collect.
 
 Proposed order and exit evidence:
 
@@ -287,6 +334,10 @@ Proposed order and exit evidence:
    return, sample address, full enabled voice attributes, key on/off and EOS changes. Run the same
    scripted inputs twice on the same original/rebuilt revision and record disc/ELF/Redux identity.
    Capture original-library effects through observable ports/state/audio, never its implementation.
+   The replay dispatcher also omits those two SEQ calls (`src/pc/sndtest/sndtest.c:625–664`). Its current
+   replay supplies no VB bytes and substitutes a two-word zero voice attribute (same file :623, :632,
+   :658), which is sufficient for silent stubs, not sound. Extend that replay model for enabled voice
+   attributes and local asset inputs before treating `make pc-libsnd` as a real-sound acceptance test.
 2. **Build the shared core.** Verify transfers and bank/sample address mapping, then direct SE,
    ADPCM/loop/pitch/ADSR rendering and the one SEP. Headless API replay using the user's own local
    assets can precede game integration if the native game closure cannot reach game-over yet. Label
