@@ -971,8 +971,12 @@ void func_801091EC(StgRec *, void *);
  * table (D_8011B844 by f08) and sub-record (the script cursor at f4E0). It saves the previous position, fixed-point position and
  * angle, copies fAC to fAD, calls the state handler, runs func_801091EC on the cursor, then func_800322A8 (animation change to
  * fAC; the cursor's halfword at +2 as the third argument) if fAC changed, else func_80032488 (the animation tick). h: the
- * object. The name stays: the object's role is not known. */
+ * object. The name stays: the object's role is not known.
+ * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 0029ad971 is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_80108A28(ObjHdr *h) {
+    /* device: early address held across calls (D7), refused */
     StgRec *rec = (StgRec *)h;
     u8 new_anim; /* byte-wide as fAC and fAD are: a wider local changes one line of the compare (formlint) */
     u8 *cursor;
@@ -991,6 +995,9 @@ void func_80108A28(ObjHdr *h) {
         func_80032488((StgRec *)h);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80108A28);
+#endif
 
 void func_8010919C(void *arg0, StgInitA *arg1, s32 arg2);
 void func_801091C4(void *arg0, StgInitB *arg1, s32 arg2);
