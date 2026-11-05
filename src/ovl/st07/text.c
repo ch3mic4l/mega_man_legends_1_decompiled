@@ -515,7 +515,8 @@ void func_80100CD4(s32 value) {
     D_800C3570 = 0xFF;
 }
 
-/* Resets the D_800C3560..D_800C3571 block: D_800C356C = -1, D_800C356E = 7, D_800C356F = value, D_800C3564/3562/3560/356A/356D[0] = 0, D_800C3570 and D_800C3571 = 0xFF. (Same body as func_80101678.) */
+/* Proposed Title_reset_entry_control. Resets the same D_800C3560 control block as func_80100CD4;
+ * func_80101678 has the identical body. */
 void func_80100D38(s32 value) {
     D_800C356C = -1;
     D_800C356E = 7;
@@ -534,9 +535,9 @@ extern s16 D_800BBB90;
 extern s16 D_800BBBC8;
 extern s16 D_800BBC00;
 
-/* When f10 == 0: func_80100D38(7); f00 |= 0x02 on the record at f24; f09 = 1 on f34, 2 on +0x38, 3 on +0x3C, 4 on f40, 8 on +0x44 (state = 0 on each);
-   the halfword at +0x20 of title record 0 = -0x80; D_800BBB20, D_800BBB90, D_800BBBC8, D_800BBC00 = -0x168; byte 0 of title records 0, 2, 4, 5 and 6 (0x38-byte stride) |= 3. */
-void func_80100D9C(StgHdlRec *h) {
+/* At counter zero resets entry control to 7, enables linked actors
+ * with distinct modes and sets title record positions. */
+void Title_enable_scene_7_actors(StgHdlRec *h) {
     StgRec *a;
     u8 *rec0;
 
@@ -573,8 +574,8 @@ void func_80100D9C(StgHdlRec *h) {
     }
 }
 
-/* Step handler of a title-scene record: when its counter f10 is 0, resets the block with func_80100D38(5), clears bit 1 of the byte its f24 points to and clears bits 0..1 of byte 0 of title records 0, 2, 4, 5 and 6.
- * Keeps func_ like its sibling handlers: reached through data, and its twin func_80101810 shares the body. */
+/* Proposed Title_disable_scene_actors. At counter zero resets entry control to 5 and clears mask 0x02 on
+ * the linked object and mask 0x03 on five title records. */
 void func_80100ED0(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_80100D38(5);
@@ -591,10 +592,8 @@ void func_80100ED0(StgHdlRec *h) {
 void func_80100D38(s32 arg0);
 StgFx *func_80104E7C(s16 *);
 
-/* f10 == 0: func_80100D38(6); f00 |= 0x02 on the records at f28, f2C, f30, f34, +0x38, +0x3C, f40 and +0x44; f09/state/f0C set on some (f28: f09 = 1, state = 0, f0C = 1;
-   f2C and f30: f09 = 0, state = 0; +0x38: f09 = 2, state = 0). func_80104E7C is called with five (x, y, z) halfword triples:
-   (0xB8,-0x6E,0x12C), (0x46,-0x6E,0x10E), (0x3F,-0x6E,0xB4), (0x3F,-0x6E,0x28), (0xC8,-0x6E,0x8C). The fx record at +0x48: f38 = (0xF0, -0x46, 0x7C), f09 = 2.
-   f10 == 0x1E: f0C = 0 on the f28 record. f10 == 0x5A: f09 = 4, state = 0 on the f40 record. */
+/* Proposed Title_step_scene_6_effects. Initializes scene-6 linked actor modes and five effects, then changes linked actor controls at frames
+ * 0x1E and 0x5A. */
 void func_80100F8C(StgHdlRec *h) {
     s16 sp[3];
     StgRec *a;
@@ -660,8 +659,8 @@ void func_80100F8C(StgHdlRec *h) {
     }
 }
 
-/* On the record at f28: f10 == 0 sets f09 = 2, f0A = 0; f10 == 0x96 sets f09 = 3, f0A = 0. */
-void func_8010117C(StgHdlRec *h) {
+/* Sets the linked f28 effect mode to 2 at frame zero and 3 at frame 0x96, clearing its substate. */
+void Title_step_fx_modes_2_3(StgHdlRec *h) {
     StgFx *fx;
 
     if (((StgRec *)h)->f10 == 0) {
@@ -676,9 +675,8 @@ void func_8010117C(StgHdlRec *h) {
     }
 }
 
-/* f10 == 0: on the record at f2C, f09 = 1, state = 0, f00 |= 0x02. f10 == 0xA: state = 0 on the record at +0x38. f10 == 0x3C: f09 = 4, state = 0 on the record at f40.
-   f10 == 0x41: f09 = 1, state = 0 on the record at f34. */
-void func_801011C4(StgHdlRec *h) {
+/* Changes linked actor modes or states at frames zero, 0xA, 0x3C and 0x41. */
+void Title_step_linked_actor_cues(StgHdlRec *h) {
     StgRec *a;
     StgRec *c;
 
@@ -704,8 +702,8 @@ void func_801011C4(StgHdlRec *h) {
     }
 }
 
-/* On the record at f28: f10 == 0 sets f09 = 4, f0A = 0; f10 == 0x3C sets f09 = 5, f0A = 0. */
-void func_80101258(StgHdlRec *h) {
+/* Sets the linked f28 effect mode to 4 at frame zero and 5 at frame 0x3C, clearing its substate. */
+void Title_step_fx_modes_4_5(StgHdlRec *h) {
     StgFx *fx;
 
     if (((StgRec *)h)->f10 == 0) {
@@ -731,9 +729,7 @@ typedef struct {
     u8 f110;  /* 0x110 */
 } StgObjX;
 
-/* f10 == 0: f110 = 0xA on the record at +0x3C; on the one at +0x44, f0C = 1, f09 = 6, f0A = 0; on the one at +0x48, f38 = (0x180, -0xC8, 0), f09 = 0.
-   f10 == 0x1E: on the +0x48 record f38 = (-0x80, -0xC8, 0), f09 = 1, f0A = 0. f10 == 0x28: on the +0x44 record f110 = 9, f0C = 0.
-   f10 == 0x3C: on the +0x38 record f09 = 2, f0A = 0. */
+/* Proposed Title_step_linked_effect_targets. Changes linked object controls and effect target coordinates at frames zero, 0x1E, 0x28 and 0x3C. */
 void func_801012A0(StgHdlRec *h) {
     StgObjX *o;
     StgFx *fx;
@@ -774,8 +770,8 @@ extern u8 D_80106164[];
 extern u8 D_8010622C[];
 extern u8 D_80106354[];
 
-/* func_8001E6C0(0, 0, 0); D_800BC7F0 = D_8010622C; c->cb = D_80106354; func_8001EAE8 on each of 10 entries of D_80106164 (0x14-byte stride). */
-void func_8010136C(TitleCtl *c) {
+/* Loads ten D_80106164 records and installs camera script D_8010622C and callback D_80106354. */
+void Title_load_scene_records(TitleCtl *c) {
     s32 i;
     u8 *p;
 
@@ -791,7 +787,7 @@ void func_8010136C(TitleCtl *c) {
     } while (i < 0xA);
 }
 
-/* Unless f08 == 0xFF: calls the code address at word [1] of the table at fA4, with h. */
+/* Proposed Title_step_callback. Calls callback word 1 at fA4 unless the descriptor byte f08 is 0xFF. */
 void func_801013F0(StgHdlRec *h) {
     if (h->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, h->fA4)[1])(h);
@@ -804,7 +800,7 @@ s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 
 /* Switch on c->state. 0: when func_80042238(pl) != 0, pl->kind = 3, f09 = 1, fBD |= 0x10, f00 &= 0xFC, Cd_enqueue_4_id(0x20000008), state++.
-   1: when func_8001D878() != 0, f0C = 0x19, state++. 2: f0C counts down; at 0 func_80017C30(2), state++. 3: func_8010136C(c), state++, falls to 4.
+   1: when func_8001D878() != 0, f0C = 0x19, state++. 2: f0C counts down; at 0 func_80017C30(2), state++. 3: Title_load_scene_records(c), state++, falls to 4.
    4: when D_80098A72 == 0 and (the byte at c->cb is 0xFF or func_8001DE84() != 0): func_80017C30(0xA), state++; falls to 5.
    5: func_801013F0(c), func_8001EC0C(), func_8001F070(); then, if state is 5 by then and D_80098A72 == 0, the D_800C3560..D_800C3571 block is set
    (D_800C356C = 2, D_800C356E = 6, D_800C356F = 1 if func_8003B2D4(6, 0x205) == 3 else 4, D_800C3564 = -0x1C2, D_800C356A = 0x800, D_800C3571 = 0xFF, D_800C3560, D_800C3562 and D_800C356D[0] = 0, D_800C3570 = 2),
@@ -837,7 +833,7 @@ void func_80101430(TitleCtl *c) {
         }
         break;
     case 3:
-        func_8010136C(c);
+        Title_load_scene_records(c);
         c->state++;
         /* fallthrough */
     case 4:
@@ -892,7 +888,7 @@ void func_80101678(s32 value) {
     D_800C3570 = 0xFF;
 }
 
-/* Same shape as func_80100D9C: when f10 == 0, func_80101678(7); f00 |= 0x02 on the f24 record; f09 = 1, state = 0 on the records at f34, +0x38, +0x3C, f40 and +0x44;
+/* Same shape as Title_enable_scene_7_actors: when f10 == 0, func_80101678(7); f00 |= 0x02 on the f24 record; f09 = 1, state = 0 on the records at f34, +0x38, +0x3C, f40 and +0x44;
    the same title-record writes (+0x20 of record 0 = -0x80, four halfwords (D_800BBB20, D_800BBB90, D_800BBBC8, D_800BBC00) = -0x168, byte 0 of records 0, 2, 4, 5, 6 |= 3). */
 void func_801016DC(StgHdlRec *h) {
     StgRec *a;
@@ -1148,7 +1144,7 @@ void func_80101C30(StgHdlRec *h) {
 extern u8 D_80106394[];
 extern u8 D_80106448[];
 extern u8 D_801065E4[];
-/* Same body as func_8010136C with the tables D_80106394 (entries), D_80106448 (D_800BC7F0) and D_801065E4 (c->cb): func_8001E6C0(0, 0, 0), then func_8001EAE8 on 10 entries, 0x14-byte stride. */
+/* Same body as Title_load_scene_records with the tables D_80106394 (entries), D_80106448 (D_800BC7F0) and D_801065E4 (c->cb): func_8001E6C0(0, 0, 0), then func_8001EAE8 on 10 entries, 0x14-byte stride. */
 void func_80101D5C(TitleCtl *c) {
     s32 i;
     u8 *p;
