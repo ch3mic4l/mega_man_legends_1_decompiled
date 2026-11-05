@@ -1,6 +1,6 @@
 # m7-solsw95 r1: FUNCTIONAL-to-MATCHING retries
 
-Current outcome: **0 promoted, 4 fresh conversion misses, 16 untried**.
+Current outcome: **0 promoted, 5 fresh conversion misses, 15 untried**.
 All pool source remains at `897f4a11d801ea639da51f2c7fd929d30d2514c4`.
 
 The orchestrator clarified at 21:10 PST on 2026-11-04 that the cutoff is
@@ -183,3 +183,29 @@ address/register lifetime and branch-delay choices remain. No source or
 fixture is retained; no new ruling question. The first draft used the
 undeclared descriptive name Player_work; that compile supplied no score and
 was corrected to the actual D_800B51B0 symbol before these measurements.
+
+### func_800177F8: unchanged FUNCTIONAL (about 3 minutes)
+
+Earlier: `hard-m7-swfix8.md`, `hard-m7-mainretry3.md`,
+`hard-m7-retry3a.md`, `hard-m7-solsw8.md`, and `hard-m7-solsw55.md`.
+The old const/unsigned, retry-label and shared-return controls were not replayed.
+The fresh comparison-result form returns the negative Boolean failure value;
+the cached-word form returns the negative final comparison, never the loaded
+word itself. The final-element tail scans preceding words and tests the last
+word separately. All three preserve the inclusive range and exact 0/-1 result.
+
+The named const sentinel is used by a real loop, as allowed by the 11-01
+named-constant rule. Any cursor increment at the last word reaches only the
+legal one-past end. No stale pointer, changed failure value or dummy read is
+introduced.
+
+| Selected-function form | Lines | Score | C / expected B |
+|---|---:|---:|---:|
+| Unchanged control | 3 | 210 | 40 / 40 |
+| Boolean failure local and postincrement termination | 8 | 815 | 48 / 40 |
+| Cached current word and negative Boolean return | 11 | 1220 | 60 / 40 |
+| Separate final-element return after the prefix loop | 14 | 1285 | 72 / 40 |
+
+All fresh forms worsen the 3-line / score-210, 40/40 B control. The original
+constant/load register placement and return-delay slot remain unresolved.
+No source, fixture or unsupported form is retained. No new ruling question.
