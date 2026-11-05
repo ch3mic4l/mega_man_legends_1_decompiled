@@ -1082,16 +1082,16 @@ s32 rsin(s32);
  * signed-byte sine phase. Other overlay copies defer the family rename.
  */
 void func_80101AE4(StgRec *r) {
-    u8 phase; /* NEEDED: u32/s32 changes 2 lines, 124 -> 128 B. */
+    u8 temp;
 
     if (r->state == 0) {
         r->f0C = 0;
         r->state = (u8)(r->state + 1);
         return;
     }
-    phase = (u8)(r->f0C + 1);
-    r->f0C = phase;
-    r->f20 = (u32)((u32)(rsin((s32)((u32)phase << 0x18) >> 0x12) * 0x140) + 0xFC180000);
+    temp = (u8)(r->f0C + 1);
+    r->f0C = temp;
+    r->f20 = (u32)((u32)(rsin((s32)((u32)temp << 0x18) >> 0x12) * 0x140) + 0xFC180000);
 }
 
 void func_800334C4(StgRec *);
