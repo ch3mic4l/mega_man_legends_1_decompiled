@@ -1,0 +1,116 @@
+# D9 plan: native libsnd/libspu over one software SPU
+
+D9 was decided on 2026-11-05 as option C of `docs/sound-d9-study.md` (`docs/PLAN.md`, D9). This file breaks the study's
+steps 1–5 into tasks a single lane can do. Each task lists its files, the evidence it must leave and its test. The
+study holds the reasons and the measured facts. This plan only orders the work.
+
+Rules that hold for every task:
+- The HLE is written only from public formats (VAB/VH/VB, SEQ/SEP, SPU ADPCM, ADSR; psx-spx "SPU") and from black-box
+  observations in PCSX-Redux (`tools/pc/redux_libsnd.py`). The original library's asm, the Sony SDK, the Redux source and
+  ChrisNonyminus/mml1 code are never read or paraphrased.
+- Git never holds game bytes, traces, audio, RAM dumps or SPU RAM. Test fixtures are synthetic: hand-built ADPCM blocks
+  and a hand-built VAB/SEP/SEQ in the public formats. Comparisons against the user's disc run locally and write to
+  `build/` only.
+- The two D-M7 contracts stay green the whole time (`docs/PLAN.md`, D-M7): `SsVabOpenHeadSticky` returns the id, and
+  `SsVabTransBodyPartly` returns -2 and then the id. `make pc-libsnd` must not regress past its acknowledged list.
+- A dry render is labeled "no reverb" wherever its output is compared or played, until task S13 lands.
+- `make check` (the PS1 side is untouched), `make pc-check`, and the farm suites `make pc-test-farm` /
+  `make pc-san-test-farm` on the final tree of every task that touches code.
+
+## Module layout
+
+```
+src/pc/spu/        the shared software SPU (no libsnd/libspu knowledge)
+  spu.h            the narrow voice interface (below); the only header the libraries include
+  spu_ram.c        512 KiB sample RAM, transfer writes with the observed rounded DMA span
+  adpcm.c          SPU ADPCM: 16-byte blocks, 28 samples, filters 0-4, loop start/repeat/end flags
+  voice.c          24 voices: pitch counter, 4-point interpolation (psx-spx), key on/off, ENDX
+  adsr.c           the envelope: attack/decay/sustain/release, linear/exponential, ENVX
+  mix.c            voice volume (fixed and sweep), main volume, clamping, 44,100 Hz s16 stereo
+  reverb.c         S1-S12: a stub that records the mode/depth/flags and adds nothing ("no reverb")
+src/pc/psyq/libspu.c   the direct-voice API over spu.h (raw attributes, key on/off, status, transfers)
+src/pc/psyq/libsnd.c   the VAB tables, SEP/SEQ parser, sequencer, voice allocation; reaches the SPU only via spu.h
+src/pc/runtime/clock.c the sound tick (one virtual timeline for the sequencer, the voices and XA)
+src/pc/sdl/audio.c     the SDL3 output stream (or a WAV file, headless)
+src/pc/sputest/        pc_sputest: the core's synthetic vectors (exact PCM)
+src/pc/sndtest/        pc_sndtest: the API replay (it exists; it grows key/voice/EOS comparison)
+```
+
+The voice interface (`spu.h`) is the boundary between "what to play" (libraries) and "how it sounds" (core):
+`pc_spu_reset`, `pc_spu_write(addr, src, n)` / `pc_spu_read`, `pc_spu_voice_set(v, const PcSpuVoice *)` (volume L/R,
+pitch, start address, repeat address, ADSR1/2), `pc_spu_key_on(mask)`, `pc_spu_key_off(mask)`, `pc_spu_voice_state(v)`
+(ENVX, ADSR phase, ENDX bit), `pc_spu_main_volume`, `pc_spu_reverb_set` (stored only), `pc_spu_cd_input(frames)`
+(XA PCM in), `pc_spu_render(out, nframes)`. Every sample address is a `u32` SPU byte address checked against 512 KiB.
+No host pointer goes into `ps1ram`, and the core never reads `ps1ram`.
+
+## Clock tie-in
+
+- One timeline: the runtime clock's 9,000 ticks/s (`src/pc/runtime/clock.h`). The sound side keeps a 49/10 fractional
+  accumulator (44,100 / 9,000), so one vblank is exactly 735 frames and no drift builds up. Rendering advances to each
+  API event's tick before the event is applied, so an attack is never lost at a frame boundary.
+- The sequencer tick (`SsSetTickMode(1)`, nominal 60/s) runs once per vblank, after the game's vsync callback and before
+  the next game-loop poll (the measured order: callback, then the off/on maintenance pair). It is a clock hook. It does
+  not replace `VSyncCallback(func_800123FC)`. The voices render even when game callbacks are suppressed
+  (`clock.c:83-90`). Whether the sequencer tick is skipped or coalesced while callbacks are suppressed is an
+  observation (S2), not an assumption.
+- Queued key-off (`SsUtKeyOffV`) reaches the voices at the next maintenance tick, as observed. It is not applied at the
+  call.
+- XA: the drive's sink already delivers `CdMix`-processed stereo (`src/pc/cd/xa.c:197-201`). S6 resamples it from
+  37,800/18,900 Hz to 44,100 Hz on the same accumulator and feeds `pc_spu_cd_input`. `CdMix` is not applied twice, and no
+  global mono is added. The standalone `pc_xaplay` keeps its own stream.
+- The exact-60-Hz convention stays (D9 default). A console-rate clock is a separate decision.
+
+## SDL3 output
+
+`src/pc/sdl/audio.c` opens one `SDL_OpenAudioDeviceStream` (44,100 Hz, s16, stereo), as `pc_xaplay` does. The
+game thread renders from virtual time into the stream at each vblank, and the device only drains. When the device runs
+dry, it plays silence, and virtual time does not wait. `--no-audio` and headless runs open no device. `--audio-wav FILE`
+writes the same render to a WAV under `build/`, and those WAVs never go into git. The device does not push the
+emulation forward and never paces the game.
+
+## Tasks
+
+| # | Task | Files | Exit evidence | Test | After |
+|---|---|---|---|---|---|
+| S1 | **snd-probe1**: probe all 36 names, frame per call, SPU key/voice shadow, SEQ replay cases, the game-over capture | `redux/libsnd_probe.lua`, `tools/pc/redux_libsnd.py`, `tools/pc/libsnd_check.py`, `src/pc/sndtest/sndtest.c` | `libsnd 2` logs; the game-over transition recorded twice, run-to-run equal | `tests/test_redux_libsnd.py`, `tests/test_libsnd_check.py`, `pc_sndtest` | - (this task, m7-d9snd1) |
+| S2 | **snd-probe2**: original-library fixtures in Redux: one synthetic public-format SEQ (probe-only poke), repeats 0/1/2, stop vs pause vs close, ADSR/status fixtures (status 0/1/3), the tick across a suppressed vblank | `redux/libsnd_probe.lua` (fixture mode), `tools/pc/redux_libsnd.py` | an observation table in `docs/sound-d9-study.md` with run-to-run agreement | synthetic-fixture builder tests | S1 |
+| S3 | **spu-core1**: sample RAM, transfer span, ADPCM decode, 24 voices, pitch counter, interpolation, ENDX, key on/off | `src/pc/spu/{spu.h,spu_ram.c,adpcm.c,voice.c}`, `src/pc/sputest/` | `pc_sputest`: exact PCM for each filter/shift/loop flag, a pitch sweep, loop restart at the repeat address | `make pc-test` gains `pc_sputest` | - |
+| S4 | **spu-adsr1**: the envelope (all rates, linear/exp, sustain level, release), ENVX, the phase | `src/pc/spu/adsr.c` | per-rate step counts and levels from psx-spx in vectors; status inputs for S8 | `pc_sputest` | S3 |
+| S5 | **spu-mix1**: voice and main volume (fixed, sweep), clamping, the reverb stub, `pc_spu_render` | `src/pc/spu/{mix.c,reverb.c}` | an exact stereo render of a two-voice vector; the reverb mode is stored and has no effect | `pc_sputest` | S3 (∥ S4) |
+| S6 | **snd-clock1**: the sound tick in `clock.c`, the 49/10 accumulator, the post-callback sequencer hook, XA into `pc_spu_cd_input` | `src/pc/runtime/clock.c`, `src/pc/cd/xa.c` (sink only) | 1 virtual hour = 158,760,000 frames exactly; the hook order is checked | `pc_selftest` cases | S5 (an interface stub is enough) |
+| S7 | **snd-sdl1**: the SDL3 stream, `--no-audio`, `--audio-wav` | `src/pc/sdl/audio.c`, `src/pc/game/pc_main.c` | the headless WAV length equals virtual time × 44,100; no device when headless | `pc_selftest` (WAV header/length) | S6 |
+| S8 | **libspu1**: raw voice attributes, `SpuSetKey`, `SpuGetKeyStatus` from S2's table, transfers, reservation, reverb setters (stored), all through `spu.h` | `src/pc/psyq/libspu.c` | the direct-SE replay matches S1's `key`/`voice` lines (masks, sample addresses, pitch, ADSR) | `pc_sndtest` direct-voice cases | S3, S4, S2 (status) |
+| S9 | **libsnd-vab1**: VAB head/body parse with bounds checks, sample bases, the -2/id contract, the rounded copy span, `SsUtGetVagAddr`, close/reopen | `src/pc/psyq/libsnd.c` | the 92 recorded `SsUtGetVagAddr` results and 634 part counts reproduce; synthetic VAB edge cases (first/last/invalid sample) | `pc_sndtest` with a synthetic VAB | S3 |
+| S10 | **libsnd-seq1**: SEP/SEQ parse, open/play/stop/pause/close, access numbers, tempo accumulator, running status, notes → tone by key range → `spu.h` voices, controllers 7/10, program change, bend, end of track, repeats, `SsIsEos` | `src/pc/psyq/libsnd.c` (`libsnd_seq.c` if it grows past ~600 lines) | synthetic SEQ/SEP event vectors; `m_gover.sep` seq 0 runs 89 events and ends near 7.31 s (local, not in git) | `pc_sndtest` synthetic SEP/SEQ | S9, S2 |
+| S11 | **libsnd-alloc1**: voice allocation inside the 0x7fff reservation, priority and stealing, release tails, queued `SsUtKeyOffV`/`SsUtKeyOnV` | `src/pc/psyq/libsnd.c` | allocation matches S1's `key` lines on the scripted SE path and the game-over capture | `pc_sndtest` allocation cases | S8, S10 |
+| S12 | **snd-replay2**: `pc_sndtest --replay` with local bank/SEP bytes from `extract/`; compares key events, voice attributes and the EOS frame; `make pc-libsnd` becomes the real-sound acceptance | `src/pc/sndtest/sndtest.c`, `tools/pc/libsnd_check.py` | the game-over replay: same call order, same keyed voices/sample addresses, EOS at the recorded vsync (±0, or a listed reason) | `make pc-libsnd` | S11, S7 |
+| S13 | **snd-gameover1**: the milestone in `pc_game`: the jingle plays and the wait ends without Start; a WAV labeled "no reverb"; the user's listening check | `src/pc/game/`, `docs/pc-port.md` | the play path reaches game over and leaves it with no Start press, at the Redux EOS frame; the user listens | the play-path farm run | S12 |
+| S14 | **snd-reverb1** (after the first slice): the reverb workspace and delay lines (psx-spx), then a wet comparison | `src/pc/spu/reverb.c` | the label "no reverb" is dropped only with a measured comparison | `pc_sputest` vectors | S13 |
+
+These tasks can run in parallel:
+- S2 (Redux tooling, local) can run alongside S3–S7 (core and clock, no Redux).
+- S3 is the root of the core. Once S3 lands, S4 and S5 can run at the same time (they touch different files).
+- S9 needs only S3's `spu_ram`, so it can run alongside S4–S7.
+- S6 and S7 can start on an interface stub of `pc_spu_render` once `spu.h` is fixed by S3.
+- S8, S10 and S11 meet in the voice interface, so they stay in this order.
+- S12 and S13 go last.
+
+Two lanes are enough. Lane A takes the core (S3, then S4/S5, then S6, then S7). Lane B takes the observations and the
+libraries (S2, then S9, then S10, then S8, then S11). S12 and S13 merge both lanes.
+
+The budget is the study's: 5–8 days for the first dry slice (S1–S13) and 12–20 days in all.
+
+## Probe format (S1)
+
+The log header is `libsnd 2`. The parser also accepts `libsnd 1`, which has no frames, voices or keys. Each `call` line
+carries `frame=N`, the probe's GPU::Vsync count. A passive Write breakpoint over the SPU registers (0x1F801C00, 0x200
+bytes) decodes the store (sb/sh/sw) at the faulting pc and keeps a shadow of the 24 voices and of the KON/KOFF words.
+It writes:
+- `key FRAME on|off MASK pc=PC`, once per key-on/off store from game-side code;
+- `voice FRAME V vl=.. vr=.. pitch=.. addr=.. adsr1=.. adsr2=.. repeat=..` for each voice keyed on. A register that was
+  never written prints `?`.
+- one `spu REG COUNT` summary per written register at the end.
+
+Python derives the EOS changes from the `SsIsEos` call/return pairs (per access number and sequence) and needs no new
+probe line. The JSON schema is 2: `calls[].frame`, `keys[]`, `voices[]`, `eos[]` and `spu_writes{}`. The probe only
+reads registers and never writes them.
