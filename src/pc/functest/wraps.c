@@ -2322,3 +2322,13 @@ _Static_assert(FT_SAME_TYPE(__wrap_SquareRoot0, SquareRoot0), "SquareRoot0 wrapp
 _Static_assert(FT_SAME_TYPE(__wrap_ratan2, ratan2), "ratan2 wrapper type");
 
 _Static_assert(FT_SAME_TYPE(__wrap_RotMatrixX, RotMatrixX), "RotMatrixX wrapper type");
+
+FtGenHook *ft_hook_st06_func_80105D20;
+void __real_st06__func_80105C3C(StgRec *);
+void st06__func_80105C3C(StgRec *r) { if (ft_hook_st06_func_80105D20) ft_hook_st06_func_80105D20(FTG_ST06_SCENE_INIT, FTG_ARG(r), 0, 0); else __real_st06__func_80105C3C(r); }
+void __real_st06__func_80105CE0(StgHdlRec *);
+void st06__func_80105CE0(StgHdlRec *r) { if (ft_hook_st06_func_80105D20) ft_hook_st06_func_80105D20(FTG_ST06_SCENE_DISPATCH, FTG_ARG(r), 0, 0); else __real_st06__func_80105CE0(r); }
+void __real_func_8003697C(void);
+void __wrap_func_8003697C(void) { if (ft_hook_st06_func_80105D20) ft_hook_st06_func_80105D20(FTG_ST06_SCENE_CAMERA, 0, 0, 0); else __real_func_8003697C(); }
+void __real_func_8001D974(void);
+void __wrap_func_8001D974(void) { if (ft_hook_st06_func_80105D20) ft_hook_st06_func_80105D20(FTG_ST06_SCENE_FINISH, 0, 0, 0); else __real_func_8001D974(); }

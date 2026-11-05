@@ -702,3 +702,5 @@ void functest_st06_func_80114988(void);
 void functest_st00_func_801164A8(void);
 
 void functest_st00_func_80114170(void);
+
+void functest_st06_func_80105D20(void);

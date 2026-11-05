@@ -329,6 +329,7 @@ enum {
     FTG_ROOT0,
     FTG_ATAN2,
     FTG_ROTX,
+    FTG_ST06_SCENE_INIT, FTG_ST06_SCENE_DISPATCH, FTG_ST06_SCENE_CAMERA, FTG_ST06_SCENE_FINISH,
     FTG_N
 };
 
@@ -546,4 +547,5 @@ enum { FT_STAGEFIX_SPEED = 6101, FT_STAGEFIX_EBC, FT_STAGEFIX_ECC,
 extern FtGenHook *ft_hook_st06_func_8010C408;
 extern FtGenHook *ft_hook_st00_func_80112E80;
 extern FtGenHook *ft_hook_st00_func_801164A8;
+extern FtGenHook *ft_hook_st06_func_80105D20;
 #endif
