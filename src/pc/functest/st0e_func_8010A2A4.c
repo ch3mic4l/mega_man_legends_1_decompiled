@@ -243,6 +243,19 @@ void functest_st0e_func_8010A2A4(void) {
         cs.state=1;cs.first_gate=1;cs.after49=1;cs.variant=2;
         run_case(&cs,seed++);
     }
+    /* The second helper may replace the low nibble after its classification. */
+    {
+        static const u8 changed[]={0,1,4,8,0xF0};
+        for(i=0;i<sizeof(changed)/sizeof(changed[0]);i++) {
+            memset(&cs,0,sizeof(cs));varied(&cs,seed);cs.state=1;cs.first_gate=1;cs.after49=1;cs.variant=2;
+            cs.effect[0]=(Effect){FTG_42238,1,R_REC,5,1,changed[i]};run_case(&cs,seed++);
+        }
+    }
+    /* Every low message bit independently requests the reset path. */
+    for(i=0;i<8;i++) {
+        memset(&cs,0,sizeof(cs));varied(&cs,seed);cs.state=1;cs.first_gate=1;cs.after49=1;
+        cs.variant=2;cs.message=1u<<i;run_case(&cs,seed++);
+    }
     for(i=0;i<N_BRANCHES;i++) FT_CHECK(branches[i]==3);
     ft_gen_hook=NULL;ft_hook_Sce_flag_test=NULL;ft_hook_func_8001A050=NULL;write_image(&saved);
 }
