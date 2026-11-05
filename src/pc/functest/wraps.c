@@ -2288,3 +2288,5 @@ FTG_D(FTG_ST13_3A4C, st13__func_80103A4C, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST14_E594, st14__func_8010E594, (s32 a, StgRec *b, s32 c), (a, b, c), a, b, c)
 
 FTG_D(FTG_ST14_91D8, st14__func_801091D8, (u8 *a), (a), a, 0, 0)
+
+FTG_D(FTG_ST1D_8808, st1d__func_80108808, (StgRec *a), (a), a, 0, 0)
