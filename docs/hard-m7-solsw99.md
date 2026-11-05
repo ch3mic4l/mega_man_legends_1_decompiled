@@ -71,3 +71,62 @@ before an array's beginning. The 11-01 typed-array cursor ruling is the basis.
 Both fresh forms regress. Unchanged FUNCTIONAL; shared `Mode_menu_step`
 fixture retained. About 2 focused minutes including history and original
 assembly; common setup excluded.
+
+## Fresh miss: func_80063BC8
+
+Prior: `hard-m7-mainseventh1.md`, `hard-m7-retry11b.md` and
+`hard-m7-solsw21.md`, `hard-m7-solsw34.md`, `hard-m7-solsw48.md`,
+`hard-m7-solsw60.md`. Defined request views and store-order trials were already
+logged. The negative `D_800987B1[-1]` store that matched is outside its array
+object and remains refused; it was not tried.
+
+Fresh form: replace the branch choosing halfword 0 or 2 with the direct value
+`flags & 2`. This preserves every store's order and the original full-width
+parameter. Both branches' outputs equal that masked value for every input;
+there is no cast word store, early read, aliasing declaration or frame local.
+
+| Isolated resolved form | Lines | Score | Built / original B |
+| --- | ---: | ---: | ---: |
+| Unchanged control | 5 | 125 | 100 / 104 |
+| Direct masked halfword value | 16 | 1070 | 88 / 104 |
+
+The simplified form loses the target branch shape and does not fix the active
+byte's addressing. Unchanged FUNCTIONAL, existing fixture state retained.
+About 1 focused minute, excluding common setup. This is an ordinary expression
+simplification, not an extension of the mask-local exception.
+
+## Complete pool disposition
+
+**0 promoted / 3 fresh misses / 12 untried with a new source form.** The twelve
+include eleven standalone functions and one inline helper with no independent
+expected symbol. All fifteen entries were requested in the census; fourteen
+received valid measurements. The helper's lookup error is not a zero score.
+All unchanged source is exactly the base revision recorded above. Figures are
+resolved whole-unit NON_MATCHING lines / score / built:original bytes.
+
+| Entry | Initial measurement | Disposition / boundary and earlier evidence |
+| --- | --- | --- |
+| `Pose_slot` | No standalone function symbol | Untried helper. Static inline within `func_800329D4`'s FUNCTIONAL group, called twice by that non-pool function. No parent conversion or helper edit is authorized. |
+| `func_800331A0` | 0 / 0 / 512:512 | Untried: eight-byte frame pad at sp+0x30..0x37 lacks one qualifying original sibling. Pose siblings have live matrices there; `hard-m7-mainsecond2.md`, `hard-m7-solsw33.md`, `hard-m7-retry12b.md`. |
+| `func_80035508` | 0 / 0 / 232:232 | Untried: unused `sxy[1]` frame word; replacing it with a vector is the same padding device. `hard-m7-retry12b.md`, `hard-m7-solsw53.md`, `hard-m7-solsw59.md`. |
+| `func_80063334` | 4 / 275 / 720:720 | Fresh miss above. Hold constant still placed after the load; parked dead-counter assignment remains refused. |
+| `func_80063BC8` | 5 / 125 / 100:104 | Fresh miss above. No negative subscript or new extern alias. |
+| `func_80062CF0` | 5 / 265 / 872:872 | Fresh misses above. Early row read across a clear is not an opaque-call load. |
+| `func_8001E4C4` | 6 / 38 / 140:140 | Untried: second cursor/counter saved registers swap. Sentinel, loop, counter width, cursor, goto and complete update arms already logged; `hard-m7-retry12c.md`, `hard-m7-solsw29.md`, `hard-m7-solsw50.md`. |
+| `func_8003B5B4` | 13 / 710 / 764:764 | Untried: scalar byte extern would conflict with the canonical array object. `hard-m7-retry10a.md`, `hard-m7-solsw27.md`, `hard-m7-solsw65.md`. No D1 or game-variable memmap workaround. |
+| `func_8001DD88` | 15 / 1275 / 56:56 | Untried: absolute stream-byte access versus configured -G32 and required overlapping-stream order. `hard-m7-mainrule1.md`, `hard-m7-solsw64.md`. No compiler-setting change. |
+| `func_80035724` | 17 / 1000 / 432:452 | Untried: original frame pad and common-tail cross-jumping. Typed coordinates, complete arms, widths and hit-slot placements already logged; `hard-m7-retry12b.md`, `hard-m7-solsw53.md`, `hard-m7-solsw59.md`. |
+| `func_8001456C` | 25 / 1115 / 1360:1364 | Untried: CLUT branch and packet-store scheduling; complete tab/plate-link arms already measured. `hard-m7-maintwelfth1.md`, `hard-m7-solsw51.md`, `hard-m7-solsw69.md`. |
+| `func_8001E968` | 26 / 143 / 384:384 | Untried: source/result register allocation. Typed input, helpers, table-store order and direct returns already measured; `hard-m7-retry12c.md`, `hard-m7-solsw10.md`, `hard-m7-solsw50.md`, `hard-m7-solsw68.md`. No empty reload boundary. |
+| `func_80063C30` | 31 / 823 / 704:704 | Untried: active-byte load/base sharing and frame/register allocation. Defined views already measured; exact negative array index remains UB. `hard-m7-mainseventh1.md`, `hard-m7-retry11b.md`, `hard-m7-solsw60.md`. |
+| `func_8001E550` | 63 / 2503 / 364:368 | Untried: original fourth vector word is unwritten and consumed by callees. Keep the defined zero; `hard-m7-retry12c.md`, `hard-m7-solsw50.md`, `hard-m7-solsw68.md`. |
+| `func_80033F04` | 98 / 3498 / 780:696 | Untried: gp-relative globals versus absolute member offsets. Single-member wrappers and pointer-order forms were already refused/exhausted; `hard-ptrorder.md`, `hard-m7-retry12b.md`, `hard-m7-solsw10.md`. |
+
+`tools/families.py --json` found no normalized assembly family containing any
+standalone pool entry. There are no copies to port or foreign family members
+to list. Similar menu and pose routines are not exact assembly-family copies.
+
+No function was promoted, so no NON_MATCHING wrapper, fixture, symbol or name
+was removed, retired or changed. No new ruling-dependent form is proposed.
+For future assignment, `Pose_slot` must be considered together with its actual
+parent `func_800329D4`; this task deliberately does not broaden that ownership.

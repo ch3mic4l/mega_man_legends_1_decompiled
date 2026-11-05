@@ -1014,3 +1014,11 @@ their source, existing comments and names are unchanged. Eight fresh scratch
 forms and the screened barriers are recorded in `docs/hard-m7-retry14b.md`.
 No rename, proposed name, field/global name, or `docs/naming.md` row was added;
 there is no new naming pass or `[sym]` commit to perform.
+
+## m7-solsw99 r1
+
+No function was promoted. Three fresh retry misses and all fifteen pool
+dispositions are recorded in `docs/hard-m7-solsw99.md`; source, fixtures,
+comments, locals, parameters and existing names remain unchanged. `Pose_slot`
+is an inline helper of the non-pool `func_800329D4`, not a separate conversion.
+There is no new name, proposal row or finished function needing a `[sym]` pass.
