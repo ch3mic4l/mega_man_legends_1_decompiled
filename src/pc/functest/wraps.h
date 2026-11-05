@@ -330,6 +330,8 @@ enum {
     FTG_ST1A_D4B4,
     FTG_ST0E_12F0,
     FTG_ST0E_1D6C,
+    FTG_ST1A_FB10,
+    FTG_302E4,
     FTG_N
 };
 
@@ -553,3 +555,5 @@ extern int ft_st0e_init_wrap;
 extern FtAlloc *ft_hook_func_80031734;
 
 extern int ft_stage_sixmode_wrap;
+
+extern int ft_st1a_damage_step_wrap;

@@ -2318,3 +2318,11 @@ void st0e__func_801012F0(StgRec *a) { if (ft_stage_sixmode_wrap && ft_gen_hook) 
 
 s32 __real_st0e__func_80101D6C(StgRec *a);
 s32 st0e__func_80101D6C(StgRec *a) { return ft_stage_sixmode_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST0E_1D6C, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)) : __real_st0e__func_80101D6C(a); }
+
+int ft_st1a_damage_step_wrap;
+
+s32 __real_st1a__func_8010FB10(StgRec *a);
+s32 st1a__func_8010FB10(StgRec *a) { return ft_st1a_damage_step_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST1A_FB10, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)) : __real_st1a__func_8010FB10(a); }
+
+s32 __real_func_800302E4(u8 *a, u8 *b);
+s32 __wrap_func_800302E4(u8 *a, u8 *b) { return ft_st1a_damage_step_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_302E4, FTG_ARG(a), FTG_ARG(b), 0) : __real_func_800302E4(a, b); }

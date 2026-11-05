@@ -684,6 +684,7 @@ static const struct {
     {"st0e_Stg_obj_init_child", functest_st0e_Stg_obj_init_child},
     {"st1a_func_8010D124", functest_st1a_func_8010D124},
     {"st0e_func_801019DC", functest_st0e_func_801019DC},
+    {"st1a_func_8010EB74", functest_st1a_func_8010EB74},
 };
 
 int main(int argc, char **argv) {
