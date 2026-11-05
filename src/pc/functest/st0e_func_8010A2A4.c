@@ -196,25 +196,25 @@ static void varied(Case *cs,unsigned seed) {
 }
 void functest_st0e_func_8010A2A4(void) {
     static const u8 stages[]={0,0xE,0x14,0x13,255,2},entries[]={0,1,255},states[]={1,2,255};
-    static const u8 variants[]={0,1,2,0x12,0xF2,0x13,255};
+    static const u8 variants[]={0,1,2,6,0xA,0x12,0x22,0x42,0x82,0xF2,0x13,255};
     static const s16 headings[]={-32768,-1,0,0x5FF,0x620,0xFFF,32767};
     static const u32 messages[]={1u<<31,~0u,0,1,0x100,0x40000000,0x40000001,0x7FFFFFFF};
     static const s32 returns[]={0,0x100,-1};
     unsigned s,e,st,m,pre,post,g,v,h,a,owner,guard,i,seed=0;Case cs;
     player_off=PS1_A(D_800B51B0)&PS1_RAM_MASK;game_off=PS1_A(D_800C1B10)&PS1_RAM_MASK;
     read_image(&saved);memset(branches,0,sizeof(branches));ft_gen_hook=generic;ft_hook_Sce_flag_test=query;ft_hook_func_8001A050=sound;
-    for(s=0;s<6;s++) for(e=0;e<3;e++) for(guard=0;guard<2;guard++) for(v=0;v<2;v++)
-    for(h=0;h<7;h++) for(a=0;a<9;a++) for(owner=0;owner<3;owner++) {
+    for(s=0;s<6;s++) for(e=0;e<3;e++) for(guard=0;guard<3;guard++) for(v=0;v<2;v++)
+    for(h=0;h<7;h++) for(a=0;a<9;a++) for(owner=0;owner<5;owner++) {
         s32 low=(headings[h]+0x620)&0xFFF,high=(headings[h]+0x9E0)&0xFFF; s32 angle;
         switch(a) {case 0:angle=low-1;break;case 1:angle=low;break;case 2:angle=low+1;break;
         case 3:angle=high-1;break;case 4:angle=high;break;case 5:angle=high+1;break;
         case 6:angle=-32768;break;case 7:angle=-1;break;default:angle=32767;break;}
-        memset(&cs,0,sizeof(cs));varied(&cs,seed);cs.stage=stages[s];cs.entry=entries[e];cs.flag64=guard?0x100:0;
+        memset(&cs,0,sizeof(cs));varied(&cs,seed);cs.stage=stages[s];cs.entry=entries[e];cs.flag64=returns[guard];
         cs.actor_heading=headings[h];cs.player_heading=(s16)angle;cs.variant=v?255:0;cs.before49=returns[seed%3];cs.after49=returns[(seed/3)%3];
-        cs.owner=owner==0?0:PS1_A(ps1ram+(owner==1?REC:CHILD));cs.message=1u<<31;run_case(&cs,seed++);
+        cs.owner=owner==0?0:owner==1?PS1_A(ps1ram+REC):owner==2?PS1_A(ps1ram+CHILD):owner==3?(PS1_KSEG1_BASE|REC):REC;cs.message=1u<<31;run_case(&cs,seed++);
     }
     for(s=0;s<6;s++) for(e=0;e<3;e++) for(st=0;st<3;st++) for(m=0;m<8;m++)
-    for(pre=0;pre<3;pre++) for(post=0;post<3;post++) for(g=0;g<3;g++) for(v=0;v<7;v++) {
+    for(pre=0;pre<3;pre++) for(post=0;post<3;post++) for(g=0;g<3;g++) for(v=0;v<sizeof(variants)/sizeof(variants[0]);v++) {
         memset(&cs,0,sizeof(cs));varied(&cs,seed);cs.stage=stages[s];cs.entry=entries[e];cs.state=states[st];
         cs.message=messages[m];cs.before49=returns[pre];cs.after49=returns[post];cs.first_gate=returns[g];cs.second_gate=0;
         cs.flag6b=returns[seed%3];cs.variant=variants[v];cs.player_heading=headings[seed%7];run_case(&cs,seed++);
@@ -235,6 +235,12 @@ void functest_st0e_func_8010A2A4(void) {
         case 8:cs.flag6b=1;cs.effect[0]=(Effect){SOUND,0,R_REC,0xE,1,0xAB};cs.effect[1]=(Effect){SOUND,0,R_PLAYER,0x442,2,0x222};break;
         default:cs.first_gate=0;cs.effect[0]=(Effect){FTG_42238,0,R_MESSAGE,0,4,1u<<31};break;
         }
+        run_case(&cs,seed++);
+    }
+    /* Each high byte bit must participate in the stage halfword check. */
+    for(i=0;i<8;i++) {
+        memset(&cs,0,sizeof(cs));varied(&cs,seed);cs.stage=0x13;cs.entry=(u8)(1u<<i);
+        cs.state=1;cs.first_gate=1;cs.after49=1;cs.variant=2;
         run_case(&cs,seed++);
     }
     for(i=0;i<N_BRANCHES;i++) FT_CHECK(branches[i]==3);
