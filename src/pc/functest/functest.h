@@ -678,3 +678,5 @@ void functest_st17_func_8010787C(void);
 void functest_st17_func_80109CA4(void);
 
 void functest_st06_func_8010DD70(void);
+
+void functest_st06_func_8010E234(void);
