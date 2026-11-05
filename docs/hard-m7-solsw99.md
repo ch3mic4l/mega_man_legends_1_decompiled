@@ -98,8 +98,8 @@ simplification, not an extension of the mask-local exception.
 
 ## Complete pool disposition
 
-**1 promoted / 6 fresh misses / 8 untried with a new source form.** The eight
-include seven standalone functions and one inline helper with no independent
+**1 promoted / 7 fresh misses / 7 untried with a new source form.** The seven
+include six standalone functions and one inline helper with no independent
 expected symbol. All fifteen entries were requested in the census; fourteen
 received valid measurements. The helper's lookup error is not a zero score.
 Every unchanged row retains the base source revision recorded above. Figures are
@@ -119,7 +119,7 @@ resolved whole-unit NON_MATCHING lines / score / built:original bytes.
 | `func_80035724` | 17 / 1000 / 432:452 | Untried: original frame pad and common-tail cross-jumping. Typed coordinates, complete arms, widths and hit-slot placements already logged; `hard-m7-retry12b.md`, `hard-m7-solsw53.md`, `hard-m7-solsw59.md`. |
 | `func_8001456C` | 25 / 1115 / 1360:1364 | Fresh resumed miss: best 5 / 35 / 1364:1364; the CLUT branch shape now matches, but palette-index registers still differ. Complete tab/plate-link arms were already measured. `hard-m7-maintwelfth1.md`, `hard-m7-solsw51.md`, `hard-m7-solsw69.md`. |
 | `func_8001E968` | 26 / 143 / 384:384 | Fresh resumed miss below: isolated control and best stay 20 / 108 / 384:384. Real multi-field views, per-word aggregates, byte deserialization, consumed-value reuse and complete case bodies do not match. Earlier typed input, helpers, table-store order and direct returns: `hard-m7-retry12c.md`, `hard-m7-solsw10.md`, `hard-m7-solsw50.md`, `hard-m7-solsw68.md`. No empty reload boundary. |
-| `func_80063C30` | 31 / 823 / 704:704 | Untried: active-byte load/base sharing and frame/register allocation. Defined views already measured; exact negative array index remains UB. `hard-m7-mainseventh1.md`, `hard-m7-retry11b.md`, `hard-m7-solsw60.md`. |
+| `func_80063C30` | 31 / 823 / 704:704 | Fresh resumed miss below: isolated control and best 12 / 728 / 704:704. Consumed active/phase/player-flag values and byte deserialization do not fix the separate initial byte load. Earlier defined views: exact negative array index remains UB. `hard-m7-mainseventh1.md`, `hard-m7-retry11b.md`, `hard-m7-solsw60.md`. |
 | `func_8001E550` | 63 / 2503 / 364:368 | Untried: original fourth vector word is unwritten and consumed by callees. Keep the defined zero; `hard-m7-retry12c.md`, `hard-m7-solsw50.md`, `hard-m7-solsw68.md`. |
 | `func_80033F04` | 98 / 3498 / 780:696 | Untried: gp-relative globals versus absolute member offsets. Single-member wrappers and pointer-order forms were already refused/exhausted; `hard-ptrorder.md`, `hard-m7-retry12b.md`, `hard-m7-solsw10.md`. |
 
@@ -425,3 +425,41 @@ and result-pointer coalescing. None matches.
 | `typed_real_class_dispatch_labels` | 64 | 4155 | 364 / 384 |
 | `serialized_word_local_copies` | 69 | 3100 | 380 / 384 |
 | `serialized_word_and_halfword_local_copies` | 49 | 1825 | 412 / 384 |
+
+
+## Resumed conversion pass: func_80063C30
+
+About 6 focused minutes (23:00–23:06 PST). Isolated control: 12 differing lines,
+score 728, 704/704 bytes; whole-unit census: 31/823. The differences are the
+initial active-byte load and prologue. No negative index, scalar extern alias,
+early address or barrier is introduced; source and fixture stay unchanged.
+
+The 11-02 consumed-value forms use a neutral scalar first for the actual signed
+active byte, then either the phase or actual player flag byte after the guard
+consumes its old value. A 12-byte typed request uses its genuine active, flags,
+phase and argument fields (10-26 multi-field rule), with asserted offsets.
+Delaying record initialization until after the active guard, real switch and
+signed guards, explicit phase byte views, and memcpy byte deserialization are
+also measured. All retain call/store/read order. The compiler still shares
+the active read's base with the saved request pointer. A memcpy local adds an
+addressed stack byte and grows the frame, rather than fixing that boundary.
+No new type or declaration is retained.
+
+| Explicit form | Lines | Score | Built / original B |
+| --- | ---: | ---: | ---: |
+| `consumed_active_then_phase` | 13 | 733 | 704 / 704 |
+| `deferred_records_consumed_state` | 35 | 1452 | 708 / 704 |
+| `typed_consumed_active_then_phase` | 13 | 733 | 704 / 704 |
+| `typed_deferred_records_consumed_state` | 35 | 1452 | 708 / 704 |
+| `consumed_state_explicit_phase_view` | 51 | 1717 | 716 / 704 |
+| `typed_consumed_state_explicit_phase_view` | 51 | 1717 | 716 / 704 |
+| `consumed_state_phase_update` | 50 | 1422 | 692 / 704 |
+| `typed_consumed_state_phase_update` | 50 | 1422 | 692 / 704 |
+| `consumed_active_then_player_flags` | 12 | 728 | 704 / 704 |
+| `typed_consumed_active_then_player_flags` | 12 | 728 | 704 / 704 |
+| `consumed_phase_switch_active_guard` | 13 | 733 | 704 / 704 |
+| `consumed_flags_switch_active_guard` | 12 | 728 | 704 / 704 |
+| `consumed_phase_signed_active_guard` | 13 | 733 | 704 / 704 |
+| `consumed_flags_signed_active_guard` | 12 | 728 | 704 / 704 |
+| `byte_deserialization_consumed_phase` | 16 | 718 | 704 / 704 |
+| `byte_deserialization_consumed_flags` | 16 | 718 | 704 / 704 |
