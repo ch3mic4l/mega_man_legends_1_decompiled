@@ -260,8 +260,8 @@ void func_801005E4(StgStepHdl *h) {
     } while (i < 3);
 }
 
-/* Proposed Stg_dispatch_active_step: dispatches word 1 of the table at fA4 when f08 is not 0xFF. Other
- * overlay copies defer the family rename.
+/* Proposed Stg_dispatch_entry_A_step: dispatches word 1 of the table at fA4 when f08 is not 0xFF.
+ * Other overlay copies defer the family rename.
  */
 void func_80100668(StgStepHdl *h) {
     if (h->f08 != 0xFF) {
@@ -500,8 +500,8 @@ void func_80100BDC(StgStepHdl *h) {
     } while (i < 3);
 }
 
-/* Proposed Stg_dispatch_active_step: dispatches word 1 of the table at fA4 when f08 is not 0xFF. Other
- * overlay copies defer the family rename.
+/* Proposed Stg_dispatch_entry_B_step: dispatches word 1 of the table at fA4 when f08 is not 0xFF.
+ * Other overlay copies defer the family rename.
  */
 void func_80100C44(StgStepHdl *h) {
     if (h->f08 != 0xFF) {

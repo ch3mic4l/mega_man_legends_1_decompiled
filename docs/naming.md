@@ -2828,7 +2828,7 @@ The m7-names13 r1 file census is in [naming-log.md](naming-log.md#m7-names13-r1-
 | st18 `D_801078C4 / D_801078C8` | `Stg_vertex5_schedule_10 / Stg_vertex5_schedule_12` | data | behaviour: slot 5 six-byte scene trigger cursors; m7-solsw90 r1. |
 | `st16 8010009C` | `Stg_install_object_tables` | func | proposed; six scratchpad object tables. |
 | `st16 80100280` | `Stg_dispatch_entry` | func | proposed; stage/entry table dispatch. |
-| `st16 80100668,80100C44` | `Stg_dispatch_active_step` | func | proposed; active fA4 word-1 dispatch. |
+| `st16 80100668,80100C44` | `Stg_dispatch_entry_{A,B}_step` | func | proposed; active fA4 word-1 dispatch. |
 | `st16 80100970` | `Stg_request_0A` | func | proposed; request block code 0x0A; frozen caller. |
 | `st16 80100A7C` | `Stg_switch_linked_records` | func | proposed; f24 activation; f28/f2C and player masks. |
 | st18 `D_801078CC / D_801078D4` | `Stg_vertex6_script_10 / Stg_vertex6_script_12` | data | behaviour: slot 6 vertex-pair 0x110010/0x130012 script cursors; m7-solsw90 r1. |

@@ -1164,3 +1164,8 @@ Final proposal qualifiers (st18): same-unit table instances need distinct names.
 - `st18:func_801009A0`: `Stg_trigger_slot5_vertex_scripts`.
 - `st18:func_801014FC`: `Stg_trigger_slot6_vertex_scripts`.
 - Slot qualifiers 5/6 are the ObjCall slots of D_80101E1C, reached through scratchpad 0x5C (main game_8001DDE4.c / game_800155A4.c); their handlers are func_801012D8 / func_80101988. The proposed helpers follow the corresponding slot-specific cursor banks.
+
+Final proposal qualifiers (st16-text): same-unit table instances need distinct names. The earlier unqualified proposals are family basenames, superseded by these member names.
+- `st16:func_80100668`: `Stg_dispatch_entry_A_step`.
+- `st16:func_80100C44`: `Stg_dispatch_entry_B_step`.
+- Entry A is the D_801038C8 script installed by func_801005E4 and dispatched by func_80100668 from func_801006A8; entry B is D_80103AD4 installed by func_80100BDC and dispatched by func_80100C44 from func_80100C84. Letters distinguish table instances, without claiming a scene identity.
