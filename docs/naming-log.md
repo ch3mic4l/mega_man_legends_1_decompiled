@@ -1001,6 +1001,12 @@ a guess. `D_800BC7F0`, `D_80124434`, `D_80124484` and `D_801245B0` keep `D_` for
   function, `D_80098B1C` and `D_80080894` keep their default names: only entry 1 of the table (`func_800133D8`, title) has
   been traced, which is not enough for an honest name for the whole loop. No `docs/naming.md` rows.
 
+## m7-retry14a r1
+
+All eight assigned entries remain unchanged FUNCTIONAL after the ruling/history audit
+and fresh linked-resolver measurements (`docs/hard-m7-retry14a.md`). No completed
+conversion, new name, source-comment change or naming-table row; no `[sym]` commit.
+
 ## m7-retry14b r1
 
 No function finished or promoted: all seven pool entries remain FUNCTIONAL and
