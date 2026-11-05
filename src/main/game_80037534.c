@@ -975,7 +975,7 @@ typedef struct {
 } CameraWork;
 PS1_LAYOUT(CameraWork, 0xE4);
 
-/* On an active camera move, reverses the transition counter and restores the
+/* On an active camera move, reverses its tick count (0x40 - ticks) and restores the
  * saved view while retaining heading and offsetting target height from the player.
  * The inactive path resets motion settings. Called by actor action handlers;
  * the broader camera mode mapping remains untraced. */
