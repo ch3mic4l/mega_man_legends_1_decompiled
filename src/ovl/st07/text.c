@@ -2717,7 +2717,8 @@ void func_80104F30(StgRec *r) {
 }
 
 void func_80105034(StgRec *);
-/* f0D += 1; once f0C < (s8)f0D, steps the animation with func_80105228 (nonzero: func_800319F4(r)); then calls func_80105034(r). */
+/* Proposed Stg_anim_update. Advances the palette animation when its frame counter passes the duration,
+ * releases completed records and draws the palette step. */
 void func_80104FCC(StgRec *r) {
     r->f0D++;
     if (r->f0C < (s8)r->f0D) {
@@ -2733,9 +2734,10 @@ extern u16 D_80106E62[];
 extern u16 D_80106E64[];
 void func_800176DC(void *, void *, s32);
 
-/* With k = f03 * 3 selecting base D_80106E60[k], count D_80106E62[k] and mode D_80106E64[k]: when the mode is nonzero, writes count colours into D_800AD168[base + i], each channel (5-bit R, G, B of a 16-bit colour) linearly interpolated from prev_image to cur_image by f0D / f0C, with the top bit set; when the mode is 0 and f0D == 0, copies count / 16 units from prev_image to D_800AD168 + base via func_800176DC. */
-void func_80105034(StgRec *arg0) {
-    s32 k = arg0->f03 * 3;
+/* Proposed Stg_anim_palette_step. Interpolates five-bit colour channels between palette images, or copies
+ * the prior palette in copy mode. */
+void func_80105034(StgRec *actor) {
+    s32 k = actor->f03 * 3;
     s32 base = D_80106E60[k];
     s32 count = D_80106E62[k];
     /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st02:func_80105E60, st03:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
@@ -2749,25 +2751,26 @@ void func_80105034(StgRec *arg0) {
         if (count != 0) {
             i = 0;
             do {
-                c0 = PS1_P(u16, ((StgAnim *)arg0)->prev_image)[i];
-                c1 = PS1_P(u16, ((StgAnim *)arg0)->cur_image)[i];
-                duration = arg0->f0C;
-                /* f0D is read again in each channel term: caching it changes 42 lines and the size from 500 to 496 B */
-                r = (c0 & 0x1F) + ((((c1 & 0x1F) - (c0 & 0x1F)) * arg0->f0D) / duration);
-                g = ((c0 & 0x3E0) >> 5) + (((((c1 & 0x3E0) >> 5) - ((c0 & 0x3E0) >> 5)) * arg0->f0D) / duration);
-                b = ((c0 & 0x7C00) >> 10) + (((((c1 & 0x7C00) >> 10) - ((c0 & 0x7C00) >> 10)) * arg0->f0D) / duration);
+                c0 = PS1_P(u16, ((StgAnim *)actor)->prev_image)[i];
+                c1 = PS1_P(u16, ((StgAnim *)actor)->cur_image)[i];
+                duration = actor->f0C;
+                /* f0D is read again in each channel term: caching it changes 43 lines and the size from 500 to 496 B */
+                r = (c0 & 0x1F) + ((((c1 & 0x1F) - (c0 & 0x1F)) * actor->f0D) / duration);
+                g = ((c0 & 0x3E0) >> 5) + (((((c1 & 0x3E0) >> 5) - ((c0 & 0x3E0) >> 5)) * actor->f0D) / duration);
+                b = ((c0 & 0x7C00) >> 10) + (((((c1 & 0x7C00) >> 10) - ((c0 & 0x7C00) >> 10)) * actor->f0D) / duration);
                 ((u16 *)D_800AD168)[base + i] = r | ((s32)((u32)g << 5) | ~0x7FFF) | ((u32)b << 10); /* the (s32) keeps the -0x8000 constant signed (an unsigned or folds into ori) */
                 i++;
             } while (i < count);
         }
     } else {
-        if (arg0->f0D == 0) {
-            func_800176DC(PS1_P(u16, ((StgAnim *)arg0)->prev_image), (u16 *)D_800AD168 + base, count / 16);
+        if (actor->f0D == 0) {
+            func_800176DC(PS1_P(u16, ((StgAnim *)actor)->prev_image), (u16 *)D_800AD168 + base, count / 16);
         }
     }
 }
 
-/* Advances the animation entry. prev_image = cur_image; the command's ctl byte: -1 returns -1 when entry_ticks == ticks_shown (otherwise the entry is kept), other negative values set entry = script + (ctl & 0x7F) * 4, non-negative moves entry on by 4. Then entry_ticks = the entry's dur, ticks_shown = 0, cur_image = D_800AD168 + (lo + (hi << 8)) * 2; returns 0. */
+/* Proposed Stg_anim_advance_entry. Advances, jumps or stops the palette script command and updates the
+ * current and previous image addresses. */
 s32 func_80105228(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */

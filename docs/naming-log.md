@@ -1162,5 +1162,26 @@ Per the orchestrator's size-cap ruling, full names-table rows are recorded here 
 | `st07 0x80104E7C` | `Stg_spawn_effect_0D` | func | behaviour (m7-solsw89 r1; proposed; was func_80104E7C): Allocates a kind-1 type-0x0D effect at the supplied position, returning NULL when allocation fails. Deferred: Renaming this helper changes caller func_80100F8C, whose extentlint findings require out-of-scope body edits. |
 | `st07 0x80104EF4` | `Stg_dispatch_actor_state` | func | behaviour (m7-solsw89 r1; proposed; was func_80104EF4): Dispatches D_80106F04 by f08 on a main object-loop callback. Deferred: Family copies outside the pool. |
 | `st07 0x80104F30` | `Stg_anim_start` | func | behaviour (m7-solsw89 r1; proposed; was func_80104F30): Selects the palette script and initial image, steps its command and marks the record initialized. Deferred: Family copies outside the pool. |
+| `st07 0x80104FCC` | `Stg_anim_update` | func | behaviour (m7-solsw89 r1; proposed; was func_80104FCC): Advances the palette animation when its frame counter passes the duration, releases completed records and draws the palette step. Deferred: Family copies outside the pool. |
+| `st07 0x80105034` | `Stg_anim_palette_step` | func | behaviour (m7-solsw89 r1; proposed; was func_80105034): Interpolates five-bit colour channels between palette images, or copies the prior palette in copy mode. Deferred: Family copies outside the pool. |
+| `st07 0x80105228` | `Stg_anim_advance_entry` | func | behaviour (m7-solsw89 r1; proposed; was func_80105228): Advances, jumps or stops the palette script command and updates the current and previous image addresses. Deferred: Family copies outside the pool. |
+
+### Skipped (lint needs a body edit)
+
+The old identifiers are retained at the sites below under the orchestrator ruling. `sp` in `func_80100F8C` is reverted. All other permitted identifier renames and comments remain. Body-edit patches are deferred artifacts only and have not been applied or validated.
+
+| Function | Lint and final source line | Deferred patch |
+|---|---|---|
+| `func_80100598` | `src/ovl/st07/text.c:232`: formlint: caching c->f0A PLAIN MATCHES; old c retained | `.team/m7-solsw89-formlint-deferred.patch` |
+| `func_80100F8C` | `src/ovl/st07/text.c:628`: extentlint: word view crosses f44/f48 halfwords; sp local rename reverted | `.team/m7-solsw89-extent-deferred.patch` |
+| `func_801012A0` | `src/ovl/st07/text.c:739`: extentlint: word views cross f44/f48 halfwords; old h/o/fx retained | `.team/m7-solsw89-extent-deferred.patch` |
+| `func_80101C30` | `src/ovl/st07/text.c:1129`: extentlint: word view crosses f44 halfword; old h/c1/c2 retained | `.team/m7-solsw89-extent-deferred.patch` |
+| `func_80104520` | `src/ovl/st07/text.c:2386`: extentlint: halfword views cross f0C/f0E bytes; old r retained | `.team/m7-solsw89-extent-deferred.patch` |
+| `func_80104AB4` | `src/ovl/st07/text.c:2573`: formlint: removal of u8 cast PLAIN MATCHES; old h/fx retained | `.team/m7-solsw89-formlint-deferred.patch` |
+| `func_80104B34` | `src/ovl/st07/text.c:2585`: caller func_80104AB4: renaming exposes the cast-removal finding; old symbol/locals retained | `.team/m7-solsw89-formlint-deferred.patch` |
+| `func_80104D34` | `src/ovl/st07/text.c:2631`: formlint: u8 n -> u32 and reload-cast removal PLAIN MATCHES; old h/fx/n retained | `.team/m7-solsw89-formlint-deferred.patch` |
+| `func_80104E7C` | `src/ovl/st07/text.c:2670`: caller func_80100F8C: renaming exposes extent findings; old symbol/pos/fx retained | `.team/m7-solsw89-extent-deferred.patch` |
+
+The full pool disposition, family copy inventory, commit SHAs and final validation evidence are in `.team/m7-solsw89-report.md`. No historical documentation, claims, foreign source or shared header is changed. No PC test suite or farm job is run.
 
 Naming-only changes and the body-edit skips are documented in `.team/m7-solsw89-report.md`; no deferred body patch is applied.
