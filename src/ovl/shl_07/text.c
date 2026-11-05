@@ -40,68 +40,68 @@ void func_8004B5CC(StgPos *dst, StgPos *src, s32 arg2, u8 *arg3);
  * A nonpositive speed relocates one effect; positive speed applies collision-adjusted motion.
  * Updates the owner timer and releases this shell when its activity gates fail. */
 void Shl07_attract_effects(StgRec *rec) {
-    StgPos owner_pos;
-    StgPos direction;
-    StgPos previous_pos;
-    StgPos next_pos;
-    VECTOR delta;
-    PL_WORK *owner;
+    StgPos near;
+    StgPos dir;
+    StgPos old;
+    StgPos cur;
+    VECTOR vec;
+    PL_WORK *obj;
     StgFx *fx;
-    s32 radius;
+    s32 r;
     s32 speed;
     u32 i; /* unsigned: the loop test is sltiu */
     s16 timer;
 
     rec->f0B++;
-    owner = (PL_WORK *)func_80036294(rec->f0C);
-    owner_pos = owner->pos;
-    radius = func_80037634(D_800B51B0, 7);
+    obj = (PL_WORK *)func_80036294(rec->f0C);
+    near = obj->pos;
+    r = func_80037634(D_800B51B0, 7);
     speed = Shl07_attraction_speeds[D_800B56E0];
     for (i = 0; i < 0x40; i++) {
         fx = (StgFx *)(D_800A3B40 + i * 0x48); /* PS1-layout */
         if (*(s8 *)&fx->kind != 0 /* lb: kind is read signed here */ && fx->f2 == 0x87 && fx->f08 < 5) {
-            direction = fx->f38;
-            delta.vx = owner_pos.x - direction.x;
-            if ((u32)(radius * 2) < (u32)(delta.vx + radius)) {
+            dir = fx->f38;
+            vec.vx = near.x - dir.x;
+            if ((u32)(r * 2) < (u32)(vec.vx + r)) {
                 continue;
             }
-            delta.vy = owner_pos.y - direction.y;
-            if ((u32)(radius * 2) < (u32)(delta.vy + radius)) {
+            vec.vy = near.y - dir.y;
+            if ((u32)(r * 2) < (u32)(vec.vy + r)) {
                 continue;
             }
-            delta.vz = owner_pos.z - direction.z;
-            if ((u32)(radius * 2) < (u32)(delta.vz + radius)) {
+            vec.vz = near.z - dir.z;
+            if ((u32)(r * 2) < (u32)(vec.vz + r)) {
                 continue;
             }
-            if ((u32)(delta.vx * delta.vx + delta.vy * delta.vy + delta.vz * delta.vz) < (u32)(radius * radius)) {
-                VectorNormalS(&delta, (SVECTOR *)&direction);
-                previous_pos = fx->f38;
+            if ((u32)(vec.vx * vec.vx + vec.vy * vec.vy + vec.vz * vec.vz) < (u32)(r * r)) {
+                VectorNormalS(&vec, (SVECTOR *)&dir);
+                old = fx->f38;
                 if (speed > 0) {
-                    fx->f38.x = fx->f38.x + ((direction.x * speed) >> 12);
-                    fx->f38.z = fx->f38.z + ((direction.z * speed) >> 12);
-                    next_pos = fx->f38;
-                    func_8004B5CC(&next_pos, &previous_pos, 1, D_8008A310 + fx->f0A * 0xC);
-                    fx->f38.x = next_pos.x;
-                    fx->f38.y = next_pos.y;
-                    fx->f38.z = next_pos.z;
+                    fx->f38.x = fx->f38.x + ((dir.x * speed) >> 12);
+                    fx->f38.z = fx->f38.z + ((dir.z * speed) >> 12);
+                    cur = fx->f38;
+                    func_8004B5CC(&cur, &old, 1, D_8008A310 + fx->f0A * 0xC);
+                    fx->f38.x = cur.x;
+                    fx->f38.y = cur.y;
+                    fx->f38.z = cur.z;
                 } else {
-                    fx->f38.x = owner_pos.x - ((direction.x * ((rand() & 0x1F) - 0x10)) >> 12);
-                    fx->f38.y = owner_pos.y - 0x8C;
-                    fx->f38.z = owner_pos.z - ((direction.z * ((rand() & 0x1F) - 0x10)) >> 12);
+                    fx->f38.x = near.x - ((dir.x * ((rand() & 0x1F) - 0x10)) >> 12);
+                    fx->f38.y = near.y - 0x8C;
+                    fx->f38.z = near.z - ((dir.z * ((rand() & 0x1F) - 0x10)) >> 12);
                     break;
                 }
             }
         }
     }
-    if (owner->f170 == 7) {
-        timer = *(s16 *)((u8 *)owner + 0x532); /* PS1-layout */
+    if (obj->f170 == 7) {
+        timer = *(s16 *)((u8 *)obj + 0x532); /* PS1-layout */
         if (timer == 0) {
             func_8001A008(0x12C, 0, 0);
         } else {
             if (timer != 0x7FFF) {
-                *(s16 *)((u8 *)owner + 0x532) = timer - 1; /* PS1-layout */
+                *(s16 *)((u8 *)obj + 0x532) = timer - 1; /* PS1-layout */
             }
-            if (*((u8 *)owner + 0x100) > D_80089ADA) { /* PS1-layout */
+            if (*((u8 *)obj + 0x100) > D_80089ADA) { /* PS1-layout */
                 func_8001A008(0x12C, 0, 0);
             } else {
                 return;
