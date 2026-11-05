@@ -1,7 +1,8 @@
 /* DATA-OK: synthetic actor and player. Asm's eleven states and default,
  * fallthroughs, low-byte replies, signed byte branches and group/message
  * flags are modeled as call plans with complete call-boundary/final images.
- * The release stub flips a player flag before the caller reloads it. */
+ * The release stub flips a player flag before the caller reloads it.
+ * Initializer/animation callbacks can change state and group before reloads. */
 #include "functest.h"
 #include "wraps.h"
 #include "common.h"
@@ -20,21 +21,34 @@ void st1d__func_80113238(StgRec *);
 #define EFFECT -2
 static u8 expected[SIZE],player[sizeof(PL_WORK)];
 static struct { int kind; long long a,b,c; s32 result; u8 rec[SIZE],pl[sizeof(PL_WORK)]; } events[8];
-static unsigned planned,seen;
+static unsigned planned,seen,change;
 static u8 release_flags;
 static void p16(u8 *p,unsigned o,u16 v) { memcpy(p+o,&v,2); }
 static void p32(u8 *p,unsigned o,u32 v) { memcpy(p+o,&v,4); }
 static s32 signed8(u8 v) { return v>=128?(s32)v-256:v; }
 static long long packed(u32 c,s32 d) { return (long long)d * (1LL << 32) + c; }
+static void callback(int kind,u8 *image) {
+    u16 group;
+    if(!change) return;
+    if(kind==FTG_ST1D_309C) image[16+8]=255;
+    else if(kind==FTG_22A8) {
+        image[16+8]^=0x80;
+        memcpy(&group,image+16+0x308 /* PS1-layout: actor group within its guarded image. */,2);
+        group^=0x8000;
+        memcpy(image+16+0x308 /* PS1-layout: actor group within its guarded image. */,&group,2);
+    }
+}
 static void event(int kind,long long a,long long b,long long c,s32 result) {
     unsigned n=planned++; FT_CHECK(n<8); if(n>=8) return;
     events[n].kind=kind; events[n].a=a; events[n].b=b; events[n].c=c; events[n].result=result;
     memcpy(events[n].rec,expected,SIZE); memcpy(events[n].pl,player,sizeof(player));
+    callback(kind,expected);
 }
 static s32 observe(int kind,long long a,long long b,long long c) {
     unsigned n=seen++; FT_CHECK(n<planned); if(n>=planned) return 0;
     FT_CHECK(kind==events[n].kind && a==events[n].a && b==events[n].b && c==events[n].c);
     FT_CHECK(memcmp(ps1ram+BASE,events[n].rec,SIZE)==0 && memcmp(D_800B51B0,events[n].pl,sizeof(player))==0);
+    callback(kind,ps1ram+BASE);
     if(kind==FTG_42314) memcpy(D_800B51B0,&release_flags,1);
     return events[n].result;
 }
@@ -53,7 +67,12 @@ static void model(unsigned mode,u16 group,unsigned binding,s32 first,s32 second,
         if(mode<=1) {
             event(FTG_ST1D_3ACC,rec,0,0,first);
             if(first&255) event(FTG_22A8,rec,0,0,0);
-            else { event(FTG_22A8,rec,2,0x10,0); group|=2; p16(expected+16,0x308,group); }
+            else {
+                u16 current_group;
+                event(FTG_22A8,rec,2,0x10,0);
+                memcpy(&current_group,expected+16+0x308,2);
+                p16(expected+16,0x308,current_group|2);
+            }
             expected[16+8]++;
         }
         if(binding==1) {
@@ -123,6 +142,7 @@ void functest_st1d_func_80113238(void) {
     unsigned mode,g,b,a,q,p,m,anim,c,d,e;
     memcpy(saved,ps1ram+BASE,SIZE); memcpy(pl_saved,D_800B51B0,sizeof(player));
     ft_gen_hook=generic; ft_hook_func_8001A050=sound; ft_hook_func_800341BC=effect;
+    for(change=0;change<2;change++) {
     for(mode=0;mode<256;mode++) {
         if(mode>=11) { run(mode,0xFFFF,1,1,1,1,0,0x40,0,127,0,mode); continue; }
         for(g=0;g<4;g++) for(b=0;b<3;b++) for(a=0;a<(mode<=1||mode==7?sizeof(answers)/sizeof(answers[0]):1);a++) for(q=0;q<(mode<=2?sizeof(answers)/sizeof(answers[0]):1);q++)
@@ -131,6 +151,7 @@ void functest_st1d_func_80113238(void) {
     }
     for(c=0;c<10;c++) for(d=0;d<7;d++) for(e=0;e<6;e++) for(a=0;a<sizeof(answers)/sizeof(answers[0]);a++)
         run(7,0xFFFF,1,answers[a],0,1,0,cs[c],ds[d],es[e],0,c+d+e+a);
+        }
     ft_gen_hook=NULL; ft_hook_func_8001A050=NULL; ft_hook_func_800341BC=NULL; D_80098A58=message_saved;
     memcpy(ps1ram+BASE,saved,SIZE); memcpy(D_800B51B0,pl_saved,sizeof(player));
 }
