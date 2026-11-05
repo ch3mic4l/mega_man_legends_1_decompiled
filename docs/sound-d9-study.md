@@ -48,6 +48,8 @@ RAM retains the game's data and public slot values. Use explicit endian reads an
 disc-derived addresses, with no host pointer written to `ps1ram`. The software SPU is an implementation
 detail behind D8's API, not a new game-visible hardware-register interface. Its sample RAM must preserve
 the requested bank bases, reuse and reverb workspace rather than allocating unlimited host samples.
+Music notes select VH programs/tones by key range, then apply tuning, ADSR, volume/pan and channel
+state to create voice events. Direct libspu requests already supply their computed attributes.
 Option A's predecoded buffers would still need those semantics: the VH length table describes sample
 allocation, whereas SPU playback follows addresses, ADPCM flags and envelopes. Do not invent an automatic
 voice cutoff at a file boundary or keep playing an old private sample copy after its SPU RAM was replaced.
@@ -79,8 +81,9 @@ The game-over score has no CC99 loop and, from its 614 delta ticks at resolution
 short acceptance scenario. It does not assert the original's EOS frame or when release/reverb tails
 become silent; those are exactly the measurements the milestone must collect.
 Its 89 events include 38 note starts, 38 zero-velocity offs, three program changes, three pitch bends,
-six volume/pan controllers and end-of-track. The music bank has three programs and five samples.
-Thus even this short milestone needs channel state and pitch bend, rather than just timed sample starts.
+six volume/pan controllers and end-of-track. The music bank has three programs and five samples;
+one of its nine tones has nonzero fine tuning. This needs program/channel state and tuning. The three
+bends are all center resets (8,192), so the milestone does not validate non-center bend rendering.
 All nine active music tones use reverb mode 4. The 5–8-day first-slice estimate allows dry output while
 proving playback and EOS; matching the reference's reverb/tails is later fidelity work within the wider
 estimate. Report that omission explicitly in audio comparisons, rather than accepting it as equivalent.
@@ -93,6 +96,8 @@ Proposed order and exit evidence:
    return, sample address, full enabled voice attributes, key on/off and EOS changes. Run the same
    scripted inputs twice on the same original/rebuilt revision and record disc/ELF/Redux identity.
    Capture original-library effects through observable ports/state/audio, never its implementation.
+   Capture the complete game-over transition: existing player stop/close, bank replacement, new play
+   and EOS. Those stop/close contracts are absent from the current music-route recordings.
    The disc has no standalone SEQ, so use an asset-free public-format SEQ fixture to exercise that
    open/play path and finite repeats through an original-library harness, as well as the native HLE.
    The replay dispatcher also omits those two SEQ calls (`src/pc/sndtest/sndtest.c:625–664`). Its current
@@ -120,7 +125,8 @@ Proposed order and exit evidence:
    describes register logging and SPD export with optional sound RAM, rather than mixed PCM capture.
    A cold capability query on this pin (`tools/redux.lock:5`, `build/pc/d9-capability/capability.log`)
    found `getCPUCycles` available but **`PCSX.SPU.Logger` absent**. Use retained breakpoint handles on
-   this pin; a newer logger needs a separate tooling change, then timestamp/transfer validation.
+   this pin and rotate every long-running GPU listener as described below. A newer logger needs a
+   separate tooling change, then timestamp/transfer validation.
    Upstream commit metadata records [a WAV capture addition on 2026-10-22](https://github.com/grumpycoders/pcsx-redux/commit/02119dcfb97ed7d5167f9aad0b9630d83584ff21),
    outside the pin's ancestry. Evaluate it separately; it was not exercised here. A tool update changes
    the rendering reference, so repeat baselines and distinguish API parity from audio fidelity.
@@ -171,10 +177,13 @@ remeasured: 54,844 calls (23,934 game), one successful SEP open/play, and 299 EO
 exercised 28 of the 36 game entry points, including one direct `SpuSetKey(0, 0xFF8000)`.
 The eight not exercised are `SsSeqOpen`, `SsSeqPlay`, `SsSeqClose`, `SsSepClose`, the two assumed stop
 entries, `SsSetMono`, and `func_80070634`. No sound implementation is validated by these observations.
-A longer **pass-10000** route and its passive observer run both passed with byte-identical JSON:
-73,244 calls (33,134 game), 2,599 EOS returns of 1. Their call prefix also equals the pass-7700 trace.
-Logs are under `build/pc/d9-bounded-{control,observer}/`; longer observer attempts hit Lua stack overflow
-and were discarded as completed evidence. No tracked probe code changed.
+A **pass-11200** pair also passed with byte-identical JSON: 82,844 calls (37,934 game), 3,799 EOS
+returns of 1, at `build/pc/d9-loop-all-managed-{a,b}/`. Its full call prefix equals the stock pass-10000
+recording, which in turn equals pass-7700. The longer runs used a transient launcher to register the
+frame and sound GPU listeners (`redux/frame_probe.lua:389`, `redux/libsnd_probe.lua:235`) with the
+existing rotation helper (`redux/vsync_rotate.lua:1–10`). That helper documents the pinned event-stack
+leak; earlier unmanaged long runs failed and were discarded as completed evidence. No tracked probe
+code or guest state changed. This is original-library observation, not a native sound validation.
 
 D8 fixes the public API boundary and black-box comparison method (`docs/PLAN.md:396`); D9 already excludes
 an interpreter (`docs/PLAN.md:485`, `docs/PLAN.md:549`). Use public format/hardware descriptions and observed
@@ -217,8 +226,10 @@ branches can share one machine call, as with `SsSeqPlay`. File references abbrev
 `_SsSndPlay` in the census at `0x8007013c` is the symbol suffixed `_8007013c` in our game C. Do not
 confuse it with another library entry of the same base name. The stop meaning of it and `func_80070114`
 is the current caller-derived HLE assumption, not a recorded stop result (`docs/pc-port.md:1263`). The
-volume pair and `func_80070974` retain address names; the latter is the recorded boundary for resetting
-voice state before changing the reservation (`docs/pc-port.md:1231`). No renaming is proposed here.
+volume pair and `func_80070974` retain address names; the latter is called before changing the
+reservation (`docs/pc-port.md:1231`). Its reset interpretation is an
+assumption in the current no-op stub (`src/pc/psyq/libsnd.c:285–290`); probe it while voices are active.
+No renaming is proposed here.
 
 There is **no direct game `SpuWrite`, `SpuSetTransfer*`, `SpuMalloc`, or `SpuSetVoiceAttr` call** in this
 census. The raw voice route is `SpuSetKeyOnWithAttr`; DMA is hidden behind the VAB calls. Library-internal
@@ -287,6 +298,7 @@ census. These identities use declared logical sizes, excluding sector padding.
 All 182 bank occurrences report VAB version 7. Their 5,282 active tone records use only modes 0 (4,389)
 and 4 (893); all sample numbers are in 1..the bank's declared sample count. The public format calls mode
 4 reverberation, so deferring reverb is an explicit fidelity limitation, not an unused-feature shortcut.
+The fields named `vibW`, `vibT`, `porW` and `porT` are zero in all 5,282 active tones.
 
 For all 182 VABs, the chunk's declared size equals the VAB total-size field, the chunk's +0x18 field
 equals the parsed head size, and the sample-size sum plus head equals total. Program counts are 1–8,
@@ -305,6 +317,8 @@ all **125 embedded sequence occurrences**: every walk ended exactly at its decla
 Only controllers 6/7/10/11/99 occur, and the only meta type found is end-of-track (125). This is syntactic
 asset inspection, not an executed sequencer or proof of note/loop semantics. Occurrences include repeats
 of the same assets, so these are not unique-song counts.
+Of the bends, 740 are center resets and 158 are non-center; 22 distinct values span 0..16,383.
+Keep a separate bend-accuracy case when expanding beyond the jingle.
 
 CC99 occurs 113 times with value 20 and 113 with value 30; CC6 occurs 113 times, always value 127.
 Public format research describes these as loop start/end and infinite loop count. Consequently a player
@@ -312,12 +326,15 @@ that merely reaches the file's final event will end most music incorrectly. That
 SEQ tempo events without an SMF-style length and with meta running status; none occurs in this corpus,
 so a generic MIDI parser working on these 125 scores is not proof it implements every SEQ event.
 ([loveemu's original format notes](https://loveemu.hatenablog.com/entry/20060630/PSX_SEQ_Format))
+Keep three repeats distinct: the sample's ADPCM loop, a score's CC99 phrase loop, and the play API's
+repeat count. Ending one does not necessarily end the others.
 
 `m_op01b.sep` sequence 0 has loop markers at ticks 2,738 and 8,882: a 6,144-tick span, or 3,072 nominal
-vsyncs at its tempo. The completed longer route observes 5,199 maintenance ticks after play, exceeding
-the score's 4,441-vsync linear length, while EOS stays 1 despite play repeat count 1. At lag 3,072, 750 of
-758 compared off/on-mask pairs repeat; the eight differences are early key-offs, not a fully identical
-voice trace. This supports the internal-loop interpretation without specifying all controller behavior.
+vsyncs at its tempo. The completed longer route observes 7,599 maintenance ticks after play (126.65
+nominal seconds), exceeding the score's 4,441-vsync linear length, while EOS stays 1 despite play repeat
+count 1. Across one entire repeated loop, all 3,072 key-on mask positions match; 3,064 off/on-mask pairs
+match, with eight early key-off differences. This supports the internal-loop interpretation without
+claiming identical pitches, envelopes or audio, or specifying every controller's behavior.
 
 Concrete file-table join, using `tools/bootflow.py:2010–2026` against this worktree's EXE and disc XML:
 
@@ -387,6 +404,10 @@ the choice of which note loses under pressure still needs a targeted allocation 
 
 ### Sequence RAM and direct effects
 
+The existing native boundary uses host pointers for VAB head/body and table buffers
+(`include/psyq/libsnd.h:17`, `:35–36`), but stored 32-bit PS1 addresses for SEQ/SEP opens (`:52–57`).
+Preserve those prototypes and translate each input accordingly; SPU sample bases are a third address space.
+
 Sequence bytes stay in main RAM at `SEQ_AREA` (0x8013B000) plus chunk offsets. Distinguish the data lookup
 at `D_80098AD0` from the four eight-byte player slots at `D_80098AF8`: `func_8001A238` scans **five**
 data records (S:1575–1584), although initialization resets only four IDs (S:1441–1444). The actual 75
@@ -454,6 +475,9 @@ not establish timing equivalence for an instantaneous copy.
 
 ### Results that control gameplay
 
+Most setup/gain functions are void; their logged `v0` is a leftover register, not a native return
+requirement (`docs/pc-port.md:1230`). Compare declared results and observable effects.
+
 Other result-bearing contracts matter beyond boot:
 
 | Contract | Evidence and consequence |
@@ -470,6 +494,8 @@ CPU cycles later (about 0.016 seconds). No earlier key-off writes were observed 
 library request separate from its SPU write; immediately clearing voice state at the API call would
 move that boundary. All 88 direct-voice sample-start registers, converted from eight-byte units,
 also equaled their supplied byte addresses. These are observed cases, not a complete status truth table.
+Timing and address logs are in `build/pc/d9-bounded-observer/emulator.log`, whose pass-10000 API JSON
+equals its unmodified control (73,244 calls).
 An additional pass-7700 snapshot run preserved identical API JSON but did not establish an envelope
 oracle: MMIO-file ENVX was zero at all 88 status calls, and the snapshot envelope field did not map
 uniquely to the returned status (`build/pc/d9-envelope-snapshot/emulator.log`). Isolated on/off/release
