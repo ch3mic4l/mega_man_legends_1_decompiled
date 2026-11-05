@@ -246,6 +246,19 @@ FUNCTEST_DOUBLES = [
                     ("src/main/game_800203A8.c", "Model_draw_jointed_st17", "real"),
                     ("src/main/game_800203A8.c", "Model_draw_jointed", "real"),
                     ("src/main/game_80017618.c", "Cd_set_mix_volume", "real"),
+                    ("src/main/game.c", "Game_system_init", "real"),
+                    ("src/main/game.c", "Pads_update", "real"),
+                    ("src/main/game.c", "func_80012938", "real"),
+                    ("src/main/game.c", "func_80012C80", "real"),
+                    ("src/main/game.c", "func_80012E10", "real"),
+                    ("src/main/game_80017618.c", "func_80017734", "real"),
+                    ("src/main/game_80017618.c", "func_800178FC", "real"),
+                    ("src/main/game_80017618.c", "func_80017B24", "real"),
+                    ("src/main/game_80017618.c", "func_8001A110", "real"),
+                    ("src/main/game_80017618.c", "Cd_supervise", "real"),
+                    ("src/main/game_800203A8.c", "func_800203A8", "real"),
+                    ("src/main/game_800485E4.c", "func_80053B40", "real"),
+                    ("src/main/game_80064060.c", "func_80064060", "real"),
                     ]
 # a double that forwards to the production function when no test sets a hook (src/pc/functest/wraps.c, func_8003AC24): the weakened symbol keeps its
 # body, which the copy also exports under this name (objcopy --add-symbol at the start of the function's own section, -ffunction-sections)
@@ -373,7 +386,15 @@ FUNCTEST_GEN_WRAPS = ["func_8005D7C0", "func_80050C2C", "func_8001D854", "func_8
                          "func_800302E4",
                          "func_80031734",
                          "__real_Cd_control_b_retry",
-                         "CdIntToPos"]
+                         "CdIntToPos",
+                         "__main",
+                         "DrawSync",
+                         "ResetGraph",
+                         "PutDispEnv",
+                         "PutDrawEnv",
+                         "DrawOTag",
+                         "ClearOTagR",
+                         "pc_hook_idle"]
 # the callees of func_80051F08 that its test replaces by recording doubles (src/pc/functest/func_80051F08.c; own hooks in wraps.c, NULL in every other test): the asm helpers of
 # game_800485E4.c except func_800534E0 and func_80052B04, which are C in func_80051F08's own translation unit (since m7-card-t9n and m7-card-t9o: FUNCTEST_DOUBLES entries above; the others are cross-object references: the stubs are defined elsewhere), func_800301A8 (game_8001F23C.c) and the library's RotMatrixYXZ
 FUNCTEST_HIT_WRAPS = ["MulMatrix2", "MulMatrix", "ApplyMatrix",

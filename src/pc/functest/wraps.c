@@ -2323,3 +2323,47 @@ u8 *__real_CdIntToPos(s32 a,u8 *b);
 u8 *__wrap_CdIntToPos(s32 a,u8 *b) { return ft_hook_solsw105?(u8 *)(intptr_t)ft_hook_solsw105(FTG_CD_POSITION,FTG_ARG(a),FTG_ARG(b),0):__real_CdIntToPos(a,b); }
 void __real_Cd_set_mix_volume(u8 a);
 void Cd_set_mix_volume(u8 a) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_CD_VOLUME,FTG_ARG(a),0,0);else __real_Cd_set_mix_volume(a); }
+
+/* Bounded main frame-loop fixture: private hook; NULL forwards to production. */
+void __real_Game_system_init(void);
+void Game_system_init(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_INIT,0,0,0);else __real_Game_system_init(); }
+void __real_Pads_update(void);
+void Pads_update(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_PADS,0,0,0);else __real_Pads_update(); }
+void __real_func_80012938(void);
+void func_80012938(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STARTUP,0,0,0);else __real_func_80012938(); }
+void __real_func_80012C80(void);
+void func_80012C80(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP12C80,0,0,0);else __real_func_80012C80(); }
+void __real_func_80017734(void);
+void func_80017734(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP17734,0,0,0);else __real_func_80017734(); }
+void __real_func_800178FC(void);
+void func_800178FC(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP178FC,0,0,0);else __real_func_800178FC(); }
+void __real_func_80017B24(void);
+void func_80017B24(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP17B24,0,0,0);else __real_func_80017B24(); }
+void __real_func_8001A110(void);
+void func_8001A110(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP1A110,0,0,0);else __real_func_8001A110(); }
+void __real_Cd_supervise(void);
+void Cd_supervise(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_CD_SUPERVISE,0,0,0);else __real_Cd_supervise(); }
+void __real_func_800203A8(void);
+void func_800203A8(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP203A8,0,0,0);else __real_func_800203A8(); }
+void __real_func_80053B40(void);
+void func_80053B40(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP53B40,0,0,0);else __real_func_80053B40(); }
+void __real_func_80064060(void);
+void func_80064060(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP64060,0,0,0);else __real_func_80064060(); }
+void __real_func_80012E10(s32 a,void (*b)(void));
+void func_80012E10(s32 a,void (*b)(void)) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_THREAD,a,(long long)(intptr_t)b,0);else __real_func_80012E10(a,b); }
+void __real___main(void);
+void __wrap___main(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_BOOT,0,0,0);else __real___main(); }
+s32 __real_DrawSync(s32 a);
+s32 __wrap_DrawSync(s32 a) { return ft_hook_solsw105?(s32)ft_hook_solsw105(FTG_FRAME_DRAW_SYNC,a,0,0):__real_DrawSync(a); }
+void __real_ResetGraph(s32 a);
+void __wrap_ResetGraph(s32 a) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_RESET_GRAPH,a,0,0);else __real_ResetGraph(a); }
+void * __real_PutDispEnv(void *a);
+void * __wrap_PutDispEnv(void *a) { return ft_hook_solsw105?(void *)(intptr_t)ft_hook_solsw105(FTG_FRAME_DISP_ENV,FTG_ARG(a),0,0):__real_PutDispEnv(a); }
+void * __real_PutDrawEnv(void *a);
+void * __wrap_PutDrawEnv(void *a) { return ft_hook_solsw105?(void *)(intptr_t)ft_hook_solsw105(FTG_FRAME_DRAW_ENV,FTG_ARG(a),0,0):__real_PutDrawEnv(a); }
+void __real_DrawOTag(u32 *a);
+void __wrap_DrawOTag(u32 *a) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_DRAW_OT,FTG_ARG(a),0,0);else __real_DrawOTag(a); }
+u32 * __real_ClearOTagR(u32 *a,s32 b);
+u32 * __wrap_ClearOTagR(u32 *a,s32 b) { return ft_hook_solsw105?(u32 *)(intptr_t)ft_hook_solsw105(FTG_FRAME_CLEAR_OT,FTG_ARG(a),b,0):__real_ClearOTagR(a,b); }
+void __real_pc_hook_idle(int a);
+void __wrap_pc_hook_idle(int a) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_IDLE,a,0,0);else __real_pc_hook_idle(a); }
