@@ -50,6 +50,9 @@ extern s32 D_80101E3C;
 extern s32 D_80101E78;
 extern s32 D_80101EA8;
 
+/* Stores the addresses of D_80101DF0, D_80101E1C, D_80101E38, D_80101E3C, D_80101E78 and
+ * D_80101EA8 as words at scratchpad offsets 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C, then clears
+ * D_800B5320. */
 /* Proposed Stg_install_object_tables: installs six table addresses at
  * scratchpad 0x58..0x6C and clears D_800B5320. Stage_main_step calls it
  * through D_80089714[0x18] each frame; main is outside this pool. */
@@ -125,6 +128,8 @@ void func_801001D8(void) {
 extern s8 D_800C1B62[];
 extern u32 D_801020E8[];
 extern u8 D_800989F8[];
+/* Calls the handler at index (s8)D_800C1B61 of the table addressed by D_801020E8[D_800C1B62[0]],
+ * passing the record at D_800989F8. */
 /* Proposed Stg_dispatch_entry: selects the stage/entry table by D_800C1B62/D_800C1B61 and dispatches
  * D_800989F8. Other overlay copies defer the family rename.
  */
@@ -132,6 +137,7 @@ void func_801001E8(void) {
     PS1_FN(StgFn, PS1_P(u32, D_801020E8[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
+/* When f04 is 0, calls func_8001DDE4(0x30) and adds 1 to f04. */
 /* Starts transition mode 0x30 once through func_8001DDE4, then advances f04. */
 void Stg_begin_transition_30(StgRec *r) {
     if (r->f04 == 0) {
@@ -251,6 +257,7 @@ void func_801005B0(StgRec *h) {
     func_80031988(p);
 }
 
+/* Sets f0D to 5 and adds 1 to f08. */
 /* Starts a five-tick emission countdown in f0D and advances f08.
  * The following handler StgFx_emit_every_5 reloads this countdown. */
 void StgFx_begin_emission_5(StgRec *r) {
@@ -260,6 +267,11 @@ void StgFx_begin_emission_5(StgRec *r) {
 
 
 
+/* Decrements the byte f0D. When it reaches 0 it calls func_80031618, and if that returns a
+ * record sets in it f00 = 1, f02 = 0xE, f0C = 1, f28 = this record's address, f03 copied from
+ * this record, mask 0x20 in f06, the halfword at +0x3E = rand() & 0xFFF, f40 = (s16 at this f28)
+ * << 16 and f30 = (halfword at this +0x1E) << 16. Then, whether or not a record came back, sets
+ * f0D to 5. */
 /* Active emitter state: counts f0D down and allocates a type-0x0E child
  * every five ticks when the pool has room, inheriting variant, parent and
  * radial position. Reloads five even when allocation fails. The original
@@ -309,6 +321,9 @@ void func_801006C0(ObjHdr *h) {
     fn(r);
 }
 
+/* Spawns an effect record of kind 1 / type 0xE (func_80031618; returns NULL when the pool is full, else the record): its position halfwords f1C/f1E/f20 are the three
+ * halfwords at pos, f0C is 0, f3 is variant (picks the sub-handler), f06 gets bit 0x20 and the low halfword of f28 is param (meaning unknown).
+ * Arguments: pointer to an x/y/z halfword triple, a parameter, a variant byte. Returns the new record or NULL. */
 /* Spawns a kind 1/type 0x0E effect at pos, with radius and sub-handler variant.
  * Returns NULL on pool exhaustion. Its emission handler uses the saved radius
  * to place child effects about the parent. */
@@ -332,6 +347,8 @@ StgFx *StgFx_spawn_type_0E(u16 *pos, s16 radius, s8 variant) {
     return NULL;
 }
 
+/* Clears Stg_vertex5_ticks_10, then calls func_8002D320(f88, 0x110010, func_8002D404(byte at the address
+ * in Stg_vertex5_script_10, 0x2A, 0x33, 6)). */
 /* Proposed Stg_apply_slot5_vertex_pair_10: clears the first script tick counter and applies its
  * current byte to model vertex pair 0x110010. Other overlay copies defer the family rename.
  */
@@ -340,6 +357,8 @@ void func_801007C0(StgRec *r) {
     func_8002D320(r->f88, 0x110010, func_8002D404(*PS1_P(u8, Stg_vertex5_script_10), 0x2A, 0x33, 6));
 }
 
+/* Clears Stg_vertex5_ticks_12, then calls func_8002D320(f88, 0x130012, func_8002D404(byte at the address
+ * in Stg_vertex5_script_12, 0x2A, 0x33, 6)). */
 /* Proposed Stg_apply_slot5_vertex_pair_12: clears the second script tick counter and applies its
  * current byte to model vertex pair 0x130012. Other overlay copies defer the family rename.
  */
@@ -348,6 +367,11 @@ void func_8010081C(StgRec *r) {
     func_8002D320(r->f88, 0x130012, func_8002D404(*PS1_P(u8, Stg_vertex5_script_12), 0x2A, 0x33, 6));
 }
 
+/* Steps two cursors (Stg_vertex5_script_10 with counter Stg_vertex5_ticks_10 calling func_801007C0, and Stg_vertex5_script_12
+ * with counter Stg_vertex5_ticks_12 calling func_8010081C). For each, reads the signed halfword at +2 of
+ * the 4-byte entry it points to. If it is nonzero and negative, adds dur * 4 to the cursor and
+ * calls the function. If positive, adds 1 to the counter and, when the counter equals that
+ * halfword, adds 4 to the cursor and calls the function. */
 /* Proposed Stg_step_slot5_vertex_scripts: steps each four-byte vertex-script cursor by its signed
  * duration, with zero hold and negative relative jumps. Other overlay copies defer the family rename.
  */
@@ -401,6 +425,11 @@ extern s32 D_80102378[];
 extern u32 Stg_vertex5_schedule_10;
 extern u32 Stg_vertex5_schedule_12;
 
+/* For each of two 6-byte entry lists (cursors Stg_vertex5_schedule_10 and Stg_vertex5_schedule_12), when the entry's first
+ * byte is not 0xFF and its first halfword equals the halfword at +8 of D_800C4C48 and its second
+ * halfword equals D_800C4C64 (first list) or the word at +0x1C of D_800C4C48 (second list),
+ * stores D_80102348[e[2]] in Stg_vertex5_script_10 and calls func_801007C0 (second list, D_80102378 into
+ * Stg_vertex5_script_12 and func_8010081C) and adds 6 to the cursor. Always ends with func_80100878. */
 /* Proposed Stg_trigger_slot5_vertex_scripts: matches two six-byte schedule entries against scene
  * state/counters, selects scripts and runs their timed step. Other overlay copies defer the family
  * rename.
