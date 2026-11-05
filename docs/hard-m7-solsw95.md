@@ -1,14 +1,12 @@
-# m7-solsw95 r1: pool baseline audit
+# m7-solsw95 r1: FUNCTIONAL-to-MATCHING retries
 
-Outcome: **0 promoted, 0 fresh conversion misses, 20 untried**. All pool
-functions remain FUNCTIONAL at source revision
-`897f4a11d801ea639da51f2c7fd929d30d2514c4`.
+Current outcome: **0 promoted, 1 fresh conversion miss, 19 untried**.
+All pool source remains at `897f4a11d801ea639da51f2c7fd929d30d2514c4`.
 
-The first local clock check was `2026-11-04 20:38:51 PST`, after the brief's
-02:00 conversion cutoff and 02:30 report deadline. No conversion was started
-after that cutoff. The report was therefore prepared late; these measurements
-are baseline audits, not fresh form attempts. Conversion time is zero minutes
-for every function. No source, fixture, compiler configuration or ABI changed.
+The orchestrator clarified at 21:10 PST on 2026-11-04 that the cutoff is
+**02:00 PST on Thursday 2026-11-05**, report by 02:30. Conversion work resumed
+immediately. The earlier cutoff interpretation in commit `1488f1876` is
+superseded; that commit is preserved. Baseline measurements below remain valid.
 
 ## Measurement and prior work
 
@@ -24,9 +22,8 @@ promotion.
 Earlier forms and barriers are summarized in `hard-m7-solsw55.md` (the first
 eight pool entries), `hard-m7-solsw56.md` (sound/CD and ring functions),
 `hard-m7-solsw58.md` (`func_8001DA8C`) and `hard-m7-solsw15.md` (full pool).
-No previous form was repeated. No new form invokes a MATCHING ruling, and no
-new ruling question is raised. The device, object-extent, ABI and D1 restrictions
-remain applicable to any future retry.
+Fresh forms are listed below; earlier logged forms were screened before each
+retry. Combination controls are labeled separately. No ambiguous form is promoted.
 
 `tools/families.py --json` found 1,102 families; none contains a main-unit
 member of this pool. There are no family copies to port or list.
@@ -34,7 +31,8 @@ member of this pool. There are no family copies to port or list.
 ## Fresh baseline measurements
 
 The table below is ordered by differing lines, then score. Every result is
-**unchanged FUNCTIONAL; untried**. No fresh best-form score is claimed.
+**unchanged FUNCTIONAL**. Baseline figures are separate from the fresh forms
+below; conversion minutes in this initial table describe the first audit only.
 
 | Function | Differing lines | Score | Conversion minutes |
 |---|---:|---:|---:|
@@ -58,3 +56,41 @@ The table below is ordered by differing lines, then score. Every result is
 | `func_8001DA8C` | 50 | 1546 | 0 |
 | `func_80018BB8` | 170 | 2455 | 0 |
 | `func_8001BB4C` | 271 | 3990 | 0 |
+
+## Fresh conversion attempts after the cutoff clarification
+
+### func_80017B24: unchanged FUNCTIONAL (about 6 active minutes)
+
+Earlier attempts: `hard-m7-swfix24.md`, `hard-m7-mainretry1.md`,
+`hard-m7-mainrule1.md` (r2), and `hard-m7-solsw15.md`.
+The direct/widened buffer and OT-pointer forms were already measured there.
+This retry uses hand-written packet-link forms; no permuter runs.
+
+The original `Game_over_draw` alone has a 0x18-byte frame: outgoing argument
+area sp+0..0xF, s0 at sp+0x10 and ra at sp+0x14. It is a same-main draw helper,
+and covers the whole proposed sp+0..0x17 slot. The approved 11-02/11-03
+single-sibling frame ruling supplies only that frame, not the remaining
+register swap. Every retained comparison uses existing GPU link macros (C6).
+
+Selected-function C was enabled in a scratch source, compiled with
+`gprobe.compile_c` at the unchanged file settings, and compared by
+`diff.diff_function` against the current linked ELF and original-symbol map.
+Other FUNCTIONAL bodies remained ASM. Scratch relocation differences are not
+promotion evidence. Normal linked byte proof would still be required.
+
+| Selected-function form | Lines | Score | C / expected B |
+|---|---:|---:|---:|
+| Unchanged C control, no frame slot | 23 | 305 | 260 / 268 |
+| Typed TILE and DR_MODE link locals plus sibling frame | 24 | 1400 | 268 / 268 |
+| Split setaddr/catPrim statements plus sibling frame (combination control) | 9 | 45 | 268 / 268 |
+| Scope the mode packet local after the tile link | 22 | 1195 | 268 / 268 |
+| OT-entry local plus typed packet locals | 24 | 1400 | 268 / 268 |
+| Read each OT head immediately before its packet link | 9 | 45 | 268 / 268 |
+| Immediate head loads with typed packet locals | 24 | 1400 | 268 / 268 |
+| Reuse the fully consumed word-sized buffer index as the final link | 23 | 1345 | 268 / 268 |
+
+Best fresh/combined figure is 9 lines / score 45, 268/268 B, tying the older
+single-sibling-frame result. The immediate head load has no intervening store
+or call before its use; the consumed-index form follows the 11-02 fully
+consumed local rule. Neither removes the buffer/mask a2/a3 swap. No source,
+frame local, macro change or fixture change is retained. No new ruling question.

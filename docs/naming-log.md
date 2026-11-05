@@ -1017,8 +1017,8 @@ there is no new naming pass or `[sym]` commit to perform.
 
 ## m7-solsw95 r1
 
-No function finished or promoted. The 20 pool functions remain FUNCTIONAL;
-the local clock was already past the brief's conversion cutoff when work
-started. Baseline measurements are recorded in `docs/hard-m7-solsw95.md`.
-No new name, proposal row or naming pass is required, and no `[sym]` commit
-was made.
+The orchestrator clarified the conversion cutoff as 02:00 on 2026-11-05;
+conversion work resumed at 21:10 on 2026-11-04. No function has been promoted
+so far. Baselines and fresh retries are recorded in `docs/hard-m7-solsw95.md`.
+No new name, proposal row or naming pass is required unless a later retry
+finishes a function.
