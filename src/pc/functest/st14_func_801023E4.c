@@ -88,6 +88,7 @@ static void run(u16 stage,u8 state,u32 message,unsigned flags,s32 probe,u8 type,
     unsigned i; u32 address=binding==1?PS1_KSEG0_BASE+BASE+16:binding==2?PS1_KSEG0_BASE+BASE+32:0;
     for(i=0;i<SIZE;i++) expected[i]=(u8)(i*37+seed);
     for(i=0;i<sizeof(player);i++) player[i]=(u8)(i*53+seed);
+    { static const u8 flags[]={0,0xFF,0x40,0x80,0x55,0xAA}; player[0xBD]=flags[seed%6]; }
     expected[16+0xA]=state; expected[16+5]=type; expected[16+0xE]=direction;
     p16(expected+16,0x32,heading); p16(player,0x56,yaw); p32(player,0x184,address);
     { static const u16 positions[]={0,0x7FFF,0x8000,0xFFFF}; for(i=0;i<3;i++) p16(player,0x14+i*2,positions[(seed+i)%4]); }
