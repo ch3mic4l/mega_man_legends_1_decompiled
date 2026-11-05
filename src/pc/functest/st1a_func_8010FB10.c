@@ -39,10 +39,10 @@ void functest_st1a_func_8010FB10(void) {
     static const u8 limits[] = {0,1,255};
     static const s32 turns[] = {0,0xFFF,0xFFFF,0x10000,-1,-1792};
     u32 flags[37];
-    u8 saved[sizeof(expected)], table_saved[1024], desc_saved[32], table[1024], desc[32];
-    u32 old_table = D_80098844, ptr = PS1_A(ps1ram + DESC);
+    u8 saved[sizeof(expected)], table_saved[1024], desc_saved[64], table[1024], desc[64];
+    u32 old_table = D_80098844, ptr = PS1_A(ps1ram + DESC), fallback = PS1_A(ps1ram + DESC + 32);
     unsigned f,a,l,lim,t,i;
-    memcpy(saved,ps1ram+REC,sizeof(saved)); memcpy(table_saved,ps1ram+TABLE,1024); memcpy(desc_saved,ps1ram+DESC,32);
+    memcpy(saved,ps1ram+REC,sizeof(saved)); memcpy(table_saved,ps1ram+TABLE,1024); memcpy(desc_saved,ps1ram+DESC,64);
     memcpy(flags,base_flags,sizeof(base_flags));
     for(i=0;i<24;i++) flags[8+i]=0x08000000u|(1u<<i);
     for(i=0;i<5;i++) flags[32+i]=(1u<<(i<3?24+i:i==3?30:31))|1u;
@@ -56,7 +56,11 @@ void functest_st1a_func_8010FB10(void) {
         if(life&0x8000) life=0;
         for(i=0;i<sizeof(expected);i++) expected[i]=(u8)(i*37+f+a+l);
         expected[2]=(u8)(t==0?0:t==1?255:127); word(0x368,flags[f]); half(0x35A,accs[a]); half(0x6E,lives[l]);
-        desc[9]=limits[lim]; memcpy(ps1ram+DESC,desc,32); memcpy(ps1ram+REC,expected,sizeof(expected));
+        /* Only the selected type reaches the primary descriptor. Other rows
+         * have the complementary limit, exposing a wrong table index. */
+        for(i=0;i<256;i++) {u32 entry=i==expected[2]?ptr:fallback;memcpy(table+i*4,&entry,4);}
+        memcpy(ps1ram+TABLE,table,1024);desc[32+9]=(u8)(limits[lim]^0xFF);
+        desc[9]=limits[lim]; memcpy(ps1ram+DESC,desc,64); memcpy(ps1ram+REC,expected,sizeof(expected));
         calls=0; bearing_result=turns[t]; after_sound=turns[(f+a+l+lim+t)%6]; terminal=acc>limits[lim] || life==0;
         if(active) { half(0x35A,acc); half(0xB2,lives[l]); half(0x6E,life); }
         result=st1a__func_8010FB10((StgRec *)(ps1ram+REC));
@@ -66,9 +70,9 @@ void functest_st1a_func_8010FB10(void) {
             word(0x354,((u32)after_sound+(((u32)after_sound&0xFFFF0000)?0x800:0))&0xFFFF);
         }
         FT_CHECK(result==(active?(terminal?-1:1):0)); FT_CHECK(calls==(active?2u:0u)); snapshot();
-        FT_CHECK(memcmp(ps1ram+TABLE,table,1024)==0 && memcmp(ps1ram+DESC,desc,32)==0);
+        FT_CHECK(memcmp(ps1ram+TABLE,table,1024)==0 && memcmp(ps1ram+DESC,desc,64)==0);
         FT_CHECK(D_80098844==PS1_A(ps1ram+TABLE));
     }
     ft_hook_func_80031F84=NULL; ft_hook_func_8001A050=NULL; D_80098844=old_table;
-    memcpy(ps1ram+REC,saved,sizeof(saved)); memcpy(ps1ram+TABLE,table_saved,1024); memcpy(ps1ram+DESC,desc_saved,32);
+    memcpy(ps1ram+REC,saved,sizeof(saved)); memcpy(ps1ram+TABLE,table_saved,1024); memcpy(ps1ram+DESC,desc_saved,64);
 }
