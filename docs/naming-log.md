@@ -1000,3 +1000,11 @@ a guess. `D_800BC7F0`, `D_80124434`, `D_80124484` and `D_801245B0` keep `D_` for
   (the handlers read and step them, for example `func_8001326C`'s `state`), and the handler type is `TaskStateFn`. The
   function, `D_80098B1C` and `D_80080894` keep their default names: only entry 1 of the table (`func_800133D8`, title) has
   been traced, which is not enough for an honest name for the whole loop. No `docs/naming.md` rows.
+
+## m7-astrasw3 r1
+
+No promotions or new FUNCTIONAL conversions. st15 `func_80101524`,
+`func_80101B94`, `func_80101DF8` and st18 `func_801019CC` retain their existing
+names, comments, locals and fixtures. All typed +0x15C probes missed and were
+restored; no naming changes are justified by this retry. See
+`docs/hard-m7-astrasw3.md` for the measurements and shared-layout question.
