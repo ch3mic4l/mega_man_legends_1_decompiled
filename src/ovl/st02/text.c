@@ -1937,54 +1937,60 @@ void func_801031F8(StgRec *rec) {
 }
 
 /* f24 += 0x268000. When the byte at the address in f98 is 0x18: state++. */
+/* Proposed: Stg_scene_advance_until_frame_18. */
 void func_80103230(StgRec *rec) {
-    u8 *b;
+    u8 *animation_frame;
 
     rec->f24 += 0x268000;
-    b = PS1_P(u8, rec->f98);
-    if (*b == 0x18) {
+    animation_frame = PS1_P(u8, rec->f98);
+    if (*animation_frame == 0x18) {
         rec->state = (u8) (rec->state + 1);
     }
 }
 
+/* Empty handler; its specific scene role is unknown. */
 void func_80103274(StgRec *rec) {}
 
 extern u32 D_80107710[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80107710 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_8010327C(StgRec *obj) {
-    PS1_FN(StgFn, D_80107710[obj->state])(obj);
+/* Proposed: Stg_scene_dispatch_animation_1A. */
+void func_8010327C(StgRec *rec) {
+    PS1_FN(StgFn, D_80107710[rec->state])(rec);
 }
 
 extern u32 D_80107720[];
 
-/* Calls the handler D_80107720[f09] with the record. When f0D == 0: func_80030150(arg0 + 0x1C, arg0 + 0x14) and func_80032488(arg0). */
-void func_801032B8(StgRec *arg0) {
-    PS1_FN(StgFn, D_80107720[arg0->f09])(arg0);
-    if (arg0->f0D == 0) {
-        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from +0x1C, three halfwords at +0x14 */
-        func_80032488(arg0);
+/* Calls the handler D_80107720[f09] with the record. When f0D == 0: func_80030150(rec + 0x1C, rec + 0x14) and func_80032488(rec). */
+/* Proposed: Stg_scene_dispatch_sequence_actor_ab. */
+void func_801032B8(StgRec *rec) {
+    PS1_FN(StgFn, D_80107720[rec->f09])(rec);
+    if (rec->f0D == 0) {
+        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from +0x1C, three halfwords at +0x14 */
+        func_80032488(rec);
     }
 }
 
 /* Calls func_80102D54(rec) when f08 is 0, otherwise func_801032B8(rec). */
-void func_80103320(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        func_80102D54((StgRec *)h);
+/* Proposed: Stg_scene_update_sequence_actor_ab. */
+void func_80103320(ObjHdr *obj) {
+    if (((StgRec *)obj)->f08 == 0) {
+        func_80102D54((StgRec *)obj);
         return;
     }
-    func_801032B8((StgRec *)h);
+    func_801032B8((StgRec *)obj);
 }
 
 void func_80102C44(StgRec *a);
 void func_80103320(ObjHdr *h);
 
-/* When f03 == 0: func_80103320(h) and func_80102C44(h). */
-void func_80103360(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f03 == 0) {
-        func_80103320(h);
-        func_80102C44(arg0);
+/* When f03 == 0: func_80103320(obj) and func_80102C44(obj). */
+/* Proposed: Stg_scene_step_sequence_actor_ab. */
+void func_80103360(ObjHdr *obj) {
+    StgRec *rec = (StgRec *)obj;
+    if (rec->f03 == 0) {
+        func_80103320(obj);
+        func_80102C44(rec);
     }
 }
 
@@ -1992,10 +1998,10 @@ extern u32 D_8010781C[];
 extern volatile u32 D_8010A610; /* a stored address (u32 slot); matching: volatile keeps the original reload and scheduling (without it three functions change 12-13 lines each and shrink from 116 to 108 bytes) */
 extern u16 D_8010A614;
 
-/* Sets D_8010A610 = D_8010781C[arg1] and D_8010A614 = 0, then func_8002D320(f88, 0x110010,
+/* Sets D_8010A610 = D_8010781C[sequence_index] and D_8010A614 = 0, then func_8002D320(f88, 0x110010,
  * func_8002D404(the byte at the address in D_8010A610, 0x33, 0x37, 5)). */
-void func_801033A4(StgRec *rec, s32 arg1) {
-    D_8010A610 = D_8010781C[arg1];
+void Stg_start_sequence_c(StgRec *rec, s32 sequence_index) {
+    D_8010A610 = D_8010781C[sequence_index];
     D_8010A614 = 0;
     func_8002D320(rec->f88, 0x110010, func_8002D404(*PS1_P(u8, D_8010A610), 0x33, 0x37, 5));
 }
@@ -2004,49 +2010,53 @@ extern u32 D_80107844[];
 extern volatile u32 D_8010A618; /* a stored address (u32 slot); matching: volatile keeps the original reload, as for D_8010A610 above */
 extern u16 D_8010A61C;
 
-/* Sets D_8010A618 = D_80107844[arg1] and D_8010A61C = 0, then func_8002D320(f88, 0x130012,
+/* Sets D_8010A618 = D_80107844[sequence_index] and D_8010A61C = 0, then func_8002D320(f88, 0x130012,
  * func_8002D404(the byte at the address in D_8010A618, 0x33, 0x37, 5)). */
-void func_80103418(StgRec *rec, s32 arg1) {
-    D_8010A618 = D_80107844[arg1];
+void Stg_start_sequence_d(StgRec *rec, s32 sequence_index) {
+    D_8010A618 = D_80107844[sequence_index];
     D_8010A61C = 0;
     func_8002D320(rec->f88, 0x130012, func_8002D404(*PS1_P(u8, D_8010A618), 0x33, 0x37, 5));
 }
 
+/* Proposed: Stg_step_sequences_cd.
+ * Scene trigger tick advances the C/D effect sequences with duration backsteps and starts each
+ * next effect.
+ */
 #ifdef NON_MATCHING
 /* The twin of func_80102ADC over cursors D_8010A610 and D_8010A618 (id call 0x33, 0x37, 5), in its form. FUNCTIONAL: 39 lines, 356 B vs
  * the 360 B original; the rest needs the counter's address held early (the refused `&counter` device); docs/hard-m7-stagesingle1.md. */
-void func_8010348C(StgRec *a) {
-    StgSeqEnt *p;
-    u32 c;
-    s16 d;
-    u16 n;
-    d = PS1_P_LOW(StgSeqEnt, D_8010A610)->ticks;
-    if (d <= 0) {
+void func_8010348C(StgRec *rec) {
+    StgSeqEnt *entry;
+    u32 cursor;
+    s16 duration;
+    u16 elapsed_ticks;
+    duration = PS1_P_LOW(StgSeqEnt, D_8010A610)->ticks;
+    if (duration <= 0) {
         D_8010A614 = 0;
-        D_8010A610 += d * 4;
+        D_8010A610 += duration * 4;
     }
-    n = D_8010A614 + 1;
-    D_8010A614 = n;
-    c = D_8010A610;
-    p = PS1_P_LOW(StgSeqEnt, c);
-    if ((s16)n == p->ticks) {
-        D_8010A610 = c + 4;
+    elapsed_ticks = D_8010A614 + 1;
+    D_8010A614 = elapsed_ticks;
+    cursor = D_8010A610;
+    entry = PS1_P_LOW(StgSeqEnt, cursor);
+    if ((s16)elapsed_ticks == entry->ticks) {
+        D_8010A610 = cursor + 4;
         D_8010A614 = 0;
-        func_8002D320(a->f88, 0x110010, func_8002D404(p[1].id, 0x33, 0x37, 5));
+        func_8002D320(rec->f88, 0x110010, func_8002D404(entry[1].id, 0x33, 0x37, 5));
     }
-    d = PS1_P_LOW(StgSeqEnt, D_8010A618)->ticks;
-    if (d <= 0) {
+    duration = PS1_P_LOW(StgSeqEnt, D_8010A618)->ticks;
+    if (duration <= 0) {
         D_8010A61C = 0;
-        D_8010A618 += d * 4;
+        D_8010A618 += duration * 4;
     }
-    n = D_8010A61C + 1;
-    D_8010A61C = n;
-    c = D_8010A618;
-    p = PS1_P_LOW(StgSeqEnt, c);
-    if ((s16)n == p->ticks) {
-        D_8010A618 = c + 4;
+    elapsed_ticks = D_8010A61C + 1;
+    D_8010A61C = elapsed_ticks;
+    cursor = D_8010A618;
+    entry = PS1_P_LOW(StgSeqEnt, cursor);
+    if ((s16)elapsed_ticks == entry->ticks) {
+        D_8010A618 = cursor + 4;
         D_8010A61C = 0;
-        func_8002D320(a->f88, 0x130012, func_8002D404(p[1].id, 0x33, 0x37, 5));
+        func_8002D320(rec->f88, 0x130012, func_8002D404(entry[1].id, 0x33, 0x37, 5));
     }
 }
 #else
@@ -2054,27 +2064,29 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_8010348C);
 #endif
 
 extern u32 D_8010A620;
-void func_801033A4(StgRec *, s32);
+void Stg_start_sequence_c(StgRec *, s32);
 extern u32 D_8010A624;
-void func_80103418(StgRec *arg0, s32 arg1);
+void Stg_start_sequence_d(StgRec *arg0, s32 arg1);
 void func_8010348C(StgRec *);
-/* Same two-table trigger as func_80102C44 with cursors D_8010A620 (calls func_801033A4(a, f4))
- * and D_8010A624 (calls func_80103418(a, f4)); each advances by 6 when its entry matches (first
+/* Same two-table trigger as func_80102C44 with cursors D_8010A620 (calls Stg_start_sequence_c(rec, f4))
+ * and D_8010A624 (calls Stg_start_sequence_d(rec, f4)); each advances by 6 when its entry matches (first
  * byte not 0xFF, f0 equals the halfword at Scene_work +8, f2 equals the word at Scene_work
- * +0x1C). Always ends with func_8010348C(a). */
-void func_801035F4(StgRec *a) {
-    u8 *w = D_800C4C48;
-    StgTrig *t = PS1_P(StgTrig, D_8010A620);
-    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(D_800C4C48 + 8) && t->f2 == D_800C4C64) { /* PS1-layout: byte 0 of f0 */
-        func_801033A4(a, t->f4);
+ * +0x1C). Always ends with func_8010348C(rec). */
+/* Proposed: Stg_step_sequence_triggers_cd. */
+/* Proposed globals: Stg_sequence_c_trigger, Stg_sequence_d_trigger. */
+void func_801035F4(StgRec *rec) {
+    u8 *scene_work = D_800C4C48;
+    StgTrig *trigger = PS1_P(StgTrig, D_8010A620);
+    if (*(u8 *)trigger != 0xFF && trigger->f0 == *(u16 *)(D_800C4C48 + 8) && trigger->f2 == D_800C4C64) { /* PS1-layout: byte 0 of f0 */
+        Stg_start_sequence_c(rec, trigger->f4);
         D_8010A620 += 6;
     }
-    t = PS1_P(StgTrig, D_8010A624);
-    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(w + 8) && t->f2 == *(s32 *)(w + 0x1C)) { /* PS1-layout: D_800C4C48's fields */
-        func_80103418(a, t->f4);
+    trigger = PS1_P(StgTrig, D_8010A624);
+    if (*(u8 *)trigger != 0xFF && trigger->f0 == *(u16 *)(scene_work + 8) && trigger->f2 == *(s32 *)(scene_work + 0x1C)) { /* PS1-layout: D_800C4C48's fields */
+        Stg_start_sequence_d(rec, trigger->f4);
         D_8010A624 += 6;
     }
-    func_8010348C(a);
+    func_8010348C(rec);
 }
 
 extern StgTrig D_80107868[]; /* the two scene-trigger tables func_801035F4 walks (6-byte entries, 0xFF-terminated) */

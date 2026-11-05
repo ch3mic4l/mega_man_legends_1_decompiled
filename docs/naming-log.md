@@ -1125,10 +1125,26 @@ The report lists every other family copy and all dispositions.
 | `func_8010316C` | `Stg_scene_start_animation_19` (proposed) | Actor mode starts animation 0x19 only in state zero and then advances state. |
 | `func_801031B8` | `Stg_scene_start_animation_1A` (proposed) | D_80107710 state starts animation 0x1A, clears the byte timer and advances state. |
 | `func_801031F8` | `Stg_scene_wait_animation_frame_10` (proposed) | D_80107710 state increments the signed byte timer and advances on animation frame 0x10. |
+| `func_80103230` | `Stg_scene_advance_until_frame_18` (proposed) | D_80107710 state advances fixed Z and advances state on animation frame 0x18. |
+| `func_80103274` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
+| `func_8010327C` | `Stg_scene_dispatch_animation_1A` (proposed) | Actor mode dispatches D_80107710[state]. |
+| `func_801032B8` | `Stg_scene_dispatch_sequence_actor_ab` (proposed) | Actor update dispatches D_80107720[f09] and converts/moves the actor only when f0D is zero. |
+| `func_80103320` | `Stg_scene_update_sequence_actor_ab` (proposed) | Actor entry initializes A/B sequences on f08 zero, otherwise runs func_801032B8. |
+| `func_80103360` | `Stg_scene_step_sequence_actor_ab` (proposed) | Actor entry with f03 zero updates its animation and A/B sequence triggers. |
+| `func_801033A4` | `Stg_start_sequence_c` (renamed) | Trigger func_801035F4 selects D_8010781C[index], resets its tick and starts channels 0x10/0x11 with parameters 0x33,0x37,5. |
+| `func_80103418` | `Stg_start_sequence_d` (renamed) | Trigger func_801035F4 selects D_80107844[index], resets its tick and starts channels 0x12/0x13 with parameters 0x33,0x37,5. |
+| `func_8010348C` | `Stg_step_sequences_cd` (proposed) | Scene trigger tick advances the C/D effect sequences with duration backsteps and starts each next effect. |
+| `func_801035F4` | `Stg_step_sequence_triggers_cd` (proposed) | Matches two trigger cursors against Scene_work +8/+0x1C, starts sequences C/D and ticks func_8010348C. |
 | `D_8010A5F8` | `Stg_sequence_a_cursor` (proposed data) | stored PS1 cursor selected from D_801075F0; the sequence calls use parameters 0x2A,0x33,6. |
 | `D_8010A5FC` | `Stg_sequence_a_tick` (proposed data) | elapsed tick counter reset at selection and each duration boundary; the sequence calls use parameters 0x2A,0x33,6. |
 | `D_8010A600` | `Stg_sequence_b_cursor` (proposed data) | stored PS1 cursor selected from D_80107614; the sequence calls use parameters 0x2A,0x33,6. |
 | `D_8010A604` | `Stg_sequence_b_tick` (proposed data) | elapsed tick counter reset at selection and each duration boundary; the sequence calls use parameters 0x2A,0x33,6. |
+| `D_8010A610` | `Stg_sequence_c_cursor` (proposed data) | stored PS1 cursor selected from D_8010781C; the sequence calls use parameters 0x33,0x37,5. |
+| `D_8010A614` | `Stg_sequence_c_tick` (proposed data) | elapsed tick counter reset at selection and each duration boundary; the sequence calls use parameters 0x33,0x37,5. |
+| `D_8010A618` | `Stg_sequence_d_cursor` (proposed data) | stored PS1 cursor selected from D_80107844; the sequence calls use parameters 0x33,0x37,5. |
+| `D_8010A61C` | `Stg_sequence_d_tick` (proposed data) | elapsed tick counter reset at selection and each duration boundary; the sequence calls use parameters 0x33,0x37,5. |
 | `D_8010A608` | `Stg_sequence_a_trigger` (proposed data) | PS1 cursor over 6-byte trigger rows; advances on Scene_work +8/+0x1C match. |
 | `D_8010A60C` | `Stg_sequence_b_trigger` (proposed data) | PS1 cursor over 6-byte trigger rows; advances on Scene_work +8/+0x1C match. |
+| `D_8010A620` | `Stg_sequence_c_trigger` (proposed data) | PS1 cursor over 6-byte trigger rows; advances on Scene_work +8/+0x1C match. |
+| `D_8010A624` | `Stg_sequence_d_trigger` (proposed data) | PS1 cursor over 6-byte trigger rows; advances on Scene_work +8/+0x1C match. |
 | `StgHdlRec.fA4` | `script_entry` (proposed field) | Initializer installs D_8010738C; tick reads handler word 1 and controller tests its first byte for 0xFF. |
