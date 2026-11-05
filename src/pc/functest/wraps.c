@@ -565,10 +565,10 @@ _Static_assert(FT_SAME_TYPE(shl_03__Shl03_register_collision, __real_shl_03__Shl
 
 FTG_D(FTG_ST03_B2CC, st03__func_8010B2CC, (StgRec *p), (p), p, 0, 0)
 _Static_assert(FT_SAME_TYPE(st03__func_8010B2CC, __real_st03__func_8010B2CC), "scene setup signature");
-FTG_D(FTG_SHL05_94C0, shl_05__func_800D94C0, (StgRec *p), (p), p, 0, 0)
-FTG_DR(FTG_SHL05_90B0, shl_05__func_800D90B0, (StgRec *p), (p), p, 0, 0)
-_Static_assert(FT_SAME_TYPE(shl_05__func_800D94C0, __real_shl_05__func_800D94C0), "spawn distance signature");
-_Static_assert(FT_SAME_TYPE(shl_05__func_800D90B0, __real_shl_05__func_800D90B0), "spawn landing signature");
+FTG_D(FTG_SHL05_94C0, shl_05__Shl05_update_distance_value, (StgRec *p), (p), p, 0, 0)
+FTG_DR(FTG_SHL05_90B0, shl_05__Shl05_resolve_shot_contact, (StgRec *p), (p), p, 0, 0)
+_Static_assert(FT_SAME_TYPE(shl_05__Shl05_update_distance_value, __real_shl_05__Shl05_update_distance_value), "spawn distance signature");
+_Static_assert(FT_SAME_TYPE(shl_05__Shl05_resolve_shot_contact, __real_shl_05__Shl05_resolve_shot_contact), "spawn landing signature");
 typedef struct Shl06Rec Shl06Rec;
 FTG_D(FTG_SHL06_8DD8, shl_06__Shl06_copy_shot, (Shl06Rec *p, Shl06Rec *q), (p, q), p, q, 0)
 FTG_D(FTG_SHL06_8E44, shl_06__Shl06_launch_shot, (StgRec *p, s32 a, s32 b), (p, a, b), p, a, b)

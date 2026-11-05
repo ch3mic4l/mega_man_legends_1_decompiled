@@ -2879,3 +2879,19 @@ The pass keeps function, global and field symbols unchanged. Names below follow 
 | `shl_08 D_800D90F0` | `Shl08_impact_variants` | data | behaviour (m7-solsw92 r1): Contact impact writes the selected byte to effect f0D. |
 | `shl_08 D_800D90D8` | `Shl08_speed_scales` | data | behaviour (m7-solsw92 r1): Selected by D_800B56E6 and multiplied into each shot velocity component. |
 | `shl_08 D_800D90F8` | `Shl08_trail_colours` | data | behaviour (m7-solsw92 r1): Five colours provide successive shaded-line endpoints along the four-segment trail. |
+| `shl_05 func_800D8804` | `Shl05_dispatch_and_register_shot` | func | behaviour (m7-solsw92 r1): Runs the shot state, then registers its display position for contact. |
+| `shl_05 func_800D8928` | `Shl05_initialize_shot` | func | behaviour (proposed; m7-solsw92 r1): Initializes a shot using the player-selected scale and current aim. FUNCTIONAL; existing assembly-derived fixture retained. |
+| `shl_05 func_800D8B90` | `Shl05_update_flying_shot` | func | behaviour (m7-solsw92 r1): Advances the flying shot, motion history and six-frame display cycle. |
+| `shl_05 func_800D8D60` | `Shl05_release_shot` | func | behaviour (m7-solsw92 r1): Refreshes the shot's display and position from its fixed-point coordinates. |
+| `shl_05 func_800D8DF4` | `Shl05_update_landed_shot` | func | behaviour (m7-solsw92 r1): Advances the landed shot and display cycle, updating the distance value. |
+| `shl_05 func_800D8FEC` | `Shl05_refresh_shot_display` | func | behaviour (m7-solsw92 r1): Refreshes the shot's display position and motion history from fixed-point coordinates. |
+| `shl_05 func_800D90B0` | `Shl05_resolve_shot_contact` | func | behaviour (m7-solsw92 r1): Tests terrain contact, reflects or stops the shot and returns whether it settled. |
+| `shl_05 func_800D935C` | `Stg_integrate_clamped_velocity` | func | behaviour (proposed; m7-solsw92 r1): Adds acceleration to the shot velocity, clamps each component and advances fixed-point position. Copies: `st00:func_80110070`, `st05:func_80122764`, `st06:func_8011DEA8`, `st09:func_80113878`, `st0a:func_80112638`, `st0b:func_80111558`, `st13:func_80102C7C`, `st14:func_801107AC`. FUNCTIONAL; existing assembly-derived fixture retained. |
+| `shl_05 func_800D9450` | `Shl05_fill_impact_effect` | func | behaviour (m7-solsw92 r1): Initializes an allocated impact effect at the source shot position. |
+| `shl_05 func_800D94C0` | `Shl05_update_distance_value` | func | behaviour (m7-solsw92 r1): Stores the scaled distance from the player to the shot in D_800D9600. |
+| `shl_05 func_800D9508` | `Math_distance_3s16` | func | behaviour (proposed; m7-solsw92 r1): Returns the integer distance between two three-coordinate positions using SquareRoot0. Copies: `main:Math_distance_3s16`, `st05:func_80118D74`. |
+| `shl_05 func_800D9574` | `Stg_fill_position_effect_19` | func | behaviour (proposed; m7-solsw92 r1): Fills a kind-1, variant-0x19 effect at the source position. Copies: `st00:func_801101BC`, `st05:func_801228B0`, `st06:func_8011DFF4`, `st09:func_801139C4`, `st0a:func_80112784`, `st0b:func_801116A4`, `st13:func_80102DC8`, `st14:func_801108F8`. |
+| `shl_05 D_800D95EC` | `Shl05_state_handlers` | data | behaviour (m7-solsw92 r1): Indexed by f08 before shot display/contact registration. |
+| `shl_05 D_800D9600` | `Shl05_player_distance` | data | behaviour (m7-solsw92 r1): Updated from player-to-shot distance, divided by 64 below 0x1C00, otherwise set to 0x80. |
+| `shl_05 D_800D95BC` | `Shl05_display_size_pairs` | data | behaviour (m7-solsw92 r1): Six word pairs supply display bytes +0x96 and +0x97 by f09. |
+| `shl_05 D_800D95C0` | `Shl05_display_heights` | data | behaviour (m7-solsw92 r1): Interior symbol at size-pairs +4; stride-two reads supply display byte +0x97. |

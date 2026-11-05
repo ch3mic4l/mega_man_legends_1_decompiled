@@ -11,7 +11,7 @@
 #include "psyq/libgte.h"
 #include "psyq/libc.h"
 
-extern u32 D_800D9600;
+extern u32 Shl05_player_distance;
 u32 func_800D9508(StgPos *pos_a, StgPos *pos_b);
 
 void func_8002C8CC(u8 *, s32, s32, s32);
@@ -20,16 +20,16 @@ void func_80051BAC(u8 *);
 typedef struct { s16 f0, f2, scale, f6; } Shl05Tuning;
 PS1_LAYOUT(Shl05Tuning, 8);
 extern Shl05Tuning D_80089C6C[];
-extern u32 D_800D95EC[];
+extern u32 Shl05_state_handlers[];
 extern s8 D_800B56CC;
 
 /* Runs the shot state, then registers its display position for contact.
  * Uses D_80089C6C's selected contact value, updates its display and queues the contact target.
  * Called by the shell overlay entry table. */
-void func_800D8804(StgRec *rec) {
+void Shl05_dispatch_and_register_shot(StgRec *rec) {
     u16 contact_pos[4];
     StgPos *display_pos = (StgPos *)((u8 *)rec + 0x90); /* PS1-layout */
-    PS1_FN(StgFn, D_800D95EC[rec->f08])(rec);
+    PS1_FN(StgFn, Shl05_state_handlers[rec->f08])(rec);
     contact_pos[0] = display_pos->x;
     contact_pos[1] = display_pos->y;
     contact_pos[2] = display_pos->z;
@@ -45,10 +45,10 @@ void func_800D8804(StgRec *rec) {
 }
 
 extern u32 D_800D95B0[];
-extern s32 D_800D95BC[12]; /* six (w, h) pairs of size bytes, picked by f09 */
-extern s32 D_800D95C0[11]; /* the same table from its second word (PS1-layout: D_800D95BC + 4; func_800D8DF4 reads the h column through it) */
-void func_800D94C0(StgRec *rec);
-s32 func_800D90B0(StgRec *rec);
+extern s32 Shl05_display_size_pairs[12]; /* six (w, h) pairs of size bytes, picked by f09 */
+extern s32 Shl05_display_heights[11]; /* the same table from its second word (PS1-layout: Shl05_display_size_pairs + 4; Shl05_update_landed_shot reads the h column through it) */
+void Shl05_update_distance_value(StgRec *rec);
+s32 Shl05_resolve_shot_contact(StgRec *rec);
 void func_80030150(s32 *, s16 *);
 
 /* The display words of the record (PS1-layout: the position at 0x90 and the size pair at 0x96/0x97, the 0x18 at 0x98). */
@@ -117,19 +117,19 @@ void func_800D8928(StgRec *shot) {
     ((Shl05Motion *)shot)->previous_fix.point.z = (s32)((u32)((Shl05Motion *)shot)->fix.point.z - ((u32)(s32)shot->f48 << 10));
     func_80030150(((Shl05Motion *)shot)->previous_fix.values, ((Shl05Motion *)shot)->previous_pos.values);
     shot->f78 = (s32)PS1_A(D_800D95B0);
-    ((StgDisp *)shot)->f96 = D_800D95BC[0]; /* PS1-layout */
-    ((StgDisp *)shot)->f97 = D_800D95C0[0]; /* PS1-layout */
+    ((StgDisp *)shot)->f96 = Shl05_display_size_pairs[0]; /* PS1-layout */
+    ((StgDisp *)shot)->f97 = Shl05_display_heights[0]; /* PS1-layout */
     ((StgDisp *)shot)->f98 = 0x18;
     shot->f00 |= 2;
     shot->f74 = 1;
-    func_800D94C0(shot);
+    Shl05_update_distance_value(shot);
     ((StgDisp *)shot)->f90 = shot->pos.x;
     ((StgDisp *)shot)->f92 = shot->pos.y - 8;
     ((StgDisp *)shot)->f94 = shot->pos.z;
     shot->f0E &= 0xFB;
     shot->f08++;
     func_8001A050(0x127, &shot->pos);
-    if ((s16)func_800D90B0(shot) != 0) {
+    if ((s16)Shl05_resolve_shot_contact(shot) != 0) {
         shot->f08 = 3;
         shot->f0D = 0;
     }
@@ -140,21 +140,21 @@ INCLUDE_ASM("asm/us/ovl/shl_05/nonmatchings/text", func_800D8928);
 
 extern s8 Game_stage[];
 void func_800D935C(StgRec *rec);
-void func_800D9450(StgRec *, StgRec *);
+void Shl05_fill_impact_effect(StgRec *, StgRec *);
 
 /* Advances the flying shot, motion history and six-frame display cycle.
  * Contact or the stage height rule releases it; landing or the age limit selects state 3.
  * Updates the distance value used by the shot's display. */
-void func_800D8B90(StgRec *shot) {
+void Shl05_update_flying_shot(StgRec *shot) {
     StgMove *motion = (StgMove *)shot; /* PS1-layout */
     u8 *fx;
 
-    func_800D94C0(shot);
+    Shl05_update_distance_value(shot);
     if (func_80037694((u8 *)shot, 0) != 0 || shot->f7C != 0) {
         shot->f9C = 0;
         fx = func_80031618();
         if (fx != NULL) {
-            func_800D9450(shot, (StgRec *)fx);
+            Shl05_fill_impact_effect(shot, (StgRec *)fx);
         }
         shot->f00 = 0;
         func_80031930((u8 *)shot);
@@ -172,7 +172,7 @@ void func_800D8B90(StgRec *shot) {
         return;
     }
     /* the result is tested as a halfword (sll 16): without the cast 11 lines change and the function shrinks from 464 to 460 bytes */
-    if ((s16)func_800D90B0(shot) != 0) {
+    if ((s16)Shl05_resolve_shot_contact(shot) != 0) {
         shot->f08 = 3;
         shot->f0D = 0;
     }
@@ -189,14 +189,14 @@ void func_800D8B90(StgRec *shot) {
     *(u16 *)((u8 *)shot + 0x90) = shot->pos.x; /* PS1-layout */
     *(u16 *)((u8 *)shot + 0x92) = shot->pos.y - 8; /* PS1-layout */
     *(u16 *)((u8 *)shot + 0x94) = shot->pos.z; /* PS1-layout */
-    *((u8 *)shot + 0x96) = D_800D95BC[shot->f09 * 2]; /* PS1-layout */
-    *((u8 *)shot + 0x97) = D_800D95BC[shot->f09 * 2 + 1]; /* PS1-layout */
+    *((u8 *)shot + 0x96) = Shl05_display_size_pairs[shot->f09 * 2]; /* PS1-layout */
+    *((u8 *)shot + 0x97) = Shl05_display_size_pairs[shot->f09 * 2 + 1]; /* PS1-layout */
 }
 
 /* Refreshes the shot's display and position from its fixed-point coordinates.
  * Allocates its impact effect when possible, then clears and releases the shot.
  * Runs as the flight-ending state. */
-void func_800D8D60(StgRec *rec) {
+void Shl05_release_shot(StgRec *rec) {
     s32 x;
     s32 y;
     s32 z;
@@ -219,7 +219,7 @@ void func_800D8D60(StgRec *rec) {
     display_pos->z = z;
     fx = func_80031618();
     if (fx != NULL) {
-        func_800D9450(rec, (StgRec *)fx);
+        Shl05_fill_impact_effect(rec, (StgRec *)fx);
     }
     rec->f00 = 0;
     func_80031930((u8 *)rec);
@@ -228,7 +228,7 @@ void func_800D8D60(StgRec *rec) {
 /* Advances the landed shot and display cycle, updating the distance value.
  * Blinks it for its final frames, then emits an impact and releases it.
  * Contact or the stage height rule can release it earlier. */
-void func_800D8DF4(StgRec *shot) {
+void Shl05_update_landed_shot(StgRec *shot) {
     StgMove *motion = (StgMove *)shot; /* PS1-layout */
     u8 *fx;
     s32 fade_age;
@@ -247,22 +247,22 @@ void func_800D8DF4(StgRec *shot) {
             func_80031930((u8 *)shot);
             return;
         }
-        func_800D90B0(shot);
+        Shl05_resolve_shot_contact(shot);
         *(u16 *)((u8 *)shot + 0x90) = shot->pos.x; /* PS1-layout */
         *(u16 *)((u8 *)shot + 0x92) = shot->pos.y - 8; /* PS1-layout */
         *(u16 *)((u8 *)shot + 0x94) = shot->pos.z; /* PS1-layout */
-        *((u8 *)shot + 0x96) = D_800D95BC[shot->f09 * 2]; /* PS1-layout */
-        /* the h column read from its own symbol D_800D95C0 (= &D_800D95BC[1]): indexing it as D_800D95BC[f09 * 2 + 1] gives the function
-         * an 8-byte stack slot it never uses (frame 0x20 instead of 0x18); the wrap above (and func_800D8B90's) keeps f09 below 6, so every
-         * index lies inside the 11 words from D_800D95C0 to the end of the pair table */
-        *((u8 *)shot + 0x97) = D_800D95C0[shot->f09 * 2]; /* PS1-layout */
+        *((u8 *)shot + 0x96) = Shl05_display_size_pairs[shot->f09 * 2]; /* PS1-layout */
+        /* the h column read from its own symbol Shl05_display_heights (= &Shl05_display_size_pairs[1]): indexing it as Shl05_display_size_pairs[f09 * 2 + 1] gives the function
+         * an 8-byte stack slot it never uses (frame 0x20 instead of 0x18); the wrap above (and Shl05_update_flying_shot's) keeps f09 below 6, so every
+         * index lies inside the 11 words from Shl05_display_heights to the end of the pair table */
+        *((u8 *)shot + 0x97) = Shl05_display_heights[shot->f09 * 2]; /* PS1-layout */
         if (shot->f44 != 0) {
             shot->f09++;
             if (shot->f09 >= 6) {
                 shot->f09 = 0;
             }
         }
-        func_800D94C0(shot);
+        Shl05_update_distance_value(shot);
         fade_age = *(s8 *)&shot->f0D;
         if (fade_age < 0x1E) {
             blink_mask = fade_age < 0xF ? 1 : -1;
@@ -279,7 +279,7 @@ void func_800D8DF4(StgRec *shot) {
     }
     fx = func_80031618();
     if (fx != NULL) {
-        func_800D9450(shot, (StgRec *)fx);
+        Shl05_fill_impact_effect(shot, (StgRec *)fx);
     }
     shot->f00 = 0;
     func_80031930((u8 *)shot);
@@ -287,7 +287,7 @@ void func_800D8DF4(StgRec *shot) {
 
 /* Refreshes the shot's display position and motion history from fixed-point coordinates.
  * Sets its display size and enables mask 0x02 for the next placement. */
-void func_800D8FEC(StgRec *rec) {
+void Shl05_refresh_shot_display(StgRec *rec) {
     StgMove *motion = (StgMove *)rec; /* PS1-layout */
     StgPosUV *display_pos = (StgPosUV *)((u8 *)rec + 0x90); /* PS1-layout */
 
@@ -318,7 +318,7 @@ PS1_LAYOUT(StgCopy34, 0x34);
 /* Tests terrain contact, reflects or stops the shot and returns whether it settled.
  * Emits the contact sound and effect, with a special release at stage 0x0B's floor.
  * Called during initialization and the flying and landed states. */
-s32 func_800D90B0(StgRec *rec) {
+s32 Shl05_resolve_shot_contact(StgRec *rec) {
     s32 settled;
     s32 contact_mask;
     s32 vertical_speed;
@@ -328,7 +328,7 @@ s32 func_800D90B0(StgRec *rec) {
 
     settled = 0;
     rec->f74 = 1;
-    func_800D94C0(rec);
+    Shl05_update_distance_value(rec);
     contact_mask = func_8004B414((u8 *)rec);
     if (contact_mask != 0) {
         if (contact_mask & 0x1000) {
@@ -426,7 +426,7 @@ typedef struct {
 
 /* Initializes an allocated impact effect at the source shot position.
  * D_800B56CC selects variant 1 or 2; called when the shot is released. */
-void func_800D9450(StgRec *src, StgRec *dst) {
+void Shl05_fill_impact_effect(StgRec *src, StgRec *dst) {
     dst->f00 = 5;
     dst->f02 = 0x80;
     dst->f03 = 2;
@@ -439,9 +439,9 @@ void func_800D9450(StgRec *src, StgRec *dst) {
     *(Bytes8 *)((u8 *)dst + 0x38) = *(Bytes8 *)((u8 *)src + 0x14);
 }
 
-/* Stores the scaled distance from the player to the shot in D_800D9600.
+/* Stores the scaled distance from the player to the shot in Shl05_player_distance.
  * Distances at least 0x1C00 select 0x80; called by initialization and shot states. */
-void func_800D94C0(StgRec *rec) {
+void Shl05_update_distance_value(StgRec *rec) {
     u32 distance = func_800D9508((StgPos *)D_800B51C4, &rec->pos);
     u32 capped;
 
@@ -450,7 +450,7 @@ void func_800D94C0(StgRec *rec) {
     } else {
         capped = distance >> 6;
     }
-    D_800D9600 = capped;
+    Shl05_player_distance = capped;
 }
 
 /* Returns the integer distance between two three-coordinate positions using SquareRoot0.
