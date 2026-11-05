@@ -2162,3 +2162,23 @@ copies), family 205 (six copies), and st0a `func_80103098`. No function, global
 or field is renamed and no naming claim is added. The typed-halfword probes
 do not reproduce the refused +0x15C word store; the existing comments, locals
 and fixtures remain. Measurements: `docs/hard-m7-retry15a.md`.
+
+## m7-retry15c r1
+
+2026-11-05: family 185 (st13 `func_8010C420`, st1d `func_80113ACC`) became
+MATCHING. Each got a short comment: a readiness test on scene flag
+0x400 + `f0C` and the signed byte `f0E`. The parameter keeps its name `obj`. No
+function or field name is asserted, because the flag's meaning and the role of
+`f0E` are not known, so there are no `docs/naming.md` rows.
+
+## m7-retry15b r1/r2
+
+2026-11-05: st05 `func_8011CF8C` is MATCHING after removing its D12
+allocation branch and, in r2, the refused carry temp across the y store.
+Its separate naming pass shortens the human comment; r2 reads each source
+halfword directly into its effect field in f1C / f1E / f20 order (184 B MATCH).
+The signed loop counter is documented with the measured
+formlint figures. The comment describes the source offsets from the enclosing
+record, including the final step at +0x1E0, rather than claiming an out-of-range
+`f180[12]` element. No ABI, layout, field or symbol name changed: the visual
+meaning of kind 3 remains unidentified. Other pool functions remain FUNCTIONAL.
