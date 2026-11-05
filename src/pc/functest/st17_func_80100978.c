@@ -20,8 +20,8 @@ static long long call(int kind, long long a, long long b, long long c) {
         f_args(a, b, c, 0, counter ^ 0xa5, 0);
         f_both8(10, (u8)counter); f_expected[10]++;
         f_both8(0xc, (u8)direction);
-        f_both16(0x14, (u16)(counter * 257));
-        f_both16(0x18, (u16)(counter * 257));
+        f_both16(0x14, (u16)(counter * 257 ^ 0x1357));
+        f_both16(0x18, (u16)(counter * 257 ^ 0x2468));
         move();
     } else {
         FT_CHECK(kind == FTG_2488 && f_phase == (state == 0 ? 2u : 0u));
