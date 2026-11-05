@@ -661,6 +661,8 @@ extern FtSoundWord *ft_hook_func_8001A050_word;
 
 enum { FTG_ST0D_NEARSTEP = 120001 };
 
+enum { FTG_ST13_NEARSTEP = 120002 };
+
 #endif
 
 extern int ft_st09_d6ec_wrap;
