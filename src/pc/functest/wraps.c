@@ -2564,3 +2564,9 @@ FTG_D(FTG_ST17_84C4, st17__func_801084C4, (void *a, s32 b), (a, b), a, b, 0)
 FTG_D(FTG_ST17_84E4, st17__func_801084E4, (void *a, s32 b), (a, b), a, b, 0)
 
 FTG_D(FTG_ST17_8504, st17__func_80108504, (void *a, void *b), (a, b), a, b, 0)
+
+FTG_D(FTG_ST17_7EA8, st17__func_80107EA8, (StgRec *a, void *b, s32 c), (a, b, c), a, b, c)
+
+FTG_D(FTG_ST17_7ED0, st17__func_80107ED0, (StgRec *a, void *b, s32 c), (a, b, c), a, b, c)
+
+FTG_D(FTG_ST17_7EF8, st17__func_80107EF8, (void *a, void *b), (a, b), a, b, 0)
