@@ -851,7 +851,9 @@ void func_80101644(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101644);
 #endif
 
-/* When state is 0, calls func_800322A8(rec, 1, 0) and adds 1 to state. */
+/* Proposed Stg_start_animation_1: selects animation 0x1 through func_800322A8 once at state zero, then
+ * advances state. Other overlay copies defer the family rename.
+ */
 void func_801016B8(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
@@ -859,7 +861,9 @@ void func_801016B8(StgRec *r) {
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 2, 0) and adds 1 to state. */
+/* Proposed Stg_start_animation_2: selects animation 0x2 through func_800322A8 once at state zero, then
+ * advances state. Other overlay copies defer the family rename.
+ */
 void func_80101704(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 2, 0);
@@ -867,7 +871,9 @@ void func_80101704(StgRec *r) {
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 3, 0) and adds 1 to state. */
+/* Proposed Stg_start_animation_3: selects animation 0x3 through func_800322A8 once at state zero, then
+ * advances state. Other overlay copies defer the family rename.
+ */
 void func_80101750(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 3, 0);
@@ -875,7 +881,9 @@ void func_80101750(StgRec *r) {
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 4, 0) and adds 1 to state. */
+/* Proposed Stg_start_animation_4: selects animation 0x4 through func_800322A8 once at state zero, then
+ * advances state. Other overlay copies defer the family rename.
+ */
 void func_8010179C(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 4, 0);
@@ -883,7 +891,9 @@ void func_8010179C(StgRec *r) {
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 5, 0) and adds 1 to state. */
+/* Proposed Stg_start_animation_5: selects animation 0x5 through func_800322A8 once at state zero, then
+ * advances state. Other overlay copies defer the family rename.
+ */
 void func_801017E8(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 5, 0);
@@ -891,7 +901,9 @@ void func_801017E8(StgRec *r) {
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 6, 0) and adds 1 to state. */
+/* Proposed Stg_start_animation_6: selects animation 0x6 through func_800322A8 once at state zero, then
+ * advances state. Other overlay copies defer the family rename.
+ */
 void func_80101834(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 6, 0);
@@ -899,7 +911,9 @@ void func_80101834(StgRec *r) {
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 7, 0) and adds 1 to state. */
+/* Proposed Stg_start_animation_7: selects animation 0x7 through func_800322A8 once at state zero, then
+ * advances state. Other overlay copies defer the family rename.
+ */
 void func_80101880(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 7, 0);
@@ -907,7 +921,9 @@ void func_80101880(StgRec *r) {
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 8, 0) and adds 1 to state. */
+/* Proposed Stg_start_animation_8: selects animation 0x8 through func_800322A8 once at state zero, then
+ * advances state. Other overlay copies defer the family rename.
+ */
 void func_801018CC(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 8, 0);
@@ -915,8 +931,9 @@ void func_801018CC(StgRec *r) {
     }
 }
 
-extern u32 D_801027C8[]; /* a table of handler addresses (StgFn), indexed by f09 */
-
+extern u32 D_801027C8[]; /* Proposed Stg_step_scheduled_animation: dispatches f09, rounds and ticks animation when f0D is zero,
+ * then runs the scene-triggered vertex scripts. Other overlay copies defer the family rename.
+ */
 void func_80101918(StgRec *rec) {
     PS1_FN(StgFn, D_801027C8[rec->f09])(rec);
     if (rec->f0D == 0) {
@@ -985,8 +1002,9 @@ void func_80101A40(StgRec *r) {
 }
 
 s32 rsin(s32);
-/* When state is 0, clears f0C and adds 1 to state and returns. Otherwise increments the byte f0C
- * and sets f20 = rsin(f0C as a signed byte, scaled by 64) * 0x140 + 0xFC180000. */
+/* Proposed Stg_step_sine_height: initializes the phase counter, then writes fixed-point height from a
+ * signed-byte sine phase. Other overlay copies defer the family rename.
+ */
 void func_80101AE4(StgRec *r) {
     u8 phase;
 

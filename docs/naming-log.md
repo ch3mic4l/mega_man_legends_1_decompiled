@@ -1139,3 +1139,14 @@ Expanded evidence for the nine applied function names (the names-table rows rema
 - `st18:func_80100E18` -> proposed `Stg_start_animation_18`: selects animation 0x18 through func_800322A8 once at state zero, then advances state; deferred for other overlay copies.
 - `st18:func_80100E64` -> proposed `Stg_start_animation_19`: selects animation 0x19 through func_800322A8 once at state zero, then advances state; deferred for other overlay copies.
 - `st18:func_80100EB0` -> proposed `Stg_start_animation_1A`: selects animation 0x1A through func_800322A8 once at state zero, then advances state; deferred for other overlay copies.
+
+- `st18:func_801016B8` -> proposed `Stg_start_animation_1`: selects animation 0x1 through func_800322A8 once at state zero, then advances state; deferred for other overlay copies.
+- `st18:func_80101704` -> proposed `Stg_start_animation_2`: selects animation 0x2 through func_800322A8 once at state zero, then advances state; deferred for other overlay copies.
+- `st18:func_80101750` -> proposed `Stg_start_animation_3`: selects animation 0x3 through func_800322A8 once at state zero, then advances state; deferred for other overlay copies.
+- `st18:func_8010179C` -> proposed `Stg_start_animation_4`: selects animation 0x4 through func_800322A8 once at state zero, then advances state; deferred for other overlay copies.
+- `st18:func_801017E8` -> proposed `Stg_start_animation_5`: selects animation 0x5 through func_800322A8 once at state zero, then advances state; deferred for other overlay copies.
+- `st18:func_80101834` -> proposed `Stg_start_animation_6`: selects animation 0x6 through func_800322A8 once at state zero, then advances state; deferred for other overlay copies.
+- `st18:func_80101880` -> proposed `Stg_start_animation_7`: selects animation 0x7 through func_800322A8 once at state zero, then advances state; deferred for other overlay copies.
+- `st18:func_801018CC` -> proposed `Stg_start_animation_8`: selects animation 0x8 through func_800322A8 once at state zero, then advances state; deferred for other overlay copies.
+- `st18:func_80101918` -> proposed `Stg_step_scheduled_animation`: dispatches f09, rounds and ticks animation when f0D is zero, then runs the scene-triggered vertex scripts; deferred for other overlay copies.
+- `st18:func_80101AE4` -> proposed `Stg_step_sine_height`: initializes the phase counter, then writes fixed-point height from a signed-byte sine phase; deferred for other overlay copies.
