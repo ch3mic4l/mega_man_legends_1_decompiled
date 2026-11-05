@@ -1865,24 +1865,22 @@ void func_8010DB84(StgRec *r);
 void func_8010DAFC(StgRec *r);
 
 /* Per-frame step of a stage object (kind not shown): saves the previous position, fixed-point position and rotation, sets f15E
- * to 0x4210, copies fAC to fAD and f74 to the byte after it, runs func_8010D838; unless f08 is 2 it stores func_8003648C(sub,
+ * to 0x4210, copies fAC to fAD and f74 to the byte after it, runs func_8010D838; unless f08 is 2 it stores func_8003648C(chase,
  * obj)'s result at +0x358, runs the state handler D_8011E0B4[f09], restarts the animation when fAC changed or steps it, calls
  * func_8010DB84 and func_8010DAFC, and calls func_8002C8CC with 0x78 when f00 bit 1 is set. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010D6EC(StgRec *obj) {
-    StgMove *m = (StgMove *)obj;
-    StgSub *sub = &obj->sub;
+    StgMove *mv = (StgMove *)obj;
+    StgChase348 *tail = (StgChase348 *)((u8 *)obj + 0x348); /* PS1-layout; D7 ruling: a typed sub-record, two field uses (chase, hit) */
 
-    m->pos2 = m->pos;
-    m->fix2 = m->fix;
-    m->rot2 = m->rot;
+    mv->pos2 = mv->pos;
+    mv->fix2 = mv->fix;
+    mv->rot2 = mv->rot;
     obj->f15E = 0x4210;
     obj->fAD = obj->fAC;
     *((u8 *)obj + 0x75) = obj->f74; /* PS1-layout */
     func_8010D838(obj);
     if (obj->f08 != 2) {
-        *(s32 *)((u8 *)obj + 0x358) = func_8003648C(sub, (u8 *)obj); /* PS1-layout */
+        tail->hit = func_8003648C(tail->chase, (u8 *)obj);
         PS1_FN(StgFn, D_8011E0B4[obj->f09])(obj);
         if ((u8)obj->fAC != obj->fAD) {
             func_800322A8((u8 *)obj, (u8)obj->fAC, 0);
@@ -1896,9 +1894,6 @@ void func_8010D6EC(StgRec *obj) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010D6EC);
-#endif
 
 void func_8010DA68(void *arg);
 
