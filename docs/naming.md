@@ -2597,3 +2597,9 @@ add rows of the table above here.
 | `shl_0d 0x800D9010` | `Shl_probe_beam_path` | func | behaviour: first path hit index plus one; optional effect 0x8A at start. |
 | `shl_0d 0x800D91FC` | `Shl_test_beam_contact` | func | behaviour: any full-segment contact word has flags outside address mask. |
 | `shl_0d D_800D9268` | `Shl_beam_widths` | data | proposed; width at +0xC0 feeds contact endpoints; initializer extent finding defers it. |
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| main `0x800394AC` | `Camera_reverse_transition` | func | proposed: reverses active camera progress, restores its saved view and derives target Y from the player; otherwise resets motion settings. MATCHING m7-solsw96; callers and fixture consumers outside pool, symbol retained. |
+| main `0x800A3958` | `Camera_work` | data | proposed: the 0xE4-byte CameraWork scene-camera block. Shared consumers outside pool; symbol retained. |
+| main `0x800B51C6` | `Player_pos_y` | data | proposed: signed PL_WORK.pos.y halfword (playerpos.h), used for target height. Shared consumers outside pool; symbol retained. |

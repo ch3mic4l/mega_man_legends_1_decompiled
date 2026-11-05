@@ -1818,3 +1818,20 @@ Orchestrator correction, 2026-11-04: the new guidance supersedes the earlier com
 - Eight script-address/tick global names are also proposals only: `Stg_vertex5_script_10`, `Stg_vertex5_ticks_10`, `Stg_vertex5_script_12`, `Stg_vertex5_ticks_12`, `Stg_vertex6_script_10`, `Stg_vertex6_ticks_10`, `Stg_vertex6_script_12`, `Stg_vertex6_ticks_12`. The four schedule cursor names stay applied.
 - Findings 2 and 3 remain resolved by the preceding preservation commits: all member tokens match base, all 324 original comments remain intact apart from explicit identifier updates, and long descriptions are retained beside added notes. Fix round 1 verifies those invariants again.
 - Corrected final counts: 122 completed passes (5 function renames, 56 active function proposals, 61 retained names); 8 definitions skipped for lint and 10 FUNCTIONAL members skipped for missing member fixtures. There are 64 function-name proposals including the eight lint-skipped members, 4 applied global names, 8 lint-skipped global proposals and 16 field proposals.
+
+## m7-solsw96 r1
+
+Conversion resumed at 21:10 PST on 2026-11-04 under the orchestrator's cutoff
+clarification. Main `func_800394AC` became MATCHING in `1e780f0c1`: a coherent
+CameraWork view, direct input-field reads and an independent target-height/state
+store order give a normal linked 316-byte MATCH. The unchanged CameraWork type
+was moved above its new user. Its short comment states the two paths and the
+remaining mode uncertainty; `camera` and `heading` are readable locals. The
+assembly-derived fixture remains registered.
+
+`Camera_reverse_transition`, `Camera_work` and `Player_pos_y` are proposal rows
+in `docs/naming.md`. Actual renames would reach `game_8003BE40.c`, shared data
+consumers and/or fixture infrastructure outside the pool, so the symbols stay.
+The other 22 assigned functions remain unchanged FUNCTIONAL: 17 fresh misses
+and five fixed exclusions after the complete pool survey. Final forms and
+bounds are recorded in `docs/hard-m7-solsw96.md`.
