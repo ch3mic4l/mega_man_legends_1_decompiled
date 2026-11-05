@@ -152,7 +152,7 @@ void functest_st19_func_8010556C(void) {
         if (row >= 0) {
             u8 *r = expected_hud + row * 0x24;
             put16(r, 0x18, 0); put16(r, 0x1A, 0);
-            r[0] = 3; r[0xD] = 1; r[0xC] = 0x60;
+            r[0] = 3; r[0xD] = 1; r[0xC] = 0x60; /* PS1-layout */
             put32(r, 0x10, 0x2C786060u); put32(r, 0x20, PS1_KSEG0_BASE + REC);
             cnt++;
         }
