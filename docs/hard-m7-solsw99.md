@@ -97,8 +97,8 @@ simplification, not an extension of the mask-local exception.
 
 ## Complete pool disposition
 
-**0 promoted / 3 fresh misses / 12 untried with a new source form.** The twelve
-include eleven standalone functions and one inline helper with no independent
+**0 promoted / 4 fresh misses / 11 untried with a new source form.** The eleven
+include ten standalone functions and one inline helper with no independent
 expected symbol. All fifteen entries were requested in the census; fourteen
 received valid measurements. The helper's lookup error is not a zero score.
 All unchanged source is exactly the base revision recorded above. Figures are
@@ -112,7 +112,7 @@ resolved whole-unit NON_MATCHING lines / score / built:original bytes.
 | `func_80063334` | 4 / 275 / 720:720 | Fresh miss above. Hold constant still placed after the load; parked dead-counter assignment remains refused. |
 | `func_80063BC8` | 5 / 125 / 100:104 | Fresh miss above. No negative subscript or new extern alias. |
 | `func_80062CF0` | 5 / 265 / 872:872 | Fresh misses above. Early row read across a clear is not an opaque-call load. |
-| `func_8001E4C4` | 6 / 38 / 140:140 | Untried: second cursor/counter saved registers swap. Sentinel, loop, counter width, cursor, goto and complete update arms already logged; `hard-m7-retry12c.md`, `hard-m7-solsw29.md`, `hard-m7-solsw50.md`. |
+| `func_8001E4C4` | 6 / 38 / 140:140 | Fresh miss in the resumed pass below: second cursor/counter saved registers still swap. Earlier sentinel, loop, counter width, cursor, goto and complete update arms are logged in `hard-m7-retry12c.md`, `hard-m7-solsw29.md`, `hard-m7-solsw50.md`. |
 | `func_8003B5B4` | 13 / 710 / 764:764 | Untried: scalar byte extern would conflict with the canonical array object. `hard-m7-retry10a.md`, `hard-m7-solsw27.md`, `hard-m7-solsw65.md`. No D1 or game-variable memmap workaround. |
 | `func_8001DD88` | 15 / 1275 / 56:56 | Untried: absolute stream-byte access versus configured -G32 and required overlapping-stream order. `hard-m7-mainrule1.md`, `hard-m7-solsw64.md`. No compiler-setting change. |
 | `func_80035724` | 17 / 1000 / 432:452 | Untried: original frame pad and common-tail cross-jumping. Typed coordinates, complete arms, widths and hit-slot placements already logged; `hard-m7-retry12b.md`, `hard-m7-solsw53.md`, `hard-m7-solsw59.md`. |
@@ -130,3 +130,43 @@ No function was promoted, so no NON_MATCHING wrapper, fixture, symbol or name
 was removed, retired or changed. No new ruling-dependent form is proposed.
 For future assignment, `Pose_slot` must be considered together with its actual
 parent `func_800329D4`; this task deliberately does not broaden that ownership.
+
+
+## Resumed conversion pass: func_8001E4C4
+
+The orchestrator clarified at 21:10 PST on 2026-11-04 that the conversion cutoff
+is 02:00 on November 5, with the report due at 02:30. The earlier documentation
+commits are retained; this continuation revisits all candidates without a firm
+semantic, ownership or compiler-setting exclusion, closest first.
+
+Earlier history for this function: `hard-m7-mainsmall1.md`,
+`hard-m7-maineighteenth1.md`, `hard-m7-swfix21.md`,
+`hard-m7-mainretry3.md`, `hard-m7-solsw10.md`, `hard-m7-solsw29.md`,
+`hard-m7-solsw50.md`. In particular, the empty one-shot increment wrapper and
+self-assignment in a call argument remain refused and were not used.
+
+The fresh termination variants omit pointless advancement of local cursors
+once the eighth entry has finished, or handle the skip sentinel with a switch.
+Additional bounded diagnostics measure one indexed table with one cursor, an
+unsigned full-width counter interpreted as signed at the bound, and a real
+load-and-exit condition. The word-loaded-byte diagnostic overlaps the previously
+logged width investigation and is not credited as a new opening. No end pointer
+beyond a possibly short sentinel-terminated input is formed in the source.
+
+| Isolated resolved form | Lines | Score | Built / original B |
+| --- | ---: | ---: | ---: |
+| Unchanged control | 6 | 38 | 140 / 140 |
+| Return at eighth entry before cursor advancement | 19 | 851 | 152 / 140 |
+| Switch on skip sentinel | 6 | 38 | 140 / 140 |
+| Full-width loaded bytes, diagnostic | 11 | 308 | 140 / 140 |
+| Complete skip/normal arms with terminal exit | 19 | 991 | 152 / 140 |
+| Indexed first table, second-table cursor | 13 | 641 | 136 / 140 |
+| First-table cursor, indexed second table | 14 | 641 | 136 / 140 |
+| Unsigned counter, signed bound interpretation | 6 | 38 | 140 / 140 |
+| Load in the real exit condition | 6 | 38 | 140 / 140 |
+
+The ordinary control-flow, typed-array cursor and full-width counter forms do
+not remove the saved-register swap. Best remains 6 / 38 / 140:140 B. The terminal
+forms instead keep an additional bound register and alter the target loop.
+No source or fixture change is retained. Approximately 9 focused minutes for
+the resumed history, original assembly and eight measured alternatives.
