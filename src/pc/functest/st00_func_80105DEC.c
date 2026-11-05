@@ -1,0 +1,107 @@
+/* DATA-OK: synthetic damage modes, descriptor limits, record guards and bearings.
+ * Asm: low-24-bit damage; mode mask 0x38000000 selects health subtraction,
+ * signed halfword health/counter checks and sounds. Flag 8 can turn toward
+ * the target (or away by 0x800), reset state/counter, then set f15E=0x7FFF. */
+#include "functest.h"
+#include "wraps.h"
+#include "runtime.h"
+#include <string.h>
+s32 st00__func_80105DEC(StgRec *);
+#define REC 0x140000u
+#define TABLE 0x160000u
+#define DESC 0x162000u
+#define SLOT 0x98844u
+#define WIN 0x600u
+static u8 expected[WIN];
+static struct Event { unsigned kind,id,from_record;u8 image[WIN]; } events[2];
+static unsigned count,seen,effect;
+static s32 bearing_return;
+static unsigned paths[10][2];
+static int branch(unsigned slot,int yes) { paths[slot][!!yes]++;return yes; }
+static u16 get16(const u8 *p) { u16 v;memcpy(&v,p,2);return v; }
+static u32 get32(const u8 *p) { u32 v;memcpy(&v,p,4);return v; }
+static s32 signed16(u16 v) { return v<32768?v:(s32)v-65536; }
+static void put16(u8 *p,u16 v) { memcpy(p,&v,2); }
+static void put32(u8 *p,u32 v) { memcpy(p,&v,4); }
+static void callee_effect(u8 *p,unsigned kind) {
+    /* PS1-layout: full test record, halfword flags +0x36A and yaw +0x56. */
+    if(effect && kind==0) { put16(p+0x36a,get16(p+0x36a)^1);put16(p+0x56,0xbff); }
+}
+static void event(unsigned kind,unsigned id,unsigned from_record) {
+    events[count].kind=kind;events[count].id=id;events[count].from_record=from_record;
+    memcpy(events[count++].image,expected,WIN);callee_effect(expected,kind);
+}
+static void sound(s16 id,void *pos) {
+    FT_CHECK(seen<count);
+    if(seen>=count) return;
+    struct Event *e=&events[seen++];
+    FT_CHECK(e->kind==0 && id==(s16)e->id && pos==ps1ram+REC+0x14);
+    FT_CHECK(memcmp(ps1ram+REC,e->image,WIN)==0);callee_effect(ps1ram+REC,0);
+}
+static s32 bearing(SVECTOR *a,SVECTOR *b) {
+    FT_CHECK(seen<count);
+    if(seen>=count) return bearing_return;
+    struct Event *e=&events[seen++];
+    FT_CHECK(e->kind==1 && (u8 *)b==ps1ram+REC+0x364);
+    if(e->from_record) FT_CHECK((u8 *)a==ps1ram+REC+0x14);
+    else { static const u8 zero[8]={0};FT_CHECK(memcmp(a,zero,8)==0); }
+    FT_CHECK(memcmp(ps1ram+REC,e->image,WIN)==0);callee_effect(ps1ram+REC,1);
+    return bearing_return;
+}
+static void model(unsigned length) {
+    u32 hit=get32(expected+0x35c),damage=hit&((1u<<24)-1);
+    if(branch(0,!damage)) return;
+    if(branch(1,!(hit&0x38000000u))) { event(0,0xa3,1);return; }
+    put16(expected+0xb2,get16(expected+0x6e));
+    put16(expected+0x6e,(u16)(get16(expected+0x6e)-damage));
+    if(branch(2,signed16(get16(expected+0x6e))<=0)) {
+        put16(expected+0x348,(get16(expected+0x348)&0xfffd)|0x88);damage=length;
+    }
+    if(branch(3,(get16(expected+0x348)&8)!=0)) {
+        put16(expected+0x352,(u16)(get16(expected+0x352)+damage));
+        if(!branch(4,(hit&0x20000000u)!=0) && branch(5,signed16(get16(expected+0x352))<(s32)length)) event(0,0xa0,1);
+        else {
+            event(0,0xa2,1);
+            unsigned from_record=branch(6,(get16(expected+0x36a)&1)!=0);
+            event(1,0,from_record);
+            s32 target=signed16((u16)bearing_return);
+            if(!from_record || branch(7,((get16(expected+0x56)-target+0x400)&0xfff)<0x800)) put16(expected+0x56,(u16)target);
+            else put16(expected+0x56,(u16)((target+0x800)&0xfff));
+            expected[9]=4;put16(expected+0xa,0);put16(expected+0x352,0);
+        }
+    } else event(0,(branch(8,(hit&0x20000000u)!=0) || !branch(9,signed16(get16(expected+0x352))<(s32)length))?0xa2:0xa0,1);
+    put16(expected+0x15e,0x7fff);
+}
+void functest_st00_func_80105DEC(void) {
+    static const u32 damage[]={0,1,2,0xffff,0x10000,((1u<<24)-1)};
+    static const u32 modes[]={0,0x08000000u,0x10000000u,0x20000000u,0x38000000u,0x40000000u};
+    static const u16 health[]={0,1,2,0x7fff,0x8000,0xffff};
+    static const u16 counters[]={0,1,127,255,0x7fff,0xffff};
+    static const u16 flags[]={0,2,8,10,0xfffd};
+    static const u8 lengths[]={0,1,127,255};
+    static const s32 bearings[]={0,1,0x3ff,0x400,0x7ff,0x800,0xbff,0xc00,0xfff,-32768,-1,0x12345678};
+    u8 saved[WIN],savedtab[1024],saveddesc[16],savedslot[4];
+    FtSound *oldsound=ft_hook_func_8001A050;FtBearing *oldbearing=ft_hook_func_80031198;
+    unsigned a,b,c,d,f,l,k,i,serial=0;
+    memcpy(saved,ps1ram+REC,WIN);memcpy(savedtab,ps1ram+TABLE,sizeof savedtab);
+    memcpy(saveddesc,ps1ram+DESC,16);memcpy(savedslot,ps1ram+SLOT,4);
+    put32(ps1ram+SLOT,PS1_KSEG0_BASE+TABLE);
+    for(i=0;i<256;i++) put32(ps1ram+TABLE+i*4,PS1_KSEG0_BASE+DESC);
+    memset(paths,0,sizeof paths);
+    ft_hook_func_8001A050=sound;ft_hook_func_80031198=bearing;
+    for(a=0;a<6;a++) for(b=0;b<6;b++) for(c=0;c<6;c++) for(d=0;d<6;d++)
+    for(f=0;f<5;f++) for(l=0;l<4;l++) for(k=0;k<2;k++) {
+        for(i=0;i<WIN;i++) expected[i]=(u8)(i*37+serial);
+        expected[2]=(u8)serial;put32(expected+0x35c,damage[a]|modes[b]);
+        put16(expected+0x6e,health[c]);put16(expected+0x352,counters[d]);put16(expected+0x348,flags[f]);
+        put16(expected+0x36a,(serial/2)&1);put16(expected+0x56,(u16)bearings[(serial/2)%12]);
+        bearing_return=bearings[serial%12];ps1ram[DESC+9]=lengths[l];
+        memcpy(ps1ram+REC,expected,WIN);count=seen=0;effect=k;model(lengths[l]);
+        FT_CHECK(st00__func_80105DEC((StgRec *)(ps1ram+REC))==1);
+        FT_CHECK(seen==count && memcmp(ps1ram+REC,expected,WIN)==0);serial++;
+    }
+    for(i=0;i<10;i++) FT_CHECK(paths[i][0] && paths[i][1]);
+    ft_hook_func_8001A050=oldsound;ft_hook_func_80031198=oldbearing;
+    memcpy(ps1ram+REC,saved,WIN);memcpy(ps1ram+TABLE,savedtab,sizeof savedtab);
+    memcpy(ps1ram+DESC,saveddesc,16);memcpy(ps1ram+SLOT,savedslot,4);
+}
