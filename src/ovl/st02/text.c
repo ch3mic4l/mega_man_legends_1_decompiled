@@ -1603,7 +1603,7 @@ void func_80102830(StgRec *rec) {
 }
 
 /* func_80101FD8(obj) when f08 == 0, else func_80102830(obj). */
-/* Proposed: Stg_scene_update_moving_actor. */
+/* Proposed: Stg_scene_update_actor. */
 void func_80102888(ObjHdr *obj) {
     if (((StgRec *)obj)->f08 == 0) {
         func_80101FD8((StgRec *)obj);
@@ -1754,7 +1754,7 @@ void func_80102ADC(StgRec *);
  * Scene_work +8 and its f2 equals the word at Scene_work +0x1C, calls func_801029F4(rec, f4) for
  * the first table or func_80102A68(rec, f4) for the second and advances that cursor by 6. Always
  * ends with func_80102ADC(rec). */
-/* Proposed: Stg_step_sequence_triggers_ab. */
+/* Proposed: Stg_step_sequence_triggers. */
 /* Proposed globals: Stg_sequence_a_trigger, Stg_sequence_b_trigger. */
 void func_80102C44(StgRec *rec) {
     u8 *scene_work = D_800C4C48;
@@ -1842,7 +1842,7 @@ void func_80102F14(StgRec *rec) {}
 extern u32 D_801076FC[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801076FC holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-/* Proposed: Stg_scene_dispatch_animation_10. */
+/* Proposed: Stg_scene_dispatch_actor_state. */
 void func_80102F1C(StgRec *rec) {
     PS1_FN(StgFn, D_801076FC[rec->state])(rec);
 }
@@ -1954,7 +1954,7 @@ void func_80103274(StgRec *rec) {}
 extern u32 D_80107710[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80107710 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-/* Proposed: Stg_scene_dispatch_animation_1A. */
+/* Proposed: Stg_scene_dispatch_actor_state. */
 void func_8010327C(StgRec *rec) {
     PS1_FN(StgFn, D_80107710[rec->state])(rec);
 }
@@ -1972,7 +1972,7 @@ void func_801032B8(StgRec *rec) {
 }
 
 /* Calls func_80102D54(rec) when f08 is 0, otherwise func_801032B8(rec). */
-/* Proposed: Stg_scene_update_sequence_actor_ab. */
+/* Proposed: Stg_scene_update_actor. */
 void func_80103320(ObjHdr *obj) {
     if (((StgRec *)obj)->f08 == 0) {
         func_80102D54((StgRec *)obj);
@@ -2072,7 +2072,7 @@ void func_8010348C(StgRec *);
  * and D_8010A624 (calls Stg_start_sequence_d(rec, f4)); each advances by 6 when its entry matches (first
  * byte not 0xFF, f0 equals the halfword at Scene_work +8, f2 equals the word at Scene_work
  * +0x1C). Always ends with func_8010348C(rec). */
-/* Proposed: Stg_step_sequence_triggers_cd. */
+/* Proposed: Stg_step_sequence_triggers. */
 /* Proposed globals: Stg_sequence_c_trigger, Stg_sequence_d_trigger. */
 void func_801035F4(StgRec *rec) {
     u8 *scene_work = D_800C4C48;
@@ -2193,7 +2193,7 @@ void func_80103988(StgRec *rec) {}
 extern u32 D_80107994[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80107994 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-/* Proposed: Stg_scene_dispatch_animation_07. */
+/* Proposed: Stg_scene_dispatch_actor_state. */
 void func_80103990(StgRec *rec) {
     PS1_FN(StgFn, D_80107994[rec->state])(rec);
 }
@@ -2221,7 +2221,7 @@ void func_80103A74(StgRec *rec) {}
 extern u32 D_801079A0[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801079A0 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-/* Proposed: Stg_scene_dispatch_animation_03. */
+/* Proposed: Stg_scene_dispatch_actor_state. */
 void func_80103A7C(StgRec *rec) {
     PS1_FN(StgFn, D_801079A0[rec->state])(rec);
 }
@@ -2299,7 +2299,7 @@ void func_80103C98(StgRec *rec) {}
 extern u32 D_801079AC[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801079AC holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-/* Proposed: Stg_scene_dispatch_animation_09. */
+/* Proposed: Stg_scene_dispatch_actor_state. */
 void func_80103CA0(StgRec *rec) {
     PS1_FN(StgFn, D_801079AC[rec->state])(rec);
 }
