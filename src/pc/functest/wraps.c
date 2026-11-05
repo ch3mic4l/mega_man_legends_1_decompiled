@@ -2550,3 +2550,15 @@ void st1a__func_8010DDAC(StgRec *a) { if (ft_st1a_motion_wrap && ft_gen_hook) ft
 
 void __real_st1a__func_8010DD24(StgRec *a);
 void st1a__func_8010DD24(StgRec *a) { if (ft_st1a_motion_wrap && ft_gen_hook) ft_gen_hook(FTG_ST1A_DD24, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st1a__func_8010DD24(a); }
+
+/* Wave-C initializer fixtures: other generic-hook tests execute these steps for real. */
+FtGenHook *ft_hook_solsw118;
+#define FTG_SOLSW118_D(K, NAME, TYPE)                                      \
+    void __real_##NAME(TYPE *);                                           \
+    void NAME(TYPE *a) {                                                  \
+        if (ft_hook_solsw118 != NULL)                                     \
+            ft_hook_solsw118(K, FTG_ARG(a), 0, 0);                         \
+        else                                                             \
+            __real_##NAME(a);                                             \
+    }
+FTG_SOLSW118_D(FTG_ST04_4CB8, st04__func_80104CB8, StgRec)
