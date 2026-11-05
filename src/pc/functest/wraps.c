@@ -2625,3 +2625,42 @@ void st19__Stg_near_actor_step(StgRec *a) { if (ft_solsw109_wrap && ft_gen_hook)
 FTG_D(FTG_ST06_6A8C, st06__func_80116A8C, (void *r, StgTabRec *sub, s32 row), (r, sub, row), r, sub, row)
 
 FTG_D(FTG_ST12_NEAR_STEP, st12__Stg_near_actor_step, (StgRec *r), (r), r, 0, 0)
+
+FTG_D(FTG_ST1A_4B20, st1a__func_80114B20, (void *a, void *b, s32 c), (a,b,c), a,b,c)
+
+FTG_D(FTG_ST1A_4B48, st1a__func_80114B48, (void *a, void *b, s32 c), (a,b,c), a,b,c)
+
+FTG_D(FTG_ST1A_57D8, st1a__func_801157D8, (void *a, void *b, s32 c), (a,b,c), a,b,c)
+
+FTG_D(FTG_ST1A_5800, st1a__func_80115800, (void *a, void *b, s32 c), (a,b,c), a,b,c)
+
+FTG_D(FTG_ST1A_65AC, st1a__func_801165AC, (void *a, void *b, s32 c), (a,b,c), a,b,c)
+
+FTG_D(FTG_ST1A_65D4, st1a__func_801165D4, (void *a, void *b, s32 c), (a,b,c), a,b,c)
+
+FTG_D(FTG_ST1A_4478, st1a__func_80114478, (void *a, void *b, s32 c), (a,b,c), a,b,c)
+
+FTG_D(FTG_ST1A_44A0, st1a__func_801144A0, (void *a, void *b, s32 c), (a,b,c), a,b,c)
+
+FTG_D(FTG_ST1A_44C8, st1a__func_801144C8, (void *a, void *b), (a,b), a,b,0)
+
+FTG_D(FTG_ST1A_7820, st1a__func_80117820, (StgRec *a), (a), a,0,0)
+
+FTG_D(FTG_ST1A_7868, st1a__func_80117868, (StgRec *a), (a), a,0,0)
+
+FTG_D(FTG_ST1A_77CC, st1a__func_801177CC, (StgRec *a), (a), a,0,0)
+
+FTG_D(FTG_ST1A_76FC, st1a__func_801176FC, (StgRec *a, s32 b), (a,b), a,b,0)
+
+FTG_D(FTG_ST1A_4B70, st1a__func_80114B70, (void *a, void *b), (a,b), a,b,0)
+
+/* The initializer is also tested directly: only its state-handler fixture replaces it. */
+FtGenHook *ft_hook_solsw111_146D8;
+void __real_st1a__func_80114A7C(StgRec *a, void *b);
+void st1a__func_80114A7C(StgRec *a, void *b) { if (ft_hook_solsw111_146D8) ft_hook_solsw111_146D8(FTG_ST1A_4A7C, FTG_ARG(a), FTG_ARG(b), 0); else __real_st1a__func_80114A7C(a,b); }
+
+FTG_D(FTG_ST1A_5828, st1a__func_80115828, (void *a, void *b), (a,b), a,b,0)
+
+FTG_D(FTG_ST1A_65FC, st1a__func_801165FC, (void *a, void *b), (a,b), a,b,0)
+
+FTG_D(FTG_ST1A_NEAR_STEP, st1a__Stg_near_actor_step, (StgRec *a), (a), a,0,0)
