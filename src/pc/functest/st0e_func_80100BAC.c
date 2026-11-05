@@ -30,6 +30,7 @@ void functest_st0e_func_80100BAC(void) {
     for(k=0;k<4;k++) for(a=0;a<4;a++) {
         u16 flags;
         for(i=0;i<sizeof(expected);i++) expected[i]=(u8)(i*37+k+a);
+        expected[0]=(k&1)?255:0;
         expected[3]=kinds[k]; expected[0xD]=ages[a]; memcpy(ps1ram+REC,expected,sizeof(expected));
         expected[0]|=2; half(0x54,0); half(0x56,kinds[k]?0x800:0xC00);
         word(0x158,0x02000200); half(0x58,0); word(0x15C,0x200);
