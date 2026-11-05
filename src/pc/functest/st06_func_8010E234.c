@@ -29,7 +29,7 @@ static void initialize(void) {
         put16(expected+0x2c+axis*2,pos);
         put16(expected+0x5c+axis*2,get16(expected+0x54+axis*2));
     }
-    
+
     put16(expected+0x64,0x80);
 }
 static long long call(int kind,long long a,long long b,long long c) {
