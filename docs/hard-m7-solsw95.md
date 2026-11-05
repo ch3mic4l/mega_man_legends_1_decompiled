@@ -1,6 +1,6 @@
 # m7-solsw95 r1: FUNCTIONAL-to-MATCHING retries
 
-Current outcome: **0 promoted, 7 fresh conversion misses, 13 untried**.
+Current outcome: **0 promoted, 8 fresh conversion misses, 12 untried**.
 All pool source remains at `897f4a11d801ea639da51f2c7fd929d30d2514c4`.
 
 The orchestrator clarified at 21:10 PST on 2026-11-04 that the cutoff is
@@ -269,3 +269,39 @@ The previously measured snapshot control remains best: 13 lines / score 110,
 the score; the slot-loop addresses/registers remain wrong. The scratch-only
 D_80098788 declaration exposes the existing u8 extern hidden by another inactive
 guard; no declaration or source change is retained. No new ruling question.
+
+### func_80019210: unchanged FUNCTIONAL (about 4 minutes)
+
+Earlier: `hard-m7-mainninth2.md`, `hard-ptrorder.md`,
+`hard-m7-retry3a.md`, `hard-m7-solsw40.md`, and `hard-m7-solsw56.md`.
+The normalized control removes the old initialization alias and dead tail
+assignment; that normalization was already measured and is not a fresh gain.
+
+The new local BandPacket view has the actual nine-word GPU packet layout:
+tag and four colour/command words, with four distinct x/y halfword pairs.
+PS1_LAYOUT proves 0x24 bytes and offset assertions prove rgb1=0xC, x3=0x20.
+The array shape remains [][32], so buffer strides are the original 0x480.
+Colour stores now use real u32 fields; tag initialization uses PSX_TAG_WORD.
+There is no word/halfword overlap at one data field and no raw cast-word
+colour store, fake frame, changed shared header, or altered array bound.
+
+Fresh variants use a typed array root or direct typed field expressions.
+Bounded combinations read each OT head immediately before its link use,
+share one live packet local for the two bands, or write the state dispatch
+as an if/else chain. Existing GPU macros perform all links. The original
+initialization loops and per-frame store/call order are preserved.
+
+| Selected-function form | Lines | Score | C / expected B |
+|---|---:|---:|---:|
+| Unchanged control | 15 | 90 | 692 / 692 |
+| Remove old alias and dead tail assignment (control) | 15 | 90 | 692 / 692 |
+| Named typed array root with actual packet word fields | 106 | 5365 | 676 / 692 |
+| Direct typed packet word fields | 15 | 90 | 692 / 692 |
+| Direct word fields plus immediate link-head loads | 15 | 90 | 692 / 692 |
+| Direct word fields plus one live packet local | 25 | 625 | 692 / 692 |
+| Direct word fields plus if/else state dispatch | 46 | 925 | 684 / 692 |
+
+Direct typed fields and immediate head loads tie the 15-line / score-90,
+692/692 B control. The named root, shared packet and dispatch alternatives
+worsen it. The display-buffer/row-offset register swap remains; no source,
+layout, field-type or fixture change is retained. No new ruling question.
