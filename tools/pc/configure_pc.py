@@ -438,7 +438,9 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_801200DC",
                                   "func_80120268",
                                   "func_80120348",
-                                  "Stg_near_actor_step"]), ("st03", ["func_8010B2CC", "func_8010A788", "func_8010C7E8", "func_8010D268", "func_8010DAE8", "func_801007B4", "func_80103AB0", "func_80103BA0", "func_80103CC4", "func_80111524", "func_80111A50", "func_80112324",
+                                  "Stg_near_actor_step",
+                                  "func_8012B680",
+                                  "func_8012B544"]), ("st03", ["func_8010B2CC", "func_8010A788", "func_8010C7E8", "func_8010D268", "func_8010DAE8", "func_801007B4", "func_80103AB0", "func_80103BA0", "func_80103CC4", "func_80111524", "func_80111A50", "func_80112324",
                                   "Stg_near_actor_step"]), ("st00", ["func_80106974", "func_801073A4", "func_801073F0"]),
                         # st09_func_8010E248.c: transition handlers.
                         ("st09", ["func_8010E33C", "func_8010E360",
@@ -459,7 +461,8 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_80101B28",
                                   "func_80101BF8",
                                   "func_80101C4C",
-                                  "func_80101C94"]),
+                                  "func_80101C94",
+                                  "Stg_near_actor_step"]),
                         # the 424 B family of st03 (walker424.h; src/pc/functest/st12_func_80106F28.c, st1b_func_8010A380.c, st19_func_8010B64C.c): the snap and step callees of the walker's heading step
                         ("st15", ["func_801002B8"]),
                         ("st0f", ["func_80103C28", "func_80103CD8", "func_80103E08",
@@ -473,7 +476,8 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                         ("shl_0d", ["func_800D8A6C", "Shl_probe_beam_path", "Shl_test_beam_contact", "func_800D8AB8", "func_800D8D08"]),
                         ("st12", ["func_801070D0", "func_801075FC",
                                   "Stg_near_actor_step"]),
-                        ("st1b", ["func_8010A528", "func_8010AA54"]),
+                        ("st1b", ["func_8010A528", "func_8010AA54",
+                                  "func_801093EC"]),
                         # st19 func_80114E60 and func_80111458 (src/pc/functest/st19_func_80114E60.c, st19_func_80111458.c): the spawn routine and the sound-slot setter, C in their own translation unit
                         ("st19", ["func_801139E4", "func_8010B7F4", "func_8010BD20", "func_80114FC4", "func_80111C08", "func_80111C6C", "func_80111B1C", "func_80113A2C", "func_80115008",
                                     "Stg_near_actor_step"]),
@@ -515,7 +519,8 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_801036E0",
                                   "func_8010390C",
                                   "func_80103CB8",
-                                  "func_80103C90"]),
+                                  "func_80103C90",
+                                  "Stg_near_actor_step"]),
                         # st0b_func_801058E4.c: waypoint steps; st0b_func_801048FC.c: component steps.
                         ("st0b", ["func_801123C0", "Stg_rowtab_create", "func_80106C90", "func_80106F6C", "func_80106550", "func_80106E4C", "func_80117938", "func_80117A74",
                                     "func_80103BC8",

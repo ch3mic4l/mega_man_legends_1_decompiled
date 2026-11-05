@@ -782,6 +782,16 @@ enum { FTG_ST06_8520 = 68122 };
 
 enum { FTG_ST08_NEAR_STEP = 119001 };
 
+enum { FTG_ST0D_NEARSTEP = 120001 };
+
+enum { FTG_ST13_NEARSTEP = 120002 };
+
+enum { FTG_ST1B_93EC = 120003 };
+
+enum { FTG_ST05_B680 = 120004 };
+
+enum { FTG_ST05_B544 = 120005 };
+
 #endif
 
 extern int ft_st09_d6ec_wrap;
