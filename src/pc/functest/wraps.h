@@ -511,6 +511,13 @@ enum {
     FTG_ST05_BD0C, FTG_ST05_C37C, FTG_ST05_A9EC,
     /* st05_func_8012C6A0.c, st05_func_8012C344.c, st05_func_8012BF74.c: the same-overlay helpers of the 8012xxxx machines */
     FTG_ST05_B8FC, FTG_ST05_B948, FTG_ST05_B788, FTG_ST05_BA14,
+
+    FTG_ST0A_80101F80,
+    FTG_ST10_80101510,
+    FTG_ST11_801007CC,
+    FTG_ST10_4EC4,
+    FTG_ST10_NEAR_STEP,
+    FTG_ST11_NEAR_STEP,
     FTG_N
 };
 

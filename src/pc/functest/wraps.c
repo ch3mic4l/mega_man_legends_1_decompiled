@@ -2809,3 +2809,14 @@ void st1b__Stg_near_actor_step(StgRec *a) { if (ft_solsw122_wrap && ft_gen_hook)
 s32 __real_st09__func_80112918(StgRec *);
 s32 st09__func_80112918(StgRec *a) { return ft_solsw122_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_SOLSW122_2918, FTG_ARG(a), 0, 0) : __real_st09__func_80112918(a); }
 
+FTG_D(FTG_ST0A_80101F80, st0a__func_80101F80, (u8 *a), (a), a, 0, 0)
+
+FTG_D(FTG_ST10_80101510, st10__func_80101510, (u8 *a), (a), a, 0, 0)
+
+FTG_D(FTG_ST11_801007CC, st11__func_801007CC, (u8 *a), (a), a, 0, 0)
+
+FTG_D(FTG_ST10_4EC4, st10__func_80104EC4, (StgRec *a), (a), a, 0, 0)
+
+FTG_D(FTG_ST10_NEAR_STEP, st10__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
+
+FTG_D(FTG_ST11_NEAR_STEP, st11__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
