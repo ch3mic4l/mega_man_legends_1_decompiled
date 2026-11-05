@@ -2553,5 +2553,5 @@ void st1a__func_8010DD24(StgRec *a) { if (ft_st1a_motion_wrap && ft_gen_hook) ft
 
 FTG_D(FTG_ST0D_283C, st0d__func_8010283C, (void *a, StgInitA *b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST0D_2864, st0d__func_80102864, (void *a, StgInitB *b, s32 c), (a, b, c), a, b, c)
-FTG_D(FTG_ST0D_3690, st0d__func_80103690, (void *a, void *b, s32 c), (a, b, c), a, b, c)
-FTG_D(FTG_ST0D_36B8, st0d__func_801036B8, (void *a, void *b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST0D_3690, st0d__func_80103690, (void *a, StgInitA *b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST0D_36B8, st0d__func_801036B8, (void *a, StgInitB *b, s32 c), (a, b, c), a, b, c)
