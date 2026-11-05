@@ -351,6 +351,7 @@ s32 __wrap_func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3) {
 }
 
 s32 __wrap_func_8001A050(s32 id, StgPos *pos) {
+    if (ft_hook_func_8001A050_word != NULL) { ft_hook_func_8001A050_word(id, pos); return 0; }
     if (ft_hook_func_8001A050 != NULL) {
         ft_hook_func_8001A050(id, pos);
         return 0;
@@ -2482,3 +2483,5 @@ u32 * __real_ClearOTagR(u32 *a,s32 b);
 u32 * __wrap_ClearOTagR(u32 *a,s32 b) { return ft_hook_solsw105?(u32 *)(intptr_t)ft_hook_solsw105(FTG_FRAME_CLEAR_OT,FTG_ARG(a),b,0):__real_ClearOTagR(a,b); }
 void __real_pc_hook_idle(int a);
 void __wrap_pc_hook_idle(int a) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_IDLE,a,0,0);else __real_pc_hook_idle(a); }
+
+FtSoundWord *ft_hook_func_8001A050_word;

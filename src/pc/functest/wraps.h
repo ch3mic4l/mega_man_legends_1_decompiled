@@ -632,6 +632,10 @@ extern FtGenHook *ft_hook_st06_func_80105D20;
 
 extern FtGenHook *ft_hook_solsw105;
 
+/* Optional word-wide sound-ID recorder; NULL preserves the legacy hook. */
+typedef void FtSoundWord(s32 id, void *pos);
+extern FtSoundWord *ft_hook_func_8001A050_word;
+
 #endif
 
 extern int ft_st09_d6ec_wrap;
