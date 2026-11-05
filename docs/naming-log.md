@@ -2094,3 +2094,12 @@ No promotions or new FUNCTIONAL conversions. st15 `func_80101524`,
 names, comments, locals and fixtures. All typed +0x15C probes missed and were
 restored; no naming changes are justified by this retry. See
 `docs/hard-m7-astrasw3.md` for the measurements and shared-layout question.
+
+## m7-astrasw4 r1
+
+2026-11-04: no promotions or renames. The six +0x15C rematch candidates
+(st16 `func_801010D4`, `func_801012A0`, `func_80101B88`, `func_80101D24`;
+st1e `func_80101AF0`, `func_80101CB8`) remain unchanged FUNCTIONAL. Their
+existing comments, locals, fixtures and names are retained. No new name is
+asserted: the stage objects are not identified beyond their existing behaviour.
+See `docs/hard-m7-astrasw4.md` for the typed-field and StgScale measurements.
