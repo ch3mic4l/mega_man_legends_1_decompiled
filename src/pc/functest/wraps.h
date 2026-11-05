@@ -664,6 +664,8 @@ enum { FTG_ST17_A364 = 68117 };
 enum { FTG_ST17_B7A4 = 68118, FTG_5D4E8 };
 extern int ft_st17_timer_wrap;
 
+enum { FTG_ST03_NEAR_STEP = 68120 };
+
 #endif
 
 extern int ft_st09_d6ec_wrap;
