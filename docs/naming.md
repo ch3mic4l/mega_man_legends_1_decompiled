@@ -2925,3 +2925,4 @@ The pass keeps function, global and field symbols unchanged. Names below follow 
 | `shl_09 D_800D9704` | `Shl09_flying_contact_values` | data | behaviour (m7-solsw92 r1): Player level selects the flying effect contact tag value. |
 | `shl_09 D_800D97D8` | `Shl09_forward_radii` | data | behaviour (m7-solsw92 r1): Player level selects both extents of the forward contact span. |
 | `shl_03 func_800D8CF4`, `shl_06 func_800D8CC0` | `Shl_spawn_trail_effect` | func | behaviour (m7-solsw92 r1): allocates kind 1 / variant 0x83 at the source position. Identical 104-byte family; both copies and the only direct C caller (Shl03_update_shot) are in this pool. |
+| `StgRec.f08`, `StgHdlRec.f08`, `StgFx.f08` | `step` | field | behaviour (proposed; m7-solsw92 r1): byte +0x08 selects state handlers and advances during initialization. Shared headers and all field users are left to the orchestrator. |

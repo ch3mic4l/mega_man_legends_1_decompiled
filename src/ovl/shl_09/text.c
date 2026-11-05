@@ -240,6 +240,7 @@ void Shl09_initialize_transient_effect(StgRec *rec) {
     rec->f88 = 0x3D48002C;
     rec->f8C = 0x2E808080;
     rec->f00 = rec->f00 | 0x22;
+    /* NEEDED f0D reread: caching changes 8 lines, 116 -> 112 B (formlint). */
     *((u8 *)rec + 0x96) = Shl09_display_size_pairs[rec->f0D * 2]; /* PS1-layout */
     *((u8 *)rec + 0x97) = Shl09_display_heights[rec->f0D * 2]; /* PS1-layout */
     *(u16 *)((u8 *)rec + 0x98) = 0x60; /* PS1-layout */
@@ -383,14 +384,14 @@ void Shl09_register_flying_collision(StgRec *rec) {
  * Called at timer 9 of the attached effect when D_800B56EE enables it. */
 void Shl09_spawn_flying_child(ShlSrc *src) {
     StgFx *fx;
-    u8 effect_type;
+    u8 b;
 
     fx = (StgFx *)func_80031598();
     if (fx != NULL) {
         fx->kind = 1;
-        effect_type = src->b2;
+        b = src->b2;
         fx->f3 = 1;
-        fx->f2 = effect_type;
+        fx->f2 = b;
         fx->f0C = src->b1;
     }
 }
@@ -404,38 +405,38 @@ extern ShlVecRaw D_800B5558;
 /* Allocates a transient effect carrying the source effect type and owner.
  * Places its display 0x64 scaled units forward of D_800B5558 using current aim and player yaw.
  * Called at timer 9 of the attached effect. */
-void Shl09_spawn_forward_effect(ShlSrc *source) {
-    s16 forward_step[3];
+void Shl09_spawn_forward_effect(ShlSrc *rec) {
+    s16 out[3];
     union {
         ShlVecRaw raw;
         s16 h[4];
-    } base_pos;
+    } src;
     union {
         s32 w[3];
         s16 h[6];
-    } display_fix;
+    } acc;
     StgFx *fx;
-    u8 effect_type;
-    s32 coordinate;
+    u8 b2;
+    s32 hw;
 
-    base_pos.raw = D_800B5558;
-    Shl09_calculate_forward_step(forward_step, 0x64);
-    display_fix.w[0] = (s32)(((u32)base_pos.h[0] << 0x10) + ((u32)forward_step[0] << 8));
-    display_fix.w[1] = (s32)(((u32)base_pos.h[1] << 0x10) + ((u32)forward_step[1] << 8));
-    display_fix.w[2] = (s32)(((u32)base_pos.h[2] << 0x10) + ((u32)forward_step[2] << 8));
+    src.raw = D_800B5558;
+    Shl09_calculate_forward_step(out, 0x64);
+    acc.w[0] = (s32)(((u32)src.h[0] << 0x10) + ((u32)out[0] << 8));
+    acc.w[1] = (s32)(((u32)src.h[1] << 0x10) + ((u32)out[1] << 8));
+    acc.w[2] = (s32)(((u32)src.h[2] << 0x10) + ((u32)out[2] << 8));
     fx = (StgFx *)func_80031598();
     if (fx != NULL) {
         fx->kind = 1;
-        effect_type = source->b2;
+        b2 = rec->b2;
         fx->f3 = 2;
-        fx->f2 = effect_type;
-        fx->f0C = source->b1;
-        coordinate = display_fix.h[1];
-        *(s16 *)((u8 *)fx + 0x90) = coordinate; /* PS1-layout */
-        coordinate = display_fix.h[3];
-        *(s16 *)((u8 *)fx + 0x92) = coordinate; /* PS1-layout */
-        coordinate = display_fix.h[5];
-        *(s16 *)((u8 *)fx + 0x94) = coordinate; /* PS1-layout */
+        fx->f2 = b2;
+        fx->f0C = rec->b1;
+        hw = acc.h[1];
+        *(s16 *)((u8 *)fx + 0x90) = hw; /* PS1-layout */
+        hw = acc.h[3];
+        *(s16 *)((u8 *)fx + 0x92) = hw; /* PS1-layout */
+        hw = acc.h[5];
+        *(s16 *)((u8 *)fx + 0x94) = hw; /* PS1-layout */
     }
 }
 
@@ -444,11 +445,14 @@ void Shl09_spawn_forward_effect(ShlSrc *source) {
  * Called at initialization and each attached-effect frame. */
 void Shl09_copy_attachment_position(StgRec *rec) {
     StgPos attachment_pos;
-    u16 coordinate;
+    u16 coordinate; /* NEEDED: u32 or s32 changes 3 lines (152 B baseline, formlint). */
 
     attachment_pos = *(StgPos *)D_800B5578;
+    /* NEEDED attachment_pos.x reread: caching changes 10 lines, 152 -> 140 B. */
     ((StgMove *)rec)->fix.x = (s32)((u32)attachment_pos.x << 0x10);
+    /* NEEDED attachment_pos.y reread: caching changes 11 lines, 152 -> 140 B. */
     ((StgMove *)rec)->fix.y = (s32)((u32)attachment_pos.y << 0x10);
+    /* NEEDED attachment_pos.z reread: caching changes 11 lines, 152 -> 140 B. */
     ((StgMove *)rec)->fix.z = (s32)((u32)attachment_pos.z << 0x10);
     coordinate = attachment_pos.x;
     ((StgMove *)rec)->pos.x = coordinate;
