@@ -2294,3 +2294,7 @@ s32 __real_SquareRoot0(s32 a);
 s32 __wrap_SquareRoot0(s32 a) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_SQROOT0, FTG_ARG(a), 0, 0) : __real_SquareRoot0(a); }
 s32 __real_ratan2(s32 a, s32 b);
 s32 __wrap_ratan2(s32 a, s32 b) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_ATAN2, FTG_ARG(a), FTG_ARG(b), 0) : __real_ratan2(a,b); }
+void __real_st13__func_8010B9F0(StgRec *a);
+void st13__func_8010B9F0(StgRec *a) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST13_B9F0, FTG_ARG(a), 0, 0); else __real_st13__func_8010B9F0(a); }
+s32 __real_st13__func_8010C46C(StgRec *a);
+s32 st13__func_8010C46C(StgRec *a) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_ST13_C46C, FTG_ARG(a), 0, 0) : __real_st13__func_8010C46C(a); }

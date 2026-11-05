@@ -326,6 +326,8 @@ enum {
     FTG_ST19_15008,
     FTG_SQROOT0,
     FTG_ATAN2,
+    FTG_ST13_B9F0,
+    FTG_ST13_C46C,
     FTG_N
 };
 

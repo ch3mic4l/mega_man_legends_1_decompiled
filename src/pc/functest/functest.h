@@ -674,3 +674,4 @@ void functest_st19_func_80113930(void);
 void functest_st19_func_80113048(void);
 void functest_st19_func_80114CC0(void);
 void functest_main_func_80038370(void);
+void functest_st13_func_8010C0DC(void);
