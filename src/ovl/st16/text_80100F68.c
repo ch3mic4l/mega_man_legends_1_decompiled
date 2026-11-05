@@ -1300,34 +1300,33 @@ void Stg_anim_palette_step(StgRec *rec) {
 
 /* Sets prev_image = cur_image and reads the control byte (s8) of the current entry. A negative
  * byte: -1 returns -1 when entry_ticks == ticks_shown (otherwise the entry stays); any other
- * negative sets entry = script + (control & 0x7F) * 4. A non-negative byte advances entry by 4. Then
+ * negative sets entry = script + (ctl & 0x7F) * 4. A non-negative byte advances entry by 4. Then
  * loads entry_ticks from the entry, clears ticks_shown, sets cur_image from the entry's frame
  * index (lo + hi * 256, scaled by 2 into D_800AD168) and returns 0. */
 /* Proposed Stg_anim_advance_entry: decodes entry control/duration and the image index, returning -1 at
  * a completed terminal entry. Other overlay copies defer the family rename.
  */
 
-s32 func_801030B4(StgAnim *anim) {
-    StgAnimCmd *entry;
-    s8 control; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
-    entry = PS1_P(StgAnimCmd, anim->entry);
-    anim->prev_image = anim->cur_image;
-    control = entry->ctl;
-    if (control < 0) {
-        if (control == -1) {
-            if (anim->entry_ticks == anim->ticks_shown) {
+s32 func_801030B4(StgAnim *a) {
+    StgAnimCmd *c;
+    s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
+    c = PS1_P(StgAnimCmd, a->entry);
+    a->prev_image = a->cur_image;
+    ctl = c->ctl;
+    if (ctl < 0) {
+        if (ctl == -1) {
+            if (a->entry_ticks == a->ticks_shown) {
                 return -1;
             }
         } else {
-            anim->entry = anim->script + (control & 0x7F) * 4;
+            a->entry = a->script + (ctl & 0x7F) * 4;
         }
     } else {
-        anim->entry = anim->entry + 4;
+        a->entry = a->entry + 4;
     }
-    entry = PS1_P(StgAnimCmd, anim->entry);
-    anim->entry_ticks = entry->dur;
-    anim->ticks_shown = 0;
-    /* hi is u8: hi << 8 is at most 0xFF00, within int on both supported targets. */
-    anim->cur_image = PS1_A(D_800AD168) + (entry->lo + (entry->hi << 8)) * 2;
+    c = PS1_P(StgAnimCmd, a->entry);
+    a->entry_ticks = c->dur;
+    a->ticks_shown = 0;
+    a->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
     return 0;
 }
