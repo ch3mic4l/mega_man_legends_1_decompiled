@@ -51,11 +51,12 @@ static void expect(int kind,StgRec *r,PL_WORK *p){
 }
 void functest_st08_func_80108D18(void){
     static const u8 anims[]={0,3,255},counts[]={0,1,128,255},stages[]={0x11,0x12,0x92};
-    static const u32 masks[]={0,1,0x08000000,0x08000001,(1u<<31)},busy_values[]={0,1,(1u<<31)};
+    static const u32 masks[]={0,1,0x08000000,0x08000001,(1u<<31),2,4,8,0x10,0x20,0x40,0x80,0xff,0x100},busy_values[]={0,1,(1u<<31)};
     u8 saved[sizeof(StgRec)],ps[sizeof(PL_WORK)],initial[sizeof(StgRec)],pi[sizeof(PL_WORK)];StgRec expected;PL_WORK pe;
     u16 old_stage;u32 old_flags=D_80098A58;unsigned mode,a,c,s,f,b,i,e;
     memcpy(&old_stage,Game_stage,2);memcpy(saved,ps1ram+REC,sizeof(saved));memcpy(ps,D_800B51B0,sizeof(ps));ft_gen_hook=hook;ft_hook_func_8003A13C=busy;ft_hook_camera_end_restore=camera;ft_hook_func_80031824=release;
-    for(e=0;e<5;e++)for(mode=0;mode<256;mode++)for(a=0;a<3;a++)for(c=0;c<4;c++)for(s=0;s<3;s++)for(f=0;f<5;f++)for(b=0;b<3;b++){
+    for(e=0;e<5;e++)for(mode=0;mode<256;mode++)for(a=0;a<3;a++)for(c=0;c<4;c++)for(s=0;s<3;s++)for(f=0;f<14;f++)for(b=0;b<3;b++){
+        if(f>=5 && (e || mode!=2 || a || c || s!=1 || b))continue;
         if(e && mode!=0 && mode!=1 && mode!=3 && mode!=4 && mode!=21 && mode!=22)continue;
         for(i=0;i<sizeof(initial);i++)initial[i]=(u8)(i*37+mode+a+c+s+f+b+e);
         for(i=0;i<sizeof(pi);i++)pi[i]=(u8)(i*53+mode+a+c+s+f+b+e);
