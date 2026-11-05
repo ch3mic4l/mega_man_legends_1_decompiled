@@ -137,9 +137,25 @@ void functest_st00_func_80105DEC(void) {
         put16(expected+0x36a,0);put16(expected+0x56,0x1234);
         bearing_return=0x400;effect=k;exercise(127,table,descriptors,slot);serial++;
     }
+    /* With positive health, only group flag 8 may increment the counter. */
+    for(a=0;a<16;a++) for(k=0;k<2;k++) {
+        for(i=0;i<WIN;i++) expected[i]=(u8)(i*37+serial);
+        expected[2]=(u8)serial;put32(expected+0x35c,0x10000001u);
+        put16(expected+0x6e,0x7fff);put16(expected+0x352,0);put16(expected+0x348,(u16)(1u<<a));
+        put16(expected+0x36a,1);put16(expected+0x56,0xc00);
+        bearing_return=0x400;effect=k;exercise(127,table,descriptors,slot);serial++;
+    }
+    /* Force a bearing call: only bit 0 selects record position over origin. */
+    for(a=0;a<16;a++) for(k=0;k<2;k++) {
+        for(i=0;i<WIN;i++) expected[i]=(u8)(i*37+serial);
+        expected[2]=(u8)serial;put32(expected+0x35c,0x20000001u);
+        put16(expected+0x6e,0x7fff);put16(expected+0x352,0);put16(expected+0x348,8);
+        put16(expected+0x36a,(u16)(1u<<a));put16(expected+0x56,0xc00);
+        bearing_return=0x400;effect=k;exercise(127,table,descriptors,slot);serial++;
+    }
     for(i=0;i<10;i++) FT_CHECK(paths[i][0] && paths[i][1]);
     for(i=0;i<6;i++) FT_CHECK(edge_hits[i]);
-    FT_CHECK(serial==52256);
+    FT_CHECK(serial==52320);
     ft_hook_func_8001A050=oldsound;ft_hook_func_80031198=oldbearing;
     memcpy(ps1ram+REC,saved,WIN);memcpy(ps1ram+TABLE,savedtab,sizeof savedtab);
     memcpy(ps1ram+DESC,saveddesc,sizeof saveddesc);memcpy(ps1ram+SLOT,savedslot,4);
