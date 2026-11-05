@@ -2869,3 +2869,13 @@ The pass keeps function, global and field symbols unchanged. Names below follow 
 | `shl_07 func_800D888C` | `Shl07_attract_effects` | func | behaviour (m7-solsw92 r1): Moves nearby variant-0x87 effects toward the owner using the selected radius and speed. |
 | `shl_07 D_800D8C28` | `Shl07_state_handlers` | data | behaviour (m7-solsw92 r1): Indexed by f08 in the shell dispatcher. |
 | `shl_07 D_800D8C30` | `Shl07_attraction_speeds` | data | behaviour (m7-solsw92 r1): Selected by D_800B56E0; positive values scale normalized effect motion, nonpositive values select relocation. |
+| `shl_08 func_800D8804` | `Stg_dispatch_and_queue_contact` | func | behaviour (proposed; m7-solsw92 r1): Runs the shell state selected by f08, then queues its contact target and clears f7C. Copies: `main:func_800437A8`, `st05:func_80126940`, `st06:func_8011448C`, `st0a:func_80113174`, `st0c:func_8010A590`, `st10:func_8010AF4C`, `st11:func_801076A8`, `st17:func_80112874`, `st1a:func_801277C4`, `shl_02:func_800D8804`, `shl_03:func_800D8804`, `shl_06:func_800D8804`, `shl_0a:func_800D8804`, `shl_0b:func_800D8804`. |
+| `shl_08 func_800D8854` | `Shl08_initialize_homing_shot` | func | behaviour (m7-solsw92 r1): Initializes an aimed shot with random spread, a matrix and four saved trail positions. |
+| `shl_08 func_800D8AE0` | `Shl08_update_homing_shot` | func | behaviour (m7-solsw92 r1): Updates shot history, steering toward stored target coordinates while homing is active. |
+| `shl_08 func_800D8E38` | `Shl08_register_collision` | func | behaviour (m7-solsw92 r1): Registers current and previous shot positions with extent 0x30. |
+| `shl_08 func_800D8F0C` | `Shl08_spawn_impact` | func | behaviour (m7-solsw92 r1): Allocates an impact effect at the source position after shot contact. |
+| `shl_08 func_800D8F98` | `Shl08_draw_trail` | func | behaviour (m7-solsw92 r1): Queues four shaded 3D lines from the shot through its four saved positions. |
+| `shl_08 D_800D90E8` | `Shl08_state_handlers` | data | behaviour (m7-solsw92 r1): Indexed by f08 in the shell dispatcher. |
+| `shl_08 D_800D90F0` | `Shl08_impact_variants` | data | behaviour (m7-solsw92 r1): Contact impact writes the selected byte to effect f0D. |
+| `shl_08 D_800D90D8` | `Shl08_speed_scales` | data | behaviour (m7-solsw92 r1): Selected by D_800B56E6 and multiplied into each shot velocity component. |
+| `shl_08 D_800D90F8` | `Shl08_trail_colours` | data | behaviour (m7-solsw92 r1): Five colours provide successive shaded-line endpoints along the four-segment trail. |
