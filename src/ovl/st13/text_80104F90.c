@@ -4032,25 +4032,13 @@ void func_8010C400(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* Returns 1 when Sce_flag_test(f0C + 0x400) is 0 and (s8)f0E != -1; returns 0 otherwise.
- * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
-#ifdef NON_MATCHING
+/* Returns 1 when Sce_flag_test(f0C + 0x400) is 0 and the signed byte f0E is not -1; otherwise 0. */
 s32 func_8010C420(StgRec *obj) {
-    s32 f0c = obj->f0C;
-    if (Sce_flag_test(f0c + 0x400) == 0 && (s8)obj->f0E != -1) {
-        return 1;
-    }
-    /* device: identical if/else arms (D12), refused 2026-11-02 */
-    if (f0c) { /* matching: the redundant test with identical zero-return arms stays (a single return 0 changes seven listing lines, including nor/sltu generation and register use) */
-        return 0;
-    } else {
+    if (Sce_flag_test(obj->f0C + 0x400) != 0 || (s8)obj->f0E == -1) {
         return 0;
     }
+    return 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010C420);
-#endif
 
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 
