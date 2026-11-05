@@ -2271,40 +2271,45 @@ void func_80103BE8(StgRec *rec) {
 }
 
 /* When the byte at the address in f98 is 0x12: state++. */
+/* Proposed: Stg_scene_wait_animation_frame_12. */
 void func_80103C28(StgRec *rec) {
-    u8 *temp;
+    u8 *animation_frame;
 
-    temp = PS1_P(u8, rec->f98);
-    if (*temp == 0x12) {
+    animation_frame = PS1_P(u8, rec->f98);
+    if (*animation_frame == 0x12) {
         rec->state++;
     }
 }
 
 /* f24 += 0x2C0000. When the byte at the address in f98 is 0x17: state++. */
+/* Proposed: Stg_scene_advance_until_frame_17. */
 void func_80103C58(StgRec *rec) {
-    u8 *b;
+    u8 *animation_frame;
 
     rec->f24 += 0x2C0000;
-    b = PS1_P(u8, rec->f98);
-    if (*b == 0x17) {
+    animation_frame = PS1_P(u8, rec->f98);
+    if (*animation_frame == 0x17) {
         rec->state = (u8) (rec->state + 1);
     }
 }
 
+/* Empty handler; its specific scene role is unknown. */
 void func_80103C98(StgRec *rec) {}
 
 extern u32 D_801079AC[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801079AC holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_80103CA0(StgRec *obj) {
-    PS1_FN(StgFn, D_801079AC[obj->state])(obj);
+/* Proposed: Stg_scene_dispatch_animation_09. */
+void func_80103CA0(StgRec *rec) {
+    PS1_FN(StgFn, D_801079AC[rec->state])(rec);
 }
 
 extern u32 D_801079BC[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801079BC holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80103CDC(StgRec *obj) {
-    PS1_FN(StgFn, D_801079BC[obj->f09])(obj);
+/* Proposed: Stg_scene_dispatch_sequence_actor_cd. */
+void func_80103CDC(StgRec *rec) {
+    PS1_FN(StgFn, D_801079BC[rec->f09])(rec);
 }
 
 void func_80032488(void *rec);
@@ -2312,17 +2317,18 @@ void func_801035F4(StgRec *a);
 void func_80103704(StgRec *h);
 void func_80103D8C(StgRec *);
 
-/* When f08 == 0: func_80103704(h). Then func_80103CDC(h). When f0C == 0: func_80030150(h + 0x1C, h + 0x14) and func_80032488(h).
- * Finally func_801035F4(h) and func_80103D8C(h). */
-void func_80103D18(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        func_80103704((StgRec *)h);
+/* When f08 == 0: func_80103704(obj). Then func_80103CDC(obj). When f0C == 0: func_80030150(obj + 0x1C, obj + 0x14) and func_80032488(obj).
+ * Finally func_801035F4(obj) and func_80103D8C(obj). */
+/* Proposed: Stg_scene_step_sequence_actor_cd. */
+void func_80103D18(ObjHdr *obj) {
+    if (((StgRec *)obj)->f08 == 0) {
+        func_80103704((StgRec *)obj);
     }
-    func_80103CDC((StgRec *)h);
-    if (((StgRec *)h)->f0C == 0) {
-        func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
-        func_80032488((u8 *)(StgRec *)h);
+    func_80103CDC((StgRec *)obj);
+    if (((StgRec *)obj)->f0C == 0) {
+        func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
+        func_80032488((u8 *)(StgRec *)obj);
     }
-    func_801035F4((StgRec *)h);
-    func_80103D8C((StgRec *)h);
+    func_801035F4((StgRec *)obj);
+    func_80103D8C((StgRec *)obj);
 }

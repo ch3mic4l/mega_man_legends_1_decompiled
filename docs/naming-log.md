@@ -1155,6 +1155,12 @@ The report lists every other family copy and all dispositions.
 | `func_80103B50` | `Stg_scene_start_animation_07` (proposed) | Actor mode starts animation 0x07 only in state zero and then advances state. |
 | `func_80103B9C` | `Stg_scene_start_animation_08` (proposed) | Actor mode starts animation 0x08 only in state zero and then advances state. |
 | `func_80103BE8` | `Stg_scene_start_animation_09` (proposed) | D_801079AC state starts animation 9 and advances state. |
+| `func_80103C28` | `Stg_scene_wait_animation_frame_12` (proposed) | D_801079AC state advances on animation frame 0x12. |
+| `func_80103C58` | `Stg_scene_advance_until_frame_17` (proposed) | D_801079AC state advances fixed Z and advances state on animation frame 0x17. |
+| `func_80103C98` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
+| `func_80103CA0` | `Stg_scene_dispatch_animation_09` (proposed) | Actor mode dispatches D_801079AC[state]. |
+| `func_80103CDC` | `Stg_scene_dispatch_sequence_actor_cd` (proposed) | Actor update dispatches D_801079BC[f09]. |
+| `func_80103D18` | `Stg_scene_step_sequence_actor_cd` (proposed) | Actor entry initializes if needed, dispatches its mode, conditionally converts/moves, then updates C/D triggers and linked rotation. |
 | `D_8010A5F8` | `Stg_sequence_a_cursor` (proposed data) | stored PS1 cursor selected from D_801075F0; the sequence calls use parameters 0x2A,0x33,6. |
 | `D_8010A5FC` | `Stg_sequence_a_tick` (proposed data) | elapsed tick counter reset at selection and each duration boundary; the sequence calls use parameters 0x2A,0x33,6. |
 | `D_8010A600` | `Stg_sequence_b_cursor` (proposed data) | stored PS1 cursor selected from D_80107614; the sequence calls use parameters 0x2A,0x33,6. |
