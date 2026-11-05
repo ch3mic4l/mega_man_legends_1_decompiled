@@ -910,6 +910,20 @@ static const struct {
     {"st1a_func_801206A0", functest_st1a_func_801206A0},
     {"st01_func_8010080C", functest_st01_func_8010080C},
     {"st06_func_8011D4AC", functest_st06_func_8011D4AC},
+
+    {"st14_func_8010E800", functest_st14_func_8010E800},
+    {"st14_func_8010EFF8", functest_st14_func_8010EFF8},
+    {"st10_func_801085DC", functest_st10_func_801085DC},
+    {"st14_func_80111330", functest_st14_func_80111330},
+    {"st10_func_8010619C", functest_st10_func_8010619C},
+    {"st1a_func_80110090", functest_st1a_func_80110090},
+    {"st00_func_80102410", functest_st00_func_80102410},
+    {"st14_func_8010EE98", functest_st14_func_8010EE98},
+    {"st14_func_8010ED0C", functest_st14_func_8010ED0C},
+    {"st14_func_8010F110", functest_st14_func_8010F110},
+    {"st14_func_8010F268", functest_st14_func_8010F268},
+    {"st06_func_8011146C", functest_st06_func_8011146C},
+    {"st14_func_8010EB70", functest_st14_func_8010EB70},
 };
 
 int main(int argc, char **argv) {
