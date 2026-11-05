@@ -50,9 +50,9 @@ extern s32 D_80101E3C;
 extern s32 D_80101E78;
 extern s32 D_80101EA8;
 
-/* Proposed Stg_install_object_tables: installs six object-table addresses in scratchpad 0x58..0x6C and
- * clears D_800B5320. Retained for main overlay initialization caller.
- */
+/* Proposed Stg_install_object_tables: installs six table addresses at
+ * scratchpad 0x58..0x6C and clears D_800B5320. Stage_main_step calls it
+ * through D_80089714[0x18] each frame; main is outside this pool. */
 void func_80100004(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(&D_80101DF0);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(&D_80101E1C);
@@ -260,15 +260,14 @@ void StgFx_begin_emission_5(StgRec *r) {
 
 
 
-/* Decrements the byte f0D. When it reaches 0 it calls func_80031618, and if that returns a
- * record sets in it f00 = 1, f02 = 0xE, f0C = 1, f28 = this record's address, f03 copied from
- * this record, mask 0x20 in f06, the halfword at +0x3E = rand() & 0xFFF, f40 = (s16 at this f28)
- * << 16 and f30 = (halfword at this +0x1E) << 16. Then, whether or not a record came back, sets
- * f0D to 5. */
+/* Active emitter state: counts f0D down and allocates a type-0x0E child
+ * every five ticks when the pool has room, inheriting variant, parent and
+ * radial position. Reloads five even when allocation fails. The original
+ * signed-promotion shift is retained under this naming-only brief. */
 void StgFx_emit_every_5(StgRec *r) {
     StgRec *child;
     u8 variant;
-    u8 countdown;
+    u8 countdown; /* NEEDED: u32 or s32 changes 1 listing line. */
 
     countdown = r->f0D - 1;
     r->f0D = countdown;
@@ -354,7 +353,7 @@ void func_8010081C(StgRec *r) {
  */
 void func_80100878(StgRec *r) {
     s16 dur;
-    s16 cnt;
+    s16 cnt; /* NEEDED: s32 changes 13 lines, 296 -> 288 B. */
 
     dur = PS1_P(s16, Stg_vertex5_script_10)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (dur != 0) {
@@ -764,7 +763,7 @@ void func_80101378(StgRec *r) {
  */
 void func_801013D4(StgRec *r) {
     s16 dur;
-    s16 cnt;
+    s16 cnt; /* NEEDED: s32 changes 13 lines, 296 -> 288 B. */
 
     dur = PS1_P(s16, Stg_vertex6_script_10)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (dur != 0) {
@@ -1006,7 +1005,7 @@ s32 rsin(s32);
  * signed-byte sine phase. Other overlay copies defer the family rename.
  */
 void func_80101AE4(StgRec *r) {
-    u8 phase;
+    u8 phase; /* NEEDED: u32/s32 changes 2 lines, 124 -> 128 B. */
 
     if (r->state == 0) {
         r->f0C = 0;
