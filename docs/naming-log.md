@@ -1150,3 +1150,5 @@ Naming pass for the eight assigned shell files, based at `897f4a11d`. No gamepla
 - shl_05: comments and local names checked throughout; certain local operations and tables named. FUNCTIONAL and external-family names remain proposals; unused hooks keep address names. The paired trail helper is recorded in its separate family commit.
 
 - shl_09: comments and local names checked throughout; certain local operations and tables named. FUNCTIONAL and external-family names remain proposals; unused hooks keep address names. The paired trail helper is recorded in its separate family commit.
+
+- shl_09: comments and local names checked throughout; certain local operations and tables named. FUNCTIONAL and external-family names remain proposals; unused hooks keep address names. The paired trail helper is recorded in its separate family commit.

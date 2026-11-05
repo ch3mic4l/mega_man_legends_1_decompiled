@@ -30,12 +30,12 @@ void func_800D8848(StgFx *header) {
     PS1_FN(StgFn, Shl09_attached_states[effect->f08])(effect);
 }
 
-void func_800D9570(StgRec *rec);
+void Shl09_copy_attachment_position(StgRec *rec);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
-void func_800D8F50(StgRec *);
-void func_800D9398(StgRec *rec);
-void func_800D9608(s16 *out, s32 length);
+void Shl09_register_attached_effect(StgRec *);
+void Shl09_register_flying_collision(StgRec *rec);
+void Shl09_calculate_forward_step(s16 *out, s32 length);
 extern u8 D_800D96F8[];
 extern u8 D_800B5578[];
 
@@ -51,21 +51,21 @@ void Shl09_initialize_attached_effect(StgRec *rec) {
     rec->f00 |= 6;
     rec->f06 |= 0x20;
     Nearobj_mask_clear(rec->f0D);
-    func_800D9570(rec);
+    Shl09_copy_attachment_position(rec);
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     rec->fB4 = 0x02808080;
     func_8002F9C4((u8 *)rec, (u8 *)rec + 0x3);
-    func_800D8F50(rec);
+    Shl09_register_attached_effect(rec);
     func_8001A050(0x12E, &((StgMove *)rec)->pos);
     rec->f0F = 0xD;
     rec->f0E = 0;
     rec->f08 = 1;
 }
 
-void func_800D922C(ShlSrc *);
-void func_800D942C(ShlSrc *src);
-void func_800D947C(ShlSrc *rec);
+void Shl09_register_forward_span(ShlSrc *);
+void Shl09_spawn_flying_child(ShlSrc *src);
+void Shl09_spawn_forward_effect(ShlSrc *rec);
 extern s8 D_800B56EE;
 
 /* Follows the player attachment position and refreshes matrix and collision until the timer expires.
@@ -82,16 +82,16 @@ void Shl09_update_attached_effect(StgRec *rec) {
     }
     if (frames_left == 9) {
         if (D_800B56EE != 0) {
-            func_800D942C((ShlSrc *)rec);
+            Shl09_spawn_flying_child((ShlSrc *)rec);
         }
-        func_800D947C((ShlSrc *)rec);
+        Shl09_spawn_forward_effect((ShlSrc *)rec);
     }
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-    func_800D9570(rec);
-    func_800D8F50(rec);
+    Shl09_copy_attachment_position(rec);
+    Shl09_register_attached_effect(rec);
     if ((u32)(rec->f0F - 8) < 3U) {
-        func_800D922C((ShlSrc *)rec);
+        Shl09_register_forward_span((ShlSrc *)rec);
     }
 }
 
@@ -137,7 +137,7 @@ void Shl09_initialize_flying_effect(StgRec *rec) {
     scale.vy = 0x200;
     scale.vx = 0x200;
     ScaleMatrix((MATRIX *)((u8 *)rec + 0x8C) /* PS1-layout */, &scale);
-    func_800D9608((s16 *)((u8 *)rec + 0x44) /* PS1-layout */, 0x32);
+    Shl09_calculate_forward_step((s16 *)((u8 *)rec + 0x44) /* PS1-layout */, 0x32);
     /* the copy through the field's address and cast, as the original: the direct `->f3C8` copy changes four lines and grows the function from 460 to 464 bytes */
     ((StgMove *)rec)->pos = *(StgPos *)&((PL_WORK *)D_800B51B0)->f3C8;
     *(StgPos *)((u8 *)rec + 0xAC) = ((StgMove *)rec)->pos; /* PS1-layout */
@@ -148,7 +148,7 @@ void Shl09_initialize_flying_effect(StgRec *rec) {
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     rec->fB4 = 0x02808080;
     func_8002F9C4((u8 *)rec, (u8 *)rec + 0x3); /* PS1-layout */
-    func_800D9398(rec);
+    Shl09_register_flying_collision(rec);
     rec->f0E = 4;
     lifetime_value = func_80037634(D_800B51B0, 9);
     rec->f08 = 1;
@@ -188,7 +188,7 @@ void Shl09_update_flying_effect(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0xAE) = y; /* PS1-layout */
     ((StgMove *)rec)->pos.z = z;
     *(u16 *)((u8 *)rec + 0xB0) = z; /* PS1-layout */
-    func_800D9398(rec);
+    Shl09_register_flying_collision(rec);
 }
 
 /* Shrinks the flying effect matrix and fades its colour using the remaining-frame counter.
@@ -228,52 +228,52 @@ void func_800D8E2C(StgFx *header) {
     PS1_FN(StgFn, Shl09_transient_states[effect->f08])(effect);
 }
 
-extern u8 D_800D9724[];
-extern u8 D_800D9725[];
+extern u8 Shl09_display_size_pairs[];
+extern u8 Shl09_display_heights[];
 
 /* Initializes the transient effect display, first table-driven size pair and frame counter.
  * Runs as state 0 of the third effect mode. */
-void func_800D8E68(StgRec *rec) {
+void Shl09_initialize_transient_effect(StgRec *rec) {
     rec->f08 = 1;
     rec->f0D = 0;
     rec->f88 = 0x3D48002C;
     rec->f8C = 0x2E808080;
     rec->f00 = rec->f00 | 0x22;
-    *((u8 *)rec + 0x96) = D_800D9724[rec->f0D * 2]; /* PS1-layout */
-    *((u8 *)rec + 0x97) = D_800D9725[rec->f0D * 2]; /* PS1-layout */
+    *((u8 *)rec + 0x96) = Shl09_display_size_pairs[rec->f0D * 2]; /* PS1-layout */
+    *((u8 *)rec + 0x97) = Shl09_display_heights[rec->f0D * 2]; /* PS1-layout */
     *(u16 *)((u8 *)rec + 0x98) = 0x60; /* PS1-layout */
     *(u16 *)((u8 *)rec + 0x9A) = 0xB; /* PS1-layout */
 }
 
-/* Advances the transient effect frame and loads its display size pair from D_800D9724/D_800D9725.
+/* Advances the transient effect frame and loads its display size pair from Shl09_display_size_pairs/Shl09_display_heights.
  * Releases the effect from frame 6 onward; runs after transient effect initialization. */
-void func_800D8EDC(StgRec *rec) {
+void Shl09_update_transient_effect(StgRec *rec) {
     u8 frame; /* matching: a narrow unsigned copy, indexed through (s8) below; an s32 n changes a listing line */
 
     frame = rec->f0D + 1;
     rec->f0D = frame;
-    *((u8 *)rec + 0x96) = D_800D9724[(s8)frame * 2]; /* PS1-layout */
-    *((u8 *)rec + 0x97) = D_800D9725[rec->f0D * 2]; /* PS1-layout */
+    *((u8 *)rec + 0x96) = Shl09_display_size_pairs[(s8)frame * 2]; /* PS1-layout */
+    *((u8 *)rec + 0x97) = Shl09_display_heights[rec->f0D * 2]; /* PS1-layout */
     if (rec->f0D >= 6) {
         func_80031930((u8 *)rec);
     }
 }
 
-extern s32 D_800D9758[8];
-extern s32 D_800D9778[8];
+extern s32 Shl09_attachment_offsets[8];
+extern s32 Shl09_attachment_radii[8];
 
-/* A row of the scale table D_800D9798: the matrix scale (minus 0x1000) of the y column and of the x and z columns, by the player's byte +0x53C. */
+/* A row of the scale table Shl09_attachment_scales: the matrix scale (minus 0x1000) of the y column and of the x and z columns, by the player's byte +0x53C. */
 typedef struct {
     s32 y;
     s32 xz;
 } ShlScaleRow;
 PS1_LAYOUT(ShlScaleRow, 8);
-extern ShlScaleRow D_800D9798[8];
+extern ShlScaleRow Shl09_attachment_scales[8];
 
 /* Builds the effect matrix from the player matrix and registers its offset collision span.
  * Player byte +0x53C selects offset, radius and scale tables; clears the contact-result words.
  * Called at initialization and each attached-effect frame. */
-void func_800D8F50(StgRec *rec) {
+void Shl09_register_attached_effect(StgRec *rec) {
     MATRIX player_matrix;
     SVECTOR offset;
     StgPos attachment_pos;
@@ -312,28 +312,28 @@ void func_800D8F50(StgRec *rec) {
     offset.vx = (vector.vx * 0x50) >> 4;
     offset.vy = (vector.vy * 0x50) >> 4;
     offset.vz = (vector.vz * 0x50) >> 4;
-    vector.vx = (s32)((u32)attachment_pos.x << 16) + (s32)((u32)offset.vx << 8) * D_800D9758[level];
-    vector.vy = (s32)((u32)attachment_pos.y << 16) + (s32)((u32)offset.vy << 8) * D_800D9758[level];
-    vector.vz = (s32)((u32)attachment_pos.z << 16) + (s32)((u32)offset.vz << 8) * D_800D9758[level];
+    vector.vx = (s32)((u32)attachment_pos.x << 16) + (s32)((u32)offset.vx << 8) * Shl09_attachment_offsets[level];
+    vector.vy = (s32)((u32)attachment_pos.y << 16) + (s32)((u32)offset.vy << 8) * Shl09_attachment_offsets[level];
+    vector.vz = (s32)((u32)attachment_pos.z << 16) + (s32)((u32)offset.vz << 8) * Shl09_attachment_offsets[level];
     offset.vx = vector.vx >> 16;
     offset.vy = vector.vy >> 16;
     offset.vz = vector.vz >> 16;
-    vector.vx = D_800D9798[level].xz + 0x1000;
-    vector.vz = D_800D9798[level].xz + 0x1000;
-    vector.vy = D_800D9798[level].y + 0x1000;
+    vector.vx = Shl09_attachment_scales[level].xz + 0x1000;
+    vector.vz = Shl09_attachment_scales[level].xz + 0x1000;
+    vector.vy = Shl09_attachment_scales[level].y + 0x1000;
     ScaleMatrix(effect_matrix, &vector);
-    func_8003430C((u8 *)&offset, D_800D9778[level], (u8 *)rec + 0x14 /* PS1-layout */, D_800D9778[level], 0x200, 0x4000, rec->f01, (u8 *)rec + 0xBC /* PS1-layout */, contact_value | 0x28000000, 0, 0x80);
+    func_8003430C((u8 *)&offset, Shl09_attachment_radii[level], (u8 *)rec + 0x14 /* PS1-layout */, Shl09_attachment_radii[level], 0x200, 0x4000, rec->f01, (u8 *)rec + 0xBC /* PS1-layout */, contact_value | 0x28000000, 0, 0x80);
     *(u32 *)((u8 *)rec + 0xBC) = 0; /* PS1-layout */
     rec->fC0 = 0;
 }
 
-extern s32 D_800D9704[];
-extern s32 D_800D97D8[];
+extern s32 Shl09_flying_contact_values[];
+extern s32 Shl09_forward_radii[];
 
 /* Registers a forward span below the player using current aim and the player's slot-9 contact value.
- * Player byte +0x53C selects D_800D97D8's radius; clears the contact-result words.
+ * Player byte +0x53C selects Shl09_forward_radii's radius; clears the contact-result words.
  * Called at timer 8..10 of the attached effect. */
-void func_800D922C(ShlSrc *src) {
+void Shl09_register_forward_span(ShlSrc *src) {
     StgRec *effect = (StgRec *)src;
     s16 forward_step[4];
     StgPos far_pos;
@@ -349,9 +349,9 @@ void func_800D922C(ShlSrc *src) {
      * copy the words 3+1 and reload the record address for the call below instead of deriving it from the field's */
     player_fix = *(StgPos32 *)&((PL_WORK *)D_800B51B0)->fix;
     player_fix.y += -0x500000;
-    radius = D_800D97D8[*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x53C)]; /* PS1-layout: the player's signed byte +0x53C */
+    radius = Shl09_forward_radii[*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x53C)]; /* PS1-layout: the player's signed byte +0x53C */
     contact_value = func_800375D4(D_800B51B0, 9);
-    func_800D9608(forward_step, 0x3C);
+    Shl09_calculate_forward_step(forward_step, 0x3C);
     x = player_fix.x;
     y = player_fix.y;
     z = player_fix.z;
@@ -368,19 +368,19 @@ void func_800D922C(ShlSrc *src) {
 
 
 /* Registers the flying effect's current and previous positions with radii 8 and 0x5C.
- * Player byte +0x53C selects D_800D9704's contact value; clears the contact-result words.
+ * Player byte +0x53C selects Shl09_flying_contact_values's contact value; clears the contact-result words.
  * Called at initialization and each live flight step. */
-void func_800D9398(StgRec *rec) {
+void Shl09_register_flying_collision(StgRec *rec) {
     s32 level = *((u8 *)(PL_WORK *)D_800B51B0 + 0x53C); /* PS1-layout; the table index: the signed byte read unsigned and sign-extended at the index (lbu, sll 24, sra 22) */
 
-    func_8003430C((u8 *)rec + 0x14 /* PS1-layout */, 8, (u8 *)rec + 0x2C /* PS1-layout */, 0x5C, 0x200, 0x4000, rec->f01, (u8 *)rec + 0xC4 /* PS1-layout */, D_800D9704[(s8)level] | 0x08000000, 0, 0x80);
+    func_8003430C((u8 *)rec + 0x14 /* PS1-layout */, 8, (u8 *)rec + 0x2C /* PS1-layout */, 0x5C, 0x200, 0x4000, rec->f01, (u8 *)rec + 0xC4 /* PS1-layout */, Shl09_flying_contact_values[(s8)level] | 0x08000000, 0, 0x80);
     rec->fC4 = 0;
     *(s32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
 }
 
 /* Allocates a flying-mode child carrying the source effect type and owner.
  * Called at timer 9 of the attached effect when D_800B56EE enables it. */
-void func_800D942C(ShlSrc *src) {
+void Shl09_spawn_flying_child(ShlSrc *src) {
     StgFx *fx;
     u8 effect_type;
 
@@ -403,7 +403,7 @@ extern ShlVecRaw D_800B5558;
 /* Allocates a transient effect carrying the source effect type and owner.
  * Places its display 0x64 scaled units forward of D_800B5558 using current aim and player yaw.
  * Called at timer 9 of the attached effect. */
-void func_800D947C(ShlSrc *source) {
+void Shl09_spawn_forward_effect(ShlSrc *source) {
     s16 forward_step[3];
     union {
         ShlVecRaw raw;
@@ -418,7 +418,7 @@ void func_800D947C(ShlSrc *source) {
     s32 coordinate;
 
     base_pos.raw = D_800B5558;
-    func_800D9608(forward_step, 0x64);
+    Shl09_calculate_forward_step(forward_step, 0x64);
     display_fix.w[0] = (s32)(((u32)base_pos.h[0] << 0x10) + ((u32)forward_step[0] << 8));
     display_fix.w[1] = (s32)(((u32)base_pos.h[1] << 0x10) + ((u32)forward_step[1] << 8));
     display_fix.w[2] = (s32)(((u32)base_pos.h[2] << 0x10) + ((u32)forward_step[2] << 8));
@@ -441,7 +441,7 @@ void func_800D947C(ShlSrc *source) {
 
 /* Copies D_800B5578 into the effect's position, fixed-point coordinates and display position.
  * Called at initialization and each attached-effect frame. */
-void func_800D9570(StgRec *rec) {
+void Shl09_copy_attachment_position(StgRec *rec) {
     StgPos attachment_pos;
     u16 coordinate;
 
@@ -464,7 +464,7 @@ extern s16 D_800B5206[];
 
 /* Writes a three-component forward step from current aim, player yaw and the supplied length.
  * Called by flying-effect initialization, forward collision registration and transient effect spawning. */
-void func_800D9608(s16 *out, s32 length) {
+void Shl09_calculate_forward_step(s16 *out, s32 length) {
     MATRIX matrix;
     SVECTOR transform_input;
     VECTOR vector;

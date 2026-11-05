@@ -2908,3 +2908,19 @@ The pass keeps function, global and field symbols unchanged. Names below follow 
 | `shl_09 D_800D973C` | `Shl09_attached_states` | data | behaviour (m7-solsw92 r1): First mode dispatcher indexes this table by f08. |
 | `shl_09 D_800D9744` | `Shl09_flying_states` | data | behaviour (m7-solsw92 r1): Flying-mode dispatcher indexes this table by f08. |
 | `shl_09 D_800D9750` | `Shl09_transient_states` | data | behaviour (m7-solsw92 r1): Third-mode dispatcher indexes this table by f08. |
+| `shl_09 func_800D8E68` | `Shl09_initialize_transient_effect` | func | behaviour (m7-solsw92 r1): Initializes the transient effect display, first table-driven size pair and frame counter. |
+| `shl_09 func_800D8EDC` | `Shl09_update_transient_effect` | func | behaviour (m7-solsw92 r1): Advances the transient effect frame and loads its display size pair from D_800D9724/D_800D9725. |
+| `shl_09 func_800D8F50` | `Shl09_register_attached_effect` | func | behaviour (m7-solsw92 r1): Builds the effect matrix from the player matrix and registers its offset collision span. |
+| `shl_09 func_800D922C` | `Shl09_register_forward_span` | func | behaviour (m7-solsw92 r1): Registers a forward span below the player using current aim and the player's slot-9 contact value. |
+| `shl_09 func_800D9398` | `Shl09_register_flying_collision` | func | behaviour (m7-solsw92 r1): Registers the flying effect's current and previous positions with radii 8 and 0x5C. |
+| `shl_09 func_800D942C` | `Shl09_spawn_flying_child` | func | behaviour (m7-solsw92 r1): Allocates a flying-mode child carrying the source effect type and owner. |
+| `shl_09 func_800D947C` | `Shl09_spawn_forward_effect` | func | behaviour (m7-solsw92 r1): Allocates a transient effect carrying the source effect type and owner. |
+| `shl_09 func_800D9570` | `Shl09_copy_attachment_position` | func | behaviour (m7-solsw92 r1): Copies D_800B5578 into the effect's position, fixed-point coordinates and display position. |
+| `shl_09 func_800D9608` | `Shl09_calculate_forward_step` | func | behaviour (m7-solsw92 r1): Writes a three-component forward step from current aim, player yaw and the supplied length. |
+| `shl_09 D_800D9724` | `Shl09_display_size_pairs` | data | behaviour (m7-solsw92 r1): Byte pairs provide transient effect display bytes +0x96 and +0x97. |
+| `shl_09 D_800D9725` | `Shl09_display_heights` | data | behaviour (m7-solsw92 r1): Interior symbol at size-pairs +1; stride-two reads supply display byte +0x97. |
+| `shl_09 D_800D9758` | `Shl09_attachment_offsets` | data | behaviour (m7-solsw92 r1): Player level selects a multiplier for the player-matrix-derived collision offset. |
+| `shl_09 D_800D9778` | `Shl09_attachment_radii` | data | behaviour (m7-solsw92 r1): Player level selects both extents of attached-effect collision registration. |
+| `shl_09 D_800D9798` | `Shl09_attachment_scales` | data | behaviour (m7-solsw92 r1): Player level selects y and xz matrix scales, each added to 0x1000. |
+| `shl_09 D_800D9704` | `Shl09_flying_contact_values` | data | behaviour (m7-solsw92 r1): Player level selects the flying effect contact tag value. |
+| `shl_09 D_800D97D8` | `Shl09_forward_radii` | data | behaviour (m7-solsw92 r1): Player level selects both extents of the forward contact span. |
