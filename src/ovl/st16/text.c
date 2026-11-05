@@ -117,7 +117,10 @@ void func_8001DDE4(s32 arg0);
 /* When f04 == 0: func_8001DDE4(0x31) and f04++. */
 /* Starts transition mode 0x31 once for this entry handler, then advances f04.
  * func_8001DDE4 initializes Scene_work when the player is alive. */
-void Stg_begin_transition_31(StgRec *r) {
+/* Proposed Stg_begin_transition_31. Skipped (lint needs a body edit): formlint requires removing
+ * the existing u8 cast.
+ */
+void func_801002D4(StgRec *r) {
     if (r->f04 == 0) {
         func_8001DDE4(0x31);
         r->f04 = (u8) (r->f04 + 1);
@@ -130,7 +133,10 @@ void func_80100320(StgRec *r) {}
 /* When f04 == 0: func_8001DDE4(0x32) and f04++. */
 /* Starts transition mode 0x32 once for this entry handler, then advances f04.
  * func_8001DDE4 initializes Scene_work when the player is alive. */
-void Stg_begin_transition_32(StgRec *r) {
+/* Proposed Stg_begin_transition_32. Skipped (lint needs a body edit): formlint requires removing
+ * the existing u8 cast.
+ */
+void func_80100328(StgRec *r) {
     if (r->f04 == 0) {
         func_8001DDE4(0x32);
         r->f04 = (u8) (r->f04 + 1);

@@ -1207,3 +1207,7 @@ Orchestrator correction, 2026-11-04: the new guidance supersedes the earlier com
 - Orchestrator correction: updated only explicit local identifier references in preserved comments for src/ovl/st16/text_80100F68.c; English prose and all member names remain unchanged.
 - Orchestrator correction: updated only explicit local identifier references in preserved comments for src/ovl/st18/text.c; English prose and all member names remain unchanged.
 - Orchestrator correction: every Source cell added by m7-solsw90 is now a complete sentence written from the behavior evidence, without truncation. Literal pipes are escaped. StgScriptCur member names were restored and its eight descriptive names are proposals, alongside the eight shared-view proposals; no field name is applied.
+
+### Fix round 1
+
+- Reverted the st16 transition 0x31/0x32 names and their symbol records because their unchanged casts trip formlint. Their complete definitions match base, and the names remain proposals. No cast, type or expression was edited.
