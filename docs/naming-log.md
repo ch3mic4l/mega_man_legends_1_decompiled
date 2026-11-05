@@ -1029,3 +1029,11 @@ references outside this task's owned source files. The address symbol remains;
 source ownership is not broadened. The shared Actor_pose_build fixture stays.
 Other pool names remain unchanged; the complete retry log is in
 `docs/hard-m7-solsw99.md`.
+
+`func_80063334` also receives its own following `[sym]` pass: `menu`,
+`row`, `selection`, `player` and `cursor` describe the actual locals. A short
+comment states its checked-row synchronization with Player_work f16A and its
+input/printing path. The option controlled by f16A remains unidentified, so
+the function, globals and fields keep their address/offset names; no guessed
+name or shared-field rename is introduced. The shared Dbg_menu_step fixture
+stays under its existing name and signature.
