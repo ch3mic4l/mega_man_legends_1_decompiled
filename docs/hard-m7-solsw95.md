@@ -1,6 +1,6 @@
 # m7-solsw95 r1: FUNCTIONAL-to-MATCHING retries
 
-Current outcome: **0 promoted, 2 fresh conversion misses, 18 untried**.
+Current outcome: **0 promoted, 3 fresh conversion misses, 17 untried**.
 All pool source remains at `897f4a11d801ea639da51f2c7fd929d30d2514c4`.
 
 The orchestrator clarified at 21:10 PST on 2026-11-04 that the cutoff is
@@ -123,3 +123,31 @@ The 28-line / score 1480 follow-up does not improve the control's score 1110;
 all forms remain 288/292 B. Prefix arithmetic, command-byte load scheduling
 and a missing initial instruction remain. No source or fixture is retained,
 no permuter was run, and no new ruling question is raised.
+
+### func_80019DE0: unchanged FUNCTIONAL (about 4 active minutes)
+
+Earlier: `hard-m7-mainthird1.md`, `hard-m7-retry3a.md`,
+`hard-m7-solsw8.md` and the complete census in `hard-m7-solsw56.md`.
+The old default-volume/empty-slot constant combinations and independent
+zero-store reorderings were not repeated. The no-loop parked-constant
+refusal still applies to the early 0x7F/0xF setup.
+
+Fresh typed alternatives follow the 10-26/11-02 honest record-pointer rule.
+The full 0x24-byte control record has exactly the mixer's SndCtl fields,
+PS1_LAYOUT and u32 stored addresses; it is used for thirteen distinct fields.
+The smaller 0x10-byte volume sub-record contains the four levels and four
+fades at the established offsets +4..+0x13, with eight distinct field writes.
+There is no extra read, changed store order or opaque-call order, game-variable
+memmap constant, overlapping view, or compiler-setting change.
+
+| Selected-function form | Lines | Score | C / expected B |
+|---|---:|---:|---:|
+| Unchanged control | 25 | 885 | 436 / 436 |
+| Typed full control pointer set after SsSetTickMode | 25 | 885 | 436 / 436 |
+| Full control fields with direct typed expressions | 25 | 885 | 436 / 436 |
+| Typed eight-field level/fade sub-record | 25 | 885 | 436 / 436 |
+
+All three forms compile to the same instructions as the selected control;
+none closes the constant-load/store scheduling gap. Fresh best equals control:
+25 lines / score 885, 436/436 B (includes relocation-rendering differences).
+No source, type or fixture change is retained and no new ruling is requested.
