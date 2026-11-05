@@ -2555,3 +2555,7 @@ void st1a__func_8010DD24(StgRec *a) { if (ft_st1a_motion_wrap && ft_gen_hook) ft
 int ft_solsw122_wrap;
 void __real_Actor_joint_pose_build(u8 *, MATRIX *);
 void __wrap_Actor_joint_pose_build(u8 *a, MATRIX *b) { if (ft_solsw122_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW122_JOINT, FTG_ARG(a), FTG_ARG(b), 0); else __real_Actor_joint_pose_build(a, b); }
+
+/* st1b_Stg_near_actor_init: same-overlay tail step. */
+void __real_st1b__Stg_near_actor_step(StgRec *);
+void st1b__Stg_near_actor_step(StgRec *a) { if (ft_solsw122_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW122_NEAR_STEP, FTG_ARG(a), 0, 0); else __real_st1b__Stg_near_actor_step(a); }

@@ -662,6 +662,8 @@ extern FtSoundWord *ft_hook_func_8001A050_word;
 enum { FTG_SOLSW122_JOINT = 72200 };
 extern int ft_solsw122_wrap;
 
+enum { FTG_SOLSW122_NEAR_STEP = 72201 };
+
 #endif
 
 extern int ft_st09_d6ec_wrap;
