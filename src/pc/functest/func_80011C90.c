@@ -19,7 +19,7 @@ extern s32 (*ft_scene_vsync)(s32);
 #define VSYNC 7600
 /* PS1-layout: display records are 0x90 bytes; draw +0x14, ot +0x70. */
 typedef struct { int kind;long long a,b;u8 flags[FLAG_SIZE],sp[PS1_SCRATCH_SIZE];u32 timer[2],debug; } Event;
-static Event events[70];static unsigned count,cursor,clears,effects;
+static Event events[70];static unsigned count,cursor,clears,effects,idle_waits;
 static u8 saved[PS1_RAM_SIZE],expected[PS1_RAM_SIZE],saved_sp[PS1_SCRATCH_SIZE],sp[PS1_SCRATCH_SIZE];
 static jmp_buf done;
 static void word(u8 *ram,unsigned o,u32 v){memcpy(ram+o,&v,4);}
@@ -31,7 +31,7 @@ static long long pointer(unsigned o){return (long long)(uintptr_t)(ps1ram+o);}
 static long long effect(u8 *ram,u8 *scratch,int k,long long a,long long b){
     if(k==FTG_FRAME_INIT)word(ram,0x97864,0);
     /* PS1-layout: scratch byte +1 is the cached wait limit. */
-    if(k==FTG_FRAME_IDLE && a)word(ram,0x98888,scratch[1]);
+    if(k==FTG_FRAME_IDLE && a)word(ram,0x98888,(u32)scratch[1]-(idle_waits++%2==0));
     if(k==FTG_FRAME_DISP_ENV && (effects&1))word(ram,0x98934,PS1_KSEG0_BASE+DB+0x90);
     /* PS1-layout: scratch byte +0 is the display-buffer selector. */
     if(k==FTG_FRAME_PADS && (effects&1))scratch[0]^=1;
@@ -67,7 +67,10 @@ static void model(void){
     event(FTG_FRAME_BOOT,0,0);if(readword(expected,0x97864)==0)event(FTG_FRAME_STARTUP,0,0);
     event(FTG_FRAME_INIT,0,0);event(FTG_FRAME_THREAD,0,(long long)(intptr_t)func_800131FC);
     for(pass=0;pass<2;pass++){
-        lim=sp[1];event(FTG_FRAME_IDLE,readword(expected,0x98888)<lim,0);word(expected,0x98888,0);
+        lim=sp[1];
+        if(readword(expected,0x98888)<lim){event(FTG_FRAME_IDLE,1,0);event(FTG_FRAME_IDLE,1,0);}
+        else event(FTG_FRAME_IDLE,0,0);
+        word(expected,0x98888,0);
         value=(u32)event(VSYNC,1,0);word(expected,0xD9BD0,value);word(expected,0xD9BCC,value);
         word(expected,0x98A90,(u32)event(FTG_FRAME_DRAW_SYNC,1,0));event(FTG_FRAME_DRAW_SYNC,0,0);event(FTG_FRAME_RESET_GRAPH,1,0);
         if(expected[0x98A8C]==0){event(FTG_FRAME_DISP_ENV,pointer(readword(expected,0x98934)-PS1_KSEG0_BASE),0);event(FTG_FRAME_DRAW_ENV,pointer(readword(expected,0x98934)-PS1_KSEG0_BASE+0x14),0);}
@@ -90,7 +93,7 @@ void functest_func_80011C90(void){
         word(expected,0x97864,d?0x100:0);word(expected,0x98888,waits[w][1]);expected[0x98A8C]=(u8)(e?0x80:0);word(expected,0x98810,o?0x100:0);
         word(expected,0x98934,PS1_KSEG0_BASE+DB+0x90*b);word(expected,0x98864,row);sp[0]=(u8)b;sp[1]=(u8)waits[w][0];half(sp,2,(u16)(h?0xFFFF:0));
         for(i=0;i<4;i++)word(expected,0x806EC+4*i,0x81357900u+i*37);
-        memcpy(ps1ram,expected,PS1_RAM_SIZE);memcpy(g_scratch,sp,PS1_SCRATCH_SIZE);count=cursor=clears=0;effects=m;model();clears=0;
+        memcpy(ps1ram,expected,PS1_RAM_SIZE);memcpy(g_scratch,sp,PS1_SCRATCH_SIZE);count=cursor=clears=idle_waits=0;effects=m;model();clears=idle_waits=0;
         pc_hooks_set_frame_limit(2,stop);result=run_bounded();
         FT_CHECK(result==1 && pc_hooks_frames_completed()==2);FT_CHECK(cursor==count);FT_CHECK(memcmp(ps1ram,expected,PS1_RAM_SIZE)==0);FT_CHECK(memcmp(g_scratch,sp,PS1_SCRATCH_SIZE)==0);
     }
