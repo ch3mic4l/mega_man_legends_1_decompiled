@@ -390,7 +390,8 @@ FUNCTEST_FX_WRAPS = ["func_80031598", "func_80042734", "func_800426F8"]
 # st05_func_80113E6C.c: paired actor helpers; st05_func_80125880.c: hit/spin helpers.
 FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C"]), ("st02", ["func_801002C8", "func_80104448", "func_80101B2C", "func_80101C80", "func_8010032C"]), ("st06", ["func_8010338C", "func_801033F8", "func_80116AD4"]), ("st05", ["Stg_cell_select_next", "Stg_player_in_front_box", "func_8010FCC8", "func_80105C18", "func_80105D08", "func_80105F2C", "func_8010602C", "func_80106074", "func_80106098", "func_80107DB4", "func_8010B5BC", "func_8010FF58", "func_80116B70", "func_8011CF8C", "func_8011D6F8", "func_80123A20", "func_80123F4C", "func_801244B8", "func_80125FBC", "func_80125FF8", "func_801267B0", "func_80116254", "func_80116528", "func_80115E98", "func_801160F8"]), ("st03", ["func_8010B2CC", "func_801007B4", "func_80103AB0", "func_80103BA0", "func_80103CC4", "func_80111524", "func_80111A50", "func_80112324"]), ("st00", ["func_80106974", "func_801073A4", "func_801073F0"]),
                         # st09_func_8010E248.c: transition handlers.
-                        ("st09", ["func_8010E33C", "func_8010E360"]),
+                        ("st09", ["func_8010E33C", "func_8010E360",
+                                  "func_8011600C"]),
                         # st13_func_80100CA0.c: actor handlers.
                         ("st13", ["func_80100DDC", "func_8010103C", "func_80100FA4", "func_80102C7C", "func_80102D70", "func_801029E0", "func_80103A4C"]),
                         # the 424 B family of st03 (walker424.h; src/pc/functest/st12_func_80106F28.c, st1b_func_8010A380.c, st19_func_8010B64C.c): the snap and step callees of the walker's heading step
