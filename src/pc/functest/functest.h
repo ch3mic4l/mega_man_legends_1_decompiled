@@ -686,3 +686,5 @@ void functest_st14_func_8010BCD8(void);
 void functest_st1d_func_8010E278(void);
 
 void functest_st14_func_8010E0B0(void);
+
+void functest_st14_Stg_actor_variant_init(void);
