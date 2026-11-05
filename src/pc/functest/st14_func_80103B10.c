@@ -88,7 +88,9 @@ void functest_st14_func_80103B10(void) {
         { static const u8 flags[]={0,0xFF,0x40,0x80,0x55,0xAA};
           player[0xBD]=flags[(s+st+l+m+t+a+b)%6]; }
         expected[16+0xA]=states[st]; expected[16+0xB]=latches[l];
-        { static const u16 ys[]={0,0x7FFF,0x8000,0xFFFF}; memcpy(expected+16+0x3A,&ys[t%4],2); }
+        { static const u16 positions[]={0,0x7FFF,0x8000,0xFFFF};
+          unsigned axis;
+          for(axis=0;axis<4;axis++) memcpy(expected+16+0x38+axis*2,&positions[(t+axis)%4],2); }
         memcpy(expected+16+0x2C,&timers[t],4); memcpy(expected+16+0x48,&address,4);
         Game_stage[0]=stages[s]; memcpy(&D_80098A58,&messages[m],4);
         memcpy(ps1ram+BASE,expected,SIZE); memcpy(D_800B51B0,player,sizeof(player)); memcpy(ps1ram+CHILD,child,sizeof(child));
