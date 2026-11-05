@@ -50,9 +50,9 @@ extern s32 D_80101E3C;
 extern s32 D_80101E78;
 extern s32 D_80101EA8;
 
-/* Stores the addresses of D_80101DF0, D_80101E1C, D_80101E38, D_80101E3C, D_80101E78 and
- * D_80101EA8 as words at scratchpad offsets 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C, then clears
- * D_800B5320. */
+/* Proposed Stg_install_object_tables: installs six object-table addresses in scratchpad 0x58..0x6C and
+ * clears D_800B5320. Retained for main overlay initialization caller.
+ */
 void func_80100004(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(&D_80101DF0);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(&D_80101E1C);
@@ -125,8 +125,9 @@ void func_801001D8(void) {
 extern s8 D_800C1B62[];
 extern u32 D_801020E8[];
 extern u8 D_800989F8[];
-/* Calls the handler at index (s8)D_800C1B61 of the table addressed by D_801020E8[D_800C1B62[0]],
- * passing the record at D_800989F8. */
+/* Proposed Stg_dispatch_entry: selects the stage/entry table by D_800C1B62/D_800C1B61 and dispatches
+ * D_800989F8. Other overlay copies defer the family rename.
+ */
 void func_801001E8(void) {
     PS1_FN(StgFn, PS1_P(u32, D_801020E8[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
@@ -332,25 +333,25 @@ StgFx *StgFx_spawn_type_0E(u16 *pos, s16 radius, s8 variant) {
     return NULL;
 }
 
-/* Clears Stg_vertex5_ticks_10, then calls func_8002D320(f88, 0x110010, func_8002D404(byte at the address
- * in Stg_vertex5_script_10, 0x2A, 0x33, 6)). */
+/* Proposed Stg_apply_vertex_pair_10: clears the first script tick counter and applies its current byte
+ * to model vertex pair 0x110010. Other overlay copies defer the family rename.
+ */
 void func_801007C0(StgRec *r) {
     Stg_vertex5_ticks_10 = 0;
     func_8002D320(r->f88, 0x110010, func_8002D404(*PS1_P(u8, Stg_vertex5_script_10), 0x2A, 0x33, 6));
 }
 
-/* Clears Stg_vertex5_ticks_12, then calls func_8002D320(f88, 0x130012, func_8002D404(byte at the address
- * in Stg_vertex5_script_12, 0x2A, 0x33, 6)). */
+/* Proposed Stg_apply_vertex_pair_12: clears the second script tick counter and applies its current
+ * byte to model vertex pair 0x130012. Other overlay copies defer the family rename.
+ */
 void func_8010081C(StgRec *r) {
     Stg_vertex5_ticks_12 = 0;
     func_8002D320(r->f88, 0x130012, func_8002D404(*PS1_P(u8, Stg_vertex5_script_12), 0x2A, 0x33, 6));
 }
 
-/* Steps two cursors (Stg_vertex5_script_10 with counter Stg_vertex5_ticks_10 calling func_801007C0, and Stg_vertex5_script_12
- * with counter Stg_vertex5_ticks_12 calling func_8010081C). For each, reads the signed halfword at +2 of
- * the 4-byte entry it points to. If it is nonzero and negative, adds dur * 4 to the cursor and
- * calls the function. If positive, adds 1 to the counter and, when the counter equals that
- * halfword, adds 4 to the cursor and calls the function. */
+/* Proposed Stg_step_timed_vertex_scripts: steps each four-byte vertex-script cursor by its signed
+ * duration, with zero hold and negative relative jumps. Other overlay copies defer the family rename.
+ */
 void func_80100878(StgRec *r) {
     s16 dur;
     s16 cnt;
@@ -401,11 +402,10 @@ extern s32 D_80102378[];
 extern u32 Stg_vertex5_schedule_10;
 extern u32 Stg_vertex5_schedule_12;
 
-/* For each of two 6-byte entry lists (cursors Stg_vertex5_schedule_10 and Stg_vertex5_schedule_12), when the entry's first
- * byte is not 0xFF and its first halfword equals the halfword at +8 of D_800C4C48 and its second
- * halfword equals D_800C4C64 (first list) or the word at +0x1C of D_800C4C48 (second list),
- * stores D_80102348[e[2]] in Stg_vertex5_script_10 and calls func_801007C0 (second list, D_80102378 into
- * Stg_vertex5_script_12 and func_8010081C) and adds 6 to the cursor. Always ends with func_80100878. */
+/* Proposed Stg_trigger_vertex_scripts: matches two six-byte schedule entries against scene
+ * state/counters, selects scripts and runs their timed step. Other overlay copies defer the family
+ * rename.
+ */
 void func_801009A0(StgRec *r) {
     u16 *e;
     u8 *scene;
@@ -724,25 +724,25 @@ void func_801012D8(ObjHdr *h) {
     func_801010FC((StgRec *)h);
 }
 
-/* Clears Stg_vertex6_ticks_10, then calls func_8002D320(f88, 0x110010, func_8002D404(byte at the address
- * in Stg_vertex6_script_10, 0x33, 0x37, 5)). */
+/* Proposed Stg_apply_vertex_pair_10: clears the first script tick counter and applies its current byte
+ * to model vertex pair 0x110010. Other overlay copies defer the family rename.
+ */
 void func_8010131C(StgRec *r) {
     Stg_vertex6_ticks_10 = 0;
     func_8002D320(r->f88, 0x110010, func_8002D404(*PS1_P(u8, Stg_vertex6_script_10), 0x33, 0x37, 5));
 }
 
-/* Clears Stg_vertex6_ticks_12, then calls func_8002D320(f88, 0x130012, func_8002D404(byte at the address
- * in Stg_vertex6_script_12, 0x33, 0x37, 5)). */
+/* Proposed Stg_apply_vertex_pair_12: clears the second script tick counter and applies its current
+ * byte to model vertex pair 0x130012. Other overlay copies defer the family rename.
+ */
 void func_80101378(StgRec *r) {
     Stg_vertex6_ticks_12 = 0;
     func_8002D320(r->f88, 0x130012, func_8002D404(*PS1_P(u8, Stg_vertex6_script_12), 0x33, 0x37, 5));
 }
 
-/* Steps two cursors (Stg_vertex6_script_10 with counter Stg_vertex6_ticks_10 calling func_8010131C, and Stg_vertex6_script_12
- * with counter Stg_vertex6_ticks_12 calling func_80101378). For each, reads the signed halfword at +2 of
- * the 4-byte entry it points to. If it is nonzero and negative, adds dur * 4 to the cursor and
- * calls the function. If positive, adds 1 to the counter and, when the counter equals that
- * halfword, adds 4 to the cursor and calls the function. */
+/* Proposed Stg_step_timed_vertex_scripts: steps each four-byte vertex-script cursor by its signed
+ * duration, with zero hold and negative relative jumps. Other overlay copies defer the family rename.
+ */
 void func_801013D4(StgRec *r) {
     s16 dur;
     s16 cnt;
@@ -791,11 +791,10 @@ extern s32 D_8010264C[];
 extern u32 Stg_vertex6_schedule_10;
 extern u32 Stg_vertex6_schedule_12;
 
-/* For each of two 6-byte entry lists (cursors Stg_vertex6_schedule_10 and Stg_vertex6_schedule_12), when the entry's first
- * byte is not 0xFF and its first halfword equals the halfword at +8 of D_800C4C48 and its second
- * halfword equals D_800C4C64 (first list) or the word at +0x1C of D_800C4C48 (second list),
- * stores D_80102618[e[2]] in Stg_vertex6_script_10 and calls func_8010131C (second list, D_8010264C into
- * Stg_vertex6_script_12 and func_80101378) and adds 6 to the cursor. Always ends with func_801013D4. */
+/* Proposed Stg_trigger_vertex_scripts: matches two six-byte schedule entries against scene
+ * state/counters, selects scripts and runs their timed step. Other overlay copies defer the family
+ * rename.
+ */
 void func_801014FC(StgRec *r) {
     u16 *e;
     u8 *scene;

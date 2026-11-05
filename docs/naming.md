@@ -2851,3 +2851,9 @@ The m7-names13 r1 file census is in [naming-log.md](naming-log.md#m7-names13-r1-
 | `st16 80102CF4` | `StgFx_spawn_attached` | func | proposed; type 6, parent/offset/variant . |
 | `st16 80102E58` | `Stg_anim_step` | func | proposed; entry timing and palette step . |
 | `st16 801030B4` | `Stg_anim_advance_entry` | func | proposed; entry control/duration/image decode . |
+| `st18 80100004` | `Stg_install_object_tables` | func | proposed; six scratchpad object tables . |
+| `st18 801001E8` | `Stg_dispatch_entry` | func | proposed; stage/entry table dispatch . |
+| `st18 801007C0,8010131C` | `Stg_apply_vertex_pair_10` | func | proposed; apply vertex pair 0x110010 . |
+| `st18 8010081C,80101378` | `Stg_apply_vertex_pair_12` | func | proposed; apply vertex pair 0x130012 . |
+| `st18 80100878,801013D4` | `Stg_step_timed_vertex_scripts` | func | proposed; signed-duration cursor stepping . |
+| `st18 801009A0,801014FC` | `Stg_trigger_vertex_scripts` | func | proposed; six-byte scene trigger entries . |

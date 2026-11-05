@@ -1117,3 +1117,14 @@ Expanded evidence for the nine applied function names (the names-table rows rema
 | `st18 func_80100CF0` | `Stg_chain_animation_1B_15` | func | behaviour (m7-solsw90 r1): func_800322A8 selects animation/entry; state 1 waits for frame byte 0x35 then starts 0x15. No family copy; game users are pool-local. |
 | `st18 func_80100D70` | `Stg_start_animation_16` | func | behaviour (m7-solsw90 r1): state 0 calls func_80030150 then func_800322A8(rec, 0x16, 0). No family copy; game users are pool-local. |
 - st18 locals: replaced the remaining generated arg0/temp_v* names in func_801010FC, func_80101918 and func_80101B60. The phase/frame values, linked_actor and brightened/dimmed values retain their types and declaration order. Also named phase in the sine step, position/state_byte/state in the effect trigger, and slot in the type-0x0B spawner.
+
+- `st18:func_80100004` -> proposed `Stg_install_object_tables`: installs six object-table addresses in scratchpad 0x58..0x6C and clears D_800B5320; deferred for main overlay initialization caller.
+- `st18:func_801001E8` -> proposed `Stg_dispatch_entry`: selects the stage/entry table by D_800C1B62/D_800C1B61 and dispatches D_800989F8; deferred for other overlay copies.
+- `st18:func_801007C0` -> proposed `Stg_apply_vertex_pair_10`: clears the first script tick counter and applies its current byte to model vertex pair 0x110010; deferred for other overlay copies.
+- `st18:func_8010131C` -> proposed `Stg_apply_vertex_pair_10`: clears the first script tick counter and applies its current byte to model vertex pair 0x110010; deferred for other overlay copies.
+- `st18:func_8010081C` -> proposed `Stg_apply_vertex_pair_12`: clears the second script tick counter and applies its current byte to model vertex pair 0x130012; deferred for other overlay copies.
+- `st18:func_80101378` -> proposed `Stg_apply_vertex_pair_12`: clears the second script tick counter and applies its current byte to model vertex pair 0x130012; deferred for other overlay copies.
+- `st18:func_80100878` -> proposed `Stg_step_timed_vertex_scripts`: steps each four-byte vertex-script cursor by its signed duration, with zero hold and negative relative jumps; deferred for other overlay copies.
+- `st18:func_801013D4` -> proposed `Stg_step_timed_vertex_scripts`: steps each four-byte vertex-script cursor by its signed duration, with zero hold and negative relative jumps; deferred for other overlay copies.
+- `st18:func_801009A0` -> proposed `Stg_trigger_vertex_scripts`: matches two six-byte schedule entries against scene state/counters, selects scripts and runs their timed step; deferred for other overlay copies.
+- `st18:func_801014FC` -> proposed `Stg_trigger_vertex_scripts`: matches two six-byte schedule entries against scene state/counters, selects scripts and runs their timed step; deferred for other overlay copies.
