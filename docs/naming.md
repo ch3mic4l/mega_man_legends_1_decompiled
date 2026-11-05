@@ -532,6 +532,20 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st02 0x80106108` | `Stg_texture_spawn_set` | func | proposed; m7-solsw88 r1: allocates five stage-selected texture animators. |
+| `st02 0x801066E4` | `Stg_texture_update` | func | proposed; m7-solsw88 r1: initializes or dispatches texture animators. |
+| `st02 0x8010A628` | `Stg_glow_entries` | data | m7-solsw88 r1: Ten scaled glow entries; glow init writes, glow draw reads. |
+| `st02 0x80107AD4` | `Stg_fx_parent_sprite_frames` | data | m7-solsw88 r1: Four frames copied into f22/f23/f24 by func_80104D88. |
+| `st02 0x80107B14` | `Stg_burst_entries` | data | m7-solsw88 r1: Four translated quad entries consumed by Stg_burst_step. |
+| `st02 0x80107B04` | `Stg_fx6_handlers` | data | m7-solsw88 r1: Subtype f03 dispatch table in func_80105298. |
+| `st02 0x80107B44` | `Stg_fx7_handlers` | data | m7-solsw88 r1: Subtype f3 dispatch table in func_801056E8. |
+| `st02 0x80107D0C` | `Stg_anim_scripts` | data | m7-solsw88 r1: Script-address table selected by Stg_anim_start. |
+| `st02 0x80107D78` | `Stg_anim_palette_bases` | data | m7-solsw88 r1: Palette destination base per script; stride three halfwords. |
+| `st02 0x80107D7A` | `Stg_anim_palette_counts` | data | m7-solsw88 r1: Palette colour count per script; stride three halfwords. |
+| `st02 0x80107D7C` | `Stg_anim_palette_fades` | data | m7-solsw88 r1: Palette fade flag per script; stride three halfwords. |
+| `st02 0x80107E1C` | `Stg_anim_handlers` | data | m7-solsw88 r1: Animation state dispatch table in func_80105D20. |
+| `st02 0x80107EA0` | `Stg_texture_handlers` | data | m7-solsw88 r1: Texture subtype dispatch table in func_801066E4. |
+| `StgFx +3` | `subtype` | field | proposed; m7-solsw88 r1: f3 indexes the kind-7 handler table; shared header. |
 | `st02 0x80106054` | `Stg_anim_advance` | func | proposed; m7-solsw88 r1: Advances a palette-animation command, honoring its signed jump/end control;. |
 | `st02 0x80106200` | `Stg_texture_scroll_tile4` | func | proposed; m7-solsw88 r1: Cycles tile 4 texture columns from f0C, reading its UV data with. |
 | `st02 0x8010628C` | `Stg_texture_animate_tile4` | func | proposed; m7-solsw88 r1: Animates tile 4 with 14 timed frames from D_80107E4C/D_80107E4D; writes the. |
@@ -545,28 +559,28 @@ What happens elsewhere (measured on the loader rename):
 | `st02 0x80105A48` | `Stg_burst_spawn` | func | m7-solsw88 r1: Allocates a kind-7 subtype-3 burst at x/y, stores aux_value in f26 and. |
 | `st02 0x80105DF8` | `Stg_anim_update` | func | proposed; m7-solsw88 r1: Counts displayed ticks, advances an expired animation command and releases. |
 | `st02 0x80105E60` | `Stg_anim_palette_step` | func | proposed; m7-solsw88 r1: Updates the script-selected palette in D_800AD168: interpolates RGB channels. |
-| `st02 0x801051EC` | `Stg_fx_expand_pair_update` | func | proposed; m7-solsw88 r1: For a kind-6 source, advances initial state and spawns an expanding pair;. |
+| `st02 0x801051EC` | `Stg_fx_source_child_update` | func | proposed; m7-solsw88 r1: For a kind-6 source, advances initial state and spawns an expanding pair;. |
 | `st02 0x80105298` | `Stg_fx6_dispatch` | func | proposed; m7-solsw88 r1: Releases kind-6 records in state 2; otherwise dispatches D_80107B04 by. |
 | `st02 0x801052F4` | `Stg_fx6_spawn` | func | proposed; m7-solsw88 r1: Allocates a kind-6 source with parent address, local offset and subtype;. |
 | `st02 0x80105380` | `Stg_fx_fade_expand` | func | m7-solsw88 r1: Kind-7 subtype 0 from D_80107B44: initializes a sprite, fades its grey,. |
 | `st02 0x80105464` | `Stg_fx_fade_expand_fast` | func | m7-solsw88 r1: Kind-7 subtype 1 from D_80107B44: initializes a sprite, fades its grey,. |
 | `st02 0x8010554C` | `Stg_fx_follow_parent` | func | m7-solsw88 r1: Kind-7 subtype 2 from D_80107B44: initializes its sprite and follows the. |
 | `st02 0x80105618` | `Stg_burst_step` | func | m7-solsw88 r1: Kind-7 subtype 3 from D_80107B44: decrements y and releases the record at. |
-| `st02 0x801056E8` | `Stg_fx7_dispatch` | func | proposed; m7-solsw88 r1: Dispatches kind-7 effects through D_80107B44 by subtype f3. |
+| `st02 0x801056E8` | `Stg_dispatch_subtype` | func | proposed; m7-solsw88 r1: Dispatches kind-7 effects through D_80107B44 by subtype f3. |
 | `st02 0x80104A4C` | `Stg_fx_trail_init` | func | proposed; m7-solsw88 r1: Initializes the kind-6 trail source: stage-selected texture, grey colour,. |
 | `st02 0x80104AB8` | `Stg_fx_trail_step` | func | proposed; m7-solsw88 r1: Follows the parent with a yaw-rotated offset, advances the four-frame. |
-| `st02 0x80104CCC` | `Stg_fx_trail_update` | func | proposed; m7-solsw88 r1: For source records, initializes and steps the trail; for detached records,. |
+| `st02 0x80104CCC` | `Stg_fx_source_child_update` | func | proposed; m7-solsw88 r1: For source records, initializes and steps the trail; for detached records,. |
 | `st02 0x80104D30` | `Stg_fx_parent_sprite_init` | func | proposed; m7-solsw88 r1: Initializes stage-selected texture, grey colour and frame zero for. |
 | `st02 0x80104D88` | `Stg_fx_parent_sprite_step` | func | proposed; m7-solsw88 r1: Places a kind-6 sprite at its parent plus a yaw-rotated offset, then. |
 | `st02 0x80104EC8` | `Stg_fx_parent_sprite_update` | func | proposed; m7-solsw88 r1: Initializes and steps the parent-relative kind-6 sprite only while f0D is. |
 | `st02 0x80104F1C` | `Stg_fx_expand_step` | func | proposed; m7-solsw88 r1: Advances a kind-6 child through D_80107AE4 colours, expands its size up to. |
-| `st02 0x80104F9C` | `Stg_fx_expand_update` | func | proposed; m7-solsw88 r1: Sets mask 0x02 once, then runs func_80104F1C on a kind-6 expanding child. |
+| `st02 0x80104F9C` | `Stg_fx_child_update` | func | proposed; m7-solsw88 r1: Sets mask 0x02 once, then runs func_80104F1C on a kind-6 expanding child. |
 | `st02 0x80104FF8` | `Stg_fx_expand_spawn_pair` | func | proposed; m7-solsw88 r1: Spawns two kind-6 expanding children at a yaw-rotated parent-relative. |
 | `st02 0x80104550` | `Stg_glow_init` | func | m7-solsw88 r1: Initializes the ten glow entries at D_8010A628 and advances the record state. |
 | `st02 0x8010469C` | `Stg_glow_draw` | func | proposed; m7-solsw88 r1: Draws active D_8010A628 glow entries while f0D is set, using scaled record. |
 | `st02 0x80104870` | `Stg_glow_update` | func | proposed; m7-solsw88 r1: Object-loop handler for the glow: while f0D is set, initializes the table. |
 | `st02 0x801048C0` | `Stg_fx_orbit_step` | func | proposed; m7-solsw88 r1: Steps a detached kind-6 child: integrates radius and angle, rotates its. |
-| `st02 0x80104A04` | `Stg_fx_orbit_update` | func | proposed; m7-solsw88 r1: Sets mask 0x02 on a detached kind-6 child once, then runs its orbit step. |
+| `st02 0x80104A04` | `Stg_fx_child_update` | func | proposed; m7-solsw88 r1: Sets mask 0x02 on a detached kind-6 child once, then runs its orbit step. |
 | `main 0x8003BE6C` | `Actor_reset_stage` (proposed; `func_8003BE6C` retained) | func | behaviour: reset an actor for a stage, copying its D_8008A04C row (func_800425FC) and restoring defaults or Cd_sector_ring save fields. MATCHING, m7-solsw50 r1; a complete rename reaches PC fixtures outside this worker's source pool. |
 | `st05 0x801090AC` | `func_801090AC` (retained) | func | m7-solsw30 r1: turn step using player/object positions; stage object and sub flag identities remain unknown. FUNCTIONAL (review r1: D7); readable record, sub and turn_step locals. |
 | `main 0x80013578` | `Title_toggle_stage` (proposed; `func_80013578` retained) | func | m7-solsw20 r1: title task kind 0 toggles task byte 3, selects stage 1 or 7, clears the sub-index, writes the transition byte and restarts the main task; MATCHING. A complete rename reaches PC fixtures outside this worker's source pool. |

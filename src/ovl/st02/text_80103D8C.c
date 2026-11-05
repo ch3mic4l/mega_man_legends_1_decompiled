@@ -17,7 +17,7 @@ void func_80104F9C(StgRec *);
 void func_80104F1C(StgRec *);
 void func_801048C0(StgRec *);
 void func_80104264(StgRec *);
-void func_801042A0(StgRec *arg0);
+void func_801042A0(StgRec *emitter);
 void func_80104184(StgRec *);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80031988(u8 *arg0);
@@ -80,7 +80,7 @@ extern u16 D_800BBC00;
 void func_80101240(StgHdlRec *h);
 void func_801012A0(StgHdlRec *h);
 void func_8002EE90(s32 a, s32 b);
-u8 * func_80104448(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
+u8 * func_80104448(u16 *pos, u8 initial_size, u8 size_step, s16 warmup_ticks, u32 vertical_step, u8 draw_flag);
 void func_801012E8(StgHdlRec *h);
 void func_801014BC(StgHdlRec *h);
 extern s8 D_800BBC50;
@@ -115,7 +115,7 @@ void func_801023C0(StgRec *arg0);
 void func_801023F4(StgRec *arg0);
 void func_80102450(StgRec *);
 void func_80102514(StgRec *arg0);
-void func_80105C28(StgRec *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_80105C28(StgRec *rec, s32 offset_x, s32 offset_y, s32 offset_z);
 void func_80102538(StgRec *arg0);
 void func_8010262C(StgRec *arg0);
 void func_801026E0(StgRec *arg0);
@@ -472,7 +472,7 @@ u8 *func_80104448(u16 *pos, u8 initial_size, u8 size_step, s16 warmup_ticks, u32
 }
 
 /* A table of ten 8-byte entries (PS1-layout); the word stores below name the words by their own symbols, as the original references them. */
-extern u8 D_8010A628[0x50];
+extern u8 Stg_glow_entries[0x50];
 extern u32 D_8010A62C;
 extern u32 D_8010A630;
 extern u32 D_8010A634;
@@ -489,15 +489,15 @@ extern u32 D_8010A65C;
 extern u32 D_8010A660;
 extern u32 D_8010A664;
 
-/* Initializes the ten glow entries at D_8010A628 and advances the record state.
+/* Initializes the ten glow entries at Stg_glow_entries and advances the record state.
  * Called once by func_80104870 before the glow drawing phase. */
 void Stg_glow_init(StgRec *rec) {
     s32 offset;
 
     for (offset = 0x48; offset >= 0; offset -= 8) {
-        D_8010A628[offset] = 0;
+        Stg_glow_entries[offset] = 0;
     }
-    *(u32 *)D_8010A628 = 0x500201; /* PS1-layout */
+    *(u32 *)Stg_glow_entries = 0x500201; /* PS1-layout */
     D_8010A62C = 0x20204028;
     D_8010A630 = 0x1E0101;
     D_8010A634 = 0x28283808;
@@ -516,7 +516,7 @@ void Stg_glow_init(StgRec *rec) {
     rec->f08 += 1;
 }
 
-/* One of the ten 8-byte glow entries at D_8010A628 (PS1-layout). */
+/* One of the ten 8-byte glow entries at Stg_glow_entries (PS1-layout). */
 typedef struct {
     u8 on;
     u8 tile;
@@ -534,7 +534,7 @@ typedef struct {
     u32 ot;
 } StgBurstDB;
 
-/* Draws active D_8010A628 glow entries while f0D is set, using scaled record x/y,
+/* Draws active Stg_glow_entries glow entries while f0D is set, using scaled record x/y,
  * entry colour/size/tile, SCRATCHPAD(0x70) primitives and the display-buffer ordering table.
  * Proposed name: Stg_glow_draw (FUNCTIONAL; fixture st02_func_8010469C). */
 #ifdef NON_MATCHING
@@ -555,7 +555,7 @@ void func_8010469C(StgRec *object) {
 
     if (object->f0D != 0) {
         i = 0;
-        entry = (StgGlowEnt *)D_8010A628; /* PS1-layout */
+        entry = (StgGlowEnt *)Stg_glow_entries; /* PS1-layout */
         do {
             if (entry->on != 0) {
                 scale = entry->scale;
@@ -653,7 +653,7 @@ void func_801048C0(StgRec *rec) {
 }
 
 /* Sets mask 0x02 on a detached kind-6 child once, then runs its orbit step.
- * Proposed name: Stg_fx_orbit_update; family copies outside the pool require coordinated naming. */
+ * Proposed name: Stg_fx_child_update; family copies outside the pool require coordinated naming. */
 void func_80104A04(StgRec *rec) {
     if (rec->f08 == 0) {
         rec->f00 |= 2;
@@ -751,7 +751,7 @@ void func_80104AB8(StgFx *fx) {
 }
 
 /* For source records, initializes and steps the trail; for detached records, runs the orbit update.
- * Proposed name: Stg_fx_trail_update; copies outside the pool require coordinated naming. */
+ * Proposed name: Stg_fx_source_child_update; copies outside the pool require coordinated naming. */
 void func_80104CCC(StgRec *rec) {
     if (rec->f0D == 0) {
         if (rec->f08 == 0) {
@@ -777,17 +777,17 @@ void func_80104D30(StgFx *fx) {
     fx->f08++;
 }
 
-/* One frame of the 4-entry sprite table at D_80107AD4 (4 bytes each, PS1-layout), as func_80104D88 copies it into the effect: two bytes and a halfword. */
+/* One frame of the 4-entry sprite table at Stg_fx_parent_sprite_frames (4 bytes each, PS1-layout), as func_80104D88 copies it into the effect: two bytes and a halfword. */
 typedef struct {
     u8 f0;
     u8 f1;
     u16 f2;
 } StgFxFrame;
 PS1_LAYOUT(StgFxFrame, 4);
-extern StgFxFrame D_80107AD4[4];
+extern StgFxFrame Stg_fx_parent_sprite_frames[4];
 
 /* Places a kind-6 sprite at its parent plus a yaw-rotated offset, then advances the
- * four-frame D_80107AD4 texture cycle. Proposed name: Stg_fx_parent_sprite_step (copies outside pool). */
+ * four-frame Stg_fx_parent_sprite_frames texture cycle. Proposed name: Stg_fx_parent_sprite_step (copies outside pool). */
 void func_80104D88(StgRec *rec) {
     s32 yaw_matrix[8]; /* the MATRIX, built by word stores: matching (see func_80104FF8) */
     SVECTOR local_offset;
@@ -817,9 +817,9 @@ void func_80104D88(StgRec *rec) {
     if (((StgFx *)rec)->f26 == 4) {
         ((StgFx *)rec)->f26 = 0;
     }
-    ((StgFx *)rec)->f22 = D_80107AD4[((StgFx *)rec)->f26].f0;
-    ((StgFx *)rec)->f23 = D_80107AD4[((StgFx *)rec)->f26].f1;
-    ((StgFx *)rec)->f24 = D_80107AD4[((StgFx *)rec)->f26].f2;
+    ((StgFx *)rec)->f22 = Stg_fx_parent_sprite_frames[((StgFx *)rec)->f26].f0;
+    ((StgFx *)rec)->f23 = Stg_fx_parent_sprite_frames[((StgFx *)rec)->f26].f1;
+    ((StgFx *)rec)->f24 = Stg_fx_parent_sprite_frames[((StgFx *)rec)->f26].f2;
 }
 
 
@@ -855,7 +855,7 @@ void func_80104F1C(StgRec *rec) {
 }
 
 /* Sets mask 0x02 once, then runs func_80104F1C on a kind-6 expanding child.
- * Proposed name: Stg_fx_expand_update; structurally equal orbit wrappers have different callees. */
+ * Proposed name: Stg_fx_child_update; structurally equal orbit wrappers have different callees. */
 void func_80104F9C(StgRec *rec) {
     if (rec->f08 == 0) {
         rec->f00 |= 2;
@@ -943,7 +943,7 @@ void func_80104FF8(StgRec *rec) {
 }
 
 /* For a kind-6 source, advances initial state and spawns an expanding pair;
- * for children, runs the expanding-child update. Proposed name: Stg_fx_expand_pair_update (copies outside pool). */
+ * for children, runs the expanding-child update. Proposed name: Stg_fx_source_child_update (copies outside pool). */
 void func_801051EC(StgRec *rec) {
     if (rec->f0D == 0) {
         if (rec->f08 == 0) {
@@ -968,16 +968,16 @@ void func_80105258(StgRec *rec) {
     func_80104F9C(rec);
 }
 
-extern u32 D_80107B04[];
+extern u32 Stg_fx6_handlers[];
 
-/* Releases kind-6 records in state 2; otherwise dispatches D_80107B04 by subtype f03.
+/* Releases kind-6 records in state 2; otherwise dispatches Stg_fx6_handlers by subtype f03.
  * Proposed name: Stg_fx6_dispatch (copies outside pool). */
 void func_80105298(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 2) {
         func_80031988((u8 *)(StgRec *)h);
         return;
     }
-    PS1_FN(StgFn, D_80107B04[((StgRec *)h)->f03])((StgRec *)h);
+    PS1_FN(StgFn, Stg_fx6_handlers[((StgRec *)h)->f03])((StgRec *)h);
 }
 
 /* Allocates a kind-6 source with parent address, local offset and subtype; returns NULL
@@ -1000,7 +1000,7 @@ StgFx *func_801052F4(s32 parent_address, s16 offset_x, s16 offset_y, s16 offset_
     return NULL;
 }
 
-/* Kind-7 subtype 0 from D_80107B44: initializes a sprite, fades its grey, moves y by -1
+/* Kind-7 subtype 0 from Stg_fx7_handlers: initializes a sprite, fades its grey, moves y by -1
  * and expands size by 6 each tick; releases it when its countdown expires. */
 void Stg_fx_fade_expand(StgFx *fx) {
     s16 timer; /* narrow on purpose: widening it changes 6 lines and shrinks the function from 228 to 220 bytes */
@@ -1027,7 +1027,7 @@ void Stg_fx_fade_expand(StgFx *fx) {
     fx->f24 += 6;
 }
 
-/* Kind-7 subtype 1 from D_80107B44: initializes a sprite, fades its grey, moves y by -8
+/* Kind-7 subtype 1 from Stg_fx7_handlers: initializes a sprite, fades its grey, moves y by -8
  * and expands size by 8 each tick; releases it when its countdown expires. */
 void Stg_fx_fade_expand_fast(StgFx *fx) {
     s16 timer; /* narrow on purpose: widening it changes 14 lines and shrinks the function from 232 to 224 bytes */
@@ -1053,7 +1053,7 @@ void Stg_fx_fade_expand_fast(StgFx *fx) {
     fx->f18 = ((timer >> 8) * 0x10101) | 0x2E000000;
 }
 
-/* Kind-7 subtype 2 from D_80107B44: initializes its sprite and follows the parent
+/* Kind-7 subtype 2 from Stg_fx7_handlers: initializes its sprite and follows the parent
  * fixed-point position plus stored offsets, releasing the effect in state 2. */
 void Stg_fx_follow_parent(StgFx *fx) {
     StgRec *parent;
@@ -1077,7 +1077,7 @@ void Stg_fx_follow_parent(StgFx *fx) {
     fx->f20 = ((s32)parent->f24 >> 16) + fx->f34;
 }
 
-/* One spark of the burst table at D_80107B14 (4 entries of 12 bytes, PS1-layout), as Stg_burst_draw takes it: the shape byte, then the offset and the size. */
+/* One spark of the burst table at Stg_burst_entries (4 entries of 12 bytes, PS1-layout), as Stg_burst_draw takes it: the shape byte, then the offset and the size. */
 typedef struct {
     u8 tag;
     u8 pad1[3];
@@ -1089,10 +1089,10 @@ typedef struct {
 PS1_LAYOUT(StgBurst, 0xC);
 
 void Stg_burst_draw(StgBurst *);
-extern StgBurst D_80107B14[4];
+extern StgBurst Stg_burst_entries[4];
 
-/* Kind-7 subtype 3 from D_80107B44: decrements y and releases the record at zero;
- * otherwise draws four translated entries from D_80107B14 through Stg_burst_draw. */
+/* Kind-7 subtype 3 from Stg_fx7_handlers: decrements y and releases the record at zero;
+ * otherwise draws four translated entries from Stg_burst_entries through Stg_burst_draw. */
 void Stg_burst_step(StgFx *fx) {
     StgBurst burst;
     StgBurst *entry;
@@ -1103,7 +1103,7 @@ void Stg_burst_step(StgFx *fx) {
         func_80031988((u8 *)fx);
         return;
     }
-    entry = D_80107B14;
+    entry = Stg_burst_entries;
     i = 0;
     do {
         burst.tag = entry->tag;
@@ -1117,13 +1117,13 @@ void Stg_burst_step(StgFx *fx) {
     } while (i < 4);
 }
 
-extern u32 D_80107B44[];
+extern u32 Stg_fx7_handlers[];
 
-/* Dispatches kind-7 effects through D_80107B44 by subtype f3.
- * Proposed name: Stg_fx7_dispatch; generic dispatcher copies lie outside the pool. */
+/* Dispatches kind-7 effects through Stg_fx7_handlers by subtype f3.
+ * Proposed name: Stg_dispatch_subtype; generic dispatcher copies lie outside the pool. */
 void func_801056E8(ObjHdr *h) {
     StgFx *fx = (StgFx *)h;
-    PS1_FN(StgFxFn, D_80107B44[fx->f3])(fx);
+    PS1_FN(StgFxFn, Stg_fx7_handlers[fx->f3])(fx);
 }
 
 /* Allocates a kind-7 effect by subtype: a parent gives yaw-rotated random x/z spread,
@@ -1340,26 +1340,26 @@ void func_80105C28(StgRec *rec, s32 offset_x, s32 offset_y, s32 offset_z) {
     }
 }
 
-extern u32 D_80107E1C[];
+extern u32 Stg_anim_handlers[];
 
-/* Dispatches a palette-animation record through D_80107E1C by state f08.
+/* Dispatches a palette-animation record through Stg_anim_handlers by state f08.
  * The identical generic dispatcher family covers unrelated table owners; the address name is retained. */
 void func_80105D20(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80107E1C[obj->f08])(obj);
+    PS1_FN(StgFn, Stg_anim_handlers[obj->f08])(obj);
 }
 
-extern u32 D_80107D0C[];
+extern u32 Stg_anim_scripts[];
 extern u8 D_800AD168[]; /* main's image-word table */
-s32 func_80106054(StgAnim *a);
+s32 func_80106054(StgAnim *animation);
 void func_800319F4(u8 *);
 
-/* Starts the script selected by script_id from D_80107D0C, selects its image words
+/* Starts the script selected by script_id from Stg_anim_scripts, selects its image words
  * in D_800AD168 and advances the first command. Releases an ended animation and sets state 1. */
 void Stg_anim_start(StgRec *rec) {
     StgAnimCmd *command;
 
-    ((StgAnim *)rec)->entry = D_80107D0C[((StgAnim *)rec)->script_id];
+    ((StgAnim *)rec)->entry = Stg_anim_scripts[((StgAnim *)rec)->script_id];
     ((StgAnim *)rec)->script = ((StgAnim *)rec)->entry;
     ((StgAnim *)rec)->entry_ticks = PS1_P(StgAnimCmd, ((StgAnim *)rec)->entry)->dur;
     ((StgAnim *)rec)->ticks_shown = 0;
@@ -1384,7 +1384,7 @@ void func_80105DF8(StgRec *rec) {
     func_80105E60(rec);
 }
 
-extern u16 D_80107D78[], D_80107D7A[], D_80107D7C[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
+extern u16 Stg_anim_palette_bases[], Stg_anim_palette_counts[], Stg_anim_palette_fades[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
 
 /* Updates the script-selected palette in D_800AD168: interpolates RGB channels for a
  * fade, otherwise copies the previous image on tick zero. Called after animation stepping.
@@ -1393,9 +1393,9 @@ extern u16 D_80107D78[], D_80107D7A[], D_80107D7C[]; /* a table of {u16 palette 
 void func_80105E60(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st03:Stg_anim_palette_step, st05:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 pad[4]; /* unused locals: the original frame is larger */
-    s32 palette_base = D_80107D78[((StgAnim *)rec)->script_id * 3];
-    s32 fade_enabled = D_80107D7C[((StgAnim *)rec)->script_id * 3];
-    s32 colour_count = D_80107D7A[((StgAnim *)rec)->script_id * 3];
+    s32 palette_base = Stg_anim_palette_bases[((StgAnim *)rec)->script_id * 3];
+    s32 fade_enabled = Stg_anim_palette_fades[((StgAnim *)rec)->script_id * 3];
+    s32 colour_count = Stg_anim_palette_counts[((StgAnim *)rec)->script_id * 3];
     if (fade_enabled != 0) {
         s32 i;
         for (i = 0; i < colour_count; i++) {
@@ -1427,11 +1427,11 @@ void func_80105E60(StgRec *rec) {
  * image addresses and duration, resets ticks and returns -1 at completion, else zero.
  * Proposed name: Stg_anim_advance (copies outside pool). */
 s32 func_80106054(StgAnim *animation) {
-    StgAnimCmd *command;
+    StgAnimCmd *c; /* current script command */
     s8 control; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
-    command = PS1_P(StgAnimCmd, animation->entry);
+    c = PS1_P(StgAnimCmd, animation->entry);
     animation->prev_image = animation->cur_image;
-    control = command->ctl;
+    control = c->ctl;
     if (control < 0) {
         if (control == -1) {
             if (animation->entry_ticks == animation->ticks_shown) {
@@ -1443,17 +1443,17 @@ s32 func_80106054(StgAnim *animation) {
     } else {
         animation->entry = animation->entry + 4;
     }
-    command = PS1_P(StgAnimCmd, animation->entry);
-    animation->entry_ticks = command->dur;
+    c = PS1_P(StgAnimCmd, animation->entry);
+    animation->entry_ticks = c->dur;
     animation->ticks_shown = 0;
-    animation->cur_image = PS1_A(D_800AD168) + (command->lo + (command->hi << 8)) * 2;
+    animation->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
     return 0;
 }
 
 extern u32 D_80107E24[];
 
 /* Allocates five kind-6 animation records using the stage-selected D_80107E24 keys
- * and propagates mask 0x20, then releases the source. The resource identity is unknown. */
+ * and propagates mask 0x20, then releases the source. Proposed name: Stg_texture_spawn_set (copies outside pool). */
 void func_80106108(StgRec *rec) {
     StgFxNode *fx;
     s32 i;
@@ -1641,15 +1641,15 @@ void func_8010652C(StgRec *rec) {
 /* Empty callback; no state or visible effect identifies a useful subsystem name. */
 void func_801066DC(void) {}
 
-void func_80106108(StgRec *arg0);
-extern u32 D_80107EA0[];
+void func_80106108(StgRec *rec);
+extern u32 Stg_texture_handlers[];
 
 /* Creates the animation-record set while signed f0F is zero; otherwise dispatches
- * D_80107EA0 by subtype. The set resource identity is unknown, so the address name is retained. */
+ * Stg_texture_handlers by subtype. Proposed name: Stg_texture_update (copies outside pool). */
 void func_801066E4(ObjHdr *h) {
     if (*(s8 *)((u8 *)(StgRec *)h + 0xF) == 0) {
         func_80106108((StgRec *)h);
         return;
     }
-    PS1_FN(StgFn, D_80107EA0[((StgRec *)h)->f03])((StgRec *)h);
+    PS1_FN(StgFn, Stg_texture_handlers[((StgRec *)h)->f03])((StgRec *)h);
 }
