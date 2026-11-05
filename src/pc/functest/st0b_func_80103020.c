@@ -44,7 +44,12 @@ static long long hook(int kind, long long a, long long b, long long c) {
     FT_CHECK(b == (kind == SUB ? (intptr_t)(ps1ram + REC + 0x4E0) : events[seen].b));
     FT_CHECK(c == events[seen].c && D_800C4C58 == events[seen].time && D_800C4C51 == events[seen].gate);
     FT_CHECK(memcmp(ps1ram + REC - 16, events[seen].bytes, SIZE) == 0);
-    effect(ps1ram + REC - 16, &D_800C4C58, &D_800C4C51, seen++);
+    {
+        s32 current_time = D_800C4C58;
+        u8 current_gate = D_800C4C51;
+        effect(ps1ram + REC - 16, &current_time, &current_gate, seen++);
+        D_800C4C58 = current_time; D_800C4C51 = current_gate;
+    }
     return 0;
 }
 static void model(void) {
