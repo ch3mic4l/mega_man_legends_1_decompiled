@@ -34,8 +34,8 @@ void functest_st0b_func_8010179C(void) {
         memcpy(scratch_expected+2,&selector,2);memcpy(g_scratch,scratch_expected,sizeof(scratch_expected));
         sw(r+0x10,(u32)clocks[c]);sw(r+0x24,PS1_KSEG0_BASE+(alias?REC:CHILD));r[6]=flags[f];
         memcpy(ps1ram+REC-16,expected,SIZE);memcpy(ps1ram+CHILD-16,child_expected,SIZE);
-        global=0x13579bdfu;memcpy(&D_800BC7D4,&global,4);
-        if(clocks[c]==0) { r[6]=0;global=0;child[9]=2;child[10]=0;child[13]=0; }
+        global=0x13579bdfu;D_800BC7D4=0x13579bdf;
+        if(clocks[c]==0) { r[6]=0;global=0;child[9]=2;child[10]=0;child[13]=0; } /* PS1-layout */
         else if(clocks[c]==180) r[6]=(u8)(r[6]+1);
         else if(clocks[c]==250) { r[6]=0;global=0; }
         if(r[6]) global=(u32)(s32)values[selector&3]*65536u;
