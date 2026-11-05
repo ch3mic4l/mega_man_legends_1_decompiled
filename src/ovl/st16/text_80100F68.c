@@ -1186,11 +1186,12 @@ void func_80102C98(ObjHdr *h) {
     PS1_FN(StgFn, D_80103CB0[((StgRec *)h)->f03])((StgRec *)h);
 }
 
-/* Asks func_80031618 for a record; when non-NULL sets kind 1, f2 6, f3 = b3, f0D 0, f28 = w28,
- * the halfwords at +0x2C/+0x2E/+0x30 = h2c/h2e/h30 and returns it; returns NULL otherwise. */
+/* Asks func_80031618 for a record; when non-NULL sets kind 1, f2 6, f3 = variant, f0D 0, f28 = parent_addr,
+ * the halfwords at +0x2C/+0x2E/+0x30 = offset_x/offset_y/offset_z and returns it; returns NULL otherwise. */
 /* Proposed StgFx_spawn_attached: allocates a type-6 effect and stores its parent address, local offset
  * and variant, returning NULL when full. Other overlay copies defer the family rename.
  */
+
 StgFx *func_80102CF4(s32 parent_addr, s16 offset_x, s16 offset_y, s16 offset_z, u8 variant) {
     StgFx *fx;
 
@@ -1299,12 +1300,13 @@ void Stg_anim_palette_step(StgRec *rec) {
 
 /* Sets prev_image = cur_image and reads the control byte (s8) of the current entry. A negative
  * byte: -1 returns -1 when entry_ticks == ticks_shown (otherwise the entry stays); any other
- * negative sets entry = script + (ctl & 0x7F) * 4. A non-negative byte advances entry by 4. Then
+ * negative sets entry = script + (control & 0x7F) * 4. A non-negative byte advances entry by 4. Then
  * loads entry_ticks from the entry, clears ticks_shown, sets cur_image from the entry's frame
  * index (lo + hi * 256, scaled by 2 into D_800AD168) and returns 0. */
 /* Proposed Stg_anim_advance_entry: decodes entry control/duration and the image index, returning -1 at
  * a completed terminal entry. Other overlay copies defer the family rename.
  */
+
 s32 func_801030B4(StgAnim *anim) {
     StgAnimCmd *entry;
     s8 control; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
