@@ -1014,3 +1014,11 @@ their source, existing comments and names are unchanged. Eight fresh scratch
 forms and the screened barriers are recorded in `docs/hard-m7-retry14b.md`.
 No rename, proposed name, field/global name, or `docs/naming.md` row was added;
 there is no new naming pass or `[sym]` commit to perform.
+
+## m7-solsw98 r1
+
+All 23 assigned FUNCTIONAL functions were scored and history-screened; six fresh
+forms across func_80065384, func_80060618 and func_80067E6C produced no promotion.
+No function, global, field, local, comment or fixture changed. Existing names and
+proposals remain; no new naming pass or names-table row is due. Details are in
+`docs/hard-m7-solsw98.md`.
