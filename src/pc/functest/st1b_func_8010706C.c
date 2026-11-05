@@ -13,7 +13,7 @@ static void model(unsigned char *im) {
     fc_w32(r+0x158,0x02000200); fc_w32(r+0x15c,0x42100200); fc_w32(r+0x78,0);
     h = fc_event(FTG_8E6C, FC_REC, 0, 0, 0);
     fc_w16(r+0x16,h); fc_w32(r+0x20,h<<16);
-    fc_w16(r+0x6e,0); fc_w16(r+0xb0,0); fc_w16(r+0xb2,0); fc_w32(r+0x10,0x8010e7b4);
+    fc_w16(r+0x6e,0); fc_w16(r+0xb0,0); fc_w16(r+0xb2,0); fc_w32(r+0x10,PS1_A(ps1ram+0x10e7b4));
     fc_event(FTG_22A8, FC_REC, 3, 0, 0); r[0xa]=0;
 }
 static void step(void) { st1b__func_8010706C((StgRec *)(ps1ram+FC_REC)); }

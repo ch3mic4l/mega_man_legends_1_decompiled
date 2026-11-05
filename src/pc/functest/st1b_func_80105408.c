@@ -10,7 +10,7 @@ static void model(unsigned char *im) {
     unsigned h;
     fc_w16(r+0x54,0); fc_w16(r+0x58,0); fc_w16(r+0x64,0x40); r[0]|=2;
     fc_event(FTG_F9C4, FC_REC, 0, 0, 0);
-    fc_w32(r+0x158,0x02000200); fc_w32(r+0x15c,0x42100200); fc_w32(r+0x78,0x8010e710);
+    fc_w32(r+0x158,0x02000200); fc_w32(r+0x15c,0x42100200); fc_w32(r+0x78,PS1_A(ps1ram+0x10e710));
     h = fc_event(FTG_8E6C, FC_REC, 0, 0, 0);
     fc_w16(r+0x16,h); fc_w32(r+0x20,h<<16);
     fc_w16(r+0x360,10); fc_w16(r+0x44,0x80); fc_w16(r+0x6e,0);

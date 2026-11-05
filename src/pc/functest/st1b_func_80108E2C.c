@@ -6,7 +6,7 @@
 void st1b__func_80108E2C(StgRec *);
 static void model(unsigned char *im) {
     unsigned char *r = im + FC_REC;
-    fc_w16(r+0x4e0,2); fc_w32(r+0x10,0x8010e8f0);
+    fc_w16(r+0x4e0,2); fc_w32(r+0x10,PS1_A(ps1ram+0x10e8f0));
     fc_w16(r+0x54,0); fc_w16(r+0x58,0); fc_w16(r+0x44,0); fc_w16(r+0x48,0);
     fc_w16(r+0x6e,0); fc_w16(r+0xb0,0); fc_w16(r+0xb2,0); fc_w32(r+0x78,0);
     r[9]=0; r[0]|=2; fc_w16(r+0x4ea,fc_r16(r+0x56));

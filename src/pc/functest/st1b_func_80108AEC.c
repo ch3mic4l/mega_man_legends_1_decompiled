@@ -14,11 +14,11 @@ static void model(unsigned char *im) {
     r[0]|=2;
     fc_event(FTG_F9C4, FC_REC, 0, 0, 0);
     if (im[FC_SCENE] == 0x48) {
-        a = second_copy ? 0x8010e9b0 : 0x8010e87c;
-        b = second_copy ? 0x8010e9d0 : 0x8010e89c;
+        a = second_copy ? PS1_A(ps1ram+0x10e9b0) : PS1_A(ps1ram+0x10e87c);
+        b = second_copy ? PS1_A(ps1ram+0x10e9d0) : PS1_A(ps1ram+0x10e89c);
     } else {
-        a = second_copy ? 0x8010ea14 : 0x8010e8c0;
-        b = second_copy ? 0x8010ea28 : 0x8010e8cc;
+        a = second_copy ? PS1_A(ps1ram+0x10ea14) : PS1_A(ps1ram+0x10e8c0);
+        b = second_copy ? PS1_A(ps1ram+0x10ea28) : PS1_A(ps1ram+0x10e8cc);
     }
     fc_w32(im+dst,a); fc_w32(im+dst+4,b);
     fc_w32(r+0x158,0x02000200); fc_w32(r+0x15c,0x42100200); r[8]++;
