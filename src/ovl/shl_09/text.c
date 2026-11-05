@@ -10,6 +10,7 @@
 extern u32 Shl09_mode_handlers[];
 u8 *func_80031598(void);
 
+/* The effect dispatcher: clears bit 7 of the record's byte +3 and calls the handler the table Shl09_mode_handlers gives for the rest. */
 /* Clears mask 0x80 from the effect selector and runs the selected Shl09_mode_handlers handler.
  * Called by the shell overlay entry table. */
 void Shl09_dispatch_effect(StgFx *fx) {
@@ -22,6 +23,7 @@ void Shl09_dispatch_effect(StgFx *fx) {
 
 extern u32 Shl09_attached_states[];
 
+/* Runs the state handler of a stage record: calls the function that the table Shl09_attached_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 /* Runs the shell state selected by f08 through its local handler table.
  * Called by the shell overlay entry table; the shell operation is in its state handlers.
  * Proposed Stg_dispatch_state; family copies outside this pool. */
@@ -39,6 +41,9 @@ void Shl09_calculate_forward_step(s16 *out, s32 length);
 extern u8 D_800D96F8[];
 extern u8 D_800B5578[];
 
+/* Sets the word f78 to the address of D_800D96F8, clears the words at +0xBC, fC0, fC4 and +0xC8, ORs 6 into f00 and 0x20 into f06,
+ * calls Nearobj_mask_clear(f0D) and Shl09_copy_attachment_position, copies fix to fix2 and pos to pos2, sets fB4 = 0x02808080, calls func_8002F9C4
+ * (record, record + 3), Shl09_register_attached_effect and func_8001A050(0x12E, &pos), then sets f0F = 0xD, f0E = 0 and f08 = 1. */
 /* Initializes an effect at the player attachment position and copies its motion history.
  * Builds its player-relative matrix and collision entry, queues the sound and starts a 13-frame timer.
  * Runs as state 0 of the first effect mode.
@@ -69,6 +74,9 @@ void Shl09_spawn_flying_child(ShlSrc *src);
 void Shl09_spawn_forward_effect(ShlSrc *rec);
 extern s8 D_800B56EE;
 
+/* Per frame: subtracts 1 from the byte f0F. At 0 it calls func_80031930(record) and returns. At 9 it calls Shl09_spawn_flying_child when the
+ * byte D_800B56EE is nonzero, then Shl09_spawn_forward_effect. Otherwise (and after the 9 case) it copies fix to fix2 and pos to pos2, calls
+ * Shl09_copy_attachment_position and Shl09_register_attached_effect, and calls Shl09_register_forward_span when f0F is 8, 9 or 10. */
 /* Follows the player attachment position and refreshes matrix and collision until the timer expires.
  * At timer 9 spawns the forward effect and optionally a flying child; timer 8..10 adds a second contact span.
  * Runs as state 1 of the first effect mode. */
@@ -98,6 +106,7 @@ void Shl09_update_attached_effect(StgRec *rec) {
 
 extern u32 Shl09_flying_states[];
 
+/* Runs the state handler of a stage record: calls the function that the table Shl09_flying_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 /* Runs the shell state selected by f08 through its local handler table.
  * Called by the shell overlay entry table; the shell operation is in its state handlers.
  * Proposed Stg_dispatch_state; family copies outside this pool. */
@@ -106,9 +115,14 @@ void func_800D8A5C(StgFx *header) {
     PS1_FN(StgFn, Shl09_flying_states[effect->f08])(effect);
 }
 
+/* Spawns the record: the handler table D_800D96F8, the child words +0xC4/+0xC8 cleared, flags 6 and 0x20; its rotation (+0x54) is the facing of
+ * func_80039B80, the player's rot.y and 0x680, turned into the matrix +0x8C (scale 0x200); the heading step (+0x44) is Shl09_calculate_forward_step with length 0x32;
+ * the position +0x14 comes from D_800B5578 and is copied to +0xAC, +0x1C (as 16.16), +0x34 and +0x2C; the mode word +0xB4; then the model
+ * (func_8002F9C4), the near-object entry (Shl09_register_flying_collision), counter +0xE = 4, state 1 and the timer +0xF = the player's table value (slot 9) / 50. */
 /* Initializes a flying effect at the player attachment position using current aim and yaw.
  * Builds its matrix, forward velocity and collision entry; the player's slot-9 value sets lifetime.
  * Runs as state 0 of the flying mode. */
+/* Original-note local names: `facing` is now `pitch`. */
 void Shl09_initialize_flying_effect(StgRec *rec) {
     SVECTOR rotation;
     VECTOR scale;
@@ -157,6 +171,9 @@ void Shl09_initialize_flying_effect(StgRec *rec) {
 }
 
 
+/* The flight step: counts the life byte +0xF down; at 0, or when the hit test (func_80037694) hits, the state byte +8 goes to 2. Otherwise it keeps the
+ * previous fix and position (fix2, pos2), moves fix by the 16.16 velocity +0x44..+0x48 (each halfword << 8), copies the upper halves of fix into pos and
+ * into the halfwords +0xAC..+0xB0, and registers the record in the near-object table (Shl09_register_flying_collision). */
 /* Advances the flying effect and its saved positions, then refreshes collision.
  * Contact or an expired lifetime selects the fading state. */
 void Shl09_update_flying_effect(StgRec *rec) {
@@ -192,8 +209,12 @@ void Shl09_update_flying_effect(StgRec *rec) {
     Shl09_register_flying_collision(rec);
 }
 
+/* Builds the record's matrix (+0x8C) from its rotation (+0x54) scaled by 0x200, 0x200 and 0x100 + 16 * the signed counter +0xE, stores the counter
+ * as a gray level (32 * it in each of the three colour bytes, code byte 0x02) in the word +0xB4, then counts it down and frees the record
+ * (func_80031930) when it reaches 0. */
 /* Shrinks the flying effect matrix and fades its colour using the remaining-frame counter.
  * Releases the slot when the counter reaches zero; runs after flight ends. */
+/* Original-note local names: `gray` is now `shade`. */
 void Shl09_fade_flying_effect(StgRec *rec) {
     SVECTOR rotation;
     VECTOR scale;
@@ -221,6 +242,7 @@ void Shl09_fade_flying_effect(StgRec *rec) {
 
 extern u32 Shl09_transient_states[];
 
+/* Runs the state handler of a stage record: calls the function that the table Shl09_transient_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 /* Runs the shell state selected by f08 through its local handler table.
  * Called by the shell overlay entry table; the shell operation is in its state handlers.
  * Proposed Stg_dispatch_state; family copies outside this pool. */
