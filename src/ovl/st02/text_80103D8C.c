@@ -942,8 +942,8 @@ void func_80104FF8(StgRec *rec) {
     }
 }
 
-/* When f0D is 0: calls func_80104FE4(arg0) first if f08 is 0, then func_80104FF8(arg0) and
- * returns. Otherwise calls func_80104F9C(arg0). */
+/* For a kind-6 source, advances initial state and spawns an expanding pair;
+ * for children, runs the expanding-child update. Proposed name: Stg_fx_expand_pair_update (copies outside pool). */
 void func_801051EC(StgRec *rec) {
     if (rec->f0D == 0) {
         if (rec->f08 == 0) {
@@ -955,9 +955,11 @@ void func_801051EC(StgRec *rec) {
     func_80104F9C(rec);
 }
 
+/* Empty source-state callback used by func_80105258. The subtype identity is unknown. */
 void func_80105250(StgRec *rec) {}
 
-/* When f0D is 0 calls func_80105250(arg0), otherwise func_80104F9C(arg0). */
+/* Runs an empty callback for source records and the expanding-child update for children.
+ * The subtype meaning is unknown, so its address name is retained. */
 void func_80105258(StgRec *rec) {
     if (rec->f0D == 0) {
         func_80105250(rec);
@@ -968,7 +970,8 @@ void func_80105258(StgRec *rec) {
 
 extern u32 D_80107B04[];
 
-/* When f08 == 2: func_80031988(h). Otherwise calls the handler D_80107B04[f03] with the record. */
+/* Releases kind-6 records in state 2; otherwise dispatches D_80107B04 by subtype f03.
+ * Proposed name: Stg_fx6_dispatch (copies outside pool). */
 void func_80105298(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 2) {
         func_80031988((u8 *)(StgRec *)h);
@@ -977,31 +980,29 @@ void func_80105298(ObjHdr *h) {
     PS1_FN(StgFn, D_80107B04[((StgRec *)h)->f03])((StgRec *)h);
 }
 
-/* Allocates a node with func_80031618(); when non-NULL: kind = 1, f2 = 6, f3 = arg4, f0D = 0, f28
- * = arg0, the halfwords at +0x2C, +0x2E, +0x30 = arg1, arg2, arg3, and returns it. Returns NULL
- * when the allocation failed. */
-StgFx *func_801052F4(s32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4) {
+/* Allocates a kind-6 source with parent address, local offset and subtype; returns NULL
+ * when full. Proposed name: Stg_fx6_spawn (copies and caller outside pool). */
+StgFx *func_801052F4(s32 parent_address, s16 offset_x, s16 offset_y, s16 offset_z, u8 subtype) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 6;
-        fx->f3 = arg4;
+        fx->f3 = subtype;
         fx->f0D = 0;
-        fx->f28 = arg0;
-        *(s16 *)((u8 *)fx + 0x2C) = arg1; /* PS1-layout */
-        *(s16 *)((u8 *)fx + 0x2E) = arg2; /* PS1-layout */
-        *(s16 *)((u8 *)fx + 0x30) = arg3; /* PS1-layout */
+        fx->f28 = parent_address;
+        *(s16 *)((u8 *)fx + 0x2C) = offset_x; /* PS1-layout */
+        *(s16 *)((u8 *)fx + 0x2E) = offset_y; /* PS1-layout */
+        *(s16 *)((u8 *)fx + 0x30) = offset_z; /* PS1-layout */
         return fx;
     }
     return NULL;
 }
 
-/* Effect handler: on its first pass (f08 == 0) sets f14 = 0x3D08002E, f22 = 0x40, f23 = 0, f24 = 0x40, kind |= 2, f1E = 0 and f26 = ((rand() & 0xF) + 0x30) << 8.
- * Every pass lowers f26 by 0x80; at 0 it frees the record with func_80031988 and returns, otherwise f18 = (f26 >> 8) * 0x10101 | 0x2E000000
- * (a grey that fades with f26), f1E--, f24 += 6. */
-void func_80105380(StgFx *fx) {
+/* Kind-7 subtype 0 from D_80107B44: initializes a sprite, fades its grey, moves y by -1
+ * and expands size by 6 each tick; releases it when its countdown expires. */
+void Stg_fx_fade_expand(StgFx *fx) {
     s16 timer; /* narrow on purpose: widening it changes 6 lines and shrinks the function from 228 to 220 bytes */
 
     if (fx->f08 == 0) {
@@ -1026,10 +1027,9 @@ void func_80105380(StgFx *fx) {
     fx->f24 += 6;
 }
 
-/* Effect handler like func_80105380: on its first pass (f08 == 0) sets f14 = 0x3D48004E, kind |= 2, f22 = ((rand() & 3) << 5) + 0x20, f23 = 0,
- * f24 = 0x10 and f26 = ((rand() & 0xF) + 0x20) << 8. Every pass f24 += 8 and f1E -= 8, and f26 is lowered by 0x80; at 0 it frees the record with
- * func_80031988, otherwise f18 = (f26 >> 8) * 0x10101 | 0x2E000000. */
-void func_80105464(StgFx *fx) {
+/* Kind-7 subtype 1 from D_80107B44: initializes a sprite, fades its grey, moves y by -8
+ * and expands size by 8 each tick; releases it when its countdown expires. */
+void Stg_fx_fade_expand_fast(StgFx *fx) {
     s16 timer; /* narrow on purpose: widening it changes 14 lines and shrinks the function from 232 to 224 bytes */
 
     if (fx->f08 == 0) {
@@ -1053,9 +1053,9 @@ void func_80105464(StgFx *fx) {
     fx->f18 = ((timer >> 8) * 0x10101) | 0x2E000000;
 }
 
-/* Effect handler: set-up (draw words, size 0xA0/0x64, kind bit 2) on its first pass, freed in state 2, otherwise placed at the parent
- * object's position (the high halves of the parent's fixed-point f1C/f20/f24) plus its offsets f2C/f30/f34. */
-void func_8010554C(StgFx *fx) {
+/* Kind-7 subtype 2 from D_80107B44: initializes its sprite and follows the parent
+ * fixed-point position plus stored offsets, releasing the effect in state 2. */
+void Stg_fx_follow_parent(StgFx *fx) {
     StgRec *parent;
 
     if (fx->f08 == 0) {
@@ -1091,11 +1091,11 @@ PS1_LAYOUT(StgBurst, 0xC);
 void func_8010592C(StgBurst *);
 extern StgBurst D_80107B14[4];
 
-/* Effect handler: f1E--; when it is <= 0 the record is freed with func_80031988. Otherwise, for each of the 4 entries of the table D_80107B14, it
- * builds a copy with x = f1C + entry x and y = f1E + entry y (tag, w and h copied) and passes it to func_8010592C. */
-void func_80105618(StgFx *fx) {
+/* Kind-7 subtype 3 from D_80107B44: decrements y and releases the record at zero;
+ * otherwise draws four translated entries from D_80107B14 through func_8010592C. */
+void Stg_burst_step(StgFx *fx) {
     StgBurst burst;
-    StgBurst *t;
+    StgBurst *entry;
     s32 i;
 
     fx->f1E = fx->f1E - 1;
@@ -1103,26 +1103,27 @@ void func_80105618(StgFx *fx) {
         func_80031988((u8 *)fx);
         return;
     }
-    t = D_80107B14;
+    entry = D_80107B14;
     i = 0;
     do {
-        burst.tag = t->tag;
-        burst.x = fx->f1C + t->x;
-        burst.y = fx->f1E + t->y;
-        burst.w = t->w;
-        burst.h = t->h;
+        burst.tag = entry->tag;
+        burst.x = fx->f1C + entry->x;
+        burst.y = fx->f1E + entry->y;
+        burst.w = entry->w;
+        burst.h = entry->h;
         func_8010592C(&burst);
-        t++;
+        entry++;
         i++;
     } while (i < 4);
 }
 
 extern u32 D_80107B44[];
 
-/* Calls D_80107B44[f3](h), a function-pointer table indexed by f3. */
+/* Dispatches kind-7 effects through D_80107B44 by subtype f3.
+ * Proposed name: Stg_fx7_dispatch; generic dispatcher copies lie outside the pool. */
 void func_801056E8(ObjHdr *h) {
-    StgFx *arg0 = (StgFx *)h;
-    PS1_FN(StgFxFn, D_80107B44[arg0->f3])(arg0);
+    StgFx *fx = (StgFx *)h;
+    PS1_FN(StgFxFn, D_80107B44[fx->f3])(fx);
 }
 
 /* Spawns a kind-7 effect of sub-kind arg4 at (arg1, arg2, arg3): relative to the parent at arg0 (a StgMove address), with a random spread of 0..127 on x and z and

@@ -532,6 +532,14 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st02 0x801051EC` | `Stg_fx_expand_pair_update` | func | proposed; m7-solsw88 r1: For a kind-6 source, advances initial state and spawns an expanding pair;. |
+| `st02 0x80105298` | `Stg_fx6_dispatch` | func | proposed; m7-solsw88 r1: Releases kind-6 records in state 2; otherwise dispatches D_80107B04 by. |
+| `st02 0x801052F4` | `Stg_fx6_spawn` | func | proposed; m7-solsw88 r1: Allocates a kind-6 source with parent address, local offset and subtype;. |
+| `st02 0x80105380` | `Stg_fx_fade_expand` | func | m7-solsw88 r1: Kind-7 subtype 0 from D_80107B44: initializes a sprite, fades its grey,. |
+| `st02 0x80105464` | `Stg_fx_fade_expand_fast` | func | m7-solsw88 r1: Kind-7 subtype 1 from D_80107B44: initializes a sprite, fades its grey,. |
+| `st02 0x8010554C` | `Stg_fx_follow_parent` | func | m7-solsw88 r1: Kind-7 subtype 2 from D_80107B44: initializes its sprite and follows the. |
+| `st02 0x80105618` | `Stg_burst_step` | func | m7-solsw88 r1: Kind-7 subtype 3 from D_80107B44: decrements y and releases the record at. |
+| `st02 0x801056E8` | `Stg_fx7_dispatch` | func | proposed; m7-solsw88 r1: Dispatches kind-7 effects through D_80107B44 by subtype f3. |
 | `st02 0x80104A4C` | `Stg_fx_trail_init` | func | proposed; m7-solsw88 r1: Initializes the kind-6 trail source: stage-selected texture, grey colour,. |
 | `st02 0x80104AB8` | `Stg_fx_trail_step` | func | proposed; m7-solsw88 r1: Follows the parent with a yaw-rotated offset, advances the four-frame. |
 | `st02 0x80104CCC` | `Stg_fx_trail_update` | func | proposed; m7-solsw88 r1: For source records, initializes and steps the trail; for detached records,. |
