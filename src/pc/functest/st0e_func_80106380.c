@@ -12,6 +12,7 @@ void st0e__func_80106380(StgRec *);
 static u8 expected[sizeof(StgRec)];
 static unsigned calls;
 static s32 facing;
+static u16 post_velocity,post_acceleration;
 static void half(unsigned off, u16 v) { memcpy(expected + off, &v, 2); }
 static s32 bearing(void *p, u8 *sub, s16 angle, s32 flag) {
     s16 old; memcpy(&old, expected + 0x56, 2);
@@ -28,10 +29,11 @@ static void move(u8 *p, s32 a, s32 b, s32 c) {
     FT_CHECK(p == ps1ram + REC && a == 0x80 && b == -0x300 && c == z && calls++ == 1);
     FT_CHECK(memcmp(p, expected, sizeof(expected)) == 0);
     /* The final halfword addition must read values after the movement call. */
-    half(0x46, 0xFFF0); half(0x4E, 0x30);
+    half(0x46, post_velocity); half(0x4E, post_acceleration);
     memcpy(p, expected, sizeof(expected));
 }
 void functest_st0e_func_80106380(void) {
+    static const u16 updates[][2]={{0xFD00,0x80},{0xFFF0,0x30},{0x7FFF,1},{0x8000,0x8000},{0xFFFF,1},{0x8000,0xFFFF},{0x1234,0x4321},{0xFFFF,0xFFFF}};
     static const u8 states[] = {0, 5, 6, 7, 255};
     static const u32 masks[] = {0, 0x07FFFFFF, 0x08000000, 0x10000000, 0x20000000, (1u << 31), 0xFFFFFFFF};
     static const s32 returns[] = {0, 0xFFF, 0x8000, 0xFFFF, 0x10000, 0x10800, -1, -32768};
@@ -45,8 +47,9 @@ void functest_st0e_func_80106380(void) {
         memcpy(ps1ram + REC, expected, sizeof(expected));
         if (active) half(0x108, 0);
         calls = 0; facing = returns[r];
+        post_velocity=updates[(s+m+r)%8][0];post_acceleration=updates[(s+m+r)%8][1];
         st0e__func_80106380((StgRec *)(ps1ram + REC));
-        if (active) { expected[9] = 6; expected[0xA] = 0; half(0x46, 0x20); }
+        if (active) { expected[9] = 6; expected[0xA] = 0; half(0x46, (u16)(post_velocity+post_acceleration)); }
         FT_CHECK(calls == (active ? 2u : 0u));
         FT_CHECK(memcmp(ps1ram + REC, expected, sizeof(expected)) == 0);
     }
