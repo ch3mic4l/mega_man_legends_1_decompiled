@@ -13,7 +13,9 @@ Allow roughly **12–20 developer days** for a verified first implementation cov
 including **5–8 days for the jingle's audio/replay work**. Full milestone integration assumes the native
 game can reach that screen; unrelated game conversion is outside this estimate. These are estimates
 for one developer familiar with the runtime, not measured costs or complete game coverage. D9 remains
-the user's decision; this study changes no implementation. For effort accounting, one developer day
+the user's decision; this study changes no implementation. All option/step/contingency day ranges
+are planning estimates, **not reproduced by the tool**; their arithmetic conversions are shown below.
+For effort accounting, one developer day
 means eight working hours. The PLAN defines a session as 2–4 supervised agent hours
 (`docs/PLAN.md:407`): the full **96–160 hours = 24–80 PLAN sessions**, and the first slice's
 **40–64 hours = 10–32 sessions**. These are unit conversions, not measured human/agent throughput.
@@ -85,6 +87,10 @@ The command selects bank asset ID 0x24 and SEP asset ID 0x29. In `GAMEOVER.BIN`,
 slot 4 (requested SPU base 0x45df0) and data slot 0 (offset zero, count 1). Asset IDs, sound request
 0x41 and the library's VAB/access numbers are different namespaces; the game resolves them before
 calling the API (`src/main/game_80017618.c:1904–1930`).
+The command-table values in this paragraph (kind, target, player, subsequence, repeat flag and asset
+IDs) came from an earlier one-off metadata read and are **not reproduced by the tool**. The cited game
+callers establish how those fields are consumed; the census below reproduces the archive's slots,
+SPU base and data offset independently.
 `tools/sound_census.py` prints the `m_gover.sep` sequence-0 row: no CC99 events, 614 delta ticks,
 resolution 48 and header tempo 571,428 microseconds per quarter. The resulting **linear score length
 is about 7.31 seconds**: `614 * 571428 / 48 / 1000000 = 7.3095165`. This supports a
@@ -201,6 +207,19 @@ measurements documented in `docs/pc-port.md:1210–1270`; **proposed** means wor
 library observations are identified separately below. No native sound HLE or listening test was made.
 The disc census was read-only and records only filenames, addresses, sizes and counts.
 
+Numerical provenance throughout this study:
+
+| Figures | Reproduction or source |
+|---|---|
+| Disc bank/sequence counts, sizes, fields, selected joins and score ticks/events | `tools/sound_census.py` output below; its extent/padding assertions fail on invalid layouts. Derived heads, durations and loop spans have formulas beside them. |
+| Game call sites, masks, addresses, capacities and runtime clock/layout constants | The inline game/header/runtime references and named repository docs (`docs/psyq.md`, `docs/key-facts.md`, `docs/PLAN.md`, `docs/pc-port.md`). These describe the inspected base, not new library semantics. |
+| Original-library call/return/voice/timing observations | Named local JSON/log traces beside each passage; earlier recordings name `docs/pc-port.md`. These are historical observations, not census output or new runs in this fix round. |
+| Public format and SPU constants | The linked format notes and psx-spx pages in the corresponding sections. |
+| Effort | Planning estimates marked not reproduced by the tool; day/hour/session allocations and sums are arithmetic, not measurements. |
+
+The other two one-off metadata claims are explicitly marked not reproduced by the tool where they
+appear: game-over command-table fields and the independent direct-call scan's range count.
+
 Fresh runs used pinned Redux **6a5223a1** plus the repository patches and **OpenBIOS 0b0359a7**.
 Two unmodified `redux_libsnd.py --frames 450` runs completed, reaching title,
 menu, first stage and 450 live frames. Their JSON is byte-identical (SHA-256
@@ -210,6 +229,7 @@ seven VAB opens, 634 body submissions (627 incomplete -2 returns and seven final
 634 completion waits returning 1. The documented scripted route to pass 7700 was also
 remeasured: 54,844 calls (23,934 game), one successful SEP open/play, and 299 EOS results of 1. It
 exercised 28 of the 36 game entry points, including one direct `SpuSetKey(0, 0xFF8000)`.
+These pass-7700 counts name `build/pc/d9-sep-cadence/libsnd.json` as their retained trace.
 The eight not exercised are `SsSeqOpen`, `SsSeqPlay`, `SsSeqClose`, `SsSepClose`, the two assumed stop
 entries, `SsSetMono`, and `func_80070634`. No sound implementation is validated by these observations.
 A **pass-11200** pair also passed with byte-identical JSON: 82,844 calls (37,934 game), 3,799 EOS
@@ -236,6 +256,8 @@ in that census. LOGO separately calls three of the same API names at three sites
 (`docs/psyq.md:698–701`): 46 sound call sites across the two executables, not 46 APIs.
 An independent read-only scan of direct J/JAL targets within 1,147 linked main game-function ranges
 (`build/us/main.elf`, excluding library text except the documented game pocket) reproduced all 36/43.
+That earlier one-off scan's 1,147-range count is **not reproduced by the tool**; the named Psy-Q doc
+independently supplies the 36/43 boundary census used by this study.
 That scan checks the direct calls; the wider computed-call coverage remains the documented Psy-Q census.
 
 Counts below are original instruction sites, not C statements or run-time invocations. Conditional C
@@ -344,7 +366,7 @@ samples=2109 ADPCM_filters=5
 sample_entries_at_1..count=182 entry0_zero=182
 max_end=0x7e000 max_dma_end=0x7e020 logical_banks_in_ram=182 dma_banks_in_ram=182
 ADPCM_filter_ids=0,1,2,3,4 flag_values=0,1,2,3,4,5,6,7
-ADPCM_loop_flags start_blocks=3857 repeat_blocks=562248 end_blocks=3857
+ADPCM_loop_flags start_blocks=3857 bit1_blocks=562248 end_blocks=3857
 SEP sequences=125 per_container=1..4 open_equal=68 open_differ=7
 SEP data_slots=0:74,3:1
 SEP destinations=0@0x0:74,3@0xf000:1
@@ -461,7 +483,7 @@ lengths, not original-library EOS times. The completed longer route's named trac
 `build/pc/d9-loop-all-managed-{a,b}/libsnd.json`, observes 7,599 maintenance ticks after play
 (`7599 / 60 = 126.65` nominal seconds), exceeding that linear length, while EOS stays 1 despite play
 repeat count 1. Across one entire repeated loop, all 3,072 key-on mask positions match; 3,064 off/on-mask pairs
-match, with eight early key-off differences. This supports the internal-loop interpretation without
+match, with `3072 - 3064 = 8` early key-off differences. This supports the internal-loop interpretation without
 claiming identical pitches, envelopes or audio, or specifying every controller's behavior.
 
 Concrete file-table join, using `tools/bootflow.py:2010–2026` against this worktree's EXE and disc XML:
@@ -519,8 +541,11 @@ table indices 1 through the declared sample count (entry 0 is zero). Every reque
 body fits within 512 KiB; the largest logical end is 0x7e000. Applying the observed 64-byte DMA rounding
 below makes the largest write end 0x7e020, still within RAM. This bounds transfer/address fixtures without
 assuming that every collection of banks can coexist, or that every reverb workspace fits above them.
-Inspecting their compressed blocks finds all five documented ADPCM filter IDs and loop-start/repeat/end
-flags. This is a static census, not a trace of which blocks execute. It still rules out a decoder that
+`tools/sound_census.py` prints filter IDs 0–4 and the ADPCM flag IDs, plus counts of blocks with
+loop-start bit 2, bit 1 and end bit 0 set. Its `bit1_blocks=562248` counts every block with bit 1 set;
+that bit requests repeat only together with the end bit, so it is not a count of executed repeats
+or repeat endpoints (public [SPU flag description](https://psx-spx.consoledev.net/soundprocessingunitspu/#spu-adpcm-samples)).
+This is a static census, not a trace of which blocks execute. It still rules out a decoder that
 only understands a single filter or assumes every sample is a one-shot PCM buffer.
 Linear score walks peak at 16 simultaneously active channel/key pairs in 14 of the 125 sequence
 occurrences. This counts note messages, not sounding SPU voices: tone selection, layering, release tails
@@ -594,8 +619,9 @@ in the census. CD callbacks and the ring consumer must remain able to progress.
 The stock sound trace logs phase counts, not per-call cycle timestamps (`redux/libsnd_probe.lua:180`,
 :235–243). This study supplemented it with passive CLI Lua observers using `PCSX.getCPUCycles()`, as
 our CD/card probes do (`redux/libcd_probe.lua:7`, `redux/libcard_probe.lua:237–245`). All 634 observed
-completion calls returned 1 but took **156–9,151 CPU cycles, median 5,468** (about 0.161 ms at the
-documented CPU clock). These are call-entry-to-return durations, not isolated hardware DMA latencies.
+completion calls returned 1 but took **156–9,151 CPU cycles, median 5,468** (about 0.161 ms:
+`5468 / 33868800 * 1000`, using the CPU clock in `docs/emulator.md:348`). These are
+call-entry-to-return durations, not isolated hardware DMA latencies.
 The instrumented baseline's stock JSON is unchanged. Logs: `build/pc/d9-cadence/emulator.log`;
 the completion return site is the game call +8 (`asm/us/main/nonmatchings/game_80017618/func_8001BB4C.s:769`).
 If waits change a visible boundary, schedule completion in virtual time; equal return counts alone do
@@ -611,14 +637,14 @@ Other result-bearing contracts matter beyond boot:
 | Contract | Evidence and consequence |
 |---|---|
 | SEQ/SEP access number; -1 means failed open | Stored in player halfwords; -1 skips play and fade/command updates (S:1857–1868, :1930–1940). One recorded `SsSepOpen(0x8013B000, 4, 2)` returned 0. Lowest-free allocation/shared SEQ table is still an assumption (`docs/pc-port.md:1253–1262`). |
-| `SsIsEos` is nonzero while active, zero at end in the game's use | Polled through `func_8001A0A8`; its result becomes the slot's played byte (S:1544), suppressing duplicate starts (S:1913). Recorded 1 for 299 frames, and 4,516 in the longer path; natural completion is absent from those probes. Game-over step 4 waits for zero or Start (`src/main/game_800155A4.c:821`, `:889`). A late/never end stalls it; an early end skips music/waits. |
+| `SsIsEos` is nonzero while active, zero at end in the game's use | Polled through `func_8001A0A8`; its result becomes the slot's played byte (S:1544), suppressing duplicate starts (S:1913). Recorded 1 for 299 frames, and 4,516 in the longer path (`docs/pc-port.md:1253–1254`, `:1264`); natural completion is absent from those probes. Game-over step 4 waits for zero or Start (`src/main/game_800155A4.c:821`, `:889`). A late/never end stalls it; an early end skips music/waits. |
 | `SpuGetKeyStatus(mask)` | Compared specifically with 1 to protect a higher-priority voice (S:1763, :1778). Recorded scripted values include 0, 1 and 3; a last-key-on bit alone cannot model all of them (`docs/pc-port.md:1241`, `:1268–1270`). Define key/release/envelope status from probes, not just whether PCM is nonzero. |
-| `SsUtGetVagAddr` | Result goes into the raw voice attributes (S:1740). All 92 calls in the fresh plain/scripted recordings equal `requested_base + 8 * sum(size_table[0 .. sample_number-1])`, for observed sample numbers 8, 9, 10, 11 and 25. The argument is the VAG number from tone +0x16, not a tone-record index; results are SPU byte addresses. First/last and invalid-index cases still need fixtures. |
+| `SsUtGetVagAddr` | Result goes into the raw voice attributes (S:1740). All 92 calls (4 plain + 88 scripted) in `build/pc/d9-baseline-a/libsnd.json` and `build/pc/d9-sep-cadence/libsnd.json` equal `requested_base + 8 * sum(size_table[0 .. sample_number-1])`, for observed sample numbers 8, 9, 10, 11 and 25. The argument is the VAG number from tone +0x16, not a tone-record index; results are SPU byte addresses. First/last and invalid-index cases still need fixtures. |
 | Volume, reverb, reserved voices | Side effects matter; most results are ignored. Reservation request is 15, returned 15, not a polled success flag. Reverb type returns were 0 and 2 (`docs/pc-port.md:1233–1235`). Preserve the game's reservation partition for its direct SE voices. |
 
 The completed passive route also constrains **queued key-off**: all four `SsUtKeyOffV` requests for
 voices 22/23 were followed by actual key-off port writes on the next maintenance pair, roughly 553,000
-CPU cycles later (about 0.016 seconds). No earlier key-off writes were observed in those intervals. Keep the
+CPU cycles later (`553000 / 33868800`, about 0.016 seconds). No earlier key-off writes were observed in those intervals. Keep the
 library request separate from its SPU write; immediately clearing voice state at the API call would
 move that boundary. All 88 direct-voice sample-start registers, converted from eight-byte units,
 also equaled their supplied byte addresses. These are observed cases, not a complete status truth table.
@@ -668,7 +694,7 @@ pitch and looping, ADSR, interpolation and reverb. XA has a different block pack
 allocation; its decoder cannot be dropped in as a VAB decoder.
 ([psx-spx SPU](https://psx-spx.consoledev.net/soundprocessingunitspu/))
 Proposed scheduler: timestamp API writes, advance rendering to each event, then apply it. Preserve
-fractional sample time: 44,100/9,000 = 49/10 samples per model tick (735 per nominal vblank). Sequence
+fractional sample time: 44,100/9,000 = 49/10 samples per model tick; 44,100/60 = 735 per nominal vblank. Sequence
 tempo/resolution needs its own fractional accumulator. Wrong rounding accumulates drift; wrong event
 order loses an attack or changes EOS/status at a frame boundary. Exact console NTSC timing differs
 from the runtime's chosen 60 Hz; document and compare that existing approximation rather than silently

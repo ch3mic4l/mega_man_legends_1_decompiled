@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only US sound census: print counts, sizes and resource names, never payload bytes.
+"""Read-only US sound census: print metadata and resource names, never payload bytes.
 
 Run from the repository: .venv/bin/python tools/sound_census.py
 Requires the local make-extract output; does not extract, build or write any files.
@@ -238,7 +238,7 @@ def census(root=ROOT):
               f"dma_banks_in_ram={sum(end <= 0x80000 for end in dma_ends)}",
               f"ADPCM_filter_ids={ids(filters)} flag_values={ids(flags)}",
               f"ADPCM_loop_flags start_blocks={sum(n for value, n in flags.items() if value & 4)} "
-              f"repeat_blocks={sum(n for value, n in flags.items() if value & 2)} "
+              f"bit1_blocks={sum(n for value, n in flags.items() if value & 2)} "
               f"end_blocks={sum(n for value, n in flags.items() if value & 1)}",
               f"SEP sequences={len(resolutions)} per_container={span(physical)} "
               f"open_equal={len(physical) - len(restricted)} open_differ={len(restricted)}",
