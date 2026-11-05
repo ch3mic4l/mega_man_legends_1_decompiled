@@ -28,8 +28,10 @@ static long long call(int kind, long long a, long long b, long long c) {
 }
 static void exercise(unsigned f08, unsigned seed) {
     for (unsigned i = 0; i < WIN; i++) expected[i] = (u8)(i * 29 + seed);
-    expected[8] = (u8)f08;
     memcpy(ps1ram + REC, expected, WIN);
+    /* f08 goes straight into the record: gcc 13.4 -O2 drops a store to expected[8]
+     * made before the inlined memcpy (the farm's 24.04 compiler failed this test) */
+    ps1ram[REC + 8] = (u8)f08;
     memset(expected + 0x54, 0, 6);
     put32(expected + 0x158, 0x02000200);
     put32(expected + 0x15c, 0x42100200);
