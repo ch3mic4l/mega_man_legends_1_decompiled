@@ -1028,5 +1028,6 @@ assembly-derived fixture remains registered.
 `Camera_reverse_transition`, `Camera_work` and `Player_pos_y` are proposal rows
 in `docs/naming.md`. Actual renames would reach `game_8003BE40.c`, shared data
 consumers and/or fixture infrastructure outside the pool, so the symbols stay.
-The other 22 assigned functions currently remain FUNCTIONAL; conversion work
-and the hard-log updates continue.
+The other 22 assigned functions remain unchanged FUNCTIONAL: 17 fresh misses
+and five fixed exclusions after the complete pool survey. Final forms and
+bounds are recorded in `docs/hard-m7-solsw96.md`.
