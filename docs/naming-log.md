@@ -1000,3 +1000,12 @@ a guess. `D_800BC7F0`, `D_80124434`, `D_80124484` and `D_801245B0` keep `D_` for
   (the handlers read and step them, for example `func_8001326C`'s `state`), and the handler type is `TaskStateFn`. The
   function, `D_80098B1C` and `D_80080894` keep their default names: only entry 1 of the table (`func_800133D8`, title) has
   been traced, which is not enough for an honest name for the whole loop. No `docs/naming.md` rows.
+
+## m7-astrasw2 r1
+
+The six st07 typed scale-store retries (`func_8010212C`, `func_80102D84`,
+`func_80102EA8`, `func_80103460`, `func_8010384C`, `func_80103EDC`) produced no
+MATCHING promotions. Their source, comments, locals, symbols and existing
+FUNCTIONAL fixtures remain unchanged. No new finished function or sufficiently
+certain name resulted, so no rename or `[sym]` source commit is due. Measurements
+and the retained FUNCTIONAL dispositions are in `docs/hard-m7-astrasw2.md`.
