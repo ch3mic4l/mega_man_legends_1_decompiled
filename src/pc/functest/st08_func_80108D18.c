@@ -13,7 +13,7 @@
 #include <stdint.h>
 #include <string.h>
 void st08__func_80108D18(StgRec *);
-extern u16 Game_stage;
+extern u8 Game_stage[];
 extern u32 D_80098A58;
 #define REC 0x140000u
 #define KBUSY 9000
@@ -41,14 +41,14 @@ void functest_st08_func_80108D18(void){
     static const u8 anims[]={0,3,255},counts[]={0,1,128,255},stages[]={0x11,0x12,0x92};
     static const u32 masks[]={0,1,0x08000000,0x08000001,(1u<<31)},busy_values[]={0,1,(1u<<31)};
     u8 saved[sizeof(StgRec)],ps[sizeof(PL_WORK)],initial[sizeof(StgRec)],expected[sizeof(StgRec)],pi[sizeof(PL_WORK)],pe[sizeof(PL_WORK)];
-    u16 old_stage=Game_stage;u32 old_flags=D_80098A58;unsigned mode,a,c,s,f,b,i;
-    memcpy(saved,ps1ram+REC,sizeof(saved));memcpy(ps,D_800B51B0,sizeof(ps));ft_gen_hook=hook;ft_hook_func_8003A13C=busy;ft_hook_camera_end_restore=camera;ft_hook_func_80031824=release;
+    u16 old_stage;u32 old_flags=D_80098A58;unsigned mode,a,c,s,f,b,i;
+    memcpy(&old_stage,Game_stage,2);memcpy(saved,ps1ram+REC,sizeof(saved));memcpy(ps,D_800B51B0,sizeof(ps));ft_gen_hook=hook;ft_hook_func_8003A13C=busy;ft_hook_camera_end_restore=camera;ft_hook_func_80031824=release;
     for(mode=0;mode<256;mode++)for(a=0;a<3;a++)for(c=0;c<4;c++)for(s=0;s<3;s++)for(f=0;f<5;f++)for(b=0;b<3;b++){
         for(i=0;i<sizeof(initial);i++)initial[i]=(u8)(i*37+mode+a+c+s+f+b);
         for(i=0;i<sizeof(pi);i++)pi[i]=(u8)(i*53+mode+a+c+s+f+b);
         initial[9]=(u8)mode;initial[0xAC]=anims[a];initial[0xC]=counts[c];put16(initial+0x56,0xf123u+mode);
         memcpy(expected,initial,sizeof(expected));memcpy(pe,pi,sizeof(pe));busy_result=busy_values[b];message=counts[c]<128?counts[c]:(s32)counts[c]-256;
-        Game_stage=(u16)(0xab00u|stages[s]);D_80098A58=masks[f];needed=0;
+        {u16 stage_word=(u16)(0xab00u|stages[s]);memcpy(Game_stage,&stage_word,2);}D_80098A58=masks[f];needed=0;
         switch(mode){
         case 0:if(anims[a]!=3){expect(FTG_22A8,expected,pe);expected[0xB]=0;expected[9]++;} /* fallthrough */
         case 1:put16(expected+0x56,(0xf123u+mode)&0xfff);expect(KBUSY,expected,pe);if(!busy_result){expect(FTG_53A08,expected,pe);expected[9]++;}break;
@@ -61,5 +61,5 @@ void functest_st08_func_80108D18(void){
         memcpy(ps1ram+REC,initial,sizeof(initial));memcpy(D_800B51B0,pi,sizeof(pi));calls=0;st08__func_80108D18((StgRec *)(ps1ram+REC));
         FT_CHECK(calls==needed);FT_CHECK(memcmp(ps1ram+REC,expected,sizeof(expected))==0);FT_CHECK(memcmp(D_800B51B0,pe,sizeof(pe))==0);
     }
-    ft_gen_hook=NULL;ft_hook_func_8003A13C=NULL;ft_hook_camera_end_restore=NULL;ft_hook_func_80031824=NULL;Game_stage=old_stage;D_80098A58=old_flags;memcpy(ps1ram+REC,saved,sizeof(saved));memcpy(D_800B51B0,ps,sizeof(ps));
+    ft_gen_hook=NULL;ft_hook_func_8003A13C=NULL;ft_hook_camera_end_restore=NULL;ft_hook_func_80031824=NULL;memcpy(Game_stage,&old_stage,2);D_80098A58=old_flags;memcpy(ps1ram+REC,saved,sizeof(saved));memcpy(D_800B51B0,ps,sizeof(ps));
 }
