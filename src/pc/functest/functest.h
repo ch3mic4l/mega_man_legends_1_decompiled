@@ -898,3 +898,4 @@ void functest_st0a_func_8010F774(void);
 void functest_st06_func_8011692C(void);
 void functest_st06_func_80116048(void);
 void functest_st06_func_80116488(void);
+void functest_st06_func_8011620C(void);
