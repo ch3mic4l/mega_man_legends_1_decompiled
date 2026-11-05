@@ -97,6 +97,7 @@ void functest_st0b_func_80103A1C(void) {
             }
         }
     }
+    mutation = 0; exercise(1, 0x39, 0, 255); exercise(1, 0x11D, 0, 255);
     ft_gen_hook = old; D_800C4C58 = old_time; D_800C4C51 = old_gate;
     memcpy(ps1ram + REC - 16, saved, SIZE);
 }
