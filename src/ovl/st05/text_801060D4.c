@@ -1233,6 +1233,7 @@ void func_80036478(u8 *, u8, u32);
  * mode 0xF / 0 (the last two clear flag bit 1 and set sub-record flag 0x20), 0x50 mode 0xB / 0x25. The kind is then dropped from byte +3 and, when the high nibble of the byte +0xC (the variant, kept
  * there) is non-zero, a child object (func_80031518: type 6, byte +3 = 0x80, mode 4) is made at the object's position with y reduced by 0x64, its words +0x9C / +0xA0 set to 0x20 / 0x10, and linked at +0x380. The colour halfword +0x15E is
  * 0x4210. Matching forms: the switch has one call per case, and the first half uses the word views over the halfword pairs the original stores as words. */
+#ifdef NON_MATCHING
 void func_80107FF0(StgRec *obj) {
     StgTail348 *sub;
     StgRec *child;
@@ -1248,6 +1249,7 @@ void func_80107FF0(StgRec *obj) {
     obj->f0C = obj->f0C & 0xF0;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
     sub->flags = 0xE;
     *(u32 *)((u8 *)sub + 4) = 0;       /* PS1-layout */
@@ -1325,6 +1327,9 @@ void func_80107FF0(StgRec *obj) {
     }
     obj->f15E = 0x4210;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_80107FF0);
+#endif
 
 INCLUDE_RODATA("asm/us/ovl/st05/nonmatchings/text_801060D4", D_801002E0);
 
@@ -2664,12 +2669,14 @@ extern u8 D_80130ACC[]; /* data whose address goes to +0x78 */
  * the words at +0x44, +0x48, +0x64 and, in the sub-record, the four words at +0x34C, +0x350, +0x35C and +0x360 (not +0x354 / +0x358) and the halfword +0x37C, sets its flags to 0x10E and +0x37E to 0x12C, func_80036478 on +0x36C, the three halfwords +0x6E, +0xB0 and +0xB2 from the byte +0x18
  * of the table entry of the object's type (D_80098844 by the byte +2), and the word +0x78 to D_80130ACC. The byte +3 then picks the mode (+8 = 1 and +9) and the animation (func_800322A8, 0): 0 mode 0, 1 mode 2
  * (and bit 8 of the flags cleared), 2 mode 3; any other value (the throw makes 0x42) keeps +8 and +9 and starts no animation. The next set-up step func_8010A9EC runs at the end. */
+#ifdef NON_MATCHING
 void func_8010A860(StgRec *obj) {
     StgTail348 *sub;
 
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
     obj->f15E = 0x4210;
     obj->f54 = 0;
@@ -2717,6 +2724,9 @@ void func_8010A860(StgRec *obj) {
     }
     func_8010A9EC(obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_8010A860);
+#endif
 
 extern u32 D_80130AB8[];
 #ifdef NON_MATCHING

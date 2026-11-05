@@ -1172,6 +1172,7 @@ extern u32 D_80138020;
 /* Initializes the actor and companion from its kind/mode bits and table rows.
  * Records both objects, copies the source position and starts animation zero.
  * Kind 2 may allocate an extra child; companion allocation failure releases it. */
+#ifdef NON_MATCHING
 void Stg_init_actor_companion(StgRec *obj) {
     St05Rec308 *sub = (St05Rec308 *)((u8 *)obj + 0x308); /* PS1-layout */
 
@@ -1237,6 +1238,7 @@ void Stg_init_actor_companion(StgRec *obj) {
     obj->f15E = 0x4210;
     func_8002F9C4((u8 *)obj, (u8 *)obj + 3);
     obj->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
     *(u32 *)((u8 *)sub + 4) = 0;  /* PS1-layout */
     *(u32 *)((u8 *)sub + 8) = 0;  /* PS1-layout: a word over f8 and fA */
@@ -1276,3 +1278,6 @@ void Stg_init_actor_companion(StgRec *obj) {
     sub->f4B = 0;
     func_800322A8((u8 *)obj, 0, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", Stg_init_actor_companion);
+#endif
