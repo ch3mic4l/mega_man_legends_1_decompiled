@@ -46,3 +46,28 @@ or reload barrier is introduced. The existing typed sub-record is unchanged.
 The hold-immediate placement still differs. Unchanged FUNCTIONAL; shared
 `Dbg_menu_step` fixture retained. About 2 focused minutes including history
 and original-assembly inspection; common setup excluded.
+
+## Fresh miss: func_80062CF0
+
+Prior: `hard-m7-lastasm1.md`, `hard-m7-retry10a.md`,
+`hard-m7-statefam1.md` and `hard-m7-solsw32.md`. Their print-loop spellings,
+comma-expression clear, row-expression variants and text-row-only cursor were
+not repeated. The known exact form reads the flag word before an independent
+clear with no intervening opaque call, which the 11-03 early-load ruling does
+not permit.
+
+Fresh forms walk the real `D_8008DBF4[][4]` rows through a typed pointer, then
+walk both that flag table and `D_8008DBF8[][16]` through separate typed pointers.
+Each pointer advances exactly once per row. The clear still precedes the flag
+read, both call arguments remain native pointers/values, and no pointer moves
+before an array's beginning. The 11-01 typed-array cursor ruling is the basis.
+
+| Isolated resolved form | Lines | Score | Built / original B |
+| --- | ---: | ---: | ---: |
+| Unchanged control | 5 | 265 | 872 / 872 |
+| Flag-row cursor; indexed text row | 59 | 1262 | 884 / 872 |
+| Flag-row and text-row cursors | 62 | 1492 | 884 / 872 |
+
+Both fresh forms regress. Unchanged FUNCTIONAL; shared `Mode_menu_step`
+fixture retained. About 2 focused minutes including history and original
+assembly; common setup excluded.
