@@ -106,8 +106,8 @@ extern s8 D_800B531A;
  * Handles held pad input, prints both rows, and applies a changed selection through
  * func_8001F5E4/Cd_wait_idle. Returns 0. The option controlled by f16A is unidentified,
  * so the address name stays. */
-/* The independent row-colour stores run in ascending order (11-01 ruling), which gives
- * the original hold-immediate scheduling without a parked constant. Shared fixture: Dbg_menu_step. */
+/* Both row colours are independent writes with no intervening read or call.
+ * Their order follows the 11-01 independent-store ruling; shared fixture: Dbg_menu_step. */
 s32 func_80063334(DbgMenuRec *menu) {
     s32 row;
     s8 selection; /* the field's type; s32 gives 33 differing lines, 720 -> 716 B */
