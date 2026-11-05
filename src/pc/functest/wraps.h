@@ -333,6 +333,7 @@ enum {
     FTG_ST13_B82C,
     FTG_ST13_B7DC,
     FTG_ST13_B7EC,
+    FTG_ST13_CAD4,
     FTG_N
 };
 

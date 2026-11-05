@@ -678,3 +678,4 @@ void functest_st13_func_8010C0DC(void);
 void functest_st13_func_8010F4A0(void);
 void functest_st13_func_80109BEC(void);
 void functest_st13_func_8011043C(void);
+void functest_st13_Stg_actor_variant_init(void);
