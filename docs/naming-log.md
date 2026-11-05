@@ -1216,3 +1216,17 @@ Orchestrator correction, 2026-11-04: the new guidance supersedes the earlier com
 - Reverted decoder locals anim/entry/control to a/c/ctl and restored its exact base definition, including the original comment. The safe u8 hi << 8 bound is acknowledged, but the name/locals remain skipped so extentlint is clean on the range.
 - Reverted the sine-step local phase to temp and restored its base definition; the two cast simplifications require a separate body-edit lane.
 - Corrected the f24 wording everywhere in this task log and source note: phase 2 (f09), state 0. The frozen func_80100A7C body is unchanged.
+
+#### Skipped (lint needs a body edit)
+
+- `st16:func_801002D4`: proposed `Stg_begin_transition_31`. Removing the existing u8 cast is required by formlint. Its complete definition is restored to base.
+- `st16:func_80100328`: proposed `Stg_begin_transition_32`. Removing the existing u8 cast is required by formlint. Its complete definition is restored to base.
+- `st18:func_801005D0`: proposed `StgFx_begin_emission_5`. Removing the existing u8 cast is required by formlint. Its complete definition is restored to base.
+- `st18:func_801005E8`: proposed `StgFx_emit_every_5`. The variant width and promoted countdown shift require body edits. Its complete definition is restored to base.
+- `st18:func_80100878`: proposed `Stg_step_slot5_vertex_scripts`. Widening dur is required by formlint; the exposing script/tick names were reverted. Its complete definition is restored to base.
+- `st18:func_801013D4`: proposed `Stg_step_slot6_vertex_scripts`. Widening dur is required by formlint; the exposing script/tick names were reverted. Its complete definition is restored to base.
+- `st16:func_801030B4`: proposed `Stg_anim_advance_entry`. The decoder local renames expose the conservative u8 hi << 8 extent finding. Its complete definition is restored to base.
+- `st18:func_80101AE4`: proposed `Stg_step_sine_height`. Removing the two existing u8 casts is required by formlint. Its complete definition is restored to base.
+- Eight script-address/tick global names are also proposals only: `Stg_vertex5_script_10`, `Stg_vertex5_ticks_10`, `Stg_vertex5_script_12`, `Stg_vertex5_ticks_12`, `Stg_vertex6_script_10`, `Stg_vertex6_ticks_10`, `Stg_vertex6_script_12`, `Stg_vertex6_ticks_12`. The four schedule cursor names stay applied.
+- Findings 2 and 3 remain resolved by the preceding preservation commits: all member tokens match base, all 324 original comments remain intact apart from explicit identifier updates, and long descriptions are retained beside added notes. Fix round 1 verifies those invariants again.
+- Corrected final counts: 122 completed passes (5 function renames, 56 active function proposals, 61 retained names); 8 definitions skipped for lint and 10 FUNCTIONAL members skipped for missing member fixtures. There are 64 function-name proposals including the eight lint-skipped members, 4 applied global names, 8 lint-skipped global proposals and 16 field proposals.
