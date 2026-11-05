@@ -12,7 +12,8 @@
 #include <stdint.h>
 #include <string.h>
 void st19__func_80113048(ObjHdr *);
-extern u32 D_80119858[];
+/* Actual dispatch extent: 0x80119858 through 0x8011988F, 14 entries. */
+extern u32 D_80119858[14];
 #define BASE 0x140000u
 #define SIZE 0x620u
 #define HANDLER (PS1_KSEG0_BASE + 0x12340u)
@@ -34,13 +35,35 @@ static void handler0(StgRec *r){handler(0,r);}
 static void handler1(StgRec *r){handler(1,r);}
 static void handler2(StgRec *r){handler(2,r);}
 static void handler3(StgRec *r){handler(3,r);}
+static void handler4(StgRec *r){handler(4,r);}
+static void handler5(StgRec *r){handler(5,r);}
+static void handler6(StgRec *r){handler(6,r);}
+static void handler7(StgRec *r){handler(7,r);}
+static void handler8(StgRec *r){handler(8,r);}
+static void handler9(StgRec *r){handler(9,r);}
+static void handler10(StgRec *r){handler(10,r);}
+static void handler11(StgRec *r){handler(11,r);}
+static void handler12(StgRec *r){handler(12,r);}
+static void handler13(StgRec *r){handler(13,r);}
 _Static_assert(__builtin_types_compatible_p(__typeof__(&handler0),StgFn *),"dispatch type");
 static const Ps1FnEntry entries[]={
-    {HANDLER,(void (*)(void))handler0},{HANDLER+4,(void (*)(void))handler1},
-    {HANDLER+8,(void (*)(void))handler2},{HANDLER+12,(void (*)(void))handler3}
+    {HANDLER+0,(void (*)(void))handler0},
+    {HANDLER+4,(void (*)(void))handler1},
+    {HANDLER+8,(void (*)(void))handler2},
+    {HANDLER+12,(void (*)(void))handler3},
+    {HANDLER+16,(void (*)(void))handler4},
+    {HANDLER+20,(void (*)(void))handler5},
+    {HANDLER+24,(void (*)(void))handler6},
+    {HANDLER+28,(void (*)(void))handler7},
+    {HANDLER+32,(void (*)(void))handler8},
+    {HANDLER+36,(void (*)(void))handler9},
+    {HANDLER+40,(void (*)(void))handler10},
+    {HANDLER+44,(void (*)(void))handler11},
+    {HANDLER+48,(void (*)(void))handler12},
+    {HANDLER+52,(void (*)(void))handler13},
 };
-static const char *const names[]={"h0","h1","h2","h3"};
-static const Ps1FnTable table={entries,names,4,NULL,0};
+static const char *const names[]={"h0","h1","h2","h3","h4","h5","h6","h7","h8","h9","h10","h11","h12","h13"};
+static const Ps1FnTable table={entries,names,14,NULL,0};
 static long long hook(int k,long long a,long long b,long long c) {
     int want=mode==0?(calls==1?FTG_2488:FTG_ST19_13A2C):(calls==1?FTG_33A28:calls==2?FTG_346C:FTG_ST19_13A2C);
     FT_CHECK(k==want && a==(long long)(uintptr_t)(ps1ram+BASE+16));
@@ -52,11 +75,11 @@ static long long hook(int k,long long a,long long b,long long c) {
 }
 void functest_st19_func_80113048(void) {
     static const u8 modes[]={0,1,0x80,0xFF};
-    u8 saved[SIZE];u32 oldtable[4];unsigned i,m;
+    u8 saved[SIZE];u32 oldtable[14];unsigned i,m;
     memcpy(saved,ps1ram+BASE,SIZE);memcpy(oldtable,D_80119858,sizeof oldtable);
-    for(i=0;i<4;i++)D_80119858[i]=HANDLER+4*i;
+    for(i=0;i<14;i++)D_80119858[i]=HANDLER+4*i;
     pc_r4_install(&table);ft_gen_hook=hook;ft_hook_solsw105=hook;
-    for(selected=0;selected<4;selected++)for(m=0;m<4;m++){
+    for(selected=0;selected<14;selected++)for(m=0;m<4;m++){
         mode=modes[m];for(i=0;i<SIZE;i++)expected[i]=(u8)(i*37+m+selected);
         expected[16+9]=(u8)selected;expected[16+0xD]=mode==0?1:0;
         memcpy(ps1ram+BASE,expected,SIZE);calls=0;
