@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <string.h>
 void st04__func_80106568(StgRec *);
-static u8 bytes[0x200] __attribute__((aligned(16))), expected[0x200];
+static u8 bytes[sizeof(StgRec) + 32] __attribute__((aligned(16))), expected[sizeof(StgRec) + 32];
 static unsigned phase;
 static s32 height;
 static void put16(unsigned o, u16 v) { memcpy(expected + 16 + o, &v, 2); }
