@@ -95,11 +95,11 @@ extern u16 Shl08_speed_scales[];
  * Advances by the selected speed, registers collision and draws its saved-position trail.
  * Contact emits an impact and continues the step; expiration releases the shot. */
 void Shl08_update_homing_shot(StgRec *rec) {
-    VECTOR target_delta;
-    SVECTOR target_direction;
-    SVECTOR steered_direction;
-    u8 *display;
-    s32 speed_scale;
+    VECTOR v;
+    SVECTOR dir;
+    SVECTOR out;
+    u8 *e;
+    s32 scale;
     u16 x, y, z; /* each loaded halfword is held for both of its stores: re-reading pos.x costs an extra load */
 
     if (func_80037694((u8 *)rec, 0x20) != 0 || rec->f7C != 0) {
@@ -116,40 +116,41 @@ void Shl08_update_homing_shot(StgRec *rec) {
     *(StgPos *)((u8 *)rec + 0xE4) = *(StgPos *)((u8 *)rec + 0xDC); /* PS1-layout */
     *(StgPos *)((u8 *)rec + 0xDC) = *(StgPos *)((u8 *)rec + 0xD4); /* PS1-layout */
     *(StgPos *)((u8 *)rec + 0xD4) = rec->pos; /* PS1-layout */
-    display = (u8 *)rec + 0x88; /* PS1-layout */
+    e = (u8 *)rec + 0x88; /* PS1-layout */
     if (rec->f0B-- != 0) {
         if (rec->f03 >= 0x80) {
+            /* NEEDED fC0 reread: caching changes 24 lines, 856 -> 864 B (formlint). */
             if ((*(u32 *)((u8 *)rec + 0xBC) /* PS1-layout */ | (u32)rec->fC0) != 0) {
-                target_delta.vx = rec->fBC - rec->pos.x;
-                target_delta.vy = rec->fBE - rec->pos.y;
-                target_delta.vz = (s16)rec->fC0 - rec->pos.z;
-                if ((u32)(target_delta.vx + 0x687E) > 0xD0FC || (u32)(target_delta.vy + 0x687E) > 0xD0FC || (u32)(target_delta.vz + 0x687E) > 0xD0FC) {
-                    target_delta.vx = target_delta.vx >> 2;
-                    target_delta.vy = target_delta.vy >> 2;
-                    target_delta.vz = target_delta.vz >> 2;
+                v.vx = rec->fBC - rec->pos.x;
+                v.vy = rec->fBE - rec->pos.y;
+                v.vz = (s16)rec->fC0 - rec->pos.z;
+                if ((u32)(v.vx + 0x687E) > 0xD0FC || (u32)(v.vy + 0x687E) > 0xD0FC || (u32)(v.vz + 0x687E) > 0xD0FC) {
+                    v.vx = v.vx >> 2;
+                    v.vy = v.vy >> 2;
+                    v.vz = v.vz >> 2;
                 }
-                VectorNormalS(&target_delta, &target_direction);
-                PS1_RESIDUE(target_direction.pad); /* VectorNormalS leaves the halfword after the three coordinates alone: stack residue on the PS1, which func_80033F04 copies on; zero on the host */
-                func_80033F04(&steered_direction, &target_direction, (SVECTOR *)((u8 *)rec + 0x44) /* PS1-layout */, 0x424, 0x0F746EA4);
-                *(SVECTOR *)((u8 *)rec + 0x44) = steered_direction; /* PS1-layout */
+                VectorNormalS(&v, &dir);
+                PS1_RESIDUE(dir.pad); /* VectorNormalS leaves the halfword after the three coordinates alone: stack residue on the PS1, which func_80033F04 copies on; zero on the host */
+                func_80033F04(&out, &dir, (SVECTOR *)((u8 *)rec + 0x44) /* PS1-layout */, 0x424, 0x0F746EA4);
+                *(SVECTOR *)((u8 *)rec + 0x44) = out; /* PS1-layout */
             } else {
                 Nearobj_mask_clear(rec->f0D);
                 rec->f03 = 0;
             }
         }
-        speed_scale = Shl08_speed_scales[D_800B56E6];
-        rec->f1C = rec->f1C + rec->f44 * speed_scale * 0x10;
+        scale = Shl08_speed_scales[D_800B56E6];
+        rec->f1C = rec->f1C + rec->f44 * scale * 0x10;
         x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout: the upper half of the 16.16 x */
-        rec->f20 = rec->f20 + rec->f46 * speed_scale * 0x10;
+        rec->f20 = rec->f20 + rec->f46 * scale * 0x10;
         rec->pos.x = x;
-        rec->f24 = rec->f24 + rec->f48 * speed_scale * 0x10;
-        *(u16 *)(display + 0x24) = x; /* PS1-layout */
+        rec->f24 = rec->f24 + rec->f48 * scale * 0x10;
+        *(u16 *)(e + 0x24) = x; /* PS1-layout */
         y = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
         rec->pos.y = y;
-        *(u16 *)(display + 0x26) = y; /* PS1-layout */
+        *(u16 *)(e + 0x26) = y; /* PS1-layout */
         z = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
         rec->pos.z = z;
-        *(u16 *)(display + 0x28) = z; /* PS1-layout */
+        *(u16 *)(e + 0x28) = z; /* PS1-layout */
     } else {
         func_80031930((u8 *)rec);
         if (rec->f03 >= 0x80) {
@@ -184,16 +185,16 @@ void Shl08_register_collision(StgRec *rec) {
  * Shl08_impact_variants selects the effect variant using D_800B56E4. */
 void Shl08_spawn_impact(ShlSrc *src) {
     StgFx *fx;
-    u8 variant;
+    u8 b;
 
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 5;
         fx->f2 = 0x80;
         fx->f3 = 2;
-        variant = Shl08_impact_variants[D_800B56E4];
+        b = Shl08_impact_variants[D_800B56E4];
         fx->f0E = 1;
-        fx->f0D = variant;
+        fx->f0D = b;
         fx->f38.x = src->h14;
         fx->f38.y = src->h16;
         fx->f38.z = src->h18;
