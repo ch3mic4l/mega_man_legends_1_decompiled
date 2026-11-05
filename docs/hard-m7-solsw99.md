@@ -19,7 +19,8 @@ missing `-G0` or `-G32` input files. Those setup failures are excluded from the
 figures; the same commands succeeded outside the sandbox. No build setting was
 changed to compensate.
 
-Fresh handwritten probes live only in ignored `.team/m7-solsw99-probes/`.
+Fresh handwritten probes live only in ignored `.team/m7-solsw99-probes/`
+and `.team/m7-solsw99-resumed-probes/`.
 They replace just the selected NON_MATCHING group in a temporary translation
 unit, leaving other FUNCTIONAL bodies as assembly. `gprobe.compile_c` resolves
 settings from the original source path; `diff.diff_function` compares the
@@ -653,3 +654,42 @@ view, helper, signature, field declaration or exception.
 | `consumed_index_old_pad_diagnostic` | 28 | 1395 | 440 / 452 |
 | `consumed_hint_old_pad_diagnostic` | 19 | 1070 | 440 / 452 |
 | `consumed_vector_old_pad_diagnostic` | 19 | 1070 | 440 / 452 |
+
+
+## Final bounded menu check and conversion closure
+
+The remaining three minutes of func_8001456C's 45-minute conversion allowance
+were used for three explicit independent packet-store orders after the two-row
+menu promotion demonstrated that opening. All preserve the GetTPage/GetClut
+read and call order. The fourth packet's length/code fields and three colour
+bytes are disjoint writes with no intervening read or call. No helper, search
+generator or permuter is introduced. These are the final menu measurements;
+total focused conversion time for that function is at most 45 minutes.
+
+| Explicit form | Lines | Score | Built / original B |
+| --- | ---: | ---: | ---: |
+| `independent_fourth_header_order` | 9 | 55 | 1364 / 1364 |
+| `independent_fourth_colour_order` | 7 | 45 | 1364 / 1364 |
+| `independent_fourth_header_and_colour_order` | 11 | 65 | 1364 / 1364 |
+
+Best remains 5/35, 1364/1364 bytes; source and fixture remain unchanged.
+
+Conversion closes on November 4 before the clarified November 5 02:00 cutoff,
+after all remaining candidates reach the recorded source/ruling boundary.
+The five entries without a new source form are: the non-owned inline helper
+Pose_slot; func_80035508's unproved local frame word (an outgoing argument
+home area is not original unused-local proof); func_8001DD88's configured
+-G32 cursor access and alias-sensitive ordering, without D1 approval;
+func_8001E550's consumed but uninitialized original fourth vector word; and
+func_80033F04's gp/absolute mismatch without an honest replacement for its
+refused single-member wrappers. None receives a new compiler flag, private
+scalar alias, fake extent, padding witness or undefined value.
+
+Final result: **2 promoted / 8 fresh misses / 5 untried**. Only the two promoted
+function bodies and the necessary ps1ops include changed under src/. Their
+separate naming passes are complete. All earlier commits are kept, and every
+checkpoint was preceded by green make check plus extentlint/xdeclcheck. The
+menu comment's D10 wording finding was corrected in a new follow-up commit;
+the ascending independent stores themselves remain unchanged. Final lints and
+build checks are rerun after this documentation checkpoint; exact outputs and
+the tested full SHA belong in .team/m7-solsw99-report.md.

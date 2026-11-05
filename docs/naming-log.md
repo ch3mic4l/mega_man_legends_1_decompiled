@@ -1037,3 +1037,8 @@ input/printing path. The option controlled by f16A remains unidentified, so
 the function, globals and fields keep their address/offset names; no guessed
 name or shared-field rename is introduced. The shared Dbg_menu_step fixture
 stays under its existing name and signature.
+
+Final pool disposition: two MATCHING promotions, eight fresh misses and five
+entries without a new source form. Every unchanged function keeps its existing
+name, comment and fixture; the hard log records all exclusions and rejected
+probes. No additional proposed names, globals, fields or shared types changed.
