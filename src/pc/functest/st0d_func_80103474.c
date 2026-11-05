@@ -21,6 +21,7 @@ static void put32(u8 *p, unsigned off, u32 v) { memcpy(p + off, &v, 4); }
 static s32 get32(u8 *p, unsigned off) { s32 v; memcpy(&v, p + off, 4); return v; }
 static void effect(u8 *p, unsigned n) {
     static const u32 sels[] = {0x78, 0x82, 0x4D};
+    /* PS1-layout: record bytes +8, +9, +0xAC and init halfword +2. */
     p[8] = (u8)(seed + n * 53); p[9] = (u8)(0x90 + n); p[0xAC] = (u8)(0xB0 + n);
     p[INIT + 2] = (u8)(0xD0 + n); p[INIT + 3] = 0xE7;
     if (mode) put32(p, SC + 0x10, sels[(mode - 1) % 3]);
