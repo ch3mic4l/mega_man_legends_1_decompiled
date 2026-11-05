@@ -40,8 +40,9 @@ void func_8002EE90(s32 a, s32 b);
 extern s8 D_800B5320;
 extern u32 D_80103DC8[], D_80103F3C[], D_80103F58[], D_8010403C[], D_801040C8[], D_801040E4[];
 
-/* Stores the addresses of D_80103DC8, D_80103F3C, D_80103F58, D_8010403C, D_801040C8 and
- * D_801040E4 at scratchpad offsets 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C, and clears D_800B5320. */
+/* Proposed Stg_install_object_tables: stage set-up installs six object-table addresses
+ * in scratchpad 0x58..0x6C and clears D_800B5320. No calls; table contents remain unnamed.
+ * The entry caller is not resolved to a closed in-pool set. */
 void func_801000AC(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_80103DC8);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_80103F3C);
@@ -115,8 +116,9 @@ extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
 extern u32 D_8010440C[];
 extern u8 D_800989F8[];
-/* Calls a handler with D_800989F8 as the record. D_8010440C[D_800C1B62[0]] is the address of a
- * table, and the entry of it selected by the s8 D_800C1B61 is the function. */
+/* Proposed Stg_dispatch_entry_controller: uses the stage/entry bytes to select a
+ * handler from D_8010440C and calls it on D_800989F8. No direct writes.
+ * The rename waits for the same dispatch family in other overlays. */
 void func_8010029C(void) {
     PS1_FN(StgFn, PS1_P(u32, D_8010440C[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
@@ -763,10 +765,12 @@ void Stg_start_scene_script(TitleCtl *ctl) { /* ctl is unused; func_80101158 pas
     }
 }
 
-/* Unless f08 is 0xFF, calls word 1 of the table whose address is at fA4, with the record. */
-void func_80101118(StgHdlRec *h) {
-    if (h->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, h->fA4)[1])(h);
+/* Proposed Scene_call_active_handler: unless f08 is 0xFF, calls word 1 of the
+ * callback table at fA4 on this record. Used by the scene controller; no direct writes.
+ * The callback family has copies outside this pool. */
+void func_80101118(StgHdlRec *rec) {
+    if (rec->f08 != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, rec->fA4)[1])(rec);
     }
 }
 
@@ -776,13 +780,10 @@ void func_8001F070(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 
-/* Intro sequence of the title controller (a switch on the state byte): state 0 waits for func_80042238, clears the low two
- * bits of the player's f00 and starts the sound request 0x2000001D; state 1 waits for func_8001D878 and arms a 30-frame
- * countdown (f0C); state 2 counts it down and plays func_80017C30 with 2; state 3 runs Stg_start_scene_script for the controller; state
- * 4 waits for D_80098A72 to be zero and the callback's first byte to be 0xFF and plays func_80017C30 with 0xB; state 5 runs
- * func_80101118, func_8001EC0C and func_8001F070 and, when the state is still 5 and D_80098A72 is zero, hands over to the
- * next scene: it sets D_800C356C to 2 and D_800C356E to 0x15 (unread), clears D_800C3560.. and the related scene bytes, resets f00,
- * queues Cd_enqueue_2 and calls func_80042314 for the player with its f00 bit 0 set. */
+/* Proposed Stg_step_scene_controller: waits for the player and cue/fade state,
+ * starts the scene script, then steps its callback and camera/script helpers.
+ * On completion prepares a stage-0x15 request, queues Cd_enqueue_2 and calls func_80042314.
+ * The caller is not resolved to a closed in-pool source set. */
 void func_80101158(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
@@ -1061,33 +1062,33 @@ INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101844);
 #endif
 
 u8 *func_80031518(void);
-/* Spawns an effect record (kind f02 = 0x38) through func_80031518 and fills it: f03 =
- * sub_kind, f00 flag 1, fCC / fD4 from the two words at src, fDC = 0, fDE = val_a, fE0 = val_b.
- * Returns the new record or NULL when none is free. Callers not visible in C. */
-StgRec *func_80101930(s32 *src, s16 val_a, s16 val_b, s8 sub_kind) {
-    s32 word4;
-    StgRec *eff = (StgRec *)func_80031518();
+/* Proposed Stg_spawn_radial_effect: allocates a kind-0x38 record, storing its center
+ * x/z, heading, radial speed and zero radius for func_801019C0. Returns NULL if full.
+ * The spawn caller is not resolved to a closed in-pool set. */
+StgRec *func_80101930(s32 *center_xz, s16 heading, s16 radial_speed, s8 variant) {
+    s32 center_z;
+    StgRec *effect = (StgRec *)func_80031518();
 
-    if (eff != NULL) {
-        eff->f02 = 0x38;
-        eff->f03 = sub_kind;
-        eff->f00 |= 1;
-        eff->fCC = src[0];
-        word4 = src[1]; /* read before the halfword stores: the target loads it in the delay slot of the first store */
-        eff->fDC = 0;
-        eff->fDE = val_a;
-        eff->fE0 = val_b;
-        eff->fD4 = word4;
+    if (effect != NULL) {
+        effect->f02 = 0x38;
+        effect->f03 = variant;
+        effect->f00 |= 1;
+        effect->fCC = center_xz[0];
+        center_z = center_xz[1]; /* read before the halfword stores: the target loads it in the delay slot of the first store */
+        effect->fDC = 0;
+        effect->fDE = heading;
+        effect->fE0 = radial_speed;
+        effect->fD4 = center_z;
     }
-    return eff;
+    return effect;
 }
 
-/* A step handler of an effect record (table D_80103F58, which passes the record as an ObjHdr). The first call sets flag bits 6, runs func_8002F9C4 on
- * it and sets the colour word fB4 to 0x808080. Every call grows the radius fDC by fE0, puts the record at (fCC, fD4) plus fDC times the sine / cosine of
- * the angle fDE (16.16 words f1C and f24; the height word f20 comes from fD0), copies the integer halves into pos and the copies at +0xAC/+0xAE/+0xB0,
- * clears the rotation words of its matrix at +0x8C and rescales it with the 0x1000 (unit) vector. What the effect is is not read yet. */
+/* Proposed Stg_step_radial_effect: each object-loop update grows the radius and
+ * positions the effect around its saved x/z center using the heading's sine/cosine.
+ * While f08 is zero, registers it, sets mask 0x06 and colour 0x808080, and increments f09.
+ * Refreshes position/matrix; the object-loop caller is main, outside this pool. */
 void func_801019C0(ObjHdr *obj) {
-    VECTOR vec;
+    VECTOR scale;
     u32 x, y, z;
 
     if (((StgRec *)obj)->f08 == 0) {
@@ -1117,10 +1118,10 @@ void func_801019C0(ObjHdr *obj) {
     *(s16 *)((u8 *)obj + 0xAC) = x; /* PS1-layout */
     ((StgRec *)obj)->pos.z = z;
     ((StgRec *)obj)->fB0 = z;
-    vec.vz = 0x1000;
-    vec.vy = 0x1000;
-    vec.vx = 0x1000;
-    ScaleMatrix((MATRIX *)((u8 *)obj + 0x8C) /* PS1-layout */, &vec); /* PS1-layout: the matrix inside the record (0x8C..0xA8) */
+    scale.vz = 0x1000;
+    scale.vy = 0x1000;
+    scale.vx = 0x1000;
+    ScaleMatrix((MATRIX *)((u8 *)obj + 0x8C) /* PS1-layout */, &scale); /* PS1-layout: the matrix inside the record (0x8C..0xA8) */
 }
 
 /* Init step. Runs func_8002F9C4(rec, 0), sets f158 = 0x02000200 and the word over f15C and f15E =
