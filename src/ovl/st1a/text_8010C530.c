@@ -737,10 +737,14 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_actor_init);
  * (pos2, fix2, rot2), sets the colour halfword f15E to 0x4210 and copies the animation number fAC to fAD (the previous one), then runs func_8010DA60. Unless f08 is 2 it
  * reads the tail group at +0x348 (func_8003648C, result stored at +0x358), calls the mode handler, restarts the animation when fAC changed (func_800322A8; the plain tick
  * func_80032488 otherwise), runs func_8010DDAC and func_8010DD24 and, with f00 bit 1 set, draws the object (func_8002C8CC).
- * The same function as st14's func_8010B840 (identical asm: tools/families.py). */
+ * The same function as st14's func_8010B840 (identical asm: tools/families.py).
+ * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across calls only to land in a saved register (D7, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit cf9cbcda5 is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_8010D914(StgRec *rec) {
     u8 *bytes = (u8 *)rec; /* PS1-layout */
     StgMove *mv = (StgMove *)bytes; /* PS1-layout */
+    /* device: early address held across calls (D7), refused */
     u8 *tail = bytes + 0x348; /* PS1-layout */
 
     mv->pos2 = mv->pos;
@@ -765,6 +769,9 @@ void func_8010D914(StgRec *rec) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010D914);
+#endif
 
 /* Damage check: fB2 is decremented while nonzero; dmg is the low 24 bits of the word at +0x368
  * and 0 returns. With f09 == 6 or 8 it only calls func_8001A050(0xA3, &pos). With f09 == 7: f6E
