@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic record. Assembly model has two ordered calls and no data
- * branches: bank setup sees the first stores, height probe sees draw words,
- * and all later stores use its full returned word (low half for position). */
+ * branches: bank setup sees the first stores; the height probe sees draw words.
+ * Position takes the low half of its result; fixed-point Y is shifted by 16. */
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"
