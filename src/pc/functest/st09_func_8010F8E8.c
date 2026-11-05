@@ -3,7 +3,9 @@
  * counter/health after bearing and the hit word/flags after sound.
  * Five callee-effect modes distinguish those lifetimes. Sound IDs are
  * recorded as full words, matching the callee's s32 parameter. The root
- * and every descriptor-table entry are guarded against extra writes. */
+ * and every descriptor-table entry are guarded against extra writes.
+ * Eight focused high-only step cases prove all 24 bits gate the reaction,
+ * even when the low halfword contributes no health/counter change. */
 #include "functest.h"
 #include "wraps.h"
 #include "common.h"
@@ -49,7 +51,7 @@ static void sound(s32 id,void *p){
     call_effects(ps1ram+REC,ps1ram+DESC,1);
 }
 void functest_st09_func_8010F8E8(void){
-    static const u32 steps[]={0,1,0x100,((1u<<24)-1u)},masks[]={0,0x04000000,0x08000000,0x10000000,0x20000000,0x38000000,(1u<<31)};
+    static const u32 steps[]={0,1,0x100,((1u<<24)-1u),0x10000,0x20000,0x40000,0x80000,0x100000,0x200000,0x400000,0x800000},masks[]={0,0x04000000,0x08000000,0x10000000,0x20000000,0x38000000,(1u<<31),0x09000000,0x0a000000,0x0c000000,0x48000000,((1u<<31)|0x08000000u)};
     static const u16 halves[]={0,1,32767,32768,65535};
     static const u8 limits[]={0,1,255},indices[]={0,255};
     static const s32 bearings[]={0,0xffff,-1,0x10000,-32768,0x12345678};
@@ -57,7 +59,9 @@ void functest_st09_func_8010F8E8(void){
     u32 root=D_80098844;unsigned s,m,h,c,l,b,n,e,i,active;int want,actual;
     memcpy(saved,ps1ram+REC,sizeof(saved));memcpy(ts,ps1ram+TABLE,sizeof(ts));memcpy(ds,ps1ram+DESC,sizeof(ds));
     D_80098844=PS1_A(ps1ram+TABLE);ft_hook_func_80031F84=bearing;ft_hook_func_8001A050_word=sound;
-    for(s=0;s<4;s++)for(m=0;m<7;m++)for(h=0;h<5;h++)for(c=0;c<5;c++)for(l=0;l<3;l++)for(b=0;b<6;b++)for(n=0;n<2;n++)for(e=0;e<5;e++){
+    for(s=0;s<12;s++)for(m=0;m<12;m++)for(h=0;h<5;h++)for(c=0;c<5;c++)for(l=0;l<3;l++)for(b=0;b<6;b++)for(n=0;n<2;n++)for(e=0;e<5;e++){
+        if(m>=7 && (s || h!=1 || c || l!=1 || b || n || e))continue;
+        if(s>=4 && (m!=2 || h!=1 || c || l!=1 || b || n || e))continue;
         memset(ps1ram+TABLE,0,1024);put32(ps1ram+TABLE+indices[n]*4,PS1_A(ps1ram+DESC));memcpy(table_expected,ps1ram+TABLE,sizeof(table_expected));
         memset(desc_expected,0x5a,16);entry_limit=limits[l];desc_expected[9]=(u8)entry_limit;memcpy(ps1ram+DESC,desc_expected,16);
         for(i=0;i<sizeof(initial);i++)initial[i]=(u8)(i*37+s+m+h+c+l+b+n+e);
