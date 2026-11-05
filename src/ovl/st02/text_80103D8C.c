@@ -192,60 +192,59 @@ extern s16 D_801079E4[];
 extern s16 D_80107A26[];
 extern s16 D_80107A6C[];
 
-/* On the record at D_800C4C7C (obj): obj.f0C = 1, then by the byte arg0.fAC, with i = the byte at the address in arg0.f98: 0 does nothing; 1, 2 and 3 set
- * obj.f58 = -D_801079E4[i]; 4 sets -D_80107A26[i]; 5 sets 0x13E; 6 sets -0x3F; 7 sets -D_80107A6C[i] when i < 0x1F, else obj.f0C = 0 and obj.f58 -= 0x11C;
- * 8 sets -0x13E; 9 sets -0x13E and, when i >= 0x12, obj.f0C = 0. Any other value does nothing more. */
+/* Updates the record at D_800C4C7C from the source animation byte fAC and frame at f98.
+ * Writes f58 and the f0C enable byte; the target subsystem is unknown. */
 void func_80103D8C(StgRec *rec) {
-    StgRec *obj = PS1_P(StgRec, D_800C4C7C);
-    u32 idx;
-    s16 *tab; /* shared by case 3 and case 7: taking case 3's address through it keeps case 7's index and table in the original registers (plain form differs by 6 listing lines) */
-    s32 val; /* a signed local: the load is lh, and a direct -table[i] store compiles to lhu */
+    StgRec *target = PS1_P(StgRec, D_800C4C7C);
+    u32 frame;
+    s16 *samples; /* shared by case 3 and case 7: taking case 3's address through it keeps case 7's index and table in the original registers (plain form differs by 6 listing lines) */
+    s32 sample; /* a signed local: the load is lh, and a direct -table[i] store compiles to lhu */
 
-    obj->f0C = 1;
+    target->f0C = 1;
     switch ((u8)rec->fAC) {
     case 0:
         return;
     case 1:
-        val = D_801079E4[*PS1_P(u8, rec->f98)];
-        obj->f58 = -val;
+        sample = D_801079E4[*PS1_P(u8, rec->f98)];
+        target->f58 = -sample;
         return;
     case 2: /* the same body as case 1, kept as its own arm: merging the labels changes 56 listing lines */
-        val = D_801079E4[*PS1_P(u8, rec->f98)];
-        obj->f58 = -val;
+        sample = D_801079E4[*PS1_P(u8, rec->f98)];
+        target->f58 = -sample;
         return;
-    case 3: /* as case 1 and 2, through the shared tab pointer */
-        tab = &D_801079E4[*PS1_P(u8, rec->f98)];
-        val = *tab;
-        obj->f58 = -val;
+    case 3: /* as case 1 and 2, through the shared samples pointer */
+        samples = &D_801079E4[*PS1_P(u8, rec->f98)];
+        sample = *samples;
+        target->f58 = -sample;
         return;
     case 4:
-        val = D_80107A26[*PS1_P(u8, rec->f98)];
-        obj->f58 = -val;
+        sample = D_80107A26[*PS1_P(u8, rec->f98)];
+        target->f58 = -sample;
         return;
     case 5:
-        obj->f58 = 0x13E;
+        target->f58 = 0x13E;
         return;
     case 6:
-        obj->f58 = -0x3F;
+        target->f58 = -0x3F;
         return;
     case 7:
-        idx = *PS1_P(u8, rec->f98);
-        tab = D_80107A6C;
-        if (idx < 0x1F) {
-            val = tab[idx];
-            obj->f58 = -val;
+        frame = *PS1_P(u8, rec->f98);
+        samples = D_80107A6C;
+        if (frame < 0x1F) {
+            sample = samples[frame];
+            target->f58 = -sample;
             return;
         }
-        obj->f0C = 0;
-        obj->f58 -= 0x11C;
+        target->f0C = 0;
+        target->f58 -= 0x11C;
         return;
     case 8:
-        obj->f58 = -0x13E;
+        target->f58 = -0x13E;
         return;
     case 9:
-        obj->f58 = -0x13E;
+        target->f58 = -0x13E;
         if (*PS1_P(u8, rec->f98) >= 0x12) {
-            obj->f0C = 0;
+            target->f0C = 0;
         }
         return;
     default:
@@ -275,61 +274,64 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80103F08);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80030150(s32 *fix, s16 *pos);
 
-/* When state == 0: func_800322A8(arg0, 1, 0), f0C = 0, state++. Otherwise f0C++; when f0C == 0x1E: f09 = 1 and state = 0; then func_80032488(arg0).
- * Always func_80030150(arg0 + 0x1C, &pos). */
-void func_80103F5C(StgRec *arg0) {
-    if (arg0->state == 0) {
-        func_800322A8((u8 *)arg0, 1, 0);
-        arg0->f0C = 0;
-        arg0->state++;
+/* First motion phase selected by D_80107AAC: starts sequence 1, waits 30 ticks,
+ * then selects phase 1. Updates the sequence and converts fixed position to halfwords; object identity is unknown. */
+void func_80103F5C(StgRec *rec) {
+    if (rec->state == 0) {
+        func_800322A8((u8 *)rec, 1, 0);
+        rec->f0C = 0;
+        rec->state++;
     } else {
-        arg0->f0C++;
-        if (arg0->f0C == 0x1E) {
-            arg0->f09 = 1;
-            arg0->state = 0;
+        rec->f0C++;
+        if (rec->f0C == 0x1E) {
+            rec->f09 = 1;
+            rec->state = 0;
         }
-        func_80032488(arg0);
+        func_80032488(rec);
     }
-    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
+    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
 }
 
-/* When state == 0: func_800322A8(arg0, 2, 0), state++. Otherwise func_80032488(arg0); when the byte at the address in f98 is 0x47: f09 = 0 and state = 0.
- * Always func_80030150(arg0 + 0x1C, &pos). */
-void func_80103FEC(StgRec *arg0) {
-    if (arg0->state == 0) {
-        func_800322A8((u8 *)arg0, 2, 0);
-        arg0->state++;
+/* Second motion phase selected by D_80107AAC: starts sequence 2 and returns to phase 0
+ * at frame 0x47. Updates the sequence and position; object identity is unknown. */
+void func_80103FEC(StgRec *rec) {
+    if (rec->state == 0) {
+        func_800322A8((u8 *)rec, 2, 0);
+        rec->state++;
     } else {
-        func_80032488(arg0);
-        if (*PS1_P(u8, arg0->f98) == 0x47) {
-            arg0->f09 = 0;
-            arg0->state = 0;
+        func_80032488(rec);
+        if (*PS1_P(u8, rec->f98) == 0x47) {
+            rec->f09 = 0;
+            rec->state = 0;
         }
     }
-    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
+    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
 }
 
-/* func_80030150(arg0 + 0x1C, arg0 + 0x14) first. When state == 0: func_800322A8(arg0, 3, 0), f0C = 0, state++ and return. Otherwise func_80032488(arg0). */
-void func_80104070(StgRec *arg0) {
-    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from +0x1C, three halfwords at +0x14 */
-    if (arg0->state == 0) {
-        func_800322A8((u8 *)arg0, 3, 0);
-        arg0->f0C = 0;
-        arg0->state += 1;
+/* Motion phase selected by D_80107AAC: converts position, starts sequence 3 once,
+ * then updates it through func_80032488. The object identity is unknown. */
+void func_80104070(StgRec *rec) {
+    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from +0x1C, three halfwords at +0x14 */
+    if (rec->state == 0) {
+        func_800322A8((u8 *)rec, 3, 0);
+        rec->f0C = 0;
+        rec->state += 1;
         return;
     }
-    func_80032488(arg0);
+    func_80032488(rec);
 }
 
 extern u32 D_80107AAC[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80107AAC holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+/* Dispatches the motion phase in f09 through D_80107AAC for func_80104114.
+ * The table owner is not identified, so the function keeps its address name. */
 void func_801040D8(StgRec *obj) {
     PS1_FN(StgFn, D_80107AAC[obj->f09])(obj);
 }
 
 void func_80103F08(StgRec *arg0);
-/* When f08 is 0 calls func_80103F08(h), otherwise func_801040D8(h). */
+/* Initializes the motion record through func_80103F08 on f08 == 0; otherwise
+ * dispatches its f09 phase. Called by func_80104154; the object identity is unknown. */
 void func_80104114(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         func_80103F08((StgRec *)h);
@@ -340,33 +342,35 @@ void func_80104114(ObjHdr *h) {
 
 void func_80104114(ObjHdr *h);
 
-/* When f03 == 0: func_80104114(h). */
+/* Runs func_80104114 only for subtype f03 == 0. The subtype gate alone does not
+ * identify the object subsystem, so the address name is retained. */
 void func_80104154(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f03 == 0) {
+    StgRec *rec = (StgRec *)h;
+    if (rec->f03 == 0) {
         func_80104114(h);
     }
 }
 
-/* The record at the address in f2C is the parent. f0D--; when f0D == 0 or the parent's f08 == 2: f0D = 0 and f08++. The word at 0x18 =
- * f0D * 0x10101 + 0x2E000000. The halfword at 0x24 += f0F (a signed byte), the halfword at 0x1E += f28. */
-void func_80104184(StgRec *arg0) {
-    StgRec *parent = PS1_P(StgRec, arg0->f2C);
-    s32 c;
+/* Steps a child from func_801042A0: fades its grey intensity, changes size and y,
+ * and ends it when the countdown expires or the parent enters state 2. The effect identity is unknown. */
+void func_80104184(StgRec *rec) {
+    StgRec *parent = PS1_P(StgRec, rec->f2C);
+    s32 intensity;
 
-    arg0->f0D--;
-    if (arg0->f0D == 0 || parent->f08 == 2) {
-        arg0->f0D = 0;
-        arg0->f08++;
+    rec->f0D--;
+    if (rec->f0D == 0 || parent->f08 == 2) {
+        rec->f0D = 0;
+        rec->f08++;
     }
-    c = arg0->f0D;
-    *(s32 *)((u8 *)arg0 + 0x18) = c + ((u32)c << 8) + ((u32)c << 16) + 0x2E000000; /* PS1-layout */
+    intensity = rec->f0D;
+    *(s32 *)((u8 *)rec + 0x18) = intensity + ((u32)intensity << 8) + ((u32)intensity << 16) + 0x2E000000; /* PS1-layout */
     /* (s8) kept: without it 5 differing lines (140 -> 132 B) (formlint) */
-    *(u16 *)((u8 *)arg0 + 0x24) += (s8)arg0->f0F;
-    *(u16 *)((u8 *)arg0 + 0x1E) += arg0->f28;
+    *(u16 *)((u8 *)rec + 0x24) += (s8)rec->f0F;
+    *(u16 *)((u8 *)rec + 0x1E) += rec->f28;
 }
 
-/* Sets mask 0x02 in f00, f08 += 1, then calls func_80104184(arg0). */
+/* Begins a child from func_801042A0 by setting mask 0x02 and advancing f08,
+ * then runs its fade step. The effect identity is unknown. */
 void func_80104210(StgRec *rec) {
     rec->f00 |= 2;
     rec->f08++;
