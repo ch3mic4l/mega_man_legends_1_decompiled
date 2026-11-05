@@ -16,7 +16,7 @@ extern u32 D_80115BEC[];
 #define SIZE (sizeof(StgRec) + 32)
 #define HANDLER (PS1_KSEG0_BASE + 0x70000u)
 static u8 expected[SIZE];
-static unsigned calls, stopped, anim_change, draw, desired, mode_change;
+static unsigned calls, stopped, anim_change, draw, desired, mode_change, index_change;
 static s32 collision;
 static void snapshot(void) { FT_CHECK(memcmp(ps1ram+BASE,expected,SIZE)==0); }
 static void p32(unsigned o,u32 v) { memcpy(expected+16+o,&v,4); }
@@ -44,6 +44,8 @@ static long long record_call(int kind,long long a,long long b,long long c) {
     if(calls==0) {
         if(mode_change) expected[16+8]=expected[16+8]==2?1:2;
         stopped=expected[16+8]==2; memcpy(ps1ram+BASE,expected,SIZE);
+    } else if(calls==1 && index_change) {
+        desired=desired==0?1:desired==1?255:0; expected[16+9]=(u8)desired; memcpy(ps1ram+BASE,expected,SIZE);
     } else if(calls==5) {
         expected[16]=(expected[16]&~2u)|(draw?2:0); memcpy(ps1ram+BASE,expected,SIZE);
     }
@@ -59,9 +61,9 @@ void functest_st14_func_8010B840(void) {
     D_80115BEC[1]=HANDLER+0x40; D_80115BEC[255]=HANDLER+0x80;
     pc_r4_install(&table); ft_gen_hook=record_call; ft_hook_st14_B840=record_call; ft_st1a_wrap=1;
     for(m=0;m<4;m++) for(idx=0;idx<3;idx++) for(hit=0;hit<4;hit++) for(av=0;av<4;av++)
-    for(mode_change=0;mode_change<2;mode_change++) for(anim_change=0;anim_change<2;anim_change++) for(draw=0;draw<2;draw++) {
+    for(index_change=0;index_change<2;index_change++) for(mode_change=0;mode_change<2;mode_change++) for(anim_change=0;anim_change<2;anim_change++) for(draw=0;draw<2;draw++) {
         for(i=0;i<SIZE;i++) expected[i]=(u8)(i*37+m+idx+hit+anim_change+draw);
-        expected[16+0xAC]=animations[av];
+        expected[16]=animations[av]; expected[16+0xAC]=animations[av];
         expected[16+8]=modes[m]; expected[16+9]=indices[idx]; desired=indices[idx]; collision=hits[hit];
         memcpy(ps1ram+BASE,expected,SIZE);
         memcpy(expected+16+0x2C,expected+16+0x14,24);
