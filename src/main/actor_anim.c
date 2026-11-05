@@ -635,48 +635,49 @@ INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_800329D4);
 
 extern s32 D_80097CFC; /* a scale (the unit of the pose matrices' 4.12 numbers, in shift-byte steps) */
 
-/* One bone of the pose: its position (`pos`, a vector of 16-bit fields, scaled by the shift byte) is moved by the matrix at scratchpad 0xC0 and
- * added to its translation, the matrix is turned by the rotation `rot` (the two matrices multiplied), and the record gets the bone's matrix
- * (+0x1C8, scaled), the point (+0x3A8, eight bytes a bone) from the translation and the record's own position (+0x14..0x18) weighted 7:1. The record is walked by raw byte strides (`bone` * 8, `bone` << 5). */
+/* Builds one bone's pose from rotation and position using the scratchpad matrix and shift.
+ * Writes its scaled matrix and a point weighted toward the actor's own position.
+ * Actor_pose_build supplies bone indices 0..14; D_80097CFC is the uniform scale.
+ * Which body part each bone represents is not known. */
 /* PS1-layout */
-void func_800331A0(u8 *rec, s32 bone, SVECTOR *rot, SVECTOR *pos) {
-    VECTOR moved;
+void func_800331A0(u8 *actor, s32 bone_index, SVECTOR *rotation, SVECTOR *position) {
+    VECTOR offset;
     VECTOR scale;
     /* Unused sp+0x30..0x37, shared with original pose-decoding sibling func_800329D4:
      * its 0xC8-byte frame has no local access/address in sp+0x10..0x9F;
      * saves begin at sp+0xA0, and its two calls pass only three arguments. */
     SVECTOR frame_pad;
-    SVECTOR bone_pos;
-    MATRIX rot_matrix;
+    SVECTOR scaled_pos;
+    MATRIX rotation_matrix;
     u8 *point_base;
-    s32 matrix_off;
+    s32 matrix_offset;
     s32 uniform_scale;
 
     /* Shift counts use their low five bits; additions below wrap at one word. */
-    bone_pos.vx = PS1_SLLV((u32)(pos->vx), POSE_SHIFT);
-    bone_pos.vy = PS1_SLLV((u32)(pos->vy), POSE_SHIFT);
-    bone_pos.vz = PS1_SLLV((u32)(pos->vz), POSE_SHIFT);
-    ApplyMatrix(POSE_MAT, &bone_pos, &moved);
-    RotMatrix(rot, &rot_matrix);
-    MulMatrix(POSE_MAT, &rot_matrix);
-    /* PS1-layout: position +0x14..0x18; eight-byte bone points +0x3A8; matrices +0x1C8. */
-    point_base = rec + bone * 8;
-    POSE_MAT->t[0] = (s32)((u32)POSE_MAT->t[0] + (u32)moved.vx);
-    POSE_MAT->t[1] = (s32)((u32)POSE_MAT->t[1] + (u32)moved.vy);
-    POSE_MAT->t[2] = (s32)((u32)POSE_MAT->t[2] + (u32)moved.vz);
-    matrix_off = (u32)bone << 5;
-    bone_pos.vx = PS1_SLLV((u32)(*(s16 *)(rec + 0x14)), POSE_SHIFT);
-    bone_pos.vy = PS1_SLLV((u32)(*(s16 *)(rec + 0x16)), POSE_SHIFT);
-    bone_pos.vz = PS1_SLLV((u32)(*(s16 *)(rec + 0x18)), POSE_SHIFT);
-    *(s16 *)(point_base + 0x3A8) = (s32)((u32)POSE_MAT->t[0] + (u32)(bone_pos.vx * 7) + 4) >> 3;
-    *(s16 *)(point_base + 0x3AA) = (s32)((u32)POSE_MAT->t[1] + (u32)(bone_pos.vy * 7) + 4) >> 3;
-    *(s16 *)(point_base + 0x3AC) = (s32)((u32)POSE_MAT->t[2] + (u32)(bone_pos.vz * 7) + 4) >> 3;
-    *(MATRIX *)(rec + (matrix_off + 0x1C8)) = *POSE_MAT;
+    scaled_pos.vx = PS1_SLLV((u32)(position->vx), POSE_SHIFT);
+    scaled_pos.vy = PS1_SLLV((u32)(position->vy), POSE_SHIFT);
+    scaled_pos.vz = PS1_SLLV((u32)(position->vz), POSE_SHIFT);
+    ApplyMatrix(POSE_MAT, &scaled_pos, &offset);
+    RotMatrix(rotation, &rotation_matrix);
+    MulMatrix(POSE_MAT, &rotation_matrix);
+    /* PS1-layout: position +0x14..0x18; eight-byte bone_index points +0x3A8; matrices +0x1C8. */
+    point_base = actor + bone_index * 8;
+    POSE_MAT->t[0] = (s32)((u32)POSE_MAT->t[0] + (u32)offset.vx);
+    POSE_MAT->t[1] = (s32)((u32)POSE_MAT->t[1] + (u32)offset.vy);
+    POSE_MAT->t[2] = (s32)((u32)POSE_MAT->t[2] + (u32)offset.vz);
+    matrix_offset = (u32)bone_index << 5;
+    scaled_pos.vx = PS1_SLLV((u32)(*(s16 *)(actor + 0x14)), POSE_SHIFT);
+    scaled_pos.vy = PS1_SLLV((u32)(*(s16 *)(actor + 0x16)), POSE_SHIFT);
+    scaled_pos.vz = PS1_SLLV((u32)(*(s16 *)(actor + 0x18)), POSE_SHIFT);
+    *(s16 *)(point_base + 0x3A8) = (s32)((u32)POSE_MAT->t[0] + (u32)(scaled_pos.vx * 7) + 4) >> 3;
+    *(s16 *)(point_base + 0x3AA) = (s32)((u32)POSE_MAT->t[1] + (u32)(scaled_pos.vy * 7) + 4) >> 3;
+    *(s16 *)(point_base + 0x3AC) = (s32)((u32)POSE_MAT->t[2] + (u32)(scaled_pos.vz * 7) + 4) >> 3;
+    *(MATRIX *)(actor + (matrix_offset + 0x1C8)) = *POSE_MAT;
     uniform_scale = PS1_SLLV((u32)D_80097CFC, POSE_SHIFT);
     scale.vx = uniform_scale;
     scale.vy = uniform_scale;
     scale.vz = uniform_scale;
-    ScaleMatrix((MATRIX *)(rec + (matrix_off + 0x1C8)), &scale);
+    ScaleMatrix((MATRIX *)(actor + (matrix_offset + 0x1C8)), &scale);
 }
 
 

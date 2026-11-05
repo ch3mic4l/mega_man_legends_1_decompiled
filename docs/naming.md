@@ -2853,3 +2853,4 @@ The pass keeps function, global and field symbols unchanged. Names below follow 
 |---|---|---|---|
 | st0b `0x8010AB6C`, `0x8010AC10`, `0x8010ACE0` | address names retained | funcs / locals | MATCHING spark packet writers: readable spark, table_value and last_value locals; packet primitive and effect identity remain unknown. D_8011B3D8 is a lifetime-indexed coordinate table, with address name retained. |
 | st0b `0x80113324` | address name retained | func / locals | MATCHING five-quad packet writer: obj, entry_index, right_u and bottom_v name their roles. D_8011BC4C holds coordinate pairs; its address name and the function name remain because the owning actor is unidentified. |
+| main `0x800331A0` | `Actor_bone_pose_build` | func | proposed; behaviour: builds one bone pose matrix and weighted point. Rename reaches the non-pool Actor_pose_build caller and shared fixture references. |

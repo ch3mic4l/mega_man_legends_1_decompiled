@@ -1017,8 +1017,15 @@ there is no new naming pass or `[sym]` commit to perform.
 
 ## m7-solsw99 r1
 
-No function was promoted. Three fresh retry misses and all fifteen pool
-dispositions are recorded in `docs/hard-m7-solsw99.md`; source, fixtures,
-comments, locals, parameters and existing names remain unchanged. `Pose_slot`
-is an inline helper of the non-pool `func_800329D4`, not a separate conversion.
-There is no new name, proposal row or finished function needing a `[sym]` pass.
+`func_800331A0` is MATCHING with one original pose-decoding sibling covering its
+whole unused slot. Its four-line human comment describes the per-bone matrix
+and weighted point, and its parameters/locals now name the actor, bone index,
+rotation, position, transformed offset and matrix offset. D_80097CFC remains an
+address name; the comment states only its observed uniform-scale use.
+
+`Actor_bone_pose_build` is proposed in docs/naming.md. Completing that rename
+would update the non-pool Actor_pose_build caller and shared fixture/memmap
+references outside this task's owned source files. The address symbol remains;
+source ownership is not broadened. The shared Actor_pose_build fixture stays.
+Other pool names remain unchanged; the complete retry log is in
+`docs/hard-m7-solsw99.md`.
