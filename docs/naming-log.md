@@ -1076,7 +1076,7 @@ The report lists every other family copy and all dispositions.
 | `func_80101FD8` | skipped | FUNCTIONAL after D14 demotion; no fixture references this function, so it is outside the finished-function naming pass. |
 | `func_80102040` | `Stg_scene_update_actor_transform` (proposed) | Actor tick converts fixed position to pos, updates the record and submits its PS1 address. |
 | `func_80102080` | `Stg_scene_init_actor_drift` (proposed) | Actor state initializes three motion words and a byte countdown before advancing state. |
-| `func_801020B0` | `Stg_scene_step_actor_drift` (renamed) | D_801074C0 state adds fixed drift and three angular increments, then advances state when the byte countdown ends.  Local naming skipped: original identifiers retained because formlint would require a body edit. |
+| `func_801020B0` | `Stg_scene_step_actor_drift` (proposed) | D_801074C0 state adds fixed drift and three angular increments, then advances state when the byte countdown ends.  Local naming skipped: original identifiers retained because formlint would require a body edit.  Function-symbol rename reverted: range formlint needs a body edit; original identifiers retained. |
 | `func_801021D0` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
 | `func_801021D8` | `Stg_scene_step_drifting_actor` (proposed) | D_80107504 mode dispatches D_801074C0[state], copies angular high halves to rotation and converts fixed position. |
 | `func_80102244` | `Stg_advance_actor_state` (proposed) | D_801074CC initialization only increments the actor state byte. |
@@ -1147,7 +1147,7 @@ The report lists every other family copy and all dispositions.
 | `func_80103988` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
 | `func_80103990` | `Stg_scene_dispatch_actor_state` (proposed) | Actor mode dispatches D_80107994[state]. |
 | `func_801039CC` | `Stg_scene_start_animation_03_at_frame_00` (proposed) | Actor state starts animation 0x03 and advances state on animation frame 0x00. |
-| `func_80103A20` | `Stg_scene_start_animation_01_at_frame_00` (renamed) | Actor state starts animation 0x01 and advances state on animation frame 0x00. |
+| `func_80103A20` | `Stg_scene_start_animation_01_at_frame_00` (proposed) | Actor state starts animation 0x01 and advances state on animation frame 0x00.  Function-symbol rename reverted: range formlint needs a body edit; original identifiers retained. |
 | `func_80103A74` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
 | `func_80103A7C` | `Stg_scene_dispatch_actor_state` (proposed) | Actor mode dispatches D_801079A0[state]. |
 | `func_80103AB8` | `Stg_scene_start_animation_05` (proposed) | Actor mode starts animation 0x05 only in state zero and then advances state. |

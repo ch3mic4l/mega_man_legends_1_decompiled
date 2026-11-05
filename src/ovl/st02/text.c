@@ -1340,14 +1340,15 @@ void func_80102080(StgRec *r) {
 
 /* Adds to the StgMove fields as doubles: fix.x += -233016.888918016, ang.x += 36408.88918016, ang.y += 279620.26622976,
  * ang.z += -93206.755540992. Then f0C--; state++ when f0C reaches 0. */
-void Stg_scene_step_actor_drift(StgRec *r) {
+/* NEEDED: caching r->f0C changes 4 lines (288 -> 280 B), formlint. */
+/* Proposed: Stg_scene_step_actor_drift. */
+void func_801020B0(StgRec *r) {
     StgMove *m = (StgMove *)r;
 
     m->fix.x = (s32)((double)m->fix.x + -233016.888918016);
     m->ang.x = (s32)((double)m->ang.x + 36408.88918016);
     m->ang.y = (s32)((double)m->ang.y + 279620.26622976);
     m->ang.z = (s32)((double)m->ang.z + -93206.755540992);
-    /* NEEDED: caching r->f0C changes 4 lines (288 -> 280 B), formlint. */
     r->f0C = r->f0C - 1;
     if (r->f0C == 0) {
         r->state = (u8)(r->state + 1);
@@ -2212,7 +2213,8 @@ void func_801039CC(StgRec *rec) {
 }
 
 /* When the byte at the address in f98 is 0: func_800322A8(rec, 1, 0) and state++. */
-void Stg_scene_start_animation_01_at_frame_00(StgRec *rec) {
+/* Proposed: Stg_scene_start_animation_01_at_frame_00. */
+void func_80103A20(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0) {
         func_800322A8((u8 *)rec, 1, 0);
         rec->state = (u8) (rec->state + 1);
