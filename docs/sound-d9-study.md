@@ -85,15 +85,18 @@ The command selects bank asset ID 0x24 and SEP asset ID 0x29. In `GAMEOVER.BIN`,
 slot 4 (requested SPU base 0x45df0) and data slot 0 (offset zero, count 1). Asset IDs, sound request
 0x41 and the library's VAB/access numbers are different namespaces; the game resolves them before
 calling the API (`src/main/game_80017618.c:1904–1930`).
-The game-over score has no CC99 loop and, from its 614 delta ticks at resolution 48 and header tempo
-571,428 microseconds per quarter, has a **linear score length of about 7.31 seconds**. This supports a
+`tools/sound_census.py` prints the `m_gover.sep` sequence-0 row: no CC99 events, 614 delta ticks,
+resolution 48 and header tempo 571,428 microseconds per quarter. The resulting **linear score length
+is about 7.31 seconds**: `614 * 571428 / 48 / 1000000 = 7.3095165`. This supports a
 short acceptance scenario. It does not assert the original's EOS frame or when release/reverb tails
 become silent; those are exactly the measurements the milestone must collect.
-Its 89 events include 38 note starts, 38 zero-velocity offs, three program changes, three pitch bends,
-six volume/pan controllers and end-of-track. The music bank has three programs and five samples;
-one of its nine tones has nonzero fine tuning. This needs program/channel state and tuning. The three
-bends are all center resets (8,192), so the milestone does not validate non-center bend rendering.
-All nine active music tones use reverb mode 4. The 5–8-day first-slice estimate allows dry output while
+That same `tools/sound_census.py` row prints 89 events: 38 note starts, 38 zero-velocity offs, three
+program changes, three pitch bends, six controllers (IDs 7/10, volume/pan in the public format below)
+and one end-of-track: `38 + 38 + 3 + 3 + 6 + 1 = 89`. Its `bend_values=8192` makes all three bends
+center resets, so the milestone does not validate non-center bend rendering. The tool's adjacent
+`m_gover.vab` row prints three programs, five samples, nine active tones, one fine-tuned tone and
+`tone_modes=4:9`. This needs program/channel state and tuning; all nine active music tones request
+reverb mode 4. The 5–8-day first-slice estimate allows dry output while
 proving playback and EOS; matching the reference's reverb/tails is later fidelity work within the wider
 estimate. Report that omission explicitly in audio comparisons, rather than accepting it as equivalent.
 
@@ -316,7 +319,13 @@ payload bytes or digest values. Controller/filter/flag outputs are deduplicated 
 tables contribute only validation counts. DMA endpoints use the observed 64-byte rounding rule.
 Joined VAB details give head/padded-head/body sizes, the archive-relative VB byte offset, requested
 SPU byte base and tone-mode counts. SEP details give data slots and destination offsets; the
-destination tally uses `slot@offset:load_count`.
+destination tally uses `slot@offset:load_count`. Each joined SEP has one line per physical sequence
+(zero-based index): delta-tick total, resolution in ticks/quarter, header tempo in microseconds/quarter,
+event and message counts, distinct bend/controller IDs, and CC99 start/end marker tick positions.
+`notes` counts nonzero-velocity note-ons; `zero_offs` counts zero-velocity note-ons. `events` counts
+each channel message and the end-of-track once, excluding the extra running-status/zero-off tallies.
+Linear seconds are `ticks * tempo / resolution / 1000000`; these scores contain no tempo-change events.
+CC99 marker positions are static metadata, not an executed-loop or EOS measurement.
 `--check` compares the computed output with this expected block
 (exit 0 = equal, 1 = metadata differs, 2 = missing/invalid inputs):
 
@@ -364,9 +373,11 @@ file 0x19 GAMEOVER.BIN LBA=1593 bytes=327680
     programs=3 sample_count=5 active_tones=9 tone_modes=4:9 fine_tuned_tones=1
   SEP chunk=0x4e800 name=m_gover.sep bytes=314
     data_slot=0 offset=0x0 open_count=1
+    sequence=0 ticks=614 resolution=48 tempo=571428 events=89 notes=38 zero_offs=38 programs=3 bends=3 bend_values=8192 controls=6 controller_ids=7,10 cc99=0 cc99_start_ticks=none cc99_end_ticks=none EOT=1
 file 0x1d INIT_DAT.BIN LBA=1788 bytes=204800
   SEP chunk=0x30000 name=common2.sep bytes=3732
     data_slot=3 offset=0xf000 open_count=1
+    sequence=0 ticks=1836 resolution=48 tempo=545454 events=1062 notes=514 zero_offs=514 programs=4 bends=18 bend_values=8192,12288 controls=11 controller_ids=6,7,10,99 cc99=2 cc99_start_ticks=300 cc99_end_ticks=1836 EOT=1
 file 0x26 ST00.BIN LBA=2084 bytes=1024000
   VAB chunk=0x9e000 name=t_op01b.vab bytes=76928
     bank_slot=2 head=4128 padded_head=6144 body_bytes=72800 vb_offset=0xa0000 spu_base=0x28000
@@ -379,6 +390,8 @@ file 0x26 ST00.BIN LBA=2084 bytes=1024000
     programs=4 sample_count=14 active_tones=19 tone_modes=0:3,4:16 fine_tuned_tones=8
   SEP chunk=0xf5000 name=m_op01b.sep bytes=14859
     data_slot=0 offset=0x0 open_count=2
+    sequence=0 ticks=8882 resolution=48 tempo=400000 events=2596 notes=1275 zero_offs=1275 programs=10 bends=10 bend_values=8192 controls=25 controller_ids=6,7,10,99 cc99=2 cc99_start_ticks=2738 cc99_end_ticks=8882 EOT=1
+    sequence=1 ticks=4727 resolution=48 tempo=400000 events=1570 notes=769 zero_offs=769 programs=7 bends=7 bend_values=8192 controls=17 controller_ids=6,7,10,99 cc99=2 cc99_start_ticks=887 cc99_end_ticks=4727 EOT=1
 ```
 <!-- sound-census:end -->
 
@@ -440,10 +453,14 @@ so a generic MIDI parser working on these 125 scores is not proof it implements 
 Keep three repeats distinct: the sample's ADPCM loop, a score's CC99 phrase loop, and the play API's
 repeat count. Ending one does not necessarily end the others.
 
-`m_op01b.sep` sequence 0 has loop markers at ticks 2,738 and 8,882: a 6,144-tick span, or 3,072 nominal
-vsyncs at its tempo. The completed longer route observes 7,599 maintenance ticks after play (126.65
-nominal seconds), exceeding the score's 4,441-vsync linear length, while EOS stays 1 despite play repeat
-count 1. Across one entire repeated loop, all 3,072 key-on mask positions match; 3,064 off/on-mask pairs
+`tools/sound_census.py` prints `m_op01b.sep` sequence 0 with CC99 start/end markers at ticks 2,738
+and 8,882, total 8,882 ticks, resolution 48 and tempo 400,000 microseconds/quarter. Arithmetic gives
+`8882 - 2738 = 6144` loop ticks and `6144 * 400000 / 48 / 1000000 * 60 = 3072` nominal vsyncs;
+the linear length is `8882 * 400000 / 48 / 1000000 * 60 = 4441` nominal vsyncs. These are static
+lengths, not original-library EOS times. The completed longer route's named trace,
+`build/pc/d9-loop-all-managed-{a,b}/libsnd.json`, observes 7,599 maintenance ticks after play
+(`7599 / 60 = 126.65` nominal seconds), exceeding that linear length, while EOS stays 1 despite play
+repeat count 1. Across one entire repeated loop, all 3,072 key-on mask positions match; 3,064 off/on-mask pairs
 match, with eight early key-off differences. This supports the internal-loop interpretation without
 claiming identical pitches, envelopes or audio, or specifying every controller's behavior.
 

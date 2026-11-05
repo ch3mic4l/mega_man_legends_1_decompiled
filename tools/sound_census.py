@@ -45,9 +45,10 @@ def tally(counts):
 
 
 def score(data, start, end):
-    """Walk one public-format event stream; retain aggregate metadata only."""
+    """Walk one public-format score; retain counts and CC99 marker ticks only."""
     pos, running, ticks, peak = start, None, 0, 0
     events, controls, bends, active = Counter(), Counter(), Counter(), set()
+    loop_ticks = {20: [], 30: []}
 
     def vlq():
         nonlocal pos
@@ -98,11 +99,13 @@ def score(data, start, end):
             peak = max(peak, len(active))
         elif kind == 11:
             controls[tuple(args)] += 1
+            if args[0] == 99 and args[1] in loop_ticks:
+                loop_ticks[args[1]].append(ticks)
         elif kind == 14:
             bends[args[0] | args[1] << 7] += 1
     if pos != end or events["eot"] != 1:
         raise ValueError("invalid score extent")
-    return events, controls, bends, peak
+    return events, controls, bends, peak, ticks, loop_ticks
 
 
 def census(root=ROOT):
@@ -116,7 +119,7 @@ def census(root=ROOT):
     program_counts, sample_counts = [], []
     flags, logical_ends, dma_ends = Counter(), [], []
     tone_samples_in_range = sample_layouts_valid = entry0_zero = 0
-    bank_details, data_slots, destinations = {}, Counter(), Counter()
+    bank_details, sequence_details, data_slots, destinations = {}, {}, Counter(), Counter()
     restricted, oversized, loaded = [], [], {}
     for archive in archives:
         chunks = walk_archive(archive.read_bytes())
@@ -185,17 +188,32 @@ def census(root=ROOT):
                 identities[8].add(digest)
                 by_path.setdefault((h.type, h.path), set()).add(digest)
                 pos, count = 6, 0
+                details = []
                 while pos < len(data):
                     end = pos + 13 + int.from_bytes(data[pos + 9:pos + 13], "big")
                     if pos + 13 > len(data) or not pos + 13 < end <= len(data):
                         raise ValueError("invalid SEP extent")
-                    resolutions.append(int.from_bytes(data[pos + 2:pos + 4], "big"))
-                    e, c, b, peak = score(data, pos + 13, end)
+                    resolution = int.from_bytes(data[pos + 2:pos + 4], "big")
+                    tempo = int.from_bytes(data[pos + 4:pos + 7], "big")
+                    if not resolution or not tempo:
+                        raise ValueError("invalid score timing")
+                    resolutions.append(resolution)
+                    e, c, b, peak, ticks, loop_ticks = score(data, pos + 13, end)
+                    details.append(
+                        f"    sequence={count} ticks={ticks} resolution={resolution} tempo={tempo} "
+                        f"events={sum(n for kind, n in e.items() if isinstance(kind, int)) + e['eot']} "
+                        f"notes={e[9] - e['zero_off']} zero_offs={e['zero_off']} programs={e[12]} "
+                        f"bends={e[14]} bend_values={ids(b)} controls={e[11]} "
+                        f"controller_ids={ids({controller for controller, _ in c})} "
+                        f"cc99={sum(n for (controller, _), n in c.items() if controller == 99)} "
+                        f"cc99_start_ticks={ids(loop_ticks[20])} cc99_end_ticks={ids(loop_ticks[30])} "
+                        f"EOT={e['eot']}")
                     events.update(e)
                     controls.update(c)
                     bends.update(b)
                     peaks.append(peak)
                     pos, count = end, count + 1
+                sequence_details[(archive.name, chunk.offset)] = details
                 physical.append(count)
                 if count != h.unknown_fields[1]:
                     restricted.append(f"restricted {archive.name} requested={h.unknown_fields[1]} "
@@ -258,6 +276,7 @@ def census(root=ROOT):
                     h = chunk.header
                     lines.append(f"    data_slot={h.param} offset={h.unknown_fields[2]:#x} "
                                  f"open_count={h.unknown_fields[1]}")
+                    lines.extend(sequence_details[(archive_name, chunk.offset)])
     return lines
 
 
