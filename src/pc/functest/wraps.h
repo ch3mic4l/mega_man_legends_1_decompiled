@@ -404,6 +404,8 @@ enum {
     FTG_ST07_3080,
     FTG_ST07_SCHED,
     FTG_ST07_SCHEDALT,
+    FTG_ST07_RESETBS,
+    FTG_ST07_STEPBS,
     FTG_N
 };
 
