@@ -302,6 +302,7 @@ void func_8010FA0C(StgRec *, StgTimerRec *, s32);
 void func_8010FBD0(StgRec *, StgTimerRec *);
 
 /* Scripted step, state in f08, driven by the owner record arg1 (its f9 and f10, a step and a count) and the timer record arg2. 0: mask 2 set in f00; func_8002F9C4 (record, NULL); f158 = 0x01400140, the word at +0x15C = 0x140, f15E = 0x4210; fAC = 1, f78 = 0, fAD = 0xFF; func_8010FA0C (record, arg2, 0); f09, state and f0B = 0; advance. 1: fAD = 0xFF; at arg1 f9 = 2, f10 = 10 / 40 selects func_8010FA0C row 1 / 2 and f10 = 45 advances. 2: while fA7 is not -1 and fA4 >= 0x25 func_8002FEA4 (record, 0x48, 0, 0); at f9 = 3, f10 = 1: row 4, advance. 3: fAC = 2. 4: func_8002FEA4 (record, 0x40, 0, 0); at fA7 = -1 advance. 5: fAC = 7. 6: at f9 = 4: f10 = 0x3C row 3, 0x82 row 4, 0x8C advance. 7: fAC = 3, row 5. 8: at f9 = 4, f10 = 0x96 row 6; at f9 = 5, f10 = 1 row 8 and advance. 9: fAC = 4, fAD = 0xFF; at f9 = 5, f10 = 0x6E advance. 10: f10 = 0x78 row 7; func_8002FEA4 (record, 0xA0, 0, 0); at fA7 = -1 row 8 and advance. 11: fAC = 8. 12: at f9 = 6, f10 = 1: fAC = 5, row 0xA, advance. 13: fAD = 0xFF; f10 = 0xC8, 0x104, 0x6E, 0xA row 9; 0x15E row 9 and advance; 0x136, 0x64, 0xF0, 0xAA row 0xA. 14: at f9 = 6, f10 = 0x168 row 0xA; at f9 = 7, f10 = 0xA advance. 15: fAC = 6. 16: when fA4 >= 0x12: f56 += 0x14 and func_8002FEA4 (record, -0xA0, 0, 0). */
+#ifdef NON_MATCHING
 void func_8010F1F0(StgRec *r, StgOwnerRec *arg1, StgTimerRec *arg2) {
     switch (r->f08) {
     case 0:
@@ -309,6 +310,7 @@ void func_8010F1F0(StgRec *r, StgOwnerRec *arg1, StgTimerRec *arg2) {
         func_8002F9C4((u8 *)r, NULL);
         r->f158 = 0x01400140;
         /* The word store and the halfword store over its upper half are kept as the original has them. */
+        /* device: cast word store at +0x15C, refused 2026-11-04 */
         *(u32 *)((u8 *)r + 0x15C) = 0x140; /* PS1-layout */
         r->f15E = 0x4210;
         r->fAC = 1;
@@ -459,8 +461,12 @@ void func_8010F1F0(StgRec *r, StgOwnerRec *arg1, StgTimerRec *arg2) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_8010F1F0);
+#endif
 
 /* Scripted step, state in f08, driven by the owner record arg1 and the timer record arg2. 0: mask 2 set in f00; func_8002F9C4 (record, NULL); f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210; fAC = 0x10, f78 = 0, fAD = 0xFF; func_8010FA0C (record, arg2, 1); func_8010FBD0 (record, arg2); f09, state and f0B = 0; advance. 1: at arg1 f9 = 0: f10 = 0x2D or 0x5F row 0, 0x41 or 0xEB row 1; at f9 = 1 and f7 = 1: row 0, arg2 f0 = 0, advance. 2: fAC = 0x11, advance into 3. 3: when arg1 f7 = 2 advance. 4: arg2 f0 = 0, fAC = 0x12, advance. 5: when arg2 f0 >= 0x1F arg1 f7 = 3; f0 counts up; at fA7 = -1 advance; when fA4 >= 0x10 func_8002FEA4 (record, -0x37, 0, 0). 6: fAC = 0x13, row 2, advance. 7: func_80031824 on the record at arg2 f14, advance. 8: nothing. After the switch, while f08 (as updated) is below 6: func_8002C8CC (record, 0x40, 0x200, 0). */
+#ifdef NON_MATCHING
 void func_8010F774(StgRec *r, StgOwnerRec *arg1, StgTimerRec *arg2) {
     switch (r->f08) {
     case 0:
@@ -468,6 +474,7 @@ void func_8010F774(StgRec *r, StgOwnerRec *arg1, StgTimerRec *arg2) {
         func_8002F9C4((u8 *)r, NULL);
         r->f158 = 0x02000200;
         /* The word store and the halfword store over its upper half are kept as the original has them: one store of the final word 0x42100200 changes 36 listing lines and the size. */
+        /* device: cast word store at +0x15C, refused 2026-11-04 */
         *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout */
         r->f15E = 0x4210;
         r->fAC = 0x10;
@@ -539,6 +546,9 @@ void func_8010F774(StgRec *r, StgOwnerRec *arg1, StgTimerRec *arg2) {
         func_8002C8CC((u8 *)r, 0x40, 0x200, 0);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_8010F774);
+#endif
 
 extern u32 D_80116334[3];
 extern u32 D_80116360[3];
