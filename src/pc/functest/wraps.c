@@ -2554,3 +2554,11 @@ void st1a__func_8010DD24(StgRec *a) { if (ft_st1a_motion_wrap && ft_gen_hook) ft
 FTG_D(FTG_ST05_20120, st05__func_80120120, (StgRec *a, StgTabRec *b), (a, b), a, b, 0)
 
 FTG_D(FTG_ST1C_NEAR_STEP, st1c__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
+
+FTG_D(FTG_ST13_1B28, st13__func_80101B28, (StgRec *a, s32 b), (a, b), a, b, 0)
+
+FTG_D(FTG_ST13_1BF8, st13__func_80101BF8, (StgRec *a), (a), a, 0, 0)
+
+FTG_D(FTG_ST13_1C4C, st13__func_80101C4C, (StgRec *a), (a), a, 0, 0)
+
+FTG_D(FTG_ST13_1C94, st13__func_80101C94, (StgRec *a), (a), a, 0, 0)
