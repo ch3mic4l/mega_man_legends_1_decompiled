@@ -1194,3 +1194,4 @@ Final proposal qualifiers (st16-vertex): same-unit table instances need distinct
 Orchestrator correction, 2026-11-04: the new guidance supersedes the earlier comment-shortening and private-member naming decisions. Existing comments are restored with only explicit identifier updates; new summaries remain beside them. All member names will remain unchanged, with private and shared field names proposed only. Naming-table Source cells will be complete sentences with escaped literal pipes.
 
 - Restored the ten changed original comments in st16/text.c; added naming/proposal text remains separate.
+- Orchestrator correction: restored original comments in src/ovl/st16/text_80100C84.c for func_80100C84. Existing prose was not subjected to local-name replacement.
