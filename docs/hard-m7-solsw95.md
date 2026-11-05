@@ -1,6 +1,6 @@
 # m7-solsw95 r1: FUNCTIONAL-to-MATCHING retries
 
-Current outcome: **0 promoted, 1 fresh conversion miss, 19 untried**.
+Current outcome: **0 promoted, 2 fresh conversion misses, 18 untried**.
 All pool source remains at `897f4a11d801ea639da51f2c7fd929d30d2514c4`.
 
 The orchestrator clarified at 21:10 PST on 2026-11-04 that the cutoff is
@@ -94,3 +94,32 @@ single-sibling-frame result. The immediate head load has no intervening store
 or call before its use; the consumed-index form follows the 11-02 fully
 consumed local rule. Neither removes the buffer/mask a2/a3 swap. No source,
 frame local, macro change or fixture change is retained. No new ruling question.
+
+### func_8001A968: unchanged FUNCTIONAL (about 6 active minutes)
+
+Earlier: `hard-m7-swfix20.md`, `hard-m7-mainsecond4.md`,
+`hard-m7-mainretry3.md`, and `hard-m7-solsw40.md`.
+Do not repeat the narrowed-voice, typed command/tone, rotated loop, or
+consumed-bank-index trials. This retry preserves the word parameters, bank
+halfword load, voice limit, call order and original 0x20-byte tone stride.
+
+The new real backward goto is covered by the 11-01 retry-loop ruling. A
+forward skip label shares its actual next-voice block; another form gives
+both callback-result arms their complete cursor/count updates (11-02 arm
+duplication). Bounded follow-ups spell the bank and tone offsets as scalar
+calculations consumed by the pointer translation; there is no invariant
+recomputation inside the loop and no artificial narrow copy.
+
+| Selected-function form | Lines | Score | C / expected B |
+|---|---:|---:|---:|
+| Unchanged control | 30 | 1110 | 288 / 292 |
+| Real retry goto with tone/count/voice updates | 37 | 1345 | 288 / 292 |
+| Same loop with a forward skip-to-next label | 37 | 1345 | 288 / 292 |
+| Complete callback-result arms with their own retry tail | 34 | 1325 | 288 / 292 |
+| Staged bank/tone offsets plus retry goto | 40 | 1760 | 288 / 292 |
+| Staged bank/tone offsets plus structured for loop | 28 | 1480 | 288 / 292 |
+
+The 28-line / score 1480 follow-up does not improve the control's score 1110;
+all forms remain 288/292 B. Prefix arithmetic, command-byte load scheduling
+and a missing initial instruction remain. No source or fixture is retained,
+no permuter was run, and no new ruling question is raised.
