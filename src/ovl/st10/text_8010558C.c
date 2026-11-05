@@ -606,6 +606,7 @@ extern u8 D_80114698[];
 void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
 /* The same function as st0c's func_80106478 (identical asm: tools/families.py). */
+#ifdef NON_MATCHING
 void func_8010619C(u8 *h) {
     u32 kind; /* the kind byte f03, read once */
     StgRec *obj = (StgRec *)h;
@@ -622,6 +623,7 @@ void func_8010619C(u8 *h) {
         func_8002F9C4((u8 *)obj, NULL);
     }
     obj->f158 = 0x03000300;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)obj + 0x15C) = 0x300; /* PS1-layout: a word over f15C/f15E; matching: one word store over f15C/f15E (separate halfword stores change four listing lines and add 4 bytes) */
     sub->f4A = 8;
     sub->f28 = 2;
@@ -660,6 +662,9 @@ void func_8010619C(u8 *h) {
     func_80032304((u8 *)obj, *(u8 *)&obj->fAC, 0); /* the unsigned byte reloaded after the store */
     func_8003346C((u8 *)obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_8010619C);
+#endif
 
 s32 func_8003648C(void *, u8 *);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
@@ -1726,6 +1731,7 @@ void func_801084EC(ObjHdr *obj) {
 }
 
 /* Init: f54, f56, f58 = 0; f64 = 0x80; f00 |= 2; f66 = (rand() & 0xF) - 8; func_8002F9C4(obj, NULL); f158 = 0x01800180; the word at 0x15C = 0x180; f15E = 0x4210; f78 = 0; pos.y = func_80048E6C(obj) - 0x64; f20 = pos.y << 16; the position at 0x364 = pos; f6E, fB0, fB2 = 0; f44 = 0x10; f46, f48 = 0; the halfword at 0x34C = (rand() & 0x7F) | 1; func_800322A8(obj, 0, 0); f08 = 1; f0B = 0. */
+#ifdef NON_MATCHING
 void func_801085DC(StgRec *obj) {
     s16 pos_y;
 
@@ -1737,6 +1743,7 @@ void func_801085DC(StgRec *obj) {
     obj->f66 = (s16) ((rand() & 0xF) - 8);
     func_8002F9C4((u8 *)obj, NULL);
     obj->f158 = 0x01800180;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)obj + 0x15C) = 0x180; /* PS1-layout */
     obj->f15E = 0x4210;
     obj->f78 = 0;
@@ -1755,6 +1762,9 @@ void func_801085DC(StgRec *obj) {
     obj->f08 = 1;
     obj->f0B = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_801085DC);
+#endif
 
 /* f56 = (f56 + f66) & 0xFFF; sub.f4--, and when it reaches 0: f08 = 3, f09 = 0. Then, always, func_80108834(obj). */
 void func_801086DC(StgRec *obj) {
