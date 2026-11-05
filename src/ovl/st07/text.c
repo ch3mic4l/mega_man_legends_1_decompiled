@@ -1834,10 +1834,10 @@ void func_80103318(StgRec *r) {
 
 extern u8 D_8010682C[], D_80106844[], D_8010687C[], D_801068AC[];
 extern u32 D_80108C20, D_80108C24; /* two addresses (PS1-layout words) */
-void func_8010377C(StgRec *);
+void Stg_step_scheduled_actor(StgRec *);
 
 /* Proposed Stg_init_scene_tracks. Initializes the model and two schedules chosen by stage 6, advances f08
- * and calls func_8010377C. */
+ * and calls Stg_step_scheduled_actor. */
 #ifdef NON_MATCHING
 void func_80103460(StgRec *r) {
     u32 var;
@@ -1856,7 +1856,7 @@ void func_80103460(StgRec *r) {
     }
     D_80108C24 = var;
     r->f08 = r->f08 + 1;
-    func_8010377C(r);
+    Stg_step_scheduled_actor(r);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103460);
@@ -1889,7 +1889,8 @@ void func_801035B4(StgRec *r) {
     }
 }
 
-/* When state == 0: func_800322A8(r, 2, 0), state += 1. */
+/* Proposed Stg_start_anim_2. State zero starts animation 2 through func_800322A8 and advances state; later
+ * calls do nothing. */
 void func_80103600(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 2, 0);
@@ -1897,7 +1898,8 @@ void func_80103600(StgRec *r) {
     }
 }
 
-/* When state == 0: func_800322A8(r, 3, 0), state += 1. */
+/* Proposed Stg_start_anim_3. State zero starts animation 3 through func_800322A8 and advances state; later
+ * calls do nothing. */
 void func_8010364C(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 3, 0);
@@ -1905,7 +1907,8 @@ void func_8010364C(StgRec *r) {
     }
 }
 
-/* When state == 0: func_800322A8(r, 4, 0), state += 1. */
+/* Proposed Stg_start_anim_4. State zero starts animation 4 through func_800322A8 and advances state; later
+ * calls do nothing. */
 void func_80103698(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 4, 0);
@@ -1913,7 +1916,8 @@ void func_80103698(StgRec *r) {
     }
 }
 
-/* When state == 0: func_800322A8(r, 5, 0), state += 1. */
+/* Proposed Stg_start_anim_5. State zero starts animation 5 through func_800322A8 and advances state; later
+ * calls do nothing. */
 void func_801036E4(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 5, 0);
@@ -1921,7 +1925,8 @@ void func_801036E4(StgRec *r) {
     }
 }
 
-/* When state == 0: func_800322A8(r, 6, 0), state += 1. */
+/* Proposed Stg_start_anim_6. State zero starts animation 6 through func_800322A8 and advances state; later
+ * calls do nothing. */
 void func_80103730(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 6, 0);
@@ -1932,24 +1937,25 @@ void func_80103730(StgRec *r) {
 void func_80103318(StgRec *);
 extern u32 D_801068E8[];
 
-/* Calls the handler D_801068E8[f09] with arg0, then func_80030150 on the three words at +0x1C and pos; when f0C == 0 calls func_80032488(arg0); ends with func_80103318(arg0). */
-void func_8010377C(StgRec *arg0) {
-    PS1_FN(StgFn, D_801068E8[arg0->f09])(arg0);
-    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
-    if (arg0->f0C == 0) {
-        func_80032488(arg0);
+/* Dispatches D_801068E8 by f09, integrates position, optionally advances animation and calls the scene-
+ * track selector. */
+void Stg_step_scheduled_actor(StgRec *actor) {
+    PS1_FN(StgFn, D_801068E8[actor->f09])(actor);
+    func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
+    if (actor->f0C == 0) {
+        func_80032488(actor);
     }
-    func_80103318(arg0);
+    func_80103318(actor);
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+/* Proposed Stg_release_large_actor_slot. Releases a 0x5A4 actor slot through func_8003187C. */
 void func_801037F0(StgRec *rec) {
     func_8003187C((u8 *)rec);
 }
 
 extern u32 D_80106908[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80106908 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Proposed Stg_dispatch_actor_state. Dispatches D_80106908 by f08 on a main object-loop callback. */
 void func_80103810(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80106908[obj->f08])(obj);
@@ -1970,15 +1976,11 @@ typedef struct {
     s8 fC;   /* 0x0C */
     s8 fD;   /* 0x0D */
 } StgSeq;
-void func_80103A24(StgRec *, StgSeq *, s32);
+void Stg_reset_byte_scripts(StgRec *, StgSeq *, s32);
 void func_80103A6C(StgRec *, StgSeq *);
 
-/* An actor slot's handler (ObjCall: D_80105584[11][10], by kind 11 / sub 10, the table at scratchpad 0x5C of main's second object loop):
- * on the first call (byte +8 == 0) the set-up of func_8010212C (flag bit 1, animation 0, size words 0x200, colour 0x4210, the height
- * func_80048E6C finds into pos.y and fix.y), then func_800322A8 with 0 and 0 and func_80103A24 with the sub-record at +0x4E0 and 0, and
- * counts it. Afterwards it copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot) and, while D_800C4C50 is 4, calls func_80103A24:
- * at D_800C4C51 == 1 with 2 when D_800C4C58 is 10 and with 0 at 0x5A; at D_800C4C51 == 2 with 2 at 1 and with 1 at 0x32; then it runs
- * func_80032488. Every path ends with func_80103A6C on the record and the sub-record. */
+/* Proposed Stg_step_scripted_actor. Initializes a grounded actor and two byte scripts, changes script
+ * selection at scene cues and steps the scripts each frame. */
 #ifdef NON_MATCHING
 void func_8010384C(ObjHdr *h) {
     StgRec *a;
@@ -2001,7 +2003,7 @@ void func_8010384C(ObjHdr *h) {
         ((StgMove *)a)->pos.y = y;
         ((StgMove *)a)->fix.y = (u32)y << 16;
         func_800322A8((u8 *)a, 0, 0);
-        func_80103A24(a, q, 0);
+        Stg_reset_byte_scripts(a, q, 0);
         a->f08 = a->f08 + 1;
     } else {
         ((StgMove *)a)->pos2 = ((StgMove *)a)->pos;
@@ -2010,15 +2012,15 @@ void func_8010384C(ObjHdr *h) {
         if (D_800C4C50 == 4) {
             if (D_800C4C51 == 1) {
                 if (D_800C4C58 == 10) {
-                    func_80103A24(a, q, 2);
+                    Stg_reset_byte_scripts(a, q, 2);
                 } else if (D_800C4C58 == 0x5A) {
-                    func_80103A24(a, q, 0);
+                    Stg_reset_byte_scripts(a, q, 0);
                 }
             } else if (D_800C4C51 == 2) {
                 if (D_800C4C58 == 1) {
-                    func_80103A24(a, q, 2);
+                    Stg_reset_byte_scripts(a, q, 2);
                 } else if (D_800C4C58 == 0x32) {
-                    func_80103A24(a, q, 1);
+                    Stg_reset_byte_scripts(a, q, 1);
                 }
             }
         }
@@ -2032,9 +2034,9 @@ INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010384C);
 
 extern u32 D_80106944[], D_80106950[]; /* three entries each: the two script addresses of each of the three scripts */
 
-/* Resets the sub-record at +0x4E0 of func_8010384C's actor for script n (0..2): the bytes +0xA, +0x8, +0xD and +0xB to 0, +0xC and +0x9
- * to -1, and the two script addresses from D_80106944[n] and D_80106950[n]. The record itself is not used. */
-void func_80103A24(StgRec *a, StgSeq *q, s32 n) {
+/* Resets both StgSeq script indices and previous values, selecting the two script addresses by n; actor
+ * argument is unused. */
+void Stg_reset_byte_scripts(StgRec *a, StgSeq *q, s32 n) {
     q->fA = 0;
     q->f8 = 0;
     q->fD = 0;
@@ -2045,7 +2047,7 @@ void func_80103A24(StgRec *a, StgSeq *q, s32 n) {
     q->f4 = D_80106950[n];
 }
 
-/* Steps the two scripts of the sub-record q (see func_80103A24) once for the actor a: for each script the index (+0xA / +0xD) advances by
+/* Steps the two scripts of the sub-record q (see Stg_reset_byte_scripts) once for the actor a: for each script the index (+0xA / +0xD) advances by
  * one unless the byte after the current one is 0x7E (stay) or 0x7F (back to 0); the value at the index is kept (+8 / +0xB) and, when it
  * differs from the one kept last time (+9 / +0xC), func_8002D320 gets the actor's word +0x88, 0x110010 (first script) or 0x130012
  * (second) and what func_8002D404 returns for the value, 0x2A, 0x40 and 6. */
