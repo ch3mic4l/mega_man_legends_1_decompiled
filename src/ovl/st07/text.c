@@ -1286,11 +1286,11 @@ void func_8010212C(StgRec *a) {
     if ((s8)a->f0E == 1) {
         a->f158 = 0x04000400;
         /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)&a->f15C = 0x400; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
+        *(u32 *)((u8 *)a + 0x15C) = 0x400; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
     } else {
         a->f158 = 0x02000200;
         /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)&a->f15C = 0x200; /* PS1-layout: as above */
+        *(u32 *)((u8 *)a + 0x15C) = 0x200; /* PS1-layout: as above */
     }
     if ((s8)a->f0F == 1) {
         a->f15E = 0x318C;
@@ -1302,7 +1302,7 @@ void func_8010212C(StgRec *a) {
     a->f09 = 0;
     y = (u16)((StgMove *)a)->pos.y + h;
     ((StgMove *)a)->pos.y = y;
-    ((StgMove *)a)->fix.y = y << 16;
+    ((StgMove *)a)->fix.y = (u32)y << 16;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010212C);
@@ -1461,7 +1461,7 @@ void func_801026F8(StgRec *r) {
     func_800322A8((u8 *)r, 0, 0);
     r->f158 = 0x02000200;
     /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)&r->f15C = 0x42100200; /* PS1-layout */
+    *(u32 *)((u8 *)r + 0x15C) = 0x42100200; /* PS1-layout */
     r->f08++;
     func_80102A24(r);
 }
@@ -1613,7 +1613,7 @@ void func_80102C18(StgRec *r) {
     func_800322A8((u8 *)r, 0, 0);
     r->f158 = 0x02000200;
     /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)&r->f15C = 0x42100200; /* PS1-layout */
+    *(u32 *)((u8 *)r + 0x15C) = 0x42100200; /* PS1-layout */
     r->f08++;
     func_80102CCC(r);
 }
@@ -1665,13 +1665,13 @@ void func_80102D84(ObjHdr *h) {
         func_8002F9C4((u8 *)a, NULL);
         a->f158 = 0x02000200;
         /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)&a->f15C = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
+        *(u32 *)((u8 *)a + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
         a->f15E = 0x4210;
         a->f78 = 0;
         hgt = func_80048E6C((u8 *)a);
         y = (u16)((StgMove *)a)->pos.y + hgt;
         ((StgMove *)a)->pos.y = y;
-        ((StgMove *)a)->fix.y = y << 16;
+        ((StgMove *)a)->fix.y = (u32)y << 16;
         func_800322A8((u8 *)a, 0x13, 0);
         a->f08 = a->f08 + 1;
     } else {
@@ -1700,13 +1700,13 @@ void func_80102EA8(ObjHdr *h) {
         func_8002F9C4((u8 *)a, NULL);
         a->f158 = 0x02000200;
         /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)&a->f15C = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
+        *(u32 *)((u8 *)a + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
         a->f15E = 0x4210;
         a->f78 = 0;
         hgt = func_80048E6C((u8 *)a);
         y = (u16)((StgMove *)a)->pos.y + hgt;
         ((StgMove *)a)->pos.y = y;
-        ((StgMove *)a)->fix.y = y << 16;
+        ((StgMove *)a)->fix.y = (u32)y << 16;
         func_800322A8((u8 *)a, 0, 0);
         a->f08 = a->f08 + 1;
     } else {
@@ -1729,7 +1729,7 @@ void func_80102FCC(StgRec *r) {
     func_800322A8((u8 *)r, 0, 0);
     r->f158 = 0x02000200;
     /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)&r->f15C = 0x42100200; /* PS1-layout */
+    *(u32 *)((u8 *)r + 0x15C) = 0x42100200; /* PS1-layout */
     r->f08++;
     func_80103080(r);
 }
@@ -1869,7 +1869,7 @@ void func_80103460(StgRec *r) {
     func_800322A8((u8 *)r, 0, 0);
     r->f158 = 0x02000200;
     /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)&r->f15C = 0x42100200;
+    *(u32 *)((u8 *)r + 0x15C) = 0x42100200; /* PS1-layout */
     if (D_800C1B62[0] == 6) {
         D_80108C20 = PS1_A(D_8010687C);
         var = PS1_A(D_801068AC);
@@ -2013,13 +2013,13 @@ void func_8010384C(ObjHdr *h) {
         func_8002F9C4((u8 *)a, NULL);
         a->f158 = 0x02000200;
         /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)&a->f15C = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
+        *(u32 *)((u8 *)a + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
         a->f15E = 0x4210;
         a->f78 = 0;
         hgt = func_80048E6C((u8 *)a);
         y = (u16)((StgMove *)a)->pos.y + hgt;
         ((StgMove *)a)->pos.y = y;
-        ((StgMove *)a)->fix.y = y << 16;
+        ((StgMove *)a)->fix.y = (u32)y << 16;
         func_800322A8((u8 *)a, 0, 0);
         func_80103A24(a, q, 0);
         a->f08 = a->f08 + 1;
@@ -2198,7 +2198,7 @@ void func_80103EDC(StgRec *r) {
     func_800322A8((u8 *)r, 0, 0);
     r->f158 = 0x02000200;
     /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)&r->f15C = 0x42100200;
+    *(u32 *)((u8 *)r + 0x15C) = 0x42100200; /* PS1-layout */
     if (D_800C1B62[0] == 6) {
         var = PS1_A(D_80106B7C);
         D_80108C38 = PS1_A(D_80106B7C);

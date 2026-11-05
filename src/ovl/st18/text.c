@@ -911,7 +911,7 @@ void func_801019CC(StgRec *r) {
     func_8002F9C4((u8 *)r, 0);
     r->f158 = 0x02000200;
     /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)&r->f15C = 0x42100200; /* PS1-layout: a word over f15C and f15E, one store */
+    *(u32 *)((u8 *)r + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E, one store */
     r->f20 = 0xFE700000;
     func_800322A8((u8 *)r, 0, 0);
     r->f08 += 1;

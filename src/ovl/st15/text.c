@@ -28,7 +28,7 @@ void func_80101D4C(StgRec *);
 void func_801019D0(StgRec *arg0);
 void func_80101AB8(StgRec *);
 
-void func_80101524();
+void func_80101524(StgRec *r);
 void func_8010191C(StgRec *);
 
 void func_80100FF0(StgRec *);
@@ -783,7 +783,7 @@ void func_80101524(StgRec *r) {
     func_8002F9C4((u8 *)r, (u8 *)0);
     r->f158 = 0x02000200;
     /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)&r->f15C = 0x42100200;
+    *(u32 *)((u8 *)r + 0x15C) = 0x42100200; /* PS1-layout */
     D_8010851C = PS1_A(D_80102E04);
     D_80108520 = PS1_A(D_80102E04);
     func_800322A8((u8 *)r, 0, 0);
@@ -928,7 +928,7 @@ void func_801019D0(StgRec *r) {
     func_8002F9C4((u8 *)r, (u8 *)0);
     r->f158 = 0x02000200;
     /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)&r->f15C = 0x42100200;
+    *(u32 *)((u8 *)r + 0x15C) = 0x42100200; /* PS1-layout */
     r->f08 = (u8)(r->f08 + 1);
 }
 #else
@@ -1007,7 +1007,7 @@ void func_80101C40(StgRec *r) {
     func_8002F9C4((u8 *)r, (u8 *)0);
     r->f158 = 0x02000200;
     /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)&r->f15C = 0x42100200;
+    *(u32 *)((u8 *)r + 0x15C) = 0x42100200; /* PS1-layout */
     r->f08 = (u8)(r->f08 + 1);
 }
 #else
