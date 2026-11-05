@@ -171,6 +171,8 @@ extern FtSceneSetup *ft_hook_Scene_view_draw;
 typedef long long FtGenHook(int kind, long long a, long long b, long long c);
 extern FtGenHook *ft_gen_hook;
 extern FtGenHook *ft_hook_st17_init; /* st17 init helpers; forwards when NULL */
+
+extern FtGenHook *ft_hook_solsw118; /* scoped overlay doubles for initializer fixtures */
 extern int ft_st05_collision_wrap; /* st05_func_801188C0 opts into its three main-function doubles */
 extern int ft_st1a_tone_wrap; /* st1a_func_8011BA74 opts into the shared tone double */
 extern int ft_st08_wrap; /* st08_func_801018CC opts into FTG_D854 and FTG_E3F0 */
@@ -491,6 +493,14 @@ enum {
     FTG_ST05_200DC,
     FTG_ST05_20268,
     FTG_ST05_20348,
+
+    FTG_ST04_4CB8,
+    FTG_ST04_55F0,
+    FTG_ST0C_1E90,
+    FTG_ST04_NEAR_STEP,
+    FTG_ST05_NEAR_STEP,
+    FTG_ST0A_NEAR_STEP,
+    FTG_ST0C_NEAR_STEP,
     FTG_N
 };
 

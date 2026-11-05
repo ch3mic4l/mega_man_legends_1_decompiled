@@ -2740,3 +2740,21 @@ FTG_D(FTG_ST03_NEAR_STEP, st03__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST06_NEAR_STEP, st06__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST06_8520, st06__func_80108520, (StgRec *a), (a), a, 0, 0)
+
+/* Wave-C initializer fixtures: other generic-hook tests execute these steps for real. */
+FtGenHook *ft_hook_solsw118;
+#define FTG_SOLSW118_D(K, NAME, TYPE)                                      \
+    void __real_##NAME(TYPE *);                                           \
+    void NAME(TYPE *a) {                                                  \
+        if (ft_hook_solsw118 != NULL)                                     \
+            ft_hook_solsw118(K, FTG_ARG(a), 0, 0);                         \
+        else                                                             \
+            __real_##NAME(a);                                             \
+    }
+FTG_SOLSW118_D(FTG_ST04_4CB8, st04__func_80104CB8, StgRec)
+FTG_SOLSW118_D(FTG_ST04_55F0, st04__func_801055F0, StgRec)
+FTG_SOLSW118_D(FTG_ST0C_1E90, st0c__func_80101E90, u8)
+FTG_SOLSW118_D(FTG_ST04_NEAR_STEP, st04__Stg_near_actor_step, StgRec)
+FTG_SOLSW118_D(FTG_ST05_NEAR_STEP, st05__Stg_near_actor_step, StgRec)
+FTG_SOLSW118_D(FTG_ST0A_NEAR_STEP, st0a__Stg_near_actor_step, StgRec)
+FTG_SOLSW118_D(FTG_ST0C_NEAR_STEP, st0c__Stg_near_actor_step, StgRec)
