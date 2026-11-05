@@ -1071,8 +1071,8 @@ void Title_start_fx_mode_9(StgHdlRec *h) {
     }
 }
 
-/* f10 == 0: on the record at f28, f09 = 10, f0A = 0. */
-void func_80101C08(StgHdlRec *h) {
+/* At counter zero sets the f28 effect mode to 10 and clears its substate. */
+void Title_start_fx_mode_10(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     if (r->f10 == 0) {
         StgFx *fx = PS1_P(StgFx, r->f28);
@@ -1081,9 +1081,7 @@ void func_80101C08(StgHdlRec *h) {
     }
 }
 
-/* f10 == 0: f28 record f09 = 0xB, state = 0; mask 0x02 ORed into byte 0 of the f30 record; f56 = 0x955 on the +0x38 record and 0x555 on the +0x3C record;
-   f2C record f0C = 1, f09 = 7, state = 0. f10 == 0x78: f2C f0C = 0; f34 record f110 = 9, f09 = 7, state = 0. f10 == 0x7B: +0x38 and +0x3C records f110 = 9, f09 = 7, state = 0.
-   f10 == 0x81: same on the f40 record. f10 == 0x83: same on the +0x44 record. */
+/* Proposed Title_step_actor_mode_7_group. Starts linked actor controls and headings, then switches group members to mode 7 at timed frame cues. */
 void func_80101C30(StgHdlRec *h) {
     StgRec *c1;
     StgRec *c2;
@@ -1138,8 +1136,8 @@ void func_80101C30(StgHdlRec *h) {
 extern u8 D_80106394[];
 extern u8 D_80106448[];
 extern u8 D_801065E4[];
-/* Same body as Title_load_scene_records with the tables D_80106394 (entries), D_80106448 (D_800BC7F0) and D_801065E4 (c->cb): func_8001E6C0(0, 0, 0), then func_8001EAE8 on 10 entries, 0x14-byte stride. */
-void func_80101D5C(TitleCtl *c) {
+/* Loads ten D_80106394 records and installs camera script D_80106448 and callback D_801065E4. */
+void Title_load_scene_records_alt(TitleCtl *c) {
     s32 i;
     u8 *p;
 
@@ -1155,17 +1153,15 @@ void func_80101D5C(TitleCtl *c) {
     } while (i < 0xA);
 }
 
-/* Same body as func_801013F0: unless f08 == 0xFF, calls the code address at word [1] of the table at fA4, with h. */
+/* Proposed Title_step_callback. Calls callback word 1 at fA4 unless f08 is 0xFF, as func_801013F0. */
 void func_80101DE0(StgHdlRec *h) {
     if (h->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, h->fA4)[1])(h);
     }
 }
 
-/* Same state machine as func_80101430 (states 0-5), calling func_80101D5C and func_80101DE0, with Cd_enqueue_4_id(0x20000011) in state 0. The final block (state 5, D_80098A72 == 0)
-   sets D_800C356C = 2, D_800C356E = 0xD, D_800C3560 = 0x708, D_800C3562 = -0x81, D_800C3564 = 0x50, D_800C356A = 0x800, D_800C356F = 0, D_800C3570 = 2, D_800C3571 = 0xFF;
-   then c->f00 = 0, Cd_enqueue_2(0, 1, 0), pl->f00 |= 1, func_80042314(pl), func_8001DA8C(0x54). */
-void func_80101E20(TitleCtl *c) {
+/* Loads CD request 0x20000011, runs the scene callbacks, restores player control and sets scene flag 0x54. */
+void Title_step_scene_54_exit(TitleCtl *c) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (c->state) {
@@ -1193,7 +1189,7 @@ void func_80101E20(TitleCtl *c) {
         }
         break;
     case 3:
-        func_80101D5C(c);
+        Title_load_scene_records_alt(c);
         c->state++;
         /* fallthrough */
     case 4:
@@ -1232,9 +1228,8 @@ void func_80101E20(TitleCtl *c) {
 extern u32 D_8010663C[];
 void func_8010212C(StgRec *);
 
-/* An actor slot's handler (D_801052DC entry 4, reached from main's first object loop through ObjCall): on the first call (byte +8 == 0)
- * runs func_8010212C and counts it, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), then runs the handler the signed
- * byte at +0xC selects from D_8010663C (StgFn). */
+/* Proposed Stg_dispatch_scene_actor. Initializes through func_8010212C, preserves motion and dispatches
+ * D_8010663C by f0C; main reaches it through ObjCall. */
 void func_8010205C(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         func_8010212C((StgRec *)h);
@@ -1249,9 +1244,8 @@ void func_8010205C(ObjHdr *h) {
 void func_8002F9C4(u8 *, u8 *);
 s32 func_80048E6C(u8 *);
 
-/* First-call set-up of the actor handled by func_8010205C: clears two rotation halfwords, sets flag bit 1, starts animation 0, picks
- * two size words and a colour halfword from the bytes +0xE and +0xF, then raises the halfword +0x16 by the height func_80048E6C finds
- * and keeps it as a 16.16 value at +0x20. */
+/* Proposed Stg_init_scene_actor. Initializes actor scale, colour and ground-relative position before
+ * func_8010205C dispatches it. */
 #ifdef NON_MATCHING
 void func_8010212C(StgRec *a) {
     s32 h;
@@ -1286,9 +1280,8 @@ void func_8010212C(StgRec *a) {
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010212C);
 #endif
 
-/* A handler of D_8010663C (StgFn, eight of its entries): the first call / step tail the other handlers share (first call, byte +9
- * == 0: func_800322A8 with the signed byte +0xD and 0, then count it; else func_80032488). */
-void func_801021DC(StgRec *a) {
+/* Starts animation f0D on first f09 step, then advances it through func_80032488. */
+void Stg_step_selected_animation(StgRec *a) {
     if (a->f09 == 0) {
         func_800322A8((u8 *)a, a->f0D, 0);
         a->f09 = a->f09 + 1;
@@ -1299,9 +1292,8 @@ void func_801021DC(StgRec *a) {
 
 void func_8002C8CC(u8 *, s32, s32, s32);
 
-/* A handler of D_8010663C (StgFn, f0C selects it): the first time (byte +9 == 0) starts the animation the signed byte +0xD names and
- * counts it, afterwards runs func_80032488; then calls func_8002C8CC with 0x50 when the halfword +0x158 is 0x400, else 0x28. */
-void func_80102238(StgRec *a) {
+/* Steps animation f0D and calls func_8002C8CC with radius 0x50 for scale 0x400, otherwise 0x28. */
+void Stg_step_scaled_actor_radius(StgRec *a) {
     s32 n;
 
     if (a->f09 == 0) {
@@ -1311,7 +1303,7 @@ void func_80102238(StgRec *a) {
         func_80032488(a);
     }
     n = 0x28;
-    if ((s16)a->f158 == 0x400) {
+    if ((s16)a->f158 == 0x400) { /* NEEDED: removing s16 gives 1 differing line. */
         n = 0x50;
     }
     func_8002C8CC((u8 *)a, n, 0x200, 0);
@@ -1319,10 +1311,8 @@ void func_80102238(StgRec *a) {
 
 extern s32 D_800C4C58;
 
-/* A handler of D_8010663C (StgFn): while the counter D_800C4C58 is below 0x14 it moves pos.z by -3 and fix.z by -0x39581, below 0x28 it
- * moves pos.x by +1, pos.z by -1, fix.x by +0x19581 and fix.z by -0x19581; then the same first-call/step/func_8002C8CC tail as func_80102238
- * (always 0x28). */
-void func_801022B8(StgRec *a) {
+/* Moves along two segments selected by D_800C4C58, then advances animation and applies radius 0x28. */
+void Stg_step_scene_actor_path(StgRec *a) {
     if (D_800C4C58 < 0x14) {
         ((StgMove *)a)->pos.z -= 3;
         ((StgMove *)a)->fix.z -= 0x39581;
@@ -1342,7 +1332,7 @@ void func_801022B8(StgRec *a) {
 }
 
 
-/* A handler of D_8010663C (StgFn): func_8002FEA4 with 0x80, 0 and 0 on the record, then the tail of func_801022B8 (first call / step,
+/* A handler of D_8010663C (StgFn): func_8002FEA4 with 0x80, 0 and 0 on the record, then the tail of Stg_step_scene_actor_path (first call / step,
  * func_8002C8CC with 0x28). */
 void func_8010239C(StgRec *a) {
     func_8002FEA4((u8 *)a, 0x80, 0, 0);
@@ -1356,7 +1346,7 @@ void func_8010239C(StgRec *a) {
 }
 
 /* A handler of D_8010663C (StgFn): while D_800C4C58 is below 0x14 move pos and fix by -3 / -0x39581 in x and z, below 0x28 by -1 /
- * -0x19581 in z only; then the tail of func_801022B8 (first call / step, func_8002C8CC with 0x50 as the radius). */
+ * -0x19581 in z only; then the tail of Stg_step_scene_actor_path (first call / step, func_8002C8CC with 0x50 as the radius). */
 void func_8010241C(StgRec *a) {
     if (D_800C4C58 < 0x14) {
         ((StgMove *)a)->pos.z -= 3;
