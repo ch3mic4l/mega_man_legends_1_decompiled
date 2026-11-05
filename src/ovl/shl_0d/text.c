@@ -13,8 +13,7 @@ s32 func_8004324C(s8 *arg0);
 
 extern u32 D_800D92B4[];
 
-/* Dispatch the segmented beam state from D_800D92B4[f08].
- * The shared dispatcher family has copies outside this pool. */
+/* Runs the state handler of a stage record: calls the function that the table D_800D92B4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void func_800D8804(StgRec *obj) {
     PS1_FN(StgFn, D_800D92B4[obj->f08])(obj);
 }
@@ -32,6 +31,11 @@ extern s32 D_800D9268[8];
 extern s32 D_800D9288[8];
 extern u8 D_800D92A8[12];
 
+/* Init: Nearobj_mask_clear(f0D), then f08 = 1 and f09, state, f0B, f0C, f0D, f0E, f0F = 0, f00 |= 6, f06 |= 0x20. With
+ * idx = byte 2 of the player's row 0xD: byte +0xBD = 8, +0xBE = D_800D9260[idx], +0xBF = D_800D9258[idx],
+ * fC0 = D_800D9268[idx], fC4 = func_800375D4(D_800B51B0, 0xD), word +0xC8 = D_800D9288[idx]. Then func_800D8AB8(rec),
+ * fB4 = 0x02808080, func_8002F9C4(rec, 0), clears the 16 words from +0xCC, f78 = D_800D92A8, func_800D8D08(rec) and
+ * func_8001A050(0x136, &pos). */
 /* Proposed Shl_initialize_segmented_beam: seed player-slot 0xD beam variants,
  * transform and contact segments, register the record, and play sound 0x136.
  * Its named-player-row extent finding needs a separate body-change task. */
@@ -72,10 +76,18 @@ void func_800D8840(StgRec *rec) {
 }
 
 
+/* Per-frame step: sets the byte at +0xBD to n + 8 when n < 0x40, else to 0x40. When func_800D8A6C returns nonzero (low byte) it plays sound
+ * 0x137 at pos and releases the record (func_80031930). Otherwise it replaces the byte +0xBD with a nonzero Shl_probe_beam_path result, stores
+ * 0x02808080 in fB4 when Shl_test_beam_contact is nonzero, and tests the halfword at PL_WORK+0x562: when it is 0 it plays sound 0x137 and releases
+ * the record; else it decrements it (unless it is 0x7FFF) and calls func_800D8AB8 and func_800D8D08. */
 /* Proposed Shl_update_segmented_beam: grow the beam level and probe its path.
  * The player gate or timer ends it with sound 0x137; otherwise refresh the
  * transform and contact segments. FUNCTIONAL with an assembly-derived test. */
 #ifdef NON_MATCHING
+/* Per-frame step of a lit effect: the level byte +0xBD grows by 8 up to 0x40, and func_800D8A6C (nonzero low byte) ends the effect at once with
+ * sound 0x137. Otherwise Shl_probe_beam_path may replace the level, Shl_test_beam_contact lights the colour +0xB4 (0x02808080), and the player's timer +0x562
+ * decides: at 0 the record is freed with sound 0x137, else it is counted down (unless 0x7FFF) and the record is redrawn (func_800D8AB8) and stepped
+ * (func_800D8D08). */
 /* FUNCTIONAL: the former matching form held a record pointer across a call only
  * for register allocation (D7); direct accesses differ by 19 lines and 16 bytes.
  * The PC body now has an assembly-derived test; the PS1 build retains assembly. */
@@ -114,6 +126,8 @@ void func_800D8988(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/shl_0d/nonmatchings/text", func_800D8988);
 #endif
 
+/* The copy of shl_0c's func_800D8D28 (identical code): 0 when the flags share a bit and func_8004324C returns nonzero, else 1.
+ * The record parameter is unused: func_800D8988 passes it (the a0 move in the call's delay slot), which shl_0c's copy does not. */
 /* Proposed Shl_test_player_effect_end: the same player termination gate as
  * shl_0c:func_800D8D28; the record parameter is unused. The family rename
  * waits for the shl_0c caller plain-form fixes. */
@@ -129,6 +143,11 @@ s32 func_800D8A6C(StgRec *rec) {
 extern s16 D_800B5206[];
 extern u8 D_800B5578[];
 
+/* Builds the matrix at +0x8C from angles (func_80039B80(), D_800B5206[0] & 0xFFF, (scratchpad halfword +2 & 0xF) << 8),
+ * scales it by 0x1000 and rotates (0, 0, -0x1000) with it; f44/f46/f48 = that vector * 0xF >> 3. fix = the position
+ * at D_800B5578 << 16 plus (f44/f46/f48 << 8); the upper halves of fix go to pos and to fAC/fAE/fB0, fix2 = fix,
+ * pos2 = pos. Then f44/f46/f48 = vector * (s8 at +0xBF) >> 4, and the matrix is scaled by (word at +0xC8,
+ * word at +0xC8, (s8 at +0xBE) * (u8 at +0xBD)). */
 /* Proposed Shl_update_beam_transform: build the player-aimed beam matrix
  * and current/saved positions from D_800B5578; derive its path step and scale
  * width and level-dependent length. Its initializer caller has an extent
@@ -157,7 +176,7 @@ void func_800D8AB8(StgRec *rec) {
     angles.vz = -0x1000;
     ApplyMatrix(matrix, &angles, &vector);
     rec->f44 = (u32)(vector.vx * 0xF) >> 3;
-    rec->f46 = (u32)(vector.vy * 0xF) >> 3; /* NEEDED reloads: caching vector.vx/vy/vz changes 14/25/14 lines, 592 -> 588 B. */
+    rec->f46 = (u32)(vector.vy * 0xF) >> 3; /* vector.vx/vy/vz are read twice each (here and with the byte +0xBF below): a local for them changes the code */ /* NEEDED reloads: caching vector.vx/vy/vz changes 14/25/14 lines, 592 -> 588 B. */
     rec->f48 = (u32)(vector.vz * 0xF) >> 3;
     origin = *(StgPos *)D_800B5578;
     ((StgMove *)rec)->fix.x = (s32)((u32)origin.x << 16) + (s32)((u32)rec->f44 << 8);
@@ -200,6 +219,8 @@ typedef struct {
 } Shl0dBeam;
 PS1_LAYOUT(Shl0dBeam, 0x0C);
 
+/* Rebuild the beam segments from the level, direction and position. Each full
+ * segment and any short tail is sent to func_8003430C, then its two words are cleared. */
 /* FUNCTIONAL: 45 lines off, 768 / 776 B. The rest is the rotation of the three saved
  * registers (record, count, segment offset), two hi/lo-hazard nops and the final
  * clear's base register. The PS1 build retains the assembly. */
@@ -258,9 +279,9 @@ INCLUDE_ASM("asm/us/ovl/shl_0d/nonmatchings/text", func_800D8D08);
 s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
 u8 *func_80031618(void);
 
-/* Probe successive beam path intervals with func_80049C54. Return the first
- * hit index plus one, or zero; unless scratchpad mask 0x03 is set, allocate
- * a kind-1 hit effect at that interval start. Called by the beam update. */
+/* Steps along the shot's path: for each of the beam_bytes[1] segments the point at step j (fix + step * j, the 16.16 upper halves) is probed from the point at
+ * step segment = j - 1 (func_80049C54, the vector D_800D92A8, every class); on a hit a kind-1 effect record (func_80031618) of type 0x8A is placed at the
+ * segment's start unless the scratchpad word's bits 0-1 are set, and the segment number segment + 1 is returned; 0 when nothing is hit. */
 s32 Shl_probe_beam_path(StgRec *rec) {
     u8 *beam_bytes;
     StgFx *fx;
@@ -270,9 +291,9 @@ s32 Shl_probe_beam_path(StgRec *rec) {
     s32 step_x;
     s32 step_y;
     s32 step_z;
-    u8 segment; /* narrow step count, as the original (andi 0xFF before the multiplies, the test and the return): a u32 changes 54 lines and shrinks the function start_pos 492 to 480 bytes */
+    u8 segment; /* narrow step count, as the original (andi 0xFF before the multiplies, the test and the return): a u32 changes 54 lines and shrinks the function from 492 to 480 bytes */
 
-    PS1_RESIDUE(end_pos.w); /* func_80049C54 copies eight bytes start_pos each of its two points, so the unwritten fourth halfword is read */
+    PS1_RESIDUE(end_pos.w); /* func_80049C54 copies eight bytes from each of its two points, so the unwritten fourth halfword is read */
     PS1_RESIDUE(start_pos.w);
     beam_bytes = (u8 *)rec + 0xBC; /* PS1-layout */
     step.x = (s32)((u32)rec->f44 << 8);
@@ -280,7 +301,7 @@ s32 Shl_probe_beam_path(StgRec *rec) {
     step.z = (s32)((u32)rec->f48 << 8);
     for (segment = 0; segment < beam_bytes[1]; segment++) { /* PS1-layout: the segment count byte +0xBD */
         /* The next step's number as a byte, as the original (andi on its own loop register: cc1 strength-reduces the expression); a u8 local for it
-         * computes it end_pos the loop's top instead and changes the loop's registers. */
+         * computes it at the loop's top instead and changes the loop's registers. */
         step_x = step.x;
         step_y = step.y;
         step_z = step.z;
@@ -308,12 +329,11 @@ s32 Shl_probe_beam_path(StgRec *rec) {
     return 0;
 }
 
-/* Return one if a full beam segment has contact-result flags outside
- * PSX_TAG_ADDR_MASK in its word at +0xCC (stride eight), otherwise zero.
- * The beam update uses this result to restore its normal tint. */
+/* With segment_count = byte +0xBD >> 3: returns 1 if any of the first segment_count words at +0xCC (stride 8) has a bit outside
+ * PSX_TAG_ADDR_MASK set, else 0. */
 s32 Shl_test_beam_contact(StgRec *rec) {
     u8 segment_count; /* NEEDED: widening to u32/s32 changes 3/4 lines, 92 -> 88 B. */
-    u8 segment; /* asm: `andi v0,v1,0xff` narrows the stepped counter; NEEDED: u32/s32 changes 13/14 lines, 92 -> 88 B. */
+    u8 segment; /* asm: `andi v0,v1,0xff` narrows the counter (v1) that an addiu steps */ /* NEEDED: u32/s32 changes 13/14 lines, 92 -> 88 B. */
 
     segment_count = *((u8 *)rec + 0xBD) >> 3; /* PS1-layout */
     for (segment = 0; segment < segment_count; segment++) { /* narrow u8 count and index, as the original */
