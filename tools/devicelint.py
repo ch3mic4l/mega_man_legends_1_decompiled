@@ -101,6 +101,12 @@ RULES = [
      "(a call, `++` / `--`, an assignment)",
      "the duplicated-arm ruling (user 2026-11-02) allows arms that differ; wholly identical arms are never plain C: the plain form is A alone",
      None),
+    ("D13", "early-table-pointer",
+     "a pointer local assigned once, from an entry of a global table indexed by a global (`&D_x[D_y[0]]`, `D_x + D_y[0]`, `&Tab[Cur]`), whose one use (a "
+     "dereference: `*p`, `p[k]`, `p->f`) follows, in the same block, one or more plain memory stores that do not touch it, its table or its index, with no "
+     "call, no branch and no other statement between: the entry's address is taken before an unrelated store only to land the load in the store's shadow "
+     "(D7 needs a call between and a constant index)",
+     "scheduling device (st17 Stg_entry_setup review, 2026-11-03: the F354 early pointer, refused; st0a and st17 Stg_entry_setup are FUNCTIONAL)", None),
 ]
 RULE = {r[0]: r for r in RULES}
 
@@ -1169,7 +1175,60 @@ def rule_d12(fn, out):
                                                                "the plain form is the arm alone"))
 
 
-FUNC_RULES = [rule_d1, rule_d2, rule_d3, rule_locals, rule_d7, rule_d8, rule_d9, rule_d10, rule_d11, rule_d12]
+# --- D13 (early table pointer) -------------------------------------------------------------------------
+
+GLOBAL_INDEX = r"(?:[A-Za-z_]\w*\s*\[\s*(?:0[xX][0-9A-Fa-f]+|\d+)\s*\]|\*\s*[A-Za-z_]\w*|[A-Za-z_]\w*(?:(?:\.|->)\w+)*)"
+TABLE_ENTRY = re.compile(r"^\s*(?:\(\s*[\w\s]+\*\s*\)\s*)?(?:&\s*(?P<t1>[A-Za-z_]\w*)\s*\[\s*(?P<i1>" + GLOBAL_INDEX + r")\s*\]"
+                         r"|(?P<t2>[A-Za-z_]\w*)\s*\+\s*(?P<i2>" + GLOBAL_INDEX + r"))\s*$")
+MEM_STORE = re.compile(r"^\s*(?P<lhs>[^=;]*?(?:\*|\[|->|\.)[^=;]*?)\s*=(?!=)\s*(?P<rhs>[^;]*);\s*$")
+
+
+def rule_d13(fn, out):
+    names = fn.params | {l.name for l in fn.locals}
+    for lc in fn.locals:
+        if not lc.is_ptr or lc.is_arr or lc.modifies or lc.addr or len(set(lc.writes)) != 1:
+            continue
+        i0 = lc.writes[0]
+        if i0 == lc.stmt_idx:
+            rhs = lc.init
+        else:
+            m = re.fullmatch(r"\s*" + re.escape(lc.name) + r"\s*=\s*([^;]*);\s*", fn.stmts[i0][2])
+            if not m:
+                continue
+            rhs = m.group(1)
+        m = TABLE_ENTRY.match(rhs or "")
+        if not m:
+            continue
+        table, index = m.group("t1") or m.group("t2"), m.group("i1") or m.group("i2")
+        words = set(re.findall(r"\b[A-Za-z_]\w*", index)) | {table}
+        if words & names or has_call(rhs):
+            continue                        # a table indexed by a local or a parameter, or a local table: not a global entry
+        uses = sorted(set(j for j in lc.reads if j > i0))
+        if len(uses) != 1 or any(j < i0 for j in lc.reads):
+            continue                        # a pointer used twice or more is a value, not a one-use hoist
+        i1 = uses[0]
+        use = fn.stmts[i1][2]
+        if len(re.findall(r"(?<![\w.])(?<!->)" + re.escape(lc.name) + r"\b", use)) != 1 or lc.reads.count(i1) != 1:
+            continue                        # two accesses in the use statement (`e[0] + e[1]`): a value read twice, not a one-use hoist
+        if not re.search(r"(?:(?<![\w)\]])\*\s*" + re.escape(lc.name) + r"\b|(?<![\w.])(?<!->)" + re.escape(lc.name) + r"\s*(?:\[|->))", use):
+            continue                        # the use passes the pointer on (a call argument, a copy): no load to hoist
+        if block_of(fn, i0) != block_of(fn, i1) or i1 - i0 < 2:
+            continue
+        mids = [fn.stmts[j][2] for j in range(i0 + 1, i1)]
+        ok = True
+        for t in mids:
+            sm = MEM_STORE.match(t)
+            if not sm or has_call(t) or re.search(r"\b(?:if|else|while|for|do|switch|return|goto|case)\b", t) \
+                    or re.search(r"(?<![\w.])" + re.escape(lc.name) + r"\b", t) or set(re.findall(r"\b[A-Za-z_]\w*", t)) & words:
+                ok = False                  # the whole store, both sides: `a->f48 = Cur++;` moves the index, so the early entry is a real snapshot
+                break
+        if not ok:
+            continue
+        out.append((fn.line_of(i0), fn.name, "D13", f"pointer `{lc.name}` takes the table entry `{rhs.strip()[:40]}` before the unrelated store at line "
+                                                    f"{fn.line_of(i0 + 1)} and is dereferenced only at line {fn.line_of(i1)}: an early table pointer"))
+
+
+FUNC_RULES = [rule_d1, rule_d2, rule_d3, rule_locals, rule_d7, rule_d8, rule_d9, rule_d10, rule_d11, rule_d12, rule_d13]
 
 
 # --- the file-level half of D8 (overlapping extern views) ---------------------------------------------

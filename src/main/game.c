@@ -625,26 +625,22 @@ void func_8001319C(void) {
     }
 }
 
-/* The task thread's body: clear the two-byte task record, then dispatch on its state byte and yield, forever. */
-typedef void StateFn(s8 *rec);
-extern s8 D_80098B1C[], D_80098B1D[];
+/* The body of task 0, installed by func_80011C90 before its frame loop: clears the two-byte record
+ * D_80098B1C (TaskStateRec, include/taskrec.h: state +0, sub-step +1), then each frame calls the handler
+ * that the state byte selects from D_80080894 (func_8001326C, func_800133D8 (title), func_80013418),
+ * passing it the record, and yields (func_80012E98(1)). It never returns; the handlers step `state` and `sub` themselves. */
+typedef void TaskStateFn(TaskStateRec *rec);
+extern TaskStateRec D_80098B1C[1]; /* addressed by lui/%lo, not $gp: `absolute_externs` in config/compilers.yaml (D1) */
 extern u32 D_80080894[]; /* per state: PS1 code address of its handler */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit a092a4818 (reached master as bf5130319) is the equivalence proof (no functest). */
 void func_800131FC(void) {
-    D_80098B1C[0] = 0;
-    D_80098B1D[0] = 0;
+    D_80098B1C[0].state = 0;
+    D_80098B1C[0].sub = 0;
     for (;;) {
-        s32 zero = 0; /* the state byte is indexed through a zero local (farm permuter hit; D_80098B1C[0] directly is 21 differing lines) */
-
-        PS1_FN(StateFn, D_80080894[D_80098B1C[zero]])(D_80098B1C);
+        PS1_FN(TaskStateFn, D_80080894[D_80098B1C[0].state])(D_80098B1C);
         func_80012E98(1);
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800131FC);
-#endif
 /* MATCHING (m7-swfix19; was FUNCTIONAL): the length byte is stored through the indexed element before `t` takes its address (reduced by hand
  * from a 15-min farm permuter hit). The old note had the bias the wrong way round: it is our pointer form that cc1 biases by 0xE, not the original's. */
 extern DR_MODE D_80098A10[]; /* two draw-mode packets, then the two TILEs below (incomplete arrays keep absolute addressing) */
@@ -660,7 +656,7 @@ void Cd_enqueue_6(s32 file);
 
 /* The first stage's task entry: build the two full-screen black TILE packets (and the draw-mode packets before them),
  * clear the stage state, queue the first CD request and step the task record's state byte. */
-void func_8001326C(s8 *state) {
+void func_8001326C(TaskStateRec *rec) {
     u32 i;
 
     SetDispMask(1);
@@ -694,7 +690,7 @@ void func_8001326C(s8 *state) {
     D_800C1B82[0] = -1;
     D_800C1B84[0] = -1;
     D_800C1B86[0] = -1;
-    (*state)++;
+    rec->state++;
 }
 
 /* D_80098AA8 is the TaskRec of include/taskrec.h (one 12-byte record) */
@@ -707,7 +703,7 @@ void func_80013420(void);
  * and mutant checks in src/pc/functest/main_task_controls.c. */
 /* Matching needs the D1 file-boundary decision for the Z tail after the cut window (docs/hard.md, func_800133D8). */
 /* Clears the three record words D_80098AA8, D_80098AAC and D_80098AB0, then restarts the main task at func_80013420 (func_80012F78). The argument is not read. */
-void func_800133D8(s8 *unused) {
+void func_800133D8(TaskStateRec *unused) {
     *(s32 *)&D_80098AA8 = 0; /* PS1-layout: the record's first word */
     D_80098AAC = 0;
     D_80098AB0 = 0;
@@ -718,7 +714,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800133D8);
 #endif
 
 /* Does nothing; the argument is not used. */
-void func_80013418(s8 *unused) {
+void func_80013418(TaskStateRec *unused) {
 }
 
 extern s8 Game_stage[], D_800C1B61[], D_800C1B62[], D_800C1B63[], D_800C1B92[];

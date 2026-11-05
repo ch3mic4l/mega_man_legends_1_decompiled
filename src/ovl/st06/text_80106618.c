@@ -92,8 +92,8 @@ extern u8 D_801245B0[];
 
 /* Step 0 of the st06 scene handler: func_8001E6C0(0, 0, 0), D_800BC7F0 = D_80124484, handler table fA4 = D_801245B0; spawns
  * the actors of the two 0x14-byte records at D_80124434, clears flag 0x20 in byte 6 of each, then sets Player_work +8/+9/+0xC.
- * The loop is a goto (ruling 2026-11-01): the asm steps the record only when another pass follows; for/while/do forms
- * schedule it apart (3 to 8 lines off). */
+ * The loop is a goto (ruling 2026-11-01): that spelling gives the matching loop, while the C omits the asm's final record
+ * step (a delay-slot increment, never read after the loop); for/while/do forms are 3 to 8 lines off. */
 void func_801067CC(StgHdlRec *h) {
     s32 pass;
     u8 *spawn_rec;

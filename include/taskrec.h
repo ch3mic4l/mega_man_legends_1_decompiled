@@ -17,4 +17,12 @@ typedef union {
 PS1_LAYOUT(TaskRec, 12);
 extern TaskRec D_80098AA8;
 
+/* Task 0's two-byte record D_80098B1C (PS1-layout): the state byte (+0, the index into the handler table D_80080894 in src/main/game.c)
+ * and its sub-step (+1). func_800131FC passes it to the handler (func_8001326C, func_800133D8, func_80013418). */
+typedef struct {
+    s8 state; /* 0x00 */
+    s8 sub;   /* 0x01 */
+} TaskStateRec;
+PS1_LAYOUT(TaskStateRec, 2);
+
 #endif

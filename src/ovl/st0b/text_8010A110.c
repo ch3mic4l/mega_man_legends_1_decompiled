@@ -604,92 +604,77 @@ void func_8010AA4C(StgRec *arg0, s32 arg1) {
 
 u32 *func_8002D464(void);
 
-/* Fills a packet allocated with func_8002D464 from the spark whose address is the first argument: word 1 is the second argument minus
- * step * 0x10101, word 2 is built from fA and fC, words 4 and 6 are fE and f8 and the other words are constants. The primitive type is
- * not identified. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* Allocates a packet with func_8002D464 and fills it from the spark at spark_ref,
+ * fading color by the spark's step. The packet primitive and effect identity are
+ * not identified, so the function keeps its address name. */
 void func_8010AB6C(s32 spark_ref, s32 color) {
-    StgSpark *p = PS1_P(StgSpark, (u32)spark_ref);
+    StgSpark *spark = PS1_P(StgSpark, (u32)spark_ref);
     u32 *packet;
-    s32 drift;
 
     packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    packet[1] = color - p->step * 0x10101;
-    packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
-    drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */
+    packet[1] = (u32)color - spark->step * 0x10101;
+    packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 16);
+    packet[4] = spark->fE;
+    /* Independent packet fields may be stored in this order (11-01 ruling). */
     packet[7] = 0x1F40;
     packet[3] = 0x3D480040;
     packet[5] = 0x4E005F;
     packet[9] = 0x1F5F;
-    packet[4] = drift;
-    packet[6] = (u16)p->f8; /* codegen: stored before the constant 8 to reproduce the instruction scheduling */
+    packet[6] = (u16)spark->f8; /* NEEDED: without the cast, 1 differing line, 164 -> 164 B. */
     packet[8] = 8;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010AB6C);
-#endif
 
 extern u8 D_8011B3D8[];
 
-/* Fills a packet allocated with func_8002D464 like func_8010AB6C, but words 3, 5, 7 and 9 carry base = D_8011B3D8[life >> 2] (words 3 and 7)
- * and base + 0x1F (words 5 and 9) in their low bits. The primitive type is not identified. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* Builds a fading spark packet, using the lifetime-indexed D_8011B3D8 coordinate values.
+ * The packet primitive and effect identity are not identified, so the function
+ * and coordinate table keep their address names. */
 void func_8010AC10(s32 spark_ref, s32 color) {
-    StgSpark *p = PS1_P(StgSpark, (u32)spark_ref);
-    u32 base;
+    StgSpark *spark = PS1_P(StgSpark, (u32)spark_ref);
+    u32 table_value;
     u32 *packet;
-    u32 end;
-    s32 drift;
+    u32 last_value;
 
-    base = D_8011B3D8[(s32)((u32)(u16)p->life << 16) >> 18];
+    table_value = D_8011B3D8[(s32)((u32)(u16)spark->life << 16) >> 18];
     packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    packet[1] = color - p->step * 0x10101;
-    packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
-    drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */
-    end = base + 0x1F;
-    packet[3] = base | 0x3D480000;
-    packet[5] = end | 0x4E0000;
-    packet[7] = base | 0x1F00;
-    packet[9] = end | 0x1F00;
-    packet[4] = drift;
-    packet[6] = (u16)p->f8; /* codegen: stored before the constant 8 to reproduce the instruction scheduling */
+    packet[1] = (u32)color - spark->step * 0x10101;
+    packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 16);
+    packet[4] = spark->fE;
+    last_value = table_value + 0x1F;
+    /* Independent packet fields may be stored in this order (11-01 ruling). */
+    packet[3] = table_value | 0x3D480000;
+    packet[5] = last_value | 0x4E0000;
+    packet[7] = table_value | 0x1F00;
+    packet[9] = last_value | 0x1F00;
+    packet[6] = (u16)spark->f8; /* NEEDED: without the cast, 1 differing line, 208 -> 208 B. */
     packet[8] = 8;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010AC10);
-#endif
 
-/* The same as func_8010AC10, but only while the spark's phase is below 2, and word 5 has 0x2E0000 ORed in where func_8010AC10 has 0x4E0000. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* Builds the table-driven spark packet only while phase is below 2, with an
+ * alternate word-5 marker. The packet primitive and effect identity are not
+ * identified, so the function and coordinate table keep their address names. */
 void func_8010ACE0(s32 spark_ref, s32 color) {
-    StgSpark *p = PS1_P(StgSpark, (u32)spark_ref);
-    u32 base;
+    StgSpark *spark = PS1_P(StgSpark, (u32)spark_ref);
+    u32 table_value;
     u32 *packet;
-    u32 end;
-    s32 drift;
+    u32 last_value;
 
-    if (p->phase < 2) {
-        base = D_8011B3D8[(s32)((u32)(u16)p->life << 16) >> 18];
+    if (spark->phase < 2) {
+        table_value = D_8011B3D8[(s32)((u32)(u16)spark->life << 16) >> 18];
         packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-        packet[1] = color - p->step * 0x10101;
-        packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
-        drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */
-        end = base + 0x1F;
-        packet[3] = base | 0x3D480000;
-        packet[5] = end | 0x2E0000;
-        packet[7] = base | 0x1F00;
-        packet[9] = end | 0x1F00;
-        packet[4] = drift;
-        packet[6] = (u16)p->f8; /* codegen: stored before the constant 8 to reproduce the instruction scheduling */
+        packet[1] = (u32)color - spark->step * 0x10101;
+        packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 16);
+        packet[4] = spark->fE;
+        last_value = table_value + 0x1F;
+        /* Independent packet fields may be stored in this order (11-01 ruling). */
+        packet[3] = table_value | 0x3D480000;
+        packet[5] = last_value | 0x2E0000;
+        packet[7] = table_value | 0x1F00;
+        packet[9] = last_value | 0x1F00;
+        packet[6] = (u16)spark->f8; /* NEEDED: without the cast, 1 differing line, 228 -> 228 B. */
         packet[8] = 8;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010ACE0);
-#endif
 
 void func_8010AE94(StgRec *arg0, StgTabRec *arg1);
 void func_8010AF98(StgRec *r, StgTabRec *h);
@@ -4707,34 +4692,40 @@ void func_8011325C(StgRec *arg0) {
     func_80115068(1, 0, 8, &((StgMove *)arg0)->pos);
 }
 
-/* Fills five packets taken from func_8002D464, one per entry i = 0..4: fixed word +0x04 0x2E808080 and +0x18 0x64, the words at obj + 0xCC + 8*i and
- * +0xD0 + 8*i copied to +0x08 and +0x10, and the coordinate pair (u, v) = D_8011BC4C[i + 1] packed as u/v and u+0x1F/v+0x1F into
- * +0x0C, +0x14, +0x1C and +0x24 (a textured quad whose corners are 0x1F apart; word +0x20 is left alone). */
-#ifdef NON_MATCHING
 typedef struct { u32 xy0, xy1; } StgQuadSource;
-STATIC_ASSERT(sizeof(StgQuadSource) == 8, stgquadsource_size);
-void func_80113324(StgRec *arg0) {
-    u32 *packet; s32 count; s32 next; u32 u; u32 v; u32 right; u32 bottom;
+PS1_LAYOUT(StgQuadSource, 8);
+typedef StgQuadSource StgQuadSources[5];
+PS1_LAYOUT(StgQuadSources, 0x28);
+
+/* Allocates five textured-quad packets, copying the five sources at obj + 0xCC
+ * and using coordinate-table entries 1..5 from D_8011BC4C. The owning actor is
+ * unidentified, so the function and table keep their address names. */
+void func_80113324(StgRec *obj) {
+    u32 *packet;
+    s32 count;
+    s32 entry_index;
+    u32 u;
+    u32 v;
+    u32 right_u;
+    u32 bottom_v;
     for (count = 0; count < 5; count++) {
-        next = count + 1;
-        u = D_8011BC4C[next].u;
-        v = D_8011BC4C[next].v;
+        entry_index = count + 1;
+        u = D_8011BC4C[entry_index].u;
+        v = D_8011BC4C[entry_index].v;
         packet = (u32 *)func_8002D464();
         packet[1] = 0x2E808080;
-        packet[2] = ((StgQuadSource *)((u8 *)arg0 + 0xCC))[count].xy0; /* PS1-layout: five two-word entries from record offset 0xCC, stride 8 */
-        packet[3] = 0x3DC80000 | u | (v << 8);
-        packet[4] = ((StgQuadSource *)((u8 *)arg0 + 0xCC))[count].xy1; /* PS1-layout */
-        right = u + 0x1F;
-        bottom = (v + 0x1F) << 8;
-        packet[5] = right | ((v << 8) | 0x2A0000);
+        packet[2] = (*(StgQuadSources *)((u8 *)obj + 0xCC))[count].xy0; /* PS1-layout: five two-word entries from record offset 0xCC, stride 8 */
+        /* Independent source reads and packet stores (11-01/11-02 rulings). */
+        packet[4] = (*(StgQuadSources *)((u8 *)obj + 0xCC))[count].xy1; /* PS1-layout */
+        packet[3] = ((v << 8) | 0x3DC80000) | u;
+        right_u = u + 0x1F;
+        bottom_v = (v + 0x1F) << 8;
+        packet[5] = ((v << 8) | 0x2A0000) | right_u;
+        packet[7] = bottom_v | u;
+        packet[9] = bottom_v | right_u;
         packet[6] = 0x64;
-        packet[7] = bottom | u;
-        packet[9] = bottom | right;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80113324);
-#endif
 
 /* f0D-- (s8); when f0D is 0 or the record at f2C (the parent) has f08 == 2: f0D = 0, f08++. Then
  * the word at +0x18 = c + (c << 8) + (c << 16) + 0x2E000000 with c = f0D; the halfword at +0x24
