@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic actor, private three-entry R4 dispatch and callee effects.
+/* DATA-OK: synthetic actor, private nine-entry R4 dispatch and callee effects.
  * Asm D914 copies motion/rotation before DA60, tests mode after that call,
  * stores the probe result before dispatch, compares unsigned animation bytes,
  * then ground -> follow-up -> conditional draw. All call snapshots are checked. */
@@ -21,6 +21,7 @@ static int sequence[7];
 static unsigned calls, count, next_mode, animation, draw, table_index;
 static s32 probe_result;
 static void word(unsigned off,u32 v) { memcpy(expected+REC+off,&v,4); }
+static void half(unsigned off,u16 v) { memcpy(expected+REC+off,&v,2); }
 static void snapshot(void) { FT_CHECK(memcmp(ps1ram,expected,sizeof(expected))==0); }
 static void event(int kind) { FT_CHECK(calls<count && kind==sequence[calls<count?calls:0]); calls++; }
 static long long call(int kind,long long a,long long b,long long c) {
@@ -42,19 +43,36 @@ static void handler(StgRec *rec,unsigned index) {
 static void h0(StgRec *r) { handler(r,0); }
 static void h1(StgRec *r) { handler(r,1); }
 static void h2(StgRec *r) { handler(r,2); }
-static const Ps1FnEntry entries[]={{CODE,(void (*)(void))h0},{CODE+4,(void (*)(void))h1},{CODE+8,(void (*)(void))h2}};
-static const char *const names[]={"h0","h1","h2"};
-static const Ps1FnTable table={entries,names,3,NULL,0};
+static void h3(StgRec *r) { handler(r,3); }
+static void h4(StgRec *r) { handler(r,4); }
+static void h5(StgRec *r) { handler(r,5); }
+static void h6(StgRec *r) { handler(r,6); }
+static void h7(StgRec *r) { handler(r,7); }
+static void h8(StgRec *r) { handler(r,8); }
+
+/* D_80131E5C has nine entries: its original ELF symbol is 0x24 bytes. */
+static const Ps1FnEntry entries[]={{CODE+0,(void (*)(void))h0},{CODE+4,(void (*)(void))h1},{CODE+8,(void (*)(void))h2},{CODE+12,(void (*)(void))h3},{CODE+16,(void (*)(void))h4},{CODE+20,(void (*)(void))h5},{CODE+24,(void (*)(void))h6},{CODE+28,(void (*)(void))h7},{CODE+32,(void (*)(void))h8}};
+static const char *const names[]={"h0","h1","h2","h3","h4","h5","h6","h7","h8"};
+static const Ps1FnTable table={entries,names,9,NULL,0};
 void functest_st1a_func_8010D914(void) {
     static const u8 modes[]={0,2,255}; static const u8 anims[]={0,1,128,255};
-    static const u8 flags[]={0,1,2,255};
+    static const u8 flags[]={0,1,2,4,8,16,32,64,128,255};
+    static const u8 byte_copies[]={0,1,0x80,0xFF};
+    static const u16 half_copies[]={0,1,0x7FFF,0x8000,0xFFFF};
+    static const u32 word_copies[]={0,1,0x7FFFFFFF,1u<<31,~0u};
     unsigned m,n,old,new_anim,d,idx,i; unsigned taboff=(u8 *)D_80131E5C-ps1ram;
     memcpy(saved,ps1ram,sizeof(saved)); ft_st1a_motion_wrap=1; ft_gen_hook=call; ft_st1a_wrap=1; pc_r4_install(&table);
-    for(m=0;m<3;m++) for(n=0;n<3;n++) for(old=0;old<4;old++) for(new_anim=0;new_anim<4;new_anim++) for(d=0;d<4;d++) for(idx=0;idx<3;idx++) {
+    for(m=0;m<3;m++) for(n=0;n<3;n++) for(old=0;old<4;old++) for(new_anim=0;new_anim<4;new_anim++) for(d=0;d<sizeof(flags)/sizeof(flags[0]);d++) for(idx=0;idx<9;idx++) {
         u16 tint=0x4210;
         memcpy(expected,saved,sizeof(expected));
         for(i=0;i<sizeof(StgRec)+32;i++) expected[REC-16+i]=(u8)(i*37+m+n+old);
-        for(i=0;i<3;i++) { u32 addr=CODE+i*4; memcpy(expected+taboff+i*4,&addr,4); }
+        for(i=0;i<9;i++) { u32 addr=CODE+i*4; memcpy(expected+taboff+i*4,&addr,4); }
+        for(i=0;i<4;i++) {
+            half(0x14+i*2,half_copies[(m+n+old+new_anim+idx+i)%5]);
+            half(0x54+i*2,half_copies[(m+n+old+idx+d+i)%5]);
+            word(0x1C+i*4,word_copies[(idx+d+i)%5]);
+        }
+        expected[REC+0x74]=byte_copies[(m+n+old+idx+d)%4];
         expected[REC+8]=modes[m]; expected[REC+9]=idx; expected[REC+0xAC]=anims[old];
         memcpy(ps1ram,expected,sizeof(expected));
         memcpy(expected+REC+0x2C,expected+REC+0x14,8); memcpy(expected+REC+0x34,expected+REC+0x1C,16);
