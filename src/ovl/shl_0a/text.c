@@ -92,7 +92,10 @@ extern u8 D_800D8F40[16]; /* 8 byte pairs, indexed by (f0B & 7) * 2 */
 /* Per-frame step of the shell: a hit (func_80037694 with flag 0x40) or a run-out timer (f7C) ends it (the burst of func_800D8BE8, the sound 0x130 at its
  * position, release by func_80031930); else the previous fixed-point position and the position are saved at +0x34 and +0x2C, the vertical speed f46 gains
  * f4E, the 16.16 position advances by the speed (f44, f46, f48) << 8, its high halfwords become the position (and its copy at +0x90), and the frame
- * counter f0B picks the byte pair at +0x96/+0x97 from D_800D8F40 before the near-object registration of func_800D8E48. */
+ * counter f0B picks the byte pair at +0x96/+0x97 from D_800D8F40 before the near-object registration of func_800D8E48.
+ * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_800D8A88(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     s32 x;
@@ -109,6 +112,7 @@ void func_800D8A88(StgHdlRec *h) {
 
     hit = func_80037694((u8 *)r, 0x40);
     if ((hit != 0) || (r->f7C != 0)) {
+        /* device: identical if/else arms (D12), refused 2026-11-02 */
         if (hit == 0x7FFF) { /* matching: the shell template tells a 0x7FFF hit (the record's byte +0xC7 set) from a mask hit, as main's func_80043A8C does; here both arms do the same, and the identical arms are kept apart because merging them into their single common body changes 9 lines and shrinks the function from 352 to 348 bytes */
             func_800D8BE8(r);
             func_8001A050(0x130, &r->pos);
@@ -144,6 +148,9 @@ void func_800D8A88(StgHdlRec *h) {
     *(u8 *)((u8 *)r + 0x97) = D_800D8F40[idx + 1]; /* PS1-layout */
     func_800D8E48(r);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/shl_0a/nonmatchings/text", func_800D8A88);
+#endif
 
 extern s8 D_800B56F4;
 
