@@ -616,10 +616,25 @@ def test_d15_group_of_four_carry_temps(initialized):
 
 
 @pytest.mark.parametrize("middle", ["table = step + 0x88;", "u8 *table = step + 0x88;"])
-def test_d15_rowtab_pointer_assignment_is_not_a_barrier(middle):
+@pytest.mark.parametrize("later", ["", "*(&table[2] + 4) = 7;"])
+def test_d15_rowtab_pointer_assignment_is_not_a_barrier(middle, later):
     declaration = "u8 *table;" if middle.startswith("table =") else ""
-    assert len(d15(f"{declaration} u8 t = owner->f01; {middle} fx->f1E = 1; fx->f1C = t;",
+    assert len(d15(f"{declaration} u8 t = owner->f01; {middle} fx->f1E = 1; fx->f1C = t; {later}",
                    "void f(StgRec *fx, u8 *step, StgRec *owner)")) == 1
+
+
+@pytest.mark.parametrize("middle", [
+    "u8 *q = step + 2; *q = 5;",
+    "q = step; q[2] = 5;",
+    "u8 *q = step; q[2] = 5;",
+])
+def test_d15_store_through_derived_pointer_is_a_barrier(middle):
+    declaration = "u8 *q;" if middle.startswith("q =") else ""
+    assert not d15(f"{declaration} u16 t = step[2]; {middle} fx->f1C = t;")
+
+
+def test_d15_store_to_address_taken_scalar_is_a_barrier():
+    assert not d15("u16 k; u16 *kp = &k; u16 t; t = *kp; k = 3; fx->f1E = 1; fx->f1C = t;")
 
 
 @pytest.mark.parametrize("middle", ["other = step[3];", "u16 other = step[3];", "other = (u16)step[3];",

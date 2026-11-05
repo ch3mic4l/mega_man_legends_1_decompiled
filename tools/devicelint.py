@@ -114,7 +114,7 @@ RULES = [
     ("D15", "carry-temp",
      "a scalar local assigned once from memory, read only as the whole value of a later plain memory store, with one or more unrelated plain memory "
      "stores between in the same block; independent side-effect-free scalar local assignments/initializers may intervene; no call, branch, loop head "
-     "or label, and no change to the source object or its address dependencies",
+     "or label, and no change to the source object or its address dependencies; pointer locals set from the source object carry its dependency",
      "carry temp across an unrelated store, refused 2026-11-02 (st03 func_80113DB8 / st13 func_8011465C; retry15b func_8011CF8C)", None),
 ]
 RULE = {r[0]: r for r in RULES}
@@ -1445,11 +1445,18 @@ def rule_d15(fn, out):
     _, aliases, globals_ = file_tables(fn.src)
     names = fn.params | {l.name for l in fn.locals}
     scalar_locals = set()
+    ptr_locals = set()
+    body = fn.src.lit[fn.lo:fn.hi]
     for local in fn.locals:
         shape = expand((local.type, int(local.is_ptr), int(local.is_arr)), aliases)
+        # As in base_changed, &p[i] / &p->f take a pointee's address, not the scalar pointer's own address.
+        address_taken = local.addr and any(kind == "addr" and not re.match(r"\w+\s*(?:->|\.|\[)", body[pos:])
+                                          for kind, pos in classify_use(body, local.name, True))
         if shape and not shape[2] and (shape[1] or shape[0] in SCALAR_TYPES) \
-                and not ({"static", "volatile"} & set(local.quals.split())) and not local.volatile_obj:
+                and not ({"static", "volatile"} & set(local.quals.split())) and not local.volatile_obj and not address_taken:
             scalar_locals.add(local.name)
+            if shape[1]:
+                ptr_locals.add(local.name)
     for lc in fn.locals:
         shape = expand((lc.type, int(lc.is_ptr), int(lc.is_arr)), aliases)
         if not shape or shape[1] or shape[2] or shape[0] not in SCALAR_TYPES or "static" in lc.quals.split() \
@@ -1485,6 +1492,8 @@ def rule_d15(fn, out):
             assignment = store or plain_local_set(text, scalar_locals)
             if not assignment or object_words(assignment[0]) & deps:
                 break
+            if not store and assignment[0] in ptr_locals and object_words(assignment[1]) & deps:
+                deps = deps | {assignment[0]}
             if store and first_store is None:
                 first_store = j
         else:
