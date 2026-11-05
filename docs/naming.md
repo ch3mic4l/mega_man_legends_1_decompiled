@@ -2864,3 +2864,4 @@ The m7-names13 r1 file census is in [naming-log.md](naming-log.md#m7-names13-r1-
 | `st18 80101AE4` | `Stg_step_sine_height` | func | proposed; signed-byte sine height phase . |
 | `st18 80101C08` | `Stg_build_object_matrix` | func | proposed; object matrix and intensity . |
 | `st18 80101D94` | `Stg_spawn_type_0B` | func | proposed; small-pool type-0x0B slot . |
+| `StgInitA.f04/fC/fD/fE; StgInitB.f08/fF/f10/f11` | `first_{script,value,previous,index}; second_{script,value,previous,index}` | fields | proposed; two vertex-script cursor roles; st16 private cursor evidence, m7-solsw90 r1. |

@@ -283,10 +283,11 @@ PS1_LAYOUT(StgScriptCur, 0x14);
 void func_801014F4(u8 *rec, void *cur) {
     StgRec *r = (StgRec *)rec;
     StgScriptCur *sc = (StgScriptCur *)cur;
-    s8 idx;
-    s8 idx2;
+    s8 idx; /* NEEDED: widening to s32 changes 16 listing lines. */
+    s8 idx2; /* NEEDED: s32 changes 18 lines, 328 -> 320 B. */
 
     idx = sc->index_10;
+    /* NEEDED: caching script_10 changes 8 lines, 328 -> 324 B. */
     if (PS1_P(s8, sc->script_10)[idx + 1] != 0x7E) {
         if (PS1_P(s8, sc->script_10)[idx + 1] == 0x7F) {
             sc->index_10 = 0;
@@ -300,6 +301,7 @@ void func_801014F4(u8 *rec, void *cur) {
     }
     sc->previous_10 = sc->value_10;
     idx2 = sc->index_12;
+    /* NEEDED: caching script_12 changes 7 lines, 328 -> 324 B. */
     if (PS1_P(s8, sc->script_12)[idx2 + 1] != 0x7E) {
         if (PS1_P(s8, sc->script_12)[idx2 + 1] == 0x7F) {
             sc->index_12 = 0;
@@ -672,10 +674,11 @@ void func_80101FAC(void *unused, StgInitB *init, s32 idx) {
 void func_80101FD4(u8 *rec, void *cur) {
     StgRec *r = (StgRec *)rec;
     StgScriptCur *sc = (StgScriptCur *)cur;
-    s8 idx;
-    s8 idx2;
+    s8 idx; /* NEEDED: widening to s32 changes 16 listing lines. */
+    s8 idx2; /* NEEDED: s32 changes 18 lines, 328 -> 320 B. */
 
     idx = sc->index_10;
+    /* NEEDED: caching script_10 changes 8 lines, 328 -> 324 B. */
     if (PS1_P(s8, sc->script_10)[idx + 1] != 0x7E) {
         if (PS1_P(s8, sc->script_10)[idx + 1] == 0x7F) {
             sc->index_10 = 0;
@@ -689,6 +692,7 @@ void func_80101FD4(u8 *rec, void *cur) {
     }
     sc->previous_10 = sc->value_10;
     idx2 = sc->index_12;
+    /* NEEDED: caching script_12 changes 7 lines, 328 -> 324 B. */
     if (PS1_P(s8, sc->script_12)[idx2 + 1] != 0x7E) {
         if (PS1_P(s8, sc->script_12)[idx2 + 1] == 0x7F) {
             sc->index_12 = 0;
@@ -1268,6 +1272,7 @@ s32 func_801030B4(StgAnim *anim) {
     entry = PS1_P(StgAnimCmd, anim->entry);
     anim->entry_ticks = entry->dur;
     anim->ticks_shown = 0;
+    /* hi is u8: hi << 8 is at most 0xFF00, within int on both supported targets. */
     anim->cur_image = PS1_A(D_800AD168) + (entry->lo + (entry->hi << 8)) * 2;
     return 0;
 }
