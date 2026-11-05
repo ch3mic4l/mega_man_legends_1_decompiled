@@ -2531,3 +2531,21 @@ void st1a__func_8010DDAC(StgRec *a) { if (ft_st1a_motion_wrap && ft_gen_hook) ft
 
 void __real_st1a__func_8010DD24(StgRec *a);
 void st1a__func_8010DD24(StgRec *a) { if (ft_st1a_motion_wrap && ft_gen_hook) ft_gen_hook(FTG_ST1A_DD24, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st1a__func_8010DD24(a); }
+
+/* Same signatures as the six production definitions; weak originals are
+ * reached whenever these fixtures are not active. */
+int ft_st1a_ftcov1d2_wrap;
+#define FC2_DOUBLE(K, NAME, PARAMS, CALL, A, B, C) \
+    void __real_##NAME PARAMS; \
+    void NAME PARAMS { \
+        if (ft_st1a_ftcov1d2_wrap && ft_gen_hook) \
+            ft_gen_hook(K, FTG_ARG(A), FTG_ARG(B), FTG_ARG(C)); \
+        else __real_##NAME CALL; \
+    }
+FC2_DOUBLE(FTG_ST1A_11BF0, st1a__func_80111BF0, (void *a, StgInitA *b, s32 c), (a,b,c), a,b,c)
+FC2_DOUBLE(FTG_ST1A_11C18, st1a__func_80111C18, (void *a, StgInitB *b, s32 c), (a,b,c), a,b,c)
+FC2_DOUBLE(FTG_ST1A_124D0, st1a__func_801124D0, (StgRec *a, StgRec *b), (a,b), a,b,0)
+FC2_DOUBLE(FTG_ST1A_130A8, st1a__func_801130A8, (void *a, StgRec *b, s32 c), (a,b,c), a,b,c)
+FC2_DOUBLE(FTG_ST1A_190C4, st1a__func_801190C4, (void *a, StgInitA *b, s32 c), (a,b,c), a,b,c)
+FC2_DOUBLE(FTG_ST1A_190EC, st1a__func_801190EC, (void *a, StgInitB *b, s32 c), (a,b,c), a,b,c)
+#undef FC2_DOUBLE

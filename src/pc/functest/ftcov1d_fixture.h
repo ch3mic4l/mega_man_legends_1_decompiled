@@ -27,6 +27,7 @@ typedef struct { unsigned n; FcCall c[12]; } FcLog;
 static FcLog fc_expected, fc_actual, *fc_log;
 static unsigned char *fc_ram, *fc_scratch;
 static void (*fc_setup)(void), (*fc_callee_write)(int);
+static FtGenHook *fc_extra_gen;
 static unsigned fc_case, fc_rand_n, fc_turn_n;
 static const int fc_heights[] = {0, 1, -1, 32767, -32768, 0x12348000, -65537, 100};
 static const int fc_random[] = {0, 1, 7, 8, 15, 127, 128, 32767};
@@ -73,6 +74,7 @@ static long long fc_gen(int k, long long a, long long b, long long c) {
     if (k == FTG_22A8) return fc_event(k, fc_ptr(a), b, c, 0);
     if (k == FTG_2488 || k == FTG_33A28 || k == FTG_346C) return fc_event(k, fc_ptr(a), 0, 0, 0);
     if (k == FTG_8E6C) return fc_event(k, fc_ptr(a), 0, 0, 0);
+    if (fc_extra_gen) return fc_extra_gen(k, a, b, c);
     FT_CHECK(0); return 0;
 }
 static s32 fc_turn(SVECTOR *a, SVECTOR *b, s16 c, s32 d) {

@@ -649,6 +649,11 @@ extern FtGenHook *ft_hook_solsw105;
 typedef void FtSoundWord(s32 id, void *pos);
 extern FtSoundWord *ft_hook_func_8001A050_word;
 
+/* m7-ftcov1d2: typed overlay call boundaries, enabled only by its fixtures. */
+extern int ft_st1a_ftcov1d2_wrap;
+enum { FTG_ST1A_11BF0 = 7201, FTG_ST1A_11C18, FTG_ST1A_124D0,
+       FTG_ST1A_130A8, FTG_ST1A_190C4, FTG_ST1A_190EC };
+
 #endif
 
 extern int ft_st09_d6ec_wrap;
