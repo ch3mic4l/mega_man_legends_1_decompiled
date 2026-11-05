@@ -177,6 +177,7 @@ extern int ft_st05_collision_wrap; /* st05_func_801188C0 opts into its three mai
 extern int ft_st1a_tone_wrap; /* st1a_func_8011BA74 opts into the shared tone double */
 extern int ft_st08_wrap; /* st08_func_801018CC opts into FTG_D854 and FTG_E3F0 */
 extern int ft_st05_fade_wrap; /* st05_func_80125880 opts into FTG_E3F0 */
+extern int ft_st05_callee_dbl; /* st05_func_8010A860 / 8012C6A0 opt into the func_8010A9EC / func_8012B948 doubles */
 extern int ft_st06_event_wrap; /* st06_func_80103438 / 8011EEBC opt into FTG_E3F0 */
 extern int ft_st1a_wrap; /* gates shared main wrappers for st1a, st0e and st13 tests */
 extern u8 *ft_eae8_ret; /* st06_func_801067CC.c: what func_8001EAE8 returns while ft_st1a_wrap is set (NULL elsewhere) */
@@ -501,6 +502,15 @@ enum {
     FTG_ST05_NEAR_STEP,
     FTG_ST0A_NEAR_STEP,
     FTG_ST0C_NEAR_STEP,
+
+    /* st06_func_80111EE4.c, st06_func_80117160.c: the per-frame updates their set-ups end with */
+    FTG_ST06_201C, FTG_ST06_7290,
+    /* st05_func_80117380.c: the per-frame update its set-up ends with */
+    FTG_ST05_7490,
+    /* st05_func_8010BBFC.c, st05_func_8010C1F4.c, st05_func_8010A860.c: the same-overlay routines their set-ups end with */
+    FTG_ST05_BD0C, FTG_ST05_C37C, FTG_ST05_A9EC,
+    /* st05_func_8012C6A0.c, st05_func_8012C344.c, st05_func_8012BF74.c: the same-overlay helpers of the 8012xxxx machines */
+    FTG_ST05_B8FC, FTG_ST05_B948, FTG_ST05_B788, FTG_ST05_BA14,
     FTG_N
 };
 
