@@ -1,25 +1,156 @@
 # D9: native sound at the Psy-Q boundary
 
-**Recommendation:** write libsnd HLE above a small software SPU, with libspu HLE feeding the same voices.
-This gives music and direct sound effects one sample memory, one set of 24 voices, and one clock. Start with
+**Recommendation:** write libsnd HLE above a software SPU, with libspu HLE feeding the same voices.
+This gives music and direct sound effects one sample memory, one set of 24 voices, and one timeline. Start with
 **the game-over jingle playing and ending without a Start press**. Compare its calls, voice events and end
 frame with the original in PCSX-Redux before expanding to more music and stage transitions. A first dry
 render can prove that functional slice; it must be labeled as missing reverb, which these assets request.
 HLE means replacing the library's functions with our own native functions. SPU is the PS1 sound chip;
 a voice plays a sample, and ADSR is its attack, decay, sustain and release volume envelope.
+PCM is decoded audio; EOS is sequence-end status.
 
 Allow roughly **12–20 developer days** for a verified first implementation covering the measured paths,
-including **5–8 days for that first milestone**. These are estimates for one developer familiar with this
-runtime, not measured costs or a promise of complete game coverage. D9 remains the user's decision; this
-study changes no implementation. The PLAN's older allowance is 3–6 *sessions*, not days
+including **5–8 days for the jingle's audio/replay work**. Full milestone integration assumes the native
+game can reach that screen; unrelated game conversion is outside this estimate. These are estimates
+for one developer familiar with the runtime, not measured costs or complete game coverage. D9 remains
+the user's decision; this study changes no implementation. The PLAN's older allowance is 3–6 *sessions*, not days
 (`docs/PLAN.md:410`, `docs/PLAN.md:418`).
 
 The main reason is compatibility: sound results control game state, not just what reaches the speakers.
 The silent stubs can admit sounds the original rejects and can leave a jingle playing forever. A software
 SPU alone cannot fix this: the PC executable contains no original libsnd sequencer to drive it.
 
-For the decision, jump to the [options](#implementation-options) and [first milestone](#first-milestone-and-acceptance).
-The call and data inventories below provide the evidence behind them.
+The options and milestone come first; the [call inventory](#what-the-game-calls),
+[data inventory](#where-the-sound-data-lives) and [timing evidence](#contracts-clocks-and-failure-modes) follow.
+
+## Implementation options
+
+Estimates include new observations and tests for the measured boot/menu/first-stage paths; complete
+coverage of all 98 bank paths, 38 SEP paths and rare game states is additional work. Reverb accuracy and
+voice-allocation quirks dominate uncertainty. None of these estimates includes decompiling more game
+closure merely to reach a sound scenario.
+
+| Option | Rough developer days | Fidelity and risk | Test strategy |
+|---|---|---|---|
+| **A. High-level libsnd + PCM mixer:** native SEQ/SEP parser, banks and voice allocation; libspu feeds the mixer | 8–14 | Fastest audible route. Predecoded samples simplify rendering; approximate ADSR/interpolation/reverb reduce fidelity. PS1 addresses, loops, key status and EOS still need correct models. | API/voice-event diffs, pitch/envelope vectors, captured output and listening; list approximations. |
+| **B. Software SPU + original libsnd logic** | Core: 10–20; combination: **not viable under D9** | Hardware alone lacks a sequencer. Original library logic is absent from the PC binary; an execution engine and implementation translation are excluded. | Isolated core vectors can pass while game sequencing remains absent. |
+| **C. Native libsnd/libspu + shared software SPU** | **12–20**, first slice 5–8; another 5–10 if reverb/rare behavior needs extensive fitting | Recommended. Both paths share sample memory, voices and timing. Higher initial cost than A; allocation quirks remain independent of hardware accuracy. | API/event diffs plus ADPCM, loop, ADSR, pitch, clipping and reverb vectors; combined XA/voice output and timed status. |
+
+**Why B cannot play the game:** original libsnd stays `INCLUDE_ASM`; those macros are empty for PC
+(`include/include_asm.h:24–27`, `:83–84`; `docs/PLAN.md:396`). Game C wrappers are library clients.
+An SPU core supplies no code to parse a SEP or allocate notes. Running the original inside the native
+game would require the excluded execution engine; translating its implementation violates the source
+boundary. There is no finite completion estimate for that combination within the current constraints.
+
+In C, keep parsers/allocation above a narrow voice interface and rendering below it. Native state holds
+bank ownership, sequence cursors, MIDI channel state, tempo, repeat counts and voice assignments; main
+RAM retains the game's data and public slot values. Use explicit endian reads and bounds checks on
+disc-derived addresses, with no host pointer written to `ps1ram`. The software SPU is an implementation
+detail behind D8's API, not a new game-visible hardware-register interface. Its sample RAM must preserve
+the requested bank bases, reuse and reverb workspace rather than allocating unlimited host samples.
+Option A's predecoded buffers would still need those semantics: the VH length table describes sample
+allocation, whereas SPU playback follows addresses, ADPCM flags and envelopes. Do not invent an automatic
+voice cutoff at a file boundary or keep playing an old private sample copy after its SPU RAM was replaced.
+
+Support note on/off, program change, channel volume/pan, pitch bend, tempo, running status, end-of-track,
+repeat/loop behavior and the controllers actually present in the assets. Unknown events should be
+identified in local diagnostics and added to the observation matrix; silently skipping them can change
+both music and timing. Probe repeats 0/1, stop vs pause vs close, voice stealing, release tails, reserved
+voices and bank replacement. Do not promote the current stub's assumed play/stop rules to a specification.
+
+## First milestone and acceptance
+
+**The game-over jingle plays and the screen leaves its wait when it ends, without Start.** The short
+`GAMEOVER.BIN` bank/SEP set in the data inventory provides a bounded case. The setup loads file 0x19, requests sound
+0x41, then waits on `func_8001A0A8(0)` (`src/main/game_800155A4.c:802–825`). This proves more than an
+arbitrary music file sounding plausible: transfer completion, parsing, voices and game-visible EOS
+must agree. The recorded title phase makes no sound calls (`docs/pc-port.md:1219`), so “title music”
+is not a demonstrated sequencer workload. Menu cursor SEs are the accompanying raw-voice smoke test.
+Reading the command metadata at `D_8008241C[0x41 * 4]` confirms kind 1, dispatch target
+`func_8001AC58`, player 0 and subsequence 0; its clear repeat flag makes the caller pass repeat count 1
+(`src/main/game_80017618.c:1549`, `:1934–1938`). The expected convention is 1 = one pass, 0 = indefinite
+repeat; natural end and the precise repeat behavior still need original-library measurement.
+The command selects bank asset ID 0x24 and SEP asset ID 0x29. In `GAMEOVER.BIN`, these load into bank
+slot 4 (requested SPU base 0x45df0) and data slot 0 (offset zero, count 1). Asset IDs, sound request
+0x41 and the library's VAB/access numbers are different namespaces; the game resolves them before
+calling the API (`src/main/game_80017618.c:1904–1930`).
+The game-over score has no CC99 loop and, from its 614 delta ticks at resolution 48 and header tempo
+571,428 microseconds per quarter, has a **linear score length of about 7.31 seconds**. This supports a
+short acceptance scenario. It does not assert the original's EOS frame or when release/reverb tails
+become silent; those are exactly the measurements the milestone must collect.
+Its 89 events include 38 note starts, 38 zero-velocity offs, three program changes, three pitch bends,
+six volume/pan controllers and end-of-track. The music bank has three programs and five samples.
+Thus even this short milestone needs channel state and pitch bend, rather than just timed sample starts.
+All nine active music tones use reverb mode 4. The 5–8-day first-slice estimate allows dry output while
+proving playback and EOS; matching the reference's reverb/tails is later fidelity work within the wider
+estimate. Report that omission explicitly in audio comparisons, rather than accepting it as equivalent.
+
+Proposed order and exit evidence:
+
+1. **Observe first.** Extend the existing black-box approach (`tools/pc/redux_libsnd.py:68–80`,
+   `redux/libsnd_probe.lua`) to cover all 36 boundary names: its current list has 34 and omits
+   `SsSeqOpen`/`SsSeqPlay`. Trace game/library origin separately; record virtual frame/tick, arguments,
+   return, sample address, full enabled voice attributes, key on/off and EOS changes. Run the same
+   scripted inputs twice on the same original/rebuilt revision and record disc/ELF/Redux identity.
+   Capture original-library effects through observable ports/state/audio, never its implementation.
+   The disc has no standalone SEQ, so use an asset-free public-format SEQ fixture to exercise that
+   open/play path and finite repeats through an original-library harness, as well as the native HLE.
+   The replay dispatcher also omits those two SEQ calls (`src/pc/sndtest/sndtest.c:625–664`). Its current
+   replay supplies no VB bytes and substitutes a two-word zero voice attribute (same file :623, :632,
+   :658), which is sufficient for silent stubs, not sound. Extend that replay model for enabled voice
+   attributes and local asset inputs before treating `make pc-libsnd` as a real-sound acceptance test.
+2. **Build the shared core.** Verify transfers and bank/sample address mapping, then direct SE,
+   ADPCM/loop/pitch/ADSR rendering and the one SEP. Headless API replay using the user's own local
+   assets can precede game integration if the native game closure cannot reach game-over yet. Label
+   that result “replay milestone”; the full milestone still requires the real wait to advance.
+   Exercise the real caller's step 4 with the HLE too: the existing fixture covers step 2's sound
+   request and idle steps, not this EOS wait (`src/pc/functest/func_80016798.c:158–234`). That caller
+   check complements replay; neither proves the complete screen route has run.
+3. **Compare behavior exactly.** Same accepted IDs/access numbers, per-bank transfer counts, call
+   order, selected voices/sample addresses and EOS transition at the same nominal vsync. Add
+   one-tick-before/after boundary cases, two banks interleaved, all four players occupied, priority
+   rejection, close/reopen and bank replacement. A current acknowledged return mismatch is not a pass
+   for the new HLE: retire it with evidence or retain an explicit limitation.
+4. **Compare sound separately.** Establish local capture before promising sample-exact tests. Compare
+   onset, duration, pitch, envelope and stereo levels, then aligned PCM/error metrics. Use exact PCM
+   for isolated deterministic decoder tests; agree tolerances for mixed output and publish differences.
+   Listening supplements these checks. Redux is a repeatable reference, not proof of hardware accuracy.
+   No game audio or trace bytes in git.
+   Current [official Redux API documentation](https://pcsx-redux.consoledev.net/Lua/redux-basics/#spu-logger)
+   describes register logging and SPD export with optional sound RAM, rather than mixed PCM capture.
+   A cold capability query on this pin (`tools/redux.lock:5`, `build/pc/d9-capability/capability.log`)
+   found `getCPUCycles` available but **`PCSX.SPU.Logger` absent**. Use retained breakpoint handles on
+   this pin; a newer logger needs a separate tooling change, then timestamp/transfer validation.
+   Upstream commit metadata records [a WAV capture addition on 2026-10-22](https://github.com/grumpycoders/pcsx-redux/commit/02119dcfb97ed7d5167f9aad0b9630d83584ff21),
+   outside the pin's ancestry. Evaluate it separately; it was not exercised here. A tool update changes
+   the rendering reference, so repeat baselines and distinguish API parity from audio fidelity.
+5. **Regress and expand.** Keep synthetic, asset-free unit cases; extend existing sound replay tests
+   (`docs/pc-port.md:1272`) and run the project's farm suites/sanitizers in an implementation lane.
+   Recheck RAM hashes at the same rungs, plus original XA playback with serial volume, mono and
+   reverb controls. Then cover first-stage music, natural end/repeats, transitions, and the two census
+   edge cases before claiming wider coverage. Byte identity still requires `make check`.
+
+This study implements no sound HLE and claims no audio equivalence. The tooling capability query is
+not a sound-implementation validation. The existing replay numbers
+(26,912 game calls, 3,048 compared returns, 177 acknowledged mismatches) are historical probe results,
+not evidence that a real sound implementation passes (`docs/pc-port.md:1268–1270`).
+
+## Questions for the D9 decision
+
+- Approve C and its first measured milestone, or prefer A's earlier audible output with explicit
+  envelope/reverb differences? Is the 12–20-day budget acceptable before expanding coverage?
+- What is the fidelity bar: matching timing/voice decisions and convincing playback first, or a
+  measured PCM tolerance including interpolation/reverb before calling D9 complete?
+- Approve a separate tooling evaluation for newer WAV/SPD capture, or use timed voice/return traces
+  and a listening check first? The current pin's Lua logger is absent; mixed-output capture remains
+  untested in this worktree.
+- Should the first implementation retain the runtime's exact-60-Hz convention? A console-rate clock
+  change affects CD/video too and deserves a separate decision. Suppressed tick handling, natural
+  EOS/repeat semantics, status value 3, the oversized VH lifetime and restricted SEP open counts need
+  controlled observations regardless of that choice.
+
+Until that decision, retain the silent API contracts. The study authorizes no implementation, new
+dependency, copied library logic, clock-policy change or sound-data distribution.
 
 ## Evidence and boundaries
 
@@ -40,6 +171,10 @@ remeasured: 54,844 calls (23,934 game), one successful SEP open/play, and 299 EO
 exercised 28 of the 36 game entry points, including one direct `SpuSetKey(0, 0xFF8000)`.
 The eight not exercised are `SsSeqOpen`, `SsSeqPlay`, `SsSeqClose`, `SsSepClose`, the two assumed stop
 entries, `SsSetMono`, and `func_80070634`. No sound implementation is validated by these observations.
+A longer **pass-10000** route and its passive observer run both passed with byte-identical JSON:
+73,244 calls (33,134 game), 2,599 EOS returns of 1. Their call prefix also equals the pass-7700 trace.
+Logs are under `build/pc/d9-bounded-{control,observer}/`; longer observer attempts hit Lua stack overflow
+and were discarded as completed evidence. No tracked probe code changed.
 
 D8 fixes the public API boundary and black-box comparison method (`docs/PLAN.md:396`); D9 already excludes
 an interpreter (`docs/PLAN.md:485`, `docs/PLAN.md:549`). Use public format/hardware descriptions and observed
@@ -178,6 +313,12 @@ SEQ tempo events without an SMF-style length and with meta running status; none 
 so a generic MIDI parser working on these 125 scores is not proof it implements every SEQ event.
 ([loveemu's original format notes](https://loveemu.hatenablog.com/entry/20060630/PSX_SEQ_Format))
 
+`m_op01b.sep` sequence 0 has loop markers at ticks 2,738 and 8,882: a 6,144-tick span, or 3,072 nominal
+vsyncs at its tempo. The completed longer route observes 5,199 maintenance ticks after play, exceeding
+the score's 4,441-vsync linear length, while EOS stays 1 despite play repeat count 1. At lag 3,072, 750 of
+758 compared off/on-mask pairs repeat; the eight differences are early key-offs, not a fully identical
+voice trace. This supports the internal-loop interpretation without specifying all controller behavior.
+
 Concrete file-table join, using `tools/bootflow.py:2010–2026` against this worktree's EXE and disc XML:
 
 | Table index / archive / LBA / file bytes | Sound chunks (offset of archive chunk header; logical asset bytes) |
@@ -240,6 +381,9 @@ Linear score walks peak at 16 simultaneously active channel/key pairs in 14 of t
 occurrences. This counts note messages, not sounding SPU voices: tone selection, layering, release tails
 and allocation policy change the latter. It provides a concrete stress case for the reservation request
 of 15; a mixer must not assume every active note always receives an available voice.
+In the completed music route, the maintenance key-on and key-off masks each OR to 0x7fff: voices 0–14.
+That complements the game's raw all-off mask 0xff8000 for voices 15–23. Preserve this observed partition;
+the choice of which note loses under pressure still needs a targeted allocation trace.
 
 ### Sequence RAM and direct effects
 
@@ -320,6 +464,17 @@ Other result-bearing contracts matter beyond boot:
 | `SsUtGetVagAddr` | Result goes into the raw voice attributes (S:1740). All 92 calls in the fresh plain/scripted recordings equal `requested_base + 8 * sum(size_table[0 .. sample_number-1])`, for observed sample numbers 8, 9, 10, 11 and 25. The argument is the VAG number from tone +0x16, not a tone-record index; results are SPU byte addresses. First/last and invalid-index cases still need fixtures. |
 | Volume, reverb, reserved voices | Side effects matter; most results are ignored. Reservation request is 15, returned 15, not a polled success flag. Reverb type returns were 0 and 2 (`docs/pc-port.md:1233–1235`). Preserve the game's reservation partition for its direct SE voices. |
 
+The completed passive route also constrains **queued key-off**: all four `SsUtKeyOffV` requests for
+voices 22/23 were followed by actual key-off port writes on the next maintenance pair, roughly 553,000
+CPU cycles later (about 0.016 seconds). No earlier key-off writes were observed in those intervals. Keep the
+library request separate from its SPU write; immediately clearing voice state at the API call would
+move that boundary. All 88 direct-voice sample-start registers, converted from eight-byte units,
+also equaled their supplied byte addresses. These are observed cases, not a complete status truth table.
+An additional pass-7700 snapshot run preserved identical API JSON but did not establish an envelope
+oracle: MMIO-file ENVX was zero at all 88 status calls, and the snapshot envelope field did not map
+uniquely to the returned status (`build/pc/d9-envelope-snapshot/emulator.log`). Isolated on/off/release
+fixtures are still needed; do not assign status 3 a meaning from those field names alone.
+
 ### Two clocks, one timeline
 
 The game sets `SsSetTickMode(1)` then `SsStart` (S:1417, :1449). The intended
@@ -338,7 +493,7 @@ no sequencer. Do not mistake the game's once-per-frame command/volume pass for t
 
 The game also owns a separate **30 sound-pass reverb delay**: `func_8001AEF0` sets type/on, sets its
 counter to 0x1e, and applies depth/output volume only after the following 30 decrements (S:2067–2084).
-Keep that logic in the game. An HLE adding another half-second delay would delay the change twice;
+Keep that logic in the game. An HLE adding its own delay would defer the change twice;
 converting those game passes to fixed seconds would also ignore the frame pacing chosen by the game.
 
 Use virtual time, not SDL device callbacks, to advance sound state. The runtime clock is 9,000 ticks/s,
@@ -373,123 +528,3 @@ master gain and reverb routing. Do not apply `CdMix` twice or add a global mono 
 game's separate CD/direct-SE mono handling (S:1615–1623, :2031–2045). Sequencer mono behavior still needs
 comparison. Convert XA's rate to the common mix rate before adding voices; the standalone player's SDL
 conversion alone cannot mix them. Buffering must not move the game's observable virtual-time events.
-
-## Implementation options
-
-Estimates include new observations and tests for the measured boot/menu/first-stage paths; complete
-coverage of all 98 bank paths, 38 SEP paths and rare game states is additional work. Reverb accuracy and
-voice-allocation quirks dominate uncertainty. None of these estimates includes decompiling more game
-closure merely to reach a sound scenario.
-
-| Option | Rough developer days | Fidelity and risk | Test strategy |
-|---|---|---|---|
-| **A. High-level libsnd + PCM mixer:** native SEQ/SEP parser, banks and voice allocation; libspu feeds the mixer | 8–14 | Fastest audible route. Predecoded samples simplify rendering; approximate ADSR/interpolation/reverb reduce fidelity. PS1 addresses, loops, key status and EOS still need correct models. | API/voice-event diffs, pitch/envelope vectors, captured output and listening; list approximations. |
-| **B. Software SPU + original libsnd logic** | Core: 10–20; combination: **not viable under D9** | Hardware alone lacks a sequencer. Original library logic is absent from the PC binary; an execution engine and implementation translation are excluded. | Isolated core vectors can pass while game sequencing remains absent. |
-| **C. Native libsnd/libspu + shared software SPU** | **12–20**, first slice 5–8; another 5–10 if reverb/rare behavior needs extensive fitting | Recommended. Both paths share sample memory, voices and timing. Higher initial cost than A; allocation quirks remain independent of hardware accuracy. | API/event diffs plus ADPCM, loop, ADSR, pitch, clipping and reverb vectors; combined XA/voice output and timed status. |
-
-**Why B cannot play the game:** original libsnd stays `INCLUDE_ASM`; those macros are empty for PC
-(`include/include_asm.h:24–27`, `:83–84`; `docs/PLAN.md:396`). Game C wrappers are library clients.
-An SPU core supplies no code to parse a SEP or allocate notes. Running the original would require the
-excluded execution engine; translating its implementation violates the source boundary. There is no
-finite completion estimate for that combination within the current constraints.
-
-In C, keep parsers/allocation above a narrow voice interface and rendering below it. Native state holds
-bank ownership, sequence cursors, MIDI channel state, tempo, repeat counts and voice assignments; main
-RAM retains the game's data and public slot values. Use explicit endian reads and bounds checks on
-disc-derived addresses, with no host pointer written to `ps1ram`. The software SPU is an implementation
-detail behind D8's API, not a new game-visible hardware-register interface. Its sample RAM must preserve
-the requested bank bases, reuse and reverb workspace rather than allocating unlimited host samples.
-Option A's predecoded buffers would still need those semantics: the VH length table describes sample
-allocation, whereas SPU playback follows addresses, ADPCM flags and envelopes. Do not invent an automatic
-voice cutoff at a file boundary or keep playing an old private sample copy after its SPU RAM was replaced.
-
-Support note on/off, program change, channel volume/pan, pitch bend, tempo, running status, end-of-track,
-repeat/loop behavior and the controllers actually present in the assets. Unknown events should be
-identified in local diagnostics and added to the observation matrix; silently skipping them can change
-both music and timing. Probe repeats 0/1, stop vs pause vs close, voice stealing, release tails, reserved
-voices and bank replacement. Do not promote the current stub's assumed play/stop rules to a specification.
-
-## First milestone and acceptance
-
-**The game-over jingle plays and the screen leaves its wait when it ends, without Start.** The short
-`GAMEOVER.BIN` bank/SEP set above provides a bounded case. The setup loads file 0x19, requests sound
-0x41, then waits on `func_8001A0A8(0)` (`src/main/game_800155A4.c:802–825`). This proves more than an
-arbitrary music file sounding plausible: transfer completion, parsing, voices and game-visible EOS
-must agree. The recorded title phase makes no sound calls (`docs/pc-port.md:1219`), so “title music”
-is not a demonstrated sequencer workload. Menu cursor SEs are the accompanying raw-voice smoke test.
-Reading the command metadata at `D_8008241C[0x41 * 4]` confirms kind 1, dispatch target
-`func_8001AC58`, player 0 and subsequence 0; its clear repeat flag makes the caller pass repeat count 1
-(S:1549, :1934–1938). The expected convention is 1 = one pass, 0 = indefinite repeat; natural end and
-the precise repeat behavior still need original-library measurement.
-The game-over score has no CC99 loop and, from its 614 delta ticks at resolution 48 and header tempo
-571,428 microseconds per quarter, has a **linear score length of about 7.31 seconds**. This supports a
-short acceptance scenario. It does not assert the original's EOS frame or when release/reverb tails
-become silent; those are exactly the measurements the milestone must collect.
-Its 89 events include 38 note starts, 38 zero-velocity offs, three program changes, three pitch bends,
-six volume/pan controllers and end-of-track. The music bank has three programs and five samples.
-Thus even this short milestone needs channel state and pitch bend, rather than just timed sample starts.
-All nine active music tones use reverb mode 4. The 5–8-day first-slice estimate allows dry output while
-proving playback and EOS; matching the reference's reverb/tails is later fidelity work within the wider
-estimate. Report that omission explicitly in audio comparisons, rather than accepting it as equivalent.
-
-Proposed order and exit evidence:
-
-1. **Observe first.** Extend the existing black-box approach (`tools/pc/redux_libsnd.py:68–80`,
-   `redux/libsnd_probe.lua`) to cover all 36 boundary names: its current list has 34 and omits
-   `SsSeqOpen`/`SsSeqPlay`. Trace game/library origin separately; record virtual frame/tick, arguments,
-   return, sample address, full enabled voice attributes, key on/off and EOS changes. Run the same
-   scripted inputs twice on the same original/rebuilt revision and record disc/ELF/Redux identity.
-   Capture original-library effects through observable ports/state/audio, never its implementation.
-   The replay dispatcher also omits those two SEQ calls (`src/pc/sndtest/sndtest.c:625–664`). Its current
-   replay supplies no VB bytes and substitutes a two-word zero voice attribute (same file :623, :632,
-   :658), which is sufficient for silent stubs, not sound. Extend that replay model for enabled voice
-   attributes and local asset inputs before treating `make pc-libsnd` as a real-sound acceptance test.
-2. **Build the shared core.** Verify transfers and bank/sample address mapping, then direct SE,
-   ADPCM/loop/pitch/ADSR rendering and the one SEP. Headless API replay using the user's own local
-   assets can precede game integration if the native game closure cannot reach game-over yet. Label
-   that result “replay milestone”; the full milestone still requires the real wait to advance.
-3. **Compare behavior exactly.** Same accepted IDs/access numbers, per-bank transfer counts, call
-   order, selected voices/sample addresses and EOS transition at the same nominal vsync. Add
-   one-tick-before/after boundary cases, two banks interleaved, all four players occupied, priority
-   rejection, close/reopen and bank replacement. A current acknowledged return mismatch is not a pass
-   for the new HLE: retire it with evidence or retain an explicit limitation.
-4. **Compare sound separately.** Establish local capture before promising sample-exact tests. Compare
-   onset, duration, pitch, envelope and stereo levels, then aligned PCM/error metrics. Use exact PCM
-   for isolated deterministic decoder tests; agree tolerances for mixed output and publish differences.
-   Listening supplements these checks. Redux is a repeatable reference, not proof of hardware accuracy.
-   No game audio or trace bytes in git.
-   Current [official Redux API documentation](https://pcsx-redux.consoledev.net/Lua/redux-basics/#spu-logger)
-   describes register logging and SPD export with optional sound RAM, rather than mixed PCM capture.
-   A cold capability query on this pin (`tools/redux.lock:5`, `build/pc/d9-capability/capability.log`)
-   found `getCPUCycles` available but **`PCSX.SPU.Logger` absent**. Use retained breakpoint handles on
-   this pin; a newer logger needs a separate tooling change, then timestamp/transfer validation.
-   Upstream commit metadata records [a WAV capture addition on 2026-10-22](https://github.com/grumpycoders/pcsx-redux/commit/02119dcfb97ed7d5167f9aad0b9630d83584ff21),
-   outside the pin's ancestry. Evaluate it separately; it was not exercised here. A tool update changes
-   the rendering reference, so repeat baselines and distinguish API parity from audio fidelity.
-5. **Regress and expand.** Keep synthetic, asset-free unit cases; extend existing sound replay tests
-   (`docs/pc-port.md:1272`) and run the project's farm suites/sanitizers in an implementation lane.
-   Recheck RAM hashes at the same rungs, plus original XA playback with serial volume, mono and
-   reverb controls. Then cover first-stage music, natural end/repeats, transitions, and the two census
-   edge cases before claiming wider coverage. Byte identity still requires `make check`.
-
-This study implements no sound HLE and claims no audio equivalence. The tooling capability query is
-not a sound-implementation validation. The existing replay numbers
-(26,912 game calls, 3,048 compared returns, 177 acknowledged mismatches) are historical probe results,
-not evidence that a real sound implementation passes (`docs/pc-port.md:1268–1270`).
-
-## Questions for the D9 decision
-
-- Approve C and its first measured milestone, or prefer A's earlier audible output with explicit
-  envelope/reverb differences? Is the 12–20-day budget acceptable before expanding coverage?
-- What is the fidelity bar: matching timing/voice decisions and convincing playback first, or a
-  measured PCM tolerance including interpolation/reverb before calling D9 complete?
-- Approve a separate tooling evaluation for newer WAV/SPD capture, or use timed voice/return traces
-  and a listening check first? The current pin's Lua logger is absent; mixed-output capture remains
-  untested in this worktree.
-- Should the first implementation retain the runtime's exact-60-Hz convention? A console-rate clock
-  change affects CD/video too and deserves a separate decision. Exact libsnd tick phase, suppressed
-  tick handling, natural EOS/repeat semantics, the meaning of status value 3, the oversized VH lifetime and
-  restricted SEP open counts need observations regardless of that choice.
-
-Until that decision, retain the silent API contracts. The study authorizes no implementation, new
-dependency, copied library logic, clock-policy change or sound-data distribution.
