@@ -1414,10 +1414,10 @@ void Stg_step_actor_motion_40(StgRec *a) {
     func_8002C8CC((u8 *)a, 0x28, 0x200, 0);
 }
 
-void func_80102A24(StgRec *arg0);
+void Stg_step_optional_actor_animation(StgRec *arg0);
 
 /* Proposed Stg_init_animated_actor. Initializes model and animation zero, scale and colour, advances f08
- * and calls func_80102A24. */
+ * and calls Stg_step_optional_actor_animation. */
 #ifdef NON_MATCHING
 void func_801026F8(StgRec *r) {
     func_8002F9C4((u8 *)r, NULL);
@@ -1426,7 +1426,7 @@ void func_801026F8(StgRec *r) {
     /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)r + 0x15C) = 0x42100200; /* PS1-layout */
     r->f08++;
-    func_80102A24(r);
+    Stg_step_optional_actor_animation(r);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801026F8);
@@ -1469,7 +1469,8 @@ void Stg_start_anim_3(StgRec *r) {
     }
 }
 
-/* When state == 0: func_800322A8(r, 4, 0), state += 1. */
+/* Proposed Stg_start_anim_4. State zero starts animation 4 through func_800322A8 and advances state; later
+ * calls do nothing. */
 void func_801028A8(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 4, 0);
@@ -1477,7 +1478,8 @@ void func_801028A8(StgRec *r) {
     }
 }
 
-/* When state == 0: func_800322A8(r, 5, 0), state += 1. */
+/* Proposed Stg_start_anim_5. State zero starts animation 5 through func_800322A8 and advances state; later
+ * calls do nothing. */
 void func_801028F4(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 5, 0);
@@ -1485,7 +1487,8 @@ void func_801028F4(StgRec *r) {
     }
 }
 
-/* When state == 0: func_800322A8(r, 6, 0), state += 1. */
+/* Proposed Stg_start_anim_6. State zero starts animation 6 through func_800322A8 and advances state; later
+ * calls do nothing. */
 void func_80102940(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 6, 0);
@@ -1493,7 +1496,8 @@ void func_80102940(StgRec *r) {
     }
 }
 
-/* When state == 0: func_800322A8(r, 7, 0), state += 1. */
+/* Proposed Stg_start_anim_7. State zero starts animation 7 through func_800322A8 and advances state; later
+ * calls do nothing. */
 void func_8010298C(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 7, 0);
@@ -1501,7 +1505,8 @@ void func_8010298C(StgRec *r) {
     }
 }
 
-/* When state == 0: func_800322A8(r, 8, 0), state += 1. */
+/* Proposed Stg_start_anim_8. State zero starts animation 8 through func_800322A8 and advances state; later
+ * calls do nothing. */
 void func_801029D8(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 8, 0);
@@ -1511,23 +1516,23 @@ void func_801029D8(StgRec *r) {
 
 extern u32 D_801066A0[];
 
-/* Calls the handler D_801066A0[f09] with arg0, then func_80030150 on the three words at +0x1C and pos; when f0C == 0 calls func_80032488(arg0). */
-void func_80102A24(StgRec *arg0) {
-    PS1_FN(StgFn, D_801066A0[arg0->f09])(arg0);
-    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
-    if (arg0->f0C == 0) {
-        func_80032488(arg0);
+/* Dispatches D_801066A0 by f09, integrates fixed position and advances animation only when f0C is zero. */
+void Stg_step_optional_actor_animation(StgRec *actor) {
+    PS1_FN(StgFn, D_801066A0[actor->f09])(actor);
+    func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
+    if (actor->f0C == 0) {
+        func_80032488(actor);
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+/* Proposed Stg_release_actor_slot. Releases a 0x3C0 actor slot through func_80031824. */
 void func_80102A90(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
 extern u32 D_801066C4[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801066C4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Proposed Stg_dispatch_actor_state. Dispatches D_801066C4 by f08 on a main object-loop callback. */
 void func_80102AB0(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_801066C4[obj->f08])(obj);
@@ -1535,17 +1540,16 @@ void func_80102AB0(ObjHdr *hdr) {
 
 extern u32 D_801066D0[];
 
-/* An actor slot's handler (D_80105338 entry 10, reached from main's first object loop through ObjCall): run the handler the
- * record's byte at +3 selects from the table D_801066D0 (StgFn, on the slot viewed as a StgRec). */
+/* Proposed Stg_dispatch_actor_kind. Dispatches D_801066D0 by f03 on a main object-loop callback. */
 void func_80102AEC(ObjHdr *h) {
     PS1_FN(StgFn, D_801066D0[((StgRec *)h)->f03])((StgRec *)h);
 }
 
 void func_8002F9C4(u8 *, u8 *);
 
-/* State 0 sets the record up and starts animation 0; afterwards each frame it copies position data around in the record (PS1-layout:
- * 8-byte copies 0x14 -> 0x2C and 0x54 -> 0x5C, the 16.16 position words 0x1C..0x2B -> 0x34..0x43 as one StgPos32) and calls func_80032488.
- * codegen: the four words as one struct copy (its own temporaries); as four word stores cc1 copies obj into a0 early for the call and uses
+/* Proposed Stg_step_actor_motion_snapshot. Initializes the model and animation once, then copies position,
+ * fixed position and rotation before advancing animation. */
+/* codegen: the four words as one struct copy (its own temporaries); as four word stores cc1 copies obj into a0 early for the call and uses
  * it as the base of the later stores (16 differing lines, 240 -> 244 B). */
 #ifdef NON_MATCHING
 void func_80102B28(StgRec *obj) {
