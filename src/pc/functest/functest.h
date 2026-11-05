@@ -670,3 +670,5 @@ void functest_st05_Stg_init_animation_block(void);
 void functest_st05_func_8011CC64(void);
 
 void functest_st14_Stg_actor_reaction_begin(void);
+
+void functest_st1d_Stg_actor_reaction_begin(void);
