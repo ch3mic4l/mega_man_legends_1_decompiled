@@ -38,6 +38,8 @@ void functest_st1d_func_8010253C(void) {
         int match = (ids[d]<0x80 && ids[d]==ids[target]) || (ids[e]<0x80 && ids[e]==ids[target]);
         for (i=0; i<SIZE; i++) expected[i] = (u8)(i*37+t+d+e+target+wrap);
         for (i=0; i<sizeof(target_expected); i++) target_expected[i] = (u8)(i*53+t+d+e+target+wrap);
+        { static const u8 flags[]={0,0xFF,0x40,0x80,0x55,0xAA};
+          expected[16+0xC]=flags[(t+d+e+target+wrap)%6]; }
         target_expected[16+0xE]=wrap?255:0;
         memcpy(expected+16+0x430, &timer, 2);
         expected[16+0xD]=ids[d]; expected[16+0xE]=ids[e];
