@@ -1067,3 +1067,5 @@ Final name evidence check: `func_8002DC84` selects pair `a3` of node sublist `a2
 ### Fix round 1
 
 Finding 1: restored `St1eScroll.h` in its declaration, offset assertion and all five member accesses. The local `line_in_row` stays. Proposed field name: `St1eScroll.line_in_row` at +0x06, the within-row line counter read/reset/advanced by `func_80102FD8`; it is not applied. Layout and expressions are unchanged.
+
+Finding 2: restored the original seven-line `func_80101158` comment, retaining every state condition, the 30-frame countdown and the request details. Only `func_80101078` became `Stg_start_scene_script` and `0x15 (unread)` became `0x15 (the requested stage)`, as identified by `stgreq_ids.h`. The proposed name and caller boundary have a separate two-line comment.
