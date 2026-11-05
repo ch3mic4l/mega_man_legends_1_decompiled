@@ -287,7 +287,7 @@ void func_8010068C(void) {}
 StgFx *func_80105884(s32 arg0, s16 arg1, s16 arg2, s16 arg3);
 extern s16 D_800BBC3A;
 extern s8 D_800BBC18;
-extern s8 D_800BBCC0;
+extern s8 D_800BBCC0[];
 extern s16 D_800BBCE2;
 extern s8 D_800BBCF0;
 
@@ -306,7 +306,7 @@ void func_80100694(StgHdlRec *scene) {
         D_800BBC18 = 3;
         D_800BBC3A = 0x80;
         D_800BBCE2 = 0x100;
-        D_800BBCC0 = 3;
+        D_800BBCC0[0] = 3;
         D_800BBCF0 = 1;
         func_80105884((s32)rec->f30, 0x3E8, 0, -0x1F4);
     }
@@ -346,7 +346,7 @@ void func_80100728(StgHdlRec *h) {
         D_800BBAB0 = -0x50;
         D_800BBAC8 = 3;
         D_800BBC18 = 0;
-        D_800BBCC0 = 0;
+        D_800BBCC0[0] = 0;
     }
 }
 
@@ -503,7 +503,7 @@ void func_80100A28(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_801002C8(0);
         D_800BBC18 = 3;
-        D_800BBCC0 = 3;
+        D_800BBCC0[0] = 3;
         D_800BBAC8 = 0;
         D_800BBA90 = 0;
         D_800BBCC4 = 0;
@@ -531,11 +531,9 @@ void func_80100A28(StgHdlRec *h) {
 
 u8 * func_80104448(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 
-/* Scene step of the st02 handler: on its first frame (f10 == 0) it enters mode 1, clears D_800BBCC0, sets flag bit 1 of the f2C record and clears
- * it on the f30 record, resets the five D_8010A5xx counters, starts the 0x40/0x80 effect and places two 0x18-byte records at fixed positions. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: plain C, 3 lines off (288 vs 292 B): the compiler loads f2C before the D_800BBCC0 store, which the original does after it. Only a
- * raw-offset read of f2C keeps the order (a device); round 1 of stagesingle1 dropped that and the parked -3 local. The fixture (513 checks) stands. */
+/* Scene step of an st02 handler; acts only on its first frame (f10 == 0): func_801002C8(1), D_800BBCC0[0] = 0, mask 0x02 set in the
+ * first byte of the f2C record and cleared in the f30 one, D_8010A5E4..F4 set (1, 0x20 x3, 2), the actors of pool mask 0x40 killed
+ * (func_8002EE90(0x40, 0x80)) and func_80104448 called for two fixed positions (0x18, 0, 0x1E, -3, 1). Caller and object unknown. */
 void func_80100B6C(StgHdlRec *scene) {
     s16 spawn_pos[3];
     u8 *obj_a;
@@ -544,7 +542,7 @@ void func_80100B6C(StgHdlRec *scene) {
 
     if (((StgRec *)scene)->f10 == 0) {
         func_801002C8(1);
-        D_800BBCC0 = 0;
+        D_800BBCC0[0] = 0;
         obj_a = PS1_P(u8, ((StgRec *)scene)->f2C);
         *obj_a |= 2;
         obj_b = PS1_P(u8, ((StgRec *)scene)->f30);
@@ -566,9 +564,6 @@ void func_80100B6C(StgHdlRec *scene) {
         func_80104448(spawn_pos, 0x18, 0, 0x1E, -3, 1);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100B6C);
-#endif
 
 /* When f10 == 0: calls func_801002C8(0); D_8010A5E4 = 0; mask 0x02 of the first byte of the record at f2C is cleared and of the one at f30 set;
  * func_8002EE90(0x40, 0x80); D_800BBCC0 = 3, D_800BBCC4, D_800BBCC8 and D_800BBCE0 cleared, D_800BBCE2 = 0x100; func_80105884(f30, 0x3E8, 0, -0x1F4).
@@ -585,7 +580,7 @@ void func_80100C90(StgHdlRec *h) {
         r30 = PS1_P(u8, ((StgRec *)h)->f30);
         *r30 |= 2;
         func_8002EE90(0x40, 0x80);
-        D_800BBCC0 = 3;
+        D_800BBCC0[0] = 3;
         D_800BBCC4 = 0;
         D_800BBCC8 = 0;
         D_800BBCE0 = 0;
@@ -612,7 +607,7 @@ void func_80100D78(StgHdlRec *h) {
         func_801002C8(1);
         D_800BBAC8 = 3;
         D_800BBA90 = 3;
-        D_800BBCC0 = 0;
+        D_800BBCC0[0] = 0;
         D_800BBC18 = 0;
         /* matching form: the raw read of f24 (not the field) keeps the load after the global stores */
         tgt = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x24)); /* PS1-layout */

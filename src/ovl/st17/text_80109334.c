@@ -782,7 +782,8 @@ void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
 /* Outside state 3, applies the first nonzero low-24-bit hit from the eight
  * near-object entries to the actor's life, plays hit sound 0xA0 and sets
- * f15E to 0x7FFF. Exhausted life starts the cursor effect group. */
+ * f15E to 0x7FFF. Exhausted life starts the cursor effect group.
+ * Called by func_8010A6D0. */
 void St17_apply_first_hit(StgRec *actor) {
     s32 entry_offset;
     u32 hit;

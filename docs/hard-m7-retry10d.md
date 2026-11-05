@@ -29,14 +29,14 @@ m7-retry10d r1 (decomp lane) rechecked the main FUNCTIONALs that `docs/hard-m7-m
 - `func_8002AEE4` (217 → 151 lines, 996 / 996 B): record cursors; PS1-layout tags on the header and vertex views. The r1 named
   tag/mask locals (114 lines) built the OT link by hand; the review restored `addPrimLen(slot, packet, 6/8)` (C6: the mask-local
   ruling does not waive it).
+- `func_80023144` (179 → 173 lines, score 4710 → 4300): the w/h word and the SPRT command word as locals set once per tile row.
+  The command word `code | 0x64000000` written inline is hoisted by cc1 to the record loop. The target builds it at the row loop.
 
 ## Back to the pre-retry10d body
 
 - `func_80025900` (181 lines, score 6428, 2416 / 2412 B): r1's link mask as a named local (173 lines, score 4691) replaced
   `PSX_LINK(p)` at both link sites, against C6. With `PSX_LINK` restored the mask local is unused and the body is the pre-retry10d
   one, so it no longer counts as closer. The user (2026-11-04) had accepted the closer form subject to C6.
-- `func_80023144` (179 → 173 lines, score 4710 → 4300): the w/h word and the SPRT command word as locals set once per tile row.
-  The command word `code | 0x64000000` written inline is hoisted by cc1 to the record loop. The target builds it at the row loop.
 
 ## Unchanged
 
