@@ -16,8 +16,8 @@ setting in `config/compilers.yaml` is `-G0` for
 `src/main/game_80017618.c`. The sandboxed first score failed because the legacy
 compiler supplied no input to MASPSX (`FileNotFoundError: '-G0'`); all final
 measurements use the approved execution outside the sandbox, with settings
-unchanged. A nonzero diff exit means a measured mismatch, not a successful
-promotion.
+unchanged. Every completed census comparison exited 1 for a measured mismatch;
+exit-2 setup failures supplied no scores and are excluded.
 
 Earlier forms and barriers are summarized in `hard-m7-solsw55.md` (the first
 eight pool entries), `hard-m7-solsw56.md` (sound/CD and ring functions),
