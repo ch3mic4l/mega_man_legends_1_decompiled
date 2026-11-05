@@ -271,6 +271,57 @@ generalizing the short header description in key-facts to every chunk type.
 
 ### Disc inventory
 
+Reproduce the metadata census and the three-file join from the repository root after `make extract`:
+
+```sh
+.venv/bin/python tools/sound_census.py
+.venv/bin/python tools/sound_census.py --check
+```
+
+The tool reads local inputs through `mmlarc.walk_archive`, `bootflow.read_file_table` and
+`bootflow.parse_disc_xml`. It writes no files and prints only aggregate metadata and names, never
+payload bytes or digest values. `--check` compares the computed output with this expected block
+(exit 0 = equal, 1 = metadata differs, 2 = missing/invalid inputs):
+
+<!-- sound-census:expected -->
+```text
+archives=205
+VAB occurrences=182 archives=92 paths=98 bytes=12512..343280
+SEP occurrences=75 archives=75 paths=38 bytes=55..37235
+SEQ occurrences=0 archives=0 paths=0 bytes=none
+VAB head_bytes=3104..6688 body_bytes=9408..337104
+canonical VAB=94 SEP=33 paths_with_multiple_contents=0
+VAB programs=1..8 sample_count=1..35 version=7..7
+VAB active_tones=5282 normal_tones=4389 reverb_tones=893 zero_modulation_tones=5282
+samples=2109 ADPCM_filters=5
+SEP sequences=125 per_container=1..4 open_equal=68 open_differ=7
+score resolution=48..48 note_messages=156380 zero_offs=78190 programs=714 bends=898 controls=2377
+score running_status=56911 EOT=125 peak_pairs=16 sequences_at_peak=14
+bends center=740 noncenter=158 distinct=22
+loop_controls starts=113 ends=113 infinite_counts=113
+restricted ST06_01.BIN requested=1 physical=2
+restricted ST06_01B.BIN requested=1 physical=2
+restricted ST06_04.BIN requested=1 physical=2
+restricted ST0F_02.BIN requested=1 physical=2
+restricted ST0F_02B.BIN requested=1 physical=2
+restricted ST0F_02C.BIN requested=1 physical=2
+restricted ST0F_02D.BIN requested=1 physical=2
+oversized ST19_03.BIN chunk=0x3c800 name=t_tw04a.vab head=0x1a20 slot=2
+file_table_entries=248
+file 0x19 GAMEOVER.BIN LBA=1593 bytes=327680
+  VAB chunk=0x4800 name=e_gover.vab bytes=126480
+  VAB chunk=0x24800 name=m_gover.vab bytes=167072
+  SEP chunk=0x4e800 name=m_gover.sep bytes=314
+file 0x1d INIT_DAT.BIN LBA=1788 bytes=204800
+  SEP chunk=0x30000 name=common2.sep bytes=3732
+file 0x26 ST00.BIN LBA=2084 bytes=1024000
+  VAB chunk=0x9e000 name=t_op01b.vab bytes=76928
+  VAB chunk=0xb2000 name=e_op01b.vab bytes=64960
+  VAB chunk=0xc2800 name=m_op01b.vab bytes=202432
+  SEP chunk=0xf5000 name=m_op01b.sep bytes=14859
+```
+<!-- sound-census:end -->
+
 **Read-only census:** sorted all 205 `extract/us/disc/CDDATA/DAT/*.BIN`, using existing
 `tools/mmlarc.py:132–155` (`walk_archive`, `parse_header`, `stride_sectors`). Counted types and distinct
 header paths; inspected only sound format metadata. These are occurrences, so repeated banks count
@@ -345,8 +396,8 @@ Concrete file-table join, using `tools/bootflow.py:2010–2026` against this wor
 | 0x26 / `ST00.BIN` / 2084 / 1,024,000 | +0x9e000 `t_op01b.vab` 76,928; +0xb2000 `e_op01b.vab` 64,960; +0xc2800 `m_op01b.vab` 202,432; +0xf5000 `m_op01b.sep` 14,859 |
 
 These are basenames of header paths under `..\sound\moto\se\vab\` and `..\sound\moto\se\seq\`;
-payloads begin 0x800 bytes after the listed header offsets. Reproduce with the existing archive walker
-and the table/XML LBA join, without extracting or committing new payload files.
+payloads begin 0x800 bytes after the listed header offsets. The census command above reproduces
+this join without extracting or committing new payload files.
 
 ### Public formats
 
