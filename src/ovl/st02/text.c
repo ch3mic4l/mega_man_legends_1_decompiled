@@ -2193,11 +2193,13 @@ void func_80103988(StgRec *rec) {}
 extern u32 D_80107994[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80107994 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_80103990(StgRec *obj) {
-    PS1_FN(StgFn, D_80107994[obj->state])(obj);
+/* Proposed: Stg_scene_dispatch_animation_07. */
+void func_80103990(StgRec *rec) {
+    PS1_FN(StgFn, D_80107994[rec->state])(rec);
 }
 
 /* When the byte at the address in f98 is 0: func_800322A8(arg0, 3, 0) and state++. */
+/* Proposed: Stg_scene_start_animation_03_at_frame_00. */
 void func_801039CC(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0) {
         func_800322A8((u8 *)rec, 3, 0);
@@ -2206,23 +2208,26 @@ void func_801039CC(StgRec *rec) {
 }
 
 /* When the byte at the address in f98 is 0: func_800322A8(arg0, 1, 0) and state++. */
-void func_80103A20(StgRec *rec) {
+void Stg_scene_start_animation_01_at_frame_00(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0) {
         func_800322A8((u8 *)rec, 1, 0);
         rec->state = (u8) (rec->state + 1);
     }
 }
 
+/* Empty handler; its specific scene role is unknown. */
 void func_80103A74(StgRec *rec) {}
 
 extern u32 D_801079A0[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801079A0 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_80103A7C(StgRec *obj) {
-    PS1_FN(StgFn, D_801079A0[obj->state])(obj);
+/* Proposed: Stg_scene_dispatch_animation_03. */
+void func_80103A7C(StgRec *rec) {
+    PS1_FN(StgFn, D_801079A0[rec->state])(rec);
 }
 
 /* When state is 0: func_800322A8(rec, 5, 0) and state += 1. */
+/* Proposed: Stg_scene_start_animation_05. */
 void func_80103AB8(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 5, 0);
@@ -2231,6 +2236,7 @@ void func_80103AB8(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 6, 0) and state += 1. */
+/* Proposed: Stg_scene_start_animation_06. */
 void func_80103B04(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 6, 0);
@@ -2239,6 +2245,7 @@ void func_80103B04(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 7, 0) and state += 1. */
+/* Proposed: Stg_scene_start_animation_07. */
 void func_80103B50(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 7, 0);
@@ -2247,6 +2254,7 @@ void func_80103B50(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 8, 0) and state += 1. */
+/* Proposed: Stg_scene_start_animation_08. */
 void func_80103B9C(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 8, 0);
@@ -2254,11 +2262,12 @@ void func_80103B9C(StgRec *rec) {
     }
 }
 
-/* func_800322A8(h, 9, 0), then the byte at offset 0xA (state) is incremented. */
-void func_80103BE8(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_800322A8(arg0, 9, 0);
-    arg0[0xA] = (u8) (arg0[0xA] + 1);
+/* func_800322A8(rec, 9, 0), then the byte at offset 0xA (state) is incremented. */
+/* Proposed: Stg_scene_start_animation_09. */
+void func_80103BE8(StgRec *rec) {
+    u8 *record_bytes = (u8 *)rec;
+    func_800322A8(record_bytes, 9, 0);
+    record_bytes[0xA] = (u8) (record_bytes[0xA] + 1); /* PS1-layout: state byte at +0x0A. */
 }
 
 /* When the byte at the address in f98 is 0x12: state++. */

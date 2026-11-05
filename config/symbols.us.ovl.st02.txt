@@ -8,3 +8,4 @@ Stg_scene_step_actor_drift = 0x801020B0; // type:func
 Stg_scene_step_spinning_actor = 0x80102458; // type:func
 Stg_start_sequence_c = 0x801033A4; // type:func
 Stg_start_sequence_d = 0x80103418; // type:func
+Stg_scene_start_animation_01_at_frame_00 = 0x80103A20; // type:func
