@@ -2327,17 +2327,19 @@ void func_80104394(StgRec *rec) {
 
 extern u32 D_80106BFC[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80106BFC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Proposed Stg_dispatch_actor_state. Dispatches D_80106BFC by f08 on a main object-loop callback. */
 void func_801043B4(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80106BFC[obj->f08])(obj);
 }
 
-/* Empty: the body does nothing. */
+/* Empty table handler; its distinct semantic role is not established. Keep func_: the table does not
+ * identify its scene role. */
 void func_801043F0(StgRec *r) {}
 
-/* State machine on state. State 0: f44 = 0, halfword at +0xC = 0, halfword at +0xE = 0xC00, then falls into state 1. State 1: f44 += 0x40 until f44 >= 0xC0, then f0B = 5, state 2. State 2: f0B counts down to 0, then state 3. State 3: f44 -= 0x40 until f44 < -0xBF, then state = 0, f0B = 5. State 4: f0B counts down to 0, then state = 1. Every call: f38.x += 5, f38.y += 1; when f38.x >= 0x181, f09 = 0. */
-void func_801043F8(StgRec *r) {
+/* Oscillates f44 through its state machine while advancing f38.x/y, and resets f09 once f38.x reaches
+ * 0x181. */
+void Stg_step_swaying_transform(StgRec *r) {
     switch (r->state) {
     case 0:
         r->f44 = 0;
@@ -2379,7 +2381,7 @@ void func_801043F8(StgRec *r) {
     }
 }
 
-/* Adds 0x18 to the halfword at +0xC and 0x14 to the halfword at +0xE. */
+/* Proposed Stg_step_transform_angles. Adds 0x18 and 0x14 to the angle halfwords at offsets 0x0C and 0x0E. */
 void func_80104520(StgRec *r) {
     *(u16 *)&r->f0C += 0x18; /* PS1-layout */
     *(u16 *)&r->f0E += 0x14; /* PS1-layout */
@@ -2387,9 +2389,8 @@ void func_80104520(StgRec *r) {
 
 extern u32 D_80106C08[];
 
-/* Object step: the first call (f08 == 0) sets bits 1 and 2 of the flag byte, takes its stage-bank entry (key 0), colour 0x808080, the angle
- * halfwords +0xC/+0xE/+0x10 = 0, 0xC00, 0 and f44/f46 = 0; later calls run the handler D_80106C08[f09]. Then the MATRIX at +0x18 becomes the
- * identity scaled by 0x100 (mode 2) or 0x200, times the rotation of the angles (+0xC, +0xE, f44). */
+/* Proposed Stg_step_scaled_transform. Initializes the model or dispatches D_80106C08, then builds the
+ * scaled rotation matrix at offset 0x18. */
 void func_8010453C(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     VECTOR scale;
@@ -2446,8 +2447,8 @@ void func_8010453C(ObjHdr *h) {
 
 extern u32 D_80106C14[], D_80106C1C[];
 
-/* An effect pool slot's handler (D_801055B8 entry 8, at scratchpad +0x64: main's func_800172F4 calls it through ObjCall): run the
- * handler the byte at +3 selects from D_80106C14 (byte +0xD is 0) or from D_80106C1C. */
+/* Proposed Stg_dispatch_effect_variant. Selects D_80106C14 or D_80106C1C by f0D and dispatches by f3; main
+ * calls through ObjCall. */
 void func_801046A0(ObjHdr *h) {
     if ((s8)((StgFx *)h)->f0D == 0) {
         PS1_FN(StgFxFn, D_80106C14[((StgFx *)h)->f3])((StgFx *)h);
@@ -2456,10 +2457,10 @@ void func_801046A0(ObjHdr *h) {
     }
 }
 
-/* Every eighth call (the counter at +9) spawns a kind-3 effect at the object's position (f1C/f1E/f20), f0E 0x14, f24 0x10..0x17. */
-void func_8010470C(StgFx *a) {
+/* Every eighth call allocates a kind-3 effect at the source position with a 20-frame lifetime. */
+void Stg_emit_expanding_effect(StgFx *a) {
     StgFx *e;
-    u16 y;
+    u16 y; /* NEEDED: u32 or s32 gives 1 differing line. */
 
     if ((a->f09 & 7) == 0) {
         e = (StgFx *)func_80031618();
@@ -2485,9 +2486,8 @@ void func_8010470C(StgFx *a) {
 }
 
 
-/* Effect handler (D_80106C1C entry 0): bit 1 of the flags byte follows D_800C4C50 == 1. While the countdown f0E (n) is positive
- * it steps down: f22 += 0x20 at n 5, 10 and 15, f1E drops by n / 3 + 1 and f24 grows by n / 6 + 1 (the old n, signed bytes).
- * At 0 the record goes to func_80031988. */
+/* Proposed Stg_step_expanding_effect. Mirrors scene mode 1 into mask 0x02, changes position and size while
+ * counting down and releases the effect at zero. */
 void func_801047E0(StgFx *fx) {
     s8 n;
 
@@ -2513,11 +2513,10 @@ void func_801047E0(StgFx *fx) {
     }
 }
 
-/* Effect handler (D_80106C14 entry 1, StgFxFn, the sibling of func_8010470C): every eighth call (the counter at +9) spawns a kind-3
- * effect at the object's position (f1C/f20 plus rand() & 3 each, f1E as it is), f3 1, f0D 1, f0E 0x20, f24 0x12..0x15. */
-void func_80104904(StgFx *a) {
+/* Every eighth call allocates a kind-3 effect with x/z jitter and a 32-frame lifetime. */
+void Stg_emit_fading_effect(StgFx *a) {
     StgFx *e;
-    s16 y;
+    s16 y; /* NEEDED: s32 gives 1 differing line. */
 
     if ((a->f09 & 7) == 0) {
         e = (StgFx *)func_80031618();
@@ -2542,18 +2541,17 @@ void func_80104904(StgFx *a) {
     a->f09++;
 }
 
-/* Effect handler (D_80106C1C entry 1, StgFxFn, the sibling of func_801047E0): bit 1 of the flags byte follows D_800C4C50 == 3 with
- * D_800C4C58 > 0; while f0E (n, signed) > 0 pull f18 down by 0x20202, f1E by 1 (n above 0x10) or 2, and count n down; at 0 hand the
- * record to func_80031988. */
-void func_801049F4(StgFx *a) {
+/* Mirrors scene mode 3 with a positive counter into mask 0x02, reduces colour and height until releasing
+ * the effect. */
+void Stg_step_fading_effect(StgFx *a) {
     if (D_800C4C50 == 3 && D_800C4C58 > 0) {
         a->kind |= 2;
     } else {
         a->kind &= 0xFD;
     }
-    if ((s8)a->f0E > 0) {
+    if ((s8)a->f0E > 0) { /* NEEDED: removing s8 gives 2 differing lines; caching f0E gives 23, 192 -> 184 B. */
         a->f18 -= 0x20202;
-        if ((s8)a->f0E > 0x10) {
+        if ((s8)a->f0E > 0x10) { /* NEEDED: removing s8 gives 2 differing lines. */
             a->f1E -= 1;
         } else {
             a->f1E -= 2;
