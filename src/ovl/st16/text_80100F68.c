@@ -1241,6 +1241,8 @@ void Stg_anim_start(StgRec *obj) {
 }
 
 void Stg_anim_palette_step(StgRec *);
+/* f0D += 1. When f0C < (s8)f0D: func_801030B4(rec) and, if that returns non-zero,
+ * func_800319F4(rec). Then always Stg_anim_palette_step(rec). */
 /* Proposed Stg_anim_step: counts the displayed ticks, advances or ends the animation entry and runs
  * palette interpolation. Other overlay copies defer the family rename.
  */
@@ -1295,6 +1297,11 @@ void Stg_anim_palette_step(StgRec *rec) {
     }
 }
 
+/* Sets prev_image = cur_image and reads the control byte (s8) of the current entry. A negative
+ * byte: -1 returns -1 when entry_ticks == ticks_shown (otherwise the entry stays); any other
+ * negative sets entry = script + (ctl & 0x7F) * 4. A non-negative byte advances entry by 4. Then
+ * loads entry_ticks from the entry, clears ticks_shown, sets cur_image from the entry's frame
+ * index (lo + hi * 256, scaled by 2 into D_800AD168) and returns 0. */
 /* Proposed Stg_anim_advance_entry: decodes entry control/duration and the image index, returning -1 at
  * a completed terminal entry. Other overlay copies defer the family rename.
  */
