@@ -654,61 +654,65 @@ typedef struct {
 PS1_LAYOUT(St18StatePair, 0x0E);
 STATIC_ASSERT(STG_OFF(St18StatePair, state) == 0x0C, st18statepair_state);
 
-void func_801010FC(StgRec *arg0) {
-    u32 temp_v0;
-    u32 temp_v0_2;
-    s32 temp_v1;
-    u32 temp_v1_2;
-    u32 temp_v1_3;
-    u32 temp_v1_4;
-    StgRec *rec;
+/* Runs the f09 phase and scene-triggered vertex scripts each frame, ticking
+ * the animation when f0D is zero. Frame-indexed tables update the linked
+ * actor state; f0E/f0F pulse brightness when the display flag allows it.
+ * The object identity is unknown, so its address name remains. */
+void func_801010FC(StgRec *rec) {
+    u32 brightened;
+    u32 dimmed;
+    s32 phase;
+    u32 frame_phase1;
+    u32 frame_phase2;
+    u32 frame_phase5;
+    StgRec *linked_actor;
 
-    PS1_FN(StgFn, D_801024A8[arg0->f09])(arg0);
-    if (arg0->f0D == 0) {
-        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
-        func_80032488(arg0);
+    PS1_FN(StgFn, D_801024A8[rec->f09])(rec);
+    if (rec->f0D == 0) {
+        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
+        func_80032488(rec);
     }
-    func_801009A0(arg0);
-    temp_v1 = arg0->f09;
-    rec = PS1_P(StgRec, D_800C4C78);
-    /* Caching arg0->f98: formlint 29 differing lines, size 476 -> 468 B. */
-    switch (temp_v1) {                              /* irregular */
+    func_801009A0(rec);
+    phase = rec->f09;
+    linked_actor = PS1_P(StgRec, D_800C4C78);
+    /* Caching rec->f98: formlint 29 differing lines, size 476 -> 468 B. */
+    switch (phase) {                              /* irregular */
     case 1:
-        temp_v1_2 = *PS1_P(u8, arg0->f98);
-        if (temp_v1_2 >= 0x22U) {
-            ((St18StatePair *)rec)->state.value = D_8010214C[temp_v1_2];
+        frame_phase1 = *PS1_P(u8, rec->f98);
+        if (frame_phase1 >= 0x22U) {
+            ((St18StatePair *)linked_actor)->state.value = D_8010214C[frame_phase1];
         }
         break;
     case 2:
-        temp_v1_3 = *PS1_P(u8, arg0->f98);
-        if (temp_v1_3 < 5U) {
-            ((St18StatePair *)rec)->state.value = D_801021C8[temp_v1_3];
+        frame_phase2 = *PS1_P(u8, rec->f98);
+        if (frame_phase2 < 5U) {
+            ((St18StatePair *)linked_actor)->state.value = D_801021C8[frame_phase2];
         }
         break;
     case 5:
-        if ((u8) arg0->fAC == 0x15) {
-            temp_v1_4 = *PS1_P(u8, arg0->f98);
-            if (temp_v1_4 >= 0x1BU) {
-                ((St18StatePair *)rec)->state.value = D_8010219E[temp_v1_4];
+        if ((u8) rec->fAC == 0x15) {
+            frame_phase5 = *PS1_P(u8, rec->f98);
+            if (frame_phase5 >= 0x1BU) {
+                ((St18StatePair *)linked_actor)->state.value = D_8010219E[frame_phase5];
             }
         }
         break;
     }
-    if ((s8) arg0->pad115[0x36] != -1) {
-        if ((s8) arg0->f0F == 0) {
-            temp_v0 = arg0->f0E + 1;
-            arg0->f0E = temp_v0;
-            if ((s8) temp_v0 == 0xF) {
-                arg0->f0F = 1;
+    if ((s8) rec->pad115[0x36] != -1) {
+        if ((s8) rec->f0F == 0) {
+            brightened = rec->f0E + 1;
+            rec->f0E = brightened;
+            if ((s8) brightened == 0xF) {
+                rec->f0F = 1;
             }
         } else {
-            temp_v0_2 = arg0->f0E - 1;
-            arg0->f0E = temp_v0_2;
-            if (((u32)temp_v0_2 << 0x18) == 0) {
-                arg0->f0F = 0;
+            dimmed = rec->f0E - 1;
+            rec->f0E = dimmed;
+            if (((u32)dimmed << 0x18) == 0) {
+                rec->f0F = 0;
             }
         }
-        *(s16 *)&arg0->pad1E0[0x46] = (arg0->f0E * 0x421) + 0x4210;
+        *(s16 *)&rec->pad1E0[0x46] = (rec->f0E * 0x421) + 0x4210;
     }
 }
 
@@ -895,13 +899,13 @@ void func_801018CC(StgRec *r) {
 
 extern u32 D_801027C8[]; /* a table of handler addresses (StgFn), indexed by f09 */
 
-void func_80101918(StgRec *arg0) {
-    PS1_FN(StgFn, D_801027C8[arg0->f09])(arg0);
-    if (arg0->f0D == 0) {
-        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
-        func_80032488(arg0);
+void func_80101918(StgRec *rec) {
+    PS1_FN(StgFn, D_801027C8[rec->f09])(rec);
+    if (rec->f0D == 0) {
+        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
+        func_80032488(rec);
     }
-    func_801014FC(arg0);
+    func_801014FC(rec);
 }
 
 /* An object-loop handler (D_80101E1C[6][0], slot 0x5C): main calls it through ObjCall; the slot is viewed as a StgRec. */
@@ -935,23 +939,23 @@ void func_80101A38(StgRec *r) {}
  * the halfwords at +0x1E and +0x26 (middle entry 0) and calls StgFx_spawn_type_0E(triple, 0x1F4, 0).
  * Case 1 adds 0xFFFF0000 to f20, case 2 adds 0xFFFE0000. */
 void func_80101A40(StgRec *r) {
-    s16 triple[4];
+    s16 position[4];
     s32 x;
     s32 z;
-    u8 st; /* narrow byte local: a u32/s32 local changes 14 lines and shrinks the function from 164 to 156 bytes (the state is read once, st + 1 is stored back) */
-    s32 k;
+    u8 state_byte; /* narrow byte local: a u32/s32 local changes 14 lines and shrinks the function from 164 to 156 bytes (the state is read once, state_byte + 1 is stored back) */
+    s32 state;
 
-    st = r->state;
-    k = st;
-    switch (k) {
+    state_byte = r->state;
+    state = state_byte;
+    switch (state) {
     case 0:
-        r->state = st + 1;
+        r->state = state_byte + 1;
         x = *(s16 *)((u8 *)r + 0x1E); /* PS1-layout; an s32 temp makes the load sign-extending (lh), the direct s16 copy gives lhu */
-        triple[1] = 0;
-        triple[0] = x;
+        position[1] = 0;
+        position[0] = x;
         z = *(s16 *)((u8 *)r + 0x26); /* PS1-layout */
-        triple[2] = z;
-        StgFx_spawn_type_0E((u16 *)triple, 0x1F4, 0);
+        position[2] = z;
+        StgFx_spawn_type_0E((u16 *)position, 0x1F4, 0);
         break;
     case 1:
         r->f20 += 0xFFFF0000;
@@ -966,26 +970,27 @@ s32 rsin(s32);
 /* When state is 0, clears f0C and adds 1 to state and returns. Otherwise increments the byte f0C
  * and sets f20 = rsin(f0C as a signed byte, scaled by 64) * 0x140 + 0xFC180000. */
 void func_80101AE4(StgRec *r) {
-    u8 temp;
+    u8 phase;
 
     if (r->state == 0) {
         r->f0C = 0;
         r->state = (u8)(r->state + 1);
         return;
     }
-    temp = (u8)(r->f0C + 1);
-    r->f0C = temp;
-    r->f20 = (u32)((u32)(rsin((s32)((u32)temp << 0x18) >> 0x12) * 0x140) + 0xFC180000);
+    phase = (u8)(r->f0C + 1);
+    r->f0C = phase;
+    r->f20 = (u32)((u32)(rsin((s32)((u32)phase << 0x18) >> 0x12) * 0x140) + 0xFC180000);
 }
 
 void func_800334C4(StgRec *);
-extern u32 D_801027E8[]; /* a table of handler addresses (StgFn), indexed by f09 */
-
-void func_80101B60(StgRec *arg0) {
-    PS1_FN(StgFn, D_801027E8[arg0->f09])(arg0);
-    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
-    func_80032538(arg0);
-    func_800334C4(arg0);
+extern u32 D_801027E8[]; /* Runs the f09 phase, rounds fixed-point position and updates the object
+ * transform through func_80032538/func_800334C4. The object kind is unknown,
+ * so its address name remains. */
+void func_80101B60(StgRec *rec) {
+    PS1_FN(StgFn, D_801027E8[rec->f09])(rec);
+    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
+    func_80032538(rec);
+    func_800334C4(rec);
 }
 
 /* An object-loop handler (D_80101DF0[10][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
@@ -1076,14 +1081,14 @@ PS1_LAYOUT(StgPoolSlotB, 0x20);
 /* Calls func_800316BC; when it returns a slot, sets kind = 1, f2 = 0xB, f0D = 0, f0C = 0 and f1C
  * = func_8003AC24(0xC0000). */
 void func_80101D94(void) {
-    StgPoolSlotB *p;
+    StgPoolSlotB *slot;
 
-    p = (StgPoolSlotB *)func_800316BC();
-    if (p != NULL) {
-        p->kind = 1;
-        p->f2 = 0xB;
-        p->f0D = 0;
-        p->f0C = 0;
-        p->f1C = func_8003AC24(0xC0000);
+    slot = (StgPoolSlotB *)func_800316BC();
+    if (slot != NULL) {
+        slot->kind = 1;
+        slot->f2 = 0xB;
+        slot->f0D = 0;
+        slot->f0C = 0;
+        slot->f1C = func_8003AC24(0xC0000);
     }
 }
