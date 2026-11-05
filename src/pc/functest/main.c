@@ -868,6 +868,20 @@ static const struct {
     {"st0b_func_80103A1C", functest_st0b_func_80103A1C},
     {"st0b_Stg_near_actor_init", functest_st0b_Stg_near_actor_init},
     {"st19_Stg_near_actor_init", functest_st19_Stg_near_actor_init},
+
+    {"st06_func_801160B4", functest_st06_func_801160B4},
+    {"st06_func_80116294", functest_st06_func_80116294},
+    {"st06_func_80116394", functest_st06_func_80116394},
+    {"st06_func_80115128", functest_st06_func_80115128},
+    {"st06_func_801157A0", functest_st06_func_801157A0},
+    {"st06_func_80116994", functest_st06_func_80116994},
+    {"st06_func_8011680C", functest_st06_func_8011680C},
+    {"st06_func_80116D28", functest_st06_func_80116D28},
+    {"st06_func_801144DC", functest_st06_func_801144DC},
+    {"st0f_func_801043CC", functest_st0f_func_801043CC},
+    {"st12_func_801045E4", functest_st12_func_801045E4},
+    {"support_func_801D8704", functest_support_func_801D8704},
+    {"st12_Stg_near_actor_init", functest_st12_Stg_near_actor_init},
 };
 
 int main(int argc, char **argv) {

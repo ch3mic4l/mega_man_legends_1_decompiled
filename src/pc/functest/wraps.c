@@ -2621,3 +2621,7 @@ void st0b__Stg_near_actor_step(StgRec *a) { if (ft_solsw109_wrap && ft_gen_hook)
 
 void __real_st19__Stg_near_actor_step(StgRec *a);
 void st19__Stg_near_actor_step(StgRec *a) { if (ft_solsw109_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW109_ST19_NEAR, FTG_ARG(a), 0, 0); else __real_st19__Stg_near_actor_step(a); }
+
+FTG_D(FTG_ST06_6A8C, st06__func_80116A8C, (void *r, StgTabRec *sub, s32 row), (r, sub, row), r, sub, row)
+
+FTG_D(FTG_ST12_NEAR_STEP, st12__Stg_near_actor_step, (StgRec *r), (r), r, 0, 0)
