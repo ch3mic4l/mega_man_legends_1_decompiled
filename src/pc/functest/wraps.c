@@ -2587,3 +2587,5 @@ void st1a__func_80114A7C(StgRec *a, void *b) { if (ft_hook_solsw111_146D8) ft_ho
 FTG_D(FTG_ST1A_5828, st1a__func_80115828, (void *a, void *b), (a,b), a,b,0)
 
 FTG_D(FTG_ST1A_65FC, st1a__func_801165FC, (void *a, void *b), (a,b), a,b,0)
+
+FTG_D(FTG_ST1A_NEAR_STEP, st1a__Stg_near_actor_step, (StgRec *a), (a), a,0,0)
