@@ -190,6 +190,8 @@ FUNCTEST_DOUBLES = [
                     ("src/main/actor_anim.c", "func_80033F04", "real"), ("src/main/game_8003545C.c", "func_80035724", "real"), ("src/main/game_8003545C.c", "func_8003545C", "real"), ("src/main/game_80037534.c", "func_8003AC24"), ("src/main/game_80037534.c", "func_80037C50", "real"), ("src/main/game_80037534.c", "func_80037818", "real"), ("src/main/game_80037534.c", "Stage_idx_debris", "real"), ("src/main/game_80037534.c", "func_800398F8", "real"),
                     # the camera aim: Scene_view_draw (cross-object) and func_80038894 (its own unit; src/pc/functest/func_80038894.c) replace it through ft_hook_func_80037FB4
                     ("src/main/game_80037534.c", "func_80037FB4", "real"),
+                    # func_80038894's other camera step (C in its own unit since m7-lastasm1; src/pc/functest/func_80038894.c observes it through FTG_392CC)
+                    ("src/main/game_80037534.c", "func_800392CC", "real"),
                     ("src/main/game_800485E4.c", "Contact_probe_floor", "real"), ("src/main/game_800485E4.c", "func_8004A060", "real"),
                     ("src/main/game_800485E4.c", "func_800534E0", "real"), ("src/main/game_800485E4.c", "func_80052B04", "real"),
                     ("src/main/game_800485E4.c", "func_8004BDC8", "real"),
@@ -314,7 +316,7 @@ FUNCTEST_GEN_WRAPS = ["func_8005D7C0", "func_80050C2C", "func_8001D854", "func_8
                       "func_8003648C",
                       # st1a func_80100DFC's test (src/pc/functest/st1a_func_80100DFC.c, also st06_func_801067CC.c for func_8001EAE8): main's effect starters
                       "func_8001F580", "func_8001EAE8", "func_8001EC0C", "func_8001F070",
-                      # Dbg_menu_step's test (src/pc/functest/Dbg_menu_step.c): the sound sync and the player-record copy (func_8001FE38 runs for real)
+                      # Dbg_menu_step's and Mode_menu_step's tests (src/pc/functest/Dbg_menu_step.c, Mode_menu_step.c): the sound sync and the player-record copy (func_8001FE38 runs for real)
                       "func_8001F5E4", "func_800425FC",
                       # st12 func_80105DA0's test (src/pc/functest/st12_func_80105DA0.c, also st03 func_8010F060): the camera restore (its own hook, ft_hook_camera_end_restore)
                       "Camera_move_end_scene_restore", "func_80031D5C", "func_8003A13C", "func_80037634", "Nearobj_mask_clear", "func_80039B80",
@@ -344,8 +346,8 @@ FUNCTEST_GEN_WRAPS = ["func_8005D7C0", "func_80050C2C", "func_8001D854", "func_8
                       "func_80031618", "rcos", "rsin",
                       # func_800598C8's test (src/pc/functest/func_800598C8.c): the argument-less routine it calls after the list swap (the other callees are above)
                       "func_80061320",
-                      # func_80038894's test (src/pc/functest/func_80038894.c): the camera's two other steps, func_8001E550 (game_8001DDE4.c) and func_800392CC (asm in its own unit)
-                      "func_8001E550", "func_800392CC",
+                      # func_80038894's test (src/pc/functest/func_80038894.c): the camera's other step func_8001E550 (game_8001DDE4.c; func_800392CC is C in its own unit since m7-lastasm1: a FUNCTEST_DOUBLES entry)
+                      "func_8001E550",
                       # func_8003AD14's test (src/pc/functest/func_8003AD14.c): the stage 5 and 6 timers' set-up it calls first (game_8003B5B4.c, cross-object)
                       "func_8003B5B4",
                       # st1d func_80102B54's test (src/pc/functest/st1d_func_80102B54.c): the effect-set starter its state 1 calls (asm in game_800485E4.c)
@@ -368,11 +370,10 @@ FUNCTEST_GEN_WRAPS = ["func_8005D7C0", "func_80050C2C", "func_8001D854", "func_8
 FUNCTEST_HIT_WRAPS = ["MulMatrix2", "MulMatrix", "ApplyMatrix",
                       # st1a_func_8011BDD8.c: radial packet allocator.
                       "func_8002D464",
-                      # st1a_func_80125628.c: matrix transform and anchor lookup;
-                      # st1a_func_80129EC4.c: anchor lookup.
+                      # st1a_func_80129EC4.c: anchor lookup; ApplyMatrixSV's hook has no user since
+                      # st1a func_80125628 matched (kept as a pass-through).
                       "ApplyMatrixSV", "func_80036294",
-                      # func_80051F08.c: hit and rotation; st1a_func_80125628.c: rotation;
-                      # st05_func_80125880.c: rotation (RotMatrix).
+                      # func_80051F08.c: hit and rotation; st05_func_80125880.c: rotation (RotMatrix).
                       "func_800301A8", "RotMatrixYXZ", "RotMatrix",
                       # st1a_func_801226E4.c: hit and normalization, with production fallback when unset.
                       "func_80037694", "VectorNormalS", "OuterProduct0", "VectorNormal", "NormalColorCol", "TransposeMatrix", "ApplyMatrixLV"]

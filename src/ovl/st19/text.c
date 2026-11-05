@@ -804,51 +804,57 @@ void func_80101B18(StgRec *r) {
 
 extern u8 D_801178DC[][16];
 extern u8 D_801178CC[];
-/* Picks sel = D_801178CC[rand() & 0xF]. Case 0: state += 1 (2 when f35E is nonzero); when bit 3 of f0D is set f44 = func_8010378C(rec, 2)
- * and fAC = 2, else f44 = func_8010378C(rec, 1) and fAC = func_8010374C(f02); uses row 0 of D_801178DC. Case 1: fAC = func_8010373C(f02),
- * state += 3, row 1. Case 2: fAC = func_8010374C(f02), f364 = (f56 + 0x800) & 0xFFF, state += 4, row 2. Then stores row[rand() & 0xF] in
- * the tail field f8 (record +0x350). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80101B4C(StgRec *rec) {
-    StgSubTail *t;
-    u8 *row = D_801178DC[0];
-    u8 sel = D_801178CC[rand() & 0xF];
+/* Tail fields used by the random action chooser (PS1-layout, offsets from record +0x348). */
+typedef struct {
+    u8 pad0[8];
+    s16 countdown; /* +0x08: countdown, record +0x350 */
+    u8 padA[12];
+    s16 f16;     /* +0x16: record +0x35E */
+    u8 pad18[4];
+    s16 heading;  /* +0x1C: heading, record +0x364 */
+} StgChoiceTail;
+PS1_LAYOUT(StgChoiceTail, 0x1E);
 
-    t = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
-    switch (sel) {
+/* Chooses a state action from D_801178CC, updating the actor's animation and turn target.
+ * Case 0 uses f35E and mask 0x08 of f0D; case 2 stores the opposite heading.
+ * A second random draw from the selected D_801178DC row sets the countdown.
+ * The actor and table meanings are unknown, so their address names remain. */
+void func_80101B4C(StgRec *rec) {
+    StgChoiceTail *tail;
+    u8 *countdowns = D_801178DC[0];
+    s32 action = D_801178CC[rand() & 0xF];
+
+    tail = (StgChoiceTail *)((u8 *)rec + 0x348); /* PS1-layout: f16, heading and countdown are distinct fields (D7 ruling). */
+    switch (action) {
     case 0:
-        if (rec->f35E == 0) {
+        if (tail->f16 == 0) {
             rec->state++;
         } else {
             rec->state += 2;
         }
-        if ((u8)rec->f0D & 8) {
+        if (rec->f0D & 8) {
             rec->f44 = func_8010378C(rec, 2);
             rec->fAC = 2;
         } else {
             rec->f44 = func_8010378C(rec, 1);
             rec->fAC = func_8010374C(rec->f02);
         }
-        row = D_801178DC[0];
+        countdowns = D_801178DC[0];
         break;
     case 1:
         rec->fAC = func_8010373C(rec->f02);
-        row = D_801178DC[1];
+        countdowns = D_801178DC[1];
         rec->state += 3;
         break;
     case 2:
         rec->fAC = func_8010374C(rec->f02);
-        row = D_801178DC[2];
-        rec->f364 = (rec->f56 + 0x800) & 0xFFF;
+        countdowns = D_801178DC[2];
+        tail->heading = (rec->f56 + 0x800) & 0xFFF;
         rec->state += 4;
         break;
     }
-    t->f8 = row[rand() & 0xF];
+    tail->countdown = countdowns[rand() & 0xF];
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80101B4C);
-#endif
 
 /* When f362 is 0, f35C is 0 and f360 == f366: f56 = f352, pos = f354 and f1C, f20, f24 =
  * pos.x, pos.y, pos.z << 16. When f362 is nonzero, f35C is 0 and f360 is 1: f56 = (f352 + 0x800) &
@@ -2168,6 +2174,18 @@ typedef struct {
     u8 volleys;     /* 0x87 */
 } StgSt19Sub;
 PS1_LAYOUT(StgSt19Sub, 0x88);
+/* The same sub-record's vector as indexed words. */
+typedef struct {
+    u8 pad0[0x4C];
+    StgPos32Arr vec;
+    s16 pos[4];
+} StgSt19MotionArr;
+PS1_LAYOUT(StgSt19MotionArr, 0x64);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(StgSt19MotionArr, vec) == 0x4C, stgst19motionarr_vec);
+STATIC_ASSERT(STG_OFF(StgSt19MotionArr, pos) == 0x5C, stgst19motionarr_pos);
+#endif
+
 
 /* Volley step: every 6 frames (timer) plays sound 0x1B3 and, for each side whose hp is above 0, spawns a record (a shot, by its motion) at
  * point f180[3] or [1], moved and aimed by the row of D_80117A14 (mirrored for side 1), speed 0x600 along its heading; after 12 volleys it
@@ -2223,7 +2241,7 @@ void func_801046A0(St19Rec344 *obj) {
                     }
                     Offset_rotate_y((s32 *)&offset, shot->f64, 0x600, 0, 0);
                     work->vec = offset;
-                    func_80030150((s32 *)&work->vec, work->pos);
+                    func_80030150(((StgSt19MotionArr *)work)->vec.values, work->pos);
                     shot->f44 = (u32)(u16)work->pos[0] << 8;
                     shot->f48 = (u32)(u16)work->pos[2] << 8;
                     shot->f46 = 0; /* after f48 (independent stores) */
@@ -2879,76 +2897,79 @@ void func_80105E30(StgRec *r) {
 void func_80030EE8(u8 *, StgPos *, s32);
 s32 func_800302E4(u8 *, u8 *);
 
-/* Fires the record's shot: reads the row by the side byte, then spawns a piece at the muzzle (sound, aim, velocity) and an effect.
- * FUNCTIONAL: 25 lines off at the exact size (540 B): only pl and sub swap s3/s4, see docs/hard-m7-stagesingle3.md. With no piece, the asm still reads the effect's position at address 0x14.. (low RAM); `from` is that view. */
+/* Fires from the selected muzzle while its shot count is positive. Reads the
+ * actor's points and the player position; spawns a moving piece and an effect,
+ * then advances the shot selector. If allocation fails, the effect still reads
+ * the original low-RAM position through effect_origin. */
 #ifdef NON_MATCHING
-void func_8010601C(StgRec *arg0) {
-    s16 *sub = (s16 *)((u8 *)arg0 + 0x2E8); /* PS1-layout: st19's sub-record, halfword rows at +0x68 and +0x70 indexed by the byte +0x366 */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+void St19_fire_muzzle(StgRec *actor) {
+    s16 *shot_work = (s16 *)((u8 *)actor + 0x2E8); /* PS1-layout: st19's shot work, halfword rows at +0x68 and +0x70 indexed by the byte +0x366 */
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
     StgRec *piece;
-    StgRec *from;
+    StgRec *effect_origin;
     StgFx *effect;
-    s32 k;
-    s32 v;
+    s32 muzzle_index;
+    s32 remaining;
 
-    if (*(s8 *)&arg0->f366 == 0) {
-        v = sub[0x38];
-    } else if (*(s8 *)&arg0->f366 == 1) {
-        v = sub[0x39];
+    /* NEEDED: separate selector reads, 22 lines, 552 vs 540 B when cached. */
+    if (*(s8 *)&actor->f366 == 0) {
+        remaining = shot_work[0x38];
+    } else if (*(s8 *)&actor->f366 == 1) {
+        remaining = shot_work[0x39];
     } else {
         return;
     }
-    if (v <= 0) {
-        *(u8 *)&arg0->f364 = 0x14;
-        *(u8 *)((u8 *)arg0 + 0x365) = 0; /* PS1-layout */
-        *(u8 *)&arg0->f366 ^= 1;
+    if (remaining <= 0) {
+        *(u8 *)&actor->f364 = 0x14;
+        *(u8 *)((u8 *)actor + 0x365) = 0; /* PS1-layout */
+        *(u8 *)&actor->f366 ^= 1;
         return;
     }
-    k = 4;
-    if (*(s8 *)((u8 *)sub + 0x7E) /* PS1-layout */ != 0) {
-        k = 7;
+    muzzle_index = 4;
+    if (*(s8 *)((u8 *)shot_work + 0x7E) /* PS1-layout */ != 0) {
+        muzzle_index = 7;
     }
     piece = (StgRec *)func_80031518();
     if (piece != NULL) {
-        func_8001A050(0x1B1, &arg0->pos);
+        func_8001A050(0x1B1, &actor->pos);
         piece->f00 = 3;
         piece->f02 = 1;
         piece->f04 = 0;
         piece->f0F = 1;
-        piece->pos.x = arg0->f180[k].vx;
-        piece->pos.y = arg0->f180[k].vy - 0x20;
-        piece->pos.z = arg0->f180[k].vz;
+        piece->pos.x = actor->f180[muzzle_index].vx;
+        piece->pos.y = actor->f180[muzzle_index].vy - 0x20;
+        piece->pos.z = actor->f180[muzzle_index].vz;
         ((StgMove *)piece)->fix.x = (u32)(s32)piece->pos.x << 16;
         ((StgMove *)piece)->fix.y = (u32)(s32)piece->pos.y << 16;
         ((StgMove *)piece)->fix.z = (u32)(s32)piece->pos.z << 16;
-        func_8002FFC4((s16 *)&piece->pos, (s32 *)&((StgMove *)piece)->fix, (arg0->f56 + sub[0x34 + *(s8 *)((u8 *)sub + 0x7E) /* PS1-layout */]) & 0xFFF, 0x770, 0, 0);
-        func_800302E4((u8 *)&pl->pos, (u8 *)&arg0->f180[k]);
-        pl->fC4.x = pl->pos.x;
-        pl->fC4.y = pl->pos.y;
-        pl->fC4.z = pl->pos.z;
-        func_80030EE8((u8 *)piece, &pl->fC4, 0x62);
+        func_8002FFC4((s16 *)&piece->pos, (s32 *)&((StgMove *)piece)->fix, (actor->f56 + shot_work[0x34 + *(s8 *)((u8 *)shot_work + 0x7E) /* PS1-layout */]) & 0xFFF, 0x770, 0, 0);
+        func_800302E4((u8 *)&player->pos, (u8 *)&actor->f180[muzzle_index]);
+        player->fC4.x = player->pos.x;
+        player->fC4.y = player->pos.y;
+        player->fC4.z = player->pos.z;
+        func_80030EE8((u8 *)piece, &player->fC4, 0x62);
     }
-    from = piece != NULL ? piece : PS1_P_LOW(StgRec, 0); /* the original reads the position through the piece address even when it is 0 */
+    effect_origin = piece != NULL ? piece : PS1_P_LOW(StgRec, 0); /* the original reads the position through the piece address even when it is 0 */
     effect = (StgFx *)func_80031618();
     if (effect != NULL) {
         effect->kind = 3;
         effect->f2 = 0xF;
         effect->f3 = 3;
         effect->f0C = 1;
-        effect->f1C = from->pos.x;
-        effect->f1E = from->pos.y;
-        effect->f20 = from->pos.z;
+        effect->f1C = effect_origin->pos.x;
+        effect->f1E = effect_origin->pos.y;
+        effect->f20 = effect_origin->pos.z;
     }
-    /* PS1-layout: bytes +0x7C..+0x7E of the sub-record */
-    *(u8 *)((u8 *)sub + 0x7C) = 0x14; /* PS1-layout */
-    *(u8 *)((u8 *)sub + 0x7D) = 0; /* PS1-layout */
-    *(u8 *)((u8 *)sub + 0x7E) ^= 1; /* PS1-layout */
-    if (sub[0x38] <= 0 && sub[0x39] <= 0) {
-        *(s8 *)((u8 *)sub + 0x7E) = -1; /* PS1-layout */
+    /* PS1-layout: bytes +0x7C..+0x7E of the shot work */
+    *(u8 *)((u8 *)shot_work + 0x7C) = 0x14; /* PS1-layout */
+    *(u8 *)((u8 *)shot_work + 0x7D) = 0; /* PS1-layout */
+    *(u8 *)((u8 *)shot_work + 0x7E) ^= 1; /* PS1-layout */
+    if (shot_work[0x38] <= 0 && shot_work[0x39] <= 0) {
+        *(s8 *)((u8 *)shot_work + 0x7E) = -1; /* PS1-layout */
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010601C);
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", St19_fire_muzzle);
 #endif
 
 typedef struct {

@@ -25,6 +25,10 @@ s32 func_80113B18(StgRec *);
  * until the group flag 2 comes up; 7 acts by the signed bytes +0xD, +0xE and +0xC (func_80063BC8, func_8005C150, scene flag 0x400 + byte +0xC); 6 and 9 step the animation,
  * moving on when the signed byte +0xA7 goes negative; 10 releases the player and clears group flag 2, back to state 1. Every state ends with func_80051B68 and the
  * effect func_800341BC (0x28) with the group's word at +0x320, cleared afterwards. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C matches byte for byte only through a device: `next` carries the f08 read across the f00/f06 stores (the 2026-11-02
+ * carry-temp ruling) (m7-retry1a review); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 106d5c4cd is the
+ * equivalence proof (no functest). */
 void func_80113238(StgRec *arg0) {
     PL_WORK *pl;
     u8 next; /* matching form: the state byte read first, stored last (the plain increment after the two flag stores schedules differently) */
@@ -144,6 +148,9 @@ void func_80113238(StgRec *arg0) {
     func_800341BC((u8 *)&arg0->pos, 0x28, 0, 0x8000, arg0->f01, grp + 0x18 /* PS1-layout */, 0x04000000, 0, 0x80);
     *(u32 *)(grp + 0x18) = 0; /* PS1-layout: the word +0x320 */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113238);
+#endif
 
 /* PS1-layout: the sub-record at +0x308 supplies the halfword at +0x16 and the word at +0x4 to a call and takes a zero word at
  * +0x18; the handler D_801155CC[byte +0x8] runs on the record, and the halfword at +0x308 is set or cleared by bit 0. */

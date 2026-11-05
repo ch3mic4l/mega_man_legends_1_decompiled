@@ -438,7 +438,7 @@ def main_edges(monkeypatch, files=None):
     monkeypatch.setattr(Path, "read_text", lambda self, *a, **k: "")
     monkeypatch.setattr(configure, "parse_ld_objects", lambda text, build: [
         ("build/us/main/src/main/game_80017618.c.o", LOADER),
-        ("build/us/main/src/main/game.c.o", "src/main/game.c")])
+        ("build/us/main/src/main/game_80014AC0.c.o", "src/main/game_80014AC0.c")])
     probes = []
     opts = {"build_path": "build/us/main"}
     configure.build_objects(n, "main", UNITS["main"], opts, Path("build/us/main/.splat-stamp"),
@@ -450,9 +450,9 @@ def test_file_with_its_own_g_gets_its_own_rule_and_no_probe(monkeypatch):
     text, probes = main_edges(monkeypatch)
     lines = text.replace("$\n", "").splitlines()
     assert "build build/us/main/src/main/game_80017618.c.o: cc_main_g0 " + LOADER in "\n".join(lines)
-    assert "build build/us/main/src/main/game.c.o: cc_main src/main/game.c" in "\n".join(lines)
-    assert probes == ["build/us/main/src/main/game.c.o"]                 # the -G64 twin only for the provisional file
-    assert "gprobe/main/src/main/game_80017618" not in text and "gprobe/main/src/main/game.c.o" in text
+    assert "build build/us/main/src/main/game_80014AC0.c.o: cc_main src/main/game_80014AC0.c" in "\n".join(lines)
+    assert probes == ["build/us/main/src/main/game_80014AC0.c.o"]                 # the -G64 twin only for the provisional file
+    assert "gprobe/main/src/main/game_80017618" not in text and "gprobe/main/src/main/game_80014AC0.c.o" in text
 
 
 def test_rules_carry_the_right_g_and_hack(monkeypatch):
@@ -474,7 +474,7 @@ def test_rules_carry_the_right_g_and_hack(monkeypatch):
 def test_cc_rule_names():
     comp = configure.unit_compiler(COMPILERS, "main")
     assert configure.cc_rule("main", comp, LOADER) == "cc_main_g0"
-    assert configure.cc_rule("main", comp, "src/main/game.c") == "cc_main"
+    assert configure.cc_rule("main", comp, "src/main/game_80014AC0.c") == "cc_main"
     assert configure.cc_rule("logo", configure.unit_compiler(COMPILERS, "logo"), "src/logo/main.c") == "cc_logo"
 
 
@@ -498,17 +498,17 @@ def test_file_with_g_and_opt_gets_one_rule_named_after_both(monkeypatch):
     commands = rule_commands(text)
     assert "-fno-expensive-optimizations" in commands[rule] and "-G0" in commands[rule]
     assert "-fno-expensive-optimizations" not in commands["cc_main"] and "-G32" in commands["cc_main"]
-    assert probes == ["build/us/main/src/main/game.c.o"]                 # it has its own -G: no probe
+    assert probes == ["build/us/main/src/main/game_80014AC0.c.o"]                 # it has its own -G: no probe
 
 
 def test_file_with_only_opt_keeps_the_unit_g_and_is_probed_with_that_opt(monkeypatch):
     text, probes = main_edges(monkeypatch, {LOADER: {"opt": NOEXP}})
     flat = text.replace("$\n", "")
     assert f"build build/us/main/src/main/game_80017618.c.o: cc_main_o2_fno_expensive_optimizations {LOADER}" in flat
-    assert probes == ["build/us/main/src/main/game_80017618.c.o", "build/us/main/src/main/game.c.o"]
+    assert probes == ["build/us/main/src/main/game_80017618.c.o", "build/us/main/src/main/game_80014AC0.c.o"]
     assert ("build build/us/gprobe/main/src/main/game_80017618.c.o: "
             f"cc_main_gprobe_o2_fno_expensive_optimizations {LOADER}") in flat
-    assert "build build/us/gprobe/main/src/main/game.c.o: cc_main_gprobe src/main/game.c" in flat
+    assert "build build/us/gprobe/main/src/main/game_80014AC0.c.o: cc_main_gprobe src/main/game_80014AC0.c" in flat
     commands = rule_commands(text)
     own, probe = commands["cc_main_o2_fno_expensive_optimizations"], commands["cc_main_gprobe_o2_fno_expensive_optimizations"]
     assert "-G32" in own and "-fno-expensive-optimizations" in own and configure.INCLUDE_ASM_HACK_DEFINE in own
@@ -520,12 +520,12 @@ def test_cc_rule_names_with_opt():
     comp = configure.unit_compiler({**COMPILERS, "units": {**COMPILERS["units"], "main": {
         **COMPILERS["units"]["main"], "files": {LOADER: {"g": 0, "opt": NOEXP}}}}}, "main")
     assert configure.cc_rule("main", comp, LOADER) == "cc_main_g0_o2_fno_expensive_optimizations"
-    assert configure.cc_rule("main", comp, "src/main/game.c") == "cc_main"
+    assert configure.cc_rule("main", comp, "src/main/game_80014AC0.c") == "cc_main"
     assert configure.file_settings(comp, LOADER) == (0, ("-O2", "-fno-expensive-optimizations"))
-    assert configure.file_settings(comp, "src/main/game.c") == (32, ("-O2",))
+    assert configure.file_settings(comp, "src/main/game_80014AC0.c") == (32, ("-O2",))
 
 
-GAME = "src/main/game.c"
+GAME = "src/main/game_80014AC0.c"
 
 
 def rule_names(text):
@@ -541,7 +541,7 @@ def test_opts_differing_only_in_spacing_or_quoting_share_one_rule(monkeypatch):
     assert names.count(rule) == 1 and names.count("cc_main_gprobe_o2_fno_expensive_optimizations") == 1
     flat = text.replace("$\n", "")
     assert f"build build/us/main/src/main/game_80017618.c.o: {rule} {LOADER}" in flat
-    assert f"build build/us/main/src/main/game.c.o: {rule} {GAME}" in flat
+    assert f"build build/us/main/src/main/game_80014AC0.c.o: {rule} {GAME}" in flat
     comp = configure.unit_compiler({**COMPILERS, "units": {**COMPILERS["units"], "main": {
         **COMPILERS["units"]["main"], "files": files}}}, "main")
     assert configure.file_settings(comp, LOADER) == configure.file_settings(comp, GAME)
@@ -1186,3 +1186,16 @@ def test_a_non_matching_main_builds_each_c_file_twice_and_the_layout_edge_waits_
     assert f"{ALT}/orig/main/src/main/" in edge and f" {ALT}/main/src/main/" in edge             # both sides are inputs of the layout edge
     assert f"--from-dir build/us --to-dir {ALT} --orig-dir {ALT}/orig" in text and "--nonmatching" in text
     assert f"{ALT}/orig/main/asm/" not in flat                                                    # only C files have an original side
+
+
+def test_file_with_absolute_externs_gets_its_own_rule_wrapper_dep_and_probe(monkeypatch):
+    text, probes = main_edges(monkeypatch, {GAME: {"absolute_externs": ["D_1"]}})
+    flat = text.replace("$\n", "")
+    edge = next(l for l in flat.splitlines() if l.startswith("build build/us/main/src/main/game_80014AC0.c.o:"))
+    assert f": cc_main_abs_d_1 {GAME}" in edge and configure.EXTERN_ABSOLUTE in edge
+    assert "build/us/main/src/main/game_80014AC0.c.o" in probes             # no own -G: still probed, with the wrapper
+    assert f"build build/us/gprobe/main/src/main/game_80014AC0.c.o: cc_main_gprobe_abs_d_1 {GAME}" in flat
+    commands = rule_commands(text)
+    assert f"{configure.EXTERN_ABSOLUTE} --symbol D_1 --" in commands["cc_main_abs_d_1"]
+    assert "-G64" in commands["cc_main_gprobe_abs_d_1"] and configure.EXTERN_ABSOLUTE in commands["cc_main_gprobe_abs_d_1"]
+    assert configure.EXTERN_ABSOLUTE not in commands["cc_main"]

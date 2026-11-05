@@ -1279,8 +1279,8 @@ void func_80115A90(StgRec *arg0, void *arg1, void *arg2) {
 void func_80115B48(StgRec *arg0, void *arg1_, void *arg2_) {
     StgMsgIn *arg1 = (StgMsgIn *)arg1_;
     StgMsgCur *arg2 = (StgMsgCur *)arg2_;
-    StgPos32 fix;
-    StgPos pos;
+    StgPos32Arr fix;
+    StgPosArr pos;
 
     switch (arg0->f09) {
     case 0:
@@ -1429,12 +1429,12 @@ void func_80115B48(StgRec *arg0, void *arg1_, void *arg2_) {
         break;
     case 10:
         if (arg0->fA4 >= 0x25) {
-            Offset_rotate_y((s32 *)&fix, 0xC00, 0xA4, 0, 0);
-            func_80030150((s32 *)&fix, (s16 *)&pos);
-            arg0->pos.x += pos.x;
-            arg0->pos.z += pos.z;
-            arg0->f1C += fix.x;
-            arg0->f24 += fix.z;
+            Offset_rotate_y(fix.values, 0xC00, 0xA4, 0, 0);
+            func_80030150(fix.values, pos.values);
+            arg0->pos.x += pos.point.x;
+            arg0->pos.z += pos.point.z;
+            arg0->f1C += fix.point.x;
+            arg0->f24 += fix.point.z;
             if (arg0->fA7 == -1) {
                 arg0->f09++;
             }

@@ -675,7 +675,7 @@ extern u32 D_80105960[];
 extern u32 D_80105EC8[];
 u8 func_801038DC(StgRec *, s32, s32);
 void func_80103734(StgRec *);
-void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 s32 func_80048E6C(u8 *arg0);
 

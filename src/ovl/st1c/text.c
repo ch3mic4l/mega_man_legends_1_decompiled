@@ -260,7 +260,7 @@ u8 func_80102D50(StgRec *, s32, s32);
 void func_80102BA8(StgRec *arg0);
 extern u32 D_80104234[];
 void func_80032488(void *rec);
-void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80051B68(u8 *, s32, s32, u32);
 /* An actor's per-frame step while the player is near (state 1 of the table D_8010C73C; func_80102198 runs it once at the end of its set-up): only when the player
  * is inside the box of half-width f368 around the actor (func_80102D50 with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,

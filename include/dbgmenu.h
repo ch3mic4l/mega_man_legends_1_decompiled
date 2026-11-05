@@ -26,6 +26,32 @@ typedef struct {
 } DbgMenuRec;
 PS1_LAYOUT(DbgMenuRec, 0x38);
 
+/* The cursor part of the 14-row menu record (PS1-layout, at +0x10): step, selected row, previous row. */
+typedef struct {
+    s8 step;
+    u8 pad01[3];
+    u8 sel;
+    u8 pad05;
+    s16 prev;
+} ModeMenuSub;
+PS1_LAYOUT(ModeMenuSub, 8);
+
+/* The record of the 14-row menu step (PS1-layout): pad edges at +4 (repeat bits in the high half), the active byte at +0xC, the row copy at +0xD. */
+typedef struct {
+    u8 pad00[4];
+    union {
+        u16 buttons;
+        u32 word;
+    } pad;
+    u8 pad08[4];
+    s8 active;
+    s8 sel;
+    u8 pad0E[2];
+    ModeMenuSub sub;
+} ModeMenuRec;
+PS1_LAYOUT(ModeMenuRec, 0x18);
+
+s32 func_80062CF0(ModeMenuRec *rec);
 s32 func_80063058(DbgMenuRec *rec);
 s32 func_80063334(DbgMenuRec *rec);
 s32 func_80063604(DbgMenuRec *rec);

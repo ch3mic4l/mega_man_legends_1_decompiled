@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are table addresses and record offsets read off the asm; the table words are formula values. */
-/* Equivalence test of the FUNCTIONAL `func_8010A7E4` of the st17 overlay (src/ovl/st17/text_80109334.c; the C symbol of the PC build is st17__func_8010A7E4). The expectation comes from the original
+/* Equivalence test of `St17_apply_first_hit` of the st17 overlay (src/ovl/st17/text_80109334.c; the C symbol of the PC build is st17__St17_apply_first_hit). The expectation comes from the original
  * asm, read instruction by instruction: byte +9 of the record is 3: return, nothing touched. Otherwise the eight words of D_80122AC8 at stride 8 (offsets 0, 8, ... 0x38) are masked with 0xFFFFFF in
  * order; the first nonzero one, h, is the hit. No hit: return. A hit: the halfword +0x6E becomes (+0x6E - h) & 0xFFFF; func_8001A008(0xA0, 0, 0); the halfword +0x15E becomes 0x7FFF; if the signed
  * halfword +0x6E is then 0 or less, func_8010B68C(record) is called (C now: the real one runs, and its first act, func_800322A8(record, 9, 0), is recorded through the generic hook as the evidence of the call, with the byte +9 = 3 it ends on). func_8001A008 is recorded through the generic hook too. The pool
@@ -16,7 +16,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st17__func_8010A7E4(StgRec *r);
+void st17__St17_apply_first_hit(StgRec *r);
 
 #define REC 0x00140000u
 #define TAB 0x00122AC8u /* D_80122AC8 */
@@ -70,7 +70,7 @@ static void wr16(u32 off, u16 v) {
     memcpy(ps1ram + off, &v, 2);
 }
 
-void functest_st17_func_8010A7E4(void) {
+void functest_st17_St17_apply_first_hit(void) {
     static const u8 F09[] = {0, 3, 4};
     /* the hit entry (-1: none), its word (the top byte is ignored by the mask), and the f6E start values: they end on both sides of 0 and exactly on it */
     static const s32 HIT[] = {-1, 0, 1, 3, 7};
@@ -117,7 +117,7 @@ void functest_st17_func_8010A7E4(void) {
                     wr16(REC + 0x6E, F6E[vi]);
                     wr16(REC + 0x15E, 0x1234);
                     n_snd = n_b68c = n_pool = 0;
-                    st17__func_8010A7E4((StgRec *)(ps1ram + REC));
+                    st17__St17_apply_first_hit((StgRec *)(ps1ram + REC));
                     if (!took) {
                         FT_CHECK(n_snd == 0 && n_b68c == 0);
                         FT_CHECK(rd16(REC + 0x6E) == F6E[vi]);

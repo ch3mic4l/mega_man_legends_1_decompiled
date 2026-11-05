@@ -732,7 +732,7 @@ PS1_LAYOUT(StgFxView, 0x10);
  * to pos; the rounded x, y, z are saved at 0x90..0x94); otherwise it is removed. Then it waits for the hit word at 0xBC (bit 0x02000000 set: the state steps), else
  * registers itself (func_800341BC) and steps the state when func_80049C24 says so; bit 2 of f0F suppresses the sound func_80037738(.., 0x28). */
 void func_8010FF18(StgRec *r) {
-    u8 flags = r->f0F;
+    u32 flags = r->f0F;
     s32 idx;
     s32 ret;
 
@@ -752,13 +752,16 @@ void func_8010FF18(StgRec *r) {
         func_8002CA10(&r->pos, 0x30, 0x200, 0);
     }
     if (r->f0B != 0 && r->pos.y < 0) {
+        /* Caching r->f44: formlint 17 differing lines. */
         r->f44 = r->f44 + r->f4C;
+        /* Caching r->f46: formlint 16 differing lines. */
         r->f46 = r->f46 + r->f4E;
+        /* Caching r->f48: formlint 21 differing lines. */
         r->f48 = r->f48 + r->f50;
         r->f1C += (u32)(s32)r->f44 << 8;
         r->f20 += (u32)(s32)r->f46 << 8;
         r->f24 += (u32)(s32)r->f48 << 8;
-        func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&((StgMove *)r)->pos);
+        func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
         ((StgFxView *)((u8 *)r + 0x8C))->f90 = r->pos.x; /* PS1-layout */
         ((StgFxView *)((u8 *)r + 0x8C))->f92 = r->pos.y; /* PS1-layout */
         ((StgFxView *)((u8 *)r + 0x8C))->f94 = r->pos.z; /* PS1-layout */
@@ -936,7 +939,7 @@ void func_80110438(StgRec *r) {
         r->f1C = r->f1C + ((u32)(s32)r->f44 << 8);
         r->f20 = r->f20 + ((u32)(s32)r->f46 << 8);
         r->f24 = r->f24 + ((u32)(s32)r->f48 << 8);
-        func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&((StgMove *)r)->pos);
+        func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
         Stg_row_prims_emit((u8 *)r);
         *(StgPos *)((u8 *)r + 0xFC) = *(StgPos *)((u8 *)r + 0xF4); /* PS1-layout */
         *(StgPos *)((u8 *)r + 0xF4) = *(StgPos *)((u8 *)r + 0xEC); /* PS1-layout */
@@ -1031,7 +1034,7 @@ void Stg_row_prims_emit(u8 *obj) {
 }
 
 #ifdef NON_MATCHING
-extern s16 D_80116420[];
+extern s16 D_80116420[][4];
 /* Emit packets for the active rows of the expanding ring. */
 void func_80110AC4(StgRec *r, u16 unused_z, u8 unused_count) {
     s32 i;
@@ -1039,14 +1042,14 @@ void func_80110AC4(StgRec *r, u16 unused_z, u8 unused_count) {
     (void)unused_count;
     for (i = 0; i < 24; i++) {
         s16 t = (s16)r->fCC;
-        s16 base = D_80116420[i * 4];
+        s16 base = D_80116420[i][0];
         if (base < t && t < base + 16) {
             u32 *packet = func_8002D464();
-            s32 delta = (u32)r->fCC - (u16)D_80116420[i * 4];
+            s32 delta = (u32)r->fCC - (u16)D_80116420[i][0];
             s16 d = (s16)delta;
-            s32 angle = ((u16)D_80116420[i * 4 + 2] + d * 24) & 0xfff;
-            s32 h = D_80116420[i * 4 + 3];
-            s32 radius = D_80116420[i * 4 + 1];
+            s32 angle = ((u16)D_80116420[i][2] + d * 24) & 0xfff;
+            s32 h = D_80116420[i][3];
+            s32 radius = D_80116420[i][1];
             s32 rise = (u32)h - (u32)delta * (u32)(h / 16);
             s16 radial = (u32)radius - (u32)delta * (u32)(radius / 16);
             s32 red = d < 8 ? (d + 1) * 12 : 0x60;
@@ -1065,7 +1068,7 @@ void func_80110AC4(StgRec *r, u16 unused_z, u8 unused_count) {
             packet[9] = 0x3f5f;
             t = d;
         }
-        if (t == (s32)D_80116420[i * 4] + 16) {
+        if (t == (s32)D_80116420[i][0] + 16) {
             u16 width;
             r->f0B--;
             memcpy(&width, (u8 *)r + 0x98 /* PS1-layout */, sizeof(width));
@@ -1083,46 +1086,49 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80110AC4);
 /* Emit and fade the active rows of the packet ring. */
 void func_80110D60(u8 *obj) {
     StgRec *r = (StgRec *)obj;
-    s32 i;
+    u8 i;
     for (i = 0; i < 24; i++) {
-        s32 base = D_80116420[i * 4];
-        if ((u32)r->fCC < (u32)(base + 16)) {
+        if ((u32)r->fCC < (u32)(D_80116420[i][0] + 16)) {
             u32 *packet = func_8002D464();
             u32 elapsed = r->fCC;
-            s32 h = D_80116420[i * 4 + 3];
-            s32 radius = D_80116420[i * 4 + 1];
-            s32 angle = (s16)D_80116420[i * 4 + 2];
-            s32 red, green;
-            u32 height, radial;
-            s16 x, y, z;
-            base = D_80116420[i * 4];
+            s32 base = D_80116420[i][0];
+            s32 red, green, blue;
+            s32 height, radial;
+            s16 angle;
+            SVECTOR v;
             if (elapsed < (u32)base) {
                 red = 0x60;
                 green = 0xe0;
-                height = elapsed * (u32)(h / 16);
-                radial = elapsed * (u32)(radius / 16);
+                blue = 0x60;
+                angle = D_80116420[i][2];
+                height = (D_80116420[i][3] / 16) * elapsed;
+                radial = (D_80116420[i][1] / 16) * elapsed;
             } else {
-                u32 delta = elapsed - (u32)base;
-                s16 d = (s16)delta;
+                u32 delta = elapsed - base;
+                s16 d = delta;
                 red = 0x60 - d * 6;
                 green = -0x20 - d * 14;
-                height = (u32)base * (u32)(h / 16) + delta * (u32)(h / 32);
-                radial = (u32)base * (u32)(radius / 16) + delta * (u32)(radius / 32);
+                blue = red;
+                angle = D_80116420[i][2];
+                height = base * (D_80116420[i][3] / 16);
+                radial = base * (D_80116420[i][1] / 16);
+                height += delta * (D_80116420[i][3] / 32);
+                radial += delta * (D_80116420[i][1] / 32);
             }
-            x = (u16)r->pos.x + ((rsin(angle) * (s32)(s16)radial) >> 12);
-            z = (u16)r->pos.z + ((rcos(angle) * (s32)(s16)radial) >> 12);
-            y = (u16)r->pos.y + height;
-            packet[1] = 0x2e000000 | ((red & 0xff) << 16) | ((green & 0xff) << 8) | (red & 0xff);
-            packet[2] = ((u32)(u16)y << 16) + (u32)(s32)x;
+            v.vx = r->pos.x + ((rsin(angle) * (s16)radial) >> 12);
+            v.vz = r->pos.z + ((rcos(angle) * (s16)radial) >> 12);
+            v.vy = r->pos.y + height;
+            packet[1] = ((blue & 0xff) << 16) | ((green & 0xff) << 8) | 0x2e000000 | (red & 0xff);
+            packet[2] = ((u32)(u16)v.vy << 16) + v.vx;
+            packet[7] = 0x3f40;
+            packet[9] = 0x3f5f;
             packet[3] = 0x3d482040;
-            packet[4] = (s32)z;
             packet[5] = 0x2e205f;
             packet[6] = 0x30;
-            packet[7] = 0x3f40;
             packet[8] = 0;
-            packet[9] = 0x3f5f;
+            packet[4] = v.vz;
         }
-        if ((u32)r->fCC == (u32)(D_80116420[i * 4] + 16))
+        if (r->fCC == D_80116420[i][0] + 16)
             r->f0B--;
     }
 }
@@ -1440,11 +1446,11 @@ void func_80111A44(StgRec *r) {
     r->f88 = 0x3D48000E;
     r->f4E = 0x200;
     r->f8C = 0x2C808080;
-    func_80030150((s32 *)((u8 *)r + 0x1C), (s16 *)&r->pos); /* PS1-layout */
+    func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values); /* PS1-layout */
     *(s32 *)((u8 *)r + 0x34) = r->f1C - ((u32)r->f44 << 10); /* PS1-layout */
     *(s32 *)((u8 *)r + 0x38) = r->f20; /* PS1-layout */
     *(s32 *)((u8 *)r + 0x3C) = r->f24 - ((u32)r->f48 << 10); /* PS1-layout */
-    func_80030150((s32 *)((u8 *)r + 0x34) /* PS1-layout */, (s16 *)((u8 *)r + 0x2C)); /* PS1-layout */
+    func_80030150(((StgMoveArr *)r)->fix2.values, ((StgMoveArr *)r)->pos2.values); /* PS1-layout */
     r->f78 = 0;
     if (r->f03 & 0x80) {
         /* kept as written: reread `r->f0F` x4 cached in a local changes 34 lines (504 -> 516 B) */
@@ -1532,8 +1538,8 @@ hit:
         *((u8 *)r + 0x97) = D_80116502[*(s8 *)&r->f0F * 2]; /* PS1-layout */
     }
     func_80112638(r);
-    func_80030150((s32 *)((u8 *)r + 0x34) /* PS1-layout */, (s16 *)((u8 *)r + 0x2C)); /* PS1-layout */
-    func_80030150((s32 *)((u8 *)r + 0x1C), (s16 *)&r->pos); /* PS1-layout */
+    func_80030150(((StgMoveArr *)r)->fix2.values, ((StgMoveArr *)r)->pos2.values); /* PS1-layout */
+    func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values); /* PS1-layout */
     if ((s16)func_8011239C(r)) { /* kept as written: cast `(s16)` removed changes 6 lines (628 -> 624 B) */
         r->f08 = 3;
         r->f0D = 0;
@@ -1651,8 +1657,8 @@ void func_80111FBC(StgRec *r) {
     *(StgPos32 *)((u8 *)r + 0x34) = *(StgPos32 *)((u8 *)r + 0x1C); /* PS1-layout */
     *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout */
     func_80112638(r);
-    func_80030150((s32 *)((u8 *)r + 0x34) /* PS1-layout */, (s16 *)((u8 *)r + 0x2C)); /* PS1-layout */
-    func_80030150((s32 *)((u8 *)r + 0x1C), (s16 *)&r->pos); /* PS1-layout */
+    func_80030150(((StgMoveArr *)r)->fix2.values, ((StgMoveArr *)r)->pos2.values); /* PS1-layout */
+    func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values); /* PS1-layout */
     func_8011239C(r);
     *(u16 *)((u8 *)r + 0x90) = r->pos.x; /* PS1-layout */
     *(u16 *)((u8 *)r + 0x92) = r->pos.y - 0x10; /* PS1-layout */
@@ -1695,7 +1701,7 @@ void func_80112250(StgRec *r) {
     r->f8C = 0x2C808080;
     r->f7C = 0;
     *((u8 *)r + 0x76) = 0; /* PS1-layout */
-    func_80030150((s32 *)((u8 *)r + 0x1C), (s16 *)&r->pos); /* PS1-layout */
+    func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values); /* PS1-layout */
     /* the saved halfwords are stored x, y, z */
     ((StgFxView *)((u8 *)r + 0x8C))->f90 = r->pos.x; /* PS1-layout */
     ((StgFxView *)((u8 *)r + 0x8C))->f92 = r->pos.y - 0x10; /* PS1-layout */
@@ -1961,7 +1967,7 @@ void func_80112AC8(StgRec *rec) {
         ((StgMove *)rec)->fix.x += (u32)(rec->f44 + rec->f4C) << 16;
         ((StgMove *)rec)->fix.y += (u32)(s32)rec->f46 << 16;
         ((StgMove *)rec)->fix.z += (u32)(rec->f48 + rec->f50) << 16;
-        func_80030150((s32 *)&((StgMove *)rec)->fix, (s16 *)&rec->pos);
+        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         if (*(s8 *)&rec->f0E == 0 || (--*(s8 *)&rec->f0E, *(s8 *)&rec->f0E == 0)) { /* NEEDED: `rec->f0E` is read again at each of its 3 uses, as the original does: a local for it changes 4 differing lines */
             trail = (StgFx *)func_80031618();
             if (trail != 0) {
@@ -2166,22 +2172,22 @@ void Stg_shot_init(StgRec *r) {
     rot.vz = -0x1000;
     ApplyMatrix(mtx, &rot, &vec);
     if (!(r->f03 & 0x40) && *(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x507) >= 3 /* PS1-layout */) {
-        r->f44 = (u32)(vec.vx * 0xF) >> 1; /* each vec word read in both arms: a local changes 14 lines, 1032 -> 1012 B (formlint) */
-        r->f46 = (u32)(vec.vy * 0xF) >> 1; /* a local: 24 lines, 1004 B */
-        r->f48 = (u32)(vec.vz * 0xF) >> 1; /* a local: 24 lines, 1008 B */
+        r->f44 = ((u32)vec.vx * 0xF) >> 1; /* each vec word read in both arms: a local changes 14 lines, 1032 -> 1012 B (formlint) */
+        r->f46 = ((u32)vec.vy * 0xF) >> 1; /* a local: 24 lines, 1004 B */
+        r->f48 = ((u32)vec.vz * 0xF) >> 1; /* a local: 24 lines, 1008 B */
     } else {
-        r->f44 = (u32)(vec.vx * 0x19) >> 2;
-        r->f46 = (u32)(vec.vy * 0x19) >> 2;
-        r->f48 = (u32)(vec.vz * 0x19) >> 2;
+        r->f44 = ((u32)vec.vx * 0x19) >> 2;
+        r->f46 = ((u32)vec.vy * 0x19) >> 2;
+        r->f48 = ((u32)vec.vz * 0x19) >> 2;
     }
     r->f4C = 0;
     r->f4E = 0;
     r->f50 = 0;
     r->f7C = 0;
     if (r->f03 & 0x40) {
-        r->f1C += r->f44 * 0x1C0;
-        r->f20 += r->f46 * 0x1C0;
-        r->f24 += r->f48 * 0x1C0;
+        r->f1C = (u32)r->f1C + r->f44 * 0x1C0;
+        r->f20 = (u32)r->f20 + r->f46 * 0x1C0;
+        r->f24 = (u32)r->f24 + r->f48 * 0x1C0;
     }
     x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
     y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */

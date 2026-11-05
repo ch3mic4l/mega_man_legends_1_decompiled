@@ -877,7 +877,64 @@ void func_80038894(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80038894);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_800392CC);
+extern s32 D_800A3968[], D_800A39A4[], D_800A39A8[];
+extern u8 D_800A3960[];
+extern u16 D_800C0C2A[];
+extern u32 D_800A3958[];
+extern s16 D_800B5206[];
+extern s32 D_80097D4C, D_80097D50, D_80097D54;
+
+/* PS1-layout: fields of the camera block at D_800A3958 by byte offset. These two read-modify-written fields must be
+ * addressed from the block symbol (one lui per access, as the original); through `cam` the address is CSE'd into a register. */
+#define CAMW4(o) (*(s32 *)((u8 *)D_800A3958 + (o))) /* PS1-layout: a word of the 0xE4-byte camera block */
+#define CAMB4(o) (*((u8 *)D_800A3958 + (o))) /* PS1-layout: a byte of the camera block */
+/* The scene camera's step while the hold byte +6 is set (func_80038894 calls it): the camera sits behind the player (+0x48 vector from
+ * Player_work's position, 0xD2 up; yaw +0x10 = the player's + 0x800). Pad bit 1 of D_800C0C2A cycles +6 between 1 and 2, which blends the
+ * distance word +0xC over 16 frames to 0x4B0 or 0x190 (counter D_80097D50, goal D_80097D54, busy flag D_80097D4C). Then it aims with
+ * func_80037FB4, the shake byte +7 taken off the height and counted down by 10, as the caller's plain aim does. */
+void func_800392CC(void) {
+    u8 *cam = (u8 *)D_800A3958; /* PS1-layout */
+
+    D_800A39A0[0] = D_800B51C4[0];
+    D_800A39A4[0] = D_800B51C6[0] - 0xD2;
+    D_800A39A8[0] = D_800B51C8[0];
+    D_800A3968[0] = D_800B5206[0] + 0x800;
+    if (D_80097D4C != 0) {
+        s32 n = --D_80097D50;
+        if (n == 0) {
+            D_80097D4C = 0;
+        }
+        CAMW4(0xC) = (CAMW4(0xC) * n + D_80097D54 * (16 - n)) >> 4;
+    } else if (D_800C0C2A[0] & 1) {
+        if (++CAMB4(6) >= 3) {
+            CAMB4(6) = 1;
+        }
+        switch (CAMB4(6) - 1) {
+        case 0:
+            D_80097D54 = 0x4B0;
+            D_80097D50 = 0x10;
+            D_80097D4C = 1;
+            break;
+        case 1:
+            D_80097D54 = 0x190;
+            D_80097D50 = 0x10;
+            D_80097D4C = 1;
+            break;
+        }
+    }
+    *(s32 *)(cam + 0x4C) -= cam[7];
+    D_800A3960[0] = 1;
+    func_80037FB4((s32 *)(cam + 0x48), *(s32 *)(cam + 0xC), *(s32 *)(cam + 0x10), *(s32 *)(cam + 0x14));
+    if (cam[7] != 0) {
+        if (cam[7] < 10) {
+            cam[7] = 0;
+        } else {
+            cam[7] -= 10;
+        }
+    }
+}
+#undef CAMW4
+#undef CAMB4
 
 void func_8003949C(void) {
 }
@@ -887,7 +944,6 @@ void func_800394A4(void) {
 
 extern s32 D_800A396C[], D_800A3964[], D_800A39B4[];
 extern s8 D_800A3962[], D_800A3959[];
-extern u8 D_800A3960[];
 extern s32 D_80097D2C;
 typedef struct {
     s32 w[4];
@@ -964,16 +1020,12 @@ typedef struct {
 } CameraWork;
 PS1_LAYOUT(CameraWork, 0xE4);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80039630.c (pc_functest); not matched (docs/hard-m7-mainretry4.md): 38 differing lines (the order of the loads and stores of the
- * start-up block, the base registers of the two 16-byte copies, the address register of D_800A3960). */
-/* The camera's start-up on a new target (the second argument is not read; cam_dist is the camera's distance word): with the lock byte D_800A395E set only D_800A396C = cam_dist; with the byte D_800A3959
- * clear, state D_800A3960 0 loads the defaults (D_800A3962 = 0x40, D_80097D2C = 0x200, D_800A397C = D_800A3964, D_800A3984 = D_800A396C, the 16-byte vector D_800A39A0 copied to D_800A39C0 and
- * D_800A39E0, D_800A3994 = 0x190, D_800A399C = cam_dist, D_800A39B4 = 0xD2, D_800A39E4 = the player's height minus 0xD2, state 3, D_800A3961 = -8, D_800A3998 = D_800A3980 = D_800A3968); state 3
- * stores cam_dist in D_800A396C and D_800A399C and, with D_800A3962 not positive, follows the player (D_800A39A0 = x, +8 = z, +4 = y minus D_800A39B4). */
-/* mainretry4: FUNCTIONAL, 38 differing lines, 440 bytes; see docs/hard-m7-mainretry4.md. */
+/* Updates the locked camera's distance. In mode zero, initializes its home/target
+ * state or follows the player's position with the stored height offset.
+ * The second argument is unused; the wider role of these camera states is unknown. */
 void func_80039630(s32 cam_dist, s32 unused) {
     CameraWork *camera = (CameraWork *)D_800A3958;
+    s32 heading;
     if (camera->lock != 0) {
         camera->cameraDistance = cam_dist;
     } else if ((u8)camera->mode == 0) {
@@ -982,6 +1034,7 @@ void func_80039630(s32 cam_dist, s32 unused) {
             D_80097D2C = 0x200;
             camera->f24 = camera->followDistance;
             camera->f2C = camera->cameraDistance;
+            /* NEEDED: caching camera->home differs by 61 lines, 440 -> 484 B. */
             camera->position = camera->home;
             camera->distance = 0x190;
             camera->f44 = cam_dist;
@@ -990,22 +1043,20 @@ void func_80039630(s32 cam_dist, s32 unused) {
             camera->target.w[1] = D_800B51C6[0] - 0xD2; /* through D_800A39E0: the copy above must stay ahead of it */
             camera->state = 3;
             camera->transition = -8;
-            camera->goal = camera->heading;
-            camera->yaw = camera->heading;
+            heading = camera->heading;
+            camera->goal = heading;
+            camera->yaw = heading;
         } else if (camera->state == 3) {
             camera->cameraDistance = cam_dist;
             camera->f44 = cam_dist;
             if (camera->ticks <= 0) {
                 camera->home.w[0] = D_800B51C4[0];
-                camera->home.w[2] = D_800B51C8[0];
                 camera->home.w[1] = D_800B51C6[0] - camera->height;
+                camera->home.w[2] = D_800B51C8[0];
             }
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039630);
-#endif
 
 extern s32 D_800A396C[], D_800A3964[]; /* single words of the camera block; [] keeps lui addressing (outside the gp window) */
 extern s8 D_800A3962[], D_800B55FD[];
@@ -1023,7 +1074,6 @@ void Camera_distances_reset(void) {
 }
 
 extern s8 D_800A3959[];
-extern s16 D_800B5206[];
 
 /* Puts the camera back behind the player: the defaults of Camera_distances_reset (D_800A396C 0x30, D_80097D2C and D_800A3964 0x200, D_800A3962 -1,
  * the player's byte D_800B55FD 0) plus D_800A3959 0 and the height offset D_800A39B4 0x96; the player's position (D_800B51C4/C6/C8) goes into
@@ -1148,7 +1198,6 @@ void func_80039A60(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039A60);
 #endif
 
-extern u8 D_800A3960[];
 extern s8 D_800A395A[], D_800A395B[];
 
 #ifdef NON_MATCHING
@@ -1589,112 +1638,100 @@ void Light_reset_defaults(void) {
     D_80098908[0] = 0xA0;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 25 differing lines, 520 / 524 B. The item pointer and counter use different registers; relocation references remain.
- * Equivalence test: src/pc/functest/func_8003A538.c. */
-
-/* Sets the GTE's back colour, light matrix (nine halfwords from D_80098870 on) and colour matrix (nine bytes from D_80098858, scaled by 16),
- * then walks the stage's list at D_8013A004: for each entry six records (the words at +0x18 of the entry's target), each a header word (size byte
- * +0, count in bits 8..13, in units of two) followed by that many eight-byte items, each handed to func_8003A918. */
+/* Loads GTE lighting from the scene's colour and coefficient globals, then walks STAGE_HED.
+ * Each linked block supplies six tagged headers; their eight-byte items go to func_8003A918.
+ * The globals and item handler keep address names pending evidence of their wider roles.
+ * The assembly-derived func_8003A538 fixture remains as a regression check. */
 void func_8003A538(void) {
-    MATRIX m;
-    HedRecord *e;
-    u32 k;
+    MATRIX matrix;
+    HedRecord *entry;
+    u32 slot_index;
 
     SetBackColor(D_80098900, D_80098904[0], D_80098908[0]);
-    m.m[0][0] = (u16)D_80098870;
-    m.m[0][1] = (u16)D_80098872[0];
-    m.m[0][2] = (u16)D_80098874[0];
-    m.m[1][0] = (u16)D_80098878[0];
-    m.m[1][1] = (u16)D_8009887A[0];
-    m.m[1][2] = (u16)D_8009887C[0];
-    m.m[2][0] = (u16)D_80098880[0];
-    m.m[2][1] = (u16)D_80098882[0];
-    m.m[2][2] = (u16)D_80098884[0];
-    SetLightMatrix(&m);
-    m.m[0][0] = (u8)D_80098858 << 4;
-    m.m[1][0] = (u8)D_80098859[0] << 4;
-    m.m[2][0] = (u8)D_8009885A[0] << 4;
-    m.m[0][1] = (u8)D_8009885C[0] << 4;
-    m.m[1][1] = (u8)D_8009885D[0] << 4;
-    m.m[2][1] = (u8)D_8009885E[0] << 4;
-    m.m[0][2] = (u8)D_80098860[0] << 4;
-    m.m[1][2] = (u8)D_80098861[0] << 4;
-    m.m[2][2] = (u8)D_80098862[0] << 4;
-    SetColorMatrix(&m);
-    for (e = MEMMAP_PTR(STAGE_HED); e->node != 0; e++) {
-        u32 *rec = PS1_KUSEG_P(u32, (e->node & PSX_TAG_ADDR_MASK));
+    matrix.m[0][0] = D_80098870;
+    matrix.m[0][1] = D_80098872[0];
+    matrix.m[0][2] = D_80098874[0];
+    matrix.m[1][0] = D_80098878[0];
+    matrix.m[1][1] = D_8009887A[0];
+    matrix.m[1][2] = D_8009887C[0];
+    matrix.m[2][0] = D_80098880[0];
+    matrix.m[2][1] = D_80098882[0];
+    matrix.m[2][2] = D_80098884[0];
+    SetLightMatrix(&matrix);
+    matrix.m[0][0] = D_80098858 << 4;
+    matrix.m[1][0] = D_80098859[0] << 4;
+    matrix.m[2][0] = D_8009885A[0] << 4;
+    matrix.m[0][1] = D_8009885C[0] << 4;
+    matrix.m[1][1] = D_8009885D[0] << 4;
+    matrix.m[2][1] = D_8009885E[0] << 4;
+    matrix.m[0][2] = D_80098860[0] << 4;
+    matrix.m[1][2] = D_80098861[0] << 4;
+    matrix.m[2][2] = D_80098862[0] << 4;
+    SetColorMatrix(&matrix);
+    /* NEEDED: caching entry->node changes 35 lines, 524 -> 504 B (formlint). */
+    for (entry = MEMMAP_PTR(STAGE_HED); entry->node != 0; entry++) {
+        u32 *block_words = PS1_KUSEG_P(u32, (entry->node & PSX_TAG_ADDR_MASK));
 
-        for (k = 6; k < 12; k++) {
-            u32 *hdr = PS1_KUSEG_P(u32, (rec[k] & PSX_TAG_ADDR_MASK));
-            u32 n = (hdr[0] & 0x3F00) >> 7;
-            u8 *item = (u8 *)hdr + (4 + (hdr[0] & 0xFF) * 4);
-            u32 j;
+        for (slot_index = 6; slot_index < 12; slot_index++) {
+            u32 *words = PS1_KUSEG_P(u32, (block_words[slot_index] & PSX_TAG_ADDR_MASK));
+            u32 header_word = words[0];
+            u32 twice_count = (header_word & 0x3F00) >> 7;
+            u32 item_word;
 
-            for (j = 0; j < n; j += 2, item += 8) {
-                func_8003A918(item);
+            /* The header value is consumed before words becomes the item cursor. */
+            words += 1 + (header_word & 0xFF);
+
+            for (item_word = 0; item_word < twice_count; item_word += 2) {
+                func_8003A918((u8 *)&words[item_word]);
             }
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A538);
-#endif
 
-/* Lights the models of one fixed list: the same set-up as func_8003A538 (the GTE back colour from D_80098900.., the light matrix from the halfwords at D_80098870.. and the
- * colour matrix from the bytes at D_80098858.., each colour byte times 16), then for each of the six header words at DRAW_LIST_FIRST: the header (a size byte, the item count in
- * bits 8..13) and its eight-byte items, each handed to func_8003A918 (which lights one item's primitives). No arguments, no result. Called once by the SUPPORT screen's state
- * (Support_screen_state, sub-state 3) right after the overlay's start-up; who writes the six list words is not traced.
- * Proposed name `Light_fixed_models` (behaviour: sets the light and walks the fixed list's items through the lighting function); its twin func_8003A538 would be `Light_stage_models`.
- * The rename waits for a match. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/func_8003A744.c (pc_functest: the calls it makes, in order, with their
- * arguments, on random data; the list's words and headers). Not matched: 34 differing lines at the best form (score 552; the permuter's best 235 in 30 minutes is not a usable
- * source): the order the colour matrix's nine stores are scheduled in, and the registers of the loop's counter and pointer (docs/hard-ptrorder.md). */
+/* Loads GTE scene lighting and walks the six fixed lists at DRAW_LIST_FIRST.
+ * Each tagged header supplies eight-byte items passed to func_8003A918.
+ * Support_screen_state calls it; the lighting globals' wider ownership is unknown.
+ * The assembly-derived func_8003A744 fixture remains as a regression check. */
 void func_8003A744(void) {
     MATRIX matrix;
-    u32 list_no = 6;
-    u32 *list_word = MEMMAP_PTR(DRAW_LIST_FIRST);
+    u32 slot_index = 6;
+    u32 address_mask = PSX_TAG_ADDR_MASK; /* Header address bits; const: 6 differing lines, 468 -> 468 B. */
+    u32 *header_slot = MEMMAP_PTR(DRAW_LIST_FIRST);
 
     SetBackColor(D_80098900, D_80098904[0], D_80098908[0]);
-    matrix.m[0][0] = (u16)D_80098870;
-    matrix.m[0][1] = (u16)D_80098872[0];
-    matrix.m[0][2] = (u16)D_80098874[0];
-    matrix.m[1][0] = (u16)D_80098878[0];
-    matrix.m[1][1] = (u16)D_8009887A[0];
-    matrix.m[1][2] = (u16)D_8009887C[0];
-    matrix.m[2][0] = (u16)D_80098880[0];
-    matrix.m[2][1] = (u16)D_80098882[0];
-    matrix.m[2][2] = (u16)D_80098884[0];
+    matrix.m[0][0] = D_80098870;
+    matrix.m[0][1] = D_80098872[0];
+    matrix.m[0][2] = D_80098874[0];
+    matrix.m[1][0] = D_80098878[0];
+    matrix.m[1][1] = D_8009887A[0];
+    matrix.m[1][2] = D_8009887C[0];
+    matrix.m[2][0] = D_80098880[0];
+    matrix.m[2][1] = D_80098882[0];
+    matrix.m[2][2] = D_80098884[0];
     SetLightMatrix(&matrix);
-    matrix.m[0][0] = (u8)D_80098858 << 4;
-    matrix.m[1][0] = (u8)D_80098859[0] << 4;
-    matrix.m[2][0] = (u8)D_8009885A[0] << 4;
-    matrix.m[0][1] = (u8)D_8009885C[0] << 4;
-    matrix.m[1][1] = (u8)D_8009885D[0] << 4;
-    matrix.m[2][1] = (u8)D_8009885E[0] << 4;
-    matrix.m[0][2] = (u8)D_80098860[0] << 4;
-    matrix.m[1][2] = (u8)D_80098861[0] << 4;
-    matrix.m[2][2] = (u8)D_80098862[0] << 4;
+    matrix.m[0][0] = D_80098858 << 4;
+    matrix.m[1][0] = D_80098859[0] << 4;
+    matrix.m[2][0] = D_8009885A[0] << 4;
+    matrix.m[0][1] = D_8009885C[0] << 4;
+    matrix.m[1][1] = D_8009885D[0] << 4;
+    matrix.m[2][1] = D_8009885E[0] << 4;
+    matrix.m[0][2] = D_80098860[0] << 4;
+    matrix.m[1][2] = D_80098861[0] << 4;
+    matrix.m[2][2] = D_80098862[0] << 4;
     SetColorMatrix(&matrix);
-    for (; list_no < 12; list_no++, list_word++) {
-        u32 *header = PS1_KUSEG_P(u32, *list_word & PSX_TAG_ADDR_MASK);
-        u32 header_word = header[0];
-        u32 twice_count;
-        u8 *item;
-        u32 item_no;
+    for (; slot_index < 12; slot_index++, header_slot++) {
+        u32 *words = PS1_KUSEG_P(u32, *header_slot & address_mask);
+        u32 header_word = words[0];
+        u32 twice_count = (header_word & 0x3F00) >> 7;
+        u32 item_word;
 
-        twice_count = (header_word & 0x3F00) >> 7;
-        item = (u8 *)header + 4 + (header_word & 0xFF) * 4; /* PS1-layout: the header's size byte counts words, the items follow it */
-
-        for (item_no = 0; item_no < twice_count; item_no += 2, item += 8) { /* PS1-layout: eight-byte items */
-            func_8003A918(item);
+        /* The header value is consumed before words becomes the item cursor. */
+        words += 1 + (header_word & 0xFF);
+        for (item_word = 0; item_word < twice_count; item_word += 2) {
+            func_8003A918((u8 *)&words[item_word]);
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A744);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 122 differing lines, 808 / 780 B. Independent whole-RAM fixture: src/pc/functest/func_8003A918.c; see docs/hard-m7-mainretry4.md. */
@@ -2084,12 +2121,12 @@ s32 func_8003B420(s32 rec_no) {
     }
 }
 
-/* Stage_choice_increment (proposed). Increments a packed two-bit choice in the selected group.
- * Negative inputs fail; the saturated value 3 returns zero without a store. */
+/* Increments one packed two-bit choice in the stage's group of D_800BD3B8.
+ * D_80089F04 selects the group; negative records/groups return -1, and a full
+ * choice returns 0. The tables' wider role is unknown; name remains proposed. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: increments the stage record's two-bit choice up to three.
- * Returns -1 for a negative record or group, zero if full, otherwise one.
- * Equivalence test: src/pc/functest/func_8003B4BC.c. */
+/* FUNCTIONAL: equivalence test src/pc/functest/func_8003B4BC.c. The only match found
+ * flips the word address add through PS1_A arithmetic, a device (m7-solsw2 review). */
 s32 func_8003B4BC(s32 stage, s32 record) {
     s32 group;
     u32 *word, *row;
@@ -2111,18 +2148,18 @@ s32 func_8003B4BC(s32 stage, s32 record) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B4BC);
 #endif
 
+/* Sets a packed choice in D_800BD3B8, using the signed group from D_80089F04.
+ * Negative records/groups return -1; state is shifted without masking, so
+ * values above 3 also affect later pairs. The tables' wider role is unknown. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8003B540.c (pc_functest). Not matched: the best C found (the permuter reached 15 of 35) keeps the group row and the word
- * address in other registers than the original (docs/hard-ptrorder.md, m7-userpath47). The plain form leaves 5 lines; the only match found, `(u32 *)row - -(rec >> 4)`, steers the register
- * order of an address add with a cancelling negation, a device the no-device ruling rejects (m7-lane4g review, 2026-10-24; docs/hard-m7-lane4h.md). */
-/* Sets the 2-bit choice of the stage window record `rec` to `state` (not masked: a state above 3 reaches the neighbouring pairs) in the stage's group of D_800BD3B8; returns 1, or -1 for a
- * negative record or a stage without a group. */
-s32 func_8003B540(s32 stage, s32 rec, s32 state) {
+/* FUNCTIONAL: equivalence test src/pc/functest/func_8003B540.c. Matches found only steer the
+ * address add's operand order (negation or PS1_A arithmetic), devices (lane4h, m7-solsw2 reviews). */
+s32 func_8003B540(s32 stage, s32 record, s32 state) {
     u8 *row;
     u32 *word;
-    s32 sh;
+    s32 shift;
 
-    if (rec < 0) {
+    if (record < 0) {
         return -1;
     }
     stage = D_80089F04[stage];
@@ -2130,9 +2167,9 @@ s32 func_8003B540(s32 stage, s32 rec, s32 state) {
         return -1;
     }
     row = (u8 *)D_800BD3B8 + ((u32)stage << 9); /* PS1-layout: a group is 0x200 bytes */
-    word = (u32 *)row + (rec >> 4);
-    sh = (rec & 0xF) * 2;
-    *word = (*word & ~(3 << sh)) | ((u32)state << sh);
+    word = (u32 *)row + (record >> 4);
+    shift = (record & 0xF) * 2;
+    *word = (*word & ~(3u << shift)) | ((u32)state << shift);
     return 1;
 }
 #else

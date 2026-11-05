@@ -132,13 +132,13 @@ void func_8010022C(TitleCtl *c) {
 }
 
 /* Empty: the body does nothing. */
-void func_801002BC(TitleCtl *arg0) {}
+void func_801002BC(TitleCtl *ctl) {}
 
-void func_801002C4(TitleCtl *arg0) {}
+void func_801002C4(TitleCtl *ctl) {}
 
-void func_801002CC(TitleCtl *arg0) {}
+void func_801002CC(TitleCtl *ctl) {}
 
-void func_801002D4(TitleCtl *arg0) {}
+void func_801002D4(TitleCtl *ctl) {}
 
 void func_801002DC(void) {}
 
@@ -257,7 +257,7 @@ void func_8010049C(TitleCtl *ctl) {
 }
 
 /* Empty: the body does nothing. */
-void func_801006A0(StgRec *arg0) {}
+void func_801006A0(StgRec *rec) {}
 
 /* The sprite object's slide animation (state f0A = 0..3): 0 starts it, 1 and 2 count f0C/f0D down and move pos.x / pos.y one
  * step each time they reach zero, 3 waits out f0C and then calls func_80031824. */

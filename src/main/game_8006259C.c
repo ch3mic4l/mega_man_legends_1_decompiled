@@ -370,4 +370,104 @@ s32 func_80062C6C(ChannelBlock *rec) {
     return 1;
 }
 
+extern u32 D_8008DBF4[][4]; /* extent: 14 rows; flags of row i at [i][0] (bit 0x40000: selected) */
+extern u8 D_8008DBF8[][16]; /* extent: 14 rows; format string of row i; [i][0] is the cursor mark */
+extern u32 D_80098700;      /* key-repeat counter */
+extern s8 D_800987D4[];
+
+#ifdef NON_MATCHING
+/*
+ * Cursor step of a 14-row debug-text menu: state 0 marks the row held in Player_work f170, 2 takes the cursor from rec->sel, 1 moves it
+ * with the pad (mask 0x10 up, 0x40 down; a held key repeats after 16 steps, counted in D_80098700) and prints the rows with func_8001FE38, 3 writes a changed
+ * row to f170 and f172 (f44F set when it is not 0), then calls func_8001F5E4 and Cd_wait_idle. Returns 0. The 14-row twin of
+ * func_80063058; what the menu chooses is not identified, so the name stays.
+ * FUNCTIONAL (5 lines off, score 265, see docs/hard-m7-lastasm1.md): the original loads the row's flag word before the D_800987D4
+ * store; the only matching form carries a temp across the store (device). Equivalence: src/pc/functest/Mode_menu_step.c.
+ */
+s32 func_80062CF0(ModeMenuRec *rec) {
+    s32 i;
+    s8 sel; /* the field's type; s32 gives 35 differing lines, 872 -> 868 B */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    ModeMenuSub *sub = &rec->sub;
+
+    switch (rec->sub.step) {
+    case 0:
+        for (i = 0; i < 14; i++) {
+            D_8008DBF4[i][0] &= 0xFFFBFFFF;
+        }
+        sub->prev = pl->f170;
+        D_8008DBF4[sub->prev][0] |= 0x40000; /* sub->prev is reread, not cached; caching gives 34 differing lines, 872 -> 876 B */
+    case 2:
+        sel = rec->sel;
+        if (sel >= 14) {
+            sub->sel = 13;
+        } else {
+            sub->sel = sel;
+        }
+        sub->step = 1;
+    case 1:
+        for (i = 13; i >= 0; i--) {
+            D_8008DBF8[i][0] = 0x20;
+        }
+        if (rec->active == 1) {
+            u32 buttons = rec->pad.buttons;
+
+            if (buttons & 0x2000) {
+                D_8008DBF4[sub->prev][0] &= 0xFFFBFFFF;
+                D_8008DBF4[(s8)sub->sel][0] |= 0x40000;
+                sub->prev = (s8)sub->sel; /* the (s8) narrowing; without it 18 differing lines, 872 -> 864 B */
+                D_80098700 = 0;
+            } else if (buttons & 0x10) {
+                sub->sel--;
+                D_80098700 = 0;
+            } else if ((rec->pad.word & 0x100010) == 0x100000) {
+                if (D_80098700 >= 0x10) {
+                    sub->sel--;
+                } else {
+                    D_80098700++;
+                }
+            } else if (buttons & 0x40) {
+                sub->sel++;
+                D_80098700 = 0;
+            } else if ((rec->pad.word & 0x400040) == 0x400000) {
+                if (D_80098700 >= 0x10) {
+                    sub->sel++;
+                } else {
+                    D_80098700++;
+                }
+            }
+            if ((s8)sub->sel < 0) {
+                sub->sel = 13;
+            }
+            if ((s8)sub->sel >= 14) {
+                sub->sel = 0;
+            }
+            rec->sel = sub->sel;
+            D_8008DBF8[(s8)sub->sel][0] = 0x3E;
+        }
+        for (i = 0; i < 14; i++) {
+            D_800987D4[0] = 0;
+            func_8001FE38(D_8008DBF4[i][0], D_8008DBF8[i]);
+        }
+        return 0;
+    case 3: {
+        /* through Player_work, not D_800B5320; the scalar mode byte gives 8 differing lines (its address is not shared) */
+        s16 prev = rec->sub.prev; /* the field's type; s32 gives 17 differing lines, 872 -> 868 B */
+
+        if (prev != ((PL_WORK *)D_800B51B0)->f170) {
+            ((PL_WORK *)D_800B51B0)->f170 = ((PL_WORK *)D_800B51B0)->f172 = prev;
+            if (((PL_WORK *)D_800B51B0)->f170 != 0) {
+                ((PL_WORK *)D_800B51B0)->f44F = 1;
+            }
+            func_8001F5E4();
+            Cd_wait_idle();
+        }
+        return 0;
+    }
+    default:
+        return 0;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8006259C", func_80062CF0);
+#endif

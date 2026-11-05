@@ -1320,8 +1320,9 @@ void func_8010E6A8(ObjHdr *h) {
  * state to 0, calls func_800322A8(rec, 5, 0), sets the sub-record f4 = 0xB4, f6 = 0 and flag bit 0, clears f350, f354.w, f35E and the words
  * at +0x368, +0x36C, +0x378 and +0x37C, and saves pos at +0x398. */
 void Stg_ground_obj_init(StgRec *rec) {
-    s32 m;
-    s32 h;
+    s32 hit_points;
+    s32 ground_y;
+    u8 *kind_rec;
 
     rec->f54 = 0;
     rec->f58 = 0;
@@ -1336,14 +1337,15 @@ void Stg_ground_obj_init(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x15A) = 0x200; /* PS1-layout */
     rec->f15C = 0x200;
     func_80036478((u8 *)rec + 0x388 /* PS1-layout */, 3, -0xC8);
-    m = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] << 4; /* PS1-layout: a byte of an entry of the D_80098844 table: no record type */
+    kind_rec = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02]);
+    hit_points = kind_rec[8] << 4; /* PS1-layout: a byte of an entry of the D_80098844 table: no record type */
     rec->f78 = (s32)PS1_A(D_80131E8C);
-    rec->f6E = m;
-    rec->fB0 = m;
-    rec->fB2 = m;
-    h = func_80048E6C((u8 *)rec);
-    rec->pos.y = h;
-    rec->f20 = (u32)h << 0x10;
+    rec->f6E = hit_points;
+    rec->fB0 = hit_points;
+    rec->fB2 = hit_points;
+    ground_y = func_80048E6C((u8 *)rec);
+    rec->pos.y = ground_y;
+    rec->f20 = (u32)ground_y << 0x10;
     rec->f08 = 1;
     rec->f09 = 0;
     rec->state = 0;

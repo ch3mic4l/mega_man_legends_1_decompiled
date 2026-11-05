@@ -22,13 +22,14 @@ extern s16 D_800B55EA;
 #ifdef NON_MATCHING
 /* Steps the staged transition through music, owner release and disc readiness.
  * Spawns one of fourteen owner points every fourth frame after age 200.
- * Captures the source address before allocation and all coordinates before stores.
- * Shared phase, countdown and address fields retain their established names. */
+ * Copies the point through a local: the asm loads both words before either store,
+ * and a direct struct copy is UB when the points partly overlap (m7-earlyload1). */
 void func_80103CB8(StgRec *record) {
     u16 frame;
     u8 slot;
     StgFx *effect;
     u32 source_address;
+    StgPos point;
 
     switch (record->f06) {
     case 1:
@@ -58,7 +59,8 @@ void func_80103CB8(StgRec *record) {
                     effect->f0D = 3;
                     effect->f0C = 0;
                     effect->f0E = 0;
-                    { s16 x,y,z,w; StgPos *point=PS1_P(StgPos, source_address + 0x180 + slot * 8); x=point->x; y=point->y; z=point->z; w=point->w; effect->f38.x=x; effect->f38.y=y; effect->f38.z=z; effect->f38.w=w; }
+                    point = *PS1_P(StgPos, source_address + 0x180 + slot * 8);
+                    effect->f38 = point;
                 }
             }
         }
@@ -240,7 +242,6 @@ void func_80104378(StgRec *arg0) {
     }
 }
 
-#ifdef NON_MATCHING
 /* Stage the player camera and release it after the timed entry.
  * The flags byte is captured before the camera callback, as in the overlay.
  * The height uses wrapping fixed-point arithmetic and a signed halfword load.
@@ -249,11 +250,14 @@ void func_8010441C(StgRec *record) {
     PL_WORK *player=(PL_WORK *)D_800B51B0;
     u32 y;
     u8 flags;
+    /* The asm holds ~2 in its own register for both masked stores (user ruling 2026-11-03, lock_clear mask local). */
+    s32 lock_clear = ~2;
 
     switch (record->f06) {
     case 0:
-        *PS1_P(u8, record->f28) &= ~2;
-        *PS1_P(u8, record->f24) &= ~2;
+        *PS1_P(u8, record->f28) &= lock_clear;
+        /* f24 is read twice: one cached local is 26 differing lines, 528 B (formlint). */
+        *PS1_P(u8, record->f24) &= lock_clear;
         PS1_P(StgRec, record->f24)->f46 = 0;
         func_80103B34(2, 0, -0xC1, 0x780, 0x800U);
         D_800B51B8 = 3;
@@ -283,6 +287,7 @@ void func_8010441C(StgRec *record) {
         player->fBD = flags;
         D_800B55E0 = (u32)y << 0x10;
 
+        /* f10 is read at each test: one cached local is 16 differing lines, 524 B (formlint). */
         if (record->f10 == 0x10) {
             D_800B55F8 = 0x82;
         } else if (record->f10 == 0x1C) {
@@ -297,9 +302,6 @@ void func_8010441C(StgRec *record) {
     }
     func_80103A4C();
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_8010441C);
-#endif
 
 /* On f10 == 0: f06 = 0, func_80103B34(0xB, 0, 0, 0, 0), clears mask 0x02 of pl->f00, sets mask
  * 0x02 of the byte of the record at f28; on the record at f24 sets pos = (0, -0x12C, -0x96), f46 =

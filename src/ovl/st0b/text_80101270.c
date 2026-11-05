@@ -870,7 +870,7 @@ void func_801026E4(StgHdlRec *arg0) {
 void func_80102704(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     s32 sp18[4];
-    StgPos sp28;
+    StgPosArr sp28;
     StgRec *o;
 
     o = PS1_P(StgRec, arg0->f24);
@@ -891,9 +891,9 @@ void func_80102704(StgHdlRec *h) {
         break;
     }
     Offset_rotate_y(sp18, o->f56, D_8012034C, 0, 0);
-    func_80030150(sp18, (s16 *)&sp28);
-    o->pos.x = o->pos.x + sp28.x;
-    o->pos.z = o->pos.z + sp28.z;
+    func_80030150(sp18, sp28.values);
+    o->pos.x = o->pos.x + sp28.point.x;
+    o->pos.z = o->pos.z + sp28.point.z;
 }
 
 /* Switch on f06. Cases 0 and 1 increment f06; case 2 calls func_80017C30(0xA) and increments f06;
@@ -902,7 +902,7 @@ void func_80102704(StgHdlRec *h) {
  * adds its x and z to that record's pos. */
 void func_801027F4(StgHdlRec *h) {
     s32 sp18[4];
-    StgPos sp28;
+    StgPosArr sp28;
     StgRec *o;
 
     o = PS1_P(StgRec, ((StgRec *)h)->f24);
@@ -922,9 +922,9 @@ void func_801027F4(StgHdlRec *h) {
         break;
     }
     Offset_rotate_y(sp18, o->f56, D_8012034C, 0, 0);
-    func_80030150(sp18, (s16 *)&sp28);
-    o->pos.x = o->pos.x + sp28.x;
-    o->pos.z = o->pos.z + sp28.z;
+    func_80030150(sp18, sp28.values);
+    o->pos.x = o->pos.x + sp28.point.x;
+    o->pos.z = o->pos.z + sp28.point.z;
 }
 
 void func_80032488(void *rec);
@@ -3803,51 +3803,57 @@ void func_80107F44(StgRec *arg0) {
 
 extern u8 D_8011B2B8[][16];
 extern u8 D_8011B2A8[];
-/* sel = D_8011B2A8[rand() & 0xF]; case 0 advances the state by 1 (2 when f35E is nonzero), sets f44 from func_80109BB8 (arg 2 when bit 3 of f0D
- * is set, else 1) and fAC to 2 or func_80109B78(f02); case 1 sets fAC = func_80109B68(f02) and advances the state by 3; case 2 sets
- * fAC = func_80109B78(f02), f364 = f56 + 0x800 (mod 0x1000) and advances the state by 4. Each case picks row sel of D_8011B2B8, and a
- * random entry of that row is stored in the tail's f8 (+0x350). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80107F78(StgRec *rec) {
-    StgSubTail *t;
-    u8 *row = D_8011B2B8[0];
-    u8 sel = D_8011B2A8[rand() & 0xF];
+/* Tail fields used by the random action chooser (PS1-layout, offsets from record +0x348). */
+typedef struct {
+    u8 pad0[8];
+    s16 countdown; /* +0x08: countdown, record +0x350 */
+    u8 padA[12];
+    s16 f16;     /* +0x16: record +0x35E */
+    u8 pad18[4];
+    s16 heading;  /* +0x1C: heading, record +0x364 */
+} StgChoiceTail;
+PS1_LAYOUT(StgChoiceTail, 0x1E);
 
-    t = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
-    switch (sel) {
+/* Chooses a state action from D_8011B2A8, updating the actor's animation and turn target.
+ * Case 0 uses f35E and mask 0x08 of f0D; case 2 stores the opposite heading.
+ * A second random draw from the selected D_8011B2B8 row sets the countdown.
+ * The actor and table meanings are unknown, so their address names remain. */
+void func_80107F78(StgRec *rec) {
+    StgChoiceTail *tail;
+    u8 *countdowns = D_8011B2B8[0];
+    s32 action = D_8011B2A8[rand() & 0xF];
+
+    tail = (StgChoiceTail *)((u8 *)rec + 0x348); /* PS1-layout: f16, heading and countdown are distinct fields (D7 ruling). */
+    switch (action) {
     case 0:
-        if (rec->f35E == 0) {
+        if (tail->f16 == 0) {
             rec->state++;
         } else {
             rec->state += 2;
         }
-        if ((u8)rec->f0D & 8) {
+        if (rec->f0D & 8) {
             rec->f44 = func_80109BB8(rec, 2);
             rec->fAC = 2;
         } else {
             rec->f44 = func_80109BB8(rec, 1);
             rec->fAC = func_80109B78(rec->f02);
         }
-        row = D_8011B2B8[0];
+        countdowns = D_8011B2B8[0];
         break;
     case 1:
         rec->fAC = func_80109B68(rec->f02);
-        row = D_8011B2B8[1];
+        countdowns = D_8011B2B8[1];
         rec->state += 3;
         break;
     case 2:
         rec->fAC = func_80109B78(rec->f02);
-        row = D_8011B2B8[2];
-        rec->f364 = (rec->f56 + 0x800) & 0xFFF;
+        countdowns = D_8011B2B8[2];
+        tail->heading = (rec->f56 + 0x800) & 0xFFF;
         rec->state += 4;
         break;
     }
-    t->f8 = row[rand() & 0xF];
+    tail->countdown = countdowns[rand() & 0xF];
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80107F78);
-#endif
 
 /* If f362 is 0: when f35C is 0 and f360 == f366, sets f56 from f352 and pos from f354 and sets the
  * fix triple to pos << 16; otherwise skips straight to the step. If f362 is nonzero: when the

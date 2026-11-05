@@ -1538,7 +1538,7 @@ extern u32 D_801066A0[];
 /* Calls the handler D_801066A0[f09] with arg0, then func_80030150 on the three words at +0x1C and pos; when f0C == 0 calls func_80032488(arg0). */
 void func_80102A24(StgRec *arg0) {
     PS1_FN(StgFn, D_801066A0[arg0->f09])(arg0);
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
     if (arg0->f0C == 0) {
         func_80032488(arg0);
     }
@@ -1611,7 +1611,7 @@ void func_80102C80(StgRec *r) {
 /* Calls the handler D_801066D4[f09] with arg0, then func_80030150 on the three words at +0x1C and pos, then func_80032488(arg0) (unconditional). */
 void func_80102CCC(StgRec *arg0) {
     PS1_FN(StgFn, D_801066D4[arg0->f09])(arg0);
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
     func_80032488(arg0);
 }
 
@@ -1712,7 +1712,7 @@ void func_80103034(StgRec *r) {
 /* Calls the handler D_801066E4[f09] with arg0, then func_80030150 on the three words at +0x1C and pos, then func_80032488(arg0) (unconditional). */
 void func_80103080(StgRec *arg0) {
     PS1_FN(StgFn, D_801066E4[arg0->f09])(arg0);
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
     func_80032488(arg0);
 }
 
@@ -1914,7 +1914,7 @@ extern u32 D_801068E8[];
 /* Calls the handler D_801068E8[f09] with arg0, then func_80030150 on the three words at +0x1C and pos; when f0C == 0 calls func_80032488(arg0); ends with func_80103318(arg0). */
 void func_8010377C(StgRec *arg0) {
     PS1_FN(StgFn, D_801068E8[arg0->f09])(arg0);
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
     if (arg0->f0C == 0) {
         func_80032488(arg0);
     }
@@ -2265,7 +2265,7 @@ extern u32 D_80106BCC[];
 /* Calls the handler D_80106BCC[f09] with arg0, then func_80030150 on the three words at +0x1C and pos; when f0C == 0 calls func_80032488(arg0); ends with func_80103D94(arg0). */
 void func_80104320(StgRec *arg0) {
     PS1_FN(StgFn, D_80106BCC[arg0->f09])(arg0);
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
     if (arg0->f0C == 0) {
         func_80032488(arg0);
     }

@@ -462,25 +462,25 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80015DB4);
 #endif
 
 /* Copies the spawn record's x, y, z to the player's pos and pos2, and s16(x, y, z) * 65536 to its
- * fix and fix2; the spawn's rot goes to rot.y and rot2.y. When arg2 is nonzero clears the player's
+ * fix and fix2; the spawn's rot goes to rot.y and rot2.y. When clear is nonzero clears the player's
  * f75 and f74. When the player's kind is 3, copies pos, fix and rot to savedPos, savedFix and
  * savedRot. */
-void func_80015EE8(PL_WORK *a, SpawnRec *b, s32 arg2) {
-    a->pos.x = a->pos2.x = b->x;
-    a->pos.y = a->pos2.y = b->y;
-    a->pos.z = a->pos2.z = b->z;
-    a->fix.x = a->fix2.x = (s32)(s16)b->x * 65536;
-    a->fix.y = a->fix2.y = (s32)(s16)b->y * 65536;
-    a->fix.z = a->fix2.z = (s32)(s16)b->z * 65536;
-    a->rot.y = a->rot2.y = b->rot;
-    if (arg2 != 0) {
-        a->f75 = 0;
-        a->f74 = 0;
+void func_80015EE8(PL_WORK *pl, SpawnRec *spawn, s32 clear) {
+    pl->pos.x = pl->pos2.x = spawn->x;
+    pl->pos.y = pl->pos2.y = spawn->y; /* y and z are read again for fix: a cached local is 11 differing lines (formlint) */
+    pl->pos.z = pl->pos2.z = spawn->z;
+    pl->fix.x = pl->fix2.x = (s32)(s16)spawn->x * 65536;
+    pl->fix.y = pl->fix2.y = (s32)(s16)spawn->y * 65536;
+    pl->fix.z = pl->fix2.z = (s32)(s16)spawn->z * 65536;
+    pl->rot.y = pl->rot2.y = spawn->rot;
+    if (clear != 0) {
+        pl->f75 = 0;
+        pl->f74 = 0;
     }
-    if (a->kind == 3) {
-        a->savedPos = a->pos;
-        a->savedFix = a->fix;
-        a->savedRot = a->rot;
+    if (pl->kind == 3) {
+        pl->savedPos = pl->pos;
+        pl->savedFix = pl->fix;
+        pl->savedRot = pl->rot;
     }
 }
 
@@ -652,11 +652,11 @@ void Support_screen_state(GameRec *rec) {
     }
 }
 
-/* When arg0 is 2: sets D_800C356C[0] = 3, D_800C356E = 0x18, D_800C3562 = -1, D_800C3570 = 0xFF,
+/* When mode is 2: sets D_800C356C[0] = 3, D_800C356E = 0x18, D_800C3562 = -1, D_800C3570 = 0xFF,
  * D_800C1B89[0] = 0x1B, D_800C1B8A[0] = 1, and clears D_800C356F, D_800C3560, D_800C3564, D_800C356A
  * and D_800C356D[0]. Other values do nothing. */
-void func_80016434(s32 arg0) {
-    if (arg0 == 2) {
+void func_80016434(s32 mode) {
+    if (mode == 2) {
         D_800C356C[0] = 3;
         D_800C356E = 0x18;
         D_800C3562 = -1;
@@ -955,17 +955,17 @@ void func_80016BF4(void) {
     }
 }
 
-/* Adds 1 to byte +1 of arg0 when D_80098A72[0] is 0. */
-void func_80016D0C(u8 *arg0) {
+/* Adds 1 to byte +1 of rec when D_80098A72[0] is 0. */
+void func_80016D0C(u8 *rec) {
     if (D_80098A72[0] == 0) {
-        arg0[1]++;
+        rec[1]++; /* PS1-layout */
     }
 }
 
-/* Adds 1 to byte +1 of arg0 when D_80098A72[0] is 0 (the same body as func_80016D0C). */
-void func_80016D38(u8 *arg0) {
+/* Adds 1 to byte +1 of rec when D_80098A72[0] is 0 (the same body as func_80016D0C). */
+void func_80016D38(u8 *rec) {
     if (D_80098A72[0] == 0) {
-        arg0[1]++;
+        rec[1]++; /* PS1-layout */
     }
 }
 

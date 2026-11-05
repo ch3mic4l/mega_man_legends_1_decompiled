@@ -420,9 +420,8 @@ void func_801009A0(StgRec *r) {
 extern u8 D_801023C8[];
 extern u8 D_80102418[];
 
-/* Init handler: clears the stage record's scratch state (func_8002F9C4), sets the flag words at +0x158 and +0x15C, points the two schedule cursors at their tables, sets the 24 brightness halfwords to 0x4210 and steps to the next state (f08).
- * FUNCTIONAL: this form is 2 lines off (the li of 0x4210 comes after the loop counter's li 0x17); the only 0-score form the permuter found parks 0x4210 in a local (D4). */
-#ifdef NON_MATCHING
+/* Init handler: clears the stage record's scratch state (func_8002F9C4), sets the flag words at +0x158 and +0x15C, points the two
+ * schedule cursors at their tables, sets the 24 brightness halfwords to 0x4210 and steps to the next state (f08). */
 void func_80100AE8(StgRec *r) {
     s32 i;
 
@@ -431,15 +430,17 @@ void func_80100AE8(StgRec *r) {
     *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout: one word over f15C and f15E */
     D_801078C4 = PS1_A(D_801023C8);
     D_801078C8 = PS1_A(D_80102418);
-    for (i = 0x17; i >= 0; i--) {
-        *(u16 *)((u8 *)r + 0x186 + i * 8) = 0x4210; /* PS1-layout */
+    {
+        /* The fill brightness (0x4210: 16,16,16 in 5:5:5); the asm holds it in its own register ahead of the loop
+         * (11-01 named-constant ruling, as st15 func_80101DF8). Not const: const folds it into the loop and breaks the match. */
+        u32 bright = 0x4210;
+        for (i = 0x17; i >= 0; i--) {
+            *(u16 *)((u8 *)r + 0x186 + i * 8) = bright; /* PS1-layout */
+        }
     }
     *(u16 *)((u8 *)r + 0xE) = 0; /* PS1-layout: a halfword over f0E and f0F */
     r->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80100AE8);
-#endif
 
 /* When state is 0, calls func_800322A8(rec, 0x10, 0) and adds 1 to state. */
 void func_80100B74(StgRec *r) {
@@ -507,7 +508,7 @@ void func_80030150(s32 *arg0, s16 *arg1);
  * func_80030150, calls func_800322A8(rec, 0x16, 0) and adds 1 to state. */
 void func_80100D70(StgRec *arg0) {
     if (arg0->state == 0) {
-        func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
         func_800322A8((u8 *)arg0, 0x16, 0);
         arg0->state++;
     }
@@ -629,41 +630,53 @@ extern u32 D_801024A8[];
  * when the signed byte at +0x14B is not -1, steps f0E up or down between 0 and 0xF (f0F selects
  * the direction and flips at the ends) and stores f0E * 0x421 + 0x4210 as the halfword at
  * +0x226. */
+/* Paired control bytes written together by the stage's state tables. */
+typedef struct {
+    u8 pad0[0x0C];
+    union {
+        struct { s8 f0C, f0D; } bytes;
+        u16 value;
+    } state;
+} St18StatePair;
+PS1_LAYOUT(St18StatePair, 0x0E);
+STATIC_ASSERT(STG_OFF(St18StatePair, state) == 0x0C, st18statepair_state);
+
 void func_801010FC(StgRec *arg0) {
-    u8 temp_v0;
-    u8 temp_v0_2;
-    u8 temp_v1;
-    u8 temp_v1_2;
-    u8 temp_v1_3;
-    u8 temp_v1_4;
+    u32 temp_v0;
+    u32 temp_v0_2;
+    s32 temp_v1;
+    u32 temp_v1_2;
+    u32 temp_v1_3;
+    u32 temp_v1_4;
     StgRec *rec;
 
     PS1_FN(StgFn, D_801024A8[arg0->f09])(arg0);
     if (arg0->f0D == 0) {
-        func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)((u8 *)arg0 + 0x14)); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
         func_80032488(arg0);
     }
     func_801009A0(arg0);
     temp_v1 = arg0->f09;
     rec = PS1_P(StgRec, D_800C4C78);
+    /* Caching arg0->f98: formlint 29 differing lines, size 476 -> 468 B. */
     switch (temp_v1) {                              /* irregular */
     case 1:
         temp_v1_2 = *PS1_P(u8, arg0->f98);
         if (temp_v1_2 >= 0x22U) {
-            *(u16 *)&rec->f0C = D_8010214C[temp_v1_2];
+            ((St18StatePair *)rec)->state.value = D_8010214C[temp_v1_2];
         }
         break;
     case 2:
         temp_v1_3 = *PS1_P(u8, arg0->f98);
         if (temp_v1_3 < 5U) {
-            *(u16 *)&rec->f0C = D_801021C8[temp_v1_3];
+            ((St18StatePair *)rec)->state.value = D_801021C8[temp_v1_3];
         }
         break;
     case 5:
         if ((u8) arg0->fAC == 0x15) {
             temp_v1_4 = *PS1_P(u8, arg0->f98);
             if (temp_v1_4 >= 0x1BU) {
-                *(u16 *)&rec->f0C = D_8010219E[temp_v1_4];
+                ((St18StatePair *)rec)->state.value = D_8010219E[temp_v1_4];
             }
         }
         break;
@@ -682,7 +695,7 @@ void func_801010FC(StgRec *arg0) {
                 arg0->f0F = 0;
             }
         }
-        *(s16 *)&arg0->pad1E0[0x46] = (s16) ((arg0->f0E * 0x421) + 0x4210);
+        *(s16 *)&arg0->pad1E0[0x46] = (arg0->f0E * 0x421) + 0x4210;
     }
 }
 
@@ -867,7 +880,7 @@ extern u32 D_801027C8[]; /* a table of handler addresses (StgFn), indexed by f09
 void func_80101918(StgRec *arg0) {
     PS1_FN(StgFn, D_801027C8[arg0->f09])(arg0);
     if (arg0->f0D == 0) {
-        func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
         func_80032488(arg0);
     }
     func_801014FC(arg0);
@@ -947,7 +960,7 @@ extern u32 D_801027E8[]; /* a table of handler addresses (StgFn), indexed by f09
 
 void func_80101B60(StgRec *arg0) {
     PS1_FN(StgFn, D_801027E8[arg0->f09])(arg0);
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
     func_80032538(arg0);
     func_800334C4(arg0);
 }

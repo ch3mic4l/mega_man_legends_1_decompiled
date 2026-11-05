@@ -504,7 +504,7 @@ void func_80115248(StgRec *r) {
 /* Adds -0x400000 to f20, calls func_80030150 with the three words from +0x1C and pos, then func_80032488(r). */
 void func_80115268(StgRec *r) {
     r->f20 += 0xFFC00000;
-    func_80030150((s32 *)((u8 *)r + 0x1C), (s16 *)&r->pos); /* PS1-layout: three words from 0x1C */
+    func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values); /* PS1-layout: three words from 0x1C */
     func_80032488(r);
 }
 
@@ -518,7 +518,7 @@ void func_801152B0(StgRec *r) {
     m->fix.x = src->fix.x;
     m->fix.y = src->fix.y + 0x02600000;
     m->fix.z = src->fix.z;
-    func_80030150((s32 *)&m->fix, (s16 *)&m->pos);
+    func_80030150(((StgMotionArr *)m)->fix.values, ((StgMotionArr *)m)->pos.values);
     func_80032488((u8 *)r);
 }
 
@@ -538,7 +538,7 @@ void func_80115330(StgRec *obj) {
     } else {
         obj->f1C = obj->f1C + 0x80000;
     }
-    func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)((u8 *)obj + 0x14)); /* PS1-layout */
+    func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values); /* PS1-layout */
     func_80032488((u8 *)obj);
 }
 
@@ -656,19 +656,19 @@ void func_8011569C(StgRec *r) {
     StgMove *o;
     s32 t;
 
-    *(u16 *)&r->f44 = (u16)(*(u16 *)&r->f44 + *(u16 *)&r->f4C);
-    *(u16 *)&r->f46 = (u16)(*(u16 *)&r->f46 + *(u16 *)&r->f4E);
-    *(u16 *)&r->f48 = (u16)(*(u16 *)&r->f48 + *(u16 *)&r->f50);
+    *(u16 *)&r->f44 = *(u16 *)&r->f44 + *(u16 *)&r->f4C;
+    *(u16 *)&r->f46 = *(u16 *)&r->f46 + *(u16 *)&r->f4E;
+    *(u16 *)&r->f48 = *(u16 *)&r->f48 + *(u16 *)&r->f50;
     func_8002FEA4((u8 *)r, (s32)(s16)((s32)*(u16 *)&r->f44 * -1), 0, 0);
     t = r->f20 - (s32)((u32)r->f46 << 12);
     r->f20 = t;
-    r->pos.y = (s16)(t >> 16);
+    r->pos.y = t >> 16;
     func_80032488((u8 *)r);
     o = PS1_P(StgMove, D_800C4C70);
     o->fix.x = r->f1C;
     o->fix.y = (s32)(r->f20 + 0x02600000);
     o->fix.z = r->f24;
-    func_80030150((s32 *)&o->fix, (s16 *)&o->pos);
+    func_80030150(((StgMotionArr *)o)->fix.values, ((StgMotionArr *)o)->pos.values);
 }
 
 /* Calls the handler D_80125568[f3](record); f3 is the index byte of the StgFx header. */

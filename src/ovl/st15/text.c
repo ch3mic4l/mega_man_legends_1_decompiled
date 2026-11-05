@@ -671,7 +671,7 @@ extern u32 D_80102CE8[];
 void func_80101148(StgRec *arg0) {
     PS1_FN(StgFn, D_80102CE8[arg0->f09])(arg0);
     if (arg0->f0D == 0) {
-        func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
         func_80032488(arg0);
     }
     func_80100EA8(arg0);
@@ -898,7 +898,7 @@ extern u32 D_80102E88[];
 void func_8010191C(StgRec *arg0) {
     PS1_FN(StgFn, D_80102E88[arg0->f09])(arg0);
     if (arg0->f0D == 0) {
-        func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
         func_80032488(arg0);
     }
     func_801013DC(arg0);
@@ -942,7 +942,7 @@ extern u32 D_80102EAC[];
 void func_80101AB8(StgRec *arg0) {
     PS1_FN(StgFn, D_80102EAC[arg0->f09])(arg0);
     if (arg0->f0D == 0) {
-        func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
         func_80032488(arg0);
     }
 }
@@ -977,7 +977,7 @@ void func_80101B94(ObjHdr *obj) {
         ((StgRec *)obj)->f08++;
     }
     PS1_FN(StgFn, D_80102EB4[((StgRec *)obj)->f09])((StgRec *)obj);
-    func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)((u8 *)obj + 0x14) /* PS1-layout */);
+    func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
     func_80032488(obj);
 }
 
@@ -1016,7 +1016,7 @@ extern u32 D_80102EBC[];
 void func_80101D4C(StgRec *arg0) {
     PS1_FN(StgFn, D_80102EBC[arg0->f09])(arg0);
     if (arg0->f0D == 0) {
-        func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
         func_80032488(arg0);
     }
 }
@@ -1029,36 +1029,27 @@ void func_80101DB4(ObjHdr *h) {
     func_80101D4C((StgRec *)h);
 }
 
-/* Two adjacent draw-control words at +158 and +15C; the latter includes the
- * mode halfword and the initial brightness halfword. Both are stored as words. */
-typedef struct { u32 flags; u32 mode_brightness; } St15InitControl;
-PS1_LAYOUT(St15InitControl, 8);
-STATIC_ASSERT(STG_OFF(St15InitControl, flags) == 0, st15_init_flags_off);
-STATIC_ASSERT(STG_OFF(St15InitControl, mode_brightness) == 4, st15_init_mode_off);
-
 /* Initialises a record: calls func_8002F9C4, writes the f158/f15C constants, calls func_800322A8(rec, 0, 0), sets the pad of the six f180
  * entries to 0x4210 (bit 15 on entry 3), clears f0E/f0F and advances f08. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 2 lines, 136 / 136 B; brightness literal scheduling differs.
- * The strengthened assembly-derived fixture checks callback reloads and all six slots. */
 void func_80101DF8(StgRec *rec) {
     s32 i;
-    St15InitControl *control = (St15InitControl *)((u8 *)rec + 0x158); /* PS1-layout */
 
     func_8002F9C4((u8 *)rec, (u8 *)0);
-    control->flags = 0x02000200;
-    control->mode_brightness = 0x200;
+    rec->f158 = 0x02000200;
+    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: one word over f15C and f15E */
     func_800322A8((u8 *)rec, 0, 0);
-    for (i = 5; i >= 0; i--) {
-        rec->f180[i].pad = 0x4210;
+    {
+        /* The fill brightness (0x4210: 16,16,16 in 5:5:5); the asm holds it in its own register ahead of the loop
+         * (11-01 named-constant ruling, as st0b func_80105118). Not const: const folds it into the loop and breaks the match. */
+        u32 bright = 0x4210;
+        for (i = 5; i >= 0; i--) {
+            rec->f180[i].pad = bright;
+        }
     }
-    *(u16 *)((u8 *)rec + 0xE) = 0; /* PS1-layout: the phase halfword */
+    *(u16 *)((u8 *)rec + 0xE) = 0; /* PS1-layout: f0E and f0F as one halfword */
     rec->f180[3].pad |= 0x8000;
     rec->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101DF8);
-#endif
 
 /* Switch on state. Case 0: func_800322A8(rec, 0, 0) and state++. Case 1: nothing. Case 2: f24 +=
  * 0xFFFF0000 (u32 arithmetic). After the switch, always: f0C = (u8)(f0C + 1) and f20 =
@@ -1088,7 +1079,7 @@ extern u32 D_80102EC0[];
 void func_80101F3C(StgRec *arg0) {
     PS1_FN(StgFn, D_80102EC0[arg0->f09])(arg0);
     if (arg0->f0D == 0) {
-        func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
+        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
         func_80032488(arg0);
     }
 }

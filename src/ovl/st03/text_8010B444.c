@@ -300,7 +300,7 @@ void func_8010B444(u8 *rec) {
 /* Set-up: f64 = 0x80, f00 |= 2, func_8002F9C4(rec, rec + 3), f158 = 0x02000200, the word at f15C = 0x200, f15E = 0x4210, f78 = 0. pos.y = func_80048E6C(rec)
  * and f20 = that value << 16; f6E, fB0, fB2 = 0; func_800322A8(rec, 0, 0); f09 = 0. */
 void func_8010B63C(StgRec *arg0) {
-    s16 temp_v0;
+    s32 py;
 
     arg0->f64 = 0x80;
     arg0->f00 |= 2;
@@ -309,9 +309,9 @@ void func_8010B63C(StgRec *arg0) {
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
     arg0->f15E = 0x4210;
     arg0->f78 = 0;
-    temp_v0 = func_80048E6C((u8 *)arg0);
-    arg0->pos.y = temp_v0;
-    arg0->f20 = (u32)temp_v0 << 0x10;
+    py = func_80048E6C((u8 *)arg0);
+    arg0->pos.y = py;
+    arg0->f20 = (u32)py << 0x10;
     arg0->f6E = 0;
     arg0->fB0 = 0;
     arg0->fB2 = 0;
@@ -351,20 +351,20 @@ void func_8010B6D0(StgRec *rec) {
     rec->f08 = rec->f08 + 1;
 }
 
-void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void func_80051B68(u8 *, s32, s32, u32);
 
 /* When D_800B51C8[0] is below -0x5153: func_8001DDE4(0x1F) and f08++. Every pass then calls func_80032488(rec), func_8002C8CC(rec, 0x30, 0x200, 0) and
  * func_80051B68(rec, 1, -1, 0). */
-void func_8010B7DC(StgRec *arg0) {
+void func_8010B7DC(StgRec *rec) {
     if (D_800B51C8[0] < -0x5153) {
         func_8001DDE4(0x1F);
-        arg0->f08 = (u8) (arg0->f08 + 1);
+        rec->f08 = rec->f08 + 1;
     }
-    func_80032488(arg0);
-    func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
-    func_80051B68((u8 *)arg0, 1, -1, 0);
+    func_80032488(rec);
+    func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
+    func_80051B68((u8 *)rec, 1, -1, 0);
 }
 
 s32 func_8001A050(s32, StgPos *);
@@ -372,27 +372,27 @@ s32 func_8001A050(s32, StgPos *);
 /* When f44 != 0: every 8th frame (scratchpad halfword at +0x2, low three bits clear) func_8001A050(0x10D, &pos); then func_8002FEA4(rec, f44, 0, 0), and
  * pos.y = func_80048E6C(rec) with f20 = pos.y << 16. When f44 == 0: func_80051B68(rec, 1, -1, 0). Then, with f0D == 0, func_80032488(rec); otherwise
  * func_800322A8(rec, (s8)f0E, 0) and f0D = 0. Always ends with func_8002C8CC(rec, 0x30, 0x200, 0). */
-void func_8010B858(StgRec *arg0) {
+void func_8010B858(StgRec *rec) {
     s32 temp;
 
-    if (arg0->f44 != 0) {
+    if (rec->f44 != 0) {
         if (!(*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7)) {
-            func_8001A050(0x10D, &arg0->pos);
+            func_8001A050(0x10D, &rec->pos);
         }
-        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
-        temp = func_80048E6C((u8 *)arg0);
-        arg0->pos.y = temp;
-        arg0->f20 = (u32)temp << 16;
+        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+        temp = func_80048E6C((u8 *)rec);
+        rec->pos.y = temp;
+        rec->f20 = (u32)temp << 16;
     } else {
-        func_80051B68((u8 *)arg0, 1, -1, 0);
+        func_80051B68((u8 *)rec, 1, -1, 0);
     }
-    if (arg0->f0D == 0) {
-        func_80032488(arg0);
+    if (rec->f0D == 0) {
+        func_80032488(rec);
     } else {
-        func_800322A8((u8 *)arg0, (s8)arg0->f0E, 0);
-        arg0->f0D = 0;
+        func_800322A8((u8 *)rec, (s8)rec->f0E, 0);
+        rec->f0D = 0;
     }
-    func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+    func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
 }
 
 extern u32 D_801170B8[];
@@ -416,16 +416,16 @@ extern u32 D_801170C4[];
 void func_8010B96C(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     StgMove *m = (StgMove *)arg0;
-    s32 temp_a1;
+    s32 fix_w;
 
     *(Bytes8 *)((u8 *)arg0 + 0x2C) = *(Bytes8 *)((u8 *)arg0 + 0x14);
     m->fix2.x = m->fix.x;
     m->fix2.y = m->fix.y;
     m->fix2.z = m->fix.z;
-    temp_a1 = m->fix.w;
-    m->fix2.w = temp_a1;
+    fix_w = m->fix.w;
+    m->fix2.w = fix_w;
     *(Bytes8 *)((u8 *)arg0 + 0x5C) = *(Bytes8 *)((u8 *)arg0 + 0x54);
-    PS1_FN(StgFnV1, D_801170C4[arg0->f03])(arg0, temp_a1);
+    PS1_FN(StgFnV1, D_801170C4[arg0->f03])(arg0, fix_w);
     if (arg0->f00 & 2) {
         func_8002C8CC((u8 *)arg0, 0xC, 0x200, 0);
     }
