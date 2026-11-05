@@ -78,3 +78,18 @@ Unit: `st02/text`; colour `0x4210`.
 Best typed score: **935**, P/R. The typed baseline reproduces the earlier source comment's ten-line, four-byte miss. Rotation stores remain z, x, y.
 Approximately one minute of function-specific inspection and probes, excluding
 shared setup and validation. No naming change or promotion.
+
+## func_80102D54 — unchanged FUNCTIONAL
+
+Unit: `st02/text`; colour `0x4210`.
+
+| Form | Differing lines | Score | Bytes built/expected |
+|---|---:|---:|---:|
+| Original, refused cast | 3 | 15 | 136/136 |
+| P | 13 | 940 | 140/136 |
+| R | 13 | 940 | 140/136 |
+| S | 9 | 1210 | 136/136 |
+
+Best typed score: **940**, P/R. The two calls, two table-address assignments, and f56 store remain in their original source order. The typed f158 spelling also removes the earlier documented cast-based scheduling form.
+Approximately one minute of function-specific inspection and probes, excluding
+shared setup and validation. No naming change or promotion.
