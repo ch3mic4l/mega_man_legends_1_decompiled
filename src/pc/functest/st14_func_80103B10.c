@@ -73,14 +73,14 @@ static void model(u8 stage,u32 message,s32 first,s32 second,u32 timer) {
 }
 void functest_st14_func_80103B10(void) {
     static const u8 stages[]={0,0xE,0x13,0x14,0x80}, states[]={0,1,2,255}, latches[]={0,1,255};
-    static const u32 messages[]={0,1,0x100,0x101,0x7FFFFFFF,(1u << 31),0xFFFFFFFF};
+    static const u32 messages[]={0,1,2,4,8,16,32,64,128,0x100,0x101,0x10080,0x7FFFFFFF,(1u<<31),0xFFFFFFFF};
     static const u32 timers[]={0,1,63,64,65,(1u << 31),0xFFFFFFFF};
     static const s32 answers[]={0,1,-1};
     u8 saved[SIZE],pl_saved[sizeof(player)],child_saved[sizeof(child)],stage_saved=(u8)Game_stage[0];
     s32 message_saved=D_80098A58; unsigned s,st,l,m,t,a,b,i; u32 address=PS1_KSEG0_BASE+CHILD+16;
     memcpy(saved,ps1ram+BASE,SIZE); memcpy(pl_saved,D_800B51B0,sizeof(player)); memcpy(child_saved,ps1ram+CHILD,sizeof(child));
     ft_gen_hook=generic; ft_hook_Sce_flag_test=query; ft_hook_func_8001A050=sound; ft_hook_func_800341BC=effect;
-    for(s=0;s<5;s++) for(st=0;st<4;st++) for(l=0;l<3;l++) for(m=0;m<7;m++)
+    for(s=0;s<5;s++) for(st=0;st<4;st++) for(l=0;l<3;l++) for(m=0;m<sizeof(messages)/sizeof(messages[0]);m++)
     for(t=0;t<7;t++) for(a=0;a<3;a++) for(b=0;b<3;b++) {
         for(i=0;i<SIZE;i++) expected[i]=(u8)(i*37+s+st+l+m+t+a+b);
         for(i=0;i<sizeof(player);i++) player[i]=(u8)(i*53+s+st+l+m+t+a+b);
