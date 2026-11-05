@@ -664,6 +664,8 @@ extern int ft_solsw122_wrap;
 
 enum { FTG_SOLSW122_NEAR_STEP = 72201 };
 
+enum { FTG_SOLSW122_2918 = 72202 };
+
 #endif
 
 extern int ft_st09_d6ec_wrap;
