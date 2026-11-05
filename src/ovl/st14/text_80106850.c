@@ -821,6 +821,7 @@ extern u8 D_80115B10[];
 void func_80036478(u8 *, u8, u32);
 void *func_80108C70(void *, s32, s16, s16, s32);
 /* Init: f54, f58 = 0; f64 = 0x40; f00 |= 6; func_8002F9C4(arg0, 0); f158 = 0x02000200; the word at 0x15C = 0x200; f15E = 0x4210; pos.y = func_80048E6C(arg0), f20 = pos.y << 16; f78 = address of D_80115B1C; f10 = address of D_80115B10; f44 = 0xA; f46, f48, f74, f308 = 0; copies pos to 0x310; halfword 0x318 = -0x30, 0x31A = -0x48; f31E = 0x48; f31C = 0; the word at 0x30C = 0x08880000; f30A = 0; func_80036478(arg0 + 0x328, 0, -0x60); func_80108C70(&sp18, f56, halfword 0x318, halfword 0x31A, f31C) and sp18 is stored at 0x310, then pos.x, pos.y, pos.z are added to the halfwords at 0x310, 0x312, 0x314. t = byte 8 of D_80098844[f02]; f09 = 0; f6E, fB0, fB2 = t. */
+#ifdef NON_MATCHING
 void func_801080F4(StgRec *arg0) {
     StgPos sp18;
     s32 h;
@@ -832,7 +833,8 @@ void func_801080F4(StgRec *arg0) {
     arg0->f00 |= 6;
     func_8002F9C4((u8 *)arg0, 0);
     arg0->f158 = 0x02000200;
-    *(u32 *)&arg0->f15C = 0x200; /* PS1-layout */
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
+    *(u32 *)((u8 *)arg0 + 0x15C) /* PS1-layout */ = 0x200; /* PS1-layout */
     arg0->f15E = 0x4210;
     h = func_80048E6C((u8 *)arg0);
     arg0->pos.y = h;
@@ -849,7 +851,7 @@ void func_801080F4(StgRec *arg0) {
     *(s16 *)((u8 *)arg0 + 0x31A) = -0x48; /* PS1-layout */
     arg0->f31E = 0x48;
     arg0->f31C = 0;
-    *(u32 *)&arg0->f30C = 0x08880000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x30C) /* PS1-layout */ = 0x08880000; /* PS1-layout */
     arg0->f30A = 0;
     func_80036478((u8 *)arg0 + 0x328, 0, -0x60);
     func_80108C70(&sp18, arg0->f56, *(s16 *)((u8 *)arg0 + 0x318), *(s16 *)((u8 *)arg0 + 0x31A), (s16)arg0->f31C);
@@ -863,3 +865,6 @@ void func_801080F4(StgRec *arg0) {
     arg0->fB0 = t;
     arg0->fB2 = t;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80106850", func_801080F4);
+#endif

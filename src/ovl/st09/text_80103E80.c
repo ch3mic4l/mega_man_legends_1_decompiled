@@ -972,6 +972,7 @@ extern u8 D_8011DEE4[];
 /* Initializes the actor's flags, collision tail and hit points from its kind
  * record, then places it 0x32 above the ground and starts animation 0x0C.
  * It also records the scratchpad byte in the per-slot stage table. */
+#ifdef NON_MATCHING
 void func_80105870(StgRec *actor) {
     s32 hit_points;
 
@@ -983,6 +984,7 @@ void func_80105870(StgRec *actor) {
     D_8011E949[(s8)actor->f0D * 2] = 0; /* f0D read again: cached in a local, 13 differing lines (356 -> 344 B) */
     func_8002F9C4((u8 *)actor, NULL);
     actor->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)actor + 0x15C) = 0x200; /* PS1-layout */
     *(u32 *)((u8 *)actor + 0x37C) = 0x1000; /* PS1-layout */
     *(u32 *)((u8 *)actor + 0x380) = 1; /* PS1-layout */
@@ -1009,3 +1011,6 @@ void func_80105870(StgRec *actor) {
     func_800322A8((u8 *)actor, 0xC, 0);
     actor->f15E = 0x4210;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80103E80", func_80105870);
+#endif

@@ -532,6 +532,80 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st02/text` | `Stg_scene_pair_spawn`, `Stg_scene_init_script`, `Stg_scene_step_spinning_actor`, `Stg_start_sequence_c`, `Stg_start_sequence_d` | funcs | These helpers spawn objects, initialize scripts, update actors or start sequences; [the log](naming-log.md#m7-solsw87-r1) gives evidence (m7-solsw87 r1). |
+| `st02/text` | [93 proposals](naming-log.md#m7-solsw87-r1) | names | These proposed names follow the behaviour documented for each symbol in the linked log (m7-solsw87 r1). |
+| `st02 0x80106108` | `Stg_texture_spawn_set` | func | proposed; m7-solsw88 r1: Allocates five stage-selected texture animators and releases the source. |
+| `st02 0x801066E4` | `Stg_texture_update` | func | proposed; m7-solsw88 r1: Creates the texture-animator set on f0F == 0; otherwise dispatches by f03. |
+| `st02 0x8010A628` | `Stg_glow_entries` | data | m7-solsw88 r1: Stg_glow_init seeds ten entries; func_8010469C draws them. |
+| `st02 0x80107AD4` | `Stg_fx_parent_sprite_frames` | data | m7-solsw88 r1: func_80104D88 copies four texture frames into f22/f23/f24. |
+| `st02 0x80107B14` | `Stg_burst_entries` | data | m7-solsw88 r1: Four quad records supply offsets and dimensions for Stg_burst_step. |
+| `st02 0x80107B04` | `Stg_fx6_handlers` | data | m7-solsw88 r1: func_80105298 dispatches this table by f03. |
+| `st02 0x80107B44` | `Stg_fx7_handlers` | data | m7-solsw88 r1: func_801056E8 dispatches this table by f3. |
+| `st02 0x80107D0C` | `Stg_anim_scripts` | data | m7-solsw88 r1: Stg_anim_start selects a script address by script_id. |
+| `st02 0x80107D78` | `Stg_anim_palette_bases` | data | m7-solsw88 r1: Palette bases are indexed by script_id * 3. |
+| `st02 0x80107D7A` | `Stg_anim_palette_counts` | data | m7-solsw88 r1: Palette colour counts are indexed by script_id * 3. |
+| `st02 0x80107D7C` | `Stg_anim_palette_fades` | data | m7-solsw88 r1: Palette fade flags are indexed by script_id * 3. |
+| `st02 0x80107E1C` | `Stg_anim_handlers` | data | m7-solsw88 r1: func_80105D20 dispatches this table by f08. |
+| `st02 0x80107EA0` | `Stg_texture_handlers` | data | m7-solsw88 r1: func_801066E4 dispatches this table by f03. |
+| `StgFx +3` | `subtype` | field | proposed; m7-solsw88 r1: f3 selects the kind-7 subtype handler; the shared header stays unchanged. |
+| `st02 0x80106054` | `Stg_anim_advance` | func | proposed; m7-solsw88 r1: Advances or jumps animation commands, updates images and returns -1 at completion. |
+| `st02 0x80106200` | `Stg_texture_scroll_tile4` | func | proposed; m7-solsw88 r1: Cycles tile-4 UV columns from f0C and writes them through func_8002DE04. |
+| `st02 0x8010628C` | `Stg_texture_animate_tile4` | func | proposed; m7-solsw88 r1: Cycles 14 tile-4 frames using D_80107E4C indices and D_80107E4D durations. |
+| `st02 0x8010636C` | `Stg_texture_animate_tile5` | func | proposed; m7-solsw88 r1: Cycles five tile-5 frames using D_80107E4C indices and D_80107E69 durations. |
+| `st02 0x8010644C` | `Stg_texture_animate_tile6` | func | proposed; m7-solsw88 r1: Cycles nine tile-6 frames using D_80107E4C indices and D_80107E75 durations. |
+| `st02 0x8010652C` | `Stg_texture_animate_tile7` | func | proposed; m7-solsw88 r1: Uses D_80107E88 indices and D_80107E89 durations to cycle 12 frames in both tile-7 slots. |
+| `st02 StgBurst +8/+10` | `height` / `width` | fields | proposed; m7-solsw88 r1: Stg_burst_draw uses w for y extent and h for x extent; w/h stay unchanged. |
+| `st02 0x80105724` | `Stg_fx7_spawn` | func | proposed; m7-solsw88 r1: Allocates kind 7 at absolute coordinates or a yaw-rotated random parent offset. |
+| `st02 0x80105884` | `Stg_fx_follow_spawn` | func | proposed; m7-solsw88 r1: Allocates a parent-following kind-7 sprite with offsets and mask 0x20. |
+| `st02 0x8010592C` | `Stg_burst_draw` | func | m7-solsw88 r1: Draws a textured quad: w sets y extent, h sets x extent and tag selects texture. |
+| `st02 0x80105A48` | `Stg_burst_spawn` | func | m7-solsw88 r1: Allocates a kind-7 subtype-3 burst at x/y and stores aux_value in f26. |
+| `st02 0x80105DF8` | `Stg_anim_update` | func | proposed; m7-solsw88 r1: Advances expired commands, frees ended records and steps the palette. |
+| `st02 0x80105E60` | `Stg_anim_palette_step` | func | proposed; m7-solsw88 r1: Blends palette RGB when fade is set; otherwise copies the previous image at tick zero. |
+| `st02 0x801051EC` | `Stg_fx_source_child_update` | func | proposed; m7-solsw88 r1: Initializes a source and spawns pairs; children use the expansion update. |
+| `st02 0x80105298` | `Stg_fx6_dispatch` | func | proposed; m7-solsw88 r1: Releases state-2 records; otherwise dispatches Stg_fx6_handlers by f03. |
+| `st02 0x801052F4` | `Stg_fx6_spawn` | func | proposed; m7-solsw88 r1: Allocates a kind-6 source with parent, offset and subtype; returns NULL if full. |
+| `st02 0x80105380` | `Stg_fx_fade_expand` | func | m7-solsw88 r1: Fades grey, moves y by -1 and grows size by 6; releases at timer zero. |
+| `st02 0x80105464` | `Stg_fx_fade_expand_fast` | func | m7-solsw88 r1: Fades grey, moves y by -8 and grows size by 8; releases at timer zero. |
+| `st02 0x8010554C` | `Stg_fx_follow_parent` | func | m7-solsw88 r1: Follows the parent fixed-point position plus stored offsets; releases in state 2. |
+| `st02 0x80105618` | `Stg_burst_step` | func | m7-solsw88 r1: Decrements y; releases when y <= 0, otherwise draws four translated burst entries. |
+| `st02 0x801056E8` | `Stg_dispatch_subtype` | func | proposed; m7-solsw88 r1: Dispatches Stg_fx7_handlers by the f3 subtype selector. |
+| `st02 0x80104A4C` | `Stg_fx_trail_init` | func | proposed; m7-solsw88 r1: Initializes stage-specific trail texture, grey colour and motion accumulators. |
+| `st02 0x80104AB8` | `Stg_fx_trail_step` | func | proposed; m7-solsw88 r1: Follows the parent, cycles frames and attempts a child spawn every four calls. |
+| `st02 0x80104CCC` | `Stg_fx_source_child_update` | func | proposed; m7-solsw88 r1: Initializes/steps a source trail; detached children use the orbit update. |
+| `st02 0x80104D30` | `Stg_fx_parent_sprite_init` | func | proposed; m7-solsw88 r1: Initializes stage-selected sprite texture, grey colour and frame zero. |
+| `st02 0x80104D88` | `Stg_fx_parent_sprite_step` | func | proposed; m7-solsw88 r1: Rotates the parent-relative offset and cycles Stg_fx_parent_sprite_frames. |
+| `st02 0x80104EC8` | `Stg_fx_parent_sprite_update` | func | proposed; m7-solsw88 r1: Initializes and steps the parent-relative sprite only when f0D == 0. |
+| `st02 0x80104F1C` | `Stg_fx_expand_step` | func | proposed; m7-solsw88 r1: Steps D_80107AE4 colours, grows size to 0x120 and releases at frame 8. |
+| `st02 0x80104F9C` | `Stg_fx_child_update` | func | proposed; m7-solsw88 r1: Sets mask 0x02 once, then calls the expanding-child step. |
+| `st02 0x80104FF8` | `Stg_fx_expand_spawn_pair` | func | proposed; m7-solsw88 r1: Spawns two differently sized children at a yaw-rotated parent offset. |
+| `st02 0x80104550` | `Stg_glow_init` | func | m7-solsw88 r1: Seeds ten glow entries and advances f08. |
+| `st02 0x8010469C` | `Stg_glow_draw` | func | proposed; m7-solsw88 r1: When f0D != 0, draws scaled glow entries into the ordering table. |
+| `st02 0x80104870` | `Stg_glow_update` | func | proposed; m7-solsw88 r1: When f0D != 0, initializes glow state once, then draws the glow. |
+| `st02 0x801048C0` | `Stg_fx_orbit_step` | func | proposed; m7-solsw88 r1: Steps radius/angle, rotates by yaw and adds the parent position. |
+| `st02 0x80104A04` | `Stg_fx_child_update` | func | proposed; m7-solsw88 r1: Sets mask 0x02 once, then calls the detached-child orbit step. |
+| `st1e St1eScroll +0x06` | `St1eScroll.line_in_row` (keeps `h`) | field | proposed (m7-solsw91 fix 1): within-row line counter read/reset/advanced by `func_80102FD8`; member spelling unchanged. |
+| `st1e 0x801033B4` | `Stg_anim_start` | func | proposed (m7-solsw91): Loads script/first command by script_id, initializes duration/image/ticks, then enters state 1. |
+| `st1e 0x80103450` | `Stg_anim_update` | func | proposed (m7-solsw91): Counts shown ticks, advances expired entries, requests release on end, and updates the palette. |
+| `st1e 0x801034B8` | `Stg_anim_palette_step` | func | proposed (m7-solsw91): Blends previous/current RGB15 palettes by shown/entry ticks, or copies the previous palette once. |
+| `st1e 0x801036AC` | `Stg_anim_advance` | func | proposed (m7-solsw91): Advances/jumps a four-byte command list, returns -1 at timed end, and reloads duration/image. |
+| `st1e 0x80103760` | `Stg_spawn_node_animators` | func | proposed (m7-solsw91): Allocates five kind-6 nodes indexed 0..4, loads stage-selected node headers, propagates mask 0x20, releases spawner. |
+| `st1e 0x80103858` | `Stg_step_node_pair4_cycle` | func | proposed (m7-solsw91): Node sublist 0, pair 4: mask 0x18 of the incremented counter selects four even bytes in table row 0. |
+| `st1e 0x801038E4` | `Stg_step_node_pair4_sequence` | func | proposed (m7-solsw91): Node sublist 0, pair 4: a 14-frame cell/tick sequence updates four even bytes of table row 0. |
+| `st1e 0x801039C4` | `Stg_step_node_pair5_sequence` | func | proposed (m7-solsw91): Node sublist 0, pair 5: a five-frame cell/tick sequence updates four even bytes of table row 0. |
+| `st1e 0x80103AA4` | `Stg_step_node_pair6_sequence` | func | proposed (m7-solsw91): Node sublist 0, pair 6: a nine-frame cell/tick sequence updates four even bytes of table row 0. |
+| `st1e 0x80103B84` | `Stg_step_node_pair7_sequence` | func | proposed (m7-solsw91): Node sublist 0, pair 7: a 12-frame sequence on a six-column sheet updates coordinate bytes in table rows 0 and 1. |
+| `st1e 0x80102FA4` | `Stg_init_sprite_scroll` | func | behaviour (m7-solsw91): D_801058DC state 0 clears scroll control/counters; pool dispatcher; no family; `rename.py`. |
+| `st1e 0x801031D8` | `Stg_finish_sprite_scroll` | func | behaviour (m7-solsw91): D_801058DC state 2 increments scene byte +5 and releases scroll record; no family; `rename.py`. |
+| `st1e 0x8010320C` | `Stg_draw_scroll_sprite` | func | behaviour (m7-solsw91): called three times per row by the pool scroll; emits/links an FT4 from sprite UVs; no family; `rename.py`. |
+| `st1e 0x80105330` | `Stg_scroll_sprite_data` | data | behaviour (m7-solsw91): 195 four-byte sprite entries then 168 four-byte scroll rows; users confined to pool and its PC fixture; `rename.py`. |
+| `st1e 0x801000AC` | `Stg_install_object_tables` | func | proposed (m7-solsw91): Installs six object-table addresses in scratchpad 0x58..0x6C and clears D_800B5320. |
+| `st1e 0x8010029C` | `Stg_dispatch_entry_controller` | func | proposed (m7-solsw91): Stage/entry bytes select a nested handler table; invokes it on D_800989F8. |
+| `st1e 0x80101118` | `Scene_call_active_handler` | func | proposed (m7-solsw91): Unless f08 is 0xFF, calls word 1 of the callback table at fA4 on the record. |
+| `st1e 0x80101158` | `Stg_step_scene_controller` | func | proposed (m7-solsw91): Waits for player/fade/cue, starts the script, steps callbacks, then prepares a stage-0x15 request. |
+| `st1e 0x80101930` | `Stg_spawn_radial_effect` | func | proposed (m7-solsw91): Allocates kind 0x38; stores center x/z, zero radius, heading and radial speed, consumed by func_801019C0. |
+| `st1e 0x801019C0` | `Stg_step_radial_effect` | func | proposed (m7-solsw91): Grows fDC by fE0; positions x/z around fCC/fD4 using sine/cosine of fDE; updates position and matrix. |
+| `st1e 0x8010033C` | `Stg_request_entry` | func | behaviour (m7-solsw91): stage 0x1E + entry request; `stgreq_ids.h`, six pool callers; `rename.py`. |
+| `st1e 0x80101078` | `Stg_start_scene_script` | func | behaviour (m7-solsw91): state 3 of `func_80101158`; starts D_8010496C, spawns 12 actors + kind-6 effect; `rename.py`. |
 | `main 0x8003BE6C` | `Actor_reset_stage` (proposed; `func_8003BE6C` retained) | func | behaviour: reset an actor for a stage, copying its D_8008A04C row (func_800425FC) and restoring defaults or Cd_sector_ring save fields. MATCHING, m7-solsw50 r1; a complete rename reaches PC fixtures outside this worker's source pool. |
 | `st05 0x801090AC` | `func_801090AC` (retained) | func | m7-solsw30 r1: turn step using player/object positions; stage object and sub flag identities remain unknown. FUNCTIONAL (review r1: D7); readable record, sub and turn_step locals. |
 | `main 0x80013578` | `Title_toggle_stage` (proposed; `func_80013578` retained) | func | m7-solsw20 r1: title task kind 0 toggles task byte 3, selects stage 1 or 7, clears the sub-index, writes the transition byte and restarts the main task; MATCHING. A complete rename reaches PC fixtures outside this worker's source pool. |
@@ -617,9 +691,9 @@ Three globals named in M5 that are not CD-loader names (their users are other un
 | `st0e 0x8010B338`, `st13 0x80106FA8`, `st14 0x80103478` | `Stg_player_contact` | func | behaviour: contact test of the object with the player (`func_800302E4` within 0x384, then `func_80031DCC`); on a hit sets f09 = 1, starts an effect at a side offset chosen by f0C and plays sound 0x175 |
 | `st0e 0x8010B89C`, `st13 0x8010750C`, `st14 0x801039DC` | `Stg_obj_init_child` | func | behaviour: mode handler that sets the words +0x18..+0x34 (0x1000 at +0x18, +0x20, +0x28 and +0x2C, 0 at the others), flags |= 6, f40 = 0x2E808080, creates a child record (type 0x16; only its header fields, mode, state and position are written) at a position chosen by `Game_stage`, links it at +0x48 and calls the overlay's next setup routine |
 | `st05 0x80126F10`, `st0a 0x80113744`, `st0c 0x8010AB60`, `st10 0x8010B51C`, `st11 0x80107C78`, `st17 0x80112E44`, `shl_02 0x800D8DC4` | `Stg_near_obj_register` | func | behaviour: registers the record in the near-object table (`func_8003430C`) with its position doubled minus the copy at +0x2C, flag 0xA000 / 0x6000 / 0x4000 chosen by bit 6 of +3 and the signed byte +0xC, and the player's table value as tag |
-| `st00 0x8011983C`, `st02 0x80105D5C`, `st03 0x801133F0`, `st05 0x8012D518`, `st08 0x80111644`, `st0b 0x80116340`, `st0d 0x80109C28`, `st14 0x80112464`, `st15 0x801020BC`, `st16 0x80102DBC`, `st17 0x801143B0`, `st1a 0x8012B538`, `st1d 0x8011276C` | `Stg_anim_start` | func | behaviour: starts the animation script of a stage object (the `StgAnim` view of `stganim.h`): the script address `D_xxx[f03]` (a per-overlay table of script addresses, indexed by the script number) goes to the first-entry word and the current-entry word, the tick counter starts at 0 for the entry's duration, the current frame's image words are addressed from the first entry's frame index (`D_800AD168` + 2 * index), the overlay's per-tick step (`func_801030B4` in st16, the neighbour of each copy) runs once, a non-zero result hands the object to `func_800319F4` (the animation pool's free), and the state byte f08 becomes 1. Thirteen MATCHING copies (st03 became C after the first ten and took the name in its own commit; the st0b one converted by m7-sweep67, the st08 one by m7-sweep68), the asm identical under masking of the relocations (checked by comparing the masked instruction lists of all 17 copies in the 16 overlays: the thirteen above, the three INCLUDE_ASM ones below and `st00 0x801193D4`); they take the `StgRec *` of the dispatch type, or `StgAnim *` in st00, and differ only in the C spelling that matched. The three copies still `INCLUDE_ASM` keep `func_`: `st07 0x80104F30`, `st13 0x80113C94`, `st1e 0x801033B4` (they take this name when they are C). `st00 0x801193D4` is left out: it is the same code on the `D_8011CF28` scripts but frees through `func_80031988` (the 0x48-byte record pool) where the others call `func_800319F4`, and st00 holds only one name per address; it keeps `func_` until its pool is read |
-| `st01 0x80100098`, `st02 0x801000B0`, `st04 0x80100268`, `st05 0x801008F4`, `st07 0x801000B0`, `st08 0x80100384`, `st09 0x80100398`, `st0b 0x801003E4`, `st0c 0x80100C18`, `st0d 0x801001EC`, `st0e 0x80100174`, `st0f 0x801000CC`, `st10 0x80100354`, `st12 0x8010023C`, `st13 0x80100350`, `st14 0x80100250`, `st15 0x8010009C`, `st16 0x8010010C`, `st17 0x8010059C`, `st18 0x80100074`, `st19 0x801005CC`, `st1a 0x80100768`, `st1b 0x80100818`, `st1c 0x8010008C`, `st1d 0x801002F8`, `st1e 0x8010011C`, `st03 0x80100524` | `Stg_entry_setup` | func | behaviour: the stage's set-up of the entry `D_800C1B61` selects (the controller calls it once per entry, then its next step): the list `func_80022FD4` gets from the overlay's table, the entry's row of the rectangle table (`stgrect.h`) to scratchpad 0x40..0x47 and its word to 0x48, `STAGE_CLEAR_FIRST` to 0x4C and a word of the entry's table to 0x50, then the spawn list (`func_8002EA50`, with the place `D_800C356D`), the block and record (`func_800371A0`), `func_8005DC10` and the controller's next step. All 26 copies are MATCHING C (the st1b one converted by m7-sweep68, the st1a, st09 and st10 ones by m7-sweep69, the st05 one renamed by m7-sweep69) and have this skeleton; the entry-specific side effects between (scene flags, `D_800B55FE`, `D_800C1B88..8A`, the player's f44E, sound requests) differ per overlay and are in each function's comment. `st03 0x80100524` took the name when it matched (m7-farmhits7, row below), `st00 0x8010038C` when it matched (m7-plain11, row below); what the entry stands for on screen is not read, so the name says only what the code does. They take the name when MATCHING |
-| `st00 0x80119940`, `st0b 0x80116444`, `st0d 0x80109D2C`, `st14 0x80112568`, `st15 0x801021C0`, `st16 0x80102EC0`, `st17 0x801144B4`, `st1a 0x8012B63C`, `st08 0x80111748`, `st1d 0x80112870` | `Stg_anim_palette_step` | func | behaviour: the per-frame palette step of an animation (the `StgAnim` view of `stganim.h`): the script number selects a row of three halfwords in the overlay's table (the first colour word of the slot's area in main's image-word table `D_800AD168`, the number of colour words, a fade flag); with the flag set each 15-bit colour of the previous image (`prev_image`) is blended toward the one of the current image (`cur_image`) channel by channel by `ticks_shown` of `entry_ticks` and written with bit 15 set, otherwise the previous colours are copied once, when `ticks_shown` is 0, in blocks of 16 colours (`func_800176DC`: the 16-colour palettes). Called by the overlay's per-tick wrapper after the entry's tick count is advanced. Ten MATCHING copies (`st08 0x80111748` converted by m7-sweep70, `st1d 0x80112870` by m7-sweep74, named now); the asm of all 16 copies in the 16 overlays is identical under masking of the relocations and calls (checked by comparing the masked instruction lists of every overlay function's asm with st0b's: 16 equal, one per overlay); `st03 0x801134F4` and `st05 0x8012D61C` took the name in m7-stagerule1 (row below); the others stay `func_`: `st02 0x80105E60`, `st07 0x80105034`, `st13 0x80113D98`, `st1e 0x801034B8` (they take this name when they are C) |
+| `st00 0x8011983C`, `st02 0x80105D5C`, `st03 0x801133F0`, `st05 0x8012D518`, `st08 0x80111644`, `st0b 0x80116340`, `st0d 0x80109C28`, `st14 0x80112464`, `st15 0x801020BC`, `st16 0x80102DBC`, `st17 0x801143B0`, `st1a 0x8012B538`, `st1d 0x8011276C` | `Stg_anim_start` | func | behaviour: `StgAnim.script_id` selects the per-overlay script; initializes command duration, shown ticks and image address, handles control and sets f08 = 1. The listed copies are named MATCHING forms; st1e remains proposed. Prior evidence: [row 01](naming-log.md#m7-solsw91-row-01). |
+| `st01 0x80100098`, `st02 0x801000B0`, `st04 0x80100268`, `st05 0x801008F4`, `st07 0x801000B0`, `st08 0x80100384`, `st09 0x80100398`, `st0b 0x801003E4`, `st0c 0x80100C18`, `st0d 0x801001EC`, `st0e 0x80100174`, `st0f 0x801000CC`, `st10 0x80100354`, `st12 0x8010023C`, `st13 0x80100350`, `st14 0x80100250`, `st15 0x8010009C`, `st16 0x8010010C`, `st17 0x8010059C`, `st18 0x80100074`, `st19 0x801005CC`, `st1a 0x80100768`, `st1b 0x80100818`, `st1c 0x8010008C`, `st1d 0x801002F8`, `st1e 0x8010011C`, `st03 0x80100524` | `Stg_entry_setup` | func | behaviour: selected entry sets the scratchpad rectangle/width/height, map word, clear-area and extra-table word; starts its spawn list/block/record and controller reset. Existing addresses and names retained. st1e is FUNCTIONAL and its body is protected by the brief. Prior evidence: [row 02](naming-log.md#m7-solsw91-row-02). |
+| `st00 0x80119940`, `st0b 0x80116444`, `st0d 0x80109D2C`, `st14 0x80112568`, `st15 0x801021C0`, `st16 0x80102EC0`, `st17 0x801144B4`, `st1a 0x8012B63C`, `st08 0x80111748`, `st1d 0x80112870` | `Stg_anim_palette_step` | func | behaviour: script row gives palette base, colour count and fade flag. Blends previous/current RGB15 by shown/entry ticks with mask 0x8000, or copies the previous palette at tick zero. Listed copies keep their names; st1e is proposed. Prior evidence: [row 03](naming-log.md#m7-solsw91-row-03). |
 | `ovl/stganim.h` +offset | `StgAnim.script_id` | field | behaviour: (was `f03`) the byte at +0x03: the index into the overlay's table of script addresses (`Stg_anim_start` reads `D_xxx[script_id]`); every user moved in the same commit (16 source files), types, order and layout unchanged |
 | `ovl/stganim.h` +offset | `StgAnim.entry_ticks` | field | behaviour: (was `fC`) the signed byte at +0x0C: the ticks the current script entry is shown (`Stg_anim_start` stores the entry's duration byte there; the step compares it with `ticks_shown`); every user moved in the same commit (16 source files), types, order and layout unchanged |
 | `ovl/stganim.h` +offset | `StgAnim.ticks_shown` | field | behaviour: (was `fD`) the signed byte at +0x0D: the ticks shown so far (cleared by `Stg_anim_start`, counted by each overlay's per-tick step; the palette step blends by `ticks_shown / entry_ticks`); every user moved in the same commit (16 source files), types, order and layout unchanged |
@@ -735,15 +809,15 @@ Six functions converted to C by m7-headers7 got their comments and readable loca
 
 ### Leave and Enhance Weapon (m7-card-t9zd r1, 2026-10-15; naming pass in r2)
 
-`st05:func_801126CC` (FUNCTIONAL with test, m7-card-t9zd; 1,164 B, `text_80111F80.c`) keeps its name (**proposed** `Stg_turn_shoot_substate`, source: behaviour; it turns a vector of the object toward the player and drops a shot; which stage object it belongs to is not known, so the C keeps `func_` until it matches): sub-state 3 of the sub-record at +0x328 (an entry of the sub-state table `D_80131398`), the part that turns toward the player's record (`D_800B51B0`, kept at +0x54) and drops a shot: state 0 starts it, 1 picks the side (the vector index 3 or 5 in `f3A`), 2 and 3 turn the heading (limit 0x20, `func_80031BEC`) and the pitch (limit 0x10, `func_80031CA4`), 3 makes the shot object (`func_80031518`: kind 0x40 or 0x41 by the side, sound 0xE3), 4 counts down and steps `D_80138024` modulo 3. Parameter `obj`, locals `sub`, `yaw`, `pitch`, `kind`, `ang`. Which stage object it is was not read.
+See [historical naming note 1](naming-log.md#historical-naming-note-1) in the naming log.
 
-`support:func_801D99CC` (FUNCTIONAL with test, m7-card-t9zd; 680 B, `text.c`) keeps its name (**proposed** `Support_roll_enhance_choice`, source: behaviour and its caller `func_801DAB58`, proposed `Support_roll_enhance_weapon`; the C keeps `func_` until it matches): step 5 of `func_801DAB58`, the choice step of "Enhance Weapon": the pad moves the column (0..4, wrapping) of the chosen weapon, each move prices the part (ten times a halfword of `D_8008D8EC`, through `func_8005C224`) and starts the text of the column; the confirm keys check the Zenny with `func_8004327C` (argument the negated price) and start the entry 0x85 (too few) or 0x86 (enough, the price kept in `D_801DC2A0`). Locals `moved`, `pad`, `price`, `entry`, `col`, `position`. `func_8005C224`, `func_8004327C` and `func_80036470` (clears the byte +7 of an 8-byte block) have shared declarations in `gamehelpers.h`.
+See [historical naming note 2](naming-log.md#historical-naming-note-2) in the naming log.
 
 `main:Moji_cmd_A7_screen_fx` (was `func_80055B14`; MATCHING, m7-card-t9zd; 156 B, `game_800485E4.c`) **renamed** with `tools/rename.py` (m7-card-t9zd r2): opcode 0xA7 of the message command table `D_8008A91C` ((0x8008ABB8 − 0x8008A91C) / 4 = 0xA7, between `Moji_cmd_A6_stage_jump` and `func_80055BB0`), the scheme `Moji_cmd_XX_what`: the screen effect command; a nonzero halfword at +1 stops the screen effect slot named at +3 (`func_80063F28`, a negative slot stops all four), else it starts the effect with the slot (unsigned) and the word at +5 (`Screen_fx_start`); the parse position steps by 9.
 
 `main:Moji_sub_01_frame_anim` (was `func_8005B454`; MATCHING, m7-card-t9zd; 388 B, `game_800485E4.c`) **renamed** with `tools/rename.py` (m7-card-t9zd r2): the draw handler `D_8008AAC0[1]` (0x8008AAC4), the handlers of this table are indexed from 1 by the sub-opcode byte that `Moji_cmd_93_sub` and `Moji_cmd_84_wait_stop` pass (`slot->endIdx`), hence `Moji_sub_NN_what`, NN the sub-opcode in hex; behaviour: the open/close animation of a window frame: phase `b7D` 0 sets the whole-screen frame and flags, phase 1 grows the three bytes at +0xB0 by 8 up to 0x80, phase 2 shrinks them. Parameter `m`.
 
-`main:Moji_sub_00_frame_unfold` and `main:Moji_sub_08_frame_unfold` (were `func_8005A874` and `func_8005B98C`; MATCHING, m7-lane6big16; 772 B each, `game_800485E4.c`) **renamed** with `tools/rename.py` (m7-lane6big16): the draw handlers `D_8008AAC0[0]` (0x8008AAC0) and `D_8008AAC0[8]` (0x8008AAE0) of the same table as `Moji_sub_01_frame_anim`, indexed by the sub-opcode `slot->endIdx`; the two are the same asm, so the same C. Behaviour: the open/close animation of a window frame as a strip: phase `b7D` 0 saves flag 0x08000000 in `saved80`, sets the step `step85` to 8 and the corners `quad[0..7]` to a zero-height strip with a margin read from the third byte of the command (`w6C`); phase 1 unfolds the strip vertically by the step until it reaches the full height, then restores the saved flag and sets the final corners; phase 2 folds it again and clears the visible flags when the edges cross. Parameter `m`, local `margin`. `MojiSlot` fields named in the same pass: `saved80`, `step85`.
+See [historical naming note 3](naming-log.md#historical-naming-note-3) in the naming log.
 
 `main:func_8005B5D8` (FUNCTIONAL with test, m7-card-t9zd; 644 B, `game_800485E4.c`) keeps its name (**proposed** `Moji_sub_0A_frame_flash`: sub-opcode 10 of the same table, as `Moji_sub_01_frame_anim` is 1; the C keeps `func_` until it matches): the draw handler `D_8008AAC0[10]` (0x8008AAE8), the flash of a window frame: one semi-transparent flat quad from the colour bytes +0xB0..+0xB2 and the corners `quad[0..7]` between two DR_MODEs. Parameter `r`, locals `prim_ptr`, `q`, `p`, `mode`, `db`. The `MojiDB` type is the display buffer's ordering-table window as the message windows use it.
 
@@ -1177,30 +1251,27 @@ Three functions of `game_8002D004.c` converted by m7-card-t9zs got their comment
 | `st05 0x8011B534` | same | func | kept: a state handler (0..3) of a stage object: state 0 swings the heading f56 between two halfwords over 14 steps, state 1 counts down and then puts the object on a table position, probes the player and chooses a turn direction, state 2 turns by 64 per step in that direction, state 3 raises a flag when the animation ends (fA7 = -1); what the object is (a swinging door, a turret) is not known. Locals `blk` (the +0x440 block), `step`, `mix`, `hit`, `ang`, `turn`, `dir`; `D_800B5274` is the player record's +0xC4 (`PL_WORK` +0xC4, as in the st08/st10/st13 overlays) |
 | `main 0x80037BB4` | same | func | kept: the tile of a hit word (a positive word with an IDX record number in its low 16 bits and a flag in bits 16..19: the record's halfword at +6, low 12 bits; 0 = none, -1 = not a counting hit); the overlays call it `tile_row` (`st06 func_8010EE38`), whose reading of the result as a row stays a guess |
 
-Six functions converted by m7-userpath57, each with a header comment and readable locals in its own `[sym]` commit: `st00 0x801164A8` (the tipping-over state of a breakable stage object; locals `mat`, `w`, `sc`, `elapsed`, `cosTilt`, `fx`), `0x80116658` (its wait state), `0x8011668C` (the state that spawns one effect behind the object), `0x801073F0` (the check of `func_80106B10`'s state 2: asks `func_80030418` whether the player is blocked toward the record), `main 0x8005C150` (starts a stage text message: parameters `kind`, `mode`, `arg`, `slot`) and `st00 0x80115DF4` (a countdown state; the halfword at +0x20 follows the counter). **None is renamed**: the record kinds behind them are not identified by the code (the names would be guesses; `func_80106B10` is "an interactive stage object" only). The five userpath56 review fixes changed no names.
+See [historical naming note 4](naming-log.md#historical-naming-note-4) in the naming log.
 
-m7-swfix7 (swfix lane): the functions converted this round got comments and readable locals and parameters ("The naming pass" above): st05 `func_801052D8` (the title controller's step handler; `c`, `pl`, `cb`), st1a `func_8010CBD4` (a state handler of a stage object; `pl`, `flags`, `dest`, `delay`, `mode`) and the ground-height follower `func_8010758C` (st1b) with its seven copies in st0c `func_80108B10`, st08 `func_80107EC8`, st10 `func_80108834`, st12 `func_80105560`, st03 `func_8010E820`, st06 `func_80115E04` and st0a `func_8010BB90` (`ground`, `g`, `y`, `jit`, `lim`; the comment names the table of jitters). **None is renamed**: the first two are a step handler and a state handler of objects whose identity is not read from the code, and the follower's role (an actor that keeps near the ground height with a random wobble) is a reading of the arithmetic, not an attested name. The record fields keep their offset names.
+See [historical naming note 5](naming-log.md#historical-naming-note-5) in the naming log.
 
-m7-swfix8 (swfix lane, main's easiest functions): the functions converted this round got comments and readable locals and parameters ("The naming pass" above): `main func_8001F20C` (`records`, `stop_word`), the actor action steps `func_8003F498` / `func_8003F4E8` / `func_8003F538` / `func_8003F588` (`rec`), `func_80040B34` (`rec`), `func_80044998` (`rec`, `owner`, `block`, `word`) and the five state handlers of `game_envelope.c` (`func_8006890C`, `func_80068A24`, `func_80068998`, `func_80068AB0`, `func_80068B3C`; `rec`, `sub`, `first`, `f` the flag byte read as an `s32`). **None is renamed**: the four action steps and `func_80040B34` belong to actor actions whose names are not read (the animation numbers 0x33..0x36 and the mode bytes are the only evidence), the five handlers put the sub-records at +0x24/+0x28/+0x2C of a record in states whose meaning is unknown (the flag bits 0 and 1 and the states 1, 6 and 8 are readings, not attested), and `func_8001F20C` starts a scene script whose record format is only partly read. Fields keep their offset names. The artificial forms carry their codegen comments (`func_8006890C`: the `s32 f` flag read and the separate `first` pointer; `func_80068998`, `func_80068AB0`: the sub-record at +0x24 reached without a variable).
+See [historical naming note 6](naming-log.md#historical-naming-note-6) in the naming log.
 
 ### The T9zt conversions (m7-card-t9zt r1, 2026-10-21): names kept
 
-Six st05 functions converted by m7-card-t9zt got a header comment and readable locals ("The naming pass" above), `func_8011C5D8`'s and the five others' in their own `[sym]` commits. `func_80102BDC` (the intro scene's phase handler): parameter `scene`, local `actor` (the object at f24). `func_8010301C` (the scene's script step, FUNCTIONAL): parameter `scene`. `func_8012CC84`, `func_8012CEB8`, `func_8012CFDC` (steps of the spark and trail effect records of the pool dispatcher `func_800172F4`): parameter `rec` (a `StgRec`: the tables `D_80137AB0` / `D_80137AC0` call the steps as `StgFn`, `tablecheck`), seen as an effect record through the file-local macro `FX` (a local `StgFx *` costs 12 bytes), local `child` (the record a step spawns), `age` / `life` (the counters at f09 / f0E). The names of the functions stay: "spark" and "trail" are guesses from the colour words and the lifetimes (no source attests them).
+See [historical naming note 7](naming-log.md#historical-naming-note-7) in the naming log.
 
 ### The T9zu conversions (m7-card-t9zu r1, 2026-10-21): names kept
 
 `main:func_80055BB0` is opcode 0xA8 of the message command table `D_8008A91C` ((0x8008ABBC − 0x8008A91C) / 4 = 0xA8, between `Moji_cmd_A7_screen_fx` and `Moji_cmd_A9_clear_bit16`); what the command is for in a script is not known (it calls the draw handler indexed by +0x7C when flag 0x4000000 is set), so the `Moji_cmd_A8_` name waits. `main:func_80053158` takes `(rec, o)`: `rec` the player record of `func_8003C4EC`, `o` the record whose word +0xC0 it holds (moved along with it); the name waits for the second record's identity. `st05:func_8012CD7C` (a spark step with `life`), `func_80103744` (steps the byte f08 of the object at f24 and clears its f09), `func_801103D8` (the sibling of `func_80110850`) and `func_8011061C` (a counter-driven mode handler): names kept, the roles are read off the field offsets only. The `D_80131344` handlers' third parameter is `StgCnt *` (the counter group at +0x348) and the second the scene record `StgRec *`.
 
-Six functions converted by m7-userpath58 (the names below are proposals for the ones left as `func_`; `func_80056610` is renamed in `c7dde896`): `st00 0x80105DEC` (the hit reaction of an actor slot whose group sits at +0x348, the twin of `func_801041B0`; locals named for the damage, the step counter and the bearing), `main 0x80061224` (the bubble sort of the 32 list bytes at player record +0x454 by the key byte +7 of the 8-byte rows at 0x8008FE60; proposed `Pl_list_sort_by_key`, its three siblings `func_80060F84`, `func_80061064`, `func_80061144` sort by the bytes +4, +5, +6), `0x80059728` (a two-way answer `MojiCmdFn`: slot 0x8008ACA4, opcode (0x8008ACA4 - 0x8008A91C) / 4 = 0xE2, the DC slot being 0x8008AC8C; proposed `Moji_cmd_E2_two_way_answer`), `0x800566CC` (a `MojiDrawFn` of opcode 0xE5, slot 0x8008AE58 minus 0x8008AAC4 over 4; proposed `Moji_draw_E5_list_text_request`, FUNCTIONAL), `0x800598C8` (the two-way answer with a list swap, opcode 0xE4, slot 0x8008ACAC; proposed `Moji_cmd_E4_two_way_swap_answer`, FUNCTIONAL, so left under its address until a rename also moves its test) and `0x80056610` (`Moji_draw_E3_scenario_text_request`, opcode 0xE3, slot 0x8008AE50). `func_80061320` takes no argument (the asm overwrites `a0` at once). Sources: the handler tables `0x8008AAC4` (draw) and `0x8008A91C` (command), the C of the neighbours already named (`Moji_cmd_DC_list_choice_answer`, `Moji_draw_DE_list_text_request`, `Moji_draw_E0_call_by_list_answer`).
+See [historical naming note 8](naming-log.md#historical-naming-note-8) in the naming log.
 
-Six functions converted by m7-userpath59 (nothing is renamed; the names are proposals): `main 0x80061320` (adds the four stat bytes of the rows at 0x8008FE64.. for the picked entries of the 2 or, with scene event 0x526, 3 players and clamps the four sums at player record +0x4FC..+0x4FF to 7; proposed `Pl_stat_total_update`; locals `pl`, `count`, `entry`, `ofs`), `0x8005A634` (the answer command with a list swap, the sibling of `Moji_cmd_E4_two_way_swap_answer`; opcode not identified; FUNCTIONAL, so left under its address until a rename also moves its test), `0x80060F84`, `0x80061064`, `0x80061144` (the three siblings of `func_80061224`, `Pl_list_sort_by_key`: the same sort of the 32 list bytes at +0x454 by the row byte +4, +5, +6; proposed `Pl_list_sort_by_key4/5/6`) and `st00 0x80115BD8` (a countdown step of an st00 actor: byte +0x0B from 8 to 0, then the step byte +0x08 + 1, `func_800398E0(0x1E)` and sound 0x118 at +0x38; the halfword +0x20 follows the count; the actor is not identified, so the name stays). Sources: the C of the neighbours already named and the callers' tables (`func_80059728`, the EA handler `func_80054E54`).
+See [historical naming note 9](naming-log.md#historical-naming-note-9) in the naming log.
 
 ### The m7-swfix9 conversions (r1, 2026-10-21): names kept
 
-Twelve main functions converted by m7-swfix9 got their comments and readable locals and parameters ("The naming pass" above); **none is renamed**, because the code shows what each does to which words but not what the records and flags are for:
-the six ground-class halfword setters `func_8001FB54`, `func_8001FB8C`, `func_8001FCA4`, `func_8001FD3C`, `func_8001FD90`, `func_8001FDE4` (`game_8001F23C.c`: a switch on the Game_work byte at +0x52, the entry point index, storing sprite/tile numbers in halfwords at 0x80098212.. whose users are not read),
-`func_80033500` (clears a 25-entry colour table and sets flag 0x40 of an actor record; its only known caller is st1a `func_8011C620`, asm), `func_80012424` (toggles the debug flag `D_80097864` on a pad combination), `func_8001319C` (clears fields of the running thread slot),
-`func_800424D4` and `func_80042528` (fill a command header and copy a position or an 8-byte entry from an actor record) and `func_800482A8` (a handler step testing three button masks). The one-line behaviour is in each comment.
+See [historical naming note 10](naming-log.md#historical-naming-note-10) in the naming log.
 
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
@@ -1210,16 +1281,13 @@ the six ground-class halfword setters `func_8001FB54`, `func_8001FB8C`, `func_80
 `main:func_8001DDC0` (`game_8001DD88.c`, converted by m7-swfix9 after the eleventh D1 amendment) got its comment and the parameter name `arg0` stays (the caller is not read): it stores a byte pair in the gp-window halfword `D_80098198` (low byte) and the byte `D_80098199`
 and returns the halfword. **Not renamed**: what the pair is (and the stream `func_8001DD88` reads it from through `D_80098B60`) is not known; the globals keep `D_`.
 
-Six functions converted by m7-userpath60 (nothing is renamed; the names are proposals): `st00 0x80115C4C` (a waiting step of an actor: scene flag 0x61F sets countdown 0x40, advances the step, sets flag 0x60A and plays sound 0x119; propose `Stg_wait_flag_step` once the actor is identified), `st00 0x80115E48` (the empty step: `Stg_step_none`), `st00 0x801053B8` (the five-phase approach-and-turn handler of a +0x348 actor slot: `Stg_slot_approach_state`), `st00 0x80105D10` (reaction pick by the nibble of +0x34A: `Stg_slot_react_pick`, the twin of `func_80103FAC`), `st00 0x801050E8` (the chasing state of a +0x348 actor slot: `Stg_slot_chase_state`, the twin of `func_80104E64`), `main 0x80047148` (first-row twin of `func_80047228`: `Anim_set_first_row`). The locals are `s` (the group), `pl` (the player record), `sub`, `hit`, `h`, `d`, `y`, `step`, `sum`, `i`, `r`, `entry_off`, `rows`, `tab`. No sources attest these; they stay `func_` names until the actors they drive are identified.
+See [historical naming note 11](naming-log.md#historical-naming-note-11) in the naming log.
 
 Three functions converted by m7-userpath61 (nothing is renamed; the names are proposals): `st00 0x80115CA4` (the countdown step after `func_80115C4C`: at 0 it calls `func_8001B2F0(0xF)` and `func_80031A4C` (the call the dying state also makes), at 0x10 it copies the word +0x2C into the IDX node of the record +0x44; propose `Stg_countdown_step` once the actor is identified), `main 0x8001FA94` and `0x8001FBC4` (per-stage table setters of `game_8001F23C.c` that pick halfwords of the stage's object table from the Game_work byte +0x52 and scene flags 0x630 / 0x1C / 0x1B; with `func_8001F828`, `func_8001FB24`, `func_8001FB54`.. propose `Stage_set_table_*` once the table is named). No Capcom name is attested for any of them.
 
 ### The m7-swfix10 conversions (r1, 2026-10-21): names kept
 
-Twelve main functions converted by m7-swfix10 got their comments and readable locals and parameters ("The naming pass" above); **none is renamed**, because the code shows what each does to which words but not what the records and flags are for:
-`func_80012F24` (frees a thread slot and closes its thread: `ThreadSlot.state`/`handle`; the callers are not read), `func_8001E390` (sets one scene flag of 0x2E0..0x2EB and clears the rest), `func_8001E3F0` (steps the fade level `D_800C1B70` by `D_800891B4[which]`, clamped 0..0xFF, then `func_800179FC`),
-`func_8001DFEC` (spawns one 0x14-byte record of a list and copies its table slot), `func_8006849C` and `func_80068CE0` (state handlers of the `StateRec` family; `word0C` and `wordA4` are new prefix fields whose meaning is unknown),
-`func_80019AA4`, `func_80019A70`, `func_80019AE0`, `func_8001FC50` (a halfword set from a scene flag), `func_80036A88` (far colour and fog start, kept for `func_80036B00`; the parameters are `r`, `g`, `b`, `near`) and `func_80044A00` (a stage effect record's second step).
+See [historical naming note 12](naming-log.md#historical-naming-note-12) in the naming log.
 
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
@@ -1227,13 +1295,7 @@ Twelve main functions converted by m7-swfix10 got their comments and readable lo
 
 ### The m7-swfix11 conversions (r1, 2026-10-22): names kept
 
-Twelve main functions converted by m7-swfix11 got their comments and readable locals and parameters ("The naming pass" above); **none is renamed**, because the code shows what each does to which words but not what the records are for:
-`func_800629F0` (copies the first pad record's edge and state halfwords to `D_800C4C14`/`D_800C4C16`, then calls the handler `D_8008DBD4[D_800C4C18]` on the block `D_800C4C10`; the block and the mode byte are not read elsewhere),
-`func_80062C6C` and `func_80062A50` (set up / clear the same `ChannelBlock`, the type named for its five 8-byte channels; both run the five handlers of `D_8008DBE0`, `func_80062A50` also starts the texts `D_8008CACC`/`D_8008CAD0` in message slots 0 and 1),
-`func_80068290` and `func_80068BE4` (state handlers of the `StateRec` family: sub-record states 0xB / 0 and 9 / 0xA with flag bit 1; `StateSub.w20` is a new prefix field whose meaning is unknown),
-`func_80047CD8` (steps a record through the 8-byte rows of `D_8008A6C8`, the sibling of `func_80047C84`; the rows' meaning is unknown), `func_800130D0` (the development PC-link loader for the running thread's slot; `ThreadSlot.entry` +0x14 and `.image` +0x1C are new fields, named for their use there),
-`func_800459C0` (state 6 of the effect-record dispatcher `func_8004569C`, the twin of `func_8004678C`), `func_80045AB4` (the body of `func_80046890`), `func_80045BC8` (pick-up box test against the player and a second target `D_800B57B8..BC`),
-`func_8001F8DC` (sets `D_800981D0`/`D_800981D2` by the stage number; what they select is not known) and `func_80042A40` (the phase step of a player-record action, the shorter sibling of `func_80042770`).
+See [historical naming note 13](naming-log.md#historical-naming-note-13) in the naming log.
 
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
@@ -1250,11 +1312,11 @@ Six st05 functions (`func_8010B8B0`, `func_8010B9E4`, `func_8011070C`, `func_801
 
 ### The m7-sweep63 conversions (r1, 2026-10-22): names kept
 
-Six overlay functions converted by m7-sweep63 got their comments and readable locals ("The naming pass" above): `st0f 0x801000CC`, `st1c 0x8010008C`, `st02 0x801000B0`, `st14 0x80100250`, `st1e 0x8010011C`, `st12 0x8010023C`. **None is renamed**: each is the draw set-up of the title controller's entry `D_800C1B61` (the siblings of the FUNCTIONAL `st01 0x80100098`, `st07 0x801000B0`, `st03 0x80100524`, `st05 0x801008F4`), and the code shows what it writes to the scratchpad (0x40..0x4C, 0x50) but not which screen of the title or stage it belongs to. Locals: `entry` (the entry byte), `off` (8 * entry, the byte offset in the rectangle table; reused for the entry's word, the form that matches), `x`, `y`, `w`, `h` (the rectangle), `extra` (the pointer to the table word stored at 0x50, a matching form), `entry2` (the entry byte read again after `func_8002EA50`), `rect` (st1e: the pointer to the entry's x byte made before the call). The table at `0x80164004` is `STAGE_RECT_TABLE` in `include/memmap.h` with the `STAGE_RECT_X/Y/W/H/WORD` views in `include/ovl/stgrect.h` (name tentative).
+See [historical naming note 14](naming-log.md#historical-naming-note-14) in the naming log.
 
 ### The m7-sweep64 conversions (r1, 2026-10-22): names kept
 
-Six functions converted by m7-sweep64 got their comments and readable locals ("The naming pass" above); **none is renamed**. `main:func_8001997C` (the stage hook next to `func_800199A4`: what 0x29 and 0x108 stand for is unknown); `main:func_8001DF10(list)` (the spawn-list loop of which `func_8001DFEC` is one step: `list` the spawn list, `rec` the record, `slot`, `word` the actor address; name kept: the overlays call it with their spawn lists, what the lists are called is not known); `st12:func_801003C8` and `st0f:func_80100E3C` (`arg0` the controller record, `obj` the spawned object, `flags` the byte of `D_800B526D`, Player_work + 0xBD) have no honest name before the title controller's entry table is read; `st15:func_8010009C` and `st16:func_8010010C` are the draw set-up of the title entry, as in sweep63 (`off`, `x y w h`, `entry`, `extra`). Sources: `docs/hard-m7-sweep64.md`.
+See [historical naming note 15](naming-log.md#historical-naming-note-15) in the naming log.
 
 ### The T9zx conversions (m7-card-t9zx r1, 2026-10-22)
 
@@ -1264,13 +1326,11 @@ The five MATCHING functions of the task have a header comment each and keep thei
 
 ### The m7-swfix13 conversions (r1, 2026-10-22): names kept
 
-Twelve overlay functions converted by m7-swfix13 have their comments and readable parameters and locals ("The naming pass" above); **none is renamed**, because the code shows the tests and stores but not which stage object or effect each belongs to:
-st06 `func_80102288` (`which`, the twin of st04 `func_8010207C` / st09 `func_80100D14`), st02 `func_80103704` (`h`, a stage record's set-up), st05 `func_80105E2C` (`slot`, the twin of `func_80105F2C`), st04 `func_80107850` (`rec`: the selected-object reaction), st03 `func_8010E4D8` / `func_8010E950` and st05 `func_80116578` (`h`: per-frame wrappers of one-entry object tables), st02 `func_8010554C` (`fx`: an effect that follows its parent's position), st03 `func_8010C6A8` (`rec`: an init step), st00 `func_801159F8` (`rec`, `entry`, the `StgBoxEnt` view `box`: whether the record's point lies in the entry's box), st00 `func_80115D38` (`rec`: the player-in-box state step that sets scene flag 0x607) and st03 `func_8010A4EC` (`rec`, `dist`, `range`: whether the record, moved by the vector func_80030058 makes from `dist` and its angle, lies within `range` of the player). No global or field got a name: the tables (`D_80117178`, `D_80117198`, `D_801317DC`, `D_8011CAB8`, `D_801170F8`) are shared with handlers this task did not read.
+See [historical naming note 16](naming-log.md#historical-naming-note-16) in the naming log.
 
 ### The m7-swfix14 conversions (r1, 2026-10-22): names kept
 
-Eleven overlay functions converted from FUNCTIONAL by m7-swfix14 keep their comments (written when they became FUNCTIONAL, the codegen notes updated at the conversion) and have readable parameters and locals ("The naming pass" above); **none is renamed**, because the code shows the tests and stores but not which stage object, effect or screen each belongs to:
-st00 `func_80115B64` (`obj`, `words`: a state step that waits for scene flag 0x607), st07 `func_80102B28` (`obj`: an object's set-up, then its per-frame position copies), st01 `func_80100A70` (`obj` (not read), `row`, `depth`, `color`, `prim_ptr`, `cur_db`, `p`, `db`: one textured quad linked into the display buffer), st00 `func_801171CC` (`step`: an effect record's motion), st05 `func_80116A2C` and `func_8010FE4C` (`obj`, `sub`, `pos`: two stage-object inits, rows above), st00 `func_80117368` (`e`: the effect spawner, kept short as in its neighbours), st07 `func_801000B0` (`off`: the rectangle table offset, then the entry's word; `extra`), st00 `func_8010A844` (`obj`, `grp`, `life`, `height`, `tbl`, `kind`), st05 `func_80118FF8` (`o`, `s`, `e`: the object, its sub-block and its start entry, as its comment names them) and `func_8011E92C` (`obj`, `q`, `prev`, `cur`, `val`). No global or field got a name: the tables they read (`D_8009884C`, `D_80131910`, `D_80131B10`, `D_80105658`, `D_80105760`) have other users this task did not read.
+See [historical naming note 17](naming-log.md#historical-naming-note-17) in the naming log.
 
 T9zy (m7-card-t9zy): `st03:func_8010263C` (MATCHING, 1,920 B) has a header comment and the local names `actor` (the one pointer local the original reloads per record: one local for all records, a local per record gets `v1` where the original has `a2`) and `look` (the target vector it hands to `Camera_move_start`: four words since the r3 review P1, the fourth set by `PS1_RESIDUE`); it keeps its `func_` name (the title controller's second scene handler; no honest name yet). `st03:func_8011006C` (MATCHING, 188 B, the stage object's per-frame step through the table `D_801171F0`) has its header comment and the parameter `obj`; `func_8011027C` (an empty table entry) is now `void (StgRec *)` for the table.
 
@@ -1278,7 +1338,7 @@ T9zy (m7-card-t9zy, r3 review P3): `main:Camera_move_start` (was `func_80039FFC`
 
 T9zy (m7-card-t9zy): `main:func_8002F884` (MATCHING, 164 B, the pool handler `func_8002F420` passes a record and an offset to) has a header comment (it adds the 2D offset `v` to the record's halfword pairs at +0x14/+0x18 and +0x2C/+0x30 and, shifted to 16.16, to the words at +0x1C/+0x24 and +0x34/+0x3C) and keeps the parameters `rec` and `v`; it keeps its `func_` name (no attested name, the record type is not yet known).
 
-T9zy (m7-card-t9zy, r3 review P3): `main:Moji_cmd_A5_aim_camera` (was `func_80055868`; MATCHING, 528 B, a Moji script command: aim the camera at the script's target) has a header comment and the names `slot` (the `MojiSlot`), `look` (the target vector, with the script's height added; four words, the fourth `PS1_RESIDUE`), `from` (the target's position as an `SVECTOR`, for the bearing to the player), `distance` / `yaw` (the distance and goal-turn arguments handed to the camera start; were `a` / `b`), `request` (the pointer local that keeps `D_800987B0` in a saved register; the byte at `request[1]` is the script's request argument; was `q`) and `pl` (the player); `distance = (yaw = ...)` is kept because it steers the register choice (permuter score 0). The opcode is 0xA5: it is the 33rd entry from 0x8008AB2C (the command table's first entry, `Moji_cmd_84_wait_stop`, is opcode 0x84), between `func_800557B8` (0xA4) and `Moji_cmd_A6_stage_jump` (0xA6).
+See [historical naming note 18](naming-log.md#historical-naming-note-18) in the naming log.
 
 T9zy (m7-card-t9zy, r3 review P3): `main:func_80039E50` (FUNCTIONAL, with the functest `src/pc/functest/func_80039E50.c`) has a header comment (the camera's start on the player) and the locals `cur` (the camera's current yaw, masked to 0xFFF) and `yaw` (the goal yaw: the player's turn plus half a turn); the camera block is addressed through `CAMW` / `CAMB` offsets (PS1-layout, as in `Camera_move_start`). It keeps its `func_` name until it matches; the proposed name is `Camera_start_player` (row below).
 
@@ -1290,13 +1350,11 @@ T9zy (m7-card-t9zy, r3 review P3): `main:func_80039E50` (FUNCTIONAL, with the fu
 
 ### The m7-sweep65 conversions (r1, 2026-10-22): names kept
 
-Six functions converted by m7-sweep65 got their comments and readable locals ("The naming pass" above); **none is renamed**. `st16:func_80102DBC` (starts the animation script of the object: its entry and its first entry are read twice, as the original does; the neighbours `func_801030B4`/`func_80102E58` step it) and `st1c:func_80102E3C` (the object initialisation in the `StgMove` view) have header comments. `st0d:func_801001EC`, `st17:func_8010059C`, `st18:func_80100074` and `st1d:func_801002F8` are the title entry's draw set-up of sweep63/64, with the comment of `st15:func_8010009C`; they stay `func_` names like their siblings (the family's role is understood, but the controller functions around them are not yet named, and one name for six copies needs the swarm's agreement on the title controller's names).
+See [historical naming note 19](naming-log.md#historical-naming-note-19) in the naming log.
 
 ### The m7-sweep66 conversions (r3, 2026-10-22): names kept, locals renamed
 
-The five functions converted by m7-sweep66 (`st1d:func_8011276C`, `st13:func_80100350`, `st0b:func_801003E4`, `st0e:func_80100174`, `st19:func_801005CC`) and the twin of the first, `st16:func_80102DBC` (sweep65), got their readable parameters and locals ("The naming pass" above; types, statement order and the matching-form comments unchanged, `make check` identical). **None is renamed**, for two reasons that rest on the code, not on the swarm:
-- The four title draw set-ups are one family with `st0d:func_801001EC`, `st17:func_8010059C`, `st18:func_80100074`, `st1d:func_801002F8`, `st15:func_8010009C` and the copies in the other overlays that use `STAGE_CLEAR_FIRST` (21 overlays in all); each copies one entry of the rectangle table to the scratchpad, picks its spawn list and record and calls the controller's next step. They differ in the entry-specific side effects (`D_800B55FE`, `D_800C1B88..8A`, the player byte f44E, flag 0x31D, the sound request 0x642), so one name for the set would claim more than is read. The name for the entry's role, "the title entry D_800C1B61 selects", is the same in all of their comments, but what screen of the title the entry stands for (and so what the set-up prepares) is not read; the functions the set-up ends in (`func_80100570`, `func_801004D8`, `func_8010030C`, `func_80100780`) are the controller's next step and stay `func_` too. The set of copies is renamed together or not at all ("A family's copies ... share one name"), and most copies are not touched by this task.
-- The animation start (`st1d`, `st16` and the other eight MATCHING copies) is one family of 17 copies in 16 overlays (`StgAnim` users, with the overlay's per-tick step next to each: `func_80112A64` in st1d, `func_801030B4` in st16). The behaviour is understood ("starts the animation script of the object"), so the family is named `Stg_anim_start` in the r4 follow-up (row above): all ten MATCHING copies in one `[sym]` commit, the six `INCLUDE_ASM` copies keep `func_` until they are C. The per-tick steps are not named in that commit (they are a separate family).
+See [historical naming note 20](naming-log.md#historical-naming-note-20) in the naming log.
 
 Locals and parameters (no table row needed): the animation start `a` -> `obj` (the stage object, the `StgRec *` of the dispatch type, viewed as `StgAnim`), `c` -> `cur` (the current script entry, read for its duration), `d` -> `first` (the script's first entry, read for its frame index); in the four set-ups `off` -> `rect_off` (the byte offset 8 * entry into the rectangle table, reused for the entry's word once the corners are read: a matching form, said in a comment on the declaration). `x`, `y`, `w`, `h`, `entry`, `rec`, `extra`, `rect`, `pl` were role names already.
 
@@ -1327,7 +1385,7 @@ Six functions converted by m7-sweep67 got their header comments and readable loc
 
 ### T9zz (m7-card-t9zz)
 
-`st03:func_8010D400`, `st0c:func_80100C18`, `st0c:func_80105620` and main's `func_80039FAC` / `func_80039E18` have a header comment each and role names for their parameters and locals. The t9zz review (P3) asked for the names to be applied: st0c's `func_80105620` is st05's `Stg_player_in_front_box` (the same C, T9zv: the same routine in the two overlays), and `func_80039FAC` / `func_80039E18` are a pair (hold the scene bytes and start the camera move; restore them and start the camera on the player), named after what they do, not after what the held scene state is for. The three renames went through `tools/rename.py`, each in its own `[sym]` commit with the newly exposed formlint findings of the renamed callers resolved. `st03:func_8010D400` is FUNCTIONAL: its parameter is `rec`, the human comment sits above its conditional, and the name is a proposal until it matches.
+See [historical naming note 21](naming-log.md#historical-naming-note-21) in the naming log.
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
@@ -1364,14 +1422,14 @@ Each function converted by m7-sweep69 has its header comment and role names for 
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st08 0x80111E3C` | `Stg_tile_anim_step` | func | behaviour: state 2 of the st08 object's state table `D_80118508` (the neighbour of `func_80111D60`, the set-up that zeroes the two slots' bytes): for each of the two slots (frame index at +0x14+i, tick counter at +0x16+i) counts the ticks down and at zero takes the next (frame, ticks) pair of the slot's table `D_80118484[i]` (a frame of 0xFF wraps to the first pair), then rewrites the slot's four texture corners through `func_8002DC84` / `func_8002DD1C` / `func_8002DE04`: the frame's column (frame & 3) times 64 and row (frame >> 2) times 48 are added to the base corners `D_801184F8` / `D_80118500` (rows of four, per slot). What the object is on screen is not read; the name says what the code does. MATCHING (m7-sweep69). The tables are read as `StgFramePair D_80118484[][29]` (a plain `u8` array makes cc1 hoist the address, 14 to 21 differing lines) |
-| `st1a 0x80100768` | `Stg_entry_setup` | func | the family's skeleton (row above; the 23rd copy, m7-sweep69): the entry-specific part is the player's f44E: 1, except in entries 2, 0xB and 0xF when both bytes of the scene record (`D_800C4C48`, +1) are non-zero (then -1, f170 cleared, f171 = 1, `func_800423A0` / `func_800423C8`); `func_8005DC10` gets the entry's word of `D_8012CF28` here (the st1b copy passes 0). MATCHING |
-| `st09 0x80100398` | `Stg_entry_setup` | func | the family's skeleton (row above; the 24th copy, m7-sweep69), except that it does not call `func_80022FD4` first: the entry-specific part sets `D_8011D4B2` (entry 0) or `D_8011D542` (entry 1) to 0x1B when the scene `D_800C1B62` is 7 or later, else 3, and `D_8011D67B` (entry 2) to 1 when scene flag 6 is set and flag 0x2C is not, else 0; the player's f44E becomes 1; `func_8005DC10` gets the entry's word of `D_8011BBB4`. MATCHING |
+| `st1a 0x80100768` | `Stg_entry_setup` | func | behaviour: selected entry sets the scratchpad rectangle/width/height, map word, clear-area and extra-table word; starts its spawn list/block/record and controller reset. Existing addresses and names retained. st1e is FUNCTIONAL and its body is protected by the brief. Prior evidence: [row 04](naming-log.md#m7-solsw91-row-04). |
+| `st09 0x80100398` | `Stg_entry_setup` | func | behaviour: selected entry sets the scratchpad rectangle/width/height, map word, clear-area and extra-table word; starts its spawn list/block/record and controller reset. Existing addresses and names retained. st1e is FUNCTIONAL and its body is protected by the brief. Prior evidence: [row 05](naming-log.md#m7-solsw91-row-05). |
 | `st14 0x801044F8` | `func_801044F8` (kept) | func | a per-frame step of an st14 object with a state table `D_801159C8` (byte +0x08): at +0x03 == 0xFF it calls `func_80104B38` and `func_80031A4C` and stops; else it runs the state handler and, unless scene flag 0x7B0 is set, sets the colour word at +0x40 (0x2404040 or 0x808080) from a three-point projection test (the player's `D_800B51C4`, an edge point, the object's position). What the object is is not shown by the code (a door is a guess), so no `Subsys_verb_noun`. MATCHING (uses `gte_ctc2_rt` / `gte_ctc2_tr`) |
-| `st10 0x80100354` | `Stg_entry_setup` | func | the family's skeleton (row above; the 25th copy, m7-sweep69): the entry-specific part sets scene flags 0x21B / 0x218 once the earlier flag 0x21A / 0x217 is set and the scene `D_800C1B72` is 0xB or later; in entry 0 the player's f44E becomes 1 (other entries 0) and, when flag 0x21B (else 0x218) is set, the 24 bytes `D_8010F604` (else `D_8010F5EC`) are copied to `D_8010F5D4` and `func_8003AC9C` gets `func_80048C60(D_8010F90C)` with 0x180300 (else 0x180200); `func_8005DC10` gets 0. MATCHING |
+| `st10 0x80100354` | `Stg_entry_setup` | func | behaviour: selected entry sets the scratchpad rectangle/width/height, map word, clear-area and extra-table word; starts its spawn list/block/record and controller reset. Existing addresses and names retained. st1e is FUNCTIONAL and its body is protected by the brief. Prior evidence: [row 06](naming-log.md#m7-solsw91-row-06). |
 | `st13 0x80105F14` | `func_80105F14` (kept) | func | a per-frame step of an st13 object the player can open or enter (state byte +0x0A: 0 waits for the player's heading to lie in a window around the halfword at +0x32 and for the player to be bound to the object (f184), then goes to 1 with a sound request; 1 starts the use animation when the message-window word `D_80098A58` is non-negative with a zero low byte and `func_80042238(player)` holds, else clears the player's bit 6 of +0xBD and goes back to 0); the code does not show what the object is (a door is a guess), so no `Subsys_verb_noun`. MATCHING (found by the permuter: the x word `fix_x` computed before the heading copy) |
-| `st05 0x801008F4` | `Stg_entry_setup` | func | the family's skeleton (row above; the 26th copy, m7-sweep69; MATCHING since m7-swfix15, named now): the entry-specific part sets the stage flags for entries 0 and 1 (scene flags 0x208 / 0x235 choose `D_800B5320` / `D_800B5321` and `D_800B55FE`; flags 0x214 and 0x24A the two `func_8003AC9C` requests; entry 1 sets `D_800B55FE` when flag 9 is clear), then the draw (`func_8005DC10(0)`) and `func_80106B28`. No other copy has identical masked asm (the skeleton is the family, as in the rows above). Its PC tests moved with the name (`src/pc/functest/st05_Stg_entry_setup.c`, `_dbl.c`) |
-| `st03 0x80100524` | `Stg_entry_setup` | func | the family's skeleton (row above; the 27th copy, MATCHING since m7-farmhits7: the rectangle table addressed as the constant of `stgrect.h` was all the five-line gap needed, no permuter run; named now): the entry-specific part is the player's byte f44E and the stage flags: with the scene `D_800C1B62` zero, entry 1 asks flag 0x1A (set: Game_work 0x89..0x8B = 3, 1, 0 and `D_800B55FE` = 1; clear and flag 3 clear: `D_800B55FE` = 0 and the player's f00 |= 3), entries 0 and 2 store whether flag 0x1A is set in f44E; with it non-zero entry 1 sets the three bytes and f44E = 1, entries 0 and 2 f44E = 1; then `func_801007B4`. Locals `rect_off`, `rect_word`, `x y w h`, `pl`. Its PC test moved with the name (`src/pc/functest/st03_Stg_entry_setup.c`) |
-| `st00 0x8010038C` | `Stg_entry_setup` | func | the family's skeleton (row above; MATCHING since m7-plain11: the rectangle fields read as each store needs them, the 11-02 field-order ruling; named now): the entry-specific part is the player: entries 0 and 4 stop it (sound 0x604 / 0x605), entry 1 sets its mode bits 0..1 and the byte f44E, entries 2 and 3 only f44E. Local `val` (the entry's offset, then its table word). No PC test (the equivalence was the byte identity at `359cd9866`) |
+| `st05 0x801008F4` | `Stg_entry_setup` | func | behaviour: selected entry sets the scratchpad rectangle/width/height, map word, clear-area and extra-table word; starts its spawn list/block/record and controller reset. Existing addresses and names retained. st1e is FUNCTIONAL and its body is protected by the brief. Prior evidence: [row 07](naming-log.md#m7-solsw91-row-07). |
+| `st03 0x80100524` | `Stg_entry_setup` | func | behaviour: selected entry sets the scratchpad rectangle/width/height, map word, clear-area and extra-table word; starts its spawn list/block/record and controller reset. Existing addresses and names retained. st1e is FUNCTIONAL and its body is protected by the brief. Prior evidence: [row 08](naming-log.md#m7-solsw91-row-08). |
+| `st00 0x8010038C` | `Stg_entry_setup` | func | behaviour: selected entry sets the scratchpad rectangle/width/height, map word, clear-area and extra-table word; starts its spawn list/block/record and controller reset. Existing addresses and names retained. st1e is FUNCTIONAL and its body is protected by the brief. Prior evidence: [row 09](naming-log.md#m7-solsw91-row-09). |
 
 ### The T9zz3 conversion (m7-card-t9zz3 r1, 2026-10-23): name kept
 
@@ -1462,7 +1520,7 @@ or has overlay callers that `tools/rename.py` would have to move together with t
 | `0x8003B2D4` | same | func | kept: the 2-bit stage choice read by stage and record (`func_8003B360` / `func_8003B420` read the same bitmap `D_800BD3B8`); the choice's meaning is not read |
 | `0x80048D08` | same | func | kept: the value of a walk-map cell at a position; the table at `STAGE_RECT_TABLE` serves the overlays' draw set-up as well, its purpose is not settled; callers in `src/ovl/st0e` |
 | `0x8005A598`, `0x80056778` | same | func | kept: `MojiSlot` command handlers; the command bytes they answer to are not identified |
-| `st06 0x8010051C` | `Stg_entry_setup` | func | the family's skeleton (row above; the 27th copy, m7-sweep73): the entry-specific part is `D_800B55FE`: 1 in entry 2 of scene `D_800C1B62` == 0, else 0; the next step is `func_801006B8`. MATCHING |
+| `st06 0x8010051C` | `Stg_entry_setup` | func | behaviour: selected entry sets the scratchpad rectangle/width/height, map word, clear-area and extra-table word; starts its spawn list/block/record and controller reset. Existing addresses and names retained. st1e is FUNCTIONAL and its body is protected by the brief. Prior evidence: [row 10](naming-log.md#m7-solsw91-row-10). |
 | `st06 0x8010130C` | `func_8010130C` (kept) | func | the title record's first-scene handler (states f05 0 and 1: the request lists reset and the animation set started, then the player placed at the saved position (0, -1, -0x8C) with heading 0x800): which scene of the title it is is not read. It takes the record in `a0` (its one caller `func_801012CC` now passes it). MATCHING (m7-sweep73) |
 | `st06 0x8011320C`, `st06 0x8010ECE8` | `func_8011320C`, `func_8010ECE8` (kept) | func | per-frame step of a record: saves pos/fix/rot as pos2/fix2/rot2, calls the handler `f03` picks from the overlay's table (`D_80125404`, `D_801251F0`), starts the animation `fAC` names or steps it, `func_8002C8CC` with the radius 0x50 / 0x30 when `f00` has bit 2. The two copies differ only in the table and the radius; no honest name for which objects use them. MATCHING (m7-sweep73) |
 | `st13 0x80105088` | `func_80105088` (kept) | func | the per-frame watch of a stage record (the same code as `st00:func_80111810`; types `StgWatch`, `STG_EDGE` in `include/ovl/stgwatch.h`): entries of the record's list whose key is the record's set flags from the pad's edges, the others, when the player is in their box, call the object handlers or set flags. FUNCTIONAL (m7-sweep73) |
@@ -1920,7 +1978,7 @@ The overlay functions converted by m7-sweep95 (st13 `func_80106248`: a vertical 
 |---|---|---|---|
 | `st13 0x80106248`, `st14 0x80111FF4` | same | func | kept: both are steps of records whose owner was not seen on screen |
 | `st00 0x80101B9C` | same | func | kept: a step of the title scene controller that spawns effects at frames 0xE6..0x104; params `ctl`, locals `target`, `base_x/y/z`, `at` (the effect spawn point); the effect function and the D_8012243C..4C slots are not understood well enough to name |
-| `st1e 0x80102FD8` | same | func | kept: a step of a scrolling 3-cell-per-row list (table at D_8010563C, 18 px per line, ends at row 0xA5) whose owner was not seen on screen; params `rec`, locals `scroll` (tick/row/step view of record offsets 0x28..0x2F), `row`, `step`, `y`; the cell function func_8010320C is not understood well enough to name |
+| `st1e 0x80102FD8` | `Stg_scroll_sprite_list` | func | proposed (m7-solsw91, FUNCTIONAL): three sprites per row, 18 frames per line, stop at row 0xA5; guarded dead read; own fixture. |
 | `st1d 0x80104180` | same | func | kept: a six-state handler of a pushed record (push f44/f46, hit mask from func_8004B414 stored at group +0x5C; 0xF00 bits stop f44, 0x1000 bit advances the state); params `actor`, locals `group` (StgGrp328 view at +0x328), `hit`, `elapsed` (ticks since the countdown f04 started, 3 - f04), `count`, `left`; the object's role was not seen on screen, so no function name |
 | `st1d 0x801043B8` | same | func | kept: the mirror of func_80104180 (same six states, push f44/f46 with the opposite sign); params and locals named as its twin (`actor`, `group`, `hit`, `elapsed`, `count`, `left`); the object's role was not seen on screen, so no function name |
 | `st19 0x80107DD4` | same | func | kept: the per-frame update of a stage record while it is within 0x1F40 of the player (snapshot pos/fix/rot, state handler from D_80117ECC[f09], animation restart on a new fAC, effect, status word at +0x360); param `actor`, local `tail` (the +0x348 group, local type StgTail107DD4); the record's role was not seen on screen, so no function name |
@@ -1939,7 +1997,7 @@ The overlay functions converted by m7-sweep95 (st13 `func_80106248`: a vertical 
 | `st05 0x80118090` | same | func | kept (MATCHING): camera cut of a stage object (camera held on the midpoint of f180[0] and the player at bearing - 0x500, then a 0xA8 step D_80138098/D_801380AC and sub = 1 when the player is within 0x80); the object kind was not seen. Parameter `obj`, locals `look_at`, `bearing`, `away_ang` |
 | `st05 0x80120F50` | same | func | kept (MATCHING): advance of a stage record along its cell; the sub-record at +0xCC is `StgSubCCCell` (dir 0..3 picks the cell edge). Parameter `rec`, locals `cell` (the sub-record), `side` (+1/-1 from the descriptor bit 0x10) |
 
-Seven functions of `src/main/game_80031618.c` were made MATCHING by m7-g0unit1 (the unit compiled at `-G0`, D1 amendment 2026-10-26) and got their comments and readable parameters and locals ("The naming pass" above): `func_80031824`, `func_8003187C`, `func_800318D8`, `func_80031930`, `func_800319F4`, `func_80031A4C` (parameter `rec`, the record handed back to its pool; `bits` in the last two) and `func_800317AC` (parameter `no`, the slot number; `rec`). **None is renamed**: all seven are slot operations of the actor pools (a pending-bit word plus an in-use word per pool, `Actor_pools_each` and `Pool_free_below_entry_area` walk the same pools), but what each pool holds (companions, effects, debris, ...) is not shown by these functions, and the 20-odd callers in the overlays would only get a guessed name. MATCH kept, `make check` identical.
+See [historical naming note 22](naming-log.md#historical-naming-note-22) in the naming log.
 
 ### The names4 stage-object families (m7-names4 r1, 2026-10-27): names kept
 Three families of three handlers each, two identical copies in each of 18 overlays (st03-st06, st08, st0a-st0d, st0f-st13, st19, st1a-st1c; 36 functions per family, MATCHING). They are the sub-states of a stage object's "turn to face the player" routine, selected through a per-overlay handler table by the sub-record counter `sub.cnt`. The second copy of each pair sits 0x3E8 bytes after the first and belongs to another table; which objects they drive was not seen, and the two copies in an overlay cannot share one name, so the names stay `func_` and the comment above each function says what is known. Parameter `arg0` -> `obj`; locals (`sub`, `pl`, `delta`) were already named.
@@ -1949,35 +2007,8 @@ Three families of three handlers each, two identical copies in each of 18 overla
 | `st03 0x80109534`, `st03 0x8010991C`, `st04 0x80103B0C`, `st04 0x80103EF4`, `st05 0x8010EDB0`, `st05 0x8010F198`, `st06 0x8010ACF8`, `st06 0x8010B0E0`, `st08 0x80104544`, `st08 0x8010492C`, `st0a 0x801063C8`, `st0a 0x801067B0`, `st0b 0x80108C50`, `st0b 0x80109038`, `st0c 0x80104668`, `st0c 0x80104A50`, `st0d 0x80106D7C`, `st0d 0x80107164`, `st0f 0x80102924`, `st0f 0x80102D0C`, `st10 0x80103CE8`, `st10 0x801040D0`, `st11 0x80102FA4`, `st11 0x8010338C`, `st12 0x801034B8`, `st12 0x801038A0`, `st13 0x8010A8C4`, `st13 0x8010ACAC`, `st19 0x80102824`, `st19 0x80102C0C`, `st1a 0x8010AEF0`, `st1a 0x8010B2D8`, `st1b 0x80103E94`, `st1b 0x8010427C`, `st1c 0x80101D98`, `st1c 0x80102180` | same | func | kept: behaviour: sub-state 1 (track): unless f0D bit 6, turns f56 toward the player by at most `sub.f6`; on bit 21 of the window flags `D_80098A58` picks the second animation and steps `sub.cnt`; when `D_800987B0[0]` is 0 aborts (`sub.cnt` = 3, clears `sub.flags` bit 2, first animation again) |
 | `st03 0x80109730`, `st03 0x801099F0`, `st04 0x80103D08`, `st04 0x80103FC8`, `st05 0x8010EFAC`, `st05 0x8010F26C`, `st06 0x8010AEF4`, `st06 0x8010B1B4`, `st08 0x80104740`, `st08 0x80104A00`, `st0a 0x801065C4`, `st0a 0x80106884`, `st0b 0x80108E4C`, `st0b 0x8010910C`, `st0c 0x80104864`, `st0c 0x80104B24`, `st0d 0x80106F78`, `st0d 0x80107238`, `st0f 0x80102B20`, `st0f 0x80102DE0`, `st10 0x80103EE4`, `st10 0x801041A4`, `st11 0x801031A0`, `st11 0x80103460`, `st12 0x801036B4`, `st12 0x80103974`, `st13 0x8010AAC0`, `st13 0x8010AD80`, `st19 0x80102A20`, `st19 0x80102CE0`, `st1a 0x8010B0EC`, `st1a 0x8010B3AC`, `st1b 0x80104090`, `st1b 0x80104350`, `st1c 0x80101F94`, `st1c 0x80102254` | same | func | kept: behaviour: sub-state 3 (restore): turns f56 back toward the saved `sub.f4` by at most `sub.f6` (`func_80031D5C`); when the turn is 0, f0D bit 7 is set or the stage's predicate says so, restores fAC from `sub.f2`, sets `sub.flags` bit 1 and f09 = f0D & 7 |
 
-### The names4 one-call pool-release wrappers (m7-names4 r1, 2026-10-27): names kept
-
-206 functions in 90 files of `src/ovl/st00`-`st1e` and the support overlays have one shape: a stage-record parameter handed unchanged to one of six of the seven pool-slot callees of `src/main/game_80031618.c` (`func_80031824`, `func_8003187C`, `func_800318D8`, `func_80031988`, `func_800319F4`, `func_80031A4C`; the seventh, `func_80031930`, has no one-call wrapper among them), which marks the record's slot for deferred release (it sets a pending bit, masked by the pool's in-use word, and leaves the in-use bit set; `func_80031AA4` later clears the in-use bits of the pending words, so no allocation in between can reuse the slot) and clears the record's first byte. Every copy got one comment that names the pool its callee serves, and the parameter is `rec` (the `u8 *arg0` local copy of the old form is gone; the cast is at the call). No function got a name: the seven callees stay `func_` (the paragraph above) and a wrapper named after an unnamed callee would add nothing, so the wrappers stay `func_` too.
-
-Left out on purpose: 27 wrappers whose function another lane (lane4, farmhits, decomp, sw29int) changes in the same hunk range (found by hunk proximity per function, not per file), 15 wrappers whose callee is an overlay-local `func_` (not one of the seven), and 24 wrappers of a different shape (extra call, extra argument, other return). They are candidates for a later family pass.
-
-### The names4 stage-record state-dispatch stubs (m7-names4 r1, 2026-10-27): names kept
-
-219 functions in 89 files of `src/ovl/st00`-`st1e` and the support overlays have one shape: the stage record is the only parameter, and the function calls the handler that a per-overlay table (`D_xxxxxxxx`, a different table in each overlay) holds at the record's state byte `f08` (offset 0x08), with the record as the handler's argument. Every copy got one comment saying so, and the parameter is `obj` (direct call) or `hdr` (header-typed parameter, with the `StgRec *obj` cast as the first local, or the cast inline where the old form had it). The table's own name is kept per copy because it is a different table in each overlay. No function got a name: the handlers are the per-overlay state functions (the names4 stage-object families above name three of them), so the dispatcher has no honest shared name, and `func_` stays.
-
-Left out on purpose: 14 dispatchers whose function another lane changes in the same hunk range (hunk proximity per function), 2 whose body did not match the form (`StgAnim` variants), 2 with a different layout (blank line, extra statement) and 2 that already carried a comment.
-
-### The names4 stage-record dispatch stubs on `state`, `sub.cnt` and `f09` (m7-names4 r1, 2026-10-27): names kept
-
-Three more families of the same shape as the `f08` dispatchers above, differing only in the byte of the stage record that selects the handler from the per-overlay table: 105 copies on `state` (offset 0x0A), 90 on `sub.cnt` (offset 0x34B, the counter in the sub-record at 0x348) and 44 on `f09` (offset 0x09), in 50 files. Each family got one comment naming its selector byte, and the parameter is `obj` (`hdr` where the parameter is header-typed and `obj` is the cast local). The table names stay per copy and no function got a name: as with the `f08` family, the dispatcher has no honest shared name, and `func_` stays.
-
-Left out on purpose: 4 `f09` dispatchers in `st16/text_80100F68.c` that `sw29int` changes in the same hunk range, 1 `f09` variant with three record arguments (`StgFnRec3`) and 5 `state` copies in `st00/text_8010A9C8.c` that already carried an accurate comment.
-
-### The names4 countdown and once-only spawn stubs (m7-names4 r1, 2026-10-27): names kept
-
-Two more overlay families. 54 copies decrement the halfword at offset 0x350 of a stage record and set its state byte (offset 0x0A) to 1 when it reaches zero (`obj`; the 48 copies that read the record as bytes keep their `PS1-layout` comment, `hdr` is the typed parameter); 44 copies run once per record: while the byte `f04` (offset 0x04) is 0 they spawn the objects of a spawn list with `func_8001DF10` (the spawn-list loop, `docs/hard-m7-sweep64.md`) and set `f04` to 0xFF. Both comments say what the stub does and which record fields it touches; no function got a name, because what the countdown waits for and what each list spawns is different in every copy, and `func_` stays.
-
-Left out on purpose: 5 once-only spawn stubs in `st0c/text.c` that `lane4` changes in the same hunk range and 1 `TitleCtl` variant in `st13/text.c` (it names the field `state`, a different record).
-
-### The names4 stage-record dispatch stubs on `f04` (m7-names4 r1, 2026-10-27): names kept
-
-One more dispatcher family, 27 copies in 19 overlay files: the handler comes from the per-overlay table at the stage record's byte `f04` (offset 0x04). Same comment and `obj` parameter as the `f08`, `state`, `sub.cnt` and `f09` dispatchers above; no function got a name, because the dispatcher has no honest shared name, and `func_` stays.
-
-Left out on purpose: 6 copies that `lane4` or `sw29int` change in the same hunk range (for example `func_80100DC0` in `st1a/text.c`), 4 that are not MATCHING yet, and 1 in `st07/text.c` that already carried a comment. The 3 copies in `src/main/game_800485E4.c` were commented by an earlier pass.
+The historical names4 wrapper, dispatcher and countdown notes are in
+[naming-log.md](naming-log.md#archived-names4-wrapper-and-dispatcher-notes).
 
 ### The farmhits22 conversion (m7-farmhits22 r1, 2026-10-27): name kept
 `support 0x801DB800` became C (MATCHING) and got its comment (the naming pass, "The naming pass" above). **It is not renamed**: the effect of its step-0 calls (`func_80017C30(0x17)`, `func_8001D854(0x10)`) and of `func_80016D64` / `func_80019C20` is not read, so a `Subsys_verb_noun` would be a guess. Its step byte `D_801DC20B` and the table `D_801DC138` keep their names (shared with the other Roll-menu steps).
@@ -2473,383 +2504,173 @@ add rows of the table above here.
 |---|---|---|---|
 | `st06 0x8011C694` | kept; `rec`, `dispatch_arg`, `side`, `direction`, `cell`; `blend`, `edge_x`, `edge_z` | func / fields | Advances the cell-edge turn and returns to state 1. The object's identity is uncertain, so the public symbol remains unchanged. |
 
-## m7-stageasm35 effect and state driver (2026-10-30)
-
-| Address | Name | Kind | Evidence |
-|---|---|---|---|
-| `st06 0x80114F48` | kept; `owner`, `Stg06EffectWords.words` | func / view | Starts the joint-4 effect and clears its first output word. The effect identity is uncertain. |
-| `st06 0x80115F34` | kept; `hdr` | func / parameter | Dispatches the state handler, conditionally animates and then steps the +0x4E0 sub-record. The public symbol remains pending object identification. |
-
-## m7-stageasm35 st19 release (2026-10-30)
-
-| Address | Name | Kind | Evidence |
-|---|---|---|---|
-| `st19 0x80104E94` | kept; `actor`, `Stg19ReleaseState.release_flags` | func / field | Animation and sound precede a conditional linked-record release. Its object identity is uncertain; +0x34D is a release flag byte. |
-
-## m7-stageasm35 st19 stage-state step (2026-10-30)
-
-| Address | Name | Kind | Evidence |
-|---|---|---|---|
-| `st19 0x80113460` | kept; `actor`, `St19Rec14` | func / record | Starts animation 6 in state zero and steps the sub-record in global stages 10 and 30. The sub-record's field meanings remain uncertain. |
-
-## m7-stageasm35 child matrix update (2026-10-30)
-
-| Address | Name | Kind | Evidence |
-|---|---|---|---|
-| `st06 0x80120968` | `Stg_child_refresh_or_release`; `child`, `owner`, `owner_state`, `owner_flags` | func / locals | Rebuilds the child's matrix when the owner's selected index and flag pick it; ends the child when its bit is clear in the owner's live mask. A behaviour name (m7-stagesingle1-r2, 2026-11-01); the object's identity is still open. |
-
-## m7-stageasm35 cell phase advance (2026-10-30)
-
-| Address | Name | Kind | Evidence |
-|---|---|---|---|
-| `st06 0x8011C5E0`, `0x8011C694` | kept; `rec`, `dispatch_arg`, `cell->dir` | func / fields | The phase handler selects a cell before advancing f09; the turn handler reads the same typed cell direction byte at +0xD8. The table ABI keeps its unused second argument. |
-
-## m7-stageasm35 angle target step (2026-10-30)
-
-| Address | Name | Kind | Evidence |
-|---|---|---|---|
-| `st0e 0x80106898` | kept; `actor` | func / parameter | Steps the angle words at +0x54/+0x56 until +0x56 equals the signed target at +0xD6. The helper and object identity remain uncertain. |
-
-## m7-stageasm35 cutscene lift (2026-10-30)
-
-| Address | Name | Kind | Evidence |
-|---|---|---|---|
-| `st06 0x80104344` | `Stg_advance_player_entry1`; `hdr`, `player` | func / locals | Moves the saved 16.16 position and its integer copy 5 units along z each frame; frame 0x96 requests stage 6, entry 1. A behaviour name (m7-stagesingle1-r1, 2026-11-01); the cutscene identity is still open. |
-
-## m7-stageasm35 entry-four cutscene lift (2026-10-30)
-
-| Address | Name | Kind | Evidence |
-|---|---|---|---|
-| `st06 0x80105234` | `Stg_advance_player_entry4`; `hdr`, `player` | func / locals | Twin of `Stg_advance_player_entry1` requesting stage 6, entry 4 (m7-stagesingle1-r1, 2026-11-01). |
-| m7-stageasm36 | st1a `func_8010E470`, `func_80128F2C`, `func_801292AC`; st1d `func_80100920` | landing impulse, spark update, line emission and damage/effect dispatch; names remain proposals pending stronger object identity evidence |
-
-## m7-stageasm37 carried overlay families (2026-10-31)
-
-| Address | Name | Kind | Evidence |
-|---|---|---|---|
-| `st0e 0x8010DF54` | kept; `effect`, `owner`, `entry`, `spark`, `brightness` | func / locals | Four spark entries follow an owner and feed the existing line helper; expired entries consume the stage row and RNG. The scene-specific effect identity is unconfirmed. |
-| `st0e 0x8010E424` | kept; `rec`, `row_index`, `phase`, `move` | func / locals | MATCHING since m7-stagebig1 (st09's indexed form). Scene-flagged texture scroll rows emit two wrapping strips; the direction byte selects phase addition or subtraction. Texture identity is unconfirmed. |
-| `st06 0x80108520` | kept; `object`, `actor`, `actor_bytes` | func / locals | Saves the actor transform and dispatches its state, with independent collision and effect bits. Actor identity is unconfirmed. |
-| `st19 0x8010A924` | kept; `effect`, `row`, `time`, `start`, `age`, `height` | func / locals | Expanding ring rows emit packets in an open time window and update count and width at its terminal time. Scene identity is unconfirmed. |
-| `st19 0x8010ABC0` | kept; `record`, `effect`, `row`, `start`, `age`, `height_limit` | func / locals | Ring rows rise and fade before retiring at their terminal time; table words have distinct time, radius, angle and height roles. Scene identity is unconfirmed. |
-
-| m7-stageasm39 | st06 `0x80114DC4` kept; `saved`, `distance`, `frames_left` | func / locals | Saved-position countdown and occupancy-mask update; actor identity remains unknown. |
-
-| m7-stageasm39 | st19 `0x80104548` kept; `owner_bytes`, `owner`, `target`, `saved_position`, `turn` | func / locals | Target-following position and heading step; scene-specific object identity remains unknown. |
-
-| m7-stageasm39 | st0e `0x801080AC` kept; `object`, `velocity` | func / locals | Spin-down, marker clear and heading-selected reset effect; object identity is unknown. |
-| m7-stageasm39 | st0e `0x80105228` kept; `object`, `motion`, `descriptors`, `descriptor`, `kind`, `index` | func / locals | Active-motion initialization and descriptor-kind lookup; object identity is unknown. |
-| m7-stageasm39 | st0e `0x80107C94` kept; `object`, `scale`, `spawn_position`, `matrix`, `marker` | func / locals | Damageable-object and marker setup with a heading-selected effect; object and effect identities remain unknown. |
-
-| m7-stageasm42 | st1d `0x80111AF0` → `Stg_tile_restore_tick`; `obj` retained | func / parameter | Class-0x35 tile return countdown, matrix rotation, expiry sound and saved IDX node restoration. Existing shared `StgRec` fields keep their established names. |
-
-| m7-stageasm45 | st14 `0x801132F4` → `Stg_test_flag529_scene_zero`; `rec`, `flag` | func / locals | behaviour: Returns 1 only when scene flag 0x529 is set and the scene record byte is zero. Scene-byte meaning remains unknown; the shared scene global keeps its established name. |
-
-| Task | Symbol / proposed name | Scope | Evidence |
-| --- | --- | --- | --- |
-| m7-famport2 r2 | `Stg_effect_bind_famport` → `Stg_effect_bind_pos` | PC bridge | behaviour: Binds a stage effect record to its position through the typed two-argument effect call. |
-| m7-famport2 r2 | st0c `func_80109974` → `Stg_route_turn_step` (proposal) | FUNCTIONAL | behaviour: turns the route walker, dispatches arrival/contact work, then refreshes its bearing. Local vectors and the record parameter now have descriptive names. |
-| m7-famport2 r2 | st0c `func_80101E90`, st10 `func_80101510`, st11 `func_801007CC` → `Stg_actor_effect_step` (proposal) | FUNCTIONAL family | behaviour: saves transforms, dispatches state, updates animation/timers and runs collision/effect work. Typed `actor`, `object`, `actor_bytes` and `random` locals expose their roles. |
-| m7-famport2 r2 | st11 `func_801090A8` → `Stg_texture_scroll_step` (proposal) | MATCHING since m7-stagebig1 | behaviour: flags select rows whose texture strips move with phase wrap; typed rows, buffer and GPU packets document storage and work. |
-| m7-famport2 r2 | st0d `func_80108040` → `Stg_camera_scene_step` (proposal) | FUNCTIONAL | behaviour: holds/restores player control around dialogue and fades, sets a scene flag and optionally publishes a camera request. Typed record/player/entry locals and copied argument words retain the actual scene ABI. |
-
-| `func_801072D0` (st0c), `func_80106FF4` (st10), `func_80105C0C` (st11) | `Stg_timed_retreat_step` | C + asm-derived functest: countdown movement opposite heading, ground following and repeating sound; MATCHING (m7-famport3) |
-
-| `func_80108690` (st0c), `func_801083B4` (st10), `func_80106FCC` (st11) | `Stg_step_angle_away` | behaviour: step the stored angle away by 0x20 above the distance threshold; MATCHING (m7-famport3) |
-| `func_801086E8` (st0c), `func_8010840C` (st10), `func_80107024` (st11) | `Stg_step_angle_toward` | behaviour: step the stored angle toward its target by up to 0x20; MATCHING (m7-famport3) |
-| m7-stageasm33 | st05 `0x80115430` / `0x801157E4` kept; `rec`, `route`, `row`, `dx`, `dz`, `direction`, `turn`; `St05WalkSub` / `St05WalkRow` and their route fields | funcs / locals / layout | Two identical route-following steps; table roles are not distinguished, so exported names stay numeric. Named fields describe the 0x308 sub-record and 0x14-byte linked rows; shared record/global names stay unchanged. |
-
-### m7-stageasm49-r1 naming pass
-
-| Address / overlay | Proposed name | Kind | Evidence |
-|---|---|---|---|
-| st09 `0x801174E0` | `Stg_scroll_vram_strips` | func (proposed) | MATCHING since m7-stagebig1 (with st0e `func_8010E424`, st11 `func_801090A8`, st14 `func_80112868`; test `st14_func_80112868`); enabled strip scroll packets, active display OT links and phase update. The comment and `rec`, `row_index`, `phase`, `packet` locals describe observed roles. Owning object and shared globals retain their existing names. |
-| st09 `0x80106B78` | `Stg_turn_toward_player` (was `func_80106B78`) | func | behaviour (m7-stageasm49 r1, MATCHING): updates the facing toward the player with a maximum step of 32 and sets the tail completion flag below that step. `rec`, `tail` and `step` express the roles; the owning object and unnamed tail fields remain unknown. Renamed through `tools/rename.py`, including its fixture. |
-| st04 `0x801076F0` | `Stg_pick_weighted_branch` | func | behaviour: sums the three byte weights of row +0x384 of `D_8010CA9C` until the sum passes the low nibble of +0x34A, then sets `f09` (3, or 5 with sub flags mask 0x40 set / cleared); `func_80106A24` calls it for f09 3 and 4. MATCHING (m7-stagesingle1 r1), renamed with the four steps; `D_8010CA9C` keeps its name (only this user, the rows' meaning is unknown) |
-| st02 `0x801018DC` | `Stg_scene_pair_start` (was `func_801018DC`); `scene`, `spawn_pos`, `bits` | func / locals | behaviour (m7-stagesingle1-r1, MATCHING; name proposed at m7-stageasm51): on the first frame clears bit 1 of the byte at f28, places two markers with `func_80104448` and starts mode 3; on frame 0x3B it fades in. The scene's identity is still open. |
-| st05 `0x80106564` | `Title_intro_camera_request`; `h` | func / param | Title state handler: starts stage program 10, waits for the fade, fills the intro camera request and clears `h->f00`. MATCHING under user ruling Q3 (m7-stagesingle1-r2, 2026-11-01); the parameter stays `h`, the title-controller convention; the camera globals keep their names. |
-| st05 `0x80125F34` | `Stg_route_point_reached` (was `func_80125F34`); `obj`, `entry`, `px`, `pz` | func / locals | behaviour (m7-stagesingle1-r3, MATCHING): 1 when the object is within 0x200 of its route point on x and z (byte pair of `D_801322CC`/`D_801322CD` times 256, picked by the first byte of `D_801322E4[state]`); its caller `func_80125D68` turns toward the same point and then sets `f09` to 2. The tables keep their names (the route format is not decoded). Renamed through `tools/rename.py`. |
-| st05 `0x8010CE38` | `Stg_steer_with_ground_limit` | func (proposed) | FUNCTIONAL; steers toward the player, restores saved motion on collision or the signed height limit, then checks tail completion and animation sound. `collision_flags`, `result` and `tail` replace register names. |
-
-| st08 `0x80108040` | `Stg_init_animated_object` (was `func_80108040`; proposal `Stg_init_scripted_motion` dropped: no script is read); `rec` | func / param | behaviour (m7-stagesingle1-r3, MATCHING): state 0 of `D_80113B3C` (`func_8010859C`); registers the record, clears its motion words, scale 0x200 and colour 0x4210, saved and fixed-point copies of position and rotation, animation `D_80113B1C[0]`, f10 = `D_80113B24`, state 1. Renamed through `tools/rename.py`. |
-
-| st08 `0x80106254` | `Stg_init_inward_slide` (was `func_80106254`); `rec`, `sub`, `child`, `x0`..`z1` | func / locals | behaviour (proposed at m7-stageasm49; MATCHING since m7-stagesingle1 r5, renamed in the r5 fix round): init state of an object placed on a random side (x = +-0x2BC, z = 0x258) facing inward (f56 0x400 / 0xC00) with its x speed f44 pointing to the middle (-+0x1E), so it slides across. `sub` is the typed +0x348 block (`StgInward348`), `child` the optional object that gets the record's address at +0x44, `x0`..`z1` one temporary per axis for the two fix/fix2 updates. Renamed through `tools/rename.py`, including its fixture. |
-
-| st08 `0x8010C784` | keeps `func_8010C784`; `rec` (was `arg0`), `obj` (was `arg1`), `flags`, `bearing`, `hit` | params / locals | behaviour (MATCHING since m7-stagesingle1 r5): per-frame step of a thrown object, a `D_801140F4` handler; `obj` is the record's near object (`func_80036294`), `flags` the word at +0xBC that picks the aim (the player at `D_800B51C4` or the point at +0xC4), `bearing` the angle to it, `hit` the collision result before the bounce. The name stays `func_`: what is thrown and by whom was not seen on screen, and the end branch (f0D == 2, sound 0x16B / 0x16C, a field of `obj` bumped, the record freed) is read from the code alone. |
-
-| st05 `func_80101420` | `Title_finish_player_handoff` (proposal) | Title setup waits on player/CD/scene gates, then places and releases the player with its camera. FUNCTIONAL interior-pointer and residue form retained. m7-stageasm49. |
-
-| st04 `func_801061D8` | `Stg_run_actor_handoff` (proposal) | Runs the scripted actor/camera sequence and restores player control; FUNCTIONAL body retained. |
-
-| st05 `0x801139EC` | `Stg_init_actor_companion` (was `func_801139EC`); `obj`, `sub`, `ground` | func / locals | behaviour (proposed at m7-stagesingle1 r5, renamed in the r5 fix round, MATCHING): initializes a table-driven actor, its companion (type 0x1A) and, for kind 2, an optional extra child; details in the `st05:Stg_init_actor_companion` paragraph above. |
-
-| `st05 0x8011EB14` | `Stg_init_animation_block` | func | Initializes current/previous animation flags and movement, then dispatches the first state; matched typed block, 152 B. |
-
-| `st05 0x8011CC64` | proposal: `Stg_spawn_radial_probe_effect` | func | Spawns the state-scaled effect and clears the actor flag after distance/collision checks; retained FUNCTIONAL. |
-
-| st08 `func_80101604` | `Stg_update_timed_pad_gate` (proposal) | func | m7-stageasm49: advances the 900-frame scene gate, spawns each 300 frames and applies player/stick pad masks; FUNCTIONAL, symbol retained. |
-
-| st08 `func_801082F0` | `Stg_run_camera_hold_scene` (proposal) | func | m7-stageasm49: four-state camera hold, control restore and animation restart; FUNCTIONAL, symbol retained. |
-
-| st05 `0x8011C09C` | `Stg_run_periodic_spawn` | func | m7-stageasm49 MATCH: gates the actor animation, spawns every fourth count and selects the final turn step. Genuine `St05SpawnCycle` fields replace the single-field D7 pointer. |
-
-| st05 `func_80110214` | `Stg_run_turn_countdown` (proposal) | func / locals | Timed player-facing phases; `rec`, `countdown`, `player`, `state`, `frames_left`, `angle` describe observed roles. FUNCTIONAL devices remain; signed-shift UB fixed in r2 (unsigned cast). |
-
-| st05 `func_80116A2C` | `Stg_init_support_choice_actor` (proposal) | func / locals | Registers and initializes a positioned actor, its support block and first animation frame; `rec` and `support` describe observed roles. Concrete object identity remains unknown. |
-
-| st05 `func_8011CE1C` | `Stg_spawn_player_orbit_shot` (proposal) | func / locals | Allocated child launch around the player; `child`, `target`, `heading`, `cosine`, `sine`, `radius` describe the observed fields and arithmetic. Remains FUNCTIONAL. |
-| st08 `func_80105F1C` | `Stg_update_bouncing_actor` (proposal) | func / locals | Motion history, position, bounce and draw update; `rec` and genuine `motion` view describe their roles. Two-line FUNCTIONAL near miss. |
-
-| st08 `0x80105D54` | `Stg_react_or_slide_actor` (was `func_80105D54`); `rec`, `heading`, `child`, `count`, `tail` | func / locals | behaviour (m7-stagesingle1-r3, MATCHING): a waiting object's frame; on bit 0x20000000 of its word +0x350 it plays sound 0x160, counts the event in `D_800C4C58` (Scene_work+0x10), spawns a `func_80031518` record (kind 0x21), sets f44/f46/f48 along the bearing to the player and advances `f09`; otherwise it slides `pos.x` down by 0x14 to 0. What the object is was not read. Renamed through `tools/rename.py`. |
-
-| st08 `0x8010BECC` | `Stg_react_with_periodic_effect` (was `func_8010BECC`); `rec`, `count`, `bearing`, `spark`, `spark2` | func / locals | behaviour (m7-stagesingle1-r3, MATCHING): the twin of `Stg_react_or_slide_actor` for the record with its hit word at +0xBC and state `f08`; every fifth `D_800C4C58` count spawns a `func_80031418` record (kind 8), the others a `func_80031518` one (kind 0x21). Renamed through `tools/rename.py`. |
-| st00 `0x8010606C` | `Stg_init_bobbing_object` (was `func_8010606C`); `rec`, `scale`, `wave`, `period` | func / locals | behaviour (m7-stagesingle1-r3, MATCHING): state 0 of `func_8010602C`; places a bobbing object from its row `D_8011BF60[f03]`, sets scale 0x200 and colour 0x4210, arms the `StgWave` at 0x1E0 (step = 0x1000 / period) that `func_80106218` runs. Renamed through `tools/rename.py`. |
-| st00 `0x801010C4` | kept (`func_801010C4`); `ctl` | func / param | behaviour (m7-stagesingle1-r3, MATCHING under ruling Q3): the stage-0 title controller's states 0..7; state 7 sets the D_800C3560 block, starts sound 0x604 and queues a CD request. The name stays `func_` like its siblings st01 `func_8010049C` and st05 `func_80103B10`: the screen is not identified. `ctl` came from m7-swfix16. |
-| st08 `0x801055A4` | kept (`func_801055A4`); `rec` | func / param | behaviour (m7-stagesingle1-r3, MATCHING; device comments dropped): init state of one of a pair of moving objects (f03 = 0 or 1); places it, sets its motion words, spawns a linked helper record via `func_80031734`. The object is not identified, so the name stays `func_`. |
-| st08 `0x80105718` | kept (`func_80105718`); `rec` | func / param | behaviour (m7-stagesingle1-r3, MATCHING, plain compound updates replace three steering locals): update of the same pair; in scene state 5 a loop of two legs and two half turns; on bit 0x08000000 of its flag word (set by `func_800341BC`) object 0 raises and object 1 lowers the scene byte +0x0A by byte +0x0B plus one. Name stays `func_` until the scene byte is identified. |
-
-| `st13 0x80102280` | kept; proposal `Stg_update_hit_actor` | func | Handles actor hit flags, recoil, motion history and lifetime; descriptive locals retained without promoting the device body. |
-
-| `st04 0x80106C5C` | `Stg_follow_waypoint_loop` (proposal) | func | Stageasm49 retry retained FUNCTIONAL; readable actor, tail, waypoint index, ground height, collision and position locals. Existing comment explains the movement and four-row waypoint loop. |
-
-| `st05 0x8011B0B4` | kept; proposal `Stg_run_landing_sequence` | func | Stageasm49 retry retained FUNCTIONAL; comment and cycle_words, segment, pitch and counter locals describe the animation/landing sequence. |
-
-| `st05 0x8011B534` | kept; proposal `Stg_blend_and_turn_to_player` | func | Stageasm49 retry retained FUNCTIONAL; short state/heading comment and cycle_block, player, contact, bearing, turn_units, blended_heading, blend_step and turn_direction locals. |
-
-| `st1e/text` `func_80100D84` | `Stg_reset_linked_records` | proposed func | behaviour: reset linked records and clear their mask 0x02; m7-stageasm53: FUNCTIONAL name proposal; assembly side retained; unknown actor/global roles keep existing symbols |
-
-| `st05/text_80116F7C` `func_801188C0` | `Stg_step_collision_motion` | proposed func | behaviour: step actor motion and collision response; m7-stageasm53: FUNCTIONAL name proposal; assembly side retained; unknown actor/global roles keep existing symbols |
-
-| `st05/text_8011A194` `func_8011D1E0` | `Stg_step_route_turn` | proposed func | behaviour: choose route movement and turn states; m7-stageasm53: FUNCTIONAL name proposal; assembly side retained; unknown actor/global roles keep existing symbols |
-| `st05/text_8011A194` `func_8011EFF8` | `Stg_step_animation_state` | proposed func | behaviour: advance actor animation modes and frame tables; m7-stageasm53: FUNCTIONAL name proposal; assembly side retained; unknown actor/global roles keep existing symbols |
-| `st05/text_8011A194` `func_80128FC8` | `Stg_step_turning_matrix` | proposed func | behaviour: step actor heading and matrix rotation; m7-stageasm53: family rename needs the same name in foreign overlays; deferred to preserve lane ownership; unknown actor/global roles keep existing symbols |
-
-| `st05/text_8010C8A0` `func_8010E244` | `Stg_step_turn_countdowns` | proposed func | behaviour: advance movement and two turn countdowns; m7-stageasm53: FUNCTIONAL name proposal; assembly side retained; unknown actor/global roles keep existing symbols |
-
-| `st09/text_8010A13C` `func_801110E8` | `Stg_turn_toward_player` | proposed func | behaviour: turn toward the player over twelve steps; m7-stageasm53: family rename needs the same name in foreign overlays; deferred to preserve lane ownership; unknown actor/global roles keep existing symbols |
-
-| `st08/text_801077AC` `func_80108F00` | `Stg_step_steering_motion` | proposed func | behaviour: advance actor steering motion and decay; m7-stageasm53: family rename needs the same name in foreign overlays; deferred to preserve lane ownership; unknown actor/global roles keep existing symbols; measured unsigned-byte cast retained (1 differing line) |
-
-| `st08/text_8010B248` `func_8010F32C` | `Stg_unpack_record_bytes` | proposed func | behaviour: unpack record words into consecutive bytes; m7-stageasm53: family rename needs the same name in foreign overlays; deferred to preserve lane ownership; unknown actor/global roles keep existing symbols |
-
-| `st13/text` `func_80102600` | `Stg_step_throw_hit` | proposed func | behaviour: handle throw and hit flags with signed lifetime; m7-stageasm53: family rename needs the same name in foreign overlays; deferred to preserve lane ownership; unknown actor/global roles keep existing symbols; measured unsigned-byte cast retained (1 differing line) |
-## m7-mainold1 r1
-
-| Symbol / field | Name | Source |
-| --- | --- | --- |
-| `func_8005D528` | `Hud_close_gauge_on_timeout` (proposal) | behaviour: idle timeout changes gauge state 1/2 to 3 with six animation steps unless the inhibit byte is 1. MATCHING; external callers are outside this task's 21-function ownership, so the symbol rename stays a proposal. |
-| `HudRec` +0x0F | `close_inhibit` | behaviour: `func_8005D528` blocks the close transition only when this byte is 1. Existing full 0x24-byte HUD record; no layout change. |
-| `D_800BBD78` | `Hud_work` (proposal) | behaviour: six 0x24-byte HUD records, reset by `func_8005C258`; other users are outside the pool. |
-
-| st14 `0x8010F7BC` (`func_8010F7BC`) | `Stg_countdown_gate_step` | func | behaviour: table-driven countdown calls the effect with a signed table argument, reloads its timer after the call, then enters the next state when the pointed gate byte is zero and fA7 is set. MATCHING (m7-stageasm51); timer/count/gate fields and countdown/count locals named. |
-| st14 `0x8010C5D4` (`func_8010C5D4`) | `Stg_snapshot_anim_step`; `gStgSnapshotHandlers` | func / data | behaviour: snapshots animation and transform, dispatches the state, selects or advances animation, then runs the mask 0x08 update. MATCHING (m7-stageasm51); real +328 flags/random record and readable locals. |
-| m7-stageasm51 | st02 `func_80100524` → `Stg_scene_phase_step`; `func_80100694` → `Stg_scene_link_flags_init`; `func_80100B6C` → `Stg_scene_pair_spawn`; `func_80100F88` → `Stg_scene_effect_step`; `func_801018DC` → `Stg_scene_pair_start` | proposed, FUNCTIONAL | behaviour: first-frame record/display setup, linked flags, paired spawns and timed effects; `scene` and `phase` locals clarify their roles. Shared globals retain their uncertain scene roles. |
-| m7-stageasm51 | st02 `func_8010469C` → `Stg_glow_quads_draw`; `func_80105AB8` → `Stg_rotating_effect_step` | proposed, FUNCTIONAL | behaviour: textured glow quads and rotating falling effect; named entry, quad, scale, matrix and fixed angle locals. Packet scheduling and unused-frame devices prevent promotion. |
-| m7-stageasm51 | st14 `func_8010CDB0` → `Stg_group_motion_step`; `func_8010E03C` → `Stg_handler_block_step` | proposed, FUNCTIONAL | behaviour: group movement sequence and handler dispatch followed by the +500 block update. Named actor/group/direction and update-block locals; shared table meanings remain uncertain. E03C retains its documented early pointer device. |
-| m7-stageasm51 | st15 `func_80101DF8` → `Stg_scene_control_init` | proposed, FUNCTIONAL | behaviour: initializes the actor control words, animation, six brightness slots and phase before advancing state. `rec`, `control`, and slot locals describe the real records; the two-word control record fields have distinct roles. |
-| m7-stageasm51 | st03 `func_8010AFC0` → `Stg_player_dialog_step` | proposed, FUNCTIONAL | behaviour: player-bound dialogue state sequence, turns, animations and release. Named actor, player and turn-step locals; target/source copies retain their actual vector type. Specific dialogue context is not established. |
-| `st1d 0x8010E384` | `Stg_state_tint_step` | func | MATCHING: completed family name; runs D_80114E94[state], then counts the hold byte down or advances and packs the three tint channels when f03 is 2. Locals obj/ramp/hold/tint describe their use; shared record fields and table keep their names. |
-| `st1a 0x80117658` | same | func | kept (MATCHING): conditional action 0xD with post-call state-byte increment, otherwise func_80032488. The semantic role of fA7 and the action is still unknown, as for its st13 0x80101A84 sibling; rec and the short behaviour comment remain. The early single-use pointer has been removed. |
-
-| `shl_0b 0x800D8D14` | `Shl_update_timed_effect` | func | Device-free MATCHING; moves and tints the effect, updates its contact box, and frees it when its typed lifetime tail expires. |
-
-| `shl_02 0x800D8854` | `Shl_initialize_aimed_shot` | func / locals | Device-free MATCHING; initializes the embedded matrix and velocity using the player aim, spread and speed settings. `shot`, `rotation` and `direction` describe the record and transform roles. |
-
-| `support 0x801D9388` | proposal: `Support_build_weapon_records` | func / locals | Builds the forty records for the weapon menu; readable record index, scale and selection locals. Remains FUNCTIONAL with an independent callback-sensitive fixture. |
-
-| `st12 0x801019EC` | proposal: `Stg_update_rotating_model` | func / locals | Initializes the display state, composes pitch and kind-dependent yaw, then dispatches the active handler. Readable header, rotation, rotation matrix and yaw locals; remains FUNCTIONAL. |
-
-| `shl_03 0x800D8A7C` | proposal: `Shl_update_accelerating_shot` | func / locals | Updates shot motion, impact, lifetime and alternating trail emission; `record`, `shot`, `flight` and `previous_age` describe the distinct views and counter. Remains FUNCTIONAL. |
-
-| `shl_05 func_800D8928` | proposal: `Shl_initialize_scaled_shot` | func / locals | Readable shot, direction, rotation, velocity and matrix locals describe the initialization. Remains FUNCTIONAL. |
-
-| `shl_06 func_800D8A6C` | proposal: `Shl_update_cycling_shot` | func / locals | Readable header and shot locals distinguish the handler argument from its motion record. Remains FUNCTIONAL. |
-
-| `shl_06 func_800D8854` | proposal: `Shl_spawn_spread_shots` | func / locals | Readable shot, aim, spread and child locals describe the allocation and launch sequence. Remains FUNCTIONAL. |
-
-| `support 0x801D9C74` | proposal: `Support_update_weapon_list` | func / locals | Updates weapon-menu records and draws the cursor, gauges and panels; readable selection, record, primitive and link locals. Remains FUNCTIONAL with the independent overlap fixture. |
-
-| `support 0x801DA7DC` | proposal: `Support_draw_weapon_gauge` | func / locals | Draws a scroll-scaled weapon gauge; readable length, row offset, highlight, primitive, texture and link locals. Remains FUNCTIONAL with the independent overlap fixture. |
-
-| `st02 0x80101CC0` | proposal: `Stg_update_start_scene` | func / locals | FUNCTIONAL (m7-stageasm54 r2): short scene-handler comment, `scene` and `cd_extra` describe the record and ignored routine-1 queue word. Public rename waits for a shared scene identity; globals and offset fields retain their existing names. |
-
-## m7-names8 r1: lane4 overlay comments and local names (2026-11-01)
-
-| Source | Name / disposition | Kind | Evidence and scope |
-| --- | --- | --- | --- |
-| st1a `0x80106FBC` (`func_80106FBC`) | `Stg_sequence_pair_select_first` | func, MATCHING | Selects D_801314EC[index] into the first SeqPair sequence address and clears its cursor and outputs. |
-| st1a `0x80106FF4` (`func_80106FF4`) | `Stg_sequence_pair_select_second` | func, MATCHING | Selects D_8013154C[index] into the second SeqPair sequence address and clears its cursor and outputs. |
-| st1a `0x8010702C` (`func_8010702C`) | `Stg_sequence_pair_step` | func, MATCHING | Steps both sequences using hold/restart markers and copies current bytes to the paired outputs and player bytes. All three symbol consumers, including declarations and PC doubles, follow the names. |
-| st1a (8 files) | other names unchanged | comments / locals | 89 short comments; locals or parameters named in 149 functions (242 mappings). Five site comments in `text_80105278.c` record measured form evidence, and PS1-layout tags in `text.c` cover the second sequence block. Unknown actor, event, table and field meanings keep their names; no code, layout or type change. |
-| st1d (7 files) | other names unchanged | comments / locals | 16 short comments; locals or parameters named in 37 functions (90 mappings). Unknown meanings keep their names; no code, layout or type change. |
-| st0b (3 files) | other names unchanged | comments / locals | 16 short comments; locals or parameters named in 16 functions (29 mappings). Unknown meanings keep their names; no code, layout or type change. |
-| st14 (5 files) | other names unchanged | comments / locals | 10 short comments; locals or parameters named in 7 functions (11 mappings). Unknown meanings keep their names; no code, layout or type change. |
-
-## m7-stagefam1 r1: shared actor setup
-
-| Source | Name | Kind | Evidence |
-| --- | --- | --- | --- |
-| st09 `0x8010D5C0`, st14 `0x8010B714`, st1a `0x8010D7E8` | `Stg_actor_init` | func, FUNCTIONAL | One comment and local names (parameter `actor`, local `type_flags`) across all three identical setup routines. Initialises shield/motion, life and descriptor flags, then animation/state. FUNCTIONAL again in r2 (the r1 view type `ActorMotionWords` was a device); tests `st09_`/`st14_`/`st1a_Stg_actor_init.c`. |
-| st09 `0x8010AEEC`, st0e `0x80102724`, st13 `0x8010C93C`, st14 `0x80109040`, st1d `0x80108670` | `Stg_actor_variant_init` | func, FUNCTIONAL | Shared variant setup; parameter `obj`, locals `actor`, `block` (the +0x348 bytes), `type_life`, `type_flags`. FUNCTIONAL again in r2 (the r1 view type `VariantBlock` was a device); equivalence: byte identity of the r1 MATCHING form (no functest). |
-| st09 `0x8010D248`, st0e `0x80104A80`, st13 `0x8010EC98`, st14 `0x8010B39C`, st1d `0x8010A9CC` / `0x8010F5DC` | `Stg_actor_reaction_begin` / `Stg_actor_reaction_begin_alt` | func, FUNCTIONAL | Shared reaction setup; `actor`, `tint` (the +0x64 bytes) and `reaction` (the +0x348 bytes; st13's copy has no `reaction` local). The second st1d copy has `_alt` because both symbols share one overlay. FUNCTIONAL again in r2 (the r1 view type `ActorBlock` was a device); test `st13_Stg_actor_reaction_begin.c`, the others by byte identity. |
-| st09 `0x8010C7F4`, st0e `0x8010402C`, st13 `0x8010E244`, st14 `0x8010A948`, st1d `0x80109F78` / `0x8010EB88` | `Stg_actor_fade_step` / `Stg_actor_fade_step_alt` | func, MATCHING | One colour-fade step of the shared stage actor (m7-stagefam8 r1): starts animation 5 (fAC, func_800322A8), state 6, packs the 5-bit channels +0x64..+0x66 into f15E with bit 15 set and counts +0x66 up to 0x10, then raises +0x64/+0x65 by 4 until +0x64 is 0x10. Locals `fade` (the +0x64 `StgBytes64` view), `tint`. What f15E colours is not read, so the name says only "fade step". The second st1d copy is `_alt` because both share one overlay; functests keep their file names. |
-| st09 `0x8010C8BC`, st0e `0x801040F4`, st13 `0x8010E30C`, st14 `0x8010AA10`, st1d `0x8010A040` / `0x8010EC50` | `Stg_actor_face_player_fade` / `Stg_actor_face_player_fade_alt` | func, MATCHING | Per-frame step of the shared stage actor (m7-stagefam8 r1): f56 (heading) += func_80031BEC(pos, D_800B51C4 = `Player_work`+0x14, the player position, f56, limit f382), state = 0 once fA7 == -1, then the `Stg_actor_fade_step` colour fade on +0x64..+0x66 into f15E. Locals `fade`, `turn`, `tint`. Replaces the proposed `Stg_actor_turn_fade` (st14 row above): "face player" is what the turn targets. The second st1d copy is `_alt`; functests keep their file names. |
-| st09 `0x8010C4A4`, st0e `0x80103CDC`, st13 `0x8010DEF4`, st14 `0x8010A5F8`, st1d `0x80109C28` | `Stg_actor_update_fade` | func, MATCHING | Per-frame update of the shared stage actor (m7-stagefam8 r1): while fA6 == 0 sets f382 = 0x20 and runs the overlay's turn-and-move callee (st09 func_8010BED8, st0e func_80103710, st13 func_8010D928, st14 func_8010A02C, st1d func_8010965C); in f03 state 2 the `Stg_actor_fade_step` colour fade on +0x64..+0x66 into f15E; on fA7 == -1, state 2 sets f09 = 8 and state 0, any other state resets f09/f44, +0x382/+0x386 and fCA/fCB. Parameter `actor` (st09/st0e, `u8 *`) or `rec`; locals `fade`, `group` (the +0x348 bytes), `flags` (the +0xC4 bytes), `tint`. Takes the proposed st14 name and closes the st13 "same" row above. Functest files keep their names (`st13_func_8010DEF4.c`, `st14_func_8010A5F8.c`, `st1d_func_80109C28.c`, `stagefam8_340.c`). |
-
-## m7-stagefam4 r1: 476-byte actor setup family
-
-| Source | Name / disposition | Kind | Evidence and scope |
-| --- | --- | --- | --- |
-| st09 `0x801088B0`; st00 `0x80104A08` | keep; shared name remains a proposal | func | st09 now MATCHING, st00 remains FUNCTIONAL. The setup role is known but the actor's identity and shared fields are not; preserve the real byte-pointer / StgRec dispatch signatures and existing symbols. st09 has a short behaviour comment and locals actor, effect and hit_points; Stg09Obj is the existing two-word embedded effect state, with field meanings still unknown. The unmatched foreign copy is unchanged. |
-
-## m7-stagesingle4 r1: single-copy stage FUNCTIONALs (lane4)
-
-| Source | Name / disposition | Kind | Evidence and scope |
-| --- | --- | --- | --- |
-| st1a `0x80119320`, `0x80119714` | keep `func_` | func | the init and per-tick update of a foe record (life f6E, block at +0x440); the foe's kind is not known, so no `Subsys_verb_noun` name. Locals `anim` (fAC, the animation number) and `entry` (the D_80132DE4 value stored in f78). The new `static inline` helper `Foe_set_tint` (no symbol) sets the colour halfword of the 16 vectors from 0x180; func_8011C260 writes the same halfwords with 0x7FFF. |
-| st1a `0x801146D8` | keep `func_` | func | the per-tick script of an actor driven by the scene record (states f08 0..7 keyed on the scene counter word); which actor is not known. Locals `scene` (the scene record), `sub_rec` (f4E0), `anim` (fAC). |
-| st1a `0x8011BC80` | keep `func_` | func | spawns one object (f02 = 0x13) from the `func_80031498` pool and rounds its position; which object is not known. Local `obj`; comment refreshed. |
-| st1a `0x80105DD8`, `0x8010693C` | keep `func_` | func | first-tick stage-event steps that clear bit 1 of the player's f00 and of a linked flag byte and set bit 1 of others; which events is not known. Local `pl` (the player). Comments refreshed. (The r1 helper `Stg_flags_clear` was dropped with the review fix: both functions are FUNCTIONAL again.) |
-| st1a `0x8012ABE0` | keep `func_` | func | grey fade step of a stage effect: counts the shade f0D down to 0, writes into f18 the signed weighted sum of the shade on three channels with code 0x2E and moves the effect; which effect is not known. Local `shade`. The `static inline` helper `Stg_rgb_code_sum` (no symbol; r1 `Stg_rgb_code_word`, renamed by the r1 review) returns r + g * 0x100 + b * 0x10000 + code * 0x1000000: a GPU colour word only for channels 0..255, since a negative shade borrows into the bytes above (-1 gives 0x2DFEFEFF, not 0x2EFFFFFF). |
-| include/scene.h | `SceneRec` | type | a typed view of the scene record `Scene_work` (D_800C4C48): f04 the state word, f08/f09 the bytes at D_800C4C50/51, f10 the scene counter word, f1C, f24 (offsets from the existing PS1-layout reads in st0b, st07, st1b and st19); main keeps its scalar declarations. |
-
-## m7-stagesingle4 r2: lane4 MATCHes (2026-11-01)
-
-| Source | Name / disposition | Kind | Evidence and scope |
-| --- | --- | --- | --- |
-| st09 `0x80105870` | keep `func_` | func | the set-up of a stage 9 actor (MATCHING in r2); which actor is not known, so the proposal `Stg09_actor_init_a` stays a proposal. Comment moved onto the function; local `hit_points`. The type `StgWords35C` (`include/ovl/stgrec.h`, no symbol) is the word view of StgRec 0x35C/0x360 (over f35C..f362) the function clears (r2 review fix; was `Stg09TailWords` from +0x348). |
-| st0e `0x80102104` | keep `func_` | func | the set-up of a stage 0e actor that ends by running its per-frame handler `func_801021D4` once (MATCHING by user ruling Q2); which actor is not known. Comment added; locals `actor` (was `arg0`) and `hit_points` (was `t`). |
-| st1a `0x8012AD08` | keep `func_` | func | the particle emitter step (row in the stagefam section above; MATCHING by user ruling Q1); its comment and locals `emitter`, `fx` stand. |
-| st1a `0x8011BA74` | keep `func_` | func | the halo effect set-up and vertical step of an actor (MATCHING by user ruling Q5); which actor is not known. Its comment and locals (`actor` the sub-record at +0x440, `effect`, `height`, `ground`) stand; the sine scale is commented at the call. |
-| st0e `0x80104F10` | keep `func_` | func | the per-frame step of a stage 0e object, the twin of st05 `func_8010C37C` (MATCHING in r3: its chase record typed as `StgChase348`); which object is not known, so the stageasm27-r2 proposal `St0e_update_animation` stays a proposal. Comment added; locals `obj` (was `arg0`), `anim` (was `temp_a1`, the animation byte fAC) and `chase` (was `temp_s1`, then `tail`: the 0x10-byte chase record at +0x348 that func_8003648C advances). The type `StgChase348` (`include/ovl/stgrec.h`, no symbol) is that record and its result word `hit` at +0x358 (r3). |
-
-## m7-stagefam7 r1: 520-byte spark ring family
-
-| Source | Name / disposition | Kind | Evidence and scope |
-| --- | --- | --- | --- |
-| st0b `0x80115270`; st0e `0x8010DC00` | keep; shared name `Stg_spawn_spark_arc` remains a proposal | func | Both MATCHING with one shared comment (a ring of `count` sparks from angle `start` towards `end` around `pos`). Kept as `func_`: the effect each spark is (kind 0 / other, the tables' rows) is not known, and the unlisted 0x1000 siblings st0b `func_80115068` / st0e `func_8010D9F8` name these functions in their comments. Locals kind, idx, count, pos, start, end, angle, step, fx, row. |
-| st0b, st0e `StgSparkHead` / `StgSparkRow` | new types | type | `StgSparkHead`: the twelve bytes (0x0C) both row types begin with (`speed` read by both arms through the common initial sequence; f2/f4/f6/f8 meanings unknown). `StgSparkRow`: the union of the head and the two row types. Tables D_8011BD6C/D_8011BE0C (st0b), D_80110B3C/D_80110BDC (st0e) keep their names: the unlisted siblings read them too. |
-
-## m7-stagefam6 r1: 348-byte player placement pair
-
-| Source | Name / disposition | Kind | Evidence and scope |
-| --- | --- | --- | --- |
-| st17 `0x80115274`, `0x801153D0` | keep `func_` | func, MATCHING | Both call `func_80115C24`, put the player at one fixed position and rotation, copy them to the `*2` copies and reset the record to `f08 = 1`. No C caller (they are reached through data), and the two share one body in one overlay, so which entry each serves is unknown; a name waits for the table that holds them. Parameter `rec` and local `pl` already readable. |
-
-## m7-stagefam6 r1: 188-byte title-record step pair
-
-| Source | Name / disposition | Kind | Evidence and scope |
-| --- | --- | --- | --- |
-| st07 `0x80100ED0`, `0x80101810` | keep `func_` | func, MATCHING | Step handlers of a title-scene record: when `f10` is 0 they reset the `D_800C3560` block (`func_80100D38(5)` / `func_80101678(5)`), clear bit 1 of the byte `f24` points to and bits 0..1 of byte 0 of title records 0, 2, 4, 5 and 6. Reached through data like their unnamed sibling handlers, and the two share one body, so a name waits for the table that holds them. Parameter `h` already readable. |
-
-## m7-stagesingle2 r1: st0b effect emitter
-
-| Source | Name / disposition | Kind | Evidence and scope |
-| --- | --- | --- | --- |
-| st0b `0x80106E4C` | keep `func_` | func, MATCHING | Every 16th tick allocates a kind-5 effect record and starts it at the record's position; also moves a point 0x1000 ahead along heading `f56`. The effect and the object kind are not known from the code, so no name. |
-| `StgSub380` +0x48, +0x50, +0xDC | `fx_pos`, `fx_fix`, `fx_timer` | fields | `func_80106E4C` copies pos/fix to +0x48/+0x50 and moves them (`func_8002FFC4`); +0xDC is the modulo-16 counter it tests and steps, which `func_801045F8` clears. |
-| st0b `0x8010B6D8` | keep `func_`; local `kind_x4` | func, MATCHING; local | Initialises a record and its group block (halfwords at 0x14..0x28, the sub-record at +0x3C) from `f56` and `f0C`..`f0F`. `kind_x4` is byte 8 of the per-kind record `D_80098844[f02]` times 4, copied to `f6E`, `fB0` and `fB2`. What the object is cannot be told from the code, so the function keeps `func_`. |
-| st0b `0x8010D118` | keep `func_`; local `kind_x16` | func, MATCHING; local | Initialises a record and its group block (fields 0x14..0x3C, the record at +0x40 set up by `func_80036478(…, 0xB, 0)`) from `f0C`..`f0E`. `kind_x16` is byte 0xB of the per-kind record `D_80098844[f02]` times 16, copied to `f6E`, `fB0` and `fB2`. What the object is cannot be told from the code, so the function keeps `func_`. |
-| st0b `0x80106278` | keep `func_`; type `StgSpawnSeq` (`step`, `wait`), `StgSub380.seq`; local `wait_left` | func, MATCHING; type; field; local | A four-step sequence at record +0x43C: wait until `func_80031EF0` sees the player ahead, spawn a child record (kept in `StgSub380.f60`), hold it at the record while flag 0x800 is set, then count `wait` (byte 0xD of the per-kind table row) down and reset. `step` is the state byte, `wait` the countdown of the last step, `wait_left` its decremented value. What the object is cannot be told from the code, so the function keeps `func_`. |
-| st0a `0x8010E8A0` | keep `func_`; type `StgF440Blk` (`flags`, `turn`, `facing`), `StgRecF440.blk`; locals `blk`, `pl` | func, MATCHING; type; field; local | A view test of the player: bit 7 of `flags` is cleared when D_800B5226 is set and D_800B5270 is this record, or when `func_80031DCC` puts the player's `fix` inside the windows around `facing` (base) and D_800B5206[0]; otherwise bit 7 is set and `turn` goes round by 0x800. `facing` is the window base, `turn` the angle flipped. What the object is cannot be told from the code, so the function keeps `func_`. |
-
-## m7-stagesingle2 r2: st0a teardown
-
-| Source | Name / disposition | Kind | Evidence and scope |
-| --- | --- | --- | --- |
-| st0a `0x8010CB1C` | keep `func_`; type `StgLinks440` (`part`, `child`); parameter `rec`, local `links` | func, MATCHING; type; fields; locals | Teardown of a record with two child records (+0x528, +0x52C: byte +0xA set to 2) and two parts (+0x4C0, +0x4C4: handed to the `func_800318D8` pool), then the record itself goes back to its pool (`func_8003187C`). Reached only through the wrapper `func_8010F0D4`; the object kind is not shown, and the pools stay unnamed (the m7-g0unit1 paragraph above), so the function keeps `func_`. |
-
-## m7-stagesingle2 r2: st0b fading effect step
-
-| Source | Name / disposition | Kind | Evidence and scope |
-| --- | --- | --- | --- |
-| st0b `0x80114A14` | keep `func_`; locals `mv` (the position/speed halfwords at +0x2C), `fade` (f0B), `grey`, `frame` (f09 + 1), `scale` | func, MATCHING; locals | An effect step called through the handler table `D_8011BD50`: it moves two position/speed pairs, fades the colour word f40 to a grey of f0B << 2 with code 0x02 while f0B counts down, frees the record once a position goes negative and otherwise builds a scale matrix and a Y rotation from f09. The effect it draws is not identified, so the function keeps `func_`. |
-| st0b `0x80114DAC` | keep `func_`; locals `countdown` (the byte at +0x0A), `size`, `grey` | func, MATCHING; locals | Entry 5 of the same handler table `D_8011BD50`: f09 counts up and the countdown down; at 0 the record goes back to the 0x48-byte pool (`func_80031988`), otherwise a kind-4 record grows with f09 and the colour word f40 fades to a grey of countdown << 3. The effect is not identified, so the function keeps `func_`. |
-| main `0x8002CB18` | keep `func_`; locals `count` (`D_800987D8`), `packed` (the halfword at +6, then the one at +8: Q1), `spread` (bits 12-15 of +6, shifted to the angle half-width), `angle` (bits 0-11 of +6) | func, MATCHING; locals | Drains the quad queue `D_800ACE00` that `func_8002CA10` fills: each record goes to `func_8002CBDC` (radius = bits 0-13 of +8, the fan from angle - spread to angle + spread, fade +0xA), bits 14-15 of +8 become the new +6, then the count is cleared. What the quads show on screen was not seen, so no name. MATCHING (m7-mainrule1 r2; the reused local is ruling Q1, user 2026-11-02) |
-| main `0x800664BC` | keep `func_`; locals `game` (was `w`: the `ResetWork` view of Game_work), `rec` (`D_800C3558`) | func, MATCHING; locals | Resets about 25 fields of Game_work to their start values and sets the mode byte `D_800C3570` (0xFF, or 2 outside stage 0 when flag 0x80 of +0x82 is clear), then byte 0x15 of `D_800C3558` to 1. `func_80015634` calls it when bit 0 of +0x82 is clear and `func_80065AA8` otherwise; what that bit means (new game vs a loaded save?) is not proven, so no name. MATCHING (m7-mainrule1 r2; the one-use pointer is ruling Q2, user 2026-11-02) |
-| st03 `0x8010B6D0` | keep `func_`; locals `rec`, `m` (the StgMove view of `rec`) | func, MATCHING; locals | A state step of the f08 machine: it clears the record's motion block, sets its colour words and facing 0x800, places it at (-0x9C0, -1, -0x5277) with both 16.16 copies, runs the frame setup and animation 0 and advances f08. Which actor it places is not identified, so the function keeps `func_`. |
-| st05 `0x80101A70` | keep `func_`; parameter `loader`, local `tile` (the two full-screen fade tiles at `D_80137DC0`); `D_8012E7E8` keeps its splat name, sized in the symbol config as the seven 0x14-byte text-block records (r5: replaces splat's `D_8012E7FC`, the second record) | func, MATCHING; locals | The title loader's set-up after its CD read (state 4 of `func_801017C4`): six text blocks, two grey semi-transparent full-screen tiles, the text and handler tables, flags cleared (m7-stagesingle1 r4). |
-| st07 `0x801047E0` | keep `func_`; parameter `fx` (the StgFx record), local `n` (the countdown f0E) | func, MATCHING; params, locals | Entry 0 of the effect handler table `D_80106C1C` (sibling of entry 1 below it in the source): mirrors D_800C4C50 == 1 into bit 1, counts f0E down while moving f1E and f24 by the old count's thirds and sixths, then hands the record to `func_80031988`. What the effect draws is not identified, so the function keeps `func_` (m7-stagesingle1 r4). |
-| st04 `0x80106C5C` | keep `func_` (the `Stg_follow_waypoint_loop` proposal above stays a proposal); parameter `actor`, locals `tail`, `waypoint_index`, `collision`, `ground_height`, `delta_y`, `offset_x`, `offset_z` | func, MATCHING; locals | The sentinel's gate tour through the four 8-byte waypoint boxes at `D_8010CA7C` (m7-stagesingle1 r4: MATCHING). |
-| st05 `0x8011EFF8` | keep `func_`; parameter `rec`, local `animation_state` (the StgAnimBlk at +0x500) | func, MATCHING; comment | The per-mode animation script of a stage object (m7-stagesingle1-r6, MATCHING): restart on f0D, first-frame setup of fAC/f0C/D_80137F84, then flag-bit toggles at fixed f04 counts; the modes' meanings are unknown, so no name. |
-
-### A/B test absol: next-cell selection (2026-11-02)
+| `st16 801002D4` | `Stg_begin_transition_31` | func (proposed) | The name is proposed because lint needs a body edit. |
+| `st16 80100328` | `Stg_begin_transition_32` | func (proposed) | The name is proposed because lint needs a body edit. |
+| `st16 80100374` | `Stg_request_10` | func | It initializes request code 0x10 and the supplied id. |
+| `st18 8010023C` | `Stg_begin_transition_30` | func | It calls func_8001DDE4(0x30) once when f04 is zero. |
+| `st18 801005D0` | `StgFx_begin_emission_5` | func (proposed) | The name is proposed because lint needs a body edit. |
+| `st18 801005E8` | `StgFx_emit_every_5` | func (proposed) | The name is proposed because lint needs a body edit. |
+| `st18 8010072C` | `StgFx_spawn_type_0E` | func | It allocates a type-0x0E effect with position, radius and variant. |
+| `st18 80100CF0` | `Stg_chain_animation_1B_15` | func | It starts animation 0x1B, then selects 0x15 when frame 0x35 arrives. |
+| `st18 80100D70` | `Stg_start_animation_16` | func | It rounds the position and starts animation 0x16 on phase entry. |
+| st18 `D_801078B4 / D_801078BC` | `Stg_vertex5_script_{10,12}` | data (proposed) | These proposed script names require a separate lint-clearing body edit. |
+| st18 `D_801078B8 / D_801078C0` | `Stg_vertex5_ticks_{10,12}` | data (proposed) | These proposed script names require a separate lint-clearing body edit. |
+| st18 `D_801078C4 / D_801078C8` | `Stg_vertex5_schedule_10 / Stg_vertex5_schedule_12` | data | These cursors address six-byte scene triggers for slot 5. |
+| `st16 8010009C` | `Stg_install_object_tables` | func | The proposed name denotes the installer of six scratchpad object tables. |
+| `st16 80100280` | `Stg_dispatch_entry` | func | The proposed name denotes stage and entry table dispatch. |
+| `st16 80100668,80100C44` | `Stg_dispatch_entry_{A,B}_step` | func | The proposed names denote active dispatch through word 1 at fA4. |
+| `st16 80100970` | `Stg_request_0A` | func | The proposed name denotes request code 0x0A; its caller is frozen. |
+| `st16 80100A7C` | `Stg_switch_linked_records` | func | The proposed function sets the f24 record to phase 2 (f09), state 0. |
+| st18 `D_801078CC / D_801078D4` | `Stg_vertex6_script_{10,12}` | data (proposed) | These proposed script names require a separate lint-clearing body edit. |
+| st18 `D_801078D0 / D_801078D8` | `Stg_vertex6_ticks_{10,12}` | data (proposed) | These proposed script names require a separate lint-clearing body edit. |
+| st18 `D_801078DC / D_801078E0` | `Stg_vertex6_schedule_10 / Stg_vertex6_schedule_12` | data | These cursors address six-byte scene triggers for slot 6. |
+| `st16 80101210` | `Stg_step_animation_1` | func | The proposed name denotes animation-1 initialization and per-frame stepping. |
+| `st16 80101264,80101CE8` | `Stg_dispatch_vertex_{A,B}_phase` | func | The proposed names denote the f09-indexed phase dispatchers. |
+| `st16 801014A4,80101F34,80101F84` | `Stg_select_vertex_{A,B,C}_first_script` | func | The proposed names denote selection and reset of the first byte scripts. |
+| `st16 801014CC,80101F5C,80101FAC` | `Stg_select_vertex_{A,B,C}_second_script` | func | The proposed names denote selection and reset of the second byte scripts. |
+| `st16 801014F4,80101FD4` | `Stg_step_vertex_{A,B}_scripts` | func | The proposed names denote vertex updates with script hold and loop controls. |
+| `st16 801022C0` | `StgFx_step_radial_fall` | func | The proposed name denotes parent-relative radial motion under acceleration. |
+| `st16 8010244C` | `StgFx_init_particle_emitter` | func | The proposed name denotes type-6 sprite and radial-state initialization. |
+| `st16 801024B8` | `StgFx_step_particle_emitter` | func | The proposed name denotes rotated attachment and four-tick particle emission. |
+| `st16 80102730` | `StgFx_init_attached_sprite` | func | The proposed name denotes initialization of stage-specific sprite words and tint. |
+| `st16 80102788` | `StgFx_step_attached_sprite` | func | The proposed name denotes rotated attachment and a four-frame sprite cycle. |
+| `st16 8010291C` | `StgFx_step_growing_fade` | func | The proposed name denotes an eight-tick fade with size capped at 0x120. |
+| `st16 801029E4` | `Stg_advance_record_state` | func | The proposed name denotes incrementing record byte 0x08. |
+| `st16 801029F8` | `StgFx_spawn_sprite_pair` | func | The proposed name denotes parent-relative sprites with sizes 0x90 and 0x24. |
+| st16 `StgScriptCur` | `script/value/previous/index_{10,12}` | fields (proposed) | The proposed names describe both byte-script cursors; member names stay unchanged. |
+| `st16 80102CF4` | `StgFx_spawn_attached` | func | The proposed name denotes type-6 allocation with parent, offset and variant. |
+| `st16 80102E58` | `Stg_anim_step` | func | The proposed name denotes entry timing and palette stepping. |
+| `st16 801030B4` | `Stg_anim_advance_entry` | func | The name is proposed because lint needs a body edit. |
+| `st18 80100004` | `Stg_install_object_tables` | func | The proposed name denotes the installer of six scratchpad object tables. |
+| `st18 801001E8` | `Stg_dispatch_entry` | func | The proposed name denotes stage and entry table dispatch. |
+| `st18 801007C0,8010131C` | `Stg_apply_slot{5,6}_vertex_pair_10` | func | The proposed names denote updates to vertex pair 0x110010. |
+| `st18 8010081C,80101378` | `Stg_apply_slot{5,6}_vertex_pair_12` | func | The proposed names denote updates to vertex pair 0x130012. |
+| `st18 80100878,801013D4` | `Stg_step_slot{5,6}_vertex_scripts` | func | The name is proposed because lint needs a body edit. |
+| `st18 801009A0,801014FC` | `Stg_trigger_slot{5,6}_vertex_scripts` | func | The proposed names denote script selection from six-byte scene triggers. |
+| `st18 80100AE8` | `Stg_init_vertex_schedule_and_brightness` | func | The proposed name denotes schedule initialization and 24 brightness stores. |
+| `st18 80100B74,80100BC0,80100C0C,80100C58,80100CA4,80100DCC,80100E18,80100E64,80100EB0` | `Stg_start_animation_{10,11,12,13,14,17,18,19,1A}` | func | The proposed names identify one-shot animation selection in address order. |
+| `st18 801016B8,80101704,80101750,8010179C,801017E8,80101834,80101880,801018CC` | `Stg_start_animation_{1,2,3,4,5,6,7,8}` | func | The proposed names identify one-shot animation selection in address order. |
+| `st18 80101918` | `Stg_step_scheduled_animation` | func | The proposed name denotes phase, animation and vertex-schedule updates. |
+| `st18 80101AE4` | `Stg_step_sine_height` | func | The name is proposed because lint needs a body edit. |
+| `st18 80101C08` | `Stg_build_object_matrix` | func | The proposed name denotes object-matrix and intensity construction. |
+| `st18 80101D94` | `Stg_spawn_type_0B` | func | The proposed name denotes allocation of a type-0x0B small-pool slot. |
+| `StgInitA.f04/fC/fD/fE; StgInitB.f08/fF/f10/f11` | `first_{script,value,previous,index}; second_{script,value,previous,index}` | fields | The proposed names describe first and second vertex-script cursor fields. |
+| `st1e/text` `func_80100D84` | `Stg_reset_linked_records` | func | proposed (m7-stageasm53; retained m7-solsw91): at frame zero requests entry 5, resets f24 and clears mask 0x02 in three linked records; FUNCTIONAL, own fixture. |
+| `shl_0a func_800D8854` | `Shl_initialize_ballistic_shell` | func | behaviour: state 0 of D_800D8F50; player pitch and record heading form velocity, player variant selects width/damage, sound 0x12F. Unique body; callers/table are in this unit. |
+| `shl_0a func_800D8A88` | `Shl_update_ballistic_shell` | func | proposed; behaviour: hit/f7C termination with radial burst and sound 0x130, otherwise ballistic motion and size animation. Rename deferred: existing D12 identical arms cannot be changed in this naming-only task. |
+| `shl_0a func_800D8BE8` | `Shl_spawn_shell_burst` | func | proposed; behaviour: termination helper allocates a central effect and four/eight radial effects selected by D_800B56F4. Unique body; rename would modify the D12 flight caller. |
+| `shl_0a func_800D8E48` | `Shl_update_shell_contact` | func | proposed; behaviour: width at +0x98, current/saved positions and player damage feed func_8003430C with f0C-dependent contact mask. Unique body; rename would modify the D12 flight caller. |
+| `shl_0a D_800D8F10` | `Shl_shell_widths` | data | behaviour: initializer selects width at +0x98 by player variant; the contact helper passes that halfword as both endpoint widths. All users are in this file. |
+| `shl_0b func_800D8854` | `Shl_initialize_timed_effect` | func | behaviour: state 0 of D_800D8F88 sets timer 240, player-selected tint/damage, matrix/velocity, contact mask 0x4000 and sound 0x132. Unique body; callers/table are in this unit. |
+| `shl_0b func_800D8AAC` | `Shl_update_airborne_effect` | func | behaviour: state 1 advances the effect, transitions to grounded state on collision and frees it on missing floor/f7C/empty tile. Unique body; state table is in this unit. |
+| `shl_0b func_800D8C1C` | `Shl_update_grounded_effect` | func | behaviour: state 2 snaps motion to floor and decrements the existing timer, then reloads 60 and selects timed state 3; refreshes contact mask 0x6000. Unique body; state table is in this unit. |
+| `shl_0b func_800D8E64` | `Shl_update_effect_contact` | func | behaviour: state helpers register contact at position y minus 0x28 with caller mask and tail.ending damage, then clear the four result words. Unique body; game callers are all in this file; PC doubles/configuration move with it. |
+| `shl_0b func_800D8EF4` | `Shl_spawn_ending_effect` | func | behaviour: ending states allocate one effect at the source position with f0D picked by tail.alternate through the ending-variant table. Unique body; game callers are all in this file; PC doubles/configuration move with it. |
+| `shl_0b D_800D8F98` | `Shl_ending_effect_variants` | data | behaviour: ending-effect allocation maps tail.alternate to StgFx.f0D. All users are in this file. |
+| `shl_0c func_800D8840` | `Shl_initialize_player_bound_effect` | func | behaviour: state 0 of D_800D90EC seeds aim, scale and position from the player, registers contact and plays sound 0x134. Unique body; state table is in this unit. |
+| `shl_0c func_800D8A88` | `Shl_update_player_bound_effect` | func | proposed; behaviour: follows player f3C8/aim, reports contact/proximity at player +0x44C, ends on the player gate/timer with sound 0x135. Existing formlint widening/cast-removal findings require body changes, forbidden here. |
+| `shl_0c func_800D8D28` | `Shl_test_player_effect_end` | func | proposed; behaviour: termination gate returns zero only for overlapping player flag masks and successful func_8004324C. Identical family copy shl_0d:func_800D8A6C (unused record parameter); shl_0c caller plain-form findings defer the whole family. |
+| `shl_0c func_800D8D74` | `Shl_update_player_effect_contact` | func | proposed; behaviour: two func_800341BC areas ahead of fixed position use D_800D90AC[f0F], then clear results. Existing removable s16 casts and the update caller findings require a separate body-change task. |
+| `shl_0c func_800D8E8C` | `Shl_test_nearby_record_bearing` | func | proposed; behaviour: scans D_8009CF88 live records with squared distance <=999999 and open bearing interval around player yaw, half-angle from the variant table. Unique body; rename would modify the update caller with existing plain-form findings. |
+| `shl_0c D_800D90CC` | `Shl_record_bearing_half_angles` | data | behaviour: nearby-record query selects the open bearing-window half-angle by f0F. All users are in this file; same-address symbols in shl_06/08 belong to separate overlays. |
+| `shl_0d 0x800D8840` | `Shl_initialize_segmented_beam` | func | proposed; state 0 seeds player-slot 0xD beam; named-row extent finding defers it. |
+| `shl_0d 0x800D8988` | `Shl_update_segmented_beam` | func | proposed; FUNCTIONAL: grow level, probe path, expire on player gate/timer. |
+| `shl_0d 0x800D8A6C` | `Shl_test_player_effect_end` | func | proposed; same gate as shl_0c:func_800D8D28; its caller blocks the family. |
+| `shl_0d 0x800D8AB8` | `Shl_update_beam_transform` | func | proposed; aim/origin matrix and beam length; initializer extent finding defers it. |
+| `shl_0d 0x800D8D08` | `Shl_update_beam_contact` | func | proposed; FUNCTIONAL: register full/short beam segments, clear contacts. |
+| `shl_0d 0x800D9010` | `Shl_probe_beam_path` | func | behaviour: first path hit index plus one; optional effect 0x8A at start. |
+| `shl_0d 0x800D91FC` | `Shl_test_beam_contact` | func | behaviour: any full-segment contact word has flags outside address mask. |
+| `shl_0d D_800D9268` | `Shl_beam_widths` | data | proposed; width at +0xC0 feeds contact endpoints; initializer extent finding defers it. |
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `st08 0x8010A54C`, `st06 0x8011CFE8`, `st05 0x801218A4` | `Stg_cell_select_next` (was `func_8010A54C`, `func_8011CFE8`, `func_801218A4`) | func | behaviour, MATCHING: the track-start and cell-boundary callers select the next cell, either by stepping the type-6 sequence or trying random transitions. Shared name for the identical family; readable locals and short comments. The first halfword of each 8-byte `D_80113B8C` / `D_8012B23C` / `D_80131CEC` row is a sequence length; other columns are unread, so the globals keep their names. Shared record fields retain offset names because their uses outside this track view differ. The st05 caller fixture keeps its recording double through `FUNCTEST_OVL_DOUBLES`. |
-
-### m7-leftover2 r1 (lane4)
-
-| Address | Name | Kind | Source |
-|---|---|---|---|
-| shl_03 `0x800D8A7C` | `Shl03_update_shot` | func | behaviour: advances shot motion/history, collision and trail; contact or age limit frees it. MATCHING; globals and shared record fields retain offset names because their full roles cross this lane. |
-| shl_04 `0x800D8894` | `Shl04_update_follow` | func | behaviour: follows the near-object position, handles contact, rotates/re-registers while active and frees when its gates fail. MATCHING; shared fields retain offset names. |
-| shl_06 `0x800D8A6C` | `Shl06_update_shot` | func | behaviour: advances shot motion/history, collision and six glow sizes; contact or age limit frees it. MATCHING; the size table and shared fields retain offset names because their other users lie beyond this function. |
-
-### m7-singlerule1 r1: stage muzzle shot, first hit and screen flash
-
-| Address | Name | Kind | Source |
-|---|---|---|---|
-| st19 `0x8010601C` | `St19_fire_muzzle` | func, FUNCTIONAL; locals | Behaviour: a positive selected shot count fires from actor point 4 or 7, starts piece motion toward the player, spawns a kind-3 effect, and advances the selector. Parameters/locals are `actor`, `shot_work`, `player`, `piece`, `effect_origin`, `effect`, `muzzle_index`, `remaining`. The actor's identity and the other uses of its shared fields are unknown; shared globals/fields retain their names. |
-| st17 `0x8010A7E4` | `St17_apply_first_hit` | func, MATCHING; locals | Behaviour: the first nonzero low-24-bit near-object hit reduces f6E, requests sound 0xA0, sets f15E, and starts the cursor effect group when life runs out. Parameter/local names are `actor`, `entry_offset`, `hit`, `hit_mask`. The other word in each hit entry and the shared record fields have broader, unproven roles, so their global/field names stay. |
-| st1a `0x801022DC` | `St1a_draw_screen_flash` | func, MATCHING; locals | Behaviour: chooses a shade/mode byte from the flat stride-7 table and, if nonzero, emits a full-screen tile plus draw-mode packet. Local names include `random_value`, `shade_table`, `shade_row`, `tile`, `draw_mode`, `next_primitive`, `ordering_table`, `shade_mode`, `mode`, `grey`. The broader table sequence and shared buffer global retain their names. The existing header declaration and wrapper-signature key follow the function rename. |
-
-## m7-names13 r1: lane4 stage comments and local names (2026-11-02)
-
-The pass keeps function, global and field symbols unchanged. Names below follow declared record views, explicit casts, table indices and direct uses; unknown object and table roles retain their address or offset names. Family names already present on master are deferred where the other lane branches overlap family files. No executable tokens, types, declaration order, layouts or compiler options change. Existing codegen evidence is retained; measured NEEDED comments cover 268 form variants at 224 sites. PLAIN MATCHES simplifications need executable edits and remain follow-up work under this task's no-code-change rule.
-
-| Source | Name / disposition | Kind | Evidence and scope |
-| --- | --- | --- | --- |
-| `st10/text.c` | symbols unchanged | comments / locals | 3 new human comments; local or parameter names in 59 functions (63 identifier mappings). |
-| `st10/text_8010558C.c` | symbols unchanged | comments / locals | 1 new human comment; local or parameter names in 30 functions (49 identifier mappings). |
-| `st10/text_80108C68.c` | symbols unchanged | comments / locals | 4 new human comments; local or parameter names in 38 functions (65 identifier mappings). |
-| `st10/text_8010C1E8.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 19 functions (24 identifier mappings). |
-| `st10/text_8010DFB8.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 6 functions (6 identifier mappings). |
-| `st10/text_8010EB64.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 3 functions (3 identifier mappings). |
-| `st11/text.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 49 functions (51 identifier mappings). |
-| `st11/text_801041A4.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 29 functions (47 identifier mappings). |
-| `st11/text_80107EF8.c` | symbols unchanged | comments / locals | 2 new human comments; local or parameter names in 13 functions (15 identifier mappings). |
-| `st11/text_80108DA4.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 1 function (1 identifier mapping). |
-| `st12/text.c` | symbols unchanged | comments / locals | 7 new human comments; local or parameter names in 27 functions (32 identifier mappings). |
-| `st12/text_801018E8.c` | symbols unchanged | comments / locals | 1 new human comment; local or parameter names in 41 functions (42 identifier mappings). |
-| `st12/text_801046B8.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 15 functions (29 identifier mappings). |
-| `st12/text_80105994.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 14 functions (32 identifier mappings). |
-| `st12/text_801070D0.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 6 functions (12 identifier mappings). |
-| `st17/text.c` | symbols unchanged | comments / locals | 10 new human comments; local or parameter names in 7 functions (9 identifier mappings). |
-| `st17/text_80100F10.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 1 function (1 identifier mapping). |
-| `st17/text_80101130.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 11 functions (14 identifier mappings). |
-| `st17/text_80101E74.c` | symbols unchanged | comments / locals | 3 new human comments; local or parameter names in 12 functions (24 identifier mappings). |
-| `st17/text_80102D3C.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 7 functions (13 identifier mappings). |
-| `st17/text_801039E0.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 16 functions (23 identifier mappings). |
-| `st17/text_80105A0C.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 16 functions (32 identifier mappings). |
-| `st17/text_80106B70.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 4 functions (9 identifier mappings). |
-| `st17/text_8010702C.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 23 functions (44 identifier mappings). |
-| `st17/text_80108BD4.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 4 functions (11 identifier mappings). |
-| `st17/text_80109334.c` | symbols unchanged | comments / locals | 42 new human comments; local or parameter names in 44 functions (84 identifier mappings). |
-| `st17/text_8010C36C.c` | symbols unchanged | comments / locals | 3 new human comments; local or parameter names in 82 functions (168 identifier mappings). |
-| `st17/text_8011552C.c` | symbols unchanged | comments / locals | 6 new human comments; local or parameter names in 52 functions (58 identifier mappings). |
-| `st17/text_80119474.c` | symbols unchanged | comments / locals | 19 new human comments; local or parameter names in 19 functions (21 identifier mappings). |
-| `st1b/text.c` | symbols unchanged | comments / locals | 7 new human comments; local or parameter names in 45 functions (76 identifier mappings). |
-| `st1b/text_801022D4.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 52 functions (57 identifier mappings). |
-| `st1b/text_801054DC.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 26 functions (40 identifier mappings). |
-| `st1b/text_80106810.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 9 functions (10 identifier mappings). |
-| `st1b/text_80106F04.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 10 functions (16 identifier mappings). |
-| `st1b/text_801079C0.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 39 functions (53 identifier mappings). |
-| `st1b/text_80109988.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 9 functions (20 identifier mappings). |
-| `st1b/text_8010A528.c` | symbols unchanged | comments / locals | 2 new human comments; local or parameter names in 24 functions (37 identifier mappings). |
-
-### m7-retry7a: linked st06 slot
-
-| Address | Name | Kind | Source |
-|---|---|---|---|
-| st06 `0x80119B78` | `Stg_linked_slot_create` | func | MATCHING: allocates a type-0x20 slot, registers its index, links it to the owner and copies position/facing. Called for indices 3..6; the game role and other record fields are uncertain. Existing assembly-derived fixture retained. |
-
-| Address | Name | Kind | Source |
-|---|---|---|---|
-| st05 `0x80129ACC`, st06 `0x80119EFC`, st08 `0x8010F024` | `Stg_stage_slots_create` | func | MATCHING family: selects the count-table row from stage/entry state, creates pool slots and records their addresses, or releases its own record for an unsupported selection. The object role is uncertain; globals keep their established names. |
-
-| Address | Name | Kind | Source |
-|---|---|---|---|
-| st0b `0x8010AB6C`, `0x8010AC10`, `0x8010ACE0` | address names retained | funcs / locals | MATCHING spark packet writers: readable spark, table_value and last_value locals; packet primitive and effect identity remain unknown. D_8011B3D8 is a lifetime-indexed coordinate table, with address name retained. |
-| st0b `0x80113324` | address name retained | func / locals | MATCHING five-quad packet writer: obj, entry_index, right_u and bottom_v name their roles. D_8011BC4C holds coordinate pairs; its address name and the function name remain because the owning actor is unidentified. |
+| main `0x800394AC` | `Camera_reverse_transition` | func | proposed: reverses active camera progress, restores its saved view and derives target Y from the player; otherwise resets motion settings. MATCHING m7-solsw96; callers and fixture consumers outside pool, symbol retained. |
+| main `0x800A3958` | `Camera_work` | data | proposed: the 0xE4-byte CameraWork scene-camera block. Shared consumers outside pool; symbol retained. |
+| main `0x800B51C6` | `Player_pos_y` | data | proposed: signed PL_WORK.pos.y halfword (playerpos.h), used for target height. Shared consumers outside pool; symbol retained. |
+| `shl_02 func_800D8804` | `Stg_dispatch_and_queue_contact` | func | Behaviour (proposed; m7-solsw92 r1): This function runs the shell state selected by f08, then queues its contact target and clears f7C. The name remains proposed because family copies lie outside this pool. The complete family membership is recorded in [the task log](naming-log.md#m7-solsw92-r1). |
+| `shl_02 func_800D8C4C` | `Shl_update_aimed_shot` | func | Behaviour (proposed; m7-solsw92 r1): This function updates the aimed shot and its saved positions, then registers its collision span. The name remains proposed because family copies lie outside this pool. The other copies are `st05:func_80126D98`, `st0a:func_801135CC`, `st0c:func_8010A9E8`, `st10:func_8010B3A4`, `st11:func_80107B00`, `st17:func_80112CCC`. |
+| `shl_02 func_800D8F08` | `Stg_shot_fx_spawn` | func | Behaviour (proposed; m7-solsw92 r1): This function copies shot position and velocity into an allocated effect. The name remains proposed because family copies lie outside this pool. The other copies are `st05:Stg_shot_fx_spawn`, `st0a:func_80113888`, `st0c:func_8010ACA4`, `st10:func_8010B660`, `st11:func_80107DBC`, `st17:func_80112F88`. |
+| `shl_02 D_800D9014` | `Shl02_state_handlers` | data | Behaviour (m7-solsw92 r1): The dispatcher uses f08 to index this state-handler table. |
+| `shl_06 func_800D8804` | `Stg_dispatch_and_queue_contact` | func | Behaviour (proposed; m7-solsw92 r1): This function runs the shell state selected by f08, then queues its contact target and clears f7C. The name remains proposed because family copies lie outside this pool. The complete family membership is recorded in [the task log](naming-log.md#m7-solsw92-r1). |
+| `shl_06 func_800D8854` | `Shl06_initialize_spread_shots` | func | Behaviour (proposed; m7-solsw92 r1): This function aims the original shot, then attempts two extra shots and up to two additional pairs. The name remains proposed while the function is FUNCTIONAL, and its existing assembly-derived fixture is retained. |
+| `shl_06 func_800D8C2C` | `Shl06_spawn_impact` | func | Behaviour (m7-solsw92 r1): This function allocates an impact effect at the shot position when contact ends flight. |
+| `shl_06 func_800D8D28` | `Shl06_register_collision` | func | Behaviour (m7-solsw92 r1): This function registers the current and previous shot positions with extent 0x20. |
+| `shl_06 func_800D8DD8` | `Shl06_copy_shot` | func | Behaviour (m7-solsw92 r1): This function copies the shot's type, owner, position, fixed-point coordinates and heading to a fresh slot. |
+| `shl_06 func_800D8E44` | `Shl06_launch_shot` | func | Behaviour (m7-solsw92 r1): This function launches a shot using the supplied pitch and yaw with random pitch and speed variation. |
+| `shl_06 D_800D90CC` | `Shl06_state_handlers` | data | Behaviour (m7-solsw92 r1): The dispatcher uses f08 to index this state-handler table. |
+| `shl_06 D_800D909C` | `Shl06_display_size_pairs` | data | Behaviour (m7-solsw92 r1): Six word pairs in this table supply shot display bytes +0x96 and +0x97, with f09 selecting the pair. |
+| `shl_03 func_800D8804` | `Stg_dispatch_and_queue_contact` | func | Behaviour (proposed; m7-solsw92 r1): This function runs the shell state selected by f08, then queues its contact target and clears f7C. The name remains proposed because family copies lie outside this pool. The complete family membership is recorded in [the task log](naming-log.md#m7-solsw92-r1). |
+| `shl_03 func_800D8854` | `Shl03_initialize_shot` | func | Behaviour (m7-solsw92 r1): This function initializes an accelerating shot from the player aim and heading. |
+| `shl_03 func_800D8C6C` | `Shl03_spawn_impact` | func | Behaviour (proposed; m7-solsw92 r1): This function allocates an impact effect at the shot position when contact ends its flight. The name is proposed because its substitution selects lint that requires a body edit. |
+| `shl_03 func_800D8D5C` | `Shl03_register_collision` | func | Behaviour (m7-solsw92 r1): This function registers the current and previous shot positions with the player-selected extent. |
+| `shl_03 D_800D8E34` | `Shl03_state_handlers` | data | Behaviour (m7-solsw92 r1): The dispatcher uses byte +0x08 to index this state-handler table. |
+| `shl_03 D_800D8E24` | `Shl03_collision_extents` | data | Behaviour (m7-solsw92 r1): The initializer copies the selected byte to +0x98, and collision registration uses that value for both extents. |
+| `shl_03 D_800D8E2C` | `Shl03_impact_variants` | data | Behaviour (proposed; m7-solsw92 r1): The impact helper writes the player-selected byte from this table to effect f0D. The name is proposed because its substitution selects lint that requires a body edit. |
+| `shl_04 func_800D8804` | `Stg_dispatch_state` | func | Behaviour (proposed; m7-solsw92 r1): This function runs the shell state selected by f08 through its local handler table. The name remains proposed because family copies lie outside this pool. The complete family membership is recorded in [the task log](naming-log.md#m7-solsw92-r1). |
+| `shl_04 func_800D8840` | `Shl04_initialize_follow` | func | Behaviour (m7-solsw92 r1): This function clears the near-object mask and frame counter, then enters the follow state. |
+| `shl_04 func_800D89F8` | `Shl04_register_follow_collision` | func | Behaviour (m7-solsw92 r1): This function registers the followed object's transformed position and its extrapolated position. |
+| `shl_04 func_800D8AE4` | `Shl04_update_follow_matrix` | func | Behaviour (proposed; m7-solsw92 r1): This function transforms D_800DD600's offset through the followed object's base matrix. The name remains proposed while the function is FUNCTIONAL, and its existing assembly-derived fixture is retained. |
+| `shl_04 D_800D8C44` | `Shl04_state_handlers` | data | Behaviour (m7-solsw92 r1): The dispatcher uses f08 to index this state-handler table. |
+| `shl_07 func_800D8804` | `Stg_dispatch_state` | func | Behaviour (proposed; m7-solsw92 r1): This function runs the shell state selected by f08 through its local handler table. The name remains proposed because family copies lie outside this pool. The complete family membership is recorded in [the task log](naming-log.md#m7-solsw92-r1). |
+| `shl_07 func_800D8840` | `Shl07_initialize_attraction` | func | Behaviour (proposed; m7-solsw92 r1): This function clears the near-object mask and frame counter, then enters the attraction state. The name is proposed because unused frame space has only an other-overlay witness. |
+| `shl_07 func_800D888C` | `Shl07_attract_effects` | func | Behaviour (proposed; m7-solsw92 r1): This function moves nearby variant-0x87 effects toward the owner using the selected radius and speed. The name is proposed because its substitution selects lint that requires a body edit. |
+| `shl_07 D_800D8C28` | `Shl07_state_handlers` | data | Behaviour (m7-solsw92 r1): The dispatcher uses f08 to index this state-handler table. |
+| `shl_07 D_800D8C30` | `Shl07_attraction_speeds` | data | Behaviour (proposed; m7-solsw92 r1): D_800B56E0 selects a speed from this table; positive values scale normalized effect motion, and nonpositive values select relocation. The name is proposed because its substitution selects lint that requires a body edit. |
+| `shl_08 func_800D8804` | `Stg_dispatch_and_queue_contact` | func | Behaviour (proposed; m7-solsw92 r1): This function runs the shell state selected by f08, then queues its contact target and clears f7C. The name remains proposed because family copies lie outside this pool. The complete family membership is recorded in [the task log](naming-log.md#m7-solsw92-r1). |
+| `shl_08 func_800D8854` | `Shl08_initialize_homing_shot` | func | Behaviour (m7-solsw92 r1): This function initializes an aimed shot with random spread, a matrix and four saved trail positions. |
+| `shl_08 func_800D8AE0` | `Shl08_update_homing_shot` | func | Behaviour (proposed; m7-solsw92 r1): This function updates shot history, steering toward stored target coordinates while homing is active. The name is proposed because its substitution selects lint that requires a body edit. |
+| `shl_08 func_800D8E38` | `Shl08_register_collision` | func | Behaviour (proposed; m7-solsw92 r1): This function registers current and previous shot positions with extent 0x30. The name is proposed because its substitution selects lint that requires a body edit. |
+| `shl_08 func_800D8F0C` | `Shl08_spawn_impact` | func | Behaviour (proposed; m7-solsw92 r1): This function allocates an impact effect at the source position after shot contact. The name is proposed because its substitution selects lint that requires a body edit. |
+| `shl_08 func_800D8F98` | `Shl08_draw_trail` | func | Behaviour (proposed; m7-solsw92 r1): This function queues four shaded 3D lines from the shot through its four saved positions. The name is proposed because its substitution selects lint that requires a body edit. |
+| `shl_08 D_800D90E8` | `Shl08_state_handlers` | data | Behaviour (m7-solsw92 r1): The dispatcher uses f08 to index this state-handler table. |
+| `shl_08 D_800D90F0` | `Shl08_impact_variants` | data | Behaviour (proposed; m7-solsw92 r1): The impact helper writes the selected byte from this table to effect f0D. The name is proposed because its substitution selects lint that requires a body edit. |
+| `shl_08 D_800D90D8` | `Shl08_speed_scales` | data | Behaviour (proposed; m7-solsw92 r1): D_800B56E6 selects a value from this table that multiplies each shot velocity component. The name is proposed because its substitution selects lint that requires a body edit. |
+| `shl_08 D_800D90F8` | `Shl08_trail_colours` | data | Behaviour (m7-solsw92 r1): Five colours in this table supply successive shaded-line endpoints along the four-segment trail. |
+| `shl_05 func_800D8804` | `Shl05_dispatch_and_register_shot` | func | Behaviour (m7-solsw92 r1): This function runs the shot state, then registers its display position for contact. |
+| `shl_05 func_800D8928` | `Shl05_initialize_shot` | func | Behaviour (proposed; m7-solsw92 r1): This function initializes a shot using the player-selected scale and current aim. The name remains proposed while the function is FUNCTIONAL, and its existing assembly-derived fixture is retained. |
+| `shl_05 func_800D8B90` | `Shl05_update_flying_shot` | func | Behaviour (m7-solsw92 r1): This function advances the flying shot, motion history and six-frame display cycle. |
+| `shl_05 func_800D8D60` | `Shl05_release_shot` | func | Behaviour (m7-solsw92 r1): This function refreshes the shot's display and position from its fixed-point coordinates. |
+| `shl_05 func_800D8DF4` | `Shl05_update_landed_shot` | func | Behaviour (m7-solsw92 r1): This function advances the landed shot and display cycle, updating the distance value. |
+| `shl_05 func_800D8FEC` | `Shl05_refresh_shot_display` | func | Behaviour (m7-solsw92 r1): This function refreshes the shot's display position and motion history from fixed-point coordinates. |
+| `shl_05 func_800D90B0` | `Shl05_resolve_shot_contact` | func | Behaviour (m7-solsw92 r1): This function tests terrain contact, reflects or stops the shot and returns whether it settled. |
+| `shl_05 func_800D935C` | `Stg_integrate_clamped_velocity` | func | Behaviour (proposed; m7-solsw92 r1): This function adds acceleration to the shot velocity, clamps each component and advances fixed-point position. The name remains proposed while the function is FUNCTIONAL, and its existing assembly-derived fixture is retained. The other copies are `st00:func_80110070`, `st05:func_80122764`, `st06:func_8011DEA8`, `st09:func_80113878`, `st0a:func_80112638`, `st0b:func_80111558`, `st13:func_80102C7C`, `st14:func_801107AC`. |
+| `shl_05 func_800D9450` | `Shl05_fill_impact_effect` | func | Behaviour (m7-solsw92 r1): This function initializes an allocated impact effect at the source shot position. |
+| `shl_05 func_800D94C0` | `Shl05_update_distance_value` | func | Behaviour (m7-solsw92 r1): This function stores the scaled distance from the player to the shot in D_800D9600. |
+| `shl_05 func_800D9508` | `Math_distance_3s16` | func | Behaviour (proposed; m7-solsw92 r1): This function returns the integer distance between two three-coordinate positions using SquareRoot0. The name remains proposed because family copies lie outside this pool. The other copies are `main:Math_distance_3s16`, `st05:func_80118D74`. |
+| `shl_05 func_800D9574` | `Stg_fill_position_effect_19` | func | Behaviour (proposed; m7-solsw92 r1): This function fills a kind-1, variant-0x19 effect at the source position. The name remains proposed because family copies lie outside this pool. The other copies are `st00:func_801101BC`, `st05:func_801228B0`, `st06:func_8011DFF4`, `st09:func_801139C4`, `st0a:func_80112784`, `st0b:func_801116A4`, `st13:func_80102DC8`, `st14:func_801108F8`. |
+| `shl_05 D_800D95EC` | `Shl05_state_handlers` | data | Behaviour (m7-solsw92 r1): The dispatcher indexes this state-handler table with f08 before registering the shot display position. |
+| `shl_05 D_800D9600` | `Shl05_player_distance` | data | Behaviour (m7-solsw92 r1): The distance helper stores the player-to-shot distance divided by 64 below 0x1C00, or 0x80 at and above that threshold. |
+| `shl_05 D_800D95BC` | `Shl05_display_size_pairs` | data | Behaviour (m7-solsw92 r1): Six word pairs in this table supply display bytes +0x96 and +0x97, with f09 selecting the pair. |
+| `shl_05 D_800D95C0` | `Shl05_display_heights` | data | Behaviour (m7-solsw92 r1): This interior symbol starts four bytes into Shl05_display_size_pairs, and stride-two reads supply display byte +0x97. |
+| `shl_09 func_800D8804` | `Shl09_dispatch_effect` | func | Behaviour (proposed; m7-solsw92 r1): This function clears mask 0x80 from the effect selector and runs the selected D_800D9730 handler. The name is proposed because its substitution selects lint that requires a body edit. |
+| `shl_09 func_800D8848` | `Stg_dispatch_state` | func | Behaviour (proposed; m7-solsw92 r1): This function runs the shell state selected by f08 through its local handler table. The name remains proposed because family copies lie outside this pool. The complete family membership is recorded in [the task log](naming-log.md#m7-solsw92-r1). |
+| `shl_09 func_800D8884` | `Shl09_initialize_attached_effect` | func | Behaviour (proposed; m7-solsw92 r1): This function initializes an effect at the player attachment position and copies its motion history. The name is proposed because the existing word store exceeds the two-byte fBC field. |
+| `shl_09 func_800D896C` | `Shl09_update_attached_effect` | func | Behaviour (m7-solsw92 r1): This function follows the player attachment position and refreshes matrix and collision until the timer expires. |
+| `shl_09 func_800D8A5C` | `Stg_dispatch_state` | func | Behaviour (proposed; m7-solsw92 r1): This function runs the shell state selected by f08 through its local handler table. The name remains proposed because family copies lie outside this pool. The complete family membership is recorded in [the task log](naming-log.md#m7-solsw92-r1). |
+| `shl_09 func_800D8A98` | `Shl09_initialize_flying_effect` | func | Behaviour (m7-solsw92 r1): This function initializes a flying effect at the player attachment position using current aim and yaw. |
+| `shl_09 func_800D8C64` | `Shl09_update_flying_effect` | func | Behaviour (m7-solsw92 r1): This function advances the flying effect and its saved positions, then refreshes collision. |
+| `shl_09 func_800D8D68` | `Shl09_fade_flying_effect` | func | Behaviour (m7-solsw92 r1): This function shrinks the flying effect matrix and fades its colour using the remaining-frame counter. |
+| `shl_09 func_800D8E2C` | `Stg_dispatch_state` | func | Behaviour (proposed; m7-solsw92 r1): This function runs the shell state selected by f08 through its local handler table. The name remains proposed because family copies lie outside this pool. The complete family membership is recorded in [the task log](naming-log.md#m7-solsw92-r1). |
+| `shl_09 D_800D9730` | `Shl09_mode_handlers` | data | Behaviour (proposed; m7-solsw92 r1): The dispatcher indexes this mode-handler table with f3 after clearing mask 0x80. The name is proposed because its substitution selects lint that requires a body edit. |
+| `shl_09 D_800D973C` | `Shl09_attached_states` | data | Behaviour (m7-solsw92 r1): The first mode dispatcher indexes this state-handler table with f08. |
+| `shl_09 D_800D9744` | `Shl09_flying_states` | data | Behaviour (m7-solsw92 r1): The flying-mode dispatcher indexes this state-handler table with f08. |
+| `shl_09 D_800D9750` | `Shl09_transient_states` | data | Behaviour (m7-solsw92 r1): The third mode dispatcher indexes this state-handler table with f08. |
+| `shl_09 func_800D8E68` | `Shl09_initialize_transient_effect` | func | Behaviour (m7-solsw92 r1): This function initializes the transient effect display, first table-driven size pair and frame counter. |
+| `shl_09 func_800D8EDC` | `Shl09_update_transient_effect` | func | Behaviour (m7-solsw92 r1): This function advances the transient effect frame and loads its display size pair from D_800D9724/D_800D9725. |
+| `shl_09 func_800D8F50` | `Shl09_register_attached_effect` | func | Behaviour (proposed; m7-solsw92 r1): This function builds the effect matrix from the player matrix and registers its offset collision span. The name is proposed because its substitution selects lint that requires a body edit. |
+| `shl_09 func_800D922C` | `Shl09_register_forward_span` | func | Behaviour (m7-solsw92 r1): This function registers a forward span below the player using current aim and the player's slot-9 contact value. |
+| `shl_09 func_800D9398` | `Shl09_register_flying_collision` | func | Behaviour (m7-solsw92 r1): This function registers the flying effect's current and previous positions with radii 8 and 0x5C. |
+| `shl_09 func_800D942C` | `Shl09_spawn_flying_child` | func | Behaviour (proposed; m7-solsw92 r1): This function allocates a flying-mode child carrying the source effect type and owner. The name is proposed because its substitution selects lint that requires a body edit. |
+| `shl_09 func_800D947C` | `Shl09_spawn_forward_effect` | func | Behaviour (proposed; m7-solsw92 r1): This function allocates a transient effect carrying the source effect type and owner. The name is proposed because its substitution selects lint that requires a body edit. |
+| `shl_09 func_800D9570` | `Shl09_copy_attachment_position` | func | Behaviour (proposed; m7-solsw92 r1): This function copies D_800B5578 into the effect's position, fixed-point coordinates and display position. The name is proposed because its substitution selects lint that requires a body edit. |
+| `shl_09 func_800D9608` | `Shl09_calculate_forward_step` | func | Behaviour (proposed; m7-solsw92 r1): This function writes a three-component forward step from current aim, player yaw and the supplied length. The name is proposed because its substitution selects lint that requires a body edit. |
+| `shl_09 D_800D9724` | `Shl09_display_size_pairs` | data | Behaviour (m7-solsw92 r1): Byte pairs in this table supply transient-effect display bytes +0x96 and +0x97. |
+| `shl_09 D_800D9725` | `Shl09_display_heights` | data | Behaviour (m7-solsw92 r1): This interior symbol starts one byte into Shl09_display_size_pairs, and stride-two reads supply display byte +0x97. |
+| `shl_09 D_800D9758` | `Shl09_attachment_offsets` | data | Behaviour (m7-solsw92 r1): The player level selects a multiplier from this table for the collision offset derived from the player matrix. |
+| `shl_09 D_800D9778` | `Shl09_attachment_radii` | data | Behaviour (m7-solsw92 r1): The player level selects a radius from this table for both extents of attached-effect collision registration. |
+| `shl_09 D_800D9798` | `Shl09_attachment_scales` | data | Behaviour (m7-solsw92 r1): The player level selects y and xz matrix scale adjustments from this table, and each adjustment is added to 0x1000. |
+| `shl_09 D_800D9704` | `Shl09_flying_contact_values` | data | Behaviour (m7-solsw92 r1): The player level selects the flying-effect contact value from this table. |
+| `shl_09 D_800D97D8` | `Shl09_forward_radii` | data | Behaviour (m7-solsw92 r1): The player level selects a radius from this table for both extents of the forward collision span. |
+| `shl_03 func_800D8CF4`, `shl_06 func_800D8CC0` | `Shl_spawn_trail_effect` | func | Behaviour (m7-solsw92 r1): This function allocates a kind-1, variant-0x83 trail effect at the source position. The 104-byte exact family contains only the shl_03 and shl_06 copies, and Shl03_update_shot is the only direct C caller. |
+| `StgRec.f08`, `StgHdlRec.f08`, `StgFx.f08` | `step` | field | Behaviour (proposed; m7-solsw92 r1): The byte at +0x08 selects state handlers and advances during initialization. The field name is proposed because the shared headers and their other users are outside this pass. |
+| main `0x800331A0` | `Actor_bone_pose_build` | func | proposed; behaviour: builds one bone pose matrix and weighted point. Rename reaches the non-pool Actor_pose_build caller and shared fixture references. |

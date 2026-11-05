@@ -237,7 +237,8 @@ typedef struct StgRec {
     u8 f114;        /* 0x114 */
     u8 pad115[0x43];
     u32 f158;       /* 0x158, the scale x and y halfwords (StgScale, the view of 0x158..0x15F, taken from the record base); every overlay stores them as one word */
-    u16 f15C;       /* 0x15C, the scale z (StgScale.z); stored as a word over it and f15E: *(u32 *)&r->f15C */
+    u16 f15C;       /* 0x15C, the scale z (StgScale.z). The compiler often stores z and the colour (f15E) as one word; writing that
+                     * as a cast word store over f15C/f15E is a refused device (D14, 2026-11-04), so the functions doing it are FUNCTIONAL */
     u16 f15E;       /* 0x15E, the colour (StgScale.colour, 0x4210 a mid grey) */
     MATRIX f160;    /* 0x160, a rotation matrix (st06 passes it to ApplyMatrix; st1d clears it word by word) */
     SVECTOR f180[11]; /* 0x180, 8-byte vectors (vx, vy, vz, pad); copied whole (lwl/lwr pairs) and read as halfwords; the pad halfword of [0..4] (0x186 + 8 * i) is a brightness (0x4210 or 0x7FFF), and func_8001A050 is handed the 16-byte pairs at 0x188 and 0x198 */

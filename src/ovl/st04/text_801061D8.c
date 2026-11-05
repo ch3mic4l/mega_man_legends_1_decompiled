@@ -363,6 +363,7 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 
 /* Init: f64 = 0x80, f00 |= 2, func_8002F9C4(rec, rec+3), word at +0x158 = 0x02000200, word at +0x15C = 0x200, f15E = 0x4210, f78 = 0; pos.y = func_80048E6C(rec) and f20 = pos.y << 16;
  * f6E = fB0 = fB2 = 0; func_800322A8(rec, 0, 0); f09 = 0. */
+#ifdef NON_MATCHING
 void func_80106568(StgRec *obj) {
     s16 floor_height;
 
@@ -371,6 +372,7 @@ void func_80106568(StgRec *obj) {
     /* PS1-layout: record views use the explicit byte offsets below. */
     func_8002F9C4((u8 *)obj, (u8 *)obj + 3);
     obj->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout */
     obj->f15E = 0x4210;
     obj->f78 = 0;
@@ -383,6 +385,9 @@ void func_80106568(StgRec *obj) {
     func_800322A8((u8 *)obj, 0, 0);
     obj->f09 = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80106568);
+#endif
 
 extern u32 D_8010CA34[];
 void func_80032304(u8 *, s32, s32);
@@ -432,6 +437,7 @@ extern u8 D_8010CA70[];
 /* Init: f54 = f58 = 0, word at +0x64 cleared, f00 |= 2, f56 = (f0C << 9) & 0xE00, func_8002F9C4, words at +0x158/+0x15C set, sub flags = 0x1E, words at +0x34C, +0x350 and +0x35C cleared,
  * func_80036478(rec + 0x36C, 0, -0x60), halfwords at +0x384/+0x386 cleared. The descriptor D_80098844[f02] gives its byte 8 to f6E, fB0 and fB2; f78 = D_8010CA64, f10 = D_8010CA70.
  * Switch on f03: 0 -> f08 = 1, f09 = 2, animation 1; 1 -> f08 = 5, f09 = 0, animation 0; 2 -> f08 = 4, f09 = 3, animation 0. Every case sets f15E = 0x4210; cases 0 to 2 also clear the state halfword (state and f0B). */
+#ifdef NON_MATCHING
 void func_801067A8(StgRec *obj) {
     s32 descriptor_value;
     u8 *desc;
@@ -445,6 +451,7 @@ void func_801067A8(StgRec *obj) {
     obj->f56 = (u32)obj->f0C << 9 & 0xE00;
     func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout */
     obj->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, kept as a combined store for matching: component stores change 11 lines and the size */
     obj->sub.flags = 0x1E;
     *(u32 *)((u8 *)obj + 0x34C) = 0; /* PS1-layout: word over sub.f4 and sub.f6, kept as a combined store for matching: component stores change 11 lines and the size */
@@ -489,6 +496,9 @@ void func_801067A8(StgRec *obj) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_801067A8);
+#endif
 
 extern u32 D_8010CA4C[];
 s32 func_80107850(StgRec *arg0);
@@ -1159,6 +1169,7 @@ void func_80107990(StgRec *obj) {
 
 /* Init: f64 = 0x80, f00 |= 2, func_8002F9C4(rec, rec+3), word at +0x158 = 0x02000200, word at +0x15C = 0x200, f15E = 0x4210, f78 = 0; pos.y = func_80048E6C(rec) and f20 = pos.y << 16;
  * f6E = fB0 = fB2 = 0; func_800322A8(rec, 0, 0); f09 = 0. */
+#ifdef NON_MATCHING
 void func_80107C24(StgRec *obj) {
     s16 floor_height;
 
@@ -1167,6 +1178,7 @@ void func_80107C24(StgRec *obj) {
     /* PS1-layout: record views use the explicit byte offsets below. */
     func_8002F9C4((u8 *)obj, (u8 *)obj + 3);
     obj->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout */
     obj->f15E = 0x4210;
     obj->f78 = 0;
@@ -1179,6 +1191,9 @@ void func_80107C24(StgRec *obj) {
     func_800322A8((u8 *)obj, 0, 0);
     obj->f09 = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80107C24);
+#endif
 
 extern u32 D_8010CAAC[];
 

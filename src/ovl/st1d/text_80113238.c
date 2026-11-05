@@ -318,18 +318,25 @@ void func_80113AAC(StgRec *arg0) {
 }
 
 /* Returns 1 when Sce_flag_test(f0C + 0x400) is 0 and the signed byte f0E is not -1; otherwise
- * returns 0. */
+ * returns 0.
+ * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
+#ifdef NON_MATCHING
 s32 func_80113ACC(StgRec *obj) {
     s32 f0c = obj->f0C;
     if (Sce_flag_test(f0c + 0x400) == 0 && (s8)obj->f0E != -1) {
         return 1;
     }
+    /* device: identical if/else arms (D12), refused 2026-11-02 */
     if (f0c) { /* matching: the redundant test with identical zero-return arms stays (a single return 0 changes seven listing lines, including nor/sltu generation and register use) */
         return 0;
     } else {
         return 0;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113ACC);
+#endif
 
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 /* Copies the 8 bytes at +0x180 of arg0 to +0xC4, and the player's pos (D_800B51B0 as PL_WORK) to

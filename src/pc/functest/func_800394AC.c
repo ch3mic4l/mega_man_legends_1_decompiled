@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_800394AC` (src/main/game_80037534.c, 316 bytes): the camera's turn-around. The asm is func_800394AC.s of the matching build's split; no argument:
+/* Equivalence test of `func_800394AC` (src/main/game_80037534.c, 316 bytes): the camera's turn-around. The asm is func_800394AC.s of the matching build's split; no argument:
  *
  *   - s = D_800A3960 (lbu) nonzero: b = D_800A3962 (lbu, unsigned), then the words D_800A3964 and D_800A396C are loaded; the byte D_800A3962 = 0x40 - b; D_800A397C = the old D_800A3964;
  *     D_800A3984 = the old D_800A396C; the 16 bytes D_800A39A0..AF go to D_800A39C0 (two word pairs); D_800A3994 = 0x200; D_800A399C = 0x30; the same 16 bytes go to D_800A39E0; then

@@ -455,6 +455,7 @@ extern u8 D_80125278[];
  * func_8002F9C4(record, &f03), f158 = 0x02000200, the word at +0x15C = 0x200, f32C = 0x5E, the word at +0x364 = &D_80125278 + f03 * 0x50,
  * f36A = f32E & 1. f6E = byte 8 of the entry D_80098844[f02] * 0x10; fB0 and fB2 = f6E; f78 = &D_8012526C. f08 = 3 when mask 0x10
  * of f0C is set, else 1; f09, state and f0B = 0. Ends with func_800322A8(record, 4, 0) and f15E = 0x4210. */
+#ifdef NON_MATCHING
 void func_80110CFC(StgRec *r) {
     s32 hp;
 
@@ -464,6 +465,7 @@ void func_80110CFC(StgRec *r) {
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, (u8 *)r + 3); /* PS1-layout */
     r->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
     r->f32C = 0x5E;
     *(u32 *)((u8 *)r + 0x330) = 0; /* PS1-layout: a word over f330 and f332 */
@@ -491,6 +493,9 @@ void func_80110CFC(StgRec *r) {
     func_800322A8((u8 *)r, 4, 0);
     r->f15E = 0x4210;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010FF90", func_80110CFC);
+#endif
 
 /* Mode handler. When mask 2 of f32C is set calls func_80111DF0(record); calls the handler D_8012525C[f09]. Unless mask 0x200 of f32C
  * is set or f09 is 3: calls func_80111A30(record) when mask 0x80 of f32C is set and the word at +0x360 is below 0x800, else

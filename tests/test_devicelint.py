@@ -466,6 +466,64 @@ def test_d11_ignores_functional_bodies():
     assert rules(src) == []
 
 
+# --- D14 cast word store/read at +0x15C ----------------------------------------------------------------------------------------
+
+def test_d14_byte_offset_form_store_and_read():
+    assert rules(fn("    *(u32 *)((u8 *)a + 0x15C) = 0;")) == ["D14"]
+    assert rules(fn("    *(u32 *) ((u8 *)a + 0x15c) = 0; /* PS1-layout */")) == ["D14"]          # the comment does not allow it
+    assert rules(fn("    a->f10 = *(u32 *)((u8 *)a + 0x15C);")) == ["D14"]
+    assert rules(fn("    *(s32 *)((u8 *)a->f40 + 0x15C) = 0;")) == ["D14"]
+    h = lint(fn("    *(u32 *)((u8 *)a + 0x15C) = 0;"))[0]
+    assert "store" in h[3] and "*(u32 *)((u8 *)a + 0x15C)" in h[3]
+    h = lint(fn("    a->f10 = *(u32 *)((u8 *)a + 0x15C);"))[0]
+    assert "read" in h[3]
+
+
+def test_d14_member_address_form_store_and_read():
+    assert rules(fn("    *(u32 *)&a->f15C = 0x200;")) == ["D14"]
+    assert rules(fn("    *(u32 *)&a->f15C |= 0x200;")) == ["D14"]
+    assert rules(fn("    if (*(u32 *)&a->f15C != 0) a->f10 = 1;")) == ["D14"]
+    assert "read" in lint(fn("    if (*(u32 *)&a->f15C == 0) a->f10 = 1;"))[0][3]
+
+
+def test_d14_not_flagged():
+    assert rules(fn("    a->f15C = 0x200;")) == []                                                 # a halfword field store
+    assert rules(fn("    a->f15E = a->f15C;")) == []
+    assert rules(fn("    *(u16 *)((u8 *)a + 0x15C) = 0;")) == []                                   # a halfword cast
+    assert rules(fn("    *(u32 *)((u8 *)a + 0x160) = 0;")) == []                                   # another offset
+    assert rules(fn("    *(u32 *)&a->f160 = 0;")) == []
+    assert rules(fn("    *(u32 *)((u8 *)a + 0x15C0) = 0;")) == []
+
+
+def test_d14_operand_is_bounded():
+    # m7-cast15c1 r1 review P2-1: a later f15C read must not be attached to a word access at another offset
+    assert rules(fn("    *(u32 *)&a->f160 = a->f15C;")) == []
+    assert rules(fn("    *(u32 *)((u8 *)a + 0x160) = a->f15C;")) == []
+    assert rules(fn("    *(u32 *)&a->f160 = *(u16 *)((u8 *)a + 0x15C);")) == []
+    assert rules(fn("    *(u32 *)((u8 *)a + 0x160 + 0x15C) = 0;")) == []                       # 0x2BC
+    assert rules(fn("    *(u32 *)((u8 *)a + 0x15C * 2) = 0;")) == []                           # 0x2B8
+    assert rules(fn("    *(u32 *)((u8 *)a + i + 0x15C) = 0;")) == []                           # a variable offset
+    assert rules(fn("    *(u32 *)&a->f15C.x = 0;")) == []                                       # a member of f15C, not f15C
+
+
+def test_d14_offset_and_operand_forms():
+    assert rules(fn("    *(u32 *)((u8 *)a + 0x100 + 0x5C) = 0;")) == ["D14"]                    # constants summing to 0x15C
+    assert rules(fn("    *(u32 *)((u8 *)a + 0x160 - 4) = 0;")) == ["D14"]
+    assert rules(fn("    *(u32 *)((u8 *)a + 348) = 0;")) == ["D14"]                             # decimal 0x15C
+    assert rules(fn("    *(u32 *)(&a->f15C) = 0;")) == ["D14"]
+    assert rules(fn("    *(u32 *)&(a->f15C) = 0;")) == ["D14"]
+    assert rules(fn("    *(u32 *)&((StgRec *)p)->f15C = 0;")) == ["D14"]
+    assert rules(fn("    *(u32 *)&tbl[i].f15C = 0;")) == ["D14"]
+    assert rules(fn("    a->f160 = *(u32 *)&a->f15C;")) == ["D14"]
+    assert "read" in lint(fn("    a->f160 = *(u32 *)&a->f15C;"))[0][3]
+    assert "store" in lint(fn("    *(u32 *)&a->f15C = a->f160;"))[0][3]
+
+
+def test_d14_ignores_functional_bodies():
+    src = "#ifdef NON_MATCHING\n" + fn("    *(u32 *)((u8 *)a + 0x15C) = 0;") + "#else\nINCLUDE_ASM(\"asm/x\", f);\n#endif\n"
+    assert rules(src) == []
+
+
 # --- the matching-build reduction -----------------------------------------------------------------------------------------
 
 def test_only_matching_functions_are_checked():

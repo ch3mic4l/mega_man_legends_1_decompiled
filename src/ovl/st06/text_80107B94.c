@@ -296,12 +296,14 @@ void func_80108348(ObjHdr *h) {
  * of the table entry of the object's type (D_80098844 by the byte +2), and the word +0x78 to D_80124978. The byte +3 then picks the mode (+8 = 1 and +9) and the animation (func_800322A8, 0): 0 mode 0, 1 mode 2
  * (and bit 8 of the flags cleared), 2 mode 3; any other value (the throw makes 0x42) keeps +8 and +9 and starts no animation. The next set-up step func_80108520 runs at the end.
  * The same function as st05's func_8010A860 (identical asm: tools/families.py). */
+#ifdef NON_MATCHING
 void func_80108394(StgRec *obj) {
     StgTail348 *sub;
 
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
     obj->f15E = 0x4210;
     obj->f54 = 0;
@@ -349,6 +351,9 @@ void func_80108394(StgRec *obj) {
     }
     func_80108520(obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_80108394);
+#endif
 
 void func_80032488(void *);
 void func_8002C8CC(u8 *, s32, s32, s32);
@@ -841,6 +846,7 @@ void func_80109348(ObjHdr *hdr) {
  * copy of the position and the heading f56. Then points f10 at a stage-local table, clears f54, f58, f44, f48, f6E, fB0, fB2 and f78, sets f08 = 1 (the state
  * of the table whose handler is Stg_near_actor_step), state = 0, f0B = 0 and f09 = f0D & 7 (the mode), starts animation 0 (func_800322A8) and runs
  * Stg_near_actor_step once. Argument: the actor record. Returns nothing. */
+#ifdef NON_MATCHING
 void Stg_near_actor_init(StgRec *actor) {
     StgSub348 *sub = (StgSub348 *)((u8 *)actor + 0x348); /* PS1-layout */
     u32 size_b;
@@ -866,6 +872,7 @@ void Stg_near_actor_init(StgRec *actor) {
         actor->f158 = 0x2000200;
         size_b = 0x200;
     }
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)actor + 0x15C) = size_b; /* PS1-layout */
     actor->f15E = 0x4210;
     sub->flags = 2;
@@ -894,6 +901,9 @@ void Stg_near_actor_init(StgRec *actor) {
     func_800322A8((u8 *)actor, 0, 0);
     Stg_near_actor_step(actor);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", Stg_near_actor_init);
+#endif
 
 extern s32 D_8012499C[];
 extern u32 D_80124F04[];
@@ -2126,12 +2136,14 @@ void func_8010BE28(StgRec *obj) {
 /* A set-up step of a stage object: flag bit 1, the bank wrapper func_8002F9C4, the draw words (+0x158 = 0x02000200, +0x15C = 0x200, +0x15E = 0x4210), the heading
  * kept but the x and z angles cleared, the 16.16 position (fix) from the halfword position, the copies pos2, fix2 (x and y only) and rot2, the words +0x78 and +0x10
  * and the halfwords +0x44..+0x50 cleared, +0x64 = 0x80, the animation of the byte +0x0E (func_800322A8), +0x0D = 0 and the next mode (+8). */
+#ifdef NON_MATCHING
 void func_8010BE64(StgRec *r) {
     StgMove *m = (StgMove *)r;
 
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, 0);
     r->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
     r->f15E = 0x4210;
     m->rot.x = 0;
@@ -2165,6 +2177,9 @@ void func_8010BE64(StgRec *r) {
     r->f0D = 0;
     r->f08++;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_8010BE64);
+#endif
 
 /* When D_800B5334 equals this record: clears D_800B5334, clears the mask 0x02 of the player's f00,
  * ORs the player's fBD with 0x80, calls Camera_move_start_scene_hold with the vector (f180[0] vx,
@@ -2323,11 +2338,13 @@ void func_8002F9EC(u8 *, u8 *);
 /* When f08 is 0: ORs f00 with 2, calls func_8002F9EC(h, 0), sets f158 = 0x02000200, the word at
  * +0x15C = 0x200 and f15E = 0x4210, calls func_800322A8(h, 0, 0), increments f08 and returns.
  * Otherwise copies pos to pos2, fix to fix2 and rot to rot2, then calls func_80032488(h). */
+#ifdef NON_MATCHING
 void func_8010C408(StgFx *h) {
     if (((StgRec *)h)->f08 == 0) {
         ((StgRec *)h)->f00 |= 2;
         func_8002F9EC((u8 *)h, (u8 *)0);
         ((StgRec *)h)->f158 = 0x02000200;
+        /* device: cast word store at +0x15C, refused 2026-11-04 */
         *(u32 *)((u8 *)h + 0x15C) = 0x200; /* PS1-layout; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
         ((StgRec *)h)->f15E = 0x4210;
         func_800322A8((u8 *)h, 0, 0);
@@ -2339,6 +2356,9 @@ void func_8010C408(StgFx *h) {
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     func_80032488(h);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_8010C408);
+#endif
 
 /* Copies pos to pos2 (8 bytes), fix x, y and z to fix2 and the word f28 to fix2.w, and rot to rot2
  * (8 bytes). Calls the handler D_80125168[f03] with (r, f28), then, when the mask 0x02 of f00 is
@@ -2363,6 +2383,7 @@ void func_8010C4F8(ObjHdr *h) {
 }
 
 /* The same function as st08's func_8010683C (identical asm: tools/families.py). */
+#ifdef NON_MATCHING
 void func_8010C5C4(StgRec *r) {
     s32 h;
 
@@ -2372,6 +2393,7 @@ void func_8010C5C4(StgRec *r) {
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
     r->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout; word store over the halfword pair, f15E is written next; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
     r->f15E = 0x4210;
     r->f78 = PS1_A(D_80125178);
@@ -2396,3 +2418,6 @@ void func_8010C5C4(StgRec *r) {
     r->f09 = 0;
     r->f0C = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_8010C5C4);
+#endif

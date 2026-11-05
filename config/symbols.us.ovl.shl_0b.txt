@@ -1,2 +1,8 @@
 // Game symbols for overlay shl_0b. Format: name = 0x8XXXXXXX; // type:func size:0x..
 Shl_update_timed_effect = 0x800D8D14; // type:func
+Shl_initialize_timed_effect = 0x800D8854; // type:func
+Shl_update_airborne_effect = 0x800D8AAC; // type:func
+Shl_update_grounded_effect = 0x800D8C1C; // type:func
+Shl_update_effect_contact = 0x800D8E64; // type:func
+Shl_spawn_ending_effect = 0x800D8EF4; // type:func
+Shl_ending_effect_variants = 0x800D8F98;

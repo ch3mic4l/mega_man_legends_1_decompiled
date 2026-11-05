@@ -811,10 +811,12 @@ void func_8011A7E8(ObjHdr *h) {
 /* Initializes the record. Sets the flag 0x02 of f00, calls func_8002F9C4(rec, NULL), sets f158, f15C and f15E, clears the fields f54, f58, f78, f10, f44, f46, f48, f4C, f4E, f50 and
  * f09, copies the position into the fixed words f1C/f20/f24 (<< 16) and into the second position pos2, f54/f56/f58 into rot2 and the three fixed words into fix2. Then it calls
  * func_800322A8(rec, f0E, 0), clears f0D and adds 1 to f08. */
+#ifdef NON_MATCHING
 void func_8011A87C(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
     obj->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: word store over the halfwords f15C/f15E, as the original stores it */
     obj->f54 = 0;
     obj->f58 = 0;
@@ -853,6 +855,9 @@ void func_8011A87C(StgRec *obj) {
     obj->f0D = 0;
     obj->f08 = obj->f08 + 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011A87C);
+#endif
 
 /* Moves the record with func_8002FEA4(rec, f44, 0, 0). If f0D is 0 it calls func_80032488(rec); otherwise it calls func_800322A8(rec, f0E, 0) and clears f0D. */
 void func_8011A988(StgRec *obj) {
@@ -960,6 +965,7 @@ void func_8002F9EC(u8 *, u8 *);
  * top bits of +0xC when the byte +3 is 0 (and keeps the top nibble of +0xC), the bank wrapper func_8002F9C4 (func_8002F9EC for +3 = 1), the draw words 0x04000400 / 0x400, the sub-record at +0x440 (flags
  * 0x19E, a table of nine 16-byte rows cleared, func_80036478 on +0xA0), the hit points +0x6E / +0xB0 / +0xB2 (byte +8 of the record D_8009884C gives for f02, << 6), the mode f08 = 1 (+3 = 0) or 3 (+3 =
  * 1 or 2) with f09 and the state cleared, the animation 0, the 14 halfwords at +0x186 = 0x4210 and the sub-record's counters. Reached after a poke (f09 := 4, f0A := 0 on a D_80132190 object, T9zk): func_80017094's object loop then runs it for another record. */
+#ifdef NON_MATCHING
 void func_8011ADB4(StgRec *obj) {
     u8 *sub;
     s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
@@ -980,6 +986,7 @@ void func_8011ADB4(StgRec *obj) {
         func_8002F9C4((u8 *)obj, 0);
     }
     obj->f158 = 0x04000400;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)obj + 0x15C) = 0x400; /* PS1-layout: a word over f15C and f15E */
     *(u16 *)sub = 0x19E;
     *(u32 *)(sub + 4) = 0; /* PS1-layout */
@@ -1026,6 +1033,9 @@ void func_8011ADB4(StgRec *obj) {
     sub[0xEA] = 0; /* PS1-layout */
     *(u16 *)(sub + 4) = 0xF; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011ADB4);
+#endif
 
 extern u32 D_80131998[];
 void func_8005D4C0(void);
@@ -2122,12 +2132,16 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011CE1C);
 
 /* Spawns four effect records (kind 3, bytes 2 and 3 = 0x83 and 3, +4 cleared, +0x1E = -0x14), one per i = 0..3, each from the pool of func_80031618 (a full pool skips it): the halfwords +0x1C and +0x20 of the
  * record are the halfwords at +0x180 and +0x184 of the (i + 1)-th 0x18-byte step of obj (the first and third halfword of the vector f180[3 * (i + 1)]). func_8011B0B4 runs it at the landing (state 6) and on
- * the odd counts of state 2. */
+ * the odd counts of state 2.
+ * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_8011CF8C(StgRec *obj) {
     s16 i; /* narrow: the asm re-extends the counter with an sll/sra pair by 0x10 on each use */
     StgFx *fx;
 
     for (i = 0; i < 4; i++) {
+        /* device: identical if/else arms (D12), refused 2026-11-02 */
         if (i) { /* both arms alike: the doubled call is what the original's branch layout needs (permuter) */
             fx = (StgFx *)func_80031618();
         } else {
@@ -2148,6 +2162,9 @@ void func_8011CF8C(StgRec *obj) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011CF8C);
+#endif
 
 /* Makes an effect record (func_80031618; nothing happens when the pool is full) with kind 1. When the low byte of variant is 0 it
  * gets f2 0x84, f3 1 and f0C 0x20, else f2 0x83 and f3 3; the byte at +4 is cleared in both. Its f1C, f1E and f20
@@ -2592,6 +2609,7 @@ extern u32 D_80138088;
  * D_80131A70[1] and the animation D_80131A70[0] is started (func_800322A8). The word +0x520 gets the address of the last of
  * the 16 slots of D_8009F108 with the mask 1 in its first byte and 0x2A in its third. Then it clears f09 and the word +0x524,
  * stores the address of the record in D_80138088 and adds 1 to f08. */
+#ifdef NON_MATCHING
 void func_8011DE74(StgRec *obj) {
     s32 t;
     /* NEEDED (formlint): local `i`: s16 -> s32: 27 differing lines, size 352 -> 324 B. */
@@ -2604,6 +2622,7 @@ void func_8011DE74(StgRec *obj) {
     D_8013807C = 0;
     func_8002F9C4((u8 *)obj, NULL);
     obj->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout; kept as a word store followed by the overlapping f15E store: one word store of the final value changes the code */
     obj->f15E = 0x4210;
     obj->f78 = 0;
@@ -2624,6 +2643,9 @@ void func_8011DE74(StgRec *obj) {
     D_80138088 = PS1_A(obj);
     obj->f08 = obj->f08 + 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011DE74);
+#endif
 
 extern s8 D_80131B00[];
 extern s8 D_80131B01[];
@@ -3015,6 +3037,7 @@ void func_8011EBAC(StgRec *arg0);
  * state handler. The block's current and previous flags start at 1; its frame
  * counters and values start at zero. The engine initializes and selects motion
  * before the state byte advances and the animation dispatcher runs. */
+#ifdef NON_MATCHING
 void Stg_init_animation_block(StgRec *rec) {
     StgAnimBlk *animation = (StgAnimBlk *)((u8 *)rec + 0x500); /* PS1-layout */
 
@@ -3029,11 +3052,15 @@ void Stg_init_animation_block(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout */
     func_800322A8((u8 *)rec, 0, 0);
     rec->f08 = rec->f08 + 1;
     func_8011EBAC(rec);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_init_animation_block);
+#endif
 
 void func_8011F5A0(StgRec *arg0);
 extern u32 D_80131B1C[];
@@ -3454,6 +3481,7 @@ void func_80120348(StgRec *);
  * func_80120268 when sub[0x15] is odd, adds 1 to it and starts the animation 0x1A. Case 3 starts 0x1A, then calls func_80120348
  * when fA4 is 9 and func_80032488; when D_800C4C4D is 4, D_800C4C51 is 0 and D_800C4C58 is 1 it clears f09 and the state and
  * adds 1 to f08. Last func_8002C8CC(rec, 0x30, 0x200, 0). */
+#ifdef NON_MATCHING
 void func_8011F720(StgRec *obj, void *sub_record) {
     u8 *sub = (u8 *)sub_record;
     /* NEEDED (formlint): local `h`: u16 -> u32: 1 differing line. */
@@ -3466,6 +3494,7 @@ void func_8011F720(StgRec *obj, void *sub_record) {
             obj->f00 |= 2;
             func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout */
             obj->f158 = 0x02000200;
+            /* device: cast word store at +0x15C, refused 2026-11-04 */
             *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout; word store then the overlapping f15E store: one word store of the final value changes the code */
             obj->f15E = 0x4210;
             obj->f78 = 0;
@@ -3524,6 +3553,9 @@ void func_8011F720(StgRec *obj, void *sub_record) {
     }
     func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011F720);
+#endif
 
 void func_80120434(StgRec *);
 
@@ -5977,7 +6009,10 @@ s32 func_801244B8(u8 *record_bytes) {
 /* Set-up of a stage object. It sets the mask 6 in f00, calls func_8002F9C4, sets +0x78 to the address of D_8013227C, f74 to 1 and f0C, f44
  * to 0, f56 and fDC to rand() & 0xFFF, fB4 to 0x808080, fE4 to 0x02000000, fE8 and fEC to 0 and calls func_80036478 on the sub-record at +0xCC
  * (1, -0x60). func_80048E6C gives a height h that is stored in fDE; if pos.y is greater than h - 0x82 (signed), pos.y is set to h - 0x82 and fE0 to 0x82,
- * else fE0 is pos.y - h. The halfword +0xE2 is set to -0x82 and f08 goes up by 1. */
+ * else fE0 is pos.y - h. The halfword +0xE2 is set to -0x82 and f08 goes up by 1.
+ * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_801244DC(StgRec *r) {
     s32 h;
     s32 y;
@@ -6009,6 +6044,7 @@ void func_801244DC(StgRec *r) {
     r->fDE = h;
     if (lim < y) {
         /* The two arms are identical on purpose: the split makes the compiler copy the y value into its own register. */
+        /* device: identical if/else arms (D12), refused 2026-11-02 */
         if (t) {
             r->pos.y = h - 0x82;
             d = 0x82;
@@ -6024,6 +6060,9 @@ void func_801244DC(StgRec *r) {
     ((s16 *)(sub + 0x16))[0] = -0x82;
     r->f08++;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801244DC);
+#endif
 
 s32 func_80124494(u8 *arg0);
 /*

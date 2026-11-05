@@ -586,11 +586,13 @@ void func_80032488(void *);
  * f158 / f15C / f15E, clears f0C and f78, puts the object on the ground (pos.y plus the ground height func_80048E6C, the fixed-point copy in f20), makes the previous-frame copies of its
  * position, fix and heading, starts animation 0xC (func_800322A8) and goes to sub-state 1; sub-state 1 plays the animation (func_80032488) until the end flag fA7 is -1, then returns
  * to sub-state 0 and steps the mode f08. Which object it drives is not known. */
+#ifdef NON_MATCHING
 void func_8010B8B0(StgRec *obj) {
     if (obj->f09 == 0) {
         obj->f00 |= 2;
         func_8002F9C4((u8 *)obj, NULL);
         obj->f158 = 0x02000200;
+        /* device: cast word store at +0x15C, refused 2026-11-04 */
         *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout */
         obj->f0C = 0;
         obj->f15E = 0x4210;
@@ -610,6 +612,9 @@ void func_8010B8B0(StgRec *obj) {
     }
     func_80032488(obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010AECC", func_8010B8B0);
+#endif
 
 /* The next mode handler of the object of func_8010B8B0 (sub-state f09): 0 starts animation 0xD, 1 plays it until fA7 is -1, 2 starts animation 0x2A, 3 plays it while the counter f0C
  * counts 32 frames, then resets f09 and f0C and steps the mode f08. */
@@ -689,12 +694,14 @@ extern u8 D_80130B18[];
 void func_8010BD0C(StgRec *arg0);
 /* Init: f00 |= 2; func_8002F9C4; words at +0x158/+0x15C set, f15E = 0x4210; f368 = 0, word at +0x36C = 0; the point at +0x374 = pos moved by func_8002FFC4 (distance 0x100, direction f56);
  * f6E = fB0 = fB2 = 0x80; f78 = D_80130B18; f10 = f54 = f58 = 0; words at +0x44/+0x48 cleared; f08 = 1, f09 = 0, halfword at +0xA = 0; func_800322A8(rec, 0, 0); func_8010BD0C(rec). */
+#ifdef NON_MATCHING
 void func_8010BBFC(StgRec *obj) {
     StgPos32 fix;
 
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
     obj->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout; matching: the word store then the overlapping f15E store (one word store of the final value changes the code) */
     obj->f15E = 0x4210;
     obj->f368 = 0;
@@ -717,6 +724,9 @@ void func_8010BBFC(StgRec *obj) {
     func_800322A8((u8 *)obj, 0, 0);
     func_8010BD0C(obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010AECC", func_8010BBFC);
+#endif
 
 extern u32 D_80130B08[];
 void func_8002C8CC(u8 *, s32, s32, s32);
@@ -886,12 +896,14 @@ void func_80036478(u8 *, u8, u32);
 /* Init: f00 |= 2; func_8002F9C4; words at +0x158/+0x15C set, f15E = 0x4210; f54 = f58 = 0; words at +0x64, +0x44, +0x48 cleared; sub flags = 0xE; words at +0x34C, +0x350, +0x35C, +0x360 cleared;
  * halfword at +0x37C = 0; func_80036478(rec + 0x36C, 0, -0x60). The descriptor D_80098844[f02] byte 0x18 goes to f6E, fB0 and fB2; f78 = D_80130B60; f10 = 0. Switch on f03, each case f08 = 1, state
  * halfword 0, func_800322A8: 0 -> f09 = 0, animation 0; 1 -> f09 = 2, animation 0; 2 -> f09 = 3, animation 0; 3 -> f09 = 5, animation 0x21. Then func_8010C37C(rec). */
+#ifdef NON_MATCHING
 void func_8010C1F4(StgRec *obj) {
     s32 descriptor_value;
 
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word store over the halfword pair */
     obj->f15E = 0x4210;
     obj->f54 = 0;
@@ -941,6 +953,9 @@ void func_8010C1F4(StgRec *obj) {
     }
     func_8010C37C(obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010AECC", func_8010C1F4);
+#endif
 
 s32 func_8010D1A8(StgRec *);
 s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);

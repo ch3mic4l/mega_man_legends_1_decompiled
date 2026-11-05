@@ -8,17 +8,23 @@
 #include "plwork.h"
 #include "stgqueue.h"
 
-extern u32 D_800D8C28[];
+extern u32 Shl07_state_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_800D8C28 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table Shl07_state_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the shell state selected by f08 through its local handler table.
+ * Called by the shell overlay entry table; the shell operation is in its state handlers.
+ * Proposed Stg_dispatch_state; family copies outside this pool. */
 void func_800D8804(StgRec *obj) {
-    PS1_FN(StgFn, D_800D8C28[obj->f08])(obj);
+    PS1_FN(StgFn, Shl07_state_handlers[obj->f08])(obj);
 }
 
 /* Calls Nearobj_mask_clear(f0D); f0B = 0; f08 += 1; func_8001A050(0x12B, &pos). */
+/* Clears the near-object mask and frame counter, then enters the attraction state.
+ * Queues the start sound; runs as state 0.
+ * Proposed Shl07_initialize_attraction; unused frame space has only an other-overlay witness. */
 void func_800D8840(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions shl_04:func_800D8840 (in other stage overlays): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
-    s32 pad[6]; /* unused: the original's frame is 0x18 bytes larger than the C needs */
+    /* unused frame slot shared with the sibling functions shl_04:Shl04_initialize_follow (in other stage overlays): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
+    s32 shared_frame_slot[6]; /* unused: the original's frame is 0x18 bytes larger than the C needs */
     Nearobj_mask_clear(rec->f0D);
     rec->f0B = 0;
     rec->f08 = rec->f08 + 1;
@@ -29,6 +35,7 @@ extern u8 D_80089ADA;
 extern u8 D_8008A310[];
 extern u8 D_800A3B40[];
 extern s8 D_800B56E0;
+/* Proposed Shl07_attraction_speeds; deferred with the body-edit lint rollback. */
 extern s16 D_800D8C30[];
 void func_8004B5CC(StgPos *dst, StgPos *src, s32 arg2, u8 *arg3);
 
@@ -45,6 +52,10 @@ void func_8004B5CC(StgPos *dst, StgPos *src, s32 arg2, u8 *arg3);
  * decremented unless it is 0x7FFF and, if the byte at obj+0x100 is above D_80089ADA,
  * func_8001A008(0x12C, 0, 0) and then func_80031930(rec), else the function returns. When f170 is
  * not 7 it calls func_80031930(rec) directly. */
+/* Moves nearby variant-0x87 effects toward the owner using the selected radius and speed.
+ * A nonpositive speed relocates one effect; positive speed applies collision-adjusted motion.
+ * Updates the owner timer and releases this shell when its activity gates fail. */
+/* Proposed Shl07_attract_effects; deferred because the rename selects lint that needs a body edit. */
 void func_800D888C(StgRec *rec) {
     StgPos near;
     StgPos dir;
@@ -118,4 +129,6 @@ void func_800D888C(StgRec *rec) {
 }
 
 /* Empty: the body does nothing. */
+/* Empty shell hook with no arguments or side effects.
+ * Its intended operation is unknown, so its address name is retained. */
 void func_800D8C20(void) {}

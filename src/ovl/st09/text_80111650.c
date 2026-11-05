@@ -987,7 +987,10 @@ void func_801130F0(StgRec *r) {
     func_800318D8((u8 *)r);
 }
 
-/* Projectile-style handler like func_80112E7C. Mask 0x20000000 in f9C: velocity from the player's rot.y, f46 = -0x1000, state = 1, f08 = 1, f4C = 0, f4E = 0x200, f50 = 0. A hit (when mask 0x20000000 is clear: state != 0 with mask 0x1C000000, or state 0 with mask 0x1A000000) removes the record the same way (func_80031618 effect record, func_8011396C only when it gets one; f00 = 0, func_800318D8 in any case). Without such a hit: when the word at +0x44 or the halfword f48 is non-zero, bytes +0x96/+0x97 are looked up by f0F; pos copied to pos2, func_80113878, func_80030150 on both pairs, func_801135DC, the position stored to +0x90/+0x92/+0x94 (y - 0x10); while f0D < 0x1E, f8C is set to 0x2C808080 (byte +0x8C == 0xFF) or 0x2CFFFFFF on frames where f0D is odd (below 0xF) or nonzero (from 0xF), and f0D + 1 (in every pass with f0D < 0x1E); with f0D >= 0x1E, after all those steps, the record is removed the same way. */
+/* Projectile-style handler like func_80112E7C. Mask 0x20000000 in f9C: velocity from the player's rot.y, f46 = -0x1000, state = 1, f08 = 1, f4C = 0, f4E = 0x200, f50 = 0. A hit (when mask 0x20000000 is clear: state != 0 with mask 0x1C000000, or state 0 with mask 0x1A000000) removes the record the same way (func_80031618 effect record, func_8011396C only when it gets one; f00 = 0, func_800318D8 in any case). Without such a hit: when the word at +0x44 or the halfword f48 is non-zero, bytes +0x96/+0x97 are looked up by f0F; pos copied to pos2, func_80113878, func_80030150 on both pairs, func_801135DC, the position stored to +0x90/+0x92/+0x94 (y - 0x10); while f0D < 0x1E, f8C is set to 0x2C808080 (byte +0x8C == 0xFF) or 0x2CFFFFFF on frames where f0D is odd (below 0xF) or nonzero (from 0xF), and f0D + 1 (in every pass with f0D < 0x1E); with f0D >= 0x1E, after all those steps, the record is removed the same way.
+ * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_801131FC(StgRec *r) {
     /* unused frame slot shared with the sibling functions st00:func_8010F9F4, st03:func_80105694, st05:func_80108324 (in other stage overlays): the same 48 B frame, registers saved at sp+32/36/40, unused local area sp+16..31, sp+44..47 */
     s32 sp10[4]; /* unused: the original's frame has these 16 bytes */
@@ -1017,6 +1020,7 @@ void func_801131FC(StgRec *r) {
             }
         } else if (f & 0x1A000000) {
             /* both arms alike: the shape that makes the cross-jumped tail of the two mask tests come out in the original's order */
+            /* device: identical if/else arms (D12), refused 2026-11-02 */
             if (r->f0B) {
                 r->f9C = 0;
                 goto hit;
@@ -1067,6 +1071,9 @@ hit:
     r->f00 = 0;
     func_800318D8((u8 *)r);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_801131FC);
+#endif
 
 /* Setup step: f88 = 0x3D48000E, f8C = 0x2C808080, f7C = 0, byte +0x76 = 0, func_80030150 on the fix/pos pair, the position stored to +0x90/+0x92/+0x94 (y - 0x10), pos and fix copied to pos2/fix2, bytes +0x96/+0x97 looked up by f0F (D_8011E278 pair, or the D_8011E290 pair when f03 mask 0x80 is set), halfword +0x98 = 0x20, f00 |= 2. */
 void func_80113490(StgRec *r) {

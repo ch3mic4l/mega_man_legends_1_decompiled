@@ -920,6 +920,7 @@ extern s32 D_80138024;
  * entry's byte 2). The object is put on the ground (func_80048E6C). Mode and sub-state: 5 / 4 when the entry's byte +0xF has bit 2, else 1 / 3 for kind 2 (which also sets
  * D_80138024), else 1 / 1. The animation is started (func_800322A8, 0) and a companion object is made (func_80031418: byte +0 = 1, +2 = 0, +3 = 0x40, its position the vector +0x180 with y
  * lowered by 0x180, its rotation copied from +0x54) and linked at sub-record +0x44; with none free the set-up ends there. */
+#ifdef NON_MATCHING
 void func_80111CEC(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
     u8 *comp;
@@ -943,6 +944,7 @@ void func_80111CEC(StgRec *obj) {
     obj->f0C = obj->f0C & 0xF0;
     func_8002F9C4((u8 *)obj, &obj->f03);
     obj->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
     sub->f4.w = 0;
     *(u32 *)((u8 *)sub + 8) = 0; /* PS1-layout: a word over f8 and fA */
@@ -1003,3 +1005,6 @@ void func_80111CEC(StgRec *obj) {
         *(St05P8 *)((u8 *)PS1_P(StgRec, sub->f44) + 0x54) = *(St05P8 *)((u8 *)obj + 0x54); /* PS1-layout */
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110D38", func_80111CEC);
+#endif

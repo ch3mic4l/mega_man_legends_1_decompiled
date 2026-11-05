@@ -2,3 +2,4 @@
 Stg_anim_start = 0x80102DBC; // type:func
 Stg_anim_palette_step = 0x80102EC0; // type:func
 Stg_entry_setup = 0x8010010C; // type:func
+Stg_request_10 = 0x80100374; // type:func

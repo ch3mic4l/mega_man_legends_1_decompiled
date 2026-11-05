@@ -3235,6 +3235,7 @@ extern u8 D_8011E1A4[];
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 
 /* The same function as st00's func_801078B8 (identical asm: tools/families.py). */
+#ifdef NON_MATCHING
 void func_8010FD88(StgRec *obj) {
     Stg4E0Grp *grp = (Stg4E0Grp *)((u8 *)obj + 0x4E0); /* PS1-layout */
     u8 *c;
@@ -3278,6 +3279,7 @@ void func_8010FD88(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
     grp->flags = 0x1E;
     grp->f4 = 0;
@@ -3310,6 +3312,9 @@ void func_8010FD88(StgRec *obj) {
     }
     obj->f15E = 0x4210;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010FD88);
+#endif
 
 void func_8005D6E8(u8 *);
 s32 func_80112918(StgRec *);

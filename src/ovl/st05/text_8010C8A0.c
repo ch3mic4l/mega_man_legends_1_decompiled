@@ -695,6 +695,7 @@ void Stg_near_actor_step(StgRec *);
  * copy of the position and the heading f56. Then points f10 at a stage-local table, clears f54, f58, f44, f48, f6E, fB0, fB2 and f78, sets f08 = 1 (the state
  * of the table whose handler is Stg_near_actor_step), state = 0, f0B = 0 and f09 = f0D & 7 (the mode), starts animation 0 (func_800322A8) and runs
  * Stg_near_actor_step once. Argument: the actor record. Returns nothing. */
+#ifdef NON_MATCHING
 void Stg_near_actor_init(StgRec *actor) {
     StgSub348 *sub = (StgSub348 *)((u8 *)actor + 0x348); /* PS1-layout */
     u32 size_b;
@@ -720,6 +721,7 @@ void Stg_near_actor_init(StgRec *actor) {
         actor->f158 = 0x2000200;
         size_b = 0x200;
     }
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)actor + 0x15C) = size_b; /* PS1-layout */
     actor->f15E = 0x4210;
     sub->flags = 2;
@@ -748,6 +750,9 @@ void Stg_near_actor_init(StgRec *actor) {
     func_800322A8((u8 *)actor, 0, 0);
     Stg_near_actor_step(actor);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010C8A0", Stg_near_actor_init);
+#endif
 
 extern u32 D_80130B8C[][3];
 extern u32 D_801310F4[];
@@ -2047,6 +2052,7 @@ void func_8010FE10(ObjHdr *hdr) {
  * starts animation 2 (func_800322A8) and runs one frame of it (func_8010FF58). Name: unknown (which object it drives was not seen).
  * codegen: the original copies the fixed-point position (+0x1C..+0x2B) into a local it never reads (the 16 bytes at sp+0x10; a leftover,
  * kept for the match: without it 29 differing lines, 268 -> 236 B); the lookup is an if/else of two calls, as in its twin func_80116A2C. */
+#ifdef NON_MATCHING
 void func_8010FE4C(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0x368; /* PS1-layout: the sub-record (flag halfword, word, a position and a size) */
     StgPos32 pos;
@@ -2058,6 +2064,7 @@ void func_8010FE4C(StgRec *obj) {
         func_8002F9C4((u8 *)obj, 0);
     }
     obj->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: the word over f15C/f15E, formed from the record */
     obj->f15E = 0x4210;
     *(u16 *)sub = 0;
@@ -2082,6 +2089,9 @@ void func_8010FE4C(StgRec *obj) {
     func_800322A8((u8 *)obj, 2, 0);
     func_8010FF58(obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010C8A0", func_8010FE4C);
+#endif
 
 extern u32 D_8013132C[];
 

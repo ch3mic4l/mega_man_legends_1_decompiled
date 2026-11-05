@@ -778,7 +778,10 @@ extern u8 D_8011743C[];
 void func_80036478(u8 *, u8, u32);
 /* Set-up: f00 |= 6, func_8002F9C4(rec, 0), f78 = PS1_A(D_8011743C), f74 = 1, f0C = f44 = 0, f56 = rand() & 0xFFF, fB4 = 0x808080, fE4 = 0x02000000,
  * func_80036478(rec + 0xCC, 1, -0x60), fEC = fE8 = 0, fDC = rand() & 0xFFF. h = func_80048E6C(rec) is stored in fDE; when pos.y is more than h - 0x82 (below it on
- * screen), pos.y = h - 0x82 and fE0 = 0x82, else fE0 = pos.y - h. The halfword at +0xE2 = -0x82, f08++. */
+ * screen), pos.y = h - 0x82 and fE0 = 0x82, else fE0 = pos.y - h. The halfword at +0xE2 = -0x82, f08++.
+ * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_80112348(StgRec *r) {
     s32 h;
     s32 y;
@@ -810,6 +813,7 @@ void func_80112348(StgRec *r) {
     r->fDE = h;
     if (lim < y) {
         /* The two arms are identical on purpose: the split makes the compiler copy the y value into its own register. */
+        /* device: identical if/else arms (D12), refused 2026-11-02 */
         if (t) {
             r->pos.y = h - 0x82;
             d = 0x82;
@@ -825,6 +829,9 @@ void func_80112348(StgRec *r) {
     ((s16 *)(sub + 0x16))[0] = -0x82;
     r->f08++;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80112348);
+#endif
 
 s32 func_80112300(u8 *arg0);
 /*

@@ -46,6 +46,7 @@ extern u16 D_8011AF58[104];
  * stores as in case 0, f78 = 0, fAC = 8, fAD = 0xFF, f0C = 8, f08 += 1. Case 4 does nothing. Then with mode = fAC: if
  * mode != fAD, f0D == 0 calls func_800322A8(rec, mode, f0C), else func_80032304(rec, mode, f0C) and func_800334C4(rec);
  * if mode == fAD, f0D == 0 calls func_80032488(rec), else func_80032538(rec) and func_800334C4(rec). */
+#ifdef NON_MATCHING
 void func_80102D3C(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     u8 mode;
@@ -64,6 +65,7 @@ void func_80102D3C(ObjHdr *h) {
         func_8002F9C4((u8 *)obj, (u8 *)obj + 3 /* PS1-layout */);
         obj->f158 = 0x02000200;
         /* a word over f15C and f15E, then the halfword f15E over its upper half; kept as two stores for matching */
+        /* device: cast word store at +0x15C, refused 2026-11-04 */
         *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout */
         obj->f15E = 0x4210;
         obj->fAD = 0xFF;
@@ -101,6 +103,7 @@ void func_80102D3C(ObjHdr *h) {
             func_8002F9C4((u8 *)obj, (u8 *)obj + 3 /* PS1-layout */);
             obj->f158 = 0x02000200;
             /* same word-then-halfword pair as in case 0 */
+            /* device: cast word store at +0x15C, refused 2026-11-04 */
             *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout */
             obj->f15E = 0x4210;
             obj->f78 = 0;
@@ -128,6 +131,9 @@ void func_80102D3C(ObjHdr *h) {
     func_80032538(obj);
     func_800334C4((u8 *)obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80102D3C", func_80102D3C);
+#endif
 
 extern u32 D_8011B028[];
 
@@ -138,14 +144,19 @@ void func_80102FD8(ObjHdr *hdr) {
 }
 
 /* f158 = 0x02000200, the word at f15C = 0x42100200, f00 |= 2, func_8002F9C4(rec, 0), func_800322A8(rec, 1, 0), f09 += 1. */
+#ifdef NON_MATCHING
 void func_80103014(StgRec *arg0) {
     arg0->f158 = 0x02000200;
-    *(u32 *)&arg0->f15C = 0x42100200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout */
     arg0->f00 = arg0->f00 | 2;
     func_8002F9C4((u8 *)arg0, 0);
     func_800322A8((u8 *)arg0, 1, 0);
     arg0->f09 = arg0->f09 + 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80102D3C", func_80103014);
+#endif
 
 extern s32 D_800C4C58;
 
@@ -283,6 +294,7 @@ PS1_LAYOUT(Stg17Sub308, 0x34);
 /* Resets a freshly created st17 record and its Stg17Sub308 block: the block's counters go to 0 (f0C to -1), f08 takes
  * byte 0xA and the record's f6E/fB0/fB2 take byte 0xC << 4 from the D_80098844[rec->f02] entry; flag bit 2 is set and the
  * word fields get their start values. Runs when the record is set up (caller unknown). */
+#ifdef NON_MATCHING
 void func_801033E4(StgRec *rec, s32 *blk) {
     Stg17Sub308 *sub = (Stg17Sub308 *)blk;
     s32 scaled;
@@ -309,6 +321,7 @@ void func_801033E4(StgRec *rec, s32 *blk) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
     rec->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout */
     rec->fAD = 0xFF;
     *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
@@ -326,6 +339,9 @@ void func_801033E4(StgRec *rec, s32 *blk) {
     rec->fB0 = scaled;
     rec->fB2 = scaled;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80102D3C", func_801033E4);
+#endif
 
 void func_8010483C(StgRec *, u8 *);
 extern u32 D_8011B03C[];
