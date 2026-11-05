@@ -398,7 +398,8 @@ FUNCTEST_GEN_WRAPS = ["func_8005D7C0", "func_80050C2C", "func_8001D854", "func_8
                       "PutDrawEnv",
                       "DrawOTag",
                       "ClearOTagR",
-                      "pc_hook_idle"]
+                      "pc_hook_idle",
+                      "func_8005D4E8"]
 # the callees of func_80051F08 that its test replaces by recording doubles (src/pc/functest/func_80051F08.c; own hooks in wraps.c, NULL in every other test): the asm helpers of
 # game_800485E4.c except func_800534E0 and func_80052B04, which are C in func_80051F08's own translation unit (since m7-card-t9n and m7-card-t9o: FUNCTEST_DOUBLES entries above; the others are cross-object references: the stubs are defined elsewhere), func_800301A8 (game_8001F23C.c) and the library's RotMatrixYXZ
 FUNCTEST_HIT_WRAPS = ["MulMatrix2", "MulMatrix", "ApplyMatrix",
@@ -479,7 +480,9 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                         ("st0a", ["func_8010C0A0", "func_801004E4", "func_8010A6C0", "func_80104154",
                                   "func_8010FA0C", "func_8010FBD0"]),
                         ("st0c", ["func_80107640", "func_80109B1C", "func_8010A048", "func_80102A60", "func_80100DE8"]), ("st10", ["func_80107364", "func_801020E0"]), ("st11", ["func_80100284", "func_80105F7C", "func_8010139C", "func_80103F0C", "func_80103EBC", "func_80103ECC", "func_80107DBC", "Stg_near_obj_register"]),
-                        ("st17", ["func_80107AEC", "func_8010A3A8", "func_8010A364"]),
+                        ("st17", ["func_80107AEC", "func_8010A3A8",
+                                  "func_8010A364",
+                                  "func_8010B7A4"]),
                         # the SUPPORT screen's draw and its camera interpolation, called by the step functions in their own overlay (Support_roll_talk_step's test: src/pc/functest/support_Support_roll_talk_step.c)
                         ("support", ["func_801D8490", "func_801D8B68", "Support_roll_menu_talk", "Support_roll_weapons_menu", "Support_roll_item_menu", "Support_roll_car_menu", "func_801DBBE0", "func_801D9504", "func_801DB1C0", "func_801D9388", "func_801DA7DC", "func_801D952C", "func_801D9794", "Support_roll_enhance_choice"])]
 # warnings: sensible for decompiled code (its leftovers are not errors), but the two cast warnings that mean
