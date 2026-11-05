@@ -2550,3 +2550,8 @@ void st1a__func_8010DDAC(StgRec *a) { if (ft_st1a_motion_wrap && ft_gen_hook) ft
 
 void __real_st1a__func_8010DD24(StgRec *a);
 void st1a__func_8010DD24(StgRec *a) { if (ft_st1a_motion_wrap && ft_gen_hook) ft_gen_hook(FTG_ST1A_DD24, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st1a__func_8010DD24(a); }
+
+/* st1d_func_8010ADCC: joint-pose call boundary. */
+int ft_solsw122_wrap;
+void __real_Actor_joint_pose_build(u8 *, MATRIX *);
+void __wrap_Actor_joint_pose_build(u8 *a, MATRIX *b) { if (ft_solsw122_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW122_JOINT, FTG_ARG(a), FTG_ARG(b), 0); else __real_Actor_joint_pose_build(a, b); }
