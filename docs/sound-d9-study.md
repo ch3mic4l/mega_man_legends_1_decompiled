@@ -36,7 +36,7 @@ closure merely to reach a sound scenario.
 | **B. Software SPU + original libsnd logic** | Core: 10–20; combination: **not viable under D9** | Hardware alone lacks a sequencer. Original library logic is absent from the PC binary; an execution engine and implementation translation are excluded. | Isolated core vectors can pass while game sequencing remains absent. |
 | **C. Native libsnd/libspu + shared software SPU** | **12–20**, first slice 5–8; another 5–10 if reverb/rare behavior needs extensive fitting | Recommended. Both paths share sample memory, voices and timing. Higher initial cost than A; allocation quirks remain independent of hardware accuracy. | API/event diffs plus ADPCM, loop, ADSR, pitch, clipping and reverb vectors; combined XA/voice output and timed status. |
 
-**Why B cannot play the game:** original libsnd stays `INCLUDE_ASM`; those macros are empty for PC
+**Why B cannot supply the sequencer:** original libsnd stays `INCLUDE_ASM`; those macros are empty for PC
 (`include/include_asm.h:24–27`, `:83–84`; `docs/PLAN.md:396`). Game C wrappers are library clients.
 An SPU core supplies no code to parse a SEP or allocate notes. Running the original inside the native
 game would require the excluded execution engine; translating its implementation violates the source
@@ -545,6 +545,8 @@ tempo/resolution needs its own fractional accumulator. Wrong rounding accumulate
 order loses an attack or changes EOS/status at a frame boundary. Exact console NTSC timing differs
 from the runtime's chosen 60 Hz; document and compare that existing approximation rather than silently
 altering the whole clock in D9.
+The native model does not charge PS1 CPU cycles for each C instruction. Mixed-output comparisons
+need measured onset tolerances as well as sample-value error; event/frame parity alone is insufficient.
 
 XA decoding/output already exists: `src/pc/cd/xa.c:171–206`, SDL queuing in
 `src/pc/xaplay/xaplay.c:85–107`, and the existing listening result in `docs/pc-port.md:55`.
