@@ -1865,9 +1865,10 @@ FTG_D(FTG_ST0A_FA0C, st0a__func_8010FA0C, (void *a, void *b, s32 c), (a, b, c), 
 FTG_D(FTG_ST0A_FBD0, st0a__func_8010FBD0, (void *a, void *b), (a, b), a, b, 0)
 FTG_D(FTG_ST0A_04E4, st0a__func_801004E4, (void), (), 0, 0, 0)
 FTG_D(FTG_ST07_020C, st07__func_8010020C, (void), (), 0, 0, 0)
-/* st07_func_801026F8.c, st07_func_80103EDC.c, st07_func_80103460.c: the tail handlers of the st07 init steps */
+/* st07_func_801026F8.c (with func_80102CCC for func_80102C18), st07_func_80103EDC.c, st07_func_80103460.c: the tail handlers of the st07 init steps */
 FTG_D(FTG_ST07_OPTANIM, st07__Stg_step_optional_actor_animation, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST07_3080, st07__func_80103080, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST07_2CCC, st07__func_80102CCC, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST07_SCHED, st07__Stg_step_scheduled_actor, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST07_SCHEDALT, st07__Stg_step_scheduled_actor_alt, (StgRec * a), (a), a, 0, 0)
 /* st07_func_8010384C.c: the byte-script pair behind the record (the sub-record is StgSeq in st07's text.c) */
