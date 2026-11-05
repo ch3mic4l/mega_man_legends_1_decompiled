@@ -751,6 +751,23 @@ static const struct {
     {"st1d_func_80113238", functest_st1d_func_80113238},
 
     {"st06_func_80105D20", functest_st06_func_80105D20},
+
+    {"st13_func_80103C20", functest_st13_func_80103C20},
+    {"st19_func_80113930", functest_st19_func_80113930},
+    {"st19_func_80113048", functest_st19_func_80113048},
+    {"st19_func_80114CC0", functest_st19_func_80114CC0},
+    {"func_80038370", functest_func_80038370},
+    {"st13_func_8010C0DC", functest_st13_func_8010C0DC},
+    {"st13_func_8010F4A0", functest_st13_func_8010F4A0},
+    {"st13_func_80109BEC", functest_st13_func_80109BEC},
+    {"st13_func_8011043C", functest_st13_func_8011043C},
+    {"st13_Stg_actor_variant_init", functest_st13_Stg_actor_variant_init},
+    {"st13_Stg_obj_init_child", functest_st13_Stg_obj_init_child},
+    {"func_80028DE0", functest_func_80028DE0},
+    {"st13_func_80107640", functest_st13_func_80107640},
+    {"st13_func_80105F14", functest_st13_func_80105F14},
+    {"func_8001B89C", functest_func_8001B89C},
+    {"func_80011C90", functest_func_80011C90},
 };
 
 int main(int argc, char **argv) {

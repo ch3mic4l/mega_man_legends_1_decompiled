@@ -243,7 +243,23 @@ FUNCTEST_DOUBLES = [
     ('src/main/game_800203A8.c', 'func_800272D0', 'real'),
     ('src/main/game_800485E4.c', 'Contact_move_target', 'real'),
     ('src/main/game_800485E4.c', 'func_80051F08', 'real'),
-    ("src/main/game_80031618.c", "func_80031734", "real")]
+    ("src/main/game_80031618.c", "func_80031734", "real"),
+    ("src/main/game_800203A8.c", "Model_draw_jointed_st17", "real"),
+    ("src/main/game_800203A8.c", "Model_draw_jointed", "real"),
+    ("src/main/game_80017618.c", "Cd_set_mix_volume", "real"),
+    ("src/main/game.c", "Game_system_init", "real"),
+    ("src/main/game.c", "Pads_update", "real"),
+    ("src/main/game.c", "func_80012938", "real"),
+    ("src/main/game.c", "func_80012C80", "real"),
+    ("src/main/game.c", "func_80012E10", "real"),
+    ("src/main/game_80017618.c", "func_80017734", "real"),
+    ("src/main/game_80017618.c", "func_800178FC", "real"),
+    ("src/main/game_80017618.c", "func_80017B24", "real"),
+    ("src/main/game_80017618.c", "func_8001A110", "real"),
+    ("src/main/game_80017618.c", "Cd_supervise", "real"),
+    ("src/main/game_800203A8.c", "func_800203A8", "real"),
+    ("src/main/game_800485E4.c", "func_80053B40", "real"),
+    ("src/main/game_80064060.c", "func_80064060", "real")]
 # a double that forwards to the production function when no test sets a hook (src/pc/functest/wraps.c, func_8003AC24): the weakened symbol keeps its
 # body, which the copy also exports under this name (objcopy --add-symbol at the start of the function's own section, -ffunction-sections)
 FUNCTEST_REAL_ALIAS = {"func_8003AC24": "ft_real_func_8003AC24"}
@@ -300,7 +316,6 @@ FUNCTEST_GEN_WRAPS = ["func_8005D7C0", "func_80050C2C", "func_8001D854", "func_8
                       # func_8003A744's test (src/pc/functest/func_8003A744.c): the three GTE set-up calls
                       "SetBackColor", "SetLightMatrix", "SetColorMatrix",
                       # func_801D8490's test (src/pc/functest/support_func_801D8490.c): the draw record function Support_draw_models (C) calls
-                      "Model_draw_jointed",
                       # Support_roll_change_weapon's test (src/pc/functest/support_Support_roll_change_weapon.c): the CD query and the two asm routines of the SUPPORT overlay it calls
                       "Cd_is_busy",
                       # Support_roll_enhance_weapon's test (src/pc/functest/support_Support_roll_enhance_weapon.c): two more asm routines of the overlay and four routines of main
@@ -373,7 +388,18 @@ FUNCTEST_GEN_WRAPS = ["func_8005D7C0", "func_80050C2C", "func_8001D854", "func_8
                       "RotMatrixX",
                       "func_800302E4",
                       "func_8003697C",
-                      "func_8001D974"]
+                      "func_8001D974",
+                      "func_80031734",
+                      "__real_Cd_control_b_retry",
+                      "CdIntToPos",
+                      "__main",
+                      "DrawSync",
+                      "ResetGraph",
+                      "PutDispEnv",
+                      "PutDrawEnv",
+                      "DrawOTag",
+                      "ClearOTagR",
+                      "pc_hook_idle"]
 # the callees of func_80051F08 that its test replaces by recording doubles (src/pc/functest/func_80051F08.c; own hooks in wraps.c, NULL in every other test): the asm helpers of
 # game_800485E4.c except func_800534E0 and func_80052B04, which are C in func_80051F08's own translation unit (since m7-card-t9n and m7-card-t9o: FUNCTEST_DOUBLES entries above; the others are cross-object references: the stubs are defined elsewhere), func_800301A8 (game_8001F23C.c) and the library's RotMatrixYXZ
 FUNCTEST_HIT_WRAPS = ["MulMatrix2", "MulMatrix", "ApplyMatrix",
@@ -411,7 +437,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C"]), ("st02", ["func_801002C8", 
                                   "func_8010DAFC",
                                   "func_8010F8E8"]),
                         # st13_func_80100CA0.c: actor handlers.
-                        ("st13", ["func_80100DDC", "func_8010103C", "func_80100FA4", "func_80102C7C", "func_80102D70", "func_801029E0", "func_80103A4C"]),
+                        ("st13", ["func_80100DDC", "func_8010103C", "func_80100FA4", "func_80102C7C", "func_80102D70", "func_801029E0", "func_80103A4C", "func_8010B9F0", "func_8010C46C", "func_8011043C", "func_8010B82C", "func_8010B7DC", "func_8010B7EC", "func_8010CAD4", "func_80107640"]),
                         # the 424 B family of st03 (walker424.h; src/pc/functest/st12_func_80106F28.c, st1b_func_8010A380.c, st19_func_8010B64C.c): the snap and step callees of the walker's heading step
                         ("st15", ["func_801002B8"]),
                         ("st0f", ["func_80103C28", "func_80103CD8", "func_80103E08"]),
@@ -425,7 +451,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C"]), ("st02", ["func_801002C8", 
                         ("st12", ["func_801070D0", "func_801075FC"]),
                         ("st1b", ["func_8010A528", "func_8010AA54"]),
                         # st19 func_80114E60 and func_80111458 (src/pc/functest/st19_func_80114E60.c, st19_func_80111458.c): the spawn routine and the sound-slot setter, C in their own translation unit
-                        ("st19", ["func_801139E4", "func_8010B7F4", "func_8010BD20", "func_80114FC4", "func_80111C08", "func_80111C6C", "func_80111B1C"]),
+                        ("st19", ["func_801139E4", "func_8010B7F4", "func_8010BD20", "func_80114FC4", "func_80111C08", "func_80111C6C", "func_80111B1C", "func_80113A2C", "func_80115008"]),
                         # st1a_func_80103ECC.c: intro bursts; st1a_func_801226E4.c: homing tail;
                         # st1a_func_80116874.c: actor steps; st1a_actor_init.c and st1a_func_80118270.c: entry;
                         # st1a_func_80122268.c: attachment; st1a_func_80102DD8.c: fade;
