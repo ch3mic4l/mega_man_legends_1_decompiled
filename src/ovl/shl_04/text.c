@@ -20,7 +20,7 @@ void Shl04_register_follow_collision(void *);
 /* Clears the near-object mask and frame counter, then enters the follow state.
  * Registers the collision span and queues the start sound; runs as state 0. */
 void Shl04_initialize_follow(StgRec *rec) {
-    /* Shared unused sp+0x10..0x27 is covered by same-overlay Shl04_update_follow:
+    /* Shared unused sp+0x10..0x27 is covered by same-overlay sibling Shl04_update_follow:
      * its original 0x68-byte frame leaves sp+0x10..0x2F unused (rotation at +0x30). */
     s32 shared_frame_slot[6]; /* unused: the original frame is 0x18 bytes larger than the C needs */
     Nearobj_mask_clear(rec->f0D);
