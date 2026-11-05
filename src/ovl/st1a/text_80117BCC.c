@@ -314,10 +314,12 @@ void func_80118440(ObjHdr *h) {
  * block, then splits on f03: 0 gives colour 0x421, fAC 1, init byte 0x12 = 0 and state f08 = 1; otherwise colour 0x4210, fAC 0,
  * byte 0x12 = 1 and f08 = 2. Ends with f09, state and f0B cleared. rec: the object; scene: unused (the scene record); init: its
  * 0x14-byte init block. What the init block holds is not known, so the name stays. */
+#ifdef NON_MATCHING
 void func_80118560(StgRec *rec, void *scene, void *block) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
     rec->f78 = 0;
     rec->fAD = 0xFF;
@@ -340,6 +342,9 @@ void func_80118560(StgRec *rec, void *scene, void *block) {
     rec->state = 0;
     rec->f0B = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80118560);
+#endif
 
 typedef struct {
     u16 f00;        /* 0x00 */
@@ -840,6 +845,7 @@ static inline void Foe_set_tint(StgRec *rec, u16 c) {
  * It sets f6E/fB0/fB2 to byte 8 of the entry D_8009884C[f02] shifted left 7, fills D_80139738 with f6E/10 times 9, 6, 4 and 1 followed by
  * -1 and stores its address in the block's f74, sets f08 = 1 and f09 = 0, and calls func_800322A8(rec, 0, 0), Hud_row_take(rec, 0, 0, 0x81,
  * 0x805058) and func_80119714. */
+#ifdef NON_MATCHING
 void func_80119320(StgRec *rec) {
     StgFoeInit *s = (StgFoeInit *)((u8 *)rec + 0x440); /* PS1-layout */
     u8 *e;
@@ -848,6 +854,7 @@ void func_80119320(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: word over f15C and f15E; the halfword store of f15E below overlaps it, as the original has it; matching: this halfword store stays although the word store already clears those bits (removing it changes ten listing lines and shrinks the function by 4 bytes) */
     rec->f15E = 0;
     Foe_set_tint(rec, 0x4210);
@@ -939,6 +946,9 @@ void func_80119320(StgRec *rec) {
     Hud_row_take((u8 *)rec, 0, 0, 0x81, 0x805058);
     func_80119714(rec);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80119320);
+#endif
 
 /* Per-tick update of a foe record: copies fAC to fAD and pos/fix/rot to pos2/fix2/rot2, sets the pad halfwords of the 16 vectors from 0x180
  * to 0x4210, stores rand() in f02 of the block at +0x440, calls func_8005D4C0, calls func_8011C260 when bit 2 of the block's f00 is set and
@@ -2376,6 +2386,7 @@ void func_80033500(ActAnimColor *);
  * on y, 0, 0x04000000 on z) with fix2 copy, f08 = 1, clears f54, f58, f64/f66, f44 to f4A, f56,
  * f78, f10, f09. Sets sub f98 = 1, f9A = f9B = 0, then (f98 > 0 always here) f98 = 0 and
  * func_800322A8(rec, f9A, f9B); the func_80032488(rec) branch is dead. */
+#ifdef NON_MATCHING
 void func_8011C620(StgRec *arg0) {
     StgSub440 *s = (StgSub440 *)((u8 *)arg0 + 0x440); /* PS1-layout */
 
@@ -2384,6 +2395,7 @@ void func_8011C620(StgRec *arg0) {
     func_80033500((ActAnimColor *)arg0);
     func_800177CC(s, (u8 *)arg0 + 0x520 /* PS1-layout */);
     *(u32 *)((u8 *)arg0 + 0x158) = 0x02000200; /* PS1-layout; matching: the byte-based store (the plain arg0->f158 store is scheduled below the D_800C1B6B load: 11 differing lines, 364 vs 368 bytes) */
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: word over f15C and f15E */
     *(u32 *)((u8 *)arg0 + 0x51C) = 0; /* PS1-layout */
     if (D_800C1B6B >= 2) {
@@ -2419,6 +2431,9 @@ void func_8011C620(StgRec *arg0) {
         func_80032488(arg0);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011C620);
+#endif
 
 void func_8011EAFC(StgRec *, s32);
 void func_8011ED6C(StgRec *);

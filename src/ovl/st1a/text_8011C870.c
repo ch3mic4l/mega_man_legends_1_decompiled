@@ -1455,6 +1455,7 @@ StgRec *func_8011F27C(void) {
  * clears f0C to f0F and advances f08. Case 1 calls func_8002FEA4(rec, f44, 0, 0) when f44 is
  * nonzero, then calls func_80032488(rec) when f0C is 0, else func_800322A8(rec, f0D, 0) and
  * clears f0C. */
+#ifdef NON_MATCHING
 void func_8011F3E0(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     s16 temp_a1;
@@ -1466,6 +1467,7 @@ void func_8011F3E0(ObjHdr *h) {
         *(s32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout: a word store over f44 and f46 */
         *(s32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout: a word store over f48 and f4A */
         arg0->f158 = 0x02000200;
+        /* device: cast word store at +0x15C, refused 2026-11-04 */
         *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word store over f15C and f15E */
         arg0->f78 = 0;
         func_800322A8((u8 *) arg0, 0x14, 0);
@@ -1489,6 +1491,9 @@ void func_8011F3E0(ObjHdr *h) {
         return;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011F3E0);
+#endif
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2, then calls the handler D_80133078[f08] with
  * the record. */
