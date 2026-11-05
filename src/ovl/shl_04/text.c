@@ -8,6 +8,7 @@
 
 extern u32 Shl04_state_handlers[];
 
+/* Runs the state handler of a stage record: calls the function that the table Shl04_state_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 /* Runs the shell state selected by f08 through its local handler table.
  * Called by the shell overlay entry table; the shell operation is in its state handlers.
  * Proposed Stg_dispatch_state; family copies outside this pool. */
@@ -17,9 +18,13 @@ void func_800D8804(StgRec *obj) {
 
 void Shl04_register_follow_collision(void *);
 
+/* Calls Nearobj_mask_clear(f0D), sets the byte f0B to 0, adds 1 to the byte f08, calls Shl04_register_follow_collision(record), then
+ * func_8001A050(0x123, &pos). */
 /* Clears the near-object mask and frame counter, then enters the follow state.
  * Registers the collision span and queues the start sound; runs as state 0. */
 void Shl04_initialize_follow(StgRec *rec) {
+    /* The earlier other-overlay reference is historical; the same-overlay sibling below is the current witness. */
+    /* unused frame slot shared with the sibling functions shl_07:func_800D8840 (in other stage overlays): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     /* Shared unused sp+0x10..0x27 is covered by same-overlay sibling Shl04_update_follow:
      * its original 0x68-byte frame leaves sp+0x10..0x2F unused (rotation at +0x30). */
     s32 shared_frame_slot[6]; /* unused: the original frame is 0x18 bytes larger than the C needs */
@@ -105,6 +110,10 @@ void Shl04_update_follow(StgRec *rec) {
     Shl04_register_follow_collision(rec);
 }
 
+/* Registers the record in the near-object table (func_8003430C): the first position is the position +0x3C8 of the near-object of id +0xC
+ * (func_80036294) extrapolated by four times its distance from the position +0x3C0, the second that position +0x3C8 itself (extents 8 and 0x14),
+ * then 0x200, the flag 0x4000, the record's byte +1, its area +0xC4 and the player's table value (func_800375D4, slot 4) | 0x88000000, 0, 0x80.
+ * The words +0xC4 and +0xC8 of the record are then cleared. */
 /* Registers the followed object's transformed position and its extrapolated position.
  * Uses the player's slot-4 contact value, then clears the shell contact-result words.
  * Called at initialization and after each live follow step. */
@@ -127,9 +136,12 @@ void Shl04_register_follow_collision(void *record) {
 
 /* Empty contact hook called by Shl04_update_follow; neither argument is used.
  * The intended operation is unknown, so its address name is retained. */
-void func_800D8ADC(StgRec *rec, s32 unused) {}
+void func_800D8ADC(StgRec *rec, s32 unused) {} /* an empty step: Shl04_update_follow passes the record and 1 */
 
-extern u32 D_800DD600; /* the address of a record whose vector +0x20 is the offset applied (PS1_P) */
+extern u32 D_800DD600; /* Places the near-object's matrix +0x248 (PS1-layout): a copy of its matrix +0x228 is rotated by rot (RotMatrix, MulMatrix) and gets as translation the
+ * vector +0x20 of the record D_800DD600 transformed by the unrotated copy (ApplyMatrix) plus the position +0x3C0; the translation is also stored as the halfword
+ * position +0x3C8. */
+/* the address of a record whose vector +0x20 is the offset applied (PS1_P) */
 
 /* Transforms D_800DD600's offset through the followed object's base matrix.
  * Writes its rotated display matrix and translated position for the follow state.
@@ -150,6 +162,7 @@ PS1_LAYOUT(Shl04Object, 0x3D0);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the assembly retains its larger stack frame. */
+/* Original-note local names: `rot` is now `rotation`. */
 void func_800D8AE4(u8 *record, SVECTOR *rotation) {
     VECTOR offset_world;
     SVECTOR offset;
