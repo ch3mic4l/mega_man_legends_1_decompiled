@@ -1,11 +1,13 @@
 # m7-solsw96 r1: bounded FUNCTIONAL-to-MATCHING retries
 
 Base: `897f4a11d801ea639da51f2c7fd929d30d2514c4`, branch `solsw96`.
-Result: **0 promoted / 4 fresh misses / 19 untried beyond measurement and history screening**.
+Initial checkpoint: **0 promoted / 4 fresh misses / 19 untried beyond measurement and history screening**.
+Conversion work resumed at 21:10 PST on 2026-11-04; the resumed phase below is in progress.
 All 23 pool entries remain unchanged FUNCTIONAL. No production source, guard,
 declaration, compiler setting, symbol, fixture or claim changed. No permuter,
-farm test or local PC test ran. Conversion work ended at 20:49 PST on
-2026-11-04, before the upcoming overnight 02:00 cutoff.
+farm test or local PC test ran. The first batch ended at 20:49 PST on
+2026-11-04. The orchestrator clarified that conversions stop at 02:00 on
+Thursday 2026-11-05, with the report due at 02:30 that night.
 
 ## Method
 
@@ -122,7 +124,7 @@ constant, narrow copy, fake pointer, barrier or new frame slot was added.
 No match or retained score-only change. The existing assembly-derived fixture
 and explicit matrix-padding preservation remain unchanged.
 
-## Complete pool census
+## Initial pool census
 
 Figures below are whole-unit NON_MATCHING baselines, sorted by differing-line
 count. Every entry is unchanged at the base. Untried means no fresh source-form
@@ -163,3 +165,195 @@ expected-object setup, scoring and history search.
 No promotion means no fixture retirement or new naming pass. The task's note
 is appended to `docs/naming-log.md`; no names-table row or `[sym]` commit is
 justified. No new ruling question or unruled MATCHING form is submitted.
+
+
+## Resumed conversion phase: progress checkpoint
+
+The 20:49 closure was premature. Work resumed at 21:10 under the explicit
+orchestrator clarification. The existing commit is retained; this checkpoint
+records additional hand-written probes, not final closure. No source form has
+been retained and no new test or farm run has been launched. The original
+configured compilers, current linked ELF and isolated-probe method still apply.
+
+The original-frame audit corrects the earlier blanket description of CD8's pad:
+`func_800545C8` alone has a 0x20 frame with only s0/ra at +0x18/+0x1C and
+no stack address formation; it covers the whole +0x10..+0x17 gap. It was
+already named in mainrule1 Q4. That evidence does not legalize the separately
+refused per-iteration invariant recomputation, which every resumed CD8 trial
+removes. No second sibling or cross-overlay frame was combined.
+
+New work covers consumed input reuse, real loop back edges, true corner/record
+arrays, complete arms, independent initialization orders and coherent typed
+camera fields. The geometry constants without a loop, narrower ABI, scalar
+array alias, empty wrapper, integer pointer round trip and unset-local hits
+remain excluded. No permuter or automatic mutation search was used.
+
+The camera-reset table study adds a scratch absolute anchor `D_8009A55C` at
+the original last-word address minus 15 words. A real 16-word array then
+contains every reverse-loop index, eliminating the before-array pointer.
+The scratch ELF is a copy of the current ELF with only that extra symbol;
+its code is unchanged. These rows are scratch evidence only: any promotion
+would require a real symbol declaration and a normal linked MATCH. The two
+real extents tested are the four-word saved position and 0xE4-byte camera.
+The typed reset/turnaround records have exact PS1_LAYOUT assertions.
+
+All numbers below are isolated control/trial lines and scores; sizes are
+generated/original when they differ, otherwise the original function size.
+
+### func_80037CD8 resumed probes
+
+| Form | Lines / score | Generated / original bytes |
+| --- | ---: | ---: |
+| resume-cell-reuse | 30 / 355 | 640 / 648 |
+| resume-cell-reuse-no-slot | 34 / 381 | 640 / 648 |
+| resume-destructive-return | 29 / 350 | 640 / 648 |
+| resume-return-unscoped | 29 / 350 | 640 / 648 |
+| resume-do-fallback-offset | 32 / 470 | 644 / 648 |
+| resume-do-low-before-high | 32 / 470 | 644 / 648 |
+| resume-do-cell-reuse | 40 / 510 | 644 / 648 |
+| resume-do-unsigned-offset | 40 / 510 | 644 / 648 |
+
+### func_8003B4BC resumed probes
+
+| Form | Lines / score | Generated / original bytes |
+| --- | ---: | ---: |
+| resume-control | 1 / 10 | unchanged |
+| resume-group-to-shift | 4 / 25 | unchanged |
+| resume-record-to-shift | 7 / 45 | unchanged |
+| resume-group-to-choice | 1 / 10 | unchanged |
+| resume-stage-to-choice | 15 / 475 | 140 / 132 |
+
+### func_8003B540 resumed probes
+
+| Form | Lines / score | Generated / original bytes |
+| --- | ---: | ---: |
+| resume-control | 5 / 35 | unchanged |
+| resume-record-to-shift | 27 / 1085 | 120 / 116 |
+| resume-stage-to-shift | 29 / 1315 | unchanged |
+
+### func_80031D5C resumed probes
+
+| Form | Lines / score | Generated / original bytes |
+| --- | ---: | ---: |
+| resume-target-to-result | 12 / 120 | unchanged |
+| resume-current-to-result | 12 / 125 | unchanged |
+| resume-explicit-clamp-join | 8 / 105 | unchanged |
+| resume-complete-wrap-arms | 8 / 105 | unchanged |
+| resume-complete-backward-arms | 22 / 1100 | 104 / 112 |
+
+### func_80031F84 resumed probes
+
+| Form | Lines / score | Generated / original bytes |
+| --- | ---: | ---: |
+| resume-mode-to-bearing | 24 / 523 | 300 / 308 |
+| resume-result-to-bearing | 28 / 1210 | 292 / 308 |
+| resume-branch-result-reuse | 23 / 615 | 300 / 308 |
+| resume-default-in-four-window-arm | 30 / 806 | 300 / 308 |
+
+### func_80015DB4 resumed probes
+
+| Form | Lines / score | Generated / original bytes |
+| --- | ---: | ---: |
+| resume-control | 8 / 250 | unchanged |
+| resume-tail-derived-head | 34 / 450 | 300 / 308 |
+| resume-db-before-tail | 34 / 450 | 300 / 308 |
+| resume-cursor-to-tail | 32 / 780 | 300 / 308 |
+| resume-small-tag-pointer | 8 / 250 | unchanged |
+
+### Camera_move_start_scene_hold resumed probes
+
+| Form | Lines / score | Generated / original bytes |
+| --- | ---: | ---: |
+| resume-unsigned-sentinel-store | 7 / 235 | unchanged |
+| resume-read-only-phase-view | 7 / 235 | unchanged |
+| resume-unsigned-save-before-replace | 7 / 235 | unchanged |
+
+### func_800316BC resumed probes
+
+| Form | Lines / score | Generated / original bytes |
+| --- | ---: | ---: |
+| resume-header-words-char-mask | 7 / 610 | unchanged |
+| resume-mark-before-clear | 7 / 610 | unchanged |
+| resume-header-state-before-tail | 8 / 470 | unchanged |
+| resume-used-to-new-bitmap | 18 / 830 | unchanged |
+| resume-ascending-zero-fields | 9 / 615 | unchanged |
+
+### func_80031734 resumed probes
+
+| Form | Lines / score | Generated / original bytes |
+| --- | ---: | ---: |
+| resume-header-words-char-mask | 7 / 610 | unchanged |
+| resume-mark-before-clear | 7 / 610 | unchanged |
+| resume-header-state-before-tail | 8 / 470 | unchanged |
+| resume-used-to-new-bitmap | 18 / 830 | unchanged |
+| resume-ascending-zero-fields | 9 / 615 | unchanged |
+
+### func_80039E50 resumed probes
+
+| Form | Lines / score | Generated / original bytes |
+| --- | ---: | ---: |
+| resume-control | 8 / 140 | unchanged |
+| resume-copy-start-triplet | 49 / 3160 | 360 / 348 |
+| resume-copy-after-transition | 49 / 2960 | 360 / 348 |
+| resume-normalize-copied-yaw | 48 / 2915 | 360 / 348 |
+
+### func_80016E90 resumed probes
+
+| Form | Lines / score | Generated / original bytes |
+| --- | ---: | ---: |
+| resume-control | 74 / 3919 | 328 / 324 |
+| resume-color-before-geometry | 73 / 5411 | 328 / 324 |
+| resume-color-after-blend-mode | 71 / 4804 | 328 / 324 |
+| resume-blend-with-command | 73 / 4844 | 304 / 324 |
+| resume-horizontal-edges-together | 74 / 3784 | 328 / 324 |
+
+### func_8003AD14 resumed probes
+
+| Form | Lines / score | Generated / original bytes |
+| --- | ---: | ---: |
+| resume-control | 16 / 107 | unchanged |
+| resume-record-cursor | 109 / 5477 | 956 / 1068 |
+| resume-block-record-index | 96 / 5162 | 960 / 1068 |
+| resume-record-cursor-stage-snapshot | 109 / 5445 | 956 / 1068 |
+
+### func_80038648 resumed probes
+
+| Form | Lines / score | Generated / original bytes |
+| --- | ---: | ---: |
+| resume-control | 82 / 3758 | 628 / 588 |
+| resume-real-history-vector-extent | 81 / 3653 | 624 / 588 |
+| resume-real-camera-and-history-extents | 81 / 3653 | 624 / 588 |
+| resume-encompassing-reverse-table | 81 / 3653 | 624 / 588 |
+| resume-bounded-table-post-clear-loads | 14 / 580 | 600 / 588 |
+| resume-real-reset-fields | 27 / 624 | 600 / 588 |
+| resume-coherent-reset-fields | 27 / 624 | 600 / 588 |
+| resume-reset-flag-before-tuning | 27 / 624 | 600 / 588 |
+| resume-array-word-parameters | 27 / 624 | 600 / 588 |
+| resume-real-word-array | 27 / 624 | 600 / 588 |
+| resume-real-word-array-unsized-context | 27 / 624 | 600 / 588 |
+
+### func_8003A918 resumed probes
+
+| Form | Lines / score | Generated / original bytes |
+| --- | ---: | ---: |
+| resume-control | 122 / 8694 | 808 / 780 |
+| resume-signed-largest-component | 163 / 11944 | 964 / 780 |
+| resume-real-corner-array | 163 / 11944 | 964 / 780 |
+| resume-colour-object-copy | 162 / 10832 | 948 / 780 |
+| resume-colour-copy-postdecrement | 162 / 11582 | 960 / 780 |
+
+### func_800394AC resumed probes
+
+| Form | Lines / score | Generated / original bytes |
+| --- | ---: | ---: |
+| resume-control | 59 / 5200 | unchanged |
+| resume-remove-carried-input-loads | 66 / 5155 | unchanged |
+| resume-coherent-cache-free-camera | 13 / 630 | unchanged |
+| resume-heading-through-goal | 13 / 630 | unchanged |
+| resume-angles-before-height | 13 / 630 | unchanged |
+| resume-angles-after-height | 13 / 630 | unchanged |
+| resume-state-completion-last | 0 / 0 | unchanged |
+| resume-target-uses-height-field | 13 / 630 | unchanged |
+| resume-target-before-state-clear | 0 / 0 | unchanged |
+
+Conversion remains active. Final counts, per-function minutes, checks and report will supersede this checkpoint.

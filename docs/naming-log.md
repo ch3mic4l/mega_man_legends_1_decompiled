@@ -1017,7 +1017,7 @@ there is no new naming pass or `[sym]` commit to perform.
 
 ## m7-solsw96 r1
 
-All 23 assigned functions remain unchanged FUNCTIONAL after fresh measurements
-and history screening. Four functions received fresh source-form trials; none
-matched in an allowed form (`docs/hard-m7-solsw96.md`). No function finished,
-so there is no new naming pass, rename, proposal row or `[sym]` commit.
+Conversion resumed at 21:10 PST on 2026-11-04 under the orchestrator's cutoff
+clarification. All 23 assigned functions currently remain unchanged FUNCTIONAL;
+additional probes are recorded in `docs/hard-m7-solsw96.md`. No promotion or
+new name has landed, so no naming-table row or `[sym]` commit is due yet.
