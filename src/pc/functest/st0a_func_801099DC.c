@@ -18,8 +18,8 @@ static s32 turn(SVECTOR *a, SVECTOR *b, s16 ang, s32 lim) {
     int i=nturn++;
     FT_CHECK(i<expected_turns);
     if(i>=expected_turns) return 0;
-    FT_CHECK(a->vx==11 && a->vy==0 && a->vz==13);
-    FT_CHECK(b->vx==-21 && b->vy==0 && b->vz==-23);
+    FT_CHECK((u8 *)a==ps1ram+REC+0x14 && a->vx==11 && a->vy==-12 && a->vz==13);
+    FT_CHECK((u8 *)b==ps1ram+PLAYER+0x14 && b->vx==-21 && b->vy==22 && b->vz==-23);
     FT_CHECK(ang==angle[i] && lim==limit[i]);
     return result[i];
 }

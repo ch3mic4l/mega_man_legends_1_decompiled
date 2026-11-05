@@ -245,7 +245,7 @@ void func_80034EB8(void) {
     PL_WORK *fl = (PL_WORK *)D_800B51B0; /* the record whose flag byte f174 is read: the loop's second walker, as in the asm */
     u32 n;
     s32 mode = 0;
-    s32 zbase, zcur, bestA, bestB, a3, s2;
+    s32 zbase, zcur, bestA, bestB, idxA, idxB;
     u32 j, cls;
     SVECTOR unused[4]; /* never read or written: the original's frame has these 0x20 bytes below sxy */
     s16 sxy[2];
@@ -260,8 +260,8 @@ void func_80034EB8(void) {
         if (((PL_WORK *)D_800B51B0)[i].f00 & 1) { /* PS1-layout: Player_work's record i (i is 0) */
             bestA = 0x7FFFFFFF;
             bestB = 0x7FFFFFFF;
-            s2 = -1;
-            a3 = -1;
+            idxB = -1;
+            idxA = -1;
             gte_ctc2_rt(SPAD(0x08));
             gte_ctc2_tr(SPAD(0x08));
             if (fl != (PL_WORK *)D_800B51B0) {
@@ -294,7 +294,7 @@ void func_80034EB8(void) {
                             gte_swc2(14, sxy, 0);
                             if (zbase < zcur && zcur < 0x500 && (u32)((u16)sxy[0] - 0x83) < 0x3B && (u32)((u16)sxy[1] - 1) < 0xEF) {
                                 if (ABS(0xA0 - sxy[0]) < ABS(0xA0 - bestA)) {
-                                    a3 = j;
+                                    idxA = j;
                                     bestA = sxy[0];
                                     keepA = cur;
                                 }
@@ -302,7 +302,7 @@ void func_80034EB8(void) {
                             if (zbase < zcur && zcur < D_8008994C[mode * 6] && D_8008994C[mode * 6 + 1] < sxy[0] && sxy[0] < D_8008994C[mode * 6 + 2]
                                 && D_8008994C[mode * 6 + 3] < sxy[1] && sxy[1] < D_8008994C[mode * 6 + 4]) {
                                 if (ABS(0xA0 - sxy[0]) < ABS(0xA0 - bestB)) {
-                                    s2 = j;
+                                    idxB = j;
                                     bestB = sxy[0];
                                     keepB = cur;
                                 }
@@ -312,16 +312,16 @@ void func_80034EB8(void) {
                     j++;
                 } while (j < n);
             }
-            if (a3 >= 0) {
+            if (idxA >= 0) {
                 if (fl->f174 & 0x20) {
-                    func_80035724(&cur, 1, (u8 *)&((PL_WORK *)D_800B51B0)[i], a3, 0); /* PS1-layout: Player_work's record i (i is 0) */
+                    func_80035724(&cur, 1, (u8 *)&((PL_WORK *)D_800B51B0)[i], idxA, 0); /* PS1-layout: Player_work's record i (i is 0) */
                 }
             } else if (fl->f174 & 0x20) {
                 func_80035724(&cur, 0, (u8 *)&((PL_WORK *)D_800B51B0)[i], -1, 0); /* PS1-layout: Player_work's record i (i is 0) */
             }
-            if (s2 >= 0) {
+            if (idxB >= 0) {
                 if (fl->f174 & 0x10) {
-                    func_80035724(&cur, 1, (u8 *)&((PL_WORK *)D_800B51B0)[i], s2, 1); /* PS1-layout: Player_work's record i (i is 0) */
+                    func_80035724(&cur, 1, (u8 *)&((PL_WORK *)D_800B51B0)[i], idxB, 1); /* PS1-layout: Player_work's record i (i is 0) */
                 }
             } else if (fl->f174 & 0x10) {
                 func_80035724(&cur, 0, (u8 *)&((PL_WORK *)D_800B51B0)[i], -1, 1); /* PS1-layout: Player_work's record i (i is 0) */

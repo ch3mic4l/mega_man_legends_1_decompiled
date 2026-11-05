@@ -63,7 +63,11 @@ void func_8005DC10(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st17's copy of the family in the st0f..st1e overlays; the form is the one in st1e:Stg_entry_setup without the x byte pointer): the entry's
  * rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list;
- * D_800B55FE is set to 1; then the spawn list (func_8002EA50), the block and record (func_800371A0), func_8005DC10(0) and the controller's next step func_80100704 follow. */
+ * D_800B55FE is set to 1; then the spawn list (func_8002EA50), the block and record (func_800371A0), func_8005DC10(0) and the controller's next step func_80100704 follow.
+ * FUNCTIONAL: this C was MATCHING with the table word's address taken early, before the 0x48 store, only to steer the schedule (F354
+ * early pointer, refused 2026-11-03); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 245716bba is the
+ * equivalence proof. */
+#ifdef NON_MATCHING
 void Stg_entry_setup(void) {
     s32 off;
     s32 x, y, w, h;
@@ -94,6 +98,9 @@ void Stg_entry_setup(void) {
     func_8005DC10(0);
     func_80100704();
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text", Stg_entry_setup);
+#endif
 
 /* Empty handler; no state changes or calls. */
 void func_80100704(void) {}
@@ -251,11 +258,11 @@ void func_80100ACC(ObjHdr *hdr) {
 }
 
 void func_8002F9EC(u8 *rec, u8 *key);
-u8 *func_80101B58(StgRec *arg0, s8 arg1, u8 *arg2);
+u8 *Stg_row_table_alloc(StgRec *arg0, s8 arg1, u8 *arg2);
 
 /* Set-up of a stage object and its three-entry block in arg1 (entries 8 bytes apart): flags 0x42, the 0x200 size words and
  * colour, then for entry i the halfwords x, y, 0x200 at +0xC, 0, y - 200, (i - 1) * 400 - 200 at +0x24 and two cleared words
- * at +0x3C; entry 0's x moves 0x100 left and entry 1's 0x100 right before func_80101B58 builds from +0xC. Counts byte +8. */
+ * at +0x3C; entry 0's x moves 0x100 left and entry 1's 0x100 right before Stg_row_table_alloc builds from +0xC. Counts byte +8. */
 void func_80100BD0(StgRec *arg0, u8 *arg1) {
     u8 *p;
     s8 i; /* stays s8: the asm sign-extends it each pass; s32 changes 26 lines and shrinks the function from 284 to 248 B */
@@ -281,7 +288,7 @@ void func_80100BD0(StgRec *arg0, u8 *arg1) {
     } while (i < 3);
     *(s16 *)(arg1 + 0xC) -= 0x100; /* PS1-layout */
     *(s16 *)(arg1 + 0x14) += 0x100; /* PS1-layout */
-    func_80101B58(arg0, 0, arg1 + 0xC); /* PS1-layout */
+    Stg_row_table_alloc(arg0, 0, arg1 + 0xC); /* PS1-layout */
     arg0->f08++;
 }
 

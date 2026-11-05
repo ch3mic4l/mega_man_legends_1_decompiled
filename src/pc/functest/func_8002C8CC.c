@@ -24,7 +24,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
 #define QUEUE 0x000ACE00u /* D_800ACE00: 0x40 records of 12 bytes */
 #define QCOUNT 0x000987D8u /* D_800987D8 */

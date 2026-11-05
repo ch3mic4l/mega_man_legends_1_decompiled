@@ -8,7 +8,7 @@ Measured at `972357f61` with `tools/diff.py FUNC --unit UNIT --nonmatching`; byt
 
 | Overlay / function | Lines off | Built/expected B | Eligibility / exclusion |
 |---|---:|---:|---|
-| st0a `func_8010037C` | 0 | 360/360 | active family: st11:func_8010011C, st1d:func_801002F8 |
+| st0a `func_8010037C` | 0 | 360/360 (MATCHING since m7-stagerule1 F354) | active family: st11:func_8010011C, st1d:func_801002F8 |
 | st0a `func_80101F80` | 92 | 684/644 | active family: st05:func_8010A9EC, st0c:func_80101E90, st10:func_80101510, st11:func_801007CC |
 | st0a `func_801029CC` | 4 | 388/388 | active family: st05:func_8010B438, st0c:func_801028DC, st10:func_80101F5C, st11:func_80101218 |
 | st0a `func_801056F0` | 0 | 364/364 | active family: st04:func_80102E34, st05:func_8010E0D8, st08:func_8010386C, st0c:func_80103990, st0d:func_801060A4, st10:func_80103010, st11:func_801022CC, st13:func_80109BEC, st1a:func_8010A218 |
@@ -30,7 +30,7 @@ Measured at `972357f61` with `tools/diff.py FUNC --unit UNIT --nonmatching`; byt
 | st0a `func_80110D60` | 175 | 712/764 | eligible |
 | st0a `func_80111680` | 26 | 264/264 | D4 parked limit, hard-m7-devsweep2.md:42 |
 | st0a `func_80112638` | 38 | 220/244 | active family: st05:func_80122764, st09:func_80113878, st13:func_80102C7C |
-| st0a `func_801131C4` | 14 | 1032/1032 | active family: st05:func_80126990, st0c:func_8010A5E0, st10:func_8010AF9C, st11:func_801076F8 |
+| st0a `func_801131C4` | 14 | 1032/1032 | active family: st05:func_80126990, st0c:func_8010A5E0, st10:func_8010AF9C, st11:Stg_shot_init |
 | st0b `func_8010179C` | 0 | 200/200 | early read/pointer, hard-m7-devsweep2.md:386 |
 | st0b `func_8010295C` | 0 | 332/332 | recorded extent/device demotion, hard-m7-devsweep2.md:456; raw sub-record pointer held across call remains |
 | st0b `func_80103858` | 0 | 104/104 | D7 raw pointer, hard-m7-devsweep2.md:244 |
@@ -44,7 +44,7 @@ Measured at `972357f61` with `tools/diff.py FUNC --unit UNIT --nonmatching`; byt
 | st0b `func_80106278` | 21 | 728/728 | D7 raw pointer, hard-m7-devsweep2.md:246 |
 | st0b `func_801071D0` | 29 | 212/200 | eligible |
 | st0b `func_80107F78` | 16 | 364/364 | active family: st04:func_80102E34, st05:func_8010E0D8, st08:func_8010386C, st0c:func_80103990, st0d:func_801060A4, st10:func_80103010, st11:func_801022CC, st13:func_80109BEC, st1a:func_8010A218 |
-| st0b `func_80109DF4` | 7 | 428/428 | active family: st0d:func_801085AC |
+| st0b `func_80109DF4` | 7 | 428/428 | active family: st0d:Stg_row_table_alloc |
 | st0b `func_8010AB6C` | 0 | 164/164 | active family: st0d:func_80109324 |
 | st0b `func_8010AC10` | 0 | 208/208 | active family: st0d:func_801093C8 |
 | st0b `func_8010ACE0` | 0 | 228/228 | active family: st0d:func_80109498 |
@@ -64,7 +64,7 @@ Measured at `972357f61` with `tools/diff.py FUNC --unit UNIT --nonmatching`; byt
 | st0b `func_80115270` | 74 | 540/520 | D5 frame pad, hard-m7-smallasm2.md:30 and hard-m7-swfix7.md:11 |
 | st0b `func_80115780` | 144 | 408/620 | active family: st0d:func_8010B29C |
 | st0b `func_80115BCC` | 118 | 484/660 | active family: st0d:func_8010B6E8 |
-| st0b `Stg_anim_palette_step` | 11 | 500/500 | active family: st05:func_8012D61C, st08:func_80111748, st0d:func_80109D2C, st13:func_80113D98, st1a:func_8012B63C, st1d:func_80112870, st1e:func_801034B8 |
+| st0b `Stg_anim_palette_step` | 11 | 500/500 | active family: st05:Stg_anim_palette_step, st08:func_80111748, st0d:func_80109D2C, st13:func_80113D98, st1a:func_8012B63C, st1d:func_80112870, st1e:func_801034B8 |
 | st0b `func_80116728` | 46 | 772/772 | eligible |
 | st0b `func_80117B14` | 56 | 296/316 | eligible |
 | st0b `func_80117F30` | 120 | 1180/1228 | split packet read / early link pointer, hard-m7-swarm31.md:16 |

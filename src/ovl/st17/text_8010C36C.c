@@ -300,7 +300,7 @@ typedef struct {
 PS1_LAYOUT(StgPointsExt, 0x158);
 
 void func_80036478(u8 *, u8, u32);
-u8 *func_80101B58(StgRec *, s8, u8 *);
+u8 *Stg_row_table_alloc(StgRec *, s8, u8 *);
 extern u32 D_8009884C;
 /* A table of 16 offsets (x, y, z and a fourth halfword, 8 bytes each) from the record's position. */
 typedef struct {
@@ -317,7 +317,7 @@ extern StgOfs D_8011BE40[];
  * +0xB8 + i * 2, clears the two words of links[i] and sets the byte f130[i] to 0xFF. fB0, fB2 and
  * f6E get the sum of the halfwords at +0xB8, +0xBA, +0xBC and +0xCA. Then calls func_8010EBC0(arg0,
  * arg1, 0xC, 0x4210), fills 16 points at +0x20 with D_8011BE40[i] + pos, stores ent[9] at +0x1E,
- * func_80105A0C(arg0, 0, arg1 + 0x20) at +0xC and the address of func_80101B58(arg0, 1, arg1 +
+ * func_80105A0C(arg0, 0, arg1 + 0x20) at +0xC and the address of Stg_row_table_alloc(arg0, 1, arg1 +
  * 0x38) at +0x10, sets the halfword at +0x14 to 2, clears the counters and flags of the buffer (+4,
  * +8, +0x18, +0x1A, +0x1F, +0x13C..+0x142, +0x144), calls func_80036478 on arg1 + 0x148, and sets
  * fAD = 0xFF, f08 = 1 and zeroes f0C, f44, f46, f48, f4C, f4E, f50, f78, fAC, f09, state and f0B. */
@@ -374,7 +374,7 @@ void func_8010C994(StgRec *arg0, s32 *h) {
     }
     *(u8 *)((u8 *)arg1 + 0x1E) /* PS1-layout */ = ent[9]; /* PS1-layout */
     *(s32 *)((u8 *)arg1 + 0xC) /* PS1-layout */ = func_80105A0C(arg0, 0, (u8 *)arg1 + 0x20); /* PS1-layout */
-    *(s32 *)((u8 *)arg1 + 0x10) /* PS1-layout */ = PS1_A(func_80101B58(arg0, 1, (u8 *)arg1 + 0x38)); /* PS1-layout */
+    *(s32 *)((u8 *)arg1 + 0x10) /* PS1-layout */ = PS1_A(Stg_row_table_alloc(arg0, 1, (u8 *)arg1 + 0x38)); /* PS1-layout */
     arg1->pts.f14 = 2;
     *(s16 *)((u8 *)arg1 + 0x18) /* PS1-layout */ = 0;
     *(s16 *)((u8 *)arg1 + 0x1A) /* PS1-layout */ = 0;
@@ -2841,7 +2841,7 @@ void Stg_row_prims_emit(u8 *obj) {
 }
 
 #ifdef NON_MATCHING
-extern s16 D_8011C138[];
+extern s16 D_8011C138[][4];
 /* Emit packets for the active rows of the expanding ring. */
 void func_801114E4(StgRec *r, u16 unused_z, u8 unused_count) {
     s32 i;
@@ -2849,14 +2849,14 @@ void func_801114E4(StgRec *r, u16 unused_z, u8 unused_count) {
     (void)unused_count;
     for (i = 0; i < 24; i++) {
         s16 t = (s16)r->fCC;
-        s16 base = D_8011C138[i * 4];
+        s16 base = D_8011C138[i][0];
         if (base < t && t < base + 16) {
             u32 *packet = func_8002D464();
-            s32 delta = (u32)r->fCC - (u16)D_8011C138[i * 4];
+            s32 delta = (u32)r->fCC - (u16)D_8011C138[i][0];
             s16 d = (s16)delta;
-            s32 angle = ((u16)D_8011C138[i * 4 + 2] + d * 24) & 0xfff;
-            s32 h = D_8011C138[i * 4 + 3];
-            s32 radius = D_8011C138[i * 4 + 1];
+            s32 angle = ((u16)D_8011C138[i][2] + d * 24) & 0xfff;
+            s32 h = D_8011C138[i][3];
+            s32 radius = D_8011C138[i][1];
             s32 rise = (u32)h - (u32)delta * (u32)(h / 16);
             s16 radial = (u32)radius - (u32)delta * (u32)(radius / 16);
             s32 red = d < 8 ? (d + 1) * 12 : 0x60;
@@ -2875,7 +2875,7 @@ void func_801114E4(StgRec *r, u16 unused_z, u8 unused_count) {
             packet[9] = 0x3f5f;
             t = d;
         }
-        if (t == (s32)D_8011C138[i * 4] + 16) {
+        if (t == (s32)D_8011C138[i][0] + 16) {
             u16 width;
             r->f0B--;
             memcpy(&width, (u8 *)r + 0x98 /* PS1-layout */, sizeof(width));
@@ -2893,46 +2893,49 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_801114E4);
 /* Emit and fade the active rows of the packet ring. */
 void func_80111780(u8 *obj) {
     StgRec *r = (StgRec *)obj;
-    s32 i;
+    u8 i;
     for (i = 0; i < 24; i++) {
-        s32 base = D_8011C138[i * 4];
-        if ((u32)r->fCC < (u32)(base + 16)) {
+        if ((u32)r->fCC < (u32)(D_8011C138[i][0] + 16)) {
             u32 *packet = func_8002D464();
             u32 elapsed = r->fCC;
-            s32 h = D_8011C138[i * 4 + 3];
-            s32 radius = D_8011C138[i * 4 + 1];
-            s32 angle = (s16)D_8011C138[i * 4 + 2];
-            s32 red, green;
-            u32 height, radial;
-            s16 x, y, z;
-            base = D_8011C138[i * 4];
+            s32 base = D_8011C138[i][0];
+            s32 red, green, blue;
+            s32 height, radial;
+            s16 angle;
+            SVECTOR v;
             if (elapsed < (u32)base) {
                 red = 0x60;
                 green = 0xe0;
-                height = elapsed * (u32)(h / 16);
-                radial = elapsed * (u32)(radius / 16);
+                blue = 0x60;
+                angle = D_8011C138[i][2];
+                height = (D_8011C138[i][3] / 16) * elapsed;
+                radial = (D_8011C138[i][1] / 16) * elapsed;
             } else {
-                u32 delta = elapsed - (u32)base;
-                s16 d = (s16)delta;
+                u32 delta = elapsed - base;
+                s16 d = delta;
                 red = 0x60 - d * 6;
                 green = -0x20 - d * 14;
-                height = (u32)base * (u32)(h / 16) + delta * (u32)(h / 32);
-                radial = (u32)base * (u32)(radius / 16) + delta * (u32)(radius / 32);
+                blue = red;
+                angle = D_8011C138[i][2];
+                height = base * (D_8011C138[i][3] / 16);
+                radial = base * (D_8011C138[i][1] / 16);
+                height += delta * (D_8011C138[i][3] / 32);
+                radial += delta * (D_8011C138[i][1] / 32);
             }
-            x = (u16)r->pos.x + ((rsin(angle) * (s32)(s16)radial) >> 12);
-            z = (u16)r->pos.z + ((rcos(angle) * (s32)(s16)radial) >> 12);
-            y = (u16)r->pos.y + height;
-            packet[1] = 0x2e000000 | ((red & 0xff) << 16) | ((green & 0xff) << 8) | (red & 0xff);
-            packet[2] = ((u32)(u16)y << 16) + (u32)(s32)x;
+            v.vx = r->pos.x + ((rsin(angle) * (s16)radial) >> 12);
+            v.vz = r->pos.z + ((rcos(angle) * (s16)radial) >> 12);
+            v.vy = r->pos.y + height;
+            packet[1] = ((blue & 0xff) << 16) | ((green & 0xff) << 8) | 0x2e000000 | (red & 0xff);
+            packet[2] = ((u32)(u16)v.vy << 16) + v.vx;
+            packet[7] = 0x3f40;
+            packet[9] = 0x3f5f;
             packet[3] = 0x3d482040;
-            packet[4] = (s32)z;
             packet[5] = 0x2e205f;
             packet[6] = 0x30;
-            packet[7] = 0x3f40;
             packet[8] = 0;
-            packet[9] = 0x3f5f;
+            packet[4] = v.vz;
         }
-        if ((u32)r->fCC == (u32)(D_8011C138[i * 4] + 16))
+        if (r->fCC == D_8011C138[i][0] + 16)
             r->f0B--;
     }
 }
@@ -3398,9 +3401,7 @@ PS1_LAYOUT(St17P16, 16);
  * 0, -0x1000) with it (ApplyMatrix) into the velocity words f44/f46/f48 (scaled by 0xF/2 when bit 6 of f03 is clear and D_800B56B7[0] >= 3,
  * else by 0x19/4), copies the high halfwords of the fixed-point words into pos, sets fB4 = 0x02808080, calls func_8002F9C4, sets f0B with
  * func_80037634, advances f08, calls Stg_near_obj_register and func_8001A050(0x120, &pos). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_801128C4(StgRec *r) {
+void Stg_shot_init(StgRec *r) {
     SVECTOR rot;
     VECTOR vec;
     MATRIX *mtx;
@@ -3408,7 +3409,6 @@ void func_801128C4(StgRec *r) {
     s32 y;
     s32 z;
 
-    /* matching form: this store order (the table address last) fixes the register allocation of the first lines */
     r->f00 |= 6;
     r->f06 |= 0x20;
     r->fC4 = 0;
@@ -3421,8 +3421,7 @@ void func_801128C4(StgRec *r) {
         rot.vx = func_80039B80();
     }
     rot.vy = r->f64 & 0xFFF;
-    rot.vz = 0; /* stored after vy: the zero store sits behind the f64 load */
-    /* matching form: the jitter pair is repeated here and in case 1 below; sharing it behind (r->f03 & 0x40) || D_800B56B8[0] == 1 changes 38 listing lines and shrinks the function from 1032 to 972 bytes */
+    rot.vz = 0;
     if (r->f03 & 0x40) {
         rot.vx += ((rand() & 7) - 4) * 2;
         rot.vy += ((rand() & 7) - 4) * 2;
@@ -3436,7 +3435,7 @@ void func_801128C4(StgRec *r) {
             rot.vx += ((rand() & 7) - 4) * 2;
             rot.vy += ((rand() & 7) - 4) * 2;
             break;
-        case 2: /* kept apart from default: without it the compare chain changes (5 differing lines) */
+        case 2:
         default:
             rot.vx += ((rand() & 0xF) - 8) * 2;
             rot.vy += ((rand() & 0xF) - 8) * 2;
@@ -3445,7 +3444,6 @@ void func_801128C4(StgRec *r) {
     }
     mtx = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
     RotMatrixYXZ(&rot, mtx);
-    /* matching form: the scale vector is stored y, z, x; the natural x, y, z order changes three lines */
     vec.vy = 0x1000;
     vec.vz = 0x1000;
     vec.vx = 0x1000;
@@ -3455,9 +3453,9 @@ void func_801128C4(StgRec *r) {
     rot.vz = -0x1000;
     ApplyMatrix(mtx, &rot, &vec);
     if (!(r->f03 & 0x40) && D_800B56B7[0] >= 3) {
-        r->f44 = (u32)(vec.vx * 0xF) >> 1;
-        r->f46 = (u32)(vec.vy * 0xF) >> 1;
-        r->f48 = (u32)(vec.vz * 0xF) >> 1;
+        r->f44 = (u32)(vec.vx * 0xF) >> 1; /* each vec word read in both arms: a local changes 14 lines, 1032 -> 1012 B (formlint) */
+        r->f46 = (u32)(vec.vy * 0xF) >> 1; /* a local: 24 lines, 1004 B */
+        r->f48 = (u32)(vec.vz * 0xF) >> 1; /* a local: 22 lines, 1008 B */
     } else {
         r->f44 = (u32)(vec.vx * 0x19) >> 2;
         r->f46 = (u32)(vec.vy * 0x19) >> 2;
@@ -3493,9 +3491,6 @@ void func_801128C4(StgRec *r) {
     Stg_near_obj_register(r);
     func_8001A050(0x120, &r->pos);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_801128C4);
-#endif
 
 /* When func_80037694(r, 0) is nonzero or f7C is nonzero: calls func_800318D8(r) if f03 has the mask
  * 0x40, else func_80031930(r), then func_80112F88(r, 1), and returns. Otherwise copies f1C to f34,
@@ -4246,17 +4241,17 @@ void Stg_anim_start(StgRec *h) {
     ((StgAnim *)h)->f08 = 1;
 }
 
-void Stg_anim_palette_step(StgRec *);
-/* Increments f0D; when f0C < (s8)f0D, calls func_801146A8 and, when it returns nonzero,
+void Stg_anim_palette_step(StgAnim *);
+/* Increments f0D; when f0C < f0D (both signed), calls func_801146A8 and, when it returns nonzero,
  * func_800319F4. Always then calls Stg_anim_palette_step. */
 void func_8011444C(StgRec *arg0) {
     arg0->f0D++;
-    if (arg0->f0C < (s8)arg0->f0D) {
+    if (arg0->f0C < arg0->f0D) {
         if (func_801146A8((StgAnim *)arg0)) {
             func_800319F4((u8 *)arg0);
         }
     }
-    Stg_anim_palette_step(arg0);
+    Stg_anim_palette_step((StgAnim *)arg0);
 }
 
 extern u16 D_8011C4E4[];
@@ -4267,40 +4262,35 @@ extern u16 D_8011C4E8[];
  * halfword of the slot's area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at the address
  * in +0x14 is blended toward the one at the address in +0x18: each 5-bit channel moves by ticks_shown of entry_ticks, and the result is stored with bit 15 set. With the flag clear
  * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (func_800176DC), only when the tick ticks_shown is 0. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with the colour built by two stores to one halfword (red and green with bit 15, then blue ORed in) where the original makes one sh: an intermediate store, a device the shared-frame-slot ruling does not excuse (devsweep2 r2 review P2; the one-store forms tried leave 19-23 lines differing); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 234147bea is the equivalence proof (no functest). */
-void Stg_anim_palette_step(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st08:Stg_anim_palette_step, st0b:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
-    s32 pad[4]; /* the original keeps 16 unused bytes of frame */
-    s32 i;
-    s32 first_word;
-    s32 red;
-    s32 green;
-    s32 blue;
-    s32 word_count;
-    s32 prev_color;
-    s32 next_color;
-
-    first_word = D_8011C4E4[((StgAnim *)rec)->script_id * 3];
-    word_count = D_8011C4E6[((StgAnim *)rec)->script_id * 3];
-    if (D_8011C4E8[((StgAnim *)rec)->script_id * 3] != 0) {
-        for (i = 0; i < word_count; i++) {
-            prev_color = PS1_P(u16, ((StgAnim *)rec)->prev_image)[i];
-            next_color = PS1_P(u16, ((StgAnim *)rec)->cur_image)[i];
-            red = (prev_color & 0x1F) + ((next_color & 0x1F) - (prev_color & 0x1F)) * ((StgAnim *)rec)->ticks_shown / ((StgAnim *)rec)->entry_ticks;
-            green = ((prev_color & 0x3E0) >> 5) + (((next_color & 0x3E0) >> 5) - ((prev_color & 0x3E0) >> 5)) * ((StgAnim *)rec)->ticks_shown / ((StgAnim *)rec)->entry_ticks;
-            blue = ((prev_color & 0x7C00) >> 10) + (((next_color & 0x7C00) >> 10) - ((prev_color & 0x7C00) >> 10)) * ((StgAnim *)rec)->ticks_shown / ((StgAnim *)rec)->entry_ticks;
-            /* matching form: the original makes one final halfword store; the colour is built by two stores to the same halfword (red and green with bit 15, then blue) */
-            ((u16 *)D_800AD168)[first_word + i] = red | ((s32)((u32)green << 5) | ~0x7FFF);
-            ((u16 *)D_800AD168)[first_word + i] = ((u16 *)D_800AD168)[first_word + i] | (s32)((u32)blue << 10);
+void Stg_anim_palette_step(StgAnim *a) {
+    /* unused frame slot shared with the sibling Stg_anim_palette_step functions (st00 text_80118B1C.c and the others): the same 48 B frame,
+     * ra saved at sp+40 and nothing else live in it, so the original frame is 0x10 bytes larger than the live locals need (kept for the match) */
+    s32 pad[4];
+    s32 base = D_8011C4E4[a->script_id * 3];
+    s32 fade = D_8011C4E8[a->script_id * 3];
+    s32 n = D_8011C4E6[a->script_id * 3];
+    if (fade != 0) {
+        s32 i;
+        for (i = 0; i < n; i++) {
+            s32 t = a->ticks_shown; /* read in the loop, as in the st00 sibling */
+            s32 p = PS1_P(u16, a->prev_image)[i];
+            s32 q = PS1_P(u16, a->cur_image)[i];
+            s32 r = p & 0x1F;
+            s32 g = (p & 0x3E0) >> 5;
+            s32 bl = (p & 0x7C00) >> 10;
+            s32 d = a->entry_ticks;
+            r += (((q & 0x1F) - r) * t) / d;
+            g += (((((q & 0x3E0) >> 5)) - g) * t) / d;
+            bl += (((((q & 0x7C00) >> 10)) - bl) * t) / d;
+            /* shifted as u32 (the interpolated channel can go negative, and a signed << of that is UB); the (s32) on the green term keeps the ~0x7FFF OR signed, as in st00 */
+            *(u16 *)(D_800AD168 + (base + i) * 2) = r | ((s32)((u32)g << 5) | ~0x7FFF) | ((u32)bl << 10);
         }
-    } else if (((StgAnim *)rec)->ticks_shown == 0) {
-        func_800176DC(PS1_P(u16, ((StgAnim *)rec)->prev_image), (u16 *)D_800AD168 + first_word, word_count / 16);
+        return;
+    }
+    if (a->ticks_shown == 0) {
+        func_800176DC(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, n / 16);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", Stg_anim_palette_step);
-#endif
 
 /* Saves cur_image to prev_image and reads the signed control byte at +3 of the entry. When it is -1
  * and entry_ticks equals ticks_shown, returns -1 at once; when it is below -1, sets entry to script

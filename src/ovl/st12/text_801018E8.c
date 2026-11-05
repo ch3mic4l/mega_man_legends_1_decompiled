@@ -826,32 +826,26 @@ extern u8 D_80109304[];
 extern u8 D_801092D4[];
 extern u8 D_801092F4[];
 extern u8 D_80109314[];
-/* The idle choice of a roaming enemy of this stage (the argument is its record `enemy`; no direct caller in C: it is reached through a state table, and it is
- * the same function as st05's func_8010E73C, identical asm: tools/families.py). It draws a random action from a 16-entry table (D_801092E4 for kind
- * 0x2A, else D_801092D4) and sets the animation (fAC), the word f44 (from func_80104420) and the turn target (f64) for it: 0 = walk (toward the player, or away
- * when f0D bit 3 or a second random table says so), 1 = turn, 2 = go back toward the home position, only when the enemy stands outside its box (otherwise no
- * action is taken and the state is left alone), anything else = turn to a random heading and note it in f366. It then draws the next countdown f350 from
- * D_80109314 and adds the action to the state number (state + 1 + action), which selects the next handler. The tables' contents and what each state number
- * does are not decoded, so the function keeps its address name (a name would have to claim what the states are). */
+/* Idle-choice step: draws a kind-specific action and sets its animation, motion and next state.
+ * The home-box test gates one action; a fresh random draw selects the next pause.
+ * FUNCTIONAL: reads the pause table at the final lookup without holding its address across calls. */
+#ifdef NON_MATCHING
 void func_80102E44(StgRec *enemy) {
     StgSubBox *box = (StgSubBox *)((u8 *)enemy + 0x348); /* PS1-layout */
     u8 *row; /* the action table for this kind of enemy */
     u8 *away; /* the table that decides whether a walk goes away from the player */
-    u8 *wait; /* the table the countdown f350 is drawn from */
     s32 hx;
     s32 hz;
-    u16 dx; /* u16: the box test is unsigned on the halfword (andi at the compare); widening dx changes 32 lines (552 -> 548 B), dz 22 */
+    u16 dx; /* unsigned halfword distance, matching the asm compare */
     u16 dz;
-    u8 action;   /* u8: the row byte is kept narrow (andi 0xFF at the 0xFF test); widening it changes 33 lines (552 -> 548 B) */
+    u8 action; /* byte action, including the 0xFF sentinel */
 
     if (enemy->f02 == 0x2A) {
         row = D_801092E4;
         away = D_80109304;
-        wait = D_80109314; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
     } else {
         row = D_801092D4;
         away = D_801092F4;
-        wait = D_80109314;
     }
     action = row[rand() & 0xF];
     switch (action) {
@@ -870,9 +864,9 @@ void func_80102E44(StgRec *enemy) {
     case 2:
         hx = box->f14;
         hz = box->f16;
-        dx = enemy->pos.x - box->pos.x + ((s16)hx >> 1); /* (s16) kept on hx: without it 19 differing lines */
-        dz = enemy->pos.z - box->pos.z + ((s16)hz >> 1); /* (s16) kept on hz: without it 18 differing lines */
-        if (dx < (s16)hx && dz < (s16)hz) { /* (s16) kept on hx and hz: without either 29 or 25 differing lines, 552 -> 548 B */
+        dx = enemy->pos.x - box->pos.x + ((s16)hx >> 1);
+        dz = enemy->pos.z - box->pos.z + ((s16)hz >> 1);
+        if (dx < (s16)hx && dz < (s16)hz) {
             enemy->f44 = func_80104420(enemy, 1);
             enemy->fAC = 2;
         } else {
@@ -885,13 +879,16 @@ void func_80102E44(StgRec *enemy) {
         box->f1E = 1;
         break;
     }
-    box->f8 = wait[rand() & 0xF];
+    box->f8 = D_80109314[rand() & 0xF];
     if (action != 0xFF) {
         s32 next = enemy->state + 1;
 
         enemy->state = action + next;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801018E8", func_80102E44);
+#endif
 
 /* When Stg_player_in_front_box(obj, 0x40, 0x64) is nonzero: if f02 is 0x2A, saves the old state in
  * f360, f362 = (u8)fAC and state = 6, else state = 1; returns either way. Otherwise calls

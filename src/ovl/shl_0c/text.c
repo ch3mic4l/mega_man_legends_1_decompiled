@@ -24,31 +24,31 @@ extern u8 D_800D9080[];
 
 /* Init handler (f08 == 0): registers the record, aims it along the player's facing scaled by D_800D908C[f0F], and seeds its position from
  * the player's sound position f3C8 one step ahead, then steps to the next state. */
-void func_800D8840(StgRec *arg0) {
+void func_800D8840(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     MATRIX *mtx;
     SVECTOR ang;
-    StgPos tmp;
+    StgPos origin;
     VECTOR scl;
     s32 hx;
     s32 hy;
     s32 hz;
 
-    arg0->f78 = PS1_A(D_800D9080);
-    arg0->f00 |= 6;
-    arg0->f06 |= 0x20;
-    *(u32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout */
-    arg0->fC0 = 0;
-    arg0->fC4 = 0;
-    *(u32 *)((u8 *)arg0 + 0xC8) = 0; /* PS1-layout */
-    Nearobj_mask_clear(arg0->f0D);
-    arg0->f0F = *((u8 *)pl + 0x558); /* PS1-layout */
-    mtx = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    rec->f78 = PS1_A(D_800D9080);
+    rec->f00 |= 6;
+    rec->f06 |= 0x20;
+    *(u32 *)((u8 *)rec + 0xBC) = 0; /* PS1-layout */
+    rec->fC0 = 0;
+    rec->fC4 = 0;
+    *(u32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
+    Nearobj_mask_clear(rec->f0D);
+    rec->f0F = *((u8 *)pl + 0x558); /* PS1-layout */
+    mtx = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
     ang.vx = func_80039B80();
     ang.vz = 0;
     ang.vy = pl->rot.y & 0xFFF;
     RotMatrixYXZ(&ang, mtx);
-    scl.vz = D_800D908C[(s8)arg0->f0F];
+    scl.vz = D_800D908C[(s8)rec->f0F];
     scl.vy = scl.vz;
     scl.vx = scl.vz;
     ScaleMatrix(mtx, &scl);
@@ -56,29 +56,29 @@ void func_800D8840(StgRec *arg0) {
     ang.vy = 0;
     ang.vz = -0x1000;
     ApplyMatrix(mtx, &ang, &scl);
-    arg0->f44 = (u32)(scl.vx * 5) >> 1;
-    arg0->f46 = (u32)(scl.vy * 5) >> 1;
-    arg0->f48 = (u32)(scl.vz * 5) >> 1;
-    tmp = pl->f3C8;
-    ((StgMove *)arg0)->fix.x = (s32)((u32)(s32)tmp.x << 16) + (s32)((u32)(s32)arg0->f44 << 10);
-    ((StgMove *)arg0)->fix.y = (s32)((u32)(s32)tmp.y << 16) + (s32)((u32)(s32)arg0->f46 << 10);
-    ((StgMove *)arg0)->fix.z = (s32)((u32)(s32)tmp.z << 16) + (s32)((u32)(s32)arg0->f48 << 10);
-    hx = *(u16 *)((u8 *)arg0 + 0x1E); /* PS1-layout: the upper halves of the 16.16 words */
-    hy = *(u16 *)((u8 *)arg0 + 0x22); /* PS1-layout */
-    hz = *(u16 *)((u8 *)arg0 + 0x26); /* PS1-layout */
-    ((StgMove *)arg0)->pos.x = hx;
-    *(u16 *)((u8 *)arg0 + 0xAC) = hx; /* PS1-layout: fAC/fAD as one halfword */
-    ((StgMove *)arg0)->pos.y = hy;
-    arg0->fAE = hy;
-    ((StgMove *)arg0)->pos.z = hz;
-    arg0->fB0 = hz;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    arg0->fB4 = 0x02808080;
-    func_8002F9C4((u8 *)arg0, 0);
-    func_800D8D74(arg0);
-    func_8001A050(0x134, &arg0->pos);
-    arg0->f08++;
+    rec->f44 = (u32)(scl.vx * 5) >> 1;
+    rec->f46 = (u32)(scl.vy * 5) >> 1;
+    rec->f48 = (u32)(scl.vz * 5) >> 1;
+    origin = pl->f3C8;
+    ((StgMove *)rec)->fix.x = (s32)((u32)(s32)origin.x << 16) + (s32)((u32)(s32)rec->f44 << 10);
+    ((StgMove *)rec)->fix.y = (s32)((u32)(s32)origin.y << 16) + (s32)((u32)(s32)rec->f46 << 10);
+    ((StgMove *)rec)->fix.z = (s32)((u32)(s32)origin.z << 16) + (s32)((u32)(s32)rec->f48 << 10);
+    hx = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout: the upper halves of the 16.16 words */
+    hy = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
+    hz = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
+    ((StgMove *)rec)->pos.x = hx;
+    *(u16 *)((u8 *)rec + 0xAC) = hx; /* PS1-layout: fAC/fAD as one halfword */
+    ((StgMove *)rec)->pos.y = hy;
+    rec->fAE = hy;
+    ((StgMove *)rec)->pos.z = hz;
+    rec->fB0 = hz;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    rec->fB4 = 0x02808080;
+    func_8002F9C4((u8 *)rec, 0);
+    func_800D8D74(rec);
+    func_8001A050(0x134, &rec->pos);
+    rec->f08++;
 }
 
 s32 func_800D8E8C(StgRec *);
@@ -93,45 +93,45 @@ s32 func_800D8D28(void);
  * player's rot.y, ScaleMatrix by D_800D908C[f0F]), applies it to (0, 0, -0x1000) for f44/f46/f48
  * = (5 * result) >> 1 per axis, sets fix = (the player's f3C8 position << 16) + (f44/f46/f48 << 10) and pos = the
  * upper halves of fix (also stored at +0xAC..+0xB0), copies fix/pos to fix2/pos2 and calls func_800D8D74(rec). */
-void func_800D8A88(StgRec *arg0) {
+void func_800D8A88(StgRec *rec) {
     MATRIX *mtx;
     u8 *sub;
     SVECTOR ang;
-    StgPos tmp;
+    StgPos origin;
     VECTOR scl;
     u16 h;
     u16 hx;
     s16 *timer;
     u8 *flagp;
 
-    sub = (u8 *)arg0 + 0x88; /* PS1-layout */
+    sub = (u8 *)rec + 0x88; /* PS1-layout */
     if ((func_800D8D28() & 0xFF) != 0) {
-        func_8001A050(0x135, &arg0->pos);
-        func_80031930((u8 *)arg0);
+        func_8001A050(0x135, &rec->pos);
+        func_80031930((u8 *)rec);
     } else {
-        arg0->fB4 = 0x02808080;
-        if (arg0->fC4 & 0x0C000000) {
-            arg0->fB4 = 0x02E0E0E0;
+        rec->fB4 = 0x02808080;
+        if (rec->fC4 & 0x0C000000) {
+            rec->fB4 = 0x02E0E0E0;
             flagp = D_800B51B0 + 0x44C; /* PS1-layout */ /* address in a register shared by the load and the store, as in the other arm */
             *flagp |= 3; /* PS1-layout */
-        } else if (func_800D8E8C(arg0) & 0xFF) {
+        } else if (func_800D8E8C(rec) & 0xFF) {
             flagp = D_800B51B0 + 0x44C; /* PS1-layout */
             *flagp |= 1; /* PS1-layout */
         }
         timer = (s16 *)(D_800B51B0 + 0x55A); /* PS1-layout */ /* the address is kept in a register across the load and the store; reading it directly reloads it */
         if (*timer == 0) { /* PS1-layout */
-            func_8001A050(0x135, &arg0->pos);
-            func_80031930((u8 *)arg0);
+            func_8001A050(0x135, &rec->pos);
+            func_80031930((u8 *)rec);
         } else {
             if (*timer != 0x7FFF) { /* PS1-layout */
                 *timer -= 1; /* PS1-layout */
             }
-            mtx = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+            mtx = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
             ang.vx = func_80039B80();
             ang.vz = 0;
             ang.vy = (u16)((PL_WORK *)D_800B51B0)->rot.y & 0xFFF;
             RotMatrixYXZ(&ang, mtx);
-            scl.vz = D_800D908C[(s8)arg0->f0F];
+            scl.vz = D_800D908C[(s8)rec->f0F];
             scl.vy = scl.vz;
             scl.vx = scl.vz;
             ScaleMatrix(mtx, &scl);
@@ -139,25 +139,25 @@ void func_800D8A88(StgRec *arg0) {
             ang.vy = 0;
             ang.vz = -0x1000;
             ApplyMatrix(mtx, &ang, &scl);
-            arg0->f44 = (s16)((u32)(scl.vx * 5) >> 1);
-            arg0->f46 = (s16)((u32)(scl.vy * 5) >> 1);
-            arg0->f48 = (s16)((u32)(scl.vz * 5) >> 1);
-            tmp = ((PL_WORK *)D_800B51B0)->f3C8;
-            ((StgMove *)arg0)->fix.x = (s32)((u32)(s32)tmp.x << 16) + (s32)((u32)(s32)arg0->f44 << 10);
-            hx = *(u16 *)((u8 *)arg0 + 0x1E); /* PS1-layout */ /* read early (before the fix.y store) to match the original load order and register */
-            ((StgMove *)arg0)->fix.y = (s32)((u32)(s32)tmp.y << 16) + (s32)((u32)(s32)arg0->f46 << 10);
-            ((StgMove *)arg0)->fix.z = (s32)((u32)(s32)tmp.z << 16) + (s32)((u32)(s32)arg0->f48 << 10);
-            ((StgMove *)arg0)->pos.x = hx;
+            rec->f44 = (s16)((u32)(scl.vx * 5) >> 1);
+            rec->f46 = (s16)((u32)(scl.vy * 5) >> 1);
+            rec->f48 = (s16)((u32)(scl.vz * 5) >> 1);
+            origin = ((PL_WORK *)D_800B51B0)->f3C8;
+            ((StgMove *)rec)->fix.x = (s32)((u32)(s32)origin.x << 16) + (s32)((u32)(s32)rec->f44 << 10);
+            hx = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */ /* read early (before the fix.y store) to match the original load order and register */
+            ((StgMove *)rec)->fix.y = (s32)((u32)(s32)origin.y << 16) + (s32)((u32)(s32)rec->f46 << 10);
+            ((StgMove *)rec)->fix.z = (s32)((u32)(s32)origin.z << 16) + (s32)((u32)(s32)rec->f48 << 10);
+            ((StgMove *)rec)->pos.x = hx;
             *(u16 *)(sub + 0x24) = hx; /* PS1-layout */
-            h = *(u16 *)((u8 *)arg0 + 0x22); /* PS1-layout */
-            ((StgMove *)arg0)->pos.y = h;
+            h = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
+            ((StgMove *)rec)->pos.y = h;
             *(u16 *)(sub + 0x26) = h; /* PS1-layout */
-            h = *(u16 *)((u8 *)arg0 + 0x26); /* PS1-layout */
-            ((StgMove *)arg0)->pos.z = h;
+            h = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
+            ((StgMove *)rec)->pos.z = h;
             *(u16 *)(sub + 0x28) = h; /* PS1-layout */
-            ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-            ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-            func_800D8D74(arg0);
+            ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+            ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+            func_800D8D74(rec);
         }
     }
 }
@@ -188,16 +188,16 @@ STATIC_ASSERT(sizeof(StgSubWords) == 0xCC, stgsubwords_size);
 /* pos = (fix + (f44/f46/f48 << 10)) >> 16 per axis; calls func_800341BC with it and
  * D_800D90AC[f0F] twice (output block +0xC4 with 0x02000001, then +0xBC with 0x28000001 and
  * 0x4000); then zeroes the four words at +0xBC..+0xC8. */
-void func_800D8D74(StgRec *arg0) {
+void func_800D8D74(StgRec *rec) {
     StgPos pos;
-    StgMove *mv = (StgMove *)arg0;
-    StgSubWords *w = (StgSubWords *)arg0;
+    StgMove *mv = (StgMove *)rec;
+    StgSubWords *w = (StgSubWords *)rec;
 
-    pos.x = (s16) ((s32)((u32)mv->fix.x + ((u32)(s32)arg0->f44 << 10)) >> 16);
-    pos.y = (s16) ((s32)((u32)mv->fix.y + ((u32)(s32)arg0->f46 << 10)) >> 16);
-    pos.z = (s16) ((s32)((u32)mv->fix.z + ((u32)(s32)arg0->f48 << 10)) >> 16);
-    func_800341BC((u8 *)&pos, D_800D90AC[(s8)arg0->f0F], 0, 0, arg0->f01, (u8 *)w + 0xC4 /* PS1-layout */, 0x02000001, 0, 0x80);
-    func_800341BC((u8 *)&pos, D_800D90AC[(s8)arg0->f0F], 0, 0x4000, arg0->f01, (u8 *)w + 0xBC /* PS1-layout */, 0x28000001, 0, 0x80);
+    pos.x = (s16) ((s32)((u32)mv->fix.x + ((u32)(s32)rec->f44 << 10)) >> 16);
+    pos.y = (s16) ((s32)((u32)mv->fix.y + ((u32)(s32)rec->f46 << 10)) >> 16);
+    pos.z = (s16) ((s32)((u32)mv->fix.z + ((u32)(s32)rec->f48 << 10)) >> 16);
+    func_800341BC((u8 *)&pos, D_800D90AC[(s8)rec->f0F], 0, 0, rec->f01, (u8 *)w + 0xC4 /* PS1-layout */, 0x02000001, 0, 0x80);
+    func_800341BC((u8 *)&pos, D_800D90AC[(s8)rec->f0F], 0, 0x4000, rec->f01, (u8 *)w + 0xBC /* PS1-layout */, 0x28000001, 0, 0x80);
     w->fBC = 0;
     w->fC0 = 0;
     w->fC4 = 0;
@@ -209,7 +209,7 @@ extern s32 D_800D90CC[];
 
 /* Returns 1 when some live record of the 32-entry table at D_8009CF88 lies within 2000 units of the player on every axis and within
  * ~1000 units in all, and its direction from the player is within the half-angle D_800D90CC[f0F] of the player's facing (rot.y); else 0. */
-s32 func_800D8E8C(StgRec *arg0) {
+s32 func_800D8E8C(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgPos ppos;
     StgPos prot;
@@ -225,7 +225,7 @@ s32 func_800D8E8C(StgRec *arg0) {
 
     ppos = pl->pos;
     prot = pl->rot;
-    half = D_800D90CC[(s8)arg0->f0F];
+    half = D_800D90CC[(s8)rec->f0F];
     for (n = 0; n < 0x20; n++) {
         r = (StgRec *)(D_8009CF88 + n * 0x10C); /* PS1-layout */
         if ((s8)r->f00 != 0) {

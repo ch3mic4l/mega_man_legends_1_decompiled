@@ -264,7 +264,7 @@ void func_801084C0(StgRec *arg0);
 extern u32 D_80113B30[];
 void func_80108540(StgRec *arg0);
 void func_8010857C(StgRec *h);
-void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 D_80113B3C[];
 void func_8010859C(ObjHdr *h);
 void func_801088EC(StgRec *arg0);
@@ -575,8 +575,8 @@ typedef struct {
 PS1_LAYOUT(St08Rec, 0x50);
 
 /* Init: ORs mask 6 into f00, calls func_8002F9C4 with the record and &f03, sets the six words m[0..5] to 0x1000,0,0x1000,0,0x1000,0, clears f30/f34, builds a Y rotation matrix at +0x18 from f0F << 10, sets f40 = 0x808080, f10 = address of D_801143A8, clears f48/f4C and advances f08. */
-void func_80110C28(StgRec *arg0) {
-    St08Rec *o = (St08Rec *)arg0;
+void func_80110C28(StgRec *r) {
+    St08Rec *o = (St08Rec *)r;
     /* unused frame slot shared with the sibling functions func_8010E064, func_8010EC30 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused frame-size local: the original's frame is 0x10 bytes larger */
 
@@ -602,12 +602,13 @@ void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_800B5334;
 
 /* Calls func_80051B68(rec, 7, 0, 0), clears D_800B5334 when it holds this record, then calls func_800341BC on the area at +0x38 (arguments 0x28, 0, 0x8000, f01, +0x48, 0x04000000, 0, 0x80). */
-void func_80110CC0(StgRec *arg0) {
-    func_80051B68((u8 *)arg0, 7, 0, 0);
-    if (D_800B5334 == PS1_A(arg0)) {
+void func_80110CC0(StgRec *r) {
+    func_80051B68((u8 *)r, 7, 0, 0);
+    if (D_800B5334 == PS1_A(r)) {
         D_800B5334 = 0;
     }
-    func_800341BC((u8 *)arg0 + 0x38, 0x28, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0x48, 0x04000000, 0, 0x80);
+    /* PS1-layout: +0x38, +0x48 */
+    func_800341BC((u8 *)r + 0x38, 0x28, 0, 0x8000, r->f01, (u8 *)r + 0x48, 0x04000000, 0, 0x80);
 }
 
 extern u32 D_80118054[];
@@ -818,23 +819,23 @@ void func_80111370(StgRec *h) {
 }
 
 /* The same function as st05's func_8012D2F4 (identical asm: tools/families.py). */
-void func_80111420(StgRec *arg0) {
+void func_80111420(StgRec *r) {
     StgFx *fx; /* every use of arg0 is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */
 
-    if (((StgFx *)arg0)->f09 < 7U) {
-        if (!(((StgFx *)arg0)->f09 & 3)) {
+    if (((StgFx *)r)->f09 < 7U) {
+        if (!(((StgFx *)r)->f09 & 3)) {
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 3;
-                fx->f2 = ((StgFx *)arg0)->f2;
-                fx->f3 = ((StgFx *)arg0)->f3;
-                fx->f0C = ((StgFx *)arg0)->f0C; /* f0C copied before the f0D store: store order kept for the match */
+                fx->f2 = ((StgFx *)r)->f2;
+                fx->f3 = ((StgFx *)r)->f3;
+                fx->f0C = ((StgFx *)r)->f0C; /* f0C copied before the f0D store: store order kept for the match */
                 fx->f0D = 1;
-                fx->f0E = ((StgFx *)arg0)->f0E - (rand() & 0xF);
-                fx->f0F = ((StgFx *)arg0)->f0F;
-                fx->f1C = ((StgFx *)arg0)->f1C - (rand() & 0x3F);
-                fx->f20 = ((StgFx *)arg0)->f20 - (rand() & 0x3F);
-                fx->f1E = ((StgFx *)arg0)->f1E;
+                fx->f0E = ((StgFx *)r)->f0E - (rand() & 0xF);
+                fx->f0F = ((StgFx *)r)->f0F;
+                fx->f1C = ((StgFx *)r)->f1C - (rand() & 0x3F);
+                fx->f20 = ((StgFx *)r)->f20 - (rand() & 0x3F);
+                fx->f1E = ((StgFx *)r)->f1E;
                 fx->f14 = 0x3D48004E;
                 fx->f18 = 0x2E404040;
                 fx->f22 = 0x20;
@@ -842,24 +843,24 @@ void func_80111420(StgRec *arg0) {
                 fx->f24 = (rand() & 0x1F) + 0xA0;
             }
         }
-        ((StgFx *)arg0)->f09 += rand() & 1;
+        ((StgFx *)r)->f09 += rand() & 1;
         return;
     }
-    func_80031988((u8 *)arg0);
+    func_80031988((u8 *)r);
 }
 
 /* Like func_80111370 with the signed byte f0E as the countdown: while it is positive f1C and f20 each drop by rand() & 3, f1E drops by f0F + (rand() & 3), f0E--, f24 += 2, f18 += 0xFFFEFEFF. Otherwise the record is released with func_80031988. */
-void func_8011154C(StgRec *arg0) {
-    if (*(s8 *)&((StgFx *)arg0)->f0E > 0) {
-        ((StgFx *)arg0)->f1C = ((StgFx *)arg0)->f1C - (rand() & 3);
-        ((StgFx *)arg0)->f20 = ((StgFx *)arg0)->f20 - (rand() & 3);
-        ((StgFx *)arg0)->f1E = ((StgFx *)arg0)->f1E - (((StgFx *)arg0)->f0F + (rand() & 3));
-        ((StgFx *)arg0)->f0E--;
-        ((StgFx *)arg0)->f24 += 2;
-        ((StgFx *)arg0)->f18 += 0xFFFEFEFF;
+void func_8011154C(StgRec *r) {
+    if (*(s8 *)&((StgFx *)r)->f0E > 0) {
+        ((StgFx *)r)->f1C = ((StgFx *)r)->f1C - (rand() & 3);
+        ((StgFx *)r)->f20 = ((StgFx *)r)->f20 - (rand() & 3);
+        ((StgFx *)r)->f1E = ((StgFx *)r)->f1E - (((StgFx *)r)->f0F + (rand() & 3));
+        ((StgFx *)r)->f0E--;
+        ((StgFx *)r)->f24 += 2;
+        ((StgFx *)r)->f18 += 0xFFFEFEFF;
         return;
     }
-    func_80031988((u8 *)arg0);
+    func_80031988((u8 *)r);
 }
 
 extern u32 D_8011833C[];
@@ -898,7 +899,7 @@ void Stg_anim_start(StgRec *obj) {
     ((StgAnim *)obj)->f08 = 1;
 }
 
-void Stg_anim_palette_step(StgRec *);
+void Stg_anim_palette_step(StgAnim *);
 /* Increments f0D; when f0C is below the signed f0D and func_8011193C(rec) returns non-zero, frees the record with func_800319F4. Then calls Stg_anim_palette_step(rec). */
 void func_801116E0(StgRec *arg0) {
     arg0->f0D++;
@@ -907,7 +908,7 @@ void func_801116E0(StgRec *arg0) {
             func_800319F4((u8 *)arg0);
         }
     }
-    Stg_anim_palette_step(arg0);
+    Stg_anim_palette_step((StgAnim *)arg0);
 }
 
 extern u16 D_80118298[];
@@ -918,40 +919,35 @@ extern u16 D_8011829C[];
  * halfword of the slot's area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at the address
  * in +0x14 is blended toward the one at the address in +0x18: each 5-bit channel moves by ticks_shown of entry_ticks, and the result is stored with bit 15 set. With the flag clear
  * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (func_800176DC), only when the tick ticks_shown is 0. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with the colour built by two stores to one halfword (red and green with bit 15, then blue ORed in) where the original makes one sh: an intermediate store, a device the shared-frame-slot ruling does not excuse (devsweep2 r2 review P2; the one-store forms tried leave 19-23 lines differing); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 234147bea is the equivalence proof (no functest). */
-void Stg_anim_palette_step(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st0b:Stg_anim_palette_step, st0d:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
-    s32 pad[4]; /* the original keeps 16 unused bytes of frame */
-    s32 i;
-    s32 first_word;
-    s32 red;
-    s32 green;
-    s32 blue;
-    s32 word_count;
-    s32 prev_color;
-    s32 next_color;
-
-    first_word = D_80118298[((StgAnim *)rec)->script_id * 3];
-    word_count = D_8011829A[((StgAnim *)rec)->script_id * 3];
-    if (D_8011829C[((StgAnim *)rec)->script_id * 3] != 0) {
-        for (i = 0; i < word_count; i++) {
-            prev_color = PS1_P(u16, ((StgAnim *)rec)->prev_image)[i];
-            next_color = PS1_P(u16, ((StgAnim *)rec)->cur_image)[i];
-            red = (prev_color & 0x1F) + ((next_color & 0x1F) - (prev_color & 0x1F)) * ((StgAnim *)rec)->ticks_shown / ((StgAnim *)rec)->entry_ticks;
-            green = ((prev_color & 0x3E0) >> 5) + (((next_color & 0x3E0) >> 5) - ((prev_color & 0x3E0) >> 5)) * ((StgAnim *)rec)->ticks_shown / ((StgAnim *)rec)->entry_ticks;
-            blue = ((prev_color & 0x7C00) >> 10) + (((next_color & 0x7C00) >> 10) - ((prev_color & 0x7C00) >> 10)) * ((StgAnim *)rec)->ticks_shown / ((StgAnim *)rec)->entry_ticks;
-            /* matching form: the original makes one final halfword store; the colour is built by two stores to the same halfword (red and green with bit 15, then blue) */
-            ((u16 *)D_800AD168)[first_word + i] = red | ((s32)((u32)green << 5) | ~0x7FFF);
-            ((u16 *)D_800AD168)[first_word + i] = ((u16 *)D_800AD168)[first_word + i] | (s32)((u32)blue << 10);
+void Stg_anim_palette_step(StgAnim *a) {
+    /* unused frame slot shared with the sibling Stg_anim_palette_step functions (st00 text_80118B1C.c and the others): the same 48 B frame,
+     * ra saved at sp+40 and nothing else live in it, so the original frame is 0x10 bytes larger than the live locals need (kept for the match) */
+    s32 pad[4];
+    s32 base = D_80118298[a->script_id * 3];
+    s32 fade = D_8011829C[a->script_id * 3];
+    s32 n = D_8011829A[a->script_id * 3];
+    if (fade != 0) {
+        s32 i;
+        for (i = 0; i < n; i++) {
+            s32 t = a->ticks_shown; /* read in the loop, as in the st00 sibling */
+            s32 p = PS1_P(u16, a->prev_image)[i];
+            s32 q = PS1_P(u16, a->cur_image)[i];
+            s32 r = p & 0x1F;
+            s32 g = (p & 0x3E0) >> 5;
+            s32 bl = (p & 0x7C00) >> 10;
+            s32 d = a->entry_ticks;
+            r += (((q & 0x1F) - r) * t) / d;
+            g += (((((q & 0x3E0) >> 5)) - g) * t) / d;
+            bl += (((((q & 0x7C00) >> 10)) - bl) * t) / d;
+            /* shifted as u32 (the interpolated channel can go negative, and a signed << of that is UB); the (s32) on the green term keeps the ~0x7FFF OR signed, as in st00 */
+            *(u16 *)(D_800AD168 + (base + i) * 2) = r | ((s32)((u32)g << 5) | ~0x7FFF) | ((u32)bl << 10);
         }
-    } else if (((StgAnim *)rec)->ticks_shown == 0) {
-        func_800176DC(PS1_P(u16, ((StgAnim *)rec)->prev_image), (u16 *)D_800AD168 + first_word, word_count / 16);
+        return;
+    }
+    if (a->ticks_shown == 0) {
+        func_800176DC(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, n / 16);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801105AC", Stg_anim_palette_step);
-#endif
 
 /* Steps an animation: prev_image = cur_image; with ctl the s8 control byte of the current entry: ctl == -1 returns -1
  * when entry_ticks == ticks_shown; another negative ctl sets the entry to script + (ctl & 0x7F) * 4; ctl >= 0 moves the
@@ -1033,16 +1029,16 @@ void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
 /* Per-frame step of the five animated tiles of this object (the twin of Stg_tile_anim_step): each slot counts its ticks down and, at zero, takes the
    next (frame, ticks) pair of its table and rewrites the slot's four texture corners from the frame (frame * 0x30 added to the base corners). */
-void func_80111B08(StgRec *arg0) {
+void func_80111B08(StgRec *r) {
     u8 sp10[8];
     s32 sp18[4];
     s16 i; /* s16: as s32 the loop differs in 53 lines (540 -> 500 B); asm: `sll v0,s3,16; sra s1,v0,16` narrows the counter (s3/s1) that an addiu steps */
     u8 *slot;
     u8 next; /* u8: as u32 or s32, 21 differing lines (540 -> 536 B) */
 
-    func_8002DC84(sp18, *(s32 *)((u8 *)arg0 + 0x20), 0, 6); /* PS1-layout */
+    func_8002DC84(sp18, *(s32 *)((u8 *)r + 0x20), 0, 6); /* PS1-layout */
     for (i = 0; i < 5; i++) {
-        slot = (u8 *)arg0 + i;
+        slot = (u8 *)r + i;
         /* PS1-layout: the five slots' bytes are interleaved in the record: slot[0x14] is the frame index and slot[0x19] the tick counter of slot i */
         if (--slot[0x19] == 0) {
             next = slot[0x14] + 1; /* PS1-layout */
@@ -1115,7 +1111,7 @@ extern u8 D_80118503[];
    (frame, ticks) pair of its table and rewrites the slot's four texture corners from the frame: frame & 3 selects the
    column (64 across), frame >> 2 the row (48 down). The slot index i is the byte offset of the slot's frame index (+0x14)
    and tick counter (+0x16) in the record. */
-void Stg_tile_anim_step(StgRec *arg0) {
+void Stg_tile_anim_step(StgRec *r) {
     u8 sp10[8];
     s32 sp18[4];
     s16 i;    /* s16: as s32 the loop differs in 49 lines (512 -> 472 B); asm: `sll v0,s3,16; sra s2,v0,16` narrows the counter (s3/s2) that an addiu steps */
@@ -1126,7 +1122,7 @@ void Stg_tile_anim_step(StgRec *arg0) {
     u32 row;
 
     for (i = 0; i < 2; i++) {
-        slot = (u8 *)arg0 + i;
+        slot = (u8 *)r + i;
         /* PS1-layout: the two slots' bytes are interleaved in the record: slot[0x14] is the frame index and slot[0x16] the tick counter of slot i */
         if (--slot[0x16] == 0) {
             next = slot[0x14] + 1; /* PS1-layout */
@@ -1135,7 +1131,7 @@ void Stg_tile_anim_step(StgRec *arg0) {
                 slot[0x14] = 0; /* PS1-layout */
             }
             slot[0x16] = D_80118484[i][slot[0x14]].ticks; /* PS1-layout */
-            func_8002DC84(sp18, arg0->f1C, 0, 5);
+            func_8002DC84(sp18, r->f1C, 0, 5);
             func_8002DD1C(sp10, sp18[2], i);
             /* the frame goes through a left shift by 16 first: with plain shifts (frame << 6, (frame >> 2) * 48) the original's
                sll/srl pair is lost (16 differing lines) */

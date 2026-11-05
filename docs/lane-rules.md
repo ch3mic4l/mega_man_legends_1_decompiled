@@ -1,7 +1,7 @@
 # Lane rules (the short sheet every coder and reviewer session reads)
 
 This sheet replaces reading `docs/team.md` and `docs/compiler.md` whole (user 2026-10-24: lower token use). `CLAUDE.md` is always loaded and still
-applies. Open the long docs only for the one section you need, and search them (`grep -n`) instead of reading them: `docs/naming.md` (300 KB),
+applies. Open the long docs only for the one section you need, and search them (`grep -n`) instead of reading them: `docs/naming.md` (450 KB),
 `docs/commands.md` (175 KB) and `docs/claims.md` (137 KB) are far too big to read.
 
 ## Coder rules
@@ -15,6 +15,8 @@ asks for come as an addendum at the end of your brief. Do them first. Never rese
 
 **Merge conflicts with master.** Resolve the routine ones yourself (user 2026-10-30); don't stop BLOCKED for them:
 - `docs/claims.md`, `docs/naming.md` and other row lists: keep **both** sides' rows.
+- `docs/naming.md` holds the rules and the `## Names` table only; a per-task naming section (`## m7-<task> r<N>`) goes at the end of
+  **`docs/naming-log.md`** (split 2026-11-03: a committed file must stay under 512 KiB).
   - `docs/claims.md` is one table: one line per row, exactly 3 cells (lane | scope | state), no blank or other line among the rows. Write an
     honest current state; the orchestrator writes the final state at merge. `python3 tools/claimslint.py` must pass (`make hygiene` and the
     pre-commit hook run it).
@@ -25,6 +27,19 @@ when a function your lane's own range changed conflicts with master, and name th
 
 **Per function** (the loop in `CLAUDE.md`). Tiers: ASM → FUNCTIONAL (`#ifdef NON_MATCHING`, PC build only, with an equivalence test) → MATCHING
 (plain C).
+- **Refused forms checklist (read this first; GPT Sol lanes and swarm workers especially).** Reviews keep finding these in
+  promotions. Each one makes the function FUNCTIONAL, however well it matches (full rulings below):
+  - a one-use pointer (typed or raw) that only survives a call, or a sub-record view whose layout is not honest (D7, 10-26 and 11-02);
+  - a frame-gap local, unless one named sibling function's frame covers the gap. Not a union of several siblings, and not a function
+    picked only for its frame (11-02, 11-03);
+  - a global's address held across a call for one read-modify-write, or an address taken early only for a saved register (11-02, 11-03);
+  - an integer round trip through `PS1_A`/`PS1_P` to flip operand order (that is not C1), a negated index, a dummy read with no reason,
+    a constant parked in a local, a narrow copy, or a carry temp across a store (11-01, 11-02);
+  - `do {} while (0)` or another empty block used as a reload boundary, unused pad locals, `volatile` for the scheduler (11-03);
+  - a scalar extern for an array object, an index past an inner array bound, a never-assigned local read (UB; 10-28, 11-01).
+  - **Lint evidence before review:** a MATCHING promotion's report pastes the `devicelint --range BASE HEAD` and `formlint --range BASE`
+    output lines for each promoted function (or "no findings"). The orchestrator re-runs both before queuing the review, and a finding
+    left open sends the task back. Reviews always go to a model from another provider than the coder's (user 2026-11-03).
 - **MATCHING means plain C.** The rulings (`docs/compiler.md` section 7; the user rules any new case):
   - Not MATCHING: scheduling devices. That means operations that cancel (`x++; x--;`), an empty `do {} while (0)`, unused pad locals, a constant
     parked in a local, a statement order nothing in the logic explains, an address taken early only to get a saved register, an overlapping or
@@ -39,6 +54,9 @@ when a function your lane's own range changed conflicts with master, and name th
   - A named, typed pointer to a sub-record used for two or more field accesses (`StgSub *sub = &obj->sub; ... call(); sub->x = ...`), also
     across a call (user 2026-10-26, D7 study). A raw `(u8 *)obj + K` pointer must first become a typed sub-record; a pointer used once, only
     to survive a call, is still the D7 device.
+  - Not allowed: a global table's entry taken into a pointer local before an unrelated store and dereferenced once after it
+    (`extra = &D_x[D_y[0]]; *(u32 *)SCRATCHPAD(0x48) = off; ... = *extra;`, the F354 early pointer, refused 2026-11-03; st0a and st17
+    `Stg_entry_setup` are FUNCTIONAL). devicelint D13 flags it.
   - Not allowed: a scalar extern for an array object indexed by its address (`extern s32 D_x; ... (&D_x)[i]`) is UB, so the function stays
     FUNCTIONAL if only that form matches (user 2026-10-28, `func_80031AA4`).
   - User 2026-11-01 (stagesingle1/4 r1 questions):
@@ -123,6 +141,59 @@ when a function your lane's own range changed conflicts with master, and name th
     - Refused: justifying a frame gap with the union of several siblings' slots. One sibling must cover the whole gap at the same offsets;
       st1a `func_80122268` (40 B gap, covered only by `func_80122448` sp+0x10..0x27 and `func_801226E4` sp+0x18..0x37 together) stays
       FUNCTIONAL.
+  - User 2026-11-03 (lastasm1 r1 questions; the orchestrator's recommendations, user-approved):
+    - Refused: a `do { } while (0)` block boundary placed only to force a reload (the f1C/f24 reloads in st05 `func_80121314`). It is a
+      device; the 396 B family (st05 `func_80121314`, st06 `func_8011CA58`, st08 `func_80109FBC`) stays FUNCTIONAL.
+    - Allowed, measure first: a per-function compiler setting (gate D1) for st05 `func_8012114C` (a0 vs v1 register choice; 456 B family
+      with st06 `func_8011C890`, st08 `func_80109DF4`). Keep it only if the function then matches and nothing else changes; report the
+      figures.
+  - User 2026-11-03 (retry2a r1 and F354 questions; the orchestrator's recommendations, user-approved):
+    - Allowed: a named non-const mask local set once (`s32 lock_clear = ~2;`, with a comment) when the asm holds the value in its own
+      register and reuses it for several masked stores; the `const` form folds to `andi` and does not match. st08 `func_801082F0` may
+      go MATCHING; st1a `func_8010693C` / `func_80105DD8` may follow. st16 `func_80100A7C` still needs D7 and stays FUNCTIONAL.
+    - Refused: the F354 early pointer (`u32 *extra = &table[D_800C1B61[0]];` taken before the 0x48 store, read at the 0x50 store). It
+      is the early-address device; st17 / st1d `Stg_entry_setup` go FUNCTIONAL like st0a / st11, and devicelint learns the pattern.
+  - User 2026-11-03 (retry9a question; the orchestrator's recommendation, user-approved):
+    - Allowed: a plain memory load the asm makes before an opaque call stays before it in C (`source_address = record->f24;` before
+      `func_80031618()`), even when the value is used once after the call: no compiler moves a load across an opaque call, so the order
+      is the asm's own. Loads only: early address arithmetic held across a call stays the D7 / F354 device. st1a `func_80103CB8` goes
+      MATCHING.
+  - User 2026-11-03 (retry10b question; the orchestrator's recommendation, user-approved):
+    - Allowed: two pointer locals into one record when each names a real sub-object the asm addresses through its own register
+      (st15 `func_801003A0`: `child` for the f34/f2C/f38/f30 children, `obj` for f24/f28), with the 11-03 non-const mask local. A
+      word read through a cast (`*(u32 *)&rec->f38`) is not part of the ruling: type the field honestly (a `u32` field or a union)
+      and read it as such. st15 `func_801003A0` may go MATCHING.
+  - Orchestrator 2026-11-03 (retry7c question; existing rules): the same table-address assignment in both arms of an if/else
+    (`wait = D_80116FFC;`) is allowed as arm duplication, but the address it holds still survives opaque calls to one use, and that
+    stays the D7 / F354 device (11-02 one-use pointer, 11-03 "loads only"). st03 `func_80108EC0` stays FUNCTIONAL.
+  - User 2026-11-03 (solsw34 question; the orchestrator's recommendation, user-approved):
+    - Refused: splitting one masked halfword read (`lhu +2; andi 0x1FF`, a halfword the dispatcher seeds with one `rand()`) into two
+      byte-field tests (`s2->f2 == 0 && (s2->cnt & 1) == 0`) to reach "two distinct field uses". It is still one read, so the early
+      `StgSub *` pointer stays the D7 device. st05 `func_8010B438` and its 388 B family (st06/st0a/st0c/st10/st11) stay FUNCTIONAL.
+  - User 2026-11-03 (solsw33 question; the orchestrator's recommendation, user-approved):
+    - Refused: turning a local's initializer into a whole-record write through a pointer to that same in-scope local
+      (`*to_origin = zero_origin;`) so that the pointer gets "a use plus a typed pass". The local is right there, so the write is a
+      manufactured use and the early pointer stays the D7 device. st00 `func_80105DEC` and its st09 twin `func_80109C94` stay FUNCTIONAL.
+  - User 2026-11-04 (earlyload1, retry11c and retry8d-r1fix questions; the orchestrator's recommendations, user-approved):
+    - Refused: a plain field or global read moved above independent stores with no call between. The 11-03 retry9a ruling covers
+      only loads the asm makes before an opaque call; with no call, the order is a scheduling device. sup `func_801D9388`, st02
+      `func_8010469C` and st04 `func_801061D8` stay FUNCTIONAL.
+    - Refused: a frame gap covered by a sibling in another overlay (shl_06 `func_800D8854` for shl_04 `func_800D8AE4`). The sibling
+      must be in the same overlay (or both in main). shl_04 `func_800D8AE4` stays FUNCTIONAL.
+    - The 11-01 named const local needs a loop (the asm holds it in its own register before the loop). Without one it is a device;
+      st00 `func_80111718` stays FUNCTIONAL.
+  - 2026-11-04, retry10d questions (user on the first; orchestrator calls from earlier rulings on the rest):
+    - Refused (user): a game variable reached through a `memmap.h` fixed-address constant instead of its extern. `memmap.h` is for
+      hardware and system addresses. main `func_80027678` stays FUNCTIONAL.
+    - Refused: a narrower parameter type than the callers pass (`u16 flag` when every caller passes a full word). Prototypes follow
+      the callers' asm (11-01). main `func_80031F84` stays FUNCTIONAL.
+    - Refused: a cast word store over typed fields (`*(u32 *)&rec->tag = ...`), as with the 11-03 cast word read. main
+      `func_80027BE0` and `func_80027D94` stay FUNCTIONAL.
+  - User 2026-11-04 (retry13c question; the orchestrator's recommendation, user-approved):
+    - Refused: a union at an overlapping offset (StgRec +0x15C as a `u32` word or a `u16` pair) used to write a word and then a
+      halfword over its upper half. It builds the same code as the refused cast word store and is the same device. The f15C group
+      (st06 `func_8010DD70`, `func_8010E234`, `func_80112C9C`, `func_80112F34`, copies st06 `func_8010C0F4` and st05
+      `func_80116A2C`) stays FUNCTIONAL. A MATCHING function that still uses the cast word store at +0x15C is demoted by a later sweep.
   - A rename resolves the formlint findings it exposes in its callers. If that reaches another lane's files, the name stays a proposal in
     `docs/naming.md`.
 - **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. The fixture exercises

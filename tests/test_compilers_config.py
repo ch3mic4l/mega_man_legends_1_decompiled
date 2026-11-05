@@ -95,6 +95,7 @@ POOLFREE = "src/main/game_80031618.c"     # D1 amendment 2026-10-26, thirteenth 
 TITLEBG = "src/main/game_80013FB8.c"      # D1 amendment 2026-10-27, fourteenth (Title_draw_backdrop)
 DBGMENU = "src/main/game_80063058.c"      # D1 amendment 2026-10-28, fifteenth (the four cursor-menu steps)
 TWOQUAD = "src/main/game_80014394.c"      # D1 amendment 2026-10-28, sixteenth (func_80014394, the two-quad overlay)
+TASKREC = "src/main/game.c"               # D1 amendment 2026-11-04, twenty-first (D_80098B1C absolute: func_800131FC)
 LOGOCUT = "src/logo/main_80011940.c"     # D1 amendment 2026-11-02 (logo func_80011940, its own opt)
 
 
@@ -102,16 +103,17 @@ def test_the_g0_files_are_the_only_overrides_and_only_set_g():
     """Every -G0 file is a D1 amendment the user approved (docs/compiler.md): a new one is added here with its date."""
     assert CONFIG["units"]["main"]["files"] == {LOADER: {"g": 0}, ZONE: {"g": 0}, POOL: {"g": 0}, NEAROBJ: {"g": 0},
                                                   NEARMASK: {"g": 0}, STARTSCR: {"g": 0}, TIMERS: {"g": 0}, QUEUE: {"g": 0}, DEBUGQ: {"g": 0}, LOADER2: {"g": 0},
-                                                  DEBUGFMT: {"g": 0}, POOLFREE: {"g": 0}, TITLEBG: {"g": 0}, DBGMENU: {"g": 0}, TWOQUAD: {"g": 0}}
+                                                  DEBUGFMT: {"g": 0}, POOLFREE: {"g": 0}, TITLEBG: {"g": 0}, DBGMENU: {"g": 0}, TWOQUAD: {"g": 0},
+                                                  TASKREC: {"absolute_externs": ["D_80098B1C"]}}
     assert "files" not in CONFIG["units"]["overlays"]
     assert CONFIG["units"]["logo"]["files"] == {LOGOCUT: {"opt": "-O2 -fno-expensive-optimizations"}}
-    assert all((ROOT / f).is_file() for f in (LOADER, ZONE, POOL, NEAROBJ, NEARMASK, STARTSCR, TIMERS, QUEUE, DEBUGQ, LOADER2, DEBUGFMT, POOLFREE, TITLEBG, DBGMENU, TWOQUAD, LOGOCUT))
+    assert all((ROOT / f).is_file() for f in (LOADER, ZONE, POOL, NEAROBJ, NEARMASK, STARTSCR, TIMERS, QUEUE, DEBUGQ, LOADER2, DEBUGFMT, POOLFREE, TITLEBG, DBGMENU, TWOQUAD, TASKREC, LOGOCUT))
 
 
 def test_unit_compiler_resolves_a_files_g_and_leaves_the_rest_alone():
     main = configure.unit_compiler(CONFIG, "main")
     assert main["g"] == 32 and main["g_provisional"] is True            # the unit itself: unchanged
-    other = configure.unit_compiler(CONFIG, "main", "src/main/game.c")
+    other = configure.unit_compiler(CONFIG, "main", "src/main/game_80014AC0.c")
     assert other == main                                                 # a file with no override: the unit's
     loader = configure.unit_compiler(CONFIG, "main", LOADER)
     assert loader["g"] == 0 and not loader.get("g_provisional")          # fixed, so not probed
@@ -125,14 +127,14 @@ def test_file_override_reaches_every_stage_of_the_pipeline():
     cpp, cc1, maspsx, _ = configure.cc_stages(loader, loader["g"])
     assert "-G0" in cc1 and "-G0" in maspsx and "-G32" not in cc1 + maspsx
     assert configure.INCLUDE_ASM_HACK_DEFINE not in cpp
-    other = configure.unit_compiler(CONFIG, "main", "src/main/game.c")
+    other = configure.unit_compiler(CONFIG, "main", "src/main/game_80014AC0.c")
     cpp, cc1, maspsx, _ = configure.cc_stages(other, other["g"])
     assert "-G32" in cc1 and "-G32" in maspsx and configure.INCLUDE_ASM_HACK_DEFINE in cpp
 
 
 def test_file_override_may_only_set_g_and_opt():
     bad = {"default": CONFIG["default"], "units": {"main": {**CONFIG["units"]["main"], "files": {LOADER: {"cc1": "x"}}}}}
-    with pytest.raises(SystemExit, match=r"unsupported key\(s\) \['cc1'\] \(only \['g', 'opt'\]\)"):
+    with pytest.raises(SystemExit, match=r"unsupported key\(s\) \['cc1'\] \(only \['absolute_externs', 'g', 'opt'\]\)"):
         configure.unit_compiler(bad, "main", LOADER)
 
 
@@ -150,7 +152,7 @@ def test_file_override_g_must_be_a_non_negative_int(g):
 
 def test_file_override_with_an_invalid_g_is_rejected_for_any_lookup():
     bad = with_files({LOADER: {"g": "0"}})
-    for source in (None, "src/main/game.c", LOADER):   # the file lookup of another file cannot bypass it either
+    for source in (None, "src/main/game_80014AC0.c", LOADER):   # the file lookup of another file cannot bypass it either
         with pytest.raises(SystemExit, match="non-negative integer"):
             configure.unit_compiler(bad, "main", source)
 
@@ -211,7 +213,7 @@ def test_unit_compiler_resolves_a_files_opt_and_keeps_g_provisional():
     over = configure.unit_compiler(config, "main", LOADER)
     assert over["opt"] == NOEXP
     assert over["g"] == 32 and over["g_provisional"] is True             # only `opt` set: still probed at -G64
-    assert configure.unit_compiler(config, "main", "src/main/game.c") == main
+    assert configure.unit_compiler(config, "main", "src/main/game_80014AC0.c") == main
     both = configure.unit_compiler(with_files({LOADER: {"g": 0, "opt": NOEXP}}), "main", LOADER)
     assert both["g"] == 0 and both["opt"] == NOEXP and not both.get("g_provisional")
 
@@ -221,7 +223,7 @@ def test_file_opt_reaches_cc1_as_separate_flags_before_g():
     cpp, cc1, maspsx, _ = configure.cc_stages(over, over["g"])
     assert cc1[1:4] == ["-O2", "-fno-expensive-optimizations", "-G0"]    # one argv word per flag, not one string
     assert "-fno-expensive-optimizations" not in maspsx + cpp
-    other = configure.unit_compiler(with_files({LOADER: {"opt": NOEXP}}), "main", "src/main/game.c")
+    other = configure.unit_compiler(with_files({LOADER: {"opt": NOEXP}}), "main", "src/main/game_80014AC0.c")
     assert configure.cc_stages(other, other["g"])[1][1:3] == ["-O2", "-G32"]
 
 
@@ -233,3 +235,23 @@ def test_file_override_opt_must_be_a_string_of_flags(opt):
 
 def test_file_override_opt_without_g_is_a_valid_override():
     configure.validate_file_overrides(with_files({LOADER: {"opt": "-O1"}}), "main")
+
+
+@pytest.mark.parametrize("syms", [[], "D_1", ["D_1", "D_1"], ["1x"], [5], None, ["D_1 D_2"]])
+def test_file_override_absolute_externs_must_be_distinct_symbols(syms):
+    with pytest.raises(SystemExit, match=rf"unit 'main' file '{LOADER}': absolute_externs must be a non-empty list"):
+        configure.unit_compiler(with_files({LOADER: {"absolute_externs": syms}}), "main")
+
+
+def test_absolute_externs_wrap_maspsx_and_change_nothing_else():
+    """A file's `absolute_externs` reach only the maspsx stage (under tools/extern_absolute.py); cc1 and cpp are the
+    unit's, and the file keeps the unit's provisional -G (it is still probed)."""
+    task = configure.unit_compiler(CONFIG, "main", TASKREC)
+    main = configure.unit_compiler(CONFIG, "main", "src/main/game_80014AC0.c")
+    assert task["absolute_externs"] == ["D_80098B1C"] and task["g"] == 32 and task["g_provisional"] is True
+    cpp, cc1, maspsx, asm = configure.cc_stages(task, task["g"])
+    pcpp, pcc1, pmaspsx, pasm = configure.cc_stages(main, main["g"])
+    assert (cpp, cc1, asm) == (pcpp, pcc1, pasm)
+    assert maspsx[:5] == [configure.PYTHON, configure.EXTERN_ABSOLUTE, "--symbol", "D_80098B1C", "--"]
+    assert maspsx[5:] == pmaspsx
+    assert configure.cc_rule("main", configure.unit_compiler(CONFIG, "main"), TASKREC) == "cc_main_abs_d_80098b1c"

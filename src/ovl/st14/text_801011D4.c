@@ -133,8 +133,7 @@ void func_801012CC(StgRec *rec) {
                 u32 dz = (D_800B51C8[0] >> 9) - ent->z;
 
                 if (dx < ent->w && dz < ent->h) {
-                    if ((s8)((u8 *)w)[8] != -1 && D_80116261 != 0xFF) { /* PS1-layout */
-                        s1 = D_80116260;
+                    if ((s8)((u8 *)w)[8] != -1 && (s1 = D_80116260, D_80116261 != 0xFF)) { /* PS1-layout */
                         s0 = s1 + 1;
                         do {
                             ObjHdr *o;
@@ -146,8 +145,8 @@ void func_801012CC(StgRec *rec) {
                                     goto notify;
                                 }
                                 ((u8 *)o)[8] = 2; /* PS1-layout: the state byte of the object */
-                                s0 += 2;
                                 PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[o->kind])[o->sub])(o);
+                                s0 += 2;
                                 break;
                             case 0x40:
                                 o = (ObjHdr *)func_80036294(s0[0]);
@@ -155,8 +154,8 @@ void func_801012CC(StgRec *rec) {
                                     goto notify;
                                 }
                                 ((u8 *)o)[8] = 2; /* PS1-layout */
-                                s0 += 2;
                                 PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[o->kind])[o->sub])(o);
+                                s0 += 2;
                                 break;
                             case 0x60:
                                 o = (ObjHdr *)func_80036294(s0[0]);
@@ -164,8 +163,8 @@ void func_801012CC(StgRec *rec) {
                                     goto notify;
                                 }
                                 ((u8 *)o)[8] = 2; /* PS1-layout */
-                                s0 += 2;
                                 PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[o->kind])(o);
+                                s0 += 2;
                                 break;
                             case 0xE0:
                                 o = (ObjHdr *)func_80036294(s0[0]);
@@ -176,8 +175,8 @@ void func_801012CC(StgRec *rec) {
                                     break;
                                 }
                                 ((u8 *)o)[8] = 2; /* PS1-layout */
-                                s0 += 2;
                                 PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[o->kind])(o);
+                                s0 += 2;
                                 break;
                             default:
                                 s0 += 2;
@@ -189,8 +188,7 @@ void func_801012CC(StgRec *rec) {
                     w[1] = e;
                     rec->f08 = 2;
                 }
-            } else if (D_80116261 != 0xFF) {
-                s1 = D_80116260;
+            } else if (s1 = D_80116260, D_80116261 != 0xFF) {
                 s0 = s1 + 1;
                 do {
                     u32 cur, prev;
@@ -1180,8 +1178,6 @@ s32 func_80048D08(s32 arg0, s16 *arg1);
 /* Clears the halfwords at +0x30..+0x34, ORs 6 into f00 (bits 1 and 2), calls func_8002F9C4 with &f03, sets f08 = 1, f40 = 0x2C808080,
  * f0D = 0x28, f09 = 0 and f0E = 0x78, then calls func_8003AC9C(func_80048D08(2, spawn_pos), key) with a fixed position and key
  * chosen by f0C (0: key 0x61302, otherwise 0x61402). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010335C(StgFx *h) {
     StgRec *rec = (StgRec *)h;
     s16 spawn_pos[3];
@@ -1191,7 +1187,7 @@ void func_8010335C(StgFx *h) {
     *(s16 *)((u8 *)rec + 0x34) = 0; /* PS1-layout */
     rec->f00 |= 6;
     func_8002F9C4((u8 *)rec, &rec->f03);
-    rec->f08 = 1; /* matching form: stored before the colour word, which gives the constants the original registers and scheduling */
+    rec->f08 = 1;
     rec->f40 = 0x2C808080;
     rec->f0D = 0x28;
     rec->f09 = 0;
@@ -1208,9 +1204,6 @@ void func_8010335C(StgFx *h) {
         func_8003AC9C(func_80048D08(2, spawn_pos), 0x61402);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_8010335C);
-#endif
 
 extern u32 D_80115544[];
 
@@ -1963,74 +1956,83 @@ extern StgSpawnMap D_80115878[];
 extern u16 D_801159B8[];
 extern u8 D_800C1B8E[];
 
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/stg_spawn_pass.c). The best hand form is 167 to 181 differing lines against 932 B
- * (docs/hard-m7-sweep71.md); this is the readable form of the same loop, which has a dead 8-byte copy of the tile's position to the stack (not written here).
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/stg_spawn_pass.c). The best hand form is 151 differing lines against 932 B
+ * (docs/hard-m7-sweep71.md, docs/hard-m7-stagebig1.md). The asm has a dead 8-byte copy of the tile's position to the stack (not written here).
  * The stage spawn pass (the shape of st0e func_8010D448 and st1a func_80125E80, include/ovl/stgspawnpass.h): when the table D_80115878 has an entry for the stage
  * and entry point (Game_stage, D_800C1B61), it walks the tiles of the scratchpad window (x from TILEWIN_X0 to X1, y from Y0 to Y1) and, for each tile index > 0, the entry's list of spawn
  * rows (ended by a row whose head word is 0). Each row whose key word equals the first word of the tile's node makes two objects (class 0x2F, state 5; the high nibble of
  * kind[k] is f03, the low nibble the turn f0C in quarters), placed at the tile's position plus the row's offsets and the turn's offset pair, with the matrix at +0x18 turned about Y. The counter
  * D_800C1B8E is bumped once per row, and the running count goes into each object's f0D. */
 void func_80104B38(void) {
-    StgSpawnMap *m;
+    s32 x0, x1, y0, y1;
+    s32 y;
+    s32 count;
+    s32 key;
+    StgSpawnRow *rows;
     StgSpawnRow *row;
+    s32 mi;
     StgRec *o;
-    s16 *tiles;
-    u32 rows = 0;
-    s32 found = 0;
-    s32 x, y, x0, y0, x1, y1, k, cnt, cell, off, nodekey;
+    u8 *rec;
+    s32 found;
+    s32 x;
+    s32 cell;
+    s32 off;
+    s32 i;
 
-    for (m = D_80115878; m->stage != 0xFF; m++) {
-        if (Game_stage[0] == m->stage && D_800C1B61[0] == m->entry) {
-            rows = m->rows;
+    rows = 0;
+    found = 0;
+    for (mi = 0; D_80115878[mi].stage != 0xFF; mi++) {
+        if (Game_stage[0] == D_80115878[mi].stage && D_800C1B61[0] == D_80115878[mi].entry) {
             found = 1;
+            rows = PS1_P(StgSpawnRow, D_80115878[mi].rows);
             break;
         }
     }
     if (found) {
-        cnt = D_800C1B8E[0];
-        y0 = TILEWIN_Y0;
+        count = D_800C1B8E[0];
+        y = y0 = TILEWIN_Y0;
         y1 = TILEWIN_Y1;
         x0 = TILEWIN_X0;
         x1 = TILEWIN_X1;
-        for (y = y0; y < y1; y++) {
+        for (; y < y1; y++) {
             for (x = x0; x < x1; x++) {
-                tiles = PS1_P(s16, TILEWIN_MAP);
-                cell = tiles[(y - y0) * TILEWIN_WIDTH + (x - x0)];
-                if (cell <= 0)
-                    continue;
-                off = cell * 12;
-                nodekey = *PS1_P(s32, IDX_TILE_NODE(off));
-                row = PS1_P(StgSpawnRow, rows);
-                do {
-                    if (row->key == (u32)nodekey) {
-                        for (k = 0; k < 2; k++) {
-                            o = (StgRec *)func_80031734();
-                            if (o == NULL)
-                                continue;
-                            o->f00 = 5;
-                            o->f02 = 0x2F;
-                            o->f03 = row->kind[k] >> 4;
-                            func_8002F9C4((u8 *)o, (u8 *)o + 3); /* PS1-layout: the address of f03 as a byte pointer */
-                            o->f0D = cnt;
-                            o->f0C = row->kind[k] & 0xF;
-                            o->f38.x = D_801159B8[o->f0C * 2] + IDX_TILE_X(off) + row->dx;
-                            o->f38.z = D_801159B8[o->f0C * 2 + 1] + IDX_TILE_Z(off) + row->dz;
-                            o->f38.y = IDX_TILE_Y(off) + row->dy;
-                            *(s32 *)((u8 *)o + 0x18) /* PS1-layout */ = 0x1000;
-                            o->f1C = 0;
-                            o->f20 = 0x1000;
-                            o->f24 = 0;
-                            o->f28 = 0x1000;
-                            RotMatrixY((u32)(s32)o->f0C << 10, (MATRIX *)((u8 *)o + 0x18) /* PS1-layout */);
-                            *(s32 *)((u8 *)o + 0x44) /* PS1-layout: a word over f44/f46 */ = cell;
-                            o->f2C = IDX_TILE_NODE(off);
-                            o->f30 = func_8003AC24(row->head);
+                cell = (PS1_P(s16, TILEWIN_MAP) + (x - x0))[(y - y0) * TILEWIN_WIDTH];
+                if (cell > 0) {
+                    off = cell * 12;
+                    key = *PS1_P(u32, IDX_TILE_NODE(off));
+                    row = rows;
+                    do {
+                        if (row->key == key) {
+                            for (i = 0; i < 2; i++) {
+                                rec = func_80031734();
+                                if (rec != NULL) {
+                                    o = (StgRec *)rec;
+                                    o->f00 = 5;
+                                    o->f02 = 0x2F;
+                                    o->f03 = row->kind[i] >> 4;
+                                    func_8002F9C4(rec, &o->f03);
+                                    o->f0C = row->kind[i] & 0xF;
+                                    o->f0D = count;
+                                    o->f38.x = IDX_TILE_X(off) + row->dx + D_801159B8[o->f0C * 2];
+                                    o->f38.z = IDX_TILE_Z(off) + row->dz + D_801159B8[o->f0C * 2 + 1];
+                                    o->f38.y = IDX_TILE_Y(off) + row->dy;
+                                    *(s32 *)((u8 *)o + 0x18) /* PS1-layout */ = 0x1000;
+                                    o->f1C = 0;
+                                    o->f20 = 0x1000;
+                                    o->f24 = 0;
+                                    o->f28 = 0x1000;
+                                    RotMatrixY((u32)(s32)o->f0C << 10, (MATRIX *)((u8 *)o + 0x18) /* PS1-layout */);
+                                    *(s32 *)((u8 *)o + 0x44) /* PS1-layout: a word over f44/f46 */ = cell;
+                                    o->f2C = IDX_TILE_NODE(off);
+                                    o->f30 = func_8003AC24(row->head);
+                                }
+                            }
+                            count++;
+                            D_800C1B8E[0]++;
                         }
-                        cnt++;
-                        D_800C1B8E[0]++;
-                    }
-                    row++;
-                } while (row->head != 0);
+                        row++;
+                    } while (row->head != 0);
+                }
             }
         }
     }
@@ -2372,7 +2374,7 @@ extern Stg5A64Row D_80115A64[];
 typedef struct {
     u8 f0;
     u8 f1;
-    u8 f2;
+    s8 f2;
     u8 f3;
     u8 f4;
     u8 pad5;
@@ -2411,46 +2413,46 @@ void func_80105898(StgRec *arg0) {
 
 void func_80105D28(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright);
 #ifdef NON_MATCHING
-/* Advances four sparks and emits their line packets. */
-void func_801059A8(StgRec *arg0) {
-    StgRec *obj = (StgRec *)func_80036294((s8)arg0->f0C);
-    Stg5898Ent *entries = (Stg5898Ent *)((u8 *)arg0 + 0x28); /* PS1-layout: actual four-entry record, signed radius in h6. */
-    u32 i;
-    for (i = 0; i < 4; ++i) {
-        Stg5898Ent *e = &entries[i];
-        if (e->f2 == 0) { /* PS1-layout */
-            struct { u16 x0, y0, z0, x1, y1, z1; } ends;
-            s32 bright;
-            s32 angle = (s16)((u32)e->f1 << 8); /* PS1-layout */
-            s32 yaw = (s32)e->f0 * 128; /* PS1-layout */
-            s32 radial = (rsin(angle) * e->f6) >> 12;
-            s32 height = (rcos(angle) * e->f6) >> 12;
-            ends.x0 = (u16)(obj->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
-            ends.z0 = (u16)(obj->f38.z + ((rcos(yaw) * (s16)radial) >> 12));
-            ends.y0 = (u16)(obj->f38.y + height);
-            radial = (rsin(angle) * (e->f6 + e->f3)) >> 12; /* PS1-layout */
-            height = (rcos(angle) * (e->f6 + e->f3)) >> 12; /* PS1-layout */
-            ends.x1 = (u16)(obj->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
-            ends.z1 = (u16)(obj->f38.z + ((rcos(yaw) * (s16)radial) >> 12));
-            ends.y1 = (u16)(obj->f38.y + height);
-            bright = e->f6 >= 24 ? 16 : e->f6 - 8;
-            /* The target passes unwritten upper halves for the z words; the callee
-             * consumes only each low half, so no uninitialised value is needed. */
-            func_80105D28((u32)ends.x0 | ((u32)ends.y0 << 16), ends.z0,
-                          (u32)ends.x1 | ((u32)ends.y1 << 16), (s16)ends.z1, (u8)bright);
-            if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && e->f4 != 2) /* PS1-layout */
-                e->f4--; /* PS1-layout */
-            e->f6 = (u16)((u16)e->f6 - e->f4); /* PS1-layout */
-            if (e->f6 < 8) {
-                e->f0 = rand() & 0x1f; /* PS1-layout */
-                e->f1 = rand() & 0x0f; /* PS1-layout */
-                e->f2 = (rand() & 0x3f) + 1; /* PS1-layout */
-                e->f3 = D_80115A64[arg0->f03].val + (rand() & 0x1f); /* PS1-layout */
-                e->f4 = D_80115A64[arg0->f03].h2; /* PS1-layout */
-                e->f6 = (u16)(D_80115A64[arg0->f03].h4 + (rand() & 0x3f));
+/* Updates four sparks relative to their owner, emits their line packets,
+ * and reseeds expired sparks from the stage configuration and RNG. */
+void func_801059A8(StgRec *effect) {
+    Stg5898Ent *ents = (Stg5898Ent *)((u8 *)effect + 0x28); /* PS1-layout */
+    StgRec *owner = (StgRec *)func_80036294((s8)effect->f0C);
+    u8 i;
+    for (i = 0; i < 4; i++) {
+        if (ents[i].f2 == 0) {
+            s32 angle = (s16)((u32)ents[i].f1 << 8);
+            s32 yaw = ents[i].f0 << 7;
+            s32 radial, height, brightness;
+            SVECTOR p0, p1;
+            radial = (rsin(angle) * ents[i].f6) >> 12;
+            height = (rcos(angle) * ents[i].f6) >> 12;
+            p0.vx = owner->f38.x + ((rsin(yaw) * (s16)radial) >> 12);
+            p0.vz = owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12);
+            p0.vy = owner->f38.y + height;
+            radial = (rsin(angle) * (ents[i].f6 + ents[i].f3)) >> 12;
+            height = (rcos(angle) * (ents[i].f6 + ents[i].f3)) >> 12;
+            p1.vx = owner->f38.x + ((rsin(yaw) * (s16)radial) >> 12);
+            p1.vz = owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12);
+            p1.vy = owner->f38.y + height;
+            brightness = ents[i].f6 >= 24 ? 16 : ents[i].f6 - 8;
+            /* The target passes the unwritten pads as the z words' upper halves; the
+             * callee consumes only each low half. */
+            func_80105D28((u16)p0.vx | ((u32)(u16)p0.vy << 16), p0.vz,
+                          (u16)p1.vx | ((u32)(u16)p1.vy << 16), p1.vz, brightness);
+            if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && ents[i].f4 != 2)
+                ents[i].f4--;
+            ents[i].f6 -= ents[i].f4;
+            if (ents[i].f6 < 8) {
+                ents[i].f0 = rand() & 0x1f;
+                ents[i].f1 = rand() & 0x0f;
+                ents[i].f2 = (rand() & 0x3f) + 1;
+                ents[i].f3 = D_80115A64[effect->f03].val + (rand() & 0x1f);
+                ents[i].f4 = D_80115A64[effect->f03].h2;
+                ents[i].f6 = D_80115A64[effect->f03].h4 + (rand() & 0x3f);
             }
         } else {
-            e->f2--; /* PS1-layout */
+            ents[i].f2--;
         }
     }
 }

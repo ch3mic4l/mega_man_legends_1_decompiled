@@ -8,7 +8,7 @@ Step 0: all 25 famport3 ranked bodies remeasured with `tools/diff.py FUNC --unit
 |---|---|---:|---:|---|---|
 | `Stg_entry_setup` | st0c | 0 | 464/464 | No exact family in survey | famport1..3: Entry; see prior retry notes below |
 | `func_80109324` | st0d | 0 | 164/164 | `st0a:func_801091F0`, `st0b:func_8010AB6C`, `st0d:func_80109324`, `st17:func_801028D0`, `st17:func_80106848` | famport1..3: Spark; see prior retry notes below |
-| `func_801085AC` | st0d | 7 | 428/428 | `st0a:func_80108478`, `st0b:func_80109DF4`, `st0d:func_801085AC`, `st17:func_80101B58` | famport1..3: Rows; see prior retry notes below |
+| `func_801085AC` | st0d | 7 | 428/428 | `st0a:Stg_row_table_alloc`, `st0b:Stg_row_table_alloc`, `st0d:Stg_row_table_alloc`, `st17:Stg_row_table_alloc` | famport1..3: Rows; see prior retry notes below |
 | `func_801042D0` | st0d | 22 | 364/372 | `st0b:func_80111E90`, `st0d:func_801042D0` | famport1..3: Aim; see prior retry notes below |
 | `func_80106D00` | st11 | 29 | 244/260 | `st0a:func_8010B444`, `st0c:func_801083C4`, `st10:func_801080E8`, `st11:func_80106D00` | famport1..3: Effects; see prior retry notes below |
 | `func_801083C4` | st0c | 30 | 244/260 | `st0a:func_8010B444`, `st0c:func_801083C4`, `st10:func_801080E8`, `st11:func_80106D00` | famport1..3: Effects; see prior retry notes below |

@@ -55,3 +55,5 @@ Busy copies skipped: st0d `func_801060A4` (`src/ovl/st0d/text_80104C9C.c`) and s
 Question for the orchestrator: does the 11-02 complete-if/else-arm ruling permit the idle chooser's identical `wait = D_80116FFC` assignments in both kind arms when that one-use table address then survives opaque calls? Until explicitly covered, st03 `func_80108EC0` stays FUNCTIONAL.
 
 No farm permuter was launched: the permitted chooser form matched directly, the remaining admitted route forms were outside the 8-line near-miss threshold, and the idle chooser's unresolved form must not enter a score search.
+
+Merge note (orchestrator, 2026-11-03): master already held st05 `func_8010E0D8`, st06 `func_8010A020`, st08 `func_8010386C`, st0c `func_80103990`, st0f `func_80101C4C` and st1c `func_801010C0` as MATCHING in the two-field `StgSubTail` form (farmhits 57bbd89db / 7219fd79e). The merge keeps master's form for those six, so ten copies use `StgChoiceTail`. The st03 `func_80108EC0` question is answered in `docs/lane-rules.md`: it stays FUNCTIONAL.

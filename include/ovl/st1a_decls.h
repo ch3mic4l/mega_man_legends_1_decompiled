@@ -236,8 +236,10 @@ typedef struct {
 } StgSpawnHdr;
 PS1_LAYOUT(StgSpawnHdr, 12);
 typedef struct {
-    u8 b0, b1, b2, b3, b4, b5;
-    u16 h6;
+    u8 b0, b1;
+    s8 b2;
+    u8 b3, b4, b5;
+    s16 h6;
 } Ent8; /* PS1-layout: an 8-byte entry of the table at record offset 0x28 */
 extern u32 D_8008CE74;
 extern u8 D_80098788;

@@ -942,7 +942,7 @@ FTG_D(FTG_5D0FC, func_8005D0FC, (u8 * rec), (rec), rec, 0, 0)
 FTG_V(FTG_B5B4, func_8003B5B4, (void), (), 0, 0, 0)
 /* func_80038894.c: the camera steps it hands over to */
 FTG_V(FTG_1E550, func_8001E550, (void), (), 0, 0, 0)
-FTG_V(FTG_392CC, func_800392CC, (void), (), 0, 0, 0)
+FTG_D(FTG_392CC, func_800392CC, (void), (), 0, 0, 0) /* C in func_80038894's own unit: a FUNCTEST_DOUBLES entry */
 /* st08_func_80105F1C.c: the record step of main and the overlay's move step */
 FTG_V(FTG_33A28, func_80033A28, (u8 * a), (a), a, 0, 0)
 FTG_D(FTG_ST08_5B9C, st08__func_80105B9C, (StgRec * a, StgSubHit * b), (a, b), a, b, 0)
@@ -1853,6 +1853,7 @@ FTG_D(FTG_ST1A_6B78, st1a__func_80116B78, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_6C10, st1a__func_80116C10, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST0A_C0A0, st0a__func_8010C0A0, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST0A_04E4, st0a__func_801004E4, (void), (), 0, 0, 0)
+FTG_D(FTG_ST07_020C, st07__func_8010020C, (void), (), 0, 0, 0)
 /* st13_func_80100CA0.c: the same shape, three routines of the st13 overlay (main's doubles above are shared through ft_st1a_wrap) */
 FTG_D(FTG_ST13_0DDC, st13__func_80100DDC, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST13_103C, st13__func_8010103C, (StgRec * a), (a), a, 0, 0)
@@ -2278,3 +2279,8 @@ void st11__Stg_near_obj_register(StgRec *r) {
     if (ft_hook_stagefix1) ft_hook_stagefix1(FT_STAGEFIX_REGISTER, FTG_ARG(r), 0, 0);
     else __real_st11__Stg_near_obj_register(r);
 }
+
+/* st11 stage-entry controller, void(void), same-TU C double. */
+FTG_D(FTG_ST11_0284, st11__func_80100284, (void), (), 0, 0, 0)
+
+FTG_D(FTG_ST13_3A4C, st13__func_80103A4C, (StgRec * a), (a), a, 0, 0)

@@ -18,7 +18,7 @@
 /* DATA-OK: code, not data. The hex literals here are field offsets, masks and addresses of actor records; the unit passed the hygiene check's 1024-literal limit as more of
  * its functions became C. */
 
-void func_8003BE6C(void *actor, s32 arg1);
+void func_8003BE6C(void *actor, s32 restore_save);
 
 void func_8003BE40(s32 arg0) {
     func_8003BE6C(D_800B51B0, arg0);
@@ -34,11 +34,6 @@ typedef struct {
     u32 w[4];
 } Words16; /* aligned 16-byte copy unit */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Not
- * attempted for a match (decomp7 time box). Resets an actor record (PS1-layout, 0x5F4 bytes) for a new stage; the player's record
- * (D_800B51B0) is told apart by address. With arg1 == 0 the record starts from defaults; otherwise its fields come from the save image
- * staged in Cd_sector_ring. */
 typedef struct {
     u8 b0, pad1;
     union { s16 h; u8 b[2]; } h2;
@@ -88,82 +83,81 @@ PS1_LAYOUT(SaveStage, 0x22C); /* the view's extent (up to the last word copied o
 extern u8 Cd_sector_ring[];
 extern u32 D_8009888C[]; /* outside the gp window: [] */
 extern u8 D_80097D90[];
-extern s8 D_800C1B92[]; /* inside Game_work; [] for the NON_MATCHING link only (outside the gp window) */
+extern s8 D_800C1B92[]; /* inside Game_work; [] keeps it outside the gp window */
 void func_800177CC(void *first, void *last);
 void func_800176DC(void *src, void *dst, s32 blocks);
 void func_80037534(u8 *arg0);
 
-void func_8003BE6C(void *actor, s32 arg1) {
-    ActorInit *a = actor;
-    SaveStage *sv;
+/* Reset an actor for a new stage; copy row D_800C1B64 of D_8008A04C into it with func_800425FC.
+ * Use defaults when restore_save is zero; otherwise read Cd_sector_ring.
+ * Call func_80037534 for defaults or func_80037594 after restoration. */
+void func_8003BE6C(void *actor, s32 restore_save) {
+    SaveStage *save_image;
 
     D_8009888C[0] = 1u << 31; /* a flag word; bit 31 only */
-    sv = (SaveStage *)Cd_sector_ring;
+    save_image = (SaveStage *)Cd_sector_ring;
     if (D_800C1B92[0] & 0x80) {
-        a->b0 = 0;
-        a->b6 = 0;
+        ((ActorInit *)actor)->b0 = 0;
+        ((ActorInit *)actor)->b6 = 0;
     } else {
-        a->b0 = 3;
-        a->b6 = 3;
-        a->h2.h = 0;
-        a->h4 = 0;
-        a->wC = 0;
-        a->w8 = 0;
+        ((ActorInit *)actor)->b0 = 3;
+        ((ActorInit *)actor)->b6 = 3;
+        ((ActorInit *)actor)->h2.h = 0;
+        ((ActorInit *)actor)->h4 = 0;
+        ((ActorInit *)actor)->wC = 0;
+        ((ActorInit *)actor)->w8 = 0;
     }
-    a->addr78 = PS1_A(D_80097D90);
-    a->bBD = 0;
-    a->b75 = 0;
-    a->b74 = 0;
-    a->b77 = 0;
-    a->b76 = 0;
-    a->w184 = 0;
-    a->b110 = 0;
-    a->b111 = 0;
-    a->b449 = 0;
-    if ((u8 *)a == D_800B51B0) {
-        a->h2.b[0] = 0;
+    ((ActorInit *)actor)->addr78 = PS1_A(D_80097D90);
+    ((ActorInit *)actor)->bBD = 0;
+    ((ActorInit *)actor)->b75 = 0;
+    ((ActorInit *)actor)->b74 = 0;
+    ((ActorInit *)actor)->b77 = 0;
+    ((ActorInit *)actor)->b76 = 0;
+    ((ActorInit *)actor)->w184 = 0;
+    ((ActorInit *)actor)->b110 = 0;
+    ((ActorInit *)actor)->b111 = 0;
+    ((ActorInit *)actor)->b449 = 0;
+    if ((u8 *)actor == D_800B51B0) {
+        ((ActorInit *)actor)->h2.b[0] = 0;
     } else {
-        a->h2.b[0] = 1;
+        ((ActorInit *)actor)->h2.b[0] = 1;
     }
-    func_800425FC((CornerRec *)a, D_800C1B64[0]);
-    if (arg1 == 0) {
-        a->hB0 = 0x50;
-        a->h6E = 0x50;
-        a->b16A = 0;
-        a->b16B = 0;
-        a->b16C = 0;
-        a->b170 = 0;
-        a->b172 = 0;
-        a->b171 = 0;
-        a->b173 = 1;
-        a->b44C = 0;
-        a->b44E = 0;
-        a->w450 = 0;
-        func_800177CC(&a->w454[0], &a->w454[1]);
-        func_800177CC(&a->w474[0], &a->w474[15]); /* inclusive: the last word cleared is +0x4B0 */
-        func_80037534((u8 *)a);
+    func_800425FC((CornerRec *)actor, D_800C1B64[0]);
+    if (restore_save == 0) {
+        ((ActorInit *)actor)->hB0 = 0x50;
+        ((ActorInit *)actor)->h6E = 0x50;
+        ((ActorInit *)actor)->b16A = 0;
+        ((ActorInit *)actor)->b16B = 0;
+        ((ActorInit *)actor)->b16C = 0;
+        ((ActorInit *)actor)->b170 = 0;
+        ((ActorInit *)actor)->b172 = 0;
+        ((ActorInit *)actor)->b171 = 0;
+        ((ActorInit *)actor)->b173 = 1;
+        ((ActorInit *)actor)->b44C = 0;
+        ((ActorInit *)actor)->b44E = 0;
+        ((ActorInit *)actor)->w450 = 0;
+        func_800177CC(&((ActorInit *)actor)->w454[0], &((ActorInit *)actor)->w454[1]);
+        func_800177CC(&((ActorInit *)actor)->w474[0], &((ActorInit *)actor)->w474[15]); /* inclusive: the last word cleared is +0x4B0 */
+        func_80037534((u8 *)actor);
     } else {
-        a->h6E = a->hB0 = sv->h1CE;
-        a->b16A = sv->b1D4;
-        a->b16B = sv->b1D5;
-        a->b16C = sv->b1D6;
-        a->b170 = sv->b1D8;
-        a->b171 = sv->b1D9;
-        a->b172 = sv->b1DA;
-        a->b173 = sv->b1DB;
-        a->b44C = sv->b1DC;
-        a->b44E = sv->b1DE;
-        a->b44F = sv->b1DF;
-        a->w450 = sv->w208;
-        func_800176DC(sv->src20C, a->w454, 1);
-        func_800176DC((u8 *)sv + 0x1C80, a->w474, 4); /* PS1-layout */
-        func_800176DC((u8 *)sv + 0x22C, a->w4F4, 8); /* PS1-layout */
+        ((ActorInit *)actor)->h6E = ((ActorInit *)actor)->hB0 = save_image->h1CE;
+        ((ActorInit *)actor)->b16A = save_image->b1D4;
+        ((ActorInit *)actor)->b16B = save_image->b1D5;
+        ((ActorInit *)actor)->b16C = save_image->b1D6;
+        ((ActorInit *)actor)->b170 = save_image->b1D8;
+        ((ActorInit *)actor)->b171 = save_image->b1D9;
+        ((ActorInit *)actor)->b172 = save_image->b1DA;
+        ((ActorInit *)actor)->b173 = save_image->b1DB;
+        ((ActorInit *)actor)->b44C = save_image->b1DC;
+        ((ActorInit *)actor)->b44E = save_image->b1DE;
+        ((ActorInit *)actor)->b44F = save_image->b1DF;
+        ((ActorInit *)actor)->w450 = save_image->w208;
+        func_800176DC(save_image->src20C, ((ActorInit *)actor)->w454, 1);
+        func_800176DC((u8 *)save_image + 0x1C80, ((ActorInit *)actor)->w474, 4); /* PS1-layout */
+        func_800176DC((u8 *)save_image + 0x22C, ((ActorInit *)actor)->w4F4, 8); /* PS1-layout */
         func_80037594();
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003BE6C);
-#endif
 
 extern u16 D_800C0C26[], D_800C0F96[], D_800C0FE6[]; /* rows of Game_work (outside the gp window: []); four halfwords each at +0, +4, +6, +8 */
 void func_8003C418(void *rec);
@@ -3128,100 +3122,108 @@ typedef struct {
 } PoolHead;
 PS1_LAYOUT(PoolHead, 0x5C); /* 0x5A of fields, padded to the word */
 
-/* Picks the nearest live record of the four actor pools to the record's reach test (func_800414F0 answers a distance, 0 = out of reach) and
- * stores its distance (+0x182) and address (+0x184); answers 1 when one is within 0xD0, else clears +0x184 and answers 0.
- * FUNCTIONAL (m7-lane6big16-r2): the one-cursor form below is 44 differing lines as plain C (score 260; 56 under diff.py --nonmatching), all register
- * allocation: the asm keeps the counter in s1, best in s2 and parks the 3 of the first three loops in s3, which loop 4 reuses for its byte cursor.
- * The two 0x50-stepped registers of loop 4 are gcc's strength reduction of the one record pointer, not a second C stream. A byte cursor beside the
- * record pointer matched, but it is a register-steering device (review of m7-lane6big16). Earlier best: 23 lines with a parked 3 and a reused counter.
- * equiv: src/pc/functest/Actor_seek_target.c */
-#ifdef NON_MATCHING
-s32 Actor_seek_target(u8 *arg) {
-    SeekRec *rec = (SeekRec *)arg;
+/* Fourth actor pool: 32 slots of 0x50 bytes; this pool uses the two stored positions. */
+typedef struct {
+    u8 flag, pad01, kind, pad03;
+    u8 pad04[0xC];
+    u32 owner;
     u16 pos[3];
-    s16 no_ang[3];
-    u32 best;
-    PoolHead *found;
-    u32 dist;
-    PoolHead *obj;
-    s32 i;
-    u16 held; /* u16 like the field: u32 or s32 is 2 differing lines */
-    u32 flags;
+    u8 pad1A[2];
+    u16 pos_a[3];
+    u8 pad22[0x38 - 0x22];
+    u16 pos_b[3];
+    u8 pad3E[0x50 - 0x3E];
+} SeekPoolSlot50;
+PS1_LAYOUT(SeekPoolSlot50, 0x50);
 
-    found = NULL;
-    if (func_8003A13C() != 0 || (rec->b174 & 0xC0) != 0 || rec->b177 != 0) {
+/* Selects the nearest live, reachable actor from four pools when targeting is allowed.
+ * Stores its distance and PS1 address and returns 1 if it is within 0xD0;
+ * otherwise clears the target address. The pool identities are not established.
+ * Equivalence fixture retained: src/pc/functest/Actor_seek_target.c. */
+s32 Actor_seek_target(u8 *actor_bytes) {
+    SeekRec *actor = (SeekRec *)actor_bytes;
+    u16 probe_pos[3];
+    s16 zero_angles[3];
+    u32 best_distance;
+    u32 target_address;
+    u32 distance;
+    PoolHead *candidate;
+    SeekPoolSlot50 *candidate_slot;
+    s32 i;
+    u16 held_buttons; /* NEEDED: widening to u32 or s32 changes 2 lines; both stay 788 B. */
+    u32 slot_flags;
+
+    target_address = 0;
+    if (func_8003A13C() != 0 || (actor->b174 & 0xC0) != 0 || actor->b177 != 0) {
         return 0;
     }
-    held = rec->held;
-    no_ang[2] = 0;
-    no_ang[1] = 0;
-    no_ang[0] = 0;
-    best = 0x7FFF;
-    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x100)) = rsin(rec->yaw);
-    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = rcos(rec->yaw);
-    if ((held & rec->mask) != 0 && rec->mode == 0) {
-        obj = (PoolHead *)D_8009F108;
-        for (i = 0; i < 0x10; i++, obj = (PoolHead *)((u8 *)obj + 0x3C0)) {
-            if ((obj->flag & 3) == 3 && obj->owner != 0) {
-                dist = func_800414F0(rec, obj->pos, obj->ang, obj->owner);
-                if (dist != 0 && dist < best) {
-                    best = dist;
-                    found = obj;
+    held_buttons = actor->held;
+    zero_angles[2] = 0;
+    zero_angles[1] = 0;
+    zero_angles[0] = 0;
+    best_distance = 0x7FFF;
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x100)) = rsin(actor->yaw);
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = rcos(actor->yaw);
+    if ((held_buttons & actor->mask) != 0 && actor->mode == 0) {
+        candidate = (PoolHead *)D_8009F108;
+        for (i = 0; i < 0x10; i++, candidate = (PoolHead *)((u8 *)candidate + 0x3C0)) {
+            if ((candidate->flag & 3) == 3 && candidate->owner != 0) {
+                distance = func_800414F0(actor, candidate->pos, candidate->ang, candidate->owner);
+                if (distance != 0 && distance < best_distance) {
+                    best_distance = distance;
+                    target_address = PS1_A(candidate);
                 }
             }
         }
-        obj = (PoolHead *)D_800C3580;
-        for (i = 0; i < 4; i++, obj = (PoolHead *)((u8 *)obj + 0x5A4)) {
-            if ((obj->flag & 3) == 3 && obj->owner != 0) {
-                dist = func_800414F0(rec, obj->pos, obj->ang, obj->owner);
-                if (dist != 0 && dist < best) {
-                    best = dist;
-                    found = obj;
+        candidate = (PoolHead *)D_800C3580;
+        for (i = 0; i < 4; i++, candidate = (PoolHead *)((u8 *)candidate + 0x5A4)) {
+            if ((candidate->flag & 3) == 3 && candidate->owner != 0) {
+                distance = func_800414F0(actor, candidate->pos, candidate->ang, candidate->owner);
+                if (distance != 0 && distance < best_distance) {
+                    best_distance = distance;
+                    target_address = PS1_A(candidate);
                 }
             }
         }
-        obj = (PoolHead *)D_8009CF88;
-        for (i = 0; i < 0x20; i++, obj = (PoolHead *)((u8 *)obj + 0x10C)) {
-            if ((obj->flag & 3) == 3 && obj->kind < 0x80 && obj->owner != 0) {
-                dist = func_800414F0(rec, obj->pos, obj->ang, obj->owner);
-                if (dist != 0 && dist < best) {
-                    best = dist;
-                    found = obj;
+        candidate = (PoolHead *)D_8009CF88;
+        for (i = 0; i < 0x20; i++, candidate = (PoolHead *)((u8 *)candidate + 0x10C)) {
+            if ((candidate->flag & 3) == 3 && candidate->kind < 0x80 && candidate->owner != 0) {
+                distance = func_800414F0(actor, candidate->pos, candidate->ang, candidate->owner);
+                if (distance != 0 && distance < best_distance) {
+                    best_distance = distance;
+                    target_address = PS1_A(candidate);
                 }
             }
         }
-        obj = (PoolHead *)D_800BF118;
-        for (i = 0; i < 0x20; i++, obj = (PoolHead *)((u8 *)obj + 0x50)) {
-            flags = obj->flag;
-            if ((flags & 3) == 3 && obj->owner != 0) {
-                if (flags & 4) {
-                    pos[0] = obj->pos_b[0];
-                    pos[1] = obj->pos_b[1];
-                    pos[2] = obj->pos_b[2];
+        candidate_slot = (SeekPoolSlot50 *)D_800BF118;
+        for (i = 0; i < 0x20; i++, candidate_slot++) {
+            slot_flags = candidate_slot->flag;
+            if ((slot_flags & 3) == 3 && candidate_slot->owner != 0) {
+                if (slot_flags & 4) {
+                    probe_pos[0] = candidate_slot->pos_b[0];
+                    probe_pos[1] = candidate_slot->pos_b[1];
+                    probe_pos[2] = candidate_slot->pos_b[2];
                 } else {
-                    pos[0] = obj->pos_a[0];
-                    pos[1] = obj->pos_a[1];
-                    pos[2] = obj->pos_a[2];
+                    probe_pos[0] = candidate_slot->pos_a[0];
+                    probe_pos[1] = candidate_slot->pos_a[1];
+                    probe_pos[2] = candidate_slot->pos_a[2];
                 }
-                dist = func_800414F0(rec, pos, no_ang, obj->owner);
-                if (dist != 0 && dist < best) {
-                    best = dist;
-                    found = obj;
+                distance = func_800414F0(actor, probe_pos, zero_angles, candidate_slot->owner);
+                if (distance != 0 && distance < best_distance) {
+                    best_distance = distance;
+                    target_address = PS1_A(candidate_slot);
                 }
             }
         }
-        if (best < 0xD0) {
-            rec->dist = best;
-            rec->target = PS1_A(found);
+        if (best_distance < 0xD0) {
+            actor->dist = best_distance;
+            actor->target = target_address;
             return 1;
         }
     }
-    rec->target = 0;
+    actor->target = 0;
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", Actor_seek_target);
-#endif
 
 #ifdef NON_MATCHING
 void func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b);

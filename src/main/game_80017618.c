@@ -1,6 +1,7 @@
 #include "common.h"
 #include "ps1ptr.h"
 #include "memmap.h"
+#include "ps1ops.h"
 #include "psyq/libcd.h"
 #include "psyq/libgpu.h"
 #include "psyq/libsnd.h"
@@ -1404,6 +1405,9 @@ typedef struct {
 } SpuEnvRec;
 PS1_LAYOUT(SpuEnvRec, 8);
 
+/* Sound start-up: initialises the libsnd/SPU system (SsInit, table size, tick mode, serial input,
+ * SpuSetEnv, SsStart), then resets its runtime state: default volumes and settings, its slot tables
+ * marked empty, its two work pointers set, and its flag word cleared before mask 0x01 is set. */
 void func_80019DE0(void) {
     SpuEnvRec env;
     s32 i;
@@ -1665,18 +1669,19 @@ void Sound_calc_volume(u8 *src, u16 vol, s16 *left, s16 *right, s16 dist) {
 
 extern s32 D_80082C70[], D_80082CA0[]; /* twelve scale factors each (16.16): up and down */
 
-/* The 16.16 ratio for a pitch step count n: 2^(n/12) from the tables, octave by shifting. */
-s32 func_8001A63C(s32 arg0) {
+/* The 16.16 ratio for a pitch step count n: 2^(n/12) from the tables, octave by shifting (sllv/srav: PS1_SLLV on an unsigned copy,
+ * PS1_SRAV, so the PC side masks the count as the hardware does). */
+s32 func_8001A63C(s32 n) {
     s32 scale = 0x1000;
     s32 mul;
 
-    if (arg0 >= 0) {
-        mul = D_80082C70[arg0 % 12];
-        scale <<= arg0 / 12;
+    if (n >= 0) {
+        mul = D_80082C70[n % 12];
+        scale = PS1_SLLV((u32)scale, n / 12);
     } else {
-        arg0 = -arg0;
-        mul = D_80082CA0[arg0 % 12];
-        scale >>= arg0 / 12;
+        n = -n;
+        mul = D_80082CA0[n % 12];
+        scale = PS1_SRAV(scale, n / 12);
     }
     scale *= mul;
     return scale >> 16;
@@ -1687,14 +1692,14 @@ s32 func_8001A63C(s32 arg0) {
  * (pc_functest: the rounding of /128 toward zero, the sign crossing at n = -1, tables of offsets and random tables).
  * Matching stopped at 9 differing lines: the target keeps the first value in its own saved register. The farm permuter's hit (m7-farmperm3) put the second
  * lookup in a `do { } while (0)` block, a scheduling device that is not accepted as MATCHING C (review 2026-10-23). */
-/* Linear interpolation between func_8001A63C(arg0) and func_8001A63C(arg0 + 1), arg1 out of 128 (the division rounds toward zero). */
-s32 func_8001A6DC(s32 arg0, s32 arg1) {
+/* Linear interpolation between func_8001A63C(n) and func_8001A63C(n + 1), frac out of 128 (the division rounds toward zero). */
+s32 func_8001A6DC(s32 n, s32 frac) {
     s32 a, b, d;
 
-    a = func_8001A63C(arg0);
-    b = func_8001A63C(arg0 + 1);
+    a = func_8001A63C(n);
+    b = func_8001A63C(n + 1);
     d = b - a;
-    d *= arg1;
+    d *= frac;
     return a + d / 128;
 }
 #else
@@ -1722,21 +1727,22 @@ void Sound_calc_volume(u8 *src, u16 vol, s16 *left, s16 *right, s16 dist);
 extern s16 D_800C1CF0[];
 extern u8 Sound_voice_priority[];
 
-/* Starts a sound voice: the voice number is the low 5 bits of arg1's byte 3; the volumes come from Sound_calc_volume, the pitch from
- * func_8001A6DC, the sample address from the VAB arg0 and tone arg2[0x16], the envelope from arg2[0x10]/[0x12]; the voice's priority
- * (low nibble of arg1's byte 2) is noted in Sound_voice_priority. arg2 is the 0x18-byte tone record. */
-void func_8001A744(u16 arg0, u8 *arg1, u8 *arg2, u8 *arg3) {
+/* Starts a sound voice: the voice number is the low 5 bits of cmd's byte 3; the volumes come from Sound_calc_volume, the pitch from
+ * func_8001A6DC, the sample address from VAB `vab` and the tone number at tone[0x16], the envelope from tone[0x10]/[0x12]; the voice's priority
+ * (low nibble of cmd's byte 2) is noted in Sound_voice_priority. tone is the 0x18-byte tone record. */
+void func_8001A744(u16 vab, u8 *cmd, u8 *tone, u8 *sreq) {
     VoiceAttr attr;
-    s32 voice = arg1[3] & 0x1F;
+    s32 voice = cmd[3] & 0x1F; /* PS1-layout */
 
-    Sound_calc_volume(arg3, arg2[2], &attr.left, &attr.right, D_800C1CF0[voice]); /* PS1-layout */
+    Sound_calc_volume(sreq, tone[2], &attr.left, &attr.right, D_800C1CF0[voice]); /* PS1-layout */
     attr.voice = 1 << voice;
     attr.mask = 0x60093;
-    attr.addr = SsUtGetVagAddr((s16)arg0, *(s16 *)(arg2 + 0x16)); /* PS1-layout */
-    attr.pitch = func_8001A6DC(arg2[6] - arg2[4], arg2[5]);
-    attr.adsr1 = *(u16 *)(arg2 + 0x10);
-    attr.adsr2 = *(u16 *)(arg2 + 0x12);
-    Sound_voice_priority[voice] = arg1[2] & 0xF;
+    attr.addr = SsUtGetVagAddr((s16)vab, *(s16 *)(tone + 0x16)); /* PS1-layout */
+    /* PS1-layout */
+    attr.pitch = func_8001A6DC(tone[6] - tone[4], tone[5]);
+    attr.adsr1 = *(u16 *)(tone + 0x10); /* PS1-layout */
+    attr.adsr2 = *(u16 *)(tone + 0x12); /* PS1-layout */
+    Sound_voice_priority[voice] = cmd[2] & 0xF; /* PS1-layout */
     SpuSetKeyOnWithAttr(&attr);
 }
 
@@ -1744,11 +1750,11 @@ s32 SpuGetKeyStatus(s32 voice_bit);
 s32 SquareRoot0(s32 x);
 extern u32 D_80098A50; /* the address of Player_work */
 
-/* Decides whether the voice of command record `cmd` (byte 3 low 5 bits) may start for the sound source arg0: a voice that is already keyed on
+/* Decides whether the voice of command record `cmd` (byte 3 low 5 bits) may start for the sound source sreq: a voice that is already keyed on
  * is only taken over by a command of at least its priority (low nibble of byte 2 against Sound_voice_priority). A positional source
- * (arg0[0] == 1) is heard only within 5000 units of the player (positions: halfwords at +4 and +8 against the player's +0x14 and
+ * (sreq[0] == 1) is heard only within 5000 units of the player (positions: halfwords at +4 and +8 against the player's +0x14 and
  * +0x18); the distance is kept in D_800C1CF0[voice] and a keyed-on voice of equal or higher priority needs it under 3001. */
-s32 func_8001A834(u8 *cmd, u8 *arg0) {
+s32 func_8001A834(u8 *cmd, u8 *sreq) {
     s32 voice = cmd[3] & 0x1F;
     s32 st = SpuGetKeyStatus(1 << voice);
     u8 *pl;
@@ -1757,15 +1763,15 @@ s32 func_8001A834(u8 *cmd, u8 *arg0) {
     if (st == 1 && (cmd[2] & 0xF) < Sound_voice_priority[voice]) {
         return 0;
     }
-    if (arg0[0] != 1) {
+    if (sreq[0] != 1) { /* PS1-layout */
         return 1;
     }
     pl = PS1_P(u8, D_80098A50);
-    ax = *(s16 *)(arg0 + 4); /* PS1-layout */
+    ax = *(s16 *)(sreq + 4); /* PS1-layout */
     dx = *(s16 *)(pl + 0x14);
     dx = dx - ax;
     dx = dx * dx;
-    az = *(s16 *)(arg0 + 8);
+    az = *(s16 *)(sreq + 8); /* PS1-layout */
     dz = *(s16 *)(pl + 0x18) - az;
     dz = dz * dz;
     d = SquareRoot0(dx + dz);
@@ -1781,11 +1787,11 @@ s32 func_8001A834(u8 *cmd, u8 *arg0);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
  * Matching stopped at 23-33 differing lines (s-register assignment of the loop variables; the loop shape is rotated differently). */
-/* Starts the voices of command arg0's table record (D_8008241C[halfword at +2]): the record names the sound bank slot (func_8001A1FC of its
+/* Starts the voices of command sreq's table record (D_8008241C[halfword at +2]): the record names the sound bank slot (func_8001A1FC of its
  * first byte's low 6 bits), the tone block (bytes 1..2) and in byte 3 the voice (low 5 bits) and the number of further voices (bits 5-6);
  * each voice whose func_8001A834 check passes is started with func_8001A744 on the next 0x20-byte tone record of the bank. */
-void func_8001A968(u8 *arg0) {
-    u8 *cmd = D_8008241C + *(s16 *)(arg0 + 2) * 4; /* PS1-layout */
+void func_8001A968(u8 *sreq) {
+    u8 *cmd = D_8008241C + *(s16 *)(sreq + 2) * 4; /* PS1-layout */
     s32 slot = func_8001A1FC(cmd[0] & 0x3F);
     u8 *tone;
     s32 voice;
@@ -1803,8 +1809,8 @@ void func_8001A968(u8 *arg0) {
         if ((u16)voice >= 0x18) {
             break;
         }
-        if (func_8001A834(cmd, arg0) != 0) {
-            func_8001A744(vab, cmd, tone, arg0);
+        if (func_8001A834(cmd, sreq) != 0) {
+            func_8001A744(vab, cmd, tone, sreq);
         }
     }
 }
@@ -1883,11 +1889,11 @@ s16 SsSepOpen(u32 addr, s16 vab_id, s16 seq_num);
 void SsSepPlay(s16 access_num, s16 seq_num, s8 play_mode, s16 l_count);
 extern u8 D_800AD140[];
 
-/* Starts the SEP of the sound command arg0 (D_8008241C[halfword at +2]): the record names the bank slot (func_8001A1FC of byte 0), the
+/* Starts the SEP of the sound command sreq (D_8008241C[halfword at +2]): the record names the bank slot (func_8001A1FC of byte 0), the
  * SEP (func_8001A238 of byte 1) and in bytes 2..3 the player slot and its priority, and the sequence number. A command with no argument
  * that is already playing in its slot only resets the fade. A slot in use is closed first. */
-void func_8001AC58(u8 *arg0) {
-    u8 *cmd = D_8008241C + *(s16 *)(arg0 + 2) * 4; /* PS1-layout */
+void func_8001AC58(u8 *sreq) {
+    u8 *cmd = D_8008241C + *(s16 *)(sreq + 2) * 4; /* PS1-layout */
     s32 bank;
     s32 sep;
     SepSlot *sl;
@@ -1904,14 +1910,14 @@ void func_8001AC58(u8 *arg0) {
         return;
     }
     sl = (SepSlot *)D_80098AF8 + (cmd[2] >> 4);
-    if (*(s32 *)(arg0 + 4) == 0 && sl->played != 0 && sl->cmd == *(s16 *)(arg0 + 2)) {
+    if (*(s32 *)(sreq + 4) == 0 && sl->played != 0 && sl->cmd == *(s16 *)(sreq + 2)) { /* PS1-layout */
         D_800AD152[0] = 0x7F;
         return;
     }
     if ((cmd[2] & 0xF) < sl->prio) {
         return;
     }
-    if (sl->acc != -1 && sl->mode != -1) {
+    if (sl->acc != -1 && sl->mode != -1) { /* sl->mode is read twice: a cached local is 10 differing lines (formlint) */
         if (sl->mode == 0) {
             func_80070114(sl->acc);
             SsSeqClose(sl->acc);
@@ -1932,29 +1938,29 @@ void func_8001AC58(u8 *arg0) {
             SsSepPlay(sl->acc, sl->seq, 1, 1);
         }
         *(s16 *)(snd + 0x12) = 0x7F;
-        sl->cmd = *(u16 *)(arg0 + 2);
+        sl->cmd = *(u16 *)(sreq + 2); /* PS1-layout */
     }
 }
 
 extern u8 D_80098840;
 
-/* Steps a volume-like halfword down (bit 0 of arg0) or up (bit 1) by D_80098840, clamped to 0..0x7F.
+/* Steps a volume-like halfword down (dir mask 0x01) or up (dir mask 0x02) by D_80098840, clamped to 0..0x7F.
  * Returns 1 while it is still moving, 0 when a bound was reached or no bit was set. */
-s32 func_8001AE6C(s32 arg0, u16 *arg1) {
+s32 func_8001AE6C(s32 dir, u16 *vol) {
     s32 moving = 0;
 
-    if (arg0 & 3) {
+    if (dir & 3) {
         moving = 1;
-        if (arg0 & 1) {
-            *arg1 -= D_80098840;
-            if ((s16)*arg1 <= 0) {
-                *arg1 = 0;
+        if (dir & 1) {
+            *vol -= D_80098840;
+            if ((s16)*vol <= 0) {
+                *vol = 0;
                 moving = 0;
             }
         } else {
-            *arg1 += D_80098840;
-            if ((s16)*arg1 >= 0x7F) {
-                *arg1 = 0x7F;
+            *vol += D_80098840;
+            if ((s16)*vol >= 0x7F) {
+                *vol = 0x7F;
                 moving = 0;
             }
         }
@@ -2098,32 +2104,23 @@ void func_8001B314(void) {
 
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Matching stops at 7 differing lines (the bottom-tested do-while; only the prologue store order is left). The farm permuter's score-0 forms need a copy of the slot
- * pointer plus an empty `do { } while (0)` (m7-farmperm4), or the -1 parked in a local (m7-mainsixteenth1): scheduling devices, not accepted as MATCHING C. */
-/* Starts the sound of each of the four 8-byte slots that is in use: plays by access number alone when the slot's mode byte (+2) is 0,
- * otherwise with its sequence number. */
+/* FUNCTIONAL (m7-names16-r1fix2): the matching form walks one sequence pointer 8 bytes a slot from +4 to +0x24 (0x80098B1C), past the
+ * 32-byte slot table that ends at the flag word D_80098B18, and no honest C object covers that; the slot-record forms miss (this one
+ * 20 lines, 152 of 168 B; the +4 field form 13 lines, 164 B). Checked by its functest. Starts the sound of each of the four 8-byte
+ * slots at D_80098AF8 that is in use: by access number alone when the mode byte (+2) is 0, otherwise with its sequence number (+4). */
 void func_8001B33C(void) {
+    SepSlot *slots = (SepSlot *)D_80098AF8; /* PS1-layout */
     s32 i;
-    s32 mode;
-    s16 *voice;
-    u8 *seq;
 
-    voice = D_80098AF8;
-    i = 0;
-    seq = D_80098AFC;
-    do {
-        if (*voice != -1 && (mode = (s8)seq[-2]) != -1) {
-            if (mode == 0) {
-                func_80070114(*voice);
+    for (i = 0; i < 4; i++) {
+        if (slots[i].acc != -1 && slots[i].mode != -1) {
+            if (slots[i].mode == 0) {
+                func_80070114(slots[i].acc);
             } else {
-                _SsSndPlay_8007013c(*voice, *seq);
+                _SsSndPlay_8007013c(slots[i].acc, slots[i].seq);
             }
         }
-        seq += 8;
-        i++;
-        voice += 4;
-    } while (i < 4);
+    }
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001B33C);
@@ -3469,25 +3466,25 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001DA8C);
 extern u8 D_800B5600[]; /* a 3-byte list of the scenario flags (minus 0x4FF) set at the moment */
 extern u8 D_800B5604[]; /* a 0x20-byte list of the same */
 
-/* Clears scenario flag arg0; for the flags 0x500..0x51F it also removes its entry (arg0 - 0x4FF) from the two lists at D_800B5604
+/* Clears scenario flag id; for the flags 0x500..0x51F it also removes its entry (id - 0x4FF) from the two lists at D_800B5604
  * (0x20 bytes) and D_800B5600 (3 bytes). */
-/* MATCHING (m7-swfix21; was FUNCTIONAL, 7 differing lines): the flag byte's address formed as the base first, then the byte index added (`flag += arg0 >> 3`;
- * `&Sce_flag[arg0 >> 3]` adds them the other way round), and the mask 0x80 in `i` (m7-farmperm4). Native test src/pc/functest/func_8001DCD0.c (kept). */
-void func_8001DCD0(u32 arg0) {
+/* MATCHING (m7-swfix21; was FUNCTIONAL, 7 differing lines): the flag byte's address formed as the base first, then the byte index added (`flag += id >> 3`;
+ * `&Sce_flag[id >> 3]` adds them the other way round), and the mask 0x80 in `i` (m7-farmperm4). Native test src/pc/functest/func_8001DCD0.c (kept). */
+void func_8001DCD0(u32 id) {
     u8 *flag = Sce_flag;
     s32 i = 0x80;
 
-    flag += arg0 >> 3;
-    *flag &= ~(i >> (arg0 & 7));
-    if (arg0 - 0x500 < 0x20) {
+    flag += id >> 3;
+    *flag &= ~(i >> (id & 7));
+    if (id - 0x500 < 0x20) {
         for (i = 0; i < 0x20; i++) {
-            if (D_800B5604[i] == arg0 - 0x4FF) {
+            if (D_800B5604[i] == id - 0x4FF) {
                 D_800B5604[i] = 0;
                 break;
             }
         }
         for (i = 0; i < 3; i++) {
-            if (D_800B5600[i] == arg0 - 0x4FF) {
+            if (D_800B5600[i] == id - 0x4FF) {
                 D_800B5600[i] = 0;
                 break;
             }

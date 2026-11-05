@@ -214,59 +214,59 @@ void func_8010A788(StgRec *arg0);
 /* The initialiser of this stage's object record: sets the colour words, saves the position and the 16 bytes at +0x1C (to D_8011CA98) and moves the saved
  * position by the angle (func_8002FFC4), then by the kind in +3 (0..4) sets the state byte +9 (0, 2, 3, 4, 5 for the kinds 0, 1, 2, 3, 4; the animation 0x10
  * with sound 0x1D for kind 2, animation 0 for the rest) and starts it, and runs the update func_8010A788. */
-void func_8010A5D0(StgRec *arg0) {
-    arg0->f00 |= 2;
-    func_8002F9C4((u8 *)arg0, 0);
-    arg0->f158 = 0x1D701D7;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x1D7; /* PS1-layout */
-    arg0->f15E = 0x4210;
-    arg0->sub.flags = 0;
-    *(u32 *)((u8 *)arg0 + 0x34C) = 0; /* PS1-layout */
-    *(Quad4 *)D_8011CA98 = *(Quad4 *)((u8 *)arg0 + 0x1C); /* PS1-layout */
-    *(Bytes8 *)((u8 *)arg0 + 0x354) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
-    func_8002FFC4((s16 *)((u8 *)arg0 + 0x354), D_8011CA98, arg0->f56, 0x100, 0, 0); /* PS1-layout */
-    arg0->f6E = 0x80;
-    arg0->fB0 = 0x80;
-    arg0->fB2 = 0x80;
-    arg0->f78 = PS1_A(D_80117084);
-    arg0->f54 = 0;
-    arg0->f58 = 0;
-    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
-    arg0->f10 = PS1_A(D_80117090);
-    switch (arg0->f03) {
+void func_8010A5D0(StgRec *rec) {
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, 0);
+    rec->f158 = 0x1D701D7;
+    *(u32 *)((u8 *)rec + 0x15C) = 0x1D7; /* PS1-layout */
+    rec->f15E = 0x4210;
+    rec->sub.flags = 0;
+    *(u32 *)((u8 *)rec + 0x34C) = 0; /* PS1-layout */
+    *(Quad4 *)D_8011CA98 = *(Quad4 *)((u8 *)rec + 0x1C); /* PS1-layout */
+    *(Bytes8 *)((u8 *)rec + 0x354) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
+    func_8002FFC4((s16 *)((u8 *)rec + 0x354), D_8011CA98, rec->f56, 0x100, 0, 0); /* PS1-layout */
+    rec->f6E = 0x80;
+    rec->fB0 = 0x80;
+    rec->fB2 = 0x80;
+    rec->f78 = PS1_A(D_80117084);
+    rec->f54 = 0;
+    rec->f58 = 0;
+    *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
+    rec->f10 = PS1_A(D_80117090);
+    switch (rec->f03) {
     case 0:
-        arg0->f08 = 1;
-        arg0->f09 = 0;
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
-        func_800322A8((u8 *)arg0, 0, 0);
+        rec->f08 = 1;
+        rec->f09 = 0;
+        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+        func_800322A8((u8 *)rec, 0, 0);
         break;
     case 1:
-        arg0->f08 = 1;
-        arg0->f09 = 2;
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
-        func_800322A8((u8 *)arg0, 0, 0);
+        rec->f08 = 1;
+        rec->f09 = 2;
+        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+        func_800322A8((u8 *)rec, 0, 0);
         break;
     case 2:
-        arg0->f08 = 1;
-        arg0->f09 = 3;
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
-        func_800322A8((u8 *)arg0, 0x10, 0x1D);
+        rec->f08 = 1;
+        rec->f09 = 3;
+        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+        func_800322A8((u8 *)rec, 0x10, 0x1D);
         break;
     case 3:
-        arg0->f08 = 1;
-        arg0->f09 = 4;
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
-        func_800322A8((u8 *)arg0, 0, 0);
+        rec->f08 = 1;
+        rec->f09 = 4;
+        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+        func_800322A8((u8 *)rec, 0, 0);
         break;
     case 4:
-        arg0->f08 = 1;
-        arg0->f09 = 5;
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
-        func_800322A8((u8 *)arg0, 0, 0);
+        rec->f08 = 1;
+        rec->f09 = 5;
+        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+        func_800322A8((u8 *)rec, 0, 0);
         break;
     }
-    func_8010A788(arg0);
+    func_8010A788(rec);
 }
 
 extern u32 D_8011706C[];
@@ -309,10 +309,10 @@ void func_8010A8D4(StgRec *rec) {
 }
 
 /* When state is 0: state = 1 and fAC = 0. */
-void func_8010A8F4(StgRec *arg0) {
-    if (arg0->state == 0) {
-        arg0->state++;
-        arg0->fAC = 0;
+void func_8010A8F4(StgRec *rec) {
+    if (rec->state == 0) {
+        rec->state++;
+        rec->fAC = 0;
     }
 }
 
@@ -550,20 +550,20 @@ void func_8010ACFC(StgRec *r) {
 void func_8010AFC0(StgRec *);
 /* Per-frame update: copies 8 bytes from +0x14 to +0x2C, 16 bytes from +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C, calls func_8010AFC0(rec), and with f00
  * mask 0x02 set func_8002C8CC(rec, 0x30, 0x200, 0). On the first pass (f09 == 0) it only does f09++, afterwards it calls func_80032488(rec). */
-void func_8010AEEC(ObjHdr *arg0) {
-    u8 *r = (u8 *)arg0;
+void func_8010AEEC(ObjHdr *obj) {
+    u8 *r = (u8 *)obj;
 
     *(Bytes8 *)(r + 0x2C) = *(Bytes8 *)(r + 0x14); /* PS1-layout */
     *(Quad4 *)(r + 0x34) = *(Quad4 *)(r + 0x1C); /* PS1-layout */
     *(Bytes8 *)(r + 0x5C) = *(Bytes8 *)(r + 0x54); /* PS1-layout */
     func_8010AFC0((StgRec *)r);
-    if (((StgRec *)arg0)->f00 & 2) {
+    if (((StgRec *)obj)->f00 & 2) {
         func_8002C8CC(r, 0x30, 0x200, 0);
     }
-    if (((StgRec *)arg0)->f09 != 0) {
+    if (((StgRec *)obj)->f09 != 0) {
         func_80032488(r);
     } else {
-        ((StgRec *)arg0)->f09++;
+        ((StgRec *)obj)->f09++;
     }
 }
 
@@ -574,16 +574,16 @@ void func_8010B2CC(StgRec *);
 void func_8001F158(void);
 s32 func_8001A050(s32 id, StgPos *pos);
 
-/* Runs the player-bound dialogue sequence, advancing states after binding, countdown, turns and messages.
- * Turns toward the player (or a fixed rodata point), then updates the low 12 angle bits and starts animations.
- * Scene flag 0x1A releases the actor; every call ends with the common actor update. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 56 differing lines, 780/780 B; only the frame is left: the PS1 code keeps
- * 16 unused bytes below the rodata vector (frame 0x30, vector at sp+0x20). */
+/* Runs an actor's player-bound dialogue sequence: messages, turns and animation changes.
+ * Scene flag 0x1A releases the actor; every call ends with the common actor update.
+ * The actor's identity and the fixed turn target's purpose are unknown. */
 void func_8010AFC0(StgRec *actor) {
+    /* Shared unused sibling slot at sp+0x10..0x1F: original st03 func_8010F248 has
+     * a 0x30 frame, saves at 0x20..0x2C, and no access or address into this interval. */
+    s32 unused[4];
     SVECTOR target;
     PL_WORK *player;
-    /* NEEDED: s32 is 58 differing lines; s16 is 56.
+    /* NEEDED: s32 gives 35 differing lines (780 -> 772 B); s16 matches.
      * Both call results are tested after sll v0,16 at B074/B224: only the low halfword participates. */
     s16 turn_step;
 
@@ -604,8 +604,8 @@ void func_8010AFC0(StgRec *actor) {
     case 2:
         if (actor->state == 0) {
             turn_step = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
-            actor->f56 = ((u16)actor->f56 + (u16)turn_step) & 0xFFF;
-            if ((u16)turn_step == 0) {
+            actor->f56 = (actor->f56 + turn_step) & 0xFFF;
+            if (turn_step == 0) {
                 actor->f08 = actor->f08 + 1;
             }
         } else {
@@ -669,8 +669,8 @@ void func_8010AFC0(StgRec *actor) {
     case 13:
         target = D_80100294;
         turn_step = func_80031BEC((SVECTOR *)&actor->pos, &target, actor->f56, actor->f64);
-        actor->f56 = ((u16)actor->f56 + (u16)turn_step) & 0xFFF;
-        if ((u16)turn_step == 0) {
+        actor->f56 = (actor->f56 + turn_step) & 0xFFF;
+        if (turn_step == 0) {
             func_800322A8((u8 *)actor, 1, 0);
             actor->f09 = 0;
             actor->f08 = actor->f08 + 1;
@@ -690,9 +690,6 @@ void func_8010AFC0(StgRec *actor) {
     }
     func_80051B68((u8 *)actor, 1, -1, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010A5D0", func_8010AFC0);
-#endif
 
 extern s32 D_801170AC;
 
@@ -728,19 +725,19 @@ void func_8010B444(u8 *);
 /* Per-frame update like func_8010AEEC, but it calls func_8010B444(rec) between the copies and the f00 test: copies 8 bytes from +0x14 to +0x2C, 16 bytes from
  * +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C, with f00 mask 0x02 set func_8002C8CC(rec, 0x30, 0x200, 0); on the first pass (f09 == 0) it only does f09++,
  * afterwards it calls func_80032488(rec). */
-void func_8010B370(ObjHdr *arg0) {
-    u8 *r = (u8 *)arg0;
+void func_8010B370(ObjHdr *obj) {
+    u8 *r = (u8 *)obj;
 
     *(Bytes8 *)(r + 0x2C) = *(Bytes8 *)(r + 0x14); /* PS1-layout */
     *(Quad4 *)(r + 0x34) = *(Quad4 *)(r + 0x1C); /* PS1-layout */
     *(Bytes8 *)(r + 0x5C) = *(Bytes8 *)(r + 0x54); /* PS1-layout */
     func_8010B444(r);
-    if (((StgRec *)arg0)->f00 & 2) {
+    if (((StgRec *)obj)->f00 & 2) {
         func_8002C8CC(r, 0x30, 0x200, 0);
     }
-    if (((StgRec *)arg0)->f09 != 0) {
+    if (((StgRec *)obj)->f09 != 0) {
         func_80032488(r);
     } else {
-        ((StgRec *)arg0)->f09++;
+        ((StgRec *)obj)->f09++;
     }
 }
