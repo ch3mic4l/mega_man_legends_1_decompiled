@@ -69,7 +69,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_8010F1B8 | st09 | a MATCHING (plain form) | D5: the device dropped | c641da48b |
 | func_8010FBF8 | st13 | a MATCHING (plain form) | D5: the device dropped | 2283e97ae |
 | func_8010F3E0 | st1a | a MATCHING (plain form) | D5: the device dropped | dc5764b3e |
-| func_8010FD0C | st13 | a MATCHING (plain form) | D5: the device dropped | fe0a12dbf |
+| func_8010FD0C | st13 | a MATCHING (plain form); FUNCTIONAL since devsweep3 r1 (D12 identical if/else arms, 6a42b4c80) | D5: the device dropped | fe0a12dbf |
 | func_8011072C | st1a | a MATCHING (plain form) | D5: the device dropped | 6a5cc6c73 |
 | Logo_scene_movie | logo | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 662b2325a |
 | Logo_scene_wait | logo | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 662b2325a |
@@ -91,7 +91,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_800D8AE4 | shl | c FUNCTIONAL | kept at r2: no other function in the unit or overlay family has this frame size and unused local area | 56bc074e6 |
 | func_800D8854 | shl | c FUNCTIONAL | kept at r2: no other function in the unit or overlay family has this frame size and unused local area | 5fb0efb97 |
 | func_800D8840 | shl | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 30c2346a5 |
-| func_800D8A88 | shl | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 979244880 |
+| func_800D8A88 | shl | a MATCHING (r2: D5 re-triage); FUNCTIONAL since devsweep3 r1 (D12 identical if/else arms, 14c8ceece) | the unused frame slot is shared with sibling functions named in its comment | 979244880 |
 | func_80101364 | st00 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 1f64d4e9d |
 | func_80101F7C | st00 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 1f64d4e9d |
 | func_80106218 | st00 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | a2a8aaec7 |
@@ -110,7 +110,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_8010AFC0 | st03 | c FUNCTIONAL | kept at r2: no other function in the unit or overlay family has this frame size and unused local area | fb8abd6bb |
 | func_8010B444 | st03 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 6a0a6f2cc |
 | func_8010CD68 | st03 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 0f709e696 |
-| func_80112348 | st03 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | d2ae1c142 |
+| func_80112348 | st03 | a MATCHING (r2: D5 re-triage); FUNCTIONAL since devsweep3 r1 (D12 identical if/else arms, 58b308990) | the unused frame slot is shared with sibling functions named in its comment | d2ae1c142 |
 | func_80112FF4 | st03 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | d2ae1c142 |
 | func_80113188 | st03 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | d2ae1c142 |
 | func_801134F4 | st03 | a MATCHING (stagerule1 F68) | the st00 one-store body with the parameter typed `StgAnim *`: one `sh`, no intermediate store | m7-stagerule1 |
@@ -126,7 +126,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_80121D68 | st05 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 8a00a016c |
 | func_80121FDC | st05 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 8a00a016c |
 | func_8012237C | st05 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 8a00a016c |
-| func_801244DC | st05 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 8a00a016c |
+| func_801244DC | st05 | a MATCHING (r2: D5 re-triage); FUNCTIONAL since devsweep3 r1 (D12 identical if/else arms, 66e2cfedc) | the unused frame slot is shared with sibling functions named in its comment | 8a00a016c |
 | func_80127610 | st05 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 8a00a016c |
 | func_801277A4 | st05 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | d9775b1a0 |
 | func_80127D08 | st05 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | d9775b1a0 |
@@ -141,7 +141,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_801193A4 | st06 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 82cabacf6 |
 | func_8011B5F0 | st06 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 82cabacf6 |
 | func_8011D2B4 | st06 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 82cabacf6 |
-| func_8011D4AC | st06 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 82cabacf6 |
+| func_8011D4AC | st06 | a MATCHING (r2: D5 re-triage); FUNCTIONAL since devsweep3 r1 (D12 identical if/else arms, ac82eec9c) | the unused frame slot is shared with sibling functions named in its comment | 82cabacf6 |
 | func_8011D720 | st06 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 91ee19d75 |
 | func_8011DAC0 | st06 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 91ee19d75 |
 | func_80105034 | st07 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 8867218e1 |
@@ -154,7 +154,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_80110C28 | st08 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 1d661d24f |
 | func_80112E7C | st09 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 161096e11 |
 | func_801130F0 | st09 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 161096e11 |
-| func_801131FC | st09 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 161096e11 |
+| func_801131FC | st09 | a MATCHING (r2: D5 re-triage); FUNCTIONAL since devsweep3 r1 (D12 identical if/else arms, 9a3cc6386) | the unused frame slot is shared with sibling functions named in its comment | 161096e11 |
 | func_80113490 | st09 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 161096e11 |
 | func_80119390 | st09 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 1dfe20e28 |
 | func_80119D6C | st09 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 1dfe20e28 |
@@ -172,7 +172,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | Stg_anim_palette_step | st0d | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | c3d0cff38 |
 | func_8010A010 | st0d | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | c3d0cff38 |
 | func_8010ABDC | st0d | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | c3d0cff38 |
-| func_80106E9C | st0e | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | fd20955a3 |
+| func_80106E9C | st0e | a MATCHING (r2: D5 re-triage); FUNCTIONAL since devsweep3 r1 (D12 identical if/else arms, e653decd5) | the unused frame slot is shared with sibling functions named in its comment | fd20955a3 |
 | func_80109DEC | st0e | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | a0bf00d53 |
 | func_8010D118 | st0e | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | a0bf00d53 |
 | func_8010BAC0 | st10 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | f709e00a5 |
@@ -196,7 +196,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_8010FDB0 | st14 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | cc1ddbe90 |
 | func_80110024 | st14 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | cc1ddbe90 |
 | func_801103C4 | st14 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | cc1ddbe90 |
-| func_80111330 | st14 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | cc1ddbe90 |
+| func_80111330 | st14 | a MATCHING (r2: D5 re-triage); FUNCTIONAL since devsweep3 r1 (D12 identical if/else arms, 0d17d7446) | the unused frame slot is shared with sibling functions named in its comment | cc1ddbe90 |
 | Stg_anim_palette_step | st15 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 862a34d55 |
 | Stg_anim_palette_step | st16 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 0f05d4d7a |
 | func_80108BD4 | st17 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | aa1a2f471 |
@@ -206,7 +206,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_8010D754 | st19 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 39d996878 |
 | func_8010E320 | st19 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 39d996878 |
 | func_8011DCD8 | st1a | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 03df3a211 |
-| func_801206A0 | st1a | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 03df3a211 |
+| func_801206A0 | st1a | a MATCHING (r2: D5 re-triage); FUNCTIONAL since devsweep3 r1 (D12 identical if/else arms, 3a71b9b02) | the unused frame slot is shared with sibling functions named in its comment | 03df3a211 |
 | func_80125B50 | st1a | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 2f7eed1c4 |
 | Stg_anim_palette_step | st1a | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | e5dded64c |
 | func_8010B5D8 | st1b | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 348ad8328 |
