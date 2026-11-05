@@ -99,6 +99,8 @@ static void run(unsigned mode,u16 group,unsigned binding,s32 first,s32 second,s3
     unsigned i; u32 address=binding==1?PS1_KSEG0_BASE+BASE+16:binding==2?PS1_KSEG0_BASE+BASE+32:0;
     for(i=0;i<SIZE;i++) expected[i]=(u8)(i*37+seed);
     for(i=0;i<sizeof(player);i++) player[i]=(u8)(i*53+seed);
+    { static const u8 flags[]={0,0xFF,0x80,0x40,0x55,0xAA};
+      expected[16]=flags[seed%6]; expected[16+6]=flags[(seed+1)%6]; player[0]=flags[(seed+2)%6]; }
     expected[16+8]=(u8)mode; expected[16+0xC]=c; expected[16+0xD]=d; expected[16+0xE]=e; expected[16+0xA7]=anim;
     p16(expected+16,0x308,group); p32(player,0x184,address); memcpy(&D_80098A58,&message,4);
     memcpy(ps1ram+BASE,expected,SIZE); memcpy(D_800B51B0,player,sizeof(player));
