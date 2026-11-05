@@ -329,6 +329,16 @@ enum {
     FTG_ROOT0,
     FTG_ATAN2,
     FTG_ROTX,
+
+    FTG_ST09_600C,
+    FTG_ST09_B084,
+    FTG_ST09_9FA0,
+    FTG_ST09_AA1C,
+    FTG_ST09_D838,
+    FTG_ST09_DB84,
+    FTG_ST09_DAFC,
+    FTG_302E4,
+    FTG_ST09_F8E8,
     FTG_N
 };
 
@@ -567,3 +577,7 @@ enum { FTG_SOLSW100_F9EC = 67500 };
 extern int ft_solsw100_entry_wrap;
 
 #endif
+
+extern int ft_st09_d6ec_wrap;
+
+extern int ft_st09_e94c_wrap;
