@@ -439,8 +439,11 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                         ("st13", ["func_80100DDC", "func_8010103C", "func_80100FA4", "func_80102C7C", "func_80102D70", "func_801029E0", "func_80103A4C", "func_8010B9F0", "func_8010C46C", "func_8011043C", "func_8010B82C", "func_8010B7DC", "func_8010B7EC", "func_8010CAD4", "func_80107640"]),
                         # the 424 B family of st03 (walker424.h; src/pc/functest/st12_func_80106F28.c, st1b_func_8010A380.c, st19_func_8010B64C.c): the snap and step callees of the walker's heading step
                         ("st15", ["func_801002B8"]),
-                        # st16_func_8010163C.c: the tail callees of the 116 B pair.
-                        ("st16", ["func_801016B0", "func_80102190"]),
+                        # st16_func_8010163C.c: the tail callees of the 116 B pair; st16_func_801012A0.c, st16_func_80101D24.c: the
+                        # phase dispatchers and script callees of the two vertex steppers.
+                        ("st16", ["func_801016B0", "func_80102190", "func_80101264", "func_801014A4", "func_801014CC",
+                                  "func_801014F4", "func_80101CE8", "func_80101F34", "func_80101F5C", "func_80101F84",
+                                  "func_80101FAC", "func_80101FD4"]),
                         ("st0f", ["func_80103C28", "func_80103CD8", "func_80103E08"]),
                         ("shl_02", ["func_800D8F08", "Stg_near_obj_register"]),
                         ("shl_03", ["func_800D8C6C", "Shl_spawn_trail_effect", "Shl03_register_collision"]),
