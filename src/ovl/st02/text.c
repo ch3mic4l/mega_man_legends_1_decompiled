@@ -671,7 +671,7 @@ void func_80100EA4(StgHdlRec *scene) {
     }
 }
 
-/* When f10 == 0: clears bit 1 of the byte at f24, the record at f28 gets f09 = 2 and state = 0; D_800BBB38 = 0, D_800BBAC8 = 3, D_800BBA90 = 3.
+/* When f10 == 0: clears mask 0x02 of the byte at f24, the record at f28 gets f09 = 2 and state = 0; D_800BBB38 = 0, D_800BBAC8 = 3, D_800BBA90 = 3.
  * Whenever the low three bits of the halfword at scratchpad 0x2 are all set: func_80105724(f30, 0x190, -0x64, 0x12C, 1). */
 void func_80100EE4(StgHdlRec *scene) {
     StgRec *rec;
@@ -852,7 +852,7 @@ void func_801012E8(StgHdlRec *scene) {
     D_8010A5F4 = 2;
 }
 
-/* When f10 == 0: f00 |= 2 on the records at f24 and f28, bit 1 set in the byte at f34; the record at f28 gets f09 = 0, state = 0;
+/* When f10 == 0: f00 |= 2 on the records at f24 and f28, mask 0x02 set in the byte at f34; the record at f28 gets f09 = 0, state = 0;
  * D_800BBC00 = -0x50, D_800BBC02 = 0; func_8002EE90(0x40, 0x80). Always D_8010A5E4 = 0. */
 void func_80101420(StgHdlRec *scene) {
     StgRec *linked_actor;
@@ -1426,7 +1426,7 @@ void func_80102330(StgRec *rec) {}
 
 extern u32 D_801074D8[];
 
-/* Calls the handler D_801074D8[state] with the record, then func_8002FEA4(arg0, 0x100, 0, 0). */
+/* Calls the handler D_801074D8[state] with the record, then func_8002FEA4(rec, 0x100, 0, 0). */
 /* Proposed: Stg_scene_step_turning_actor. */
 void func_80102338(StgRec *rec) {
     PS1_FN(StgFn, D_801074D8[rec->state])(rec);
@@ -1506,8 +1506,8 @@ void func_80102514(StgRec *arg0) {
 
 void func_80105C28();
 
-/* f0C++ (a byte). While the signed f0C >= 0x46 and f0C is odd: func_80105724(arg0, x, 0x1F4, 0x190, 0) for x = 0, -0x64, 0x64.
- * When f0C == 0x5A: func_80105C28(arg0, 0, 0x1F4, 0x258). When f0C == 0x64: f0C = 0x32, state++. Always f24 += 0xA00000 and f20 += 0xA0000. */
+/* f0C++ (a byte). While the signed f0C >= 0x46 and f0C is odd: func_80105724(rec, x, 0x1F4, 0x190, 0) for x = 0, -0x64, 0x64.
+ * When f0C == 0x5A: func_80105C28(rec, 0, 0x1F4, 0x258). When f0C == 0x64: f0C = 0x32, state++. Always f24 += 0xA00000 and f20 += 0xA0000. */
 /* Proposed: Stg_scene_step_actor_ascent. */
 void func_80102538(StgRec *rec) {
     u8 elapsed_ticks;
@@ -1532,7 +1532,7 @@ void func_80102538(StgRec *rec) {
     rec->f20 = rec->f20 + 0xA0000;
 }
 
-/* f0C--; when it reaches 0, state++. Always f24 += 0xA00000. While f0C is odd: func_80105724(arg0, x, 0x1F4, 0x12C, 0) for x = 0, -0x64, 0x64. */
+/* f0C--; when it reaches 0, state++. Always f24 += 0xA00000. While f0C is odd: func_80105724(rec, x, 0x1F4, 0x12C, 0) for x = 0, -0x64, 0x64. */
 /* Proposed: Stg_scene_step_actor_departure. */
 void func_8010262C(StgRec *rec) {
     rec->f0C--;
@@ -1594,7 +1594,7 @@ void func_801027A8(StgRec *rec) {
 
 extern u32 D_80107504[];
 
-/* Calls the handler D_80107504[f09] with the record, then func_80032538(arg0) and func_800334C4 with the record's PS1 address. */
+/* Calls the handler D_80107504[f09] with the record, then func_80032538(rec) and func_800334C4 with the record's PS1 address. */
 /* Proposed: Stg_scene_dispatch_moving_actor. */
 void func_80102830(StgRec *rec) {
     PS1_FN(StgFn, D_80107504[rec->f09])(rec);
@@ -1792,7 +1792,7 @@ void func_80102D54(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80102D54);
 #endif
 
-/* func_800322A8(arg0, 0x10, 0), f0B = 0, state++. */
+/* func_800322A8(rec, 0x10, 0), f0B = 0, state++. */
 /* Proposed: Stg_scene_start_animation_10. */
 void func_80102DDC(StgRec *rec) {
     func_800322A8((u8 *)rec, 0x10, 0);
@@ -1800,7 +1800,7 @@ void func_80102DDC(StgRec *rec) {
     rec->state += 1;
 }
 
-/* f20 += 0x23333. When the byte at the address in f98 is 0x1B: f0B++. When f0B == 4: func_800322A8(arg0, 0x11, 0) and state++. */
+/* f20 += 0x23333. When the byte at the address in f98 is 0x1B: f0B++. When f0B == 4: func_800322A8(rec, 0x11, 0) and state++. */
 /* Proposed: Stg_scene_wait_four_animation_events. */
 void func_80102E1C(StgRec *rec) {
     rec->f20 = rec->f20 + 0x23333;
@@ -1919,7 +1919,7 @@ void func_8010316C(StgRec *rec) {
     }
 }
 
-/* func_800322A8(arg0, 0x1A, 0), f0C = 0, state++. */
+/* func_800322A8(rec, 0x1A, 0), f0C = 0, state++. */
 /* Proposed: Stg_scene_start_animation_1A. */
 void func_801031B8(StgRec *rec) {
     func_800322A8((u8 *)rec, 0x1A, 0);
@@ -2126,7 +2126,7 @@ void func_80103788(StgRec *rec) {
     }
 }
 
-/* func_800322A8(arg0, 7, 0), f0C = 0x5A, state++. */
+/* func_800322A8(rec, 7, 0), f0C = 0x5A, state++. */
 /* Proposed: Stg_scene_arm_animation_07. */
 void func_801037D4(StgRec *rec) {
     func_800322A8((u8 *)rec, 7, 0);
