@@ -452,10 +452,10 @@ void func_800319F4(u8 *);
 extern u32 D_80105AA0[];
 extern u8 D_800AD168[]; /* main's image-word table */
 
-/* Animation-script init for a stage object (called through the f08 table D_80105BB0):
- * loads the script and its first entry from D_80105AA0[script_id], copies the entry's
- * duration, resets the shown-ticks counter, computes the first image address in the main
- * image-word table D_800AD168, runs func_801036AC if needed, and sets f08 = 1. */
+/* Proposed Stg_anim_start: state 0 of D_80105BB0 loads the script and first image
+ * selected by script_id from D_80105AA0, resets shown ticks and enters state 1.
+ * Calls func_801036AC for control handling and releases a completed record.
+ * This family already uses Stg_anim_start in other overlays; the rename waits for them. */
 void func_801033B4(StgRec *obj) {
     StgAnimCmd *cur, *first;
     ((StgAnim *)obj)->script = ((StgAnim *)obj)->entry = D_80105AA0[((StgAnim *)obj)->script_id];
@@ -470,56 +470,61 @@ void func_801033B4(StgRec *obj) {
     ((StgAnim *)obj)->f08 = 1;
 }
 void func_801034B8(StgAnim *);
-/* f0D++. If f0C < f0D and func_801036AC(rec) != 0: func_800319F4(rec). Then func_801034B8(rec). */
-void func_80103450(StgRec *r) {
-    r->f0D++;
-    if (r->f0C < (s8)r->f0D) {
-        if (func_801036AC((StgAnim *)r)) {
-            func_800319F4((u8 *)r);
+/* Proposed Stg_anim_update: state 1 of D_80105BB0 counts shown ticks, advances an
+ * expired entry through func_801036AC and requests release when it reports completion.
+ * Always runs the palette update func_801034B8. The family has copies outside this pool. */
+void func_80103450(StgRec *rec) {
+    rec->f0D++;
+    if (rec->f0C < (s8)rec->f0D) {
+        if (func_801036AC((StgAnim *)rec)) {
+            func_800319F4((u8 *)rec);
         }
     }
-    func_801034B8((StgAnim *)r);
+    func_801034B8((StgAnim *)rec);
 }
 
 extern u16 D_80105B0C[];
 extern u16 D_80105B10[];
 extern u16 D_80105B0E[];
-/* The sibling of func_80119580 on the D_8011D10C scripts: the table entry is {u16 palette slot, u16 colour count, u16 fade flag}; with the flag
- * it fades that many colours from the previous frame's palette to the current one by ticks_shown of entry_ticks, else it copies the previous
- * colours once (count / 16 words).
- * The same function as st00's Stg_anim_palette_step (identical asm: tools/families.py). */
-void func_801034B8(StgAnim *a) {
+/* Proposed Stg_anim_palette_step: the script's row in D_80105B0C/0E/10 selects
+ * palette base, colour count and fade mode. Updates D_800AD168 by blending previous/current
+ * RGB15 colours by the tick fraction, or copying the previous colours once at tick zero.
+ * Called by func_80103450; other overlays already use this family name. */
+void func_801034B8(StgAnim *anim) {
     /* unused frame slot shared with the sibling Stg_anim_palette_step functions in st08, st0b (text_8010A110.c), st0d, st14, st15, st16, st17, st1a and st1d:
      * the same 48 B frame in the built objects, ra saved at sp+40 and nothing else live in it (no register saves, no spills), so the original frame
      * is 0x10 bytes larger than the live locals need (kept for the match) */
     s32 pad[4];
-    s32 base = D_80105B0C[a->script_id * 3];
-    s32 fade = D_80105B10[a->script_id * 3];
-    s32 n = D_80105B0E[a->script_id * 3];
+    s32 palette_base = D_80105B0C[anim->script_id * 3];
+    s32 fade = D_80105B10[anim->script_id * 3];
+    s32 colour_count = D_80105B0E[anim->script_id * 3];
     if (fade != 0) {
         s32 i;
-        for (i = 0; i < n; i++) {
-            s32 t = a->ticks_shown; /* read in the loop: one local for this read and the one after the loop gives 39 differing lines (500 -> 496 B) */
-            s32 p = PS1_P(u16, a->prev_image)[i];
-            s32 q = PS1_P(u16, a->cur_image)[i];
-            s32 r = p & 0x1F;
-            s32 g = (p & 0x3E0) >> 5;
-            s32 bl = (p & 0x7C00) >> 10;
-            s32 d = a->entry_ticks;
-            r += (((q & 0x1F) - r) * t) / d;
-            g += (((((q & 0x3E0) >> 5)) - g) * t) / d;
-            bl += (((((q & 0x7C00) >> 10)) - bl) * t) / d;
-            /* shifted as u32 (the interpolated channel can go negative, and a signed << of that is UB); the (s32) on the green term keeps the ~0x7FFF OR signed: all-u32 changes the constant's hoist (26 differing lines, 496 B), the cast on both terms 20 */
-            *(u16 *)(D_800AD168 + (base + i) * 2) = r | ((s32)((u32)g << 5) | ~0x7FFF) | ((u32)bl << 10);
+        for (i = 0; i < colour_count; i++) {
+            s32 shown_ticks = anim->ticks_shown; /* read in the loop: one local for this read and the one after the loop gives 39 differing lines (500 -> 496 B) */
+            s32 prev_color = PS1_P(u16, anim->prev_image)[i];
+            s32 current_color = PS1_P(u16, anim->cur_image)[i];
+            s32 red = prev_color & 0x1F;
+            s32 green = (prev_color & 0x3E0) >> 5;
+            s32 blue = (prev_color & 0x7C00) >> 10;
+            s32 total_ticks = anim->entry_ticks;
+            red += (((current_color & 0x1F) - red) * shown_ticks) / total_ticks;
+            green += (((((current_color & 0x3E0) >> 5)) - green) * shown_ticks) / total_ticks;
+            blue += (((((current_color & 0x7C00) >> 10)) - blue) * shown_ticks) / total_ticks;
+            /* shifted as u32 (the interpolated channel can go negative, and anim signed << of that is UB); the (s32) on the green term keeps the ~0x7FFF OR signed: all-u32 changes the constant's hoist (26 differing lines, 496 B), the cast on both terms 20 */
+            *(u16 *)(D_800AD168 + (palette_base + i) * 2) = red | ((s32)((u32)green << 5) | ~0x7FFF) | ((u32)blue << 10);
         }
         return;
     }
-    if (a->ticks_shown == 0) {
-        func_800176DC(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, n / 16);
+    if (anim->ticks_shown == 0) {
+        func_800176DC(PS1_P(u8, anim->prev_image), D_800AD168 + palette_base * 2, colour_count / 16);
     }
 }
 
-/* Steps the 4-byte command list: prev_image = cur_image. If the command at entry has ctl < 0: for ctl == -1 it returns -1 when entry_ticks == ticks_shown (otherwise entry stays); for any other negative ctl, entry = script + (ctl & 0x7F) * 4. Otherwise entry += 4. Then entry_ticks = the new command dur, ticks_shown = 0, cur_image = D_800AD168 + (lo + (hi << 8)) * 2, and it returns 0. */
+/* Proposed Stg_anim_advance: saves the current image, advances/jumps the command
+ * cursor and reloads duration, shown ticks and image address from the four-byte entry.
+ * Returns -1 when control is -1 and the shown ticks equal the duration.
+ * Used by the start/update handlers; the family has copies outside this pool. */
 s32 func_801036AC(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
@@ -546,7 +551,10 @@ s32 func_801036AC(StgAnim *a) {
 
 extern s8 Game_stage;
 extern u32 D_80105BB8[];
-/* base = 5 if Game_stage != 2, else 0. For i = 0 to 4: fx = func_800316BC(); if it is not NULL: fx f2 = 6, kind = 1, f3 = i, f0D = 0, f0C = 0, f0F = 1, f1C = func_8003AC24(D_80105BB8[i + base]), and if the rec has the mask 0x20 in f06, fx f06 |= 0x20. Then func_800319F4(rec). */
+/* Proposed Stg_spawn_sprite_animators: allocates five kind-6 nodes for the tile
+ * handlers of D_80105C34, using stage-selected image headers from D_80105BB8.
+ * Propagates mask 0x20 in f06 and requests release of the spawner with func_800319F4.
+ * The family has copies in st02 and st17. */
 void func_80103760(StgRec *r) {
     StgFxNode *fx;
     s32 i;
@@ -576,7 +584,9 @@ void func_80103760(StgRec *r) {
 s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *func_8002DD1C(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
-/* func_8002DC84(hdr, f1C, 0, 4); func_8002DD1C(uv, hdr[2], 0); f0C++; t = (f0C & 0x18) * 8; uv[0] = t + 6, uv[2] = t + 1, uv[4] = t + 0x3D, uv[6] = t + 0x3F; func_8002DE04(the table at hdr[2], 0, uv). */
+/* Proposed Stg_step_tile_4_cycle: D_80105C34 slot 0 steps f0C, uses mask 0x18
+ * to select horizontal UV coordinates, and writes tile 0 of image-header part 4.
+ * Calls func_8002DC84, func_8002DD1C and func_8002DE04; copies exist in st02/st17. */
 void func_80103858(StgRec *r) {
     u8 uv[8];
     s32 hdr[4];
@@ -598,10 +608,10 @@ void func_80103858(StgRec *r) {
 extern u8 D_80105BE0[][2];
 extern u8 D_80105BE1[][2];
 
-/* Cell animator for a sprite (caller not visible in C): looks up the sprite header from
- * func_8002DC84(rec->f1C, 4), steps the frame counter f0C and, when it reaches the
- * D_80105BE1[f0D] length, advances the frame index f0D (wrapping at 0xE); then writes four
- * coordinates based on D_80105BE0[f0D] * 0x30 and hands them to func_8002DE04 (likely UVs). */
+/* Proposed Stg_step_tile_4_animation: D_80105C34 slot 1 steps a fourteen-frame
+ * cell/tick sequence from D_80105BE0/BE1 and writes tile 0's horizontal UVs in part 4.
+ * Uses the header/UV helpers func_8002DC84, func_8002DD1C and func_8002DE04.
+ * The family has copies in st02 and st17. */
 void func_801038E4(StgRec *rec) {
     u8 uv[8];
     s32 hdr[4];
@@ -627,10 +637,10 @@ void func_801038E4(StgRec *rec) {
 
 extern u8 D_80105BFD[][2];
 
-/* Sibling of func_801038E4 for sprite type 5 (caller not visible in C): same lookup and
- * frame stepping with the length table D_80105BFD[f0D] (wrapping at 5), frame cells from
- * D_80105BE0[f0D] * 0x30, four coordinates written in a different order and passed to
- * func_8002DE04 (likely UVs). */
+/* Proposed Stg_step_tile_5_animation: D_80105C34 slot 2 steps a five-frame
+ * sequence using D_80105BFD durations and D_80105BE0 cells, writing tile 0's UVs in part 5.
+ * Uses the header/UV helpers func_8002DC84, func_8002DD1C and func_8002DE04.
+ * The family has copies in st02 and st17. */
 void func_801039C4(StgRec *rec) {
     u8 uv[8];
     s32 hdr[4];
@@ -655,10 +665,10 @@ void func_801039C4(StgRec *rec) {
 }
 
 extern u8 D_80105C09[];
-/* Texture animation of a stage object (the sibling of func_8010628C/func_8010636C for tile 6): counts f0C against the frame time
- * D_80105C09[2 * f0D] and steps the frame f0D (9 frames), then writes the frame's UV box (0x30 * D_80105BE0[f0D][0], width 0x2F)
- * into the object's tile.
- * The same function as st02's func_8010644C (identical asm: tools/families.py). */
+/* Proposed Stg_step_tile_6_animation: D_80105C34 slot 3 steps a nine-frame
+ * sequence using D_80105C09 durations and D_80105BE0 cells, writing tile 0's UVs in part 6.
+ * Uses the header/UV helpers func_8002DC84, func_8002DD1C and func_8002DE04.
+ * The family has copies in st02 and st17. */
 void func_80103AA4(StgRec *r) {
     u8 uv[8];
     s32 hdr[4];
@@ -686,10 +696,10 @@ void func_80103AA4(StgRec *r) {
 
 extern u8 D_80105C1D[];
 extern u8 D_80105C1C[];
-/* Plays a 12-frame sprite animation: f0D is the frame, f0C its tick count; D_80105C1C holds a (cell, ticks) byte pair per
- * frame. It writes the cell's UVs (6-column sheet, 0x28-pixel cells) into tiles 0 and 1 of the header from func_8002DC84
- * (func_8002DD1C/func_8002DE04).
- * The same function as st02's func_8010652C (identical asm: tools/families.py). */
+/* Proposed Stg_step_tile_7_animation: D_80105C34 slot 4 steps a twelve-frame
+ * sequence from D_80105C1C/1D on a six-column sheet, writing UVs to tiles 0 and 1 in part 7.
+ * Uses the header/UV helpers func_8002DC84, func_8002DD1C and func_8002DE04.
+ * The family has copies in st02 and st17. */
 void func_80103B84(StgRec *r) {
     s32 hdr[4];
     u8 uv[8];
