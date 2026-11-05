@@ -59,9 +59,12 @@ void functest_st0e_Stg_actor_variant_init(void) {
         for(i=0;i<sizeof(StgRec)+32;i++) expected[REC-16+i]=(u8)(i*37+v+l+f+h);
         expected[REC]=((v+l+f+h)&1)?255:0;
         expected[REC+2]=values[f]; expected[REC+3]=values[v]; variant=values[v];
-        ptr=PS1_A(ps1ram+DESC); for(i=0;i<256;i++) memcpy(expected+TABLE+i*4,&ptr,4);
-        memset(expected+DESC,0xA5,32); life=values[l]; flags=values[f]; hit=values[h];
+        /* Every unselected type points at a distinct sentinel descriptor. */
+        ptr=PS1_A(ps1ram+DESC+32); for(i=0;i<256;i++) memcpy(expected+TABLE+i*4,&ptr,4);
+        ptr=PS1_A(ps1ram+DESC);memcpy(expected+TABLE+values[f]*4,&ptr,4);
+        memset(expected+DESC,0xA5,64); life=values[l]; flags=values[f]; hit=values[h];
         expected[DESC+8]=life; expected[DESC+0xA]=hit; expected[DESC+0xB]=flags;
+        expected[DESC+32+8]=(u8)(life^0xFF);expected[DESC+32+0xA]=(u8)(hit^0xFF);expected[DESC+32+0xB]=(u8)(flags^0xFF);
         memcpy(ps1ram,expected,sizeof(expected)); D_80098844=PS1_A(ps1ram+TABLE);
         freeze(); calls=0;
         st0e__Stg_actor_variant_init((StgRec *)(ps1ram+REC));
