@@ -22,6 +22,7 @@ static void observe(void) { FT_CHECK(memcmp(ps1ram+BASE,expected,SIZE)==0); }
 static void handler(unsigned index,StgRec *r) {
     unsigned i;
     FT_CHECK(index==selected && calls++==0 && (u8 *)r==ps1ram+BASE+16);observe();
+    /* PS1-layout: motion at +0x14..+0x2B, rotation +0x54..+0x5B, mode +0x0D. */
     for(i=0x14;i<0x2C;i++)((u8 *)r)[i]=expected[16+i]=(u8)(i*13+selected);
     for(i=0x54;i<0x5C;i++)((u8 *)r)[i]=expected[16+i]=(u8)(i*19+selected);
     ((u8 *)r)[0xD]=expected[16+0xD]=(u8)mode;
