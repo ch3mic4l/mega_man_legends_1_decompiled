@@ -11,7 +11,7 @@
 #include <string.h>
 
 void support__func_801D8704(void *);
-extern s16 D_801DC29C;
+extern u8 D_801DC208[0xA4];
 static u8 *timer_window, timer_expected[6];
 #define WIN 0x600
 static u8 *active, expected[WIN];
@@ -24,7 +24,7 @@ static void effects(u8 *p, unsigned n) {
     unsigned i;
     if (mode == 0) return;
     for (i = 0; i < WIN; i++) p[i] ^= (u8)(i * 17 + n * 31 + mode);
-    p[8] = mode == 3 ? 255 : (u8)(182 + n * 73);
+    p[8] = mode == 3 ? 255 : (u8)(182 + n * 73); /* PS1-layout */
 }
 static void emit(int kind, long long a, long long b, long long c) {
     FT_CHECK(count < 4);
@@ -46,7 +46,7 @@ void functest_support_func_801D8704(void) {
     FtGenHook *oldhook = ft_gen_hook;
     unsigned a, h, i;
     u8 saved_timer[6];
-    timer_window = PS1_P(u8, PS1_A(&D_801DC29C) - 2); /* PS1-layout: timer and adjacent guard halfwords */
+    timer_window = D_801DC208 + 0x92; /* PS1-layout: timer at state +0x94, guards at +0x92..0x97 */
     memcpy(saved_timer, timer_window, 6);
     active = ps1ram + 0x140000;
     memcpy(saved, active, WIN); ft_gen_hook = call;
