@@ -15,9 +15,9 @@ static struct { int kind, row; s32 scene; u8 image[SIZE]; } events[4];
 static unsigned count, seen, mode;
 static s32 model_scene, scene_after;
 static void effects(u8 *p, unsigned n) {
-    p[0xA] = mode ? 0xFF : 0x37;
-    p[0xD] = mode ? 0xFF : 0x51;
-    p[0x4E2] = (u8)(0x81 + n);
+    p[0xA] = mode ? 0xFF : 0x37; /* PS1-layout: state byte +A */
+    p[0xD] = mode ? 0xFF : 0x51; /* PS1-layout: flag byte +D */
+    p[0x4E2] = (u8)(0x81 + n); /* PS1-layout: script cursor byte +4E2 */
 }
 static void emit(int kind, int row) {
     FT_CHECK(count < 4);
