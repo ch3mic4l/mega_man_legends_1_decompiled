@@ -53,32 +53,40 @@ void functest_st09_func_801161E0(void) {
     static const s32 heights[]={-32769,-32768,-1,0,1,32767,32768,65536};
     static const s16 targets[]={-32768,-1,0,1,32767};
     static const s32 hits[]={0,0xff,0x100,0x200,0x400,0x800,0xf00,0x1000,-1};
-    u8 saved[sizeof(StgRec)],initial[sizeof(StgRec)],expected[sizeof(StgRec)];
+    u8 saved[sizeof(StgRec)],initial[sizeof(StgRec)];
+    StgRec expected_record;
+    u8 *expected=(u8 *)&expected_record;
     unsigned a,b,h,t,m,e,i,needed;
     memcpy(saved,ps1ram+REC,sizeof(saved));ft_gen_hook=probe;
     for(a=0;a<4;a++)for(b=0;b<4;b++)for(h=0;h<8;h++)for(t=0;t<5;t++)for(m=0;m<9;m++)for(e=0;e<5;e++) {
         for(i=0;i<sizeof(initial);i++)initial[i]=(u8)(i*37+a+b+h+t+m+e);
         initial[0x74]=bytes[a];initial[0x75]=bytes[b];put16(initial+0x2E,(u32)(s32)targets[t]);
-        effects=e;collision=hits[m];ground=heights[h];memcpy(expected,initial,sizeof(expected));
+        effects=e;collision=hits[m];ground=heights[h];memcpy(expected,initial,sizeof(expected_record));
+        /* PS1-layout: byte offsets below view the complete expected_record object. */
         if(RESTORE_F54)put16(expected+0x54,0);
-        put32(expected+FLAG_OFF,0);memcpy(before[0],expected,sizeof(expected));
+        put32(expected+FLAG_OFF,0);memcpy(before[0],expected,sizeof(expected_record));
         call_effects(expected,0);
         if(collision&0xf00)put32(expected+FLAG_OFF,word(expected+FLAG_OFF)|1);
-        memcpy(before[1],expected,sizeof(expected));needed=1;
+        memcpy(before[1],expected,sizeof(expected_record));needed=1;
         if(expected[0x74]==0) {
             needed=2;call_effects(expected,1);
+            /* PS1-layout: byte offsets below view the complete expected_record object. */
             if(ground==half(expected+0x2E)) {
+                /* PS1-layout: byte offsets below view the complete expected_record object. */
                 put16(expected+0x16,(u32)ground);put32(expected+SNAP_OFF,(u32)ground<<16);
             } else if(expected[0x75]==0) {
+                /* PS1-layout: byte offsets below view the complete expected_record object. */
                 memcpy(expected+0x14,expected+0x2C,8);memcpy(expected+0x1C,expected+0x34,16);
                 put32(expected+FLAG_OFF,word(expected+FLAG_OFF)|4);
             }
+            /* PS1-layout: byte offsets below view the complete expected_record object. */
             put32(expected+FLAG_OFF,word(expected+FLAG_OFF)|2);
         }
+        /* PS1-layout: byte offsets below view the complete expected_record object. */
         if(RESTORE_F54)memcpy(expected+0x54,initial+0x54,2);
         memcpy(ps1ram+REC,initial,sizeof(initial));calls=0;
         st09__func_801161E0((StgRec *)(ps1ram+REC));
-        FT_CHECK(calls==needed);FT_CHECK(memcmp(ps1ram+REC,expected,sizeof(expected))==0);
+        FT_CHECK(calls==needed);FT_CHECK(memcmp(ps1ram+REC,expected,sizeof(expected_record))==0);
     }
     ft_gen_hook=NULL;memcpy(ps1ram+REC,saved,sizeof(saved));
 }
