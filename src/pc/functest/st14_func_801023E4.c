@@ -109,7 +109,7 @@ static void run(u16 stage,u8 state,u32 message,unsigned flags,s32 probe,u8 type,
 void functest_st14_func_801023E4(void) {
     static const u16 stages[]={0,0xE,0x13,0x113,0x14,0x80}, headings[]={0,0x7FF,0xFFF,0x7FFF,0x8000,0xFFFF};
     static const u8 states[]={1,2,255}, types[]={0,1,2,0x12,0x42,0xF2,255}, directions[]={0,1,127,128,255};
-    static const u32 messages[]={0,1,0x100,0x101,0x7FFFFFFF,(1u<<31),0xFFFFFFFF};
+    static const u32 messages[]={0,1,2,4,8,16,32,64,128,0x100,0x101,0x10080,0x7FFFFFFF,(1u<<31),0xFFFFFFFF};
     static const s32 probes[]={0,1,-1,0x100};
     u8 saved[SIZE],pl_saved[sizeof(player)],stage_saved[2]; s32 message_saved=D_80098A58;
     unsigned s,h,angle,b,f,t,st,m,p,d; u16 yaws[9];
@@ -122,7 +122,7 @@ void functest_st14_func_801023E4(void) {
         for(angle=0;angle<9;angle++) for(b=0;b<3;b++) for(f=0;f<8;f++) for(t=0;t<7;t++)
             run(stages[s],0,0,f,1,types[t],headings[h],yaws[angle],b,0,s+h+angle+b+f+t);
     }
-    for(st=0;st<3;st++) for(s=0;s<6;s++) for(m=0;m<7;m++) for(f=0;f<16;f++)
+    for(st=0;st<3;st++) for(s=0;s<6;s++) for(m=0;m<sizeof(messages)/sizeof(messages[0]);m++) for(f=0;f<16;f++)
     for(t=0;t<7;t++) for(p=0;p<4;p++) for(d=0;d<5;d++)
         run(stages[s],states[st],messages[m],f,probes[p],types[t],0,0,1,directions[d],st+s+m+f+t+p+d);
     ft_gen_hook=NULL; ft_hook_Sce_flag_test=NULL; ft_hook_func_8001A050=NULL; D_80098A58=message_saved;
