@@ -467,6 +467,7 @@ extern u32 D_80098844;
  * there) is non-zero, a child object (func_80031518: type 6, byte +3 = 0x80, mode 4) is made at the object's position with y reduced by 0x64, its words +0x9C / +0xA0 set to 0x20 / 0x10, and linked at +0x380. The colour halfword +0x15E is
  * 0x4210. Matching forms: the switch has one call per case, and the first half uses the word views over the halfword pairs the original stores as words.
  * The same function as st05's func_80107FF0 (identical asm: tools/families.py). */
+#ifdef NON_MATCHING
 void func_80105360(StgRec *obj) {
     StgTail348 *sub;
     StgRec *child;
@@ -482,6 +483,7 @@ void func_80105360(StgRec *obj) {
     obj->f0C = obj->f0C & 0xF0;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
     sub->flags = 0xE;
     *(u32 *)((u8 *)sub + 4) = 0;       /* PS1-layout */
@@ -559,6 +561,9 @@ void func_80105360(StgRec *obj) {
     }
     obj->f15E = 0x4210;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80105360);
+#endif
 
 s32 func_80107878(StgRec *);
 s32 func_80107978(StgRec *);
@@ -1933,6 +1938,7 @@ STATIC_ASSERT(sizeof(StgSub348) == 0x22, stgsub348_size);
  * copy of the position and the heading f56. Then points f10 at a stage-local table, clears f54, f58, f44, f48, f6E, fB0, fB2 and f78, sets f08 = 1 (the state
  * of the table whose handler is Stg_near_actor_step), state = 0, f0B = 0 and f09 = f0D & 7 (the mode), starts animation 0 (func_800322A8) and runs
  * Stg_near_actor_step once. Argument: the actor record. Returns nothing. */
+#ifdef NON_MATCHING
 void Stg_near_actor_init(StgRec *actor) {
     StgSub348 *sub = (StgSub348 *)((u8 *)actor + 0x348); /* PS1-layout */
     u32 size_b;
@@ -1958,6 +1964,7 @@ void Stg_near_actor_init(StgRec *actor) {
         actor->f158 = 0x2000200;
         size_b = 0x200;
     }
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)actor + 0x15C) = size_b; /* PS1-layout */
     actor->f15E = 0x4210;
     sub->flags = 2;
@@ -1986,6 +1993,9 @@ void Stg_near_actor_init(StgRec *actor) {
     func_800322A8((u8 *)actor, 0, 0);
     Stg_near_actor_step(actor);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", Stg_near_actor_init);
+#endif
 
 extern u32 D_801168CC[];
 extern u32 D_80116E34[];

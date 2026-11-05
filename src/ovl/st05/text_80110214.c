@@ -500,12 +500,14 @@ void func_800322A8(u8 *, s32, s32);
 
 /* Init: f00 |= 2; func_8002F9C4; f158 = 0x02000200, word at +0x15C = 0x200, f15E = 0x4210; f78 = 0; the halfword at +0x16 += func_80048E6C(rec) - 0x4C0 and f20 = that << 16;
  * motion: word at +4 = 0x88000, halfword at +0 = 0; func_800322A8(rec, 0, 0); f08++. */
+#ifdef NON_MATCHING
 void func_8011049C(StgRec *obj, StgRec *owner, StgCnt *motion) {
     u32 start_y;
 
     obj->f00 |= 2;
     func_8002F9C4((u8 *) obj, 0);
     obj->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *) ((u8 *) obj + 0x15C) = 0x200; /* PS1-layout */
     obj->f15E = 0x4210;
     obj->f78 = 0;
@@ -518,6 +520,9 @@ void func_8011049C(StgRec *obj, StgRec *owner, StgCnt *motion) {
     func_800322A8((u8 *) obj, 0, 0);
     obj->f08 = obj->f08 + 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110214", func_8011049C);
+#endif
 
 /* While motion f04 > 0x8000: pos.y += f04 >> 16, f20 += f04, motion f00++ and at 0x10 motion f00 = 0, f04 -= 0x8000. Otherwise, when owner f09 == 4 and owner f10 >= 0x79: motion f08 = 0, f0A = 0xE, f0C = 0, obj f08++.
  * Then func_80032488 (always). */
@@ -755,6 +760,7 @@ void func_80110B98(ObjHdr *h) {
 
 extern u8 D_80131374[];
 /* The same function as st08's func_8010683C (identical asm: tools/families.py). */
+#ifdef NON_MATCHING
 void func_80110C64(StgRec *obj) {
     s32 h;
 
@@ -764,6 +770,7 @@ void func_80110C64(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
     obj->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout; word store over the halfword pair, f15E is written next; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
     obj->f15E = 0x4210;
     obj->f78 = PS1_A(D_80131374);
@@ -788,3 +795,6 @@ void func_80110C64(StgRec *obj) {
     obj->f09 = 0;
     obj->f0C = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110214", func_80110C64);
+#endif
