@@ -55,7 +55,9 @@ void functest_st14_func_8010B840(void) {
     static const u8 modes[]={0,1,2,255}, indices[]={0,1,255};
     static const s32 hits[]={0,1,-1,0x12345678};
     static const u8 animations[]={0,127,128,255};
-    u8 saved[SIZE]; u32 table_saved[256]; unsigned m,idx,hit,i,av; u16 color=0x4210;
+    static const u16 halves[]={0,0x7FFF,0x8000,0xFFFF};
+    static const u32 words[]={0,0x7FFFFFFF,(1u<<31),0xFFFFFFFF};
+    u8 saved[SIZE]; u32 table_saved[256]; unsigned m,idx,hit,i,av,axis; u16 color=0x4210;
     memcpy(saved,ps1ram+BASE,SIZE); memcpy(table_saved,D_80115BEC,sizeof(table_saved));
     for(i=0;i<256;i++) D_80115BEC[i]=HANDLER;
     D_80115BEC[1]=HANDLER+0x40; D_80115BEC[255]=HANDLER+0x80;
@@ -63,6 +65,12 @@ void functest_st14_func_8010B840(void) {
     for(m=0;m<4;m++) for(idx=0;idx<3;idx++) for(hit=0;hit<4;hit++) for(av=0;av<4;av++)
     for(index_change=0;index_change<2;index_change++) for(mode_change=0;mode_change<2;mode_change++) for(anim_change=0;anim_change<2;anim_change++) for(draw=0;draw<2;draw++) {
         for(i=0;i<SIZE;i++) expected[i]=(u8)(i*37+m+idx+hit+anim_change+draw);
+        for(axis=0;axis<4;axis++) {
+            u16 half=halves[(av+axis)%4];
+            memcpy(expected+16+0x14+axis*2,&half,2);
+            memcpy(expected+16+0x54+axis*2,&half,2);
+            p32(0x1C+axis*4,words[(av+axis)%4]);
+        }
         expected[16]=animations[av]; expected[16+0xAC]=animations[av];
         expected[16+8]=modes[m]; expected[16+9]=indices[idx]; desired=indices[idx]; collision=hits[hit];
         memcpy(ps1ram+BASE,expected,SIZE);
