@@ -7,7 +7,7 @@
 #include "ps1ptr.h"
 #include <stdint.h>
 #include <string.h>
-void st10__func_8010619C(void *);
+void st10__func_8010619C(u8 *);
 extern u8 D_80114698[];
 #define BASE 0x140000u
 #define SIZE 0x400u
