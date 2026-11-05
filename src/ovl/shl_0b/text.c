@@ -70,8 +70,7 @@ typedef struct ShlFxRec {
 } ShlFxRec;
 STATIC_ASSERT(sizeof(ShlFxRec) == 0xD8, shlfxrec_size);
 
-/* Dispatch the effect state from D_800D8F88[f08], then call func_80051BAC.
- * The shared dispatcher family has callers and copies outside this pool. */
+/* Calls the handler D_800D8F88[f08] with the record, then func_80051BAC(rec). */
 void func_800D8804(u8 *rec) {
     PS1_FN(ShlFn, D_800D8F88[((ShlFxRec *)rec)->f08])(rec);
     func_80051BAC(rec);
@@ -82,9 +81,12 @@ void Shl_update_effect_contact(ShlFxRec *rec, s32 flags);
 s32 func_8001A050(s32 id, StgPos *pos);
 extern u8 D_800D8F7C[0xC];
 
-/* Initialize the moving effect with a 240-frame timer and the player variant.
- * Build its matrix and velocity, seed current and saved positions, register
- * contact with mask 0x4000, play sound 0x132, and enter the airborne state. */
+/* Init of the SHL effect record (its handler 0): clears its near-object mask, sets its piece table D_800D8F7C,
+ * a 240-frame life (+0xCC), the player's byte +0x54C as the colour choice (+0xD0) and the player's value 0xB
+ * (+0xD4); builds the matrix +0x8C from the record's yaw +0x64, derives the velocity +0x44..+0x48 (5/2 of the
+ * rotated -0x1000 z unit), copies the 16.16 position into the halfword positions (+0x14, +0xAC), sets the saved
+ * position fix2 one step back and pos2 from it, scales the matrix to (0x200, 0x300, 0x200), picks the colour
+ * +0xB4, registers the record, sets its 0x4000 contact box, plays sound 0x132 and goes to action 1. */
 void Shl_initialize_timed_effect(u8 *effect_ptr) {
     StgRec *effect = (StgRec *)effect_ptr;
     MATRIX *matrix;
@@ -164,9 +166,11 @@ s32 func_8004B414(u8 *rec);
 
 void Shl_spawn_ending_effect(u8 *rec);
 
-/* Advance the airborne effect and refresh contact with mask 0x4000.
- * The collision result can select the grounded state; a missing floor, f7C
- * or an empty map tile spawns the ending effect and frees the record. */
+/* When func_80037694(rec, 0) is 0x7FFF, f7C is nonzero or Map_cell_tile at +0x14 is 0: Shl_spawn_ending_effect, func_80031930
+ * and return. Otherwise: copies f1C/f20/f24/f28 to f34..f40 and the 8 bytes at +0x14 to f2C, adds f4E to the halfword
+ * f46, adds f44/f46/f48 << 8 to f1C/f20/f24 and copies their upper halves to f14/f16/f18 and fAC/fAE/fB0. Then
+ * func_8004B414(rec): a negative result sets f74 = 0 and f08 = 2; otherwise mask 0x1000 of it does the same, and
+ * func_8004AC8C(rec + 0x44, result) is called. Ends with Shl_update_effect_contact(rec, 0x4000). */
 void Shl_update_airborne_effect(u8 *effect_ptr) {
     ShlFxRec *effect = (ShlFxRec *)effect_ptr;
     s32 result;
@@ -215,9 +219,11 @@ void Shl_update_airborne_effect(u8 *effect_ptr) {
 u16 func_80050C2C(u8 *rec);
 s32 func_80048E6C(u8 *arg0);
 
-/* Move the grounded effect, snap its height to the floor and refresh contact
- * with mask 0x6000. Count down the existing timer; at zero reload 60 frames
- * and select the timed state. A missing floor spawns an ending effect and frees it. */
+/* Per-frame step of a grounded SHL effect: when the probe func_80037694 finds no floor (0x7FFF) it spawns the
+ * end effect and frees the record; otherwise it saves the previous motion (fix2 = fix, pos2 = pos), runs the
+ * motion/collision helpers, snaps the height to the floor func_80048E6C finds (the halfword +0x16 and its 16.16
+ * copy +0x20), copies the position into +0xAC..+0xB0, and when the existing timer (+0xCC) expires, reloads it with 60 and goes to
+ * action 3. Ends with the 0x6000 contact box of Shl_update_effect_contact. */
 void Shl_update_grounded_effect(u8 *effect_ptr) {
     ShlFxRec *effect;
 
@@ -294,9 +300,8 @@ void Shl_update_timed_effect(u8 *fx) {
     }
 }
 
-/* Register contact below the effect position with the caller mask and player
- * damage saved in tail.ending, then clear the four contact-result words.
- * Called by initialization and each live effect state. */
+/* Builds a position (f14, f16 - 0x28, f18), calls func_800341BC(&pos, 0x30, 0, flags & 0xFFFF, f01, rec + 0xC4,
+ * fD4 | 0x08000000, 0, 0x80) and zeroes the words fBC, fC0, fC4 and fC8. */
 void Shl_update_effect_contact(ShlFxRec *rec, s32 flags) {
     StgPos pos;
 
@@ -310,9 +315,8 @@ void Shl_update_effect_contact(ShlFxRec *rec, s32 flags) {
     rec->fC8 = 0;
 }
 
-/* Allocate the ending effect at the source position when an effect state ends.
- * Shl_ending_effect_variants selects its f0D variant from tail.alternate; allocation failure
- * leaves the effect pool unchanged. */
+/* Takes a record from func_80031618; if there is one: kind = 5, f2 = 0x80, f3 = 2, f0C = 1, f0E = 1,
+ * f0D = Shl_ending_effect_variants[fD0 of the SHL record], and the 8 bytes at +0x14 of the SHL record are copied to its f38. */
 void Shl_spawn_ending_effect(u8 *rec) {
     StgFx *fx;
     u32 variant;
