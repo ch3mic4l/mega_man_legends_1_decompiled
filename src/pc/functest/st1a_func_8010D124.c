@@ -50,8 +50,9 @@ void functest_st1a_func_8010D124(void) {
     unsigned m, st, own, r, i;
     unsigned owner_off = (u8 *)&((PL_WORK *)D_800B51B0)->f184 - ps1ram;
     memcpy(saved, ps1ram, sizeof(saved)); ft_stage_sixmode_wrap=1; ft_gen_hook=call; ft_hook_func_8001A050 = sound;
-    for (m = 0; m < 10; m++) for (st = 0; st < 5; st++) for (own = 0; own < 3; own++) for (r = 0; r < 5; r++) {
-        u32 owner = own == 0 ? 0 : PS1_A(ps1ram + REC + (own == 1 ? 0 : 0x1000));
+    for (m = 0; m < 10; m++) for (st = 0; st < 5; st++) for (own = 0; own < 5; own++) for (r = 0; r < 5; r++) {
+        u32 owner = own == 0 ? 0 : own == 1 ? PS1_A(ps1ram+REC) :
+            own == 2 ? PS1_A(ps1ram+REC+0x1000) : own == 3 ? (PS1_KSEG1_BASE|REC) : REC;
         memcpy(expected, saved, sizeof(expected));
         for (i = 0; i < sizeof(StgRec) + 32; i++) expected[REC - 16 + i] = (u8)(i * 37 + m + st + own);
         mode = modes[m]; expected[REC + 9] = mode; expected[REC + 0xA] = states[st];
