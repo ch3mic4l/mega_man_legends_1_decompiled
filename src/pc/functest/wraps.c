@@ -2758,3 +2758,5 @@ FTG_SOLSW118_D(FTG_ST04_NEAR_STEP, st04__Stg_near_actor_step, StgRec)
 FTG_SOLSW118_D(FTG_ST05_NEAR_STEP, st05__Stg_near_actor_step, StgRec)
 FTG_SOLSW118_D(FTG_ST0A_NEAR_STEP, st0a__Stg_near_actor_step, StgRec)
 FTG_SOLSW118_D(FTG_ST0C_NEAR_STEP, st0c__Stg_near_actor_step, StgRec)
+
+FTG_D(FTG_ST08_NEAR_STEP, st08__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)

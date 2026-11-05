@@ -988,6 +988,19 @@ static const struct {
     {"st05_Stg_near_actor_init", functest_st05_Stg_near_actor_init},
     {"st0a_Stg_near_actor_init", functest_st0a_Stg_near_actor_init},
     {"st0c_Stg_near_actor_init", functest_st0c_Stg_near_actor_init},
+
+    {"st1b_func_80106A54", functest_st1b_func_80106A54},
+    {"st08_func_80107620", functest_st08_func_80107620},
+    {"st05_func_80110C64", functest_st05_func_80110C64},
+    {"st08_func_8010683C", functest_st08_func_8010683C},
+    {"st08_func_80105C2C", functest_st08_func_80105C2C},
+    {"st08_func_801055A4", functest_st08_func_801055A4},
+    {"st08_Stg_near_actor_init", functest_st08_Stg_near_actor_init},
+    {"st13_func_80111E90", functest_st13_func_80111E90},
+    {"st13_func_801119CC", functest_st13_func_801119CC},
+    {"st13_func_80111814", functest_st13_func_80111814},
+    {"st13_func_80112638", functest_st13_func_80112638},
+    {"st13_func_80112348", functest_st13_func_80112348},
 };
 
 int main(int argc, char **argv) {
