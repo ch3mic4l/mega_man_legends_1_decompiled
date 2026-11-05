@@ -1208,3 +1208,5 @@ This is an opcode family, with relocation targets masked. The `Stg_dispatch_and_
 ### Orchestrator review audit
 
 All 345 original pool comments are retained beside the new summaries, with only explicit identifier references updated. Original C member tokens and member references in the retained comments are unchanged. Three mechanically renamed comment derivatives were corrected without replacing English prose; short ambiguous original local references have an adjacent spelling note where needed. The 86 new names-table Source cells are complete sentences and escape literal pipes. No function, global, local, type, expression or layout changed in these review commits.
+
+- Review rollback, shl_03: deferred 1 function names and 1 data names as proposals. Reverted their symbol and PC consumers, including renamed callees that selected the flagged bodies. The flagged definitions now equal the base verbatim; all comments remain.

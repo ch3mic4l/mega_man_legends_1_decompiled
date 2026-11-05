@@ -107,7 +107,7 @@ void Shl03_initialize_shot(u8 *record) {
 
 #include "distbyte.h"
 
-void Shl03_spawn_impact(u8 *rec);
+void func_800D8C6C(u8 *rec);
 void Shl_spawn_trail_effect(ShlSrc *src);
 
 /* Updates an accelerating shot, its motion history and alternating display size.
@@ -127,7 +127,7 @@ void Shl03_update_shot(u8 *record) {
     s32 previous_age;
 
     if (func_80037694(record, 0x20) != 0 || shot->f7C != 0) {
-        Shl03_spawn_impact(record);
+        func_800D8C6C(record);
         func_800398F8(0x14, 0x64, 0xFA0, ((ShlFlightHead *)record)->position.coords); /* a real s16[4]: the callee indexes pos[1] and pos[2] */
         func_80031930(record);
         return;
@@ -172,13 +172,15 @@ void Shl03_update_shot(u8 *record) {
     }
 }
 
-extern u8 Shl03_impact_variants[];
+/* Proposed Shl03_impact_variants; deferred with the body-edit lint rollback. */
+extern u8 D_800D8E2C[];
 
 /* fx = func_80031618(); when it is not NULL: kind = 5, f2 = 0x80, f3 = 2, f0D =
- * Shl03_impact_variants[D_800B56BC], f0E = 1, and 8 bytes at rec + 0x14 are copied to f38. */
+ * D_800D8E2C[D_800B56BC], f0E = 1, and 8 bytes at rec + 0x14 are copied to f38. */
 /* Allocates an impact effect at the shot position when contact ends its flight.
- * Shl03_impact_variants selects the effect variant using the player's selected level. */
-void Shl03_spawn_impact(u8 *rec) {
+ * D_800D8E2C selects the effect variant using the player's selected level. */
+/* Proposed Shl03_spawn_impact; deferred because the rename selects lint that needs a body edit. */
+void func_800D8C6C(u8 *rec) {
     StgFx *fx;
     u8 b;
 
@@ -187,7 +189,7 @@ void Shl03_spawn_impact(u8 *rec) {
         fx->kind = 5;
         fx->f2 = 0x80;
         fx->f3 = 2;
-        b = Shl03_impact_variants[D_800B56BC];
+        b = D_800D8E2C[D_800B56BC];
         fx->f0E = 1;
         fx->f0D = b;
         memcpy(&fx->f38, rec + 0x14, 8);
