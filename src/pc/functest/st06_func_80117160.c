@@ -84,7 +84,7 @@ void functest_st06_func_80117160(void) {
     static const u8 f02s[] = {0, 1, 0x80, 0xff};
     static const u8 e8s[] = {0, 1, 0x7f, 0xff};
     static const u8 f0cs[] = {0, 0x7f, 0x80, 0xff};
-    static const u32 rets[] = {0, 1, 0xffffffffu, 0x80000000u};
+    static const u32 rets[] = {0, 1, 0xffffffffu, 1u << 31};
     static u8 saved[RLEN], init[RLEN], at1[RLEN], at2[RLEN], at3[RLEN], ex[RLEN];
     static u8 tsave[0x800], dsave[0x2000];
     u8 dwsave[4];

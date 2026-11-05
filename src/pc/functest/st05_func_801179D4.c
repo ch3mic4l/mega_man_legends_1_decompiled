@@ -66,7 +66,7 @@ static long long effect(unsigned n, int kind, long long a, long long b, long lon
 void functest_st05_func_801179D4(void) {
     static const u16 hv[] = {0, 1, 0x7fff, 0x8000, 0xffff, 0x1234};
     static const u32 rets[] = {0, 1, 0x7fff, 0x8000, 0xffff, 0x12345678u, 0xffffffffu};
-    static const u32 wv[] = {0, 1, 0x7f, 0x80, 0xff, 0x80000000u, 0xffffffffu, 0x12345678u};
+    static const u32 wv[] = {0, 1, 0x7f, 0x80, 0xff, 1u << 31, 0xffffffffu, 0x12345678u};
     static const u8 bv[] = {0, 1, 0x7f, 0xff};
     u8 saved[FTC_SNAP], init[FTC_SNAP], at1[FTC_SNAP], at2[FTC_SNAP], at3[FTC_SNAP], ex[FTC_SNAP], tsave[8], gsave[4];
     u8 *r = ps1ram + REC;

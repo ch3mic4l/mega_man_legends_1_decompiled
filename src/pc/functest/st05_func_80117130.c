@@ -50,7 +50,7 @@ static long long effect(unsigned n, int kind, long long a, long long b, long lon
 }
 
 void functest_st05_func_80117130(void) {
-    static const u32 rets[] = {0, 1, 0x7fff, 0x8000, 0xffff, 0x10000, 0x12345678u, 0xffffffffu, 0x80000000u, 0x7fffffffu};
+    static const u32 rets[] = {0, 1, 0x7fff, 0x8000, 0xffff, 0x10000, 0x12345678u, 0xffffffffu, 1u << 31, 0x7fffffffu};
     u8 saved[FTC_SNAP], init[FTC_SNAP], at1[FTC_SNAP], at2[FTC_SNAP], at3[FTC_SNAP], ex[FTC_SNAP];
     u8 *r = ps1ram + REC;
     unsigned i, j, n = 0;
