@@ -789,6 +789,11 @@ static const struct {
     {"st07_func_80103EDC", functest_st07_func_80103EDC},
     {"st07_func_80102D84", functest_st07_func_80102D84},
     {"st07_func_8010384C", functest_st07_func_8010384C},
+    {"st03_func_8010A5D0", functest_st03_func_8010A5D0},
+    {"st03_func_8010B63C", functest_st03_func_8010B63C},
+    {"st03_func_8010BA38", functest_st03_func_8010BA38},
+    {"st03_func_8010C6A8", functest_st03_func_8010C6A8},
+    {"st03_func_8010CB4C", functest_st03_func_8010CB4C},
 };
 
 int main(int argc, char **argv) {
