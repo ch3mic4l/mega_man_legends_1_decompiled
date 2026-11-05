@@ -1328,6 +1328,7 @@ void func_80102040(StgRec *rec) {
 }
 
 /* f44 = 0xFF9C0000, f48 = 0xF4000000, f4C = 0x01000000, f0C = -0x4C, state++. */
+/* Proposed: Stg_scene_init_actor_drift. */
 void func_80102080(StgRec *r) {
     *(u32 *)&r->f44 = 0xFF9C0000;
     *(u32 *)&r->f48 = 0xF4000000;
@@ -1338,16 +1339,16 @@ void func_80102080(StgRec *r) {
 
 /* Adds to the StgMove fields as doubles: fix.x += -233016.888918016, ang.x += 36408.88918016, ang.y += 279620.26622976,
  * ang.z += -93206.755540992. Then f0C--; state++ when f0C reaches 0. */
-void func_801020B0(StgRec *r) {
-    StgMove *m = (StgMove *)r;
+void Stg_scene_step_actor_drift(StgRec *rec) {
+    StgMove *motion = (StgMove *)rec;
 
-    m->fix.x = (s32)((double)m->fix.x + -233016.888918016);
-    m->ang.x = (s32)((double)m->ang.x + 36408.88918016);
-    m->ang.y = (s32)((double)m->ang.y + 279620.26622976);
-    m->ang.z = (s32)((double)m->ang.z + -93206.755540992);
-    r->f0C = r->f0C - 1;
-    if (r->f0C == 0) {
-        r->state = (u8)(r->state + 1);
+    motion->fix.x = (s32)((double)motion->fix.x + -233016.888918016);
+    motion->ang.x = (s32)((double)motion->ang.x + 36408.88918016);
+    motion->ang.y = (s32)((double)motion->ang.y + 279620.26622976);
+    motion->ang.z = (s32)((double)motion->ang.z + -93206.755540992);
+    rec->f0C = rec->f0C - 1;
+    if (rec->f0C == 0) {
+        rec->state = (u8)(rec->state + 1);
     }
 }
 
@@ -1357,27 +1358,30 @@ void func_801021D0(StgRec *rec) {}
 extern u32 D_801074C0[];
 
 /* Calls the handler D_801074C0[state] with the record, copies f46, f4A, f4E to f54, f56, f58, then func_80030150(&fix, &pos). */
-void func_801021D8(StgRec *arg0) {
-    s32 x;
-    s32 y;
-    s32 z;
+/* Proposed: Stg_scene_step_drifting_actor. */
+void func_801021D8(StgRec *rec) {
+    s32 angle_x;
+    s32 angle_y;
+    s32 angle_z;
 
-    PS1_FN(StgFn, D_801074C0[arg0->state])(arg0);
-    x = arg0->f46;
-    y = arg0->f4A;
-    z = arg0->f4E;
-    arg0->f54 = x;
-    arg0->f56 = y;
-    arg0->f58 = z;
-    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
+    PS1_FN(StgFn, D_801074C0[rec->state])(rec);
+    angle_x = rec->f46;
+    angle_y = rec->f4A;
+    angle_z = rec->f4E;
+    rec->f54 = angle_x;
+    rec->f56 = angle_y;
+    rec->f58 = angle_z;
+    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
 }
 
 /* state++. */
+/* Proposed: Stg_advance_actor_state. */
 void func_80102244(StgRec *rec) {
     rec->state = (u8) (rec->state + 1);
 }
 
 /* f24 += 0xFFF36886. */
+/* Proposed: Stg_scene_move_actor_back. */
 void func_80102258(StgRec *rec) {
     rec->f24 += 0xFFF36886;
 }
@@ -1387,13 +1391,15 @@ void func_80102270(StgRec *rec) {}
 
 extern u32 D_801074CC[];
 
-/* Calls the handler D_801074CC[state] with the record, then func_80030150(arg0 + 0x1C, arg0 + 0x14). */
-void func_80102278(StgRec *arg0) {
-    PS1_FN(StgFn, D_801074CC[arg0->state])(arg0);
-    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
+/* Calls the handler D_801074CC[state] with the record, then func_80030150(rec + 0x1C, rec + 0x14). */
+/* Proposed: Stg_scene_step_back_motion. */
+void func_80102278(StgRec *rec) {
+    PS1_FN(StgFn, D_801074CC[rec->state])(rec);
+    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
 }
 
 /* f0C = 0x4B, f54 = f56 = f58 = 0, state++. */
+/* Proposed: Stg_scene_init_actor_turn. */
 void func_801022CC(StgRec *rec) {
     rec->f0C = 0x4B;
     rec->f58 = 0;
@@ -1403,12 +1409,13 @@ void func_801022CC(StgRec *rec) {
 }
 
 /* f0C-- (a byte); state++ when it reaches 0; f56 += 5. */
+/* Proposed: Stg_scene_step_actor_turn. */
 void func_801022F0(StgRec *rec) {
-    u8 n;
+    u8 ticks_left;
 
-    n = rec->f0C - 1;
-    rec->f0C = n;
-    if (((u32)n << 0x18) == 0) {
+    ticks_left = rec->f0C - 1;
+    rec->f0C = ticks_left;
+    if (((u32)ticks_left << 0x18) == 0) {
         rec->state = (u8) (rec->state + 1);
     }
     rec->f56 = (s16) (rec->f56 + 5);

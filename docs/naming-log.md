@@ -1075,4 +1075,14 @@ The report lists every other family copy and all dispositions.
 | `func_80101CC0` | `Stg_scene_step_start` (proposed) | Start-scene state machine waits for player/CD readiness, runs the script and fill, then queues the CD routine and releases the player. |
 | `func_80101FD8` | skipped | FUNCTIONAL after D14 demotion; no fixture references this function, so it is outside the finished-function naming pass. |
 | `func_80102040` | `Stg_scene_update_actor_transform` (proposed) | Actor tick converts fixed position to pos, updates the record and submits its PS1 address. |
+| `func_80102080` | `Stg_scene_init_actor_drift` (proposed) | Actor state initializes three motion words and a byte countdown before advancing state. |
+| `func_801020B0` | `Stg_scene_step_actor_drift` (renamed) | D_801074C0 state adds fixed drift and three angular increments, then advances state when the byte countdown ends. |
+| `func_801021D0` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
+| `func_801021D8` | `Stg_scene_step_drifting_actor` (proposed) | D_80107504 mode dispatches D_801074C0[state], copies angular high halves to rotation and converts fixed position. |
+| `func_80102244` | `Stg_advance_actor_state` (proposed) | D_801074CC initialization only increments the actor state byte. |
+| `func_80102258` | `Stg_scene_move_actor_back` (proposed) | D_801074CC movement state subtracts 0xC977A from fixed Z on each tick. |
+| `func_80102270` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
+| `func_80102278` | `Stg_scene_step_back_motion` (proposed) | D_80107504 mode dispatches D_801074CC[state] and converts fixed position to pos. |
+| `func_801022CC` | `Stg_scene_init_actor_turn` (proposed) | D_801074D8 state arms a 75-tick countdown, clears rotation and advances state. |
+| `func_801022F0` | `Stg_scene_step_actor_turn` (proposed) | D_801074D8 state adds 5 to yaw each tick and advances state when the byte countdown expires. |
 | `StgHdlRec.fA4` | `script_entry` (proposed field) | Initializer installs D_8010738C; tick reads handler word 1 and controller tests its first byte for 0xFF. |
