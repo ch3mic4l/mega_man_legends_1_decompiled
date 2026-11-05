@@ -1,5 +1,6 @@
 /* DATA-OK: patterned synthetic records. Asm clears +35C before B414,
  * masks 0xF00, tests signed bytes +74/+75, and compares E6C with lh +2E.
+ * A full-word reply can share the ground halfword without being equal.
  * Calls and complete memory images are checked at each boundary and return. */
 #include "functest.h"
 #include "wraps.h"
@@ -39,12 +40,12 @@ void functest_st14_func_8010BCD8(void) {
     memcpy(saved, ps1ram + BASE, SIZE); ft_gen_hook = record_call;
     for (h = 0; h < 5; h++) for (hit = 0; hit < 6; hit++)
     for (f = 0; f < 4; f++) for (g = 0; g < 4; g++)
-    for (eq = 0; eq < 2; eq++) for (change = 0; change < 5; change++) {
+    for (eq = 0; eq < 3; eq++) for (change = 0; change < 5; change++) {
         for (i = 0; i < SIZE; i++) expected[i] = (u8)(37*i + h + hit + f + g);
         expected[16+0x74] = flags[f]; expected[16+0x75] = flags[g];
         put16(0x2E, (u16)heights[h]);
         collision = hits[hit];
-        ground = eq ? (s16)(u16)heights[h] : heights[h] + 1;
+        ground = eq==1 ? (s16)(u16)heights[h] : eq==2 ? (s16)(u16)heights[h]+0x10000 : heights[h]+1;
         memcpy(ps1ram + BASE, expected, SIZE); put32(0x35C, 0);
         injected = injections[change]; calls = 0;
         st14__func_8010BCD8((StgRec *)(ps1ram + BASE + 16));
