@@ -2865,7 +2865,7 @@ The pass keeps function, global and field symbols unchanged. Names below follow 
 | `shl_04 func_800D8AE4` | `Shl04_update_follow_matrix` | func | behaviour (proposed; m7-solsw92 r1): Transforms D_800DD600's offset through the followed object's base matrix. FUNCTIONAL; existing assembly-derived fixture retained. |
 | `shl_04 D_800D8C44` | `Shl04_state_handlers` | data | behaviour (m7-solsw92 r1): Indexed by f08 in the shell dispatcher. |
 | `shl_07 func_800D8804` | `Stg_dispatch_state` | func | behaviour (proposed; m7-solsw92 r1): Runs the shell state selected by f08 through its local handler table. External dispatch family F01 in [the log](naming-log.md#m7-solsw92-r1). |
-| `shl_07 func_800D8840` | `Shl07_initialize_attraction` | func | behaviour (m7-solsw92 r1): Clears the near-object mask and frame counter, then enters the attraction state. |
+| `shl_07 func_800D8840` | `Shl07_initialize_attraction` | func | behaviour (proposed; m7-solsw92 r1): Clears the near-object mask and frame counter, then enters the attraction state. Naming deferred: unused frame space has only an other-overlay witness. Body expressions and tier are unchanged under this task. |
 | `shl_07 func_800D888C` | `Shl07_attract_effects` | func | behaviour (m7-solsw92 r1): Moves nearby variant-0x87 effects toward the owner using the selected radius and speed. |
 | `shl_07 D_800D8C28` | `Shl07_state_handlers` | data | behaviour (m7-solsw92 r1): Indexed by f08 in the shell dispatcher. |
 | `shl_07 D_800D8C30` | `Shl07_attraction_speeds` | data | behaviour (m7-solsw92 r1): Selected by D_800B56E0; positive values scale normalized effect motion, nonpositive values select relocation. |
@@ -2897,7 +2897,7 @@ The pass keeps function, global and field symbols unchanged. Names below follow 
 | `shl_05 D_800D95C0` | `Shl05_display_heights` | data | behaviour (m7-solsw92 r1): Interior symbol at size-pairs +4; stride-two reads supply display byte +0x97. |
 | `shl_09 func_800D8804` | `Shl09_dispatch_effect` | func | behaviour (m7-solsw92 r1): Clears mask 0x80 from the effect selector and runs the selected D_800D9730 handler. |
 | `shl_09 func_800D8848` | `Stg_dispatch_state` | func | behaviour (proposed; m7-solsw92 r1): Runs the shell state selected by f08 through its local handler table. External dispatch family F01 in [the log](naming-log.md#m7-solsw92-r1). |
-| `shl_09 func_800D8884` | `Shl09_initialize_attached_effect` | func | behaviour (m7-solsw92 r1): Initializes an effect at the player attachment position and copies its motion history. |
+| `shl_09 func_800D8884` | `Shl09_initialize_attached_effect` | func | behaviour (proposed; m7-solsw92 r1): Initializes an effect at the player attachment position and copies its motion history. Naming deferred: the existing word store exceeds the two-byte fBC field. Body expressions and tier are unchanged under this task. |
 | `shl_09 func_800D896C` | `Shl09_update_attached_effect` | func | behaviour (m7-solsw92 r1): Follows the player attachment position and refreshes matrix and collision until the timer expires. |
 | `shl_09 func_800D8A5C` | `Stg_dispatch_state` | func | behaviour (proposed; m7-solsw92 r1): Runs the shell state selected by f08 through its local handler table. External dispatch family F01 in [the log](naming-log.md#m7-solsw92-r1). |
 | `shl_09 func_800D8A98` | `Shl09_initialize_flying_effect` | func | behaviour (m7-solsw92 r1): Initializes a flying effect at the player attachment position using current aim and yaw. |

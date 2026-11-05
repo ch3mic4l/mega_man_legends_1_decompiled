@@ -41,8 +41,9 @@ extern u8 D_800B5578[];
 
 /* Initializes an effect at the player attachment position and copies its motion history.
  * Builds its player-relative matrix and collision entry, queues the sound and starts a 13-frame timer.
- * Runs as state 0 of the first effect mode. */
-void Shl09_initialize_attached_effect(StgRec *rec) {
+ * Runs as state 0 of the first effect mode.
+ * Proposed Shl09_initialize_attached_effect; the existing word store exceeds the two-byte fBC field. */
+void func_800D8884(StgRec *rec) {
     rec->f78 = (s32)PS1_A(D_800D96F8);
     *(u32 *)&rec->fBC = 0;
     rec->fC0 = 0;
