@@ -551,8 +551,8 @@ s32 func_801036AC(StgAnim *a) {
 
 extern s8 Game_stage;
 extern u32 D_80105BB8[];
-/* Proposed Stg_spawn_sprite_animators: allocates five kind-6 nodes for the tile
- * handlers of D_80105C34, using stage-selected image headers from D_80105BB8.
+/* Proposed Stg_spawn_node_animators: allocates five kind-6 nodes for the handlers
+ * of D_80105C34, using stage-selected node headers from D_80105BB8.
  * Propagates mask 0x20 in f06 and requests release of the spawner with func_800319F4.
  * The family has copies in st02 and st17. */
 void func_80103760(StgRec *r) {
@@ -584,9 +584,10 @@ void func_80103760(StgRec *r) {
 s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *func_8002DD1C(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
-/* Proposed Stg_step_tile_4_cycle: D_80105C34 slot 0 steps f0C, uses mask 0x18
- * to select horizontal UV coordinates, and writes tile 0 of image-header part 4.
- * Calls func_8002DC84, func_8002DD1C and func_8002DE04; copies exist in st02/st17. */
+/* Proposed Stg_step_node_pair4_cycle: D_80105C34 slot 0 updates four even bytes
+ * in table row 0 of node sublist 0, pair 4; mask 0x18 of f0C selects their base.
+ * Uses the pair/row helpers func_8002DC84, func_8002DD1C and func_8002DE04.
+ * The family has copies in st02 and st17. */
 void func_80103858(StgRec *r) {
     u8 uv[8];
     s32 hdr[4];
@@ -608,9 +609,9 @@ void func_80103858(StgRec *r) {
 extern u8 D_80105BE0[][2];
 extern u8 D_80105BE1[][2];
 
-/* Proposed Stg_step_tile_4_animation: D_80105C34 slot 1 steps a fourteen-frame
- * cell/tick sequence from D_80105BE0/BE1 and writes tile 0's horizontal UVs in part 4.
- * Uses the header/UV helpers func_8002DC84, func_8002DD1C and func_8002DE04.
+/* Proposed Stg_step_node_pair4_sequence: D_80105C34 slot 1 uses the fourteen-frame
+ * D_80105BE0/BE1 cell/tick sequence to update four even bytes of table row 0,
+ * node sublist 0, pair 4, through func_8002DC84/func_8002DD1C/func_8002DE04.
  * The family has copies in st02 and st17. */
 void func_801038E4(StgRec *rec) {
     u8 uv[8];
@@ -637,9 +638,9 @@ void func_801038E4(StgRec *rec) {
 
 extern u8 D_80105BFD[][2];
 
-/* Proposed Stg_step_tile_5_animation: D_80105C34 slot 2 steps a five-frame
- * sequence using D_80105BFD durations and D_80105BE0 cells, writing tile 0's UVs in part 5.
- * Uses the header/UV helpers func_8002DC84, func_8002DD1C and func_8002DE04.
+/* Proposed Stg_step_node_pair5_sequence: D_80105C34 slot 2 uses D_80105BFD
+ * durations and D_80105BE0 cells for a five-frame update of four even bytes in row 0,
+ * node sublist 0, pair 5, through func_8002DC84/func_8002DD1C/func_8002DE04.
  * The family has copies in st02 and st17. */
 void func_801039C4(StgRec *rec) {
     u8 uv[8];
@@ -665,9 +666,9 @@ void func_801039C4(StgRec *rec) {
 }
 
 extern u8 D_80105C09[];
-/* Proposed Stg_step_tile_6_animation: D_80105C34 slot 3 steps a nine-frame
- * sequence using D_80105C09 durations and D_80105BE0 cells, writing tile 0's UVs in part 6.
- * Uses the header/UV helpers func_8002DC84, func_8002DD1C and func_8002DE04.
+/* Proposed Stg_step_node_pair6_sequence: D_80105C34 slot 3 uses D_80105C09
+ * durations and D_80105BE0 cells for a nine-frame update of four even bytes in row 0,
+ * node sublist 0, pair 6, through func_8002DC84/func_8002DD1C/func_8002DE04.
  * The family has copies in st02 and st17. */
 void func_80103AA4(StgRec *r) {
     u8 uv[8];
@@ -696,9 +697,9 @@ void func_80103AA4(StgRec *r) {
 
 extern u8 D_80105C1D[];
 extern u8 D_80105C1C[];
-/* Proposed Stg_step_tile_7_animation: D_80105C34 slot 4 steps a twelve-frame
- * sequence from D_80105C1C/1D on a six-column sheet, writing UVs to tiles 0 and 1 in part 7.
- * Uses the header/UV helpers func_8002DC84, func_8002DD1C and func_8002DE04.
+/* Proposed Stg_step_node_pair7_sequence: D_80105C34 slot 4 steps twelve frames
+ * from D_80105C1C/1D on a six-column sheet, updating coordinate bytes in rows 0 and 1,
+ * node sublist 0, pair 7, through func_8002DC84/func_8002DD1C/func_8002DE04.
  * The family has copies in st02 and st17. */
 void func_80103B84(StgRec *r) {
     s32 hdr[4];

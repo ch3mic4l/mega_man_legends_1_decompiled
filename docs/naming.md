@@ -536,12 +536,12 @@ What happens elsewhere (measured on the loader rename):
 | `st1e 0x80103450` | `Stg_anim_update` | func | proposed (m7-solsw91): Counts shown ticks, advances expired entries, requests release on end, and updates the palette. |
 | `st1e 0x801034B8` | `Stg_anim_palette_step` | func | proposed (m7-solsw91): Blends previous/current RGB15 palettes by shown/entry ticks, or copies the previous palette once. |
 | `st1e 0x801036AC` | `Stg_anim_advance` | func | proposed (m7-solsw91): Advances/jumps a four-byte command list, returns -1 at timed end, and reloads duration/image. |
-| `st1e 0x80103760` | `Stg_spawn_sprite_animators` | func | proposed (m7-solsw91): Allocates five kind-6 nodes indexed 0..4, loads stage-selected image headers, propagates mask 0x20, releases parent. |
-| `st1e 0x80103858` | `Stg_step_tile_4_cycle` | func | proposed (m7-solsw91): Tile 4: increments f0C; mask 0x18 selects the horizontal UV offset before writing tile 0. |
-| `st1e 0x801038E4` | `Stg_step_tile_4_animation` | func | proposed (m7-solsw91): Tile 4: steps a 14-frame (cell,ticks) sequence and writes four horizontal UV coordinates. |
-| `st1e 0x801039C4` | `Stg_step_tile_5_animation` | func | proposed (m7-solsw91): Tile 5: steps five frames using D_80105BFD durations and writes the horizontal UV coordinates. |
-| `st1e 0x80103AA4` | `Stg_step_tile_6_animation` | func | proposed (m7-solsw91): Tile 6: steps nine frames, using D_80105C09 durations and a 0x2F-wide horizontal UV box. |
-| `st1e 0x80103B84` | `Stg_step_tile_7_animation` | func | proposed (m7-solsw91): Tile 7: steps twelve frames on a six-column sheet and writes UVs to tiles 0 and 1. |
+| `st1e 0x80103760` | `Stg_spawn_node_animators` | func | proposed (m7-solsw91): Allocates five kind-6 nodes indexed 0..4, loads stage-selected node headers, propagates mask 0x20, releases spawner. |
+| `st1e 0x80103858` | `Stg_step_node_pair4_cycle` | func | proposed (m7-solsw91): Node sublist 0, pair 4: mask 0x18 of the incremented counter selects four even bytes in table row 0. |
+| `st1e 0x801038E4` | `Stg_step_node_pair4_sequence` | func | proposed (m7-solsw91): Node sublist 0, pair 4: a 14-frame cell/tick sequence updates four even bytes of table row 0. |
+| `st1e 0x801039C4` | `Stg_step_node_pair5_sequence` | func | proposed (m7-solsw91): Node sublist 0, pair 5: a five-frame cell/tick sequence updates four even bytes of table row 0. |
+| `st1e 0x80103AA4` | `Stg_step_node_pair6_sequence` | func | proposed (m7-solsw91): Node sublist 0, pair 6: a nine-frame cell/tick sequence updates four even bytes of table row 0. |
+| `st1e 0x80103B84` | `Stg_step_node_pair7_sequence` | func | proposed (m7-solsw91): Node sublist 0, pair 7: a 12-frame sequence on a six-column sheet updates coordinate bytes in table rows 0 and 1. |
 | `st1e 0x80102FA4` | `Stg_init_sprite_scroll` | func | behaviour (m7-solsw91): D_801058DC state 0 clears scroll control/counters; pool dispatcher; no family; `rename.py`. |
 | `st1e 0x801031D8` | `Stg_finish_sprite_scroll` | func | behaviour (m7-solsw91): D_801058DC state 2 increments scene byte +5 and releases scroll record; no family; `rename.py`. |
 | `st1e 0x8010320C` | `Stg_draw_scroll_sprite` | func | behaviour (m7-solsw91): called three times per row by the pool scroll; emits/links an FT4 from sprite UVs; no family; `rename.py`. |
