@@ -2284,3 +2284,41 @@ void st11__Stg_near_obj_register(StgRec *r) {
 FTG_D(FTG_ST11_0284, st11__func_80100284, (void), (), 0, 0, 0)
 
 FTG_D(FTG_ST13_3A4C, st13__func_80103A4C, (StgRec * a), (a), a, 0, 0)
+
+FTG_D(FTG_ST17_7AEC, st17__func_80107AEC, (void *a, void *b), (a, b), a, b, 0)
+
+FTG_D(FTG_ST17_A3A8, st17__func_8010A3A8, (void *a, void *b), (a, b), a, b, 0)
+
+FtGenHook *ft_hook_st06_func_8010C408;
+
+void __real_func_8002F9EC(u8 *, u8 *);
+
+void __wrap_func_8002F9EC(u8 *a, u8 *b) { if (ft_hook_st06_func_8010C408) ft_hook_st06_func_8010C408(FTG_F9EC, FTG_ARG(a), FTG_ARG(b), 0); else __real_func_8002F9EC(a, b); }
+
+FtGenHook *ft_hook_st00_func_80112E80;
+
+MATRIX *__real_MulMatrix0(MATRIX *, MATRIX *, MATRIX *);
+
+MATRIX *__wrap_MulMatrix0(MATRIX *a, MATRIX *b, MATRIX *c) { if (ft_hook_st00_func_80112E80) { ft_hook_st00_func_80112E80(FTG_MUL0, FTG_ARG(a), FTG_ARG(b), FTG_ARG(c)); return c; } return __real_MulMatrix0(a, b, c); }
+
+_Static_assert(FT_SAME_TYPE(__wrap_MulMatrix0, MulMatrix0), "MulMatrix0 wrapper type");
+
+FtGenHook *ft_hook_st00_func_801164A8;
+
+s32 __real_SquareRoot0(s32);
+
+s32 __wrap_SquareRoot0(s32 a) { return ft_hook_st00_func_801164A8 ? (s32)ft_hook_st00_func_801164A8(FTG_ROOT0, a, 0, 0) : __real_SquareRoot0(a); }
+
+s32 __real_ratan2(s32, s32);
+
+s32 __wrap_ratan2(s32 a, s32 b) { return ft_hook_st00_func_801164A8 ? (s32)ft_hook_st00_func_801164A8(FTG_ATAN2, a, b, 0) : __real_ratan2(a, b); }
+
+MATRIX *__real_RotMatrixX(s32, MATRIX *);
+
+MATRIX *__wrap_RotMatrixX(s32 a, MATRIX *b) { if (ft_hook_st00_func_801164A8) { ft_hook_st00_func_801164A8(FTG_ROTX, a, FTG_ARG(b), 0); return b; } return __real_RotMatrixX(a, b); }
+
+_Static_assert(FT_SAME_TYPE(__wrap_SquareRoot0, SquareRoot0), "SquareRoot0 wrapper type");
+
+_Static_assert(FT_SAME_TYPE(__wrap_ratan2, ratan2), "ratan2 wrapper type");
+
+_Static_assert(FT_SAME_TYPE(__wrap_RotMatrixX, RotMatrixX), "RotMatrixX wrapper type");

@@ -286,7 +286,7 @@ FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickM
 FUNCTEST_GEN_WRAPS = ["func_8005D7C0", "func_80050C2C", "func_8001D854", "func_8001E3F0", "func_8004AC8C", "func_80042238", "func_80042314", "func_8001F1DC", "func_8001E6C0", "func_8001A008", "func_80030150", "func_8001DE84", "func_80063BA8",
                       "Cd_enqueue_2", "func_8001B314", "func_80053A08", "Moji_work_stop_all", "func_8001DA8C", "func_8001DCD0", "func_8001F158",
                       "psyq_rand", "func_800322A8", "func_80032304", "func_80032488", "func_80032538", "func_8003346C", "func_8004B414", "func_80048E6C",
-                      "func_800341BC", "func_8003430C", "func_80036478", "func_8002F9C4",
+                      "func_800341BC", "func_8003430C", "func_80036478", "func_8002F9C4", "func_8002F9EC",
                       # st1d func_8010D27C's test (src/pc/functest/st1d_func_8010D27C.c): the colour-table reset
                       "func_8003354C",
                       # st00 func_8010A844's test (src/pc/functest/st00_func_8010A844.c): the height probe
@@ -364,7 +364,11 @@ FUNCTEST_GEN_WRAPS = ["func_8005D7C0", "func_80050C2C", "func_8001D854", "func_8
                       "func_80051BAC",
                       # st0b_func_801058E4.c: distance; st05_func_80113E6C.c: cone; st0b_func_801048FC.c: bearing/sound;
                       # st08_func_801018CC.c: rank, message and scene calls; st05_func_80125880.c: sound.
-                      "func_800303CC", "func_80031EF0", "func_8005D4C0", "func_8005C230", "func_8005C23C", "func_8001A0A8"]
+                      "func_800303CC", "func_80031EF0", "func_8005D4C0", "func_8005C230", "func_8005C23C", "func_8001A0A8",
+                      "MulMatrix0",
+                      "SquareRoot0",
+                      "ratan2",
+                      "RotMatrixX"]
 # the callees of func_80051F08 that its test replaces by recording doubles (src/pc/functest/func_80051F08.c; own hooks in wraps.c, NULL in every other test): the asm helpers of
 # game_800485E4.c except func_800534E0 and func_80052B04, which are C in func_80051F08's own translation unit (since m7-card-t9n and m7-card-t9o: FUNCTEST_DOUBLES entries above; the others are cross-object references: the stubs are defined elsewhere), func_800301A8 (game_8001F23C.c) and the library's RotMatrixYXZ
 FUNCTEST_HIT_WRAPS = ["MulMatrix2", "MulMatrix", "ApplyMatrix",
@@ -426,6 +430,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C"]), ("st02", ["func_801002C8", 
                         ("st08", ["func_8010BCBC", "func_8010BD3C", "func_80105B9C", "func_8010B248", "func_8010B774", "func_80101508", "func_8010159C", "func_80101604", "func_80101798", "func_80101858"]),
                         ("st0a", ["func_8010C0A0", "func_801004E4", "func_8010A6C0"]),
                         ("st0c", ["func_80107640", "func_80109B1C", "func_8010A048", "func_80102A60", "func_80100DE8"]), ("st10", ["func_80107364", "func_801020E0"]), ("st11", ["func_80100284", "func_80105F7C", "func_8010139C", "func_80103F0C", "func_80103EBC", "func_80103ECC", "func_80107DBC", "Stg_near_obj_register"]),
+                        ("st17", ["func_80107AEC", "func_8010A3A8"]),
                         # the SUPPORT screen's draw and its camera interpolation, called by the step functions in their own overlay (Support_roll_talk_step's test: src/pc/functest/support_Support_roll_talk_step.c)
                         ("support", ["func_801D8490", "func_801D8B68", "Support_roll_menu_talk", "Support_roll_weapons_menu", "Support_roll_item_menu", "Support_roll_car_menu", "func_801DBBE0", "func_801D9504", "func_801DB1C0", "func_801D9388", "func_801DA7DC", "func_801D952C", "func_801D9794", "Support_roll_enhance_choice"])]
 # warnings: sensible for decompiled code (its leftovers are not errors), but the two cast warnings that mean
