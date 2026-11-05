@@ -28,15 +28,15 @@ static void effects(u8 *p, unsigned n) {
 static void emit(int kind, long long a, long long b, long long c) {
     FT_CHECK(count < 4);
     calls[count].kind = kind; calls[count].a = a; calls[count].b = b; calls[count].c = c;
-    memcpy(calls[count].image, expected, WIN); 
-    effects(expected, count++); 
+    memcpy(calls[count].image, expected, WIN);
+    effects(expected, count++);
 }
 static long long call(int kind, long long a, long long b, long long c) {
     FT_CHECK(cursor < count);
     if (cursor >= count) return 0;
     FT_CHECK(kind == calls[cursor].kind && a == calls[cursor].a && b == calls[cursor].b && c == calls[cursor].c);
-    FT_CHECK(memcmp(active, calls[cursor].image, WIN) == 0); 
-    effects(active, cursor++); 
+    FT_CHECK(memcmp(active, calls[cursor].image, WIN) == 0);
+    effects(active, cursor++);
     return kind == FTG_8E6C ? height : 0;
 }
 void functest_st12_func_801045E4(void) {
@@ -44,13 +44,13 @@ void functest_st12_func_801045E4(void) {
     u8 saved[WIN];
     FtGenHook *oldhook = ft_gen_hook;
     unsigned a, h, i;
-    
+
     active = ps1ram + 0x140000;
     memcpy(saved, active, WIN); ft_gen_hook = call;
     for (a = 0; a < 256; a++) for (h = 0; h < sizeof heights / sizeof heights[0]; h++) for (mode = 0; mode < 4; mode++) {
         for (i = 0; i < WIN; i++) expected[i] = (u8)(i * 37 + a * 13 + h * 7 + mode);
         expected[8] = (u8)a; expected[0] = (u8)a; height = heights[h];
-        memcpy(active, expected, WIN); count = cursor = 0; 
+        memcpy(active, expected, WIN); count = cursor = 0;
         put16(expected + 0x54, 0); put16(expected + 0x58, 0); put16(expected + 0x64, 0x40);
         expected[0] |= 2; emit(FTG_F9C4, (long long)(intptr_t)active, 0, 0);
         put32(expected + 0x158, 0x02000200); put32(expected + 0x15C, 0x200); put16(expected + 0x15E, 0x4210);
@@ -62,9 +62,9 @@ void functest_st12_func_801045E4(void) {
         put32(expected + 0x348, 0); put32(expected + 0x34C, 0); put16(expected + 0x46, 0); put16(expected + 0x48, 0);
         put32(expected + 0x350, 0); put32(expected + 0x354, 0x80); expected[9] = expected[0xC] = 0;
         st12__func_801045E4(active);
-        FT_CHECK(cursor == count && memcmp(active, expected, WIN) == 0); 
+        FT_CHECK(cursor == count && memcmp(active, expected, WIN) == 0);
     }
     ft_gen_hook = oldhook;
-    
+
     memcpy(active, saved, WIN);
 }
