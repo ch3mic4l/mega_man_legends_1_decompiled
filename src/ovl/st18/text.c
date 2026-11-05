@@ -600,6 +600,7 @@ void func_80100E18(StgRec *r) {
     }
 }
 
+/* When state is 0, calls func_800322A8(rec, 0x19, 0) and adds 1 to state. */
 /* Proposed Stg_start_animation_19: selects animation 0x19 through func_800322A8 once at state zero,
  * then advances state. Other overlay copies defer the family rename.
  */
@@ -610,6 +611,7 @@ void func_80100E64(StgRec *r) {
     }
 }
 
+/* When state is 0, calls func_800322A8(rec, 0x1a, 0) and adds 1 to state. */
 /* Proposed Stg_start_animation_1A: selects animation 0x1A through func_800322A8 once at state zero,
  * then advances state. Other overlay copies defer the family rename.
  */
@@ -736,7 +738,7 @@ void func_801010FC(StgRec *rec) {
     func_801009A0(rec);
     phase = rec->f09;
     linked_actor = PS1_P(StgRec, D_800C4C78);
-    /* Caching rec->f98: formlint 29 differing lines, size 476 -> 468 B. */
+    /* Caching linked_actor->f98: formlint 29 differing lines, size 476 -> 468 B. */
     switch (phase) {                              /* irregular */
     case 1:
         frame_phase1 = *PS1_P(u8, rec->f98);
@@ -785,6 +787,8 @@ void func_801012D8(ObjHdr *h) {
     func_801010FC((StgRec *)h);
 }
 
+/* Clears Stg_vertex6_ticks_10, then calls func_8002D320(f88, 0x110010, func_8002D404(byte at the address
+ * in Stg_vertex6_script_10, 0x33, 0x37, 5)). */
 /* Proposed Stg_apply_slot6_vertex_pair_10: clears the first script tick counter and applies its
  * current byte to model vertex pair 0x110010. Other overlay copies defer the family rename.
  */
@@ -793,6 +797,8 @@ void func_8010131C(StgRec *r) {
     func_8002D320(r->f88, 0x110010, func_8002D404(*PS1_P(u8, Stg_vertex6_script_10), 0x33, 0x37, 5));
 }
 
+/* Clears Stg_vertex6_ticks_12, then calls func_8002D320(f88, 0x130012, func_8002D404(byte at the address
+ * in Stg_vertex6_script_12, 0x33, 0x37, 5)). */
 /* Proposed Stg_apply_slot6_vertex_pair_12: clears the second script tick counter and applies its
  * current byte to model vertex pair 0x130012. Other overlay copies defer the family rename.
  */
@@ -801,6 +807,11 @@ void func_80101378(StgRec *r) {
     func_8002D320(r->f88, 0x130012, func_8002D404(*PS1_P(u8, Stg_vertex6_script_12), 0x33, 0x37, 5));
 }
 
+/* Steps two cursors (Stg_vertex6_script_10 with counter Stg_vertex6_ticks_10 calling func_8010131C, and Stg_vertex6_script_12
+ * with counter Stg_vertex6_ticks_12 calling func_80101378). For each, reads the signed halfword at +2 of
+ * the 4-byte entry it points to. If it is nonzero and negative, adds dur * 4 to the cursor and
+ * calls the function. If positive, adds 1 to the counter and, when the counter equals that
+ * halfword, adds 4 to the cursor and calls the function. */
 /* Proposed Stg_step_slot6_vertex_scripts: steps each four-byte vertex-script cursor by its signed
  * duration, with zero hold and negative relative jumps. Other overlay copies defer the family rename.
  */
@@ -852,6 +863,11 @@ extern s32 D_8010264C[];
 extern u32 Stg_vertex6_schedule_10;
 extern u32 Stg_vertex6_schedule_12;
 
+/* For each of two 6-byte entry lists (cursors Stg_vertex6_schedule_10 and Stg_vertex6_schedule_12), when the entry's first
+ * byte is not 0xFF and its first halfword equals the halfword at +8 of D_800C4C48 and its second
+ * halfword equals D_800C4C64 (first list) or the word at +0x1C of D_800C4C48 (second list),
+ * stores D_80102618[e[2]] in Stg_vertex6_script_10 and calls func_8010131C (second list, D_8010264C into
+ * Stg_vertex6_script_12 and func_80101378) and adds 6 to the cursor. Always ends with func_801013D4. */
 /* Proposed Stg_trigger_slot6_vertex_scripts: matches two six-byte schedule entries against scene
  * state/counters, selects scripts and runs their timed step. Other overlay copies defer the family
  * rename.
@@ -893,6 +909,7 @@ void func_80101644(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101644);
 #endif
 
+/* When state is 0, calls func_800322A8(rec, 1, 0) and adds 1 to state. */
 /* Proposed Stg_start_animation_1: selects animation 0x1 through func_800322A8 once at state zero, then
  * advances state. Other overlay copies defer the family rename.
  */
@@ -903,6 +920,7 @@ void func_801016B8(StgRec *r) {
     }
 }
 
+/* When state is 0, calls func_800322A8(rec, 2, 0) and adds 1 to state. */
 /* Proposed Stg_start_animation_2: selects animation 0x2 through func_800322A8 once at state zero, then
  * advances state. Other overlay copies defer the family rename.
  */
@@ -913,6 +931,7 @@ void func_80101704(StgRec *r) {
     }
 }
 
+/* When state is 0, calls func_800322A8(rec, 3, 0) and adds 1 to state. */
 /* Proposed Stg_start_animation_3: selects animation 0x3 through func_800322A8 once at state zero, then
  * advances state. Other overlay copies defer the family rename.
  */
