@@ -2300,3 +2300,14 @@ u8 *func_80031734(void) { return ft_hook_func_80031734 ? ft_hook_func_80031734()
 FTG_D(FTG_ST14_80F4, st14__func_801080F4, (StgRec *a), (a), a, 0, 0)
 
 FTG_DR(FTG_ST14_8B70, st14__func_80108B70, (StgRec *a), (a), a, 0, 0)
+
+FtGenHook *ft_hook_st14_B840;
+
+void __real_st14__func_8010B98C(StgRec *a);
+void st14__func_8010B98C(StgRec *a) { if (ft_hook_st14_B840) ft_hook_st14_B840(FTG_ST14_B98C, FTG_ARG(a), 0, 0); else __real_st14__func_8010B98C(a); }
+
+void __real_st14__func_8010BCD8(StgRec *a);
+void st14__func_8010BCD8(StgRec *a) { if (ft_hook_st14_B840) ft_hook_st14_B840(FTG_ST14_BCD8, FTG_ARG(a), 0, 0); else __real_st14__func_8010BCD8(a); }
+
+void __real_st14__func_8010BC50(StgRec *a);
+void st14__func_8010BC50(StgRec *a) { if (ft_hook_st14_B840) ft_hook_st14_B840(FTG_ST14_BC50, FTG_ARG(a), 0, 0); else __real_st14__func_8010BC50(a); }

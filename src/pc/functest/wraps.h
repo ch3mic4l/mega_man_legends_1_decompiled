@@ -328,6 +328,9 @@ enum {
     FTG_ST14_3B10,
     FTG_ST14_80F4,
     FTG_ST14_8B70,
+    FTG_ST14_B98C,
+    FTG_ST14_BCD8,
+    FTG_ST14_BC50,
     FTG_N
 };
 
@@ -543,5 +546,7 @@ enum { FT_STAGEFIX_SPEED = 6101, FT_STAGEFIX_EBC, FT_STAGEFIX_ECC,
        FT_STAGEFIX_ROLL_STEP, FT_STAGEFIX_REGISTER };
 
 extern FtAlloc *ft_hook_func_80031734;
+
+extern FtGenHook *ft_hook_st14_B840;
 
 #endif

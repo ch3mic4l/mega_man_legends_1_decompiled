@@ -696,3 +696,5 @@ void functest_st14_Stg_obj_init_child(void);
 void functest_st14_func_80103B10(void);
 
 void functest_st14_func_801087E0(void);
+
+void functest_st14_func_8010B840(void);
