@@ -2895,3 +2895,16 @@ The pass keeps function, global and field symbols unchanged. Names below follow 
 | `shl_05 D_800D9600` | `Shl05_player_distance` | data | behaviour (m7-solsw92 r1): Updated from player-to-shot distance, divided by 64 below 0x1C00, otherwise set to 0x80. |
 | `shl_05 D_800D95BC` | `Shl05_display_size_pairs` | data | behaviour (m7-solsw92 r1): Six word pairs supply display bytes +0x96 and +0x97 by f09. |
 | `shl_05 D_800D95C0` | `Shl05_display_heights` | data | behaviour (m7-solsw92 r1): Interior symbol at size-pairs +4; stride-two reads supply display byte +0x97. |
+| `shl_09 func_800D8804` | `Shl09_dispatch_effect` | func | behaviour (m7-solsw92 r1): Clears mask 0x80 from the effect selector and runs the selected D_800D9730 handler. |
+| `shl_09 func_800D8848` | `Stg_dispatch_state` | func | behaviour (proposed; m7-solsw92 r1): Runs the shell state selected by f08 through its local handler table. External dispatch family F01 in [the log](naming-log.md#m7-solsw92-r1). |
+| `shl_09 func_800D8884` | `Shl09_initialize_attached_effect` | func | behaviour (m7-solsw92 r1): Initializes an effect at the player attachment position and copies its motion history. |
+| `shl_09 func_800D896C` | `Shl09_update_attached_effect` | func | behaviour (m7-solsw92 r1): Follows the player attachment position and refreshes matrix and collision until the timer expires. |
+| `shl_09 func_800D8A5C` | `Stg_dispatch_state` | func | behaviour (proposed; m7-solsw92 r1): Runs the shell state selected by f08 through its local handler table. External dispatch family F01 in [the log](naming-log.md#m7-solsw92-r1). |
+| `shl_09 func_800D8A98` | `Shl09_initialize_flying_effect` | func | behaviour (m7-solsw92 r1): Initializes a flying effect at the player attachment position using current aim and yaw. |
+| `shl_09 func_800D8C64` | `Shl09_update_flying_effect` | func | behaviour (m7-solsw92 r1): Advances the flying effect and its saved positions, then refreshes collision. |
+| `shl_09 func_800D8D68` | `Shl09_fade_flying_effect` | func | behaviour (m7-solsw92 r1): Shrinks the flying effect matrix and fades its colour using the remaining-frame counter. |
+| `shl_09 func_800D8E2C` | `Stg_dispatch_state` | func | behaviour (proposed; m7-solsw92 r1): Runs the shell state selected by f08 through its local handler table. External dispatch family F01 in [the log](naming-log.md#m7-solsw92-r1). |
+| `shl_09 D_800D9730` | `Shl09_mode_handlers` | data | behaviour (m7-solsw92 r1): Indexed by the selector f3 with mask 0x80 cleared. |
+| `shl_09 D_800D973C` | `Shl09_attached_states` | data | behaviour (m7-solsw92 r1): First mode dispatcher indexes this table by f08. |
+| `shl_09 D_800D9744` | `Shl09_flying_states` | data | behaviour (m7-solsw92 r1): Flying-mode dispatcher indexes this table by f08. |
+| `shl_09 D_800D9750` | `Shl09_transient_states` | data | behaviour (m7-solsw92 r1): Third-mode dispatcher indexes this table by f08. |

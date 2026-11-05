@@ -1,1 +1,11 @@
 // Game symbols for overlay shl_09. Format: name = 0x8XXXXXXX; // type:func size:0x..
+Shl09_dispatch_effect = 0x800D8804; // type:func
+Shl09_initialize_attached_effect = 0x800D8884; // type:func
+Shl09_update_attached_effect = 0x800D896C; // type:func
+Shl09_initialize_flying_effect = 0x800D8A98; // type:func
+Shl09_update_flying_effect = 0x800D8C64; // type:func
+Shl09_fade_flying_effect = 0x800D8D68; // type:func
+Shl09_mode_handlers = 0x800D9730;
+Shl09_attached_states = 0x800D973C;
+Shl09_flying_states = 0x800D9744;
+Shl09_transient_states = 0x800D9750;

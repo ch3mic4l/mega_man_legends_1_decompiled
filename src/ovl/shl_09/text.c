@@ -7,27 +7,27 @@
 #include "nearobj.h"
 #include "plwork.h"
 
-extern u32 D_800D9730[];
+extern u32 Shl09_mode_handlers[];
 u8 *func_80031598(void);
 
-/* Clears mask 0x80 from the effect selector and runs the selected D_800D9730 handler.
+/* Clears mask 0x80 from the effect selector and runs the selected Shl09_mode_handlers handler.
  * Called by the shell overlay entry table. */
-void func_800D8804(StgFx *fx) {
+void Shl09_dispatch_effect(StgFx *fx) {
     u8 index;
 
     index = fx->f3 & 0x7F;
     fx->f3 = index;
-    PS1_FN(StgFxFn, D_800D9730[index])(fx);
+    PS1_FN(StgFxFn, Shl09_mode_handlers[index])(fx);
 }
 
-extern u32 D_800D973C[];
+extern u32 Shl09_attached_states[];
 
 /* Runs the shell state selected by f08 through its local handler table.
  * Called by the shell overlay entry table; the shell operation is in its state handlers.
  * Proposed Stg_dispatch_state; family copies outside this pool. */
 void func_800D8848(StgFx *header) {
     StgRec *effect = (StgRec *)header;
-    PS1_FN(StgFn, D_800D973C[effect->f08])(effect);
+    PS1_FN(StgFn, Shl09_attached_states[effect->f08])(effect);
 }
 
 void func_800D9570(StgRec *rec);
@@ -42,7 +42,7 @@ extern u8 D_800B5578[];
 /* Initializes an effect at the player attachment position and copies its motion history.
  * Builds its player-relative matrix and collision entry, queues the sound and starts a 13-frame timer.
  * Runs as state 0 of the first effect mode. */
-void func_800D8884(StgRec *rec) {
+void Shl09_initialize_attached_effect(StgRec *rec) {
     rec->f78 = (s32)PS1_A(D_800D96F8);
     *(u32 *)&rec->fBC = 0;
     rec->fC0 = 0;
@@ -71,7 +71,7 @@ extern s8 D_800B56EE;
 /* Follows the player attachment position and refreshes matrix and collision until the timer expires.
  * At timer 9 spawns the forward effect and optionally a flying child; timer 8..10 adds a second contact span.
  * Runs as state 1 of the first effect mode. */
-void func_800D896C(StgRec *rec) {
+void Shl09_update_attached_effect(StgRec *rec) {
     s8 frames_left;
 
     frames_left = rec->f0F - 1;
@@ -95,20 +95,20 @@ void func_800D896C(StgRec *rec) {
     }
 }
 
-extern u32 D_800D9744[];
+extern u32 Shl09_flying_states[];
 
 /* Runs the shell state selected by f08 through its local handler table.
  * Called by the shell overlay entry table; the shell operation is in its state handlers.
  * Proposed Stg_dispatch_state; family copies outside this pool. */
 void func_800D8A5C(StgFx *header) {
     StgRec *effect = (StgRec *)header;
-    PS1_FN(StgFn, D_800D9744[effect->f08])(effect);
+    PS1_FN(StgFn, Shl09_flying_states[effect->f08])(effect);
 }
 
 /* Initializes a flying effect at the player attachment position using current aim and yaw.
  * Builds its matrix, forward velocity and collision entry; the player's slot-9 value sets lifetime.
  * Runs as state 0 of the flying mode. */
-void func_800D8A98(StgRec *rec) {
+void Shl09_initialize_flying_effect(StgRec *rec) {
     SVECTOR rotation;
     VECTOR scale;
     s32 pitch;
@@ -158,7 +158,7 @@ void func_800D8A98(StgRec *rec) {
 
 /* Advances the flying effect and its saved positions, then refreshes collision.
  * Contact or an expired lifetime selects the fading state. */
-void func_800D8C64(StgRec *rec) {
+void Shl09_update_flying_effect(StgRec *rec) {
     s8 frames_left; /* matching: the counter copy tested as a signed byte (sll 24 before the branch); an s32 changes 5 lines and shrinks the function from 260 to 256 bytes */
     u32 x;
     u32 y;
@@ -193,7 +193,7 @@ void func_800D8C64(StgRec *rec) {
 
 /* Shrinks the flying effect matrix and fades its colour using the remaining-frame counter.
  * Releases the slot when the counter reaches zero; runs after flight ends. */
-void func_800D8D68(StgRec *rec) {
+void Shl09_fade_flying_effect(StgRec *rec) {
     SVECTOR rotation;
     VECTOR scale;
     MATRIX *matrix;
@@ -218,14 +218,14 @@ void func_800D8D68(StgRec *rec) {
     }
 }
 
-extern u32 D_800D9750[];
+extern u32 Shl09_transient_states[];
 
 /* Runs the shell state selected by f08 through its local handler table.
  * Called by the shell overlay entry table; the shell operation is in its state handlers.
  * Proposed Stg_dispatch_state; family copies outside this pool. */
 void func_800D8E2C(StgFx *header) {
     StgRec *effect = (StgRec *)header;
-    PS1_FN(StgFn, D_800D9750[effect->f08])(effect);
+    PS1_FN(StgFn, Shl09_transient_states[effect->f08])(effect);
 }
 
 extern u8 D_800D9724[];
