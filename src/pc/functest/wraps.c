@@ -2288,3 +2288,5 @@ FTG_D(FTG_ST13_3A4C, st13__func_80103A4C, (StgRec * a), (a), a, 0, 0)
 FtGenHook *ft_hook_solsw105;
 void __real_st19__func_80113A2C(void *, void *);
 void st19__func_80113A2C(void *a, void *b) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST19_13A2C, FTG_ARG(a), FTG_ARG(b), 0); else __real_st19__func_80113A2C(a,b); }
+void __real_st19__func_80115008(void *a, void *b);
+void st19__func_80115008(void *a, void *b) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST19_15008, FTG_ARG(a), FTG_ARG(b), 0); else __real_st19__func_80115008(a,b); }
