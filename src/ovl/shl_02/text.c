@@ -128,51 +128,51 @@ void func_800318D8(u8 *arg0);
 /* Updates the aimed shot and its saved positions, then registers its collision span.
  * Contact emits a shot effect and releases the slot; an expired lifetime also releases it.
  * Proposed Shl_update_aimed_shot; family copies outside this pool. */
-void func_800D8C4C(StgRec *shot) {
+void func_800D8C4C(StgRec *r) {
     u16 x;
     u16 y;
     u16 z;
 
-    if ((func_80037694((u8 *)shot, 0) != 0) || (shot->f7C != 0)) {
-        if (shot->f03 & 0x40) {
-            func_800318D8((u8 *)shot);
+    if ((func_80037694((u8 *)r, 0) != 0) || (r->f7C != 0)) {
+        if (r->f03 & 0x40) {
+            func_800318D8((u8 *)r);
         } else {
-            func_80031930((u8 *)shot);
+            func_80031930((u8 *)r);
         }
-        func_800D8F08(shot, 1);
+        func_800D8F08(r, 1);
         return;
     }
-    shot->f34 = shot->f1C;
-    *(u32 *)((u8 *)shot + 0x38) = shot->f20; /* PS1-layout: the words at +0x38 and +0x3C */
-    *(u32 *)((u8 *)shot + 0x3C) = shot->f24; /* PS1-layout */
-    shot->f40 = shot->f28;
-    *(StgPos *)((u8 *)shot + 0x2C) = shot->pos; /* PS1-layout: the copy of the position at +0x2C */
-    if (shot->f0B-- != 0) {
-        shot->f1C += (u32)(s32)shot->f44 << 8;
-        shot->f20 += (u32)(s32)shot->f46 << 8;
-        shot->f24 += (u32)(s32)shot->f48 << 8;
-        x = *(u16 *)((u8 *)shot + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
-        y = *(u16 *)((u8 *)shot + 0x22); /* PS1-layout */
-        z = *(u16 *)((u8 *)shot + 0x26); /* PS1-layout */
-        shot->pos.x = x;
-        *(u16 *)((u8 *)shot + 0xAC) = x; /* PS1-layout: fAC/fAD as one halfword */
-        shot->pos.y = y;
-        shot->fAE = y;
-        shot->pos.z = z;
-        shot->fB0 = z;
+    r->f34 = r->f1C;
+    *(u32 *)((u8 *)r + 0x38) = r->f20; /* PS1-layout: the words at +0x38 and +0x3C */
+    *(u32 *)((u8 *)r + 0x3C) = r->f24; /* PS1-layout */
+    r->f40 = r->f28;
+    *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout: the copy of the position at +0x2C */
+    if (r->f0B-- != 0) {
+        r->f1C += (u32)(s32)r->f44 << 8;
+        r->f20 += (u32)(s32)r->f46 << 8;
+        r->f24 += (u32)(s32)r->f48 << 8;
+        x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
+        y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
+        z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
+        r->pos.x = x;
+        *(u16 *)((u8 *)r + 0xAC) = x; /* PS1-layout: fAC/fAD as one halfword */
+        r->pos.y = y;
+        r->fAE = y;
+        r->pos.z = z;
+        r->fB0 = z;
     } else {
-        if (shot->f03 & 0x40) {
-            func_800318D8((u8 *)shot);
+        if (r->f03 & 0x40) {
+            func_800318D8((u8 *)r);
             return;
         }
-        func_80031930((u8 *)shot);
+        func_80031930((u8 *)r);
         return;
     }
-    Stg_near_obj_register(shot);
+    Stg_near_obj_register(r);
 }
 
 extern s8 D_800B5321;
-/* Registers an aimed shot from its extrapolated previous position to its current position.
+/* Registers an aimed shot between its extrapolated position and its current position.
  * Uses the player's slot-2 value unless D_800B5321 disables it; mask 0x40 selects the special tag.
  * Called after initialization and each live flight step. */
 void Stg_near_obj_register(StgRec *obj) {
