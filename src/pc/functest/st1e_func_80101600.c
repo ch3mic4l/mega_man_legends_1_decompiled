@@ -5,10 +5,11 @@
  * Guarded full images at every call check stores, call order and callee effects. */
 #include "functest.h"
 #include "wraps.h"
+#include "objhdr.h"
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st1e__func_80101600(void *);
+void st1e__func_80101600(ObjHdr *);
 #define BASE 0x140000u
 #define SIZE 0x220u
 #define R (ps1ram + BASE + 0x10)
@@ -57,7 +58,7 @@ void functest_st1e_func_80101600(void) {
         e()[8] = values[i]; e()[9] = values[j]; e()[0xA] = values[k]; e()[0] = flags[l];
         memcpy(ps1ram + BASE, expected, SIZE);
         dispatch(); if (values[i] == 0) pending = 0;
-        st1e__func_80101600(R);
+        st1e__func_80101600((ObjHdr *)R);
         FT_CHECK(pending == 5); image();
     }
     ft_gen_hook = NULL;
