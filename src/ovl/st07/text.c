@@ -1575,7 +1575,8 @@ INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102B28);
 #endif
 
 void func_80102CCC(StgRec *arg0);
-/* Init: same as func_801026F8 but ends by calling func_80102CCC(r). */
+/* Proposed Stg_init_animated_actor. Initializes model, animation zero, scale and colour, advances f08 and
+ * calls func_80102CCC. */
 #ifdef NON_MATCHING
 void func_80102C18(StgRec *r) {
     func_8002F9C4((u8 *)r, NULL);
@@ -1590,7 +1591,8 @@ void func_80102C18(StgRec *r) {
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102C18);
 #endif
 
-/* When state == 0: func_800322A8(r, 0, 0), state += 1. */
+/* Proposed Stg_start_anim_0. State zero starts animation 0 through func_800322A8 and advances state; later
+ * calls do nothing. */
 void func_80102C80(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0, 0);
@@ -1598,30 +1600,29 @@ void func_80102C80(StgRec *r) {
     }
 }
 
-/* Calls the handler D_801066D4[f09] with arg0, then func_80030150 on the three words at +0x1C and pos, then func_80032488(arg0) (unconditional). */
-void func_80102CCC(StgRec *arg0) {
-    PS1_FN(StgFn, D_801066D4[arg0->f09])(arg0);
-    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
-    func_80032488(arg0);
+/* Proposed Stg_step_actor_animation. Dispatches D_801066D4 by f09, integrates fixed position and advances
+ * animation unconditionally. */
+void func_80102CCC(StgRec *actor) {
+    PS1_FN(StgFn, D_801066D4[actor->f09])(actor);
+    func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
+    func_80032488(actor);
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+/* Proposed Stg_release_large_actor_slot. Releases a 0x5A4 actor slot through func_8003187C. */
 void func_80102D28(StgRec *rec) {
     func_8003187C((u8 *)rec);
 }
 
 extern u32 D_801066D8[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801066D8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Proposed Stg_dispatch_actor_state. Dispatches D_801066D8 by f08 on a main object-loop callback. */
 void func_80102D48(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_801066D8[obj->f08])(obj);
 }
 
-/* An actor slot's handler (ObjCall: D_801054D4[40][10], by kind 40 / sub 10, the table at scratchpad 0x58 of main's first object loop,
- * row D_80105394): on the first call (byte +8 == 0) the set-up of func_8010384C (flag bit 1, animation 0, size words 0x200, colour
- * 0x4210, the height func_80048E6C finds into pos.y and fix.y), then func_800322A8 with 0x13 and 0, and counts it. Afterwards it copies
- * the motion block (pos2 = pos, fix2 = fix, rot2 = rot) and runs func_80032488. Ends with func_8002C8CC and 0x30. */
+/* Proposed Stg_step_grounded_actor_anim_13. Initializes the grounded actor with animation 0x13, then
+ * preserves motion and advances animation; applies radius 0x30. */
 #ifdef NON_MATCHING
 void func_80102D84(ObjHdr *h) {
     StgRec *a;
@@ -1655,8 +1656,8 @@ void func_80102D84(ObjHdr *h) {
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102D84);
 #endif
 
-/* An actor slot's handler (ObjCall: D_801054D4[43][10], by kind 43 / sub 10, row D_801053C0): the same as func_80102D84 with animation 0
- * in place of 0x13 for the first call's func_800322A8. */
+/* Proposed Stg_step_grounded_actor_anim_0. Initializes the grounded actor with animation zero, then
+ * preserves motion and advances animation; applies radius 0x30. */
 #ifdef NON_MATCHING
 void func_80102EA8(ObjHdr *h) {
     StgRec *a;
@@ -1691,7 +1692,8 @@ INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102EA8);
 #endif
 
 void func_80103080(StgRec *arg0);
-/* Init: same as func_801026F8 but ends by calling func_80103080(r). */
+/* Proposed Stg_init_animated_actor. Initializes model, animation zero, scale and colour, advances f08 and
+ * calls func_80103080. */
 #ifdef NON_MATCHING
 void func_80102FCC(StgRec *r) {
     func_8002F9C4((u8 *)r, NULL);
@@ -1706,7 +1708,8 @@ void func_80102FCC(StgRec *r) {
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102FCC);
 #endif
 
-/* When state == 0: func_800322A8(r, 0, 0), state += 1. */
+/* Proposed Stg_start_anim_0. State zero starts animation 0 through func_800322A8 and advances state; later
+ * calls do nothing. */
 void func_80103034(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0, 0);
@@ -1714,11 +1717,12 @@ void func_80103034(StgRec *r) {
     }
 }
 
-/* Calls the handler D_801066E4[f09] with arg0, then func_80030150 on the three words at +0x1C and pos, then func_80032488(arg0) (unconditional). */
-void func_80103080(StgRec *arg0) {
-    PS1_FN(StgFn, D_801066E4[arg0->f09])(arg0);
-    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
-    func_80032488(arg0);
+/* Proposed Stg_step_actor_animation. Dispatches D_801066E4 by f09, integrates fixed position and advances
+ * animation unconditionally. */
+void func_80103080(StgRec *actor) {
+    PS1_FN(StgFn, D_801066E4[actor->f09])(actor);
+    func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
+    func_80032488(actor);
 }
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
