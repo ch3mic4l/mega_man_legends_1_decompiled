@@ -1,7 +1,8 @@
 /* DATA-OK: synthetic player links, query results, modes and actor images.
  * func_8010A68C.s dispatches on the entry mode and reloads f09 after
  * opaque calls. Check all byte modes, full-word sound IDs, per-call
- * record/link images, query low-byte decisions and countdown wrapping. */
+ * record/link images, query low-byte decisions and countdown wrapping.
+ * Countdown 129 distinguishes a full-byte zero test from a seven-bit mask. */
 #include "functest.h"
 #include "wraps.h"
 #include "common.h"
@@ -47,11 +48,12 @@ static void model_call(int kind,StgRec *r,u32 *link){
     call_effects(r,link,needed);needed++;
 }
 void functest_st09_func_8010A68C(void){
-    static const u8 counts[]={0,1,2,255};static const s32 results[]={0,1,255,256,-256};
+    static const u8 counts[]={0,1,2,255,127,128,129,254};static const s32 results[]={0,1,255,256,-256};
     u8 saved[sizeof(StgRec)],initial[sizeof(StgRec)];StgRec expected;
     PL_WORK *pl=(PL_WORK *)D_800B51B0;u32 old_link=pl->f184,old_text=D_8008CE74,want_link;unsigned mode,eq,q,c,i,e;
     memcpy(saved,ps1ram+REC,sizeof(saved));D_8008CE74=0x12345678;ft_gen_hook=hook;ft_hook_func_8001A050_word=sound;
-    for(e=0;e<5;e++)for(mode=0;mode<(e?6u:256u);mode++)for(eq=0;eq<2;eq++)for(q=0;q<5;q++)for(c=0;c<4;c++){
+    for(e=0;e<5;e++)for(mode=0;mode<(e?6u:256u);mode++)for(eq=0;eq<2;eq++)for(q=0;q<5;q++)for(c=0;c<8;c++){
+        if(c>=4 && (e || mode!=5 || eq || q))continue;
         for(i=0;i<sizeof(initial);i++)initial[i]=(u8)(i*37+mode+eq+q+c+e);
         initial[9]=(u8)mode;initial[0xA]=counts[c];memcpy(&expected,initial,sizeof(expected));effects=e;
         pl->f184=PS1_A(ps1ram+REC+(eq?0:0x1000));want_link=pl->f184;query=results[q];needed=0;anim=0;
