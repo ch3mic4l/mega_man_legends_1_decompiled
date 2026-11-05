@@ -1,6 +1,7 @@
 /* DATA-OK: synthetic actor and player. Asm's eleven states and default,
  * fallthroughs, low-byte replies, signed byte branches and group/message
- * flags are modeled as call plans with complete call-boundary/final images. */
+ * flags are modeled as call plans with complete call-boundary/final images.
+ * The release stub flips a player flag before the caller reloads it. */
 #include "functest.h"
 #include "wraps.h"
 #include "common.h"
@@ -20,6 +21,7 @@ void st1d__func_80113238(StgRec *);
 static u8 expected[SIZE],player[sizeof(PL_WORK)];
 static struct { int kind; long long a,b,c; s32 result; u8 rec[SIZE],pl[sizeof(PL_WORK)]; } events[8];
 static unsigned planned,seen;
+static u8 release_flags;
 static void p16(u8 *p,unsigned o,u16 v) { memcpy(p+o,&v,2); }
 static void p32(u8 *p,unsigned o,u32 v) { memcpy(p+o,&v,4); }
 static s32 signed8(u8 v) { return v>=128?(s32)v-256:v; }
@@ -33,6 +35,7 @@ static s32 observe(int kind,long long a,long long b,long long c) {
     unsigned n=seen++; FT_CHECK(n<planned); if(n>=planned) return 0;
     FT_CHECK(kind==events[n].kind && a==events[n].a && b==events[n].b && c==events[n].c);
     FT_CHECK(memcmp(ps1ram+BASE,events[n].rec,SIZE)==0 && memcmp(D_800B51B0,events[n].pl,sizeof(player))==0);
+    if(kind==FTG_42314) memcpy(D_800B51B0,&release_flags,1);
     return events[n].result;
 }
 static long long generic(int k,long long a,long long b,long long c) { return observe(k,a,b,c); }
@@ -91,6 +94,7 @@ static void model(unsigned mode,u16 group,unsigned binding,s32 first,s32 second,
         expected[16+8]++;
     } else if(mode==10) {
         event(FTG_EE90,0x3FE,2,0,0); event(FTG_42314,pl,0,0,0);
+        player[0]=release_flags;
         p32(player,0x184,0); player[0]|=2; p16(expected+16,0x308,group&0xFFFD); expected[16+8]=1;
     }
     event(FTG_51B68,rec,1,0,0); event(EFFECT,0,0,0,0); p32(expected+16,0x320,0);
@@ -102,7 +106,8 @@ static void run(unsigned mode,u16 group,unsigned binding,s32 first,s32 second,s3
     { static const u8 flags[]={0,0xFF,0x80,0x40,0x55,0xAA};
       expected[16]=flags[seed%6]; expected[16+6]=flags[(seed+1)%6]; player[0]=flags[(seed+2)%6]; }
     expected[16+8]=(u8)mode; expected[16+0xC]=c; expected[16+0xD]=d; expected[16+0xE]=e; expected[16+0xA7]=anim;
-    p16(expected+16,0x308,group); p32(player,0x184,address); memcpy(&D_80098A58,&message,4);
+    p16(expected+16,0x308,group); p32(player,0x184,address);
+    release_flags=(u8)(player[0]^0x80u); memcpy(&D_80098A58,&message,4);
     memcpy(ps1ram+BASE,expected,SIZE); memcpy(D_800B51B0,player,sizeof(player));
     planned=seen=0; model(mode,group,binding,first,second,probe,message);
     st1d__func_80113238((StgRec *)(ps1ram+BASE+16));
@@ -110,7 +115,8 @@ static void run(unsigned mode,u16 group,unsigned binding,s32 first,s32 second,s3
     FT_CHECK((u32)D_80098A58==message);
 }
 void functest_st1d_func_80113238(void) {
-    static const s32 answers[]={0,1,0x100,-1,0xFF00};
+    static const s32 answers[]={0,1,2,4,8,16,32,64,128,0x100,-1,0xFF00,0x10080};
+    static const s32 probes[]={0,1,-1,0x100,(-2147483647-1)};
     static const u16 groups[]={0,2,0xFFFD,0xFFFF};
     static const u8 anims[]={0,127,128,255}, cs[]={0,1,0x3F,0x40,0x41,0x42,0x43,127,128,255},ds[]={0,1,2,127,128,129,255},es[]={0,1,127,128,254,255};
     u8 saved[SIZE],pl_saved[sizeof(player)]; s32 message_saved=D_80098A58;
@@ -119,11 +125,11 @@ void functest_st1d_func_80113238(void) {
     ft_gen_hook=generic; ft_hook_func_8001A050=sound; ft_hook_func_800341BC=effect;
     for(mode=0;mode<256;mode++) {
         if(mode>=11) { run(mode,0xFFFF,1,1,1,1,0,0x40,0,127,0,mode); continue; }
-        for(g=0;g<4;g++) for(b=0;b<3;b++) for(a=0;a<5;a++) for(q=0;q<5;q++)
-        for(p=0;p<2;p++) for(m=0;m<2;m++) for(anim=0;anim<4;anim++)
-            run(mode,groups[g],b,answers[a],answers[q],p?0x100:0,m?0x08000000:0,0x40,0,127,anims[anim],mode+g+b+a+q+p+m+anim);
+        for(g=0;g<4;g++) for(b=0;b<3;b++) for(a=0;a<(mode<=1||mode==7?sizeof(answers)/sizeof(answers[0]):1);a++) for(q=0;q<(mode<=2?sizeof(answers)/sizeof(answers[0]):1);q++)
+        for(p=0;p<(mode==3?sizeof(probes)/sizeof(probes[0]):1);p++) for(m=0;m<2;m++) for(anim=0;anim<4;anim++)
+            run(mode,groups[g],b,answers[a],answers[q],probes[p],m?0x08000000:0,0x40,0,127,anims[anim],mode+g+b+a+q+p+m+anim);
     }
-    for(c=0;c<10;c++) for(d=0;d<7;d++) for(e=0;e<6;e++) for(a=0;a<5;a++)
+    for(c=0;c<10;c++) for(d=0;d<7;d++) for(e=0;e<6;e++) for(a=0;a<sizeof(answers)/sizeof(answers[0]);a++)
         run(7,0xFFFF,1,answers[a],0,1,0,cs[c],ds[d],es[e],0,c+d+e+a);
     ft_gen_hook=NULL; ft_hook_func_8001A050=NULL; ft_hook_func_800341BC=NULL; D_80098A58=message_saved;
     memcpy(ps1ram+BASE,saved,SIZE); memcpy(D_800B51B0,pl_saved,sizeof(player));
