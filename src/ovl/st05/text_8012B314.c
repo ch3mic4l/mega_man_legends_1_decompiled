@@ -1091,14 +1091,6 @@ typedef struct {
 PS1_LAYOUT(St05Row, 0x34);
 extern St05Row D_801379F8[];
 
-/* A 0x30-byte record of the table D_800C1BA0, indexed by the entry index f0F; only its first word (a count that stops at 3) is used here. */
-typedef struct {
-    u32 count;
-    u8 f04[0x2C];
-} StgCountRec;
-PS1_LAYOUT(StgCountRec, 0x30);
-extern StgCountRec D_800C1BA0[];
-
 void func_8005C224(s32 value);
 
 /* Reads the signed entry index and its count/row tables, then sends one value
@@ -1110,7 +1102,7 @@ void func_8012B948(StgRec *rec) {
      * instructions differ (204/204 B, score 26 before relocation display noise). */
     s32 unused[2];
     s32 index = (s8)rec->f0F; /* NEEDED: original signed byte index; removing the cast changes one instruction. */
-    u32 count = D_800C1BA0[index].count;
+    u32 count = D_800C1B94[index * 3].zero; /* the group's count (stops at 3): the word at +0xC of its first record */
     u32 distance;
     if (count == 3) {
         distance = ((u32)D_801379F8[index].f00 - (*(u32 *)((u8 *)rec + 0x48) /* PS1-layout */ & ~3)) / 15;
