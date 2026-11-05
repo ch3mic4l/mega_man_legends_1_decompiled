@@ -27,6 +27,7 @@ static void consume(unsigned id,s32 a,s32 b,s32 c) {
     FT_CHECK(seen<count); if(seen<count) { Call *p=&calls[seen++]; FT_CHECK(id==p->id && a==p->a && b==p->b && c==p->c); FT_CHECK(memcmp(ps1ram+BASE,p->image,SIZE)==0); }
 }
 static void sound_effect(u8 *r) {
+    /* PS1-layout: state byte +0x0B and speed halfwords +0x44 and +0x46. */
     if(script) { u16 x=(u16)(seed*73),y=(u16)(seed*59); r[0xB]=0xFF; memcpy(r+0x44,&x,2);memcpy(r+0x46,&y,2); }
 }
 static s32 bearing(SVECTOR *a,SVECTOR *b) {
