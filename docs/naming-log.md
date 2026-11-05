@@ -1158,3 +1158,5 @@ Naming pass for the eight assigned shell files, based at `897f4a11d`. No gamepla
 - Paired trail helper: shl_03 `func_800D8CF4` and shl_06 `func_800D8CC0` share `Shl_spawn_trail_effect`; the PC wrapper and shl_03 double list moved with the name.
 
 - shl_02 final naming scope: retained original locals/parameters at sites whose lint cleanup needs a body edit, per the orchestrator instruction. Other names and comments remain. Added figures only for NEEDED comments where required. No type, expression or layout changes.
+
+- shl_03 final naming scope: retained original locals/parameters at sites whose lint cleanup needs a body edit, per the orchestrator instruction. Other names and comments remain. Added figures only for NEEDED comments where required. No type, expression or layout changes.

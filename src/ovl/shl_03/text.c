@@ -170,16 +170,16 @@ extern u8 Shl03_impact_variants[];
  * Shl03_impact_variants selects the effect variant using the player's selected level. */
 void Shl03_spawn_impact(u8 *rec) {
     StgFx *fx;
-    u8 variant;
+    u8 b;
 
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 5;
         fx->f2 = 0x80;
         fx->f3 = 2;
-        variant = Shl03_impact_variants[D_800B56BC];
+        b = Shl03_impact_variants[D_800B56BC];
         fx->f0E = 1;
-        fx->f0D = variant;
+        fx->f0D = b;
         memcpy(&fx->f38, rec + 0x14, 8);
     }
 }
