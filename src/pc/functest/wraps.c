@@ -2290,3 +2290,7 @@ void __real_st19__func_80113A2C(void *, void *);
 void st19__func_80113A2C(void *a, void *b) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST19_13A2C, FTG_ARG(a), FTG_ARG(b), 0); else __real_st19__func_80113A2C(a,b); }
 void __real_st19__func_80115008(void *a, void *b);
 void st19__func_80115008(void *a, void *b) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST19_15008, FTG_ARG(a), FTG_ARG(b), 0); else __real_st19__func_80115008(a,b); }
+s32 __real_SquareRoot0(s32 a);
+s32 __wrap_SquareRoot0(s32 a) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_SQROOT0, FTG_ARG(a), 0, 0) : __real_SquareRoot0(a); }
+s32 __real_ratan2(s32 a, s32 b);
+s32 __wrap_ratan2(s32 a, s32 b) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_ATAN2, FTG_ARG(a), FTG_ARG(b), 0) : __real_ratan2(a,b); }
