@@ -443,7 +443,7 @@ void func_80100A74(StgStepHdl *unused) {}
 
 /* Gate on f10 == 0: the records at f24/f28/f2C: f24 gets f09 = 2, state 0 and flags 3, f28/f2C lose flag 2; then the player's flag 1 is cleared.
  * FUNCTIONAL: best device-free form is 14 lines off (register names only), docs/hard-m7-stageasm20.md. */
-/* Proposed Stg_switch_linked_records: activates f24 state 2, clears mask 0x02 on f28/f2C and mask 0x01
+/* Proposed Stg_switch_linked_records: sets the f24 record to phase 2 (f09), state 0, clears mask 0x02 on f28/f2C and mask 0x01
  * on the player at f10 zero. Retained for FUNCTIONAL and frozen body. FUNCTIONAL: device-free form is
  * 14 lines off; docs/hard-m7-stageasm20.md.
  */

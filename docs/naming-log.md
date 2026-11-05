@@ -1072,7 +1072,7 @@ Naming-only pass over st16 text units and st18 text.c from 897f4a11d.
 - `st16:func_80100668` -> proposed `Stg_dispatch_active_step`: dispatches word 1 of the table at fA4 when f08 is not 0xFF; deferred for other overlay copies.
 - `st16:func_80100C44` -> proposed `Stg_dispatch_active_step`: dispatches word 1 of the table at fA4 when f08 is not 0xFF; deferred for other overlay copies.
 - `st16:func_80100970` -> proposed `Stg_request_0A`: resets the request block with code 0x0A and the supplied id; deferred for frozen caller func_80100A7C.
-- `st16:func_80100A7C` -> proposed `Stg_switch_linked_records`: activates f24 state 2, clears mask 0x02 on f28/f2C and mask 0x01 on the player at f10 zero; deferred for FUNCTIONAL and frozen body.
+- `st16:func_80100A7C` -> proposed `Stg_switch_linked_records`: sets the f24 record to phase 2 (f09), state 0, clears mask 0x02 on f28/f2C and mask 0x01 on the player at f10 zero; deferred for FUNCTIONAL and frozen body.
 - st16/text.c locals: linked_bytes/flags28 describe the reused byte view and flags pointer; script_record walks the three 0x14-byte script records; the empty step parameter is unused. func_801003D8 now describes mask 0x02. Frozen func_80100A7C body and both Stg_entry_setup bodies are unchanged.
 - st18 object-table slot 6: named the parallel script, elapsed-tick and scene-trigger cursors. func_801013D4 and func_801014FC supply the cursor/timing evidence; func_80101988 is slot 6. No game users outside text.c and no native-pointer registry entries for these u32/s16 objects.
 - Added PS1-layout tags to the existing byte stores at linked record offsets 0x08/0x09/0x0A in func_801004D0. Extentlint exposed the missing tags after its local name changed; executable tokens are unchanged.
@@ -1215,3 +1215,4 @@ Orchestrator correction, 2026-11-04: the new guidance supersedes the earlier com
 - Reverted the eight vertex-script address/tick global names that exposed the timed-script dur findings. Both timed-script definitions match base. Four independent scene-schedule cursor names remain applied because their range checks are clean.
 - Reverted decoder locals anim/entry/control to a/c/ctl and restored its exact base definition, including the original comment. The safe u8 hi << 8 bound is acknowledged, but the name/locals remain skipped so extentlint is clean on the range.
 - Reverted the sine-step local phase to temp and restored its base definition; the two cast simplifications require a separate body-edit lane.
+- Corrected the f24 wording everywhere in this task log and source note: phase 2 (f09), state 0. The frozen func_80100A7C body is unchanged.
