@@ -13,6 +13,7 @@
 #include <stdint.h>
 #include <string.h>
 void st03__func_8010BA38(u8 *);
+void st0a__func_80107700(u8 *); /* same asm; +0x78 = D_80116138 */
 #define REC 0x140000u
 #define WIN 0x400u
 static u8 expected[WIN];
@@ -68,4 +69,7 @@ void functest_st03_func_8010BA38_case(void (*fn)(unsigned char *), unsigned addr
     ft_gen_hook = oldhook;
     memcpy(ps1ram + REC, saved, WIN);
 }
-void functest_st03_func_8010BA38(void) { functest_st03_func_8010BA38_case(st03__func_8010BA38, 0x801170D4u); }
+void functest_st03_func_8010BA38(void) {
+    functest_st03_func_8010BA38_case(st03__func_8010BA38, 0x801170D4u);
+    functest_st03_func_8010BA38_case(st0a__func_80107700, 0x80116138u);
+}
