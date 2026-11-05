@@ -2562,3 +2562,9 @@ FTG_D(FTG_ST1A_5800, st1a__func_80115800, (void *a, void *b, s32 c), (a,b,c), a,
 FTG_D(FTG_ST1A_65AC, st1a__func_801165AC, (void *a, void *b, s32 c), (a,b,c), a,b,c)
 
 FTG_D(FTG_ST1A_65D4, st1a__func_801165D4, (void *a, void *b, s32 c), (a,b,c), a,b,c)
+
+FTG_D(FTG_ST1A_4478, st1a__func_80114478, (void *a, void *b, s32 c), (a,b,c), a,b,c)
+
+FTG_D(FTG_ST1A_44A0, st1a__func_801144A0, (void *a, void *b, s32 c), (a,b,c), a,b,c)
+
+FTG_D(FTG_ST1A_44C8, st1a__func_801144C8, (void *a, void *b), (a,b), a,b,0)
