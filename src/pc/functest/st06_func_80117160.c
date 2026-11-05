@@ -62,12 +62,14 @@ static long long effect(unsigned n, int kind, long long a, long long b, long lon
         r[2] = x02[0];
         r[0xC] = x0c[0];
     } else if (n == 1 && kind == FTG_6478) {
-        put(r, s2, NS(s2), 1); /* PS1-layout */
+        /* PS1-layout: junk over the later stores; +2 and +0xC */
+        put(r, s2, NS(s2), 1);
         put(r, s3, NS(s3), 1);
         r[2] = x02[1];
         r[0xC] = x0c[1];
     } else if (n == 2 && kind == K_CELL) {
-        put(r, s3, NS(s3), 1); /* PS1-layout */
+        /* PS1-layout: junk over the later stores; the final +2 and +0xC */
+        put(r, s3, NS(s3), 1);
         r[2] = x02[2];
         r[0xC] = x0c[2];
         ftc_put32(ps1ram, DW, dwreal);
