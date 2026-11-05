@@ -12,7 +12,8 @@
 #include <stdint.h>
 #include <string.h>
 void st19__func_80114CC0(ObjHdr *);
-extern u32 D_80119D68[];
+/* The dispatch table ends at D_80119D70: exactly two entries. */
+extern u32 D_80119D68[2];
 #define BASE 0x140000u
 #define SIZE 0x620u
 #define HANDLER (PS1_KSEG0_BASE + 0x12340u)
@@ -32,15 +33,12 @@ static void handler(unsigned index,StgRec *r) {
 }
 static void handler0(StgRec *r){handler(0,r);}
 static void handler1(StgRec *r){handler(1,r);}
-static void handler2(StgRec *r){handler(2,r);}
-static void handler3(StgRec *r){handler(3,r);}
 _Static_assert(__builtin_types_compatible_p(__typeof__(&handler0),StgFn *),"dispatch type");
 static const Ps1FnEntry entries[]={
     {HANDLER,(void (*)(void))handler0},{HANDLER+4,(void (*)(void))handler1},
-    {HANDLER+8,(void (*)(void))handler2},{HANDLER+12,(void (*)(void))handler3}
 };
-static const char *const names[]={"h0","h1","h2","h3"};
-static const Ps1FnTable table={entries,names,4,NULL,0};
+static const char *const names[]={"h0","h1"};
+static const Ps1FnTable table={entries,names,2,NULL,0};
 static long long hook(int k,long long a,long long b,long long c) {
     int want=mode==0?(calls==1?FTG_2488:FTG_ST19_15008):(calls==1?FTG_33A28:calls==2?FTG_346C:FTG_ST19_15008);
     FT_CHECK(k==want && a==(long long)(uintptr_t)(ps1ram+BASE+16));
@@ -52,11 +50,11 @@ static long long hook(int k,long long a,long long b,long long c) {
 }
 void functest_st19_func_80114CC0(void) {
     static const u8 modes[]={0,1,0x80,0xFF};
-    u8 saved[SIZE];u32 oldtable[4];unsigned i,m;
+    u8 saved[SIZE];u32 oldtable[2];unsigned i,m;
     memcpy(saved,ps1ram+BASE,SIZE);memcpy(oldtable,D_80119D68,sizeof oldtable);
-    for(i=0;i<4;i++)D_80119D68[i]=HANDLER+4*i;
+    for(i=0;i<2;i++)D_80119D68[i]=HANDLER+4*i;
     pc_r4_install(&table);ft_gen_hook=hook;ft_hook_solsw105=hook;
-    for(selected=0;selected<4;selected++)for(m=0;m<4;m++){
+    for(selected=0;selected<2;selected++)for(m=0;m<4;m++){
         mode=modes[m];for(i=0;i<SIZE;i++)expected[i]=(u8)(i*37+m+selected);
         expected[16+9]=(u8)selected;expected[16+0xD]=mode==0?1:0;
         memcpy(ps1ram+BASE,expected,SIZE);calls=0;
