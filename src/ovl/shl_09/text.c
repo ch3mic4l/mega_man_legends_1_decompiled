@@ -254,6 +254,7 @@ void func_800D8E2C(StgFx *header) {
 extern u8 Shl09_display_size_pairs[];
 extern u8 Shl09_display_heights[];
 
+/* Starts the object: byte 8 = 1, counter 0xD = 0, two color/shape words, the shape bytes +0x96/+0x97 from the pair table at Shl09_display_size_pairs. */
 /* Initializes the transient effect display, first table-driven size pair and frame counter.
  * Runs as state 0 of the third effect mode. */
 void Shl09_initialize_transient_effect(StgRec *rec) {
@@ -269,10 +270,11 @@ void Shl09_initialize_transient_effect(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x9A) = 0xB; /* PS1-layout */
 }
 
+/* Steps the counter 0xD and loads the shape bytes +0x96/+0x97 from the pair table at Shl09_display_size_pairs; from the 6th step on it calls func_80031930. */
 /* Advances the transient effect frame and loads its display size pair from Shl09_display_size_pairs/Shl09_display_heights.
  * Releases the effect from frame 6 onward; runs after transient effect initialization. */
 void Shl09_update_transient_effect(StgRec *rec) {
-    u8 frame; /* matching: a narrow unsigned copy, indexed through (s8) below; an s32 n changes a listing line */
+    u8 frame; /* matching: a narrow unsigned copy, indexed through (s8) below; an s32 frame changes a listing line */
 
     frame = rec->f0D + 1;
     rec->f0D = frame;
@@ -294,6 +296,11 @@ typedef struct {
 PS1_LAYOUT(ShlScaleRow, 8);
 extern ShlScaleRow Shl09_attachment_scales[8];
 
+/* Builds the record's matrix +0x8C: the identity scaled by 0x1000, times the player's matrix (Player_work +0x248); the vector (0, 0x1000, 0) turned by it,
+ * times 0x50 / 16, then (as 8.8) times Shl09_attachment_offsets[level] and added to the base position D_800B5578 as 16.16, gives the near-object position (its upper
+ * halves); the matrix is then scaled by the row Shl09_attachment_scales[level] + 0x1000, and the record is registered in the near-object table (func_8003430C) with
+ * that position and its own (+0x14), the radius Shl09_attachment_radii[level], the flag 0x4000 and the player's table value (slot 9) | 0x28000000; the words
+ * +0xBC/+0xC0 are cleared. sel is the player's signed byte +0x53C. */
 /* Builds the effect matrix from the player matrix and registers its offset collision span.
  * Player byte +0x53C selects offset, radius and scale tables; clears the contact-result words.
  * Called at initialization and each attached-effect frame. */
@@ -354,9 +361,14 @@ void Shl09_register_attached_effect(StgRec *rec) {
 extern s32 Shl09_flying_contact_values[];
 extern s32 Shl09_forward_radii[];
 
+/* Registers the record in the near-object table (func_8003430C) around the player: the player's 16.16 position (PL_WORK fix) lowered by 0x50, plus the
+ * facing step of Shl09_calculate_forward_step (length 0x3C) scaled by 2 for the position and by 1 for the copy, both as halfwords; the radius for both comes from
+ * Shl09_forward_radii picked by the signed byte D_800B56EC, the flag is 0x4000 and the range the player's table value (func_800375D4, slot 9) | 0x28000000.
+ * Then clears the words +0xC4 and +0xC8. */
 /* Registers a forward span below the player using current aim and the player's slot-9 contact value.
  * Player byte +0x53C selects Shl09_forward_radii's radius; clears the contact-result words.
  * Called at timer 8..10 of the attached effect. */
+/* Original-note local names: `fix` is now `player_fix`, `step` is now `forward_step`, `range` is now `radius`. */
 void Shl09_register_forward_span(ShlSrc *src) {
     StgRec *effect = (StgRec *)src;
     s16 forward_step[4];
@@ -391,6 +403,8 @@ void Shl09_register_forward_span(ShlSrc *src) {
 }
 
 
+/* Registers the record in the near-object table (func_8003430C): its position +0x14 with radius 8, its copy +0x2C with radius 0x5C, the flag 0x4000,
+ * and the range from Shl09_flying_contact_values picked by the signed byte D_800B56EC; then clears the words +0xC4 and +0xC8. */
 /* Registers the flying effect's current and previous positions with radii 8 and 0x5C.
  * Player byte +0x53C selects Shl09_flying_contact_values's contact value; clears the contact-result words.
  * Called at initialization and each live flight step. */
@@ -402,6 +416,7 @@ void Shl09_register_flying_collision(StgRec *rec) {
     *(s32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
 }
 
+/* Spawns an effect record (kind 1, f3 1) when the allocator has a free one: f2 from the caller's byte 2, f0C from its byte 1. */
 /* Allocates a flying-mode child carrying the source effect type and owner.
  * Called at timer 9 of the attached effect when D_800B56EE enables it. */
 void Shl09_spawn_flying_child(ShlSrc *src) {
@@ -424,6 +439,9 @@ typedef struct {
 
 extern ShlVecRaw D_800B5558;
 
+/* Copies 8 bytes from D_800B5558, calls Shl09_calculate_forward_step(out, 0x64) and adds each of its 3 results << 8 to the matching source
+ * halfword << 16. If func_80031598 returns a record: sets its kind = 1, f3 = 2, f2 = b2 and f0C = b1 of the caller's record, and
+ * stores the upper halfword of each of the 3 sums at +0x90, +0x92 and +0x94. */
 /* Allocates a transient effect carrying the source effect type and owner.
  * Places its display 0x64 scaled units forward of D_800B5558 using current aim and player yaw.
  * Called at timer 9 of the attached effect. */
@@ -463,6 +481,8 @@ void Shl09_spawn_forward_effect(ShlSrc *rec) {
 }
 
 
+/* Reads the 3-coordinate position at D_800B5578: sets fix to each coordinate << 16, pos to the coordinates, and stores the same
+ * three halfwords at +0xAC, +0xAE and +0xB0. */
 /* Copies D_800B5578 into the effect's position, fixed-point coordinates and display position.
  * Called at initialization and each attached-effect frame. */
 void Shl09_copy_attachment_position(StgRec *rec) {
@@ -489,6 +509,8 @@ void Shl09_copy_attachment_position(StgRec *rec) {
 
 extern s16 D_800B5206[];
 
+/* Builds a rotation (x = func_80039B80(), y = D_800B5206[0], z = 0) with RotMatrixYXZ, scales it by 0x1000 on each axis, applies
+ * it to the vector (0, 0, -0x1000) and stores (component * length) >> 4 for x, y and z in out[0..2]. */
 /* Writes a three-component forward step from current aim, player yaw and the supplied length.
  * Called by flying-effect initialization, forward collision registration and transient effect spawning. */
 void Shl09_calculate_forward_step(s16 *out, s32 length) {
