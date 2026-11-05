@@ -34,7 +34,7 @@ static void emit(int kind, s32 b, s32 c) {
     calls[count].kind = kind; calls[count].b = b; calls[count].c = c;
     memcpy(calls[count].image, expected, WIN);
     effects(expected, count++);
-    
+
 }
 static long long call(int kind, long long a, long long b, long long c) {
     FT_CHECK(cursor < count);
@@ -42,7 +42,7 @@ static long long call(int kind, long long a, long long b, long long c) {
     FT_CHECK(kind == calls[cursor].kind && (u8 *)(intptr_t)a == active && b == calls[cursor].b && c == calls[cursor].c);
     FT_CHECK(memcmp(active, calls[cursor].image, WIN) == 0);
     effects(active, cursor++);
-    
+
     return 0;
 }
 void functest_st06_func_80115128(void) {
@@ -50,7 +50,7 @@ void functest_st06_func_80115128(void) {
     u8 saved[WIN];
     FtGenHook *oldhook = ft_gen_hook;
     unsigned a, b, i;
-    
+
     active = ps1ram + 0x140000;
     memcpy(saved, active, WIN); ft_gen_hook = call;
     for (a = 0; a < sizeof states; a++) for (b = 0; b < 256; b++) for (mode = 0; mode < 4; mode++) {
@@ -68,9 +68,9 @@ void functest_st06_func_80115128(void) {
         put32(expected + 0xC, 0);
         st06__func_80115128((StgRec *)active);
         FT_CHECK(cursor == count && memcmp(active, expected, WIN) == 0);
-        
+
     }
     ft_gen_hook = oldhook;
-    
+
     memcpy(active, saved, WIN);
 }
