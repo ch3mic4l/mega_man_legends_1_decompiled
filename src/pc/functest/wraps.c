@@ -555,33 +555,33 @@ FTG_D(FTG_SHL02_REGISTER, shl_02__Stg_near_obj_register, (StgRec *p), (p), p, 0,
 _Static_assert(FT_SAME_TYPE(shl_02__func_800D8F08, __real_shl_02__func_800D8F08), "projectile setup signature");
 _Static_assert(FT_SAME_TYPE(shl_02__Stg_near_obj_register, __real_shl_02__Stg_near_obj_register), "projectile register signature");
 FTG_D(FTG_SHL03_8C6C, shl_03__func_800D8C6C, (u8 *p), (p), p, 0, 0)
-FTG_D(FTG_SHL03_8CF4, shl_03__func_800D8CF4, (ShlSrc *p), (p), p, 0, 0)
-FTG_D(FTG_SHL03_8D5C, shl_03__func_800D8D5C, (StgRec *p), (p), p, 0, 0)
+FTG_D(FTG_SHL03_8CF4, shl_03__Shl_spawn_trail_effect, (ShlSrc *p), (p), p, 0, 0)
+FTG_D(FTG_SHL03_8D5C, shl_03__Shl03_register_collision, (StgRec *p), (p), p, 0, 0)
 FTG_R(FTG_37634, func_80037634, (u8 *p, s32 n), (p, n), p, n, 0)
 _Static_assert(FT_SAME_TYPE(__wrap_func_80037634, func_80037634), "projectile limit signature");
 _Static_assert(FT_SAME_TYPE(shl_03__func_800D8C6C, __real_shl_03__func_800D8C6C), "impact signature");
-_Static_assert(FT_SAME_TYPE(shl_03__func_800D8CF4, __real_shl_03__func_800D8CF4), "trail signature");
-_Static_assert(FT_SAME_TYPE(shl_03__func_800D8D5C, __real_shl_03__func_800D8D5C), "registration signature");
+_Static_assert(FT_SAME_TYPE(shl_03__Shl_spawn_trail_effect, __real_shl_03__Shl_spawn_trail_effect), "trail signature");
+_Static_assert(FT_SAME_TYPE(shl_03__Shl03_register_collision, __real_shl_03__Shl03_register_collision), "registration signature");
 
 FTG_D(FTG_ST03_B2CC, st03__func_8010B2CC, (StgRec *p), (p), p, 0, 0)
 _Static_assert(FT_SAME_TYPE(st03__func_8010B2CC, __real_st03__func_8010B2CC), "scene setup signature");
-FTG_D(FTG_SHL05_94C0, shl_05__func_800D94C0, (StgRec *p), (p), p, 0, 0)
-FTG_DR(FTG_SHL05_90B0, shl_05__func_800D90B0, (StgRec *p), (p), p, 0, 0)
-_Static_assert(FT_SAME_TYPE(shl_05__func_800D94C0, __real_shl_05__func_800D94C0), "spawn distance signature");
-_Static_assert(FT_SAME_TYPE(shl_05__func_800D90B0, __real_shl_05__func_800D90B0), "spawn landing signature");
+FTG_D(FTG_SHL05_94C0, shl_05__Shl05_update_distance_value, (StgRec *p), (p), p, 0, 0)
+FTG_DR(FTG_SHL05_90B0, shl_05__Shl05_resolve_shot_contact, (StgRec *p), (p), p, 0, 0)
+_Static_assert(FT_SAME_TYPE(shl_05__Shl05_update_distance_value, __real_shl_05__Shl05_update_distance_value), "spawn distance signature");
+_Static_assert(FT_SAME_TYPE(shl_05__Shl05_resolve_shot_contact, __real_shl_05__Shl05_resolve_shot_contact), "spawn landing signature");
 typedef struct Shl06Rec Shl06Rec;
-FTG_D(FTG_SHL06_8DD8, shl_06__func_800D8DD8, (Shl06Rec *p, Shl06Rec *q), (p, q), p, q, 0)
-FTG_D(FTG_SHL06_8E44, shl_06__func_800D8E44, (StgRec *p, s32 a, s32 b), (p, a, b), p, a, b)
+FTG_D(FTG_SHL06_8DD8, shl_06__Shl06_copy_shot, (Shl06Rec *p, Shl06Rec *q), (p, q), p, q, 0)
+FTG_D(FTG_SHL06_8E44, shl_06__Shl06_launch_shot, (StgRec *p, s32 a, s32 b), (p, a, b), p, a, b)
 FTG_V(FTG_NEARCLEAR, Nearobj_mask_clear, (s8 a), (a), a, 0, 0)
 FTG_R(FTG_39B80, func_80039B80, (void), (), 0, 0, 0)
-_Static_assert(FT_SAME_TYPE(shl_06__func_800D8DD8, __real_shl_06__func_800D8DD8), "projectile copy signature");
-_Static_assert(FT_SAME_TYPE(shl_06__func_800D8E44, __real_shl_06__func_800D8E44), "projectile aim signature");
+_Static_assert(FT_SAME_TYPE(shl_06__Shl06_copy_shot, __real_shl_06__Shl06_copy_shot), "projectile copy signature");
+_Static_assert(FT_SAME_TYPE(shl_06__Shl06_launch_shot, __real_shl_06__Shl06_launch_shot), "projectile aim signature");
 _Static_assert(FT_SAME_TYPE(__wrap_Nearobj_mask_clear, Nearobj_mask_clear), "near clear signature");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80039B80, func_80039B80), "heading signature");
-FTG_D(FTG_SHL06_8C2C, shl_06__func_800D8C2C, (StgRec *p), (p), p, 0, 0)
-FTG_D(FTG_SHL06_8D28, shl_06__func_800D8D28, (StgRec *p), (p), p, 0, 0)
-_Static_assert(FT_SAME_TYPE(shl_06__func_800D8C2C, __real_shl_06__func_800D8C2C), "flight burst signature");
-_Static_assert(FT_SAME_TYPE(shl_06__func_800D8D28, __real_shl_06__func_800D8D28), "flight near signature");
+FTG_D(FTG_SHL06_8C2C, shl_06__Shl06_spawn_impact, (StgRec *p), (p), p, 0, 0)
+FTG_D(FTG_SHL06_8D28, shl_06__Shl06_register_collision, (StgRec *p), (p), p, 0, 0)
+_Static_assert(FT_SAME_TYPE(shl_06__Shl06_spawn_impact, __real_shl_06__Shl06_spawn_impact), "flight burst signature");
+_Static_assert(FT_SAME_TYPE(shl_06__Shl06_register_collision, __real_shl_06__Shl06_register_collision), "flight near signature");
 
 /* st0f's scene phase: typed overlay doubles and main queries. */
 FTG_D(FTG_ST0F_3C28, st0f__func_80103C28, (StgRec *p), (p), p, 0, 0)
@@ -1017,13 +1017,13 @@ FTG_D(FTG_SHL_8AB8, shl_0d__func_800D8AB8, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_SHL_8D08, shl_0d__func_800D8D08, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_SHL04_8ADC, shl_04__func_800D8ADC, (StgRec *a, s32 b), (a, b), a, b, 0)
 FTG_D(FTG_SHL04_8AE4, shl_04__func_800D8AE4, (u8 *a, SVECTOR *b), (a, b), a, b, 0)
-FTG_D(FTG_SHL04_89F8, shl_04__func_800D89F8, (void *a), (a), a, 0, 0)
+FTG_D(FTG_SHL04_89F8, shl_04__Shl04_register_follow_collision, (void *a), (a), a, 0, 0)
 void func_800D8ADC(StgRec *, s32);
 void func_800D8AE4(u8 *, SVECTOR *);
 void func_800D89F8(void *);
 _Static_assert(FT_SAME_TYPE(shl_04__func_800D8ADC, func_800D8ADC), "shl_04 hit double type");
 _Static_assert(FT_SAME_TYPE(shl_04__func_800D8AE4, func_800D8AE4), "shl_04 matrix double type");
-_Static_assert(FT_SAME_TYPE(shl_04__func_800D89F8, func_800D89F8), "shl_04 register double type");
+_Static_assert(FT_SAME_TYPE(shl_04__Shl04_register_follow_collision, func_800D89F8), "shl_04 register double type");
 s32 func_800D8A6C(StgRec *);
 s32 Shl_probe_beam_path(StgRec *);
 s32 Shl_test_beam_contact(StgRec *);
