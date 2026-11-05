@@ -6,22 +6,25 @@
 #include "common.h"
 #include "runtime.h"
 #include "memmap.h"
+#include "startscr.h"
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-extern s8 Game_stage[];
 void st0e__Stg_obj_init_child(StgRec *);
 #define REC 0x140000u
 #define CHILD 0x142000u
 static u8 expected[PS1_RAM_SIZE], saved[PS1_RAM_SIZE];
 static unsigned calls, initial_stage, later_stage, allocated;
+static u8 *stage_byte(void) {
+    return (u8 *)D_800C1B10 + 0x50; /* PS1-layout: stage byte in Game_work (0x210 bytes). */
+}
 static void word(unsigned off,u32 v) { memcpy(expected+off,&v,4); }
 static void half(unsigned off,u16 v) { memcpy(expected+off,&v,2); }
 static void snapshot(void) { FT_CHECK(memcmp(ps1ram,expected,sizeof(expected))==0); }
 static u8 *allocate(void) {
     FT_CHECK(calls++==1);
     word(REC+0x40,0x2E808080); expected[REC+8]=1; expected[REC+9]=expected[REC+0xA]=0; word(REC+0x2C,0x1000); snapshot();
-    expected[(u8 *)Game_stage-ps1ram]=later_stage; Game_stage[0]=(s8)later_stage;
+    expected[stage_byte()-ps1ram]=later_stage; *stage_byte()=(u8)later_stage;
     return allocated?ps1ram+CHILD:NULL;
 }
 static long long call(int kind,long long a,long long b,long long c) {
@@ -49,7 +52,7 @@ void functest_st0e_Stg_obj_init_child(void) {
         memcpy(expected,saved,sizeof(expected));
         for(i=0;i<sizeof(StgRec)+32;i++) { expected[REC-16+i]=(u8)(i*37+s+l); expected[CHILD-16+i]=(u8)(i*29+a+l); }
         initial_stage=stages[s]; later_stage=stages[l]; allocated=a;
-        expected[(u8 *)Game_stage-ps1ram]=initial_stage;
+        expected[stage_byte()-ps1ram]=initial_stage;
         memcpy(ps1ram,expected,sizeof(expected));
         word(REC+0x18,0x1000); word(REC+0x1C,0); word(REC+0x20,0x1000); word(REC+0x24,0);
         word(REC+0x28,0x1000); word(REC+0x2C,0); word(REC+0x30,0); word(REC+0x34,0); expected[REC]|=6;
