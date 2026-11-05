@@ -75,7 +75,7 @@ static void model(void) {
     }
     emit(FTG_ST1A_4B70,(intptr_t)(ps1ram+BASE+0x4E0),0);
     if(expected[0xAC]==expected[0xAD]) emit(FTG_2488,0,0);
-    else emit(FTG_22A8,expected[0xAC],(s16)(expected[0x4E2]|((u16)expected[0x4E3]<<8)));
+    else emit(FTG_22A8,expected[0xAC],(s16)(expected[0x4E2]|((u32)expected[0x4E3]<<8)));
 }
 void functest_st1a_func_801146D8(void) {
     static const u8 states[]={0,1,2,3,4,5,6,7,8,127,128,255};
