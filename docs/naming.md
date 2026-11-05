@@ -2823,3 +2823,6 @@ The m7-names13 r1 file census is in [naming-log.md](naming-log.md#m7-names13-r1-
 | `st18 func_8010072C` | `StgFx_spawn_type_0E` | func | behaviour (m7-solsw90 r1): caller func_80101A40 supplies position/radius 0x1F4; emitted children use saved radius in f40. No family copy; game users are pool-local. |
 | `st18 func_80100CF0` | `Stg_chain_animation_1B_15` | func | behaviour (m7-solsw90 r1): func_800322A8 selects animation/entry; state 1 waits for frame byte 0x35 then starts 0x15. No family copy; game users are pool-local. |
 | `st18 func_80100D70` | `Stg_start_animation_16` | func | behaviour (m7-solsw90 r1): state 0 calls func_80030150 then func_800322A8(rec, 0x16, 0). No family copy; game users are pool-local. |
+| st18 `D_801078B4 / D_801078BC` | `Stg_vertex5_script_10 / Stg_vertex5_script_12` | data | behaviour: slot 5 vertex-pair 0x110010/0x130012 script cursors; m7-solsw90 r1. |
+| st18 `D_801078B8 / D_801078C0` | `Stg_vertex5_ticks_10 / Stg_vertex5_ticks_12` | data | behaviour: slot 5 elapsed script ticks; m7-solsw90 r1. |
+| st18 `D_801078C4 / D_801078C8` | `Stg_vertex5_schedule_10 / Stg_vertex5_schedule_12` | data | behaviour: slot 5 six-byte scene trigger cursors; m7-solsw90 r1. |
