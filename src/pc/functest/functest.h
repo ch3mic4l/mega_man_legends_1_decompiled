@@ -873,4 +873,6 @@ void functest_st06_func_80113DE4(void);
 void functest_st06_func_8010D7E8(void);
 void functest_st06_func_80110CFC(void);
 void functest_st06_func_8010DAE0(void);
+void functest_st06_func_80111EE4(void);
+void functest_st06_func_80117160(void);
 void functest_st06_func_8010F35C(void);

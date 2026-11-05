@@ -400,6 +400,8 @@ enum {
     FTG_ST1A_DA60,
     FTG_ST1A_DDAC,
     FTG_ST1A_DD24,
+    /* st06_func_80111EE4.c, st06_func_80117160.c: the per-frame updates their set-ups end with */
+    FTG_ST06_201C, FTG_ST06_7290,
     FTG_N
 };
 

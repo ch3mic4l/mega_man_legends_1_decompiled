@@ -9,7 +9,8 @@
  * and change the record: func_8002F9C4 rewrites the fields read after it (+0xE, +0x14..+0x19, +0x56), func_800322A8 rewrites +8 and
  * +0xD, so a read hoisted above a call shows. Cases: halfword signs and the 16-bit top, a signed +0xE, +8 wrapping at 0xFF.
  * func_80113784 differs only in its constants: sw 0x01D701D7 at +0x158, sw 0x1D7 at +0x15C, sw &D_80125440 at +0x10 (no sw 0 there);
- * func_80113A1C as func_80113784 without the sb 0 at +9. */
+ * func_80113A1C as func_80113784 without the sb 0 at +9. func_8010BE64 (text_80107B94.c) as func_8010DAE0 without the sw at +0x3C
+ * (it stores +0x30 twice instead). */
 #include "ftcov.h"
 #include "common.h"
 #include "ovl/stgrec.h"
@@ -17,6 +18,7 @@
 void st06__func_8010DAE0(StgRec *);
 void st06__func_80113784(StgRec *);
 void st06__func_80113A1C(StgRec *);
+void st06__func_8010BE64(StgRec *);
 #define REC 0x1a0000u
 
 static u16 e14, e16, e18, e56;
@@ -39,7 +41,7 @@ static long long effect(unsigned n, int kind, long long a, long long b, long lon
     return 0;
 }
 
-static void run_case(void (*fn)(StgRec *), u32 w158, u32 w15c, u32 w10, int clr09) {
+static void run_case(void (*fn)(StgRec *), u32 w158, u32 w15c, u32 w10, int clr09, int st3c) {
     static const u16 hv[] = {0, 1, 0x7fff, 0x8000, 0xffff, 0x1234};
     static const u8 bv[] = {0, 0x7f, 0x80, 0xff, 0x05};
     u8 saved[FTC_SNAP], init[FTC_SNAP], at1[FTC_SNAP], mid[FTC_SNAP], at2[FTC_SNAP], ex[FTC_SNAP];
@@ -85,7 +87,7 @@ static void run_case(void (*fn)(StgRec *), u32 w158, u32 w15c, u32 w10, int clr0
         ftc_put16(at2, 0x60, 0);
         ftc_put32(at2, 0x34, (u32)e14 << 16);
         ftc_put32(at2, 0x38, (u32)e16 << 16);
-        ftc_put32(at2, 0x3C, (u32)e18 << 16);
+        if (st3c) ftc_put32(at2, 0x3C, (u32)e18 << 16);
         ftc_put16(at2, 0x48, 0);
         ftc_put16(at2, 0x4C, 0);
         ftc_put16(at2, 0x4E, 0);
@@ -112,7 +114,8 @@ static void run_case(void (*fn)(StgRec *), u32 w158, u32 w15c, u32 w10, int clr0
 
 void functest_st06_func_8010DAE0(void) {
     u32 d440 = PS1_A(ps1ram + 0x125440u); /* &D_80125440 (overlay data lives in ps1ram) */
-    run_case(st06__func_8010DAE0, 0x02000200u, 0x200u, 0, 1);
-    run_case(st06__func_80113784, 0x01D701D7u, 0x1D7u, d440, 1);
-    run_case(st06__func_80113A1C, 0x01D701D7u, 0x1D7u, d440, 0);
+    run_case(st06__func_8010DAE0, 0x02000200u, 0x200u, 0, 1, 1);
+    run_case(st06__func_80113784, 0x01D701D7u, 0x1D7u, d440, 1, 1);
+    run_case(st06__func_80113A1C, 0x01D701D7u, 0x1D7u, d440, 0, 1);
+    run_case(st06__func_8010BE64, 0x02000200u, 0x200u, 0, 1, 0);
 }
