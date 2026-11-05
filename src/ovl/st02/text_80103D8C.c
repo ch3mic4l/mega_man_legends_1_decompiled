@@ -1030,7 +1030,7 @@ void Stg_fx_fade_expand(StgFx *fx) {
 /* Kind-7 subtype 1 from Stg_fx7_handlers: initializes a sprite, fades its grey, moves y by -8
  * and expands size by 8 each tick; releases it when its countdown expires. */
 void Stg_fx_fade_expand_fast(StgFx *fx) {
-    s16 timer; /* narrow on purpose: widening it changes 14 lines and shrinks the function from 232 to 224 bytes */
+    s16 timer; /* narrow on purpose: widening it changes 14 lines and shrinks the function from 232 to 224 bytes */ /* NEEDED: local timer; s16 -> s32: 14 differing lines, size 232 -> 224 B (formlint). */
 
     if (fx->f08 == 0) {
         fx->f14 = 0x3D48004E;
@@ -1138,9 +1138,9 @@ StgFx *func_80105724(u32 parent_address, s32 offset_x, s32 offset_y, s32 offset_
     /* matching form: the original's x, y, z parameters are halfwords (each one is copied into a second register at entry, as cc1 2.7.2 does for an s16
      * parameter), but the overlay declares them s32: these narrow copies, declared local_offset this order, make the same registers; the plain form (the parameters
      * stored directly) puts the copies local_offset v1/a0 and changes 22 lines */
-    s16 x = offset_x; /* narrow: an s32 copy changes 20 lines and shrinks the function from 352 to 340 bytes */
-    s16 z = offset_z; /* narrow: an s32 copy changes 21 lines and shrinks the function from 352 to 340 bytes */
-    s16 y = offset_y; /* narrow: an s32 copy swaps the s5/s6 registers of y and z (9 lines) */
+    s16 x = offset_x; /* narrow: an s32 copy changes 20 lines and shrinks the function from 352 to 340 bytes */ /* NEEDED: local x; s16 -> s32: 20 differing lines, size 352 -> 340 B (formlint). */
+    s16 z = offset_z; /* narrow: an s32 copy changes 21 lines and shrinks the function from 352 to 340 bytes */ /* NEEDED: local z; s16 -> s32: 21 differing lines, size 352 -> 340 B (formlint). */
+    s16 y = offset_y; /* narrow: an s32 copy swaps the s5/s6 registers of y and z (9 lines) */ /* NEEDED: local y; s16 -> s32: 9 differing lines (formlint). */
 
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
@@ -1213,11 +1213,11 @@ void Stg_burst_draw(StgBurst *burst) {
     prim->code = 0x2E;
     /* The paired corners are chained stores (one computed value, no reload of burst between the two stores). */
     prim->r0 = prim->g0 = prim->b0 = 0x20;
-    left = burst->x - ((s16)burst->width >> 1);
+    left = burst->x - ((s16)burst->width >> 1); /* NEEDED: cast (s16) removed (expression); 3 differing lines, size 284 -> 280 B (formlint). NEEDED: reread burst->width x2 cached in a new local of the field's own type; 59 differing lines, size 284 -> 276 B (formlint). */
     prim->x0 = prim->x2 = left;
     prim->x1 = prim->x3 = burst->width + left;
     /* Caching burst->height in a local of its own type (s16) changes 61 lines and 284 -> 276 B; the field is read twice as the asm does. */
-    top = burst->y - ((s16)burst->height >> 1);
+    top = burst->y - ((s16)burst->height >> 1); /* NEEDED: cast (s16) removed (expression); 3 differing lines, size 284 -> 280 B (formlint). NEEDED: reread burst->height x2 cached in a new local of the field's own type; 61 differing lines, size 284 -> 276 B (formlint). */
     prim->y0 = prim->y1 = top;
     prim->y2 = prim->y3 = burst->height + top;
     u_base = (u32)burst->tag << 5;
@@ -1428,7 +1428,7 @@ void func_80105E60(StgRec *rec) {
  * Proposed name: Stg_anim_advance (copies outside pool). */
 s32 func_80106054(StgAnim *animation) {
     StgAnimCmd *c; /* current script command */
-    s8 control; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
+    s8 control; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */ /* NEEDED: local control; s8 -> s32: 9 differing lines, size 180 -> 172 B (formlint). */
     c = PS1_P(StgAnimCmd, animation->entry);
     animation->prev_image = animation->cur_image;
     control = c->ctl;
@@ -1446,7 +1446,7 @@ s32 func_80106054(StgAnim *animation) {
     c = PS1_P(StgAnimCmd, animation->entry);
     animation->entry_ticks = c->dur;
     animation->ticks_shown = 0;
-    animation->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    animation->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2; /* u8 hi is at most 255: hi << 8 is at most 65280, within signed int. */
     return 0;
 }
 
@@ -1519,7 +1519,7 @@ void func_8010628C(StgRec *rec) {
     func_8002DD1C(uv, tile_info[2], 0);
     tick = (u8)rec->f0C + 1;
     rec->f0C = tick;
-    if ((s8)tick == D_80107E4D[rec->f0D * 2]) {
+    if ((s8)tick == D_80107E4D[rec->f0D * 2]) { /* NEEDED: cast (s8) removed (expression); 10 differing lines, size 224 -> 220 B (formlint). */
         rec->f0D = rec->f0D + 1;
         rec->f0C = 0;
         if (rec->f0D == 0xE) {
@@ -1548,7 +1548,7 @@ void func_8010636C(StgRec *rec) {
     func_8002DD1C(uv, tile_info[2], 0);
     tick = (u8)rec->f0C + 1;
     rec->f0C = tick;
-    if ((s8)tick == D_80107E69[rec->f0D * 2]) {
+    if ((s8)tick == D_80107E69[rec->f0D * 2]) { /* NEEDED: cast (s8) removed (expression); 10 differing lines, size 224 -> 220 B (formlint). */
         rec->f0D = rec->f0D + 1;
         rec->f0C = 0;
         if (rec->f0D == 5) {
@@ -1570,14 +1570,14 @@ extern u8 D_80107E75[];
 void func_8010644C(StgRec *rec) {
     u8 uv[8];
     s32 tile_info[4];
-    u8 tick; /* Widening to s32/u32 changes one listing line, with unchanged size. */
-    u8 u_base; /* narrow on purpose: widening it to s32/u32 changes 6 lines and shrinks the function from 224 to 220 bytes (the move/addiu pair before the tile stores goes; as st17:func_80114AA0) */
+    u8 tick; /* Widening to s32/u32 changes one listing line, with unchanged size. */ /* NEEDED: local tick; u8 -> u32: 1 differing line (formlint). NEEDED: local tick; u8 -> s32: 1 differing line (formlint). */
+    u8 u_base; /* narrow on purpose: widening it to s32/u32 changes 6 lines and shrinks the function from 224 to 220 bytes (the move/addiu pair before the tile stores goes; as st17:func_80114AA0) */ /* NEEDED: local u_base; u8 -> u32: 6 differing lines, size 224 -> 220 B (formlint). NEEDED: local u_base; u8 -> s32: 6 differing lines, size 224 -> 220 B (formlint). */
 
     func_8002DC84(tile_info, rec->f1C, 0, 6);
     func_8002DD1C(uv, tile_info[2], 0);
     tick = rec->f0C + 1;
     rec->f0C = tick;
-    if ((s8)tick == D_80107E75[rec->f0D * 2]) {
+    if ((s8)tick == D_80107E75[rec->f0D * 2]) { /* NEEDED: cast (s8) removed (expression); 10 differing lines, size 224 -> 220 B (formlint). */
         rec->f0D = rec->f0D + 1;
         rec->f0C = 0;
         if (rec->f0D == 9) {
@@ -1604,9 +1604,9 @@ void func_8010652C(StgRec *rec) {
     s32 u_base;
     s32 v_base;
 
-    tick = (u8)rec->f0C + 1;
+    tick = (u8)rec->f0C + 1; /* NEEDED: cast (u8) removed (expression); 1 differing line (formlint). */
     rec->f0C = tick;
-    if ((s8)tick == D_80107E89[rec->f0D * 2]) {
+    if ((s8)tick == D_80107E89[rec->f0D * 2]) { /* NEEDED: cast (s8) removed (expression); 10 differing lines, size 432 -> 424 B (formlint). */
         rec->f0D = rec->f0D + 1;
         rec->f0C = 0;
         if (rec->f0D == 0xC) {
