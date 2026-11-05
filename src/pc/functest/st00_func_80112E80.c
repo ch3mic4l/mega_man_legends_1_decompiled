@@ -22,7 +22,10 @@ static s32 get16(const u8 *p) { u16 v;memcpy(&v,p,2);return v<32768?v:(s32)v-655
 static void check_record(void) { u32 slot;memcpy(&slot,ps1ram+SLOT,4);FT_CHECK(slot==slot_expected);FT_CHECK(memcmp(ps1ram+ACT,actor_expected,sizeof actor_expected)==0);FT_CHECK(memcmp(ps1ram+REC,expected,WIN)==0); }
 static MATRIX *rotate(SVECTOR *angle,MATRIX *out) {
     FT_CHECK(phase==0 && angle->vx==0x400 && angle->vy==0 && angle->vz==0);
-    check_record();memset(out,0x63,sizeof *out);rotation=out;phase=1;return out;
+    check_record();memset(out,0x63,sizeof *out);rotation=out;
+    /* The assembly captures the actor before even the first library call. */
+    if(change) { slot_expected=PS1_KSEG0_BASE+ACT+0x400;put32(ps1ram+SLOT,slot_expected); }
+    phase=1;return out;
 }
 static long long multiply(int kind,long long a,long long b,long long c) {
     FT_CHECK(phase==1 && kind==FTG_MUL0);

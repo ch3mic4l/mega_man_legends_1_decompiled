@@ -350,6 +350,10 @@ enum {
     FTG_ST14_BCD8,
     FTG_ST14_BC50,
     FTG_ST1D_3ACC,
+    FTG_ST06_SCENE_INIT,
+    FTG_ST06_SCENE_DISPATCH,
+    FTG_ST06_SCENE_CAMERA,
+    FTG_ST06_SCENE_FINISH,
     FTG_N
 };
 
@@ -591,6 +595,7 @@ extern FtAlloc *ft_hook_func_80031734;
 
 extern FtGenHook *ft_hook_st14_B840;
 
+extern FtGenHook *ft_hook_st06_func_80105D20;
 #endif
 
 extern int ft_st09_d6ec_wrap;

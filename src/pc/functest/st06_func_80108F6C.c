@@ -51,6 +51,21 @@ static void finish(void) {
     }
     if((get16(expected+0x34a)&0x1ff)==0) { expected[9]=1;put16(expected+0xa,0); }
 }
+typedef struct Case {
+    unsigned state,seed,changes;
+    u16 saved,flags;
+    s32 height,hit,turn;
+} Case;
+static void exercise(Case c) {
+    for(unsigned i=0;i<WIN;i++) expected[i]=(u8)(i*37+c.seed);
+    expected[0xa]=(u8)c.state;put16(expected+0x2e,c.saved);
+    put16(expected+0x56,(u16)(c.seed*173));memcpy(ps1ram+REC,expected,WIN);
+    if(c.state==0) { expected[0xa]=1;put16(expected+0x44,0xc0);put16(expected+0x66,0x18);expected[0xac]=9; }
+    phase=0;change=c.changes;subflags=c.flags;height_result=c.height;hit_result=c.hit;turn_result=c.turn;
+    case_id=c.seed;st06__func_80108F6C((StgRec *)(ps1ram+REC));
+    if(c.state<2) { FT_CHECK(phase==4);finish(); } else FT_CHECK(phase==0);
+    FT_CHECK(memcmp(ps1ram+REC,expected,WIN)==0);
+}
 void functest_st06_func_80108F6C(void) {
     static const u8 states[]={0,1,2,127,255};
     static const s32 heights[]={-32768,-1,0,1,32767,0x12348000};
@@ -60,20 +75,27 @@ void functest_st06_func_80108F6C(void) {
     static const s32 turns[]={-4096,-1,0,1,4096,0x1234};
     u8 saved[WIN];FtTurn *oldturn=ft_hook_func_80031BEC;FtMove *oldmove=ft_hook_func_8002FEA4;
     FtProbeRec *oldhit=ft_hook_func_8004B414,*oldheight=ft_hook_func_80048E6C;
-    unsigned s,h,g,b,f,k,i,serial=0;
+    unsigned s,h,g,b,f,k,bit,serial=0;
     diagnostic=0;memcpy(saved,ps1ram+REC,WIN);
     ft_hook_func_80031BEC=turn;ft_hook_func_8002FEA4=move;
     ft_hook_func_8004B414=hit;ft_hook_func_80048E6C=height;
     for(s=0;s<5;s++) for(h=0;h<6;h++) for(g=0;g<7;g++) for(b=0;b<6;b++) for(f=0;f<5;f++) for(k=0;k<2;k++) {
-        for(i=0;i<WIN;i++) expected[i]=(u8)(i*37+serial);
-        expected[0xa]=states[s];put16(expected+0x2e,(u16)(signed16((u16)heights[h])-gaps[g]));
-        put16(expected+0x56,(u16)(serial*173));memcpy(ps1ram+REC,expected,WIN);
-        if(states[s]==0) { expected[0xa]=1;put16(expected+0x44,0xc0);put16(expected+0x66,0x18);expected[0xac]=9; }
-        phase=0;change=k;subflags=flags[f];height_result=heights[h];hit_result=hits[b];turn_result=turns[serial%6];
-        case_id=serial;st06__func_80108F6C((StgRec *)(ps1ram+REC));
-        if(states[s]<2) { FT_CHECK(phase==4);finish(); } else FT_CHECK(phase==0);
-        FT_CHECK(memcmp(ps1ram+REC,expected,WIN)==0);serial++;
+        Case c={.state=states[s],.seed=serial,.changes=k,.saved=(u16)(signed16((u16)heights[h])-gaps[g]),
+                .flags=flags[f],.height=heights[h],.hit=hits[b],.turn=turns[serial%6]};
+        exercise(c);serial++;
     }
+    /* Keep the height gap zero so each hit bit alone decides rollback. */
+    for(bit=0;bit<32;bit++) for(k=0;k<2;k++) {
+        Case c={.state=1,.seed=serial,.changes=k,.flags=1,
+                .hit=bit==31?(-2147483647-1):(s32)(1u<<bit)};
+        exercise(c);serial++;
+    }
+    /* Isolate all nine accepted and all seven ignored subflag bits. */
+    for(bit=0;bit<16;bit++) for(k=0;k<2;k++) {
+        Case c={.state=1,.seed=serial,.changes=k,.flags=(u16)(1u<<bit)};
+        exercise(c);serial++;
+    }
+    FT_CHECK(serial==12696);
     ft_hook_func_80031BEC=oldturn;ft_hook_func_8002FEA4=oldmove;
     ft_hook_func_8004B414=oldhit;ft_hook_func_80048E6C=oldheight;
     memcpy(ps1ram+REC,saved,WIN);
