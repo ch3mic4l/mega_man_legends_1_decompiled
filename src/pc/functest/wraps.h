@@ -331,6 +331,7 @@ enum {
     FTG_ST14_B98C,
     FTG_ST14_BCD8,
     FTG_ST14_BC50,
+    FTG_ST1D_3ACC,
     FTG_N
 };
 

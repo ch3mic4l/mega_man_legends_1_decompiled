@@ -700,3 +700,5 @@ void functest_st14_func_801087E0(void);
 void functest_st14_func_8010B840(void);
 
 void functest_st14_func_801023E4(void);
+
+void functest_st1d_func_80113238(void);
