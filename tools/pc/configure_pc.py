@@ -242,7 +242,10 @@ FUNCTEST_DOUBLES = [
     ('src/main/game_800203A8.c', 'func_80023C08', 'real'),
     ('src/main/game_800203A8.c', 'func_800272D0', 'real'),
     ('src/main/game_800485E4.c', 'Contact_move_target', 'real'),
-    ('src/main/game_800485E4.c', 'func_80051F08', 'real')]
+    ('src/main/game_800485E4.c', 'func_80051F08', 'real'),
+                    ("src/main/game_800203A8.c", "Model_draw_jointed_st17", "real"),
+                    ("src/main/game_800203A8.c", "Model_draw_jointed", "real"),
+                    ]
 # a double that forwards to the production function when no test sets a hook (src/pc/functest/wraps.c, func_8003AC24): the weakened symbol keeps its
 # body, which the copy also exports under this name (objcopy --add-symbol at the start of the function's own section, -ffunction-sections)
 FUNCTEST_REAL_ALIAS = {"func_8003AC24": "ft_real_func_8003AC24"}
@@ -299,7 +302,6 @@ FUNCTEST_GEN_WRAPS = ["func_8005D7C0", "func_80050C2C", "func_8001D854", "func_8
                       # func_8003A744's test (src/pc/functest/func_8003A744.c): the three GTE set-up calls
                       "SetBackColor", "SetLightMatrix", "SetColorMatrix",
                       # func_801D8490's test (src/pc/functest/support_func_801D8490.c): the draw record function Support_draw_models (C) calls
-                      "Model_draw_jointed",
                       # Support_roll_change_weapon's test (src/pc/functest/support_Support_roll_change_weapon.c): the CD query and the two asm routines of the SUPPORT overlay it calls
                       "Cd_is_busy",
                       # Support_roll_enhance_weapon's test (src/pc/functest/support_Support_roll_enhance_weapon.c): two more asm routines of the overlay and four routines of main

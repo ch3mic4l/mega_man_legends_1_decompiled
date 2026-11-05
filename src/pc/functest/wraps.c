@@ -963,8 +963,8 @@ MATRIX *__wrap_RotMatrixY(s32 r, MATRIX *m) {
     return ft_hook_RotMatrixY != NULL ? ft_hook_RotMatrixY(r, m) : __real_RotMatrixY(r, m);
 }
 
-/* Support_draw_models's callee (src/pc/functest/support_func_801D8490.c): the generic hook; the other callers are in main's own translation unit (not reached, and not observed) */
-FTG_V(FTG_28F90, Model_draw_jointed, (u8 * obj), (obj), obj, 0, 0)
+/* Model drawer calls across units and within the pool walker's unit use the same recording hook (FUNCTEST_DOUBLES). */
+FTG_D(FTG_28F90, Model_draw_jointed, (u8 * obj), (obj), obj, 0, 0)
 
 /* Scene_view_draw's model block (Scene_view_draw is MATCHING; its own test is dropped): C in the same translation unit as the caller (a FUNCTEST_DOUBLES entry: FTG_D) */
 FTG_D(FTG_24E94, func_80024E94, (u8 * data, s32 depth), (data, depth), data, depth, 0)
@@ -1364,7 +1364,6 @@ _Static_assert(FT_SAME_TYPE(__wrap_Cd_wait_idle, Cd_wait_idle), "__wrap_Cd_wait_
 _Static_assert(FT_SAME_TYPE(__real_Scene_view_draw, Scene_view_draw), "__real_Scene_view_draw vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Scene_view_draw, Scene_view_draw), "__wrap_Scene_view_draw vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Model_draw_jointed, Model_draw_jointed), "__real_Model_draw_jointed vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_Model_draw_jointed, Model_draw_jointed), "__wrap_Model_draw_jointed vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80037FB4, func_80037FB4), "__real_func_80037FB4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80024E94, func_80024E94), "__real_func_80024E94 vs its declaration");
 _Static_assert(FT_SAME_TYPE(func_80024E94, __real_func_80024E94), "func_80024E94 (the double) vs its declaration");
@@ -2314,3 +2313,5 @@ u8 * __real_func_80031734(void);
 u8 * __wrap_func_80031734(void) { return ft_hook_solsw105 ? (u8 *)(intptr_t)ft_hook_solsw105(FTG_31734, 0, 0, 0) : __real_func_80031734(); }
 void __real_st13__func_80107640(u8 *a);
 void st13__func_80107640(u8 *a) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST13_7640, FTG_ARG(a), 0, 0); else __real_st13__func_80107640(a); }
+void __real_Model_draw_jointed_st17(u8 *a);
+void Model_draw_jointed_st17(u8 *a) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_JOINTED17, FTG_ARG(a), 0, 0); else __real_Model_draw_jointed_st17(a); }
