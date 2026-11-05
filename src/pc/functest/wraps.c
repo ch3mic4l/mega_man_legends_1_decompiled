@@ -2315,3 +2315,11 @@ void __real_st13__func_80107640(u8 *a);
 void st13__func_80107640(u8 *a) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST13_7640, FTG_ARG(a), 0, 0); else __real_st13__func_80107640(a); }
 void __real_Model_draw_jointed_st17(u8 *a);
 void Model_draw_jointed_st17(u8 *a) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_JOINTED17, FTG_ARG(a), 0, 0); else __real_Model_draw_jointed_st17(a); }
+
+/* Wrap the existing double's fallback alias; its private active path is unchanged. */
+void __real___real_Cd_control_b_retry(u8 a,u8 *b,u8 *c);
+void __wrap___real_Cd_control_b_retry(u8 a,u8 *b,u8 *c) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_CD_CONTROL_ALIAS,FTG_ARG(a),FTG_ARG(b),FTG_ARG(c));else __real___real_Cd_control_b_retry(a,b,c); }
+u8 *__real_CdIntToPos(s32 a,u8 *b);
+u8 *__wrap_CdIntToPos(s32 a,u8 *b) { return ft_hook_solsw105?(u8 *)(intptr_t)ft_hook_solsw105(FTG_CD_POSITION,FTG_ARG(a),FTG_ARG(b),0):__real_CdIntToPos(a,b); }
+void __real_Cd_set_mix_volume(u8 a);
+void Cd_set_mix_volume(u8 a) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_CD_VOLUME,FTG_ARG(a),0,0);else __real_Cd_set_mix_volume(a); }
