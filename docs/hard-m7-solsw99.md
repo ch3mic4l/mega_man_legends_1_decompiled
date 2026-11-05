@@ -98,8 +98,8 @@ simplification, not an extension of the mask-local exception.
 
 ## Complete pool disposition
 
-**2 promoted / 7 fresh misses / 6 untried with a new source form.** The six
-include five standalone functions and one inline helper with no independent
+**2 promoted / 8 fresh misses / 5 untried with a new source form.** The five
+include four standalone functions and one inline helper with no independent
 expected symbol. All fifteen entries were requested in the census; fourteen
 received valid measurements. The helper's lookup error is not a zero score.
 Every unchanged row retains the base source revision recorded above. Figures are
@@ -116,7 +116,7 @@ resolved whole-unit NON_MATCHING lines / score / built:original bytes.
 | `func_8001E4C4` | 6 / 38 / 140:140 | Fresh miss in the resumed pass below: second cursor/counter saved registers still swap. Earlier sentinel, loop, counter width, cursor, goto and complete update arms are logged in `hard-m7-retry12c.md`, `hard-m7-solsw29.md`, `hard-m7-solsw50.md`. |
 | `func_8003B5B4` | 13 / 710 / 764:764 | Fresh resumed miss below: real multi-field Game_work views avoid the scalar alias; complete clean views still miss. The exact request-only diagnostic retains the old backward/raw accesses and is not eligible. `hard-m7-retry10a.md`, `hard-m7-solsw27.md`, `hard-m7-solsw65.md`. No D1 or game-variable memmap workaround. |
 | `func_8001DD88` | 15 / 1275 / 56:56 | Untried: absolute stream-byte access versus configured -G32 and required overlapping-stream order. `hard-m7-mainrule1.md`, `hard-m7-solsw64.md`. No compiler-setting change. |
-| `func_80035724` | 17 / 1000 / 432:452 | Untried: original frame pad and common-tail cross-jumping. Typed coordinates, complete arms, widths and hit-slot placements already logged; `hard-m7-retry12b.md`, `hard-m7-solsw53.md`, `hard-m7-solsw59.md`. |
+| `func_80035724` | 17 / 1000 / 432:452 | Fresh resumed miss below: real effect fields, complete arms and consumed parameters still miss; no qualifying same-offset frame witness established. Earlier typed coordinates, complete arms, widths and hit-slot placements: `hard-m7-retry12b.md`, `hard-m7-solsw53.md`, `hard-m7-solsw59.md`. |
 | `func_8001456C` | 25 / 1115 / 1360:1364 | Fresh resumed miss: best 5 / 35 / 1364:1364; the CLUT branch shape now matches, but palette-index registers still differ. Complete tab/plate-link arms were already measured. `hard-m7-maintwelfth1.md`, `hard-m7-solsw51.md`, `hard-m7-solsw69.md`. |
 | `func_8001E968` | 26 / 143 / 384:384 | Fresh resumed miss below: isolated control and best stay 20 / 108 / 384:384. Real multi-field views, per-word aggregates, byte deserialization, consumed-value reuse and complete case bodies do not match. Earlier typed input, helpers, table-store order and direct returns: `hard-m7-retry12c.md`, `hard-m7-solsw10.md`, `hard-m7-solsw50.md`, `hard-m7-solsw68.md`. No empty reload boundary. |
 | `func_80063C30` | 31 / 823 / 704:704 | Fresh resumed miss below: isolated control and best 12 / 728 / 704:704. Consumed active/phase/player-flag values and byte deserialization do not fix the separate initial byte load. Earlier defined views: exact negative array index remains UB. `hard-m7-mainseventh1.md`, `hard-m7-retry11b.md`, `hard-m7-solsw60.md`. |
@@ -594,3 +594,62 @@ not evidence that this function can be promoted as it stands.
 | `inline_game_fields_original_stage_guard` | 82 | 3605 | 776 / 764 | complete view; miss |
 | `real_timer_control_views_corrected` | 64 | 2213 | 756 / 764 | complete view; miss |
 | `inline_game_and_real_timer_controls_corrected` | 51 | 2165 | 752 / 764 | complete view; miss |
+
+
+## Resumed conversion pass: func_80035724
+
+About 17 focused minutes (23:31–23:48 PST). The unchanged isolated control is
+17/1000, 432/452 bytes. Fifteen new alternatives remain misses; source and the
+existing whole-RAM fixture stay unchanged. The 0x10-byte unused frame local
+is removed from every unpadded form; all padded variants are diagnostic only.
+
+The real effect prefix is bounded by the 0x10C-byte pool slot returned by
+func_80031598. Its asserted position, fixed vector and angle offsets are +0x14,
++0x1C and +0x64, within the 0x68-byte prefix. ObjHdr is reused. Word stores use
+real StgPos32 fields, and the lookup uses NearRec.link. Position subrecords
+supply three distinct coordinate fields. Complete counter/fill arms are the
+11-02 complete-arm form; consumed animation index, ignored hint and vector
+parameters are actual data reuse, never numeric constants or ABI changes.
+
+The fixture deliberately includes every signed byte index, including -128 and
+127, and overlaps a counter with an input position. A PL_WORK-only slot-array
+view would therefore assert an unsupported bound and is not used. The signed
+byte-table lookup probes perform the offset in PS1 address space instead of
+indexing before D_80089A8B. This has the same functional reason as the signed
+displacement reads in game_800485E4.c, but is kept question-only here: it must
+be reviewed as genuine address translation, not the refused operand-order
+round trip. No variant matches, so no ruling is relied upon for promotion.
+
+Original frame audit: the direct producer func_80034EB8 writes outgoing
+argument sp+0x10, so it does not cover the complete sp+0x10..0x1F interval.
+func_8003450C has live indices at sp+0x10/+0x14 and saves at +0x18/+0x1C;
+func_800346AC has a live position copy at +0x10..0x17. The old func_800598C8
+citation is a message-window helper, not a qualifying hit-effect sibling.
+The original forward-actor selector func_80035C90 does leave +0x10..0x37
+unused (its first local is +0x38, and passed stack addresses are +0x58/+0x70),
+but a direct producer/consumer relationship with this initializer has not
+been established. It is a possible sibling question, not accepted pad proof.
+No union of gaps, cross-overlay witness, callee home-area assumption or
+frame-size-only witness is used.
+
+A missing existing ObjHdr include in the scratch prefix was corrected before
+any successful typed-form measurement. The source receives no new include,
+view, helper, signature, field declaration or exception.
+
+| Explicit form | Lines | Score | Built / original B |
+| --- | ---: | ---: | ---: |
+| `real_effect_prefix_and_signed_address` | 32 | 1256 | 440 / 452 |
+| `real_effect_and_position_views` | 63 | 3686 | 396 / 452 |
+| `real_views_counter_switch` | 74 | 4711 | 424 / 452 |
+| `real_effect_prefix_old_pad_diagnostic` | 19 | 1070 | 440 / 452 |
+| `real_effect_positions_old_pad_diagnostic` | 50 | 3500 | 396 / 452 |
+| `complete_counter_arms_real_effect` | 32 | 1256 | 440 / 452 |
+| `complete_tail_arms_real_effect` | 32 | 1256 | 440 / 452 |
+| `consumed_animation_then_hit_index` | 41 | 1581 | 440 / 452 |
+| `consumed_ignored_hint_as_hit_index` | 32 | 1256 | 440 / 452 |
+| `consumed_vector_as_real_hit_position` | 32 | 1256 | 440 / 452 |
+| `complete_counter_arms_old_pad_diagnostic` | 19 | 1070 | 440 / 452 |
+| `complete_tail_arms_old_pad_diagnostic` | 19 | 1070 | 440 / 452 |
+| `consumed_index_old_pad_diagnostic` | 28 | 1395 | 440 / 452 |
+| `consumed_hint_old_pad_diagnostic` | 19 | 1070 | 440 / 452 |
+| `consumed_vector_old_pad_diagnostic` | 19 | 1070 | 440 / 452 |
