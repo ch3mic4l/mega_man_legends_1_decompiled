@@ -100,6 +100,7 @@ void func_8011448C(StgFx *h) {
  * Otherwise: copies the 8 bytes at +0x14 to +0x2C, the 16 bytes at f1C to +0x34 and the 8 bytes at +0x54 to +0x5C, calls
  * func_80032488(r); when D_800C4C51 == 1 sets f09 = 0 and f08 += 1.
  * Always ends with func_8002C8CC(r, 0x30, 0x200, 0). */
+#ifdef NON_MATCHING
 void func_801144DC(StgRec *r) {
     u16 temp_v1;
     u8 *temp_v0;
@@ -108,6 +109,7 @@ void func_801144DC(StgRec *r) {
         r->f00 |= 2;
         func_8002F9C4((u8 *)r, 0);
         r->f158 = 0x02000200;
+        /* device: cast word store at +0x15C, refused 2026-11-04 */
         *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
         r->f15E = 0x4210;
         r->f78 = 0;
@@ -132,6 +134,9 @@ void func_801144DC(StgRec *r) {
     }
     func_8002C8CC((u8 *)r, 0x30, 0x200, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_801144DC);
+#endif
 
 /* Handler with two phases on f09.
  * f09 == 0: calls func_800322A8(r, t[0], t[1]) with t = D_801254A4 + f08 * 4, sets f0C = t[2] and f09 += 1.
@@ -456,12 +461,14 @@ void func_80115078(ObjHdr *obj) {
 /* ORs 6 into f00, calls func_8002F9C4(r, 0), sets f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, f78, f10, f44, f46, f48, f4C,
  * f4E and f50 to 0, calls func_800322A8(r, 0x10, 0). When the byte f0C is not 0xFF f08 += 1; otherwise f08 = 6 (the word at +0x8 is cleared first).
  * Finally clears the word at +0xC (f0C..f0F). */
+#ifdef NON_MATCHING
 void func_80115128(StgRec *r) {
     u8 v;
 
     r->f00 |= 6;
     func_8002F9C4((u8 *)r, 0);
     r->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
     r->f15E = 0x4210;
     r->f78 = 0;
@@ -482,6 +489,9 @@ void func_80115128(StgRec *r) {
     r->f08 = v;
     *(u32 *)((u8 *)r + 0xC) = 0; /* PS1-layout: a word over f0C..f0F */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80115128);
+#endif
 
 /* Calls func_80032488(r) and func_8002FEA4(r, 0x61, 0, 0), increments f0F and does f08 += 1 when f0F was 0x2D. */
 void func_801151D8(StgRec *r) {
@@ -602,10 +612,12 @@ void func_801154E4(ObjHdr *h) {
 
 /* ORs 2 into f00, calls func_8002F9C4(r, 0), sets f56 = 0xC00, the word at +0x15C = 0x200, f158 = 0x02000200, f44 = 0x1640, f46 = -0x10B0,
  * f4C = -0x40, f4E = 0x30, f48, f50, f78 and f10 to 0, calls func_800322A8(r, 0, 0) and f08 += 1. */
+#ifdef NON_MATCHING
 void func_80115524(StgRec *r) {
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, 0);
     r->f56 = 0xC00;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout */
     r->f44 = 0x1640;
     r->f46 = -0x10B0;
@@ -619,6 +631,9 @@ void func_80115524(StgRec *r) {
     func_800322A8((u8 *)r, 0, 0);
     r->f08 += 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80115524);
+#endif
 
 /* Calls func_80032488(arg0). */
 void func_801155C8(StgRec *h) {
@@ -680,6 +695,7 @@ void func_80115764(ObjHdr *h) {
 /* When f08 == 0: ORs 2 into f00, calls func_8002F9C4(r, 0), sets f158 = 0x04000400, the word at +0x15C = 0x400, f15E = 0x4210, f56 = 0x8C0,
  * calls func_800322A8(r, 3, 0) and f08 += 1. Every call: fFC = 0xB when (D_800C4C58 & 7) >= 4, else 1; copies the 8 bytes at +0x14 to
  * +0x2C, the 16 bytes at +0x1C to +0x34 and the 8 bytes at +0x54 to +0x5C; calls func_80032488(r). */
+#ifdef NON_MATCHING
 void func_801157A0(StgFx *h) {
     StgRec *r = (StgRec *)h;
 
@@ -687,6 +703,7 @@ void func_801157A0(StgFx *h) {
         r->f00 |= 2;
         func_8002F9C4((u8 *)r, 0);
         r->f158 = 0x04000400;
+        /* device: cast word store at +0x15C, refused 2026-11-04 */
         *(u32 *)((u8 *)r + 0x15C) = 0x400; /* PS1-layout: a word over f15C and f15E */
         r->f15E = 0x4210;
         r->f56 = 0x8C0;
@@ -704,6 +721,9 @@ void func_801157A0(StgFx *h) {
     *(Bytes8 *)((u8 *)r + 0x5C) = *(Bytes8 *)((u8 *)r + 0x54); /* PS1-layout */
     func_80032488((u8 *)r);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_801157A0);
+#endif
 
 extern u32 D_8012556C[];
 
@@ -724,10 +744,12 @@ void func_801158B8(ObjHdr *h) {
 }
 
 /* The same function as st05's func_8011A87C (identical asm: tools/families.py). */
+#ifdef NON_MATCHING
 void func_8011594C(StgRec *r) {
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
     r->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout: word store over the halfwords f15C/f15E, as the original stores it */
     r->f54 = 0;
     r->f58 = 0;
@@ -759,6 +781,9 @@ void func_8011594C(StgRec *r) {
     r->f0D = 0;
     r->f08 = r->f08 + 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_8011594C);
+#endif
 
 /* Calls func_8002FEA4(r, f44, 0, 0). When f0D is 0 calls func_80032488(r); otherwise calls func_800322A8(r, f0E, 0) and sets f0D = 0. */
 void func_80115A58(StgRec *r) {
@@ -804,6 +829,7 @@ void func_80115ABC(ObjHdr *obj) {
  * f158 = 0x01800180, the word at +0x15C = 0x180, f15E = 0x4210, f78 = 0, pos.y = func_80048E6C(r) - 0x64 (also shifted left 16 into f20),
  * copies pos to +0x364, clears f6E, fB0 and fB2, sets f44 = 0x10, f46 = 0, f48 = 0, the s16 at +0x34C = (rand() & 0x7F) | 1, calls
  * func_800322A8(r, 0, 0), sets f08 = 1 and f0B = 0. */
+#ifdef NON_MATCHING
 void func_80115BAC(StgRec *r, s32 arg1) {
     s16 temp_v0;
 
@@ -815,6 +841,7 @@ void func_80115BAC(StgRec *r, s32 arg1) {
     r->f66 = (s16) ((rand() & 0xF) - 8);
     func_8002F9C4((u8 *)r, NULL);
     r->f158 = 0x01800180;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)r + 0x15C) = 0x180; /* PS1-layout */
     r->f15E = 0x4210;
     r->f78 = 0;
@@ -833,6 +860,9 @@ void func_80115BAC(StgRec *r, s32 arg1) {
     r->f08 = 1;
     r->f0B = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80115BAC);
+#endif
 
 /* arg1 is unused. f56 = (f56 + f66) & 0xFFF; decrements sub.f4 and, at 0, sets f08 = 3 and f09 = 0; then calls func_80115E04(r). */
 void func_80115CAC(StgRec *r, s32 arg1) {
@@ -945,6 +975,7 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80115F34);
 /* f54 = 0, f58 = 0, the halfword at +0x18 = -0x32, mask 0x02 of f00 set, func_8002F9C4(record,
  * NULL), func_800322A8(record, 1, 0), func_80116A8C(record, record + 0x4E0, 0), the word f158 =
  * 0x02000200, the word at +0x15C = 0x42100200, f09 = 1, f0D += 1, state += 1. */
+#ifdef NON_MATCHING
 void func_80115FA8(StgRec *r) {
     r->f54 = 0;
     r->f58 = 0;
@@ -954,11 +985,15 @@ void func_80115FA8(StgRec *r) {
     func_800322A8((u8 *)r, 1, 0);
     func_80116A8C(r, (StgTabRec *)((u8 *)r + 0x4E0), 0); /* PS1-layout */
     r->f158 = 0x02000200; /* stored before f15C and f09: the other order puts the lui of 0x2000200 after the 0x42100200 pair (4 lines differ) */
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)r + 0x15C) = 0x42100200; /* PS1-layout */
     r->f09 = 1;
     r->f0D++;
     r->state++;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80115FA8);
+#endif
 
 /* When state is 0: func_800322A8(r, 1, 0), func_80116A8C(r, the StgTabRec at +0x4E0, 0), f10C = 0x14, state += 1. */
 void func_80116048(StgRec *r) {
@@ -1332,12 +1367,14 @@ void func_80116C20(ObjHdr *h) {
 void func_8002F9EC(u8 *, u8 *);
 
 /* Init step of the f08 dispatch (called through D_8012587C[f08]; arg2 is the StgTabRec at +0x440): f00 |= 2, func_8002F9EC(r, 0), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, f78 = fAC = f09 = 0, fAD = 0xFF, arg2->f00 = 0. pos.y += func_80048E6C(r), arg2->f02 = pos.y, f20 = pos.y << 16, f08 += 1. */
+#ifdef NON_MATCHING
 void func_80116D28(StgRec *r, u8 *arg1, u8 *arg2) {
     s16 y; /* narrow: widening it to s32 changes 1 line (formlint) */
 
     r->f00 |= 2;
     func_8002F9EC((u8 *)r, (u8 *)0);
     r->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout: one word store over f15C/f15E, as the original does */
     r->f15E = 0x4210;
     r->f78 = 0;
@@ -1351,3 +1388,6 @@ void func_80116D28(StgRec *r, u8 *arg1, u8 *arg2) {
     r->f20 = (u32)(s32)((StgMove *)r)->pos.y << 0x10;
     r->f08++;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80116D28);
+#endif
