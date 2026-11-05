@@ -93,3 +93,18 @@ Unit: `st02/text`; colour `0x4210`.
 Best typed score: **940**, P/R. The two calls, two table-address assignments, and f56 store remain in their original source order. The typed f158 spelling also removes the earlier documented cast-based scheduling form.
 Approximately one minute of function-specific inspection and probes, excluding
 shared setup and validation. No naming change or promotion.
+
+## func_80101FD8 — unchanged FUNCTIONAL
+
+Unit: `st02/text`; colour `0x2108`.
+
+| Form | Differing lines | Score | Bytes built/expected |
+|---|---:|---:|---:|
+| Original, refused cast | 0 | 0 | 104/104 |
+| P | 10 | 1035 | 108/104 |
+| R | 10 | 1035 | 108/104 |
+| S | 9 | 1320 | 104/104 |
+
+Best typed score: **1035**, P/R. The other cast store becomes the existing typed f78 assignment; both calls and the following state increment are retained.
+Approximately one minute of function-specific inspection and probes, excluding
+shared setup and validation. No naming change or promotion.
