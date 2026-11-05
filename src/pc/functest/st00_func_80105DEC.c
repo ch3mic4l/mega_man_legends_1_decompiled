@@ -10,6 +10,7 @@ s32 st00__func_80105DEC(StgRec *);
 #define REC 0x140000u
 #define TABLE 0x160000u
 #define DESC 0x162000u
+#define DESCSIZE (256u*16u)
 #define SLOT 0x98844u
 #define WIN 0x600u
 static u8 expected[WIN];
@@ -80,13 +81,16 @@ void functest_st00_func_80105DEC(void) {
     static const u16 flags[]={0,2,8,10,0xfffd};
     static const u8 lengths[]={0,1,127,255};
     static const s32 bearings[]={0,1,0x3ff,0x400,0x7ff,0x800,0xbff,0xc00,0xfff,-32768,-1,0x12345678};
-    u8 saved[WIN],savedtab[1024],saveddesc[16],savedslot[4];
+    u8 saved[WIN],savedtab[1024],saveddesc[DESCSIZE],savedslot[4];
+    u8 descriptors[DESCSIZE],table[1024],slot[4];
     FtSound *oldsound=ft_hook_func_8001A050;FtBearing *oldbearing=ft_hook_func_80031198;
     unsigned a,b,c,d,f,l,k,i,serial=0;
     memcpy(saved,ps1ram+REC,WIN);memcpy(savedtab,ps1ram+TABLE,sizeof savedtab);
-    memcpy(saveddesc,ps1ram+DESC,16);memcpy(savedslot,ps1ram+SLOT,4);
-    put32(ps1ram+SLOT,PS1_KSEG0_BASE+TABLE);
-    for(i=0;i<256;i++) put32(ps1ram+TABLE+i*4,PS1_KSEG0_BASE+DESC);
+    memcpy(saveddesc,ps1ram+DESC,sizeof saveddesc);memcpy(savedslot,ps1ram+SLOT,4);
+    put32(slot,PS1_KSEG0_BASE+TABLE);memcpy(ps1ram+SLOT,slot,sizeof slot);
+    for(i=0;i<256;i++) put32(table+i*4,PS1_KSEG0_BASE+DESC+i*16);
+    memcpy(ps1ram+TABLE,table,sizeof table);
+    for(i=0;i<DESCSIZE;i++) descriptors[i]=(u8)(i*73+19);
     memset(paths,0,sizeof paths);
     ft_hook_func_8001A050=sound;ft_hook_func_80031198=bearing;
     for(a=0;a<6;a++) for(b=0;b<6;b++) for(c=0;c<6;c++) for(d=0;d<6;d++)
@@ -95,13 +99,20 @@ void functest_st00_func_80105DEC(void) {
         expected[2]=(u8)serial;put32(expected+0x35c,damage[a]|modes[b]);
         put16(expected+0x6e,health[c]);put16(expected+0x352,counters[d]);put16(expected+0x348,flags[f]);
         put16(expected+0x36a,(serial/2)&1);put16(expected+0x56,(u16)bearings[(serial/2)%12]);
-        bearing_return=bearings[serial%12];ps1ram[DESC+9]=lengths[l];
+        bearing_return=bearings[serial%12];
+        /* Every index has a different length, so an off-by-one lookup cannot
+         * borrow the selected descriptor's expected result. */
+        for(i=0;i<256;i++) descriptors[i*16+9]=(u8)(lengths[l]+i-expected[2]);
+        memcpy(ps1ram+DESC,descriptors,sizeof descriptors);
         memcpy(ps1ram+REC,expected,WIN);count=seen=0;effect=k;model(lengths[l]);
         FT_CHECK(st00__func_80105DEC((StgRec *)(ps1ram+REC))==1);
-        FT_CHECK(seen==count && memcmp(ps1ram+REC,expected,WIN)==0);serial++;
+        FT_CHECK(seen==count && memcmp(ps1ram+REC,expected,WIN)==0);
+        FT_CHECK(memcmp(ps1ram+TABLE,table,sizeof table)==0);
+        FT_CHECK(memcmp(ps1ram+DESC,descriptors,sizeof descriptors)==0);
+        FT_CHECK(memcmp(ps1ram+SLOT,slot,sizeof slot)==0);serial++;
     }
     for(i=0;i<10;i++) FT_CHECK(paths[i][0] && paths[i][1]);
     ft_hook_func_8001A050=oldsound;ft_hook_func_80031198=oldbearing;
     memcpy(ps1ram+REC,saved,WIN);memcpy(ps1ram+TABLE,savedtab,sizeof savedtab);
-    memcpy(ps1ram+DESC,saveddesc,16);memcpy(ps1ram+SLOT,savedslot,4);
+    memcpy(ps1ram+DESC,saveddesc,sizeof saveddesc);memcpy(ps1ram+SLOT,savedslot,4);
 }
