@@ -29,19 +29,27 @@ static s32 ground(u8 *p) {
     return height;
 }
 void functest_st0e_func_8010645C(void) {
-    static const s32 masks[] = {0, 0xFF, 0x100, 0x800, 0xF00, 0x1000, -1};
+    static const s32 masks[] = {0, 0xFF, 0x100, 0x200, 0x400, 0x800, 0xF00, 0x1000, -1};
     static const s32 heights[] = {-32768, -1, 0, 32767, 65535};
     static const u8 gates[] = {0, 1, 0x80, 0xFF};
+    static const u16 copies[] = {0,1,0x7FFF,0x8000,0xFFFF};
+    static const u32 fixed[] = {0,1,0x7FFFFFFF,1u<<31,~0u};
+    static const u16 saved_values[] = {0,1,0x8000,0xFFFF,0xDEAD};
     u8 saved[sizeof(expected)];
     unsigned i, c, h, g, f, equal;
     memcpy(saved, ps1ram + REC, sizeof(saved));
     ft_hook_func_8004B414 = probe; ft_hook_func_80048E6C = ground;
-    for (c = 0; c < 7; c++) for (h = 0; h < 5; h++)
+    for (c = 0; c < sizeof(masks)/sizeof(masks[0]); c++) for (h = 0; h < 5; h++)
     for (g = 0; g < 4; g++) for (f = 0; f < 4; f++) for (equal = 0; equal < 2; equal++) {
         u32 bits;
+        u16 initial_f54=saved_values[(c+h+g+f+equal)%5];
         s16 target = (s16)(heights[h] + (equal ? 0 : 1));
         for (i = 0; i < sizeof(expected); i++) expected[i] = (u8)(i * 37 + c + h + f);
-        half(0x2E, (u16)target); half(0x54, 0xDEAD);
+        for(i=0;i<4;i++) {
+            if(i!=1) half(0x2C+2*i,copies[(c+h+g+f+equal+i)%5]);
+            word(0x34+4*i,fixed[(c+h+g+f+equal+i)%5]);
+        }
+        half(0x2E, (u16)target); half(0x54, initial_f54);
         expected[0x74] = gates[g]; expected[0x75] = gates[f];
         memcpy(ps1ram + REC, expected, sizeof(expected));
         half(0x54, 0);
@@ -57,7 +65,7 @@ void functest_st0e_func_8010645C(void) {
             }
             bits |= 2;
         }
-        word(FLAGS, bits); half(0x54, 0xDEAD);
+        word(FLAGS, bits); half(0x54, initial_f54);
         FT_CHECK(calls == (gates[g] == 0 ? 2u : 1u));
         FT_CHECK(memcmp(ps1ram + REC, expected, sizeof(expected)) == 0);
     }
