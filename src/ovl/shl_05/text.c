@@ -340,9 +340,20 @@ typedef struct {
 } StgCopy34;
 PS1_LAYOUT(StgCopy34, 0x34);
 
+/* Returns settled (0 unless set below). Sets f74 = 1, calls Shl05_update_distance_value(rec), contact_mask =
+ * func_8004B414(rec); nothing more happens when contact_mask == 0. When contact_mask & 0x1000 is set: if
+ * |f46| < 0x1001, settled = 1 and f44, f46, f48, f4C, f4E, f50 are cleared; else f46 = |f46 *
+ * 0xA0| >> 8 and f44, f48 are halved (arithmetic shift). Then if Game_stage[0] == 0xB and
+ * pos.y == -1: func_80031930(rec), func_8001A050(0x102, &pos), fx = func_80031618(), copy the
+ * 0x34 bytes at +0x88 into fx + 0x14 when fx is non-NULL, then func_800D9574(rec, fx) (even
+ * when fx is NULL); otherwise func_8001A050(0x129, &pos), fx = func_80031618() and, when non-
+ * NULL, kind = 1, f2 = 0x83, f3 = 0 and the same copy. When contact_mask & 0x1000 is clear:
+ * func_8001A050(0x129, &pos) unless (Game_stage[0] == 0xB and pos.y == -1), then the same fx
+ * fill as above. When contact_mask != 0, func_8004AC8C(rec + 0x44, mask) runs last. */
 /* Tests terrain contact, reflects or stops the shot and returns whether it settled.
  * Emits the contact sound and effect, with a special release at stage 0x0B's floor.
  * Called during initialization and the flying and landed states. */
+/* Original-note local names: `mask` is now `contact_mask`. */
 s32 Shl05_resolve_shot_contact(StgRec *rec) {
     s32 settled;
     s32 contact_mask;
@@ -411,6 +422,7 @@ s32 Shl05_resolve_shot_contact(StgRec *rec) {
     return settled;
 }
 
+/* Velocity step: adds f4C/f4E/f50 to f44/f46/f48, clamps each to +-0x6000, then adds each shifted left 8 to the fixed-point words. */
 /* Adds acceleration to the shot velocity, clamps each component and advances fixed-point position.
  * Called by the flying and landed states.
  * Proposed Stg_integrate_clamped_velocity; FUNCTIONAL. */
@@ -447,7 +459,9 @@ extern s8 D_800B56CC;
 
 typedef struct {
     u8 b[8];
-} Bytes8; /* unaligned-capable 8-byte copy unit */
+} Bytes8; /* Fills the effect record dst: f00 = 5, f02 = 0x80, f03 = 2, f0E = 1, f0D = 1 when D_800B56CC is 0 (else 2),
+ * and copies the 8 bytes at src + 0x14 to dst + 0x38. Called by Shl05_update_flying_shot when the shot ends. */
+/* unaligned-capable 8-byte copy unit */
 
 /* Initializes an allocated impact effect at the source shot position.
  * D_800B56CC selects variant 1 or 2; called when the shot is released. */
@@ -464,6 +478,8 @@ void Shl05_fill_impact_effect(StgRec *src, StgRec *dst) {
     *(Bytes8 *)((u8 *)dst + 0x38) = *(Bytes8 *)((u8 *)src + 0x14);
 }
 
+/* distance = func_800D9508(D_800B51C4, &pos); Shl05_player_distance = 0x80 if distance >= 0x1C00 (unsigned), else distance >>
+ * 6. */
 /* Stores the scaled distance from the player to the shot in Shl05_player_distance.
  * Distances at least 0x1C00 select 0x80; called by initialization and shot states. */
 void Shl05_update_distance_value(StgRec *rec) {
@@ -478,6 +494,8 @@ void Shl05_update_distance_value(StgRec *rec) {
     Shl05_player_distance = capped;
 }
 
+/* Returns SquareRoot0 of the sum of the squared per-axis differences (x, y, z halfwords) of
+ * the two positions. */
 /* Returns the integer distance between two three-coordinate positions using SquareRoot0.
  * Called when refreshing the shot's player-distance value.
  * Proposed Math_distance_3s16; family copies outside this pool. */
@@ -492,6 +510,7 @@ u32 func_800D9508(StgPos *pos_a, StgPos *pos_b) {
     return SquareRoot0((dx * dx) + (dy * dy) + (dz * dz));
 }
 
+/* Effect record fx: kind = 1, f2 = 0x19, f3 = 0, f38 = rec->pos. */
 /* Fills a kind-1, variant-0x19 effect at the source position.
  * Called for the shot's special stage-0x0B floor contact.
  * Proposed Stg_fill_position_effect_19; family copies outside this pool. */
