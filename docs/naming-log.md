@@ -1095,4 +1095,16 @@ The report lists every other family copy and all dispositions.
 | `func_80102514` | `Stg_scene_init_actor_ascent` (proposed) | D_801074F4 state clears the byte timer and sets angular words before advancing state. |
 | `func_80102538` | `Stg_scene_step_actor_ascent` (proposed) | D_801074F4 state raises fixed Y/Z, emits timed effects and advances state after 100 ticks. |
 | `func_8010262C` | `Stg_scene_step_actor_departure` (proposed) | D_801074F4 state advances fixed Z, emits effects on odd countdown ticks and advances state at zero. |
+| `func_801026E0` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
+| `func_801026E8` | `Stg_scene_step_ascending_actor` (proposed) | D_80107504 mode dispatches D_801074F4[state], emits paired effects, then updates rotation and position. |
+| `func_801027A8` | `Stg_scene_step_actor_bob` (proposed) | D_80107504 mode increments a signed byte phase, writes sine-derived fixed Y and converts fixed position. |
+| `func_80102830` | `Stg_scene_dispatch_moving_actor` (proposed) | Actor update dispatches D_80107504[f09], updates the record and submits its PS1 address. |
+| `func_80102888` | `Stg_scene_update_moving_actor` (proposed) | Actor entry initializes on f08 zero, otherwise runs func_80102830. |
+| `func_801028C8` | skipped | FUNCTIONAL after D14 demotion; no fixture references this function, so it is outside the finished-function naming pass. |
+| `func_80102914` | `Stg_scene_apply_actor_animation` (proposed) | Animation update re-registers and starts animation 0 only when f0C differs from f0D, then records f0C. |
+| `func_80102970` | `Stg_release_scene_actor` (proposed) | Calls func_80031824 to mark the scene actor for deferred release from the 0x3C0-byte pool. |
+| `func_80102990` | `Stg_scene_update_animated_actor` (proposed) | Actor entry dispatches D_80107520[f08], converts fixed position, updates the record and submits its address. |
+| `func_801029F4` | `Stg_start_sequence_a` (proposed) | Trigger func_80102C44 selects D_801075F0[index], resets its tick and starts channels 0x10/0x11 with parameters 0x2A,0x33,6. |
+| `D_8010A5F8` | `Stg_sequence_a_cursor` (proposed data) | stored PS1 cursor selected from D_801075F0; the sequence calls use parameters 0x2A,0x33,6. |
+| `D_8010A5FC` | `Stg_sequence_a_tick` (proposed data) | elapsed tick counter reset at selection and each duration boundary; the sequence calls use parameters 0x2A,0x33,6. |
 | `StgHdlRec.fA4` | `script_entry` (proposed field) | Initializer installs D_8010738C; tick reads handler word 1 and controller tests its first byte for 0xFF. |

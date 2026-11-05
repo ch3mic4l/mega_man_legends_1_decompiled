@@ -1553,59 +1553,63 @@ void func_801026E0(StgRec *rec) {}
 extern u32 D_801074F4[];
 
 /* Calls the handler D_801074F4[state] with the record. Whenever the low two bits of the halfword at scratchpad 0x2 are both set:
- * func_80105724(arg0, 0x190, -0x64, 0, 1) and func_80105724(arg0, -0x190, -0x64, 0xC8, 1). Then copies f46, f4A, f4E to f54, f56, f58 and calls func_80030150(arg0 + 0x1C, arg0 + 0x14). */
-void func_801026E8(StgRec *arg0) {
-    s32 t0;
-    s32 t1;
-    s32 t2;
+ * func_80105724(rec, 0x190, -0x64, 0, 1) and func_80105724(rec, -0x190, -0x64, 0xC8, 1). Then copies f46, f4A, f4E to f54, f56, f58 and calls func_80030150(rec + 0x1C, rec + 0x14). */
+/* Proposed: Stg_scene_step_ascending_actor. */
+void func_801026E8(StgRec *rec) {
+    s32 angle_x;
+    s32 angle_y;
+    s32 angle_z;
 
-    PS1_FN(StgFn, D_801074F4[arg0->state])(arg0);
+    PS1_FN(StgFn, D_801074F4[rec->state])(rec);
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3) == 3) {
-        func_80105724(PS1_A(arg0), 0x190, -0x64, 0, 1);
-        func_80105724(PS1_A(arg0), -0x190, -0x64, 0xC8, 1);
+        func_80105724(PS1_A(rec), 0x190, -0x64, 0, 1);
+        func_80105724(PS1_A(rec), -0x190, -0x64, 0xC8, 1);
     }
-    t0 = arg0->f46;
-    t1 = arg0->f4A;
-    t2 = arg0->f4E;
-    arg0->f54 = t0;
-    arg0->f56 = t1;
-    arg0->f58 = t2;
-    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
+    angle_x = rec->f46;
+    angle_y = rec->f4A;
+    angle_z = rec->f4E;
+    rec->f54 = angle_x;
+    rec->f56 = angle_y;
+    rec->f58 = angle_z;
+    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
 }
 
 s32 rsin(s32);
 
-/* When state == 0: f0C = 0, state++. Otherwise f0C++ (a byte) and f20 = rsin(f0C << 6, the byte taken as signed) * 0x320. Always func_80030150(arg0 + 0x1C, &pos). */
-void func_801027A8(StgRec *arg0) {
-    u8 temp_v0; /* u8 needed: u32 and s32 each give 1 differing line (formlint). */
+/* When state == 0: f0C = 0, state++. Otherwise f0C++ (a byte) and f20 = rsin(f0C << 6, the byte taken as signed) * 0x320. Always func_80030150(rec + 0x1C, &pos). */
+/* Proposed: Stg_scene_step_actor_bob. */
+void func_801027A8(StgRec *rec) {
+    u8 phase; /* u8 needed: u32 and s32 each give 1 differing line (formlint). */
 
-    if (arg0->state == 0) {
-        arg0->f0C = 0;
-        arg0->state = arg0->state + 1;
+    if (rec->state == 0) {
+        rec->f0C = 0;
+        rec->state = rec->state + 1;
     } else {
-        temp_v0 = arg0->f0C + 1;
-        arg0->f0C = temp_v0;
-        arg0->f20 = (s32) (rsin((s32) ((u32) temp_v0 << 0x18) >> 0x12) * 0x320);
+        phase = rec->f0C + 1;
+        rec->f0C = phase;
+        rec->f20 = (s32) (rsin((s32) ((u32) phase << 0x18) >> 0x12) * 0x320);
     }
-    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
+    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
 }
 
 extern u32 D_80107504[];
 
 /* Calls the handler D_80107504[f09] with the record, then func_80032538(arg0) and func_800334C4 with the record's PS1 address. */
+/* Proposed: Stg_scene_dispatch_moving_actor. */
 void func_80102830(StgRec *rec) {
     PS1_FN(StgFn, D_80107504[rec->f09])(rec);
     func_80032538(rec);
     func_800334C4((s32)PS1_A(rec));
 }
 
-/* func_80101FD8(h) when f08 == 0, else func_80102830(h). */
-void func_80102888(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        func_80101FD8((StgRec *)h);
+/* func_80101FD8(obj) when f08 == 0, else func_80102830(obj). */
+/* Proposed: Stg_scene_update_moving_actor. */
+void func_80102888(ObjHdr *obj) {
+    if (((StgRec *)obj)->f08 == 0) {
+        func_80101FD8((StgRec *)obj);
         return;
     }
-    func_80102830((StgRec *)h);
+    func_80102830((StgRec *)obj);
 }
 
 void func_80102914(StgRec *arg0);
@@ -1629,29 +1633,32 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_801028C8);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
-/* When f0C != f0D: func_8002F9C4(arg0, arg0 + 0xC) and func_800322A8(arg0, 0, 0). Always f0D = f0C. */
-void func_80102914(StgRec *arg0) {
-    if (arg0->f0C != arg0->f0D) {
-        func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 0xC);
-        func_800322A8((u8 *)arg0, 0, 0);
+/* When f0C != f0D: func_8002F9C4(rec, rec + 0xC) and func_800322A8(rec, 0, 0). Always f0D = f0C. */
+/* Proposed: Stg_scene_apply_actor_animation. */
+void func_80102914(StgRec *rec) {
+    if (rec->f0C != rec->f0D) {
+        func_8002F9C4((u8 *)rec, (u8 *)rec + 0xC); /* PS1-layout: key bytes at +0x0C. */
+        func_800322A8((u8 *)rec, 0, 0);
     }
-    arg0->f0D = (s8)(u8)arg0->f0C;
+    rec->f0D = (s8)(u8)rec->f0C;
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+/* Proposed: Stg_release_scene_actor. */
 void func_80102970(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
 extern u32 D_80107520[];
 
-/* Calls the handler D_80107520[f08] with the record, then func_80030150(h + 0x1C, h + 0x14), func_80032538(h) and func_800334C4 with the PS1 address. */
-void func_80102990(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80107520[arg0->f08])(arg0);
-    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
-    func_80032538(arg0);
-    func_800334C4((s32)PS1_A(arg0));
+/* Calls the handler D_80107520[f08] with the record, then func_80030150(obj + 0x1C, obj + 0x14), func_80032538(obj) and func_800334C4 with the PS1 address. */
+/* Proposed: Stg_scene_update_animated_actor. */
+void func_80102990(ObjHdr *obj) {
+    StgRec *rec = (StgRec *)obj;
+    PS1_FN(StgFn, D_80107520[rec->f08])(rec);
+    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+    func_80032538(rec);
+    func_800334C4((s32)PS1_A(rec));
 }
 
 void func_8002D320(u32 arg0, u32 arg1, s32 arg2);
@@ -1660,10 +1667,12 @@ extern u32 D_801075F0[];
 extern volatile u32 D_8010A5F8; /* a stored address (u32 slot); matching: volatile keeps the original reload and scheduling (without it three functions change 12-13 lines each and shrink from 116 to 108 bytes) */
 extern u16 D_8010A5FC;
 
-/* Sets D_8010A5F8 = D_801075F0[arg1] and D_8010A5FC = 0, then func_8002D320(f88, 0x110010,
+/* Sets D_8010A5F8 = D_801075F0[sequence_index] and D_8010A5FC = 0, then func_8002D320(f88, 0x110010,
  * func_8002D404(the byte at the address in D_8010A5F8, 0x2A, 0x33, 6)). */
-void func_801029F4(StgRec *rec, s32 arg1) {
-    D_8010A5F8 = D_801075F0[arg1];
+/* Proposed: Stg_start_sequence_a. */
+/* Proposed globals: Stg_sequence_a_cursor, Stg_sequence_a_tick. */
+void func_801029F4(StgRec *rec, s32 sequence_index) {
+    D_8010A5F8 = D_801075F0[sequence_index];
     D_8010A5FC = 0;
     func_8002D320(rec->f88, 0x110010, func_8002D404(*PS1_P(u8, D_8010A5F8), 0x2A, 0x33, 6));
 }
