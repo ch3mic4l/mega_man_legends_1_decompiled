@@ -42,5 +42,6 @@ Stg_step_swaying_transform = 0x801043F8; // type:func
 Stg_emit_expanding_effect = 0x8010470C; // type:func
 Stg_emit_fading_effect = 0x80104904; // type:func
 Stg_step_fading_effect = 0x801049F4; // type:func
+Stg_init_effect_delay = 0x80104CF4; // type:func
 Title_enable_scene_7_actors = 0x80100D9C; // type:func
 Title_enable_scene_7_uniform_actors = 0x801016DC; // type:func

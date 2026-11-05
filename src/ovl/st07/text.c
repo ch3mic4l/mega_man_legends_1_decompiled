@@ -2564,7 +2564,7 @@ void Stg_step_fading_effect(StgFx *a) {
 
 void func_80104B34(StgRec *);
 
-/* Init of an effect record: f0D = 0, f14 = 0x3D48002E, kind |= 0x22, f22 = ((rand() & 3) << 5) + 0x20, f23 = 0, f26 = 0, the word at f38 = 0x80000 with f38.w = f38.z = 0; f08 += 1; then func_80104B34(h). */
+/* Proposed Stg_init_bobbing_effect. Initializes effect flags, texture, size and fixed-point size accumulator, then calls func_80104B34. */
 void func_80104AB4(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     fx->f0D = 0;
@@ -2580,7 +2580,8 @@ void func_80104AB4(StgRec *h) {
     func_80104B34(h);
 }
 
-/* Per-frame update. f09 == 0: f0D counts up to 0x20, then f09 += 1; otherwise f0D counts down, and at 0 f08 += 1. f30 -= 9830.4, the word at f38 += 6553.6, f38.z += 128, f38.w += 0x89 (all through double). f1C = (f2C + rsin(f38.w) * 0x10) >> 16; f1E = high half of f30, f20 = high half of f34, f24 = f38.y; f18 = (s8)f0D * 0x10101 + 0x2E000000; f26 = high byte of the halfword f38.z. */
+/* Proposed Stg_step_bobbing_effect. Ramps brightness up and down while changing fixed-point height, size
+ * and sine-offset x position. */
 void func_80104B34(StgRec *r) {
     StgFx *a = (StgFx *)r;
     s32 vx; /* the three halfwords go through int locals: a direct s16 = s16 copy loads them with lhu instead of lh, and their store order is fixed by the match */
@@ -2613,18 +2614,18 @@ void func_80104B34(StgRec *r) {
     a->f26 = (s32)((u32)(u16)a->f38.z << 0x10) >> 0x18;
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+/* Proposed Stg_release_effect_slot. Releases a 0x48 effect slot through func_80031988. */
 void func_80104CD4(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
-/* f0D = (rand() & 7) + 0x1E, f08 += 1. */
-void func_80104CF4(StgRec *r) {
+/* Chooses a 30..37-frame delay in f0D and advances f08. */
+void Stg_init_effect_delay(StgRec *r) {
     r->f0D = (rand() & 7) + 0x1E;
     r->f08++;
 }
 
-/* f0D counts down; at 0 a new record from func_80031618() (when not NULL) gets kind = 1, f2 = 0xD, f3 = 1, f0C = 0xD, f28 = this record, mask 0x20 ORed into f06, f2C/f30/f34 = this record's f1C/f1E/f20 << 16; f0D is then reloaded with (rand() & 7) + 0x1E, whether or not a record was returned. */
+/* Proposed Stg_step_effect_emitter. Counts down f0D, allocates a linked type-0x0D effect when possible and reloads the 30..37-frame delay. */
 void func_80104D34(StgRec *h) {
     StgFx *fx;
     u8 n;
@@ -2648,14 +2649,15 @@ void func_80104D34(StgRec *h) {
     }
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+/* Proposed Stg_release_effect_slot. Releases a 0x48 effect slot through func_80031988. */
 void func_80104DF0(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
 extern u32 D_80106C24[], D_80106C30[];
 
-/* Calls D_80106C24[f08] when f03 == 0, otherwise D_80106C30[f08], each with the record. */
+/* Proposed Stg_dispatch_effect_state. Dispatches D_80106C24 or D_80106C30 by f08 according to f03; main
+ * calls through ObjCall. */
 void func_80104E10(ObjHdr *h) {
     if (((StgRec *)h)->f03 == 0) {
         PS1_FN(StgFn, D_80106C24[((StgRec *)h)->f08])((StgRec *)h);
@@ -2664,7 +2666,7 @@ void func_80104E10(ObjHdr *h) {
     }
 }
 
-/* Spawns a kind-1 effect (f2 = f0C = 0xD, bit 0x20 of f06 set) at the three halfwords of pos; returns it, or 0 when the pool is full. */
+/* Proposed Stg_spawn_effect_0D. Allocates a kind-1 type-0x0D effect at the supplied position, returning NULL when allocation fails. */
 StgFx *func_80104E7C(s16 *pos) {
     StgFx *fx;
 
@@ -2686,7 +2688,7 @@ StgFx *func_80104E7C(s16 *pos) {
 
 extern u32 D_80106F04[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80106F04 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Proposed Stg_dispatch_actor_state. Dispatches D_80106F04 by f08 on a main object-loop callback. */
 void func_80104EF4(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80106F04[obj->f08])(obj);
@@ -2697,7 +2699,8 @@ extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_80105228(StgAnim *a);
 void func_800319F4(u8 *);
 
-/* Starts a palette animation: entry = D_80106DF4[script_id]; script = entry; entry_ticks = the entry's dur; ticks_shown = 0; cur_image = D_800AD168 + (lo + (hi << 8)) * 2 of the first command; when func_80105228 returns nonzero calls func_800319F4(r); f08 = 1. */
+/* Proposed Stg_anim_start. Selects the palette script and initial image, steps its command and marks the
+ * record initialized. */
 void func_80104F30(StgRec *r) {
     StgAnimCmd *c;
 
