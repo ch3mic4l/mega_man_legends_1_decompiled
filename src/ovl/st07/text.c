@@ -1725,32 +1725,35 @@ void func_80103080(StgRec *actor) {
     func_80032488(actor);
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+/* Proposed Stg_release_large_actor_slot. Releases a 0x5A4 actor slot through func_8003187C. */
 void func_801030DC(StgRec *rec) {
     func_8003187C((u8 *)rec);
 }
 
 extern u32 D_801066E8[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801066E8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Proposed Stg_dispatch_actor_state. Dispatches D_801066E8 by f08 on a main object-loop callback. */
 void func_801030FC(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_801066E8[obj->f08])(obj);
 }
 
-/* Clears the counter D_80108C14 and calls func_8002D320(f88, 0x10000f, func_8002D404(byte at *D_80108C10, 0x33, 0x37, 5)). */
+/* Proposed Stg_restart_track_0F_10. Clears D_80108C14 and applies the current D_80108C10 command to model
+ * entries 0x0F/0x10 through func_8002D320. */
 void func_80103138(StgRec *r) {
     D_80108C14 = 0;
     func_8002D320(r->f88, 0x10000f, func_8002D404(*PS1_P(u8, D_80108C10), 0x33, 0x37, 5));
 }
 
-/* Clears the counter D_80108C1C and calls func_8002D320(f88, 0x120011, func_8002D404(byte at *D_80108C18, 0x33, 0x37, 5)). */
+/* Proposed Stg_restart_track_11_12. Clears D_80108C1C and applies the current D_80108C18 command to model
+ * entries 0x11/0x12 through func_8002D320. */
 void func_80103194(StgRec *r) {
     D_80108C1C = 0;
     func_8002D320(r->f88, 0x120011, func_8002D404(*PS1_P(u8, D_80108C18), 0x33, 0x37, 5));
 }
 
-/* Two parallel lists of 4-byte entries, read through the pointers D_80108C10 (counter D_80108C14, calls func_80103138) and D_80108C18 (counter D_80108C1C, calls func_80103194). For each list the halfword at entry+2 is a duration: 0 does nothing; negative adds duration * 4 bytes to the pointer and restarts via the helper; positive counts up and, on reaching the duration, advances the pointer by 4 and restarts via the helper. */
+/* Proposed Stg_step_timed_tracks. Steps the two four-byte command streams, following negative duration
+ * jumps and advancing completed positive durations. */
 void func_801031F0(StgRec *r) {
     s32 dur;
     /* s16 kept: widening `cnt` to s32 gives 13 differing lines (296 -> 288 B) (formlint) */
@@ -1807,7 +1810,8 @@ typedef struct {
     u16 f4;
 } SceneEnt;
 
-/* Walks two lists of 6-byte entries (D_80108C20, D_80108C24) of {u16 f0, u16 f2, u16 f4}. An entry (low byte of f0 != 0xFF) whose f0 equals the halfword at +8 of the scene record D_800C4C48 and whose f2 equals the word at +0x1C of it selects D_80106720[f4] (into D_80108C10, then func_80103138) / D_801067F4[f4] (into D_80108C18, then func_80103194), and the list pointer advances by 6. Ends with func_801031F0(r). */
+/* Proposed Stg_select_scene_tracks. Matches scene key and counter against two six-byte schedules, selects
+ * track scripts and advances both timed tracks. */
 void func_80103318(StgRec *r) {
     u8 *scene;
     SceneEnt *e;
@@ -1832,8 +1836,8 @@ extern u8 D_8010682C[], D_80106844[], D_8010687C[], D_801068AC[];
 extern u32 D_80108C20, D_80108C24; /* two addresses (PS1-layout words) */
 void func_8010377C(StgRec *);
 
-/* The same set-up as func_80103EDC with the other two tables: the words D_80108C20 and D_80108C24 get the table addresses, then the
- * counter +8 steps and func_8010377C runs on the record. */
+/* Proposed Stg_init_scene_tracks. Initializes the model and two schedules chosen by stage 6, advances f08
+ * and calls func_8010377C. */
 #ifdef NON_MATCHING
 void func_80103460(StgRec *r) {
     u32 var;
@@ -1858,7 +1862,8 @@ void func_80103460(StgRec *r) {
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103460);
 #endif
 
-/* When state == 0: func_800322A8(r, 0, 0), state += 1. */
+/* Proposed Stg_start_anim_0. State zero starts animation 0 through func_800322A8 and advances state; later
+ * calls do nothing. */
 void func_8010351C(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0, 0);
@@ -1866,7 +1871,8 @@ void func_8010351C(StgRec *r) {
     }
 }
 
-/* When state == 0: func_800322A8(r, 1, 0), state += 1. */
+/* Proposed Stg_start_anim_1. State zero starts animation 1 through func_800322A8 and advances state; later
+ * calls do nothing. */
 void func_80103568(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
@@ -1874,7 +1880,8 @@ void func_80103568(StgRec *r) {
     }
 }
 
-/* When state == 0: func_800322A8(r, 1, 0), state += 1. */
+/* Proposed Stg_start_anim_1. State zero starts animation 1 through func_800322A8 and advances state; later
+ * calls do nothing. */
 void func_801035B4(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
