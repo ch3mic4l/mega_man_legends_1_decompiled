@@ -508,6 +508,7 @@ extern u8 D_8011DE20[]; /* the overlay table whose address f78 holds */
  * up three other records with func_80036294: the one named by the signed byte f0D (address stored at +0x368), the one named by its byte +0xD (+0x36C) and the
  * one named by the byte +0xE of the first (+0x370). It also sets f78 to the address of an overlay table, f10 = 0, mode 1, state 0, the three halfwords f6E, fB0 and fB2
  * to the table row's byte +8 times 0x10, calls func_800322A8(obj, 0, 0) and sets f15E = 0x4210. What the looked-up records are is not known. */
+#ifdef NON_MATCHING
 void Stg_obj_init_links(StgRec *obj) {
     s16 scale;
     u8 *link_a;
@@ -520,6 +521,7 @@ void Stg_obj_init_links(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout */
     obj->f328 = 0x26;
     *(u32 *)((u8 *)obj + 0x32C) = 0; /* PS1-layout */
@@ -547,6 +549,9 @@ void Stg_obj_init_links(StgRec *obj) {
     func_800322A8((u8 *)obj, 0, 0);
     obj->f15E = 0x4210;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", Stg_obj_init_links);
+#endif
 
 s32 func_801031E8(StgRec *);
 extern u32 D_8011DDE8[];
@@ -1752,6 +1757,7 @@ void func_80103450(ObjHdr *h) {
 
 extern u8 D_8011DE74[];
 /* Init: clears the halfwords at +0x54 and +0x58 and the words at +0x64, +0x44 and +0x48, ORs 2 into f00, calls func_8002F9C4(0), sets f158 = 0x02000200 and the word at +0x15C = 0x200. Group at +0x328: flags = 0 if mask 0x20 of f03 is set, else 0xE; copies f1A to +0x362; calls func_80036478 at +0x34C with a byte from the descriptor D_80098844[f02] and -0x60; sets f6E, fB0 and fB2 to (descriptor byte << 4) * ((f0F & 0x7F) + 1); f78 = D_8011DE74. f08 = 1. If mask 0x40 of f03 is set: f09 = 8, pos.y += 0x20 and func_800322A8(0xC); else it puts pos.y on the ground with func_80048E6C, f09 = 0 and calls func_800322A8(0). Last of all f15E = 0x4210. */
+#ifdef NON_MATCHING
 void func_801035F4(u8 *h) {
     StgRec *arg0 = (StgRec *)h;
     u8 *s;
@@ -1766,7 +1772,8 @@ void func_801035F4(u8 *h) {
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, 0);
     arg0->f158 = 0x02000200;
-    *(u32 *)&arg0->f15C = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
     s = (u8 *)arg0 + 0x328;
     if (arg0->f03 & 0x20) {
         *(u16 *)s = 0;
@@ -1797,7 +1804,7 @@ void func_801035F4(u8 *h) {
     if (arg0->f03 & 0x40) {
         arg0->f08 = 1;
         arg0->f09 = 8;
-        *(u16 *)&arg0->state = 0; /* PS1-layout: the halfword over state and f0B */
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
         ((StgMove *)arg0)->pos.y += 0x20;
         ((StgMove *)arg0)->fix.y = ((u32)((StgMove *)arg0)->pos.y) << 16;
         func_800322A8((u8 *)arg0, 0xC, 0);
@@ -1807,11 +1814,14 @@ void func_801035F4(u8 *h) {
         ((StgMove *)arg0)->fix.y = (u32)y << 16;
         arg0->f08 = 1;
         arg0->f09 = 0;
-        *(u16 *)&arg0->state = 0;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B */
         func_800322A8((u8 *)arg0, 0, 0);
     }
     arg0->f15E = 0x4210;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_801035F4);
+#endif
 
 s32 func_8003648C(void *, u8 *);
 s32 func_80105190(StgRec *arg0);

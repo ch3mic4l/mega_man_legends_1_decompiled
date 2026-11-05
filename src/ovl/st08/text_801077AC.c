@@ -363,6 +363,7 @@ void func_801077AC(StgRec *r, u32 unused) {
 }
 
 /* Init: clears f54/f58/f6E/fB0/fB2/f78, f64 = 0x80, ORs mask 2 into f00, calls func_8002F9C4(rec, NULL), sets the word at +0x158 to 0x02000200, the word at +0x15C to 0x200 and f15E = 0x4210. pos.y comes from func_80048E6C(rec) (f20 is the same value shifted up 16). Calls func_800322A8(rec, 0, 0) and sets state 0. */
+#ifdef NON_MATCHING
 void func_80107AE4(StgRec *r) {
     s16 temp_v0;
 
@@ -372,6 +373,7 @@ void func_80107AE4(StgRec *r) {
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
     r->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout */
     r->f15E = 0x4210;
     r->f78 = 0;
@@ -384,6 +386,9 @@ void func_80107AE4(StgRec *r) {
     func_800322A8((u8 *)r, 0, 0);
     r->state = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80107AE4);
+#endif
 
 extern u32 D_80113AFC[];
 
@@ -423,6 +428,7 @@ void func_80107B80(ObjHdr *obj) {
 }
 
 /* Init: like func_80107AE4 but with 0x0180 in place of 0x0200 at +0x158/+0x15C, f66 = (rand() & 0xF) - 8, pos.y = func_80048E6C(rec) - 0x64, and the position copied to +0x364. Also sets f44 = 0x10, clears f46/f48, stores (rand() & 0x7F) | 1 at +0x34C, calls func_800322A8(rec, 0, 0), then f08 = 1 and f0B = 0. */
+#ifdef NON_MATCHING
 void func_80107C70(StgRec *r, u32 arg1) {
     s16 temp_v0;
 
@@ -434,6 +440,7 @@ void func_80107C70(StgRec *r, u32 arg1) {
     r->f66 = (s16) ((rand() & 0xF) - 8);
     func_8002F9C4((u8 *)r, NULL);
     r->f158 = 0x01800180;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)r + 0x15C) = 0x180; /* PS1-layout */
     r->f15E = 0x4210;
     r->f78 = 0;
@@ -452,6 +459,9 @@ void func_80107C70(StgRec *r, u32 arg1) {
     r->f08 = 1;
     r->f0B = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80107C70);
+#endif
 
 /* Per-frame: f56 += f66 (mod 0x1000); counts sub.f4 down and on 0 sets f08 = 3, f09 = 0. Then calls func_80107EC8(rec). */
 void func_80107D70(StgRec *r, u32 arg1) {
@@ -582,6 +592,7 @@ extern u8 D_80113B24[];
  * motion words, sets scale 0x200 and colour 0x4210, copies position and rotation
  * to their saved copies and the position to both fixed-point copies, starts
  * animation D_80113B1C[0], points f10 at D_80113B24 and advances to state 1. */
+#ifdef NON_MATCHING
 void Stg_init_animated_object(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
@@ -596,6 +607,7 @@ void Stg_init_animated_object(StgRec *rec) {
     rec->f70 = 0;
     *(u32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
     rec->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout */
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -612,6 +624,9 @@ void Stg_init_animated_object(StgRec *rec) {
     *(u32 *)&rec->sub = 0;
     rec->f08 = rec->f08 + 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", Stg_init_animated_object);
+#endif
 
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_800C4C6C[];
