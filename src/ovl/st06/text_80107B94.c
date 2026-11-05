@@ -2323,11 +2323,13 @@ void func_8002F9EC(u8 *, u8 *);
 /* When f08 is 0: ORs f00 with 2, calls func_8002F9EC(h, 0), sets f158 = 0x02000200, the word at
  * +0x15C = 0x200 and f15E = 0x4210, calls func_800322A8(h, 0, 0), increments f08 and returns.
  * Otherwise copies pos to pos2, fix to fix2 and rot to rot2, then calls func_80032488(h). */
+#ifdef NON_MATCHING
 void func_8010C408(StgFx *h) {
     if (((StgRec *)h)->f08 == 0) {
         ((StgRec *)h)->f00 |= 2;
         func_8002F9EC((u8 *)h, (u8 *)0);
         ((StgRec *)h)->f158 = 0x02000200;
+        /* device: cast word store at +0x15C, refused 2026-11-04 */
         *(u32 *)((u8 *)h + 0x15C) = 0x200; /* PS1-layout; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
         ((StgRec *)h)->f15E = 0x4210;
         func_800322A8((u8 *)h, 0, 0);
@@ -2339,6 +2341,9 @@ void func_8010C408(StgFx *h) {
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     func_80032488(h);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_8010C408);
+#endif
 
 /* Copies pos to pos2 (8 bytes), fix x, y and z to fix2 and the word f28 to fix2.w, and rot to rot2
  * (8 bytes). Calls the handler D_80125168[f03] with (r, f28), then, when the mask 0x02 of f00 is

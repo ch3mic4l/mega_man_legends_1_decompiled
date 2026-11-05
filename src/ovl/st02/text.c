@@ -1288,14 +1288,19 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80101CC0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 
 /* func_8002F9C4(arg0, NULL); the words at 0x158 = 0x02000200, 0x15C = 0x21080200 and 0x78 = 0; func_800322A8(arg0, 0, 0); f08++. */
+#ifdef NON_MATCHING
 void func_80101FD8(StgRec *arg0) {
     func_8002F9C4((u8 *)arg0, NULL);
     arg0->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x21080200; /* PS1-layout: a word over f15C (0x200) and f15E (0x2108) */
     *(s32 *)((u8 *)arg0 + 0x78) = 0;
     func_800322A8((u8 *)arg0, 0, 0);
     arg0->f08++;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80101FD8);
+#endif
 
 void func_80030150(s32 *, s16 *);
 void func_800334C4(s32);
@@ -1577,15 +1582,20 @@ void func_80102888(ObjHdr *h) {
 void func_80102914(StgRec *arg0);
 
 /* f54 = f56 = f58 = 0, f158 = 0x02000200, the word at 0x15C = 0x42100200, f08++, then func_80102914(arg0). */
+#ifdef NON_MATCHING
 void func_801028C8(StgRec *rec) {
     rec->f58 = 0; /* matching: the rotation stores in the order z, x, y (coordinate order changes three listing lines) */
     rec->f54 = 0;
     rec->f56 = 0;
     rec->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout: one word store over f15C/f15E; matching: one word store for the brightness (separate f15C = 0x200; f15E = 0x4210 stores change ten listing lines and add 4 bytes) */
     rec->f08 += 1;
     func_80102914(rec);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_801028C8);
+#endif
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
@@ -1720,16 +1730,21 @@ extern u8 D_80107688[];
 
 /* func_8002F9C4(arg0, NULL), func_800322A8(arg0, 0x10, 0), f158 = 0x02000200, the word at 0x15C = 0x42100200, D_8010A608 = D_80107644,
  * D_8010A60C = D_80107688 (both as PS1 addresses), f56 = 0x800, f08++. */
+#ifdef NON_MATCHING
 void func_80102D54(StgRec *rec) {
     func_8002F9C4((u8 *)rec, NULL);
     func_800322A8((u8 *)rec, 0x10, 0);
     *(u32 *)((u8 *)rec + 0x158) = 0x02000200; /* PS1-layout: f158 through a byte offset (the field store moves: 6 differing lines) */
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout */
     D_8010A608 = PS1_A(D_80107644);
     D_8010A60C = PS1_A(D_80107688);
     rec->f56 = 0x800;
     rec->f08 = rec->f08 + 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80102D54);
+#endif
 
 /* func_800322A8(arg0, 0x10, 0), f0B = 0, state++. */
 void func_80102DDC(StgRec *rec) {
@@ -2006,6 +2021,7 @@ typedef void RegisterFn3(u8 *, u8 *, s32); /* func_8002F9C4 as func_80103704 cal
 
 /* Init step of the record (func_80103D18 runs it while the state byte +8 is 0): takes its stage-bank entry (func_8002F9C4, no key), sets the
  * words +0x158 and +0x15C, the bytes +0x143 and +0x147 to -1, rewinds both trigger cursors of func_801035F4 and steps the state. */
+#ifdef NON_MATCHING
 void func_80103704(StgRec *h) {
     /* The original passes a third argument (a2 = 0) that func_8002F9C4 ignores. The PS1 build keeps that call for the match (through a
      * three-parameter type); the PC build makes the compatible two-argument call through the shared hook, as func_80103F08 does. */
@@ -2015,6 +2031,7 @@ void func_80103704(StgRec *h) {
     PS1_FN(RegisterFn3, PS1_FN_ADDR(func_8002F9C4))((u8 *)h, NULL, 0);
 #endif
     *(u32 *)((u8 *)h + 0x158) = 0x02000200; /* PS1-layout: f158 through a byte offset: the field store (h->f158) moves after the cursor stores, 6 differing lines, 132 -> 128 B */
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)h + 0x15C) = 0x42100200; /* PS1-layout: one word store over f15C (0x200) and f15E (0x4210) */
     *(s8 *)((u8 *)h + 0x147) = -1; /* PS1-layout: a byte of pad115 */
     *(s8 *)((u8 *)h + 0x143) = -1; /* PS1-layout: a byte of pad115 */
@@ -2022,6 +2039,9 @@ void func_80103704(StgRec *h) {
     D_8010A624 = PS1_A(D_801078D0);
     h->f08 += 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80103704);
+#endif
 
 /* When state is 0: func_800322A8(rec, 1, 0) and state += 1. */
 void func_80103788(StgRec *rec) {
