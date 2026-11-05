@@ -98,7 +98,10 @@ static void run(u16 stage,u8 state,u32 message,unsigned flags,s32 probe,u8 type,
     for(i=0;i<sizeof(player);i++) player[i]=(u8)(i*53+seed);
     { static const u8 flags[]={0,0xFF,0x40,0x80,0x55,0xAA}; player[0xBD]=flags[seed%6]; }
     expected[16+0xA]=state; expected[16+5]=type; expected[16+0xE]=direction;
-    p16(expected+16,0x32,heading); p16(player,0x56,yaw); p32(player,0x184,address);
+    p16(expected+16,0x32,heading);
+    { static const u16 saved_headings[]={0,1,0x7FF,0x800,0xFFF,0x7FFF,0x8000,0xFFFF,0xA55A};
+      p16(player,0x56,state?saved_headings[seed%9]:yaw); }
+    p32(player,0x184,address);
     { static const u16 positions[]={0,0x7FFF,0x8000,0xFFFF}; for(i=0;i<3;i++) p16(player,0x14+i*2,positions[(seed+i)%4]); }
     memcpy(ps1ram+BASE,expected,SIZE); memcpy(D_800B51B0,player,sizeof(player)); memcpy(Game_stage,&stage,2); memcpy(&D_80098A58,&message,4);
     planned=seen=planned_probes=seen_probes=0; model(stage,message,flags,probe);
