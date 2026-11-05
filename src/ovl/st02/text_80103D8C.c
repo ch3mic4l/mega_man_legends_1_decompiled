@@ -664,9 +664,8 @@ void func_80104A04(StgRec *rec) {
 
 extern s8 Game_stage;
 
-/* Initialises f0E = 0; kind |= 2; f14 = 0x3CC80027 when Game_stage is 0x16, else 0x3C880026; f18 =
- * 0x2E808080; the word at +0x38 = 0xA0000; f26 = 0; f34 = 0; the word at +0x3C = 0xFFFF0000; f08
- * += 1. */
+/* Initializes the kind-6 trail source: stage-selected texture, grey colour, frame and
+ * motion accumulators. Called by func_80104CCC; proposed name: Stg_fx_trail_init (copies outside pool). */
 void func_80104A4C(StgFx *fx) {
     fx->f0E = 0;
     fx->kind |= 2;
@@ -686,25 +685,23 @@ void func_80104A4C(StgFx *fx) {
 extern u8 D_80107AC4[];
 extern u8 D_80107AC5[];
 
-/* Effect step: rotates the offset held at +0x2C..+0x30 about Y by the parent's yaw (f28 -> f56)
- * and sets the position to the parent's plus that offset. Advances the animation (f34, f26 ->
- * f22/f23 from the table); every 4th call spawns a child effect (func_80031618) that takes
- * over this one's offset state. */
+/* Follows the parent with a yaw-rotated offset, advances the four-frame texture and
+ * emits a detached child every fourth call. Proposed name: Stg_fx_trail_step (copies outside pool). */
 void func_80104AB8(StgFx *fx) {
     s32 yaw_mtx[8];
-    SVECTOR in;
-    SVECTOR out;
+    SVECTOR local_offset;
+    SVECTOR world_offset;
     StgRec *parent;
     u16 yaw; /* narrow: widening it to u32/s32 changes 7 lines and shrinks the function from 532 to 528 bytes (the yaw is read, passed as s16 and stored as a halfword) */
-    s32 off_x;
-    s16 off_y; /* narrow: an s32 local changes 4 lines (the second rand's mask and add are scheduled later) */
+    s32 child_angle;
+    s16 child_radius; /* narrow: an s32 local changes 4 lines (the second rand's mask and add are scheduled later) */
 
     parent = PS1_P(StgRec, fx->f28);
     yaw = parent->f56;
-    in.vx = *(u16 *)((u8 *)fx + 0x2C); /* PS1-layout */
-    in.vy = *(u16 *)((u8 *)fx + 0x2E); /* PS1-layout */
+    local_offset.vx = *(u16 *)((u8 *)fx + 0x2C); /* PS1-layout */
+    local_offset.vy = *(u16 *)((u8 *)fx + 0x2E); /* PS1-layout */
     yaw_mtx[0] = 0x1000;
-    in.vz = *(u16 *)((u8 *)fx + 0x30); /* PS1-layout */
+    local_offset.vz = *(u16 *)((u8 *)fx + 0x30); /* PS1-layout */
     yaw_mtx[1] = 0;
     yaw_mtx[2] = 0x1000;
     yaw_mtx[3] = 0;
@@ -713,16 +710,16 @@ void func_80104AB8(StgFx *fx) {
     yaw_mtx[6] = 0;
     yaw_mtx[7] = 0;
     RotMatrixY((s16)yaw, (MATRIX *)yaw_mtx);
-    ApplyMatrixSV((MATRIX *)yaw_mtx, &in, &out);
-    fx->f1C = ((s32)parent->f1C >> 16) + (u16)out.vx;
-    fx->f1E = ((s32)parent->f20 >> 16) + (u16)out.vy;
-    fx->f20 = ((s32)parent->f24 >> 16) + (u16)out.vz;
+    ApplyMatrixSV((MATRIX *)yaw_mtx, &local_offset, &world_offset);
+    fx->f1C = ((s32)parent->f1C >> 16) + (u16)world_offset.vx;
+    fx->f1E = ((s32)parent->f20 >> 16) + (u16)world_offset.vy;
+    fx->f20 = ((s32)parent->f24 >> 16) + (u16)world_offset.vz;
     if ((s32)fx->f34 <= 0x8FFFFF) {
         fx->f34 = fx->f34 + 0x170A3;
         *(s32 *)((u8 *)fx + 0x38) = *(s32 *)((u8 *)fx + 0x38) + 0x8000; /* PS1-layout */
         *(s32 *)((u8 *)fx + 0x3C) = *(s32 *)((u8 *)fx + 0x3C) - 0x147A; /* PS1-layout */
     }
-    fx->f26 = (fx->f26 + 1) & 3; /* f26 is reread below (not cached in a local): caching it changes 10 lines and shrinks the function from 532 to 524 bytes */
+    fx->f26 = (fx->f26 + 1) & 3; /* f26 is reread below (not cached local_offset a local): caching it changes 10 lines and shrinks the function from 532 to 524 bytes */
     fx->f24 = (s32)fx->f34 >> 16;
     fx->f22 = D_80107AC4[fx->f26 * 4];
     fx->f23 = D_80107AC5[fx->f26 * 4];
@@ -735,16 +732,16 @@ void func_80104AB8(StgFx *fx) {
             child->f3 = 0;
             child->f0C = 6;
             child->f0D = 1;
-            off_x = rand() & 0xFFF;
-            off_y = (rand() & 0x1F) + 0x64;
+            child_angle = rand() & 0xFFF;
+            child_radius = (rand() & 0x1F) + 0x64;
             child->f14 = 0x3C48002E;
             child->f24 = 0x12;
             child->f22 = 0x80;
             child->f18 = 0x2E202020;
             child->f23 = 0xA0;
             child->f28 = (s32)PS1_A(fx);
-            *(u16 *)((u8 *)child + 0x2C) = off_x; /* PS1-layout */
-            *(u16 *)((u8 *)child + 0x2E) = off_y; /* PS1-layout */
+            *(u16 *)((u8 *)child + 0x2C) = child_angle; /* PS1-layout */
+            *(u16 *)((u8 *)child + 0x2E) = child_radius; /* PS1-layout */
             *(u16 *)((u8 *)child + 0x30) = yaw; /* PS1-layout */
             *(s32 *)((u8 *)child + 0x34) = *(s32 *)((u8 *)fx + 0x38); /* PS1-layout */
             *(s32 *)((u8 *)child + 0x38) = *(s32 *)((u8 *)fx + 0x3C); /* PS1-layout */
@@ -753,8 +750,8 @@ void func_80104AB8(StgFx *fx) {
     }
 }
 
-/* When f0D is 0: calls func_80104A4C(arg0) first if f08 is 0, then func_80104AB8(arg0) and
- * returns. Otherwise calls func_80104A04(arg0). */
+/* For source records, initializes and steps the trail; for detached records, runs the orbit update.
+ * Proposed name: Stg_fx_trail_update; copies outside the pool require coordinated naming. */
 void func_80104CCC(StgRec *rec) {
     if (rec->f0D == 0) {
         if (rec->f08 == 0) {
@@ -766,8 +763,8 @@ void func_80104CCC(StgRec *rec) {
     func_80104A04(rec);
 }
 
-/* Initialises kind |= 2; f14 = 0x3CC80027 when Game_stage is 0x16, else 0x3C880026; f18 = 0x2E808080;
- * f26 = 0; f08 += 1. */
+/* Initializes stage-selected texture, grey colour and frame zero for func_80104EC8.
+ * Proposed name: Stg_fx_parent_sprite_init (copies outside pool). */
 void func_80104D30(StgFx *fx) {
     fx->kind |= 2;
     if (Game_stage == 0x16) {
@@ -789,32 +786,33 @@ typedef struct {
 PS1_LAYOUT(StgFxFrame, 4);
 extern StgFxFrame D_80107AD4[4];
 
-/* Places the effect at its parent's position offset by pos2 rotated about the parent's heading, then steps its 4-frame animation cycle. */
+/* Places a kind-6 sprite at its parent plus a yaw-rotated offset, then advances the
+ * four-frame D_80107AD4 texture cycle. Proposed name: Stg_fx_parent_sprite_step (copies outside pool). */
 void func_80104D88(StgRec *rec) {
-    s32 mtx[8]; /* the MATRIX, built by word stores: matching (see func_80104FF8) */
-    SVECTOR in;
-    SVECTOR out;
+    s32 yaw_matrix[8]; /* the MATRIX, built by word stores: matching (see func_80104FF8) */
+    SVECTOR local_offset;
+    SVECTOR world_offset;
     StgMove *parent;
-    s32 ang;
+    s32 yaw;
 
     parent = PS1_P(StgMove, ((StgFx *)rec)->f28);
-    ang = *(u16 *)&parent->rot.y; /* read as a halfword (lhu) and narrowed again at the call */
-    in.vx = ((StgMove *)rec)->pos2.x;
-    in.vy = ((StgMove *)rec)->pos2.y;
-    mtx[0] = 0x1000;
-    in.vz = ((StgMove *)rec)->pos2.z;
-    mtx[1] = 0;
-    mtx[2] = 0x1000;
-    mtx[3] = 0;
-    mtx[4] = 0x1000;
-    mtx[5] = 0;
-    mtx[6] = 0;
-    mtx[7] = 0;
-    RotMatrixY((s16)ang, (MATRIX *)mtx);
-    ApplyMatrixSV((MATRIX *)mtx, &in, &out);
-    ((StgFx *)rec)->f1C = out.vx + (parent->fix.x >> 16);
-    ((StgFx *)rec)->f1E = out.vy + (parent->fix.y >> 16);
-    ((StgFx *)rec)->f20 = out.vz + (parent->fix.z >> 16);
+    yaw = *(u16 *)&parent->rot.y; /* read as a halfword (lhu) and narrowed again at the call */
+    local_offset.vx = ((StgMove *)rec)->pos2.x;
+    local_offset.vy = ((StgMove *)rec)->pos2.y;
+    yaw_matrix[0] = 0x1000;
+    local_offset.vz = ((StgMove *)rec)->pos2.z;
+    yaw_matrix[1] = 0;
+    yaw_matrix[2] = 0x1000;
+    yaw_matrix[3] = 0;
+    yaw_matrix[4] = 0x1000;
+    yaw_matrix[5] = 0;
+    yaw_matrix[6] = 0;
+    yaw_matrix[7] = 0;
+    RotMatrixY((s16)yaw, (MATRIX *)yaw_matrix);
+    ApplyMatrixSV((MATRIX *)yaw_matrix, &local_offset, &world_offset);
+    ((StgFx *)rec)->f1C = world_offset.vx + (parent->fix.x >> 16);
+    ((StgFx *)rec)->f1E = world_offset.vy + (parent->fix.y >> 16);
+    ((StgFx *)rec)->f20 = world_offset.vz + (parent->fix.z >> 16);
     ((StgFx *)rec)->f26++;
     if (((StgFx *)rec)->f26 == 4) {
         ((StgFx *)rec)->f26 = 0;
@@ -825,8 +823,8 @@ void func_80104D88(StgRec *rec) {
 }
 
 
-/* Only when f0D is 0: calls func_80104D30(arg0) first if f08 is 0, then func_80104D88(arg0). Does
- * nothing when f0D is nonzero. */
+/* Initializes and steps the parent-relative kind-6 sprite only while f0D is zero.
+ * Proposed name: Stg_fx_parent_sprite_update (copies outside pool). */
 void func_80104EC8(StgRec *rec) {
     if (rec->f0D == 0) {
         if (rec->f08 == 0) {
@@ -838,16 +836,17 @@ void func_80104EC8(StgRec *rec) {
 
 extern s32 D_80107AE4[];
 
-/* f0F++. When f0F == 8: func_80031988(arg0). Otherwise f18 = D_80107AE4[f0F] and f24 += 0x10, with f24 clamped to 0x120 when its low halfword reaches 0x121 or more. */
+/* Advances a kind-6 child through D_80107AE4 colours, expands its size up to 0x120,
+ * and releases it on frame 8. Proposed name: Stg_fx_expand_step (copies outside pool). */
 void func_80104F1C(StgRec *rec) {
-    s32 idx;
+    s32 frame;
 
     ((StgFx *)rec)->f0F = ((StgFx *)rec)->f0F + 1;
-    idx = ((StgFx *)rec)->f0F;
-    if (idx == 8) {
+    frame = ((StgFx *)rec)->f0F;
+    if (frame == 8) {
         func_80031988((u8 *)rec);
     } else {
-        ((StgFx *)rec)->f18 = D_80107AE4[idx];
+        ((StgFx *)rec)->f18 = D_80107AE4[frame];
         ((StgFx *)rec)->f24 = ((StgFx *)rec)->f24 + 0x10;
         if ((u16)((StgFx *)rec)->f24 >= 0x121) {
             ((StgFx *)rec)->f24 = 0x120;
@@ -855,7 +854,8 @@ void func_80104F1C(StgRec *rec) {
     }
 }
 
-/* When f08 is 0: sets mask 0x02 in f00 and f08 += 1. Then always calls func_80104F1C(arg0). */
+/* Sets mask 0x02 once, then runs func_80104F1C on a kind-6 expanding child.
+ * Proposed name: Stg_fx_expand_update; structurally equal orbit wrappers have different callees. */
 void func_80104F9C(StgRec *rec) {
     if (rec->f08 == 0) {
         rec->f00 |= 2;
@@ -864,41 +864,38 @@ void func_80104F9C(StgRec *rec) {
     func_80104F1C(rec);
 }
 
-/* Increments the byte at +8. */
-void func_80104FE4(u8 *arg0) {
+/* Advances byte f08 for the kind-6 source handled by func_801051EC.
+ * Its tiny body has unrelated family copies, so it keeps its address name. */
+void func_80104FE4(u8 *record) {
     /* PS1-layout: byte counter at +8 of an unidentified record */
-    arg0[8]++;
+    record[8]++;
 }
 
-/* Takes in = pos2 (x, y, z) of this record, rotates it with RotMatrixY(halfword at rot.y of the
- * record whose address is in f28) and ApplyMatrixSV. Then allocates two nodes with
- * func_80031618(); each, when non-NULL, gets kind = 1, f2 = 6, f3 = 2, f0C = 6, f0D = 1, f0F = 0,
- * f14 = 0x3CC80027 (Game_stage 0x16) or 0x3C880026, f22 = 0xA0, f23 = 0x20, f18 = 0x2E808080, and
- * f1C, f1E, f20 = the rotated x, y, z plus the upper halves of that record's fix.x, fix.y, fix.z.
- * The first node has f0E = 0 and f24 = 0x90, the second f0E = 1 and f24 = 0x24. */
+/* Spawns two kind-6 expanding children at a yaw-rotated parent-relative offset,
+ * with stage-selected texture and different initial sizes. Proposed name: Stg_fx_expand_spawn_pair (copies outside pool). */
 void func_80104FF8(StgRec *rec) {
-    s32 mtx[8]; /* the MATRIX, built by word stores: matching (a typed MATRIX with equivalent component stores changes 16 listing lines and grows the function by 20 bytes) */
-    SVECTOR in;
-    SVECTOR out;
+    s32 yaw_matrix[8]; /* the MATRIX, built by word stores: matching (a typed MATRIX with equivalent component stores changes 16 listing lines and grows the function by 20 bytes) */
+    SVECTOR local_offset;
+    SVECTOR world_offset;
     StgMove *parent;
     StgFx *fx;
-    s32 ang;
+    s32 yaw;
 
     parent = PS1_P(StgMove, rec->f28);
-    ang = *(u16 *)&parent->rot.y; /* read as a halfword (lhu) and narrowed again at the call */
-    in.vx = ((StgMove *)rec)->pos2.x;
-    in.vy = ((StgMove *)rec)->pos2.y;
-    mtx[0] = 0x1000;
-    in.vz = ((StgMove *)rec)->pos2.z;
-    mtx[1] = 0;
-    mtx[2] = 0x1000;
-    mtx[3] = 0;
-    mtx[4] = 0x1000;
-    mtx[5] = 0;
-    mtx[6] = 0;
-    mtx[7] = 0;
-    RotMatrixY((s16)ang, (MATRIX *)mtx);
-    ApplyMatrixSV((MATRIX *)mtx, &in, &out);
+    yaw = *(u16 *)&parent->rot.y; /* read as a halfword (lhu) and narrowed again at the call */
+    local_offset.vx = ((StgMove *)rec)->pos2.x;
+    local_offset.vy = ((StgMove *)rec)->pos2.y;
+    yaw_matrix[0] = 0x1000;
+    local_offset.vz = ((StgMove *)rec)->pos2.z;
+    yaw_matrix[1] = 0;
+    yaw_matrix[2] = 0x1000;
+    yaw_matrix[3] = 0;
+    yaw_matrix[4] = 0x1000;
+    yaw_matrix[5] = 0;
+    yaw_matrix[6] = 0;
+    yaw_matrix[7] = 0;
+    RotMatrixY((s16)yaw, (MATRIX *)yaw_matrix);
+    ApplyMatrixSV((MATRIX *)yaw_matrix, &local_offset, &world_offset);
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 1;
@@ -916,9 +913,9 @@ void func_80104FF8(StgRec *rec) {
         fx->f24 = 0x90;
         fx->f22 = 0xA0;
         fx->f23 = 0x20;
-        fx->f1C = out.vx + (s16)(parent->fix.x >> 0x10);
-        fx->f1E = out.vy + (s16)(parent->fix.y >> 0x10);
-        fx->f20 = out.vz + (s16)(parent->fix.z >> 0x10);
+        fx->f1C = world_offset.vx + (s16)(parent->fix.x >> 0x10);
+        fx->f1E = world_offset.vy + (s16)(parent->fix.y >> 0x10);
+        fx->f20 = world_offset.vz + (s16)(parent->fix.z >> 0x10);
         fx->f18 = 0x2E808080;
     }
     fx = (StgFx *)func_80031618();
@@ -938,9 +935,9 @@ void func_80104FF8(StgRec *rec) {
         fx->f24 = 0x24;
         fx->f22 = 0xA0;
         fx->f23 = 0x20;
-        fx->f1C = out.vx + (s16)(parent->fix.x >> 0x10);
-        fx->f1E = out.vy + (s16)(parent->fix.y >> 0x10);
-        fx->f20 = out.vz + (s16)(parent->fix.z >> 0x10);
+        fx->f1C = world_offset.vx + (s16)(parent->fix.x >> 0x10);
+        fx->f1E = world_offset.vy + (s16)(parent->fix.y >> 0x10);
+        fx->f20 = world_offset.vz + (s16)(parent->fix.z >> 0x10);
         fx->f18 = 0x2E808080;
     }
 }

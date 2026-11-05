@@ -532,6 +532,15 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st02 0x80104A4C` | `Stg_fx_trail_init` | func | proposed; m7-solsw88 r1: Initializes the kind-6 trail source: stage-selected texture, grey colour,. |
+| `st02 0x80104AB8` | `Stg_fx_trail_step` | func | proposed; m7-solsw88 r1: Follows the parent with a yaw-rotated offset, advances the four-frame. |
+| `st02 0x80104CCC` | `Stg_fx_trail_update` | func | proposed; m7-solsw88 r1: For source records, initializes and steps the trail; for detached records,. |
+| `st02 0x80104D30` | `Stg_fx_parent_sprite_init` | func | proposed; m7-solsw88 r1: Initializes stage-selected texture, grey colour and frame zero for. |
+| `st02 0x80104D88` | `Stg_fx_parent_sprite_step` | func | proposed; m7-solsw88 r1: Places a kind-6 sprite at its parent plus a yaw-rotated offset, then. |
+| `st02 0x80104EC8` | `Stg_fx_parent_sprite_update` | func | proposed; m7-solsw88 r1: Initializes and steps the parent-relative kind-6 sprite only while f0D is. |
+| `st02 0x80104F1C` | `Stg_fx_expand_step` | func | proposed; m7-solsw88 r1: Advances a kind-6 child through D_80107AE4 colours, expands its size up to. |
+| `st02 0x80104F9C` | `Stg_fx_expand_update` | func | proposed; m7-solsw88 r1: Sets mask 0x02 once, then runs func_80104F1C on a kind-6 expanding child. |
+| `st02 0x80104FF8` | `Stg_fx_expand_spawn_pair` | func | proposed; m7-solsw88 r1: Spawns two kind-6 expanding children at a yaw-rotated parent-relative. |
 | `st02 0x80104550` | `Stg_glow_init` | func | m7-solsw88 r1: Initializes the ten glow entries at D_8010A628 and advances the record state. |
 | `st02 0x8010469C` | `Stg_glow_draw` | func | proposed; m7-solsw88 r1: Draws active D_8010A628 glow entries while f0D is set, using scaled record. |
 | `st02 0x80104870` | `Stg_glow_update` | func | proposed; m7-solsw88 r1: Object-loop handler for the glow: while f0D is set, initializes the table. |
