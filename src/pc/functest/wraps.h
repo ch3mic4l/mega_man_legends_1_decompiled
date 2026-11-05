@@ -339,6 +339,17 @@ enum {
     FTG_ST09_DAFC,
     FTG_302E4,
     FTG_ST09_F8E8,
+
+    FTG_ST14_E594,
+    FTG_ST14_91D8,
+    FTG_ST1D_8808,
+    FTG_ST14_3B10,
+    FTG_ST14_80F4,
+    FTG_ST14_8B70,
+    FTG_ST14_B98C,
+    FTG_ST14_BCD8,
+    FTG_ST14_BC50,
+    FTG_ST1D_3ACC,
     FTG_N
 };
 
@@ -575,6 +586,10 @@ enum { FTG_ST0B_444C = 47484 };
 
 enum { FTG_SOLSW100_F9EC = 67500 };
 extern int ft_solsw100_entry_wrap;
+
+extern FtAlloc *ft_hook_func_80031734;
+
+extern FtGenHook *ft_hook_st14_B840;
 
 #endif
 
