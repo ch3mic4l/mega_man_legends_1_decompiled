@@ -1,2 +1,7 @@
 // Game symbols for overlay st07. Format: name = 0x8XXXXXXX; // type:func size:0x..
 Stg_entry_setup = 0x801000B0; // type:func
+Title_play_flagged_sound = 0x80100270; // type:func
+Title_play_stage_sound = 0x801002CC; // type:func
+Title_step_record_hide = 0x801007E0; // type:func
+Title_set_record_modes = 0x80100834; // type:func
+Title_start_fx_mode_6 = 0x80101BB8; // type:func

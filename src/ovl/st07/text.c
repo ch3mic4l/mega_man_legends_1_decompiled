@@ -105,16 +105,16 @@ void func_8010021C(void) {
 
 extern s8 D_800C1B92[];
 
-/* A title controller handler: when bit 7 of D_800C1B92 is set and the state is 0, play sound 0xA and move to state 1. */
-void func_80100270(TitleCtl *c) {
+/* With mask 0x80 in D_800C1B92, state zero plays sound 0xA and advances. */
+void Title_play_flagged_sound(TitleCtl *c) {
     if ((D_800C1B92[0] & 0x80) && c->state == 0) {
         func_8001DDE4(0xA);
         c->state++;
     }
 }
 
-/* When c->state == 0: func_8001DDE4(0x24 if D_800C1B62[0] == 6, else 0x16); state++. */
-void func_801002CC(TitleCtl *c) {
+/* State zero plays sound 0x24 for stage 6, otherwise 0x16, then advances. */
+void Title_play_stage_sound(TitleCtl *c) {
     s32 id;
 
     if (c->state == 0) {
@@ -289,9 +289,8 @@ void func_801006D8(TitleCtl *c) {
 /* byte 0 of title records 2, 4, 5 and 6 (0x38-byte stride from D_800BBA90) */
 extern s8 D_800BBB00[], D_800BBB70[], D_800BBBA8[], D_800BBBE0[];
 
-/* The frame counter D_80108C0C (cleared by func_8010036C's state 0): on frame 0xDE it clears the first byte of four of the title
- * records. */
-void func_801007E0(StgHdlRec *c) {
+/* Clears title records 2, 4, 5 and 6 at frame 0xDE and advances D_80108C0C. */
+void Title_step_record_hide(StgHdlRec *c) {
     if (D_80108C0C == 0xDE) {
         D_800BBB00[0] = 0;
         D_800BBB70[0] = 0;
@@ -303,8 +302,8 @@ void func_801007E0(StgHdlRec *c) {
 
 extern s8 D_800BBAC8[], D_800BBB38[], D_800BBC18[]; /* byte 0 of title records 1, 3 and 7 */
 
-/* A title controller handler: while the word at +0x10 is 0, put title record 0's byte at 0 and records 1, 3 and 7's at 3. */
-void func_80100834(StgHdlRec *h) {
+/* At counter zero clears record 0 and selects mode 3 for title records 1, 3 and 7. */
+void Title_set_record_modes(StgHdlRec *h) {
     TitleCtl *c = (TitleCtl *)h;
     if (c->f10 == 0) {
         D_800BBA90[0] = 0;
@@ -1073,8 +1072,8 @@ void func_80101AFC(StgHdlRec *h) {
     }
 }
 
-/* f10 == 0: on the record at f2C, f09 = 6, f0A = 0. */
-void func_80101BB8(StgHdlRec *h) {
+/* At counter zero sets the f2C effect mode to 6 and clears its substate. */
+void Title_start_fx_mode_6(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     if (r->f10 == 0) {
         StgFx *fx = PS1_P(StgFx, r->f2C);

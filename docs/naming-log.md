@@ -1014,3 +1014,9 @@ their source, existing comments and names are unchanged. Eight fresh scratch
 forms and the screened barriers are recorded in `docs/hard-m7-retry14b.md`.
 No rename, proposed name, field/global name, or `docs/naming.md` row was added;
 there is no new naming pass or `[sym]` commit to perform.
+
+## m7-solsw89 r1
+
+Five small st07 title handlers receive names from their observed sound, frame-counter and linked-effect behavior: `Title_play_flagged_sound`, `Title_play_stage_sound`, `Title_step_record_hide`, `Title_set_record_modes`, `Title_start_fx_mode_6`. Their callers and family copies stay in the pool; the rename tool found no PC harness consumers to update. Comments are short, and types, expressions and protected bodies are unchanged.
+
+The rest of the pool was audited and prepared as a local draft. The naming table starts only 721 bytes below its 512 KiB hook limit; these five concise rows fit, while the remaining required rows need an authorized historical-note move. Expression-changing formlint cleanups remain proposals under the naming-only brief. Full dispositions, family copies and check evidence are in `.team/m7-solsw89-report.md`; the task remains BLOCKED pending that scope decision.
