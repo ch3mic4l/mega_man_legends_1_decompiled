@@ -51,6 +51,7 @@ void functest_st0e_Stg_obj_init_child(void) {
     for(s=0;s<5;s++) for(l=0;l<5;l++) for(a=0;a<2;a++) {
         memcpy(expected,saved,sizeof(expected));
         for(i=0;i<sizeof(StgRec)+32;i++) { expected[REC-16+i]=(u8)(i*37+s+l); expected[CHILD-16+i]=(u8)(i*29+a+l); }
+        expected[REC]=a?255:0;
         initial_stage=stages[s]; later_stage=stages[l]; allocated=a;
         expected[stage_byte()-ps1ram]=initial_stage;
         memcpy(ps1ram,expected,sizeof(expected));
