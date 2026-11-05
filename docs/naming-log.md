@@ -1150,3 +1150,17 @@ Expanded evidence for the nine applied function names (the names-table rows rema
 - `st18:func_801018CC` -> proposed `Stg_start_animation_8`: selects animation 0x8 through func_800322A8 once at state zero, then advances state; deferred for other overlay copies.
 - `st18:func_80101918` -> proposed `Stg_step_scheduled_animation`: dispatches f09, rounds and ticks animation when f0D is zero, then runs the scene-triggered vertex scripts; deferred for other overlay copies.
 - `st18:func_80101AE4` -> proposed `Stg_step_sine_height`: initializes the phase counter, then writes fixed-point height from a signed-byte sine phase; deferred for other overlay copies.
+
+- `st18:func_80101C08` -> proposed `Stg_build_object_matrix`: initializes object flags, writes monochrome intensity, and builds the object matrix from halfword rotation; deferred for main ObjCall caller.
+- `st18:func_80101D94` -> proposed `Stg_spawn_type_0B`: allocates a 0x24-byte pool slot of type 0x0B and initializes its key through func_8003AC24(0xC0000); deferred for main func_8006888C and shared include/memmap.h / pc_hooks.h.
+
+Final proposal qualifiers (st18): same-unit table instances need distinct names. The earlier unqualified proposals are family basenames, superseded by these member names.
+- `st18:func_801007C0`: `Stg_apply_slot5_vertex_pair_10`.
+- `st18:func_8010131C`: `Stg_apply_slot6_vertex_pair_10`.
+- `st18:func_8010081C`: `Stg_apply_slot5_vertex_pair_12`.
+- `st18:func_80101378`: `Stg_apply_slot6_vertex_pair_12`.
+- `st18:func_80100878`: `Stg_step_slot5_vertex_scripts`.
+- `st18:func_801013D4`: `Stg_step_slot6_vertex_scripts`.
+- `st18:func_801009A0`: `Stg_trigger_slot5_vertex_scripts`.
+- `st18:func_801014FC`: `Stg_trigger_slot6_vertex_scripts`.
+- Slot qualifiers 5/6 are the ObjCall slots of D_80101E1C, reached through scratchpad 0x5C (main game_8001DDE4.c / game_800155A4.c); their handlers are func_801012D8 / func_80101988. The proposed helpers follow the corresponding slot-specific cursor banks.

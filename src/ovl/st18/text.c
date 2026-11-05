@@ -333,23 +333,23 @@ StgFx *StgFx_spawn_type_0E(u16 *pos, s16 radius, s8 variant) {
     return NULL;
 }
 
-/* Proposed Stg_apply_vertex_pair_10: clears the first script tick counter and applies its current byte
- * to model vertex pair 0x110010. Other overlay copies defer the family rename.
+/* Proposed Stg_apply_slot5_vertex_pair_10: clears the first script tick counter and applies its
+ * current byte to model vertex pair 0x110010. Other overlay copies defer the family rename.
  */
 void func_801007C0(StgRec *r) {
     Stg_vertex5_ticks_10 = 0;
     func_8002D320(r->f88, 0x110010, func_8002D404(*PS1_P(u8, Stg_vertex5_script_10), 0x2A, 0x33, 6));
 }
 
-/* Proposed Stg_apply_vertex_pair_12: clears the second script tick counter and applies its current
- * byte to model vertex pair 0x130012. Other overlay copies defer the family rename.
+/* Proposed Stg_apply_slot5_vertex_pair_12: clears the second script tick counter and applies its
+ * current byte to model vertex pair 0x130012. Other overlay copies defer the family rename.
  */
 void func_8010081C(StgRec *r) {
     Stg_vertex5_ticks_12 = 0;
     func_8002D320(r->f88, 0x130012, func_8002D404(*PS1_P(u8, Stg_vertex5_script_12), 0x2A, 0x33, 6));
 }
 
-/* Proposed Stg_step_timed_vertex_scripts: steps each four-byte vertex-script cursor by its signed
+/* Proposed Stg_step_slot5_vertex_scripts: steps each four-byte vertex-script cursor by its signed
  * duration, with zero hold and negative relative jumps. Other overlay copies defer the family rename.
  */
 void func_80100878(StgRec *r) {
@@ -402,7 +402,7 @@ extern s32 D_80102378[];
 extern u32 Stg_vertex5_schedule_10;
 extern u32 Stg_vertex5_schedule_12;
 
-/* Proposed Stg_trigger_vertex_scripts: matches two six-byte schedule entries against scene
+/* Proposed Stg_trigger_slot5_vertex_scripts: matches two six-byte schedule entries against scene
  * state/counters, selects scripts and runs their timed step. Other overlay copies defer the family
  * rename.
  */
@@ -743,23 +743,23 @@ void func_801012D8(ObjHdr *h) {
     func_801010FC((StgRec *)h);
 }
 
-/* Proposed Stg_apply_vertex_pair_10: clears the first script tick counter and applies its current byte
- * to model vertex pair 0x110010. Other overlay copies defer the family rename.
+/* Proposed Stg_apply_slot6_vertex_pair_10: clears the first script tick counter and applies its
+ * current byte to model vertex pair 0x110010. Other overlay copies defer the family rename.
  */
 void func_8010131C(StgRec *r) {
     Stg_vertex6_ticks_10 = 0;
     func_8002D320(r->f88, 0x110010, func_8002D404(*PS1_P(u8, Stg_vertex6_script_10), 0x33, 0x37, 5));
 }
 
-/* Proposed Stg_apply_vertex_pair_12: clears the second script tick counter and applies its current
- * byte to model vertex pair 0x130012. Other overlay copies defer the family rename.
+/* Proposed Stg_apply_slot6_vertex_pair_12: clears the second script tick counter and applies its
+ * current byte to model vertex pair 0x130012. Other overlay copies defer the family rename.
  */
 void func_80101378(StgRec *r) {
     Stg_vertex6_ticks_12 = 0;
     func_8002D320(r->f88, 0x130012, func_8002D404(*PS1_P(u8, Stg_vertex6_script_12), 0x33, 0x37, 5));
 }
 
-/* Proposed Stg_step_timed_vertex_scripts: steps each four-byte vertex-script cursor by its signed
+/* Proposed Stg_step_slot6_vertex_scripts: steps each four-byte vertex-script cursor by its signed
  * duration, with zero hold and negative relative jumps. Other overlay copies defer the family rename.
  */
 void func_801013D4(StgRec *r) {
@@ -810,7 +810,7 @@ extern s32 D_8010264C[];
 extern u32 Stg_vertex6_schedule_10;
 extern u32 Stg_vertex6_schedule_12;
 
-/* Proposed Stg_trigger_vertex_scripts: matches two six-byte schedule entries against scene
+/* Proposed Stg_trigger_slot6_vertex_scripts: matches two six-byte schedule entries against scene
  * state/counters, selects scripts and runs their timed step. Other overlay copies defer the family
  * rename.
  */
@@ -1037,11 +1037,9 @@ void func_80101BC4(ObjHdr *h) {
     func_80101B60((StgRec *)h);
 }
 
-/* When f08 is 0, sets mask 0x04 in f00, calls func_8002F9C4(obj, NULL), clears the halfword at
- * +0x0C and adds 1 to f08. Every call then sets f40 = f0E * 0x10101, writes the words 0x1000, 0,
- * 0x1000, 0, 0x1000, 0, 0, 0 at +0x18..+0x34, writes the same eight words into a local matrix,
- * calls RotMatrix on the vector (0, 0x800, halfword at +0x0C) into it and calls MulMatrix with
- * the matrix at +0x18 and the local one. */
+/* Proposed Stg_build_object_matrix: initializes object flags, writes monochrome intensity, and builds
+ * the object matrix from halfword rotation. Retained for main ObjCall caller.
+ */
 void func_80101C08(ObjHdr *obj) {
     s32 mat[8];
     s16 sv[4];
@@ -1114,8 +1112,10 @@ s32 func_8003AC24(s32 arg0);
 typedef struct { u8 kind; u8 pad1; u8 f2; u8 pad3[0x9]; s8 f0C; s8 f0D; u8 pad0E[0xE]; s32 f1C; } StgPoolSlotB; /* PS1-layout, partial: the pool slot's first 0x20 bytes */
 PS1_LAYOUT(StgPoolSlotB, 0x20);
 
-/* Calls func_800316BC; when it returns a slot, sets kind = 1, f2 = 0xB, f0D = 0, f0C = 0 and f1C
- * = func_8003AC24(0xC0000). */
+/* Proposed Stg_spawn_type_0B: allocates a 0x24-byte pool slot of type 0x0B and initializes its key
+ * through func_8003AC24(0xC0000). Retained for main func_8006888C and shared include/memmap.h /
+ * pc_hooks.h.
+ */
 void func_80101D94(void) {
     StgPoolSlotB *slot;
 
