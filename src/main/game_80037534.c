@@ -975,6 +975,10 @@ typedef struct {
 } CameraWork;
 PS1_LAYOUT(CameraWork, 0xE4);
 
+/* On an active camera move, reverses the transition counter and restores the
+ * saved view while retaining heading and offsetting target height from the player.
+ * The inactive path resets motion settings. Called by actor action handlers;
+ * the broader camera mode mapping remains untraced. */
 /* MATCHING: coherent CameraWork fields remove carried input loads. The complete
  * target-height store precedes the independent state-byte clear (11-01/11-02
  * independent-store/read rulings); the position copy still precedes its Y edit.

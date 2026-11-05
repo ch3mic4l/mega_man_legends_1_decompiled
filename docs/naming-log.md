@@ -1018,6 +1018,15 @@ there is no new naming pass or `[sym]` commit to perform.
 ## m7-solsw96 r1
 
 Conversion resumed at 21:10 PST on 2026-11-04 under the orchestrator's cutoff
-clarification. All 23 assigned functions currently remain unchanged FUNCTIONAL;
-additional probes are recorded in `docs/hard-m7-solsw96.md`. No promotion or
-new name has landed, so no naming-table row or `[sym]` commit is due yet.
+clarification. Main `func_800394AC` became MATCHING in `1e780f0c1`: a coherent
+CameraWork view, direct input-field reads and an independent target-height/state
+store order give a normal linked 316-byte MATCH. The unchanged CameraWork type
+was moved above its new user. Its short comment states the two paths and the
+remaining mode uncertainty; `camera` and `heading` are readable locals. The
+assembly-derived fixture remains registered.
+
+`Camera_reverse_transition`, `Camera_work` and `Player_pos_y` are proposal rows
+in `docs/naming.md`. Actual renames would reach `game_8003BE40.c`, shared data
+consumers and/or fixture infrastructure outside the pool, so the symbols stay.
+The other 22 assigned functions currently remain FUNCTIONAL; conversion work
+and the hard-log updates continue.

@@ -2853,3 +2853,9 @@ The pass keeps function, global and field symbols unchanged. Names below follow 
 |---|---|---|---|
 | st0b `0x8010AB6C`, `0x8010AC10`, `0x8010ACE0` | address names retained | funcs / locals | MATCHING spark packet writers: readable spark, table_value and last_value locals; packet primitive and effect identity remain unknown. D_8011B3D8 is a lifetime-indexed coordinate table, with address name retained. |
 | st0b `0x80113324` | address name retained | func / locals | MATCHING five-quad packet writer: obj, entry_index, right_u and bottom_v name their roles. D_8011BC4C holds coordinate pairs; its address name and the function name remain because the owning actor is unidentified. |
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| main `0x800394AC` | `Camera_reverse_transition` | func | proposed: reverses active camera progress, restores its saved view and derives target Y from the player; otherwise resets motion settings. MATCHING m7-solsw96; callers and fixture consumers outside pool, symbol retained. |
+| main `0x800A3958` | `Camera_work` | data | proposed: the 0xE4-byte CameraWork scene-camera block. Shared consumers outside pool; symbol retained. |
+| main `0x800B51C6` | `Player_pos_y` | data | proposed: signed PL_WORK.pos.y halfword (playerpos.h), used for target height. Shared consumers outside pool; symbol retained. |
