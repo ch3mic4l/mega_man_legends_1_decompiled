@@ -388,17 +388,14 @@ void func_8010A9B0(u8 *arg0) {
     func_80031824(arg0);
 }
 
-/* Returns 1 when Sce_flag_test of f0C + 0x400 is zero and f0E (as s8) is not -1; otherwise 0. */
+/* Readiness test of a stage record: 1 when scene flag 0x400 + f0C is still clear and the
+ * signed byte f0E is set (not -1), else 0. Callers test only the low byte. Written as an
+ * early return: a single `return a && b` form turns into gcc's store-flag tail. */
 s32 func_8010A9D0(StgRec *obj) {
-    s32 f0c = obj->f0C;
-    if (Sce_flag_test(f0c + 0x400) == 0 && (s8)obj->f0E != -1) {
-        return 1;
-    }
-    if (f0c) { /* matching: the redundant test with identical zero-return arms stays (a single return 0 changes seven listing lines) */
-        return 0;
-    } else {
+    if (Sce_flag_test(obj->f0C + 0x400) != 0 || (s8)obj->f0E == -1) {
         return 0;
     }
+    return 1;
 }
 
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);

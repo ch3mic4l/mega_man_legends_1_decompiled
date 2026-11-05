@@ -2182,3 +2182,14 @@ formlint figures. The comment describes the source offsets from the enclosing
 record, including the final step at +0x1E0, rather than claiming an out-of-range
 `f180[12]` element. No ABI, layout, field or symbol name changed: the visual
 meaning of kind 3 remains unidentified. Other pool functions remain FUNCTIONAL.
+
+## m7-family185b r1
+
+2026-11-05: the other family 185 copies took the st13 early-return form. st00
+`func_801073A4` and st0e `func_80101D20` went from FUNCTIONAL to MATCHING, and
+st09 `func_8010A9D0` and st14 `func_80108B24` dropped their D12 identical arms.
+Each copy now has the st13 comment (a readiness test on scene flag 0x400 + `f0C`
+and the signed byte `f0E`); st00's also names its callers, states 1 and 7 of
+`func_80106B10`. The parameter stays `obj`. No function or field name is
+asserted, so there are no `docs/naming.md` rows. st1a `func_8010D468` is left
+for later (ftcov1d holds its file).
