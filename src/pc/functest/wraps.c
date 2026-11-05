@@ -2297,3 +2297,10 @@ void st0e__func_801028BC(StgRec *a) { if (ft_st0e_init_wrap && ft_gen_hook) ft_g
 
 void __real_st0e__func_80101090(s32 a, StgTabRec *b, s32 c);
 void st0e__func_80101090(s32 a, StgTabRec *b, s32 c) { if (ft_st0e_init_wrap && ft_gen_hook) ft_gen_hook(FTG_ST0E_1090, FTG_ARG(a), FTG_ARG(b), FTG_ARG(c)); else __real_st0e__func_80101090(a, b, c); }
+
+void __real_st0e__func_8010B9D0(StgRec *a);
+void st0e__func_8010B9D0(StgRec *a) { if (ft_st0e_init_wrap && ft_gen_hook) ft_gen_hook(FTG_ST0E_B9D0, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st0e__func_8010B9D0(a); }
+
+FtAlloc *ft_hook_func_80031734;
+u8 *__real_func_80031734(void);
+u8 *__wrap_func_80031734(void) { return ft_hook_func_80031734 ? ft_hook_func_80031734() : __real_func_80031734(); }

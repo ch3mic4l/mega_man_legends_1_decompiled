@@ -364,7 +364,8 @@ FUNCTEST_GEN_WRAPS = ["func_8005D7C0", "func_80050C2C", "func_8001D854", "func_8
                       "func_80051BAC",
                       # st0b_func_801058E4.c: distance; st05_func_80113E6C.c: cone; st0b_func_801048FC.c: bearing/sound;
                       # st08_func_801018CC.c: rank, message and scene calls; st05_func_80125880.c: sound.
-                      "func_800303CC", "func_80031EF0", "func_8005D4C0", "func_8005C230", "func_8005C23C", "func_8001A0A8"]
+                      "func_800303CC", "func_80031EF0", "func_8005D4C0", "func_8005C230", "func_8005C23C", "func_8001A0A8",
+                      "func_80031734"]
 # the callees of func_80051F08 that its test replaces by recording doubles (src/pc/functest/func_80051F08.c; own hooks in wraps.c, NULL in every other test): the asm helpers of
 # game_800485E4.c except func_800534E0 and func_80052B04, which are C in func_80051F08's own translation unit (since m7-card-t9n and m7-card-t9o: FUNCTEST_DOUBLES entries above; the others are cross-object references: the stubs are defined elsewhere), func_800301A8 (game_8001F23C.c) and the library's RotMatrixYXZ
 FUNCTEST_HIT_WRAPS = ["MulMatrix2", "MulMatrix", "ApplyMatrix",
@@ -417,7 +418,8 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C"]), ("st02", ["func_801002C8", 
                         # the 772 B family of st03 (src/pc/functest/st03_func_801125F8.c): the moved-check callee of each copy
                         ("st0e", ["func_80106288", "func_8010ECB0", "func_80106E78", "func_801021D4", "func_801050A0", "func_80105148", "func_801051B0",
                          "func_801028BC",
-                         "func_80101090"]),
+                         "func_80101090",
+                         "func_8010B9D0"]),
                         # the 372 B family (src/pc/functest/st0d_func_801042D0.c): the table loader and the row-table maker it calls, in its own overlay (st0d and st0b)
                         ("st0d", ["func_80104800", "Stg_rowtab_create"]),
                         # st0b_func_801058E4.c: waypoint steps; st0b_func_801048FC.c: component steps.
