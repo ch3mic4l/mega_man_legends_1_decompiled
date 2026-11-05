@@ -22,7 +22,8 @@ static u8 e02, e03, e0c;
 static long long effect(unsigned n, int kind, long long a, long long b, long long c) {
     u8 *r = ps1ram + REC;
     (void)a; (void)b; (void)c;
-    if (n == 0 && kind == FTG_F9C4) { /* the fields read after the call */
+    if (n == 0 && kind == FTG_F9C4) {
+        /* PS1-layout: +2, +3 and +0xC, the fields read after the call */
         r[2] = e02;
         r[3] = e03;
         r[0xC] = e0c;
