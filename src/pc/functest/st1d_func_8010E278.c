@@ -38,6 +38,8 @@ void functest_st1d_func_8010E278(void) {
     for(v=0;v<6;v++) for(r=0;r<5;r++) {
         int special=kinds[k]==2 && (modes[m]&0xFFFF00)==0x60000;
         for(i=0;i<SIZE;i++) expected[i]=(u8)(i*37+k+m+t+v+r);
+        { static const u8 flags[]={0,0xFF,0x40,0x80,0x55,0xAA};
+          expected[16+0xCA]=flags[(k+m+t+v+r)%6]; }
         expected[16+3]=kinds[k]; expected[16+0xCB]=counters[t];
         mode=modes[m]; memcpy(expected+16+8,&mode,4);
         heading=values[v]; limit=values[(v+1)%6]; speed=values[(v+2)%6]; turn_result=turns[r];
