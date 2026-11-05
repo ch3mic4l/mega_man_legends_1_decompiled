@@ -905,3 +905,4 @@ void functest_st08_Stg_near_actor_init(void);
 void functest_st13_func_80111E90(void);
 void functest_st13_func_801119CC(void);
 void functest_st13_func_80111814(void);
+void functest_st13_func_80112638(void);
