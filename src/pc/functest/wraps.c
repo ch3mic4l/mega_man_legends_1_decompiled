@@ -2566,3 +2566,41 @@ void __real_st1a__func_8010DD24(StgRec *a);
 void st1a__func_8010DD24(StgRec *a) { if (ft_st1a_motion_wrap && ft_gen_hook) ft_gen_hook(FTG_ST1A_DD24, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st1a__func_8010DD24(a); }
 
 FTG_D(FTG_ST06_6A8C, st06__func_80116A8C, (void *a, StgTabRec *b, s32 c), (a, b, c), a, b, c)
+
+FTG_D(FTG_ST17_7AA4, st17__func_80107AA4, (StgRec *a, void *b, s32 c), (a, b, c), a, b, c)
+
+FTG_D(FTG_ST17_919C, st17__func_8010919C, (StgRec *a, void *b, s32 c), (a, b, c), a, b, c)
+
+FTG_D(FTG_ST17_91C4, st17__func_801091C4, (StgRec *a, void *b, s32 c), (a, b, c), a, b, c)
+
+FTG_D(FTG_ST17_91EC, st17__func_801091EC, (StgRec *a, void *b), (a, b), a, b, 0)
+
+FTG_D(FTG_ST17_84C4, st17__func_801084C4, (void *a, s32 b), (a, b), a, b, 0)
+
+FTG_D(FTG_ST17_84E4, st17__func_801084E4, (void *a, s32 b), (a, b), a, b, 0)
+
+FTG_D(FTG_ST17_8504, st17__func_80108504, (void *a, void *b), (a, b), a, b, 0)
+
+FTG_D(FTG_ST17_7EA8, st17__func_80107EA8, (StgRec *a, void *b, s32 c), (a, b, c), a, b, c)
+
+FTG_D(FTG_ST17_7ED0, st17__func_80107ED0, (StgRec *a, void *b, s32 c), (a, b, c), a, b, c)
+
+FTG_D(FTG_ST17_7EF8, st17__func_80107EF8, (void *a, void *b), (a, b), a, b, 0)
+
+FTG_D(FTG_ST17_832C, st17__func_8010832C, (StgRec *a, void *b, s32 c), (a, b, c), a, b, c)
+
+FTG_D(FTG_ST17_8354, st17__func_80108354, (StgRec *a, void *b, s32 c), (a, b, c), a, b, c)
+
+FTG_D(FTG_ST17_837C, st17__func_8010837C, (void *a, void *b), (a, b), a, b, 0)
+
+FTG_D(FTG_ST17_72E0, st17__func_801072E0, (StgRec *a, void *b, s32 c), (a, b, c), a, b, c)
+
+FTG_D(FTG_ST17_7308, st17__func_80107308, (StgRec *a, void *b, s32 c), (a, b, c), a, b, c)
+
+FTG_D(FTG_ST17_7330, st17__func_80107330, (void *a, void *b), (a, b), a, b, 0)
+
+FTG_D(FTG_ST17_7478, st17__func_80107478, (void *a, s32 b), (a, b), a, b, 0)
+
+FTG_D(FTG_ST17_7498, st17__func_80107498, (void *a, s32 b), (a, b), a, b, 0)
+
+FTG_D(FTG_ST17_74B8, st17__func_801074B8, (void *a, void *b), (a, b), a, b, 0)
