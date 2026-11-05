@@ -762,8 +762,12 @@ void func_801136DC(StgRec *r) {
     }
 }
 
-/* If state == 0: func_800322A8(rec, 9, 0); func_801139E4(rec, f4E0, 0x18); pos.z = 0x64; f0D = 0; state++. Then switch on D_800C4C58: 0x69 and 0xA: func_801139E4(rec, f4E0, 0x19); 0x50: (..., 0x1A); 0xAA: (..., 0x18). */
+/* If state == 0: func_800322A8(rec, 9, 0); func_801139E4(rec, f4E0, 0x18); pos.z = 0x64; f0D = 0; state++. Then switch on D_800C4C58: 0x69 and 0xA: func_801139E4(rec, f4E0, 0x19); 0x50: (..., 0x1A); 0xAA: (..., 0x18).
+ * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 8a8aadb21 is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_80113708(StgRec *r) {
+    /* device: early address held across calls (D7), refused */
     StgTabRec *t = (StgTabRec *)r->f4E0;
 
     if (r->state == 0) {
@@ -786,11 +790,18 @@ void func_80113708(StgRec *r) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80112D00", func_80113708);
+#endif
 
 /* Stage-object handler (handler-table caller not visible in C): switches on scene
  * timer D_800C4C58; at 0xA starts animation 0xA (func_800322A8) and sets the
- * sub-record at +0x4E0 to entry 0x19, at 0x69 sets it to entry 0x18. No return value. */
+ * sub-record at +0x4E0 to entry 0x19, at 0x69 sets it to entry 0x18. No return value.
+ * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 8a8aadb21 is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_801137F0(StgRec *rec) {
+    /* device: early address held across calls (D7), refused */
     u8 *buf = rec->f4E0;
 
     switch (D_800C4C58) {
@@ -803,6 +814,9 @@ void func_801137F0(StgRec *rec) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80112D00", func_801137F0);
+#endif
 
 /* Switch on D_800C4C58. 0x9B: func_800322A8(rec, 0xB, 0), f114 = 0x14, func_801139E4(rec, rec + 0x4E0, 0x1B), f0D = 0. 0xAA: func_801139E4(rec, rec + 0x4E0, 0x1C). 0xC8: func_801139E4(rec, rec + 0x4E0, 0x1D). */
 void func_80113874(StgRec *r) {

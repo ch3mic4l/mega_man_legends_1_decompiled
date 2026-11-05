@@ -710,8 +710,12 @@ void func_80108E2C(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801079C0", func_80108E2C);
 #endif
 
-/* fAD = the byte at +0xAC. Copies pos, fix and rot to pos2, fix2 and rot2. If the halfword at +0x4E0 has mask 0x02: func_801093EC(rec). Calls D_8010E908[f09](rec). Then if fAD != the byte at +0xAC: func_800322A8(rec, the byte at +0xAC, 0); else func_80032488(rec). If f00 mask 0x02 is set: func_8002C8CC(rec, 0x32, 0x2AB, 0). If the halfword at +0x4E0 has mask 0x04 clear: func_80051B68(rec, 1, -1, 0). */
+/* fAD = the byte at +0xAC. Copies pos, fix and rot to pos2, fix2 and rot2. If the halfword at +0x4E0 has mask 0x02: func_801093EC(rec). Calls D_8010E908[f09](rec). Then if fAD != the byte at +0xAC: func_800322A8(rec, the byte at +0xAC, 0); else func_80032488(rec). If f00 mask 0x02 is set: func_8002C8CC(rec, 0x32, 0x2AB, 0). If the halfword at +0x4E0 has mask 0x04 clear: func_80051B68(rec, 1, -1, 0).
+ * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit b678efb4f is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_80108EDC(StgRec *obj) {
+    /* device: early address held across calls (D7), refused */
     StgMove *m;
     /* NEEDED (formlint plain variants): local animation: u8 -> u32: 2 differing lines. local
      * animation: u8 -> s32: 2 differing lines.
@@ -742,6 +746,9 @@ void func_80108EDC(StgRec *obj) {
         func_80051B68((u8 *)obj, 1, -1, 0);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801079C0", func_80108EDC);
+#endif
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80109028(StgRec *rec) {
