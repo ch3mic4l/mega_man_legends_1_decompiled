@@ -175,13 +175,13 @@ void func_80102940(StgRec *);
 extern u32 D_801052D4[];
 
 /* Calls D_801052D4[f09](rec). If f0D == 0: func_80030150(fix, pos) and func_80032488(rec). Then func_80102940(rec). */
-void func_80102D70(StgRec *arg0) {
-    PS1_FN(StgFn, D_801052D4[arg0->f09])(arg0);
-    if (arg0->f0D == 0) {
-        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
-        func_80032488(arg0);
+void func_80102D70(StgRec *rec) {
+    PS1_FN(StgFn, D_801052D4[rec->f09])(rec);
+    if (rec->f0D == 0) {
+        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+        func_80032488(rec);
     }
-    func_80102940(arg0);
+    func_80102940(rec);
 }
 
 void func_80102A88(StgRec *arg0);
@@ -251,19 +251,21 @@ void func_80102F68(ObjHdr *hdr) {
     PS1_FN(StgFn, D_801058DC[obj->f08])(obj);
 }
 
-/* Init: f08 = 1; f09, state, f0B, f0C, f0D, f0E, f0F = 0; f28 = 0; the halfwords at +0x2C and +0x2E = 0. */
-void func_80102FA4(StgRec *r) {
-    r->f08 = 1;
-    r->f09 = 0;
-    r->state = 0;
-    r->f0B = 0;
-    r->f0C = 0;
-    r->f0D = 0;
-    r->f0E = 0;
-    r->f0F = 0;
-    r->f28 = 0;
-    *(u16 *)&r->f2C = 0;
-    ((u16 *)&r->f2C)[1] = 0;
+/* State 0 of D_801058DC starts the sprite scroll: clears its control bytes and
+ * the frame/row/line counters at +0x28..+0x2F, then selects state 1. No calls.
+ * func_80102FD8 consumes those counters on subsequent object updates. */
+void Stg_init_sprite_scroll(StgRec *rec) {
+    rec->f08 = 1;
+    rec->f09 = 0;
+    rec->state = 0;
+    rec->f0B = 0;
+    rec->f0C = 0;
+    rec->f0D = 0;
+    rec->f0E = 0;
+    rec->f0F = 0;
+    rec->f28 = 0;
+    *(u16 *)&rec->f2C = 0;
+    ((u16 *)&rec->f2C)[1] = 0;
 }
 
 typedef struct {
@@ -280,62 +282,63 @@ typedef struct {
     St1eSprite sprites[195];
     u8 list[168][4];
 } St1eSpriteData;
-extern St1eSpriteData D_80105330;
+extern St1eSpriteData Stg_scroll_sprite_data;
 
-void func_8010320C(u8 mode, u8 idx, s16 y);
+void Stg_draw_scroll_sprite(u8 mode, u8 sprite_index, s16 y);
 
 typedef struct {
     s32 frame;
     s16 row;
-    u16 h;
+    u16 line_in_row;
 } St1eScroll;
 PS1_LAYOUT(St1eScroll, 8);
 #ifndef VERSION_PC
 STATIC_ASSERT(STG_OFF(St1eScroll, frame) == 0, st1escroll_frame);
 STATIC_ASSERT(STG_OFF(St1eScroll, row) == 4, st1escroll_row);
-STATIC_ASSERT(STG_OFF(St1eScroll, h) == 6, st1escroll_h);
+STATIC_ASSERT(STG_OFF(St1eScroll, line_in_row) == 6, st1escroll_h);
 #endif
 
-/* A scrolling list: f28 is the frame counter, the halfword at 0x2C the row of the list at D_80105330 and the one at 0x2E
- * the line inside that row. Draws the rows from the current one upward (3 sprites a row, 18 pixels a line), advances every 18 frames, and sets f08 = 2
- * from row 0xA5. FUNCTIONAL: the asm loads list[row - 1][3] at row 0 (a dead value, the loop ends); the unguarded C is UB (and 12 B longer with this view; docs/hard-m7-stageasm21.md). */
+/* Proposed Stg_scroll_sprite_list (FUNCTIONAL): state 1 of D_801058DC draws three
+ * sprites per row of Stg_scroll_sprite_data, advances a line every 18 frames and ends at row 0xA5.
+ * PC guards the asm's dead list[row - 1][3] read at row zero; the unguarded C is UB.
+ * The existing st1e_func_80102FD8 fixture covers this scrolling body and its sprite stores. */
 #ifdef NON_MATCHING
 void func_80102FD8(StgRec *obj) {
-    St1eScroll *sc = (St1eScroll *)((u8 *)obj + 0x28); /* PS1-layout */
-    s16 row = sc->row;
-    u16 h = sc->h;
-    s32 y = 0x102 - sc->frame % 18;
+    St1eScroll *scroll = (St1eScroll *)((u8 *)obj + 0x28); /* PS1-layout */
+    s16 row = scroll->row;
+    u16 line_in_row = scroll->line_in_row;
+    s32 y = 0x102 - scroll->frame % 18;
 
     if (row >= 0) {
         do {
-            s32 y2;
+            s32 row_y;
 
             if ((s16)y < -17)
                 break;
-            y2 = y - (s16)h * 18;
-            func_8010320C(0, D_80105330.list[row][0], y2);
-            func_8010320C(1, D_80105330.list[row][1], y2);
-            func_8010320C(2, D_80105330.list[row][2], y2);
+            row_y = y - (s16)line_in_row * 18;
+            Stg_draw_scroll_sprite(0, Stg_scroll_sprite_data.list[row][0], row_y);
+            Stg_draw_scroll_sprite(1, Stg_scroll_sprite_data.list[row][1], row_y);
+            Stg_draw_scroll_sprite(2, Stg_scroll_sprite_data.list[row][2], row_y);
             if (row > 0)
-                h = D_80105330.list[row - 1][3];
+                line_in_row = Stg_scroll_sprite_data.list[row - 1][3];
             row--;
-            y = y2 - 18;
+            y = row_y - 18;
         } while (row >= 0);
     }
-    sc->frame += 1;
-    if (sc->frame % 18 == 0) {
-        if (D_80105330.list[sc->row][3] == 0) {
-            sc->row = sc->row + 1;
-            sc->h = 0;
+    scroll->frame += 1;
+    if (scroll->frame % 18 == 0) {
+        if (Stg_scroll_sprite_data.list[scroll->row][3] == 0) {
+            scroll->row = scroll->row + 1;
+            scroll->line_in_row = 0;
         } else {
-            sc->h++;
-            if ((s16)sc->h == D_80105330.list[(s16)sc->row][3] + 1) {
-                sc->row++;
-                sc->h = 0;
+            scroll->line_in_row++;
+            if ((s16)scroll->line_in_row == Stg_scroll_sprite_data.list[(s16)scroll->row][3] + 1) {
+                scroll->row++;
+                scroll->line_in_row = 0;
             }
         }
     }
-    if (sc->row >= 0xA5)
+    if (scroll->row >= 0xA5)
         obj->f08 = 2;
 }
 #else
@@ -345,14 +348,16 @@ INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_80102FD8);
 void func_80031988(u8 *arg0);
 extern u8 D_800C4C4D;
 
-/* D_800C4C4D += 1; func_80031988(rec). */
-void func_801031D8(StgRec *h) {
-    u8 *p = (u8 *)h;
+/* State 2 of D_801058DC completes the sprite scroll: increments the scene byte
+ * D_800C4C4D and requests release of this record through func_80031988.
+ * The preceding scroll handler selects this state after row 0xA4. */
+void Stg_finish_sprite_scroll(StgRec *rec) {
+    u8 *record_bytes = (u8 *)rec;
     u8 *counter;
 
     counter = &D_800C4C4D;
     *counter += 1;
-    func_80031988(p);
+    func_80031988(record_bytes);
 }
 
 /* The display buffer D_80098934 points at (PS1-layout, partial): the ordering-table entry the sprite is linked into at 0x78. */
@@ -363,72 +368,74 @@ typedef struct {
 PS1_LAYOUT(St1eDB, 0x7C);
 extern u32 D_80098934[];
 /* The sprite table: one entry per sprite (entry 0 is "no sprite"): the texture's left u, top v and right u, and its tpage. */
-/* Draws sprite idx of D_80105330 as a 16-pixel-high textured quad at row y: mode 0 right-aligns it at x 0x90, mode 1 spans x 0x20..0x11F, other
- * modes x 0xB0..0x12F. */
-void func_8010320C(u8 mode, u8 idx, s16 y) {
-    u32 *prim_ptr;
-    u32 cur;
-    POLY_FT4 *p;
-    St1eDB *db;
+/* Draws a nonzero sprite index from Stg_scroll_sprite_data for func_80102FD8.
+ * Builds a 16-pixel-high textured quad at y: mode 0 right-aligns at x 0x90,
+ * mode 1 spans x 0x20..0x11F, others x 0xB0..0x12F; advances the primitive cursor
+ * and links the quad into the current display buffer's ordering table. */
+void Stg_draw_scroll_sprite(u8 mode, u8 sprite_index, s16 y) {
+    u32 *primitive_cursor;
+    u32 primitive_address;
+    POLY_FT4 *quad;
+    St1eDB *display;
     s32 u0;
     s32 v0;
     s32 u1;
 
-    if (idx != 0) {
-        prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
-        u0 = D_80105330.sprites[idx].u0;
-        v0 = D_80105330.sprites[idx].v0;
-        u1 = D_80105330.sprites[idx].u1;
-        cur = *prim_ptr;
-        *prim_ptr = cur + sizeof(POLY_FT4);
-        p = PS1_P(POLY_FT4, cur); /* order kept: taking p before the pointer update changes 50 lines and shrinks the function from 364 to 360 bytes (the original keeps the pointer in a second register) */
-        *(u32 *)p = 0x09000000; /* tag: 9 words, no link yet */
-        *(u32 *)((u8 *)p + 4) = 0x2C808080; /* PS1-layout: r0, g0, b0 0x80 and the code byte 0x2C as one word */
-        p->clut = 0x7C00;
-        p->tpage = D_80105330.sprites[idx].tpage; /* store order kept: storing the tpage after the u/v bytes changes 24 lines */
-        p->u0 = u0;
-        p->v0 = v0;
-        p->u1 = u1;
-        p->v1 = v0;
-        p->u2 = u0;
-        p->v2 = v0 + 0xF;
-        p->u3 = u1;
-        p->v3 = v0 + 0xF;
+    if (sprite_index != 0) {
+        primitive_cursor = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+        u0 = Stg_scroll_sprite_data.sprites[sprite_index].u0;
+        v0 = Stg_scroll_sprite_data.sprites[sprite_index].v0;
+        u1 = Stg_scroll_sprite_data.sprites[sprite_index].u1;
+        primitive_address = *primitive_cursor;
+        *primitive_cursor = primitive_address + sizeof(POLY_FT4);
+        quad = PS1_P(POLY_FT4, primitive_address); /* order kept: taking quad before the pointer update changes 50 lines and shrinks the function from 364 to 360 bytes (the original keeps the pointer in a second register) */
+        *(u32 *)quad = 0x09000000; /* tag: 9 words, no link yet */
+        *(u32 *)((u8 *)quad + 4) = 0x2C808080; /* PS1-layout: r0, g0, b0 0x80 and the code byte 0x2C as one word */
+        quad->clut = 0x7C00;
+        quad->tpage = Stg_scroll_sprite_data.sprites[sprite_index].tpage; /* store order kept: storing the tpage after the u/v bytes changes 24 lines */
+        quad->u0 = u0;
+        quad->v0 = v0;
+        quad->u1 = u1;
+        quad->v1 = v0;
+        quad->u2 = u0;
+        quad->v2 = v0 + 0xF;
+        quad->u3 = u1;
+        quad->v3 = v0 + 0xF;
         switch (mode) {
         case 0:
-            p->x0 = 0x90 - (u1 - u0);
-            p->y0 = y;
-            p->x1 = 0x90;
-            p->y1 = y;
-            p->x2 = 0x90 - (u1 - u0);
-            p->y2 = y + 0x10;
-            p->x3 = 0x90;
-            p->y3 = y + 0x10;
+            quad->x0 = 0x90 - (u1 - u0);
+            quad->y0 = y;
+            quad->x1 = 0x90;
+            quad->y1 = y;
+            quad->x2 = 0x90 - (u1 - u0);
+            quad->y2 = y + 0x10;
+            quad->x3 = 0x90;
+            quad->y3 = y + 0x10;
             break;
         case 1:
-            p->x0 = 0x20;
-            p->y0 = y;
-            p->x1 = 0x11F;
-            p->y1 = y;
-            p->x2 = 0x20;
-            p->y2 = y + 0x10;
-            p->x3 = 0x11F;
-            p->y3 = y + 0x10;
+            quad->x0 = 0x20;
+            quad->y0 = y;
+            quad->x1 = 0x11F;
+            quad->y1 = y;
+            quad->x2 = 0x20;
+            quad->y2 = y + 0x10;
+            quad->x3 = 0x11F;
+            quad->y3 = y + 0x10;
             break;
         case 2: /* mode 2, the caller's third call: a bare default (no case 2) changes 11 lines and shrinks the function from 364 to 356 bytes (another compare tree) */
         default:
-            p->x0 = 0xB0;
-            p->y0 = y;
-            p->x1 = 0x12F;
-            p->y1 = y;
-            p->x2 = 0xB0;
-            p->y2 = y + 0x10;
-            p->x3 = 0x12F;
-            p->y3 = y + 0x10;
+            quad->x0 = 0xB0;
+            quad->y0 = y;
+            quad->x1 = 0x12F;
+            quad->y1 = y;
+            quad->x2 = 0xB0;
+            quad->y2 = y + 0x10;
+            quad->x3 = 0x12F;
+            quad->y3 = y + 0x10;
             break;
         }
-        db = PS1_P(St1eDB, D_80098934[0]);
-        addPrim(&db->ot, p);
+        display = PS1_P(St1eDB, D_80098934[0]);
+        addPrim(&display->ot, quad);
     }
 }
 

@@ -532,6 +532,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1e 0x80102FA4` | `Stg_init_sprite_scroll` | func | behaviour (m7-solsw91): D_801058DC state 0 clears scroll control/counters; pool dispatcher; no family; `rename.py`. |
+| `st1e 0x801031D8` | `Stg_finish_sprite_scroll` | func | behaviour (m7-solsw91): D_801058DC state 2 increments scene byte +5 and releases scroll record; no family; `rename.py`. |
+| `st1e 0x8010320C` | `Stg_draw_scroll_sprite` | func | behaviour (m7-solsw91): called three times per row by the pool scroll; emits/links an FT4 from sprite UVs; no family; `rename.py`. |
+| `st1e 0x80105330` | `Stg_scroll_sprite_data` | data | behaviour (m7-solsw91): 195 four-byte sprite entries then 168 four-byte scroll rows; users confined to pool and its PC fixture; `rename.py`. |
 | `st1e 0x801000AC` | `Stg_install_object_tables` | func | proposed (m7-solsw91): Installs six object-table addresses in scratchpad 0x58..0x6C and clears D_800B5320. |
 | `st1e 0x8010029C` | `Stg_dispatch_entry_controller` | func | proposed (m7-solsw91): Stage/entry bytes select a nested handler table; invokes it on D_800989F8. |
 | `st1e 0x80101118` | `Scene_call_active_handler` | func | proposed (m7-solsw91): Unless f08 is 0xFF, calls word 1 of the callback table at fA4 on the record. |
@@ -1928,7 +1932,7 @@ The overlay functions converted by m7-sweep95 (st13 `func_80106248`: a vertical 
 |---|---|---|---|
 | `st13 0x80106248`, `st14 0x80111FF4` | same | func | kept: both are steps of records whose owner was not seen on screen |
 | `st00 0x80101B9C` | same | func | kept: a step of the title scene controller that spawns effects at frames 0xE6..0x104; params `ctl`, locals `target`, `base_x/y/z`, `at` (the effect spawn point); the effect function and the D_8012243C..4C slots are not understood well enough to name |
-| `st1e 0x80102FD8` | same | func | kept: a step of a scrolling 3-cell-per-row list (table at D_8010563C, 18 px per line, ends at row 0xA5) whose owner was not seen on screen; params `rec`, locals `scroll` (tick/row/step view of record offsets 0x28..0x2F), `row`, `step`, `y`; the cell function func_8010320C is not understood well enough to name |
+| `st1e 0x80102FD8` | `Stg_scroll_sprite_list` | func | proposed (m7-solsw91, FUNCTIONAL): three sprites per row, 18 frames per line, stop at row 0xA5; guarded dead read; own fixture. |
 | `st1d 0x80104180` | same | func | kept: a six-state handler of a pushed record (push f44/f46, hit mask from func_8004B414 stored at group +0x5C; 0xF00 bits stop f44, 0x1000 bit advances the state); params `actor`, locals `group` (StgGrp328 view at +0x328), `hit`, `elapsed` (ticks since the countdown f04 started, 3 - f04), `count`, `left`; the object's role was not seen on screen, so no function name |
 | `st1d 0x801043B8` | same | func | kept: the mirror of func_80104180 (same six states, push f44/f46 with the opposite sign); params and locals named as its twin (`actor`, `group`, `hit`, `elapsed`, `count`, `left`); the object's role was not seen on screen, so no function name |
 | `st19 0x80107DD4` | same | func | kept: the per-frame update of a stage record while it is within 0x1F40 of the player (snapshot pos/fix/rot, state handler from D_80117ECC[f09], animation restart on a new fAC, effect, status word at +0x360); param `actor`, local `tail` (the +0x348 group, local type StgTail107DD4); the record's role was not seen on screen, so no function name |
