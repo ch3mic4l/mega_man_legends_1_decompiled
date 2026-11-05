@@ -1585,3 +1585,13 @@ The pass keeps function, global and field symbols unchanged. Names below follow 
 |---|---|---|---|
 | st0b `0x8010AB6C`, `0x8010AC10`, `0x8010ACE0` | address names retained | funcs / locals | MATCHING spark packet writers: readable spark, table_value and last_value locals; packet primitive and effect identity remain unknown. D_8011B3D8 is a lifetime-indexed coordinate table, with address name retained. |
 | st0b `0x80113324` | address name retained | func / locals | MATCHING five-quad packet writer: obj, entry_index, right_u and bottom_v name their roles. D_8011BC4C holds coordinate pairs; its address name and the function name remain because the owning actor is unidentified. |
+
+## m7-solsw94 r1
+
+After the corrected November 5 cutoff, the lane measured 66 fresh compiled
+forms: 15 pool entries were tried and 15 retained their documented exclusions.
+No exact match or promotion was found. All functions remain FUNCTIONAL with
+their existing source comments, readable names, and equivalence fixtures.
+`docs/hard-m7-solsw94.md` records the forms, figures and exclusions. No name,
+proposed-name row, field/global rename, fixture retirement, new naming pass,
+or `[sym]` commit is due. No `docs/naming.md` row changed.
