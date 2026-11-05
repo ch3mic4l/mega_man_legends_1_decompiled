@@ -2523,6 +2523,7 @@ PS1_LAYOUT(StgGrp350, 0x18);
  * D_80115C4C; f08 = 1, f09 = 1; the halfword at +0xA (state and f0B) = 0; f6E, fB0 and fB2 =
  * v; func_800322A8(arg0, 1, 0); f15E = 0x4210; f44 = 0x180; f48, f46 and the words at +0x4C
  * and +0x50 = 0. */
+#ifdef NON_MATCHING
 void func_8010C70C(StgRec *arg0) {
     StgGrp350 *g = (StgGrp350 *)((u8 *)arg0 + 0x350); /* PS1-layout */
     s32 v;
@@ -2534,6 +2535,7 @@ void func_8010C70C(StgRec *arg0) {
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, &arg0->f03);
     arg0->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E (f15E is set below), kept as a combined store for matching: component stores change eight lines and the size */
     arg0->f32C = 0x5A;
     *(u32 *)((u8 *)arg0 + 0x330) = 0; /* PS1-layout: a word over f330 and f332, kept as a combined store for matching: component stores change eight lines and the size */
@@ -2559,6 +2561,9 @@ void func_8010C70C(StgRec *arg0) {
     *(u32 *)((u8 *)arg0 + 0x4C) = 0; /* PS1-layout: a word over f4C and f4E */
     *(u32 *)((u8 *)arg0 + 0x50) = 0; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010C70C);
+#endif
 
 void func_8010D984(StgRec *, s32);
 void func_8010DB28(StgRec *);
