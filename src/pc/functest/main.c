@@ -827,6 +827,19 @@ static const struct {
     {"st0a_func_80104030", functest_st0a_func_80104030},
     {"st0a_func_80107428", functest_st0a_func_80107428},
     {"st0a_func_8010F774", functest_st0a_func_8010F774},
+    {"st06_func_8011692C", functest_st06_func_8011692C},
+    {"st06_func_80116048", functest_st06_func_80116048},
+    {"st06_func_80116488", functest_st06_func_80116488},
+    {"st06_func_8011620C", functest_st06_func_8011620C},
+    {"st06_func_80116304", functest_st06_func_80116304},
+    {"st06_func_80115524", functest_st06_func_80115524},
+    {"st06_func_80115FA8", functest_st06_func_80115FA8},
+    {"st06_func_80116570", functest_st06_func_80116570},
+    {"st06_func_80116760", functest_st06_func_80116760},
+    {"st06_func_8011611C", functest_st06_func_8011611C},
+    {"st06_func_8011594C", functest_st06_func_8011594C},
+    {"st06_func_80115BAC", functest_st06_func_80115BAC},
+    {"st06_func_8011661C", functest_st06_func_8011661C},
 };
 
 int main(int argc, char **argv) {

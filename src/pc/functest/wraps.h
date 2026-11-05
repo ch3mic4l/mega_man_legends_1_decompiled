@@ -413,6 +413,8 @@ enum {
     FTG_ST07_STEPBS,
 
     FTG_ST17_5A0C, FTG_ST17_1990,
+
+    FTG_ST06_6A8C,
     FTG_N
 };
 
