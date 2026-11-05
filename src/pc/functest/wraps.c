@@ -2664,3 +2664,12 @@ FTG_D(FTG_ST1A_5828, st1a__func_80115828, (void *a, void *b), (a,b), a,b,0)
 FTG_D(FTG_ST1A_65FC, st1a__func_801165FC, (void *a, void *b), (a,b), a,b,0)
 
 FTG_D(FTG_ST1A_NEAR_STEP, st1a__Stg_near_actor_step, (StgRec *a), (a), a,0,0)
+
+/* st06_func_8011D4AC: private doubles; inactive for each callee's own test. */
+FtGenHook *ft_hook_st06_d4;
+void __real_st06__func_8011DEA8(StgRec *a);
+s32 __real_st06__func_8011DC0C(StgRec *a);
+void __real_st06__func_8011DF9C(StgRec *a, StgFx *b);
+void st06__func_8011DEA8(StgRec *a) { if (ft_hook_st06_d4) ft_hook_st06_d4(FTG_ST06_D4_DEA8, FTG_ARG(a), 0, 0); else __real_st06__func_8011DEA8(a); }
+s32 st06__func_8011DC0C(StgRec *a) { return ft_hook_st06_d4 ? (s32)ft_hook_st06_d4(FTG_ST06_D4_DC0C, FTG_ARG(a), 0, 0) : __real_st06__func_8011DC0C(a); }
+void st06__func_8011DF9C(StgRec *a, StgFx *b) { if (ft_hook_st06_d4) ft_hook_st06_d4(FTG_ST06_D4_DF9C, FTG_ARG(a), FTG_ARG(b), 0); else __real_st06__func_8011DF9C(a, b); }

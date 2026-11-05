@@ -717,6 +717,13 @@ enum { FTG_SOLSW109_ST0B_NEAR = 71000 };
 
 enum { FTG_SOLSW109_ST19_NEAR = 71001 };
 
+enum {
+    FTG_ST06_D4_DEA8 = 112001,
+    FTG_ST06_D4_DC0C,
+    FTG_ST06_D4_DF9C
+};
+extern FtGenHook *ft_hook_st06_d4;
+
 #endif
 
 extern int ft_st09_d6ec_wrap;
