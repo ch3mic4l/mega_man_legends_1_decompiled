@@ -2864,3 +2864,8 @@ The pass keeps function, global and field symbols unchanged. Names below follow 
 | `shl_04 func_800D89F8` | `Shl04_register_follow_collision` | func | behaviour (m7-solsw92 r1): Registers the followed object's transformed position and its extrapolated position. |
 | `shl_04 func_800D8AE4` | `Shl04_update_follow_matrix` | func | behaviour (proposed; m7-solsw92 r1): Transforms D_800DD600's offset through the followed object's base matrix. FUNCTIONAL; existing assembly-derived fixture retained. |
 | `shl_04 D_800D8C44` | `Shl04_state_handlers` | data | behaviour (m7-solsw92 r1): Indexed by f08 in the shell dispatcher. |
+| `shl_07 func_800D8804` | `Stg_dispatch_state` | func | behaviour (proposed; m7-solsw92 r1): Runs the shell state selected by f08 through its local handler table. External dispatch family F01 in [the log](naming-log.md#m7-solsw92-r1). |
+| `shl_07 func_800D8840` | `Shl07_initialize_attraction` | func | behaviour (m7-solsw92 r1): Clears the near-object mask and frame counter, then enters the attraction state. |
+| `shl_07 func_800D888C` | `Shl07_attract_effects` | func | behaviour (m7-solsw92 r1): Moves nearby variant-0x87 effects toward the owner using the selected radius and speed. |
+| `shl_07 D_800D8C28` | `Shl07_state_handlers` | data | behaviour (m7-solsw92 r1): Indexed by f08 in the shell dispatcher. |
+| `shl_07 D_800D8C30` | `Shl07_attraction_speeds` | data | behaviour (m7-solsw92 r1): Selected by D_800B56E0; positive values scale normalized effect motion, nonpositive values select relocation. |
