@@ -2063,7 +2063,10 @@ s32 func_8012067C(u8 *arg0) {
  * func_80036478 on the sub-record at offset 0xCC with (1, -0x60), clears fEC and fE8, sets fDC
  * to rand() & 0xFFF, and stores func_80048E6C(r) in fDE. When pos.y is above that height minus
  * 0x82 it sets pos.y to the height minus 0x82 and fE0 to 0x82, else fE0 is pos.y minus the
- * height. Sets the halfword at offset 0xE2 to -0x82 and advances f08. */
+ * height. Sets the halfword at offset 0xE2 to -0x82 and advances f08.
+ * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_801206A0(StgRec *r) {
     s32 h;
     s32 y;
@@ -2095,6 +2098,7 @@ void func_801206A0(StgRec *r) {
     r->fDE = h;
     if (lim < y) {
         /* The two arms are identical on purpose: the split makes the compiler copy the y value into its own register. */
+        /* device: identical if/else arms (D12), refused 2026-11-02 */
         if (t) {
             r->pos.y = h - 0x82;
             d = 0x82;
@@ -2110,6 +2114,9 @@ void func_801206A0(StgRec *r) {
     ((s16 *)(sub + 0x16))[0] = -0x82;
     r->f08++;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_801206A0);
+#endif
 
 /*
  * A stage object's per-frame step (st0e; the same code as the copies in the other stages): the phase fDC advances by 0x22 and, with the sine of it, sets f20 (the y

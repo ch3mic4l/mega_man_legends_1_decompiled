@@ -37,8 +37,12 @@ PS1_LAYOUT(St06Lift328, 0x48);
  * which is the far end `to`): by state f0B it turns toward the end and plays sound 0xE6 (0), runs along x past a stop of the group's
  * table (1, or waits with animation 1 when the group word is zero), waits for the animation (fA7 == -1) to play sound 0xE5 and pick a
  * new stop different from the last one (2-5), runs along x to the end (6), rises in y to it, flips the direction byte and plays 0xE7
- * (7), turns again (8), or sinks to y -0x640 and restarts at state 1 (9). Ends by moving the record with the speeds f44/f46. */
+ * (7), turns again (8), or sinks to y -0x640 and restarts at state 1 (9). Ends by moving the record with the speeds f44/f46.
+ * FUNCTIONAL: this C was MATCHING with a local that is written and never read (D6, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_8011146C(StgRec *r) {
+    /* device: write-only local (D6), refused */
     StgPos from; /* copied from the path like `to`, never read */
     StgPos to;
     StgPos stop;
@@ -181,6 +185,9 @@ void func_8011146C(StgRec *r) {
     }
     func_8002FEA4((u8 *)r, r->f44, r->f46, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", func_8011146C);
+#endif
 
 /* When f0B is 0: f0B = 1, fAC = 9, and when func_80031618() returns a record: kind = 5, f2 = 0x80, f3 = 0x42, f38 = f180[0].
  * Otherwise: f46 += 0x18, func_8002FEA4(record, f44, f46, 0); when func_80048E6C(record) is below pos.y - 0x140: f46 = f44 = 0,

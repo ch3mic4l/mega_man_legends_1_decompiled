@@ -582,18 +582,25 @@ void func_80107384(u8 *arg0) {
 s32 Sce_flag_test(u32 n);
 
 /* The object's wait for its destination (states 1 and 7 of func_80106B10): 1 when the scene flag 0x400 + the signed byte +0xC is clear and the signed byte +0xE is not -1, else 0.
- * Matching form (found with the permuter): the two equal answers behind a test of the byte +0xC keep the compiler's block order; the test changes nothing. */
+ * Matching form (found with the permuter): the two equal answers behind a test of the byte +0xC keep the compiler's block order; the test changes nothing.
+ * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
+#ifdef NON_MATCHING
 s32 func_801073A4(StgRec *obj) {
     s32 f0c = obj->f0C;
     if (Sce_flag_test(f0c + 0x400) == 0 && (s8)obj->f0E != -1) {
         return 1;
     }
+    /* device: identical if/else arms (D12), refused 2026-11-02 */
     if (f0c) {
         return 0;
     } else {
         return 0;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801073A4);
+#endif
 
 /* The check of func_80106B10's state 2 (the player is bound to the record): copies the record's 8-byte point +0x180 to its +0xC4 and the player's position into the player's
  * word group at +0xC4, then asks func_80030418 whether the player is blocked toward the record (the probe {2, 9, 4}): returns 1 (go on) when bit 0x10 of its answer is clear,
