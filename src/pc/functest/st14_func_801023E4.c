@@ -1,6 +1,7 @@
 /* DATA-OK: synthetic actor and player. Asm-derived call plans include the
  * stage-byte and stage-halfword distinction, signed yaw interval, binding,
- * message sign/low byte, every flag/probe branch and the saved-player stores. */
+ * message sign/low byte, every flag/probe branch and the saved-player stores.
+ * The second player probe changes position/heading before they are copied. */
 #include "functest.h"
 #include "wraps.h"
 #include "common.h"
@@ -19,21 +20,28 @@ void st14__func_801023E4(StgRec *);
 #define SOUND -2
 static u8 expected[SIZE], player[sizeof(PL_WORK)];
 static struct { int kind; long long a,b,c; s32 result; u8 rec[SIZE],pl[sizeof(PL_WORK)]; } events[8];
-static unsigned planned,seen;
+static unsigned planned,seen,planned_probes,seen_probes;
 static u16 rd16(const u8 *p,unsigned o) { u16 v; memcpy(&v,p+o,2); return v; }
 static s32 signed16(u16 v) { return v>=0x8000?(s32)v-65536:v; }
 static u32 rd32(const u8 *p,unsigned o) { u32 v; memcpy(&v,p+o,4); return v; }
 static void p16(u8 *p,unsigned o,u16 v) { memcpy(p+o,&v,2); }
 static void p32(u8 *p,unsigned o,u32 v) { memcpy(p+o,&v,4); }
+static void move_player(u8 *image) {
+    unsigned axis;
+    for(axis=0;axis<3;axis++) p16(image,0x14+axis*2,rd16(image,0x14+axis*2)^0x8000u);
+    p16(image,0x56,rd16(image,0x56)^0x8000u);
+}
 static void event(int kind,long long a,long long b,long long c,s32 result) {
     unsigned n=planned++; FT_CHECK(n<8); if(n>=8) return;
     events[n].kind=kind; events[n].a=a; events[n].b=b; events[n].c=c; events[n].result=result;
     memcpy(events[n].rec,expected,SIZE); memcpy(events[n].pl,player,sizeof(player));
+    if(kind==FTG_42238 && ++planned_probes==2) move_player(player);
 }
 static s32 observe(int kind,long long a,long long b,long long c) {
     unsigned n=seen++; FT_CHECK(n<planned); if(n>=planned) return 0;
     FT_CHECK(kind==events[n].kind && a==events[n].a && b==events[n].b && c==events[n].c);
     FT_CHECK(memcmp(ps1ram+BASE,events[n].rec,SIZE)==0 && memcmp(D_800B51B0,events[n].pl,sizeof(player))==0);
+    if(kind==FTG_42238 && ++seen_probes==2) move_player(D_800B51B0);
     return events[n].result;
 }
 static long long generic(int k,long long a,long long b,long long c) { return observe(k,a,b,c); }
@@ -88,11 +96,15 @@ static void run(u16 stage,u8 state,u32 message,unsigned flags,s32 probe,u8 type,
     unsigned i; u32 address=binding==1?PS1_KSEG0_BASE+BASE+16:binding==2?PS1_KSEG0_BASE+BASE+32:0;
     for(i=0;i<SIZE;i++) expected[i]=(u8)(i*37+seed);
     for(i=0;i<sizeof(player);i++) player[i]=(u8)(i*53+seed);
+    { static const u8 flags[]={0,0xFF,0x40,0x80,0x55,0xAA}; player[0xBD]=flags[seed%6]; }
     expected[16+0xA]=state; expected[16+5]=type; expected[16+0xE]=direction;
-    p16(expected+16,0x32,heading); p16(player,0x56,yaw); p32(player,0x184,address);
+    p16(expected+16,0x32,heading);
+    { static const u16 saved_headings[]={0,1,0x7FF,0x800,0xFFF,0x7FFF,0x8000,0xFFFF,0xA55A};
+      p16(player,0x56,state?saved_headings[seed%9]:yaw); }
+    p32(player,0x184,address);
     { static const u16 positions[]={0,0x7FFF,0x8000,0xFFFF}; for(i=0;i<3;i++) p16(player,0x14+i*2,positions[(seed+i)%4]); }
     memcpy(ps1ram+BASE,expected,SIZE); memcpy(D_800B51B0,player,sizeof(player)); memcpy(Game_stage,&stage,2); memcpy(&D_80098A58,&message,4);
-    planned=seen=0; model(stage,message,flags,probe);
+    planned=seen=planned_probes=seen_probes=0; model(stage,message,flags,probe);
     st14__func_801023E4((StgRec *)(ps1ram+BASE+16));
     FT_CHECK(seen==planned); FT_CHECK(memcmp(ps1ram+BASE,expected,SIZE)==0 && memcmp(D_800B51B0,player,sizeof(player))==0);
     FT_CHECK(rd16((const u8 *)Game_stage,0)==stage && (u32)D_80098A58==message);
@@ -100,7 +112,7 @@ static void run(u16 stage,u8 state,u32 message,unsigned flags,s32 probe,u8 type,
 void functest_st14_func_801023E4(void) {
     static const u16 stages[]={0,0xE,0x13,0x113,0x14,0x80}, headings[]={0,0x7FF,0xFFF,0x7FFF,0x8000,0xFFFF};
     static const u8 states[]={1,2,255}, types[]={0,1,2,0x12,0x42,0xF2,255}, directions[]={0,1,127,128,255};
-    static const u32 messages[]={0,1,0x100,0x101,0x7FFFFFFF,(1u<<31),0xFFFFFFFF};
+    static const u32 messages[]={0,1,2,4,8,16,32,64,128,0x100,0x101,0x10080,0x7FFFFFFF,(1u<<31),0xFFFFFFFF};
     static const s32 probes[]={0,1,-1,0x100};
     u8 saved[SIZE],pl_saved[sizeof(player)],stage_saved[2]; s32 message_saved=D_80098A58;
     unsigned s,h,angle,b,f,t,st,m,p,d; u16 yaws[9];
@@ -113,7 +125,7 @@ void functest_st14_func_801023E4(void) {
         for(angle=0;angle<9;angle++) for(b=0;b<3;b++) for(f=0;f<8;f++) for(t=0;t<7;t++)
             run(stages[s],0,0,f,1,types[t],headings[h],yaws[angle],b,0,s+h+angle+b+f+t);
     }
-    for(st=0;st<3;st++) for(s=0;s<6;s++) for(m=0;m<7;m++) for(f=0;f<16;f++)
+    for(st=0;st<3;st++) for(s=0;s<6;s++) for(m=0;m<sizeof(messages)/sizeof(messages[0]);m++) for(f=0;f<16;f++)
     for(t=0;t<7;t++) for(p=0;p<4;p++) for(d=0;d<5;d++)
         run(stages[s],states[st],messages[m],f,probes[p],types[t],0,0,1,directions[d],st+s+m+f+t+p+d);
     ft_gen_hook=NULL; ft_hook_Sce_flag_test=NULL; ft_hook_func_8001A050=NULL; D_80098A58=message_saved;

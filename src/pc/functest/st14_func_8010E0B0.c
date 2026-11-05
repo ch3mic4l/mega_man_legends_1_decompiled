@@ -28,12 +28,12 @@ static long long record_call(int kind, long long a, long long b, long long c) {
     calls++; return 0;
 }
 void functest_st14_func_8010E0B0(void) {
-    static const u8 flags[]={0,2,0x80,0xFF};
+    static const u8 flags[]={0,2,0x80,0xFF}, counters[]={0,1,127,128,254,255};
     u8 saved[SIZE]; unsigned k,f,n,i,j;
     memcpy(saved,ps1ram+BASE,SIZE); ft_gen_hook=record_call;
-    for(k=0;k<256;k++) for(f=0;f<4;f++) for(n=0;n<2;n++) for(change=0;change<2;change++) {
+    for(k=0;k<256;k++) for(f=0;f<4;f++) for(n=0;n<6;n++) for(change=0;change<2;change++) {
         for(i=0;i<SIZE;i++) expected[i]=(u8)(37*i+k+f+n);
-        expected[16]=flags[f]; expected[16+3]=(u8)k; expected[16+0xD]=n?255:0;
+        expected[16]=flags[f]; expected[16+3]=(u8)k; expected[16+0xD]=counters[n];
         memcpy(ps1ram+BASE,expected,SIZE);
         expected[16]|=2; p16(0x54,0); p16(0x56,k?0x800:0xC00); p16(0x58,0);
         p32(0x158,0x02000200); p32(0x15C,0x200);

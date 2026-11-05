@@ -1,6 +1,7 @@
 /* DATA-OK: synthetic signed halfwords and fixed-point words. Asm adds modulo
  * 16 bits before each signed clamp; sll/addu update all three fixed words.
- * Full-record comparison includes the unchanged pos stores and guard bytes. */
+ * Position halves include the sign boundary; full-record comparison checks
+ * their unchanged stores and the guard bytes. */
 #include "functest.h"
 #include "common.h"
 #include "ovl/stgrec.h"
@@ -14,6 +15,7 @@ static void put32(u8 *p, u32 v) { memcpy(p, &v, 4); }
 void functest_st14_func_801107AC(void) {
     static const s32 values[] = {-32768, -24577, -24576, -24575, -1, 0, 1,
                                 24575, 24576, 24577, 32767};
+    static const u16 positions[] = {0, 0x7FFF, 0x8000, 0xFFFF};
     static const u32 words[] = {0, 0x7FFFFFFFu, (1u << 31), 0xFFFFFFFFu};
     u8 saved[SIZE], expected[SIZE];
     unsigned a, b, w, i, axis;
@@ -26,6 +28,7 @@ void functest_st14_func_801107AC(void) {
             put16(expected + 16 + 0x44 + axis*2, (u16)values[(a+axis)%11]);
             put16(expected + 16 + 0x4C + axis*2, (u16)values[(b+axis)%11]);
             put32(expected + 16 + 0x1C + axis*4, words[(w+axis)%4]);
+            put16(expected + 16 + 0x14 + axis*2, positions[(w+axis)%4]);
         }
         memcpy(ps1ram + BASE, expected, SIZE);
         for (axis = 0; axis < 3; axis++) {
