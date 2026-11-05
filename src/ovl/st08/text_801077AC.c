@@ -1602,7 +1602,41 @@ s32 func_80109DF4(u8 *record_bytes) {
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80109DF4);
 #endif
 
+/* Places the record at the point offset from its centre by a (cos, sin) step of its heading, then snaps it with func_80030150.
+ * FUNCTIONAL; equivalence test: src/pc/functest/st05_func_80121314.c. The st05 copy's C, ported unchanged (same asm). */
+#ifdef NON_MATCHING
+void func_80109FBC(StgRec *arg0) {
+    s8 sign = 1;
+    u32 cosv; /* unsigned steps preserve the MIPS low-word coordinate updates */
+    u32 sinv;
+    StgSubCCCell *sub = (StgSubCCCell *)((u8 *)arg0 + 0xCC); /* PS1-layout: centre, direction and heading cell */
+
+    if (PS1_P(u8, arg0->fCC)[arg0->fDA * 8 + 2] & 0x10) {
+        sign = -1;
+    }
+    cosv = rcos(arg0->fDE) * 8192;
+    sinv = rsin(arg0->fDE) * 8192;
+    arg0->f1C = sub->f16 * 65536; /* PS1-layout */
+    arg0->f24 = sub->f18 * 65536; /* PS1-layout */
+    if (arg0->padD8[0] == 0) {
+        arg0->f24 -= sinv;
+        arg0->f1C += sign * cosv;
+    } else if (arg0->padD8[0] == 1) {
+        arg0->f1C -= sinv;
+        arg0->f24 -= sign * cosv;
+    } else if (arg0->padD8[0] == 2) {
+        arg0->f24 += sinv;
+        arg0->f1C -= sign * cosv;
+    } else {
+        arg0->f1C += sinv;
+        arg0->f24 += sign * cosv;
+    }
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
+    arg0->f56 = (sub->dir << 10) + sign * (u16)sub->f12;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80109FBC);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010A148);
 
