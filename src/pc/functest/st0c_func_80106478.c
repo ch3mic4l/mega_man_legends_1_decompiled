@@ -10,7 +10,7 @@
 #include <string.h>
 void st0c__func_80106478(u8 *);
 extern u32 D_80098844;
-extern s8 Game_stage[];
+extern u8 Game_stage[];
 extern u8 D_8010D668[];
 #define BASE 0x140000u
 #define SIZE 0x560u
@@ -49,7 +49,7 @@ void functest_st0c_func_80106478(void) {
     for(stage=0;stage<6;stage++) for(kind3=0;kind3<5;kind3++) for(row=0;row<256;row++) for(mode=0;mode<2;mode++) {
         long long r=(intptr_t)(ps1ram+BASE);
         for(i=0;i<SIZE;i++) expected[i]=(u8)(i*43u+(i>>3)+row*29u+stage*13u);
-        expected[2]=(u8)row; expected[3]=kinds3[kind3]; p16((u8 *)Game_stage,0,stages[stage]);
+        expected[2]=(u8)row; expected[3]=kinds3[kind3]; p16(Game_stage,0,stages[stage]);
         memcpy(ps1ram+BASE,expected,SIZE); count=cursor=0;
         p16(expected,0x54,0); p16(expected,0x58,0); expected[0]|=2;
         emit(stages[stage]==10?FTG_F9EC:FTG_F9C4,r,0,0);
