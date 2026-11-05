@@ -1045,3 +1045,13 @@ The report lists every other family copy and all dispositions.
 | `func_80100950` | comment / locals only; name retained | Timed linked-record/display control; scene-specific actor/control identities are not established, so no new symbol name. |
 | `func_80100970` | comment / locals only; name retained | Timed linked-record/display control; scene-specific actor/control identities are not established, so no new symbol name. |
 | `func_801009D4` | comment / locals only; name retained | Timed linked-record/display control; scene-specific actor/control identities are not established, so no new symbol name. |
+| `func_801009F4` | comment / locals only; name retained | Timed linked-record/display control; scene-specific actor/control identities are not established, so no new symbol name. |
+| `func_80100A28` | comment / locals only; name retained | Timed linked-record/display control; scene-specific actor/control identities are not established, so no new symbol name. |
+| `func_80100B6C` | `Stg_scene_pair_spawn` (renamed) | Scene frame zero selects entry 1, updates linked flags and fill controls, then spawns two fixed-position effects. |
+| `func_80100C90` | comment / locals only; name retained | Timed linked-record/display control; scene-specific actor/control identities are not established, so no new symbol name. |
+| `func_80100D78` | comment / locals only; name retained | Timed linked-record/display control; scene-specific actor/control identities are not established, so no new symbol name. |
+| `func_80100E74` | comment / locals only; name retained | Timed linked-record/display control; scene-specific actor/control identities are not established, so no new symbol name. |
+| `func_80100EA4` | comment / locals only; name retained | Timed linked-record/display control; scene-specific actor/control identities are not established, so no new symbol name. |
+| `func_80100EE4` | comment / locals only; name retained | Timed linked-record/display control; scene-specific actor/control identities are not established, so no new symbol name. |
+| `func_80100F80` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
+| `func_80100F88` | `Stg_scene_effect_step` (proposed) | Scene frame zero resets linked actors and effect controls; each tick lowers D_800BBC02 and conditionally spawns an effect. |

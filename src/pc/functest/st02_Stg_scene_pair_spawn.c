@@ -11,7 +11,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st02__func_80100B6C(StgHdlRec *);
+void st02__Stg_scene_pair_spawn(StgHdlRec *);
 void __real_st02__func_801002C8(s8);
 u8 *__real_st02__func_80104448(u16 *, u8, u8, s16, u32, u8);
 #define REC 0x1E0000u
@@ -81,7 +81,7 @@ static void model(unsigned flaw) {
         image[REC + 0x3C] ^= 0x5A;
     }
 }
-void functest_st02_func_80100B6C(void) {
+void functest_st02_Stg_scene_pair_spawn(void) {
     static const u32 states[] = {0, 1, (1u << 31), 0xFFFFFFFFu};
     unsigned state, place, flags, flaw, kills[3] = {0};
     FtGenHook *old_hook = ft_gen_hook;
@@ -98,7 +98,7 @@ void functest_st02_func_80100B6C(void) {
         ps1ram[obj_a] = (u8)(flags * 0x55); ps1ram[obj_b] = (u8)(0xFF - flags * 0x55);
         memcpy(initial, ps1ram, sizeof initial); memcpy(image, initial, sizeof image);
         memset(&actual, 0, sizeof actual); memset(&expected, 0, sizeof expected); model(0);
-        st02__func_80100B6C((StgHdlRec *)(ps1ram + REC));
+        st02__Stg_scene_pair_spawn((StgHdlRec *)(ps1ram + REC));
         FT_CHECK(actual.n == (states[state] == 0 ? 4u : 0u));
         FT_CHECK(memcmp(&actual, &expected, sizeof actual) == 0);
         FT_CHECK(memcmp(ps1ram, image, sizeof image) == 0);

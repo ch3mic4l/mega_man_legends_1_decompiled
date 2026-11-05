@@ -480,14 +480,14 @@ void func_801009D4(StgHdlRec *scene) {
 }
 
 /* When f10 == 0: the record at f28 gets f09 = 5 and state = 0; D_800BBAB0 = 0x50. */
-void func_801009F4(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
-    StgRec *temp;
+void func_801009F4(StgHdlRec *scene) {
+    StgRec *scene_rec = (StgRec *)scene;
+    StgRec *linked_actor;
 
-    if (arg0->f10 == 0) {
-        temp = PS1_P(StgRec, arg0->f28);
-        temp->f09 = 5;
-        temp->state = 0;
+    if (scene_rec->f10 == 0) {
+        linked_actor = PS1_P(StgRec, scene_rec->f28);
+        linked_actor->f09 = 5;
+        linked_actor->state = 0;
         D_800BBAB0 = 0x50;
     }
 }
@@ -501,15 +501,15 @@ extern s16 D_800BBCE0;
  * D_800BBCE2 = 0x100; mask 0x02 of the first byte of the records at f24, f28, f2C and f34 is cleared and of the one at f30 set; then calls
  * func_8002EE90(0x40, 0x80) and func_80105884(f30, 0x3E8, 0, -0x1F4). Every frame: when the scratchpad halfword at +0x2 has its low three bits
  * set, calls func_80105724(f30, 0x190, -0x64, 0x12C, 1). */
-void func_80100A28(StgHdlRec *h) {
-    u8 *r24;
-    u8 *r28;
-    u8 *r2C;
-    u8 *r30;
-    u8 *r34;
+void func_80100A28(StgHdlRec *scene) {
+    u8 *link24_flags;
+    u8 *link28_flags;
+    u8 *link2c_flags;
+    u8 *link30_flags;
+    u8 *link34_flags;
     s32 mask = ~2; /* matching form: a signed int mask is loaded into a register (-3); a u8 &= ~2 folds to andi 0xFD */
 
-    if (((StgRec *)h)->f10 == 0) {
+    if (((StgRec *)scene)->f10 == 0) {
         func_801002C8(0);
         D_800BBC18 = 3;
         D_800BBCC0[0] = 3;
@@ -520,21 +520,21 @@ void func_80100A28(StgHdlRec *h) {
         D_800BBCE0 = 0;
         D_800BBCE2 = 0x100;
         /* matching form: the raw read of f24 (not the field) keeps the load after the global stores */
-        r24 = PS1_P(u8, *(u32 *)((u8 *)h + 0x24)); /* PS1-layout */
-        *r24 &= mask;
-        r28 = PS1_P(u8, ((StgRec *)h)->f28);
-        *r28 &= mask;
-        r2C = PS1_P(u8, ((StgRec *)h)->f2C);
-        *r2C &= mask;
-        r30 = PS1_P(u8, ((StgRec *)h)->f30);
-        *r30 |= 2;
-        r34 = PS1_P(u8, ((StgRec *)h)->f34);
-        *r34 &= mask;
+        link24_flags = PS1_P(u8, *(u32 *)((u8 *)scene + 0x24)); /* PS1-layout */
+        *link24_flags &= mask;
+        link28_flags = PS1_P(u8, ((StgRec *)scene)->f28);
+        *link28_flags &= mask;
+        link2c_flags = PS1_P(u8, ((StgRec *)scene)->f2C);
+        *link2c_flags &= mask;
+        link30_flags = PS1_P(u8, ((StgRec *)scene)->f30);
+        *link30_flags |= 2;
+        link34_flags = PS1_P(u8, ((StgRec *)scene)->f34);
+        *link34_flags &= mask;
         func_8002EE90(0x40, 0x80);
-        func_80105884(((StgRec *)h)->f30, 0x3E8, 0, -0x1F4);
+        func_80105884(((StgRec *)scene)->f30, 0x3E8, 0, -0x1F4);
     }
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7) == 7) {
-        func_80105724(((StgRec *)h)->f30, 0x190, -0x64, 0x12C, 1U);
+        func_80105724(((StgRec *)scene)->f30, 0x190, -0x64, 0x12C, 1U);
     }
 }
 
@@ -543,7 +543,7 @@ u8 * func_80104448(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 /* Scene step of an st02 handler; acts only on its first frame (f10 == 0): func_801002C8(1), D_800BBCC0[0] = 0, mask 0x02 set in the
  * first byte of the f2C record and cleared in the f30 one, D_8010A5E4..F4 set (1, 0x20 x3, 2), the actors of pool mask 0x40 killed
  * (func_8002EE90(0x40, 0x80)) and func_80104448 called for two fixed positions (0x18, 0, 0x1E, -3, 1). Caller and object unknown. */
-void func_80100B6C(StgHdlRec *scene) {
+void Stg_scene_pair_spawn(StgHdlRec *scene) {
     s16 spawn_pos[3];
     u8 *obj_a;
     u8 *obj_b;
@@ -577,17 +577,17 @@ void func_80100B6C(StgHdlRec *scene) {
 /* When f10 == 0: calls func_801002C8(0); D_8010A5E4 = 0; mask 0x02 of the first byte of the record at f2C is cleared and of the one at f30 set;
  * func_8002EE90(0x40, 0x80); D_800BBCC0 = 3, D_800BBCC4, D_800BBCC8 and D_800BBCE0 cleared, D_800BBCE2 = 0x100; func_80105884(f30, 0x3E8, 0, -0x1F4).
  * Whenever the low three bits of the halfword at scratchpad 0x2 are all set: func_80105724(f30, 0x190, -0x64, 0x12C, 1). */
-void func_80100C90(StgHdlRec *h) {
-    u8 *r2C;
-    u8 *r30;
+void func_80100C90(StgHdlRec *scene) {
+    u8 *link2c_flags;
+    u8 *link30_flags;
 
-    if (((StgRec *)h)->f10 == 0) {
+    if (((StgRec *)scene)->f10 == 0) {
         func_801002C8(0);
-        r2C = PS1_P(u8, ((StgRec *)h)->f2C);
+        link2c_flags = PS1_P(u8, ((StgRec *)scene)->f2C);
         D_8010A5E4 = 0;
-        *r2C &= 0xFD;
-        r30 = PS1_P(u8, ((StgRec *)h)->f30);
-        *r30 |= 2;
+        *link2c_flags &= 0xFD;
+        link30_flags = PS1_P(u8, ((StgRec *)scene)->f30);
+        *link30_flags |= 2;
         func_8002EE90(0x40, 0x80);
         D_800BBCC0[0] = 3;
         D_800BBCC4 = 0;
@@ -595,10 +595,10 @@ void func_80100C90(StgHdlRec *h) {
         D_800BBCE0 = 0;
         D_800BBCE2 = 0x100;
         /* the f30 read is a plain word access, not a field access: it keeps its place after the global stores (matching form) */
-        func_80105884(*(u32 *)((u8 *)h + 0x30), 0x3E8, 0, -0x1F4); /* PS1-layout */
+        func_80105884(*(u32 *)((u8 *)scene + 0x30), 0x3E8, 0, -0x1F4); /* PS1-layout */
     }
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7) == 7) {
-        func_80105724(((StgRec *)h)->f30, 0x190, -0x64, 0x12C, 1);
+        func_80105724(((StgRec *)scene)->f30, 0x190, -0x64, 0x12C, 1);
     }
 }
 
@@ -606,51 +606,51 @@ void func_80100C90(StgHdlRec *h) {
  * f1C = 0xF6500000, f20 = 0xFF9F0000, f24 = 0xFF700000 and mask 0x02 of f00 set; the record at f28 gets f09 = 6, state = 0, f0C = 1 and mask 0x02 of f00 set;
  * mask 0x02 of the first byte of the record at f30 is cleared and of the one at f34 set; then calls func_8002EE90(0x40, 0x80).
  * When f10 == 0xC8: f0C of the record at f28 = 0. */
-void func_80100D78(StgHdlRec *h) {
-    u8 *r30;
-    u8 *r34;
-    StgRec *tgt;
-    StgRec *r28;
+void func_80100D78(StgHdlRec *scene) {
+    u8 *link30_flags;
+    u8 *link34_flags;
+    StgRec *linked_actor;
+    StgRec *link28_actor;
 
-    if (((StgRec *)h)->f10 == 0) {
+    if (((StgRec *)scene)->f10 == 0) {
         func_801002C8(1);
         D_800BBAC8 = 3;
         D_800BBA90 = 3;
         D_800BBCC0[0] = 0;
         D_800BBC18 = 0;
         /* matching form: the raw read of f24 (not the field) keeps the load after the global stores */
-        tgt = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x24)); /* PS1-layout */
-        tgt->f1C = 0xF6500000;
-        tgt->f20 = 0xFF9F0000;
-        tgt->f24 = 0xFF700000;
-        tgt->f00 = tgt->f00 | 2;
-        r28 = PS1_P(StgRec, ((StgRec *)h)->f28);
-        r28->f09 = 6;
-        r28->state = 0;
-        r28->f0C = 1;
-        r28->f00 = r28->f00 | 2;
-        r30 = PS1_P(u8, ((StgRec *)h)->f30);
-        *r30 &= 0xFD;
-        r34 = PS1_P(u8, ((StgRec *)h)->f34);
-        *r34 |= 2;
+        linked_actor = PS1_P(StgRec, *(u32 *)((u8 *)scene + 0x24)); /* PS1-layout */
+        linked_actor->f1C = 0xF6500000;
+        linked_actor->f20 = 0xFF9F0000;
+        linked_actor->f24 = 0xFF700000;
+        linked_actor->f00 = linked_actor->f00 | 2;
+        link28_actor = PS1_P(StgRec, ((StgRec *)scene)->f28);
+        link28_actor->f09 = 6;
+        link28_actor->state = 0;
+        link28_actor->f0C = 1;
+        link28_actor->f00 = link28_actor->f00 | 2;
+        link30_flags = PS1_P(u8, ((StgRec *)scene)->f30);
+        *link30_flags &= 0xFD;
+        link34_flags = PS1_P(u8, ((StgRec *)scene)->f34);
+        *link34_flags |= 2;
         func_8002EE90(0x40, 0x80);
     }
-    if (((StgRec *)h)->f10 == 0xC8) {
-        tgt = PS1_P(StgRec, ((StgRec *)h)->f28);
-        tgt->f0C = 0;
+    if (((StgRec *)scene)->f10 == 0xC8) {
+        linked_actor = PS1_P(StgRec, ((StgRec *)scene)->f28);
+        linked_actor->f0C = 0;
     }
 }
 
 /* When f10 == 0: the record at f24 gets f56 = 0x400, f09 = 6 and state = 0. */
-void func_80100E74(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
-    StgRec *temp;
+void func_80100E74(StgHdlRec *scene) {
+    StgRec *scene_rec = (StgRec *)scene;
+    StgRec *linked_actor;
 
-    if (arg0->f10 == 0) {
-        temp = PS1_P(StgRec, arg0->f24);
-        temp->f56 = 0x400;
-        temp->f09 = 6;
-        temp->state = 0;
+    if (scene_rec->f10 == 0) {
+        linked_actor = PS1_P(StgRec, scene_rec->f24);
+        linked_actor->f56 = 0x400;
+        linked_actor->f09 = 6;
+        linked_actor->state = 0;
     }
 }
 
@@ -660,9 +660,9 @@ extern s8 D_800BBB00;
 extern s8 D_800BBB38;
 
 /* When f10 == 0: D_800BBC18, D_800BBB00, D_800BBAC8 and D_800BBA90 = 0; D_800BBB38 = 3. */
-void func_80100EA4(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f10 == 0) {
+void func_80100EA4(StgHdlRec *scene) {
+    StgRec *scene_rec = (StgRec *)scene;
+    if (scene_rec->f10 == 0) {
         D_800BBC18 = 0;
         D_800BBB00 = 0;
         D_800BBAC8 = 0;
@@ -673,12 +673,12 @@ void func_80100EA4(StgHdlRec *h) {
 
 /* When f10 == 0: clears bit 1 of the byte at f24, the record at f28 gets f09 = 2 and state = 0; D_800BBB38 = 0, D_800BBAC8 = 3, D_800BBA90 = 3.
  * Whenever the low three bits of the halfword at scratchpad 0x2 are all set: func_80105724(f30, 0x190, -0x64, 0x12C, 1). */
-void func_80100EE4(StgHdlRec *h) {
+void func_80100EE4(StgHdlRec *scene) {
     StgRec *rec;
 
-    if (((StgRec *)h)->f10 == 0) {
-        *PS1_P(u8, ((StgRec *)h)->f24) &= 0xFD;
-        rec = PS1_P(StgRec, ((StgRec *)h)->f28);
+    if (((StgRec *)scene)->f10 == 0) {
+        *PS1_P(u8, ((StgRec *)scene)->f24) &= 0xFD;
+        rec = PS1_P(StgRec, ((StgRec *)scene)->f28);
         rec->f09 = 2;
         rec->state = 0;
         D_800BBB38 = 0;
@@ -686,7 +686,7 @@ void func_80100EE4(StgHdlRec *h) {
         D_800BBA90 = 3;
     }
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7) == 7) {
-        func_80105724(((StgRec *)h)->f30, 0x190, -0x64, 0x12C, 1);
+        func_80105724(((StgRec *)scene)->f30, 0x190, -0x64, 0x12C, 1);
     }
 }
 
@@ -698,6 +698,8 @@ extern s32 D_800BBBE4;
 extern s32 D_800BBBE8;
 extern s16 D_800BBC02;
 
+/* Proposed: Stg_scene_effect_step. Frame zero resets linked actors and effect
+ * controls; each tick lowers D_800BBC02 and conditionally spawns an effect. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 10 lines, 332 / 332 B; the three rec word clears schedule 3 slots late.
  * Initializes the linked record, clears mask 0x02 on four others, and changes the
@@ -705,7 +707,7 @@ extern s16 D_800BBC02;
  * spawns an effect from the scratchpad flags. Its fixture models the assembly. */
 void func_80100F88(StgHdlRec *scene) {
     StgRec *rec;
-    s16 *p;
+    s16 *effect_offset;
 
     if (((StgRec *)scene)->f10 == 0) {
         func_801002C8(0);
@@ -732,8 +734,8 @@ void func_80100F88(StgHdlRec *scene) {
         rec = PS1_P(StgRec, ((StgRec *)scene)->f30);
         *(s8 *)rec |= 2;
     }
-    p = &D_800BBC02;
-    *p -= 6;
+    effect_offset = &D_800BBC02;
+    *effect_offset -= 6;
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7) == 7) {
         func_80105724(((StgRec *)scene)->f30, 0x190, -0x64, 0x12C, 1);
     }
