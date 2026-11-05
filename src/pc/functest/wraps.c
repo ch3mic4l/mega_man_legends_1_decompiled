@@ -2556,3 +2556,7 @@ FTG_D(FTG_ST0D_NEARSTEP, st0d__Stg_near_actor_step, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST13_NEARSTEP, st13__Stg_near_actor_step, (StgRec * a), (a), a, 0, 0)
 
 FTG_D(FTG_ST1B_93EC, st1b__func_801093EC, (s32 a), (a), a, 0, 0)
+
+FTG_D(FTG_ST05_B680, st05__func_8012B680, (StgRec * a), (a), a, 0, 0)
+
+FTG_D(FTG_ST05_B544, st05__func_8012B544, (StgRec * a), (a), a, 0, 0)
