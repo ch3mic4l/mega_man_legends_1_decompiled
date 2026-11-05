@@ -1000,3 +1000,13 @@ a guess. `D_800BC7F0`, `D_80124434`, `D_80124484` and `D_801245B0` keep `D_` for
   (the handlers read and step them, for example `func_8001326C`'s `state`), and the handler type is `TaskStateFn`. The
   function, `D_80098B1C` and `D_80080894` keep their default names: only entry 1 of the table (`func_800133D8`, title) has
   been traced, which is not enough for an honest name for the whole loop. No `docs/naming.md` rows.
+
+## m7-astrasw1 r1
+
+Typed-field retry audit: st02 `func_80101FD8`, `func_801028C8`,
+`func_80102D54`, `func_80103704`, and `func_80103F08` all remain unchanged
+FUNCTIONAL. No function was promoted or newly finished, so their existing
+comments, parameters, locals, globals, and fields remain unchanged. The code
+shows registration and initialization of stage records, but does not establish
+their identities well enough for new names. No rename is proposed.
+Measurements: `docs/hard-m7-astrasw1.md`.

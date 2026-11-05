@@ -108,3 +108,18 @@ Unit: `st02/text`; colour `0x2108`.
 Best typed score: **1035**, P/R. The other cast store becomes the existing typed f78 assignment; both calls and the following state increment are retained.
 Approximately one minute of function-specific inspection and probes, excluding
 shared setup and validation. No naming change or promotion.
+
+## func_80103704 — unchanged FUNCTIONAL
+
+Unit: `st02/text`; colour `0x4210`.
+
+| Form | Differing lines | Score | Bytes built/expected |
+|---|---:|---:|---:|
+| Original, refused cast | 2 | 10 | 132/132 |
+| P | 12 | 1035 | 132/132 |
+| R | 12 | 1035 | 132/132 |
+| S | 10 | 1310 | 128/132 |
+
+Best typed score: **1035**, P/R. The two byte stores use the existing pad115 array within its bounds. The unsigned 0xFF spelling also changes the immediate materialization compared with the original signed-byte cast. The registration call, hook, cursor assignments, and state increment remain. P/R already have the correct total size, but their stores do not match.
+Approximately one minute of function-specific inspection and probes, excluding
+shared setup and validation. No naming change or promotion.
