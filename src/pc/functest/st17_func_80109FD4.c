@@ -6,7 +6,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st17__func_80109FD4(void *);
+void st17__func_80109FD4(StgRec *);
 extern s32 D_800C4C58;
 #define REC 0x140000u
 #define SIZE 0x580u
@@ -36,7 +36,7 @@ static void exercise(u8 state, s32 scene, s32 after, unsigned m) {
     D_800C4C58 = scene; scene_after = after; mode = m;
     calls = 0; want_init = state == 0;
     want_tail = (want_init ? after : scene) == 0x37;
-    st17__func_80109FD4(ps1ram + REC);
+    st17__func_80109FD4((StgRec *)(ps1ram + REC));
     FT_CHECK(calls == want_init + want_tail);
     FT_CHECK(D_800C4C58 == (calls ? after : scene));
     FT_CHECK(memcmp(expected, ps1ram + REC, SIZE) == 0);
