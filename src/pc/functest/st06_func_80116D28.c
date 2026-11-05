@@ -42,7 +42,7 @@ static long long call(int kind, long long a, long long b, long long c) {
 void functest_st06_func_80116D28(void) {
     static const u16 ys[] = {0, 1, 0x7FFF, 0x8000, 0xFFFE, 0xFFFF};
     static const s32 heights[] = {0, 1, -1, 32767, -32768, 65535, 65536, 0x12348001, (s32)(1u << 31)};
-    static const unsigned timers[] = {0x440, 0x640, 0x08, 0x16};
+    static const unsigned timers[] = {0x440, 0x640, 0x08, 0x14};
     u8 saved[WIN];
     FtGenHook *old = ft_gen_hook, *oldreset = ft_hook_st06_func_8010C408;
     unsigned y, h, state, t, i;
@@ -53,6 +53,8 @@ void functest_st06_func_80116D28(void) {
         for (state = 0; state < 256; state += 51) for (t = 0; t < sizeof timers / sizeof timers[0]; t++) for (mode = 0; mode < 4; mode++) {
             u16 sum;
             unsigned timer = timers[t];
+            /* The callee casts arg2 to a four-byte-aligned StgTabRec. */
+            FT_CHECK((uintptr_t)(active + timer) % _Alignof(StgTabRec) == 0);
             for (i = 0; i < WIN; i++) expected[i] = (u8)(i * 37 + y * 13 + h * 7 + mode);
             expected[8] = (u8)state; put16(expected + 0x16, ys[y]);
             memcpy(active, expected, WIN); count = cursor = 0; height = heights[h];
