@@ -409,6 +409,7 @@ void func_801008D8(StgHdlRec *scene) {
     StgRec *linked_actor;
 
     linked_actor = PS1_P(StgRec, rec->f24);
+    /* NEEDED: caching rec->f10 changes 10 lines (60 -> 56 B), formlint. */
     if (rec->f10 == 0x32) {
         linked_actor->f09 = 3;
         linked_actor->state = 0;
@@ -1346,6 +1347,7 @@ void Stg_scene_step_actor_drift(StgRec *rec) {
     motion->ang.x = (s32)((double)motion->ang.x + 36408.88918016);
     motion->ang.y = (s32)((double)motion->ang.y + 279620.26622976);
     motion->ang.z = (s32)((double)motion->ang.z + -93206.755540992);
+    /* NEEDED: caching rec->f0C changes 4 lines (288 -> 280 B), formlint. */
     rec->f0C = rec->f0C - 1;
     if (rec->f0C == 0) {
         rec->state = (u8)(rec->state + 1);
