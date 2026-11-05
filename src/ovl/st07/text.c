@@ -799,12 +799,8 @@ s32 func_8001DE84(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 
-/* Switch on c->state. 0: when func_80042238(pl) != 0, pl->kind = 3, f09 = 1, fBD |= 0x10, f00 &= 0xFC, Cd_enqueue_4_id(0x20000008), state++.
-   1: when func_8001D878() != 0, f0C = 0x19, state++. 2: f0C counts down; at 0 func_80017C30(2), state++. 3: Title_load_scene_records(c), state++, falls to 4.
-   4: when D_80098A72 == 0 and (the byte at c->cb is 0xFF or func_8001DE84() != 0): func_80017C30(0xA), state++; falls to 5.
-   5: func_801013F0(c), func_8001EC0C(), func_8001F070(); then, if state is 5 by then and D_80098A72 == 0, the D_800C3560..D_800C3571 block is set
-   (D_800C356C = 2, D_800C356E = 6, D_800C356F = 1 if func_8003B2D4(6, 0x205) == 3 else 4, D_800C3564 = -0x1C2, D_800C356A = 0x800, D_800C3571 = 0xFF, D_800C3560, D_800C3562 and D_800C356D[0] = 0, D_800C3570 = 2),
-   c->f00 = 0, Cd_enqueue_2(0, 1, 0), pl->f00 |= 1, func_80042314(pl), func_8001DA8C(0x19). */
+/* Proposed Title_step_scene_19_exit. Loads CD request 0x20000008, runs the scene callbacks, restores
+ * player control and sets scene flag 0x19. */
 void func_80101430(TitleCtl *c) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -874,7 +870,7 @@ void func_80101430(TitleCtl *c) {
     }
 }
 
-/* Same body as func_80100D38: resets the D_800C3560..D_800C3571 block (D_800C356C = -1, D_800C356E = 7, D_800C356F = value, D_800C3570/3571 = 0xFF, the rest 0). */
+/* Proposed Title_reset_entry_control. Resets the D_800C3560 control block exactly as func_80100D38. */
 void func_80101678(s32 value) {
     D_800C356C = -1;
     D_800C356E = 7;
@@ -888,9 +884,9 @@ void func_80101678(s32 value) {
     D_800C3570 = 0xFF;
 }
 
-/* Same shape as Title_enable_scene_7_actors: when f10 == 0, func_80101678(7); f00 |= 0x02 on the f24 record; f09 = 1, state = 0 on the records at f34, +0x38, +0x3C, f40 and +0x44;
-   the same title-record writes (+0x20 of record 0 = -0x80, four halfwords (D_800BBB20, D_800BBB90, D_800BBBC8, D_800BBC00) = -0x168, byte 0 of records 0, 2, 4, 5, 6 |= 3). */
-void func_801016DC(StgHdlRec *h) {
+/* At counter zero enables linked actors in mode 1 and sets
+ * the same title record positions as Title_enable_scene_7_actors. */
+void Title_enable_scene_7_uniform_actors(StgHdlRec *h) {
     StgRec *a;
     u8 *rec0;
 
@@ -927,8 +923,8 @@ void func_801016DC(StgHdlRec *h) {
     }
 }
 
-/* Step handler of a title-scene record: when its counter f10 is 0, resets the block with func_80101678(5), clears bit 1 of the byte its f24 points to and clears bits 0..1 of byte 0 of title records 0, 2, 4, 5 and 6.
- * Keeps func_ for the same reason as its twin func_80100ED0. */
+/* Proposed Title_disable_scene_actors_alt. Clears the linked active flag and five title record mode masks,
+ * as func_80100ED0, through its local reset helper. */
 void func_80101810(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_80101678(5);
@@ -942,10 +938,9 @@ void func_80101810(StgHdlRec *h) {
     }
 }
 
-/* When f10 == 0: func_80101678(6); f00 |= 0x02 on the records at f28, f2C, f30, f34, +0x38, +0x3C, f40 and +0x44; f28: f09 = 6, state = 0, f0C = 1;
-   f2C: f09 = 2, state = 0, f0C = 1. Then the same five func_80104E7C triples as func_80100F8C. */
-void func_801018CC(StgHdlRec *h) {
-    s16 sp[3];
+/* At counter zero enables eight linked records, starts actor modes 6 and 2 and spawns five effects. */
+void Title_start_scene_6_actors(StgHdlRec *h) {
+    s16 spawn_pos[3];
     StgRec *a;
     StgRec *b;
 
@@ -973,26 +968,26 @@ void func_801018CC(StgHdlRec *h) {
         b->f00 |= 2;
         b = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x44)); /* PS1-layout: an address word at +0x44, over the halfwords f44/f46 */
         b->f00 |= 2;
-        sp[0] = 0xB8;
-        sp[1] = -0x6E;
-        sp[2] = 0x12C;
-        func_80104E7C(sp);
-        sp[0] = 0x46;
-        sp[2] = 0x10E;
-        func_80104E7C(sp);
-        sp[0] = 0x3F;
-        sp[2] = 0xB4;
-        func_80104E7C(sp);
-        sp[2] = 0x28;
-        func_80104E7C(sp);
-        sp[0] = 0xC8;
-        sp[2] = 0x8C;
-        func_80104E7C(sp);
+        spawn_pos[0] = 0xB8;
+        spawn_pos[1] = -0x6E;
+        spawn_pos[2] = 0x12C;
+        func_80104E7C(spawn_pos);
+        spawn_pos[0] = 0x46;
+        spawn_pos[2] = 0x10E;
+        func_80104E7C(spawn_pos);
+        spawn_pos[0] = 0x3F;
+        spawn_pos[2] = 0xB4;
+        func_80104E7C(spawn_pos);
+        spawn_pos[2] = 0x28;
+        func_80104E7C(spawn_pos);
+        spawn_pos[0] = 0xC8;
+        spawn_pos[2] = 0x8C;
+        func_80104E7C(spawn_pos);
     }
 }
 
-/* On the record at f28: f10 == 0 sets f0C = 0; f10 == 0x50 sets f09 = 7, f0A = 0. */
-void func_80101A54(StgHdlRec *h) {
+/* Clears the linked f28 effect control at counter zero and selects mode 7 at frame 0x50. */
+void Title_step_fx_mode_7(StgHdlRec *h) {
     StgFx *fx;
 
     if (((StgRec *)h)->f10 == 0) {
@@ -1006,8 +1001,8 @@ void func_80101A54(StgHdlRec *h) {
     }
 }
 
-/* On the object at f2C: f10 == 0 sets byte 0xC = 0; f10 == 0x1E sets byte 9 = 3, byte 0xA = 0; f10 == 0x140 sets byte 9 = 4, byte 0xA = 0. */
-void func_80101A98(StgHdlRec *h) {
+/* Clears the f2C object control at counter zero and selects modes 3 and 4 at frames 0x1E and 0x140. */
+void Title_step_actor_modes_3_4(StgHdlRec *h) {
     u8 *obj;
 
     if (((TitleCtl *)h)->f10 == 0) {
@@ -1026,9 +1021,8 @@ void func_80101A98(StgHdlRec *h) {
     }
 }
 
-/* f10 == 0: mask 0x02 cleared in the byte at f30; f28 record f09 = 8, f0A = 0, f0C = 1; f2C record f09 = 5, state = 0. Every call: when the byte at the f2C record's f98
-   is 9, f0C = 0 on the f28 record. f10 == 0xA: f0C = 1 on the f2C record. f10 == 0xC1: f0C = 0 on the f2C record. */
-void func_80101AFC(StgHdlRec *h) {
+/* Coordinates f28 and f2C actor controls using frame cues and the byte reached through the f2C actor f98. */
+void Title_step_linked_actor_control(StgHdlRec *h) {
     StgFx *fx;
     StgRec *r;
 
@@ -1067,8 +1061,8 @@ void Title_start_fx_mode_6(StgHdlRec *h) {
     }
 }
 
-/* f10 == 0: on the record at f28, f09 = 9, f0A = 0. */
-void func_80101BE0(StgHdlRec *h) {
+/* At counter zero sets the f28 effect mode to 9 and clears its substate. */
+void Title_start_fx_mode_9(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     if (r->f10 == 0) {
         StgFx *fx = PS1_P(StgFx, r->f28);
