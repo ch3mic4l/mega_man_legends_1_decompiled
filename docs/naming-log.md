@@ -1195,3 +1195,4 @@ Orchestrator correction, 2026-11-04: the new guidance supersedes the earlier com
 
 - Restored the ten changed original comments in st16/text.c; added naming/proposal text remains separate.
 - Orchestrator correction: restored original comments in src/ovl/st16/text_80100C84.c for func_80100C84. Existing prose was not subjected to local-name replacement.
+- Orchestrator correction: restored original comments in src/ovl/st16/text_80100F68.c for func_801014F4, func_80101FD4, func_80101210, func_80101264, func_801014A4, func_801014CC, func_80101CE8, func_80101F34, func_80101F5C, func_80101F84. Existing prose was not subjected to local-name replacement.

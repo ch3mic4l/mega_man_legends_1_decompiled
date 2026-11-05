@@ -149,6 +149,7 @@ void func_801011B4(StgRec *r) {
     func_8003346C((u8 *)r);
 }
 
+/* When state is 0: func_800322A8(rec, 1, 0) and state += 1. Then always func_80032488(rec). */
 /* Proposed Stg_step_animation_1: selects animation 1 on state entry and ticks it through func_80032488
  * each frame. Other overlay copies defer the family rename.
  */
@@ -162,6 +163,7 @@ void func_80101210(StgRec *r) {
 
 extern u32 D_80103BAC[];
 
+/* Calls the function at D_80103BAC[f09] with rec. */
 /* Proposed Stg_dispatch_vertex_A_phase: calls the handler at the record f09 index of the local phase
  * table. Other overlay copies defer the family rename.
  */
@@ -242,6 +244,7 @@ INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_801012A0);
 #endif
 
 extern u32 D_80103B8C[];
+/* Sets the bytes fE and fC to 0, fD to -1 and the word f04 to D_80103B8C[idx]. */
 /* Proposed Stg_select_vertex_A_first_script: selects the first vertex script, resets its byte
  * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
@@ -253,6 +256,7 @@ void func_801014A4(void *unused, StgInitA *init, s32 idx) {
 }
 
 extern u32 D_80103B9C[];
+/* Sets the bytes f11 and fF to 0, f10 to -1 and the word f08 to D_80103B9C[idx]. */
 /* Proposed Stg_select_vertex_A_second_script: selects the second vertex script, resets its byte
  * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
@@ -263,19 +267,26 @@ void func_801014CC(void *unused, StgInitB *init, s32 idx) {
     init->f08 = D_80103B9C[idx];
 }
 
+/* Two message-script cursors of one record (PS1-layout): a script pointer, its byte index, the byte shown last. */
 /* Two vertex-animation byte-script cursors of one record (PS1-layout): a script pointer, its byte index, the byte shown last. */
 typedef struct {
     u8 pad0[0x4];
-    u32 script_10;        /* 0x04 */
-    u32 script_12;        /* 0x08 */
-    u8 value_10;          /* 0x0C */
-    s8 previous_10;          /* 0x0D */
-    s8 index_10;          /* 0x0E */
-    u8 value_12;          /* 0x0F */
-    s8 previous_12;         /* 0x10 */
-    s8 index_12;         /* 0x11 */
+    u32 f04;        /* 0x04 */
+    u32 f08;        /* 0x08 */
+    u8 fC;          /* 0x0C */
+    s8 fD;          /* 0x0D */
+    s8 fE;          /* 0x0E */
+    u8 fF;          /* 0x0F */
+    s8 f10;         /* 0x10 */
+    s8 f11;         /* 0x11 */
 } StgScriptCur;
 PS1_LAYOUT(StgScriptCur, 0x14);
+/* Steps two byte-script cursors of the record (script word f04 with index fE, shown byte fC, last
+ * byte fD; script word f08 with index f11, shown byte fF, last byte f10). For each: the byte after
+ * the index is 0x7E (index stays), 0x7F (index reset to 0) or other (index += 1); the byte at the
+ * index is stored as the shown byte and, when it differs (as s8) from the last byte,
+ * func_8002D320(rec f88, 0x110010 for the first cursor or 0x130012 for the second,
+ * func_8002D404(byte, 0x33, 0x37, 5)) is called; the last byte is then set to the shown byte. */
 /* Proposed Stg_step_vertex_A_scripts: steps two byte scripts with hold 0x7E and loop 0x7F controls,
  * updating vertex pairs 0x110010/0x130012 on a value change. Other overlay copies defer the family
  * rename.
@@ -286,34 +297,34 @@ void func_801014F4(u8 *rec, void *cur) {
     s8 idx; /* NEEDED: widening to s32 changes 16 listing lines. */
     s8 idx2; /* NEEDED: s32 changes 18 lines, 328 -> 320 B. */
 
-    idx = sc->index_10;
-    /* NEEDED: caching script_10 changes 8 lines, 328 -> 324 B. */
-    if (PS1_P(s8, sc->script_10)[idx + 1] != 0x7E) {
-        if (PS1_P(s8, sc->script_10)[idx + 1] == 0x7F) {
-            sc->index_10 = 0;
+    idx = sc->fE;
+    /* NEEDED: caching sc->f04 changes 8 lines, 328 -> 324 B. */
+    if (PS1_P(s8, sc->f04)[idx + 1] != 0x7E) {
+        if (PS1_P(s8, sc->f04)[idx + 1] == 0x7F) {
+            sc->fE = 0;
         } else {
-            sc->index_10 = idx + 1;
+            sc->fE = idx + 1;
         }
     }
-    sc->value_10 = PS1_P(u8, sc->script_10)[sc->index_10];
-    if ((s8)sc->value_10 != sc->previous_10) {
-        func_8002D320(r->f88, 0x110010, func_8002D404((s8)sc->value_10, 0x33, 0x37, 5));
+    sc->fC = PS1_P(u8, sc->f04)[sc->fE];
+    if ((s8)sc->fC != sc->fD) {
+        func_8002D320(r->f88, 0x110010, func_8002D404((s8)sc->fC, 0x33, 0x37, 5));
     }
-    sc->previous_10 = sc->value_10;
-    idx2 = sc->index_12;
-    /* NEEDED: caching script_12 changes 7 lines, 328 -> 324 B. */
-    if (PS1_P(s8, sc->script_12)[idx2 + 1] != 0x7E) {
-        if (PS1_P(s8, sc->script_12)[idx2 + 1] == 0x7F) {
-            sc->index_12 = 0;
+    sc->fD = sc->fC;
+    idx2 = sc->f11;
+    /* NEEDED: caching sc->f08 changes 7 lines, 328 -> 324 B. */
+    if (PS1_P(s8, sc->f08)[idx2 + 1] != 0x7E) {
+        if (PS1_P(s8, sc->f08)[idx2 + 1] == 0x7F) {
+            sc->f11 = 0;
         } else {
-            sc->index_12 = idx2 + 1;
+            sc->f11 = idx2 + 1;
         }
     }
-    sc->value_12 = PS1_P(u8, sc->script_12)[sc->index_12];
-    if ((s8)sc->value_12 != sc->previous_12) {
-        func_8002D320(r->f88, 0x130012, func_8002D404((s8)sc->value_12, 0x33, 0x37, 5));
+    sc->fF = PS1_P(u8, sc->f08)[sc->f11];
+    if ((s8)sc->fF != sc->f10) {
+        func_8002D320(r->f88, 0x130012, func_8002D404((s8)sc->fF, 0x33, 0x37, 5));
     }
-    sc->previous_12 = sc->value_12;
+    sc->f10 = sc->fF;
 }
 
 void func_801016B0(u8 *h);
@@ -543,6 +554,7 @@ void func_80101CE0(void) {}
 
 extern u32 D_80103C5C[];
 
+/* Calls the function at D_80103C5C[f09] with rec. */
 /* Proposed Stg_dispatch_vertex_B_phase: calls the handler at the record f09 index of the local phase
  * table. Other overlay copies defer the family rename.
  */
@@ -624,6 +636,7 @@ INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80101D24);
 #endif
 
 extern u32 D_80103C3C[];
+/* Sets the bytes fE and fC to 0, fD to -1 and the word f04 to D_80103C3C[idx]. */
 /* Proposed Stg_select_vertex_B_first_script: selects the first vertex script, resets its byte
  * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
@@ -635,6 +648,7 @@ void func_80101F34(void *unused, StgInitA *init, s32 idx) {
 }
 
 extern u32 D_80103C4C[];
+/* Sets the bytes f11 and fF to 0, f10 to -1 and the word f08 to D_80103C4C[idx]. */
 /* Proposed Stg_select_vertex_B_second_script: selects the second vertex script, resets its byte
  * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
@@ -646,6 +660,7 @@ void func_80101F5C(void *unused, StgInitB *init, s32 idx) {
 }
 
 extern u32 D_80103C44[];
+/* Sets the bytes fE and fC to 0, fD to -1 and the word f04 to D_80103C44[idx]. */
 /* Proposed Stg_select_vertex_C_first_script: selects the first vertex script, resets its byte
  * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
@@ -667,6 +682,9 @@ void func_80101FAC(void *unused, StgInitB *init, s32 idx) {
     init->f08 = D_80103C54[idx];
 }
 
+/* Same body as func_801014F4: steps the two byte-script cursors (f04/fE/fC/fD and f08/f11/fF/f10),
+ * calling func_8002D320(rec f88, 0x110010 or 0x130012, func_8002D404(byte, 0x33, 0x37, 5)) when a
+ * shown byte differs from the last one. */
 /* Proposed Stg_step_vertex_B_scripts: steps two byte scripts with hold 0x7E and loop 0x7F controls,
  * updating vertex pairs 0x110010/0x130012 on a value change. Other overlay copies defer the family
  * rename.
@@ -677,34 +695,34 @@ void func_80101FD4(u8 *rec, void *cur) {
     s8 idx; /* NEEDED: widening to s32 changes 16 listing lines. */
     s8 idx2; /* NEEDED: s32 changes 18 lines, 328 -> 320 B. */
 
-    idx = sc->index_10;
-    /* NEEDED: caching script_10 changes 8 lines, 328 -> 324 B. */
-    if (PS1_P(s8, sc->script_10)[idx + 1] != 0x7E) {
-        if (PS1_P(s8, sc->script_10)[idx + 1] == 0x7F) {
-            sc->index_10 = 0;
+    idx = sc->fE;
+    /* NEEDED: caching sc->f04 changes 8 lines, 328 -> 324 B. */
+    if (PS1_P(s8, sc->f04)[idx + 1] != 0x7E) {
+        if (PS1_P(s8, sc->f04)[idx + 1] == 0x7F) {
+            sc->fE = 0;
         } else {
-            sc->index_10 = idx + 1;
+            sc->fE = idx + 1;
         }
     }
-    sc->value_10 = PS1_P(u8, sc->script_10)[sc->index_10];
-    if ((s8)sc->value_10 != sc->previous_10) {
-        func_8002D320(r->f88, 0x110010, func_8002D404((s8)sc->value_10, 0x33, 0x37, 5));
+    sc->fC = PS1_P(u8, sc->f04)[sc->fE];
+    if ((s8)sc->fC != sc->fD) {
+        func_8002D320(r->f88, 0x110010, func_8002D404((s8)sc->fC, 0x33, 0x37, 5));
     }
-    sc->previous_10 = sc->value_10;
-    idx2 = sc->index_12;
-    /* NEEDED: caching script_12 changes 7 lines, 328 -> 324 B. */
-    if (PS1_P(s8, sc->script_12)[idx2 + 1] != 0x7E) {
-        if (PS1_P(s8, sc->script_12)[idx2 + 1] == 0x7F) {
-            sc->index_12 = 0;
+    sc->fD = sc->fC;
+    idx2 = sc->f11;
+    /* NEEDED: caching sc->f08 changes 7 lines, 328 -> 324 B. */
+    if (PS1_P(s8, sc->f08)[idx2 + 1] != 0x7E) {
+        if (PS1_P(s8, sc->f08)[idx2 + 1] == 0x7F) {
+            sc->f11 = 0;
         } else {
-            sc->index_12 = idx2 + 1;
+            sc->f11 = idx2 + 1;
         }
     }
-    sc->value_12 = PS1_P(u8, sc->script_12)[sc->index_12];
-    if ((s8)sc->value_12 != sc->previous_12) {
-        func_8002D320(r->f88, 0x130012, func_8002D404((s8)sc->value_12, 0x33, 0x37, 5));
+    sc->fF = PS1_P(u8, sc->f08)[sc->f11];
+    if ((s8)sc->fF != sc->f10) {
+        func_8002D320(r->f88, 0x130012, func_8002D404((s8)sc->fF, 0x33, 0x37, 5));
     }
-    sc->previous_12 = sc->value_12;
+    sc->f10 = sc->fF;
 }
 
 void func_80102190(u8 *h);
