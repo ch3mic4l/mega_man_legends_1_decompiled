@@ -2576,3 +2576,10 @@ FTG_D(FTG_ST1A_7868, st1a__func_80117868, (StgRec *a), (a), a,0,0)
 FTG_D(FTG_ST1A_77CC, st1a__func_801177CC, (StgRec *a), (a), a,0,0)
 
 FTG_D(FTG_ST1A_76FC, st1a__func_801176FC, (StgRec *a, s32 b), (a,b), a,b,0)
+
+FTG_D(FTG_ST1A_4B70, st1a__func_80114B70, (void *a, void *b), (a,b), a,b,0)
+
+/* The initializer is also tested directly: only its state-handler fixture replaces it. */
+FtGenHook *ft_hook_solsw111_146D8;
+void __real_st1a__func_80114A7C(StgRec *a, void *b);
+void st1a__func_80114A7C(StgRec *a, void *b) { if (ft_hook_solsw111_146D8) ft_hook_solsw111_146D8(FTG_ST1A_4A7C, FTG_ARG(a), FTG_ARG(b), 0); else __real_st1a__func_80114A7C(a,b); }
