@@ -663,6 +663,10 @@ extern int ft_solsw109_wrap;
 
 enum { FTG_SOLSW109_ST1A_9114 = 71004 };
 
+enum { FTG_SOLSW109_SHL_BURST = 71002 };
+
+enum { FTG_SOLSW109_SHL_REGISTER = 71003 };
+
 #endif
 
 extern int ft_st09_d6ec_wrap;
