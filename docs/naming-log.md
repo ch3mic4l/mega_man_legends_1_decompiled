@@ -1056,8 +1056,8 @@ The report lists every other family copy and all dispositions.
 | `func_80100F80` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
 | `func_80100F88` | `Stg_scene_effect_step` (proposed) | Scene frame zero resets linked actors and effect controls; each tick lowers D_800BBC02 and conditionally spawns an effect. |
 | `func_801010D4` | comment / locals only; name retained | Timed linked-record/display control; scene-specific actor/control identities are not established, so no new symbol name. |
-| `func_80101154` | comment / locals only; name retained | Timed linked-record/display control; scene-specific actor/control identities are not established, so no new symbol name. |
-| `func_80101240` | comment / locals only; name retained | Timed linked-record/display control; scene-specific actor/control identities are not established, so no new symbol name. |
+| `func_80101154` | comment / locals only; name retained | Timed linked-record/display control; scene-specific actor/control identities are not established, so no new symbol name.  Local naming skipped: original identifiers retained because formlint would require a body edit. |
+| `func_80101240` | comment / locals only; name retained | Timed linked-record/display control; scene-specific actor/control identities are not established, so no new symbol name.  Local naming skipped: original identifiers retained because formlint would require a body edit. |
 | `func_801012A0` | comment / locals only; name retained | Timed linked-record/display control; scene-specific actor/control identities are not established, so no new symbol name. |
 | `func_801012E8` | comment / locals only; name retained | Timed linked-record/display control; scene-specific actor/control identities are not established, so no new symbol name. |
 | `func_80101420` | comment / locals only; name retained | Timed linked-record/display control; scene-specific actor/control identities are not established, so no new symbol name. |
@@ -1076,7 +1076,7 @@ The report lists every other family copy and all dispositions.
 | `func_80101FD8` | skipped | FUNCTIONAL after D14 demotion; no fixture references this function, so it is outside the finished-function naming pass. |
 | `func_80102040` | `Stg_scene_update_actor_transform` (proposed) | Actor tick converts fixed position to pos, updates the record and submits its PS1 address. |
 | `func_80102080` | `Stg_scene_init_actor_drift` (proposed) | Actor state initializes three motion words and a byte countdown before advancing state. |
-| `func_801020B0` | `Stg_scene_step_actor_drift` (renamed) | D_801074C0 state adds fixed drift and three angular increments, then advances state when the byte countdown ends. |
+| `func_801020B0` | `Stg_scene_step_actor_drift` (renamed) | D_801074C0 state adds fixed drift and three angular increments, then advances state when the byte countdown ends.  Local naming skipped: original identifiers retained because formlint would require a body edit. |
 | `func_801021D0` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
 | `func_801021D8` | `Stg_scene_step_drifting_actor` (proposed) | D_80107504 mode dispatches D_801074C0[state], copies angular high halves to rotation and converts fixed position. |
 | `func_80102244` | `Stg_advance_actor_state` (proposed) | D_801074CC initialization only increments the actor state byte. |
@@ -1084,16 +1084,16 @@ The report lists every other family copy and all dispositions.
 | `func_80102270` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
 | `func_80102278` | `Stg_scene_step_back_motion` (proposed) | D_80107504 mode dispatches D_801074CC[state] and converts fixed position to pos. |
 | `func_801022CC` | `Stg_scene_init_actor_turn` (proposed) | D_801074D8 state arms a 75-tick countdown, clears rotation and advances state. |
-| `func_801022F0` | `Stg_scene_step_actor_turn` (proposed) | D_801074D8 state adds 5 to yaw each tick and advances state when the byte countdown expires. |
+| `func_801022F0` | `Stg_scene_step_actor_turn` (proposed) | D_801074D8 state adds 5 to yaw each tick and advances state when the byte countdown expires.  Local naming skipped: original identifiers retained because formlint would require a body edit. |
 | `func_80102330` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
 | `func_80102338` | `Stg_scene_step_turning_actor` (proposed) | D_80107504 mode dispatches D_801074D8[state], then applies func_8002FEA4 with scale 0x100. |
 | `func_80102394` | `Stg_scene_init_actor_spin` (proposed) | D_801074E4 state initializes three angular words and a one-tick countdown, then advances state. |
-| `func_801023C0` | `Stg_scene_arm_spin_countdown` (proposed) | D_801074E4 state waits for the byte countdown, then arms 45 ticks and advances state. |
-| `func_801023F4` | `Stg_scene_step_actor_spin` (proposed) | D_801074E4 state changes two angular words each tick and advances after rearming the expired byte countdown. |
+| `func_801023C0` | `Stg_scene_arm_spin_countdown` (proposed) | D_801074E4 state waits for the byte countdown, then arms 45 ticks and advances state.  Local naming skipped: original identifiers retained because formlint would require a body edit. |
+| `func_801023F4` | `Stg_scene_step_actor_spin` (proposed) | D_801074E4 state changes two angular words each tick and advances after rearming the expired byte countdown.  Local naming skipped: original identifiers retained because formlint would require a body edit. |
 | `func_80102450` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
 | `func_80102458` | `Stg_scene_step_spinning_actor` (renamed) | D_80107504 mode dispatches D_801074E4[state], updates rotation/position and emits paired effects on scratchpad mask 0x03. |
 | `func_80102514` | `Stg_scene_init_actor_ascent` (proposed) | D_801074F4 state clears the byte timer and sets angular words before advancing state. |
-| `func_80102538` | `Stg_scene_step_actor_ascent` (proposed) | D_801074F4 state raises fixed Y/Z, emits timed effects and advances state after 100 ticks. |
+| `func_80102538` | `Stg_scene_step_actor_ascent` (proposed) | D_801074F4 state raises fixed Y/Z, emits timed effects and advances state after 100 ticks.  Local naming skipped: original identifiers retained because formlint would require a body edit. |
 | `func_8010262C` | `Stg_scene_step_actor_departure` (proposed) | D_801074F4 state advances fixed Z, emits effects on odd countdown ticks and advances state at zero. |
 | `func_801026E0` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
 | `func_801026E8` | `Stg_scene_step_ascending_actor` (proposed) | D_80107504 mode dispatches D_801074F4[state], emits paired effects, then updates rotation and position. |
@@ -1101,7 +1101,7 @@ The report lists every other family copy and all dispositions.
 | `func_80102830` | `Stg_scene_dispatch_moving_actor` (proposed) | Actor update dispatches D_80107504[f09], updates the record and submits its PS1 address. |
 | `func_80102888` | `Stg_scene_update_moving_actor` (proposed) | Actor entry initializes on f08 zero, otherwise runs func_80102830. |
 | `func_801028C8` | skipped | FUNCTIONAL after D14 demotion; no fixture references this function, so it is outside the finished-function naming pass. |
-| `func_80102914` | `Stg_scene_apply_actor_animation` (proposed) | Animation update re-registers and starts animation 0 only when f0C differs from f0D, then records f0C. |
+| `func_80102914` | `Stg_scene_apply_actor_animation` (proposed) | Animation update re-registers and starts animation 0 only when f0C differs from f0D, then records f0C.  Local naming skipped: original identifiers retained because formlint would require a body edit. |
 | `func_80102970` | `Stg_release_scene_actor` (proposed) | Calls func_80031824 to mark the scene actor for deferred release from the 0x3C0-byte pool. |
 | `func_80102990` | `Stg_scene_update_animated_actor` (proposed) | Actor entry dispatches D_80107520[f08], converts fixed position, updates the record and submits its address. |
 | `func_801029F4` | `Stg_start_sequence_a` (proposed) | Trigger func_80102C44 selects D_801075F0[index], resets its tick and starts channels 0x10/0x11 with parameters 0x2A,0x33,6. |

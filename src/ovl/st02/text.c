@@ -770,17 +770,17 @@ extern u16 D_800BBC00;
 /* When f10 == 0: D_800BBBE8, D_800BBBE4 and D_800BBC02 cleared, D_800BBC00 = -0x400; the record at f30 gets f1C = f20 = f24 = 0, f09 = 0,
  * state = 0 and f56 = 0; func_8002EE90(0x40, 0x80). From f10 >= 0x73 on, every frame: D_800BBC00 += 0xB and D_800BBC02 += 0x21.
  * Whenever the low three bits of the halfword at scratchpad 0x2 are all set: func_80105724(f30, 0x190, -0x64, 0x12C, 1). */
-void func_80101154(StgHdlRec *scene) {
+void func_80101154(StgHdlRec *h) {
     StgRec *rec;
-    u16 *effect_phase;
+    u16 *p;
 
-    if (((StgRec *)scene)->f10 == 0) {
+    if (((StgRec *)h)->f10 == 0) {
         D_800BBBE8 = 0;
         D_800BBBE4 = 0;
         D_800BBC02 = 0;
         *(s16 *)&D_800BBC00 = -0x400; /* signed view of the u16: the -0x400 constant is built with addiu (matching form) */
         /* the f30 read is a plain word access, not a field access: it keeps its place after the global stores (matching form) */
-        rec = PS1_P(StgRec, *(u32 *)((u8 *)scene + 0x30)); /* PS1-layout */
+        rec = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x30)); /* PS1-layout */
         rec->f1C = 0;
         rec->f20 = 0;
         rec->f24 = 0;
@@ -789,25 +789,25 @@ void func_80101154(StgHdlRec *scene) {
         rec->f56 = 0;
         func_8002EE90(0x40, 0x80);
     }
-    if (((StgRec *)scene)->f10 >= 0x73) {
-        effect_phase = &D_800BBC00; /* address kept in a register for the load and the store (matching form) */
-        *effect_phase = (u16)(*effect_phase + 0xB);
+    if (((StgRec *)h)->f10 >= 0x73) {
+        p = &D_800BBC00; /* address kept in a register for the load and the store (matching form) */
+        *p = (u16)(*p + 0xB);
         D_800BBC02 = (u16) D_800BBC02 + 0x21;
     }
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7) == 7) {
-        func_80105724(((StgRec *)scene)->f30, 0x190, -0x64, 0x12C, 1);
+        func_80105724(((StgRec *)h)->f30, 0x190, -0x64, 0x12C, 1);
     }
 }
 
 /* D_800BBC00 += 0x16. Whenever the low three bits of the halfword at scratchpad 0x2 are all set: func_80105724(f30, 0x190, -0x64, 0x12C, 1). */
-void func_80101240(StgHdlRec *scene) {
-    StgRec *rec = (StgRec *)scene;
+void func_80101240(StgHdlRec *h) {
+    StgRec *rec = (StgRec *)h;
     StgRec *self;
-    u16 *effect_phase;
+    u16 *ctr;
 
     self = rec;
-    effect_phase = &D_800BBC00;
-    *effect_phase = (u16)(*effect_phase + 0x16);
+    ctr = &D_800BBC00;
+    *ctr = (u16)(*ctr + 0x16);
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x02)) & 7) == 7) {
         func_80105724(self->f30, 0x190, -0x64, 0x12C, 1);
     }
@@ -1340,17 +1340,17 @@ void func_80102080(StgRec *r) {
 
 /* Adds to the StgMove fields as doubles: fix.x += -233016.888918016, ang.x += 36408.88918016, ang.y += 279620.26622976,
  * ang.z += -93206.755540992. Then f0C--; state++ when f0C reaches 0. */
-void Stg_scene_step_actor_drift(StgRec *rec) {
-    StgMove *motion = (StgMove *)rec;
+void Stg_scene_step_actor_drift(StgRec *r) {
+    StgMove *m = (StgMove *)r;
 
-    motion->fix.x = (s32)((double)motion->fix.x + -233016.888918016);
-    motion->ang.x = (s32)((double)motion->ang.x + 36408.88918016);
-    motion->ang.y = (s32)((double)motion->ang.y + 279620.26622976);
-    motion->ang.z = (s32)((double)motion->ang.z + -93206.755540992);
-    /* NEEDED: caching rec->f0C changes 4 lines (288 -> 280 B), formlint. */
-    rec->f0C = rec->f0C - 1;
-    if (rec->f0C == 0) {
-        rec->state = (u8)(rec->state + 1);
+    m->fix.x = (s32)((double)m->fix.x + -233016.888918016);
+    m->ang.x = (s32)((double)m->ang.x + 36408.88918016);
+    m->ang.y = (s32)((double)m->ang.y + 279620.26622976);
+    m->ang.z = (s32)((double)m->ang.z + -93206.755540992);
+    /* NEEDED: caching r->f0C changes 4 lines (288 -> 280 B), formlint. */
+    r->f0C = r->f0C - 1;
+    if (r->f0C == 0) {
+        r->state = (u8)(r->state + 1);
     }
 }
 
@@ -1413,11 +1413,11 @@ void func_801022CC(StgRec *rec) {
 /* f0C-- (a byte); state++ when it reaches 0; f56 += 5. */
 /* Proposed: Stg_scene_step_actor_turn. */
 void func_801022F0(StgRec *rec) {
-    u8 ticks_left;
+    u8 n;
 
-    ticks_left = rec->f0C - 1;
-    rec->f0C = ticks_left;
-    if (((u32)ticks_left << 0x18) == 0) {
+    n = rec->f0C - 1;
+    rec->f0C = n;
+    if (((u32)n << 0x18) == 0) {
         rec->state = (u8) (rec->state + 1);
     }
     rec->f56 = (s16) (rec->f56 + 5);
@@ -1448,11 +1448,11 @@ void func_80102394(StgRec *arg0) {
 /* f0C-- (a byte); when it reaches 0: f0C = 0x2D and state++. */
 /* Proposed: Stg_scene_arm_spin_countdown. */
 void func_801023C0(StgRec *rec) {
-    u8 ticks_left;
+    u8 n;
 
-    ticks_left = rec->f0C - 1;
-    rec->f0C = ticks_left;
-    if (((u32)ticks_left << 0x18) == 0) {
+    n = rec->f0C - 1;
+    rec->f0C = n;
+    if (((u32)n << 0x18) == 0) {
         rec->f0C = 0x2D;
         rec->state = (u8) (rec->state + 1);
     }
@@ -1460,17 +1460,18 @@ void func_801023C0(StgRec *rec) {
 
 /* f0C-- (a byte); when it reaches 0: f0C = 0x2D and state++. Always: the word at 0x48 += 0xFFE82223, the word at 0x4C += 0x111111. */
 /* Proposed: Stg_scene_step_actor_spin. */
-void func_801023F4(StgRec *rec) {
-    u8 ticks_left;
+/* PS1-layout: byte timer +0x0C; angular words +0x48/+0x4C. */
+void func_801023F4(StgRec *arg0) {
+    u8 temp_v0;
 
-    ticks_left = ((u8 *)rec)[0xC] - 1; /* PS1-layout: byte timer +0x0C; angular words +0x48/+0x4C. */
-    ((u8 *)rec)[0xC] = ticks_left; /* PS1-layout: byte timer +0x0C; angular words +0x48/+0x4C. */
-    if (((u32)ticks_left << 0x18) == 0) {
-        ((u8 *)rec)[0xC] = 0x2D; /* PS1-layout: byte timer +0x0C; angular words +0x48/+0x4C. */
-        rec->state = (u8)(rec->state + 1);
+    temp_v0 = ((u8 *)arg0)[0xC] - 1;
+    ((u8 *)arg0)[0xC] = temp_v0;
+    if (((u32)temp_v0 << 0x18) == 0) {
+        ((u8 *)arg0)[0xC] = 0x2D;
+        arg0->state = (u8)(arg0->state + 1);
     }
-    *(s32 *)((u8 *)rec + 0x48) = *(s32 *)((u8 *)rec + 0x48) + 0xFFE82223; /* PS1-layout: byte timer +0x0C; angular words +0x48/+0x4C. */
-    *(s32 *)((u8 *)rec + 0x4C) = *(s32 *)((u8 *)rec + 0x4C) + 0x111111; /* PS1-layout: byte timer +0x0C; angular words +0x48/+0x4C. */
+    *(s32 *)((u8 *)arg0 + 0x48) = *(s32 *)((u8 *)arg0 + 0x48) + 0xFFE82223;
+    *(s32 *)((u8 *)arg0 + 0x4C) = *(s32 *)((u8 *)arg0 + 0x4C) + 0x111111;
 }
 
 /* Empty: the body does nothing. */
@@ -1512,12 +1513,12 @@ void func_80105C28();
  * When f0C == 0x5A: func_80105C28(rec, 0, 0x1F4, 0x258). When f0C == 0x64: f0C = 0x32, state++. Always f24 += 0xA00000 and f20 += 0xA0000. */
 /* Proposed: Stg_scene_step_actor_ascent. */
 void func_80102538(StgRec *rec) {
-    u8 elapsed_ticks;
+    u8 t;
 
-    elapsed_ticks = *(u8 *)&rec->f0C + 1;
-    *(u8 *)&rec->f0C = elapsed_ticks;
-    if ((s8)elapsed_ticks >= 0x46) {
-        if (elapsed_ticks & 1) {
+    t = *(u8 *)&rec->f0C + 1;
+    *(u8 *)&rec->f0C = t;
+    if ((s8)t >= 0x46) {
+        if (t & 1) {
             func_80105724(PS1_A(rec), 0, 0x1F4, 0x190, 0);
             func_80105724(PS1_A(rec), -0x64, 0x1F4, 0x190, 0);
             func_80105724(PS1_A(rec), 0x64, 0x1F4, 0x190, 0);
@@ -1637,12 +1638,13 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
 /* When f0C != f0D: func_8002F9C4(rec, rec + 0xC) and func_800322A8(rec, 0, 0). Always f0D = f0C. */
 /* Proposed: Stg_scene_apply_actor_animation. */
-void func_80102914(StgRec *rec) {
-    if (rec->f0C != rec->f0D) {
-        func_8002F9C4((u8 *)rec, (u8 *)rec + 0xC); /* PS1-layout: key bytes at +0x0C. */
-        func_800322A8((u8 *)rec, 0, 0);
+/* PS1-layout: key bytes at +0x0C. */
+void func_80102914(StgRec *arg0) {
+    if (arg0->f0C != arg0->f0D) {
+        func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 0xC);
+        func_800322A8((u8 *)arg0, 0, 0);
     }
-    rec->f0D = (s8)(u8)rec->f0C;
+    arg0->f0D = (s8)(u8)arg0->f0C;
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
