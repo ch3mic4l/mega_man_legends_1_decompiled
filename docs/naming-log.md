@@ -2193,3 +2193,12 @@ and the signed byte `f0E`); st00's also names its callers, states 1 and 7 of
 `func_80106B10`. The parameter stays `obj`. No function or field name is
 asserted, so there are no `docs/naming.md` rows. st1a `func_8010D468` is left
 for later (ftcov1d holds its file).
+
+## m7-family185c r1
+
+2026-11-05: st1a `func_8010D468`, the last family 185 copy, took the st13 early-return form
+(MATCHING, D12 arms gone) and the st00 comment, naming its caller `func_8010CBD4` (states 1 and 7).
+The parameter stays `obj`. Family 491 (st09 `func_8010F780`, st1a `func_8010F9A8`, st13
+`func_801102D4`) has no honest form (`docs/hard-m7-family185c.md`). The st09 and st1a copies are
+FUNCTIONAL, with a comment that matches st13's; no names were changed. No function or field name is
+asserted, so there are no `docs/naming.md` rows.

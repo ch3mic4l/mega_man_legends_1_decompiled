@@ -553,17 +553,15 @@ void func_8010D448(StgRec *arg0) {
     func_80031824((u8 *)arg0);
 }
 
-/* Returns 1 when Sce_flag_test(f0C + 0x400) is 0 and the signed byte f0E is not -1, else 0. */
+/* Readiness test of a stage record: 1 when scene flag 0x400 + f0C is still clear and the
+ * signed byte f0E is set (not -1), else 0. States 1 and 7 of func_8010CBD4 wait on it; they
+ * test only the low byte. Written as an early return: a single `return a && b` form turns
+ * into gcc's store-flag tail. */
 s32 func_8010D468(StgRec *obj) {
-    s32 f0c = obj->f0C;
-    if (Sce_flag_test(f0c + 0x400) == 0 && (s8)obj->f0E != -1) {
-        return 1;
-    }
-    if (f0c) { /* matching: the redundant test with identical zero-return arms stays (a single return 0 changes seven listing lines, including nor/sltu generation and register use) */
-        return 0;
-    } else {
+    if (Sce_flag_test(obj->f0C + 0x400) != 0 || (s8)obj->f0E == -1) {
         return 0;
     }
+    return 1;
 }
 
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
@@ -1888,16 +1886,20 @@ void func_8010F744(StgRec *arg0) {
     }
 }
 
-/* When f03 is 0 or sub.f4 (an s16) is nonzero: moves pos.x and pos.z by 6 times the sine and
- * cosine of (f56 + 0x800), shifted right by 12, and decrements sub.f4 when it is nonzero. When
- * fA4 is 5 or 0x14, calls func_8001A050(0x1B6, &pos). When fA7 is negative and sub.f4 is 0, sets
- * fAC = 7 and increments f09. */
+/* When f03 == 0 or sub.f4 != 0: pos.x and pos.z advance by (rsin and rcos of f56 + 0x800) * 6 >>
+ * 12, and a nonzero sub.f4 is decremented. Then func_8001A050(0x1B6, &pos) when the byte fA4 is 5
+ * or 0x14; and when fA7 < 0 and sub.f4 is 0: fAC = 7, f09 += 1.
+ * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 7b91e5edd is the
+ * equivalence proof; functest st13_func_801102D4 runs this copy too. */
+#ifdef NON_MATCHING
 void func_8010F9A8(StgRec *r) {
     StgSub *sub;
     s16 t;
     u8 k;
 
     /* The two arms are identical on purpose: the branch keeps the later sub->f4 reload from being folded into r->sub.f4. */
+    /* device: identical if/else arms (D12), refused 2026-11-05 */
     if (r->pos.z) {
         sub = &r->sub;
     } else {
@@ -1920,6 +1922,9 @@ void func_8010F9A8(StgRec *r) {
         r->f09++;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010F9A8);
+#endif
 
 /* When fA7 is negative: sets f08 = 2, f09 = 0 and clears mask 0x02 of sub.flags. */
 void func_8010FAB0(StgRec *r) {
