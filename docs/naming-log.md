@@ -33,6 +33,7 @@
 
 ## m7-retry13b r1
 
-- `st11:func_80106558` (MATCHING with st10 `func_80107940`'s form: PS1-layout word clears, 11-01 store order): header comment
-  replaced by st10's three-line one; locals already readable (`r`, `height`, param `record`). Name kept: the actor is not
-  identified. The `docs/naming.md` row now lists st11 as MATCHING (st0a stays FUNCTIONAL).
+- `st11:func_80106558` (FUNCTIONAL: the MATCHING promotion with st10 `func_80107940`'s word clears was demoted in
+  m7-retry13b-r1fix, cast word stores refused 2026-11-04): header comment replaced by st10's three-line one; locals already
+  readable (`r`, `height`, param `record`). Name kept: the actor is not identified. The `docs/naming.md` row lists st0a and
+  st11 as FUNCTIONAL.

@@ -6,11 +6,11 @@ st11 `text_801041A4.c` (`func_80106558`, `func_80106964`, `func_80106D00`, `func
 used. Family copies in free files were ported too (st0a, st0c, st06 `text_80107B94.c`; swfix's st06 `text_80106618.c` is busy
 and has no copy here). Scores are `tools/diff.py --nonmatching` scores.
 
-## Now MATCHING
+## Demoted in review (r1fix)
 
-| Function | Ruling | Note |
+| Function | Form tried | Why FUNCTIONAL |
 | --- | --- | --- |
-| st11 `func_80106558` | 11-01 independent store order; PS1-layout word clears per `stgrec.h` | st10 `func_80107940`'s form (m7-retry8b). st0a `func_8010AC9C` stays FUNCTIONAL (that form scores 1857 there, `hard-m7-retry8b.md`). |
+| st11 `func_80106558` | st10 `func_80107940`'s form (m7-retry8b): byte-identical, but only with `*(u32 *)` word stores over halfword field pairs (+0x15C, +0x310, +0x31C, +0x328, `f320.vx`/`.vz`, +0x32C..+0x334) | Cast word stores over typed fields are refused (2026-11-04 retry10d and retry13c rulings). Back under `NON_MATCHING` with its earlier typed-field C (m7-retry13b-r1fix, review P1); not rematched. |
 
 ## Closer FUNCTIONAL
 
