@@ -306,11 +306,11 @@ void Title_set_record_modes(StgHdlRec *h) {
 }
 
 
-/* A title controller handler: at +0x10 == 0 clear title records 3 and 7's first bytes; at 0x82 spawn four effect records
- * (kind 1, f2 8, bit 5 of f06 set, f1C -0x100, f1E -0x2A0 - 32 i, f20 0x118 + 63 i, f09 6 - 2 i), i = 0..3. */
-void func_8010086C(StgHdlRec *h) {
+/* Clears two title records at counter zero; at frame 0x82 allocates four kind-1 effects with staggered
+ * positions. */
+void Title_spawn_four_effects(StgHdlRec *h) {
     TitleCtl *c = (TitleCtl *)h;
-    s16 i; /* asm: `sll a1,s0,16; sra a1,a1,16` sign-extends the s16 counter s0 */
+    s16 i; /* asm: `sll a1,s0,16; sra a1,a1,16` sign-extends the s16 counter s0; NEEDED: s32 gives 43 differing lines, 216 -> 220 B. */
     s32 k;
     StgFx *fx;
 
@@ -338,14 +338,13 @@ void func_8010086C(StgHdlRec *h) {
     }
 }
 
-/* PS1-layout: three 0x14-byte entries, walked by byte stride in func_80100944. */
+/* PS1-layout: three 0x14-byte entries, walked by byte stride in Title_load_record_group_1. */
 extern u8 D_80105BA0[];
 void func_80100CD4(s32);
 
-/* A title controller handler: while the word at +0x10 is 0 return the sprite object's slot (+0x24) to its pool (func_80031824), clear
- * title record 1's first byte, call func_8001EAE8 on the three 0x14-byte entries from D_80105BA0 (PS1-layout stride) and then
- * func_80100CD4(1). */
-void func_80100944(StgHdlRec *h) {
+/* At counter zero releases the linked object, loads three D_80105BA0 records and resets entry control to
+ * 1. */
+void Title_load_record_group_1(StgHdlRec *h) {
     TitleCtl *c = (TitleCtl *)h;
     s32 i;
     u8 *p;
@@ -367,11 +366,9 @@ void func_80100944(StgHdlRec *h) {
 extern u8 D_800A3B40[];
 extern u8 D_80105BDC[];
 
-/* A title controller handler: while the word at +0x10 is 0 return the three objects' slots at +0x24, +0x28, +0x2C to their pool
- * (func_80031824), return the 64 records of D_800A3B40 (0x48-byte stride) with func_80031988, call func_8001EAE8 on three 0x14-byte
- * entries from D_80105BDC and then func_80100CD4(2); at 0x82 spawn two effect records (kind 1, f2 8, f3 1, bit 5
- * of f06 set, f1E -0x4F, f20 0xC8; f1C -0x12 and f09 8, then f1C 0x1C and f09 4). */
-void func_801009B8(StgHdlRec *h) {
+/* At counter zero releases linked objects and effect slots, loads D_80105BDC; frame 0x82 spawns two
+ * effects. */
+void Title_load_record_group_2(StgHdlRec *h) {
     TitleCtl *c = (TitleCtl *)h;
     s32 i;
     u8 *p;
@@ -421,9 +418,9 @@ void func_801009B8(StgHdlRec *h) {
 
 extern u8 D_80105C18[];
 
-/* A title controller handler (the sibling of func_801009B8): while the word at +0x10 is 0 return the three objects' slots at +0x24,
- * +0x28, +0x2C to their pool (func_80031824), call func_8001EAE8 on five 0x14-byte entries from D_80105C18 and then func_80100CD4(3). */
-void func_80100B14(StgHdlRec *h) {
+/* At counter zero releases three linked objects, loads five D_80105C18 records and resets entry control to
+ * 3. */
+void Title_load_record_group_3(StgHdlRec *h) {
     TitleCtl *c = (TitleCtl *)h;
     s32 i;
     u8 *p;
@@ -445,10 +442,9 @@ void func_80100B14(StgHdlRec *h) {
 
 extern u8 D_80105C7C[];
 
-/* A title controller handler (the sibling of func_801009B8): while the word at +0x10 is 0 return the five objects' slots at +0x24..+0x34
- * to their pool (func_80031824), return the 64 records of D_800A3B40 (0x48-byte stride) with func_80031988, set the byte D_800BBA90 to 3,
- * call func_8001EAE8 on three 0x14-byte entries from D_80105C7C and then func_80100CD4(4). */
-void func_80100B98(StgHdlRec *h) {
+/* At counter zero releases five linked objects and effect slots, loads D_80105C7C and resets entry control
+ * to 4. */
+void Title_load_record_group_4(StgHdlRec *h) {
     TitleCtl *c = (TitleCtl *)h;
     s32 i;
     u8 *p;
@@ -474,9 +470,9 @@ void func_80100B98(StgHdlRec *h) {
 
 extern u8 D_80105CB8[];
 
-/* A title controller handler (the sibling of func_80100B14): while the word at +0x10 is 0 return the three objects' slots at +0x24,
- * +0x28, +0x2C to their pool (func_80031824), then call func_8001EAE8 on fourteen 0x14-byte entries from D_80105CB8. */
-void func_80100C4C(StgHdlRec *h) {
+/* At counter zero releases three linked objects and loads fourteen D_80105CB8 title records; no entry-
+ * control reset. */
+void Title_load_record_group_5(StgHdlRec *h) {
     TitleCtl *c = (TitleCtl *)h;
     s32 i;
     u8 *p;
@@ -495,7 +491,8 @@ void func_80100C4C(StgHdlRec *h) {
     }
 }
 
-/* A title controller handler (the last entry, 0x80106118, of the D_801060D4 record, after func_80100C4C's): does nothing. */
+/* Empty table handler; its distinct semantic role is not established. Keep func_: the table does not
+ * identify its scene role. */
 void func_80100CCC(StgHdlRec *c) {
 }
 
@@ -503,8 +500,8 @@ extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
 extern s8 D_800C356C;
 extern u8 D_800C3570, D_800C3571;
 
-/* Reset the 0x800C3560 record: D_800C356C -1, D_800C356E 7, D_800C356F the argument, the halfwords at 0, 2, 4 and 0xA and the byte at
- * 0xD cleared, the bytes at 0x10 and 0x11 0xFF. */
+/* Proposed Title_reset_entry_control. Sets D_800C356F from the argument and resets the D_800C3560 control
+ * block, with mode 7 and sentinel bytes. */
 void func_80100CD4(s32 value) {
     D_800C356C = -1;
     D_800C356E = 7;
