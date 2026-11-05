@@ -323,6 +323,7 @@ enum {
     FTG_37694, FTG_50C2C, FTG_SHL0B_8E64, FTG_SHL0B_8EF4,
     FTG_ST0E_ECB0, FTG_ST06_338C, FTG_ST06_33F8, FTG_1D878, FTG_5D7C0,
     FTG_ST1A_7110,
+    FTG_ST0E_28BC,
     FTG_N
 };
 
@@ -540,3 +541,5 @@ enum { FT_STAGEFIX_SPEED = 6101, FT_STAGEFIX_EBC, FT_STAGEFIX_ECC,
 #endif
 
 extern int ft_stage_event_wrap;
+
+extern int ft_st0e_init_wrap;
