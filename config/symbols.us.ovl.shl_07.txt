@@ -1,4 +1,2 @@
 // Game symbols for overlay shl_07. Format: name = 0x8XXXXXXX; // type:func size:0x..
-Shl07_attract_effects = 0x800D888C; // type:func
 Shl07_state_handlers = 0x800D8C28;
-Shl07_attraction_speeds = 0x800D8C30;

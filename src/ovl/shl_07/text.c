@@ -35,11 +35,12 @@ extern u8 D_80089ADA;
 extern u8 D_8008A310[];
 extern u8 D_800A3B40[];
 extern s8 D_800B56E0;
-extern s16 Shl07_attraction_speeds[];
+/* Proposed Shl07_attraction_speeds; deferred with the body-edit lint rollback. */
+extern s16 D_800D8C30[];
 void func_8004B5CC(StgPos *dst, StgPos *src, s32 arg2, u8 *arg3);
 
 /* Per frame: f0B++. obj = the PL_WORK func_80036294(f0C) returns; near = its pos; r =
- * func_80037634(D_800B51B0, 7); speed = Shl07_attraction_speeds[D_800B56E0]. Loops over the 0x40 entries of
+ * func_80037634(D_800B51B0, 7); speed = D_800D8C30[D_800B56E0]. Loops over the 0x40 entries of
  * D_800A3B40 (0x48 bytes apart); for an entry whose kind byte (read signed) is nonzero, f2 == 0x87
  * and f08 < 5, it skips the entry unless each axis of near - f38 lies in -r..r and the squared
  * distance is below r * r. For an entry that passes: dir = the normalised (near - f38)
@@ -54,7 +55,8 @@ void func_8004B5CC(StgPos *dst, StgPos *src, s32 arg2, u8 *arg3);
 /* Moves nearby variant-0x87 effects toward the owner using the selected radius and speed.
  * A nonpositive speed relocates one effect; positive speed applies collision-adjusted motion.
  * Updates the owner timer and releases this shell when its activity gates fail. */
-void Shl07_attract_effects(StgRec *rec) {
+/* Proposed Shl07_attract_effects; deferred because the rename selects lint that needs a body edit. */
+void func_800D888C(StgRec *rec) {
     StgPos near;
     StgPos dir;
     StgPos old;
@@ -71,7 +73,7 @@ void Shl07_attract_effects(StgRec *rec) {
     obj = (PL_WORK *)func_80036294(rec->f0C);
     near = obj->pos;
     r = func_80037634(D_800B51B0, 7);
-    speed = Shl07_attraction_speeds[D_800B56E0];
+    speed = D_800D8C30[D_800B56E0];
     for (i = 0; i < 0x40; i++) {
         fx = (StgFx *)(D_800A3B40 + i * 0x48); /* PS1-layout */
         if (*(s8 *)&fx->kind != 0 /* lb: kind is read signed here */ && fx->f2 == 0x87 && fx->f08 < 5) {
