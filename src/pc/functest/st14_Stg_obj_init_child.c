@@ -5,13 +5,13 @@
 #include "wraps.h"
 #include "common.h"
 #include "ovl/stgrec.h"
+#include "ovl/st0e_decls.h"
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
 void st14__Stg_obj_init_child(u8 *);
-extern s8 Game_stage[];
 #define BASE 0x140000u
 #define CHILD 0x142000u
 #define SIZE (sizeof(StgRec) + 32)
