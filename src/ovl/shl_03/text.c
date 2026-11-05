@@ -17,7 +17,7 @@ extern u32 Shl03_state_handlers[];
  * Called by the shell overlay entry table; the state table is local to this shell.
  * Proposed Stg_dispatch_and_queue_contact; family copies outside this pool. */
 void func_800D8804(u8 *rec) {
-    PS1_FN(ShlFn, Shl03_state_handlers[rec[8]])(rec);
+    PS1_FN(ShlFn, Shl03_state_handlers[rec[8]])(rec); /* PS1-layout: state byte at +0x08. */
     func_80051BAC(rec);
 }
 
