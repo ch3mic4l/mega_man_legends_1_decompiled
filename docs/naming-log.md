@@ -1086,3 +1086,15 @@ Naming-only pass over st16 text units and st18 text.c from 897f4a11d.
 - `st16:func_801014CC` -> proposed `Stg_select_vertex_script_12`: selects the second vertex script, resets its byte index/current value and sets the previous value to -1; deferred for other overlay copies.
 - `st16:func_80101F5C` -> proposed `Stg_select_vertex_script_12`: selects the second vertex script, resets its byte index/current value and sets the previous value to -1; deferred for other overlay copies.
 - `st16:func_80101FAC` -> proposed `Stg_select_vertex_script_12`: selects the second vertex script, resets its byte index/current value and sets the previous value to -1; deferred for other overlay copies.
+
+- `st16:func_801014F4` -> proposed `Stg_step_vertex_scripts`: steps two byte scripts with hold 0x7E and loop 0x7F controls, updating vertex pairs 0x110010/0x130012 on a value change; deferred for other overlay copies.
+- `st16:func_80101FD4` -> proposed `Stg_step_vertex_scripts`: steps two byte scripts with hold 0x7E and loop 0x7F controls, updating vertex pairs 0x110010/0x130012 on a value change; deferred for other overlay copies.
+- `st16:func_801022C0` -> proposed `StgFx_step_radial_fall`: integrates radial speed with acceleration -0x147A, frees a negative-radius effect, or rotates its radial position about the parent; deferred for other overlay copies.
+- `st16:func_8010244C` -> proposed `StgFx_init_particle_emitter`: initializes a type-6 emitter with stage-specific sprite words, radial state and frame zero; deferred for other overlay copies.
+- `st16:func_801024B8` -> proposed `StgFx_step_particle_emitter`: follows the rotated parent offset, advances the sprite cycle and spawns a radial particle every four ticks; deferred for other overlay copies.
+- `st16:func_80102730` -> proposed `StgFx_init_attached_sprite`: sets the stage-specific sprite words, tint and frame zero, then advances f08; deferred for other overlay copies.
+- `st16:func_80102788` -> proposed `StgFx_step_attached_sprite`: rotates the local offset about the parent heading and advances the four-frame sprite cycle; deferred for other overlay copies.
+- `st16:func_8010291C` -> proposed `StgFx_step_growing_fade`: steps the eight-tick tint table, grows f24 to at most 0x120 and frees the effect at tick eight; deferred for other overlay copies.
+- `st16:func_801029E4` -> proposed `Stg_advance_record_state`: increments the record state byte at offset 0x08; deferred for other overlay copies.
+- `st16:func_801029F8` -> proposed `StgFx_spawn_sprite_pair`: rotates the parent-relative offset and allocates two type-6 sprites with sizes 0x90 and 0x24; deferred for other overlay copies.
+- Named all eight private StgScriptCur fields by script/value/previous/index for vertex pairs 10 and 12. No type, layout or access shape changes. Shared include/ovl/stgrec.h StgInitA fields f04/fC/fD/fE -> script_10/value_10/previous_10/index_10, and StgInitB f08/fF/f10/f11 -> script_12/value_12/previous_12/index_12 are proposals only; headers remain unchanged.

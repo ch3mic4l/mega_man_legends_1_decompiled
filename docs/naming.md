@@ -2838,3 +2838,13 @@ The m7-names13 r1 file census is in [naming-log.md](naming-log.md#m7-names13-r1-
 | `st16 80101264,80101CE8` | `Stg_dispatch_phase` | func | proposed; f09-indexed phase table . |
 | `st16 801014A4,80101F34,80101F84` | `Stg_select_vertex_script_10` | func | proposed; first byte-script reset/select . |
 | `st16 801014CC,80101F5C,80101FAC` | `Stg_select_vertex_script_12` | func | proposed; second byte-script reset/select . |
+| `st16 801014F4,80101FD4` | `Stg_step_vertex_scripts` | func | proposed; hold/loop byte-script vertex updates . |
+| `st16 801022C0` | `StgFx_step_radial_fall` | func | proposed; parent-relative radial fall . |
+| `st16 8010244C` | `StgFx_init_particle_emitter` | func | proposed; type-6 sprite/radial initialization . |
+| `st16 801024B8` | `StgFx_step_particle_emitter` | func | proposed; rotated follow; four-tick particles . |
+| `st16 80102730` | `StgFx_init_attached_sprite` | func | proposed; stage sprite/tint initialization . |
+| `st16 80102788` | `StgFx_step_attached_sprite` | func | proposed; rotated attachment; four-frame cycle . |
+| `st16 8010291C` | `StgFx_step_growing_fade` | func | proposed; eight-tick fade; size cap 0x120 . |
+| `st16 801029E4` | `Stg_advance_record_state` | func | proposed; record byte 0x08 increment . |
+| `st16 801029F8` | `StgFx_spawn_sprite_pair` | func | proposed; parent-relative sizes 0x90/0x24 . |
+| st16 `StgScriptCur` | `script/value/previous/index_{10,12}` | fields | byte-script cursors in func_801014F4/func_80101FD4; shared StgInitA/B names proposed. |
