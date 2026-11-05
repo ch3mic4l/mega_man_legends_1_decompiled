@@ -55,7 +55,9 @@ static const u8 *descriptor(u32 root,u8 index,const u32 *a,const u32 *b,const u8
 static void snapshot(unsigned stage,const u8 *r,u32 root){memcpy(before[stage],r,sizeof(StgRec));roots[stage]=root;}
 void functest_st09_Stg_actor_variant_init(void){
     static const u8 kinds[]={0,1,2,255},indices[]={0,7,255},values[]={0,1,127,128,255};
-    u8 saved[sizeof(StgRec)],as[1024],bs[1024],ds[48],initial[sizeof(StgRec)],expected[sizeof(StgRec)],descs[48];
+    u8 saved[sizeof(StgRec)],as[1024],bs[1024],ds[48],initial[sizeof(StgRec)],descs[48];
+    StgRec expected_record;
+    u8 *expected=(u8 *)&expected_record;
     u32 root=D_80098844,table_a[256],table_b[256],model_root;unsigned k,n,v,e,i,j;
     memcpy(saved,ps1ram+REC,sizeof(saved));memcpy(as,ps1ram+TABLE,sizeof(as));memcpy(bs,ps1ram+TABLE2,sizeof(bs));memcpy(ds,ps1ram+DESC,sizeof(ds));ft_gen_hook=log_call;
     for(k=0;k<4;k++)for(n=0;n<3;n++)for(v=0;v<5;v++)for(e=0;e<5;e++){
@@ -66,7 +68,8 @@ void functest_st09_Stg_actor_variant_init(void){
         memcpy(ps1ram+TABLE,table_a,sizeof(table_a));memcpy(ps1ram+TABLE2,table_b,sizeof(table_b));memcpy(ps1ram+DESC,descs,sizeof(descs));
         for(i=0;i<sizeof(initial);i++)initial[i]=(u8)(i*37+k+n+v+e);
         initial[3]=kinds[k];initial[2]=indices[n];effects=e;model_root=PS1_A(ps1ram+TABLE);
-        memcpy(expected,initial,sizeof(expected));snapshot(0,expected,model_root);call_effects(expected,&model_root,0);
+        memcpy(expected,initial,sizeof(expected_record));snapshot(0,expected,model_root);call_effects(expected,&model_root,0);
+        /* PS1-layout: byte offsets below view the complete expected_record object. */
         put16(expected+0x54,0);put16(expected+0x58,0);expected[0]|=2;snapshot(1,expected,model_root);call_effects(expected,&model_root,1);
         put32(expected+0x158,0x01000100);put32(expected+0x15C,0x100);put32(expected+0x78,PS1_A(D_8011DFF0));
         put32(expected+0x64,0);put32(expected+0x70,0);put32(expected+0x74,0);expected[0x386]=0;
@@ -82,7 +85,7 @@ void functest_st09_Stg_actor_variant_init(void){
         snapshot(3,expected,model_root);call_effects(expected,&model_root,3);put32(expected+0x350,0);
         snapshot(4,expected,model_root);call_effects(expected,&model_root,4);
         D_80098844=PS1_A(ps1ram+TABLE);memcpy(ps1ram+REC,initial,sizeof(initial));calls=0;st09__Stg_actor_variant_init(ps1ram+REC);
-        FT_CHECK(calls==5 && D_80098844==model_root);FT_CHECK(memcmp(ps1ram+REC,expected,sizeof(expected))==0);
+        FT_CHECK(calls==5 && D_80098844==model_root);FT_CHECK(memcmp(ps1ram+REC,expected,sizeof(expected_record))==0);
         FT_CHECK(memcmp(ps1ram+TABLE,table_a,sizeof(table_a))==0 && memcmp(ps1ram+TABLE2,table_b,sizeof(table_b))==0 && memcmp(ps1ram+DESC,descs,sizeof(descs))==0);
     }
     ft_gen_hook=NULL;D_80098844=root;memcpy(ps1ram+REC,saved,sizeof(saved));memcpy(ps1ram+TABLE,as,sizeof(as));memcpy(ps1ram+TABLE2,bs,sizeof(bs));memcpy(ps1ram+DESC,ds,sizeof(ds));
