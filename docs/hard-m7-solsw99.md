@@ -1,7 +1,7 @@
 # m7-solsw99 r1: bounded FUNCTIONAL-to-MATCHING retries
 
 Base: `897f4a11d801ea639da51f2c7fd929d30d2514c4`; branch `solsw99`.
-`func_800331A0` is promoted to plain C; other production bodies and all existing
+`func_800331A0` and `func_80063334` are promoted to plain C; other production bodies and all existing
 fixtures are retained. No compiler setting, public prototype, shared type,
 symbol, claim row or foreign source file was changed.
 No permuter, farm test or local PC test ran.
@@ -27,7 +27,7 @@ result against the expected object with the fresh linked ELF and original
 symbol resolver. Every trial has an isolated control. No by-name fallback,
 generated search or ASM-versus-ASM score is credited as a C improvement.
 
-## Fresh miss: func_80063334
+## Initial miss, subsequently promoted: func_80063334
 
 Prior: `hard-m7-statefam1.md`, `hard-m7-retry11a.md`,
 `hard-m7-retry11b.md` and `hard-m7-solsw70.md`. Earlier parked hold constants,
@@ -98,7 +98,7 @@ simplification, not an extension of the mask-local exception.
 
 ## Complete pool disposition
 
-**1 promoted / 7 fresh misses / 7 untried with a new source form.** The seven
+**2 promoted / 6 fresh misses / 7 untried with a new source form.** The seven
 include six standalone functions and one inline helper with no independent
 expected symbol. All fifteen entries were requested in the census; fourteen
 received valid measurements. The helper's lookup error is not a zero score.
@@ -110,7 +110,7 @@ resolved whole-unit NON_MATCHING lines / score / built:original bytes.
 | `Pose_slot` | No standalone function symbol | Untried helper. Static inline within `func_800329D4`'s FUNCTIONAL group, called twice by that non-pool function. No parent conversion or helper edit is authorized. |
 | `func_800331A0` | 0 / 0 / 512:512 | MATCHING: the resumed original-sibling audit below proves the whole sp+0x30..0x37 gap with func_800329D4. Earlier narrower pose audits missed that decoder; `hard-m7-mainsecond2.md`, `hard-m7-solsw33.md`, `hard-m7-retry12b.md`. |
 | `func_80035508` | 0 / 0 / 232:232 | Untried: unused `sxy[1]` frame word; replacing it with a vector is the same padding device. `hard-m7-retry12b.md`, `hard-m7-solsw53.md`, `hard-m7-solsw59.md`. |
-| `func_80063334` | 4 / 275 / 720:720 | Fresh miss above. Hold constant still placed after the load; parked dead-counter assignment remains refused. |
+| `func_80063334` | 4 / 275 / 720:720 | MATCHING in the resumed pass below: ascending independent row-colour stores retain the hold immediate naturally; no parked constant. |
 | `func_80063BC8` | 5 / 125 / 100:104 | Fresh miss above. No negative subscript or new extern alias. |
 | `func_80062CF0` | 5 / 265 / 872:872 | Fresh misses above. Early row read across a clear is not an opaque-call load. |
 | `func_8001E4C4` | 6 / 38 / 140:140 | Fresh miss in the resumed pass below: second cursor/counter saved registers still swap. Earlier sentinel, loop, counter width, cursor, goto and complete update arms are logged in `hard-m7-retry12c.md`, `hard-m7-solsw29.md`, `hard-m7-solsw50.md`. |
@@ -127,7 +127,7 @@ resolved whole-unit NON_MATCHING lines / score / built:original bytes.
 standalone pool entry. There are no copies to port or foreign family members
 to list. Similar menu and pose routines are not exact assembly-family copies.
 
-The bone promotion drops its NON_MATCHING wrapper. Existing fixtures are retained;
+The bone and two-row menu promotions drop their NON_MATCHING wrappers. Existing fixtures are retained;
 no fixture is removed or retired. Naming is a separate following commit. No new ruling-dependent form is proposed.
 For future assignment, `Pose_slot` must be considered together with its actual
 parent `func_800329D4`; this task deliberately does not broaden that ownership.
@@ -463,3 +463,45 @@ No new type or declaration is retained.
 | `consumed_flags_signed_active_guard` | 12 | 728 | 704 / 704 |
 | `byte_deserialization_consumed_phase` | 16 | 718 | 704 / 704 |
 | `byte_deserialization_consumed_flags` | 16 | 718 | 704 / 704 |
+
+
+## Resumed promotion: func_80063334
+
+The closest four-line miss was revisited after the initial guard-exit probe.
+The successful form changes only the two colour stores' traversal from row 1
+then row 0 to row 0 then row 1. Each iteration writes the constant 0x20 to a
+distinct byte of D_8008DCF8; no read, call or volatile access occurs between
+them. The loop index is reset before its next use. The 11-01 independent-store
+order ruling explicitly covers this change. The compiler emits the original
+descending machine loop and schedules the real hold-comparison immediate in
+its delay slot: no local stores the constant 2 and no dead counter assignment
+is introduced.
+
+The isolated result is MATCH, 720/720 bytes; normal linked diff is also MATCH.
+The refused-forms checklist is clear: no frame local, pointer view, early read,
+address carry, integer round trip, altered ABI, alias declaration, width change
+or undefined access was added. Existing bounds and conversions remain intact.
+The shared Dbg_menu_step ASM-model fixture stays: it exercises this menu and
+the other three cursor-menu steps, so it must not be retired. No local test or
+farm test was run. No exact normalized assembly-family copies exist in this
+pool; the three related menus outside this entry are not changed.
+
+The additional probes below are handwritten loop/control-flow alternatives,
+not a permuter search. The phase/hold/print-index scalar reuse uses only actual
+values after the prior one is consumed (11-02); it does not improve the score.
+
+| Explicit form | Lines | Score | Built / original B |
+| --- | ---: | ---: | ---: |
+| `real_colour_postdecrement_count` | 32 | 960 | 728 / 720 |
+| `real_colour_while_count` | 10 | 630 | 720 / 720 |
+| `real_colour_do_count` | 10 | 630 | 720 / 720 |
+| `ascending_independent_colour_stores` | 0 | 0 | 720 / 720 |
+| `reverse_independent_selection_stores` | 37 | 925 | 716 / 720 |
+| `consumed_phase_then_hold` | 4 | 275 | 720 / 720 |
+| `consumed_phase_hold_then_print_index` | 4 | 275 | 720 / 720 |
+
+Promotion validation: make check reports all 251 files byte-identical; normal
+linked diff reports MATCH; the per-file PC check reports one file clean and
+zero acknowledged lint sites. Formlint reports 7 variants, 0 PLAIN MATCHES and
+0 NEEDED without a comment. Existing field-width/cast comments retain their
+measured figures. About 10 focused minutes for this resumed pass and review.

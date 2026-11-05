@@ -102,10 +102,10 @@ extern u32 D_8008DCF4[][4]; /* extent: two rows, as D_8008DCD4 */
 extern u8 D_8008DCF8[][16]; /* extent: two rows, as D_8008DCD8 */
 extern s8 D_800B531A;
 
-#ifdef NON_MATCHING
 /* Sub-record 1 of the cursor step above (hold value 2, checked row synced with Player_work f16A).
- * FUNCTIONAL (4 lines off at -G0, score 275, see docs/hard-m7-statefam1.md): the original loads the constant 2 before the hold read;
- * the only forms that match park it in a local (device). Equivalence: src/pc/functest/Dbg_menu_step.c. */
+ * The two row colours are independent stores; ascending order gives the original
+ * hold-immediate scheduling without a parked constant (11-01 store-order ruling).
+ * Equivalence: src/pc/functest/Dbg_menu_step.c. */
 s32 func_80063334(DbgMenuRec *rec) {
     s32 i;
     s8 sel; /* the field's type; s32 gives 33 differing lines, 720 -> 716 B */
@@ -128,7 +128,7 @@ s32 func_80063334(DbgMenuRec *rec) {
         }
         sub->state = 1;
     case 1:
-        for (i = 1; i >= 0; i--) {
+        for (i = 0; i < 2; i++) {
             D_8008DCF8[i][0] = 0x20;
         }
         if (rec->hold == 2) {
@@ -170,9 +170,7 @@ s32 func_80063334(DbgMenuRec *rec) {
         return 0;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80063058", func_80063334);
-#endif
+
 
 extern u32 D_8008DD14[][4]; /* extent: two rows, as D_8008DCD4 */
 extern u8 D_8008DD18[][16]; /* extent: two rows, as D_8008DCD8 */
