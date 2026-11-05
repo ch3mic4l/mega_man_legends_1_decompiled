@@ -11,8 +11,7 @@ s32 func_8004324C(s8 *arg0);
 
 extern u32 D_800D90EC[];
 
-/* Dispatch the player-bound effect state from D_800D90EC[f08].
- * The shared dispatcher family has copies outside this pool. */
+/* Runs the state handler of a stage record: calls the function that the table D_800D90EC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void func_800D8804(StgRec *obj) {
     PS1_FN(StgFn, D_800D90EC[obj->f08])(obj);
 }
@@ -23,9 +22,8 @@ void func_800D8D74(StgRec *);
 extern s32 D_800D908C[];
 extern u8 D_800D9080[];
 
-/* Initialize the player-bound effect from the player aim and variant scale.
- * Seed its fixed-point and saved positions from player f3C8, register contact,
- * play sound 0x134 and enter the update state. */
+/* Init handler (f08 == 0): registers the record, aims it along the player's facing scaled by D_800D908C[f0F], and seeds its position from
+ * the player's sound position f3C8 one step ahead, then steps to the next state. */
 void Shl_initialize_player_bound_effect(StgRec *rec) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     MATRIX *matrix;
@@ -87,6 +85,14 @@ s32 func_800D8E8C(StgRec *);
 
 s32 func_800D8D28(void);
 
+/* When func_800D8D28() is nonzero (low byte): func_8001A050(0x135, &pos) and func_80031930(rec).
+ * Otherwise sets fB4 = 0x02808080, then when fC4 & 0x0C000000 fB4 = 0x02E0E0E0 and byte +0x44C
+ * of the player work |= 3, else when func_800D8E8C(rec) is nonzero that byte |= 1; then on the
+ * halfword at player +0x55A: 0 does the same func_8001A050/func_80031930 pair, else it counts
+ * down unless 0x7FFF, builds the matrix at +0x8C (RotMatrixYXZ of func_80039B80() and the
+ * player's rot.y, ScaleMatrix by D_800D908C[f0F]), applies it to (0, 0, -0x1000) for f44/f46/f48
+ * = (5 * result) >> 1 per axis, sets fix = (the player's f3C8 position << 16) + (f44/f46/f48 << 10) and pos = the
+ * upper halves of fix (also stored at +0xAC..+0xB0), copies fix/pos to fix2/pos2 and calls func_800D8D74(rec). */
 /* Proposed Shl_update_player_bound_effect: follow the player aim and f3C8.
  * Contact and nearby-record tests set player flags at +0x44C; the player
  * gate or timer ends it with sound 0x135, otherwise refresh contact.
@@ -160,6 +166,7 @@ void func_800D8A88(StgRec *rec) {
     }
 }
 
+/* Returns 0 when the flag halfwords 0x52CC and 0x52EC share a bit and func_8004324C returns nonzero for the player record; otherwise 1. */
 /* Proposed Shl_test_player_effect_end: return zero only when the player flag
  * halfwords share a mask and func_8004324C succeeds; otherwise return one.
  * The player-bound effect uses this as its termination gate; its caller has
@@ -186,6 +193,9 @@ typedef struct {
 } StgSubWords;
 STATIC_ASSERT(sizeof(StgSubWords) == 0xCC, stgsubwords_size);
 
+/* pos = (fix + (f44/f46/f48 << 10)) >> 16 per axis; calls func_800341BC with it and
+ * D_800D90AC[f0F] twice (output block +0xC4 with 0x02000001, then +0xBC with 0x28000001 and
+ * 0x4000); then zeroes the four words at +0xBC..+0xC8. */
 /* Proposed Shl_update_player_effect_contact: register two contact areas ahead
  * of the fixed-point position using D_800D90AC[f0F], then clear their results.
  * Called during initialization and updates; existing plain-form findings
@@ -209,6 +219,8 @@ void func_800D8D74(StgRec *rec) {
 extern u8 D_8009CF88[];
 extern s32 Shl_record_bearing_half_angles[];
 
+/* Returns 1 when some live record of the 32-entry table at D_8009CF88 lies within 2000 units of the player on every axis and within
+ * ~1000 units in all, and its direction from the player is within the half-angle Shl_record_bearing_half_angles[f0F] of the player's facing (rot.y); else 0. */
 /* Proposed Shl_test_nearby_record_bearing: scan 32 live records in D_8009CF88.
  * Return one for squared distance at most 999999 and an open bearing window
  * around player yaw, using Shl_record_bearing_half_angles[f0F]; otherwise zero. The update caller
