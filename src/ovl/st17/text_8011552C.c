@@ -494,8 +494,8 @@ void func_80115C24(StgRec *owner) {
             pod->f46 = 0;
             pod->f44 = 0;
             pod->f1C = (u32)(s32)pod->pos.x << 16;
-            pod->f24 = (u32)(s32)pod->pos.z << 16;
             pod->f20 = (u32)(s32)pod->pos.y << 16;
+            pod->f24 = (u32)(s32)pod->pos.z << 16;
             ((StgMove *)pod)->pos2 = ((StgMove *)pod)->pos;
             ((StgMove *)pod)->fix2 = ((StgMove *)pod)->fix;
             ((StgMove *)pod)->rot2 = ((StgMove *)pod)->rot;
@@ -1887,28 +1887,19 @@ extern u8 D_80121A6C[];
 void func_8011896C(u8 *arg0, s32 arg1);
 extern u8 D_800C3558[];
 
-#ifdef NON_MATCHING
-/* Two-step handler, step in f10. Step 0 clears bit 1 of the flag byte of the player and of the f28 and f24 objects,
- * resets D_800B55F8, and issues two func_8001EAE8 calls and a func_8011896C(D_800C3558, 1) request. Step 1 takes a
- * pool slot and initialises its bytes +0, +2 and +0xF. */
+/* Two-step handler, step in f10. Step 0 clears the player's f448 byte, clears bit 1 of the flag byte of the player and
+ * of the f28 and f24 objects, and issues two func_8001EAE8 calls and a func_8011896C(D_800C3558, 1) request. Step 1
+ * takes a pool slot and initialises its bytes +0, +2 and +0xF. */
 void func_80118578(StgRec *stg) {
-    s32 flags;
     u8 *obj;
-    u8 *flag;
+    s32 lock_clear; /* ~2, held in its own register for the three flag clears (user 2026-11-03) */
 
     if (stg->f10 == 0) {
-        D_800B55F8 = 0;
-        /* One pointer walks the flag byte of the three records (18 lines, 212/212 B; a typed `pl->f00` for the
-         * first is 23, a plain `&= ~2` 14 at 208 B: the target keeps -3 in a register). */
-        flag = &((PL_WORK *)D_800B51B0)->f00;
-        flags = *flag;
-        *flag = flags & ~2;
-        flag = PS1_P(u8, stg->f28); /* PS1-layout */
-        flags = *flag;
-        *flag = flags & ~2;
-        flag = PS1_P(u8, stg->f24); /* PS1-layout */
-        flags = *flag;
-        *flag = flags & ~2;
+        lock_clear = ~2;
+        ((PL_WORK *)D_800B51B0)->f448 = 0;
+        ((PL_WORK *)D_800B51B0)->f00 &= lock_clear;
+        *PS1_P(u8, stg->f28) &= lock_clear; /* PS1-layout */
+        *PS1_P(u8, stg->f24) &= lock_clear; /* PS1-layout */
         func_8001EAE8(D_80121A6C);
         func_8001EAE8(D_80121A6C + 0x14);
         func_8011896C(D_800C3558, 1);
@@ -1921,9 +1912,6 @@ void func_80118578(StgRec *stg) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80118578);
-#endif
 
 /* Empty handler; the argument is unused. */
 void func_8011864C(StgRec *unused_0) {}

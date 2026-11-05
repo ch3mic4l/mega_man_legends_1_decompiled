@@ -1933,16 +1933,13 @@ void func_8010B98C(StgRec *r);
 void func_8010BC50(StgRec *r);
 void func_8010BCD8(StgRec *r);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 0a336001a is the equivalence proof (no functest). */
 /* Per-frame step of a stage object (its kind is not known; the mode handlers are the table D_80115BEC, indexed by f09): saves the position, fixed-point position and rotation
  * (pos2, fix2, rot2), sets the colour halfword f15E to 0x4210 and copies the animation number fAC to fAD (the previous one), then runs func_8010B98C. Unless f08 is 2 it
- * reads the tail group at +0x348 (func_8003648C, result stored at +0x358), calls the mode handler, restarts the animation when fAC changed (func_800322A8; the plain tick
+ * steps the chase record at +0x348 (StgChase348: func_8003648C, result stored in hit at +0x358), calls the mode handler, restarts the animation when fAC changed (func_800322A8; the plain tick
  * func_80032488 otherwise), runs func_8010BCD8 and func_8010BC50 and, with f00 bit 1 set, draws the object (func_8002C8CC). */
 void func_8010B840(StgRec *rec) {
-    u8 *bytes = (u8 *)rec; /* PS1-layout */
-    StgMove *mv = (StgMove *)bytes; /* PS1-layout */
-    u8 *tail = bytes + 0x348; /* PS1-layout */
+    StgMove *mv = (StgMove *)rec; /* PS1-layout */
+    StgChase348 *tail = (StgChase348 *)((u8 *)rec + 0x348); /* PS1-layout; D7 ruling: a typed sub-record, two field uses (chase, hit) */
 
     mv->pos2 = mv->pos;
     mv->fix2 = mv->fix;
@@ -1952,7 +1949,7 @@ void func_8010B840(StgRec *rec) {
     rec->pad75[0] = rec->f74; /* PS1-layout: the byte after f74, copied */
     func_8010B98C(rec);
     if (rec->f08 != 2) {
-        *(s32 *)((u8 *)rec + 0x358) = func_8003648C(tail, (u8 *)rec); /* PS1-layout */
+        tail->hit = func_8003648C(tail->chase, (u8 *)rec);
         PS1_FN(StgFn, D_80115BEC[rec->f09])(rec);
         if ((u8)rec->fAC != rec->fAD) {
             func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
@@ -1966,9 +1963,6 @@ void func_8010B840(StgRec *rec) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010B840);
-#endif
 
 /* The record seen up to its halfword counter at 0x386 (PS1-layout: StgRec has only a pad byte there). A struct member access keeps the store order
  * of the original; a plain u16 cast at +0x386 hoists the store. */
