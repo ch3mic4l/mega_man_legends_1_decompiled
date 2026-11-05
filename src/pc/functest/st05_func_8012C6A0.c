@@ -125,7 +125,9 @@ static void run(void (*fn)(StgRec *), u32 msg0, int is344) {
         ps1ram[D18] = d18;
         ftc_begin(REC);
         ftc_effect = effect;
+        ft_st05_callee_dbl = 1;
         fn((StgRec *)r);
+        ft_st05_callee_dbl = 0;
         ftc_end();
         FT_CHECK(ftc_n == nc);
         for (i = 0; i < nc && i < ftc_n; i++) {

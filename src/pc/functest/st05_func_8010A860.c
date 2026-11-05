@@ -131,7 +131,9 @@ void functest_st05_func_8010A860(void) {
         memcpy(r, init, sizeof init);
         ftc_begin(REC);
         ftc_effect = effect;
+        ft_st05_callee_dbl = 1;
         st05__func_8010A860((StgRec *)r);
+        ft_st05_callee_dbl = 0;
         ftc_end();
         FT_CHECK(ftc_n == (sw ? 4u : 3u));
         FT_CHECK(ftc_is(0, FTG_F9C4, ftc_p(REC), 0, 0));
