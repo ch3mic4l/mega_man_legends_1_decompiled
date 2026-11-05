@@ -45,22 +45,28 @@ void functest_st17_func_80109CA4(void) {
     static const char *const names[]={"h0","h1","h2"};
     static const Ps1FnTable table={entries,names,3,NULL,0};
     static const u8 d[]={0,1,127,128,255};
-    u8 saved[WIN],savedtab[1024];
+    u8 saved[WIN],savedtab[1024],expectedtab[1024];
     FtGenHook *oldhook=ft_gen_hook;
-    unsigned index,j,k,i;
+    unsigned index,j,k,i,divisor;
     memcpy(saved,ps1ram+REC,WIN);memcpy(savedtab,ps1ram+TAB,sizeof savedtab);
     pc_r4_install(&table);ft_gen_hook=call;
-    for(index=0;index<256;index++) {
-        u32 addr=0x10000+4*(index%3);
-        memcpy(ps1ram+TAB+4*index,&addr,4);
-    }
-    for(index=0;index<256;index++) for(j=0;j<5;j++) for(k=0;k<5;k++) {
-        for(i=0;i<WIN;i++) expected[i]=(u8)(i*37+index+j+k);
-        expected[9]=(u8)index;expected[0xD]=d[j];
-        memcpy(ps1ram+REC,expected,WIN);
-        wanted=index%3;next_d=d[k];phase=0;
-        st17__func_80109CA4((ObjHdr *)(ps1ram+REC));
-        FT_CHECK(phase==3 && memcmp(ps1ram+REC,expected,WIN)==0);
+    /* The six base-three digits distinguish every pair of byte indices.
+     * A single repeating three-handler layout would miss index +/-3. */
+    for(divisor=1;divisor<=243;divisor*=3) {
+        for(index=0;index<256;index++) {
+            u32 addr=0x10000+4*((index/divisor)%3);
+            memcpy(expectedtab+4*index,&addr,4);
+        }
+        memcpy(ps1ram+TAB,expectedtab,sizeof expectedtab);
+        for(index=0;index<256;index++) for(j=0;j<5;j++) for(k=0;k<5;k++) {
+            for(i=0;i<WIN;i++) expected[i]=(u8)(i*37+index+j+k);
+            expected[9]=(u8)index;expected[0xD]=d[j];
+            memcpy(ps1ram+REC,expected,WIN);
+            wanted=(index/divisor)%3;next_d=d[k];phase=0;
+            st17__func_80109CA4((ObjHdr *)(ps1ram+REC));
+            FT_CHECK(phase==3 && memcmp(ps1ram+REC,expected,WIN)==0);
+            FT_CHECK(memcmp(ps1ram+TAB,expectedtab,sizeof expectedtab)==0);
+        }
     }
     ft_gen_hook=oldhook;pc_r4_install(NULL);
     memcpy(ps1ram+REC,saved,WIN);memcpy(ps1ram+TAB,savedtab,sizeof savedtab);
