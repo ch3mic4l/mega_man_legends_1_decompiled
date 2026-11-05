@@ -1014,3 +1014,24 @@ their source, existing comments and names are unchanged. Eight fresh scratch
 forms and the screened barriers are recorded in `docs/hard-m7-retry14b.md`.
 No rename, proposed name, field/global name, or `docs/naming.md` row was added;
 there is no new naming pass or `[sym]` commit to perform.
+
+## m7-solsw87 r1
+
+Naming pass over finished functions in `st02/text`. Only comments and identifiers change;
+types, declaration order and expression tokens are retained. Unknown scene identities keep
+their symbols. The shared Names table has only 721 bytes free at the base, so its two
+compact index rows link to this per-function evidence, preserving all pre-existing rows.
+The report lists every other family copy and all dispositions.
+
+| Function (st02/text) | Name / disposition | Evidence |
+|---|---|---|
+| `func_80100048` | `Stg_load_scratchpad_tables` (proposed) | Entry setup helper: installs six stage table addresses in scratchpad 0x58..0x6C. |
+| `Stg_entry_setup` | skipped | Existing entry setup name/comment retained; body explicitly excluded by the task. |
+| `func_80100204` | `Stg_set_entry_scene_flag` (proposed) | Called on the first entry-selection tick: sets scene flag 0x600 via func_8001DA8C and increments D_800989FC. |
+| `func_80100238` | `Stg_select_flagged_scene` (proposed) | Entry selection: scans D_80106C28 until 0xFFFF and passes the first enabled row index to func_8001DDE4. |
+| `func_801002C8` | `Stg_request_stage2_entry` (proposed) | Scene handlers reset the stage request, selecting stage 2 and the supplied entry; include/stgreq_ids.h identifies both request bytes. |
+| `func_8010032C` | `Stg_draw_screen_fill` (proposed) | The start-scene controller draws a screen-sized RGB TILE and DR_MODE from scratchpad 0x70, then links both to the active OT. |
+| `func_80100450` | comment / locals only; name retained | Timed linked-record/display control; scene-specific actor/control identities are not established, so no new symbol name. |
+| `func_80100524` | `Stg_scene_phase_step` (proposed) | Scene frame zero initializes the linked actor and display controls; frames below 180 interpolate shared phase and brightness. |
+| `func_8010068C` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
+| `func_80100694` | `Stg_scene_link_flags_init` (proposed) | Scene frame zero clears linked/display flags, initializes effect controls and calls func_80105884 on link f30. |

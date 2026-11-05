@@ -42,6 +42,7 @@ extern u8 D_8010688C[];
 extern u8 D_801068A8[];
 /* Stores the addresses of D_801067A4, D_80106844, D_80106864, D_80106868, D_8010688C and
  * D_801068A8 in the scratchpad words at 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C. */
+/* Proposed: Stg_load_scratchpad_tables. */
 void func_80100048(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_801067A4);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_80106844);
@@ -93,12 +94,13 @@ void func_8001DA8C(u32 arg0);
 extern u8 D_800989FC;
 
 /* Calls func_8001DA8C(0x600), then adds 1 to the byte D_800989FC. */
+/* Proposed: Stg_set_entry_scene_flag. */
 void func_80100204(void) {
-    u8 *p;
+    u8 *entry_flag;
 
     func_8001DA8C(0x600);
-    p = &D_800989FC;
-    *p += 1;
+    entry_flag = &D_800989FC;
+    *entry_flag += 1;
 }
 
 s32 Sce_flag_test(u32 arg0);
@@ -109,25 +111,26 @@ extern u8 D_80106C28[];
 /* When the byte D_800989FC is 0 calls func_80100204(); then walks the 4-byte entries of
  * D_80106C28 (halfword at +0, byte at +2) until the halfword is 0xFFFF and, at the first one for
  * which Sce_flag_test(halfword) is nonzero, calls func_8001DDE4(byte at +2) and returns. */
+/* Proposed: Stg_select_flagged_scene. */
 void func_80100238(void) {
-    u8 *p;
-    /* u16 kept: widening `v` to u32/s32 gives 3 differing lines (144 -> 140 B) (formlint) */
-    u16 v;
+    u8 *entry;
+    /* u16 kept: widening `scene_flag` to u32/s32 gives 3 differing lines (144 -> 140 B) (formlint) */
+    u16 scene_flag;
 
     if (D_800989FC == 0) {
         func_80100204();
     }
-    p = D_80106C28;
-    v = *(u16 *)p;
-    if (v != 0xFFFF) {
+    entry = D_80106C28;
+    scene_flag = *(u16 *)entry;
+    if (scene_flag != 0xFFFF) {
         do {
-            if (Sce_flag_test(v) != 0) {
-                func_8001DDE4(p[2]);
+            if (Sce_flag_test(scene_flag) != 0) {
+                func_8001DDE4(entry[2]);
                 return;
             }
-            p += 4;
-            v = *(u16 *)p;
-        } while (v != 0xFFFF);
+            entry += 4;
+            scene_flag = *(u16 *)entry;
+        } while (scene_flag != 0xFFFF);
     }
 }
 
@@ -139,11 +142,12 @@ extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
-/* Sets D_800C356C = -1, D_800C356E = 2, D_800C356F = arg0, D_800C3570 and D_800C3571 = 0xFF; clears D_800C3560/62/64/6A/6D. */
-void func_801002C8(s8 arg0) {
+/* Sets D_800C356C = -1, D_800C356E = 2, D_800C356F = entry_index, D_800C3570 and D_800C3571 = 0xFF; clears D_800C3560/62/64/6A/6D. */
+/* Proposed: Stg_request_stage2_entry. */
+void func_801002C8(s8 entry_index) {
     D_800C356C = -1;
     D_800C356E = 2;
-    D_800C356F = arg0;
+    D_800C356F = entry_index;
     D_800C3560 = 0;
     D_800C3562 = 0;
     D_800C3564 = 0;
@@ -161,13 +165,14 @@ typedef struct {
 PS1_LAYOUT(StgDB, 0x78);
 extern u32 D_80098934[];
 /* Screen-wide fill: a 0x140 x 0xF0 TILE at (0, 0) with colour (r, g, b), code 0x60 | 2, built at
- * the primitive pointer in scratchpad 0x70, followed by a DR_MODE (SetDrawMode with (t << 5) |
+ * the primitive pointer in scratchpad 0x70, followed by a DR_MODE (SetDrawMode with (blend_mode << 5) |
  * 0xF); the pointer advances by 0x50; the tile and then the DR_MODE are added to the ordering
  * table (+0x74) of the buffer D_80098934[0] points at. */
-void func_8010032C(u8 r, u8 g, u8 b, u16 t) {
+/* Proposed: Stg_draw_screen_fill. */
+void func_8010032C(u8 r, u8 g, u8 b, u16 blend_mode) {
     u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     TILE *tile = PS1_P(TILE, *prim_ptr);
-    DR_MODE *dm; /* PS1-layout: the tile's slot is 0x28 bytes, the packet follows it */
+    DR_MODE *draw_mode; /* PS1-layout: the tile's slot is 0x28 bytes, the packet follows it */
     u32 *ot;
     setlen(tile, 3);
     setcode(tile, 0x60);
@@ -179,13 +184,13 @@ void func_8010032C(u8 r, u8 g, u8 b, u16 t) {
     tile->g0 = g;
     tile->b0 = b;
     setcode(tile, getcode(tile) | 2);
-    dm = PS1_P(DR_MODE, *prim_ptr + 0x28);
-    *prim_ptr = PS1_A(dm);
-    SetDrawMode(dm, 0, 0, ((u32)t << 5) | 0xF, NULL);
+    draw_mode = PS1_P(DR_MODE, *prim_ptr + 0x28);
+    *prim_ptr = PS1_A(draw_mode);
+    SetDrawMode(draw_mode, 0, 0, ((u32)blend_mode << 5) | 0xF, NULL);
     *prim_ptr += 0x28;
     ot = &PS1_P(StgDB, D_80098934[0])->ot;
     addPrim(ot, tile);
-    addPrim(ot, dm);
+    addPrim(ot, draw_mode);
 }
 
 extern u32 D_8010A5D4;
@@ -201,10 +206,10 @@ extern u8 D_8010A5F4;
 /* When f10 == 0: D_800BBB00 = 3, D_8010A5E8/EC/F0 = 0x60, D_800BBAC8 and D_800BBA90 cleared, D_8010A5E4 and D_8010A5F4 = 1.
  * When f10 == 0xBF: the record at f30 gets f24 = 0x06500000, f1C = f20 = 0, f09 = 2, state = 0 and mask 0x02 of f00 set.
  * When f10 == 0x15D: f0D of the record at D_8010A5D4 is cleared, D_8010A5E4 = 0 and f15E of the record at f30 = 0x1884. */
-void func_80100450(StgHdlRec *h) {
-    StgRec *tgt;
+void func_80100450(StgHdlRec *scene) {
+    StgRec *linked_actor;
 
-    if (((StgRec *)h)->f10 == 0) {
+    if (((StgRec *)scene)->f10 == 0) {
         D_800BBB00 = 3;
         D_8010A5F0 = 0x60;
         D_8010A5EC = 0x60;
@@ -214,20 +219,20 @@ void func_80100450(StgHdlRec *h) {
         D_8010A5E4 = 1;
         D_8010A5F4 = 1;
     }
-    if (((StgRec *)h)->f10 == 0xBF) {
-        tgt = PS1_P(StgRec, ((StgRec *)h)->f30);
-        tgt->f24 = 0x06500000;
-        tgt->f1C = 0;
-        tgt->f20 = 0;
-        tgt->f09 = 2;
-        tgt->state = 0;
-        tgt->f00 |= 2;
+    if (((StgRec *)scene)->f10 == 0xBF) {
+        linked_actor = PS1_P(StgRec, ((StgRec *)scene)->f30);
+        linked_actor->f24 = 0x06500000;
+        linked_actor->f1C = 0;
+        linked_actor->f20 = 0;
+        linked_actor->f09 = 2;
+        linked_actor->state = 0;
+        linked_actor->f00 |= 2;
     }
-    if (((StgRec *)h)->f10 == 0x15D) {
+    if (((StgRec *)scene)->f10 == 0x15D) {
         PS1_P(StgRec, D_8010A5D4)->f0D = 0;
-        tgt = PS1_P(StgRec, ((StgRec *)h)->f30);
+        linked_actor = PS1_P(StgRec, ((StgRec *)scene)->f30);
         D_8010A5E4 = 0;
-        tgt->f15E = 0x1884;
+        linked_actor->f15E = 0x1884;
     }
 }
 
@@ -240,11 +245,12 @@ extern u32 D_8010A5DC;
  * then interpolates their positions and shared phase during the first 180 frames.
  * The D_8010A5xx controls retain offset names because their scene-wide roles are unknown.
  * FUNCTIONAL: 10 lines, 360 / 360 B; the D_8010A5DC load schedules two slots late. */
+/* Proposed: Stg_scene_phase_step. */
 #ifdef NON_MATCHING
 void func_80100524(StgHdlRec *scene) {
     StgRec *rec;
     u32 phase;
-    s32 *p;
+    s32 *display_y;
 
     if (((StgRec *)scene)->f10 == 0) {
         D_800BBA90 = 3;
@@ -265,8 +271,8 @@ void func_80100524(StgHdlRec *scene) {
         D_8010A5E4 = 1;
     }
     if (((StgRec *)scene)->f10 < 0xB4) {
-        p = &D_800BBA98;
-        *p += (s32)0xFFFEAAAB;
+        display_y = &D_800BBA98;
+        *display_y += (s32)0xFFFEAAAB;
         D_800BBAD0 += (s32)0xFFFEAAAB;
         phase = D_8010A5DC + 0x15555;
         *(u16 *)((u8 *)PS1_P(StgRec, D_8010A5D4) + 0x1E) = phase >> 16; /* PS1-layout: the high half of f1C */
@@ -282,6 +288,7 @@ void func_80100524(StgHdlRec *scene) {
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100524);
 #endif
 
+/* Empty handler; its specific scene role is unknown. */
 void func_8010068C(void) {}
 
 StgFx *func_80105884(s32 arg0, s16 arg1, s16 arg2, s16 arg3);
@@ -294,6 +301,7 @@ extern s8 D_800BBCF0;
 /* When f10 is 0: clears D_8010A5E4, D_800BBAC8 and D_800BBA90, sets D_800BBC3A to 0x80, D_800BBCE2 to 0x100, D_800BBC18 and D_800BBCC0 to 3
  * and D_800BBCF0 to 1, clears f0D of the record at D_8010A5D4 and calls func_80105884 with the word at +0x30 and the constants 0x3E8, 0 and
  * -0x1F4. */
+/* Proposed: Stg_scene_link_flags_init. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: device-free plain form, 8 lines off (score 140; 4 of them relocation spelling), 148 / 148 B (the independent stores in the best order found, stagesingle1 r4; 16 lines / 400 in source order, stageasm51): the original loads the constant 3 before the branch and shares the register for both stores, which only a constant parked in a local reproduces (docs/hard-m7-stageasm19.md). Its equivalence test is functest st02_func_80100694. */
 void func_80100694(StgHdlRec *scene) {
