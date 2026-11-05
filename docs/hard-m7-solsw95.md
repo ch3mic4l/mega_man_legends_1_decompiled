@@ -1,6 +1,6 @@
 # m7-solsw95 r1: FUNCTIONAL-to-MATCHING retries
 
-Current outcome: **0 promoted, 6 fresh conversion misses, 14 untried**.
+Current outcome: **0 promoted, 7 fresh conversion misses, 13 untried**.
 All pool source remains at `897f4a11d801ea639da51f2c7fd929d30d2514c4`.
 
 The orchestrator clarified at 21:10 PST on 2026-11-04 that the cutoff is
@@ -240,3 +240,32 @@ unchanged control is 20 lines / score 682, 152/168 B. No source retained.
 One hybrid measurement collided with build.ninja regeneration (`unexpected
 EOF`); it supplied no score and was rerun successfully after make check ended.
 Subsequent probes and builds were serialized. No new ruling question.
+
+### func_8001AEF0: unchanged FUNCTIONAL (about 4 minutes)
+
+Earlier: `hard-m7-lane6.md`, `hard-m7-mainfourteenth1.md`,
+`hard-m7-solsw26.md`, `hard-m7-solsw40.md`, and `hard-m7-solsw56.md`.
+The reverb-address snapshot is a combination control, already allowed by the
+11-03 load-before-opaque-call ruling. It preserves the loaded u32 word for
+translation, comparison and the final store, without a PS1_A/PS1_P round trip.
+
+Fresh slot forms combine that snapshot with one whole-array byte cursor,
+indexed character fields, or indexed fields and a live mode snapshot. The
+truthful s16[16] completion covers all 32 bytes. No +36 field cursor,
+oversized table, pre-array address, packed-word read or new call is used.
+The character cursor reaches at most the legal +32 endpoint. Only the actual
+s16 access field is read through an aligned s16 pointer.
+
+| Selected-function form | Lines | Score | C / expected B |
+|---|---:|---:|---:|
+| Unchanged control with original flag extern visible | 19 | 235 | 1028 / 1024 |
+| Previously logged reverb snapshot (combination control) | 13 | 110 | 1024 / 1024 |
+| Snapshot plus complete-array byte cursor | 71 | 741 | 1020 / 1024 |
+| Snapshot plus indexed character fields | 39 | 1381 | 1020 / 1024 |
+| Snapshot plus indexed fields and mode snapshot | 23 | 1065 | 1020 / 1024 |
+
+The previously measured snapshot control remains best: 13 lines / score 110,
+1024/1024 B, with its reverb tail matching. Fresh forms are 1020 B and worsen
+the score; the slot-loop addresses/registers remain wrong. The scratch-only
+D_80098788 declaration exposes the existing u8 extern hidden by another inactive
+guard; no declaration or source change is retained. No new ruling question.
