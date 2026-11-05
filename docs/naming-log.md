@@ -986,3 +986,17 @@ a guess. `D_800BC7F0`, `D_80124434`, `D_80124484` and `D_801245B0` keep `D_` for
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `st06 0x801067CC` | same | func | kept: step-0 handler of an unknown st06 scene record (spawns two actors, clears flag 0x20 in byte 6) |
+
+## m7-retry12a r1
+
+- st13 `func_80106E8C` (ed43c148e): short comment (stage record set-up, draw constants, one of two fixed spawns by f0C; twins
+  st0e `func_8010B21C`, st14 `func_8010335C`). Parameter `rec` and local `spawn_pos` already readable; no function, global or
+  field names (the record and the callees are not understood well enough); no `docs/naming.md` rows.
+
+## m7-retry13d r1
+
+- main `func_800131FC` (25d1919a1, MATCHING): a short comment (the body of task 0: it clears its two-byte record, then each frame
+  calls the state handler from `D_80080894` and yields). The record type is `TaskStateRec` with fields `state` and `sub`
+  (the handlers read and step them, for example `func_8001326C`'s `state`), and the handler type is `TaskStateFn`. The
+  function, `D_80098B1C` and `D_80080894` keep their default names: only entry 1 of the table (`func_800133D8`, title) has
+  been traced, which is not enough for an honest name for the whole loop. No `docs/naming.md` rows.

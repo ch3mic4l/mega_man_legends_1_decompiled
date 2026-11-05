@@ -54,6 +54,9 @@ when a function your lane's own range changed conflicts with master, and name th
   - A named, typed pointer to a sub-record used for two or more field accesses (`StgSub *sub = &obj->sub; ... call(); sub->x = ...`), also
     across a call (user 2026-10-26, D7 study). A raw `(u8 *)obj + K` pointer must first become a typed sub-record; a pointer used once, only
     to survive a call, is still the D7 device.
+  - Not allowed: a global table's entry taken into a pointer local before an unrelated store and dereferenced once after it
+    (`extra = &D_x[D_y[0]]; *(u32 *)SCRATCHPAD(0x48) = off; ... = *extra;`, the F354 early pointer, refused 2026-11-03; st0a and st17
+    `Stg_entry_setup` are FUNCTIONAL). devicelint D13 flags it.
   - Not allowed: a scalar extern for an array object indexed by its address (`extern s32 D_x; ... (&D_x)[i]`) is UB, so the function stays
     FUNCTIONAL if only that form matches (user 2026-10-28, `func_80031AA4`).
   - User 2026-11-01 (stagesingle1/4 r1 questions):
