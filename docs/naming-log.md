@@ -1212,3 +1212,5 @@ All 345 original pool comments are retained beside the new summaries, with only 
 - Review rollback, shl_03: deferred 1 function names and 1 data names as proposals. Reverted their symbol and PC consumers, including renamed callees that selected the flagged bodies. The flagged definitions now equal the base verbatim; all comments remain.
 
 - Review rollback, shl_07: deferred 1 function names and 1 data names as proposals. Reverted their symbol and PC consumers, including renamed callees that selected the flagged bodies. The flagged definitions now equal the base verbatim; all comments remain.
+
+- Review rollback, shl_08: deferred 4 function names and 2 data names as proposals. Reverted their symbol and PC consumers, including renamed callees that selected the flagged bodies. The flagged definitions now equal the base verbatim; all comments remain.

@@ -10,7 +10,8 @@
 #include "nearobj.h"
 
 extern s8 D_800B56E4;
-extern u8 Shl08_impact_variants[];
+/* Proposed Shl08_impact_variants; deferred with the body-edit lint rollback. */
+extern u8 D_800D90F0[];
 extern u32 Shl08_state_handlers[];
 
 void func_80051BAC(u8 *rec);
@@ -25,7 +26,7 @@ void func_800D8804(StgRec *rec) {
 }
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
-void Shl08_register_collision(StgRec *rec);
+void func_800D8E38(StgRec *rec);
 extern u8 D_800D90CC[0x1C];
 
 /* Initialises f78 = the address of D_800D90CC; fC4 and the word at +0xC8 = 0; f00 |= 6; f06 |= 0x20.
@@ -37,7 +38,7 @@ extern u8 D_800D90CC[0x1C];
  * 8-byte slots at +0xD4, +0xDC, +0xE4, +0xEC are all set to pos; fB4 = 0x808080;
  * func_8002F9C4(rec, 0). When f03 >= 0x80 and the words at +0xBC and fC0 are both 0:
  * Nearobj_mask_clear(f0D) and f03 = 0. Then f0B = func_80037634(D_800B51B0, 8); f08 += 1;
- * Shl08_register_collision(rec); func_8001A050(0x12D, &pos). */
+ * func_800D8E38(rec); func_8001A050(0x12D, &pos). */
 /* Initializes an aimed shot with random spread, a matrix and four saved trail positions.
  * Uses the player lifetime, registers collision and queues the firing sound.
  * Missing target coordinates clear homing mode and its near-object mask; runs as state 0. */
@@ -93,31 +94,34 @@ void Shl08_initialize_homing_shot(StgRec *rec) {
     }
     rec->f0B = func_80037634(D_800B51B0, 8);
     rec->f08 = rec->f08 + 1;
-    Shl08_register_collision(rec);
+    func_800D8E38(rec);
     func_8001A050(0x12D, &rec->pos);
 }
 
-void Shl08_spawn_impact(ShlSrc *src);
-void Shl08_draw_trail(StgRec *rec);
+void func_800D8F0C(ShlSrc *src);
+void func_800D8F98(StgRec *rec);
 extern s8 D_800B56E6;
-extern u16 Shl08_speed_scales[];
+/* Proposed Shl08_speed_scales; deferred with the body-edit lint rollback. */
+extern u16 D_800D90D8[];
 
 /* Per frame. When func_80037694(rec, 0x20) is nonzero or f7C is nonzero: func_80031930(rec),
- * Nearobj_mask_clear(f0D) if f03 >= 0x80, then Shl08_spawn_impact(rec) (no return; execution
+ * Nearobj_mask_clear(f0D) if f03 >= 0x80, then func_800D8F0C(rec) (no return; execution
  * continues). Then fix2/pos2 = fix/pos and the history slots at +0xD4..+0xEC shift by one (each
  * copied from the one before it, +0xD4 = pos). If f0B (post-decrement) was nonzero: when f03 >=
  * 0x80, with the word at +0xBC or fC0 nonzero it takes the vector (fBC, fBE, fC0) - pos (all three
  * shifted right by 2 when any component is outside -0x687E..0x687E), normalises it (VectorNormalS)
  * and blends it into the vector at +0x44 with func_80033F04(&out, &dir, +0x44, 0x424, 0x0F746EA4);
  * with both zero it calls Nearobj_mask_clear(f0D) and sets f03 = 0. Then f1C, f20, f24 += f44,
- * f46, f48 * Shl08_speed_scales[D_800B56E6] * 0x10; pos.x, y, z and the halfwords at +0xAC, +0xAE, +0xB0 =
+ * f46, f48 * D_800D90D8[D_800B56E6] * 0x10; pos.x, y, z and the halfwords at +0xAC, +0xAE, +0xB0 =
  * the upper halves of the 16.16 coordinates at +0x1E, +0x22, +0x26. Otherwise (f0B was 0):
  * func_80031930(rec), Nearobj_mask_clear(f0D) if f03 >= 0x80, and returns. When not returned:
- * Shl08_register_collision(rec); Shl08_draw_trail(rec). */
+ * func_800D8E38(rec); func_800D8F98(rec). */
 /* Updates shot history, steering toward stored target coordinates while homing is active.
  * Advances by the selected speed, registers collision and draws its saved-position trail.
  * Contact emits an impact and continues the step; expiration releases the shot. */
-void Shl08_update_homing_shot(StgRec *rec) {
+/* NEEDED fC0 reread: caching changes 24 lines, 856 -> 864 B (formlint). */
+/* Proposed Shl08_update_homing_shot; deferred because the rename selects lint that needs a body edit. */
+void func_800D8AE0(StgRec *rec) {
     VECTOR v;
     SVECTOR dir;
     SVECTOR out;
@@ -130,7 +134,7 @@ void Shl08_update_homing_shot(StgRec *rec) {
         if (rec->f03 >= 0x80) {
             Nearobj_mask_clear(rec->f0D);
         }
-        Shl08_spawn_impact((ShlSrc *)rec);
+        func_800D8F0C((ShlSrc *)rec);
     }
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -142,7 +146,6 @@ void Shl08_update_homing_shot(StgRec *rec) {
     e = (u8 *)rec + 0x88; /* PS1-layout */
     if (rec->f0B-- != 0) {
         if (rec->f03 >= 0x80) {
-            /* NEEDED fC0 reread: caching changes 24 lines, 856 -> 864 B (formlint). */
             if ((*(u32 *)((u8 *)rec + 0xBC) /* PS1-layout */ | (u32)rec->fC0) != 0) {
                 v.vx = rec->fBC - rec->pos.x;
                 v.vy = rec->fBE - rec->pos.y;
@@ -161,7 +164,7 @@ void Shl08_update_homing_shot(StgRec *rec) {
                 rec->f03 = 0;
             }
         }
-        scale = Shl08_speed_scales[D_800B56E6];
+        scale = D_800D90D8[D_800B56E6];
         rec->f1C = rec->f1C + rec->f44 * scale * 0x10;
         x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout: the upper half of the 16.16 x */
         rec->f20 = rec->f20 + rec->f46 * scale * 0x10;
@@ -181,8 +184,8 @@ void Shl08_update_homing_shot(StgRec *rec) {
         }
         return;
     }
-    Shl08_register_collision(rec);
-    Shl08_draw_trail(rec);
+    func_800D8E38(rec);
+    func_800D8F98(rec);
 }
 
 /* Registers the record in the near-object table (func_8003430C): the first position is the record's +0x14, the second a stack copy of the
@@ -191,7 +194,8 @@ void Shl08_update_homing_shot(StgRec *rec) {
 /* Registers current and previous shot positions with extent 0x30.
  * The player's slot-8 value supplies the contact tag; f0C selects mask 0x6000 or 0x4000.
  * Called at initialization and after each live flight step. */
-void Shl08_register_collision(StgRec *rec) {
+/* Proposed Shl08_register_collision; deferred because the rename selects lint that needs a body edit. */
+void func_800D8E38(StgRec *rec) {
     s16 previous_pos[4]; /* func_8003430C copies 8 bytes from its third argument: the fourth halfword is never written (stack residue on the PS1) */
     s32 contact_value;
 
@@ -207,11 +211,12 @@ void Shl08_register_collision(StgRec *rec) {
     }
 }
 
-/* Spawns an effect record (kind 5, f2 0x80, f3 2, f0E 1) when the allocator has a free one: f0D from the table Shl08_impact_variants at the byte
+/* Spawns an effect record (kind 5, f2 0x80, f3 2, f0E 1) when the allocator has a free one: f0D from the table D_800D90F0 at the byte
  * D_800B56E4, the position from the caller's halfwords 0x14, 0x16 and 0x18. */
 /* Allocates an impact effect at the source position after shot contact.
- * Shl08_impact_variants selects the effect variant using D_800B56E4. */
-void Shl08_spawn_impact(ShlSrc *src) {
+ * D_800D90F0 selects the effect variant using D_800B56E4. */
+/* Proposed Shl08_spawn_impact; deferred because the rename selects lint that needs a body edit. */
+void func_800D8F0C(ShlSrc *src) {
     StgFx *fx;
     u8 b;
 
@@ -220,7 +225,7 @@ void Shl08_spawn_impact(ShlSrc *src) {
         fx->kind = 5;
         fx->f2 = 0x80;
         fx->f3 = 2;
-        b = Shl08_impact_variants[D_800B56E4];
+        b = D_800D90F0[D_800B56E4];
         fx->f0E = 1;
         fx->f0D = b;
         fx->f38.x = src->h14;
@@ -252,7 +257,8 @@ extern u32 Shl08_trail_colours[5]; /* Draws the record's trail as four shaded 3D
  * Uses Shl08_trail_colours for fading colours; unavailable line-buffer slots are skipped.
  * Called after each live flight step. */
 /* Original-note local names: `i` is now `segment_index`. */
-void Shl08_draw_trail(StgRec *rec) {
+/* Proposed Shl08_draw_trail; deferred because the rename selects lint that needs a body edit. */
+void func_800D8F98(StgRec *rec) {
     ShlTrailLine *line;
     u8 *segment;
     s32 segment_index;
