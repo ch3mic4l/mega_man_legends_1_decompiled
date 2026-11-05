@@ -2291,3 +2291,11 @@ FTG_D(FTG_ST09_B084, st09__func_8010B084, (u8 *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST09_9FA0, st09__func_80109FA0, (StgRec *a), (a), a, 0, 0)
 FTG_DR(FTG_ST09_AA1C, st09__func_8010AA1C, (StgRec *a), (a), a, 0, 0)
+
+int ft_st09_d6ec_wrap;
+void __real_st09__func_8010D838(StgRec *a);
+void st09__func_8010D838(StgRec *a) { if (ft_st09_d6ec_wrap && ft_gen_hook) ft_gen_hook(FTG_ST09_D838, FTG_ARG(a), 0, 0); else __real_st09__func_8010D838(a); }
+void __real_st09__func_8010DB84(StgRec *a);
+void st09__func_8010DB84(StgRec *a) { if (ft_st09_d6ec_wrap && ft_gen_hook) ft_gen_hook(FTG_ST09_DB84, FTG_ARG(a), 0, 0); else __real_st09__func_8010DB84(a); }
+void __real_st09__func_8010DAFC(StgRec *a);
+void st09__func_8010DAFC(StgRec *a) { if (ft_st09_d6ec_wrap && ft_gen_hook) ft_gen_hook(FTG_ST09_DAFC, FTG_ARG(a), 0, 0); else __real_st09__func_8010DAFC(a); }

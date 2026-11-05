@@ -326,6 +326,9 @@ enum {
     FTG_ST09_B084,
     FTG_ST09_9FA0,
     FTG_ST09_AA1C,
+    FTG_ST09_D838,
+    FTG_ST09_DB84,
+    FTG_ST09_DAFC,
     FTG_N
 };
 
@@ -541,3 +544,5 @@ enum { FT_STAGEFIX_SPEED = 6101, FT_STAGEFIX_EBC, FT_STAGEFIX_ECC,
        FT_STAGEFIX_ROLL_STEP, FT_STAGEFIX_REGISTER };
 
 #endif
+
+extern int ft_st09_d6ec_wrap;
