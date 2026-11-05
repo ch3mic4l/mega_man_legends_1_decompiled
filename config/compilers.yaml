@@ -16,7 +16,9 @@
 # {repo-relative C file: {g: N, opt: "<cc1 flags>"}} (one or both keys): that file is compiled at its own -G (cc1 and
 # maspsx, and the INCLUDE_ASM hack define) and/or with its own optimisation flags `opt` (the `-O` level included,
 # e.g. "-O2 -fno-expensive-optimizations"; a string of cc1 flags that replaces the unit's) instead of the unit's.
-# Only `g` and `opt` may be overridden. A file with its own `g` is fixed, not provisional: the -G tripwire below skips
+# A file may also list `absolute_externs: [SYM, ...]`: those symbols' `.extern` size is withheld from maspsx
+# (tools/extern_absolute.py), so it addresses them by lui/%lo and not through $gp; cc1 is unchanged.
+# Only `g`, `opt` and `absolute_externs` may be overridden. A file with its own `g` is fixed, not provisional: the -G tripwire below skips
 # it; a file with only its own `opt` is still probed, at -G64 with that `opt`. Resolve a file's settings with
 # configure.unit_compiler(compilers, unit, source).
 #
@@ -100,6 +102,8 @@ units:
       src/main/game_80063058.c: {g: 0}
       # func_80014394 (the two-quad overlay) reads the display-buffer pointer D_80098934 by an absolute lui/lw before each of its two AddPrims, which at -G32 cc1 only reaches through $gp (scalar) or a saved register ([] extern); func_8001456C next to it is closer at -G0 too: D1 amendment 2026-10-28 (sixteenth, user), docs/compiler.md.
       src/main/game_80014394.c: {g: 0}
+      # func_800131FC (the task thread's state loop) clears its two-byte record D_80098B1C by lui/sb, which a sized extern only reaches through $gp: only that symbol is addressed absolutely (cc1 and the rest of game.c unchanged): D1 amendment 2026-11-04 (twenty-first, user approval 2026-11-03), docs/compiler.md.
+      src/main/game.c: {absolute_externs: [D_80098B1C]}
 
   # Stage (st00..st1e), arm-weapon (shl_*) and SUPPORT overlay payloads. No gp-relative data.
   overlays:

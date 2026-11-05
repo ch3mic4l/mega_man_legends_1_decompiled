@@ -674,7 +674,7 @@ void func_801021A8(StgRec *arg0);
 void func_801021FC(StgRec *arg0);
 void func_80102288(StgRec *arg0);
 void func_80102290(StgRec *arg0);
-void func_801022DC(s32 arg0, s32 arg1);
+void St1a_draw_screen_flash(s32 arg0, s32 arg1);
 void func_80102438(s32 arg0);
 void func_80102470(s32 arg0);
 void func_801024A8(void);

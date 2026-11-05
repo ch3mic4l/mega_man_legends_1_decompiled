@@ -155,7 +155,7 @@ correct-code runs. The first stale-overlay attempt is not counted as evidence.
 | Test / production change | Restored checks (PASS) | Mutant failures |
 |---|---:|---:|
 | `st1a_func_80129BD8`: vertical offset 230 -> 229 | 32,768 | 16,384 / 32,768 |
-| `st1a_func_801022DC`: shade bank stride 7 -> 8 | 148,076 | 16,779 / 148,076 |
+| `st1a_St1a_draw_screen_flash`: shade bank stride 7 -> 8 | 148,076 | 16,779 / 148,076 |
 | `st1a_func_80122DEC`: first handler free threshold `<` -> `<=` | 1,706,465 | 131,140 / 1,837,535 |
 | Same test: second handler free threshold `<` -> `<=`, tested separately | 1,706,465 | 131,139 / 1,837,535 |
 | `st1a_func_80121C14`: height `< -2001` -> `<= -2001` | 458,752 | 64 / 458,752 |
@@ -203,7 +203,7 @@ These weighted permuter scores are not the strict linked-address line figures.
 The fade forms remain unchanged; there is no shared improvement to apply.
 
 Both retained assembly models pass against fresh production fixture overlays:
-`st1a_func_801022DC` 148,076 checks; `st1a_func_80129BD8` 32,768 checks.
+`st1a_St1a_draw_screen_flash` 148,076 checks; `st1a_func_80129BD8` 32,768 checks.
 The grey-mask hand mutant 0x7F -> 0xFF fails 12,397 / 148,076 checks; the RGB
 replication hand mutant 0x00010101u -> 0x00010100u fails 8,144 / 32,768.
 The correct source was restored and rebuilt before both passing runs. No test

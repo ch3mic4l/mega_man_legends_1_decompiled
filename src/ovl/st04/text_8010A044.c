@@ -206,7 +206,7 @@ extern u8 D_8010C6C0[];
 s16 func_80104A74(StgRec *arg0, s32 arg1);
 extern u32 D_8010C974[];
 void func_80104B6C(ObjHdr *h);
-void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void func_80051B68(u8 *, s32, s32, u32);
@@ -263,50 +263,51 @@ extern u16 D_800C0C26;
 extern u32 D_80111CF0[];
 extern u8 D_80111D0C[];
 
-/* The stage-4 player cutscene stepper (state in arg0->f09): 0 waits for func_80042238 to release the player and sets him to kind 3
+/* The stage-4 player cutscene stepper (state in obj->f09): 0 waits for func_80042238 to release the player and sets him to kind 3
  * (f09, and f0C..f0F cleared), 1 puts him in pose 0x30, 2 waits for sound flag 0x08000000 to clear (a low byte set skips to
  * state 10, else music request 0x10), 3 waits for the music change, then message 0xB, the voice volume from D_80111D0C[f0C]
  * and the CD chunk D_80111CF0[f0C], 4 waits for the chunk, 5 (unless D_800C0C26 is clear while sound 0x08000000 plays and
  * func_8001D878 is nonzero) pose 0x31, message slot 0 and music request 0x40, 6 waits for the music change and sets the
  * volume to 0x7F, 7 requests music 0x20 and jumps to 10, which once func_8003A13C is zero hands the player back
  * (func_80042314, f184 = 0, flag 2) and resets the record to kind 1, state 0. States 8 and 9 are empty. */
-void func_8010A044(StgRec *arg0) {
+void func_8010A044(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    switch (arg0->f09) {
+    switch (obj->f09) {
     case 0:
         if (func_80042238((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: f0C, f0D and two pad bytes cleared as one word */
-            arg0->f09++;
+            obj->f09++;
         }
         break;
     case 1:
         pl->f448 = 0x30;
-        arg0->f09++;
+        obj->f09++;
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
+            /* NEEDED (formlint): mask `& 0xFF` removed (expression): 2 differing lines. */
             if (D_80098A58 & 0xFF) {
-                arg0->f09 = 0xA;
+                obj->f09 = 0xA;
             } else {
                 func_8001D854(0x10);
-                arg0->f09++;
+                obj->f09++;
             }
         }
         break;
     case 3:
         if (D_80098788 == 0) {
             func_80053A08(0, 0xB);
-            D_800AD146 = D_80111D0C[arg0->f0C];
-            Cd_enqueue_4_id(D_80111CF0[arg0->f0C]);
-            arg0->f09++;
+            D_800AD146 = D_80111D0C[obj->f0C];
+            Cd_enqueue_4_id(D_80111CF0[obj->f0C]);
+            obj->f09++;
         }
         break;
     case 4:
         if (func_8001D878() != 0) {
-            arg0->f09++;
+            obj->f09++;
         }
         break;
     case 5:
@@ -316,17 +317,17 @@ void func_8010A044(StgRec *arg0) {
         pl->f448 = 0x31;
         func_80053AA4(0);
         func_8001D854(0x40);
-        arg0->f09++;
+        obj->f09++;
         break;
     case 6:
         if (D_80098788 == 0) {
             D_800AD146 = 0x7F;
-            arg0->f09++;
+            obj->f09++;
         }
         break;
     case 7:
         func_8001D854(0x20);
-        arg0->f09 = 0xA;
+        obj->f09 = 0xA;
         break;
     case 8:
         break;
@@ -337,8 +338,8 @@ void func_8010A044(StgRec *arg0) {
             func_80042314(D_800B51B0); /* the address itself, not `pl`: `(u8 *)pl` reuses s1 (`move a0,s1`) and loses the lui/addiu pair */
             pl->f184 = 0;
             pl->f00 |= 2;
-            arg0->f08 = 1;
-            arg0->f09 = 0;
+            obj->f08 = 1;
+            obj->f09 = 0;
         }
         break;
     }
@@ -355,24 +356,25 @@ void func_8010A248(ObjHdr *hdr) {
 u8 *func_8001EAE8(u8 *arg0);
 extern u8 D_80111D2C[0x14]; /* a 0x14-byte spawn record */
 
-void func_8010A284(StgRec *arg0) {
-    StgRec *temp_v0;
+void func_8010A284(StgRec *obj) {
+    StgRec *child;
 
-    temp_v0 = (StgRec *)func_8001EAE8(D_80111D2C);
-    temp_v0->f06 &= 0xDF;
-    arg0->f1C = (s32)PS1_A(temp_v0);
-    arg0->f08 = 1;
+    child = (StgRec *)func_8001EAE8(D_80111D2C);
+    child->f06 &= 0xDF;
+    obj->f1C = (s32)PS1_A(child);
+    obj->f08 = 1;
 }
 
 s32 func_8010A484(StgRec *arg0);
 
 /* With t = the record that f1C points to: when t's state is 0 and func_8010A484(t) returns non-zero in its low byte, f08 = 2, f09 = 0. */
-void func_8010A2D4(StgRec *arg0) {
-    StgRec *temp_a0;
+void func_8010A2D4(StgRec *obj) {
+    StgRec *child;
 
-    temp_a0 = PS1_P(StgRec, arg0->f1C);
-    if ((temp_a0->state == 0) && (func_8010A484(temp_a0) & 0xFF)) {
-        arg0->f08 = 2;
-        arg0->f09 = 0;
+    child = PS1_P(StgRec, obj->f1C);
+    /* NEEDED (formlint): mask `& 0xFF` removed: 1 differing line, size 88 -> 84 B. */
+    if ((child->state == 0) && (func_8010A484(child) & 0xFF)) {
+        obj->f08 = 2;
+        obj->f09 = 0;
     }
 }

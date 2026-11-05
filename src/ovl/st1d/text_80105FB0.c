@@ -664,7 +664,7 @@ void func_8010738C(StgRec *arg0) {
         *(s32 *)(PS1_P(u8, (u32)s->f4C) + 0x1C) = arg0->f1C;
         *(s32 *)(PS1_P(u8, (u32)s->f4C) + 0x24) = (s32)arg0->f24;
         *(u16 *)(PS1_P(u8, (u32)s->f4C) + 0x64) = arg0->f56;
-        func_80030150((s32 *)(PS1_P(u8, (u32)s->f4C) + 0x1C), (s16 *)(PS1_P(u8, (u32)s->f4C) + 0x14));
+        func_80030150(((StgMotionArr *)PS1_P(u8, (u32)s->f4C))->fix.values, ((StgMotionArr *)PS1_P(u8, (u32)s->f4C))->pos.values);
         func_8002FFC4((s16 *)(PS1_P(u8, (u32)s->f4C) + 0x14), (s32 *)(PS1_P(u8, (u32)s->f4C) + 0x1C),
                       *(s16 *)(PS1_P(u8, (u32)s->f4C) + 0x64), 0x6E0, 0, 0);
     }
@@ -1156,8 +1156,8 @@ extern u32 D_80098844;
 extern u8 D_80114CA4[];
 void func_80108808(StgRec *);
 void func_8003354C(u8 *);
-/* Sets the actor type, life and variant fields from the descriptor table.
- * Initializes the motion block, starts its animation and enters its first tick. */
+/* Initializes actor motion and reads hit flags and life from its descriptor.
+ * Selects the variant speed and animation, clears pending damage and starts its tick. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void Stg_actor_variant_init(StgRec *actor) {

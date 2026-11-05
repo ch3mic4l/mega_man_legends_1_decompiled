@@ -102,7 +102,7 @@ void func_800D8854(u8 *rec) {
 #include "distbyte.h"
 
 void func_800D8C6C(u8 *rec);
-void func_800D8CF4(ShlSrc *arg0);
+void func_800D8CF4(ShlSrc *src);
 
 /* Updates an accelerating shot, its motion history and alternating display size.
  * Contact spawns an impact effect; reaching the player's lifetime limit frees
@@ -188,7 +188,7 @@ void func_800D8C6C(u8 *rec) {
 
 /* Spawns an effect record (kind 1, f2 0x83, f3 1) when the allocator has a free one, copying the caller's halfwords 0x14, 0x16 and
  * 0x18 into its f1C, f1E and f20. */
-void func_800D8CF4(ShlSrc *arg0) {
+void func_800D8CF4(ShlSrc *src) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -196,9 +196,9 @@ void func_800D8CF4(ShlSrc *arg0) {
         fx->kind = 1;
         fx->f2 = 0x83;
         fx->f3 = 1;
-        fx->f1C = arg0->h14;
-        fx->f1E = arg0->h16;
-        fx->f20 = arg0->h18;
+        fx->f1C = src->h14;
+        fx->f1E = src->h16;
+        fx->f20 = src->h18;
     }
 }
 
@@ -206,12 +206,12 @@ void func_800D8CF4(ShlSrc *arg0) {
  * both, the flag 0x6000 (0x4000 when the signed byte +0xC is 0), the byte +1, the area +0xC4 and the player's table value (func_800375D4,
  * slot 3) | 0x88000000 (PS1-layout record offsets). */
 void func_800D8D5C(StgRec *obj) {
-    s32 a = *(u16 *)&obj->f98;
-    s32 t = func_800375D4(D_800B51B0, 3);
+    s32 extent = *(u16 *)&obj->f98;
+    s32 player_val = func_800375D4(D_800B51B0, 3);
 
     if (obj->f0C != 0) { /* matching: the large func_8003430C call is written in both arms (one call with a conditional flag argument changes 20 listing lines and shrinks the function from 188 to 164 bytes) */
-        func_8003430C((u8 *)obj + 0x14 /* PS1-layout */, a, (u8 *)obj + 0x2C /* PS1-layout */, a, 0x200, 0x6000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, t | 0x88000000, 0, 0x80);
+        func_8003430C((u8 *)obj + 0x14 /* PS1-layout */, extent, (u8 *)obj + 0x2C /* PS1-layout */, extent, 0x200, 0x6000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, player_val | 0x88000000, 0, 0x80);
     } else {
-        func_8003430C((u8 *)obj + 0x14 /* PS1-layout */, a, (u8 *)obj + 0x2C /* PS1-layout */, a, 0x200, 0x4000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, t | 0x88000000, 0, 0x80);
+        func_8003430C((u8 *)obj + 0x14 /* PS1-layout */, extent, (u8 *)obj + 0x2C /* PS1-layout */, extent, 0x200, 0x4000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, player_val | 0x88000000, 0, 0x80);
     }
 }

@@ -140,7 +140,7 @@ void func_80035724(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side) {
     s32 hp;
     s8 r;
     u8 *slot;
-    s32 sp10[4]; /* unused: the original's frame has these 16 bytes */
+    s32 pad[4]; /* unused: the original's frame has these 16 bytes */
 
     if (fx != NULL) {
         fx[3] = 0;

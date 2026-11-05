@@ -407,7 +407,7 @@ void func_80110970(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
 void func_80110B78(StgRec *arg0);
 extern u32 D_80131364[];
-void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80110B98(ObjHdr *h);
 void func_80111430(u8 *arg0, u8 arg1);
 void func_80111450(u8 *arg0, u8 arg1);
@@ -872,54 +872,63 @@ extern StgCountRec D_800C1BA0[];
  * and func_8012B680; state 3 starts sound 1, func_8012B544 and clears f0C, the word at +0x48 and f0D; state 4 requests message index * 4 + count + 0x4E (count
  * from D_800C1BA0) once D_80098A72 and D_80098788 are 0; state 5 requests messages 0x39 and index * 4 + count + 0x64, queues the disc job 0x2001000D, goes back to
  * state 0 and counts f09 up. States 0 to 4 advance the state in every arm (the advance is written in each arm). */
-void func_8012BD2C(StgRec *arg0) {
-    switch (arg0->state) {
+void func_8012BD2C(StgRec *obj) {
+    switch (obj->state) {
     case 0:
-        func_80053A08(0, D_801378BC[(s8)arg0->f0E * 5]);
-        arg0->state += 1;
+        /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
+        /* NEEDED (formlint): reread `obj->f0E` x2 cached in a new local of the field's own type: 5 differing
+         * lines. */
+        func_80053A08(0, D_801378BC[(s8)obj->f0E * 5]);
+        obj->state += 1;
         return;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
             /* the low byte is taken into a local before the row address is formed: written inside the index the compiler masks it after the adds (the original masks in the branch's delay slot) */
+            /* NEEDED (formlint): mask `& 0xFF` removed: 1 differing line. */
             u32 k = D_80098A58 & 0xFF;
-            u8 *row = (s8)arg0->f0E * 5 + D_801378BD;
+            /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
+            u8 *row = (s8)obj->f0E * 5 + D_801378BD;
+            /* NEEDED (formlint): local `e`: u8 -> u32: 22 differing lines, size 584 -> 580 B. */
+            /* NEEDED (formlint): local `e`: u8 -> s32: 22 differing lines, size 584 -> 580 B. */
             u8 e = row[k]; /* narrow: a u32 or s32 local drops the `andi` that narrows the entry before the 0xFF test (22 differing lines, 584 -> 580 B) */
 
             if (e == 0xFF) {
-                arg0->f09 = 0;
-                arg0->state = 0;
-                arg0->f08 += 1;
+                obj->f09 = 0;
+                obj->state = 0;
+                obj->f08 += 1;
                 return;
             }
-            arg0->f0F = e;
+            obj->f0F = e;
             func_80017C30(9);
-            arg0->state += 1;
+            obj->state += 1;
         }
         return;
     case 2:
         if (D_80098A72 == 0) {
             func_8002EE90(0x18, 0x80);
-            func_8012B680(arg0);
-            arg0->state += 1;
+            func_8012B680(obj);
+            obj->state += 1;
         }
         break;
     case 3:
         func_80017C30(1);
-        func_8012B544(arg0);
-        arg0->f0C = 0;
-        *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout: f48 and f4A cleared as one word */
-        arg0->f0D = 0;
-        arg0->state += 1;
+        func_8012B544(obj);
+        obj->f0C = 0;
+        *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout: f48 and f4A cleared as one word */
+        obj->f0D = 0;
+        obj->state += 1;
         break;
     case 4:
         if ((D_80098A72 == 0) && (D_80098788 == 0)) {
             {
-                u32 msg = D_800C1BA0[(s8)arg0->f0F].count + 0x4E; /* summed first: in one expression the compiler adds index * 4 + 0x4E before the count */
+                /* NEEDED (formlint): cast `(s8)` removed (expression): 17 differing lines, size 584 -> 588 B. */
+                u32 msg = D_800C1BA0[(s8)obj->f0F].count + 0x4E; /* summed first: in one expression the compiler adds index * 4 + 0x4E before the count */
 
-                func_80053A08(0, (s8)arg0->f0F * 4 + msg);
+                /* NEEDED (formlint): cast `(s8)` removed (expression): 21 differing lines, size 584 -> 588 B. */
+                func_80053A08(0, (s8)obj->f0F * 4 + msg);
             }
             func_8001D854(0x10);
-            arg0->state += 1;
+            obj->state += 1;
         }
         break;
     case 5:
@@ -927,13 +936,15 @@ void func_8012BD2C(StgRec *arg0) {
             func_80042314(D_800B51B0);
             func_80053A08(2, 0x39);
             {
-                u32 msg = D_800C1BA0[(s8)arg0->f0F].count + 0x64; /* same split as in state 4 */
+                /* NEEDED (formlint): cast `(s8)` removed (expression): 7 differing lines, size 584 -> 588 B. */
+                u32 msg = D_800C1BA0[(s8)obj->f0F].count + 0x64; /* same split as in state 4 */
 
-                func_80053A08(3, (s8)arg0->f0F * 4 + msg);
+                /* NEEDED (formlint): cast `(s8)` removed (expression): 11 differing lines, size 584 -> 588 B. */
+                func_80053A08(3, (s8)obj->f0F * 4 + msg);
             }
             Cd_enqueue_4_id(0x2001000D);
-            arg0->state = 0;
-            arg0->f09 += 1;
+            obj->state = 0;
+            obj->f09 += 1;
         }
         break;
     }
@@ -958,41 +969,44 @@ extern St05Limits D_801379EC[];
  * Sce_flag_test(f0F + 0x201) is 0 (else 2); with D_80138018 0 the same test gives 5 (else 4). Result 3: func_8001A050(0x167, ...), then as 0.
  * Result 0: when the word at +0x48 is at least D_801379EC[f0F].limit[D_800C1BA0[f0F].count], state = 1 and f09 += 1. Last, when f09 is 2:
  * func_80053AA4(2), func_80053AA4(3), func_8001D854(0x40). */
-void func_8012BF74(StgRec *arg0) {
+void func_8012BF74(StgRec *obj) {
     s32 idx;
+    /* NEEDED (formlint): local `count`: s8 -> s32: 22 differing lines, size 640 -> 632 B. */
     s8 count; /* stays s8 like the field f0D: widening it to s32 changes 23 lines */
 
-    count = arg0->f0D;
+    count = obj->f0D;
     if (count == 0) {
-        *(u32 *)((u8 *)arg0 + 0x48) += 1; /* PS1-layout */
+        *(u32 *)((u8 *)obj + 0x48) += 1; /* PS1-layout */
     } else {
         if (count % 7 == 0) {
             func_8001A050(0x169, &((PL_WORK *)D_800B51B0)->pos);
         }
-        arg0->f0D -= 1;
+        obj->f0D -= 1;
     }
-    switch (func_8012B788(arg0)) {
+    switch (func_8012B788(obj)) {
     case 1:
-        arg0->state = 0;
-        arg0->f09 += 1;
+        obj->state = 0;
+        obj->f09 += 1;
         break;
     case 2:
         func_8001A050(0x16A, &((PL_WORK *)D_800B51B0)->pos);
-        D_80138018 = func_8012BA14(arg0);
-        arg0->f09 += 1;
+        D_80138018 = func_8012BA14(obj);
+        obj->f09 += 1;
         if (D_80138018 != 0) {
-            idx = (s8)arg0->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
+            /* NEEDED (formlint): cast `(s8)` removed: 1 differing line. */
+            idx = (s8)obj->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
             if (D_800C1BA0[idx].count == 3 && Sce_flag_test(idx + 0x201) == 0) {
-                arg0->state = 3;
+                obj->state = 3;
             } else {
-                arg0->state = 2;
+                obj->state = 2;
             }
         } else {
-            idx = (s8)arg0->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
+            /* NEEDED (formlint): cast `(s8)` removed: 1 differing line. */
+            idx = (s8)obj->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
             if (D_800C1BA0[idx].count == 3 && Sce_flag_test(idx + 0x201) == 0) {
-                arg0->state = 5;
+                obj->state = 5;
             } else {
-                arg0->state = 4;
+                obj->state = 4;
             }
         }
         break;
@@ -1000,14 +1014,15 @@ void func_8012BF74(StgRec *arg0) {
         func_8001A050(0x167, &((PL_WORK *)D_800B51B0)->pos);
         /* fall through */
     case 0:
-        idx = (s8)arg0->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
-        if (*(u32 *)((u8 *)arg0 + 0x48) >= D_801379EC[idx].limit[D_800C1BA0[idx].count]) { /* PS1-layout */
-            arg0->state = 1;
-            arg0->f09 += 1;
+        /* NEEDED (formlint): cast `(s8)` removed: 1 differing line. */
+        idx = (s8)obj->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
+        if (*(u32 *)((u8 *)obj + 0x48) >= D_801379EC[idx].limit[D_800C1BA0[idx].count]) { /* PS1-layout */
+            obj->state = 1;
+            obj->f09 += 1;
         }
         break;
     }
-    if (arg0->f09 == 2) {
+    if (obj->f09 == 2) {
         func_80053AA4(2);
         func_80053AA4(3);
         func_8001D854(0x40);
@@ -1020,34 +1035,34 @@ s32 func_8001A0A8(s32 idx);
 
 /* Switch on f0B: 0: when func_80042238(player) is nonzero, func_80053A08(0, 0x32) and f0B += 1; 1: when mask 0x08000000 of D_80098A58 is
  * clear and func_8001A0A8(0) is 0, calls func_8012B8FC(record). */
-void func_8012C1F4(StgRec *arg0) {
-    switch (arg0->f0B) {
+void func_8012C1F4(StgRec *obj) {
+    switch (obj->f0B) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
             func_80053A08(0, 0x32);
-            arg0->f0B += 1;
+            obj->f0B += 1;
         }
         return;
     case 1:
         if (!(D_80098A58 & 0x08000000) && (func_8001A0A8(0) == 0)) {
-            func_8012B8FC(arg0);
+            func_8012B8FC(obj);
         }
         return;
     }
 }
 
 /* Same step as func_8012C1F4 with message 0x34: state 0 waits for func_80042238 and requests it, state 1 waits for the message window and sound slot 0, then func_8012B8FC resets the record. */
-void func_8012C29C(StgRec *arg0) {
-    switch (arg0->f0B) {
+void func_8012C29C(StgRec *obj) {
+    switch (obj->f0B) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
             func_80053A08(0, 0x34);
-            arg0->f0B += 1;
+            obj->f0B += 1;
         }
         return;
     case 1:
         if (!(D_80098A58 & 0x08000000) && (func_8001A0A8(0) == 0)) {
-            func_8012B8FC(arg0);
+            func_8012B8FC(obj);
         }
         return;
     }
@@ -1111,38 +1126,43 @@ void func_8012C344(StgRec *rec) {
  * mask 0x08000000 of D_80098A58 is clear: func_8005C24C(index * 3 + D_80138018), func_80053A08(0, 2), f0B += 1; when it is 3 or more, f0B = 3.
  * 2: when that mask is clear, func_80053A08(0, index + 3) and f0B += 1. 3: when the mask is clear and func_8001A0A8(0) is 0,
  * calls func_8001DA8C(index + 0x201) and func_8012B8FC(record). */
-void func_8012C4F4(StgRec *arg0) {
-    switch (arg0->f0B) {
+void func_8012C4F4(StgRec *obj) {
+    switch (obj->f0B) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            func_8001DA8C((s8)arg0->f0F + 0x201);
-            func_8005C218(D_80137A0C[(s8)arg0->f0F * 0x34]);
+            /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
+            func_8001DA8C((s8)obj->f0F + 0x201);
+            /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
+            func_8005C218(D_80137A0C[(s8)obj->f0F * 0x34]);
             func_8001E3F0(7);
             func_80053A08(0, 0x36);
-            arg0->f0B += 1;
+            obj->f0B += 1;
         }
         break;
     case 1:
         if (D_80138018 < 3U) {
             if (!(D_80098A58 & 0x08000000)) {
-                func_8005C24C((s8)arg0->f0F * 3 + D_80138018);
+                /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
+                func_8005C24C((s8)obj->f0F * 3 + D_80138018);
                 func_80053A08(0, 2);
-                arg0->f0B += 1;
+                obj->f0B += 1;
             }
         } else {
-            arg0->f0B = 3;
+            obj->f0B = 3;
         }
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80053A08(0, (s8)arg0->f0F + 3);
-            arg0->f0B += 1;
+            /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
+            func_80053A08(0, (s8)obj->f0F + 3);
+            obj->f0B += 1;
         }
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000) && (func_8001A0A8(0) == 0)) {
-            func_8001DA8C((s8)arg0->f0F + 0x201);
-            func_8012B8FC(arg0);
+            /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
+            func_8001DA8C((s8)obj->f0F + 0x201);
+            func_8012B8FC(obj);
         }
         break;
     }
@@ -1152,38 +1172,42 @@ void func_8012C4F4(StgRec *arg0) {
  * (func_8012B948), starts sound 7 and message 0x37 and counts D_800C1BA0[index].count up to 3; states 1 and 2 request message 2 (after func_8005C24C(index * 3 + D_80138018))
  * and message index + 3 once the window (D_80098A58 bit 0x08000000) is free; state 3 waits for the window and sound slot 0, then func_8012B8FC resets the record.
  * The request and the advance of f0B are written in every arm (cc1 merges the tails). */
-void func_8012C6A0(StgRec *arg0) {
+void func_8012C6A0(StgRec *obj) {
     u32 n;
 
-    switch (arg0->f0B) {
+    switch (obj->f0B) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            func_8012B948(arg0);
+            func_8012B948(obj);
             func_8001E3F0(7);
             func_80053A08(0, 0x37);
-            n = D_800C1BA0[(s8)arg0->f0F].count;
+            /* NEEDED (formlint): cast `(s8)` removed (expression): 23 differing lines, size 400 -> 420 B. */
+            n = D_800C1BA0[(s8)obj->f0F].count;
             if (n < 3) {
-                D_800C1BA0[(s8)arg0->f0F].count = n + 1;
+                /* NEEDED (formlint): cast `(s8)` removed (expression): 25 differing lines, size 400 -> 416 B. */
+                D_800C1BA0[(s8)obj->f0F].count = n + 1;
             }
-            arg0->f0B += 1;
+            obj->f0B += 1;
         }
         break;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8005C24C((s8)arg0->f0F * 3 + D_80138018);
+            /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
+            func_8005C24C((s8)obj->f0F * 3 + D_80138018);
             func_80053A08(0, 2);
-            arg0->f0B += 1;
+            obj->f0B += 1;
         }
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80053A08(0, (s8)arg0->f0F + 3);
-            arg0->f0B += 1;
+            /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
+            func_80053A08(0, (s8)obj->f0F + 3);
+            obj->f0B += 1;
         }
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000) && (func_8001A0A8(0) == 0)) {
-            func_8012B8FC(arg0);
+            func_8012B8FC(obj);
         }
         break;
     }
@@ -1194,33 +1218,37 @@ void func_8012C6A0(StgRec *arg0) {
  * the table entry D_80137A0C[index * 0x34] and sound 7, requests message 0x4D; state 1 waits for the message window (D_80098A58 bit 0x08000000), requests
  * message 2 after func_8005C24C(index * 3 + D_80138018); state 2 requests message index + 3 once the window is free; each advances f0B (the request and the
  * advance are written in every arm: a shared tail goto is what m2c made, cc1 merges the tails itself). State 3 waits for the window and sound slot 0, then func_8012B8FC resets the record. */
-void func_8012C830(StgRec *arg0) {
-    switch (arg0->f0B) {
+void func_8012C830(StgRec *obj) {
+    switch (obj->f0B) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            func_8001DA8C((s8)arg0->f0F + 0x201);
-            func_8005C218(D_80137A0C[(s8)arg0->f0F * 0x34]); /* u8 table byte, widened by the s32 parameter */
+            /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
+            func_8001DA8C((s8)obj->f0F + 0x201);
+            /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
+            func_8005C218(D_80137A0C[(s8)obj->f0F * 0x34]); /* u8 table byte, widened by the s32 parameter */
             func_8001E3F0(7);
             func_80053A08(0, 0x4D);
-            arg0->f0B += 1;
+            obj->f0B += 1;
         }
         break;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8005C24C((s8)arg0->f0F * 3 + D_80138018);
+            /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
+            func_8005C24C((s8)obj->f0F * 3 + D_80138018);
             func_80053A08(0, 2);
-            arg0->f0B += 1;
+            obj->f0B += 1;
         }
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80053A08(0, (s8)arg0->f0F + 3);
-            arg0->f0B += 1;
+            /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
+            func_80053A08(0, (s8)obj->f0F + 3);
+            obj->f0B += 1;
         }
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000) && (func_8001A0A8(0) == 0)) {
-            func_8012B8FC(arg0);
+            func_8012B8FC(obj);
         }
         break;
     }
@@ -1249,11 +1277,11 @@ extern u8 D_800C356F;
 /* Sequence step of an st05 record (state byte f09): state 0 requests message 0x38; state 1 waits for the message window (D_80098A58 bit 0x08000000), then
  * fills the request block D_800C3560..D_800C3571 (mode D_800C356C = 1); state 2, once that mode has reached 2, steps it to 3, sets D_800AD146 and the
  * flags 0x7E0 and 0x200, D_800C1B88 = 1, then calls func_80042314 on the player and func_80031A4C on the record. */
-void func_8012CA40(StgRec *arg0) {
-    switch (arg0->f09) {
+void func_8012CA40(StgRec *obj) {
+    switch (obj->f09) {
     case 0:
         func_80053A08(0, 0x38);
-        arg0->f09 += 1;
+        obj->f09 += 1;
         return;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
@@ -1267,7 +1295,7 @@ void func_8012CA40(StgRec *arg0) {
             D_800C356D[0] = 0;
             D_800C3571 = 0xA;
             D_800C3570 = 2;
-            arg0->f09 += 1;
+            obj->f09 += 1;
         }
         return;
     case 2:
@@ -1278,7 +1306,7 @@ void func_8012CA40(StgRec *arg0) {
             func_8001DCD0(0x200);
             D_800C1B88 = 1;
             func_80042314(D_800B51B0);
-            func_80031A4C((u8 *)arg0);
+            func_80031A4C((u8 *)obj);
         }
         break;
     }
@@ -1292,9 +1320,10 @@ extern u32 D_80137AA4[];
 
 /* Calls the function in D_80137AA4 at index f08 with the record, then copies 8 bytes from D_800B51DC to offset 0x14 of the record. */
 void func_8012CBA8(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80137AA4[arg0->f08])(arg0);
-    *(Bytes8 *)((u8 *)arg0 + 0x14) = *(Bytes8 *)D_800B51DC;
+    StgRec *obj = (StgRec *)h;
+    PS1_FN(StgFn, D_80137AA4[obj->f08])(obj);
+    /* PS1-layout: record views use the explicit byte offsets below. */
+    *(Bytes8 *)((u8 *)obj + 0x14) = *(Bytes8 *)D_800B51DC;
 }
 
 extern u32 D_80137AB0[];
@@ -1436,23 +1465,23 @@ void func_8012CFDC(StgRec *rec) {
 
 /* The same function as st08's func_80111248 (identical asm: tools/families.py). */
 void func_8012D11C(StgRec *r) {
-    StgFx *arg0 = (StgFx *)r;
+    StgFx *effect = (StgFx *)r;
     StgFx *fx;
 
-    if (arg0->f0F == 1) {
-        if (!(arg0->f09 & 7)) {
+    if (effect->f0F == 1) {
+        if (!(effect->f09 & 7)) {
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 3;
-                fx->f2 = arg0->f2;
-                fx->f3 = arg0->f3;
-                fx->f0C = arg0->f0C; /* f0C copied before the f0D store: store order kept for the match */
+                fx->f2 = effect->f2;
+                fx->f3 = effect->f3;
+                fx->f0C = effect->f0C; /* f0C copied before the f0D store: store order kept for the match */
                 fx->f0D = 1;
                 fx->f0E = 0x40 - (rand() & 0xF);
-                fx->f0F = arg0->f0F;
-                fx->f1C = arg0->f1C - (rand() & 0x7F);
-                fx->f20 = arg0->f20 - (rand() & 0x7F);
-                fx->f1E = arg0->f1E; /* f1E before f14/f18: store order kept for the match */
+                fx->f0F = effect->f0F;
+                fx->f1C = effect->f1C - (rand() & 0x7F);
+                fx->f20 = effect->f20 - (rand() & 0x7F);
+                fx->f1E = effect->f1E; /* f1E before f14/f18: store order kept for the match */
                 fx->f14 = 0x3D48004E;
                 fx->f18 = 0x2E404040;
                 fx->f22 = 0x20;
@@ -1460,7 +1489,7 @@ void func_8012D11C(StgRec *r) {
                 fx->f24 = (rand() & 0x3F) + 0xDC;
             }
         }
-        arg0->f09 += rand() & 3;
+        effect->f09 += rand() & 3;
     }
 }
 
@@ -1486,23 +1515,23 @@ void func_8012D244(StgRec *rec) {
 /* Step of a kind-3 trail spawner: f09 is its age. Below 7, every 4th age it takes a record from the pool (func_80031618) and fills it as a kind-3 trail record
  * (colour words f14/f18, brightness f22 = 0x20, size f24 = 0xA0 + a random 0..31) at its own position, with the life f0E lowered by a random 0..15 and the positions f1C/f20 by a
  * random 0..63; the age then grows by a random 0 or 1. From age 7 the spawner frees itself (func_80031988). */
-void func_8012D2F4(StgRec *arg0) {
-    StgFx *fx; /* every use of arg0 is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */
+void func_8012D2F4(StgRec *obj) {
+    StgFx *fx; /* every use of obj is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */
 
-    if (((StgFx *)arg0)->f09 < 7U) {
-        if (!(((StgFx *)arg0)->f09 & 3)) {
+    if (((StgFx *)obj)->f09 < 7U) {
+        if (!(((StgFx *)obj)->f09 & 3)) {
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 3;
-                fx->f2 = ((StgFx *)arg0)->f2;
-                fx->f3 = ((StgFx *)arg0)->f3;
-                fx->f0C = ((StgFx *)arg0)->f0C; /* f0C copied before the f0D store: store order kept for the match */
+                fx->f2 = ((StgFx *)obj)->f2;
+                fx->f3 = ((StgFx *)obj)->f3;
+                fx->f0C = ((StgFx *)obj)->f0C; /* f0C copied before the f0D store: store order kept for the match */
                 fx->f0D = 1;
-                fx->f0E = ((StgFx *)arg0)->f0E - (rand() & 0xF);
-                fx->f0F = ((StgFx *)arg0)->f0F;
-                fx->f1C = ((StgFx *)arg0)->f1C - (rand() & 0x3F);
-                fx->f20 = ((StgFx *)arg0)->f20 - (rand() & 0x3F);
-                fx->f1E = ((StgFx *)arg0)->f1E;
+                fx->f0E = ((StgFx *)obj)->f0E - (rand() & 0xF);
+                fx->f0F = ((StgFx *)obj)->f0F;
+                fx->f1C = ((StgFx *)obj)->f1C - (rand() & 0x3F);
+                fx->f20 = ((StgFx *)obj)->f20 - (rand() & 0x3F);
+                fx->f1E = ((StgFx *)obj)->f1E;
                 fx->f14 = 0x3D48004E;
                 fx->f18 = 0x2E404040;
                 fx->f22 = 0x20;
@@ -1510,24 +1539,24 @@ void func_8012D2F4(StgRec *arg0) {
                 fx->f24 = (rand() & 0x1F) + 0xA0;
             }
         }
-        ((StgFx *)arg0)->f09 += rand() & 1;
+        ((StgFx *)obj)->f09 += rand() & 1;
         return;
     }
-    func_80031988((u8 *)arg0);
+    func_80031988((u8 *)obj);
 }
 
 /* The same function as st08's func_8011154C (identical asm: tools/families.py). */
-void func_8012D420(StgRec *arg0) {
-    if (*(s8 *)&((StgFx *)arg0)->f0E > 0) {
-        ((StgFx *)arg0)->f1C = ((StgFx *)arg0)->f1C - (rand() & 3);
-        ((StgFx *)arg0)->f20 = ((StgFx *)arg0)->f20 - (rand() & 3);
-        ((StgFx *)arg0)->f1E = ((StgFx *)arg0)->f1E - (((StgFx *)arg0)->f0F + (rand() & 3));
-        ((StgFx *)arg0)->f0E--;
-        ((StgFx *)arg0)->f24 += 2;
-        ((StgFx *)arg0)->f18 += 0xFFFEFEFF;
+void func_8012D420(StgRec *obj) {
+    if (*(s8 *)&((StgFx *)obj)->f0E > 0) {
+        ((StgFx *)obj)->f1C = ((StgFx *)obj)->f1C - (rand() & 3);
+        ((StgFx *)obj)->f20 = ((StgFx *)obj)->f20 - (rand() & 3);
+        ((StgFx *)obj)->f1E = ((StgFx *)obj)->f1E - (((StgFx *)obj)->f0F + (rand() & 3));
+        ((StgFx *)obj)->f0E--;
+        ((StgFx *)obj)->f24 += 2;
+        ((StgFx *)obj)->f18 += 0xFFFEFEFF;
         return;
     }
-    func_80031988((u8 *)arg0);
+    func_80031988((u8 *)obj);
 }
 
 extern u32 D_80137D98[];
@@ -1546,13 +1575,13 @@ void func_800319F4(u8 *);
 /* State 0 of the animation slot (entry 0 of D_80137D98, which func_8012D4DC dispatches on f08): starts the script D_80137C88[script_id] (it is both the first and the current entry),
  * shows the first entry's frame for its ticks, steps once with func_8012D810 (the slot is released when the script is already over) and switches to state 1 (func_8012D5B4).
  * MATCHING; the order below is the one cc1 reloads script in (a read of script placed before the cur_image store was folded into the register). */
-void Stg_anim_start(StgRec *arg0) {
-    StgAnim *a = (StgAnim *)arg0;
+void Stg_anim_start(StgRec *obj) {
+    StgAnim *a = (StgAnim *)obj;
     StgAnimCmd *first;
     u32 script;
     s32 ticks;
 
-    script = D_80137C88[arg0->f03];
+    script = D_80137C88[obj->f03];
     a->entry = script;
     a->script = script;
     ticks = PS1_P(StgAnimCmd, a->entry)->dur;
@@ -1563,66 +1592,58 @@ void Stg_anim_start(StgRec *arg0) {
     if (func_8012D810(a)) {
         func_800319F4((u8 *)a);
     }
-    arg0->f08 = 1;
+    obj->f08 = 1;
 }
 
-void func_8012D61C(StgRec *);
+void Stg_anim_palette_step(StgAnim *);
 /* Adds 1 to f0D; when f0C is below f0D (both as signed bytes) calls func_8012D810 on the record and, if it returns nonzero,
- * func_800319F4(record). func_8012D61C(record) is called in every case. */
+ * func_800319F4(record). Stg_anim_palette_step(record) is called in every case. */
 void func_8012D5B4(StgRec *arg0) {
     arg0->f0D++;
-    if (arg0->f0C < (s8)arg0->f0D) {
+    if (arg0->f0C < arg0->f0D) {
         if (func_8012D810((StgAnim *)arg0)) {
             func_800319F4((u8 *)arg0);
         }
     }
-    func_8012D61C(arg0);
+    Stg_anim_palette_step((StgAnim *)arg0);
 }
 
 extern u16 D_80137CF4[];
 extern u16 D_80137CF6[];
 extern u16 D_80137CF8[];
 
-/* FUNCTIONAL (the native test src/pc/functest/st05_func_8012D61C.c; m7-dwaudit2: the farm permuter's form needed an empty `do { } while (0);` in the mode-0 arm, a scheduling device, and without it 11 lines differ (500 -> 496 B)). The asm traps (break 7) on a zero tick length entry_ticks (f0C); the C would divide by zero, which the
- * game never gives it (the length is the duration of a script entry). `pad` is the 16 bytes of stack the original has and the matching frame needs; the gmask / bshift locals are the permuter's spelling that
- * moved the constants into registers, and `len` holds the destination word (to) before it is the tick length: that reuse is what swaps the registers of the pixel and the length (20 differing lines without it). */
 /* The palette step of an animation slot (called by func_8012D5B4 after the tick): the table entry D_80137CF4[script_id * 3] is three halfwords: the first word of the image-word table D_800AD168 to
  * write, how many words, and the mode. Mode nonzero: each of the words is blended per 5-bit colour channel from the word at prev_image towards the word at cur_image by ticks_shown / entry_ticks (integer division towards
- * zero), with bit 15 set. Mode 0: on the first tick of the entry (ticks_shown is 0) the words at prev_image are copied there, count / 16 blocks of 32 bytes (func_800176DC). */
-#ifdef NON_MATCHING
-void func_8012D61C(StgRec *rec) {
-    StgAnim *a = (StgAnim *)rec;
-    s32 start, count, i;
-    s32 to, from;
-    s32 script;
-    s32 r0, g0, b0, gmask, to_g, ticks, len, bshift;
+ * zero), with bit 15 set. Mode 0: on the first tick of the entry (ticks_shown is 0) the words at prev_image are copied there, count / 16 blocks of 32 bytes (func_800176DC). A zero entry_ticks traps (break 7) in the asm; the game never gives one. */
+void Stg_anim_palette_step(StgAnim *a) {
+    /* unused frame slot shared with the sibling Stg_anim_palette_step functions (st00 text_80118B1C.c and the others): the same 48 B frame,
+     * ra saved at sp+40 and nothing else live in it, so the original frame is 0x10 bytes larger than the live locals need (kept for the match) */
     s32 pad[4];
-
-    script = a->script_id * 3;
-    start = D_80137CF4[script];
-    count = D_80137CF6[script];
-    if (D_80137CF8[script] != 0) {
-        for (i = 0; i < count; i++) {
-            ticks = a->ticks_shown; /* read per word: a local for the whole loop is 43 differing lines */
-            from = PS1_P(u16, a->prev_image)[i];
-            to = PS1_P(u16, a->cur_image)[i];
-            r0 = from & 0x1F;
-            g0 = (from & (gmask = 0x3E0)) >> 5;
-            len = to;
-            to_g = len & gmask;
-            bshift = 10;
-            b0 = (from & 0x7C00) >> bshift;
-            len = a->entry_ticks;
-            ((u16 *)D_800AD168)[start + i] = (r0 + ((s32)(((to & 0x1F) - r0) * ticks) / len)) | (((g0 + ((((to_g >> 5) - g0) * ticks) / len)) << 5) | ~0x7FFF) | ((b0 + (((((to & 0x7C00) >> bshift) - b0) * ticks) / len)) << bshift);
+    s32 base = D_80137CF4[a->script_id * 3];
+    s32 fade = D_80137CF8[a->script_id * 3];
+    s32 n = D_80137CF6[a->script_id * 3];
+    if (fade != 0) {
+        s32 i;
+        for (i = 0; i < n; i++) {
+            s32 t = a->ticks_shown; /* read in the loop, as in the st00 sibling */
+            s32 p = PS1_P(u16, a->prev_image)[i];
+            s32 q = PS1_P(u16, a->cur_image)[i];
+            s32 r = p & 0x1F;
+            s32 g = (p & 0x3E0) >> 5;
+            s32 bl = (p & 0x7C00) >> 10;
+            s32 d = a->entry_ticks;
+            r += (((q & 0x1F) - r) * t) / d;
+            g += (((((q & 0x3E0) >> 5)) - g) * t) / d;
+            bl += (((((q & 0x7C00) >> 10)) - bl) * t) / d;
+            /* shifted as u32 (the interpolated channel can go negative, and a signed << of that is UB); the (s32) on the green term keeps the ~0x7FFF OR signed, as in st00 */
+            *(u16 *)(D_800AD168 + (base + i) * 2) = r | ((s32)((u32)g << 5) | ~0x7FFF) | ((u32)bl << 10);
         }
-    } else if (a->ticks_shown == 0) {
-        len = count;
-        func_800176DC(PS1_P(void, a->prev_image), D_800AD168 + start * 2, count / 16);
+        return;
+    }
+    if (a->ticks_shown == 0) {
+        func_800176DC(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, n / 16);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012D61C);
-#endif
 
 /* Steps the animation entry: prev_image = cur_image, then by the control byte of the current entry: -1 returns -1 when entry_ticks equals
  * ticks_shown (nothing else is changed); another negative value sets entry to script + (ctl & 0x7F) * 4; a value >= 0 adds 4 to entry. Otherwise

@@ -77,7 +77,7 @@ void func_800D8804(u8 *rec) {
 }
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
-void func_800D8E64(ShlFxRec *arg0, s32 arg1);
+void func_800D8E64(ShlFxRec *rec, s32 flags);
 s32 func_8001A050(s32 id, StgPos *pos);
 extern u8 D_800D8F7C[0xC];
 
@@ -87,8 +87,8 @@ extern u8 D_800D8F7C[0xC];
  * rotated -0x1000 z unit), copies the 16.16 position into the halfword positions (+0x14, +0xAC), sets the saved
  * position fix2 one step back and pos2 from it, scales the matrix to (0x200, 0x300, 0x200), picks the colour
  * +0xB4, registers the record, sets its 0x4000 contact box, plays sound 0x132 and goes to action 1. */
-void func_800D8854(u8 *arg0) {
-    StgRec *r = (StgRec *)arg0;
+void func_800D8854(u8 *ptr) {
+    StgRec *r = (StgRec *)ptr;
     MATRIX *mtx;
     SVECTOR ang;
     VECTOR scl;
@@ -171,12 +171,12 @@ void func_800D8EF4(u8 *rec);
  * f46, adds f44/f46/f48 << 8 to f1C/f20/f24 and copies their upper halves to f14/f16/f18 and fAC/fAE/fB0. Then
  * func_8004B414(rec): a negative result sets f74 = 0 and f08 = 2; otherwise mask 0x1000 of it does the same, and
  * func_8004AC8C(rec + 0x44, result) is called. Ends with func_800D8E64(rec, 0x4000). */
-void func_800D8AAC(u8 *arg0) {
-    ShlFxRec *r = (ShlFxRec *)arg0;
-    s32 temp_v0_2;
-    u32 temp_a1;
-    u32 temp_v0;
-    u32 temp_v1;
+void func_800D8AAC(u8 *ptr) {
+    ShlFxRec *r = (ShlFxRec *)ptr;
+    s32 result;
+    u32 pos_y;
+    u32 pos_x;
+    u32 pos_z;
 
     if ((func_80037694((u8 *)r, 0) == 0x7FFF) || (r->f7C != 0) || (Map_cell_tile((s16 *)((u8 *)r + 0x14)) == 0 /* PS1-layout */)) {
         func_800D8EF4((u8 *)r);
@@ -193,22 +193,22 @@ void func_800D8AAC(u8 *arg0) {
     r->f1C = r->f1C + (s32)((u32)(s32)r->f44 << 8);
     r->f24 = r->f24 + (s32)((u32)(s32)r->f48 << 8);
     r->f20 = r->f20 + (s32)((u32)(s32)(s16)r->f46 << 8);
-    temp_v0 = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the upper half of f1C */
-    temp_a1 = *(u16 *)((u8 *)r + 0x22); /* PS1-layout: the upper half of f20 */
-    temp_v1 = *(u16 *)((u8 *)r + 0x26); /* PS1-layout: the upper half of f24 */
-    r->f14 = temp_v0;
-    r->fAC = temp_v0;
-    r->f18 = temp_v1;
-    r->fB0 = temp_v1;
-    r->f16 = temp_a1;
-    r->fAE = temp_a1;
-    temp_v0_2 = func_8004B414((u8 *)r);
-    if (temp_v0_2 >= 0) {
-        if (temp_v0_2 & 0x1000) {
+    pos_x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the upper half of f1C */
+    pos_y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout: the upper half of f20 */
+    pos_z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout: the upper half of f24 */
+    r->f14 = pos_x;
+    r->fAC = pos_x;
+    r->f18 = pos_z;
+    r->fB0 = pos_z;
+    r->f16 = pos_y;
+    r->fAE = pos_y;
+    result = func_8004B414((u8 *)r);
+    if (result >= 0) {
+        if (result & 0x1000) {
             r->f74 = 0;
             r->f08 = 2;
         }
-        func_8004AC8C((SVECTOR *)((u8 *)r + 0x44), temp_v0_2); /* PS1-layout */
+        func_8004AC8C((SVECTOR *)((u8 *)r + 0x44), result); /* PS1-layout */
     } else {
         r->f74 = 0;
         r->f08 = 2;
@@ -224,15 +224,15 @@ s32 func_80048E6C(u8 *arg0);
  * motion/collision helpers, snaps the height to the floor func_80048E6C finds (the halfword +0x16 and its 16.16
  * copy +0x20), copies the position into +0xAC..+0xB0, and after 60 such frames (the counter +0xCC) goes to
  * action 3. Ends with the 0x6000 contact box of func_800D8E64. */
-void func_800D8C1C(u8 *arg0) {
+void func_800D8C1C(u8 *ptr) {
     ShlFxRec *r;
 
-    if (func_80037694(arg0, 0) == 0x7FFF) {
-        func_800D8EF4(arg0);
-        func_80031930(arg0);
+    if (func_80037694(ptr, 0) == 0x7FFF) {
+        func_800D8EF4(ptr);
+        func_80031930(ptr);
         return;
     }
-    r = (ShlFxRec *)arg0;
+    r = (ShlFxRec *)ptr;
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
     func_80050C2C((u8 *)r);
@@ -300,19 +300,19 @@ void Shl_update_timed_effect(u8 *fx) {
     }
 }
 
-/* Builds a position (f14, f16 - 0x28, f18), calls func_800341BC(&pos, 0x30, 0, arg1 & 0xFFFF, f01, rec + 0xC4,
+/* Builds a position (f14, f16 - 0x28, f18), calls func_800341BC(&pos, 0x30, 0, flags & 0xFFFF, f01, rec + 0xC4,
  * fD4 | 0x08000000, 0, 0x80) and zeroes the words fBC, fC0, fC4 and fC8. */
-void func_800D8E64(ShlFxRec *arg0, s32 arg1) {
+void func_800D8E64(ShlFxRec *rec, s32 flags) {
     StgPos pos;
 
-    pos.x = arg0->f14;
-    pos.y = arg0->f16 - 0x28;
-    pos.z = arg0->f18;
-    func_800341BC((u8 *)&pos, 0x30, 0, arg1 & 0xFFFF, arg0->f01, (u8 *)arg0 + 0xC4 /* PS1-layout */, arg0->tail.ending | 0x08000000, 0, 0x80);
-    arg0->fBC = 0;
-    arg0->fC0 = 0;
-    arg0->fC4 = 0;
-    arg0->fC8 = 0;
+    pos.x = rec->f14;
+    pos.y = rec->f16 - 0x28;
+    pos.z = rec->f18;
+    func_800341BC((u8 *)&pos, 0x30, 0, flags & 0xFFFF, rec->f01, (u8 *)rec + 0xC4 /* PS1-layout */, rec->tail.ending | 0x08000000, 0, 0x80);
+    rec->fBC = 0;
+    rec->fC0 = 0;
+    rec->fC4 = 0;
+    rec->fC8 = 0;
 }
 
 /* Takes a record from func_80031618; if there is one: kind = 5, f2 = 0x80, f3 = 2, f0C = 1, f0E = 1,

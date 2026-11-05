@@ -10,12 +10,12 @@ bytes against the expected symbol size. No function matched; the 3 h budget ende
 
 | Function (unit) | State | Figure | What differs |
 |---|---|---|---|
-| `func_8010B710`, `func_8010B768` (st0a) | FUNCTIONAL, functest `st0a_func_8010B710` | 84 B against 88 B, 8 lines off | shorter schedule of the pair |
+| `func_8010B710`, `func_8010B768` (st0a) | MATCHING (m7-stagerule1 F403/F404, the st0c famport3 body), functest `st0a_Stg_step_angle_away` kept | 88 B, 0 lines | was: shorter schedule of the pair |
 | `func_8010CB1C` (st0a) | FUNCTIONAL, functest `st0a_func_8010CB1C` | 152 B = 152 B, 2 lines off | placement of `li a1,2` |
-| `func_801091F0` (st0a) | FUNCTIONAL, functest `st0a_func_801091F0` | 164 B against 164 B, 19 lines off | schedule of the packet stores |
-| `func_80109294` (st0a) | FUNCTIONAL, functest `st0a_func_801091F0` | 208 B against 208 B, 31 lines off | schedule of the packet stores |
+| `func_801091F0` (st0a) | MATCHING since m7-copies1 (03deb3d60, 11-01 store-order ruling; functest `st0a_func_801091F0` retired); was FUNCTIONAL | 164 B against 164 B, 19 lines off | schedule of the packet stores |
+| `func_80109294` (st0a) | MATCHING since m7-copies1 (03deb3d60, 11-01 store-order ruling; functest `st0a_func_801091F0` retired); was FUNCTIONAL | 208 B against 208 B, 31 lines off | schedule of the packet stores |
 | `func_8010E8A0` (st0a) | FUNCTIONAL, functest `st0a_func_8010E164` | 172 B against 188 B, 22 lines off | shorter body, different register use |
-| `func_8010A350` (st0a) | FUNCTIONAL, functest `st0a_func_8010A350` | 200 B against 212 B, 13 lines off | shorter body, reload schedule |
+| `func_8010A350` (st0a) | MATCHING (m7-stagerule1 F378, the famport3 typed `StgSub2E8` body), functest `st0a_Stg_timed_retreat_step` kept | 212 B, 0 lines | was: shorter body, reload schedule |
 | `func_80112638` (st0a) | FUNCTIONAL, functest `st0a_func_80112638` | 220 B against 244 B, 38 lines off | shorter body, different branch layout |
 | `func_8010B444` (st0a) | FUNCTIONAL, functest `st0a_func_8010B444` | 260 B = 260 B, 7 lines off | store order of the record reset |
 | `func_80111680` (st0a) | FUNCTIONAL, functest `st0a_func_80111680` | 264 B = 264 B, 24 lines off | the plain cap `> 0x3200` compiles to `slti 0x3201` and reschedules the loads and stores; the MATCH needs the limit parked in a local (D4); **MATCH in m7-stagesingle2 r4** (named constant local, user ruling 2026-11-01) |

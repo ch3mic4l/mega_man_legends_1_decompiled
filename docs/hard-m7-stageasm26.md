@@ -29,7 +29,7 @@ Lines off and size compare the device-free C candidate with the PS1 assembly via
 | `func_800D8A7C` | shl_03/text | 72, 624 / 496 | FUNCTIONAL with test; defined copies, impact array and call ordering. |
 | `func_801134F4` | st03/text_80111524 | 84, 600 / 500 | FUNCTIONAL with test; raw PS1 table address and defined packed output. |
 | `func_800D8854` | shl_06/text | 56, 544 / 536 | FUNCTIONAL with test; removed pad and sequenced RNG before rereading the record. |
-| `func_80108EC0` | st03/text_801048E0 | 41, 532 / 552 | FUNCTIONAL with test; real wait-table address and direct fields. |
+| `func_80108EC0` | st03/text_801048E0 | 41, 532 / 552 | MATCHING (stagerule1 F18; was FUNCTIONAL with test); real wait-table address and direct fields. |
 | `func_800D8928` | shl_05/text | 191, 848 / 616 | FUNCTIONAL with test; defined temporary views, real table address and wrapping. |
 | `func_8010AFC0` | st03/text_8010A5D0 | 65, 828 / 780 | FUNCTIONAL with test; removed frame pad, defined position copies and turn. |
 | `func_800D8854` | shl_02/text | 100, 1204 / 1016 | FUNCTIONAL with test; defined matrix and position copies, wrapped products and stores. |

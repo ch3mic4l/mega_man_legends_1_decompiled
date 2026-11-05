@@ -331,35 +331,35 @@ void func_801074DC(StgRec *r) {
 
 void func_80037738(s32 a, s32 b);
 void func_8001DA8C(u32 n);
-/* temp = func_80049C24(arg0); when non-zero: func_80037BB4(arg0), func_80037738(temp, 0x8000), func_8001DA8C(0x30), func_8001DA8C(0x31C), func_8001A050(0x17F, &arg0->pos). */
-void func_801075FC(StgMove *arg0) {
-    s32 temp_v0;
+/* temp = func_80049C24(obj); when non-zero: func_80037BB4(obj), func_80037738(temp, 0x8000), func_8001DA8C(0x30), func_8001DA8C(0x31C), func_8001A050(0x17F, &obj->pos). */
+void func_801075FC(StgMove *obj) {
+    s32 object_rec;
 
     s32 func_8001A050(s32 id, StgPos *pos);
 
-    temp_v0 = func_80049C24((u8 *)arg0);
-    if (temp_v0 != 0) {
-        func_80037BB4(PS1_A(arg0)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
-        func_80037738(temp_v0, 0x8000);
+    object_rec = func_80049C24((u8 *)obj);
+    if (object_rec != 0) {
+        func_80037BB4(PS1_A(obj)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
+        func_80037738(object_rec, 0x8000);
         func_8001DA8C(0x30U);
         func_8001DA8C(0x31CU);
-        func_8001A050(0x17F, &arg0->pos);
+        func_8001A050(0x17F, &obj->pos);
     }
 }
 
 /* For each of the pointers at 0xCC, 0xD0, 0xD4, 0xD8 (in that order): when byte 2 of what it points to is not 0x33, clear the mask 0x01, 0x02, 0x04, 0x08 respectively in the byte at 0xEE. */
-void func_80107668(StgRec *arg0) {
-    if (PS1_P(u8, *(u32 *)((u8 *)arg0 + 0xCC))[2] != 0x33) { /* PS1-layout */
-        *((u8 *)arg0 + 0xEE) &= 0xFE; /* PS1-layout */
+void func_80107668(StgRec *obj) {
+    if (PS1_P(u8, *(u32 *)((u8 *)obj + 0xCC))[2] != 0x33) { /* PS1-layout */
+        *((u8 *)obj + 0xEE) &= 0xFE; /* PS1-layout */
     }
-    if (PS1_P(u8, *(u32 *)((u8 *)arg0 + 0xD0))[2] != 0x33) { /* PS1-layout */
-        *((u8 *)arg0 + 0xEE) &= 0xFD; /* PS1-layout */
+    if (PS1_P(u8, *(u32 *)((u8 *)obj + 0xD0))[2] != 0x33) { /* PS1-layout */
+        *((u8 *)obj + 0xEE) &= 0xFD; /* PS1-layout */
     }
-    if (PS1_P(u8, *(u32 *)((u8 *)arg0 + 0xD4))[2] != 0x33) { /* PS1-layout */
-        *((u8 *)arg0 + 0xEE) &= 0xFB; /* PS1-layout */
+    if (PS1_P(u8, *(u32 *)((u8 *)obj + 0xD4))[2] != 0x33) { /* PS1-layout */
+        *((u8 *)obj + 0xEE) &= 0xFB; /* PS1-layout */
     }
-    if (PS1_P(u8, *(u32 *)((u8 *)arg0 + 0xD8))[2] != 0x33) { /* PS1-layout */
-        *((u8 *)arg0 + 0xEE) &= 0xF7; /* PS1-layout */
+    if (PS1_P(u8, *(u32 *)((u8 *)obj + 0xD8))[2] != 0x33) { /* PS1-layout */
+        *((u8 *)obj + 0xEE) &= 0xF7; /* PS1-layout */
     }
 }
 
@@ -370,37 +370,37 @@ extern u32 D_80109420[];
 void func_80051B68(u8 *, s32, s32, u32);
 void func_8002C8CC(u8 *, s32, s32, s32);
 /* The same function as st03's func_80111B64 (identical asm: tools/families.py). */
-void func_80107710(StgFx *arg0) {
+void func_80107710(StgFx *obj) {
     VECTOR scale;
-    MATRIX *temp_s0;
-    s32 temp_a1;
+    MATRIX *matrix;
+    s32 saved_f28;
     s32 fx;
     s32 fy;
     s32 fz;
 
-    *(Bytes8 *)((u8 *)arg0 + 0x2C) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
-    fx = ((StgMove *)arg0)->fix.x;
-    fy = ((StgMove *)arg0)->fix.y;
-    fz = ((StgMove *)arg0)->fix.z;
-    temp_a1 = ((StgRec *)arg0)->f28;
-    ((StgMove *)arg0)->fix2.x = fx;
-    ((StgMove *)arg0)->fix2.y = fy;
-    ((StgMove *)arg0)->fix2.z = fz;
-    ((StgRec *)arg0)->f40 = temp_a1;
-    *(Bytes8 *)((u8 *)arg0 + 0x5C) = *(Bytes8 *)((u8 *)arg0 + 0x54); /* PS1-layout */
-    PS1_FN(StgFn, D_80109420[((StgRec *)arg0)->f08])((StgRec *)arg0);
-    temp_s0 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), temp_s0); /* PS1-layout */
+    *(Bytes8 *)((u8 *)obj + 0x2C) = *(Bytes8 *)((u8 *)obj + 0x14); /* PS1-layout */
+    fx = ((StgMove *)obj)->fix.x;
+    fy = ((StgMove *)obj)->fix.y;
+    fz = ((StgMove *)obj)->fix.z;
+    saved_f28 = ((StgRec *)obj)->f28;
+    ((StgMove *)obj)->fix2.x = fx;
+    ((StgMove *)obj)->fix2.y = fy;
+    ((StgMove *)obj)->fix2.z = fz;
+    ((StgRec *)obj)->f40 = saved_f28;
+    *(Bytes8 *)((u8 *)obj + 0x5C) = *(Bytes8 *)((u8 *)obj + 0x54); /* PS1-layout */
+    PS1_FN(StgFn, D_80109420[((StgRec *)obj)->f08])((StgRec *)obj);
+    matrix = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54), matrix); /* PS1-layout */
     scale.vx = 0x200;
     scale.vy = 0x200;
     scale.vz = 0x200;
-    ScaleMatrix(temp_s0, &scale);
-    *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
-    if (((StgRec *)arg0)->f00 & 1) {
-        func_80051B68((u8 *)arg0, 1, -1, 0x20000008U);
+    ScaleMatrix(matrix, &scale);
+    *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)((u8 *)obj + 0x14); /* PS1-layout */
+    if (((StgRec *)obj)->f00 & 1) {
+        func_80051B68((u8 *)obj, 1, -1, 0x20000008U);
     }
-    if (((StgRec *)arg0)->f00 & 2) {
-        func_8002C8CC((u8 *)arg0, 0x104, 0x200, 1);
+    if (((StgRec *)obj)->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0x104, 0x200, 1);
     }
 }
 
@@ -408,27 +408,27 @@ void func_8002F9C4(u8 *, u8 *);
 extern u8 D_801094A4[];
 extern u8 D_801094B0[];
 /* The same function as st05's func_801241A8 (identical asm: tools/families.py). */
-void func_80107858(StgRec *arg0) {
+void func_80107858(StgRec *obj) {
     /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
-    *(StgPos *)((u8 *)arg0 + 0xAC) = arg0->pos; /* PS1-layout */
-    arg0->f54 = 0;
-    arg0->f58 = 0;
-    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
-    arg0->f70 = 0;
-    *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
-    arg0->f00 |= 6;
-    func_8002F9C4((u8 *)arg0, NULL);
-    arg0->f78 = (s32)PS1_A(D_801094A4);
-    arg0->f10 = (s32)PS1_A(D_801094B0);
-    if (arg0->f0D != 0) {
-        arg0->f08 = 3;
+    *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
+    obj->f54 = 0;
+    obj->f58 = 0;
+    *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout */
+    obj->f70 = 0;
+    *(u32 *)((u8 *)obj + 0x74) = 0; /* PS1-layout */
+    obj->f00 |= 6;
+    func_8002F9C4((u8 *)obj, NULL);
+    obj->f78 = (s32)PS1_A(D_801094A4);
+    obj->f10 = (s32)PS1_A(D_801094B0);
+    if (obj->f0D != 0) {
+        obj->f08 = 3;
     } else {
-        arg0->f08 = 1;
+        obj->f08 = 1;
     }
-    arg0->state = 0;
-    arg0->fB4 = 0x808080;
+    obj->state = 0;
+    obj->fB4 = 0x808080;
 }
 
 extern s8 Game_stage[];
@@ -476,27 +476,27 @@ void Stg_facing_check(StgRec *obj) {
     }
 }
 
-/* Switch on state. 0: state++; the words at 0x44, 0x48 = 0; falls into 1. 1: when D_800B51B0 (Player_work) f184 is arg0: func_80063BC8(&pos, 0, 0, f0C), state++. 2: when D_800987B0[0] is 0: state = 1. */
-void func_80107A68(StgRec *arg0) {
+/* Switch on state. 0: state++; the words at 0x44, 0x48 = 0; falls into 1. 1: when D_800B51B0 (Player_work) f184 is obj: func_80063BC8(&pos, 0, 0, f0C), state++. 2: when D_800987B0[0] is 0: state = 1. */
+void func_80107A68(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 temp_a0 = arg0->state;
-    s32 temp_v1 = temp_a0 & 0xFF;
+    u8 record = obj->state;
+    s32 state_index = record & 0xFF;
 
-    switch (temp_v1) {
+    switch (state_index) {
     case 0:
-        arg0->state = (u8)(temp_a0 + 1);
-        *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
+        obj->state = (u8)(record + 1);
+        *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
         /* fallthrough */
     case 1:
-        if (pl->f184 == PS1_A(arg0)) {
-            func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, arg0->f0C);
-            arg0->state = arg0->state + 1;
+        if (pl->f184 == PS1_A(obj)) {
+            func_80063BC8((s32)PS1_A(&obj->pos), 0, 0, obj->f0C);
+            obj->state = obj->state + 1;
         }
         return;
     case 2:
         if (D_800987B0[0] == 0) {
-            arg0->state = 1;
+            obj->state = 1;
         }
         break;
     }
@@ -527,10 +527,10 @@ PS1_LAYOUT(StgOrbit, 0x10);
 void func_80107B44(ObjHdr *h) {
     StgMove *m = (StgMove *)h;
     StgOrbit *o = (StgOrbit *)((u8 *)(StgRec *)m + 0xCC); /* PS1-layout */
-    VECTOR sp10;
-    MATRIX *temp_s0;
+    VECTOR scale;
+    MATRIX *matrix;
 
-    sp10 = D_801001C4;
+    scale = D_801001C4;
     if (((StgRec *)m)->f08 == 0) {
         o->ang = 0x800;
         m->rot.x = 0;
@@ -542,6 +542,9 @@ void func_80107B44(ObjHdr *h) {
         o->radius = ((StgRec *)m)->f0D * 10;
         if (*(s8 *)&((StgRec *)m)->f0F == 0) {
             m->rot.y = 0x400;
+            /* NEEDED (formlint plain variants): cast (s8) removed: 7 differing lines, size 732 ->
+             * 728 B.
+             */
             o->spd = (s8)((StgRec *)m)->f0E;
         } else {
             m->rot.y = 0xC00;
@@ -561,17 +564,20 @@ void func_80107B44(ObjHdr *h) {
         m->pos2 = m->pos;
         m->fix2 = m->fix;
         m->rot2 = m->rot;
+        /* NEEDED (formlint plain variants): reread o->spd x2 cached in a new local of the field's
+         * own type: 4 differing lines, size 732 -> 728 B.
+         */
         o->ang = (o->ang + o->spd) & 0xFFF;
         m->rot.y = (m->rot.y + o->spd) & 0xFFF;
         m->pos.x = o->cx + ((o->radius * rsin(o->ang)) >> 12);
         m->pos.z = o->cz + ((o->radius * rcos(o->ang)) >> 12);
     }
-    temp_s0 = (MATRIX *)((u8 *)(StgRec *)m + 0x8C); /* PS1-layout */
+    matrix = (MATRIX *)((u8 *)(StgRec *)m + 0x8C); /* PS1-layout */
     m->fix.x = (u32)m->pos.x << 0x10;
     m->fix.y = (u32)m->pos.y << 0x10;
     m->fix.z = (u32)m->pos.z << 0x10;
-    RotMatrixYXZ((SVECTOR *)&m->rot, temp_s0);
-    ScaleMatrix(temp_s0, &sp10);
+    RotMatrixYXZ((SVECTOR *)&m->rot, matrix);
+    ScaleMatrix(matrix, &scale);
     *(StgPos *)((u8 *)(StgRec *)m + 0xAC) = m->pos; /* PS1-layout */
 }
 

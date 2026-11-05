@@ -45,7 +45,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_8001456C(s32 arg0);
+void func_8001456C(s32 tab);
 
 #define OFF_PTR 0x00098934u /* D_80098934: the display buffer's address */
 #define OFF_GLB 0x000C1B20u /* a window over D_800C1B28 (+8) and D_800C1B6B (+0x4B) */

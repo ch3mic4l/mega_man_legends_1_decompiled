@@ -37,8 +37,8 @@ void Save_image_build(void);
 void func_80067D10(void);
 void func_8003B140(void);
 s32 func_8003B420(s32 arg0);
-void func_8003BD0C(u8 *arg0, s32 arg1);
-void func_8003BDC0(u8 *arg0, s32 arg1, u32 arg2);
+void func_8003BD0C(u8 *out, s32 tag);
+void func_8003BDC0(u8 *count, s32 tagA, u32 tagB);
 
 #define SGN ((u32)PS1_KSEG0_BASE)
 #define K(x) (SGN + (x))

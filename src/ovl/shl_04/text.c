@@ -17,18 +17,18 @@ void func_800D89F8(void *);
 
 /* Calls Nearobj_mask_clear(f0D), sets the byte f0B to 0, adds 1 to the byte f08, calls func_800D89F8(record), then
  * func_8001A050(0x123, &pos). */
-void func_800D8840(StgRec *arg0) {
+void func_800D8840(StgRec *rec) {
     /* unused frame slot shared with the sibling functions shl_07:func_800D8840 (in other stage overlays): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[6]; /* unused: the original frame is 0x18 bytes larger than the C needs */
-    Nearobj_mask_clear(arg0->f0D);
-    arg0->f0B = 0;
-    arg0->f08 = arg0->f08 + 1;
-    func_800D89F8(arg0);
-    func_8001A050(0x123, &arg0->pos);
+    Nearobj_mask_clear(rec->f0D);
+    rec->f0B = 0;
+    rec->f08 = rec->f08 + 1;
+    func_800D89F8(rec);
+    func_8001A050(0x123, &rec->pos);
 }
 
 extern u8 D_80089AB6;
-void func_800D8ADC(StgRec *rec, s32 arg1);
+void func_800D8ADC(StgRec *rec, s32 unused);
 void func_800D8AE4(u8 *obj, SVECTOR *rot);
 
 typedef struct {
@@ -106,8 +106,8 @@ void Shl04_update_follow(StgRec *rec) {
  * (func_80036294) extrapolated by four times its distance from the position +0x3C0, the second that position +0x3C8 itself (extents 8 and 0x14),
  * then 0x200, the flag 0x4000, the record's byte +1, its area +0xC4 and the player's table value (func_800375D4, slot 4) | 0x88000000, 0, 0x80.
  * The words +0xC4 and +0xC8 of the record are then cleared. */
-void func_800D89F8(void *arg0) {
-    StgRec *rec = arg0;
+void func_800D89F8(void *ptr) {
+    StgRec *rec = ptr;
     s16 rel_pos[4]; /* func_8003430C copies 8 bytes from its first argument: the fourth halfword is never written (stack residue on the PS1) */
     s32 player_val;
     u8 *obj;
@@ -123,7 +123,7 @@ void func_800D89F8(void *arg0) {
     *(s32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
 }
 
-void func_800D8ADC(StgRec *rec, s32 arg1) {} /* an empty step: Shl04_update_follow passes the record and 1 */
+void func_800D8ADC(StgRec *rec, s32 unused) {} /* an empty step: Shl04_update_follow passes the record and 1 */
 
 extern u32 D_800DD600; /* the address of a record whose vector +0x20 is the offset applied (PS1_P) */
 

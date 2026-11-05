@@ -70,7 +70,7 @@ s32 func_8001DE84(void) {
  * dispatch, 38 tables), void(StgRec *) (51) or void(s32 *) (6): the PS1 passes whatever a0 holds and nothing is read. One definition has
  * one type, so this one has the title one; on the PC the other two types call their own twins (func_8001DEDC_stg, func_8001DEDC_s32,
  * src/pc/runtime/fntwins.c), which PS1_FN picks by the call type, and tools/tablecheck.py knows them. */
-void func_8001DEDC(TitleCtl *arg0) {
+void func_8001DEDC(TitleCtl *ctl) {
 }
 
 extern s32 D_800988E8;
@@ -178,8 +178,8 @@ void func_8001E068(void) {
 
 /* The body of func_8001E068's loop for the single slot `slot`: if the slot's bit is set in the mask D_800988E8, the actor D_800ACD40[slot] is dispatched on its animation-set class
  * (the same tables and the same release of class 0x20 with byte +2 = 0x10 as there) and the bit is cleared. */
-void func_8001E20C(s32 arg0) {
-    s8 slot = arg0; /* the asm narrows the argument to a byte (sll/sra 24) */
+void func_8001E20C(s32 slot_arg) {
+    s8 slot = slot_arg; /* the asm narrows the argument to a byte (sll/sra 24) */
     if (D_800988E8 & ((1U << 31) >> slot)) {
         ObjHdr *o = PS1_P(ObjHdr, D_800ACD40[slot]);
         u8 *rec = (u8 *)o; /* PS1-layout: the bytes +1 and +8 of the actor */
@@ -258,23 +258,23 @@ void func_8001E460(s32 slot, s32 set, s32 set_both) {
 /* FUNCTIONAL: equivalence checked against the asm by hand and by pc_functest (src/pc/functest/func_8001E4C4.c). The match attempt (and 5 min of the
  * permuter) stopped at 6 differing lines: the counter is in s2 and the second pointer in s1, where the original has them the other way round. Applies
  * the eight pairs of bytes (a, b) of two tables to func_8001E460 (a, b & 1, (b >> 1) & 1) for b != 0xFF, up to the first zero byte of the first table. */
-void func_8001E4C4(u8 *arg0, u8 *arg1) {
+void func_8001E4C4(u8 *tab_a, u8 *tab_b) {
     s32 i = 0;
 
     do {
-        u8 a = *arg0;
+        u8 a = *tab_a;
         u8 b;
 
         if (a == 0) {
             return;
         }
-        b = *arg1;
+        b = *tab_b;
         if (b != 0xFF) {
             func_8001E460(a, b & 1, (b >> 1) & 1);
         }
-        arg1++;
+        tab_b++;
         i++;
-        arg0++;
+        tab_a++;
     } while (i < 8);
 }
 #else
@@ -489,23 +489,24 @@ u8 *func_8001E968(s32 a, s32 b, s32 c, u8 *d);
 
 /* Spawns an actor from a spawn record (kind +0, +1, class +3, extra block +0xC). For classes 0x20, 0x40, 0x60 and 0xE0 the new
  * actor also gets bytes +3 and +4 from the record's +4 and +2 and the word at +0xC from its +8. Returns the actor (0 if none). */
-u8 *func_8001EAE8(u8 *arg0) {
+u8 *func_8001EAE8(u8 *rec) {
     u8 *act;
     s32 cls;
 
-    act = func_8001E968(arg0[0], arg0[1], arg0[3], arg0 + 0xC); /* PS1-layout */
+    /* PS1-layout */
+    act = func_8001E968(rec[0], rec[1], rec[3], rec + 0xC); /* PS1-layout */
     if (act == 0) {
         return 0;
     }
-    cls = arg0[3];
+    cls = rec[3]; /* PS1-layout */
     switch (cls) {
     case 0x20:
     case 0x40:
     case 0x60:
     case 0xE0:
-        act[3] = arg0[4];
-        act[4] = arg0[2];
-        *(s32 *)(act + 0xC) = *(s32 *)(arg0 + 8);
+        act[3] = rec[4]; /* PS1-layout */
+        act[4] = rec[2]; /* PS1-layout */
+        *(s32 *)(act + 0xC) = *(s32 *)(rec + 8); /* PS1-layout */
         break;
     }
     return act;

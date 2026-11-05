@@ -160,8 +160,8 @@ void func_8010A8CC(StgRec *arg0) {
     }
 }
 
-/* Chooses animation D/E from the hit flag, saves the heading and enters state 1.
- * Sets the reaction flag and starts all three tint channels at 0x10. */
+/* Starts reaction animation D/E from the hit flag and saves the actor heading.
+ * Enters state 1 with a one-frame tint hold and all three channels at 0x10. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void Stg_actor_reaction_begin(StgRec *actor) {
@@ -1469,16 +1469,15 @@ void func_8010D0A4(ObjHdr *h) {
     *(u32 *)(tail_bytes + 8) = 0; /* PS1-layout */
 }
 
-/* Calls func_8003354C, sets f02 to 0x37 and bit 1 of f00, calls func_8002F9C4(rec, 0), then sets f02 to 0x67, the words f158/f15C and f78
- * (address of D_80114E38), and the life f6E/fB0/fB2 from byte 8 of the D_80098844[f02] entry shifted left 4 (bytes 0xA and 0xB of the entry
- * go to +0x73 and +0xC8). If f03 is 0 it sets f08 = 1, f44 = 0x80, fAC = 1; otherwise f08 = 3, f44 = 0x2D0, fAC = 0. It then calls
- * func_800322A8(rec, fAC, 0) and func_8010D424(rec). */
+/* Initializes actor type and descriptor-based life, hit flags and motion.
+ * Selects the variant speed and animation, clears damage and starts its tick;
+ * the actor kind is unknown, so the function keeps its address name. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Equivalence: functest st1d_func_8010D27C (an asm model, recorded callee calls). */
-void func_8010D27C(u8 *h) {
-    StgRec *rec = (StgRec *)h;
-    u8 *sub;
-    s32 v;
+void func_8010D27C(u8 *actor_bytes) {
+    StgRec *rec = (StgRec *)actor_bytes;
+    u8 *tail;
+    s32 type_life;
 
     func_8003354C((u8 *)rec);
     rec->f54 = 0;
@@ -1502,11 +1501,11 @@ void func_8010D27C(u8 *h) {
     *((u8 *)rec + 0x67) = 0; /* PS1-layout */
     rec->fCA = 0;
     func_80036478((u8 *)rec + 0x368, 5, -0x60U); /* PS1-layout */
-    v = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] << 4; /* PS1-layout: byte +8 of the translated per-kind record */
-    sub = (u8 *)rec + 0x348; /* PS1-layout */
-    rec->f6E = v;
-    rec->fB0 = v;
-    rec->fB2 = v;
+    type_life = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] << 4; /* PS1-layout: byte +8 of the translated per-kind record */
+    tail = (u8 *)rec + 0x348; /* PS1-layout */
+    rec->f6E = type_life;
+    rec->fB0 = type_life;
+    rec->fB2 = type_life;
     rec->f08 = 1;
     /* The f385/f384 stores are written in each arm: a store after the join loads 0x78 after the call setup and moves the f384 store, and the original has the byte loaded in each arm. */
     if (rec->f03 == 0) {
@@ -1527,7 +1526,7 @@ void func_8010D27C(u8 *h) {
     rec->f15E = 0x4210;
     rec->f4E = 0x60;
     func_800322A8((u8 *)rec, (u8)rec->fAC, 0); /* (u8) kept: fAC is s8, the plain form loads it with lb where the original has lbu (1 differing line) */
-    *(u32 *)(sub + 8) = 0; /* PS1-layout: the word at +0x350 */
+    *(u32 *)(tail + 8) = 0; /* PS1-layout: the word at +0x350 */
     func_8010D424((u8 *)rec);
 }
 #else

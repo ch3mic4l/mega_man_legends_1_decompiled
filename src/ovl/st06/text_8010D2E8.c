@@ -244,24 +244,24 @@ void func_8010D7E8(StgRec *r) {
 }
 
 /* The same function as st04's func_8010528C (identical asm: tools/families.py). */
-s32 func_8010D8A4(StgRec *arg0) {
+s32 func_8010D8A4(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;
     SVECTOR *ppos;
 
-    if (D_800B5334 == PS1_A(arg0)) {
-        pos = (SVECTOR *)&arg0->pos;
+    if (D_800B5334 == PS1_A(r)) {
+        pos = (SVECTOR *)&r->pos;
         ppos = (SVECTOR *)&pl->pos;
         /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */
-        arg0->f64 = ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3)
-                                                                     : ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3);
+        r->f64 = ((s16)func_80031BEC(pos, ppos, r->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, r->f56, 0x800) >> 3)
+                                                                     : ((s16)func_80031BEC(pos, ppos, r->f56, 0x800) >> 3);
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
-        D_8012BA20[0] = arg0->f180[0].vx;
-        D_8012BA20[1] = arg0->f180[0].vy - 0x20;
-        D_8012BA20[2] = arg0->f180[0].vz;
-        Camera_move_start_scene_hold(D_8012BA20, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos) + 0x800, D_800A396C);
+        D_8012BA20[0] = r->f180[0].vx;
+        D_8012BA20[1] = r->f180[0].vy - 0x20;
+        D_8012BA20[2] = r->f180[0].vz;
+        Camera_move_start_scene_hold(D_8012BA20, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;
@@ -299,22 +299,22 @@ void func_8010DAA4(StgRec *obj) {
 /* Initialises the record: ORs 2 into f00, func_8002F9C4(record, 0), f158 = 0x02000200, the word at +0x15C = 0x200,
  * f15E = 0x4210, rot.x = rot.z = 0, fix = pos << 16 per axis, f78, f10, f44, f46, f48, f4C, f4E, f50 and f09 = 0, f64 = 0x80,
  * pos2/rot2/fix2 = pos/rot/fix, func_800322A8(record, f0E, 0), f0D = 0 and next mode f08 (+0x08). */
-void func_8010DAE0(StgRec *arg0) {
-    StgMove *m = (StgMove *)arg0;
+void func_8010DAE0(StgRec *r) {
+    StgMove *m = (StgMove *)r;
 
-    arg0->f00 |= 2;
-    func_8002F9C4((u8 *)arg0, NULL);
-    arg0->f158 = 0x02000200;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    r->f00 |= 2;
+    func_8002F9C4((u8 *)r, NULL);
+    r->f158 = 0x02000200;
+    *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
     m->rot.x = 0;
     m->rot.z = 0;
     m->fix.x = (s32)((u32)m->pos.x << 16);
     m->fix.y = (s32)((u32)m->pos.y << 16);
-    arg0->f78 = 0;
-    arg0->f10 = 0;
-    arg0->f44 = 0;
-    arg0->f46 = 0;
-    arg0->f15E = 0x4210;
+    r->f78 = 0;
+    r->f10 = 0;
+    r->f44 = 0;
+    r->f46 = 0;
+    r->f15E = 0x4210;
     m->fix.z = (s32)((u32)m->pos.z << 16);
     m->pos2.y = (u16)m->pos.y;
     m->pos2.z = (u16)m->pos.z;
@@ -325,15 +325,15 @@ void func_8010DAE0(StgRec *arg0) {
     m->fix2.y = m->fix.y;
     m->fix2.z = m->fix.z;
     m->pos2.x = (u16)m->pos.x;
-    arg0->f48 = 0;
-    arg0->f4C = 0;
-    arg0->f4E = 0;
-    arg0->f50 = 0;
-    arg0->f09 = 0;
-    arg0->f64 = 0x80;
-    func_800322A8((u8 *)arg0, (s8)arg0->f0E, 0);
-    arg0->f0D = 0;
-    arg0->f08 = (u8)(arg0->f08 + 1);
+    r->f48 = 0;
+    r->f4C = 0;
+    r->f4E = 0;
+    r->f50 = 0;
+    r->f09 = 0;
+    r->f64 = 0x80;
+    func_800322A8((u8 *)r, (s8)r->f0E, 0);
+    r->f0D = 0;
+    r->f08 = (u8)(r->f08 + 1);
 }
 
 /* When D_800B5334 equals the record's address: clears D_800B5334, clears mask 0x02 of the player's f00, ORs 0x80 into its byte +0xBD,
@@ -341,45 +341,45 @@ void func_8010DAE0(StgRec *arg0) {
  * f180[0].vy - 0x20, f180[0].vz), func_800322A8(record, 1, 0), stores func_80031198(pos, Player_work pos) in D_8012BA30 and
  * sets the mode f08 (+0x08) = 2. Otherwise calls func_80032488(record) while f0D (+0x0D) is 0, else func_800322A8(record, f0E, 0)
  * and clears f0D. */
-void func_8010DBF4(StgRec *arg0) {
+void func_8010DBF4(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 v[4];
     SVECTOR *rec_pos;
 
     PS1_RESIDUE(v[3]); /* Camera_move_start_scene_hold's helper copies four words; the fourth is stack residue on the PS1 */
-    if (D_800B5334 == PS1_A(arg0)) {
-        rec_pos = (SVECTOR *)&arg0->pos;
+    if (D_800B5334 == PS1_A(r)) {
+        rec_pos = (SVECTOR *)&r->pos;
         D_800B5334 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x80;
         /* codegen: the coordinates are read through s16 views of the members (plain member reads are scheduled above the flag stores) */
-        v[0] = *(s16 *)&arg0->f180[0].vx;
-        v[1] = *(s16 *)&arg0->f180[0].vy - 0x20;
-        v[2] = *(s16 *)&arg0->f180[0].vz;
+        v[0] = *(s16 *)&r->f180[0].vx;
+        v[1] = *(s16 *)&r->f180[0].vy - 0x20;
+        v[2] = *(s16 *)&r->f180[0].vz;
         Camera_move_start_scene_hold(v, 0x100, func_80031198((SVECTOR *)&pl->pos, rec_pos) + 0x800, D_800A396C);
-        func_800322A8((u8 *)arg0, 1, 0);
+        func_800322A8((u8 *)r, 1, 0);
         D_8012BA30 = func_80031198(rec_pos, (SVECTOR *)&pl->pos);
-        arg0->f08 = 2;
+        r->f08 = 2;
         return;
     }
-    if (arg0->f0D == 0) {
-        func_80032488(arg0);
+    if (r->f0D == 0) {
+        func_80032488(r);
         return;
     }
-    func_800322A8((u8 *)arg0, (s8)arg0->f0E, 0);
-    arg0->f0D = 0;
+    func_800322A8((u8 *)r, (s8)r->f0E, 0);
+    r->f0D = 0;
 }
 
 /* func_8002FEA4(record, f44, 0, 0); then func_80032488(record) while f0D (+0x0D) is 0, else func_800322A8(record, f0E, 0) and
  * f0D = 0. */
-void func_8010DD0C(StgRec *arg0) {
-    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
-    if (arg0->f0D == 0) {
-        func_80032488(arg0);
+void func_8010DD0C(StgRec *r) {
+    func_8002FEA4((u8 *)r, r->f44, 0, 0);
+    if (r->f0D == 0) {
+        func_80032488(r);
         return;
     }
-    func_800322A8((u8 *)arg0, (s8)arg0->f0E, 0);
-    arg0->f0D = 0;
+    func_800322A8((u8 *)r, (s8)r->f0E, 0);
+    r->f0D = 0;
 }
 
 extern u8 D_801251C0[];
@@ -446,35 +446,35 @@ void func_8010DE88(StgRec *r) {
 
 /* When D_800987B0[0] is 0: Camera_move_end_scene_restore(), func_800322A8(record, 1, 0) and next mode f08 (+0x08);
  * otherwise func_80032488(record). */
-void func_8010DF30(StgRec *arg0) {
+void func_8010DF30(StgRec *r) {
     if (D_800987B0[0] == 0) {
         Camera_move_end_scene_restore();
-        func_800322A8((u8 *)arg0, 1, 0);
-        arg0->f08 = arg0->f08 + 1;
+        func_800322A8((u8 *)r, 1, 0);
+        r->f08 = r->f08 + 1;
         return;
     }
-    func_80032488(arg0);
+    func_80032488(r);
 }
 
 /* Turns f56 (+0x56) by func_80031D5C(f5E, f56, f64) (mask 0xFFF). When the turn is 0 and func_8003A13C() is 0:
  * func_800322A8(record, 0, 0), f09 = 0, clears mask 0x80 of D_800B526D, ORs 2 into the player's f00 and sets f08 = 1;
  * otherwise func_80032488(record). */
-void func_8010DF94(StgRec *arg0) {
+void func_8010DF94(StgRec *r) {
     s16 temp_v0;
     PL_WORK *pl;
 
-    temp_v0 = func_80031D5C(arg0->f5E, arg0->f56, arg0->f64);
-    arg0->f56 = (s16)(((u16)arg0->f56 + temp_v0) & 0xFFF);
+    temp_v0 = func_80031D5C(r->f5E, r->f56, r->f64);
+    r->f56 = (s16)(((u16)r->f56 + temp_v0) & 0xFFF);
     pl = (PL_WORK *)D_800B51B0;
     if ((((u32)temp_v0 << 0x10) == 0) && (func_8003A13C() == 0)) {
-        func_800322A8((u8 *)arg0, 0, 0);
-        arg0->f09 = 0;
+        func_800322A8((u8 *)r, 0, 0);
+        r->f09 = 0;
         D_800B526D &= 0x7F;
         pl->f00 |= 2;
-        arg0->f08 = 1;
+        r->f08 = 1;
         return;
     }
-    func_80032488(arg0);
+    func_80032488(r);
 }
 
 extern u32 D_801251E0[];
@@ -506,33 +506,33 @@ void func_8010E0E0(StgRec *obj) {
  * f180[0].vy - 0x20, f180[0].vz), func_800322A8(record, 1, 0), stores func_80031198(pos, Player_work pos) in D_8012BA38 and
  * sets the mode f08 (+0x08) = 2. Otherwise calls func_80032488(record) while f0D (+0x0D) is 0, else func_800322A8(record, f0E, 0)
  * and clears f0D. */
-void func_8010E11C(StgRec *arg0) {
+void func_8010E11C(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 v[4];
     SVECTOR *rec_pos;
 
     PS1_RESIDUE(v[3]); /* Camera_move_start_scene_hold's helper copies four words; the fourth is stack residue on the PS1 */
-    if (D_800B5334 == PS1_A(arg0)) {
-        rec_pos = (SVECTOR *)&arg0->pos;
+    if (D_800B5334 == PS1_A(r)) {
+        rec_pos = (SVECTOR *)&r->pos;
         D_800B5334 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x80;
         /* codegen: the coordinates are read through s16 views of the members (plain member reads are scheduled above the flag stores) */
-        v[0] = *(s16 *)&arg0->f180[0].vx;
-        v[1] = *(s16 *)&arg0->f180[0].vy - 0x20;
-        v[2] = *(s16 *)&arg0->f180[0].vz;
+        v[0] = *(s16 *)&r->f180[0].vx;
+        v[1] = *(s16 *)&r->f180[0].vy - 0x20;
+        v[2] = *(s16 *)&r->f180[0].vz;
         Camera_move_start_scene_hold(v, 0x100, func_80031198((SVECTOR *)&pl->pos, rec_pos) + 0x800, D_800A396C);
-        func_800322A8((u8 *)arg0, 1, 0);
+        func_800322A8((u8 *)r, 1, 0);
         D_8012BA38 = func_80031198(rec_pos, (SVECTOR *)&pl->pos);
-        arg0->f08 = 2;
+        r->f08 = 2;
         return;
     }
-    if (arg0->f0D == 0) {
-        func_80032488(arg0);
+    if (r->f0D == 0) {
+        func_80032488(r);
         return;
     }
-    func_800322A8((u8 *)arg0, (s8)arg0->f0E, 0);
-    arg0->f0D = 0;
+    func_800322A8((u8 *)r, (s8)r->f0E, 0);
+    r->f0D = 0;
 }
 
 extern u8 D_801251E4[];

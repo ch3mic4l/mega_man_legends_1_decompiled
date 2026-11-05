@@ -462,11 +462,11 @@ void func_80101064(TitleCtl *h) {
 }
 
 /* When state is 0: func_80103AB0(0x13), func_80103AB0(0x25), state = 0xFF. */
-void func_801010C8(TitleCtl *arg0) {
-    if (arg0->state == 0) {
+void func_801010C8(TitleCtl *ctl) {
+    if (ctl->state == 0) {
         func_80103AB0(0x13);
         func_80103AB0(0x25);
-        arg0->state = 0xFF;
+        ctl->state = 0xFF;
     }
 }
 
@@ -479,14 +479,14 @@ void func_80101114(TitleCtl *h) {
     }
 }
 
-void func_80101158(TitleCtl *arg0) {}
+void func_80101158(TitleCtl *ctl) {}
 
 /* When state is 0: func_80103AB0(0x13), func_80103AB0(0x25), state = 0xFF (the same body as func_801010C8). */
-void func_80101160(TitleCtl *arg0) {
-    if (arg0->state == 0) {
+void func_80101160(TitleCtl *ctl) {
+    if (ctl->state == 0) {
         func_80103AB0(0x13);
         func_80103AB0(0x25);
-        arg0->state = 0xFF;
+        ctl->state = 0xFF;
     }
 }
 
@@ -526,7 +526,7 @@ void func_80101278(TitleCtl *h) {
     }
 }
 
-void func_801012BC(TitleCtl *arg0) {}
+void func_801012BC(TitleCtl *ctl) {}
 
 /* When f04 is 0: func_80103AB0(0x13), then f04 = 0xFF. */
 void func_801012C4(TitleCtl *h) {
@@ -933,7 +933,7 @@ void func_80101D54(StgRec *arg0) {
         pl->savedFix.y = 0xFFFF0000;
         pl->fBD |= 0x10;
         pl->savedFix.z = 0x05970000;
-        func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
         pl->f448 = 0x30;
         pl->savedRot.x = 0;
         pl->savedRot.y = 0;
@@ -967,7 +967,7 @@ void func_80101D54(StgRec *arg0) {
         pl->savedFix.x = 0xEE180000;
         pl->savedFix.y = 0xFFFF0000;
         pl->savedFix.z = 0x05970000;
-        func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
         pl->savedRot.y = 0x4E7;
         c->f0C = 0xF;
         break;
@@ -1059,7 +1059,7 @@ void func_80101D54(StgRec *arg0) {
         pl->savedFix.x = 0xEE180000;
         pl->savedFix.y = 0xFFFF0000;
         pl->savedFix.z = 0x05970000;
-        func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
         pl->savedRot.y = 0x4E7;
     }
 }
@@ -1124,7 +1124,7 @@ void func_80102224(StgRec *ctl) {
         pl->savedFix.x = 0xF6400000;
         pl->savedFix.y = 0xFFFF0000;
         pl->savedFix.z = 0x13C90000;
-        func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos); /* PS1-layout */
+        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values); /* PS1-layout */
         pl->savedRot.y = 0x8C0;
         PS1_P(u8, D_8011CB3C[0])[9] = 1;
         *(s16 *)(PS1_P(u8, D_8011CB3C[0]) + 0xA) = 0; /* PS1-layout: the state byte and f0B cleared together */
@@ -1184,7 +1184,7 @@ void func_80102224(StgRec *ctl) {
         pl->savedFix.x = 0xF6400000;
         pl->savedFix.y = 0xFFFF0000;
         pl->savedFix.z = 0x13C90000;
-        func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos); /* PS1-layout */
+        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values); /* PS1-layout */
     }
 }
 
@@ -1250,7 +1250,7 @@ void func_8010263C(StgRec *ctl) {
         pl->f09 = 1;
         pl->savedFix.z = 0x048C0000;
         pl->fBD |= 0x10;
-        func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
         pl->savedRot.y = 0x82C;
         pl->savedRot.x = 0;
         pl->savedRot.z = 0;
@@ -1360,7 +1360,7 @@ void func_8010263C(StgRec *ctl) {
         pl->savedFix.x = 0xF5D70000;
         pl->savedFix.y = 0xFFFF0000;
         pl->savedFix.z = 0x04540000;
-        func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
         pl->rot.y = 0x6CC;
         func_80103CC4(3);
         func_80103CC4(4);
@@ -1421,7 +1421,7 @@ void func_8010263C(StgRec *ctl) {
         pl->savedFix.y = 0xFFFF0000;
         pl->fBD |= 0x10;
         pl->savedFix.z = 0x04540000;
-        func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
         pl->savedRot.x = 0;
         pl->savedRot.y = 0x800;
         pl->savedRot.z = 0;
@@ -1492,7 +1492,7 @@ void func_80102DBC(StgRec *ctl) {
         pl->savedFix.z = 0x50290000;
         pl->f00 |= 2;
         pl->fBD |= 0x10;
-        func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
         pl->savedRot.y = 0xDE8;
         pl->savedRot.x = 0;
         pl->savedRot.z = 0;
@@ -1543,7 +1543,7 @@ void func_80102DBC(StgRec *ctl) {
         pl->savedFix.y = 0xFFFF0000;
         pl->savedFix.z = 0x4F7C0000;
         pl->f00 &= 0xFD;
-        func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
         pl->savedRot.y = 0x9B2;
         func_8001F158();
         func_8001A008(0x150, 0, 0);
@@ -1634,7 +1634,7 @@ void func_80102DBC(StgRec *ctl) {
         src = PS1_P(u8, D_8011CB30[0]);
         turn = func_80031BEC((SVECTOR *)&pl->savedPos, (SVECTOR *)(src + 0x14), pl->savedRot.y, 0x50); /* PS1-layout */
         D_8011CA84 = turn;
-        pl->savedRot.y = ((u16)pl->savedRot.y + turn) & 0xFFF;
+        pl->savedRot.y = (pl->savedRot.y + turn) & 0xFFF;
         func_8002FF34(pl, 0x200, 0, 0);
         if (--c->f0C >= 0) {
             break;
@@ -1693,7 +1693,7 @@ void func_80102DBC(StgRec *ctl) {
         pl->savedFix.y = 0xFFFF0000;
         pl->fBD |= 0x10;
         pl->savedFix.z = 0x510A0000;
-        func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
         pl->savedRot.x = 0;
         pl->savedRot.y = 0x800;
         pl->savedRot.z = 0;
@@ -1737,7 +1737,7 @@ void func_80103578(StgRec *arg0) {
             pl->savedFix.x = 0x1CDC0000;
             pl->savedFix.y = 0xFFFF0000;
             pl->savedFix.z = 0x50400000;
-            func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos); /* PS1-layout */
+            func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values); /* PS1-layout */
             pl->savedRot.y = 0x59C;
             /* the stores below are repeated in each arm: with a shared tail the constants get another register */
             pl->savedRot.x = 0;
@@ -1747,7 +1747,7 @@ void func_80103578(StgRec *arg0) {
             pl->savedFix.x = 0x170B0000;
             pl->savedFix.y = 0xFFFF0000;
             pl->savedFix.z = 0x5E9F0000;
-            func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos); /* PS1-layout */
+            func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values); /* PS1-layout */
             pl->savedRot.y = 0x1D1;
             pl->savedRot.x = 0;
             pl->savedRot.z = 0;
@@ -1843,13 +1843,13 @@ void func_80103578(StgRec *arg0) {
                 pl->savedFix.x = 0x1BDA0000;
                 pl->savedFix.y = 0xFFFF0000;
                 pl->savedFix.z = 0x50FD0000;
-                func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos); /* PS1-layout */
+                func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values); /* PS1-layout */
                 pl->savedRot.y = 0x315;
             } else {
                 pl->savedFix.x = 0x16100000;
                 pl->savedFix.y = 0xFFFF0000;
                 pl->savedFix.z = 0x5D7D0000;
-                func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos); /* PS1-layout */
+                func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values); /* PS1-layout */
                 pl->savedRot.y = 0xFCF;
             }
             pl->savedRot.x = 0;
@@ -1873,7 +1873,7 @@ void func_80103578(StgRec *arg0) {
 }
 
 /* Calls func_8001EC0C() then func_8001F070(); the argument is not used. */
-void func_80103A88(StgHdlRec *arg0) {
+void func_80103A88(StgHdlRec *scene) {
     func_8001EC0C();
     func_8001F070();
 }
@@ -2005,8 +2005,8 @@ void func_80053AA4(s32);
  * f0E = 8, pos.z = 0x413C, f24 = 0x413C0000; func_8001E6C0(0, 0, 0); six constant words at +0x10, +0x14, +0x18, +0x40, +0x44, +0x48 of D_800BC730's record; func_80053A08(0, 0x68),
  * sub++ and falls into sub 4. Sub 4, once D_80098A58 has no 0x08000000: sub = 0, state++. After the switch, when func_8001DE84() is non-zero and state is 1: func_80053AA4(0),
  * D_8011CA88 = 1, sub = 0, state++. */
-void func_80103EBC(StgRec *arg0) {
-    TitleCtl *c = (TitleCtl *)arg0;
+void func_80103EBC(StgRec *rec) {
+    TitleCtl *c = (TitleCtl *)rec;
     u8 *obj = D_800BC730; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *r;
@@ -2097,8 +2097,8 @@ void func_80039820(void);
 /* Title-flow step: sub 0 (once D_8011CA88 is set) stores the saved player position/fix/rotation, sets bit 4 of fBD and moves the
  * sprite object to z 0x413C, then puts the object into mode 0x69 (f0D, f08 and f04 cleared) and clears the two halfwords
  * D_800C0F9A and D_800C0F96[0]; sub 1 resets the player, queues the scene (D_800A395C) and clears the controller's byte 0. */
-void func_801041C8(StgRec *arg0) {
-    TitleCtl *c = (TitleCtl *)arg0;
+void func_801041C8(StgRec *rec) {
+    TitleCtl *c = (TitleCtl *)rec;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (c->sub) {
@@ -2163,8 +2163,8 @@ extern s8 D_8011CA90;
  * slot past the pool) and keep it as the controller's obj; set bit 4 of the player's fBD, clear the scene flag D_8011CA90, save
  * the player's position (as halfwords and 16.16) and its y rotation (x and z zero), reset the sub-state counters and go to the
  * next state. */
-void func_80104364(StgRec *arg0) {
-    TitleCtl *c = (TitleCtl *)arg0;
+void func_80104364(StgRec *rec) {
+    TitleCtl *c = (TitleCtl *)rec;
     StgPoolSlot0 *p;
     s32 i;
     u16 x, y, z; /* narrow copies as the original keeps them: widening any one of them to s32 or u32 changes one listing line */
@@ -2207,8 +2207,8 @@ void func_80104364(StgRec *arg0) {
  * f0E = 2, f44 = 0x320, D_800A395C = 1, func_80039820(), sub++. Sub 2: when obj f56 is 0x800: fBD |= 0x10, rot.y = func_80031198(pl pos, obj pos), and f56 = 0xC00 once obj pos.z
  * is -0x3B23 or more; else when obj pos.x is 0x12D or more, func_80031824(obj). When the object's f00 byte is 0: sub = 0, state++. After the switch, when func_8001DE84() is
  * non-zero and state is 1: D_8011CA90 = 1, func_80053AA4(0), sub = 0, state++. */
-void func_801044A4(StgRec *arg0) {
-    TitleCtl *c = (TitleCtl *)arg0;
+void func_801044A4(StgRec *rec) {
+    TitleCtl *c = (TitleCtl *)rec;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *r;
     StgRec *r2;
@@ -2280,8 +2280,8 @@ void func_8001D974(void);
 /* Title-flow step: sub 0 (once D_8011CA90 is set) stores the saved player position/fix/rotation, flags the player
  * (f00 bit 1, fBD bit 4), starts the object's script and queues the scene (D_800A395C); sub 1 resets the player and
  * clears the controller's byte 0. */
-void func_80104778(StgRec *arg0) {
-    TitleCtl *c = (TitleCtl *)arg0;
+void func_80104778(StgRec *rec) {
+    TitleCtl *c = (TitleCtl *)rec;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (c->sub) {
@@ -2319,6 +2319,6 @@ void func_8010489C(StgRec *obj) {
     PS1_FN(StgFn, D_801166B4[obj->f04])(obj);
 }
 
-void func_801048D8(StgHdlRec *arg0) {}
+void func_801048D8(StgHdlRec *scene) {}
 
 INCLUDE_RODATA("asm/us/ovl/st03/nonmatchings/text", D_80100108);

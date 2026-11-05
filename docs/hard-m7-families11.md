@@ -30,7 +30,7 @@ distance test through a cached `y` local (formlint `PLAIN MATCHES`, applied).
 - **660 B x2 (`st0b:func_80115BCC`, copy `st0d:func_8010B6E8`)**: cannot be MATCHING. It reads the unset pad half of a stack vector (a `VECTOR` built from three halfword stores
   and then passed on whole), a read of a never-assigned local, which is UB by the ruling. Draft: 83 differing lines, 636 vs 660 B. FUNCTIONAL material
   only (needs a functest); not worth it unless a path reaches it.
-- **692 B x2 (`st00:func_80108220`, copy `st09:func_801106F0`)**: draft 13 differing lines at the same size; what is left is the load order and registers in
+- **692 B x2 (`st00:func_80108220`, copy `st09:func_801106F0`)**: both MATCHING since m7-stagerule1 (F687: the st09 C). Before: draft 13 differing lines at the same size; what is left is the load order and registers in
   the last box test (the `StgSeqEnt` origin / extent comparison). Farm permuter (15 min, 34,345 iterations, 349 s on white-box): score 0, but the only change from the draft is a pointer local `s16 *new_var = &D_8011C0C0;` assigned early and dereferenced once in the last box test (`dx = obj->pos.x - *new_var`), an address taken early only to get a saved register, which the rulings count as a scheduling device (not MATCHING). Left as ASM (FUNCTIONAL material, not needed by a path).
 - **Merge resolution** (a338f0c6): conflicts in `docs/claims.md`, `docs/naming.md`, `docs/pc-port.md`, `docs/pc-card.md` / `docs/pc-card-t9.md` (master's version
   taken) and `src/pc/functest/{cardscreen.h, functest.h, main.c}` (both sides' additions kept).
