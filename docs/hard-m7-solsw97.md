@@ -88,7 +88,7 @@ No promotion; unchanged production source and equivalence fixture retained.
 
 No promotion; unchanged production source and equivalence fixture retained.
 
-### func_800441CC (about 1 focused minutes)
+### func_800441CC (about 1 focused minute)
 
 11-02 disjoint-value lifetimes: the special interaction branch can consume the old colour value and use that local for x displacement, and/or share the mutually exclusive shape and half-width local. The handler stays first and no memory access moves.
 
@@ -101,7 +101,7 @@ No promotion; unchanged production source and equivalence fixture retained.
 
 No promotion; unchanged production source and equivalence fixture retained.
 
-### func_80046B34 (about 1 focused minutes)
+### func_80046B34 (about 1 focused minute)
 
 11-02 consumed-value reuse: after all four bytes of spec are decoded, reuse its parameter for the random sample, selected type, or loop counter. The two sprays and every call remain in order.
 
@@ -141,7 +141,7 @@ score 4696 but 106 lines and 748:740 B. Neither is an exact match.
 
 No promotion; unchanged production source and equivalence fixture retained.
 
-### func_8002E3D0 (about 1 focused minutes)
+### func_8002E3D0 (about 1 focused minute)
 
 11-02 consumed-value reuse and a real array: reuse the completed vertex count as face-corner indices, or put the six pending vertex words into next[6], or combine them. All six loads remain before GTE output stores; no colour snapshot is hoisted over packet stores.
 
@@ -173,7 +173,7 @@ The eight functions above are fresh misses; all other rows are untried forms.
 | `func_8002D50C` | func_8002D50C (main/game_8002D004) (nonmatching): 78 differing lines, size 1176 vs 1172 bytes (score 1884) | 0.09 | Vector work-slot halves and setup; preserve defined output storage (retry11b, solsw4). |
 | `func_8002D9A0` | func_8002D9A0 (main/game_8002D004) (nonmatching): 125 differing lines, size 824 vs 740 bytes (score 7712) | 0.10 | GTE allocation/scheduling; sixteen earlier forms logged (retry11b, solsw4). |
 | `func_8002DD1C` | func_8002DD1C (main/game_8002D004) (nonmatching): MATCH | 0.09 | Measured MATCH retains the two-local pair-copy device explicitly refused on 2026-11-02 (mainrule1, retry14a). |
-| `func_8002E3D0` | func_8002E3D0 (main/game_8002D004) (nonmatching): 214 differing lines, size 992 vs 984 bytes (score 14197) | 0.09 | Hoisted constants and register schedule; no fresh form tested (retry11b, solsw4). |
+| `func_8002E3D0` | func_8002E3D0 (main/game_8002D004) (nonmatching): 214 differing lines, size 992 vs 984 bytes (score 14197) | 0.09 | Hoisted constants and register schedule; three fresh forms missed this round (see above; retry11b, solsw4). |
 | `func_8002E7A8` | func_8002E7A8 (main/game_8002D004) (nonmatching): 117 differing lines, size 548 vs 680 bytes (score 6820) | 0.08 | Shared record-array representation work spans eight files; outside this pool (retry11b, solsw4). |
 | `Spawn_head` | func_8002EA50 (main/game_8002D004) (nonmatching): 67 differing lines, size 1096 vs 1088 bytes (score 2240) (containing function) | 0.03 | Static inline helper in func_8002EA50, six calls; containing-function score only (retry14a). |
 | `func_8002EE90` | func_8002EE90 (main/game_8002D004) (nonmatching): 157 differing lines (score 1433) | 0.08 | Absolute scalar/array addressing at fixed -G32; compiler changes barred by D1 (retry11b, solsw4). |

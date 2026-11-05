@@ -1024,3 +1024,4 @@ Every production probe was restored. No function finished, so no new name,
 proposal row, source-comment change or [sym] commit is due. Existing names,
 guards and equivalence fixtures remain. See `docs/hard-m7-solsw97.md` for the
 candidate scores, the inline-helper boundary and all exclusion dispositions.
+Fix round 1 is done: corrected the E3D0 census disposition and singular minute headings.
