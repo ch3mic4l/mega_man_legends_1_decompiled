@@ -1035,3 +1035,13 @@ The report lists every other family copy and all dispositions.
 | `func_80100524` | `Stg_scene_phase_step` (proposed) | Scene frame zero initializes the linked actor and display controls; frames below 180 interpolate shared phase and brightness. |
 | `func_8010068C` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
 | `func_80100694` | `Stg_scene_link_flags_init` (proposed) | Scene frame zero clears linked/display flags, initializes effect controls and calls func_80105884 on link f30. |
+| `func_80100728` | comment / locals only; name retained | Timed linked-record/display control; scene-specific actor/control identities are not established, so no new symbol name. |
+| `func_80100828` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
+| `func_80100830` | comment / locals only; name retained | Timed linked-record/display control; scene-specific actor/control identities are not established, so no new symbol name. |
+| `func_8010086C` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
+| `func_80100874` | comment / locals only; name retained | Timed linked-record/display control; scene-specific actor/control identities are not established, so no new symbol name. |
+| `func_801008D8` | comment / locals only; name retained | Timed linked-record/display control; scene-specific actor/control identities are not established, so no new symbol name. |
+| `func_80100914` | comment / locals only; name retained | Timed linked-record/display control; scene-specific actor/control identities are not established, so no new symbol name. |
+| `func_80100950` | comment / locals only; name retained | Timed linked-record/display control; scene-specific actor/control identities are not established, so no new symbol name. |
+| `func_80100970` | comment / locals only; name retained | Timed linked-record/display control; scene-specific actor/control identities are not established, so no new symbol name. |
+| `func_801009D4` | comment / locals only; name retained | Timed linked-record/display control; scene-specific actor/control identities are not established, so no new symbol name. |

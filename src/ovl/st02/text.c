@@ -328,26 +328,26 @@ void func_8002EE90(s32 a, s32 b);
 
 /* When f10 == 0: calls func_801002C8(1) and func_8002EE90(0x40, 0x80); mask 0x02 of the first byte of the records at f24, f28, f2C and f34 is set
  * and of the one at f30 cleared; D_800BBA90 = 3, D_800BBAD0 and D_800BBA98 cleared, D_800BBAB0 = -0x50, D_800BBAC8 = 3, D_800BBC18 and D_800BBCC0 cleared. */
-void func_80100728(StgHdlRec *h) {
-    u8 *r24;
-    u8 *r28;
-    u8 *r2C;
-    u8 *r30;
-    u8 *r34;
+void func_80100728(StgHdlRec *scene) {
+    u8 *link24_flags;
+    u8 *link28_flags;
+    u8 *link2c_flags;
+    u8 *link30_flags;
+    u8 *link34_flags;
 
-    if (((StgRec *)h)->f10 == 0) {
+    if (((StgRec *)scene)->f10 == 0) {
         func_801002C8(1);
         func_8002EE90(0x40, 0x80);
-        r24 = PS1_P(u8, ((StgRec *)h)->f24);
-        *r24 |= 2;
-        r28 = PS1_P(u8, ((StgRec *)h)->f28);
-        *r28 |= 2;
-        r2C = PS1_P(u8, ((StgRec *)h)->f2C);
-        *r2C |= 2;
-        r30 = PS1_P(u8, ((StgRec *)h)->f30);
-        *r30 &= 0xFD;
-        r34 = PS1_P(u8, ((StgRec *)h)->f34);
-        *r34 |= 2;
+        link24_flags = PS1_P(u8, ((StgRec *)scene)->f24);
+        *link24_flags |= 2;
+        link28_flags = PS1_P(u8, ((StgRec *)scene)->f28);
+        *link28_flags |= 2;
+        link2c_flags = PS1_P(u8, ((StgRec *)scene)->f2C);
+        *link2c_flags |= 2;
+        link30_flags = PS1_P(u8, ((StgRec *)scene)->f30);
+        *link30_flags &= 0xFD;
+        link34_flags = PS1_P(u8, ((StgRec *)scene)->f34);
+        *link34_flags |= 2;
         D_800BBA90 = 3;
         D_800BBAD0 = 0;
         D_800BBA98 = 0;
@@ -361,18 +361,19 @@ void func_80100728(StgHdlRec *h) {
 /* Empty: the body does nothing. */
 void func_80100828(StgHdlRec *scene) {}
 
-/* When f10 == 0: the record at f24 gets f24 = 0xF7000000, f20 = 0xFE8D0000, f24 = 0xFFA80000, f09 = 0 and state = 0. */
-void func_80100830(StgHdlRec *h) {
-    StgRec *rec = (StgRec *)h;
-    StgRec *tgt;
+/* Scene frame zero resets the f24-linked actor mode/state and f20. Its f24
+ * receives two consecutive writes (0xF7000000, then 0xFFA80000); the latter remains. */
+void func_80100830(StgHdlRec *scene) {
+    StgRec *rec = (StgRec *)scene;
+    StgRec *linked_actor;
 
     if (rec->f10 == 0) {
-        tgt = PS1_P(StgRec, rec->f24);
-        tgt->f24 = 0xF7000000;
-        tgt->f20 = 0xFE8D0000;
-        tgt->f24 = 0xFFA80000;
-        tgt->f09 = 0;
-        tgt->state = 0;
+        linked_actor = PS1_P(StgRec, rec->f24);
+        linked_actor->f24 = 0xF7000000;
+        linked_actor->f20 = 0xFE8D0000;
+        linked_actor->f24 = 0xFFA80000;
+        linked_actor->f09 = 0;
+        linked_actor->state = 0;
     }
 }
 
@@ -381,99 +382,99 @@ void func_8010086C(StgHdlRec *scene) {}
 
 /* When f10 == 0: the record at f24 gets f1C = 0xF6C10000, f20 = 0xFF9F0000, f24 = 0xFEA00000, f09 = 1, state = 0, f56 = 0;
  * the record at f28 gets f09 = 3 and state = 0. When f10 == 0x6C: the record at f24 gets f09 = 2 and state = 0. */
-void func_80100874(StgHdlRec *h) {
-    StgRec *tgt;
+void func_80100874(StgHdlRec *scene) {
+    StgRec *linked_actor;
 
-    tgt = PS1_P(StgRec, ((StgRec *)h)->f24);
-    if (((StgRec *)h)->f10 == 0) {
-        tgt->f1C = 0xF6C10000;
-        tgt->f20 = 0xFF9F0000;
-        tgt->f24 = 0xFEA00000;
-        tgt->f09 = 1;
-        tgt->state = 0;
-        tgt->f56 = 0;
-        tgt = PS1_P(StgRec, ((StgRec *)h)->f28);
-        tgt->f09 = 3;
-        tgt->state = 0;
+    linked_actor = PS1_P(StgRec, ((StgRec *)scene)->f24);
+    if (((StgRec *)scene)->f10 == 0) {
+        linked_actor->f1C = 0xF6C10000;
+        linked_actor->f20 = 0xFF9F0000;
+        linked_actor->f24 = 0xFEA00000;
+        linked_actor->f09 = 1;
+        linked_actor->state = 0;
+        linked_actor->f56 = 0;
+        linked_actor = PS1_P(StgRec, ((StgRec *)scene)->f28);
+        linked_actor->f09 = 3;
+        linked_actor->state = 0;
     }
-    if (((StgRec *)h)->f10 == 0x6C) {
-        tgt->f09 = 2;
-        tgt->state = 0;
+    if (((StgRec *)scene)->f10 == 0x6C) {
+        linked_actor->f09 = 2;
+        linked_actor->state = 0;
     }
 }
 
 /* When f10 == 0x32: the record at f24 gets f09 = 3, state = 0. When f10 == 0: the record at f28 gets f09 = 0, state = 0. */
-void func_801008D8(StgHdlRec *h) {
-    StgRec *rec = (StgRec *)h;
-    StgRec *tgt;
+void func_801008D8(StgHdlRec *scene) {
+    StgRec *rec = (StgRec *)scene;
+    StgRec *linked_actor;
 
-    tgt = PS1_P(StgRec, rec->f24);
+    linked_actor = PS1_P(StgRec, rec->f24);
     if (rec->f10 == 0x32) {
-        tgt->f09 = 3;
-        tgt->state = 0;
+        linked_actor->f09 = 3;
+        linked_actor->state = 0;
     }
-    tgt = PS1_P(StgRec, rec->f28);
+    linked_actor = PS1_P(StgRec, rec->f28);
     if (rec->f10 == 0) {
-        tgt->f09 = 0;
-        tgt->state = 0;
+        linked_actor->f09 = 0;
+        linked_actor->state = 0;
     }
 }
 
 /* The record at f28 gets f09 = 3, state = 0 when f10 == 0x1E, and f09 = 4, state = 0 when f10 == 0xB4. */
-void func_80100914(StgHdlRec *h) {
-    StgRec *tgt;
+void func_80100914(StgHdlRec *scene) {
+    StgRec *linked_actor;
 
-    tgt = PS1_P(StgRec, ((StgRec *)h)->f28);
-    if (((StgRec *)h)->f10 == 0x1E) {
-        tgt->f09 = 3;
-        tgt->state = 0;
+    linked_actor = PS1_P(StgRec, ((StgRec *)scene)->f28);
+    if (((StgRec *)scene)->f10 == 0x1E) {
+        linked_actor->f09 = 3;
+        linked_actor->state = 0;
     }
-    if (((StgRec *)h)->f10 == 0xB4) {
-        tgt->f09 = 4;
-        tgt->state = 0;
+    if (((StgRec *)scene)->f10 == 0xB4) {
+        linked_actor->f09 = 4;
+        linked_actor->state = 0;
     }
 }
 
 /* When f10 == 0: the record at f24 gets f09 = 4 and state = 0. */
 void func_80100950(StgRec *rec) {
-    StgRec *temp;
+    StgRec *linked_actor;
 
-    temp = PS1_P(StgRec, rec->f24);
+    linked_actor = PS1_P(StgRec, rec->f24);
     if (rec->f10 == 0) {
-        temp->f09 = 4;
-        temp->state = 0;
+        linked_actor->f09 = 4;
+        linked_actor->state = 0;
     }
 }
 
 
 /* When f10 == 0: the record at f24 gets f09 = 5, state = 0, f0D = 1; the record at f28 gets f09 = 3, state = 0; D_800BBAB0 = 0.
  * When f10 == 0x4F: the record at f24 gets f0D = 0. */
-void func_80100970(StgHdlRec *h) {
-    StgRec *r24;
-    StgRec *r28;
+void func_80100970(StgHdlRec *scene) {
+    StgRec *link24_actor;
+    StgRec *link28_actor;
 
-    if (((StgRec *)h)->f10 == 0) {
-        r24 = PS1_P(StgRec, ((StgRec *)h)->f24);
-        r24->f09 = 5;
-        r24->state = 0;
-        r24->f0D = 1;
-        r28 = PS1_P(StgRec, ((StgRec *)h)->f28);
-        r28->f09 = 3;
-        r28->state = 0;
+    if (((StgRec *)scene)->f10 == 0) {
+        link24_actor = PS1_P(StgRec, ((StgRec *)scene)->f24);
+        link24_actor->f09 = 5;
+        link24_actor->state = 0;
+        link24_actor->f0D = 1;
+        link28_actor = PS1_P(StgRec, ((StgRec *)scene)->f28);
+        link28_actor->f09 = 3;
+        link28_actor->state = 0;
         D_800BBAB0 = 0;
     }
-    if (((StgRec *)h)->f10 == 0x4F) {
-        r24 = PS1_P(StgRec, ((StgRec *)h)->f24);
-        r24->f0D = 0;
+    if (((StgRec *)scene)->f10 == 0x4F) {
+        link24_actor = PS1_P(StgRec, ((StgRec *)scene)->f24);
+        link24_actor->f0D = 0;
     }
 }
 
 extern s16 D_800BBAB0;
 
 /* When f10 == 0: D_800BBAB0 = -0x50. */
-void func_801009D4(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f10 == 0) {
+void func_801009D4(StgHdlRec *scene) {
+    StgRec *scene_rec = (StgRec *)scene;
+    if (scene_rec->f10 == 0) {
         D_800BBAB0 = -0x50;
     }
 }
