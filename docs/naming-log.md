@@ -1105,6 +1105,20 @@ The report lists every other family copy and all dispositions.
 | `func_80102970` | `Stg_release_scene_actor` (proposed) | Calls func_80031824 to mark the scene actor for deferred release from the 0x3C0-byte pool. |
 | `func_80102990` | `Stg_scene_update_animated_actor` (proposed) | Actor entry dispatches D_80107520[f08], converts fixed position, updates the record and submits its address. |
 | `func_801029F4` | `Stg_start_sequence_a` (proposed) | Trigger func_80102C44 selects D_801075F0[index], resets its tick and starts channels 0x10/0x11 with parameters 0x2A,0x33,6. |
+| `func_80102A68` | `Stg_start_sequence_b` (proposed) | Trigger func_80102C44 selects D_80107614[index], resets its tick and starts channels 0x12/0x13 with parameters 0x2A,0x33,6. |
+| `func_80102ADC` | `Stg_step_sequences_ab` (proposed) | Scene trigger tick advances two effect sequences, following nonpositive tick backsteps and starting the next effect at each duration. |
+| `func_80102C44` | `Stg_step_sequence_triggers_ab` (proposed) | Matches two trigger cursors against Scene_work +8/+0x1C, starts sequences A/B and ticks func_80102ADC. |
+| `func_80102D54` | skipped | FUNCTIONAL after D14 demotion; no fixture references this function, so it is outside the finished-function naming pass. |
+| `func_80102DDC` | `Stg_scene_start_animation_10` (proposed) | D_801076FC state starts animation 0x10, clears the event count and advances state. |
+| `func_80102E1C` | `Stg_scene_wait_four_animation_events` (proposed) | D_801076FC state raises fixed Y and starts animation 0x11 after four occurrences of frame 0x1B. |
+| `func_80102EA4` | `Stg_scene_wait_animation_frame_07` (proposed) | D_801076FC state advances when the animation cursor byte is 7. |
+| `func_80102ED4` | `Stg_scene_rise_until_frame_11` (proposed) | D_801076FC state raises fixed Y and advances on animation frame 0x11. |
+| `func_80102F14` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
+| `func_80102F1C` | `Stg_scene_dispatch_animation_10` (proposed) | Actor mode dispatches D_801076FC[state]. |
 | `D_8010A5F8` | `Stg_sequence_a_cursor` (proposed data) | stored PS1 cursor selected from D_801075F0; the sequence calls use parameters 0x2A,0x33,6. |
 | `D_8010A5FC` | `Stg_sequence_a_tick` (proposed data) | elapsed tick counter reset at selection and each duration boundary; the sequence calls use parameters 0x2A,0x33,6. |
+| `D_8010A600` | `Stg_sequence_b_cursor` (proposed data) | stored PS1 cursor selected from D_80107614; the sequence calls use parameters 0x2A,0x33,6. |
+| `D_8010A604` | `Stg_sequence_b_tick` (proposed data) | elapsed tick counter reset at selection and each duration boundary; the sequence calls use parameters 0x2A,0x33,6. |
+| `D_8010A608` | `Stg_sequence_a_trigger` (proposed data) | PS1 cursor over 6-byte trigger rows; advances on Scene_work +8/+0x1C match. |
+| `D_8010A60C` | `Stg_sequence_b_trigger` (proposed data) | PS1 cursor over 6-byte trigger rows; advances on Scene_work +8/+0x1C match. |
 | `StgHdlRec.fA4` | `script_entry` (proposed field) | Initializer installs D_8010738C; tick reads handler word 1 and controller tests its first byte for 0xFF. |

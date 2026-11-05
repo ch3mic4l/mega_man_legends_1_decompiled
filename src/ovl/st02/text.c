@@ -1681,14 +1681,20 @@ extern u32 D_80107614[];
 extern volatile u32 D_8010A600; /* a stored address (u32 slot); matching: volatile keeps the original reload and scheduling (without it three functions change 12-13 lines each and shrink from 116 to 108 bytes) */
 extern u16 D_8010A604;
 
-/* Sets D_8010A600 = D_80107614[arg1] and D_8010A604 = 0, then func_8002D320(f88, 0x130012,
+/* Sets D_8010A600 = D_80107614[sequence_index] and D_8010A604 = 0, then func_8002D320(f88, 0x130012,
  * func_8002D404(the byte at the address in D_8010A600, 0x2A, 0x33, 6)). */
-void func_80102A68(StgRec *rec, s32 arg1) {
-    D_8010A600 = D_80107614[arg1];
+/* Proposed: Stg_start_sequence_b. */
+/* Proposed globals: Stg_sequence_b_cursor, Stg_sequence_b_tick. */
+void func_80102A68(StgRec *rec, s32 sequence_index) {
+    D_8010A600 = D_80107614[sequence_index];
     D_8010A604 = 0;
     func_8002D320(rec->f88, 0x130012, func_8002D404(*PS1_P(u8, D_8010A600), 0x2A, 0x33, 6));
 }
 
+/* Proposed: Stg_step_sequences_ab.
+ * Scene trigger tick advances two effect sequences, following nonpositive tick backsteps and
+ * starting the next effect at each duration.
+ */
 #ifdef NON_MATCHING
 /* Two sequence players: each steps its cursor entry by one tick and, on the entry's tick count, moves to the next entry and starts its effect; an
  * entry with ticks <= 0 jumps back by -ticks entries and restarts its count. A cursor of 0 reads low RAM (PS1_P_LOW); a step adds to the stored address, keeping its alias. Same code as
@@ -1696,38 +1702,38 @@ void func_80102A68(StgRec *rec, s32 arg1) {
  * the cursor through its address, which only an early `&counter` local and a volatile cursor pointer reach (devices; docs/hard-m7-swfix14.md). */
 typedef struct { u8 id; u8 pad; s16 ticks; } StgSeqEnt; /* PS1-layout, 4 bytes (byte 4 is the next entry's id) */
 PS1_LAYOUT(StgSeqEnt, 4);
-void func_80102ADC(StgRec *a) {
-    StgSeqEnt *p;
-    u32 c; /* the cursor as the PS1 address stored (any alias, 0 included), never rebuilt from p */
-    s16 d;
-    u16 n;
-    d = PS1_P_LOW(StgSeqEnt, D_8010A5F8)->ticks;
-    if (d <= 0) {
+void func_80102ADC(StgRec *rec) {
+    StgSeqEnt *entry;
+    u32 cursor; /* the cursor as the PS1 address stored (any alias, 0 included), never rebuilt from entry */
+    s16 duration;
+    u16 elapsed_ticks;
+    duration = PS1_P_LOW(StgSeqEnt, D_8010A5F8)->ticks;
+    if (duration <= 0) {
         D_8010A5FC = 0;
-        D_8010A5F8 += d * 4;
+        D_8010A5F8 += duration * 4;
     }
-    n = D_8010A5FC + 1;
-    D_8010A5FC = n;
-    c = D_8010A5F8;
-    p = PS1_P_LOW(StgSeqEnt, c);
-    if ((s16)n == p->ticks) {
-        D_8010A5F8 = c + 4;
+    elapsed_ticks = D_8010A5FC + 1;
+    D_8010A5FC = elapsed_ticks;
+    cursor = D_8010A5F8;
+    entry = PS1_P_LOW(StgSeqEnt, cursor);
+    if ((s16)elapsed_ticks == entry->ticks) {
+        D_8010A5F8 = cursor + 4;
         D_8010A5FC = 0;
-        func_8002D320(a->f88, 0x110010, func_8002D404(p[1].id, 0x2A, 0x33, 6));
+        func_8002D320(rec->f88, 0x110010, func_8002D404(entry[1].id, 0x2A, 0x33, 6));
     }
-    d = PS1_P_LOW(StgSeqEnt, D_8010A600)->ticks;
-    if (d <= 0) {
+    duration = PS1_P_LOW(StgSeqEnt, D_8010A600)->ticks;
+    if (duration <= 0) {
         D_8010A604 = 0;
-        D_8010A600 += d * 4;
+        D_8010A600 += duration * 4;
     }
-    n = D_8010A604 + 1;
-    D_8010A604 = n;
-    c = D_8010A600;
-    p = PS1_P_LOW(StgSeqEnt, c);
-    if ((s16)n == p->ticks) {
-        D_8010A600 = c + 4;
+    elapsed_ticks = D_8010A604 + 1;
+    D_8010A604 = elapsed_ticks;
+    cursor = D_8010A600;
+    entry = PS1_P_LOW(StgSeqEnt, cursor);
+    if ((s16)elapsed_ticks == entry->ticks) {
+        D_8010A600 = cursor + 4;
         D_8010A604 = 0;
-        func_8002D320(a->f88, 0x130012, func_8002D404(p[1].id, 0x2A, 0x33, 6));
+        func_8002D320(rec->f88, 0x130012, func_8002D404(entry[1].id, 0x2A, 0x33, 6));
     }
 }
 #else
@@ -1745,22 +1751,24 @@ void func_80102A68(StgRec *arg0, s32 arg1);
 void func_80102ADC(StgRec *);
 /* Two trigger tables of 6-byte entries (halfwords f0, f2, f4) with cursors D_8010A608 and
  * D_8010A60C: when the entry's first byte is not 0xFF and its f0 equals the halfword at
- * Scene_work +8 and its f2 equals the word at Scene_work +0x1C, calls func_801029F4(a, f4) for
- * the first table or func_80102A68(a, f4) for the second and advances that cursor by 6. Always
- * ends with func_80102ADC(a). */
-void func_80102C44(StgRec *a) {
-    u8 *w = D_800C4C48;
-    StgTrig *t = PS1_P(StgTrig, D_8010A608);
-    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(D_800C4C48 + 8) && t->f2 == D_800C4C64) { /* PS1-layout: byte 0 of f0 */
-        func_801029F4(a, t->f4);
+ * Scene_work +8 and its f2 equals the word at Scene_work +0x1C, calls func_801029F4(rec, f4) for
+ * the first table or func_80102A68(rec, f4) for the second and advances that cursor by 6. Always
+ * ends with func_80102ADC(rec). */
+/* Proposed: Stg_step_sequence_triggers_ab. */
+/* Proposed globals: Stg_sequence_a_trigger, Stg_sequence_b_trigger. */
+void func_80102C44(StgRec *rec) {
+    u8 *scene_work = D_800C4C48;
+    StgTrig *trigger = PS1_P(StgTrig, D_8010A608);
+    if (*(u8 *)trigger != 0xFF && trigger->f0 == *(u16 *)(D_800C4C48 + 8) && trigger->f2 == D_800C4C64) { /* PS1-layout: byte 0 of f0 */
+        func_801029F4(rec, trigger->f4);
         D_8010A608 += 6;
     }
-    t = PS1_P(StgTrig, D_8010A60C);
-    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(w + 8) && t->f2 == *(s32 *)(w + 0x1C)) { /* PS1-layout: D_800C4C48's fields */
-        func_80102A68(a, t->f4);
+    trigger = PS1_P(StgTrig, D_8010A60C);
+    if (*(u8 *)trigger != 0xFF && trigger->f0 == *(u16 *)(scene_work + 8) && trigger->f2 == *(s32 *)(scene_work + 0x1C)) { /* PS1-layout: D_800C4C48's fields */
+        func_80102A68(rec, trigger->f4);
         D_8010A60C += 6;
     }
-    func_80102ADC(a);
+    func_80102ADC(rec);
 }
 
 extern u8 D_80107644[];
@@ -1785,6 +1793,7 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80102D54);
 #endif
 
 /* func_800322A8(arg0, 0x10, 0), f0B = 0, state++. */
+/* Proposed: Stg_scene_start_animation_10. */
 void func_80102DDC(StgRec *rec) {
     func_800322A8((u8 *)rec, 0x10, 0);
     rec->f0B = 0;
@@ -1792,6 +1801,7 @@ void func_80102DDC(StgRec *rec) {
 }
 
 /* f20 += 0x23333. When the byte at the address in f98 is 0x1B: f0B++. When f0B == 4: func_800322A8(arg0, 0x11, 0) and state++. */
+/* Proposed: Stg_scene_wait_four_animation_events. */
 void func_80102E1C(StgRec *rec) {
     rec->f20 = rec->f20 + 0x23333;
     if (*PS1_P(u8, rec->f98) == 0x1B) {
@@ -1804,33 +1814,37 @@ void func_80102E1C(StgRec *rec) {
 }
 
 /* When the byte at the address in f98 is 7: state++. */
+/* Proposed: Stg_scene_wait_animation_frame_07. */
 void func_80102EA4(StgRec *rec) {
-    u8 *temp;
+    u8 *animation_frame;
 
-    temp = PS1_P(u8, rec->f98);
-    if (*temp == 7) {
+    animation_frame = PS1_P(u8, rec->f98);
+    if (*animation_frame == 7) {
         rec->state++;
     }
 }
 
 /* f20 += 0x30000. When the byte at the address in f98 is 0x11: state++. */
-void func_80102ED4(StgRec *r) {
-    u8 *p;
+/* Proposed: Stg_scene_rise_until_frame_11. */
+void func_80102ED4(StgRec *rec) {
+    u8 *animation_frame;
 
-    r->f20 += 0x30000;
-    p = PS1_P(u8, r->f98);
-    if (*p == 0x11) {
-        r->state = (u8)(r->state + 1);
+    rec->f20 += 0x30000;
+    animation_frame = PS1_P(u8, rec->f98);
+    if (*animation_frame == 0x11) {
+        rec->state = (u8)(rec->state + 1);
     }
 }
 
+/* Empty handler; its specific scene role is unknown. */
 void func_80102F14(StgRec *rec) {}
 
 extern u32 D_801076FC[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_801076FC holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_80102F1C(StgRec *obj) {
-    PS1_FN(StgFn, D_801076FC[obj->state])(obj);
+/* Proposed: Stg_scene_dispatch_animation_10. */
+void func_80102F1C(StgRec *rec) {
+    PS1_FN(StgFn, D_801076FC[rec->state])(rec);
 }
 
 /* When state is 0: func_800322A8(rec, 0x12, 0) and state += 1. */
