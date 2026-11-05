@@ -15,6 +15,8 @@ void st00__func_80114170(StgRec *);
 static u8 expected[WIN],effect_image[0x100],scale_image[16];
 static struct Event { unsigned kind;long long a,b,c;u8 r[WIN],fx[0x100],sc[16]; } events[4];
 static unsigned count,seen,change,pool_ok;
+static const u32 colour_edges[]={0,0x20201fu,0x202020u,0x202021u};
+static unsigned colour_hits[4];
 static u16 get16(const u8 *p) { u16 v;memcpy(&v,p,2);return v; }
 static u32 get32(const u8 *p) { u32 v;memcpy(&v,p,4);return v; }
 static s32 signed16(u16 v) { return v<32768?v:(s32)v-65536; }
@@ -74,6 +76,7 @@ static void model(void) {
         if((expected[3]&15)==2) event(FLAG,(u32)signed16(get16(expected+0x46)),0,0);
         event(EFFECT,rec,pos,get16(expected+0x2e)&1);return;
     }
+    for(unsigned i=0;i<4;i++) if(get32(expected+0x40)==colour_edges[i]) colour_hits[i]++;
     put32(expected+0x40,get32(expected+0x40)+0xffdfdfe0u);
     s32 counter=expected[0xc]<128?expected[0xc]:(s32)expected[0xc]-256;
     u32 x=get32(scale_image)+(u32)(counter*20);
@@ -89,16 +92,19 @@ void functest_st00_func_80114170(void) {
     FtFx47228 *oldeffect=ft_hook_func_80047228;FtScaleMat *oldscale=ft_hook_ScaleMatrix;
     unsigned s,n,t,p,k,v,i,serial=0;
     memcpy(saved,ps1ram+REC,WIN);memcpy(savedfx,ps1ram+FX,sizeof savedfx);memcpy(savedscale,ps1ram+SCALE,16);
+    memset(colour_hits,0,sizeof colour_hits);
     ft_gen_hook=flag;ft_hook_debris=allocate;ft_hook_pool=pool;ft_hook_func_80047228=effect;ft_hook_ScaleMatrix=scale;
     for(s=0;s<6;s++) for(n=0;n<256;n++) for(t=0;t<7;t++) for(p=0;p<2;p++) for(k=0;k<2;k++) for(v=0;v<4;v++) {
         for(i=0;i<WIN;i++) expected[i]=(u8)(i*37+serial);
         for(i=0;i<sizeof effect_image;i++) effect_image[i]=(u8)(i*19+serial);
         for(i=0;i<16;i++) scale_image[i]=(u8)(i*11+serial);
         expected[0xa]=states[s];expected[0xc]=(u8)n;expected[3]=types[t];put32(scale_image,scales[v]);
+        put32(expected+0x40,colour_edges[(v+1)%4]);
         memcpy(ps1ram+REC,expected,WIN);memcpy(ps1ram+FX,effect_image,sizeof effect_image);memcpy(ps1ram+SCALE,scale_image,16);
         count=seen=0;change=k;pool_ok=p;model();st00__func_80114170((StgRec *)(ps1ram+REC));
         FT_CHECK(seen==count && memcmp(ps1ram+REC,expected,WIN)==0 && memcmp(ps1ram+FX,effect_image,sizeof effect_image)==0 && memcmp(ps1ram+SCALE,scale_image,16)==0);serial++;
     }
+    for(i=0;i<4;i++) FT_CHECK(colour_hits[i]);
     ft_gen_hook=oldgen;ft_hook_debris=olddebris;ft_hook_pool=oldpool;ft_hook_func_80047228=oldeffect;ft_hook_ScaleMatrix=oldscale;
     memcpy(ps1ram+REC,saved,WIN);memcpy(ps1ram+FX,savedfx,sizeof savedfx);memcpy(ps1ram+SCALE,savedscale,16);
 }
