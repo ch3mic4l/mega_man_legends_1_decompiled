@@ -2550,3 +2550,9 @@ void st1a__func_8010DDAC(StgRec *a) { if (ft_st1a_motion_wrap && ft_gen_hook) ft
 
 void __real_st1a__func_8010DD24(StgRec *a);
 void st1a__func_8010DD24(StgRec *a) { if (ft_st1a_motion_wrap && ft_gen_hook) ft_gen_hook(FTG_ST1A_DD24, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st1a__func_8010DD24(a); }
+
+/* st14_func_8010F110.c: the guard and its three early-exit handlers. */
+FTG_DR(FTG_ST14_F934, st14__func_8010F934, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST14_F900, st14__func_8010F900, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST14_F8E4, st14__func_8010F8E4, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST14_F8B8, st14__func_8010F8B8, (StgRec *a), (a), a, 0, 0)

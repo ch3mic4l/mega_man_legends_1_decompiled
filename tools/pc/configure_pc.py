@@ -471,7 +471,11 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                     "func_80103410",
                                     "func_80103C10",
                                     "func_8010444C"]),
-                        ("st14", ["func_8011130C", "func_8010E5DC", "func_8010F888", "func_8010DDD0", "func_8010E594", "func_801091D8", "func_80103B10", "func_801080F4", "func_80108B70", "func_8010B98C", "func_8010BCD8", "func_8010BC50"]),
+                        ("st14", ["func_8011130C", "func_8010E5DC", "func_8010F888", "func_8010DDD0", "func_8010E594", "func_801091D8", "func_80103B10", "func_801080F4", "func_80108B70", "func_8010B98C", "func_8010BCD8", "func_8010BC50",
+                                  "func_8010F934",
+                                  "func_8010F900",
+                                  "func_8010F8E4",
+                                  "func_8010F8B8"]),
                         # st1d func_80113788's test (src/pc/functest/st1d_func_80113788.c): the init routine its state 0 calls and the answer routine its state 1 calls, in its own overlay
                         ("st1d", ["func_8011309C", "func_80113B18", "func_8010D424", "func_80108808", "func_80113ACC"]),
                         # st08_func_80105F1C.c: move step; st08_func_801018CC.c: score-scene helpers (same overlay).
