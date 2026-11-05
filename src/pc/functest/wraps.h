@@ -412,6 +412,7 @@ enum {
     FTG_ST07_RESETBS,
     FTG_ST07_STEPBS,
     FTG_ST04_4CB8,
+    FTG_ST04_55F0,
     FTG_N
 };
 

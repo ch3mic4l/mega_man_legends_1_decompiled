@@ -2562,3 +2562,4 @@ FtGenHook *ft_hook_solsw118;
             __real_##NAME(a);                                             \
     }
 FTG_SOLSW118_D(FTG_ST04_4CB8, st04__func_80104CB8, StgRec)
+FTG_SOLSW118_D(FTG_ST04_55F0, st04__func_801055F0, StgRec)
