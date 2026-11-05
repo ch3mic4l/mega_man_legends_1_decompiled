@@ -1107,15 +1107,15 @@ Naming-only pass over st16 text units and st18 text.c from 897f4a11d.
 
 Expanded evidence for the nine applied function names (the names-table rows remain in naming.md in compact form):
 
-| `st16 func_801002D4` | `Stg_begin_transition_31` | func | behaviour (m7-solsw90 r1): one-shot f04 gate calls func_8001DDE4(0x31); main game_8001DDE4.c initializes Scene_work by mode. Only pool declarations and table use; no tools/families.py copy. |
-| `st16 func_80100328` | `Stg_begin_transition_32` | func | behaviour (m7-solsw90 r1): one-shot f04 gate calls func_8001DDE4(0x32); same transition initializer as mode 0x31. Only pool declarations and table use; no family copy. |
-| `st16 func_80100374` | `Stg_request_10` | func | behaviour (m7-solsw90 r1): writes request code D_800C356E = 0x10 and id D_800C356F; pool callers func_80100424/func_801004D0/func_80100560 select ids 1/0/2. No family copy. |
-| `st18 func_8010023C` | `Stg_begin_transition_30` | func | behaviour (m7-solsw90 r1): one-shot f04 gate selects Scene_work transition mode 0x30. No family copy; game users are pool-local. |
-| `st18 func_801005D0` | `StgFx_begin_emission_5` | func | behaviour (m7-solsw90 r1): sets f0D = 5; the next f08 handler decrements and reloads it. No family copy; game users are pool-local. |
-| `st18 func_801005E8` | `StgFx_emit_every_5` | func | behaviour (m7-solsw90 r1): every fifth tick allocates kind 1/type 0x0E through func_80031618; inherits variant, position and radius. No family copy; game users are pool-local. |
-| `st18 func_8010072C` | `StgFx_spawn_type_0E` | func | behaviour (m7-solsw90 r1): caller func_80101A40 supplies position/radius 0x1F4; emitted children use saved radius in f40. No family copy; game users are pool-local. |
-| `st18 func_80100CF0` | `Stg_chain_animation_1B_15` | func | behaviour (m7-solsw90 r1): func_800322A8 selects animation/entry; state 1 waits for frame byte 0x35 then starts 0x15. No family copy; game users are pool-local. |
-| `st18 func_80100D70` | `Stg_start_animation_16` | func | behaviour (m7-solsw90 r1): state 0 calls func_80030150 then func_800322A8(rec, 0x16, 0). No family copy; game users are pool-local. |
+| `st16 func_801002D4` | `Stg_begin_transition_31` | func | It calls func_8001DDE4(0x31) once when f04 is zero. |
+| `st16 func_80100328` | `Stg_begin_transition_32` | func | It calls func_8001DDE4(0x32) once when f04 is zero. |
+| `st16 func_80100374` | `Stg_request_10` | func | It initializes request code 0x10 and the supplied id. |
+| `st18 func_8010023C` | `Stg_begin_transition_30` | func | It calls func_8001DDE4(0x30) once when f04 is zero. |
+| `st18 func_801005D0` | `StgFx_begin_emission_5` | func | It sets f0D to five and advances f08 for the periodic emitter. |
+| `st18 func_801005E8` | `StgFx_emit_every_5` | func | It allocates a type-0x0E child every five ticks. |
+| `st18 func_8010072C` | `StgFx_spawn_type_0E` | func | It allocates a type-0x0E effect with position, radius and variant. |
+| `st18 func_80100CF0` | `Stg_chain_animation_1B_15` | func | It starts animation 0x1B, then selects 0x15 when frame 0x35 arrives. |
+| `st18 func_80100D70` | `Stg_start_animation_16` | func | It rounds the position and starts animation 0x16 on phase entry. |
 - st18 locals: replaced the remaining generated arg0/temp_v* names in func_801010FC, func_80101918 and func_80101B60. The phase/frame values, linked_actor and brightened/dimmed values retain their types and declaration order. Also named phase in the sine step, position/state_byte/state in the effect trigger, and slot in the type-0x0B spawner.
 
 - `st18:func_80100004` -> proposed `Stg_install_object_tables`: installs six object-table addresses in scratchpad 0x58..0x6C and clears D_800B5320; deferred for main overlay initialization caller.
@@ -1206,3 +1206,4 @@ Orchestrator correction, 2026-11-04: the new guidance supersedes the earlier com
 - Orchestrator correction: updated only explicit local identifier references in preserved comments for src/ovl/st16/text.c; English prose and all member names remain unchanged.
 - Orchestrator correction: updated only explicit local identifier references in preserved comments for src/ovl/st16/text_80100F68.c; English prose and all member names remain unchanged.
 - Orchestrator correction: updated only explicit local identifier references in preserved comments for src/ovl/st18/text.c; English prose and all member names remain unchanged.
+- Orchestrator correction: every Source cell added by m7-solsw90 is now a complete sentence written from the behavior evidence, without truncation. Literal pipes are escaped. StgScriptCur member names were restored and its eight descriptive names are proposals, alongside the eight shared-view proposals; no field name is applied.
