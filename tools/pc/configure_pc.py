@@ -365,7 +365,10 @@ FUNCTEST_GEN_WRAPS = ["func_8005D7C0", "func_80050C2C", "func_8001D854", "func_8
                       # st0b_func_801058E4.c: distance; st05_func_80113E6C.c: cone; st0b_func_801048FC.c: bearing/sound;
                       # st08_func_801018CC.c: rank, message and scene calls; st05_func_80125880.c: sound.
                       "func_800303CC", "func_80031EF0", "func_8005D4C0", "func_8005C230", "func_8005C23C", "func_8001A0A8",
-                      "MulMatrix0"]
+                      "MulMatrix0",
+                      "SquareRoot0",
+                      "ratan2",
+                      "RotMatrixX"]
 # the callees of func_80051F08 that its test replaces by recording doubles (src/pc/functest/func_80051F08.c; own hooks in wraps.c, NULL in every other test): the asm helpers of
 # game_800485E4.c except func_800534E0 and func_80052B04, which are C in func_80051F08's own translation unit (since m7-card-t9n and m7-card-t9o: FUNCTEST_DOUBLES entries above; the others are cross-object references: the stubs are defined elsewhere), func_800301A8 (game_8001F23C.c) and the library's RotMatrixYXZ
 FUNCTEST_HIT_WRAPS = ["MulMatrix2", "MulMatrix", "ApplyMatrix",
