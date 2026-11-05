@@ -76,6 +76,7 @@ extern u8 D_800C4C48[];
 /* Save the object transform and step its f08 sequence using scene byte +9 and word +0x10.
  * Select and step the two script cursors at +0x4E0, then select or advance animation.
  * The object and script-table roles are not identified. */
+#ifdef NON_MATCHING
 void func_80109334(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgTabRec *t;
@@ -94,6 +95,7 @@ void func_80109334(ObjHdr *h) {
         obj->f00 |= 2;
         func_8002F9C4((u8 *)obj, 0);
         obj->f158 = 0x02000200;
+        /* device: cast word store at +0x15C, refused 2026-11-04 */
         *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E, then f15E is stored on top; both stores stay for the match */
         obj->f15E = 0x4210;
         obj->fAC = 1;
@@ -197,6 +199,9 @@ void func_80109334(ObjHdr *h) {
     }
     func_80032488(obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_80109334);
+#endif
 
 extern u32 D_8011BA68[];
 /* Reset the first byte-script cursor and select its script from D_8011BA68.
@@ -351,6 +356,7 @@ extern u8 D_800C4C51;
  * (re)started (flag bit 2, func_8002F9C4, size words 0x02000200/0x200/0x4210, motion cleared, both text cursors of the sub-record at +0x4E0 reset, animation 5); for 0x16..0x3D and
  * from 0x1AF up it is handed to func_80032488. Then the scene word picks the text cursor setting (func_801098B4: the first text, func_801098D4: the second; the argument
  * selects the string) and func_801098F4 steps the cursors. */
+#ifdef NON_MATCHING
 void func_80109A58(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     u8 *cur = (u8 *)obj + 0x4E0; /* PS1-layout */
@@ -365,6 +371,7 @@ void func_80109A58(ObjHdr *h) {
             obj->f00 |= 2;
             func_8002F9C4((u8 *)obj, NULL);
             obj->f158 = 0x02000200;
+            /* device: cast word store at +0x15C, refused 2026-11-04 */
             *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: word over f15C and f15E */
             obj->f15E = 0x4210;
             obj->f78 = 0;
@@ -403,6 +410,9 @@ void func_80109A58(ObjHdr *h) {
         func_801098F4(obj, cur);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_80109A58);
+#endif
 
 void func_8010A3A8(void *arg0, void *arg1);
 extern u32 D_8011BAF4[];
@@ -443,10 +453,12 @@ extern u8 D_800C4C50;
 
 /* Initialize the object and select animation and f09 from scene byte D_800C4C50.
  * Reset its paired script cursor through func_8010A364 and advance f0D. The object kind is unknown. */
+#ifdef NON_MATCHING
 void func_80109D18(StgRec *obj) {
     St19Ent *cursor = (St19Ent *)((u8 *)obj + 0x4E0); /* PS1-layout */
 
     obj->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)obj + 0x15C) = 0x42100200; /* PS1-layout: word over f15C and f15E */
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
@@ -475,6 +487,9 @@ void func_80109D18(StgRec *obj) {
     obj->state = 0;
     obj->f0D = (u8) obj->f0D + 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_80109D18);
+#endif
 
 
 /* On entry reset f0D and select paired script 0; scene word D_800C4C58
@@ -1556,10 +1571,12 @@ s32 func_80105A0C(StgRec *arg0, s32 arg1, void *arg2);
 /* Initialize object flags, animation fields and movement; store the record
  * returned by func_80105A0C in the supplied sub-record, then advance f08.
  * The scene argument is unused; the object kind is not identified. */
+#ifdef NON_MATCHING
 void func_8010C014(StgRec *obj, StgRec *unused_1, u32 *sub) {
     obj->f00 = obj->f00 | 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
     obj->f15E = 0x4210;
     obj->fAD = 0xFF;
@@ -1574,6 +1591,9 @@ void func_8010C014(StgRec *obj, StgRec *unused_1, u32 *sub) {
     obj->f09 = 0;
     obj->f08 = obj->f08 + 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010C014);
+#endif
 
 
 void func_8003187C(u8 *arg0);

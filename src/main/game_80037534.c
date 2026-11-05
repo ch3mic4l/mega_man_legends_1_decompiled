@@ -964,38 +964,52 @@ typedef struct {
 PS1_LAYOUT(CamPos, 0x30);
 extern CamPos D_800A39C0[];
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_800394AC.c (pc_functest); not matched (docs/hard-ptrorder.md): 67 differing lines of 79 (the 16-byte copies come ahead of the
- * stores before them, the base registers of the copies, the loads of D_800A3962, D_800A3964 and D_800A396C at the top). */
-/* The camera's turn-around (the state byte D_800A3960 set): D_800A3962 = 0x40 - D_800A3962 (read as unsigned), D_800A397C = D_800A3964, D_800A3984 = D_800A396C, the 16-byte vector D_800A39A0
- * copied to D_800A39C0 and D_800A39E0, D_800A3994 = 0x200, D_800A399C = 0x30, D_800A39B4 = 0x96, state 0, D_800A39E4 = the player's height minus 0x96, D_800A3961 = -8, D_800A3998 = D_800A3980 = D_800A3968;
- * with the state clear it only resets D_800A396C = 0x30, D_800A3964 = 0x200 and D_800A3962 = 0. */
+/* The scene camera block at D_800A3958; named fields are used by its startup paths. */
+typedef struct {
+    u8 f00; s8 mode; u8 pad02[4], lock, pad07, state; s8 transition, ticks; u8 pad0B;
+    s32 followDistance, heading, cameraDistance; u8 pad18[0xC];
+    s32 f24, yaw, f2C; u8 pad30[0xC];
+    s32 distance, goal, f44; Vec16 home; u8 pad58[4];
+    s32 height; u8 pad60[8]; Vec16 position; u8 pad78[0x10];
+    Vec16 target; u8 pad98[0x4C];
+} CameraWork;
+PS1_LAYOUT(CameraWork, 0xE4);
+
+/* On an active camera move, reverses its tick count (0x40 - ticks) and restores the
+ * saved view while retaining heading and offsetting target height from the player.
+ * The inactive path resets motion settings. Called by actor action handlers;
+ * the broader camera mode mapping remains untraced. */
+/* MATCHING: coherent CameraWork fields remove carried input loads. The complete
+ * target-height store precedes the independent state-byte clear (11-01/11-02
+ * independent-store/read rulings); the target copy still precedes its Y edit.
+ * The existing assembly-derived functest remains registered. */
 void func_800394AC(void) {
-    if (D_800A3960[0] != 0) {
-        s32 b = D_800A3964[0];
-        s32 c = D_800A396C[0];
-        D_800A3962[0] = 0x40 - *(u8 *)D_800A3962;
-        D_800A397C[0] = b;
-        D_800A3984[0] = c;
-        *(Vec16 *)D_800A39C0 = *(Vec16 *)D_800A39A0;
-        D_800A3994[0] = 0x200;
-        D_800A399C[0] = 0x30;
-        *(Vec16 *)&D_800A39C0[0].tx = *(Vec16 *)D_800A39A0;
-        D_800A39B4[0] = 0x96;
-        D_800A3960[0] = 0;
-        D_800A39C0[0].ty = D_800B51C6[0] - 0x96; /* through D_800A39E0 (as in func_80039630): the copy above must stay ahead of it */
-        D_800A3961[0] = -8;
-        D_800A3998[0] = D_800A3968[0];
-        D_800A3980[0] = D_800A3968[0];
+    CameraWork *camera = (CameraWork *)D_800A3958;
+
+    if (camera->state != 0) {
+        s32 heading;
+
+        camera->ticks = 0x40 - camera->ticks;
+        camera->f24 = camera->followDistance;
+        camera->f2C = camera->cameraDistance;
+        /* NEEDED: caching the two home copies gives 48 differing lines, 316 -> 360 B. */
+        camera->position = camera->home;
+        camera->distance = 0x200;
+        camera->f44 = 0x30;
+        camera->target = camera->home;
+        camera->height = 0x96;
+        camera->target.w[1] = D_800B51C6[0] - 0x96; /* through D_800A39E0 (as in func_80039630): the copy above must stay ahead of it */
+        camera->state = 0;
+        camera->transition = -8;
+        heading = camera->heading;
+        camera->goal = heading;
+        camera->yaw = heading;
         return;
     }
-    D_800A396C[0] = 0x30;
-    D_800A3964[0] = 0x200;
-    D_800A3962[0] = 0;
+    camera->cameraDistance = 0x30;
+    camera->followDistance = 0x200;
+    camera->ticks = 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_800394AC);
-#endif
 
 
 /* Resets the camera block's state: the word at D_800A396C (0x30), D_800A3964 (0x200), the byte D_800A3962 (-1), D_800A3960 (0), the word D_800A39B4 (0x96) and the byte D_800A3959 (0). */
@@ -1007,18 +1021,6 @@ void func_800395E8(void) {
     D_800A39B4[0] = 0x96;
     D_800A3959[0] = 0;
 }
-
-
-/* The scene camera block at D_800A3958; named fields are used by its startup paths. */
-typedef struct {
-    u8 f00; s8 mode; u8 pad02[4], lock, pad07, state; s8 transition, ticks; u8 pad0B;
-    s32 followDistance, heading, cameraDistance; u8 pad18[0xC];
-    s32 f24, yaw, f2C; u8 pad30[0xC];
-    s32 distance, goal, f44; Vec16 home; u8 pad58[4];
-    s32 height; u8 pad60[8]; Vec16 position; u8 pad78[0x10];
-    Vec16 target; u8 pad98[0x4C];
-} CameraWork;
-PS1_LAYOUT(CameraWork, 0xE4);
 
 /* Updates the locked camera's distance. In mode zero, initializes its home/target
  * state or follows the player's position with the stored height offset.

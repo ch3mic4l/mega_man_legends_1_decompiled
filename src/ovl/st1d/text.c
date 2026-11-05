@@ -185,6 +185,7 @@ extern u32 D_8009884C;
  * when non-NULL: byte +0x439 = child->f01, child f00 = 1, f02 = 0x59, f03..f05 = 0, f56 =
  * h->f56, f0C = h->f01, f0D..f0F = 0, pos = h->pos, f1C/f20/f24 = pos x/y/z << 16. Finally
  * Hud_row_take(h, 0, 0, 0x51, 0x2C580048) and the words at +0x3F8, +0x400, +0x408, +0x410 = 0. */
+#ifdef NON_MATCHING
 void func_80100720(StgRec *h) {
     s32 m;
     u32 tab; /* the table pointer is read once for both lookups (without the local the global is loaded twice) */
@@ -195,6 +196,7 @@ void func_80100720(StgRec *h) {
     h->f00 |= 2;
     func_8002F9C4((u8 *)h, NULL);
     h->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)h + 0x15C) = 0x200; /* PS1-layout: a word store over f15C and f15E (f15E is set below) */
     h->f08 = 1;
     h->fAC = 0;
@@ -246,6 +248,9 @@ void func_80100720(StgRec *h) {
     *(u32 *)&((u8 *)h)[0x408] = 0; /* PS1-layout */
     *(u32 *)&((u8 *)h)[0x410] = 0; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80100720);
+#endif
 
 #ifdef NON_MATCHING
 extern u32 D_80114A74[];
@@ -1553,6 +1558,7 @@ void func_80102F24(ObjHdr *h) {
  * up three other records with func_80036294: the one named by the signed byte f0D (address stored at +0x368), the one named by its byte +0xD (+0x36C) and the
  * one named by the byte +0xE of the first (+0x370). It also sets f78 to the address of an overlay table, f10 = 0, mode 1, state 0, the three halfwords f6E, fB0 and fB2
  * to the table row's byte +8 times 0x10, calls func_800322A8(obj, 0, 0) and sets f15E = 0x4210. What the looked-up records are is not known. */
+#ifdef NON_MATCHING
 void Stg_obj_init_links(StgRec *obj) {
     s16 scale;
     u8 *link_a;
@@ -1565,6 +1571,7 @@ void Stg_obj_init_links(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout */
     obj->f328 = 0x26;
     *(u32 *)((u8 *)obj + 0x32C) = 0; /* PS1-layout */
@@ -1592,3 +1599,6 @@ void Stg_obj_init_links(StgRec *obj) {
     func_800322A8((u8 *)obj, 0, 0);
     obj->f15E = 0x4210;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", Stg_obj_init_links);
+#endif

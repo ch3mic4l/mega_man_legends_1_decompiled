@@ -305,6 +305,7 @@ void func_8010AD08(ObjHdr *h) {
  * func_80036294(f0D), copies the matrix at obj + (f03 << 5) + 0x208 into f160 and passes it to
  * Actor_joint_pose_build. Then f15E = 0x4210, f78 = 0, f6E = fB0 = fB2 = byte [8] of the
  * D_80098844[f02] record << 6, the byte at +0x73 = its byte [0xA], and f0E |= 2. */
+#ifdef NON_MATCHING
 void func_8010ADCC(u8 *h) {
     StgRec *arg0 = (StgRec *)h;
     u8 *obj;
@@ -316,6 +317,7 @@ void func_8010ADCC(u8 *h) {
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, 0);
     arg0->f158 = 0x10001000;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x1000; /* PS1-layout: a word over f15C and f15E, f15E is set below */
     arg0->f08 = 1;
     arg0->fAD = 0;
@@ -334,6 +336,9 @@ void func_8010ADCC(u8 *h) {
     *((u8 *)arg0 + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xA]; /* PS1-layout: a byte inside f70 */
     arg0->f0E |= 2; /* after the f73 store in the source: earlier, cc1 reloads D_80098844 */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010ADCC);
+#endif
 
 extern u32 D_80114D5C[];
 
@@ -654,6 +659,7 @@ PS1_LAYOUT(StgTmr, 8);
  * +9 / +0x74 / +0xAD are cleared, f08 = 1, the handler table pointer +0x78 is D_80114E20 and the colour f15E = 0x4210; func_80036478 sets up the group's
  * +0x360 record (7, -0x60) and func_800322A8 starts the animation. What the actor is is not decoded. */
 
+#ifdef NON_MATCHING
 void func_8010B988(StgRec *actor) {
     StgTmr *tmr;
     u8 *group;
@@ -667,6 +673,7 @@ void func_8010B988(StgRec *actor) {
     tmr = (StgTmr *)((u8 *)actor + 0x1D8); /* PS1-layout: the state timer record at +0x1D8, taken up front like the group, as the sibling steps do (func_8010BAEC, func_8010C070) */
     func_8002F9C4((u8 *)actor, (u8 *)actor + 0xF); /* PS1-layout: the address of f0F as a byte pointer */
     actor->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)actor + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
     *(u32 *)((u8 *)actor + 0x350) = 0; /* PS1-layout */
     *(u32 *)((u8 *)actor + 0x354) = 0; /* PS1-layout */
@@ -695,6 +702,9 @@ void func_8010B988(StgRec *actor) {
     *(u32 *)(group + 0x60) = func_8004B414((u8 *)actor); /* PS1-layout */
     *(s16 *)(group + 0x64) = (actor->f56 + 0x800) & 0xFFF; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010B988);
+#endif
 
 /* Per frame. Sets or clears mask 0x10 of tail f6C from func_8003648C and counts tail f66 down. A
  * nonzero damage step (tail f08 & 0x00FFFFFF) lowers f6E; if it is then <= 0, starts animation 9
@@ -1339,6 +1349,7 @@ void func_8010CD64(ObjHdr *h) {
  * x, y and z to 16.16 fixed point in f1C, f20 and f24. The parent remembers the child's slot in f0D (first) or f0E (second).
  * Last it looks up the object the record's f0C names (func_80036294), gives it the two child slots as its f0D and f0E, and
  * moves the record on to state 1 (f08 = 1). What kind 0x48 is has not been read, so the function keeps its func_ name. */
+#ifdef NON_MATCHING
 void func_8010CDE4(u8 *hdr) {
     StgRec *rec = (StgRec *)hdr;
     StgRec *child;
@@ -1350,6 +1361,7 @@ void func_8010CDE4(u8 *hdr) {
     rec->f58 = 0;
     func_8002F9C4((u8 *)rec, 0);
     rec->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: a word store over f15C and f15E */
     rec->f15E = 0x4210;
     rec->f78 = 0;
@@ -1385,6 +1397,9 @@ void func_8010CDE4(u8 *hdr) {
     target->f0E = rec->f0E;
     rec->f08 = 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010CDE4);
+#endif
 
 /* Checks the primary linked record for nonnegative f6E, then steps
  * animation when allowed and places two other live records at actor points.

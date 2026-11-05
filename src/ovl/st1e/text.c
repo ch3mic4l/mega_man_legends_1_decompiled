@@ -40,8 +40,9 @@ void func_8002EE90(s32 a, s32 b);
 extern s8 D_800B5320;
 extern u32 D_80103DC8[], D_80103F3C[], D_80103F58[], D_8010403C[], D_801040C8[], D_801040E4[];
 
-/* Stores the addresses of D_80103DC8, D_80103F3C, D_80103F58, D_8010403C, D_801040C8 and
- * D_801040E4 at scratchpad offsets 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C, and clears D_800B5320. */
+/* Proposed Stg_install_object_tables: stage set-up installs six object-table addresses
+ * in scratchpad 0x58..0x6C and clears D_800B5320. No calls; table contents remain unnamed.
+ * The entry caller is not resolved to a closed in-pool set. */
 void func_801000AC(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_80103DC8);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_80103F3C);
@@ -115,8 +116,9 @@ extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
 extern u32 D_8010440C[];
 extern u8 D_800989F8[];
-/* Calls a handler with D_800989F8 as the record. D_8010440C[D_800C1B62[0]] is the address of a
- * table, and the entry of it selected by the s8 D_800C1B61 is the function. */
+/* Proposed Stg_dispatch_entry_controller: uses the stage/entry bytes to select a
+ * handler from D_8010440C and calls it on D_800989F8. No direct writes.
+ * The rename waits for the same dispatch family in other overlays. */
 void func_8010029C(void) {
     PS1_FN(StgFn, PS1_P(u32, D_8010440C[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
@@ -138,9 +140,10 @@ extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
-/* Sets the request globals: D_800C356C = -1, D_800C356E = 0x1E, D_800C356F = value, D_800C3560,
- * D_800C3562, D_800C3564, D_800C356A and D_800C356D = 0, D_800C3571 and D_800C3570 = 0xFF. */
-void func_8010033C(s32 value) {
+/* Prepares a request for entry `value` of stage 0x1E for the scene handlers below.
+ * Resets the position and request flags, with D_800C356C = -1 and both slot bytes = 0xFF.
+ * The stage and entry bytes are identified by include/stgreq_ids.h. No calls. */
+void Stg_request_entry(s32 value) {
     D_800C356C = -1;
     D_800C356E = 0x1E;
     D_800C356F = value;
@@ -153,14 +156,14 @@ void func_8010033C(s32 value) {
     D_800C3570 = 0xFF;
 }
 
-/* Scene-script step (like func_8010043C): at f10 == 0 calls func_8010033C(3), puts the object at ctl->obj in mode f09 = 4 (state 0, flag 2 set)
+/* Scene-script step (like func_8010043C): at f10 == 0 calls Stg_request_entry(3), puts the object at ctl->obj in mode f09 = 4 (state 0, flag 2 set)
  * at the fixed position (0, 0, 0x06500000) and clears the flag 2 of the objects at f28 and f2C. */
 void func_801003A0(StgRec *ctl) {
     StgRec *obj;
     s8 *flags;
 
     if (ctl->f10 == 0) {
-        func_8010033C(3);
+        Stg_request_entry(3);
         obj = PS1_P(StgRec, ctl->f24);
         ((StgMove *)obj)->fix.z = 0x06500000;
         ((StgMove *)obj)->fix.x = 0;
@@ -177,7 +180,7 @@ void func_801003A0(StgRec *ctl) {
 }
 
 /* Scene-script step (handler-table caller not visible in C): at f10 == 0 calls
- * func_8010033C(1), puts the objects at ctl->f28 and f2C into mode f09 = 0 and the object at
+ * Stg_request_entry(1), puts the objects at ctl->f28 and f2C into mode f09 = 0 and the object at
  * f30 into mode f09 = 2 (state 0, flag 2 set on all three); at f10 == 0xBA advances the
  * state of the object at f2C. */
 void func_8010043C(StgRec *ctl) {
@@ -185,12 +188,12 @@ void func_8010043C(StgRec *ctl) {
     StgRec *last;
 
     if (ctl->f10 == 0) {
-        func_8010033C(1);
+        Stg_request_entry(1);
         obj = PS1_P(StgRec, ctl->f28);
         obj->f09 = 0;
         obj->state = 0;
         obj->f00 |= 2;
-        /* codegen: ctl->f2C is re-read where it is used; a local copy of it is 4 bytes shorter */
+        /* NEEDED: caching ctl->f2C changes 13 listing lines, 188 -> 184 B (formlint) */
         obj = PS1_P(StgRec, ctl->f2C);
         obj->f09 = 0;
         obj->state = 0;
@@ -363,7 +366,7 @@ void func_80100780(StgRec *r) {
     }
 }
 
-/* Scene-script step (like func_801003A0): at f10 == 0 calls func_8010033C(2), puts the object at f24 into mode f09 = 1 (state 0, flag 2 set, fixed
+/* Scene-script step (like func_801003A0): at f10 == 0 calls Stg_request_entry(2), puts the object at f24 into mode f09 = 1 (state 0, flag 2 set, fixed
  * position words 0xEC780000 / 0xF98E0000, f24 and f56 cleared), clears the flag 2 of the objects at f30, f28 and f2C and spawns 11 effect records (kind 1,
  * f02 = 0x2A, index i in f03, flag 0x20 in f06); at f10 == 0xBD puts that object back to mode 0 and calls func_8002EE90(0x100, 0x80). */
 void func_801007B8(StgRec *ctl) {
@@ -373,7 +376,7 @@ void func_801007B8(StgRec *ctl) {
     s32 i;
 
     if (ctl->f10 == 0) {
-        func_8010033C(2);
+        Stg_request_entry(2);
         obj = PS1_P(StgRec, ctl->f24);
         obj->f09 = 1;
         obj->f1C = 0xEC780000;
@@ -426,23 +429,24 @@ void func_801008F0(StgRec *r) {
  * at +0x44 gets f56 = 0x800, f1C = 0xF4480000 and mask 0x02 set in f00. At 0xD2 both of those
  * records get f09 = 1 and state = 0. */
 void func_80100998(StgRec *r) {
-    StgRec *p;
+    StgRec *obj;
 
+    /* NEEDED: caching r->f10 changes 6 listing lines, unchanged 124 B (formlint). */
     if (r->f10 == 0) {
-        p = PS1_P(StgRec, *(u32 *)((u8 *)r + 0x50) /* PS1-layout */);
-        p->f00 |= 2;
-        p = PS1_P(StgRec, *(u32 *)((u8 *)r + 0x44) /* PS1-layout */);
-        p->f56 = 0x800;
-        p->f1C = 0xF4480000;
-        p->f00 |= 2;
+        obj = PS1_P(StgRec, *(u32 *)((u8 *)r + 0x50) /* PS1-layout */);
+        obj->f00 |= 2;
+        obj = PS1_P(StgRec, *(u32 *)((u8 *)r + 0x44) /* PS1-layout */);
+        obj->f56 = 0x800;
+        obj->f1C = 0xF4480000;
+        obj->f00 |= 2;
     }
     if (r->f10 == 0xD2) {
-        p = PS1_P(StgRec, *(u32 *)((u8 *)r + 0x50) /* PS1-layout */);
-        p->f09 = 1;
-        p->state = 0;
-        p = PS1_P(StgRec, *(u32 *)((u8 *)r + 0x44) /* PS1-layout */);
-        p->f09 = 1;
-        p->state = 0;
+        obj = PS1_P(StgRec, *(u32 *)((u8 *)r + 0x50) /* PS1-layout */);
+        obj->f09 = 1;
+        obj->state = 0;
+        obj = PS1_P(StgRec, *(u32 *)((u8 *)r + 0x44) /* PS1-layout */);
+        obj->f09 = 1;
+        obj->state = 0;
     }
 }
 
@@ -472,7 +476,7 @@ void func_80100A14(StgRec *r) {
     }
 }
 
-/* Scene-script step (like func_8010043C): at f10 == 0 calls func_8010033C(1), clears the flag 2 of the nine objects at f34, f38, f3C, f40, f48, f4C, f44, f50 and f24
+/* Scene-script step (like func_8010043C): at f10 == 0 calls Stg_request_entry(1), clears the flag 2 of the nine objects at f34, f38, f3C, f40, f48, f4C, f44, f50 and f24
  * and puts the objects at f28, f2C and obj2 into modes f09 = 3, 1 and 2 (state 0, flag 2 set; the one at f28 also gets the fixed
  * words 0xFFA10000 and 0xFFA40000 at f1C and f20). At f10 == 0x78 the object at f28 goes to state 3. */
 void func_80100A90(TitleCtl *ctl) {
@@ -480,7 +484,7 @@ void func_80100A90(TitleCtl *ctl) {
     StgRec *last;
 
     if (ctl->f10 == 0) {
-        func_8010033C(1);
+        Stg_request_entry(1);
         /* the flag bytes are viewed as s8, as in func_801003A0 */
         *PS1_P(s8, ctl->f34) &= ~2;
         *PS1_P(s8, ctl->f38) &= ~2;
@@ -491,7 +495,7 @@ void func_80100A90(TitleCtl *ctl) {
         *PS1_P(s8, ctl->f44) &= ~2;
         *PS1_P(s8, ctl->f50) &= ~2;
         *PS1_P(s8, ctl->obj) &= ~2;
-        /* matching form: ctl->f28 is read again here and below, not cached in a local (a cached pointer changes the registers) */
+        /* NEEDED: caching ctl->f28 changes 31 listing lines, 412 -> 404 B (formlint) */
         obj = PS1_P(StgRec, ctl->f28);
         obj->f09 = 3;
         obj->state = 0;
@@ -547,56 +551,60 @@ void func_80100C64(StgRec *r) {
  * the f30 record only, and at 0x69 on the f2C record only. At 0x71 the f30 record gets f0E = 0 and
  * f09 = 4. */
 void func_80100C9C(StgRec *r) {
-    StgRec *temp;
+    StgRec *obj;
 
+    /* NEEDED: caching r->f10 changes 20 listing lines, 232 -> 204 B (formlint). */
     if (r->f10 == 0) {
-        temp = PS1_P(StgRec, r->f2C);
-        temp->f09 = 5;
-        temp->state = 0;
-        temp->f0D = 1;
-        temp = PS1_P(StgRec, r->f30);
-        temp->f09 = 3;
-        temp->state = 0;
-        temp->f0D = 1;
+        /* NEEDED: caching r->f2C changes 12 listing lines, 232 -> 208 B (formlint). */
+        obj = PS1_P(StgRec, r->f2C);
+        obj->f09 = 5;
+        obj->state = 0;
+        obj->f0D = 1;
+        /* NEEDED: caching r->f30 changes 14 listing lines, 232 -> 204 B (formlint). */
+        obj = PS1_P(StgRec, r->f30);
+        obj->f09 = 3;
+        obj->state = 0;
+        obj->f0D = 1;
     }
     if (r->f10 == 0x3C) {
-        temp = PS1_P(StgRec, r->f2C);
-        temp->f0D = 0;
-        temp = PS1_P(StgRec, r->f30);
-        temp->f0D = 0;
+        obj = PS1_P(StgRec, r->f2C);
+        obj->f0D = 0;
+        obj = PS1_P(StgRec, r->f30);
+        obj->f0D = 0;
     }
     if (r->f10 == 0x55) {
-        temp = PS1_P(StgRec, r->f2C);
-        temp->f0D = 1;
-        temp = PS1_P(StgRec, r->f30);
-        temp->f0D = 1;
+        obj = PS1_P(StgRec, r->f2C);
+        obj->f0D = 1;
+        obj = PS1_P(StgRec, r->f30);
+        obj->f0D = 1;
     }
     if (r->f10 == 0x67) {
-        temp = PS1_P(StgRec, r->f30);
-        temp->f0D = 0;
+        obj = PS1_P(StgRec, r->f30);
+        obj->f0D = 0;
     }
     if (r->f10 == 0x69) {
-        temp = PS1_P(StgRec, r->f2C);
-        temp->f0D = 0;
+        obj = PS1_P(StgRec, r->f2C);
+        obj->f0D = 0;
     }
     if (r->f10 == 0x71) {
-        temp = PS1_P(StgRec, r->f30);
-        temp->f0E = 0;
-        temp->f09 = 4;
+        obj = PS1_P(StgRec, r->f30);
+        obj->f0E = 0;
+        obj->f09 = 4;
     }
 }
 
-void func_8010033C(s32);
+void Stg_request_entry(s32);
 
-/* Starts the stage timer when f10 is zero, clears mask 0x02 in three linked records,
- * and resets the linked record at f24. The linked actors and their game roles are unknown. */
+/* Proposed Stg_reset_linked_records (FUNCTIONAL): at f10 == 0 requests entry 5 of
+ * stage 0x1E, clears mask 0x02 in three linked records and resets the f24 record.
+ * The linked actors and their game roles are unknown; this prepares a request, not a timer. */
 #ifdef NON_MATCHING
 void func_80100D84(StgRec *rec) {
     StgRec *child;
     u32 child_address;
 
     if (rec->f10 == 0) {
-        func_8010033C(5);
+        Stg_request_entry(5);
         child_address = rec->f2C;
         *(s8 *)PS1_P(u8, child_address) &= ~2;
         child_address = rec->f28;
@@ -620,17 +628,18 @@ void func_80100D84(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80100D84);
 #endif
 
-/* When f10 is 0, calls func_8010033C(3), then the record at f24 gets f09 = 2, f15C and both
+/* When f10 is 0, calls Stg_request_entry(3), then the record at f24 gets f09 = 2, f15C and both
  * halfwords of f158 = 0x200, f20 = 0xFEA20000, state = 0, f1C = 0, its own f24 = 0x0FA00000 and
  * f56 = 0. */
 void func_80100E60(StgRec *r) {
     StgRec *obj24;
 
     if (r->f10 == 0) {
-        func_8010033C(3);
+        Stg_request_entry(3);
         obj24 = PS1_P(StgRec, r->f24);
         obj24->f09 = 2;
         obj24->f15C = 0x200;
+        /* NEEDED: caching obj24->f158 changes 11 listing lines, 116 -> 128 B (formlint). */
         ((u16 *)&obj24->f158)[1] = 0x200; /* PS1-layout: the half-word at 0x15A, the top half of f158 */
         ((u16 *)&obj24->f158)[0] = 0x200; /* PS1-layout: the half-word at 0x158, the bottom half of f158 */
         obj24->f20 = 0xFEA20000;
@@ -730,33 +739,38 @@ extern u8 D_8010444C[];
 extern u8 D_8010487C[];
 extern u8 D_8010496C[];
 
-void func_80101078(TitleCtl *arg0) { /* the argument is not used; the one caller passes the controller */
-    u8 *var_s0;
-    s32 var_s1;
-    u8 *temp_v0;
+/* Starts the scene script in state 3 of func_80101158: moves the camera toward zero,
+ * installs D_8010496C with its stop word D_8010444C, and spawns the twelve rows of
+ * D_8010487C. Also allocates a kind-6 effect with mask 0x20 set in f06. */
+void Stg_start_scene_script(TitleCtl *ctl) { /* ctl is unused; func_80101158 passes its controller. */
+    u8 *spawn_row;
+    s32 i;
+    u8 *fx;
 
     func_8001E6C0(0, 0, 0);
-    var_s1 = 0;
+    i = 0;
     func_8001F20C(D_8010496C, D_8010444C);
-    var_s0 = D_8010487C;
+    spawn_row = D_8010487C;
     do {
-        func_8001EAE8(var_s0);
-        var_s1 += 1;
-        var_s0 += 0x14;
-    } while (var_s1 < 0xC);
-    temp_v0 = func_800316BC();
-    if (temp_v0 != NULL) {
-        temp_v0[0] = 1;
-        temp_v0[2] = 6;
-        temp_v0[0xF] = 0;
-        temp_v0[6] |= 0x20;
+        func_8001EAE8(spawn_row);
+        i += 1;
+        spawn_row += 0x14;
+    } while (i < 0xC);
+    fx = func_800316BC();
+    if (fx != NULL) {
+        fx[0] = 1; /* PS1-layout */
+        fx[2] = 6; /* PS1-layout */
+        fx[0xF] = 0; /* PS1-layout */
+        fx[6] |= 0x20; /* PS1-layout */
     }
 }
 
-/* Unless f08 is 0xFF, calls word 1 of the table whose address is at fA4, with the record. */
-void func_80101118(StgHdlRec *h) {
-    if (h->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, h->fA4)[1])(h);
+/* Proposed Scene_call_active_handler: unless f08 is 0xFF, calls word 1 of the
+ * callback table at fA4 on this record. Used by the scene controller; no direct writes.
+ * The callback family has copies outside this pool. */
+void func_80101118(StgHdlRec *rec) {
+    if (rec->f08 != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, rec->fA4)[1])(rec);
     }
 }
 
@@ -766,12 +780,15 @@ void func_8001F070(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 
+/* Proposed Stg_step_scene_controller. The caller is not resolved to a closed
+ * in-pool source set, so the function keeps its address name. */
+
 /* Intro sequence of the title controller (a switch on the state byte): state 0 waits for func_80042238, clears the low two
  * bits of the player's f00 and starts the sound request 0x2000001D; state 1 waits for func_8001D878 and arms a 30-frame
- * countdown (f0C); state 2 counts it down and plays func_80017C30 with 2; state 3 runs func_80101078 for the controller; state
+ * countdown (f0C); state 2 counts it down and plays func_80017C30 with 2; state 3 runs Stg_start_scene_script for the controller; state
  * 4 waits for D_80098A72 to be zero and the callback's first byte to be 0xFF and plays func_80017C30 with 0xB; state 5 runs
  * func_80101118, func_8001EC0C and func_8001F070 and, when the state is still 5 and D_80098A72 is zero, hands over to the
- * next scene: it sets D_800C356C to 2 and D_800C356E to 0x15 (unread), clears D_800C3560.. and the related scene bytes, resets f00,
+ * next scene: it sets D_800C356C to 2 and D_800C356E to 0x15 (the requested stage), clears D_800C3560.. and the related scene bytes, resets f00,
  * queues Cd_enqueue_2 and calls func_80042314 for the player with its f00 bit 0 set. */
 void func_80101158(TitleCtl *ctl) {
     switch (ctl->state) {
@@ -795,7 +812,7 @@ void func_80101158(TitleCtl *ctl) {
         }
         return;
     case 3:
-        func_80101078(ctl);
+        Stg_start_scene_script(ctl);
         ctl->state++;
         /* fall through */
     case 4:
@@ -1019,31 +1036,31 @@ INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101798);
  * 0) when mask 0x02 of f00 is set. */
 #ifdef NON_MATCHING
 void func_80101844(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *rec = (StgRec *)h;
 
 
-    if (arg0->f08 == 0) {
-        func_8002F9C4((u8 *)arg0, (u8 *)0);
-        arg0->f158 = 0x02000200;
+    if (rec->f08 == 0) {
+        func_8002F9C4((u8 *)rec, (u8 *)0);
+        rec->f158 = 0x02000200;
         /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
-        arg0->f08 += 1;
+        *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
+        rec->f08 += 1;
     }
-    if (arg0->f09 == 0) {
-        if (arg0->state == 0) {
-            func_800322A8((u8 *)arg0, 0, 0);
-            arg0->state += 1;
+    if (rec->f09 == 0) {
+        if (rec->state == 0) {
+            func_800322A8((u8 *)rec, 0, 0);
+            rec->state += 1;
         }
     } else {
-        if (arg0->state == 0) {
-            func_800322A8((u8 *)arg0, 1, 0);
-            arg0->state += 1;
+        if (rec->state == 0) {
+            func_800322A8((u8 *)rec, 1, 0);
+            rec->state += 1;
         }
     }
-    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
-    func_80032488(arg0);
-    if (arg0->f00 & 2) {
-        func_8002C8CC((u8 *)arg0, 0x32, 0x2AB, 0);
+    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+    func_80032488(rec);
+    if (rec->f00 & 2) {
+        func_8002C8CC((u8 *)rec, 0x32, 0x2AB, 0);
     }
 }
 #else
@@ -1051,33 +1068,33 @@ INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101844);
 #endif
 
 u8 *func_80031518(void);
-/* Spawns an effect record (kind f02 = 0x38) through func_80031518 and fills it: f03 =
- * sub_kind, f00 flag 1, fCC / fD4 from the two words at src, fDC = 0, fDE = val_a, fE0 = val_b.
- * Returns the new record or NULL when none is free. Callers not visible in C. */
-StgRec *func_80101930(s32 *src, s16 val_a, s16 val_b, s8 sub_kind) {
-    s32 word4;
-    StgRec *eff = (StgRec *)func_80031518();
+/* Proposed Stg_spawn_radial_effect: allocates a kind-0x38 record, storing its center
+ * x/z, heading, radial speed and zero radius for func_801019C0. Returns NULL if full.
+ * The spawn caller is not resolved to a closed in-pool set. */
+StgRec *func_80101930(s32 *center_xz, s16 heading, s16 radial_speed, s8 variant) {
+    s32 center_z;
+    StgRec *effect = (StgRec *)func_80031518();
 
-    if (eff != NULL) {
-        eff->f02 = 0x38;
-        eff->f03 = sub_kind;
-        eff->f00 |= 1;
-        eff->fCC = src[0];
-        word4 = src[1]; /* read before the halfword stores: the target loads it in the delay slot of the first store */
-        eff->fDC = 0;
-        eff->fDE = val_a;
-        eff->fE0 = val_b;
-        eff->fD4 = word4;
+    if (effect != NULL) {
+        effect->f02 = 0x38;
+        effect->f03 = variant;
+        effect->f00 |= 1;
+        effect->fCC = center_xz[0];
+        center_z = center_xz[1]; /* read before the halfword stores: the target loads it in the delay slot of the first store */
+        effect->fDC = 0;
+        effect->fDE = heading;
+        effect->fE0 = radial_speed;
+        effect->fD4 = center_z;
     }
-    return eff;
+    return effect;
 }
 
-/* A step handler of an effect record (table D_80103F58, which passes the record as an ObjHdr). The first call sets flag bits 6, runs func_8002F9C4 on
- * it and sets the colour word fB4 to 0x808080. Every call grows the radius fDC by fE0, puts the record at (fCC, fD4) plus fDC times the sine / cosine of
- * the angle fDE (16.16 words f1C and f24; the height word f20 comes from fD0), copies the integer halves into pos and the copies at +0xAC/+0xAE/+0xB0,
- * clears the rotation words of its matrix at +0x8C and rescales it with the 0x1000 (unit) vector. What the effect is is not read yet. */
+/* Proposed Stg_step_radial_effect: each object-loop update grows the radius and
+ * positions the effect around its saved x/z center using the heading's sine/cosine.
+ * While f08 is zero, registers it, sets mask 0x06 and colour 0x808080, and increments f09.
+ * Refreshes position/matrix; the object-loop caller is main, outside this pool. */
 void func_801019C0(ObjHdr *obj) {
-    VECTOR vec;
+    VECTOR scale;
     u32 x, y, z;
 
     if (((StgRec *)obj)->f08 == 0) {
@@ -1107,10 +1124,10 @@ void func_801019C0(ObjHdr *obj) {
     *(s16 *)((u8 *)obj + 0xAC) = x; /* PS1-layout */
     ((StgRec *)obj)->pos.z = z;
     ((StgRec *)obj)->fB0 = z;
-    vec.vz = 0x1000;
-    vec.vy = 0x1000;
-    vec.vx = 0x1000;
-    ScaleMatrix((MATRIX *)((u8 *)obj + 0x8C) /* PS1-layout */, &vec); /* PS1-layout: the matrix inside the record (0x8C..0xA8) */
+    scale.vz = 0x1000;
+    scale.vy = 0x1000;
+    scale.vx = 0x1000;
+    ScaleMatrix((MATRIX *)((u8 *)obj + 0x8C) /* PS1-layout */, &scale); /* PS1-layout: the matrix inside the record (0x8C..0xA8) */
 }
 
 /* Init step. Runs func_8002F9C4(rec, 0), sets f158 = 0x02000200 and the word over f15C and f15E =
@@ -1161,11 +1178,11 @@ extern u32 D_80104A24[];
 
 /* Calls the handler at D_80104A24[f09] with the record. Afterwards, when f0D is 0, runs
  * func_80030150 on the three words from 0x1C and pos, then func_80032488. */
-void func_80101C0C(StgRec *arg0) {
-    PS1_FN(StgFn, D_80104A24[arg0->f09])(arg0);
-    if (arg0->f0D == 0) {
-        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
-        func_80032488((void *)arg0);
+void func_80101C0C(StgRec *rec) {
+    PS1_FN(StgFn, D_80104A24[rec->f09])(rec);
+    if (rec->f0D == 0) {
+        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
+        func_80032488((void *)rec);
     }
 }
 
@@ -1527,13 +1544,13 @@ extern u32 D_80104E1C[];
 /* Calls the handler at D_80104E1C[f09] with the record. When f0D is 0 it then runs func_80030150
  * on the three words from 0x1C and pos, then func_80032488. Regardless, it finishes with
  * func_80102134(rec). */
-void func_80102698(StgRec *arg0) {
-    PS1_FN(StgFn, D_80104E1C[arg0->f09])(arg0);
-    if (arg0->f0D == 0) {
-        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
-        func_80032488((void *)arg0);
+void func_80102698(StgRec *rec) {
+    PS1_FN(StgFn, D_80104E1C[rec->f09])(rec);
+    if (rec->f0D == 0) {
+        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
+        func_80032488((void *)rec);
     }
-    func_80102134(arg0);
+    func_80102134(rec);
 }
 
 void func_8010227C(StgRec *);

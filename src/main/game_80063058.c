@@ -102,66 +102,68 @@ extern u32 D_8008DCF4[][4]; /* extent: two rows, as D_8008DCD4 */
 extern u8 D_8008DCF8[][16]; /* extent: two rows, as D_8008DCD8 */
 extern s8 D_800B531A;
 
-#ifdef NON_MATCHING
-/* Sub-record 1 of the cursor step above (hold value 2, checked row synced with Player_work f16A).
- * FUNCTIONAL (4 lines off at -G0, score 275, see docs/hard-m7-statefam1.md): the original loads the constant 2 before the hold read;
- * the only forms that match park it in a local (device). Equivalence: src/pc/functest/Dbg_menu_step.c. */
-s32 func_80063334(DbgMenuRec *rec) {
-    s32 i;
-    s8 sel; /* the field's type; s32 gives 33 differing lines, 720 -> 716 B */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    DbgMenuSub *sub = &rec->sub[1];
+/* Steps the second two-row debug-menu cursor and syncs its checked row with Player_work f16A.
+ * Handles held pad input, prints both rows, and applies a changed selection through
+ * func_8001F5E4/Cd_wait_idle. Returns 0. The option controlled by f16A is unidentified,
+ * so the address name stays. */
+/* Both row colours are independent writes with no intervening read or call.
+ * Their order follows the 11-01 independent-store ruling; shared fixture: Dbg_menu_step. */
+s32 func_80063334(DbgMenuRec *menu) {
+    s32 row;
+    s8 selection; /* the field's type; s32 gives 33 differing lines, 720 -> 716 B */
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    DbgMenuSub *cursor = &menu->sub[1];
 
-    switch (sub->state) {
+    switch (cursor->state) {
     case 0:
-        for (i = 0; i < 2; i++) {
-            D_8008DCF4[i][0] &= 0xFFFBFFFF;
+        for (row = 0; row < 2; row++) {
+            D_8008DCF4[row][0] &= 0xFFFBFFFF;
         }
-        sub->prev = (s8)pl->f16A; /* the (s8) narrowing; without it 31 differing lines, 720 -> 708 B */
-        D_8008DCF4[sub->prev][0] |= 0x40000;
+        cursor->prev = (s8)player->f16A; /* the (s8) narrowing; without it 31 differing lines, 720 -> 708 B */
+        D_8008DCF4[cursor->prev][0] |= 0x40000;
     case 2:
-        sel = rec->sel;
-        if (sel >= 2) {
-            sub->cur = 1;
+        selection = menu->sel;
+        if (selection >= 2) {
+            cursor->cur = 1;
         } else {
-            sub->cur = sel;
+            cursor->cur = selection;
         }
-        sub->state = 1;
+        cursor->state = 1;
     case 1:
-        for (i = 1; i >= 0; i--) {
-            D_8008DCF8[i][0] = 0x20;
+        for (row = 0; row < 2; row++) {
+            D_8008DCF8[row][0] = 0x20;
         }
-        if (rec->hold == 2) {
-            switch (rec->buttons) {
+        if (menu->hold == 2) {
+            switch (menu->buttons) {
             case 0x10:
-                sub->cur--;
-                if ((s8)sub->cur < 0) {
-                    sub->cur = 1;
+                cursor->cur--;
+                if ((s8)cursor->cur < 0) {
+                    cursor->cur = 1;
                 }
                 break;
             case 0x40:
-                sub->cur++;
-                if ((s8)sub->cur >= 2) {
-                    sub->cur = 0;
+                cursor->cur++;
+                if ((s8)cursor->cur >= 2) {
+                    cursor->cur = 0;
                 }
                 break;
             case 0x2000:
-                D_8008DCF4[sub->prev][0] &= 0xFFFBFFFF;
-                D_8008DCF4[(s8)sub->cur][0] |= 0x40000;
-                sub->prev = (s8)sub->cur; /* the (s8) narrowing; without it 15 differing lines, 720 -> 712 B */
+                D_8008DCF4[cursor->prev][0] &= 0xFFFBFFFF;
+                D_8008DCF4[(s8)cursor->cur][0] |= 0x40000;
+                cursor->prev = (s8)cursor->cur; /* the (s8) narrowing; without it 15 differing lines, 720 -> 712 B */
                 break;
             }
-            rec->sel = sub->cur;
-            D_8008DCF8[(s8)sub->cur][0] = 0x3E;
+            menu->sel = cursor->cur;
+            D_8008DCF8[(s8)cursor->cur][0] = 0x3E;
         }
-        for (i = 0; i < 2; i++) {
+        for (row = 0; row < 2; row++) {
             D_800987D4 = 0;
-            func_8001FE38(D_8008DCF4[i][0], D_8008DCF8[i]);
+            func_8001FE38(D_8008DCF4[row][0], D_8008DCF8[row]);
         }
         return 0;
     case 3:
-        if (sub->prev != D_800B531A) {
-            D_800B531A = sub->prev;
+        if (cursor->prev != D_800B531A) {
+            D_800B531A = cursor->prev;
             func_8001F5E4();
             Cd_wait_idle();
         }
@@ -170,9 +172,7 @@ s32 func_80063334(DbgMenuRec *rec) {
         return 0;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80063058", func_80063334);
-#endif
+
 
 extern u32 D_8008DD14[][4]; /* extent: two rows, as D_8008DCD4 */
 extern u8 D_8008DD18[][16]; /* extent: two rows, as D_8008DCD8 */
