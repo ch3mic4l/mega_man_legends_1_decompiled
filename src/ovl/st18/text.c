@@ -322,11 +322,12 @@ void func_801006C0(ObjHdr *h) {
 }
 
 /* Spawns an effect record of kind 1 / type 0xE (func_80031618; returns NULL when the pool is full, else the record): its position halfwords f1C/f1E/f20 are the three
- * halfwords at pos, f0C is 0, f3 is variant (picks the sub-handler), f06 gets bit 0x20 and the low halfword of f28 is param (meaning unknown).
+ * halfwords at pos, f0C is 0, f3 is variant (picks the sub-handler), f06 gets bit 0x20 and the low halfword of f28 is radius (meaning unknown).
  * Arguments: pointer to an x/y/z halfword triple, a parameter, a variant byte. Returns the new record or NULL. */
 /* Spawns a kind 1/type 0x0E effect at pos, with radius and sub-handler variant.
  * Returns NULL on pool exhaustion. Its emission handler uses the saved radius
  * to place child effects about the parent. */
+
 StgFx *StgFx_spawn_type_0E(u16 *pos, s16 radius, s8 variant) {
     u32 pos_z;
     StgFx *fx = (StgFx *)func_80031618();
@@ -1038,13 +1039,13 @@ INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_801019CC);
 void func_80101A38(StgRec *r) {}
 
 /* Switch on state (read once as a byte). Case 0 adds 1 to state, builds a halfword triple from
- * the halfwords at +0x1E and +0x26 (middle entry 0) and calls StgFx_spawn_type_0E(triple, 0x1F4, 0).
+ * the halfwords at +0x1E and +0x26 (middle entry 0) and calls StgFx_spawn_type_0E(position, 0x1F4, 0).
  * Case 1 adds 0xFFFF0000 to f20, case 2 adds 0xFFFE0000. */
 void func_80101A40(StgRec *r) {
     s16 position[4];
     s32 x;
     s32 z;
-    u8 state_byte; /* narrow byte local: a u32/s32 local changes 14 lines and shrinks the function from 164 to 156 bytes (the state is read once, st + 1 is stored back) */
+    u8 state_byte; /* narrow byte local: a u32/s32 local changes 14 lines and shrinks the function from 164 to 156 bytes (the state is read once, state_byte + 1 is stored back) */
     s32 state;
 
     state_byte = r->state;

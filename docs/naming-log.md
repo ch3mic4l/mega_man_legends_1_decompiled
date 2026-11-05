@@ -1205,3 +1205,4 @@ Orchestrator correction, 2026-11-04: the new guidance supersedes the earlier com
 - Orchestrator correction: restored original comments in src/ovl/st18/text.c for func_80101D94. Existing prose was not subjected to local-name replacement.
 - Orchestrator correction: updated only explicit local identifier references in preserved comments for src/ovl/st16/text.c; English prose and all member names remain unchanged.
 - Orchestrator correction: updated only explicit local identifier references in preserved comments for src/ovl/st16/text_80100F68.c; English prose and all member names remain unchanged.
+- Orchestrator correction: updated only explicit local identifier references in preserved comments for src/ovl/st18/text.c; English prose and all member names remain unchanged.
