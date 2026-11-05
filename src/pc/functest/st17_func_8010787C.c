@@ -47,7 +47,7 @@ void functest_st17_func_8010787C(void) {
     static const u8 d[]={0,1,127,128,255};
     u8 saved[WIN],savedtab[1024],expectedtab[1024];
     FtGenHook *oldhook=ft_gen_hook;
-    unsigned index,j,k,i,divisor;
+    unsigned index,j,k,i,divisor,cases=0;
     memcpy(saved,ps1ram+REC,WIN);memcpy(savedtab,ps1ram+TAB,sizeof savedtab);
     pc_r4_install(&table);ft_gen_hook=call;
     /* The six base-three digits distinguish every pair of byte indices.
@@ -65,9 +65,23 @@ void functest_st17_func_8010787C(void) {
             wanted=(index/divisor)%3;next_d=d[k];phase=0;
             st17__func_8010787C((ObjHdr *)(ps1ram+REC));
             FT_CHECK(phase==3 && memcmp(ps1ram+REC,expected,WIN)==0);
-            FT_CHECK(memcmp(ps1ram+TAB,expectedtab,sizeof expectedtab)==0);
+            FT_CHECK(memcmp(ps1ram+TAB,expectedtab,sizeof expectedtab)==0);cases++;
         }
     }
+    /* Full post-handler byte domain: every nonzero bit must skip animation. */
+    for(index=0;index<256;index++) {
+        u32 addr=0x10000+4*(index%3);memcpy(expectedtab+4*index,&addr,4);
+    }
+    memcpy(ps1ram+TAB,expectedtab,sizeof expectedtab);
+    for(k=0;k<256;k++) {
+        for(i=0;i<WIN;i++) expected[i]=(u8)(i*37+k);
+        expected[9]=(u8)k;expected[0xd]=(u8)(k^0xa5);memcpy(ps1ram+REC,expected,WIN);
+        wanted=k%3;next_d=k;phase=0;
+        st17__func_8010787C((ObjHdr *)(ps1ram+REC));
+        FT_CHECK(phase==3 && memcmp(ps1ram+REC,expected,WIN)==0);
+        FT_CHECK(memcmp(ps1ram+TAB,expectedtab,sizeof expectedtab)==0);cases++;
+    }
+    FT_CHECK(cases==38656);
     ft_gen_hook=oldhook;pc_r4_install(NULL);
     memcpy(ps1ram+REC,saved,WIN);memcpy(ps1ram+TAB,savedtab,sizeof savedtab);
 }
