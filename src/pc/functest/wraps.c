@@ -2345,6 +2345,10 @@ _Static_assert(FT_SAME_TYPE(st0b__func_8010CD90, func_8010CD90), "st0b step doub
 FTG_D(FTG_ST0B_B8D4, st0b__func_8010B8D4, (StgRec * a, s16 b), (a, b), a, b, 0)
 void func_8010B8D4(StgRec *, s16);
 _Static_assert(FT_SAME_TYPE(st0b__func_8010B8D4, func_8010B8D4), "st0b setup double type");
+/* st19's func_80107DD4 (the step func_80107724 runs last, in its own translation unit: FUNCTEST_OVL_DOUBLES) */
+FTG_D(FTG_ST19_7DD4, st19__func_80107DD4, (StgRec * a), (a), a, 0, 0)
+void func_80107DD4(StgRec *);
+_Static_assert(FT_SAME_TYPE(st19__func_80107DD4, func_80107DD4), "st19 step double type");
 
 int ft_solsw100_entry_wrap;
 void __real_func_8002F9EC(u8 *, u8 *);
