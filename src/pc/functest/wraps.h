@@ -414,6 +414,7 @@ enum {
     FTG_ST14_F900,
     FTG_ST14_F8E4,
     FTG_ST14_F8B8,
+    FTG_ST14_F888_FORWARD,
     FTG_N
 };
 

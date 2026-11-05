@@ -2556,3 +2556,6 @@ FTG_DR(FTG_ST14_F934, st14__func_8010F934, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST14_F900, st14__func_8010F900, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST14_F8E4, st14__func_8010F8E4, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST14_F8B8, st14__func_8010F8B8, (StgRec *a), (a), a, 0, 0)
+
+/* The existing countdown fixture privately doubles F888 and forwards here when inactive. */
+FTG_V(FTG_ST14_F888_FORWARD, __real_st14__func_8010F888, (StgRec *a), (a), a, 0, 0)
