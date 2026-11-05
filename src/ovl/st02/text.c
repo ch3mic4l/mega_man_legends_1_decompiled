@@ -361,6 +361,7 @@ void func_80100728(StgHdlRec *scene) {
 /* Empty: the body does nothing. */
 void func_80100828(StgHdlRec *scene) {}
 
+/* When f10 == 0: the record at f24 gets f24 = 0xF7000000, f20 = 0xFE8D0000, f24 = 0xFFA80000, f09 = 0 and state = 0. */
 /* Scene frame zero resets the f24-linked actor mode/state and f20. Its f24
  * receives two consecutive writes (0xF7000000, then 0xFFA80000); the latter remains. */
 void func_80100830(StgHdlRec *scene) {
@@ -672,8 +673,9 @@ void func_80100EA4(StgHdlRec *scene) {
     }
 }
 
-/* When f10 == 0: clears mask 0x02 of the byte at f24, the record at f28 gets f09 = 2 and state = 0; D_800BBB38 = 0, D_800BBAC8 = 3, D_800BBA90 = 3.
+/* When f10 == 0: clears bit 1 of the byte at f24, the record at f28 gets f09 = 2 and state = 0; D_800BBB38 = 0, D_800BBAC8 = 3, D_800BBA90 = 3.
  * Whenever the low three bits of the halfword at scratchpad 0x2 are all set: func_80105724(f30, 0x190, -0x64, 0x12C, 1). */
+/* The original comment's bit 1 is mask 0x02. */
 void func_80100EE4(StgHdlRec *scene) {
     StgRec *rec;
 
@@ -853,8 +855,9 @@ void func_801012E8(StgHdlRec *scene) {
     D_8010A5F4 = 2;
 }
 
-/* When f10 == 0: f00 |= 2 on the records at f24 and f28, mask 0x02 set in the byte at f34; the record at f28 gets f09 = 0, state = 0;
+/* When f10 == 0: f00 |= 2 on the records at f24 and f28, bit 1 set in the byte at f34; the record at f28 gets f09 = 0, state = 0;
  * D_800BBC00 = -0x50, D_800BBC02 = 0; func_8002EE90(0x40, 0x80). Always D_8010A5E4 = 0. */
+/* The original comment's bit 1 is mask 0x02. */
 void func_80101420(StgHdlRec *scene) {
     StgRec *linked_actor;
     u8 *link34_flags;
@@ -1060,9 +1063,10 @@ void func_8010189C(StgHdlRec *scene) {
     }
 }
 
-/* Setup step of a scene: on its first frame (f10 == 0) it clears mask 0x02 of the first byte of the object at f28 (three
+/* Setup step of a scene: on its first frame (f10 == 0) it clears bit 1 of the first byte of the object at f28 (three
  * times, as the original does), places two markers with func_80104448 and starts mode 3; on frame 0x3B it fades in.
  * The masked byte goes through an int, so -3 stays in one register for the masks and the first call's fifth argument. */
+/* The original comment's bit 1 is mask 0x02. */
 void Stg_scene_pair_start(StgHdlRec *scene) {
     s16 spawn_pos[3];
     s32 bits;
@@ -1637,7 +1641,7 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_801028C8);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
-/* When f0C != f0D: func_8002F9C4(rec, rec + 0xC) and func_800322A8(rec, 0, 0). Always f0D = f0C. */
+/* When f0C != f0D: func_8002F9C4(arg0, arg0 + 0xC) and func_800322A8(arg0, 0, 0). Always f0D = f0C. */
 /* Proposed: Stg_scene_apply_actor_animation. */
 /* PS1-layout: key bytes at +0x0C. */
 void func_80102914(StgRec *arg0) {
