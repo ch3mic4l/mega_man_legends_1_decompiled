@@ -82,6 +82,8 @@ static void model(s32 selector,s32 lba,u32 arg8,u32 argC){
 }
 void functest_func_8001B89C(void){
     static const s32 states[]={-1,0,1,2,3,4,255},timers[]={-2,-1,0,1,148,149,150},lbas[]={0,150,12345,-150};
+    /* PS1-layout: Cd_file_table is 0xBA0 bytes, 248 12-byte entries. */
+    static const u32 files[]={0,1,2,247};
     static const u8 idles[]={0,1,0x80},skips[]={0,2,0xFF};
     static const u32 args8[]={0,0x1F000001u,0xFF123456u,(1u<<31)|1u},argsC[]={0,1,(0xABu<<24)|0x654321u,LOW24};
     unsigned s,idle,ready,t,delay,skip,status,p,i;FtGenHook *oldldr=ft_hook_ldr,*oldprivate=ft_hook_solsw105;
@@ -89,7 +91,7 @@ void functest_func_8001B89C(void){
     for(s=0;s<7;s++)for(idle=0;idle<3;idle++)for(ready=0;ready<2;ready++)for(t=0;t<7;t++)for(delay=0;delay<2;delay++)for(skip=0;skip<3;skip++)for(status=0;status<2;status++)for(p=0;p<4;p++){
         memcpy(expected,saved,PS1_RAM_SIZE);for(i=0;i<CD_SIZE;i++)expected[CD+i]=(u8)(i*37+s+p);for(i=0;i<MIX_SIZE;i++)expected[MIX+i]=(u8)(i*17+t);
         word(expected,0x989C4,(u32)states[s]);word(expected,0x98828,(u32)timers[t]);expected[0x98964]=idles[idle];expected[0x98B42]=skips[skip];expected[0x98AB8]=status?0x20:0x1F;expected[0x9896C]=0xA5;
-        half(expected,0xAD142,(u16)(0x8001+p));word(expected,0x98A84,PS1_KSEG0_BASE+REQUEST);word(expected,REQUEST+4,p%3);word(expected,REQUEST+8,args8[p]);word(expected,REQUEST+12,argsC[p]);word(expected,0x82CD0+12*(p%3),(u32)lbas[p]);
+        half(expected,0xAD142,(u16)(0x8001+p));word(expected,0x98A84,PS1_KSEG0_BASE+REQUEST);word(expected,REQUEST+4,files[p]);word(expected,REQUEST+8,args8[p]);word(expected,REQUEST+12,argsC[p]);word(expected,0x82CD0+12*files[p],(u32)lbas[p]);
         pause_ready=(u8)ready;mode_wait=delay?2:0;result_status=(p&1)?0x20:0;for(i=0;i<8;i++)position[i]=(u8)(0x91+i*3+p);
         memcpy(ps1ram,expected,PS1_RAM_SIZE);count=cursor=0;model(states[s],lbas[p],args8[p],argsC[p]);FT_CHECK(count<=136);
         func_8001B89C();FT_CHECK(cursor==count);FT_CHECK(memcmp(ps1ram,expected,PS1_RAM_SIZE)==0);
