@@ -1065,3 +1065,14 @@ The report lists every other family copy and all dispositions.
 | `func_80101500` | comment / locals only; name retained | Timed linked-record/display control; scene-specific actor/control identities are not established, so no new symbol name. |
 | `func_80101588` | comment / locals only; name retained | Timed linked-record/display control; scene-specific actor/control identities are not established, so no new symbol name. |
 | `func_801015B0` | comment / locals only; name retained | Timed linked-record/display control; scene-specific actor/control identities are not established, so no new symbol name. |
+| `func_8010176C` | comment / locals only; name retained | Timed linked-record/display control; scene-specific actor/control identities are not established, so no new symbol name. |
+| `func_80101800` | comment / locals only; name retained | Timed linked-record/display control; scene-specific actor/control identities are not established, so no new symbol name. |
+| `func_8010189C` | comment / locals only; name retained | Timed linked-record/display control; scene-specific actor/control identities are not established, so no new symbol name. |
+| `Stg_scene_pair_start` | comment / locals only; name retained | Existing name retained: first frame spawns two markers; frame 0x3B calls the fade helper. |
+| `func_801019DC` | comment / locals only; name retained | Timed linked-record/display control; scene-specific actor/control identities are not established, so no new symbol name. |
+| `func_80101B2C` | `Stg_scene_init_script` (renamed) | Start-scene setup registers five entries, allocates effect records and installs script D_8010738C. |
+| `func_80101C80` | `Stg_scene_call_script_handler` (proposed) | Start-scene tick calls word 1 of the current fA4 script entry unless f08 is 0xFF. |
+| `func_80101CC0` | `Stg_scene_step_start` (proposed) | Start-scene state machine waits for player/CD readiness, runs the script and fill, then queues the CD routine and releases the player. |
+| `func_80101FD8` | skipped | FUNCTIONAL after D14 demotion; no fixture references this function, so it is outside the finished-function naming pass. |
+| `func_80102040` | `Stg_scene_update_actor_transform` (proposed) | Actor tick converts fixed position to pos, updates the record and submits its PS1 address. |
+| `StgHdlRec.fA4` | `script_entry` (proposed field) | Initializer installs D_8010738C; tick reads handler word 1 and controller tests its first byte for 0xFF. |

@@ -3,3 +3,4 @@ Stg_anim_start = 0x80105D5C; // type:func
 Stg_entry_setup = 0x801000B0; // type:func
 Stg_scene_pair_start = 0x801018DC; // type:func
 Stg_scene_pair_spawn = 0x80100B6C; // type:func
+Stg_scene_init_script = 0x80101B2C; // type:func
