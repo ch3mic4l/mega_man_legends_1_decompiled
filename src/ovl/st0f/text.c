@@ -57,7 +57,11 @@ extern s8 D_800C356D[], D_800B55FE[];
 
 /* Draw set-up of the title entry D_800C1B61 selects. The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to scratchpad 0x40..0x47
  * (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to 0x4C, a word of the entry's table to 0x50. D_800B55FE is cleared first.
- * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (func_800371A0) are started and func_8005DC10(0) runs and the controller's next step func_80100210 follows. */
+ * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (func_800371A0) are started and func_8005DC10(0) runs and the controller's next step func_80100210 follows.
+ * FUNCTIONAL: this C was MATCHING with the table word's address taken early, before the 0x48 store, only to steer the schedule (F354
+ * early pointer, refused 2026-11-03); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit cf9cbcda5 is the
+ * equivalence proof. */
+#ifdef NON_MATCHING
 void Stg_entry_setup(void) {
     s32 off;
     s32 x, y, w, h;
@@ -77,6 +81,7 @@ void Stg_entry_setup(void) {
     off = STAGE_RECT_WORD(off); /* from here the offset local holds the entry's word (the form that matches) */
     D_800B55FE[0] = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
+    /* device: early table pointer (F354), refused 2026-11-03 */
     extra = &D_80104C54[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
@@ -86,6 +91,9 @@ void Stg_entry_setup(void) {
     func_8005DC10(0);
     func_80100210();
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", Stg_entry_setup);
+#endif
 
 /* Calls func_8001DEE4(), then func_8001E4C4(&D_801058F8, &D_80105900[D_800C1B62[0]]), then
  * clears D_800989FC. */

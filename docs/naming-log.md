@@ -1006,3 +1006,11 @@ a guess. `D_800BC7F0`, `D_80124434`, `D_80124484` and `D_801245B0` keep `D_` for
 All eight assigned entries remain unchanged FUNCTIONAL after the ruling/history audit
 and fresh linked-resolver measurements (`docs/hard-m7-retry14a.md`). No completed
 conversion, new name, source-comment change or naming-table row; no `[sym]` commit.
+
+## m7-retry14b r1
+
+No function finished or promoted: all seven pool entries remain FUNCTIONAL and
+their source, existing comments and names are unchanged. Eight fresh scratch
+forms and the screened barriers are recorded in `docs/hard-m7-retry14b.md`.
+No rename, proposed name, field/global name, or `docs/naming.md` row was added;
+there is no new naming pass or `[sym]` commit to perform.
