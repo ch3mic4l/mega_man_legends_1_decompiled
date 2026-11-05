@@ -1,7 +1,8 @@
 /* DATA-OK: synthetic actor, private nine-entry R4 dispatch and callee effects.
  * Asm D914 copies motion/rotation before DA60, tests mode after that call,
  * stores the probe result before dispatch, compares unsigned animation bytes,
- * then ground -> follow-up -> conditional draw. All call snapshots are checked. */
+ * then ground -> follow-up -> conditional draw. Callees also change the live
+ * dispatch index and comparison byte; all call snapshots are checked. */
 #include "functest.h"
 #include "wraps.h"
 #include "common.h"
@@ -20,6 +21,8 @@ static u8 expected[PS1_RAM_SIZE], saved[PS1_RAM_SIZE];
 static int sequence[7];
 static unsigned calls, count, next_mode, animation, draw, table_index;
 static s32 probe_result;
+static unsigned callee_mode,after_motion_index;
+static u8 after_motion_ad,compare_animation;
 static void word(unsigned off,u32 v) { memcpy(expected+REC+off,&v,4); }
 static void half(unsigned off,u16 v) { memcpy(expected+REC+off,&v,2); }
 static void snapshot(void) { FT_CHECK(memcmp(ps1ram,expected,sizeof(expected))==0); }
@@ -31,7 +34,14 @@ static long long call(int kind,long long a,long long b,long long c) {
     else if(kind==FTG_22A8) FT_CHECK((u8 *)(intptr_t)a==ps1ram+REC && b==animation && c==0);
     else FT_CHECK((u8 *)(intptr_t)a==ps1ram+REC && b==0 && c==0);
     snapshot();
-    if(kind==FTG_ST1A_DA60) { expected[REC+8]=next_mode; ps1ram[REC+8]=next_mode; }
+    if(kind==FTG_ST1A_DA60) {
+        expected[REC+8]=next_mode; ps1ram[REC+8]=next_mode;
+        if(callee_mode&1) {
+            expected[REC+9]=after_motion_index;ps1ram[REC+9]=after_motion_index;
+            expected[REC+0xAD]=after_motion_ad;ps1ram[REC+0xAD]=after_motion_ad;
+        }
+    }
+    if(kind==FTG_3648C && (callee_mode&2)) {expected[REC+9]=table_index;ps1ram[REC+9]=table_index;}
     if(kind==FTG_ST1A_DD24) { expected[REC]=draw; ps1ram[REC]=draw; }
     return kind==FTG_3648C?probe_result:0;
 }
@@ -39,6 +49,7 @@ static void handler(StgRec *rec,unsigned index) {
     event(HANDLER+index); FT_CHECK((u8 *)rec==ps1ram+REC && index==table_index);
     word(0x358,(u32)probe_result); snapshot();
     expected[REC+0xAC]=animation; ps1ram[REC+0xAC]=animation;
+    if(callee_mode&2) {expected[REC+0xAD]=compare_animation;ps1ram[REC+0xAD]=compare_animation;}
 }
 static void h0(StgRec *r) { handler(r,0); }
 static void h1(StgRec *r) { handler(r,1); }
@@ -78,11 +89,15 @@ void functest_st1a_func_8010D914(void) {
         memcpy(expected+REC+0x2C,expected+REC+0x14,8); memcpy(expected+REC+0x34,expected+REC+0x1C,16);
         memcpy(expected+REC+0x5C,expected+REC+0x54,8); memcpy(expected+REC+0x15E,&tint,2);
         expected[REC+0xAD]=anims[old]; expected[REC+0x75]=expected[REC+0x74];
-        next_mode=modes[n]; animation=anims[new_anim]; draw=flags[d]; table_index=idx;
+        next_mode=modes[n]; animation=anims[new_anim]; draw=flags[d];
+        callee_mode=(m+n+old+new_anim+d+idx)%4;after_motion_index=(idx+1)%9;
+        table_index=(idx+((callee_mode&1)?1:0)+((callee_mode&2)?2:0))%9;
+        after_motion_ad=anims[(old+1)%4];
+        compare_animation=(callee_mode&2)?anims[(new_anim+1)%4]:(callee_mode&1)?after_motion_ad:anims[old];
         probe_result=idx==0?0:idx==1?-1:0x12345678; calls=0; count=1; sequence[0]=FTG_ST1A_DA60;
         if(next_mode!=2) {
-            sequence[count++]=FTG_3648C; sequence[count++]=HANDLER+idx;
-            sequence[count++]=animation==anims[old]?FTG_2488:FTG_22A8;
+            sequence[count++]=FTG_3648C; sequence[count++]=HANDLER+table_index;
+            sequence[count++]=animation==compare_animation?FTG_2488:FTG_22A8;
             sequence[count++]=FTG_ST1A_DDAC; sequence[count++]=FTG_ST1A_DD24;
             if(draw&2) sequence[count++]=FTG_C8CC;
         }
