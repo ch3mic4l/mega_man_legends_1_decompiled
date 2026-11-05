@@ -1099,7 +1099,7 @@ The report lists every other family copy and all dispositions.
 | `func_801026E8` | `Stg_scene_step_ascending_actor` (proposed) | D_80107504 mode dispatches D_801074F4[state], emits paired effects, then updates rotation and position. |
 | `func_801027A8` | `Stg_scene_step_actor_bob` (proposed) | D_80107504 mode increments a signed byte phase, writes sine-derived fixed Y and converts fixed position. |
 | `func_80102830` | `Stg_scene_dispatch_moving_actor` (proposed) | Actor update dispatches D_80107504[f09], updates the record and submits its PS1 address. |
-| `func_80102888` | `Stg_scene_update_moving_actor` (proposed) | Actor entry initializes on f08 zero, otherwise runs func_80102830. |
+| `func_80102888` | `Stg_scene_update_actor` (proposed) | Actor entry initializes on f08 zero, otherwise runs func_80102830. |
 | `func_801028C8` | skipped | FUNCTIONAL after D14 demotion; no fixture references this function, so it is outside the finished-function naming pass. |
 | `func_80102914` | `Stg_scene_apply_actor_animation` (proposed) | Animation update re-registers and starts animation 0 only when f0C differs from f0D, then records f0C.  Local naming skipped: original identifiers retained because formlint would require a body edit. |
 | `func_80102970` | `Stg_release_scene_actor` (proposed) | Calls func_80031824 to mark the scene actor for deferred release from the 0x3C0-byte pool. |
@@ -1107,14 +1107,14 @@ The report lists every other family copy and all dispositions.
 | `func_801029F4` | `Stg_start_sequence_a` (proposed) | Trigger func_80102C44 selects D_801075F0[index], resets its tick and starts channels 0x10/0x11 with parameters 0x2A,0x33,6. |
 | `func_80102A68` | `Stg_start_sequence_b` (proposed) | Trigger func_80102C44 selects D_80107614[index], resets its tick and starts channels 0x12/0x13 with parameters 0x2A,0x33,6. |
 | `func_80102ADC` | `Stg_step_sequences_ab` (proposed) | Scene trigger tick advances two effect sequences, following nonpositive tick backsteps and starting the next effect at each duration. |
-| `func_80102C44` | `Stg_step_sequence_triggers_ab` (proposed) | Matches two trigger cursors against Scene_work +8/+0x1C, starts sequences A/B and ticks func_80102ADC. |
+| `func_80102C44` | `Stg_step_sequence_triggers` (proposed) | Matches two trigger cursors against Scene_work +8/+0x1C, starts sequences A/B and ticks func_80102ADC. |
 | `func_80102D54` | skipped | FUNCTIONAL after D14 demotion; no fixture references this function, so it is outside the finished-function naming pass. |
 | `func_80102DDC` | `Stg_scene_start_animation_10` (proposed) | D_801076FC state starts animation 0x10, clears the event count and advances state. |
 | `func_80102E1C` | `Stg_scene_wait_four_animation_events` (proposed) | D_801076FC state raises fixed Y and starts animation 0x11 after four occurrences of frame 0x1B. |
 | `func_80102EA4` | `Stg_scene_wait_animation_frame_07` (proposed) | D_801076FC state advances when the animation cursor byte is 7. |
 | `func_80102ED4` | `Stg_scene_rise_until_frame_11` (proposed) | D_801076FC state raises fixed Y and advances on animation frame 0x11.  Local naming skipped: original identifiers retained because formlint would require a body edit. |
 | `func_80102F14` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
-| `func_80102F1C` | `Stg_scene_dispatch_animation_10` (proposed) | Actor mode dispatches D_801076FC[state]. |
+| `func_80102F1C` | `Stg_scene_dispatch_actor_state` (proposed) | Actor mode dispatches D_801076FC[state]. |
 | `func_80102F58` | `Stg_scene_start_animation_12` (proposed) | Actor mode starts animation 0x12 only in state zero and then advances state. |
 | `func_80102FA4` | `Stg_scene_start_animation_13` (proposed) | Actor mode starts animation 0x13 only in state zero and then advances state. |
 | `func_80102FF0` | `Stg_scene_start_animation_14` (proposed) | Actor mode starts animation 0x14 only in state zero and then advances state. |
@@ -1127,14 +1127,14 @@ The report lists every other family copy and all dispositions.
 | `func_801031F8` | `Stg_scene_wait_animation_frame_10` (proposed) | D_80107710 state increments the signed byte timer and advances on animation frame 0x10. |
 | `func_80103230` | `Stg_scene_advance_until_frame_18` (proposed) | D_80107710 state advances fixed Z and advances state on animation frame 0x18.  Local naming skipped: original identifiers retained because formlint would require a body edit. |
 | `func_80103274` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
-| `func_8010327C` | `Stg_scene_dispatch_animation_1A` (proposed) | Actor mode dispatches D_80107710[state]. |
+| `func_8010327C` | `Stg_scene_dispatch_actor_state` (proposed) | Actor mode dispatches D_80107710[state]. |
 | `func_801032B8` | `Stg_scene_dispatch_sequence_actor_ab` (proposed) | Actor update dispatches D_80107720[f09] and converts/moves the actor only when f0D is zero. |
-| `func_80103320` | `Stg_scene_update_sequence_actor_ab` (proposed) | Actor entry initializes A/B sequences on f08 zero, otherwise runs func_801032B8. |
+| `func_80103320` | `Stg_scene_update_actor` (proposed) | Actor entry initializes A/B sequences on f08 zero, otherwise runs func_801032B8. |
 | `func_80103360` | `Stg_scene_step_sequence_actor_ab` (proposed) | Actor entry with f03 zero updates its animation and A/B sequence triggers. |
 | `func_801033A4` | `Stg_start_sequence_c` (renamed) | Trigger func_801035F4 selects D_8010781C[index], resets its tick and starts channels 0x10/0x11 with parameters 0x33,0x37,5. |
 | `func_80103418` | `Stg_start_sequence_d` (renamed) | Trigger func_801035F4 selects D_80107844[index], resets its tick and starts channels 0x12/0x13 with parameters 0x33,0x37,5. |
 | `func_8010348C` | `Stg_step_sequences_cd` (proposed) | Scene trigger tick advances the C/D effect sequences with duration backsteps and starts each next effect. |
-| `func_801035F4` | `Stg_step_sequence_triggers_cd` (proposed) | Matches two trigger cursors against Scene_work +8/+0x1C, starts sequences C/D and ticks func_8010348C. |
+| `func_801035F4` | `Stg_step_sequence_triggers` (proposed) | Matches two trigger cursors against Scene_work +8/+0x1C, starts sequences C/D and ticks func_8010348C. |
 | `func_80103704` | skipped | FUNCTIONAL after D14 demotion; no fixture references this function, so it is outside the finished-function naming pass. |
 | `func_80103788` | `Stg_scene_start_animation_01` (proposed) | Actor mode starts animation 0x01 only in state zero and then advances state. |
 | `func_801037D4` | `Stg_scene_arm_animation_07` (proposed) | D_80107994 state starts animation 7, arms a 90-tick countdown and advances state. |
@@ -1145,11 +1145,11 @@ The report lists every other family copy and all dispositions.
 | `func_801038E0` | `Stg_scene_start_animation_02_at_frame_00` (proposed) | Actor state starts animation 0x02 and advances state on animation frame 0x00. |
 | `func_80103934` | `Stg_scene_start_animation_04_at_frame_22` (proposed) | Actor state starts animation 0x04 and advances state on animation frame 0x22. |
 | `func_80103988` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
-| `func_80103990` | `Stg_scene_dispatch_animation_07` (proposed) | Actor mode dispatches D_80107994[state]. |
+| `func_80103990` | `Stg_scene_dispatch_actor_state` (proposed) | Actor mode dispatches D_80107994[state]. |
 | `func_801039CC` | `Stg_scene_start_animation_03_at_frame_00` (proposed) | Actor state starts animation 0x03 and advances state on animation frame 0x00. |
 | `func_80103A20` | `Stg_scene_start_animation_01_at_frame_00` (renamed) | Actor state starts animation 0x01 and advances state on animation frame 0x00. |
 | `func_80103A74` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
-| `func_80103A7C` | `Stg_scene_dispatch_animation_03` (proposed) | Actor mode dispatches D_801079A0[state]. |
+| `func_80103A7C` | `Stg_scene_dispatch_actor_state` (proposed) | Actor mode dispatches D_801079A0[state]. |
 | `func_80103AB8` | `Stg_scene_start_animation_05` (proposed) | Actor mode starts animation 0x05 only in state zero and then advances state. |
 | `func_80103B04` | `Stg_scene_start_animation_06` (proposed) | Actor mode starts animation 0x06 only in state zero and then advances state. |
 | `func_80103B50` | `Stg_scene_start_animation_07` (proposed) | Actor mode starts animation 0x07 only in state zero and then advances state. |
@@ -1158,7 +1158,7 @@ The report lists every other family copy and all dispositions.
 | `func_80103C28` | `Stg_scene_wait_animation_frame_12` (proposed) | D_801079AC state advances on animation frame 0x12. |
 | `func_80103C58` | `Stg_scene_advance_until_frame_17` (proposed) | D_801079AC state advances fixed Z and advances state on animation frame 0x17.  Local naming skipped: original identifiers retained because formlint would require a body edit. |
 | `func_80103C98` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
-| `func_80103CA0` | `Stg_scene_dispatch_animation_09` (proposed) | Actor mode dispatches D_801079AC[state]. |
+| `func_80103CA0` | `Stg_scene_dispatch_actor_state` (proposed) | Actor mode dispatches D_801079AC[state]. |
 | `func_80103CDC` | `Stg_scene_dispatch_sequence_actor_cd` (proposed) | Actor update dispatches D_801079BC[f09]. |
 | `func_80103D18` | `Stg_scene_step_sequence_actor_cd` (proposed) | Actor entry initializes if needed, dispatches its mode, conditionally converts/moves, then updates C/D triggers and linked rotation. |
 | `D_8010A5F8` | `Stg_sequence_a_cursor` (proposed data) | stored PS1 cursor selected from D_801075F0; the sequence calls use parameters 0x2A,0x33,6. |
