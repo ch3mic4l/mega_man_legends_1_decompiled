@@ -17,28 +17,29 @@ static unsigned count, cursor, mode;
 static s32 scene;
 static void put16(u8 *p, u16 v) { memcpy(p, &v, 2); }
 /* Deterministic opaque-call effects, shared only by the model and its stand-in. */
-static void effects(u8 *p, s32 *event, unsigned n) {
-    if (mode == 0) return;
+static s32 effects(u8 *p, s32 event, unsigned n) {
+    if (mode == 0) return event;
     p[0xA] = (u8)(mode == 4 ? 255 : 182 + n * 73); /* PS1-layout */
     p[0xD] = (u8)(mode == 4 ? 255 : mode + n * 91); /* PS1-layout */
     p[0x118] ^= 0xA9; p[0x4E3] ^= 0x5A; /* PS1-layout */
     p[0x14] ^= 0x69; p[0x54] ^= 0x96; /* PS1-layout */
-    if (mode == 2) *event = n == 3 ? 0xA5 : 0x8E;
-    if (mode == 3) *event = 0xA5;
-    if (mode == 1) *event = n == 0 ? 0xA5 : 0;
+    if (mode == 2) event = n == 3 ? 0xA5 : 0x8E;
+    if (mode == 3) event = 0xA5;
+    if (mode == 1) event = n == 0 ? 0xA5 : 0;
+    return event;
 }
 static void emit(int kind, long long b, long long c) {
     FT_CHECK(count < 5);
     calls[count].kind = kind; calls[count].b = b; calls[count].c = c;
     calls[count].scene = scene; memcpy(calls[count].image, expected, WIN);
-    effects(expected, &scene, count++);
+    scene = effects(expected, scene, count++);
 }
 static long long call(int kind, long long a, long long b, long long c) {
     FT_CHECK(cursor < count);
     if (cursor >= count) return 0;
     FT_CHECK(kind == calls[cursor].kind && (u8 *)(intptr_t)a == active && b == calls[cursor].b && c == calls[cursor].c);
     FT_CHECK(D_800C4C58 == calls[cursor].scene && memcmp(active, calls[cursor].image, WIN) == 0);
-    effects(active, &D_800C4C58, cursor++);
+    D_800C4C58 = effects(active, D_800C4C58, cursor++);
     return 0;
 }
 void functest_st06_func_8011680C(void) {
