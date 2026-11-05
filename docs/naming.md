@@ -532,6 +532,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1e St1eScroll +0x06` | `St1eScroll.line_in_row` (keeps `h`) | field | proposed (m7-solsw91 fix 1): within-row line counter read/reset/advanced by `func_80102FD8`; member spelling unchanged. |
 | `st1e 0x801033B4` | `Stg_anim_start` | func | proposed (m7-solsw91): Loads script/first command by script_id, initializes duration/image/ticks, then enters state 1. |
 | `st1e 0x80103450` | `Stg_anim_update` | func | proposed (m7-solsw91): Counts shown ticks, advances expired entries, requests release on end, and updates the palette. |
 | `st1e 0x801034B8` | `Stg_anim_palette_step` | func | proposed (m7-solsw91): Blends previous/current RGB15 palettes by shown/entry ticks, or copies the previous palette once. |

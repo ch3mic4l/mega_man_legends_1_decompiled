@@ -289,13 +289,13 @@ void Stg_draw_scroll_sprite(u8 mode, u8 sprite_index, s16 y);
 typedef struct {
     s32 frame;
     s16 row;
-    u16 line_in_row;
+    u16 h;
 } St1eScroll;
 PS1_LAYOUT(St1eScroll, 8);
 #ifndef VERSION_PC
 STATIC_ASSERT(STG_OFF(St1eScroll, frame) == 0, st1escroll_frame);
 STATIC_ASSERT(STG_OFF(St1eScroll, row) == 4, st1escroll_row);
-STATIC_ASSERT(STG_OFF(St1eScroll, line_in_row) == 6, st1escroll_h);
+STATIC_ASSERT(STG_OFF(St1eScroll, h) == 6, st1escroll_h);
 #endif
 
 /* Proposed Stg_scroll_sprite_list (FUNCTIONAL): state 1 of D_801058DC draws three
@@ -306,7 +306,7 @@ STATIC_ASSERT(STG_OFF(St1eScroll, line_in_row) == 6, st1escroll_h);
 void func_80102FD8(StgRec *obj) {
     St1eScroll *scroll = (St1eScroll *)((u8 *)obj + 0x28); /* PS1-layout */
     s16 row = scroll->row;
-    u16 line_in_row = scroll->line_in_row;
+    u16 line_in_row = scroll->h;
     s32 y = 0x102 - scroll->frame % 18;
 
     if (row >= 0) {
@@ -329,12 +329,12 @@ void func_80102FD8(StgRec *obj) {
     if (scroll->frame % 18 == 0) {
         if (Stg_scroll_sprite_data.list[scroll->row][3] == 0) {
             scroll->row = scroll->row + 1;
-            scroll->line_in_row = 0;
+            scroll->h = 0;
         } else {
-            scroll->line_in_row++;
-            if ((s16)scroll->line_in_row == Stg_scroll_sprite_data.list[(s16)scroll->row][3] + 1) {
+            scroll->h++;
+            if ((s16)scroll->h == Stg_scroll_sprite_data.list[(s16)scroll->row][3] + 1) {
                 scroll->row++;
-                scroll->line_in_row = 0;
+                scroll->h = 0;
             }
         }
     }
