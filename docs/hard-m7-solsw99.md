@@ -117,7 +117,7 @@ resolved whole-unit NON_MATCHING lines / score / built:original bytes.
 | `func_8003B5B4` | 13 / 710 / 764:764 | Untried: scalar byte extern would conflict with the canonical array object. `hard-m7-retry10a.md`, `hard-m7-solsw27.md`, `hard-m7-solsw65.md`. No D1 or game-variable memmap workaround. |
 | `func_8001DD88` | 15 / 1275 / 56:56 | Untried: absolute stream-byte access versus configured -G32 and required overlapping-stream order. `hard-m7-mainrule1.md`, `hard-m7-solsw64.md`. No compiler-setting change. |
 | `func_80035724` | 17 / 1000 / 432:452 | Untried: original frame pad and common-tail cross-jumping. Typed coordinates, complete arms, widths and hit-slot placements already logged; `hard-m7-retry12b.md`, `hard-m7-solsw53.md`, `hard-m7-solsw59.md`. |
-| `func_8001456C` | 25 / 1115 / 1360:1364 | Fresh resumed retry: best current form 8 / 435 / 1364:1364; CLUT branch remains. Complete tab/plate-link arms were already measured. `hard-m7-maintwelfth1.md`, `hard-m7-solsw51.md`, `hard-m7-solsw69.md`. |
+| `func_8001456C` | 25 / 1115 / 1360:1364 | Fresh resumed miss: best 5 / 35 / 1364:1364; the CLUT branch shape now matches, but palette-index registers still differ. Complete tab/plate-link arms were already measured. `hard-m7-maintwelfth1.md`, `hard-m7-solsw51.md`, `hard-m7-solsw69.md`. |
 | `func_8001E968` | 26 / 143 / 384:384 | Untried: source/result register allocation. Typed input, helpers, table-store order and direct returns already measured; `hard-m7-retry12c.md`, `hard-m7-solsw10.md`, `hard-m7-solsw50.md`, `hard-m7-solsw68.md`. No empty reload boundary. |
 | `func_80063C30` | 31 / 823 / 704:704 | Untried: active-byte load/base sharing and frame/register allocation. Defined views already measured; exact negative array index remains UB. `hard-m7-mainseventh1.md`, `hard-m7-retry11b.md`, `hard-m7-solsw60.md`. |
 | `func_8001E550` | 63 / 2503 / 364:368 | Untried: original fourth vector word is unwritten and consumed by callees. Keep the defined zero; `hard-m7-retry12c.md`, `hard-m7-solsw50.md`, `hard-m7-solsw68.md`. |
@@ -235,3 +235,122 @@ NOT TESTED attempt tries to cache the `MATRIX.t` array as a new array local;
 that generated assignment is not valid C and is not a retained-source finding.
 The earlier setup attempt raced build.ninja regeneration, causing an unknown
 expected target; make expected and a sequential rerun resolved that setup error.
+
+
+## Resumed miss: func_8001456C
+
+About 42 active minutes across 21:18..21:31 and 21:52..22:20 PST; the intervening
+bone proof, promotion and naming pass are excluded. No menu source change is
+retained. The existing assembly-derived func_8001456C fixture remains.
+
+The best full-width ordinary-C form is **5 lines / score 35 / 1364:1364 B**, up
+from the resolved 25 / 1115 / 1360:1364 control. It takes the plate packet through
+p++ at AddPrim, supplies the fourth tab's display-buffer expression directly in
+the call argument, and derives a real selected palette entry t+1 before the
+existing default-first choice of GetClut calls. The compiler shares the call.
+This preserves all packet writes and both reads of the mode byte around the
+opaque GetClut call. No parameter is narrowed; signed multiplication stays
+within the range implied by the signed-byte mode. Only base/selected palette
+register assignments still differ; the complete target instruction extent and
+branch shape are recovered. This is not MATCHING.
+
+The probes cover real primitive cursors, actual palette choices, complete call
+arms and joins, the 11-02 consumed-value reuse, and an honest Game_work prefix
+with its real fields +0x18 and +0x5B (the documented record is 0x210 bytes).
+The typed pointer uses both distinct fields across calls under the 10-26 rule;
+inline and early forms tie the best, while a late pointer regresses. That view,
+its new declaration and its possible cross-declaration exception work are not
+retained. No exception or shared type was edited.
+
+The following table records every measured alternative, not an automated
+permutation search. Forms are handwritten. All figures are isolated resolved
+comparisons against the same object and current linked ELF. Setup failures
+(C89 declaration placement and a scratch rewrite selecting two conditionals)
+were corrected before the corresponding successful measurements.
+
+One readonly-entry diagnostic incorrectly moved the mode load above GetTPage;
+it is explicitly excluded as a source-order violation. The corrected readonly
+scope keeps the load after GetTPage and before GetClut. The three final s16
+computed-value diagnostics were considered questions only; none matched and
+none is retained or used as a new ruling. No register hint, fake alias, reload
+barrier, parked numeric constant, compiler flag, or permuter was used.
+
+| Explicit form | Lines | Score | Built / original B | Disposition |
+| --- | ---: | ---: | ---: | --- |
+| `explicit_scale_labels` | 21 | 945 | 1356 / 1364 | miss |
+| `selected_unsigned_scale_call` | 16 | 1100 | 1364 / 1364 | miss |
+| `nested_selected_scale` | 21 | 945 | 1356 / 1364 | miss |
+| `distinct_clut_coordinate` | 20 | 930 | 1356 / 1364 | miss |
+| `complete_default_link` | 25 | 1115 | 1360 / 1364 | miss |
+| `default_link_plate_cursor` | 20 | 930 | 1356 / 1364 | miss |
+| `complete_case1_link_plate_cursor` | 20 | 1130 | 1368 / 1364 | miss |
+| `default_and_case1_link_plate_cursor` | 20 | 1130 | 1368 / 1364 | miss |
+| `default_unsigned_scale_call` | 16 | 1100 | 1364 / 1364 | miss |
+| `default_first_mixed_scale_calls` | 16 | 915 | 1364 / 1364 | miss |
+| `conditional_call_results` | 16 | 1100 | 1364 / 1364 | miss |
+| `conditional_call_results_unsigned_default` | 16 | 1100 | 1364 / 1364 | miss |
+| `selection_reused_in_default_call` | 29 | 1173 | 1364 / 1364 | miss |
+| `selection_reused_in_selected_call` | 29 | 1173 | 1364 / 1364 | miss |
+| `coordinate_reused_in_each_call_arm` | 16 | 1100 | 1364 / 1364 | miss |
+| `direct_fourth_db_and_cursor` | 17 | 475 | 1356 / 1364 | miss |
+| `direct_fourth_db_old_cursor` | 17 | 475 | 1356 / 1364 | miss |
+| `captured_fourth_slot` | 17 | 475 | 1356 / 1364 | miss |
+| `selected_unsigned_direct_db` | 8 | 620 | 1364 / 1364 | miss |
+| `selected_unsigned_captured_slot` | 8 | 620 | 1364 / 1364 | miss |
+| `direct_both_tail_db` | 17 | 475 | 1356 / 1364 | miss |
+| `selected_unsigned_direct_both_db` | 8 | 620 | 1364 / 1364 | miss |
+| `scaled_selected_initializer` | 223 | 6217 | 1336 / 1364 | miss |
+| `scaled_default_initializer` | 223 | 6262 | 1336 / 1364 | miss |
+| `pixel_selected_bias` | 223 | 6187 | 1332 / 1364 | miss |
+| `pixel_default_bias` | 223 | 6667 | 1328 / 1364 | miss |
+| `unscaled_default_bias` | 223 | 6227 | 1328 / 1364 | miss |
+| `default_first_direct_db` | 8 | 435 | 1364 / 1364 | miss |
+| `default_first_conditional_calls` | 8 | 435 | 1364 / 1364 | miss |
+| `two_pixel_choices` | 224 | 6767 | 1340 / 1364 | miss |
+| `two_entry_choices_branch_calls` | 17 | 630 | 1360 / 1364 | miss |
+| `pixel_choice_record` | 222 | 7191 | 1340 / 1364 | miss |
+| `pixel_choice_array` | 223 | 7431 | 1344 / 1364 | miss |
+| `entry_reused_default_arm` | 8 | 435 | 1364 / 1364 | miss |
+| `entry_reused_selected_arm` | 8 | 435 | 1364 / 1364 | miss |
+| `readonly_entry_branch_calls` | 25 | 1220 | 1352 / 1364 | excluded: wrong load order |
+| `selected_entry_before_default_first_calls` | 5 | 35 | 1364 / 1364 | miss |
+| `selected_entry_before_selected_first_calls` | 6 | 420 | 1364 / 1364 | miss |
+| `selected_entry_conditional_call_results` | 5 | 35 | 1364 / 1364 | miss |
+| `normal_entry_before_default_first_calls` | 6 | 230 | 1364 / 1364 | miss |
+| `selected_entry_and_default_value_reuse` | 5 | 35 | 1364 / 1364 | miss |
+| `selected_entry_adjacent_palette` | 5 | 35 | 1364 / 1364 | miss |
+| `scoped_readonly_clut_entry` | 8 | 435 | 1364 / 1364 | miss |
+| `selected_decl_before_base` | 5 | 35 | 1364 / 1364 | miss |
+| `selected_index_function_scope` | 5 | 35 | 1364 / 1364 | miss |
+| `base_index_function_scope` | 5 | 35 | 1364 / 1364 | miss |
+| `both_indices_function_scope` | 5 | 35 | 1364 / 1364 | miss |
+| `both_indices_function_scope_selected_first` | 5 | 35 | 1364 / 1364 | miss |
+| `selected_index_first_local` | 5 | 35 | 1364 / 1364 | miss |
+| `selected_entry_switch_default_first` | 5 | 35 | 1364 / 1364 | miss |
+| `selected_entry_switch_selected_first` | 6 | 420 | 1364 / 1364 | miss |
+| `typed_clut_result_join` | 5 | 35 | 1364 / 1364 | miss |
+| `selected_entry_real_call_labels` | 5 | 35 | 1364 / 1364 | miss |
+| `selected_entry_unsigned_base_shift` | 5 | 35 | 1364 / 1364 | miss |
+| `readonly_palette_choices_original_load` | 5 | 35 | 1364 / 1364 | miss |
+| `game_work_fields_inline` | 5 | 35 | 1364 / 1364 | miss |
+| `game_work_typed_pointer_late` | 38 | 1655 | 1360 / 1364 | miss |
+| `game_work_typed_pointer_early` | 5 | 35 | 1364 / 1364 | miss |
+| `phase_snapshot_selected_first` | 5 | 35 | 1364 / 1364 | miss |
+| `phase_snapshot_base_first` | 5 | 35 | 1364 / 1364 | miss |
+| `phase_value_reused_for_palette_base` | 5 | 35 | 1364 / 1364 | miss |
+| `phase_reuse_adjacent_palette_outputs` | 16 | 195 | 1360 / 1364 | miss |
+| `full_word_unsigned_base` | 5 | 35 | 1364 / 1364 | miss |
+| `full_word_unsigned_selected` | 5 | 35 | 1364 / 1364 | miss |
+| `take_packet_from_cursor` | 122 | 1388 | 1364 / 1364 | miss |
+| `packet_then_advance_before_link` | 60 | 1285 | 1364 / 1364 | miss |
+| `packet_then_advance_after_link` | 60 | 505 | 1364 / 1364 | miss |
+| `bounded_s16_palette_base_question` | 5 | 35 | 1364 / 1364 | diagnostic only; no ruling requested |
+| `bounded_s16_selected_entry_question` | 5 | 35 | 1364 / 1364 | diagnostic only; no ruling requested |
+| `bounded_s16_both_entries_question` | 7 | 620 | 1364 / 1364 | diagnostic only; no ruling requested |
+| `fourth_cursor_postincrement` | 25 | 1115 | 1360 / 1364 | miss |
+| `plate_cursor_postincrement` | 20 | 930 | 1356 / 1364 | miss |
+| `both_tail_postincrements` | 20 | 930 | 1356 / 1364 | miss |
+| `every_packet_postincrement` | 20 | 930 | 1356 / 1364 | miss |
+| `selection_reused_for_coordinate` | 38 | 1188 | 1360 / 1364 | miss |
+| `coordinate_reused_for_clut` | 25 | 1115 | 1360 / 1364 | miss |
+| `selection_reuse_with_postincrements` | 33 | 1003 | 1356 / 1364 | miss |
