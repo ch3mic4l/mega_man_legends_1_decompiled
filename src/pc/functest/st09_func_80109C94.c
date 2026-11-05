@@ -2,7 +2,8 @@
  * func_80109C94.s selects the sound/control path before calling sound,
  * reloads +36A after sound and +56 after bearing, then writes state/counter
  * and tint. Keep the original numeric matrix and add focused call-effect
- * cases; sound IDs are checked as full s32 words. */
+ * cases; sound IDs are checked as full s32 words. Descriptor/table/root
+ * inputs must remain unchanged, including entries not used by the case. */
 #include "functest.h"
 #include "wraps.h"
 #include "common.h"
@@ -46,9 +47,10 @@ static s32 bearing(SVECTOR *a,SVECTOR *b){
 }
 static void exercise(u32 damage,u32 mask,u32 health,u32 count,u32 grp,u8 position,
                      u32 angle,s32 result,u8 limit,u8 index,unsigned scenario,unsigned seed){
-    u8 initial[sizeof(StgRec)];StgRec expected_record;u8 *expected=(u8 *)&expected_record;
+    u8 initial[sizeof(StgRec)],expected_table[1024],expected_desc[16];StgRec expected_record;u8 *expected=(u8 *)&expected_record;
     u32 hit_word=mask|damage;unsigned i;int active=damage!=0,hit=active && (mask&0x38000000)!=0;
     memset(ps1ram+TABLE,0,1024);put32(ps1ram+TABLE+index*4,PS1_A(ps1ram+DESC));memset(ps1ram+DESC,0x5a,16);ps1ram[DESC+9]=limit;
+    memcpy(expected_table,ps1ram+TABLE,sizeof(expected_table));memcpy(expected_desc,ps1ram+DESC,sizeof(expected_desc));
     for(i=0;i<sizeof(initial);i++)initial[i]=(u8)(i*37+seed);
     initial[2]=index;put32(initial+0x35C,hit_word);put16(initial+0x6E,health);put16(initial+0x352,count);
     put16(initial+0x348,grp);put16(initial+0x36A,position);put16(initial+0x56,angle);
@@ -76,6 +78,7 @@ static void exercise(u32 damage,u32 mask,u32 health,u32 count,u32 grp,u8 positio
     memcpy(ps1ram+REC,initial,sizeof(initial));calls=0;
     FT_CHECK(st09__func_80109C94((StgRec *)(ps1ram+REC))==1);
     FT_CHECK(calls==(active?1+expect_turn:0));FT_CHECK(memcmp(ps1ram+REC,expected,sizeof(expected_record))==0);
+    FT_CHECK(D_80098844==PS1_A(ps1ram+TABLE) && memcmp(ps1ram+TABLE,expected_table,sizeof(expected_table))==0 && memcmp(ps1ram+DESC,expected_desc,sizeof(expected_desc))==0);
 }
 void functest_st09_func_80109C94(void){
     static const u32 damages[]={0,1,2,255,65536,((1u<<24)-1u)},masks[]={0,0x04000000,0x08000000,0x10000000,0x20000000,0x38000000,(1u<<31)};
