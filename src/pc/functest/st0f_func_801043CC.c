@@ -11,7 +11,8 @@
 #include <string.h>
 
 void st0f__func_801043CC(StgRec *);
-extern s32 D_80106138;
+/* PS1-layout: the symbol spans three words; this test observes only its address. */
+extern s32 D_80106138[3];
 #define WIN 0x600
 static u8 *active, expected[WIN];
 static struct { int kind; long long a, b, c; u8 image[WIN];  } calls[4];
@@ -58,7 +59,7 @@ void functest_st0f_func_801043CC(void) {
         put32(expected + 0x78, 0); emit(FTG_8E6C, (long long)(intptr_t)active, 0, 0);
         put16(expected + 0x16, (u16)height); put32(expected + 0x20, (u32)height << 16);
         put16(expected + 0x6E, 0); put16(expected + 0xB0, 0); put16(expected + 0xB2, 0);
-        put32(expected + 0x10, PS1_A(&D_80106138));
+        put32(expected + 0x10, PS1_A(D_80106138));
         emit(FTG_DCD0, 0x223, 0, 0); emit(FTG_22A8, (long long)(intptr_t)active, 0, 0);
         expected[9] = 0;
         st0f__func_801043CC((StgRec *)active);
