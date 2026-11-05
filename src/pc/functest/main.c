@@ -1,3 +1,8 @@
+void functest_st17_func_80103014(void);
+void functest_st17_func_801033E4(void);
+void functest_st17_func_80100828(void);
+void functest_st17_func_8010F23C(void);
+void functest_st17_func_80104F98(void);
 void functest_st13_func_80102600(void);
 void functest_st05_func_8010E244(void);
 void functest_st05_func_80128FC8(void);
@@ -31,6 +36,11 @@ static const struct {
     const char *name;
     void (*run)(void);
 } tests[] = {
+    {"st17_func_80103014", functest_st17_func_80103014},
+    {"st17_func_801033E4", functest_st17_func_801033E4},
+    {"st17_func_80100828", functest_st17_func_80100828},
+    {"st17_func_8010F23C", functest_st17_func_8010F23C},
+    {"st17_func_80104F98", functest_st17_func_80104F98},
     {"func_800203A8", functest_func_800203A8},
     {"func_8002196C", functest_func_8002196C},
     {"func_80037CD8", functest_func_80037CD8},
