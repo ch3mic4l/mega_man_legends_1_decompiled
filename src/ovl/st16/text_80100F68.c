@@ -672,6 +672,7 @@ void func_80101F84(void *unused, StgInitA *init, s32 idx) {
 }
 
 extern u32 D_80103C54[];
+/* Sets the bytes f11 and fF to 0, f10 to -1 and the word f08 to D_80103C54[idx]. */
 /* Proposed Stg_select_vertex_C_second_script: selects the second vertex script, resets its byte
  * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
@@ -788,6 +789,7 @@ void func_8010225C(ObjHdr *h) {
 }
 
 void func_80031988(u8 *arg0);
+/* The same function as st02's func_801048C0 (identical asm: tools/families.py). */
 /* Proposed StgFx_step_radial_fall: integrates radial speed with acceleration -0x147A, frees a
  * negative-radius effect, or rotates its radial position about the parent. Other overlay copies defer
  * the family rename.
@@ -844,6 +846,9 @@ void func_80102404(StgRec *r) {
 }
 
 extern s8 Game_stage;
+/* Sets f0E = 0, ORs 2 into kind, f14 = 0x3CC80027 when Game_stage == 0x16 (else 0x3C880026), f18 =
+ * 0x2E808080, the word at +0x38 = 0xA0000, f26 = 0, f34 = 0, the word at +0x3C = 0xFFFF0000, then
+ * f08++. */
 /* Proposed StgFx_init_particle_emitter: initializes a type-6 emitter with stage-specific sprite words,
  * radial state and frame zero. Other overlay copies defer the family rename.
  */
@@ -868,6 +873,15 @@ extern u8 D_80103C71[];
 
 void func_801024B8(StgFx *);
 
+/* Reads the record at f28 (src). Rotates the vector held in the halfwords at +0x2C/+0x2E/+0x30
+ * about Y by src f56 (RotMatrixY, ApplyMatrixSV) and stores src f1C, f20, f24 (each >> 16) plus
+ * the result into f1C, f1E, f20. While f34 (signed) <= 0x8FFFFF: f34 += 0x170A3, the word at +0x38
+ * += 0x8000, the word at +0x3C -= 0x147A. Then f26 = (f26 + 1) & 3, f24 = f34 >> 16, f22/f23 =
+ * D_80103C70/D_80103C71[f26 * 4], f0E += 1. When f0E (as s8) == 4: asks func_80031618 for a record
+ * and, if non-NULL, fills it (kind 1, f2 6, f3 0, f0C 6, f0D 1, f14 0x3C48002E, f24 0x12, f22
+ * 0x80, f23 0xA0, f18 0x2E202020, f28 = this record, +0x2C = rand() & 0xFFF, +0x2E = (rand() &
+ * 0x1F) + 0x64, +0x30 = src f56, words +0x34/+0x38 = this record's +0x38/+0x3C); f0E = 0
+ * afterwards either way. */
 /* Proposed StgFx_step_particle_emitter: follows the rotated parent offset, advances the sprite cycle
  * and spawns a radial particle every four ticks. Other overlay copies defer the family rename.
  */
@@ -946,6 +960,8 @@ void func_801026CC(StgRec *r) {
     func_80102404(r);
 }
 
+/* ORs 2 into kind, sets f14 = 0x3CC80027 when Game_stage == 0x16 (else 0x3C880026), f18 =
+ * 0x2E808080, f26 = 0 and f08++. */
 /* Proposed StgFx_init_attached_sprite: sets the stage-specific sprite words, tint and frame zero, then
  * advances f08. Other overlay copies defer the family rename.
  */
@@ -968,6 +984,8 @@ typedef struct {
     u16 f2;
 } StgFxFrame;
 extern StgFxFrame D_80103C80[4];
+/* Places the effect at its parent's position offset by pos2 rotated about the parent's heading, then steps its 4-frame animation cycle.
+ * The same function as st02's func_80104D88 (identical asm: tools/families.py). */
 /* Proposed StgFx_step_attached_sprite: rotates the local offset about the parent heading and advances
  * the four-frame sprite cycle. Other overlay copies defer the family rename.
  */
@@ -1018,6 +1036,8 @@ void func_801028C8(StgRec *r) {
 }
 
 extern s32 D_80103C90[];
+/* Step of an effect record that fades out (the same code as st00's func_801181E4; the table here is D_80103C90): counts f0F up; at 8 frees the record (func_80031988),
+ * otherwise loads f18 from the table indexed by f0F and adds 0x10 to f24, clamped to 0x120. Called by func_8010299C. Argument: the effect record. No return value. */
 /* Proposed StgFx_step_growing_fade: steps the eight-tick tint table, grows f24 to at most 0x120 and
  * frees the effect at tick eight. Other overlay copies defer the family rename.
  */
@@ -1043,6 +1063,7 @@ void func_8010299C(StgRec *r) {
     func_8010291C((StgFx *)r); /* the same effect record seen as StgFx (PS1-layout) */
 }
 
+/* Increments the byte at +8 of the record. */
 /* Proposed Stg_advance_record_state: increments the record state byte at offset 0x08. Other overlay
  * copies defer the family rename.
  */
@@ -1051,6 +1072,11 @@ void func_801029E4(u8 *p) {
     p[8]++;
 }
 
+/* Rotates the vector pos2 about Y by the halfword rot.y of the record at f28 (RotMatrixY,
+ * ApplyMatrixSV), then asks func_80031618 for two records and, for each one that is non-NULL,
+ * fills it: kind 1, f2 6, f3 2, f0C 6, f0D 1, f0E 0 (first) or 1 (second), f0F 0, f14 = 0x3CC80027
+ * when Game_stage == 0x16 (else 0x3C880026), f24 0x90 or 0x24, f22 0xA0, f23 0x20, f1C/f1E/f20 =
+ * rotated vector plus the parent's fix x/y/z >> 16, f18 0x2E808080. */
 /* Proposed StgFx_spawn_sprite_pair: rotates the parent-relative offset and allocates two type-6
  * sprites with sizes 0x90 and 0x24. Other overlay copies defer the family rename.
  */
@@ -1160,6 +1186,8 @@ void func_80102C98(ObjHdr *h) {
     PS1_FN(StgFn, D_80103CB0[((StgRec *)h)->f03])((StgRec *)h);
 }
 
+/* Asks func_80031618 for a record; when non-NULL sets kind 1, f2 6, f3 = b3, f0D 0, f28 = w28,
+ * the halfwords at +0x2C/+0x2E/+0x30 = h2c/h2e/h30 and returns it; returns NULL otherwise. */
 /* Proposed StgFx_spawn_attached: allocates a type-6 effect and stores its parent address, local offset
  * and variant, returning NULL when full. Other overlay copies defer the family rename.
  */
