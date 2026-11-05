@@ -2928,9 +2928,34 @@ void Cd_sync_cb(u8 intr, u8 *result) {
 extern s32 D_80098A7C;
 extern s32 D_8009881C;
 extern u32 D_800987A4; /* the PS1 address the sector data goes to (u32: it keeps its 4 bytes on the PC) */
+extern u8 D_80098814[]; /* the read position (CdlLOC) */
+#ifdef NON_MATCHING
+/* Starts the sector-by-sector read of file `file` into `dest`: resets the state bytes, sets the read position from the file's LBA, the destination
+ * and the remaining size, installs Cd_ready_cb_buffer and issues the seek (2) and read (6) commands.
+ * FUNCTIONAL; equivalence test: src/pc/functest/func_8001CC7C.c. The original rebuilds the addresses of D_80098814 and D_80098A98 before each call
+ * where cc1 keeps them in saved registers (docs/hard.md, "func_8001CC7C"), the only difference. */
+void Cd_ready_cb_buffer(u8 intr, u8 *result);
 
+void func_8001CC7C(s32 file, u8 *dest) {
+    s32 lba;
 
+    lba = Cd_file_table[file].lba;
+    D_800988C0 = 1;
+    D_80098B42 = 7;
+    Cd_error_flags = 0;
+    D_80098828 = 0;
+    D_80098964 = 0;
+    D_80098A7C = lba;
+    CdIntToPos(lba, D_80098814);
+    D_800987A4 = PS1_A(dest);
+    D_8009881C = Cd_file_table[file].size;
+    CdReadyCallback(Cd_ready_cb_buffer);
+    Cd_control_b_retry(2, D_80098814, D_80098A98);
+    Cd_control_b_retry(6, NULL, D_80098A98);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001CC7C);
+#endif
 
 
 /* CdReady callback of the read into a buffer: each data-ready sector (interrupt 1) is checked against the expected position (error 0x40); whole 0x800-byte sectors go to the destination D_800987A4 (the first word of the first one is checked against the file table's first4, error 0x20), the last partial sector is copied byte by byte, and the drive is paused when the file is done. Any other interrupt is error 4; an error sets D_800988C0 to 0x80 and removes the callback. */
@@ -2991,7 +3016,6 @@ void Cd_ready_cb_buffer(u8 intr, u8 *result) {
 
 /* Like func_8001CC7C, for the ring-buffer reader: clear the ring flags and the write index, set up the position and size of file `file` and install Cd_ready_cb_ring.
  * MATCHING (m7-farmperm3, a farm permuter best of score 10): the read position is held in a local `pos` taken before the flag-clearing loop. */
-extern u8 D_80098814[]; /* the read position (CdlLOC) */
 void Cd_ready_cb_ring(u8 intr, u8 *result);
 
 void func_8001CF98(s32 file) {

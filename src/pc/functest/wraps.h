@@ -657,6 +657,10 @@ extern FtGenHook *ft_hook_st06_func_80105D20;
 
 extern FtGenHook *ft_hook_solsw105;
 
+/* Optional CdReadyCallback recorder (defined in Cd_supervise.c): when set and that test is not running, the wrap hands it the callback and returns NULL. */
+typedef void FtCdReadyHook(void (*cb)(u8 intr, u8 *result));
+extern FtCdReadyHook *ft_hook_cdready;
+
 /* Optional word-wide sound-ID recorder; NULL preserves the legacy hook. */
 typedef void FtSoundWord(s32 id, void *pos);
 extern FtSoundWord *ft_hook_func_8001A050_word;
