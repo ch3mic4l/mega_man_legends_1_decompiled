@@ -50,11 +50,12 @@ static void move(u8 *r,s32 a,s32 b,s32 c) { event(MOVE,(intptr_t)r,a,b,c,0,0); }
 static void sound(s16 id,void *pos) { event(SOUND,id,(intptr_t)pos,0,0,0,0); }
 static void model(void) {
     long long r=(intptr_t)(ps1ram+BASE);
+    PL_WORK *player=(PL_WORK *)D_800B51B0;
     u16 heading=g16(expected,0x56),counter,timer,diff,absdiff;
     int selection;
-    emit(TURN,r+0x14,(intptr_t)(D_800B51B0+0x14),(s16)heading,32,0,0,turn_result);
+    emit(TURN,r+0x14,(intptr_t)&player->pos,(s16)heading,32,0,0,turn_result);
     heading=(u16)((heading+(u32)turn_result)&4095); p16(expected,0x56,heading);
-    emit(CONE,r+0x1C,heading,0x400,(intptr_t)(D_800B51B0+0x1C),D_800B5206[0],0x800,cone_result);
+    emit(CONE,r+0x1C,heading,0x400,(intptr_t)&player->fix,D_800B5206[0],0x800,cone_result);
     counter=g16(expected,0x518);
     if(!(expected[6]&128)) counter=0;
     else if(counter<30) counter++;
