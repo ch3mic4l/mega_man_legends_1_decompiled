@@ -1,6 +1,6 @@
 # m7-solsw95 r1: FUNCTIONAL-to-MATCHING retries
 
-Current outcome: **0 promoted, 5 fresh conversion misses, 15 untried**.
+Current outcome: **0 promoted, 6 fresh conversion misses, 14 untried**.
 All pool source remains at `897f4a11d801ea639da51f2c7fd929d30d2514c4`.
 
 The orchestrator clarified at 21:10 PST on 2026-11-04 that the cutoff is
@@ -209,3 +209,34 @@ introduced.
 All fresh forms worsen the 3-line / score-210, 40/40 B control. The original
 constant/load register placement and return-delay slot remain unresolved.
 No source, fixture or unsupported form is retained. No new ruling question.
+
+### func_8001B33C: unchanged FUNCTIONAL (about 4 minutes)
+
+Earlier: `hard-m7-retry3a.md`, `hard-m7-mainsixteenth1.md`,
+`hard-m7-solsw26.md`, and `hard-m7-solsw56.md`.
+The sequence cursor ending at +36 remains excluded. Fresh alternatives use a
+truthful block-scope completion `s16 D_80098AF8[16]`: exactly 32 bytes for four
+slots. Character indexing starts from the complete array's address, and an
+access-number cursor advances within the sixteen-element s16 array. No source
+pointer is formed beyond +32, and every mode/sequence read is at a live slot.
+
+The array-walk and honest-view rulings cover the live byte cursor and access
+cursor. The indexed forms compute valid field addresses only for indices 0..3;
+a cached mode is read after the nonempty-access test and before any call.
+They preserve call arguments, order, mode signedness and all four slots.
+
+| Selected-function form | Lines | Score | C / expected B |
+|---|---:|---:|---:|
+| Unchanged control | 20 | 682 | 152 / 168 |
+| Single cursor over the complete byte representation | 27 | 520 | 164 / 168 |
+| Byte-offset loop and indexed character fields | 36 | 2095 | 180 / 168 |
+| Indexed fields with a mode snapshot and continue | 27 | 1840 | 180 / 168 |
+| Access-number cursor and indexed character fields | 28 | 963 | 168 / 168 |
+
+The lowest fresh score is 520 (27 lines, 164/168 B), while the exact-size
+hybrid remains 28 lines / score 963. Neither beats the older honest bounded
+forms or matches the target's independent sequence-address lifetime. The
+unchanged control is 20 lines / score 682, 152/168 B. No source retained.
+One hybrid measurement collided with build.ninja regeneration (`unexpected
+EOF`); it supplied no score and was rerun successfully after make check ended.
+Subsequent probes and builds were serialized. No new ruling question.
