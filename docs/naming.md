@@ -552,7 +552,7 @@ What happens elsewhere (measured on the loader rename):
 | `st02 0x8010636C` | `Stg_texture_animate_tile5` | func | proposed; m7-solsw88 r1: Animates tile 5 with five timed frames from D_80107E4C/D_80107E69; writes. |
 | `st02 0x8010644C` | `Stg_texture_animate_tile6` | func | proposed; m7-solsw88 r1: Animates tile 6 with nine timed frames from D_80107E4C/D_80107E75; writes. |
 | `st02 0x8010652C` | `Stg_texture_animate_tile7` | func | proposed; m7-solsw88 r1: Animates both slots of tile 7 with 12 timed frames from. |
-| `st02 StgBurst +8/+10` | `height` / `width` | fields | m7-solsw88 r1: Stg_burst_draw uses old w on y, old h on x; private type. |
+| `st02 StgBurst +8/+10` | `height` / `width` | fields | proposed; m7-solsw88 r1: w controls y extent, h controls x extent in Stg_burst_draw. |
 | `st02 0x80105724` | `Stg_fx7_spawn` | func | proposed; m7-solsw88 r1: Allocates a kind-7 effect by subtype: a parent gives yaw-rotated random x/z. |
 | `st02 0x80105884` | `Stg_fx_follow_spawn` | func | proposed; m7-solsw88 r1: Allocates a kind-7 subtype-2 parent-following sprite, stores its offset and. |
 | `st02 0x8010592C` | `Stg_burst_draw` | func | m7-solsw88 r1: Draws a StgBurst textured quad centred at x/y with its width and height,. |

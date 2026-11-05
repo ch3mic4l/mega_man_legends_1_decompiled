@@ -390,8 +390,10 @@ void func_80104264(StgRec *obj) {
     PS1_FN(StgFn, D_80107AB8[obj->f08])(obj);
 }
 
-/* Every eighth tick allocates a child, copies emitter parameters and randomized x/z offsets,
- * then advances it by the saved step count. Called by func_801043E8 and func_80104448; effect identity is unknown. */
+/* Attempts child allocation when the incremented f0B counter equals 8; success resets it
+ * to 0–3 (another attempt after 5–8 calls), while failure does not reset it. Copies emitter
+ * parameters and randomized x/z offsets, then advances the child by the saved step count.
+ * Called by func_801043E8 and func_80104448; the effect identity is unknown. */
 void func_801042A0(StgRec *emitter) {
     u8 *child;
     s32 step;
@@ -608,8 +610,12 @@ void func_80104870(ObjHdr *h) {
     }
 }
 
-/* Steps a detached kind-6 child: integrates radius and angle, rotates its offset by yaw,
- * and adds the parent position; releases a negative radius. Proposed name: Stg_fx_orbit_step (copies outside pool). */
+/* Per frame: f34 += 0x8000; fix2.y -= 0x147A; pos2.y += fix2.y >> 16; pos2.x = (pos2.x + (fix2.x
+ * >> 16)) & 0xFFF. When pos2.y < 0 calls func_80031988(rec) and returns. Otherwise builds local_offset =
+ * (rcos(pos2.x) * pos2.y >> 12, rsin(pos2.x) * pos2.y >> 12, 0), rotates it by RotMatrixY(pos2.z)
+ * / ApplyMatrixSV, and sets the halfwords f1C, f1E, f20 to the same fields of the record whose
+ * address is in f28 plus the rotated x, y, z. */
+/* Proposed name: Stg_fx_orbit_step (copies outside pool). */
 void func_801048C0(StgRec *rec) {
     StgMove *motion = (StgMove *)rec;
     StgFx *fx = (StgFx *)rec;
@@ -646,7 +652,7 @@ void func_801048C0(StgRec *rec) {
     yaw_matrix[0] = 0x1000;
     RotMatrixY(yaw, (MATRIX *)yaw_matrix);
     ApplyMatrixSV((MATRIX *)yaw_matrix, &local_offset, &world_offset);
-    /* the parent address is read again for each halfword: caching it local_offset a local changes 4 listing lines */
+    /* the parent address is read again for each halfword: caching it in a local changes 4 listing lines */
     fx->f1C = PS1_P(StgFx, rec->f28)->f1C + world_offset.vx; /* NEEDED: reread rec->f28 x3 cached in a new local of the field's own type; 4 differing lines (formlint). */
     fx->f1E = PS1_P(StgFx, rec->f28)->f1E + world_offset.vy;
     fx->f20 = PS1_P(StgFx, rec->f28)->f20 + world_offset.vz;
@@ -719,7 +725,7 @@ void func_80104AB8(StgFx *fx) {
         *(s32 *)((u8 *)fx + 0x38) = *(s32 *)((u8 *)fx + 0x38) + 0x8000; /* PS1-layout */
         *(s32 *)((u8 *)fx + 0x3C) = *(s32 *)((u8 *)fx + 0x3C) - 0x147A; /* PS1-layout */
     }
-    fx->f26 = (fx->f26 + 1) & 3; /* f26 is reread below (not cached local_offset a local): caching it changes 10 lines and shrinks the function from 532 to 524 bytes */ /* NEEDED: reread fx->f26 x3 cached in a new local of the field's own type; 12 differing lines, size 532 -> 524 B (formlint). */
+    fx->f26 = (fx->f26 + 1) & 3; /* f26 is reread below (not cached in a local): caching it changes 10 lines and shrinks the function from 532 to 524 bytes */ /* NEEDED: reread fx->f26 x3 cached in a new local of the field's own type; 12 differing lines, size 532 -> 524 B (formlint). */
     fx->f24 = (s32)fx->f34 >> 16;
     fx->f22 = D_80107AC4[fx->f26 * 4];
     fx->f23 = D_80107AC5[fx->f26 * 4];
@@ -871,8 +877,13 @@ void func_80104FE4(u8 *record) {
     record[8]++;
 }
 
-/* Spawns two kind-6 expanding children at a yaw-rotated parent-relative offset,
- * with stage-selected texture and different initial sizes. Proposed name: Stg_fx_expand_spawn_pair (copies outside pool). */
+/* Takes local_offset = pos2 (x, y, z) of this record, rotates it with RotMatrixY(halfword at rot.y of the
+ * record whose address is in f28) and ApplyMatrixSV. Then allocates two nodes with
+ * func_80031618(); each, when non-NULL, gets kind = 1, f2 = 6, f3 = 2, f0C = 6, f0D = 1, f0F = 0,
+ * f14 = 0x3CC80027 (Game_stage 0x16) or 0x3C880026, f22 = 0xA0, f23 = 0x20, f18 = 0x2E808080, and
+ * f1C, f1E, f20 = the rotated x, y, z plus the upper halves of that record's fix.x, fix.y, fix.z.
+ * The first node has f0E = 0 and f24 = 0x90, the second f0E = 1 and f24 = 0x24. */
+/* Proposed name: Stg_fx_expand_spawn_pair (copies outside pool). */
 void func_80104FF8(StgRec *rec) {
     s32 yaw_matrix[8]; /* the MATRIX, built by word stores: matching (a typed MATRIX with equivalent component stores changes 16 listing lines and grows the function by 20 bytes) */
     SVECTOR local_offset;
@@ -1083,15 +1094,15 @@ typedef struct {
     u8 pad1[3];
     u16 x;
     u16 y;
-    u16 height; /* Stg_burst_draw uses this for the vertical extent. */
-    u16 width;  /* Stg_burst_draw uses this for the horizontal extent. */
+    u16 w; /* Proposed name: height; Stg_burst_draw uses w for the vertical extent. */
+    u16 h; /* Proposed name: width; Stg_burst_draw uses h for the horizontal extent. */
 } StgBurst;
 PS1_LAYOUT(StgBurst, 0xC);
 
 void Stg_burst_draw(StgBurst *);
 extern StgBurst Stg_burst_entries[4];
 
-/* Kind-7 subtype 3 from Stg_fx7_handlers: decrements y and releases the record at zero;
+/* Kind-7 subtype 3 from Stg_fx7_handlers: decrements y and releases the record when y <= 0;
  * otherwise draws four translated entries from Stg_burst_entries through Stg_burst_draw. */
 void Stg_burst_step(StgFx *fx) {
     StgBurst burst;
@@ -1109,8 +1120,8 @@ void Stg_burst_step(StgFx *fx) {
         burst.tag = entry->tag;
         burst.x = fx->f1C + entry->x;
         burst.y = fx->f1E + entry->y;
-        burst.height = entry->height;
-        burst.width = entry->width;
+        burst.w = entry->w;
+        burst.h = entry->h;
         Stg_burst_draw(&burst);
         entry++;
         i++;
@@ -1136,8 +1147,8 @@ StgFx *func_80105724(u32 parent_address, s32 offset_x, s32 offset_y, s32 offset_
     StgFx *fx;
     s32 yaw;
     /* matching form: the original's x, y, z parameters are halfwords (each one is copied into a second register at entry, as cc1 2.7.2 does for an s16
-     * parameter), but the overlay declares them s32: these narrow copies, declared local_offset this order, make the same registers; the plain form (the parameters
-     * stored directly) puts the copies local_offset v1/a0 and changes 22 lines */
+     * parameter), but the overlay declares them s32: these narrow copies, declared in this order, make the same registers; the plain form (the parameters
+     * stored directly) puts the copies in v1/a0 and changes 22 lines */
     s16 x = offset_x; /* narrow: an s32 copy changes 20 lines and shrinks the function from 352 to 340 bytes */ /* NEEDED: local x; s16 -> s32: 20 differing lines, size 352 -> 340 B (formlint). */
     s16 z = offset_z; /* narrow: an s32 copy changes 21 lines and shrinks the function from 352 to 340 bytes */ /* NEEDED: local z; s16 -> s32: 21 differing lines, size 352 -> 340 B (formlint). */
     s16 y = offset_y; /* narrow: an s32 copy swaps the s5/s6 registers of y and z (9 lines) */ /* NEEDED: local y; s16 -> s32: 9 differing lines (formlint). */
@@ -1213,13 +1224,13 @@ void Stg_burst_draw(StgBurst *burst) {
     prim->code = 0x2E;
     /* The paired corners are chained stores (one computed value, no reload of burst between the two stores). */
     prim->r0 = prim->g0 = prim->b0 = 0x20;
-    left = burst->x - ((s16)burst->width >> 1); /* NEEDED: cast (s16) removed (expression); 3 differing lines, size 284 -> 280 B (formlint). NEEDED: reread burst->width x2 cached in a new local of the field's own type; 59 differing lines, size 284 -> 276 B (formlint). */
+    left = burst->x - ((s16)burst->h >> 1); /* NEEDED: cast (s16) removed (expression); 3 differing lines, size 284 -> 280 B (formlint). NEEDED: reread burst->h x2 cached in a new local of the field's own type; 59 differing lines, size 284 -> 276 B (formlint). */
     prim->x0 = prim->x2 = left;
-    prim->x1 = prim->x3 = burst->width + left;
-    /* Caching burst->height in a local of its own type (s16) changes 61 lines and 284 -> 276 B; the field is read twice as the asm does. */
-    top = burst->y - ((s16)burst->height >> 1); /* NEEDED: cast (s16) removed (expression); 3 differing lines, size 284 -> 280 B (formlint). NEEDED: reread burst->height x2 cached in a new local of the field's own type; 61 differing lines, size 284 -> 276 B (formlint). */
+    prim->x1 = prim->x3 = burst->h + left;
+    /* Caching the u16 field burst->w in a u16 local changes 61 lines (284 -> 276 B); the field is read twice as the asm does. */
+    top = burst->y - ((s16)burst->w >> 1); /* NEEDED: cast (s16) removed (expression); 3 differing lines, size 284 -> 280 B (formlint). NEEDED: reread burst->w x2 cached in a new local of the field's own type; 61 differing lines, size 284 -> 276 B (formlint). */
     prim->y0 = prim->y1 = top;
-    prim->y2 = prim->y3 = burst->height + top;
+    prim->y2 = prim->y3 = burst->w + top;
     u_base = (u32)burst->tag << 5;
     prim->u0 = prim->u2 = u_base + 0x20;
     prim->u1 = prim->u3 = u_base + 0x3F;
@@ -1311,7 +1322,7 @@ u8 *func_80031734(void);
  * the parent fixed-point position. Sets grey 0x808080; the rendered object identity is unknown. */
 void func_80105C28(StgRec *rec, s32 offset_x, s32 offset_y, s32 offset_z) {
     StgFx *fx;
-    s32 yaw_matrix[8]; /* declared before local_offset: the matrix sits below the vector local_offset the frame */
+    s32 yaw_matrix[8]; /* declared before local_offset: the matrix sits below the vector in the frame */
     StgPos local_offset;
     s32 yaw;
 
@@ -1322,7 +1333,7 @@ void func_80105C28(StgRec *rec, s32 offset_x, s32 offset_y, s32 offset_z) {
         local_offset.x = offset_x;
         local_offset.y = offset_y;
         local_offset.z = offset_z;
-        yaw_matrix[1] = 0; /* yaw_matrix[0] is stored last, as local_offset the original */
+        yaw_matrix[1] = 0; /* yaw_matrix[0] is stored last, as in the original */
         yaw_matrix[2] = 0x1000;
         yaw_matrix[3] = 0;
         yaw_matrix[4] = 0x1000;
@@ -1423,9 +1434,12 @@ void func_80105E60(StgRec *rec) {
     }
 }
 
-/* Advances a palette-animation command, honoring its signed jump/end control; updates
- * image addresses and duration, resets ticks and returns -1 at completion, else zero.
- * Proposed name: Stg_anim_advance (copies outside pool). */
+/* Animation step. prev_image = cur_image; reads the signed ctl byte of the command at entry. When
+ * ctl is negative: for -1, returns -1 if entry_ticks == ticks_shown (otherwise falls through to
+ * reload the same entry); for any other negative value entry = script + (ctl & 0x7F) * 4. When ctl
+ * is not negative entry += 4. Then entry_ticks = dur of the (new) entry, ticks_shown = 0,
+ * cur_image = D_800AD168 + (lo + (hi << 8)) * 2, and returns 0. */
+/* Proposed name: Stg_anim_advance (copies outside pool). */
 s32 func_80106054(StgAnim *animation) {
     StgAnimCmd *c; /* current script command */
     s8 control; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */ /* NEEDED: local control; s8 -> s32: 9 differing lines, size 180 -> 172 B (formlint). */
@@ -1595,8 +1609,12 @@ void func_8010644C(StgRec *rec) {
 extern u8 D_80107E88[];
 extern u8 D_80107E89[];
 
-/* Animates both slots of tile 7 with 12 timed frames from D_80107E88/D_80107E89,
- * writing their UV boxes through func_8002DE04. Proposed name: Stg_texture_animate_tile7 (copies outside pool). */
+/* f0C += 1; when (s8)f0C equals D_80107E89[f0D * 2]: f0D += 1, f0C = 0, and f0D wraps to 0 on
+ * reaching 0xC. With k = D_80107E88[f0D * 2]: s0 = (k % 6) * 0x28, s1 = (k / 6) * 0x28.
+ * func_8002DC84(tile_info, f1C, 0, 7); then for slot 0 and slot 1 in turn: func_8002DD1C(uv, tile_info[2],
+ * slot), sets the eight bytes of uv from s0 (even bytes) and s1 (odd bytes) plus constants, and
+ * calls func_8002DE04(the address tile_info[2], slot, uv). */
+/* Proposed name: Stg_texture_animate_tile7 (copies outside pool). */
 void func_8010652C(StgRec *rec) {
     s32 tile_info[4];
     u8 uv[8];
