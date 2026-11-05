@@ -2303,11 +2303,11 @@ FtGenHook *ft_hook_st00_func_801164A8;
 
 s32 __real_SquareRoot0(s32);
 
-s32 __wrap_SquareRoot0(s32 a) { return ft_hook_st00_func_801164A8 ? (s32)ft_hook_st00_func_801164A8(FTG_ROOT0, a, 0, 0) : __real_SquareRoot0(a); }
+s32 __wrap_SquareRoot0(s32 a) { if (ft_hook_st00_func_801164A8) return (s32)ft_hook_st00_func_801164A8(FTG_ROOT0, a, 0, 0); if (ft_hook_solsw105) return (s32)ft_hook_solsw105(FTG_SQROOT0, FTG_ARG(a), 0, 0); return __real_SquareRoot0(a); }
 
 s32 __real_ratan2(s32, s32);
 
-s32 __wrap_ratan2(s32 a, s32 b) { return ft_hook_st00_func_801164A8 ? (s32)ft_hook_st00_func_801164A8(FTG_ATAN2, a, b, 0) : __real_ratan2(a, b); }
+s32 __wrap_ratan2(s32 a, s32 b) { if (ft_hook_st00_func_801164A8) return (s32)ft_hook_st00_func_801164A8(FTG_ATAN2, a, b, 0); if (ft_hook_solsw105) return (s32)ft_hook_solsw105(FTG_ATAN2, FTG_ARG(a), FTG_ARG(b), 0); return __real_ratan2(a, b); }
 
 MATRIX *__real_RotMatrixX(s32, MATRIX *);
 
@@ -2361,7 +2361,7 @@ void st09__func_8010DAFC(StgRec *a) { if (ft_st09_d6ec_wrap && ft_gen_hook) ft_g
 
 int ft_st09_e94c_wrap;
 s32 __real_func_800302E4(u8 *a, u8 *b);
-s32 __wrap_func_800302E4(u8 *a, u8 *b) { return ft_st09_e94c_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_302E4, FTG_ARG(a), FTG_ARG(b), 0) : __real_func_800302E4(a,b); }
+s32 __wrap_func_800302E4(u8 *a, u8 *b) { if (ft_st09_e94c_wrap && ft_gen_hook) return (s32)ft_gen_hook(FTG_302E4, FTG_ARG(a), FTG_ARG(b), 0); if (ft_hook_solsw105) return (s32)ft_hook_solsw105(FTG_302E4, FTG_ARG(a), FTG_ARG(b), 0); return __real_func_800302E4(a,b); }
 s32 __real_st09__func_8010F8E8(StgRec *a);
 s32 st09__func_8010F8E8(StgRec *a) { return ft_st09_e94c_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST09_F8E8, FTG_ARG(a), 0, 0) : __real_st09__func_8010F8E8(a); }
 
@@ -2410,15 +2410,12 @@ void st19__func_80113A2C(void *a, void *b) { if (ft_hook_solsw105) ft_hook_solsw
 void __real_st19__func_80115008(void *a, void *b);
 void st19__func_80115008(void *a, void *b) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST19_15008, FTG_ARG(a), FTG_ARG(b), 0); else __real_st19__func_80115008(a,b); }
 s32 __real_SquareRoot0(s32 a);
-s32 __wrap_SquareRoot0(s32 a) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_SQROOT0, FTG_ARG(a), 0, 0) : __real_SquareRoot0(a); }
 s32 __real_ratan2(s32 a, s32 b);
-s32 __wrap_ratan2(s32 a, s32 b) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_ATAN2, FTG_ARG(a), FTG_ARG(b), 0) : __real_ratan2(a,b); }
 void __real_st13__func_8010B9F0(StgRec *a);
 void st13__func_8010B9F0(StgRec *a) { if (ft_hook_solsw105) ft_hook_solsw105(FTG_ST13_B9F0, FTG_ARG(a), 0, 0); else __real_st13__func_8010B9F0(a); }
 s32 __real_st13__func_8010C46C(StgRec *a);
 s32 st13__func_8010C46C(StgRec *a) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_ST13_C46C, FTG_ARG(a), 0, 0) : __real_st13__func_8010C46C(a); }
 s32 __real_func_800302E4(u8 *a, u8 *b);
-s32 __wrap_func_800302E4(u8 *a, u8 *b) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_302E4, FTG_ARG(a), FTG_ARG(b), 0) : __real_func_800302E4(a,b); }
 s32 __real_st13__func_8011043C(StgRec *a);
 s32 st13__func_8011043C(StgRec *a) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_ST13_1043C, FTG_ARG(a), 0, 0) : __real_st13__func_8011043C(a); }
 s16 __real_st13__func_8010B82C(StgRec *a, s32 b);
