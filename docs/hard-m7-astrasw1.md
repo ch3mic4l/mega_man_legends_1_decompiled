@@ -63,3 +63,18 @@ has a worse score. The existing registration call and PC hook were unchanged.
 Approximately one minute of function-specific inspection and probes, with
 shared setup and validation excluded. No naming change: the object's identity
 is not established, and no function was promoted.
+
+## func_801028C8 — unchanged FUNCTIONAL
+
+Unit: `st02/text`; colour `0x4210`.
+
+| Form | Differing lines | Score | Bytes built/expected |
+|---|---:|---:|---:|
+| Original, refused cast | 1 | 5 | 76/76 |
+| P | 10 | 935 | 80/76 |
+| R | 10 | 935 | 80/76 |
+| S | 9 | 1265 | 76/76 |
+
+Best typed score: **935**, P/R. The typed baseline reproduces the earlier source comment's ten-line, four-byte miss. Rotation stores remain z, x, y.
+Approximately one minute of function-specific inspection and probes, excluding
+shared setup and validation. No naming change or promotion.
