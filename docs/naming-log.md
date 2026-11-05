@@ -1014,3 +1014,11 @@ their source, existing comments and names are unchanged. Eight fresh scratch
 forms and the screened barriers are recorded in `docs/hard-m7-retry14b.md`.
 No rename, proposed name, field/global name, or `docs/naming.md` row was added;
 there is no new naming pass or `[sym]` commit to perform.
+
+## m7-solsw95 r1
+
+No function finished or promoted. The 20 pool functions remain FUNCTIONAL;
+the local clock was already past the brief's conversion cutoff when work
+started. Baseline measurements are recorded in `docs/hard-m7-solsw95.md`.
+No new name, proposal row or naming pass is required, and no `[sym]` commit
+was made.
