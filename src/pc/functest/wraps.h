@@ -544,4 +544,6 @@ enum { FTG_ST0B_4404 = 47412 };
 
 enum { FTG_ST0B_33C8 = 43256 };
 
+enum { FTG_ST0B_2DD8 = 41736 };
+
 #endif
