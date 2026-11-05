@@ -24,7 +24,7 @@ static void effects(u8 *p, unsigned n) {
     p[9] ^= 0xA5; p[0x158] ^= 0x39; p[0x15E] ^= 0x87; /* PS1-layout */
     p[0x20] ^= 0x72; p[0x78] ^= 0x19; p[0x440] ^= 0x81; /* PS1-layout */
     /* The first call may replace the position before the query reads it. */
-    if (n == 0) put16(p + 0x16, (u16)(get16(p + 0x16) ^ 0x9275));
+    if (n == 0) put16(p + 0x16 /* PS1-layout */, (u16)(get16(p + 0x16 /* PS1-layout */) ^ 0x9275));
 }
 static void emit(int kind) {
     FT_CHECK(count < 2);
