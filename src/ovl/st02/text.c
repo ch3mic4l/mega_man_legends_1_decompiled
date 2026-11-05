@@ -2118,6 +2118,7 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80103704);
 #endif
 
 /* When state is 0: func_800322A8(rec, 1, 0) and state += 1. */
+/* Proposed: Stg_scene_start_animation_01. */
 void func_80103788(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 1, 0);
@@ -2126,6 +2127,7 @@ void func_80103788(StgRec *rec) {
 }
 
 /* func_800322A8(arg0, 7, 0), f0C = 0x5A, state++. */
+/* Proposed: Stg_scene_arm_animation_07. */
 void func_801037D4(StgRec *rec) {
     func_800322A8((u8 *)rec, 7, 0);
     rec->f0C = 0x5A;
@@ -2133,6 +2135,7 @@ void func_801037D4(StgRec *rec) {
 }
 
 /* f0C-- (a signed byte). When the byte at the address in f98 is 0x1C: state++. */
+/* Proposed: Stg_scene_wait_animation_frame_1C. */
 void func_80103818(StgRec *rec) {
     rec->f0C = (s8) (rec->f0C - 1);
     if (*PS1_P(u8, rec->f98) == 0x1C) {
@@ -2141,6 +2144,7 @@ void func_80103818(StgRec *rec) {
 }
 
 /* f0C-- (a byte). When it reaches 0: f08++ in the record whose address the word at f44 holds. */
+/* Proposed: Stg_scene_advance_link_after_countdown. */
 void func_80103850(StgRec *arg0) {
     u8 temp_v0;
     StgRec *temp_v1;
@@ -2157,6 +2161,7 @@ void func_80103850(StgRec *arg0) {
 void func_8010388C(StgRec *rec) {}
 
 /* When state is 0: func_800322A8(rec, 7, 0) and state += 1. */
+/* Proposed: Stg_scene_start_animation_07. */
 void func_80103894(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 7, 0);
@@ -2165,6 +2170,7 @@ void func_80103894(StgRec *rec) {
 }
 
 /* When the byte at the address in f98 is 0: func_800322A8(arg0, 2, 0) and state++. */
+/* Proposed: Stg_scene_start_animation_02_at_frame_00. */
 void func_801038E0(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0) {
         func_800322A8((u8 *)rec, 2, 0);
@@ -2173,6 +2179,7 @@ void func_801038E0(StgRec *rec) {
 }
 
 /* When the byte at the address in f98 is 0x22: func_800322A8(arg0, 4, 0) and state++. */
+/* Proposed: Stg_scene_start_animation_04_at_frame_22. */
 void func_80103934(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0x22) {
         func_800322A8((u8 *)rec, 4, 0);
@@ -2180,6 +2187,7 @@ void func_80103934(StgRec *rec) {
     }
 }
 
+/* Empty handler; its specific scene role is unknown. */
 void func_80103988(StgRec *rec) {}
 
 extern u32 D_80107994[];

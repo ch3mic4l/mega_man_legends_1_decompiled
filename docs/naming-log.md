@@ -1135,6 +1135,16 @@ The report lists every other family copy and all dispositions.
 | `func_80103418` | `Stg_start_sequence_d` (renamed) | Trigger func_801035F4 selects D_80107844[index], resets its tick and starts channels 0x12/0x13 with parameters 0x33,0x37,5. |
 | `func_8010348C` | `Stg_step_sequences_cd` (proposed) | Scene trigger tick advances the C/D effect sequences with duration backsteps and starts each next effect. |
 | `func_801035F4` | `Stg_step_sequence_triggers_cd` (proposed) | Matches two trigger cursors against Scene_work +8/+0x1C, starts sequences C/D and ticks func_8010348C. |
+| `func_80103704` | skipped | FUNCTIONAL after D14 demotion; no fixture references this function, so it is outside the finished-function naming pass. |
+| `func_80103788` | `Stg_scene_start_animation_01` (proposed) | Actor mode starts animation 0x01 only in state zero and then advances state. |
+| `func_801037D4` | `Stg_scene_arm_animation_07` (proposed) | D_80107994 state starts animation 7, arms a 90-tick countdown and advances state. |
+| `func_80103818` | `Stg_scene_wait_animation_frame_1C` (proposed) | D_80107994 state decrements the signed byte countdown and advances on animation frame 0x1C. |
+| `func_80103850` | `Stg_scene_advance_link_after_countdown` (proposed) | D_80107994 state decrements the byte countdown and advances the f44-linked record f08 when it expires. |
+| `func_8010388C` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
+| `func_80103894` | `Stg_scene_start_animation_07` (proposed) | Actor mode starts animation 0x07 only in state zero and then advances state. |
+| `func_801038E0` | `Stg_scene_start_animation_02_at_frame_00` (proposed) | Actor state starts animation 0x02 and advances state on animation frame 0x00. |
+| `func_80103934` | `Stg_scene_start_animation_04_at_frame_22` (proposed) | Actor state starts animation 0x04 and advances state on animation frame 0x22. |
+| `func_80103988` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
 | `D_8010A5F8` | `Stg_sequence_a_cursor` (proposed data) | stored PS1 cursor selected from D_801075F0; the sequence calls use parameters 0x2A,0x33,6. |
 | `D_8010A5FC` | `Stg_sequence_a_tick` (proposed data) | elapsed tick counter reset at selection and each duration boundary; the sequence calls use parameters 0x2A,0x33,6. |
 | `D_8010A600` | `Stg_sequence_b_cursor` (proposed data) | stored PS1 cursor selected from D_80107614; the sequence calls use parameters 0x2A,0x33,6. |
