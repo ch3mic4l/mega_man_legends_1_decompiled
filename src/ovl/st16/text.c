@@ -24,6 +24,9 @@ extern u8 D_80103490[];
 extern u8 D_801034AC[];
 extern u8 D_801034C0[];
 extern s8 D_800B5320;
+/* Stores the addresses of D_801033D0, D_80103470, D_8010348C, D_80103490, D_801034AC and
+ * D_801034C0, in that order, in the scratchpad words at +0x58, +0x5C, +0x60, +0x64, +0x68 and
+ * +0x6C; then D_800B5320 = 0 (byte). */
 /* Proposed Stg_install_object_tables: installs the six object-table addresses in scratchpad 0x58..0x6C
  * and clears D_800B5320. Other overlay copies defer the family rename.
  */
@@ -100,6 +103,8 @@ void func_80100270(void) {
 extern s8 D_800C1B62[];
 extern u32 D_801036BC[];
 extern u8 D_800989F8[];
+/* Calls the handler whose address is the word at index (s8)D_800C1B61[0] of the table at address
+ * D_801036BC[(s8)D_800C1B62[0]], with D_800989F8 as the record. */
 /* Proposed Stg_dispatch_entry: selects the stage/entry table by D_800C1B62/D_800C1B61 and dispatches
  * D_800989F8. Other overlay copies defer the family rename.
  */
@@ -109,6 +114,7 @@ void func_80100280(void) {
 
 void func_8001DDE4(s32 arg0);
 
+/* When f04 == 0: func_8001DDE4(0x31) and f04++. */
 /* Starts transition mode 0x31 once for this entry handler, then advances f04.
  * func_8001DDE4 initializes Scene_work when the player is alive. */
 void Stg_begin_transition_31(StgRec *r) {
@@ -121,6 +127,7 @@ void Stg_begin_transition_31(StgRec *r) {
 /* Empty: the body does nothing. */
 void func_80100320(StgRec *r) {}
 
+/* When f04 == 0: func_8001DDE4(0x32) and f04++. */
 /* Starts transition mode 0x32 once for this entry handler, then advances f04.
  * func_8001DDE4 initializes Scene_work when the player is alive. */
 void Stg_begin_transition_32(StgRec *r) {
@@ -133,6 +140,9 @@ void Stg_begin_transition_32(StgRec *r) {
 extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
 extern u8 D_800C3570, D_800C3571;
 
+/* Sets the request globals: D_800C356C = -1 (s8), D_800C356E = 0x10 (u8), D_800C356F = id (u8);
+ * the halfwords D_800C3564, D_800C3562, D_800C3560 and D_800C356A = 0; D_800C356D = 0 (s8); the
+ * bytes D_800C3571 and D_800C3570 = 0xFF. */
 /* Queues request code 0x10 with id for the linked-record entry handlers.
  * Resets the D_800C356x request position, rotation and option fields; no calls. */
 void Stg_request_10(s8 id) {
@@ -148,6 +158,8 @@ void Stg_request_10(s8 id) {
     D_800C3570 = 0xFF;
 }
 
+/* One-shot (f10 == 0): clears bit 1 of the byte at the address in f28, then sets f09 to 1 and the state to 0 on the record
+ * whose address is in f24. */
 /* At f10 zero, clears mask 0x02 through f28 and puts the record at f24 in
  * state zero, phase one. The linked records are unidentified, so the address
  * name remains. */
@@ -260,6 +272,8 @@ void func_801005E4(StgStepHdl *h) {
     } while (i < 3);
 }
 
+/* When f08 != 0xFF: calls the handler whose address is word 1 of the table at the address in fA4,
+ * with the record. */
 /* Proposed Stg_dispatch_entry_A_step: dispatches word 1 of the table at fA4 when f08 is not 0xFF.
  * Other overlay copies defer the family rename.
  */
@@ -371,6 +385,9 @@ void func_801006A8(StgStepHdl *h) {
     }
 }
 
+/* Sets the request globals as Stg_request_10 does, but with D_800C356E = 0xA: D_800C356C = -1,
+ * D_800C356F = id, the halfwords D_800C3564, D_800C3562, D_800C3560 and D_800C356A = 0,
+ * D_800C356D = 0, and the bytes D_800C3571 and D_800C3570 = 0xFF. */
 /* Proposed Stg_request_0A: resets the request block with code 0x0A and the supplied id. Retained for
  * frozen caller func_80100A7C.
  */
@@ -418,6 +435,8 @@ void func_80100A08(StgStepHdl *h) {
 /* Empty: the body does nothing. */
 void func_80100A74(StgStepHdl *unused) {}
 
+/* Gate on f10 == 0: the records at f24/f28/f2C: f24 gets f09 = 2, state 0 and flags 3, f28/f2C lose flag 2; then the player's flag 1 is cleared.
+ * FUNCTIONAL: best device-free form is 14 lines off (register names only), docs/hard-m7-stageasm20.md. */
 /* Proposed Stg_switch_linked_records: activates f24 state 2, clears mask 0x02 on f28/f2C and mask 0x01
  * on the player at f10 zero. Retained for FUNCTIONAL and frozen body. FUNCTIONAL: device-free form is
  * 14 lines off; docs/hard-m7-stageasm20.md.
@@ -500,6 +519,8 @@ void func_80100BDC(StgStepHdl *h) {
     } while (i < 3);
 }
 
+/* When f08 != 0xFF: calls the handler whose address is word 1 of the table at the address in fA4,
+ * with the record. */
 /* Proposed Stg_dispatch_entry_B_step: dispatches word 1 of the table at fA4 when f08 is not 0xFF.
  * Other overlay copies defer the family rename.
  */
