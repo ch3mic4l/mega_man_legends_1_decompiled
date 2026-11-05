@@ -23,7 +23,7 @@ static void effects(u8 *p, unsigned n) {
     unsigned i;
     if (mode == 0) return;
     for (i = 0; i < WIN; i++) p[i] ^= (u8)(i * 17 + n * 31 + mode);
-    p[8] = mode == 3 ? 255 : (u8)(182 + n * 73);
+    p[8] = mode == 3 ? 255 : (u8)(182 + n * 73); /* PS1-layout */
 }
 static void emit(int kind, long long a, long long b, long long c) {
     FT_CHECK(count < 4);
