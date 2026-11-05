@@ -2170,10 +2170,10 @@ void func_80103D94(StgRec *r) {
 
 extern u8 D_80106B0C[], D_80106B20[], D_80106B7C[];
 extern u32 D_80108C38, D_80108C3C; /* two addresses (PS1-layout words) */
-void func_80104320(StgRec *);
+void Stg_step_scheduled_actor_alt(StgRec *);
 
 /* Proposed Stg_init_scene_tracks_alt. Initializes the model and alternate schedules chosen by stage 6,
- * advances f08 and calls func_80104320. */
+ * advances f08 and calls Stg_step_scheduled_actor_alt. */
 #ifdef NON_MATCHING
 void func_80103EDC(StgRec *r) {
     u32 var;
@@ -2192,7 +2192,7 @@ void func_80103EDC(StgRec *r) {
     }
     D_80108C3C = var;
     r->f08 = r->f08 + 1;
-    func_80104320(r);
+    Stg_step_scheduled_actor_alt(r);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103EDC);
@@ -2234,7 +2234,8 @@ void func_80104074(StgRec *r) {
     }
 }
 
-/* When state == 0: func_800322A8(r, 4, 0), state += 1. */
+/* Proposed Stg_start_anim_4. State zero starts animation 4 through func_800322A8 and advances state; later
+ * calls do nothing. */
 void func_801040C0(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 4, 0);
@@ -2242,7 +2243,8 @@ void func_801040C0(StgRec *r) {
     }
 }
 
-/* When state == 0: func_800322A8(r, 5, 0), state += 1. */
+/* Proposed Stg_start_anim_5. State zero starts animation 5 through func_800322A8 and advances state; later
+ * calls do nothing. */
 void func_8010410C(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 5, 0);
@@ -2250,7 +2252,8 @@ void func_8010410C(StgRec *r) {
     }
 }
 
-/* When state == 0: func_800322A8(r, 1, 0), state += 1. */
+/* Proposed Stg_start_anim_1. State zero starts animation 1 through func_800322A8 and advances state; later
+ * calls do nothing. */
 void func_80104158(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
@@ -2258,7 +2261,8 @@ void func_80104158(StgRec *r) {
     }
 }
 
-/* When state == 0: func_800322A8(r, 2, 0), state += 1. */
+/* Proposed Stg_start_anim_2. State zero starts animation 2 through func_800322A8 and advances state; later
+ * calls do nothing. */
 void func_801041A4(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 2, 0);
@@ -2266,7 +2270,8 @@ void func_801041A4(StgRec *r) {
     }
 }
 
-/* When state == 0: func_800322A8(r, 3, 0), state += 1. */
+/* Proposed Stg_start_anim_3. State zero starts animation 3 through func_800322A8 and advances state; later
+ * calls do nothing. */
 void func_801041F0(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 3, 0);
@@ -2274,7 +2279,8 @@ void func_801041F0(StgRec *r) {
     }
 }
 
-/* When state == 0: func_800322A8(r, 4, 0), state += 1. */
+/* Proposed Stg_start_anim_4. State zero starts animation 4 through func_800322A8 and advances state; later
+ * calls do nothing. */
 void func_8010423C(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 4, 0);
@@ -2282,7 +2288,8 @@ void func_8010423C(StgRec *r) {
     }
 }
 
-/* When state == 0: func_800322A8(r, 5, 0), state += 1. */
+/* Proposed Stg_start_anim_5. State zero starts animation 5 through func_800322A8 and advances state; later
+ * calls do nothing. */
 void func_80104288(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 5, 0);
@@ -2290,7 +2297,8 @@ void func_80104288(StgRec *r) {
     }
 }
 
-/* When state == 0: func_800322A8(r, 6, 0), state += 1. */
+/* Proposed Stg_start_anim_6. State zero starts animation 6 through func_800322A8 and advances state; later
+ * calls do nothing. */
 void func_801042D4(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 6, 0);
@@ -2301,17 +2309,18 @@ void func_801042D4(StgRec *r) {
 void func_80103D94(StgRec *);
 extern u32 D_80106BCC[];
 
-/* Calls the handler D_80106BCC[f09] with arg0, then func_80030150 on the three words at +0x1C and pos; when f0C == 0 calls func_80032488(arg0); ends with func_80103D94(arg0). */
-void func_80104320(StgRec *arg0) {
-    PS1_FN(StgFn, D_80106BCC[arg0->f09])(arg0);
-    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
-    if (arg0->f0C == 0) {
-        func_80032488(arg0);
+/* Dispatches D_80106BCC by f09, integrates position, optionally advances animation and calls the alternate
+ * scene-track selector. */
+void Stg_step_scheduled_actor_alt(StgRec *actor) {
+    PS1_FN(StgFn, D_80106BCC[actor->f09])(actor);
+    func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
+    if (actor->f0C == 0) {
+        func_80032488(actor);
     }
-    func_80103D94(arg0);
+    func_80103D94(actor);
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+/* Proposed Stg_release_large_actor_slot. Releases a 0x5A4 actor slot through func_8003187C. */
 void func_80104394(StgRec *rec) {
     func_8003187C((u8 *)rec);
 }
