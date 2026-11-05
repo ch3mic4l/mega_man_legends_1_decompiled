@@ -1,6 +1,7 @@
 /* DATA-OK: synthetic event records, linked flag bytes and RAM guards.
  * Asm 5DD8 initializes only when the word age is zero; the linked clears
- * precede the linked set (also tested with aliases), then calls 6F38 -> 7110. */
+ * precede the linked set (including aliases into its encoded pointer),
+ * then calls 6F38 -> 7110. */
 #include "functest.h"
 #include "wraps.h"
 #include "common.h"
@@ -32,17 +33,19 @@ void functest_st1a_func_80105DD8(void) {
     static const u8 bits[] = {0, 2, 0x80, 0xFF};
     unsigned age, value, alias;
     memcpy(saved, ps1ram, sizeof(saved)); ft_stage_event_wrap=1; ft_gen_hook=call;
-    for (age = 0; age < 34; age++) for (value = 0; value < 4; value++) for (alias = 0; alias < 4; alias++) {
+    for (age = 0; age < 34; age++) for (value = 0; value < 4; value++) for (alias = 0; alias < 6; alias++) {
+        if(alias>=4 && age) continue;
         u32 age_word=age==0?0u:age==33?~0u:1u<<(age-1);
         unsigned player = offset(D_800B51B0);
-        unsigned clear = alias == 2 ? player : 0x141010;
-        unsigned set = alias == 1 ? clear : alias == 3 ? player : 0x141020;
+        unsigned clear = alias==2?player:alias==4?REC+0x28:alias==5?REC+0x29:0x141010;
+        unsigned set = alias==1?clear:alias==3?player:alias==4?0x141012:alias==5?0x141212:0x141020;
         u32 a = PS1_A(ps1ram + clear), b = PS1_A(ps1ram + set);
         for(unsigned i=0;i<sizeof(expected);i++) expected[i]=(u8)(i*37+age+value+alias);
         memset(expected + REC - 16, 0xA5, sizeof(StgRec) + 32);
         memcpy(expected + REC + 0x10, &age_word, 4);
         memcpy(expected + REC + 0x54, &a, 4); memcpy(expected + REC + 0x28, &b, 4);
-        expected[player] = expected[clear] = expected[set] = bits[value];
+        expected[player]=expected[set]=bits[value];
+        if(alias<4) expected[clear]=bits[value];
         memcpy(ps1ram, expected, sizeof(expected));
         D_800B55F8 = 0xA5; D_800BBB38 = 0x5A;
         freeze();
@@ -53,7 +56,10 @@ void functest_st1a_func_80105DD8(void) {
             D_800B55F8 = 0x30; D_800BBB38 = 3;
             freeze();
             D_800B55F8 = 0xA5; D_800BBB38 = 0x5A;
-            expected[player] &= 0xFD; expected[clear] &= 0xFD; expected[set] |= 2;
+            u32 live_set;
+            expected[player] &= 0xFD; expected[clear] &= 0xFD;
+            /* The clear may change the encoded set pointer before it is loaded. */
+            memcpy(&live_set,expected+REC+0x28,4);expected[live_set&PS1_RAM_MASK]|=2;
         }
         st1a__func_80105DD8((StgRec *)(ps1ram + REC));
         FT_CHECK(calls == (first ? 2u : 1u));
