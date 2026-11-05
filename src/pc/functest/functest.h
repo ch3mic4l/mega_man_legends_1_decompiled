@@ -900,3 +900,4 @@ void functest_st05_func_8011F660(void);
 void functest_st03_func_8010E5C8(void);
 void functest_st05_func_801244DC(void);
 void functest_st05_func_8011A87C(void);
+void functest_st1c_func_80102E3C(void);
