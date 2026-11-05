@@ -2852,3 +2852,10 @@ The pass keeps function, global and field symbols unchanged. Names below follow 
 | `shl_06 func_800D8E44` | `Shl06_launch_shot` | func | behaviour (m7-solsw92 r1): Launches a shot using the supplied pitch and yaw with random pitch and speed variation. |
 | `shl_06 D_800D90CC` | `Shl06_state_handlers` | data | behaviour (m7-solsw92 r1): Indexed by f08 in the shell dispatcher. |
 | `shl_06 D_800D909C` | `Shl06_display_size_pairs` | data | behaviour (m7-solsw92 r1): Six word pairs supply shot display bytes +0x96 and +0x97 by f09. |
+| `shl_03 func_800D8804` | `Stg_dispatch_and_queue_contact` | func | behaviour (proposed; m7-solsw92 r1): Runs the shell state selected by f08, then queues its contact target and clears f7C. Copies: `main:func_800437A8`, `st05:func_80126940`, `st06:func_8011448C`, `st0a:func_80113174`, `st0c:func_8010A590`, `st10:func_8010AF4C`, `st11:func_801076A8`, `st17:func_80112874`, `st1a:func_801277C4`, `shl_02:func_800D8804`, `shl_06:func_800D8804`, `shl_08:func_800D8804`, `shl_0a:func_800D8804`, `shl_0b:func_800D8804`. |
+| `shl_03 func_800D8854` | `Shl03_initialize_shot` | func | behaviour (m7-solsw92 r1): Initializes an accelerating shot from the player aim and heading. |
+| `shl_03 func_800D8C6C` | `Shl03_spawn_impact` | func | behaviour (m7-solsw92 r1): Allocates an impact effect at the shot position when contact ends its flight. |
+| `shl_03 func_800D8D5C` | `Shl03_register_collision` | func | behaviour (m7-solsw92 r1): Registers the current and previous shot positions with the player-selected extent. |
+| `shl_03 D_800D8E34` | `Shl03_state_handlers` | data | behaviour (m7-solsw92 r1): Indexed by byte 8 in the shell dispatcher. |
+| `shl_03 D_800D8E24` | `Shl03_collision_extents` | data | behaviour (m7-solsw92 r1): Initializer stores a selected byte at +0x98; collision registration uses it for both extents. |
+| `shl_03 D_800D8E2C` | `Shl03_impact_variants` | data | behaviour (m7-solsw92 r1): Contact impact writes the player-selected byte to effect f0D. |
