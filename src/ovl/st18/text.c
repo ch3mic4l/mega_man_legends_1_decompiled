@@ -745,7 +745,7 @@ void func_801010FC(StgRec *rec) {
     func_801009A0(rec);
     phase = rec->f09;
     linked_actor = PS1_P(StgRec, D_800C4C78);
-    /* Caching linked_actor->f98: formlint 29 differing lines, size 476 -> 468 B. */
+    /* Caching rec->f98: formlint 29 differing lines, size 476 -> 468 B. */
     switch (phase) {                              /* irregular */
     case 1:
         frame_phase1 = *PS1_P(u8, rec->f98);
