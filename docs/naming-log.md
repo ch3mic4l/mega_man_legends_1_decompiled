@@ -1211,3 +1211,4 @@ Orchestrator correction, 2026-11-04: the new guidance supersedes the earlier com
 ### Fix round 1
 
 - Reverted the st16 transition 0x31/0x32 names and their symbol records because their unchanged casts trip formlint. Their complete definitions match base, and the names remain proposals. No cast, type or expression was edited.
+- Reverted both st18 emission function names and the emitter local aliases; their definitions match base. The emission-start cast and emitter width/shift findings prevent applying these names in this lane.

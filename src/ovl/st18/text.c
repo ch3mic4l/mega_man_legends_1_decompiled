@@ -259,8 +259,11 @@ void func_801005B0(StgRec *h) {
 
 /* Sets f0D to 5 and adds 1 to f08. */
 /* Starts a five-tick emission countdown in f0D and advances f08.
- * The following handler StgFx_emit_every_5 reloads this countdown. */
-void StgFx_begin_emission_5(StgRec *r) {
+ * The following handler func_801005E8 reloads this countdown. */
+/* Proposed StgFx_begin_emission_5. Skipped (lint needs a body edit): the original emission cast or
+ * narrow local/shift needs an executable edit.
+ */
+void func_801005D0(StgRec *r) {
     r->f0D = 5;
     r->f08 = (u8) (r->f08 + 1);
 }
@@ -276,22 +279,25 @@ void StgFx_begin_emission_5(StgRec *r) {
  * every five ticks when the pool has room, inheriting variant, parent and
  * radial position. Reloads five even when allocation fails. The original
  * signed-promotion shift is retained under this naming-only brief. */
-void StgFx_emit_every_5(StgRec *r) {
+/* Proposed StgFx_emit_every_5. Skipped (lint needs a body edit): the original emission cast or
+ * narrow local/shift needs an executable edit.
+ */
+void func_801005E8(StgRec *r) {
     StgRec *child;
-    u8 variant;
-    u8 countdown; /* NEEDED: u32 or s32 changes 1 listing line. */
+    u8 src03;
+    u8 f0D;
 
-    countdown = r->f0D - 1;
-    r->f0D = countdown;
-    if ((countdown << 24) == 0) {
+    f0D = r->f0D - 1;
+    r->f0D = f0D;
+    if ((f0D << 24) == 0) {
         child = (StgRec *)func_80031618();
         if (child != NULL) {
             child->f00 = 1;
             child->f02 = 0xE;
-            variant = r->f03;
+            src03 = r->f03;
             child->f0C = 1;
             child->f28 = PS1_A(r);
-            child->f03 = variant;
+            child->f03 = src03;
             child->f06 = child->f06 | 0x20;
             *(u16 *)((u8 *)child + 0x3E) = rand() & 0xFFF; /* PS1-layout */
             child->f40 = (s32)((u32)*(s16 *)&r->f28 << 16);
