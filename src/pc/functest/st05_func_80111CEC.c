@@ -198,7 +198,7 @@ static void model(void) {
     FT_CHECK(q == ps1ram + COMP);
     wat(PS1_A(q))[0] = 1;
     q = wat(ftc_get32(er, 0x36C));
-    q[2] = 0;
+    q[2] = 0; /* PS1-layout */
     q[3] = 0x40; /* PS1-layout */
     ftc_put32(q, 8, 0);
     ftc_put32(q, 0xC, 0);
