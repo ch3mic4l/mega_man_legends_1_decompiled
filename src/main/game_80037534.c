@@ -981,7 +981,7 @@ PS1_LAYOUT(CameraWork, 0xE4);
  * the broader camera mode mapping remains untraced. */
 /* MATCHING: coherent CameraWork fields remove carried input loads. The complete
  * target-height store precedes the independent state-byte clear (11-01/11-02
- * independent-store/read rulings); the position copy still precedes its Y edit.
+ * independent-store/read rulings); the target copy still precedes its Y edit.
  * The existing assembly-derived functest remains registered. */
 void func_800394AC(void) {
     CameraWork *camera = (CameraWork *)D_800A3958;
@@ -998,8 +998,8 @@ void func_800394AC(void) {
         camera->f44 = 0x30;
         camera->target = camera->home;
         camera->height = 0x96;
-        camera->target.w[1] = D_800B51C6[0] - 0x96;
-        camera->state = 0; /* through D_800A39E0 (as in func_80039630): the copy above must stay ahead of it */
+        camera->target.w[1] = D_800B51C6[0] - 0x96; /* through D_800A39E0 (as in func_80039630): the copy above must stay ahead of it */
+        camera->state = 0;
         camera->transition = -8;
         heading = camera->heading;
         camera->goal = heading;
@@ -1021,9 +1021,6 @@ void func_800395E8(void) {
     D_800A39B4[0] = 0x96;
     D_800A3959[0] = 0;
 }
-
-
-
 
 /* Updates the locked camera's distance. In mode zero, initializes its home/target
  * state or follows the player's position with the stored height offset.
