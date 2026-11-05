@@ -420,6 +420,7 @@ enum {
     FTG_ST0D_36E0,
     FTG_ST0D_390C,
     FTG_ST0D_3CB8,
+    FTG_ST0D_3C90,
     FTG_N
 };
 
