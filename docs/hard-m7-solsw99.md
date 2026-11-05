@@ -505,3 +505,46 @@ linked diff reports MATCH; the per-file PC check reports one file clean and
 zero acknowledged lint sites. Formlint reports 7 variants, 0 PLAIN MATCHES and
 0 NEEDED without a comment. Existing field-width/cast comments retain their
 measured figures. About 10 focused minutes for this resumed pass and review.
+
+
+## Extended closest-first retry: func_80062CF0
+
+About 7 further focused minutes (23:12–23:19 PST), after the initial two cursor
+probes. The best stays 5 lines, score 265, 872/872 bytes. Source and the existing
+Mode_menu_step fixture stay unchanged. No row word is read before the clear.
+
+A real 16-byte row (flag word plus twelve text bytes) supplies both distinct
+fields for the 10-26 record-view rule. Indexed, counted, end-pointer and
+whole-menu views were measured; merging both bases removes a saved register
+and changes the target's print loop. Locals loaded after the clear are also
+measured, including neutral phase/button/flag reuse only after the preceding
+value is consumed (11-02). The original order is preserved. Ascending colour
+stores use the same independent-store rule that promoted the two-row menu,
+but do not fix this menu. Sharing the existing player pointer and a readonly
+mask actually used by the selection loop tie the control. The non-const mask
+is diagnostic only: the original does not hold one value continuously across
+all the branch uses, so the 11-03 mask exception is not claimed for it.
+
+One combined scratch rewrite initially failed its source-pattern assertion;
+only that final form was corrected and measured separately. Failed setup is
+not a score. No source view, mask, helper, declaration or exception is retained.
+
+| Explicit form | Lines | Score | Built / original B |
+| --- | ---: | ---: | ---: |
+| `real_combined_row_index` | 33 | 1385 | 864 / 872 |
+| `real_combined_row_count_cursor` | 29 | 970 | 864 / 872 |
+| `real_combined_row_end_cursor` | 22 | 1165 | 864 / 872 |
+| `real_combined_row_local_index` | 33 | 1385 | 864 / 872 |
+| `consumed_step_then_print_index` | 5 | 265 | 872 / 872 |
+| `ascending_independent_colour_loop` | 5 | 265 | 872 / 872 |
+| `descending_independent_selection_loop` | 40 | 925 | 868 / 872 |
+| `post_clear_flag_local_in_body` | 5 | 265 | 872 / 872 |
+| `post_clear_flag_local_at_entry` | 5 | 265 | 872 / 872 |
+| `consumed_phase_then_post_clear_flag` | 38 | 1100 | 852 / 872 |
+| `consumed_phase_buttons_post_clear_flag` | 42 | 1120 | 852 / 872 |
+| `combined_rows_consumed_step_index` | 26 | 940 | 864 / 872 |
+| `real_combined_rows_for_whole_menu` | 105 | 3410 | 824 / 872 |
+| `real_player_pointer_shared_with_apply` | 5 | 265 | 872 / 872 |
+| `readonly_loop_selection_mask` | 5 | 265 | 872 / 872 |
+| `named_loop_selection_mask_diagnostic` | 15 | 955 | 872 / 872 |
+| `whole_row_and_player_views` | 105 | 3410 | 824 / 872 |
