@@ -660,7 +660,7 @@ void func_800331A0(u8 *actor, s32 bone_index, SVECTOR *rotation, SVECTOR *positi
     ApplyMatrix(POSE_MAT, &scaled_pos, &offset);
     RotMatrix(rotation, &rotation_matrix);
     MulMatrix(POSE_MAT, &rotation_matrix);
-    /* PS1-layout: position +0x14..0x18; eight-byte bone_index points +0x3A8; matrices +0x1C8. */
+    /* PS1-layout: position +0x14..0x18; eight-byte bone points +0x3A8; matrices +0x1C8. */
     point_base = actor + bone_index * 8;
     POSE_MAT->t[0] = (s32)((u32)POSE_MAT->t[0] + (u32)offset.vx);
     POSE_MAT->t[1] = (s32)((u32)POSE_MAT->t[1] + (u32)offset.vy);
