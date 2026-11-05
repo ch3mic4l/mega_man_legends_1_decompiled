@@ -2169,7 +2169,7 @@ void func_80103894(StgRec *rec) {
     }
 }
 
-/* When the byte at the address in f98 is 0: func_800322A8(arg0, 2, 0) and state++. */
+/* When the byte at the address in f98 is 0: func_800322A8(rec, 2, 0) and state++. */
 /* Proposed: Stg_scene_start_animation_02_at_frame_00. */
 void func_801038E0(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0) {
@@ -2178,7 +2178,7 @@ void func_801038E0(StgRec *rec) {
     }
 }
 
-/* When the byte at the address in f98 is 0x22: func_800322A8(arg0, 4, 0) and state++. */
+/* When the byte at the address in f98 is 0x22: func_800322A8(rec, 4, 0) and state++. */
 /* Proposed: Stg_scene_start_animation_04_at_frame_22. */
 void func_80103934(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0x22) {
@@ -2198,7 +2198,7 @@ void func_80103990(StgRec *rec) {
     PS1_FN(StgFn, D_80107994[rec->state])(rec);
 }
 
-/* When the byte at the address in f98 is 0: func_800322A8(arg0, 3, 0) and state++. */
+/* When the byte at the address in f98 is 0: func_800322A8(rec, 3, 0) and state++. */
 /* Proposed: Stg_scene_start_animation_03_at_frame_00. */
 void func_801039CC(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0) {
@@ -2207,7 +2207,7 @@ void func_801039CC(StgRec *rec) {
     }
 }
 
-/* When the byte at the address in f98 is 0: func_800322A8(arg0, 1, 0) and state++. */
+/* When the byte at the address in f98 is 0: func_800322A8(rec, 1, 0) and state++. */
 void Stg_scene_start_animation_01_at_frame_00(StgRec *rec) {
     if (*PS1_P(u8, rec->f98) == 0) {
         func_800322A8((u8 *)rec, 1, 0);
