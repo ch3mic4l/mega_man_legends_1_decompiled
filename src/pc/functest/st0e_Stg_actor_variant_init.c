@@ -57,6 +57,7 @@ void functest_st0e_Stg_actor_variant_init(void) {
     for(v=0;v<4;v++) for(l=0;l<4;l++) for(f=0;f<4;f++) for(h=0;h<4;h++) {
         memcpy(expected,saved,sizeof(expected));
         for(i=0;i<sizeof(StgRec)+32;i++) expected[REC-16+i]=(u8)(i*37+v+l+f+h);
+        expected[REC]=((v+l+f+h)&1)?255:0;
         expected[REC+2]=values[f]; expected[REC+3]=values[v]; variant=values[v];
         ptr=PS1_A(ps1ram+DESC); for(i=0;i<256;i++) memcpy(expected+TABLE+i*4,&ptr,4);
         memset(expected+DESC,0xA5,32); life=values[l]; flags=values[f]; hit=values[h];
