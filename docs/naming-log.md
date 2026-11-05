@@ -1025,3 +1025,13 @@ proposal row, source-comment change or [sym] commit is due. Existing names,
 guards and equivalence fixtures remain. See `docs/hard-m7-solsw97.md` for the
 candidate scores, the inline-helper boundary and all exclusion dispositions.
 Fix round 1 is done: corrected the E3D0 census disposition and singular minute headings.
+
+## m7-solsw95 r1
+
+All 20 pool functions remain unchanged FUNCTIONAL: nine fresh bounded misses
+and eleven history-screened exclusions, recorded in `docs/hard-m7-solsw95.md`.
+No function finished or was promoted, so no new name, proposal row, field/global
+rename, naming pass or `[sym]` commit is due.
+The orchestrator clarified the cutoff as 02:00 on 2026-11-05; conversions resumed
+at 21:10 on 2026-11-04 and ended before that cutoff. The earlier audit commit's
+cutoff interpretation is superseded, with its history preserved.
