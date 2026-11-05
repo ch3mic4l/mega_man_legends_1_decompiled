@@ -1017,6 +1017,25 @@ there is no new naming pass or `[sym]` commit to perform.
 
 ## m7-solsw89 r1
 
-Five small st07 title handlers receive names from their observed sound, frame-counter and linked-effect behavior: `Title_play_flagged_sound`, `Title_play_stage_sound`, `Title_step_record_hide`, `Title_set_record_modes`, `Title_start_fx_mode_6`. Their callers and family copies stay in the pool; the rename tool found no PC harness consumers to update. Comments are short, and types, expressions and protected bodies are unchanged.
+Naming-only pass over all 143 st07/text definitions: 132 MATCHING and 11 FUNCTIONAL. Existing protected bodies and expression structure are preserved. Body-sensitive sites retain their old identifiers and proposed names under the orchestrator's skip ruling; the deferred extent/formlint patches are not applied. Cross-pool families and renames reaching historical documents, claims or foreign comments remain proposals.
 
-The rest of the pool was audited and prepared as a local draft. The naming table starts only 721 bytes below its 512 KiB hook limit; these five concise rows fit, while the remaining required rows need an authorized historical-note move. Expression-changing formlint cleanups remain proposals under the naming-only brief. Full dispositions, family copies and check evidence are in `.team/m7-solsw89-report.md`; the task remains BLOCKED pending that scope decision.
+Per the orchestrator's size-cap ruling, full names-table rows are recorded here for relocation at merge. `docs/naming.md` retains its existing five committed rows unchanged. Five entries below therefore already have concise rows there; de-duplicate those five when relocating this table.
+
+### Names table rows (to move into docs/naming.md at merge)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st07 0x80100048` | `Stg_set_dispatch_tables` | func | behaviour (m7-solsw89 r1; proposed; was func_80100048): Installs six stage dispatch table addresses at scratchpad +0x58 through +0x6C. Deferred: Family copies outside the pool. |
+| `st07 0x8010020C` | `Stg_clear_entry_counter` | func | behaviour (m7-solsw89 r1; proposed; was func_8010020C): Clears D_800989FC after Stg_entry_setup finishes draw setup. Deferred: Rename would change protected Stg_entry_setup body and external PC harness. |
+| `st07 0x8010021C` | `Title_dispatch_entry` | func | behaviour (m7-solsw89 r1; proposed; was func_8010021C): Dispatches D_80105B40[stage][entry] on D_800989F8. Deferred: Family copies outside the pool. |
+| `st07 0x80100270` | `Title_play_flagged_sound` | func | behaviour (m7-solsw89 r1; was func_80100270): With mask 0x80 in D_800C1B92, state zero plays sound 0xA and advances. Pool-local callers and family copies; tools/rename.py. |
+| `st07 0x801002CC` | `Title_play_stage_sound` | func | behaviour (m7-solsw89 r1; was func_801002CC): State zero plays sound 0x24 for stage 6, otherwise 0x16, then advances. Pool-local callers and family copies; tools/rename.py. |
+| `st07 0x80100330` | `Title_dispatch_state` | func | behaviour (m7-solsw89 r1; proposed; was func_80100330): Dispatches D_80105B80 by the controller state. Deferred: Family copies outside the pool. |
+| `st07 0x8010036C` | `Title_step_intro_load` | func | behaviour (m7-solsw89 r1; proposed; was func_8010036C): Initializes title records and scripts, loads CD request 0x20000005, then advances after 30 callback frames. Deferred: Rename requires claims rows and historical logs outside this task scope. |
+| `st07 0x80100598` | `Title_wait_intro_confirm` | func | behaviour (m7-solsw89 r1; proposed; was func_80100598): Runs the title callback while waiting for fade completion and confirmation, then selects state 2. Deferred: Required formlint caching of c->f0A is an expression rewrite outside the naming-only task. |
+| `st07 0x801006D8` | `Title_handoff_game_task` | func | behaviour (m7-solsw89 r1; proposed; was func_801006D8): Waits for the fade, stops CD playback and starts func_80013420 after clearing the title flags. Deferred: Rename reaches a comment in src/ovl/st01/text.c outside the pool. |
+| `st07 0x801007E0` | `Title_step_record_hide` | func | behaviour (m7-solsw89 r1; was func_801007E0): Clears title records 2, 4, 5 and 6 at frame 0xDE and advances D_80108C0C. Pool-local callers and family copies; tools/rename.py. |
+| `st07 0x80100834` | `Title_set_record_modes` | func | behaviour (m7-solsw89 r1; was func_80100834): At counter zero clears record 0 and selects mode 3 for title records 1, 3 and 7. Pool-local callers and family copies; tools/rename.py. |
+| `st07 0x80101BB8` | `Title_start_fx_mode_6` | func | behaviour (m7-solsw89 r1; was func_80101BB8): At counter zero sets the f2C effect mode to 6 and clears its substate. Pool-local callers and family copies; tools/rename.py. |
+
+Naming-only changes and the body-edit skips are documented in `.team/m7-solsw89-report.md`; no deferred body patch is applied.

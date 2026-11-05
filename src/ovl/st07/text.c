@@ -38,7 +38,8 @@ extern u32 D_801066D4[], D_801066E4[];
 
 extern u8 D_801054D4[], D_80105584[], D_801055B4[], D_801055B8[], D_801055F0[], D_80105604[];
 
-/* Scratchpad words +0x58, +0x5C, +0x60, +0x64, +0x68, +0x6C = the addresses D_801054D4, D_80105584, D_801055B4, D_801055B8, D_801055F0, D_80105604. */
+/* Proposed Stg_set_dispatch_tables. Installs six stage dispatch table addresses at scratchpad +0x58
+ * through +0x6C. */
 void func_80100048(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_801054D4);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_80105584);
@@ -89,7 +90,7 @@ INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", Stg_entry_setup);
 
 extern s32 D_800989FC;
 
-/* D_800989FC = 0. */
+/* Proposed Stg_clear_entry_counter. Clears D_800989FC after Stg_entry_setup finishes draw setup. */
 void func_8010020C(void) {
     D_800989FC = 0;
 }
@@ -98,7 +99,7 @@ extern s8 D_800C1B62[];
 extern u32 D_80105B40[];
 extern TitleCtl D_800989F8;
 
-/* Run the handler the current entry D_800C1B61 selects from the table the stage byte D_800C1B62 selects, on the title controller. */
+/* Proposed Title_dispatch_entry. Dispatches D_80105B40[stage][entry] on D_800989F8. */
 void func_8010021C(void) {
     PS1_FN(TitleFn, PS1_P(u32, D_80105B40[D_800C1B62[0]])[D_800C1B61[0]])(&D_800989F8);
 }
@@ -129,7 +130,7 @@ void Title_play_stage_sound(TitleCtl *c) {
 
 extern u32 D_80105B80[];
 
-/* Run the handler the controller's state byte selects (called with the controller still in a0, as the original leaves it). */
+/* Proposed Title_dispatch_state. Dispatches D_80105B80 by the controller state. */
 void func_80100330(TitleCtl *c) {
     PS1_FN(TitleFn, D_80105B80[c->state])(c);
 }
@@ -150,10 +151,8 @@ void func_8001F1DC(void);
 s32 func_8001D878(void);
 void Cd_enqueue_4_id(u32);
 
-/* A title controller handler (entry 0 of D_80105B80, called by func_80100330), on the sub-state at +5: 0 sets the scripts and the eight
- * title records up and asks for the CD (4, 0x20000005), 1 runs the callback record's per-frame code until the CD is ready, 2 runs it
- * for 30 frames (sound 2 at frame 10), then installs the next scripts and goes to state 1. Every frame ends with the START bit of
- * D_800C0C2A turning on bit 0 of +0xA. */
+/* Proposed Title_step_intro_load. Initializes title records and scripts, loads CD request 0x20000005, then advances after 30 callback
+ * frames. */
 void func_8010036C(TitleCtl *c) {
     s32 i;
     s32 j;
@@ -212,10 +211,7 @@ void func_8010036C(TitleCtl *c) {
 
 extern s16 D_80098A72;
 
-/* The title's third controller step, on the sub-state at +5: 0 runs the callback record's per-frame code until D_80098A72 is 0, then
- * clears bit 7 of +0xA and goes to sub-state 1; 1 with no callback (+8 is 0xFF) plays sound 0x14, goes to state 2 and sets bit 7, else
- * runs the per-frame code and, once bit 0 (and not bit 7) of +0xA is set, plays sound 0xA and goes to state 2. Every frame ends as
- * func_8010036C's does. */
+/* Proposed Title_wait_intro_confirm. Runs the title callback while waiting for fade completion and confirmation, then selects state 2. */
 void func_80100598(TitleCtl *c) {
     switch (c->sub) {
     case 0:
@@ -256,11 +252,7 @@ void func_8003697C(void);
 void Cd_enqueue_2(s32, s32, s32);
 void func_80039820(void);
 
-/* A title controller handler (entry 2 of D_80105B80, called by func_80100330), on the sub-state at +5: 0 waits for D_80098A72 to be 0,
- * then plays sound 0x56 (0x80), runs func_8003697C, queues Cd_enqueue_2(0, 1, 0) and goes to sub-state 1; every pass of 0 then runs
- * func_8001EC0C once bit 0 and not bit 7 of +0xA is set. 1 hands over to the game: sets D_800A395C, runs func_80039820, clears bit 7
- * of D_800C1B92, zeroes +0 and D_80098AA9, counts D_80098AA8 and starts the thread on func_80013420 (func_80012F78). The relocation of
- * the last call names D_80013420 in the original; the function's name is used so the PC build passes a native function. */
+/* Proposed Title_handoff_game_task. Waits for the fade, stops CD playback and starts func_80013420 after clearing the title flags. */
 void func_801006D8(TitleCtl *c) {
     switch (c->sub) {
     case 0:
