@@ -1017,8 +1017,8 @@ there is no new naming pass or `[sym]` commit to perform.
 
 ## m7-solsw94 r1
 
-No function finished or promoted. The initial local clock was already past
-the brief's conversion cutoff; all 30 pool entries remain FUNCTIONAL and no
-new C form was tried. Baselines and family membership are recorded in
-`docs/hard-m7-solsw94.md`. No name, source comment, fixture, or naming-table
-row changed, and no new naming pass or `[sym]` commit is due.
+The conversion phase resumed after clarification that the cutoff is 02:00
+on 2026-11-05. No function has finished or promoted yet. Fresh defined-C
+probes and their measured misses are recorded in `docs/hard-m7-solsw94.md`;
+source comments, fixtures, and names remain unchanged. There is currently
+no new naming pass, proposed-name row, or `[sym]` commit due.

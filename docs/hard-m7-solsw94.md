@@ -6,13 +6,12 @@ All 30 pool entries belong to `src/main/game_800203A8.c`, using its configured
 
 ## Cutoff and disposition
 
-The first clock check returned `2026-11-04 20:36:49 PST`. The brief says to
-stop conversions at 02:00 local and report by 02:30. Both times had already
-passed on that date. A clarification was requested; absent a revised deadline,
-this run treats the conversion cutoff as passed. No new C form was tried.
-Counts: **0 promoted / 0 fresh-form misses / 30 untried**. Every entry remains
-FUNCTIONAL, with its existing definition and fixture retained. The measurements
-below are a current baseline census, not new retry results or promotion proof.
+The orchestrator clarified the deadline at 21:10 on 2026-11-04: stop
+conversions at **02:00 Thursday 2026-11-05**, report by 02:30 that night.
+Conversion work resumed on top of the existing census commit `7d7ccca9d`;
+that commit is retained. The initial interpretation of the cutoff is
+superseded. The table below retains the initial baseline census; fresh retry
+results and final dispositions follow it.
 
 Expected objects were generated with `make expected`. Sandboxed cc1 failed
 before producing assembly (MASPSX reported `FileNotFoundError: '-G32'`); the
@@ -49,7 +48,7 @@ These families have no members outside this pool. No form was ported. There
 is no newly finished function, rename, proposed name, fixture retirement, or
 `[sym]` commit. The task's entry is appended to `docs/naming-log.md`.
 
-## Current measurements
+## Initial baseline measurements
 
 | Function, closest first | Differing lines | Score | Scoring minutes | Disposition |
 |---|---:|---:|---:|---|
@@ -89,6 +88,79 @@ bytes, score 39,158. The helper has no standalone exact-match verdict.
 
 All other direct requests returned DIFFERENT (exit 1), not MATCH; there were
 no other score errors. Scoring minutes measure the baseline tool invocation,
-not conversion time (zero for every entry). No fresh-form best score exists.
-No source, fixture, compiler, claims, or queue change was made. No permuter,
+not conversion time in that initial census. Fresh forms are recorded below.
+No source, fixture, compiler, claims, or queue change was made in the census. No permuter,
 farm test, or local PC test was run.
+
+## Resumed conversion phase: first close candidates
+
+The clarification supersedes the initial cutoff interpretation. Each probe
+compiles a temporary copy of the complete unit through its configured -G32
+pipeline and compares with the current linked ELF and expected object. A
+control reproduces 22 lines / score 823 for the walker. Production source is
+unchanged; no form below is a promotion. No compiler flags or test scope changed.
+
+### Walker family: func_80024BAC / func_800267AC (about 7 minutes shared)
+
+New forms cover a real four-word mode-row array, genuine groups of 32 records,
+a six-word LOD index, array-backed three-word records / two-word tails,
+a natural record continuation, consumed model-cursor reuse, an explicit
+record-loop back-edge, and complete LOD arms. These exercise the typed-array,
+dead-local-reuse, goto-loop and arm-duplication rulings. The group form adds a
+live group cursor, not a fake frame object. No new non-const mask is used.
+The best fresh forms tie the 22-line / score-823 baseline. The best array
+form was also measured on the in-pool twin: 22 / 823 / 416 B. All copies
+remain FUNCTIONAL, and both existing fixtures remain. No outside-pool copy exists.
+
+### func_80027D94 (about 2 minutes)
+
+The standard whole-word `addPrimLen` macro expresses the two OT/tag writes
+without the refused cast-store spelling; unused named masks/lengths are
+removed. Also try real XY field addresses, and reuse the consumed NCLIP
+result for depth. Best fresh form: 35 lines / score 2810 / 456 vs 484 B;
+production baseline: 31 / 1360 / 464 B. Constant materialization and the
+primitive/index cursors still differ. No alias-forcing cast or scalar-stride
+cursor is introduced. All probes discarded; FUNCTIONAL retained.
+
+### func_80027BE0 (about 1 minute)
+
+The corresponding standard-link form gives 44 lines / score 2350 / 400 vs
+436 B. A typed clip/depth result record and a natural cull continuation both
+tie it. Fewer lines than production's 49 / 1440 / 416 B have a worse score
+and do not match. All probes discarded; FUNCTIONAL retained.
+
+### func_80020BB4 (about 2 minutes)
+
+Earlier notes `hard-m7-solsw6.md`, `hard-m7-mainbig5.md`,
+`hard-m7-lane6big16.md`, and `hard-m7-mainfourth1.md` were consulted. New
+consumed-local forms reuse the dead centre coordinates or adjusted yaw angles
+as the final cell counters. A third form duplicates the complete cell-walk
+tail into each map-draw arm. Best fresh result: 119 / 2007 / 1708 vs 1700 B,
+worse than production's 116 / 1992 / 1708 B. No old vy initialization is
+removed again; all forms preserve the calls and scratchpad reloads.
+All probes discarded; FUNCTIONAL retained.
+
+### Measured forms
+
+| Probe | Function | Lines | Score | C / expected bytes |
+|---|---|---:|---:|---|
+| `mode_rows` | `func_80024BAC` | 22 | 823 | 416 / 416 |
+| `typed_groups` | `func_80024BAC` | 57 | 2065 | 432 / 416 |
+| `lod_index` | `func_80024BAC` | 35 | 1895 | 416 / 416 |
+| `array_record` | `func_80024BAC` | 22 | 823 | 416 / 416 |
+| `tail_array` | `func_80024BAC` | 22 | 823 | 416 / 416 |
+| `array_record_rows` | `func_80024BAC` | 22 | 823 | 416 / 416 |
+| `array_record_continue` | `func_80024BAC` | 22 | 823 | 416 / 416 |
+| `quad_link_macro` | `func_80027D94` | 35 | 2810 | 456 / 484 |
+| `quad_link_xy_fields` | `func_80027D94` | 41 | 3240 | 464 / 484 |
+| `quad_link_reuse_gte_result` | `func_80027D94` | 38 | 3118 | 452 / 484 |
+| `reuse_model_cursor` | `func_80024BAC` | 33 | 1120 | 424 / 416 |
+| `record_goto` | `func_80024BAC` | 45 | 1590 | 400 / 416 |
+| `lod_complete_arms` | `func_80024BAC` | 65 | 2386 | 452 / 416 |
+| `tri_link_macro` | `func_80027BE0` | 44 | 2350 | 400 / 436 |
+| `tri_link_result_record` | `func_80027BE0` | 44 | 2350 | 400 / 436 |
+| `tri_link_cull_continue` | `func_80027BE0` | 44 | 2350 | 400 / 436 |
+| `array_record_twin` | `func_800267AC` | 22 | 823 | 416 / 416 |
+| `map_reuse_centres_for_cells` | `func_80020BB4` | 119 | 2007 | 1708 / 1700 |
+| `map_reuse_angles_for_cells` | `func_80020BB4` | 149 | 2849 | 1716 / 1700 |
+| `map_complete_draw_arms` | `func_80020BB4` | 209 | 9583 | 1944 / 1700 |
