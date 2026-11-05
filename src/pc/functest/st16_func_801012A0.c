@@ -142,8 +142,11 @@ static void exercise(const Fn *f, unsigned f08, unsigned seed) {
     }
     add(f->disp, 0, 0);
     if (g50 == 1) {
-        if (f == &fn12a0) steps12a0();
-        else steps1d24();
+        if (f == &fn12a0) {
+            steps12a0();
+        } else {
+            steps1d24();
+        }
         add(f->script, 1, 0);
     }
     step = 0;
