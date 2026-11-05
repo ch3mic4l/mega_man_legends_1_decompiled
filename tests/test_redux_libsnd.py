@@ -75,7 +75,7 @@ def test_a_vab_line_without_changed_bytes_has_no_ranges():
 
 @pytest.mark.parametrize("text, what", [
     ("", "no `libsnd 1`"),
-    ("libsnd 2\n", "no `libsnd 1`"),
+    ("libsnd 3\n", "no `libsnd 1`"),
     ("libsnd 1\nbogus\n", "line 2"),
     ("libsnd 1\n" + call(1, LOGO, "SsInit") + call(1, LOGO, "SsInit"), "call 1 logged twice"),
     ("libsnd 1\nret 5 v0=0x00000000\n", "ret for call 5, which was not logged"),
@@ -172,7 +172,7 @@ def test_describe_prints_facts_without_ambiguous_return_formatting():
 
 def test_to_json_holds_the_sequence_and_the_analysis():
     d = rl.to_json(rl.parse_log(LOG))
-    assert d["schema"] == 1 and len(d["calls"]) == 9 and d["calls"][4]["v0"] == 0xFFFFFFFE and d["calls"][0]["from"] == "game"
+    assert d["schema"] == 2 and len(d["calls"]) == 9 and d["calls"][4]["v0"] == 0xFFFFFFFE and d["calls"][0]["from"] == "game"
     assert d["vabs"][0]["id"] == 3 and d["transfers"][0]["calls"] == 4 and d["implied"] == {"4": {"fsize_minus_head": 4, "vag_sum": 4}}
     assert d["head_reads"][0]["runs"] and d["frames"][LIVE] == 450
     json.dumps(d)
@@ -191,10 +191,10 @@ def elf_world(skip=()):
 
 def test_probe_symbols_has_every_watched_function_the_return_sites_and_the_library_ranges():
     syms = rl.probe_symbols(*elf_world())
-    assert set(syms["Funcs"]) == set(rl.WATCHED) and len(rl.WATCHED) == 34
+    assert set(syms["Funcs"]) == set(rl.WATCHED) and len(rl.WATCHED) == 36
     # the 24 of the first task, then the sequence calls and the sound set-up calls of the SEP path (task m7-sndsep)
     assert rl.WATCHED[24:] == ("SsSepOpen", "SsSepPlay", "SsSepClose", "SsSeqClose", "func_80070114", "_SsSndPlay_8007013c",
-                               "SsIsEos", "SsSetMono", "func_80070634", "func_80070694")
+                               "SsIsEos", "SsSetMono", "func_80070634", "func_80070694", "SsSeqOpen", "SsSeqPlay")
     assert syms["Game_stage"] == 0x800B0000 and syms["Main_gp"] == 0x80097864
     assert (0x80011D00 + 8, "SsInit") in syms["Sites"] and (0x80011D10 + 8, "SpuSetKey") in syms["Sites"]
     # the library range holds the non-C functions (the 24 watched ones too) and touching ones are one range
@@ -481,8 +481,10 @@ def test_the_probe_takes_every_address_from_the_generated_symbols():
     for key in ("SYMS.Funcs", "SYMS.Sites", "SYMS.Lib", "SYMS.Game_stage", "SYMS.Main_gp"):
         assert key in code, key
     literals = {int(m, 16) for m in re.findall(r"0x[0-9A-Fa-f]{5,8}", code)}
-    # RAM mask and size, the head cap, KSEG0's base and the overlay window word, the 'pBAV' form word
-    assert literals <= {0x1FFFFF, 0x200000, 0x20000, 0x1FFFFFFF, 0x80000000, 0x80100000, 0x56414270}, sorted(hex(x) for x in literals)
+    # RAM mask and size, the head cap, KSEG0's base and the overlay window word, the 'pBAV' form word; the SPU register window
+    # and its KON/KOFF words; the BIOS ROM base, its mask and the halfword sign bit of the store decoder
+    assert literals <= {0x1FFFFF, 0x200000, 0x20000, 0x1FFFFFFF, 0x80000000, 0x80100000, 0x56414270, 0x1F801C00, 0x1F801D88,
+                        0x1F801D8C, 0x1FC00000, 0x7FFFF, 0x10000}, sorted(hex(x) for x in literals)
 
 
 def test_the_probe_reports_a_pending_overflow_as_an_error_not_a_silent_drop():
@@ -493,7 +495,7 @@ def test_the_probe_reports_a_pending_overflow_as_an_error_not_a_silent_drop():
 
 def test_the_probe_is_passive_it_writes_no_memory_and_no_registers():
     code = lua_code(LUA)
-    assert not re.search(r"\b(setMemory|writeMemory|PCSX\.pauseEmulator|\.pc\s*=|\.GPR\.[an]\.\w+\s*=)", code)
+    assert not re.search(r"\b(setMemory|writeMemory|PCSX\.pauseEmulator|\.pc\s*=|\.GPR\.[an]\.\w+\s*=(?!=))", code)
     assert "MML_LIBSND_LOG" in code and "MML_LIBSND_SYMS" in code
 
 
@@ -524,7 +526,7 @@ def test_a_plain_existing_output_with_one_link_is_replaced(world, capsys):
     for name in ("libsnd.log", "libsnd.json"):
         (d / name).write_text("old")
     rc, out, err = run_main(world, capsys, Fake())
-    assert rc == 0 and (d / "libsnd.log").read_text() == LOG and json.loads((d / "libsnd.json").read_text())["schema"] == 1
+    assert rc == 0 and (d / "libsnd.log").read_text() == LOG and json.loads((d / "libsnd.json").read_text())["schema"] == 2
 
 
 def test_the_writes_do_not_follow_a_link_that_appears_after_the_check(world, tmp_path):
@@ -770,3 +772,123 @@ def test_the_probe_chains_the_frame_probes_final_dump_after_its_own():
     code = lua_code(LUA)
     assert "MML_LIBSND_FRAME_PROBE" in code and re.search(r"dofile\(FRAME_PROBE\)", code) and "frame_finish" in code
     assert code.index("dofile(FRAME_PROBE)") < code.index("SMOKE.on_finish =")
+
+
+# --- format 2: frames, the SPU key/voice shadow, the EOS changes (m7-d9snd1) ------------------------------------------------
+
+def call2(seq, phase, fn, a=(0, 0, 0, 0), ra=0x80015000, side="game", frame=0):
+    return call(seq, phase, fn, a, ra, side).replace("\n", f" frame={frame}\n")
+
+
+VOICE3 = "voice 12 3 vl=0x3fff vr=0x3fff pitch=0x1000 addr=0x1010 adsr1=0x80ff adsr2=0x1fc0 repeat=?\n"
+LOG2 = (
+    "libsnd 2\n"
+    + call2(1, LIVE, "SsSeqClose", (1, 0, 0, 0), frame=10) + ret(1, 0)
+    + call2(2, LIVE, "SsSeqOpen", (0x80120000, 4, 0, 0), frame=11) + ret(2, 1)
+    + call2(3, LIVE, "SsSeqPlay", (1, 1, 1, 0), frame=11) + ret(3, 0)
+    + "key 12 off 0x000008 in=- pc=0x80071000\n"
+    + "key 12 on 0x000108 in=- pc=0x80071000\n"
+    + VOICE3
+    + "voice 12 8 vl=? vr=? pitch=? addr=? adsr1=? adsr2=? repeat=?\n"
+    + call2(4, LIVE, "SsIsEos", (1, 0, 0, 0), frame=12) + ret(4, 1)
+    + call2(5, LIVE, "SsIsEos", (1, 0, 0, 0), frame=13) + ret(5, 1)
+    + "key 40 on 0x010000 in=6 pc=0x80071004\n"
+    + "voice 40 16 vl=0x1 vr=0x2 pitch=0x3 addr=0x4 adsr1=0x5 adsr2=0x6 repeat=0x7\n"
+    + call2(6, LIVE, "SsIsEos", (1, 0, 0, 0), frame=626) + ret(6, 0)
+    + call2(7, LIVE, "SsIsEos", (0x10001, 0xFFFF0000, 0, 0), frame=627) + ret(7, 0xFFFF)
+    + "spu 0x1f801d88 2\nspu 0x1f801c00 5\n"
+    + f"phase {LIVE} frames=700\n"
+    + "end errors=0 calls=7 rets=7\n"
+)
+
+
+def test_a_format_2_log_has_frames_keys_voices_and_register_counts():
+    log = rl.parse_log(LOG2)
+    assert log["version"] == 2 and [c["frame"] for c in log["calls"]] == [10, 11, 11, 12, 13, 626, 627]
+    assert log["keys"][0] == {"frame": 12, "on": False, "mask": 8, "inner": None, "pc": 0x80071000}
+    assert log["keys"][2] == {"frame": 40, "on": True, "mask": 0x10000, "inner": 6, "pc": 0x80071004}
+    v3, v8, v16 = log["voices"]
+    assert (v3["frame"], v3["voice"], v3["key"], v3["vl"], v3["pitch"], v3["addr"], v3["repeat"]) == (12, 3, 1, 0x3FFF, 0x1000, 0x1010, None)
+    assert all(v8[r] is None for r in rl.VOICE_REGS) and v16["key"] == 2 and v16["repeat"] == 7
+    assert log["spu_writes"] == {0x1F801D88: 2, 0x1F801C00: 5}
+    assert rl.validate_log(log) == []
+
+
+def test_a_format_1_log_still_parses_without_frames():
+    log = rl.parse_log(LOG)
+    assert all(c["frame"] is None for c in log["calls"]) and log["keys"] == [] and log["spu_writes"] == {}
+
+
+@pytest.mark.parametrize("text, what", [
+    ("libsnd 1\nkey 1 on 0x000001 in=- pc=0x80071000\n", "a format-2 `key` line in a `libsnd 1` log"),
+    ("libsnd 1\nspu 0x1f801c00 1\n", "a format-2 `spu` line"),
+    ("libsnd 2\n" + call(1, LIVE, "SsInit"), "call 1 without its frame in a format-2 log"),
+    ("libsnd 1\n" + call2(1, LIVE, "SsInit", frame=3), "call 1 with a frame in a format-1 log"),
+    ("libsnd 2\n" + VOICE3, "voice 3 line follows no key-on of it in frame 12"),
+    ("libsnd 2\nkey 12 off 0x000008 in=- pc=0x80071000\n" + VOICE3, "voice 3 line follows no key-on"),
+    ("libsnd 2\nkey 11 on 0x000008 in=- pc=0x80071000\n" + VOICE3, "in frame 12"),
+    ("libsnd 2\nkey 12 on 0x000004 in=- pc=0x80071000\n" + VOICE3, "voice 3 line"),
+    ("libsnd 2\nspu 0x1f801c00 1\nspu 0x1f801c00 2\n", "SPU register 0x1f801c00 listed twice"),
+    ("libsnd 2\nkey 1 on 0x1 in=- pc=0x80071000\n", "not a libsnd line"),
+    ("libsnd 2\nvoice 1 0 vl=0x1\n", "not a libsnd line"),
+])
+def test_format_2_lines_are_checked(text, what):
+    with pytest.raises(ValueError, match=re.escape(what)):
+        rl.parse_log(text)
+
+
+def test_a_format_2_log_without_any_spu_write_is_not_a_measurement():
+    log = rl.parse_log(LOG2.replace("spu 0x1f801d88 2\nspu 0x1f801c00 5\n", ""))
+    assert any("no SPU register write was seen" in p for p in rl.validate_log(log))
+    # format 1 had no SPU shadow, so it is not asked for one
+    assert not any("SPU" in p for p in rl.validate_log(rl.parse_log(LOG)))
+
+
+def test_eos_changes_keep_the_first_value_and_each_change_per_access_and_sequence():
+    assert rl.eos_changes(rl.parse_log(LOG2)) == [
+        {"frame": 12, "seq": 4, "access": 1, "sequence": 0, "value": 1},
+        {"frame": 626, "seq": 6, "access": 1, "sequence": 0, "value": 0},
+        # the arguments and the return are 16-bit: 0x10001 is access 1, sequence 0xFFFF0000 is 0, v0 0xFFFF is -1
+        {"frame": 627, "seq": 7, "access": 1, "sequence": 0, "value": -1},
+    ]
+
+
+def test_eos_changes_skip_an_unreturned_call_and_keep_two_sequences_apart():
+    text = ("libsnd 2\n" + call2(1, LIVE, "SsIsEos", (1, 0, 0, 0), frame=1) + ret(1, 1)
+            + call2(2, LIVE, "SsIsEos", (1, 1, 0, 0), frame=1) + ret(2, 1)
+            + call2(3, LIVE, "SsIsEos", (1, 0, 0, 0), frame=2))
+    assert [(e["sequence"], e["value"]) for e in rl.eos_changes(rl.parse_log(text))] == [(0, 1), (1, 1)]
+
+
+def test_key_summary_counts_writes_voices_and_the_frame_span():
+    assert rl.key_summary(rl.parse_log(LOG2)) == {"on": 2, "off": 1, "voices_on": [3, 8, 16], "frames": (12, 40)}
+    assert rl.key_summary(rl.parse_log(LOG))["frames"] is None
+
+
+def test_describe_prints_the_spu_summary_and_the_eos_changes_for_format_2_only():
+    text = rl.describe(rl.parse_log(LOG2))
+    assert "SPU: 2 key-on and 1 key-off write(s) in frames 12..40, voices keyed on: 3,8,16; 2 register(s) written by game code, 7 write(s)" in text
+    assert "SsIsEos(access 1, seq 0) = 0 from frame 626 (call 6)" in text
+    assert "SsSeqOpen: n=1 g=1 ret: v0=1 (x1)" in text
+    assert "SPU:" not in rl.describe(rl.parse_log(LOG))
+
+
+def test_to_json_of_format_2_holds_frames_keys_voices_eos_and_register_counts():
+    d = json.loads(json.dumps(rl.to_json(rl.parse_log(LOG2))))
+    assert d["schema"] == 2 and d["calls"][1]["frame"] == 11 and d["calls"][1]["fn"] == "SsSeqOpen"
+    assert len(d["keys"]) == 3 and d["voices"][0]["voice"] == 3 and d["voices"][0]["repeat"] is None
+    assert [e["frame"] for e in d["eos"]] == [12, 626, 627]
+    assert d["spu_writes"] == {"0x1f801c00": 5, "0x1f801d88": 2}
+
+
+def test_the_probe_writes_format_2_and_shadows_the_spu_registers_passively():
+    code = lua_code(LUA)
+    assert 'w("libsnd 2\\n")' in code
+    assert re.search(r'PCSX\.addBreakpoint\(SPU_LO, "Write", SPU_SIZE', code) and "SPU_LO, SPU_SIZE = 0x1F801C00, 0x200" in code
+    assert "KON, KOFF = 0x1F801D88, 0x1F801D8C" in code
+    # the key-off of a store is logged before its key-on, and only game-side (main gp) stores are logged and counted
+    i, j = code.index("log_key(false, kmask"), code.index("log_key(true, kmask")
+    assert i < j and "local main = R.GPR.n.gp == MAIN_GP" in code
+    for fmt in ('"key %d %s 0x%06x in=%s pc=%s\\n"', '"voice %d %d vl=%s vr=%s pitch=%s addr=%s adsr1=%s adsr2=%s repeat=%s\\n"',
+                '"spu 0x%08x %d\\n"'):
+        assert fmt in code, fmt

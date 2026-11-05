@@ -15,8 +15,9 @@
 --
 -- What it logs (a phase is `<smoke state>/win=0x<word at 0x80100000>/gs=<Game_stage>`; only while gp is ROCK_NEO's: LOGO.EXE has
 -- its own gp and its own library):
---   libsnd 1
---   call <seq> <phase> <fn> a0=<hex> a1=<hex> a2=<hex> a3=<hex> ra=<hex> from=<game|lib>     at every entry (from: where ra lies)
+--   libsnd 2
+--   call <seq> <phase> <fn> a0=<hex> a1=<hex> a2=<hex> a3=<hex> ra=<hex> from=<game|lib> frame=<n>
+--                                            at every entry (from: where ra lies; frame: the GPU::Vsync events seen so far)
 --   ret <seq> v0=<hex>                       at the return address of the call: the Exec breakpoint on every `jal` site's jal + 8
 --                                            (a call without a `ret` line returned through a path with no such breakpoint; the runner
 --                                            fails a run holding one, and so a pending list overflowing is an `error` line)
@@ -25,14 +26,27 @@
 --       file size, ps programs, ts tones, vs VAGs; vagtab the offset of the 256-entry VAG size table implied by ps, vagsum8 the sum
 --       of its halfwords times 8, vagn how many are non-zero, hsize = vagtab + 0x200, the head size implied), the number of bytes
 --       of the head that the call changed in place and the offset ranges of the changes (offsets only)
+--   key <frame> on|off <mask hex> in=<seq|-> pc=<hex>   a store to KON (0x1F801D88/8A) or KOFF (0x1F801D8C/8E); mask = the 24
+--                                            voice bits the store set (a halfword store fills its half only); in = the innermost
+--                                            watched call not yet returned, - when none (the sequencer's interrupt callback)
+--   voice <frame> <v> vl=<hex> vr=<hex> pitch=<hex> addr=<hex> adsr1=<hex> adsr2=<hex> repeat=<hex>   after a key-on line, one per
+--                                            voice it keys on: that voice's registers as last written (addr and repeat in bytes,
+--                                            the register times 8; `?` = never written since the probe started)
 --   headread <phase> id=<n> from=<game|lib> off=<hex> w=<bytes> n=<count>   at the end: loads from the head region by pc, per offset
 --   phase <phase> frames=<n>                 vsyncs seen in the phase
+--   spu <hex address> <n>                    at the end: the stores seen per SPU register halfword (main gp only)
 --   error <k> <text>                         a handler error or a failed log write (at most 5 texts)
 --   end errors=<n> calls=<n> rets=<n>        last line, written only by the final dump (boot_smoke.lua's finish() calls
 --                                            MML_SMOKE.on_finish before it quits)
 --
 -- Redux rules this file follows (docs/emulator.md, "Boot smoke"): every listener lives in the global MML_LIBSND; every handler
 -- runs under pcall; every breakpoint handler returns true (a false deletes the breakpoint).
+--
+-- The SPU shadow: one Write breakpoint over the SPU registers (0x1F801C00, 0x200 bytes). Its invoker runs just before the store and
+-- is not told the value, so the probe decodes the instruction at pc (or pc - 4, a store in a branch delay slot), checks that it is
+-- an sb/sh/sw whose address (rs + imm) lies in the range, and reads the source register (redux/frame_probe.lua does the same for
+-- GP1). The shadow is kept for every store (any gp); lines are written only while gp is the main EXE's. The probe never writes a
+-- register, and SPU RAM (filled by DMA) is not looked at: the sample address is the voice's start register.
 
 local ffi = require("ffi")
 
@@ -50,7 +64,7 @@ if FRAME_PROBE then
 end
 
 MML_LIBSND = { handles = {}, errors = {}, nerrors = 0, seq = 0, rets = 0, pending = {}, heads = {}, reads = {}, read_order = {},
-               frames = {}, frame_order = {} }
+               frames = {}, frame_order = {}, vsync = 0, spu = {}, spu_writes = {}, spu_order = {} }
 local P = MML_LIBSND
 
 local mem = ffi.cast("uint8_t*", PCSX.getMemPtr())
@@ -65,6 +79,10 @@ local PENDING_CAP = 64
 local function u32(a) return ffi.cast("uint32_t*", mem + bit.band(a, RAM_MASK))[0] end
 local function u16(a) return ffi.cast("uint16_t*", mem + bit.band(a, RAM_MASK))[0] end
 local function hex(v) return string.format("0x%08x", v) end
+
+local rom = ffi.cast("uint8_t*", PCSX.getRomPtr())
+local SPU_LO, SPU_SIZE = 0x1F801C00, 0x200
+local KON, KOFF = 0x1F801D88, 0x1F801D8C
 
 local f, f_why = io.open(LOG_PATH, "w")
 assert(f, "cannot open the log: " .. tostring(f_why))
@@ -177,8 +195,8 @@ local function on_entry(name)
     if R.GPR.n.gp ~= MAIN_GP then return end
     P.seq = P.seq + 1
     local seq, ra = P.seq, R.GPR.n.ra
-    w("call %d %s %s a0=%s a1=%s a2=%s a3=%s ra=%s from=%s\n", seq, phase_key(), name, hex(R.GPR.n.a0), hex(R.GPR.n.a1),
-      hex(R.GPR.n.a2), hex(R.GPR.n.a3), hex(ra), in_lib(ra) and "lib" or "game")
+    w("call %d %s %s a0=%s a1=%s a2=%s a3=%s ra=%s from=%s frame=%d\n", seq, phase_key(), name, hex(R.GPR.n.a0), hex(R.GPR.n.a1),
+      hex(R.GPR.n.a2), hex(R.GPR.n.a3), hex(ra), in_lib(ra) and "lib" or "game", P.vsync)
     local entry = { seq = seq, ra = ra, name = name }
     if name == SYMS.Vab_open then
         local head, id = R.GPR.n.a0, bit.band(R.GPR.n.a1, 0xFFFF)
@@ -223,6 +241,109 @@ local function on_return(address)
     end
 end
 
+-- --- the SPU shadow -------------------------------------------------------------------------------------------------------
+local function fetch(pc)
+    local phys = bit.band(pc, 0x1FFFFFFF)
+    if phys >= 0x1FC00000 then return ffi.cast("uint32_t*", rom + bit.band(phys - 0x1FC00000, 0x7FFFF))[0] end
+    return ffi.cast("uint32_t*", mem + bit.band(phys, RAM_MASK))[0]
+end
+
+local STORE_WIDTH = { [0x28] = 1, [0x29] = 2, [0x2B] = 4 }     -- sb, sh, sw
+
+-- (physical address, width, value) of the store about to happen at pc or pc - 4 into the SPU range; nil when none decodes
+local function spu_store()
+    for _, pc in ipairs({ R.pc, R.pc - 4 }) do
+        local ins = fetch(pc)
+        local width = STORE_WIDTH[bit.rshift(ins, 26)]
+        if width then
+            local rs, rt = bit.band(bit.rshift(ins, 21), 31), bit.band(bit.rshift(ins, 16), 31)
+            local imm = bit.band(ins, 0xFFFF)
+            if imm >= 0x8000 then imm = imm - 0x10000 end
+            local ea = bit.band(R.GPR.r[rs] + imm, 0x1FFFFFFF)
+            if ea >= SPU_LO and ea < SPU_LO + SPU_SIZE then
+                local v = R.GPR.r[rt]
+                if width == 1 then v = bit.band(v, 0xFF) elseif width == 2 then v = bit.band(v, 0xFFFF) end
+                return ea, width, v, pc
+            end
+        end
+    end
+    return nil
+end
+
+local function vreg(v, off)
+    local x = P.spu[SPU_LO + 16 * v + off]
+    if x == nil then return "?" end
+    return string.format("0x%x", x)
+end
+
+local function vreg8(v, off)
+    local x = P.spu[SPU_LO + 16 * v + off]
+    if x == nil then return "?" end
+    return string.format("0x%x", x * 8)
+end
+
+local function log_key(on, mask, pc)
+    local inner = P.pending[#P.pending]
+    w("key %d %s 0x%06x in=%s pc=%s\n", P.vsync, on and "on" or "off", mask, inner and tostring(inner.seq) or "-", hex(pc))
+    if not on then return end
+    for v = 0, 23 do
+        if bit.band(mask, bit.lshift(1, v)) ~= 0 then
+            w("voice %d %d vl=%s vr=%s pitch=%s addr=%s adsr1=%s adsr2=%s repeat=%s\n", P.vsync, v, vreg(v, 0), vreg(v, 2),
+              vreg(v, 4), vreg8(v, 6), vreg(v, 8), vreg(v, 0xA), vreg8(v, 0xE))
+        end
+    end
+end
+
+local function on_spu_write()
+    local ea, width, value, pc = spu_store()
+    if not ea then
+        note_error(string.format("an SPU store at pc 0x%08x did not decode", R.pc))
+        return
+    end
+    local main = R.GPR.n.gp == MAIN_GP
+    -- split into halfwords: (address, value, byte mask of the half written)
+    local halves = {}
+    if width == 4 then
+        halves[1] = { ea, bit.band(value, 0xFFFF) }
+        halves[2] = { ea + 2, bit.band(bit.rshift(value, 16), 0xFFFF) }
+    elseif width == 2 then
+        halves[1] = { bit.band(ea, bit.bnot(1)), value }
+    else
+        local a = bit.band(ea, bit.bnot(1))
+        local old = P.spu[a] or 0
+        if ea == a then halves[1] = { a, bit.bor(bit.band(old, 0xFF00), value) }
+        else halves[1] = { a, bit.bor(bit.band(old, 0x00FF), bit.lshift(value, 8)) } end
+    end
+    local kmask = { [KON] = 0, [KOFF] = 0 }
+    local khit = { }
+    for _, h in ipairs(halves) do
+        local a, v = h[1], h[2]
+        if a < SPU_LO + SPU_SIZE then
+            P.spu[a] = v
+            if main then
+                if not P.spu_writes[a] then
+                    P.spu_writes[a] = 0
+                    P.spu_order[#P.spu_order + 1] = a
+                end
+                P.spu_writes[a] = P.spu_writes[a] + 1
+            end
+            if a == KON or a == KON + 2 then
+                kmask[KON] = bit.bor(kmask[KON], a == KON and v or bit.lshift(bit.band(v, 0xFF), 16))
+                khit[KON] = true
+            elseif a == KOFF or a == KOFF + 2 then
+                kmask[KOFF] = bit.bor(kmask[KOFF], a == KOFF and v or bit.lshift(bit.band(v, 0xFF), 16))
+                khit[KOFF] = true
+            end
+        end
+    end
+    if main then
+        if khit[KOFF] then log_key(false, kmask[KOFF], pc) end
+        if khit[KON] then log_key(true, kmask[KON], pc) end
+    end
+end
+
+P.handles[#P.handles + 1] = PCSX.addBreakpoint(SPU_LO, "Write", SPU_SIZE, "libsnd spu", guarded(on_spu_write))
+
 for name, addr in pairs(SYMS.Funcs) do
     P.handles[#P.handles + 1] = PCSX.addBreakpoint(addr, "Exec", 4, "libsnd " .. name, guarded(function() on_entry(name) end))
 end
@@ -233,6 +354,7 @@ for addr in pairs(sites) do
 end
 
 P.handles[#P.handles + 1] = PCSX.Events.createEventListener("GPU::Vsync", guarded(function()
+    P.vsync = P.vsync + 1
     if P.finished then return end
     local k = phase_key()
     if not P.frames[k] then
@@ -254,6 +376,8 @@ SMOKE.on_finish = function()
             w("headread %s id=%s from=%s off=%s w=%s n=%d\n", phase, id, from, off, width, e.n)
         end
         for _, k in ipairs(P.frame_order) do w("phase %s frames=%d\n", k, P.frames[k]) end
+        table.sort(P.spu_order)
+        for _, a in ipairs(P.spu_order) do w("spu 0x%08x %d\n", a, P.spu_writes[a]) end
         for i, text in ipairs(P.errors) do w("error %d %s\n", i, text) end
         w("end errors=%d calls=%d rets=%d\n", P.nerrors, P.seq, P.rets)
         local c1, why = f:close()
@@ -263,6 +387,6 @@ SMOKE.on_finish = function()
     if frame_finish then pcall(frame_finish) end
 end
 
-w("libsnd 1\n")
+w("libsnd 2\n")
 f:flush()
 print("libsnd_probe: started, log " .. LOG_PATH)
