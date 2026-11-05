@@ -1138,21 +1138,22 @@ void func_80102C98(ObjHdr *h) {
     PS1_FN(StgFn, D_80103CB0[((StgRec *)h)->f03])((StgRec *)h);
 }
 
-/* Asks func_80031618 for a record; when non-NULL sets kind 1, f2 6, f3 = b3, f0D 0, f28 = w28,
- * the halfwords at +0x2C/+0x2E/+0x30 = h2c/h2e/h30 and returns it; returns NULL otherwise. */
-StgFx *func_80102CF4(s32 w28, s16 h2c, s16 h2e, s16 h30, u8 b3) {
+/* Proposed StgFx_spawn_attached: allocates a type-6 effect and stores its parent address, local offset
+ * and variant, returning NULL when full. Other overlay copies defer the family rename.
+ */
+StgFx *func_80102CF4(s32 parent_addr, s16 offset_x, s16 offset_y, s16 offset_z, u8 variant) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 6;
-        fx->f3 = b3;
+        fx->f3 = variant;
         fx->f0D = 0;
-        fx->f28 = w28;
-        *(s16 *)((u8 *)fx + 0x2C) = h2c; /* PS1-layout */
-        *(s16 *)((u8 *)fx + 0x2E) = h2e; /* PS1-layout */
-        *(s16 *)((u8 *)fx + 0x30) = h30; /* PS1-layout */
+        fx->f28 = parent_addr;
+        *(s16 *)((u8 *)fx + 0x2C) = offset_x; /* PS1-layout */
+        *(s16 *)((u8 *)fx + 0x2E) = offset_y; /* PS1-layout */
+        *(s16 *)((u8 *)fx + 0x30) = offset_z; /* PS1-layout */
         return fx;
     }
     return NULL;
@@ -1190,8 +1191,9 @@ void Stg_anim_start(StgRec *obj) {
 }
 
 void Stg_anim_palette_step(StgRec *);
-/* f0D += 1. When f0C < (s8)f0D: func_801030B4(rec) and, if that returns non-zero,
- * func_800319F4(rec). Then always Stg_anim_palette_step(rec). */
+/* Proposed Stg_anim_step: counts the displayed ticks, advances or ends the animation entry and runs
+ * palette interpolation. Other overlay copies defer the family rename.
+ */
 void func_80102E58(StgRec *r) {
     r->f0D++;
     if (r->f0C < (s8)r->f0D) {
@@ -1243,31 +1245,29 @@ void Stg_anim_palette_step(StgRec *rec) {
     }
 }
 
-/* Sets prev_image = cur_image and reads the control byte (s8) of the current entry. A negative
- * byte: -1 returns -1 when entry_ticks == ticks_shown (otherwise the entry stays); any other
- * negative sets entry = script + (ctl & 0x7F) * 4. A non-negative byte advances entry by 4. Then
- * loads entry_ticks from the entry, clears ticks_shown, sets cur_image from the entry's frame
- * index (lo + hi * 256, scaled by 2 into D_800AD168) and returns 0. */
-s32 func_801030B4(StgAnim *a) {
-    StgAnimCmd *c;
-    s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
-    c = PS1_P(StgAnimCmd, a->entry);
-    a->prev_image = a->cur_image;
-    ctl = c->ctl;
-    if (ctl < 0) {
-        if (ctl == -1) {
-            if (a->entry_ticks == a->ticks_shown) {
+/* Proposed Stg_anim_advance_entry: decodes entry control/duration and the image index, returning -1 at
+ * a completed terminal entry. Other overlay copies defer the family rename.
+ */
+s32 func_801030B4(StgAnim *anim) {
+    StgAnimCmd *entry;
+    s8 control; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
+    entry = PS1_P(StgAnimCmd, anim->entry);
+    anim->prev_image = anim->cur_image;
+    control = entry->ctl;
+    if (control < 0) {
+        if (control == -1) {
+            if (anim->entry_ticks == anim->ticks_shown) {
                 return -1;
             }
         } else {
-            a->entry = a->script + (ctl & 0x7F) * 4;
+            anim->entry = anim->script + (control & 0x7F) * 4;
         }
     } else {
-        a->entry = a->entry + 4;
+        anim->entry = anim->entry + 4;
     }
-    c = PS1_P(StgAnimCmd, a->entry);
-    a->entry_ticks = c->dur;
-    a->ticks_shown = 0;
-    a->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    entry = PS1_P(StgAnimCmd, anim->entry);
+    anim->entry_ticks = entry->dur;
+    anim->ticks_shown = 0;
+    anim->cur_image = PS1_A(D_800AD168) + (entry->lo + (entry->hi << 8)) * 2;
     return 0;
 }

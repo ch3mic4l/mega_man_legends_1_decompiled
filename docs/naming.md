@@ -2814,23 +2814,23 @@ The m7-names13 r1 file census is in [naming-log.md](naming-log.md#m7-names13-r1-
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `st16 func_801002D4` | `Stg_begin_transition_31` | func | behaviour (m7-solsw90 r1): one-shot f04 gate calls func_8001DDE4(0x31); main game_8001DDE4.c initializes Scene_work by mode. Only pool declarations and table use; no tools/families.py copy. |
-| `st16 func_80100328` | `Stg_begin_transition_32` | func | behaviour (m7-solsw90 r1): one-shot f04 gate calls func_8001DDE4(0x32); same transition initializer as mode 0x31. Only pool declarations and table use; no family copy. |
-| `st16 func_80100374` | `Stg_request_10` | func | behaviour (m7-solsw90 r1): writes request code D_800C356E = 0x10 and id D_800C356F; pool callers func_80100424/func_801004D0/func_80100560 select ids 1/0/2. No family copy. |
-| `st18 func_8010023C` | `Stg_begin_transition_30` | func | behaviour (m7-solsw90 r1): one-shot f04 gate selects Scene_work transition mode 0x30. No family copy; game users are pool-local. |
-| `st18 func_801005D0` | `StgFx_begin_emission_5` | func | behaviour (m7-solsw90 r1): sets f0D = 5; the next f08 handler decrements and reloads it. No family copy; game users are pool-local. |
-| `st18 func_801005E8` | `StgFx_emit_every_5` | func | behaviour (m7-solsw90 r1): every fifth tick allocates kind 1/type 0x0E through func_80031618; inherits variant, position and radius. No family copy; game users are pool-local. |
-| `st18 func_8010072C` | `StgFx_spawn_type_0E` | func | behaviour (m7-solsw90 r1): caller func_80101A40 supplies position/radius 0x1F4; emitted children use saved radius in f40. No family copy; game users are pool-local. |
-| `st18 func_80100CF0` | `Stg_chain_animation_1B_15` | func | behaviour (m7-solsw90 r1): func_800322A8 selects animation/entry; state 1 waits for frame byte 0x35 then starts 0x15. No family copy; game users are pool-local. |
-| `st18 func_80100D70` | `Stg_start_animation_16` | func | behaviour (m7-solsw90 r1): state 0 calls func_80030150 then func_800322A8(rec, 0x16, 0). No family copy; game users are pool-local. |
+| `st16 801002D4` | `Stg_begin_transition_31` | func | behaviour: once at f04 zero: func_8001DDE4(0x31); m7-solsw90 r1. |
+| `st16 80100328` | `Stg_begin_transition_32` | func | behaviour: once at f04 zero: func_8001DDE4(0x32); m7-solsw90 r1. |
+| `st16 80100374` | `Stg_request_10` | func | behaviour: request code 0x10 and supplied id; pool callers 80100424/4D0/560; m7-solsw90 r1. |
+| `st18 8010023C` | `Stg_begin_transition_30` | func | behaviour: once at f04 zero: func_8001DDE4(0x30); m7-solsw90 r1. |
+| `st18 801005D0` | `StgFx_begin_emission_5` | func | behaviour: f0D=5 then advance f08; next handler emits every five ticks; m7-solsw90 r1. |
+| `st18 801005E8` | `StgFx_emit_every_5` | func | behaviour: every five ticks allocate a type-0x0E child; m7-solsw90 r1. |
+| `st18 8010072C` | `StgFx_spawn_type_0E` | func | behaviour: allocates type 0x0E with position/radius/variant; m7-solsw90 r1. |
+| `st18 80100CF0` | `Stg_chain_animation_1B_15` | func | behaviour: animation 0x1B; frame 0x35 triggers animation 0x15; m7-solsw90 r1. |
+| `st18 80100D70` | `Stg_start_animation_16` | func | behaviour: round position then select animation 0x16; m7-solsw90 r1. |
 | st18 `D_801078B4 / D_801078BC` | `Stg_vertex5_script_10 / Stg_vertex5_script_12` | data | behaviour: slot 5 vertex-pair 0x110010/0x130012 script cursors; m7-solsw90 r1. |
 | st18 `D_801078B8 / D_801078C0` | `Stg_vertex5_ticks_10 / Stg_vertex5_ticks_12` | data | behaviour: slot 5 elapsed script ticks; m7-solsw90 r1. |
 | st18 `D_801078C4 / D_801078C8` | `Stg_vertex5_schedule_10 / Stg_vertex5_schedule_12` | data | behaviour: slot 5 six-byte scene trigger cursors; m7-solsw90 r1. |
-| `st16 8010009C` | `Stg_install_object_tables` | func | proposed; six scratchpad object tables (m7-solsw90 r1). |
-| `st16 80100280` | `Stg_dispatch_entry` | func | proposed; stage/entry table dispatch (m7-solsw90 r1). |
-| `st16 80100668,80100C44` | `Stg_dispatch_active_step` | func | proposed; active fA4 word-1 dispatch (m7-solsw90 r1). |
-| `st16 80100970` | `Stg_request_0A` | func | proposed; request block code 0x0A; frozen caller (m7-solsw90 r1). |
-| `st16 80100A7C` | `Stg_switch_linked_records` | func | proposed; f24 activation; f28/f2C and player masks (m7-solsw90 r1). |
+| `st16 8010009C` | `Stg_install_object_tables` | func | proposed; six scratchpad object tables. |
+| `st16 80100280` | `Stg_dispatch_entry` | func | proposed; stage/entry table dispatch. |
+| `st16 80100668,80100C44` | `Stg_dispatch_active_step` | func | proposed; active fA4 word-1 dispatch. |
+| `st16 80100970` | `Stg_request_0A` | func | proposed; request block code 0x0A; frozen caller. |
+| `st16 80100A7C` | `Stg_switch_linked_records` | func | proposed; f24 activation; f28/f2C and player masks. |
 | st18 `D_801078CC / D_801078D4` | `Stg_vertex6_script_10 / Stg_vertex6_script_12` | data | behaviour: slot 6 vertex-pair 0x110010/0x130012 script cursors; m7-solsw90 r1. |
 | st18 `D_801078D0 / D_801078D8` | `Stg_vertex6_ticks_10 / Stg_vertex6_ticks_12` | data | behaviour: slot 6 elapsed script ticks; m7-solsw90 r1. |
 | st18 `D_801078DC / D_801078E0` | `Stg_vertex6_schedule_10 / Stg_vertex6_schedule_12` | data | behaviour: slot 6 six-byte scene trigger cursors; m7-solsw90 r1. |
@@ -2848,3 +2848,6 @@ The m7-names13 r1 file census is in [naming-log.md](naming-log.md#m7-names13-r1-
 | `st16 801029E4` | `Stg_advance_record_state` | func | proposed; record byte 0x08 increment . |
 | `st16 801029F8` | `StgFx_spawn_sprite_pair` | func | proposed; parent-relative sizes 0x90/0x24 . |
 | st16 `StgScriptCur` | `script/value/previous/index_{10,12}` | fields | byte-script cursors in func_801014F4/func_80101FD4; shared StgInitA/B names proposed. |
+| `st16 80102CF4` | `StgFx_spawn_attached` | func | proposed; type 6, parent/offset/variant . |
+| `st16 80102E58` | `Stg_anim_step` | func | proposed; entry timing and palette step . |
+| `st16 801030B4` | `Stg_anim_advance_entry` | func | proposed; entry control/duration/image decode . |

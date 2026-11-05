@@ -1098,3 +1098,21 @@ Naming-only pass over st16 text units and st18 text.c from 897f4a11d.
 - `st16:func_801029E4` -> proposed `Stg_advance_record_state`: increments the record state byte at offset 0x08; deferred for other overlay copies.
 - `st16:func_801029F8` -> proposed `StgFx_spawn_sprite_pair`: rotates the parent-relative offset and allocates two type-6 sprites with sizes 0x90 and 0x24; deferred for other overlay copies.
 - Named all eight private StgScriptCur fields by script/value/previous/index for vertex pairs 10 and 12. No type, layout or access shape changes. Shared include/ovl/stgrec.h StgInitA fields f04/fC/fD/fE -> script_10/value_10/previous_10/index_10, and StgInitB f08/fF/f10/f11 -> script_12/value_12/previous_12/index_12 are proposals only; headers remain unchanged.
+
+- `st16:func_80102CF4` -> proposed `StgFx_spawn_attached`: allocates a type-6 effect and stores its parent address, local offset and variant, returning NULL when full; deferred for other overlay copies.
+- `st16:func_80102E58` -> proposed `Stg_anim_step`: counts the displayed ticks, advances or ends the animation entry and runs palette interpolation; deferred for other overlay copies.
+- `st16:func_801030B4` -> proposed `Stg_anim_advance_entry`: decodes entry control/duration and the image index, returning -1 at a completed terminal entry; deferred for other overlay copies.
+- st16 spawn/animation locals: parent_addr, offset_x/y/z and variant replace offset-derived parameter names in func_80102CF4; anim/entry/control describe the animation decoder. Types and declaration order are preserved.
+- st16/text_80100C84.c: shortened the long state narration to reads/writes/calls and retained the address name because the scene identity is unknown. Player local pl already names its role; no body token changed. Its empty companion func_80100F60 already had a suitable comment and parameter.
+
+Expanded evidence for the nine applied function names (the names-table rows remain in naming.md in compact form):
+
+| `st16 func_801002D4` | `Stg_begin_transition_31` | func | behaviour (m7-solsw90 r1): one-shot f04 gate calls func_8001DDE4(0x31); main game_8001DDE4.c initializes Scene_work by mode. Only pool declarations and table use; no tools/families.py copy. |
+| `st16 func_80100328` | `Stg_begin_transition_32` | func | behaviour (m7-solsw90 r1): one-shot f04 gate calls func_8001DDE4(0x32); same transition initializer as mode 0x31. Only pool declarations and table use; no family copy. |
+| `st16 func_80100374` | `Stg_request_10` | func | behaviour (m7-solsw90 r1): writes request code D_800C356E = 0x10 and id D_800C356F; pool callers func_80100424/func_801004D0/func_80100560 select ids 1/0/2. No family copy. |
+| `st18 func_8010023C` | `Stg_begin_transition_30` | func | behaviour (m7-solsw90 r1): one-shot f04 gate selects Scene_work transition mode 0x30. No family copy; game users are pool-local. |
+| `st18 func_801005D0` | `StgFx_begin_emission_5` | func | behaviour (m7-solsw90 r1): sets f0D = 5; the next f08 handler decrements and reloads it. No family copy; game users are pool-local. |
+| `st18 func_801005E8` | `StgFx_emit_every_5` | func | behaviour (m7-solsw90 r1): every fifth tick allocates kind 1/type 0x0E through func_80031618; inherits variant, position and radius. No family copy; game users are pool-local. |
+| `st18 func_8010072C` | `StgFx_spawn_type_0E` | func | behaviour (m7-solsw90 r1): caller func_80101A40 supplies position/radius 0x1F4; emitted children use saved radius in f40. No family copy; game users are pool-local. |
+| `st18 func_80100CF0` | `Stg_chain_animation_1B_15` | func | behaviour (m7-solsw90 r1): func_800322A8 selects animation/entry; state 1 waits for frame byte 0x35 then starts 0x15. No family copy; game users are pool-local. |
+| `st18 func_80100D70` | `Stg_start_animation_16` | func | behaviour (m7-solsw90 r1): state 0 calls func_80030150 then func_800322A8(rec, 0x16, 0). No family copy; game users are pool-local. |
