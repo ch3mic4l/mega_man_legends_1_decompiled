@@ -1017,8 +1017,10 @@ there is no new naming pass or `[sym]` commit to perform.
 
 ## m7-solsw94 r1
 
-The conversion phase resumed after clarification that the cutoff is 02:00
-on 2026-11-05. No function has finished or promoted yet. Fresh defined-C
-probes and their measured misses are recorded in `docs/hard-m7-solsw94.md`;
-source comments, fixtures, and names remain unchanged. There is currently
-no new naming pass, proposed-name row, or `[sym]` commit due.
+After the corrected November 5 cutoff, the lane measured 66 fresh compiled
+forms: 15 pool entries were tried and 15 retained their documented exclusions.
+No exact match or promotion was found. All functions remain FUNCTIONAL with
+their existing source comments, readable names, and equivalence fixtures.
+`docs/hard-m7-solsw94.md` records the forms, figures and exclusions. No name,
+proposed-name row, field/global rename, fixture retirement, new naming pass,
+or `[sym]` commit is due. No `docs/naming.md` row changed.
