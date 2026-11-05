@@ -55,7 +55,7 @@ void functest_st1a_func_80113E04(void) {
         expected[9]=0;
         expected[10]=expected[11]=0;
         expected[8]++;
-        emit(FTG_22A8,rec,expected[0xAC],(s16)(expected[sub+2] | ((u16)expected[sub+3]<<8)));
+        emit(FTG_22A8,rec,expected[0xAC],(s16)(expected[sub+2] | ((u32)expected[sub+3]<<8)));
         ft_gen_hook=hook;
         st1a__func_80113E04((StgRec *)(intptr_t)rec, (void *)(ps1ram+BASE+0x700), (void *)(intptr_t)arg);
         ft_gen_hook=NULL;
