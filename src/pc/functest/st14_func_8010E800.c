@@ -4,9 +4,10 @@
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"
+#include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st14__func_8010E800(void *);
+void st14__func_8010E800(StgRec *);
 #define BASE 0x140000u
 #define SIZE 0x400u
 static u8 expected[SIZE];
@@ -40,7 +41,7 @@ void functest_st14_func_8010E800(void) {
         expected[0xA] = (u8)state;
         memcpy(ps1ram + BASE, expected, SIZE); step = 0;
         if (state == 0) expected[0] |= 2;
-        st14__func_8010E800(ps1ram + BASE);
+        st14__func_8010E800((StgRec *)(ps1ram + BASE));
         FT_CHECK(step == (state == 0 ? 2u : 0u));
         FT_CHECK(memcmp(ps1ram + BASE, expected, SIZE) == 0);
     }
