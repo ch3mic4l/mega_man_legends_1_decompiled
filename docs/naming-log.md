@@ -1635,3 +1635,13 @@ Naming-only changes and the body-edit skips are documented in `.team/m7-solsw89-
 ### Fix round 1
 
 Restored all 144 missing base comment blocks at their original token positions, preserving the original wording and changing only references to applied identifiers. New notes remain beside the restored comments. The six plain animation-2/3 starter proposals use `Stg_start_anim_2_once` and `Stg_start_anim_3_once`; the applied setup handlers retain their original chosen names. The five coordinate-conversion descriptions now say that the function rounds fixed-point coordinates into position halfwords. All 140 Source cells contain full evidence sentences and escape literal pipes. An audit confirmed that all 904 member tokens and every executable token are unchanged by this fix.
+
+## m7-solsw98 r1
+
+All 23 assigned FUNCTIONAL functions were scored and history-screened. The
+initial six forms and resumed 108 forms across 14 functions produced no
+promotion: 0 promoted / 14 fresh misses / 9 excluded without fresh forms.
+No production function, global, field, local, comment or fixture changed.
+Existing names and proposals remain; no new naming pass, [sym] commit or
+names-table row is due. The ranked dispositions, refused-form screening and
+all fresh measurements are in `docs/hard-m7-solsw98.md`.
