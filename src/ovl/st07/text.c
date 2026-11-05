@@ -1571,11 +1571,13 @@ void func_8002F9C4(u8 *, u8 *);
  * 8-byte copies 0x14 -> 0x2C and 0x54 -> 0x5C, the 16.16 position words 0x1C..0x2B -> 0x34..0x43 as one StgPos32) and calls func_80032488.
  * codegen: the four words as one struct copy (its own temporaries); as four word stores cc1 copies obj into a0 early for the call and uses
  * it as the base of the later stores (16 differing lines, 240 -> 244 B). */
+#ifdef NON_MATCHING
 void func_80102B28(StgRec *obj) {
     if (obj->f08 == 0) {
         obj->f00 |= 2;
         func_8002F9C4((u8 *)obj, NULL);
         obj->f158 = 0x02000200;
+        /* device: cast word store at +0x15C, refused 2026-11-04 */
         *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
         obj->f15E = 0x4210;
         func_800322A8((u8 *)obj, 0, 0);
@@ -1588,6 +1590,9 @@ void func_80102B28(StgRec *obj) {
     *(StgPos *)((u8 *)obj + 0x5C) = *(StgPos *)((u8 *)obj + 0x54);
     func_80032488(obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102B28);
+#endif
 
 void func_80102CCC(StgRec *arg0);
 /* Init: same as func_801026F8 but ends by calling func_80102CCC(r). */
