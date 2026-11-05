@@ -2564,3 +2564,6 @@ void shl_0a__func_800D8E48(StgRec *a) { if (ft_solsw109_wrap && ft_gen_hook) ft_
 
 void __real_st0b__Stg_near_actor_step(StgRec *a);
 void st0b__Stg_near_actor_step(StgRec *a) { if (ft_solsw109_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW109_ST0B_NEAR, FTG_ARG(a), 0, 0); else __real_st0b__Stg_near_actor_step(a); }
+
+void __real_st19__Stg_near_actor_step(StgRec *a);
+void st19__Stg_near_actor_step(StgRec *a) { if (ft_solsw109_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW109_ST19_NEAR, FTG_ARG(a), 0, 0); else __real_st19__Stg_near_actor_step(a); }

@@ -669,6 +669,8 @@ enum { FTG_SOLSW109_SHL_REGISTER = 71003 };
 
 enum { FTG_SOLSW109_ST0B_NEAR = 71000 };
 
+enum { FTG_SOLSW109_ST19_NEAR = 71001 };
+
 #endif
 
 extern int ft_st09_d6ec_wrap;
