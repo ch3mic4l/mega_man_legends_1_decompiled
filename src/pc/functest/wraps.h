@@ -326,6 +326,8 @@ enum {
     FTG_ST14_91D8,
     FTG_ST1D_8808,
     FTG_ST14_3B10,
+    FTG_ST14_80F4,
+    FTG_ST14_8B70,
     FTG_N
 };
 
