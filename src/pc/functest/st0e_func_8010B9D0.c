@@ -183,6 +183,12 @@ void functest_st0e_func_8010B9D0(void) {
         }
         run_case(&cs,seed++);
     }
+    /* A nonzero timer is tested at its full unsigned word width. */
+    for(i=0;i<32;i++) {
+        memset(&cs,0,sizeof(cs));cs.stage=0xE;cs.state=1;cs.flow_query=1;
+        cs.once=1;cs.timer=1u<<i;cs.player_flags=255;
+        run_case(&cs,seed++);
+    }
     for(i=0;i<N_BRANCHES;i++) FT_CHECK(branches[i]==3);
     ft_gen_hook=NULL;ft_hook_Sce_flag_test=NULL;ft_hook_func_8001A050=NULL;ft_hook_func_800341BC=NULL;
     write_image(&saved);
