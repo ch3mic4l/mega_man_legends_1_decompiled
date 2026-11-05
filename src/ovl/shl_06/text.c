@@ -11,6 +11,7 @@
 void func_80051BAC(u8 *rec);
 extern u32 Shl06_state_handlers[];
 
+/* Calls the handler whose address is Shl06_state_handlers[f08] with the record, then func_80051BAC(rec). */
 /* Runs the shell state selected by f08, then queues its contact target and clears f7C.
  * Called by the shell overlay entry table; the state table is local to this shell.
  * Proposed Stg_dispatch_and_queue_contact; family copies outside this pool. */
@@ -37,6 +38,9 @@ PS1_LAYOUT(Shl06Rec, 0x68);
 void Shl06_copy_shot(Shl06Rec *src, Shl06Rec *dst);
 void Shl06_launch_shot(StgRec *r, s32 ang, s32 spread);
 
+/* Aims the shot, then allocates two to six copies with random spread.
+ * The player level enables each extra pair; failed allocations consume
+ * no random draw. Queues the firing sound after all launch attempts. */
 /* Aims the original shot, then attempts two extra shots and up to two additional pairs.
  * The player level enables each extra pair; failed allocations consume no random draw.
  * Queues the firing sound after all launch attempts; runs as state 0.
@@ -108,9 +112,13 @@ extern Shl06ShotSize Shl06_display_size_pairs[6];
 void Shl06_spawn_impact(StgRec *rec);
 void Shl06_register_collision(StgRec *obj);
 
+/* Updates shot motion and history, then cycles its six glow colours.
+ * Contact spawns a burst and frees the shot; reaching its lifetime limit
+ * also frees it. Live shots update their collision entry after moving. */
 /* Updates shot motion and history, then cycles its six display-size pairs.
  * Contact spawns a burst and frees the shot; reaching its lifetime limit
  * also frees it. Live shots update their collision entry after moving. */
+/* Clarification: the cycle writes display-byte pairs at +0x96/+0x97; the original colour wording is retained above. */
 void Shl06_update_shot(StgHdlRec *header) {
     /* Unused slot sp+0x10..0x2F shared with the original shot-update
      * sibling shl_03:Shl03_update_shot (saved registers start at sp+0x30). */
@@ -158,8 +166,11 @@ void Shl06_update_shot(StgHdlRec *header) {
 
 extern s8 D_800B56D4;
 
+/* If func_80031618() returns a record fx: kind = 5, f2 = 0x80, f3 = 2, f0D = D_800B56D4 capped at
+ * 2 (a value >= 3 becomes 2), f0E = 1, f38 = the position of rec. */
 /* Allocates an impact effect at the shot position when contact ends flight.
  * D_800B56D4 selects its variant, capped at 2. */
+/* Original-note local names: `capped` is now `variant`. */
 void Shl06_spawn_impact(StgRec *rec) {
     StgFx *fx;
     s32 variant;
@@ -179,10 +190,12 @@ void Shl06_spawn_impact(StgRec *rec) {
     }
 }
 
+/* Empty: the body does nothing. */
 /* Empty launch hook called with the shot and its matrix; neither argument is used.
  * The intended operation is unknown, so its address name is retained. */
 void func_800D8CB8(StgRec *shot, MATRIX *matrix) {}
 
+/* The copy of shl_03's Shl_spawn_trail_effect (identical code): spawns an effect record when the allocator has a free one. */
 /* Allocates a kind-1, variant-0x83 trail effect at the source position.
  * The identical shl_03 helper is used on odd live shot frames; this copy has no direct C caller. */
 void Shl_spawn_trail_effect(ShlSrc *src) {
@@ -199,6 +212,9 @@ void Shl_spawn_trail_effect(ShlSrc *src) {
     }
 }
 
+/* contact_value = func_800375D4(D_800B51B0, 6). Calls func_8003430C(rec + 0x14, 0x20, rec + 0x2C, 0x20,
+ * 0x200, flag, f01, rec + 0xC4, contact_value | 0x88000000, 0, 0x80), where flag is 0x6000 if the signed byte
+ * f0C is nonzero, else 0x4000. */
 /* Registers the current and previous shot positions with extent 0x20.
  * The player's slot-6 value supplies the contact tag; f0C selects mask 0x6000 or 0x4000.
  * Called at launch and after each live flight step. */
@@ -212,6 +228,7 @@ void Shl06_register_collision(StgRec *obj) {
     }
 }
 
+/* Copies from src to dst: f02, f0C, pos, fix and f64; also sets dst f00 = 1. */
 /* Copies the shot's type, owner, position, fixed-point coordinates and heading to a fresh slot.
  * Sets its active byte; called before launching each extra spread shot. */
 void Shl06_copy_shot(Shl06Rec *src, Shl06Rec *dst) {
@@ -223,11 +240,17 @@ void Shl06_copy_shot(Shl06Rec *src, Shl06Rec *dst) {
     dst->f64 = src->f64;
 }
 
-extern s32 D_800D9090[3]; /* the 12 bytes before Shl06_display_size_pairs */
+extern s32 D_800D9090[3]; /* Throws the record off: its heading is pitch minus a random 0x10..0x1F, tilted by spread (& 0xFFF); the unit vector -0x1000 on z, turned by it, is scaled
+ * by the player's value (func_80037634, slot 6) plus a random 0..0x1F into the speeds f44/f46/f48 (>> 4) and copied to 0xA4. The position and the display
+ * position at 0x90 are refreshed from the high halves of the fixed-point position at 0x1C; the fixed-point words and the position copy are then copied
+ * whole (fix2 = fix keeps the fractional halves, pos2 = pos); the size bytes at 0x96/0x97 come from the first pair of Shl06_display_size_pairs (u, v), 0x18 is
+ * stored at 0x98, and the record goes on to func_800D8CB8 and Shl06_register_collision (state 0 or not selects the pos word 0x4208 or 0x6208). */
+/* the 12 bytes before Shl06_display_size_pairs */
 
 /* Launches a shot using the supplied pitch and yaw with random pitch and speed variation.
  * Initializes motion history, display and collision from the player's slot-6 speed.
  * Called for the original shot and each allocated spread copy. */
+/* Original-note local names: `spread` is now `yaw`. */
 void Shl06_launch_shot(StgRec *shot, s32 pitch, s32 yaw) {
     SVECTOR direction;
     SVECTOR rotation;
