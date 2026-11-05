@@ -2795,49 +2795,7 @@ add rows of the table above here.
 | st17 `0x8010A7E4` | `St17_apply_first_hit` | func, MATCHING; locals | Behaviour: the first nonzero low-24-bit near-object hit reduces f6E, requests sound 0xA0, sets f15E, and starts the cursor effect group when life runs out. Parameter/local names are `actor`, `entry_offset`, `hit`, `hit_mask`. The other word in each hit entry and the shared record fields have broader, unproven roles, so their global/field names stay. |
 | st1a `0x801022DC` | `St1a_draw_screen_flash` | func, MATCHING; locals | Behaviour: chooses a shade/mode byte from the flat stride-7 table and, if nonzero, emits a full-screen tile plus draw-mode packet. Local names include `random_value`, `shade_table`, `shade_row`, `tile`, `draw_mode`, `next_primitive`, `ordering_table`, `shade_mode`, `mode`, `grey`. The broader table sequence and shared buffer global retain their names. The existing header declaration and wrapper-signature key follow the function rename. |
 
-## m7-names13 r1: lane4 stage comments and local names (2026-11-02)
-
-The pass keeps function, global and field symbols unchanged. Names below follow declared record views, explicit casts, table indices and direct uses; unknown object and table roles retain their address or offset names. Family names already present on master are deferred where the other lane branches overlap family files. No executable tokens, types, declaration order, layouts or compiler options change. Existing codegen evidence is retained; measured NEEDED comments cover 268 form variants at 224 sites. PLAIN MATCHES simplifications need executable edits and remain follow-up work under this task's no-code-change rule.
-
-| Source | Name / disposition | Kind | Evidence and scope |
-| --- | --- | --- | --- |
-| `st10/text.c` | symbols unchanged | comments / locals | 3 new human comments; local or parameter names in 59 functions (63 identifier mappings). |
-| `st10/text_8010558C.c` | symbols unchanged | comments / locals | 1 new human comment; local or parameter names in 30 functions (49 identifier mappings). |
-| `st10/text_80108C68.c` | symbols unchanged | comments / locals | 4 new human comments; local or parameter names in 38 functions (65 identifier mappings). |
-| `st10/text_8010C1E8.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 19 functions (24 identifier mappings). |
-| `st10/text_8010DFB8.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 6 functions (6 identifier mappings). |
-| `st10/text_8010EB64.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 3 functions (3 identifier mappings). |
-| `st11/text.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 49 functions (51 identifier mappings). |
-| `st11/text_801041A4.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 29 functions (47 identifier mappings). |
-| `st11/text_80107EF8.c` | symbols unchanged | comments / locals | 2 new human comments; local or parameter names in 13 functions (15 identifier mappings). |
-| `st11/text_80108DA4.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 1 function (1 identifier mapping). |
-| `st12/text.c` | symbols unchanged | comments / locals | 7 new human comments; local or parameter names in 27 functions (32 identifier mappings). |
-| `st12/text_801018E8.c` | symbols unchanged | comments / locals | 1 new human comment; local or parameter names in 41 functions (42 identifier mappings). |
-| `st12/text_801046B8.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 15 functions (29 identifier mappings). |
-| `st12/text_80105994.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 14 functions (32 identifier mappings). |
-| `st12/text_801070D0.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 6 functions (12 identifier mappings). |
-| `st17/text.c` | symbols unchanged | comments / locals | 10 new human comments; local or parameter names in 7 functions (9 identifier mappings). |
-| `st17/text_80100F10.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 1 function (1 identifier mapping). |
-| `st17/text_80101130.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 11 functions (14 identifier mappings). |
-| `st17/text_80101E74.c` | symbols unchanged | comments / locals | 3 new human comments; local or parameter names in 12 functions (24 identifier mappings). |
-| `st17/text_80102D3C.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 7 functions (13 identifier mappings). |
-| `st17/text_801039E0.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 16 functions (23 identifier mappings). |
-| `st17/text_80105A0C.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 16 functions (32 identifier mappings). |
-| `st17/text_80106B70.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 4 functions (9 identifier mappings). |
-| `st17/text_8010702C.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 23 functions (44 identifier mappings). |
-| `st17/text_80108BD4.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 4 functions (11 identifier mappings). |
-| `st17/text_80109334.c` | symbols unchanged | comments / locals | 42 new human comments; local or parameter names in 44 functions (84 identifier mappings). |
-| `st17/text_8010C36C.c` | symbols unchanged | comments / locals | 3 new human comments; local or parameter names in 82 functions (168 identifier mappings). |
-| `st17/text_8011552C.c` | symbols unchanged | comments / locals | 6 new human comments; local or parameter names in 52 functions (58 identifier mappings). |
-| `st17/text_80119474.c` | symbols unchanged | comments / locals | 19 new human comments; local or parameter names in 19 functions (21 identifier mappings). |
-| `st1b/text.c` | symbols unchanged | comments / locals | 7 new human comments; local or parameter names in 45 functions (76 identifier mappings). |
-| `st1b/text_801022D4.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 52 functions (57 identifier mappings). |
-| `st1b/text_801054DC.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 26 functions (40 identifier mappings). |
-| `st1b/text_80106810.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 9 functions (10 identifier mappings). |
-| `st1b/text_80106F04.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 10 functions (16 identifier mappings). |
-| `st1b/text_801079C0.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 39 functions (53 identifier mappings). |
-| `st1b/text_80109988.c` | symbols unchanged | comments / locals | 0 new human comments; local or parameter names in 9 functions (20 identifier mappings). |
-| `st1b/text_8010A528.c` | symbols unchanged | comments / locals | 2 new human comments; local or parameter names in 24 functions (37 identifier mappings). |
+The m7-names13 r1 file census is in [naming-log.md](naming-log.md#m7-names13-r1-lane4-stage-comments-and-local-names-2026-11-02).
 
 ### m7-retry7a: linked st06 slot
 
@@ -2853,3 +2811,9 @@ The pass keeps function, global and field symbols unchanged. Names below follow 
 |---|---|---|---|
 | st0b `0x8010AB6C`, `0x8010AC10`, `0x8010ACE0` | address names retained | funcs / locals | MATCHING spark packet writers: readable spark, table_value and last_value locals; packet primitive and effect identity remain unknown. D_8011B3D8 is a lifetime-indexed coordinate table, with address name retained. |
 | st0b `0x80113324` | address name retained | func / locals | MATCHING five-quad packet writer: obj, entry_index, right_u and bottom_v name their roles. D_8011BC4C holds coordinate pairs; its address name and the function name remain because the owning actor is unidentified. |
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st16 func_801002D4` | `Stg_begin_transition_31` | func | behaviour (m7-solsw90 r1): one-shot f04 gate calls func_8001DDE4(0x31); main game_8001DDE4.c initializes Scene_work by mode. Only pool declarations and table use; no tools/families.py copy. |
+| `st16 func_80100328` | `Stg_begin_transition_32` | func | behaviour (m7-solsw90 r1): one-shot f04 gate calls func_8001DDE4(0x32); same transition initializer as mode 0x31. Only pool declarations and table use; no family copy. |
+| `st16 func_80100374` | `Stg_request_10` | func | behaviour (m7-solsw90 r1): writes request code D_800C356E = 0x10 and id D_800C356F; pool callers func_80100424/func_801004D0/func_80100560 select ids 1/0/2. No family copy. |

@@ -108,8 +108,9 @@ void func_80100280(void) {
 
 void func_8001DDE4(s32 arg0);
 
-/* When f04 == 0: func_8001DDE4(0x31) and f04++. */
-void func_801002D4(StgRec *r) {
+/* Starts transition mode 0x31 once for this entry handler, then advances f04.
+ * func_8001DDE4 initializes Scene_work when the player is alive. */
+void Stg_begin_transition_31(StgRec *r) {
     if (r->f04 == 0) {
         func_8001DDE4(0x31);
         r->f04 = (u8) (r->f04 + 1);
@@ -119,8 +120,9 @@ void func_801002D4(StgRec *r) {
 /* Empty: the body does nothing. */
 void func_80100320(StgRec *r) {}
 
-/* When f04 == 0: func_8001DDE4(0x32) and f04++. */
-void func_80100328(StgRec *r) {
+/* Starts transition mode 0x32 once for this entry handler, then advances f04.
+ * func_8001DDE4 initializes Scene_work when the player is alive. */
+void Stg_begin_transition_32(StgRec *r) {
     if (r->f04 == 0) {
         func_8001DDE4(0x32);
         r->f04 = (u8) (r->f04 + 1);
@@ -130,10 +132,9 @@ void func_80100328(StgRec *r) {
 extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
 extern u8 D_800C3570, D_800C3571;
 
-/* Sets the request globals: D_800C356C = -1 (s8), D_800C356E = 0x10 (u8), D_800C356F = id (u8);
- * the halfwords D_800C3564, D_800C3562, D_800C3560 and D_800C356A = 0; D_800C356D = 0 (s8); the
- * bytes D_800C3571 and D_800C3570 = 0xFF. */
-void func_80100374(s8 id) {
+/* Queues request code 0x10 with id for the linked-record entry handlers.
+ * Resets the D_800C356x request position, rotation and option fields; no calls. */
+void Stg_request_10(s8 id) {
     D_800C356C = -1;
     D_800C356E = 0x10;
     D_800C356F = id;
@@ -162,14 +163,14 @@ void func_801003D8(StgStepHdl *h) {
     }
 }
 
-/* When f10 == 0: func_80100374(1); the record at f24 gets f00 &= 0xFC (mask 0xFC); the record at
+/* When f10 == 0: Stg_request_10(1); the record at f24 gets f00 &= 0xFC (mask 0xFC); the record at
  * f28 gets f09 = 1, state = 1 and f00 |= 2. */
 void func_80100424(StgStepHdl *h) {
     StgRec *rec24;
     StgRec *rec28;
 
     if (((StgRec *)h)->f10 == 0) {
-        func_80100374(1);
+        Stg_request_10(1);
         rec24 = PS1_P(StgRec, ((StgRec *)h)->f24);
         rec24->f00 = rec24->f00 & 0xFC;
         rec28 = PS1_P(StgRec, ((StgRec *)h)->f28);
@@ -192,14 +193,14 @@ void func_80100498(StgStepHdl *h) {
     }
 }
 
-/* When f10 == 0: func_80100374(0); the byte at the address in f28 &= 0xFC; the byte at the address
+/* When f10 == 0: Stg_request_10(0); the byte at the address in f28 &= 0xFC; the byte at the address
  * in f2C &= 0xFD; on the record at f24 the bytes +8, +9 and +0xA = 2, 1 and 2, and byte 0 |= 3. */
 void func_801004D0(StgStepHdl *h) {
     u8 *p;
     u8 *p28;
 
     if (((StgRec *)h)->f10 == 0) {
-        func_80100374(0);
+        Stg_request_10(0);
         p28 = PS1_P(u8, ((StgRec *)h)->f28);
         *p28 &= 0xFC;
         p = PS1_P(u8, ((StgRec *)h)->f2C);
@@ -215,14 +216,14 @@ void func_801004D0(StgStepHdl *h) {
 void func_80017C30(u32);
 extern s16 D_80098A72[];
 
-/* When f05 == 0 and D_80098A72[0] == 0: func_80017C30(3), func_80100374(2); the record at f24 gets
+/* When f05 == 0 and D_80098A72[0] == 0: func_80017C30(3), Stg_request_10(2); the record at f24 gets
  * f08 = 2, f09 = 1 and byte +0xA = 5; then f05++. */
 void func_80100560(StgStepHdl *h) {
     StgRec *rec24;
 
     if ((((StgRec *)h)->f05 == 0) && (D_80098A72[0] == 0)) {
         func_80017C30((u32)3);
-        func_80100374(2);
+        Stg_request_10(2);
         rec24 = PS1_P(StgRec, ((StgRec *)h)->f24);
         rec24->f08 = 2;
         rec24->f09 = 1;
@@ -367,7 +368,7 @@ void func_801006A8(StgStepHdl *h) {
     }
 }
 
-/* Sets the request globals as func_80100374 does, but with D_800C356E = 0xA: D_800C356C = -1,
+/* Sets the request globals as Stg_request_10 does, but with D_800C356E = 0xA: D_800C356C = -1,
  * D_800C356F = id, the halfwords D_800C3564, D_800C3562, D_800C3560 and D_800C356A = 0,
  * D_800C356D = 0, and the bytes D_800C3571 and D_800C3570 = 0xFF. */
 void func_80100970(s8 id) {
