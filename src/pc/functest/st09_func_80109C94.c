@@ -3,7 +3,9 @@
  * reloads +36A after sound and +56 after bearing, then writes state/counter
  * and tint. Keep the original numeric matrix and add focused call-effect
  * cases; sound IDs are checked as full s32 words. Descriptor/table/root
- * inputs must remain unchanged, including entries not used by the case. */
+ * inputs must remain unchanged, including entries not used by the case.
+ * Focused high-only damages isolate bits 17 through 23; bit 16 is in the
+ * original matrix. Each must take the nonzero-damage call/store path. */
 #include "functest.h"
 #include "wraps.h"
 #include "common.h"
@@ -81,13 +83,15 @@ static void exercise(u32 damage,u32 mask,u32 health,u32 count,u32 grp,u8 positio
     FT_CHECK(D_80098844==PS1_A(ps1ram+TABLE) && memcmp(ps1ram+TABLE,expected_table,sizeof(expected_table))==0 && memcmp(ps1ram+DESC,expected_desc,sizeof(expected_desc))==0);
 }
 void functest_st09_func_80109C94(void){
-    static const u32 damages[]={0,1,2,255,65536,((1u<<24)-1u)},masks[]={0,0x04000000,0x08000000,0x10000000,0x20000000,0x38000000,(1u<<31)};
+    static const u32 damages[]={0,1,2,255,65536,((1u<<24)-1u),0x20000,0x40000,0x80000,0x100000,0x200000,0x400000,0x800000},masks[]={0,0x04000000,0x08000000,0x10000000,0x20000000,0x38000000,(1u<<31),0x09000000,0x0a000000,0x0c000000,0x48000000,((1u<<31)|0x08000000u)};
     static const u16 flags[]={0,2,8,0xffff},relative[]={0,0x3ff,0x400,0x401,0xbff,0xc00,0xc01};
     static const s32 bearings[]={0,0x8000,0xffff,0x10000,0x12345678};static const u8 limits[]={0,1,255};
     u8 saved[sizeof(StgRec)],ts[1024],ds[16];u32 root=D_80098844;unsigned d,m,h,c,f,p,y,l,e,path,b;
     memcpy(saved,ps1ram+REC,sizeof(saved));memcpy(ts,ps1ram+TABLE,sizeof(ts));memcpy(ds,ps1ram+DESC,sizeof(ds));D_80098844=PS1_A(ps1ram+TABLE);
     ft_hook_func_8001A050_word=sound;ft_hook_func_80031198=bearing;
-    for(d=0;d<6;d++)for(m=0;m<7;m++)for(h=0;h<7;h++)for(c=0;c<6;c++)for(f=0;f<4;f++)for(p=0;p<2;p++)for(y=0;y<7;y++)for(l=0;l<3;l++){
+    for(d=0;d<13;d++)for(m=0;m<12;m++)for(h=0;h<7;h++)for(c=0;c<6;c++)for(f=0;f<4;f++)for(p=0;p<2;p++)for(y=0;y<7;y++)for(l=0;l<3;l++){
+        if(m>=7 && (d || h!=1 || c!=2 || f!=2 || p || y || l!=1))continue;
+        if(d>=6 && (m!=2 || h!=1 || c!=2 || f!=2 || p || y || l!=1))continue;
         u32 healths[]={0,1,(damages[d]-1)&0xffff,damages[d]&0xffff,(damages[d]+1)&0xffff,0x8000,0xffff};
         u32 counts[]={limits[l],(limits[l]+1)&0xffff,(limits[l]-1)&0xffff,0x7fff,0x8000,0xffff};
         s32 result=bearings[(h+c+y)%5];
