@@ -1115,6 +1115,16 @@ The report lists every other family copy and all dispositions.
 | `func_80102ED4` | `Stg_scene_rise_until_frame_11` (proposed) | D_801076FC state raises fixed Y and advances on animation frame 0x11. |
 | `func_80102F14` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
 | `func_80102F1C` | `Stg_scene_dispatch_animation_10` (proposed) | Actor mode dispatches D_801076FC[state]. |
+| `func_80102F58` | `Stg_scene_start_animation_12` (proposed) | Actor mode starts animation 0x12 only in state zero and then advances state. |
+| `func_80102FA4` | `Stg_scene_start_animation_13` (proposed) | Actor mode starts animation 0x13 only in state zero and then advances state. |
+| `func_80102FF0` | `Stg_scene_start_animation_14` (proposed) | Actor mode starts animation 0x14 only in state zero and then advances state. |
+| `func_8010303C` | `Stg_scene_start_animation_15` (proposed) | Actor mode starts animation 0x15 only in state zero and then advances state. |
+| `func_80103088` | `Stg_scene_start_animation_16` (proposed) | Actor mode starts animation 0x16 only in state zero and then advances state. |
+| `func_801030D4` | `Stg_scene_start_animation_17` (proposed) | Actor mode starts animation 0x17 only in state zero and then advances state. |
+| `func_80103120` | `Stg_scene_start_animation_18` (proposed) | Actor mode starts animation 0x18 only in state zero and then advances state. |
+| `func_8010316C` | `Stg_scene_start_animation_19` (proposed) | Actor mode starts animation 0x19 only in state zero and then advances state. |
+| `func_801031B8` | `Stg_scene_start_animation_1A` (proposed) | D_80107710 state starts animation 0x1A, clears the byte timer and advances state. |
+| `func_801031F8` | `Stg_scene_wait_animation_frame_10` (proposed) | D_80107710 state increments the signed byte timer and advances on animation frame 0x10. |
 | `D_8010A5F8` | `Stg_sequence_a_cursor` (proposed data) | stored PS1 cursor selected from D_801075F0; the sequence calls use parameters 0x2A,0x33,6. |
 | `D_8010A5FC` | `Stg_sequence_a_tick` (proposed data) | elapsed tick counter reset at selection and each duration boundary; the sequence calls use parameters 0x2A,0x33,6. |
 | `D_8010A600` | `Stg_sequence_b_cursor` (proposed data) | stored PS1 cursor selected from D_80107614; the sequence calls use parameters 0x2A,0x33,6. |

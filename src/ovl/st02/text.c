@@ -1848,6 +1848,7 @@ void func_80102F1C(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 0x12, 0) and state += 1. */
+/* Proposed: Stg_scene_start_animation_12. */
 void func_80102F58(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x12, 0);
@@ -1856,6 +1857,7 @@ void func_80102F58(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 0x13, 0) and state += 1. */
+/* Proposed: Stg_scene_start_animation_13. */
 void func_80102FA4(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x13, 0);
@@ -1864,6 +1866,7 @@ void func_80102FA4(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 0x14, 0) and state += 1. */
+/* Proposed: Stg_scene_start_animation_14. */
 void func_80102FF0(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x14, 0);
@@ -1872,6 +1875,7 @@ void func_80102FF0(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 0x15, 0) and state += 1. */
+/* Proposed: Stg_scene_start_animation_15. */
 void func_8010303C(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x15, 0);
@@ -1880,6 +1884,7 @@ void func_8010303C(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 0x16, 0) and state += 1. */
+/* Proposed: Stg_scene_start_animation_16. */
 void func_80103088(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x16, 0);
@@ -1888,6 +1893,7 @@ void func_80103088(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 0x17, 0) and state += 1. */
+/* Proposed: Stg_scene_start_animation_17. */
 void func_801030D4(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x17, 0);
@@ -1896,6 +1902,7 @@ void func_801030D4(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 0x18, 0) and state += 1. */
+/* Proposed: Stg_scene_start_animation_18. */
 void func_80103120(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x18, 0);
@@ -1904,6 +1911,7 @@ void func_80103120(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 0x19, 0) and state += 1. */
+/* Proposed: Stg_scene_start_animation_19. */
 void func_8010316C(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x19, 0);
@@ -1912,6 +1920,7 @@ void func_8010316C(StgRec *rec) {
 }
 
 /* func_800322A8(arg0, 0x1A, 0), f0C = 0, state++. */
+/* Proposed: Stg_scene_start_animation_1A. */
 void func_801031B8(StgRec *rec) {
     func_800322A8((u8 *)rec, 0x1A, 0);
     rec->f0C = 0;
@@ -1919,6 +1928,7 @@ void func_801031B8(StgRec *rec) {
 }
 
 /* f0C++ (a signed byte). When the byte at the address in f98 is 0x10: state++. */
+/* Proposed: Stg_scene_wait_animation_frame_10. */
 void func_801031F8(StgRec *rec) {
     rec->f0C = (s8) (rec->f0C + 1);
     if (*PS1_P(u8, rec->f98) == 0x10) {
