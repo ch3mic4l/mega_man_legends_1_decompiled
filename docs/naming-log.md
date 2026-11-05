@@ -2086,3 +2086,11 @@ MATCHING promotions. Their source, comments, locals, symbols and existing
 FUNCTIONAL fixtures remain unchanged. No new finished function or sufficiently
 certain name resulted, so no rename or `[sym]` source commit is due. Measurements
 and the retained FUNCTIONAL dispositions are in `docs/hard-m7-astrasw2.md`.
+
+## m7-astrasw3 r1
+
+No promotions or new FUNCTIONAL conversions. st15 `func_80101524`,
+`func_80101B94`, `func_80101DF8` and st18 `func_801019CC` retain their existing
+names, comments, locals and fixtures. All typed +0x15C probes missed and were
+restored; no naming changes are justified by this retry. See
+`docs/hard-m7-astrasw3.md` for the measurements and shared-layout question.
