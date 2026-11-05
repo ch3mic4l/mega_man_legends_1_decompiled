@@ -438,13 +438,13 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                         # st13_func_80100CA0.c: actor handlers.
                         ("st13", ["func_80100DDC", "func_8010103C", "func_80100FA4", "func_80102C7C", "func_80102D70", "func_801029E0", "func_80103A4C", "func_8010B9F0", "func_8010C46C", "func_8011043C", "func_8010B82C", "func_8010B7DC", "func_8010B7EC", "func_8010CAD4", "func_80107640"]),
                         # the 424 B family of st03 (walker424.h; src/pc/functest/st12_func_80106F28.c, st1b_func_8010A380.c, st19_func_8010B64C.c): the snap and step callees of the walker's heading step
-                        ("st15", ["func_801002B8"]),
+                        ("st15", ["func_801002B8", "func_80100200"]),
                         # st16_func_8010163C.c: the tail callees of the 116 B pair; st16_func_801012A0.c, st16_func_80101D24.c: the
                         # phase dispatchers and script callees of the two vertex steppers.
                         ("st16", ["func_801016B0", "func_80102190", "func_80101264", "func_801014A4", "func_801014CC",
                                   "func_801014F4", "func_80101CE8", "func_80101F34", "func_80101F5C", "func_80101F84",
-                                  "func_80101FAC", "func_80101FD4"]),
-                        ("st0f", ["func_80103C28", "func_80103CD8", "func_80103E08"]),
+                                  "func_80101FAC", "func_80101FD4", "func_80100270"]),
+                        ("st0f", ["func_80103C28", "func_80103CD8", "func_80103E08", "func_80100210"]),
                         ("shl_02", ["func_800D8F08", "Stg_near_obj_register"]),
                         ("shl_03", ["func_800D8C6C", "Shl_spawn_trail_effect", "Shl03_register_collision"]),
                         ("shl_05", ["Shl05_update_distance_value", "Shl05_resolve_shot_contact"]),
@@ -465,7 +465,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                         # the 772 B family of st03 (src/pc/functest/st03_func_801125F8.c): the moved-check callee of each copy
                         ("st0e", ["func_80106288", "func_8010ECB0", "func_80106E78", "func_801021D4", "func_801050A0", "func_80105148", "func_801051B0", "func_801028BC", "func_80101090", "func_8010B9D0", "func_801012F0", "func_80101D6C"]),
                         # the 372 B family (src/pc/functest/st0d_func_801042D0.c): the table loader and the row-table maker it calls, in its own overlay (st0d and st0b)
-                        ("st0d", ["func_80104800", "Stg_rowtab_create"]),
+                        ("st0d", ["func_80104800", "Stg_rowtab_create", "func_80100358"]),
                         # st0b_func_801058E4.c: waypoint steps; st0b_func_801048FC.c: component steps.
                         ("st0b", ["func_801123C0", "Stg_rowtab_create", "func_80106C90", "func_80106F6C", "func_80106550", "func_80106E4C", "func_80117938", "func_80117A74",
                                     "func_80103BC8",
@@ -476,15 +476,18 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                     "func_80103410",
                                     "func_80103C10",
                                     "func_8010444C"]),
-                        ("st14", ["func_8011130C", "func_8010E5DC", "func_8010F888", "func_8010DDD0", "func_8010E594", "func_801091D8", "func_80103B10", "func_801080F4", "func_80108B70", "func_8010B98C", "func_8010BCD8", "func_8010BC50"]),
+                        ("st14", ["func_8011130C", "func_8010E5DC", "func_8010F888", "func_8010DDD0", "func_8010E594", "func_801091D8", "func_80103B10", "func_801080F4", "func_80108B70", "func_8010B98C", "func_8010BCD8", "func_8010BC50", "func_801003B0"]),
                         # st1d func_80113788's test (src/pc/functest/st1d_func_80113788.c): the init routine its state 0 calls and the answer routine its state 1 calls, in its own overlay
-                        ("st1d", ["func_8011309C", "func_80113B18", "func_8010D424", "func_80108808", "func_80113ACC"]),
+                        ("st1d", ["func_8011309C", "func_80113B18", "func_8010D424", "func_80108808", "func_80113ACC", "func_80100460"]),
                         # st08_func_80105F1C.c: move step; st08_func_801018CC.c: score-scene helpers (same overlay).
                         ("st08", ["func_8010BCBC", "func_8010BD3C", "func_80105B9C", "func_8010B248", "func_8010B774", "func_80101508", "func_8010159C", "func_80101604", "func_80101798", "func_80101858"]),
                         ("st0a", ["func_8010C0A0", "func_801004E4", "func_8010A6C0", "func_80104154",
                                   "func_8010FA0C", "func_8010FBD0"]),
                         ("st0c", ["func_80107640", "func_80109B1C", "func_8010A048", "func_80102A60", "func_80100DE8"]), ("st10", ["func_80107364", "func_801020E0"]), ("st11", ["func_80100284", "func_80105F7C", "func_8010139C", "func_80103F0C", "func_80103EBC", "func_80103ECC", "func_80107DBC", "Stg_near_obj_register"]),
-                        ("st17", ["func_80107AEC", "func_8010A3A8"]),
+                        ("st17", ["func_80107AEC", "func_8010A3A8", "func_80100704"]),
+                        # the controller's next step each Stg_entry_setup copy ends with (src/pc/functest/st0a_Stg_entry_setup.c); the
+                        # tails of st0d, st0f, st14, st15, st16, st17 and st1d are in their overlays' tuples above
+                        ("st1c", ["func_801001D0"]), ("st18", ["func_801001D8"]), ("st1e", ["func_8010028C"]),
                         # the SUPPORT screen's draw and its camera interpolation, called by the step functions in their own overlay (Support_roll_talk_step's test: src/pc/functest/support_Support_roll_talk_step.c)
                         ("support", ["func_801D8490", "func_801D8B68", "Support_roll_menu_talk", "Support_roll_weapons_menu", "Support_roll_item_menu", "Support_roll_car_menu", "func_801DBBE0", "func_801D9504", "func_801DB1C0", "func_801D9388", "func_801DA7DC", "func_801D952C", "func_801D9794", "Support_roll_enhance_choice"])]
 # warnings: sensible for decompiled code (its leftovers are not errors), but the two cast warnings that mean
