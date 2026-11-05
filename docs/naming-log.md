@@ -1186,3 +1186,5 @@ All members from `tools/families.py` after `make expected` (including the pool m
 This is an opcode family, with relocation targets masked. The `Stg_dispatch_and_queue_contact` proposal applies to the copies whose follow-up call is `func_80051BAC`. The st06 and st1a members call different helpers; the orchestrator must compare behavior before assigning a shared name.
 
 - Orchestrator comment review, shl_02-review-comments: restored the original comments beside the new summaries; updated only explicit renamed identifiers. Comment and C member tokens were audited separately; ordinary English was preserved.
+
+- Orchestrator comment review, shl_03-review-comments: restored the original comments beside the new summaries; updated only explicit renamed identifiers. Comment and C member tokens were audited separately; ordinary English was preserved.

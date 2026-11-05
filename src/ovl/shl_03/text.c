@@ -13,6 +13,7 @@ typedef void ShlFn(u8 *);
 void func_80051BAC(u8 *rec);
 extern u32 Shl03_state_handlers[];
 
+/* Calls Shl03_state_handlers[rec[8]](rec), then func_80051BAC(rec). */
 /* Runs the shell state selected by f08, then queues its contact target and clears f7C.
  * Called by the shell overlay entry table; the state table is local to this shell.
  * Proposed Stg_dispatch_and_queue_contact; family copies outside this pool. */
@@ -28,6 +29,13 @@ void Shl03_register_collision(StgRec *obj);
 typedef struct { s32 a, b, c, d; } Shl03P16; /* four words copied as one unit */
 PS1_LAYOUT(Shl03P16, 16);
 
+/* The shell's spawn: sets the flags (bit 1 of +0, bit 5 of +6), clears the near-object mask of the byte +0xD, the words +0xC4/+0xC8
+ * and the handler word +0x78 (D_800D8E18), builds the rotation (func_80039B80 for x, the heading +0x64 & 0xFFF for y) and applies it to
+ * (0, 0, -0x1000) for the direction, which it stores at +0xA4 and halved as the velocity +0x4C..+0x50 (the acceleration +0x44..+0x48 is 0).
+ * The primitive words +0x88/+0x8C, the position +0x14 and +0x90 from the high halfwords of the fixed-point words, the saved words
+ * +0x34..+0x40 and position +0x2C, the bytes 0x96/0x97, the halfword +0x98 from Shl03_collision_extents by D_800B56BC, the counters and the w halfwords
+ * +0x1A/+0x32 (0x6208 when the byte +0xA is set, else 0x4208) follow; then the record is registered (Shl03_register_collision) and the sound 0x122
+ * is queued at its position (PS1-layout record offsets). */
 /* Initializes an accelerating shot from the player aim and heading.
  * Sets motion history, display and player-selected collision extent, registers the shot,
  * then queues its firing sound; runs as state 0. */
@@ -166,6 +174,8 @@ void Shl03_update_shot(u8 *record) {
 
 extern u8 Shl03_impact_variants[];
 
+/* fx = func_80031618(); when it is not NULL: kind = 5, f2 = 0x80, f3 = 2, f0D =
+ * Shl03_impact_variants[D_800B56BC], f0E = 1, and 8 bytes at rec + 0x14 are copied to f38. */
 /* Allocates an impact effect at the shot position when contact ends its flight.
  * Shl03_impact_variants selects the effect variant using the player's selected level. */
 void Shl03_spawn_impact(u8 *rec) {
@@ -184,6 +194,8 @@ void Shl03_spawn_impact(u8 *rec) {
     }
 }
 
+/* Spawns an effect record (kind 1, f2 0x83, f3 1) when the allocator has a free one, copying the caller's halfwords 0x14, 0x16 and
+ * 0x18 into its f1C, f1E and f20. */
 /* Allocates a kind-1, variant-0x83 trail effect at the source position.
  * Called on odd live frames by Shl03_update_shot; allocation failure leaves no effect. */
 void Shl_spawn_trail_effect(ShlSrc *src) {
@@ -200,6 +212,9 @@ void Shl_spawn_trail_effect(ShlSrc *src) {
     }
 }
 
+/* Registers the shell record in the near-object table (func_8003430C) with its position +0x14 and its copy +0x2C, the halfword +0x98 for
+ * both, the flag 0x6000 (0x4000 when the signed byte +0xC is 0), the byte +1, the area +0xC4 and the player's table value (func_800375D4,
+ * slot 3) | 0x88000000 (PS1-layout record offsets). */
 /* Registers the current and previous shot positions with the player-selected extent.
  * The player's slot-3 value supplies the contact tag; f0C selects mask 0x6000 or 0x4000.
  * Called at initialization and after each live flight step. */
