@@ -29,24 +29,24 @@ static long long call(int kind, long long a, long long b, long long c) {
     FT_CHECK(memcmp(ps1ram, expected, sizeof(expected)) == 0); calls++; return 0;
 }
 void functest_st1a_func_80105DD8(void) {
-    static const u32 ages[] = {0, 1, 0x10000, 0xFFFFFFFF};
     static const u8 bits[] = {0, 2, 0x80, 0xFF};
     unsigned age, value, alias;
     memcpy(saved, ps1ram, sizeof(saved)); ft_stage_event_wrap=1; ft_gen_hook=call;
-    for (age = 0; age < 4; age++) for (value = 0; value < 4; value++) for (alias = 0; alias < 4; alias++) {
+    for (age = 0; age < 34; age++) for (value = 0; value < 4; value++) for (alias = 0; alias < 4; alias++) {
+        u32 age_word=age==0?0u:age==33?~0u:1u<<(age-1);
         unsigned player = offset(D_800B51B0);
         unsigned clear = alias == 2 ? player : 0x141010;
         unsigned set = alias == 1 ? clear : alias == 3 ? player : 0x141020;
         u32 a = PS1_A(ps1ram + clear), b = PS1_A(ps1ram + set);
-        memcpy(expected, saved, sizeof(expected));
+        for(unsigned i=0;i<sizeof(expected);i++) expected[i]=(u8)(i*37+age+value+alias);
         memset(expected + REC - 16, 0xA5, sizeof(StgRec) + 32);
-        memcpy(expected + REC + 0x10, &ages[age], 4);
+        memcpy(expected + REC + 0x10, &age_word, 4);
         memcpy(expected + REC + 0x54, &a, 4); memcpy(expected + REC + 0x28, &b, 4);
         expected[player] = expected[clear] = expected[set] = bits[value];
         memcpy(ps1ram, expected, sizeof(expected));
         D_800B55F8 = 0xA5; D_800BBB38 = 0x5A;
         freeze();
-        first = ages[age] == 0; calls = 0;
+        first = age_word == 0; calls = 0;
         if (first) {
             /* Freeze predicted scalar stores before the target call, then
              * restore their initial values so omitted stores are observable. */
