@@ -10,6 +10,7 @@
 void st00__func_8010C6B8(StgRec *);
 #define REC 0x140000u
 #define GLOBAL 0x122460u
+#define RETARGET 0x170000u
 #define WIN 0x100u
 static u8 saved[PS1_RAM_SIZE],initial[PS1_RAM_SIZE],expected[PS1_RAM_SIZE];
 static struct Event { int kind;long long a,b,c,d;u8 g[16],r[WIN]; } events[4];
@@ -21,7 +22,15 @@ static void put16(u8 *p,u16 v) { memcpy(p,&v,2); }
 static void put32(u8 *p,u32 v) { memcpy(p,&v,4); }
 static s32 signed16(u16 v) { return v<32768?v:(s32)v-65536; }
 static void effect(u8 *img,unsigned n) {
-    if(change && (n&1)) put32(img+REC+0x88,0x24681357u+n);
+    /* PS1-layout: img spans all RAM. Every callee may change record+0x88;
+     * the first stream's final call may replace the second stream's cursor,
+     * tick counter and synthetic entry before that stream is read. */
+    if(!change) return;
+    put32(img+REC+0x88,0x24681357u+n);
+    if(n==1) {
+        put32(img+GLOBAL+8,PS1_KSEG0_BASE+RETARGET);put16(img+GLOBAL+12,0);
+        put16(img+RETARGET+2,1);img[RETARGET+4]=0xd9;
+    }
 }
 static s32 record(int kind,long long a,long long b,long long c,long long d) {
     struct Event *e=&events[count];
