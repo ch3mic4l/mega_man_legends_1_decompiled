@@ -57,6 +57,7 @@ extern u8 D_800C4C48[];
  * 3: fAD = 0xFF; on byte 4 / word 0xA, f08++.
  * 4: byte 5 / word 1: func_80106EBC(.., 3); byte 5 / word 0x1E: func_80106E94(.., 3). Then fA4 3, 0x11, 0x19, 0x20 sets scene byte +7 to 1, 2, 3, 4.
  * Finally func_80106EE4(rec, table); if fAC != fAD, func_800322A8(rec, fAC, table f02), else func_80032488(rec). */
+#ifdef NON_MATCHING
 void func_80106B70(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgTabRec *t;
@@ -78,6 +79,7 @@ void func_80106B70(ObjHdr *h) {
         obj->f00 |= 2;
         func_8002F9C4((u8 *)obj, 0);
         obj->f158 = 0x02000200;
+        /* device: cast word store at +0x15C, refused 2026-11-04 */
         *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E, then f15E is stored on top; both stores stay for the match, one final word store changes the code */
         obj->f15E = 0x4210;
         obj->fAC = 4;
@@ -145,6 +147,9 @@ void func_80106B70(ObjHdr *h) {
     }
     func_80032488(obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80106B70", func_80106B70);
+#endif
 
 extern u32 D_8011B5A4[];
 /* Resets the first script cursor: fE = 0, fC = 0, fD = -1, f04 = D_8011B5A4[script_index]. */
