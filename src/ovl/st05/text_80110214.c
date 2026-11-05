@@ -503,6 +503,7 @@ void func_800322A8(u8 *, s32, s32);
 #ifdef NON_MATCHING
 void func_8011049C(StgRec *obj, StgRec *owner, StgCnt *motion) {
     u32 start_y;
+    s32 dy;
 
     obj->f00 |= 2;
     func_8002F9C4((u8 *) obj, 0);
@@ -511,7 +512,8 @@ void func_8011049C(StgRec *obj, StgRec *owner, StgCnt *motion) {
     *(u32 *) ((u8 *) obj + 0x15C) = 0x200; /* PS1-layout */
     obj->f15E = 0x4210;
     obj->f78 = 0;
-    start_y = (*(u16 *) ((u8 *) obj + 0x16) + func_80048E6C((u8 *) obj)) - 0x4C0; /* PS1-layout */
+    dy = func_80048E6C((u8 *) obj); /* called before the halfword at +0x16 is read, as in the asm */
+    start_y = (*(u16 *) ((u8 *) obj + 0x16) + dy) - 0x4C0; /* PS1-layout */
     /* PS1-layout: record views use the explicit byte offsets below. */
     *(u16 *) ((u8 *) obj + 0x16) = start_y;
     obj->f20 = (u32) start_y << 0x10;
