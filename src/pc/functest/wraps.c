@@ -2604,3 +2604,20 @@ FTG_D(FTG_ST17_7478, st17__func_80107478, (void *a, s32 b), (a, b), a, b, 0)
 FTG_D(FTG_ST17_7498, st17__func_80107498, (void *a, s32 b), (a, b), a, b, 0)
 
 FTG_D(FTG_ST17_74B8, st17__func_801074B8, (void *a, void *b), (a, b), a, b, 0)
+
+int ft_solsw109_wrap;
+
+void __real_st1a__func_80119114(StgRec *a, void *b);
+void st1a__func_80119114(StgRec *a, void *b) { if (ft_solsw109_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW109_ST1A_9114, FTG_ARG(a), FTG_ARG(b), FTG_ARG(0)); else __real_st1a__func_80119114(a, b); }
+
+void __real_shl_0a__func_800D8BE8(StgRec *a);
+void shl_0a__func_800D8BE8(StgRec *a) { if (ft_solsw109_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW109_SHL_BURST, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_shl_0a__func_800D8BE8(a); }
+
+void __real_shl_0a__func_800D8E48(StgRec *a);
+void shl_0a__func_800D8E48(StgRec *a) { if (ft_solsw109_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW109_SHL_REGISTER, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_shl_0a__func_800D8E48(a); }
+
+void __real_st0b__Stg_near_actor_step(StgRec *a);
+void st0b__Stg_near_actor_step(StgRec *a) { if (ft_solsw109_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW109_ST0B_NEAR, FTG_ARG(a), 0, 0); else __real_st0b__Stg_near_actor_step(a); }
+
+void __real_st19__Stg_near_actor_step(StgRec *a);
+void st19__Stg_near_actor_step(StgRec *a) { if (ft_solsw109_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW109_ST19_NEAR, FTG_ARG(a), 0, 0); else __real_st19__Stg_near_actor_step(a); }
