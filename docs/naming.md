@@ -53,6 +53,8 @@ The SELECT screen of the play path (main state 7, `func_80016528`) shows the sta
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1e 0x8010033C` | `Stg_request_entry` | func | behaviour (m7-solsw91): stage 0x1E + entry request; `stgreq_ids.h`, six pool callers; `rename.py`. |
+| `st1e 0x80101078` | `Stg_start_scene_script` | func | behaviour (m7-solsw91): state 3 of `func_80101158`; starts D_8010496C, spawns 12 actors + kind-6 effect; `rename.py`. |
 | `0x8005DF3C` | `Map_view_reset` | func | behaviour: clears the two pan halfwords; step 0 of main state 7 calls it |
 | `0x8005DF4C` | `Map_view_update` | func | behaviour: main state 7 step 1, every frame while `D_80098004` has bit 1: D-pad pans `Map_pan_x` / `Map_pan_y` by 2, clamps them to +-0x20, sets the scale `D_80098034` = 6, draws the map's rectangle (the map size in cells times 6, centred plus the pan) through `func_8005E144` and `func_8005EAA8`. MATCHING |
 | `0x800986F8` | `Map_pan_x` | data | behaviour: halfword, only users are the two functions above |

@@ -138,9 +138,10 @@ extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
-/* Sets the request globals: D_800C356C = -1, D_800C356E = 0x1E, D_800C356F = value, D_800C3560,
- * D_800C3562, D_800C3564, D_800C356A and D_800C356D = 0, D_800C3571 and D_800C3570 = 0xFF. */
-void func_8010033C(s32 value) {
+/* Prepares a request for entry `value` of stage 0x1E for the scene handlers below.
+ * Resets the position and request flags, with D_800C356C = -1 and both slot bytes = 0xFF.
+ * The stage and entry bytes are identified by include/stgreq_ids.h. No calls. */
+void Stg_request_entry(s32 value) {
     D_800C356C = -1;
     D_800C356E = 0x1E;
     D_800C356F = value;
@@ -153,14 +154,14 @@ void func_8010033C(s32 value) {
     D_800C3570 = 0xFF;
 }
 
-/* Scene-script step (like func_8010043C): at f10 == 0 calls func_8010033C(3), puts the object at ctl->obj in mode f09 = 4 (state 0, flag 2 set)
+/* Scene-script step (like func_8010043C): at f10 == 0 calls Stg_request_entry(3), puts the object at ctl->obj in mode f09 = 4 (state 0, flag 2 set)
  * at the fixed position (0, 0, 0x06500000) and clears the flag 2 of the objects at f28 and f2C. */
 void func_801003A0(StgRec *ctl) {
     StgRec *obj;
     s8 *flags;
 
     if (ctl->f10 == 0) {
-        func_8010033C(3);
+        Stg_request_entry(3);
         obj = PS1_P(StgRec, ctl->f24);
         ((StgMove *)obj)->fix.z = 0x06500000;
         ((StgMove *)obj)->fix.x = 0;
@@ -177,7 +178,7 @@ void func_801003A0(StgRec *ctl) {
 }
 
 /* Scene-script step (handler-table caller not visible in C): at f10 == 0 calls
- * func_8010033C(1), puts the objects at ctl->f28 and f2C into mode f09 = 0 and the object at
+ * Stg_request_entry(1), puts the objects at ctl->f28 and f2C into mode f09 = 0 and the object at
  * f30 into mode f09 = 2 (state 0, flag 2 set on all three); at f10 == 0xBA advances the
  * state of the object at f2C. */
 void func_8010043C(StgRec *ctl) {
@@ -185,12 +186,12 @@ void func_8010043C(StgRec *ctl) {
     StgRec *last;
 
     if (ctl->f10 == 0) {
-        func_8010033C(1);
+        Stg_request_entry(1);
         obj = PS1_P(StgRec, ctl->f28);
         obj->f09 = 0;
         obj->state = 0;
         obj->f00 |= 2;
-        /* codegen: ctl->f2C is re-read where it is used; a local copy of it is 4 bytes shorter */
+        /* NEEDED: caching ctl->f2C changes 13 listing lines, 188 -> 184 B (formlint) */
         obj = PS1_P(StgRec, ctl->f2C);
         obj->f09 = 0;
         obj->state = 0;
@@ -363,7 +364,7 @@ void func_80100780(StgRec *r) {
     }
 }
 
-/* Scene-script step (like func_801003A0): at f10 == 0 calls func_8010033C(2), puts the object at f24 into mode f09 = 1 (state 0, flag 2 set, fixed
+/* Scene-script step (like func_801003A0): at f10 == 0 calls Stg_request_entry(2), puts the object at f24 into mode f09 = 1 (state 0, flag 2 set, fixed
  * position words 0xEC780000 / 0xF98E0000, f24 and f56 cleared), clears the flag 2 of the objects at f30, f28 and f2C and spawns 11 effect records (kind 1,
  * f02 = 0x2A, index i in f03, flag 0x20 in f06); at f10 == 0xBD puts that object back to mode 0 and calls func_8002EE90(0x100, 0x80). */
 void func_801007B8(StgRec *ctl) {
@@ -373,7 +374,7 @@ void func_801007B8(StgRec *ctl) {
     s32 i;
 
     if (ctl->f10 == 0) {
-        func_8010033C(2);
+        Stg_request_entry(2);
         obj = PS1_P(StgRec, ctl->f24);
         obj->f09 = 1;
         obj->f1C = 0xEC780000;
@@ -472,7 +473,7 @@ void func_80100A14(StgRec *r) {
     }
 }
 
-/* Scene-script step (like func_8010043C): at f10 == 0 calls func_8010033C(1), clears the flag 2 of the nine objects at f34, f38, f3C, f40, f48, f4C, f44, f50 and f24
+/* Scene-script step (like func_8010043C): at f10 == 0 calls Stg_request_entry(1), clears the flag 2 of the nine objects at f34, f38, f3C, f40, f48, f4C, f44, f50 and f24
  * and puts the objects at f28, f2C and obj2 into modes f09 = 3, 1 and 2 (state 0, flag 2 set; the one at f28 also gets the fixed
  * words 0xFFA10000 and 0xFFA40000 at f1C and f20). At f10 == 0x78 the object at f28 goes to state 3. */
 void func_80100A90(TitleCtl *ctl) {
@@ -480,7 +481,7 @@ void func_80100A90(TitleCtl *ctl) {
     StgRec *last;
 
     if (ctl->f10 == 0) {
-        func_8010033C(1);
+        Stg_request_entry(1);
         /* the flag bytes are viewed as s8, as in func_801003A0 */
         *PS1_P(s8, ctl->f34) &= ~2;
         *PS1_P(s8, ctl->f38) &= ~2;
@@ -491,7 +492,7 @@ void func_80100A90(TitleCtl *ctl) {
         *PS1_P(s8, ctl->f44) &= ~2;
         *PS1_P(s8, ctl->f50) &= ~2;
         *PS1_P(s8, ctl->obj) &= ~2;
-        /* matching form: ctl->f28 is read again here and below, not cached in a local (a cached pointer changes the registers) */
+        /* NEEDED: caching ctl->f28 changes 31 listing lines, 412 -> 404 B (formlint) */
         obj = PS1_P(StgRec, ctl->f28);
         obj->f09 = 3;
         obj->state = 0;
@@ -586,7 +587,7 @@ void func_80100C9C(StgRec *r) {
     }
 }
 
-void func_8010033C(s32);
+void Stg_request_entry(s32);
 
 /* Starts the stage timer when f10 is zero, clears mask 0x02 in three linked records,
  * and resets the linked record at f24. The linked actors and their game roles are unknown. */
@@ -596,7 +597,7 @@ void func_80100D84(StgRec *rec) {
     u32 child_address;
 
     if (rec->f10 == 0) {
-        func_8010033C(5);
+        Stg_request_entry(5);
         child_address = rec->f2C;
         *(s8 *)PS1_P(u8, child_address) &= ~2;
         child_address = rec->f28;
@@ -620,17 +621,18 @@ void func_80100D84(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80100D84);
 #endif
 
-/* When f10 is 0, calls func_8010033C(3), then the record at f24 gets f09 = 2, f15C and both
+/* When f10 is 0, calls Stg_request_entry(3), then the record at f24 gets f09 = 2, f15C and both
  * halfwords of f158 = 0x200, f20 = 0xFEA20000, state = 0, f1C = 0, its own f24 = 0x0FA00000 and
  * f56 = 0. */
 void func_80100E60(StgRec *r) {
     StgRec *obj24;
 
     if (r->f10 == 0) {
-        func_8010033C(3);
+        Stg_request_entry(3);
         obj24 = PS1_P(StgRec, r->f24);
         obj24->f09 = 2;
         obj24->f15C = 0x200;
+        /* NEEDED: caching obj24->f158 changes 11 listing lines, 116 -> 128 B (formlint). */
         ((u16 *)&obj24->f158)[1] = 0x200; /* PS1-layout: the half-word at 0x15A, the top half of f158 */
         ((u16 *)&obj24->f158)[0] = 0x200; /* PS1-layout: the half-word at 0x158, the bottom half of f158 */
         obj24->f20 = 0xFEA20000;
@@ -730,26 +732,29 @@ extern u8 D_8010444C[];
 extern u8 D_8010487C[];
 extern u8 D_8010496C[];
 
-void func_80101078(TitleCtl *arg0) { /* the argument is not used; the one caller passes the controller */
-    u8 *var_s0;
-    s32 var_s1;
-    u8 *temp_v0;
+/* Starts the scene script in state 3 of func_80101158: moves the camera toward zero,
+ * installs D_8010496C with its stop word D_8010444C, and spawns the twelve rows of
+ * D_8010487C. Also allocates a kind-6 effect with mask 0x20 set in f06. */
+void Stg_start_scene_script(TitleCtl *ctl) { /* ctl is unused; func_80101158 passes its controller. */
+    u8 *spawn_row;
+    s32 i;
+    u8 *fx;
 
     func_8001E6C0(0, 0, 0);
-    var_s1 = 0;
+    i = 0;
     func_8001F20C(D_8010496C, D_8010444C);
-    var_s0 = D_8010487C;
+    spawn_row = D_8010487C;
     do {
-        func_8001EAE8(var_s0);
-        var_s1 += 1;
-        var_s0 += 0x14;
-    } while (var_s1 < 0xC);
-    temp_v0 = func_800316BC();
-    if (temp_v0 != NULL) {
-        temp_v0[0] = 1;
-        temp_v0[2] = 6;
-        temp_v0[0xF] = 0;
-        temp_v0[6] |= 0x20;
+        func_8001EAE8(spawn_row);
+        i += 1;
+        spawn_row += 0x14;
+    } while (i < 0xC);
+    fx = func_800316BC();
+    if (fx != NULL) {
+        fx[0] = 1; /* PS1-layout */
+        fx[2] = 6; /* PS1-layout */
+        fx[0xF] = 0; /* PS1-layout */
+        fx[6] |= 0x20; /* PS1-layout */
     }
 }
 
@@ -768,7 +773,7 @@ void func_80042314(u8 *);
 
 /* Intro sequence of the title controller (a switch on the state byte): state 0 waits for func_80042238, clears the low two
  * bits of the player's f00 and starts the sound request 0x2000001D; state 1 waits for func_8001D878 and arms a 30-frame
- * countdown (f0C); state 2 counts it down and plays func_80017C30 with 2; state 3 runs func_80101078 for the controller; state
+ * countdown (f0C); state 2 counts it down and plays func_80017C30 with 2; state 3 runs Stg_start_scene_script for the controller; state
  * 4 waits for D_80098A72 to be zero and the callback's first byte to be 0xFF and plays func_80017C30 with 0xB; state 5 runs
  * func_80101118, func_8001EC0C and func_8001F070 and, when the state is still 5 and D_80098A72 is zero, hands over to the
  * next scene: it sets D_800C356C to 2 and D_800C356E to 0x15 (unread), clears D_800C3560.. and the related scene bytes, resets f00,
@@ -795,7 +800,7 @@ void func_80101158(TitleCtl *ctl) {
         }
         return;
     case 3:
-        func_80101078(ctl);
+        Stg_start_scene_script(ctl);
         ctl->state++;
         /* fall through */
     case 4:

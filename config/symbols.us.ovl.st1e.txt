@@ -1,2 +1,4 @@
 // Game symbols for overlay st1e. Format: name = 0x8XXXXXXX; // type:func size:0x..
 Stg_entry_setup = 0x8010011C; // type:func
+Stg_request_entry = 0x8010033C; // type:func
+Stg_start_scene_script = 0x80101078; // type:func

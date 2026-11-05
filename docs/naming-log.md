@@ -1014,3 +1014,8 @@ their source, existing comments and names are unchanged. Eight fresh scratch
 forms and the screened barriers are recorded in `docs/hard-m7-retry14b.md`.
 No rename, proposed name, field/global name, or `docs/naming.md` row was added;
 there is no new naming pass or `[sym]` commit to perform.
+
+## m7-solsw91 r1
+
+Naming-only audit of `st1e/text.c` and `st1e/text_80102AFC.c`, based on 897f4a11d.
+`Stg_request_entry` prepares a stage-0x1E request; `Stg_start_scene_script` starts the script and its twelve actor rows. Both have only pool callers and no reported family after `make expected`. Remaining work and proposals are recorded below as the pool audit completes.
