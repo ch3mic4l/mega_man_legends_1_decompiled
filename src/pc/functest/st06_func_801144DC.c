@@ -23,22 +23,23 @@ static s32 height;
 static void put16(u8 *p, u16 v) { memcpy(p, &v, 2); }
 static void put32(u8 *p, u32 v) { memcpy(p, &v, 4); }
 static u16 get16(u8 *p) { u16 v; memcpy(&v, p, 2); return v; }
-static void effects(u8 *p, u8 *event, int kind) {
+static u8 effects(u8 *p, u8 event, int kind) {
     unsigned i;
-    if (mode == 0) return;
+    if (mode == 0) return event;
     for (i = 0; i < WIN; i++) {
         /* Height does not write the position used by the following add. */
         if (kind != FTG_8E6C || i < 0x14 || i >= 0x1C) p[i] ^= (u8)(i * 17 + mode * 31);
     }
     p[8] = (u8)(mode == 3 ? 255 : 129); /* PS1-layout */
     p[9] = (u8)(mode == 3 ? 255 : 182); /* PS1-layout */
-    *event = mode == 2 ? 1 : 2;
+    event = mode == 2 ? 1 : 2;
+    return event;
 }
 static void emit(int kind, long long b, long long c) {
     FT_CHECK(count < 4);
     calls[count].kind = kind; calls[count].b = b; calls[count].c = c;
     calls[count].scene = scene; memcpy(calls[count++].image, expected, WIN);
-    effects(expected, &scene, kind);
+    scene = effects(expected, scene, kind);
 }
 static long long call(int kind, long long a, long long b, long long c) {
     FT_CHECK(cursor < count);
@@ -46,7 +47,7 @@ static long long call(int kind, long long a, long long b, long long c) {
     FT_CHECK(kind == calls[cursor].kind && (u8 *)(intptr_t)a == active && b == calls[cursor].b && c == calls[cursor].c);
     FT_CHECK(D_800C4C51 == calls[cursor].scene && memcmp(active, calls[cursor].image, WIN) == 0);
     FT_CHECK(memcmp(D_801254A4, table, sizeof table) == 0);
-    effects(active, &D_800C4C51, kind); cursor++;
+    D_800C4C51 = effects(active, D_800C4C51, kind); cursor++;
     return kind == FTG_8E6C ? height : 0;
 }
 void functest_st06_func_801144DC(void) {
