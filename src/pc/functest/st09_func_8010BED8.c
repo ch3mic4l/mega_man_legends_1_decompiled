@@ -1,0 +1,61 @@
+/* DATA-OK: synthetic record patterns and scripted turn results.
+ * st09/func_8010BED8.s checks unsigned kind==2, (word+8 & 0xFFFF00)
+ * ==0x60000 and unsigned byte +CB<0xB4. Turn precedes heading store,
+ * then movement, then the special counter increment; timeout has no calls.
+ * Move edits +CB on selected cases to test the post-call byte reload. */
+#include "functest.h"
+#include "wraps.h"
+#include "common.h"
+#include "memmap.h"
+#include "playerpos.h"
+#include "ovl/stgrec.h"
+#include "runtime.h"
+#include <string.h>
+void st09__func_8010BED8(StgRec *);
+#define REC 0x140000u
+static u8 before[2][sizeof(StgRec)];
+static unsigned calls,edit_move;
+static s32 result;
+static s16 heading,limit,forward;
+static void put16(u8 *p,u32 v) {u16 h=(u16)v;memcpy(p,&h,2);}
+static void put32(u8 *p,u32 v) {memcpy(p,&v,4);}
+static s32 turn(SVECTOR *a,SVECTOR *b,s16 angle,s32 lim) {
+    FT_CHECK(calls++==0 && (u8 *)a==ps1ram+REC+0x14 && (u8 *)b==(u8 *)D_800B51C4);
+    FT_CHECK(angle==heading && lim==limit);
+    FT_CHECK(memcmp(ps1ram+REC,before[0],sizeof(StgRec))==0);return result;
+}
+static void move(u8 *p,s32 a,s32 b,s32 c) {
+    FT_CHECK(calls++==1 && p==ps1ram+REC && a==forward && b==0 && c==0);
+    FT_CHECK(memcmp(p,before[1],sizeof(StgRec))==0);
+    if(edit_move) ((StgRec *)p)->padCB[0]=255;
+}
+void functest_st09_func_8010BED8(void) {
+    static const u8 kinds[]={0,1,2,3,255},counters[]={0,1,179,180,181,255};
+    static const u32 modes[]={0x60000,0x600ff,0xab060011,0x600000,0x60100,0x50000,0x70000};
+    static const s32 results[]={0,1,-1,0x10000,32767,-32768};
+    static const s16 halves[]={-32768,-1,0,32767};
+    u8 saved[sizeof(StgRec)],initial[sizeof(StgRec)],expected[sizeof(StgRec)];
+    unsigned k,m,c,r,h,e,i,special,active;
+    memcpy(saved,ps1ram+REC,sizeof(saved));ft_hook_func_80031BEC=turn;ft_hook_func_8002FEA4=move;
+    for(k=0;k<5;k++) for(m=0;m<7;m++) for(c=0;c<6;c++) for(r=0;r<6;r++) for(h=0;h<4;h++) for(e=0;e<2;e++) {
+        for(i=0;i<sizeof(initial);i++)initial[i]=(u8)(i*37+k+m+c+r+h+e);
+        initial[3]=kinds[k];put32(initial+8,modes[m]);initial[0xCB]=counters[c];
+        heading=halves[h];limit=halves[(h+1)%4];forward=halves[(h+2)%4];result=results[r];edit_move=e;
+        put16(initial+0x56,(u32)(s32)heading);put16(initial+0x382,(u32)(s32)limit);put16(initial+0x44,(u32)(s32)forward);
+        memcpy(expected,initial,sizeof(expected));memcpy(before[0],initial,sizeof(initial));
+        special=kinds[k]==2 && (modes[m]&0xffff00)==0x60000;
+        active=!special || counters[c]<180;
+        if(active) {
+            put16(expected+0x56,((u32)(s32)heading+(u32)result)&0xfff);
+            memcpy(before[1],expected,sizeof(expected));
+            if(e)expected[0xCB]=255;
+            if(special)expected[0xCB]=(u8)(expected[0xCB]+1);
+        } else {
+            expected[0xCB]=0;expected[9]=1;expected[0xA]=0;expected[0xCA]&=0x7f;
+        }
+        memcpy(ps1ram+REC,initial,sizeof(initial));calls=0;
+        st09__func_8010BED8((StgRec *)(ps1ram+REC));
+        FT_CHECK(calls==(active?2:0));FT_CHECK(memcmp(ps1ram+REC,expected,sizeof(expected))==0);
+    }
+    ft_hook_func_80031BEC=NULL;ft_hook_func_8002FEA4=NULL;memcpy(ps1ram+REC,saved,sizeof(saved));
+}
