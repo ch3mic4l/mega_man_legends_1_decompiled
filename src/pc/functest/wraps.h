@@ -413,6 +413,7 @@ enum {
     FTG_ST17_7AA4,
     FTG_ST17_919C,
     FTG_ST17_91C4,
+    FTG_ST17_91EC,
     FTG_N
 };
 
