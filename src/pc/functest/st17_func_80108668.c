@@ -19,7 +19,7 @@ static void half(u8 *p, unsigned o, u16 v) { memcpy(p + o, &v, 2); }
 static void word(u8 *p, unsigned o, u32 v) { memcpy(p + o, &v, 4); }
 static s32 getword(const u8 *p, unsigned o) { s32 v; memcpy(&v, p + o, 4); return v; }
 static void copies(u8 *p) {
-    memcpy(p + 0x2C, p + 0x14, 8); memcpy(p + 0x34, p + 0x1C, 16); memcpy(p + 0x5C, p + 0x54, 8);
+    memcpy(p + 0x2C /* PS1-layout */, p + 0x14 /* PS1-layout */, 8); memcpy(p + 0x34 /* PS1-layout */, p + 0x1C /* PS1-layout */, 16); memcpy(p + 0x5C /* PS1-layout */, p + 0x54 /* PS1-layout */, 8);
 }
 static void colors(u8 *p) {
     word(p, 0x158, 0x02000200); word(p, 0x15C, 0x200); half(p, 0x15E, 0x4210); word(p, 0x78, 0);
@@ -62,20 +62,20 @@ void st17__func_80108668(StgRec *);
 static void effects(u8 *p, u8 *sc, unsigned n, int kind) {
     (void)kind;
     if (!mode) return;
-    p[8] = (n & 1) ? 0xFF : 0x7F; p[0xD] = (u8)(0x81 + n);
-    p[0x14] ^= 0x31; p[0x54] ^= 0x73; p[SUB] ^= 0x37; p[0x15F] ^= 0x55;
+    p[8] /* PS1-layout */ = (n & 1) ? 0xFF : 0x7F; p[0xD] /* PS1-layout */ = (u8)(0x81 + n);
+    p[0x14] /* PS1-layout */ ^= 0x31; p[0x54] /* PS1-layout */ ^= 0x73; p[SUB] /* PS1-layout */ ^= 0x37; p[0x15F] /* PS1-layout */ ^= 0x55;
     if (mode >= 2) { static const u32 keys[] = {0x55, 0xA, 0xAA, 0x96}; word(sc, 0x10, keys[(n + mode) & 3]); }
 }
 static void model(void) {
     u8 *p = expected + GUARD;
     s32 key;
     copies(p);
-    switch (p[8]) {
+    switch (p[8] /* PS1-layout */) {
     case 0:
-        p[0] |= 2; add(FTG_F9C4, 0, 0, 0, 0);
-        colors(p); half(p, 0x44, 0); half(p, 0x46, 0); half(p, 0x48, 0); p[0xC] = p[0xD] = 0;
+        p[0] /* PS1-layout */ |= 2; add(FTG_F9C4, 0, 0, 0, 0);
+        colors(p); half(p, 0x44, 0); half(p, 0x46, 0); half(p, 0x48, 0); p[0xC] /* PS1-layout */ = p[0xD] /* PS1-layout */ = 0;
         add(FTG_ST17_84C4, SUB, 0, 0, 0); add(FTG_ST17_84E4, SUB, 0, 0, 0);
-        add(FTG_22A8, 0, 0, 3, 0); p[8]++; break;
+        add(FTG_22A8, 0, 0, 3, 0); p[8] /* PS1-layout */++; break;
     case 1: case 3: add(FTG_2488, 0, 0, 0, 0); break;
     }
     key = getword(scene_expected, 0x10);
