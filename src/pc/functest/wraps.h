@@ -436,7 +436,6 @@ enum {
 
     FTG_ST17_5A0C, FTG_ST17_1990,
 
-    FTG_ST06_6A8C,
 
     FTG_ST17_7AA4,
     FTG_ST17_919C,
