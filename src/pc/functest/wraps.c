@@ -2563,3 +2563,8 @@ void st1b__Stg_near_actor_step(StgRec *a) { if (ft_solsw122_wrap && ft_gen_hook)
 /* st09_func_80110018: optional same-overlay helper. */
 s32 __real_st09__func_80112918(StgRec *);
 s32 st09__func_80112918(StgRec *a) { return ft_solsw122_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_SOLSW122_2918, FTG_ARG(a), 0, 0) : __real_st09__func_80112918(a); }
+
+/* st09_func_8010FD88: keep all five HUD arguments visible. */
+FtSolsw122Hud *ft_hook_solsw122_hud;
+void __real_Hud_row_take(u8 *, s32, s32, s32, s32);
+void __wrap_Hud_row_take(u8 *a, s32 b, s32 c, s32 d, s32 e) { if (ft_hook_solsw122_hud) ft_hook_solsw122_hud(a, b, c, d, e); else __real_Hud_row_take(a, b, c, d, e); }

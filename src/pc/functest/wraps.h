@@ -666,6 +666,9 @@ enum { FTG_SOLSW122_NEAR_STEP = 72201 };
 
 enum { FTG_SOLSW122_2918 = 72202 };
 
+typedef void FtSolsw122Hud(u8 *, s32, s32, s32, s32);
+extern FtSolsw122Hud *ft_hook_solsw122_hud;
+
 #endif
 
 extern int ft_st09_d6ec_wrap;
