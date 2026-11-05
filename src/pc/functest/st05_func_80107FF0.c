@@ -56,9 +56,9 @@ static long long fx(int c, u8 *r) {
         else if (later[i].size == 2) ftc_put16(r, later[i].off, v);
         else r[later[i].off] = (u8)v; /* PS1-layout */
     }
-    r[3] = x03[c];
-    r[0xC] = x0c[c];
-    r[2] = c == C_F9C4 ? (u8)(x02 + 1) : x02;
+    r[3] = x03[c]; /* PS1-layout */
+    r[0xC] = x0c[c]; /* PS1-layout */
+    r[2] = c == C_F9C4 ? (u8)(x02 + 1) : x02; /* PS1-layout */
     if (c == C_8E6C) return ground;
     if (c == C_ALLOC) {
         ftc_put16(r, 0x14, pos[0]);
@@ -101,11 +101,11 @@ static void model(u8 *m, u8 *ch) {
     u8 v3;
     int a1 = -1;
     ncalls = 0;
-    m[0] |= 2;
-    if ((m[3] & 0xF0) != 0x50) {
+    m[0] |= 2; /* PS1-layout */
+    if ((m[3] & 0xF0) != 0x50) { /* PS1-layout */
         ftc_put16(m, 0x54, 0);
         ftc_put16(m, 0x58, 0);
-        ftc_put16(m, 0x56, ((u32)m[0xC] << 9) & 0xE00);
+        ftc_put16(m, 0x56, ((u32)m[0xC] << 9) & 0xE00); /* PS1-layout */
     }
     ftc_put32(m, 0x64, 0);
     m[0xC] &= 0xF0; /* PS1-layout */
@@ -122,8 +122,8 @@ static void model(u8 *m, u8 *ch) {
     fx(C_6478, m);
     ftc_put32(m, 0x37C, 0x7FFFFFFFu);
     {
-        u8 e8 = ps1ram[DB + 0x10 * m[2] + 8];
-        v3 = m[3];
+        u8 e8 = ps1ram[DB + 0x10 * m[2] + 8]; /* PS1-layout */
+        v3 = m[3]; /* PS1-layout */
         ftc_put32(m, 0x78, 0);
         ftc_put16(m, 0x6E, e8);
         ftc_put16(m, 0xB0, e8);
@@ -136,46 +136,46 @@ static void model(u8 *m, u8 *ch) {
         ftc_put16(m, 0x16, (u32)g);
         ftc_put32(m, 0x20, (u32)g << 16);
     }
-    m[8] = 1;
-    switch (m[3] & 0xF0) {
-    case 0x00: m[9] = 0; a1 = 0; break;
-    case 0x10: m[9] = 0xE; a1 = 1; break;
-    case 0x20: m[9] = 0xD; a1 = 0xC; break;
+    m[8] = 1; /* PS1-layout */
+    switch (m[3] & 0xF0) { /* PS1-layout */
+    case 0x00: m[9] = 0; a1 = 0; break; /* PS1-layout */
+    case 0x10: m[9] = 0xE; a1 = 1; break; /* PS1-layout */
+    case 0x20: m[9] = 0xD; a1 = 0xC; break; /* PS1-layout */
     case 0x30:
-        m[9] = 0x10;
-        m[0] &= 0xFD;
+        m[9] = 0x10; /* PS1-layout */
+        m[0] &= 0xFD; /* PS1-layout */
         ftc_put16(m, 0x348, (ftc_get16(m, 0x348) & 0xFFF9) | 0x20);
         a1 = 0xA;
         break;
     case 0x40:
-        m[9] = 0xF;
-        m[0xD] = 0;
-        m[0] &= 0xFD;
+        m[9] = 0xF; /* PS1-layout */
+        m[0xD] = 0; /* PS1-layout */
+        m[0] &= 0xFD; /* PS1-layout */
         ftc_put16(m, 0x348, (ftc_get16(m, 0x348) & 0xFFF9) | 0x20);
         a1 = 0;
         break;
-    case 0x50: m[9] = 0xB; a1 = 0x25; break;
+    case 0x50: m[9] = 0xB; a1 = 0x25; break; /* PS1-layout */
     }
     if (a1 >= 0) {
         call(m, FTG_22A8, a1);
         fx(C_22A8, m);
     }
     ftc_put16(m, 0xA, 0);
-    m[3] &= 0xF;
-    if ((s8)m[0xC] != 0) {
+    m[3] &= 0xF; /* PS1-layout */
+    if ((s8)m[0xC] != 0) { /* PS1-layout */
         call(m, K_ALLOC, 0);
         if (fx(C_ALLOC, m)) {
             ftc_put32(m, 0x380, PS1_A(ps1ram + CHILD));
-            ch[0] = 1;
-            ch[2] = 6;
-            ch[3] = 0x80;
+            ch[0] = 1; /* PS1-layout */
+            ch[2] = 6; /* PS1-layout */
+            ch[3] = 0x80; /* PS1-layout */
             ftc_put16(ch, 0x14, ftc_get16(m, 0x14));
             ftc_put16(ch, 0x16, (u16)(ftc_get16(m, 0x16) - 0x64));
             ftc_put16(ch, 0x18, ftc_get16(m, 0x18));
             ftc_put32(ch, 0x1C, (u32)(s16)ftc_get16(ch, 0x14) << 16);
             ftc_put32(ch, 0x20, (u32)(s16)ftc_get16(ch, 0x16) << 16);
             ftc_put32(ch, 0x24, (u32)(s16)ftc_get16(ch, 0x18) << 16);
-            ch[8] = 4;
+            ch[8] = 4; /* PS1-layout */
             ftc_put32(ch, 0x9C, 0x20);
             ftc_put32(ch, 0xA0, 0x10);
         } else {

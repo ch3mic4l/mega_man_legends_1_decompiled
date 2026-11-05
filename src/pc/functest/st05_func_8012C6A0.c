@@ -29,7 +29,7 @@ static u32 cnt;          /* the count it leaves in row ix */
 static s32 ret;          /* func_80042238's and func_8001A0A8's result */
 static u8 cs[FTC_MAX][CLEN];
 
-static u8 *row(u8 *c, u8 f0f) { return c + 0x1800 + (s8)f0f * 0x30; }
+static u8 *row(u8 *c, u8 f0f) { return c + 0x1800 + (s8)f0f * 0x30; } /* PS1-layout */
 
 /* the effect of call n of this kind on a record image and a count-row image (used live and to build the expectation) */
 static void apply(unsigned n, int kind, u8 *r, u8 *c) {
@@ -41,12 +41,12 @@ static void apply(unsigned n, int kind, u8 *r, u8 *c) {
             ftc_put32(row(c, ix), 0, cnt < 3 ? 3 : 0);
         } else if (n == 3 && kind == FTG_53A08) {
             r[0xB] = fin0b; /* PS1-layout */
-            r[0xF] = ix;
+            r[0xF] = ix; /* PS1-layout */
             ftc_put32(row(c, ix), 0, cnt);
         }
     } else if (kind == FTG_C24C || kind == FTG_53A08 || kind == FTG_A0A8) {
         r[0xB] = (u8)(fin0b + n); /* PS1-layout */
-        r[0xF] ^= (u8)(0x22 << n);
+        r[0xF] ^= (u8)(0x22 << n); /* PS1-layout */
     }
 }
 

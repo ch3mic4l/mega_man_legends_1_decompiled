@@ -35,8 +35,8 @@ static u32 r788, rba14, rflag;
 static void apply(unsigned n, u8 *r, u8 *c, u8 *d18) {
     u8 ix = ixs[(seed + n) & 3];
     r[9] = (u8)((seed / 4 + n) & 3); /* PS1-layout */
-    r[0xD] = (u8)(0x31 + 0x1D * n + seed);
-    r[0xF] = ix;
+    r[0xD] = (u8)(0x31 + 0x1D * n + seed); /* PS1-layout */
+    r[0xF] = ix; /* PS1-layout */
     ftc_put32(r, 0x48, lim0 + (seed / 16 + n) % 3 - 1);
     ftc_put32(c, 0x1800 + (s8)ix * 0x30, (seed / 2 + n) & 3);
     *d18 = (u8)(0xE0 ^ n);
