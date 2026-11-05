@@ -416,6 +416,7 @@ enum {
     FTG_ST0D_36B8,
     FTG_ST09_7E54,
     FTG_ST0F_NEARSTEP,
+    FTG_ST0D_288C,
     FTG_N
 };
 
