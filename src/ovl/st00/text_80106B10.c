@@ -581,10 +581,10 @@ void func_80107384(u8 *arg0) {
 
 s32 Sce_flag_test(u32 n);
 
-/* The object's wait for its destination (states 1 and 7 of func_80106B10): 1 when the scene flag 0x400 + the signed byte +0xC is clear and the signed byte +0xE is not -1, else 0.
- * Matching form (found with the permuter): the two equal answers behind a test of the byte +0xC keep the compiler's block order; the test changes nothing.
- * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
+/* Readiness test of a stage record: 1 when scene flag 0x400 + f0C is still clear and the
+ * signed byte f0E is set (not -1), else 0. States 1 and 7 of func_80106B10 wait on it; they
+ * test only the low byte. Written as an early return: a single `return a && b` form turns
+ * into gcc's store-flag tail. */
 s32 func_801073A4(StgRec *obj) {
     if (Sce_flag_test(obj->f0C + 0x400) != 0 || (s8)obj->f0E == -1) {
         return 0;
