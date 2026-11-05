@@ -4,10 +4,11 @@
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"
+#include "ovl/stgrec.h"
 #include "ps1ptr.h"
 #include <stdint.h>
 #include <string.h>
-void st14__func_80111330(void *);
+void st14__func_80111330(StgRec *);
 extern u8 D_80115E90[];
 #define BASE 0x140000u
 #define SIZE 0x400u
@@ -63,7 +64,7 @@ void functest_st14_func_80111330(void) {
         put16(0x16, (u16)ys[y]);
         memcpy(ps1ram + BASE, expected, SIZE); expected[0] |= 6;
         randoms[0] = (s32)(0x5A6BF000u | (r * 0x111)); randoms[1] = (s32)(0xE479F000u | ((15 - r) * 0x111)); height = heights[h]; step = 0;
-        st14__func_80111330(ps1ram + BASE);
+        st14__func_80111330((StgRec *)(ps1ram + BASE));
         FT_CHECK(step == 5 && memcmp(ps1ram + BASE, expected, SIZE) == 0);
     }
     ft_gen_hook = old; memcpy(ps1ram + BASE, saved, SIZE);
