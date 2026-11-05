@@ -18,6 +18,8 @@ static struct Event { unsigned kind,id,from_record;u8 image[WIN]; } events[2];
 static unsigned count,seen,effect;
 static s32 bearing_return;
 static unsigned paths[10][2];
+static const u16 turn_edges[]={0xfff,0,1,0x7ff,0x800,0x801};
+static unsigned edge_hits[6];
 static int branch(unsigned slot,int yes) { paths[slot][!!yes]++;return yes; }
 static u16 get16(const u8 *p) { u16 v;memcpy(&v,p,2);return v; }
 static u32 get32(const u8 *p) { u32 v;memcpy(&v,p,4);return v; }
@@ -66,12 +68,26 @@ static void model(unsigned length) {
             unsigned from_record=branch(6,(get16(expected+0x36a)&1)!=0);
             event(1,0,from_record);
             s32 target=signed16((u16)bearing_return);
-            if(!from_record || branch(7,((get16(expected+0x56)-target+0x400)&0xfff)<0x800)) put16(expected+0x56,(u16)target);
+            unsigned delta=(get16(expected+0x56)-target+0x400)&0xfff;
+            if(from_record) for(unsigned i=0;i<6;i++) if(delta==turn_edges[i]) edge_hits[i]++;
+            if(!from_record || branch(7,delta<0x800)) put16(expected+0x56,(u16)target);
             else put16(expected+0x56,(u16)((target+0x800)&0xfff));
             expected[9]=4;put16(expected+0xa,0);put16(expected+0x352,0);
         }
     } else event(0,(branch(8,(hit&0x20000000u)!=0) || !branch(9,signed16(get16(expected+0x352))<(s32)length))?0xa2:0xa0,1);
     put16(expected+0x15e,0x7fff);
+}
+static void exercise(unsigned length,const u8 *table,u8 *descriptors,const u8 *slot) {
+    /* Every index has a different length, so an off-by-one lookup cannot
+     * borrow the selected descriptor's expected result. */
+    for(unsigned i=0;i<256;i++) descriptors[i*16+9]=(u8)(length+i-expected[2]);
+    memcpy(ps1ram+DESC,descriptors,DESCSIZE);memcpy(ps1ram+REC,expected,WIN);
+    count=seen=0;model(length);
+    FT_CHECK(st00__func_80105DEC((StgRec *)(ps1ram+REC))==1);
+    FT_CHECK(seen==count && memcmp(ps1ram+REC,expected,WIN)==0);
+    FT_CHECK(memcmp(ps1ram+TABLE,table,1024)==0);
+    FT_CHECK(memcmp(ps1ram+DESC,descriptors,DESCSIZE)==0);
+    FT_CHECK(memcmp(ps1ram+SLOT,slot,4)==0);
 }
 void functest_st00_func_80105DEC(void) {
     static const u32 damage[]={0,1,2,0xffff,0x10000,((1u<<24)-1)};
@@ -81,6 +97,7 @@ void functest_st00_func_80105DEC(void) {
     static const u16 flags[]={0,2,8,10,0xfffd};
     static const u8 lengths[]={0,1,127,255};
     static const s32 bearings[]={0,1,0x3ff,0x400,0x7ff,0x800,0xbff,0xc00,0xfff,-32768,-1,0x12345678};
+    static const s32 offsets[]={-0x401,-0x400,-0x3ff,0x3ff,0x400,0x401};
     u8 saved[WIN],savedtab[1024],saveddesc[DESCSIZE],savedslot[4];
     u8 descriptors[DESCSIZE],table[1024],slot[4];
     FtSound *oldsound=ft_hook_func_8001A050;FtBearing *oldbearing=ft_hook_func_80031198;
@@ -91,7 +108,7 @@ void functest_st00_func_80105DEC(void) {
     for(i=0;i<256;i++) put32(table+i*4,PS1_KSEG0_BASE+DESC+i*16);
     memcpy(ps1ram+TABLE,table,sizeof table);
     for(i=0;i<DESCSIZE;i++) descriptors[i]=(u8)(i*73+19);
-    memset(paths,0,sizeof paths);
+    memset(paths,0,sizeof paths);memset(edge_hits,0,sizeof edge_hits);
     ft_hook_func_8001A050=sound;ft_hook_func_80031198=bearing;
     for(a=0;a<6;a++) for(b=0;b<6;b++) for(c=0;c<6;c++) for(d=0;d<6;d++)
     for(f=0;f<5;f++) for(l=0;l<4;l++) for(k=0;k<2;k++) {
@@ -100,18 +117,20 @@ void functest_st00_func_80105DEC(void) {
         put16(expected+0x6e,health[c]);put16(expected+0x352,counters[d]);put16(expected+0x348,flags[f]);
         put16(expected+0x36a,(serial/2)&1);put16(expected+0x56,(u16)bearings[(serial/2)%12]);
         bearing_return=bearings[serial%12];
-        /* Every index has a different length, so an off-by-one lookup cannot
-         * borrow the selected descriptor's expected result. */
-        for(i=0;i<256;i++) descriptors[i*16+9]=(u8)(lengths[l]+i-expected[2]);
-        memcpy(ps1ram+DESC,descriptors,sizeof descriptors);
-        memcpy(ps1ram+REC,expected,WIN);count=seen=0;effect=k;model(lengths[l]);
-        FT_CHECK(st00__func_80105DEC((StgRec *)(ps1ram+REC))==1);
-        FT_CHECK(seen==count && memcmp(ps1ram+REC,expected,WIN)==0);
-        FT_CHECK(memcmp(ps1ram+TABLE,table,sizeof table)==0);
-        FT_CHECK(memcmp(ps1ram+DESC,descriptors,sizeof descriptors)==0);
-        FT_CHECK(memcmp(ps1ram+SLOT,slot,sizeof slot)==0);serial++;
+        effect=k;exercise(lengths[l],table,descriptors,slot);serial++;
+    }
+    /* Independent yaw/bearing pairs exercise just below, at and above the
+     * quarter-turn cutoff, plus the 12-bit wrap edge. */
+    for(a=0;a<12;a++) for(b=0;b<6;b++) for(c=0;c<2;c++) for(k=0;k<2;k++) {
+        for(i=0;i<WIN;i++) expected[i]=(u8)(i*37+serial);
+        expected[2]=(u8)serial;put32(expected+0x35c,0x20000001u);
+        put16(expected+0x6e,0x7fff);put16(expected+0x352,0x1234);put16(expected+0x348,8);
+        put16(expected+0x36a,(u16)c);put16(expected+0x56,(u16)(bearings[a]+offsets[b]));
+        bearing_return=bearings[a];effect=k;exercise(lengths[serial%4],table,descriptors,slot);serial++;
     }
     for(i=0;i<10;i++) FT_CHECK(paths[i][0] && paths[i][1]);
+    for(i=0;i<6;i++) FT_CHECK(edge_hits[i]);
+    FT_CHECK(serial==52128);
     ft_hook_func_8001A050=oldsound;ft_hook_func_80031198=oldbearing;
     memcpy(ps1ram+REC,saved,WIN);memcpy(ps1ram+TABLE,savedtab,sizeof savedtab);
     memcpy(ps1ram+DESC,saveddesc,sizeof saveddesc);memcpy(ps1ram+SLOT,savedslot,4);
