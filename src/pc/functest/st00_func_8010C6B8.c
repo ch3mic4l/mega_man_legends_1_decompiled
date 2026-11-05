@@ -42,10 +42,12 @@ static void model(void) {
         u8 *g=expected+GLOBAL+stream*8;
         u32 cursor=get32(g),off=cursor&0x1fffffu;
         s32 duration=signed16(get16(expected+off+2));
+        /* PS1-layout: stream cursor word at +0 and tick counter halfword at +4. */
         if(duration<=0) { put16(g+4,0);cursor+=(u32)(duration*4);put32(g,cursor); }
         u16 n=(u16)(get16(g+4)+1);put16(g+4,n);
         off=cursor&0x1fffffu;
         if(signed16(n)==signed16(get16(expected+off+2))) {
+            /* PS1-layout: advance the cursor at +0 and reset the counter at +4. */
             put32(g,cursor+4);put16(g+4,0);
             s32 result=record(FTA_D404,expected[off+4],0x2a,0x33,6);
             record(FTA_D320,get32(expected+REC+0x88),stream?0x130012:0x110010,result,0);
