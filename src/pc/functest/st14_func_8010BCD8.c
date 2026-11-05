@@ -33,19 +33,20 @@ void functest_st14_func_8010BCD8(void) {
     static const s32 heights[] = {-32768, -1, 0, 32767, 65535};
     static const s32 hits[] = {0, 0xFF, 0x100, 0x800, 0x1000, -1};
     static const u8 flags[] = {0, 1, 0x80, 0xFF};
+    static const u32 injections[] = {0, 0xFFFFFFFFu, (1u<<31), 0x55555555u, 0xAAAAAAAAu};
     u8 saved[SIZE];
     unsigned h, hit, f, g, eq, change, i;
     memcpy(saved, ps1ram + BASE, SIZE); ft_gen_hook = record_call;
     for (h = 0; h < 5; h++) for (hit = 0; hit < 6; hit++)
     for (f = 0; f < 4; f++) for (g = 0; g < 4; g++)
-    for (eq = 0; eq < 2; eq++) for (change = 0; change < 2; change++) {
+    for (eq = 0; eq < 2; eq++) for (change = 0; change < 5; change++) {
         for (i = 0; i < SIZE; i++) expected[i] = (u8)(37*i + h + hit + f + g);
         expected[16+0x74] = flags[f]; expected[16+0x75] = flags[g];
         put16(0x2E, (u16)heights[h]);
         collision = hits[hit];
         ground = eq ? (s16)(u16)heights[h] : heights[h] + 1;
         memcpy(ps1ram + BASE, expected, SIZE); put32(0x35C, 0);
-        injected = change ? 0xA5000080u : 0; calls = 0;
+        injected = injections[change]; calls = 0;
         st14__func_8010BCD8((StgRec *)(ps1ram + BASE + 16));
         if (collision & 0xF00) injected |= 1;
         if (!flags[f]) {
