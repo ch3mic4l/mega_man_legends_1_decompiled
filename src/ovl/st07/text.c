@@ -1332,9 +1332,8 @@ void Stg_step_scene_actor_path(StgRec *a) {
 }
 
 
-/* A handler of D_8010663C (StgFn): func_8002FEA4 with 0x80, 0 and 0 on the record, then the tail of Stg_step_scene_actor_path (first call / step,
- * func_8002C8CC with 0x28). */
-void func_8010239C(StgRec *a) {
+/* Applies func_8002FEA4 with 0x80, then advances animation f0D and applies radius 0x28. */
+void Stg_step_actor_motion_80(StgRec *a) {
     func_8002FEA4((u8 *)a, 0x80, 0, 0);
     if (a->f09 == 0) {
         func_800322A8((u8 *)a, a->f0D, 0);
@@ -1345,9 +1344,8 @@ void func_8010239C(StgRec *a) {
     func_8002C8CC((u8 *)a, 0x28, 0x200, 0);
 }
 
-/* A handler of D_8010663C (StgFn): while D_800C4C58 is below 0x14 move pos and fix by -3 / -0x39581 in x and z, below 0x28 by -1 /
- * -0x19581 in z only; then the tail of Stg_step_scene_actor_path (first call / step, func_8002C8CC with 0x50 as the radius). */
-void func_8010241C(StgRec *a) {
+/* Moves diagonally then along z according to D_800C4C58, advances animation and applies radius 0x50. */
+void Stg_step_large_actor_path(StgRec *a) {
     if (D_800C4C58 < 0x14) {
         ((StgMove *)a)->pos.z -= 3;
         ((StgMove *)a)->fix.z -= 0x39581;
@@ -1366,9 +1364,9 @@ void func_8010241C(StgRec *a) {
     func_8002C8CC((u8 *)a, 0x50, 0x200, 0);
 }
 
-/* A handler of D_8010663C (StgFn): once D_800C4C58 is 0x4C or more func_8002FEA4 with 0x100, 0 and 0 on the record, then the tail of
- * func_8010241C (first call / step, func_8002C8CC with 0x50 as the radius). */
-void func_80102500(StgRec *a) {
+/* After scene counter 0x4B applies func_8002FEA4 with 0x100, then advances animation and applies radius
+ * 0x50. */
+void Stg_step_delayed_actor_motion(StgRec *a) {
     if (D_800C4C58 >= 0x4C) {
         func_8002FEA4((u8 *)a, 0x100, 0, 0);
     }
@@ -1381,11 +1379,8 @@ void func_80102500(StgRec *a) {
     func_8002C8CC((u8 *)a, 0x50, 0x200, 0);
 }
 
-/* A handler of D_8010663C (StgFn): first call (byte +9 == 0): func_800322A8 with the signed byte +0xD and 0, then count it. Afterwards,
- * by D_800C4C58: 0x51..0x7C func_8002FEA4 with 0x80, 0 and 0 then func_80032488; 0x7D..0x8A the same call, then func_800322A8 with 0x13
- * instead of func_80032488 when the counter (read again) is exactly 0x7D; otherwise func_80032488 alone. Ends with func_8002C8CC and
- * 0x28. */
-void func_80102590(StgRec *a) {
+/* Uses scene frame ranges to apply motion 0x80 and animation 0x13 at frame 0x7D, then applies radius 0x28. */
+void Stg_step_scene_actor_animation(StgRec *a) {
     if (a->f09 == 0) {
         func_800322A8((u8 *)a, a->f0D, 0);
         a->f09 = a->f09 + 1;
@@ -1407,9 +1402,8 @@ void func_80102590(StgRec *a) {
     func_8002C8CC((u8 *)a, 0x28, 0x200, 0);
 }
 
-/* A handler of D_8010663C (StgFn, entry 0x8010669C): func_8002FEA4 with 0x40, 0 and 0; first call (byte +9 == 0) func_800322A8 with the
- * signed byte +0xD and 0, then count it; afterwards func_80032488. Ends with func_8002C8CC and 0x28. */
-void func_80102678(StgRec *a) {
+/* Applies func_8002FEA4 with 0x40, advances animation f0D and applies radius 0x28. */
+void Stg_step_actor_motion_40(StgRec *a) {
     func_8002FEA4((u8 *)a, 0x40, 0, 0);
     if (a->f09 == 0) {
         func_800322A8((u8 *)a, a->f0D, 0);
@@ -1422,7 +1416,8 @@ void func_80102678(StgRec *a) {
 
 void func_80102A24(StgRec *arg0);
 
-/* Init: func_8002F9C4(r, NULL), func_800322A8(r, 0, 0); f158 = 0x02000200, f15C = 0x42100200; f08 += 1; then func_80102A24(r). */
+/* Proposed Stg_init_animated_actor. Initializes model and animation zero, scale and colour, advances f08
+ * and calls func_80102A24. */
 #ifdef NON_MATCHING
 void func_801026F8(StgRec *r) {
     func_8002F9C4((u8 *)r, NULL);
@@ -1437,7 +1432,8 @@ void func_801026F8(StgRec *r) {
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801026F8);
 #endif
 
-/* When state == 0: func_800322A8(r, 0, 0), state += 1. */
+/* Proposed Stg_start_anim_0. State zero starts animation 0 through func_800322A8 and advances state; later
+ * calls do nothing. */
 void func_80102760(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0, 0);
@@ -1445,7 +1441,8 @@ void func_80102760(StgRec *r) {
     }
 }
 
-/* When state == 0: func_800322A8(r, 1, 0), state += 1. */
+/* Proposed Stg_start_anim_1. State zero starts animation 1 through func_800322A8 and advances state; later
+ * calls do nothing. */
 void func_801027AC(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 1, 0);
@@ -1453,8 +1450,8 @@ void func_801027AC(StgRec *r) {
     }
 }
 
-/* When state == 0: f110 = 9, f100 = 0xC, func_800322A8(r, 2, 0), state += 1. */
-void func_801027F8(StgRec *r) {
+/* State zero starts animation 2 through func_800322A8 and advances state; also sets f110 and f100. */
+void Stg_start_anim_2(StgRec *r) {
     if (r->state == 0) {
         r->f110 = 9;
         r->f100 = 0xC;
@@ -1463,8 +1460,8 @@ void func_801027F8(StgRec *r) {
     }
 }
 
-/* When state == 0: f110 = 9, func_800322A8(r, 3, 0), state += 1. */
-void func_80102854(StgRec *r) {
+/* State zero starts animation 3 through func_800322A8 and advances state; also sets f110. */
+void Stg_start_anim_3(StgRec *r) {
     if (r->state == 0) {
         r->f110 = 9;
         func_800322A8((u8 *)r, 3, 0);
