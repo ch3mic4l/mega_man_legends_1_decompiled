@@ -1017,9 +1017,10 @@ there is no new naming pass or `[sym]` commit to perform.
 
 ## m7-solsw97 r1
 
-No function finished or promoted: 0 promoted, 0 fresh misses, 22 untried
-conversion forms. The 02:00 deadline had passed before session entry; only
-baseline measurements and final checks ran. All existing source, guards,
-fixtures, comments and names are unchanged. No new name, proposal row or
-[sym] commit. See `docs/hard-m7-solsw97.md` for the complete pool disposition
-and the distinction between inline helpers and their containing functions.
+The clarified conversion deadline is 02:00 PST on 2026-11-05. After resuming,
+eight pool functions received fresh bounded source-form trials; all missed.
+Result: 0 promoted / 8 fresh misses / 14 screened without a fresh form.
+Every production probe was restored. No function finished, so no new name,
+proposal row, source-comment change or [sym] commit is due. Existing names,
+guards and equivalence fixtures remain. See `docs/hard-m7-solsw97.md` for the
+candidate scores, the inline-helper boundary and all exclusion dispositions.
