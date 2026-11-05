@@ -1000,3 +1000,12 @@ a guess. `D_800BC7F0`, `D_80124434`, `D_80124484` and `D_801245B0` keep `D_` for
   (the handlers read and step them, for example `func_8001326C`'s `state`), and the handler type is `TaskStateFn`. The
   function, `D_80098B1C` and `D_80080894` keep their default names: only entry 1 of the table (`func_800133D8`, title) has
   been traced, which is not enough for an honest name for the whole loop. No `docs/naming.md` rows.
+
+## m7-astrasw4 r1
+
+2026-11-04: no promotions or renames. The six +0x15C rematch candidates
+(st16 `func_801010D4`, `func_801012A0`, `func_80101B88`, `func_80101D24`;
+st1e `func_80101AF0`, `func_80101CB8`) remain unchanged FUNCTIONAL. Their
+existing comments, locals, fixtures and names are retained. No new name is
+asserted: the stage objects are not identified beyond their existing behaviour.
+See `docs/hard-m7-astrasw4.md` for the typed-field and StgScale measurements.
