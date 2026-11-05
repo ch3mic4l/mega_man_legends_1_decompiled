@@ -2855,11 +2855,11 @@ The pass keeps function, global and field symbols unchanged. Names below follow 
 
 | Address / unit | Name | Kind | Source |
 |---|---|---|---|
-| `shl_0d 0x800D8840` | `Shl_initialize_segmented_beam` | func | behaviour: state 0 seeds player-slot 0xD beam, contacts and sound 0x136. |
+| `shl_0d 0x800D8840` | `Shl_initialize_segmented_beam` | func | proposed; state 0 seeds player-slot 0xD beam; named-row extent finding defers it. |
 | `shl_0d 0x800D8988` | `Shl_update_segmented_beam` | func | proposed; FUNCTIONAL: grow level, probe path, expire on player gate/timer. |
 | `shl_0d 0x800D8A6C` | `Shl_test_player_effect_end` | func | proposed; same gate as shl_0c:func_800D8D28; its caller blocks the family. |
-| `shl_0d 0x800D8AB8` | `Shl_update_beam_transform` | func | behaviour: aim/origin matrix, path step, width and level-dependent length. |
+| `shl_0d 0x800D8AB8` | `Shl_update_beam_transform` | func | proposed; aim/origin matrix and beam length; initializer extent finding defers it. |
 | `shl_0d 0x800D8D08` | `Shl_update_beam_contact` | func | proposed; FUNCTIONAL: register full/short beam segments, clear contacts. |
 | `shl_0d 0x800D9010` | `Shl_probe_beam_path` | func | behaviour: first path hit index plus one; optional effect 0x8A at start. |
 | `shl_0d 0x800D91FC` | `Shl_test_beam_contact` | func | behaviour: any full-segment contact word has flags outside address mask. |
-| `shl_0d D_800D9268` | `Shl_beam_widths` | data | behaviour: variant width at +0xC0 feeds both contact endpoint widths. |
+| `shl_0d D_800D9268` | `Shl_beam_widths` | data | proposed; width at +0xC0 feeds contact endpoints; initializer extent finding defers it. |

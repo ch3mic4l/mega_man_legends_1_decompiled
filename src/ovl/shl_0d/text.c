@@ -21,23 +21,23 @@ void func_800D8804(StgRec *obj) {
 
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 s32 func_800D8A6C(StgRec *rec);
-void Shl_update_beam_transform(StgRec *rec);
+void func_800D8AB8(StgRec *rec);
 void func_800D8D08(StgRec *rec);
 s32 Shl_probe_beam_path(StgRec *rec);
 s32 Shl_test_beam_contact(StgRec *rec);
 void func_8002F9C4(u8 *rec, u8 *arg1);
 extern u8 D_800D9258[8];
 extern u8 D_800D9260[8];
-extern s32 Shl_beam_widths[8];
+extern s32 D_800D9268[8];
 extern s32 D_800D9288[8];
 extern u8 D_800D92A8[12];
 
-/* Initialize the segmented beam from player slot 0xD and its variant tables.
- * Reset state and contact results, build its transform and contact segments,
- * register the record and play sound 0x136. */
-void Shl_initialize_segmented_beam(StgRec *rec) {
-    u8 variant; /* narrow, as the original (lbu then andi 0xFF): a u32/s32 index changes 12 lines and shrinks the function from 328 to 324 bytes */
-    u8 slot; /* narrow loop count, as the original (andi 0xFF, sltiu 0x10): a u32 changes 13 lines and shrinks the function from 328 to 316 bytes */
+/* Proposed Shl_initialize_segmented_beam: seed player-slot 0xD beam variants,
+ * transform and contact segments, register the record, and play sound 0x136.
+ * Its named-player-row extent finding needs a separate body-change task. */
+void func_800D8840(StgRec *rec) {
+    u8 idx; /* narrow, as the original (lbu then andi 0xFF): a u32/s32 index changes 12 lines and shrinks the function from 328 to 324 bytes */
+    u8 i; /* narrow loop count, as the original (andi 0xFF, sltiu 0x10): a u32 changes 13 lines and shrinks the function from 328 to 316 bytes */
 
     Nearobj_mask_clear(rec->f0D);
     rec->f08 = 1;
@@ -53,18 +53,18 @@ void Shl_initialize_segmented_beam(StgRec *rec) {
     /* Byte 2 of the player's slot-0xD row: the per-slot rows of Player_work, 32 of 8 bytes from +0x4F4 to the record's end (actorhelpers.h, Player_row_offset).
      * The two-level view on the symbol itself is kept for the match: the original forms this byte's address in a register and derives the record's
      * address for func_800375D4 from it (addiu -0x55E); a `(u8 *)pl + 0x55E` read or a call with `(u8 *)pl` folds both into direct symbol references (8 lines off). */
-    variant = (*(u8 (*)[32][8])((u8 *)(PL_WORK *)D_800B51B0 + 0x4F4))[0xD][2]; /* PS1-layout */
+    idx = (*(u8 (*)[32][8])((u8 *)(PL_WORK *)D_800B51B0 + 0x4F4))[0xD][2]; /* PS1-layout */
     *((u8 *)rec + 0xBD) = 8; /* PS1-layout */
-    *((u8 *)rec + 0xBE) = D_800D9260[variant]; /* PS1-layout */
-    *((u8 *)rec + 0xBF) = D_800D9258[variant]; /* PS1-layout */
-    rec->fC0 = Shl_beam_widths[variant];
+    *((u8 *)rec + 0xBE) = D_800D9260[idx]; /* PS1-layout */
+    *((u8 *)rec + 0xBF) = D_800D9258[idx]; /* PS1-layout */
+    rec->fC0 = D_800D9268[idx];
     rec->fC4 = func_800375D4(D_800B51B0, 0xD);
-    *(s32 *)((u8 *)rec + 0xC8) = D_800D9288[variant]; /* PS1-layout */
-    Shl_update_beam_transform(rec);
+    *(s32 *)((u8 *)rec + 0xC8) = D_800D9288[idx]; /* PS1-layout */
+    func_800D8AB8(rec);
     rec->fB4 = 0x02808080;
     func_8002F9C4((u8 *)rec, 0);
-    for (slot = 0; slot < 16; slot++) {
-        *(s32 *)((u8 *)rec + 0xCC + slot * 4) = 0; /* PS1-layout */
+    for (i = 0; i < 16; i++) {
+        *(s32 *)((u8 *)rec + 0xCC + i * 4) = 0; /* PS1-layout */
     }
     rec->f78 = PS1_A(D_800D92A8);
     func_800D8D08(rec);
@@ -105,7 +105,7 @@ void func_800D8988(StgRec *rec) {
             if (*timer != 0x7FFF) {
                 *timer -= 1;
             }
-            Shl_update_beam_transform(rec);
+            func_800D8AB8(rec);
             func_800D8D08(rec);
         }
     }
@@ -129,11 +129,11 @@ s32 func_800D8A6C(StgRec *rec) {
 extern s16 D_800B5206[];
 extern u8 D_800B5578[];
 
-/* Build the beam matrix from player pitch/yaw and scratchpad mask 0x0F.
- * Seed current and saved positions from D_800B5578, derive its path step
- * from byte +0xBF, and scale its width and level-dependent length.
- * Called at initialization and each live update. */
-void Shl_update_beam_transform(StgRec *rec) {
+/* Proposed Shl_update_beam_transform: build the player-aimed beam matrix
+ * and current/saved positions from D_800B5578; derive its path step and scale
+ * width and level-dependent length. Its initializer caller has an extent
+ * finding, so the symbol rename remains proposed. */
+void func_800D8AB8(StgRec *rec) {
     MATRIX *matrix;
     VECTOR vector;
     SVECTOR angles;
