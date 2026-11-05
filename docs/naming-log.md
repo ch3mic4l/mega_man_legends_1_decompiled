@@ -1154,3 +1154,5 @@ Naming pass for the eight assigned shell files, based at `897f4a11d`. No gamepla
 - shl_09: comments and local names checked throughout; certain local operations and tables named. FUNCTIONAL and external-family names remain proposals; unused hooks keep address names. The paired trail helper is recorded in its separate family commit.
 
 - Two names are deferred after source-form review: shl_07 `func_800D8840` cites only another overlay for unused sp+0x10..0x27; shl_09 `func_800D8884` writes a word through the two-byte `fBC` field (extentlint). Their original symbols, body expressions and tiers are preserved; the proposed names await source-form fixes.
+
+- Paired trail helper: shl_03 `func_800D8CF4` and shl_06 `func_800D8CC0` share `Shl_spawn_trail_effect`; the PC wrapper and shl_03 double list moved with the name.

@@ -100,7 +100,7 @@ void Shl03_initialize_shot(u8 *record) {
 #include "distbyte.h"
 
 void Shl03_spawn_impact(u8 *rec);
-void func_800D8CF4(ShlSrc *src);
+void Shl_spawn_trail_effect(ShlSrc *src);
 
 /* Updates an accelerating shot, its motion history and alternating display size.
  * Contact spawns an impact effect; reaching the player's lifetime limit frees
@@ -160,7 +160,7 @@ void Shl03_update_shot(u8 *record) {
     }
     Shl03_register_collision(shot);
     if (shot->f0B & 1) {
-        func_800D8CF4((ShlSrc *)shot);
+        Shl_spawn_trail_effect((ShlSrc *)shot);
     }
 }
 
@@ -186,7 +186,7 @@ void Shl03_spawn_impact(u8 *rec) {
 
 /* Allocates a kind-1, variant-0x83 trail effect at the source position.
  * Called on odd live frames by Shl03_update_shot; allocation failure leaves no effect. */
-void func_800D8CF4(ShlSrc *src) {
+void Shl_spawn_trail_effect(ShlSrc *src) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();

@@ -185,7 +185,7 @@ void func_800D8CB8(StgRec *shot, MATRIX *matrix) {}
 
 /* Allocates a kind-1, variant-0x83 trail effect at the source position.
  * The identical shl_03 helper is used on odd live shot frames; this copy has no direct C caller. */
-void func_800D8CC0(ShlSrc *src) {
+void Shl_spawn_trail_effect(ShlSrc *src) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
