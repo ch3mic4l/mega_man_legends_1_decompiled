@@ -1423,48 +1423,44 @@ void func_80105E60(StgRec *rec) {
     }
 }
 
-/* Animation step. prev_image = cur_image; reads the signed ctl byte of the command at entry. When
- * ctl is negative: for -1, returns -1 if entry_ticks == ticks_shown (otherwise falls through to
- * reload the same entry); for any other negative value entry = script + (ctl & 0x7F) * 4. When ctl
- * is not negative entry += 4. Then entry_ticks = dur of the (new) entry, ticks_shown = 0,
- * cur_image = D_800AD168 + (lo + (hi << 8)) * 2, and returns 0. */
-s32 func_80106054(StgAnim *a) {
-    StgAnimCmd *c;
-    s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
-    c = PS1_P(StgAnimCmd, a->entry);
-    a->prev_image = a->cur_image;
-    ctl = c->ctl;
-    if (ctl < 0) {
-        if (ctl == -1) {
-            if (a->entry_ticks == a->ticks_shown) {
+/* Advances a palette-animation command, honoring its signed jump/end control; updates
+ * image addresses and duration, resets ticks and returns -1 at completion, else zero.
+ * Proposed name: Stg_anim_advance (copies outside pool). */
+s32 func_80106054(StgAnim *animation) {
+    StgAnimCmd *command;
+    s8 control; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
+    command = PS1_P(StgAnimCmd, animation->entry);
+    animation->prev_image = animation->cur_image;
+    control = command->ctl;
+    if (control < 0) {
+        if (control == -1) {
+            if (animation->entry_ticks == animation->ticks_shown) {
                 return -1;
             }
         } else {
-            a->entry = a->script + (ctl & 0x7F) * 4;
+            animation->entry = animation->script + (control & 0x7F) * 4;
         }
     } else {
-        a->entry = a->entry + 4;
+        animation->entry = animation->entry + 4;
     }
-    c = PS1_P(StgAnimCmd, a->entry);
-    a->entry_ticks = c->dur;
-    a->ticks_shown = 0;
-    a->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    command = PS1_P(StgAnimCmd, animation->entry);
+    animation->entry_ticks = command->dur;
+    animation->ticks_shown = 0;
+    animation->cur_image = PS1_A(D_800AD168) + (command->lo + (command->hi << 8)) * 2;
     return 0;
 }
 
 extern u32 D_80107E24[];
 
-/* base = 5 when Game_stage is not 2, else 0. For i = 0..4: allocates a node with func_800316BC();
- * when non-NULL: f2 = 6, kind = 1, f3 = i, f0D = 0, f0C = 0, f0F = 1, f1C =
- * func_8003AC24(D_80107E24[i + base]), and when mask 0x20 of arg0's f06 is set the node's f06 gets
- * mask 0x20 too. After the loop calls func_800319F4(arg0). */
+/* Allocates five kind-6 animation records using the stage-selected D_80107E24 keys
+ * and propagates mask 0x20, then releases the source. The resource identity is unknown. */
 void func_80106108(StgRec *rec) {
     StgFxNode *fx;
     s32 i;
-    s32 base;
-    u32 key;
+    s32 stage_base;
+    u32 resource_key;
 
-    base = -(Game_stage != 2) & 5;
+    stage_base = -(Game_stage != 2) & 5;
     for (i = 0; i < 5; i++) {
         fx = (StgFxNode *)func_800316BC();
         if (fx != NULL) {
@@ -1474,8 +1470,8 @@ void func_80106108(StgRec *rec) {
             fx->f0D = 0;
             fx->f0C = 0;
             fx->f0F = 1;
-            key = D_80107E24[i + base];
-            fx->f1C = func_8003AC24(key);
+            resource_key = D_80107E24[i + stage_base];
+            fx->f1C = func_8003AC24(resource_key);
             if (rec->f06 & 0x20) {
                 fx->f06 |= 0x20;
             }
@@ -1488,42 +1484,39 @@ s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *func_8002DD1C(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
-/* func_8002DC84(res, f1C, 0, 4); func_8002DD1C(buf, res[2], 0); f0C += 1; t = (f0C & 0x18) * 8;
- * the bytes buf[0], [2], [4], [6] = t + 6, t + 1, t + 0x3D, t + 0x3F; then func_8002DE04(the
- * address res[2], 0, buf). */
+/* Cycles tile 4 texture columns from f0C, reading its UV data with func_8002DD1C
+ * and writing it through func_8002DE04. Proposed name: Stg_texture_scroll_tile4 (copies outside pool). */
 void func_80106200(StgRec *rec) {
-    u8 buf[8];
-    s32 res[4];
+    u8 uv[8];
+    s32 tile_info[4];
     u8 tick;
-    s32 base;
+    s32 u_base;
 
-    func_8002DC84(res, rec->f1C, 0, 4);
-    func_8002DD1C(buf, res[2], 0);
+    func_8002DC84(tile_info, rec->f1C, 0, 4);
+    func_8002DD1C(uv, tile_info[2], 0);
     tick = (u8)rec->f0C + 1;
     rec->f0C = tick;
-    base = (tick & 0x18) * 8;
-    buf[0] = base + 6;
-    buf[2] = base + 1;
-    buf[4] = base + 0x3D;
-    buf[6] = base + 0x3F;
-    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)res[2]), 0, (s32 *)buf);
+    u_base = (tick & 0x18) * 8;
+    uv[0] = u_base + 6;
+    uv[2] = u_base + 1;
+    uv[4] = u_base + 0x3D;
+    uv[6] = u_base + 0x3F;
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)tile_info[2]), 0, (s32 *)uv);
 }
 
 extern u8 D_80107E4C[];
 extern u8 D_80107E4D[];
 
-/* func_8002DC84(res, f1C, 0, 4); func_8002DD1C(buf, res[2], 0); f0C += 1; when (s8)f0C equals
- * D_80107E4D[f0D * 2]: f0D += 1, f0C = 0, and f0D wraps to 0 on reaching 0xE. t = D_80107E4C[f0D *
- * 2] * 0x30; the bytes buf[0], [2], [4], [6] = t + 1, t + 0x2E, t + 1, t + 0x2E; then
- * func_8002DE04(the address res[2], 0, buf). */
+/* Animates tile 4 with 14 timed frames from D_80107E4C/D_80107E4D; writes the
+ * selected UV columns through func_8002DE04. Proposed name: Stg_texture_animate_tile4 (copies outside pool). */
 void func_8010628C(StgRec *rec) {
-    u8 buf[8];
-    s32 res[4];
+    u8 uv[8];
+    s32 tile_info[4];
     u8 tick;
-    s32 base;
+    s32 u_base;
 
-    func_8002DC84(res, rec->f1C, 0, 4);
-    func_8002DD1C(buf, res[2], 0);
+    func_8002DC84(tile_info, rec->f1C, 0, 4);
+    func_8002DD1C(uv, tile_info[2], 0);
     tick = (u8)rec->f0C + 1;
     rec->f0C = tick;
     if ((s8)tick == D_80107E4D[rec->f0D * 2]) {
@@ -1533,28 +1526,26 @@ void func_8010628C(StgRec *rec) {
             rec->f0D = 0;
         }
     }
-    base = D_80107E4C[rec->f0D * 2] * 0x30;
-    buf[0] = base + 1;
-    buf[2] = base + 0x2E;
-    buf[4] = base + 1;
-    buf[6] = base + 0x2E;
-    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)res[2]), 0, (s32 *)buf);
+    u_base = D_80107E4C[rec->f0D * 2] * 0x30;
+    uv[0] = u_base + 1;
+    uv[2] = u_base + 0x2E;
+    uv[4] = u_base + 1;
+    uv[6] = u_base + 0x2E;
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)tile_info[2]), 0, (s32 *)uv);
 }
 
 extern u8 D_80107E69[];
 
-/* func_8002DC84(res, f1C, 0, 5); func_8002DD1C(buf, res[2], 0); f0C += 1; when (s8)f0C equals
- * D_80107E69[f0D * 2]: f0D += 1, f0C = 0, and f0D wraps to 0 on reaching 5. t = D_80107E4C[f0D *
- * 2] * 0x30; the bytes buf[0], [2], [4], [6] = t + 0x2E, t + 0x2E, t + 1, t + 1; then
- * func_8002DE04(the address res[2], 0, buf). */
+/* Animates tile 5 with five timed frames from D_80107E4C/D_80107E69; writes the
+ * selected UV columns through func_8002DE04. Proposed name: Stg_texture_animate_tile5 (copies outside pool). */
 void func_8010636C(StgRec *rec) {
-    u8 buf[8];
-    s32 res[4];
+    u8 uv[8];
+    s32 tile_info[4];
     u8 tick;
-    s32 base;
+    s32 u_base;
 
-    func_8002DC84(res, rec->f1C, 0, 5);
-    func_8002DD1C(buf, res[2], 0);
+    func_8002DC84(tile_info, rec->f1C, 0, 5);
+    func_8002DD1C(uv, tile_info[2], 0);
     tick = (u8)rec->f0C + 1;
     rec->f0C = tick;
     if ((s8)tick == D_80107E69[rec->f0D * 2]) {
@@ -1564,27 +1555,26 @@ void func_8010636C(StgRec *rec) {
             rec->f0D = 0;
         }
     }
-    base = D_80107E4C[rec->f0D * 2] * 0x30;
-    buf[0] = base + 0x2E;
-    buf[2] = base + 0x2E;
-    buf[4] = base + 1;
-    buf[6] = base + 1;
-    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)res[2]), 0, (s32 *)buf);
+    u_base = D_80107E4C[rec->f0D * 2] * 0x30;
+    uv[0] = u_base + 0x2E;
+    uv[2] = u_base + 0x2E;
+    uv[4] = u_base + 1;
+    uv[6] = u_base + 1;
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)tile_info[2]), 0, (s32 *)uv);
 }
 
 extern u8 D_80107E75[];
 
-/* Texture animation of a stage object (the sibling of func_8010628C/func_8010636C for tile 6): counts f0C against the frame time
- * D_80107E75[2 * f0D] and steps the frame f0D (9 frames), then writes the frame's UV box (0x30 * D_80107E4C[2 * f0D], width 0x2F)
- * into the object's tile. */
+/* Animates tile 6 with nine timed frames from D_80107E4C/D_80107E75; writes the
+ * selected UV columns through func_8002DE04. Proposed name: Stg_texture_animate_tile6 (copies outside pool). */
 void func_8010644C(StgRec *rec) {
-    u8 buf[8];
-    s32 res[4];
+    u8 uv[8];
+    s32 tile_info[4];
     u8 tick; /* Widening to s32/u32 changes one listing line, with unchanged size. */
-    u8 base; /* narrow on purpose: widening it to s32/u32 changes 6 lines and shrinks the function from 224 to 220 bytes (the move/addiu pair before the tile stores goes; as st17:func_80114AA0) */
+    u8 u_base; /* narrow on purpose: widening it to s32/u32 changes 6 lines and shrinks the function from 224 to 220 bytes (the move/addiu pair before the tile stores goes; as st17:func_80114AA0) */
 
-    func_8002DC84(res, rec->f1C, 0, 6);
-    func_8002DD1C(buf, res[2], 0);
+    func_8002DC84(tile_info, rec->f1C, 0, 6);
+    func_8002DD1C(uv, tile_info[2], 0);
     tick = rec->f0C + 1;
     rec->f0C = tick;
     if ((s8)tick == D_80107E75[rec->f0D * 2]) {
@@ -1594,28 +1584,25 @@ void func_8010644C(StgRec *rec) {
             rec->f0D = 0;
         }
     }
-    base = D_80107E4C[rec->f0D * 2] * 0x30;
-    buf[0] = base;
-    buf[2] = base + 0x2F;
-    buf[4] = base;
-    buf[6] = base + 0x2F;
-    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)res[2]), 0, (s32 *)buf);
+    u_base = D_80107E4C[rec->f0D * 2] * 0x30;
+    uv[0] = u_base;
+    uv[2] = u_base + 0x2F;
+    uv[4] = u_base;
+    uv[6] = u_base + 0x2F;
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)tile_info[2]), 0, (s32 *)uv);
 }
 
 extern u8 D_80107E88[];
 extern u8 D_80107E89[];
 
-/* f0C += 1; when (s8)f0C equals D_80107E89[f0D * 2]: f0D += 1, f0C = 0, and f0D wraps to 0 on
- * reaching 0xC. With k = D_80107E88[f0D * 2]: s0 = (k % 6) * 0x28, s1 = (k / 6) * 0x28.
- * func_8002DC84(res, f1C, 0, 7); then for slot 0 and slot 1 in turn: func_8002DD1C(buf, res[2],
- * slot), sets the eight bytes of buf from s0 (even bytes) and s1 (odd bytes) plus constants, and
- * calls func_8002DE04(the address res[2], slot, buf). */
+/* Animates both slots of tile 7 with 12 timed frames from D_80107E88/D_80107E89,
+ * writing their UV boxes through func_8002DE04. Proposed name: Stg_texture_animate_tile7 (copies outside pool). */
 void func_8010652C(StgRec *rec) {
-    s32 res[4];
-    u8 buf[8];
+    s32 tile_info[4];
+    u8 uv[8];
     s32 tick;
-    s32 bu;
-    s32 bv;
+    s32 u_base;
+    s32 v_base;
 
     tick = (u8)rec->f0C + 1;
     rec->f0C = tick;
@@ -1626,38 +1613,39 @@ void func_8010652C(StgRec *rec) {
             rec->f0D = 0;
         }
     }
-    bu = (D_80107E88[rec->f0D * 2] % 6) * 0x28;
-    bv = (D_80107E88[rec->f0D * 2] / 6) * 0x28;
-    func_8002DC84(res, rec->f1C, 0, 7);
-    func_8002DD1C(buf, res[2], 0);
-    buf[0] = bu + 0x23;
-    buf[2] = bu + 0x26;
-    buf[4] = bu + 4;
-    buf[6] = bu + 1;
-    buf[1] = bv + 0x54;
-    buf[3] = bv + 0x67;
-    buf[5] = bv + 0x54;
-    buf[7] = bv + 0x67;
-    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)res[2]), 0, (s32 *)buf);
-    func_8002DD1C(buf, res[2], 1);
-    buf[0] = bu + 0x20;
-    buf[2] = bu + 0x23;
-    buf[4] = bu + 7;
-    buf[6] = bu + 4;
-    buf[1] = bv + 0x41;
-    buf[3] = bv + 0x54;
-    buf[5] = bv + 0x41;
-    buf[7] = bv + 0x54;
-    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)res[2]), 1, (s32 *)buf);
+    u_base = (D_80107E88[rec->f0D * 2] % 6) * 0x28;
+    v_base = (D_80107E88[rec->f0D * 2] / 6) * 0x28;
+    func_8002DC84(tile_info, rec->f1C, 0, 7);
+    func_8002DD1C(uv, tile_info[2], 0);
+    uv[0] = u_base + 0x23;
+    uv[2] = u_base + 0x26;
+    uv[4] = u_base + 4;
+    uv[6] = u_base + 1;
+    uv[1] = v_base + 0x54;
+    uv[3] = v_base + 0x67;
+    uv[5] = v_base + 0x54;
+    uv[7] = v_base + 0x67;
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)tile_info[2]), 0, (s32 *)uv);
+    func_8002DD1C(uv, tile_info[2], 1);
+    uv[0] = u_base + 0x20;
+    uv[2] = u_base + 0x23;
+    uv[4] = u_base + 7;
+    uv[6] = u_base + 4;
+    uv[1] = v_base + 0x41;
+    uv[3] = v_base + 0x54;
+    uv[5] = v_base + 0x41;
+    uv[7] = v_base + 0x54;
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)tile_info[2]), 1, (s32 *)uv);
 }
 
+/* Empty callback; no state or visible effect identifies a useful subsystem name. */
 void func_801066DC(void) {}
 
 void func_80106108(StgRec *arg0);
 extern u32 D_80107EA0[];
 
-/* When the signed byte at +0xF is 0 calls func_80106108(h); otherwise calls D_80107EA0[f03](h), a
- * function-pointer table indexed by f03. */
+/* Creates the animation-record set while signed f0F is zero; otherwise dispatches
+ * D_80107EA0 by subtype. The set resource identity is unknown, so the address name is retained. */
 void func_801066E4(ObjHdr *h) {
     if (*(s8 *)((u8 *)(StgRec *)h + 0xF) == 0) {
         func_80106108((StgRec *)h);
