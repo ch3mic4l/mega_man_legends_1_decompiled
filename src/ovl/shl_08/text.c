@@ -15,6 +15,7 @@ extern u32 Shl08_state_handlers[];
 
 void func_80051BAC(u8 *rec);
 
+/* The record's byte +8 picks a handler from the table Shl08_state_handlers; the record then goes to func_80051BAC. */
 /* Runs the shell state selected by f08, then queues its contact target and clears f7C.
  * Called by the shell overlay entry table; the state table is local to this shell.
  * Proposed Stg_dispatch_and_queue_contact; family copies outside this pool. */
@@ -27,6 +28,16 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 void Shl08_register_collision(StgRec *rec);
 extern u8 D_800D90CC[0x1C];
 
+/* Initialises f78 = the address of D_800D90CC; fC4 and the word at +0xC8 = 0; f00 |= 6; f06 |= 0x20.
+ * Builds a rotation matrix at +0x8C with RotMatrixYXZ from angles (func_80039B80() plus a random
+ * -8..6, then (f64 & 0xFFF) plus a random -8..6, and 0), sets f44, f46, f48 = ApplyMatrix of (0,
+ * 0, -0x1000) through it, then ScaleMatrix(matrix, 0x200 each). Clears f4C, f4E, f50, f7C. pos.x,
+ * pos.y, pos.z = the halfwords at +0x1E, +0x22, +0x26 (the upper halves of the 16.16 coordinates),
+ * copied also to the halfword at +0xAC, fAE and fB0; fix2/pos2 = fix/pos; the
+ * 8-byte slots at +0xD4, +0xDC, +0xE4, +0xEC are all set to pos; fB4 = 0x808080;
+ * func_8002F9C4(rec, 0). When f03 >= 0x80 and the words at +0xBC and fC0 are both 0:
+ * Nearobj_mask_clear(f0D) and f03 = 0. Then f0B = func_80037634(D_800B51B0, 8); f08 += 1;
+ * Shl08_register_collision(rec); func_8001A050(0x12D, &pos). */
 /* Initializes an aimed shot with random spread, a matrix and four saved trail positions.
  * Uses the player lifetime, registers collision and queues the firing sound.
  * Missing target coordinates clear homing mode and its near-object mask; runs as state 0. */
@@ -91,6 +102,18 @@ void Shl08_draw_trail(StgRec *rec);
 extern s8 D_800B56E6;
 extern u16 Shl08_speed_scales[];
 
+/* Per frame. When func_80037694(rec, 0x20) is nonzero or f7C is nonzero: func_80031930(rec),
+ * Nearobj_mask_clear(f0D) if f03 >= 0x80, then Shl08_spawn_impact(rec) (no return; execution
+ * continues). Then fix2/pos2 = fix/pos and the history slots at +0xD4..+0xEC shift by one (each
+ * copied from the one before it, +0xD4 = pos). If f0B (post-decrement) was nonzero: when f03 >=
+ * 0x80, with the word at +0xBC or fC0 nonzero it takes the vector (fBC, fBE, fC0) - pos (all three
+ * shifted right by 2 when any component is outside -0x687E..0x687E), normalises it (VectorNormalS)
+ * and blends it into the vector at +0x44 with func_80033F04(&out, &dir, +0x44, 0x424, 0x0F746EA4);
+ * with both zero it calls Nearobj_mask_clear(f0D) and sets f03 = 0. Then f1C, f20, f24 += f44,
+ * f46, f48 * Shl08_speed_scales[D_800B56E6] * 0x10; pos.x, y, z and the halfwords at +0xAC, +0xAE, +0xB0 =
+ * the upper halves of the 16.16 coordinates at +0x1E, +0x22, +0x26. Otherwise (f0B was 0):
+ * func_80031930(rec), Nearobj_mask_clear(f0D) if f03 >= 0x80, and returns. When not returned:
+ * Shl08_register_collision(rec); Shl08_draw_trail(rec). */
 /* Updates shot history, steering toward stored target coordinates while homing is active.
  * Advances by the selected speed, registers collision and draws its saved-position trail.
  * Contact emits an impact and continues the step; expiration releases the shot. */
@@ -162,6 +185,9 @@ void Shl08_update_homing_shot(StgRec *rec) {
     Shl08_draw_trail(rec);
 }
 
+/* Registers the record in the near-object table (func_8003430C): the first position is the record's +0x14, the second a stack copy of the
+ * three halfwords at +0x2C, both with extent 0x30; the flag is 0x6000 when the signed byte +0xC is not 0 and 0x4000 when it is; the other
+ * arguments are 0x200, the byte +1, the area +0xC4, the player's table value (func_800375D4, slot 8) | 0x88000000, 0 and 0x80. */
 /* Registers current and previous shot positions with extent 0x30.
  * The player's slot-8 value supplies the contact tag; f0C selects mask 0x6000 or 0x4000.
  * Called at initialization and after each live flight step. */
@@ -181,6 +207,8 @@ void Shl08_register_collision(StgRec *rec) {
     }
 }
 
+/* Spawns an effect record (kind 5, f2 0x80, f3 2, f0E 1) when the allocator has a free one: f0D from the table Shl08_impact_variants at the byte
+ * D_800B56E4, the position from the caller's halfwords 0x14, 0x16 and 0x18. */
 /* Allocates an impact effect at the source position after shot contact.
  * Shl08_impact_variants selects the effect variant using D_800B56E4. */
 void Shl08_spawn_impact(ShlSrc *src) {
@@ -216,11 +244,14 @@ typedef struct {
 PS1_LAYOUT(ShlTrailLine, 0x20);
 
 u32 *func_8002D4B8(void);
-extern u32 Shl08_trail_colours[5]; /* the trail colours, brightest first */
+extern u32 Shl08_trail_colours[5]; /* Draws the record's trail as four shaded 3D lines: from the position +0x14 to the first saved position (+0xD4), then between the
+ * saved positions +0xD4, +0xDC, +0xE4 and +0xEC, each line coloured from the pair of table entries that fades along the trail. */
+/* the trail colours, brightest first */
 
 /* Queues four shaded 3D lines from the shot through its four saved positions.
  * Uses Shl08_trail_colours for fading colours; unavailable line-buffer slots are skipped.
  * Called after each live flight step. */
+/* Original-note local names: `i` is now `segment_index`. */
 void Shl08_draw_trail(StgRec *rec) {
     ShlTrailLine *line;
     u8 *segment;
@@ -238,7 +269,7 @@ void Shl08_draw_trail(StgRec *rec) {
     for (segment_index = 0; segment_index < 3; segment_index++) {
         line = (ShlTrailLine *)func_8002D4B8();
         if (line != NULL) {
-            segment = (u8 *)rec + segment_index * 8; /* PS1-layout: segment segment_index runs between the saved positions at +0xD4 + segment_index * 8 and the next one */
+            segment = (u8 *)rec + segment_index * 8; /* PS1-layout: segment i runs between the saved positions at +0xD4 + segment_index * 8 and the next one */
             line->xy0 = *(u32 *)(segment + 0xD4); /* PS1-layout */
             line->rgb0 = Shl08_trail_colours[segment_index + 2] | 0x52000000;
             line->xy1 = *(u32 *)(segment + 0xDC); /* PS1-layout */
