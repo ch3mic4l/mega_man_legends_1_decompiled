@@ -1169,7 +1169,7 @@ Naming pass for the eight assigned shell files, based at `897f4a11d`. No gamepla
 
 - shl_09 final naming scope: retained original locals/parameters at sites whose lint cleanup needs a body edit, per the orchestrator instruction. Other names and comments remain. Added figures only for NEEDED comments where required. No type, expression or layout changes.
 
-The orchestrator explicitly prohibited both the enclosing-record word-cast patch and form cleanups. Saved, unapplied: `.team/m7-solsw92-extent-body-fix.patch` and `.team/m7-solsw92-formlint-body-fixes.patch`. Seven functions had 22 local/parameter mappings restored; the dispatcher and initializer already had original local names. Whole-function lints can still select them because function/callee/data symbols changed; those pre-existing body sites are recorded as skipped in the report.
+The orchestrator explicitly prohibited both the enclosing-record word-cast patch and form cleanups. Saved, unapplied: `.team/m7-solsw92-extent-body-fix.patch` and `.team/m7-solsw92-formlint-body-fixes.patch`. Seven functions had 22 local/parameter mappings restored; the dispatcher and initializer already had original local names. The subsequent Astra review required the selecting function, data and callee renames to be reverted as well; the rollback below completes that closure.
 
 ### F01 dispatch family
 
@@ -1214,3 +1214,7 @@ All 345 original pool comments are retained beside the new summaries, with only 
 - Review rollback, shl_07: deferred 1 function names and 1 data names as proposals. Reverted their symbol and PC consumers, including renamed callees that selected the flagged bodies. The flagged definitions now equal the base verbatim; all comments remain.
 
 - Review rollback, shl_08: deferred 4 function names and 2 data names as proposals. Reverted their symbol and PC consumers, including renamed callees that selected the flagged bodies. The flagged definitions now equal the base verbatim; all comments remain.
+
+- Review rollback, shl_09: deferred 6 function names and 1 data names as proposals. Reverted their symbol and PC consumers, including renamed callees that selected the flagged bodies. The flagged definitions now equal the base verbatim; all comments remain.
+
+Final review counts: 66 functions reviewed; 27 function definitions renamed, 31 function-name proposals, five existing names retained and three empty hooks unnamed. There are 23 named globals and five data-name proposals. The three shared-field proposals remain. The saved body patches are unapplied; required range lints are rerun on the final revision.

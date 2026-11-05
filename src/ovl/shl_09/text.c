@@ -7,18 +7,20 @@
 #include "nearobj.h"
 #include "plwork.h"
 
-extern u32 Shl09_mode_handlers[];
+/* Proposed Shl09_mode_handlers; deferred with the body-edit lint rollback. */
+extern u32 D_800D9730[];
 u8 *func_80031598(void);
 
-/* The effect dispatcher: clears bit 7 of the record's byte +3 and calls the handler the table Shl09_mode_handlers gives for the rest. */
-/* Clears mask 0x80 from the effect selector and runs the selected Shl09_mode_handlers handler.
+/* The effect dispatcher: clears bit 7 of the record's byte +3 and calls the handler the table D_800D9730 gives for the rest. */
+/* Clears mask 0x80 from the effect selector and runs the selected D_800D9730 handler.
  * Called by the shell overlay entry table. */
-void Shl09_dispatch_effect(StgFx *fx) {
+/* Proposed Shl09_dispatch_effect; deferred because the rename selects lint that needs a body edit. */
+void func_800D8804(StgFx *fx) {
     u8 index;
 
     index = fx->f3 & 0x7F;
     fx->f3 = index;
-    PS1_FN(StgFxFn, Shl09_mode_handlers[index])(fx);
+    PS1_FN(StgFxFn, D_800D9730[index])(fx);
 }
 
 extern u32 Shl09_attached_states[];
@@ -32,18 +34,18 @@ void func_800D8848(StgFx *header) {
     PS1_FN(StgFn, Shl09_attached_states[effect->f08])(effect);
 }
 
-void Shl09_copy_attachment_position(StgRec *rec);
+void func_800D9570(StgRec *rec);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
-void Shl09_register_attached_effect(StgRec *);
+void func_800D8F50(StgRec *);
 void Shl09_register_flying_collision(StgRec *rec);
-void Shl09_calculate_forward_step(s16 *out, s32 length);
+void func_800D9608(s16 *out, s32 length);
 extern u8 D_800D96F8[];
 extern u8 D_800B5578[];
 
 /* Sets the word f78 to the address of D_800D96F8, clears the words at +0xBC, fC0, fC4 and +0xC8, ORs 6 into f00 and 0x20 into f06,
- * calls Nearobj_mask_clear(f0D) and Shl09_copy_attachment_position, copies fix to fix2 and pos to pos2, sets fB4 = 0x02808080, calls func_8002F9C4
- * (record, record + 3), Shl09_register_attached_effect and func_8001A050(0x12E, &pos), then sets f0F = 0xD, f0E = 0 and f08 = 1. */
+ * calls Nearobj_mask_clear(f0D) and func_800D9570, copies fix to fix2 and pos to pos2, sets fB4 = 0x02808080, calls func_8002F9C4
+ * (record, record + 3), func_800D8F50 and func_8001A050(0x12E, &pos), then sets f0F = 0xD, f0E = 0 and f08 = 1. */
 /* Initializes an effect at the player attachment position and copies its motion history.
  * Builds its player-relative matrix and collision entry, queues the sound and starts a 13-frame timer.
  * Runs as state 0 of the first effect mode.
@@ -57,12 +59,12 @@ void func_800D8884(StgRec *rec) {
     rec->f00 |= 6;
     rec->f06 |= 0x20;
     Nearobj_mask_clear(rec->f0D);
-    Shl09_copy_attachment_position(rec);
+    func_800D9570(rec);
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     rec->fB4 = 0x02808080;
     func_8002F9C4((u8 *)rec, (u8 *)rec + 0x3);
-    Shl09_register_attached_effect(rec);
+    func_800D8F50(rec);
     func_8001A050(0x12E, &((StgMove *)rec)->pos);
     rec->f0F = 0xD;
     rec->f0E = 0;
@@ -70,13 +72,13 @@ void func_800D8884(StgRec *rec) {
 }
 
 void Shl09_register_forward_span(ShlSrc *);
-void Shl09_spawn_flying_child(ShlSrc *src);
-void Shl09_spawn_forward_effect(ShlSrc *rec);
+void func_800D942C(ShlSrc *src);
+void func_800D947C(ShlSrc *rec);
 extern s8 D_800B56EE;
 
-/* Per frame: subtracts 1 from the byte f0F. At 0 it calls func_80031930(record) and returns. At 9 it calls Shl09_spawn_flying_child when the
- * byte D_800B56EE is nonzero, then Shl09_spawn_forward_effect. Otherwise (and after the 9 case) it copies fix to fix2 and pos to pos2, calls
- * Shl09_copy_attachment_position and Shl09_register_attached_effect, and calls Shl09_register_forward_span when f0F is 8, 9 or 10. */
+/* Per frame: subtracts 1 from the byte f0F. At 0 it calls func_80031930(record) and returns. At 9 it calls func_800D942C when the
+ * byte D_800B56EE is nonzero, then func_800D947C. Otherwise (and after the 9 case) it copies fix to fix2 and pos to pos2, calls
+ * func_800D9570 and func_800D8F50, and calls Shl09_register_forward_span when f0F is 8, 9 or 10. */
 /* Follows the player attachment position and refreshes matrix and collision until the timer expires.
  * At timer 9 spawns the forward effect and optionally a flying child; timer 8..10 adds a second contact span.
  * Runs as state 1 of the first effect mode. */
@@ -91,14 +93,14 @@ void Shl09_update_attached_effect(StgRec *rec) {
     }
     if (frames_left == 9) {
         if (D_800B56EE != 0) {
-            Shl09_spawn_flying_child((ShlSrc *)rec);
+            func_800D942C((ShlSrc *)rec);
         }
-        Shl09_spawn_forward_effect((ShlSrc *)rec);
+        func_800D947C((ShlSrc *)rec);
     }
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-    Shl09_copy_attachment_position(rec);
-    Shl09_register_attached_effect(rec);
+    func_800D9570(rec);
+    func_800D8F50(rec);
     if ((u32)(rec->f0F - 8) < 3U) {
         Shl09_register_forward_span((ShlSrc *)rec);
     }
@@ -116,7 +118,7 @@ void func_800D8A5C(StgFx *header) {
 }
 
 /* Spawns the record: the handler table D_800D96F8, the child words +0xC4/+0xC8 cleared, flags 6 and 0x20; its rotation (+0x54) is the facing of
- * func_80039B80, the player's rot.y and 0x680, turned into the matrix +0x8C (scale 0x200); the heading step (+0x44) is Shl09_calculate_forward_step with length 0x32;
+ * func_80039B80, the player's rot.y and 0x680, turned into the matrix +0x8C (scale 0x200); the heading step (+0x44) is func_800D9608 with length 0x32;
  * the position +0x14 comes from D_800B5578 and is copied to +0xAC, +0x1C (as 16.16), +0x34 and +0x2C; the mode word +0xB4; then the model
  * (func_8002F9C4), the near-object entry (Shl09_register_flying_collision), counter +0xE = 4, state 1 and the timer +0xF = the player's table value (slot 9) / 50. */
 /* Initializes a flying effect at the player attachment position using current aim and yaw.
@@ -152,7 +154,7 @@ void Shl09_initialize_flying_effect(StgRec *rec) {
     scale.vy = 0x200;
     scale.vx = 0x200;
     ScaleMatrix((MATRIX *)((u8 *)rec + 0x8C) /* PS1-layout */, &scale);
-    Shl09_calculate_forward_step((s16 *)((u8 *)rec + 0x44) /* PS1-layout */, 0x32);
+    func_800D9608((s16 *)((u8 *)rec + 0x44) /* PS1-layout */, 0x32);
     /* the copy through the field's address and cast, as the original: the direct `->f3C8` copy changes four lines and grows the function from 460 to 464 bytes */
     ((StgMove *)rec)->pos = *(StgPos *)&((PL_WORK *)D_800B51B0)->f3C8;
     *(StgPos *)((u8 *)rec + 0xAC) = ((StgMove *)rec)->pos; /* PS1-layout */
@@ -304,7 +306,8 @@ extern ShlScaleRow Shl09_attachment_scales[8];
 /* Builds the effect matrix from the player matrix and registers its offset collision span.
  * Player byte +0x53C selects offset, radius and scale tables; clears the contact-result words.
  * Called at initialization and each attached-effect frame. */
-void Shl09_register_attached_effect(StgRec *rec) {
+/* Proposed Shl09_register_attached_effect; deferred because the rename selects lint that needs a body edit. */
+void func_800D8F50(StgRec *rec) {
     MATRIX player_matrix;
     SVECTOR offset;
     StgPos attachment_pos;
@@ -362,7 +365,7 @@ extern s32 Shl09_flying_contact_values[];
 extern s32 Shl09_forward_radii[];
 
 /* Registers the record in the near-object table (func_8003430C) around the player: the player's 16.16 position (PL_WORK fix) lowered by 0x50, plus the
- * facing step of Shl09_calculate_forward_step (length 0x3C) scaled by 2 for the position and by 1 for the copy, both as halfwords; the radius for both comes from
+ * facing step of func_800D9608 (length 0x3C) scaled by 2 for the position and by 1 for the copy, both as halfwords; the radius for both comes from
  * Shl09_forward_radii picked by the signed byte D_800B56EC, the flag is 0x4000 and the range the player's table value (func_800375D4, slot 9) | 0x28000000.
  * Then clears the words +0xC4 and +0xC8. */
 /* Registers a forward span below the player using current aim and the player's slot-9 contact value.
@@ -387,7 +390,7 @@ void Shl09_register_forward_span(ShlSrc *src) {
     player_fix.y += -0x500000;
     radius = Shl09_forward_radii[*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x53C)]; /* PS1-layout: the player's signed byte +0x53C */
     contact_value = func_800375D4(D_800B51B0, 9);
-    Shl09_calculate_forward_step(forward_step, 0x3C);
+    func_800D9608(forward_step, 0x3C);
     x = player_fix.x;
     y = player_fix.y;
     z = player_fix.z;
@@ -419,7 +422,8 @@ void Shl09_register_flying_collision(StgRec *rec) {
 /* Spawns an effect record (kind 1, f3 1) when the allocator has a free one: f2 from the caller's byte 2, f0C from its byte 1. */
 /* Allocates a flying-mode child carrying the source effect type and owner.
  * Called at timer 9 of the attached effect when D_800B56EE enables it. */
-void Shl09_spawn_flying_child(ShlSrc *src) {
+/* Proposed Shl09_spawn_flying_child; deferred because the rename selects lint that needs a body edit. */
+void func_800D942C(ShlSrc *src) {
     StgFx *fx;
     u8 b;
 
@@ -439,13 +443,14 @@ typedef struct {
 
 extern ShlVecRaw D_800B5558;
 
-/* Copies 8 bytes from D_800B5558, calls Shl09_calculate_forward_step(out, 0x64) and adds each of its 3 results << 8 to the matching source
+/* Copies 8 bytes from D_800B5558, calls func_800D9608(out, 0x64) and adds each of its 3 results << 8 to the matching source
  * halfword << 16. If func_80031598 returns a record: sets its kind = 1, f3 = 2, f2 = b2 and f0C = b1 of the caller's record, and
  * stores the upper halfword of each of the 3 sums at +0x90, +0x92 and +0x94. */
 /* Allocates a transient effect carrying the source effect type and owner.
  * Places its display 0x64 scaled units forward of D_800B5558 using current aim and player yaw.
  * Called at timer 9 of the attached effect. */
-void Shl09_spawn_forward_effect(ShlSrc *rec) {
+/* Proposed Shl09_spawn_forward_effect; deferred because the rename selects lint that needs a body edit. */
+void func_800D947C(ShlSrc *rec) {
     s16 out[3];
     union {
         ShlVecRaw raw;
@@ -460,7 +465,7 @@ void Shl09_spawn_forward_effect(ShlSrc *rec) {
     s32 hw;
 
     src.raw = D_800B5558;
-    Shl09_calculate_forward_step(out, 0x64);
+    func_800D9608(out, 0x64);
     acc.w[0] = (s32)(((u32)src.h[0] << 0x10) + ((u32)out[0] << 8));
     acc.w[1] = (s32)(((u32)src.h[1] << 0x10) + ((u32)out[1] << 8));
     acc.w[2] = (s32)(((u32)src.h[2] << 0x10) + ((u32)out[2] << 8));
@@ -485,7 +490,8 @@ void Shl09_spawn_forward_effect(ShlSrc *rec) {
  * three halfwords at +0xAC, +0xAE and +0xB0. */
 /* Copies D_800B5578 into the effect's position, fixed-point coordinates and display position.
  * Called at initialization and each attached-effect frame. */
-void Shl09_copy_attachment_position(StgRec *rec) {
+/* Proposed Shl09_copy_attachment_position; deferred because the rename selects lint that needs a body edit. */
+void func_800D9570(StgRec *rec) {
     StgPos attachment_pos;
     u16 coordinate; /* NEEDED: u32 or s32 changes 3 lines (152 B baseline, formlint). */
 
@@ -513,7 +519,8 @@ extern s16 D_800B5206[];
  * it to the vector (0, 0, -0x1000) and stores (component * length) >> 4 for x, y and z in out[0..2]. */
 /* Writes a three-component forward step from current aim, player yaw and the supplied length.
  * Called by flying-effect initialization, forward collision registration and transient effect spawning. */
-void Shl09_calculate_forward_step(s16 *out, s32 length) {
+/* Proposed Shl09_calculate_forward_step; deferred because the rename selects lint that needs a body edit. */
+void func_800D9608(s16 *out, s32 length) {
     MATRIX matrix;
     SVECTOR transform_input;
     VECTOR vector;
