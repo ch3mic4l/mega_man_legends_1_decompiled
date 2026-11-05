@@ -734,6 +734,7 @@ void func_80036478(u8 *, u8, u32);
 /* Sets an actor slot up (PS1-layout: the halfwords +0x54, +0x58, the word +0x64, the group at +0x348 and its record at +0x34C..+0x384, the table
  * D_80098844 of object descriptors by the byte +2 whose byte +8 goes into the halfwords +0x6E, +0xB0 and +0xB2): flag bit 1, size words 0x200, the group's
  * flags 0x2C, func_80036478 on +0x36C, the state handler row D_8011C014, state 1 and animation 0, colour 0x4210 and the byte +0xFF = -1. */
+#ifdef NON_MATCHING
 void func_8010648C(StgRec *rec) {
     u8 *r = (u8 *)rec;
     s32 v;
@@ -744,6 +745,7 @@ void func_8010648C(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
     rec->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
     *(u32 *)(r + 0x37C) = 0x1000;
     *(u32 *)(r + 0x380) = 0x1000;
@@ -767,6 +769,9 @@ void func_8010648C(StgRec *rec) {
     rec->f15E = 0x4210;
     *(s8 *)(r + 0xFF) = -1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_8010648C);
+#endif
 
 extern u32 D_8011C00C[];
 s32 func_8003648C(void *, u8 *);
@@ -911,6 +916,7 @@ extern u8 D_8011C03C[], D_8011C048[]; /* the animation rows of the object (head 
  * byte +2, whose byte +8 goes into the halfwords +0x6E, +0xB0 and +0xB2): flag bits 1 and 2, size words 0x200, colour 0x4210, the height from func_80048E6C,
  * the animation rows D_8011C03C / D_8011C048, the group's flags 0 and word 0x08880000, the box (-0x30, -0x48, 0, 0x48), func_80036478 on +0x328, and the point
  * func_801074F0 gives for the box turned by the heading +0x56, added to the record's position, in +0x310. */
+#ifdef NON_MATCHING
 void func_80106974(StgRec *obj) {
     s16 *box = (s16 *)((u8 *)obj + 0x318); /* PS1-layout: the box halfwords from +0x318 */
     u16 *sum = (u16 *)((u8 *)obj + 0x310); /* PS1-layout: the three halfwords of the position copy */
@@ -923,6 +929,7 @@ void func_80106974(StgRec *obj) {
     obj->f00 |= 6;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
+    /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
     obj->f15E = 0x4210;
     obj->pos.y = func_80048E6C((u8 *)obj);
@@ -953,3 +960,6 @@ void func_80106974(StgRec *obj) {
     obj->fB0 = v;
     obj->fB2 = v;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_80106974);
+#endif
