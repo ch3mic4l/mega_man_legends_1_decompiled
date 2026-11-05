@@ -1064,3 +1064,4 @@ The pass keeps function, global and field symbols unchanged. Names below follow 
 Naming-only pass over st16 text units and st18 text.c from 897f4a11d.
 
 - st16/text.c: transition modes 0x31/0x32 and request code 0x10 named through tools/rename.py; all users lie in the pool. Request 0x0A stays a proposal because its caller func_80100A7C is frozen by the brief.
+- st18/text.c: named transition mode 0x30, the five-tick emitter and its spawner, and animation 0x1B-to-0x15 / 0x16 phase handlers. Main actor_anim.c confirms func_800322A8 selects an animation and entry. Radius evidence: spawn saves the low f28 halfword; the emitter copies it into child f40 and func_80100318 uses that radial base. All six have no masked family in the refreshed census. Historical claims rows were left unchanged. Other-unit address-name mentions (st1b header and pc-card-t9) are unrelated.

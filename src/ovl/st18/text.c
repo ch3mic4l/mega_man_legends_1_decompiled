@@ -131,8 +131,8 @@ void func_801001E8(void) {
     PS1_FN(StgFn, PS1_P(u32, D_801020E8[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-/* When f04 is 0, calls func_8001DDE4(0x30) and adds 1 to f04. */
-void func_8010023C(StgRec *r) {
+/* Starts transition mode 0x30 once through func_8001DDE4, then advances f04. */
+void Stg_begin_transition_30(StgRec *r) {
     if (r->f04 == 0) {
         func_8001DDE4(0x30);
         r->f04 += 1;
@@ -250,8 +250,9 @@ void func_801005B0(StgRec *h) {
     func_80031988(p);
 }
 
-/* Sets f0D to 5 and adds 1 to f08. */
-void func_801005D0(StgRec *r) {
+/* Starts a five-tick emission countdown in f0D and advances f08.
+ * The following handler StgFx_emit_every_5 reloads this countdown. */
+void StgFx_begin_emission_5(StgRec *r) {
     r->f0D = 5;
     r->f08 = (u8) (r->f08 + 1);
 }
@@ -263,22 +264,22 @@ void func_801005D0(StgRec *r) {
  * this record, mask 0x20 in f06, the halfword at +0x3E = rand() & 0xFFF, f40 = (s16 at this f28)
  * << 16 and f30 = (halfword at this +0x1E) << 16. Then, whether or not a record came back, sets
  * f0D to 5. */
-void func_801005E8(StgRec *r) {
+void StgFx_emit_every_5(StgRec *r) {
     StgRec *child;
-    u8 src03;
-    u8 f0D;
+    u8 variant;
+    u8 countdown;
 
-    f0D = r->f0D - 1;
-    r->f0D = f0D;
-    if ((f0D << 24) == 0) {
+    countdown = r->f0D - 1;
+    r->f0D = countdown;
+    if ((countdown << 24) == 0) {
         child = (StgRec *)func_80031618();
         if (child != NULL) {
             child->f00 = 1;
             child->f02 = 0xE;
-            src03 = r->f03;
+            variant = r->f03;
             child->f0C = 1;
             child->f28 = PS1_A(r);
-            child->f03 = src03;
+            child->f03 = variant;
             child->f06 = child->f06 | 0x20;
             *(u16 *)((u8 *)child + 0x3E) = rand() & 0xFFF; /* PS1-layout */
             child->f40 = (s32)((u32)*(s16 *)&r->f28 << 16);
@@ -308,10 +309,10 @@ void func_801006C0(ObjHdr *h) {
     fn(r);
 }
 
-/* Spawns an effect record of kind 1 / type 0xE (func_80031618; returns NULL when the pool is full, else the record): its position halfwords f1C/f1E/f20 are the three
- * halfwords at pos, f0C is 0, f3 is variant (picks the sub-handler), f06 gets bit 0x20 and the low halfword of f28 is param (meaning unknown).
- * Arguments: pointer to an x/y/z halfword triple, a parameter, a variant byte. Returns the new record or NULL. */
-StgFx *func_8010072C(u16 *pos, s16 param, s8 variant) {
+/* Spawns a kind 1/type 0x0E effect at pos, with radius and sub-handler variant.
+ * Returns NULL on pool exhaustion. Its emission handler uses the saved radius
+ * to place child effects about the parent. */
+StgFx *StgFx_spawn_type_0E(u16 *pos, s16 radius, s8 variant) {
     u32 pos_z;
     StgFx *fx = (StgFx *)func_80031618();
 
@@ -324,7 +325,7 @@ StgFx *func_8010072C(u16 *pos, s16 param, s8 variant) {
         fx->f0C = 0;
         fx->f3 = variant;
         fx->f06 |= 0x20;
-        *(s16 *)&fx->f28 = param; /* PS1-layout: the low halfword */
+        *(s16 *)&fx->f28 = radius; /* PS1-layout: the low halfword */
         fx->f20 = pos_z;
         return fx;
     }
@@ -495,16 +496,15 @@ void func_80100CA4(StgRec *r) {
     }
 }
 
-/* State 0 calls func_800322A8(rec, 0x1B, 0) and adds 1 to state. State 1, when the byte at the
- * address in f98 is 0x35, calls func_800322A8(rec, 0x15, 0) and adds 1 to state. Other states do
- * nothing. */
-void func_80100CF0(StgRec *r) {
-    s32 st;
+/* Starts animation 0x1B once, waits for its current entry byte to reach 0x35,
+ * then selects animation 0x15 and advances state. Called as a phase handler. */
+void Stg_chain_animation_1B_15(StgRec *r) {
+    s32 state;
 
-    st = r->state;
-    if (st != 1) {
-        if (st < 2) {
-            if (st == 0) {
+    state = r->state;
+    if (state != 1) {
+        if (state < 2) {
+            if (state == 0) {
                 func_800322A8((u8 *)r, 0x1B, 0);
                 r->state++;
             }
@@ -517,13 +517,13 @@ void func_80100CF0(StgRec *r) {
 
 void func_80030150(s32 *arg0, s16 *arg1);
 
-/* When state is 0, rounds the fixed-point position (words from +0x1C) into the halfword pos with
- * func_80030150, calls func_800322A8(rec, 0x16, 0) and adds 1 to state. */
-void func_80100D70(StgRec *arg0) {
-    if (arg0->state == 0) {
-        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
-        func_800322A8((u8 *)arg0, 0x16, 0);
-        arg0->state++;
+/* On phase entry, rounds the fixed-point position into pos, selects animation
+ * 0x16 through func_800322A8 and advances state. */
+void Stg_start_animation_16(StgRec *rec) {
+    if (rec->state == 0) {
+        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
+        func_800322A8((u8 *)rec, 0x16, 0);
+        rec->state++;
     }
 }
 
@@ -932,7 +932,7 @@ INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_801019CC);
 void func_80101A38(StgRec *r) {}
 
 /* Switch on state (read once as a byte). Case 0 adds 1 to state, builds a halfword triple from
- * the halfwords at +0x1E and +0x26 (middle entry 0) and calls func_8010072C(triple, 0x1F4, 0).
+ * the halfwords at +0x1E and +0x26 (middle entry 0) and calls StgFx_spawn_type_0E(triple, 0x1F4, 0).
  * Case 1 adds 0xFFFF0000 to f20, case 2 adds 0xFFFE0000. */
 void func_80101A40(StgRec *r) {
     s16 triple[4];
@@ -951,7 +951,7 @@ void func_80101A40(StgRec *r) {
         triple[0] = x;
         z = *(s16 *)((u8 *)r + 0x26); /* PS1-layout */
         triple[2] = z;
-        func_8010072C((u16 *)triple, 0x1F4, 0);
+        StgFx_spawn_type_0E((u16 *)triple, 0x1F4, 0);
         break;
     case 1:
         r->f20 += 0xFFFF0000;
