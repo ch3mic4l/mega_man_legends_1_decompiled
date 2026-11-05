@@ -364,7 +364,8 @@ FUNCTEST_GEN_WRAPS = ["func_8005D7C0", "func_80050C2C", "func_8001D854", "func_8
                       "func_80051BAC",
                       # st0b_func_801058E4.c: distance; st05_func_80113E6C.c: cone; st0b_func_801048FC.c: bearing/sound;
                       # st08_func_801018CC.c: rank, message and scene calls; st05_func_80125880.c: sound.
-                      "func_800303CC", "func_80031EF0", "func_8005D4C0", "func_8005C230", "func_8005C23C", "func_8001A0A8"]
+                      "func_800303CC", "func_80031EF0", "func_8005D4C0", "func_8005C230", "func_8005C23C", "func_8001A0A8",
+                      "func_800302E4"]
 # the callees of func_80051F08 that its test replaces by recording doubles (src/pc/functest/func_80051F08.c; own hooks in wraps.c, NULL in every other test): the asm helpers of
 # game_800485E4.c except func_800534E0 and func_80052B04, which are C in func_80051F08's own translation unit (since m7-card-t9n and m7-card-t9o: FUNCTEST_DOUBLES entries above; the others are cross-object references: the stubs are defined elsewhere), func_800301A8 (game_8001F23C.c) and the library's RotMatrixYXZ
 FUNCTEST_HIT_WRAPS = ["MulMatrix2", "MulMatrix", "ApplyMatrix",
@@ -397,7 +398,8 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C"]), ("st02", ["func_801002C8", 
                                   "func_8010AA1C",
                                   "func_8010D838",
                                   "func_8010DB84",
-                                  "func_8010DAFC"]),
+                                  "func_8010DAFC",
+                                  "func_8010F8E8"]),
                         # st13_func_80100CA0.c: actor handlers.
                         ("st13", ["func_80100DDC", "func_8010103C", "func_80100FA4", "func_80102C7C", "func_80102D70", "func_801029E0", "func_80103A4C"]),
                         # the 424 B family of st03 (walker424.h; src/pc/functest/st12_func_80106F28.c, st1b_func_8010A380.c, st19_func_8010B64C.c): the snap and step callees of the walker's heading step
