@@ -2853,9 +2853,3 @@ The pass keeps function, global and field symbols unchanged. Names below follow 
 |---|---|---|---|
 | st0b `0x8010AB6C`, `0x8010AC10`, `0x8010ACE0` | address names retained | funcs / locals | MATCHING spark packet writers: readable spark, table_value and last_value locals; packet primitive and effect identity remain unknown. D_8011B3D8 is a lifetime-indexed coordinate table, with address name retained. |
 | st0b `0x80113324` | address name retained | func / locals | MATCHING five-quad packet writer: obj, entry_index, right_u and bottom_v name their roles. D_8011BC4C holds coordinate pairs; its address name and the function name remain because the owning actor is unidentified. |
-
-| `st07 0x80100270` | `Title_play_flagged_sound` | func | behaviour (m7-solsw89): state 0, mask 0x80 in D_800C1B92: sound 0xA, state++. |
-| `st07 0x801002CC` | `Title_play_stage_sound` | func | behaviour (m7-solsw89): state 0: sound 0x24 for stage 6, else 0x16; state++. |
-| `st07 0x801007E0` | `Title_step_record_hide` | func | behaviour (m7-solsw89): frame 0xDE clears title records 2/4/5/6; increments counter. |
-| `st07 0x80100834` | `Title_set_record_modes` | func | behaviour (m7-solsw89): counter 0 sets title records 0/1/3/7 to 0/3/3/3. |
-| `st07 0x80101BB8` | `Title_start_fx_mode_6` | func | behaviour (m7-solsw89): frame 0 sets f2C effect f09=6 and f0A=0. |

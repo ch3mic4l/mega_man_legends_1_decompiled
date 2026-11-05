@@ -1019,7 +1019,7 @@ there is no new naming pass or `[sym]` commit to perform.
 
 Naming-only pass over all 143 st07/text definitions: 132 MATCHING and 11 FUNCTIONAL. Existing protected bodies and expression structure are preserved. Body-sensitive sites retain their old identifiers and proposed names under the orchestrator's skip ruling; the deferred extent/formlint patches are not applied. Cross-pool families and renames reaching historical documents, claims or foreign comments remain proposals.
 
-Per the orchestrator's size-cap ruling, full names-table rows are recorded here for relocation at merge. `docs/naming.md` retains its existing five committed rows unchanged. Five entries below therefore already have concise rows there; de-duplicate those five when relocating this table.
+Per the orchestrator's size-cap ruling, full names-table rows are recorded here for relocation at merge. The five concise rows from the earlier naming commit are collected in this same full table. `docs/naming.md` is restored to its range-base content, with no task rows added there.
 
 ### Names table rows (to move into docs/naming.md at merge)
 
