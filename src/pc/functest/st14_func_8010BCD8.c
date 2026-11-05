@@ -32,17 +32,23 @@ static long long record_call(int kind, long long a, long long b, long long c) {
 }
 void functest_st14_func_8010BCD8(void) {
     static const s32 heights[] = {-32768, -1, 0, 32767, 65535};
+    static const u16 halves[]={0,0x7FFF,0x8000,0xFFFF};
+    static const u32 words[]={0,0x7FFFFFFF,(1u<<31),0xFFFFFFFF};
     static const s32 hits[] = {0, 0xFF, 0x100, 0x800, 0x1000, -1};
     static const u8 flags[] = {0, 1, 0x80, 0xFF};
     static const u32 injections[] = {0, 0xFFFFFFFFu, (1u<<31), 0x55555555u, 0xAAAAAAAAu};
     u8 saved[SIZE];
-    unsigned h, hit, f, g, eq, change, i;
+    unsigned h, hit, f, g, eq, change, i, axis;
     memcpy(saved, ps1ram + BASE, SIZE); ft_gen_hook = record_call;
     for (h = 0; h < 5; h++) for (hit = 0; hit < 6; hit++)
     for (f = 0; f < 4; f++) for (g = 0; g < 4; g++)
     for (eq = 0; eq < 3; eq++) for (change = 0; change < 5; change++) {
         for (i = 0; i < SIZE; i++) expected[i] = (u8)(37*i + h + hit + f + g);
         expected[16+0x74] = flags[f]; expected[16+0x75] = flags[g];
+        for(axis=0;axis<4;axis++) {
+            put16(0x2C+axis*2,halves[(h+axis)%4]);
+            put32(0x34+axis*4,words[(h+axis)%4]);
+        }
         put16(0x2E, (u16)heights[h]);
         collision = hits[hit];
         ground = eq==1 ? (s16)(u16)heights[h] : eq==2 ? (s16)(u16)heights[h]+0x10000 : heights[h]+1;
