@@ -400,7 +400,8 @@ FUNCTEST_GEN_WRAPS = ["func_8005D7C0", "func_80050C2C", "func_8001D854", "func_8
                       "DrawOTag",
                       "ClearOTagR",
                       "pc_hook_idle",
-                      "__real_st14__func_8010F888"]
+                      "__real_st14__func_8010F888",
+                      "func_8005D4E8"]
 # the callees of func_80051F08 that its test replaces by recording doubles (src/pc/functest/func_80051F08.c; own hooks in wraps.c, NULL in every other test): the asm helpers of
 # game_800485E4.c except func_800534E0 and func_80052B04, which are C in func_80051F08's own translation unit (since m7-card-t9n and m7-card-t9o: FUNCTEST_DOUBLES entries above; the others are cross-object references: the stubs are defined elsewhere), func_800301A8 (game_8001F23C.c) and the library's RotMatrixYXZ
 FUNCTEST_HIT_WRAPS = ["MulMatrix2", "MulMatrix", "ApplyMatrix",
@@ -430,11 +431,14 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                     "func_80116A8C",
                                     "func_8011DEA8",
                                     "func_8011DC0C",
-                                    "func_8011DF9C"]), ("st05", ["Stg_cell_select_next", "Stg_player_in_front_box", "func_8010FCC8", "func_80105C18", "func_80105D08", "func_80105F2C", "func_8010602C", "func_80106074", "func_80106098", "func_80107DB4", "func_8010B5BC", "func_8010FF58", "func_80116B70", "func_8011CF8C", "func_8011D6F8", "func_80123A20", "func_80123F4C", "func_801244B8", "func_80125FBC", "func_80125FF8", "func_801267B0", "func_80116254", "func_80116528", "func_80115E98", "func_801160F8",
+                                    "func_8011DF9C",
+                                  "Stg_near_actor_step",
+                                  "func_80108520"]), ("st05", ["Stg_cell_select_next", "Stg_player_in_front_box", "func_8010FCC8", "func_80105C18", "func_80105D08", "func_80105F2C", "func_8010602C", "func_80106074", "func_80106098", "func_80107DB4", "func_8010B5BC", "func_8010FF58", "func_80116B70", "func_8011CF8C", "func_8011D6F8", "func_80123A20", "func_80123F4C", "func_801244B8", "func_80125FBC", "func_80125FF8", "func_801267B0", "func_80116254", "func_80116528", "func_80115E98", "func_801160F8",
                                   "func_80120120",
                                   "func_801200DC",
                                   "func_80120268",
-                                  "func_80120348"]), ("st03", ["func_8010B2CC", "func_8010A788", "func_8010C7E8", "func_8010D268", "func_8010DAE8", "func_801007B4", "func_80103AB0", "func_80103BA0", "func_80103CC4", "func_80111524", "func_80111A50", "func_80112324"]), ("st00", ["func_80106974", "func_801073A4", "func_801073F0"]),
+                                  "func_80120348"]), ("st03", ["func_8010B2CC", "func_8010A788", "func_8010C7E8", "func_8010D268", "func_8010DAE8", "func_801007B4", "func_80103AB0", "func_80103BA0", "func_80103CC4", "func_80111524", "func_80111A50", "func_80112324",
+                                  "Stg_near_actor_step"]), ("st00", ["func_80106974", "func_801073A4", "func_801073F0"]),
                         # st09_func_8010E248.c: transition handlers.
                         ("st09", ["func_8010E33C", "func_8010E360",
                                   "func_8011600C",
@@ -556,7 +560,9 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_80107330",
                                   "func_80107478",
                                   "func_80107498",
-                                  "func_801074B8"]),
+                                  "func_801074B8",
+                                  "func_8010A364",
+                                  "func_8010B7A4"]),
                         # the SUPPORT screen's draw and its camera interpolation, called by the step functions in their own overlay (Support_roll_talk_step's test: src/pc/functest/support_Support_roll_talk_step.c)
                         ("support", ["func_801D8490", "func_801D8B68", "Support_roll_menu_talk", "Support_roll_weapons_menu", "Support_roll_item_menu", "Support_roll_car_menu", "func_801DBBE0", "func_801D9504", "func_801DB1C0", "func_801D9388", "func_801DA7DC", "func_801D952C", "func_801D9794", "Support_roll_enhance_choice"]),
                         ("shl_0a", ["func_800D8BE8",

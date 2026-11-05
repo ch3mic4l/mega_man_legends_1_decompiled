@@ -759,6 +759,17 @@ enum {
 };
 extern FtGenHook *ft_hook_st06_d4;
 
+enum { FTG_ST17_A364 = 68117 };
+
+enum { FTG_ST17_B7A4 = 68118, FTG_5D4E8 };
+extern int ft_st17_timer_wrap;
+
+enum { FTG_ST03_NEAR_STEP = 68120 };
+
+enum { FTG_ST06_NEAR_STEP = 68121 };
+
+enum { FTG_ST06_8520 = 68122 };
+
 #endif
 
 extern int ft_st09_d6ec_wrap;

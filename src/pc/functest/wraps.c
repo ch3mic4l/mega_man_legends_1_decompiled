@@ -2726,3 +2726,17 @@ FTG_D(FTG_ST05_200DC, st05__func_801200DC, (u8 *a, s32 b), (a, b), a, b, 0)
 FTG_D(FTG_ST05_20268, st05__func_80120268, (StgRec *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST05_20348, st05__func_80120348, (StgRec *a), (a), a, 0, 0)
+
+FTG_D(FTG_ST17_A364, st17__func_8010A364, (u8 *a, St19Ent *b, s32 c), (a, b, c), a, b, c)
+
+int ft_st17_timer_wrap;
+void __real_st17__func_8010B7A4(u8 *);
+void st17__func_8010B7A4(u8 *a) { if (ft_st17_timer_wrap && ft_gen_hook) ft_gen_hook(FTG_ST17_B7A4, FTG_ARG(a), 0, 0); else __real_st17__func_8010B7A4(a); }
+void __real_func_8005D4E8(void);
+void __wrap_func_8005D4E8(void) { if (ft_st17_timer_wrap && ft_gen_hook) ft_gen_hook(FTG_5D4E8, 0, 0, 0); else __real_func_8005D4E8(); }
+
+FTG_D(FTG_ST03_NEAR_STEP, st03__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
+
+FTG_D(FTG_ST06_NEAR_STEP, st06__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
+
+FTG_D(FTG_ST06_8520, st06__func_80108520, (StgRec *a), (a), a, 0, 0)
