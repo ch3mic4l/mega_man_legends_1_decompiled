@@ -1,8 +1,9 @@
 # m7-solsw99 r1: bounded FUNCTIONAL-to-MATCHING retries
 
 Base: `897f4a11d801ea639da51f2c7fd929d30d2514c4`; branch `solsw99`.
-All production source and existing fixtures are retained. No compiler setting,
-declaration, shared type, symbol, claim row or foreign source was changed.
+`func_800331A0` is promoted to plain C; other production bodies and all existing
+fixtures are retained. No compiler setting, public prototype, shared type,
+symbol, claim row or foreign source file was changed.
 No permuter, farm test or local PC test ran.
 
 ## Measurement conditions
@@ -97,17 +98,17 @@ simplification, not an extension of the mask-local exception.
 
 ## Complete pool disposition
 
-**0 promoted / 4 fresh misses / 11 untried with a new source form.** The eleven
-include ten standalone functions and one inline helper with no independent
+**1 promoted / 5 fresh misses / 9 untried with a new source form.** The nine
+include eight standalone functions and one inline helper with no independent
 expected symbol. All fifteen entries were requested in the census; fourteen
 received valid measurements. The helper's lookup error is not a zero score.
-All unchanged source is exactly the base revision recorded above. Figures are
+Every unchanged row retains the base source revision recorded above. Figures are
 resolved whole-unit NON_MATCHING lines / score / built:original bytes.
 
 | Entry | Initial measurement | Disposition / boundary and earlier evidence |
 | --- | --- | --- |
 | `Pose_slot` | No standalone function symbol | Untried helper. Static inline within `func_800329D4`'s FUNCTIONAL group, called twice by that non-pool function. No parent conversion or helper edit is authorized. |
-| `func_800331A0` | 0 / 0 / 512:512 | Untried: eight-byte frame pad at sp+0x30..0x37 lacks one qualifying original sibling. Pose siblings have live matrices there; `hard-m7-mainsecond2.md`, `hard-m7-solsw33.md`, `hard-m7-retry12b.md`. |
+| `func_800331A0` | 0 / 0 / 512:512 | MATCHING: the resumed original-sibling audit below proves the whole sp+0x30..0x37 gap with func_800329D4. Earlier narrower pose audits missed that decoder; `hard-m7-mainsecond2.md`, `hard-m7-solsw33.md`, `hard-m7-retry12b.md`. |
 | `func_80035508` | 0 / 0 / 232:232 | Untried: unused `sxy[1]` frame word; replacing it with a vector is the same padding device. `hard-m7-retry12b.md`, `hard-m7-solsw53.md`, `hard-m7-solsw59.md`. |
 | `func_80063334` | 4 / 275 / 720:720 | Fresh miss above. Hold constant still placed after the load; parked dead-counter assignment remains refused. |
 | `func_80063BC8` | 5 / 125 / 100:104 | Fresh miss above. No negative subscript or new extern alias. |
@@ -116,7 +117,7 @@ resolved whole-unit NON_MATCHING lines / score / built:original bytes.
 | `func_8003B5B4` | 13 / 710 / 764:764 | Untried: scalar byte extern would conflict with the canonical array object. `hard-m7-retry10a.md`, `hard-m7-solsw27.md`, `hard-m7-solsw65.md`. No D1 or game-variable memmap workaround. |
 | `func_8001DD88` | 15 / 1275 / 56:56 | Untried: absolute stream-byte access versus configured -G32 and required overlapping-stream order. `hard-m7-mainrule1.md`, `hard-m7-solsw64.md`. No compiler-setting change. |
 | `func_80035724` | 17 / 1000 / 432:452 | Untried: original frame pad and common-tail cross-jumping. Typed coordinates, complete arms, widths and hit-slot placements already logged; `hard-m7-retry12b.md`, `hard-m7-solsw53.md`, `hard-m7-solsw59.md`. |
-| `func_8001456C` | 25 / 1115 / 1360:1364 | Untried: CLUT branch and packet-store scheduling; complete tab/plate-link arms already measured. `hard-m7-maintwelfth1.md`, `hard-m7-solsw51.md`, `hard-m7-solsw69.md`. |
+| `func_8001456C` | 25 / 1115 / 1360:1364 | Fresh resumed retry: best current form 8 / 435 / 1364:1364; CLUT branch remains. Complete tab/plate-link arms were already measured. `hard-m7-maintwelfth1.md`, `hard-m7-solsw51.md`, `hard-m7-solsw69.md`. |
 | `func_8001E968` | 26 / 143 / 384:384 | Untried: source/result register allocation. Typed input, helpers, table-store order and direct returns already measured; `hard-m7-retry12c.md`, `hard-m7-solsw10.md`, `hard-m7-solsw50.md`, `hard-m7-solsw68.md`. No empty reload boundary. |
 | `func_80063C30` | 31 / 823 / 704:704 | Untried: active-byte load/base sharing and frame/register allocation. Defined views already measured; exact negative array index remains UB. `hard-m7-mainseventh1.md`, `hard-m7-retry11b.md`, `hard-m7-solsw60.md`. |
 | `func_8001E550` | 63 / 2503 / 364:368 | Untried: original fourth vector word is unwritten and consumed by callees. Keep the defined zero; `hard-m7-retry12c.md`, `hard-m7-solsw50.md`, `hard-m7-solsw68.md`. |
@@ -126,8 +127,8 @@ resolved whole-unit NON_MATCHING lines / score / built:original bytes.
 standalone pool entry. There are no copies to port or foreign family members
 to list. Similar menu and pose routines are not exact assembly-family copies.
 
-No function was promoted, so no NON_MATCHING wrapper, fixture, symbol or name
-was removed, retired or changed. No new ruling-dependent form is proposed.
+The bone promotion drops its NON_MATCHING wrapper. Existing fixtures are retained;
+no fixture is removed or retired. Naming is a separate following commit. No new ruling-dependent form is proposed.
 For future assignment, `Pose_slot` must be considered together with its actual
 parent `func_800329D4`; this task deliberately does not broaden that ownership.
 
@@ -170,3 +171,67 @@ not remove the saved-register swap. Best remains 6 / 38 / 140:140 B. The termina
 forms instead keep an additional bound register and alter the target loop.
 No source or fixture change is retained. Approximately 9 focused minutes for
 the resumed history, original assembly and eight measured alternatives.
+
+
+## Promotion: func_800331A0, newly proved original sibling
+
+The earlier exclusion is superseded by a broader, semantically relevant sibling
+audit. `func_800329D4` is the pose decoder immediately preceding this function
+in main/actor_anim.c: Actor_anim_start and the animation tick call it before
+Actor_pose_build, and its decoded scratchpad vectors are the rotations used by
+the bone builder. It is selected for that producer/consumer relationship, not
+merely for a large frame. Its original assembly is unchanged and was read only.
+
+One original sibling alone covers the whole gap:
+
+- `func_800331A0`: original frame 0x78; the unused interval is sp+0x30..0x37,
+  between the scale VECTOR at +0x20 and the position SVECTOR at +0x38.
+- `func_800329D4`: original frame 0xC8. All twenty instructions referencing sp
+  are the allocation/deallocation and nine register saves/restores. Saves start
+  at +0xA0; no address of a stack local is formed and no other stack offset is
+  accessed. Thus its complete +0x10..0x9F local interval is unused, including
+  every byte of +0x30..0x37.
+- Its only two calls both call func_80017684 with three register arguments;
+  their destinations are scratchpad +0x164 and +0x1D0. No pointer into the
+  sibling's unused local interval escapes. Even the argument home area is
+  below the proved interval.
+
+This is the 11-02 original-sibling rule, with the 11-03 requirement that one
+sibling cover the complete same-offset gap. Both functions are in main, and
+no union of sibling gaps or cross-overlay evidence is used. The same-offset
+coverage rule does not require the total frame sizes to be equal. The earlier
+Actor_joint_pose_build and func_80033D80 matrix frames remain non-witnesses.
+
+The retained C also removes undefined signed shifts and signed overflow:
+unsigned PS1_SLLV operands model low-word left shifts and the low five count
+bits on PC; translation and weighted-point additions wrap through u32 before
+signed interpretation. The matrix index shift is unsigned. Actor_pose_build's
+call sites supply bone indices 0..14, the bounds of the fifteen matrices and
+points in the actor record. Raw record runs carry the PS1-layout offsets.
+
+The helpers' read contracts were inspected in src/pc/psyq/libgte.c:
+ApplyMatrix reads the position's first three halfwords and writes three words;
+MulMatrix reads only the nine rotation halfwords written by RotMatrix; and
+ScaleMatrix reads the three initialized scale words. No uninitialized pad or
+translation member of a local is consumed. The scratchpad MATRIX is existing
+initialized arena storage, rather than an uninitialized local aggregate copy.
+
+| Isolated resolved form | Lines | Score | Built / original B |
+| --- | ---: | ---: | ---: |
+| Existing guarded body | 0 | 0 | 512 / 512 |
+| Defined variable shifts | 0 | 0 | 512 / 512 |
+| Defined low-word additions | 0 | 0 | 512 / 512 |
+| Both defined forms | 0 | 0 | 512 / 512 |
+
+The production form additionally uses an unsigned matrix-index shift and one
+real s32 uniform_scale value for all three scale components. That last change
+applies formlint's PLAIN MATCHES result without adding an early field read.
+Normal relinked `tools/diff.py func_800331A0`: MATCH, 512 B. The per-file PC
+syntax/lint check passes. No standalone fixture exists to retire; the shared
+Actor_pose_build assembly-model fixture is retained. No local PC test ran.
+
+formlint now reports 0 PLAIN MATCHES and 0 NEEDED without a comment. Its one
+NOT TESTED attempt tries to cache the `MATRIX.t` array as a new array local;
+that generated assignment is not valid C and is not a retained-source finding.
+The earlier setup attempt raced build.ninja regeneration, causing an unknown
+expected target; make expected and a sequential rerun resolved that setup error.
