@@ -284,8 +284,12 @@ void func_80118404(ObjHdr *h) {
 /* Copies pos, fix and rot to pos2, fix2 and rot2 and fAD = fAC. Calls the function at
  * D_80132C30[f08] with (rec, D_800C4C48, f4E0), then func_80119114(rec, f4E0). When fAC != fAD
  * it calls func_800322A8(rec, fAC, the halfword f02 of the sub-record), else func_80032488(rec).
- * When the byte at +0x12 of the sub-record is nonzero, calls func_8002C8CC(rec, 0x80, 0x200, 0). */
+ * When the byte at +0x12 of the sub-record is nonzero, calls func_8002C8CC(rec, 0x80, 0x200, 0).
+ * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c932ec194 is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_80118440(ObjHdr *h) {
+    /* device: early address held across calls (D7), refused */
     StgRec *arg0 = (StgRec *)h;
 
     u8 temp_a1;
@@ -308,6 +312,9 @@ void func_80118440(ObjHdr *h) {
         func_8002C8CC((u8 *)arg0, 0x80, 0x200, 0);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80118440);
+#endif
 
 /* An init step of a stage object (st1a): sets the record's flags, pose and the two colour words (f158, f15C/f15E), clears f78, sets
  * fAD to 0xFF and the first two halfwords of the init block to 0, runs the two init calls func_801190C4 / func_801190EC on the

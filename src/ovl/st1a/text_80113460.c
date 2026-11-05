@@ -628,8 +628,12 @@ void func_80114610(u8 *arg0, void *arg1) {
 
 /* Per-tick script of an actor driven by the scene record: saves pos/fix/rot and fAC, then steps state f08 (0..7), mostly on the scene
  * counter word (and in states 1 and 2 its byte +9), starting animations through func_80114B20 / func_80114B48. Ends with func_80114B70 and
- * func_800322A8 when the animation changed, else func_80032488. */
+ * func_800322A8 when the animation changed, else func_80032488.
+ * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c932ec194 is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_801146D8(ObjHdr *h) {
+    /* device: early address held across calls (D7), refused */
     StgRec *rec = (StgRec *)h;
     u8 anim; /* matching: u8, the type of fAC (u32 or s32 changes 1 line) */
     u8 *sub_rec;
@@ -736,6 +740,9 @@ void func_801146D8(ObjHdr *h) {
         func_80032488(rec);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_801146D8);
+#endif
 
 /* Init step of a stage object, called from func_801146D8 in its f08 == 0 case: sets
  * bit 1 (mask 0x2) of f00, scale words (f158/f15C) to 0x200, fAC = 1, fAD = 0xFF, f78 = 0; clears
@@ -828,8 +835,12 @@ void func_80115828(u8 *rec, void *cur);
 /* Per-tick handler: copies pos, fix and rot to pos2, fix2 and rot2 and fAC to fAD, then calls the
  * handler at D_801326D8[f08] with (rec, D_800C4C48, f4E0). Afterwards: func_80115828(rec, f4E0),
  * then func_800322A8(rec, fAC, f4E0's f02) if fAC != fAD, else func_80032488; and
- * func_8002C8CC(rec, 0x30, 0x200, 0) when byte +0x12 of f4E0 is nonzero. */
+ * func_8002C8CC(rec, 0x30, 0x200, 0) when byte +0x12 of f4E0 is nonzero.
+ * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c932ec194 is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_80114CB8(ObjHdr *h) {
+    /* device: early address held across calls (D7), refused */
     StgRec *arg0 = (StgRec *)h;
 
     u8 temp_a1; /* unsigned copy of fAC (the field is s8): widening it to u32 or s32 changes 1 listing line (the original loads it with lbu) */
@@ -852,6 +863,9 @@ void func_80114CB8(ObjHdr *h) {
         func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80114CB8);
+#endif
 
 /* Init step: f00 |= 2 (mask 0x02), func_8002F9C4(rec, 0), f158 = 0x02000200, the word over f15C
  * and f15E = 0x200 and then f15E = 0x4210, fAC = 1, f78 = 0, fAD = 0xFF. Clears the halfwords at
@@ -1237,8 +1251,12 @@ void func_80115828(u8 *rec, void *cur) {
 /* Per-tick handler: copies pos, fix and rot to pos2, fix2 and rot2 and fAC to fAD, then calls the
  * handler at D_80132870[f08] with (rec, D_800C4C48, f4E0). Afterwards: func_801165FC(rec, f4E0),
  * then func_800322A8(rec, fAC, f4E0's f02) if fAC != fAD, else func_80032488; and
- * func_8002C8CC(rec, 0x40, 0x200, 0) when byte +0x12 of f4E0 is nonzero. */
+ * func_8002C8CC(rec, 0x40, 0x200, 0) when byte +0x12 of f4E0 is nonzero.
+ * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c932ec194 is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_80115970(ObjHdr *h) {
+    /* device: early address held across calls (D7), refused */
     StgRec *arg0 = (StgRec *)h;
 
     u8 temp_a1;
@@ -1261,6 +1279,9 @@ void func_80115970(ObjHdr *h) {
         func_8002C8CC((u8 *)arg0, 0x40, 0x200, 0);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80115970);
+#endif
 
 /* Init step as in func_80114DD8: f00 |= 2 (mask 0x02), func_8002F9C4(rec, 0), f158 = 0x02000200,
  * the word over f15C and f15E = 0x200 and then f15E = 0x4210, fAC = 1, f78 = 0, fAD = 0xFF; clears
