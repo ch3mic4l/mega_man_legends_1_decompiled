@@ -747,11 +747,11 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100F88);
 
 /* When f10 == 0: the record at f30 gets f1C = f20 = f24 = 0, f09 = 3 and state = 0; D_800BBC02 = -0x80.
  * Whenever the low three bits of the halfword at scratchpad 0x2 are all set: func_80105724(f30, 0x190, -0x64, 0x12C, 1). */
-void func_801010D4(StgHdlRec *h) {
+void func_801010D4(StgHdlRec *scene) {
     StgRec *rec;
 
-    if (((StgRec *)h)->f10 == 0) {
-        rec = PS1_P(StgRec, ((StgRec *)h)->f30);
+    if (((StgRec *)scene)->f10 == 0) {
+        rec = PS1_P(StgRec, ((StgRec *)scene)->f30);
         rec->f1C = 0;
         rec->f20 = 0;
         rec->f24 = 0;
@@ -760,7 +760,7 @@ void func_801010D4(StgHdlRec *h) {
         D_800BBC02 = -0x80;
     }
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7) == 7) {
-        func_80105724(((StgRec *)h)->f30, 0x190, -0x64, 0x12C, 1);
+        func_80105724(((StgRec *)scene)->f30, 0x190, -0x64, 0x12C, 1);
     }
 }
 
@@ -769,17 +769,17 @@ extern u16 D_800BBC00;
 /* When f10 == 0: D_800BBBE8, D_800BBBE4 and D_800BBC02 cleared, D_800BBC00 = -0x400; the record at f30 gets f1C = f20 = f24 = 0, f09 = 0,
  * state = 0 and f56 = 0; func_8002EE90(0x40, 0x80). From f10 >= 0x73 on, every frame: D_800BBC00 += 0xB and D_800BBC02 += 0x21.
  * Whenever the low three bits of the halfword at scratchpad 0x2 are all set: func_80105724(f30, 0x190, -0x64, 0x12C, 1). */
-void func_80101154(StgHdlRec *h) {
+void func_80101154(StgHdlRec *scene) {
     StgRec *rec;
-    u16 *p;
+    u16 *effect_phase;
 
-    if (((StgRec *)h)->f10 == 0) {
+    if (((StgRec *)scene)->f10 == 0) {
         D_800BBBE8 = 0;
         D_800BBBE4 = 0;
         D_800BBC02 = 0;
         *(s16 *)&D_800BBC00 = -0x400; /* signed view of the u16: the -0x400 constant is built with addiu (matching form) */
         /* the f30 read is a plain word access, not a field access: it keeps its place after the global stores (matching form) */
-        rec = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x30)); /* PS1-layout */
+        rec = PS1_P(StgRec, *(u32 *)((u8 *)scene + 0x30)); /* PS1-layout */
         rec->f1C = 0;
         rec->f20 = 0;
         rec->f24 = 0;
@@ -788,49 +788,49 @@ void func_80101154(StgHdlRec *h) {
         rec->f56 = 0;
         func_8002EE90(0x40, 0x80);
     }
-    if (((StgRec *)h)->f10 >= 0x73) {
-        p = &D_800BBC00; /* address kept in a register for the load and the store (matching form) */
-        *p = (u16)(*p + 0xB);
+    if (((StgRec *)scene)->f10 >= 0x73) {
+        effect_phase = &D_800BBC00; /* address kept in a register for the load and the store (matching form) */
+        *effect_phase = (u16)(*effect_phase + 0xB);
         D_800BBC02 = (u16) D_800BBC02 + 0x21;
     }
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7) == 7) {
-        func_80105724(((StgRec *)h)->f30, 0x190, -0x64, 0x12C, 1);
+        func_80105724(((StgRec *)scene)->f30, 0x190, -0x64, 0x12C, 1);
     }
 }
 
 /* D_800BBC00 += 0x16. Whenever the low three bits of the halfword at scratchpad 0x2 are all set: func_80105724(f30, 0x190, -0x64, 0x12C, 1). */
-void func_80101240(StgHdlRec *h) {
-    StgRec *rec = (StgRec *)h;
+void func_80101240(StgHdlRec *scene) {
+    StgRec *rec = (StgRec *)scene;
     StgRec *self;
-    u16 *ctr;
+    u16 *effect_phase;
 
     self = rec;
-    ctr = &D_800BBC00;
-    *ctr = (u16)(*ctr + 0x16);
+    effect_phase = &D_800BBC00;
+    *effect_phase = (u16)(*effect_phase + 0x16);
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x02)) & 7) == 7) {
         func_80105724(self->f30, 0x190, -0x64, 0x12C, 1);
     }
 }
 
 /* Whenever the low three bits of the halfword at scratchpad 0x2 are all set: func_80105724(f30, 0x190, -0x64, 0x12C, 1). */
-void func_801012A0(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
+void func_801012A0(StgHdlRec *scene) {
+    StgRec *scene_rec = (StgRec *)scene;
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x02)) & 7) == 7) {
-        func_80105724(arg0->f30, 0x190, -0x64, 0x12C, 1);
+        func_80105724(scene_rec->f30, 0x190, -0x64, 0x12C, 1);
     }
 }
 
 /* When f10 == 0: calls func_801002C8(1); mask 0x02 of the first byte of the record at f2C is set; func_8002EE90(0x40, 0x80); then three calls
  * func_80104448(pos, 0x18, 0, 0x1E, -3, 1) with pos = (-0x7DA, -0x17, 0x82A), (-0x7BC, -0x64, 0x88E) and (-0x794, -0x14, 0x834).
  * Every frame: D_8010A5E4 = 1, D_8010A5E8/EC/F0 = 0x20, D_8010A5F4 = 2. */
-void func_801012E8(StgHdlRec *h) {
+void func_801012E8(StgHdlRec *scene) {
     s16 pos[3];
-    u8 *r2C;
+    u8 *link2c_flags;
 
-    if (((StgRec *)h)->f10 == 0) {
+    if (((StgRec *)scene)->f10 == 0) {
         func_801002C8(1);
-        r2C = PS1_P(u8, ((StgRec *)h)->f2C);
-        *r2C |= 2;
+        link2c_flags = PS1_P(u8, ((StgRec *)scene)->f2C);
+        *link2c_flags |= 2;
         func_8002EE90(0x40, 0x80);
         pos[0] = -0x7DA;
         pos[1] = -0x17;
@@ -854,19 +854,19 @@ void func_801012E8(StgHdlRec *h) {
 
 /* When f10 == 0: f00 |= 2 on the records at f24 and f28, bit 1 set in the byte at f34; the record at f28 gets f09 = 0, state = 0;
  * D_800BBC00 = -0x50, D_800BBC02 = 0; func_8002EE90(0x40, 0x80). Always D_8010A5E4 = 0. */
-void func_80101420(StgHdlRec *h) {
-    StgRec *tgt;
-    u8 *r34;
+void func_80101420(StgHdlRec *scene) {
+    StgRec *linked_actor;
+    u8 *link34_flags;
 
-    if (((StgRec *)h)->f10 == 0) {
-        tgt = PS1_P(StgRec, ((StgRec *)h)->f24);
-        tgt->f00 |= 2;
-        tgt = PS1_P(StgRec, ((StgRec *)h)->f28);
-        tgt->f00 |= 2;
-        r34 = PS1_P(u8, ((StgRec *)h)->f34);
-        *r34 |= 2;
-        tgt->f09 = 0;
-        tgt->state = 0;
+    if (((StgRec *)scene)->f10 == 0) {
+        linked_actor = PS1_P(StgRec, ((StgRec *)scene)->f24);
+        linked_actor->f00 |= 2;
+        linked_actor = PS1_P(StgRec, ((StgRec *)scene)->f28);
+        linked_actor->f00 |= 2;
+        link34_flags = PS1_P(u8, ((StgRec *)scene)->f34);
+        *link34_flags |= 2;
+        linked_actor->f09 = 0;
+        linked_actor->state = 0;
         *(s16 *)&D_800BBC00 = -0x50; /* matching form: a signed halfword store (li -0x50) of the u16 global */
         D_800BBC02 = 0;
         func_8002EE90(0x40, 0x80);
@@ -875,18 +875,18 @@ void func_80101420(StgHdlRec *h) {
 }
 
 /* When f10 == 0: the record at f24 gets f09 = 7, f1C = 0xF6C00000, f20 = 0xFF9F0000, state = 0, f24 = 0xFE620000 and f56 = 0. */
-void func_801014BC(StgHdlRec *h) {
-    StgRec *rec = (StgRec *)h;
-    StgRec *tgt;
+void func_801014BC(StgHdlRec *scene) {
+    StgRec *rec = (StgRec *)scene;
+    StgRec *linked_actor;
 
     if (rec->f10 == 0) {
-        tgt = PS1_P(StgRec, rec->f24);
-        tgt->f09 = 7;
-        tgt->f1C = 0xF6C00000;
-        tgt->f20 = 0xFF9F0000;
-        tgt->state = 0;
-        tgt->f24 = 0xFE620000;
-        tgt->f56 = 0;
+        linked_actor = PS1_P(StgRec, rec->f24);
+        linked_actor->f09 = 7;
+        linked_actor->f1C = 0xF6C00000;
+        linked_actor->f20 = 0xFF9F0000;
+        linked_actor->state = 0;
+        linked_actor->f24 = 0xFE620000;
+        linked_actor->f56 = 0;
     }
 }
 
@@ -905,8 +905,8 @@ extern u8 D_8010A5E0;
  * halfword +0x22 a timer); on frame 0x28 it sets D_8010A5E0. Matching forms: the stores go record by record, field
  * by field (storing the +0x22 halfword of entry 4 first, as the asm reads, is 17 differing lines and 4 bytes
  * shorter), and the record is read through the cast at each use (a local `StgRec *r` copy: 4 bytes shorter). */
-void func_80101500(StgHdlRec *h) {
-    if (((StgRec *)h)->f10 == 0) {
+void func_80101500(StgHdlRec *scene) {
+    if (((StgRec *)scene)->f10 == 0) {
         D_800BBBE0 = 0;
         D_800BBC50 = 3;
         D_800BBC54 = 0;
@@ -917,14 +917,14 @@ void func_80101500(StgHdlRec *h) {
         D_800BBC90 = 0xAE0000;
         D_800BBCAA = 0x10;
     }
-    if (((StgRec *)h)->f10 == 0x28) {
+    if (((StgRec *)scene)->f10 == 0x28) {
         D_8010A5E0 = 2;
     }
 }
 
 /* When the word at +0x0C (f0C..f0F) is 0: D_800BBC88 and D_800BBC50 are cleared. */
-void func_80101588(StgHdlRec *h) {
-    if (*(u32 *)&((StgRec *)h)->f0C == 0) { /* PS1-layout */
+void func_80101588(StgHdlRec *scene) {
+    if (*(u32 *)&((StgRec *)scene)->f0C == 0) { /* PS1-layout */
         D_800BBC88 = 0;
         D_800BBC50 = 0;
     }
@@ -946,10 +946,10 @@ extern s8 D_800BBBA8;
  * and mask 0x02 of f00 set; mask 0x02 of f00 of the records at f24, f28, f2C and f34 is cleared; D_8010A5E0 = 0.
  * While f10 < 0x16: D_800BBB92[0] and D_800BBBCA += 0xFE each frame. When f10 == 0x16: D_800BBBC8 and D_800BBB90 = 0xE8B.
  * When f10 == 0x2C: D_800BBBC8, D_800BBB90, D_800BBBCA and D_800BBB92[0] are cleared. */
-void func_801015B0(StgHdlRec *h) {
+void func_801015B0(StgHdlRec *scene) {
     StgRec *obj;
 
-    if (((StgRec *)h)->f10 == 0) {
+    if (((StgRec *)scene)->f10 == 0) {
         s32 mask = ~2; /* matching form: the mask in a local; the literal ~2 in each &= changes 5 lines */
 
         func_801002C8(0);
@@ -965,32 +965,32 @@ void func_801015B0(StgHdlRec *h) {
         D_800BBBCA = 0;
         D_800BBB92[0] = 0;
         /* matching form: the raw read of f30 (not the field): the plain field read is 4 bytes shorter and differs in 12 lines */
-        obj = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x30)); /* PS1-layout */
+        obj = PS1_P(StgRec, *(u32 *)((u8 *)scene + 0x30)); /* PS1-layout */
         obj->f1C = 0;
         obj->f20 = 0;
         obj->f24 = 0;
         obj->f09 = 4;
         obj->state = 0;
         obj->f00 |= 2;
-        obj = PS1_P(StgRec, ((u32 *)h)[9]); /* PS1-layout */
+        obj = PS1_P(StgRec, ((u32 *)scene)[9]); /* PS1-layout */
         obj->f00 &= mask;
-        obj = PS1_P(StgRec, ((StgRec *)h)->f28);
+        obj = PS1_P(StgRec, ((StgRec *)scene)->f28);
         obj->f00 &= mask;
-        obj = PS1_P(StgRec, ((StgRec *)h)->f2C);
+        obj = PS1_P(StgRec, ((StgRec *)scene)->f2C);
         obj->f00 &= mask;
-        obj = PS1_P(StgRec, ((StgRec *)h)->f34);
+        obj = PS1_P(StgRec, ((StgRec *)scene)->f34);
         obj->f00 &= mask;
         D_8010A5E0 = 0;
     }
-    if (((StgRec *)h)->f10 < 0x16) {
+    if (((StgRec *)scene)->f10 < 0x16) {
         D_800BBB92[0] += 0xFE;
         D_800BBBCA += 0xFE;
     }
-    if (((StgRec *)h)->f10 == 0x16) {
+    if (((StgRec *)scene)->f10 == 0x16) {
         D_800BBBC8 = 0xE8B;
         D_800BBB90 = 0xE8B;
     }
-    if (((StgRec *)h)->f10 == 0x2C) {
+    if (((StgRec *)scene)->f10 == 0x2C) {
         D_800BBBC8 = 0;
         D_800BBB90 = 0;
         D_800BBBCA = 0;
