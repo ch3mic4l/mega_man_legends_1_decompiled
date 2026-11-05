@@ -483,7 +483,8 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_80101510",
                                   "func_80104EC4",
                                   "Stg_near_actor_step"]), ("st11", ["func_80100284", "func_80105F7C", "func_8010139C", "func_80103F0C", "func_80103EBC", "func_80103ECC", "func_80107DBC", "Stg_near_obj_register",
-                                  "func_801007CC"]),
+                                  "func_801007CC",
+                                  "Stg_near_actor_step"]),
                         ("st17", ["func_80107AEC", "func_8010A3A8"]),
                         # the SUPPORT screen's draw and its camera interpolation, called by the step functions in their own overlay (Support_roll_talk_step's test: src/pc/functest/support_Support_roll_talk_step.c)
                         ("support", ["func_801D8490", "func_801D8B68", "Support_roll_menu_talk", "Support_roll_weapons_menu", "Support_roll_item_menu", "Support_roll_car_menu", "func_801DBBE0", "func_801D9504", "func_801DB1C0", "func_801D9388", "func_801DA7DC", "func_801D952C", "func_801D9794", "Support_roll_enhance_choice"])]
