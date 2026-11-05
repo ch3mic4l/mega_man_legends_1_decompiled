@@ -666,6 +666,8 @@ extern int ft_st17_timer_wrap;
 
 enum { FTG_ST03_NEAR_STEP = 68120 };
 
+enum { FTG_ST06_NEAR_STEP = 68121 };
+
 #endif
 
 extern int ft_st09_d6ec_wrap;
