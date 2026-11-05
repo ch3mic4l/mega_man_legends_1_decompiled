@@ -2077,3 +2077,12 @@ comments, parameters, locals, globals, and fields remain unchanged. The code
 shows registration and initialization of stage records, but does not establish
 their identities well enough for new names. No rename is proposed.
 Measurements: `docs/hard-m7-astrasw1.md`.
+
+## m7-astrasw2 r1
+
+The six st07 typed scale-store retries (`func_8010212C`, `func_80102D84`,
+`func_80102EA8`, `func_80103460`, `func_8010384C`, `func_80103EDC`) produced no
+MATCHING promotions. Their source, comments, locals, symbols and existing
+FUNCTIONAL fixtures remain unchanged. No new finished function or sufficiently
+certain name resulted, so no rename or `[sym]` source commit is due. Measurements
+and the retained FUNCTIONAL dispositions are in `docs/hard-m7-astrasw2.md`.
