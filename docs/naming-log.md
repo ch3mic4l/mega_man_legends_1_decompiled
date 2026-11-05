@@ -1184,3 +1184,5 @@ All members from `tools/families.py` after `make expected` (including the pool m
 `main:func_800437A8`, `st05:func_80126940`, `st06:func_8011448C`, `st0a:func_80113174`, `st0c:func_8010A590`, `st10:func_8010AF4C`, `st11:func_801076A8`, `st17:func_80112874`, `st1a:func_801277C4`, `shl_02:func_800D8804`, `shl_03:func_800D8804`, `shl_06:func_800D8804`, `shl_08:func_800D8804`, `shl_0a:func_800D8804`, `shl_0b:func_800D8804`.
 
 This is an opcode family, with relocation targets masked. The `Stg_dispatch_and_queue_contact` proposal applies to the copies whose follow-up call is `func_80051BAC`. The st06 and st1a members call different helpers; the orchestrator must compare behavior before assigning a shared name.
+
+- Orchestrator comment review, shl_02-review-comments: restored the original comments beside the new summaries; updated only explicit renamed identifiers. Comment and C member tokens were audited separately; ordinary English was preserved.
