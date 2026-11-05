@@ -904,3 +904,4 @@ void functest_st1e_func_80101844(void);
 void functest_st1d_Stg_obj_init_links(void);
 void functest_st1d_func_80100720(void);
 void functest_st00_func_801078B8(void);
+void functest_st09_func_801131FC(void);

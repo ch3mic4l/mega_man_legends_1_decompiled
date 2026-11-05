@@ -2555,3 +2555,7 @@ void st1a__func_8010DD24(StgRec *a) { if (ft_st1a_motion_wrap && ft_gen_hook) ft
 FtHudTake *ft_hook_Hud_row_take;
 void __real_Hud_row_take(u8 *, s32, s32, s32, s32);
 void __wrap_Hud_row_take(u8 *r, s32 a, s32 b, s32 c, s32 d) { if (ft_hook_Hud_row_take) ft_hook_Hud_row_take(r, a, b, c, d); else __real_Hud_row_take(r, a, b, c, d); }
+/* st09_func_801131FC.c: same-unit motion/effect callees. */
+FTG_D(FTG_ST09_3878, st09__func_80113878, (StgRec *r), (r), r, 0, 0)
+FTG_DR(FTG_ST09_35DC, st09__func_801135DC, (StgRec *r), (r), r, 0, 0)
+FTG_D(FTG_ST09_396C, st09__func_8011396C, (StgRec *r, StgFx *f), (r, f), r, f, 0)

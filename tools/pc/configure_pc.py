@@ -435,7 +435,10 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_8010D838",
                                   "func_8010DB84",
                                   "func_8010DAFC",
-                                  "func_8010F8E8"]),
+                                  "func_8010F8E8",
+                                  "func_80113878",
+                                  "func_801135DC",
+                                  "func_8011396C"]),
                         # st13_func_80100CA0.c: actor handlers.
                         ("st13", ["func_80100DDC", "func_8010103C", "func_80100FA4", "func_80102C7C", "func_80102D70", "func_801029E0", "func_80103A4C", "func_8010B9F0", "func_8010C46C", "func_8011043C", "func_8010B82C", "func_8010B7DC", "func_8010B7EC", "func_8010CAD4", "func_80107640"]),
                         # the 424 B family of st03 (walker424.h; src/pc/functest/st12_func_80106F28.c, st1b_func_8010A380.c, st19_func_8010B64C.c): the snap and step callees of the walker's heading step
