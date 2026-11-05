@@ -2859,3 +2859,8 @@ The pass keeps function, global and field symbols unchanged. Names below follow 
 | `shl_03 D_800D8E34` | `Shl03_state_handlers` | data | behaviour (m7-solsw92 r1): Indexed by byte 8 in the shell dispatcher. |
 | `shl_03 D_800D8E24` | `Shl03_collision_extents` | data | behaviour (m7-solsw92 r1): Initializer stores a selected byte at +0x98; collision registration uses it for both extents. |
 | `shl_03 D_800D8E2C` | `Shl03_impact_variants` | data | behaviour (m7-solsw92 r1): Contact impact writes the player-selected byte to effect f0D. |
+| `shl_04 func_800D8804` | `Stg_dispatch_state` | func | behaviour (proposed; m7-solsw92 r1): Runs the shell state selected by f08 through its local handler table. External dispatch family F01 in [the log](naming-log.md#m7-solsw92-r1). |
+| `shl_04 func_800D8840` | `Shl04_initialize_follow` | func | behaviour (m7-solsw92 r1): Clears the near-object mask and frame counter, then enters the follow state. |
+| `shl_04 func_800D89F8` | `Shl04_register_follow_collision` | func | behaviour (m7-solsw92 r1): Registers the followed object's transformed position and its extrapolated position. |
+| `shl_04 func_800D8AE4` | `Shl04_update_follow_matrix` | func | behaviour (proposed; m7-solsw92 r1): Transforms D_800DD600's offset through the followed object's base matrix. FUNCTIONAL; existing assembly-derived fixture retained. |
+| `shl_04 D_800D8C44` | `Shl04_state_handlers` | data | behaviour (m7-solsw92 r1): Indexed by f08 in the shell dispatcher. |
