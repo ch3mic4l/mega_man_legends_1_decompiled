@@ -98,8 +98,8 @@ simplification, not an extension of the mask-local exception.
 
 ## Complete pool disposition
 
-**2 promoted / 6 fresh misses / 7 untried with a new source form.** The seven
-include six standalone functions and one inline helper with no independent
+**2 promoted / 7 fresh misses / 6 untried with a new source form.** The six
+include five standalone functions and one inline helper with no independent
 expected symbol. All fifteen entries were requested in the census; fourteen
 received valid measurements. The helper's lookup error is not a zero score.
 Every unchanged row retains the base source revision recorded above. Figures are
@@ -114,7 +114,7 @@ resolved whole-unit NON_MATCHING lines / score / built:original bytes.
 | `func_80063BC8` | 5 / 125 / 100:104 | Fresh miss above. No negative subscript or new extern alias. |
 | `func_80062CF0` | 5 / 265 / 872:872 | Fresh misses above. Early row read across a clear is not an opaque-call load. |
 | `func_8001E4C4` | 6 / 38 / 140:140 | Fresh miss in the resumed pass below: second cursor/counter saved registers still swap. Earlier sentinel, loop, counter width, cursor, goto and complete update arms are logged in `hard-m7-retry12c.md`, `hard-m7-solsw29.md`, `hard-m7-solsw50.md`. |
-| `func_8003B5B4` | 13 / 710 / 764:764 | Untried: scalar byte extern would conflict with the canonical array object. `hard-m7-retry10a.md`, `hard-m7-solsw27.md`, `hard-m7-solsw65.md`. No D1 or game-variable memmap workaround. |
+| `func_8003B5B4` | 13 / 710 / 764:764 | Fresh resumed miss below: real multi-field Game_work views avoid the scalar alias; complete clean views still miss. The exact request-only diagnostic retains the old backward/raw accesses and is not eligible. `hard-m7-retry10a.md`, `hard-m7-solsw27.md`, `hard-m7-solsw65.md`. No D1 or game-variable memmap workaround. |
 | `func_8001DD88` | 15 / 1275 / 56:56 | Untried: absolute stream-byte access versus configured -G32 and required overlapping-stream order. `hard-m7-mainrule1.md`, `hard-m7-solsw64.md`. No compiler-setting change. |
 | `func_80035724` | 17 / 1000 / 432:452 | Untried: original frame pad and common-tail cross-jumping. Typed coordinates, complete arms, widths and hit-slot placements already logged; `hard-m7-retry12b.md`, `hard-m7-solsw53.md`, `hard-m7-solsw59.md`. |
 | `func_8001456C` | 25 / 1115 / 1360:1364 | Fresh resumed miss: best 5 / 35 / 1364:1364; the CLUT branch shape now matches, but palette-index registers still differ. Complete tab/plate-link arms were already measured. `hard-m7-maintwelfth1.md`, `hard-m7-solsw51.md`, `hard-m7-solsw69.md`. |
@@ -548,3 +548,49 @@ not a score. No source view, mask, helper, declaration or exception is retained.
 | `readonly_loop_selection_mask` | 5 | 265 | 872 / 872 |
 | `named_loop_selection_mask_diagnostic` | 15 | 955 | 872 / 872 |
 | `whole_row_and_player_views` | 105 | 3410 | 824 / 872 |
+
+
+## Resumed conversion pass: func_8003B5B4
+
+About 10 focused minutes (23:20–23:30 PST). A documented Game_work prefix
+through +0x67 uses actual stage-window count words, timer words, stage byte,
+request bytes and budget bytes. Offsets +0x28, +0x38, +0x50, +0x64 and +0x67
+are asserted; the enclosing Game_work is 0x210 bytes (key-facts.md). This is a
+multi-field view under 10-26, not the old single-byte scalar extern. Both
+window callees were checked: they use only rec[0], so passing the addresses of
+the real count words does not truncate a larger callee record.
+
+The inline request5/request6 fields alone produce MATCH (764 bytes) without
+a scalar alias or compiler change. That is a diagnostic, not a promotion:
+the unchanged remainder still has backward Game_stage pointers and cast word
+accesses. Complete views remove those, use IdxRecord.node and StgNode.key, and
+make timer subtraction explicitly wrap through u32. The IDX window retains
+the original 0x800 bound and first-null exit. Those clean forms change saved
+base registers, arithmetic offsets and prologue placement. None matches.
+
+The two timer-control views derive from the whole Game_work byte object and
+use two real fields each. Stage 5's units-to-budget-byte distance is 0x2E;
+stage 6's is 0x2B. An initial scratch definition incorrectly used 0x2E for both;
+its two measurements are excluded entirely. The corrected distinct views have
+separate size/offset assertions and are the only control-view scores below.
+No field, declaration, fixture, source body or shared type is retained. No
+scalar extern, game-variable memmap constant, cancellation, integer address
+round trip or raw-score promotion is used; no new ruling is requested.
+
+Best unchanged context remains 13/710, 764/764 bytes. The request-only exact
+diagnostic is explicitly ineligible; it is a lead for an honest complete form,
+not evidence that this function can be promoted as it stands.
+
+| Explicit form | Lines | Score | Built / original B | Eligibility |
+| --- | ---: | ---: | ---: | --- |
+| `actual_game_timer_prefix_diagnostic` | 50 | 1813 | 736 / 764 | diagnostic: old accesses retained |
+| `actual_game_prefix_original_stage_guard_diagnostic` | 50 | 1718 | 740 / 764 | diagnostic: old accesses retained |
+| `real_idx_and_node_records_diagnostic` | 13 | 710 | 764 / 764 | diagnostic: old accesses retained |
+| `actual_game_idx_and_node_views` | 55 | 1880 | 736 / 764 | complete view; miss |
+| `actual_game_idx_node_original_stage_guard` | 55 | 1785 | 740 / 764 | complete view; miss |
+| `inline_request_fields_only_diagnostic` | 0 | 0 | 764 / 764 | diagnostic: old accesses retained |
+| `readonly_game_pointer_clean` | 84 | 2990 | 784 / 764 | complete view; miss |
+| `inline_actual_game_fields` | 84 | 2990 | 784 / 764 | complete view; miss |
+| `inline_game_fields_original_stage_guard` | 82 | 3605 | 776 / 764 | complete view; miss |
+| `real_timer_control_views_corrected` | 64 | 2213 | 756 / 764 | complete view; miss |
+| `inline_game_and_real_timer_controls_corrected` | 51 | 2165 | 752 / 764 | complete view; miss |
