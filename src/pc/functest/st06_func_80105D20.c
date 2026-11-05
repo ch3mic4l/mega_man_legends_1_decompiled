@@ -236,6 +236,10 @@ void functest_st06_func_80105D20(void) {
     static const unsigned pads[]={0,1,0x04000000u,0x08000000u,0xffffffffu};
     static const unsigned seeds[]={0,1,2,3,0x7f,0x80,0xfe,0xff};
     static const s32 replies[]={0,1,0x100,-2147483647-1};
+    static const unsigned mode_states[]={5,6,13,14};
+    static const unsigned sub_states[]={4,9};
+    static const unsigned transition_states[]={2,8,10,15};
+    static const unsigned reply_states[]={1,4,9,12};
     FtGenHook *oldgen=ft_gen_hook,*oldscene=ft_hook_st06_func_80105D20;
     FtFree *oldfree=ft_hook_func_80031824;FtFlagQuery *oldflag=ft_hook_Sce_flag_test;
     int oldgate=ft_st1a_wrap;
@@ -272,8 +276,28 @@ void functest_st06_func_80105D20(void) {
             for(l=0;l<3;l++) for(k=0;k<3;k++) for(s=0;s<8;s++) { c.layout=l;c.changes=k;c.seed=seeds[s];run_case(c); }
         }
     }
+    /* Isolate every pad bit and every nonzero transition-halfword bit. */
+    for(i=0;i<32;i++) { c=(Case){.state=11,.pad=1u<<i,.seed=i};run_case(c); }
+    for(s=0;s<4;s++) for(i=0;i<16;i++) {
+        c=(Case){.state=transition_states[s],.transition=1u<<i,.seed=i};run_case(c);
+    }
+    /* The mode and substate tests compare complete bytes, not low bits. */
+    for(s=0;s<4;s++) for(a=0;a<256;a++) {
+        c=(Case){.state=mode_states[s],.mode=a,.seed=a};run_case(c);
+    }
+    for(s=0;s<2;s++) for(a=0;a<256;a++) {
+        c=(Case){.state=sub_states[s],.sub=a,.reply=1,.seed=a};run_case(c);
+    }
+    for(a=0;a<256;a++) {
+        c=(Case){.state=4,.byte_b=a,.sub=1,.reply=1,.seed=a};run_case(c);
+        c=(Case){.state=9,.byte8=a,.sub=1,.reply=1,.seed=a};run_case(c);
+    }
+    /* Every callee result bit is a nonzero word, including the sign bit. */
+    for(s=0;s<4;s++) for(i=0;i<32;i++) {
+        c=(Case){.state=reply_states[s],.sub=1,.reply=i==31?(-2147483647-1):(s32)(1u<<i),.seed=i};run_case(c);
+    }
     for(i=0;i<18;i++) FT_CHECK(paths[i][0] && paths[i][1]);
-    FT_CHECK(case_id==4546);
+    FT_CHECK(case_id==6818);
     ft_gen_hook=oldgen;ft_hook_st06_func_80105D20=oldscene;ft_hook_func_80031824=oldfree;ft_hook_Sce_flag_test=oldflag;ft_st1a_wrap=oldgate;
     memcpy(ps1ram,saved,sizeof saved);
 }
