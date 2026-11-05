@@ -32,6 +32,7 @@ void functest_st0e_func_80103710(void) {
     static const u8 kinds[] = {0, 1, 2, 3, 255};
     static const u32 words[] = {0x00060000, 0xAA060055, 0x00060100, 0x00050000, 0x00060001};
     static const u8 ages[] = {0, 1, 0xB3, 0xB4, 0xB5, 255};
+    static const u8 reset_flags[] = {0,0x7F,0x80,0xFF};
     static const s16 values[] = {-32768, -1, 0, 1, 0xFFF, 32767};
     u8 saved[sizeof(expected)]; unsigned k, w, a, v, i;
     memcpy(saved, ps1ram + REC, sizeof(saved));
@@ -40,7 +41,7 @@ void functest_st0e_func_80103710(void) {
         int special = kinds[k] == 2 && (words[w] & 0xFFFF00) == 0x60000;
         int stop = special && ages[a] >= 0xB4;
         for (i = 0; i < sizeof(expected); i++) expected[i] = (u8)(i * 37 + k + w + a);
-        memcpy(expected + 8, &words[w], 4); expected[3] = kinds[k]; expected[0xCB] = ages[a];
+        memcpy(expected + 8, &words[w], 4); expected[3] = kinds[k]; expected[0xCB] = ages[a]; expected[0xCA]=reset_flags[(k+w+a+v)%4];
         half(0x56, (u16)values[v]); half(0x44, (u16)values[(v+1)%6]); half(0x382, (u16)values[(v+2)%6]);
         memcpy(ps1ram + REC, expected, sizeof(expected)); calls = 0; delta = values[(v+3)%6];
         st0e__func_80103710((StgRec *)(ps1ram + REC));
