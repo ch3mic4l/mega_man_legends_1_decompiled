@@ -1196,3 +1196,5 @@ This is an opcode family, with relocation targets masked. The `Stg_dispatch_and_
 - Orchestrator comment review, shl_05-review-comments-6: restored the original comments beside the new summaries; updated only explicit renamed identifiers. Comment and C member tokens were audited separately; ordinary English was preserved.
 
 - Orchestrator comment review, shl_06-review-comments: restored the original comments beside the new summaries; updated only explicit renamed identifiers. Comment and C member tokens were audited separately; ordinary English was preserved.
+
+- Orchestrator comment review, shl_07-review-comments: restored the original comments beside the new summaries; updated only explicit renamed identifiers. Comment and C member tokens were audited separately; ordinary English was preserved.
