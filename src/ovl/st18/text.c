@@ -429,8 +429,9 @@ void func_801009A0(StgRec *r) {
 extern u8 D_801023C8[];
 extern u8 D_80102418[];
 
-/* Init handler: clears the stage record's scratch state (func_8002F9C4), sets the flag words at +0x158 and +0x15C, points the two
- * schedule cursors at their tables, sets the 24 brightness halfwords to 0x4210 and steps to the next state (f08). */
+/* Proposed Stg_init_vertex_schedule_and_brightness: initializes the slot-5 schedule cursors and fills
+ * 24 brightness halfwords with 0x4210. Retained for FUNCTIONAL; fixture st18_func_80100AE8.c.
+ */
 #ifdef NON_MATCHING
 void func_80100AE8(StgRec *r) {
     s32 i;
@@ -456,7 +457,9 @@ void func_80100AE8(StgRec *r) {
 INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80100AE8);
 #endif
 
-/* When state is 0, calls func_800322A8(rec, 0x10, 0) and adds 1 to state. */
+/* Proposed Stg_start_animation_10: selects animation 0x10 through func_800322A8 once at state zero,
+ * then advances state. Other overlay copies defer the family rename.
+ */
 void func_80100B74(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0x10, 0);
@@ -464,7 +467,9 @@ void func_80100B74(StgRec *r) {
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 0x11, 0) and adds 1 to state. */
+/* Proposed Stg_start_animation_11: selects animation 0x11 through func_800322A8 once at state zero,
+ * then advances state. Other overlay copies defer the family rename.
+ */
 void func_80100BC0(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0x11, 0);
@@ -472,7 +477,9 @@ void func_80100BC0(StgRec *r) {
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 0x12, 0) and adds 1 to state. */
+/* Proposed Stg_start_animation_12: selects animation 0x12 through func_800322A8 once at state zero,
+ * then advances state. Other overlay copies defer the family rename.
+ */
 void func_80100C0C(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0x12, 0);
@@ -480,7 +487,9 @@ void func_80100C0C(StgRec *r) {
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 0x13, 0) and adds 1 to state. */
+/* Proposed Stg_start_animation_13: selects animation 0x13 through func_800322A8 once at state zero,
+ * then advances state. Other overlay copies defer the family rename.
+ */
 void func_80100C58(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0x13, 0);
@@ -488,7 +497,9 @@ void func_80100C58(StgRec *r) {
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 0x14, 0) and adds 1 to state. */
+/* Proposed Stg_start_animation_14: selects animation 0x14 through func_800322A8 once at state zero,
+ * then advances state. Other overlay copies defer the family rename.
+ */
 void func_80100CA4(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0x14, 0);
@@ -527,7 +538,9 @@ void Stg_start_animation_16(StgRec *rec) {
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 0x17, 0) and adds 1 to state. */
+/* Proposed Stg_start_animation_17: selects animation 0x17 through func_800322A8 once at state zero,
+ * then advances state. Other overlay copies defer the family rename.
+ */
 void func_80100DCC(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0x17, 0);
@@ -535,7 +548,9 @@ void func_80100DCC(StgRec *r) {
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 0x18, 0) and adds 1 to state. */
+/* Proposed Stg_start_animation_18: selects animation 0x18 through func_800322A8 once at state zero,
+ * then advances state. Other overlay copies defer the family rename.
+ */
 void func_80100E18(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0x18, 0);
@@ -543,7 +558,9 @@ void func_80100E18(StgRec *r) {
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 0x19, 0) and adds 1 to state. */
+/* Proposed Stg_start_animation_19: selects animation 0x19 through func_800322A8 once at state zero,
+ * then advances state. Other overlay copies defer the family rename.
+ */
 void func_80100E64(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0x19, 0);
@@ -551,7 +568,9 @@ void func_80100E64(StgRec *r) {
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 0x1a, 0) and adds 1 to state. */
+/* Proposed Stg_start_animation_1A: selects animation 0x1A through func_800322A8 once at state zero,
+ * then advances state. Other overlay copies defer the family rename.
+ */
 void func_80100EB0(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0x1a, 0);

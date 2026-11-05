@@ -1128,3 +1128,14 @@ Expanded evidence for the nine applied function names (the names-table rows rema
 - `st18:func_801013D4` -> proposed `Stg_step_timed_vertex_scripts`: steps each four-byte vertex-script cursor by its signed duration, with zero hold and negative relative jumps; deferred for other overlay copies.
 - `st18:func_801009A0` -> proposed `Stg_trigger_vertex_scripts`: matches two six-byte schedule entries against scene state/counters, selects scripts and runs their timed step; deferred for other overlay copies.
 - `st18:func_801014FC` -> proposed `Stg_trigger_vertex_scripts`: matches two six-byte schedule entries against scene state/counters, selects scripts and runs their timed step; deferred for other overlay copies.
+
+- `st18:func_80100AE8` -> proposed `Stg_init_vertex_schedule_and_brightness`: initializes the slot-5 schedule cursors and fills 24 brightness halfwords with 0x4210; deferred for FUNCTIONAL; fixture st18_func_80100AE8.c.
+- `st18:func_80100B74` -> proposed `Stg_start_animation_10`: selects animation 0x10 through func_800322A8 once at state zero, then advances state; deferred for other overlay copies.
+- `st18:func_80100BC0` -> proposed `Stg_start_animation_11`: selects animation 0x11 through func_800322A8 once at state zero, then advances state; deferred for other overlay copies.
+- `st18:func_80100C0C` -> proposed `Stg_start_animation_12`: selects animation 0x12 through func_800322A8 once at state zero, then advances state; deferred for other overlay copies.
+- `st18:func_80100C58` -> proposed `Stg_start_animation_13`: selects animation 0x13 through func_800322A8 once at state zero, then advances state; deferred for other overlay copies.
+- `st18:func_80100CA4` -> proposed `Stg_start_animation_14`: selects animation 0x14 through func_800322A8 once at state zero, then advances state; deferred for other overlay copies.
+- `st18:func_80100DCC` -> proposed `Stg_start_animation_17`: selects animation 0x17 through func_800322A8 once at state zero, then advances state; deferred for other overlay copies.
+- `st18:func_80100E18` -> proposed `Stg_start_animation_18`: selects animation 0x18 through func_800322A8 once at state zero, then advances state; deferred for other overlay copies.
+- `st18:func_80100E64` -> proposed `Stg_start_animation_19`: selects animation 0x19 through func_800322A8 once at state zero, then advances state; deferred for other overlay copies.
+- `st18:func_80100EB0` -> proposed `Stg_start_animation_1A`: selects animation 0x1A through func_800322A8 once at state zero, then advances state; deferred for other overlay copies.

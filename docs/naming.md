@@ -2857,3 +2857,5 @@ The m7-names13 r1 file census is in [naming-log.md](naming-log.md#m7-names13-r1-
 | `st18 8010081C,80101378` | `Stg_apply_vertex_pair_12` | func | proposed; apply vertex pair 0x130012 . |
 | `st18 80100878,801013D4` | `Stg_step_timed_vertex_scripts` | func | proposed; signed-duration cursor stepping . |
 | `st18 801009A0,801014FC` | `Stg_trigger_vertex_scripts` | func | proposed; six-byte scene trigger entries . |
+| `st18 80100AE8` | `Stg_init_vertex_schedule_and_brightness` | func | proposed; schedule cursors; 24 brightness values . |
+| `st18 80100B74,80100BC0,80100C0C,80100C58,80100CA4,80100DCC,80100E18,80100E64,80100EB0` | `Stg_start_animation_{10,11,12,13,14,17,18,19,1A}` | func | proposed; one-shot animation selection; same order as addresses . |
