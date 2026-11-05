@@ -107,6 +107,10 @@ RULES = [
      "call, no branch and no other statement between: the entry's address is taken before an unrelated store only to land the load in the store's shadow "
      "(D7 needs a call between and a constant index)",
      "scheduling device (st17 Stg_entry_setup review, 2026-11-03: the F354 early pointer, refused; st0a and st17 Stg_entry_setup are FUNCTIONAL)", None),
+    ("D14", "cast-word-15c",
+     "a 32-bit cast store or read at record offset 0x15C: `*(u32 *)((u8 *)X + 0x15C)` or `*(u32 *)&X->f15C` (also `s32`/`int`), over the u16 pair "
+     "f15C/f15E; a halfword `X->f15C` access and other offsets are not flagged",
+     "cast word store/read over the u16 pair f15C/f15E, refused 2026-11-04 (retry10d, retry13c)", None),
 ]
 RULE = {r[0]: r for r in RULES}
 
@@ -1228,7 +1232,31 @@ def rule_d13(fn, out):
                                                     f"{fn.line_of(i0 + 1)} and is dereferenced only at line {fn.line_of(i1)}: an early table pointer"))
 
 
-FUNC_RULES = [rule_d1, rule_d2, rule_d3, rule_locals, rule_d7, rule_d8, rule_d9, rule_d10, rule_d11, rule_d12, rule_d13]
+WORD_CAST = r"\*\s*\(\s*(?:u32|s32|uint32|sint32|int|long|unsigned(?:\s+int)?)\s*\*\s*\)\s*"
+PAREN_EXPR = r"[^;()]*(?:\([^;()]*\)[^;()]*)*"            # an operand with at most one level of parentheses inside
+CAST_15C = [re.compile(WORD_CAST + r"\(\s*" + BYTE_PTR + PAREN_EXPR + r"\+\s*0[xX]0*15[cC]\s*\)"),                     # *(u32 *)((u8 *)X + 0x15C)
+            re.compile(WORD_CAST + r"\(?\s*&\s*\(?" + PAREN_EXPR + r"(?:->|\.)\s*f15C\b")]                               # *(u32 *)&X->f15C
+
+
+def rule_d14(fn, out):
+    body = fn.src.lit[fn.lo:fn.hi]
+    seen = set()
+    for p in CAST_15C:
+        for m in p.finditer(body):
+            ln = fn.src.line(fn.lo + m.start())
+            if ln in seen:
+                continue
+            seen.add(ln)
+            rest = body[m.end():m.end() + 40]
+            if re.match(r"\)?\s*(?:[-+*/%&|^]|<<|>>)?=(?!=)", rest):
+                kind = "store"
+            else:
+                kind = "read"
+            text = re.sub(r"\s+", " ", m.group(0))
+            out.append((ln, fn.name, "D14", f"`{text}`: a cast word {kind} over the u16 pair f15C/f15E (refused 2026-11-04)"))
+
+
+FUNC_RULES = [rule_d1, rule_d2, rule_d3, rule_locals, rule_d7, rule_d8, rule_d9, rule_d10, rule_d11, rule_d12, rule_d13, rule_d14]
 
 
 # --- the file-level half of D8 (overlapping extern views) ---------------------------------------------
