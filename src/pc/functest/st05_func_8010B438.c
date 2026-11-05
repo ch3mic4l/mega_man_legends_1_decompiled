@@ -2,7 +2,9 @@
  * func_8010B438.s calls turn, move, collision and ground in order.
  * It loads the saved height/motion, heading and final sub flags after
  * those calls. Preserve the full numeric matrix and add four scripted
- * movement/collision/ground effect scenarios; compare all call images. */
+ * movement/collision/ground effect scenarios; compare all call images.
+ * Focused zero-height-step cases isolate every collision-mask and sub-flag
+ * bit so an individual dropped bit cannot hide behind other set bits. */
 #include "functest.h"
 #include "wraps.h"
 #include "common.h"
@@ -43,12 +45,14 @@ static long long probe(int kind,long long a,long long b,long long c){
 }
 void functest_st05_func_8010B438(void){
     static const u8 states[]={0,1,2,255};static const s16 heights[]={-32768,-1,0,1,32767};
-    static const s32 grounds[]={-32769,-32768,-17,-16,-1,0,1,16,17,32767,32768},hits[]={0,0xff,0x100,0x800,0xf00,0x1000,-1},turns[]={0,1,-1,0x10000};
-    static const u16 flags[]={0,1,0x100,0x1ff,0x200,0xfe00,0xffff};
+    static const s32 grounds[]={-32769,-32768,-17,-16,-1,0,1,16,17,32767,32768},hits[]={0,0xff,0x100,0x800,0xf00,0x1000,-1,0x200,0x400},turns[]={0,1,-1,0x10000};
+    static const u16 flags[]={0,1,0x100,0x1ff,0x200,0xfe00,0xffff,2,4,8,0x10,0x20,0x40,0x80};
     u8 saved[sizeof(StgRec)],initial[sizeof(StgRec)],expected[sizeof(StgRec)];unsigned s,h,g,f,m,v,i,active,e,stage;
     memcpy(saved,ps1ram+REC,sizeof(saved));ft_hook_func_80031BEC=turn;ft_hook_func_8002FEA4=move;ft_gen_hook=probe;
-    for(e=0;e<5;e++)for(s=0;s<4;s++)for(h=0;h<5;h++)for(g=0;g<11;g++)for(f=0;f<7;f++)for(m=0;m<7;m++)for(v=0;v<4;v++){
+    for(e=0;e<5;e++)for(s=0;s<4;s++)for(h=0;h<5;h++)for(g=0;g<11;g++)for(f=0;f<14;f++)for(m=0;m<9;m++)for(v=0;v<4;v++){
         u32 raw=(u32)grounds[g]&0xffffu; s32 diff;
+        if(f>=7 && (e || h!=2 || g!=5 || m || v))continue;
+        if(m>=7 && (e || h!=2 || g!=5 || f || v))continue;
         if(e && states[s]>1)continue;
         for(i=0;i<sizeof(initial);i++)initial[i]=(u8)(i*37+s+h+g+f+m+v+e);
         initial[0xA]=states[s];put16(initial+0x2E,(u32)(s32)heights[h]);put16(initial+0x34A,flags[f]);
