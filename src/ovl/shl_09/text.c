@@ -10,7 +10,8 @@
 extern u32 D_800D9730[];
 u8 *func_80031598(void);
 
-/* The effect dispatcher: clears bit 7 of the record's byte +3 and calls the handler the table D_800D9730 gives for the rest. */
+/* Clears mask 0x80 from the effect selector and runs the selected D_800D9730 handler.
+ * Called by the shell overlay entry table. */
 void func_800D8804(StgFx *fx) {
     u8 index;
 
@@ -21,10 +22,14 @@ void func_800D8804(StgFx *fx) {
 
 extern u32 D_800D973C[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_800D973C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_800D8848(StgFx *hdr) {
-    StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_800D973C[obj->f08])(obj);
+/* Runs the shell state selected by f08 through its local handler table.
+ * Called by the shell overlay entry table; the shell operation is in its state handlers.
+ * Proposed Stg_dispatch_state; family copies outside this pool. */
+void func_800D8848(StgFx *header) {
+    StgRec *effect = (StgRec *)header;
+    PS1_FN(StgFn, D_800D973C[effect->f08])(effect);
+}gRec *)header;
+    PS1_FN(StgFn, D_800D973C[effect->f08])(effect);
 }
 
 void func_800D9570(StgRec *rec);
@@ -36,9 +41,9 @@ void func_800D9608(s16 *out, s32 length);
 extern u8 D_800D96F8[];
 extern u8 D_800B5578[];
 
-/* Sets the word f78 to the address of D_800D96F8, clears the words at +0xBC, fC0, fC4 and +0xC8, ORs 6 into f00 and 0x20 into f06,
- * calls Nearobj_mask_clear(f0D) and func_800D9570, copies fix to fix2 and pos to pos2, sets fB4 = 0x02808080, calls func_8002F9C4
- * (record, record + 3), func_800D8F50 and func_8001A050(0x12E, &pos), then sets f0F = 0xD, f0E = 0 and f08 = 1. */
+/* Initializes an effect at the player attachment position and copies its motion history.
+ * Builds its player-relative matrix and collision entry, queues the sound and starts a 13-frame timer.
+ * Runs as state 0 of the first effect mode. */
 void func_800D8884(StgRec *rec) {
     rec->f78 = (s32)PS1_A(D_800D96F8);
     *(u32 *)&rec->fBC = 0;
@@ -65,19 +70,19 @@ void func_800D942C(ShlSrc *src);
 void func_800D947C(ShlSrc *rec);
 extern s8 D_800B56EE;
 
-/* Per frame: subtracts 1 from the byte f0F. At 0 it calls func_80031930(record) and returns. At 9 it calls func_800D942C when the
- * byte D_800B56EE is nonzero, then func_800D947C. Otherwise (and after the 9 case) it copies fix to fix2 and pos to pos2, calls
- * func_800D9570 and func_800D8F50, and calls func_800D922C when f0F is 8, 9 or 10. */
+/* Follows the player attachment position and refreshes matrix and collision until the timer expires.
+ * At timer 9 spawns the forward effect and optionally a flying child; timer 8..10 adds a second contact span.
+ * Runs as state 1 of the first effect mode. */
 void func_800D896C(StgRec *rec) {
-    s8 left;
+    s8 frames_left;
 
-    left = rec->f0F - 1;
-    rec->f0F = left;
-    if (left == 0) {
+    frames_left = rec->f0F - 1;
+    rec->f0F = frames_left;
+    if (frames_left == 0) {
         func_80031930((u8 *)rec);
         return;
     }
-    if (left == 9) {
+    if (frames_left == 9) {
         if (D_800B56EE != 0) {
             func_800D942C((ShlSrc *)rec);
         }
@@ -94,45 +99,44 @@ void func_800D896C(StgRec *rec) {
 
 extern u32 D_800D9744[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_800D9744 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_800D8A5C(StgFx *hdr) {
-    StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_800D9744[obj->f08])(obj);
-}
-
-/* Spawns the record: the handler table D_800D96F8, the child words +0xC4/+0xC8 cleared, flags 6 and 0x20; its rotation (+0x54) is the facing of
- * func_80039B80, the player's rot.y and 0x680, turned into the matrix +0x8C (scale 0x200); the heading step (+0x44) is func_800D9608 with length 0x32;
- * the position +0x14 comes from D_800B5578 and is copied to +0xAC, +0x1C (as 16.16), +0x34 and +0x2C; the mode word +0xB4; then the model
- * (func_8002F9C4), the near-object entry (func_800D9398), counter +0xE = 4, state 1 and the timer +0xF = the player's table value (slot 9) / 50. */
+/* Runs the shell state selected by f08 through its local handler table.
+ * Called by the shell overlay entry table; the shell operation is in its state handlers.
+ * Proposed Stg_dispatch_state; family copies outside this pool. */
+void func_800D8A5C(StgFx *header) {
+    StgRec *effect = (StgRec *)header;
+    PS1_FN(StgFn, D_800D9744[effect->f08])(effect);
+}hment position using current aim and yaw.
+ * Builds its matrix, forward velocity and collision entry; the player's slot-9 value sets lifetime.
+ * Runs as state 0 of the flying mode. */
 void func_800D8A98(StgRec *rec) {
-    SVECTOR sv;
-    VECTOR v;
-    s32 facing;
-    u32 player_rot_y;
-    s32 player_val;
+    SVECTOR rotation;
+    VECTOR scale;
+    s32 pitch;
+    u32 yaw;
+    s32 lifetime_value;
 
-    PS1_RESIDUE(sv.pad);
-    PS1_RESIDUE(v.pad);
+    PS1_RESIDUE(rotation.pad);
+    PS1_RESIDUE(scale.pad);
     rec->f78 = (s32)PS1_A(D_800D96F8);
     rec->fC4 = 0;
     *(u32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
     rec->f00 |= 6;
     rec->f06 |= 0x20;
-    facing = func_80039B80();
-    rec->f54 = facing;
+    pitch = func_80039B80();
+    rec->f54 = pitch;
     /* matching: the halfword through an address formed from the symbol; a plain `pl->rot.y` reads it from the constant address and the call
      * to func_80037634 below then loads the record address again instead of deriving it from the one kept in a register */
-    player_rot_y = *(u16 *)&((PL_WORK *)D_800B51B0)->rot.y;
-    sv.vx = facing;
-    rec->f56 = player_rot_y;
-    sv.vy = player_rot_y;
+    yaw = *(u16 *)&((PL_WORK *)D_800B51B0)->rot.y;
+    rotation.vx = pitch;
+    rec->f56 = yaw;
+    rotation.vy = yaw;
     rec->f58 = 0x680;
-    sv.vz = 0x680;
-    RotMatrixYXZ(&sv, (MATRIX *)((u8 *)rec + 0x8C)); /* PS1-layout */
-    v.vz = 0x200; /* stored z, y, x: the original's store order */
-    v.vy = 0x200;
-    v.vx = 0x200;
-    ScaleMatrix((MATRIX *)((u8 *)rec + 0x8C) /* PS1-layout */, &v);
+    rotation.vz = 0x680;
+    RotMatrixYXZ(&rotation, (MATRIX *)((u8 *)rec + 0x8C)); /* PS1-layout */
+    scale.vz = 0x200; /* stored z, y, x: the original's store order */
+    scale.vy = 0x200;
+    scale.vx = 0x200;
+    ScaleMatrix((MATRIX *)((u8 *)rec + 0x8C) /* PS1-layout */, &scale);
     func_800D9608((s16 *)((u8 *)rec + 0x44) /* PS1-layout */, 0x32);
     /* the copy through the field's address and cast, as the original: the direct `->f3C8` copy changes four lines and grows the function from 460 to 464 bytes */
     ((StgMove *)rec)->pos = *(StgPos *)&((PL_WORK *)D_800B51B0)->f3C8;
@@ -146,24 +150,23 @@ void func_800D8A98(StgRec *rec) {
     func_8002F9C4((u8 *)rec, (u8 *)rec + 0x3); /* PS1-layout */
     func_800D9398(rec);
     rec->f0E = 4;
-    player_val = func_80037634(D_800B51B0, 9);
+    lifetime_value = func_80037634(D_800B51B0, 9);
     rec->f08 = 1;
-    rec->f0F = player_val / 50;
+    rec->f0F = lifetime_value / 50;
 }
 
 
-/* The flight step: counts the life byte +0xF down; at 0, or when the hit test (func_80037694) hits, the state byte +8 goes to 2. Otherwise it keeps the
- * previous fix and position (fix2, pos2), moves fix by the 16.16 velocity +0x44..+0x48 (each halfword << 8), copies the upper halves of fix into pos and
- * into the halfwords +0xAC..+0xB0, and registers the record in the near-object table (func_800D9398). */
+/* Advances the flying effect and its saved positions, then refreshes collision.
+ * Contact or an expired lifetime selects the fading state. */
 void func_800D8C64(StgRec *rec) {
-    s8 left; /* matching: the counter copy tested as a signed byte (sll 24 before the branch); an s32 changes 5 lines and shrinks the function from 260 to 256 bytes */
+    s8 frames_left; /* matching: the counter copy tested as a signed byte (sll 24 before the branch); an s32 changes 5 lines and shrinks the function from 260 to 256 bytes */
     u32 x;
     u32 y;
     u32 z;
 
-    left = rec->f0F - 1;
-    rec->f0F = left;
-    if (left == 0) { /* matching: the two early exits are written apart (cc1 merges the tails; one `||` reuses a0 for the hit test's argument and changes 7 lines) */
+    frames_left = rec->f0F - 1;
+    rec->f0F = frames_left;
+    if (frames_left == 0) { /* matching: the two early exits are written apart (cc1 merges the tails; one `||` reuses a0 for the hit test's argument and changes 7 lines) */
         rec->f08 = 2;
         return;
     }
@@ -188,61 +191,42 @@ void func_800D8C64(StgRec *rec) {
     func_800D9398(rec);
 }
 
-/* Builds the record's matrix (+0x8C) from its rotation (+0x54) scaled by 0x200, 0x200 and 0x100 + 16 * the signed counter +0xE, stores the counter
- * as a gray level (32 * it in each of the three colour bytes, code byte 0x02) in the word +0xB4, then counts it down and frees the record
- * (func_80031930) when it reaches 0. */
+/* Shrinks the flying effect matrix and fades its colour using the remaining-frame counter.
+ * Releases the slot when the counter reaches zero; runs after flight ends. */
 void func_800D8D68(StgRec *rec) {
-    SVECTOR sv;
+    SVECTOR rotation;
     VECTOR scale;
-    MATRIX *mtx;
-    s32 gray;
-    s8 left; /* matching: the counter copy tested as a signed byte (sll 24 before the branch); an s32 changes 3 lines and shrinks the function from 196 to 188 bytes */
+    MATRIX *matrix;
+    s32 shade;
+    s8 frames_left; /* matching: the counter copy tested as a signed byte (sll 24 before the branch); an s32 changes 3 lines and shrinks the function from 196 to 188 bytes */
 
-    gray = (u32)(s8)rec->f0E << 5;
-    mtx = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
-    rec->fB4 = 0x02000000 | ((u32)gray << 16) | ((u32)gray << 8) | gray;
-    sv.vx = ((StgMove *)rec)->rot.x;
-    sv.vy = ((StgMove *)rec)->rot.y;
-    sv.vz = ((StgMove *)rec)->rot.z;
-    RotMatrixYXZ(&sv, mtx);
+    shade = (u32)(s8)rec->f0E << 5;
+    matrix = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
+    rec->fB4 = 0x02000000 | ((u32)shade << 16) | ((u32)shade << 8) | shade;
+    rotation.vx = ((StgMove *)rec)->rot.x;
+    rotation.vy = ((StgMove *)rec)->rot.y;
+    rotation.vz = ((StgMove *)rec)->rot.z;
+    RotMatrixYXZ(&rotation, matrix);
     scale.vy = 0x200;
     scale.vx = 0x200;
     scale.vz = ((s8)rec->f0E * 0x10) + 0x100;
-    ScaleMatrix(mtx, &scale);
-    left = rec->f0E - 1;
-    rec->f0E = left;
-    if (left == 0) {
+    ScaleMatrix(matrix, &scale);
+    frames_left = rec->f0E - 1;
+    rec->f0E = frames_left;
+    if (frames_left == 0) {
         func_80031930((u8 *)rec);
     }
 }
 
 extern u32 D_800D9750[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_800D9750 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_800D8E2C(StgFx *hdr) {
-    StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_800D9750[obj->f08])(obj);
-}
-
-extern u8 D_800D9724[];
-extern u8 D_800D9725[];
-
-/* Starts the object: byte 8 = 1, counter 0xD = 0, two color/shape words, the shape bytes +0x96/+0x97 from the pair table at D_800D9724. */
-void func_800D8E68(StgRec *rec) {
-    rec->f08 = 1;
-    rec->f0D = 0;
-    rec->f88 = 0x3D48002C;
-    rec->f8C = 0x2E808080;
-    rec->f00 = rec->f00 | 0x22;
-    *((u8 *)rec + 0x96) = D_800D9724[rec->f0D * 2]; /* PS1-layout */
-    *((u8 *)rec + 0x97) = D_800D9725[rec->f0D * 2]; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x98) = 0x60; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x9A) = 0xB; /* PS1-layout */
-}
-
-/* Steps the counter 0xD and loads the shape bytes +0x96/+0x97 from the pair table at D_800D9724; from the 6th step on it calls func_80031930. */
-void func_800D8EDC(StgRec *rec) {
-    u8 n; /* matching: a narrow unsigned copy, indexed through (s8) below; an s32 n changes a listing line */
+/* Runs the shell state selected by f08 through its local handler table.
+ * Called by the shell overlay entry table; the shell operation is in its state handlers.
+ * Proposed Stg_dispatch_state; family copies outside this pool. */
+void func_800D8E2C(StgFx *header) {
+    StgRec *effect = (StgRec *)header;
+    PS1_FN(StgFn, D_800D9750[effect->f08])(effect);
+}exed through (s8) below; an s32 n changes a listing line */
 
     n = rec->f0D + 1;
     rec->f0D = n;
