@@ -2638,7 +2638,7 @@ add rows of the table above here.
 
 | `st05 0x8011B534` | kept; proposal `Stg_blend_and_turn_to_player` | func | Stageasm49 retry retained FUNCTIONAL; short state/heading comment and cycle_block, player, contact, bearing, turn_units, blended_heading, blend_step and turn_direction locals. |
 
-| `st1e/text` `func_80100D84` | `Stg_reset_linked_records` | proposed func | behaviour: reset linked records and clear their mask 0x02; m7-stageasm53: FUNCTIONAL name proposal; assembly side retained; unknown actor/global roles keep existing symbols |
+| `st1e/text` `func_80100D84` | `Stg_reset_linked_records` | func | proposed (m7-stageasm53; retained m7-solsw91): at frame zero requests entry 5, resets f24 and clears mask 0x02 in three linked records; FUNCTIONAL, own fixture. |
 
 | `st05/text_80116F7C` `func_801188C0` | `Stg_step_collision_motion` | proposed func | behaviour: step actor motion and collision response; m7-stageasm53: FUNCTIONAL name proposal; assembly side retained; unknown actor/global roles keep existing symbols |
 
