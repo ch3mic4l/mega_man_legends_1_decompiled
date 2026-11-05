@@ -2,7 +2,8 @@
 
 Base: master merge `403154673d312d08fb116f521a707606c0ad0046` (master
 `0cd0f24bfff09d7a26ccb3dd84c49e5391653146`). One promotion:
-st05 `func_8011CF8C`, 184 B, now plain C without its D12 allocation branch.
+st05 `func_8011CF8C`, 184 B, now plain C without its D12 allocation branch
+or the carry temp removed in r2 (measurements below).
 The other eleven entries retain their existing FUNCTIONAL bodies and ASM sides.
 
 ## Scope and method
@@ -43,7 +44,7 @@ No busy source, shared layout header, protected function or foreign lane changed
 | st0e `func_80106E9C` | 0 / 0 | 256 | unchanged FUNCTIONAL; D12 |
 | st14 `func_80111330` | 0 / 0 | 256 | unchanged FUNCTIONAL; D12 |
 | st1a `func_801206A0` | 0 / 0 | 256 | unchanged FUNCTIONAL; D12 |
-| st05 `func_8011CF8C` | 0 / 0 | 184 | MATCHING; independent-store order allowed 11-01 |
+| st05 `func_8011CF8C` | 0 / 0 | 184 | MATCHING after r2 carry-temp removal; independent-store order allowed 11-01 |
 | st05 `func_8011F720` | 19 / 95 | 616 | unchanged FUNCTIONAL; D14 |
 | st14 `func_8010E800` | 0 / 0 | 160 | unchanged FUNCTIONAL; D14 |
 
@@ -91,7 +92,7 @@ no job was submitted then. Automatic approval initially rejected farm egress;
 a retry citing the brief's explicit private-NFS authorization was approved.
 The successful run used the repository farm tool, never permuter@home.
 
-## st05 func_8011CF8C: honest promotion
+## st05 func_8011CF8C: r1 promotion, corrected in r2
 
 Deleting its duplicate allocation-call arms alone gives **15 / 681 / 192**
 against 184 B: the compiler also saves a register for the header constant.
@@ -106,14 +107,17 @@ byte +2 gives **2 / 20 / 184**. Three nearby independent-store orders match;
 the retained one is kind / byte +2 / clear +4 / byte +3. Other measured orders
 give 2 / 20, 3 / 25 and 2 / 10, all 184 B. The 11-01 ruling explicitly allows
 any order of independent stores to distinct fields with no read or call between.
-There are no duplicate branches, parked constants, unused frame locals or
-pointers held across calls. The signed counter is original-width evidence:
+The r1 review found an inherited carry temp across the unrelated y store;
+that refused 11-02 form is removed by r2 below. There are no duplicate branches,
+parked constants, unused frame locals or pointers held across calls.
+The signed counter is original-width evidence:
 `formlint` widening it gives 36 differing lines and 184 -> 164 B.
 
 The source reads enclosing-record halfwords at +0x198/+0x19C through
 +0x1E0/+0x1E4, all within `StgRec`; it does not index `f180[12]`.
-The separate naming pass corrects that old comment, uses `source_x`, and retains
-the address name because the visual meaning of kind 3 is not identified.
+The separate naming pass corrects that old comment and retains the address name
+because the visual meaning of kind 3 is not identified. Its r1 `source_x` local
+was removed in r2 in favor of reading each source halfword at its own store.
 No standalone fixture for this function existed to retire. Existing caller
 fixtures and their wrapper remain intact. Final linked `tools/diff.py`: MATCH;
 `make check`: all 251 files byte-identical.
@@ -128,3 +132,28 @@ fixtures and their wrapper remain intact. Final linked `tools/diff.py`: MATCH;
 
 No open ruling questions. Exact final check and farmtest results are recorded in
 `.team/m7-retry15b-report.md`; the permuter verdict is not a function-test verdict.
+
+## m7-retry15b r2: remove the carry temp
+
+Review base: `d30e9655509ce6331b943bd1ca5f38b227a46dc6`. The r1 form loaded
+`source_x` before the unrelated `f1E` store and used it afterward, a refused
+carry temp under the 11-02 rule. Remove the local and directly read each source
+halfword in its own assignment. All six orders below use the unchanged header
+stores and loop, the normal compiler settings, and `tools/diff.py func_8011CF8C
+--unit st05/text_8011A194` after rebuilding the linked st05 ELF. Target: 184 B.
+
+| direct-read store order | built B | differing lines | score |
+|---|---:|---:|---:|
+| f1C / f1E / f20 | 184 | 0 (MATCH) | 0 |
+| f1C / f20 / f1E | 184 | 21 | 850 |
+| f1E / f1C / f20 | 188 | 21 | 490 |
+| f1E / f20 / f1C | 188 | 21 | 510 |
+| f20 / f1C / f1E | 184 | 21 | 860 |
+| f20 / f1E / f1C | 184 | 4 | 20 |
+
+Retained the ascending f1C / f1E / f20 form: MATCHING, 184 B, no carry temp.
+The short human comment remains accurate; no symbol, ABI, layout or compiler
+setting changed. Its s32 counter probe now gives 39 differing lines and 172 B;
+the NEEDED comment records these r2 figures. No ruling question remains.
+Final checks and exact-SHA normal
+and sanitizer farm results belong to `.team/m7-retry15b-r2-report.md`.

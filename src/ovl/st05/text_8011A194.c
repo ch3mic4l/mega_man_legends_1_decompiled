@@ -2134,22 +2134,20 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011CE1C);
  * Reads x/z halfwords at obj + 0x198/0x19C, then every 0x18 bytes, and sets each effect's y to -0x14.
  * Object-state routines in this file call it. The visual meaning of kind 3 is unknown, so the function keeps its address name. */
 void func_8011CF8C(StgRec *obj) {
-    s16 i; /* NEEDED (formlint): s32 gives 36 differing lines, 184 -> 164 B; the asm sign-extends the counter by 16. */
+    s16 i; /* NEEDED (formlint): s32 gives 39 differing lines, 184 -> 172 B; the asm sign-extends the counter by 16. */
     StgFx *fx;
 
     for (i = 0; i < 4; i++) {
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
             u8 *step = (u8 *)obj + (i + 1) * 0x18; /* PS1-layout: the (i + 1)-th 0x18-byte step from the record's start */
-            u32 source_x;
 
             fx->kind = 3;
             fx->f2 = 0x83;
             *((u8 *)fx + 4) = 0; /* PS1-layout: the unnamed byte at 0x04 */
             fx->f3 = 3;
-            source_x = *(u16 *)(step + 0x180); /* PS1-layout */
+            fx->f1C = *(u16 *)(step + 0x180); /* PS1-layout */
             fx->f1E = -0x14;
-            fx->f1C = source_x;
             fx->f20 = *(u16 *)(step + 0x184); /* PS1-layout */
         }
     }
