@@ -4032,7 +4032,9 @@ void func_8010C400(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* Returns 1 when Sce_flag_test(f0C + 0x400) is 0 and the signed byte f0E is not -1; otherwise 0. */
+/* Readiness test of a stage record: 1 when scene flag 0x400 + f0C is still clear and the
+ * signed byte f0E is set (not -1), else 0. Callers test only the low byte. Written as an
+ * early return: a single `return a && b` form turns into gcc's store-flag tail. */
 s32 func_8010C420(StgRec *obj) {
     if (Sce_flag_test(obj->f0C + 0x400) != 0 || (s8)obj->f0E == -1) {
         return 0;

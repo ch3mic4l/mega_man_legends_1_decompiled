@@ -2103,3 +2103,11 @@ st1e `func_80101AF0`, `func_80101CB8`) remain unchanged FUNCTIONAL. Their
 existing comments, locals, fixtures and names are retained. No new name is
 asserted: the stage objects are not identified beyond their existing behaviour.
 See `docs/hard-m7-astrasw4.md` for the typed-field and StgScale measurements.
+
+## m7-retry15c r1
+
+2026-11-05: family 185 (st13 `func_8010C420`, st1d `func_80113ACC`) became
+MATCHING. Each got a short comment: a readiness test on scene flag
+0x400 + `f0C` and the signed byte `f0E`. The parameter keeps its name `obj`. No
+function or field name is asserted, because the flag's meaning and the role of
+`f0E` are not known, so there are no `docs/naming.md` rows.
