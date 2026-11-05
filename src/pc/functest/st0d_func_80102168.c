@@ -3,13 +3,14 @@
  * only f00 |= 2, the next sees all initialization stores. After 2864, f09 = 0
  * and the reread f08 increments modulo 256. Whole images checked at each call. */
 #include "functest.h"
+#include "ovl/stgrec.h"
 #include "memmap.h"
 #include "runtime.h"
 #include "wraps.h"
 #include <stdint.h>
 #include <string.h>
 
-void st0d__func_80102168(void *, s32, void *);
+void st0d__func_80102168(StgRec *, s32, StgInitA *);
 #define REC 0x140000u
 #define WIN 0x600u
 static u8 expected[WIN];
@@ -48,7 +49,7 @@ void functest_st0d_func_80102168(void) {
         for (i = 0; i < WIN; i++) expected[i] = (u8)(i * 43 + n * 17 + (i >> 3));
         memcpy(ps1ram + REC, expected, WIN);
         expected[0] |= 2; step = 0;
-        st0d__func_80102168(ps1ram + REC, (s32)(n * 7919), ps1ram + REC + init_off);
+        st0d__func_80102168((StgRec *)(ps1ram + REC), (s32)(n * 7919), (StgInitA *)(ps1ram + REC + init_off));
         FT_CHECK(step == 3 && memcmp(expected, ps1ram + REC, WIN) == 0);
     }
     ft_gen_hook = oldhook;
