@@ -202,11 +202,11 @@ void func_80103D8C(StgRec *rec) {
 
     target->f0C = 1;
     /* NEEDED: caching the f98 address changes 58 lines (380 -> 340 B); each arm reads the source frame. */
-    switch ((u8)rec->fAC) {
+    switch ((u8)rec->fAC) { /* NEEDED: cast (u8) removed (expression); 1 differing line (formlint). */
     case 0:
         return;
     case 1:
-        sample = D_801079E4[*PS1_P(u8, rec->f98)];
+        sample = D_801079E4[*PS1_P(u8, rec->f98)]; /* NEEDED: reread rec->f98 x6 cached in a new local of the field's own type; 58 differing lines, size 380 -> 340 B (formlint). */
         target->f58 = -sample;
         return;
     case 2: /* the same body as case 1, kept as its own arm: merging the labels changes 56 listing lines */
@@ -366,7 +366,7 @@ void func_80104184(StgRec *rec) {
     intensity = rec->f0D;
     *(s32 *)((u8 *)rec + 0x18) = intensity + ((u32)intensity << 8) + ((u32)intensity << 16) + 0x2E000000; /* PS1-layout */
     /* (s8) kept: without it 5 differing lines (140 -> 132 B) (formlint) */
-    *(u16 *)((u8 *)rec + 0x24) += (s8)rec->f0F; /* PS1-layout: child size halfword */
+    *(u16 *)((u8 *)rec + 0x24) += (s8)rec->f0F; /* PS1-layout: child size halfword */ /* NEEDED: cast (s8) removed; 5 differing lines, size 140 -> 132 B (formlint). */
     *(u16 *)((u8 *)rec + 0x1E) += rec->f28; /* PS1-layout: child y halfword */
 }
 
@@ -413,7 +413,7 @@ void func_801042A0(StgRec *emitter) {
             child[0x22] = (rand() & 3) * 0x20 + 0x20; /* PS1-layout: effect record field */
             child[0x23] = 0; /* PS1-layout: effect record field */
             /* (s8) kept: without it 2 differing lines (328 -> 320 B) (formlint) */
-            *(u16 *)(child + 0x24) = (s8)emitter->f0E; /* PS1-layout: effect record field */
+            *(u16 *)(child + 0x24) = (s8)emitter->f0E; /* PS1-layout: effect record field */ /* NEEDED: cast (s8) removed; 2 differing lines, size 328 -> 320 B (formlint). */
             child[0xF] = emitter->f0F; /* PS1-layout: effect record field */
             *(u32 *)(child + 0x28) = emitter->f28; /* PS1-layout: effect record field */
             *(u32 *)(child + 0x2C) = PS1_A(emitter); /* PS1-layout: effect record field */
@@ -647,7 +647,7 @@ void func_801048C0(StgRec *rec) {
     RotMatrixY(yaw, (MATRIX *)yaw_matrix);
     ApplyMatrixSV((MATRIX *)yaw_matrix, &local_offset, &world_offset);
     /* the parent address is read again for each halfword: caching it local_offset a local changes 4 listing lines */
-    fx->f1C = PS1_P(StgFx, rec->f28)->f1C + world_offset.vx;
+    fx->f1C = PS1_P(StgFx, rec->f28)->f1C + world_offset.vx; /* NEEDED: reread rec->f28 x3 cached in a new local of the field's own type; 4 differing lines (formlint). */
     fx->f1E = PS1_P(StgFx, rec->f28)->f1E + world_offset.vy;
     fx->f20 = PS1_P(StgFx, rec->f28)->f20 + world_offset.vz;
 }
@@ -692,9 +692,9 @@ void func_80104AB8(StgFx *fx) {
     SVECTOR local_offset;
     SVECTOR world_offset;
     StgRec *parent;
-    u16 yaw; /* narrow: widening it to u32/s32 changes 7 lines and shrinks the function from 532 to 528 bytes (the yaw is read, passed as s16 and stored as a halfword) */
+    u16 yaw; /* narrow: widening it to u32/s32 changes 7 lines and shrinks the function from 532 to 528 bytes (the yaw is read, passed as s16 and stored as a halfword) */ /* NEEDED: local yaw; u16 -> u32: 7 differing lines, size 532 -> 528 B (formlint). NEEDED: local yaw; u16 -> s32: 7 differing lines, size 532 -> 528 B (formlint). */
     s32 child_angle;
-    s16 child_radius; /* narrow: an s32 local changes 4 lines (the second rand's mask and add are scheduled later) */
+    s16 child_radius; /* narrow: an s32 local changes 4 lines (the second rand's mask and add are scheduled later) */ /* NEEDED: local child_radius; s16 -> s32: 4 differing lines (formlint). */
 
     parent = PS1_P(StgRec, fx->f28);
     yaw = parent->f56;
@@ -709,7 +709,7 @@ void func_80104AB8(StgFx *fx) {
     yaw_mtx[5] = 0;
     yaw_mtx[6] = 0;
     yaw_mtx[7] = 0;
-    RotMatrixY((s16)yaw, (MATRIX *)yaw_mtx);
+    RotMatrixY((s16)yaw, (MATRIX *)yaw_mtx); /* NEEDED: cast (s16) removed (expression); 6 differing lines, size 532 -> 528 B (formlint). */
     ApplyMatrixSV((MATRIX *)yaw_mtx, &local_offset, &world_offset);
     fx->f1C = ((s32)parent->f1C >> 16) + (u16)world_offset.vx;
     fx->f1E = ((s32)parent->f20 >> 16) + (u16)world_offset.vy;
@@ -719,12 +719,12 @@ void func_80104AB8(StgFx *fx) {
         *(s32 *)((u8 *)fx + 0x38) = *(s32 *)((u8 *)fx + 0x38) + 0x8000; /* PS1-layout */
         *(s32 *)((u8 *)fx + 0x3C) = *(s32 *)((u8 *)fx + 0x3C) - 0x147A; /* PS1-layout */
     }
-    fx->f26 = (fx->f26 + 1) & 3; /* f26 is reread below (not cached local_offset a local): caching it changes 10 lines and shrinks the function from 532 to 524 bytes */
+    fx->f26 = (fx->f26 + 1) & 3; /* f26 is reread below (not cached local_offset a local): caching it changes 10 lines and shrinks the function from 532 to 524 bytes */ /* NEEDED: reread fx->f26 x3 cached in a new local of the field's own type; 12 differing lines, size 532 -> 524 B (formlint). */
     fx->f24 = (s32)fx->f34 >> 16;
     fx->f22 = D_80107AC4[fx->f26 * 4];
     fx->f23 = D_80107AC5[fx->f26 * 4];
     fx->f0E++;
-    if ((s8)fx->f0E == 4) {
+    if ((s8)fx->f0E == 4) { /* NEEDED: cast (s8) removed (expression); 18 differing lines (formlint). */
         StgFx *child = (StgFx *)func_80031618();
         if (child != NULL) {
             child->kind = 1;
@@ -808,7 +808,7 @@ void func_80104D88(StgRec *rec) {
     yaw_matrix[5] = 0;
     yaw_matrix[6] = 0;
     yaw_matrix[7] = 0;
-    RotMatrixY((s16)yaw, (MATRIX *)yaw_matrix);
+    RotMatrixY((s16)yaw, (MATRIX *)yaw_matrix); /* NEEDED: cast (s16) removed (expression); 6 differing lines, size 320 -> 312 B (formlint). */
     ApplyMatrixSV((MATRIX *)yaw_matrix, &local_offset, &world_offset);
     ((StgFx *)rec)->f1C = world_offset.vx + (parent->fix.x >> 16);
     ((StgFx *)rec)->f1E = world_offset.vy + (parent->fix.y >> 16);
@@ -848,7 +848,7 @@ void func_80104F1C(StgRec *rec) {
     } else {
         ((StgFx *)rec)->f18 = D_80107AE4[frame];
         ((StgFx *)rec)->f24 = ((StgFx *)rec)->f24 + 0x10;
-        if ((u16)((StgFx *)rec)->f24 >= 0x121) {
+        if ((u16)((StgFx *)rec)->f24 >= 0x121) { /* NEEDED: cast (u16) removed (expression); 4 differing lines, size 128 -> 132 B (formlint). */
             ((StgFx *)rec)->f24 = 0x120;
         }
     }
@@ -894,7 +894,7 @@ void func_80104FF8(StgRec *rec) {
     yaw_matrix[5] = 0;
     yaw_matrix[6] = 0;
     yaw_matrix[7] = 0;
-    RotMatrixY((s16)yaw, (MATRIX *)yaw_matrix);
+    RotMatrixY((s16)yaw, (MATRIX *)yaw_matrix); /* NEEDED: cast (s16) removed (expression); 11 differing lines, size 500 -> 496 B (formlint). */
     ApplyMatrixSV((MATRIX *)yaw_matrix, &local_offset, &world_offset);
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
@@ -1003,7 +1003,7 @@ StgFx *func_801052F4(s32 parent_address, s16 offset_x, s16 offset_y, s16 offset_
 /* Kind-7 subtype 0 from Stg_fx7_handlers: initializes a sprite, fades its grey, moves y by -1
  * and expands size by 6 each tick; releases it when its countdown expires. */
 void Stg_fx_fade_expand(StgFx *fx) {
-    s16 timer; /* narrow on purpose: widening it changes 6 lines and shrinks the function from 228 to 220 bytes */
+    s16 timer; /* narrow on purpose: widening it changes 6 lines and shrinks the function from 228 to 220 bytes */ /* NEEDED: local timer; s16 -> s32: 6 differing lines, size 228 -> 220 B (formlint). */
 
     if (fx->f08 == 0) {
         fx->f14 = 0x3D08002E;
