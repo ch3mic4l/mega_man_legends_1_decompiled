@@ -9,8 +9,7 @@
 void func_80051BAC(u8 *rec);
 extern u32 D_800D8F50[];
 
-/* Dispatch the shell state from D_800D8F50[f08], then call func_80051BAC.
- * The shared dispatcher family has callers and copies outside this pool. */
+/* Calls D_800D8F50[f08](rec), then func_80051BAC(rec). */
 void func_800D8804(StgHdlRec *rec) {
     PS1_FN(StgHdlFn, D_800D8F50[rec->f08])(rec);
     func_80051BAC((u8 *)rec);
@@ -22,9 +21,10 @@ extern u8 D_800D8F04[0xC];
 extern u16 Shl_shell_widths[8];
 extern s32 D_800D8F20[8];
 
-/* Initialize a ballistic shell from player pitch, record heading and variants.
- * Clear its near-object mask, seed motion and size, register contact, and play
- * sound 0x12F before entering the flight state. */
+/* The spawn of the shell: flags it (f00 |= 0xA, f06 |= 0x20), clears its near-object mask, aims it at the angle of func_80039B80 less 0x80 and the
+ * record's heading f64, and scales the unit forward vector by the speed func_80037634(player, 0xA) into f44..f48 (the vector itself kept at +0xA4) with an upward pull f4E of 0x200; the
+ * position is taken from the high halfwords of the 16.16 words (and copied to +0x90), the player's byte +0x544 picks the word f88 from D_800D8F20 and
+ * the halfword +0x98 from Shl_shell_widths, the fixed-point position and the position are saved at +0x34 and +0x2C, and the launch sound 0x12F plays. */
 void Shl_initialize_ballistic_shell(StgHdlRec *handler) {
     StgRec *shell = (StgRec *)handler;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
@@ -89,6 +89,10 @@ void Shl_initialize_ballistic_shell(StgHdlRec *handler) {
 void func_800D8BE8(StgRec *obj);
 extern u8 D_800D8F40[16]; /* 8 byte pairs, indexed by (f0B & 7) * 2 */
 
+/* Per-frame step of the shell: a hit (func_80037694 with flag 0x40) or a run-out timer (f7C) ends it (the burst of func_800D8BE8, the sound 0x130 at its
+ * position, release by func_80031930); else the previous fixed-point position and the position are saved at +0x34 and +0x2C, the vertical speed f46 gains
+ * f4E, the 16.16 position advances by the speed (f44, f46, f48) << 8, its high halfwords become the position (and its copy at +0x90), and the frame
+ * counter f0B picks the byte pair at +0x96/+0x97 from D_800D8F40 before the near-object registration of func_800D8E48. */
 /* Proposed Shl_update_ballistic_shell: advance shell motion and size animation.
  * A hit or nonzero f7C spawns the burst, plays sound 0x130 and frees the shell;
  * otherwise refresh its contact registration. Existing identical arms need a
@@ -147,6 +151,11 @@ void func_800D8A88(StgHdlRec *h) {
 
 extern s8 D_800B56F4;
 
+/* Spawns effect records with func_80031618(), each filled only when the allocation is not NULL
+ * (kind = 5, f2 = 0x80, f3 = 2, f0E = 1, f38 as below). When D_800B56F4 == 0: one with f0D = 1 and
+ * f38 = obj->pos, then four (i = 0 to 3) with f0D = 0 and f38 = obj->pos offset in x by (rcos(i <<
+ * 10) * 0x96) >> 12 and in z by (rsin(i << 10) * 0x96) >> 12. Otherwise: one with f0D = 2 and f38
+ * = obj->pos, then eight (i = 0 to 7) with f0D = 1 and the offsets from i << 9 with radius 0xFA. */
 /* Proposed Shl_spawn_shell_burst: allocate the shell termination effects.
  * D_800B56F4 selects four or eight radial effects plus a central effect at obj.
  * Its flight-state caller needs a separate body-change task before renaming. */
@@ -203,6 +212,9 @@ void func_800D8BE8(StgRec *obj) {
     }
 }
 
+/* width = the halfword at +0x98; damage = func_800375D4(D_800B51B0, 1); calls func_8003430C with the
+ * position at +0x14, width, the position at +0x2C, width, 0x200, 0x6000 when f0C != 0 (0x4000 otherwise),
+ * f01, the area at +0xC4, damage | 0x88000000, 0 and 0x80. */
 /* Proposed Shl_update_shell_contact: register contact between the current and
  * saved shell positions, using its width and the player damage value.
  * f0C selects mask 0x6000 or 0x4000; the flight caller blocks a rename here. */
@@ -210,7 +222,7 @@ void func_800D8E48(StgRec *obj) {
     s32 width = *(u16 *)&obj->f98;
     s32 damage = func_800375D4(D_800B51B0, 1);
 
-    if (obj->f0C != 0) { /* matching: the large func_8003430C call is written in both arms (one call with width conditional flag argument changes 20 listing lines and shrinks the function from 188 to 164 bytes) */
+    if (obj->f0C != 0) { /* matching: the large func_8003430C call is written in both arms (one call with a conditional flag argument changes 20 listing lines and shrinks the function from 188 to 164 bytes) */
         func_8003430C((u8 *)obj + 0x14 /* PS1-layout */, width, (u8 *)obj + 0x2C /* PS1-layout */, width, 0x200, 0x6000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, damage | 0x88000000, 0, 0x80);
     } else {
         func_8003430C((u8 *)obj + 0x14 /* PS1-layout */, width, (u8 *)obj + 0x2C /* PS1-layout */, width, 0x200, 0x4000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, damage | 0x88000000, 0, 0x80);
