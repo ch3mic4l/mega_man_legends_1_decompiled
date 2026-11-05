@@ -730,8 +730,12 @@ extern u32 D_801185D0[];
  * fixed-point position and rotation, sets f15E to 0x4210 and a random halfword at +0x4E2, runs the state handler
  * D_801185D0[f08], restarts the animation when fAC changed (func_80032304) or steps it (func_80032538), copies the extension's
  * halfword +0x38 to scratchpad+0x13C, calls func_8003346C, calls func_8002C8CC with 0x80 when f00 bit 1 is set, and with f00
- * bit 0 and extension flag 8 fires func_800341BC (0x50) from the extension. The extension word +0x14 is cleared every frame. */
+ * bit 0 and extension flag 8 fires func_800341BC (0x50) from the extension. The extension word +0x14 is cleared every frame.
+ * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_80111814(ObjHdr *h) {
+    /* device: early address held across calls (D7), refused */
     StgRec *obj = (StgRec *)h;
     u8 *ext;
     StgMove *m = (StgMove *)obj;
@@ -760,6 +764,9 @@ void func_80111814(ObjHdr *h) {
     }
     *(s32 *)(ext + 0x14) = 0; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80110A10", func_80111814);
+#endif
 
 void func_8002F9C4(u8 *, u8 *);
 extern u32 D_8009884C;
