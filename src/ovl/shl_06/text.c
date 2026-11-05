@@ -9,15 +9,17 @@
 #include "psyq/libc.h"
 
 void func_80051BAC(u8 *rec);
-extern u32 D_800D90CC[];
+extern u32 Shl06_state_handlers[];
 
-/* Calls the handler whose address is D_800D90CC[f08] with the record, then func_80051BAC(rec). */
+/* Runs the shell state selected by f08, then queues its contact target and clears f7C.
+ * Called by the shell overlay entry table; the state table is local to this shell.
+ * Proposed Stg_dispatch_and_queue_contact; family copies outside this pool. */
 void func_800D8804(StgHdlRec *rec) {
-    PS1_FN(StgHdlFn, D_800D90CC[rec->f08])(rec);
+    PS1_FN(StgHdlFn, Shl06_state_handlers[rec->f08])(rec);
     func_80051BAC((u8 *)rec);
 }
 
-/* The effect record func_800D8DD8 copies (PS1-layout: offsets in the comments; StgPos and StgPos32 as the stage records have them). */
+/* The effect record Shl06_copy_shot copies (PS1-layout: offsets in the comments; StgPos and StgPos32 as the stage records have them). */
 typedef struct Shl06Rec {
     u8 f00;         /* 0x00 */
     u8 pad1;
@@ -32,12 +34,13 @@ typedef struct Shl06Rec {
 } Shl06Rec;
 PS1_LAYOUT(Shl06Rec, 0x68);
 
-void func_800D8DD8(Shl06Rec *src, Shl06Rec *dst);
-void func_800D8E44(StgRec *r, s32 ang, s32 spread);
+void Shl06_copy_shot(Shl06Rec *src, Shl06Rec *dst);
+void Shl06_launch_shot(StgRec *r, s32 ang, s32 spread);
 
-/* Aims the shot, then allocates two to six copies with random spread.
- * The player level enables each extra pair; failed allocations consume
- * no random draw. Queues the firing sound after all launch attempts. */
+/* Aims the original shot, then attempts two extra shots and up to two additional pairs.
+ * The player level enables each extra pair; failed allocations consume no random draw.
+ * Queues the firing sound after all launch attempts; runs as state 0.
+ * Proposed Shl06_initialize_spread_shots; FUNCTIONAL. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: scalar aim and sequenced random draws change the PS1 schedule. */
 void func_800D8854(StgHdlRec *header) {
@@ -48,44 +51,44 @@ void func_800D8854(StgHdlRec *header) {
 
     Nearobj_mask_clear(shot->f0D);
     aim = func_80039B80();
-    func_800D8E44(shot, aim, shot->f64);
+    Shl06_launch_shot(shot, aim, shot->f64);
     child = func_80031598();
     if (child != NULL) {
-        func_800D8DD8((Shl06Rec *)shot, (Shl06Rec *)child);
+        Shl06_copy_shot((Shl06Rec *)shot, (Shl06Rec *)child);
         spread = (rand() & 0x1F) + 0x80;
-        func_800D8E44((StgRec *)child, aim, shot->f64 + spread);
+        Shl06_launch_shot((StgRec *)child, aim, shot->f64 + spread);
     }
     child = func_80031598();
     if (child != NULL) {
-        func_800D8DD8((Shl06Rec *)shot, (Shl06Rec *)child);
+        Shl06_copy_shot((Shl06Rec *)shot, (Shl06Rec *)child);
         spread = (rand() & 0x1F) - 0x80;
-        func_800D8E44((StgRec *)child, aim, shot->f64 + spread);
+        Shl06_launch_shot((StgRec *)child, aim, shot->f64 + spread);
     }
     if (*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x528) > 0) { /* PS1-layout: the player's signed level byte +0x528 */
         child = func_80031598();
         if (child != NULL) {
-            func_800D8DD8((Shl06Rec *)shot, (Shl06Rec *)child);
+            Shl06_copy_shot((Shl06Rec *)shot, (Shl06Rec *)child);
             spread = (rand() & 0x1F) + 0x100;
-            func_800D8E44((StgRec *)child, aim, shot->f64 + spread);
+            Shl06_launch_shot((StgRec *)child, aim, shot->f64 + spread);
         }
         child = func_80031598();
         if (child != NULL) {
-            func_800D8DD8((Shl06Rec *)shot, (Shl06Rec *)child);
+            Shl06_copy_shot((Shl06Rec *)shot, (Shl06Rec *)child);
             spread = (rand() & 0x1F) - 0x100;
-            func_800D8E44((StgRec *)child, aim, shot->f64 + spread);
+            Shl06_launch_shot((StgRec *)child, aim, shot->f64 + spread);
         }
         if (*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x528) >= 2) { /* PS1-layout */
             child = func_80031598();
             if (child != NULL) {
-                func_800D8DD8((Shl06Rec *)shot, (Shl06Rec *)child);
+                Shl06_copy_shot((Shl06Rec *)shot, (Shl06Rec *)child);
                 spread = (rand() & 0x1F) + 0x180;
-                func_800D8E44((StgRec *)child, aim, shot->f64 + spread);
+                Shl06_launch_shot((StgRec *)child, aim, shot->f64 + spread);
             }
             child = func_80031598();
             if (child != NULL) {
-                func_800D8DD8((Shl06Rec *)shot, (Shl06Rec *)child);
+                Shl06_copy_shot((Shl06Rec *)shot, (Shl06Rec *)child);
                 spread = (rand() & 0x1F) - 0x180;
-                func_800D8E44((StgRec *)child, aim, shot->f64 + spread);
+                Shl06_launch_shot((StgRec *)child, aim, shot->f64 + spread);
             }
         }
     }
@@ -101,11 +104,11 @@ typedef struct {
     s32 v;
 } Shl06ShotSize;
 PS1_LAYOUT(Shl06ShotSize, 0x08);
-extern Shl06ShotSize D_800D909C[6];
-void func_800D8C2C(StgRec *rec);
-void func_800D8D28(StgRec *obj);
+extern Shl06ShotSize Shl06_display_size_pairs[6];
+void Shl06_spawn_impact(StgRec *rec);
+void Shl06_register_collision(StgRec *obj);
 
-/* Updates shot motion and history, then cycles its six glow colours.
+/* Updates shot motion and history, then cycles its six display-size pairs.
  * Contact spawns a burst and frees the shot; reaching its lifetime limit
  * also frees it. Live shots update their collision entry after moving. */
 void Shl06_update_shot(StgHdlRec *header) {
@@ -116,7 +119,7 @@ void Shl06_update_shot(StgHdlRec *header) {
     u32 x, y, z;
 
     if (func_80037694((u8 *)shot, 0x20) != 0 || shot->f7C != 0) {
-        func_800D8C2C(shot);
+        Shl06_spawn_impact(shot);
         func_80031930((u8 *)shot);
         return;
     }
@@ -144,42 +147,44 @@ void Shl06_update_shot(StgHdlRec *header) {
     ((StgPosUV *)((u8 *)shot + 0x90))->y = y; /* PS1-layout */
     shot->pos.z = z;
     ((StgPosUV *)((u8 *)shot + 0x90))->z = z; /* PS1-layout */
-    func_800D8D28(shot);
+    Shl06_register_collision(shot);
     shot->f09++;
     if (shot->f09 >= 6) {
         shot->f09 = 0;
     }
-    ((u8 *)shot)[0x96] = D_800D909C[shot->f09].u; /* PS1-layout */
-    ((u8 *)shot)[0x97] = D_800D909C[shot->f09].v; /* PS1-layout */
+    ((u8 *)shot)[0x96] = Shl06_display_size_pairs[shot->f09].u; /* PS1-layout */
+    ((u8 *)shot)[0x97] = Shl06_display_size_pairs[shot->f09].v; /* PS1-layout */
 }
 
 extern s8 D_800B56D4;
 
-/* If func_80031618() returns a record fx: kind = 5, f2 = 0x80, f3 = 2, f0D = D_800B56D4 capped at
- * 2 (a value >= 3 becomes 2), f0E = 1, f38 = the position of rec. */
-void func_800D8C2C(StgRec *rec) {
+/* Allocates an impact effect at the shot position when contact ends flight.
+ * D_800B56D4 selects its variant, capped at 2. */
+void Shl06_spawn_impact(StgRec *rec) {
     StgFx *fx;
-    s32 capped;
+    s32 variant;
 
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 5;
         fx->f2 = 0x80;
         fx->f3 = 2;
-        capped = D_800B56D4;
-        if (capped >= 3) {
-            capped = 2;
+        variant = D_800B56D4;
+        if (variant >= 3) {
+            variant = 2;
         }
-        fx->f0D = capped;
+        fx->f0D = variant;
         fx->f0E = 1;
         fx->f38 = rec->pos;
     }
 }
 
-/* Empty: the body does nothing. */
-void func_800D8CB8(StgRec *r, MATRIX *m) {}
+/* Empty launch hook called with the shot and its matrix; neither argument is used.
+ * The intended operation is unknown, so its address name is retained. */
+void func_800D8CB8(StgRec *shot, MATRIX *matrix) {}
 
-/* The copy of shl_03's func_800D8CF4 (identical code): spawns an effect record when the allocator has a free one. */
+/* Allocates a kind-1, variant-0x83 trail effect at the source position.
+ * The identical shl_03 helper is used on odd live shot frames; this copy has no direct C caller. */
 void func_800D8CC0(ShlSrc *src) {
     StgFx *fx;
 
@@ -194,21 +199,22 @@ void func_800D8CC0(ShlSrc *src) {
     }
 }
 
-/* player_val = func_800375D4(D_800B51B0, 6). Calls func_8003430C(rec + 0x14, 0x20, rec + 0x2C, 0x20,
- * 0x200, flag, f01, rec + 0xC4, player_val | 0x88000000, 0, 0x80), where flag is 0x6000 if the signed byte
- * f0C is nonzero, else 0x4000. */
-void func_800D8D28(StgRec *obj) {
-    s32 player_val = func_800375D4(D_800B51B0, 6);
+/* Registers the current and previous shot positions with extent 0x20.
+ * The player's slot-6 value supplies the contact tag; f0C selects mask 0x6000 or 0x4000.
+ * Called at launch and after each live flight step. */
+void Shl06_register_collision(StgRec *obj) {
+    s32 contact_value = func_800375D4(D_800B51B0, 6);
 
     if (obj->f0C != 0) { /* matching: the large func_8003430C call is written in both arms (one call with a local `s32 flag`, assigned `obj->f0C != 0 ? 0x6000 : 0x4000` just before it, changes 21 listing lines and shrinks the function from 176 to 148 bytes) */
-        func_8003430C((u8 *)obj + 0x14 /* PS1-layout */, 0x20, (u8 *)obj + 0x2C /* PS1-layout */, 0x20, 0x200, 0x6000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, player_val | 0x88000000, 0, 0x80);
+        func_8003430C((u8 *)obj + 0x14 /* PS1-layout */, 0x20, (u8 *)obj + 0x2C /* PS1-layout */, 0x20, 0x200, 0x6000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, contact_value | 0x88000000, 0, 0x80);
     } else {
-        func_8003430C((u8 *)obj + 0x14 /* PS1-layout */, 0x20, (u8 *)obj + 0x2C /* PS1-layout */, 0x20, 0x200, 0x4000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, player_val | 0x88000000, 0, 0x80);
+        func_8003430C((u8 *)obj + 0x14 /* PS1-layout */, 0x20, (u8 *)obj + 0x2C /* PS1-layout */, 0x20, 0x200, 0x4000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, contact_value | 0x88000000, 0, 0x80);
     }
 }
 
-/* Copies from src to dst: f02, f0C, pos, fix and f64; also sets dst f00 = 1. */
-void func_800D8DD8(Shl06Rec *src, Shl06Rec *dst) {
+/* Copies the shot's type, owner, position, fixed-point coordinates and heading to a fresh slot.
+ * Sets its active byte; called before launching each extra spread shot. */
+void Shl06_copy_shot(Shl06Rec *src, Shl06Rec *dst) {
     dst->f00 = 1;
     dst->f02 = src->f02;
     dst->f0C = src->f0C;
@@ -217,81 +223,79 @@ void func_800D8DD8(Shl06Rec *src, Shl06Rec *dst) {
     dst->f64 = src->f64;
 }
 
-extern s32 D_800D9090[3]; /* the 12 bytes before D_800D909C */
+extern s32 D_800D9090[3]; /* the 12 bytes before Shl06_display_size_pairs */
 
-/* Throws the record off: its heading is ang minus a random 0x10..0x1F, tilted by spread (& 0xFFF); the unit vector -0x1000 on z, turned by it, is scaled
- * by the player's value (func_80037634, slot 6) plus a random 0..0x1F into the speeds f44/f46/f48 (>> 4) and copied to 0xA4. The position and the display
- * position at 0x90 are refreshed from the high halves of the fixed-point position at 0x1C; the fixed-point words and the position copy are then copied
- * whole (fix2 = fix keeps the fractional halves, pos2 = pos); the size bytes at 0x96/0x97 come from the first pair of D_800D909C (u, v), 0x18 is
- * stored at 0x98, and the record goes on to func_800D8CB8 and func_800D8D28 (state 0 or not selects the pos word 0x4208 or 0x6208). */
-void func_800D8E44(StgRec *r, s32 ang, s32 spread) {
-    SVECTOR vel;
-    SVECTOR rot;
-    VECTOR out;
-    MATRIX mat;
+/* Launches a shot using the supplied pitch and yaw with random pitch and speed variation.
+ * Initializes motion history, display and collision from the player's slot-6 speed.
+ * Called for the original shot and each allocated spread copy. */
+void Shl06_launch_shot(StgRec *shot, s32 pitch, s32 yaw) {
+    SVECTOR direction;
+    SVECTOR rotation;
+    VECTOR velocity;
+    MATRIX matrix;
     s32 speed;
-    s32 k;
-    StgMove *m = (StgMove *)r;
-    StgPosUV *p90 = (StgPosUV *)((u8 *)r + 0x90); /* PS1-layout */
+    s32 pitch_jitter;
+    StgMove *motion = (StgMove *)shot;
+    StgPosUV *display_pos = (StgPosUV *)((u8 *)shot + 0x90); /* PS1-layout */
     s32 x;
     s32 y;
     s32 z;
 
-    r->f78 = PS1_A(D_800D9090);
-    r->fC4 = 0;
-    *(s32 *)((u8 *)r + 0xC8) = 0; /* PS1-layout */
-    r->f00 |= 2;
-    r->f06 |= 0x20;
-    k = (rand() & 0xF) + 0x10; /* matching: a local for the offset (written inline, cc1 folds the 0x10 into the angle: 8 lines differ) */
-    rot.vx = ang - k;
-    rot.vy = spread & 0xFFF;
-    rot.vz = 0;
-    RotMatrixYXZ(&rot, &mat);
-    vel.vx = 0;
-    vel.vy = 0;
-    vel.vz = -0x1000;
-    ApplyMatrix(&mat, &vel, &out);
-    vel.vx = out.vx;
-    vel.vy = out.vy;
-    vel.vz = out.vz;
-    PS1_RESIDUE(vel.pad); /* the copy to +0xA4 below takes all 8 bytes */
+    shot->f78 = PS1_A(D_800D9090);
+    shot->fC4 = 0;
+    *(s32 *)((u8 *)shot + 0xC8) = 0; /* PS1-layout */
+    shot->f00 |= 2;
+    shot->f06 |= 0x20;
+    pitch_jitter = (rand() & 0xF) + 0x10; /* matching: a local for the offset (written inline, cc1 folds the 0x10 into the angle: 8 lines differ) */
+    rotation.vx = pitch - pitch_jitter;
+    rotation.vy = yaw & 0xFFF;
+    rotation.vz = 0;
+    RotMatrixYXZ(&rotation, &matrix);
+    direction.vx = 0;
+    direction.vy = 0;
+    direction.vz = -0x1000;
+    ApplyMatrix(&matrix, &direction, &velocity);
+    direction.vx = velocity.vx;
+    direction.vy = velocity.vy;
+    direction.vz = velocity.vz;
+    PS1_RESIDUE(direction.pad); /* the copy to +0xA4 below takes all 8 bytes */
     speed = func_80037634((u8 *)D_800B51B0, 6);
     speed += rand() & 0x1F;
-    r->f44 = (u32)(vel.vx * speed) >> 4;
-    r->f46 = (u32)(vel.vy * speed) >> 4;
-    r->f48 = (u32)(vel.vz * speed) >> 4;
-    *(StgPos *)((u8 *)r + 0xA4) = *(StgPos *)&vel; /* PS1-layout */
-    x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
-    y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
-    z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
-    r->f4C = 0;
-    r->f4E = 0x200;
-    r->f50 = 0;
-    r->f88 = 0x3D48000E;
-    r->f8C = 0x2C808080;
-    r->pos.x = x;
-    p90->x = x;
-    r->pos.y = y;
-    p90->y = y;
-    r->pos.z = z;
-    p90->z = z;
-    m->fix2 = m->fix;
-    m->pos2 = m->pos;
+    shot->f44 = (u32)(direction.vx * speed) >> 4;
+    shot->f46 = (u32)(direction.vy * speed) >> 4;
+    shot->f48 = (u32)(direction.vz * speed) >> 4;
+    *(StgPos *)((u8 *)shot + 0xA4) = *(StgPos *)&direction; /* PS1-layout */
+    x = *(u16 *)((u8 *)shot + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
+    y = *(u16 *)((u8 *)shot + 0x22); /* PS1-layout */
+    z = *(u16 *)((u8 *)shot + 0x26); /* PS1-layout */
+    shot->f4C = 0;
+    shot->f4E = 0x200;
+    shot->f50 = 0;
+    shot->f88 = 0x3D48000E;
+    shot->f8C = 0x2C808080;
+    shot->pos.x = x;
+    display_pos->x = x;
+    shot->pos.y = y;
+    display_pos->y = y;
+    shot->pos.z = z;
+    display_pos->z = z;
+    motion->fix2 = motion->fix;
+    motion->pos2 = motion->pos;
     /* the size bytes of the display position, then the halfword at 0x98 and the state byte */
-    p90->u = D_800D909C[0].u;
-    p90->v = D_800D909C[0].v;
-    *(u16 *)((u8 *)r + 0x98) = 0x18; /* PS1-layout */
-    r->f0B = 0;
-    func_800D8CB8(r, &mat);
-    r->f09 = 0;
-    r->f08++;
+    display_pos->u = Shl06_display_size_pairs[0].u;
+    display_pos->v = Shl06_display_size_pairs[0].v;
+    *(u16 *)((u8 *)shot + 0x98) = 0x18; /* PS1-layout */
+    shot->f0B = 0;
+    func_800D8CB8(shot, &matrix);
+    shot->f09 = 0;
+    shot->f08++;
     /* matching: the stores are written in both arms (one shared store of a local `w` hoists the 0x4208 load above the branch and bases the stores on a0) */
-    if (r->state != 0) {
-        r->pos.w = 0x6208;
-        m->pos2.w = 0x6208;
+    if (shot->state != 0) {
+        shot->pos.w = 0x6208;
+        motion->pos2.w = 0x6208;
     } else {
-        r->pos.w = 0x4208;
-        m->pos2.w = 0x4208;
+        shot->pos.w = 0x4208;
+        motion->pos2.w = 0x4208;
     }
-    func_800D8D28(r);
+    Shl06_register_collision(shot);
 }

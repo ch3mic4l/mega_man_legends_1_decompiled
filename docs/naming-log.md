@@ -1128,3 +1128,5 @@ Seven functions of `src/main/game_80031618.c` were made MATCHING by m7-g0unit1 (
 Naming pass for the eight assigned shell files, based at `897f4a11d`. No gameplay expressions, layouts or declarations in shared headers change. External-family and FUNCTIONAL names remain proposals. Uncertain shared fields and model-command data retain offset/address names.
 
 - shl_02: five functions inspected; existing aimed-shot initializer and collision-helper names retained. Three function-name proposals; local record name clarified and comments shortened. Named the local state table.
+
+- shl_06: comments and local names checked throughout; certain local operations and tables named. FUNCTIONAL and external-family names remain proposals; unused hooks keep address names. The paired trail helper is recorded in its separate family commit.
