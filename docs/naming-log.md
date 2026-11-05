@@ -2067,3 +2067,13 @@ Final pool disposition: two MATCHING promotions, eight fresh misses and five
 entries without a new source form. Every unchanged function keeps its existing
 name, comment and fixture; the hard log records all exclusions and rejected
 probes. No additional proposed names, globals, fields or shared types changed.
+
+## m7-astrasw1 r1
+
+Typed-field retry audit: st02 `func_80101FD8`, `func_801028C8`,
+`func_80102D54`, `func_80103704`, and `func_80103F08` all remain unchanged
+FUNCTIONAL. No function was promoted or newly finished, so their existing
+comments, parameters, locals, globals, and fields remain unchanged. The code
+shows registration and initialization of stage records, but does not establish
+their identities well enough for new names. No rename is proposed.
+Measurements: `docs/hard-m7-astrasw1.md`.
