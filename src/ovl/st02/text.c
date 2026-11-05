@@ -1830,13 +1830,13 @@ void func_80102EA4(StgRec *rec) {
 
 /* f20 += 0x30000. When the byte at the address in f98 is 0x11: state++. */
 /* Proposed: Stg_scene_rise_until_frame_11. */
-void func_80102ED4(StgRec *rec) {
-    u8 *animation_frame;
+void func_80102ED4(StgRec *r) {
+    u8 *p;
 
-    rec->f20 += 0x30000;
-    animation_frame = PS1_P(u8, rec->f98);
-    if (*animation_frame == 0x11) {
-        rec->state = (u8)(rec->state + 1);
+    r->f20 += 0x30000;
+    p = PS1_P(u8, r->f98);
+    if (*p == 0x11) {
+        r->state = (u8)(r->state + 1);
     }
 }
 
@@ -1943,11 +1943,11 @@ void func_801031F8(StgRec *rec) {
 /* f24 += 0x268000. When the byte at the address in f98 is 0x18: state++. */
 /* Proposed: Stg_scene_advance_until_frame_18. */
 void func_80103230(StgRec *rec) {
-    u8 *animation_frame;
+    u8 *b;
 
     rec->f24 += 0x268000;
-    animation_frame = PS1_P(u8, rec->f98);
-    if (*animation_frame == 0x18) {
+    b = PS1_P(u8, rec->f98);
+    if (*b == 0x18) {
         rec->state = (u8) (rec->state + 1);
     }
 }
@@ -2266,12 +2266,13 @@ void func_80103B9C(StgRec *rec) {
     }
 }
 
-/* func_800322A8(rec, 9, 0), then the byte at offset 0xA (state) is incremented. */
+/* func_800322A8(h, 9, 0), then the byte at offset 0xA (state) is incremented. */
 /* Proposed: Stg_scene_start_animation_09. */
-void func_80103BE8(StgRec *rec) {
-    u8 *record_bytes = (u8 *)rec;
-    func_800322A8(record_bytes, 9, 0);
-    record_bytes[0xA] = (u8) (record_bytes[0xA] + 1); /* PS1-layout: state byte at +0x0A. */
+/* PS1-layout: state byte at +0x0A. */
+void func_80103BE8(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
+    func_800322A8(arg0, 9, 0);
+    arg0[0xA] = (u8) (arg0[0xA] + 1);
 }
 
 /* When the byte at the address in f98 is 0x12: state++. */
@@ -2288,11 +2289,11 @@ void func_80103C28(StgRec *rec) {
 /* f24 += 0x2C0000. When the byte at the address in f98 is 0x17: state++. */
 /* Proposed: Stg_scene_advance_until_frame_17. */
 void func_80103C58(StgRec *rec) {
-    u8 *animation_frame;
+    u8 *b;
 
     rec->f24 += 0x2C0000;
-    animation_frame = PS1_P(u8, rec->f98);
-    if (*animation_frame == 0x17) {
+    b = PS1_P(u8, rec->f98);
+    if (*b == 0x17) {
         rec->state = (u8) (rec->state + 1);
     }
 }

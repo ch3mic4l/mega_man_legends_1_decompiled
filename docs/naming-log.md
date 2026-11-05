@@ -1112,7 +1112,7 @@ The report lists every other family copy and all dispositions.
 | `func_80102DDC` | `Stg_scene_start_animation_10` (proposed) | D_801076FC state starts animation 0x10, clears the event count and advances state. |
 | `func_80102E1C` | `Stg_scene_wait_four_animation_events` (proposed) | D_801076FC state raises fixed Y and starts animation 0x11 after four occurrences of frame 0x1B. |
 | `func_80102EA4` | `Stg_scene_wait_animation_frame_07` (proposed) | D_801076FC state advances when the animation cursor byte is 7. |
-| `func_80102ED4` | `Stg_scene_rise_until_frame_11` (proposed) | D_801076FC state raises fixed Y and advances on animation frame 0x11. |
+| `func_80102ED4` | `Stg_scene_rise_until_frame_11` (proposed) | D_801076FC state raises fixed Y and advances on animation frame 0x11.  Local naming skipped: original identifiers retained because formlint would require a body edit. |
 | `func_80102F14` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
 | `func_80102F1C` | `Stg_scene_dispatch_animation_10` (proposed) | Actor mode dispatches D_801076FC[state]. |
 | `func_80102F58` | `Stg_scene_start_animation_12` (proposed) | Actor mode starts animation 0x12 only in state zero and then advances state. |
@@ -1125,7 +1125,7 @@ The report lists every other family copy and all dispositions.
 | `func_8010316C` | `Stg_scene_start_animation_19` (proposed) | Actor mode starts animation 0x19 only in state zero and then advances state. |
 | `func_801031B8` | `Stg_scene_start_animation_1A` (proposed) | D_80107710 state starts animation 0x1A, clears the byte timer and advances state. |
 | `func_801031F8` | `Stg_scene_wait_animation_frame_10` (proposed) | D_80107710 state increments the signed byte timer and advances on animation frame 0x10. |
-| `func_80103230` | `Stg_scene_advance_until_frame_18` (proposed) | D_80107710 state advances fixed Z and advances state on animation frame 0x18. |
+| `func_80103230` | `Stg_scene_advance_until_frame_18` (proposed) | D_80107710 state advances fixed Z and advances state on animation frame 0x18.  Local naming skipped: original identifiers retained because formlint would require a body edit. |
 | `func_80103274` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
 | `func_8010327C` | `Stg_scene_dispatch_animation_1A` (proposed) | Actor mode dispatches D_80107710[state]. |
 | `func_801032B8` | `Stg_scene_dispatch_sequence_actor_ab` (proposed) | Actor update dispatches D_80107720[f09] and converts/moves the actor only when f0D is zero. |
@@ -1154,9 +1154,9 @@ The report lists every other family copy and all dispositions.
 | `func_80103B04` | `Stg_scene_start_animation_06` (proposed) | Actor mode starts animation 0x06 only in state zero and then advances state. |
 | `func_80103B50` | `Stg_scene_start_animation_07` (proposed) | Actor mode starts animation 0x07 only in state zero and then advances state. |
 | `func_80103B9C` | `Stg_scene_start_animation_08` (proposed) | Actor mode starts animation 0x08 only in state zero and then advances state. |
-| `func_80103BE8` | `Stg_scene_start_animation_09` (proposed) | D_801079AC state starts animation 9 and advances state. |
+| `func_80103BE8` | `Stg_scene_start_animation_09` (proposed) | D_801079AC state starts animation 9 and advances state.  Local naming skipped: original identifiers retained because formlint would require a body edit. |
 | `func_80103C28` | `Stg_scene_wait_animation_frame_12` (proposed) | D_801079AC state advances on animation frame 0x12. |
-| `func_80103C58` | `Stg_scene_advance_until_frame_17` (proposed) | D_801079AC state advances fixed Z and advances state on animation frame 0x17. |
+| `func_80103C58` | `Stg_scene_advance_until_frame_17` (proposed) | D_801079AC state advances fixed Z and advances state on animation frame 0x17.  Local naming skipped: original identifiers retained because formlint would require a body edit. |
 | `func_80103C98` | comment / locals only; name retained | Empty handler; caller-specific scene/actor identity is not established, so no new symbol name. |
 | `func_80103CA0` | `Stg_scene_dispatch_animation_09` (proposed) | Actor mode dispatches D_801079AC[state]. |
 | `func_80103CDC` | `Stg_scene_dispatch_sequence_actor_cd` (proposed) | Actor update dispatches D_801079BC[f09]. |
