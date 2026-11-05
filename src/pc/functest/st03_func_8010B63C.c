@@ -4,6 +4,7 @@
  * v = 8E6C(r); halfword +0x16 = v, word +0x20 = v << 16, +0x6E/+0xB0/+0xB2 = 0;
  * 22A8(r, 0, 0); f09 = 0 after it. Complete images at every call. */
 #include "functest.h"
+#include "memmap.h"
 #include "wraps.h"
 #include "runtime.h"
 #include <stdint.h>
@@ -52,7 +53,7 @@ static void exercise(unsigned flag, s32 ret, unsigned seed) {
     FT_CHECK(phase == 3 && memcmp(ps1ram + REC, expected, WIN) == 0);
 }
 void functest_st03_func_8010B63C(void) {
-    static const s32 rets[] = {0, 1, -1, 0x7FFF, -0x8000, 0x12345678, (s32)0x8000ABCDu};
+    static const s32 rets[] = {0, 1, -1, 0x7FFF, -0x8000, 0x12345678, (s32)(1u << 31 | 0xABCDu)};
     u8 saved[WIN];
     FtGenHook *oldhook = ft_gen_hook;
     unsigned flag, j, cases = 0;

@@ -6,6 +6,7 @@
  * word +0x78 = 0x80115988 (D_80115988), f08 = 1, word +0x10 = 0, f09 = 2, halfword +0xA = 0; 22A8(r, 0, 0); func_80104154(r).
  * Complete images at every call. */
 #include "functest.h"
+#include "memmap.h"
 #include "wraps.h"
 #include "runtime.h"
 #include <stdint.h>
@@ -36,8 +37,8 @@ static u8 *lookup(s32 id) {
     poke(8, 0x31); poke(9, 0x32); poke(0x10, 0x33); poke(0x13, 0x34); poke(0xA, 0x35); poke(0xB, 0x36);
     poke(0x6E, 0x37); poke(0x6F, 0x38); poke(0xB0, 0x39); poke(0xB3, 0x3A); poke(0x368, 0x3B); poke(0x36B, 0x3C);
     tabval = ps1ram[DESC + new_f02 * 0x40 + 0x28];
-    put32(expected + 0x368, 0x80000000u | (OBJ + (u8)id * 0x10));
-    put32(expected + 0x78, 0x80115988u);
+    put32(expected + 0x368, PS1_KSEG0_BASE | (OBJ + (u8)id * 0x10));
+    put32(expected + 0x78, (PS1_KSEG0_BASE | 0x115988u));
     expected[8] = 1; put32(expected + 0x10, 0); expected[9] = 2; put16(expected + 0xA, 0);
     put16(expected + 0x6E, tabval); put16(expected + 0xB0, tabval); put16(expected + 0xB2, tabval);
     phase = 3;
@@ -100,8 +101,8 @@ void functest_st0a_func_80104030(void) {
     FtObjectLookup *oldlk = ft_hook_func_80036294;
     unsigned f0, j, k, i, cases = 0;
     memcpy(saved, ps1ram + REC, WIN); memcpy(savedt, ps1ram + TAB, 0x400); memcpy(savedd, ps1ram + DESC, 0x4000); memcpy(savedw, ps1ram + TW, 4);
-    put32(ps1ram + TW, 0x80000000u | TAB);
-    for (i = 0; i < 256; i++) put32(ps1ram + TAB + i * 4, 0x80000000u | (DESC + i * 0x40));
+    put32(ps1ram + TW, PS1_KSEG0_BASE | TAB);
+    for (i = 0; i < 256; i++) put32(ps1ram + TAB + i * 4, PS1_KSEG0_BASE | (DESC + i * 0x40));
     for (i = 0; i < 0x4000; i++) ps1ram[DESC + i] = (u8)(i * 3 + 7);
     ft_gen_hook = call; ft_hook_func_80036294 = lookup;
     for (f0 = 0; f0 < 256; f0 += 3) for (j = 0; j < 4; j++) for (k = 0; k < 5; k++) {

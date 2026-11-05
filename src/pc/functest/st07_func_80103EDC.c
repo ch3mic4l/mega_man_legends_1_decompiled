@@ -8,6 +8,7 @@
  * &D_80106844); f08 += 1 (byte) and the handler (Stg_step_scheduled_actor_alt
  * or Stg_step_scheduled_actor) last, with the record and both words checked. */
 #include "functest.h"
+#include "memmap.h"
 #include "wraps.h"
 #include "runtime.h"
 #include <stdint.h>
@@ -24,8 +25,8 @@ typedef struct {
     u32 six0, six1, oth0, oth1; /* PS1 addresses stored when D_800C1B62 is / is not 6 */
 } Case;
 static const Case cases_tab[] = {
-    {st07__func_80103EDC, FTG_ST07_SCHEDALT, 0x108C38u, 0x108C3Cu, 0x80106B7Cu, 0x80106B7Cu, 0x80106B0Cu, 0x80106B20u},
-    {st07__func_80103460, FTG_ST07_SCHED, 0x108C20u, 0x108C24u, 0x8010687Cu, 0x801068ACu, 0x8010682Cu, 0x80106844u},
+    {st07__func_80103EDC, FTG_ST07_SCHEDALT, 0x108C38u, 0x108C3Cu, (PS1_KSEG0_BASE | 0x106B7Cu), (PS1_KSEG0_BASE | 0x106B7Cu), (PS1_KSEG0_BASE | 0x106B0Cu), (PS1_KSEG0_BASE | 0x106B20u)},
+    {st07__func_80103460, FTG_ST07_SCHED, 0x108C20u, 0x108C24u, (PS1_KSEG0_BASE | 0x10687Cu), (PS1_KSEG0_BASE | 0x1068ACu), (PS1_KSEG0_BASE | 0x10682Cu), (PS1_KSEG0_BASE | 0x106844u)},
 };
 static u8 expected[WIN];
 static const Case *cur;

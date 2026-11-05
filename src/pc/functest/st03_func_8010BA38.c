@@ -8,6 +8,7 @@
  * words +0x348/+0x34C = 0, +0x46/+0x48 = 0, word +0x350 = 0, word +0x354 =
  * 0x80, bytes +9/+0xC = 0. Complete images at every call and at the return. */
 #include "functest.h"
+#include "memmap.h"
 #include "wraps.h"
 #include "runtime.h"
 #include <stdint.h>
@@ -48,7 +49,7 @@ static long long call(int kind, long long a, long long b, long long c) {
 }
 /* Shared by the family: fn is the copy under test, addr its +0x78 address. */
 void functest_st03_func_8010BA38_case(void (*fn)(unsigned char *), unsigned addr) {
-    static const s32 rets[] = {0, 1, -1, 0x7FFF, -0x8000, 0x12345678, (s32)0x8000ABCDu};
+    static const s32 rets[] = {0, 1, -1, 0x7FFF, -0x8000, 0x12345678, (s32)(1u << 31 | 0xABCDu)};
     u8 saved[WIN];
     FtGenHook *oldhook = ft_gen_hook;
     unsigned flag, j, i, cases = 0;
@@ -70,6 +71,6 @@ void functest_st03_func_8010BA38_case(void (*fn)(unsigned char *), unsigned addr
     memcpy(ps1ram + REC, saved, WIN);
 }
 void functest_st03_func_8010BA38(void) {
-    functest_st03_func_8010BA38_case(st03__func_8010BA38, 0x801170D4u);
-    functest_st03_func_8010BA38_case(st0a__func_80107700, 0x80116138u);
+    functest_st03_func_8010BA38_case(st03__func_8010BA38, (PS1_KSEG0_BASE | 0x1170D4u));
+    functest_st03_func_8010BA38_case(st0a__func_80107700, (PS1_KSEG0_BASE | 0x116138u));
 }

@@ -7,6 +7,7 @@
  * f03 (read after FFC4) 0..4: f08 = 1, f09 = {0,2,3,4,5}, +0xA = 0, 22A8(r,
  * 0x10/0, 0x1D/0 for kind 2); always func_8010A788(r) last. */
 #include "functest.h"
+#include "memmap.h"
 #include "wraps.h"
 #include "runtime.h"
 #include <stdint.h>
@@ -51,8 +52,8 @@ static void after_ffc4(void) {
     static const u8 sub[] = {0, 2, 3, 4, 5};
     unsigned k = expected[3];
     put16(expected + 0x6E, 0x80); put16(expected + 0xB0, 0x80); put16(expected + 0xB2, 0x80);
-    put32(expected + 0x78, 0x80117084u); put16(expected + 0x54, 0); put16(expected + 0x58, 0);
-    put32(expected + 0x44, 0); put32(expected + 0x48, 0); put32(expected + 0x10, 0x80117090u);
+    put32(expected + 0x78, (PS1_KSEG0_BASE | 0x117084u)); put16(expected + 0x54, 0); put16(expected + 0x58, 0);
+    put32(expected + 0x44, 0); put32(expected + 0x48, 0); put32(expected + 0x10, (PS1_KSEG0_BASE | 0x117090u));
     if (k < 5) { expected[8] = 1; expected[9] = sub[k]; put16(expected + 0xA, 0); }
 }
 static void ffc4(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c) {

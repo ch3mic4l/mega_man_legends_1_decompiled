@@ -9,6 +9,7 @@
  * f08 = reread + 1. Tail: f08 reread < 6 -> C8CC(r, 0x40, 0x200, 0). Hooks change f08 and the stored fields to
  * prove the rereads and the store order; complete images at every call. */
 #include "functest.h"
+#include "memmap.h"
 #include "wraps.h"
 #include "runtime.h"
 #include <stdint.h>
@@ -120,7 +121,7 @@ void functest_st0a_func_8010F774(void) {
     static const u16 f0s[] = {0, 0x1E, 0x1F, 0x20, 0x7FFF, 0x8000, 0xFFFF};
     static const u8 fa7s[] = {0xFF, 0xFE, 0, 0x7F, 0x80};
     static const u8 fa4s[] = {0, 0xF, 0x10, 0x11, 0x7F, 0x80, 0xFF};
-    static const u32 f14s[] = {0x80150000u, 0x80150044u, 0x801FFF00u};
+    static const u32 f14s[] = {(PS1_KSEG0_BASE | 0x150000u), (PS1_KSEG0_BASE | 0x150044u), (PS1_KSEG0_BASE | 0x1FFF00u)};
     u8 saved[WIN];
     FtGenHook *oldhook = ft_gen_hook;
     FtMove *oldmove = ft_hook_func_8002FEA4;
@@ -129,16 +130,16 @@ void functest_st0a_func_8010F774(void) {
     memcpy(saved, ps1ram + REC, WIN);
     ft_gen_hook = call; ft_hook_func_8002FEA4 = move; ft_hook_func_80031824 = release;
     for (f08 = 0; f08 < 256; f08++) for (m = 0; m < 4; m++) {
-        exercise(f08, 1, 1, 0x41, 0x1F, 0xFF, 0x10, 0x80150000u + f08 * 4, m, f08 + m); cases++;
+        exercise(f08, 1, 1, 0x41, 0x1F, 0xFF, 0x10, (PS1_KSEG0_BASE | 0x150000u) + f08 * 4, m, f08 + m); cases++;
     }
     for (a = 0; a < 4; a++) for (b = 0; b < 5; b++) for (c = 0; c < 16; c++) for (m = 0; m < 4; m++) {
-        exercise(1, f9s[a], f7s[b], f10s[c], 0x1234, 0, 0, 0x80150000u, m, a * 5 + b + c + m); cases++;
+        exercise(1, f9s[a], f7s[b], f10s[c], 0x1234, 0, 0, (PS1_KSEG0_BASE | 0x150000u), m, a * 5 + b + c + m); cases++;
     }
     for (f08 = 2; f08 < 5; f08++) for (b = 0; b < 5; b++) for (m = 0; m < 4; m++) {
-        exercise(f08, 0, f7s[b], 0x41, 0x2345, 0, 0, 0x80150000u, m, f08 + b + m); cases++;
+        exercise(f08, 0, f7s[b], 0x41, 0x2345, 0, 0, (PS1_KSEG0_BASE | 0x150000u), m, f08 + b + m); cases++;
     }
     for (a = 0; a < 7; a++) for (b = 0; b < 5; b++) for (c = 0; c < 7; c++) for (d = 0; d < 2; d++) for (m = 0; m < 4; m++) {
-        exercise(5, 0, d ? 2 : 0, 0x41, f0s[a], fa7s[b], fa4s[c], 0x80150000u, m, a * 3 + b + c + d + m); cases++;
+        exercise(5, 0, d ? 2 : 0, 0x41, f0s[a], fa7s[b], fa4s[c], (PS1_KSEG0_BASE | 0x150000u), m, a * 3 + b + c + d + m); cases++;
     }
     for (a = 0; a < 3; a++) for (m = 0; m < 4; m++) { exercise(7, 0, 0, 0, 0, 0, 0, f14s[a], m, a + m); cases++; }
     FT_CHECK(cases == 256 * 4 + 4 * 5 * 16 * 4 + 3 * 5 * 4 + 7 * 5 * 7 * 2 * 4 + 3 * 4);

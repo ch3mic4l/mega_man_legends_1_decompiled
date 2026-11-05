@@ -5,6 +5,7 @@
  * +0x6E/+0xB0/+0xB2 = 0x80, word +0x78 = 0x801170F8, halfwords +0x54/+0x58 = 0, words +0x44/+0x48/+0x10 = 0,
  * f08 = 1, f09 = 0, halfword +0xA = 0; 22A8(r, 0, 0); then func_8010C7E8(r). Complete images at every call. */
 #include "functest.h"
+#include "memmap.h"
 #include "wraps.h"
 #include "runtime.h"
 #include <stdint.h>
@@ -22,7 +23,7 @@ static void poke(unsigned off, u8 v) { expected[off] = ps1ram[REC + off] = v; }
 static int image_ok(void) { return memcmp(ps1ram + REC, expected, WIN) == 0 && memcmp(ps1ram + CAB8, exp_cab8, 16) == 0; }
 static void after_ffc4(void) {
     put16(expected + 0x6E, 0x80); put16(expected + 0xB0, 0x80); put16(expected + 0xB2, 0x80);
-    put32(expected + 0x78, 0x801170F8u); put16(expected + 0x54, 0); put16(expected + 0x58, 0);
+    put32(expected + 0x78, (PS1_KSEG0_BASE | 0x1170F8u)); put16(expected + 0x54, 0); put16(expected + 0x58, 0);
     put32(expected + 0x44, 0); put32(expected + 0x48, 0); put32(expected + 0x10, 0);
     expected[8] = 1; expected[9] = 0; put16(expected + 0xA, 0);
 }
