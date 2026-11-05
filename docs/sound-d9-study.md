@@ -312,7 +312,9 @@ Reproduce the metadata census and the three-file join from the repository root a
 
 The tool reads local inputs through `mmlarc.walk_archive`, `bootflow.read_file_table` and
 `bootflow.parse_disc_xml`. It writes no files and prints only aggregate metadata and names, never
-payload bytes or digest values. `--check` compares the computed output with this expected block
+payload bytes or digest values. Controller/filter/flag outputs are deduplicated field IDs; sample
+tables contribute only validation counts. DMA endpoints use the observed 64-byte rounding rule.
+`--check` compares the computed output with this expected block
 (exit 0 = equal, 1 = metadata differs, 2 = missing/invalid inputs):
 
 <!-- sound-census:expected -->
@@ -325,11 +327,19 @@ VAB head_bytes=3104..6688 body_bytes=9408..337104
 canonical VAB=94 SEP=33 paths_with_multiple_contents=0
 VAB programs=1..8 sample_count=1..35 version=7..7
 VAB active_tones=5282 normal_tones=4389 reverb_tones=893 zero_modulation_tones=5282
+tone_samples_in_bank_range=5282 outside=0
 samples=2109 ADPCM_filters=5
+sample_entries_at_1..count=182 entry0_zero=182
+max_end=0x7e000 max_dma_end=0x7e020 logical_banks_in_ram=182 dma_banks_in_ram=182
+ADPCM_filter_ids=0,1,2,3,4 flag_values=0,1,2,3,4,5,6,7
+ADPCM_loop_flags start_blocks=3857 repeat_blocks=562248 end_blocks=3857
 SEP sequences=125 per_container=1..4 open_equal=68 open_differ=7
 score resolution=48..48 note_messages=156380 zero_offs=78190 programs=714 bends=898 controls=2377
 score running_status=56911 EOT=125 peak_pairs=16 sequences_at_peak=14
 bends center=740 noncenter=158 distinct=22
+bends span=0..16383
+controllers=6,7,10,11,99
+cc6_values=127
 loop_controls starts=113 ends=113 infinite_counts=113
 restricted ST06_01.BIN requested=1 physical=2
 restricted ST06_01B.BIN requested=1 physical=2

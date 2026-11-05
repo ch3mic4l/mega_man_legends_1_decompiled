@@ -36,6 +36,10 @@ def span(values):
     return f"{min(values)}..{max(values)}" if values else "none"
 
 
+def ids(values):
+    return ",".join(str(value) for value in sorted(values)) or "none"
+
+
 def score(data, start, end):
     """Walk one public-format event stream; retain aggregate metadata only."""
     pos, running, ticks, peak = start, None, 0, 0
@@ -106,6 +110,8 @@ def census(root=ROOT):
     modes, filters, events, controls, bends = (Counter() for _ in range(5))
     resolutions, samples, versions, zero_modulation, peaks = [], 0, set(), 0, []
     program_counts, sample_counts = [], []
+    flags, logical_ends, dma_ends = Counter(), [], []
+    tone_samples_in_range = sample_layouts_valid = entry0_zero = 0
     restricted, oversized, loaded = [], [], {}
     for archive in archives:
         chunks = walk_archive(archive.read_bytes())
@@ -131,7 +137,11 @@ def census(root=ROOT):
                 identities[5].add(digest)
                 by_path.setdefault((h.type, h.path), set()).add(digest)
                 program_counts.append(programs)
-                sample_counts.append(u16(payload, 22))
+                sample_count = u16(payload, 22)
+                sample_counts.append(sample_count)
+                spu_base = h.unknown_fields[1]
+                logical_ends.append(spu_base + body)
+                dma_ends.append(spu_base + (body + 63) // 64 * 64)
                 heads.append(head)
                 bodies.append(body)
                 versions.add(int.from_bytes(payload[4:8], "little"))
@@ -140,12 +150,17 @@ def census(root=ROOT):
                 if sum(sizes) != body or any(size % 16 for size in sizes):
                     raise ValueError("invalid sample sizes")
                 samples += sum(bool(size) for size in sizes)
+                nonzero_indices = {i for i, size in enumerate(sizes) if size}
+                sample_layouts_valid += nonzero_indices == set(range(1, sample_count + 1))
+                entry0_zero += sizes[0] == 0
                 filters.update(byte >> 4 for byte in vb[::16])
+                flags.update(vb[1::16])
                 for program in range(programs):
                     for tone in range(payload[32 + program * 16]):
                         base = 0x820 + program * 0x200 + tone * 32
                         modes[payload[base + 1]] += 1
                         zero_modulation += not any(payload[base + 8:base + 12])
+                        tone_samples_in_range += 1 <= u16(payload, base + 22) <= sample_count
                 if head > 0x1820:
                     oversized.append(f"oversized {archive.name} chunk={chunk.offset:#x} "
                                      f"name={name(h.path)} head={head:#x} slot={h.param}")
@@ -181,7 +196,17 @@ def census(root=ROOT):
               f"VAB programs={span(program_counts)} sample_count={span(sample_counts)} version={span(versions)}",
               f"VAB active_tones={sum(modes.values())} "
               f"normal_tones={modes[0]} reverb_tones={modes[4]} zero_modulation_tones={zero_modulation}",
+              f"tone_samples_in_bank_range={tone_samples_in_range} "
+              f"outside={sum(modes.values()) - tone_samples_in_range}",
               f"samples={samples} ADPCM_filters={len(filters)}",
+              f"sample_entries_at_1..count={sample_layouts_valid} entry0_zero={entry0_zero}",
+              f"max_end={max(logical_ends):#x} max_dma_end={max(dma_ends):#x} "
+              f"logical_banks_in_ram={sum(end <= 0x80000 for end in logical_ends)} "
+              f"dma_banks_in_ram={sum(end <= 0x80000 for end in dma_ends)}",
+              f"ADPCM_filter_ids={ids(filters)} flag_values={ids(flags)}",
+              f"ADPCM_loop_flags start_blocks={sum(n for value, n in flags.items() if value & 4)} "
+              f"repeat_blocks={sum(n for value, n in flags.items() if value & 2)} "
+              f"end_blocks={sum(n for value, n in flags.items() if value & 1)}",
               f"SEP sequences={len(resolutions)} per_container={span(physical)} "
               f"open_equal={len(physical) - len(restricted)} open_differ={len(restricted)}",
               f"score resolution={span(resolutions)} note_messages={events[9]} zero_offs={events['zero_off']} "
@@ -190,6 +215,9 @@ def census(root=ROOT):
               f"peak_pairs={max(peaks)} sequences_at_peak={peaks.count(max(peaks))}",
               f"bends center={bends[8192]} noncenter={sum(bends.values()) - bends[8192]} "
               f"distinct={len(bends)}",
+              f"bends span={span(bends)}",
+              f"controllers={ids({controller for controller, _ in controls})}",
+              f"cc6_values={ids({value for controller, value in controls if controller == 6})}",
               f"loop_controls starts={controls[(99, 20)]} ends={controls[(99, 30)]} "
               f"infinite_counts={controls[(6, 127)]}"]
     lines.extend(restricted)
