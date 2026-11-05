@@ -27,7 +27,7 @@ static s32 bearing(void *p,u8 *sub,s16 angle,s32 flag) {
 static void move(u8 *p,s32 a,s32 b,s32 c) {
     FT_CHECK(calls++==1 && p==ps1ram+REC && a==0x80 && b==-0x300 && c==side);
     FT_CHECK(memcmp(p,before[1],sizeof(StgRec))==0);
-    if(edit_move) { put16(p+0x46,0x7fff); put16(p+0x4E,1); }
+    if(edit_move) { put16(p+0x46 /* PS1-layout */,0x7fff); put16(p+0x4E /* PS1-layout */,1); }
 }
 void functest_st09_func_80116104(void) {
     static const u8 modes[]={5,6,7,255};
