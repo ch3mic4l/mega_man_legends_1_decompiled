@@ -2551,4 +2551,4 @@ void st1a__func_8010DDAC(StgRec *a) { if (ft_st1a_motion_wrap && ft_gen_hook) ft
 void __real_st1a__func_8010DD24(StgRec *a);
 void st1a__func_8010DD24(StgRec *a) { if (ft_st1a_motion_wrap && ft_gen_hook) ft_gen_hook(FTG_ST1A_DD24, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st1a__func_8010DD24(a); }
 
-FTG_D(FTG_ST06_6A8C, st06__func_80116A8C, (StgRec *r, StgTabRec *sub, s32 row), (r, sub, row), r, sub, row)
+FTG_D(FTG_ST06_6A8C, st06__func_80116A8C, (void *r, StgTabRec *sub, s32 row), (r, sub, row), r, sub, row)
