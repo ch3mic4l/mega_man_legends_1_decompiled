@@ -98,8 +98,8 @@ simplification, not an extension of the mask-local exception.
 
 ## Complete pool disposition
 
-**1 promoted / 5 fresh misses / 9 untried with a new source form.** The nine
-include eight standalone functions and one inline helper with no independent
+**1 promoted / 6 fresh misses / 8 untried with a new source form.** The eight
+include seven standalone functions and one inline helper with no independent
 expected symbol. All fifteen entries were requested in the census; fourteen
 received valid measurements. The helper's lookup error is not a zero score.
 Every unchanged row retains the base source revision recorded above. Figures are
@@ -118,7 +118,7 @@ resolved whole-unit NON_MATCHING lines / score / built:original bytes.
 | `func_8001DD88` | 15 / 1275 / 56:56 | Untried: absolute stream-byte access versus configured -G32 and required overlapping-stream order. `hard-m7-mainrule1.md`, `hard-m7-solsw64.md`. No compiler-setting change. |
 | `func_80035724` | 17 / 1000 / 432:452 | Untried: original frame pad and common-tail cross-jumping. Typed coordinates, complete arms, widths and hit-slot placements already logged; `hard-m7-retry12b.md`, `hard-m7-solsw53.md`, `hard-m7-solsw59.md`. |
 | `func_8001456C` | 25 / 1115 / 1360:1364 | Fresh resumed miss: best 5 / 35 / 1364:1364; the CLUT branch shape now matches, but palette-index registers still differ. Complete tab/plate-link arms were already measured. `hard-m7-maintwelfth1.md`, `hard-m7-solsw51.md`, `hard-m7-solsw69.md`. |
-| `func_8001E968` | 26 / 143 / 384:384 | Untried: source/result register allocation. Typed input, helpers, table-store order and direct returns already measured; `hard-m7-retry12c.md`, `hard-m7-solsw10.md`, `hard-m7-solsw50.md`, `hard-m7-solsw68.md`. No empty reload boundary. |
+| `func_8001E968` | 26 / 143 / 384:384 | Fresh resumed miss below: isolated control and best stay 20 / 108 / 384:384. Real multi-field views, per-word aggregates, byte deserialization, consumed-value reuse and complete case bodies do not match. Earlier typed input, helpers, table-store order and direct returns: `hard-m7-retry12c.md`, `hard-m7-solsw10.md`, `hard-m7-solsw50.md`, `hard-m7-solsw68.md`. No empty reload boundary. |
 | `func_80063C30` | 31 / 823 / 704:704 | Untried: active-byte load/base sharing and frame/register allocation. Defined views already measured; exact negative array index remains UB. `hard-m7-mainseventh1.md`, `hard-m7-retry11b.md`, `hard-m7-solsw60.md`. |
 | `func_8001E550` | 63 / 2503 / 364:368 | Untried: original fourth vector word is unwritten and consumed by callees. Keep the defined zero; `hard-m7-retry12c.md`, `hard-m7-solsw50.md`, `hard-m7-solsw68.md`. |
 | `func_80033F04` | 98 / 3498 / 780:696 | Untried: gp-relative globals versus absolute member offsets. Single-member wrappers and pointer-order forms were already refused/exhausted; `hard-ptrorder.md`, `hard-m7-retry12b.md`, `hard-m7-solsw10.md`. |
@@ -354,3 +354,74 @@ barrier, parked numeric constant, compiler flag, or permuter was used.
 | `selection_reused_for_coordinate` | 38 | 1188 | 1360 / 1364 | miss |
 | `coordinate_reused_for_clut` | 25 | 1115 | 1360 / 1364 | miss |
 | `selection_reuse_with_postincrements` | 33 | 1003 | 1356 / 1364 | miss |
+
+
+## Resumed conversion pass: func_8001E968
+
+About 37 focused minutes (22:23–23:00 PST). The isolated control is 20 lines,
+score 108, 384/384 bytes; the census activated other NON_MATCHING groups and
+reported 26/143. These contexts are kept distinct. The source and its existing
+ASM-model fixture remain unchanged. No empty reload block, one-use early
+address, register hint or compiler setting was used.
+
+The fresh forms use the actual ObjHdr, StgPos and StgPos32 subrecords, then an
+eight-byte serialized input and a real actor prefix whose asserted offsets
+are +0x14, +0x1C, +0x38 and +0x54. Both source words remain separate operations:
+no eight-byte snapshot is taken across a potentially overlapping store. The
++4 halfword remains read before the +0x54/+0x58 zero stores, matching the
+fixture's input/actor overlap cases. Full typed forms remove the cast word
+accesses. Per-word union assignments and memcpy through disjoint local word
+and halfword objects are also measured. No shared type, declaration exception
+or production view is retained.
+
+Consumed class/kind/source values are reused only after their previous meaning
+is finished (11-02); complete allocation arms and real forward dispatch labels
+are ordinary control flow. Null guards retain the actual fill sequence. Raw
+or partial-view diagnostics still have old cast word accesses and would not
+qualify for promotion even if their score had reached zero. The best remains
+the control: the original keeps the input in s0 and the result in s1, while
+the compiler swaps them. Fully typed forms also change load/store scheduling
+and result-pointer coalescing. None matches.
+
+| Explicit form | Lines | Score | Built / original B |
+| --- | ---: | ---: | ---: |
+| `real_object_header` | 20 | 108 | 384 / 384 |
+| `real_rotation_and_fixed_subrecords` | 20 | 108 | 384 / 384 |
+| `typed_actor_prefix_diagnostic` | 20 | 108 | 384 / 384 |
+| `typed_extra_and_actor_prefix` | 64 | 4155 | 364 / 384 |
+| `typed_extra_actor_and_result` | 64 | 4155 | 364 / 384 |
+| `header_rotation_fixed_views` | 20 | 108 | 384 / 384 |
+| `paired_extra_and_actor` | 64 | 4155 | 364 / 384 |
+| `paired_source_initialized_first` | 66 | 4173 | 364 / 384 |
+| `paired_actor_result_type` | 64 | 4155 | 364 / 384 |
+| `paired_full_word_h4` | 64 | 4155 | 364 / 384 |
+| `source_parameter_reused_as_table_value_diagnostic` | 20 | 108 | 384 / 384 |
+| `class_parameter_reused_for_h4_diagnostic` | 21 | 118 | 384 / 384 |
+| `kind_parameter_reused_for_h4_diagnostic` | 21 | 118 | 384 / 384 |
+| `paired_source_reused_as_table_value` | 75 | 4655 | 376 / 384 |
+| `paired_class_reused_for_h4` | 64 | 4155 | 364 / 384 |
+| `paired_kind_reused_for_h4` | 64 | 4155 | 364 / 384 |
+| `per_word_aggregate_copies` | 64 | 4155 | 364 / 384 |
+| `aggregate_source_reused_as_table_value` | 75 | 4655 | 376 / 384 |
+| `aggregate_class_reused_for_h4` | 64 | 4155 | 364 / 384 |
+| `aggregate_kind_reused_for_h4` | 64 | 4155 | 364 / 384 |
+| `case_result_clears_before_allocation_diagnostic` | 33 | 1127 | 380 / 384 |
+| `case_result_clears_after_allocation_diagnostic` | 27 | 672 | 380 / 384 |
+| `complete_class20_diagnostic` | 20 | 108 | 384 / 384 |
+| `complete_class40_diagnostic` | 20 | 108 | 384 / 384 |
+| `complete_class60_diagnostic` | 20 | 108 | 384 / 384 |
+| `complete_all_classes_diagnostic` | 20 | 108 | 384 / 384 |
+| `typed_complete_class20` | 65 | 3965 | 364 / 384 |
+| `typed_complete_class40` | 65 | 3965 | 364 / 384 |
+| `typed_complete_class60` | 65 | 3965 | 364 / 384 |
+| `typed_complete_all_classes` | 67 | 3983 | 364 / 384 |
+| `common_null_guard_diagnostic` | 38 | 1138 | 412 / 384 |
+| `special_null_guard_diagnostic` | 36 | 1313 | 412 / 384 |
+| `both_null_guards_diagnostic` | 38 | 1058 | 400 / 384 |
+| `real_class_dispatch_labels_diagnostic` | 20 | 108 | 384 / 384 |
+| `typed_common_null_guard` | 66 | 4835 | 380 / 384 |
+| `typed_special_null_guard` | 64 | 5350 | 380 / 384 |
+| `typed_both_null_guards` | 64 | 5448 | 380 / 384 |
+| `typed_real_class_dispatch_labels` | 64 | 4155 | 364 / 384 |
+| `serialized_word_local_copies` | 69 | 3100 | 380 / 384 |
+| `serialized_word_and_halfword_local_copies` | 49 | 1825 | 412 / 384 |
