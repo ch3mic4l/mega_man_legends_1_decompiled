@@ -676,3 +676,5 @@ void functest_st1d_Stg_actor_reaction_begin(void);
 void functest_st1d_Stg_actor_reaction_begin_alt(void);
 
 void functest_st14_func_801107AC(void);
+
+void functest_st14_func_80103810(void);

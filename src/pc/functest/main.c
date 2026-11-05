@@ -676,6 +676,7 @@ static const struct {
     {"st1d_Stg_actor_reaction_begin", functest_st1d_Stg_actor_reaction_begin},
     {"st1d_Stg_actor_reaction_begin_alt", functest_st1d_Stg_actor_reaction_begin_alt},
     {"st14_func_801107AC", functest_st14_func_801107AC},
+    {"st14_func_80103810", functest_st14_func_80103810},
 };
 
 int main(int argc, char **argv) {
