@@ -2130,27 +2130,26 @@ void func_8011CE1C(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011CE1C);
 #endif
 
-/* Spawns four effect records (kind 3, bytes 2 and 3 = 0x83 and 3, +4 cleared, +0x1E = -0x14), one per i = 0..3, each from the pool of func_80031618 (a full pool skips it): the halfwords +0x1C and +0x20 of the
- * record are the halfwords at +0x180 and +0x184 of the (i + 1)-th 0x18-byte step of obj (the first and third halfword of the vector f180[3 * (i + 1)]). func_8011B0B4 runs it at the landing (state 6) and on
- * the odd counts of state 2.
- */
+/* Tries to allocate four kind-3 effects with func_80031618; a full pool skips that effect.
+ * Reads x/z halfwords at obj + 0x198/0x19C, then every 0x18 bytes, and sets each effect's y to -0x14.
+ * Object-state routines in this file call it. The visual meaning of kind 3 is unknown, so the function keeps its address name. */
 void func_8011CF8C(StgRec *obj) {
-    s16 i; /* narrow: the asm re-extends the counter with an sll/sra pair by 0x10 on each use */
+    s16 i; /* NEEDED (formlint): s32 gives 36 differing lines, 184 -> 164 B; the asm sign-extends the counter by 16. */
     StgFx *fx;
 
     for (i = 0; i < 4; i++) {
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
             u8 *step = (u8 *)obj + (i + 1) * 0x18; /* PS1-layout: the (i + 1)-th 0x18-byte step from the record's start */
-            u32 vx;
+            u32 source_x;
 
             fx->kind = 3;
             fx->f2 = 0x83;
             *((u8 *)fx + 4) = 0; /* PS1-layout: the unnamed byte at 0x04 */
             fx->f3 = 3;
-            vx = *(u16 *)(step + 0x180); /* PS1-layout */
+            source_x = *(u16 *)(step + 0x180); /* PS1-layout */
             fx->f1E = -0x14;
-            fx->f1C = vx;
+            fx->f1C = source_x;
             fx->f20 = *(u16 *)(step + 0x184); /* PS1-layout */
         }
     }

@@ -2103,3 +2103,14 @@ st1e `func_80101AF0`, `func_80101CB8`) remain unchanged FUNCTIONAL. Their
 existing comments, locals, fixtures and names are retained. No new name is
 asserted: the stage objects are not identified beyond their existing behaviour.
 See `docs/hard-m7-astrasw4.md` for the typed-field and StgScale measurements.
+
+## m7-retry15b r1
+
+2026-11-05: st05 `func_8011CF8C` is MATCHING again after removing its D12
+allocation branch and ordering independent effect-header stores (11-01 ruling).
+Its separate naming pass shortens the human comment and names the source x
+halfword `source_x`; the signed loop counter is documented with the measured
+formlint figures. The comment describes the source offsets from the enclosing
+record, including the final step at +0x1E0, rather than claiming an out-of-range
+`f180[12]` element. No ABI, layout, field or symbol name changed: the visual
+meaning of kind 3 remains unidentified. Other pool functions remain FUNCTIONAL.
