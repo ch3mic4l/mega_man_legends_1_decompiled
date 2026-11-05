@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic descriptor table and guarded records. Asm's five calls
  * are checked in order with full record snapshots. Both variant arms, byte
- * extension, descriptor indexing, and reloads after opaque calls are covered. */
+ * extension, descriptor indexing, and table/type reloads after opaque calls are covered. */
 #include "functest.h"
 #include "wraps.h"
 #include "common.h"
@@ -15,6 +15,8 @@ extern u8 D_80114CA4[];
 #define BASE 0x140000u
 #define TABLE 0x143000u
 #define DESC 0x144000u
+#define TABLE_ALT 0x145000u
+#define DESC_ALT 0x146000u
 #define SIZE (sizeof(StgRec) + 32)
 static u8 expected[SIZE];
 static unsigned calls, change;
@@ -46,7 +48,9 @@ static long long record_call(int kind, long long a, long long b, long long c) {
     FT_CHECK(c==(calls==2?(long long)(u32)-96:0)); snapshot();
     if(change && calls==2) {
         expected[16+3]^=1; life^=0xFF;
-        ps1ram[DESC+expected[16+2]*16+8]=life;
+        expected[16+2]=expected[16+2]==0?255:expected[16+2]==1?0:1;
+        D_80098844=PS1_KSEG0_BASE+TABLE_ALT;
+        ps1ram[DESC_ALT+expected[16+2]*16+8]=life;
         memcpy(ps1ram+BASE,expected,SIZE);
     }
     calls++;
@@ -54,7 +58,7 @@ static long long record_call(int kind, long long a, long long b, long long c) {
 }
 void functest_st1d_Stg_actor_variant_init(void) {
     static const u8 kinds[]={0,1,255}, types[]={0,1,255}, values[]={0,1,127,128,255};
-    u8 saved[SIZE], data_saved[0x2000]; u32 global_saved=D_80098844;
+    u8 saved[SIZE], data_saved[0x4000]; u32 global_saved=D_80098844;
     unsigned k,t,v,i,j; u32 address;
     memcpy(saved,ps1ram+BASE,SIZE); memcpy(data_saved,ps1ram+TABLE,sizeof(data_saved));
     ft_gen_hook=record_call; D_80098844=PS1_KSEG0_BASE+TABLE;
@@ -62,14 +66,16 @@ void functest_st1d_Stg_actor_variant_init(void) {
         for(i=0;i<SIZE;i++) expected[i]=(u8)(i*37+k+t+v+change);
         for(i=0;i<256;i++) {
             address=PS1_KSEG0_BASE+DESC+i*16; memcpy(ps1ram+TABLE+i*4,&address,4);
-            for(j=0;j<16;j++) ps1ram[DESC+i*16+j]=(u8)(i+j*19);
+            address=PS1_KSEG0_BASE+DESC_ALT+i*16; memcpy(ps1ram+TABLE_ALT+i*4,&address,4);
+            for(j=0;j<16;j++) { ps1ram[DESC+i*16+j]=(u8)(i+j*19); ps1ram[DESC_ALT+i*16+j]=(u8)((i^0xA5)+j*29); }
         }
+        D_80098844=PS1_KSEG0_BASE+TABLE; expected[16]=values[v];
         expected[16+3]=kinds[k]; expected[16+2]=types[t];
         life=values[v]; attr=values[(v+1)%5]; flags=values[(v+2)%5];
         ps1ram[DESC+types[t]*16+8]=life; ps1ram[DESC+types[t]*16+10]=attr; ps1ram[DESC+types[t]*16+11]=flags;
         memcpy(ps1ram+BASE,expected,SIZE); calls=0;
         st1d__Stg_actor_variant_init((StgRec *)(ps1ram+BASE+16));
-        FT_CHECK(calls==5); snapshot(); FT_CHECK(D_80098844==PS1_KSEG0_BASE+TABLE);
+        FT_CHECK(calls==5); snapshot(); FT_CHECK(D_80098844==PS1_KSEG0_BASE+(change?TABLE_ALT:TABLE));
     }
     ft_gen_hook=NULL; D_80098844=global_saved;
     memcpy(ps1ram+BASE,saved,SIZE); memcpy(ps1ram+TABLE,data_saved,sizeof(data_saved));
