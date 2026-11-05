@@ -162,8 +162,8 @@ void func_80101210(StgRec *r) {
 
 extern u32 D_80103BAC[];
 
-/* Proposed Stg_dispatch_phase: calls the handler at the record f09 index of the local phase table.
- * Other overlay copies defer the family rename.
+/* Proposed Stg_dispatch_vertex_A_phase: calls the handler at the record f09 index of the local phase
+ * table. Other overlay copies defer the family rename.
  */
 void func_80101264(StgRec *r) {
     PS1_FN(StgFn, D_80103BAC[r->f09])(r);
@@ -242,8 +242,8 @@ INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_801012A0);
 #endif
 
 extern u32 D_80103B8C[];
-/* Proposed Stg_select_vertex_script_10: selects the first vertex script, resets its byte index/current
- * value and sets the previous value to -1. Other overlay copies defer the family rename.
+/* Proposed Stg_select_vertex_A_first_script: selects the first vertex script, resets its byte
+ * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
 void func_801014A4(void *unused, StgInitA *init, s32 idx) {
     init->fE = 0;
@@ -253,7 +253,7 @@ void func_801014A4(void *unused, StgInitA *init, s32 idx) {
 }
 
 extern u32 D_80103B9C[];
-/* Proposed Stg_select_vertex_script_12: selects the second vertex script, resets its byte
+/* Proposed Stg_select_vertex_A_second_script: selects the second vertex script, resets its byte
  * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
 void func_801014CC(void *unused, StgInitB *init, s32 idx) {
@@ -276,7 +276,7 @@ typedef struct {
     s8 index_12;         /* 0x11 */
 } StgScriptCur;
 PS1_LAYOUT(StgScriptCur, 0x14);
-/* Proposed Stg_step_vertex_scripts: steps two byte scripts with hold 0x7E and loop 0x7F controls,
+/* Proposed Stg_step_vertex_A_scripts: steps two byte scripts with hold 0x7E and loop 0x7F controls,
  * updating vertex pairs 0x110010/0x130012 on a value change. Other overlay copies defer the family
  * rename.
  */
@@ -541,8 +541,8 @@ void func_80101CE0(void) {}
 
 extern u32 D_80103C5C[];
 
-/* Proposed Stg_dispatch_phase: calls the handler at the record f09 index of the local phase table.
- * Other overlay copies defer the family rename.
+/* Proposed Stg_dispatch_vertex_B_phase: calls the handler at the record f09 index of the local phase
+ * table. Other overlay copies defer the family rename.
  */
 void func_80101CE8(StgRec *r) {
     PS1_FN(StgFn, D_80103C5C[r->f09])(r);
@@ -622,8 +622,8 @@ INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80101D24);
 #endif
 
 extern u32 D_80103C3C[];
-/* Proposed Stg_select_vertex_script_10: selects the first vertex script, resets its byte index/current
- * value and sets the previous value to -1. Other overlay copies defer the family rename.
+/* Proposed Stg_select_vertex_B_first_script: selects the first vertex script, resets its byte
+ * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
 void func_80101F34(void *unused, StgInitA *init, s32 idx) {
     init->fE = 0;
@@ -633,7 +633,7 @@ void func_80101F34(void *unused, StgInitA *init, s32 idx) {
 }
 
 extern u32 D_80103C4C[];
-/* Proposed Stg_select_vertex_script_12: selects the second vertex script, resets its byte
+/* Proposed Stg_select_vertex_B_second_script: selects the second vertex script, resets its byte
  * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
 void func_80101F5C(void *unused, StgInitB *init, s32 idx) {
@@ -644,8 +644,8 @@ void func_80101F5C(void *unused, StgInitB *init, s32 idx) {
 }
 
 extern u32 D_80103C44[];
-/* Proposed Stg_select_vertex_script_10: selects the first vertex script, resets its byte index/current
- * value and sets the previous value to -1. Other overlay copies defer the family rename.
+/* Proposed Stg_select_vertex_C_first_script: selects the first vertex script, resets its byte
+ * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
 void func_80101F84(void *unused, StgInitA *init, s32 idx) {
     init->fE = 0;
@@ -655,7 +655,7 @@ void func_80101F84(void *unused, StgInitA *init, s32 idx) {
 }
 
 extern u32 D_80103C54[];
-/* Proposed Stg_select_vertex_script_12: selects the second vertex script, resets its byte
+/* Proposed Stg_select_vertex_C_second_script: selects the second vertex script, resets its byte
  * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
 void func_80101FAC(void *unused, StgInitB *init, s32 idx) {
@@ -665,7 +665,7 @@ void func_80101FAC(void *unused, StgInitB *init, s32 idx) {
     init->f08 = D_80103C54[idx];
 }
 
-/* Proposed Stg_step_vertex_scripts: steps two byte scripts with hold 0x7E and loop 0x7F controls,
+/* Proposed Stg_step_vertex_B_scripts: steps two byte scripts with hold 0x7E and loop 0x7F controls,
  * updating vertex pairs 0x110010/0x130012 on a value change. Other overlay copies defer the family
  * rename.
  */

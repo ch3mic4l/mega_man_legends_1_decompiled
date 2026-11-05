@@ -2835,10 +2835,10 @@ The m7-names13 r1 file census is in [naming-log.md](naming-log.md#m7-names13-r1-
 | st18 `D_801078D0 / D_801078D8` | `Stg_vertex6_ticks_10 / Stg_vertex6_ticks_12` | data | behaviour: slot 6 elapsed script ticks; m7-solsw90 r1. |
 | st18 `D_801078DC / D_801078E0` | `Stg_vertex6_schedule_10 / Stg_vertex6_schedule_12` | data | behaviour: slot 6 six-byte scene trigger cursors; m7-solsw90 r1. |
 | `st16 80101210` | `Stg_step_animation_1` | func | proposed; starts animation 1, ticks each frame . |
-| `st16 80101264,80101CE8` | `Stg_dispatch_phase` | func | proposed; f09-indexed phase table . |
-| `st16 801014A4,80101F34,80101F84` | `Stg_select_vertex_script_10` | func | proposed; first byte-script reset/select . |
-| `st16 801014CC,80101F5C,80101FAC` | `Stg_select_vertex_script_12` | func | proposed; second byte-script reset/select . |
-| `st16 801014F4,80101FD4` | `Stg_step_vertex_scripts` | func | proposed; hold/loop byte-script vertex updates . |
+| `st16 80101264,80101CE8` | `Stg_dispatch_vertex_{A,B}_phase` | func | proposed; f09-indexed phase table . |
+| `st16 801014A4,80101F34,80101F84` | `Stg_select_vertex_{A,B,C}_first_script` | func | proposed; first byte-script reset/select . |
+| `st16 801014CC,80101F5C,80101FAC` | `Stg_select_vertex_{A,B,C}_second_script` | func | proposed; second byte-script reset/select . |
+| `st16 801014F4,80101FD4` | `Stg_step_vertex_{A,B}_scripts` | func | proposed; hold/loop byte-script vertex updates . |
 | `st16 801022C0` | `StgFx_step_radial_fall` | func | proposed; parent-relative radial fall . |
 | `st16 8010244C` | `StgFx_init_particle_emitter` | func | proposed; type-6 sprite/radial initialization . |
 | `st16 801024B8` | `StgFx_step_particle_emitter` | func | proposed; rotated follow; four-tick particles . |

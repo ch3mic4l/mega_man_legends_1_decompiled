@@ -1169,3 +1169,17 @@ Final proposal qualifiers (st16-text): same-unit table instances need distinct n
 - `st16:func_80100668`: `Stg_dispatch_entry_A_step`.
 - `st16:func_80100C44`: `Stg_dispatch_entry_B_step`.
 - Entry A is the D_801038C8 script installed by func_801005E4 and dispatched by func_80100668 from func_801006A8; entry B is D_80103AD4 installed by func_80100BDC and dispatched by func_80100C44 from func_80100C84. Letters distinguish table instances, without claiming a scene identity.
+
+Final proposal qualifiers (st16-vertex): same-unit table instances need distinct names. The earlier unqualified proposals are family basenames, superseded by these member names.
+- `st16:func_80101264`: `Stg_dispatch_vertex_A_phase`.
+- `st16:func_80101CE8`: `Stg_dispatch_vertex_B_phase`.
+- `st16:func_801014A4`: `Stg_select_vertex_A_first_script`.
+- `st16:func_80101F34`: `Stg_select_vertex_B_first_script`.
+- `st16:func_80101F84`: `Stg_select_vertex_C_first_script`.
+- `st16:func_801014CC`: `Stg_select_vertex_A_second_script`.
+- `st16:func_80101F5C`: `Stg_select_vertex_B_second_script`.
+- `st16:func_80101FAC`: `Stg_select_vertex_C_second_script`.
+- `st16:func_801014F4`: `Stg_step_vertex_A_scripts`.
+- `st16:func_80101FD4`: `Stg_step_vertex_B_scripts`.
+- Vertex actor A is the func_801012A0 / D_80103BAC path; actor B is func_80101D24 / D_80103C5C. Script banks A/B/C are D_80103B8C/3B9C, D_80103C3C/3C4C, and D_80103C44/3C54. These are table-instance labels; the game identities remain unknown. B uses bank C in its alternate scene branch.
+- Shared field proposals are refined to first_script/first_value/first_previous/first_index for StgInitA f04/fC/fD/fE, and second_script/second_value/second_previous/second_index for StgInitB f08/fF/f10/f11. This avoids assuming that other overlays use vertex pair numbers 10/12. The private st16 fields retain their proven pair-specific names.
