@@ -2300,3 +2300,10 @@ FTG_D(FTG_ST0B_3410, st0b__func_80103410, (void *a, void *b), (a,b), a,b,0)
 FTG_D(FTG_ST0B_3C10, st0b__func_80103C10, (void *a, void *b), (a,b), a,b,0)
 
 FTG_D(FTG_ST0B_444C, st0b__func_8010444C, (void *a, void *b), (a,b), a,b,0)
+
+int ft_solsw100_entry_wrap;
+void __real_func_8002F9EC(u8 *, u8 *);
+void __wrap_func_8002F9EC(u8 *a, u8 *b) {
+    if (ft_solsw100_entry_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW100_F9EC, FTG_ARG(a), FTG_ARG(b), 0);
+    else __real_func_8002F9EC(a, b);
+}

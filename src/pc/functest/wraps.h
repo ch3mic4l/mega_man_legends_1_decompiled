@@ -552,4 +552,7 @@ enum { FTG_ST0B_3C10 = 45376 };
 
 enum { FTG_ST0B_444C = 47484 };
 
+enum { FTG_SOLSW100_F9EC = 67500 };
+extern int ft_solsw100_entry_wrap;
+
 #endif
