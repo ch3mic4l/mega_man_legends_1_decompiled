@@ -659,6 +659,13 @@ extern FtGenHook *ft_hook_solsw105;
 typedef void FtSoundWord(s32 id, void *pos);
 extern FtSoundWord *ft_hook_func_8001A050_word;
 
+enum {
+    FTG_ST06_D4_DEA8 = 112001,
+    FTG_ST06_D4_DC0C,
+    FTG_ST06_D4_DF9C
+};
+extern FtGenHook *ft_hook_st06_d4;
+
 #endif
 
 extern int ft_st09_d6ec_wrap;
