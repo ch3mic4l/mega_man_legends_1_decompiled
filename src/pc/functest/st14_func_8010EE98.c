@@ -7,7 +7,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st14__func_8010EE98(StgRec *);
+void __real_st14__func_8010EE98(StgRec *);
 extern s8 D_80115DFC[6];
 extern s16 D_80115E04[6];
 #define BASE 0x140000u
@@ -49,7 +49,7 @@ void functest_st14_func_8010EE98(void) {
         for (k = 0; k < 6; k++) { D_80115DFC[k] = (s8)((variant + k * 3) % 11); radii[k] = values[(variant + k) % 6]; }
         memcpy(D_80115E04, radii, 12); put32(0x560, states[s]);
         memcpy(ps1ram + BASE, expected, SIZE); radii[5] = states[s] == 0 ? 0x48 : 0xC0;
-        row = 0; prepare(); st14__func_8010EE98((StgRec *)(ps1ram + BASE));
+        row = 0; prepare(); __real_st14__func_8010EE98((StgRec *)(ps1ram + BASE));
         FT_CHECK(row == 6 && memcmp(ps1ram + BASE, expected, SIZE) == 0);
     }
     ft_hook_func_800341BC = old; memcpy(ps1ram + BASE, saved, SIZE);
