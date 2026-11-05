@@ -18,9 +18,9 @@ static void p16(u8 *p, unsigned o, u16 v) { memcpy(p+o,&v,2); }
 static void p32(u8 *p, unsigned o, u32 v) { memcpy(p+o,&v,4); }
 static void effect(u8 *p, int step) {
     if (!mode) return;
-    p[8] = (u8)(step == 2 ? 255 : step * 37 + mode);
-    p[9] ^= 0x83; p[10] ^= 0x47; p[11] ^= 0xA5;
-    p[0xAC] = (u8)(0xE1 + step); p[0xAD] ^= 0x91;
+    p[8] = (u8)(step == 2 ? 255 : step * 37 + mode); /* PS1-layout */
+    p[9] ^= 0x83; p[10] ^= 0x47; p[11] ^= 0xA5; /* PS1-layout */
+    p[0xAC] = (u8)(0xE1 + step); p[0xAD] ^= 0x91; /* PS1-layout */
     p32(p,0x78,0xDEAD0123u + (unsigned)step);
     p32(p,0x158,0x13579BDFu); p32(p,0x15C,0x2468ACE0u);
     p16(p,sub+2,(u16)(0xFED0u + step)); p[sub+0x12] ^= 0x59;

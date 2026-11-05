@@ -189,6 +189,8 @@ enum { FTG_ST08_BCBC = 5001, FTG_ST08_BD3C, FTG_ST08_31418 };
 extern FtGenHook *ft_hook_debris; /* Stage_idx_debris.c: its own hook for the pool allocator, func_800398F8, rcos and rsin */
 enum { FTG_ST1A_4B20 = 25232 };
 enum { FTG_ST1A_4B48 = 25272 };
+enum { FTG_ST1A_57D8 = 28488 };
+enum { FTG_ST1A_5800 = 28528 };
 enum {
     FTG_42238 = 1, FTG_42314, FTG_1F1DC, FTG_E6C0, FTG_A008, FTG_30150, FTG_DE84, FTG_63BA8, FTG_ENQ2, FTG_B314, FTG_53A08, FTG_53A30, FTG_DA8C, FTG_DCD0, FTG_F158, FTG_D854, FTG_D464,
     FTG_5C18, FTG_6098, FTG_602C, FTG_6074, FTG_5D08, FTG_5F2C,
