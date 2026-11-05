@@ -2304,3 +2304,11 @@ void st0e__func_8010B9D0(StgRec *a) { if (ft_st0e_init_wrap && ft_gen_hook) ft_g
 FtAlloc *ft_hook_func_80031734;
 u8 *__real_func_80031734(void);
 u8 *__wrap_func_80031734(void) { return ft_hook_func_80031734 ? ft_hook_func_80031734() : __real_func_80031734(); }
+
+int ft_stage_sixmode_wrap;
+
+void __real_st1a__func_8010CA38(StgRec *a);
+void st1a__func_8010CA38(StgRec *a) { if (ft_stage_sixmode_wrap && ft_gen_hook) ft_gen_hook(FTG_ST1A_CA38, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st1a__func_8010CA38(a); }
+
+s32 __real_st1a__func_8010D4B4(StgRec *a);
+s32 st1a__func_8010D4B4(StgRec *a) { return ft_stage_sixmode_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST1A_D4B4, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)) : __real_st1a__func_8010D4B4(a); }
