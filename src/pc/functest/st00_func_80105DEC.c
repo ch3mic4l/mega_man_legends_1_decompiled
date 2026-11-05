@@ -128,9 +128,18 @@ void functest_st00_func_80105DEC(void) {
         put16(expected+0x36a,(u16)c);put16(expected+0x56,(u16)(bearings[a]+offsets[b]));
         bearing_return=bearings[a];effect=k;exercise(lengths[serial%4],table,descriptors,slot);serial++;
     }
+    /* Isolate every damage bit, then add nonzero damage to every high mode
+     * bit. Halfword truncation otherwise hides dropped damage bits 17..23. */
+    for(a=0;a<32;a++) for(b=0;b<2;b++) for(k=0;k<2;k++) {
+        for(i=0;i<WIN;i++) expected[i]=(u8)(i*37+serial);
+        expected[2]=(u8)serial;put32(expected+0x35c,(1u<<a)|b);
+        put16(expected+0x6e,0x7fff);put16(expected+0x352,0);put16(expected+0x348,8);
+        put16(expected+0x36a,0);put16(expected+0x56,0x1234);
+        bearing_return=0x400;effect=k;exercise(127,table,descriptors,slot);serial++;
+    }
     for(i=0;i<10;i++) FT_CHECK(paths[i][0] && paths[i][1]);
     for(i=0;i<6;i++) FT_CHECK(edge_hits[i]);
-    FT_CHECK(serial==52128);
+    FT_CHECK(serial==52256);
     ft_hook_func_8001A050=oldsound;ft_hook_func_80031198=oldbearing;
     memcpy(ps1ram+REC,saved,WIN);memcpy(ps1ram+TABLE,savedtab,sizeof savedtab);
     memcpy(ps1ram+DESC,saveddesc,sizeof saveddesc);memcpy(ps1ram+SLOT,savedslot,4);
