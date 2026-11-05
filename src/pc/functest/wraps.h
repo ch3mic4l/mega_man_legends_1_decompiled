@@ -325,6 +325,7 @@ enum {
     FTG_ST17_7AEC,
     FTG_ST17_A3A8,
     FTG_F9EC,
+    FTG_MUL0,
     FTG_N
 };
 
@@ -540,4 +541,5 @@ enum { FT_STAGEFIX_SPEED = 6101, FT_STAGEFIX_EBC, FT_STAGEFIX_ECC,
        FT_STAGEFIX_ROLL_STEP, FT_STAGEFIX_REGISTER };
 
 extern FtGenHook *ft_hook_st06_func_8010C408;
+extern FtGenHook *ft_hook_st00_func_80112E80;
 #endif
