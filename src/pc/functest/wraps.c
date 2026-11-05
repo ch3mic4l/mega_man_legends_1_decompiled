@@ -2302,3 +2302,9 @@ s32 __real_func_800302E4(u8 *a, u8 *b);
 s32 __wrap_func_800302E4(u8 *a, u8 *b) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_302E4, FTG_ARG(a), FTG_ARG(b), 0) : __real_func_800302E4(a,b); }
 s32 __real_st13__func_8011043C(StgRec *a);
 s32 st13__func_8011043C(StgRec *a) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_ST13_1043C, FTG_ARG(a), 0, 0) : __real_st13__func_8011043C(a); }
+s16 __real_st13__func_8010B82C(StgRec *a, s32 b);
+s16 st13__func_8010B82C(StgRec *a, s32 b) { return ft_hook_solsw105 ? (s16)ft_hook_solsw105(FTG_ST13_B82C, FTG_ARG(a), FTG_ARG(b), 0) : __real_st13__func_8010B82C(a,b); }
+s32 __real_st13__func_8010B7DC(s32 a);
+s32 st13__func_8010B7DC(s32 a) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_ST13_B7DC, FTG_ARG(a), 0, 0) : __real_st13__func_8010B7DC(a); }
+s32 __real_st13__func_8010B7EC(u8 a);
+s32 st13__func_8010B7EC(u8 a) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_ST13_B7EC, FTG_ARG(a), 0, 0) : __real_st13__func_8010B7EC(a); }
