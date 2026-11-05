@@ -18,8 +18,8 @@ extern s8 Game_stage[];
 static u8 expected[SIZE], child[0x70];
 static unsigned calls, success, change;
 static u8 stage;
-static void p16(u8 *p,unsigned o,u16 v) { memcpy(p+16+o,&v,2); }
-static void p32(u8 *p,unsigned o,u32 v) { memcpy(p+16+o,&v,4); }
+static void p16(u8 *p,unsigned o,u16 v) { memcpy(p+16+o /* PS1-layout: image after its leading guard. */, &v,2); }
+static void p32(u8 *p,unsigned o,u32 v) { memcpy(p+16+o /* PS1-layout: image after its leading guard. */, &v,4); }
 static void snapshot(void) {
     FT_CHECK(memcmp(ps1ram+BASE,expected,SIZE)==0);
     FT_CHECK(memcmp(ps1ram+CHILD,child,sizeof(child))==0);
