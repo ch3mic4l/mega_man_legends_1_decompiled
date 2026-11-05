@@ -328,6 +328,8 @@ enum {
     FTG_ST0E_B9D0,
     FTG_ST1A_CA38,
     FTG_ST1A_D4B4,
+    FTG_ST0E_12F0,
+    FTG_ST0E_1D6C,
     FTG_N
 };
 
