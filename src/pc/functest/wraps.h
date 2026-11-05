@@ -659,6 +659,8 @@ extern FtGenHook *ft_hook_solsw105;
 typedef void FtSoundWord(s32 id, void *pos);
 extern FtSoundWord *ft_hook_func_8001A050_word;
 
+enum { FTG_ST0D_NEARSTEP = 120001 };
+
 #endif
 
 extern int ft_st09_d6ec_wrap;
