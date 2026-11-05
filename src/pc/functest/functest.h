@@ -884,3 +884,6 @@ void functest_st03_func_8010BA38(void);
 void functest_st03_func_8010BA38_case(void (*fn)(unsigned char *), unsigned addr);
 void functest_st03_func_8010C6A8(void);
 void functest_st03_func_8010CB4C(void);
+void functest_st03_func_8010D020(void);
+void functest_st03_func_8010D130(void);
+void functest_st03_func_8010D9A4(void);
