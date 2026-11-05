@@ -24,14 +24,25 @@ The call and data inventories below provide the evidence behind them.
 
 Repository evidence is at base `897f4a11d801ea639da51f2c7fd929d30d2514c4`, inspected 2026-11-04.
 Below, **game** means our game C and its generated game assembly; **recorded** means the existing Redux
-measurements documented in `docs/pc-port.md:1210–1270`; **proposed** means work still to do. No new game
-playback probe or listening test has run yet. A native emulator API capability query is recorded below.
-The disc census was run read-only in this
-worktree and records only filenames, addresses, sizes and counts.
-The local worktree initially had no `bin/pcsx-redux/pcsx-redux` executable. A pinned `JOBS=4 make redux`
-setup attempt passed the host-package check but stopped when its cgroup memory-limit check could not
-verify the required limits. No limit override was used and no new probe ran. Existing recorded results
-below were not silently refreshed; implementation planning must allow time to make that setup usable.
+measurements documented in `docs/pc-port.md:1210–1270`; **proposed** means work still to do. Fresh original-
+library observations are identified separately below. No native sound HLE or listening test was made.
+The disc census was read-only and records only filenames, addresses, sizes and counts.
+
+The pinned Redux/OpenBIOS tools were built locally with four jobs and verified 36 GiB maximum / 32 GiB
+high / zero-swap cgroup limits. A transient launcher option disabled systemd's argument expansion so the
+existing guard could read the limits; no tracked tooling changed and no cap override was used.
+Two unmodified `redux_libsnd.py --frames 450` runs completed on **OpenBIOS 0b0359a7**, reaching title,
+menu, first stage and 450 live frames. Their JSON is byte-identical (SHA-256
+`be6a60bb2572fe8d8190be9e61dab886ecb4dc334dfe141502b507f51bd4ffe7`), retained locally at
+`build/pc/d9-baseline-{a,b}/libsnd.json`. Each records **5,576 calls: 2,978 game / 2,598 library**,
+seven accepted VAB opens, 634 body submissions (627 incomplete -2 returns and seven final IDs), and
+634 completion waits returning 1. This refreshes those contracts under an identified BIOS; it does not
+validate a real native sound implementation. The documented scripted route to pass 7700 was also
+remeasured: 54,844 calls (23,934 game), one successful SEP open/play, and 299 EOS results of 1. It
+exercised 28 of the 36 game entry points, including one direct `SpuSetKey(0, 0xFF8000)`.
+The eight not exercised are `SsSeqOpen`, `SsSeqPlay`, both close calls, both address-named stop calls,
+`SsSetMono`, and `func_80070634`; the SEQ open/play pair is also absent from the stock watch list.
+These coverage limits remain work for the implementation's observation plan.
 
 D8 fixes the public API boundary and black-box comparison method (`docs/PLAN.md:396`); D9 already excludes
 an interpreter (`docs/PLAN.md:485`, `docs/PLAN.md:549`). Use public format/hardware descriptions and observed
@@ -63,7 +74,7 @@ branches can share one machine call, as with `SsSeqPlay`. File references abbrev
 | VAB loading | `SsVabClose` 1; `SsVabOpenHeadSticky` 1; `SsVabTransBodyPartly` 1; `SsVabTransCompleted` 1 | `func_8001BB4C`, S:2607, :2697–2702; A`func_8001BB4C.s:468`, `:736`, `:755`, `:769` |
 | SEQ player | `SsSeqOpen` 1; `SsSeqPlay` 1; `SsSeqClose` 2 | `func_8001AA8C`, S:1851–1864; close also `func_8001AC58`, S:1923 |
 | SEP player | `SsSepOpen` 1; `SsSepPlay` 1; `SsSepClose` 2 | `func_8001AC58`, S:1926–1938; close also `func_8001AA8C`, S:1854 |
-| Stop player | `func_80070114` 3; `_SsSndPlay_8007013c` 3 | SEQ/SEP replacement in `func_8001AA8C`, S:1850–1853, and `func_8001AC58`, S:1922–1925; all-slot operation `func_8001B33C`, S:2118–2120 |
+| Player control (assumed stop) | `func_80070114` 3; `_SsSndPlay_8007013c` 3 | SEQ/SEP replacement in `func_8001AA8C`, S:1850–1853, and `func_8001AC58`, S:1922–1925; all-slot operation `func_8001B33C`, S:2118–2120 |
 | Playback status | `SsIsEos` 1 | `func_8001A0A8`, S:1518–1526 |
 | Direct SE voice start | `SsUtGetVagAddr` 1; `SpuSetKeyOnWithAttr` 1 | `func_8001A744`, S:1733–1746 |
 | Direct SE voice status/off | `SpuGetKeyStatus` 1; `SsUtKeyOffV` 1; `SpuSetKey` 1 | `func_8001A834`, S:1759; `func_8001B2F0`, S:2095; `func_8001B314`, S:2102 |
@@ -126,7 +137,17 @@ again. Declared size is header +4; sector padding is excluded.
 | SEP, type 8 | 75 / 75 / 38 | 55–37,235 bytes; 1–4 embedded sequences by walking their length fields |
 | SEQ, type 7 | 0 / 0 / 0 | No standalone disc example in this census; retain the game's API path |
 
-Hashing each logical payload locally gives **94 distinct VAB contents and 33 distinct SEP contents**;
+**Container detail:** the stored type-5 payload is not a contiguous standalone VAB. VH starts after the
+chunk's 0x800-byte header; VB starts at `round_up(head_size, 0x800)` within that payload. Both sections
+are padded separately. All 182 payload sizes equal `round_up(head_size, 0x800) + round_up(body_size, 0x800)`;
+all padding inspected is zero. The declared logical size excludes both pads. This follows the loader's
+consumption of the last partial VH sector before it starts VB submissions (S:2690–2702).
+For `ST00.BIN`'s `m_op01b.vab`, VH is 4,640 bytes but occupies 6,144 disc bytes; its VB starts at archive
++0xc4800, not immediately after VH. A packed logical VAB is the true VH bytes followed by the true VB
+bytes. Follow that rule in independent fixtures; the game already supplies correctly positioned buffers
+at the native API boundary.
+
+Hashing these canonical logical resources gives **94 distinct VAB contents and 33 distinct SEP contents**;
 different header paths can alias the same contents. No one header path has multiple contents in this
 census. These identities use declared logical sizes, excluding sector padding.
 All 182 bank occurrences report VAB version 7. Their 5,282 active tone records use only modes 0 (4,389)
@@ -195,6 +216,14 @@ parts (S:2684–2703). The sample base is an SPU byte address, not a native poin
 512 KiB sample-memory model, transfer bounds, and per-bank sample offsets. In `ST00.BIN`, bank slots
 2/3/4 request bases 0x28000 / 0x39c60 / 0x48400 respectively; VB sizes are 72,800 / 59,296 / 197,792.
 Do not transfer sector padding as additional samples after the logical body ends.
+Fresh snapshot observations through the pinned emulator's public diagnostic API compared each of the
+seven completed banks with its correctly aligned disc VB: **all seven were byte-equal at the requested
+SPU base**, with lengths 143,856 / 337,104 / 72,800 / 59,296 / 197,792 across the five distinct loads.
+Three `SsVabClose` calls left their recorded SPU RAM spans byte-equal before/after: closing a bank did not
+erase that memory in these cases. Only the SPU RAM field was decoded transiently; no savestate or asset
+bytes were written. Comparisons and hashes are in `build/pc/d9-spuram-aligned/emulator.log`; its original-
+library call JSON remains identical to the uninstrumented baseline. An initial expected-body check that
+incorrectly included VH padding failed, exposing the container rule above; it was corrected and rerun.
 All 2,109 nonzero sample-length entries across the bank occurrences are multiples of 16 bytes, at
 table indices 1 through the declared sample count (entry 0 is zero). Every requested base plus logical
 body fits within 512 KiB; the largest end is 0x7e000. This bounds useful transfer/address fixtures without
@@ -226,8 +255,8 @@ game reads are seven loads per sound start, all in unchanged tone records (`docs
 This supports retaining original VH bytes for the measured paths; it does not prove other stages never
 read rewritten fields. Account for existing RAM comparison exclusions before changing that behavior.
 Keep the game's `Sound_calc_volume` and `func_8001A6DC` results: direct SE attributes already contain the
-computed stereo attenuation and pitch (S:1599–1668, :1696–1703, :1737–1744). Recomputing positional audio
-or tuning inside libspu HLE would apply game logic twice. Conversely, sequenced notes still need their
+computed attenuation, mono/stereo levels, SE gain and pitch (S:1599–1668, :1696–1703, :1737–1744).
+Repeating those calculations inside libspu HLE would apply game logic twice. Sequenced notes still need their
 own MIDI/channel-to-voice mapping above the common renderer.
 The runtime's present `SpuVoiceAttrHead` is only eight bytes (`include/psyq/libspu.h:11–22`), while the
 game's private attribute record is 0x40. Before a real HLE reads more fields, agree one shared declaration
@@ -251,11 +280,15 @@ design: copy bytes before returning, preserve the partial-bank count, and do not
 pointer for an audio thread. Emulated DMA bus cycles are unnecessary unless a trace exposes their effect;
 the waiting/callback order still needs comparison. There is **no game-installed sound transfer callback**
 in the census. CD callbacks and the ring consumer must remain able to progress.
-The existing sound trace logs phase counts, not per-call cycle timestamps (`redux/libsnd_probe.lua:180`,
-:235–243), so it cannot establish transfer latency or tick phase. Reuse the `PCSX.getCPUCycles()` timing
-approach of our CD/card probes (`redux/libcd_probe.lua:7`, `redux/libcard_probe.lua:237–245`) in a future
-sound probe. If transfer waits change a visible boundary, schedule completion in virtual time; an
-instantaneous copy has not been proven equivalent merely because its return count matches.
+The stock sound trace logs phase counts, not per-call cycle timestamps (`redux/libsnd_probe.lua:180`,
+:235–243). This study supplemented it with passive CLI Lua observers using `PCSX.getCPUCycles()`, as
+our CD/card probes do (`redux/libcd_probe.lua:7`, `redux/libcard_probe.lua:237–245`). All 634 observed
+completion calls returned 1 but took **156–9,151 CPU cycles, median 5,468** (about 0.161 ms at the
+documented CPU clock). These are call-entry-to-return durations, not isolated hardware DMA latencies.
+The instrumented baseline's stock JSON is unchanged. Logs: `build/pc/d9-cadence/emulator.log`;
+the completion return site is the game call +8 (`asm/us/main/nonmatchings/game_80017618/func_8001BB4C.s:769`).
+If waits change a visible boundary, schedule completion in virtual time; equal return counts alone do
+not establish timing equivalence for an instantaneous copy.
 
 Other result-bearing contracts matter beyond boot:
 
@@ -264,14 +297,20 @@ Other result-bearing contracts matter beyond boot:
 | SEQ/SEP access number; -1 means failed open | Stored in player halfwords; -1 skips play and fade/command updates (S:1857–1868, :1930–1940). One recorded `SsSepOpen(0x8013B000, 4, 2)` returned 0. Lowest-free allocation/shared SEQ table is still an assumption (`docs/pc-port.md:1253–1262`). |
 | `SsIsEos` is nonzero while active, zero at end in the game's use | Polled through `func_8001A0A8`; its result becomes the slot's played byte (S:1544), suppressing duplicate starts (S:1913). Recorded 1 for 299 frames, and 4,516 in the longer path; natural completion is absent from those probes. Game-over step 4 waits for zero or Start (`src/main/game_800155A4.c:821`, `:889`). A late/never end stalls it; an early end skips music/waits. |
 | `SpuGetKeyStatus(mask)` | Compared specifically with 1 to protect a higher-priority voice (S:1763, :1778). Recorded scripted values include 0, 1 and 3; a last-key-on bit alone cannot model all of them (`docs/pc-port.md:1241`, `:1268–1270`). Define key/release/envelope status from probes, not just whether PCM is nonzero. |
-| `SsUtGetVagAddr` | Result goes into the raw voice attributes (S:1740). Recorded addresses differ from stub zero (`docs/pc-port.md:1242`). Address units, indexing and bank lifetime must agree with the libspu adapter. |
+| `SsUtGetVagAddr` | Result goes into the raw voice attributes (S:1740). All 92 calls in the fresh plain/scripted recordings equal `requested_base + 8 * sum(size_table[0 .. sample_number-1])`, for observed sample numbers 8, 9, 10, 11 and 25. The argument is the VAG number from tone +0x16, not a tone-record index; results are SPU byte addresses. First/last and invalid-index cases still need fixtures. |
 | Volume, reverb, reserved voices | Side effects matter; most results are ignored. Reservation request is 15, returned 15, not a polled success flag. Reverb type returns were 0 and 2 (`docs/pc-port.md:1233–1235`). Preserve the game's reservation partition for its direct SE voices. |
 
 **Two clocks, one timeline.** The game sets `SsSetTickMode(1)` then `SsStart` (S:1417, :1449). The intended
 NTSC sequencer cadence is nominally 60 ticks/second, alongside vsync, independently of how often the
-game frame loop runs. The existing measurement of 900 library `SpuSetKey` calls in 450 live vsyncs is
-consistent with one sequencer update emitting off/on operations per vsync (`docs/pc-port.md:1224`);
-it does **not** establish exact tick phase or callback order. Those remain a first probe requirement.
+game frame loop runs. Fresh timing observations constrain the normal order: in 450 live vsyncs there
+were 450 game frame callbacks followed by 450 off/on maintenance pairs. Callback-to-off was 5,064
+CPU cycles; off-to-on was 76. The scripted playing scene gives 599 such pairs after `SsSepPlay`, with
+callback-to-off varying 4,449–18,726 cycles as work varies and off-to-on still 76. Thus schedule the
+sequencer/voice update after the game vsync callback and before the following game-loop sound poll;
+do not model the measured CPU instruction counts as mandatory native delays. These observations
+(`build/pc/d9-{cadence,sep-cadence}/emulator.log`) do not establish masked-interrupt/coalescing behavior
+or prove the console's exact frequency. The library maintenance callers were recorded by return
+addresses 0x80072990 / 0x800729b0, separate from raw-attribute key-ons at 0x8006a9d4.
 The current `SsSetTickMode` only records its argument (`src/pc/psyq/libsnd.c:308`), and `SsStart` installs
 no sequencer. Do not mistake the game's once-per-frame command/volume pass for the missing library tick.
 
@@ -306,9 +345,12 @@ altering the whole clock in D9.
 
 XA decoding/output already exists: `src/pc/cd/xa.c:171–206`, SDL queuing in
 `src/pc/xaplay/xaplay.c:85–107`, and the existing listening result in `docs/pc-port.md:55`.
-That proves an XA player, not a combined game sound mixer. Route CD input and voices through one final
-mix/output path: honor `SsSetSerialAttr/Vol`, `CdMix`, master gain, mono and reverb send without applying
-gain twice. Resampling and SDL buffering must not move the game's observable virtual-time events.
+That proves an XA player, not a combined game sound mixer. The sink's `out` callback already receives
+`CdMix`-processed stereo (`xa.c:197–201`); feed that into the shared output with serial enable/volume,
+master gain and reverb routing. Do not apply `CdMix` twice or add a global mono conversion over the
+game's separate CD/direct-SE mono handling (S:1615–1623, :2031–2045). Sequencer mono behavior still needs
+comparison. Convert XA's rate to the common mix rate before adding voices; the standalone player's SDL
+conversion alone cannot mix them. Buffering must not move the game's observable virtual-time events.
 
 ## Implementation options
 
@@ -320,7 +362,7 @@ closure merely to reach a sound scenario.
 | Option | Rough developer days | Fidelity and risk | Test strategy |
 |---|---|---|---|
 | **A. High-level libsnd:** native SEQ/SEP parser, bank mapping, voice allocator and direct PCM voice mixer; libspu calls translate into that mixer | 8–14 for measured paths | Fastest route to tunes and effects. Can share both routes, predecoding samples into host PCM, but approximate envelopes/interpolation/reverb can sound different. Must explicitly retain PS1 address, loop and key-status semantics even without a hardware-shaped core. All four libspu entries and real EOS remain necessary. | Compare API returns and timed note/voice events with Redux; single-sample pitch/envelope vectors; captured output and listener checks. Declare every deliberate approximation. |
-| **B. Low-level SPU with original libsnd logic** | 10–20 for a standalone SPU core; **no finite completion estimate within current constraints** for original-logic playback | Hardware detail alone produces no sequencer. Original library code stays `INCLUDE_ASM` and never enters the native PC binary (`docs/PLAN.md:396`). Game C wrappers are clients, not libsnd. Executing that library would require an excluded execution engine; translating its implementation violates the agreed source boundary. Thus this combination is not a viable D9 option. | An isolated core could compare legal stimulus/output vectors against Redux, but those tests cannot demonstrate game sequencing. More SPU accuracy does not retire the missing libsnd logic. |
+| **B. Low-level SPU with original libsnd logic** | 10–20 for a standalone SPU core; **no finite completion estimate within current constraints** for original-logic playback | Hardware detail alone produces no sequencer. Original library code stays `INCLUDE_ASM` and never enters the native PC binary (`docs/PLAN.md:396`; macros are empty for PC, `include/include_asm.h:24–27`, `:83–84`). Game C wrappers are clients, not libsnd. Executing that library would require an excluded execution engine; translating its implementation violates the agreed source boundary. Thus this combination is not a viable D9 option. | An isolated core could compare legal stimulus/output vectors against Redux, but those tests cannot demonstrate game sequencing. More SPU accuracy does not retire the missing libsnd logic. |
 | **C. libsnd HLE + libspu HLE onto one software SPU** | **12–20**, milestone 5–8; allow a further 5–10 if reverb/rare controllers need extensive fitting | Recommended. Public API remains native; a private voice/sample model supplies the hardware behavior both paths need. Higher initial cost than A, fewer divergent state models. Do not grow a general register/BIOS machine or assume SPU fidelity solves undocumented libsnd allocation. | Compare the same API/event traces as A; independently test ADPCM, loops, ADSR, pitch, clipping and reverb; compare combined XA/voice output and status at exact virtual times. |
 
 In C, keep parsers/allocation above a narrow voice interface and rendering below it. Native state holds
