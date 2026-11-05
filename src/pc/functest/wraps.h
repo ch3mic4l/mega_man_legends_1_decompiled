@@ -170,6 +170,7 @@ extern FtSceneSetup *ft_hook_Scene_view_draw;
  * test) calls the production function. These are test doubles of pc_functest only; pc_game links none of it. */
 typedef long long FtGenHook(int kind, long long a, long long b, long long c);
 extern FtGenHook *ft_gen_hook;
+extern FtGenHook *ft_hook_st17_init; /* st17 init helpers; forwards when NULL */
 extern int ft_st05_collision_wrap; /* st05_func_801188C0 opts into its three main-function doubles */
 extern int ft_st1a_tone_wrap; /* st1a_func_8011BA74 opts into the shared tone double */
 extern int ft_st08_wrap; /* st08_func_801018CC opts into FTG_D854 and FTG_E3F0 */
@@ -410,6 +411,8 @@ enum {
     FTG_ST07_SCHEDALT,
     FTG_ST07_RESETBS,
     FTG_ST07_STEPBS,
+
+    FTG_ST17_5A0C, FTG_ST17_1990,
     FTG_N
 };
 

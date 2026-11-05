@@ -2308,6 +2308,20 @@ FTG_D(FTG_ST17_7AEC, st17__func_80107AEC, (void *a, void *b), (a, b), a, b, 0)
 
 FTG_D(FTG_ST17_A3A8, st17__func_8010A3A8, (void *a, void *b), (a, b), a, b, 0)
 
+/* st17 init fixtures opt in; all other tests retain the real helper bodies. */
+FtGenHook *ft_hook_st17_init;
+s32 __real_st17__func_80105A0C(StgRec *, s32, void *);
+s32 st17__func_80105A0C(StgRec *obj, s32 kind, void *base) {
+    return ft_hook_st17_init
+        ? (s32)ft_hook_st17_init(FTG_ST17_5A0C, FTG_ARG(obj), kind, FTG_ARG(base))
+        : __real_st17__func_80105A0C(obj, kind, base);
+}
+void __real_st17__func_80101990(StgRec *);
+void st17__func_80101990(StgRec *obj) {
+    if (ft_hook_st17_init) ft_hook_st17_init(FTG_ST17_1990, FTG_ARG(obj), 0, 0);
+    else __real_st17__func_80101990(obj);
+}
+
 FtGenHook *ft_hook_st06_func_8010C408;
 
 
