@@ -61,9 +61,11 @@ static long long fc_event(int kind, long long a, long long b, long long c, long 
     } else if (kind == FTG_RAND) {
         return fc_random[(fc_case + 3 * fc_rand_n++) % 8];
     } else if (kind == FC_TURN) {
-        /* Independent return values prove that both calls are made. */
-        if (fc_turn_n++ == 0) return fc_case & 1 ? -17 : 17;
-        return fc_case & 2 ? -32768 : 12345;
+        /* Vary calls independently, including opposite word/halfword signs. */
+        static const int first[] = {17, -17, 0x00018000, (int)0xFFFF0011};
+        static const int second[] = {12345, -32768, 0x12348000, (int)0xFFFF0011};
+        if (fc_turn_n++ == 0) return first[fc_case & 3];
+        return second[(fc_case >> 2) & 3];
     }
     if (fc_callee_write) fc_callee_write(kind);
     return 0;
