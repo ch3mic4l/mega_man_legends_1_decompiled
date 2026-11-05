@@ -2154,3 +2154,11 @@ See `docs/hard-m7-astrasw4.md` for the typed-field and StgScale measurements.
 - `st05:func_80116A2C`, `st10:func_80107940`, `st0c:func_80107C1C` and `st00:func_80112F70` are FUNCTIONAL again (master's C
   and comments). The cause is the 2026-11-04 rulings on the f15C union and on cast word stores. The local `StgSupport348` view
   (m7-retry8c) is gone. Names are unchanged.
+
+## m7-retry15a r1
+
+All 16 assigned functions remain unchanged FUNCTIONAL: family 92 (nine assigned
+copies), family 205 (six copies), and st0a `func_80103098`. No function, global
+or field is renamed and no naming claim is added. The typed-halfword probes
+do not reproduce the refused +0x15C word store; the existing comments, locals
+and fixtures remain. Measurements: `docs/hard-m7-retry15a.md`.
