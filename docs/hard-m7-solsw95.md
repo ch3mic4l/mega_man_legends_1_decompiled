@@ -1,6 +1,6 @@
 # m7-solsw95 r1: FUNCTIONAL-to-MATCHING retries
 
-Current outcome: **0 promoted, 3 fresh conversion misses, 17 untried**.
+Current outcome: **0 promoted, 4 fresh conversion misses, 16 untried**.
 All pool source remains at `897f4a11d801ea639da51f2c7fd929d30d2514c4`.
 
 The orchestrator clarified at 21:10 PST on 2026-11-04 that the cutoff is
@@ -151,3 +151,35 @@ All three forms compile to the same instructions as the selected control;
 none closes the constant-load/store scheduling gap. Fresh best equals control:
 25 lines / score 885, 436/436 B (includes relocation-rendering differences).
 No source, type or fixture change is retained and no new ruling is requested.
+
+### func_8001DA8C: unchanged FUNCTIONAL (about 6 active minutes)
+
+Earlier: `hard-m7-swfix21.md`, `hard-m7-mainretry3.md`,
+`hard-m7-solsw26.md`, `hard-m7-solsw58.md` and the mainrule1 census.
+The old indexed/base-first mask variants, parked 0x80 combination and call-tail
+forms were not repeated alone. The uninitialized-local search hit stays refused.
+
+Fresh lead: the existing PL_WORK object at D_800B51B0 already contains both
+actual accesses: the 32-byte list `f454` (D_800B5604), and the byte at
+`pad16C[0]` (D_800B531C), read signed as in the original. One typed whole-player
+pointer serves both distinct fields, covering the 10-26/11-02 honest typed
+record rule. No manufactured sub-record, new layout, scalar-for-array, or
+early one-use mode pointer is introduced. This replaces the old `sum` pointer.
+
+The bounded combinations add the older base-first flag expression, then
+explicitly sequence the three actual Sce_flag_test calls before the sum store.
+The latter preserves the assembly's call order without a saved address local.
+
+| Selected-function form | Lines | Score | C / expected B |
+|---|---:|---:|---:|
+| Unchanged control | 29 | 1441 | 584 / 580 |
+| Existing whole-player pointer for list and mode | 37 | 2625 | 568 / 580 |
+| Whole player plus base-first flag expression | 30 | 1870 | 560 / 580 |
+| Same plus explicit ordered flag-test results | 30 | 1870 | 560 / 580 |
+
+The truthful model misses by 12--20 bytes and worsens the control score;
+no fresh form improves on 29 lines / score 1441, 584/580 B. The target's
+address/register lifetime and branch-delay choices remain. No source or
+fixture is retained; no new ruling question. The first draft used the
+undeclared descriptive name Player_work; that compile supplied no score and
+was corrected to the actual D_800B51B0 symbol before these measurements.
