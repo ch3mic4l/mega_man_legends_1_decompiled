@@ -495,6 +495,30 @@ def test_d14_not_flagged():
     assert rules(fn("    *(u32 *)((u8 *)a + 0x15C0) = 0;")) == []
 
 
+def test_d14_operand_is_bounded():
+    # m7-cast15c1 r1 review P2-1: a later f15C read must not be attached to a word access at another offset
+    assert rules(fn("    *(u32 *)&a->f160 = a->f15C;")) == []
+    assert rules(fn("    *(u32 *)((u8 *)a + 0x160) = a->f15C;")) == []
+    assert rules(fn("    *(u32 *)&a->f160 = *(u16 *)((u8 *)a + 0x15C);")) == []
+    assert rules(fn("    *(u32 *)((u8 *)a + 0x160 + 0x15C) = 0;")) == []                       # 0x2BC
+    assert rules(fn("    *(u32 *)((u8 *)a + 0x15C * 2) = 0;")) == []                           # 0x2B8
+    assert rules(fn("    *(u32 *)((u8 *)a + i + 0x15C) = 0;")) == []                           # a variable offset
+    assert rules(fn("    *(u32 *)&a->f15C.x = 0;")) == []                                       # a member of f15C, not f15C
+
+
+def test_d14_offset_and_operand_forms():
+    assert rules(fn("    *(u32 *)((u8 *)a + 0x100 + 0x5C) = 0;")) == ["D14"]                    # constants summing to 0x15C
+    assert rules(fn("    *(u32 *)((u8 *)a + 0x160 - 4) = 0;")) == ["D14"]
+    assert rules(fn("    *(u32 *)((u8 *)a + 348) = 0;")) == ["D14"]                             # decimal 0x15C
+    assert rules(fn("    *(u32 *)(&a->f15C) = 0;")) == ["D14"]
+    assert rules(fn("    *(u32 *)&(a->f15C) = 0;")) == ["D14"]
+    assert rules(fn("    *(u32 *)&((StgRec *)p)->f15C = 0;")) == ["D14"]
+    assert rules(fn("    *(u32 *)&tbl[i].f15C = 0;")) == ["D14"]
+    assert rules(fn("    a->f160 = *(u32 *)&a->f15C;")) == ["D14"]
+    assert "read" in lint(fn("    a->f160 = *(u32 *)&a->f15C;"))[0][3]
+    assert "store" in lint(fn("    *(u32 *)&a->f15C = a->f160;"))[0][3]
+
+
 def test_d14_ignores_functional_bodies():
     src = "#ifdef NON_MATCHING\n" + fn("    *(u32 *)((u8 *)a + 0x15C) = 0;") + "#else\nINCLUDE_ASM(\"asm/x\", f);\n#endif\n"
     assert rules(src) == []

@@ -1232,28 +1232,155 @@ def rule_d13(fn, out):
                                                     f"{fn.line_of(i0 + 1)} and is dereferenced only at line {fn.line_of(i1)}: an early table pointer"))
 
 
-WORD_CAST = r"\*\s*\(\s*(?:u32|s32|uint32|sint32|int|long|unsigned(?:\s+int)?)\s*\*\s*\)\s*"
-PAREN_EXPR = r"[^;()]*(?:\([^;()]*\)[^;()]*)*"            # an operand with at most one level of parentheses inside
-CAST_15C = [re.compile(WORD_CAST + r"\(\s*" + BYTE_PTR + PAREN_EXPR + r"\+\s*0[xX]0*15[cC]\s*\)"),                     # *(u32 *)((u8 *)X + 0x15C)
-            re.compile(WORD_CAST + r"\(?\s*&\s*\(?" + PAREN_EXPR + r"(?:->|\.)\s*f15C\b")]                               # *(u32 *)&X->f15C
+WORD_CAST = re.compile(r"\*\s*\(\s*(?:u32|s32|uint32|sint32|int|long|unsigned(?:\s+int)?)\s*\*\s*\)\s*")
+_IDENT_OR_NUM = re.compile(r"[A-Za-z_]\w*|0[xX][0-9a-fA-F]+[uUlL]*|\d+[uUlL]*")
+_MEMBER = re.compile(r"(->|\.)\s*([A-Za-z_]\w*)")
+_INT_LIT = re.compile(r"(0[xX][0-9a-fA-F]+|\d+)[uUlL]*(?![\w.])")
+_PREFIX_CAST = re.compile(r"\(\s*[A-Za-z_]\w*(?:\s+[A-Za-z_]\w*)*\s*\*+\s*\)\s*")
+
+
+def _group_end(s, i):
+    """Index just past the bracket group that opens at s[i] ('(' or '['), or -1 (unbalanced, or a ';' / brace inside)."""
+    close = {"(": ")", "[": "]"}
+    stack = []
+    for j in range(i, len(s)):
+        c = s[j]
+        if c in "([":
+            stack.append(close[c])
+        elif c in ")]":
+            if not stack or stack.pop() != c:
+                return -1
+            if not stack:
+                return j + 1
+        elif c in ";{}":
+            return -1
+    return -1
+
+
+def _postfix_end(s, i):
+    """(end, last member) of the C postfix expression at s[i]: an identifier, number or bracket group, then any `->m`, `.m`,
+    `[..]` or `(..)`. The last member is None when the expression does not end in a member access. end -1: no expression."""
+    while i < len(s) and s[i].isspace():
+        i += 1
+    m = _IDENT_OR_NUM.match(s, i)
+    if m:
+        j = m.end()
+    elif i < len(s) and s[i] == "(":
+        j = _group_end(s, i)
+        if j < 0:
+            return -1, None
+    else:
+        return -1, None
+    last = None
+    while True:
+        k = j
+        while k < len(s) and s[k].isspace():
+            k += 1
+        mm = _MEMBER.match(s, k)
+        if mm:
+            j, last = mm.end(), mm.group(2)
+            continue
+        if k < len(s) and s[k] in "[(":
+            e = _group_end(s, k)
+            if e < 0:
+                return -1, None
+            j, last = e, None
+            continue
+        return j, last
+
+
+def _unwrap(t):
+    """t without whitespace and without parentheses that enclose all of it."""
+    t = t.strip()
+    while t.startswith("(") and _group_end(t, 0) == len(t):
+        t = t[1:-1].strip()
+    return t
+
+
+def _is_member_15c(t):
+    """True when t (the operand of `&`) is exactly one postfix expression whose last member is f15C: `a->f15C`, `(a->f15C)`,
+    `p[i].f15C`, `((StgRec *)p)->f15C`."""
+    t = _unwrap(t)
+    end, last = _postfix_end(t, 0)
+    return end == len(t) and last == "f15C"
+
+
+def _byte_offset(t):
+    """The constant offset of `(u8 *)BASE + K1 + K2 - K3 ...` (t is the inside of the word cast's parentheses), or None when t is
+    not that form: no byte-pointer cast on the first term, a variable term, or anything else after the terms."""
+    t = t.strip()
+    m = re.compile(BYTE_PTR + r"\s*").match(t)
+    if not m:
+        return None
+    i = m.end()
+    while True:                                  # the base: further prefix casts and unary & / *, then a postfix expression
+        c = _PREFIX_CAST.match(t, i)
+        if c:
+            i = c.end()
+            continue
+        if i < len(t) and t[i] in "&*":
+            i += 1
+            continue
+        break
+    i, _ = _postfix_end(t, i)
+    if i < 0:
+        return None
+    off = 0
+    while True:
+        while i < len(t) and t[i].isspace():
+            i += 1
+        if i == len(t):
+            return off
+        if t[i] not in "+-" or t.startswith(("->", "++", "--"), i):
+            return None                          # `*`, `<<`, `?`, `=`...: not a plain constant sum
+        sign = 1 if t[i] == "+" else -1
+        i += 1
+        while i < len(t) and t[i].isspace():
+            i += 1
+        lit = _INT_LIT.match(t, i)
+        if not lit:
+            return None                          # a variable term: the offset is not a constant
+        v = lit.group(1)
+        off += sign * int(v, 16 if v[:2] in ("0x", "0X") else 8 if len(v) > 1 and v[0] == "0" else 10)
+        i = lit.end()
+
+
+def cast_15c_sites(body):
+    """(start, end) of every word dereference `*(u32 *)OPERAND` whose operand is the member address `&X->f15C` (also inside
+    parentheses) or the byte offset `(u8 *)X + K` with constants summing to 0x15C. The operand is bounded by the C grammar, so a
+    later field reference in the same statement (`*(u32 *)&a->f160 = a->f15C;`) is never attached to it."""
+    for m in WORD_CAST.finditer(body):
+        p = m.end()
+        if p >= len(body):
+            continue
+        if body[p] == "&":
+            end, _ = _postfix_end(body, p + 1)
+            if end > 0 and _is_member_15c(body[p + 1:end]):
+                yield m.start(), end
+        elif body[p] == "(":
+            end = _group_end(body, p)
+            if end < 0:
+                continue
+            inner = _unwrap(body[p + 1:end - 1])
+            if inner.startswith("&"):
+                if _is_member_15c(inner[1:]):
+                    yield m.start(), end
+            elif _byte_offset(inner) == 0x15C:
+                yield m.start(), end
 
 
 def rule_d14(fn, out):
     body = fn.src.lit[fn.lo:fn.hi]
     seen = set()
-    for p in CAST_15C:
-        for m in p.finditer(body):
-            ln = fn.src.line(fn.lo + m.start())
-            if ln in seen:
-                continue
-            seen.add(ln)
-            rest = body[m.end():m.end() + 40]
-            if re.match(r"\)?\s*(?:[-+*/%&|^]|<<|>>)?=(?!=)", rest):
-                kind = "store"
-            else:
-                kind = "read"
-            text = re.sub(r"\s+", " ", m.group(0))
-            out.append((ln, fn.name, "D14", f"`{text}`: a cast word {kind} over the u16 pair f15C/f15E (refused 2026-11-04)"))
+    for start, end in cast_15c_sites(body):
+        ln = fn.src.line(fn.lo + start)
+        if ln in seen:
+            continue
+        seen.add(ln)
+        rest = body[end:end + 40]
+        kind = "store" if re.match(r"\s*(?:[-+*/%&|^]|<<|>>)?=(?!=)", rest) else "read"
+        text = re.sub(r"\s+", " ", body[start:end])
+        out.append((ln, fn.name, "D14", f"`{text}`: a cast word {kind} over the u16 pair f15C/f15E (refused 2026-11-04)"))
 
 
 FUNC_RULES = [rule_d1, rule_d2, rule_d3, rule_locals, rule_d7, rule_d8, rule_d9, rule_d10, rule_d11, rule_d12, rule_d13, rule_d14]
