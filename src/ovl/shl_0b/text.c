@@ -10,7 +10,7 @@
 
 
 extern u32 D_800D8F88[];
-extern u8 D_800D8F98[];
+extern u8 Shl_ending_effect_variants[];
 
 typedef void ShlFn(u8 *);
 
@@ -70,185 +70,179 @@ typedef struct ShlFxRec {
 } ShlFxRec;
 STATIC_ASSERT(sizeof(ShlFxRec) == 0xD8, shlfxrec_size);
 
-/* Calls the handler D_800D8F88[f08] with the record, then func_80051BAC(rec). */
+/* Dispatch the effect state from D_800D8F88[f08], then call func_80051BAC.
+ * The shared dispatcher family has callers and copies outside this pool. */
 void func_800D8804(u8 *rec) {
     PS1_FN(ShlFn, D_800D8F88[((ShlFxRec *)rec)->f08])(rec);
     func_80051BAC(rec);
 }
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
-void func_800D8E64(ShlFxRec *rec, s32 flags);
+void Shl_update_effect_contact(ShlFxRec *rec, s32 flags);
 s32 func_8001A050(s32 id, StgPos *pos);
 extern u8 D_800D8F7C[0xC];
 
-/* Init of the SHL effect record (its handler 0): clears its near-object mask, sets its piece table D_800D8F7C,
- * a 240-frame life (+0xCC), the player's byte +0x54C as the colour choice (+0xD0) and the player's value 0xB
- * (+0xD4); builds the matrix +0x8C from the record's yaw +0x64, derives the velocity +0x44..+0x48 (5/2 of the
- * rotated -0x1000 z unit), copies the 16.16 position into the halfword positions (+0x14, +0xAC), sets the saved
- * position fix2 one step back and pos2 from it, scales the matrix to (0x200, 0x300, 0x200), picks the colour
- * +0xB4, registers the record, sets its 0x4000 contact box, plays sound 0x132 and goes to action 1. */
-void func_800D8854(u8 *ptr) {
-    StgRec *r = (StgRec *)ptr;
-    MATRIX *mtx;
-    SVECTOR ang;
-    VECTOR scl;
+/* Initialize the moving effect with a 240-frame timer and the player variant.
+ * Build its matrix and velocity, seed current and saved positions, register
+ * contact with mask 0x4000, play sound 0x132, and enter the airborne state. */
+void Shl_initialize_timed_effect(u8 *effect_ptr) {
+    StgRec *effect = (StgRec *)effect_ptr;
+    MATRIX *matrix;
+    SVECTOR angles;
+    VECTOR vector;
     s32 x;
     s32 y;
     s32 z;
 
-    mtx = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
-    Nearobj_mask_clear(r->f0D);
-    r->f78 = PS1_A(D_800D8F7C);
-    r->f74 = 1;
-    r->fCC = 0xF0;
-    *(u32 *)((u8 *)r + 0xBC) = 0; /* PS1-layout: the word at +0xBC (fBC is a halfword in StgRec) */
-    r->fC0 = 0;
-    r->fC4 = 0;
-    *(u32 *)((u8 *)r + 0xC8) = 0; /* PS1-layout */
-    r->f00 |= 6;
-    r->f06 |= 0x20;
-    r->fD0 = *(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x54C); /* PS1-layout: the player's byte +0x54C */
-    r->fD4 = func_800375D4(D_800B51B0, 0xB);
-    ang.vx = 0;
-    ang.vy = (u16)r->f64 & 0xFFF;
-    ang.vz = 0;
-    RotMatrixYXZ(&ang, mtx);
-    scl.vy = 0x1000; /* store order kept for the match (y, z, x; the same below) */
-    scl.vz = 0x1000;
-    scl.vx = 0x1000;
-    ScaleMatrix(mtx, &scl);
-    ang.vx = 0;
-    ang.vy = 0;
-    ang.vz = -0x1000;
-    ApplyMatrix(mtx, &ang, &scl);
-    r->f44 = (u32)(scl.vx * 5) >> 1;
-    r->f46 = (u32)(scl.vy * 5) >> 1;
-    r->f48 = (u32)(scl.vz * 5) >> 1;
-    r->f4C = 0;
-    r->f4E = 0x200;
-    r->f50 = 0;
-    x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the upper halves of fix */
-    y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
-    z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
-    ((StgMove *)r)->pos.x = x;
-    *(u16 *)((u8 *)r + 0xAC) = x; /* PS1-layout: the halfword at +0xAC (fAC is a byte in StgRec) */
-    ((StgMove *)r)->pos.y = y;
-    r->fAE = y;
-    ((StgMove *)r)->pos.z = z;
-    r->fB0 = z;
-    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
-    ((StgMove *)r)->fix2.x -= (u32)(s32)r->f44 << 8;
-    ((StgMove *)r)->fix2.y -= (u32)(s32)r->f46 << 8;
-    ((StgMove *)r)->fix2.z -= (u32)(s32)r->f48 << 8;
+    matrix = (MATRIX *)((u8 *)effect + 0x8C); /* PS1-layout */
+    Nearobj_mask_clear(effect->f0D);
+    effect->f78 = PS1_A(D_800D8F7C);
+    effect->f74 = 1;
+    effect->fCC = 0xF0;
+    *(u32 *)((u8 *)effect + 0xBC) = 0; /* PS1-layout: the word at +0xBC (fBC is a halfword in StgRec) */
+    effect->fC0 = 0;
+    effect->fC4 = 0;
+    *(u32 *)((u8 *)effect + 0xC8) = 0; /* PS1-layout */
+    effect->f00 |= 6;
+    effect->f06 |= 0x20;
+    effect->fD0 = *(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x54C); /* PS1-layout: the player's byte +0x54C */
+    effect->fD4 = func_800375D4(D_800B51B0, 0xB);
+    angles.vx = 0;
+    angles.vy = (u16)effect->f64 & 0xFFF;
+    angles.vz = 0;
+    RotMatrixYXZ(&angles, matrix);
+    vector.vy = 0x1000; /* store order kept for the match (y, z, x; the same below) */
+    vector.vz = 0x1000;
+    vector.vx = 0x1000;
+    ScaleMatrix(matrix, &vector);
+    angles.vx = 0;
+    angles.vy = 0;
+    angles.vz = -0x1000;
+    ApplyMatrix(matrix, &angles, &vector);
+    effect->f44 = (u32)(vector.vx * 5) >> 1;
+    effect->f46 = (u32)(vector.vy * 5) >> 1;
+    effect->f48 = (u32)(vector.vz * 5) >> 1;
+    effect->f4C = 0;
+    effect->f4E = 0x200;
+    effect->f50 = 0;
+    x = *(u16 *)((u8 *)effect + 0x1E); /* PS1-layout: the upper halves of fix */
+    y = *(u16 *)((u8 *)effect + 0x22); /* PS1-layout */
+    z = *(u16 *)((u8 *)effect + 0x26); /* PS1-layout */
+    ((StgMove *)effect)->pos.x = x;
+    *(u16 *)((u8 *)effect + 0xAC) = x; /* PS1-layout: the halfword at +0xAC (fAC is a byte in StgRec) */
+    ((StgMove *)effect)->pos.y = y;
+    effect->fAE = y;
+    ((StgMove *)effect)->pos.z = z;
+    effect->fB0 = z;
+    ((StgMove *)effect)->fix2 = ((StgMove *)effect)->fix;
+    ((StgMove *)effect)->fix2.x -= (u32)(s32)effect->f44 << 8;
+    ((StgMove *)effect)->fix2.y -= (u32)(s32)effect->f46 << 8;
+    ((StgMove *)effect)->fix2.z -= (u32)(s32)effect->f48 << 8;
     /* The upper halves of fix2 as signed halfword loads (lh): the shift form gives them, a halfword view gives lhu. */
-    ((StgMove *)r)->pos2.x = ((StgMove *)r)->fix2.x >> 16;
-    ((StgMove *)r)->pos2.y = ((StgMove *)r)->fix2.y >> 16;
-    ((StgMove *)r)->pos2.z = ((StgMove *)r)->fix2.z >> 16;
-    r->f7C = 0;
-    scl.vz = 0x200; /* store order kept for the match (z, x, y) */
-    scl.vx = 0x200;
-    scl.vy = 0x300;
-    ScaleMatrix(mtx, &scl);
+    ((StgMove *)effect)->pos2.x = ((StgMove *)effect)->fix2.x >> 16;
+    ((StgMove *)effect)->pos2.y = ((StgMove *)effect)->fix2.y >> 16;
+    ((StgMove *)effect)->pos2.z = ((StgMove *)effect)->fix2.z >> 16;
+    effect->f7C = 0;
+    vector.vz = 0x200; /* store order kept for the match (z, x, y) */
+    vector.vx = 0x200;
+    vector.vy = 0x300;
+    ScaleMatrix(matrix, &vector);
     /* The colour store is written in each arm (a shared local hoists the common lui above the test). */
-    if (r->fD0 != 0) {
-        r->fB4 = 0x8080C0;
+    if (effect->fD0 != 0) {
+        effect->fB4 = 0x8080C0;
     } else {
-        r->fB4 = 0x808080;
+        effect->fB4 = 0x808080;
     }
-    func_8002F9C4((u8 *)r, NULL);
-    func_800D8E64((ShlFxRec *)r, 0x4000);
-    func_8001A050(0x132, &((StgMove *)r)->pos);
-    r->f08 = 1;
+    func_8002F9C4((u8 *)effect, NULL);
+    Shl_update_effect_contact((ShlFxRec *)effect, 0x4000);
+    func_8001A050(0x132, &((StgMove *)effect)->pos);
+    effect->f08 = 1;
 }
 
 s32 Map_cell_tile(s16 *arg0);
 s32 func_8004B414(u8 *rec);
 
-void func_800D8EF4(u8 *rec);
+void Shl_spawn_ending_effect(u8 *rec);
 
-/* When func_80037694(rec, 0) is 0x7FFF, f7C is nonzero or Map_cell_tile at +0x14 is 0: func_800D8EF4, func_80031930
- * and return. Otherwise: copies f1C/f20/f24/f28 to f34..f40 and the 8 bytes at +0x14 to f2C, adds f4E to the halfword
- * f46, adds f44/f46/f48 << 8 to f1C/f20/f24 and copies their upper halves to f14/f16/f18 and fAC/fAE/fB0. Then
- * func_8004B414(rec): a negative result sets f74 = 0 and f08 = 2; otherwise mask 0x1000 of it does the same, and
- * func_8004AC8C(rec + 0x44, result) is called. Ends with func_800D8E64(rec, 0x4000). */
-void func_800D8AAC(u8 *ptr) {
-    ShlFxRec *r = (ShlFxRec *)ptr;
+/* Advance the airborne effect and refresh contact with mask 0x4000.
+ * The collision result can select the grounded state; a missing floor, f7C
+ * or an empty map tile spawns the ending effect and frees the record. */
+void Shl_update_airborne_effect(u8 *effect_ptr) {
+    ShlFxRec *effect = (ShlFxRec *)effect_ptr;
     s32 result;
     u32 pos_y;
     u32 pos_x;
     u32 pos_z;
 
-    if ((func_80037694((u8 *)r, 0) == 0x7FFF) || (r->f7C != 0) || (Map_cell_tile((s16 *)((u8 *)r + 0x14)) == 0 /* PS1-layout */)) {
-        func_800D8EF4((u8 *)r);
-        func_80031930((u8 *)r);
+    if ((func_80037694((u8 *)effect, 0) == 0x7FFF) || (effect->f7C != 0) || (Map_cell_tile((s16 *)((u8 *)effect + 0x14)) == 0 /* PS1-layout */)) {
+        Shl_spawn_ending_effect((u8 *)effect);
+        func_80031930((u8 *)effect);
         return;
     }
-    r->f34 = r->f1C;
-    r->f38 = r->f20;
-    r->f3C = r->f24;
-    r->f40 = r->f28;
-    *(B8 *)r->f2C = *(B8 *)((u8 *)r + 0x14); /* PS1-layout */
-    /* `r->f46` is read 2 times: cached in a local it gives 35 differing lines (368 -> 364 B) (formlint) */
-    r->f46 = (r->f46 + r->f4E);
-    r->f1C = r->f1C + (s32)((u32)(s32)r->f44 << 8);
-    r->f24 = r->f24 + (s32)((u32)(s32)r->f48 << 8);
-    r->f20 = r->f20 + (s32)((u32)(s32)(s16)r->f46 << 8);
-    pos_x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the upper half of f1C */
-    pos_y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout: the upper half of f20 */
-    pos_z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout: the upper half of f24 */
-    r->f14 = pos_x;
-    r->fAC = pos_x;
-    r->f18 = pos_z;
-    r->fB0 = pos_z;
-    r->f16 = pos_y;
-    r->fAE = pos_y;
-    result = func_8004B414((u8 *)r);
+    effect->f34 = effect->f1C;
+    effect->f38 = effect->f20;
+    effect->f3C = effect->f24;
+    effect->f40 = effect->f28;
+    *(B8 *)effect->f2C = *(B8 *)((u8 *)effect + 0x14); /* PS1-layout */
+    /* `effect->f46` is read 2 times: cached in a local it gives 35 differing lines (368 -> 364 B) (formlint) */
+    effect->f46 = (effect->f46 + effect->f4E);
+    effect->f1C = effect->f1C + (s32)((u32)(s32)effect->f44 << 8);
+    effect->f24 = effect->f24 + (s32)((u32)(s32)effect->f48 << 8);
+    effect->f20 = effect->f20 + (s32)((u32)(s32)(s16)effect->f46 << 8);
+    pos_x = *(u16 *)((u8 *)effect + 0x1E); /* PS1-layout: the upper half of f1C */
+    pos_y = *(u16 *)((u8 *)effect + 0x22); /* PS1-layout: the upper half of f20 */
+    pos_z = *(u16 *)((u8 *)effect + 0x26); /* PS1-layout: the upper half of f24 */
+    effect->f14 = pos_x;
+    effect->fAC = pos_x;
+    effect->f18 = pos_z;
+    effect->fB0 = pos_z;
+    effect->f16 = pos_y;
+    effect->fAE = pos_y;
+    result = func_8004B414((u8 *)effect);
     if (result >= 0) {
         if (result & 0x1000) {
-            r->f74 = 0;
-            r->f08 = 2;
+            effect->f74 = 0;
+            effect->f08 = 2;
         }
-        func_8004AC8C((SVECTOR *)((u8 *)r + 0x44), result); /* PS1-layout */
+        func_8004AC8C((SVECTOR *)((u8 *)effect + 0x44), result); /* PS1-layout */
     } else {
-        r->f74 = 0;
-        r->f08 = 2;
+        effect->f74 = 0;
+        effect->f08 = 2;
     }
-    func_800D8E64(r, 0x4000);
+    Shl_update_effect_contact(effect, 0x4000);
 }
 
 u16 func_80050C2C(u8 *rec);
 s32 func_80048E6C(u8 *arg0);
 
-/* Per-frame step of a grounded SHL effect: when the probe func_80037694 finds no floor (0x7FFF) it spawns the
- * end effect and frees the record; otherwise it saves the previous motion (fix2 = fix, pos2 = pos), runs the
- * motion/collision helpers, snaps the height to the floor func_80048E6C finds (the halfword +0x16 and its 16.16
- * copy +0x20), copies the position into +0xAC..+0xB0, and after 60 such frames (the counter +0xCC) goes to
- * action 3. Ends with the 0x6000 contact box of func_800D8E64. */
-void func_800D8C1C(u8 *ptr) {
-    ShlFxRec *r;
+/* Move the grounded effect, snap its height to the floor and refresh contact
+ * with mask 0x6000. Count down the existing timer; at zero reload 60 frames
+ * and select the timed state. A missing floor spawns an ending effect and frees it. */
+void Shl_update_grounded_effect(u8 *effect_ptr) {
+    ShlFxRec *effect;
 
-    if (func_80037694(ptr, 0) == 0x7FFF) {
-        func_800D8EF4(ptr);
-        func_80031930(ptr);
+    if (func_80037694(effect_ptr, 0) == 0x7FFF) {
+        Shl_spawn_ending_effect(effect_ptr);
+        func_80031930(effect_ptr);
         return;
     }
-    r = (ShlFxRec *)ptr;
-    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
-    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
-    func_80050C2C((u8 *)r);
-    func_8004B414((u8 *)r);
+    effect = (ShlFxRec *)effect_ptr;
+    ((StgMove *)effect)->fix2 = ((StgMove *)effect)->fix;
+    ((StgMove *)effect)->pos2 = ((StgMove *)effect)->pos;
+    func_80050C2C((u8 *)effect);
+    func_8004B414((u8 *)effect);
     /* The height is stored straight from the call and f16 is read back twice: caching the call's result in a local
      * folds the rereads (the lhu of +0x16 goes away), changing 14 lines and shrinking the function from 248 to 244 bytes. */
-    r->f16 = func_80048E6C((u8 *)r);
-    r->f20 = (u32)r->f16 << 0x10;
-    r->fAC = r->f14;
-    r->fAE = r->f16;
-    r->fB0 = r->f18;
-    if (--r->tail.timer == 0) {
-        r->tail.timer = 0x3C;
-        r->f08 = 3;
+    effect->f16 = func_80048E6C((u8 *)effect);
+    effect->f20 = (u32)effect->f16 << 0x10;
+    effect->fAC = effect->f14;
+    effect->fAE = effect->f16;
+    effect->fB0 = effect->f18;
+    if (--effect->tail.timer == 0) {
+        effect->tail.timer = 0x3C;
+        effect->f08 = 3;
     }
-    func_800D8E64(r, 0x6000);
+    Shl_update_effect_contact(effect, 0x6000);
 }
 
 /* Update a lit effect's motion, floor height and scratchpad-selected tint each frame.
@@ -263,7 +257,7 @@ void Shl_update_timed_effect(u8 *fx) {
 
     tail = &((ShlFxRec *)fx)->tail;
     if (func_80037694(fx, 0) == 0x7FFF) {
-        func_800D8EF4(fx);
+        Shl_spawn_ending_effect(fx);
         func_80031930(fx);
     } else {
         effect = (ShlFxRec *)fx;
@@ -292,17 +286,18 @@ void Shl_update_timed_effect(u8 *fx) {
         /* NEEDED reload: caching timer changes 3 lines at the same 336 B (stageasm54). */
         tail->timer = (s32)((u32)tail->timer - 1u);
         if (tail->timer == 0) {
-            func_800D8EF4((u8 *)effect);
+            Shl_spawn_ending_effect((u8 *)effect);
             func_80031930((u8 *)effect);
         } else {
-            func_800D8E64(effect, 0x6000);
+            Shl_update_effect_contact(effect, 0x6000);
         }
     }
 }
 
-/* Builds a position (f14, f16 - 0x28, f18), calls func_800341BC(&pos, 0x30, 0, flags & 0xFFFF, f01, rec + 0xC4,
- * fD4 | 0x08000000, 0, 0x80) and zeroes the words fBC, fC0, fC4 and fC8. */
-void func_800D8E64(ShlFxRec *rec, s32 flags) {
+/* Register contact below the effect position with the caller mask and player
+ * damage saved in tail.ending, then clear the four contact-result words.
+ * Called by initialization and each live effect state. */
+void Shl_update_effect_contact(ShlFxRec *rec, s32 flags) {
     StgPos pos;
 
     pos.x = rec->f14;
@@ -315,11 +310,12 @@ void func_800D8E64(ShlFxRec *rec, s32 flags) {
     rec->fC8 = 0;
 }
 
-/* Takes a record from func_80031618; if there is one: kind = 5, f2 = 0x80, f3 = 2, f0C = 1, f0E = 1,
- * f0D = D_800D8F98[fD0 of the SHL record], and the 8 bytes at +0x14 of the SHL record are copied to its f38. */
-void func_800D8EF4(u8 *rec) {
+/* Allocate the ending effect at the source position when an effect state ends.
+ * Shl_ending_effect_variants selects its f0D variant from tail.alternate; allocation failure
+ * leaves the effect pool unchanged. */
+void Shl_spawn_ending_effect(u8 *rec) {
     StgFx *fx;
-    u32 b;
+    u32 variant;
 
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
@@ -327,9 +323,9 @@ void func_800D8EF4(u8 *rec) {
         fx->f2 = 0x80;
         fx->f3 = 2;
         fx->f0C = 1;
-        b = D_800D8F98[((ShlFxRec *)rec)->tail.alternate];
+        variant = Shl_ending_effect_variants[((ShlFxRec *)rec)->tail.alternate];
         fx->f0E = 1;
-        fx->f0D = b;
+        fx->f0D = variant;
         memcpy(&fx->f38, rec + 0x14, 8);
     }
 }

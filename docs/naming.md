@@ -2834,3 +2834,12 @@ The pass keeps function, global and field symbols unchanged. Names below follow 
 | `shl_0a func_800D8BE8` | `Shl_spawn_shell_burst` | func | proposed; behaviour: termination helper allocates a central effect and four/eight radial effects selected by D_800B56F4. Unique body; rename would modify the D12 flight caller. |
 | `shl_0a func_800D8E48` | `Shl_update_shell_contact` | func | proposed; behaviour: width at +0x98, current/saved positions and player damage feed func_8003430C with f0C-dependent contact mask. Unique body; rename would modify the D12 flight caller. |
 | `shl_0a D_800D8F10` | `Shl_shell_widths` | data | behaviour: initializer selects width at +0x98 by player variant; the contact helper passes that halfword as both endpoint widths. All users are in this file. |
+
+| Address / unit | Name | Kind | Source |
+|---|---|---|---|
+| `shl_0b func_800D8854` | `Shl_initialize_timed_effect` | func | behaviour: state 0 of D_800D8F88 sets timer 240, player-selected tint/damage, matrix/velocity, contact mask 0x4000 and sound 0x132. Unique body; callers/table are in this unit. |
+| `shl_0b func_800D8AAC` | `Shl_update_airborne_effect` | func | behaviour: state 1 advances the effect, transitions to grounded state on collision and frees it on missing floor/f7C/empty tile. Unique body; state table is in this unit. |
+| `shl_0b func_800D8C1C` | `Shl_update_grounded_effect` | func | behaviour: state 2 snaps motion to floor and decrements the existing timer, then reloads 60 and selects timed state 3; refreshes contact mask 0x6000. Unique body; state table is in this unit. |
+| `shl_0b func_800D8E64` | `Shl_update_effect_contact` | func | behaviour: state helpers register contact at position y minus 0x28 with caller mask and tail.ending damage, then clear the four result words. Unique body; game callers are all in this file; PC doubles/configuration move with it. |
+| `shl_0b func_800D8EF4` | `Shl_spawn_ending_effect` | func | behaviour: ending states allocate one effect at the source position with f0D picked by tail.alternate through the ending-variant table. Unique body; game callers are all in this file; PC doubles/configuration move with it. |
+| `shl_0b D_800D8F98` | `Shl_ending_effect_variants` | data | behaviour: ending-effect allocation maps tail.alternate to StgFx.f0D. All users are in this file. |

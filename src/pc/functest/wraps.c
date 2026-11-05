@@ -610,12 +610,12 @@ u16 __wrap_func_80050C2C(u8 *p) {
     return ft_gen_hook != NULL ? (u16)ft_gen_hook(FTG_50C2C, FTG_ARG(p), 0, 0) : __real_func_80050C2C(p);
 }
 typedef struct ShlFxRec ShlFxRec;
-FTG_D(FTG_SHL0B_8E64, shl_0b__func_800D8E64, (ShlFxRec *p, s32 v), (p, v), p, v, 0)
-FTG_D(FTG_SHL0B_8EF4, shl_0b__func_800D8EF4, (u8 *p), (p), p, 0, 0)
-void func_800D8E64(ShlFxRec *, s32);
-void func_800D8EF4(u8 *);
-_Static_assert(FT_SAME_TYPE(shl_0b__func_800D8E64, func_800D8E64), "shl0b box double type");
-_Static_assert(FT_SAME_TYPE(shl_0b__func_800D8EF4, func_800D8EF4), "shl0b effect double type");
+FTG_D(FTG_SHL0B_8E64, shl_0b__Shl_update_effect_contact, (ShlFxRec *p, s32 v), (p, v), p, v, 0)
+FTG_D(FTG_SHL0B_8EF4, shl_0b__Shl_spawn_ending_effect, (u8 *p), (p), p, 0, 0)
+void Shl_update_effect_contact(ShlFxRec *, s32);
+void Shl_spawn_ending_effect(u8 *);
+_Static_assert(FT_SAME_TYPE(shl_0b__Shl_update_effect_contact, Shl_update_effect_contact), "shl0b box double type");
+_Static_assert(FT_SAME_TYPE(shl_0b__Shl_spawn_ending_effect, Shl_spawn_ending_effect), "shl0b effect double type");
 FTG_V(FTG_42314, func_80042314, (u8 * p), (p), p, 0, 0)
 FTG_V(FTG_1F1DC, func_8001F1DC, (void), (), 0, 0, 0)
 FTG_V(FTG_E6C0, func_8001E6C0, (s32 a, s32 b, s32 c), (a, b, c), a, b, c)

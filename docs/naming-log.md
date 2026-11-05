@@ -1056,3 +1056,4 @@ Naming-only audit of all 26 finished functions in shl_0a through shl_0d.
 Types, expressions, statement order and tiers are preserved. No shared header edits.
 
 - `shl_0a`: 5 functions audited; 1 function names and `Shl_shell_widths` named. 3 proposed function names; dispatcher family kept unnamed. D12 in the untouched flight body defers it and renames of its callees.
+- `shl_0b`: 7 functions audited; 5 function names and `Shl_ending_effect_variants` named. 0 proposed function names; dispatcher family kept unnamed. Existing `Shl_update_timed_effect` comment/locals retained; corrected grounded-state timer description.
