@@ -22,7 +22,7 @@ static long long library(int k,long long a,long long b,long long c){
 static void aim(s32 *v,s32 d,s32 y,s32 p){
     FT_CHECK(calls++==3 && v==eye && d==distance && y==yaw+0x800 && p==-pitch);observe();
 }
-void functest_main_func_80038370(void){
+void functest_func_80038370(void){
     static const s32 coords[]={-1000,-1,0,1,1000};
     static const s32 roots[]={0,1,3,31,1000};
     u8 saved[48];s32 before_eye[4],before_target[4];unsigned x,z,r,i;
