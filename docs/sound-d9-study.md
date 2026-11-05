@@ -13,8 +13,13 @@ Allow roughly **12–20 developer days** for a verified first implementation cov
 including **5–8 days for the jingle's audio/replay work**. Full milestone integration assumes the native
 game can reach that screen; unrelated game conversion is outside this estimate. These are estimates
 for one developer familiar with the runtime, not measured costs or complete game coverage. D9 remains
-the user's decision; this study changes no implementation. The PLAN's older allowance is 3–6 *sessions*, not days
-(`docs/PLAN.md:410`, `docs/PLAN.md:418`).
+the user's decision; this study changes no implementation. For effort accounting, one developer day
+means eight working hours. The PLAN defines a session as 2–4 supervised agent hours
+(`docs/PLAN.md:407`): the full **96–160 hours = 24–80 PLAN sessions**, and the first slice's
+**40–64 hours = 10–32 sessions**. These are unit conversions, not measured human/agent throughput.
+The PLAN's older **+3–6 sessions = 6–24 hours** allowance (`docs/PLAN.md:418`, `docs/PLAN.md:490`)
+is substantially smaller; this study includes observations, a shared renderer and sound comparisons.
+It does not change that approved roadmap allowance or close D9.
 
 The main reason is compatibility: sound results control game state, not just what reaches the speakers.
 The silent stubs can admit sounds the original rejects and can leave a jingle playing forever. A software
@@ -35,6 +40,10 @@ closure merely to reach a sound scenario.
 | **A. High-level libsnd + PCM mixer:** native SEQ/SEP parser, banks and voice allocation; libspu feeds the mixer | 8–14 | Fastest audible route. Predecoded samples simplify rendering; approximate ADSR/interpolation/reverb reduce fidelity. PS1 addresses, loops, key status and EOS still need correct models. | API/voice-event diffs, pitch/envelope vectors, captured output and listening; list approximations. |
 | **B. Software SPU + original libsnd logic** | Core: 10–20; combination: **not viable under D9** | Hardware alone lacks a sequencer. Original library logic is absent from the PC binary; an execution engine and implementation translation are excluded. | Isolated core vectors can pass while game sequencing remains absent. |
 | **C. Native libsnd/libspu + shared software SPU** | **12–20**, first slice 5–8; another 5–10 if reverb/rare behavior needs extensive fitting | Recommended. Both paths share sample memory, voices and timing. Higher initial cost than A; allocation quirks remain independent of hardware accuracy. | API/event diffs plus ADPCM, loop, ADSR, pitch, clipping and reverb vectors; combined XA/voice output and timed status. |
+
+In the same PLAN units, A is 16–56 sessions and B's standalone core is 20–80 sessions; B still has no
+completion estimate for original-logic playback. C's optional 5–10-day contingency is 10–40 more
+sessions; taking it all gives 17–30 days / 34–120 sessions. Its allocation is specified below.
 
 **Why B cannot supply the sequencer:** original libsnd stays `INCLUDE_ASM`; those macros are empty for PC
 (`include/include_asm.h:24–27`, `:83–84`; `docs/PLAN.md:396`). Game C wrappers are library clients.
@@ -88,7 +97,30 @@ All nine active music tones use reverb mode 4. The 5–8-day first-slice estimat
 proving playback and EOS; matching the reference's reverb/tails is later fidelity work within the wider
 estimate. Report that omission explicitly in audio comparisons, rather than accepting it as equivalent.
 
-Proposed order and exit evidence:
+The following allocations belong to steps 1–5. The first-slice column is included in the full-target
+column, not added to it; each column sums independently. Both exclude unrelated game conversion.
+
+| Step | First dry jingle audio/replay slice (days) | Full measured-path target (days) |
+|---|---:|---:|
+| 1. Observe first | 1–1.5 | 2–3 |
+| 2. Build the shared core | 2–3 | 4–7 |
+| 3. Compare behavior exactly | 1–1.5 | 2–3 |
+| 4. Compare sound separately | 0.5–1 | 2–4 |
+| 5. Regress and expand | 0.5–1 | 2–3 |
+| **Sum** | **5–8 (10–32 PLAN sessions)** | **12–20 (24–80 PLAN sessions)** |
+
+Step 2 drives the base range: the full target adds the remaining measured sequencing paths, initial
+reverb and combined XA/voice output to the dry core. Step 4 adds wet-output capture/comparison and
+agreed tolerances; step 5 adds measured-route regression and bounded edge fixtures. These are the
+incremental scopes beyond the first slice, rather than a second charge for its work.
+
+The optional **5–10 days beyond the 12–20 base** cover comparison-driven overruns: step 2 gets 2–3
+for reverb workspace/delay-line accuracy; step 3 gets 1–2 for rare allocation/controller/tick rules;
+step 4 gets 1–3 for interpolation/reverb PCM fitting; step 5 gets 1–2 for the added regressions and
+transitions. These increments sum to 5–10. Basic reverb and its initial comparison are already in the
+base; invoke this contingency only when those checks expose additional work.
+
+Proposed order and exit evidence (step numbers match the allocations above):
 
 1. **Observe first.** Extend the existing black-box approach (`tools/pc/redux_libsnd.py:68–80`,
    `redux/libsnd_probe.lua`) to cover all 36 boundary names: its current list has 34 and omits
