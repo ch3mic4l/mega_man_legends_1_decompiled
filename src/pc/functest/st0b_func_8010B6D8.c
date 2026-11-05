@@ -81,7 +81,7 @@ void functest_st0b_func_8010B6D8(void) {
         else if (bits[e] & 2) h14 = 0x100;
         put16(expected_grp, 0x18, 0);
         put16(expected_grp, 0x1A, (u16)((h56 + 0x800) & 0xFFF));
-        put16(expected_grp, 0x1E, (u16)((s32)(s8)f0C << 4));
+        put16(expected_grp, 0x1E, (u16)((s32)(s8)f0C * 16));
         put16(expected_grp, 0x1C, (u16)((s32)(s8)f0D * 100));
         if (h14 != 0) {
             put16(expected_grp, 0x20, (bits[e] & 4) ? 1 : 2);
