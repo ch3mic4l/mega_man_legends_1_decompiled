@@ -2284,3 +2284,8 @@ void st11__Stg_near_obj_register(StgRec *r) {
 FTG_D(FTG_ST11_0284, st11__func_80100284, (void), (), 0, 0, 0)
 
 FTG_D(FTG_ST13_3A4C, st13__func_80103A4C, (StgRec * a), (a), a, 0, 0)
+
+int ft_stage_event_wrap;
+
+s32 __real_st1a__func_80107110(s32 a);
+s32 st1a__func_80107110(s32 a) { return ft_stage_event_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST1A_7110, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)) : __real_st1a__func_80107110(a); }
