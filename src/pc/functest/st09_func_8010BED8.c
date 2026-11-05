@@ -6,7 +6,8 @@
  * Four additional call-effect scenarios change heading/forward and the
  * original path selectors, proving reloads and retained entry control flow.
  * Turn does not write heading here: that synthetic write exposed the
- * native C evaluation-order discrepancy recorded in the task report. */
+ * native C evaluation-order discrepancy recorded in the task report.
+ * Focused extra-bit words distinguish every bit in the masked state window. */
 #include "functest.h"
 #include "wraps.h"
 #include "common.h"
@@ -45,13 +46,14 @@ static void move(u8 *p,s32 a,s32 b,s32 c) {
 }
 void functest_st09_func_8010BED8(void) {
     static const u8 kinds[]={0,1,2,3,255},counters[]={0,1,179,180,181,255};
-    static const u32 modes[]={0x60000,0x600ff,0xab060011,0x600000,0x60100,0x50000,0x70000};
+    static const u32 modes[]={0x60000,0x600ff,0xab060011,0x600000,0x60100,0x50000,0x70000,0x60200,0x60400,0x60800,0x61000,0x62000,0x64000,0x68000,0xe0000,0x160000,0x260000,0x460000,0x860000};
     static const s32 results[]={0,1,-1,0x10000,32767,-32768};
     static const s16 halves[]={-32768,-1,0,32767};
     u8 saved[sizeof(StgRec)],initial[sizeof(StgRec)],expected[sizeof(StgRec)];
     unsigned k,m,c,r,h,e,i,special,active,scenario;
     memcpy(saved,ps1ram+REC,sizeof(saved));ft_hook_func_80031BEC=turn;ft_hook_func_8002FEA4=move;
-    for(scenario=0;scenario<5;scenario++) for(k=0;k<5;k++) for(m=0;m<7;m++) for(c=0;c<6;c++) for(r=0;r<6;r++) for(h=0;h<4;h++) for(e=0;e<2;e++) {
+    for(scenario=0;scenario<5;scenario++) for(k=0;k<5;k++) for(m=0;m<19;m++) for(c=0;c<6;c++) for(r=0;r<6;r++) for(h=0;h<4;h++) for(e=0;e<2;e++) {
+        if(m>=7 && (scenario || k!=2 || c!=3 || r || h!=2 || e))continue;
         for(i=0;i<sizeof(initial);i++)initial[i]=(u8)(i*37+k+m+c+r+h+e);
         initial[3]=kinds[k];put32(initial+8,modes[m]);initial[0xCB]=counters[c];
         heading=halves[h];limit=halves[(h+1)%4];forward=halves[(h+2)%4];result=results[r];edit_move=e;effects=scenario;
