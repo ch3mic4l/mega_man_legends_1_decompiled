@@ -1018,3 +1018,14 @@ void functest_st0d_func_801029D4(void);
 void functest_st0d_func_80103828(void);
 void functest_st0d_func_80103474(void);
 void functest_st0d_func_8010390C(void);
+
+void functest_st1e_func_801013FC(void);
+void functest_st1e_func_801014A8(void);
+void functest_st1e_func_80101554(void);
+void functest_st1e_func_80101798(void);
+void functest_st1e_func_80101600(void);
+void functest_st1e_func_80101844(void);
+void functest_st1d_Stg_obj_init_links(void);
+void functest_st1d_func_80100720(void);
+void functest_st00_func_801078B8(void);
+void functest_st09_func_801131FC(void);

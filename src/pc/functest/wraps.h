@@ -477,6 +477,10 @@ enum {
     FTG_ST0D_390C,
     FTG_ST0D_3CB8,
     FTG_ST0D_3C90,
+
+    FTG_ST09_3878,
+    FTG_ST09_35DC,
+    FTG_ST09_396C,
     FTG_N
 };
 
@@ -760,3 +764,7 @@ extern int ft_stage_sixmode_wrap;
 extern int ft_st1a_damage_step_wrap;
 
 extern int ft_st1a_motion_wrap;
+
+/* Initializer fixtures: observe all five HUD row arguments. */
+typedef void FtHudTake(u8 *, s32, s32, s32, s32);
+extern FtHudTake *ft_hook_Hud_row_take;
