@@ -336,8 +336,8 @@ extern Bytes3 D_801002BC;
 /* The same function as st09's func_80116C14 (identical asm: tools/families.py). */
 void func_80113D90(StgRec *h) {
     StgFx *obj = (StgFx *)h;
-    Bytes3 sp0;
-    Bytes3 sp8;
+    Bytes3 sizes;
+    Bytes3 next_values;
 
     obj->kind |= 2;
     switch (obj->f3) {
@@ -393,10 +393,10 @@ void func_80113D90(StgRec *h) {
         *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
         obj->f18 = 0x2E808080;
         obj->f26 = 0;
-        sp0 = D_801002B8;
-        sp8 = D_801002BC;
-        obj->f24 = *((u8 *)&sp0 + (s8)obj->f0C);
-        obj->f0C = *((u8 *)&sp8 + (s8)obj->f0C);
+        sizes = D_801002B8;
+        next_values = D_801002BC;
+        obj->f24 = *((u8 *)&sizes + (s8)obj->f0C);
+        obj->f0C = *((u8 *)&next_values + (s8)obj->f0C);
         obj->kind |= 0x20;
         break;
     case 4:
@@ -427,11 +427,11 @@ void func_80114020(StgRec *r) {
 
 /* Effect update. State f09 = 0: f09 = 1 and, by the signed byte at f0C (0, 1 or 2), the word at +0x18 = 0x2E000080, 0x2E008000 or 0x2E008080 with the halfword at +0x26 = 8, 0x800 or 0x808; then (also in state 1) when the halfword f24 is 0x20 or more: f09 = 2, f24 = 0; else f24 += 6 and the word at +0x18 += the halfword at +0x26. States 2 and above do nothing. */
 void func_80114084(StgRec *h) {
-    StgFx *arg0 = (StgFx *)h;
+    StgFx *effect = (StgFx *)h;
     s16 temp; /* matching: temp stays an s16 (an s32 local removes the eight-byte frame, changes twelve listing lines and shrinks the function by twelve bytes) */
     s32 mode;
 
-    mode = arg0->f09; /* s32 local: the original compares signed (slti), a u8 field gives sltiu */
+    mode = effect->f09; /* s32 local: the original compares signed (slti), a u8 field gives sltiu */
     if (mode != 1) {
         if (mode >= 2) {
             return;
@@ -439,30 +439,30 @@ void func_80114084(StgRec *h) {
         if (mode != 0) {
             return;
         }
-        arg0->f09 = 1;
-        switch (*(s8 *)&arg0->f0C) {
+        effect->f09 = 1;
+        switch (*(s8 *)&effect->f0C) {
         case 0:
-            arg0->f18 = 0x2E000080;
-            arg0->f26 = 8;
+            effect->f18 = 0x2E000080;
+            effect->f26 = 8;
             break;
         case 1:
-            arg0->f18 = 0x2E008000;
-            arg0->f26 = 0x800;
+            effect->f18 = 0x2E008000;
+            effect->f26 = 0x800;
             break;
         case 2:
-            arg0->f18 = 0x2E008080;
-            arg0->f26 = 0x808;
+            effect->f18 = 0x2E008080;
+            effect->f26 = 0x808;
             break;
         }
     }
-    temp = arg0->f24;
+    temp = effect->f24;
     if (temp >= 0x20) {
-        arg0->f09 = 2;
-        arg0->f24 = 0;
+        effect->f09 = 2;
+        effect->f24 = 0;
         return;
     }
-    arg0->f24 = temp + 6;
-    arg0->f18 += arg0->f26;
+    effect->f24 = temp + 6;
+    effect->f18 += effect->f26;
 }
 
 /* Effect update. When f24 is 0 or below the record is released with func_80031988; otherwise f24 -= 8 and the word at +0x18 -= the halfword at +0x26. */

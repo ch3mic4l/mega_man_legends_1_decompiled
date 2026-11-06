@@ -114,7 +114,10 @@ def local_vag_tables():
 
 def sample_sizes(v):
     key = (v["ps"], v["vs"], v["fsize"], v["vagsum8"])
-    choices = local_vag_tables().get(key, set())
+    tables = local_vag_tables()
+    if not tables:
+        raise SetupError("no extracted DAT archives under extract/us/disc/CDDATA/DAT (run make extract)")
+    choices = tables.get(key, set())
     if len(choices) != 1:
         raise SetupError("sample-address replay needs one unambiguous local extracted VH size table; "
                          f"metadata {key} matched {len(choices)} tables")

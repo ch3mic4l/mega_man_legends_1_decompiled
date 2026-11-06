@@ -41,7 +41,7 @@ s16 SsUtKeyOffV(s16 vc);
 /* The SPU address of a tone's sample, as func_8001A744 calls it (types from the call site and its local declaration), and the
  * libsnd internal func_8001AEF0 calls before it changes the reserved voices (named by its address: the name is not known; the
  * library's own reset of the voice table, docs/pc-port.md, "libsnd/libspu stubs"). */
-s32 SsUtGetVagAddr(s16 vab, s16 tone);
+s32 SsUtGetVagAddr(s16 vab, s16 vag);
 void func_80070974(s32 arg0);
 
 /* The sequence player as func_8001AC58 (a SEP sound command), func_8001B33C and func_8001AEF0 call it: open a SEP at an address on a
