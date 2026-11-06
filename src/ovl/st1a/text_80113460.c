@@ -19,10 +19,10 @@
 #include "bearing.h"
 #include "ovl/st1a_decls.h"
 /* Per-tick handler: copies pos, fix and rot to pos2, fix2 and rot2 and fAC to fAD, then switches
- * on f09 (0 to 16). Cases test byte +9 and the word at +0x10 of arg1, restart message scripts
- * (func_80114478 / func_801144A0), sometimes set fAC and arg2's f02 = 0, and advance f09.
+ * on f09 (0 to 16). Cases test byte +9 and the word at +0x10 of scene, restart message scripts
+ * (func_80114478 / func_801144A0), sometimes set fAC and cursor's f02 = 0, and advance f09.
  * Afterwards, always: func_801144C8, then func_800322A8(rec, fAC, f02) if fAC != fAD, else
- * func_80032488, then func_8002C8CC(rec, 0x32, 0x200, 0) when byte +0x12 of arg2 is nonzero. */
+ * func_80032488, then func_8002C8CC(rec, 0x32, 0x200, 0) when byte +0x12 of cursor is nonzero. */
 void func_80113460(StgRec *record, void *scene, void *cursor_data) {
     StgInitA *cursor = (StgInitA *)cursor_data;
     u8 anim; /* unsigned copy of fAC: the original loads it with lbu (the field is s8); widening it to u32 or s32 changes 1 line */
@@ -336,7 +336,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80113E04);
 /* Per-tick handler like func_80113460 (same motion copy, switch on f09 for 0 to 17, same message
  * scripts). Cases 14, 15 and 16 call func_8002FEA4(rec, 0x200, 0, 0) every tick. Afterwards,
  * always func_801144C8, the animation call as in func_80113460, and func_8002C8CC(rec, 0x32,
- * 0x200, 0) when arg2's f12 is nonzero. */
+ * 0x200, 0) when cursor's f12 is nonzero. */
 void func_80113EE8(StgRec *record, void *scene, void *cursor_data) {
     StgMsgCur *cursor = (StgMsgCur *)cursor_data;
     u8 anim; /* unsigned copy of fAC: the original loads it with lbu (the field is s8) */
@@ -466,7 +466,7 @@ void func_80113EE8(StgRec *record, void *scene, void *cursor_data) {
                 break;
             }
         }
-        /* separate if (not an else of the 0xA test): the original reloads ((u8 *)arg1)[9] here */
+        /* separate if (not an else of the 0xA test): the original reloads ((u8 *)scene)[9] here */
         if (((u8 *)scene)[9] == 0xB && *(s32 *)((u8 *)scene + 0x10) == 1) { /* PS1-layout */
             record->f114 = 7;
             func_80114478(record, (StgInitA *)cursor, 2);
@@ -515,8 +515,8 @@ void func_80113EE8(StgRec *record, void *scene, void *cursor_data) {
     }
 }
 
-/* Restarts the first script cursor of arg1: fE = 0, fC = 0, fD = -1 and f04 = D_8013258C[arg2].
- * arg0 is unused. */
+/* Restarts the first script cursor of cursor: fE = 0, fC = 0, fD = -1 and f04 = D_8013258C[script_index].
+ * unused is unused. */
 void func_80114478(void *unused, StgInitA *cursor, s32 script_index) {
     cursor->fE = 0;
     cursor->fC = 0;
@@ -524,8 +524,8 @@ void func_80114478(void *unused, StgInitA *cursor, s32 script_index) {
     cursor->f04 = D_8013258C[script_index];
 }
 
-/* Restarts the second script cursor of arg1: f11 = 0, fF = 0, f10 = -1 and f08 = D_801325DC[arg2].
- * arg0 is unused. */
+/* Restarts the second script cursor of cursor: f11 = 0, fF = 0, f10 = -1 and f08 = D_801325DC[script_index].
+ * unused is unused. */
 void func_801144A0(void *unused, StgInitB *cursor, s32 script_index) {
     cursor->f11 = 0;
     cursor->fF = 0;
@@ -768,8 +768,8 @@ void func_80114A7C(StgRec *rec, void *sub) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80114A7C);
 #endif
 
-/* Restarts the first script cursor of arg1: fE = 0, fC = 0, fD = -1 and f04 = D_801326B4[arg2].
- * arg0 is unused. */
+/* Restarts the first script cursor of cursor: fE = 0, fC = 0, fD = -1 and f04 = D_801326B4[script_index].
+ * unused is unused. */
 void func_80114B20(void *unused, StgInitA *cursor, s32 script_index) {
     cursor->fE = 0;
     cursor->fC = 0;
@@ -777,8 +777,8 @@ void func_80114B20(void *unused, StgInitA *cursor, s32 script_index) {
     cursor->f04 = D_801326B4[script_index];
 }
 
-/* Restarts the second script cursor of arg1: f11 = 0, fF = 0, f10 = -1 and f08 = D_801326C8[arg2].
- * arg0 is unused. */
+/* Restarts the second script cursor of cursor: f11 = 0, fF = 0, f10 = -1 and f08 = D_801326C8[script_index].
+ * unused is unused. */
 void func_80114B48(void *unused, StgInitB *cursor, s32 script_index) {
     cursor->f11 = 0;
     cursor->fF = 0;
@@ -869,7 +869,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80114CB8);
 
 /* Init step: f00 |= 2 (mask 0x02), func_8002F9C4(rec, 0), f158 = 0x02000200, the word over f15C
  * and f15E = 0x200 and then f15E = 0x4210, fAC = 1, f78 = 0, fAD = 0xFF. Clears the halfwords at
- * +0 and +2 and the byte at +0x12 of arg2, calls func_801157D8 and func_80115800 with index 0,
+ * +0 and +2 and the byte at +0x12 of cursor, calls func_801157D8 and func_80115800 with index 0,
  * clears f09, state and f0B, and increments f08. */
 #ifdef NON_MATCHING
 void func_80114DD8(StgRec *record, void *unused, void *cursor) {
@@ -906,8 +906,8 @@ typedef struct {
 PS1_LAYOUT(StgMsgIn, 0x14);
 
 /* Message-driven state handler: switches on f09 (0 to 21) and does nothing after the switch. Most
- * cases test byte +9 and the word at +0x10 of arg1 and, on a match, restart the cursor scripts of
- * arg2 (func_801157D8 / func_80115800), set fAC and arg2's f02 = 0 and advance f09; some set fAD =
+ * cases test byte +9 and the word at +0x10 of scene and, on a match, restart the cursor scripts of
+ * cursor (func_801157D8 / func_80115800), set fAC and cursor's f02 = 0 and advance f09; some set fAD =
  * 0xFF first. Cases 7 to 9 add 0xA to pos.x (f1C = pos.x << 16); case 13 calls func_8002FEA4(rec,
  * 0xA4, 0, 0) when its test fails. */
 void func_80114E90(StgRec *record, void *scene_data, void *cursor_data) {
@@ -1193,8 +1193,8 @@ void func_80114E90(StgRec *record, void *scene_data, void *cursor_data) {
     }
 }
 
-/* Restarts the first script cursor of arg1: fE = 0, fC = 0, fD = -1 and f04 = D_801327F8[arg2].
- * arg0 is unused. */
+/* Restarts the first script cursor of cursor: fE = 0, fC = 0, fD = -1 and f04 = D_801327F8[script_index].
+ * unused is unused. */
 void func_801157D8(void *unused, StgInitA *cursor, s32 script_index) {
     cursor->fE = 0;
     cursor->fC = 0;
@@ -1202,8 +1202,8 @@ void func_801157D8(void *unused, StgInitA *cursor, s32 script_index) {
     cursor->f04 = D_801327F8[script_index];
 }
 
-/* Restarts the second script cursor of arg1: f11 = 0, fF = 0, f10 = -1 and f08 = D_8013282C[arg2].
- * arg0 is unused. */
+/* Restarts the second script cursor of cursor: f11 = 0, fF = 0, f10 = -1 and f08 = D_8013282C[script_index].
+ * unused is unused. */
 void func_80115800(void *unused, StgInitB *cursor, s32 script_index) {
     cursor->f11 = 0;
     cursor->fF = 0;
@@ -1285,7 +1285,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80115970);
 
 /* Init step as in func_80114DD8: f00 |= 2 (mask 0x02), func_8002F9C4(rec, 0), f158 = 0x02000200,
  * the word over f15C and f15E = 0x200 and then f15E = 0x4210, fAC = 1, f78 = 0, fAD = 0xFF; clears
- * the halfwords at +0 and +2 and the byte at +0x12 of arg2; calls func_801165AC and func_801165D4
+ * the halfwords at +0 and +2 and the byte at +0x12 of cursor; calls func_801165AC and func_801165D4
  * with index 0; clears f09, state and f0B; f08++. */
 #ifdef NON_MATCHING
 void func_80115A90(StgRec *record, void *unused, void *cursor) {
@@ -1313,8 +1313,8 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80115A90);
 #endif
 
 /* Message-driven state handler: switches on f09 (0 to 22), nothing runs after the switch. Most
- * cases test byte +9 and the word at +0x10 of arg1 (or fA4 / fA7) and then restart the cursors of
- * arg2 (func_801165AC / func_801165D4), set fAC and arg2's f02 = 0, and advance f09. Case 10 (fA4
+ * cases test byte +9 and the word at +0x10 of scene (or fA4 / fA7) and then restart the cursors of
+ * cursor (func_801165AC / func_801165D4), set fAC and cursor's f02 = 0, and advance f09. Case 10 (fA4
  * >= 0x25) moves pos.x/z and f1C/f24 by an Offset_rotate_y(0xC00, 0xA4, 0, 0) offset. Cases 11 and
  * 12 add 0xA to pos.x; func_8002FEA4 runs in cases 13, 14, 15 and 18. */
 void func_80115B48(StgRec *record, void *scene_data, void *cursor_data) {
@@ -1630,8 +1630,8 @@ void func_80115B48(StgRec *record, void *scene_data, void *cursor_data) {
     }
 }
 
-/* Restarts the first script cursor of arg1: fE = 0, fC = 0, fD = -1 and f04 = D_80132A58[arg2].
- * arg0 is unused. */
+/* Restarts the first script cursor of cursor: fE = 0, fC = 0, fD = -1 and f04 = D_80132A58[script_index].
+ * unused is unused. */
 void func_801165AC(void *unused, StgInitA *cursor, s32 script_index) {
     cursor->fE = 0;
     cursor->fC = 0;
@@ -1639,8 +1639,8 @@ void func_801165AC(void *unused, StgInitA *cursor, s32 script_index) {
     cursor->f04 = D_80132A58[script_index];
 }
 
-/* Restarts the second script cursor of arg1: f11 = 0, fF = 0, f10 = -1 and f08 = D_80132A98[arg2].
- * arg0 is unused. */
+/* Restarts the second script cursor of cursor: f11 = 0, fF = 0, f10 = -1 and f08 = D_80132A98[script_index].
+ * unused is unused. */
 void func_801165D4(void *unused, StgInitB *cursor, s32 script_index) {
     cursor->f11 = 0;
     cursor->fF = 0;
@@ -2337,7 +2337,7 @@ typedef struct {
 } StgScriptPair;
 PS1_LAYOUT(StgScriptPair, 0xC);
 
-/* Runs two script tracks of arg1 (script pointer, position, wait count). For each track, when its
+/* Runs two script tracks of tracks (script pointer, position, wait count). For each track, when its
  * wait is 0 and the script byte at its position is not 0x7E: if the byte is 0x7F the position is
  * reset to 0 first (the byte at the new position is not rechecked); then func_8002D320(rec's f88,
  * 0xE000D for track 0 / 0x10000F for track 1, func_8002D404(byte, 0x3E, 0x3A, 4)) is called, the
@@ -2403,8 +2403,8 @@ void func_80117B0C(void *record, void *owner) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80117B0C);
 #endif
 
-/* When arg0's f09 == 0: func_80117910(arg1, 0), func_80117930(arg1, 0), func_800322A8(arg0, 0x11,
- * 0) and arg0's f09++. */
+/* When record's f09 == 0: func_80117910(owner, 0), func_80117930(owner, 0), func_800322A8(record, 0x11,
+ * 0) and record's f09++. */
 void func_80117B58(StgRec *record, StgRec *owner) {
     if (record->f09 == 0) {
         func_80117910(owner, 0);
