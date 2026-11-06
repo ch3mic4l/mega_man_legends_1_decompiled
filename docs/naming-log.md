@@ -2745,3 +2745,7 @@ No promotions or renames. All 15 assigned st1a functions remain FUNCTIONAL after
 No function was promoted in this bounded retry. All 12 pool functions retain their existing
 comments, names, locals, FUNCTIONAL guards and fixtures; no naming-table row or rename is
 introduced. Measurements and refusal reasons are in `docs/hard-m7-solsw124.md`.
+
+## m7-solsw128 r1
+
+No function was promoted during the bounded retry pass. No naming pass or rename was applied; existing names and comments remain. The function dispositions and measured fresh probes are in `docs/hard-m7-solsw128.md`. No new names-table row is needed.
