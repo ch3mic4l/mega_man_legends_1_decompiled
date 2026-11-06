@@ -1777,57 +1777,57 @@ PS1_LAYOUT(Stg1aActorTail, 0x3C);
  * f4E0 = 0, f56 from func_80031F84, f44 = -0x400, f46 = -0x100, f4E = 0x40, f74 = 1,
  * func_8002FEA4(rec, f44, f46, f48), f09 = 6, state = 0, f46 += f4E.
  */
-void func_801169B0(StgRec *arg0) {
-    s16 t; /* NEEDED: halfword hit meter; s32 differs by 19 lines, 452 vs 456 B. */
-    s32 r2;
-    s32 a2;
-    s32 s1;
+void func_801169B0(StgRec *rec) {
+    s16 hit_meter; /* NEEDED: halfword hit meter; s32 differs by 19 lines, 452 vs 456 B. */
+    s32 turn;
+    s32 damage;
+    s32 start_recoil;
     /* D7 (2026-10-26): distinct f20 and f30 fields of the same actor tail. */
-    Stg1aActorTail *s2;
+    Stg1aActorTail *tail;
 
-    s2 = (Stg1aActorTail *)((u8 *)arg0 + 0x4E0); /* PS1-layout: view from the enclosing actor. */
-    if (arg0->f0D != 0) {
+    tail = (Stg1aActorTail *)((u8 *)rec + 0x4E0); /* PS1-layout: view from the enclosing actor. */
+    if (rec->f0D != 0) {
         if (!(*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3)) {
-            t = arg0->fB2;
-            if (t != 0) {
-                arg0->fB2 = (t - 1);
+            hit_meter = rec->fB2;
+            if (hit_meter != 0) {
+                rec->fB2 = (hit_meter - 1);
             }
         }
-        a2 = s2->f20 & ((1u << 24) - 1); /* PS1-layout */
-        if (a2 != 0) {
-            s1 = 0;
-            if (arg0->f09 == 6) {
-                func_8001A050(0xA3, (StgPos *)((u8 *)arg0 + 0x14)); /* PS1-layout */
+        damage = tail->f20 & ((1u << 24) - 1); /* PS1-layout */
+        if (damage != 0) {
+            start_recoil = 0;
+            if (rec->f09 == 6) {
+                func_8001A050(0xA3, (StgPos *)((u8 *)rec + 0x14)); /* PS1-layout */
                 return;
             }
-            arg0->f6E = (arg0->f6E - a2);
-            arg0->fB2 = (arg0->fB2 + a2);
-            func_8001A050(0xA0, (StgPos *)((u8 *)arg0 + 0x14)); /* PS1-layout */
-            arg0->f15E = 0x7FFF;
-            if (arg0->f6E <= 0) {
-                arg0->f6E = 0;
-                s1 = 1;
-            } else if (arg0->fB2 >= (PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[9] * 0x10)) {
-                s1 = 1;
+            rec->f6E = (rec->f6E - damage);
+            rec->fB2 = (rec->fB2 + damage);
+            func_8001A050(0xA0, (StgPos *)((u8 *)rec + 0x14)); /* PS1-layout */
+            rec->f15E = 0x7FFF;
+            if (rec->f6E <= 0) {
+                rec->f6E = 0;
+                start_recoil = 1;
+            } else if (rec->fB2 >= (PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[9] * 0x10)) {
+                start_recoil = 1;
             }
-            if (s1 != 0) {
-                func_800322A8((u8 *)arg0, 0xB, 0);
-                arg0->fB2 = 0;
-                s2->f30 = 0; /* PS1-layout */
-                r2 = func_80031F84((StgPos *)((u8 *)arg0 + 0x14 /* PS1-layout: the address of pos (+0x14) passed to func_80031F84 as a byte pointer */), (u8 *)&s2->bearing_pos, arg0->f56, 0);
-                if (r2 & 0xFFFF0000) {
-                    arg0->f56 = r2;
+            if (start_recoil != 0) {
+                func_800322A8((u8 *)rec, 0xB, 0);
+                rec->fB2 = 0;
+                tail->f30 = 0; /* PS1-layout */
+                turn = func_80031F84((StgPos *)((u8 *)rec + 0x14 /* PS1-layout: the address of pos (+0x14) passed to func_80031F84 as a byte pointer */), (u8 *)&tail->bearing_pos, rec->f56, 0);
+                if (turn & 0xFFFF0000) {
+                    rec->f56 = turn;
                 } else {
-                    arg0->f56 = ((r2 + 0x800) & 0xFFF);
+                    rec->f56 = ((turn + 0x800) & 0xFFF);
                 }
-                arg0->f44 = -0x400;
-                arg0->f46 = -0x100;
-                arg0->f4E = 0x40;
-                arg0->f74 = 1;
-                func_8002FEA4((u8 *)arg0, (s32)arg0->f44, (s32)arg0->f46, (s32)arg0->f48);
-                arg0->f09 = 6;
-                arg0->state = 0;
-                arg0->f46 = (arg0->f46 + arg0->f4E);
+                rec->f44 = -0x400;
+                rec->f46 = -0x100;
+                rec->f4E = 0x40;
+                rec->f74 = 1;
+                func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
+                rec->f09 = 6;
+                rec->state = 0;
+                rec->f46 = (rec->f46 + rec->f4E);
             }
         }
     }

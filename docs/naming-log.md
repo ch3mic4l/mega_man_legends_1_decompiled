@@ -2751,3 +2751,10 @@ The existing equivalence fixture is retained.
 `rec`, `anim` and `cursor`, matching the roles in func_80114CB8. Its actor and
 dispatch-table identity remain unknown, so no shared symbol or field is renamed.
 The existing equivalence fixture is retained.
+
+`st1a func_801169B0` keeps its existing behaviour comment and uses `rec`,
+`hit_meter`, `turn`, `damage`, `start_recoil` and `tail` for its locals. The new local
+`Stg1aActorTail` view covers the actual words, bearing position and pursuit counters
+at actor +0x4E0; only the position has a semantic field name (`bearing_pos`). The
+actor's identity is unknown, so its function, table globals and shared fields keep
+their names. There was no dedicated fixture for this function to retire.
