@@ -211,6 +211,7 @@ extern s32 D_8010DC74[];
  * is set); when (s8)f0E == 1 it copies the entry at D_8010DC60[f0D] (when not 0x7FFFFFFF) into
  * the D_800C356x camera words and calls func_80052528 and func_800318D8(rec), else f0E = 1,
  * f09 = 0. */
+#ifdef NON_MATCHING
 void func_80104C9C(StgRec *rec, s32 *arg1) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 a1 = D_8010DC14[rec->f0D];
@@ -283,6 +284,7 @@ void func_80104C9C(StgRec *rec, s32 *arg1) {
                 D_800C3560 = *(u16 *)(ent + 0); /* PS1-layout */
                 D_800C3562 = *(u16 *)(ent + 2); /* PS1-layout */
                 D_800C3564 = *(u16 *)(ent + 4); /* PS1-layout */
+                /* device: carry temp across a store, refused 2026-11-02 */
                 ang = *(u16 *)(ent + 6); /* PS1-layout; matching form: read before the two constant stores (the plain store after them did not match) */
                 D_800C356D = 0;
                 D_800C3571 = 0xFF;
@@ -302,6 +304,9 @@ void func_80104C9C(StgRec *rec, s32 *arg1) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80104C9C);
+#endif
 
 extern u32 D_8010DBF8[];
 
@@ -2028,6 +2033,7 @@ INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80108040);
  * entry groups, 0x80 bytes apart from table + 0x14 + 0x80 * row, each of eight entries 0x10 apart. In every entry the first word is first_word + 8 * row and the bytes +4..+7
  * are cleared; the bytes +8..+15 are not written here. Returns the new record. Its callers and the reader of the table are not
  * identified yet, so the name says only what it builds. */
+#ifdef NON_MATCHING
 u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     u8 *rec;
     u8 *table;
@@ -2056,6 +2062,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     *(u32 *)(rec + 0x10) = 0; /* PS1-layout */
     rec[0x89] = 0x3F; /* PS1-layout */
     rec[6] |= 0x20;
+    /* device: carry temp across a store, refused 2026-11-02 */
     owner_byte1 = owner->f01;
     table = rec + 0x88; /* PS1-layout */
     rec[0x8B] = count_arg; /* PS1-layout */
@@ -2083,6 +2090,9 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     }
     return rec;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", Stg_rowtab_create);
+#endif
 
 /* Allocates a record (func_80031418; NULL if none), stores kind in rec[3] and, for kind 0, 1 or 3, fills the table at +0x88: byte +0x88 is
  * 0, 1 or 4, the row count at +0x8B is 3, 6 or 6, +0x93 is 1, 1 or 2 and the word at +0x98 is 0x2E808080 (kind 0) or 0x2E404040; +0x89 is
@@ -2591,6 +2601,7 @@ void func_801093C8(StgPos *entry, s32 color) {
 
 /* Like func_801093C8 but only when phase < 2 (unsigned compare), with 0x2E0000 in place of
  * 0x4E0000. */
+#ifdef NON_MATCHING
 void func_80109498(StgPos *rec, s32 arg1) {
     StgSpark *arg0 = (StgSpark *)rec; /* the table passes the spark as a StgPos pointer */
     s32 temp_s0;
@@ -2604,6 +2615,7 @@ void func_80109498(StgPos *rec, s32 arg1) {
         /* PS1-layout: the packet from func_8002D464, words at +0x04, 0x08, 0x0C, 0x10, 0x14, 0x18, 0x1C, 0x20, 0x24 */
         *(s32 *)(temp_v0 + 4) = arg1 - arg0->step * 0x10101;
         *(s32 *)(temp_v0 + 8) = (u16)arg0->fA | ((u32)(s32)arg0->fC << 0x10);
+        /* device: carry temp across a store, refused 2026-11-02 */
         temp_a1 = arg0->fE; /* matching form: read here, stored after the 0x24 word (the plain store did not match) */
         temp_a0 = temp_s0 + 0x1F;
         *(s32 *)(temp_v0 + 0xC) = temp_s0 | 0x3D480000;
@@ -2615,6 +2627,9 @@ void func_80109498(StgPos *rec, s32 arg1) {
         *(s32 *)(temp_v0 + 0x20) = 8;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80109498);
+#endif
 
 void func_8010964C(StgRec *arg0, s16 *arg1);
 void func_80109714(StgRec *r, StgTabRec *h);
@@ -3185,11 +3200,13 @@ u8 *func_80031734(void);
  * = rec's f38 with y - 0x50, p->f09 = 0, p->f0B = 0, the word at p + 0x44 = the address of
  * rec, func_8002F9C4(p, p + 3). Then rec->f03 = 1, func_8002F9C4(rec, rec + 3), the matrix
  * words at +0x18 set to the identity pattern, RotMatrixY((s8)f0F * 64) on it and f09 = 0. */
+#ifdef NON_MATCHING
 void func_8010A670(StgRec *rec) {
     StgRec *temp_v0;
 
     temp_v0 = (StgRec *)func_80031734();
     if (temp_v0 != NULL) {
+        /* device: carry temp across a store, refused 2026-11-02 */
         u32 f00 = rec->f00;
 
         temp_v0->f03 = 2;
@@ -3215,6 +3232,9 @@ void func_8010A670(StgRec *rec) {
         rec->f09 = 0;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010A670);
+#endif
 
 /* Writes the identity-pattern words at +0x18 (0x1000 at +0x18, +0x20, +0x28, zeros elsewhere
  * through +0x34), then RotMatrixZ(D_8011247C[f0B & 7] >> 2) and RotMatrixY(f0B << 6) on the
@@ -3813,6 +3833,7 @@ void func_8010B9B8(StgRec *rec) {
  * arg2) >> 12), z = f20 + ((sz * arg2) >> 12), y = f1E + arg2 * 4. Takes a primitive from
  * func_8002D464() and fills ten words with constants (0x2EF0A0A0, 0x3D484080, 0xE409F, 0x5F80,
  * 0x5F9F), 0x40 - arg2 * 4, 0 and the two words of p. */
+#ifdef NON_MATCHING
 void func_8010BB48(StgRec *rec, s32 arg1, s8 arg2) {
     StgFx *fx = (StgFx *)rec;
     StgPos p;
@@ -3836,10 +3857,15 @@ void func_8010BB48(StgRec *rec, s32 arg1, s8 arg2) {
     packet[7] = 0x5F80;
     packet[9] = 0x5F9F;
     PS1_RESIDUE(p.w); /* the word copy below also reads p.w, which the original never writes (stack residue on the PS1) */
+    /* device: carry temp across a store, refused 2026-11-02 */
     px = ((u32 *)&p)[0]; /* PS1-layout */
+    /* device: carry temp across a store, refused 2026-11-02 */
     pz = ((u32 *)&p)[1]; /* PS1-layout */
     packet[6] = 0x40 - step;
     packet[8] = 0;
     packet[2] = px;
     packet[4] = pz;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010BB48);
+#endif
