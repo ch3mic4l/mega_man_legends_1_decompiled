@@ -44,7 +44,8 @@ Host `gcc -m64` compiles
     `arena.ld`: no SDL3, no game code in the repository;
   * the sound-stub test program `src/pc/sndtest/` (the libsnd/libspu stubs on synthetic VAB heads; its `--replay` mode is
     `tools/pc/libsnd_check.py`'s C side), linked with `libpcrt.a` and `arena.ld`: no SDL3, no game code, no game data;
-  * the software-SPU test program `src/pc/sputest/` (the SPU core of `src/pc/spu/` on hand-built ADPCM blocks), linked with
+  * the software-SPU test program `src/pc/sputest/` (the SPU core of `src/pc/spu/`: decoder, voices and mixer, on hand-built
+    ADPCM blocks), linked with
     `libpcrt.a` and `arena.ld`: no SDL3, no game code, no game data;
   * the game program `src/pc/game/` (`pc_game`, in the `pc` target): the entry point, `libgame.a`, `libpcrt.a`, `syms.ld` and the
     closure's stubs and R4 table. `tools/pc/closure.py` (the `closure` rule) reads `libgame.a`, `libpcrt.a` and the matching ELF
