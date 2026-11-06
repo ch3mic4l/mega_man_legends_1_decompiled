@@ -8,18 +8,41 @@
 
 #include <inttypes.h>
 #include <stdarg.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #define AUDIO_CHUNK_FRAMES 1024u
 #define AUDIO_FRAME_BYTES 4u
+#define RING_FRAMES 8192u       /* a power of two above PC_AUDIO_QUEUE_CAP_FRAMES: the indices wrap with a mask */
+#define RING_MASK (RING_FRAMES - 1u)
+
+_Static_assert(PC_AUDIO_QUEUE_CAP_FRAMES <= RING_FRAMES, "the cap must fit the ring");
+_Static_assert((RING_FRAMES & RING_MASK) == 0, "the ring is a power of two");
+
+/* The ring between the game thread (the one producer: pc_audio_put) and the device (the one consumer: the stream callback on
+ * SDL's audio thread, or pc_audio_test_drain). head and tail count frames from the open and never wrap in practice (2^64);
+ * frame i lives at frames[i & RING_MASK], packed left | right << 16. The producer writes frames past head, then publishes head
+ * (release); the consumer reads head (acquire), copies, then publishes tail (release); the producer reads tail (acquire) for
+ * the room. No lock: the game thread never waits on the device and never calls SDL audio. */
+typedef struct AudioRing {
+    _Atomic uint64_t head;      /* written by the producer only */
+    _Atomic uint64_t tail;      /* written by the consumer only: the frames drained */
+    u32 frames[RING_FRAMES];
+} AudioRing;
 
 struct PcAudioOut {
-    SDL_AudioStream *stream;    /* NULL: no device */
+    SDL_AudioStream *stream;    /* NULL: no device; destroyed only in pc_audio_close */
     PcWavOut *wav;              /* NULL: no WAV */
-    PcAudioStats stats;
-    int put_error_reported;
+    int ring_on;                /* 1: puts go to the ring (a device, or the test ring of pc_audio_test_open_ring) */
+    AudioRing ring;
+    _Atomic int device_failed;  /* set by the callback when the stream refused frames (after fail_msg); read by the producer */
+    char fail_msg[160];
+    uint64_t frames_in;         /* producer-owned: */
+    uint64_t dropped;
+    uint64_t cd_dropped;
+    int failure_reported;
     uint64_t anchor_ticks;      /* pc_clock_now() at install: the summary's ticks count from here */
     u32 anchor_vblanks;
 };
@@ -37,6 +60,55 @@ static void set_err(char *err, size_t n, const char *fmt, ...) {
     va_end(ap);
 }
 
+static u32 pack_frame(s16 left, s16 right) {
+    return (u32)(u16)left | (u32)(u16)right << 16;
+}
+
+/* The consumer side: takes up to max frames off the ring into lr (2 x max s16), returns how many. Only one consumer at a time. */
+static u32 ring_pull(AudioRing *ring, s16 *lr, u32 max) {
+    uint64_t tail = atomic_load_explicit(&ring->tail, memory_order_relaxed);
+    uint64_t head = atomic_load_explicit(&ring->head, memory_order_acquire);
+    uint64_t avail = head - tail;
+    u32 n = avail < max ? (u32)avail : max, i;
+
+    for (i = 0; i < n; i++) {
+        u32 v = ring->frames[(tail + i) & RING_MASK];
+
+        lr[2u * i] = (s16)(u16)(v & 0xFFFFu);
+        lr[2u * i + 1u] = (s16)(u16)(v >> 16);
+    }
+    atomic_store_explicit(&ring->tail, tail + n, memory_order_release);
+    return n;
+}
+
+/* The stream callback, on SDL's audio thread with the stream locked: hands the device what it asks for, from the ring. A dry ring
+ * puts less (SDL plays silence for the rest). A refused put only raises device_failed: the stream is destroyed in pc_audio_close,
+ * never here. */
+static void SDLCALL device_pull(void *userdata, SDL_AudioStream *stream, int additional_amount, int total_amount) {
+    PcAudioOut *out = userdata;
+    s16 buf[AUDIO_CHUNK_FRAMES * 2u];
+    u32 want;
+
+    (void)total_amount;
+    if (additional_amount <= 0 || atomic_load_explicit(&out->device_failed, memory_order_relaxed)) {
+        return;
+    }
+    want = (u32)additional_amount / AUDIO_FRAME_BYTES;
+    while (want > 0) {
+        u32 n = ring_pull(&out->ring, buf, want > AUDIO_CHUNK_FRAMES ? AUDIO_CHUNK_FRAMES : want);
+
+        if (n == 0) {
+            return;
+        }
+        if (!SDL_PutAudioStreamData(stream, buf, (int)(n * AUDIO_FRAME_BYTES))) {
+            snprintf(out->fail_msg, sizeof(out->fail_msg), "%s", SDL_GetError());
+            atomic_store_explicit(&out->device_failed, 1, memory_order_release);
+            return;
+        }
+        want -= n;
+    }
+}
+
 static int open_device(PcAudioOut *out, char *warn, size_t warn_size) {
     SDL_AudioSpec spec;
 
@@ -47,30 +119,31 @@ static int open_device(PcAudioOut *out, char *warn, size_t warn_size) {
     spec.format = SDL_AUDIO_S16;
     spec.channels = 2;
     spec.freq = (int)PC_SOUND_RATE;
-    out->stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, NULL, NULL);
+    out->stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, device_pull, out);
     if (out->stream == NULL) {
         set_err(warn, warn_size, "cannot open the audio device: %s", SDL_GetError());
         SDL_QuitSubSystem(SDL_INIT_AUDIO);
         return -1;
     }
+    out->ring_on = 1;
     if (!SDL_ResumeAudioStreamDevice(out->stream)) {
         set_err(warn, warn_size, "cannot start the audio device: %s", SDL_GetError());
         SDL_DestroyAudioStream(out->stream);
         out->stream = NULL;
+        out->ring_on = 0;
         SDL_QuitSubSystem(SDL_INIT_AUDIO);
         return -1;
     }
-    out->stats.device = 1;
     return 0;
 }
 
 static void close_device(PcAudioOut *out) {
     if (out->stream != NULL) {
-        SDL_DestroyAudioStream(out->stream);
+        SDL_DestroyAudioStream(out->stream); /* stops the callback before it returns */
         out->stream = NULL;
         SDL_QuitSubSystem(SDL_INIT_AUDIO);
     }
-    out->stats.device = 0;
+    out->ring_on = 0;
 }
 
 PcAudioOut *pc_audio_open(int want_device, PcWavOut *wav, char *warn, size_t warn_size) {
@@ -99,46 +172,43 @@ PcAudioOut *pc_audio_open(int want_device, PcWavOut *wav, char *warn, size_t war
     return out;
 }
 
-/* The device part of a put: what fits under the cap, never more; never waits. */
-static void put_device(PcAudioOut *out, const s16 *lr, u32 nframes) {
-    const int cap = (int)(PC_AUDIO_QUEUE_CAP_FRAMES * AUDIO_FRAME_BYTES);
-    int queued = SDL_GetAudioStreamQueued(out->stream);
-    u32 room;
+/* The producer side: what fits under the cap goes into the ring, the newest rest is dropped and counted. No lock, no SDL call. */
+static void put_ring(PcAudioOut *out, const s16 *lr, u32 nframes) {
+    AudioRing *ring = &out->ring;
+    uint64_t head, used;
+    u32 room, i;
 
-    if (queued < 0) {
-        queued = cap; /* unknown: put nothing this time */
+    if (atomic_load_explicit(&out->device_failed, memory_order_acquire)) {
+        if (!out->failure_reported) {
+            out->failure_reported = 1;
+            fprintf(stderr, "pc_game: audio: the device refused frames (%s): the device stops, the game runs on\n", out->fail_msg);
+        }
+        out->dropped += nframes;
+        return;
     }
-    room = queued >= cap ? 0u : (u32)(cap - queued) / AUDIO_FRAME_BYTES;
+    head = atomic_load_explicit(&ring->head, memory_order_relaxed);
+    used = head - atomic_load_explicit(&ring->tail, memory_order_acquire);
+    room = used >= PC_AUDIO_QUEUE_CAP_FRAMES ? 0u : PC_AUDIO_QUEUE_CAP_FRAMES - (u32)used;
     if (room > nframes) {
         room = nframes;
     }
-    if (room > 0) {
-        if (!SDL_PutAudioStreamData(out->stream, lr, (int)(room * AUDIO_FRAME_BYTES))) {
-            if (!out->put_error_reported) {
-                out->put_error_reported = 1;
-                fprintf(stderr, "pc_game: audio: the device refused frames (%s): the device stops, the game runs on\n", SDL_GetError());
-            }
-            out->stats.dropped += nframes;
-            close_device(out);
-            return;
-        }
-        out->stats.frames_device += room;
+    for (i = 0; i < room; i++) {
+        ring->frames[(head + i) & RING_MASK] = pack_frame(lr[2u * i], lr[2u * i + 1u]);
     }
-    out->stats.dropped += nframes - room;
-    queued = SDL_GetAudioStreamQueued(out->stream);
-    out->stats.queued_bytes = queued < 0 ? 0u : (u32)queued;
+    atomic_store_explicit(&ring->head, head + room, memory_order_release);
+    out->dropped += nframes - room;
 }
 
 void pc_audio_put(PcAudioOut *out, const s16 *lr, u32 nframes) {
     if (out == NULL || nframes == 0) {
         return;
     }
-    out->stats.frames_in += nframes;
+    out->frames_in += nframes;
     if (out->wav != NULL) {
         (void)pc_wav_write(out->wav, lr, nframes);
     }
-    if (out->stream != NULL) {
-        put_device(out, lr, nframes);
+    if (out->ring_on) {
+        put_ring(out, lr, nframes);
     }
 }
 
@@ -159,7 +229,7 @@ static void sink_cd_input(void *ctx, const s16 *lr, u32 nframes) {
     PcAudioOut *out = ctx;
 
     (void)lr;
-    out->stats.cd_dropped += nframes;
+    out->cd_dropped += nframes;
 }
 
 static void sink_seq_tick(void *ctx) {
@@ -181,7 +251,27 @@ void pc_audio_install(PcAudioOut *out) {
     out->anchor_vblanks = pc_clock_vblanks();
 }
 
+PcAudioStats pc_audio_stats(const PcAudioOut *out) {
+    PcAudioStats s;
+    uint64_t tail;
+
+    memset(&s, 0, sizeof(s));
+    if (out == NULL) {
+        return s;
+    }
+    /* tail before head: head only grows, so head - tail is never negative */
+    tail = atomic_load_explicit(&out->ring.tail, memory_order_acquire);
+    s.frames_in = out->frames_in;
+    s.frames_device = tail;
+    s.dropped = out->dropped;
+    s.cd_dropped = out->cd_dropped;
+    s.queued_bytes = (u32)((atomic_load_explicit(&out->ring.head, memory_order_acquire) - tail) * AUDIO_FRAME_BYTES);
+    s.device = out->stream != NULL && !atomic_load_explicit(&out->device_failed, memory_order_acquire);
+    return s;
+}
+
 int pc_audio_close(PcAudioOut *out, int summary) {
+    PcAudioStats s;
     int rc;
 
     if (out == NULL) {
@@ -190,26 +280,16 @@ int pc_audio_close(PcAudioOut *out, int summary) {
     pc_sound_set_sink(NULL);
     close_device(out);
     if (summary) {
+        s = pc_audio_stats(out);
         fprintf(stderr,
                 "pc_game: audio: %" PRIu64 " frames over %" PRIu64 " ticks (%u vblanks); WAV data %u bytes; device %" PRIu64
                 " frames, %" PRIu64 " dropped\n",
-                out->stats.frames_in, (uint64_t)(pc_clock_now() - out->anchor_ticks),
-                (unsigned)(pc_clock_vblanks() - out->anchor_vblanks), (unsigned)pc_wav_data_bytes(out->wav),
-                out->stats.frames_device, out->stats.dropped);
+                s.frames_in, (uint64_t)(pc_clock_now() - out->anchor_ticks), (unsigned)(pc_clock_vblanks() - out->anchor_vblanks),
+                (unsigned)pc_wav_data_bytes(out->wav), s.frames_device, s.dropped);
     }
     rc = pc_wav_close(out->wav);
     free(out);
     return rc;
-}
-
-PcAudioStats pc_audio_stats(const PcAudioOut *out) {
-    PcAudioStats s;
-
-    if (out == NULL) {
-        memset(&s, 0, sizeof(s));
-        return s;
-    }
-    return out->stats;
 }
 
 PcWavOut *pc_audio_wav(const PcAudioOut *out) {
@@ -225,4 +305,20 @@ void pc_audio_test_pause(PcAudioOut *out, int paused) {
     } else {
         (void)SDL_ResumeAudioStreamDevice(out->stream);
     }
+}
+
+PcAudioOut *pc_audio_test_open_ring(void) {
+    PcAudioOut *out = calloc(1, sizeof(*out));
+
+    if (out != NULL) {
+        out->ring_on = 1;
+    }
+    return out;
+}
+
+u32 pc_audio_test_drain(PcAudioOut *out, s16 *lr, u32 max) {
+    if (out == NULL || out->stream != NULL || !out->ring_on) {
+        return 0; /* a device has its own consumer: a second one would break the single-consumer rule */
+    }
+    return ring_pull(&out->ring, lr, max);
 }

@@ -12,6 +12,8 @@
 #include <SDL3/SDL.h>
 
 #include <errno.h>
+#include <pthread.h>
+#include <stdatomic.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -316,9 +318,146 @@ static void test_device_cap(void) {
     s = pc_audio_stats(out);
     CHECK(SDL_GetTicksNS() - t0 < 2000000000u); /* a blocking put would wait for a paused device forever */
     CHECK(over == 0);
-    CHECK(s.frames_in == put && s.frames_device + s.dropped == put);
-    CHECK(s.frames_device <= PC_AUDIO_QUEUE_CAP_FRAMES && s.frames_device > 0u && s.dropped > 0u);
-    CHECK(s.queued_bytes == s.frames_device * 4u);
+    /* paused before anything was put: the callback took nothing; the ring holds what fit, the rest was dropped */
+    CHECK(s.frames_in == put && s.frames_device == 0u && s.queued_bytes / 4u + s.dropped == put);
+    CHECK(s.queued_bytes == PC_AUDIO_QUEUE_CAP_FRAMES * 4u && s.dropped > 0u);
+    CHECK(pc_audio_close(out, 0) == 0);
+    SDL_ResetHint(SDL_HINT_AUDIO_DRIVER);
+    SDL_Quit();
+}
+
+/* The contention test: the game thread puts a counted ramp (frame k = low and high halves of k) while a consumer thread drains
+ * the same ring at the same time. What the consumer gets must be exactly what the ring accepted, in order, and the counters
+ * must add up at every put: put = drained + queued + dropped. */
+#define RAMP_FRAMES 3000000u
+
+typedef struct Drainer {
+    PcAudioOut *out;
+    atomic_int stop;
+    uint64_t drained, sum, bad_order;
+    int64_t last;
+} Drainer;
+
+static u32 ramp_value(const s16 *lr) {
+    return (u32)(u16)lr[0] | (u32)(u16)lr[1] << 16;
+}
+
+static void *drain_thread(void *arg) {
+    static s16 buf[2 * 2048];
+    Drainer *d = arg;
+    u32 round = 0;
+
+    for (;;) {
+        int stopping = atomic_load(&d->stop);
+        u32 n = pc_audio_test_drain(d->out, buf, 1u + (round * 2654435761u >> 21) % 2048u), i;
+
+        for (i = 0; i < n; i++) {
+            u32 v = ramp_value(&buf[2u * i]);
+
+            if ((int64_t)v <= d->last) {
+                d->bad_order++;
+            }
+            d->last = v;
+            d->sum += v;
+        }
+        d->drained += n;
+        if (n == 0 && stopping) {
+            break; /* stop was seen before this empty drain: nothing more comes */
+        }
+        if (++round % 64u == 0) {
+            usleep(50); /* lets the ring fill now and then: the drop path runs under contention too */
+        }
+    }
+    return NULL;
+}
+
+static void test_ring_contention(void) {
+    static s16 lr[2 * 3000];
+    PcAudioOut *out = pc_audio_test_open_ring();
+    pthread_t th;
+    Drainer d;
+    PcAudioStats s;
+    uint64_t accepted_sum = 0, prev_dropped = 0, bad_sum = 0, over = 0;
+    u32 k = 0, i, round = 0;
+
+    CHECK(out != NULL);
+    if (out == NULL) {
+        return;
+    }
+    memset(&d, 0, sizeof(d));
+    d.out = out;
+    d.last = -1;
+    atomic_init(&d.stop, 0);
+    CHECK(pthread_create(&th, NULL, drain_thread, &d) == 0);
+    while (k < RAMP_FRAMES) {
+        u32 n = 1u + (round++ * 40503u) % 3000u, taken;
+
+        if (n > RAMP_FRAMES - k) {
+            n = RAMP_FRAMES - k;
+        }
+        for (i = 0; i < n; i++) {
+            lr[2u * i] = (s16)(u16)((k + i) & 0xFFFFu);
+            lr[2u * i + 1u] = (s16)(u16)((k + i) >> 16);
+        }
+        pc_audio_put(out, lr, n);
+        s = pc_audio_stats(out);
+        taken = n - (u32)(s.dropped - prev_dropped); /* drop-newest: the batch's first `taken` frames went in */
+        prev_dropped = s.dropped;
+        for (i = 0; i < taken; i++) {
+            accepted_sum += k + i;
+        }
+        if (s.frames_in != s.frames_device + s.queued_bytes / 4u + s.dropped) {
+            bad_sum++;
+        }
+        if (s.queued_bytes > PC_AUDIO_QUEUE_CAP_FRAMES * 4u) {
+            over++;
+        }
+        k += n;
+    }
+    atomic_store(&d.stop, 1);
+    CHECK(pthread_join(th, NULL) == 0);
+    s = pc_audio_stats(out);
+    CHECK(bad_sum == 0 && over == 0);
+    CHECK(d.bad_order == 0);
+    CHECK(s.frames_in == RAMP_FRAMES && s.queued_bytes == 0u);
+    CHECK(s.frames_device == d.drained && d.drained + s.dropped == RAMP_FRAMES);
+    CHECK(d.sum == accepted_sum);
+    CHECK(d.drained > 0u && s.dropped > 0u); /* both paths ran */
+    CHECK(pc_audio_test_drain(out, lr, 1) == 0u);
+    CHECK(pc_audio_close(out, 0) == 0);
+}
+
+/* The real consumer: an unpaused dummy device (SDL drains it in real time through the stream callback) fed one vblank of frames
+ * at a time. No put may wait, the callback must take frames, and the counters add up. */
+static void test_device_callback(void) {
+    static s16 lr[2 * PC_SOUND_VBLANK_FRAMES];
+    char warn[ERR_SIZE];
+    PcAudioOut *out;
+    PcAudioStats s;
+    Uint64 worst = 0;
+    u32 i;
+
+    SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy");
+    out = pc_audio_open(1, NULL, warn, sizeof(warn));
+    CHECK(out != NULL);
+    if (out == NULL) {
+        fprintf(stderr, "audio_out_test: dummy device: %s\n", warn);
+        return;
+    }
+    for (i = 0; i < 40; i++) {
+        Uint64 t0 = SDL_GetTicksNS(), dt;
+
+        pc_audio_put(out, lr, PC_SOUND_VBLANK_FRAMES);
+        dt = SDL_GetTicksNS() - t0;
+        worst = dt > worst ? dt : worst;
+        SDL_Delay(15);
+    }
+    s = pc_audio_stats(out);
+    CHECK(worst < 20000000u); /* 20 ms: a put copies at most 735 frames and takes no lock */
+    CHECK(s.device == 1 && s.frames_in == 40u * PC_SOUND_VBLANK_FRAMES);
+    CHECK(s.frames_device > 0u); /* the callback drained */
+    CHECK(s.frames_in == s.frames_device + s.queued_bytes / 4u + s.dropped);
+    CHECK(pc_audio_test_drain(out, lr, 1) == 0u); /* a device output has its one consumer already */
     CHECK(pc_audio_close(out, 0) == 0);
     SDL_ResetHint(SDL_HINT_AUDIO_DRIVER);
     SDL_Quit();
@@ -336,6 +475,8 @@ void selftest_audio_out(SelftestCheckFn check) {
     test_error_and_limit();
     test_path_rule();
     test_device_cap();
+    test_ring_contention();
+    test_device_callback();
     pc_clock_release();
     rmdir(dir);
 }
