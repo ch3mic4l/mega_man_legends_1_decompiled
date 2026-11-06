@@ -59,3 +59,11 @@ Inline `(St19Ent *)obj->f4E0` at all script calls, removing the address held bef
 call: **16 differing lines, score 949, 160/172 bytes**. No promotion; original restored.
 The typed-pointer and early-load rulings do not permit the original single-purpose address.
 No distinct cursor field is accessed by this function.
+
+### `func_8010C014` — unchanged FUNCTIONAL
+
+The original D14 body scratch-matches (`hard-m7-cast15c.md`). Replace the cast word store by
+`obj->f15C = 0x200`, retaining the existing `obj->f15E = 0x4210` and all other statements:
+**1 differing line, score 200, 172/172 bytes**. The only difference is sh rather than the target sw
+at +0x15C. No promotion; original restored. The 2026-11-04 cast-word and overlapping-union
+refusals remain binding; neither a union nor a shared-layout change was attempted.
