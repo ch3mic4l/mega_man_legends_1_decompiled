@@ -532,6 +532,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st13 0x80111E90` | `func_80111E90` (retained) | func | m7-solsw133 r1: MATCHING waiting-state handler; actor kind unknown, family copy st00 `func_8010AD08` outside pool. Parameter `obj`, locals `sub` and `countdown`; existing equivalence fixture retained. |
 | `st02/text` | `Stg_scene_pair_spawn`, `Stg_scene_init_script`, `Stg_scene_step_spinning_actor`, `Stg_start_sequence_c`, `Stg_start_sequence_d` | funcs | These helpers spawn objects, initialize scripts, update actors or start sequences; [the log](naming-log.md#m7-solsw87-r1) gives evidence (m7-solsw87 r1). |
 | `st02/text` | [93 proposals](naming-log.md#m7-solsw87-r1) | names | These proposed names follow the behaviour documented for each symbol in the linked log (m7-solsw87 r1). |
 | `st02 0x80106108` | `Stg_texture_spawn_set` | func | proposed; m7-solsw88 r1: Allocates five stage-selected texture animators and releases the source. |
@@ -2682,5 +2683,3 @@ add rows of the table above here.
 | `0x8002DE5C` | `func_8002DE5C` (retained) | func | m7-lastasm3 r1: two backward sweeps handing every flagged 0x560-byte record to `func_8002DEEC`; the records are not identified (see the `0x8002DEEC` row), so no name. FUNCTIONAL, `src/pc/functest/func_8002DE5C.c` |
 | `st0a 0x80107380`, `st0b 0x80109C08` | `Stg_player_in_front_box` | func (proposed) | Rotates a forward offset by f56 and tests the player X/Z against the resulting unsigned bounds; attested master family name. Deferred because st0b callers expose inherited form findings; [task log](naming-log.md#m7-names18-r1). |
 | `st0a 0x80113888` | `Stg_shot_fx_spawn` | func (proposed) | Allocates and initializes a shot effect; attested master st05 family name. Deferred because lane3 changes the st17 family file; [task log](naming-log.md#m7-names18-r1). |
-
-| `st13 0x80111E90` | `func_80111E90` (retained) | func | m7-solsw133 r1: MATCHING waiting-state handler; actor kind unknown, family copy st00 `func_8010AD08` outside pool. Parameter `obj`, locals `sub` and `countdown`; existing equivalence fixture retained. |
