@@ -145,7 +145,8 @@ u32 pc_snd_vab_remaining(s32 id) {
 
 /* [M/P] docs/sound-d9-study.md, "Bank RAM and SPU RAM": stored ps gives head = 0xA20 + 0x200*ps;
  * copy the size table so overlapping game VH slots cannot change an open bank's sample layout. [M] accepted opens return id.
- * [A] reject malformed heads, inconsistent body sizes, or a base/body outside SPU RAM with -1, leaving existing state intact.
+ * [A] reject malformed heads, inconsistent body sizes, or a base/64-byte-rounded body outside SPU RAM with -1,
+ * leaving existing state intact.
  * [A] reopening an open id replaces its state, as the earlier stub did. Head bytes stay untouched (Decision 3(a)). */
 s16 SsVabOpenHeadSticky(u8 *addr, s16 vab_id, s32 sb_addr) {
     const u8 *head = addr;
@@ -180,7 +181,8 @@ s16 SsVabOpenHeadSticky(u8 *addr, s16 vab_id, s32 sb_addr) {
         }
         sum += bank.sizes[i] * 8u;
     }
-    if (sum != fsize - hsize || sb_addr < 0 || (u32)sb_addr >= PC_SPU_RAM_SIZE || sum > PC_SPU_RAM_SIZE - (u32)sb_addr) {
+    if (sum != fsize - hsize || sb_addr < 0 || (u32)sb_addr >= PC_SPU_RAM_SIZE ||
+        pc_spu_dma_span(sum) > PC_SPU_RAM_SIZE - (u32)sb_addr) {
         return -1;
     }
     /* PS1-layout: VH programs +0x20 (128 x 16), packed tones +0x820 (ps x 0x200), gains +0x18/+0x19. */

@@ -315,6 +315,7 @@ static void test_vab_ram(void) {
 
 static void test_vab_bounds(void) {
     const u16 tiny[] = {1};
+    const u16 over[] = {9};
     u8 *h, *ring = ps1ram + 0x8000;
     u8 before[64], after[64];
     u32 head_size = 0xE20;
@@ -338,12 +339,23 @@ static void test_vab_bounds(void) {
     put16(h + head_size - 508, 1);                     /* undeclared sample */
     EQ(SsVabOpenHeadSticky(h, 0, 0), -1);
     put16(h + head_size - 508, 0);
-    EQ(SsVabOpenHeadSticky(h, 0, PC_SPU_RAM_SIZE - 8), 0); /* logical extent fits, DMA tail does not */
+    EQ(SsVabOpenHeadSticky(h, 0, PC_SPU_RAM_SIZE - 8), -1); /* logical extent fits, DMA tail does not */
     EQ(pc_spu_read(PC_SPU_RAM_SIZE - 64, before, 64), 0);
     EQ(SsVabTransBodyPartly(ring, 64, 0), -1);
-    EQ(pc_snd_vab_remaining(0), 8);
+    EQ(pc_snd_vab_remaining(0), 0);
     EQ(pc_spu_read(PC_SPU_RAM_SIZE - 64, after, 64), 0);
     EQ(memcmp(before, after, 64), 0);
+    /* Eight logical bytes round to 64 and fit exactly. A 72-byte body rounds to
+     * 128: one 64-byte block over at the same base. Its failed reopen preserves
+     * the tiny bank, which completes and writes all 64 supplied bytes. */
+    EQ(SsVabOpenHeadSticky(h, 0, PC_SPU_RAM_SIZE - 64), 0);
+    EQ(SsVabOpenHeadSticky(make_head(1, 2, 1, over, 0), 0, PC_SPU_RAM_SIZE - 64), -1);
+    EQ(pc_snd_vab_remaining(0), 8);
+    memset(ring, 0x6A, 64);
+    EQ(SsVabTransBodyPartly(ring, 64, 0), 0);
+    EQ(pc_snd_vab_remaining(0), 0);
+    EQ(pc_spu_read(PC_SPU_RAM_SIZE - 64, after, 64), 0);
+    EQ(memcmp(ring, after, 64), 0);
     EQ(SsVabOpenHeadSticky(h, 0, 0), 0);
     EQ(SsVabTransBodyPartly(ring, 8, 0), -1);           /* not enough supplied bytes for rounded span */
     EQ(SsVabTransBodyPartly(NULL, 64, 0), -1);
