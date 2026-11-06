@@ -1,6 +1,7 @@
 /* DATA-OK: synthetic state. Model of 8010FDE0..8010FFD4: dispatch on
  * unsigned +8, signed +C table index, fixed-point copies, signed timer
- * decrement and ordered init/move/animation/collision calls. */
+ * decrement and ordered init/move/animation/collision calls. Callback pokes
+ * cover both +C arms and the +8 reload before the state increment. */
 #include "ftcov1k_model.h"
 void st1a__func_8010FDE0(void *);
 enum { KMOVE = 8101 };
@@ -36,7 +37,7 @@ void functest_st1a_func_8010FDE0(void) {
             kb(2, 0x49); kh(0x54, 0); kw(0x64, 0); kw(0x44, 0); kw(0x48, 0);
             kw(0x70, 0); kw(0x74, 0); kw(0x158, 0x02000200); kw(0x15C, 0x42100200); fixed();
             kevent(FTG_22A8, kp(0), 0, 0);
-            if (change) { kpoke(0xC, 4); kpoke(8, 0xFF); }
+            if (change) { kpoke(0xC, (x & 1) ? 4 : 5); kpoke(8, 0x7F); }
             if ((s8)ke[0xC] == 4) { kb(0xD, 0x40); kb(8, 2); }
             else kb(8, ke[8] + 1);
         } else if (state == 1 || state == 2) {
