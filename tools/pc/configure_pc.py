@@ -1004,7 +1004,10 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
                 if any(aliases):
                     wvars["alias"] = " ".join(f"--add-symbol {a}=.text.{sym}:0,global,function" for (sym, _), a in zip(entries, aliases) if a)
                 ft_objs.append(edge(f"{b}/functest/{Path(rel).stem}.weak.o", "weaken", dbl, variables=wvars))
-        for oid, syms_ in FUNCTEST_OVL_DOUBLES:        # the same for an overlay: its objects recompiled without inlining, linked and prefixed, the functions weakened
+        ovl_dbl_syms = {}
+        for oid, syms_ in FUNCTEST_OVL_DOUBLES:        # an overlay listed twice (two lanes' entries) gets one set of edges
+            ovl_dbl_syms.setdefault(oid, []).extend(x for x in syms_ if x not in ovl_dbl_syms.get(oid, ()))
+        for oid, syms_ in ovl_dbl_syms.items():        # the same for an overlay: its objects recompiled without inlining, linked and prefixed, the functions weakened
             if oid in overlay_game:
                 dbls = [edge(f"{b}/functest/{oid}/{Path(rel).stem}.dbl.o", "cc", rel,
                              variables={"cflags": " ".join(unique(pc_flags + DOUBLE_NOINLINE + GAME_WARN + flags_of(rel)))}) for rel in overlay_game[oid]]
