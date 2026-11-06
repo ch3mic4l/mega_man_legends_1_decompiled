@@ -129,3 +129,30 @@ by `obj->f15C = 0x200`, retaining the following f15E assignment:
 No promotion; original restored. This is a D14 isolation probe; no claim is made that it resolves
 all other local/view questions. No cast-word or overlapping-union form was offered as MATCHING
 under the 2026-11-04 refusals.
+
+### `func_8010B7A4` — unchanged FUNCTIONAL
+
+The original honest FUNCTIONAL body is **2 differing lines, score 20, 452/452 bytes**. The
+initializations of j and the induced effect-pointer cursor are swapped. History screened:
+`hard-m7-devsweep1.md`, `hard-m7-singlerule1.md`, `hard-m7-stageasm38.md`,
+`hard-m7-stageasm47.md`, `hard-m7-stagesingle3.md`, `hard-m7-retry9b.md`.
+Their index/pointer-cursor, counter-width, loop-shape, initialization-order, destination/source
+pointer and cancelling/redundant-store forms were not repeated. No permuter was run.
+
+New hand forms, all 452/452 bytes:
+
+| Form | Differing lines | Score |
+|---|---:|---:|
+| Reuse the dead selection-index local as the later stride index (one neutral `index`) | 5 | 40 |
+| Named const locals `effect_kind`, `effect_flag`, `effect_mode` before the allocation loop | 2 | 20 |
+| The two forms together | 5 | 40 |
+| Independent header stores kind/f3/f2 | 6 | 60 |
+| Independent header stores f2/kind/f3 | 6 | 40 |
+| Independent header stores f2/f3/kind | 8 | 70 |
+| Independent header stores f3/kind/f2 | 8 | 80 |
+| Independent header stores f3/f2/kind | 8 | 70 |
+
+The named constants correspond to the three values held across the allocation loop (2026-11-01).
+Index reuse exhausts the first value before reassignment (2026-11-02). The three header stores
+have no read/call between them (independent-store ruling, 2026-11-01). None closes the two-line
+miss. Every form was restored; the existing assembly-based fixture is untouched.
