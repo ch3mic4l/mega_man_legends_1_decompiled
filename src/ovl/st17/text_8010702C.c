@@ -406,8 +406,12 @@ void func_801078F0(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_801078F0);
 #endif
 
-/* By D_800C4C58 with t = rec + 0x4E0: 0x1E: func_800322A8(rec, 2, 0) and func_80107AA4(rec, t, 0); 0x2D: func_80107AA4(.., 1); 0x5F: 2; 0x64: 3; 0x78: func_800322A8(rec, 3, 0); 0x8C: func_80107AA4(.., 4); 0xBE: func_80107AA4(.., 5). */
+/* By D_800C4C58 with t = rec + 0x4E0: 0x1E: func_800322A8(rec, 2, 0) and func_80107AA4(rec, t, 0); 0x2D: func_80107AA4(.., 1); 0x5F: 2; 0x64: 3; 0x78: func_800322A8(rec, 3, 0); 0x8C: func_80107AA4(.., 4); 0xBE: func_80107AA4(.., 5).
+ * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_80107970(StgRec *r) {
+    /* device: early address held across calls (D7), refused */
     u8 *record_bytes = (u8 *)r;
     StgTabRec *t = (StgTabRec *)(record_bytes + 0x4E0) /* PS1-layout */;
 
@@ -436,6 +440,9 @@ void func_80107970(StgRec *r) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80107970);
+#endif
 
 extern u32 D_8011B700[];
 extern u32 D_8011B71C[];

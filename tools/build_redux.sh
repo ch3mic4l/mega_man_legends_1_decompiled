@@ -248,7 +248,13 @@ fi
 exec nice -n $NICE_LEVEL "\$@"
 EOF
 )"
-    systemd-run --user --scope --quiet \
+    # systemd >= 254 expands ${VAR} in the command's argv by default, which would blank the probe's
+    # own variables above (seen on systemd 259, Ubuntu 26.04): turn that off where it exists.
+    local -a sd_extra=()
+    if systemd-run --help 2>/dev/null | grep -q -- '--expand-environment'; then
+      sd_extra=(--expand-environment=no)
+    fi
+    systemd-run --user --scope --quiet "${sd_extra[@]}" \
       -p MemoryHigh="$MEM_HIGH" -p MemoryMax="$MEM_MAX" -p MemorySwapMax=0 \
       bash -c "$verify_script" bash "$@" || ec=$?
   else
@@ -531,7 +537,10 @@ ensure_pcsx_redux_source() {
   local dir="$BIN/pcsx-redux"
   log "checking out PCSX-Redux $PCSX_REDUX_COMMIT"
   if [[ -d "$dir/.git" ]]; then
-    git -C "$dir" fetch origin
+    # --no-recurse-submodules: an on-demand recursive fetch also fetches submodule commits that
+    # newer upstream superproject commits name, and dies when upstream has dropped one (zep,
+    # 2026-11-05: "not our ref"); `submodule update` below fetches what the pin needs.
+    git -C "$dir" fetch --no-recurse-submodules origin
     # Clear any managed tracked modifications (our own applied patches) at the CURRENT HEAD first,
     # before switching commits: `checkout --detach` refuses to overwrite tracked-file modifications
     # it didn't itself cause, so doing this after the checkout (the previous ordering) meant a new

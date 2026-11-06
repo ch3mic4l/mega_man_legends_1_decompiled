@@ -1559,8 +1559,12 @@ typedef void StgFn3(StgRec *, s32 *, u8 *);
 /* Per frame. Copies pos, fix and rot to pos2, fix2 and rot2 and sets fAD = fAC, then calls the
  * handler D_8010D5D8[f03](rec, D_800C4C48, the sub-record at +0x4E0) and func_801036E0(rec, that
  * sub-record). When fAC now differs from fAD, calls func_800322A8(rec, fAC, the halfword at
- * +0x4E2) and returns; otherwise calls func_80032488(h). */
+ * +0x4E2) and returns; otherwise calls func_80032488(h).
+ * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_801029D4(ObjHdr *h) {
+    /* device: early address held across calls (D7), refused */
     u8 temp_a1;
     u8 *temp_s0;
 
@@ -1578,6 +1582,9 @@ void func_801029D4(ObjHdr *h) {
     }
     func_80032488(h);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_801029D4);
+#endif
 
 extern u32 D_8010D5E0[];
 /* Calls the handler D_8010D5E0[f08](rec, D_800C4C48, arg2). */
@@ -2081,8 +2088,12 @@ void func_80103CB8(StgRec *, StgInitA *);
 /* Per frame. Copies pos, fix and rot to pos2, fix2 and rot2 and sets fAD = fAC, then calls
  * func_8010390C(rec, the address of D_800C4C48, the sub-record at +0x4E0) and func_80103CB8(rec,
  * that sub-record). When fAC now differs from fAD, calls func_800322A8(rec, fAC, 0) and returns;
- * otherwise calls func_80032488(h). */
+ * otherwise calls func_80032488(h).
+ * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_80103828(ObjHdr *h) {
+    /* device: early address held across calls (D7), refused */
     StgInitA *temp_s0;
     u8 temp_a1;
 
@@ -2100,6 +2111,9 @@ void func_80103828(ObjHdr *h) {
     }
     func_80032488(h);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80103828);
+#endif
 
 void func_80103C90(void *arg0, StgInitA *arg1, s32 arg2);
 

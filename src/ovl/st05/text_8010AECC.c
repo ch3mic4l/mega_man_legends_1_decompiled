@@ -588,6 +588,8 @@ void func_80032488(void *);
  * to sub-state 0 and steps the mode f08. Which object it drives is not known. */
 #ifdef NON_MATCHING
 void func_8010B8B0(StgRec *obj) {
+    s32 dy;
+
     if (obj->f09 == 0) {
         obj->f00 |= 2;
         func_8002F9C4((u8 *)obj, NULL);
@@ -597,7 +599,8 @@ void func_8010B8B0(StgRec *obj) {
         obj->f0C = 0;
         obj->f15E = 0x4210;
         obj->f78 = 0;
-        obj->pos.y = obj->pos.y + func_80048E6C((u8 *)obj);
+        dy = func_80048E6C((u8 *)obj); /* called before pos.y is read, as in the asm */
+        obj->pos.y = obj->pos.y + dy;
         obj->f20 = (u32)(s32)obj->pos.y << 16;
         ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
         ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
