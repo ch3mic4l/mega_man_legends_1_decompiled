@@ -2773,3 +2773,10 @@ All nine assigned functions remain unchanged FUNCTIONAL after bounded retries;
 see `docs/hard-m7-solsw132.md`. No function was promoted, renamed or given a
 new proposal. Existing comments, local names, members and naming-table rows
 are unchanged. There is no completed conversion requiring a new naming pass.
+
+## m7-solsw134 r1
+
+No functions promoted: eight fresh typed-store misses and one prior-form screen
+remain unchanged FUNCTIONAL (`docs/hard-m7-solsw134.md`). No new function,
+global, or field name is established, so no names-table row or naming-only
+source change is added. Existing comments and fixtures are unchanged.
