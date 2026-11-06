@@ -835,7 +835,7 @@ void func_80115828(u8 *rec, void *cur);
 void func_80114CB8(ObjHdr *header) {
     StgRec *rec = (StgRec *)header;
 
-    u8 anim; /* NEEDED: unsigned animation byte; u32 and s32 each differ by 1 line. */
+    u8 anim; /* NEEDED: unsigned copy of fAC (s8 field, loaded with lbu); u32 and s32 each differ by 1 line. */
     /* D7 (2026-10-26): the cursor supplies f02 and f12 across the calls. */
     StgMsgCur *cursor;
 
@@ -1246,7 +1246,7 @@ void func_80115828(u8 *rec, void *cur) {
 void func_80115970(ObjHdr *header) {
     StgRec *rec = (StgRec *)header;
 
-    u8 anim; /* NEEDED: unsigned animation byte; u32 and s32 each differ by 1 line. */
+    u8 anim; /* NEEDED: unsigned copy of fAC (s8 field, loaded with lbu); u32 and s32 each differ by 1 line. */
     /* D7 (2026-10-26): the cursor supplies f02 and f12 across the calls. */
     StgMsgCur *cursor;
 
@@ -1779,7 +1779,7 @@ PS1_LAYOUT(Stg1aActorTail, 0x3C);
  */
 void func_801169B0(StgRec *rec) {
     s16 hit_meter; /* NEEDED: halfword hit meter; s32 differs by 19 lines, 452 vs 456 B. */
-    s32 turn;
+    s32 bearing;
     s32 damage;
     s32 start_recoil;
     /* D7 (2026-10-26): distinct f20 and f30 fields of the same actor tail. */
@@ -1814,11 +1814,11 @@ void func_801169B0(StgRec *rec) {
                 func_800322A8((u8 *)rec, 0xB, 0);
                 rec->fB2 = 0;
                 tail->f30 = 0; /* PS1-layout */
-                turn = func_80031F84((StgPos *)((u8 *)rec + 0x14 /* PS1-layout: the address of pos (+0x14) passed to func_80031F84 as a byte pointer */), (u8 *)&tail->bearing_pos, rec->f56, 0);
-                if (turn & 0xFFFF0000) {
-                    rec->f56 = turn;
+                bearing = func_80031F84((StgPos *)((u8 *)rec + 0x14 /* PS1-layout: the address of pos (+0x14) passed to func_80031F84 as a byte pointer */), (u8 *)&tail->bearing_pos, rec->f56, 0);
+                if (bearing & 0xFFFF0000) {
+                    rec->f56 = bearing;
                 } else {
-                    rec->f56 = ((turn + 0x800) & 0xFFF);
+                    rec->f56 = ((bearing + 0x800) & 0xFFF);
                 }
                 rec->f44 = -0x400;
                 rec->f46 = -0x100;
