@@ -101,7 +101,7 @@ void functest_func_80018534(void) {
         memcpy(ps1ram + SINE, sine, sizeof(sine));
         for (i = 0; i < 18; i++) { wr16(0x8214Cu + i * 4, (u16)(0xA0 + (s32)(RND() % 401) - 200)); wr16(0x8214Eu + i * 4, (u16)(0x78 + (s32)(RND() % 301) - 150)); }
         for (i = 0; i < 40; i++) ps1ram[0x82194u + i] = (u8)(RND() % 18);
-        for (i = 0; i < 0x18; i += 4) wr32(0x97A60u + i, RND() ^ (RND() << 24)); /* the colour pairs, then the page words */
+        for (i = 0; i < 0x18; i += 4) { u32 lo = RND(); wr32(0x97A60u + i, lo ^ (RND() << 24)); } /* the colour pairs, then the page words */
         for (i = 0; i < 0x10; i += 4) wr32(0x97A78u + i, RND() & (r ? 0xFFFFu : 0x1FFu));
         for (i = 0; i < 800; i++) ps1ram[0x98E70u + i] = (u8)RND(); /* both quad sets */
         for (i = 0; i < 72; i++) ps1ram[0x99190u + i] = (u8)RND();
