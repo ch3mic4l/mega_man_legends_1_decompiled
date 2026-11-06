@@ -74,6 +74,24 @@ way withdraws the credit:
 Naming without calling (`(void)p`, `(void)helper`, `(void)table`, an unused initialiser), a prototype, `sizeof` and `__typeof__` reach
 nothing. Shadowing is ignored, except for a loop counter's binding and its uses in the loop's body (index).
 
+Reachability: a call (helper edges included) is recorded and resolved only where it is executable; a store in dead code sources
+nothing but still counts as a write of its target. A loop's body inherits the flag of the code round it. A condition is evaluated with int32 C arithmetic over plain signed integer literals
+(unary and binary operators, `?:`, `,`). Dead code is:
+  - an arm whose condition is a constant the tool evaluates: the body of `if (0)`, `while (0)` and `for (; 0;)`, the else arm of
+    `if (1)`, the unselected arm of a constant `?:`, the RHS of `&&` after a constant-false LHS and of `||` after a constant-true
+    LHS (a `do` body runs once whatever its condition);
+  - the statements after an unconditional `return`, `goto`, `break`, `continue`, or a call to a no-return function (`exit`,
+    `abort`, `longjmp`, `__builtin_unreachable`, ... and any fixture function declared `noreturn`/`_Noreturn`) in the same block, up
+    to the next label that something live can jump to: a label no live `goto` names (iterated to a fixed point; a `case` or
+    `default` of a live switch counts) leaves its code dead too. A `while (1)` or `for (;;)` with no reachable `break` kills
+    the code after it.
+Unsure means dead: a condition built only from literals, enumerators, casts and `sizeof` that the tool cannot evaluate (an
+enumerator, a character or unsigned literal, a cast, a sizeof, a division by zero, an out-of-range result) gives no credit in
+either arm, nor after the statement unless every outcome reaches it; the body of a switch on such a constant gives no credit, nor
+the code after it; a `goto` in code that is not plainly live makes no label live, and a computed goto none. A condition that names
+anything else (a variable, a call) is a runtime condition: both arms stay executable, as does the code after them.
+The operands of `sizeof`, `_Alignof`, `__alignof__` and `typeof` are never executed.
+
 Usage:
     tools/pc/untested_functional.py [--untested] [--json] [--fail-on-untested]
 
@@ -815,6 +833,515 @@ def _unconditional(toks, i):
     return not (CONTROL & set(toks[:s])) and not (CONTROL - {"return"}) & set(toks[s:i])
 
 
+
+NORETURN = frozenset("exit _exit _Exit abort quick_exit longjmp _longjmp siglongjmp __builtin_unreachable __builtin_trap "
+                     "__builtin_abort __builtin_exit __builtin_longjmp".split())   # no-return functions known by name
+NORETURN_WORDS = frozenset("noreturn __noreturn__ _Noreturn".split())
+SIZE_WORDS = frozenset("sizeof _Alignof __alignof__".split())    # an unparenthesised operand stays in the tokens
+DECL_SKIP = frozenset("__attribute__ __asm__ asm __declspec".split())
+
+
+def _enumerators(toks, match):
+    """The enumerator names of every `enum [tag] { ... }` in toks."""
+    out, n = set(), len(toks)
+    for i, t in enumerate(toks):
+        if t != "enum":
+            continue
+        j = i + 1
+        while j < n:
+            if toks[j] in DECL_SKIP and j + 1 < n and toks[j + 1] == "(" and j + 1 in match:
+                j = match[j + 1] + 1
+            elif _is_ident(toks[j]) and toks[j] not in C_WORDS:
+                j += 1
+            else:
+                break
+        if j < n and toks[j] == "{" and j in match:
+            out |= {part[0] for part in _split(toks, match, j + 1, match[j]) if part and _is_ident(part[0])}
+    return out
+
+
+def _noreturn_names(toks, match):
+    """The functions toks declares no-return (`_Noreturn`, `__attribute__((noreturn))`, `[[noreturn]]`): in each declaration
+    holding such a word, the first name (no C word) followed by `(` outside any group."""
+    out, n = set(), len(toks)
+    for i, t in enumerate(toks):
+        if t not in NORETURN_WORDS:
+            continue
+        a = i
+        while a > 0 and toks[a - 1] not in (";", "{", "}"):
+            a -= 1
+        k = a
+        while k < n and toks[k] not in (";", "{"):
+            if toks[k] in DECL_SKIP and k + 1 < n and toks[k + 1] == "(" and k + 1 in match:
+                k = match[k + 1] + 1
+            elif toks[k] in OPEN and k in match:
+                k = match[k] + 1
+            elif _is_ident(toks[k]) and toks[k] not in C_WORDS and toks[k] not in NORETURN_WORDS and k + 1 < n \
+                    and toks[k + 1] == "(":
+                out.add(toks[k])
+                break
+            else:
+                k += 1
+    return out
+
+
+class _Bad(Exception):
+    pass
+
+
+BINARY_LEVELS = (("||",), ("&&",), ("|",), ("^",), ("&",), ("==", "!="), ("<", ">", "<=", ">="), ("<<", ">>"), ("+", "-"),
+                 ("*", "/", "%"))
+
+
+def _arith(op, x, y):
+    if op in ("/", "%"):
+        if y == 0:
+            return "U"
+        q = abs(x) // abs(y) * (1 if (x < 0) == (y < 0) else -1)       # C truncating division
+        r = q if op == "/" else x - y * q
+    elif op in ("<<", ">>"):
+        if not 0 <= y < 32 or (op == "<<" and x < 0):
+            return "U"
+        r = x << y if op == "<<" else x >> y
+    else:
+        r = {"+": lambda: x + y, "-": lambda: x - y, "*": lambda: x * y, "&": lambda: x & y, "|": lambda: x | y,
+             "^": lambda: x ^ y, "==": lambda: int(x == y), "!=": lambda: int(x != y), "<": lambda: int(x < y),
+             ">": lambda: int(x > y), "<=": lambda: int(x <= y), ">=": lambda: int(x >= y)}[op]()
+    return r if -2 ** 31 <= r < 2 ** 31 else "U"
+
+
+def _apply(op, x, y):
+    """x op y over values: an int, "U" (a constant the tool cannot evaluate) or "R" (a runtime value)."""
+    if op == "&&":
+        if isinstance(x, int):
+            return 0 if x == 0 else (int(y != 0) if isinstance(y, int) else y)
+        if y == 0:
+            return 0
+        return "U" if "U" in (x, y) else "R"
+    if op == "||":
+        if isinstance(x, int):
+            return 1 if x else (int(y != 0) if isinstance(y, int) else y)
+        if isinstance(y, int) and y:
+            return 1
+        return "U" if "U" in (x, y) else "R"
+    if "R" in (x, y):
+        return "R"
+    if "U" in (x, y):
+        return "U"
+    return _arith(op, x, y)
+
+
+def _cval(toks, match, a, b, enums, holes, types):
+    """The value of the expression toks[a:b]: an int (int32 arithmetic on plain decimal/hex literals), "U" for a constant the tool
+    cannot evaluate (built from literals, enumerators, casts, sizeof and the like: an unsigned, float, character or out-of-range
+    literal, an enumerator, a cast, a sizeof, alignof or offsetof, a division by zero), "R" for a runtime value (it reads a variable,
+    calls, assigns a nonzero value)."""
+    pending = {k for k, _ in holes if a <= k <= b}       # an unevaluated construct cut out before toks[k]: a constant
+    pos = [a]
+
+    def peek():
+        return toks[pos[0]] if pos[0] < b else None
+
+    def primary():
+        p = pos[0]
+        if p in pending:
+            pending.discard(p)
+            return "U"
+        if p >= b:
+            raise _Bad
+        t = toks[p]
+        if t == "(" and p in match and match[p] < b:
+            q, close = p + 1, match[p]
+            if q < close and toks[q] == "{":
+                pos[0] = close + 1
+                return "R"                                # a statement expression
+            if q < close and (toks[q] in CAST_WORDS or toks[q] in types) and q not in pending:
+                pos[0] = close + 1
+                return "R" if unary() == "R" else "U"     # a cast
+            pos[0] = q
+            v = comma()
+            if pos[0] != close:
+                raise _Bad
+            pos[0] = close + 1
+            return v
+        pos[0] = p + 1
+        if t == '""':
+            return "U"
+        if t[0].isdigit():
+            v = _int(t)
+            if v is None or "u" in t.lower() or not -2 ** 31 <= v < 2 ** 31:
+                return "U"
+            return v
+        if t in SIZE_WORDS:
+            unary()
+            return "U"
+        if t in enums or t.startswith(COUNTOF):
+            return "U"
+        if _is_ident(t) and t not in C_WORDS:
+            return "R"
+        raise _Bad
+
+    def postfix():
+        v = primary()
+        while True:
+            t = peek()
+            if t in ("(", "[") and pos[0] in match and match[pos[0]] < b:
+                pos[0] = match[pos[0]] + 1
+            elif t in (".", "->") and pos[0] + 1 < b:
+                pos[0] += 2
+            elif t in ("++", "--"):
+                pos[0] += 1
+            else:
+                return v
+            v = "R"
+
+    def unary():
+        if pos[0] in pending:
+            return postfix()
+        t = peek()
+        if t in ("!", "~", "-", "+"):
+            pos[0] += 1
+            v = unary()
+            if not isinstance(v, int):
+                return v
+            r = {"!": int(v == 0), "~": ~v, "-": -v, "+": v}[t]
+            return r if -2 ** 31 <= r < 2 ** 31 else "U"
+        if t in ("*", "&", "++", "--"):
+            pos[0] += 1
+            unary()
+            return "R"
+        if t == "&&":                                     # &&label
+            pos[0] += 2
+            return "R"
+        if t == "__extension__":
+            pos[0] += 1
+            return unary()
+        return postfix()
+
+    def binary(level):
+        if level == len(BINARY_LEVELS):
+            return unary()
+        v = binary(level + 1)
+        while peek() in BINARY_LEVELS[level] and pos[0] not in pending:
+            op = toks[pos[0]]
+            pos[0] += 1
+            v = _apply(op, v, binary(level + 1))
+        return v
+
+    def ternary():
+        c = binary(0)
+        if peek() != "?":
+            return c
+        pos[0] += 1
+        x = comma()
+        if peek() != ":":
+            raise _Bad
+        pos[0] += 1
+        y = assignment()
+        if isinstance(c, int):
+            return x if c else y
+        if c == "U" or "U" in (x, y):
+            return "U"
+        return x if isinstance(x, int) and x == y else "R"
+
+    def assignment():
+        v = ternary()
+        if peek() in ASSIGN_OPS:
+            op = toks[pos[0]]
+            pos[0] += 1
+            r = assignment()
+            return 0 if op == "=" and r == 0 else "U" if r == "U" else "R"
+        return v
+
+    def comma():
+        v = assignment()
+        while peek() == ",":
+            pos[0] += 1
+            v = assignment()
+        return v
+
+    try:
+        v = comma()
+        if pos[0] != b or pending:
+            raise _Bad
+        return v
+    except (_Bad, RecursionError):
+        return "R" if any(_is_ident(t) and t not in C_WORDS | SIZE_WORDS and t not in enums and not t.startswith(COUNTOF)
+                          for t in toks[a:b]) else "U"
+
+
+def _truth(v):
+    """T (a nonzero constant), F (zero), U (a constant the tool cannot evaluate) or R (a runtime value)."""
+    return ("T" if v else "F") if isinstance(v, int) else v
+
+
+class _Reach:
+    """Which tokens of a function body may execute (`live`: 1 per token index). A call or store counts only at a live index.
+
+    Levels: 0 dead, 1 reachable only for some value of a constant the tool cannot evaluate, 2 reachable. Code is live only at
+    level 2 outside every arm of such a constant (`world` 0). A label is live once a plain `goto` at a live place names it
+    (iterated to a fixed point); a computed goto or `&&label` makes no label live."""
+
+    def __init__(self, toks, match, holes, enums, noreturn, types):
+        self.toks, self.match, self.holes, self.enums, self.noreturn, self.types = toks, match, holes, enums, noreturn, types
+        n = len(toks)
+        self.labels = set()
+        while True:
+            self.live, self.gotos, self.world, self.frames = bytearray(n), set(), 0, []
+            self.seq(0, n, 2)
+            if self.gotos <= self.labels:
+                break
+            self.labels |= self.gotos
+
+    # --- conditions and expressions
+
+    def cond(self, a, b):
+        return _truth(_cval(self.toks, self.match, a, b, self.enums, self.holes, self.types))
+
+    def clear(self, a, b):
+        if a < b:
+            self.live[a:b] = bytes(b - a)
+
+    def expr(self, a, b, r):
+        if r == 2 and self.world == 0 and a < b:
+            self.live[a:b] = b"\x01" * (b - a)
+            self.prune(a, b)
+
+    def _top(self, a, b):
+        """The top-level token indices of toks[a:b] (groups skipped)."""
+        toks, match, k = self.toks, self.match, a
+        while k < b:
+            yield k
+            k = match[k] + 1 if toks[k] in OPEN and k in match and match[k] < b else k + 1
+
+    def _parts(self, a, b, ops):
+        cuts = [k for k in self._top(a, b) if self.toks[k] in ops]
+        return [(lo, hi) for lo, hi in zip([a] + [c + 1 for c in cuts], cuts + [b])]
+
+    def prune(self, a, b):
+        """Clear the parts of the live expression toks[a:b] that never run."""
+        toks, match = self.toks, self.match
+        if a >= b:
+            return
+        parts = self._parts(a, b, {","})
+        if len(parts) > 1:
+            for lo, hi in parts:
+                self.prune(lo, hi)
+            return
+        top = list(self._top(a, b))
+        asg = next((k for k in top if toks[k] in ASSIGN_OPS), None)
+        q = next((k for k in top if toks[k] == "?"), None)
+        if q is not None and (asg is None or q < asg):
+            depth, colon = 0, None
+            for k in top:
+                if k <= q:
+                    continue
+                if toks[k] == "?":
+                    depth += 1
+                elif toks[k] == ":":
+                    if depth == 0:
+                        colon = k
+                        break
+                    depth -= 1
+            if colon is not None:
+                c = self.cond(a, q)
+                self.prune(a, q)
+                for arm, dead in (((q + 1, colon), c in ("F", "U")), ((colon + 1, b), c in ("T", "U"))):
+                    self.clear(*arm) if dead else self.prune(*arm)
+                return
+        if asg is not None:
+            self.prune(a, asg)
+            self.prune(asg + 1, b)
+            return
+        for op, stop in (("||", ("T", "U")), ("&&", ("F", "U"))):
+            parts = self._parts(a, b, {op})
+            if op == "&&":                                # a unary `&&label` is no operator
+                cuts = [k for k in top if toks[k] == "&&" and k > a and (_is_ident(toks[k - 1]) or toks[k - 1][0].isdigit()
+                                                                       or toks[k - 1] in ('""', ")", "]", "++", "--"))]
+                parts = [(lo, hi) for lo, hi in zip([a] + [c + 1 for c in cuts], cuts + [b])]
+            if len(parts) > 1:
+                for lo, hi in parts:
+                    self.prune(lo, hi)
+                    if self.cond(lo, hi) in stop:
+                        self.clear(hi, b)
+                        break
+                return
+        k = a
+        while k < b:                                       # a leaf: its groups, and no unparenthesised sizeof operand
+            t = toks[k]
+            if t in SIZE_WORDS:
+                end = self._operand_end(k + 1, b)
+                self.clear(k + 1, end)
+                k = end
+            elif t in OPEN and k in match and match[k] < b:
+                close = match[k]
+                if t == "(" and k + 1 < close and toks[k + 1] == "{" and k + 1 in match:
+                    self.clear(k + 1, close)               # a statement expression: a block
+                    self.seq(k + 2, match[k + 1], 2)
+                else:
+                    self.prune(k + 1, close)
+                k = close + 1
+            else:
+                k += 1
+
+    def _operand_end(self, k, b):
+        """The index past the unary operand starting at toks[k]."""
+        toks, match = self.toks, self.match
+        while k < b and toks[k] in {"*", "&", "-", "+", "!", "~", "++", "--", "__extension__"} | SIZE_WORDS:
+            k += 1
+        if k < b and toks[k] in OPEN and k in match:
+            k = match[k] + 1
+        elif k < b:
+            k += 1
+        while k < b:
+            if toks[k] in ("(", "[") and k in match:
+                k = match[k] + 1
+            elif toks[k] in (".", "->"):
+                k += 2
+            elif toks[k] in ("++", "--"):
+                k += 1
+            else:
+                break
+        return min(k, b)
+
+    # --- statements
+
+    def record(self, frame, key, lvl):
+        if frame["world"] < self.world:
+            lvl = min(lvl, 1)
+        frame[key] = max(frame[key], lvl)
+
+    @staticmethod
+    def lohi(*levels):
+        """The level after an arm of an unknown constant: reachable only when every outcome reaches it."""
+        lo, hi = min(levels), max(levels)
+        return lo if lo == 2 else min(hi, 1)
+
+    def seq(self, s, e, r):
+        k = s
+        while k < e:
+            k, r = self.stmt(k, e, r)
+        return r
+
+    def group(self, s, e):
+        """The `( ... )` at toks[s] (its closer), or None."""
+        return self.match[s] if s < e and self.toks[s] == "(" and s in self.match and self.match[s] < e else None
+
+    def arm(self, s, e, r, world):
+        self.world += world
+        try:
+            return self.stmt(s, e, r)
+        finally:
+            self.world -= world
+
+    def stmt(self, s, e, r):
+        """Walk the statement at toks[s] entered at level r: (index past it, the level after it)."""
+        toks, match = self.toks, self.match
+        t = toks[s]
+        if t == "{" and s in match and match[s] < e:
+            return match[s] + 1, self.seq(s + 1, match[s], r)
+        if t in (";", "else"):                            # an empty statement, or a stray `else`
+            return s + 1, r
+        if t in ("case", "default"):
+            k, depth = s + 1, 0
+            while k < e and not (toks[k] == ":" and depth == 0):
+                depth += toks[k] == "?"
+                depth -= toks[k] == ":"
+                k = match[k] + 1 if toks[k] in OPEN and k in match else k + 1
+            sw = next((f for f in reversed(self.frames) if f["kind"] == "switch"), None)
+            if sw is None:
+                return k + 1, r
+            sw["default"] |= t == "default"
+            entry = sw["entry"] if sw["world"] == self.world else min(sw["entry"], 1)
+            return k + 1, max(r, entry)
+        if _is_ident(t) and t not in C_WORDS and s + 1 < e and toks[s + 1] == ":":
+            return s + 2, max(r, 2 if t in self.labels else 0)
+        close = self.group(s + 1, e) if t in ("if", "while", "for", "switch") else None
+        if t == "if" and close is not None:
+            c = self.cond(s + 2, close)
+            self.expr(s + 2, close, r)
+            world = int(c == "U")
+            k, ta = self.arm(close + 1, e, 0 if c == "F" else r, world)
+            ea = 0 if c == "T" else r
+            if k < e and toks[k] == "else":
+                k, ea = self.arm(k + 1, e, ea, world)
+            return k, (self.lohi(ta, ea) if world else max(ta, ea))
+        if t == "while" and close is not None:
+            c = self.cond(s + 2, close)
+            frame = self.loop()
+            k, ba = self.arm(close + 1, e, 0 if c == "F" else r, int(c == "U"))
+            self.frames.pop()
+            self.expr(s + 2, close, max(r, ba, frame["cont"]))
+            return k, self.after_loop(c, r, frame, ba)
+        if t == "for" and close is not None:
+            semis = [k for k in self._top(s + 2, close) if toks[k] == ";"]
+            if len(semis) == 2:
+                (i0, i1), (c0, c1), (p0, p1) = (s + 2, semis[0]), (semis[0] + 1, semis[1]), (semis[1] + 1, close)
+                self.expr(i0, i1, r)
+                c = self.cond(c0, c1) if c0 < c1 else "T"
+                frame = self.loop()
+                world = int(c == "U")
+                k, ba = self.arm(close + 1, e, 0 if c == "F" else r, world)
+                self.frames.pop()
+                self.world += world
+                self.expr(p0, p1, max(ba, frame["cont"]))
+                self.world -= world
+                self.expr(c0, c1, max(r, ba, frame["cont"]))
+                return k, self.after_loop(c, r, frame, ba)
+        if t == "do":
+            frame = self.loop(self.world)
+            k, ba = self.stmt(s + 1, e, r)
+            self.frames.pop()
+            if k < e and toks[k] == "while":
+                close = self.group(k + 1, e)
+                if close is not None:
+                    c = self.cond(k + 2, close)
+                    lvl = max(ba, frame["cont"])
+                    self.expr(k + 2, close, lvl)
+                    k = close + 1 + (close + 1 < e and toks[close + 1] == ";")
+                    out = {"T": frame["brk"], "U": self.lohi(frame["brk"], max(lvl, frame["brk"]))}
+                    return k, out.get(c, max(lvl, frame["brk"]))
+            return k, max(ba, frame["brk"])
+        if t == "switch" and close is not None:
+            c = self.cond(s + 2, close)
+            self.expr(s + 2, close, r)
+            frame = {"kind": "switch", "brk": 0, "default": False, "world": self.world, "entry": r if c == "R" else min(r, 1)}
+            self.frames.append(frame)
+            k, ba = self.stmt(close + 1, e, 0)
+            self.frames.pop()
+            return k, max(frame["brk"], ba, 0 if frame["default"] else frame["entry"])
+        end = _to_semi(toks, match, s, e)
+        stop = end - 1 if end > s and toks[end - 1] == ";" else end
+        if t in ("break", "continue"):
+            f = next((f for f in reversed(self.frames) if t == "break" or f["kind"] == "loop"), None)
+            if f is not None:
+                self.record(f, "brk" if t == "break" else "cont", r)
+            return end, 0
+        if t == "goto":
+            if s + 1 < e and _is_ident(toks[s + 1]) and r == 2 and self.world == 0:
+                self.gotos.add(toks[s + 1])
+            self.expr(s + 1, stop, r)
+            return end, 0
+        self.expr(s + 1 if t == "return" else s, stop, r)
+        if t == "return":
+            return end, 0
+        if t in self.noreturn and s + 1 < e and toks[s + 1] == "(" and match.get(s + 1) == end - 2 and toks[end - 1] == ";":
+            return end, 0
+        return end, r
+
+    def loop(self, world=None):
+        frame = {"kind": "loop", "brk": 0, "cont": 0, "world": self.world if world is None else world}
+        self.frames.append(frame)
+        return frame
+
+    def after_loop(self, c, r, frame, ba):
+        if c == "T":
+            return frame["brk"]
+        if c == "U":
+            return self.lohi(r, frame["brk"])
+        return max(r, frame["brk"], ba, frame["cont"]) if c == "R" else max(r, ba, frame["cont"])
+
+
 def _params(header):
     """The parameter names of a function definition's header (its last parenthesised group)."""
     h = header.rstrip()
@@ -945,7 +1472,7 @@ class _Body:
     write (`events`: (token index, name) of each); `passed`, the names passed bare (decayed, or by value) to a call; `bare`, the
     names read as a whole value (copied, compared, returned), which aliases a table or record."""
 
-    def __init__(self, text, header, count=None, types=frozenset()):
+    def __init__(self, text, header, count=None, types=frozenset(), enums=frozenset(), noreturn=frozenset()):
         holes = []
         stripped = strip_unevaluated(_countof(text), keep_members=True, holes=holes)
         starts = [m.start() for m in TOKEN_RE.finditer(stripped)]
@@ -953,6 +1480,7 @@ class _Body:
         match = _matches(toks)
         types = frozenset(types) | _typedef_names(toks, match)
         holes = [(bisect.bisect_left(starts, at), names) for at, names in holes]   # (index of the token after it, names)
+        live = _Reach(toks, match, holes, frozenset(enums) | _enumerators(toks, match), frozenset(noreturn) | NORETURN, types).live
         self.params = _params(header)
         self.calls, self.stores = [], []
         self.tainted, self.events, self.passed, self.bare = set(), [], set(), set()
@@ -980,7 +1508,7 @@ class _Body:
                     if j == close and close + 1 < n and toks[close + 1] == "(" and close + 1 in match and not _declares(toks, i):
                         call(i, toks[k], idx, field, _split(toks, match, close + 2, match[close + 1]))
             if t in ASSIGN_OPS:
-                self._store(toks, match, i, t != "=")
+                self._store(toks, match, i, t != "=" or not live[i])   # a store in dead code: not trusted
             elif t in ("++", "--"):
                 if i and (_is_ident(toks[i - 1]) or toks[i - 1] in (")", "]")):
                     self._store(toks, match, i, True)
@@ -1022,6 +1550,8 @@ class _Body:
         loops = []
         _stmts(toks, match, 0, n, loops, elements, touched, [{}])
         for i, base, idx, field, args in pending:
+            if not live[i]:                        # a call in code that never runs (`_Reach`) is not recorded
+                continue
             env = tuple(lp for lp, spans in loops if any(a <= i < b for a, b in spans))
             self.calls.append((base, idx, field, args, env, _unconditional(toks, i)))
 
@@ -1053,8 +1583,9 @@ class Walk:
     that flows from a function name, a table entry, an argument or an assignment), and the names out of the fixtures that reached code
     calls (`refs`: {path: {name: via}}, via "" for a call through a plain name or pointer, else the table that held it)."""
 
-    def __init__(self, tus, heads, decls, entries, types=None):
+    def __init__(self, tus, heads, decls, entries, types=None, known=None):
         self.tus, self.heads, self.decls, self.types = tus, heads, decls, types or {}
+        self.known = known or {}                   # {path: (enumerator names, no-return function names)}
         self.exported = collections.defaultdict(list)
         for path, defs in tus.items():
             for name, (static, _) in defs.items():
@@ -1072,8 +1603,9 @@ class Walk:
         key = (path, name)
         if key not in self.bodies:
             texts = [t for k, t in self.tus[path][name][1] if k == "function"]
+            enums, noreturn = self.known.get(path, (frozenset(), frozenset()))
             self.bodies[key] = _Body(texts[-1], self.heads[path].get(name, ""), lambda x: self._count(path, x),
-                                     self.types.get(path, frozenset()))
+                                     self.types.get(path, frozenset()), enums, noreturn)
             b = self.bodies[key]
             local = set(b.params) | {st.base for st in b.stores if st.decl or self._file_scope(path, st.base) is None}
             b.local = local
@@ -1355,11 +1887,12 @@ def _is_array(header):
         h = h2
 
 
-def reached_refs(tus, entries, heads=None, decls=None, types=None):
+def reached_refs(tus, entries, heads=None, decls=None, types=None, known=None):
     """{path: {name: via}} for the names out of the fixtures that code reached from `entries` calls (`Walk`), from `tus` ({path:
     file_scope defs}), `heads` ({path: {name: header}}), `decls` ({path: {name: static}}, file-scope declarations with no
-    initialiser) and `types` ({path: the names its typedefs may declare})."""
-    return Walk(tus, heads or {p: {} for p in tus}, decls or {p: {} for p in tus}, entries, types).run()
+    initialiser), `types` ({path: the names its typedefs may declare}) and `known` ({path: (its enumerators, the functions it
+    declares no-return)})."""
+    return Walk(tus, heads or {p: {} for p in tus}, decls or {p: {} for p in tus}, entries, types, known).run()
 
 
 def load_fixtures(root, jobs=None, flags=None, cc="gcc", registrations=None):
@@ -1377,12 +1910,15 @@ def load_fixtures(root, jobs=None, flags=None, cc="gcc", registrations=None):
         heads, decls = {}, {}
         code = STRING_RE.sub('""', project_text(fixture_preprocess(root, rel, flags, cc)))
         toks = TOKEN_RE.findall(strip_unevaluated(code, keep_members=True))
-        return file_scope(code, heads, decls), heads, decls, _typedef_names(toks, _matches(toks))
+        m = _matches(toks)
+        return (file_scope(code, heads, decls), heads, decls, _typedef_names(toks, m),
+                (frozenset(_enumerators(toks, m)), frozenset(_noreturn_names(toks, m))))
 
     with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
         got = dict(zip(paths, pool.map(scan, paths)))
     return reached_refs({p: g[0] for p, g in got.items()}, set(registrations.values()),
-                        {p: g[1] for p, g in got.items()}, {p: g[2] for p, g in got.items()}, {p: g[3] for p, g in got.items()})
+                        {p: g[1] for p, g in got.items()}, {p: g[2] for p, g in got.items()}, {p: g[3] for p, g in got.items()},
+                        {p: g[4] for p, g in got.items()})
 
 
 def registry_targets(names, links):
