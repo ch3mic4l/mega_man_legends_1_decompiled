@@ -2733,3 +2733,11 @@ Reverted local/parameter proposals (the entire function was restored; no body re
 | `st0b/text.c:func_80100A64` | `var_a0` → `request` | inherited form finding (plain form or uncommented required form) |
 | `st0b/text.c:func_80100AF8` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
 | `st0b/text.c:func_80100FDC` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+
+## m7-solsw125 r1
+
+`st1a func_801146D8` keeps its existing behaviour comment and readable `rec`, `anim`,
+`sub_rec` and `scene` locals; the input header is now `header`. The actor's identity
+is not established by its scene-counter script, so its `func_` name stays. The
+shared scene record keeps its existing symbol; no shared field or symbol is renamed.
+The existing equivalence fixture is retained for regression coverage.

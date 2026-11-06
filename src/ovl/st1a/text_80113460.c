@@ -630,9 +630,9 @@ void func_80114610(u8 *arg0, void *arg1) {
  * counter word (and in states 1 and 2 its byte +9), starting animations through func_80114B20 / func_80114B48. Ends with func_80114B70 and
  * func_800322A8 when the animation changed, else func_80032488.
  */
-void func_801146D8(ObjHdr *h) {
-    StgRec *rec = (StgRec *)h;
-    u8 anim; /* matching: u8, the type of fAC (u32 or s32 changes 1 line) */
+void func_801146D8(ObjHdr *header) {
+    StgRec *rec = (StgRec *)header;
+    u8 anim; /* NEEDED: unsigned animation byte; u32 and s32 each differ by 1 line. */
     /* D7 (2026-11-02): f02 access plus typed passes to func_80114B20. */
     StgInitA *sub_rec;
     SceneRec *scene = (SceneRec *)D_800C4C48;
