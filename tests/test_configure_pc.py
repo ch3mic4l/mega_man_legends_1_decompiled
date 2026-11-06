@@ -137,7 +137,8 @@ TREE = ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c", "s
         "src/pc/sdl/video.c", "src/pc/game/frontend.c", "src/pc/videotest/videotest.c", "src/pc/gpu/display.c", "src/pc/gpu/png.c",
         "src/pc/gpu/framedump.c", "src/pc/functest/main.c", "src/pc/functest/Model_table_entry.c",
         "src/pc/card/mcd.c", "src/pc/card/card_model.c", "src/pc/psyq/libcard.c", "src/pc/cardtest/cardtest.c",
-        "src/pc/spu/spu_ram.c", "src/pc/spu/adpcm.c", "src/pc/spu/adsr.c", "src/pc/spu/voice.c", "src/pc/sputest/sputest.c"]
+        "src/pc/spu/spu_ram.c", "src/pc/spu/adpcm.c", "src/pc/spu/adsr.c", "src/pc/spu/voice.c", "src/pc/spu/mix.c",
+        "src/pc/spu/reverb.c", "src/pc/sputest/sputest.c"]
 
 
 def make_tree(tmp_path, files=TREE):
@@ -182,7 +183,8 @@ def test_sources_are_split_into_game_runtime_and_selftest(tmp_path):
                        "src/pc/psyq/libetc.c", "src/pc/psyq/libgpu.c", "src/pc/psyq/libgte.c", "src/pc/psyq/libkernel.c", "src/pc/psyq/libsnd.c", "src/pc/psyq/libspu.c", "src/pc/psyq/libsys.c",
                        "src/pc/runtime/clock.c",
                        "src/pc/runtime/coro.c", "src/pc/runtime/missing.c", "src/pc/runtime/pad.c", "src/pc/runtime/ps1ram.c",
-                       "src/pc/runtime/r4.c", "src/pc/spu/adpcm.c", "src/pc/spu/adsr.c", "src/pc/spu/spu_ram.c", "src/pc/spu/voice.c"]
+                       "src/pc/runtime/r4.c", "src/pc/spu/adpcm.c", "src/pc/spu/adsr.c", "src/pc/spu/mix.c", "src/pc/spu/reverb.c", "src/pc/spu/spu_ram.c",
+                       "src/pc/spu/voice.c"]
     assert libgtetest == ["src/pc/libgtetest/libgtetest.c"] and "src/pc/libgtetest/libgtetest.c" not in runtime
     assert sndtest == ["src/pc/sndtest/sndtest.c"] and "src/pc/sndtest/sndtest.c" not in runtime
     assert sputest == ["src/pc/sputest/sputest.c"] and "src/pc/sputest/sputest.c" not in runtime
@@ -273,6 +275,8 @@ def test_archives_hold_the_right_objects(tmp_path):
         "build/pc/obj/src/pc/runtime/r4.o",
         "build/pc/obj/src/pc/spu/adpcm.o",
         "build/pc/obj/src/pc/spu/adsr.o",
+        "build/pc/obj/src/pc/spu/mix.o",
+        "build/pc/obj/src/pc/spu/reverb.o",
         "build/pc/obj/src/pc/spu/spu_ram.o",
         "build/pc/obj/src/pc/spu/voice.o"]
     assert e["build/pc/libgame.a"][0] == "ar"
@@ -309,7 +313,7 @@ def test_link_command_order_and_flags(tmp_path):
     assert "-m64 -no-pie -o $out $objs $libs $syms -T src/pc/runtime/arena.ld" in cmd
     assert "pkg-config --static --libs sdl3" in cmd and "PKG_CONFIG_PATH=build/pc/sdl3/install/lib/pkgconfig" in cmd
     e = edges(text)["build/pc/pc_selftest"][2]
-    assert e["libs"] == "build/pc/libpcrt.a build/pc/libgame.a" and e["syms"] == "build/pc/syms.ld"
+    assert e["libs"] == "build/pc/libpcsdl.a build/pc/libpcrt.a build/pc/libgame.a" and e["syms"] == "build/pc/syms.ld"
     assert e["objs"] == "build/pc/obj/src/pc/selftest/selftest.o"
 
 
@@ -410,7 +414,7 @@ def test_xa_programs_and_the_decoder(tmp_path):
     cflags = e["build/pc/obj/src/pc/xacheck/xacheck.o"][2]["cflags"]
     assert f'-DPC_REPO_ROOT="{tmp_path.resolve()}"' in shlex.split(cflags)
     assert not any("PC_REPO_ROOT" in v[2].get("cflags", "") for k, v in e.items()
-                   if not any(u in k for u in ("xacheck", "pc/game/", "cdtest/", "videotest/", "gpusoft/", "cardtest/")) and len(v) > 2)
+                   if not any(u in k for u in ("xacheck", "pc/game/", "cdtest/", "videotest/", "gpusoft/", "cardtest/", "selftest/")) and len(v) > 2)
     for unit in ("xacheck/xacheck", "game/pc_main", "cdtest/cdtest", "gpusoft/playscenes"):
         key = f"build/pc/obj/src/pc/{unit}.o"
         if key in e:
@@ -808,7 +812,7 @@ def test_ninja_accepts_the_file_and_plans_every_object(tmp_path):
     (bd / "build.ninja").write_text(text.replace("  pool = console\n", ""))
     r = subprocess.run(["ninja", "-n", "-f", "build/pc/build.ninja"], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr + r.stdout
-    assert r.stdout.count("CC ") == 64 and "OVL st05" in r.stdout and "CLOSURE" in r.stdout and "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
+    assert r.stdout.count("CC ") == 66 and "OVL st05" in r.stdout and "CLOSURE" in r.stdout and "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
     assert "LINK build/pc/pc_gputest" in r.stdout and "LINK build/pc/pc_gpusoft" in r.stdout
     assert "LINK build/pc/pc_gtetest" in r.stdout
 
