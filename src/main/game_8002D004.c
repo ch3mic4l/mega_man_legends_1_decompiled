@@ -567,7 +567,35 @@ void func_8002DE34(s32 (*arg0)[4], s32 arg1, s32 *arg2) {
     arg0[arg1][3] = arg2[2];
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL; equivalence test: src/pc/functest/func_8002DEEC.c. Hands every 0x560-byte record whose flag byte has bit 1 set to the jointed model drawer
+ * func_8002DEEC: 4 records below JOINTREC_A_END, then 16 below JOINTREC_B_END, each sweep highest first. No caller in the PS1 image. The original builds
+ * both end addresses as lui/ori pairs that cc1 folds into lui/addiu (docs/hard-m7-lane4d.md), the only difference. */
+void func_8002DEEC(u8 *obj);
+void func_8002DE5C(void) {
+    u8 *rec;
+    s32 n;
+
+    rec = (u8 *)MEMMAP_PTR(JOINTREC_A_END) - 0x560; /* PS1-layout: the record stride */
+    n = 4;
+    do {
+        n--;
+        if (rec[0] & 2) /* PS1-layout: the record's flag byte */
+            func_8002DEEC(rec);
+        rec -= 0x560; /* PS1-layout */
+    } while (n != 0);
+    rec = (u8 *)MEMMAP_PTR(JOINTREC_B_END) - 0x560; /* PS1-layout */
+    n = 16;
+    do {
+        n--;
+        if (rec[0] & 2) /* PS1-layout: the record's flag byte */
+            func_8002DEEC(rec);
+        rec -= 0x560; /* PS1-layout */
+    } while (n != 0);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DE5C);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL; equivalence test: src/pc/functest/func_8002DEEC.c. 6 differing lines, score 125, 1,248 B against 1,252 B (tools/diff.py --nonmatching;

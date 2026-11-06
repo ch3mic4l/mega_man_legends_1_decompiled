@@ -30,7 +30,8 @@ static void next_request(void) {
 static void handler0(void) {FT_CHECK(!switched);event(8);}
 static void handler1(void) {FT_CHECK(switched);event(9);}
 CdlCB __wrap_CdSyncCallback(CdlCB cb) {if(!active)return __real_CdSyncCallback(cb);FT_CHECK(cb==NULL);event(1);return NULL;}
-CdlCB __wrap_CdReadyCallback(CdlCB cb) {if(!active)return __real_CdReadyCallback(cb);FT_CHECK(cb==NULL);event(2);return NULL;}
+FtCdReadyHook *ft_hook_cdready;
+CdlCB __wrap_CdReadyCallback(CdlCB cb) {if(!active) {if(ft_hook_cdready) {ft_hook_cdready(cb);return NULL;}return __real_CdReadyCallback(cb);}FT_CHECK(cb==NULL);event(2);return NULL;}
 s32 __wrap_CdReset(s32 mode) {
     if(!active) {return __real_CdReset(mode);}
     FT_CHECK(mode==0);event(3);return resets++>=delay;

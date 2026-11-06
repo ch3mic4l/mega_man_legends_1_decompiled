@@ -122,6 +122,8 @@ typedef void FtModelBlock(void *head);
 extern FtModelBlock *ft_hook_func_80029608;
 /* the model block drawer func_8002E3D0, called by func_8002DEEC in its own unit (func_8002DEEC.c; a FUNCTEST_DOUBLES entry); NULL outside that test */
 extern FtModelBlock *ft_hook_func_8002E3D0;
+/* the jointed model drawer func_8002DEEC, called by func_8002DE5C in its own unit (func_8002DEEC.c; a FUNCTEST_DOUBLES entry); NULL outside that test */
+extern FtModelBlock *ft_hook_func_8002DEEC;
 
 /* func_8003AC24 (the HED lookup) is defined in the object of its caller func_8003AC9C: pc_functest links a -fno-inline, weakened copy of that object (FUNCTEST_DOUBLES) and wraps.c defines
  * the strong func_8003AC24, which calls the hook when set and else ft_real_func_8003AC24, the copy's own body under a second name. Not in pc_game. */
@@ -783,6 +785,14 @@ extern FtGenHook *ft_hook_st14_B840;
 extern FtGenHook *ft_hook_st06_func_80105D20;
 
 extern FtGenHook *ft_hook_solsw105;
+
+/* Optional CdReadyCallback recorder (defined in Cd_supervise.c): when set and that test is not running, the wrap hands it the callback and returns NULL. */
+typedef void FtCdReadyHook(void (*cb)(u8 intr, u8 *result));
+extern FtCdReadyHook *ft_hook_cdready;
+
+/* Optional number-formatter recorder (defined in func_8001FE38.c): when set, the func_800207F8 double hands it its four arguments and returns its result. */
+typedef s32 FtNumFmtHook(u32 flags, s32 value, u32 buf, s32 width);
+extern FtNumFmtHook *ft_hook_numfmt;
 
 /* Optional word-wide sound-ID recorder; NULL preserves the legacy hook. */
 typedef void FtSoundWord(s32 id, void *pos);
