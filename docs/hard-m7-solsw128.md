@@ -30,3 +30,11 @@ The +0x348 pointer is used only for the halfword at +0x382. A typed tail still h
 
 Family copies outside this function's pool slot, unchanged: `st09:func_8010BED8` (FUNCTIONAL); `st0e:func_80103710` (FUNCTIONAL); `st1d:func_8010965C` (FUNCTIONAL); `st1d:func_8010E278` (FUNCTIONAL).
 
+## st17: func_80102D3C
+
+Result: unchanged FUNCTIONAL. Baseline: MATCH (668 B).
+
+Cases 0 and 3 each use the refused cast word store at +0x15C, then set +0x15E separately. The 2026-11-04 D14 ruling applies to both sites. An overlapping word/halfword union is expressly refused too. See the two-site row in `hard-m7-cast15c.md`. No new form was compiled; the state-machine body and existing tier were retained.
+
+Family copies outside this function's pool slot, unchanged: none reported by `tools/families.py`.
+
