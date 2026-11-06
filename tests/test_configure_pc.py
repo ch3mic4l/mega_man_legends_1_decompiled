@@ -547,53 +547,90 @@ def test_data_programs_and_the_loader(tmp_path):
 
 
 PC_STEP_NAMES = ("build_sdl3", "configure_pc", "pc_selftest")
-_HEREDOC = re.compile(r"(?<!<)<<(?!<)(-?)\s*(['\"])(\w+)\2")
+# `<<` or `<<-`, then the delimiter word: plain characters, quoted parts and escapes up to a blank or metacharacter
+_HEREDOC = re.compile(r"""<<(-?)[ \t]*((?:[^\s;&|()<>'"\\]|'[^']*'|"[^"]*"|\\.)+)""")
+_UNQUOTE = re.compile(r"""'([^']*)'|"([^"]*)"|\\(.)""")
 
 
 def shell_code(text):
     """`text` (a bash script) without its comments and quoted-heredoc bodies: the part that runs.
 
-    A simple stripper, not a bash parser. A `#` starts a comment at the start of a word (line start or after blank, `;`, `&`,
-    `|`, `(`) outside single and double quotes; quote state carries over lines (multi-line strings). A heredoc whose delimiter
-    is quoted (`<<'EOF'`) is literal text and is dropped; an unquoted one may expand `$(...)`, so its body is kept. Limits:
-    quotes nested in `$(...)` inside double quotes are toggled flat, `$'...'` is read as a plain single-quoted string, and a
-    `#` inside a kept string counts as code (all err on the side of reporting a mention).
+    A simple scanner, not a bash parser. It tracks what is open at each character: `'...'`, `$'...'` (with `\\` escapes),
+    `"..."`, `$(...)`, backticks and `((...))` / `$((...))`, nested as bash nests them, across lines. A `#` starts a comment
+    only in code (not in quotes or arithmetic) at the start of a word (line start or after blank, `;`, `&`, `|`, `(`). A `<<`
+    in code (not in quotes, not escaped, not `<<<`) starts a heredoc: its body is dropped when any part of the delimiter is
+    quoted or escaped (`<<'EOF'`, `<<\\EOF`, `<<E"OF"`: literal text) and kept verbatim, unscanned, otherwise (it may expand
+    `$(...)`). Limits: a `case` pattern's `)` inside `$(...)` closes the substitution early, and a `#` inside a string the
+    scanner misreads may then be taken for a comment; ci_local.sh has neither form.
     """
-    out, quote, heredoc = [], None, None
+    out, stack, bodies = [], [], []  # stack: what is open, innermost last; bodies: pending heredocs in order
     for line in text.splitlines():
-        if heredoc:
-            if (line.lstrip("\t") if heredoc[0] else line) == heredoc[1]:
-                heredoc = None
+        if bodies:
+            strip, delim, keep = bodies[0]
+            if (line.lstrip("\t") if strip else line) == delim:
+                bodies.pop(0)
+            elif keep:
+                out.append(line)
             continue
         code, i = [], 0
         while i < len(line):
-            c = line[i]
-            if quote:
-                if quote == '"' and c == "\\":
-                    code.append(line[i:i + 2])
-                    i += 2
-                    continue
-                if c == quote:
-                    quote = None
-            elif c in "'\"":
-                quote = c
-            elif c == "\\":
-                code.append(line[i:i + 2])
-                i += 2
-                continue
-            elif c == "#" and (i == 0 or line[i - 1] in " \t;&|("):
-                break
-            code.append(c)
-            i += 1
-        code = "".join(code)
-        m = None if quote else _HEREDOC.search(code)
-        if m:
-            heredoc = (m[1] == "-", m[3])
-        out.append(code)
+            top, c, step = stack[-1] if stack else None, line[i], 1
+            if top == "'":
+                if c == "'":
+                    stack.pop()
+            elif top in ("$'", '"'):
+                if c == "\\":
+                    step = 2
+                elif c == top[-1]:
+                    stack.pop()
+                elif top == '"' and line.startswith("$(", i):
+                    stack.append("$(")
+                    step = 2
+                elif top == '"' and c == "`":
+                    stack.append("`")
+            elif top == "((":
+                if line.startswith("))", i):
+                    stack.pop()
+                    step = 2
+                elif line.startswith("$(", i):
+                    stack.append("$(")
+                    step = 2
+            else:  # code: the top level, `$(...)` (and parentheses in it) or backticks
+                if c == "\\":
+                    step = 2
+                elif c == "#" and (i == 0 or line[i - 1] in " \t;&|("):
+                    break
+                elif c == "`" and top == "`":
+                    stack.pop()
+                elif c in "'\"`":
+                    stack.append(c)
+                elif line.startswith("$'", i):
+                    stack.append("$'")
+                    step = 2
+                elif line.startswith("$((", i) or line.startswith("((", i):
+                    stack.append("((")
+                    step = 3 if c == "$" else 2
+                elif line.startswith("$(", i):
+                    stack.append("$(")
+                    step = 2
+                elif c == "(" and top in ("$(", "("):
+                    stack.append("(")
+                elif c == ")" and top in ("$(", "("):
+                    stack.pop()
+                elif line.startswith("<<<", i):
+                    step = 3
+                elif m := _HEREDOC.match(line, i):
+                    word = m[2]
+                    delim = _UNQUOTE.sub(lambda q: q[1] or q[2] or q[3] or "", word)
+                    bodies.append((m[1] == "-", delim, not any(q in word for q in "'\"\\")))
+                    step = m.end() - i
+            code.append(line[i:i + step])
+            i += step
+        out.append("".join(code))
     return "\n".join(out)
 
 
-@pytest.mark.parametrize("script, runs", [
+SHELL_CODE_CASES = [
     ("tools/configure_pc.py --build build/pc\n", True),                     # an executed call
     ("make tools && .venv/bin/python tools/configure_pc.py\n", True),
     ("n=${#items[@]}; python3 tools/build_sdl3.py\n", True),                # `${#` is not a comment
@@ -605,9 +642,36 @@ def shell_code(text):
     ("cat <<EOF\n$(python3 tools/configure_pc.py)\nEOF\n", True),           # unquoted heredoc: may expand, kept
     ("S='\n  # configure_pc.py\n'\nbash -c \"$S\"\n", True),                # `#` inside a multi-line string is not a comment
     ("echo \"a # b\"; pc_selftest\n", True),
-])
+    # a `<<` in quotes or escaped is no heredoc: the next line runs (m7-sdl3test1 review)
+    ("echo \"<<'EOF'\"\npython3 tools/configure_pc.py\n", True),
+    ("echo '<<\"EOF\"'\npython3 tools/configure_pc.py\n", True),
+    ("cat \\<<EOF\npython3 tools/configure_pc.py\n", True),                  # `\<` then a `<EOF` input redirection
+    ("cat \\<<'EOF'\npython3 tools/configure_pc.py\n", True),
+    ("cat <<<'EOF'\npython3 tools/configure_pc.py\n", True),                # here-string
+    ("(( x = 1 << 2 ))\npython3 tools/configure_pc.py\n", True),            # a shift in arithmetic
+    # what is open when a `#` comes
+    ("echo $'it\\'s # x'; python3 tools/configure_pc.py\n", True),          # `\'` inside `$'...'`
+    ("echo \"$(echo \"a # b\")\"; pc_selftest\n", True),                    # quotes nested in `$(...)` in quotes
+    ("echo \"`echo \"a # b\"`\"; pc_selftest\n", True),                     # and in backticks
+    ("cat <<EOF\nit's\nEOF\necho ' # '; pc_selftest\n", True),              # a quote in a heredoc body is text
+    # every form of a literal heredoc is dropped
+    ("cat <<-'EOF'\n\tconfigure_pc.py\n\tEOF\nmake check\n", False),
+    ("cat <<\\EOF\nconfigure_pc.py\nEOF\nmake check\n", False),
+    ("cat <<E\"OF\"\nconfigure_pc.py\nEOF\nmake check\n", False),
+    ("cat <<'A' <<'B'\nconfigure_pc.py\nA\npc_selftest\nB\nmake check\n", False),
+    ("x=$(cat <<'EOF'\nconfigure_pc.py\nEOF\n)\nmake check\n", False),
+]
+
+
+@pytest.mark.parametrize("script, runs", SHELL_CODE_CASES)
 def test_shell_code_keeps_what_runs(script, runs):
     assert any(step in shell_code(script) for step in PC_STEP_NAMES) is runs
+
+
+@pytest.mark.skipif(not shutil.which("bash"), reason="no bash")
+@pytest.mark.parametrize("script", [s for s, _ in SHELL_CODE_CASES])
+def test_shell_code_cases_are_valid_bash(script):
+    assert subprocess.run(["bash", "-n"], input=script, text=True, capture_output=True).returncode == 0, script
 
 
 def test_sdl3_edge_runs_alone_and_only_from_the_pc_graph(tmp_path):
