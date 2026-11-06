@@ -1752,6 +1752,23 @@ void func_80116874(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80116874);
 #endif
 
+/* Actor sub-record at +0x4E0 (PS1-layout), through the pursuit counters at +0x518.
+ * The hit response reads f20, clears f30 and passes the position at +0x28 to the bearing helper. */
+typedef struct {
+    u8 pad0[0x10];
+    u32 f10;        /* 0x10 */
+    u8 pad14[0xC];
+    u32 f20;        /* 0x20 */
+    u8 pad24[4];
+    SVECTOR bearing_pos; /* 0x28 */
+    u32 f30;        /* 0x30 */
+    u16 f34;        /* 0x34 */
+    u16 f36;        /* 0x36 */
+    u16 f38;        /* 0x38 */
+    u8 pad3A[2];
+} Stg1aActorTail;
+PS1_LAYOUT(Stg1aActorTail, 0x3C);
+
 /* Does nothing when f0D == 0. Otherwise fB2 counts down (if nonzero) when the scratchpad halfword
  * at +2 has none of mask 0x3 set. a2 is the low 24 bits of the word at +0x20 of f4E0. With a2 != 0
  * and f09 == 6 only func_8001A050(0xA3, pos) runs. With a2 != 0 and f09 != 6: f6E -= a2, fB2 +=
@@ -1759,37 +1776,35 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80116874);
  * * byte +9 of the f02 table record: func_800322A8(rec, 0xB, 0), fB2 = 0, the word at +0x30 of
  * f4E0 = 0, f56 from func_80031F84, f44 = -0x400, f46 = -0x100, f4E = 0x40, f74 = 1,
  * func_8002FEA4(rec, f44, f46, f48), f09 = 6, state = 0, f46 += f4E.
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
-#ifdef NON_MATCHING
+ */
 void func_801169B0(StgRec *arg0) {
-    /* device: early address held across calls (D7), refused */
-    s16 t;
+    s16 t; /* NEEDED: halfword hit meter; s32 differs by 19 lines, 452 vs 456 B. */
     s32 r2;
     s32 a2;
     s32 s1;
-    u8 *s2;
+    /* D7 (2026-10-26): distinct f20 and f30 fields of the same actor tail. */
+    Stg1aActorTail *s2;
 
-    s2 = (u8 *)arg0 + 0x4E0; /* PS1-layout: the sub-record at +0x4E0; the accesses via s2 continue past f4E0 (+0x20..+0x38) */
+    s2 = (Stg1aActorTail *)((u8 *)arg0 + 0x4E0); /* PS1-layout: view from the enclosing actor. */
     if (arg0->f0D != 0) {
         if (!(*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3)) {
             t = arg0->fB2;
             if (t != 0) {
-                arg0->fB2 = (s16)(t - 1);
+                arg0->fB2 = (t - 1);
             }
         }
-        a2 = *(u32 *)(s2 + 0x20) & ((1u << 24) - 1); /* PS1-layout */
+        a2 = s2->f20 & ((1u << 24) - 1); /* PS1-layout */
         if (a2 != 0) {
             s1 = 0;
             if (arg0->f09 == 6) {
                 func_8001A050(0xA3, (StgPos *)((u8 *)arg0 + 0x14)); /* PS1-layout */
                 return;
             }
-            arg0->f6E = (s16)(arg0->f6E - a2);
-            arg0->fB2 = (s16)((u16)arg0->fB2 + a2);
+            arg0->f6E = (arg0->f6E - a2);
+            arg0->fB2 = (arg0->fB2 + a2);
             func_8001A050(0xA0, (StgPos *)((u8 *)arg0 + 0x14)); /* PS1-layout */
             arg0->f15E = 0x7FFF;
-            if ((s16)arg0->f6E <= 0) {
+            if (arg0->f6E <= 0) {
                 arg0->f6E = 0;
                 s1 = 1;
             } else if (arg0->fB2 >= (PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[9] * 0x10)) {
@@ -1798,12 +1813,12 @@ void func_801169B0(StgRec *arg0) {
             if (s1 != 0) {
                 func_800322A8((u8 *)arg0, 0xB, 0);
                 arg0->fB2 = 0;
-                *(u32 *)(s2 + 0x30) = 0; /* PS1-layout */
-                r2 = func_80031F84((StgPos *)((u8 *)arg0 + 0x14 /* PS1-layout: the address of pos (+0x14) passed to func_80031F84 as a byte pointer */), s2 + 0x28 /* PS1-layout: +0x28 of the sub-record at +0x4E0 passed to func_80031F84 as a byte pointer */, arg0->f56, 0);
+                s2->f30 = 0; /* PS1-layout */
+                r2 = func_80031F84((StgPos *)((u8 *)arg0 + 0x14 /* PS1-layout: the address of pos (+0x14) passed to func_80031F84 as a byte pointer */), (u8 *)&s2->bearing_pos, arg0->f56, 0);
                 if (r2 & 0xFFFF0000) {
                     arg0->f56 = r2;
                 } else {
-                    arg0->f56 = (s16)((r2 + 0x800) & 0xFFF);
+                    arg0->f56 = ((r2 + 0x800) & 0xFFF);
                 }
                 arg0->f44 = -0x400;
                 arg0->f46 = -0x100;
@@ -1812,14 +1827,11 @@ void func_801169B0(StgRec *arg0) {
                 func_8002FEA4((u8 *)arg0, (s32)arg0->f44, (s32)arg0->f46, (s32)arg0->f48);
                 arg0->f09 = 6;
                 arg0->state = 0;
-                arg0->f46 = (s16)((u16)arg0->f46 + arg0->f4E);
+                arg0->f46 = (arg0->f46 + arg0->f4E);
             }
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_801169B0);
-#endif
 
 /* When f0D != 0: clears the word at +0x500, copies pos to the StgPos at +0x4F8 with y - 0x80, and
  * calls func_800341BC(rec + 0x4F8, 0x80, 0, 0x8000, f01, rec + 0x500, (word at +0x510) |
