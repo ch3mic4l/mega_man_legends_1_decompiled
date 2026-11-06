@@ -3128,3 +3128,17 @@ Naming-only cleanup, largest remaining default-name units first. Existing commen
 | `func_80127AA8` | `arg0` → `fx` | Applied; typed record, value flow and calls in this body establish these local roles. |
 | `func_80126328` | `arg1` → `scene_data`, `arg2` → `unused` | Applied; typed record, value flow and calls in this body establish these local roles. |
 | `func_801263A8` | `arg1` → `scene_data`, `arg2` → `unused` | Applied; typed record, value flow and calls in this body establish these local roles. |
+
+### text_80103CB8.c
+
+| Function | Applied local/parameter names or proposal | Evidence / disposition |
+|---|---|---|
+| `func_80104238` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801042B0` | `arg0` → `record`, `temp_v1_2` → `effect` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80104378` | `arg0` → `record`, `temp_s0` → `child_motion` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80104630` | `arg0` → `record`, `temp_s0` → `child_motion` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80104740` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801047D0` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801048F8` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80104A80` | `arg0` → `record`, `temp_s0` → `child_motion`, `sp18` → `tile_pos`, `temp_v1` → `left_tile`, `temp_v1_2` → `right_tile` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80104BAC` | `arg0` → `controller` | Applied; typed record, value flow and calls in this body establish these local roles. |
