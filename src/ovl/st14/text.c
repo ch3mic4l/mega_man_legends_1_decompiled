@@ -110,8 +110,8 @@ void func_801003F4(void) {
 extern s16 D_800C1CA4[];
 
 /* Switch on the byte at 4. 0: D_800C1CA4[0] = 0; the byte at 4 += 1. 1: when Sce_flag_test(0x7B0) != 0: func_8001DDE4(0). */
-void func_80100448(StgRec *arg0) {
-    u8 *state = (u8 *)arg0 + 4; /* PS1-layout */
+void func_80100448(StgRec *rec) {
+    u8 *state = (u8 *)rec + 4; /* PS1-layout */
 
     switch (*state) {
     case 0:
@@ -127,22 +127,22 @@ void func_80100448(StgRec *arg0) {
 }
 
 /* When Sce_flag_test(0x7B0) != 0: func_8001DDE4(0). */
-void func_801004B4(StgRec *arg0) {
+void func_801004B4(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
         func_8001DDE4(0);
     }
 }
 
 /* When Sce_flag_test(0x7B0) != 0: func_8001DDE4(0). */
-void func_801004E4(StgRec *arg0) {
+void func_801004E4(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
         func_8001DDE4(0);
     }
 }
 
 /* Switch on the byte at 4. 0: D_800C1CA4[0] = 0; the byte at 4 += 1. 1: when Sce_flag_test(0x7B0) != 0: func_8001DDE4(0). */
-void func_80100514(StgRec *arg0) {
-    u8 *state = (u8 *)arg0 + 4; /* PS1-layout */
+void func_80100514(StgRec *rec) {
+    u8 *state = (u8 *)rec + 4; /* PS1-layout */
 
     switch (*state) {
     case 0:
@@ -258,14 +258,14 @@ extern u8 D_80115214[];
 extern u8 D_80115224[];
 
 /* Switch on f05. 0: when func_80042238(Player_work) != 0: func_8001D854(0x10), f05++. 1: when D_80098788 is 0: player f00 &= 0xFC; func_8002EE90(0x56, 5); func_8002EE90(0x28, 0x80); func_8001E6C0(0, 0, 0); state = 2; word 0xC = 0; D_800BC7F0 = PS1_A(D_801150BC); fA4 = PS1_A(D_80115214); func_8001EAE8(D_80115094); func_8001EAE8(D_80115094 + 0x14); func_8001EC0C(); func_8001F070(); f05++. 2: when D_80098A72[0] is 0: f05++; then func_8001EC0C(); func_8001F070(). 3: Cd_enqueue_4_id(0x2001000C); func_80017C30(1); func_8001EC0C(); func_8001F070(); f05++. 4: when func_8001D878() != 0 and D_80098A72[0] is 0: func_8001F1DC(); D_800BC7F0 = PS1_A(D_8011510C); fA4 = PS1_A(D_80115224); f05 = 0; state &= 3; f04++; then func_8001EC0C(); func_8001F070(). After the switch: when func_8001DE84() != 0: state |= 1. */
-void func_80100784(StgRec *arg0) {
+void func_80100784(StgRec *rec) {
     u8 step; /* the f04 increment is read before the table stores and written last; the plain `f04 += 1` loads it after them */
 
-    switch (arg0->f05) {
+    switch (rec->f05) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
             func_8001D854(0x10);
-            arg0->f05 = arg0->f05 + 1;
+            rec->f05 = rec->f05 + 1;
         }
         break;
     case 1:
@@ -274,20 +274,20 @@ void func_80100784(StgRec *arg0) {
             func_8002EE90(0x56, 5);
             func_8002EE90(0x28, 0x80);
             func_8001E6C0(0, 0, 0);
-            arg0->state = 2;
-            *(s32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout */
+            rec->state = 2;
+            *(s32 *)((u8 *)rec + 0xC) = 0; /* PS1-layout */
             D_800BC7F0 = PS1_A(D_801150BC);
-            *(u32 *)((u8 *)arg0 + 0xA4) = PS1_A(D_80115214); /* PS1-layout */
+            *(u32 *)((u8 *)rec + 0xA4) = PS1_A(D_80115214); /* PS1-layout */
             func_8001EAE8(D_80115094);
             func_8001EAE8(D_80115094 + 0x14);
             func_8001EC0C();
             func_8001F070();
-            arg0->f05 = arg0->f05 + 1;
+            rec->f05 = rec->f05 + 1;
         }
         break;
     case 2:
         if (D_80098A72[0] == 0) {
-            arg0->f05 = arg0->f05 + 1;
+            rec->f05 = rec->f05 + 1;
         }
         func_8001EC0C();
         func_8001F070();
@@ -297,24 +297,24 @@ void func_80100784(StgRec *arg0) {
         func_80017C30(1);
         func_8001EC0C();
         func_8001F070();
-        arg0->f05 = arg0->f05 + 1;
+        rec->f05 = rec->f05 + 1;
         break;
     case 4:
         if ((func_8001D878() != 0) && (D_80098A72[0] == 0)) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_8011510C);
-            step = arg0->f04 + 1;
-            *(u32 *)((u8 *)arg0 + 0xA4) = PS1_A(D_80115224); /* PS1-layout */
-            arg0->f05 = 0;
-            arg0->state = arg0->state & 3;
-            arg0->f04 = step;
+            step = rec->f04 + 1;
+            *(u32 *)((u8 *)rec + 0xA4) = PS1_A(D_80115224); /* PS1-layout */
+            rec->f05 = 0;
+            rec->state = rec->state & 3;
+            rec->f04 = step;
         }
         func_8001EC0C();
         func_8001F070();
         break;
     }
     if (func_8001DE84() != 0) {
-        arg0->state = arg0->state | 1;
+        rec->state = rec->state | 1;
     }
 }
 
@@ -433,11 +433,11 @@ void func_80100C94(StgHdlRec *h) {}
 
 /* When f10 is 0x1E: on the record at f24: f09 = 4, state = 0. */
 void func_80100C9C(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *rec = (StgRec *)h;
     StgRec *child;
 
-    if (arg0->f10 == 0x1E) {
-        child = PS1_P(StgRec, arg0->f24);
+    if (rec->f10 == 0x1E) {
+        child = PS1_P(StgRec, rec->f24);
         child->f09 = 4;
         child->state = 0;
     }

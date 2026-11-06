@@ -2900,3 +2900,16 @@ Each file was checked against solsw123 through solsw138 and farmhits/lane4/lane3
 | `func_80108028` | `temp_a1` → `saved_word28` |
 | `func_80106850` | `arg0` → `rec` |
 | `func_80107208` | `arg0` → `rec` |
+
+### st14/text.c
+
+6 functions; 6 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80100448` | `arg0` → `rec` |
+| `func_801004B4` | `arg0` → `rec` |
+| `func_801004E4` | `arg0` → `rec` |
+| `func_80100514` | `arg0` → `rec` |
+| `func_80100784` | `arg0` → `rec` |
+| `func_80100C9C` | `arg0` → `rec` |
