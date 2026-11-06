@@ -54,3 +54,11 @@ The +0x15C word store followed by f15E is D14; the word over the typed +0x30C/+0
 
 Family copies outside this function's pool slot, unchanged: `st00:func_80106974` (FUNCTIONAL); `st09:func_80109FA0` (FUNCTIONAL); `st0e:func_801012F0` (FUNCTIONAL); `st13:func_8010B9F0` (FUNCTIONAL); `st14:func_801080F4` (FUNCTIONAL); `st1a:func_8010CA38` (FUNCTIONAL).
 
+## st14: func_8010BCD8
+
+Result: unchanged FUNCTIONAL. Baseline: 1 differing line, score 5 (248/248 B).
+
+The saved +0x348 address is used only for the word at +0x35C. Repeated accesses to the same field do not count as two distinct field uses (11-02 clarification); the 11-03 early-load permission covers values, not this address. `hard-m7-retry8d.md` also notes that +0x35C lies outside the 0x14-byte StgChase348 view. No manufactured second use or wider fake view was added. See `hard-m7-retry5a.md`, `hard-m7-retry8c.md` and `hard-m7-retry8d.md`. The logged inline form was not repeated; no fresh candidate was compiled.
+
+Family copies outside this function's pool slot, unchanged: `st09:func_8010DB84` (FUNCTIONAL); `st1a:func_8010DDAC` (FUNCTIONAL).
+
