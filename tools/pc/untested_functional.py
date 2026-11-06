@@ -85,9 +85,11 @@ nothing but still counts as a write of its target. A loop's body inherits the fl
     point; a `case` or `default` of a live switch counts) leaves its code dead too. A `while (1)` or `for (;;)` with no reachable
     `break` kills the code after it.
   - whatever is sequenced after a call to a no-return function (`exit`, `abort`, `longjmp`, `__builtin_unreachable`, ... and any
-    fixture function declared `noreturn`/`_Noreturn`), called by its plain name in any evaluated position: a statement, inside
-    parentheses or a cast, a comma operand, an assignment's right side, a call's argument, a controlling expression (`if`,
-    `switch`, `while`, `for`, `do`). Dead after it: the rest of a comma list, the right side of `&&`/`||`, both arms of a `?:`,
+    fixture function declared `noreturn`/`_Noreturn`), in any evaluated position: a statement, inside parentheses or a cast, a
+    comma operand, an assignment's right side, a call's argument, a controlling expression (`if`, `switch`, `while`, `for`,
+    `do`). The callee is its name after any redundant parentheses and unary `*`/`&` (`(abort)()`, `((abort))()`, `(*abort)()`,
+    `(&abort)()`); any other callee expression that names a no-return function (a member, a subscript, a cast, a call's result,
+    a `?:`) may not complete either: when unsure, no credit. Dead after it: the rest of a comma list, the right side of `&&`/`||`, both arms of a `?:`,
     the call it is an argument of, the loop body after its condition, the statements after it. A `?:` middle operand is one whole
     expression, commas included (`0 ? 0, f() : 0` leaves `f()` dead). Operands in no fixed order (a call's arguments, the two
     sides of a binary operator): when one never completes, the others may never run, so they give no credit (`f(x, abort())`).
@@ -1249,8 +1251,8 @@ class _Reach:
 
     def _postfix(self, k, b, r):
         """Walk the postfix expression at toks[k] (a primary, then `[]`, `()`, `.`, `->`, `++`, `--`) entered at level r:
-        (the index past it, the level after it). A call happens only when its callee and arguments complete; a call to a
-        no-return function by its plain name never completes."""
+        (the index past it, the level after it). A call happens only when its callee and arguments complete; a call that
+        may reach a no-return function (`_no_return_callee`) never completes."""
         toks, match = self.toks, self.match
         start, comps, lvl = k, [], r
         named = _is_ident(toks[k])
@@ -1287,12 +1289,33 @@ class _Reach:
                     continue
                 comps += [(lo, hi, self.prune(lo, hi, lvl)) for lo, hi in self._arg_spans(k + 1, close)]
                 out = self.settle(start, close + 1, comps, lvl)
-                if out == lvl and plain and toks[start] in self.noreturn:
+                if out == lvl and self._no_return_callee(start, k, plain):
                     out = 0
                 comps, k, plain, lvl = [], close + 1, False, min(lvl, out)
             else:
                 break
         return k, self.settle(start, k, comps, lvl) if comps else lvl
+
+    def _no_return_callee(self, a, b, plain):
+        """True when the callee toks[a:b] of a call may be a no-return function, so the call may never complete. A designator
+        stripped of any redundant parentheses and unary `*`/`&` (`abort`, `(abort)`, `((abort))`, `(*abort)`, `(&abort)`) is
+        one when what remains is a no-return name (a parenthesised declarator, `void (abort)(void)`, calls nothing). Any other
+        callee expression (a member, a subscript, a cast, a call's result, a `?:`) that names a no-return function may be one:
+        when unsure, no credit."""
+        toks, match, noreturn = self.toks, self.match, self.noreturn
+        if plain:
+            return toks[a] in noreturn
+        lo, hi = a, b
+        while lo < hi:
+            if toks[lo] in ("*", "&"):
+                lo += 1
+            elif toks[lo] == "(" and match.get(lo) == hi - 1:
+                lo, hi = lo + 1, hi - 1
+            else:
+                break
+        if hi - lo == 1 and _is_ident(toks[lo]):
+            return toks[lo] in noreturn and not _declares(toks, a)
+        return any(t in noreturn for t in toks[a:b])
 
     def _arg_spans(self, a, b):
         """The comma-separated operands of toks[a:b] (empty when there are none)."""
