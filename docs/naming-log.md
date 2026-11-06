@@ -2502,3 +2502,24 @@ Deferred candidates; baseline code and comments retained:
 |---|---|---|
 | `st03 func_8010B63C` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
 | `st03 func_8010B96C` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+
+### src/ovl/st03/text_8010BB0C.c
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st03 0x8010C0B4` | `arg1` to `turn_flags` | local / comment | The StgFx * parameter receives the position and effect settings. |
+| `st03 0x8010C24C` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x8010C37C` | `arg1` to `advance` | local / comment | The StgFx * parameter receives the position and effect settings. |
+| `st03 0x8010CB4C` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+
+Deferred candidates; baseline code and comments retained:
+
+| Address | Proposed locals | Reason |
+|---|---|---|
+| `st03 func_8010BB0C` | `arg1` to `unused` | Existing extentlint findings require a body or layout-annotation change. |
+| `st03 func_8010BF4C` | `arg0` to `rec`, `arg1` to `unused`, `temp_v0` to `turn` | Existing extentlint findings require a body or layout-annotation change. |
+| `st03 func_8010C204` | `arg0` to `rec`, `arg1` to `enabled` | Existing extentlint findings require a body or layout-annotation change. |
+| `st03 func_8010C224` | `arg0` to `rec`, `arg1` to `enabled` | Existing extentlint findings require a body or layout-annotation change. |
+| `st03 func_8010C3F0` | `arg0` to `rec`, `arg1` to `out_hit_flags` | func_8010C3F0: `func_8002FEA4(... &rec->f00 ...)` passes the address of the record's first BYTE member to a callee that takes the record: pass `(u8 *)rec`. |
+| `st03 func_8010C560` | `arg0` to `rec`, `temp_v0` to `height`, `temp_v1` to `next_state` | func_8010C560: `func_800322A8(... &rec->f00 ...)` passes the address of the record's first BYTE member to a callee that takes the record: pass `(u8 *)rec`. |
+| `st03 func_8010C7E8` | `arg0` to `rec`, `temp_a1` to `animation` | func_8010C7E8: `(u16 *)&rec->state` reads past the field `state` (1 bytes): base the view on the enclosing record, `(T *)((u8 *)rec + 0xOFF) /* PS1-layout */`. |
