@@ -38,3 +38,11 @@ Cases 0 and 3 each use the refused cast word store at +0x15C, then set +0x15E se
 
 Family copies outside this function's pool slot, unchanged: none reported by `tools/families.py`.
 
+## st17: func_80103014
+
+Result: unchanged FUNCTIONAL. Baseline: MATCH (112 B).
+
+The retained body stores 0x42100200 through a u32 cast over the f15C/f15E pair. Although there is no later halfword overwrite in this function, the 2026-11-04 cast-word refusal and D14 also cover the cast itself. See `hard-m7-cast15c.md`; its rule covers a word store or read over the pair, not only the word-then-halfword sequence. No new form was compiled.
+
+Family copies outside this function's pool slot, unchanged: none reported by `tools/families.py`.
+
