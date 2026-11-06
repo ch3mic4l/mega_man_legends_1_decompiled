@@ -85,7 +85,7 @@ if cmd == "run":
         print(existing[0]["id"]); save(); sys.exit(0)
     st["next"] += 1
     attempt = int(key.split("@")[0].rsplit("-a", 1)[1])
-    job = {{"id": "j%07d" % st["next"], "key": key, "state": "queued", "active": True, "cwd": os.getcwd(), "argv": argv, "opts": opts, "node": "fake-node", "reason": None, "exit": None, "started": None}}
+    job = {{"id": "j%07d" % st["next"], "key": key, "state": "queued", "active": True, "cwd": os.getcwd(), "argv": argv, "opts": opts, "node": "fake-node", "reason": None, "exit": None, "started": None, "submitted": time.time()}}
     st["jobs"].append(job)
     if cfg.get("lost") and attempt == 1:
         job.update(state="lost", active=False, reason="lost: node went offline")
@@ -100,11 +100,20 @@ if cmd == "run":
     print(job["id"])
     save()
 elif cmd == "ls":
+    if cfg.get("ls_fail") and not st.get("ls_failed"):
+        st["ls_failed"] = 1; save(); sys.exit(1)
     recs = st["jobs"]
+    cap = cfg.get("ls_all_cap" if ("-a" in a or "--all" in a) else "ls_cap")    # the real `ls` lists only the newest N records (~200, 2001 with -a)
+    if cap is not None:
+        recs = recs[len(recs) - cap:] if cap else []
     if "--active" in a:
-        recs = [x for x in recs if x["active"]]
+        recs = [x for x in recs if x["active"]]                                # after the cut, as the real one does
     save()
     print(json.dumps(recs))
+elif cmd == "status":
+    rec = [x for x in st["jobs"] if x["id"] == a[1]]
+    save()
+    print(json.dumps(rec[0] if rec else None))
 elif cmd == "wait":
     st["waits"] += 1
     for x in st["jobs"]:
@@ -207,7 +216,9 @@ class Env:
         return ["--where", "any", "--node-host", "node@box", "--node-config", str(self.node_cfg), "--node-runs-dir", str(self.node_runs), "--node-tool-dir", str(self.node_tool)] + list(extra)
 
     def run(self, *extra):
-        argv = ["func_X", "--time", "60s", "--runs-dir", str(self.runs), "--tool-dir", str(self.tool), "--ssh", "ssh", "--remote", "me@fake", *(() if "--where" in extra else ("--where", "nfs")), *extra]
+        # the sweep lists the node's copy whatever the placement: an nfs run finds this fake node too, never the real default one
+        node = () if "--node-host" in extra else ("--node-host", "node@box", "--node-config", str(self.node_cfg), "--node-runs-dir", str(self.node_runs), "--node-tool-dir", str(self.node_tool))
+        argv = ["func_X", "--time", "60s", "--runs-dir", str(self.runs), "--tool-dir", str(self.tool), "--ssh", "ssh", "--remote", "me@fake", *(() if "--where" in extra else ("--where", "nfs")), *node, *extra]
         return pf.main(argv, root=self.tmp)
 
 
@@ -519,7 +530,7 @@ class ClockRem:
         self.clock.t += t
         return 124, "", ""
 
-    def records(self, cwd, prefix, active=False):
+    def records(self, cwd, prefix, active=False, ids=()):
         if self.record_from is None or self.clock.t < self.record_from:
             raise ff.FarmError("farm ls failed")
         if self.clock.t < self.started_at:
@@ -979,6 +990,220 @@ def test_the_prune_keeps_a_finished_result_for_days_and_drops_an_unfinished_fold
     env.cfg(scores=[0])
     assert env.run() == 0
     assert done.is_dir() and not stale.exists() and not old_done.exists()
+
+
+
+def stale_run(env, token, note=None, made_days=None, base=None):
+    """An unfinished run folder a day old (over the 12-hour sweep age), with run.txt naming `note` and, with `made_days`, the pfjob.sh its unpacking left (in `base`, else the container's runs)."""
+    d = make_run(env.runs if base is None else base, token=token, job=False, note=note)
+    if made_days is not None:
+        (d / "pfjob.sh").write_text("#!/bin/sh\n")
+        age(d / "pfjob.sh", made_days)
+    for p in [d, *d.rglob("*")]:
+        if p.name != "pfjob.sh":
+            age(p, 1)
+    return d
+
+
+def farm_jobs(env, *recs, fill=0, fill_days=0):
+    """Records in the double's farm, oldest first, then `fill` newer ended jobs of other runs (submitted `fill_days` ago) that push them past a capped `ls`."""
+    st = env.st()
+    t = time.time() - fill_days * 86400
+    jobs = st.setdefault("jobs", [])
+    jobs.extend(recs)
+    jobs.extend({"id": f"f{i:07d}", "key": f"mml-ft-other-{i}", "state": "done", "active": False, "cwd": "/elsewhere", "node": "n", "submitted": t, "ended": t}
+                for i in range(fill))
+    st["next"] = 100
+    (env.state / "state.json").write_text(json.dumps(st))
+
+
+def test_the_prune_never_sweeps_a_busy_run_whose_job_is_past_the_ls_cap(env, capsys, monkeypatch):
+    monkeypatch.setattr(ff, "LS_ALL_CAP", 2)                  # the tool's cap, matched to the double's
+    busy = stale_run(env, "fedcba9876543210", note="j0000003", made_days=2)
+    farm_jobs(env, {"id": "j0000003", "key": "mml-pm-fedcba9876543210-a1", "state": "running", "active": True, "cwd": str(busy), "node": "n",
+                    "submitted": time.time() - 2 * 86400}, fill=3)
+    env.cfg(scores=[0], ls_all_cap=2)
+    assert env.run() == 0
+    calls = [c["argv"] for c in env.st()["calls"]]
+    assert busy.is_dir()                                                   # its job ran on, past the `ls -a` cap: `farm status` found it
+    assert ["status", "j0000003", "--json"] in calls and ["ls", "-a", "--json"] in calls
+    assert not any(c[0] == "ls" and "-a" not in c for c in calls)          # no capped plain `ls` is read
+
+
+def test_the_prune_keeps_a_folder_it_cannot_place_past_the_ls_cap_and_says_so(env, capsys, monkeypatch):
+    monkeypatch.setattr(ff, "LS_ALL_CAP", 2)                  # the tool's cap, matched to the double's
+    unknown = stale_run(env, "fedcba9876543210")                          # no job recorded, no pfjob.sh: the full list cannot clear it
+    farm_jobs(env, fill=3)
+    env.cfg(scores=[0], ls_all_cap=2)
+    assert env.run() == 0
+    assert unknown.is_dir()
+    assert f"stale run folder {unknown.name} kept: cannot tell whether a farm job still uses it" in capsys.readouterr().err
+
+
+def test_the_prune_sweeps_folders_past_the_ls_cap_that_it_can_clear(env, capsys, monkeypatch):
+    monkeypatch.setattr(ff, "LS_ALL_CAP", 2)                  # the tool's cap, matched to the double's
+    young = stale_run(env, "aaaaaaaaaaaaaaaa", made_days=1)               # made a day after the list's oldest submit: any job of it would be listed
+    marked = make_run(env.runs, token="cccccccccccccccc", note="j0000005", ago_days=20)    # its last job's end marker (pkg/job.txt) is 20 days old
+    farm_jobs(env, {"id": "j0000005", "key": "mml-pm-cccccccccccccccc-a1", "state": "done", "active": False, "cwd": str(marked), "node": "n",
+                    "submitted": time.time() - 21 * 86400}, fill=3, fill_days=2)
+    env.cfg(scores=[0], ls_all_cap=2)
+    assert env.run() == 0
+    assert not young.exists() and not marked.exists()
+    assert "kept" not in capsys.readouterr().err
+
+
+def test_the_prune_keeps_a_folder_past_the_ls_cap_whose_recorded_jobs_all_ended(env, capsys, monkeypatch):
+    """Review of m7-farmls1 [P1]: run.txt ids are best effort, so ended (or forgotten) recorded jobs never prove a folder free past the cap."""
+    monkeypatch.setattr(ff, "LS_ALL_CAP", 2)
+    forgotten = stale_run(env, "fedcba9876543210", note="j0000003", made_days=3)  # its job is gone from the farm (`status` says null)
+    ended = stale_run(env, "bbbbbbbbbbbbbbbb", note="j0000005", made_days=3)      # the farm still holds its ended record, past the cap
+    farm_jobs(env, {"id": "j0000005", "key": "mml-pm-bbbbbbbbbbbbbbbb-a1", "state": "done", "active": False, "cwd": str(ended), "node": "n",
+                    "submitted": time.time() - 3 * 86400}, fill=3, fill_days=2)
+    env.cfg(scores=[0], ls_all_cap=2)
+    assert env.run() == 0
+    assert forgotten.is_dir() and ended.is_dir()
+    err = capsys.readouterr().err
+    assert f"stale run folder {forgotten.name} kept" in err and f"stale run folder {ended.name} kept" in err
+
+
+def retried_copies(env, node_note=None):
+    """A run folder in both copies (container and node), made 3 days ago, whose run.txt records only the ended first attempt j0000003 (the node's,
+    with `node_note`, records that id too): its retry j0000004 still runs, past the capped `ls`, and neither copy has pkg/job.txt."""
+    token = "fedcba9876543210"
+    cont = stale_run(env, token, note="j0000003", made_days=3)
+    node = stale_run(env, token, note="j0000003", made_days=3, base=env.node_runs)
+    if node_note:
+        with open(node / "run.txt", "a") as f:
+            f.write(f"job={node_note} attempt=2\n")
+    farm_jobs(env, {"id": "j0000003", "key": f"mml-pm-{token}-a1", "state": "lost", "active": False, "cwd": str(cont), "node": "n",
+                    "submitted": time.time() - 3 * 86400},
+              {"id": "j0000004", "key": f"mml-pm-{token}-a2", "state": "running", "active": True, "cwd": str(cont), "node": "n",
+               "submitted": time.time() - 3 * 86400 + 60}, fill=3)
+    return cont, node
+
+
+def test_the_prune_keeps_both_copies_while_an_unrecorded_retry_runs_past_the_ls_cap(env, capsys, monkeypatch):
+    monkeypatch.setattr(ff, "LS_ALL_CAP", 2)
+    cont, node = retried_copies(env)
+    env.cfg(scores=[0], node_all=True, ls_all_cap=2)
+    assert env.run(*env.node_args()) == 0
+    assert cont.is_dir() and node.is_dir()                                 # the ended first attempt alone proves nothing
+    assert f"stale run folder {cont.name} kept" in capsys.readouterr().err
+
+
+def test_the_prune_keeps_both_copies_when_only_the_node_copy_records_the_live_retry(env, capsys, monkeypatch):
+    monkeypatch.setattr(ff, "LS_ALL_CAP", 2)
+    cont, node = retried_copies(env, node_note="j0000004")
+    env.cfg(scores=[0], node_all=True, ls_all_cap=2)
+    assert env.run(*env.node_args()) == 0
+    assert cont.is_dir() and node.is_dir()                                 # the node's id makes the container's copy busy too
+    assert ["status", "j0000004", "--json"] in [c["argv"] for c in env.st()["calls"]]
+
+
+def test_the_prune_sweeps_both_copies_of_a_finished_run_past_the_ls_cap(env, capsys, monkeypatch):
+    monkeypatch.setattr(ff, "LS_ALL_CAP", 2)
+    token = "fedcba9876543210"
+    cont = make_run(env.runs, token=token, note="j0000003", ago_days=20)   # both copies' end markers are 20 days old
+    node = make_run(env.node_runs, token=token, note="j0000003", ago_days=20)
+    young = stale_run(env, "aaaaaaaaaaaaaaaa", made_days=1)               # full coverage: made after the list's oldest submit
+    young_node = stale_run(env, "aaaaaaaaaaaaaaaa", made_days=1, base=env.node_runs)
+    farm_jobs(env, {"id": "j0000003", "key": f"mml-pm-{token}-a1", "state": "done", "active": False, "cwd": str(cont), "node": "n",
+                    "submitted": time.time() - 21 * 86400}, fill=3, fill_days=2)
+    env.cfg(scores=[0], node_all=True, ls_all_cap=2)
+    assert env.run(*env.node_args()) == 0
+    assert not cont.exists() and not node.exists() and not young.exists() and not young_node.exists()
+    assert "kept" not in capsys.readouterr().err
+
+
+def test_the_prune_keeps_both_copies_while_one_is_young(env, capsys):
+    token = "fedcba9876543210"
+    cont = stale_run(env, token, note="j0000003")                         # a day old, unfinished: alone it would go
+    node = make_run(env.node_runs, token=token, note="j0000003", ago_days=2)   # the node's copy ended 2 days ago: its result stays for --collect
+    env.cfg(scores=[0], node_all=True)
+    assert env.run(*env.node_args()) == 0
+    assert cont.is_dir() and node.is_dir()
+
+
+def test_the_prune_keeps_everything_when_one_copy_cannot_be_listed(env, capsys):
+    cont = stale_run(env, "fedcba9876543210", note="j0000003")
+    env.cfg(scores=[0], node_all=True, fail_cmd=["node@box", "for d in pf-*"])
+    assert env.run(*env.node_args()) == 0
+    assert cont.is_dir()
+    assert "cannot list the run folders on chris-box" in capsys.readouterr().err
+
+
+def no_node_tool_args(env):
+    """`--where any` on the fake node without --node-tool-dir: its runs folder does not end like the container's, so the node setup fails while its config still reads."""
+    return ["--where", "any", "--node-host", "node@box", "--node-config", str(env.node_cfg), "--node-runs-dir", str(env.node_runs)]
+
+
+@pytest.mark.parametrize("how", ["nfs", "failed-setup"])
+def test_a_run_off_the_node_still_sweeps_both_copies_of_an_old_run(env, capsys, how):
+    token = "fedcba9876543210"
+    cont = stale_run(env, token, note="j0000003")
+    node = stale_run(env, token, note="j0000003", base=env.node_runs)    # both a day old and unfinished, the farm knows no such job: both go
+    env.cfg(scores=[0])
+    assert env.run(*(() if how == "nfs" else no_node_tool_args(env))) == 0
+    err = capsys.readouterr().err
+    assert ("is not used for this run" in err) == (how == "failed-setup")
+    assert not cont.exists() and not node.exists() and "kept" not in err
+
+
+@pytest.mark.parametrize("how", ["nfs", "failed-setup"])
+def test_a_run_off_the_node_keeps_both_copies_while_the_nodes_is_young(env, capsys, how):
+    token = "fedcba9876543210"
+    cont = stale_run(env, token, note="j0000003")                         # alone it would go
+    node = make_run(env.node_runs, token=token, note="j0000003", ago_days=2)   # the node's copy holds a 2-day-old result
+    env.cfg(scores=[0])
+    assert env.run(*(() if how == "nfs" else no_node_tool_args(env))) == 0
+    assert ("is not used for this run" in capsys.readouterr().err) == (how == "failed-setup")
+    assert cont.is_dir() and node.is_dir()
+
+
+@pytest.mark.parametrize("how", ["nfs", "failed-setup"])
+@pytest.mark.parametrize("unreadable", ["listing", "unreachable", "config"])
+def test_a_run_off_the_node_keeps_both_copies_when_the_nodes_cannot_be_read(env, capsys, how, unreadable):
+    token = "fedcba9876543210"
+    cont = stale_run(env, token, note="j0000003")
+    node = stale_run(env, token, note="j0000003", base=env.node_runs)    # both old: only the unread node side keeps them
+    if unreadable == "listing":
+        env.cfg(scores=[0], fail_cmd=["node@box", "for d in pf-*"])
+    elif unreadable == "unreachable":
+        env.cfg(scores=[0], down={"host": "node@box", "times": -1, "rc": 255, "err": "ssh: connect to host box port 22: Connection refused"})
+    else:
+        env.cfg(scores=[0])
+        env.node_cfg.write_text("{}")
+    assert env.run(*(() if how == "nfs" else no_node_tool_args(env))) == 0
+    err = capsys.readouterr().err
+    want = "cannot list the run folders on chris-box" if unreadable == "listing" else "cannot inspect the node chris-box's copy"
+    assert want in err and "every stale run folder kept" in err
+    assert cont.is_dir() and node.is_dir()
+
+
+def test_a_retry_that_cannot_clear_the_old_end_marker_is_not_submitted(env, capsys):
+    env.cfg(lost=True, scores=[0], fail_cmd=["me@fake", "permuter.log job.txt"])
+    assert env.run() == 2
+    assert "no retry" in capsys.readouterr().err
+    assert [j["key"][-3:] for j in env.st()["jobs"]] == ["-a1"]
+
+
+def test_the_prune_keeps_every_folder_when_the_farm_list_fails(env, capsys):
+    stale = stale_run(env, "fedcba9876543210", note="j0000003", made_days=2)
+    env.cfg(scores=[0], ls_fail=True)                                     # the first `ls` fails; the run's own calls later succeed
+    assert env.run() == 0
+    assert stale.is_dir()
+    assert "cannot read the farm's jobs" in capsys.readouterr().err
+
+
+def test_collect_finds_a_job_past_the_ls_cap_by_farm_status(env, capsys, monkeypatch):
+    monkeypatch.setattr(ff, "LS_ALL_CAP", 2)                  # the tool's cap, matched to the double's
+    make_run(env.runs, note=None)                                          # no run.txt line: only the farm can name the folder
+    add_record(env)
+    farm_jobs(env, fill=3)
+    env.cfg(ls_all_cap=2)
+    assert collect(env, "--collect", "j0000002") == 0
+    assert capsys.readouterr().out.strip().endswith("score 0")
+    assert ["status", "j0000002", "--json"] in [c["argv"] for c in env.st()["calls"]]
 
 
 # ---- --collect: errors that leave the result incomplete, local failures, the recovery line ----

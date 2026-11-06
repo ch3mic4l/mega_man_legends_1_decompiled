@@ -1246,3 +1246,51 @@ def test_san_test_accepts_the_local_verdict():
         assert re.search(pat, ok)
     assert not re.search(pat, "pc-functest LOCAL: FAIL (1 of 2")
     assert st_ is not None
+
+
+def _rec(jid, state="done", cwd="/r/other", t=100.0):
+    return {"id": jid, "state": state, "cwd": cwd, "submitted": t}
+
+
+@pytest.mark.parametrize("listed, found, kw, want", [
+    ([_rec("a", "running", "/r/x/sub")], {}, {}, "busy"),                                      # an active listed job runs below it
+    ([_rec("a", "running", "/r/xy")], {}, {}, "free"),                                         # /r/xy is not inside /r/x; list complete
+    ([], {"b": _rec("b", "queued")}, {"ids": ["b"], "ended": True}, "busy"),                   # active beats its own end marker
+    ([], {"b": None}, {"ids": ["b"]}, "free"),                                                 # forgotten = long ended
+    ([_rec("c")] * 3, {}, {"ids": ["b"]}, "unknown"),                                          # full list, id not answered, no time
+    ([_rec("c")] * 3, {}, {"created": 50.0}, "unknown"),                                       # made before the list began
+    ([_rec("c")] * 3, {}, {"created": 100.0 + 600}, "free"),                                   # made after it began (+ margin)
+    ([_rec("c")] * 3, {}, {"created": 100.0 + 599}, "unknown"),
+    ([_rec("c")] * 3, {}, {"ended": True}, "free"),
+    ([_rec("c")] * 3, {"b": _rec("b")}, {"ids": ["b"]}, "unknown"),                          # its recorded jobs ended, but they may not be all
+    ([_rec("c")] * 3, {"b": None}, {"ids": ["b"]}, "unknown"),
+    ([_rec("c")] * 3, {"b": _rec("b")}, {"ids": ["b"], "ids_complete": True}, "free"),         # the caller proves they are all (pc_farm_build)
+    ([_rec("c")] * 3, {"b": _rec("b", "running")}, {"ids": ["b"], "ids_complete": True}, "busy"),
+    ([{"id": "c", "state": "done", "cwd": "/q"}] * 3, {}, {"created": 1e12}, "unknown"),        # full list without submit times
+])
+def test_farm_view_verdicts(monkeypatch, listed, found, kw, want):
+    monkeypatch.setattr(ff, "LS_ALL_CAP", 3)
+    assert ff.FarmView(listed, found).verdict("/r/x", **kw) == want
+
+
+@pytest.mark.parametrize("out, rc, ok", [
+    ('a {"id": "a", "state": "running"}\nb null\n', 0, True),
+    ('a null\n', 0, False),                                       # b unanswered
+    ('a null\na null\nb null\n', 0, False),                       # a twice
+    ('a null\nb null\nc null\n', 0, False),                       # c never asked
+    ('a {bad\nb null\n', 0, False),
+    ('', 1, False),
+])
+def test_statuses_needs_one_parsable_answer_per_id(out, rc, ok):
+    class R(ff.Remote):
+        def __init__(self):
+            pass
+
+        def text(self, cmd, **kw):
+            assert "farm status \"$j\" --json" in cmd and " a b;" in cmd
+            return rc, out, "boom"
+    if ok:
+        assert R().statuses("/r", ["b", "a"]) == {"a": {"id": "a", "state": "running"}, "b": None}
+    else:
+        with pytest.raises(ff.FarmError):
+            R().statuses("/r", ["b", "a"])
