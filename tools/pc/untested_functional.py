@@ -25,21 +25,35 @@ Each one gets a class:
 A fixture is any .c of src/pc/functest/ except the runner and wraps (main.c, wraps.c); each, and the runner, is run through host cpp
 with the functest build's flags (tools/pc/configure_pc.py), so a `#define` nobody expands and code under `#if 0` are gone. The walk
 starts at the entry function of each active registry row, the one externally linked fixture definition of that name (none, or several:
-no entry). From a reached body only calls count: `f(...)`, `(*p)(...)`, `t[i](...)`, `s.f(...)`, `s->f(...)`. Credit is withheld
-wherever precision would need dataflow:
+no entry). From a reached body only calls count: `f(...)`, `(*p)(...)`, `t[i](...)`, `s.f(...)`, `s->f(...)`. The default is no
+credit: a value credits only through the forms below, all of which the resolver fully recognises, and anything else it meets on the
+way withdraws the credit:
   callee    a definition in its own TU, else the one TU that exports it (a static is reached only from its own TU); a name with no
             fixture definition is a reference (the code under test).
-  pointer   a local or file-scope pointer credits only through its one source: a pointer with more than one assignment
-            (initialiser included) credits nothing. A parameter stands for the arguments of every reached call site, unless its
-            body assigns it. A value is a function name, `&` of one, a cast of one or either arm of `?:`; a pointer passed to
-            production or runtime code, returned by a call or computed by arithmetic credits nothing.
-  index     a table entry is credited only when the index provably selects it: an integer literal (`[K] =` designators kept), or
-            the variable of a proven loop round the call: `for (i = A; i < B; i++)` (or `<=`, `!=` with A <= B, `++i`,
-            `i += 1`) with literal bounds or `< __ft_countof_X` of a one-dimensional table whose initialiser has no designators or
-            elided entries, a body with no break, continue, return, goto or label, no write to the variable and no `&` of it, and
-            the call in the loop's straight-line statements (no if, switch, while, `?:` or unproven loop round it). A parameter index takes the literal or proven-loop
-            arguments of its call sites, if its body never writes it and the read is unconditional. Any other index (`i = 0;
-            t[i]()`, a pointer to an entry such as `p = &t[i]`) credits no entry.
+  writes    an object (local, parameter or file-scope pointer, table or struct) is written only by its declaration's initialiser or a
+            plain store `x = v`, `x[K] = v`, `x.m = v`, `x->m = v`. Any other assignment-like token touching it (a parenthesised or
+            dereferenced target such as `(p) = f` or `*(&p) = f`, a compound `p += 0`), `++`/`--` on it in any position, `&` of it
+            (bitwise `&` included), or passing it bare to any call other than the invocation itself (`memcpy(&p, ...)`, `set(&p)`,
+            `fill(t)`) withdraws all its credit. For a file-scope object this holds across every fixture function and every
+            file-scope initialiser (`static Fn **pp = &g;`). An object declared const itself (`Fn *const t[]`, `const S s`, not
+            merely a pointer to const) keeps its credit when it is passed or aliased.
+  alias     a table or struct named bare anywhere (copied as `q = t`, passed, cast) credits no entry and no member, unless it is
+            const itself: its entries could be written through the copy.
+  pointer   a pointer credits only through its one source: a pointer with more than one assignment (initialiser included) credits
+            nothing. A parameter stands for the arguments of every reached call site, unless its body writes it. A value is a
+            function name, `&` of one, a cast of one or either arm of `?:`; a pointer passed to production or runtime code, returned
+            by a call or computed by arithmetic credits nothing, and a cast of a table or struct (`(Fn **)t`) credits no entry.
+  index     a table entry is credited only when the index provably selects it: an integer literal (`[K] =` designators kept; an
+            entry no initialiser position holds credits nothing), or the variable of a proven loop round the call:
+            `for ([T] i = A; i < B; i++)` (or `<=`, `!=` with A <= B, `++i`, `i += 1`), A an integer literal, B a bare integer
+            literal after cpp (grouping parentheses allowed) or `< __ft_countof_X` of a one-dimensional table whose initialiser has
+            no designators or elided entries; a cast bound (`(unsigned char)257`), a macro expanding to an expression and any other
+            bound credit nothing. The counter is `int`, `signed` or `unsigned` (`int`), named so in the header or in the last plain
+            declaration before the loop (a `char` or typedef'd counter credits nothing). The body has no break, continue, return,
+            goto or label, no write to the variable and no `&` of it, and the call is in the loop's straight-line statements (no if,
+            switch, while, `?:` or unproven loop round it). A parameter index takes the literal or proven-loop arguments of its call
+            sites, if its body never writes it and the read is unconditional. Any other index (`i = 0; t[i]()`, a pointer to an
+            entry such as `p = &t[i]`) credits no entry.
   member    a struct member is credited only through a designated initialiser (`.m = f`) or a store to that member (`r.m = f`);
             a positional initialiser, a nested chain (`a.b.c()`, `a[i].b[j]()`) and a member of a pointer with several sources
             credit nothing.
@@ -493,18 +507,18 @@ def _to_semi(toks, match, s, e):
     return min(k + 1, e)
 
 
-def _stmts(toks, match, s, e, loops, count, addressed):
+def _stmts(toks, match, s, e, loops, count, touched):
     """(spans, escapes) of the statements toks[s:e]: the token ranges every run of them runs (straight-line statements), and the
     jumps out of them (break, continue, return, goto, a case label). Proven `for` loops go to `loops`."""
     spans, esc = [], set()
     while s < e:
-        s, sp, es = _stmt(toks, match, s, e, loops, count, addressed)
+        s, sp, es = _stmt(toks, match, s, e, loops, count, touched)
         spans += sp
         esc |= es
     return spans, esc
 
 
-def _stmt(toks, match, s, e, loops, count, addressed):
+def _stmt(toks, match, s, e, loops, count, touched):
     """(end, spans, escapes) of the statement at toks[s] (`_stmts`)."""
     t = toks[s]
 
@@ -512,25 +526,25 @@ def _stmt(toks, match, s, e, loops, count, addressed):
         return match[k] + 1 if k < e and toks[k] == "(" and k in match and match[k] < e else None
 
     if t == "{" and s in match and match[s] < e:
-        sp, es = _stmts(toks, match, s + 1, match[s], loops, count, addressed)
+        sp, es = _stmts(toks, match, s + 1, match[s], loops, count, touched)
         return match[s] + 1, sp, es
     if t == ";":
         return s + 1, [], set()
     if t in ("if", "switch", "while") and (c := group(s + 1)) is not None and c < e:
-        end, _, es = _stmt(toks, match, c, e, loops, count, addressed)
+        end, _, es = _stmt(toks, match, c, e, loops, count, touched)
         if t == "if" and end < e and toks[end] == "else":
-            end, _, es2 = _stmt(toks, match, end + 1, e, loops, count, addressed) if end + 1 < e else (end + 1, [], set())
+            end, _, es2 = _stmt(toks, match, end + 1, e, loops, count, touched) if end + 1 < e else (end + 1, [], set())
             es |= es2
         return end, [], es - ({"break", "case"} if t == "switch" else {"break", "continue"} if t == "while" else set())
     if t == "do" and s + 1 < e:
-        end, sp, es = _stmt(toks, match, s + 1, e, loops, count, addressed)
+        end, sp, es = _stmt(toks, match, s + 1, e, loops, count, touched)
         if end < e and toks[end] == "while" and (c := group(end + 1)) is not None:
             end = _to_semi(toks, match, c, e)
         return end, sp if not es else [], es - {"break", "continue"}
     if t == "for" and (c := group(s + 1)) is not None and c < e:
         hdr = _for_header(toks, match, s + 1, count)
-        end, sp, es = _stmt(toks, match, c, e, loops, count, addressed)
-        proven = hdr is not None and not es and not _writes(toks[c:end], hdr[0]) and hdr[0] not in addressed
+        end, sp, es = _stmt(toks, match, c, e, loops, count, touched)
+        proven = hdr is not None and not es and not _writes(toks[c:end], hdr[0]) and not touched(hdr[0], c, end)
         if proven:
             loops.append((hdr, sp))
         return end, sp if proven and hdr[2] > hdr[1] else [], es - {"break", "continue"}
@@ -644,16 +658,56 @@ def _relevant(s, idx, field):
     return not (s.sidx and idx and not s.sidx & idx)
 
 
+def _target_names(toks):
+    """Every name tokens `toks` mention (no member after `.` or `->`, no keyword or scalar type): the names an unrecognised store
+    or operand may write, over-approximated."""
+    return {t for k, t in enumerate(toks) if _is_ident(t) and t not in C_WORDS and t not in SCALAR_TYPES
+            and not (k and toks[k - 1] in (".", "->"))}
+
+
+def _operand(toks, match, k):
+    """The names the unary operand at toks[k] (`&`, `++`, `--`) may designate: past any `*`, a name, or every name in a
+    parenthesised group."""
+    while k < len(toks) and toks[k] == "*":
+        k += 1
+    if k < len(toks) and toks[k] == "(" and k in match:
+        return _target_names(toks[k + 1:match[k]])
+    if k < len(toks) and _is_ident(toks[k]) and toks[k] not in C_WORDS:
+        return {toks[k]}
+    return set()
+
+
+def _strip_bodies(text):
+    """`text` without its brace groups (struct and union bodies)."""
+    while (t := re.sub(r"\{[^{}]*\}", " ", text)) != text:
+        text = t
+    return text
+
+
+def _const_object(decl, name):
+    """True when declaration tokens `decl` (the text before any initialiser) make object `name` itself const: a `const` after the
+    last `*` before the name, or a `const` and no `*` at all (a const struct, array or typedef'd pointer)."""
+    decl = list(decl)
+    if name not in decl:
+        return False
+    pre = decl[:len(decl) - 1 - decl[::-1].index(name)]
+    stars = [k for k, t in enumerate(pre) if t == "*"]
+    return "const" in (pre[stars[-1] + 1:] if stars else pre)
+
+
 class _Body:
     """The calls and stores of one function body: calls [(base, index tokens, member, args, loops, unconditional)] (loops: the
     proven `for` loops round the call, innermost first, as (variable, lo, hi)), stores [Store], and `written`, the names stored to,
-    stepped or address-taken."""
+    stepped or address-taken. The names the resolver must not trust: `tainted`, the names an unrecognised store, step or `&` may
+    write (`events`: (token index, name) of each); `passed`, the names passed bare (decayed, or by value) to a call; `bare`, the
+    names read as a whole value (copied, compared, returned), which aliases a table or record."""
 
     def __init__(self, text, header, count=None):
         toks = TOKEN_RE.findall(strip_unevaluated(_countof(text), keep_members=True))
         match = _matches(toks)
         self.params = _params(header)
         self.calls, self.stores = [], []
+        self.tainted, self.events, self.passed, self.bare = set(), [], set(), set()
         n = len(toks)
         self.written = {t for i, t in enumerate(toks) if _is_ident(t) and ((i + 1 < n and toks[i + 1] in ASSIGN_OPS | {"++", "--"})
                                                                            or (i and toks[i - 1] in ("++", "--", "&")))}
@@ -682,13 +736,27 @@ class _Body:
             elif t in ("++", "--"):
                 if i and (_is_ident(toks[i - 1]) or toks[i - 1] in (")", "]")):
                     self._store(toks, match, i, True)
-                else:
-                    k = i + 1
-                    while k < n and toks[k] == "(":
-                        k += 1
-                    if k < n and _is_ident(toks[k]) and toks[k] not in C_WORDS:
-                        self.stores.append(Store(toks[k], False, False, None, None, True, (), ()))
-        addressed = {toks[m + 1] for m in range(n - 1) if toks[m] == "&"}
+                k = i + 1
+                while k < n and toks[k] == "(":
+                    k += 1
+                if k < n and _is_ident(toks[k]) and toks[k] not in C_WORDS:
+                    self.stores.append(Store(toks[k], False, False, None, None, True, (), ()))
+                self._taint(i, _operand(toks, match, i + 1))   # `++p`, `++(*p)`, and the `++p` after `if (n)`
+            elif t == "&":                                   # an address taken (`&p`, `&t[1]`; a bitwise `&` over-taints)
+                self._taint(i, _operand(toks, match, i + 1))
+            if _is_ident(t) and t not in C_WORDS and t not in SCALAR_TYPES and not (i and toks[i - 1] in (".", "->")) \
+                    and not (i + 1 < n and toks[i + 1] in ASSIGN_OPS | {"[", ".", "->", "(", "++", "--"}) and not _declares(toks, i):
+                self.bare.add(t)
+        for _, _, _, _, args in pending:
+            for a in args:
+                self.passed |= {t for k, t in enumerate(a) if _is_ident(t) and t not in C_WORDS and t not in SCALAR_TYPES
+                                and not (k and a[k - 1] in (".", "->"))
+                                and not (k + 1 < len(a) and a[k + 1] in ("[", ".", "->", "("))}
+        amp = {w for m, w in self.events if toks[m] == "&"}
+        events = self.events
+
+        def touched(v, a, b):        # may toks[a:b], or an alias anywhere, write loop variable v in a form not recognised?
+            return v in amp or any(a <= m < b and w == v for m, w in events)
 
         def elements(name):                        # the element count of array `name`, when proven (`_elements`)
             if name in self.params:
@@ -700,14 +768,20 @@ class _Body:
             return count(name) if count else None
 
         loops = []
-        _stmts(toks, match, 0, n, loops, elements, addressed)
+        _stmts(toks, match, 0, n, loops, elements, touched)
         for i, base, idx, field, args in pending:
             env = tuple(lp for lp, spans in loops if any(a <= i < b for a, b in spans))
             self.calls.append((base, idx, field, args, env, _unconditional(toks, i)))
 
+    def _taint(self, i, names):
+        for v in names:
+            self.tainted.add(v)
+            self.events.append((i, v))
+
     def _store(self, toks, match, i, complex_):
         lv = _lvalue(_lhs(toks, match, i))
-        if lv is None:
+        if lv is None:                             # `(p) = f`, `*(&p) = f`: a store not recognised taints every name it mentions
+            self._taint(i, _target_names(_lhs(toks, match, i)))
             return
         rhs = ()
         if toks[i] == "=":
@@ -740,6 +814,7 @@ class Walk:
         self.sites = collections.defaultdict(set)
         self.refs = {path: {} for path in tus}
         self._gstores = None
+        self._gtaint = None
 
     def body(self, path, name):
         key = (path, name)
@@ -748,6 +823,7 @@ class Walk:
             self.bodies[key] = _Body(texts[-1], self.heads[path].get(name, ""), lambda x: self._count(path, x))
             b = self.bodies[key]
             local = set(b.params) | {st.base for st in b.stores if st.decl or self._file_scope(path, st.base) is None}
+            b.local = local
             b.lstores = collections.defaultdict(list)     # stores to a parameter or local, by name
             b.gstores = []                                # stores to a file-scope name
             for st in b.stores:
@@ -765,6 +841,31 @@ class Walk:
                         for st in self.body(path, name).gstores:
                             self._gstores[self._file_scope(path, st.base)].append((path, name, st))
         return self._gstores
+
+    def gtaint(self):
+        """({global-alias key}, {global-alias key}): the file-scope names some fixture function (reached or not) or file-scope
+        initialiser may write in a form the resolver does not recognise (an unrecognised store or step, `&name`, the name passed to
+        a call), and the names read whole (copied, compared, passed on), which may alias a table or record."""
+        if self._gtaint is None:
+            hard, alias = set(), set()
+            for path, defs in sorted(self.tus.items()):
+                for name, (_, entries) in sorted(defs.items()):
+                    if any(k == "function" for k, _ in entries):
+                        b = self.body(path, name)
+                        for names, out in ((b.tainted | b.passed, hard), (b.bare, alias)):
+                            out |= {self._file_scope(path, v) for v in names - b.local} - {None}
+                    for k, text in entries:
+                        if k == "function":
+                            continue
+                        toks = TOKEN_RE.findall(strip_unevaluated(text, keep_members=True))
+                        for m, t in enumerate(toks):
+                            if t == "&":
+                                hard |= {self._file_scope(path, v) for v in _operand(toks, _matches(toks), m + 1)} - {None}
+                            elif _is_ident(t) and t not in C_WORDS and not (m and toks[m - 1] in (".", "->")) \
+                                    and not (m + 1 < len(toks) and toks[m + 1] in ("[", ".", "->", "(")):
+                                alias.add(self._file_scope(path, t))
+            self._gtaint = (hard, alias - {None})
+        return self._gtaint
 
     def _count(self, path, name):
         """The element count of file-scope array `name` seen from `path` (`_elements`): one definition with an initialiser, else
@@ -845,8 +946,12 @@ class Walk:
             return []                              # an index nothing is proven for credits no entry
         if field == DEEP:
             return []                              # a nested member or index: no credit
+        whole = idx is not None or field is not None    # a table entry or a record member, which an alias may change
         if func is not None:
             b = self.body(path, func)
+            if (name in b.params or name in b.lstores) and (name in b.tainted | b.passed or whole and name in b.bare) \
+                    and not any(st.decl and _const_object(st.lhs, name) for st in b.lstores.get(name, ())):
+                return []                              # a local written, passed or aliased in a form not recognised
             stores = [st for st in b.lstores.get(name, ()) if _relevant(st, idx, field)]
             if name in b.params:                       # a parameter: the values its call sites pass, unless the body stores to it
                 if stores:
@@ -873,6 +978,10 @@ class Walk:
         defs = self.tus[tpath][name][1] if tpath else []
         if any(k == "function" for k, _ in defs):
             return [] if field else [("fn", tpath, name)]
+        hard, alias = self.gtaint()
+        if gkey is not None and (gkey in hard or whole and gkey in alias) and not (tpath and _const_object(
+                TOKEN_RE.findall(_strip_bodies(strip_unevaluated(self.heads[tpath].get(name, "")))), name)):
+            return []                                  # a global written, passed or aliased in a form not recognised
         inits = [text for k, text in defs if k != "function"]
         if len(inits) + len(stores) > 1:
             return []                                  # a global with more than one source (initialiser or store): no credit
@@ -909,7 +1018,7 @@ class Walk:
         if not toks:
             return []
         if toks[0] == "{" and match.get(0) == len(toks) - 1:
-            out, pos = [], 0
+            out, pos, held = [], 0, set()
             for el in _split(toks, match, 1, len(toks) - 1):
                 el, name = list(el), None
                 if el[:1] == ["["] and "=" in el and el.index("=") == el.index("]") + 1:
@@ -917,6 +1026,7 @@ class Walk:
                     el = el[el.index("=") + 1:]
                 elif len(el) > 2 and el[0] == "." and el[2] == "=":
                     name, el = el[1], el[3:]
+                held.add(pos)
                 if is_array:                       # an array element only for an index proven to select it
                     if idx is not None and pos in idx:
                         out += self.values(path, func, el, None, via, field, False, seen)
@@ -925,12 +1035,16 @@ class Walk:
                 elif name == field:                # a member read: only its designated element (`.m = x`), never a positional one
                     out += self.values(path, func, el, idx, via, None, False, seen)
                 pos = None if pos is None else pos + 1
+            if is_array and (idx is None or not idx <= held):
+                return []                          # an index that may select an entry no initialiser holds: no credit
             return out
         arms = _arms(toks, match)
         if arms:                                  # `c ? x : y` flows x and y
             return [a for arm in arms for a in self.values(path, func, arm, idx, via, field, is_array, seen)]
         while toks[0] == "(" and 0 in match and match[0] + 1 < len(toks) and _is_cast(toks[1:match[0]]) \
                 and (_is_ident(toks[match[0] + 1]) or toks[match[0] + 1] in ("(", "&", "*")):
+            if idx is not None or field is not None:
+                return []                          # an entry or member read through a cast: its layout is not proven
             toks = toks[match[0] + 1:]
             match = _matches(toks)
             while toks and toks[0] == "(" and match.get(0) == len(toks) - 1:
