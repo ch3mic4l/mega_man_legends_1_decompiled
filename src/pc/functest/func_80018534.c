@@ -9,7 +9,9 @@
  * the scale agree; the whole RAM and scratchpad must equal the model's. The buffer byte is 0 or 1 (the game's two buffers: larger values make the quads
  * overlap D_80099190, which the asm and the C then read in different states). Model-only controls (each must differ from the asm on at least three
  * cases): the two colour words swapped, no turn for any picture, the scale step 100, corners 1 and 2 swapped, the page mask 0xFF, the link without the
- * 24-bit mask, the threshold 0x3F, D_80098A6A not incremented, D_80098810 left alone, the no-turn picture taken as 0. */
+ * 24-bit mask, the threshold 0x3F, D_80098A6A not incremented, D_80098810 left alone, the no-turn picture taken as 0.
+ * The calls are also logged (doubles of func_80019760 and GetClut that forward to the real ones): the model's log and the function's must agree in
+ * number, order, arguments and the state at each call (see log_call), so a call with an angle the sine table folds back, or one made twice, fails. */
 #include "functest.h"
 #include "runtime.h"
 #include "memmap.h"
@@ -19,6 +21,12 @@
 #include <string.h>
 void func_80018534(void);
 void func_80019760(s16 cx, s16 cy, s16 angle, s16 scale);
+void __real_func_80019760(s16 cx, s16 cy, s16 angle, s16 scale);
+u16 __real_GetClut(s32 x, s32 y);
+u16 __wrap_GetClut(s32 x, s32 y);
+_Static_assert(FT_SAME_TYPE(__real_func_80019760, func_80019760), "__real_func_80019760 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_GetClut, GetClut), "__wrap_GetClut vs libgpu.h");
+_Static_assert(FT_SAME_TYPE(__real_GetClut, GetClut), "__real_GetClut vs libgpu.h");
 #define NFLAW 10
 #define DB 0x120000u /* the display buffer D_80098934 points to */
 #define SINE 0x92348u /* libgte's quarter-wave table (D_80092348): rsin / rcos read it, and it is zero in the test's RAM until filled */
@@ -29,6 +37,53 @@ static u32 rd32(u32 o) { u32 v; memcpy(&v, ps1ram + o, 4); return v; }
 static u16 rd16(u32 o) { u16 v; memcpy(&v, ps1ram + o, 2); return v; }
 static void wr32(u32 o, u32 v) { memcpy(ps1ram + o, &v, 4); }
 static void wr16(u32 o, u16 v) { memcpy(ps1ram + o, &v, 2); }
+/* the call log: the transform and the GetClut calls in order, each with its arguments and the state the asm has at the call (the buffer's quad set,
+ * D_80099190, the bytes D_80098A68..D_80098A77, D_80098810, the OT head word, the buffer byte). At a GetClut call the current quad's tag keeps only its
+ * length byte: the asm stores the whole word 0x09000000 there, the PC C only the length (setlen) until addPrim writes the link. */
+#define NCALL 16
+typedef struct {
+    u32 kind; /* 1 func_80019760, 2 GetClut */
+    s32 a[4];
+    u8 quads[400], pts[72], state[16];
+    u32 w98810, ot_head, sb;
+} FtCall;
+typedef struct {
+    unsigned n, cluts;
+    FtCall c[NCALL];
+} FtLog;
+static FtLog want_log, got_log, *g_log; /* g_log NULL: the doubles only forward */
+static void log_call(u32 kind, s32 a0, s32 a1, s32 a2, s32 a3) {
+    FtCall *c;
+    u32 b = g_scratch[0] & 1u;
+
+    if (!g_log) return;
+    if (g_log->n >= NCALL) { g_log->n++; return; }
+    c = &g_log->c[g_log->n++];
+    memset(c, 0, sizeof(*c));
+    c->kind = kind;
+    c->a[0] = a0; c->a[1] = a1; c->a[2] = a2; c->a[3] = a3;
+    memcpy(c->quads, ps1ram + 0x98E70u + b * 400u, sizeof(c->quads));
+    if (kind == 2 && g_log->cluts < 10) memset(c->quads + g_log->cluts * 40u, 0, 3); /* the current quad's link bits */
+    memcpy(c->pts, ps1ram + 0x99190u, sizeof(c->pts));
+    memcpy(c->state, ps1ram + 0x98A68u, sizeof(c->state));
+    c->w98810 = rd32(0x98810);
+    c->ot_head = rd32((rd32(0x98934) & PS1_RAM_MASK) + 0x78);
+    c->sb = g_scratch[0];
+    if (kind == 2) g_log->cluts++;
+}
+/* the doubles: func_80019760 (weakened in its unit's functest copy) and GetClut (ld --wrap) log, then run the real function */
+void func_80019760(s16 cx, s16 cy, s16 angle, s16 scale) {
+    log_call(1, cx, cy, angle, scale);
+    __real_func_80019760(cx, cy, angle, scale);
+}
+u16 __wrap_GetClut(s32 x, s32 y) {
+    log_call(2, x, y, 0, 0);
+    return __real_GetClut(x, y);
+}
+static void log_start(FtLog *l) {
+    memset(l, 0, sizeof(*l));
+    g_log = l;
+}
 /* an OT tag word with its link replaced, through libgpu.h's accessor on a local copy (the link math is the header's, C6) */
 static u32 tag_with_link(u32 w, u32 link) {
     setaddr(&w, link);
@@ -115,7 +170,9 @@ void functest_func_80018534(void) {
         memcpy(start_s, g_scratch, PS1_SCRATCH_SIZE);
 
         reset();
+        log_start(&want_log);
         model(0);
+        g_log = NULL;
         memcpy(expected, ps1ram, PS1_RAM_SIZE);
         memcpy(expected_s, g_scratch, PS1_SCRATCH_SIZE);
         FT_CHECK((expected[0x98A76] == 0xFF && expected[0x98A6B] == 0) || (s8)(steps[st] + 1) < 0x40);
@@ -125,8 +182,13 @@ void functest_func_80018534(void) {
             if (!same()) seen[flaw]++;
         }
         reset();
+        log_start(&got_log);
         func_80018534();
+        g_log = NULL;
         FT_CHECK(same());
+        FT_CHECK(want_log.n == 11 && want_log.c[0].kind == 1); /* one transform, then ten GetClut */
+        FT_CHECK(got_log.n == want_log.n);
+        for (i = 0; i < want_log.n && i < NCALL; i++) FT_CHECK(memcmp(&got_log.c[i], &want_log.c[i], sizeof(FtCall)) == 0);
     }
     for (flaw = 1; flaw <= NFLAW; flaw++) FT_CHECK(seen[flaw] >= 3);
     memcpy(ps1ram, saved, PS1_RAM_SIZE);

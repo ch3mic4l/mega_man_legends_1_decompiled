@@ -256,6 +256,8 @@ FUNCTEST_DOUBLES = [
     ("src/main/game_80017618.c", "func_800178FC", "real"),
     ("src/main/game_80017618.c", "func_80017B24", "real"),
     ("src/main/game_80017618.c", "func_8001A110", "real"),
+    # func_80018534's transform, called in its own unit: its test logs the call in order with the ten GetClut calls (src/pc/functest/func_80018534.c)
+    ("src/main/game_80017618.c", "func_80019760", "real"),
     ("src/main/game_80017618.c", "Cd_supervise", "real"),
     ("src/main/game_800203A8.c", "func_800203A8", "real"),
     ("src/main/game_800485E4.c", "func_80053B40", "real"),
@@ -295,7 +297,9 @@ FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickM
                         # the two slot calls of func_8001B33C (src/pc/functest/func_8001B33C.c, the same ft_hook_sndmix)
                         "func_80070114", "_SsSndPlay_8007013c",
                         # the five library calls of the loader's chunk dispatcher func_8001BB4C (src/pc/functest/func_8001BB4C.c, ft_hook_ldr)
-                        "LoadImage", "SsVabClose", "SsVabOpenHeadSticky", "SsVabTransBodyPartly", "SsVabTransCompleted"]
+                        "LoadImage", "SsVabClose", "SsVabOpenHeadSticky", "SsVabTransBodyPartly", "SsVabTransCompleted",
+                        # the ten clut calls of func_80018534 (src/pc/psyq/libgpu.c: another object), logged in order with its transform; the wrap forwards (src/pc/functest/func_80018534.c)
+                        "GetClut"]
 # the callees of st05's func_80103B10 that pc_functest reaches through the one generic hook of src/pc/functest/wraps.c (`ft_gen_hook`, FTG_ numbers in wraps.h): `ld --wrap`
 # sends a call of each to __wrap_<name>, which calls the hook when a test sets it and else the production function (a cross-object call only: the callers are st05's object
 # and no main object defines them next to a caller)
