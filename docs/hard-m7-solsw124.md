@@ -67,3 +67,13 @@ The original D14 body scratch-matches (`hard-m7-cast15c.md`). Replace the cast w
 **1 differing line, score 200, 172/172 bytes**. The only difference is sh rather than the target sw
 at +0x15C. No promotion; original restored. The 2026-11-04 cast-word and overlapping-union
 refusals remain binding; neither a union nor a shared-layout change was attempted.
+
+### `func_8010B458` — unchanged FUNCTIONAL
+
+The original D7 body scratch-matches. No earlier hard-log entry was found for this function.
+Remove `StgTabRec *sub`, reading and writing its timer as
+`((StgTabRec *)obj->f4E0)->f02` after the opaque calls:
+**16 differing lines, score 529, 192/200 bytes**. No promotion; original restored.
+The timer read and write touch the same field, so they do not supply two distinct field uses.
+The asm's timer load follows the calls; hoisting its value would change that contract and is not
+the 2026-11-03 early-load case.
