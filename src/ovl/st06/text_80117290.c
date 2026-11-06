@@ -667,6 +667,7 @@ s32 func_80118884(StgRec *r) {
 }
 
 /* A record from func_80031498() gets flag = 1, kind = 0xD, sub = 1, f03 = 0, f0F = 1, f0C = fA4, fix = pos << 16 per axis, f56 = f56, pos from fix via func_80030150, fB0 = 0, f6E = 0, then Hud_row_take(rec, 0, 0, 0x50, 0x305880). Returns 1 when func_80031498 gave none, else 0. */
+#ifdef NON_MATCHING
 s32 func_801188E4(StgRec *r) {
     StgRec *temp_v0;
     s32 temp_a0;
@@ -677,6 +678,7 @@ s32 func_801188E4(StgRec *r) {
         ((ObjHdr *)temp_v0)->kind = 0xD;
         ((ObjHdr *)temp_v0)->sub = 1;
         temp_v0->f03 = 0;
+        /* device: carry temp across a store, refused 2026-11-02 */
         temp_a0 = r->fA4;
         temp_v0->f0F = 1;
         temp_v0->f0C = temp_a0;
@@ -693,6 +695,9 @@ s32 func_801188E4(StgRec *r) {
     }
     return 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_801188E4);
+#endif
 
 extern u8 D_801258D4[];
 extern u16 D_801258C8[];
