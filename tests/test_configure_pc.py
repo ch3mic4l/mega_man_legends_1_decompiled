@@ -313,7 +313,7 @@ def test_link_command_order_and_flags(tmp_path):
     assert "-m64 -no-pie -o $out $objs $libs $syms -T src/pc/runtime/arena.ld" in cmd
     assert "pkg-config --static --libs sdl3" in cmd and "PKG_CONFIG_PATH=build/pc/sdl3/install/lib/pkgconfig" in cmd
     e = edges(text)["build/pc/pc_selftest"][2]
-    assert e["libs"] == "build/pc/libpcrt.a build/pc/libgame.a" and e["syms"] == "build/pc/syms.ld"
+    assert e["libs"] == "build/pc/libpcsdl.a build/pc/libpcrt.a build/pc/libgame.a" and e["syms"] == "build/pc/syms.ld"
     assert e["objs"] == "build/pc/obj/src/pc/selftest/selftest.o"
 
 
@@ -414,7 +414,7 @@ def test_xa_programs_and_the_decoder(tmp_path):
     cflags = e["build/pc/obj/src/pc/xacheck/xacheck.o"][2]["cflags"]
     assert f'-DPC_REPO_ROOT="{tmp_path.resolve()}"' in shlex.split(cflags)
     assert not any("PC_REPO_ROOT" in v[2].get("cflags", "") for k, v in e.items()
-                   if not any(u in k for u in ("xacheck", "pc/game/", "cdtest/", "videotest/", "gpusoft/", "cardtest/")) and len(v) > 2)
+                   if not any(u in k for u in ("xacheck", "pc/game/", "cdtest/", "videotest/", "gpusoft/", "cardtest/", "selftest/")) and len(v) > 2)
     for unit in ("xacheck/xacheck", "game/pc_main", "cdtest/cdtest", "gpusoft/playscenes"):
         key = f"build/pc/obj/src/pc/{unit}.o"
         if key in e:
