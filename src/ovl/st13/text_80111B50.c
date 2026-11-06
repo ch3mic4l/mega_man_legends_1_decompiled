@@ -349,51 +349,6 @@ void func_80111E70(StgRec *rec) {
     func_8003187C((u8 *)rec);
 }
 
-/* A waiting state handler of the +0x4E0 actor slot (PS1-layout; byte +0xA is the phase, 0 falls into 1): phase 0 sets the animation 0, +0x4E8 = 0 and the counter +0x4E4 = 0xF.
- * Phase 1 does nothing until the scene flag (record bit 7 of +3, or the flag in +0x51C) is set; then a damage word (low 24 bits of +0x4F4), or a counter below 0 with the mark
- * distance +0x80 at most 0x3BD07, sends the record to state 0xA, phase 0; otherwise a counter at or above 0 counts down, and group flag 0x10 raises group flag 1.
- * The same function as st00's func_8010AD08 (identical asm: tools/families.py).
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
-#ifdef NON_MATCHING
-void func_80111E90(StgRec *obj) {
-    /* device: early address held across calls (D7), refused */
-    u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
-    s16 count; /* needed narrow: s32 changes 13 lines of the asm and shrinks the function from 248 to 244 B (formlint) */
-
-    switch (obj->state) {
-    case 0:
-        obj->state = 1;
-        obj->fAC = 0;
-        *(u16 *)(g + 8) = 0; /* PS1-layout */
-        *(u16 *)(g + 4) = 0xF; /* PS1-layout */
-    case 1:
-        if ((obj->f03 & 0x80) || Sce_flag_test(*(u16 *)(g + 0x3C)) != 0) { /* PS1-layout */
-            if (*(u32 *)(g + 0x14) & 0xFFFFFF) { /* PS1-layout */
-                goto leave;
-            }
-            count = *(s16 *)(g + 4); /* PS1-layout */
-            if (count < 0) {
-                if ((u32)obj->f80 <= 0x3BD07) {
-                leave:
-                    obj->f09 = 0xA;
-                    *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
-                    break;
-                }
-            } else {
-                *(u16 *)(g + 4) = count - 1; /* PS1-layout */
-            }
-            if (*(u16 *)g & 0x10) {
-                *(u16 *)g |= 1;
-            }
-        }
-        break;
-    }
-}
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80111E90);
-#endif
-
 /* The sub-record at 0x4E0 as these handlers use it (PS1-layout: flags at 0, a frame countdown at 4, a word at 8, the ground height at 0x3E). */
 typedef struct {
     u16 flags;      /* 0x00 */
@@ -410,6 +365,45 @@ typedef struct {
     s16 ground;     /* 0x3E */
 } StgLiftSub;
 PS1_LAYOUT(StgLiftSub, 0x40);
+
+/* A waiting state handler of the +0x4E0 actor slot (PS1-layout; byte +0xA is the phase, 0 falls into 1): phase 0 sets the animation 0, +0x4E8 = 0 and the counter +0x4E4 = 0xF.
+ * Phase 1 does nothing until the scene flag (record bit 7 of +3, or the flag in +0x51C) is set; then a damage word (low 24 bits of +0x4F4), or a counter below 0 with the mark
+ * distance +0x80 at most 0x3BD07, sends the record to state 0xA, phase 0; otherwise a counter at or above 0 counts down, and group flag 0x10 raises group flag 1.
+ * The same function as st00's func_8010AD08 (identical asm: tools/families.py).
+ * The typed sub-record pointer accesses its flags, countdown, setup halfword, damage word and scene flag (D7, 2026-10-26). */
+void func_80111E90(StgRec *obj) {
+    StgLiftSub *g = (StgLiftSub *)((u8 *)obj + 0x4E0); /* PS1-layout */
+    s16 count; /* needed narrow: s32 changes 13 lines of the asm and shrinks the function from 248 to 244 B (formlint) */
+
+    switch (obj->state) {
+    case 0:
+        obj->state = 1;
+        obj->fAC = 0;
+        g->f08 = 0; /* PS1-layout */
+        g->timer = 0xF; /* PS1-layout */
+    case 1:
+        if ((obj->f03 & 0x80) || Sce_flag_test(g->f3C) != 0) { /* PS1-layout */
+            if (g->f14 & 0xFFFFFF) { /* PS1-layout */
+                goto leave;
+            }
+            count = g->timer; /* PS1-layout */
+            if (count < 0) {
+                if ((u32)obj->f80 <= 0x3BD07) {
+                leave:
+                    obj->f09 = 0xA;
+                    ((StgStateHw *)obj)->state_f0B = 0; /* PS1-layout */
+                    break;
+                }
+            } else {
+                g->timer = count - 1; /* PS1-layout */
+            }
+            if (g->flags & 0x10) {
+                g->flags |= 1;
+            }
+        }
+        break;
+    }
+}
 
 /* State machine on the sub-record at +0x4E0. State 0 sets state 1, fAC = 1, shift = halfword
  * +0x4E2 & 1, countdown and reload (+0x4E4, +0x4E6) = (8 >> shift) + (2 >> shift), the halfword
