@@ -194,3 +194,40 @@ four distinct field accesses, but neither establishes a match. No cast or
 overlapping union was restored as a promotion. All probes were reverted.
 Approximately 1 minute(s) of function-specific inspection and probes,
 excluding shared setup, documentation and checks.
+
+## st17: func_80101534 — unchanged FUNCTIONAL
+
+Baseline: MATCH; original symbol 252 B. The baseline contains the
+refused cast word store at +0x15C.
+
+New form A replaces the complete scale/colour initialization with assignment
+of an automatic `StgScale initial_scale = {x, y, z, colour}` through the
+existing view `*(StgScale *)((u8 *)record + 0x158) = initial_scale`
+(`PS1-layout`). It removes the old cast word store and uses the final colour.
+The compiler emits a rodata-to-stack copy and an unaligned aggregate copy
+rather than the original immediate word stores.
+
+Additional unlogged forms: P writes the existing f158 word, then the typed
+f15C and f15E fields; R moves the independent colour store first; S takes the
+existing StgScale pointer at the stores, after registration, and assigns its
+four distinct fields; Z initializes the aggregate colour to zero and retains
+the later f15E assignment. No new layout or union is introduced.
+
+| New form | Differing lines | Score | Built/expected bytes |
+|---|---:|---:|---:|
+| A: aggregate with final colour | 36 | 2863 | 296/252 |
+| P: f158 word and typed f15C/f15E | 1 | 200 | 252/252 |
+| R: typed stores, colour first | 8 | 485 | 252/252 |
+| S: four existing StgScale fields | 8 | 975 | 248/252 |
+| Z: aggregate with zero colour, then f15E | 35 | 2513 | 304/252 |
+
+Best new measured score: **200**, P: f158 word and typed f15C/f15E. The sole difference is
+`sh` at +0x15C where the original has `sw`; total size is unchanged.
+The stage-dependent mode switch, optional func_80101990 calls, position stores, registration and final animation call are untouched.
+
+Ruling: the 2026-11-04 cast-word/overlapping-union refusal (D14). Independent
+store order is allowed (2026-11-01), and the existing typed scale view has
+four distinct field accesses, but neither establishes a match. No cast or
+overlapping union was restored as a promotion. All probes were reverted.
+Approximately 1 minute(s) of function-specific inspection and probes,
+excluding shared setup, documentation and checks.
