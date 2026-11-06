@@ -2213,3 +2213,10 @@ st05 twins' names. Three main names are proposed, with no rename: `Load_screen_s
 `Cd_read_buffer_start` and `Debug_mem_view_draw`. `func_8002DE5C` keeps its address name, because
 its records are not identified. The st06 and st08 copies keep address names, as their st05 twins do.
 logo `func_80011DA8` stays ASM (the PC build does not reach it), and so does `func_8001246C`.
+
+## m7-names18 r1
+
+Naming-only pass in st0b, then st0a, from `18d762d6663047d152d03ee370991a9d0abccb78`; no master merge. Existing long comments, member tokens, types, expressions and statement order are preserved. Per-function identifier substitutions are reversed and the comment-stripped token streams compared with the base; full-tree byte identity is checked before each file commit.
+
+- `st0b/text.c`: 13 functions, 16 parameter/local identifiers. Record pointers become `rec`, child-record pointers `child`, and the transition arguments `use_offset` / `entry`.
+- Reverted proposals in that file: `func_80100A64` (`var_a0` -> `request`) and `func_80100AF8` (`arg0` -> `rec`) expose existing removable `(u8)` casts; `func_80100FDC` (`arg0` -> `rec`) exposes an uncommented required reread (6 differing lines, 108 -> 104 B). No body repair is in scope.
