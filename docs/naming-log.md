@@ -2860,3 +2860,7 @@ their names. There was no dedicated fixture for this function to retire.
 identity and the meanings of the tail's flags remain unknown, so its function and
 shared fields keep their names. `Player_heading` is a proposal row in naming.md: its
 shared users are outside this pool. The existing equivalence fixture is retained.
+
+## m7-solsw126 r1
+
+`st1d:func_8010253C` stays FUNCTIONAL (D7): the trial promotion was refused in review (the match needed the D7 one-use pointer behind the overlapping `StgSpawnCfg` view), and the conversion and its local renames were reverted. The behaviour-based name `Stg_link_wait_step` remains proposed in `docs/naming.md`; the symbol is unchanged. No pool function is newly finished.
