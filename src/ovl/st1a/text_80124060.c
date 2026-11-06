@@ -363,7 +363,7 @@ void func_80124AB4(ObjHdr *h) {
     func_80125438(record, sub);
 }
 
-/* f00 |= 6; func_8002F9C4(rec, &f03); f40 = 0x808080; the halfwords of arg2 = 0, 0x1000, 0,
+/* f00 |= 6; func_8002F9C4(rec, &f03); f40 = 0x808080; the halfwords of sub_data = 0, 0x1000, 0,
  * D_80133264[f03]; f09 = 0; f08 += 1. */
 void func_80124B18(StgRec *record, void *unused, void *sub_data) {
     record->f00 |= 6;
@@ -377,7 +377,7 @@ void func_80124B18(StgRec *record, void *unused, void *sub_data) {
     record->f08 = record->f08 + 1;
 }
 
-/* Calls D_8013323C[f3](fx, arg1, arg2). */
+/* Calls D_8013323C[f3](fx, partner_data, sub_data). */
 void func_80124BA8(StgRec *h, void *partner_data, void *sub_data) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFnArgs, D_8013323C[fx->f3])(fx, partner_data, sub_data);
@@ -614,9 +614,9 @@ void func_80125144(StgFx *fx, void *partner_h, void *sub_h) {
     }
 }
 
-/* Switch on fx f09 (arg2 is a s16 array). Case 0: when the partner's f09 == 6 and its f10 == 8:
- * func_801255CC(fx) and f09++. Case 1: arg2[1] -= 0x400; when it == 0x800: f09++. Case 2: when the
- * partner's f09 == 6 and its f10 == 0x1E: f09++. Case 3: arg2[1] -= 0x80; when it == 0: f09++.
+/* Switch on fx f09 (sub is a s16 array). Case 0: when the partner's f09 == 6 and its f10 == 8:
+ * func_801255CC(fx) and f09++. Case 1: sub[1] -= 0x400; when it == 0x800: f09++. Case 2: when the
+ * partner's f09 == 6 and its f10 == 0x1E: f09++. Case 3: sub[1] -= 0x80; when it == 0: f09++.
  * Case 4: nothing. */
 void func_80125240(StgFx *fx, void *h1, void *h2) {
     StgRec *partner = (StgRec *)h1;
@@ -652,8 +652,8 @@ void func_80125240(StgFx *fx, void *h1, void *h2) {
 }
 
 /* Same as func_80125240 except that case 0 waits for the partner's f09 == 4 (not 6) with f10
- * == 8: switch on fx f09 (arg2 is a s16 array). Case 1: arg2[1] -= 0x400; when it == 0x800: f09++.
- * Case 2: when the partner's f09 == 6 and its f10 == 0x1E: f09++. Case 3: arg2[1] -= 0x80; when
+ * == 8: switch on fx f09 (sub is a s16 array). Case 1: sub[1] -= 0x400; when it == 0x800: f09++.
+ * Case 2: when the partner's f09 == 6 and its f10 == 0x1E: f09++. Case 3: sub[1] -= 0x80; when
  * it == 0: f09++. Case 4: nothing. */
 void func_8012533C(StgFx *fx, void *h1, void *h2) {
     StgRec *partner = (StgRec *)h1;
@@ -689,8 +689,8 @@ void func_8012533C(StgFx *fx, void *h1, void *h2) {
 }
 
 /* Sets the words at +0x18, +0x20, +0x28 to 0x1000 and +0x1C, +0x24, +0x2C, +0x30, +0x34 to 0;
- * scale (0x11A0, 0x11A0, 0x11A0) when f03 == 2, else (0x1000, arg1[1], 0x1000); then ScaleMatrix
- * on the matrix at +0x18, RotMatrixY(arg1[2]) and RotMatrixZ(arg1[3]) on it. */
+ * scale (0x11A0, 0x11A0, 0x11A0) when f03 == 2, else (0x1000, sub[1], 0x1000); then ScaleMatrix
+ * on the matrix at +0x18, RotMatrixY(sub[2]) and RotMatrixZ(sub[3]) on it. */
 void func_80125438(StgRec *record, s16 *sub) {
     VECTOR scale;
     MATRIX *matrix;
@@ -1177,13 +1177,13 @@ void func_80126288(StgRec *arg0, void *arg1, void *arg2) {
     arg0->f08 = (u8) (arg0->f08 + 1);
 }
 
-/* Calls D_801335C8[f3](fx, arg1, arg2). */
+/* Calls D_801335C8[f3](fx, scene_data, sub_data). */
 void func_801262EC(StgRec *h, void *scene_data, void *sub_data) {
     StgFx *fx = (StgFx *)h;
     PS1_FN(StgFxFnArgs, D_801335C8[fx->f3])(fx, scene_data, sub_data);
 }
 
-/* Effect handler of D_801335C8 (StgFxFnArgs; the third argument is not used): state 0 waits until byte 9 of the part arg1 is
+/* Effect handler of D_801335C8 (StgFxFnArgs; the third argument is not used): state 0 waits until byte 9 of the part scene_data is
  * 0x19 and its word at +0x10 is 5, then goes to state 1; state 1 lowers f38.y by 0x20 each frame and, at 0, goes to state 2. */
 void func_80126328(StgFx *fx, void *scene_data, void *unused) { /* a StgFxFnArgs handler: the third argument is not used */
     u8 state = fx->f09; /* a u8 local: as a u32 or an s32, 7 differing lines, size 128 -> 124 B (formlint) */
@@ -1205,7 +1205,7 @@ void func_80126328(StgFx *fx, void *scene_data, void *unused) { /* a StgFxFnArgs
     }
 }
 
-/* Effect handler of D_801335C8 (StgFxFnArgs; the third argument is not used): state 0 waits until the scene record arg1 has
+/* Effect handler of D_801335C8 (StgFxFnArgs; the third argument is not used): state 0 waits until the scene record scene_data has
  * f09 4 and f10 0x55, then goes to state 1; state 1 raises f38.y by 8 each frame and, at 0x100, goes to state 2. */
 void func_801263A8(StgFx *fx, void *scene_data, void *unused) { /* a StgFxFnArgs handler: the third argument is not used */
     StgRec *scene = (StgRec *)scene_data; /* the scene record the dispatcher func_801262EC passes on */
@@ -1763,7 +1763,7 @@ void func_8012748C(StgRec *record) {
         obj->f00 = 1;
         obj->f02 = 0x36;
         obj->f03 = 5;
-        /* matching form: each arm rereads arg0->f38.x; caching it in a local shares one load and gives 11 differing lines, 128 B instead of 144 */
+        /* matching form: each arm rereads record->f38.x; caching it in a local shares one load and gives 11 differing lines, 128 B instead of 144 */
         if (record->f03 != 4) {
             obj->f38.x = record->f38.x + 0x300;
         } else {
