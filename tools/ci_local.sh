@@ -276,7 +276,21 @@ if [[ ${#PC_STEPS[@]} -gt 0 ]]; then
   # the fetched programs (their make wrapper would run configure_pc.py and a Ninja build here) and the other steps
   # `make -o pc -o pc-san`; 2 after a LOCAL PASS (built here, inside the window): every later step `make -o pc -o pc-san`
   farm_built=0
-  for s in "${PC_STEPS[@]}"; do
+  for ((si = 0; si < ${#PC_STEPS[@]}; si++)); do
+    s=${PC_STEPS[si]}
+    # FARMTEST_SLOT_FD (tools/servbot_farmtest.sh): the fd holding this run's local build slot. It is closed (the flock released)
+    # once every remaining step is a farm step, so the ~1 h of farm waits no longer hold a slot that the next run's local
+    # setup/build/check needs (user 2026-11-05). The steps before have exited, so no child keeps the lock. A farm step's rare local
+    # fallback (inside the local window, farm down or queued 2 h) then runs without a slot.
+    if [[ ${FARMTEST_SLOT_FD:-} =~ ^[0-9]+$ ]]; then
+      rest=" ${PC_STEPS[*]:si} "
+      for f in pc-farm-build pc-test-farm pc-san-test-farm; do rest=${rest// $f / }; done
+      if [[ -z ${rest// /} ]]; then
+        eval "exec ${FARMTEST_SLOT_FD}>&-"
+        unset FARMTEST_SLOT_FD
+        echo "ci_local: farmtest slot released (only farm steps follow)"
+      fi
+    fi
     if [[ $s == pc-farm-build ]]; then
       run_step "$s" "$s" .venv/bin/python tools/pc/pc_farm_build.py --local-in-window
       if grep -q '^pc-farm-build: PASS ' "$LAST_LOG"; then farm_built=1; else farm_built=2; fi

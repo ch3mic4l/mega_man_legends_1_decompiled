@@ -638,6 +638,8 @@ static int replay(const char *in_path, const char *out_path) {
             case PC_SND_SsSepPlay: SsSepPlay((s16)a[0], (s16)a[1], (s8)a[2], (s16)a[3]); has = 0; break;
             case PC_SND_SsSepClose: SsSepClose((s16)a[0]); has = 0; break;
             case PC_SND_SsSeqClose: SsSeqClose((s16)a[0]); has = 0; break;
+            case PC_SND_SsSeqOpen: ret = SsSeqOpen(a[0], (s16)a[1]); break;
+            case PC_SND_SsSeqPlay: SsSeqPlay((s16)a[0], (s8)a[1], (s16)a[2]); has = 0; break;
             case PC_SND_func_80070114: func_80070114((s32)a[0]); has = 0; break;
             case PC_SND__SsSndPlay_8007013c: _SsSndPlay_8007013c((s32)a[0], (s32)a[1]); has = 0; break;
             case PC_SND_SsSetMono: SsSetMono(); has = 0; break;

@@ -6,10 +6,16 @@
                                               [--press MOMENT BUTTON[+BUTTON...][,HOLD] ...  --until-pass P]
 
 Runs the boot smoke (redux/boot_smoke.lua: title -> New Game menu -> first stage -> --frames live frames, headless, interpreter)
-with redux/libsnd_probe.lua loaded through MML_SMOKE_PROBE. The probe is passive. It puts an Exec breakpoint on each of the 24
-libsnd/libspu functions the boot, title and stage rungs call without an HLE (WATCHED below) and one on the return address of every
-`jal` to them in main.elf (jal + 8), and logs every call (a0..a3, the caller, whether the caller is game code or library code) and
-its return value v0. At every SsVabOpenHeadSticky it reads the VAB head's header fields as numbers (file size, programs, tones,
+with redux/libsnd_probe.lua loaded through MML_SMOKE_PROBE. The probe is passive. It puts an Exec breakpoint on each of the 36
+libsnd/libspu functions the game calls without an HLE (WATCHED below) and one on the return address of every `jal` to them in
+main.elf (jal + 8), and logs every call (a0..a3, the caller, whether the caller is game code or library code, the virtual frame:
+vsyncs since the probe started) and its return value v0. A Write breakpoint on the SPU's registers (0x1F801C00..0x1F801DFF) keeps a
+shadow of the halfwords the program wrote, so every key-on and key-off write is logged with its frame, its voice mask and the
+innermost pending watched call, and every voice keyed on with the attributes its registers held then (volume, pitch, sample start
+and repeat address, ADSR); the end lists the writes per register (game code only) and counts the stores made by code in BIOS ROM,
+which the probe never reads or decodes (docs/legal.md). Probe format 2 (`libsnd 2`); a format-1 log
+still parses. The EOS changes are derived from the SsIsEos calls and their returns (the first value and every change per access
+number and sequence). At every SsVabOpenHeadSticky it reads the VAB head's header fields as numbers (file size, programs, tones,
 VAGs, the sum of the VAG size table), counts the bytes the call changed in the head in place (offset ranges only) and puts a Read
 breakpoint on the head, so every later load from it is counted per offset with the pc's side (game code or library code). Facts
 only: addresses, arguments, return values, sizes, counts and offsets, never memory contents.
@@ -61,10 +67,11 @@ FRAME_PROBE = ROOT / "redux" / "frame_probe.lua"
 BUILD = ROOT / "build"
 DEFAULT_OUT = BUILD / "pc" / "libsnd"
 SCRATCH_PARENT = BUILD / "pc" / "libsnd-work"
-SCHEMA = 1
+SCHEMA = 2
 
-# The 24 library calls without an HLE in the boot, title and stage rungs (`closure.py --report --names`, the M7 study C.4) and the
-# 10 more the user path reached later (`closure.py`'s `stubs_lib`: the sequence player and the sound set-up calls).
+# The 24 library calls without an HLE in the boot, title and stage rungs (`closure.py --report --names`, the M7 study C.4), the
+# 10 more the user path reached later (`closure.py`'s `stubs_lib`: the sequence player and the sound set-up calls) and the SEQ
+# twin of the SEP pair (m7-mainbig4, src/pc/runtime/snd.h): 36, the list of PC_SND_FUNCTIONS.
 WATCHED = (
     "SsInit", "SsSetTableSize", "SsSetTickMode", "SsSetSerialAttr", "SsSetSerialVol", "SpuSetEnv", "SsStart", "SsSetMVol",
     "SsSetStereo", "SsSetReservedVoice", "SsUtSetReverbType", "SsUtReverbOn", "SpuSetKey", "SsUtKeyOffV", "func_80070974",
@@ -74,7 +81,10 @@ WATCHED = (
     # func_8001A0A8 make that the first probe did not watch
     "SsSepOpen", "SsSepPlay", "SsSepClose", "SsSeqClose", "func_80070114", "_SsSndPlay_8007013c",
     "SsIsEos", "SsSetMono", "func_80070634", "func_80070694",
+    "SsSeqOpen", "SsSeqPlay",
 )
+EOS_FN = "SsIsEos"
+VERSIONS = (1, 2)           # the probe formats parse_log reads
 VAB_OPEN, VAB_TRANS, VAB_CLOSE = "SsVabOpenHeadSticky", "SsVabTransBodyPartly", "SsVabClose"
 RESERVED = "SsSetReservedVoice"
 MORE = 0xFFFFFFFE           # SsVabTransBodyPartly's "more is expected": -2
@@ -137,11 +147,12 @@ def lua_text(syms):
 # --- the log ---------------------------------------------------------------------------------------------------------------
 
 HEX = r"0x[0-9a-f]{8}"
+VOICE_REGS = ("vl", "vr", "pitch", "addr", "adsr1", "adsr2", "repeat")
 PHASE = r"(?P<phase>[A-Z]+/win=0x[0-9a-f]+/gs=-?\d+)"
 LINE_RES = {
     "libsnd": re.compile(r"libsnd (?P<version>\d+)$"),
     "call": re.compile(rf"call (?P<seq>\d+) {PHASE} (?P<fn>\w+) a0=(?P<a0>{HEX}) a1=(?P<a1>{HEX}) a2=(?P<a2>{HEX}) a3=(?P<a3>{HEX}) "
-                       rf"ra=(?P<ra>{HEX}) from=(?P<from>game|lib)$"),
+                       rf"ra=(?P<ra>{HEX}) from=(?P<from>game|lib)(?: frame=(?P<frame>\d+))?$"),
     "ret": re.compile(rf"ret (?P<seq>\d+) v0=(?P<v0>{HEX})$"),
     "vab": re.compile(rf"vab (?P<seq>\d+) id=(?P<id>\d+) head=(?P<head>{HEX}) form=(?P<form>[01]) ver=(?P<ver>\d+) "
                       rf"fsize=(?P<fsize>\d+) ps=(?P<ps>\d+) ts=(?P<ts>\d+) vs=(?P<vs>\d+) vagtab=(?P<vagtab>0x[0-9a-f]+) "
@@ -150,17 +161,27 @@ LINE_RES = {
     "headread": re.compile(rf"headread {PHASE} id=(?P<id>\d+) from=(?P<from>game|lib) off=(?P<off>0x[0-9a-f]+) w=(?P<w>\d+) "
                            rf"n=(?P<n>\d+)$"),
     "phase": re.compile(rf"phase {PHASE} frames=(?P<frames>\d+)$"),
+    "key": re.compile(rf"key (?P<frame>\d+) (?P<on>on|off) (?P<mask>0x[0-9a-f]{{6}}) in=(?P<inn>\d+|-) pc=(?P<pc>{HEX})$"),
+    "voice": re.compile(r"voice (?P<frame>\d+) (?P<v>\d+) " + " ".join(
+        rf"{k}=(?P<{k}>0x[0-9a-f]+|\?)" for k in VOICE_REGS) + "$"),
+    "spu": re.compile(rf"spu (?P<reg>{HEX}) (?P<n>\d+)$"),
+    "bios_writes": re.compile(r"bios_writes (?P<n>\d+)$"),
     "error": re.compile(r"error (?P<k>\d+) (?P<text>.+)$"),
     "end": re.compile(r"end errors=(?P<errors>\d+) calls=(?P<calls>\d+) rets=(?P<rets>\d+)$"),
 }
 
 
 def parse_log(text):
-    """The probe's log -> {'version', 'calls': [dict], 'vabs': [dict], 'reads': [dict], 'frames': {phase: n}, 'errors': [text],
-    'end': dict or None, 'after_end': bool}. A call dict has seq, phase, state, fn, args [a0..a3], ra, from and v0 (None until its
-    `ret` line). A line that is not in the format, a `ret` for a call that was not logged or twice, and a `vab` for a call that is
-    not a SsVabOpenHeadSticky are a ValueError naming it."""
-    out = {"version": None, "calls": [], "vabs": [], "reads": [], "frames": {}, "errors": [], "end": None, "after_end": False}
+    """The probe's log -> {'version', 'calls': [dict], 'vabs': [dict], 'reads': [dict], 'frames': {phase: n}, 'keys': [dict],
+    'voices': [dict], 'spu_writes': {register: n}, 'bios_writes': n or None (format 2: SPU stores from BIOS ROM code, counted, not
+    decoded), 'errors': [text], 'end': dict or None, 'after_end': bool}. A call dict has seq,
+    phase, state, fn, args [a0..a3], ra, from, frame (None in a format-1 log) and v0 (None until its `ret` line). A key dict has
+    frame, on (bool), mask, inner (the seq of the innermost pending call, or None) and pc; a voice dict frame, voice and the seven
+    registers (None: never written). A line that is not in the format, a `ret` for a call that was not logged or twice, a `vab` for
+    a call that is not a SsVabOpenHeadSticky, a `voice` line that follows no key-on of its voice in the same frame, a register
+    listed twice, a second `bios_writes` line, a format-2 line in a format-1 log and a format-2 call without its frame are a ValueError naming it."""
+    out = {"version": None, "calls": [], "vabs": [], "reads": [], "frames": {}, "keys": [], "voices": [], "spu_writes": {},
+           "bios_writes": None, "errors": [], "end": None, "after_end": False}
     by_seq = {}
     for n, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
@@ -174,14 +195,21 @@ def parse_log(text):
         word = line.split(None, 1)[0]
         if out["end"] is not None:
             out["after_end"] = True
+        if word in ("key", "voice", "spu", "bios_writes") and out["version"] == 1:
+            raise ValueError(f"line {n}: a format-2 `{word}` line in a `libsnd 1` log")
         if word == "libsnd":
             out["version"] = int(d["version"])
         elif word == "call":
             seq = int(d["seq"])
             if seq in by_seq:
                 raise ValueError(f"line {n}: call {seq} logged twice")
+            frame = None if d["frame"] is None else int(d["frame"])
+            if (frame is None) != (out["version"] == 1):
+                raise ValueError(f"line {n}: call {seq} " + ("without its frame in a format-2 log" if frame is None
+                                                             else "with a frame in a format-1 log"))
             c = {"seq": seq, "phase": d["phase"], "state": d["phase"].split("/")[0], "fn": d["fn"],
-                 "args": [int(d[k], 16) for k in ("a0", "a1", "a2", "a3")], "ra": int(d["ra"], 16), "from": d["from"], "v0": None}
+                 "args": [int(d[k], 16) for k in ("a0", "a1", "a2", "a3")], "ra": int(d["ra"], 16), "from": d["from"],
+                 "frame": frame, "v0": None}
             by_seq[seq] = c
             out["calls"].append(c)
         elif word == "ret":
@@ -206,12 +234,30 @@ def parse_log(text):
                                  "w": int(d["w"]), "n": int(d["n"])})
         elif word == "phase":
             out["frames"][d["phase"]] = int(d["frames"])
+        elif word == "key":
+            out["keys"].append({"frame": int(d["frame"]), "on": d["on"] == "on", "mask": int(d["mask"], 16),
+                                "inner": None if d["inn"] == "-" else int(d["inn"]), "pc": int(d["pc"], 16)})
+        elif word == "voice":
+            k, v = out["keys"][-1] if out["keys"] else None, int(d["v"])
+            if k is None or not k["on"] or k["frame"] != int(d["frame"]) or v > 23 or not k["mask"] >> v & 1:
+                raise ValueError(f"line {n}: voice {v} line follows no key-on of it in frame {d['frame']}")
+            out["voices"].append({"frame": int(d["frame"]), "voice": v, "key": len(out["keys"]) - 1,
+                                  **{r: None if d[r] == "?" else int(d[r], 16) for r in VOICE_REGS}})
+        elif word == "spu":
+            reg = int(d["reg"], 16)
+            if reg in out["spu_writes"]:
+                raise ValueError(f"line {n}: SPU register {reg:#010x} listed twice")
+            out["spu_writes"][reg] = int(d["n"])
+        elif word == "bios_writes":
+            if out["bios_writes"] is not None:
+                raise ValueError(f"line {n}: a second `bios_writes` line")
+            out["bios_writes"] = int(d["n"])
         elif word == "error":
             out["errors"].append(d["text"])
         elif word == "end":
             out["end"] = {"errors": int(d["errors"]), "calls": int(d["calls"]), "rets": int(d["rets"])}
-    if out["version"] != 1:
-        raise ValueError("no `libsnd 1` header line (an empty or foreign log)")
+    if out["version"] not in VERSIONS:
+        raise ValueError("no `libsnd 1` or `libsnd 2` header line (an empty or foreign log)")
     return out
 
 
@@ -246,6 +292,10 @@ def validate_log(log, need_live=True):
         # lost (a return site not watched, a pending entry dropped), never a call that "need not return"
         out.append(f"{len(unreturned)} call(s) without a recorded return: " + ", ".join(
             f"#{c['seq']} {c['fn']}" for c in unreturned[:5]) + (", ..." if len(unreturned) > 5 else ""))
+    if log["version"] == 2 and end is not None and log.get("bios_writes") is None:
+        out.append("no `bios_writes` line in a format-2 log (the probe's final dump is incomplete)")
+    if log["version"] == 2 and log["calls"] and not log["spu_writes"]:
+        out.append("no SPU register write was seen (the probe's Write breakpoint on 0x1F801C00..0x1F801DFF never fired)")
     opened = {v["seq"] for v in log["vabs"]}
     lost = [c["seq"] for c in log["calls"] if c["fn"] == VAB_OPEN and c["seq"] not in opened]
     if lost:
@@ -334,6 +384,34 @@ def head_read_runs(reads):
     return out
 
 
+def eos_changes(log):
+    """[{'frame', 'seq', 'access', 'sequence', 'value'}]: per (access number, sequence) the first SsIsEos return and every one
+    that differs from the one before (value signed, 16 bits), in call order. Calls without a return are skipped."""
+    last = {}
+    out = []
+    for c in log["calls"]:
+        if c["fn"] != EOS_FN or c["v0"] is None:
+            continue
+        key = (c["args"][0] & 0xFFFF, c["args"][1] & 0xFFFF)
+        v = c["v0"] & 0xFFFF
+        v = v - 0x10000 if v & 0x8000 else v
+        if last.get(key, object()) != v:
+            out.append({"frame": c["frame"], "seq": c["seq"], "access": key[0], "sequence": key[1], "value": v})
+            last[key] = v
+    return out
+
+
+def key_summary(log):
+    """{'on': key-on writes, 'off': key-off writes, 'voices_on': the distinct voices keyed on, 'frames': (first, last) or None}."""
+    on = [k for k in log["keys"] if k["on"]]
+    voices = set()
+    for k in on:
+        voices |= {v for v in range(24) if k["mask"] >> v & 1}
+    fr = [k["frame"] for k in log["keys"]]
+    return {"on": len(on), "off": len(log["keys"]) - len(on), "voices_on": sorted(voices),
+            "frames": (min(fr), max(fr)) if fr else None}
+
+
 def describe(log, frames_note=""):
     lines = []
     c = counts(log)
@@ -380,6 +458,17 @@ def describe(log, frames_note=""):
         lines.append(f"head reads [{phase}] id {vid} by {side}: {r['distinct']} distinct load(s), {r['total']} read(s): {shown}")
     if not runs:
         lines.append("head reads: none")
+    if log["version"] >= 2:
+        lines.append("")
+        ks = key_summary(log)
+        lines.append(f"SPU: {ks['on']} key-on and {ks['off']} key-off write(s)"
+                     + (f" in frames {ks['frames'][0]}..{ks['frames'][1]}" if ks["frames"] else "")
+                     + f", voices keyed on: {','.join(map(str, ks['voices_on'])) or '-'}; "
+                     f"{len(log['spu_writes'])} register(s) written by game code, {sum(log['spu_writes'].values())} write(s)"
+                     + (f"; {log['bios_writes']} store(s) by BIOS ROM code (counted, not decoded)"
+                        if log.get("bios_writes") is not None else ""))
+        for e in eos_changes(log):
+            lines.append(f"{EOS_FN}(access {e['access']}, seq {e['sequence']}) = {e['value']} from frame {e['frame']} (call {e['seq']})")
     return "\n".join(lines)
 
 
@@ -391,7 +480,12 @@ def to_json(log, redux_note="", bios="?"):
         "schema": SCHEMA,
         "bios": bios,
         "calls": [{"seq": c["seq"], "phase": c["phase"], "state": c["state"], "fn": c["fn"], "args": c["args"], "ra": c["ra"],
-                   "from": c["from"], "v0": c["v0"]} for c in log["calls"]],
+                   "from": c["from"], "frame": c.get("frame"), "v0": c["v0"]} for c in log["calls"]],
+        "keys": log.get("keys", []),
+        "voices": log.get("voices", []),
+        "eos": eos_changes(log),
+        "spu_writes": {f"0x{a:08x}": n for a, n in sorted(log.get("spu_writes", {}).items())},
+        "bios_writes": log.get("bios_writes"),
         "vabs": log["vabs"],
         "transfers": tr,
         "implied": {str(v["seq"]): implied_counts(v) for v in log["vabs"]},
