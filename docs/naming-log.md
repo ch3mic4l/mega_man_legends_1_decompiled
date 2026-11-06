@@ -2733,3 +2733,10 @@ Reverted local/parameter proposals (the entire function was restored; no body re
 | `st0b/text.c:func_80100A64` | `var_a0` → `request` | inherited form finding (plain form or uncommented required form) |
 | `st0b/text.c:func_80100AF8` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
 | `st0b/text.c:func_80100FDC` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+
+## m7-solsw134 r1
+
+No functions promoted: eight fresh typed-store misses and one prior-form screen
+remain unchanged FUNCTIONAL (`docs/hard-m7-solsw134.md`). No new function,
+global, or field name is established, so no names-table row or naming-only
+source change is added. Existing comments and fixtures are unchanged.
