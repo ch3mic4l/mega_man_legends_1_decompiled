@@ -2738,3 +2738,10 @@ Reverted local/parameter proposals (the entire function was restored; no body re
 ## m7-solsw123 r1
 
 No promotions or renames. All 15 assigned st1a functions remain FUNCTIONAL after baseline/history screening and eight new, non-matching halfword-store probes. No new name is sufficiently established for a names-table row. See `docs/hard-m7-solsw123.md` for the per-function rulings and untouched family copies.
+
+
+## m7-solsw124 r1
+
+No function was promoted in this bounded retry. All 12 pool functions retain their existing
+comments, names, locals, FUNCTIONAL guards and fixtures; no naming-table row or rename is
+introduced. Measurements and refusal reasons are in `docs/hard-m7-solsw124.md`.
