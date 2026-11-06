@@ -184,6 +184,7 @@ s16 SsVabOpenHeadSticky(u8 *addr, s16 vab_id, s32 sb_addr) {
         return -1;
     }
     need_ram(head, 0x20, "SsVabOpenHeadSticky");
+    /* PS1-layout: VAB fixed header's stated file size is the little-endian word at +0x0C. */
     fsize = le32(head + 0x0C);
     if (fsize < 0x20) {
         return -1;

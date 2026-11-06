@@ -271,6 +271,7 @@ static void test_vab_ram(void) {
     /* Three program records and three real tone records, with VAG numbers unlike their tone indices. */
     for (sample = 0; sample < 3; sample++) {
         h[0x20 + sample * 16] = 1;
+        /* PS1-layout: tones start at +0x820, program stride 0x200, tone VAG number +0x16. */
         put16(h + 0x820 + sample * 0x200 + 0x16, 3 - sample);
     }
     EQ(SsVabOpenHeadSticky(h, 2, base), 2);
@@ -286,7 +287,7 @@ static void test_vab_ram(void) {
     EQ(SsUtGetVagAddr(16, 1), -1);
     EQ(SsUtGetVagAddr(1, 1), -1);
     /* Overwrite the original table: the copied bank table must survive slot overlap/reuse. */
-    memset(h + 0xE20, 0, 0x200);
+    memset(h + 0xE20, 0, 0x200);                       /* PS1-layout: three-program VAB size table */
     EQ(SsUtGetVagAddr(2, 3), base + 3072);
     for (pos = 0; pos < written; pos += 0x800) {
         u32 i, part = pos < 4096 ? 2048 : 1024;
@@ -326,6 +327,7 @@ static void test_vab_bounds(void) {
     EQ(SsVabOpenHeadSticky(h, 0, -1), -1);
     EQ(SsVabOpenHeadSticky(h, 0, PC_SPU_RAM_SIZE), -1);
     EQ(SsVabOpenHeadSticky(h, 0, PC_SPU_RAM_SIZE - 7), -1);
+    /* PS1-layout: VAB file size +0x0C, length table at head_size-512, two bytes per entry. */
     put32(h + 12, 16);                                /* fixed header's stated size too small */
     EQ(SsVabOpenHeadSticky(h, 0, 0), -1);
     put32(h + 12, head_size - 1);                      /* full size table does not fit */
@@ -705,6 +707,7 @@ static void test_head_outside_ram(void) {
     }
     /* Fixed header fits, but program/tone/table extent crosses the end of ps1ram. */
     end_of_ram = ps1ram + PS1_RAM_SIZE - 32;
+    /* PS1-layout: VAB form +0, file size +0x0C, program count +0x12, VAG count +0x16. */
     put32(end_of_ram, 0x56414270u);
     put32(end_of_ram + 12, 0x10000);
     put16(end_of_ram + 18, 3);
