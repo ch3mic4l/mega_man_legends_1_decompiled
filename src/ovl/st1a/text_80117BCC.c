@@ -295,29 +295,30 @@ PS1_LAYOUT(StgAnimCursorBlock, 0x14);
 /* Copies pos, fix and rot to pos2, fix2 and rot2 and fAD = fAC. Calls the function at
  * D_80132C30[f08] with (rec, D_800C4C48, f4E0), then func_80119114(rec, f4E0). When fAC != fAD
  * it calls func_800322A8(rec, fAC, the halfword f02 of the sub-record), else func_80032488(rec).
- * When the byte at +0x12 of the sub-record is nonzero, calls func_8002C8CC(rec, 0x80, 0x200, 0). */
-void func_80118440(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
+ * When the byte at +0x12 of the sub-record is nonzero, calls func_8002C8CC(rec, 0x80, 0x200, 0); the object kind is unknown. */
+void func_80118440(ObjHdr *header) {
+    StgRec *obj = (StgRec *)header;
 
-    u8 temp_a1;
+    /* NEEDED: u32 and s32 anim_id each differ by 1 line (288 -> 288 B). */
+    u8 anim_id;
     /* D7: the typed block supplies distinct fields f02 and f12 after the calls. */
-    StgAnimCursorBlock *temp_s1;
+    StgAnimCursorBlock *cursor_block;
 
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    arg0->fAD = arg0->fAC;
-    temp_s1 = (StgAnimCursorBlock *)arg0->f4E0;
-    PS1_FN(StgFnArgs, D_80132C30[arg0->f08])(arg0, D_800C4C48, temp_s1);
-    func_80119114(arg0, temp_s1);
-    temp_a1 = arg0->fAC;
-    if (temp_a1 != arg0->fAD) {
-        func_800322A8((u8 *)arg0, (s32)temp_a1, (s32)temp_s1->f02);
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    obj->fAD = obj->fAC;
+    cursor_block = (StgAnimCursorBlock *)obj->f4E0;
+    PS1_FN(StgFnArgs, D_80132C30[obj->f08])(obj, D_800C4C48, cursor_block);
+    func_80119114(obj, cursor_block);
+    anim_id = obj->fAC;
+    if (anim_id != obj->fAD) {
+        func_800322A8((u8 *)obj, (s32)anim_id, (s32)cursor_block->f02);
     } else {
-        func_80032488(arg0);
+        func_80032488(obj);
     }
-    if (temp_s1->f12 != 0) {
-        func_8002C8CC((u8 *)arg0, 0x80, 0x200, 0);
+    if (cursor_block->f12 != 0) {
+        func_8002C8CC((u8 *)obj, 0x80, 0x200, 0);
     }
 }
 

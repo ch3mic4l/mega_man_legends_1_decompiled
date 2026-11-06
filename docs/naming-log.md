@@ -2733,3 +2733,15 @@ Reverted local/parameter proposals (the entire function was restored; no body re
 | `st0b/text.c:func_80100A64` | `var_a0` → `request` | inherited form finding (plain form or uncommented required form) |
 | `st0b/text.c:func_80100AF8` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
 | `st0b/text.c:func_80100FDC` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+
+
+## m7-solsw136 r1
+
+The promoted st1a `func_80118440` keeps its address name because the object kind
+and state-table meanings are unidentified. Its existing four-line behaviour
+comment is retained; locals/parameter are now `header`, `obj`, `anim_id`, and
+`cursor_block`. The typed `StgAnimCursorBlock` names the two real fields at +2
+and +0x12 used by this step. Shared globals and fields keep their names; changing
+them would reach outside the pool. The existing `st1a_func_80118440` fixture is
+retained unchanged as regression coverage. No other function received a naming
+pass because no other pool function was promoted.
