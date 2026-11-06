@@ -9,6 +9,9 @@ void functest_st17_func_80100828(void);
 void functest_st17_func_8010F23C(void);
 void functest_st17_func_80104F98(void);
 
+void functest_main_Moji_cmd_A5_aim_camera(void);
+void functest_main_func_80063BC8(void);
+void functest_main_func_8005C9BC(void);
 void functest_st1a_func_801115A0(void);
 void functest_st1a_func_80112134(void);
 void functest_st1a_func_8011277C(void);
@@ -244,6 +247,9 @@ static const struct {
     {"func_800329D4", functest_func_800329D4},
     {"Actor_pose_build", functest_Actor_pose_build},
     {"func_800514FC", functest_func_800514FC},
+    {"main_Moji_cmd_A5_aim_camera", functest_main_Moji_cmd_A5_aim_camera},
+    {"main_func_80063BC8", functest_main_func_80063BC8},
+    {"main_func_8005C9BC", functest_main_func_8005C9BC},
     {"func_80050C2C", functest_func_80050C2C},
     {"func_80051A78", functest_func_80051A78},
     {"func_8004B6AC", functest_func_8004B6AC},
