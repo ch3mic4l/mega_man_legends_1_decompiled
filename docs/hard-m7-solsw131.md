@@ -116,3 +116,27 @@ The aggregate-copy form adds loads/stores and frame work; it is not an
 improvement. No new layout, union, word cast, early load, volatile access,
 or compiler setting was introduced. No production edit; no family copy.
 Approximately 1 minute including shared screening and inspection, below 45 min.
+
+## st17 func_8010C994
+
+Result: unchanged FUNCTIONAL; baseline 0 / 0 / 704. Ruling: the
+2026-11-04 cast-word refusal and the overlapping +0x15C union refusal (D14).
+The 2026-11-01 independent-store-order rule and the typed-subrecord rule
+permit the probes below, but do not permit an overlapping word view.
+
+| Form | Lines / score / built bytes |
+|---|---|
+| Actual `f15C` / `f15E` fields, preserving both halves of the initial word | 29 / 535 / 708 |
+| Existing `StgScale` view: write `colour`, then `z` | 29 / 535 / 708 |
+| Copy one initialized, complete eight-byte `StgScale` to +0x158 | 61 / 2309 / 756 |
+
+Target: 704 B. Best tried: **29 / 535 / 708**.
+This function does not immediately overwrite the upper half: its initial
+word clear is kept as two typed halfword stores before later opaque calls.
+The extra instruction also shifts local code and jump-table targets, all
+counted by the diff. The existing comment already rules out two final-value
+halfword stores; this probe preserves the initial zero colour instead.
+The aggregate-copy form adds loads/stores and frame work; it is not an
+improvement. No new layout, union, word cast, early load, volatile access,
+or compiler setting was introduced. No production edit; no family copy.
+Approximately 1 minute including shared screening and inspection, below 45 min.
