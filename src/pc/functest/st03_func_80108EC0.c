@@ -68,10 +68,14 @@ static void run_copy(void) {
     ft_gen_hook=NULL; memcpy(ps1ram+REC,oldrec,sizeof(oldrec)); memcpy(ps1ram+TABLE,oldtable,sizeof(oldtable)); memcpy(ps1ram+SPEED,oldspeed,sizeof(oldspeed));
 }
 
-void functest_st03_func_80108EC0(void) {
-    unsigned i;
-    for (i=0; i<sizeof(copies)/sizeof(copies[0]); i++) {
-        copy=&copies[i];
-        run_copy();
-    }
+/* One registry entry per copy, so `pc_functest --only stXX_func_...` runs that copy alone. */
+static void check_copy(void (*run)(StgRec *), unsigned i) {
+    FT_CHECK(i<sizeof(copies)/sizeof(copies[0]) && copies[i].run==run);
+    if (i>=sizeof(copies)/sizeof(copies[0])) return;
+    copy=&copies[i]; run_copy();
 }
+void functest_st03_func_80108EC0(void) { check_copy(st03__func_80108EC0, 0); }
+void functest_st04_func_80103498(void) { check_copy(st04__func_80103498, 1); }
+void functest_st05_func_8010E73C(void) { check_copy(st05__func_8010E73C, 2); }
+void functest_st06_func_8010A684(void) { check_copy(st06__func_8010A684, 3); }
+void functest_st08_func_80103ED0(void) { check_copy(st08__func_80103ED0, 4); }
