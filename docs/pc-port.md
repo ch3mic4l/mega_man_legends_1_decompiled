@@ -1069,6 +1069,77 @@ the hook order, a sync before an event, the suppressed modes, nested vblanks) an
 odd-length bursts equal to one burst, a two-tone input against an independent double-precision reading, the step and the
 rounding by hand, rate changes, the path into `cd_input`). Synthetic signals only.
 
+### Sound output (D9 S7)
+
+D9 step S7 (`docs/sound-d9-plan.md`; task `sndsdl1`). The S6 sink gets its first user: `pc_game`'s sound output, one 44,100 Hz
+s16 stereo stream with two optional destinations. `src/pc/sdl/audio.{h,c}` (the sink and the SDL3 device stream; the contract
+is in the header) and `src/pc/runtime/wav_out.{h,c}` (the WAV writer, SDL-free).
+
+**Options** (`pc_game`; `docs/commands.md`, the `make pc-game` row):
+- `--audio-wav FILE`: the frames go to a WAV. FILE follows `--ramhash`'s path rule (`outpath.h`): under `<root>/build` (a
+  relative name is relative to the root), no symbolic link in its directory, not a temporary file's name, an existing file a
+  plain file with one link; it is checked together with the run's other outputs (never a card's file or a `--ramhash`/
+  `--ramlines` result). A refused or uncreatable FILE is `pc_game: setup error: --audio-wav: ...`, exit 2, before the game starts.
+- `--window` opens the SDL3 audio device (default playback device; `SDL_AUDIO_DRIVER` picks the driver) unless `--no-audio`.
+  A device that cannot be opened is one warning line and the run goes on without it. **A headless run never opens a device.**
+- With neither a WAV nor a device no sink is installed and the sound clock does no work (S6's default).
+
+**Timeline.** Installed before the first vblank, after `pc_sound_reset()`, so the frames put are exactly floor(t · 49 / 10) of
+the run's ticks (735 a vblank). The output paces nothing: the virtual clock decides how many frames exist, and a put never
+blocks. At exit (any `exit()`, after the window closes, before SDL shuts down) one line on stderr:
+`pc_game: audio: F frames over T ticks from tick A (V vblanks); WAV data B bytes; device D frames, X dropped`.
+
+**The phase** [P]. The vblank grid is fixed by the CD model's time, not by the install: `pc_clock_reset()` puts the first
+boundary at the next multiple of 150 ticks after `pc_cd_now()`, and the start-up before it has already moved the CD model's
+time. The install tick A is printed so the phase is explicit: A mod 150 = p, and the first vblank comes 150 − p ticks after the
+install. A `--frames N` run stops inside a vblank interval (the frame bound fires part-way through it, after a tail of q ticks),
+so the data is never a whole number of vblanks: T = (150 − p) + (V − 1) · 150 + q = 150 · V − (p − q), F = floor(T · 49 / 10),
+B = 4 · F, file = B + 44. For the US disc with card `a_s2.mcd`, headless (`--cue disks/us/MML.cue --card1 build/pc/cards/a_s2.mcd
+--card1-scratch --frames N --audio-wav build/p3-N.wav`), A = 27,331 (p = 31) and q = 23 in every run, and V = 2N + 7, so
+T = 300N + 1,042, F = 1,470N + 5,105, B = 5,880N + 20,420. Measured (sndsdl1-r2): N = 300 gives 446,105 frames, 91,042 ticks,
+607 vblanks, 1,784,420 data bytes, a 1,784,464-byte file; N = 600 gives 887,105 / 181,042 / 1,207 / 3,548,420 / 3,548,464 (so
+181,042 = 1,207 · 150 − 8 with 8 = p − q); N = 1,000 gives 1,475,105 / 301,042 / 2,007 / 5,900,420 / 5,900,464.
+
+**The WAV** [P]: the canonical 44-byte RIFF/WAVE header (PCM format 1, 2 channels, 44,100 Hz, 16 bits, block align 4, byte rate
+176,400; built byte by byte, little-endian on any host), then the frames as interleaved left/right s16. Both sizes (RIFF at
+offset 4 = 36 + data, data at offset 40) are rewritten after every write and once more on close. Each chunk is appended first,
+then its byte count is published as the committed size (an atomic), then the header is rewritten from it (`pwrite`): the header
+always describes a prefix of whole, fully written frames. Bytes past the committed size (an append the program ended in) are
+allowed; a reader stops at the data size. Covered ends: `exit()` (the close, via `atexit`); SIGINT, SIGTERM and SIGHUP (the card
+host's handler runs the async-signal-safe signal finalizers, `finalizer.h`, before the default action); `ps1_fatal` and the
+closure's stubs (the finalizers run before their `abort()`). **Not covered:** SIGKILL, a power loss (no `fsync`), a plain `abort()`
+or `assert` elsewhere and the crash signals (SIGSEGV, SIGBUS, ...): the header then holds the size of the last rewrite, still a
+prefix of whole frames. [A] SIGABRT is not caught: the deliberate aborts run the finalizers themselves. Sizes are `u32`: the data stops at 0xFFFFFFD8 bytes
+(the largest whole-frame size whose RIFF size fits; about 6.8 h), the frames that fit written, one message. A write error (a
+full disk) is one message and stops the WAV; the game runs on, and the close reports it (`-1`).
+
+**The device** [A]: an `SDL_AudioStream` on the default playback device, 44,100 Hz s16 stereo. The game thread and the device
+share one lock-free single-producer/single-consumer ring (C11 atomics, no mutex) of `PC_AUDIO_QUEUE_CAP_FRAMES` = 4,410 frames
+(100 ms). The game thread writes into it; the consumer is SDL's stream callback on SDL's audio thread, which takes what the
+device asks for (a dry ring: SDL plays silence). Chosen over a pump thread of ours: SDL already runs a thread that knows how much
+it needs. A put never blocks and never calls SDL audio; it adds what fits and **drops the newest** frames beyond it (counted,
+`dropped`): the queued audio stays continuous and the latency bounded. The WAV is written before the ring and always gets every
+frame. A stream that refuses frames in the callback only raises a flag: the game thread reports it once and drops from then on;
+the stream is destroyed at close, never in the callback. While a device is open and has not failed, frames put = frames the
+device took + queued + dropped.
+
+**Before S5** the sink's `render` puts silence, `cd_input` drops the XA frames (counted), `seq_tick` is a no-op: the WAV and the
+device carry the right number of frames, all zero. The S5 adapter (`render` = `pc_spu_render`, `cd_input` = `pc_spu_cd_input`)
+and the S10 sequencer replace these three functions in `audio.c`; nothing else changes.
+
+**Tests** (`pc_selftest`, `src/pc/selftest/audio_out_test.c`; synthetic, files under `build/selftest-audio/`, removed after):
+the header's 44 bytes for a given size, literally, and the clamp; the length after 60 vblanks of the sound clock and after an
+irregular pattern of clock steps (data = floor(ticks · 49 / 10) · 4, the frames read back); the sizes patched on close; an
+injected write error (the run goes on, `frames_in` keeps growing, the close reports it) and a small limit (whole frames);
+the path rule (good relative and absolute names; `../`, `build/../`, outside `build/`, a trailing slash and a symlinked
+directory refused); the device cap on SDL's dummy driver with the device paused (200 puts never block, the queue never passes
+the cap, the drops add up); the ring under contention (a counted ramp put by the game thread while a consumer thread drains it:
+the frames taken come in order, their sum is the sum of the frames the puts accepted, the counters add up, and both the take and
+the drop paths ran); the real callback
+(an unpaused dummy device fed a vblank at a time: no put waits, the callback takes frames, the counters add up); the ends, each
+in a forked child (SIGTERM after a publish, SIGTERM before an append, `ps1_fatal` after a publish: the header holds exactly the
+committed size, 16,096, 12,000 and 16,096 bytes, whole frames, and the file holds at least that plus 44). The selftest links `libpcsdl.a`, `libpcrt.a` and `libgame.a` and is built with `PC_REPO_ROOT`.
+
 ### Non-goals
 
 PAL, analog pads and DualShock modes, rumble, a second pad, the memory-card library (its own `VSync(-1)` time-outs), the real pad protocol and its timing (the HLE is at the Psy-Q API, D8), pacing to real time, the idle hook that ends the main loop's spin on `Frame_vsync_count` (task 12), and a Redux probe
