@@ -317,6 +317,7 @@ define PC_RUNTIME_TESTS
 	build/pc/pc_libgtetest
 	build/pc/pc_threadtest
 	build/pc/pc_sndtest
+	build/pc/pc_sputest
 	build/pc/pc_videotest
 endef
 

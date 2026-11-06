@@ -136,7 +136,8 @@ TREE = ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c", "s
         "src/pc/libgtetest/libgtetest.c", "src/pc/psyq/libsnd.c", "src/pc/psyq/libspu.c", "src/pc/sndtest/sndtest.c",
         "src/pc/sdl/video.c", "src/pc/game/frontend.c", "src/pc/videotest/videotest.c", "src/pc/gpu/display.c", "src/pc/gpu/png.c",
         "src/pc/gpu/framedump.c", "src/pc/functest/main.c", "src/pc/functest/Model_table_entry.c",
-        "src/pc/card/mcd.c", "src/pc/card/card_model.c", "src/pc/psyq/libcard.c", "src/pc/cardtest/cardtest.c"]
+        "src/pc/card/mcd.c", "src/pc/card/card_model.c", "src/pc/psyq/libcard.c", "src/pc/cardtest/cardtest.c",
+        "src/pc/spu/spu_ram.c", "src/pc/spu/adpcm.c", "src/pc/spu/voice.c", "src/pc/sputest/sputest.c"]
 
 
 def make_tree(tmp_path, files=TREE):
@@ -174,16 +175,17 @@ def edges(text):
 
 def test_sources_are_split_into_game_runtime_and_selftest(tmp_path):
     (game, runtime, sdl, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-     padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, videotest, functest, cardtest) = configure_pc.pc_sources(make_tree(tmp_path))
+     padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, sputest, videotest, functest, cardtest) = configure_pc.pc_sources(make_tree(tmp_path))
     assert game == ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c"]     # LOGO's is out
     assert runtime == ["src/pc/card/card_model.c", "src/pc/card/mcd.c", "src/pc/cd/cd_drive.c", "src/pc/cd/cd_image.c", "src/pc/cd/xa.c", "src/pc/data/chunk.c",
                        "src/pc/data/datawalk.c", "src/pc/gpu/display.c", "src/pc/gpu/framedump.c", "src/pc/gpu/gpu_classic.c", "src/pc/gpu/gpu_soft.c", "src/pc/gpu/png.c", "src/pc/gte/gte.c", "src/pc/psyq/libapi.c", "src/pc/psyq/libcard.c", "src/pc/psyq/libcd.c",
                        "src/pc/psyq/libetc.c", "src/pc/psyq/libgpu.c", "src/pc/psyq/libgte.c", "src/pc/psyq/libkernel.c", "src/pc/psyq/libsnd.c", "src/pc/psyq/libspu.c", "src/pc/psyq/libsys.c",
                        "src/pc/runtime/clock.c",
                        "src/pc/runtime/coro.c", "src/pc/runtime/missing.c", "src/pc/runtime/pad.c", "src/pc/runtime/ps1ram.c",
-                       "src/pc/runtime/r4.c"]
+                       "src/pc/runtime/r4.c", "src/pc/spu/adpcm.c", "src/pc/spu/spu_ram.c", "src/pc/spu/voice.c"]
     assert libgtetest == ["src/pc/libgtetest/libgtetest.c"] and "src/pc/libgtetest/libgtetest.c" not in runtime
     assert sndtest == ["src/pc/sndtest/sndtest.c"] and "src/pc/sndtest/sndtest.c" not in runtime
+    assert sputest == ["src/pc/sputest/sputest.c"] and "src/pc/sputest/sputest.c" not in runtime
     assert pcgame == ["src/pc/game/frontend.c", "src/pc/game/pc_main.c"] and "src/pc/game/pc_main.c" not in runtime
     assert functest == ["src/pc/functest/Model_table_entry.c", "src/pc/functest/main.c"] and "src/pc/functest/main.c" not in runtime
     assert cardtest == ["src/pc/cardtest/cardtest.c"] and "src/pc/cardtest/cardtest.c" not in runtime
@@ -268,7 +270,10 @@ def test_archives_hold_the_right_objects(tmp_path):
         "build/pc/obj/src/pc/runtime/missing.o",
         "build/pc/obj/src/pc/runtime/pad.o",
         "build/pc/obj/src/pc/runtime/ps1ram.o",
-        "build/pc/obj/src/pc/runtime/r4.o"]
+        "build/pc/obj/src/pc/runtime/r4.o",
+        "build/pc/obj/src/pc/spu/adpcm.o",
+        "build/pc/obj/src/pc/spu/spu_ram.o",
+        "build/pc/obj/src/pc/spu/voice.o"]
     assert e["build/pc/libgame.a"][0] == "ar"
 
 
@@ -650,13 +655,27 @@ def test_sound_stub_test_program_links_the_runtime_only(tmp_path):
     assert "build/pc/pc_sndtest" in e["pc"][1].split()
 
 
+def test_software_spu_test_program_links_the_runtime_only(tmp_path):
+    text, _ = generate(tmp_path)
+    e = edges(text)
+    flat = text.replace("$\n    ", "")
+    rt = e["build/pc/libpcrt.a"][1]
+    assert "obj/src/pc/spu/adpcm.o" in rt and "obj/src/pc/spu/voice.o" in rt and "sputest" not in rt
+    prog = e["build/pc/pc_sputest"]
+    link = [ln for ln in flat.splitlines() if ln.startswith("build build/pc/pc_sputest:")][0]
+    assert prog[0] == "linkrt" and prog[2]["libs"] == "build/pc/libpcrt.a"
+    assert "libSDL3" not in link and "libgame.a" not in link and "arena.ld" in link
+    assert "obj/src/pc/sputest/sputest.o" in link
+    assert "build/pc/pc_sputest" in e["pc"][1].split()
+
+
 def test_without_a_selftest_the_default_is_the_libraries(tmp_path):
     text, _ = generate(tmp_path, [f for f in TREE if "selftest" not in f and "gputest" not in f
                                                   and "gpusoft/" not in f and "gtetest" not in f
                                                   and "cdtest" not in f and "cdcheck" not in f
                                                   and "xatest" not in f and "xacheck" not in f and "xaplay" not in f
                                                   and "padtest" not in f and "padinput" not in f and "datatest" not in f
-                                                      and "datacheck" not in f and "santest" not in f and "threadtest" not in f and "sndtest" not in f and "/sdl/" not in f
+                                                      and "datacheck" not in f and "santest" not in f and "threadtest" not in f and "sndtest" not in f and "sputest" not in f and "/sdl/" not in f
                                                       and "pc_main" not in f and "frontend" not in f and "videotest" not in f and "functest" not in f and "cardtest" not in f])
     assert "default libs" in text and "pc_selftest" not in text and "pc_gputest" not in text
     assert "pc_gpusoft" not in text and "pc_gtetest" not in text
@@ -697,7 +716,7 @@ def test_ninja_accepts_the_file_and_plans_every_object(tmp_path):
     (bd / "build.ninja").write_text(text.replace("  pool = console\n", ""))
     r = subprocess.run(["ninja", "-n", "-f", "build/pc/build.ninja"], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr + r.stdout
-    assert r.stdout.count("CC ") == 59 and "OVL st05" in r.stdout and "CLOSURE" in r.stdout and "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
+    assert r.stdout.count("CC ") == 63 and "OVL st05" in r.stdout and "CLOSURE" in r.stdout and "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
     assert "LINK build/pc/pc_gputest" in r.stdout and "LINK build/pc/pc_gpusoft" in r.stdout
     assert "LINK build/pc/pc_gtetest" in r.stdout
 
