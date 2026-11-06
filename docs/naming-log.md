@@ -2213,3 +2213,26 @@ st05 twins' names. Three main names are proposed, with no rename: `Load_screen_s
 `Cd_read_buffer_start` and `Debug_mem_view_draw`. `func_8002DE5C` keeps its address name, because
 its records are not identified. The st06 and st08 copies keep address names, as their st05 twins do.
 logo `func_80011DA8` stays ASM (the PC build does not reach it), and so does `func_8001246C`.
+
+## m7-names19 r1
+
+Naming-only pass from `6e9b42182` without merging master. Existing body forms, types, member spellings and comments are retained. Four-branch per-file checks found no competing edits before each file; six-branch checks of both named families found no competing edits at the initial census. Lint-exposing candidates below remain proposals, without repairs to their bodies.
+
+### src/ovl/st1d/text.c
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1d 0x80100E38` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80100FE0` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010101C` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80101904` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80102B08` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80102EC0` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+
+Deferred candidates; baseline code and comments retained:
+
+| Address | Proposed locals | Reason |
+|---|---|---|
+| `st1d func_8010068C` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_801027AC` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_80102D5C` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
