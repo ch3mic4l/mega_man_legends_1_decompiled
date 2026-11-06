@@ -48,8 +48,9 @@ way withdraws the credit:
             `for ([T] i = A; i < B; i++)` (or `<=`, `!=` with A <= B, `++i`, `i += 1`), A an integer literal, B a bare integer
             literal after cpp (grouping parentheses allowed) or `< __ft_countof_X` of a one-dimensional table whose initialiser has
             no designators or elided entries; a cast bound (`(unsigned char)257`), a macro expanding to an expression and any other
-            bound credit nothing. The counter is `int`, `signed` or `unsigned` (`int`), named so in the header or in the last plain
-            declaration before the loop (a `char` or typedef'd counter credits nothing). The body has no break, continue, return,
+            bound credit nothing. The counter is `int`, `signed` or `unsigned` (`int`), named so in the header or at the head of
+            its nearest declaration in scope (a statement after `;`, `{` or `}`, alone or in a list as in `unsigned a, i;`, not
+            under `*` or `[]`), so a `char` or typedef'd counter credits nothing. The body has no break, continue, return,
             goto or label, no write to the variable and no `&` of it, and the call is in the loop's straight-line statements (no if,
             switch, while, `?:` or unproven loop round it). A parameter index takes the literal or proven-loop arguments of its call
             sites, if its body never writes it and the read is unconditional. Any other index (`i = 0; t[i]()`, a pointer to an
