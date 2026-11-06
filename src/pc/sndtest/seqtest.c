@@ -231,7 +231,7 @@ static void table_limits_and_reset(void) {
 static void invalid_ids_and_modes(void) {
     const int invalid[]={-1,32,99};
     int i, status, negative_access_exited_cleanly;
-    pid_t child;
+    pid_t child, waited;
     setup();sep(AT,short_events,sizeof(short_events),2);EQ(SsSepOpen(AT,0,2),0);
     /* Probe the full signed access range in a child: a missing lower bound may fault, and that
      * must become a named failed check instead of taking down the rest of the synthetic suite. */
@@ -242,7 +242,8 @@ static void invalid_ids_and_modes(void) {
         _exit(SsIsEos(INT16_MIN,0)!=0);
     }
     if(child<0)return;
-    EQ(waitpid(child,&status,0),child);
+    waited=waitpid(child,&status,0);EQ(waited,child);
+    if(waited!=child)return;
     negative_access_exited_cleanly=WIFEXITED(status)&&WEXITSTATUS(status)==0;
     EQ(negative_access_exited_cleanly,1);
     if(!negative_access_exited_cleanly)return;
@@ -302,7 +303,33 @@ static void api_records(void) {
     EQ(SsSeqOpen(AT,5),0);record_is(PC_SND_SsSeqOpen,1,AT,5,0,0);
     SsSeqPlay(0,1,3);record_is(PC_SND_SsSeqPlay,1,0,1,3,0);
 }
+
+static void global_event_cap(void) {
+    static u8 events[3*40000+4];
+    int i, a, s;
+    /* Four tracks each contain 40,000 zero-delta program changes and EOT. Their 160,004
+     * dispatches need three hooks at the documented global limit of 65,536 per hook.
+     * Splitting at 40,001 and 80,002 proves the cap spans both tracks and accesses. */
+    for(i=0;i<40000;i++) {events[3*i]=0;events[3*i+1]=0xC0;events[3*i+2]=0;}
+    memcpy(events+3*40000,"\0\xFF\x2F\0",4);
+    setup();sep(AT,events,sizeof(events),2);
+    for(a=0;a<2;a++) {
+        EQ(SsSepOpen(AT,0,2),a);
+        for(s=0;s<2;s++)SsSepPlay(a,s,1,1);
+    }
+    ticks(1);EQ(nseen,65536);
+    EQ(pc_snd_seq_event_count(0,0),40001);EQ(pc_snd_seq_event_count(0,1),25535);
+    EQ(pc_snd_seq_event_count(1,0),0);EQ(pc_snd_seq_event_count(1,1),0);
+    ticks(1);EQ(nseen,131072);
+    EQ(pc_snd_seq_event_count(0,1),40001);EQ(pc_snd_seq_event_count(1,0),40001);
+    EQ(pc_snd_seq_event_count(1,1),11069);
+    ticks(1);EQ(nseen,160004);
+    for(a=0;a<2;a++)for(s=0;s<2;s++) {
+        EQ(pc_snd_seq_event_count(a,s),40001);EQ(SsIsEos(a,s),0);
+    }
+}
 void pc_sndtest_sequences(void) {
     timing_and_voices();pitches_ranges_controls();controls_repeats_sep();bounds_and_allocator();
     table_limits_and_reset();invalid_ids_and_modes();api_records();
+    global_event_cap();
 }

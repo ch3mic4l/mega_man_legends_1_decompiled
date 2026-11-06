@@ -129,7 +129,6 @@ void pc_snd_reset(void) {
     memset(vabs, 0, sizeof(vabs));
     pc_snd_seq_reset();
     reserved_voices = 0;
-
 }
 
 s32 pc_snd_reserved_voices(void) {

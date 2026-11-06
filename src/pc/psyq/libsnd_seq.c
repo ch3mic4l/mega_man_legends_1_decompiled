@@ -13,7 +13,7 @@
 #define ACCESS_MAX 32
 #define TRACK_MAX 32
 #define SOUND_HZ 60u                 /* [A] nominal NTSC sound cadence; S2/S6 measure suppression/phase */
-#define EVENT_BUDGET 65536            /* malformed zero-time loops yield to the next tick */
+#define EVENT_BUDGET 65536            /* global dispatch cap per tick, across all accesses/tracks */
 
 typedef struct {
     u32 pos, end;
@@ -298,18 +298,20 @@ static void dispatch(int a, int s) {
     if (!next(t)) silence(a, s);       /* mutated live RAM is checked again at every event */
 }
 /* Consume all events due in the given time budget; leftover sub-delta time crosses tempo changes exactly.
- * A play starts zero-delta events on the first hook (tick 1), not inside the API call [A; S2 will measure]. */
+ * A play starts zero-delta events on the first hook (tick 1), not inside the API call [A; S2 will measure].
+ * At the global cap, drop this tick's remaining time, including for unvisited tracks. Cursors survive
+ * for the next hook, so dense zero-time input cannot monopolize one frame. */
 void pc_snd_seq_tick(void) {
-    int a, s;
+    int a, s, events = 0;
     sound_tick++;
     for (a = 0; a < ACCESS_MAX; a++) if (accesses[a].open) {
         for (s = 0; s < accesses[a].count; s++) {
             Track *t = &accesses[a].track[s];
             uint64_t budget = (uint64_t)t->resolution * 1000000;
-            int events = 0;
-            while (t->state == 1 && t->wait <= budget && events++ < EVENT_BUDGET) {
+            while (t->state == 1 && t->wait <= budget) {
                 budget -= t->wait;
                 dispatch(a, s);
+                if (++events == EVENT_BUDGET) return;
             }
             if (t->state == 1 && t->wait > budget) t->wait -= budget;
         }
