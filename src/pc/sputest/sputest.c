@@ -1405,7 +1405,11 @@ static void test_mix_negative(void) {
  *   left  VOLX 7FFEh (3FFFh): (7FFFh * 32766) >> 15 = 32765;  1000 * 32765 >> 15 = 999
  *   right VOLX -7FFEh (4001h): (7FFFh * -32766) >> 15 = -32766; 1000 * -32766 >> 15 = -1000
  * and the main volume 4000h (-8000h) negates both exactly: -999 and 1000. Scaling the sample by the envelope first (999)
- * and then by the volume gives -998 and 999. */
+ * and then by the volume gives -998 and 999. The envelope (adsr.c) is held at 7FFFh by its ADSR words: ADSR1 000Fh attacks
+ * linearly at shift 0, step 7 (+3800h a tick: 3800h, 7000h, then 7FFFh on tick 3), sustain level (15 + 1) * 800h = 8000h,
+ * so decay passes to sustain on that tick; ADSR2 1FC0h is the sustain rate 7Fh, which never steps. */
+#define ENV_ORDER_ADSR1 0x000F
+#define ENV_ORDER_ADSR2 0x1FC0
 static void test_mix_env_order(void) {
     u8 b[16];
     int16_t o[2], frames[5][2];
@@ -1416,7 +1420,14 @@ static void test_mix_env_order(void) {
     pc_spu_reset();
     make_block1(b, 0, 0, PC_SPU_FLAG_START | PC_SPU_FLAG_END | PC_SPU_FLAG_REPEAT, 0, 0, 3);
     put_block(BLK_HIGH, b);
-    set_voice(5, BLK_HIGH, BLK_HIGH, 0x0CA0);
+    memset(&p, 0, sizeof(p));
+    p.set = PC_SPU_SET_ALL;
+    p.vol_l = p.vol_r = 0x3FFF;
+    p.pitch = 0x0CA0;
+    p.start = p.repeat = BLK_HIGH;
+    p.adsr1 = ENV_ORDER_ADSR1;
+    p.adsr2 = ENV_ORDER_ADSR2;
+    EQ(pc_spu_voice_set(5, &p), 0);
     pc_spu_key_on(1u << 5);
     for (t = 0; t < 5; t++) {               /* the voice alone: the raw sample and the envelope of tick 5 */
         env = pc_spu_voice_step(5, o);
@@ -1432,6 +1443,8 @@ static void test_mix_env_order(void) {
     p.vol_r = 0x4001;
     p.pitch = 0x0CA0;
     p.start = p.repeat = BLK_HIGH;
+    p.adsr1 = ENV_ORDER_ADSR1;
+    p.adsr2 = ENV_ORDER_ADSR2;
     EQ(pc_spu_voice_set(5, &p), 0);
     pc_spu_key_on(1u << 5);
     pc_spu_main_volume(0x4000, 0x4000);
