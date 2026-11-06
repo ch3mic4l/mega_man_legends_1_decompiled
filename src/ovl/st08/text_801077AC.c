@@ -1544,11 +1544,198 @@ void func_80109BF8(StgRec *rec, u32 arg1) {
     }
 }
 
+/* Checks whether the record has reached its route cell and prepares the next turn (the st05 func_8012114C copy).
+ * FUNCTIONAL; equivalence test: src/pc/functest/st05_func_8012114C.c. The st05 copy's C, ported unchanged: x and z sit in
+ * swapped registers, 12 differing lines (docs/hard-m7-arrarg1.md, docs/hard-m7-families9.md). */
+#ifdef NON_MATCHING
+s32 func_80109DF4(u8 *record_bytes) {
+    StgRec *obj = (StgRec *)record_bytes;
+    StgSubCCCell *sub = (StgSubCCCell *)(record_bytes + 0xCC); /* PS1-layout */
+    u8 direction;
+    u8 turn_bit;
+    s16 cell_z;
+    s16 cell_x;
+    s32 cell_offset_sum;
+    s32 at_corner;
+
+    if ((sub->flags & 0xE0) == 0x40) {
+        Stg_cell_select_next(obj);
+        sub->flags &= 0xBF;
+        return 0;
+    }
+    at_corner = 0;
+    direction = obj->f56 >> 10;
+    sub->dir = direction;
+    cell_x = (obj->pos.x >> 9) + 0x40;
+    cell_z = (obj->pos.z >> 9) + 0x40;
+    if (direction == 0) {
+        cell_z += 1;
+    } else if (direction == 1) {
+        cell_x += 1;
+    }
+    if (cell_x == PS1_P(u8, sub->tbl)[sub->idx * 8] && cell_z == PS1_P(u8, sub->tbl)[sub->idx * 8 + 1]) {
+        turn_bit = (PS1_P(u8, sub->tbl)[sub->idx * 8 + 2] & 0x10) >> 4;
+        cell_offset_sum = (obj->pos.x & 0x1FF) + (obj->pos.z & 0x1FF);
+        sub->f12 = cell_offset_sum;
+        if (sub->dir < 2) {
+            sub->f12 = 0x200 - cell_offset_sum;
+        }
+        sub->f16 = cell_x - 0x40;
+        sub->f18 = cell_z - 0x40;
+        if (sub->dir & 1) {
+            sub->f18 = (((turn_bit + ((sub->dir >> 1) & 1) + 1) & 1) * 2) - 1 + sub->f18;
+        } else {
+            sub->f16 += (((turn_bit + ((sub->dir >> 1) & 1)) & 1) * 2) - 1;
+        }
+        sub->f16 = (u32)(s32)sub->f16 << 9;
+        sub->f18 = (u32)(s32)sub->f18 << 9;
+        if (turn_bit) {
+            sub->turn = (sub->dir + 3) & 3;
+        } else {
+            sub->turn = (sub->dir + 1) & 3;
+        }
+        at_corner = 1;
+    }
+    return at_corner;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80109DF4);
+#endif
 
+/* Places the record at the point offset from its centre by a (cos, sin) step of its heading, then snaps it with func_80030150.
+ * FUNCTIONAL; equivalence test: src/pc/functest/st05_func_80121314.c. The st05 copy's C, ported unchanged (same asm). */
+#ifdef NON_MATCHING
+void func_80109FBC(StgRec *arg0) {
+    s8 sign = 1;
+    u32 cosv; /* unsigned steps preserve the MIPS low-word coordinate updates */
+    u32 sinv;
+    StgSubCCCell *sub = (StgSubCCCell *)((u8 *)arg0 + 0xCC); /* PS1-layout: centre, direction and heading cell */
+
+    if (PS1_P(u8, arg0->fCC)[arg0->fDA * 8 + 2] & 0x10) {
+        sign = -1;
+    }
+    cosv = rcos(arg0->fDE) * 8192;
+    sinv = rsin(arg0->fDE) * 8192;
+    arg0->f1C = sub->f16 * 65536; /* PS1-layout */
+    arg0->f24 = sub->f18 * 65536; /* PS1-layout */
+    if (arg0->padD8[0] == 0) {
+        arg0->f24 -= sinv;
+        arg0->f1C += sign * cosv;
+    } else if (arg0->padD8[0] == 1) {
+        arg0->f1C -= sinv;
+        arg0->f24 -= sign * cosv;
+    } else if (arg0->padD8[0] == 2) {
+        arg0->f24 += sinv;
+        arg0->f1C -= sign * cosv;
+    } else {
+        arg0->f1C += sinv;
+        arg0->f24 += sign * cosv;
+    }
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
+    arg0->f56 = (sub->dir << 10) + sign * (u16)sub->f12;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80109FBC);
+#endif
 
+/* Updates route speed and acceleration toward the target halfword at fDC; the route entry and distance select braking thresholds and masks 0x01/0x10.
+ * FUNCTIONAL; equivalence test: src/pc/functest/st05_func_801214A0.c. The st05 copy's C (func_801214A0), ported unchanged (same asm). */
+#ifdef NON_MATCHING
+void func_8010A148(u8 *record_bytes) {
+    StgRec *obj = (StgRec *)record_bytes;
+    StgSubCC *sub = (StgSubCC *)((u8 *)obj + 0xCC); /* PS1-layout */
+    u8 flags = obj->fDB;
+    s16 target_speed = obj->fDC;
+    s32 accel_limit = 8;
+    u8 *row = PS1_P(u8, obj->fCC) + obj->fDA * 8;
+    s32 dx = ((row[0] - 0x40) * 512) - obj->pos.x; /* PS1-layout */
+    s32 dz = ((row[1] - 0x40) * 512) - obj->pos.z; /* PS1-layout */
+    s32 distance_sum;
+    s32 braking_distance;
+    u32 route_mode = row[2] & 0xE0; /* PS1-layout */
+
+    if (dx < 0) {
+        dx = -dx;
+    }
+    if (dz < 0) {
+        dz = -dz;
+    }
+    distance_sum = dx + dz;
+    obj->fE0 = distance_sum + 0x1FF;
+    if (flags & 4) {
+        accel_limit = 0x20;
+    }
+    if ((flags & 0x11) == 0) {
+        if (route_mode != 0) {
+            s32 speed_term = obj->f44;
+
+            s32 base = (speed_term * ((speed_term >> 4) + 6)) >> 4;
+
+            braking_distance = base + 0x180;
+            if (route_mode == 0x40) {
+                braking_distance = base + 0x380;
+            } else if (route_mode == 0x60) {
+                braking_distance = base + 0x580;
+            }
+            if (braking_distance >= (s16)distance_sum) {
+                sub->f0F |= 0x10;
+                obj->f4C = 0;
+            }
+        } else {
+            s32 speed_term = obj->f44 - 0x140;
+
+            braking_distance = ((speed_term * speed_term) >> 7) - speed_term + 0x400;
+            if (braking_distance >= (s16)distance_sum) {
+                obj->fDB = flags | 1;
+                if (obj->f4C > 0) {
+                    obj->f4C = 0;
+                }
+            }
+        }
+    }
+    if (obj->f44 < target_speed) {
+        if (obj->f4C < 0) {
+            obj->f4C = 0;
+        }
+        if (obj->f44 < target_speed - 0xD) {
+            if (obj->f4C < accel_limit) {
+                obj->f4C++;
+            }
+        } else if (obj->f4C >= 3) {
+            obj->f4C -= 2;
+        } else {
+            obj->f44 = target_speed;
+            obj->f4C = 0;
+        }
+        obj->f44 += obj->f4C;
+        if (obj->f44 > target_speed) {
+            obj->f44 = target_speed;
+            obj->f4C = 0;
+        }
+    } else if (target_speed < obj->f44) {
+        if (obj->f4C > 0) {
+            obj->f4C = 0;
+        }
+        if (target_speed + 0xD < obj->f44) {
+            if (-accel_limit < obj->f4C) {
+                obj->f4C--;
+            }
+        } else if (obj->f4C < -2) {
+            obj->f4C += 2;
+        } else {
+            obj->f44 = target_speed;
+            obj->f4C = 0;
+        }
+        obj->f44 += obj->f4C;
+        if (obj->f44 < target_speed) {
+            obj->f44 = target_speed;
+            obj->f4C = 0;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010A148);
+#endif
 
 /* Tilts the record to the ground slope: samples func_8004920C at two points step apart (x if f56 bit 10, else z), adds 3x the height
  * difference (sign from f56 bit 11) to the pitch f54, then subtracts f4C halved (f4C > 0) or doubled. Called with step 0x100; step 0 does nothing.

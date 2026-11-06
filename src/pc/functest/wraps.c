@@ -436,6 +436,19 @@ void func_8002E3D0(void *head) {
     }
 }
 
+/* func_8002DEEC is C (FUNCTIONAL) in its caller func_8002DE5C's unit (a FUNCTEST_DOUBLES entry, as func_8002E3D0 above): this strong definition is what the caller reaches, the recording
+ * hook of func_8002DE5C's test when it is set, else the production function (the equivalence test of the same file, src/pc/functest/func_8002DEEC.c) */
+FtModelBlock *ft_hook_func_8002DEEC;
+void __real_func_8002DEEC(u8 *obj);
+void func_8002DEEC(u8 *obj);
+void func_8002DEEC(u8 *obj) {
+    if (ft_hook_func_8002DEEC != NULL) {
+        ft_hook_func_8002DEEC(obj);
+    } else {
+        __real_func_8002DEEC(obj);
+    }
+}
+
 /* func_8002C0C4 is C in its caller func_8002BD48's unit now (a FUNCTEST_DOUBLES entry, as func_8002B644 above): this strong definition is what every caller reaches, the recording hook of
  * func_8002BD48's test when it is set, else the production function (the equivalence test of src/pc/functest/func_8002C0C4.c) */
 void func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags) {

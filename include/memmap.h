@@ -36,6 +36,11 @@
 #define PS1_SCRATCH_SIZE 0x2000
 #define SCRATCHPAD(off) (PS1_SCRATCH_BASE + (off))
 
+/* the ends of the two backward sweeps of 0x560-byte records func_8002DE5C hands to func_8002DEEC (4 and 16 records, highest first; the records are not
+ * identified: the sweeps overlap the 0x5A4-byte pool at 0x800C3580 and the 0x3C0-byte pool at 0x8009F108 with another stride, docs/hard-m7-lane4g.md) */
+#define JOINTREC_A_END 0x800C4B00
+#define JOINTREC_B_END 0x800A4708
+
 /* the last word addresses func_80012988 accepts for its cursor: 0x80 bytes below the end of RAM, and the end of the scratchpad's first 0x380 bytes */
 #define PS1_KSEG0_CURSOR_LIMIT 0x801FFF80
 #define PS1_SCRATCH_CURSOR_LIMIT 0x1F800380

@@ -1514,7 +1514,71 @@ void func_8011A2B4(StgRec *rec) {
     }
 }
 
+/* Compares two route actors on the same axis cell; a nearer one can lower the target speed (mask 0x02), one closer than 0x3C0 stops it (mask 0x04).
+ * FUNCTIONAL; equivalence test: src/pc/functest/st05_func_8012A16C.c. The st05 copy's C (func_8012A16C), ported unchanged (same asm). */
+#ifdef NON_MATCHING
+void func_8011A59C(StgRec *obj, StgRec *other) {
+    StgSubCC *cell = (StgSubCC *)((u8 *)obj + 0xCC); /* PS1-layout */
+    StgSubCC *other_cell = (StgSubCC *)((u8 *)other + 0xCC); /* PS1-layout */
+    u16 directions; /* four flag bytes combine to at most 0x3FFF */
+    s16 obj_axis_cell;
+    s16 other_axis_cell;
+    s32 distance_limit;
+    s32 signed_distance;
+    s32 speed_delta;
+    s16 narrow_distance;
+
+    directions = obj->padD8[1] | (obj->padD8[0] << 2) | (other->padD8[1] << 4) | (other->padD8[0] << 6);
+    if (directions & 1) {
+        obj_axis_cell = (obj->pos.z >> 9) + 0x40;
+        other_axis_cell = (other->pos.z >> 9) + 0x40;
+        if (obj->f09 == 2 && (directions & 0xC) == 8) {
+            obj_axis_cell += 1;
+        }
+        if (other->f09 == 2 && ((directions & 0x30) == 0 || (directions & 0xF3) == 0xB3 || (directions & 0xF3) == 0x91)) {
+            other_axis_cell += 1;
+        }
+    } else {
+        obj_axis_cell = (obj->pos.x >> 9) + 0x40;
+        other_axis_cell = (other->pos.x >> 9) + 0x40;
+        if (obj->f09 == 2 && (directions & 0xC) == 0xC) {
+            obj_axis_cell += 1;
+        }
+        if (other->f09 == 2 && ((directions & 0x30) == 0x10 || (directions & 0xF3) == 0xE2 || (directions & 0xF3) == 0xC0)) {
+            other_axis_cell += 1;
+        }
+    }
+    if (obj_axis_cell != other_axis_cell) {
+        return;
+    }
+    speed_delta = obj->f44 - other->f44;
+    distance_limit = (speed_delta * ((speed_delta >> 4) + 6)) >> 4;
+    if (obj->f44 > 0x100 || obj->f44 == 0) {
+        distance_limit += 0x600;
+    } else {
+        distance_limit += 0x400;
+    }
+    if (directions & 1) {
+        narrow_distance = signed_distance = ((directions & 3) - 2) * (other->pos.x - obj->pos.x);
+    } else {
+        narrow_distance = signed_distance = ((directions & 3) - 1) * (other->pos.z - obj->pos.z);
+    }
+    if (narrow_distance < 0 || narrow_distance >= distance_limit || narrow_distance >= cell->f14) {
+        return;
+    }
+    if (obj->f44 > other_cell->f10) {
+        cell->f10 = other_cell->f10;
+    }
+    cell->f0F |= 2;
+    if (narrow_distance < 0x3C0) {
+        cell->f0F |= 4;
+        cell->f10 = 0;
+    }
+    cell->f14 = signed_distance;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011A59C);
+#endif
 
 /* Four halfwords of a box (PS1-layout, 8 bytes). */
 typedef struct {
@@ -2377,7 +2441,63 @@ void func_8011C694(StgRec *rec, u32 dispatch_arg) {
 }
 
 
+/* Checks whether the record has reached its route cell and prepares the next turn (the st05 func_8012114C copy).
+ * FUNCTIONAL; equivalence test: src/pc/functest/st05_func_8012114C.c. The st05 copy's C, ported unchanged: x and z sit in
+ * swapped registers, 12 differing lines (docs/hard-m7-arrarg1.md, docs/hard-m7-families9.md). */
+#ifdef NON_MATCHING
+s32 func_8011C890(u8 *record_bytes) {
+    StgRec *obj = (StgRec *)record_bytes;
+    StgSubCCCell *sub = (StgSubCCCell *)(record_bytes + 0xCC); /* PS1-layout */
+    u8 direction;
+    u8 turn_bit;
+    s16 cell_z;
+    s16 cell_x;
+    s32 cell_offset_sum;
+    s32 at_corner;
+
+    if ((sub->flags & 0xE0) == 0x40) {
+        Stg_cell_select_next(obj);
+        sub->flags &= 0xBF;
+        return 0;
+    }
+    at_corner = 0;
+    direction = obj->f56 >> 10;
+    sub->dir = direction;
+    cell_x = (obj->pos.x >> 9) + 0x40;
+    cell_z = (obj->pos.z >> 9) + 0x40;
+    if (direction == 0) {
+        cell_z += 1;
+    } else if (direction == 1) {
+        cell_x += 1;
+    }
+    if (cell_x == PS1_P(u8, sub->tbl)[sub->idx * 8] && cell_z == PS1_P(u8, sub->tbl)[sub->idx * 8 + 1]) {
+        turn_bit = (PS1_P(u8, sub->tbl)[sub->idx * 8 + 2] & 0x10) >> 4;
+        cell_offset_sum = (obj->pos.x & 0x1FF) + (obj->pos.z & 0x1FF);
+        sub->blend = cell_offset_sum;
+        if (sub->dir < 2) {
+            sub->blend = 0x200 - cell_offset_sum;
+        }
+        sub->edge_x = cell_x - 0x40;
+        sub->edge_z = cell_z - 0x40;
+        if (sub->dir & 1) {
+            sub->edge_z = (((turn_bit + ((sub->dir >> 1) & 1) + 1) & 1) * 2) - 1 + sub->edge_z;
+        } else {
+            sub->edge_x += (((turn_bit + ((sub->dir >> 1) & 1)) & 1) * 2) - 1;
+        }
+        sub->edge_x = (u32)(s32)sub->edge_x << 9;
+        sub->edge_z = (u32)(s32)sub->edge_z << 9;
+        if (turn_bit) {
+            sub->turn = (sub->dir + 3) & 3;
+        } else {
+            sub->turn = (sub->dir + 1) & 3;
+        }
+        at_corner = 1;
+    }
+    return at_corner;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011C890);
+#endif
 
 /* With track = rec + 0xCC: sign = -1 when byte 2 of entry byte +0xDA of the table at +0xCC has mask 0x10, else 1. x and z are the halfwords at
  * +0xE2 and +0xE4 << 16; byte +0xD8 (0, 1, 2, other) picks how rsin(a) * 0x2000 and sign * rcos(a) * 0x2000 (a = the halfword at +0xDE) are
@@ -2420,7 +2540,104 @@ void func_8011CA58(u8 *rec) {
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011CA58);
 #endif
 
+/* Updates route speed and acceleration toward the target halfword at fDC; the route entry and distance select braking thresholds and masks 0x01/0x10.
+ * FUNCTIONAL; equivalence test: src/pc/functest/st05_func_801214A0.c. The st05 copy's C (func_801214A0), ported unchanged (same asm). */
+#ifdef NON_MATCHING
+void func_8011CBE4(u8 *record_bytes) {
+    StgRec *obj = (StgRec *)record_bytes;
+    StgSubCC *sub = (StgSubCC *)((u8 *)obj + 0xCC); /* PS1-layout */
+    u8 flags = obj->fDB;
+    s16 target_speed = obj->fDC;
+    s32 accel_limit = 8;
+    u8 *row = PS1_P(u8, obj->fCC) + obj->fDA * 8;
+    s32 dx = ((row[0] - 0x40) * 512) - obj->pos.x; /* PS1-layout */
+    s32 dz = ((row[1] - 0x40) * 512) - obj->pos.z; /* PS1-layout */
+    s32 distance_sum;
+    s32 braking_distance;
+    u32 route_mode = row[2] & 0xE0; /* PS1-layout */
+
+    if (dx < 0) {
+        dx = -dx;
+    }
+    if (dz < 0) {
+        dz = -dz;
+    }
+    distance_sum = dx + dz;
+    obj->fE0 = distance_sum + 0x1FF;
+    if (flags & 4) {
+        accel_limit = 0x20;
+    }
+    if ((flags & 0x11) == 0) {
+        if (route_mode != 0) {
+            s32 speed_term = obj->f44;
+
+            s32 base = (speed_term * ((speed_term >> 4) + 6)) >> 4;
+
+            braking_distance = base + 0x180;
+            if (route_mode == 0x40) {
+                braking_distance = base + 0x380;
+            } else if (route_mode == 0x60) {
+                braking_distance = base + 0x580;
+            }
+            if (braking_distance >= (s16)distance_sum) {
+                sub->f0F |= 0x10;
+                obj->f4C = 0;
+            }
+        } else {
+            s32 speed_term = obj->f44 - 0x140;
+
+            braking_distance = ((speed_term * speed_term) >> 7) - speed_term + 0x400;
+            if (braking_distance >= (s16)distance_sum) {
+                obj->fDB = flags | 1;
+                if (obj->f4C > 0) {
+                    obj->f4C = 0;
+                }
+            }
+        }
+    }
+    if (obj->f44 < target_speed) {
+        if (obj->f4C < 0) {
+            obj->f4C = 0;
+        }
+        if (obj->f44 < target_speed - 0xD) {
+            if (obj->f4C < accel_limit) {
+                obj->f4C++;
+            }
+        } else if (obj->f4C >= 3) {
+            obj->f4C -= 2;
+        } else {
+            obj->f44 = target_speed;
+            obj->f4C = 0;
+        }
+        obj->f44 += obj->f4C;
+        if (obj->f44 > target_speed) {
+            obj->f44 = target_speed;
+            obj->f4C = 0;
+        }
+    } else if (target_speed < obj->f44) {
+        if (obj->f4C > 0) {
+            obj->f4C = 0;
+        }
+        if (target_speed + 0xD < obj->f44) {
+            if (-accel_limit < obj->f4C) {
+                obj->f4C--;
+            }
+        } else if (obj->f4C < -2) {
+            obj->f4C += 2;
+        } else {
+            obj->f44 = target_speed;
+            obj->f4C = 0;
+        }
+        obj->f44 += obj->f4C;
+        if (obj->f44 < target_speed) {
+            obj->f44 = target_speed;
+            obj->f4C = 0;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011CBE4);
+#endif
 
 /* When span is not 0: probe = pos with y - 0x80, bits = f56 >> 10. x (bits mask 1, else z) -= span >> 1, h1 = func_8004920C(probe), then += span,
  * h2 = func_8004920C(probe). f54 += ((bits & 2) - 1) * ((s16)h2 - (s16)h1) * 3, then f54 -= (f4C > 0) ? f4C >> 1 : f4C * 2. */
