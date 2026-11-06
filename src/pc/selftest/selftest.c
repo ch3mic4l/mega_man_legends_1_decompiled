@@ -3,6 +3,7 @@
 #include "ps1ptr.h"
 #include "r4.h"
 #include "runtime.h"
+#include "selftest_cases.h"
 
 #include <SDL3/SDL.h>
 
@@ -34,6 +35,15 @@ static void check(int ok, const char *what, int line) {
     if (!ok) {
         n_failed++;
         fprintf(stderr, "selftest.c:%d: FAILED: %s\n", line, what);
+    }
+}
+
+/* the same, for a case file (selftest_cases.h) */
+static void check_in(int ok, const char *what, const char *file, int line) {
+    n_checks++;
+    if (!ok) {
+        n_failed++;
+        fprintf(stderr, "%s:%d: FAILED: %s\n", file, line, what);
     }
 }
 
@@ -376,6 +386,7 @@ int main(void) {
     test_arena();
     test_overlays();
     test_sdl();
+    selftest_sound_clock(check_in);
     if (n_failed != 0) {
         printf("pc-selftest: FAIL (%d of %d checks failed)\n", n_failed, n_checks);
         return 1;
