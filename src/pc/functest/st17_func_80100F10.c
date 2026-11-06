@@ -1,12 +1,14 @@
 /* DATA-OK: synthetic records. Asm F10..112C: five states plus default,
- * signed counters, motion call, animation comparison and final draw call. */
+ * signed counters, motion call, post-call AC/AD/state reloads and final draw. */
 #include "st17_ftcov1o.h"
 #include "objhdr.h"
 void st17__func_80100F10(ObjHdr *);
 void functest_st17_func_80100F10(void) {
     static const int counters[]={-128,-1,0,59,60,63,64,127};
-    for(unsigned state=0;state<7;state++) for(unsigned x=0;x<8;x++) for(unsigned y=0;y<8;y++) for(int mode=0;mode<4;mode++) {
+    for(unsigned state=0;state<7;state++) for(unsigned x=0;x<8;x++) for(unsigned y=0;y<8;y++) for(int mode=0;mode<4;mode++)
+        for(unsigned motion=0;motion<(state==4?4u:1u);motion++) {
         o_begin(state==6?255:state,mode&1);
+        o_motion_tail=motion;
         o_expected[0xC]=counters[x]; o_expected[0xD]=counters[y];
         if(mode&2) o_expected[0xAD]=0x92;
         o_start(); o_copy();
