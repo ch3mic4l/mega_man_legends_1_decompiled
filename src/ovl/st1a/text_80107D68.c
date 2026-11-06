@@ -1214,7 +1214,7 @@ void func_8010A384(StgRec *record) {
             record->pos = record->f354;
             goto snap;
         }
-        /* codegen: the original reloads f362 through the tail pointer (+0x1A, same halfword as arg0->f362, so this is always true here); arg0->f362 compiles
+        /* codegen: the original reloads f362 through the tail pointer (+0x1A, same halfword as record->f362, so this is always true here); record->f362 compiles
          * differently, and StgSubTail has no f1A field */
         if (*(s16 *)((u8 *)tail + 0x1A) == 0) { /* PS1-layout */
             goto step;
@@ -2173,7 +2173,7 @@ extern u16 D_80131DF0[];
 
 /* Sets f00 |= 2, f02 = D_80131DDC[f03] and calls func_8002F9C4(rec, 0); f02 is then overwritten
  * with 0x30. Sets f158 = 0x02000200, the word over f15C/f15E = 0x42100200, f78 = 0, fAC =
- * D_80131DF0[f03], fAD = 0xFF, *arg1 = 0, f08 = 1, f09 = 0, state = 0 and f0B = 0. */
+ * D_80131DF0[f03], fAD = 0xFF, *sub = 0, f08 = 1, f09 = 0, state = 0 and f0B = 0. */
 #ifdef NON_MATCHING
 void func_8010C3CC(StgRec *record, s16 *sub) {
     record->f00 |= 2;
