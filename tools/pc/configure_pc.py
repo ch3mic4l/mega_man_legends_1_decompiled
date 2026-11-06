@@ -44,6 +44,8 @@ Host `gcc -m64` compiles
     `arena.ld`: no SDL3, no game code in the repository;
   * the sound-stub test program `src/pc/sndtest/` (the libsnd/libspu stubs on synthetic VAB heads; its `--replay` mode is
     `tools/pc/libsnd_check.py`'s C side), linked with `libpcrt.a` and `arena.ld`: no SDL3, no game code, no game data;
+  * the software-SPU test program `src/pc/sputest/` (the SPU core of `src/pc/spu/` on hand-built ADPCM blocks), linked with
+    `libpcrt.a` and `arena.ld`: no SDL3, no game code, no game data;
   * the game program `src/pc/game/` (`pc_game`, in the `pc` target): the entry point, `libgame.a`, `libpcrt.a`, `syms.ld` and the
     closure's stubs and R4 table. `tools/pc/closure.py` (the `closure` rule) reads `libgame.a`, `libpcrt.a` and the matching ELF
     and writes `<build>/closure/{stubs.c,r4_main.c,closure.json}` (rewritten only when their content changes: `restat`); both
@@ -90,6 +92,7 @@ GPUSOFT_DIR = "src/pc/gpusoft/"
 GTETEST_DIR = "src/pc/gtetest/"
 LIBGTETEST_DIR = "src/pc/libgtetest/"
 SNDTEST_DIR = "src/pc/sndtest/"
+SPUTEST_DIR = "src/pc/sputest/"
 VIDEOTEST_DIR = "src/pc/videotest/"
 CDTEST_DIR = "src/pc/cdtest/"
 CDCHECK_DIR = "src/pc/cdcheck/"
@@ -113,6 +116,7 @@ GPUSOFT_NAME = "pc_gpusoft"
 GTETEST_NAME = "pc_gtetest"
 LIBGTETEST_NAME = "pc_libgtetest"
 SNDTEST_NAME = "pc_sndtest"
+SPUTEST_NAME = "pc_sputest"
 VIDEOTEST_NAME = "pc_videotest"
 CDTEST_NAME = "pc_cdtest"
 CDCHECK_NAME = "pc_cdcheck"
@@ -128,7 +132,7 @@ THREADTEST_NAME = "pc_threadtest"
 PCGAME_NAME = "pc_game"
 FUNCTEST_NAME = "pc_functest"
 CARDTEST_NAME = "pc_cardtest"
-RUNTIME_INCLUDES = ["-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/gte", "-Isrc/pc/cd", "-Isrc/pc/data", "-Isrc/pc/card", "-Isrc/pc/sdl"]
+RUNTIME_INCLUDES = ["-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/gte", "-Isrc/pc/cd", "-Isrc/pc/data", "-Isrc/pc/card", "-Isrc/pc/sdl", "-Isrc/pc/spu"]
 JOBS = jobs.PC_JOBS
 
 # the PC build of the shared C (docs/PLAN.md 2.7, item 1). -std=gnu17: gcc 13's default, pinned because gcc 15 defaults to C23 (`f()` = no parameters, no old-style definitions). -fcommon: the PS1 compilers' tentative-definition model.
@@ -733,17 +737,17 @@ def pc_sources(root):
     runtime (src/pc/ without the test programs' directories and the SDL3 input), then the SDL3 input's, the self-test's, the
     GPU test's, the software-GPU test's, the GTE test's, the CD test's, the CD exit test's, the XA test's, the XA exit
     test's, the XA player's, the clock-and-pad test's, the pad-input test's, the data test's and the data exit test's.
-    the sanitizer controls' (built in the sanitizer tree only), the thread test's, the game program's, the libgte test's, the sound-stub test's, the video test's, the FUNCTIONAL equivalence test's and the memory-card test's.
+    the sanitizer controls' (built in the sanitizer tree only), the thread test's, the game program's, the libgte test's, the sound-stub test's, the software-SPU test's, the video test's, the FUNCTIONAL equivalence test's and the memory-card test's.
     Returns (game, runtime, sdl, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-    padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, videotest, functest, cardtest)."""
+    padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, sputest, videotest, functest, cardtest)."""
     every = sorted(p.relative_to(root).as_posix() for p in (root / "src").rglob("*.c"))
     (game, runtime, sdl, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-     padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, videotest, functest, cardtest) = ([] for _ in range(24))
+     padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, sputest, videotest, functest, cardtest) = ([] for _ in range(25))
     by_dir = [(SELFTEST_DIR, selftest), (GPUTEST_DIR, gputest), (GPUSOFT_DIR, gpusoft), (GTETEST_DIR, gtetest),
               (CDTEST_DIR, cdtest), (CDCHECK_DIR, cdcheck), (XATEST_DIR, xatest), (XACHECK_DIR, xacheck),
               (XAPLAY_DIR, xaplay), (PADTEST_DIR, padtest), (PADINPUT_DIR, padinput), (DATATEST_DIR, datatest),
               (DATACHECK_DIR, datacheck), (SANTEST_DIR, santest), (THREADTEST_DIR, threadtest), (PCGAME_DIR, pcgame),
-              (LIBGTETEST_DIR, libgtetest), (SNDTEST_DIR, sndtest), (VIDEOTEST_DIR, videotest), (FUNCTEST_DIR, functest), (CARDTEST_DIR, cardtest), (SDL_SRC_DIR, sdl)]
+              (LIBGTETEST_DIR, libgtetest), (SNDTEST_DIR, sndtest), (SPUTEST_DIR, sputest), (VIDEOTEST_DIR, videotest), (FUNCTEST_DIR, functest), (CARDTEST_DIR, cardtest), (SDL_SRC_DIR, sdl)]
     for rel in every:
         top = rel.split("/")[1]
         if top == "logo":
@@ -755,7 +759,7 @@ def pc_sources(root):
         else:
             (runtime if rel.startswith(RUNTIME_PREFIX) else game).append(rel)
     return (game, runtime, sdl, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-            padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, videotest, functest, cardtest)
+            padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, sputest, videotest, functest, cardtest)
 
 
 def split_overlays(game):
@@ -801,7 +805,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     sdl_stamp = [f"{sdl_install}/lib/libSDL3.a", f"{sdl_install}/include/SDL3/SDL.h",
                  f"{sdl_install}/lib/pkgconfig/sdl3.pc"]
     (game, runtime, sdl_src, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-     padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, videotest, functest, cardtest) = pc_sources(root)
+     padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, sputest, videotest, functest, cardtest) = pc_sources(root)
     if not game and not runtime:
         raise SetupError("no PC-built sources under src/")
 
@@ -917,6 +921,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     pcg_objs = objects(pcgame, lambda rel: rt_flags + [root_define])
     lgt_objs = objects(libgtetest, lambda rel: rt_flags)
     snt_objs = objects(sndtest, lambda rel: rt_flags)
+    spt_objs = objects(sputest, lambda rel: rt_flags)
     # Fixture RAM snapshots can total more than 2 GiB.  Address their large
     # static arrays with the medium model so they do not push ps1ram out of
     # reach of the small-model runtime and game objects.
@@ -996,6 +1001,9 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     if sndtest:
         progs.append(edge(f"{b}/{SNDTEST_NAME}", "linkrt", snt_objs, implicit=[libpcrt, ARENA_LD],
                           variables={"objs": " ".join(snt_objs), "libs": libpcrt}))
+    if sputest:
+        progs.append(edge(f"{b}/{SPUTEST_NAME}", "linkrt", spt_objs, implicit=[libpcrt, ARENA_LD],
+                          variables={"objs": " ".join(spt_objs), "libs": libpcrt}))
     if cardtest:
         progs.append(edge(f"{b}/{CARDTEST_NAME}", "linkrt", crt_objs, implicit=[libpcrt, ARENA_LD],
                           variables={"objs": " ".join(crt_objs), "libs": libpcrt}))
