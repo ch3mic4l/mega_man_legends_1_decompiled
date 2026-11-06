@@ -86,3 +86,11 @@ The arm-duplication form tests the 2026-11-02 plain-C complete-arm ruling. It st
 
 Family copies outside this function's pool slot, unchanged: `st09:func_8010E248` (FUNCTIONAL); `st1a:func_8010E470` (FUNCTIONAL).
 
+## st14: Stg_actor_init
+
+Result: unchanged FUNCTIONAL. Baseline: 24 differing lines, score 1700 (292/300 B).
+
+The target has separate x/y scale halfword stores, an uncached descriptor reload, and the four motion-word clears interleaved with the lookup. `hard-m7-stagefam1.md` r2 expressly rejects the address-only ActorMotionWords view that formerly matched; `hard-m7-retry5a.md` retains the current body. The logged scale/life-local and address-only motion-view sequence was not repeated. No new honest layout evidence makes that view available, and the 2026-11-04 early-read refusal prevents moving a plain descriptor read over independent stores solely for scheduling. No fresh candidate was compiled.
+
+Family copies outside this function's pool slot, unchanged: `st09:Stg_actor_init` (FUNCTIONAL); `st1a:Stg_actor_init` (FUNCTIONAL).
+

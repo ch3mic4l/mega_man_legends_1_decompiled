@@ -2733,3 +2733,7 @@ Reverted local/parameter proposals (the entire function was restored; no body re
 | `st0b/text.c:func_80100A64` | `var_a0` → `request` | inherited form finding (plain form or uncommented required form) |
 | `st0b/text.c:func_80100AF8` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
 | `st0b/text.c:func_80100FDC` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+
+## m7-solsw128 r1
+
+No function was promoted during the bounded retry pass. No naming pass or rename was applied; existing names and comments remain. The function dispositions and measured fresh probes are in `docs/hard-m7-solsw128.md`. No new names-table row is needed.
