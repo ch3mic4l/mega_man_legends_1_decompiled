@@ -137,7 +137,8 @@ TREE = ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c", "s
         "src/pc/sdl/video.c", "src/pc/game/frontend.c", "src/pc/videotest/videotest.c", "src/pc/gpu/display.c", "src/pc/gpu/png.c",
         "src/pc/gpu/framedump.c", "src/pc/functest/main.c", "src/pc/functest/Model_table_entry.c",
         "src/pc/card/mcd.c", "src/pc/card/card_model.c", "src/pc/psyq/libcard.c", "src/pc/cardtest/cardtest.c",
-        "src/pc/spu/spu_ram.c", "src/pc/spu/adpcm.c", "src/pc/spu/voice.c", "src/pc/sputest/sputest.c"]
+        "src/pc/spu/spu_ram.c", "src/pc/spu/adpcm.c", "src/pc/spu/voice.c", "src/pc/spu/mix.c", "src/pc/spu/reverb.c",
+        "src/pc/sputest/sputest.c"]
 
 
 def make_tree(tmp_path, files=TREE):
@@ -182,7 +183,7 @@ def test_sources_are_split_into_game_runtime_and_selftest(tmp_path):
                        "src/pc/psyq/libetc.c", "src/pc/psyq/libgpu.c", "src/pc/psyq/libgte.c", "src/pc/psyq/libkernel.c", "src/pc/psyq/libsnd.c", "src/pc/psyq/libspu.c", "src/pc/psyq/libsys.c",
                        "src/pc/runtime/clock.c",
                        "src/pc/runtime/coro.c", "src/pc/runtime/missing.c", "src/pc/runtime/pad.c", "src/pc/runtime/ps1ram.c",
-                       "src/pc/runtime/r4.c", "src/pc/spu/adpcm.c", "src/pc/spu/spu_ram.c", "src/pc/spu/voice.c"]
+                       "src/pc/runtime/r4.c", "src/pc/spu/adpcm.c", "src/pc/spu/mix.c", "src/pc/spu/reverb.c", "src/pc/spu/spu_ram.c", "src/pc/spu/voice.c"]
     assert libgtetest == ["src/pc/libgtetest/libgtetest.c"] and "src/pc/libgtetest/libgtetest.c" not in runtime
     assert sndtest == ["src/pc/sndtest/sndtest.c"] and "src/pc/sndtest/sndtest.c" not in runtime
     assert sputest == ["src/pc/sputest/sputest.c"] and "src/pc/sputest/sputest.c" not in runtime
@@ -272,6 +273,8 @@ def test_archives_hold_the_right_objects(tmp_path):
         "build/pc/obj/src/pc/runtime/ps1ram.o",
         "build/pc/obj/src/pc/runtime/r4.o",
         "build/pc/obj/src/pc/spu/adpcm.o",
+        "build/pc/obj/src/pc/spu/mix.o",
+        "build/pc/obj/src/pc/spu/reverb.o",
         "build/pc/obj/src/pc/spu/spu_ram.o",
         "build/pc/obj/src/pc/spu/voice.o"]
     assert e["build/pc/libgame.a"][0] == "ar"
@@ -716,7 +719,7 @@ def test_ninja_accepts_the_file_and_plans_every_object(tmp_path):
     (bd / "build.ninja").write_text(text.replace("  pool = console\n", ""))
     r = subprocess.run(["ninja", "-n", "-f", "build/pc/build.ninja"], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr + r.stdout
-    assert r.stdout.count("CC ") == 63 and "OVL st05" in r.stdout and "CLOSURE" in r.stdout and "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
+    assert r.stdout.count("CC ") == 65 and "OVL st05" in r.stdout and "CLOSURE" in r.stdout and "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
     assert "LINK build/pc/pc_gputest" in r.stdout and "LINK build/pc/pc_gpusoft" in r.stdout
     assert "LINK build/pc/pc_gtetest" in r.stdout
 

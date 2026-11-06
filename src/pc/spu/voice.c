@@ -103,6 +103,7 @@ static int voice_ok(int v) {
 void pc_spu_reset(void) {
     pc_spu_ram_clear();
     memset(voices, 0, sizeof(voices));
+    pc_spu_mix_reset();
 }
 
 /* Decode the block at vc->current into buf[3..30] (buf[0..2] already hold the samples before it) and, on its Loop Start flag,
@@ -214,6 +215,7 @@ int pc_spu_voice_set(int v, const PcSpuVoice *p) {
     if (p->set & PC_SPU_SET_VOL) {
         vc->reg.vol_l = p->vol_l;
         vc->reg.vol_r = p->vol_r;
+        pc_spu_mix_voice_volume(v, p->vol_l, p->vol_r);
     }
     if (p->set & PC_SPU_SET_PITCH) {
         vc->reg.pitch = p->pitch;
