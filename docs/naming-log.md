@@ -2804,3 +2804,15 @@ A short current summary accompanies the existing long comment. The actor kind is
 so the function and its offset-named fields retain their names. The st00 family member
 `func_8010AD08` is outside the pool and is listed only. The existing
 `src/pc/functest/st13_func_80111E90.c` equivalence fixture is kept unchanged.
+
+
+## m7-solsw136 r1
+
+The promoted st1a `func_80118440` keeps its address name because the object kind
+and state-table meanings are unidentified. Its existing four-line behaviour
+comment is retained; locals/parameter are now `header`, `obj`, `anim_id`, and
+`cursor_block`. The typed `StgAnimCursorBlock` names the two real fields at +2
+and +0x12 used by this step. Shared globals and fields keep their names; changing
+them would reach outside the pool. The existing `st1a_func_80118440` fixture is
+retained unchanged as regression coverage. No other function received a naming
+pass because no other pool function was promoted.

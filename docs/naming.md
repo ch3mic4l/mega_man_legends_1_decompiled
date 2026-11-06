@@ -2683,3 +2683,10 @@ add rows of the table above here.
 | `0x8002DE5C` | `func_8002DE5C` (retained) | func | m7-lastasm3 r1: two backward sweeps handing every flagged 0x560-byte record to `func_8002DEEC`; the records are not identified (see the `0x8002DEEC` row), so no name. FUNCTIONAL, `src/pc/functest/func_8002DE5C.c` |
 | `st0a 0x80107380`, `st0b 0x80109C08` | `Stg_player_in_front_box` | func (proposed) | Rotates a forward offset by f56 and tests the player X/Z against the resulting unsigned bounds; attested master family name. Deferred because st0b callers expose inherited form findings; [task log](naming-log.md#m7-names18-r1). |
 | `st0a 0x80113888` | `Stg_shot_fx_spawn` | func (proposed) | Allocates and initializes a shot effect; attested master st05 family name. Deferred because lane3 changes the st17 family file; [task log](naming-log.md#m7-names18-r1). |
+
+
+### m7-solsw136 r1
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st1a 0x80118440` | `func_80118440` | func | kept (MATCHING): copies the prior pose, dispatches a step with the cursor block, updates the byte sequences and animation, and gates func_8002C8CC on block byte +0x12. The object kind is unknown. Locals: header, obj, anim_id, cursor_block. |
