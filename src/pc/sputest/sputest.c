@@ -1274,14 +1274,13 @@ static void test_sweep_voice(void) {
     EQ(lr[0], 0);
 }
 
-/* Determinism: the same calls give the same samples (a checksum of a long run, twice). */
-static u32 run_checksum(void) {
+/* Sound RAM 0..7FFh as pseudo-random blocks (seed 99): a Loop Start at 400h, an end with repeat at 7F0h. */
+static void random_blocks(void) {
     u8 b[16], nib[28];
-    u32 sum = 0, seed = 99;
+    u32 seed = 99;
     u32 a;
-    int t, j;
+    int j;
 
-    pc_spu_reset();
     for (a = 0; a < 0x800; a += 16) {
         for (j = 0; j < 28; j++) {
             seed = seed * 1103515245u + 12345u;
@@ -1290,6 +1289,16 @@ static u32 run_checksum(void) {
         make_block(b, (int)(seed >> 8) % 13, (int)(seed >> 12) % 5, a == 0x7F0 ? 3 : (a == 0x400 ? 4 : 0), nib);
         put_block(a, b);
     }
+}
+
+/* Determinism of the voice alone: pc_spu_voice_step's left sample over a long run, checksummed, twice. It does not reach the
+ * mixer (no volumes, no CD, no main volume): test_mix_determinism does. */
+static u32 run_checksum(void) {
+    u32 sum = 0;
+    int t;
+
+    pc_spu_reset();
+    random_blocks();
     set_voice(11, 0, 0, 0x1234);
     pc_spu_key_on(1u << 11);
     for (t = 0; t < 5000; t++) {
@@ -1306,6 +1315,88 @@ static void test_determinism(void) {
 
     EQ(run_checksum(), first);
     EQ(pc_spu_voice_state(11).endx, 1);
+}
+
+/* Determinism of the mixer: one program (three looping voices, direct and sweeping voice volumes on both sides, a sweeping main
+ * volume, 3,000 CD frames) rendered as one call, in uneven chunks, and as one call again gives the same stereo output. */
+#define DET_FRAMES 6000
+#define DET_CD 3000
+
+static int16_t det_out[3][DET_FRAMES * 2];
+
+static void set_vol(int v, u16 vol_l, u16 vol_r) {
+    PcSpuVoice p;
+
+    memset(&p, 0, sizeof(p));
+    p.set = PC_SPU_SET_VOL;
+    p.vol_l = vol_l;
+    p.vol_r = vol_r;
+    EQ(pc_spu_voice_set(v, &p), 0);
+}
+
+static void det_program(void) {
+    static int16_t cd[DET_CD * 2];
+    int16_t first[2];
+    u32 seed = 7;
+    int k;
+
+    pc_spu_reset();
+    random_blocks();
+    set_voice(11, 0, 0, 0x1234);
+    set_voice(3, 0x200, 0x200, 0x0800);
+    set_voice(20, 0x400, 0x400, 0x2000);
+    set_vol(11, 0x0800, 0x2000);
+    set_vol(3, 0x3FFF, 0x5000);                                 /* right: direct, negative */
+    set_vol(20, 0x2000, 0x3FFF);
+    pc_spu_main_volume(0x3800, 0x3000);
+    for (k = 0; k < DET_CD * 2; k++) {
+        seed = seed * 1103515245u + 12345u;
+        cd[k] = (int16_t)(seed >> 16);
+    }
+    EQ(pc_spu_cd_input(cd, DET_CD, 0x5000, -0x3000), DET_CD);
+    pc_spu_key_on((1u << 11) | (1u << 3) | (1u << 20));
+    pc_spu_render(first, 1);
+    set_vol(11, (u16)(PC_SPU_VOL_SWEEP | PC_SPU_VOL_SHIFT(12) | 1), 0x2000);                       /* +6 every 2 frames */
+    set_vol(3, (u16)(PC_SPU_VOL_SWEEP | PC_SPU_VOL_EXP | PC_SPU_VOL_DEC | PC_SPU_VOL_SHIFT(10)), 0x5000);
+    set_vol(20, (u16)(PC_SPU_VOL_SWEEP | PC_SPU_VOL_NEG | PC_SPU_VOL_SHIFT(11)), 0x3FFF);         /* -8 per frame */
+    pc_spu_main_volume((u16)(PC_SPU_VOL_SWEEP | PC_SPU_VOL_EXP | PC_SPU_VOL_DEC | PC_SPU_VOL_SHIFT(14)), 0x3000);
+}
+
+static void test_mix_determinism(void) {
+    static const unsigned chunks[] = { 1, 7, 64, 333, 1000, 2 };
+    unsigned done, n, i = 0;
+    int k, diff_b = 0, diff_c = 0, live_l = 0, live_r = 0;
+    int16_t lr[2];
+
+    det_program();
+    pc_spu_render(det_out[0], DET_FRAMES);
+    pc_spu_volume_level(PC_SPU_MAIN, lr);
+    EQ(lr[0] > 0 && lr[0] < 0x7000, 1);                         /* the main sweep moved and is still audible */
+    pc_spu_volume_level(20, lr);
+    EQ(lr[0] < 0, 1);                                           /* voice 20's sweep crossed zero */
+    EQ(pc_spu_cd_queued(), 0);
+    det_program();
+    for (done = 0; done < DET_FRAMES; done += n) {
+        n = chunks[i++ % (sizeof(chunks) / sizeof(chunks[0]))];
+        if (n > DET_FRAMES - done) {
+            n = DET_FRAMES - done;
+        }
+        pc_spu_render(det_out[1] + 2 * done, n);
+    }
+    det_program();
+    pc_spu_render(det_out[2], DET_FRAMES);
+    for (k = 0; k < DET_FRAMES * 2; k++) {
+        diff_b += det_out[1][k] != det_out[0][k];
+        diff_c += det_out[2][k] != det_out[0][k];
+    }
+    for (k = 0; k < DET_FRAMES; k++) {
+        live_l += det_out[0][2 * k] != 0;
+        live_r += det_out[0][2 * k + 1] != 0;
+    }
+    EQ(diff_b, 0);
+    EQ(diff_c, 0);
+    EQ(live_l > DET_FRAMES / 2, 1);
+    EQ(live_r > DET_FRAMES / 2, 1);
 }
 
 /* The core never touches ps1ram (spu.h): after every test above, the PS1 RAM image is still all zero, as it started (.bss). */
@@ -1347,6 +1438,7 @@ int main(int argc, char **argv) {
     test_sweep_exponential();
     test_sweep_voice();
     test_determinism();
+    test_mix_determinism();
     test_ps1ram_untouched();
     if (n_failed) {
         printf("pc-sputest: FAIL (%d of %d checks)\n", n_failed, n_checks);
