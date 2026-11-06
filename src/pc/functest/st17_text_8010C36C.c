@@ -10,6 +10,7 @@ static void setupc36c(void) {
     static const u8 states[]={0,1,2,3,4,5,6,255};
     static const int times[]={0,8,0x5a,-1},vals[]={0,1,-1,32767,-32768,32760,-32760,17};
     u8 *r=nm+NR;unsigned j,v=ncase/4%8;
+    /* PS1-layout: record +0x00..+0xFFF, scene +0x00..+0xA3 and point bytes follow the asm offsets below. */
     r[8]=states[ncase/128%8];ww(nm+SC+0x10,times[ncase/32%4]);
     for(j=0;j<3;j++) wh(r+0x14+j*2,vals[(v+j)%8]);
     for(j=0;j<7;j++) wh(r+0x44+j*2,vals[(v+j+2)%8]);
@@ -19,8 +20,10 @@ static void setupc36c(void) {
 static void modelc36c(void) {
     u8 *r=nm+NR;unsigned j,i;int t=(int32_t)rw(nm+SC+0x10);
     save(r);
+    /* PS1-layout: record +0x00..+0xFFF, scene +0x00..+0xA3 and point bytes follow the asm offsets below. */
     switch(r[8]) {
     case 0:
+        /* PS1-layout: record +0x00..+0xFFF, scene +0x00..+0xA3 and point bytes follow the asm offsets below. */
         r[0]|=2;event(FTG_F9C4,NR,0,0,0);initcolor(r,0x200);ww(r+0x78,0);
         wh(r+0x44,0);wh(r+0x46,0);wh(r+0x48,0);r[12]=r[13]=0;
         event(FTG_22A8,NR,9,0,0);r[8]++;
@@ -42,6 +45,7 @@ static void modelc36c(void) {
     /* The asm rebuilds the matrix for every vector, including iterations 1..6. */
     for(i=0;i<7;i++) {
         event(NROT,NR+0x54,0,0,0);event(NAPPLY,NT+i*8,0,0,0);
+        /* PS1-layout: record +0x00..+0xFFF, scene +0x00..+0xA3 and point bytes follow the asm offsets below. */
         for(j=0;j<3;j++) wh(nm+NP+i*8+j*2,rh(r+0x14+j*2)+0x7ff1u+i*109u+j*0x4321u);
     }
 }
@@ -53,26 +57,33 @@ static void setupc6dc(void) {
     int z=(const int[]){-32768,32767,threshold-1,threshold,threshold+1}[ncase/128%5];
     if(z < -32768) z=-32768;
     if(z>32767) z=32767;
+    /* PS1-layout: record +0x00..+0xFFF, scene +0x00..+0xA3 and point bytes follow the asm offsets below. */
     r[8]=(const u8[]){0,1,2,255}[ncase/4%4];r[12]=k;
     wh(r+0x18,z);wh(r+0x48,speeds[ncase/16%8]);
 }
 static void modelc6dc(void) {
     u8 *r=nm+NR;int k;
+    /* PS1-layout: record +0x00..+0xFFF, scene +0x00..+0xA3 and point bytes follow the asm offsets below. */
     save(r);r[0xad]=r[0xac];
     if(r[8]==0) {
+        /* PS1-layout: record +0x00..+0xFFF, scene +0x00..+0xA3 and point bytes follow the asm offsets below. */
         r[0]|=0x42;event(FTG_F9EC,NR,0,0,0);initcolor(r,0xc00);
         ww(r+0x78,0);r[0xac]=0;r[0xad]=255;wh(r+0x48,0);r[9]=0;r[8]++;
     }
+    /* PS1-layout: record +0x00..+0xFFF, scene +0x00..+0xA3 and point bytes follow the asm offsets below. */
     k=(int8_t)r[12];
     if(k<5) {
+        /* PS1-layout: record +0x00..+0xFFF, scene +0x00..+0xA3 and point bytes follow the asm offsets below. */
         if(sh(r+0x18)>k*0x540+0x1e00) wh(r+0x48,-(5-k)*4);
         else if(sh(r+0x48)<0) { wh(r+0x48,rh(r+0x48)+8);if(sh(r+0x48)>0) wh(r+0x48,0); }
     }
+    /* PS1-layout: record +0x00..+0xFFF, scene +0x00..+0xA3 and point bytes follow the asm offsets below. */
     wh(r+0x18,rh(r+0x18)+rh(r+0x48));ww(r+0x24,rh(r+0x18)<<16);anim(r,0);
 }
 static void stepc6dc(void) { st17__func_8010C6DC((StgRec *)(ps1ram+NR),(s32 *)(ps1ram+NS)); }
 void functest_st17_func_8010C6DC(void) { run(setupc6dc,modelc6dc,stepc6dc,4480); }
 static void setupc994(void) {
+    /* PS1-layout: record +0x00..+0xFFF, scene +0x00..+0xA3 and point bytes follow the asm offsets below. */
     unsigned i,j;u8 *r=nm+NR;r[2]=ncase/4;
     ww(nm+0x9884c,((1u<<31)+0x01c0000u));
     for(i=0;i<256;i++) {
@@ -80,16 +91,20 @@ static void setupc994(void) {
         for(j=0;j<16;j++) nm[0x1c0800+i*16+j]=(i*17+j*73+nmode*97)&255;
     }
     for(i=0;i<128;i++) nm[NO+i]=(i*43+ncase*17)&255;
+    /* PS1-layout: record +0x00..+0xFFF, scene +0x00..+0xA3 and point bytes follow the asm offsets below. */
     wh(r+0x14,0x7fff);wh(r+0x16,0x8000);wh(r+0x18,0xfffa);
 }
 static void modelc994(void) {
     u8 *r=nm+NR,*s=nm+NS,*e;unsigned i,j,v,sum;
+    /* PS1-layout: record +0x00..+0xFFF, scene +0x00..+0xA3 and point bytes follow the asm offsets below. */
     r[0]|=0x42;event(FTG_F9EC,NR,0,0,0);ww(r+0x158,0x0c000c00);ww(r+0x15c,0xc00);
     e=nm+(rw(nm+0x1c0000+r[2]*4)&0x1fffffu);
     for(i=0;i<12;i++) {
         j=(const u8[]){10,11,12,13,13,13,13,13,13,8,10,11}[i];v=e[j]*16u;
+        /* PS1-layout: record +0x00..+0xFFF, scene +0x00..+0xA3 and point bytes follow the asm offsets below. */
         wh(s+0xa0+i*2,v);wh(s+0xb8+i*2,v);ww(s+0xd0+i*8,0);ww(s+0xd4+i*8,0);s[0x130+i]=255;
     }
+    /* PS1-layout: record +0x00..+0xFFF, scene +0x00..+0xA3 and point bytes follow the asm offsets below. */
     sum=rh(s+0xb8)+rh(s+0xba)+rh(s+0xbc)+rh(s+0xca);
     wh(r+0xb0,sum);wh(r+0xb2,sum);wh(r+0x6e,sum);
     event(FTG_ST17_EBC0,NR,NS,12,0x4210);

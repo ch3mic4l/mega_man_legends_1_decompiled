@@ -12,9 +12,11 @@ static void setup(void) {
 }
 static void model(void) {
     u8 *r=nm+NR;int t=(int32_t)rw(nm+SC+0x10);unsigned s=nm[SC+9];
+    /* PS1-layout: record +0x00..+0xFFF, scene +0x00..+0xA3 and point bytes follow the asm offsets below. */
     save(r);r[0xad]=r[0xac];
     switch(r[8]) {
     case 0:
+        /* PS1-layout: record +0x00..+0xFFF, scene +0x00..+0xA3 and point bytes follow the asm offsets below. */
         r[0]|=2;event(FTG_F9C4,NR,0,0,0);initcolor(r,0x200);
         r[0xac]=4;ww(r+0x78,0);r[0xad]=255;wh(r+0x4e2,0);
         script(FTG_ST17_6E94,0);script(FTG_ST17_6EBC,0);r[8]++;break;
@@ -31,6 +33,7 @@ static void model(void) {
             if(t==1) script(FTG_ST17_6EBC,3);
             if(t==0x1e) script(FTG_ST17_6E94,3);
         }
+        /* PS1-layout: record +0x00..+0xFFF, scene +0x00..+0xA3 and point bytes follow the asm offsets below. */
         switch(r[0xa4]) {
         case 3:nm[SC+7]=1;break;case 0x11:nm[SC+7]=2;break;
         case 0x19:nm[SC+7]=3;break;case 0x20:nm[SC+7]=4;break;
