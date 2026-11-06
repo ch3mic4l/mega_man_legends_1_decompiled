@@ -33,14 +33,15 @@ void __real_Cd_enqueue_4_id(u32 id);
 #define A_B8 0x989B8u
 #define A_BC 0x989BCu
 #define A_C0 0x989C0u
-#define A_IDX 0x100000u /* 16 arrays of 0x1000 index words */
-#define A_PTR 0x140000u /* 16 arrays of 0x1000 record-array addresses */
-#define A_REC 0x180000u /* record arrays: base below 0x1C0000, up to 0x10000 records of 8 bytes */
+#define A_IDX 0xC0000u /* 16 arrays of 0x1000 index words */
+#define A_PTR 0x100000u /* 16 arrays of 0x1000 record-array addresses */
+#define A_REC 0x140000u /* record arrays: base below 0x180000, up to 0x10000 records of 8 bytes, so every read stays below 0x200000 */
 
 static u8 model[PS1_RAM_SIZE];
 static u8 saved[PS1_RAM_SIZE];
 
 static u32 rng_state = 0xC4E4u;
+static int model_oob; /* a model access outside the 2 MiB image: a fixture bug (the C would read past ps1ram) */
 
 static u32 rng(void) {
     rng_state ^= rng_state << 13;
@@ -51,11 +52,16 @@ static u32 rng(void) {
 
 static u32 rd(const u8 *m, u32 a) {
     u32 v;
+
+    if ((a & 0x1FFFFFFFu) > PS1_RAM_SIZE - 4)
+        model_oob = 1;
     memcpy(&v, m + (a & 0x1FFFFFu), 4);
     return v;
 }
 
 static void wr(u8 *m, u32 a, u32 v) {
+    if ((a & 0x1FFFFFFFu) > PS1_RAM_SIZE - 4)
+        model_oob = 1;
     memcpy(m + (a & 0x1FFFFFu), &v, 4);
 }
 
@@ -82,13 +88,13 @@ static void model_enqueue(u8 *m, u32 id, int with_flag) {
 static void fill_fixture(void) {
     u32 k, i;
 
-    for (i = A_IDX; i < A_REC + 0x80000u; i += 4)
+    for (i = A_IDX; i < PS1_RAM_SIZE; i += 4)
         wr(ps1ram, i, rng());
     for (k = 0; k < 16; k++) {
         wr(ps1ram, A_F9C + k * 4, PS1_KSEG0_BASE | (A_IDX + k * 0x4000u));
         wr(ps1ram, A_EF8 + k * 4, PS1_KSEG0_BASE | (A_PTR + k * 0x4000u));
     }
-    for (i = 0; i < 0x10000u; i++) /* every record-array address: base 8-aligned in A_REC..A_REC+0x40000 */
+    for (i = 0; i < 0x10000u; i++) /* every record-array address: base 8-aligned in A_REC..A_REC+0x40000 (+ 0x7FFFC at most: below 0x200000) */
         wr(ps1ram, A_PTR + i * 4, PS1_KSEG0_BASE | (A_REC + (rng() & 0x3FFF8u)));
     for (i = 0; i < 16 * 4; i++)
         wr(ps1ram, A_QUEUE + i * 4, rng());
@@ -151,5 +157,6 @@ void functest_Cd_enqueue_4_id(void) {
     model_enqueue(model, id, 0);
     __real_Cd_enqueue_4_id(id);
     FT_CHECK(memcmp(model, ps1ram, sizeof(model)) != 0);
+    FT_CHECK(model_oob == 0);
     memcpy(ps1ram, saved, sizeof(saved));
 }
