@@ -1202,3 +1202,10 @@ void functest_st11_Stg_near_actor_init(void);
 void functest_st09_Stg_obj_init_links(void);
 void functest_st09_func_801035F4(void);
 void functest_st1d_func_80105724(void);
+
+void functest_func_800175D8(void);
+
+void functest_Cd_enqueue_4_id(void);
+
+void functest_func_8001E550(void);
+void functest_func_800221E0(void);

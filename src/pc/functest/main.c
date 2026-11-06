@@ -1136,6 +1136,11 @@ static const struct {
     {"st09_Stg_obj_init_links", functest_st09_Stg_obj_init_links},
     {"st09_func_801035F4", functest_st09_func_801035F4},
     {"st1d_func_80105724", functest_st1d_func_80105724},
+
+    {"func_800175D8", functest_func_800175D8},
+    {"Cd_enqueue_4_id", functest_Cd_enqueue_4_id},
+    {"func_8001E550", functest_func_8001E550},
+    {"func_800221E0", functest_func_800221E0},
 };
 
 int main(int argc, char **argv) {

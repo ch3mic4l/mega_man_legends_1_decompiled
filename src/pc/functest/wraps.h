@@ -861,3 +861,9 @@ extern int ft_st1a_motion_wrap;
 /* Initializer fixtures: observe all five HUD row arguments. */
 typedef void FtHudTake(u8 *, s32, s32, s32, s32);
 extern FtHudTake *ft_hook_Hud_row_take;
+
+/* func_8001E550.c: its two camera calls (FUNCTEST_FIXED_WRAPS, game_80037534.c) */
+typedef void FtCamOrbit(s32 *vec, s32 dist, s32 yaw, s32 pitch);
+typedef void FtCamLook(s32 *eye, s32 *target, s32 unused_c, void *unused_obj);
+extern FtCamOrbit *ft_hook_func_80038324;
+extern FtCamLook *ft_hook_func_800384A4;
