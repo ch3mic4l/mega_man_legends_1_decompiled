@@ -131,23 +131,82 @@ def test_a_helper_called_by_a_tested_matching_function():
 
 # --- the fixtures --------------------------------------------------------------------------------
 
-def test_fixture_code_keeps_bodies_initialisers_and_defines():
-    text = ('extern void st03__func_proto(void);\n'
-            'void Proto_only(void);\n'
-            '/* st03__func_comment */ // st03__func_line\n'
-            '#define CALL st03__func_macro \\\n    (st03__func_macro2)\n'
-            'static const T table[] = { { st03__func_init } };\n'
-            'void t(void) { char *s = "st03__func_string"; st03__func_body(); }\n')
-    idents = set(uf.IDENT_RE.findall(uf.fixture_code(text)))
-    assert {"st03__func_macro", "st03__func_macro2", "st03__func_init", "st03__func_body"} <= idents
-    assert not idents & {"st03__func_proto", "Proto_only", "st03__func_comment", "st03__func_line", "st03__func_string"}
+needs_gcc = pytest.mark.skipif(shutil.which("gcc") is None, reason="needs the host gcc (the functest build's cpp)")
+
+MAIN_C = '''\
+static const Test tests[] = {
+    { "a", functest_a },
+    { "b", functest_b },
+};
+'''
 
 
-def test_load_fixtures_skips_the_runner_and_wraps(tmp_path):
-    for name in ("main.c", "wraps.c", "wraps.h", "functest.h"):
-        write(tmp_path, f"src/pc/functest/{name}", "void f(void) { st03__func_runner(); }\n")
-    write(tmp_path, "src/pc/functest/St03_thing.c", "void f(void) { st03__func_8010B2CC(); }\n")
-    assert uf.load_fixtures(tmp_path) == {"src/pc/functest/St03_thing.c": {"st03__func_8010B2CC"}}
+def fixtures(tmp_path, files, main=MAIN_C):
+    """load_fixtures on a synthetic src/pc/functest/ (the host cpp, the fixture directory on the include path only)."""
+    write(tmp_path, "src/pc/functest/main.c", main)
+    for name, text in files.items():
+        write(tmp_path, f"src/pc/functest/{name}", text)
+    got = uf.load_fixtures(tmp_path, jobs=2, flags=["-undef", "-nostdinc", f"-I{uf.FUNCTEST_DIR}"])
+    got = {path: {n: v for n, v in refs.items() if "func_" in n} for path, refs in got.items()}   # (locals are references too: harmless)
+    return {path: refs for path, refs in got.items() if refs}
+
+
+@needs_gcc
+def test_an_unused_macro_a_disabled_call_and_an_unreachable_helper_test_nothing(tmp_path):
+    got = fixtures(tmp_path, {"a.c": (
+        '#define UNUSED st03__func_macro\n'
+        'extern void st03__func_proto(void);\n'
+        'static void helper(void) { st03__func_helper(); }\n'
+        'static void (*const unused_table[])(void) = { st03__func_table };\n'
+        'void functest_unregistered(void) { st03__func_unregistered(); }\n'
+        'int functest_a(void) {\n'
+        '#if 0\n'
+        '    st03__func_disabled();\n'
+        '#endif\n'
+        '    /* st03__func_comment() */ (void)"st03__func_string";\n'
+        '    return sizeof(st03__func_sizeof) + __builtin_types_compatible_p(__typeof__(st03__func_typeof), int);\n'
+        '}\n')})
+    assert got == {}
+
+
+@needs_gcc
+def test_a_used_macro_a_reached_helper_and_a_dispatch_table_are_calls(tmp_path):
+    got = fixtures(tmp_path, {"a.c": (
+        '#define CALL() st03__func_macro()\n'
+        'typedef struct { const char *n; void (*fn)(void); } Case;\n'
+        'static const Case cases[] = { { "x", st03__func_case1 }, { "y", __real_st09__func_case2 } };\n'
+        'static void helper(int i) { cases[i].fn(); st03__func_helper(); }\n'
+        'int functest_a(void) { CALL(); for (int i = 0; i < 2; i++) helper(i); return 0; }\n')})
+    assert got == {"src/pc/functest/a.c": {"st03__func_macro": "", "st03__func_helper": "",
+                                           "st03__func_case1": "cases", "__real_st09__func_case2": "cases"}}
+
+
+@needs_gcc
+def test_a_call_into_another_fixture_is_followed_there(tmp_path):
+    # cardfix.c: an exported helper other fixtures call; its own uncalled export tests nothing
+    got = fixtures(tmp_path, {
+        "cardfix.c": 'void Card_fix(void) { func_8005ACA8(); }\nvoid Card_unused(void) { func_80054E54(); }\n',
+        "b.c": 'void Card_fix(void);\nint functest_b(void) { Card_fix(); return 0; }\n',
+        "wraps.c": 'int functest_a(void) { func_80099999(); return 0; }\n'})
+    assert got == {"src/pc/functest/cardfix.c": {"func_8005ACA8": ""}}
+
+
+@needs_gcc
+def test_a_fixture_local_definition_is_not_a_reference(tmp_path):
+    # a fixture's own `Local` (spelled like a production static) is walked into, never reported as a reference
+    got = fixtures(tmp_path, {"a.c": 'static void Local(void) { func_80012345(); }\nint functest_a(void) { Local(); return 0; }\n'})
+    assert got == {"src/pc/functest/a.c": {"func_80012345": ""}}
+
+
+def test_fixture_entries():
+    assert uf.fixture_entries(MAIN_C + '/* { "c", functest_c }, */\n') == {"functest_a", "functest_b"}
+
+
+def test_file_scope_kinds():
+    defs = uf.file_scope('typedef struct { int a; } T;\nstatic int x = 1, y;\nextern void p(void);\n'
+                         'static const T tab[] = { { f } };\nint g(int a) { return a; }\nstruct S { int b; };\n')
+    assert defs == {"x": (True, [("object", " 1, y")]), "tab": (True, [("object", " { { f } }")]),
+                    "g": (False, [("function", " return a; ")])}
 
 
 def test_registry_names():

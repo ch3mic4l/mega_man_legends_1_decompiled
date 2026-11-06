@@ -18,8 +18,12 @@ Each one gets a class:
   caller    a `static` helper with no symbol of its own in the object, called (directly or through other helpers) by a tested, family or
             caller function of its unit: its caller's test runs it.
   untested  everything else.
-A fixture is any .c/.h of src/pc/functest/ except the runner and wraps (main.c, wraps.c, wraps.h, functest.h); its code is its function
-bodies, initialisers and `#define`s, comments and strings left out (a prototype or extern alone tests nothing).
+A fixture is any .c of src/pc/functest/ except the runner and wraps (main.c, wraps.c); each is run through host cpp with the functest
+build's flags (tools/pc/configure_pc.py), so a `#define` nobody expands and code under `#if 0` are gone. Its references are what is
+reachable from the registered entry points (the `functest_` functions of main.c's `tests[]`): the body of a reached function, then every
+function, or table (an initialised file-scope object, a dispatch table), that it names, in its own TU first, else the one TU that exports
+it. An uncalled helper, an unused table, a prototype, `sizeof` and `__typeof__` refer to nothing; a name that resolves to no fixture
+definition is a reference (the code under test).
 
 Usage:
     tools/pc/untested_functional.py [--untested] [--json] [--fail-on-untested]
@@ -61,47 +65,229 @@ STATIC_RE = re.compile(r"\bstatic\b")
 
 # --- the fixtures --------------------------------------------------------------------------------
 
-def fixture_code(text):
-    """The code of a fixture that can reach a function: the text inside braces (bodies, initialisers) and the `#define` lines (with their
-    continuations), comments and strings removed. File-scope prototypes and externs are left out."""
-    text = STRING_RE.sub('""', COMMENT_RE.sub(" ", text))
-    out, defines, depth = [], [], 0
-    lines = text.split("\n")
-    i = 0
-    while i < len(lines):
-        line = lines[i]
-        if line.lstrip().startswith("#"):
-            block = [line]
-            while block[-1].endswith("\\") and i + 1 < len(lines):
-                i += 1
-                block.append(lines[i])
-            if line.lstrip()[1:].lstrip().startswith("define"):
-                defines.append(" ".join(block))
-            i += 1
+UNEVALUATED_RE = re.compile(r"\b(?:sizeof|_Alignof|__alignof__|typeof|__typeof__|__typeof|__builtin_types_compatible_p|"
+                            r"__builtin_offsetof|_Static_assert)\s*\(")
+MEMBER_RE = re.compile(r"(?:\.|->)\s*[A-Za-z_]\w*")
+ENTRY_RE = re.compile(r"\{\s*\"[^\"]+\"\s*,\s*(functest_\w+)\s*\}")
+C_WORDS = frozenset("auto break case char const continue default do double else enum extern float for goto if inline int long register "
+                    "restrict return short signed sizeof static struct switch typedef union unsigned void volatile while _Bool "
+                    "__attribute__ __extension__ __inline__ __restrict __asm__ asm __volatile__ __builtin_va_list".split())
+
+
+def fixture_flags():
+    """The functest build's compiler flags (tools/pc/configure_pc.py: `rt_flags` of the non-sanitized build, then the functest objects' own),
+    with the fixture directory on the include path."""
+    import configure_pc as c
+    return c.PC_FLAGS + c.OWN_WARN + c.RUNTIME_INCLUDES + ["-mcmodel=medium", "-fno-dse", f"-I{FUNCTEST_DIR}"]
+
+
+def fixture_preprocess(root, rel, flags=None, cc="gcc"):
+    """The host cpp output of fixture `rel` (relative to `root`) under the functest flags; ScanError on a cpp error."""
+    import subprocess
+    cmd = [cc, "-E", *(fixture_flags() if flags is None else flags), rel]
+    p = subprocess.run(cmd, cwd=root, capture_output=True, text=True)
+    if p.returncode:
+        raise progress.ScanError(f"cpp of {rel} failed: {p.stderr.strip()[:400]}")
+    return p.stdout
+
+
+def project_text(cpp_output):
+    """The part of cpp output that comes from the tree's own files (relative paths: the fixture, its headers, include/, src/); the
+    system headers (absolute paths, `<built-in>`) and the `#` lines are left out."""
+    out, keep = [], True
+    for line in cpp_output.split("\n"):
+        if line.startswith("#"):
+            m = progress.LINEMARKER_RE.match(line)
+            if m:
+                f = m.group(1)
+                keep = not f.startswith(("/", "<"))
             continue
-        for ch in line:
-            if ch == "{":
-                depth += 1
-            elif ch == "}":
-                depth = max(depth - 1, 0)
-            elif depth > 0:
-                out.append(ch)
+        if keep:
+            out.append(line)
+    return "\n".join(out)
+
+
+def _skip_group(text, i, open_ch, close_ch):
+    """The index just past the group that opens at text[i] (strings already blanked)."""
+    depth = 0
+    for j in range(i, len(text)):
+        if text[j] == open_ch:
+            depth += 1
+        elif text[j] == close_ch:
+            depth -= 1
+            if depth == 0:
+                return j + 1
+    return len(text)
+
+
+def strip_unevaluated(text):
+    """`text` without the operands of sizeof/typeof/__builtin_types_compatible_p/_Static_assert... (they name a function without
+    running it) and without member names (`.f`, `->f`: a field, not a symbol)."""
+    out, i = [], 0
+    for m in UNEVALUATED_RE.finditer(text):
+        if m.start() < i:
+            continue
+        out.append(text[i:m.start()])
+        i = _skip_group(text, m.end() - 1, "(", ")")
+        out.append(" ")
+    out.append(text[i:])
+    return MEMBER_RE.sub(" ", "".join(out))
+
+
+def _header_name(header):
+    """The name a function definition's header declares (the identifier before its last parenthesised group), else None."""
+    h = re.sub(r"\b(?:__attribute__|__asm__|asm)\s*$", "", header.rstrip())
+    while True:                                   # drop trailing attributes / asm labels
+        m = re.search(r"\b(?:__attribute__|__asm__|asm)\s*\(", h)
+        if not m:
+            break
+        end = _skip_group(h, m.end() - 1, "(", ")")
+        if h[end:].strip():
+            break
+        h = h[:m.start()].rstrip()
+    if not h.endswith(")"):
+        return None
+    depth = 0
+    for j in range(len(h) - 1, -1, -1):
+        if h[j] == ")":
+            depth += 1
+        elif h[j] == "(":
+            depth -= 1
+            if depth == 0:
+                m = re.search(r"([A-Za-z_]\w*)\s*$", h[:j])
+                return m.group(1) if m else None
+    return None
+
+
+def _decl_name(decl):
+    """The name an object declarator declares: `(*name)` of a function pointer, else the last identifier outside brackets and
+    attributes."""
+    m = re.search(r"\(\s*\*\s*(?:const\s+)?([A-Za-z_]\w*)", decl)
+    if m:
+        return m.group(1)
+    d = re.sub(r"\[[^\]]*\]", " ", decl)
+    d = re.sub(r"\b__attribute__\s*\(\(.*?\)\)", " ", d, flags=re.S)
+    names = re.findall(r"[A-Za-z_]\w*", d)
+    return names[-1] if names else None
+
+
+def file_scope(code):
+    """{name: (static, [(kind, text)])} of the file-scope definitions of preprocessed `code` (strings blanked): kind "function" with its
+    body, or "object" with its initialiser. Declarations without a body or initialiser define nothing."""
+    defs = {}
+
+    def add(kind, name, header, text):
+        if name:
+            static = re.search(r"\bstatic\b", header) is not None
+            old = defs.get(name)
+            defs[name] = (static if old is None else old[0] and static, (old[1] if old else []) + [(kind, text)])
+
+    stmt_start, i, n = 0, 0, len(code)
+    while i < n:
+        ch = code[i]
+        if ch == "(":
+            i = _skip_group(code, i, "(", ")")
+            continue
+        if ch == ";":
+            stmt = code[stmt_start:i]
+            eq = _top_eq(stmt)
+            if eq >= 0:
+                add("object", _decl_name(stmt[:eq]), stmt[:eq], stmt[eq + 1:])
+            stmt_start = i = i + 1
+            continue
+        if ch == "{":
+            end = _skip_group(code, i, "{", "}")
+            stmt = code[stmt_start:i]
+            eq = _top_eq(stmt)
+            if eq >= 0:                           # an initialiser: runs to the `;` (a later declarator's text joins it)
+                j = end
+                while j < n and code[j] != ";":
+                    j = _skip_group(code, j, "(", ")") if code[j] == "(" else (_skip_group(code, j, "{", "}") if code[j] == "{" else j + 1)
+                add("object", _decl_name(stmt[:eq]), stmt[:eq], code[eq + stmt_start + 1:j])
+                stmt_start = i = j + 1
                 continue
-            out.append(" ")
-        out.append("\n")
-        i += 1
-    return "".join(out) + "\n" + "\n".join(defines)
-
-
-def load_fixtures(root):
-    """{relative path: set of identifiers in its code} for every fixture."""
-    d = Path(root) / FUNCTEST_DIR
-    out = {}
-    for p in sorted(d.glob("*.[ch]")):
-        if p.name in NOT_FIXTURES:
+            name = _header_name(stmt)
+            if name:                              # a function definition
+                add("function", name, stmt, code[i + 1:end - 1])
+                stmt_start = i = end
+                continue
+            i = end                               # a struct/union/enum body: part of the declaration that goes on
             continue
-        out[f"{FUNCTEST_DIR}/{p.name}"] = set(IDENT_RE.findall(fixture_code(p.read_text(errors="replace"))))
-    return out
+        i += 1
+    return defs
+
+
+def _top_eq(stmt):
+    """The index of the first `=` of `stmt` outside parentheses and brackets, else -1."""
+    depth = 0
+    for j, ch in enumerate(stmt):
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+        elif ch == "=" and depth == 0 and stmt[j + 1:j + 2] != "=" and stmt[j - 1:j] not in ("!", "<", ">", "="):
+            return j
+    return -1
+
+
+def fixture_defs(cpp_output):
+    """file_scope of a fixture's own code: comments are gone after cpp, strings and character constants are blanked."""
+    return file_scope(STRING_RE.sub('""', project_text(cpp_output)))
+
+
+def fixture_entries(main_text):
+    """The entry points the runner calls: the `functest_*` functions of the `tests[]` entries of main.c."""
+    return set(ENTRY_RE.findall(COMMENT_RE.sub(" ", main_text)))
+
+
+def reached_refs(tus, entries):
+    """{path: {name: via}} for the names reached code refers to and no fixture defines, from `tus` ({path: file_scope defs}); `via`
+    is "" when a reached function body names it, else the reached table (initialised object) that holds it.
+
+    The walk starts at every entry function its translation unit defines and follows the names that reached code (a body, an
+    initialiser) uses, outside sizeof/typeof operands and member names: a name defined in the same unit (a static or local helper, a
+    table) is walked into; a name another fixture defines with external linkage, and only one does, is walked into in that unit; any
+    other name is a reference out of the fixtures (a production symbol, `__real_` or an alias), kept for its path. Code no entry
+    reaches (an uncalled helper, an unused table, a macro never expanded, `#if 0`) refers to nothing."""
+    exported = collections.defaultdict(list)
+    for path, defs in tus.items():
+        for name, (static, _) in defs.items():
+            if not static:
+                exported[name].append(path)
+    refs = {path: {} for path in tus}
+    seen = set()
+    work = [(path, e) for path, defs in tus.items() for e in sorted(entries) if e in defs]
+    while work:
+        path, name = work.pop()
+        if (path, name) in seen:
+            continue
+        seen.add((path, name))
+        defs = tus[path]
+        for kind, text in defs[name][1]:
+            via = "" if kind == "function" else name
+            for ident in IDENT_RE.findall(strip_unevaluated(text)):
+                if ident in C_WORDS:
+                    continue
+                if ident in defs:
+                    work.append((path, ident))
+                elif len(exported.get(ident, ())) == 1:
+                    work.append((exported[ident][0], ident))
+                elif ident not in exported and refs[path].get(ident) != "":
+                    refs[path][ident] = via
+    return refs
+
+
+def load_fixtures(root, jobs=None, flags=None, cc="gcc"):
+    """{relative path: {name: via}} (`reached_refs`) for every fixture translation unit (src/pc/functest/*.c but the runner and
+    the wraps), preprocessed with the functest build's flags and walked from the registered entry points of main.c."""
+    root = Path(root)
+    d = root / FUNCTEST_DIR
+    paths = [f"{FUNCTEST_DIR}/{p.name}" for p in sorted(d.glob("*.c")) if p.name not in NOT_FIXTURES]
+    entries = fixture_entries((d / "main.c").read_text(errors="replace"))
+    jobs = jobs or min(16, os.cpu_count() or 4)
+    with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
+        tus = dict(zip(paths, pool.map(lambda rel: fixture_defs(fixture_preprocess(root, rel, flags, cc)), paths)))
+    return reached_refs(tus, entries)
 
 
 def registry_names(text):
