@@ -2591,3 +2591,145 @@ Proposed `st03:func_8010A4EC` to `Stg_player_in_front_box` was restored: its ren
 `src/ovl/st03/text_8010A5D0.c`: `func_8010A788` (rec, animation), `func_8010B2CC` (rec) remain proposals because of existing extent findings.
 
 No globals, fields, types or source filenames were renamed. Unknown object identities and offset fields retain their existing names. FUNCTIONAL symbols stay address-named; only their local identifiers or missing human comments were considered. The prohibited functions and frame family were untouched.
+
+## m7-names18 r1
+
+Naming-only pass in st0b, then st0a, from `18d762d6663047d152d03ee370991a9d0abccb78`; no master merge. Existing long comments, member tokens, types, expressions and statement order are preserved. Per-function identifier substitutions are reversed and the whole-file comment-stripped token streams compared with the base; every old comment is also checked verbatim and in order. Full-tree byte identity is checked before each file commit.
+
+Two new human comments describe the existing `Stg_step_angle_away` / `Stg_step_angle_toward` helpers. The proposed comment for st0a `func_80109664` was reverted with its local rename when the form check found inherited body issues. The other functions already had behavior comments. No FUNCTIONAL state changes, ABI changes, layout changes or body repairs.
+
+| File | Functions with locals/parameters renamed | Identifiers |
+| --- | ---: | ---: |
+| `st0b/text.c` | 13 | 16 |
+| `st0b/text_80101270.c` | 69 | 96 |
+| `st0b/text_8010A110.c` | 70 | 104 |
+| `st0b/text_80116A88.c` | 12 | 16 |
+| `st0a/text_80108794.c` | 16 | 22 |
+| `st0a/text.c` | 4 | 6 |
+| `st0a/text_80103168.c` | 15 | 22 |
+| `st0a/text_801077D4.c` | 4 | 5 |
+| `st0a/text_8010F1F0.c` | 10 | 14 |
+| `st0a/text_80113D90.c` | 2 | 3 |
+| `st0a/text_80114268.c` | 2 | 2 |
+
+Family audit: the 168 B front-box family is already named `Stg_player_in_front_box` on master (st05, st0c, st12). All family files were clear in farmhits/lane4/lane3/decomp/swfix/lane6 at the census. A dry run of the two scoped copies reaches st0b callers `func_80107A14`, `func_80108804`, `func_801089CC`, `func_8010920C`, whose form findings require body changes; both names remain proposals. The 256 B shot-effect family has master name `Stg_shot_fx_spawn` (st05), but lane3 changes its st17 file, so the st0a copy stays a proposal. No foreign-overlay file was edited.
+
+Protected `func_8010E2D4` remains byte-for-byte unchanged. The other protected symbols are outside these overlays. Frame-only functions st0b `func_80110964`, `func_80110EDC`, `func_80113120` were left alone; `func_801185D4` was also left alone because its frame padding cites a foreign-overlay sibling. No branch-conflict function was found by the required per-file checks.
+
+Reverted local/parameter proposals (the entire function was restored; no body repair):
+
+| File / function | Proposed identifiers | Reason |
+| --- | --- | --- |
+| `st0b/text_80101270.c:func_80102DD8` | `arg0` → `rec`, `arg1` → `table_state` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_80103410` | `arg0` → `rec`, `arg1` → `table_state` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_80103C10` | `arg0` → `rec`, `arg1` → `table_state` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_8010444C` | `arg0` → `rec`, `arg1` → `table_state` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_80105404` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_80105790` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_801060F8` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_80106550` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_801078B0` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_80107A14` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_80107C7C` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_80107D64` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_80107F44` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_80108804` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_801089CC` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_80108D24` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_80108DC8` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_8010920C` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_801095B0` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_80109858` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_80109A60` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_80109BB8` | `arg0` → `rec`, `arg1` → `mode` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_80102AA8` | `arg0` → `rec`, `temp_s1` → `table_state` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_80102B30` | `arg0` → `rec`, `temp_s1` → `table_state` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_80102BDC` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_80102CB4` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_80102F98` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_801030BC` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_80103724` | `arg0` → `rec`, `temp_s1` → `table_state` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_80103BC8` | `arg0` → `unused`, `arg1` → `table_state`, `arg2` → `index` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_80103D5C` | `temp_s1` → `table_state` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_80103DE0` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_80103E68` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_80103F3C` | `arg0` → `rec`, `temp_s1` → `table_state` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_8010403C` | `arg0` → `rec`, `temp_s1` → `table_state` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_801040E8` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_801041A8` | `arg0` → `rec`, `temp_s1` → `table_state` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_80104254` | `arg0` → `rec`, `temp_s1` → `table_state` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_80104404` | `arg0` → `unused`, `arg1` → `table_state`, `arg2` → `index` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_801053B0` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_8010552C` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_8010A558` | `arg0` → `rec`, `arg1` → `group_index`, `arg2` → `entry_index`, `temp_s0` → `group`, `temp_v1` → `group_entries`, `temp_a2` → `entry_offset`, `temp_s2` → `entry` | inherited extent/prototype/layout finding |
+| `st0b/text_8010A110.c:func_8010B320` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/text_8010A110.c:func_8010B8D4` | `arg0` → `rec`, `arg1` → `brightness` | inherited extent/prototype/layout finding |
+| `st0b/text_8010A110.c:func_8010CC94` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/text_8010A110.c:func_8010CD90` | `arg0` → `rec`, `temp_a1` → `animation` | inherited extent/prototype/layout finding |
+| `st0b/text_8010A110.c:func_8010CEE0` | `arg0` → `rec`, `temp_s1` → `subrecord`, `temp_s2` → `floor_y`, `temp_v0` → `collision_flags`, `var_v1` → `roll`, `temp_a1` → `animation`, `temp_a1_2` → `current_animation`, `temp_a3` → `effect_flags` | inherited extent/prototype/layout finding |
+| `st0b/text_8010A110.c:func_8010DC28` | `arg0` → `rec`, `arg1` → `state_data`, `temp_v0` → `height_step`, `temp_s2` → `motion_result` | inherited extent/prototype/layout finding |
+| `st0b/text_8010A110.c:func_8010E574` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/text_8010A110.c:func_8010F1F4` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/text_8010A110.c:func_80111970` | `arg0` → `rec`, `arg1` → `state_data`, `sp10` → `scale` | inherited extent/prototype/layout finding |
+| `st0b/text_8010A110.c:func_80111D44` | `arg0` → `rec`, `arg1` → `unused`, `sp10` → `scale` | inherited extent/prototype/layout finding |
+| `st0b/text_8010A110.c:func_8011250C` | `arg0` → `rec`, `arg1` → `state_data` | inherited extent/prototype/layout finding |
+| `st0b/text_8010A110.c:func_8011285C` | `arg0` → `rec`, `arg1` → `unused` | inherited D15 carry across store |
+| `st0b/text_8010A110.c:func_80113410` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/text_8010A110.c:func_8011352C` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/text_8010A110.c:func_80114360` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/text_8010A110.c:func_80114F54` | `temp_v0` → `angle_step` | inherited extent/prototype/layout finding |
+| `st0b/text_8010A110.c:func_8011602C` | `arg0` → `rec`, `arg1` → `angle`, `arg2` → `slot` | inherited D15 carry across store |
+| `st0b/text_8010A110.c:func_8010C3B0` | `arg0` → `record_bytes`, `arg1` → `state_data` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_8010C69C` | `arg0` → `rec`, `arg1` → `state_data` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_8010D288` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_8010D494` | `arg0` → `rec`, `arg1` → `other` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_8010D8D0` | `arg1` → `state_data` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_8010DA20` | `arg1` → `state_data` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_8010E5F0` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_8010F160` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_8010F29C` | `arg0` → `rec`, `sp10` → `angles`, `sp18` → `scale`, `temp_s1` → `matrix`, `temp_s0` → `velocity_z`, `temp_s2` → `velocity_x` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_8010F534` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_8010FB6C` | `arg0` → `rec`, `temp_a1` → `position_z` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_8011010C` | `arg1` → `rec`, `arg0` → `direction` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_8011083C` | `arg0` → `rec`, `sp28` → `effect_position` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_80111884` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_80113848` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_8011396C` | `arg0` → `rec`, `temp_v0` → `remaining` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_80113A60` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_80114838` | `arg0` → `rec`, `sp10` → `animation_kind` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_80114C94` | `arg0` → `rec`, `temp_a0` → `kind_index`, `temp_a2` → `saved_state`, `temp_v1` → `next_phase` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_80115570` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_8010BED8` | `arg0` → `rec`, `arg1` → `state_data` | formlint array-valued variant unavailable |
+| `st0b/text_8010A110.c:func_8010E36C` | `arg0` → `rec`, `sp10` → `base_heights` | formlint array-valued variant unavailable |
+| `st0b/text_80116A88.c:func_80117938` | `arg0` → `rec`, `temp_v0` → `child` | inherited extent/prototype/layout finding |
+| `st0b/text_80116A88.c:func_801170A8` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80116A88.c:func_80117220` | `arg0` → `rec`, `temp_v1` → `state`, `temp_v1_2` → `count` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80116A88.c:func_80117F0C` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80116A88.c:func_80118404` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80116A88.c:func_80118450` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80116A88.c:func_801184C0` | `temp_v0` → `next_x`, `temp_v1` → `next_y` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80116A88.c:func_8011850C` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80116A88.c:func_80118730` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80116A88.c:func_80118758` | `arg0` → `rec`, `temp_v1` → `phase` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80116A88.c:func_801187D4` | `arg0` → `rec`, `temp_v1` → `phase` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80116A88.c:func_80118824` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80116A88.c:func_801186E8` | `arg0` → `entry` | inherited D15 carry across store |
+| `st0b/text_80118D40.c:func_80118D40` | `arg0` → `handler` | inherited D15 carry across store |
+| `st0a/text.c:func_80101DA8` | `arg0` → `header` | inherited extent/prototype/layout finding |
+| `st0a/text.c:func_80102F58` | `arg2` → `unused`, `arg1` → `owner_bytes` | inherited extent/prototype/layout finding |
+| `st0a/text.c:func_80103098` | `arg2` → `counters`, `arg1` → `owner_bytes` | inherited extent/prototype/layout finding |
+| `st0a/text_80103168.c:func_80103384` | `arg2` → `counters`, `arg1` → `owner_bytes` | inherited extent/prototype/layout finding |
+| `st0a/text_80103168.c:func_80103530` | `arg2` → `counters`, `arg1` → `owner_bytes` | inherited extent/prototype/layout finding |
+| `st0a/text_80103168.c:func_80103C58` | `arg1` → `unused` | inherited form finding (plain form or uncommented required form) |
+| `st0a/text_80103168.c:func_80107330` | `arg1` → `mode` | inherited form finding (plain form or uncommented required form) |
+| `st0a/text_801077D4.c:func_80107ECC` | `arg0` → `record_bytes`, `arg1` → `enabled` | inherited extent/prototype/layout finding |
+| `st0a/text_801077D4.c:func_80107EEC` | `arg0` → `record_bytes`, `arg1` → `enabled` | inherited extent/prototype/layout finding |
+| `st0a/text_801077D4.c:func_801080B8` | `arg1` → `result` | inherited extent/prototype/layout finding |
+| `st0a/text_80108794.c:func_80109664` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0a/text_80108794.c:func_8010A424` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0a/text_80108794.c:func_8010E95C` | `arg1` → `unused` | inherited form finding (plain form or uncommented required form) |
+| `st0a/text_80108794.c:func_8010ED90` | `arg1` → `index` | formlint array-valued variant unavailable |
+| `st0a/text_8010F1F0.c:func_8011092C` | `arg1` → `rec`, `arg0` → `direction` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text.c:func_80100A64` | `var_a0` → `request` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text.c:func_80100AF8` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text.c:func_80100FDC` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |

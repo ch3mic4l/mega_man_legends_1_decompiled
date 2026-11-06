@@ -559,11 +559,11 @@ s32 func_80107F14(StgRec *r) {
     return 0;
 }
 
-/* When arg1 is nonzero: f0C counts up; once (s8) f0C reaches 0x3D, f0C = 0, f08 = 8 and f66 = (f56 + (rand () & 0x3F) + 0x7D0) & 0xFFF. */
-void func_80108044(StgRec *rec, s32 arg1) {
+/* When advance is nonzero: f0C counts up; once (s8) f0C reaches 0x3D, f0C = 0, f08 = 8 and f66 = (f56 + (rand () & 0x3F) + 0x7D0) & 0xFFF. */
+void func_80108044(StgRec *rec, s32 advance) {
     s32 r;
 
-    if (arg1 != 0) {
+    if (advance != 0) {
         rec->f0C++;
         if ((s8)rec->f0C >= 0x3D) {
             rec->f0C = 0;
@@ -781,23 +781,23 @@ u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, s32 entry_val) {
     return rec;
 }
 
-/* f89 = arg1 & 0x3F. */
-void func_80108624(StgRec89 *arg0, s32 arg1) {
-    arg0->f89 = arg1 & 0x3F;
+/* f89 = value & 0x3F. */
+void func_80108624(StgRec89 *rec, s32 value) {
+    rec->f89 = value & 0x3F;
 }
 
 extern u32 D_80116144[];
 /* Calls the handler D_80116144[f03] with the record and the block at +0x88. */
 void func_80108630(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn2, D_80116144[arg0->f03])(arg0, (s32 *)((u8 *)arg0 + 0x88) /* PS1-layout: the row block past f88 */);
+    StgRec *rec = (StgRec *)h;
+    PS1_FN(StgFn2, D_80116144[rec->f03])(rec, (s32 *)((u8 *)rec + 0x88) /* PS1-layout: the row block past f88 */);
 }
 
 extern u16 D_800C1B6E;
 extern s16 D_800C1B6C;
 void func_80108BDC(void *, s32, s32);
-/* count = 3 when D_800C1B6E / 4 >= D_800C1B6C, else 2 when D_800C1B6E / 2 >= D_800C1B6C, else 1 when (D_800C1B6E / 4) * 3 >= D_800C1B6C, else 0. For each i below count: n = the byte at arg1 + 4 + i >> 3; func_80108BDC (arg1, i, j) for each j below n; then that byte counts up while below 0x40. */
-void func_8010866C(StgRec *r, s32 *arg1) {
+/* count = 3 when D_800C1B6E / 4 >= D_800C1B6C, else 2 when D_800C1B6E / 2 >= D_800C1B6C, else 1 when (D_800C1B6E / 4) * 3 >= D_800C1B6C, else 0. For each i below count: n = the byte at table_state + 4 + i >> 3; func_80108BDC (table_state, i, j) for each j below n; then that byte counts up while below 0x40. */
+void func_8010866C(StgRec *r, s32 *table_state) {
     s32 m;
     s32 q;
     u8 i; /* matching: byte-sized i, j and n, separately from count (widening i/j changes 45 listing lines and the size, widening n four); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
@@ -817,12 +817,12 @@ void func_8010866C(StgRec *r, s32 *arg1) {
     i = 0;
     if (count != 0) {
         do {
-            n = *((u8 *)arg1 + i + 4) >> 3; /* PS1-layout */
+            n = *((u8 *)table_state + i + 4) >> 3; /* PS1-layout */
             for (j = 0; j < n; j++) {
-                func_80108BDC(arg1, i, j);
+                func_80108BDC(table_state, i, j);
             }
-            if (*((u8 *)arg1 + i + 4) < 0x40) { /* PS1-layout */
-                *((u8 *)arg1 + i + 4) += 1; /* PS1-layout */
+            if (*((u8 *)table_state + i + 4) < 0x40) { /* PS1-layout */
+                *((u8 *)table_state + i + 4) += 1; /* PS1-layout */
             }
             i++;
         } while ((u32)i < count); /* unsigned compare of the narrow count (sltu) */

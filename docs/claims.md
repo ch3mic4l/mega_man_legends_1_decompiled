@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 
 | lane | scope | state |
 |---|---|---|
+| lane1 | m7-names18 r1: naming-only st0b then st0a from 18d762d666; no master merge, busy and protected functions excluded | naming complete: readable parameters and locals; inherited lint findings retained as proposals; final exact-SHA checks and farm results in .team/m7-names18-r1-report.md |
 | lane1 | m7-stagerule3 r1c: remaining F354-related entry and F18 idle-choice early-address devices; F760/F193 bounded retries | seven MATCHING copies demoted to device-free FUNCTIONAL C with shared fixtures; st09 comment corrected; no promotions; exact-revision final farm results pending in the task report |
 | lane1 | m7-stagerule2 r1: F760/F193 unreached retries; 58-copy, 17-family far-off remeasurement and closest bounded hand retries | twelve closer FUNCTIONAL bodies in F193/F129/F436/F339/F348; no MATCHING promotions; assembly-derived shared fixtures retained/extended and five actual mutants killed; final exact-revision normal/sanitizer farm results pending in the task report |
 | lane4 | m7-names13 r1: naming pass in st10/st11/st12/st17/st1b; comments and local/parameter names only | byte-preserving cleanup; active-lane functions and shared-family symbol renames deferred; exact-SHA validation recorded in .team/m7-names13-r1-report.md |

@@ -281,7 +281,7 @@ def run_two(tmp_path, first, second):
 @needs_program
 def test_two_recordings_are_replayed_each_on_fresh_stubs(tmp_path):
     # the second recording opens access number 0 again: it only gets 0 if the first one's state was reset
-    first = doc([c(1, "SsSetTableSize", (0x80090000, 1, 1, 0)), c(2, "SsSepOpen", (0x8013B000, 4, 2, 0), v0=0)], vabs=[])
+    first = doc([c(1, "SsSetTableSize", (0x80090000, 1, 2, 0)), c(2, "SsSepOpen", (0x8013B000, 4, 2, 0), v0=0)], vabs=[])
     rc, out = run_two(tmp_path, first, doc(SEP, vabs=[]))
     assert rc == 0, out
     assert out.splitlines()[-1].startswith("pc-libsnd: PASS (2 recording(s), 9 game calls replayed, 4 returns compared")
@@ -360,7 +360,7 @@ def test_address_replay_uses_independent_local_size_metadata(monkeypatch):
     assert "vag 0 0\nvag 1 384\nvag 2 640\n" in text
     assert lc.sample_sizes(VAB) == sizes
     monkeypatch.setattr(lc, "local_vag_tables", lambda: {})
-    with pytest.raises(lc.SetupError, match="unambiguous"):
+    with pytest.raises(lc.SetupError, match="no extracted DAT archives under extract/us/disc/CDDATA/DAT"):
         lc.sample_sizes(VAB)
     monkeypatch.setattr(lc, "local_vag_tables", lambda: {key: {sizes, (0, 1, 1023) + (0,) * 253}})
     with pytest.raises(lc.SetupError, match="matched 2"):

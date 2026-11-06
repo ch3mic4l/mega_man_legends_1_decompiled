@@ -1,0 +1,28 @@
+#ifndef PC_LIBSND_SEQ_H
+#define PC_LIBSND_SEQ_H
+
+#include "common.h"
+#include "spu.h"
+
+/* Native public-format bank data; no pointers retained in PS1 RAM. */
+typedef struct {
+    u8 volume, pan, center, fine, low, high, bend_down, bend_up;
+    u8 program_volume, program_pan, bank_volume, bank_pan;
+    u16 adsr1, adsr2, vag;
+} PcSndTone;
+NATIVE_ONLY(PcSndTone);
+int pc_snd_bank_tone(int bank, int program, int tone, PcSndTone *out);
+void pc_snd_seq_reset(void);
+void pc_snd_seq_limits(int accesses, int tracks);
+
+/* Bounded native entry used by synthetic tests/tools. Game APIs lack a length: SEQ ends at EOT and SEP uses its
+ * record lengths, with PS1 RAM as the outer bound. Nothing is copied or read past length. */
+s16 pc_snd_seq_open_sized(u32 addr, u32 length, s16 bank, s16 count, int sep);
+
+/* Inspection of programmed voices and dispatched events, independent of the renderer's release state. */
+int pc_snd_seq_voice(int voice, PcSpuVoice *params);
+u32 pc_snd_seq_event_count(int access, int sequence);
+typedef void (*PcSndSeqObserver)(int access, int sequence, u32 sound_tick, u8 status, u8 a, u8 b);
+void pc_snd_seq_observe(PcSndSeqObserver observer);
+
+#endif
