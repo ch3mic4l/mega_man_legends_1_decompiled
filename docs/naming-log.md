@@ -2307,3 +2307,52 @@ Deferred candidates; baseline code and comments retained:
 | `st1d func_801083E4` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
 | `st1d func_80108808` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
 | `st1d func_8010944C` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+
+### src/ovl/st1d/text_8010A570.c
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1d 0x8010A570` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010A844` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010AA80` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010AAC0` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010AB28` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010ABE0` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010AC80` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010AD08` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010ADCC` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010AF10` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010B5D4` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010B6F8` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010B75C` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010C684` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010CD64` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010DF00` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010E154` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010E1AC` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010E494` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010E4E4` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010E5AC` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010E804` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010E9C8` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010EA70` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010EA8C` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010EAB4` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010EAEC` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010F02C` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010F110` | `arg0` to `record_bytes` | local / comment | The local is the u8 * view of the existing rec parameter. |
+
+Deferred candidates; baseline code and comments retained:
+
+| Address | Proposed locals | Reason |
+|---|---|---|
+| `st1d func_8010A8CC` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_8010B8D0` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_8010BAEC` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_8010BE94` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_8010C070` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_8010C9AC` | `arg0` to `rec`, `arg1` to `mode_or_cosine` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_8010D424` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_8010E068` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_8010E1DC` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_8010E710` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
