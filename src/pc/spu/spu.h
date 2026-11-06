@@ -1,15 +1,16 @@
 #ifndef PC_SPU_H
 #define PC_SPU_H
 
-/* The software SPU (docs/pc-port.md, "Software SPU (D9)"; docs/sound-d9-plan.md, step S3): the 512 KiB sound RAM, the
- * SPU-ADPCM decoder and the 24 voices with their pitch counters and Gaussian interpolation, written from psx-spx "SPU" alone.
+/* The software SPU (docs/pc-port.md, "Software SPU (D9)"; docs/sound-d9-plan.md, steps S3, S4): the 512 KiB sound RAM, the
+ * SPU-ADPCM decoder, the 24 voices with their pitch counters and Gaussian interpolation (step S3) and their ADSR envelopes
+ * (adsr.c, step S4), written from psx-spx "SPU" alone.
  * The narrow interface the libspu and libsnd HLE (steps S8, S9) program it through. Every address here is an SPU byte address
  * (0 .. 512 KiB - 1), a u32 checked against PC_SPU_RAM_SIZE; no host pointer goes into ps1ram and the core never reads
  * ps1ram: a caller hands it bytes. The core's state is native (C3, NATIVE_ONLY) and has no PS1 layout.
  *
  * Not here yet (step S5, mix.c / reverb.c): the voice volumes applied to the output, the main volume and its sweep, reverb,
  * the CD input, the mix of 24 voices with clamping and the 44,100 Hz render loop (`pc_spu_main_volume`, `pc_spu_reverb_set`,
- * `pc_spu_cd_input`, `pc_spu_render`). Step S4 (adsr.c) replaces the envelope placeholder in voice.c. */
+ * `pc_spu_cd_input`, `pc_spu_render`). */
 
 #include "common.h"
 #include "ps1ptr.h"
@@ -43,7 +44,8 @@
 #define PC_SPU_SET_ALL 0x1Fu
 
 /* A voice's programmed registers (psx-spx "SPU Voice Registers"): volume left/right (stored for S5, which applies them; bit 15
- * clear is the direct mode), pitch (1000h = 44,100 Hz), start and repeat as SPU byte addresses, ADSR1/ADSR2 (stored for S4). */
+ * clear is the direct mode), pitch (1000h = 44,100 Hz), start and repeat as SPU byte addresses, ADSR1/ADSR2 (the envelope's
+ * rates and sustain level, adsr.c). */
 typedef struct PcSpuVoice {
     u32 set;            /* PC_SPU_SET_* bits */
     u16 vol_l;
@@ -56,7 +58,7 @@ typedef struct PcSpuVoice {
 } PcSpuVoice;
 NATIVE_ONLY(PcSpuVoice);
 
-/* The envelope phase (psx-spx "SPU ADSR"); S3 only has the placeholder's two levels (docs/pc-port.md) */
+/* The envelope phase (psx-spx "SPU Volume and ADSR Generator"; adsr.c, docs/pc-port.md) */
 enum {
     PC_SPU_PHASE_OFF = 0,
     PC_SPU_PHASE_ATTACK,

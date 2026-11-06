@@ -3,7 +3,9 @@
  * "<after> playing the current ADPCM block" with Loop End), "Flag Bits" (codes 0..3), "SPU ADPCM Pitch" ("Pitch Counter",
  * "4-Point Gaussian Interpolation" and its table), "Voice Flags" (KON, KOFF, ENDX: "The bits get CLEARED when setting the
  * corresponding KEY ON bits") and "ENVX". No other implementation was read. Where psx-spx is silent the choice is marked [A]
- * and listed in the doc. Integer only and deterministic: the same calls give the same samples on every host. */
+ * and listed in the doc. The ADSR envelope is adsr.c's; a voice ticks it before the sample is weighted by it. Integer only and
+ * deterministic: the same calls give the same samples on every host. */
+#include "adsr.h"
 #include "spu.h"
 
 #include <string.h>
@@ -86,8 +88,7 @@ typedef struct SpuVoice {
     u32 counter;            /* the pitch counter */
     u8 flags;               /* the current block's flag byte */
     int keyed;              /* 0 until the first key on after a reset: such a voice does not run */
-    int phase;
-    u16 envx;
+    PcSpuEnv env;           /* the ADSR envelope (adsr.c) */
     int endx;
     s32 old, older;         /* the decoder's history (the last two decoded samples) */
     s16 buf[HIST + PC_SPU_BLOCK_SAMPLES];   /* the three samples before the block, then its 28 */
@@ -117,25 +118,6 @@ static void voice_load_block(SpuVoice *vc) {
     }
 }
 
-/* The envelope placeholder; step S4 (adsr.c) replaces this one function with the ADSR generator driven by reg.adsr1/adsr2.
- * Until then: attack, decay and sustain hold the maximum level, release drops to zero at once and ends the voice's envelope. */
-static void voice_envelope_tick(SpuVoice *vc) {
-    switch (vc->phase) {
-    case PC_SPU_PHASE_ATTACK:
-    case PC_SPU_PHASE_DECAY:
-    case PC_SPU_PHASE_SUSTAIN:
-        vc->envx = PC_SPU_ENV_MAX;
-        break;
-    case PC_SPU_PHASE_RELEASE:
-        vc->envx = 0;
-        vc->phase = PC_SPU_PHASE_OFF;
-        break;
-    default:
-        vc->envx = 0;
-        break;
-    }
-}
-
 /* psx-spx: out = (g[0FFh-i]*oldest SAR 15) + (g[1FFh-i]*older SAR 15) + (g[100h+i]*old SAR 15) + (g[i]*new SAR 15). Each
  * product is at most 22963 * 32768 in magnitude, inside 32 bits; the gcc >> of a negative int is arithmetic. The table's
  * four-entry sums are 7F7Fh..7F81h, so the sum stays inside 16 bits; the clamp is only a guard. */
@@ -160,8 +142,7 @@ static void voice_next_block(SpuVoice *vc) {
         vc->endx = 1;
         vc->current = vc->repeat;
         if (!(vc->flags & PC_SPU_FLAG_REPEAT)) {
-            vc->phase = PC_SPU_PHASE_RELEASE;
-            vc->envx = 0;
+            pc_spu_env_end_mute(&vc->env);
         }
     } else {
         vc->current = (vc->current + PC_SPU_BLOCK_BYTES) & (PC_SPU_RAM_SIZE - 1);
@@ -186,10 +167,10 @@ void pc_spu_voice_step(int v, int16_t *out) {
         out[0] = out[1] = 0;
         return;
     }
-    voice_envelope_tick(vc);
+    pc_spu_env_tick(&vc->env, vc->reg.adsr1, vc->reg.adsr2);
     sample = voice_gauss(vc);
     out[0] = sample;
-    out[1] = (int16_t)((sample * (s32)vc->envx) >> 15);
+    out[1] = (int16_t)((sample * vc->env.level) >> 15);
 
     /* psx-spx "Pitch Counter"; the pitch modulation (PMON) is not implemented in S3 */
     step = vc->reg.pitch > PC_SPU_PITCH_MAX - 1 ? PC_SPU_PITCH_MAX : vc->reg.pitch;
@@ -252,8 +233,7 @@ void pc_spu_key_on(u32 mask) {
         vc->old = vc->older = 0;
         memset(vc->buf, 0, sizeof(vc->buf));
         vc->endx = 0;
-        vc->phase = PC_SPU_PHASE_ATTACK;
-        vc->envx = 0;
+        pc_spu_env_key_on(&vc->env);
         voice_load_block(vc);
     }
 }
@@ -263,8 +243,8 @@ void pc_spu_key_off(u32 mask) {
     int v;
 
     for (v = 0; v < PC_SPU_VOICES; v++) {
-        if ((mask & (1u << v)) && voices[v].keyed && voices[v].phase != PC_SPU_PHASE_OFF) {
-            voices[v].phase = PC_SPU_PHASE_RELEASE;
+        if ((mask & (1u << v)) && voices[v].keyed) {
+            pc_spu_env_key_off(&voices[v].env);
         }
     }
 }
@@ -276,8 +256,8 @@ PcSpuVoiceState pc_spu_voice_state(int v) {
     if (voice_ok(v)) {
         const SpuVoice *vc = &voices[v];
 
-        st.envx = vc->envx;
-        st.phase = vc->phase;
+        st.envx = (u16)vc->env.level;
+        st.phase = vc->env.phase;
         st.endx = vc->endx;
         st.current = vc->current;
         st.repeat = vc->repeat;

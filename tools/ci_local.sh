@@ -11,7 +11,7 @@
 #   --steps LIST  which PC checks to add: `base` (none), `all` (= --pc) or a comma list of pc-check,pc-farm-build,pc-test,pc-san-test,
 #               pc-test-farm,pc-san-test-farm,pc-cd,pc-xa,pc-data,pc-gtelib (the two -farm steps run the function tests on the compute farm;
 #               pc-farm-build builds build/pc and build/pc-san as one farm job and fetches the programs; after its farm PASS the disc
-#               checks pc-cd/pc-xa/pc-data/pc-gtelib run their *_check.py --no-build (no configure_pc.py, no Ninja here) and the other
+#               checks pc-cd/pc-xa/pc-data/pc-gtelib run their *_check.py --no-build (no PC configure step, no Ninja here) and the other
 #               steps `make -o pc -o pc-san`; after a LOCAL build every later step `make -o pc -o pc-san`; `all` leaves those three out)
 # Exit: 0 pass, 1 a step or the final cleanup failed, 2 usage or precondition error, 130 interrupted.
 set -euo pipefail
@@ -46,7 +46,7 @@ Options:
               that order, whatever the order given; the -farm steps send the function tests to the compute farm; pc-farm-build
               builds build/pc and build/pc-san as one farm job (tools/pc/pc_farm_build.py --local-in-window: a local build only
               inside the local window, after a 2 h queue or with the farm unreachable); after its farm PASS (programs fetched)
-              pc-cd, pc-xa, pc-data and pc-gtelib run tools/pc/<name>_check.py --no-build on them (no configure_pc.py and no
+              pc-cd, pc-xa, pc-data and pc-gtelib run tools/pc/<name>_check.py --no-build on them (no PC configure step and no
               Ninja here) and the other later steps `make -o pc -o pc-san`; after a LOCAL build every later step runs
               `make -o pc -o pc-san`; none of these three is in `all`; the base steps always run). tools/ci_remote.sh passes its --steps through
   --help      this text
@@ -273,7 +273,7 @@ if [[ ${#PC_STEPS[@]} -gt 0 ]]; then
   # the machine; 12 since the machine had 62 GiB, 2026-10-09; 16 since 2026-10-22, the new 16-core CPU)
   # pc-farm-build (first after pc-check): the farm builds build/pc and build/pc-san and this tree gets the programs (a farm
   # build failure has already failed its step). farm_built: 1 after its farm PASS: the disc checks run their script --no-build on
-  # the fetched programs (their make wrapper would run configure_pc.py and a Ninja build here) and the other steps
+  # the fetched programs (their make wrapper would run the PC configure step and a Ninja build here) and the other steps
   # `make -o pc -o pc-san`; 2 after a LOCAL PASS (built here, inside the window): every later step `make -o pc -o pc-san`
   farm_built=0
   for ((si = 0; si < ${#PC_STEPS[@]}; si++)); do
