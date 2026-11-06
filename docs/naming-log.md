@@ -2733,3 +2733,12 @@ Reverted local/parameter proposals (the entire function was restored; no body re
 | `st0b/text.c:func_80100A64` | `var_a0` → `request` | inherited form finding (plain form or uncommented required form) |
 | `st0b/text.c:func_80100AF8` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
 | `st0b/text.c:func_80100FDC` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+
+## m7-solsw133 r1
+
+st13 `func_80111E90` now uses the existing typed `StgLiftSub` view for five distinct fields.
+Its parameter `obj` stays; locals `g` and `count` become `sub` and `countdown`.
+A short current summary accompanies the existing long comment. The actor kind is unknown,
+so the function and its offset-named fields retain their names. The st00 family member
+`func_8010AD08` is outside the pool and is listed only. The existing
+`src/pc/functest/st13_func_80111E90.c` equivalence fixture is kept unchanged.

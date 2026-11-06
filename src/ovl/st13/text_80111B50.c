@@ -371,23 +371,25 @@ PS1_LAYOUT(StgLiftSub, 0x40);
  * distance +0x80 at most 0x3BD07, sends the record to state 0xA, phase 0; otherwise a counter at or above 0 counts down, and group flag 0x10 raises group flag 1.
  * The same function as st00's func_8010AD08 (identical asm: tools/families.py).
  * The typed sub-record pointer accesses its flags, countdown, setup halfword, damage word and scene flag (D7, 2026-10-26). */
+/* Initializes or ticks the waiting state, then enters state 0xA on damage
+ * or after the countdown expires within range. The actor kind is unknown. */
 void func_80111E90(StgRec *obj) {
-    StgLiftSub *g = (StgLiftSub *)((u8 *)obj + 0x4E0); /* PS1-layout */
-    s16 count; /* needed narrow: s32 changes 13 lines of the asm and shrinks the function from 248 to 244 B (formlint) */
+    StgLiftSub *sub = (StgLiftSub *)((u8 *)obj + 0x4E0); /* PS1-layout */
+    s16 countdown; /* needed narrow: s32 changes 13 lines of the asm and shrinks the function from 248 to 244 B (formlint) */
 
     switch (obj->state) {
     case 0:
         obj->state = 1;
         obj->fAC = 0;
-        g->f08 = 0; /* PS1-layout */
-        g->timer = 0xF; /* PS1-layout */
+        sub->f08 = 0; /* PS1-layout */
+        sub->timer = 0xF; /* PS1-layout */
     case 1:
-        if ((obj->f03 & 0x80) || Sce_flag_test(g->f3C) != 0) { /* PS1-layout */
-            if (g->f14 & 0xFFFFFF) { /* PS1-layout */
+        if ((obj->f03 & 0x80) || Sce_flag_test(sub->f3C) != 0) { /* PS1-layout */
+            if (sub->f14 & 0xFFFFFF) { /* PS1-layout */
                 goto leave;
             }
-            count = g->timer; /* PS1-layout */
-            if (count < 0) {
+            countdown = sub->timer; /* PS1-layout */
+            if (countdown < 0) {
                 if ((u32)obj->f80 <= 0x3BD07) {
                 leave:
                     obj->f09 = 0xA;
@@ -395,10 +397,10 @@ void func_80111E90(StgRec *obj) {
                     break;
                 }
             } else {
-                g->timer = count - 1; /* PS1-layout */
+                sub->timer = countdown - 1; /* PS1-layout */
             }
-            if (g->flags & 0x10) {
-                g->flags |= 1;
+            if (sub->flags & 0x10) {
+                sub->flags |= 1;
             }
         }
         break;
