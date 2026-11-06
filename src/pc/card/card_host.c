@@ -1121,6 +1121,7 @@ static void guard_enter(void) {
 }
 
 static void die_of(int sig) {
+    pc_runtime_signal_finalize();      /* chained: the signal finalizers (the WAV's sizes) run before the default action ends the program */
     signal(sig, SIG_DFL);
     raise(sig);
 }

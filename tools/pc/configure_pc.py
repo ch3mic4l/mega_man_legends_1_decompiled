@@ -905,12 +905,13 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     if sanitize:    # ASan does not instrument a common symbol (a tentative definition under -fcommon): the runtime's globals are checked
         rt_flags = rt_flags + ["-fno-common"]
     rt_objs = objects(runtime, lambda rel: rt_flags)
-    st_objs = objects(selftest, lambda rel: rt_flags + [f"-I{sdl_install}/include"], order_only=sdl_stamp[1])
     gt_objs = objects(gputest, lambda rel: rt_flags)
     gte_objs = objects(gtetest, lambda rel: rt_flags)
     # the output confinement (src/pc/runtime/outpath.c) of pc_xacheck, pc_game's --ramhash and the writer's test in pc_cdtest is bound to
     # this repository, not to the current directory: the root is baked in
     root_define = repo_root_define(root if repo_root is None else repo_root)
+    # pc_selftest checks the sound output's WAV path rule (src/pc/runtime/wav_out.c) and writes its test WAVs under build/
+    st_objs = objects(selftest, lambda rel: rt_flags + [root_define, f"-I{sdl_install}/include"], order_only=sdl_stamp[1])
     gs_objs = objects(gpusoft, lambda rel: rt_flags + [root_define])     # --play-scenes writes VRAM images, so it is confined to build/
     cdt_objs = objects(cdtest, lambda rel: rt_flags + [root_define])
     cdc_objs = objects(cdcheck, lambda rel: rt_flags)
@@ -965,9 +966,10 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     progs = []
     extra = []      # the programs `make pc-cd`, `make pc-xa`, `make pc-data` build (and the controls): in `pc` only in the sanitizer tree
     if selftest:
+        st_libs = [libpcsdl, libpcrt, libgame] if libpcsdl else [libpcrt, libgame]    # libpcsdl: the sound output (src/pc/sdl/audio.c)
         progs.append(edge(f"{b}/{SELFTEST_NAME}", "link", st_objs,
-                          implicit=[libpcrt, libgame, syms, ARENA_LD, *sdl_stamp],
-                          variables={"objs": " ".join(st_objs), "libs": f"{libpcrt} {libgame}", "syms": syms}))
+                          implicit=[*st_libs, syms, ARENA_LD, *sdl_stamp],
+                          variables={"objs": " ".join(st_objs), "libs": " ".join(st_libs), "syms": syms}))
     if gputest:
         progs.append(edge(f"{b}/{GPUTEST_NAME}", "linkrt", gt_objs, implicit=[libpcrt, ARENA_LD],
                           variables={"objs": " ".join(gt_objs), "libs": libpcrt}))
