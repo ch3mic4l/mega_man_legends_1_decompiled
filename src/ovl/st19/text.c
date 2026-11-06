@@ -2720,7 +2720,8 @@ void func_8010556C(u8 *h) {
         child->f20 = (u32)(s32)child->pos.y << 16;
         child->f24 = (u32)(s32)child->pos.z << 16;
     }
-    r->f0C = child->f01; /* the original reads the child unchecked (func_80031418 may return NULL) */
+    /* the asm reads f01 unchecked: a NULL child gives PS1 RAM byte 1, which PS1_KUSEG_P maps on the PC */
+    r->f0C = (child != NULL ? child : PS1_KUSEG_P(StgRec, 0))->f01;
     r->f78 = PS1_A(D_80117ACC);
     sub[0x7C] = 0x14; /* PS1-layout */
     sub[0x80] = 0xC; /* PS1-layout */
