@@ -4436,6 +4436,7 @@ extern s32 D_8011BC2C[5];
  * D_800C356A and its bytes at +8, +9, +0xA to D_800C356C, D_800C356E, D_800C356F, sets
  * D_800C356D = 0, D_800C3571 = 0xFF, D_800C3570 = 0xFF (f0D == 4) or 2; then func_80052528(rec)
  * and func_800318D8(rec); otherwise f0E = 1, f09 = 0. */
+#ifdef NON_MATCHING
 void func_8011285C(StgRec *arg0, s16 *arg1) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 a1 = D_8011BBCC[arg0->f0D];
@@ -4511,6 +4512,7 @@ void func_8011285C(StgRec *arg0, s16 *arg1) {
                 D_800C3560 = *(u16 *)c; /* PS1-layout */
                 D_800C3562 = *(u16 *)(c + 2); /* PS1-layout */
                 D_800C3564 = *(u16 *)(c + 4); /* PS1-layout */
+                /* device: carry temp across a store, refused 2026-11-02 */
                 f06 = *(u16 *)(c + 6); /* PS1-layout */
                 D_800C356D = 0;
                 D_800C3571 = 0xFF;
@@ -4532,6 +4534,9 @@ void func_8011285C(StgRec *arg0, s16 *arg1) {
         return;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8011285C);
+#endif
 
 typedef struct {
     u8 b[8];
@@ -6214,6 +6219,7 @@ void func_80115E9C(StgRec *rec) {
  * ((rcos((s16)arg1) * 0x1E * arg2) >> 12), y = f1E + arg2 * 4. Takes a packet from
  * func_8002D464() and fills words 1, 3, 5, 7, 9 with constants, words 2 and 4 with the position,
  * word 6 = 0x40 - arg2 * 4 and word 8 = 0. */
+#ifdef NON_MATCHING
 void func_8011602C(StgRec *arg0, s32 arg1, s8 arg2) {
     StgFx *fx = (StgFx *)arg0;
     StgPos p;
@@ -6237,13 +6243,18 @@ void func_8011602C(StgRec *arg0, s32 arg1, s8 arg2) {
     packet[7] = 0x5F80;
     packet[9] = 0x5F9F;
     PS1_RESIDUE(p.w); /* the word copy below also reads p.w, which the original never writes (stack residue on the PS1) */
+    /* device: carry temp across a store, refused 2026-11-02 */
     px = ((u32 *)&p)[0]; /* PS1-layout */
+    /* device: carry temp across a store, refused 2026-11-02 */
     pz = ((u32 *)&p)[1]; /* PS1-layout */
     packet[6] = 0x40 - step;
     packet[8] = 0;
     packet[2] = px;
     packet[4] = pz;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8011602C);
+#endif
 
 extern u32 D_8011BE94[];
 
