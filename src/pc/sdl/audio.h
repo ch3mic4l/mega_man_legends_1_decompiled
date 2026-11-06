@@ -33,7 +33,7 @@ typedef struct PcAudioStats {
     uint64_t frames_in;     /* frames put (rendered by the sink) */
     uint64_t frames_device; /* frames the device side took off the ring */
     uint64_t dropped;       /* frames the full ring (or a failed device) had no room for */
-    uint64_t cd_dropped;    /* CD input frames dropped (no S5 mixer yet) */
+    uint64_t cd_dropped;    /* CD input frames the SPU CD FIFO refused (it was full) */
     u32 queued_bytes;       /* the ring now: frames put and not yet taken, x 4 (frames_in = frames_device + queued + dropped
                              * while a device is open and has not failed) */
     int device;             /* 1 while a device is open and has not failed */
@@ -49,10 +49,19 @@ PcAudioOut *pc_audio_open(int want_device, PcWavOut *wav, char *warn, size_t war
  * only (the one producer). */
 void pc_audio_put(PcAudioOut *out, const s16 *lr, u32 nframes);
 
-/* Installs out as the sound clock's sink: render = the frames due (silence until the S5 mixer exists) into pc_audio_put;
- * cd_input = dropped and counted until S5; seq_tick = no-op (the libsnd HLE, S10). The summary's ticks and vblanks count from
- * here: after pc_sound_reset() just before, the frames put are exactly floor(ticks x 49 / 10). */
+/* Installs out as the sound clock's sink: render = the frames due, mixed by pc_spu_render, into pc_audio_put; cd_input =
+ * pc_spu_cd_input at out's CD volume, the refused frames counted in cd_dropped; seq_tick = pc_snd_seq_tick (after the render
+ * of its vblank interval: sound_clock.h). The summary's ticks and vblanks count from here: after pc_sound_reset() just
+ * before, the frames put are exactly floor(ticks x 49 / 10). */
 void pc_audio_install(PcAudioOut *out);
+
+/* [A] The CD volume (AVOLL/AVOLR) the sink passes with every CD input. psx-spx ("SPU Control and Status Register") gives the
+ * register no reset value and mixes CD audio only once software sets the SPUCNT CD enable bit, so before the game's own CD
+ * volume reaches the SPU the CD stays muted: 0, as pc_spu_reset leaves it. The game's SsSetSerialAttr/SsSetSerialVol are only
+ * recorded by the stubs (their mapping to the register is library-internal), so nothing sets it in the game build yet. This
+ * define and pc_audio_set_cd_volume are the one place of it: S8 (the volumes) replaces the default or calls the setter. */
+#define PC_AUDIO_CD_VOL_DEFAULT 0
+void pc_audio_set_cd_volume(PcAudioOut *out, s16 vol_l, s16 vol_r);
 
 /* Removes the sink (the frames due are rendered first), closes the device (its callback has stopped when this returns) and the
  * WAV (its final sizes), frees out. When summary is set, prints one line to stderr: frames, virtual ticks since the install, the

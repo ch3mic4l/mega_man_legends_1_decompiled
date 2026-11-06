@@ -1060,9 +1060,10 @@ to the nearest, half away from zero (with a divisor of 7 no tie occurs). Pieces 
 the counts at the new rate and carries the last frame; any other rate is dropped.
 
 **What plugs in.** The sink (`PcSoundSink`, native state, C3) has three functions: `render(n)`, `cd_input(lr, n)`,
-`seq_tick()`. After S5 merges it is a three-line adapter: `render` = `pc_spu_render(out, n)` into the output buffer,
-`cd_input` = `pc_spu_cd_input(lr, n)`, `seq_tick` = the libsnd HLE's per-tick sequencer pass (S9). S7 (SDL stream or WAV file)
-takes the frames `render` produced; it paces nothing, the virtual clock decides how many frames exist.
+`seq_tick()`. `pc_game`'s sink is the S5 adapter in `src/pc/sdl/audio.c` ("Sound output (D9 S7)"): `render` =
+`pc_spu_render` into the output, `cd_input` = `pc_spu_cd_input`, `seq_tick` = `pc_snd_seq_tick()`, the libsnd HLE's per-tick
+sequencer pass. S7 (SDL stream or WAV file) takes the frames `render` produced; it paces nothing, the virtual clock decides how
+many frames exist.
 
 **Tests** (`pc_selftest`): `sound_clock_test.c` (the hour at four granularities, 735 per vblank, the carry across a clock reset,
 the hook order, a sync before an event, the suppressed modes, nested vblanks) and `xa_resample_test.c` (1 s at both rates,
@@ -1123,9 +1124,27 @@ frame. A stream that refuses frames in the callback only raises a flag: the game
 the stream is destroyed at close, never in the callback. While a device is open and has not failed, frames put = frames the
 device took + queued + dropped.
 
-**Before S5** the sink's `render` puts silence, `cd_input` drops the XA frames (counted), `seq_tick` is a no-op: the WAV and the
-device carry the right number of frames, all zero. The S5 adapter (`render` = `pc_spu_render`, `cd_input` = `pc_spu_cd_input`)
-and the S10 sequencer replace these three functions in `audio.c`; nothing else changes.
+**The S5 adapter** (task `snds5adapt1`) is the sink's three functions in `audio.c`; the byte counts, the WAV length rule and
+the ring are unchanged:
+- `render(n)`: `pc_spu_render` in pieces of `AUDIO_CHUNK_FRAMES`, each put as it is mixed (`pc_audio_put`).
+- `cd_input(lr, n)`: `pc_spu_cd_input` at the output's CD volume; the frames the SPU's CD queue (4,096) refuses are counted in
+  `cd_dropped`. **[A] The CD volume** (AVOLL/AVOLR) is 0/0 (`PC_AUDIO_CD_VOL_DEFAULT`, `audio.h`), set only through
+  `pc_audio_set_cd_volume`: psx-spx gives AVOLL/AVOLR no reset value and mixes CD audio only with SPUCNT bit 0 set, and the
+  game sets its CD volume through `SsSetSerialAttr`/`SsSetSerialVol`, which the libsnd stubs only record. S8 (libspu) replaces
+  this one spot with the registers the game writes; until then XA plays silent.
+- `seq_tick()`: `pc_snd_seq_tick()`, once per sound tick in the S6 order, **after** the render of the interval that ends at that
+  vblank (`clock.c`: sync, cover, the callback, then the sequencer). The rendered interval is time before the vblank; a tick at
+  the vblank changes the voices from then on, so what it keys on sounds from the next interval's first frame and never reaches
+  back into frames already put. `audio.c` is its only caller in `pc_game` (`pc_sndtest` drives it directly).
+
+What waits: the game's SPU volumes and CD volume (S8), reverb (S14, the stub adds nothing). Nothing in `pc_game` writes the
+main volume before S8, so it stays 0 after `pc_spu_reset` and the output is silent at the right length.
+
+**Tests of the adapter** (`pc_selftest`, `src/pc/selftest/audio_sink_test.c`; synthetic): a keyed voice through the clock and
+the sink is non-zero and bit-exact against `pc_spu_render` run directly, 735 × 4 bytes a vblank; no voice gives all zero and
+put = drained + dropped + queued over an overfilled ring; CD input is muted at the default and at 4000h/2000h plays at the
+level worked by hand (499, −250 after the main volume), the refused frames counted; the sequencer's own tick count at each
+event equals `pc_sound_seq_ticks()` and the frames put by then (the swapped order fails).
 
 **Tests** (`pc_selftest`, `src/pc/selftest/audio_out_test.c`; synthetic, files under `build/selftest-audio/`, removed after):
 the header's 44 bytes for a given size, literally, and the clamp; the length after 60 vblanks of the sound clock and after an
