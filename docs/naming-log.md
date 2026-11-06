@@ -2828,3 +2828,35 @@ pass because no other pool function was promoted.
 `support func_801D8704` is MATCHING using the existing `SupCmd` layout. The naming pass adds a short comment identifying the second SUPPORT model initializer and its timer, and names the pointer argument `record` and the typed local `cmd`; `fix_x`, `fix_y` and `fix_z` already describe their roles. The existing long behavior comment is retained. The model identity and the shared timer's wider meaning are not established, so no global or field is renamed.
 
 `Support_model_b_init` remains a proposed row in `docs/naming.md`: a rename would change `src/pc/functest/support_func_801D8704.c`, outside the assigned source pool. The existing equivalence fixture remains registered and unchanged for the orchestrator's final tests. No other pool function was promoted or renamed.
+
+## m7-solsw125 r1
+
+`st1a func_801146D8` keeps its existing behaviour comment and readable `rec`, `anim`,
+`sub_rec` and `scene` locals; the input header is now `header`. The actor's identity
+is not established by its scene-counter script, so its `func_` name stays. The
+shared scene record keeps its existing symbol; no shared field or symbol is renamed.
+The existing equivalence fixture is retained for regression coverage.
+
+`st1a func_80114CB8` keeps its existing behaviour comment; its parameter and locals
+are `header`, `rec`, `anim` and `cursor`. Its actor is known only by its dispatch
+table and message cursors, so the function and shared globals keep their names.
+The existing equivalence fixture is retained.
+
+`st1a func_80115970` keeps its existing behaviour comment and now uses `header`,
+`rec`, `anim` and `cursor`, matching the roles in func_80114CB8. Its actor and
+dispatch-table identity remain unknown, so no shared symbol or field is renamed.
+The existing equivalence fixture is retained.
+
+`st1a func_801169B0` keeps its existing behaviour comment and uses `rec`,
+`hit_meter`, `turn`, `damage`, `start_recoil` and `tail` for its locals. The new local
+`Stg1aActorTail` view covers the actual words, bearing position and pursuit counters
+at actor +0x4E0; only the position has a semantic field name (`bearing_pos`). The
+actor's identity is unknown, so its function, table globals and shared fields keep
+their names. There was no dedicated fixture for this function to retire.
+
+`st1a func_80116EBC` keeps its existing behaviour comment and uses `rec`, `player`,
+`tail`, `new_heading`, `in_window`, `action_wait`, `flagged_frames`, `step_wait`,
+`heading_bits`, `reference_bits`, `heading_delta` and `delta_magnitude`. Its actor
+identity and the meanings of the tail's flags remain unknown, so its function and
+shared fields keep their names. `Player_heading` is a proposal row in naming.md: its
+shared users are outside this pool. The existing equivalence fixture is retained.

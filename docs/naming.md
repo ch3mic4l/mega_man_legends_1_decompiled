@@ -533,6 +533,7 @@ What happens elsewhere (measured on the loader rename):
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st13 0x80111E90` | `func_80111E90` (retained) | func | m7-solsw133 r1: MATCHING waiting-state handler; actor kind unknown, family copy st00 `func_8010AD08` outside pool. Parameter `obj`, locals `sub` and `countdown`; existing equivalence fixture retained. |
+| `0x800B5206` | `Player_heading` | data | proposed; m7-solsw125 r1: player heading passed to the bearing-window test in st1a func_80116EBC; shared main and overlay users are outside this pool, so D_800B5206 stays unchanged. |
 | `st02/text` | `Stg_scene_pair_spawn`, `Stg_scene_init_script`, `Stg_scene_step_spinning_actor`, `Stg_start_sequence_c`, `Stg_start_sequence_d` | funcs | These helpers spawn objects, initialize scripts, update actors or start sequences; [the log](naming-log.md#m7-solsw87-r1) gives evidence (m7-solsw87 r1). |
 | `st02/text` | [93 proposals](naming-log.md#m7-solsw87-r1) | names | These proposed names follow the behaviour documented for each symbol in the linked log (m7-solsw87 r1). |
 | `st02 0x80106108` | `Stg_texture_spawn_set` | func | proposed; m7-solsw88 r1: Allocates five stage-selected texture animators and releases the source. |
