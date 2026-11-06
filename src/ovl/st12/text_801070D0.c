@@ -368,7 +368,7 @@ typedef struct {
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 extern u32 D_80109420[];
 void func_80051B68(u8 *, s32, s32, u32);
-void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 /* The same function as st03's func_80111B64 (identical asm: tools/families.py). */
 void func_80107710(StgFx *obj) {
     VECTOR scale;

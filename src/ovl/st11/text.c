@@ -284,7 +284,7 @@ INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_80100640);
 #endif
 
 void func_80032488(void *);
-void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 #ifdef NON_MATCHING
 s32 func_8010139C(StgRec *arg0);
 extern u32 D_80109C28[];

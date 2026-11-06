@@ -14,7 +14,7 @@
 extern u32 Shl05_player_distance;
 u32 func_800D9508(StgPos *pos_a, StgPos *pos_b);
 
-void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80051BAC(u8 *);
 /* Eight-byte tuning rows: signed rendering value at +0 and velocity scale at +4. */
 typedef struct { s16 f0, f2, scale, f6; } Shl05Tuning;

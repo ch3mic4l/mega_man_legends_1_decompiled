@@ -424,7 +424,7 @@ void func_80100DDC(StgRec *arg0);
 void func_8010103C(StgRec *r);
 void func_80100FA4(StgRec *arg0);
 s32 func_8003648C(void *, u8 *);
-void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 D_80117518[];
 
 /* Per-frame actor update: saves pos/fix/rot to the *2 copies, calls func_80100DDC, stores 1 (f0C == 0) or

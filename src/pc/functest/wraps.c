@@ -810,7 +810,7 @@ FTG_R(FTG_4327C, func_8004327C, (s32 cost), (cost), cost, 0, 0)
 
 /* func_8010A9EC's two callees that no test replaced before (st05_func_8010A9EC.c; its other callees have their hooks above): main's effect starter, whose fourth argument rides in the upper half of the
  * hook's third (the generic hook has three), and the overlay's damage handler func_8010B5BC (C now, called inside its overlay: a double like FTG_D's, but returning s32; with the hook set it records the call and returns 1) */
-void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void __real_func_8002C8CC(u8 *a, s32 b, s32 c, s32 d);
 void __wrap_func_8002C8CC(u8 *a, s32 b, s32 c, s32 d) {
     if (ft_gen_hook != NULL) {
