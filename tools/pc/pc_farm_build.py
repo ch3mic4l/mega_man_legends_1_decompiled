@@ -272,7 +272,7 @@ class Build:
         for n, owner, job, word in runs:
             d = f"{self.runs}/{n}"
             v = view.verdict(d, created=float(owner) if owner.isdigit() else None, ids=[] if job == "-" else [job],
-                             ended=word in ("ok", "fail"))
+                             ended=word in ("ok", "fail"), ids_complete=True)   # one keyed submit per folder: its job id is its only job
             if v == "free":
                 self.sweep(d, "stale run folder")
             elif v == "unknown":

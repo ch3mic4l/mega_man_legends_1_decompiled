@@ -414,12 +414,13 @@ class FarmView:
         # a list shorter than the cap is complete; a full one covers only jobs submitted at or after its oldest submit
         self.since = None if len(listed) < LS_ALL_CAP else (min(times) if times else math.inf)
 
-    def verdict(self, path, created=None, ids=(), ended=False, margin=VERDICT_MARGIN):
+    def verdict(self, path, created=None, ids=(), ended=False, ids_complete=False, margin=VERDICT_MARGIN):
         """-> "busy", "free" or "unknown" (keep it: cannot tell) for a run folder at `path` made at `created` (epoch s, None unknown) whose
         recorded job ids are `ids` and whose own end marker says its last job ended (`ended`). busy: an active listed job runs in it or
-        below it, or a recorded job is active. free: its end marker says so, or every recorded job was found and none is active (None =
-        forgotten = long ended), or the list is complete, or the folder was made `margin` s after the list's oldest submit (so any job of
-        it is listed). Anything else: unknown."""
+        below it, or a recorded job is active. free: its end marker says so, or the list is complete, or the folder was made `margin` s
+        after the list's oldest submit (so any job of it is listed), or, only when `ids_complete` (the caller proves `ids` name every job
+        the folder ever had), every recorded job was found and none is active (None = forgotten = long ended). Best-effort ids alone never
+        prove a folder free: an unrecorded later job may run past the list's cap. Anything else: unknown."""
         def inside(r):
             c = str(r.get("cwd") or "")
             return c == path or c.startswith(path + "/")
@@ -429,7 +430,7 @@ class FarmView:
         known = {j: (self.byid[j] if j in self.byid else self.found[j]) for j in ids if j in self.byid or j in self.found}
         if any(r is not None and job_active(r) for r in known.values()):
             return "busy"
-        if ended or (ids and len(known) == len(ids)):
+        if ended or (ids_complete and ids and len(known) == len(ids)):
             return "free"
         if self.since is None or (created is not None and created >= self.since + margin):
             return "free"

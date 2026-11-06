@@ -1262,6 +1262,10 @@ def _rec(jid, state="done", cwd="/r/other", t=100.0):
     ([_rec("c")] * 3, {}, {"created": 100.0 + 600}, "free"),                                   # made after it began (+ margin)
     ([_rec("c")] * 3, {}, {"created": 100.0 + 599}, "unknown"),
     ([_rec("c")] * 3, {}, {"ended": True}, "free"),
+    ([_rec("c")] * 3, {"b": _rec("b")}, {"ids": ["b"]}, "unknown"),                          # its recorded jobs ended, but they may not be all
+    ([_rec("c")] * 3, {"b": None}, {"ids": ["b"]}, "unknown"),
+    ([_rec("c")] * 3, {"b": _rec("b")}, {"ids": ["b"], "ids_complete": True}, "free"),         # the caller proves they are all (pc_farm_build)
+    ([_rec("c")] * 3, {"b": _rec("b", "running")}, {"ids": ["b"], "ids_complete": True}, "busy"),
     ([{"id": "c", "state": "done", "cwd": "/q"}] * 3, {}, {"created": 1e12}, "unknown"),        # full list without submit times
 ])
 def test_farm_view_verdicts(monkeypatch, listed, found, kw, want):
