@@ -14,7 +14,7 @@ make tools      # first time: also unpacks the pinned SDL3 source to bin/sdl3-sr
 make pc         # configure_pc.py -> build/pc/build.ninja, then `nice -n 19 ninja -j16` (SDL3 first time: minutes)
 make pc-test    # make pc, then build/pc/pc_selftest, pc_gputest, pc_gpusoft, pc_gtetest and pc_cdtest (one summary line each: `pc-selftest: PASS (N checks; ...)`,
                 # `pc-gputest: PASS (N checks; ...)`, `pc-gpusoft: PASS (N checks)` after a `pc-gpusoft: scene VRAM hash 0x...` line, `pc-gtetest: ...`,
-                # `pc-cdtest: PASS (N checks; ...)`; exit 0/1); since task 10 also `pc_xatest`, `pc_xaplay --dummy`, `pc_padtest` and `pc_padinput` ("Clock and pad"), and since task 11 `pc_datatest` (`pc-datatest: PASS (N checks)`; `docs/pc-data-model.md`, "The C walk and the chunk-load test"), since M7 `pc_threadtest` (`pc-threadtest: PASS (N checks; ...)`; "Kernel and events") and `pc_libgtetest` (`pc-libgtetest: PASS (N checks)`; "libgte set-up and libsys") and `pc_sndtest` (`pc-sndtest: PASS (N checks)`; "libsnd/libspu stubs") and `pc_videotest` (`pc-videotest: PASS (N checks; ...)`; "Video") and `pc_functest` (`pc-functest: PASS (N checks, M function(s))`; "FUNCTIONAL equivalence tests")
+                # `pc-cdtest: PASS (N checks; ...)`; exit 0/1); since task 10 also `pc_xatest`, `pc_xaplay --dummy`, `pc_padtest` and `pc_padinput` ("Clock and pad"), and since task 11 `pc_datatest` (`pc-datatest: PASS (N checks)`; `docs/pc-data-model.md`, "The C walk and the chunk-load test"), since M7 `pc_threadtest` (`pc-threadtest: PASS (N checks; ...)`; "Kernel and events") and `pc_libgtetest` (`pc-libgtetest: PASS (N checks)`; "libgte set-up and libsys") and `pc_sndtest` (`pc-sndtest: PASS (N checks)`; "libsnd/libspu stubs") and `pc_sputest` (`pc-sputest: PASS (N checks)`; "Software SPU (D9)") and `pc_videotest` (`pc-videotest: PASS (N checks; ...)`; "Video") and `pc_functest` (`pc-functest: PASS (N checks, M function(s))`; "FUNCTIONAL equivalence tests")
 make pc-game DUMP="300 600"  # also writes the display area at those vblanks as build/pc/frames/vblank<N>.png ("Video"); `pc_game --window` (by hand) opens the SDL3 window
 make pc-cd      # M6 exit test 3 (needs make extract and make): ROCK_NEO.EXE through the CD HLE ("CD layer"); last line `pc-cd: PASS (...)`
 make pc-data    # M6 exit test 6 (needs make extract and make): archives read from the disc image, chunks loaded into ps1ram, C walks equal datawalk.py (`docs/pc-data-model.md`, "The C walk and the chunk-load test"); last line `pc-data: PASS (...)`
@@ -1274,6 +1274,65 @@ command the original drops, the stub plays.
 - `make pc-libsnd` (`tools/pc/libsnd_check.py`; needs the probe's `build/pc/libsnd/libsnd.json`, so `make redux` and one run of `tools/pc/redux_libsnd.py`; not part of `make`, `make check` or `make pc-test`): writes the game-code calls of the recording as `replay.in` with, before each open, a synthetic head built from the probe's numbers (programs, VAGs, the table's sum, the file size) at the recorded address in a scratch `ps1ram`, runs `pc_sndtest --replay`, and compares every return in the width of the stub's C type; the stubs that return nothing are listed as "return ignored". One run: 2,978 game calls, 1,290 returns compared, 1,285 equal, 5 acknowledged; the exit is 0 (equal or acknowledged), 1 (`call #N name: ours X Redux Y`) or 2 (setup). An acknowledgement (`config/pc_libsnd_acknowledged.yaml`) names the count, the one value the stub may return and the reference values it may differ from (`SpuGetKeyStatus`: stub 0, Redux 1; `SsUtGetVagAddr`: stub 0, Redux nonzero): a changed stub return with the same count is a DIFF. The probe (`redux_libsnd.py`) fails a log in which any call has no recorded return and refuses an existing output that has another hard link. Output only under `build/pc/libsnd/` (the `pc-cd` path rules). Tests: `tests/test_libsnd_check.py` (includes the whole check on a synthetic recording through the real stubs when `pc_sndtest` is built) and `tests/test_redux_libsnd.py` (the probe's parser, validation, analysis and runner with Redux mocked, static checks of the Lua file).
 
 **`make pc-game` after this task.** The game's `main` now runs `__main`, the sound set-up (`func_80019DE0`: `SsInit`, `SsSetTableSize(4, 4)`, `SsSetTickMode(1)`, `SsSetSerialAttr(0, 0, 1)`, `SsSetSerialVol(0, 127, 127)`, `SpuSetEnv`, `SsStart`: each recorded once with the arguments Redux saw) and enters its frame loop, where it spins on `Frame_vsync_count[0] < lim` (`src/main/game.c`, `func_80011C90`): `pc-game: FAIL (no exit within 20 s: hang)`. That is the vblank (the clock's vblank callback is not driven by a game thread yet): the idle hook, M7 task 12. No `pc_missing_*` stop remains before it.
+
+## Software SPU (D9)
+
+D9 step S3 (`docs/sound-d9-plan.md`): the core of the software SPU, written from psx-spx "SPU" alone (no other implementation
+was read, no Sony library code, no disc bytes). It is integer only and deterministic, keeps its state native (`NATIVE_ONLY`, C3)
+and never reads `ps1ram`: a caller hands it bytes and SPU byte addresses (`u32`, 0 .. 512 KiB - 1). The libspu and libsnd HLE
+(steps S8, S9) will program it through `src/pc/spu/spu.h`; nothing in the game calls it yet.
+
+**Layout.** `src/pc/spu/` (in `libpcrt.a`): `spu.h` (the interface and its constants), `spu_ram.c` (the 512 KiB sound RAM,
+the checked CPU and DMA writes and reads), `adpcm.c` (the SPU-ADPCM decoder), `voice.c` (the 24 voices). Test:
+`src/pc/sputest/`.
+
+**Implemented.**
+- Sound RAM: `pc_spu_write` / `pc_spu_read` copy a span only when all of it lies inside 512 KiB (else -1, nothing copied);
+  `pc_spu_dma_span` / `pc_spu_dma_write` move whole 64-byte DMA blocks, the last one padded from the caller's buffer.
+- ADPCM (`pc_spu_adpcm_decode`): the 16-byte block, 28 nibbles low nibble first, shifts 0..12 (13..15 act as 9), the five
+  filters of "Pos/neg Tables", the rounding `+32` and the clamp to 16 bits, two history samples carried across blocks; the
+  flag byte is returned.
+- Voices (`pc_spu_voice_set`, `pc_spu_key_on`, `pc_spu_key_off`, `pc_spu_voice_state`, `pc_spu_voice_step`): the start,
+  repeat, pitch, volume and ADSR registers (addresses rounded down to 8 bytes); key on by mask (current address = start,
+  ENDX cleared, attack from level 0); the flag codes 0..3 (Loop Start latches the repeat address, Loop End sets ENDX and jumps
+  to it after the block, code 1 also forces the release at level 0); the 4.12 pitch counter with the step clamped to 4000h;
+  the 4-point Gaussian interpolation with psx-spx's 512-entry table, its history carried across blocks.
+
+**Placeholders.**
+- Envelope (`voice_envelope_tick` in `voice.c`; step S4, `adsr.c`, replaces it): attack, decay and sustain hold 7FFFh;
+  release (key off, or code 1) drops to 0 at once and ends the envelope (phase OFF). ADSR1/ADSR2 are stored, not used.
+- Output (`pc_spu_voice_step`; step S5, `mix.c` / `reverb.c`, adds `pc_spu_main_volume`, `pc_spu_reverb_set`,
+  `pc_spu_cd_input`, `pc_spu_render`): one voice, one tick at a time, the sample and the sample times the envelope, before the
+  voice volume (stored, not applied). No mix, main volume, reverb, CD input or 44,100 Hz render loop yet.
+- Not in S3 at all: the pitch modulation (PMON) and the noise generator.
+
+**Sources.** psx-spx: "SPU Overview", "SPU Memory layout", "SPU ADPCM Samples" (the block, "Flag Bits"), "CDROM XA Audio
+ADPCM Compression" (decode_28_nibbles, "Pos/neg Tables", the reserved shifts), "SPU Voice Registers" (SSA, LSAX),
+"SPU ADPCM Pitch" ("Pitch Counter", "4-Point Gaussian Interpolation" and its table), "Voice Flags" (KON, KOFF, ENDX), "ENVX".
+One PCSX-Redux run (black box, never its source): the DMA block size (`docs/sound-d9-study.md`). Each source file names its
+sections; a choice psx-spx leaves open is marked [A] in the code.
+
+**Acknowledged deviations.** Choices where psx-spx is silent or the core is not complete yet:
+- The DMA block is 64 bytes: observed in PCSX-Redux (1,120 logical bytes moved 1,152), not given by psx-spx.
+- [A] Filters 5..7 decode as filter 0 (psx-spx lists 0..4 only).
+- [A] The ADPCM "/64" is a floor (an arithmetic shift), as in the XA decoder (`src/pc/cd/xa.c`).
+- [A] A block read that starts in the last 15 bytes of sound RAM wraps to address 0.
+- [A] ENDX is set when the Loop End block is left, together with the jump.
+- [A] The decoder and interpolation history restart at zero on every key on; the repeat address is kept until a Loop Start
+  block replaces it.
+- A voice never keyed on is silent (its step writes zeros).
+- The Gaussian sum is clamped to 16 bits as a guard only: the table's four-entry sums are 7F7Fh..7F81h.
+- The envelope and output placeholders above; PMON and noise absent.
+
+**Tests.**
+- `pc_sputest` (`src/pc/sputest/`, `make pc-test`, `make pc-san-test`; links `libpcrt.a`, no game data, no SDL3; one line
+  `pc-sputest: PASS (N checks)`): every ADPCM block is built by hand. The decoder on hand-worked cases (all nibbles, every
+  shift, the five filters with the floor and the clamp) and against a second decoder written independently in the test
+  (divisions with an explicit floor, its own filter table) over chains of pseudo-random blocks for all 16 shifts and 8 filters;
+  sound RAM bounds, DMA rounding and padding, short sources refused; the voices: an impulse through the interpolation reads
+  psx-spx's table entries back (also across a block boundary), the four flag codes with the Loop Start latch, ENDX and the
+  code-1 release, the pitch counter (several pitches, the 4000h clamp), key on / key off by mask (bits 24..31 ignored), bad
+  voices and addresses, alignment, the wrapping block read, determinism (a long run twice) and `ps1ram` left untouched.
 
 ## Function coverage
 

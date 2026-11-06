@@ -20,6 +20,10 @@
  * it is a declaration only, so it moves no PS1 byte). Field offsets stay documented next to the type. */
 #define PS1_LAYOUT(Type, size) STATIC_ASSERT(sizeof(Type) == (size), layout_##Type)
 
+/* C3: the marker for a type that only native code defines and uses (it may hold host pointers; it never lives in ps1ram,
+ * in the EXE or on the disc, so it has no PS1 layout to keep): a declaration only, which checks that the type is complete. */
+#define NATIVE_ONLY(Type) STATIC_ASSERT(sizeof(Type) > 0, native_##Type)
+
 #ifdef VERSION_PC
 
 void *ps1_to_host(u32 addr);

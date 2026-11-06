@@ -293,8 +293,8 @@ typedef struct {
     StgPos pts[16];
     u8 padA0[0x30];
     StgEnt8 links[12];
-    u8 f130[10]; /* per-point flags at +0x130..0x139 */
-    u8 pad13A[5];
+    u8 f130[12]; /* per-point flags at +0x130..0x13B */
+    u8 pad13C[3];
     u8 f13F;
     u8 f140;
     u8 f141;
