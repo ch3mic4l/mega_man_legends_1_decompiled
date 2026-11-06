@@ -46,7 +46,7 @@ Options:
               that order, whatever the order given; the -farm steps send the function tests to the compute farm; pc-farm-build
               builds build/pc and build/pc-san as one farm job (tools/pc/pc_farm_build.py --local-in-window: a local build only
               inside the local window, after a 2 h queue or with the farm unreachable); after its farm PASS (programs fetched)
-              pc-cd, pc-xa, pc-data and pc-gtelib run tools/pc/<name>_check.py --no-build on them (no configure_pc.py and no
+              pc-cd, pc-xa, pc-data and pc-gtelib run tools/pc/<name>_check.py --no-build on them (no PC configure step and no
               Ninja here) and the other later steps `make -o pc -o pc-san`; after a LOCAL build every later step runs
               `make -o pc -o pc-san`; none of these three is in `all`; the base steps always run). tools/ci_remote.sh passes its --steps through
   --help      this text
