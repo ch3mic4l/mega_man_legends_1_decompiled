@@ -311,6 +311,7 @@ def test_a_designated_or_variably_indexed_table_entry(tmp_path):
 
 
 T2 = 'static void (*const table[])(void) = { func_80012345, func_80012346 };\n'
+BOTH = {"func_80012345", "func_80012346"}
 
 
 @needs_gcc
@@ -347,6 +348,49 @@ def test_a_literal_or_a_proven_loop_credits_the_entries_it_selects(tmp_path, bod
         'static void outer(int j) { helper(j); }\n'
         f'int functest_a(void) {{ {body} return 0; }}\n')})
     assert got == {"src/pc/functest/a.c": dict.fromkeys(called, "table")}
+
+
+@needs_gcc
+@pytest.mark.parametrize("body, called", [
+    ('for (int j = 0; j < 3; j++) for (int i = 0; i < 2; i++) table[i]();', BOTH),           # a nested, unbraced chain
+    ('for (int i = 0; i < 2; i++) { int k = 0; if (n) k = 1; for (k = 0; k < n; k++) ; table[i](); }', BOTH),
+    ('for (int i = 0; i < sizeof(table) / sizeof(table[0]); i++) table[i]();', BOTH),
+    ('for (int i = 0; i < sizeof table / sizeof table[0]; i++) table[i]();', BOTH),
+    ('for (int i = 0; i < sizeof one / sizeof one[0]; i++) table[i]();', {"func_80012345"}),  # another array's count
+    ('struct { int i; } s; for (int i = 0; i < 2; i++) { s.i = 5; table[i](); }', BOTH),     # a member named like v
+    ('for (int i = 0; i < 2; i++) { while (n) break; table[i](); }', BOTH),                  # an inner loop's own break
+])
+def test_a_loop_proves_its_straight_line_statements(tmp_path, body, called):
+    got = fixtures(tmp_path, {"a.c": (T2 + 'static int n = 2;\nstatic const int one[] = { 7 };\n'
+                                      f'int functest_a(void) {{ {body} return 0; }}\n')})
+    assert got == {"src/pc/functest/a.c": dict.fromkeys(called, "table")}
+
+
+@needs_gcc
+def test_a_local_table_counted_by_sizeof(tmp_path):
+    got = fixtures(tmp_path, {"a.c": (
+        'int functest_a(void) {\n'
+        '    void (*const t[])(void) = { func_80012345, func_80012346 };\n'
+        '    for (unsigned i = 0; i < sizeof t / sizeof t[0]; i++) t[i]();\n'
+        '    return 0;\n'
+        '}\n')})
+    assert got == {"src/pc/functest/a.c": dict.fromkeys(BOTH, "")}   # a local table is a store: via ""
+
+
+@needs_gcc
+@pytest.mark.parametrize("body", [
+    'for (int i = 0; i < 2; i++) { if (n) table[i](); }',                 # a guarded call
+    'for (int i = 0; i < 2; i++) { table[i](); break; }',                 # the body leaves the loop
+    'for (int i = 0; i < 2; i++) { table[i](); return 0; }',
+    'for (int i = 0; i < 2; i++) { for (int j = 0; j < n; j++) table[i](); }',   # inside an unproven inner loop
+    'for (int i = 0; i < 2; i++) { int *p = &i; (void)p; table[i](); }',  # the variable's address escapes
+    'for (int i = 0; i < sizeof d / sizeof d[0]; i++) table[i]();',       # a designated array has no proven count
+])
+def test_a_loop_that_proves_nothing_credits_no_entry(tmp_path, body):
+    got = fixtures(tmp_path, {"a.c": (T2 + 'static int n = 2;\n'
+                                      'static const int d[] = { [1] = 4, [0] = 3 };\n'
+                                      f'int functest_a(void) {{ {body} return 0; }}\n')})
+    assert got == {}
 
 
 @needs_gcc

@@ -354,13 +354,56 @@ def _combine(r, c):
     return frozenset(a + b for a in r for b in c)
 
 
-def _loop(toks, match, f):
-    """(body start, body end, variable, lo, hi) for a `for` at toks[f] whose variable provably takes every value of range(lo, hi):
-    `[type] v = A; v < B (or <= B, or != B with A <= B); v++ (++v, v += 1)` over integer literals, with a body that holds no
-    control flow and does not write v; else None."""
-    o = f + 1
-    if o >= len(toks) or toks[o] != "(" or o not in match:
+COUNTOF_RE = re.compile(r"\bsizeof\s*(?:\(\s*([A-Za-z_]\w*)\s*\)|\b([A-Za-z_]\w*))\s*/\s*"
+                        r"sizeof\s*(?:\(\s*([A-Za-z_]\w*)\s*\[\s*0\s*\]\s*\)|\b([A-Za-z_]\w*)\s*\[\s*0\s*\])")
+COUNTOF = "__ft_countof_"                          # `sizeof t / sizeof t[0]` becomes one token `__ft_countof_t`
+SCALAR_TYPES = frozenset("char short int long signed unsigned float double _Bool u8 u16 u32 s8 s16 s32 uint8 uint16 uint32 "
+                         "sint8 sint16 sint32".split())
+QUALIFIERS = frozenset("static const volatile extern register auto __extension__".split())
+ESCAPES = frozenset("break continue return goto".split())
+
+
+def _countof(text):
+    """`text` with each `sizeof t / sizeof t[0]` (parenthesised or not, the same name twice) as the token `__ft_countof_t`."""
+    def sub(m):
+        a, b = m.group(1) or m.group(2), m.group(3) or m.group(4)
+        return f" {COUNTOF}{a} " if a == b else m.group(0)
+    return COUNTOF_RE.sub(sub, text)
+
+
+def _whole(toks, match, k=0):
+    """True when the group that opens at toks[k] closes at the last token."""
+    return toks[k:k + 1] in (["("], ["{"], ("(",), ("{",)) and match.get(k) == len(toks) - 1
+
+
+def _elements(decl, init):
+    """The element count of a one-dimensional array declared by tokens `decl` with initialiser tokens `init`, when every top-level
+    element is provably one array element: none designated, and each braced or the element type a scalar or pointer (no brace
+    elision can fold two into one); `[N]` gives N, `[]` the element count; else None."""
+    decl, init = list(decl), list(init)
+    dm, im = _matches(decl), _matches(init)
+    if not _whole(init, im):
         return None
+    br = [k for k, t in enumerate(decl) if t == "["]
+    if len(br) != 1 or br[0] not in dm:
+        return None
+    els = _split(init, im, 1, len(init) - 1)
+    if any(el[:1] in (("[",), (".",)) for el in els):
+        return None
+    words = [t for t in decl[:br[0] - 1] if _is_ident(t) and t not in QUALIFIERS]
+    scalar = "*" in decl[:br[0]] or (words and all(t in SCALAR_TYPES for t in words))
+    if not scalar and not all(_whole(list(el), _matches(list(el))) and el[0] == "{" for el in els):
+        return None
+    inner = decl[br[0] + 1:dm[br[0]]]
+    if not inner:
+        return len(els)
+    return _int(inner[0]) if len(inner) == 1 else None
+
+
+def _for_header(toks, match, o, count):
+    """(variable, lo, hi) of the `for` header group opening at toks[o] when its variable provably takes every value of
+    range(lo, hi) in order: `[type] v = A; v < B (or <= B, or != B with A <= B); v++ (++v, v += 1)`, A an integer literal and B one
+    or `__ft_countof_t` (with `<`) of an array whose `count(t)` is known; else None."""
     parts = [], [], []
     k, seg = o + 1, 0
     while k < match[o]:
@@ -379,7 +422,24 @@ def _loop(toks, match, f):
     if len(init) < 3 or init[-2] != "=" or not _is_ident(init[-3]) or not all(_is_ident(t) for t in init[:-3]):
         return None
     v, lo = init[-3], _int(init[-1])
-    if len(cond) != 3 or cond[0] != v or (hi := _int(cond[2])) is None or lo is None:
+    if lo is None or len(cond) < 3 or cond[0] != v:
+        return None
+    rest = cond[2:]
+    while True:                                    # outer parentheses and casts round the bound
+        rm = _matches(rest)
+        if _whole(rest, rm) and rest[0] == "(":
+            rest = rest[1:-1]
+        elif rest[:1] == ["("] and 0 in rm and rm[0] + 1 < len(rest) and all(_is_ident(t) for t in rest[1:rm[0]]) \
+                and rm[0] > 1:
+            rest = rest[rm[0] + 1:]
+        else:
+            break
+    if len(rest) != 1:
+        return None
+    hi = _int(rest[0])
+    if hi is None and rest[0].startswith(COUNTOF) and cond[1] == "<":
+        hi = count(rest[0][len(COUNTOF):])
+    if hi is None:
         return None
     if cond[1] == "<=":
         hi += 1
@@ -387,18 +447,79 @@ def _loop(toks, match, f):
         return None
     if step not in ([v, "++"], ["++", v], [v, "+=", "1"]):
         return None
-    b = match[o] + 1
-    if b < len(toks) and toks[b] == "{" and b in match:
-        e = match[b]
-    else:
-        e = b
-        while e < len(toks) and toks[e] != ";":
-            e = match[e] + 1 if toks[e] in OPEN and e in match else e + 1
-    body = toks[b:e + 1]
-    if CONTROL & set(body) or any(body[m] == v and ((m + 1 < len(body) and body[m + 1] in ASSIGN_OPS | {"++", "--"})
-                                                     or (m and body[m - 1] in ("++", "--", "&"))) for m in range(len(body))):
-        return None
-    return b, e, v, lo, hi
+    return v, lo, hi
+
+
+def _writes(toks, v):
+    """True when toks store to, step or take the address of `v` (a member named `v`, after `.` or `->`, is not `v`)."""
+    return any(t == v and not (m and toks[m - 1] in (".", "->"))
+               and ((m + 1 < len(toks) and toks[m + 1] in ASSIGN_OPS | {"++", "--"})
+                    or (m and toks[m - 1] in ("++", "--", "&"))) for m, t in enumerate(toks))
+
+
+def _to_semi(toks, match, s, e):
+    """The index just past the `;` that ends the statement at toks[s] (groups skipped), at most e."""
+    k = s
+    while k < e and toks[k] != ";":
+        k = match[k] + 1 if toks[k] in OPEN and k in match else k + 1
+    return min(k + 1, e)
+
+
+def _stmts(toks, match, s, e, loops, count, addressed):
+    """(spans, escapes) of the statements toks[s:e]: the token ranges every run of them runs (straight-line statements), and the
+    jumps out of them (break, continue, return, goto, a case label). Proven `for` loops go to `loops`."""
+    spans, esc = [], set()
+    while s < e:
+        s, sp, es = _stmt(toks, match, s, e, loops, count, addressed)
+        spans += sp
+        esc |= es
+    return spans, esc
+
+
+def _stmt(toks, match, s, e, loops, count, addressed):
+    """(end, spans, escapes) of the statement at toks[s] (`_stmts`)."""
+    t = toks[s]
+
+    def group(k):                                  # the end of a `( ... )` at toks[k], else None
+        return match[k] + 1 if k < e and toks[k] == "(" and k in match and match[k] < e else None
+
+    if t == "{" and s in match and match[s] < e:
+        sp, es = _stmts(toks, match, s + 1, match[s], loops, count, addressed)
+        return match[s] + 1, sp, es
+    if t == ";":
+        return s + 1, [], set()
+    if t in ("if", "switch", "while") and (c := group(s + 1)) is not None and c < e:
+        end, _, es = _stmt(toks, match, c, e, loops, count, addressed)
+        if t == "if" and end < e and toks[end] == "else":
+            end, _, es2 = _stmt(toks, match, end + 1, e, loops, count, addressed) if end + 1 < e else (end + 1, [], set())
+            es |= es2
+        return end, [], es - ({"break", "case"} if t == "switch" else {"break", "continue"} if t == "while" else set())
+    if t == "do" and s + 1 < e:
+        end, sp, es = _stmt(toks, match, s + 1, e, loops, count, addressed)
+        if end < e and toks[end] == "while" and (c := group(end + 1)) is not None:
+            end = _to_semi(toks, match, c, e)
+        return end, sp if not es else [], es - {"break", "continue"}
+    if t == "for" and (c := group(s + 1)) is not None and c < e:
+        hdr = _for_header(toks, match, s + 1, count)
+        end, sp, es = _stmt(toks, match, c, e, loops, count, addressed)
+        proven = hdr is not None and not es and not _writes(toks[c:end], hdr[0]) and hdr[0] not in addressed
+        if proven:
+            loops.append((hdr, sp))
+        return end, sp if proven and hdr[2] > hdr[1] else [], es - {"break", "continue"}
+    if t in ("case", "default"):
+        k = s
+        while k < e and toks[k] != ":":
+            k = match[k] + 1 if toks[k] in OPEN and k in match else k + 1
+        return min(k + 1, e), [], {"case"}
+    if _is_ident(t) and t not in C_WORDS and s + 1 < e and toks[s + 1] == ":":
+        return s + 2, [], {"goto"}                 # a label: a jump may land here
+    end = _to_semi(toks, match, s, e)
+    body = set(toks[s:end])
+    if t in ESCAPES:
+        return end, [], {t}
+    if CONTROL & body:
+        return end, [], ESCAPES & body
+    return end, [(s, end)], set()
 
 
 def _unconditional(toks, i):
@@ -430,10 +551,10 @@ def _params(header):
     return []
 
 
-Store = collections.namedtuple("Store", "base decl arr sidx member complex rhs")
+Store = collections.namedtuple("Store", "base decl arr sidx member complex rhs lhs")
 Store.__doc__ = """One store in a function body: to `base` (declared there when `decl`; `arr` an array declarator), at index set `sidx`
 (None for none, empty for an unproven index) and member `member`; `complex` for a compound or stepping store, a store through a
-pointer or a longer chain (it leaves the value unknown); `rhs` the tokens stored."""
+pointer or a longer chain (it leaves the value unknown); `rhs` the tokens stored, `lhs` those of the left side."""
 
 
 def _lhs(toks, match, i):
@@ -500,19 +621,19 @@ class _Body:
     proven `for` loops round the call, innermost first, as (variable, lo, hi)), stores [Store], and `written`, the names stored to,
     stepped or address-taken."""
 
-    def __init__(self, text, header):
-        toks = TOKEN_RE.findall(strip_unevaluated(text, keep_members=True))
+    def __init__(self, text, header, count=None):
+        toks = TOKEN_RE.findall(strip_unevaluated(_countof(text), keep_members=True))
         match = _matches(toks)
         self.params = _params(header)
         self.calls, self.stores = [], []
         n = len(toks)
-        loops = [lp for f, t in enumerate(toks) if t == "for" and (lp := _loop(toks, match, f))]
         self.written = {t for i, t in enumerate(toks) if _is_ident(t) and ((i + 1 < n and toks[i + 1] in ASSIGN_OPS | {"++", "--"})
                                                                            or (i and toks[i - 1] in ("++", "--", "&")))}
 
+        pending = []
+
         def call(i, base, idx, field, args):
-            env = tuple((v, lo, hi) for b, e, v, lo, hi in sorted(loops, reverse=True) if b <= i <= e)
-            self.calls.append((base, idx, field, args, env, _unconditional(toks, i)))
+            pending.append((i, base, idx, field, args))
 
         for i, t in enumerate(toks):
             if _is_ident(t) and t not in C_WORDS and (i == 0 or toks[i - 1] not in (".", "->")):
@@ -538,7 +659,23 @@ class _Body:
                     while k < n and toks[k] == "(":
                         k += 1
                     if k < n and _is_ident(toks[k]) and toks[k] not in C_WORDS:
-                        self.stores.append(Store(toks[k], False, False, None, None, True, ()))
+                        self.stores.append(Store(toks[k], False, False, None, None, True, (), ()))
+        addressed = {toks[m + 1] for m in range(n - 1) if toks[m] == "&"}
+
+        def elements(name):                        # the element count of array `name`, when proven (`_elements`)
+            if name in self.params:
+                return None
+            sts = [st for st in self.stores if st.base == name]
+            if sts:
+                st = sts[0]
+                return _elements(st.lhs, st.rhs) if len(sts) == 1 and st.decl and st.arr and st.rhs[:1] == ("{",) else None
+            return count(name) if count else None
+
+        loops = []
+        _stmts(toks, match, 0, n, loops, elements, addressed)
+        for i, base, idx, field, args in pending:
+            env = tuple(lp for lp, spans in loops if any(a <= i < b for a, b in spans))
+            self.calls.append((base, idx, field, args, env, _unconditional(toks, i)))
 
     def _store(self, toks, match, i, complex_):
         lv = _lvalue(_lhs(toks, match, i))
@@ -554,7 +691,7 @@ class _Body:
                     j = match[j] + 1 if toks[j] in OPEN and j in match else j + 1
                 rhs = toks[i + 1:j]
         base, decl, arr, sidx, member, cx = lv
-        self.stores.append(Store(base, decl, arr, sidx, member, cx or complex_, tuple(rhs)))
+        self.stores.append(Store(base, decl, arr, sidx, member, cx or complex_, tuple(rhs), tuple(_lhs(toks, match, i))))
 
 
 class Walk:
@@ -580,7 +717,7 @@ class Walk:
         key = (path, name)
         if key not in self.bodies:
             texts = [t for k, t in self.tus[path][name][1] if k == "function"]
-            self.bodies[key] = _Body(texts[-1], self.heads[path].get(name, ""))
+            self.bodies[key] = _Body(texts[-1], self.heads[path].get(name, ""), lambda x: self._count(path, x))
             b = self.bodies[key]
             local = set(b.params) | {st.base for st in b.stores if st.decl or self._file_scope(path, st.base) is None}
             b.lstores = collections.defaultdict(list)     # stores to a parameter or local, by name
@@ -600,6 +737,18 @@ class Walk:
                         for st in self.body(path, name).gstores:
                             self._gstores[self._file_scope(path, st.base)].append((path, name, st))
         return self._gstores
+
+    def _count(self, path, name):
+        """The element count of file-scope array `name` seen from `path` (`_elements`): one definition with an initialiser, else
+        None."""
+        defs = self.tus[path].get(name, (None, []))[1]
+        head = self.heads[path].get(name, "")
+        if len(defs) != 1 or defs[0][0] != "object" or not _is_array(head):
+            return None
+        h = head
+        while (h2 := re.sub(r"\{[^{}]*\}", " ", h)) != h:
+            h = h2
+        return _elements(TOKEN_RE.findall(strip_unevaluated(h)), TOKEN_RE.findall(strip_unevaluated(defs[0][1], keep_members=True)))
 
     def _file_scope(self, path, name):
         """The global-alias key of file-scope name `name` seen from `path`, else None."""
