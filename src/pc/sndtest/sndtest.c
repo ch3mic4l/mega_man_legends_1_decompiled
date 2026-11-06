@@ -15,6 +15,7 @@
 #include "ps1ptr.h"
 #include "runtime.h"
 #include "snd.h"
+#include "spu.h"
 
 #include <errno.h>
 #include <inttypes.h>
@@ -66,7 +67,7 @@ static u8 *make_head(u32 slot, u32 ps, u32 vs, const u16 *sizes8, u32 fsize) {
     put32(h + 4, 7);
     put32(h + 8, 0);
     for (i = 0; i < 256; i++) {
-        u32 v = i < vs ? sizes8[i] : 0;
+        u32 v = i >= 1 && i <= vs ? sizes8[i - 1] : 0;
 
         put16(h + hsize - 0x200 + 2 * i, v);
         body += 8 * v;
@@ -84,7 +85,7 @@ static int transfer_calls(s16 id, int limit) {
     int n;
 
     for (n = 1; n <= limit; n++) {
-        s16 r = SsVabTransBodyPartly(NULL, 0x800, id);
+        s16 r = SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, id);
 
         if (r != -2) {
             return r == id ? n : -1;
@@ -146,9 +147,9 @@ static void test_transfer_counts(void) {
     /* the call before the last returns -2, the last the id, and a call after it -1 */
     h = make_head(0, 1, 2, s4, 0);
     EQ(SsVabOpenHeadSticky(h, 7, 0x1010), 7);
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 7), -2);
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 7), 7);
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 7), -1);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 7), -2);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 7), 7);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 7), -1);
     EQ(pc_snd_vab_remaining(7), 0);
 }
 
@@ -162,24 +163,24 @@ static void test_interleaved_ids(void) {
     hb = make_head(1, 1, 3, b, 0);
     EQ(SsVabOpenHeadSticky(ha, 0, 0x1010), 0);
     EQ(SsVabOpenHeadSticky(hb, 3, 0x2010), 3);
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 3), -2);
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 0), -2);
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 3), -2);
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 0), 0);        /* bank 0 finishes with its 2nd call, whatever bank 3 did between */
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 3), -2);
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 3), -2);
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 3), -2);
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 3), 3);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 3), -2);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 0), -2);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 3), -2);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 0), 0);        /* bank 0 finishes with its 2nd call, whatever bank 3 did between */
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 3), -2);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 3), -2);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 3), -2);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 3), 3);
     EQ(pc_snd_vab_open(0), 1);
     EQ(pc_snd_vab_open(3), 1);
     SsVabClose(0);
     EQ(pc_snd_vab_open(0), 0);
     EQ(pc_snd_vab_open(3), 1);
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 0), -1);       /* a closed bank */
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 0), -1);       /* a closed bank */
     /* a re-open starts the count again */
     EQ(SsVabOpenHeadSticky(ha, 0, 0x1010), 0);
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 0), -2);
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 0), 0);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 0), -2);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 0), 0);
 }
 
 static void test_other_sizes(void) {
@@ -189,14 +190,14 @@ static void test_other_sizes(void) {
     pc_snd_reset();
     h = make_head(0, 1, 1, a, 0);
     EQ(SsVabOpenHeadSticky(h, 1, 0x1010), 1);
-    EQ(SsVabTransBodyPartly(NULL, 0x1000, 1), -2);      /* [A] the bytes of a call count: 0x1000 twice is the body */
-    EQ(SsVabTransBodyPartly(NULL, 0x1000, 1), 1);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x1000, 1), -2);      /* [A] the bytes of a call count: 0x1000 twice is the body */
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x1000, 1), 1);
     EQ(SsVabOpenHeadSticky(h, 2, 0x1010), 2);
-    EQ(SsVabTransBodyPartly(NULL, 0, 2), -1);           /* [A] no bytes: refused, not an endless -2 */
-    EQ(SsVabTransBodyPartly(NULL, -4, 2), -1);
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 9), -1);       /* never opened */
-    EQ(SsVabTransBodyPartly(NULL, 0x800, -1), -1);
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 16), -1);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0, 2), -1);           /* [A] no bytes: refused, not an endless -2 */
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, -4, 2), -1);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 9), -1);       /* never opened */
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, -1), -1);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 16), -1);
 }
 
 static void test_rejects(void) {
@@ -223,19 +224,21 @@ static void test_rejects(void) {
     h = make_head(0, 1, 1, a, 0xC1F);                    /* a file one byte smaller than its head (0xC20) */
     EQ(SsVabOpenHeadSticky(h, 0, 0), -1);
     EQ(pc_snd_vab_open(0), 0);
-    h = make_head(0, 1, 1, a, 0xC20);                    /* exactly the head: accepted (a body of the table's sum, whatever the file says) */
+    h = make_head(0, 1, 1, a, 0xC20);                    /* inconsistent file/table body: rejected */
+    EQ(SsVabOpenHeadSticky(h, 0, 0), -1);
+    h = make_head(0, 1, 1, a, 0);
     EQ(SsVabOpenHeadSticky(h, 0, 0), 0);
     h = make_head(0, 128, 1, a, 0);                      /* the largest head */
     EQ(SsVabOpenHeadSticky(h, 15, 0), 15);
     /* a failed open does not disturb a bank that is open */
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 0), 0);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 0), 0);
     h = make_head(0, 1, 1, a, 0);
     put32(h, 0);
     EQ(SsVabOpenHeadSticky(h, 0, 0), -1);
     EQ(pc_snd_vab_open(0), 1);                           /* [A] the earlier open stays */
 }
 
-/* the stubs leave the head alone (Decision 3 option (a)) and read nothing of the transfer buffer */
+/* VAB processing leaves the head alone (Decision 3 option (a)). */
 static void test_head_untouched(void) {
     u16 a[2] = {0x100, 0x100};
     u8 *h = make_head(0, 2, 2, a, 0);
@@ -245,10 +248,147 @@ static void test_head_untouched(void) {
     pc_snd_reset();
     memcpy(copy, h, hsize);
     EQ(SsVabOpenHeadSticky(h, 0, 0x1010), 0);
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 0), -2);
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 0), 0);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 0), -2);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 0), 0);
     SsVabClose(0);
     EQ(memcmp(copy, h, hsize), 0);
+}
+
+/* Independent sample reference: lay sample intervals down in order, then transfer a changing ring buffer.
+ * No production span/address helper is used for expected values. All head/body bytes are synthetic. */
+static void test_vab_ram(void) {
+    const u16 lengths[] = {256, 128, 252};     /* 5,088 bytes, final logical part 992 -> 1,024 bytes */
+    const u32 base = 0x28000, body = 5088, written = 5120;
+    u8 expected[5184], actual[5184], *ring = ps1ram + 0x8000;
+    u8 *h;
+    u32 pos, sample, at = base;
+
+    pc_snd_reset();
+    pc_spu_reset();
+    memset(expected, 0xCE, sizeof(expected));
+    EQ(pc_spu_write(base, expected, sizeof(expected)), 0);
+    h = make_head(0, 3, 3, lengths, 0);
+    /* Three program records and three real tone records, with VAG numbers unlike their tone indices. */
+    for (sample = 0; sample < 3; sample++) {
+        h[0x20 + sample * 16] = 1;
+        put16(h + 0x820 + sample * 0x200 + 0x16, 3 - sample);
+    }
+    EQ(SsVabOpenHeadSticky(h, 2, base), 2);
+    for (sample = 1; sample <= 3; sample++) {
+        EQ(SsUtGetVagAddr(2, sample), at);
+        at += lengths[sample - 1] * 8;
+    }
+    EQ(at, base + body);
+    EQ(SsUtGetVagAddr(2, 0), -1);
+    EQ(SsUtGetVagAddr(2, -1), -1);
+    EQ(SsUtGetVagAddr(2, 4), -1);
+    EQ(SsUtGetVagAddr(-1, 1), -1);
+    EQ(SsUtGetVagAddr(16, 1), -1);
+    EQ(SsUtGetVagAddr(1, 1), -1);
+    /* Overwrite the original table: the copied bank table must survive slot overlap/reuse. */
+    memset(h + 0xE20, 0, 0x200);
+    EQ(SsUtGetVagAddr(2, 3), base + 3072);
+    for (pos = 0; pos < written; pos += 0x800) {
+        u32 i, part = pos < 4096 ? 2048 : 1024;
+        for (i = 0; i < 2048; i++) {
+            ring[i] = (u8)(pos / 2048 * 73 + i * 17 + 9);
+        }
+        memcpy(expected + pos, ring, part);
+        EQ(SsVabTransBodyPartly(ring, 2048, 2), pos < 4096 ? -2 : 2);
+        EQ(SsVabTransCompleted(1), 1);
+        memset(ring, 0xDD, 2048);       /* caller immediately reuses the ring */
+    }
+    EQ(pc_snd_record(PC_SND_SsVabTransBodyPartly)->calls, 3);
+    EQ(pc_snd_vab_remaining(2), 0);
+    EQ(pc_spu_read(base, actual, sizeof(actual)), 0);
+    EQ(memcmp(actual, expected, sizeof(actual)), 0);    /* includes untouched 64 bytes beyond rounded tail */
+    SsVabClose(2);
+    EQ(SsUtGetVagAddr(2, 1), -1);
+    EQ(pc_spu_read(base, actual, sizeof(actual)), 0);
+    EQ(memcmp(actual, expected, sizeof(actual)), 0);
+    h = make_head(0, 3, 3, lengths, 0);
+    EQ(SsVabOpenHeadSticky(h, 2, base + 64), 2);        /* closed id reopens */
+    EQ(SsUtGetVagAddr(2, 1), base + 64);
+    EQ(SsVabTransBodyPartly(ring, 2048, 2), -2);
+    EQ(SsVabOpenHeadSticky(h, 2, base), 2);             /* [A] open id replaced, progress reset */
+    EQ(pc_snd_vab_remaining(2), body);
+    EQ(SsUtGetVagAddr(2, 1), base);
+}
+
+static void test_vab_bounds(void) {
+    const u16 tiny[] = {1};
+    u8 *h, *ring = ps1ram + 0x8000;
+    u8 before[64], after[64];
+    u32 head_size = 0xE20;
+
+    pc_snd_reset();
+    h = make_head(0, 2, 1, tiny, 0);
+    EQ(SsVabOpenHeadSticky(h, 0, -1), -1);
+    EQ(SsVabOpenHeadSticky(h, 0, PC_SPU_RAM_SIZE), -1);
+    EQ(SsVabOpenHeadSticky(h, 0, PC_SPU_RAM_SIZE - 7), -1);
+    put32(h + 12, 16);                                /* fixed header's stated size too small */
+    EQ(SsVabOpenHeadSticky(h, 0, 0), -1);
+    put32(h + 12, head_size - 1);                      /* full size table does not fit */
+    EQ(SsVabOpenHeadSticky(h, 0, 0), -1);
+    put32(h + 12, head_size + 16);                     /* table and logical body disagree */
+    EQ(SsVabOpenHeadSticky(h, 0, 0), -1);
+    put32(h + 12, head_size + 8);
+    put16(h + head_size - 512, 1);                     /* entry 0 must be zero */
+    EQ(SsVabOpenHeadSticky(h, 0, 0), -1);
+    put16(h + head_size - 512, 0);
+    put16(h + head_size - 508, 1);                     /* undeclared sample */
+    EQ(SsVabOpenHeadSticky(h, 0, 0), -1);
+    put16(h + head_size - 508, 0);
+    EQ(SsVabOpenHeadSticky(h, 0, PC_SPU_RAM_SIZE - 8), 0); /* logical extent fits, DMA tail does not */
+    EQ(pc_spu_read(PC_SPU_RAM_SIZE - 64, before, 64), 0);
+    EQ(SsVabTransBodyPartly(ring, 64, 0), -1);
+    EQ(pc_snd_vab_remaining(0), 8);
+    EQ(pc_spu_read(PC_SPU_RAM_SIZE - 64, after, 64), 0);
+    EQ(memcmp(before, after, 64), 0);
+    EQ(SsVabOpenHeadSticky(h, 0, 0), 0);
+    EQ(SsVabTransBodyPartly(ring, 8, 0), -1);           /* not enough supplied bytes for rounded span */
+    EQ(SsVabTransBodyPartly(NULL, 64, 0), -1);
+    EQ(SsVabTransBodyPartly(ps1ram + PS1_RAM_SIZE - 32, 64, 0), -1);
+    EQ(pc_snd_vab_remaining(0), 8);
+    EQ(SsVabTransBodyPartly(ring, 64, 0), 0);
+    SsVabClose(-1);
+    SsVabClose(16);
+    EQ(pc_snd_vab_open(0), 1);
+}
+
+/* Seven measured body lengths, synthetic bytes/table: reproduce 634 submissions and 627 incomplete returns. */
+static void test_seven_banks(void) {
+    const u32 bodies[] = {143856, 337104, 143856, 337104, 72800, 59296, 197792};
+    u32 bank, total = 0, incomplete = 0;
+    u8 *ring = ps1ram + 0x8000;
+
+    pc_snd_reset();
+    memset(ring, 0x6A, 2048);
+    for (bank = 0; bank < 7; bank++) {
+        u16 lengths[] = {(u16)(bodies[bank] / 8)};
+        u8 *h = make_head(0, 2, 1, lengths, 0);
+        u32 left = bodies[bank], calls = 0, span = 0;
+        u8 guard[64];
+        EQ(SsVabOpenHeadSticky(h, 2, 0x2000), 2);
+        while (left) {
+            u32 logical = left > 2048 ? 2048 : left;
+            span = 0;
+            while (span < logical) span += 64;
+            EQ(SsVabTransBodyPartly(ring, 2048, 2), left > 2048 ? -2 : 2);
+            incomplete += left > 2048;
+            left -= logical;
+            calls++;
+        }
+        EQ(calls, (bodies[bank] + 2047) / 2048);
+        if (bodies[bank] == 72800) {
+            EQ(span, 1152);
+            EQ(pc_spu_read(0x2000 + 72799, guard, 33), 0);
+            EQ(guard[32], 0x6A);                       /* final 32 bytes beyond logical body copied */
+        }
+        total += calls;
+    }
+    EQ(total, 634);
+    EQ(incomplete, 627);
 }
 
 static void test_simple_returns_and_records(void) {
@@ -275,8 +415,8 @@ static void test_simple_returns_and_records(void) {
     EQ(SsUtKeyOffV(0x17), 0);
     EQ(SpuGetKeyStatus(0x20000), 0);
     EQ(SpuGetKeyStatus(1 << 20), 0);
-    EQ(SsUtGetVagAddr(0, 8), 0);
-    EQ(SsUtGetVagAddr(3, 9), 0);
+    EQ(SsUtGetVagAddr(0, 8), -1);
+    EQ(SsUtGetVagAddr(3, 9), -1);
     EQ(pc_snd_record(PC_SND_SsUtGetVagAddr)->arg[0], 3);
     EQ(pc_snd_record(PC_SND_SsUtGetVagAddr)->arg[1], 9);
 
@@ -563,6 +703,18 @@ static void test_head_outside_ram(void) {
     } else {
         EQ(strstr(last_message, "outside ps1ram") != NULL, 1);
     }
+    /* Fixed header fits, but program/tone/table extent crosses the end of ps1ram. */
+    end_of_ram = ps1ram + PS1_RAM_SIZE - 32;
+    put32(end_of_ram, 0x56414270u);
+    put32(end_of_ram + 12, 0x10000);
+    put16(end_of_ram + 18, 3);
+    put16(end_of_ram + 22, 1);
+    if (setjmp(fatal_jmp) == 0) {
+        SsVabOpenHeadSticky(end_of_ram, 0, 0);
+        EQ(1, 0);
+    } else {
+        EQ(strstr(last_message, "outside ps1ram") != NULL, 1);
+    }
     expecting = 0;
     ps1_set_fatal_hook(old);
 }
@@ -574,6 +726,7 @@ static int replay(const char *in_path, const char *out_path) {
     char line[512];
     u8 *head = NULL;
     int n = 0;
+    u32 replay_head_size = 0;
 
     if (!in || !out) {
         fprintf(stderr, "pc-sndtest: cannot open %s: %s\n", !in ? in_path : out_path, strerror(errno));
@@ -600,6 +753,12 @@ static int replay(const char *in_path, const char *out_path) {
             {
                 u32 hsize = 0x20 + 0x800 + 0x200 * ps + 0x200, k;
 
+                if ((uintptr_t)head < (uintptr_t)ps1ram ||
+                    (uintptr_t)head - (uintptr_t)ps1ram > PS1_RAM_SIZE - hsize) {
+                    fprintf(stderr, "pc-sndtest: replay head outside RAM\n");
+                    return 2;
+                }
+                replay_head_size = hsize;
                 memset(head, 0xA5, hsize);
                 put32(head, 0x56414270u);
                 put32(head + 0x0C, fsize);
@@ -607,10 +766,21 @@ static int replay(const char *in_path, const char *out_path) {
                 put16(head + 0x14, 0);
                 put16(head + 0x16, vs);
                 for (k = 0; k < 256; k++) {
-                    put16(head + hsize - 0x200 + 2 * k, k < vagn ? sizes[k] : 0);
+                    put16(head + hsize - 0x200 + 2 * k, k >= 1 && k <= vagn ? sizes[k - 1] : 0);
                 }
             }
             continue;
+        }
+        {
+            unsigned index, size;
+            if (sscanf(line, "vag %u %u", &index, &size) == 2) {
+                if (!head || !replay_head_size || index >= 256 || size > 65535) {
+                    fprintf(stderr, "pc-sndtest: bad VAG size line\n");
+                    return 2;
+                }
+                put16(head + replay_head_size - 512 + index * 2, size);
+                continue;
+            }
         }
         if (sscanf(line, "call %u %63s %x %x %x %x", &seq, fn, &a[0], &a[1], &a[2], &a[3]) != 6) {
             fprintf(stderr, "pc-sndtest: bad line: %s", line);
@@ -629,7 +799,7 @@ static int replay(const char *in_path, const char *out_path) {
             case PC_SND_SsVabOpenHeadSticky:
                 ret = SsVabOpenHeadSticky(head ? PS1_P(u8, a[0]) : NULL, (s16)a[1], (s32)a[2]);
                 break;
-            case PC_SND_SsVabTransBodyPartly: ret = SsVabTransBodyPartly(NULL, (s32)a[1], (s16)a[2]); break;
+            case PC_SND_SsVabTransBodyPartly: ret = SsVabTransBodyPartly(PS1_P(u8, a[0]), (s32)a[1], (s16)a[2]); break;
             case PC_SND_SsVabTransCompleted: ret = SsVabTransCompleted((s32)a[0]); break;
             case PC_SND_SpuGetKeyStatus: ret = SpuGetKeyStatus((s32)a[0]); break;
             case PC_SND_SsUtGetVagAddr: ret = SsUtGetVagAddr((s16)a[0], (s16)a[1]); break;
@@ -695,6 +865,9 @@ int main(int argc, char **argv) {
     test_other_sizes();
     test_rejects();
     test_head_untouched();
+    test_vab_ram();
+    test_vab_bounds();
+    test_seven_banks();
     test_simple_returns_and_records();
     test_names();
     test_sep_access_numbers();
