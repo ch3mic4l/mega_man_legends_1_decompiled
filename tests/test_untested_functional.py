@@ -129,6 +129,45 @@ def test_a_helper_called_by_a_tested_matching_function():
     assert got[("main", "Stg_fx_matrix")] == ("caller", "called by func_8004441C")
 
 
+# --- static linkage ------------------------------------------------------------------------------
+
+def tu_unit(name, tu, records, extra_defs=None):
+    u = unit(name, records, extra_defs)
+    u["tu"] = tu
+    u["static_defs"] = {r["name"] for r in records if r["static"]}
+    return u
+
+
+def test_two_tus_with_the_same_static_name():
+    # a.c and b.c each define static Local; only a's caller is tested: a's Local is `caller`, b's stays untested
+    a = tu_unit("main", "src/a.c", [rec("main", "func_80010000", "{ Local(); }"), rec("main", "Local", "{ }", helper=True, static=True)])
+    b = tu_unit("main", "src/b.c", [rec("main", "func_80020000", "{ Local(); }"), rec("main", "Local", "{ }", helper=True, static=True)])
+    recs = uf.classify([a, b], set(), {"src/pc/functest/t.c": {"func_80010000"}})
+    got = {(r["name"], r["evidence"]): r["class"] for r in recs}
+    assert got[("func_80010000", "src/pc/functest/t.c")] == "tested"
+    assert got[("Local", "called by func_80010000")] == "caller"
+    assert got[("Local", "called by func_80020000 (untested)")] == "untested"
+
+
+def test_a_tested_external_name_does_not_cover_a_static_of_another_tu():
+    # a.c exports Shared (tested); b.c has its own static Shared and the static Inner it calls: neither is reached
+    a = tu_unit("main", "src/a.c", [rec("main", "Shared", "{ }", helper=True)])
+    b = tu_unit("main", "src/b.c", [rec("main", "Shared", "{ Inner(); }", helper=True, static=True),
+                                    rec("main", "Inner", "{ }", helper=True, static=True)])
+    recs = uf.classify([a, b], set(), {"src/pc/functest/t.c": {"Shared"}})
+    got = [(r["name"], r["static"], r["class"]) for r in recs]
+    assert got == [("Shared", False, "tested"), ("Shared", True, "untested"), ("Inner", True, "untested")]
+
+
+def test_a_fixture_name_spelled_like_a_production_static_tests_nothing():
+    # a fixture-local `Local` or a registry entry `Local` cannot reach a static of a production TU (internal linkage)
+    a = tu_unit("main", "src/a.c", [rec("main", "Local", "{ }", helper=True, static=True),
+                                    rec("main", "func_80010100", "{ }", static=True)])
+    b = tu_unit("main", "src/b.c", [rec("main", "Local", "{ }", helper=True, static=True)])
+    recs = uf.classify([a, b], {"Local", "func_80010100"}, {"src/pc/functest/t.c": {"Local", "func_80010100"}})
+    assert {r["class"] for r in recs} == {"untested"}
+
+
 # --- the fixtures --------------------------------------------------------------------------------
 
 needs_gcc = pytest.mark.skipif(shutil.which("gcc") is None, reason="needs the host gcc (the functest build's cpp)")

@@ -12,11 +12,13 @@ Each one gets a class:
   tested    the registry (src/pc/functest/main.c) has an entry `name` or `<unit>_name` (`main_name` or `name` for main), or a fixture's
             code refers to its PC symbol (`<unit>__name` for an overlay, `name` for main) or to `__real_<symbol>`. A function the test
             build replaces (`--wrap`, FUNCTEST_DOUBLES, FUNCTEST_OVL_DOUBLES in tools/pc/configure_pc.py) counts only by the registry,
-            `__real_` or FUNCTEST_REAL_ALIAS: a plain reference reaches the wrapper or the double.
+            `__real_` or FUNCTEST_REAL_ALIAS: a plain reference reaches the wrapper or the double. Only an externally linked definition
+            counts: a `static` one has internal linkage, no registry name or fixture symbol reaches it (coverage is keyed by translation
+            unit and name).
   family    a member of its family (tools/families.py: the same masked asm) is tested and has the same NON_MATCHING C, after cpp, with
             whitespace collapsed and `func_`/`D_`/`jtbl_` addresses taken by position: the test of that member runs this code.
   caller    a `static` helper with no symbol of its own in the object, called (directly or through other helpers) by a tested, family or
-            caller function of its unit: its caller's test runs it.
+            caller function of its own translation unit: its caller's test runs it.
   untested  everything else.
 A fixture is any .c of src/pc/functest/ except the runner and wraps (main.c, wraps.c); each is run through host cpp with the functest
 build's flags (tools/pc/configure_pc.py), so a `#define` nobody expands and code under `#if 0` are gone. Its references are what is
@@ -362,8 +364,9 @@ def is_static(header, name):
 
 
 def scan_unit(root, unit, flags=None):
-    """{unit, records} for one objdiff unit. A record: {unit, file, name, size (None for a helper), static, helper, body}. `defs` holds every
-    NON_MATCHING C definition {name: body} (the callers of a helper)."""
+    """{unit, tu, records, defs, static_defs} for one objdiff unit (`tu` is its source: one translation unit). A record: {unit, file, name,
+    size (None for a helper), static, helper, body}. `defs` holds every NON_MATCHING C definition {name: body} (the callers of a helper),
+    `static_defs` the names of the static ones."""
     root = Path(root)
     link = unit["name"].split("/")[0]
     if flags is None:
@@ -394,7 +397,8 @@ def scan_unit(root, unit, flags=None):
         recs.append({"unit": link, "name": name, "size": None if helper else syms[name], "helper": helper,
                      "static": is_static(header, name),
                      "body": body, "where": None, "_files": files, "_source": unit["source"]})
-    return {"unit": link, "records": recs, "defs": {n: b for n, (_, b) in bodies.items()}}
+    return {"unit": link, "tu": unit["source"], "records": recs, "defs": {n: b for n, (_, b) in bodies.items()},
+            "static_defs": {n for n, (h, _) in bodies.items() if is_static(h, n)}}
 
 
 # --- the classes ---------------------------------------------------------------------------------
@@ -424,18 +428,24 @@ def classify(units, registry, fixtures, families=(), replaced=frozenset(), real_
                 return by_ident[ref][0] + (" (__real_)" if ref.startswith("__real_") else "")
         return None
 
-    recs, by_key, tested_c = [], {}, {}
+    # keyed by (translation unit, name): a static has internal linkage, so no registry name or fixture symbol reaches it; it is
+    # covered only through the callers of its own TU (below)
+    recs, tested_c, tested_sym = [], {}, {}       # tested_sym: {(unit, name): evidence} of the externally linked ones
     for u in units:
+        tu = u.get("tu", u["unit"])
+        statics = u.get("static_defs")
+        if statics is None:
+            statics = {r["name"] for r in u["records"] if r["static"]}
         for r in u["records"]:
-            recs.append(r)
-            by_key[(r["unit"], r["name"])] = r
+            recs.append((tu, r))
         for name in u["defs"]:                    # every NON_MATCHING C definition: the possible callers of a helper
-            t = tested(u["unit"], name)
+            t = None if name in statics else tested(u["unit"], name)
             if t:
-                tested_c[(u["unit"], name)] = t
-    for r in recs:
-        t = tested_c.get((r["unit"], r["name"]))
+                tested_c[(tu, name)] = tested_sym[(u["unit"], name)] = t
+    for tu, r in recs:
+        t = tested_c.get((tu, r["name"]))
         r["class"], r["evidence"] = ("tested", t) if t else (None, None)
+    recs = [r for _, r in recs]
 
     # family: a tested member with the same C
     fam_of = {}
@@ -454,17 +464,18 @@ def classify(units, registry, fixtures, families=(), replaced=frozenset(), real_
         key = (r["unit"], r["name"])
         mine = bodies.get(key)
         for other in fam_of.get(key, ()):
-            if other == key or other not in tested_c or other not in bodies:
+            if other == key or other not in tested_sym or other not in bodies:
                 continue
             theirs = bodies[other]
             if norm_body(theirs) == norm_body(mine) or shape_body(theirs) == shape_body(mine):
-                r["class"], r["evidence"] = "family", f"same C as {other[0]} {other[1]} ({tested_c[other]})"
+                r["class"], r["evidence"] = "family", f"same C as {other[0]} {other[1]} ({tested_sym[other]})"
                 break
             note.setdefault(id(r), f"family {other[0]} {other[1]} is tested, but its C differs")
 
     # caller: a static helper of a covered definition, to a fixed point
     for u in units:
-        covered = {name for name in u["defs"] if (u["unit"], name) in tested_c}
+        tu = u.get("tu", u["unit"])
+        covered = {name for name in u["defs"] if (tu, name) in tested_c}
         covered |= {r["name"] for r in u["records"] if r["class"]}
         helpers = [r for r in u["records"] if not r["class"] and r["static"] and r["helper"]]
         users = {r["name"]: sorted(n for n, body in u["defs"].items()
