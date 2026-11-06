@@ -2795,3 +2795,12 @@ Nine FUNCTIONAL-to-MATCHING candidates screened; none promoted. Eight fresh
 typed-halfword replacements miss, and one identical prior attempt was excluded.
 The existing +0x15C word stores remain refused under D14. No symbols, locals,
 comments, fields or naming-table rows changed. See `docs/hard-m7-solsw138.md`.
+
+## m7-solsw133 r1
+
+st13 `func_80111E90` now uses the existing typed `StgLiftSub` view for five distinct fields.
+Its parameter `obj` stays; locals `g` and `count` become `sub` and `countdown`.
+A short current summary accompanies the existing long comment. The actor kind is unknown,
+so the function and its offset-named fields retain their names. The st00 family member
+`func_8010AD08` is outside the pool and is listed only. The existing
+`src/pc/functest/st13_func_80111E90.c` equivalence fixture is kept unchanged.
