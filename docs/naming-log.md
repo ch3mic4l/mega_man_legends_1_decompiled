@@ -2923,3 +2923,21 @@ Each file was checked against solsw123 through solsw138 and farmhits/lane4/lane3
 | `func_80100D00` | `arg0` → `rec` |
 | `func_80100F7C` | `arg0` → `rec` |
 | `func_80101024` | `arg0` → `rec`, `temp_a0` → `linked_rec` |
+
+### st05/text_8011A194.c
+
+9 functions; 15 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+One new short human comment on `func_8012478C` describes its vertical offset, turns, collision query and floor-height path. Its identity remains unknown. Other edited functions retain their existing behavior comments.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8011C9B0` | `arg0` → `rec` |
+| `func_80120724` | `arg0` → `rec` |
+| `func_80121314` | `arg0` → `rec` |
+| `func_80121B70` | `arg0` → `rec`, `sp10` → `unused_frame` |
+| `func_801220E8` | `arg0` → `rec`, `sp10` → `unused_frame` |
+| `func_8012237C` | `arg0` → `rec` |
+| `func_8012478C` | `r` → `rec`, `h` → `floor_height_bits`, `d` → `height_delta`, `hit` → `collision_flags`, `step` → `velocity_step` |
+| `func_801251FC` | `arg0` → `rec` |
+| `func_80121D68` | `arg0` → `rec` |
