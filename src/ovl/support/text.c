@@ -244,42 +244,37 @@ void Support_call_handler_b(void) {
  * pos.x/y/z << 16. Then calls func_8002F9C4(ptr, 0), stores 0x02000200 into f158 and 0x42100200
  * into the word at f15C, calls func_800322A8(ptr, 0, 0), adds 1 to the byte f08 and sets
  * D_801DC29C to 0. */
-#ifdef NON_MATCHING
 void func_801D8704(void *ptr) {
-    StgMove *m = (StgMove *)ptr;
+    SupCmd *rec = ptr;
     s32 fix_y;
     s32 fix_x;
     s32 fix_z;
 
-    m->pos.x = 0x40;
-    m->pos2.x = 0x40;
-    m->pos.y = 0;
-    m->pos2.z = 0x60;
-    m->pos.z = 0x60;
-    m->pos2.y = 0;
-    m->rot.y = 0;
-    m->rot.z = 0;
-    m->rot.x = 0;
-    fix_x = (u32)(s32)m->pos.x << 0x10;
-    m->fix2.x = fix_x;
-    m->fix.x = fix_x;
-    fix_y = (u32)(s32)m->pos.y << 0x10;
-    m->fix2.y = fix_y;
-    m->fix.y = fix_y;
-    fix_z = (u32)(s32)m->pos.z << 0x10;
-    m->fix2.z = fix_z;
-    m->fix.z = fix_z;
+    rec->f14 = 0x40;
+    rec->f2C = 0x40;
+    rec->f16 = 0;
+    rec->f30 = 0x60;
+    rec->f18 = 0x60;
+    rec->f2E = 0;
+    rec->f56 = 0;
+    rec->f58 = 0;
+    rec->f54 = 0;
+    fix_x = (u32)(s32)rec->f14 << 0x10;
+    rec->f34 = fix_x;
+    rec->f1C = fix_x;
+    fix_y = (u32)(s32)rec->f16 << 0x10;
+    rec->f38 = fix_y;
+    rec->f20 = fix_y;
+    fix_z = (u32)(s32)rec->f18 << 0x10;
+    rec->f3C = fix_z;
+    rec->f24 = fix_z;
     func_8002F9C4(ptr, 0);
-    ((StgRec *)ptr)->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)ptr + 0x15C) /* PS1-layout */ = 0x42100200; /* PS1-layout */
+    rec->f158 = 0x02000200;
+    rec->f15C = 0x42100200;
     func_800322A8(ptr, 0, 0);
-    ((StgRec *)ptr)->f08 = (u8)(((StgRec *)ptr)->f08 + 1);
+    rec->f8 = rec->f8 + 1;
     D_801DC29C = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8704);
-#endif
 
 /* Once the timer D_801DC29C is set, runs func_800322A8 with it and clears it; otherwise the animation tick. */
 void func_801D87CC(void *rec) {
