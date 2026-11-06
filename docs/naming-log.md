@@ -2838,3 +2838,61 @@ Naming-only cleanup, largest remaining default-name units first. Existing commen
 | `func_8011318C` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
 | `func_801131DC` | `arg0` → `obj`, `arg1` → `scene`, `arg2` → `cursors` | Applied; typed record, value flow and calls in this body establish these local roles. |
 | `func_80110E20` | `temp_v0` → `turn_delta` | Proposal only; existing gated device has a plain matching alternative: cast `(s16)` removed; existing gated device has a plain matching alternative: cast `(u8)` removed |
+
+### text_8011C870.c
+
+| Function | Applied local/parameter names or proposal | Evidence / disposition |
+|---|---|---|
+| `func_8011C870` | `arg0` → `record` | Proposal only; existing required device lacks its own codegen comment: cast `(u16)` removed; existing required device lacks its own codegen comment: mask `& 0xFF` removed; existing required device lacks its own codegen comment: reread `record->f0B` x3 cached in a new local of the field's own type |
+| `func_8011CAB4` | `arg0` → `record`, `temp_v0` → `spawned`, `temp_v1` → `state` | Proposal only; existing gated device has a plain matching alternative: local `state`: u8 -> u32; existing required device lacks its own codegen comment: reread `record->f0B` x2 cached in a new local of the field's own type |
+| `func_8011CE4C` | `arg0` → `record`, `sp10` → `target_pos` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011D240` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011DA38` | `arg0` → `record` | Proposal only; existing required device lacks its own codegen comment: local `y`: s16 -> s32; existing gated device has a plain matching alternative: local `st`: u8 -> u32; existing required device lacks its own codegen comment: local `a4`: u8 -> u32; existing required device lacks its own codegen comment: local `a4`: u8 -> s32 |
+| `func_8011DCD8` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011DE9C` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011E9D0` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011EAC0` | `arg0` → `pos` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011EAFC` | `arg0` → `record`, `arg1` → `color_index` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011ED6C` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011F150` | `arg0` → `record`, `arg1` → `height_step`, `temp_v0` → `next_height`, `var_a2` → `clamped` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011F1AC` | `arg0` → `record`, `arg1` → `height_step`, `temp_v0` → `next_height`, `var_a2` → `clamped` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011F3E0` | `arg0` → `record`, `temp_a1` → `forward_speed` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011F4DC` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011F578` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011F73C` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011F9A4` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011FA10` | `arg0` → `record`, `arg1` → `effect` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011FA50` | `arg0` → `record`, `arg1` → `effect` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011FABC` | `arg0` → `record`, `temp_v1` → `position_x`, `temp_a0` → `position_y`, `temp_a1` → `position_z` | Proposal only; existing gated device has a plain matching alternative: local `position_y`: u16 -> u32; existing gated device has a plain matching alternative: local `position_z`: u16 -> u32; existing gated device has a plain matching alternative: local `position_x`: u16 -> u32 |
+| `func_8011FB90` | `arg0` → `record` | Proposal only; existing required device lacks its own codegen comment: local `left`: s8 -> s32 |
+| `func_8011FC74` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011FCE0` | `arg0` → `record` | Proposal only; existing gated device has a plain matching alternative: local `x`: u16 -> u32; existing gated device has a plain matching alternative: cast `(u16)` removed |
+| `func_8011FFAC` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80120658` | `arg0` → `record_bytes` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012067C` | `arg0` → `record_bytes` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80120D40` | `arg0` → `record`, `temp_v1` → `hit_flags`, `temp_s1` → `sub` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80120E70` | `arg0` → `record`, `sp10` → `rotation_words`, `temp_s1` → `matrix`, `temp_v0` → `fixed_x`, `temp_v1` → `fixed_y`, `temp_a0` → `fixed_z`, `temp_a1` → `fixed_w`, `temp_e6` → `scale` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80121028` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801210B8` | `arg0` → `record`, `temp_v0` → `speed` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80121164` | `arg0` → `record` | Proposal only; formlint could not validate existing device: reread `mat->t` x3 cached in a new local of the field's own type |
+| `func_80121710` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801218D0` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80122000` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80122064` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801220D0` | `arg0` → `record`, `temp_v0` → `position_x`, `temp_v1` → `position_y`, `temp_a0` → `position_z` | Proposal only; existing gated device has a plain matching alternative: local `position_z`: u16 -> u32; existing gated device has a plain matching alternative: local `position_x`: u16 -> u32; existing gated device has a plain matching alternative: local `position_y`: u16 -> u32; existing gated device has a plain matching alternative: cast `(u16)` removed |
+| `func_8012222C` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80122448` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801226A8` | `arg0` → `record_bytes` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801226BC` | `arg0` → `record_bytes` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801226D0` | `arg0` → `record_bytes` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80122BC8` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80122C5C` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80122CC8` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80122D44` | `arg0` → `record` | Proposal only; existing gated device has a plain matching alternative: local `v`: u8 -> u32 |
+| `func_80122DA4` | `arg0` → `record` | Proposal only; existing gated device has a plain matching alternative: cast `(u8)` removed |
+| `func_80122DEC` | `arg0` → `fade` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80122FA0` | `arg0` → `fade` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80123154` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801236A4` | `arg0` → `part` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80123A64` | `arg0` → `part` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011F208` | `temp_v0` → `effect` | Proposal only; existing gated device has a plain matching alternative: cast `(u16)` removed |
