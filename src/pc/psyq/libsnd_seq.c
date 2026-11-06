@@ -57,6 +57,7 @@ NATIVE_ONLY(Note);
 static Access accesses[ACCESS_MAX];
 static Note notes[PC_SPU_VOICES];
 static int access_limit, track_limit;
+static int tick_start;               /* flattened (access, track) slot after the last capped track */
 static u32 sound_tick;
 static PcSndSeqObserver observer;
 
@@ -299,19 +300,25 @@ static void dispatch(int a, int s) {
 }
 /* Consume all events due in the given time budget; leftover sub-delta time crosses tempo changes exactly.
  * A play starts zero-delta events on the first hook (tick 1), not inside the API call [A; S2 will measure].
- * At the global cap, drop this tick's remaining time, including for unvisited tracks. Cursors survive
- * for the next hook, so dense zero-time input cannot monopolize one frame. */
+ * At 65,536 dispatches, drop this tick's remaining time, including for unvisited tracks. Cursors
+ * survive; the next hook starts past the capped track. Every live track is visited within at most
+ * ACCESS_MAX * TRACK_MAX hooks, even if every visited track exhausts the cap. */
 void pc_snd_seq_tick(void) {
-    int a, s, events = 0;
+    int i, events = 0;
     sound_tick++;
-    for (a = 0; a < ACCESS_MAX; a++) if (accesses[a].open) {
-        for (s = 0; s < accesses[a].count; s++) {
+    for (i = 0; i < ACCESS_MAX * TRACK_MAX; i++) {
+        int slot = (tick_start + i) % (ACCESS_MAX * TRACK_MAX);
+        int a = slot / TRACK_MAX, s = slot % TRACK_MAX;
+        if (accesses[a].open && s < accesses[a].count) {
             Track *t = &accesses[a].track[s];
             uint64_t budget = (uint64_t)t->resolution * 1000000;
             while (t->state == 1 && t->wait <= budget) {
                 budget -= t->wait;
                 dispatch(a, s);
-                if (++events == EVENT_BUDGET) return;
+                if (++events == EVENT_BUDGET) {
+                    tick_start = (slot + 1) % (ACCESS_MAX * TRACK_MAX);
+                    return;
+                }
             }
             if (t->state == 1 && t->wait > budget) t->wait -= budget;
         }
@@ -384,6 +391,7 @@ void pc_snd_seq_reset(void) {
     memset(accesses, 0, sizeof(accesses));
     memset(notes, 0, sizeof(notes));
     access_limit = track_limit = 0;
+    tick_start = 0;
     sound_tick = 0;
     observer = NULL;
 }

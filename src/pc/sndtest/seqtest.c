@@ -309,7 +309,7 @@ static void global_event_cap(void) {
     int i, a, s;
     /* Four tracks each contain 40,000 zero-delta program changes and EOT. Their 160,004
      * dispatches need three hooks at the documented global limit of 65,536 per hook.
-     * Splitting at 40,001 and 80,002 proves the cap spans both tracks and accesses. */
+     * The next hook starts past the capped track, crossing accesses and then wrapping. */
     for(i=0;i<40000;i++) {events[3*i]=0;events[3*i+1]=0xC0;events[3*i+2]=0;}
     memcpy(events+3*40000,"\0\xFF\x2F\0",4);
     setup();sep(AT,events,sizeof(events),2);
@@ -321,15 +321,42 @@ static void global_event_cap(void) {
     EQ(pc_snd_seq_event_count(0,0),40001);EQ(pc_snd_seq_event_count(0,1),25535);
     EQ(pc_snd_seq_event_count(1,0),0);EQ(pc_snd_seq_event_count(1,1),0);
     ticks(1);EQ(nseen,131072);
-    EQ(pc_snd_seq_event_count(0,1),40001);EQ(pc_snd_seq_event_count(1,0),40001);
-    EQ(pc_snd_seq_event_count(1,1),11069);
+    EQ(pc_snd_seq_event_count(0,1),25535);EQ(pc_snd_seq_event_count(1,0),40001);
+    EQ(pc_snd_seq_event_count(1,1),25535);
     ticks(1);EQ(nseen,160004);
     for(a=0;a<2;a++)for(s=0;s<2;s++) {
         EQ(pc_snd_seq_event_count(a,s),40001);EQ(SsIsEos(a,s),0);
     }
 }
+static void event_cap_fairness(void) {
+    static const u8 loop[]={0,0xB0,99,20,0,0xB0,6,127,0,0xB0,99,30,0,0xFF,0x2F,0};
+    static const u8 normal[]={0,0xC0,1,1,0xC0,2,1,0xC0,3,1,0xC0,4,0,0xFF,0x2F,0};
+    int reset;
+    /* CC99/20 and CC6/127 make CC99/30 loop forever at delta zero. The other two
+     * tracks have program changes at score times 0,1,2,3 and EOT at 3; resolution
+     * 60 and tempo 1,000,000 make one delta unit one tick. They lose tick 1 to the
+     * cap, then dispatch 2,1,2 events on ticks 2,3,4 despite the continuing loop.
+     * Repeat after reset while the round-robin cursor is past the loop track. */
+    for(reset=0;reset<2;reset++) {
+        setup();sep(AT,loop,sizeof(loop),2);
+        /* PS1-layout: second SEP payload follows the first record and its own 13-byte header. */
+        memcpy(ps1ram+AT+6+13+sizeof(loop)+13,normal,sizeof(normal));
+        seq(AT+0x1000,normal,sizeof(normal),60,1000000);
+        EQ(SsSepOpen(AT,0,2),0);EQ(SsSeqOpen(AT+0x1000,0),1);
+        SsSepPlay(0,0,1,1);SsSepPlay(0,1,1,1);SsSeqPlay(1,1,1);
+        ticks(1);EQ(nseen,65536);EQ(pc_snd_seq_event_count(0,0),65536);
+        EQ(pc_snd_seq_event_count(0,1),0);EQ(pc_snd_seq_event_count(1,0),0);
+        ticks(1);EQ(nseen,131072);EQ(pc_snd_seq_event_count(0,0),131068);
+        EQ(pc_snd_seq_event_count(0,1),2);EQ(pc_snd_seq_event_count(1,0),2);
+        ticks(1);EQ(nseen,196608);
+        EQ(pc_snd_seq_event_count(0,1),3);EQ(pc_snd_seq_event_count(1,0),3);
+        ticks(1);EQ(nseen,262144);EQ(pc_snd_seq_event_count(0,0),262134);
+        EQ(pc_snd_seq_event_count(0,1),5);EQ(pc_snd_seq_event_count(1,0),5);
+        EQ(SsIsEos(0,0),1);EQ(SsIsEos(0,1),0);EQ(SsIsEos(1,0),0);
+    }
+}
 void pc_sndtest_sequences(void) {
     timing_and_voices();pitches_ranges_controls();controls_repeats_sep();bounds_and_allocator();
     table_limits_and_reset();invalid_ids_and_modes();api_records();
-    global_event_cap();
+    global_event_cap();event_cap_fairness();
 }
