@@ -458,7 +458,7 @@ class Run:
             time.sleep(0 if os.environ.get("PERMUTE_FARM_FAST") else 5)
 
     def record(self, job):
-        for r in self.rem.records(self.cwd, self.prefix):
+        for r in self.rem.records(self.cwd, self.prefix, ids=[job]):
             if r.get("id") == job:
                 return r
         return {}
@@ -525,28 +525,51 @@ class Run:
 
     def expire_stale(self):
         """Remove pf-* run folders that no active job uses (a run killed with -9 leaves one), in the container's folder and in the node's copy: over 12 hours old, or, once its
-        job has ended (pkg/job.txt), over RESULT_KEEP_SECS old (`--collect` fetches what is left of it)."""
+        job has ended (pkg/job.txt), over RESULT_KEEP_SECS old (`--collect` fetches what is left of it). The farm's view is `farm ls -a --json` plus `farm status` of the
+        folder's recorded jobs (run.txt `job=` lines) missing from it (ff.FarmView, shared with pc_farm_build): a folder it cannot tell about (its job may be past the
+        `farm ls` cap) is kept and said, and so is every folder when the farm cannot be read."""
         sides = [(self.rem, self.a.runs_dir, "")]
         if self.node:
             sides.append((self.node.rem, self.node.runs_dir, f" on {self.node.name}"))
+        view = None
+        # per old folder: name, pfjob.sh mtime (set when the package is unpacked, before the first submit; - unknown), 1 when pkg/job.txt says the last job ended, the job ids
+        listing = ("for d in pf-*; do [ -d \"$d\" ] || continue; if [ -f \"$d/pkg/job.txt\" ]; then f=\"$d/pkg/job.txt\"; m={keep}; e=1; else f=\"$d\"; m={stale}; e=0; fi; "
+                   "[ -n \"$(find \"$f\" -maxdepth 0 -mmin +$m)\" ] || continue; c=$(stat -c %Y \"$d/pfjob.sh\" 2>/dev/null) || c=-; "
+                   "j=$(sed -n 's/^job=\\([0-9a-z]*\\) .*/\\1/p' \"$d/run.txt\" 2>/dev/null | tr '\\n' ,); echo \"$d ${{c:--}} $e ${{j:-,}}\"; done; true"
+                   ).format(keep=RESULT_KEEP_SECS // 60, stale=STALE_RUN_SECS // 60)
         for rem, runs_dir, where in sides:
-            rc, out, err = rem.text(f"cd {ff.q(runs_dir)} && for d in pf-*; do [ -d \"$d\" ] || continue; if [ -f \"$d/pkg/job.txt\" ]; then f=\"$d/pkg/job.txt\"; m={RESULT_KEEP_SECS // 60}; else f=\"$d\"; m={STALE_RUN_SECS // 60}; fi; [ -n \"$(find \"$f\" -maxdepth 0 -mmin +$m)\" ] && echo \"$d\"; done; true")
+            rc, out, err = rem.text(f"cd {ff.q(runs_dir)} && {listing}")
             if rc != 0:
                 continue
-            old = [d for d in out.split() if RUN_RE.match(d) and d != self.name]
+            old = []
+            for line in out.splitlines():
+                f = line.split()
+                if len(f) != 4 or not RUN_RE.match(f[0]) or f[0] == self.name:
+                    continue
+                created = int(f[1]) if f[1].isdigit() else None
+                old.append((f[0], created, f[2] == "1", [j for j in f[3].split(",") if JOB_RE.match(j)]))
             if not old:
                 continue
-            rc, out, err = self.rem.farm(self.a.runs_dir, "ls --json --active")      # the farm's records are the container's, for both sides
-            if rc != 0:
-                continue
-            try:
-                busy = {str(r.get("cwd")) for r in json.loads(out)}
-            except ValueError:
-                continue
-            for d in old:
-                if f"{self.a.runs_dir}/{d}" not in busy:
+            if view is None:
+                try:                    # the farm's records are the container's, for both sides
+                    view = self.rem.view(self.a.runs_dir, [j for *_, ids in old for j in ids])
+                except ff.FarmError as e:
+                    self.say(f"cannot read the farm's jobs ({e}): {len(old)} stale run folder(s){where} kept")
+                    return
+            for d, created, ended, ids in old:
+                missing = [j for j in ids if j not in view.byid and j not in view.found]
+                if missing:             # the node's copy can name ids the container's run.txt lost: ask for them too
+                    try:
+                        view.found.update(self.rem.statuses(self.a.runs_dir, missing))
+                    except ff.FarmError as e:
+                        self.say(f"stale run folder {d}{where} kept: cannot read its jobs ({e})")
+                        continue
+                v = view.verdict(f"{self.a.runs_dir}/{d}", created=created, ids=ids, ended=ended)
+                if v == "free":
                     path = ff.q(runs_dir + "/" + d)
                     rem.text(f"rm -rf -- {path}; test ! -e {path}")
+                elif v == "unknown":
+                    self.say(f"stale run folder {d}{where} kept: cannot tell whether a farm job still uses it (its job is past the `farm ls` cap)")
 
     def execute(self, dest):
         a = self.a
@@ -690,25 +713,31 @@ class Collector:
         return out
 
     def records(self):
-        """This user's permuter jobs in the farm's records (they are kept only a few hours or days): [dict]."""
+        """This user's permuter jobs in the farm's records (they are kept only a few hours or days): [dict]. From `farm ls -a --json` (plain `ls` lists only the
+        newest ~200 records); folder_of() asks `farm status` for a job past even that cap."""
         if self._records is None:
-            rc, out, err = self.rem.farm("/", "ls --json", timeout=120)         # `ls` needs no folder; the runs folder may not exist yet
-            if rc != 0:
-                raise ff.FarmError(f"`farm ls --json` failed (exit {rc}): {(err or out).strip()[:200]}")
-            try:
-                recs = json.loads(out)
-            except ValueError as e:
-                raise ff.FarmError(f"`farm ls --json` printed no JSON: {e}") from e
-            self._records = [r for r in recs if isinstance(r, dict) and str(r.get("key", "")).startswith(KEY_PREFIX) and RUN_RE.match(Path(str(r.get("cwd", ""))).name)]
+            recs = self.rem.ls_all("/")         # `ls` needs no folder; the runs folder may not exist yet
+            self._records = [r for r in recs if self.ours(r)]
         return self._records
 
+    @staticmethod
+    def ours(r):
+        return isinstance(r, dict) and str(r.get("key", "")).startswith(KEY_PREFIX) and bool(RUN_RE.match(Path(str(r.get("cwd", ""))).name))
+
     def folder_of(self, job):
-        """The run folder's name for a job id: from the farm's records, else from the `job=ID` lines of the folders' run.txt. `pf-<token>` is the name itself. None: unknown."""
+        """The run folder's name for a job id: from the farm's records (`ls -a`, then `status ID`), else from the `job=ID` lines of the folders' run.txt. `pf-<token>` is the name itself. None: unknown."""
         if RUN_RE.match(job):
             return job
         for r in self.records():
             if r.get("id") == job:
                 return Path(r["cwd"]).name
+        if JOB_RE.match(job):                   # past the `farm ls -a` cap: the farm may still know it
+            try:
+                r = self.rem.statuses("/", [job]).get(job)
+            except ff.FarmError:
+                r = None                        # the run.txt search below still answers
+            if r is not None and self.ours(r):
+                return Path(str(r["cwd"])).name
         for _, rem, runs in self.sides():
             try:
                 rc, out, err = rem.text(f"cd {ff.q(runs)} 2>/dev/null && grep -l -- {ff.q('^job=' + job + ' ')} pf-*/run.txt 2>/dev/null; true", timeout=120)

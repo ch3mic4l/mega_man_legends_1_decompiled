@@ -85,7 +85,7 @@ if cmd == "run":
         print(existing[0]["id"]); save(); sys.exit(0)
     st["next"] += 1
     attempt = int(key.split("@")[0].rsplit("-a", 1)[1])
-    job = {{"id": "j%07d" % st["next"], "key": key, "state": "queued", "active": True, "cwd": os.getcwd(), "argv": argv, "opts": opts, "node": "fake-node", "reason": None, "exit": None, "started": None}}
+    job = {{"id": "j%07d" % st["next"], "key": key, "state": "queued", "active": True, "cwd": os.getcwd(), "argv": argv, "opts": opts, "node": "fake-node", "reason": None, "exit": None, "started": None, "submitted": time.time()}}
     st["jobs"].append(job)
     if cfg.get("lost") and attempt == 1:
         job.update(state="lost", active=False, reason="lost: node went offline")
@@ -100,11 +100,20 @@ if cmd == "run":
     print(job["id"])
     save()
 elif cmd == "ls":
+    if cfg.get("ls_fail") and not st.get("ls_failed"):
+        st["ls_failed"] = 1; save(); sys.exit(1)
     recs = st["jobs"]
+    cap = cfg.get("ls_all_cap" if ("-a" in a or "--all" in a) else "ls_cap")    # the real `ls` lists only the newest N records (~200, 2001 with -a)
+    if cap is not None:
+        recs = recs[len(recs) - cap:] if cap else []
     if "--active" in a:
-        recs = [x for x in recs if x["active"]]
+        recs = [x for x in recs if x["active"]]                                # after the cut, as the real one does
     save()
     print(json.dumps(recs))
+elif cmd == "status":
+    rec = [x for x in st["jobs"] if x["id"] == a[1]]
+    save()
+    print(json.dumps(rec[0] if rec else None))
 elif cmd == "wait":
     st["waits"] += 1
     for x in st["jobs"]:
@@ -519,7 +528,7 @@ class ClockRem:
         self.clock.t += t
         return 124, "", ""
 
-    def records(self, cwd, prefix, active=False):
+    def records(self, cwd, prefix, active=False, ids=()):
         if self.record_from is None or self.clock.t < self.record_from:
             raise ff.FarmError("farm ls failed")
         if self.clock.t < self.started_at:
@@ -979,6 +988,86 @@ def test_the_prune_keeps_a_finished_result_for_days_and_drops_an_unfinished_fold
     env.cfg(scores=[0])
     assert env.run() == 0
     assert done.is_dir() and not stale.exists() and not old_done.exists()
+
+
+
+def stale_run(env, token, note=None, made_days=None):
+    """An unfinished run folder a day old (over the 12-hour sweep age), with run.txt naming `note` and, with `made_days`, the pfjob.sh its unpacking left."""
+    d = make_run(env.runs, token=token, job=False, note=note)
+    if made_days is not None:
+        (d / "pfjob.sh").write_text("#!/bin/sh\n")
+        age(d / "pfjob.sh", made_days)
+    for p in [d, *d.rglob("*")]:
+        if p.name != "pfjob.sh":
+            age(p, 1)
+    return d
+
+
+def farm_jobs(env, *recs, fill=0, fill_days=0):
+    """Records in the double's farm, oldest first, then `fill` newer ended jobs of other runs (submitted `fill_days` ago) that push them past a capped `ls`."""
+    st = env.st()
+    t = time.time() - fill_days * 86400
+    jobs = st.setdefault("jobs", [])
+    jobs.extend(recs)
+    jobs.extend({"id": f"f{i:07d}", "key": f"mml-ft-other-{i}", "state": "done", "active": False, "cwd": "/elsewhere", "node": "n", "submitted": t, "ended": t}
+                for i in range(fill))
+    st["next"] = 100
+    (env.state / "state.json").write_text(json.dumps(st))
+
+
+def test_the_prune_never_sweeps_a_busy_run_whose_job_is_past_the_ls_cap(env, capsys, monkeypatch):
+    monkeypatch.setattr(ff, "LS_ALL_CAP", 2)                  # the tool's cap, matched to the double's
+    busy = stale_run(env, "fedcba9876543210", note="j0000003", made_days=2)
+    farm_jobs(env, {"id": "j0000003", "key": "mml-pm-fedcba9876543210-a1", "state": "running", "active": True, "cwd": str(busy), "node": "n",
+                    "submitted": time.time() - 2 * 86400}, fill=3)
+    env.cfg(scores=[0], ls_all_cap=2)
+    assert env.run() == 0
+    calls = [c["argv"] for c in env.st()["calls"]]
+    assert busy.is_dir()                                                   # its job ran on, past the `ls -a` cap: `farm status` found it
+    assert ["status", "j0000003", "--json"] in calls and ["ls", "-a", "--json"] in calls
+    assert not any(c[0] == "ls" and "-a" not in c for c in calls)          # no capped plain `ls` is read
+
+
+def test_the_prune_keeps_a_folder_it_cannot_place_past_the_ls_cap_and_says_so(env, capsys, monkeypatch):
+    monkeypatch.setattr(ff, "LS_ALL_CAP", 2)                  # the tool's cap, matched to the double's
+    unknown = stale_run(env, "fedcba9876543210")                          # no job recorded, no pfjob.sh: the full list cannot clear it
+    farm_jobs(env, fill=3)
+    env.cfg(scores=[0], ls_all_cap=2)
+    assert env.run() == 0
+    assert unknown.is_dir()
+    assert f"stale run folder {unknown.name} kept: cannot tell whether a farm job still uses it" in capsys.readouterr().err
+
+
+def test_the_prune_sweeps_folders_past_the_ls_cap_that_it_can_clear(env, capsys, monkeypatch):
+    monkeypatch.setattr(ff, "LS_ALL_CAP", 2)                  # the tool's cap, matched to the double's
+    forgotten = stale_run(env, "fedcba9876543210", note="j0000003")       # its job is gone from the farm (`status` says null): long ended
+    young = stale_run(env, "aaaaaaaaaaaaaaaa", made_days=1)               # made a day after the list's oldest submit: any job of it would be listed
+    ended = stale_run(env, "bbbbbbbbbbbbbbbb", note="j0000005")           # the farm still holds its ended record, past the cap
+    farm_jobs(env, {"id": "j0000005", "key": "mml-pm-bbbbbbbbbbbbbbbb-a1", "state": "done", "active": False, "cwd": str(ended), "node": "n",
+                    "submitted": time.time() - 3 * 86400}, fill=3, fill_days=2)
+    env.cfg(scores=[0], ls_all_cap=2)
+    assert env.run() == 0
+    assert not forgotten.exists() and not young.exists() and not ended.exists()
+    assert "kept" not in capsys.readouterr().err
+
+
+def test_the_prune_keeps_every_folder_when_the_farm_list_fails(env, capsys):
+    stale = stale_run(env, "fedcba9876543210", note="j0000003", made_days=2)
+    env.cfg(scores=[0], ls_fail=True)                                     # the first `ls` fails; the run's own calls later succeed
+    assert env.run() == 0
+    assert stale.is_dir()
+    assert "cannot read the farm's jobs" in capsys.readouterr().err
+
+
+def test_collect_finds_a_job_past_the_ls_cap_by_farm_status(env, capsys, monkeypatch):
+    monkeypatch.setattr(ff, "LS_ALL_CAP", 2)                  # the tool's cap, matched to the double's
+    make_run(env.runs, note=None)                                          # no run.txt line: only the farm can name the folder
+    add_record(env)
+    farm_jobs(env, fill=3)
+    env.cfg(ls_all_cap=2)
+    assert collect(env, "--collect", "j0000002") == 0
+    assert capsys.readouterr().out.strip().endswith("score 0")
+    assert ["status", "j0000002", "--json"] in [c["argv"] for c in env.st()["calls"]]
 
 
 # ---- --collect: errors that leave the result incomplete, local failures, the recovery line ----
