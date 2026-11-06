@@ -48,9 +48,14 @@ way withdraws the credit:
             `for ([T] i = A; i < B; i++)` (or `<=`, `!=` with A <= B, `++i`, `i += 1`), A an integer literal, B a bare integer
             literal after cpp (grouping parentheses allowed) or `< __ft_countof_X` of a one-dimensional table whose initialiser has
             no designators or elided entries; a cast bound (`(unsigned char)257`), a macro expanding to an expression and any other
-            bound credit nothing. The counter is `int`, `signed` or `unsigned` (`int`), named so in the header or at the head of
-            its nearest declaration in scope (a statement after `;`, `{` or `}`, alone or in a list as in `unsigned a, i;`, not
-            under `*` or `[]`), so a `char` or typedef'd counter credits nothing. The body has no break, continue, return,
+            bound credit nothing. The counter is `int`, `signed` or `unsigned` (`int`): so typed in the header, or else in its
+            nearest lexical binding at the loop, innermost first among the blocks open there (the body of an if, else, switch,
+            while or do is one) and the headers of the `for` loops round it (a closed block, or a `for` whose body has ended,
+            binds nothing). That binding must be a declaration of type words and qualifiers only, alone or in a list as in
+            `unsigned a, i;`, not under `*` or `[]`, with exactly that head. When it is any other declaration, or a statement that
+            may be one and names the counter (`Bit i;`, `Bit (i);`, `struct S i;`), or when the body binds the counter nowhere (a
+            parameter, a global, a macro), no entry is credited and no outer declaration is read: a `char`, `short`, `_Bool`,
+            `register`, `volatile` or typedef'd counter credits nothing. The body has no break, continue, return,
             goto or label, no write to the variable and no `&` of it, and the call is in the loop's straight-line statements (no if,
             switch, while, `?:` or unproven loop round it). A parameter index takes the literal or proven-loop arguments of its call
             sites, if its body never writes it and the read is unconditional. Any other index (`i = 0; t[i]()`, a pointer to an
@@ -59,7 +64,7 @@ way withdraws the credit:
             a positional initialiser, a nested chain (`a.b.c()`, `a[i].b[j]()`) and a member of a pointer with several sources
             credit nothing.
 Naming without calling (`(void)p`, `(void)helper`, `(void)table`, an unused initialiser), a prototype, `sizeof` and `__typeof__` reach
-nothing. Shadowing is ignored.
+nothing. Shadowing is ignored, except for a loop counter's binding (index).
 
 Usage:
     tools/pc/untested_functional.py [--untested] [--json] [--fail-on-untested]
@@ -473,41 +478,51 @@ def _declarators(toks, s):
         e += 1
 
 
-def _in_scope(toks, k, o):
-    """True when no block that is open at toks[k] closes before toks[o]."""
-    depth = 0
-    for t in toks[k:o]:
-        depth += (t == "{") - (t == "}")
-        if depth < 0:
-            return False
-    return True
+NOT_DECL_WORDS = frozenset("return break continue goto sizeof if else for while do switch case default".split())
 
 
-def _declared_type(toks, o, v):
-    """The type words T of the nearest declaration of `v` still in scope at toks[o]: a statement that starts after `;`, `{` or
-    `}` (so no parameter and no `for` header), whose head T holds only type words and qualifiers, and which declares v plainly
-    (no `*`, no `[]`) as one of its declarators: `T v;`, `T v = x;`, `T a, b = x, v;`. None when that nearest declaration
-    declares v otherwise, or when there is none."""
-    for k in range(o - 1, 0, -1):
-        if toks[k] != v or toks[k + 1] not in (";", "=", ",") or not _in_scope(toks, k, o):
-            continue
-        for s in range(k - 1, -1, -1):
-            if s and toks[s - 1] not in (";", "{", "}"):
-                continue
-            decl = _declarators(toks, s)
-            if decl and k in decl[1]:
-                return decl[0] if decl[1][k] else None
-            if not s or toks[s - 1] == ";":
-                break
+def _maybe_declaration(toks, s, end):
+    """True when the statement toks[s:end] may be a declaration the parser does not read: it opens with a C word other than a
+    statement keyword (a type, qualifier, `struct`, `typedef`, `__attribute__`...), or with an identifier followed by an
+    identifier, `*` or `(` (`Bit i;`, `Bit *p;`, `Bit (i);`: a typedef name, or a call; told apart only by fail-safe)."""
+    t = toks[s]
+    if not _is_ident(t):
+        return False
+    if t in C_WORDS:
+        return t not in NOT_DECL_WORDS
+    return s + 1 < end and (_is_ident(toks[s + 1]) or toks[s + 1] in ("*", "("))
+
+
+def _bind(toks, s, end, scope):
+    """Record in `scope` (name: type words, or None) the names the statement toks[s:end] declares. A declaration _declarators
+    reads binds each declarator: its head T when plain (no `*`, no `[]`), else None. Any other statement that may be a
+    declaration binds None to every identifier in it that this scope does not bind yet (a second declaration of a local in
+    the same scope is no C, so an earlier binding there stands)."""
+    decl = _declarators(toks, s)
+    if decl:
+        for k, plain in decl[1].items():
+            scope[toks[k]] = decl[0] if plain else None
+    elif _maybe_declaration(toks, s, end):
+        for t in toks[s:end]:
+            if _is_ident(t) and t not in C_WORDS:
+                scope.setdefault(t, None)
+
+
+def _binding(env, v):
+    """The type words of v's nearest lexical binding in `env` (scopes outermost first), None when that binding is unread or not
+    plain, or when the body binds v nowhere (a parameter, a global, a macro)."""
+    for scope in reversed(env):
+        if v in scope:
+            return scope[v]
     return None
 
 
-def _for_header(toks, match, o, count):
+def _for_header(toks, match, o, count, env):
     """(variable, lo, hi) of the `for` header group opening at toks[o] when its variable provably takes every value of
     range(lo, hi) in order: `[T] v = A; v < B (or <= B, or != B with A <= B); v++ (++v, v += 1)`, A an integer literal, B a bare
     integer literal or `__ft_countof_t` (with `<`) of an array whose `count(t)` is known (grouping parentheses round that one token
     allowed; a cast, a macro expanding to anything else or any expression is no bound), and v of type int or unsigned (T in the
-    header, else the head of its nearest declaration in scope, see _declared_type); else None."""
+    header, else the type of v's nearest lexical binding in `env`, see _binding); else None."""
     parts = [], [], []
     k, seg = o + 1, 0
     while k < match[o]:
@@ -526,7 +541,7 @@ def _for_header(toks, match, o, count):
     if len(init) != 3 and tuple(init[:-3]) not in COUNTER_TYPES or len(init) < 3 or init[-2] != "=" or not _is_ident(init[-3]):
         return None
     v, lo = init[-3], _int(init[-1])
-    if len(init) == 3 and _declared_type(toks, o, v) not in COUNTER_TYPES:
+    if len(init) == 3 and _binding(env, v) not in COUNTER_TYPES:
         return None
     if lo is None or len(cond) < 3 or cond[0] != v:
         return None
@@ -564,43 +579,49 @@ def _to_semi(toks, match, s, e):
     return min(k + 1, e)
 
 
-def _stmts(toks, match, s, e, loops, count, touched):
+def _stmts(toks, match, s, e, loops, count, touched, env):
     """(spans, escapes) of the statements toks[s:e]: the token ranges every run of them runs (straight-line statements), and the
-    jumps out of them (break, continue, return, goto, a case label). Proven `for` loops go to `loops`."""
+    jumps out of them (break, continue, return, goto, a case label). Proven `for` loops go to `loops`. `env` is the list of
+    the scopes open there, outermost first (_bind); the declarations among the statements bind in its last one."""
     spans, esc = [], set()
     while s < e:
-        s, sp, es = _stmt(toks, match, s, e, loops, count, touched)
+        s, sp, es = _stmt(toks, match, s, e, loops, count, touched, env)
         spans += sp
         esc |= es
     return spans, esc
 
 
-def _stmt(toks, match, s, e, loops, count, touched):
-    """(end, spans, escapes) of the statement at toks[s] (`_stmts`)."""
+def _stmt(toks, match, s, e, loops, count, touched, env):
+    """(end, spans, escapes) of the statement at toks[s] (`_stmts`). A block, and the body of an if, else, switch, while or do,
+    opens a scope of its own; a `for` opens one for its header's declaration that lasts to the end of its body."""
     t = toks[s]
 
     def group(k):                                  # the end of a `( ... )` at toks[k], else None
         return match[k] + 1 if k < e and toks[k] == "(" and k in match and match[k] < e else None
 
     if t == "{" and s in match and match[s] < e:
-        sp, es = _stmts(toks, match, s + 1, match[s], loops, count, touched)
+        sp, es = _stmts(toks, match, s + 1, match[s], loops, count, touched, env + [{}])
         return match[s] + 1, sp, es
     if t == ";":
         return s + 1, [], set()
     if t in ("if", "switch", "while") and (c := group(s + 1)) is not None and c < e:
-        end, _, es = _stmt(toks, match, c, e, loops, count, touched)
+        end, _, es = _stmt(toks, match, c, e, loops, count, touched, env + [{}])
         if t == "if" and end < e and toks[end] == "else":
-            end, _, es2 = _stmt(toks, match, end + 1, e, loops, count, touched) if end + 1 < e else (end + 1, [], set())
+            end, _, es2 = (_stmt(toks, match, end + 1, e, loops, count, touched, env + [{}]) if end + 1 < e
+                           else (end + 1, [], set()))
             es |= es2
         return end, [], es - ({"break", "case"} if t == "switch" else {"break", "continue"} if t == "while" else set())
     if t == "do" and s + 1 < e:
-        end, sp, es = _stmt(toks, match, s + 1, e, loops, count, touched)
+        end, sp, es = _stmt(toks, match, s + 1, e, loops, count, touched, env + [{}])
         if end < e and toks[end] == "while" and (c := group(end + 1)) is not None:
             end = _to_semi(toks, match, c, e)
         return end, sp if not es else [], es - {"break", "continue"}
     if t == "for" and (c := group(s + 1)) is not None and c < e:
-        hdr = _for_header(toks, match, s + 1, count)
-        end, sp, es = _stmt(toks, match, c, e, loops, count, touched)
+        header = {}
+        if toks[s + 2] != ";":
+            _bind(toks, s + 2, _to_semi(toks, match, s + 2, c - 1), header)
+        hdr = _for_header(toks, match, s + 1, count, env)
+        end, sp, es = _stmt(toks, match, c, e, loops, count, touched, env + [header])
         proven = hdr is not None and not es and not _writes(toks[c:end], hdr[0]) and not touched(hdr[0], c, end)
         if proven:
             loops.append((hdr, sp))
@@ -613,6 +634,7 @@ def _stmt(toks, match, s, e, loops, count, touched):
     if _is_ident(t) and t not in C_WORDS and s + 1 < e and toks[s + 1] == ":":
         return s + 2, [], {"goto"}                 # a label: a jump may land here
     end = _to_semi(toks, match, s, e)
+    _bind(toks, s, end, env[-1])
     body = set(toks[s:end])
     if t in ESCAPES:
         return end, [], {t}
@@ -825,7 +847,7 @@ class _Body:
             return count(name) if count else None
 
         loops = []
-        _stmts(toks, match, 0, n, loops, elements, touched)
+        _stmts(toks, match, 0, n, loops, elements, touched, [{}])
         for i, base, idx, field, args in pending:
             env = tuple(lp for lp, spans in loops if any(a <= i < b for a, b in spans))
             self.calls.append((base, idx, field, args, env, _unconditional(toks, i)))
