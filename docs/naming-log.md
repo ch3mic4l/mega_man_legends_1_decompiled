@@ -2538,3 +2538,26 @@ Deferred candidates; baseline code and comments retained:
 | `st03 func_8010D4C0` | `arg0` to `rec`, `temp_a0` to `state_byte`, `temp_t0` to `group`, `temp_v0` to `turn` | Existing extentlint findings require a body or layout-annotation change. |
 | `st03 func_8010DAE8` | `arg0` to `rec`, `temp_a1` to `animation` | func_8010DAE8: `(u16 *)&rec->state` reads past the field `state` (1 bytes): base the view on the enclosing record, `(T *)((u8 *)rec + 0xOFF) /* PS1-layout */`. |
 | `st03 func_8010DC74` | `arg0` to `rec`, `temp_v0` to `dx`, `temp_v0_2` to `dz`, `temp_v1` to `state_index`, `temp_a0` to `state_byte`, `temp_s1` to `group` | Existing extentlint findings require a body or layout-annotation change. |
+
+### src/ovl/st03/text_8010EC54.c
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st03 0x80110148` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x8011027C` | short handler comment | local / comment | The handler body is empty and leaves its argument unchanged. |
+| `st03 0x801103F0` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x80110768` | short handler comment | local / comment | The sole statement passes the supplied record to func_800318D8. |
+| `st03 0x80110BEC` | `arg0` to `fx` | local / comment | The pointer is declared as StgFx * and supplies the effect-field accesses. |
+| `st03 0x80111070` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+
+Deferred candidates; baseline code and comments retained:
+
+| Address | Proposed locals | Reason |
+|---|---|---|
+| `st03 func_8010F7EC` | `arg1` to `hit_flags` | Existing extentlint findings require a body or layout-annotation change. |
+| `st03 func_8010F878` | `arg1` to `advance` | Existing extentlint findings require a body or layout-annotation change. |
+| `st03 func_8010FA58` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st03 func_8010FB74` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st03 func_801105B8` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st03 func_80110D70` | `arg0` to `rec`, `sp10` to `scale` | Existing extentlint findings require a body or layout-annotation change. |
+| `st03 func_801111A4` | `arg0` to `rec`, `temp_a1` to `path_offset`, `temp_v0` to `distance` | Existing extentlint findings require a body or layout-annotation change. |
