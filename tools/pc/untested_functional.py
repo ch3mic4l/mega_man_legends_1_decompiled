@@ -57,14 +57,19 @@ way withdraws the credit:
             parameter, a global, a macro), no entry is credited and no outer declaration is read: a `char`, `short`, `_Bool`,
             `register`, `volatile` or typedef'd counter credits nothing. The body has no break, continue, return,
             goto or label, no write to the variable and no `&` of it, and the call is in the loop's straight-line statements (no if,
-            switch, while, `?:` or unproven loop round it). A parameter index takes the literal or proven-loop arguments of its call
-            sites, if its body never writes it and the read is unconditional. Any other index (`i = 0; t[i]()`, a pointer to an
-            entry such as `p = &t[i]`) credits no entry.
+            switch, while, `?:` or unproven loop round it). Every use of the counter's name in the body (a member `s.i` is none)
+            must be a plain expression use: in an expression statement, the condition of an if, switch, while or do, or a clause
+            of a `for` header. A statement naming it that is or may be a declaration (a typedef, an enumerator, a struct or union
+            member, a nested function's parameter, a `for` header declaration, `Bit (i);`), a label, case or goto, a statement
+            expression, an unevaluated operand naming it, any typeof in the body, or any other form credits no entry through that
+            loop. A parameter index takes the literal or proven-loop arguments of its call sites, if its body never writes it
+            and the read is unconditional. Any other index (`i = 0; t[i]()`, a pointer to an entry such as `p = &t[i]`) credits
+            no entry.
   member    a struct member is credited only through a designated initialiser (`.m = f`) or a store to that member (`r.m = f`);
             a positional initialiser, a nested chain (`a.b.c()`, `a[i].b[j]()`) and a member of a pointer with several sources
             credit nothing.
 Naming without calling (`(void)p`, `(void)helper`, `(void)table`, an unused initialiser), a prototype, `sizeof` and `__typeof__` reach
-nothing. Shadowing is ignored, except for a loop counter's binding (index).
+nothing. Shadowing is ignored, except for a loop counter's binding and its uses in the loop's body (index).
 
 Usage:
     tools/pc/untested_functional.py [--untested] [--json] [--fail-on-untested]
@@ -75,6 +80,7 @@ tree cannot be read (no objdiff.json or expected objects: run `make` and `make e
 (docs/legal.md).
 """
 import argparse
+import bisect
 import collections
 import concurrent.futures
 import json
@@ -105,6 +111,7 @@ STATIC_RE = re.compile(r"\bstatic\b")
 
 # --- the fixtures --------------------------------------------------------------------------------
 
+TYPEOF_WORDS = frozenset("typeof __typeof__ __typeof".split())   # an unevaluated operand that may declare a name after it
 UNEVALUATED_RE = re.compile(r"\b(?:sizeof|_Alignof|__alignof__|typeof|__typeof__|__typeof|__builtin_types_compatible_p|"
                             r"__builtin_offsetof|_Static_assert)\s*\(")
 MEMBER_RE = re.compile(r"(?:\.|->)\s*[A-Za-z_]\w*")
@@ -159,16 +166,21 @@ def _skip_group(text, i, open_ch, close_ch):
     return len(text)
 
 
-def strip_unevaluated(text, keep_members=False):
+def strip_unevaluated(text, keep_members=False, holes=None):
     """`text` without the operands of sizeof/typeof/__builtin_types_compatible_p/_Static_assert... (they name a function without
-    running it) and, unless `keep_members`, without member names (`.f`, `->f`: a field, not a symbol)."""
-    out, i = [], 0
+    running it) and, unless `keep_members`, without member names (`.f`, `->f`: a field, not a symbol). `holes`, a list, gets
+    (offset in the result, the identifiers of the operand) of each operand dropped (with `keep_members` only)."""
+    out, i, at = [], 0, 0
     for m in UNEVALUATED_RE.finditer(text):
         if m.start() < i:
             continue
         out.append(text[i:m.start()])
+        at += m.start() - i
         i = _skip_group(text, m.end() - 1, "(", ")")
+        if holes is not None:
+            holes.append((at, frozenset(IDENT_RE.findall(text[m.start():i]))))
         out.append(" ")
+        at += 1
     out.append(text[i:])
     return "".join(out) if keep_members else MEMBER_RE.sub(" ", "".join(out))
 
@@ -579,6 +591,118 @@ def _to_semi(toks, match, s, e):
     return min(k + 1, e)
 
 
+
+
+CAST_WORDS = frozenset("char short int long signed unsigned float double _Bool void const volatile struct union enum "
+                       "__extension__".split())       # the C words a plain expression may hold (in a cast's type name)
+
+
+def _typedef_names(toks, match):
+    """The names the `typedef` statements of toks may declare: their identifiers outside braces but a tag (over-approximated: a
+    parameter name of a function type counts)."""
+    out, k, n = set(), 0, len(toks)
+    while k < n:
+        if toks[k] != "typedef":
+            k += 1
+            continue
+        end = _to_semi(toks, match, k, n)
+        depth = 0
+        for m in range(k + 1, end):
+            t = toks[m]
+            depth += t == "{"
+            depth -= t == "}"
+            if not depth and _is_ident(t) and t not in C_WORDS and toks[m - 1] not in ("struct", "union", "enum"):
+                out.add(t)
+        k = end
+    return out
+
+
+def _plain_expr(toks, a, b, v, types):
+    """True when every `v` in toks[a:b] (a member `.v`, `->v` is no `v`) is a plain expression use: the span holds no brace, `;`
+    or C word but a cast's (CAST_WORDS), and no `v` follows an identifier (`Bit i`, `int i` in a parameter list), a `*` after a
+    type word or typedef name (`int *i`), or precedes an identifier."""
+    occ = [m for m in range(a, b) if toks[m] == v and not (m > a and toks[m - 1] in (".", "->"))]
+    if not occ:
+        return True
+    if any(t in ("{", "}", ";") or (t in C_WORDS and t not in CAST_WORDS) for t in toks[a:b]):
+        return False
+    for m in occ:
+        if m > a and _is_ident(toks[m - 1]):
+            return False
+        r = m - 1
+        while r >= a and toks[r] in ("*", "const", "volatile"):
+            r -= 1
+        if a <= r < m - 1 and (toks[r] in CAST_WORDS or toks[r] in types or (r > a and toks[r - 1] in ("struct", "union", "enum"))):
+            return False
+        if m + 1 < b and _is_ident(toks[m + 1]):
+            return False
+    return True
+
+
+def _plain_uses(toks, match, s, e, v, types):
+    """True when every `v` in the statements toks[s:e] is a plain expression use (`_plain_expr`): in an expression statement (one
+    that opens with no C word, no typedef name (`types`) and no identifier before an identifier), the condition of an if, switch,
+    while or do, the three clauses of a `for` header, or a `return`; any other place (a declaration, an enumerator, a struct
+    member, a typedef, a label, a goto, a case) is no plain use."""
+    while s < e:
+        s = _plain_stmt(toks, match, s, e, v, types)
+        if s is None:
+            return False
+    return True
+
+
+def _plain_stmt(toks, match, s, e, v, types):
+    """The end of the statement at toks[s] when every `v` in it is a plain expression use (`_plain_uses`), else None."""
+    t = toks[s]
+
+    def group(k):                                  # the end of a `( ... )` at toks[k], else None
+        return match[k] + 1 if k < e and toks[k] == "(" and k in match and match[k] < e else None
+
+    if t == "{":
+        return match[s] + 1 if s in match and match[s] < e and _plain_uses(toks, match, s + 1, match[s], v, types) else None
+    if t == ";":
+        return s + 1
+    if t in ("if", "switch", "while"):
+        c = group(s + 1)
+        if c is None or c >= e or not _plain_expr(toks, s + 2, c - 1, v, types):
+            return None
+        end = _plain_stmt(toks, match, c, e, v, types)
+        if t == "if" and end is not None and end < e and toks[end] == "else":
+            end = _plain_stmt(toks, match, end + 1, e, v, types) if end + 1 < e else None
+        return end
+    if t == "do":
+        end = _plain_stmt(toks, match, s + 1, e, v, types) if s + 1 < e else None
+        if end is None or end >= e or toks[end] != "while" or (c := group(end + 1)) is None or not c < e or toks[c] != ";":
+            return None
+        return c + 1 if _plain_expr(toks, end + 2, c - 1, v, types) else None
+    if t == "for":
+        c = group(s + 1)
+        if c is None or c >= e:
+            return None
+        cuts, k = [], s + 2
+        while k < c - 1:
+            if toks[k] == ";":
+                cuts.append(k)
+            k = match[k] + 1 if toks[k] in OPEN and k in match else k + 1
+        if len(cuts) != 2 or not all(_plain_expr(toks, a, b, v, types)
+                                     for a, b in ((s + 2, cuts[0]), (cuts[0] + 1, cuts[1]), (cuts[1] + 1, c - 1))):
+            return None                            # a header declaration that names v is no expression
+        return _plain_stmt(toks, match, c, e, v, types)
+    if t in ("case", "default", "goto") or (_is_ident(t) and t not in C_WORDS and s + 1 < e and toks[s + 1] == ":"):
+        k = s
+        while k < e and toks[k] not in (":", ";"):
+            k = match[k] + 1 if toks[k] in OPEN and k in match else k + 1
+        return min(k + 1, e) if v not in toks[s:k + 1] else None
+    end = _to_semi(toks, match, s, e)
+    if not any(toks[m] == v and not (m > s and toks[m - 1] in (".", "->")) for m in range(s, end)):
+        return end
+    if t == "return":
+        s += 1
+    elif t in C_WORDS or t in types or (_is_ident(t) and s + 1 < end and _is_ident(toks[s + 1])):
+        return None                                # a declaration, or a statement that may be one
+    return end if toks[end - 1] == ";" and _plain_expr(toks, s, end - 1, v, types) else None
+
+
 def _stmts(toks, match, s, e, loops, count, touched, env):
     """(spans, escapes) of the statements toks[s:e]: the token ranges every run of them runs (straight-line statements), and the
     jumps out of them (break, continue, return, goto, a case label). Proven `for` loops go to `loops`. `env` is the list of
@@ -781,9 +905,14 @@ class _Body:
     write (`events`: (token index, name) of each); `passed`, the names passed bare (decayed, or by value) to a call; `bare`, the
     names read as a whole value (copied, compared, returned), which aliases a table or record."""
 
-    def __init__(self, text, header, count=None):
-        toks = TOKEN_RE.findall(strip_unevaluated(_countof(text), keep_members=True))
+    def __init__(self, text, header, count=None, types=frozenset()):
+        holes = []
+        stripped = strip_unevaluated(_countof(text), keep_members=True, holes=holes)
+        starts = [m.start() for m in TOKEN_RE.finditer(stripped)]
+        toks = TOKEN_RE.findall(stripped)
         match = _matches(toks)
+        types = frozenset(types) | _typedef_names(toks, match)
+        holes = [(bisect.bisect_left(starts, at), names) for at, names in holes]   # (index of the token after it, names)
         self.params = _params(header)
         self.calls, self.stores = [], []
         self.tainted, self.events, self.passed, self.bare = set(), [], set(), set()
@@ -834,8 +963,12 @@ class _Body:
         amp = {w for m, w in self.events if toks[m] == "&"}
         events = self.events
 
-        def touched(v, a, b):        # may toks[a:b], or an alias anywhere, write loop variable v in a form not recognised?
-            return v in amp or any(a <= m < b and w == v for m, w in events)
+        def touched(v, a, b):
+            """May toks[a:b], or an alias anywhere, write loop variable v in a form not recognised, or toks[a:b] name or rebind v
+            other than in plain expressions (`_plain_uses`; an unevaluated operand that names v, or any typeof, counts)?"""
+            return (v in amp or any(a <= m < b and w == v for m, w in events)
+                    or any(a <= k < b and (v in names or names & TYPEOF_WORDS) for k, names in holes)
+                    or not _plain_uses(toks, match, a, b, v, types))
 
         def elements(name):                        # the element count of array `name`, when proven (`_elements`)
             if name in self.params:
@@ -880,8 +1013,8 @@ class Walk:
     that flows from a function name, a table entry, an argument or an assignment), and the names out of the fixtures that reached code
     calls (`refs`: {path: {name: via}}, via "" for a call through a plain name or pointer, else the table that held it)."""
 
-    def __init__(self, tus, heads, decls, entries):
-        self.tus, self.heads, self.decls = tus, heads, decls
+    def __init__(self, tus, heads, decls, entries, types=None):
+        self.tus, self.heads, self.decls, self.types = tus, heads, decls, types or {}
         self.exported = collections.defaultdict(list)
         for path, defs in tus.items():
             for name, (static, _) in defs.items():
@@ -899,7 +1032,8 @@ class Walk:
         key = (path, name)
         if key not in self.bodies:
             texts = [t for k, t in self.tus[path][name][1] if k == "function"]
-            self.bodies[key] = _Body(texts[-1], self.heads[path].get(name, ""), lambda x: self._count(path, x))
+            self.bodies[key] = _Body(texts[-1], self.heads[path].get(name, ""), lambda x: self._count(path, x),
+                                     self.types.get(path, frozenset()))
             b = self.bodies[key]
             local = set(b.params) | {st.base for st in b.stores if st.decl or self._file_scope(path, st.base) is None}
             b.local = local
@@ -1181,11 +1315,11 @@ def _is_array(header):
         h = h2
 
 
-def reached_refs(tus, entries, heads=None, decls=None):
+def reached_refs(tus, entries, heads=None, decls=None, types=None):
     """{path: {name: via}} for the names out of the fixtures that code reached from `entries` calls (`Walk`), from `tus` ({path:
-    file_scope defs}), `heads` ({path: {name: header}}) and `decls` ({path: {name: static}}, file-scope declarations with no
-    initialiser)."""
-    return Walk(tus, heads or {p: {} for p in tus}, decls or {p: {} for p in tus}, entries).run()
+    file_scope defs}), `heads` ({path: {name: header}}), `decls` ({path: {name: static}}, file-scope declarations with no
+    initialiser) and `types` ({path: the names its typedefs may declare})."""
+    return Walk(tus, heads or {p: {} for p in tus}, decls or {p: {} for p in tus}, entries, types).run()
 
 
 def load_fixtures(root, jobs=None, flags=None, cc="gcc", registrations=None):
@@ -1201,12 +1335,14 @@ def load_fixtures(root, jobs=None, flags=None, cc="gcc", registrations=None):
 
     def scan(rel):
         heads, decls = {}, {}
-        return file_scope(STRING_RE.sub('""', project_text(fixture_preprocess(root, rel, flags, cc))), heads, decls), heads, decls
+        code = STRING_RE.sub('""', project_text(fixture_preprocess(root, rel, flags, cc)))
+        toks = TOKEN_RE.findall(strip_unevaluated(code, keep_members=True))
+        return file_scope(code, heads, decls), heads, decls, _typedef_names(toks, _matches(toks))
 
     with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
         got = dict(zip(paths, pool.map(scan, paths)))
     return reached_refs({p: g[0] for p, g in got.items()}, set(registrations.values()),
-                        {p: g[1] for p, g in got.items()}, {p: g[2] for p, g in got.items()})
+                        {p: g[1] for p, g in got.items()}, {p: g[2] for p, g in got.items()}, {p: g[3] for p, g in got.items()})
 
 
 def registry_targets(names, links):
