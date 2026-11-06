@@ -388,8 +388,8 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80100920);
 
 /* Calls func_8003187C(h). */
 void func_80100E38(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_8003187C(arg0);
+    u8 *rec = (u8 *)h;
+    func_8003187C(rec);
 }
 extern u32 D_80114A94[];
 
@@ -432,8 +432,8 @@ void func_80100E58(StgRec *h) {
 }
 
 /* Calls D_80114A80[f0B](arg0). */
-void func_80100FE0(StgRec *arg0) {
-    PS1_FN(StgFn, D_80114A80[arg0->f0B])(arg0);
+void func_80100FE0(StgRec *rec) {
+    PS1_FN(StgFn, D_80114A80[rec->f0B])(rec);
 }
 
 extern u8 D_80114AB8[];
@@ -460,77 +460,77 @@ PS1_LAYOUT(St1dRec3E0, 0x5A);
  * position has reached the row's, func_80102D5C loads the next row and the row index (+0x438), the byte at +9, the angle at +0x428 and the animation (1 or 4)
  * are set, while the flag at +0x52 of the group may instead flip the direction or move the row index to a fixed row. */
 void func_8010101C(StgRec *h) {
-    u8 *arg0 = (u8 *)h; /* PS1-layout: the record is untyped here */
+    u8 *rec = (u8 *)h; /* PS1-layout: the record is untyped here */
     St1dRec3E0 *sub;
     u8 *anim;
     s32 kind;
     s16 frame; /* matching form: a halfword; a word local changes the code and shrinks the function from 2280 to 2272 bytes */
 
-    sub = (St1dRec3E0 *)(arg0 + 0x3E0); /* PS1-layout */
-    if (arg0[0xC] & 1) { /* PS1-layout */
+    sub = (St1dRec3E0 *)(rec + 0x3E0); /* PS1-layout */
+    if (rec[0xC] & 1) { /* PS1-layout */
         return;
     }
-    anim = func_80036294(arg0[0x439]); /* PS1-layout */
-    func_8002FEA4(arg0, (u32)(s32)*(s16 *)&arg0[0x44] << 4, 0, 0); /* PS1-layout */
-    frame = *(s16 *)&arg0[0x42C]; /* PS1-layout */
+    anim = func_80036294(rec[0x439]); /* PS1-layout */
+    func_8002FEA4(rec, (u32)(s32)*(s16 *)&rec[0x44] << 4, 0, 0); /* PS1-layout */
+    frame = *(s16 *)&rec[0x42C]; /* PS1-layout */
     if (frame == 0x140) {
-        *(s16 *)&arg0[0x42C] = 0; /* PS1-layout */
+        *(s16 *)&rec[0x42C] = 0; /* PS1-layout */
         anim[0xAC] = 0; /* PS1-layout */
         func_800322A8(anim, 0, 0);
     } else if ((u16)(frame - 0x100) < 0x40) {
-        *(s16 *)&arg0[0x42C] = frame + 1; /* PS1-layout */
+        *(s16 *)&rec[0x42C] = frame + 1; /* PS1-layout */
     }
-    if (*(s16 *)&arg0[0x64] == 0) { /* PS1-layout */
+    if (*(s16 *)&rec[0x64] == 0) { /* PS1-layout */
         kind = D_80114AB8[sub->f58 * 10];
         if (kind == 2) {
-            if (*(s16 *)&arg0[0x18] < *(s16 *)&D_80114AB2[sub->f58 * 10]) { /* PS1-layout */
+            if (*(s16 *)&rec[0x18] < *(s16 *)&D_80114AB2[sub->f58 * 10]) { /* PS1-layout */
                 return;
             }
             if (sub->f52 & 1) {
                 sub->f58 = 0x8;
-                func_80102D5C(arg0);
+                func_80102D5C(rec);
                 sub->f58 = sub->f58 + 1;
-                *(s16 *)&arg0[0x64] = 1; /* PS1-layout */
-                arg0[9] = arg0[9] + 1; /* PS1-layout */
+                *(s16 *)&rec[0x64] = 1; /* PS1-layout */
+                rec[9] = rec[9] + 1; /* PS1-layout */
                 sub->f48 = 0x400;
                 anim[0xAC] = 4; /* PS1-layout */
                 func_800322A8(anim, 4, 0);
             } else {
-                func_80102D5C(arg0);
+                func_80102D5C(rec);
                 sub->f58 = sub->f58 + 1;
-                arg0[9] = arg0[9] + 1; /* PS1-layout */
+                rec[9] = rec[9] + 1; /* PS1-layout */
                 sub->f48 = 0xC00;
                 anim[0xAC] = 1; /* PS1-layout */
                 func_800322A8(anim, 1, 0);
             }
         } else if (kind == 0) {
-            if (*(s16 *)&arg0[0x14] < *(s16 *)&D_80114AB0[sub->f58 * 10]) { /* PS1-layout */
+            if (*(s16 *)&rec[0x14] < *(s16 *)&D_80114AB0[sub->f58 * 10]) { /* PS1-layout */
                 return;
             }
-            func_80102D5C(arg0);
+            func_80102D5C(rec);
             sub->f58 = sub->f58 + 1;
-            arg0[9] = arg0[9] + 1; /* PS1-layout */
+            rec[9] = rec[9] + 1; /* PS1-layout */
             sub->f48 = 0;
             anim[0xAC] = 1; /* PS1-layout */
             func_800322A8(anim, 1, 0);
         } else if (kind == 3) {
-            if (*(s16 *)&arg0[0x18] > *(s16 *)&D_80114AB2[sub->f58 * 10]) { /* PS1-layout */
+            if (*(s16 *)&rec[0x18] > *(s16 *)&D_80114AB2[sub->f58 * 10]) { /* PS1-layout */
                 return;
             }
-            func_80102D5C(arg0);
+            func_80102D5C(rec);
             sub->f58 = sub->f58 + 1;
-            arg0[9] = arg0[9] + 1; /* PS1-layout */
+            rec[9] = rec[9] + 1; /* PS1-layout */
             sub->f48 = 0x400;
             anim[0xAC] = 1; /* PS1-layout */
             func_800322A8(anim, 1, 0);
-        } else if (kind == 1 && *(s16 *)&arg0[0x14] <= *(s16 *)&D_80114AB0[sub->f58 * 10]) { /* PS1-layout */
+        } else if (kind == 1 && *(s16 *)&rec[0x14] <= *(s16 *)&D_80114AB0[sub->f58 * 10]) { /* PS1-layout */
             if (sub->f52 & 1) {
                 sub->f58 = 0xD;
                 return;
             }
-            func_80102D5C(arg0);
+            func_80102D5C(rec);
             sub->f58 = sub->f58 + 1;
-            arg0[9] = arg0[9] + 1; /* PS1-layout */
+            rec[9] = rec[9] + 1; /* PS1-layout */
             sub->f48 = 0x800;
             anim[0xAC] = 1; /* PS1-layout */
             func_800322A8(anim, 1, 0);
@@ -538,33 +538,33 @@ void func_8010101C(StgRec *h) {
             /* the table byte is read again: the tests above join here from several paths */
             kind = D_80114AB8[sub->f58 * 10];
             if (kind == 7) {
-                if (*(s16 *)&arg0[0x14] > *(s16 *)&D_80114AB0[sub->f58 * 10]) { /* PS1-layout */
+                if (*(s16 *)&rec[0x14] > *(s16 *)&D_80114AB0[sub->f58 * 10]) { /* PS1-layout */
                     return;
                 }
-                func_80102D5C(arg0);
+                func_80102D5C(rec);
                 sub->f58 = sub->f58 - 1;
-                arg0[9] = arg0[9] + 1; /* PS1-layout */
+                rec[9] = rec[9] + 1; /* PS1-layout */
                 sub->f48 = 0x800;
                 anim[0xAC] = 1; /* PS1-layout */
                 func_800322A8(anim, 1, 0);
             } else if (kind == 4) {
-                if (*(s16 *)&arg0[0x18] < *(s16 *)&D_80114AB2[sub->f58 * 10]) { /* PS1-layout */
+                if (*(s16 *)&rec[0x18] < *(s16 *)&D_80114AB2[sub->f58 * 10]) { /* PS1-layout */
                     return;
                 }
-                func_80102D5C(arg0);
+                func_80102D5C(rec);
                 sub->f58 = sub->f58 - 1;
-                arg0[9] = arg0[9] + 1; /* PS1-layout */
+                rec[9] = rec[9] + 1; /* PS1-layout */
                 sub->f48 = 0xC00;
                 anim[0xAC] = 1; /* PS1-layout */
                 func_800322A8(anim, 1, 0);
             } else if (kind == 6) {
-                if (*(s16 *)&arg0[0x14] < *(s16 *)&D_80114AB0[sub->f58 * 10]) { /* PS1-layout */
+                if (*(s16 *)&rec[0x14] < *(s16 *)&D_80114AB0[sub->f58 * 10]) { /* PS1-layout */
                     return;
                 }
                 if (sub->f52 & 1) {
-                    func_80102D5C(arg0);
+                    func_80102D5C(rec);
                     sub->f58 = sub->f58 - 1;
-                    arg0[9] = arg0[9] + 1; /* PS1-layout */
+                    rec[9] = rec[9] + 1; /* PS1-layout */
                     sub->f48 = 0;
                     anim[0xAC] = 1; /* PS1-layout */
                     func_800322A8(anim, 1, 0);
@@ -573,22 +573,22 @@ void func_8010101C(StgRec *h) {
                     return;
                 }
             } else if (kind == 5) {
-                if (*(s16 *)&arg0[0x18] > *(s16 *)&D_80114AB2[sub->f58 * 10]) { /* PS1-layout */
+                if (*(s16 *)&rec[0x18] > *(s16 *)&D_80114AB2[sub->f58 * 10]) { /* PS1-layout */
                     return;
                 }
                 if (sub->f52 & 1) {
                     sub->f58 = 0x7;
-                    func_80102D5C(arg0);
+                    func_80102D5C(rec);
                     sub->f58 = sub->f58 - 1;
-                    *(s16 *)&arg0[0x64] = 1; /* PS1-layout */
-                    arg0[9] = arg0[9] + 1; /* PS1-layout */
+                    *(s16 *)&rec[0x64] = 1; /* PS1-layout */
+                    rec[9] = rec[9] + 1; /* PS1-layout */
                     sub->f48 = 0xC00;
                     anim[0xAC] = 4; /* PS1-layout */
                     func_800322A8(anim, 4, 0);
                 } else {
-                    func_80102D5C(arg0);
+                    func_80102D5C(rec);
                     sub->f58 = sub->f58 - 1;
-                    arg0[9] = arg0[9] + 1; /* PS1-layout */
+                    rec[9] = rec[9] + 1; /* PS1-layout */
                     sub->f48 = 0x400;
                     anim[0xAC] = 1; /* PS1-layout */
                     func_800322A8(anim, 1, 0);
@@ -599,54 +599,54 @@ void func_8010101C(StgRec *h) {
         *(s16 *)&sub->f46 = -0xF; /* the rate is read unsigned elsewhere (lhu); the store of this constant is signed */
         kind = D_80114AB8[sub->f58 * 10];
         if (kind == 1) {
-            if (*(s16 *)&arg0[0x18] > *(s16 *)&D_80114AB2[sub->f58 * 10]) { /* PS1-layout */
+            if (*(s16 *)&rec[0x18] > *(s16 *)&D_80114AB2[sub->f58 * 10]) { /* PS1-layout */
                 return;
             }
             if (sub->f52 & 1) {
                 sub->f58 = 0xF;
-                func_80102D5C(arg0);
+                func_80102D5C(rec);
                 sub->f58 = sub->f58 - 1;
-                *(s16 *)&arg0[0x64] = 0; /* PS1-layout */
-                arg0[9] = arg0[9] + 1; /* PS1-layout */
+                *(s16 *)&rec[0x64] = 0; /* PS1-layout */
+                rec[9] = rec[9] + 1; /* PS1-layout */
                 sub->f48 = 0x400;
                 anim[0xAC] = 1; /* PS1-layout */
                 func_800322A8(anim, 1, 0);
             } else {
-                func_80102D5C(arg0);
+                func_80102D5C(rec);
                 sub->f58 = sub->f58 - 1;
-                arg0[9] = arg0[9] + 1; /* PS1-layout */
+                rec[9] = rec[9] + 1; /* PS1-layout */
                 sub->f48 = 0xC00;
                 anim[0xAC] = 4; /* PS1-layout */
                 func_800322A8(anim, 4, 0);
             }
         } else if (kind == 3) {
-            if (*(s16 *)&arg0[0x14] < *(s16 *)&D_80114AB0[sub->f58 * 10]) { /* PS1-layout */
+            if (*(s16 *)&rec[0x14] < *(s16 *)&D_80114AB0[sub->f58 * 10]) { /* PS1-layout */
                 return;
             }
-            func_80102D5C(arg0);
+            func_80102D5C(rec);
             sub->f58 = sub->f58 - 1;
-            arg0[9] = arg0[9] + 1; /* PS1-layout */
+            rec[9] = rec[9] + 1; /* PS1-layout */
             sub->f48 = 0x800;
             anim[0xAC] = 4; /* PS1-layout */
             func_800322A8(anim, 4, 0);
         } else if (kind == 0) {
-            if (*(s16 *)&arg0[0x18] < *(s16 *)&D_80114AB2[sub->f58 * 10]) { /* PS1-layout */
+            if (*(s16 *)&rec[0x18] < *(s16 *)&D_80114AB2[sub->f58 * 10]) { /* PS1-layout */
                 return;
             }
-            func_80102D5C(arg0);
+            func_80102D5C(rec);
             sub->f58 = sub->f58 - 1;
-            arg0[9] = arg0[9] + 1; /* PS1-layout */
+            rec[9] = rec[9] + 1; /* PS1-layout */
             sub->f48 = 0x400;
             anim[0xAC] = 4; /* PS1-layout */
             func_800322A8(anim, 4, 0);
         } else if (kind == 2) {
-            if (*(s16 *)&arg0[0x14] > *(s16 *)&D_80114AB0[sub->f58 * 10]) { /* PS1-layout */
+            if (*(s16 *)&rec[0x14] > *(s16 *)&D_80114AB0[sub->f58 * 10]) { /* PS1-layout */
                 return;
             }
             if (sub->f52 & 1) {
-                func_80102D5C(arg0);
+                func_80102D5C(rec);
                 sub->f58 = sub->f58 - 1;
-                arg0[9] = arg0[9] + 1; /* PS1-layout */
+                rec[9] = rec[9] + 1; /* PS1-layout */
                 sub->f48 = 0;
                 anim[0xAC] = 4; /* PS1-layout */
                 func_800322A8(anim, 4, 0);
@@ -655,33 +655,33 @@ void func_8010101C(StgRec *h) {
                 return;
             }
         } else if (kind == 4) {
-            if (*(s16 *)&arg0[0x14] > *(s16 *)&D_80114AB0[sub->f58 * 10]) { /* PS1-layout */
+            if (*(s16 *)&rec[0x14] > *(s16 *)&D_80114AB0[sub->f58 * 10]) { /* PS1-layout */
                 return;
             }
-            func_80102D5C(arg0);
+            func_80102D5C(rec);
             sub->f58 = sub->f58 + 1;
-            arg0[9] = arg0[9] + 1; /* PS1-layout */
+            rec[9] = rec[9] + 1; /* PS1-layout */
             sub->f48 = 0;
             anim[0xAC] = 4; /* PS1-layout */
             func_800322A8(anim, 4, 0);
         } else if (kind == 7) {
-            if (*(s16 *)&arg0[0x18] > *(s16 *)&D_80114AB2[sub->f58 * 10]) { /* PS1-layout */
+            if (*(s16 *)&rec[0x18] > *(s16 *)&D_80114AB2[sub->f58 * 10]) { /* PS1-layout */
                 return;
             }
-            func_80102D5C(arg0);
+            func_80102D5C(rec);
             sub->f58 = sub->f58 + 1;
-            arg0[9] = arg0[9] + 1; /* PS1-layout */
+            rec[9] = rec[9] + 1; /* PS1-layout */
             sub->f48 = 0xC00;
             anim[0xAC] = 4; /* PS1-layout */
             func_800322A8(anim, 4, 0);
         } else if (kind == 5) {
-            if (*(s16 *)&arg0[0x14] < *(s16 *)&D_80114AB0[sub->f58 * 10]) { /* PS1-layout */
+            if (*(s16 *)&rec[0x14] < *(s16 *)&D_80114AB0[sub->f58 * 10]) { /* PS1-layout */
                 return;
             }
             if (sub->f52 & 1) {
-                func_80102D5C(arg0);
+                func_80102D5C(rec);
                 sub->f58 = sub->f58 + 1;
-                arg0[9] = arg0[9] + 1; /* PS1-layout */
+                rec[9] = rec[9] + 1; /* PS1-layout */
                 sub->f48 = 0x800;
                 anim[0xAC] = 4; /* PS1-layout */
                 func_800322A8(anim, 4, 0);
@@ -690,22 +690,22 @@ void func_8010101C(StgRec *h) {
                 return;
             }
         } else if (kind == 6) {
-            if (*(s16 *)&arg0[0x18] < *(s16 *)&D_80114AB2[sub->f58 * 10]) { /* PS1-layout */
+            if (*(s16 *)&rec[0x18] < *(s16 *)&D_80114AB2[sub->f58 * 10]) { /* PS1-layout */
                 return;
             }
             if (sub->f52 & 1) {
                 sub->f58 = 0x0;
-                func_80102D5C(arg0);
+                func_80102D5C(rec);
                 sub->f58 = sub->f58 + 1;
-                *(s16 *)&arg0[0x64] = 0; /* PS1-layout */
-                arg0[9] = arg0[9] + 1; /* PS1-layout */
+                *(s16 *)&rec[0x64] = 0; /* PS1-layout */
+                rec[9] = rec[9] + 1; /* PS1-layout */
                 sub->f48 = 0xC00;
                 anim[0xAC] = 1; /* PS1-layout */
                 func_800322A8(anim, 1, 0);
             } else {
-                func_80102D5C(arg0);
+                func_80102D5C(rec);
                 sub->f58 = sub->f58 + 1;
-                arg0[9] = arg0[9] + 1; /* PS1-layout */
+                rec[9] = rec[9] + 1; /* PS1-layout */
                 sub->f48 = 0x400;
                 anim[0xAC] = 4; /* PS1-layout */
                 func_800322A8(anim, 4, 0);
@@ -718,188 +718,188 @@ void func_8010101C(StgRec *h) {
  * object found by func_80036294 at frames 0x40 and 0x100. The row's kind (byte 0) decides, for the angle reached, whether the object moves on to the next
  * row (func_80102EC0, then the row index, the heading at +0x56 and the byte at +9 change) or goes on turning (func_80102E10). */
 void func_80101904(StgRec *h) {
-    u8 *arg0 = (u8 *)h; /* PS1-layout: the record is untyped here */
+    u8 *rec = (u8 *)h; /* PS1-layout: the record is untyped here */
     St1dRec3E0 *sub;
     u8 *anim;
     s32 kind;
 
-    sub = (St1dRec3E0 *)(arg0 + 0x3E0); /* PS1-layout */
-    if (arg0[0xC] & 1) { /* PS1-layout */
+    sub = (St1dRec3E0 *)(rec + 0x3E0); /* PS1-layout */
+    if (rec[0xC] & 1) { /* PS1-layout */
         return;
     }
-    anim = func_80036294(arg0[0x439]); /* PS1-layout */
+    anim = func_80036294(rec[0x439]); /* PS1-layout */
     /* the store is written in each arm: a shared store of one selected value compiles to a skipped load of the constant */
-    if (*(s16 *)&arg0[0x64] == 0) { /* PS1-layout */
-        *(s16 *)&arg0[0x426] = 4; /* PS1-layout */
+    if (*(s16 *)&rec[0x64] == 0) { /* PS1-layout */
+        *(s16 *)&rec[0x426] = 4; /* PS1-layout */
     } else {
-        *(s16 *)&arg0[0x426] = -4; /* PS1-layout */
+        *(s16 *)&rec[0x426] = -4; /* PS1-layout */
     }
     sub->f48 = (sub->f48 + sub->f46) & 0xFFF;
     sub->f4C = sub->f4C + 1;
     if (sub->f4C == 0x40) {
-        if (*(s16 *)&arg0[0x64] == 0) { /* PS1-layout */
+        if (*(s16 *)&rec[0x64] == 0) { /* PS1-layout */
             anim[0xAC] = 2; /* PS1-layout */
         } else {
             anim[0xAC] = 5; /* PS1-layout */
         }
         func_800322A8(anim, anim[0xAC], 0); /* PS1-layout */
     } else if (sub->f4C == 0x100) {
-        if (*(s16 *)&arg0[0x64] == 0) { /* PS1-layout */
+        if (*(s16 *)&rec[0x64] == 0) { /* PS1-layout */
             anim[0xAC] = 3; /* PS1-layout */
         } else {
             anim[0xAC] = 6; /* PS1-layout */
         }
         func_800322A8(anim, anim[0xAC], 0); /* PS1-layout */
     }
-    if (*(s16 *)&arg0[0x64] == 0) { /* PS1-layout */
+    if (*(s16 *)&rec[0x64] == 0) { /* PS1-layout */
         kind = D_80114AB8[sub->f58 * 10];
         if (kind == 2) {
             if (sub->f48 >= 0xC00) {
-                func_80102E10(arg0);
+                func_80102E10(rec);
                 return;
             }
-            func_80102EC0(arg0);
+            func_80102EC0(rec);
             sub->f58 = sub->f58 + 1;
-            *(s16 *)&arg0[0x56] = 0xC00; /* PS1-layout */
-            arg0[9] = arg0[9] - 1; /* PS1-layout */
+            *(s16 *)&rec[0x56] = 0xC00; /* PS1-layout */
+            rec[9] = rec[9] - 1; /* PS1-layout */
         } else if (kind == 0) {
             if (sub->f48 < 0x400) {
-                func_80102E10(arg0);
+                func_80102E10(rec);
                 return;
             }
-            func_80102EC0(arg0);
+            func_80102EC0(rec);
             sub->f58 = sub->f58 + 1;
-            *(s16 *)&arg0[0x56] = 0; /* PS1-layout */
-            arg0[9] = arg0[9] - 1; /* PS1-layout */
+            *(s16 *)&rec[0x56] = 0; /* PS1-layout */
+            rec[9] = rec[9] - 1; /* PS1-layout */
         } else if (kind == 3) {
             if (sub->f48 < 0x800) {
-                func_80102E10(arg0);
+                func_80102E10(rec);
                 return;
             }
-            func_80102EC0(arg0);
+            func_80102EC0(rec);
             sub->f58 = sub->f58 + 1;
-            *(s16 *)&arg0[0x56] = 0x400; /* PS1-layout */
-            arg0[9] = arg0[9] - 1; /* PS1-layout */
+            *(s16 *)&rec[0x56] = 0x400; /* PS1-layout */
+            rec[9] = rec[9] - 1; /* PS1-layout */
         } else if (kind == 1) {
             if (sub->f48 <= 0xC00) {
-                func_80102E10(arg0);
+                func_80102E10(rec);
                 return;
             }
-            func_80102EC0(arg0);
+            func_80102EC0(rec);
             sub->f58 = 0;
-            *(s16 *)&arg0[0x56] = 0x800; /* PS1-layout */
-            arg0[9] = arg0[9] - 1; /* PS1-layout */
+            *(s16 *)&rec[0x56] = 0x800; /* PS1-layout */
+            rec[9] = rec[9] - 1; /* PS1-layout */
         } else if (kind == 7) {
             if (sub->f48 <= 0xC00) {
-                func_80102E10(arg0);
+                func_80102E10(rec);
                 return;
             }
-            func_80102EC0(arg0);
+            func_80102EC0(rec);
             sub->f58 = sub->f58 - 1;
-            *(s16 *)&arg0[0x56] = 0x800; /* PS1-layout */
-            arg0[9] = arg0[9] - 1; /* PS1-layout */
+            *(s16 *)&rec[0x56] = 0x800; /* PS1-layout */
+            rec[9] = rec[9] - 1; /* PS1-layout */
         } else if (kind == 4) {
             if (sub->f48 >= 0xC00) {
-                func_80102E10(arg0);
+                func_80102E10(rec);
                 return;
             }
-            func_80102EC0(arg0);
+            func_80102EC0(rec);
             sub->f58 = sub->f58 - 1;
-            *(s16 *)&arg0[0x56] = 0xC00; /* PS1-layout */
-            arg0[9] = arg0[9] - 1; /* PS1-layout */
+            *(s16 *)&rec[0x56] = 0xC00; /* PS1-layout */
+            rec[9] = rec[9] - 1; /* PS1-layout */
         } else if (kind == 6) {
             if (sub->f48 <= 0x400) {
-                func_80102E10(arg0);
+                func_80102E10(rec);
                 return;
             }
-            func_80102EC0(arg0);
+            func_80102EC0(rec);
             sub->f58 = 0xF;
-            *(s16 *)&arg0[0x56] = 0; /* PS1-layout */
-            arg0[9] = arg0[9] - 1; /* PS1-layout */
+            *(s16 *)&rec[0x56] = 0; /* PS1-layout */
+            rec[9] = rec[9] - 1; /* PS1-layout */
         } else if (kind == 5) {
             if (sub->f48 <= 0x800) {
-                func_80102E10(arg0);
+                func_80102E10(rec);
                 return;
             }
-            func_80102EC0(arg0);
+            func_80102EC0(rec);
             sub->f58 = sub->f58 - 1;
-            *(s16 *)&arg0[0x56] = 0x400; /* PS1-layout */
-            arg0[9] = arg0[9] - 1; /* PS1-layout */
+            *(s16 *)&rec[0x56] = 0x400; /* PS1-layout */
+            rec[9] = rec[9] - 1; /* PS1-layout */
         }
     } else {
         kind = D_80114AB8[sub->f58 * 10];
         if (kind == 1) {
             if (sub->f48 >= 0x800) {
-                func_80102E10(arg0);
+                func_80102E10(rec);
                 return;
             }
-            func_80102EC0(arg0);
+            func_80102EC0(rec);
             sub->f58 = sub->f58 - 1;
-            *(s16 *)&arg0[0x56] = 0xC00; /* PS1-layout */
-            arg0[9] = arg0[9] - 1; /* PS1-layout */
+            *(s16 *)&rec[0x56] = 0xC00; /* PS1-layout */
+            rec[9] = rec[9] - 1; /* PS1-layout */
         } else if (kind == 3) {
             if (sub->f48 >= 0x400) {
-                func_80102E10(arg0);
+                func_80102E10(rec);
                 return;
             }
-            func_80102EC0(arg0);
+            func_80102EC0(rec);
             sub->f58 = sub->f58 - 1;
-            *(s16 *)&arg0[0x56] = 0x800; /* PS1-layout */
-            arg0[9] = arg0[9] - 1; /* PS1-layout */
+            *(s16 *)&rec[0x56] = 0x800; /* PS1-layout */
+            rec[9] = rec[9] - 1; /* PS1-layout */
         } else if (kind == 0) {
             if (sub->f48 <= 0x400) {
-                func_80102E10(arg0);
+                func_80102E10(rec);
                 return;
             }
-            func_80102EC0(arg0);
+            func_80102EC0(rec);
             sub->f58 = sub->f58 - 1;
-            *(s16 *)&arg0[0x56] = 0x400; /* PS1-layout */
-            arg0[9] = arg0[9] - 1; /* PS1-layout */
+            *(s16 *)&rec[0x56] = 0x400; /* PS1-layout */
+            rec[9] = rec[9] - 1; /* PS1-layout */
         } else if (kind == 2) {
             if (sub->f48 >= 0xC00) {
-                func_80102E10(arg0);
+                func_80102E10(rec);
                 return;
             }
-            func_80102EC0(arg0);
+            func_80102EC0(rec);
             sub->f58 = 7;
-            *(s16 *)&arg0[0x56] = 0; /* PS1-layout */
-            arg0[9] = arg0[9] - 1; /* PS1-layout */
+            *(s16 *)&rec[0x56] = 0; /* PS1-layout */
+            rec[9] = rec[9] - 1; /* PS1-layout */
         } else if (kind == 4) {
             if (sub->f48 >= 0xC00) {
-                func_80102E10(arg0);
+                func_80102E10(rec);
                 return;
             }
-            func_80102EC0(arg0);
+            func_80102EC0(rec);
             sub->f58 = sub->f58 + 1;
-            *(s16 *)&arg0[0x56] = 0; /* PS1-layout */
-            arg0[9] = arg0[9] - 1; /* PS1-layout */
+            *(s16 *)&rec[0x56] = 0; /* PS1-layout */
+            rec[9] = rec[9] - 1; /* PS1-layout */
         } else if (kind == 7) {
             if (sub->f48 >= 0x800) {
-                func_80102E10(arg0);
+                func_80102E10(rec);
                 return;
             }
-            func_80102EC0(arg0);
+            func_80102EC0(rec);
             sub->f58 = sub->f58 + 1;
-            *(s16 *)&arg0[0x56] = 0xC00; /* PS1-layout */
-            arg0[9] = arg0[9] - 1; /* PS1-layout */
+            *(s16 *)&rec[0x56] = 0xC00; /* PS1-layout */
+            rec[9] = rec[9] - 1; /* PS1-layout */
         } else if (kind == 5) {
             if (sub->f48 >= 0x400) {
-                func_80102E10(arg0);
+                func_80102E10(rec);
                 return;
             }
-            func_80102EC0(arg0);
+            func_80102EC0(rec);
             sub->f58 = 8;
-            *(s16 *)&arg0[0x56] = 0x800; /* PS1-layout */
-            arg0[9] = arg0[9] - 1; /* PS1-layout */
+            *(s16 *)&rec[0x56] = 0x800; /* PS1-layout */
+            rec[9] = rec[9] - 1; /* PS1-layout */
         } else if (kind == 6) {
             if (sub->f48 <= 0x400) {
-                func_80102E10(arg0);
+                func_80102E10(rec);
                 return;
             }
-            func_80102EC0(arg0);
+            func_80102EC0(rec);
             sub->f58 = sub->f58 + 1;
-            *(s16 *)&arg0[0x56] = 0x400; /* PS1-layout */
-            arg0[9] = arg0[9] - 1; /* PS1-layout */
+            *(s16 *)&rec[0x56] = 0x400; /* PS1-layout */
+            rec[9] = rec[9] - 1; /* PS1-layout */
         }
     }
 }
@@ -1364,11 +1364,11 @@ void func_80102A84(StgRec *h) {
 }
 
 /* When fA7 == -1: fAC = 2, func_800322A8(arg0, 2, 0), f0B = 1. */
-void func_80102B08(StgRec *arg0) {
-    if (arg0->fA7 == -1) {
-        arg0->fAC = 2;
-        func_800322A8((u8 *)arg0, 2, 0);
-        arg0->f0B = 1;
+void func_80102B08(StgRec *rec) {
+    if (rec->fA7 == -1) {
+        rec->fAC = 2;
+        func_800322A8((u8 *)rec, 2, 0);
+        rec->f0B = 1;
     }
 }
 
@@ -1488,11 +1488,11 @@ void func_80102E10(u8 *record_bytes) {
 /* With k = byte +0x438: halfword +0x14 = halfword at D_80114AB0 + k * 10, halfword +0x18 =
  * halfword at D_80114AB2 + k * 10, word +0x1C = (s16)(+0x14) << 16, word +0x24 = (s16)(+0x18)
  * << 16. */
-void func_80102EC0(u8 *arg0) {
-    *(u16 *)&arg0[0x14] = *(u16 *)&D_80114AB0[arg0[0x438] * 10]; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-    *(u16 *)&arg0[0x18] = *(u16 *)&D_80114AB2[arg0[0x438] * 10]; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-    *(u32 *)&arg0[0x1C] = (u32)*(s16 *)&arg0[0x14] << 0x10; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-    *(u32 *)&arg0[0x24] = (u32)*(s16 *)&arg0[0x18] << 0x10; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
+void func_80102EC0(u8 *rec) {
+    *(u16 *)&rec[0x14] = *(u16 *)&D_80114AB0[rec[0x438] * 10]; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
+    *(u16 *)&rec[0x18] = *(u16 *)&D_80114AB2[rec[0x438] * 10]; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
+    *(u32 *)&rec[0x1C] = (u32)*(s16 *)&rec[0x14] << 0x10; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
+    *(u32 *)&rec[0x24] = (u32)*(s16 *)&rec[0x18] << 0x10; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
 }
 
 /* Per-frame step of a stage object with the group at +0x328 (St1dRec328) that drives two children (the records whose addresses sit at +0x36C and +0x370, freed by func_80103870): saves the animation index (fAD = fAC),

@@ -608,18 +608,18 @@ void Stg_tile_restore_tick(StgRec *obj) {
 }
 
 /* Adds 1 to f08 when Sce_flag_test(0x5F) is nonzero. */
-void func_80111BA8(StgRec *arg0) {
+void func_80111BA8(StgRec *rec) {
     if (Sce_flag_test(0x5F) != 0) {
-        arg0->f08 =  (arg0->f08 + 1);
+        rec->f08 =  (rec->f08 + 1);
     }
 }
 
 /* Sets the node field of entry idx of the table at STAGE_IDX to f2C, where idx is the word at +0x44, and sets f08 = 2. */
-void func_80111BEC(StgRec *arg0) {
-    s32 idx = *(s32 *)((u8 *)arg0 + 0x44); /* PS1-layout: +0x44 is a word over f44/f46 */
+void func_80111BEC(StgRec *rec) {
+    s32 idx = *(s32 *)((u8 *)rec + 0x44); /* PS1-layout: +0x44 is a word over f44/f46 */
 
-    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[idx].node = arg0->f2C;
-    arg0->f08 = 2;
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[idx].node = rec->f2C;
+    rec->f08 = 2;
 }
 
 /* f09 == 0: D_800C356C = 1, D_800C356E = 0x1D; with temp = D_800C1B61[0] * 10 the halfwords D_800C3560[0], D_800C3562[0], D_800C3564[0] and D_800C356A[0] are loaded from D_80115258, D_8011525A, D_8011525C and D_8011525E at offset temp, D_800C3571[0] = 0xFF, D_800C356D[0] = 0, D_800C3570[0] = 2, D_800C356F = D_80115260[temp], f09 += 1 and it returns. Otherwise, when D_800C356C is 2: D_800C356C = 3, func_80042314(D_800B51B0) and f08 = 2. */
@@ -656,8 +656,8 @@ void func_80111D4C(StgRec *rec) {
 }
 
 /* Sets f08 = 1. */
-void func_80111D6C(StgRec *arg0) {
-    arg0->f08 = 1;
+void func_80111D6C(StgRec *rec) {
+    rec->f08 = 1;
 }
 
 #ifdef NON_MATCHING
@@ -856,23 +856,23 @@ void func_80112294(StgRec *rec) {
 }
 
 /* Decrements f0B; at 0 calls func_80031988(rec) and returns. Otherwise adds 0xFFDFDFE0 to the word at +0x18 and 8 to the halfword at +0x24. */
-void func_80112524(StgRec *arg0) {
-    arg0->f0B--;
-    if (arg0->f0B == 0) {
-        func_80031988((u8 *)arg0);
+void func_80112524(StgRec *rec) {
+    rec->f0B--;
+    if (rec->f0B == 0) {
+        func_80031988((u8 *)rec);
         return;
     }
-    *(s32 *)((u8 *)arg0 + 0x18) += 0xFFDFDFE0; /* PS1-layout */
-    *(u16 *)((u8 *)arg0 + 0x24) += 8; /* PS1-layout */
+    *(s32 *)((u8 *)rec + 0x18) += 0xFFDFDFE0; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0x24) += 8; /* PS1-layout */
 }
 
 /* Switch on f09 (signed). 2 and above return. 0: f09 = 1 and, by the signed byte f0C, (f18, f26) = 0: (0x2E000080, 8), 1: (0x2E008000, 0x800), 2: (0x2E008080, 0x808); then continues as 1. 1: with temp = the halfword f24, at or above 0x20 it sets f09 = 2, f24 = 0 and returns; otherwise f24 = temp + 6 and f18 += f26. */
 void func_80112588(StgRec *h) {
-    StgFx *arg0 = (StgFx *)h;
+    StgFx *fx = (StgFx *)h;
     s16 temp; /* matching: temp stays an s16 (an s32 local removes the original extra move and the eight-byte frame, changes twelve listing lines and shrinks the function from 228 to 216 bytes) */
     s32 mode;
 
-    mode = arg0->f09; /* s32 local: the original compares signed (slti), a u8 field gives sltiu */
+    mode = fx->f09; /* s32 local: the original compares signed (slti), a u8 field gives sltiu */
     if (mode != 1) {
         if (mode >= 2) {
             return;
@@ -880,30 +880,30 @@ void func_80112588(StgRec *h) {
         if (mode != 0) {
             return;
         }
-        arg0->f09 = 1;
-        switch (*(s8 *)&arg0->f0C) {
+        fx->f09 = 1;
+        switch (*(s8 *)&fx->f0C) {
         case 0:
-            arg0->f18 = 0x2E000080;
-            arg0->f26 = 8;
+            fx->f18 = 0x2E000080;
+            fx->f26 = 8;
             break;
         case 1:
-            arg0->f18 = 0x2E008000;
-            arg0->f26 = 0x800;
+            fx->f18 = 0x2E008000;
+            fx->f26 = 0x800;
             break;
         case 2:
-            arg0->f18 = 0x2E008080;
-            arg0->f26 = 0x808;
+            fx->f18 = 0x2E008080;
+            fx->f26 = 0x808;
             break;
         }
     }
-    temp = arg0->f24;
+    temp = fx->f24;
     if (temp >= 0x20) {
-        arg0->f09 = 2;
-        arg0->f24 = 0;
+        fx->f09 = 2;
+        fx->f24 = 0;
         return;
     }
-    arg0->f24 = temp + 6;
-    arg0->f18 += arg0->f26;
+    fx->f24 = temp + 6;
+    fx->f18 += fx->f26;
 }
 
 /* When f24 is 0 or below, calls func_80031988(rec) and returns. Otherwise f24 -= 8 and f18 -= f26. */
@@ -917,14 +917,14 @@ void func_8011266C(StgRec *h) {
 }
 
 /* When f09 is 0, calls func_80031988(rec) and returns. Otherwise adds 0xFFF5F5F6 to the word at +0x18 and f0C to the halfword at +0x24, and decrements f09. */
-void func_801126C0(StgRec *arg0) {
-    if (arg0->f09 == 0) {
-        func_80031988((u8 *)arg0);
+void func_801126C0(StgRec *rec) {
+    if (rec->f09 == 0) {
+        func_80031988((u8 *)rec);
         return;
     }
-    *(s32 *)((u8 *)arg0 + 0x18) += 0xFFF5F5F6; /* PS1-layout */
-    *(u16 *)((u8 *)arg0 + 0x24) += arg0->f0C; /* PS1-layout */
-    arg0->f09--;
+    *(s32 *)((u8 *)rec + 0x18) += 0xFFF5F5F6; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0x24) += rec->f0C; /* PS1-layout */
+    rec->f09--;
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011557C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
@@ -954,14 +954,14 @@ void Stg_anim_start(StgRec *obj) {
 }
 
 /* Increments f0D; once f0C is below the signed f0D, a non-zero func_80112A64(rec) calls func_800319F4(rec). Then Stg_anim_palette_step(rec). */
-void func_80112808(StgRec *arg0) {
-    arg0->f0D++;
-    if (arg0->f0C < arg0->f0D) {
-        if (func_80112A64((StgAnim *)arg0)) {
-            func_800319F4((u8 *)arg0);
+void func_80112808(StgRec *rec) {
+    rec->f0D++;
+    if (rec->f0C < rec->f0D) {
+        if (func_80112A64((StgAnim *)rec)) {
+            func_800319F4((u8 *)rec);
         }
     }
-    Stg_anim_palette_step((StgAnim *)arg0);
+    Stg_anim_palette_step((StgAnim *)rec);
 }
 
 extern u16 D_801154D8[];
@@ -1039,8 +1039,8 @@ void func_80112B18(ObjHdr *hdr) {
 
 /* Calls D_8011558C[f3](rec). */
 void func_80112B54(StgRec *h) {
-    StgFx *arg0 = (StgFx *)h;
-    PS1_FN(StgFxFn, D_8011558C[arg0->f3])(arg0);
+    StgFx *fx = (StgFx *)h;
+    PS1_FN(StgFxFn, D_8011558C[fx->f3])(fx);
 }
 
 /* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */

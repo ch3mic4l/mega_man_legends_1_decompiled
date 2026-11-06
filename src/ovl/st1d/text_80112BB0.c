@@ -133,7 +133,7 @@ void func_80112ED0(StgFx *h) {
 }
 
 /* Walks i from 0x1F down to 0 calling func_800317AC(i) until it returns a record; sets that record's flag = 1 and kind = 0 and stops. Then calls func_800319F4(arg0). */
-void func_80112F64(ObjHdr *arg0) {
+void func_80112F64(ObjHdr *rec) {
     s32 i = 0x1F;
     u8 *p;
 
@@ -145,7 +145,7 @@ void func_80112F64(ObjHdr *arg0) {
             break;
         }
     } while (--i >= 0);
-    func_800319F4((u8 *)arg0);
+    func_800319F4((u8 *)rec);
 }
 
 extern u32 D_801155C4[];
@@ -167,48 +167,48 @@ void func_80112FD0(ObjHdr *h) {
 
 /* Init: f54 = 0, f58 = 0, f64 = 0x40, f00 |= 6, func_8002F9C4(rec, 0), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210. pos.y = func_80048E6C(rec) and f20 = that value << 16. f78 = the address of D_801155EC and f10 = the address of D_801155E0. f44 = 0xA; f46, f48, f74, f308 and f30A = 0. Sets up the group at +0x310: the halfwords at +0x318 and +0x31A = -0x30 and -0x48, f31E = 0x48, f31C = 0, the word at +0x30C = 0x08880000; calls func_80036478(the address of f328, 0, -0x60); stores func_80113C18(&sp18, f56, the halfword at +0x318, the halfword at +0x31A, f31C) over the point at +0x310, then adds pos.x, pos.y and pos.z to its three halfwords. Last: f09 = 0 and f6E, fB0 and fB2 = byte 8 of the record at the address D_80098844[f02]. */
 #ifdef NON_MATCHING
-void func_8011309C(StgRec *arg0) {
-    StgPos sp18;
+void func_8011309C(StgRec *rec) {
+    StgPos offset_pos;
     s32 h;
     s32 t;
 
-    arg0->f54 = 0;
-    arg0->f58 = 0;
-    arg0->f64 = 0x40;
-    arg0->f00 |= 6;
-    func_8002F9C4((u8 *)arg0, 0);
-    arg0->f158 = 0x02000200;
+    rec->f54 = 0;
+    rec->f58 = 0;
+    rec->f64 = 0x40;
+    rec->f00 |= 6;
+    func_8002F9C4((u8 *)rec, 0);
+    rec->f158 = 0x02000200;
     /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
-    arg0->f15E = 0x4210;
-    h = func_80048E6C((u8 *)arg0);
-    arg0->pos.y = h;
-    arg0->f20 = (u32)h << 0x10;
-    arg0->f78 = (s32)PS1_A(D_801155EC);
-    arg0->f10 = (s32)PS1_A(D_801155E0);
-    arg0->f44 = 0xA;
-    arg0->f46 = 0;
-    arg0->f48 = 0;
-    arg0->f74 = 0;
-    arg0->f308 = 0;
-    *(StgPos *)((u8 *)arg0 + 0x310) = arg0->pos; /* PS1-layout */
-    *(s16 *)((u8 *)arg0 + 0x318) = -0x30; /* PS1-layout */
-    *(s16 *)((u8 *)arg0 + 0x31A) = -0x48; /* PS1-layout */
-    arg0->f31E = 0x48;
-    arg0->f31C = 0;
-    *(u32 *)((u8 *)arg0 + 0x30C) = 0x08880000; /* PS1-layout: a word over f30C and f30E */
-    arg0->f30A = 0;
-    func_80036478((u8 *)arg0 + 0x328, 0, -0x60); /* PS1-layout: the address of f328 passed to func_80036478 as a byte pointer */
-    func_80113C18(&sp18, arg0->f56, *(s16 *)((u8 *)arg0 + 0x318) /* PS1-layout: the halfword at the start of f318 */, *(s16 *)((u8 *)arg0 + 0x31A) /* PS1-layout: the upper halfword of f318 */, (s16)arg0->f31C);
-    *(StgPos *)((u8 *)arg0 + 0x310) = sp18; /* PS1-layout */
-    arg0->f310 += (u16)arg0->pos.x;
-    arg0->f312 += (u16)arg0->pos.y;
-    *(u16 *)((u8 *)arg0 + 0x314) += (u16)arg0->pos.z; /* PS1-layout */
-    t = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8];
-    arg0->f09 = 0;
-    arg0->f6E = t;
-    arg0->fB0 = t;
-    arg0->fB2 = t;
+    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    rec->f15E = 0x4210;
+    h = func_80048E6C((u8 *)rec);
+    rec->pos.y = h;
+    rec->f20 = (u32)h << 0x10;
+    rec->f78 = (s32)PS1_A(D_801155EC);
+    rec->f10 = (s32)PS1_A(D_801155E0);
+    rec->f44 = 0xA;
+    rec->f46 = 0;
+    rec->f48 = 0;
+    rec->f74 = 0;
+    rec->f308 = 0;
+    *(StgPos *)((u8 *)rec + 0x310) = rec->pos; /* PS1-layout */
+    *(s16 *)((u8 *)rec + 0x318) = -0x30; /* PS1-layout */
+    *(s16 *)((u8 *)rec + 0x31A) = -0x48; /* PS1-layout */
+    rec->f31E = 0x48;
+    rec->f31C = 0;
+    *(u32 *)((u8 *)rec + 0x30C) = 0x08880000; /* PS1-layout: a word over f30C and f30E */
+    rec->f30A = 0;
+    func_80036478((u8 *)rec + 0x328, 0, -0x60); /* PS1-layout: the address of f328 passed to func_80036478 as a byte pointer */
+    func_80113C18(&offset_pos, rec->f56, *(s16 *)((u8 *)rec + 0x318) /* PS1-layout: the halfword at the start of f318 */, *(s16 *)((u8 *)rec + 0x31A) /* PS1-layout: the upper halfword of f318 */, (s16)rec->f31C);
+    *(StgPos *)((u8 *)rec + 0x310) = offset_pos; /* PS1-layout */
+    rec->f310 += (u16)rec->pos.x;
+    rec->f312 += (u16)rec->pos.y;
+    *(u16 *)((u8 *)rec + 0x314) += (u16)rec->pos.z; /* PS1-layout */
+    t = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8];
+    rec->f09 = 0;
+    rec->f6E = t;
+    rec->fB0 = t;
+    rec->fB2 = t;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80112BB0", func_8011309C);

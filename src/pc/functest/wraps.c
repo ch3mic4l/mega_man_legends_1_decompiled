@@ -2984,7 +2984,40 @@ void st17__func_8010EBC0(StgRec *a, u8 *b, s32 c, s32 d) {
 u8 *__real_st17__Stg_row_table_alloc(StgRec *, s8, u8 *);
 u8 *st17__Stg_row_table_alloc(StgRec *a, s8 b, u8 *c) {
     if (ft_hook_st17_ftcov1n) return (u8 *)(intptr_t)ft_hook_st17_ftcov1n(FTG_ST17_ROW,FTG_ARG(a),b,FTG_ARG(c));
+    else if (ft_st17_ftcov1o_wrap && ft_gen_hook)
+        return (u8 *)(intptr_t)ft_gen_hook(FTG_ST17_ROW, FTG_ARG(a), b, FTG_ARG(c));
     return __real_st17__Stg_row_table_alloc(a,b,c);
 }
 
 #undef FTG_N
+/* m7-ftcov1k: intra-overlay calls use weakened definitions, main calls --wrap. */
+int ft_st1a_ftcov1k_wrap;
+void __real_st1a__func_80114610(u8 *a, void *b);
+void st1a__func_80114610(u8 *a, void *b) {
+    if (ft_st1a_ftcov1k_wrap && ft_gen_hook) ft_gen_hook(FTG_K_14610, FTG_ARG(a), FTG_ARG(b), 0);
+    else __real_st1a__func_80114610(a, b);
+}
+void __real_st1a__func_80119714(StgRec *a);
+void st1a__func_80119714(StgRec *a) {
+    if (ft_st1a_ftcov1k_wrap && ft_gen_hook) ft_gen_hook(FTG_K_19714, FTG_ARG(a), 0, 0);
+    else __real_st1a__func_80119714(a);
+}
+typedef struct ActAnimColor ActAnimColor;
+void __real_func_80033500(ActAnimColor *a);
+void __wrap_func_80033500(ActAnimColor *a) {
+    if (ft_st1a_ftcov1k_wrap && ft_gen_hook) ft_gen_hook(FTG_K_33500, FTG_ARG(a), 0, 0);
+    else __real_func_80033500(a);
+}
+void __real_func_800177CC(void *a, void *b);
+void __wrap_func_800177CC(void *a, void *b) {
+    if (ft_st1a_ftcov1k_wrap && ft_gen_hook) ft_gen_hook(FTG_K_177CC, FTG_ARG(a), FTG_ARG(b), 0);
+    else __real_func_800177CC(a, b);
+}
+
+/* Pool B: row allocator is C inside the overlay; retain its real fallback. */
+int ft_st17_ftcov1o_wrap;
+void __real_func_80053158(u8 *, u8 *);
+void __wrap_func_80053158(u8 *a, u8 *b) {
+    if (ft_st17_ftcov1o_wrap && ft_gen_hook) ft_gen_hook(FTG_53158, FTG_ARG(a), FTG_ARG(b), 0);
+    else __real_func_80053158(a,b);
+}

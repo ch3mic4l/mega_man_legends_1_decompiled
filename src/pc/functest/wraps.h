@@ -865,6 +865,13 @@ enum { FTG_ST17_971C = 57001, FTG_ST17_9744, FTG_ST17_976C,
        FTG_ST17_ROW, FTG_ST17_EBC0 };
 typedef void FtSt17Brightness(StgRec *, u8 *, s32, s32);
 extern FtSt17Brightness *ft_hook_st17_brightness;
+/* m7-ftcov1k: exact-signature callees of the st1a initializers. */
+extern int ft_st1a_ftcov1k_wrap;
+enum { FTG_K_14610 = 8110, FTG_K_19714, FTG_K_33500, FTG_K_177CC };
+
+/* st17 pool B recording boundaries. */
+enum { FTG_53158 = 99102 };
+extern int ft_st17_ftcov1o_wrap;
 
 #endif
 

@@ -70,4 +70,33 @@ void pc_xa_sink_install(PcXaSink *s);
 /* pc_cd_set_xa_sink(NULL, NULL): the drive's default sink again. */
 void pc_xa_sink_remove(void);
 
+/* ---- XA into the sound clock (D9 S6; docs/pc-port.md, "Sound clock (D9 S6)") ---- */
+
+/* The output rate (= PC_SOUND_RATE) over the input rate, reduced: 44,100 / 37,800 = 7/6, 44,100 / 18,900 = 7/3. */
+#define PC_XA_RESAMPLE_UP 7u
+#define PC_XA_RESAMPLE_CHUNK 1024u   /* output frames per emit call, at most */
+
+/* [A] host resampling, ours (psx-spx is silent on it): exact rational, linear interpolation, one input frame of latency. With
+ * D = 6 (37,800 Hz) or 3 (18,900 Hz) and U = 7, the output count after `in` input frames at one rate is floor(in * U / D)
+ * whatever the burst sizes, and output frame m (0-based) is the input signal at input time (m + 1) * D / U - 1, linearly
+ * between its two neighbouring input frames (input frame -1 is the last frame before the run, 0 at the start), rounded to the
+ * nearest (half away from zero). A rate change restarts the counts at the new rate; the last input frame carries. */
+typedef struct {
+    u32 rate;          /* the input rate the counts run at; 0 = none yet */
+    uint64_t in;       /* input frames taken at that rate */
+    uint64_t out;      /* output frames made at that rate */
+    s16 prev[2];       /* the last input frame taken (left, right) */
+    s16 buf[PC_XA_RESAMPLE_CHUNK * 2];
+} PcXaResampler;
+
+typedef void (*PcXaEmitFn)(const s16 *lr, u32 frames, void *user);
+
+void pc_xa_resampler_reset(PcXaResampler *r);
+/* Takes `frames` stereo frames at `rate` (37,800 or 18,900; any other rate is dropped, returns 0) and emits the 44,100 Hz
+ * frames they complete, in pieces of at most PC_XA_RESAMPLE_CHUNK. Returns the number of frames emitted. */
+u32 pc_xa_resample(PcXaResampler *r, const s16 *stereo, u32 frames, u32 rate, PcXaEmitFn emit, void *user);
+/* A PcXaOutFn (pc_xa_sink_init's `out`, after CdMix: no second volume step) with `user` = a PcXaResampler: resamples and hands
+ * the frames to pc_sound_cd_input. */
+void pc_xa_to_sound(const s16 *stereo, u32 frames, u32 rate, void *user);
+
 #endif /* PC_XA_H */

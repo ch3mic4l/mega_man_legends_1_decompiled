@@ -425,7 +425,7 @@ void func_8010BF4C(StgRec *arg0, s32 arg1) {
 
 /* Sets three halfwords of the StgSub view at +0x348 (+0x18 = 0, +0x1A = v, +0x1C = 0). v starts as f362. With arg1 == 0 it becomes
  * (((rand() * scratchpad halfword at +0x2) & 0xF) - 8) * 4; otherwise, with t = arg1 >> 12: mask 0x01 of t sets v = 0x10, then mask 0x02 of t negates v. */
-void func_8010C0B4(StgRec *rec, s32 arg1) {
+void func_8010C0B4(StgRec *rec, s32 turn_flags) {
     s32 t;
     s32 sv;
     u32 v;
@@ -433,10 +433,10 @@ void func_8010C0B4(StgRec *rec, s32 arg1) {
 
     v = (u16)rec->f362; /* NEEDED: the plain read is 1 differing line */
     sub = (u8 *)rec + 0x348; /* PS1-layout */
-    if (arg1 == 0) {
+    if (turn_flags == 0) {
         v = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
     } else {
-        t = arg1 >> 0xC;
+        t = turn_flags >> 0xC;
         if (t & 1) {
             v = 0x10;
         }
@@ -509,8 +509,8 @@ extern s32 D_8011CAA8[4];
  * func_80031BEC measures from the record to the player at the limit 0x800, unbinds the player (+0x184 = 0, bit 2 of +0x00 cleared, bit 0x40 of +0xBD set), copies the record's
  * point +0x180 (y lowered by 0x20) to the camera target D_8011CAA8 and asks Camera_move_start_scene_hold for a 0x100-step camera move facing the record from the player (+0x800), and returns 1;
  * 0 while waiting. */
-s32 func_8010C24C(u8 *arg0) {
-    StgRec *obj = (StgRec *)arg0;
+s32 func_8010C24C(u8 *rec) {
+    StgRec *obj = (StgRec *)rec;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
 
@@ -537,10 +537,10 @@ s32 func_8010C24C(u8 *arg0) {
 }
 
 /* When arg1 != 0: f0C++; once (s8)f0C reaches 0x3D it is reset to 0, f08 = 8 and f66 = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF. */
-void func_8010C37C(StgRec *rec, s32 arg1) {
+void func_8010C37C(StgRec *rec, s32 advance) {
     s32 r;
 
-    if (arg1 != 0) {
+    if (advance != 0) {
         rec->f0C++;
         if ((s8)rec->f0C >= 0x3D) {
             rec->f0C = 0;
@@ -813,41 +813,41 @@ s32 func_8001A050(s32 id, StgPos *pos);
  * func_800322A8(rec, (s8)f0E, 0); f0D = 0; f08++. 1: when f44 != 0: func_8001A050(0x10B, &pos) only when mask 0x7 of the scratchpad halfword at +0x2 is clear, and func_8002FEA4(rec, f44, 0, 0) each time;
  * then with f0D == 0 func_80032488(rec), otherwise func_800322A8(rec, (s8)f0E, 0) and f0D = 0; then always func_8002C8CC(rec, 0x30, 0x200, 0). */
 #ifdef NON_MATCHING
-void func_8010CB4C(ObjHdr *arg0) {
-    switch (((StgRec *)arg0)->f08) {
+void func_8010CB4C(ObjHdr *rec) {
+    switch (((StgRec *)rec)->f08) {
     case 0:
-        ((StgRec *)arg0)->f00 |= 2;
-        func_8002F9C4((u8 *)arg0, NULL);
-        ((StgRec *)arg0)->f158 = 0x021A021A;
+        ((StgRec *)rec)->f00 |= 2;
+        func_8002F9C4((u8 *)rec, NULL);
+        ((StgRec *)rec)->f158 = 0x021A021A;
         /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x21A; /* PS1-layout */
-        ((StgRec *)arg0)->f78 = 0;
-        ((StgRec *)arg0)->f10 = 0;
-        ((StgRec *)arg0)->f15E = 0x4210;
-        ((StgRec *)arg0)->f44 = 0;
-        ((StgRec *)arg0)->f46 = 0;
-        ((StgRec *)arg0)->f48 = 0;
-        ((StgRec *)arg0)->f4C = 0;
-        ((StgRec *)arg0)->f4E = 0;
-        ((StgRec *)arg0)->f50 = 0;
-        func_800322A8((u8 *)arg0, (s32)(s8)((StgRec *)arg0)->f0E, 0);
-        ((StgRec *)arg0)->f0D = 0;
-        ((StgRec *)arg0)->f08++;
+        *(u32 *)((u8 *)rec + 0x15C) = 0x21A; /* PS1-layout */
+        ((StgRec *)rec)->f78 = 0;
+        ((StgRec *)rec)->f10 = 0;
+        ((StgRec *)rec)->f15E = 0x4210;
+        ((StgRec *)rec)->f44 = 0;
+        ((StgRec *)rec)->f46 = 0;
+        ((StgRec *)rec)->f48 = 0;
+        ((StgRec *)rec)->f4C = 0;
+        ((StgRec *)rec)->f4E = 0;
+        ((StgRec *)rec)->f50 = 0;
+        func_800322A8((u8 *)rec, (s32)(s8)((StgRec *)rec)->f0E, 0);
+        ((StgRec *)rec)->f0D = 0;
+        ((StgRec *)rec)->f08++;
         break;
     case 1:
-        if (((StgRec *)arg0)->f44 != 0) {
+        if (((StgRec *)rec)->f44 != 0) {
             if (!(*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7)) {
-                func_8001A050(0x10B, &((StgRec *)arg0)->pos);
+                func_8001A050(0x10B, &((StgRec *)rec)->pos);
             }
-            func_8002FEA4((u8 *)arg0, (s32)((StgRec *)arg0)->f44, 0, 0);
+            func_8002FEA4((u8 *)rec, (s32)((StgRec *)rec)->f44, 0, 0);
         }
-        if (((StgRec *)arg0)->f0D == 0) {
-            func_80032488(arg0);
+        if (((StgRec *)rec)->f0D == 0) {
+            func_80032488(rec);
         } else {
-            func_800322A8((u8 *)arg0, (s32)(s8)((StgRec *)arg0)->f0E, 0);
-            ((StgRec *)arg0)->f0D = 0;
+            func_800322A8((u8 *)rec, (s32)(s8)((StgRec *)rec)->f0E, 0);
+            ((StgRec *)rec)->f0D = 0;
         }
-        func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+        func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
         break;
     }
 }
