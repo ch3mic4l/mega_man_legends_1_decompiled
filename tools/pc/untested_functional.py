@@ -432,16 +432,72 @@ def _elements(decl, init):
 COUNTER_TYPES = frozenset({("int",), ("unsigned",), ("unsigned", "int"), ("signed",), ("signed", "int")})
 
 
-def _declared_type(toks, o, v):
-    """The type words of the last plain declaration `T v;` (or `T v = ...`) of `v` before toks[o], else None."""
-    for k in range(o - 1, 0, -1):
-        if toks[k] == v and k + 1 < len(toks) and toks[k + 1] in (";", "=") and _is_ident(toks[k - 1]):
-            m = k
-            while m and _is_ident(toks[m - 1]) and toks[m - 1] in C_WORDS | SCALAR_TYPES:
-                m -= 1
-            if m and toks[m - 1] not in (";", "{", "}"):
+DECL_WORDS = SCALAR_TYPES | QUALIFIERS
+
+
+def _declarators(toks, s):
+    """Parse the declaration statement `T d1, d2 = x, ...;` starting at toks[s] (T only words of DECL_WORDS, at least one):
+    (T, {position of each declarator's name: True when it is plain, no `*` and no `[]`}), else None."""
+    e, n = s, len(toks)
+    while e < n and _is_ident(toks[e]) and toks[e] in DECL_WORDS:
+        e += 1
+    if e == s:
+        return None
+    head, names = tuple(toks[s:e]), {}
+    while True:
+        plain = True
+        while e < n and toks[e] == "*":
+            plain, e = False, e + 1
+        if e >= n or not _is_ident(toks[e]) or toks[e] in C_WORDS or toks[e] in SCALAR_TYPES:
+            return None
+        name, e = e, e + 1
+        depth = 0
+        while e < n and (depth or toks[e] not in (",", ";")):
+            if toks[e] == "[" and not depth:
+                plain = False
+            if toks[e] in ("(", "[", "{"):
+                depth += 1
+            elif toks[e] in (")", "]", "}"):
+                depth -= 1
+                if depth < 0:
+                    return None
+            elif not depth and toks[e] != "=" and e == name + 1:
                 return None
-            return tuple(toks[m:k])
+            e += 1
+        if e >= n:
+            return None
+        names[name] = plain
+        if toks[e] == ";":
+            return head, names
+        e += 1
+
+
+def _in_scope(toks, k, o):
+    """True when no block that is open at toks[k] closes before toks[o]."""
+    depth = 0
+    for t in toks[k:o]:
+        depth += (t == "{") - (t == "}")
+        if depth < 0:
+            return False
+    return True
+
+
+def _declared_type(toks, o, v):
+    """The type words T of the nearest declaration of `v` still in scope at toks[o]: a statement that starts after `;`, `{` or
+    `}` (so no parameter and no `for` header), whose head T holds only type words and qualifiers, and which declares v plainly
+    (no `*`, no `[]`) as one of its declarators: `T v;`, `T v = x;`, `T a, b = x, v;`. None when that nearest declaration
+    declares v otherwise, or when there is none."""
+    for k in range(o - 1, 0, -1):
+        if toks[k] != v or toks[k + 1] not in (";", "=", ",") or not _in_scope(toks, k, o):
+            continue
+        for s in range(k - 1, -1, -1):
+            if s and toks[s - 1] not in (";", "{", "}"):
+                continue
+            decl = _declarators(toks, s)
+            if decl and k in decl[1]:
+                return decl[0] if decl[1][k] else None
+            if not s or toks[s - 1] == ";":
+                break
     return None
 
 
@@ -450,7 +506,7 @@ def _for_header(toks, match, o, count):
     range(lo, hi) in order: `[T] v = A; v < B (or <= B, or != B with A <= B); v++ (++v, v += 1)`, A an integer literal, B a bare
     integer literal or `__ft_countof_t` (with `<`) of an array whose `count(t)` is known (grouping parentheses round that one token
     allowed; a cast, a macro expanding to anything else or any expression is no bound), and v of type int or unsigned (T in the
-    header, else the last plain `T v;` before the loop); else None."""
+    header, else the head of its nearest declaration in scope, see _declared_type); else None."""
     parts = [], [], []
     k, seg = o + 1, 0
     while k < match[o]:

@@ -328,6 +328,9 @@ BOTH = {"func_80012345", "func_80012346"}
     'for (int i = 0; i <= 2; i++) table[i]();',                   # off by one: index 2 selects no entry
     'for (char i = 0; i < 2; i++) table[i]();',                   # a char counter
     'for (int i = 0; i < 2; i++) { int *q = &i; *q = 0; table[i](); }',   # the counter written through its address
+    'char a, i; for (i = 0; i < 2; i++) table[i]();',             # a char counter in a declarator list
+    'unsigned i; { char i; for (i = 0; i < 2; i++) table[i](); }',  # an inner char declaration shadows it
+    'char i; { unsigned i; (void)i; } for (i = 0; i < 2; i++) table[i]();',  # the unsigned one is out of scope
 ])
 def test_an_unproven_index_credits_no_entry(tmp_path, body):
     got = fixtures(tmp_path, {"a.c": (
@@ -342,6 +345,9 @@ def test_an_unproven_index_credits_no_entry(tmp_path, body):
 @pytest.mark.parametrize("body, called", [
     ('for (int i = 0; i < 2; i++) table[i]();', {"func_80012345", "func_80012346"}),
     ('int i; for (i = 0; i <= 1; ++i) { table[i](); }', {"func_80012345", "func_80012346"}),
+    ('unsigned a, i; for (i = 0; i < 2; i++) table[i]();', {"func_80012345", "func_80012346"}),
+    ('unsigned e[2] = {0, 1}, n = 0, i; for (i = 0; i < 2; i++) table[i]();', {"func_80012345", "func_80012346"}),
+    ('unsigned i; { char i; (void)i; } for (i = 0; i < 2; i++) table[i]();', {"func_80012345", "func_80012346"}),
     ('for (int i = 1; i != 2; i += 1) table[i]();', {"func_80012346"}),
     ('for (int i = 0; i < 1; i++) table[i]();', {"func_80012345"}),
     ('helper(1);', {"func_80012346"}),
