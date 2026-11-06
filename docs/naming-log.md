@@ -2963,3 +2963,89 @@ One new short human comment on `func_8012478C` describes its vertical offset, tu
 | `func_801187DC` | `arg0` → `rec`, `temp_v0` → `yaw_sum`, `temp_v1` → `phase` |
 | `func_80118BD0` | `arg0` → `rec`, `temp_v0` → `frame`, `temp_v0_2` → `effect` |
 | `func_8011986C` | `arg0` → `rec`, `arg1` → `unused` |
+
+### st05/text_8012BD2C.c
+
+1 functions; 1 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8012D5B4` | `arg0` → `rec` |
+
+### Deferred work
+
+Family 217: st14 `func_8010A138` has the master st13 name `Stg_state_tint_step` (st1d also has `Stg_state_tint_step_alt`). It dispatches state handlers and updates tint bytes. swfix changes the st09 and st13 family files, so the name stays proposed. Family 572: st05 `func_80118D74` computes the square root of the sum of three squared coordinate differences; master calls it `Math_distance_3s16`. swfix changes the st05 and shl_05 family files, so that name also stays proposed. Other scoped copies with named master family members already carry their family names. Neither proposed rename was applied.
+
+Entire functions were restored when a naming edit selected an inherited lint issue. These are proposals only; the naming pass makes no body repairs. The original function, including all comments and identifiers, remains unchanged for every row below.
+
+| File / function | Proposed identifiers | Reason |
+| --- | --- | --- |
+| `st14/text_8010CB98.c:func_801123AC` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_8010CB98.c:func_8010D8FC` | `arg0` → `rec`, `temp_v0` → `effect_bytes` | inherited extent/prototype/layout finding |
+| `st14/text_8010CB98.c:func_801131F0` | `arg0` → `rec`, `var_v0` → `inside` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_801131A4` | `arg0` → `rec`, `var_v0` → `inside` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_80113110` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_80110970` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_8010E95C` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_8010E8C8` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_8010E5DC` | `arg0` → `record`, `arg1` → `selection_pair` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_8010E454` | `temp_s1` → `subrecord` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_8010E304` | `temp_s1` → `subrecord` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_8010DEF8` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_8010D890` | `arg0` → `pos` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_8010D374` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_80111E10` | `arg0` → `record_bytes` | inherited extent/prototype/layout finding |
+| `st14/text_8010CB98.c:func_80112ECC` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_801011D4.c:func_8010178C` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_801011D4.c:func_80106568` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_801011D4.c:func_801035A8` | `arg0` → `rec`, `temp_v0` → `angle` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_801011D4.c:func_80105FC4` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_801011D4.c:func_801061B4` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_80108D50` | `arg0` → `rec`, `temp_v0` → `effect_bytes` | inherited extent/prototype/layout finding |
+| `st14/text_80108290.c:func_80109B0C` | `arg0` → `rec`, `temp_s1` → `colour_bytes` | inherited extent/prototype/layout finding |
+| `st14/text_80108290.c:func_8010C148` | `arg0` → `rec`, `var_a0` → `play_sound`, `var_s1` → `advance_state`, `temp_v0` → `remaining`, `temp_v1` → `animation_frame`, `temp_v2` → `state`, `temp_v3` → `descriptor_value`, `temp_s2` → `group_bytes` | inherited extent/prototype/layout finding |
+| `st14/text_80108290.c:func_8010CAAC` | `arg0` → `rec`, `temp_a0` → `probe_flags`, `temp_v0` → `remaining`, `temp_v1_2` → `flags`, `temp_s1` → `group_words` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_8010C830` | `arg0` → `rec`, `temp_v1` → `previous_x`, `var_a1` → `crossing` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_8010C550` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_8010C2BC` | `arg0` → `rec`, `temp_v0` → `remaining` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_8010C068` | `arg0` → `rec`, `var_a1` → `play_sound`, `temp_v0` → `remaining`, `temp_v1` → `animation_frame`, `temp_v2` → `state`, `temp_v3` → `descriptor_value` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_8010BBBC` | `arg0` → `rec`, `temp_s0` → `position`, `temp_v0` → `heading_result` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_8010AE34` | `arg0` → `rec`, `temp_v0` → `vertical_speed` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_8010AC08` | `arg0` → `rec`, `temp_s1` → `floor_y`, `temp_v0` → `blue`, `temp_v0_2` → `faded_blue` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_80108E68` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_80108C70` | `arg0` → `out_pos`, `arg1` → `angle_y`, `arg2` → `offset_z`, `arg3` → `offset_y`, `arg4` → `offset_x`, `var_a0` → `rotation_y`, `var_s1` → `distance_x`, `var_s2` → `distance_z` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_801089B0` | `temp_v0` → `remaining` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_80108940` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_80109E1C` | `arg0` → `record_bytes` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80106850.c:func_8010770C` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_80106850.c:func_80107D64` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_80106850.c:func_80107440` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_80106850.c:func_801079B0` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_80106850.c:func_80107C2C` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_80106850.c:func_801080F4` | `arg0` → `rec`, `sp18` → `offset_position` | inherited extent/prototype/layout finding |
+| `st14/text_80106850.c:func_80107108` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text.c:func_80100B88` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text.c:func_80100A54` | `arg0` → `rec`, `temp_v1` → `phase` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80100D00.c:func_801010A8` | `arg0` → `rec`, `temp_a0` → `linked_rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st05/text_8011A194.c:func_80124E88` | `arg0` → `rec`, `temp_v0` → `fixed_x`, `temp_v1` → `fixed_z`, `temp_v0_2` → `floor_y`, `temp_v0_3` → `fixed_y` | inherited extent/prototype/layout finding |
+| `st05/text_8011A194.c:func_801260D0` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st05/text_8011A194.c:func_8012A920` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st05/text_8011A194.c:func_8012649C` | `arg0` → `rec`, `temp_s1` → `player_bytes` | inherited extent/prototype/layout finding |
+| `st05/text_8011A194.c:func_801200DC` | `arg0` → `block_bytes`, `arg1` → `table_index` | inherited extent/prototype/layout finding |
+| `st05/text.c:func_801017C4` | `arg0` → `rec`, `temp_v1` → `phase` | inherited extent/prototype/layout finding |
+| `st05/text_801060D4.c:func_8010A814` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st05/text_8010C8A0.c:func_8010DA10` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st05/text_8010C8A0.c:func_8010DDDC` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st05/text_8010C8A0.c:func_8010F710` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st05/text_80116F7C.c:func_80117490` | `arg0` → `rec`, `temp_a1` → `animation` | inherited extent/prototype/layout finding |
+| `st05/text_80113E6C.c:func_801143D8` | `arg0` → `rec`, `temp_v0` → `timer`, `temp_v0_2` → `secondary_timer`, `var_v0` → `flags`, `temp_s1` → `subrecord` | inherited extent/prototype/layout finding |
+| `st05/text_80113E6C.c:func_801144D4` | `arg0` → `rec`, `temp_v0` → `timer`, `temp_v0_2` → `secondary_timer`, `var_v0` → `flags`, `temp_s1` → `subrecord` | inherited extent/prototype/layout finding |
+| `st05/text_80113E6C.c:func_80116B70` | `arg0` → `rec`, `temp_a1` → `animation` | inherited extent/prototype/layout finding |
+| `st05/text_8012BD2C.c:func_8012C9EC` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st05/text_8010AECC.c:func_8010BD0C` | `arg0` → `rec`, `temp_a1` → `animation` | inherited extent/prototype/layout finding |
+| `st05/text_8010AECC.c:func_8010C1A8` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st05/text_80110D38.c:func_8011161C` | `arg0` → `rec`, `arg1` → `collision_flags_out` | inherited extent/prototype/layout finding |
+| `st05/text_80110D38.c:func_8011178C` | `arg0` → `rec`, `temp_v0` → `height_bits`, `temp_v1` → `next_handler` | inherited extent/prototype/layout finding |
+| `st05/text_80110214.c:func_80110970` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+
+Remaining work per overlay: st14 retains the deferred functions above and the busy tint family; st05 retains its deferred functions and the busy distance family. Any remaining short identifiers not tied to a certain role are preserved. Pre-existing behavioral prose was not rewritten. The st14 `func_8010E454` comment/name proposal also awaits its inherited form findings. Protected st14 `func_8010D984` and `func_8010D9F8` remain assembly; the other explicitly protected symbols are outside the edited definitions. Final check results and the exact tested revision are recorded in the task report.
