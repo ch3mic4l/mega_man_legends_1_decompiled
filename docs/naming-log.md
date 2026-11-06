@@ -2733,3 +2733,9 @@ Reverted local/parameter proposals (the entire function was restored; no body re
 | `st0b/text.c:func_80100A64` | `var_a0` → `request` | inherited form finding (plain form or uncommented required form) |
 | `st0b/text.c:func_80100AF8` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
 | `st0b/text.c:func_80100FDC` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+
+## m7-solsw129 r1
+
+`support func_801D8704` is MATCHING using the existing `SupCmd` layout. The naming pass adds a short comment identifying the second SUPPORT model initializer and its timer, and names the pointer argument `record` and the typed local `cmd`; `fix_x`, `fix_y` and `fix_z` already describe their roles. The existing long behavior comment is retained. The model identity and the shared timer's wider meaning are not established, so no global or field is renamed.
+
+`Support_model_b_init` remains a proposed row in `docs/naming.md`: a rename would change `src/pc/functest/support_func_801D8704.c`, outside the assigned source pool. The existing equivalence fixture remains registered and unchanged for the orchestrator's final tests. No other pool function was promoted or renamed.

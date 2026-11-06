@@ -244,35 +244,39 @@ void Support_call_handler_b(void) {
  * pos.x/y/z << 16. Then calls func_8002F9C4(ptr, 0), stores 0x02000200 into f158 and 0x42100200
  * into the word at f15C, calls func_800322A8(ptr, 0, 0), adds 1 to the byte f08 and sets
  * D_801DC29C to 0. */
-void func_801D8704(void *ptr) {
-    SupCmd *rec = ptr;
+/* Initializes the second SUPPORT model record, dispatched by Support_call_handler_b.
+ * SupCmd is the existing command-record layout also used by func_801D85D4;
+ * its f158/f15C are whole words, with no overlapping halfword view here.
+ * D_801DC29C is the following handler's timer; the model's identity is unknown. */
+void func_801D8704(void *record) {
+    SupCmd *cmd = record;
     s32 fix_y;
     s32 fix_x;
     s32 fix_z;
 
-    rec->f14 = 0x40;
-    rec->f2C = 0x40;
-    rec->f16 = 0;
-    rec->f30 = 0x60;
-    rec->f18 = 0x60;
-    rec->f2E = 0;
-    rec->f56 = 0;
-    rec->f58 = 0;
-    rec->f54 = 0;
-    fix_x = (u32)(s32)rec->f14 << 0x10;
-    rec->f34 = fix_x;
-    rec->f1C = fix_x;
-    fix_y = (u32)(s32)rec->f16 << 0x10;
-    rec->f38 = fix_y;
-    rec->f20 = fix_y;
-    fix_z = (u32)(s32)rec->f18 << 0x10;
-    rec->f3C = fix_z;
-    rec->f24 = fix_z;
-    func_8002F9C4(ptr, 0);
-    rec->f158 = 0x02000200;
-    rec->f15C = 0x42100200;
-    func_800322A8(ptr, 0, 0);
-    rec->f8 = rec->f8 + 1;
+    cmd->f14 = 0x40;
+    cmd->f2C = 0x40;
+    cmd->f16 = 0;
+    cmd->f30 = 0x60;
+    cmd->f18 = 0x60;
+    cmd->f2E = 0;
+    cmd->f56 = 0;
+    cmd->f58 = 0;
+    cmd->f54 = 0;
+    fix_x = (u32)(s32)cmd->f14 << 0x10;
+    cmd->f34 = fix_x;
+    cmd->f1C = fix_x;
+    fix_y = (u32)(s32)cmd->f16 << 0x10;
+    cmd->f38 = fix_y;
+    cmd->f20 = fix_y;
+    fix_z = (u32)(s32)cmd->f18 << 0x10;
+    cmd->f3C = fix_z;
+    cmd->f24 = fix_z;
+    func_8002F9C4(record, 0);
+    cmd->f158 = 0x02000200;
+    cmd->f15C = 0x42100200;
+    func_800322A8(record, 0, 0);
+    cmd->f8 = cmd->f8 + 1;
     D_801DC29C = 0;
 }
 
