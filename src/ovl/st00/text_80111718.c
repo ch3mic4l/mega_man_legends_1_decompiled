@@ -1716,6 +1716,7 @@ void func_80113BF0(StgRec *rec) {
 }
 
 /* Spawns a kind-1 effect (sub-kind 4) at the record's f38 x and z, y 0. */
+#ifdef NON_MATCHING
 void func_80113C30(StgRec *rec) {
     StgFx *e;
     u16 x;
@@ -1726,6 +1727,7 @@ void func_80113C30(StgRec *rec) {
         e->f3 = 0;
         e->f0C = 4;
         e->f0D = 0;
+        /* device: carry temp across a store, refused 2026-11-02 */
         x = rec->f38.x;
         e->f1E = 0;
         e->f1C = x;
@@ -1734,6 +1736,9 @@ void func_80113C30(StgRec *rec) {
         e->f09 = 0;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80113C30);
+#endif
 
 /* Spawns a kind-1 effect (sub-kind 3) beside the record: x is f38.x - 0x182 or + 0x182 by a random bit, y is f38.y + (rand() & 0x1FF) - 0xCF,
  * z is f38.z - 0x40 or + 0x40 by a random bit. The first rand() result is not used. */
@@ -3534,12 +3539,14 @@ void func_801174C4(StgFx *fx) {}
 
 /* Lowers the effect by 6 (f1E), takes the byte f22 from the table D_8011CDA8 (u16 entries) at the index f0A, steps f0A and, when the
  * next entry is -1, advances f08. */
+#ifdef NON_MATCHING
 void func_801174CC(StgFx *a) {
     u16 *p;
     u16 v;
     u8 n;
     p = &D_8011CDA8[a->f0A];
     a->f1E += 6;
+    /* device: carry temp across a store, refused 2026-11-02 */
     v = *p;
     n = a->f0A + 1;
     a->f0A = n;
@@ -3548,6 +3555,9 @@ void func_801174CC(StgFx *a) {
         a->f08++;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801174CC);
+#endif
 
 /* Calls func_80031988(h). */
 void func_80117538(StgFx *h) {

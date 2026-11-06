@@ -664,6 +664,7 @@ StgPos *func_801074F0(StgPos *out, s32 yaw, s16 x, s16 y, s16 z) {
 }
 
 /* The same function as st09's func_8010ABFC (identical asm: tools/families.py). */
+#ifdef NON_MATCHING
 s32 func_801075D0(StgRec *rec) {
     u8 *obj;
     StgMove *r;
@@ -684,6 +685,7 @@ s32 func_801075D0(StgRec *rec) {
         m->fix.x = (s32)((u32)m->pos.x << 0x10);
         m->fix.y = (s32)((u32)m->pos.y << 0x10);
         m->fix.z = (s32)((u32)m->pos.z << 0x10);
+        /* device: carry temp across a store, refused 2026-11-02 */
         f56 = rec->f56;
         *(u32 *)(obj + 0x9C) = 0x20; /* PS1-layout */
         *(u32 *)(obj + 0xA0) = 0x10; /* PS1-layout */
@@ -694,6 +696,9 @@ s32 func_801075D0(StgRec *rec) {
     }
     return obj != NULL;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801075D0);
+#endif
 
 typedef struct {
     u8 b[8];
