@@ -8,9 +8,10 @@
 #include "memmap.h"
 #include "wraps.h"
 #include "runtime.h"
+#include "ovl/st0a_decls.h"
 #include <stdint.h>
 #include <string.h>
-void st0a__func_8010F1F0(void *, void *, void *);
+void st0a__func_8010F1F0(StgRec *, StgOwnerRec *, StgTimerRec *);
 #define REC 0x140000u
 #define WIN 0x2A0u
 #define A1 0x200u
@@ -168,7 +169,8 @@ static void exercise(unsigned f08, u8 a1f9, s32 a1f10, u8 fa7, u8 fa4, unsigned 
     memcpy(ps1ram + REC, expected, WIN);
     mode = m; kase = f08; step = 0;
     if (f08 < 17) model(); else pending = P_END;
-    st0a__func_8010F1F0(ps1ram + REC, ps1ram + REC + A1, ps1ram + REC + A2);
+    st0a__func_8010F1F0((StgRec *)(ps1ram + REC), (StgOwnerRec *)(ps1ram + REC + A1),
+                        (StgTimerRec *)(ps1ram + REC + A2));
     FT_CHECK(pending == P_END && image_ok());
 }
 void functest_st0a_func_8010F1F0(void) {
