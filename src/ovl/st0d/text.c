@@ -1217,31 +1217,26 @@ typedef void StgFnInit(StgRec *, s32, StgInitA *);
  * D_8010D440[f08](rec, address of D_800C4C48, sub-record at +0x4E0) and func_8010288C(rec, sub).
  * If fAC now differs from fAD, calls func_800322A8(rec, fAC, the halfword at +0x4E2) and returns;
  * otherwise calls func_80032488(h).
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit adabe8d91 is the equivalence proof. */
-#ifdef NON_MATCHING
+ */
 void func_80102068(ObjHdr *h) {
-    /* device: early address held across calls (D7), refused */
-    u8 temp_a1;
+    /* The init cursor supplies f02 and the typed handler argument (D7, 2026-11-02). */
+    u32 temp_a1;
     StgInitA *temp_s0;
 
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    ((StgRec *)h)->fAD = (u8)((StgRec *)h)->fAC;
+    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
     temp_s0 = (StgInitA *)((u8 *)h + 0x4E0); /* PS1-layout: sub-record at +0x4E0 */
     PS1_FN(StgFnInit, D_8010D440[((StgRec *)h)->f08])((StgRec *)h, (s32)PS1_A(D_800C4C48), temp_s0);
     func_8010288C((u8 *)h, temp_s0);
-    temp_a1 = (u8)((StgRec *)h)->fAC;
+    temp_a1 = (u8)((StgRec *)h)->fAC; /* NEEDED: unsigned animation byte; without the cast, 1 differing line (lb instead of lbu). */
     if (temp_a1 != ((StgRec *)h)->fAD) {
-        func_800322A8((u8 *)h, (s32)temp_a1, (s32)*(s16 *)((u8 *)h + 0x4E2) /* PS1-layout */);
+        func_800322A8((u8 *)h, (s32)temp_a1, (s32)temp_s0->f02);
         return;
     }
     func_80032488(h);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80102068);
-#endif
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 
