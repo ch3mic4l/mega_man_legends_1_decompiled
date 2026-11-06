@@ -358,18 +358,29 @@ def _matches(toks):
 
 def _split(toks, match, lo, hi):
     """The top-level comma-separated parts of toks[lo:hi] (tuples; an empty last part dropped)."""
-    parts, start, i = [], lo, lo
-    while i < hi:
-        if toks[i] in OPEN and i in match:
-            i = match[i] + 1
-            continue
-        if toks[i] == ",":
-            parts.append(tuple(toks[start:i]))
-            start = i + 1
-        i += 1
+    parts, start = [], lo
+    for i in _comma_cuts(toks, match, lo, hi):
+        parts.append(tuple(toks[start:i]))
+        start = i + 1
     if start < hi:
         parts.append(tuple(toks[start:hi]))
     return parts
+
+
+def _comma_cuts(toks, match, a, b):
+    """The comma operators and separators at the top level of toks[a:b]: outside every bracket pair and every `?`...`:` middle
+    operand (`c ? x, y : z` is one operand; nested `?`/`:` pairs counted, a `:` with no open `?`, a bit-field's, ignored)."""
+    cuts, depth, k = [], 0, a
+    while k < b:
+        t = toks[k]
+        if t == "?":
+            depth += 1
+        elif t == ":" and depth:
+            depth -= 1
+        elif t == "," and not depth:
+            cuts.append(k)
+        k = match[k] + 1 if t in OPEN and k in match else k + 1
+    return cuts
 
 
 def _int(tok):
@@ -648,7 +659,10 @@ def _typedef_names(toks, match):
 
 
 def _top_cut(toks, match, a, b, sep):
-    """The indices of the `sep` tokens at the top level of toks[a:b] (outside every bracket pair)."""
+    """The indices of the `sep` tokens at the top level of toks[a:b] (outside every bracket pair; a `,` also outside every
+    `?`...`:` middle operand, `_comma_cuts`)."""
+    if sep == ",":
+        return _comma_cuts(toks, match, a, b)
     cuts, k = [], a
     while k < b:
         if toks[k] == sep:
@@ -1123,7 +1137,8 @@ class _Reach:
         toks, match = self.toks, self.match
         if a >= b:
             return
-        parts = self._parts(a, b, {","})
+        cuts = _comma_cuts(toks, match, a, b)            # before `?:`: a comma in a `?:` middle operand is no cut
+        parts = [(lo, hi) for lo, hi in zip([a] + [c + 1 for c in cuts], cuts + [b])]
         if len(parts) > 1:
             for lo, hi in parts:
                 self.prune(lo, hi)
