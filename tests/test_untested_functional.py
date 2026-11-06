@@ -331,12 +331,25 @@ BOTH = {"func_80012345", "func_80012346"}
     'char a, i; for (i = 0; i < 2; i++) table[i]();',             # a char counter in a declarator list
     'unsigned i; { char i; for (i = 0; i < 2; i++) table[i](); }',  # an inner char declaration shadows it
     'char i; { unsigned i; (void)i; } for (i = 0; i < 2; i++) table[i]();',  # the unsigned one is out of scope
+    # r5 review: the nearest lexical binding decides, an unrecognised one credits nothing
+    'typedef _Bool Bit; unsigned i; { Bit i; for (i = 0; i < 2; i++) table[i](); }',  # a typedef'd inner declaration
+    'unsigned i; for (_Bool i = 0; i < 1; i++) { for (i = 0; i < 2; i++) table[i](); }',  # an enclosing for header binds it
+    'int i; { for (char i = 0; i < 1; i++) for (i = 0; i < 2; i++) table[i](); }',  # a char for header shadows an int
+    'typedef unsigned U; U i; for (i = 0; i < 2; i++) table[i]();',  # a typedef of unsigned is not read through
+    'int a, i2; short i; for (i = 0; i < 2; i++) table[i]();',    # a list naming i2, then a short counter
+    'helper4(0);',                                                # the counter is the helper's parameter
+    'for (gi = 0; gi < 2; gi++) table[gi]();',                    # the counter is a global
+    'register int i; for (i = 0; i < 2; i++) table[i]();',        # a register counter
+    'volatile unsigned i; for (i = 0; i < 2; i++) table[i]();',   # a volatile counter
+    '{ unsigned i; (void)i; } char i; for (i = 0; i < 2; i++) table[i]();',  # declared after a closed unsigned block
+    'typedef _Bool Bit; unsigned i; { Bit (i); for (i = 0; i < 2; i++) table[i](); }',  # a parenthesised declarator
 ])
 def test_an_unproven_index_credits_no_entry(tmp_path, body):
     got = fixtures(tmp_path, {"a.c": (
-        T2 + 'static int n = 2;\n'
+        T2 + 'static int n = 2;\nstatic unsigned gi;\n'
         'static void helper2(int i) { i = i * 0; table[i](); }\n'
         'static void helper3(int i) { if (n) return; table[i](); }\n'
+        'static void helper4(unsigned i) { for (i = 0; i < 2; i++) table[i](); }\n'
         f'int functest_a(void) {{ {body} return 0; }}\n')})
     assert got == {}
 
