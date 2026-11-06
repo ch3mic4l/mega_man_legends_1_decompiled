@@ -2836,3 +2836,56 @@ Each file was checked against solsw123 through solsw138 and farmhits/lane4/lane3
 | `func_80104808` | `arg0` → `rec` |
 | `func_80105898` | `arg0` → `rec` |
 | `func_801035E4` | `arg0` → `effect_bytes` |
+
+### st14/text_80108290.c
+
+46 functions; 53 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801086C8` | `arg1` → `unused` |
+| `func_80108A8C` | `arg0` → `rec` |
+| `func_80108C08` | `arg0` → `rec`, `temp_v1` → `hit_word`, `temp_a2` → `damage` |
+| `func_80109CB4` | `arg0` → `rec` |
+| `func_80109EA4` | `arg0` → `rec` |
+| `func_80109F08` | `arg0` → `rec` |
+| `func_80109F60` | `arg0` → `rec` |
+| `func_8010A02C` | `arg0` → `rec` |
+| `func_8010A248` | `arg0` → `rec` |
+| `func_8010A360` | `arg0` → `rec` |
+| `func_8010A4D0` | `arg0` → `rec` |
+| `func_8010A5C4` | `arg0` → `rec` |
+| `func_8010A830` | `arg0` → `rec` |
+| `func_8010A84C` | `arg0` → `rec` |
+| `func_8010A874` | `arg0` → `rec` |
+| `func_8010A8AC` | `arg0` → `rec` |
+| `func_8010ADEC` | `arg0` → `rec` |
+| `func_8010AED0` | `arg0` → `rec` |
+| `func_8010AF40` | `arg0` → `rec` |
+| `func_8010B214` | `arg0` → `rec`, `temp_v0` → `effect` |
+| `func_8010B490` | `arg0` → `rec` |
+| `func_8010B4F8` | `arg0` → `rec` |
+| `func_8010B5B0` | `arg0` → `rec` |
+| `func_8010B650` | `arg0` → `rec` |
+| `func_8010BDD0` | `arg0` → `rec` |
+| `func_8010BE08` | `arg0` → `rec`, `temp_v0` → `remaining` |
+| `func_8010BE54` | `arg0` → `rec`, `temp_v0` → `remaining` |
+| `func_8010BEE4` | `arg0` → `rec` |
+| `func_8010BF48` | `arg0` → `rec` |
+| `func_8010C280` | `arg0` → `rec` |
+| `func_8010C35C` | `arg0` → `rec` |
+| `func_8010C39C` | `arg0` → `rec` |
+| `func_8010C41C` | `arg0` → `rec` |
+| `func_8010C490` | `arg0` → `rec` |
+| `func_8010C4B4` | `arg0` → `rec` |
+| `func_8010C50C` | `arg0` → `rec` |
+| `func_8010C524` | `arg0` → `rec` |
+| `func_8010C584` | `arg0` → `rec` |
+| `func_8010C70C` | `arg0` → `rec` |
+| `func_80108B70` | `arg0` → `rec`, `sp10` → `probe_result`, `sp20` → `probe_args` |
+| `func_801091D8` | `arg0` → `record_bytes` |
+| `func_8010A298` | `arg0` → `rec` |
+| `func_8010A788` | `arg0` → `rec` |
+| `func_80108B04` | `arg0` → `record_bytes` |
+| `func_80109F90` | `arg0` → `record_bytes` |
+| `func_8010B450` | `arg0` → `record_bytes` |
