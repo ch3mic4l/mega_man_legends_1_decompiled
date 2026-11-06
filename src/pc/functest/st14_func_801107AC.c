@@ -8,11 +8,12 @@
 #include "runtime.h"
 #include <string.h>
 void st14__func_801107AC(StgRec *);
+void __real_st13__func_80102C7C(StgRec *);
 #define BASE 0x140000u
 #define SIZE (sizeof(StgRec) + 32)
 static void put16(u8 *p, u16 v) { memcpy(p, &v, 2); }
 static void put32(u8 *p, u32 v) { memcpy(p, &v, 4); }
-void functest_st14_func_801107AC(void) {
+static void run_case(void (*run)(StgRec *)) {
     static const s32 values[] = {-32768, -24577, -24576, -24575, -1, 0, 1,
                                 24575, 24576, 24577, 32767};
     static const u16 positions[] = {0, 0x7FFF, 0x8000, 0xFFFF};
@@ -39,8 +40,13 @@ void functest_st14_func_801107AC(void) {
             put16(expected + 16 + 0x44 + axis*2, (u16)speed);
             put32(expected + 16 + 0x1C + axis*4, words[(w+axis)%4] + (u32)(speed * 256));
         }
-        st14__func_801107AC((StgRec *)(ps1ram + BASE + 16));
+        run((StgRec *)(ps1ram + BASE + 16));
         FT_CHECK(memcmp(ps1ram + BASE, expected, SIZE) == 0);
     }
     memcpy(ps1ram + BASE, saved, SIZE);
+}
+
+void functest_st14_func_801107AC(void) {
+    run_case(st14__func_801107AC);
+    run_case(__real_st13__func_80102C7C);
 }
