@@ -313,6 +313,160 @@ static void test_hook_order(void) {
     pc_clock_set_vblank_fn(NULL);
 }
 
+/* A scripted game callback: on its call number `call` (0 = the first since script_start) it runs that call's steps in order,
+ * between its 'G' and its 'g'. ST_SOUND_RESET is the sound side of pc_clock_reset (pc_clock_reset itself must not run inside a
+ * callback: it restarts the clock's nesting depth under the advance that called the callback). */
+typedef enum { ST_END, ST_DISABLE, ST_ENABLE, ST_ADVANCE, ST_SKIP, ST_LATCH, ST_SOUND_RESET } StepOp;
+
+typedef struct {
+    int call;
+    StepOp op;
+    u32 arg;
+} Step;
+
+static const Step *script;
+static int script_calls;
+
+static s32 script_cb(void) {
+    const Step *st;
+    int call = script_calls++;
+
+    put('G', 0);
+    for (st = script; st->op != ST_END; st++) {
+        if (st->call != call) {
+            continue;
+        }
+        switch (st->op) {
+        case ST_DISABLE:
+            (void)pc_clock_set_vblank_enabled(0);
+            break;
+        case ST_ENABLE:
+            (void)pc_clock_set_vblank_enabled(1);
+            break;
+        case ST_ADVANCE:
+            pc_clock_advance(st->arg);
+            break;
+        case ST_SKIP:
+            pc_sound_set_seq_suppressed(PC_SOUND_SEQ_SKIP);
+            break;
+        case ST_LATCH:
+            pc_sound_set_seq_suppressed(PC_SOUND_SEQ_LATCH);
+            break;
+        case ST_SOUND_RESET:
+            pc_sound_clock_reset();
+            break;
+        case ST_END:
+            break;
+        }
+    }
+    put('g', 0);
+    return 0;
+}
+
+/* a fresh clock in LATCH mode with the scripted callback installed */
+static void script_start(const Step *steps) {
+    fresh(&recorder);
+    pc_sound_set_seq_suppressed(PC_SOUND_SEQ_LATCH);
+    script = steps;
+    script_calls = 0;
+    pc_clock_set_vblank_fn(script_cb);
+}
+
+/* one vblank at the top level (not inside a callback); the kinds it logged are `want` */
+static int vb(const char *want) {
+    int ok;
+
+    clear_log();
+    pc_clock_advance(PC_CLOCK_VBLANK_TICKS);
+    ok = !log_overflow && strcmp(kinds(), want) == 0;
+    return ok;
+}
+
+#define V PC_CLOCK_VBLANK_TICKS
+
+/* LATCH, the latch rule (sound_clock.h): a latched tick is delivered only by the post-hook of a run whose cover came after
+ * the latch; one set during the run being completed waits for the next run. Every expected sequence is worked out by hand:
+ * R = the render at a boundary, G/g = the callback starts/returns, S = a seq_tick. */
+static void test_latch_rule(void) {
+    /* 1. The review's case: the callback suppresses callbacks and a vblank falls due inside it. The run's own vblank gets one
+     * tick (the latch came after the cover); further suppressed boundaries none; the first resumed callback two (the held
+     * one, then its own). Before the fix the first line gave RGRgSS. */
+    static const Step s1[] = {{0, ST_DISABLE, 0}, {0, ST_ADVANCE, V}, {0, ST_END, 0}};
+    /* 2. Two suppressed vblanks nested in one callback, then re-enabled inside it: one tick held for both. */
+    static const Step s2[] = {{0, ST_DISABLE, 0}, {0, ST_ADVANCE, 2 * V}, {0, ST_ENABLE, 0}, {0, ST_END, 0}};
+    /* 3. A latch, then a change to SKIP inside the callback: the latch is dropped. 3b: LATCH set again (no change) keeps it. */
+    static const Step s3[] = {{0, ST_DISABLE, 0}, {0, ST_ADVANCE, V}, {0, ST_SKIP, 0}, {0, ST_ENABLE, 0}, {0, ST_END, 0}};
+    static const Step s3b[] = {{0, ST_DISABLE, 0}, {0, ST_ADVANCE, V}, {0, ST_LATCH, 0}, {0, ST_ENABLE, 0}, {0, ST_END, 0}};
+    /* 4. The reset inside a callback: in call 0 it drops a latch held from before the cover and the run's own tick; in call 1
+     * a latch set inside the run. */
+    static const Step s4[] = {{0, ST_SOUND_RESET, 0}, {1, ST_DISABLE, 0}, {1, ST_ADVANCE, V}, {1, ST_SOUND_RESET, 0},
+                              {1, ST_ENABLE, 0},      {0, ST_END, 0}};
+    /* 5. Re-enabled inside the same callback, then an enabled vblank nested after the latch: the re-run's cover comes after
+     * the latch, so the re-run delivers it (before the nested vblank's own tick). */
+    static const Step s5[] = {{0, ST_DISABLE, 0}, {0, ST_ADVANCE, V}, {0, ST_ENABLE, 0}, {0, ST_ADVANCE, V}, {0, ST_END, 0}};
+    /* 6. Deeper: latch, enabled, latch in one run: one tick for both latches after the re-run, plus the nested vblank's own. */
+    static const Step s6[] = {{0, ST_DISABLE, 0}, {0, ST_ADVANCE, V}, {0, ST_ENABLE, 0}, {0, ST_ADVANCE, V},
+                              {0, ST_DISABLE, 0}, {0, ST_ADVANCE, V}, {0, ST_ENABLE, 0}, {0, ST_END, 0}};
+    /* 7. A latch inside the re-run (call 1): the re-run's own cover came before it, so it waits for the next vblank's run. */
+    static const Step s7[] = {{0, ST_ADVANCE, V}, {1, ST_DISABLE, 0}, {1, ST_ADVANCE, V}, {1, ST_ENABLE, 0}, {0, ST_END, 0}};
+    /* 8. A latch held from before the cover and one set during the run: the old one is delivered by this run, the new one by
+     * the next. */
+    static const Step s8[] = {{0, ST_DISABLE, 0}, {0, ST_ADVANCE, V}, {0, ST_ENABLE, 0}, {0, ST_END, 0}};
+
+    script_start(s1);
+    CHECK(vb("RGRgS"));
+    CHECK(vb("R") && vb("R"));
+    (void)pc_clock_set_vblank_enabled(1);
+    CHECK(vb("RGgSS"));
+    CHECK(vb("RGgS") && pc_sound_seq_ticks() == 4u);
+
+    script_start(s2);
+    CHECK(vb("RGRRgS"));
+    CHECK(vb("RGgSS"));
+    CHECK(vb("RGgS") && pc_sound_seq_ticks() == 4u);
+
+    script_start(s3);
+    CHECK(vb("RGRgS") && pc_sound_seq_suppressed() == PC_SOUND_SEQ_SKIP);
+    CHECK(vb("RGgS") && pc_sound_seq_ticks() == 2u);
+    script_start(s3b);
+    CHECK(vb("RGRgS"));
+    CHECK(vb("RGgSS") && pc_sound_seq_ticks() == 3u);
+
+    script_start(s4);
+    (void)pc_clock_set_vblank_enabled(0);
+    CHECK(vb("R"));
+    (void)pc_clock_set_vblank_enabled(1);
+    CHECK(vb("RGg"));
+    CHECK(vb("RGRg"));
+    CHECK(vb("RGgS") && pc_sound_seq_ticks() == 1u);
+
+    script_start(s5);
+    CHECK(vb("RGRRgSGgSS"));
+    CHECK(vb("RGgS") && pc_sound_seq_ticks() == 4u);
+
+    script_start(s6);
+    CHECK(vb("RGRRRgSGgSS"));
+    CHECK(vb("RGgS") && pc_sound_seq_ticks() == 4u);
+
+    script_start(s7);
+    CHECK(vb("RGRgSGRgS"));
+    CHECK(vb("RGgSS"));
+    CHECK(vb("RGgS") && pc_sound_seq_ticks() == 5u);
+
+    script_start(s8);
+    (void)pc_clock_set_vblank_enabled(0);
+    CHECK(vb("R"));
+    (void)pc_clock_set_vblank_enabled(1);
+    CHECK(vb("RGRgSS"));
+    CHECK(vb("RGgSS"));
+    CHECK(vb("RGgS") && pc_sound_seq_ticks() == 5u);
+
+    pc_clock_set_vblank_fn(NULL);
+    pc_sound_set_seq_suppressed(PC_SOUND_SEQ_SUPPRESSED_DEFAULT);
+}
+
+#undef V
+
 /* An event (a CD audio block, or any API event that syncs first) sees the frames up to its own tick rendered before it applies. */
 static void test_sync_before_event(void) {
     static const s16 lr[2 * 10] = {0};
@@ -353,6 +507,7 @@ void selftest_sound_clock(SelftestCheckFn check) {
     test_vblank_frames();
     test_reset_carry();
     test_hook_order();
+    test_latch_rule();
     test_sync_before_event();
     test_hour();
     pc_sound_set_sink(NULL);

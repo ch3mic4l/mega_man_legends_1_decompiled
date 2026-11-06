@@ -20,7 +20,12 @@ typedef struct {
     uint64_t seen;      /* enabled vblanks seen */
     uint64_t covered;   /* of those, covered by a game callback run that has started */
     uint64_t ticked;    /* of those, given their seq_tick */
-    int latched;        /* PC_SOUND_SEQ_LATCH: a suppressed vblank's tick is held */
+    /* PC_SOUND_SEQ_LATCH. Latches (suppressed vblanks) and covers are numbered from one sequence, so "this latch came before
+     * that cover" is a comparison of two numbers at any nesting depth. */
+    uint64_t gen;        /* the last number given to a latch or a cover */
+    uint64_t cover_gen;  /* the number of the last cover (the run now going on, or the last one) */
+    uint64_t held;       /* the number of the oldest latch not yet delivered, 0 = none */
+    uint64_t last_latch; /* the number of the newest latch (meaningful while held != 0) */
     PcSoundSeqSuppressed mode;
     uint64_t seq_ticks; /* seq_tick calls since pc_sound_reset */
 } SoundState;
@@ -87,12 +92,16 @@ void pc_sound_vblank(int enabled) {
     if (enabled) {
         s.seen++;
     } else if (s.mode == PC_SOUND_SEQ_LATCH) {
-        s.latched = 1;
+        s.last_latch = ++s.gen;
+        if (s.held == 0) {
+            s.held = s.last_latch;
+        }
     }
 }
 
 void pc_sound_vblank_cover(void) {
     s.covered = s.seen;
+    s.cover_gen = ++s.gen;
 }
 
 static void seq_tick(void) {
@@ -102,9 +111,14 @@ static void seq_tick(void) {
     }
 }
 
+/* The latch rule: a latched tick is delivered only by the post-hook of a run whose cover came after the latch was set
+ * (held < cover_gen). A latch set during the run being completed (a suppressed vblank nested in its callback, after its
+ * cover) stays pending for the next run's post-hook. Covers never nest (a vblank inside a callback gets none), so the latches
+ * still pending at a post-hook are those before its cover, given one tick now (any more are lost), and those after it, kept
+ * as one (the newest stands for them). */
 void pc_sound_vblank_seq(void) {
-    if (s.latched) {
-        s.latched = 0;
+    if (s.held != 0 && s.held < s.cover_gen) {
+        s.held = s.last_latch > s.cover_gen ? s.last_latch : 0;
         seq_tick();
     }
     while (s.ticked < s.covered) {
@@ -115,14 +129,14 @@ void pc_sound_vblank_seq(void) {
 
 void pc_sound_clock_reset(void) {
     s.seen = s.covered = s.ticked;
-    s.latched = 0;
+    s.held = s.last_latch = 0;
 }
 
 void pc_sound_set_seq_suppressed(PcSoundSeqSuppressed mode) {
-    s.mode = mode;
-    if (mode != PC_SOUND_SEQ_LATCH) {
-        s.latched = 0;
+    if (mode != s.mode) {
+        s.held = s.last_latch = 0; /* a change drops every pending latch; LATCH set again keeps them */
     }
+    s.mode = mode;
 }
 
 PcSoundSeqSuppressed pc_sound_seq_suppressed(void) {

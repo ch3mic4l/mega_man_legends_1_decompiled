@@ -45,7 +45,9 @@ NATIVE_ONLY(PcSoundSink);
 /* [A] What happens to the sequencer tick of a vblank whose game callbacks are suppressed (StopCallback)? Unmeasured (S2).
  * SKIP: the tick is lost, like the counter, the pad poll and the game callback (clock A7). LATCH: one tick is held, like
  * the single I_STAT vblank bit, and delivered after the callback of the first vblank after the stretch; any more are lost.
- * The voices render through the stretch either way. */
+ * Precisely: a latched tick is delivered only by the post-hook (pc_sound_vblank_seq) of a callback run whose cover came after
+ * the latch was set; a latch set during the run being completed (a suppressed vblank nested in its callback) stays pending
+ * for the next run. The voices render through the stretch either way. */
 typedef enum PcSoundSeqSuppressed {
     PC_SOUND_SEQ_SKIP = 0,
     PC_SOUND_SEQ_LATCH = 1
@@ -66,15 +68,17 @@ void pc_sound_cd_input(const s16 *lr, u32 nframes);
 /* Called by the clock (clock.c, vblank()), in this order:
  * pc_sound_vblank(enabled) at each boundary (enabled = its game callbacks run, i.e. not suppressed);
  * pc_sound_vblank_cover() as a game callback run starts: the run covers every enabled vblank seen so far;
- * pc_sound_vblank_seq() after it returns: one seq_tick per covered vblank not yet ticked (plus a latched one).
- * A vblank that falls due inside a callback (a nested advance) is seen but not covered: its tick follows the re-run. */
+ * pc_sound_vblank_seq() after it returns: one seq_tick per covered vblank not yet ticked, after a latched one set before
+ * this run's cover (LATCH; one set during the run waits for the next run). A vblank that falls due inside a callback (a
+ * nested advance) is seen but not covered: its tick follows the re-run. */
 void pc_sound_vblank(int enabled);
 void pc_sound_vblank_cover(void);
 void pc_sound_vblank_seq(void);
-/* Called by pc_clock_reset: drop ticks owed to vblanks no callback run covered, and a latched tick. The frame accumulator
- * (tick anchor and remainder) is kept. */
+/* Called by pc_clock_reset: drop every tick not yet given (vblanks seen or covered, not ticked; a reset inside a callback
+ * also drops the tick of the run in progress) and every pending latch. The frame accumulator (anchor and remainder) is kept. */
 void pc_sound_clock_reset(void);
 
+/* A change of mode drops every pending latch; setting the mode it already has changes nothing. */
 void pc_sound_set_seq_suppressed(PcSoundSeqSuppressed mode);
 PcSoundSeqSuppressed pc_sound_seq_suppressed(void);
 
