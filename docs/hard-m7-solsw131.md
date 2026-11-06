@@ -94,3 +94,25 @@ The aggregate-copy form adds loads/stores and frame work; it is not an
 improvement. No new layout, union, word cast, early load, volatile access,
 or compiler setting was introduced. No production edit; no family copy.
 Approximately 1 minute including shared screening and inspection, below 45 min.
+
+## st17 func_8010C6DC
+
+Result: unchanged FUNCTIONAL; baseline 0 / 0 / 420. Ruling: the
+2026-11-04 cast-word refusal and the overlapping +0x15C union refusal (D14).
+The 2026-11-01 independent-store-order rule and the typed-subrecord rule
+permit the probes below, but do not permit an overlapping word view.
+
+| Form | Lines / score / built bytes |
+|---|---|
+| Actual `f15C` / `f15E` fields, preserving both halves of the initial word | 1 / 200 / 420 |
+| Existing `StgScale` view: write `colour`, then `z` | 4 / 310 / 424 |
+| Copy one initialized, complete eight-byte `StgScale` to +0x158 | 39 / 2282 / 472 |
+
+Target: 420 B. Best tried: **1 / 200 / 420**.
+The sole difference is the typed halfword `sh` in place of the original
+word `sw` at +0x15C. The transient upper-half clear is removed before the
+later colour assignment. No permitted form gives the original word store.
+The aggregate-copy form adds loads/stores and frame work; it is not an
+improvement. No new layout, union, word cast, early load, volatile access,
+or compiler setting was introduced. No production edit; no family copy.
+Approximately 1 minute including shared screening and inspection, below 45 min.
