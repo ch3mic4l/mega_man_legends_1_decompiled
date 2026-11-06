@@ -284,7 +284,7 @@ void func_80118404(ObjHdr *h) {
 /* The 0x14-byte block initialised by func_80118560: f02 selects the
  * animation entry and f12 gates the extra update; the cursor bytes lie between. */
 typedef struct {
-    s16 f00;
+    u16 f00;
     s16 f02;
     u8 cursors[0xE];
     u8 f12;
@@ -359,15 +359,6 @@ void func_80118560(StgRec *rec, void *scene, void *block) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80118560);
 #endif
 
-typedef struct {
-    u16 f00;        /* 0x00 */
-    s16 f02;        /* 0x02 */
-    u8 pad04[0xE];
-    u8 f12;         /* 0x12 */
-    u8 pad13;
-} StgTab118;
-PS1_LAYOUT(StgTab118, 0x14);
-
 /* Table handler: switch on f09 (0 to 17), keyed on the other record arg1's f09 and f10. Most
  * states wait for particular (arg1->f09, arg1->f10) values, then call func_801190C4 /
  * func_801190EC on the 0x4E0 sub-record with a table index, and/or set fAC, sub f02 = 0 and
@@ -378,7 +369,7 @@ PS1_LAYOUT(StgTab118, 0x14);
  * nothing more. */
 void func_80118638(StgRec *arg0, void *p1, void *p2) {
     StgRec *arg1 = (StgRec *)p1; /* the table's type passes void *: the scene record and the 0x4E0 sub-record */
-    StgTab118 *arg2 = (StgTab118 *)p2; /* PS1-layout: the 0x14-byte sub-record at 0x4E0 */
+    StgAnimCursorBlock *arg2 = (StgAnimCursorBlock *)p2; /* PS1-layout: the 0x14-byte sub-record at 0x4E0 */
     s32 x;
     s16 c; /* narrow on purpose: the original compares the sign-extended product with 0x4210 */
     u16 z; /* narrow on purpose: the original shifts the halfword it has just stored */
