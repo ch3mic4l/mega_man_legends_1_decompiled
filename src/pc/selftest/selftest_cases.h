@@ -6,5 +6,6 @@
 typedef void (*SelftestCheckFn)(int ok, const char *what, const char *file, int line);
 
 void selftest_sound_clock(SelftestCheckFn check); /* sound_clock_test.c */
+void selftest_xa_resample(SelftestCheckFn check); /* xa_resample_test.c */
 
 #endif

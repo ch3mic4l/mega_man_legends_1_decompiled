@@ -387,6 +387,7 @@ int main(void) {
     test_overlays();
     test_sdl();
     selftest_sound_clock(check_in);
+    selftest_xa_resample(check_in);
     if (n_failed != 0) {
         printf("pc-selftest: FAIL (%d of %d checks failed)\n", n_failed, n_checks);
         return 1;
