@@ -2913,3 +2913,13 @@ Each file was checked against solsw123 through solsw138 and farmhits/lane4/lane3
 | `func_80100514` | `arg0` → `rec` |
 | `func_80100784` | `arg0` → `rec` |
 | `func_80100C9C` | `arg0` → `rec` |
+
+### st14/text_80100D00.c
+
+3 functions; 4 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80100D00` | `arg0` → `rec` |
+| `func_80100F7C` | `arg0` → `rec` |
+| `func_80101024` | `arg0` → `rec`, `temp_a0` → `linked_rec` |
