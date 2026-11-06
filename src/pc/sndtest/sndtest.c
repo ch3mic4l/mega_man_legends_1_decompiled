@@ -26,10 +26,7 @@
 
 static int n_checks, n_failed;
 
-/* where the game's SEP data lies in a stage (an address handed to SsSepOpen and only recorded, never read) */
-#define SEP_AT(off) ((u32)(PS1_KSEG0_BASE + 0x13B000u + (u32)(off)))
-
-static void check_eq(int64_t got, int64_t want, const char *what, int line) {
+void pc_sndtest_eq(int64_t got, int64_t want, const char *what, int line) {
     n_checks++;
     if (got != want) {
         n_failed++;
@@ -37,7 +34,7 @@ static void check_eq(int64_t got, int64_t want, const char *what, int line) {
     }
 }
 
-#define EQ(got, want) check_eq((int64_t)(got), (int64_t)(want), #got, __LINE__)
+#define EQ(got, want) pc_sndtest_eq((int64_t)(got), (int64_t)(want), #got, __LINE__)
 
 /* ---- synthetic VAB heads -------------------------------------------------------------------------------------------------- */
 
@@ -480,194 +477,8 @@ static void test_names(void) {
 }
 
 
-/* ---- the sequence player: access numbers, play, stop, close (task m7-sndsep) ------------------------------------------------------ */
-
-static void test_sep_access_numbers(void) {
-    pc_snd_reset();
-    EQ(pc_snd_seq_table_max(), 0);
-    /* [A] no table (SsSetTableSize never called): nothing can be opened */
-    EQ(SsSepOpen(SEP_AT(0), 4, 2), -1);
-    EQ(pc_snd_record(PC_SND_SsSepOpen)->calls, 1);
-    SsSetTableSize(NULL, 4, 4);
-    EQ(pc_snd_seq_table_max(), 4);
-    /* [M] the first open on a table of 4 returned 0; the recorded arguments are the address, the bank and the SEP's sequence count */
-    EQ(SsSepOpen(SEP_AT(0), 4, 2), 0);
-    EQ(pc_snd_record(PC_SND_SsSepOpen)->arg[0], (s32)SEP_AT(0));
-    EQ(pc_snd_record(PC_SND_SsSepOpen)->arg[1], 4);
-    EQ(pc_snd_record(PC_SND_SsSepOpen)->arg[2], 2);
-    EQ(pc_snd_seq_open(0), 1);
-    EQ(pc_snd_seq_open(1), 0);
-    /* [A] the lowest free number each time, up to the table size, then -1 */
-    EQ(SsSepOpen(SEP_AT(0x100), 0, 1), 1);
-    EQ(SsSepOpen(SEP_AT(0x200), 3, 1), 2);
-    EQ(SsSepOpen(SEP_AT(0x300), 2, 1), 3);
-    EQ(SsSepOpen(SEP_AT(0x400), 2, 1), -1);
-    EQ(SsSepOpen(SEP_AT(0x400), 2, 1), -1);
-    /* a close frees its number for the next open (the lowest free one), whichever number was closed */
-    SsSepClose(1);
-    EQ(pc_snd_seq_open(1), 0);
-    EQ(pc_snd_seq_open(2), 1);
-    EQ(SsSepOpen(SEP_AT(0x500), 1, 1), 1);
-    SsSeqClose(0);                                      /* [A] the SEQ close frees a SEP's number the same way: one table */
-    EQ(pc_snd_seq_open(0), 0);
-    SsSepClose(2);
-    EQ(SsSepOpen(SEP_AT(0x600), 1, 1), 0);
-    EQ(SsSepOpen(SEP_AT(0x700), 1, 1), 2);
-    EQ(SsSepOpen(SEP_AT(0x800), 1, 1), -1);
-    /* a close of a number that is not open, out of range or negative is ignored and changes nothing else */
-    SsSepClose(9);
-    SsSepClose(-1);
-    SsSeqClose(32);
-    SsSeqClose(31);
-    EQ(pc_snd_seq_open(0) + pc_snd_seq_open(1) + pc_snd_seq_open(2) + pc_snd_seq_open(3), 4);
-    SsSepClose(3);
-    SsSepClose(3);                                      /* twice */
-    EQ(pc_snd_seq_open(3), 0);
-    EQ(SsSepOpen(SEP_AT(0x900), 15, 0), 3);               /* bank 15 is the last valid id; a SEP of 0 sequences is not refused */
-    EQ(pc_snd_record(PC_SND_SsSepClose)->calls, 6);
-    EQ(pc_snd_record(PC_SND_SsSepClose)->arg[0], 3);
-    EQ(pc_snd_record(PC_SND_SsSeqClose)->calls, 3);
-    EQ(pc_snd_record(PC_SND_SsSeqClose)->arg[0], 31);
-}
-
-static void test_sep_rejects(void) {
-    pc_snd_reset();
-    SsSetTableSize(NULL, 4, 4);
-    EQ(SsSepOpen(SEP_AT(0), 16, 2), -1);              /* [A] a bank id outside 0..15 */
-    EQ(SsSepOpen(SEP_AT(0), -1, 2), -1);
-    EQ(pc_snd_seq_open(0), 0);                          /* a refused open takes no number */
-    EQ(SsSepOpen(SEP_AT(0), 0, 2), 0);
-    /* the table size is clamped to 0..32 and a smaller one stops new opens without closing the open ones */
-    SsSetTableSize(NULL, 99, 4);
-    EQ(pc_snd_seq_table_max(), 32);
-    SsSetTableSize(NULL, -3, 4);
-    EQ(pc_snd_seq_table_max(), 0);
-    EQ(pc_snd_seq_open(0), 1);
-    EQ(SsSepOpen(SEP_AT(0), 0, 2), -1);
-    SsSetTableSize(NULL, 32, 16);
-    {
-        int i, got = 0, none = 0;
-
-        pc_snd_reset();
-        SsSetTableSize(NULL, 32, 16);
-        for (i = 0; i < 34; i++) {
-            s16 a = SsSepOpen(SEP_AT(0) + (u32)i, 1, 1);
-
-            got += a == i;
-            none += a == -1;
-        }
-        EQ(got, 32);
-        EQ(none, 2);
-    }
-}
-
-static void test_sep_play_stop_eos(void) {
-    pc_snd_reset();
-    SsSetTableSize(NULL, 4, 4);
-    EQ(SsSepOpen(SEP_AT(0), 4, 2), 0);
-    EQ(SsSepOpen(SEP_AT(0x100), 0, 2), 1);
-    /* opened and not started: not playing ([A]) */
-    EQ(SsIsEos(0, 0), 0);
-    /* [M] the recorded play was (0, 0, 1, 1) and SsIsEos(0, 0) stayed 1 on 299 polls */
-    SsSepPlay(0, 0, 1, 1);
-    EQ(pc_snd_record(PC_SND_SsSepPlay)->calls, 1);
-    EQ(pc_snd_record(PC_SND_SsSepPlay)->arg[0], 0);
-    EQ(pc_snd_record(PC_SND_SsSepPlay)->arg[1], 0);
-    EQ(pc_snd_record(PC_SND_SsSepPlay)->arg[2], 1);
-    EQ(pc_snd_record(PC_SND_SsSepPlay)->arg[3], 1);
-    {
-        int i, ones = 0;
-
-        for (i = 0; i < 299; i++) {
-            ones += SsIsEos(0, 0) == 1;
-        }
-        EQ(ones, 299);
-    }
-    EQ(SsIsEos(0, 1), 0);                               /* the other sequence of the SEP */
-    EQ(SsIsEos(1, 0), 0);                               /* the other access number */
-    EQ(pc_snd_record(PC_SND_SsIsEos)->calls, 302);
-    EQ(pc_snd_record(PC_SND_SsIsEos)->arg[0], 1);
-    EQ(pc_snd_record(PC_SND_SsIsEos)->arg[1], 0);
-    /* a loop count of 0 (bit 7 of the sound command) changes nothing the stub keeps */
-    SsSepPlay(0, 1, 1, 0);
-    EQ(SsIsEos(0, 1), 1);
-    EQ(SsIsEos(0, 0), 1);
-    /* pause (play_mode 0) ends one, an unknown mode changes nothing, an unopened access number or a sequence out of range is ignored */
-    SsSepPlay(0, 1, 0, 0);
-    EQ(SsIsEos(0, 1), 0);
-    EQ(SsIsEos(0, 0), 1);
-    SsSepPlay(0, 0, 2, 0);
-    EQ(SsIsEos(0, 0), 1);
-    SsSepPlay(2, 0, 1, 1);
-    SsSepPlay(-1, 0, 1, 1);
-    SsSepPlay(0, 32, 1, 1);
-    SsSepPlay(0, -1, 1, 1);
-    EQ(SsIsEos(2, 0), 0);
-    EQ(SsIsEos(-1, 0), 0);
-    EQ(SsIsEos(0, 32), 0);
-    EQ(SsIsEos(0, -1), 0);
-    EQ(pc_snd_seq_playing(0, 0), 1);
-    EQ(pc_snd_seq_playing(0, 31), 0);
-    SsSepPlay(1, 31, 1, 1);                             /* the last sequence number the stub tracks */
-    EQ(SsIsEos(1, 31), 1);
-    /* stop: the SEQ-kind call stops everything of the access number, the SEP-kind call one sequence of it */
-    SsSepPlay(0, 1, 1, 1);
-    _SsSndPlay_8007013c(0, 1);
-    EQ(SsIsEos(0, 1), 0);
-    EQ(SsIsEos(0, 0), 1);
-    EQ(pc_snd_record(PC_SND__SsSndPlay_8007013c)->arg[0], 0);
-    EQ(pc_snd_record(PC_SND__SsSndPlay_8007013c)->arg[1], 1);
-    SsSepPlay(0, 1, 1, 1);
-    func_80070114(0);
-    EQ(SsIsEos(0, 0), 0);
-    EQ(SsIsEos(0, 1), 0);
-    EQ(SsIsEos(1, 31), 1);                              /* another access number is not touched */
-    EQ(pc_snd_record(PC_SND_func_80070114)->calls, 1);
-    EQ(pc_snd_record(PC_SND_func_80070114)->arg[0], 0);
-    func_80070114(2);                                   /* not open: ignored */
-    _SsSndPlay_8007013c(2, 0);
-    _SsSndPlay_8007013c(-1, -1);
-    _SsSndPlay_8007013c(1, 99);
-    EQ(SsIsEos(1, 31), 1);
-    /* close ends the playing and the number's reuse starts clean */
-    SsSepPlay(0, 0, 1, 1);
-    SsSepClose(0);
-    EQ(SsIsEos(0, 0), 0);
-    EQ(SsSepOpen(SEP_AT(0x200), 3, 1), 0);
-    EQ(SsIsEos(0, 0), 0);
-    EQ(pc_snd_seq_playing(0, 0), 0);
-    SsSeqClose(1);
-    EQ(SsIsEos(1, 31), 0);
-}
-
-/* the volume calls and the mono switch: recorded, nothing else */
-static void test_sep_volumes(void) {
-    pc_snd_reset();
-    SsSetTableSize(NULL, 4, 4);
-    EQ(SsSepOpen(SEP_AT(0), 4, 2), 0);
-    SsSepPlay(0, 0, 1, 1);
-    func_80070694(0, 0, 0x64, 0x64);                    /* [M] the recorded call, 299 times */
-    func_80070694(3, 1, 0x7F, 0x20);
-    func_80070634(2, 0x30, 0x31);
-    SsSetMono();
-    EQ(pc_snd_record(PC_SND_func_80070694)->calls, 2);
-    EQ(pc_snd_record(PC_SND_func_80070694)->arg[0], 3);
-    EQ(pc_snd_record(PC_SND_func_80070694)->arg[1], 1);
-    EQ(pc_snd_record(PC_SND_func_80070694)->arg[2], 0x7F);
-    EQ(pc_snd_record(PC_SND_func_80070694)->arg[3], 0x20);
-    EQ(pc_snd_record(PC_SND_func_80070634)->calls, 1);
-    EQ(pc_snd_record(PC_SND_func_80070634)->arg[1], 0x30);
-    EQ(pc_snd_record(PC_SND_func_80070634)->arg[2], 0x31);
-    EQ(pc_snd_record(PC_SND_SsSetMono)->calls, 1);
-    EQ(SsIsEos(0, 0), 1);                               /* no effect on the sequence */
-    EQ(pc_snd_seq_open(3), 0);                          /* nor does a volume call open an access number */
-    /* a reset forgets the table, the open numbers and the records */
-    pc_snd_reset();
-    EQ(pc_snd_seq_table_max(), 0);
-    EQ(pc_snd_seq_open(0), 0);
-    EQ(pc_snd_record(PC_SND_func_80070694)->calls, 0);
-    EQ(pc_snd_record(PC_SND_func_80070694)->arg[3], 0);
-}
+/* Public-format synthetic sequence tests live in seqtest.c. */
+void pc_sndtest_sequences(void);
 
 /* ---- loud failure: a head that is not in ps1ram ---------------------------------------------------------------------------- */
 
@@ -723,6 +534,28 @@ static void test_head_outside_ram(void) {
 }
 
 /* ---- the replay -------------------------------------------------------------------------------------------------------------- */
+
+/* API-return replay has no score bytes or clock. Supply explicit synthetic empty scores for opens, just as it
+ * supplies synthetic VH metadata. This mode does not claim sequence-event or EOS timing comparison (S12). */
+static int replay_score(u32 addr, int count, int is_sep) {
+    u32 off=addr & 0x1FFFFFFFu, size;
+    u8 *p;
+    int i;
+    if (count<1 || count>32) return 0;
+    size=is_sep ? 6+17u*count : 19;
+    if (off>=PS1_RAM_SIZE || size>PS1_RAM_SIZE-off ||
+        (addr>=PS1_RAM_SIZE && addr-off!=PS1_KSEG0_BASE && addr-off!=PS1_KSEG1_BASE)) return 0;
+    p=ps1ram+off;memset(p,0,size);memcpy(p,"pQES",4);
+    if(is_sep) for(i=0;i<count;i++){
+        /* PS1-layout: SEP record +6+i*17: id +0, resolution +2, tempo +4, meter +7/+8,
+         * size +9, four-byte EOT +13. All omitted high bytes are zeroed above. */
+        u8*r=p+6+i*17;r[1]=i;r[3]=48;r[4]=7;r[5]=0xA1;r[6]=0x20;r[7]=4;r[8]=2;r[12]=4;r[14]=255;r[15]=0x2F;
+    } else {
+        /* PS1-layout: SEQ version +4, resolution +8, tempo +10, meter +13/+14, four-byte EOT +15. */
+        p[7]=1;p[9]=48;p[10]=7;p[11]=0xA1;p[12]=0x20;p[13]=4;p[14]=2;p[16]=255;p[17]=0x2F;
+    }
+    return 1;
+}
 
 static int replay(const char *in_path, const char *out_path) {
     FILE *in = fopen(in_path, "r"), *out = fopen(out_path, "w");
@@ -806,12 +639,12 @@ static int replay(const char *in_path, const char *out_path) {
             case PC_SND_SsVabTransCompleted: ret = SsVabTransCompleted((s32)a[0]); break;
             case PC_SND_SpuGetKeyStatus: ret = SpuGetKeyStatus((s32)a[0]); break;
             case PC_SND_SsUtGetVagAddr: ret = SsUtGetVagAddr((s16)a[0], (s16)a[1]); break;
-            case PC_SND_SsSepOpen: ret = SsSepOpen(a[0], (s16)a[1], (s16)a[2]); break;
+            case PC_SND_SsSepOpen: replay_score(a[0],(s16)a[2],1); ret = SsSepOpen(a[0], (s16)a[1], (s16)a[2]); break;
             case PC_SND_SsIsEos: ret = SsIsEos((s16)a[0], (s16)a[1]); break;
             case PC_SND_SsSepPlay: SsSepPlay((s16)a[0], (s16)a[1], (s8)a[2], (s16)a[3]); has = 0; break;
             case PC_SND_SsSepClose: SsSepClose((s16)a[0]); has = 0; break;
             case PC_SND_SsSeqClose: SsSeqClose((s16)a[0]); has = 0; break;
-            case PC_SND_SsSeqOpen: ret = SsSeqOpen(a[0], (s16)a[1]); break;
+            case PC_SND_SsSeqOpen: replay_score(a[0],1,0); ret = SsSeqOpen(a[0], (s16)a[1]); break;
             case PC_SND_SsSeqPlay: SsSeqPlay((s16)a[0], (s8)a[1], (s16)a[2]); has = 0; break;
             case PC_SND_func_80070114: func_80070114((s32)a[0]); has = 0; break;
             case PC_SND__SsSndPlay_8007013c: _SsSndPlay_8007013c((s32)a[0], (s32)a[1]); has = 0; break;
@@ -873,10 +706,7 @@ int main(int argc, char **argv) {
     test_seven_banks();
     test_simple_returns_and_records();
     test_names();
-    test_sep_access_numbers();
-    test_sep_rejects();
-    test_sep_play_stop_eos();
-    test_sep_volumes();
+    pc_sndtest_sequences();
     test_head_outside_ram();
     if (n_failed) {
         printf("pc-sndtest: FAIL (%d of %d checks)\n", n_failed, n_checks);

@@ -281,7 +281,7 @@ def run_two(tmp_path, first, second):
 @needs_program
 def test_two_recordings_are_replayed_each_on_fresh_stubs(tmp_path):
     # the second recording opens access number 0 again: it only gets 0 if the first one's state was reset
-    first = doc([c(1, "SsSetTableSize", (0x80090000, 1, 1, 0)), c(2, "SsSepOpen", (0x8013B000, 4, 2, 0), v0=0)], vabs=[])
+    first = doc([c(1, "SsSetTableSize", (0x80090000, 1, 2, 0)), c(2, "SsSepOpen", (0x8013B000, 4, 2, 0), v0=0)], vabs=[])
     rc, out = run_two(tmp_path, first, doc(SEP, vabs=[]))
     assert rc == 0, out
     assert out.splitlines()[-1].startswith("pc-libsnd: PASS (2 recording(s), 9 game calls replayed, 4 returns compared")

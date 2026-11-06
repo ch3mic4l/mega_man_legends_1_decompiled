@@ -42,6 +42,9 @@ void pc_snd_note4(PcSndFn fn, s32 a, s32 b, s32 c, s32 d);
 /* back to the state of a fresh program: nothing recorded, no bank open, no voice reserved, no sequence table */
 void pc_snd_reset(void);
 
+/* S6 calls once per nominal 60 Hz sound tick, after the game vsync callback. No SDL clock dependence. */
+void pc_snd_seq_tick(void);
+
 /* the voices SsSetReservedVoice last set */
 s32 pc_snd_reserved_voices(void);
 

@@ -1,0 +1,398 @@
+/* D9 S10: native SEQ/SEP sequencer. Sources: psx-spx "CDROM File Audio Sequences SEQ/SEP", "VAB",
+ * "SPU ADPCM Pitch", and loveemu's original public PSX_SEQ_Format notes (2006-06-30). No library asm or
+ * third-party implementation was read. [M] game contracts are in sound-d9-study.md; [A] S2 will measure
+ * repeat/control semantics, tick phase, tuning and gain. Synthetic vectors pin these choices in one module. */
+#include "psyq/libsnd.h"
+#include "libsnd_seq.h"
+#include "runtime.h"
+#include "snd.h"
+#include <math.h>
+#include <stdint.h>
+#include <string.h>
+
+#define ACCESS_MAX 32
+#define TRACK_MAX 32
+#define SOUND_HZ 60u                 /* [A] nominal NTSC sound cadence; S2/S6 measure suppression/phase */
+#define EVENT_BUDGET 65536            /* malformed zero-time loops yield to the next tick */
+
+typedef struct {
+    u32 pos, end;
+    u8 running;
+} Reader;
+typedef struct {
+    u32 delta, tempo;
+    u8 status, a, b;
+} Event;
+typedef struct {
+    u8 program, volume, pan, expression, nrpn;
+    u16 bend;
+} Channel;
+typedef struct {
+    u32 start, end, initial_tempo, tempo, events;
+    u16 resolution;
+    Reader reader;
+    Event next;
+    uint64_t wait;                    /* delta * tempo * SOUND_HZ, in resolution-microseconds */
+    Reader loop;
+    int loop_valid, loop_left;
+    int state, repeats;               /* 0 stopped, 1 playing, 2 paused; 0 repeats is infinite */
+    s16 left, right;
+    Channel channel[16];
+} Track;
+typedef struct {
+    int open, count, bank;
+    Track track[TRACK_MAX];
+} Access;
+typedef struct {
+    int active, access, sequence, channel, note, velocity;
+    PcSndTone tone;
+    PcSpuVoice params;
+} Note;
+NATIVE_ONLY(Reader);
+NATIVE_ONLY(Event);
+NATIVE_ONLY(Channel);
+NATIVE_ONLY(Track);
+NATIVE_ONLY(Access);
+NATIVE_ONLY(Note);
+static Access accesses[ACCESS_MAX];
+static Note notes[PC_SPU_VOICES];
+static int access_limit, track_limit;
+static u32 sound_tick;
+static PcSndSeqObserver observer;
+
+static u32 be(const u8 *p, int n) {
+    u32 value = 0;
+    while (n--) value = value * 256 + *p++;
+    return value;
+}
+static int byte(Reader *r, u8 *out) {
+    if (r->pos >= r->end) return 0;
+    *out = ps1ram[r->pos++];
+    return 1;
+}
+static int vlq(Reader *r, u32 *value) {
+    int i;
+    u8 v;
+    *value = 0;
+    for (i = 0; i < 4; i++) {
+        if (!byte(r, &v)) return 0;
+        *value = *value * 128 + (v & 127);
+        if (!(v & 128)) return 1;
+    }
+    return 0;
+}
+/* [P] channel running status and SEQ's meta running status; FF51 has three tempo bytes without a length.
+ * EOT is FF2F00. Other MIDI meta events carry their standard VLQ length; unsupported system messages fail closed. */
+static int event(Reader *r, Event *e) {
+    u8 v;
+    u32 size;
+    *e = (Event){0};
+    if (!vlq(r, &e->delta) || r->pos >= r->end) return 0;
+    v = ps1ram[r->pos];
+    if (v & 128) {
+        r->running = v;
+        r->pos++;
+    }
+    e->status = r->running;
+    if (e->status == 255) {
+        if (!byte(r, &e->a)) return 0;
+        if (e->a == 0x51) {
+            if (r->end - r->pos < 3) return 0;
+            e->tempo = be(ps1ram + r->pos, 3);
+            r->pos += 3;
+            return e->tempo != 0;
+        }
+        if (!vlq(r, &size) || size > r->end - r->pos || (e->a == 0x2F && size != 0)) return 0;
+        r->pos += size;
+        return 1;
+    }
+    if (e->status < 0x80 || e->status >= 0xF0 || !byte(r, &e->a) || e->a > 127) return 0;
+    if ((e->status & 0xE0) != 0xC0 && (!byte(r, &e->b) || e->b > 127)) return 0;
+    return 1;
+}
+static Track *track(int a, int s) {
+    return a >= 0 && a < ACCESS_MAX && accesses[a].open && s >= 0 && s < accesses[a].count ?
+        &accesses[a].track[s] : NULL;
+}
+static int eot(const Event *e) { return e->status == 255 && e->a == 0x2F; }
+
+/* Validate the complete linear stream before consuming an access number. Internal loops are played later;
+ * finite storage bounds guarantee this validation terminates even for an infinite phrase loop. */
+static int parse_track(Track *t, u32 header, u32 start, u32 end, int exact) {
+    Reader r = {start, end, 0};
+    Event e;
+    const u8 *h = ps1ram + header;
+    memset(t, 0, sizeof(*t));
+    /* PS1-layout: shared SEQ/SEP timing header: resolution +0 (2 BE), tempo +2 (3 BE), meter +5/+6. */
+    t->resolution = be(h, 2);
+    t->tempo = t->initial_tempo = be(h + 2, 3);
+    /* [A] reject nonsensical meter; it does not change playback time. S2 will measure invalid inputs. */
+    if (!t->resolution || !t->tempo || !h[5] || h[6] > 7) return 0;
+    while (event(&r, &e)) {
+        if (eot(&e)) {
+            if (exact && r.pos != end) return 0;
+            t->start = start;
+            t->end = r.pos;
+            t->left = t->right = 127;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+s16 pc_snd_seq_open_sized(u32 addr, u32 length, s16 bank, s16 count, int sep) {
+    u32 pos = addr & 0x1FFFFFFFu, end, size;
+    Access candidate = {0};
+    int i, slot;
+    if (bank < 0 || bank >= 16 || pos >= PS1_RAM_SIZE || length > PS1_RAM_SIZE - pos || length < 6) return -1;
+    if (addr >= PS1_RAM_SIZE && addr - pos != PS1_KSEG0_BASE && addr - pos != PS1_KSEG1_BASE) return -1;
+    if (memcmp(ps1ram + pos, "pQES", 4)) return -1;
+    for (slot = 0; slot < access_limit && accesses[slot].open; slot++);
+    if (slot == access_limit) return -1;
+    end = pos + length;
+    if (sep) {
+        if (be(ps1ram + pos + 4, 2) != 0 || count <= 0 || count > track_limit) return -1;
+        pos += 6;
+        for (i = 0; i < count; i++) {
+            if (end - pos < 13 || be(ps1ram + pos, 2) != (u32)i) return -1;
+            size = be(ps1ram + pos + 9, 4);
+            if (size > end - pos - 13 || !parse_track(&candidate.track[i], pos + 2, pos + 13, pos + 13 + size, 1)) return -1;
+            pos += 13 + size;
+        }
+    } else {
+        if (length < 15 || be(ps1ram + pos + 4, 4) != 1 || track_limit < 1) return -1;
+        if (!parse_track(&candidate.track[0], pos + 8, pos + 15, end, 0)) return -1;
+        count = 1;
+    }
+    candidate.open = 1;
+    candidate.bank = bank;
+    candidate.count = count;
+    accesses[slot] = candidate;
+    return slot;
+}
+static s16 open_ram(u32 addr, s16 bank, s16 count, int sep) {
+    u32 off = addr & 0x1FFFFFFFu;
+    return pc_snd_seq_open_sized(addr, off < PS1_RAM_SIZE ? PS1_RAM_SIZE - off : 0, bank, count, sep);
+}
+s16 SsSeqOpen(u32 addr, s16 bank) {
+    pc_snd_note(PC_SND_SsSeqOpen, (s32)addr, bank, 0);
+    return open_ram(addr, bank, 1, 0);
+}
+s16 SsSepOpen(u32 addr, s16 bank, s16 count) {
+    pc_snd_note(PC_SND_SsSepOpen, (s32)addr, bank, count);
+    return open_ram(addr, bank, count, 1);
+}
+
+static int clamp(int x, int hi) { return x < 0 ? 0 : x > hi ? hi : x; }
+/* [P] equal-tempered semitones, pitch 0x1000 at the tone's centre. [A] fine is 1/128 semitone;
+ * bend endpoints are +/- the tone ranges. Gain is linear with additive centred pans; S2 will measure rounding/laws. */
+static void parameters(Note *n) {
+    Track *t = track(n->access, n->sequence);
+    Channel *c = &t->channel[n->channel];
+    PcSndTone *tone = &n->tone;
+    double bend = ((int)c->bend - 8192) * (c->bend < 8192 ? tone->bend_down / 8192.0 : tone->bend_up / 8191.0);
+    double pitch = 4096 * exp2((n->note - tone->center - tone->fine / 128.0 + bend) / 12.0);
+    double gain = 16383.0 * n->velocity / 127 * c->volume / 127 * c->expression / 127 *
+        tone->volume / 127 * tone->program_volume / 127 * tone->bank_volume / 127;
+    int pan = clamp(c->pan + tone->pan + tone->program_pan + tone->bank_pan - 3 * 64, 127);
+    n->params.pitch = pitch >= PC_SPU_PITCH_MAX ? PC_SPU_PITCH_MAX : (u16)(pitch + 0.5);
+    n->params.vol_l = (u16)(gain * (pan <= 64 ? 1.0 : (127 - pan) / 63.0) * t->left / 127 + 0.5);
+    n->params.vol_r = (u16)(gain * (pan >= 64 ? 1.0 : pan / 64.0) * t->right / 127 + 0.5);
+}
+static void off(int v) {
+    pc_spu_key_off(1u << v);
+    notes[v].active = 0;             /* [A] S11 will retain release tails and implement priority/stealing */
+}
+static void silence(int a, int s) {
+    int v;
+    for (v = 0; v < PC_SPU_VOICES; v++)
+        if (notes[v].active && notes[v].access == a && notes[v].sequence == s) off(v);
+}
+static void note_off(int a, int s, int ch, int key) {
+    int v;
+    for (v = 0; v < PC_SPU_VOICES; v++)
+        if (notes[v].active && notes[v].access == a && notes[v].sequence == s && notes[v].channel == ch && notes[v].note == key) off(v);
+}
+static void note_on(int a, int s, int ch, int key, int velocity) {
+    Track *t = track(a, s);
+    PcSndTone tone;
+    int i, v, address, limit = clamp(pc_snd_reserved_voices(), PC_SPU_VOICES);
+    /* [A] all matching tones layer; lowest free voice in [0,reservation), drop when full. S11 replaces this allocator. */
+    for (i = 0; i < 16; i++) {
+        if (!pc_snd_bank_tone(accesses[a].bank, t->channel[ch].program, i, &tone) || key < tone.low || key > tone.high) continue;
+        address = SsUtGetVagAddr(accesses[a].bank, tone.vag);
+        if (address < 0) continue;
+        for (v = 0; v < limit && notes[v].active; v++);
+        if (v == limit) return;
+        notes[v] = (Note){.active=1, .access=a, .sequence=s, .channel=ch, .note=key, .velocity=velocity, .tone=tone,
+            .params={.set=PC_SPU_SET_ALL, .start=address, .repeat=address, .adsr1=tone.adsr1, .adsr2=tone.adsr2}};
+        parameters(&notes[v]);
+        if (pc_spu_voice_set(v, &notes[v].params)) { notes[v].active = 0; continue; }
+        pc_spu_key_on(1u << v);
+    }
+}
+static void update(int a, int s, int ch) {
+    int v;
+    for (v = 0; v < PC_SPU_VOICES; v++) {
+        if (notes[v].active && notes[v].access == a && notes[v].sequence == s && (ch < 0 || notes[v].channel == ch)) {
+            PcSpuVoice p;
+            parameters(&notes[v]);
+            p = notes[v].params;
+            p.set = PC_SPU_SET_VOL | PC_SPU_SET_PITCH;
+            pc_spu_voice_set(v, &p);
+        }
+    }
+}
+static int next(Track *t) {
+    if (!event(&t->reader, &t->next)) { t->state = 0; return 0; }
+    t->wait = (uint64_t)t->next.delta * t->tempo * SOUND_HZ;
+    return 1;
+}
+static int rewind_track(Track *t) {
+    int i;
+    t->reader = (Reader){t->start, t->end, 0};
+    t->tempo = t->initial_tempo;
+    t->loop_valid = 0;
+    for (i = 0; i < 16; i++) t->channel[i] = (Channel){.volume=127, .pan=64, .expression=127, .bend=8192};
+    return next(t);
+}
+static void dispatch(int a, int s) {
+    Track *t = track(a, s);
+    Event e = t->next;
+    int ch = e.status & 15;
+    Channel *c = &t->channel[ch];
+    t->events++;
+    if (observer) observer(a, s, sound_tick, e.status, e.a, e.b);
+    if (eot(&e)) {
+        silence(a, s);
+        if (t->repeats == 0 || t->repeats > 1) {
+            if (t->repeats > 1) t->repeats--;
+            rewind_track(t);
+        } else t->state = 0;
+        return;
+    }
+    if (e.status == 255) {
+        if (e.a == 0x51) t->tempo = e.tempo;
+    } else switch (e.status >> 4) {
+    case 8: note_off(a, s, ch, e.a); break;
+    case 9: if (e.b) note_on(a, s, ch, e.a, e.b); else note_off(a, s, ch, e.a); break;
+    case 12: c->program = e.a; break;
+    case 14: c->bend = e.a + e.b * 128; update(a, s, ch); break;
+    case 11:
+        switch (e.a) {
+        case 7: c->volume = e.b; update(a, s, ch); break;
+        case 10: c->pan = e.b; update(a, s, ch); break;
+        case 11: c->expression = e.b; update(a, s, ch); break;
+        case 99:
+            c->nrpn = e.b;
+            if (e.b == 20) { t->loop = t->reader; t->loop_valid = 1; t->loop_left = 0; }
+            if (e.b == 30 && t->loop_valid && t->loop_left) {
+                if (t->loop_left != 127) t->loop_left--;
+                t->reader = t->loop;
+            }
+            break;
+        case 6: if (c->nrpn == 20 && t->loop_valid) { t->loop_left = e.b; t->loop = t->reader; } break;
+        }
+        break;
+    }
+    if (!next(t)) silence(a, s);       /* mutated live RAM is checked again at every event */
+}
+/* Consume all events due in the given time budget; leftover sub-delta time crosses tempo changes exactly.
+ * A play starts zero-delta events on the first hook (tick 1), not inside the API call [A; S2 will measure]. */
+void pc_snd_seq_tick(void) {
+    int a, s;
+    sound_tick++;
+    for (a = 0; a < ACCESS_MAX; a++) if (accesses[a].open) {
+        for (s = 0; s < accesses[a].count; s++) {
+            Track *t = &accesses[a].track[s];
+            uint64_t budget = (uint64_t)t->resolution * 1000000;
+            int events = 0;
+            while (t->state == 1 && t->wait <= budget && events++ < EVENT_BUDGET) {
+                budget -= t->wait;
+                dispatch(a, s);
+            }
+            if (t->state == 1 && t->wait > budget) t->wait -= budget;
+        }
+    }
+}
+/* [A] S2 will measure: mode 0 pauses and keys off, mode 1 resumes a paused cursor or restarts otherwise;
+ * stop rewinds, close frees the access. Repeats count total plays (0 infinite). EOS is zero while paused/stopped. */
+static void play(int a, int s, int mode, int repeats) {
+    Track *t = track(a, s);
+    if (!t) return;
+    if (mode == 0) { if (t->state == 1) { t->state = 2; silence(a, s); } }
+    else if (mode == 1) {
+        if (t->state != 2) {
+            silence(a, s);
+            t->repeats = repeats < 0 ? 1 : repeats;
+            t->events = 0;
+            if (!rewind_track(t)) return;
+        }
+        t->state = 1;
+    }
+}
+void SsSeqPlay(s16 a, s8 mode, s16 repeats) {
+    pc_snd_note(PC_SND_SsSeqPlay, a, mode, repeats);
+    play(a, 0, mode, repeats);
+}
+void SsSepPlay(s16 a, s16 s, s8 mode, s16 repeats) {
+    pc_snd_note4(PC_SND_SsSepPlay, a, s, mode, repeats);
+    play(a, s, mode, repeats);
+}
+static void stop(int a, int s) {
+    Track *t = track(a, s);
+    if (t) { silence(a, s); t->state = 0; }
+}
+void func_80070114(s32 a) {
+    int s;
+    pc_snd_note(PC_SND_func_80070114, a, 0, 0);
+    if (pc_snd_seq_open(a)) for (s = 0; s < accesses[a].count; s++) stop(a, s);
+}
+void _SsSndPlay_8007013c(s32 a, s32 s) {
+    pc_snd_note(PC_SND__SsSndPlay_8007013c, a, s, 0);
+    stop(a, s);
+}
+static void close_access(int a) {
+    int s;
+    if (!pc_snd_seq_open(a)) return;
+    for (s = 0; s < accesses[a].count; s++) stop(a, s);
+    accesses[a].open = 0;
+}
+void SsSeqClose(s16 a) { pc_snd_note(PC_SND_SsSeqClose, a, 0, 0); close_access(a); }
+void SsSepClose(s16 a) { pc_snd_note(PC_SND_SsSepClose, a, 0, 0); close_access(a); }
+s16 SsIsEos(s16 a, s16 s) {
+    pc_snd_note(PC_SND_SsIsEos, a, s, 0);
+    return pc_snd_seq_playing(a, s);
+}
+static void volume(int a, int s, int left, int right) {
+    Track *t = track(a, s);
+    if (t) { t->left = clamp(left, 127); t->right = clamp(right, 127); update(a, s, -1); }
+}
+void func_80070634(s16 a, s16 left, s16 right) {
+    pc_snd_note(PC_SND_func_80070634, a, left, right);
+    volume(a, 0, left, right);
+}
+void func_80070694(s16 a, s16 s, s16 left, s16 right) {
+    pc_snd_note4(PC_SND_func_80070694, a, s, left, right);
+    volume(a, s, left, right);
+}
+void pc_snd_seq_reset(void) {
+    int v;
+    for (v = 0; v < PC_SPU_VOICES; v++) if (notes[v].active) off(v);
+    memset(accesses, 0, sizeof(accesses));
+    memset(notes, 0, sizeof(notes));
+    access_limit = track_limit = 0;
+    sound_tick = 0;
+    observer = NULL;
+}
+void pc_snd_seq_limits(int a, int s) { access_limit = clamp(a, ACCESS_MAX); track_limit = clamp(s, TRACK_MAX); }
+s32 pc_snd_seq_table_max(void) { return access_limit; }
+int pc_snd_seq_open(s32 a) { return a >= 0 && a < ACCESS_MAX && accesses[a].open; }
+int pc_snd_seq_playing(s32 a, s32 s) { Track *t = track(a, s); return t && t->state == 1; }
+u32 pc_snd_seq_event_count(int a, int s) { Track *t = track(a, s); return t ? t->events : 0; }
+int pc_snd_seq_voice(int v, PcSpuVoice *p) {
+    if (v < 0 || v >= PC_SPU_VOICES || !notes[v].active) return 0;
+    *p = notes[v].params;
+    return 1;
+}
+void pc_snd_seq_observe(PcSndSeqObserver fn) { observer = fn; }
