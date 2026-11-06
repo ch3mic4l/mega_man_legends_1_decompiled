@@ -58,11 +58,14 @@ way withdraws the credit:
             `register`, `volatile` or typedef'd counter credits nothing. The body has no break, continue, return,
             goto or label, no write to the variable and no `&` of it, and the call is in the loop's straight-line statements (no if,
             switch, while, `?:` or unproven loop round it). Every use of the counter's name in the body (a member `s.i` is none)
-            must be a plain expression use: in an expression statement, the condition of an if, switch, while or do, or a clause
-            of a `for` header. A statement naming it that is or may be a declaration (a typedef, an enumerator, a struct or union
-            member, a nested function's parameter, a `for` header declaration, `Bit (i);`), a label, case or goto, a statement
-            expression, an unevaluated operand naming it, any typeof in the body, or any other form credits no entry through that
-            loop. A parameter index takes the literal or proven-loop arguments of its call sites, if its body never writes it
+            must be a plain expression use (no C word in it but a cast's and an unparenthesised `sizeof`): in an expression
+            statement, the condition of an if, switch, while or do, a clause of a `for` header, or the initialiser of a
+            declaration with no brace, not a typedef, none of whose declarators names it (`unsigned k = i;`). A statement naming
+            it that is or may be a declaration otherwise (a typedef, an enumerator, a struct or union member, a nested
+            function's parameter, a `for` header declaration, a declarator as in `unsigned k = 0, i;`, `Bit (i);`), a label,
+            case or goto, a statement expression, an unevaluated operand naming it, any typeof in the body, or any other form
+            credits no entry through that loop.
+            A parameter index takes the literal or proven-loop arguments of its call sites, if its body never writes it
             and the read is unconditional. Any other index (`i = 0; t[i]()`, a pointer to an entry such as `p = &t[i]`) credits
             no entry.
   member    a struct member is credited only through a designated initialiser (`.m = f`) or a store to that member (`r.m = f`);
@@ -598,33 +601,53 @@ CAST_WORDS = frozenset("char short int long signed unsigned float double _Bool v
 
 
 def _typedef_names(toks, match):
-    """The names the `typedef` statements of toks may declare: their identifiers outside braces but a tag (over-approximated: a
-    parameter name of a function type counts)."""
+    """The names the `typedef` statements of toks may declare: their identifiers outside braces, brackets (an array size) and
+    parameter lists, but a tag. A `( ... )` is a parameter list after a `)`, or after an identifier unless it opens with `*`, `(`,
+    __attribute__ or an identifier before `)`, `[` or `(` (a parenthesised declarator); a group read through over-approximates
+    (`T (X)` declares X, and so does `F (T)`)."""
     out, k, n = set(), 0, len(toks)
     while k < n:
         if toks[k] != "typedef":
             k += 1
             continue
         end = _to_semi(toks, match, k, n)
-        depth = 0
-        for m in range(k + 1, end):
+        m = k + 1
+        while m < end:
             t = toks[m]
-            depth += t == "{"
-            depth -= t == "}"
-            if not depth and _is_ident(t) and t not in C_WORDS and toks[m - 1] not in ("struct", "union", "enum"):
+            if t in ("{", "[") and m in match:
+                m = match[m] + 1
+                continue
+            if t == "(" and m in match and (toks[m - 1] == ")" or (_is_ident(toks[m - 1]) and toks[m - 1] not in C_WORDS and not (
+                    toks[m + 1] in ("*", "(", "__attribute__")
+                    or (_is_ident(toks[m + 1]) and toks[m + 1] not in C_WORDS and toks[m + 2] in (")", "[", "("))))):
+                m = match[m] + 1
+                continue
+            if _is_ident(t) and t not in C_WORDS and toks[m - 1] not in ("struct", "union", "enum"):
                 out.add(t)
+            m += 1
         k = end
     return out
 
 
+def _top_cut(toks, match, a, b, sep):
+    """The indices of the `sep` tokens at the top level of toks[a:b] (outside every bracket pair)."""
+    cuts, k = [], a
+    while k < b:
+        if toks[k] == sep:
+            cuts.append(k)
+        k = match[k] + 1 if toks[k] in OPEN and k in match else k + 1
+    return cuts
+
+
 def _plain_expr(toks, a, b, v, types):
     """True when every `v` in toks[a:b] (a member `.v`, `->v` is no `v`) is a plain expression use: the span holds no brace, `;`
-    or C word but a cast's (CAST_WORDS), and no `v` follows an identifier (`Bit i`, `int i` in a parameter list), a `*` after a
-    type word or typedef name (`int *i`), or precedes an identifier."""
+    or C word but a cast's (CAST_WORDS) and sizeof (`sizeof x`; a parenthesised operand is gone), and no `v` follows an
+    identifier (`Bit i`, `int i` in a parameter list), a `*` after a type word or typedef name (`int *i`), or precedes an
+    identifier."""
     occ = [m for m in range(a, b) if toks[m] == v and not (m > a and toks[m - 1] in (".", "->"))]
     if not occ:
         return True
-    if any(t in ("{", "}", ";") or (t in C_WORDS and t not in CAST_WORDS) for t in toks[a:b]):
+    if any(t in ("{", "}", ";") or (t in C_WORDS and t not in CAST_WORDS and t != "sizeof") for t in toks[a:b]):
         return False
     for m in occ:
         if m > a and _is_ident(toks[m - 1]):
@@ -642,8 +665,9 @@ def _plain_expr(toks, a, b, v, types):
 def _plain_uses(toks, match, s, e, v, types):
     """True when every `v` in the statements toks[s:e] is a plain expression use (`_plain_expr`): in an expression statement (one
     that opens with no C word, no typedef name (`types`) and no identifier before an identifier), the condition of an if, switch,
-    while or do, the three clauses of a `for` header, or a `return`; any other place (a declaration, an enumerator, a struct
-    member, a typedef, a label, a goto, a case) is no plain use."""
+    while or do, the three clauses of a `for` header, a `return`, or the initialisers of a declaration none of whose declarators
+    names `v` (`_plain_decl`); any other place (another declaration, an enumerator, a struct member, a typedef, a label, a
+    goto, a case) is no plain use."""
     while s < e:
         s = _plain_stmt(toks, match, s, e, v, types)
         if s is None:
@@ -696,11 +720,27 @@ def _plain_stmt(toks, match, s, e, v, types):
     end = _to_semi(toks, match, s, e)
     if not any(toks[m] == v and not (m > s and toks[m - 1] in (".", "->")) for m in range(s, end)):
         return end
+    if toks[end - 1] != ";":
+        return None
     if t == "return":
         s += 1
     elif t in C_WORDS or t in types or (_is_ident(t) and s + 1 < end and _is_ident(toks[s + 1])):
-        return None                                # a declaration, or a statement that may be one
-    return end if toks[end - 1] == ";" and _plain_expr(toks, s, end - 1, v, types) else None
+        return end if _plain_decl(toks, match, s, end - 1, v, types) else None
+    return end if _plain_expr(toks, s, end - 1, v, types) else None
+
+
+def _plain_decl(toks, match, s, e, v, types):
+    """True when the declaration-like statement toks[s:e] (`;` dropped) names `v` only in plain initialisers: it holds no brace
+    and opens with no typedef, and of each of its top-level comma-separated declarators the part before its top-level `=` (the
+    specifiers, the declarator) names no `v` and the part after is `_plain_expr`."""
+    if toks[s] == "typedef" or any(t in ("{", "}") for t in toks[s:e]):
+        return False
+    for a, b in zip([s] + [c + 1 for c in _top_cut(toks, match, s, e, ",")], _top_cut(toks, match, s, e, ",") + [e]):
+        eq = _top_cut(toks, match, a, b, "=")
+        cut = eq[0] if eq else b
+        if v in toks[a:cut] or not _plain_expr(toks, cut + 1, b, v, types):
+            return False
+    return True
 
 
 def _stmts(toks, match, s, e, loops, count, touched, env):
