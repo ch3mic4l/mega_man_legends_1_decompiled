@@ -415,10 +415,28 @@ def _elements(decl, init):
     return _int(inner[0]) if len(inner) == 1 else None
 
 
+COUNTER_TYPES = frozenset({("int",), ("unsigned",), ("unsigned", "int"), ("signed",), ("signed", "int")})
+
+
+def _declared_type(toks, o, v):
+    """The type words of the last plain declaration `T v;` (or `T v = ...`) of `v` before toks[o], else None."""
+    for k in range(o - 1, 0, -1):
+        if toks[k] == v and k + 1 < len(toks) and toks[k + 1] in (";", "=") and _is_ident(toks[k - 1]):
+            m = k
+            while m and _is_ident(toks[m - 1]) and toks[m - 1] in C_WORDS | SCALAR_TYPES:
+                m -= 1
+            if m and toks[m - 1] not in (";", "{", "}"):
+                return None
+            return tuple(toks[m:k])
+    return None
+
+
 def _for_header(toks, match, o, count):
     """(variable, lo, hi) of the `for` header group opening at toks[o] when its variable provably takes every value of
-    range(lo, hi) in order: `[type] v = A; v < B (or <= B, or != B with A <= B); v++ (++v, v += 1)`, A an integer literal and B one
-    or `__ft_countof_t` (with `<`) of an array whose `count(t)` is known; else None."""
+    range(lo, hi) in order: `[T] v = A; v < B (or <= B, or != B with A <= B); v++ (++v, v += 1)`, A an integer literal, B a bare
+    integer literal or `__ft_countof_t` (with `<`) of an array whose `count(t)` is known (grouping parentheses round that one token
+    allowed; a cast, a macro expanding to anything else or any expression is no bound), and v of type int or unsigned (T in the
+    header, else the last plain `T v;` before the loop); else None."""
     parts = [], [], []
     k, seg = o + 1, 0
     while k < match[o]:
@@ -434,21 +452,16 @@ def _for_header(toks, match, o, count):
             parts[seg].append(toks[k])
         k += 1
     init, cond, step = parts
-    if len(init) < 3 or init[-2] != "=" or not _is_ident(init[-3]) or not all(_is_ident(t) for t in init[:-3]):
+    if len(init) != 3 and tuple(init[:-3]) not in COUNTER_TYPES or len(init) < 3 or init[-2] != "=" or not _is_ident(init[-3]):
         return None
     v, lo = init[-3], _int(init[-1])
+    if len(init) == 3 and _declared_type(toks, o, v) not in COUNTER_TYPES:
+        return None
     if lo is None or len(cond) < 3 or cond[0] != v:
         return None
     rest = cond[2:]
-    while True:                                    # outer parentheses and casts round the bound
-        rm = _matches(rest)
-        if _whole(rest, rm) and rest[0] == "(":
-            rest = rest[1:-1]
-        elif rest[:1] == ["("] and 0 in rm and rm[0] + 1 < len(rest) and all(_is_ident(t) for t in rest[1:rm[0]]) \
-                and rm[0] > 1:
-            rest = rest[rm[0] + 1:]
-        else:
-            break
+    while len(rest) == 3 and rest[0] == "(" and rest[2] == ")":     # grouping parentheses round the one token, nothing else
+        rest = rest[1:2]
     if len(rest) != 1:
         return None
     hi = _int(rest[0])
