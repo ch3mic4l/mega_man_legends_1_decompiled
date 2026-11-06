@@ -193,10 +193,10 @@ void func_8010089C(void) {
 
 /* When f04 is 0 and Sce_flag_test(2) is zero: func_80103AB0(0x11), f04 = 0xFF. */
 void func_8010093C(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0 && Sce_flag_test(2) == 0) {
+    StgRec *rec = (StgRec *)h;
+    if (rec->f04 == 0 && Sce_flag_test(2) == 0) {
         func_80103AB0(0x11);
-        arg0->f04 = 0xFF;
+        rec->f04 = 0xFF;
     }
 }
 
@@ -390,19 +390,19 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80100BF8);
 
 /* When f04 is 0: calls func_80103AB0(0x16), then sets f04 = 0xFF. */
 void func_80100ECC(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+    StgRec *rec = (StgRec *)h;
+    if (rec->f04 == 0) {
         func_80103AB0(0x16);
-        arg0->f04 = 0xFF;
+        rec->f04 = 0xFF;
     }
 }
 
 /* When f04 is 0: func_80103AB0(0x12), then f04 = 0xFF. */
 void func_80100F10(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+    StgRec *rec = (StgRec *)h;
+    if (rec->f04 == 0) {
         func_80103AB0(0x12);
-        arg0->f04 = 0xFF;
+        rec->f04 = 0xFF;
     }
 }
 
@@ -472,13 +472,14 @@ void func_801010C8(TitleCtl *ctl) {
 
 /* When f04 is 0: func_80103AB0(0x15), then f04 = 0xFF. */
 void func_80101114(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+    StgRec *rec = (StgRec *)h;
+    if (rec->f04 == 0) {
         func_80103AB0(0x15);
-        arg0->f04 = 0xFF;
+        rec->f04 = 0xFF;
     }
 }
 
+/* No-op handler; leaves the supplied record unchanged. */
 void func_80101158(TitleCtl *ctl) {}
 
 /* When state is 0: func_80103AB0(0x13), func_80103AB0(0x25), state = 0xFF (the same body as func_801010C8). */
@@ -492,192 +493,193 @@ void func_80101160(TitleCtl *ctl) {
 
 /* When f04 is 0: func_80103AB0(0x15), then f04 = 0xFF. */
 void func_801011AC(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+    StgRec *rec = (StgRec *)h;
+    if (rec->f04 == 0) {
         func_80103AB0(0x15);
-        arg0->f04 = 0xFF;
+        rec->f04 = 0xFF;
     }
 }
 
 /* When f04 is 0: func_80103AB0(0x17), then f04 = 0xFF. */
 void func_801011F0(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+    StgRec *rec = (StgRec *)h;
+    if (rec->f04 == 0) {
         func_80103AB0(0x17);
-        arg0->f04 = 0xFF;
+        rec->f04 = 0xFF;
     }
 }
 
 /* When f04 is 0: func_80103AB0(0x18), then f04 = 0xFF. */
 void func_80101234(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+    StgRec *rec = (StgRec *)h;
+    if (rec->f04 == 0) {
         func_80103AB0(0x18);
-        arg0->f04 = 0xFF;
+        rec->f04 = 0xFF;
     }
 }
 
 /* When f04 is 0: func_80103AB0(0x19), then f04 = 0xFF. */
 void func_80101278(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+    StgRec *rec = (StgRec *)h;
+    if (rec->f04 == 0) {
         func_80103AB0(0x19);
-        arg0->f04 = 0xFF;
+        rec->f04 = 0xFF;
     }
 }
 
+/* No-op handler; leaves the supplied record unchanged. */
 void func_801012BC(TitleCtl *ctl) {}
 
 /* When f04 is 0: func_80103AB0(0x13), then f04 = 0xFF. */
 void func_801012C4(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+    StgRec *rec = (StgRec *)h;
+    if (rec->f04 == 0) {
         func_80103AB0(0x13);
-        arg0->f04 = 0xFF;
+        rec->f04 = 0xFF;
     }
 }
 
 /* When f04 is 0: func_80103AB0(0x15), then f04 = 0xFF. */
 void func_80101308(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+    StgRec *rec = (StgRec *)h;
+    if (rec->f04 == 0) {
         func_80103AB0(0x15);
-        arg0->f04 = 0xFF;
+        rec->f04 = 0xFF;
     }
 }
 
 /* When f04 is 0: func_80103AB0(0x1A), then f04 = 0xFF. */
 void func_8010134C(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+    StgRec *rec = (StgRec *)h;
+    if (rec->f04 == 0) {
         func_80103AB0(0x1A);
-        arg0->f04 = 0xFF;
+        rec->f04 = 0xFF;
     }
 }
 
 /* When f04 is 0: func_80103AB0(0x1B), then f04 = 0xFF. */
 void func_80101390(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+    StgRec *rec = (StgRec *)h;
+    if (rec->f04 == 0) {
         func_80103AB0(0x1b);
-        arg0->f04 = 0xFF;
+        rec->f04 = 0xFF;
     }
 }
 
 /* When f04 is 0: func_80103AB0(0x1C), then f04 = 0xFF. */
 void func_801013D4(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+    StgRec *rec = (StgRec *)h;
+    if (rec->f04 == 0) {
         func_80103AB0(0x1c);
-        arg0->f04 = 0xFF;
+        rec->f04 = 0xFF;
     }
 }
 
 /* When f04 is 0: func_80103AB0(0x1D), then f04 = 0xFF. */
 void func_80101418(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+    StgRec *rec = (StgRec *)h;
+    if (rec->f04 == 0) {
         func_80103AB0(0x1d);
-        arg0->f04 = 0xFF;
+        rec->f04 = 0xFF;
     }
 }
 
 /* When f04 is 0: func_80103AB0(0x1E), then f04 = 0xFF. */
 void func_8010145C(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+    StgRec *rec = (StgRec *)h;
+    if (rec->f04 == 0) {
         func_80103AB0(0x1e);
-        arg0->f04 = 0xFF;
+        rec->f04 = 0xFF;
     }
 }
 
 /* When f04 is 0: func_80103AB0(0x1F), then f04 = 0xFF. */
 void func_801014A0(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+    StgRec *rec = (StgRec *)h;
+    if (rec->f04 == 0) {
         func_80103AB0(0x1f);
-        arg0->f04 = 0xFF;
+        rec->f04 = 0xFF;
     }
 }
 
 /* When f04 is 0: func_80103AB0(0x20), then f04 = 0xFF. */
 void func_801014E4(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+    StgRec *rec = (StgRec *)h;
+    if (rec->f04 == 0) {
         func_80103AB0(0x20);
-        arg0->f04 = 0xFF;
+        rec->f04 = 0xFF;
     }
 }
 
 /* When f04 is 0: func_80103AB0(0x21), then f04 = 0xFF. */
 void func_80101528(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+    StgRec *rec = (StgRec *)h;
+    if (rec->f04 == 0) {
         func_80103AB0(0x21);
-        arg0->f04 = 0xFF;
+        rec->f04 = 0xFF;
     }
 }
 
 /* When f04 is 0: func_80103AB0(0x22), then f04 = 0xFF. */
 void func_8010156C(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+    StgRec *rec = (StgRec *)h;
+    if (rec->f04 == 0) {
         func_80103AB0(0x22);
-        arg0->f04 = 0xFF;
+        rec->f04 = 0xFF;
     }
 }
 
 /* When f04 is 0: func_80103AB0(0x23), then f04 = 0xFF. */
 void func_801015B0(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+    StgRec *rec = (StgRec *)h;
+    if (rec->f04 == 0) {
         func_80103AB0(0x23);
-        arg0->f04 = 0xFF;
+        rec->f04 = 0xFF;
     }
 }
 
 /* When f04 is 0: func_80103AB0(0x24), then f04 = 0xFF. */
 void func_801015F4(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+    StgRec *rec = (StgRec *)h;
+    if (rec->f04 == 0) {
         func_80103AB0(0x24);
-        arg0->f04 = 0xFF;
+        rec->f04 = 0xFF;
     }
 }
 
 /* When f04 is 0: func_80103AB0(0x22), then f04 = 0xFF. */
 void func_80101638(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+    StgRec *rec = (StgRec *)h;
+    if (rec->f04 == 0) {
         func_80103AB0(0x22);
-        arg0->f04 = 0xFF;
+        rec->f04 = 0xFF;
     }
 }
 
 /* When f04 is 0: func_80103AB0(0x23), then f04 = 0xFF. */
 void func_8010167C(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+    StgRec *rec = (StgRec *)h;
+    if (rec->f04 == 0) {
         func_80103AB0(0x23);
-        arg0->f04 = 0xFF;
+        rec->f04 = 0xFF;
     }
 }
 
 /* When f04 is 0: func_80103AB0(0x24), then f04 = 0xFF. */
 void func_801016C0(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+    StgRec *rec = (StgRec *)h;
+    if (rec->f04 == 0) {
         func_80103AB0(0x24);
-        arg0->f04 = 0xFF;
+        rec->f04 = 0xFF;
     }
 }
 
 /* Switch on f04: 0 -> when Sce_flag_test(0x235) is non-zero, func_8001DA8C(0x7E2, 0x7E3, 0x7E4, 0x7E8) in turn; 0xFF -> returns 1. Otherwise (after the 0 case)
  * func_8001DA8C(0x1FF) and returns 0. */
 s32 func_80101704(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *rec = (StgRec *)h;
 
-    switch (arg0->f04) {
+    switch (rec->f04) {
     case 0:
         if (Sce_flag_test(0x235U) != 0) {
             func_8001DA8C(0x7E2U);
@@ -695,8 +697,8 @@ s32 func_80101704(TitleCtl *h) {
 
 /* When f04 is 0 and Sce_flag_test(0x235) is non-zero: func_8001DA8C(0x7E2, 0x7E3, 0x7E4, 0x7E8) in turn. Then func_8001DA8C(0x1FF); returns 0. */
 s32 func_80101778(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0 && Sce_flag_test(0x235) != 0) {
+    StgRec *rec = (StgRec *)h;
+    if (rec->f04 == 0 && Sce_flag_test(0x235) != 0) {
         func_8001DA8C(0x7E2);
         func_8001DA8C(0x7E3);
         func_8001DA8C(0x7E4);
@@ -708,8 +710,8 @@ s32 func_80101778(TitleCtl *h) {
 
 /* The same body as func_80101778: when f04 is 0 and Sce_flag_test(0x235) is non-zero: func_8001DA8C(0x7E2, 0x7E3, 0x7E4, 0x7E8) in turn; then func_8001DA8C(0x1FF); returns 0. */
 s32 func_801017D8(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0 && Sce_flag_test(0x235) != 0) {
+    StgRec *rec = (StgRec *)h;
+    if (rec->f04 == 0 && Sce_flag_test(0x235) != 0) {
         func_8001DA8C(0x7E2);
         func_8001DA8C(0x7E3);
         func_8001DA8C(0x7E4);
@@ -784,10 +786,10 @@ u8 *func_8010FD1C(u16 *, u8, u8, s16, u32, u8);
 /* D_801152E0 = 1. Case 0 (arg0): four records are made by func_8010FD1C(p, byte, byte, half, word, 0) with p = D_80115148, then +8 halfwords each time, and the byte/half/word
  * fields read from D_80115150, D_80115160, D_80115170, D_80115180 (16 bytes apart); their PS1 addresses go to D_8011CA70[0..3]. Case 1: the same with p = D_80115188 and the
  * fields at D_80115190, D_801151A0, D_801151B0, D_801151C0. */
-void func_80101918(s32 arg0) {
+void func_80101918(s32 variant) {
     u16 *p;
     D_801152E0 = 1;
-    switch (arg0) {
+    switch (variant) {
     case 0:
         p = D_80115148;
         D_8011CA70[0] = PS1_A(func_8010FD1C(p, D_80115150, D_80115151, D_80115152, D_80115154, 0));
@@ -909,8 +911,8 @@ void func_8001B314(void);
 /* The title controller's state handler (D_80115370): state f06 counts up through the switch (cases 0 to 11, most fall into the next); the callback record at
  * cb (byte 0 = 0xFF: none, byte 1 = its answer, the word at 4 its per-frame code) runs after it in states 2 and up, and in states 3 to 10 a finished CD read
  * (func_8001DE84) restarts the sequence at state 11 with the player record's draw vector set again. */
-void func_80101D54(StgRec *arg0) {
-    TitleCtl *c = (TitleCtl *)arg0;
+void func_80101D54(StgRec *rec) {
+    TitleCtl *c = (TitleCtl *)rec;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *r;
 
@@ -1706,8 +1708,8 @@ extern u8 D_801162EC[], D_8011630C[], D_8011639C[];
  * when it is finished and whose word at 4 is its per-frame code): a sequence of 8 states (0 to 7, most fall into the next) that sets the player record's
  * draw vector for the stage's variant (Sce_flag_test(0x16)) and turns the player to the first object; the callback runs after it in states 1 to 4, and a
  * finished CD read (func_8001DE84) in states 1 to 6 jumps to state 7 with the draw vector set again. */
-void func_80103578(StgRec *arg0) {
-    TitleCtl *c = (TitleCtl *)arg0;
+void func_80103578(StgRec *rec) {
+    TitleCtl *c = (TitleCtl *)rec;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *r = PS1_P(StgRec, D_8011CB30[0]);
     StgRec *r0 = PS1_P(StgRec, D_8011CB30[0]); /* a second load of the same word: cc1 turns it into a copy of r, which the original keeps for state 3 */
@@ -1883,8 +1885,8 @@ extern u32 D_8011536C;
 
 /* D_8011536C = 0. With e = D_80116578[(s8)arg0]: for i in 0..e->f0 - 1, p = the byte record at e->f4 + i * 20 (PS1 address), idx = *p; func_8001EAE8(p);
  * D_8011CB30[idx] = D_800C4C6C[idx]; mask 0x20 of byte 6 of that record is cleared; D_8011536C |= 0x80000000 >> idx. */
-void func_80103AB0(s32 arg0) {
-    StgEnt8 *e = &D_80116578[(s8)arg0];
+void func_80103AB0(s32 entry_index) {
+    StgEnt8 *e = &D_80116578[(s8)entry_index];
     s16 i; /* asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
     s32 idx;
     u32 rec;
@@ -2319,6 +2321,7 @@ void func_8010489C(StgRec *obj) {
     PS1_FN(StgFn, D_801166B4[obj->f04])(obj);
 }
 
+/* No-op handler; leaves the supplied record unchanged. */
 void func_801048D8(StgHdlRec *scene) {}
 
 INCLUDE_RODATA("asm/us/ovl/st03/nonmatchings/text", D_80100108);

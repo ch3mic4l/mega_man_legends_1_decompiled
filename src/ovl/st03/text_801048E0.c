@@ -148,10 +148,10 @@ extern u32 D_80116790[];
 
 /* Calls the handler D_80116790[f0C](rec), then func_80030150 on the words at +0x428 and +0x438,
  * and again on the word at +0x1C and pos. */
-void func_80104A74(StgRec *arg0) {
-    PS1_FN(StgFn, D_80116790[arg0->f0C])(arg0);
-    func_80030150(((PlSavedMotionArr *)arg0)->savedFix.values, ((PlSavedMotionArr *)arg0)->savedPos.values); /* PS1-layout */
-    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout */
+void func_80104A74(StgRec *rec) {
+    PS1_FN(StgFn, D_80116790[rec->f0C])(rec);
+    func_80030150(((PlSavedMotionArr *)rec)->savedFix.values, ((PlSavedMotionArr *)rec)->savedPos.values); /* PS1-layout */
+    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
 }
 
 void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
@@ -243,6 +243,7 @@ void func_80104B80(StgHdlRec *scene) {
     }
 }
 
+/* No-op handler; leaves the supplied record unchanged. */
 void func_80104CFC(StgHdlRec *scene) {}
 
 void func_8001F158(void);
@@ -312,10 +313,10 @@ extern u32 D_80116860[];
 
 /* Calls the handler D_80116860[f0C](rec), then func_80030150 on the words at +0x428 and +0x438,
  * and again on the word at +0x1C and pos. */
-void func_80104EBC(StgRec *arg0) {
-    PS1_FN(StgFn, D_80116860[arg0->f0C])(arg0);
-    func_80030150(((PlSavedMotionArr *)arg0)->savedFix.values, ((PlSavedMotionArr *)arg0)->savedPos.values); /* PS1-layout */
-    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout */
+void func_80104EBC(StgRec *rec) {
+    PS1_FN(StgFn, D_80116860[rec->f0C])(rec);
+    func_80030150(((PlSavedMotionArr *)rec)->savedFix.values, ((PlSavedMotionArr *)rec)->savedPos.values); /* PS1-layout */
+    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
 }
 
 u8 *func_8001EAE8(u8 *arg0);
@@ -3214,8 +3215,8 @@ void func_8010A344(StgRec *rec) {
 
 /* Returns by (arg0 & 0xFF): 0 for 0, 0x39 and 0x50; 1 for 0x11; 9 for 0x2A; 8 or 9 (8 | (rand()
  * & 1)) for 0x53; 8 otherwise. */
-s32 func_8010A3AC(s32 arg0) {
-    switch (arg0 & 0xFF) {
+s32 func_8010A3AC(s32 kind) {
+    switch (kind & 0xFF) {
     case 0:
     case 0x39:
     case 0x50:
@@ -3232,13 +3233,13 @@ s32 func_8010A3AC(s32 arg0) {
 }
 
 /* Returns 1 when (arg0 & 0xFF) == 0x11, else 0. */
-s32 func_8010A44C(s32 arg0) {
-    return (arg0 & 0xFF) == 0x11;
+s32 func_8010A44C(s32 kind) {
+    return (kind & 0xFF) == 0x11;
 }
 
 /* Returns 0 when arg0 is 0x39, 0x4C or 0x4D, else 1. */
-s32 func_8010A45C(u8 arg0) {
-    switch (arg0) {
+s32 func_8010A45C(u8 kind) {
+    switch (kind) {
     case 0x39:
     case 0x4C:
     case 0x4D:

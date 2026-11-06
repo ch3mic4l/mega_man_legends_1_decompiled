@@ -228,47 +228,47 @@ void func_8010B63C(StgRec *arg0);
  * it toward the player; 2, 5 and 7 wait for the message window flag 0x08000000 of D_80098A58 to clear and advance the script (func_8001F158); 8 resets
  * the record (f0C = 0x5C) once the scene byte D_800C4C48 is 0. func_80051B68 runs in every step. */
 void func_8010B444(u8 *rec) {
-    StgRec *arg0 = (StgRec *)rec;
+    StgRec *obj = (StgRec *)rec;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     /* unused frame slot shared with the sibling functions func_8010CD68 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger than the locals need */
 
-    switch (arg0->f08) {
+    switch (obj->f08) {
     case 0:
-        func_8010B63C(arg0);
-        arg0->f08 += 1;
-        arg0->f56 = (u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&PS1_P(StgRec, D_800C4C6C[0])->pos, arg0->f56, 0x800);
+        func_8010B63C(obj);
+        obj->f08 += 1;
+        obj->f56 = (u16)obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&PS1_P(StgRec, D_800C4C6C[0])->pos, obj->f56, 0x800);
         break;
     case 1:
         if (D_800C4C51 != 3) {
             break;
         }
-        func_800322A8((u8 *)arg0, 8, 0);
+        func_800322A8((u8 *)obj, 8, 0);
         func_80053A08(0, 0xB5);
-        arg0->f09 = 0;
-        arg0->f08 += 1;
+        obj->f09 = 0;
+        obj->f08 += 1;
         break;
     case 3:
         if (D_800C4C51 != 5) {
             break;
         }
-        arg0->f56 = (u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800);
-        arg0->f08++; /* `++`, not `+= 1`: the latter loads f08 after f56 (3 lines) */
+        obj->f56 = (u16)obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x800);
+        obj->f08++; /* `++`, not `+= 1`: the latter loads f08 after f56 (3 lines) */
         break;
     case 4:
-        func_800322A8((u8 *)arg0, 8, 0);
+        func_800322A8((u8 *)obj, 8, 0);
         func_80053A08(0, 0xB7);
-        arg0->f09 = 0;
-        arg0->f08 += 1;
+        obj->f09 = 0;
+        obj->f08 += 1;
         break;
     case 6:
         if (D_800C4C51 != 7) {
             break;
         }
-        func_800322A8((u8 *)arg0, 8, 0);
+        func_800322A8((u8 *)obj, 8, 0);
         func_80053A08(0, 0xB9);
-        arg0->f09 = 0;
-        arg0->f08 += 1;
+        obj->f09 = 0;
+        obj->f08 += 1;
         break;
     case 2:
     case 5:
@@ -277,24 +277,24 @@ void func_8010B444(u8 *rec) {
             break;
         }
         func_8001F158();
-        arg0->f08 += 1;
+        obj->f08 += 1;
         break;
     case 8:
         if (D_800C4C48[0] != 0) {
             break;
         }
-        arg0->f0B = 0;
-        arg0->state = 0;
-        arg0->f09 = 0;
-        arg0->f08 = 0;
-        arg0->f0C = 0x5C;
-        arg0->f0F = 0;
-        arg0->f0E = 0;
-        arg0->f0D = 0;
-        arg0->f04 = 0;
+        obj->f0B = 0;
+        obj->state = 0;
+        obj->f09 = 0;
+        obj->f08 = 0;
+        obj->f0C = 0x5C;
+        obj->f0F = 0;
+        obj->f0E = 0;
+        obj->f0D = 0;
+        obj->f04 = 0;
         break;
     }
-    func_80051B68((u8 *)arg0, 1, -1, 0);
+    func_80051B68((u8 *)obj, 1, -1, 0);
 }
 
 /* Set-up: f64 = 0x80, f00 |= 2, func_8002F9C4(rec, rec + 3), f158 = 0x02000200, the word at f15C = 0x200, f15E = 0x4210, f78 = 0. pos.y = func_80048E6C(rec)
@@ -447,39 +447,39 @@ extern u8 D_801170D4[];
  * f46, f48 and the word at +0x350 are cleared, f09 = 0, f0C = 0. */
 #ifdef NON_MATCHING
 void func_8010BA38(u8 *rec) {
-    StgRec *arg0 = (StgRec *)rec;
+    StgRec *obj = (StgRec *)rec;
     s32 h;
 
-    arg0->f54 = 0;
-    arg0->f58 = 0;
-    arg0->f64 = 0x40;
-    arg0->f00 |= 2;
-    func_8002F9C4((u8 *)arg0, NULL);
-    arg0->f158 = 0x02000200;
+    obj->f54 = 0;
+    obj->f58 = 0;
+    obj->f64 = 0x40;
+    obj->f00 |= 2;
+    func_8002F9C4((u8 *)obj, NULL);
+    obj->f158 = 0x02000200;
     /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout; word store over the halfword pair, f15E is written next; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
-    arg0->f15E = 0x4210;
-    arg0->f78 = PS1_A(D_801170D4);
-    h = func_80048E6C((u8 *)arg0);
-    arg0->pos.y = h;
-    arg0->f20 = (u32)(s32)(s16)h << 0x10;
-    arg0->f360 = 0xA;
-    arg0->f44 = 0x80;
-    arg0->f6E = 0;
-    arg0->fB0 = 0;
-    arg0->fB2 = 0;
-    arg0->f10 = 0;
-    arg0->f362 = 0;
-    arg0->f364 = 0;
-    arg0->f74 = 0;
-    *(u32 *)&arg0->sub = 0;
-    *(u32 *)&arg0->sub.f4 = 0;
-    arg0->f46 = 0;
-    arg0->f48 = 0;
-    *(u32 *)((u8 *)arg0 + 0x350) = 0; /* PS1-layout */
-    *(u32 *)&arg0->f354 = 0x80;
-    arg0->f09 = 0;
-    arg0->f0C = 0;
+    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout; word store over the halfword pair, f15E is written next; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
+    obj->f15E = 0x4210;
+    obj->f78 = PS1_A(D_801170D4);
+    h = func_80048E6C((u8 *)obj);
+    obj->pos.y = h;
+    obj->f20 = (u32)(s32)(s16)h << 0x10;
+    obj->f360 = 0xA;
+    obj->f44 = 0x80;
+    obj->f6E = 0;
+    obj->fB0 = 0;
+    obj->fB2 = 0;
+    obj->f10 = 0;
+    obj->f362 = 0;
+    obj->f364 = 0;
+    obj->f74 = 0;
+    *(u32 *)&obj->sub = 0;
+    *(u32 *)&obj->sub.f4 = 0;
+    obj->f46 = 0;
+    obj->f48 = 0;
+    *(u32 *)((u8 *)obj + 0x350) = 0; /* PS1-layout */
+    *(u32 *)&obj->f354 = 0x80;
+    obj->f09 = 0;
+    obj->f0C = 0;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010B444", func_8010BA38);
