@@ -1071,6 +1071,9 @@ _Static_assert(FT_SAME_TYPE(shl_0d__func_800D8D08, func_800D8D08), "shl_0d step 
 FTG_D(FTG_ST15_02B8, st15__func_801002B8, (s8 a), (a), a, 0, 0)
 void func_801002B8(s8);
 _Static_assert(FT_SAME_TYPE(st15__func_801002B8, func_801002B8), "st15 lookup double type");
+FTG_D(FTG_ST1E_1E3C, st1e__func_80101E3C, (StgRec * a), (a), a, 0, 0)
+void func_80101E3C(StgRec *);
+_Static_assert(FT_SAME_TYPE(st1e__func_80101E3C, func_80101E3C), "st1e step double type");
 /* st03's func_801007B4 (C, called by Stg_entry_setup in its own translation unit: FUNCTEST_OVL_DOUBLES; st03_Stg_entry_setup.c) */
 FTG_D(FTG_ST03_7B4, st03__func_801007B4, (void), (), 0, 0, 0)
 /* st03's func_80103AB0 and func_80103BA0 (C, called by func_80100BF8 in its own translation unit: FUNCTEST_OVL_DOUBLES; st03_func_80100BF8.c) */
@@ -2393,6 +2396,17 @@ FTG_D(FTG_ST0B_3410, st0b__func_80103410, (void *a, void *b), (a,b), a,b,0)
 FTG_D(FTG_ST0B_3C10, st0b__func_80103C10, (void *a, void *b), (a,b), a,b,0)
 
 FTG_D(FTG_ST0B_444C, st0b__func_8010444C, (void *a, void *b), (a,b), a,b,0)
+/* st0b's func_8010CD90 and func_8010B8D4 (C, called by func_8010CC94 and func_8010B6D8 in their own translation unit: FUNCTEST_OVL_DOUBLES) */
+FTG_D(FTG_ST0B_CD90, st0b__func_8010CD90, (StgRec * a), (a), a, 0, 0)
+void func_8010CD90(StgRec *);
+_Static_assert(FT_SAME_TYPE(st0b__func_8010CD90, func_8010CD90), "st0b step double type");
+FTG_D(FTG_ST0B_B8D4, st0b__func_8010B8D4, (StgRec * a, s16 b), (a, b), a, b, 0)
+void func_8010B8D4(StgRec *, s16);
+_Static_assert(FT_SAME_TYPE(st0b__func_8010B8D4, func_8010B8D4), "st0b setup double type");
+/* st19's func_80107DD4 (the step func_80107724 runs last, in its own translation unit: FUNCTEST_OVL_DOUBLES) */
+FTG_D(FTG_ST19_7DD4, st19__func_80107DD4, (StgRec * a), (a), a, 0, 0)
+void func_80107DD4(StgRec *);
+_Static_assert(FT_SAME_TYPE(st19__func_80107DD4, func_80107DD4), "st19 step double type");
 
 int ft_solsw100_entry_wrap;
 void __real_func_8002F9EC(u8 *, u8 *);
