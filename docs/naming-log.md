@@ -2733,3 +2733,7 @@ Reverted local/parameter proposals (the entire function was restored; no body re
 | `st0b/text.c:func_80100A64` | `var_a0` → `request` | inherited form finding (plain form or uncommented required form) |
 | `st0b/text.c:func_80100AF8` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
 | `st0b/text.c:func_80100FDC` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+
+## m7-solsw127 r1
+
+`st0d:func_80102068` is MATCHING with the typed init cursor supplying both the handler argument and `f02`. The existing behaviour comment stays; parameters and locals are now `obj`, `animation`, and `init`. The actor kind is not identified, so the function retains its address name; `D_8010D440`, the scene-work declaration, and shared member names retain their spellings. The identical st17 `func_80108A28` is outside the pool and was not edited. The existing `st0d_func_80102068` equivalence fixture is retained.
