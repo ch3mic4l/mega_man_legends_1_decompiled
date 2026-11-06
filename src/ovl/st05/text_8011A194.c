@@ -413,7 +413,7 @@ void func_80110970(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
 void func_80110B78(StgRec *arg0);
 extern u32 D_80131364[];
-void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80110B98(ObjHdr *h);
 void func_80111430(u8 *arg0, u8 arg1);
 void func_80111450(u8 *arg0, u8 arg1);
@@ -2562,7 +2562,7 @@ s32 func_8011DA0C(StgRec *obj) {
     return 1;
 }
 
-void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 D_80131A5C[];
 
 /* Runs the state handler that the table D_80131A5C holds at the byte f08 with the record. Then, when the mask 2 of f00 is set and
