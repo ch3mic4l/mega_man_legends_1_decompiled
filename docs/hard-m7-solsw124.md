@@ -77,3 +77,11 @@ Remove `StgTabRec *sub`, reading and writing its timer as
 The timer read and write touch the same field, so they do not supply two distinct field uses.
 The asm's timer load follows the calls; hoisting its value would change that contract and is not
 the 2026-11-03 early-load case.
+
+### `func_80109E5C` — unchanged FUNCTIONAL
+
+The original D7 body scratch-matches. No earlier hard-log entry was found for this function.
+Remove the early cursor and inline `(St19Ent *)obj->f4E0` at every script call:
+**18 differing lines, score 764, 192/204 bytes**. No promotion; original restored.
+The asm saves the cursor across the initial call; this function does not access distinct cursor
+fields. The 2026-11-03 load-before-call ruling does not permit the original early address.
