@@ -587,10 +587,10 @@ void func_80106018(StgRec *rec) {
 
 extern u8 D_80130638[0x14]; /* a 0x14-byte spawn record */
 
-/* Event handler keyed by f10: at 1, releases the f24 record and sets
- * the player mode, saved position, saved rotation and flag masks.
- * Calls func_8001EAE8 and func_80106F38; selected later f10 values
- * choose shared sequences through Stg_sequence_pair_select_first/second. */
+/* Event handler on f10: at 1, clears mask 0x80 of state, passes f24 to func_80031A4C,
+ * sets the player's kind, saved position/rotation and flag masks, selects sequence pair 4
+ * and calls func_8001EAE8 and func_80106F38(0xF). Cases 0x2D, 0x37 and 0x78 each make
+ * one Stg_sequence_pair_select_first/second call. */
 void func_80106278(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
