@@ -2561,3 +2561,33 @@ Deferred candidates; baseline code and comments retained:
 | `st03 func_801105B8` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
 | `st03 func_80110D70` | `arg0` to `rec`, `sp10` to `scale` | Existing extentlint findings require a body or layout-annotation change. |
 | `st03 func_801111A4` | `arg0` to `rec`, `temp_a1` to `path_offset`, `temp_v0` to `distance` | Existing extentlint findings require a body or layout-annotation change. |
+
+### src/ovl/st03/text_80111524.c
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st03 0x80112300` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x80112324` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x801125F8` | short handler comment | local / comment | The body updates height and movement and branches on the result of func_8004B414. |
+| `st03 0x80112B18` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x801132AC` | short handler comment | local / comment | The handler body is empty and leaves its argument unchanged. |
+| `st03 0x801132B4` | short handler comment | local / comment | The handler body is empty and leaves its argument unchanged. |
+| `st03 0x801133AC` | short handler comment | local / comment | The handler body is empty and leaves its argument unchanged. |
+| `st03 0x8011348C` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x8011379C` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+
+Deferred candidates; baseline code and comments retained:
+
+| Address | Proposed locals | Reason |
+|---|---|---|
+| `st03 func_80112190` | `arg0` to `rec` | func_80112190: `(u16 *)&rec->state` reads past the field `state` (1 bytes): base the view on the enclosing record, `(T *)((u8 *)rec + 0xOFF) /* PS1-layout */`. |
+
+### Families and remaining work
+
+The st1d tint copy at `0x80109768` takes `Stg_state_tint_step_alt`: its family is already named `Stg_state_tint_step`, and st1d already defines that name at `0x8010E384`. `tools/rename.py` updated its symbols and consumers; the same-overlay historical reference was reviewed and updated. No other overlay was renamed.
+
+Proposed `st03:func_8010A4EC` to `Stg_player_in_front_box` was restored: its rename exposes four duplicate declarations and the existing player-position access in `func_80109AF0`. Its entire 18-overlay family was free in all six branch checks, but those repairs exceed this naming-only pass. The existing named family copies remain named, and the remaining address-named copies await later work.
+
+`src/ovl/st03/text_8010A5D0.c`: `func_8010A788` (rec, animation), `func_8010B2CC` (rec) remain proposals because of existing extent findings.
+
+No globals, fields, types or source filenames were renamed. Unknown object identities and offset fields retain their existing names. FUNCTIONAL symbols stay address-named; only their local identifiers or missing human comments were considered. The prohibited functions and frame family were untouched.
