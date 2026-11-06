@@ -711,7 +711,8 @@ static void scene_apply(const MixScene *s) {
 }
 
 /* Render the scene with pc_spu_render (mix_got), then build it again and compute the same frames independently (mix_want):
- * each keyed voice stepped alone for its enveloped sample, times its reference level, plus the CD frame times its volume,
+ * each keyed voice stepped alone for its raw sample and envelope level, the sample times (envelope * reference level) >> 15
+ * (psx-spx), plus the CD frame times its volume,
  * the sum saturated, times the main level, saturated. The voices' states after both runs must agree (the mixer leaves the
  * key-on state, ENDX and the playback position as the voices alone make them). */
 static void scene_check(const MixScene *s) {
@@ -731,10 +732,11 @@ static void scene_check(const MixScene *s) {
 
         for (i = 0; i < s->n; i++) {
             int16_t o[2];
+            int64_t env = pc_spu_voice_step(s->voice[i].v, o);
 
-            pc_spu_voice_step(s->voice[i].v, o);
-            sum[0] += ref_scale(o[1], ref_level(s->voice[i].vol_l));
-            sum[1] += ref_scale(o[1], ref_level(s->voice[i].vol_r));
+            /* psx-spx: the effective level is (ENVX * VOLX) >> 15, then it scales the raw sample */
+            sum[0] += ref_scale(o[0], floor_div(env * ref_level(s->voice[i].vol_l), 32768));
+            sum[1] += ref_scale(o[0], floor_div(env * ref_level(s->voice[i].vol_r), 32768));
         }
         if ((unsigned)f < s->cd_frames) {
             sum[0] += ref_scale(mix_cd[f][0], s->cd_l);
@@ -819,6 +821,47 @@ static void test_mix_negative(void) {
     pc_spu_volume_level(PC_SPU_MAIN, lr);
     EQ(lr[0], -0x8000);
     EQ(lr[1], -0x2000);
+}
+
+/* The envelope and volume order, numbers worked by hand from psx-spx: one looping block whose sample 0 is nibble 3 at shift 0
+ * (12288), pitch CA0h. The fifth tick (counter 3280h: n = 3, Gaussian index 28h) puts the impulse on the oldest tap,
+ * g[0FFh - 28h] = g[0D7h] = 0A6Ch = 2668, so the raw sample is 2668 * 12288 >> 15 = 1000, the envelope 7FFFh.
+ *   left  VOLX 7FFEh (3FFFh): (7FFFh * 32766) >> 15 = 32765;  1000 * 32765 >> 15 = 999
+ *   right VOLX -7FFEh (4001h): (7FFFh * -32766) >> 15 = -32766; 1000 * -32766 >> 15 = -1000
+ * and the main volume 4000h (-8000h) negates both exactly: -999 and 1000. Scaling the sample by the envelope first (999)
+ * and then by the volume gives -998 and 999. */
+static void test_mix_env_order(void) {
+    u8 b[16];
+    int16_t o[2], frames[5][2];
+    PcSpuVoice p;
+    s32 env = 0;
+    int t;
+
+    pc_spu_reset();
+    make_block1(b, 0, 0, PC_SPU_FLAG_START | PC_SPU_FLAG_END | PC_SPU_FLAG_REPEAT, 0, 0, 3);
+    put_block(BLK_HIGH, b);
+    set_voice(5, BLK_HIGH, BLK_HIGH, 0x0CA0);
+    pc_spu_key_on(1u << 5);
+    for (t = 0; t < 5; t++) {               /* the voice alone: the raw sample and the envelope of tick 5 */
+        env = pc_spu_voice_step(5, o);
+    }
+    EQ(o[0], 1000);
+    EQ(env, 0x7FFF);
+
+    pc_spu_reset();
+    put_block(BLK_HIGH, b);
+    memset(&p, 0, sizeof(p));
+    p.set = PC_SPU_SET_ALL;
+    p.vol_l = 0x3FFF;
+    p.vol_r = 0x4001;
+    p.pitch = 0x0CA0;
+    p.start = p.repeat = BLK_HIGH;
+    EQ(pc_spu_voice_set(5, &p), 0);
+    pc_spu_key_on(1u << 5);
+    pc_spu_main_volume(0x4000, 0x4000);
+    pc_spu_render(&frames[0][0], 5);
+    EQ(frames[4][0], -999);
+    EQ(frames[4][1], 1000);
 }
 
 /* Saturation both ways: three voices at full scale sum past 16 bits and clamp before the main volume, and the main volume's
@@ -1231,6 +1274,7 @@ int main(int argc, char **argv) {
     test_voice_bounds();
     test_mix_two_voices();
     test_mix_negative();
+    test_mix_env_order();
     test_mix_clamp();
     test_mix_main();
     test_mix_cd();

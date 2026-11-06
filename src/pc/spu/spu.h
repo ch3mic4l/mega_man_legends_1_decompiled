@@ -102,9 +102,10 @@ void pc_spu_key_off(u32 mask);
 PcSpuVoiceState pc_spu_voice_state(int v);
 
 /* Advance voice v by one 44,100 Hz tick (pc_spu_render calls it for each voice; pc_sputest calls it alone). out[0] is the
- * interpolated sample, out[1] that sample times the envelope (both before the voice volume, which the mixer applies). A bad
- * voice writes zeros. */
-void pc_spu_voice_step(int v, int16_t *out);
+ * interpolated sample, out[1] that sample times the envelope (both before the voice volume). Returns the envelope level
+ * (ENVX, 0..7FFFh) the sample used, which the mixer combines with the voice volume first (psx-spx). A bad or idle voice
+ * writes zeros and returns 0. */
+s32 pc_spu_voice_step(int v, int16_t *out);
 
 /* ---- The mixer (mix.c), from psx-spx "SPU Volume and ADSR Generator" and "SPU Control and Status Register" ---- */
 
@@ -153,8 +154,9 @@ unsigned pc_spu_cd_input(const int16_t *lr, unsigned frames, int16_t vol_l, int1
 unsigned pc_spu_cd_queued(void);
 
 /* Render frames 44,100 Hz stereo frames into out (interleaved left, right; signed 16-bit): per frame each voice steps once,
- * its sample times its volume is summed, the CD input added, the sum clamped to 16 bits and scaled by the main volume. No
- * host time, integer only: the same calls give the same samples on every host. frames 0 or out NULL does nothing. */
+ * its raw sample times its effective level ((envelope * volume) >> 15, psx-spx) is summed, the CD input added, the sum
+ * clamped to 16 bits and scaled by the main volume. No host time, integer only: the same calls give the same samples on every
+ * host. frames 0 or out NULL does nothing. */
 void pc_spu_render(int16_t *out, unsigned frames);
 
 /* ---- Reverb (reverb.c): a stub until step S14 ---- */

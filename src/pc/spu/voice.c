@@ -171,26 +171,28 @@ static void voice_next_block(SpuVoice *vc) {
     voice_load_block(vc);
 }
 
-void pc_spu_voice_step(int v, int16_t *out) {
+s32 pc_spu_voice_step(int v, int16_t *out) {
     SpuVoice *vc;
     s16 sample;
+    s32 env;
     u32 step;
 
     if (!voice_ok(v) || out == NULL) {
         if (out != NULL) {
             out[0] = out[1] = 0;
         }
-        return;
+        return 0;
     }
     vc = &voices[v];
     if (!vc->keyed) {
         out[0] = out[1] = 0;
-        return;
+        return 0;
     }
     voice_envelope_tick(vc);
     sample = voice_gauss(vc);
+    env = vc->envx;         /* the level this sample uses: a Loop End below may zero envx for the next one */
     out[0] = sample;
-    out[1] = (int16_t)((sample * (s32)vc->envx) >> 15);
+    out[1] = (int16_t)((sample * env) >> 15);
 
     /* psx-spx "Pitch Counter"; the pitch modulation (PMON) is not implemented in S3 */
     step = vc->reg.pitch > PC_SPU_PITCH_MAX - 1 ? PC_SPU_PITCH_MAX : vc->reg.pitch;
@@ -199,6 +201,7 @@ void pc_spu_voice_step(int v, int16_t *out) {
         vc->counter -= COUNTER_BLOCK;
         voice_next_block(vc);
     }
+    return env;
 }
 
 int pc_spu_voice_set(int v, const PcSpuVoice *p) {

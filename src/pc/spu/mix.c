@@ -185,6 +185,8 @@ unsigned pc_spu_cd_queued(void) {
 
 /* One output frame. psx-spx "SPU Internal State Machine" runs voice 1, the CD input, the captures, reverb, then voices 2..24;
  * the sum below takes them in that order (the sum is exact, so the order shows only in which voice steps first).
+ * Each voice's raw sample is scaled once by its effective level: psx-spx "ENVX" gives the volume as (ENVX*VOLX) >> 15 (both
+ * at most 15 bits and a sign, so the product fits 32 bits), which then multiplies the sample.
  * [A] where the mix saturates is not in psx-spx: each voice's product and the CD's are clamped to 16 bits, the sum of the
  * voices and the CD is kept in 32 bits and clamped once, then scaled by the main volume and clamped. The volumes clock once
  * per frame before their level is used (as the envelope does in voice.c). */
@@ -202,11 +204,11 @@ static void render_frame(int16_t *out) {
     }
     for (v = 0; v < PC_SPU_VOICES; v++) {
         int16_t o[2];
+        s32 env = pc_spu_voice_step(v, o);
 
-        pc_spu_voice_step(v, o);
         for (c = 0; c < 2; c++) {
             vol_tick(&mix.voice[v][c]);
-            sum[c] += scale(o[1], mix.voice[v][c].level);
+            sum[c] += scale(o[0], (env * mix.voice[v][c].level) >> 15);
         }
         if (v == 0) {
             for (c = 0; c < 2; c++) {
