@@ -547,87 +547,154 @@ def test_data_programs_and_the_loader(tmp_path):
 
 
 PC_STEP_NAMES = ("build_sdl3", "configure_pc", "pc_selftest")
-# `<<` or `<<-`, then the delimiter word: plain characters, quoted parts and escapes up to a blank or metacharacter
-_HEREDOC = re.compile(r"""<<(-?)[ \t]*((?:[^\s;&|()<>'"\\]|'[^']*'|"[^"]*"|\\.)+)""")
+_QUOTES, _CMDS, _ARITH = ("'", "$'", '"'), ("$(", "(", "`"), ("((", "a(", "$[", "a[")
+_OPENERS = (("$((", "(("), ("$(", "$("), ("${", "${"), ("$[", "$["), ("`", "`"))
+# a heredoc delimiter word as far as it is modelled: plain characters, '...' or "..." without `\`, `$` or backticks, `\x`
+_DELIM = re.compile(r"""(?:[\w.,:+@%/=-]|'[^'\n]*'|"[^"\\$`\n]*"|\\[^\n])+""")
 _UNQUOTE = re.compile(r"""'([^']*)'|"([^"]*)"|\\(.)""")
+# a command line whose literal heredoc bodies only print: `cat`, its heredocs, optionally `>&2`
+_PRINT_ONLY = re.compile(r"""[ \t]*cat(?:[ \t]+(?:<<-?[ \t]*[^\s;&|<>()`$]+|[12]?>&2))*[ \t]*""")
+
+
+def _opener(text, i):
+    """The context a `$((`, `$(`, `${`, `$[` or backtick at `i` opens, and its length, or (None, 0)."""
+    return next(((ctx, len(tok)) for tok, ctx in _OPENERS if text.startswith(tok, i)), (None, 0))
 
 
 def shell_code(text):
-    """`text` (a bash script) without its comments and quoted-heredoc bodies: the part that runs.
+    """`text` (a bash script) without its comments and printed literal heredoc bodies: the part that may run.
 
-    A simple scanner, not a bash parser. It tracks what is open at each character: `'...'`, `$'...'` (with `\\` escapes),
-    `"..."`, `$(...)`, backticks and `((...))` / `$((...))`, nested as bash nests them, across lines. A `#` starts a comment
-    only in code (not in quotes or arithmetic) at the start of a word (line start or after blank, `;`, `&`, `|`, `(`). A `<<`
-    in code (not in quotes, not escaped, not `<<<`) starts a heredoc: its body is dropped when any part of the delimiter is
-    quoted or escaped (`<<'EOF'`, `<<\\EOF`, `<<E"OF"`: literal text) and kept verbatim, unscanned, otherwise (it may expand
-    `$(...)`). Limits: a `case` pattern's `)` inside `$(...)` closes the substitution early, and a `#` inside a string the
-    scanner misreads may then be taken for a comment; ci_local.sh has neither form.
+    A fail-safe scanner, not a bash parser: every doubt keeps text as code (over-report, never hide). It walks the whole
+    text and tracks what is open, nested as bash nests it: `'...'`, `$'...'`, `"..."`, `$(...)` (and `(` in it, and `<(`,
+    `>(`), backticks, `${...}` and arithmetic (`((...))`, `$((...))`, `$[...]`). A backslash escapes the next character, so a
+    backslash-newline continues the command line. A `#` starts a comment only in code (top level or `$(...)`) at the start
+    of a word; the comment ends at the newline. A `<<` in top-level code (not quoted, not escaped, not `<<<`) is a heredoc
+    that waits; the bodies of the waiting heredocs start, in order, only after the next unescaped newline in top-level code
+    (a newline inside quotes leaves them waiting). A body ends at a line equal to its delimiter (leading tabs stripped for
+    `<<-`). It is dropped only when the delimiter is quoted or escaped (`<<'EOF'`, `<<\\EOF`, `<<E"OF"`: literal text) and
+    the command line is a plain `cat` (`cat <<'EOF'`, optionally `>&2`), which only prints it; any other body is kept as code.
+    Limits: these fall back to code (the rest of the text from that point, or all of it, is kept):
+    - a heredoc inside `$(...)`, `(...)` in it or backticks, or a body that would start inside `$(...)`, `${...}` or arithmetic;
+    - a delimiter with expansions (`$`, backticks) or any form not listed above, or an empty one;
+    - a missing terminator, or a line that equals the delimiter only once blanks are stripped (`<<-` with a space indent);
+    - a `case` inside `$(...)` or backticks (its `pattern)` would close the substitution early);
+    - anything still open (an unbalanced quote or substitution) at the end of the text: then all of it is code.
+    A here-string (`<<<`) has no body: its word is scanned as code. Comments inside backticks are kept.
     """
-    out, stack, bodies = [], [], []  # stack: what is open, innermost last; bodies: pending heredocs in order
-    for line in text.splitlines():
-        if bodies:
-            strip, delim, keep = bodies[0]
-            if (line.lstrip("\t") if strip else line) == delim:
-                bodies.pop(0)
-            elif keep:
-                out.append(line)
-            continue
-        code, i = [], 0
-        while i < len(line):
-            top, c, step = stack[-1] if stack else None, line[i], 1
-            if top == "'":
-                if c == "'":
-                    stack.pop()
-            elif top in ("$'", '"'):
-                if c == "\\":
-                    step = 2
-                elif c == top[-1]:
-                    stack.pop()
-                elif top == '"' and line.startswith("$(", i):
-                    stack.append("$(")
-                    step = 2
-                elif top == '"' and c == "`":
-                    stack.append("`")
-            elif top == "((":
-                if line.startswith("))", i):
-                    stack.pop()
-                    step = 2
-                elif line.startswith("$(", i):
-                    stack.append("$(")
-                    step = 2
-            else:  # code: the top level, `$(...)` (and parentheses in it) or backticks
-                if c == "\\":
-                    step = 2
-                elif c == "#" and (i == 0 or line[i - 1] in " \t;&|("):
-                    break
-                elif c == "`" and top == "`":
-                    stack.pop()
-                elif c in "'\"`":
-                    stack.append(c)
-                elif line.startswith("$'", i):
-                    stack.append("$'")
-                    step = 2
-                elif line.startswith("$((", i) or line.startswith("((", i):
-                    stack.append("((")
-                    step = 3 if c == "$" else 2
-                elif line.startswith("$(", i):
-                    stack.append("$(")
-                    step = 2
-                elif c == "(" and top in ("$(", "("):
-                    stack.append("(")
-                elif c == ")" and top in ("$(", "("):
-                    stack.pop()
-                elif line.startswith("<<<", i):
-                    step = 3
-                elif m := _HEREDOC.match(line, i):
-                    word = m[2]
-                    delim = _UNQUOTE.sub(lambda q: q[1] or q[2] or q[3] or "", word)
-                    bodies.append((m[1] == "-", delim, not any(q in word for q in "'\"\\")))
-                    step = m.end() - i
-            code.append(line[i:i + step])
-            i += step
-        out.append("".join(code))
-    return "\n".join(out)
+    out, stack, pending = [], [], []  # stack: what is open, innermost last; pending: heredocs waiting for their bodies
+    i, n, last, line_start = 0, len(text), "\n", 0  # last: the previous code character (a backslash-newline is none)
+    while i < n:
+        top, c, step = stack[-1] if stack else None, text[i], 1
+        if c == "\n" and pending and any(s not in _QUOTES for s in stack):
+            return "".join(out) + text[i:]  # a body would start inside $(...), ${...} or arithmetic
+        if top == "'":
+            if c == "'":
+                stack.pop()
+        elif top in ("$'", '"'):
+            if c == "\\":
+                step = 2
+            elif c == top[-1]:
+                stack.pop()
+            elif top == '"' and (ctx := _opener(text, i))[0]:
+                stack.append(ctx[0])
+                step = ctx[1]
+        elif top in _ARITH:
+            if c == "\\":
+                step = 2
+            elif top == "((" and text.startswith("))", i):
+                stack.pop()
+                step = 2
+            elif (c == ")" and top == "a(") or (c == "]" and top in ("$[", "a[")):
+                stack.pop()
+            elif (ctx := _opener(text, i))[0]:
+                stack.append(ctx[0])
+                step = ctx[1]
+            elif c in "'\"":
+                stack.append(c)
+            elif c in "([":
+                stack.append("a" + c)
+        elif top == "${":
+            if c == "\\":
+                step = 2
+            elif c == "}":
+                stack.pop()
+            elif c in "'\"":
+                stack.append(c)
+            elif text.startswith("$'", i):
+                stack.append("$'")
+                step = 2
+            elif (ctx := _opener(text, i))[0]:
+                stack.append(ctx[0])
+                step = ctx[1]
+        else:  # code: the top level, `$(...)` (and parentheses in it) or backticks
+            if c == "\\":
+                step = 2
+            elif c == "\n" and pending:  # the stack is empty here: the waiting bodies start
+                print_only = _PRINT_ONLY.fullmatch(text, line_start, i)
+                out.append("\n")
+                pos = i + 1
+                for strip, delim, literal in pending:
+                    while True:
+                        if pos >= n:
+                            return "".join(out) + text[i + 1:]  # missing terminator
+                        end = text.find("\n", pos)
+                        end = n if end < 0 else end
+                        line, pos = text[pos:end], end + 1
+                        if (line.lstrip("\t") if strip else line) == delim:
+                            out.append("\n" if end < n else "")  # the terminator line: the lines stay aligned
+                            break
+                        if line.strip() == delim:
+                            return "".join(out) + text[i + 1:]  # looks like the end but is not one
+                        out.append(("" if literal and print_only else line) + "\n")
+                pending, i, line_start, last = [], min(pos, n), min(pos, n), "\n"
+                continue
+            elif c == "\n" and not stack:
+                line_start = i + 1
+            elif c == "#" and top != "`" and last in " \t\n;&|(":
+                end = text.find("\n", i)
+                i = n if end < 0 else end  # the comment is dropped; the newline is code
+                continue
+            elif top in _CMDS and last in " \t\n;&|(`" and re.match(r"case\s", text[i:i + 5]):
+                return "".join(out) + text[i:]
+            elif c == "`" and top == "`":
+                stack.pop()
+            elif c in "'\"`":
+                stack.append(c)
+            elif text.startswith("$'", i):
+                stack.append("$'")
+                step = 2
+            elif text.startswith("((", i):
+                stack.append("((")
+                step = 2
+            elif (ctx := _opener(text, i))[0]:
+                stack.append(ctx[0])
+                step = ctx[1]
+            elif c == "(" and top in ("$(", "("):
+                stack.append("(")
+            elif c == ")" and top in ("$(", "("):
+                stack.pop()
+            elif text.startswith("<<<", i):
+                step = 3
+            elif text.startswith("<<", i):
+                j = i + 2 + text.startswith("<<-", i)
+                while j < n and text[j] in " \t":
+                    j += 1
+                m = _DELIM.match(text, j)
+                if stack or not m or (m.end() < n and text[m.end()] not in " \t\n;&|<>)"):
+                    return "".join(out) + text[i:]  # in a substitution, or a delimiter not modelled
+                word = m[0]
+                delim = _UNQUOTE.sub(lambda q: q[1] or q[2] or q[3] or "", word)
+                pending.append((text.startswith("<<-", i), delim, any(q in word for q in "'\"\\")))
+                step = m.end() - i
+            elif text.startswith("<(", i) or text.startswith(">(", i):
+                stack.append("$(")
+                step = 2
+        chunk = text[i:i + step]
+        out.append(chunk)
+        if chunk != "\\\n":
+            last = chunk[-1]
+        i += step
+    return text if stack else "".join(out)
 
 
 SHELL_CODE_CASES = [
@@ -659,13 +726,36 @@ SHELL_CODE_CASES = [
     ("cat <<\\EOF\nconfigure_pc.py\nEOF\nmake check\n", False),
     ("cat <<E\"OF\"\nconfigure_pc.py\nEOF\nmake check\n", False),
     ("cat <<'A' <<'B'\nconfigure_pc.py\nA\npc_selftest\nB\nmake check\n", False),
-    ("x=$(cat <<'EOF'\nconfigure_pc.py\nEOF\n)\nmake check\n", False),
+    ("cat <<'EOF' >&2\nconfigure_pc.py\nEOF\nmake check\n", False),
+    # a body starts only after an unescaped newline in top-level code (m7-sdl3test1-r2 review): the call runs
+    ("cat <<'EOF' \\\n; python3 tools/configure_pc.py\nliteral\nEOF\n", True),
+    ("cat <<'EOF' \f; python3 tools/configure_pc.py\nliteral\nEOF\n", True),   # a form feed is no line end
+    ("cat <<'EOF'; echo \"a\nb\"; python3 tools/configure_pc.py\nliteral\nEOF\n", True),  # newline in quotes
+    ("echo a\\\n#; python3 tools/configure_pc.py\n", True),                  # `#` mid-word after a continuation
+    ("echo `echo a # b`; pc_selftest\n", True),                              # a backtick ends the `#` text
+    ("echo $(echo a # b\npc_selftest\n)\n", True),                           # the comment ends at the newline
+    ("(( (1+(2)) << 2 ))\npython3 tools/configure_pc.py\n", True),           # parentheses nest in arithmetic
+    ("echo $[1<<2]\npython3 tools/configure_pc.py\n", True),
+    ("echo ${x:-<<'EOF'}\npython3 tools/configure_pc.py\n", True),
+    ("bash <<'EOF'\npython3 tools/configure_pc.py\nEOF\n", True),            # a literal body fed to a shell runs
+    # limits: not modelled, so kept as code (over-reported: bash would not run the call)
+    ("cat <<-'EOF'\n  EOF\npython3 tools/configure_pc.py\nEOF\n", True),     # `<<-` with a space indent
+    ("cat <<'EOF'\nEOF \npython3 tools/configure_pc.py\nEOF\n", True),       # a blank after the delimiter
+    ("cat <<\"E$x\"\npython3 tools/configure_pc.py\nE$x\n", True),           # a delimiter with an expansion
+    ("cat <<'EOF'\npython3 tools/configure_pc.py\n", True),                  # missing terminator
+    ("x=$(cat <<'EOF'\nconfigure_pc.py\nEOF\n)\nmake check\n", True),       # a heredoc inside `$(...)`
+    ("x=$(case a in a) echo;; esac)\n# pc_selftest\n", True),               # `case` inside `$(...)`
 ]
 
 
 @pytest.mark.parametrize("script, runs", SHELL_CODE_CASES)
 def test_shell_code_keeps_what_runs(script, runs):
     assert any(step in shell_code(script) for step in PC_STEP_NAMES) is runs
+
+
+def test_shell_code_keeps_all_of_an_unbalanced_script():
+    script = "# configure_pc.py\necho 'pc_selftest\n"  # not valid bash: anything left open makes all of it code
+    assert shell_code(script) == script
 
 
 @pytest.mark.skipif(not shutil.which("bash"), reason="no bash")
