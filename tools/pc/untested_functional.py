@@ -80,12 +80,19 @@ nothing but still counts as a write of its target. A loop's body inherits the fl
   - an arm whose condition is a constant the tool evaluates: the body of `if (0)`, `while (0)` and `for (; 0;)`, the else arm of
     `if (1)`, the unselected arm of a constant `?:`, the RHS of `&&` after a constant-false LHS and of `||` after a constant-true
     LHS (a `do` body runs once whatever its condition);
-  - the statements after an unconditional `return`, `goto`, `break`, `continue`, or a call to a no-return function (`exit`,
-    `abort`, `longjmp`, `__builtin_unreachable`, ... and any fixture function declared `noreturn`/`_Noreturn`) in the same block, up
-    to the next label that something live can jump to: a label no live `goto` names (iterated to a fixed point; a `case` or
-    `default` of a live switch counts) leaves its code dead too. A `while (1)` or `for (;;)` with no reachable `break` kills
-    the code after it.
-Unsure means dead: a condition built only from literals, enumerators, casts and `sizeof` that the tool cannot evaluate (an
+  - the statements after an unconditional `return`, `goto`, `break`, `continue`, or an expression that never completes (below)
+    in the same block, up to the next label that something live can jump to: a label no live `goto` names (iterated to a fixed
+    point; a `case` or `default` of a live switch counts) leaves its code dead too. A `while (1)` or `for (;;)` with no reachable
+    `break` kills the code after it.
+  - whatever is sequenced after a call to a no-return function (`exit`, `abort`, `longjmp`, `__builtin_unreachable`, ... and any
+    fixture function declared `noreturn`/`_Noreturn`), called by its plain name in any evaluated position: a statement, inside
+    parentheses or a cast, a comma operand, an assignment's right side, a call's argument, a controlling expression (`if`,
+    `switch`, `while`, `for`, `do`). Dead after it: the rest of a comma list, the right side of `&&`/`||`, both arms of a `?:`,
+    the call it is an argument of, the loop body after its condition, the statements after it. A `?:` middle operand is one whole
+    expression, commas included (`0 ? 0, f() : 0` leaves `f()` dead). Operands in no fixed order (a call's arguments, the two
+    sides of a binary operator): when one never completes, the others may never run, so they give no credit (`f(x, abort())`).
+    A runtime `?:` arm or `&&`/`||` right side that never completes leaves the code after it live: the other path completes.
+When unsure, no credit. Unsure means dead: a condition built only from literals, enumerators, casts and `sizeof` that the tool cannot evaluate (an
 enumerator, a character or unsigned literal, a cast, a sizeof, a division by zero, an out-of-range result) gives no credit in
 either arm, nor after the statement unless every outcome reaches it; the body of a switch on such a constant gives no credit, nor
 the code after it; a `goto` in code that is not plainly live makes no label live, and a computed goto none. A condition that names
