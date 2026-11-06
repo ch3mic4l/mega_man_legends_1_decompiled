@@ -2733,3 +2733,72 @@ Reverted local/parameter proposals (the entire function was restored; no body re
 | `st0b/text.c:func_80100A64` | `var_a0` → `request` | inherited form finding (plain form or uncommented required form) |
 | `st0b/text.c:func_80100AF8` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
 | `st0b/text.c:func_80100FDC` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+
+## m7-names21 r1
+
+Naming-only pass in st14, then st05, from master merge `2a82a36ad8446eb6d5aeaa8b0be27aae32b75007`. The per-function identifier substitutions below, reversed only in code tokens outside member access, and removal of the one added comment restore every edited source file byte for byte to that base. Existing comments, strings, member tokens, declarations, types, expressions and statement order are preserved. No function, global, field or filename was renamed.
+
+Each file was checked against solsw123 through solsw138 and farmhits/lane4/lane3/decomp/swfix/lane6 before editing and again before its commit. Their scoped differences were declarations outside the edited function bodies; no edited function overlapped another lane. Shared-family symbol names remain proposals when any family file is busy. No name reaches lane1's st1a work. All protected functions and the 248 B frame family remain untouched.
+
+### st14/text_8010CB98.c
+
+56 functions; 70 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010D1E4` | `arg0` → `rec` |
+| `func_8010D6C0` | `arg0` → `rec` |
+| `func_8010D7D8` | `arg0` → `rec` |
+| `func_8010D834` | `arg0` → `rec` |
+| `func_8010DB28` | `arg0` → `rec` |
+| `func_8010DCCC` | `arg0` → `rec` |
+| `func_8010E1AC` | `arg0` → `rec` |
+| `func_8010E28C` | `arg0` → `rec`, `temp_s1` → `subrecord` |
+| `func_8010E3EC` | `arg0` → `rec` |
+| `func_8010E594` | `arg0` → `unused`, `arg2` → `table_index` |
+| `func_8010EA18` | `arg0` → `rec` |
+| `func_8010EB70` | `arg0` → `rec` |
+| `func_8010EFF8` | `arg0` → `rec` |
+| `func_8010F0F0` | `arg0` → `rec` |
+| `func_8010F110` | `arg0` → `rec` |
+| `func_8010F268` | `arg0` → `rec` |
+| `func_8010F424` | `arg0` → `rec` |
+| `func_8010F4C4` | `arg0` → `rec` |
+| `func_8010F4F4` | `arg0` → `rec` |
+| `func_8010F5E8` | `arg0` → `rec` |
+| `func_8010F660` | `arg0` → `rec` |
+| `func_8010F6C8` | `arg0` → `rec` |
+| `func_8010F888` | `arg0` → `rec` |
+| `func_8010F8B8` | `arg0` → `rec` |
+| `func_8010F8E4` | `arg0` → `rec` |
+| `func_8010F900` | `arg0` → `rec` |
+| `func_8010F934` | `arg0` → `rec` |
+| `func_8010F9F8` | `arg0` → `rec` |
+| `func_8010FBB8` | `arg0` → `rec`, `sp10` → `unused_frame` |
+| `func_80110024` | `arg0` → `rec`, `sp10` → `unused_frame` |
+| `func_80110130` | `arg0` → `rec`, `sp10` → `unused_frame` |
+| `func_801103C4` | `arg0` → `rec`, `sp10` → `unused_frame` |
+| `func_80110510` | `arg0` → `rec` |
+| `func_801108A0` | `arg0` → `rec`, `arg1` → `effect` |
+| `func_801108F8` | `arg0` → `rec`, `arg1` → `effect` |
+| `func_80110E98` | `arg0` → `rec` |
+| `func_801110B0` | `arg0` → `rec` |
+| `func_801112E8` | `arg0` → `record_bytes` |
+| `func_8011130C` | `arg0` → `record_bytes` |
+| `func_801119D0` | `arg0` → `rec` |
+| `Stg_anim_start` | `arg0` → `rec` |
+| `func_80112500` | `arg0` → `rec` |
+| `Stg_anim_palette_step` | `arg0` → `rec`, `sp10` → `unused_frame` |
+| `func_8011284C` | `arg0` → `rec` |
+| `func_80112DCC` | `arg0` → `rec` |
+| `func_80113084` | `arg0` → `record` |
+| `func_80113148` | `arg0` → `rec` |
+| `func_8011323C` | `arg0` → `rec` |
+| `func_80113290` | `arg0` → `rec` |
+| `func_80113338` | `arg0` → `hdr` |
+| `func_80111C7C` | `arg0` → `rec` |
+| `func_80112C00` | `arg0` → `rec` |
+| `func_8010DA30` | `arg0` → `rec`, `arg1` → `probe_range`, `arg2` → `turn_step`, `sp10` → `probe_result`, `sp20` → `probe_args` |
+| `func_8010FDB0` | `arg0` → `rec`, `sp10` → `unused_frame` |
+| `func_80111E7C` | `arg0` → `rec` |
+| `func_8010EE98` | `arg0` → `record` |
