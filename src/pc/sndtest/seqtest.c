@@ -7,7 +7,10 @@
 #include "snd.h"
 #include <math.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 void pc_sndtest_eq(int64_t got, int64_t want, const char *what, int line);
 #define EQ(g,w) pc_sndtest_eq((int64_t)(g),(int64_t)(w),#g,__LINE__)
@@ -196,6 +199,110 @@ static void bounds_and_allocator(void) {
     SsSeqClose(0);memcpy(ps1ram+AT,original,n);EQ(SsSeqOpen(AT,0),0);
     ps1ram[AT+16]=0xF1;SsSeqPlay(0,1,1);EQ(SsIsEos(0,0),0);
 }
+
+/* [A] One shared table, clamped to 32 accesses and 32 sequences per access. Changing limits
+ * restricts new opens; existing accesses survive. S2 will measure these API assumptions. */
+static void table_limits_and_reset(void) {
+    int i, j;
+    pc_snd_reset();
+    sep(AT,short_events,sizeof(short_events),32);
+    EQ(pc_snd_seq_table_max(),0);EQ(SsSepOpen(AT,0,1),-1);
+    SsSetTableSize(NULL,99,99);EQ(pc_snd_seq_table_max(),32);
+    EQ(SsSepOpen(AT,0,32),0);
+    SsSepPlay(0,31,1,1);EQ(SsIsEos(0,31),1);ticks(1);EQ(pc_snd_seq_event_count(0,31),1);
+    SsSetTableSize(NULL,-3,4);EQ(pc_snd_seq_table_max(),0);
+    EQ(pc_snd_seq_open(0),1);EQ(SsIsEos(0,31),1);EQ(SsSepOpen(AT,0,1),-1);
+    SsSetTableSize(NULL,32,-3);EQ(SsSepOpen(AT,0,1),-1);
+    SsSepClose(0);
+    SsSetTableSize(NULL,32,32);
+    for(i=0;i<32;i++)EQ(SsSepOpen(AT,0,1),i);
+    EQ(SsSepOpen(AT,0,1),-1);EQ(SsSepOpen(AT,0,1),-1);
+    pc_snd_reset();
+    EQ(pc_snd_seq_table_max(),0);EQ(pc_snd_seq_event_count(0,31),0);
+    for(i=0;i<32;i++) {EQ(pc_snd_seq_open(i),0);EQ(pc_snd_seq_event_count(i,0),0);}
+    for(i=0;i<PC_SND_COUNT;i++) {
+        EQ(pc_snd_record(i)->calls,0);
+        for(j=0;j<4;j++)EQ(pc_snd_record(i)->arg[j],0);
+    }
+    EQ(SsSepOpen(AT,0,1),-1);
+    SsSetTableSize(NULL,4,4);EQ(SsSepOpen(AT,0,1),0);EQ(SsIsEos(0,0),0);
+}
+
+static void invalid_ids_and_modes(void) {
+    const int invalid[]={-1,32,99};
+    int i, status, negative_access_exited_cleanly;
+    pid_t child;
+    setup();sep(AT,short_events,sizeof(short_events),2);EQ(SsSepOpen(AT,0,2),0);
+    /* Probe the full signed access range in a child: a missing lower bound may fault, and that
+     * must become a named failed check instead of taking down the rest of the synthetic suite. */
+    child=fork();EQ(child>=0,1);
+    if(child==0) {
+        SsSepPlay(INT16_MIN,0,1,1);
+        _SsSndPlay_8007013c(INT16_MIN,0);
+        _exit(SsIsEos(INT16_MIN,0)!=0);
+    }
+    if(child<0)return;
+    EQ(waitpid(child,&status,0),child);
+    negative_access_exited_cleanly=WIFEXITED(status)&&WEXITSTATUS(status)==0;
+    EQ(negative_access_exited_cleanly,1);
+    if(!negative_access_exited_cleanly)return;
+    SsSepPlay(0,0,1,1);ticks(1);EQ(pc_snd_seq_event_count(0,0),1);
+    /* Mode 2 must neither start a stopped track nor rewind a playing or paused cursor. */
+    SsSepPlay(0,1,2,1);EQ(SsIsEos(0,1),0);
+    SsSepPlay(0,0,2,1);EQ(SsIsEos(0,0),1);EQ(pc_snd_seq_event_count(0,0),1);
+    SsSepPlay(0,0,0,1);SsSepPlay(0,0,2,1);EQ(SsIsEos(0,0),0);
+    EQ(pc_snd_seq_event_count(0,0),1);SsSepPlay(0,0,1,1);
+    for(i=0;i<3;i++) {
+        int a=invalid[i];
+        SsSepPlay(a,0,1,1);EQ(SsIsEos(a,0),0);
+        SsSeqPlay(a,1,1);_SsSndPlay_8007013c(a,0);func_80070114(a);
+        SsSepClose(a);SsSeqClose(a);EQ(pc_snd_seq_open(a),0);
+        SsSepPlay(0,a,1,1);EQ(SsIsEos(0,a),0);_SsSndPlay_8007013c(0,a);
+        EQ(pc_snd_seq_open(0),1);EQ(SsIsEos(0,0),1);EQ(pc_snd_seq_event_count(0,0),1);
+    }
+    /* Never opened, then closed twice: neither operation disturbs access 0. */
+    SsSepPlay(1,0,1,1);_SsSndPlay_8007013c(1,0);func_80070114(1);
+    SsSepClose(1);SsSeqClose(1);EQ(SsIsEos(1,0),0);EQ(SsIsEos(0,0),1);
+    EQ(SsSepOpen(AT,0,2),1);SsSepPlay(1,0,1,1);SsSepClose(1);SsSepClose(1);
+    SsSeqClose(1);EQ(pc_snd_seq_open(1),0);EQ(SsIsEos(0,0),1);
+    ticks(1);EQ(pc_snd_seq_event_count(0,0),2);
+}
+
+/* The S2 comparison surface retains raw scalar arguments, including unused zero slots.
+ * Check counts as well as values so a missing or duplicated boundary record is visible. */
+static void record_is(PcSndFn fn, int calls, s32 a, s32 b, s32 c, s32 d) {
+    const PcSndRecord *r=pc_snd_record(fn);
+    const s32 want[]={a,b,c,d};
+    char label[96];
+    int i;
+    snprintf(label,sizeof(label),"%s record calls",pc_snd_name(fn));
+    pc_sndtest_eq(r->calls,calls,label,__LINE__);
+    for(i=0;i<4;i++) {
+        snprintf(label,sizeof(label),"%s record arg[%d]",pc_snd_name(fn),i);
+        pc_sndtest_eq(r->arg[i],want[i],label,__LINE__);
+    }
+}
+static void api_records(void) {
+    setup();sep(AT,short_events,sizeof(short_events),2);
+    EQ(SsSepOpen(AT,4,2),0);record_is(PC_SND_SsSepOpen,1,AT,4,2,0);
+    SsSepPlay(0,1,1,2);record_is(PC_SND_SsSepPlay,1,0,1,1,2);
+    EQ(SsIsEos(0,1),1);record_is(PC_SND_SsIsEos,1,0,1,0,0);
+    func_80070694(0,1,100,101);record_is(PC_SND_func_80070694,1,0,1,100,101);
+    func_80070694(3,1,127,32);record_is(PC_SND_func_80070694,2,3,1,127,32);
+    func_80070634(2,48,49);record_is(PC_SND_func_80070634,1,2,48,49,0);
+    SsSetMono();record_is(PC_SND_SsSetMono,1,0,0,0,0);
+    EQ(SsIsEos(0,1),1);EQ(pc_snd_seq_open(2),0);EQ(pc_snd_seq_open(3),0);
+    _SsSndPlay_8007013c(0,1);record_is(PC_SND__SsSndPlay_8007013c,1,0,1,0,0);
+    EQ(SsIsEos(0,1),0);
+    SsSepPlay(0,1,1,1);func_80070114(0);record_is(PC_SND_func_80070114,1,0,0,0,0);
+    EQ(SsIsEos(0,1),0);
+    SsSepClose(0);SsSepClose(7);record_is(PC_SND_SsSepClose,2,7,0,0,0);
+    EQ(SsSepOpen(AT,3,2),0);SsSeqClose(0);SsSeqClose(-1);record_is(PC_SND_SsSeqClose,2,-1,0,0,0);
+    seq(AT,short_events,sizeof(short_events),60,1000000);
+    EQ(SsSeqOpen(AT,5),0);record_is(PC_SND_SsSeqOpen,1,AT,5,0,0);
+    SsSeqPlay(0,1,3);record_is(PC_SND_SsSeqPlay,1,0,1,3,0);
+}
 void pc_sndtest_sequences(void) {
     timing_and_voices();pitches_ranges_controls();controls_repeats_sep();bounds_and_allocator();
+    table_limits_and_reset();invalid_ids_and_modes();api_records();
 }
