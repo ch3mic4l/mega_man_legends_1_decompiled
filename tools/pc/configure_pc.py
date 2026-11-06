@@ -545,7 +545,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_80103CB8",
                                   "func_80103C90",
                                   "Stg_near_actor_step", "func_80100358"]),
-                        # st0b_func_801058E4.c: waypoint steps; st0b_func_801048FC.c: component steps.
+                        # st0b_func_801058E4.c: waypoint steps; st0b_func_801048FC.c: component steps; st0b_func_801045F8.c: its component-step callee func_801048FC.
                         ("st0b", ["func_801123C0", "Stg_rowtab_create", "func_80106C90", "func_80106F6C", "func_80106550", "func_80106E4C", "func_80117938", "func_80117A74",
                                     "func_80103BC8",
                                     "func_80102D90",
@@ -557,7 +557,8 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                     "func_8010444C",
                                     "Stg_near_actor_step",
                                     "func_8010CD90",
-                                    "func_8010B8D4"]),
+                                    "func_8010B8D4",
+                                    "func_801048FC"]),
                         ("st14", ["func_8011130C", "func_8010E5DC", "func_8010F888", "func_8010DDD0", "func_8010E594", "func_801091D8", "func_80103B10", "func_801080F4", "func_80108B70", "func_8010B98C", "func_8010BCD8", "func_8010BC50",
                                   "func_8010F934",
                                   "func_8010F900",

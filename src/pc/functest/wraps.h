@@ -773,6 +773,8 @@ enum { FTG_ST0B_CD90 = 82624 };
 
 enum { FTG_ST0B_B8D4 = 77316 };
 
+enum { FTG_ST0B_48FC = 48684 };
+
 enum { FTG_ST19_7DD4 = 62212 };
 
 enum { FTG_SOLSW100_F9EC = 67500 };
