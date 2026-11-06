@@ -2802,3 +2802,37 @@ Each file was checked against solsw123 through solsw138 and farmhits/lane4/lane3
 | `func_8010FDB0` | `arg0` → `rec`, `sp10` → `unused_frame` |
 | `func_80111E7C` | `arg0` → `rec` |
 | `func_8010EE98` | `arg0` → `record` |
+
+### st14/text_801011D4.c
+
+27 functions; 31 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801011D4` | `arg0` → `rec` |
+| `func_80101C64` | `arg0` → `rec` |
+| `func_80101DCC` | `temp_s0` → `matrix` |
+| `func_80101E40` | `arg0` → `rec` |
+| `func_80102368` | `arg0` → `rec` |
+| `func_801028D8` | `arg0` → `rec` |
+| `func_80102B7C` | `arg0` → `rec` |
+| `func_80102D04` | `arg0` → `rec` |
+| `func_80102D5C` | `arg0` → `rec` |
+| `func_80102EE4` | `arg0` → `rec` |
+| `func_80102F6C` | `arg0` → `rec` |
+| `func_80103694` | `arg0` → `record_bytes` |
+| `func_80104314` | `arg0` → `unused`, `arg1` → `rows_address` |
+| `func_801047EC` | `arg0` → `rec` |
+| `func_80104A6C` | `arg0` → `rec` |
+| `func_801051A8` | `arg0` → `rec` |
+| `func_80105344` | `arg0` → `rec` |
+| `func_80106418` | `arg0` → `record_bytes` |
+| `func_80106438` | `arg0` → `rec`, `temp_a0` → `group_words`, `temp_v0` → `remaining`, `var_v0` → `condition` |
+| `func_80101EB4` | `arg0` → `fx` |
+| `func_8010360C` | `arg0` → `rec` |
+| `func_80103DA4` | `arg0` → `rec` |
+| `func_8010520C` | `arg0` → `fx` |
+| `func_80105E20` | `arg0` → `rec` |
+| `func_80104808` | `arg0` → `rec` |
+| `func_80105898` | `arg0` → `rec` |
+| `func_801035E4` | `arg0` → `effect_bytes` |
