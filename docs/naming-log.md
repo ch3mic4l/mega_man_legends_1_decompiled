@@ -2733,3 +2733,26 @@ Reverted local/parameter proposals (the entire function was restored; no body re
 | `st0b/text.c:func_80100A64` | `var_a0` → `request` | inherited form finding (plain form or uncommented required form) |
 | `st0b/text.c:func_80100AF8` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
 | `st0b/text.c:func_80100FDC` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+
+
+## m7-solsw123 r1
+
+No promotions or renames. All 15 assigned st1a functions remain FUNCTIONAL after baseline/history screening and eight new, non-matching halfword-store probes. No new name is sufficiently established for a names-table row. See `docs/hard-m7-solsw123.md` for the per-function rulings and untouched family copies.
+
+
+## m7-solsw124 r1
+
+No function was promoted in this bounded retry. All 12 pool functions retain their existing
+comments, names, locals, FUNCTIONAL guards and fixtures; no naming-table row or rename is
+introduced. Measurements and refusal reasons are in `docs/hard-m7-solsw124.md`.
+
+## m7-solsw128 r1
+
+No function was promoted during the bounded retry pass. No naming pass or rename was applied; existing names and comments remain. The function dispositions and measured fresh probes are in `docs/hard-m7-solsw128.md`. No new names-table row is needed.
+
+## m7-solsw130 r1
+
+No promotions or naming changes. All nine assigned functions remain FUNCTIONAL;
+four received new typed-store probes and five were screened against prior attempts.
+The existing names, comments, locals and naming-table rows are unchanged.
+Measurements and refusal reasons are in `docs/hard-m7-solsw130.md`.
