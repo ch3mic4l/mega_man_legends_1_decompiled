@@ -1242,36 +1242,31 @@ void func_80115828(u8 *rec, void *cur) {
  * handler at D_80132870[f08] with (rec, D_800C4C48, f4E0). Afterwards: func_801165FC(rec, f4E0),
  * then func_800322A8(rec, fAC, f4E0's f02) if fAC != fAD, else func_80032488; and
  * func_8002C8CC(rec, 0x40, 0x200, 0) when byte +0x12 of f4E0 is nonzero.
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c932ec194 is the equivalence proof. */
-#ifdef NON_MATCHING
+ */
 void func_80115970(ObjHdr *h) {
-    /* device: early address held across calls (D7), refused */
     StgRec *arg0 = (StgRec *)h;
 
     u8 temp_a1;
-    u8 *temp_s1;
+    /* D7 (2026-10-26): the cursor supplies f02 and f12 across the calls. */
+    StgMsgCur *temp_s1;
 
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
     arg0->fAD = arg0->fAC;
-    temp_s1 = arg0->f4E0;
+    temp_s1 = (StgMsgCur *)arg0->f4E0;
     PS1_FN(StgFnArgs, D_80132870[arg0->f08])(arg0, D_800C4C48, temp_s1);
     func_801165FC(arg0, temp_s1);
     temp_a1 = arg0->fAC;
     if (temp_a1 != arg0->fAD) {
-        func_800322A8((u8 *)arg0, (s32)temp_a1, (s32)((StgTabRec *)arg0->f4E0)->f02);
+        func_800322A8((u8 *)arg0, (s32)temp_a1, (s32)temp_s1->f02);
     } else {
         func_80032488(arg0);
     }
-    if (temp_s1[0x12] != 0) { /* PS1-layout: byte +0x12 of f4E0 through a byte pointer */
+    if (temp_s1->f12 != 0) {
         func_8002C8CC((u8 *)arg0, 0x40, 0x200, 0);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80115970);
-#endif
 
 /* Init step as in func_80114DD8: f00 |= 2 (mask 0x02), func_8002F9C4(rec, 0), f158 = 0x02000200,
  * the word over f15C and f15E = 0x200 and then f15E = 0x4210, fAC = 1, f78 = 0, fAD = 0xFF; clears
