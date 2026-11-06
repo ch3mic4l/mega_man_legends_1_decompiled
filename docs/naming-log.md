@@ -2896,3 +2896,33 @@ Naming-only cleanup, largest remaining default-name units first. Existing commen
 | `func_801236A4` | `arg0` → `part` | Applied; typed record, value flow and calls in this body establish these local roles. |
 | `func_80123A64` | `arg0` → `part` | Applied; typed record, value flow and calls in this body establish these local roles. |
 | `func_8011F208` | `temp_v0` → `effect` | Proposal only; existing gated device has a plain matching alternative: cast `(u16)` removed |
+
+### text_80117BCC.c
+
+| Function | Applied local/parameter names or proposal | Evidence / disposition |
+|---|---|---|
+| `func_80117BCC` | `arg0` → `record_bytes`, `arg1` → `owner` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80117C8C` | `arg0` → `record`, `arg1` → `owner` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80117D98` | `arg0` → `record`, `arg1` → `owner` | Proposal only; existing gated device has a plain matching alternative: cast `(u8)` removed |
+| `func_80117E8C` | `arg0` → `record`, `arg1` → `owner` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80117F2C` | `arg0` → `record`, `arg1` → `owner` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011801C` | `arg0` → `record`, `arg1` → `unused` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011803C` | `arg0` → `record_bytes`, `arg1` → `owner` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80118138` | `arg0` → `record`, `arg1` → `owner` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80118234` | `arg0` → `record`, `arg1` → `unused` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801182DC` | `arg0` → `record`, `arg1` → `owner` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801183A4` | `arg0` → `record`, `arg1` → `owner` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80118404` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80118638` | `arg0` → `record`, `arg1` → `scene`, `arg2` → `sub`, `p1` → `scene_data`, `p2` → `sub_data` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80119B18` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80119CA0` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011A080` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011A488` | `arg0` → `record` | Proposal only; existing required device lacks its own codegen comment: reread `record->f0F` x2 cached in a new local of the field's own type |
+| `func_8011A8A8` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011B4B4` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011BD08` | `arg0` → `record`, `arg1` → `slot_index` | Proposal only; formlint could not validate existing device: reread `slot->eff` x8 cached in a new local of the field's own type |
+| `func_8011C5C4` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011C620` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801190C4` | `arg0` → `unused`, `arg1` → `cursor`, `arg2` → `script_index` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801190EC` | `arg0` → `unused`, `arg1` → `cursor`, `arg2` → `script_index` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80118440` | Unchanged | Other-branch function: solsw136. |
