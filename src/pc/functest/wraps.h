@@ -857,6 +857,15 @@ extern int ft_st1a_ftcov1d2_wrap;
 enum { FTG_ST1A_11BF0 = 7201, FTG_ST1A_11C18, FTG_ST1A_124D0,
        FTG_ST1A_130A8, FTG_ST1A_190C4, FTG_ST1A_190EC };
 
+/* m7-ftcov1n: inactive hooks forward to the real st17 helpers. */
+extern FtGenHook *ft_hook_st17_ftcov1n;
+enum { FTG_ST17_971C = 57001, FTG_ST17_9744, FTG_ST17_976C,
+       FTG_ST17_98B4, FTG_ST17_98D4, FTG_ST17_98F4,
+       FTG_ST17_6E94, FTG_ST17_6EBC, FTG_ST17_6EE4,
+       FTG_ST17_ROW, FTG_ST17_EBC0 };
+typedef void FtSt17Brightness(StgRec *, u8 *, s32, s32);
+extern FtSt17Brightness *ft_hook_st17_brightness;
+
 #endif
 
 extern int ft_st09_d6ec_wrap;
