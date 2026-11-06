@@ -2984,3 +2984,56 @@ Naming-only cleanup, largest remaining default-name units first. Existing commen
 | `func_8010C254` | `arg0` → `record`, `arg1` → `sub`, `var_a1` → `next_value` | Proposal only; existing gated device has a plain matching alternative: cast `(u8)` removed |
 | `func_8010C2B0` | `arg0` → `record`, `temp_a1` → `animation` | Applied; typed record, value flow and calls in this body establish these local roles. |
 | `func_8010C3CC` | `arg0` → `record`, `arg1` → `sub` | Applied; typed record, value flow and calls in this body establish these local roles. |
+
+### text_80113460.c
+
+| Function | Applied local/parameter names or proposal | Evidence / disposition |
+|---|---|---|
+| `func_80113460` | `arg2` → `cursor`, `arg2_` → `cursor_data`, `arg0` → `record`, `arg1` → `scene` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80113E04` | `arg2` → `cursor`, `arg2_` → `cursor_data`, `arg0` → `record`, `arg1` → `unused` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80113EE8` | `arg2` → `cursor`, `arg2_` → `cursor_data`, `arg0` → `record`, `arg1` → `scene` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80114478` | `arg0` → `unused`, `arg1` → `cursor`, `arg2` → `script_index` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801144A0` | `arg0` → `unused`, `arg1` → `cursor`, `arg2` → `script_index` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801144C8` | `arg0` → `record`, `arg1` → `cursor` | Proposal only; existing required device lacks its own codegen comment: local `idx`: s8 -> s32; existing required device lacks its own codegen comment: local `idx2`: s8 -> s32; existing required device lacks its own codegen comment: reread `cursor->f04` x3 cached in a new local of the field's own type; existing required device lacks its own codegen comment: reread `cursor->f08` x3 cached in a new local of the field's own type |
+| `func_80114610` | `arg0` → `unused`, `arg1` → `cursor_data` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80114B20` | `arg0` → `unused`, `arg1` → `cursor`, `arg2` → `script_index` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80114B48` | `arg0` → `unused`, `arg1` → `cursor`, `arg2` → `script_index` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80114B70` | `arg0` → `record`, `arg1` → `cursor` | Proposal only; existing gated device has a plain matching alternative: local `next`: s8 -> s32; existing gated device has a plain matching alternative: local `b`: u8 -> u32; existing gated device has a plain matching alternative: local `next2`: s8 -> s32; existing gated device has a plain matching alternative: local `b2`: u8 -> u32; existing gated device has a plain matching alternative: cast `(s8)` removed |
+| `func_80114DD8` | `arg2` → `cursor`, `arg0` → `record`, `arg1` → `unused` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80114E90` | `arg2` → `cursor`, `arg2_` → `cursor_data`, `arg0` → `record`, `arg1_` → `scene_data`, `arg1` → `scene` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801157D8` | `arg0` → `unused`, `arg1` → `cursor`, `arg2` → `script_index` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80115800` | `arg0` → `unused`, `arg1` → `cursor`, `arg2` → `script_index` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80115828` | `arg0` → `record`, `arg1` → `cursor` | Proposal only; existing required device lacks its own codegen comment: local `idx`: s8 -> s32; existing required device lacks its own codegen comment: local `idx2`: s8 -> s32; existing required device lacks its own codegen comment: reread `cursor->f04` x3 cached in a new local of the field's own type; existing required device lacks its own codegen comment: reread `cursor->f08` x3 cached in a new local of the field's own type |
+| `func_80115A90` | `arg2` → `cursor`, `arg0` → `record`, `arg1` → `unused` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80115B48` | `arg2` → `cursor`, `arg2_` → `cursor_data`, `arg0` → `record`, `arg1_` → `scene_data`, `arg1` → `scene` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801165AC` | `arg0` → `unused`, `arg1` → `cursor`, `arg2` → `script_index` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801165D4` | `arg0` → `unused`, `arg1` → `cursor`, `arg2` → `script_index` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801165FC` | `arg0` → `record`, `arg1` → `cursor` | Proposal only; existing required device lacks its own codegen comment: local `idx`: s8 -> s32; existing required device lacks its own codegen comment: local `idx2`: s8 -> s32; existing required device lacks its own codegen comment: reread `cursor->f04` x3 cached in a new local of the field's own type; existing required device lacks its own codegen comment: reread `cursor->f08` x3 cached in a new local of the field's own type |
+| `func_80116780` | `arg0` → `record`, `temp_v0` → `initial_health` | Proposal only; existing gated device has a plain matching alternative: local `initial_health`: s16 -> s32; formlint could not validate existing device: reread `record->f4E0` x2 cached in a new local of the field's own type |
+| `func_80116B78` | `arg0` → `record` | Proposal only; existing gated device has a plain matching alternative: cast `(s16)` removed |
+| `func_80116D08` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80116DD0` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80116E10` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80116E50` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801170E0` | `arg0` → `record`, `temp_v0` → `animation_frame`, `var_a0` → `play_sound` | Proposal only; existing gated device has a plain matching alternative: local `animation_frame`: u8 -> u32; existing gated device has a plain matching alternative: cast `(s16)` removed |
+| `func_801171E8` | `arg0` → `record`, `temp_v0` → `spawned` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801172D8` | `arg0` → `record` | Proposal only; existing gated device has a plain matching alternative: cast `(s16)` removed; existing gated device has a plain matching alternative: cast `(u8)` removed; existing required device lacks its own codegen comment: reread `record->fA4` x3 cached in a new local of the field's own type |
+| `func_801173B0` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801173F0` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80117430` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801176B0` | `arg0` → `record` | Proposal only; existing gated device has a plain matching alternative: cast `(s16)` removed |
+| `func_801176FC` | `arg0` → `record`, `arg1` → `animation` | Proposal only; existing gated device has a plain matching alternative: cast `(u8)` removed |
+| `func_80117758` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801177AC` | `arg0` → `record_bytes` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801177CC` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80117820` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80117910` | `arg0` → `record`, `arg1` → `script_index` | Proposal only; existing D15 table value carried across an unrelated store |
+| `func_80117930` | `arg0` → `record`, `arg1` → `script_index` | Proposal only; existing D15 table value carried across an unrelated store |
+| `func_80117950` | `arg0` → `record`, `arg1` → `tracks` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80117AB4` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80117B58` | `arg0` → `record`, `arg1` → `owner` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801146D8` | Unchanged | Other-branch function: solsw125. |
+| `func_80114CB8` | Unchanged | Other-branch function: solsw125. |
+| `func_80115970` | Unchanged | Other-branch function: solsw125. |
+| `func_801169B0` | Unchanged | Other-branch function: solsw125. |
+| `func_80116EBC` | Unchanged | Other-branch function: solsw125. |
