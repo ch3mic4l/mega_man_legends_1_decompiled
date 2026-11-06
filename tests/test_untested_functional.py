@@ -355,6 +355,62 @@ def test_an_unproven_index_credits_no_entry(tmp_path, body):
 
 
 @needs_gcc
+def test_an_enumerator_in_the_loop_body_shadows_the_counter(tmp_path):
+    got = fixtures(tmp_path, {"a.c": (                           # the r6 review's probe: the call runs table[0]
+        'typedef void Fn(void);\n'
+        'extern Fn func_80012345, func_80012346;\n'
+        'static Fn *const table[] = { func_80012346, func_80012346, func_80012345 };\n'
+        'int functest_a(void) {\n'
+        '    for (unsigned i = 2; i < 3; i++) { enum { i }; table[i](); }\n'
+        '    return 0;\n'
+        '}\n')})
+    assert "func_80012345" not in got.get("src/pc/functest/a.c", {})
+
+
+T3 = ('typedef _Bool Bit;\nstatic int n;\nstatic struct { int i; } s;\n'
+      'static void (*const table[])(void) = { func_80012346, func_80012345, func_80012346 };\n')
+
+
+@needs_gcc
+@pytest.mark.parametrize("body", [                               # r6 review: anything that may rebind the counter in the body
+    '{ enum { a, i }; table[i](); }',                             # an enumerator in a list
+    '{ { int i = 2; (void)i; } table[i](); }',                    # a nested block's declaration before the call
+    '{ { int i; table[i](); } }',                                 # ... and round it
+    '{ struct { int i; } s2; (void)s2; table[i](); }',            # a struct member list naming it
+    '{ i: table[i](); }',                                         # a label
+    '{ { typedef int i; } table[i](); }',                         # a typedef
+    'for (int i = 0; i < 1; i++) table[i]();',                    # a nested for header declaration wrapping the call
+    'for (int i; 0;) table[i]();',                                # ... that writes nothing
+    '{ int j, i; (void)j; table[i](); }',                         # a declarator list
+    '{ void g(int i); table[i](); }',                             # a nested function declarator's parameter
+    '{ (void)sizeof(enum { i }); table[i](); }',                  # an enumerator inside an unevaluated operand
+    '{ __typeof__(n) i; table[i](); }',                           # a typeof declaration
+    '{ Bit (i); table[i](); }',                                   # a parenthesised declarator of a file-scope typedef
+    '{ typedef int B2; B2 (i); table[i](); }',                    # ... of a typedef in the body
+    '{ ({ int i; table[i](); }); }',                              # a statement expression
+    '{ goto i; i: table[i](); }',                                 # a goto
+])
+def test_a_rebound_counter_credits_no_entry(tmp_path, body):
+    got = fixtures(tmp_path, {"a.c": T3 + f'int functest_a(void) {{ for (unsigned i = 1; i < 2; i++) {body} return 0; }}\n'})
+    assert "func_80012345" not in got.get("src/pc/functest/a.c", {})
+
+
+@needs_gcc
+@pytest.mark.parametrize("body", [
+    'table[i]();',                                                # the control: the loop credits entry 1
+    '{ s.i = 0; table[i](); }',                                   # a member named like the counter
+    '{ if (i) n = (int)i + (n ? i : 0); table[i](); }',           # a condition, a cast, a conditional
+    '{ n = sizeof(n) + i; table[i](); }',                         # an unevaluated operand that does not name it
+    '{ while (i < n) n--; do n++; while (n < (int)i); table[i](); }',
+    '{ for (n = 0; n < (int)i; n++) ; return_(i); table[i](); }',
+])
+def test_a_counter_used_in_plain_expressions_credits_its_entry(tmp_path, body):
+    got = fixtures(tmp_path, {"a.c": T3 + 'static void return_(unsigned k) { (void)k; }\n'
+                              f'int functest_a(void) {{ for (unsigned i = 1; i < 2; i++) {body} return 0; }}\n'})
+    assert got == {"src/pc/functest/a.c": {"func_80012345": "table"}}
+
+
+@needs_gcc
 @pytest.mark.parametrize("body, called", [
     ('for (int i = 0; i < 2; i++) table[i]();', {"func_80012345", "func_80012346"}),
     ('int i; for (i = 0; i <= 1; ++i) { table[i](); }', {"func_80012345", "func_80012346"}),
