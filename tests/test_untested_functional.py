@@ -875,6 +875,76 @@ def test_a_call_on_a_live_path_keeps_its_credit(tmp_path, body):
         "src/pc/functest/a.c": {"func_80012345": ""}}
 
 
+# --- r9: a comma in a `?:` middle operand, a no-return call in any evaluated position ----------------------------------------
+
+@needs_gcc
+@pytest.mark.parametrize("body", [
+    # the r8 review's four cases
+    '0 ? 0, func_80012345() : 0; return 0;',
+    '(abort()); func_80012345(); return 0;',
+    '(void)abort(); func_80012345(); return 0;',
+    'abort(), func_80012345(); return 0;',
+    # the r8 review's extras: more commas, an assignment in the middle operand
+    '0 ? 0, 0, func_80012345() : 0; return 0;',
+    '0 ? x = 1, func_80012345() : 0; return 0;',
+    # a nested `?:` before the comma: the outer colon is found past the inner one
+    '0 ? x ? 1 : 2, func_80012345() : 0; return 0;',
+    # nested parens and a cast around the no-return call
+    '((void)(abort())); func_80012345(); return 0;',
+    # inside an assignment's right operand
+    'x = (abort(), 0); func_80012345(); return 0;',
+    # an `||` left operand, a `?:` condition: the right side never runs
+    'abort() || func_80012345(); return 0;',
+    'abort() ? func_80012345() : (void)0; return 0;',
+    # an argument: the call never happens, nor what follows it
+    't[0](abort()); func_80012345(); return 0;',
+    # unsequenced beside a no-return argument: when unsure, no credit
+    'func_80012345(x, abort()); return 0;',
+    # a controlling expression: the body and what follows never run
+    'if ((abort(), x)) func_80012345(); return 0;',
+    'while ((void)abort(), x) func_80012345(); return 0;',
+    'for (abort(); x;) func_80012345(); return 0;',
+    'switch (abort(), x) { default: func_80012345(); } return 0;',
+    'do x++; while ((abort(), x)); func_80012345(); return 0;',
+])
+def test_a_call_after_a_no_return_expression_credits_nothing(tmp_path, body):
+    assert fixtures(tmp_path, {"a.c": DEAD_T + f'int functest_a(void) {{ {body} }}\n'}) == {}
+
+
+@needs_gcc
+@pytest.mark.parametrize("text", [
+    # a helper edge after the terminating expression
+    DEAD_T + ('static void helper(void) { func_80012345(); }\n'
+              'int functest_a(void) { (void)abort(); helper(); return 0; }\n'),
+    DEAD_T + 'static void helper(void) { func_80012345(); }\nint functest_a(void) { abort(), helper(); return 0; }\n',
+    # a no-return function the fixture declares, not a bare statement
+    DEAD_T + '_Noreturn void die(void);\nint functest_a(void) { die(), func_80012345(); return 0; }\n',
+    DEAD_T + '_Noreturn void die(void);\nint functest_a(void) { (void)die(); func_80012345(); return 0; }\n',
+])
+def test_a_helper_edge_after_a_no_return_expression_credits_nothing(tmp_path, text):
+    assert fixtures(tmp_path, {"a.c": text}) == {}
+
+
+@needs_gcc
+@pytest.mark.parametrize("body", [
+    # a reachable comma expression, and a comma in a live `?:` middle operand
+    'x = 1, func_80012345(); return 0;',
+    '1 ? 0, func_80012345() : 0; return 0;',
+    'x ? 0, func_80012345() : 0; return 0;',
+    # a no-return call on one runtime path only: the other path completes
+    'x && (abort(), 1); func_80012345(); return 0;',
+    'x || (abort(), 0); func_80012345(); return 0;',
+    'x ? abort() : (void)0; func_80012345(); return 0;',
+    # sequenced before the no-return call
+    'func_80012345(), abort();',
+    # a block-scope prototype names the function but calls nothing
+    'void abort(void); func_80012345(); return 0;',
+])
+def test_a_call_beside_a_no_return_call_on_a_live_path_keeps_its_credit(tmp_path, body):
+    assert fixtures(tmp_path, {"a.c": DEAD_T + f'int functest_a(void) {{ {body} }}\n'}) == {
+        "src/pc/functest/a.c": {"func_80012345": ""}}
+
+
 @needs_gcc
 def test_a_live_loop_still_proves_its_entries(tmp_path):
     got = fixtures(tmp_path, {"a.c": DEAD_T + 'int functest_a(void) { if (x) return 1; for (int i = 0; i < 2; i++) t[i](); return 0; }\n'})
