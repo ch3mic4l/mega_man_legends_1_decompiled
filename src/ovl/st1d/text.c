@@ -1171,36 +1171,32 @@ spawn_done:
 /* Waits for the halfword at +0x430 to count up to 0x3C. Then, if the byte at +0x43A is 0xFF, sets fAC to 7, calls func_800322A8(rec, 7, 0)
  * and sets bit 1 of f0C; otherwise, if that byte equals f0E or f0D, looks that record up (func_80036294) and clears bit 4 and sets bits 1
  * and 5 of its byte +0xE. Then it clears the counter and adds 1 to the state (+0xA). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* The existing spawn configuration holds both the timer and linked-object id.
+ * Its two distinct fields keep this typed view within the 2026-10-26 D7 ruling. */
 void func_8010253C(StgRec *rec) {
-    u8 *rec_b = (u8 *)rec;
-    s16 timer;
+    s16 timer; /* Widening to s32 changes 13 lines, 216 -> 212 bytes. */
     u8 *target_obj;
-    u8 target;
-    u8 *sub_rec;
+    u32 target;
+    StgSpawnCfg *sub_rec;
 
-    sub_rec = rec_b + 0x3E0; /* PS1-layout: rec_b is a u8 * parameter: the record is untyped here */
-    timer = *(s16 *)&rec_b[0x430]; /* PS1-layout: rec_b is a u8 * parameter: the record is untyped here */
+    sub_rec = (StgSpawnCfg *)((u8 *)rec + 0x3E0); /* PS1-layout */
+    timer = sub_rec->f50;
     if (timer >= 0x3C) {
-        target = rec_b[0x43A]; /* PS1-layout: rec_b is a u8 * parameter: the record is untyped here */
+        target = sub_rec->f5A;
         if (target == 0xFF) {
-            rec_b[0xAC] = 7; /* PS1-layout: rec_b is a u8 * parameter: the record is untyped here */
-            func_800322A8(rec_b, 7, 0);
-            rec_b[0xC] = (u8)(rec_b[0xC] | 2); /* PS1-layout: rec_b is a u8 * parameter: the record is untyped here */
-        } else if (((s8)rec_b[0xE] == target) || ((s8)rec_b[0xD] == target)) { /* PS1-layout: rec_b is a u8 * parameter: the record is untyped here */
+            rec->fAC = 7;
+            func_800322A8((u8 *)rec, 7, 0);
+            rec->f0C = rec->f0C | 2;
+        } else if (((s8)rec->f0E == target) || (rec->f0D == target)) {
             target_obj = func_80036294(target);
-            target_obj[0xE] = (u8)((target_obj[0xE] & 0xEF) | 0x22); /* PS1-layout: +0xE of the u8 * that func_80036294 returns: no record type */
+            target_obj[0xE] = (target_obj[0xE] & 0xEF) | 0x22; /* PS1-layout: returned object's flag byte */
         }
-        *(s16 *)&sub_rec[0x50] = 0; /* PS1-layout: record +0x430: the unnamed bytes at 0x430 (pad3B4) */
-        rec_b[0xA] = (u8)(rec_b[0xA] + 1); /* PS1-layout: rec_b is a u8 * parameter: the record is untyped here */
+        sub_rec->f50 = 0;
+        rec->state = rec->state + 1;
         return;
     }
-    *(s16 *)&rec_b[0x430] = (s16)(timer + 1); /* PS1-layout: rec_b is a u8 * parameter: the record is untyped here */
+    sub_rec->f50 = timer + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_8010253C);
-#endif
 
 /* Step handler of a stage object that is linked to one other object by a byte at record +0x43A (0xFF: no link). Without a
  * link: when bit 8 of fA6 is set it plays sound 0x1C5 (func_8001A050) at the object's position and, once fA7 is -1, clears the
