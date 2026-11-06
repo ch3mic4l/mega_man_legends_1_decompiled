@@ -283,3 +283,29 @@ four distinct field accesses, but neither establishes a match. No cast or
 overlapping union was restored as a promotion. All probes were reverted.
 Approximately 0.5 minute(s) of function-specific inspection and probes,
 excluding shared setup, documentation and checks.
+
+## st02: func_80102D54 — unchanged FUNCTIONAL
+
+Baseline: 3 differing lines (score 15); original symbol 136 B. The baseline contains the
+refused cast word store at +0x15C.
+
+New form A replaces the complete scale/colour initialization with assignment
+of an automatic `StgScale initial_scale = {x, y, z, colour}` through the
+existing view `*(StgScale *)((u8 *)record + 0x158) = initial_scale`
+(`PS1-layout`). It removes the old cast word store and uses the final colour.
+The compiler emits a rodata-to-stack copy and an unaligned aggregate copy
+rather than the original immediate word stores.
+
+| New form | Differing lines | Score | Built/expected bytes |
+|---|---:|---:|---:|
+| A: aggregate with final colour | 33 | 2577 | 188/136 |
+
+Best new measured score: **2577**, A: aggregate with final colour.
+Both opaque calls precede the aggregate assignment; table-address stores, f56 and the state increment retain their order. Prior astrasw1 typed-field best: 940 (not remeasured).
+
+Ruling: the 2026-11-04 cast-word/overlapping-union refusal (D14). Independent
+store order is allowed (2026-11-01), and the existing typed scale view has
+four distinct field accesses, but neither establishes a match. No cast or
+overlapping union was restored as a promotion. All probes were reverted.
+Approximately 0.5 minute(s) of function-specific inspection and probes,
+excluding shared setup, documentation and checks.
