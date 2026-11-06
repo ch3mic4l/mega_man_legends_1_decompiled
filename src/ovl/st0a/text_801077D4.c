@@ -656,6 +656,7 @@ u8 *func_80031418(void);
  * entry groups, 0x80 bytes apart from table + 0x14 + 0x80 * row, each of eight entries 0x10 apart. In every entry the first word is first_word + 8 * row and the bytes +4..+7
  * are cleared; the bytes +8..+15 are not written here. Returns the new record. Its callers and the reader of the table are not
  * identified yet, so the name says only what it builds. */
+#ifdef NON_MATCHING
 u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     u8 *rec;
     u8 *table;
@@ -684,6 +685,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     *(u32 *)(rec + 0x10) = 0; /* PS1-layout */
     rec[0x89] = 0x3F; /* PS1-layout */
     rec[6] |= 0x20;
+    /* device: carry temp across a store, refused 2026-11-02 */
     owner_byte1 = owner->f01;
     table = rec + 0x88; /* PS1-layout */
     rec[0x8B] = count_arg; /* PS1-layout */
@@ -711,6 +713,9 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     }
     return rec;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_801077D4", Stg_rowtab_create);
+#endif
 
 /* Allocates a record (func_80031418) and sets it up for kind 0, 1 or 3; any other kind frees it (func_80031824) and returns NULL.
  * The kind picks the table header (+0x88 style, +0x8B row count 3 or 6, +0x93, +0x98 colour word); the actor's f01 goes to +0x8A.
