@@ -960,6 +960,68 @@ static void test_mix_cd(void) {
     EQ(pc_spu_cd_input(&big[0][0], 0, 0, 0), 0);
 }
 
+/* The CD queue's frame k (a running count over every input): distinct values on each side. */
+static int16_t fifo_frame(u32 k, int c) {
+    return c == 0 ? (int16_t)(100 + 3 * k) : (int16_t)(-7 - 3 * (s32)k);
+}
+
+static void fifo_feed(u32 k0, unsigned n, unsigned want) {
+    static int16_t in[PC_SPU_CD_FIFO_FRAMES][2];
+    unsigned i;
+
+    for (i = 0; i < n; i++) {
+        in[i][0] = fifo_frame(k0 + i, 0);
+        in[i][1] = fifo_frame(k0 + i, 1);
+    }
+    EQ(pc_spu_cd_input(&in[0][0], n, 0x7FFF, 0x7FFF), want);
+}
+
+/* Render n frames (no voice keyed, main volume 3FFFh) and check them against CD frames k0.. in order, then `silent` frames of
+ * silence (the queue dry). Returns the index of the first wrong frame, or -1. */
+static int fifo_drain(u32 k0, unsigned n, unsigned silent) {
+    static int16_t out[PC_SPU_CD_FIFO_FRAMES + 64][2];
+    unsigned i;
+    int c;
+
+    pc_spu_render(&out[0][0], n + silent);
+    for (i = 0; i < n + silent; i++) {
+        for (c = 0; c < 2; c++) {
+            int64_t cd = i < n ? fifo_frame(k0 + i, c) : 0;
+
+            if (out[i][c] != ref_scale(ref_clamp(ref_scale(cd, 0x7FFF)), ref_level(0x3FFF))) {
+                printf("sputest.c: fifo frame %u channel %d: got %d\n", i, c, out[i][c]);
+                return (int)i;
+            }
+        }
+    }
+    return -1;
+}
+
+/* The CD queue as a ring: 4000 frames in, a 3000-frame prefix drained, then 3000 more and an overfill of 200 (96 taken) that
+ * wrap past the ring's end; the 4096 queued frames come out in order through the boundary, then silence. A reset with frames
+ * queued empties the queue, and the next input plays from its first frame. */
+static void test_mix_cd_ring(void) {
+    pc_spu_reset();
+    pc_spu_main_volume(0x3FFF, 0x3FFF);
+    fifo_feed(0, 4000, 4000);
+    EQ(fifo_drain(0, 3000, 0), -1);
+    EQ(pc_spu_cd_queued(), 1000);
+    fifo_feed(4000, 3000, 3000);            /* writes 4000..4095, then 0..2903 */
+    fifo_feed(7000, 200, PC_SPU_CD_FIFO_FRAMES - 4000);
+    EQ(pc_spu_cd_queued(), PC_SPU_CD_FIFO_FRAMES);
+    EQ(fifo_drain(3000, PC_SPU_CD_FIFO_FRAMES, 50), -1);    /* reads 3000..4095, 0..2999, then dry */
+    EQ(pc_spu_cd_queued(), 0);
+
+    fifo_feed(9000, 10, 10);
+    EQ(pc_spu_cd_queued(), 10);
+    pc_spu_reset();
+    EQ(pc_spu_cd_queued(), 0);
+    pc_spu_main_volume(0x3FFF, 0x3FFF);
+    EQ(fifo_drain(0, 0, 4), -1);            /* nothing left from before the reset */
+    fifo_feed(9500, 5, 5);
+    EQ(fifo_drain(9500, 5, 3), -1);
+}
+
 /* The reverb stub: settings stored and read back (EON masked to the 24 voices), cleared by reset, and the render the same. */
 static void test_mix_reverb(void) {
     MixScene s = scene_two;
@@ -1278,6 +1340,7 @@ int main(int argc, char **argv) {
     test_mix_clamp();
     test_mix_main();
     test_mix_cd();
+    test_mix_cd_ring();
     test_mix_reverb();
     test_mix_empty();
     test_sweep_linear();
