@@ -7,7 +7,7 @@
  *             [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]]
  *             [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]
  *             [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-stage N ...] [--save-entry N ...]] [--state-at MOMENT STATE SUB]
- *             [--support-at MOMENT]
+ *             [--support-at MOMENT] [--audio-wav FILE] [--no-audio]
  *
  * What the PS1's boot does before the game's own code, done here by C: the disc image (--cue, default <repository root>/disks/us/MML.cue)
  * is opened read-only through the CD layer, ROCK_NEO.EXE is found through ISO 9660 and read through the libcd HLE (src/pc/cd/cd_exe.c,
@@ -94,10 +94,18 @@
  * game's own state-3 handler then takes it to state 5. In another state nothing is written and the program ends with `pc_game: setup error: ...`, exit 2. A moment the
  * run ended before (the frame bound came first) is exit 1: `pc_game: --support-at MOMENT: the run ended at pass P` and a line saying the request was never written.
  *
+ * --audio-wav FILE and --no-audio are the sound output (src/pc/sdl/audio.h, src/pc/runtime/wav_out.h; docs/pc-port.md, "Sound output (D9 S7)"):
+ * the frames the sound clock makes due (44,100 Hz s16 stereo, floor(ticks x 49 / 10), 735 a vblank) go to a WAV (FILE under build/, the rule of
+ * --ramhash; its sizes rewritten after every write, so any exit leaves a complete WAV; a write error stops the WAV with one message, not the run)
+ * and/or the SDL audio device. A headless run never opens a device; --window opens one unless --no-audio (a device that cannot be opened is a
+ * warning). With neither, no sink is installed. Until the software SPU's mixer (S5) exists the frames are silence and the CD input is dropped.
+ * At exit one `pc_game: audio: ...` line on stderr gives the frames, ticks, vblanks, WAV bytes and the device's dropped frames.
+ *
  * Exit status: 0 the program ended (a --ramhash run that reached its stop rule); 2 it could not start (usage, no disc image or one
  * too short for its own directory and the EXE, another EXE than --exe-sha1, a malformed EXE, an unusable --ramhash path, checkpoint 0
  * not writable: one `pc_game: setup error: ...` line on stderr); a runtime fatal (`ps1: ...`, a closure stub, a later checkpoint that
  * cannot be written) is an abort. Exit 1: the frame bound ended the run before a requested dump or the --support-at moment was reached. */
+#include "audio.h"
 #include "card_host.h"
 #include "kernel.h"
 #include "pc_card.h"
@@ -115,8 +123,10 @@
 #include "pad_script.h"
 #include "ramhash.h"
 #include "runtime.h"
+#include "sound_clock.h"
 #include "state_at.h"
 #include "support_at.h"
+#include "wav_out.h"
 
 #include <limits.h>
 #include <stdio.h>
@@ -145,6 +155,16 @@ extern s8 D_800C1B61[];                  /* the title-controller entry point, [0
 static PcRamhash *ramhash;
 static PcFrontend *frontend;
 static u32 frame_limit;                  /* --frames, 0 = none */
+static PcAudioOut *audio;                /* the sound output (--audio-wav, the device of --window), NULL = none */
+
+/* at every exit (atexit, registered after the frontend's so it runs before SDL is shut down): the sink out, the device closed, the WAV's final
+ * sizes, and the summary line */
+static void close_audio(void) {
+    PcAudioOut *out = audio;
+
+    audio = NULL;
+    (void)pc_audio_close(out, 1);
+}
 
 static int usage(const char *why) {
     fprintf(stderr, "pc_game: setup error: %s\n", why);
@@ -156,7 +176,7 @@ static int usage(const char *why) {
                     "                           [--jev-record [--jev-synth \"PASS|BUTTON[+BUTTON]|HOLD;...\"]]]\n"
                     "                [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]\n"
                     "                [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-stage N ...] [--save-entry N ...]] [--state-at MOMENT STATE SUB]\n"
-                    "                [--support-at MOMENT]\n");
+                    "                [--support-at MOMENT] [--audio-wav FILE] [--no-audio]\n");
     return 2;
 }
 
@@ -387,16 +407,17 @@ static int plan_card(uint32_t slot, const CardOpt *o, int is_default, char *err,
     return pc_cardhost_plan(slot, path, o->scratch, err, err_size);
 }
 
-/* The cards' file names (as the cards' directories are now) joined to the RAM writer's results in `avoid`, and every output of the run checked
- * against them: no output may be a file of a memory card, and the picture destinations are checked together with them. Returns the count of
- * names in `avoid`, or -1 after reporting a setup error. */
-static int check_outputs(const PcFrontendOptions *fe_opts, const PcOutName *ram_names, int nram_names, PcOutName *avoid, char *err,
-                         size_t err_size) {
+/* The cards' file names (as the cards' directories are now) joined to the run's own results in `avoid` (the RAM writer's, then the WAV's, its
+ * last `nwav` names), and every output of the run checked against them: no output may be a file of a memory card, and the picture destinations
+ * are checked together with them. Returns the count of names in `avoid`, or -1 after reporting a setup error. */
+static int check_outputs(const PcFrontendOptions *fe_opts, const PcOutName *ram_names, int nram_names, int nwav, PcOutName *avoid,
+                         char *err, size_t err_size) {
     int navoid = nram_names + pc_cardhost_reserved(avoid + nram_names, PC_CARDHOST_NAMES), k;
 
     for (k = 0; k < nram_names; k++) {
         if (pc_out_name_listed(ram_names[k].path, ram_names[k].real, avoid + nram_names, navoid - nram_names)) {
-            setup_error("--ramhash/--ramlines", "an output of the run is a file of a memory card (its image, temporary file or lock)");
+            setup_error(k < nram_names - nwav ? "--ramhash/--ramlines" : "--audio-wav",
+                        "an output of the run is a file of a memory card (its image, temporary file or lock)");
             return -1;
         }
     }
@@ -414,9 +435,11 @@ int main(int argc, char **argv) {
     const char *save_card = NULL;   /* --save-card: the generator's card, a plain name in build/pc/cards/ */
     int save_stage_text[PC_SAVE_MAX], nsave_stages = 0;      /* the --save-stage values, in order */
     int save_entry_text[PC_SAVE_MAX], nsave_entries = 0;     /* the --save-entry values, in order */
-    PcOutName ram_names[PC_RAMHASH_NAMES];
-    PcOutName avoid[PC_RAMHASH_NAMES + PC_CARDHOST_NAMES];      /* the RAM writer's results, then the cards' files: no output may be one */
-    int nram_names = 0, navoid;
+    PcOutName ram_names[PC_RAMHASH_NAMES + 1];                  /* the RAM writer's results, then the WAV's name */
+    PcOutName avoid[PC_RAMHASH_NAMES + 1 + PC_CARDHOST_NAMES];  /* those, then the cards' files: no output may be one */
+    int nram_names = 0, navoid, nwav = 0;
+    const char *audio_wav = NULL;   /* --audio-wav FILE */
+    int no_audio = 0;               /* --no-audio: no device with --window */
     PcExeLoad exe;
     PcFrontendOptions fe_opts;
 
@@ -487,6 +510,10 @@ int main(int argc, char **argv) {
             i += 1;
         } else if (strcmp(argv[i], "--trace-state") == 0) {
             trace_state = 1;
+        } else if (strcmp(argv[i], "--audio-wav") == 0 && i + 1 < argc) {
+            audio_wav = argv[++i];
+        } else if (strcmp(argv[i], "--no-audio") == 0) {
+            no_audio = 1;
         } else if (strncmp(argv[i], "--jev-", 6) == 0) {
             /* the Jev player's options (jev_link.h); a count is digits only, 0..2147483647 */
             const char *name = argv[i] + 6;
@@ -697,6 +724,17 @@ int main(int argc, char **argv) {
     if (ramhash_file != NULL && pc_ramhash_names(PC_REPO_ROOT, ramhash_file, ramlines_file, ram_names, &nram_names, err, sizeof(err)) != 0) {
         return setup_error("--ramhash/--ramlines", err);
     }
+    if (audio_wav != NULL) {
+        /* the WAV's names, looked at and not created (wav_out.h: the rule of the RAM writer's files), then compared with the RAM writer's */
+        if (pc_wav_resolve(PC_REPO_ROOT, audio_wav, &ram_names[nram_names], err, sizeof(err)) != 0) {
+            return setup_error("--audio-wav", err);
+        }
+        if (pc_out_name_listed(ram_names[nram_names].path, ram_names[nram_names].real, ram_names, nram_names)) {
+            return setup_error("--audio-wav", "the WAV is a file of --ramhash/--ramlines");
+        }
+        nram_names++;
+        nwav = 1;
+    }
     pc_card_reset();
     if (nsaves != 0) {
         /* the generator's card: a new file named in build/pc/cards/, planned and later made relative to that directory's descriptor, which is
@@ -711,7 +749,7 @@ int main(int argc, char **argv) {
         return setup_error("--card2", err);
     }
     memcpy(avoid, ram_names, (size_t)nram_names * sizeof(avoid[0]));
-    navoid = check_outputs(&fe_opts, ram_names, nram_names, avoid, err, sizeof(err));
+    navoid = check_outputs(&fe_opts, ram_names, nram_names, nwav, avoid, err, sizeof(err));
     if (navoid < 0) {
         return 2;
     }
@@ -719,7 +757,7 @@ int main(int argc, char **argv) {
         return setup_error("the memory cards", err);
     }
     /* the cards' directories are pinned now (made, locked, opened): the outputs once more, against the names as those directories are today */
-    navoid = check_outputs(&fe_opts, ram_names, nram_names, avoid, err, sizeof(err));
+    navoid = check_outputs(&fe_opts, ram_names, nram_names, nwav, avoid, err, sizeof(err));
     if (navoid < 0) {
         return 2;
     }
@@ -753,8 +791,29 @@ int main(int argc, char **argv) {
     pc_r4_install(&pc_r4_main);
     pc_r4_install_overlays(&pc_r4_ovl);
     pc_r4_install_twins(pc_fn_twins, pc_fn_twins_count);
+    if (audio_wav != NULL || (fe_opts.window && !no_audio)) {
+        /* the sound output (audio.h): a headless run never opens a device, --window does unless --no-audio; neither a device nor a WAV, no
+         * sink. A device that cannot be opened is a warning (the run goes on without it); a WAV that cannot be created is a setup error. */
+        PcWavOut *wav = NULL;
+
+        if (audio_wav != NULL && (wav = pc_wav_open(PC_REPO_ROOT, audio_wav, err, sizeof(err))) == NULL) {
+            return setup_error("--audio-wav", err);
+        }
+        audio = pc_audio_open(fe_opts.window && !no_audio, wav, err, sizeof(err));
+        if (err[0] != 0) {
+            fprintf(stderr, "pc_game: audio: %s: the run goes on without the device\n", err);
+        }
+        if (audio != NULL) {
+            atexit(close_audio);
+        }
+    }
     pc_kernel_init();
     pc_clock_reset();
+    if (audio != NULL) {
+        /* before the first vblank: the sound clock anchored now, so the frames put are floor(ticks x 49 / 10) of this run (sound_clock.h) */
+        pc_sound_reset();
+        pc_audio_install(audio);
+    }
     if (ramhash != NULL) {
         /* checkpoint 0 comes before any game code: its output failing is a setup error, like the open above */
         if (take_checkpoint(PC_RAMHASH_MAIN, err, sizeof(err)) != 0) {
