@@ -945,6 +945,55 @@ def test_a_call_beside_a_no_return_call_on_a_live_path_keeps_its_credit(tmp_path
         "src/pc/functest/a.c": {"func_80012345": ""}}
 
 
+# --- r10: the no-return callee through any designator form ------------------------------------------------------------------
+
+@needs_gcc
+@pytest.mark.parametrize("body", [
+    # the r9 review's fixtures: grouping parentheses round a no-return designator
+    '(abort)(); func_80012345(); return 0;',
+    '((abort))(); func_80012345(); return 0;',
+    'sink((abort)()); func_80012345(); return 0;',
+    # a unary `*` or `&` applied to the designator
+    '(*abort)(); func_80012345(); return 0;',
+    '(&abort)(); func_80012345(); return 0;',
+    '(**abort)(); func_80012345(); return 0;',
+    '((*(&abort)))(); func_80012345(); return 0;',
+    # in other evaluated positions r9 handles
+    '(void)(abort)(); func_80012345(); return 0;',
+    '(abort)(), func_80012345(); return 0;',
+    'if (((abort))(), x) func_80012345(); return 0;',
+    # any other callee expression naming a no-return function: may not complete, no credit
+    '(x ? abort : exit)(); func_80012345(); return 0;',
+    '((Fn *)abort)(); func_80012345(); return 0;',
+])
+def test_a_call_after_a_grouped_no_return_callee_credits_nothing(tmp_path, body):
+    text = DEAD_T + 'extern void sink(int);\n' + f'int functest_a(void) {{ {body} }}\n'
+    assert fixtures(tmp_path, {"a.c": text}) == {}
+
+
+@needs_gcc
+@pytest.mark.parametrize("text", [
+    DEAD_T + 'static void helper(void) { func_80012345(); }\nint functest_a(void) { ((abort))(); helper(); return 0; }\n',
+    DEAD_T + '_Noreturn void die(void);\nint functest_a(void) { (die)(); func_80012345(); return 0; }\n',
+])
+def test_a_helper_edge_after_a_grouped_no_return_callee_credits_nothing(tmp_path, text):
+    assert fixtures(tmp_path, {"a.c": text}) == {}
+
+
+@needs_gcc
+@pytest.mark.parametrize("body", [
+    # a parenthesised ordinary callee is an ordinary call
+    '(func_80012345)(); return 0;',
+    '(*func_80012345)(); return 0;',
+    '(sink)(0); func_80012345(); return 0;',
+    # a parenthesised block-scope declarator names the function but calls nothing
+    'void (abort)(void); func_80012345(); return 0;',
+])
+def test_a_grouped_ordinary_callee_keeps_its_credit(tmp_path, body):
+    text = DEAD_T + 'extern void sink(int);\n' + f'int functest_a(void) {{ {body} }}\n'
+    assert fixtures(tmp_path, {"a.c": text}) == {"src/pc/functest/a.c": {"func_80012345": ""}}
+
+
 @needs_gcc
 def test_a_live_loop_still_proves_its_entries(tmp_path):
     got = fixtures(tmp_path, {"a.c": DEAD_T + 'int functest_a(void) { if (x) return 1; for (int i = 0; i < 2; i++) t[i](); return 0; }\n'})
