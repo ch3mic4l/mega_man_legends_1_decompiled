@@ -1,0 +1,44 @@
+# m7-solsw124 r1: st17 FUNCTIONAL-to-MATCHING retries
+
+Base: `960e701b6389819d53523704c39fe2bbc4871270`; branch `solsw124`.
+Pool: the 12 functions in `.team/m7-solsw124-pool.txt`, all in `src/ovl/st17/text_80109334.c`.
+Outcome: **0 promoted / 12 misses / 0 untried**; every production body and fixture is unchanged.
+
+All 12 baseline distances were measured first. Eleven original bodies scratch-match but retain
+refused D7 or D14 forms; `func_8010B7A4` is 2 lines / score 20. Thus the zero-distance tier was
+reviewed first (including the dispatcher history screen), then the genuine two-line miss; the
+new dispatcher arm-duplication idea was measured after the history screen. No baseline MATCH
+of a refused body is a promotion.
+
+## Measurement and scope
+
+- `make expected` completed before scoring. Configured st17 pipeline: gcc 2.7.2-psx, `-O2 -G0`,
+  unsigned char, ASPSX 2.56; no compiler setting changed.
+- Exact command: `.venv/bin/python tools/diff.py FUNC --unit st17/text_80109334 --nonmatching`.
+  Before each variant, `nice -n 10 ninja -j4 build/us/ovl/st17.elf` refreshed the normal linked
+  ELF. Every reported distance resolves relocations by address (no `--by-name`). Sizes below
+  are built/expected bytes. The small builds all exited 0.
+- Sandbox MASPSX `FileNotFoundError: -G0` was a setup failure, not a score. The authorized
+  unchanged toolchain ran outside the sandbox. Duplicate function names were disambiguated
+  with `--unit`. One temporary index-reuse spelling needed its declaration moved before the
+  assignment for C89; that failed compile is not a measurement.
+- Probes changed only the assigned function in the pool file; a finally block restored the
+  original file and rebuilt st17 after each batch. `git diff --exit-code -- src/ovl/st17/text_80109334.c`
+  confirmed exact restoration. No source/config/header/test change survives.
+- `tools/families.py --json` found only the dispatcher family listed below among these pool
+  functions. All of its other copies are outside the pool and were left alone.
+- No new form needs a ruling. No farm, local PC test, shared-header work, claims row, or permuter.
+
+## Per-function attempts
+
+### `func_80109CA4` — unchanged FUNCTIONAL
+
+The original D7 body scratch-matches, but its +0x4E0 address survives the dispatcher and optional
+animation call for one final argument. History: `hard-m7-retry13c.md` and `hard-m7-stagerule1.md`;
+the previously logged inline-only 108/116-byte form was not repeated. New arm duplication puts
+`func_8010A3A8(obj, (StgTabRec *)obj->f4E0)` in both arms of the f0D test, after the optional
+`func_80032488`. This is allowed arm duplication (2026-11-02), with no early sub-record local:
+**3 differing lines, score 405, 116/116 bytes**. No promotion; original restored.
+The 2026-11-03 early-load permission covers a loaded value before an opaque call, not this address.
+Family copies outside the pool: st06 `func_80115F34`; st0b `func_801028E8`, `func_80102F24`,
+`func_8010355C`; st17 `func_8010787C`. No copy was edited.
