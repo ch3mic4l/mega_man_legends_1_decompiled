@@ -25,15 +25,26 @@ Each one gets a class:
 A fixture is any .c of src/pc/functest/ except the runner and wraps (main.c, wraps.c); each, and the runner, is run through host cpp
 with the functest build's flags (tools/pc/configure_pc.py), so a `#define` nobody expands and code under `#if 0` are gone. The walk
 starts at the entry function of each active registry row, the one externally linked fixture definition of that name (none, or several:
-no entry). From a reached body only calls count: `f(...)`, `(*p)(...)`, `t[i](...)`, `s->f(...)`. A callee is a parameter (the
-arguments of every reached call site), a local or file-scope pointer (every value ever assigned to it or in its initialiser), a
-definition in its own TU, else the one TU that exports it (a static is reached only from its own TU); a name with no fixture definition
-is a reference (the code under test). A value is a function name, `&` of one, a cast of one, either arm of `?:`, an element of an
-initialised table (a constant index credits that entry, `[K] =` designators kept; a variable index every entry) or a struct field
-(`.f =` designated leaves by field, other fields field-insensitively). Naming without calling (`(void)p`, `(void)helper`, `(void)table`,
-an unused initialiser), a prototype, `sizeof` and `__typeof__` reach nothing. Conservative where precision would need dataflow: a
-pointer passed to production or runtime code, returned by a call or computed by arithmetic credits nothing; aliasing is
-flow-insensitive (any assignment counts, shadowing is ignored).
+no entry). From a reached body only calls count: `f(...)`, `(*p)(...)`, `t[i](...)`, `s.f(...)`, `s->f(...)`. Credit is withheld
+wherever precision would need dataflow:
+  callee    a definition in its own TU, else the one TU that exports it (a static is reached only from its own TU); a name with no
+            fixture definition is a reference (the code under test).
+  pointer   a local or file-scope pointer credits only through its one source: a pointer with more than one assignment
+            (initialiser included) credits nothing. A parameter stands for the arguments of every reached call site, unless its
+            body assigns it. A value is a function name, `&` of one, a cast of one or either arm of `?:`; a pointer passed to
+            production or runtime code, returned by a call or computed by arithmetic credits nothing.
+  index     a table entry is credited only when the index provably selects it: an integer literal (`[K] =` designators kept), or
+            the variable of a proven loop round the call: `for (i = A; i < B; i++)` (or `<=`, `!=` with A <= B, `++i`,
+            `i += 1`) with literal bounds or `< __ft_countof_X` of a one-dimensional table whose initialiser has no designators or
+            elided entries, a body with no break, continue, return, goto or label, no write to the variable and no `&` of it, and
+            the call in the loop's straight-line statements (no if, switch, while, `?:` or unproven loop round it). A parameter index takes the literal or proven-loop
+            arguments of its call sites, if its body never writes it and the read is unconditional. Any other index (`i = 0;
+            t[i]()`, a pointer to an entry such as `p = &t[i]`) credits no entry.
+  member    a struct member is credited only through a designated initialiser (`.m = f`) or a store to that member (`r.m = f`);
+            a positional initialiser, a nested chain (`a.b.c()`, `a[i].b[j]()`) and a member of a pointer with several sources
+            credit nothing.
+Naming without calling (`(void)p`, `(void)helper`, `(void)table`, an unused initialiser), a prototype, `sizeof` and `__typeof__` reach
+nothing. Shadowing is ignored.
 
 Usage:
     tools/pc/untested_functional.py [--untested] [--json] [--fail-on-untested]
