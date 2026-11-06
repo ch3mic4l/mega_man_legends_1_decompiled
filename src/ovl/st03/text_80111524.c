@@ -877,10 +877,10 @@ void func_80112448(StgRec *r) {
 
 s32 func_8004AE88(u16 *angle, s32 flags);
 extern s32 D_800B51D0;
+/* Steps the +0xCC sub-record's height offset toward the target, capped by its f16,
+ * and adds a sine offset; turns toward the player and calls func_8002FFC4. With no hit from
+ * func_8004B414, approaches the height returned by func_80048E6C; otherwise adjusts f66 via func_8004AE88. */
 #ifdef NON_MATCHING
-/* Updates height using the +0xCC limits and a sine offset, turns toward the
- * player and calls func_8002FFC4. With no hit from func_8004B414, approaches
- * the height returned by func_80048E6C; otherwise adjusts f66 via func_8004AE88. */
 void func_801125F8(StgRec *r) {
     StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout: the sub-record starts at +0xCC */
     u16 h;
