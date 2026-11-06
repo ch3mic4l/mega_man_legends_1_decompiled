@@ -16,9 +16,11 @@
  *
  * The sink is native state (C3): it holds host pointers and never lives in ps1ram. NULL (the default) = no sound work.
  *
- * The S5 adapter, once pc_spu_render / pc_spu_cd_input exist (TODO, after S5 merges; the shapes are S5's):
- *   render = buffer n frames from pc_spu_render(out, n) into the S7 output; cd_input = pc_spu_cd_input(lr, n);
- *   seq_tick = the libsnd HLE's per-tick sequencer and maintenance pass.
+ * The S5 adapter is pc_game's sink (src/pc/sdl/audio.c): render = pc_spu_render in chunks into the S7 output (pc_audio_put);
+ *   cd_input = pc_spu_cd_input at the sink's CD volume (an [A] default of 0 there, which S8 replaces), the frames the FIFO
+ *   refuses counted; seq_tick = pc_snd_seq_tick, the only caller in the game build. A vblank's seq_tick comes after the render
+ *   of the interval that vblank ends (the vblank boundary syncs first), so the frames up to it use the state before the tick.
+ *   Still waiting: the volumes the game sets (S8: main and CD volume) and reverb (S14: reverb.c adds nothing yet).
  */
 
 #include "common.h"
