@@ -392,7 +392,7 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "func_800177CC", "func_8005D7C0", "func_8
                       # st0b_func_801058E4.c: distance; st05_func_80113E6C.c: cone; st0b_func_801048FC.c: bearing/sound;
                       # st08_func_801018CC.c: rank, message and scene calls; st05_func_80125880.c: sound.
                       "func_800303CC", "func_80031EF0", "func_8005D4C0", "func_8005C230", "func_8005C23C", "func_8001A0A8",
-                      "func_8002F9EC",
+                      "func_8002F9EC", "func_80053158",
                       "MulMatrix0",
                       "SquareRoot0",
                       "ratan2",
@@ -586,7 +586,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "Stg_near_actor_step"]), ("st11", ["func_80100284", "func_80105F7C", "func_8010139C", "func_80103F0C", "func_80103EBC", "func_80103ECC", "func_80107DBC", "Stg_near_obj_register",
                                   "func_801007CC",
                                   "Stg_near_actor_step"]),
-                        ("st17", ["func_80107AEC", "func_8010A3A8", "func_80105A0C", "func_80101990",
+                        ("st17", ["Stg_row_table_alloc", "func_80107AEC", "func_8010A3A8", "func_80105A0C", "func_80101990",
                                   "func_80107AA4",
                                   "func_8010919C",
                                   "func_801091C4",

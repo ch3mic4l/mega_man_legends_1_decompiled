@@ -2941,3 +2941,17 @@ void __wrap_func_800177CC(void *a, void *b) {
     if (ft_st1a_ftcov1k_wrap && ft_gen_hook) ft_gen_hook(FTG_K_177CC, FTG_ARG(a), FTG_ARG(b), 0);
     else __real_func_800177CC(a, b);
 }
+
+/* Pool B: row allocator is C inside the overlay; retain its real fallback. */
+int ft_st17_ftcov1o_wrap;
+u8 *__real_st17__Stg_row_table_alloc(StgRec *, s8, u8 *);
+u8 *st17__Stg_row_table_alloc(StgRec *a, s8 b, u8 *c) {
+    if (ft_st17_ftcov1o_wrap && ft_gen_hook)
+        return (u8 *)(intptr_t)ft_gen_hook(FTG_ST17_ROW, FTG_ARG(a), b, FTG_ARG(c));
+    return __real_st17__Stg_row_table_alloc(a,b,c);
+}
+void __real_func_80053158(u8 *, u8 *);
+void __wrap_func_80053158(u8 *a, u8 *b) {
+    if (ft_st17_ftcov1o_wrap && ft_gen_hook) ft_gen_hook(FTG_53158, FTG_ARG(a), FTG_ARG(b), 0);
+    else __real_func_80053158(a,b);
+}

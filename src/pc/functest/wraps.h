@@ -856,6 +856,10 @@ enum { FTG_ST1A_11BF0 = 7201, FTG_ST1A_11C18, FTG_ST1A_124D0,
 extern int ft_st1a_ftcov1k_wrap;
 enum { FTG_K_14610 = 8110, FTG_K_19714, FTG_K_33500, FTG_K_177CC };
 
+/* st17 pool B recording boundaries. */
+enum { FTG_ST17_ROW = 99101, FTG_53158 };
+extern int ft_st17_ftcov1o_wrap;
+
 #endif
 
 extern int ft_st09_d6ec_wrap;

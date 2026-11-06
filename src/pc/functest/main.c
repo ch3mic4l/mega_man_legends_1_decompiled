@@ -1176,6 +1176,10 @@ static const struct {
     {"Cd_enqueue_4_id", functest_Cd_enqueue_4_id},
     {"func_8001E550", functest_func_8001E550},
     {"func_800221E0", functest_func_800221E0},
+    {"st17_func_80100BD0", functest_st17_func_80100BD0},
+    {"st17_func_80100F10", functest_st17_func_80100F10},
+    {"st17_func_80101130", functest_st17_func_80101130},
+    {"st17_func_8010130C", functest_st17_func_8010130C},
 };
 
 int main(int argc, char **argv) {
