@@ -62,3 +62,11 @@ The saved +0x348 address is used only for the word at +0x35C. Repeated accesses 
 
 Family copies outside this function's pool slot, unchanged: `st09:func_8010DB84` (FUNCTIONAL); `st1a:func_8010DDAC` (FUNCTIONAL).
 
+## st14: func_8010C70C
+
+Result: unchanged FUNCTIONAL. Baseline: 6 differing lines, score 30 (292/292 B).
+
+The retained +0x350 pointer has distinct field accesses, but that does not cure the separate +0x15C cast word store. D14 and the 2026-11-04 cast/union refusals rule out promotion. Other combined stores over declared halfwords also need legal treatment before any future promotion. See `hard-m7-cast15c.md`; the source comment already records the component-store mismatch. No logged split-store or overlapping-union form was repeated; no fresh candidate was compiled.
+
+Family copies outside this function's pool slot, unchanged: none reported by `tools/families.py`.
+
