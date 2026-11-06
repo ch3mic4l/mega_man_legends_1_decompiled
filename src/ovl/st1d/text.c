@@ -1168,6 +1168,8 @@ void func_80102070(StgRec *r) {
 spawn_done:
     cfg->f50 = 0;
 }
+/* Advances the link-wait timer, then starts animation 7 or updates the linked
+ * object's flags and advances this record's state. The actor is unidentified. */
 /* Waits for the halfword at +0x430 to count up to 0x3C. Then, if the byte at +0x43A is 0xFF, sets fAC to 7, calls func_800322A8(rec, 7, 0)
  * and sets bit 1 of f0C; otherwise, if that byte equals f0E or f0D, looks that record up (func_80036294) and clears bit 4 and sets bits 1
  * and 5 of its byte +0xE. Then it clears the counter and adds 1 to the state (+0xA). */
@@ -1175,27 +1177,27 @@ spawn_done:
  * Its two distinct fields keep this typed view within the 2026-10-26 D7 ruling. */
 void func_8010253C(StgRec *rec) {
     s16 timer; /* Widening to s32 changes 13 lines, 216 -> 212 bytes. */
-    u8 *target_obj;
-    u32 target;
-    StgSpawnCfg *sub_rec;
+    u8 *linked_object;
+    u32 target_id;
+    StgSpawnCfg *config;
 
-    sub_rec = (StgSpawnCfg *)((u8 *)rec + 0x3E0); /* PS1-layout */
-    timer = sub_rec->f50;
+    config = (StgSpawnCfg *)((u8 *)rec + 0x3E0); /* PS1-layout */
+    timer = config->f50;
     if (timer >= 0x3C) {
-        target = sub_rec->f5A;
-        if (target == 0xFF) {
+        target_id = config->f5A;
+        if (target_id == 0xFF) {
             rec->fAC = 7;
             func_800322A8((u8 *)rec, 7, 0);
             rec->f0C = rec->f0C | 2;
-        } else if (((s8)rec->f0E == target) || (rec->f0D == target)) {
-            target_obj = func_80036294(target);
-            target_obj[0xE] = (target_obj[0xE] & 0xEF) | 0x22; /* PS1-layout: returned object's flag byte */
+        } else if (((s8)rec->f0E == target_id) || (rec->f0D == target_id)) {
+            linked_object = func_80036294(target_id);
+            linked_object[0xE] = (linked_object[0xE] & 0xEF) | 0x22; /* PS1-layout: returned object's flag byte */
         }
-        sub_rec->f50 = 0;
+        config->f50 = 0;
         rec->state = rec->state + 1;
         return;
     }
-    sub_rec->f50 = timer + 1;
+    config->f50 = timer + 1;
 }
 
 /* Step handler of a stage object that is linked to one other object by a byte at record +0x43A (0xFF: no link). Without a
