@@ -12,7 +12,8 @@ main.elf (jal + 8), and logs every call (a0..a3, the caller, whether the caller 
 vsyncs since the probe started) and its return value v0. A Write breakpoint on the SPU's registers (0x1F801C00..0x1F801DFF) keeps a
 shadow of the halfwords the program wrote, so every key-on and key-off write is logged with its frame, its voice mask and the
 innermost pending watched call, and every voice keyed on with the attributes its registers held then (volume, pitch, sample start
-and repeat address, ADSR); the end lists the writes per register (game code only). Probe format 2 (`libsnd 2`); a format-1 log
+and repeat address, ADSR); the end lists the writes per register (game code only) and counts the stores made by code in BIOS ROM,
+which the probe never reads or decodes (docs/legal.md). Probe format 2 (`libsnd 2`); a format-1 log
 still parses. The EOS changes are derived from the SsIsEos calls and their returns (the first value and every change per access
 number and sequence). At every SsVabOpenHeadSticky it reads the VAB head's header fields as numbers (file size, programs, tones,
 VAGs, the sum of the VAG size table), counts the bytes the call changed in the head in place (offset ranges only) and puts a Read
@@ -164,6 +165,7 @@ LINE_RES = {
     "voice": re.compile(r"voice (?P<frame>\d+) (?P<v>\d+) " + " ".join(
         rf"{k}=(?P<{k}>0x[0-9a-f]+|\?)" for k in VOICE_REGS) + "$"),
     "spu": re.compile(rf"spu (?P<reg>{HEX}) (?P<n>\d+)$"),
+    "bios_writes": re.compile(r"bios_writes (?P<n>\d+)$"),
     "error": re.compile(r"error (?P<k>\d+) (?P<text>.+)$"),
     "end": re.compile(r"end errors=(?P<errors>\d+) calls=(?P<calls>\d+) rets=(?P<rets>\d+)$"),
 }
@@ -171,14 +173,15 @@ LINE_RES = {
 
 def parse_log(text):
     """The probe's log -> {'version', 'calls': [dict], 'vabs': [dict], 'reads': [dict], 'frames': {phase: n}, 'keys': [dict],
-    'voices': [dict], 'spu_writes': {register: n}, 'errors': [text], 'end': dict or None, 'after_end': bool}. A call dict has seq,
+    'voices': [dict], 'spu_writes': {register: n}, 'bios_writes': n or None (format 2: SPU stores from BIOS ROM code, counted, not
+    decoded), 'errors': [text], 'end': dict or None, 'after_end': bool}. A call dict has seq,
     phase, state, fn, args [a0..a3], ra, from, frame (None in a format-1 log) and v0 (None until its `ret` line). A key dict has
     frame, on (bool), mask, inner (the seq of the innermost pending call, or None) and pc; a voice dict frame, voice and the seven
     registers (None: never written). A line that is not in the format, a `ret` for a call that was not logged or twice, a `vab` for
     a call that is not a SsVabOpenHeadSticky, a `voice` line that follows no key-on of its voice in the same frame, a register
-    listed twice, a format-2 line in a format-1 log and a format-2 call without its frame are a ValueError naming it."""
+    listed twice, a second `bios_writes` line, a format-2 line in a format-1 log and a format-2 call without its frame are a ValueError naming it."""
     out = {"version": None, "calls": [], "vabs": [], "reads": [], "frames": {}, "keys": [], "voices": [], "spu_writes": {},
-           "errors": [], "end": None, "after_end": False}
+           "bios_writes": None, "errors": [], "end": None, "after_end": False}
     by_seq = {}
     for n, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
@@ -192,7 +195,7 @@ def parse_log(text):
         word = line.split(None, 1)[0]
         if out["end"] is not None:
             out["after_end"] = True
-        if word in ("key", "voice", "spu") and out["version"] == 1:
+        if word in ("key", "voice", "spu", "bios_writes") and out["version"] == 1:
             raise ValueError(f"line {n}: a format-2 `{word}` line in a `libsnd 1` log")
         if word == "libsnd":
             out["version"] = int(d["version"])
@@ -245,6 +248,10 @@ def parse_log(text):
             if reg in out["spu_writes"]:
                 raise ValueError(f"line {n}: SPU register {reg:#010x} listed twice")
             out["spu_writes"][reg] = int(d["n"])
+        elif word == "bios_writes":
+            if out["bios_writes"] is not None:
+                raise ValueError(f"line {n}: a second `bios_writes` line")
+            out["bios_writes"] = int(d["n"])
         elif word == "error":
             out["errors"].append(d["text"])
         elif word == "end":
@@ -285,6 +292,8 @@ def validate_log(log, need_live=True):
         # lost (a return site not watched, a pending entry dropped), never a call that "need not return"
         out.append(f"{len(unreturned)} call(s) without a recorded return: " + ", ".join(
             f"#{c['seq']} {c['fn']}" for c in unreturned[:5]) + (", ..." if len(unreturned) > 5 else ""))
+    if log["version"] == 2 and end is not None and log.get("bios_writes") is None:
+        out.append("no `bios_writes` line in a format-2 log (the probe's final dump is incomplete)")
     if log["version"] == 2 and log["calls"] and not log["spu_writes"]:
         out.append("no SPU register write was seen (the probe's Write breakpoint on 0x1F801C00..0x1F801DFF never fired)")
     opened = {v["seq"] for v in log["vabs"]}
@@ -455,7 +464,9 @@ def describe(log, frames_note=""):
         lines.append(f"SPU: {ks['on']} key-on and {ks['off']} key-off write(s)"
                      + (f" in frames {ks['frames'][0]}..{ks['frames'][1]}" if ks["frames"] else "")
                      + f", voices keyed on: {','.join(map(str, ks['voices_on'])) or '-'}; "
-                     f"{len(log['spu_writes'])} register(s) written by game code, {sum(log['spu_writes'].values())} write(s)")
+                     f"{len(log['spu_writes'])} register(s) written by game code, {sum(log['spu_writes'].values())} write(s)"
+                     + (f"; {log['bios_writes']} store(s) by BIOS ROM code (counted, not decoded)"
+                        if log.get("bios_writes") is not None else ""))
         for e in eos_changes(log):
             lines.append(f"{EOS_FN}(access {e['access']}, seq {e['sequence']}) = {e['value']} from frame {e['frame']} (call {e['seq']})")
     return "\n".join(lines)
@@ -474,6 +485,7 @@ def to_json(log, redux_note="", bios="?"):
         "voices": log.get("voices", []),
         "eos": eos_changes(log),
         "spu_writes": {f"0x{a:08x}": n for a, n in sorted(log.get("spu_writes", {}).items())},
+        "bios_writes": log.get("bios_writes"),
         "vabs": log["vabs"],
         "transfers": tr,
         "implied": {str(v["seq"]): implied_counts(v) for v in log["vabs"]},
