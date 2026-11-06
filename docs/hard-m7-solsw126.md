@@ -1,7 +1,7 @@
 # m7-solsw126 r1: bounded FUNCTIONAL to MATCHING retries
 
 Base: `960e701b6`, branch `solsw126`, 2026-11-06.
-Result: **1 promoted / 0 fresh misses / 9 untried after measurement and history review**.
+Result: **0 promoted / 1 refused form / 9 untried after measurement and history review**.
 All ten pool entries were scored. Only `st1d:func_8010253C` received fresh source
 trials; the other nine retain their exact initial FUNCTIONAL bodies. No permuter,
 farm test or local pc-test ran. Compiler configuration, shared headers, prototypes,
@@ -18,18 +18,17 @@ successful compiler/build checks used approved execution outside the sandbox,
 without changing the pipeline. Scratch trials also used `--by-name` while the
 linked ELF was stale. Promotion required a normal linked MATCH and `make check`.
 
-## Promoted: st1d func_8010253C
+## Refused form: st1d func_8010253C
 
 About five active minutes, including history, trials, plain-form cleanup and
 verification. Prior boundary: `hard-m7-devsweep2.md`, `hard-m7-stageasm42.md`,
 `hard-m7-retry2a.md` and `hard-m7-retry9a.md` record the held raw pointer to one
-field (D7). The existing `StgSpawnCfg` is already used by the adjacent spawn
-handler. Its actual timer (`f50`, record +0x430) and linked-object id (`f5A`,
-record +0x43A) are both used here, on the same completed-wait path. Thus the
-2026-10-26 typed sub-record ruling applies to two distinct existing fields;
-there is no fabricated field access, new view type or layout change. The timer
-increments on the waiting path and resets after the completed-wait calls.
-The typed record covers 0x5E bytes from +0x3E0, within the existing record.
+field (D7). The trial below reaches a normal linked MATCH, but only by holding a
+one-use pointer behind the overlapping `StgSpawnCfg` view of the record. The
+review (2026-11-06) found that this is the D7 device again, not two distinct
+field uses under the 2026-10-26 typed sub-record ruling: the form is refused per
+the d7conv1 rulings of 2026-10-26 and 2026-11-03. The function stays FUNCTIONAL
+(D7) with its base body; the measurements are kept for the next attempt.
 
 | Form | Differing lines / score | Generated / original bytes |
 | --- | ---: | ---: |
@@ -47,12 +46,9 @@ remove redundant narrowing assignments, and remove the redundant signed cast of
 is needed: widening changes 13 lines and shrinks 216 to 212 bytes; the source
 records those figures. No arbitrary frame local was introduced.
 
-Conversion: `76c8667f9a1d71b8f0e89c1d1990dd8069993ddf`.
-Naming: `0f3e71211` (local names, short comment, proposed symbol name).
-The existing assembly-derived `src/pc/functest/st1d_func_8010253C.c`, its wrapper
-references and registry entry are retained unchanged. No test execution is
-claimed; the task reserves suites for the orchestrator. No exact-copy family
-was reported for this function.
+The trial conversion (`76c8667f9`) and its naming commit (`0f3e71211`) were
+reverted by the review fix; the existing assembly-derived functest, wrapper
+references and registry entry are unchanged.
 
 ## Full measured pool and prior-attempt screen
 
@@ -68,7 +64,7 @@ and screen, with shared family history read once.
 | st1c `func_80102E3C` | 0 / 0 | 276 / 276 | Unchanged; same D14 refusal. `hard-m7-cast15c.md`, `hard-m7-sweep65.md`; x/z/y independent fixed-position stores already present. |
 | st1d `func_80100720` | 0 / 0 | 512 / 512 | Unchanged; same D14 refusal. `hard-m7-cast15c.md`; no compiler or overlapping-view workaround. |
 | st0c `func_801083C4` | 8 / 40 | 260 / 260 | Unchanged; seven substantive a0/s0 tail-base differences plus binder-symbol context. `hard-m7-retry8b.md`, `hard-m7-retry13b.md`, `hard-m7-solsw18.md`: endpoint views, local copies, early returns and store orders already measured; no fresh ruled form. Existing word clears remain under FUNCTIONAL. |
-| st1d `func_8010253C` | 13 / 362 | 228 / 216 | Promoted via the existing two-field typed configuration; normal linked MATCH, as above. |
+| st1d `func_8010253C` | 13 / 362 | 228 / 216 | Refused: matches only via the D7 one-use pointer behind the overlapping StgSpawnCfg view; stays FUNCTIONAL. |
 | st0c `func_80108028` | 16 / 80 | 716 / 716 | Unchanged; scratch symbol/context differences and the unresolved pre-call computed-heading local. `hard-m7-retry8b.md`, `hard-m7-retry13b.md`: older scratch zero does not settle that question; inlining was already tried. No new ruling assumed. |
 | st0c `func_80107C1C` | 24 / 2730 | 352 / 316 | Unchanged; word clears over typed field pairs, including +0x15C, and descriptor-load scheduling. `hard-m7-smallasm2.md`, `hard-m7-stagefam3.md`, `hard-m7-retry13b.md`: the former promotion was demoted for cast-word stores; broad/named clears and word copies already tried. |
 | st0c `func_801084C8` | 38 / 305 | 452 / 456 | Unchanged; angle mask/register allocation and held one-use sub pointer. `hard-m7-famport4.md`, `hard-m7-retry13b.md`, `hard-m7-solsw54.md`: typed-pointer, packed-copy and independent-load probes already logged; no new mask/frame exception. |

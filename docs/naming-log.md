@@ -2736,6 +2736,4 @@ Reverted local/parameter proposals (the entire function was restored; no body re
 
 ## m7-solsw126 r1
 
-`st1d:func_8010253C` is MATCHING after conversion `76c8667f9`. The actor's identity is unknown; the behaviour-based name `Stg_link_wait_step` is proposed in `docs/naming.md`. Applying it would reach the shared declaration and PC fixture outside the pool files, so the symbol remains unchanged. No other pool function is newly finished.
-
-Locals: `target_obj` -> `linked_object`, `target` -> `target_id`, and `sub_rec` -> `config`. Parameter `rec` and signed counter `timer` keep their readable names. The added two-line human comment describes the wait step; the inherited long comment and codegen evidence remain. Body forms, field tokens, prototypes, shared types and fixtures are unchanged by this naming pass.
+`st1d:func_8010253C` stays FUNCTIONAL (D7): the trial promotion was refused in review (the match needed the D7 one-use pointer behind the overlapping `StgSpawnCfg` view), and the conversion and its local renames were reverted. The behaviour-based name `Stg_link_wait_step` remains proposed in `docs/naming.md`; the symbol is unchanged. No pool function is newly finished.
