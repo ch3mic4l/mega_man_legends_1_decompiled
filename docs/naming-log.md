@@ -2758,3 +2758,10 @@ The existing equivalence fixture is retained.
 at actor +0x4E0; only the position has a semantic field name (`bearing_pos`). The
 actor's identity is unknown, so its function, table globals and shared fields keep
 their names. There was no dedicated fixture for this function to retire.
+
+`st1a func_80116EBC` keeps its existing behaviour comment and uses `rec`, `player`,
+`tail`, `new_heading`, `in_window`, `action_wait`, `flagged_frames`, `step_wait`,
+`heading_bits`, `reference_bits`, `heading_delta` and `delta_magnitude`. Its actor
+identity and the meanings of the tail's flags remain unknown, so its function and
+shared fields keep their names. `Player_heading` is a proposal row in naming.md: its
+shared users are outside this pool. The existing equivalence fixture is retained.

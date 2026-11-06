@@ -1950,69 +1950,69 @@ void func_80116E50(StgRec *arg0) {
  * f5E) is within 0x10 of 0, else 7 when f56 > f5E (signed), else 8; then func_8002FEA4, and
  * func_8001A050(0x1B8, pos) when fA4 == 2.
  */
-void func_80116EBC(StgRec *arg0) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+void func_80116EBC(StgRec *rec) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
     /* D7 (2026-10-26): f10 and the three counter fields share this real tail. */
-    Stg1aActorTail *e = (Stg1aActorTail *)((u8 *)arg0 + 0x4E0); /* PS1-layout: view from the enclosing actor. */
-    s32 temp_a1;
-    s32 temp_a0;
-    u32 temp_v0;
-    u32 temp_v1;
-    u32 temp_v0_2;
-    u32 temp_v1_2;
-    u32 temp_a2;
-    s16 temp_a0_2; /* NEEDED: wrapped halfword angle delta; s32 differs by 16 lines, 544 vs 548 B. */
-    s16 var_a1; /* NEEDED: halfword absolute delta; s32 differs by 21 lines, 544 vs 548 B. */
+    Stg1aActorTail *tail = (Stg1aActorTail *)((u8 *)rec + 0x4E0); /* PS1-layout: view from the enclosing actor. */
+    s32 new_heading;
+    s32 in_window;
+    u32 action_wait;
+    u32 flagged_frames;
+    u32 step_wait;
+    u32 heading_bits;
+    u32 reference_bits;
+    s16 heading_delta; /* NEEDED: wrapped halfword angle delta; s32 differs by 16 lines, 544 vs 548 B. */
+    s16 delta_magnitude; /* NEEDED: halfword absolute delta; s32 differs by 21 lines, 544 vs 548 B. */
 
-    temp_a1 = ((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x20)) & 0xFFF; /* NEEDED: unsigned heading sum; removing u16 differs by 1 line. */
-    arg0->f56 = temp_a1;
-    temp_a0 = func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), (s32)temp_a1, 0x400, (VECTOR *)&pl->fix, (s32)D_800B5206[0], 0x800);
-    if (arg0->f06 & 0x80) {
-        temp_v1 = e->f38;
-        if (temp_v1 < 0x1EU) {
-            e->f38 = temp_v1 + 1;
+    new_heading = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, rec->f56, 0x20)) & 0xFFF; /* NEEDED: unsigned heading sum; removing u16 differs by 1 line. */
+    rec->f56 = new_heading;
+    in_window = func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), (s32)new_heading, 0x400, (VECTOR *)&player->fix, (s32)D_800B5206[0], 0x800);
+    if (rec->f06 & 0x80) {
+        flagged_frames = tail->f38;
+        if (flagged_frames < 0x1EU) {
+            tail->f38 = flagged_frames + 1;
         }
     } else {
-        e->f38 = 0U;
+        tail->f38 = 0U;
     }
-    temp_v0 = e->f36;
-    if (temp_v0 != 0) {
-        e->f36 = temp_v0 - 1;
-    } else if ((e->f38 >= 0x1EU) && ((u32)arg0->f80 <= 0x9C400U) && (temp_a0 != 0)) {
+    action_wait = tail->f36;
+    if (action_wait != 0) {
+        tail->f36 = action_wait - 1;
+    } else if ((tail->f38 >= 0x1EU) && ((u32)rec->f80 <= 0x9C400U) && (in_window != 0)) {
         if ((rand() & 0xF) < 7) {
-            func_80117820(arg0);
+            func_80117820(rec);
             return;
         }
-        func_80117868(arg0);
+        func_80117868(rec);
         return;
     }
-    temp_v0_2 = e->f34 - 1;
-    e->f34 = temp_v0_2;
-    if (!(temp_v0_2 & 0xFFFF)) { /* NEEDED: low-halfword timer wrap; no mask differs by 12 lines, 540 vs 548 B. */
-        if (e->f10 == 0) {
-            func_801177CC(arg0);
-            func_8002FEA4((u8 *)arg0, (s32)arg0->f44, (s32)arg0->f46, (s32)arg0->f48);
+    step_wait = tail->f34 - 1;
+    tail->f34 = step_wait;
+    if (!(step_wait & 0xFFFF)) { /* NEEDED: low-halfword timer wrap; no mask differs by 12 lines, 540 vs 548 B. */
+        if (tail->f10 == 0) {
+            func_801177CC(rec);
+            func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
             return;
         }
-        e->f34 = 0x3CU;
+        tail->f34 = 0x3CU;
     }
-    temp_v1_2 = (u16)arg0->f56; /* NEEDED: unsigned heading bits; no cast differs by 21 lines, 540 vs 548 B. */
-    temp_a2 = (u16)arg0->f5E; /* NEEDED: unsigned reference bits; no cast differs by 21 lines, 540 vs 548 B. */
-    temp_a0_2 = temp_v1_2 - temp_a2;
-    var_a1 = temp_a0_2;
-    if (temp_a0_2 < 0) {
-        var_a1 = -temp_a0_2;
+    heading_bits = (u16)rec->f56; /* NEEDED: unsigned heading bits; no cast differs by 21 lines, 540 vs 548 B. */
+    reference_bits = (u16)rec->f5E; /* NEEDED: unsigned reference bits; no cast differs by 21 lines, 540 vs 548 B. */
+    heading_delta = heading_bits - reference_bits;
+    delta_magnitude = heading_delta;
+    if (heading_delta < 0) {
+        delta_magnitude = -heading_delta;
     }
-    if (var_a1 < 0x11) {
-        func_801176FC(arg0, 2);
-    } else if ((s16)temp_v1_2 > (s16)temp_a2) { /* NEEDED: signed headings; no left/right cast differs by 21/20 lines, 540 vs 548 B. */
-        func_801176FC(arg0, 7);
+    if (delta_magnitude < 0x11) {
+        func_801176FC(rec, 2);
+    } else if ((s16)heading_bits > (s16)reference_bits) { /* NEEDED: signed headings; no left/right cast differs by 21/20 lines, 540 vs 548 B. */
+        func_801176FC(rec, 7);
     } else {
-        func_801176FC(arg0, 8);
+        func_801176FC(rec, 8);
     }
-    func_8002FEA4((u8 *)arg0, (s32)arg0->f44, (s32)arg0->f46, (s32)arg0->f48);
-    if (arg0->fA4 == 2) {
-        func_8001A050(0x1B8, &arg0->pos);
+    func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
+    if (rec->fA4 == 2) {
+        func_8001A050(0x1B8, &rec->pos);
     }
 }
 
