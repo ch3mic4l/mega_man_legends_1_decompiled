@@ -546,6 +546,70 @@ def test_data_programs_and_the_loader(tmp_path):
     assert "pc_datatest" in pc and "pc_datacheck" not in pc
 
 
+PC_STEP_NAMES = ("build_sdl3", "configure_pc", "pc_selftest")
+_HEREDOC = re.compile(r"(?<!<)<<(?!<)(-?)\s*(['\"])(\w+)\2")
+
+
+def shell_code(text):
+    """`text` (a bash script) without its comments and quoted-heredoc bodies: the part that runs.
+
+    A simple stripper, not a bash parser. A `#` starts a comment at the start of a word (line start or after blank, `;`, `&`,
+    `|`, `(`) outside single and double quotes; quote state carries over lines (multi-line strings). A heredoc whose delimiter
+    is quoted (`<<'EOF'`) is literal text and is dropped; an unquoted one may expand `$(...)`, so its body is kept. Limits:
+    quotes nested in `$(...)` inside double quotes are toggled flat, `$'...'` is read as a plain single-quoted string, and a
+    `#` inside a kept string counts as code (all err on the side of reporting a mention).
+    """
+    out, quote, heredoc = [], None, None
+    for line in text.splitlines():
+        if heredoc:
+            if (line.lstrip("\t") if heredoc[0] else line) == heredoc[1]:
+                heredoc = None
+            continue
+        code, i = [], 0
+        while i < len(line):
+            c = line[i]
+            if quote:
+                if quote == '"' and c == "\\":
+                    code.append(line[i:i + 2])
+                    i += 2
+                    continue
+                if c == quote:
+                    quote = None
+            elif c in "'\"":
+                quote = c
+            elif c == "\\":
+                code.append(line[i:i + 2])
+                i += 2
+                continue
+            elif c == "#" and (i == 0 or line[i - 1] in " \t;&|("):
+                break
+            code.append(c)
+            i += 1
+        code = "".join(code)
+        m = None if quote else _HEREDOC.search(code)
+        if m:
+            heredoc = (m[1] == "-", m[3])
+        out.append(code)
+    return "\n".join(out)
+
+
+@pytest.mark.parametrize("script, runs", [
+    ("tools/configure_pc.py --build build/pc\n", True),                     # an executed call
+    ("make tools && .venv/bin/python tools/configure_pc.py\n", True),
+    ("n=${#items[@]}; python3 tools/build_sdl3.py\n", True),                # `${#` is not a comment
+    ("x=1  # then configure_pc.py\n", False),                               # trailing comment
+    ("# no configure_pc.py, no Ninja here\n", False),                       # whole-line comment
+    ("  # pc_selftest would run here\n", False),
+    ("cat <<'EOF'\n  (no configure_pc.py here)\nEOF\nmake check\n", False),  # quoted heredoc: printed, not run
+    ("cat <<'EOF'\ntext\nEOF\npython3 tools/configure_pc.py\n", True),      # code after the heredoc still counts
+    ("cat <<EOF\n$(python3 tools/configure_pc.py)\nEOF\n", True),           # unquoted heredoc: may expand, kept
+    ("S='\n  # configure_pc.py\n'\nbash -c \"$S\"\n", True),                # `#` inside a multi-line string is not a comment
+    ("echo \"a # b\"; pc_selftest\n", True),
+])
+def test_shell_code_keeps_what_runs(script, runs):
+    assert any(step in shell_code(script) for step in PC_STEP_NAMES) is runs
+
+
 def test_sdl3_edge_runs_alone_and_only_from_the_pc_graph(tmp_path):
     text, _ = generate(tmp_path)
     flat = text.replace("$\n    ", "")
@@ -554,9 +618,12 @@ def test_sdl3_edge_runs_alone_and_only_from_the_pc_graph(tmp_path):
     sdl_edge = [ln for ln in flat.splitlines() if ln.startswith("build build/pc/sdl3/install/lib/libSDL3.a")][0]
     assert ": sdl3 bin/.sdl3-src.sha256" in sdl_edge
     # nothing of the matching build knows about it (the plan: no pc* step from make, make check, make tools or ci_local.sh)
+    # ci_local.sh names configure_pc.py in comments and its usage text ("no configure_pc.py ... here"): check what runs
     for name in ("configure.py", "tools/ci_local.sh", "tools/fetch.py"):
         body = (ROOT / name).read_text()
-        assert not any(step in body for step in ("build_sdl3", "configure_pc", "pc_selftest")), name
+        if name.endswith(".sh"):
+            body = shell_code(body)
+        assert not any(step in body for step in PC_STEP_NAMES), name
     mk = (ROOT / "Makefile").read_text()
     for target in ("all", "configure", "disc", "check", "tools", "extract", "smoke"):
         m = re.search(rf"^{target}:(.*)$", mk, re.M)
