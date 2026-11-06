@@ -619,6 +619,555 @@ static void test_voice_bounds(void) {
     EQ(pc_spu_voice_state(2).current, 8);       /* the next block: (end - 8 + 16) wrapped */
 }
 
+/* ---- the mixer: volumes, sweeps, the sum, the CD input, the reverb stub -------------------------------------------------- */
+
+/* The reference level of a direct-mode volume register (psx-spx "Volume Left/Right (when Bit15=0)"): bits 0..14 a signed
+ * 15-bit volume / 2, so -4000h..+3FFFh is -8000h..+7FFEh. */
+static int64_t ref_level(u16 reg) {
+    int64_t v = reg & 0x7FFF;
+
+    return 2 * (v >= 0x4000 ? v - 0x8000 : v);
+}
+
+static int64_t ref_clamp(int64_t x) {
+    return x < -32768 ? -32768 : x > 32767 ? 32767 : x;
+}
+
+/* sample * level / 8000h rounded down (the ">> 15" of psx-spx), saturated */
+static int64_t ref_scale(int64_t sample, int64_t level) {
+    return ref_clamp(floor_div(sample * level, 32768));
+}
+
+#define MIX_FRAMES 300
+#define MIX_CHUNK 4096
+
+/* A mixer scene: up to four keyed voices on the four looping test blocks, the main volume, an optional CD stream. */
+typedef struct MixScene {
+    int n;
+    struct {
+        int v;
+        u32 addr;
+        u16 pitch;
+        u16 vol_l, vol_r;
+    } voice[4];
+    u16 main_l, main_r;
+    unsigned cd_frames;         /* frames of mix_cd queued (0: none) */
+    int16_t cd_l, cd_r;         /* the CD volume */
+    int reverb;                 /* store reverb settings for every voice before the render */
+} MixScene;
+
+static int16_t mix_cd[MIX_FRAMES][2];
+static int16_t mix_got[MIX_FRAMES][2];
+static int16_t mix_want[MIX_FRAMES][2];
+
+#define BLK_NOISE_A 0x1000u
+#define BLK_NOISE_B 0x1010u
+#define BLK_HIGH 0x1020u        /* constant +7000h (nibble 7, shift 0) */
+#define BLK_LOW 0x1030u         /* constant -8000h (nibble 8, shift 0) */
+
+static void scene_apply(const MixScene *s) {
+    u8 b[16], nib[28];
+    u32 seed = 7;
+    u32 mask = 0;
+    int i, j;
+
+    pc_spu_reset();
+    for (i = 0; i < 2; i++) {
+        for (j = 0; j < 28; j++) {
+            seed = seed * 1103515245u + 12345u;
+            nib[j] = (u8)(seed >> 24);
+        }
+        /* each block loops on itself: Loop Start | Loop End | Loop Repeat */
+        make_block(b, 2 + i, 1 + i, PC_SPU_FLAG_START | PC_SPU_FLAG_END | PC_SPU_FLAG_REPEAT, nib);
+        put_block(i ? BLK_NOISE_B : BLK_NOISE_A, b);
+    }
+    make_block1(b, 0, 0, PC_SPU_FLAG_START | PC_SPU_FLAG_END | PC_SPU_FLAG_REPEAT, 7, -1, 0);
+    put_block(BLK_HIGH, b);
+    make_block1(b, 0, 0, PC_SPU_FLAG_START | PC_SPU_FLAG_END | PC_SPU_FLAG_REPEAT, 8, -1, 0);
+    put_block(BLK_LOW, b);
+    for (i = 0; i < s->n; i++) {
+        PcSpuVoice p;
+
+        memset(&p, 0, sizeof(p));
+        p.set = PC_SPU_SET_ALL;
+        p.vol_l = s->voice[i].vol_l;
+        p.vol_r = s->voice[i].vol_r;
+        p.pitch = s->voice[i].pitch;
+        p.start = p.repeat = s->voice[i].addr;
+        EQ(pc_spu_voice_set(s->voice[i].v, &p), 0);
+        mask |= 1u << s->voice[i].v;
+    }
+    pc_spu_key_on(mask);
+    pc_spu_main_volume(s->main_l, s->main_r);
+    if (s->cd_frames) {
+        EQ(pc_spu_cd_input(&mix_cd[0][0], s->cd_frames, s->cd_l, s->cd_r), s->cd_frames);
+    }
+    if (s->reverb) {
+        PcSpuReverb r = { 5, -0x4000, 0x7FFF, 0xFFFFFFu };
+
+        pc_spu_reverb_set(&r);
+    }
+}
+
+/* Render the scene with pc_spu_render (mix_got), then build it again and compute the same frames independently (mix_want):
+ * each keyed voice stepped alone for its enveloped sample, times its reference level, plus the CD frame times its volume,
+ * the sum saturated, times the main level, saturated. The voices' states after both runs must agree (the mixer leaves the
+ * key-on state, ENDX and the playback position as the voices alone make them). */
+static void scene_check(const MixScene *s) {
+    PcSpuVoiceState after[PC_SPU_VOICES];
+    int first_bad = -1;
+    int f, i, c, v;
+
+    scene_apply(s);
+    pc_spu_render(&mix_got[0][0], MIX_FRAMES);
+    EQ(pc_spu_cd_queued(), 0);              /* each frame took one queued CD frame */
+    for (v = 0; v < PC_SPU_VOICES; v++) {
+        after[v] = pc_spu_voice_state(v);
+    }
+    scene_apply(s);
+    for (f = 0; f < MIX_FRAMES; f++) {
+        int64_t sum[2] = { 0, 0 };
+
+        for (i = 0; i < s->n; i++) {
+            int16_t o[2];
+
+            pc_spu_voice_step(s->voice[i].v, o);
+            sum[0] += ref_scale(o[1], ref_level(s->voice[i].vol_l));
+            sum[1] += ref_scale(o[1], ref_level(s->voice[i].vol_r));
+        }
+        if ((unsigned)f < s->cd_frames) {
+            sum[0] += ref_scale(mix_cd[f][0], s->cd_l);
+            sum[1] += ref_scale(mix_cd[f][1], s->cd_r);
+        }
+        mix_want[f][0] = (int16_t)ref_scale(ref_clamp(sum[0]), ref_level(s->main_l));
+        mix_want[f][1] = (int16_t)ref_scale(ref_clamp(sum[1]), ref_level(s->main_r));
+        for (c = 0; c < 2; c++) {
+            if (first_bad < 0 && mix_got[f][c] != mix_want[f][c]) {
+                first_bad = 2 * f + c;
+                fprintf(stderr, "sputest.c: frame %d channel %d: got %d, want %d\n", f, c, mix_got[f][c], mix_want[f][c]);
+            }
+        }
+    }
+    EQ(first_bad, -1);
+    for (v = 0; v < PC_SPU_VOICES; v++) {
+        PcSpuVoiceState alone = pc_spu_voice_state(v);
+
+        if (after[v].endx != alone.endx || after[v].phase != alone.phase || after[v].current != alone.current
+            || after[v].counter != alone.counter) {
+            break;
+        }
+    }
+    EQ(v, PC_SPU_VOICES);
+}
+
+static int count_nonzero(void) {
+    int f, n = 0;
+
+    for (f = 0; f < MIX_FRAMES; f++) {
+        n += (mix_got[f][0] != 0) + (mix_got[f][1] != 0);
+    }
+    return n;
+}
+
+/* Two voices on different blocks, pitches and volumes (one negative), voices 0 and 23 (the ends of the voice order). */
+static const MixScene scene_two = {
+    2, { { 0, BLK_NOISE_A, 0x1000, 0x3FFF, 0x1000 }, { 23, BLK_NOISE_B, 0x0C00, 0x4000, 0x2345 } },
+    0x3FFF, 0x3000, 0, 0, 0, 0
+};
+
+static void test_mix_two_voices(void) {
+    scene_check(&scene_two);
+    EQ(count_nonzero() > MIX_FRAMES, 1);    /* not a silent pass */
+    EQ(pc_spu_voice_state(0).endx, 1);       /* both looped (the one-block loops set ENDX each pass) */
+    EQ(pc_spu_voice_state(23).endx, 1);
+    EQ(pc_spu_voice_state(1).phase, PC_SPU_PHASE_OFF);
+}
+
+/* Negative volumes: 4000h is -8000h (the sample inverted), 6000h is -4000h, 7FFFh is -2; a negative main volume. */
+static void test_mix_negative(void) {
+    static const MixScene s = {
+        3, { { 2, BLK_NOISE_A, 0x1000, 0x4000, 0x6000 }, { 9, BLK_NOISE_B, 0x0F00, 0x7FFF, 0x3FFF },
+             { 17, BLK_NOISE_A, 0x2000, 0x1234, 0x5555 } },
+        0x4000, 0x7000, 0, 0, 0, 0
+    };
+    MixScene inv = { 1, { { 4, BLK_NOISE_A, 0x1000, 0x4000, 0x3FFF } }, 0x3FFF, 0x3FFF, 0, 0, 0, 0 };
+    int16_t lr[2];
+    int f, bad = 0;
+
+    scene_check(&s);
+    scene_check(&inv);
+    for (f = 0; f < MIX_FRAMES; f++) {         /* -8000h and 7FFEh: opposite signs wherever both are nonzero */
+        bad += mix_got[f][0] != 0 && mix_got[f][1] != 0 && (mix_got[f][0] > 0) == (mix_got[f][1] > 0);
+    }
+    EQ(bad, 0);
+    EQ(count_nonzero() > MIX_FRAMES, 1);
+    scene_apply(&inv);                      /* the levels as the mixer holds them after one frame */
+    pc_spu_render(&mix_got[0][0], 1);
+    pc_spu_volume_level(4, lr);
+    EQ(lr[0], -0x8000);
+    EQ(lr[1], 0x7FFE);
+    pc_spu_volume_level(PC_SPU_MAIN, lr);
+    EQ(lr[0], 0x7FFE);
+    scene_apply(&s);
+    pc_spu_render(&mix_got[0][0], 1);
+    pc_spu_volume_level(2, lr);
+    EQ(lr[0], -0x8000);
+    EQ(lr[1], -0x4000);
+    pc_spu_volume_level(9, lr);
+    EQ(lr[0], -2);
+    pc_spu_volume_level(PC_SPU_MAIN, lr);
+    EQ(lr[0], -0x8000);
+    EQ(lr[1], -0x2000);
+}
+
+/* Saturation both ways: three voices at full scale sum past 16 bits and clamp before the main volume, and the main volume's
+ * own product clamps (-8000h times -8000h). */
+static void test_mix_clamp(void) {
+    static const MixScene high = {
+        3, { { 1, BLK_HIGH, 0x1000, 0x3FFF, 0x3FFF }, { 2, BLK_HIGH, 0x1000, 0x3FFF, 0x3FFF },
+             { 3, BLK_HIGH, 0x1000, 0x3FFF, 0x3FFF } },
+        0x3FFF, 0x4000, 0, 0, 0, 0
+    };
+    static const MixScene low = {
+        3, { { 1, BLK_LOW, 0x1000, 0x3FFF, 0x3FFF }, { 2, BLK_LOW, 0x1000, 0x3FFF, 0x3FFF },
+             { 3, BLK_LOW, 0x1000, 0x3FFF, 0x3FFF } },
+        0x3FFF, 0x4000, 0, 0, 0, 0
+    };
+
+    scene_check(&high);
+    EQ(mix_got[MIX_FRAMES - 1][0], 32765);   /* 7FFFh * 7FFEh >> 15 */
+    EQ(mix_got[MIX_FRAMES - 1][1], -32767);  /* 7FFFh * -8000h >> 15 */
+    scene_check(&low);
+    EQ(mix_got[MIX_FRAMES - 1][0], -32766);  /* -8000h * 7FFEh >> 15 */
+    EQ(mix_got[MIX_FRAMES - 1][1], 32767);   /* -8000h * -8000h >> 15 = 8000h, saturated */
+}
+
+/* The main volume: zero silences, a level scales the clamped sum, a direct write applies from the next frame. */
+static void test_mix_main(void) {
+    MixScene s = scene_two;
+    int16_t lr[2];
+    int f, left = 0;
+
+    s.main_l = 0;
+    s.main_r = 0x2000;
+    scene_check(&s);
+    for (f = 0; f < MIX_FRAMES; f++) {
+        left += mix_got[f][0] != 0;
+    }
+    EQ(left, 0);
+    EQ(count_nonzero() > 0, 1);
+    scene_apply(&s);
+    pc_spu_render(&mix_got[0][0], 1);
+    pc_spu_volume_level(PC_SPU_MAIN, lr);
+    EQ(lr[0], 0);
+    EQ(lr[1], 0x4000);
+    pc_spu_main_volume(0x1000, 0x7FFF);
+    pc_spu_volume_level(PC_SPU_MAIN, lr);
+    EQ(lr[0], 0);                           /* not applied yet */
+    EQ(lr[1], 0x4000);
+    pc_spu_render(&mix_got[0][0], 1);
+    pc_spu_volume_level(PC_SPU_MAIN, lr);
+    EQ(lr[0], 0x2000);
+    EQ(lr[1], -2);
+    pc_spu_reset();                         /* reset: main volume 0 */
+    pc_spu_volume_level(PC_SPU_MAIN, lr);
+    EQ(lr[0], 0);
+    EQ(lr[1], 0);
+}
+
+/* The CD input: mixed after its volume and clamped with the voices; the queue's limit and count; an empty queue is silent. */
+static void test_mix_cd(void) {
+    MixScene s = { 1, { { 0, BLK_LOW, 0x1000, 0x3FFF, 0x3FFF } }, 0x3FFF, 0x3FFF, MIX_FRAMES, -0x8000, 0x7FFF, 0 };
+    MixScene up = { 1, { { 6, BLK_HIGH, 0x1000, 0x3FFF, 0x3FFF } }, 0x3FFF, 0x7000, MIX_FRAMES / 2, 0x7FFF, 0x4000, 0 };
+    MixScene alone = { 0, { { 0, 0, 0, 0, 0 } }, 0x3FFF, 0x2000, MIX_FRAMES / 3, 0x2000, -0x6000, 0 };
+    static int16_t big[PC_SPU_CD_FIFO_FRAMES + 100][2];
+    int16_t out[2];
+    int f;
+
+    for (f = 0; f < MIX_FRAMES; f++) {
+        mix_cd[f][0] = -0x8000;             /* times -8000h: 8000h, saturated to 7FFFh before the sum */
+        mix_cd[f][1] = (int16_t)(f * 219 - 0x8000);
+    }
+    scene_check(&s);
+    for (f = 0; f < MIX_FRAMES; f++) {
+        mix_cd[f][0] = 30000;
+        mix_cd[f][1] = (int16_t)(-f * 97);
+    }
+    scene_check(&up);                       /* the CD and a full-scale voice past 7FFFh; the queue runs dry half way */
+    EQ(mix_got[MIX_FRAMES / 2 - 1][0], 32765);
+    for (f = 0; f < MIX_FRAMES; f++) {
+        mix_cd[f][0] = (int16_t)(f * 331);
+        mix_cd[f][1] = (int16_t)(0x7FFF - f * 113);
+    }
+    scene_check(&alone);
+    EQ(mix_got[1][0], (int16_t)ref_scale(ref_scale(331, 0x2000), 0x7FFE));
+    EQ(mix_got[MIX_FRAMES / 3][0], 0);
+    EQ(count_nonzero() > 0, 1);
+
+    pc_spu_reset();
+    EQ(pc_spu_cd_queued(), 0);
+    EQ(pc_spu_cd_input(&big[0][0], PC_SPU_CD_FIFO_FRAMES + 100, 0x7FFF, 0x7FFF), PC_SPU_CD_FIFO_FRAMES);
+    EQ(pc_spu_cd_queued(), PC_SPU_CD_FIFO_FRAMES);
+    EQ(pc_spu_cd_input(&big[0][0], 1, 0x7FFF, 0x7FFF), 0);
+    pc_spu_render(out, 1);
+    EQ(pc_spu_cd_queued(), PC_SPU_CD_FIFO_FRAMES - 1);
+    EQ(pc_spu_cd_input(NULL, 5, 0, 0), 0);  /* NULL: only the volume changes */
+    EQ(pc_spu_cd_queued(), PC_SPU_CD_FIFO_FRAMES - 1);
+    EQ(pc_spu_cd_input(&big[0][0], 0, 0, 0), 0);
+}
+
+/* The reverb stub: settings stored and read back (EON masked to the 24 voices), cleared by reset, and the render the same. */
+static void test_mix_reverb(void) {
+    MixScene s = scene_two;
+    PcSpuReverb r = { 3, -100, 200, 0xFFFFFFFFu };
+    PcSpuReverb got;
+    static int16_t plain[MIX_FRAMES][2];
+
+    scene_check(&scene_two);
+    memcpy(plain, mix_got, sizeof(plain));
+    s.reverb = 1;
+    scene_check(&s);
+    EQ(memcmp(plain, mix_got, sizeof(plain)), 0);
+    got = pc_spu_reverb_get();
+    EQ(got.mode, 5);
+    EQ(got.on_mask, 0xFFFFFF);
+    pc_spu_reverb_set(&r);
+    got = pc_spu_reverb_get();
+    EQ(got.mode, 3);
+    EQ(got.vol_l, -100);
+    EQ(got.vol_r, 200);
+    EQ(got.on_mask, 0xFFFFFF);
+    pc_spu_reverb_set(NULL);
+    EQ(pc_spu_reverb_get().mode, 3);
+    pc_spu_reset();
+    got = pc_spu_reverb_get();
+    EQ(got.mode, 0);
+    EQ(got.vol_l, 0);
+    EQ(got.on_mask, 0);
+}
+
+/* A 0-frame render writes nothing and steps nothing; NULL out does nothing; with every voice off the output is silence. */
+static void test_mix_empty(void) {
+    MixScene off = { 0, { { 0, 0, 0, 0, 0 } }, 0x3FFF, 0x3FFF, 0, 0, 0, 0 };
+    int16_t buf[8];
+    PcSpuVoiceState before;
+    int16_t lr[2];
+    int k, v;
+
+    scene_apply(&scene_two);
+    before = pc_spu_voice_state(0);
+    memset(buf, 0x5A, sizeof(buf));
+    pc_spu_render(buf, 0);
+    for (k = 0; k < 8; k++) {
+        EQ(buf[k], 0x5A5A);
+    }
+    pc_spu_render(NULL, 100);
+    EQ(pc_spu_voice_state(0).counter, before.counter);
+    EQ(pc_spu_voice_state(0).current, before.current);
+    pc_spu_volume_level(0, lr);
+    EQ(lr[0], 0);                           /* no frame ran: the written volume not applied yet */
+
+    scene_check(&off);                      /* main volume up, no voice keyed */
+    EQ(count_nonzero(), 0);
+    scene_apply(&off);                      /* every voice's volume up, none keyed */
+    for (v = 0; v < PC_SPU_VOICES; v++) {
+        PcSpuVoice p;
+
+        memset(&p, 0, sizeof(p));
+        p.set = PC_SPU_SET_VOL;
+        p.vol_l = 0x3FFF;
+        p.vol_r = 0x4000;
+        EQ(pc_spu_voice_set(v, &p), 0);
+    }
+    pc_spu_render(&mix_got[0][0], MIX_FRAMES);
+    EQ(count_nonzero(), 0);
+    pc_spu_volume_level(PC_SPU_VOICES, lr);  /* the main volume */
+    EQ(lr[0], 0x7FFE);
+    pc_spu_volume_level(-1, lr);
+    EQ(lr[0], 0);
+    pc_spu_volume_level(PC_SPU_VOICES + 1, lr);
+    EQ(lr[1], 0);
+    pc_spu_volume_level(0, NULL);
+}
+
+/* ---- the sweeps ---- */
+
+/* Render n frames (the sweeps clock once per frame, keyed voices or not). */
+static void run_frames(u32 n) {
+    static int16_t sink[MIX_CHUNK][2];
+
+    while (n > 0) {
+        u32 k = n < MIX_CHUNK ? n : MIX_CHUNK;
+
+        pc_spu_render(&sink[0][0], k);
+        n -= k;
+    }
+}
+
+static s32 main_left(void) {
+    int16_t lr[2];
+
+    pc_spu_volume_level(PC_SPU_MAIN, lr);
+    return lr[0];
+}
+
+/* Start the left main volume at a direct level (one frame to apply it), then write the sweep register: it starts there. */
+static void sweep_from(u16 direct, u16 sweep) {
+    pc_spu_reset();
+    pc_spu_main_volume(direct, 0);
+    run_frames(1);
+    pc_spu_main_volume(sweep, 0);
+}
+
+/* A linear sweep, by the period: the counter gains 8000h >> max(0, shift - 11) (at least 1) per frame and steps when it
+ * reaches 8000h, so the level moves once every 1 << max(0, shift - 11) frames by the step (7 - step increasing, -(8 - step)
+ * decreasing; "phase negative" flips the sign of an increase) << max(0, 11 - shift), saturated to the mode's range. Checked
+ * just before and at the first steps, and after many. */
+static void check_linear(u16 start_reg, int dec, int neg, int shift, int stepv) {
+    u16 reg = (u16)(PC_SPU_VOL_SWEEP | (dec ? PC_SPU_VOL_DEC : 0) | (neg ? PC_SPU_VOL_NEG : 0) | PC_SPU_VOL_SHIFT(shift)
+                    | PC_SPU_VOL_STEP(stepv));
+    int64_t inc = shift > 11 ? 0x8000 >> (shift - 11) : 0x8000;
+    int64_t period = 0x8000 / (inc < 1 ? 1 : inc);
+    int64_t mag = (int64_t)(dec != neg ? 8 - stepv : 7 - stepv) << (shift < 11 ? 11 - shift : 0);
+    int64_t delta = ((shift << 2) | stepv) == 0x7F ? 0 : dec != neg ? -mag : mag;     /* all ones: never steps */
+    int64_t lo = !dec ? -32768 : neg ? -32768 : 0;
+    int64_t hi = !dec ? 32767 : neg ? 0 : 0x7FFFFFFF;
+    int64_t level = ref_level(start_reg);
+    int64_t frames = 0;
+    static const int64_t at[] = { 1, 2, 3, 5 };
+    int k;
+
+    sweep_from(start_reg, reg);
+    for (k = 0; k < 4; k++) {
+        int64_t target = at[k] * period;    /* the k-th step's frame */
+        int64_t want;
+
+        run_frames((u32)(target - 1 - frames));
+        frames = target - 1;
+        want = level + (target / period - 1) * delta;
+        want = want < lo ? lo : want > hi ? hi : want;
+        if (period > 1) {
+            EQ(main_left(), want);
+        }
+        run_frames(1);
+        frames++;
+        want = level + (target / period) * delta;
+        want = want < lo ? lo : want > hi ? hi : want;
+        EQ(main_left(), want);
+    }
+}
+
+/* Exponential sweeps and the all-ones rate, frame by frame against hand-worked values from psx-spx's rule. */
+static void test_sweep_exponential(void) {
+    static const s32 inc0[] = { 0x3800, 0x7000, 0x7E00, 0x7FFF, 0x7FFF };   /* shift 0, step 0: +3800h, /4 above 6000h */
+    static const s32 dec0[] = { 16383, 8192, 4096, 2048, 1024 };            /* shift 0, step 0: -4000h * level / 8000h */
+    u16 r;
+    int k;
+
+    sweep_from(0, (u16)(PC_SPU_VOL_SWEEP | PC_SPU_VOL_EXP));
+    for (k = 0; k < 5; k++) {
+        run_frames(1);
+        EQ(main_left(), inc0[k]);
+    }
+    /* shift 11 (increment 8000h, step +7): one step per frame up to 6000h, then the increment /4: a step every 4 frames */
+    sweep_from(0x3000, (u16)(PC_SPU_VOL_SWEEP | PC_SPU_VOL_EXP | PC_SPU_VOL_SHIFT(11)));
+    run_frames(1);
+    EQ(main_left(), 0x6007);
+    run_frames(3);
+    EQ(main_left(), 0x6007);
+    run_frames(1);
+    EQ(main_left(), 0x600E);
+    run_frames(40);
+    EQ(main_left(), 0x600E + 7 * 10);
+    /* shift 10 (step +0Eh, increment 8000h): above 6000h both halved: +7 every 2 frames (0x3001 starts at 6002h) */
+    sweep_from(0x3001, (u16)(PC_SPU_VOL_SWEEP | PC_SPU_VOL_EXP | PC_SPU_VOL_SHIFT(10)));
+    run_frames(1);
+    EQ(main_left(), 0x6002);
+    run_frames(1);
+    EQ(main_left(), 0x6002 + 7);
+    run_frames(1);
+    EQ(main_left(), 0x6002 + 7);
+    run_frames(1);
+    EQ(main_left(), 0x6002 + 14);
+    /* below 6000h the exponential increase is linear: shift 10 step 0 from 0 is +0Eh per frame */
+    sweep_from(0, (u16)(PC_SPU_VOL_SWEEP | PC_SPU_VOL_EXP | PC_SPU_VOL_SHIFT(10)));
+    run_frames(100);
+    EQ(main_left(), 1400);
+    /* exponential decrease from 7FFEh, shift 0 step 0 */
+    sweep_from(0x3FFF, (u16)(PC_SPU_VOL_SWEEP | PC_SPU_VOL_EXP | PC_SPU_VOL_DEC));
+    for (k = 0; k < 5; k++) {
+        run_frames(1);
+        EQ(main_left(), dec0[k]);
+    }
+    /* exponential decrease, slow: shift 15 step 3 (increment 800h, step -5): -5 * 7FFEh / 8000h = -4 every 16 frames */
+    sweep_from(0x3FFF, (u16)(PC_SPU_VOL_SWEEP | PC_SPU_VOL_EXP | PC_SPU_VOL_DEC | PC_SPU_VOL_SHIFT(15) | 3));
+    run_frames(15);
+    EQ(main_left(), 0x7FFE);
+    run_frames(1);
+    EQ(main_left(), 0x7FFA);
+    /* all ones (bits 0..6 = 7Fh): the increment stays 0, the level never moves, increasing or decreasing */
+    for (r = 0; r < 4; r++) {
+        sweep_from(0x2000, (u16)(PC_SPU_VOL_SWEEP | (r & 1 ? PC_SPU_VOL_EXP : 0) | (r & 2 ? PC_SPU_VOL_DEC : 0) | 0x7F));
+        run_frames(70000);
+        EQ(main_left(), 0x4000);
+    }
+}
+
+static void test_sweep_linear(void) {
+    int st;
+
+    for (st = 0; st < 4; st++) {
+        check_linear(0x0000, 0, 0, 0, st);      /* fastest: a step of (7 - step) << 11 every frame, to 7FFFh */
+        check_linear(0x3FFF, 1, 0, 0, st);      /* decreasing, to 0 */
+        check_linear(0x0000, 0, 1, 0, st);      /* phase negative increase: downwards, to -8000h */
+        check_linear(0x4000, 1, 1, 0, st);      /* phase negative decrease: upwards from -8000h, to 0 */
+        check_linear(0x1234, 0, 0, 31, st);     /* slowest: increment 1, a step every 8000h frames (step 3: all ones) */
+        check_linear(0x1234, 1, 0, 31, st);
+    }
+    check_linear(0x0100, 0, 0, 11, 0);          /* middle: increment 8000h, step 7 */
+    check_linear(0x0100, 1, 0, 11, 3);
+    check_linear(0x2000, 0, 0, 5, 1);           /* step 6 << 6 every frame */
+    check_linear(0x2000, 1, 0, 15, 2);          /* -6 every 16 frames */
+    check_linear(0x6000, 1, 1, 13, 0);          /* phase negative decrease: +7 every 4 frames from -4000h */
+    check_linear(0x2000, 0, 1, 20, 1);          /* phase negative increase: -7 every 512 frames */
+
+    /* [A] a write restarts the counter: shift 12 steps every 2 frames, but a rewrite after 1 frame delays the step */
+    sweep_from(0x1000, PC_SPU_VOL_SWEEP | PC_SPU_VOL_SHIFT(12));
+    run_frames(1);
+    EQ(main_left(), 0x2000);
+    pc_spu_main_volume(PC_SPU_VOL_SWEEP | PC_SPU_VOL_SHIFT(12), 0);
+    run_frames(1);
+    EQ(main_left(), 0x2000);
+    run_frames(1);
+    EQ(main_left(), 0x2007);
+}
+
+/* A voice's volume sweeps the same way through pc_spu_voice_set, on both sides, keyed or not; a direct write ends it. */
+static void test_sweep_voice(void) {
+    PcSpuVoice p;
+    int16_t lr[2];
+
+    pc_spu_reset();
+    memset(&p, 0, sizeof(p));
+    p.set = PC_SPU_SET_VOL;
+    p.vol_l = (u16)(PC_SPU_VOL_SWEEP | PC_SPU_VOL_SHIFT(12) | 1);           /* +6 every 2 frames */
+    p.vol_r = (u16)(PC_SPU_VOL_SWEEP | PC_SPU_VOL_NEG | PC_SPU_VOL_SHIFT(0)); /* -4000h per frame */
+    EQ(pc_spu_voice_set(13, &p), 0);
+    run_frames(20);
+    pc_spu_volume_level(13, lr);
+    EQ(lr[0], 60);
+    EQ(lr[1], -0x8000);
+    p.vol_l = 0x1000;
+    p.vol_r = 0x7000;
+    EQ(pc_spu_voice_set(13, &p), 0);
+    run_frames(3);
+    pc_spu_volume_level(13, lr);
+    EQ(lr[0], 0x2000);
+    EQ(lr[1], -0x2000);
+    pc_spu_volume_level(12, lr);
+    EQ(lr[0], 0);
+}
+
 /* Determinism: the same calls give the same samples (a checksum of a long run, twice). */
 static u32 run_checksum(void) {
     u8 b[16], nib[28];
@@ -679,6 +1228,16 @@ int main(int argc, char **argv) {
     test_voice_pitch();
     test_voice_masks();
     test_voice_bounds();
+    test_mix_two_voices();
+    test_mix_negative();
+    test_mix_clamp();
+    test_mix_main();
+    test_mix_cd();
+    test_mix_reverb();
+    test_mix_empty();
+    test_sweep_linear();
+    test_sweep_exponential();
+    test_sweep_voice();
     test_determinism();
     test_ps1ram_untouched();
     if (n_failed) {
