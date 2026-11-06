@@ -94,3 +94,11 @@ store by the honest fields `obj->f15C = 0x200; obj->f15E = 0x4210;`, preserving 
 The target word store becomes two halfword stores and changes the prologue allocation/schedule.
 This isolates D14 only; the original early cursor also remains in this probe, so the probe is
 not claimed to be wholly device-free. Cast-word/overlapping-union refusals (2026-11-04) apply.
+
+### `func_8010A04C` — unchanged FUNCTIONAL
+
+The original D7 body scratch-matches. No earlier hard-log entry was found for this function.
+Remove the early cursor and inline `(St19Ent *)obj->f4E0` at the script calls, retaining every
+case body: **23 differing lines, score 1179, 272/284 bytes**. No promotion; original restored.
+The animation-then-script case no longer carries an address across the opaque animation call.
+The original pointer lacks distinct field uses; the early-load ruling does not cover it.
