@@ -2443,16 +2443,46 @@ _Static_assert(FT_SAME_TYPE(st0b__func_8010CD90, func_8010CD90), "st0b step doub
 FTG_D(FTG_ST0B_B8D4, st0b__func_8010B8D4, (StgRec * a, s16 b), (a, b), a, b, 0)
 void func_8010B8D4(StgRec *, s16);
 _Static_assert(FT_SAME_TYPE(st0b__func_8010B8D4, func_8010B8D4), "st0b setup double type");
+/* st0b's func_801048FC (C, called by func_801045F8 in its own translation unit: FUNCTEST_OVL_DOUBLES) */
+FTG_D(FTG_ST0B_48FC, st0b__func_801048FC, (StgRec * a), (a), a, 0, 0)
+void func_801048FC(StgRec *);
+_Static_assert(FT_SAME_TYPE(st0b__func_801048FC, func_801048FC), "st0b component step double type");
 /* st19's func_80107DD4 (the step func_80107724 runs last, in its own translation unit: FUNCTEST_OVL_DOUBLES) */
 FTG_D(FTG_ST19_7DD4, st19__func_80107DD4, (StgRec * a), (a), a, 0, 0)
 void func_80107DD4(StgRec *);
 _Static_assert(FT_SAME_TYPE(st19__func_80107DD4, func_80107DD4), "st19 step double type");
+/* st19's callees of func_801141F4 and func_801158C4 (the two scene-script steps, own overlay: FUNCTEST_OVL_DOUBLES) */
+FTG_D(FTG_ST19_4668, st19__func_80114668, (void * a, StgInitA * b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST19_4690, st19__func_80114690, (void * a, StgInitB * b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST19_41B8, st19__func_801141B8, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST19_46B8, st19__func_801146B8, (u8 * a, void * b), (a, b), a, b, 0)
+FTG_D(FTG_ST19_6060, st19__func_80116060, (void * a, StgInitA * b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST19_6038, st19__func_80116038, (void * a, StgInitB * b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST19_5888, st19__func_80115888, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST19_6088, st19__func_80116088, (u8 * a, StgTabRec * b), (a, b), a, b, 0)
+void func_80114668(void *, StgInitA *, s32);
+void func_80114690(void *, StgInitB *, s32);
+void func_801141B8(StgRec *);
+void func_801146B8(u8 *, void *);
+void func_80116060(void *, StgInitA *, s32);
+void func_80116038(void *, StgInitB *, s32);
+void func_80115888(StgRec *);
+void func_80116088(u8 *, StgTabRec *);
+_Static_assert(FT_SAME_TYPE(st19__func_80114668, func_80114668), "st19 init A double type");
+_Static_assert(FT_SAME_TYPE(st19__func_80114690, func_80114690), "st19 init B double type");
+_Static_assert(FT_SAME_TYPE(st19__func_801141B8, func_801141B8), "st19 dispatch double type");
+_Static_assert(FT_SAME_TYPE(st19__func_801146B8, func_801146B8), "st19 tail double type");
+_Static_assert(FT_SAME_TYPE(st19__func_80116060, func_80116060), "st19 init A2 double type");
+_Static_assert(FT_SAME_TYPE(st19__func_80116038, func_80116038), "st19 init B2 double type");
+_Static_assert(FT_SAME_TYPE(st19__func_80115888, func_80115888), "st19 dispatch2 double type");
+_Static_assert(FT_SAME_TYPE(st19__func_80116088, func_80116088), "st19 tail2 double type");
 
 int ft_solsw100_entry_wrap;
 void __real_func_8002F9EC(u8 *, u8 *);
 /* shared by st06 func_8010C408's test (own hook) and st0b func_80104364's (flag + generic hook) */
 void __wrap_func_8002F9EC(u8 *a, u8 *b) {
     if (ft_hook_st06_func_8010C408) ft_hook_st06_func_8010C408(FTG_F9EC, FTG_ARG(a), FTG_ARG(b), 0);
+    else if (ft_hook_st17_ftcov1n) ft_hook_st17_ftcov1n(FTG_F9EC, FTG_ARG(a), FTG_ARG(b), 0);
     else if (ft_solsw100_entry_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW100_F9EC, FTG_ARG(a), FTG_ARG(b), 0);
     else __real_func_8002F9EC(a, b);
 }
@@ -2918,6 +2948,48 @@ _Static_assert(FT_SAME_TYPE(__real_func_800384A4, func_800384A4), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_800384A4, func_800384A4), "__wrap_func_800384A4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_800384A4, func_800384A4), "FtCamLook vs func_800384A4");
 
+#include "ovl/stganim.h"
+FtGenHook *ft_hook_st17_ftcov1n;
+#define FTG_N(K, NAME, PARAMS, CALL, A, B, C) \
+    void __real_##NAME PARAMS; \
+    void NAME PARAMS { \
+        if (ft_hook_st17_ftcov1n) ft_hook_st17_ftcov1n(K,FTG_ARG(A),FTG_ARG(B),FTG_ARG(C)); \
+        else __real_##NAME CALL; \
+    }
+
+FTG_N(FTG_ST17_971C, st17__func_8010971C, (void *a, StgInitA *b, s32 c), (a, b, c), a, b, c)
+
+FTG_N(FTG_ST17_9744, st17__func_80109744, (void *a, StgInitB *b, s32 c), (a, b, c), a, b, c)
+
+FTG_N(FTG_ST17_6E94, st17__func_80106E94, (void *a, StgInitA *b, s32 c), (a, b, c), a, b, c)
+
+FTG_N(FTG_ST17_6EBC, st17__func_80106EBC, (void *a, StgInitB *b, s32 c), (a, b, c), a, b, c)
+
+FTG_N(FTG_ST17_976C, st17__func_8010976C, (u8 *a, StgTabRec *b), (a, b), a, b, 0)
+
+FTG_N(FTG_ST17_98F4, st17__func_801098F4, (void *a, void *b), (a, b), a, b, 0)
+
+FTG_N(FTG_ST17_6EE4, st17__func_80106EE4, (u8 *a, void *b), (a, b), a, b, 0)
+
+FTG_N(FTG_ST17_98B4, st17__func_801098B4, (u8 *a, s32 b), (a, b), a, b, 0)
+
+FTG_N(FTG_ST17_98D4, st17__func_801098D4, (u8 *a, s32 b), (a, b), a, b, 0)
+
+FtSt17Brightness *ft_hook_st17_brightness;
+void __real_st17__func_8010EBC0(StgRec *, u8 *, s32, s32);
+void st17__func_8010EBC0(StgRec *a, u8 *b, s32 c, s32 d) {
+    if (ft_hook_st17_brightness) ft_hook_st17_brightness(a,b,c,d);
+    else __real_st17__func_8010EBC0(a,b,c,d);
+}
+u8 *__real_st17__Stg_row_table_alloc(StgRec *, s8, u8 *);
+u8 *st17__Stg_row_table_alloc(StgRec *a, s8 b, u8 *c) {
+    if (ft_hook_st17_ftcov1n) return (u8 *)(intptr_t)ft_hook_st17_ftcov1n(FTG_ST17_ROW,FTG_ARG(a),b,FTG_ARG(c));
+    else if (ft_st17_ftcov1o_wrap && ft_gen_hook)
+        return (u8 *)(intptr_t)ft_gen_hook(FTG_ST17_ROW, FTG_ARG(a), b, FTG_ARG(c));
+    return __real_st17__Stg_row_table_alloc(a,b,c);
+}
+
+#undef FTG_N
 /* m7-ftcov1k: intra-overlay calls use weakened definitions, main calls --wrap. */
 int ft_st1a_ftcov1k_wrap;
 void __real_st1a__func_80114610(u8 *a, void *b);
@@ -2944,12 +3016,6 @@ void __wrap_func_800177CC(void *a, void *b) {
 
 /* Pool B: row allocator is C inside the overlay; retain its real fallback. */
 int ft_st17_ftcov1o_wrap;
-u8 *__real_st17__Stg_row_table_alloc(StgRec *, s8, u8 *);
-u8 *st17__Stg_row_table_alloc(StgRec *a, s8 b, u8 *c) {
-    if (ft_st17_ftcov1o_wrap && ft_gen_hook)
-        return (u8 *)(intptr_t)ft_gen_hook(FTG_ST17_ROW, FTG_ARG(a), b, FTG_ARG(c));
-    return __real_st17__Stg_row_table_alloc(a,b,c);
-}
 void __real_func_80053158(u8 *, u8 *);
 void __wrap_func_80053158(u8 *a, u8 *b) {
     if (ft_st17_ftcov1o_wrap && ft_gen_hook) ft_gen_hook(FTG_53158, FTG_ARG(a), FTG_ARG(b), 0);

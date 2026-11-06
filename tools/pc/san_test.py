@@ -13,7 +13,7 @@ nonzero), every link with the same, SDL3 not instrumented (the normal tree's sta
      FAIL with the report they name, and the `none` control must pass: a tree where the sanitizers found nothing proves nothing unless
      they are live in it;
   2. the programs `make pc-test` runs (pc_selftest, pc_gputest, pc_gpusoft, pc_gtetest, pc_cdtest, pc_xatest, pc_xaplay --dummy,
-     pc_padtest, pc_padinput, pc_datatest, pc_threadtest, pc_libgtetest, pc_sndtest, pc_videotest, pc_functest, pc_cardtest), each must exit 0 with its own PASS line and no sanitizer report.
+     pc_padtest, pc_padinput, pc_datatest, pc_threadtest, pc_libgtetest, pc_sndtest, pc_sputest, pc_videotest, pc_functest, pc_cardtest), each must exit 0 with its own PASS line and no sanitizer report.
      `pc_functest` is one program in the count but runs one function per process through `functest_par.py` (the scheduler `make pc-test` uses; `run_functest`):
      up to `--functest-jobs` (default the PC_JOBS cap, 16) children at once at nice 19, longest first (the sanitized timings are kept in
      build/pc-san/functest-times.json, apart from the normal build's), the sanitizer environment inherited, no RLIMIT_AS (ASan reserves ~14 TiB of address
@@ -467,7 +467,8 @@ def main(argv=None):
         except cd_check.SetupError as e:
             raise SetupError(str(e)) from e
         names = ["pc_selftest", "pc_gputest", "pc_gpusoft", "pc_gtetest", "pc_cdtest", "pc_xatest", "pc_xaplay", "pc_padtest",
-                 "pc_padinput", "pc_datatest", "pc_threadtest", "pc_libgtetest", "pc_sndtest", "pc_videotest", "pc_functest", "pc_cardtest", "pc_santest",
+                 "pc_padinput", "pc_datatest", "pc_threadtest", "pc_libgtetest", "pc_sndtest", "pc_sputest", "pc_videotest", "pc_functest", "pc_cardtest",
+                 "pc_santest",
                  "pc_cdcheck", "pc_xacheck", "pc_datacheck", "pc_game"]
         missing = [n for n in names if not (build / n).is_file()]
         if missing:
@@ -506,6 +507,7 @@ def main(argv=None):
         check_program(rep, "pc_threadtest", [str(build / "pc_threadtest")], env, t, r"pc-threadtest: PASS")
         check_program(rep, "pc_libgtetest", [str(build / "pc_libgtetest")], env, t, r"pc-libgtetest: PASS")
         check_program(rep, "pc_sndtest", [str(build / "pc_sndtest")], env, t, r"pc-sndtest: PASS")
+        check_program(rep, "pc_sputest", [str(build / "pc_sputest")], env, t, r"pc-sputest: PASS")
         check_program(rep, "pc_videotest", [str(build / "pc_videotest"), f"{w}/videotest-work"], env, t, r"pc-videotest: PASS")
         run_functest(rep, build, env, t, args.functest_jobs, args.functest_farm, args.functest_local_in_window)
         check_program(rep, "pc_cardtest", [str(build / "pc_cardtest")], env, t, r"pc-cardtest: PASS")
