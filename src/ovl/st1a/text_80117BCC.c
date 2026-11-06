@@ -19,23 +19,23 @@
 #include "nearobj.h"
 #include "ovl/st1a_decls.h"
 /* Switch on the byte at +9 (f09). Case 0: func_800322A8(rec, 0x11, 0) and f09++. Case 1:
- * func_80032488(rec) and f09++. Case 3: func_80117930(arg1, 9), func_80117910(arg1, 5), f09++,
+ * func_80032488(rec) and f09++. Case 3: func_80117930(owner, 9), func_80117910(owner, 5), f09++,
  * then falls into case 4, which calls func_80032488(rec). Cases 2 and 5 do nothing. */
 void func_80117BCC(StgRec *h, StgRec *owner) {
     u8 *record_bytes = (u8 *)h;
-    switch (record_bytes[9]) { /* PS1-layout: arg0 is a u8 * view of the record */
+    switch (record_bytes[9]) { /* PS1-layout: record_bytes is a u8 * view of the record */
     case 0:
         func_800322A8(record_bytes, 0x11, 0);
         goto next;
     case 1:
         func_80032488(record_bytes);
     next:
-        record_bytes[9]++; /* PS1-layout: arg0 is a u8 * view of the record */
+        record_bytes[9]++; /* PS1-layout: record_bytes is a u8 * view of the record */
         break;
     case 3:
         func_80117930(owner, 9);
         func_80117910(owner, 5);
-        record_bytes[9]++; /* PS1-layout: arg0 is a u8 * view of the record */
+        record_bytes[9]++; /* PS1-layout: record_bytes is a u8 * view of the record */
         /* fallthrough */
     case 4:
         func_80032488(record_bytes);
@@ -46,10 +46,10 @@ void func_80117BCC(StgRec *h, StgRec *owner) {
     }
 }
 
-/* Switch on f09. Case 0: func_80117930(arg1, 1), func_80117910(arg1, 1), func_800322A8(rec,
+/* Switch on f09. Case 0: func_80117930(owner, 1), func_80117910(owner, 1), func_800322A8(rec,
  * 0x12, 0), f09++. Cases 1 and 3: func_80032488(rec). Case 2: f56 = 0, func_800322A8(rec, 0x13,
- * 0), f09++. Then, whatever f09 was, switches on D_800C4C58: 0x32 calls func_80117930(arg1, 4),
- * 0x78 calls func_80117930(arg1, 1). */
+ * 0), f09++. Then, whatever f09 was, switches on D_800C4C58: 0x32 calls func_80117930(owner, 4),
+ * 0x78 calls func_80117930(owner, 1). */
 void func_80117C8C(StgRec *record, StgRec *owner) {
     switch (record->f09) {
     case 0:
@@ -107,9 +107,9 @@ void func_80117D98(StgRec *arg0, StgRec *arg1) {
     }
 }
 
-/* Calls func_80032488(rec), then switches on D_800C4C58: 0 calls func_80117910(arg1, 1) and
- * func_80117930(arg1, 4); 0x82 calls func_80117930(arg1, 4); 0x78 and 0xBE call
- * func_80117930(arg1, 1). */
+/* Calls func_80032488(rec), then switches on D_800C4C58: 0 calls func_80117910(owner, 1) and
+ * func_80117930(owner, 4); 0x82 calls func_80117930(owner, 4); 0x78 and 0xBE call
+ * func_80117930(owner, 1). */
 void func_80117E8C(StgRec *record, StgRec *owner) {
     func_80032488(record);
     /* matching form: func_80117930 is called in each arm; one call after the switch (the argument chosen per arm) changes 15 lines and shrinks the function from 160 to 140 bytes */
@@ -128,9 +128,9 @@ void func_80117E8C(StgRec *record, StgRec *owner) {
     }
 }
 
-/* Calls func_80032488(rec), then switches on D_800C4C58: 0 calls func_80117910(arg1, 1) and
- * func_80117930(arg1, 1); 0x28, 0x78 and 0x104 call func_80117930(arg1, 4); 0x6E, 0xE6 and 0x17C
- * call func_80117930(arg1, 1). */
+/* Calls func_80032488(rec), then switches on D_800C4C58: 0 calls func_80117910(owner, 1) and
+ * func_80117930(owner, 1); 0x28, 0x78 and 0x104 call func_80117930(owner, 4); 0x6E, 0xE6 and 0x17C
+ * call func_80117930(owner, 1). */
 void func_80117F2C(StgRec *record, StgRec *owner) {
     func_80032488(record);
     /* matching form: func_80117930 is called in each arm and the three identical arguments-4 arms stay apart; merged into one arm they change 20 lines and shrink the function from 240 to 212 bytes */
@@ -156,24 +156,24 @@ void func_80117F2C(StgRec *record, StgRec *owner) {
     }
 }
 
-/* Calls func_80032488(arg0); arg1 is unused. */
+/* Calls func_80032488(record); unused is unused. */
 void func_8011801C(StgRec *record, StgRec *unused) {
     func_80032488(record);
 }
 
 /* Byte f09: 0 calls func_800322A8(rec, 0x15, 0) and increments f09; 1 calls func_80032488(rec);
  * other values do nothing. Then, whatever f09 was, switches on D_800C4C58: 0 calls
- * func_80117910(arg1, 3) and func_80117930(arg1, 3); 0x14 and 0x3C call func_80117930(arg1, 6);
- * 0x28 and 0x91 call func_80117930(arg1, 3). */
+ * func_80117910(owner, 3) and func_80117930(owner, 3); 0x14 and 0x3C call func_80117930(owner, 6);
+ * 0x28 and 0x91 call func_80117930(owner, 3). */
 void func_8011803C(StgRec *h, StgRec *owner) {
     u8 *record_bytes = (u8 *)h;
-    s32 s = record_bytes[9]; /* PS1-layout: arg0 is a u8 * view of the record */
+    s32 s = record_bytes[9]; /* PS1-layout: record_bytes is a u8 * view of the record */
 
     if (s != 1) {
         if (s < 2) {
             if (s == 0) {
                 func_800322A8(record_bytes, 0x15, 0);
-                record_bytes[9]++; /* PS1-layout: arg0 is a u8 * view of the record */
+                record_bytes[9]++; /* PS1-layout: record_bytes is a u8 * view of the record */
             }
         }
     } else {
@@ -219,7 +219,7 @@ void func_80118138(void *h, void *owner) {
     }
 }
 
-/* Calls the function at D_80132C18[f08] with (rec, &rec->f4E0); arg1 is unused. */
+/* Calls the function at D_80132C18[f08] with (rec, &rec->f4E0); unused is unused. */
 void func_80118234(void *record, void *unused) {
     StgRec *r = (StgRec *)record;
 
@@ -243,9 +243,9 @@ void func_80118270(void *rec, void *owner);
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80118270);
 #endif
 
-/* With SCENE_STATE_BYTE == 1, switches on D_800C4C58: 0x73 and 0x46 call func_80117930(arg1, 8);
- * 0xAF and 0x64 call func_80117930(arg1, 7); 0xE6 increments D_800C4C4E. Always then calls
- * func_80032488(arg0). */
+/* With SCENE_STATE_BYTE == 1, switches on D_800C4C58: 0x73 and 0x46 call func_80117930(owner, 8);
+ * 0xAF and 0x64 call func_80117930(owner, 7); 0xE6 increments D_800C4C4E. Always then calls
+ * func_80032488(record). */
 void func_801182DC(void *record, void *owner) {
     if (SCENE_STATE_BYTE == 1) {
         switch (D_800C4C58) {
@@ -266,7 +266,7 @@ void func_801182DC(void *record, void *owner) {
 }
 
 /* Calls the function at D_80132C20[f08] with (rec, &rec->f4E0), then func_80117950(rec, the PS1
- * address of arg1). */
+ * address of owner). */
 void func_801183A4(void *h, void *owner) {
     StgRec *record = (StgRec *)h;
 
@@ -362,13 +362,13 @@ typedef struct {
 } StgTab118;
 PS1_LAYOUT(StgTab118, 0x14);
 
-/* Table handler: switch on f09 (0 to 17), keyed on the other record arg1's f09 and f10. Most
- * states wait for particular (arg1->f09, arg1->f10) values, then call func_801190C4 /
+/* Table handler: switch on f09 (0 to 17), keyed on the other record scene's f09 and f10. Most
+ * states wait for particular (scene->f09, scene->f10) values, then call func_801190C4 /
  * func_801190EC on the 0x4E0 sub-record with a table index, and/or set fAC, sub f02 = 0 and
  * f09++; states 0, 1, 2, 12, 14, 16 and 17 first set fAD = 0xFF. State 1 steps sub f00 and sets
  * f15E = ((f00 >> 3) + 1) * 0x421 (as s16) until it equals 0x4210, then clears f00 and f09++.
- * State 4 (arg1 f09 0xC, f10 1) sets sub f12 = 1 and subtracts 0x100 from pos.z and fix.z. State
- * 15 waits for fA4 == 0x27; state 16 clears sub f12 on arg1 f09 0x21, f10 1; state 17 does
+ * State 4 (scene f09 0xC, f10 1) sets sub f12 = 1 and subtracts 0x100 from pos.z and fix.z. State
+ * 15 waits for fA4 == 0x27; state 16 clears sub f12 on scene f09 0x21, f10 1; state 17 does
  * nothing more. */
 void func_80118638(StgRec *record, void *scene_data, void *sub_data) {
     StgRec *scene = (StgRec *)scene_data; /* the table's type passes void *: the scene record and the 0x4E0 sub-record */
@@ -679,7 +679,7 @@ void func_80118638(StgRec *record, void *scene_data, void *sub_data) {
  * The owning object is unidentified. */
 void func_801190BC(StgRec *unused, void *unused1, void *unused2) {}
 
-/* Sets fE = 0, fC = 0, fD = -1 and f04 = D_80132D38[arg2] on the init record arg1. */
+/* Sets fE = 0, fC = 0, fD = -1 and f04 = D_80132D38[script_index] on the init record cursor. */
 void func_801190C4(void *unused, StgInitA *cursor, s32 script_index) {
     cursor->fE = 0;
     cursor->fC = 0;
@@ -687,7 +687,7 @@ void func_801190C4(void *unused, StgInitA *cursor, s32 script_index) {
     cursor->f04 = D_80132D38[script_index];
 }
 
-/* Sets f11 = 0, fF = 0, f10 = -1 and f08 = D_80132D64[arg2] on the init record arg1. */
+/* Sets f11 = 0, fF = 0, f10 = -1 and f08 = D_80132D64[script_index] on the init record cursor. */
 void func_801190EC(void *unused, StgInitB *cursor, s32 script_index) {
     cursor->f11 = 0;
     cursor->fF = 0;
@@ -2401,7 +2401,7 @@ void func_8011C620(StgRec *record) {
     func_8002F9C4((u8 *)record, NULL);
     func_80033500((ActAnimColor *)record);
     func_800177CC(s, (u8 *)record + 0x520 /* PS1-layout */);
-    *(u32 *)((u8 *)record + 0x158) = 0x02000200; /* PS1-layout; matching: the byte-based store (the plain arg0->f158 store is scheduled below the D_800C1B6B load: 11 differing lines, 364 vs 368 bytes) */
+    *(u32 *)((u8 *)record + 0x158) = 0x02000200; /* PS1-layout; matching: the byte-based store (the plain record->f158 store is scheduled below the D_800C1B6B load: 11 differing lines, 364 vs 368 bytes) */
     /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)record + 0x15C) = 0x42100200; /* PS1-layout: word over f15C and f15E */
     *(u32 *)((u8 *)record + 0x51C) = 0; /* PS1-layout */
