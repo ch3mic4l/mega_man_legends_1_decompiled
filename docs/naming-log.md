@@ -2399,3 +2399,10 @@ Deferred candidates; baseline code and comments retained:
 | Address | Proposed locals | Reason |
 |---|---|---|
 | `st1d func_80112294` | `arg0` to `fx` | Existing extentlint findings require a body or layout-annotation change. |
+
+### src/ovl/st1d/text_80112BB0.c
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1d 0x80112F64` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8011309C` | `sp18` to `offset_pos`, `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. func_80113C18 writes this position before it is copied to the +0x310 point. |
