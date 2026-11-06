@@ -764,3 +764,118 @@ def test_counts_and_table():
     lines = uf.table(recs).split("\n")
     assert lines[0].split() == ["unit", "file:line", "name", "size", "class", "evidence"]
     assert lines[2].split() == ["main", "src/main/a.c:9", "g", "-", "caller", "called", "by", "f"]
+
+
+# --- reachability: no credit for a call in statically dead code ------------------------------------------------------------------
+
+DEAD_T = FN2 + 'static Fn *const t[2] = { func_80012345, func_80012345 };\nstatic int x;\n'
+
+
+@needs_gcc
+@pytest.mark.parametrize("body", [
+    # the r7 review's four cases
+    'if (0) { for (int i = 0; i < 2; i++) t[i](); } return 0;',
+    'if (0) func_80012345(); return 0;',
+    'return 0; for (int i = 0; i < 2; i++) t[i]();',
+    '0 && (func_80012345(), 1); return 0;',
+    # a constant condition the tool evaluates
+    'while (0) func_80012345(); return 0;',
+    'for (; 0;) func_80012345(); return 0;',
+    'if (1) ; else func_80012345(); return 0;',
+    'if (2 - 2) func_80012345(); return 0;',
+    'if (!1) { x = 1; } else if (0) func_80012345(); return 0;',
+    '1 || func_80012345(); return 0;',
+    '(1 - 1) && func_80012345(); return 0;',
+    '0 ? func_80012345() : (void)0; return 0;',
+    '1 ? (void)0 : func_80012345(); return 0;',
+    'x = 1 ? 0 : (func_80012345(), 1); return 0;',
+    # after an unconditional jump, in the same block, up to a label a live goto names
+    'goto out; func_80012345(); out: return 0;',
+    'return 0; out: func_80012345();',
+    'return 0; goto out; out: func_80012345();',
+    'for (int i = 0; i < 2; i++) { break; func_80012345(); } return 0;',
+    'for (int i = 0; i < 2; i++) { continue; func_80012345(); } return 0;',
+    'if (x) { return 1; func_80012345(); } return 0;',
+    'exit(1); func_80012345(); return 0;',
+    'abort(); { func_80012345(); } return 0;',
+    'while (1) { x++; } func_80012345(); return 0;',
+    'for (;;) ; func_80012345(); return 0;',
+    'do { x++; } while (1); func_80012345(); return 0;',
+    # a constant the tool cannot evaluate: no credit in either arm, nor after it
+    'if (sizeof(int) == 4) func_80012345(); return 0;',
+    'if (sizeof(int) == 4) ; else func_80012345(); return 0;',
+    'if ((int)1) func_80012345(); return 0;',
+    "if ('a') func_80012345(); return 0;",
+    'if (1u) func_80012345(); return 0;',
+    'if (1 / 0) ; else func_80012345(); return 0;',
+    'if (sizeof(int) == 4) return 0; func_80012345(); return 0;',
+    'switch (0) { case 0: func_80012345(); } return 0;',
+    'switch (1) { case 0: break; } func_80012345(); return 0;',
+    # an unevaluated operand (regression guards: already uncredited at r7)
+    'return (int)sizeof(func_80012345());',
+    'return (int)sizeof func_80012345();',
+    'return (int)_Alignof(func_80012345());',
+    '__typeof__(func_80012345()) *p = 0; (void)p; return 0;',
+])
+def test_a_call_in_dead_code_credits_nothing(tmp_path, body):
+    assert fixtures(tmp_path, {"a.c": DEAD_T + f'int functest_a(void) {{ {body} }}\n'}) == {}
+
+
+@needs_gcc
+@pytest.mark.parametrize("text", [
+    # an enumerator is a constant the tool does not evaluate: no credit in either arm
+    DEAD_T + 'enum { K = 0 };\nint functest_a(void) { if (K) func_80012345(); return 0; }\n',
+    DEAD_T + 'enum E { K = 1 };\nint functest_a(void) { if (K) ; else func_80012345(); return 0; }\n',
+    # a no-return function the fixture declares
+    DEAD_T + '_Noreturn void die(void);\nint functest_a(void) { die(); func_80012345(); return 0; }\n',
+    DEAD_T + '__attribute__((noreturn)) void die(void);\nint functest_a(void) { die(); func_80012345(); return 0; }\n',
+    # a dead call to a helper that calls the candidate: no helper edge
+    DEAD_T + 'static void helper(void) { func_80012345(); }\nint functest_a(void) { if (0) helper(); return 0; }\n',
+    DEAD_T + 'static void helper(void) { t[1](); }\nint functest_a(void) { return 0; helper(); }\n',
+    # a dead call site gives the helper's parameter no argument
+    DEAD_T + ('static void run(Fn *f) { f(); }\n'
+              'int functest_a(void) { if (0) run(func_80012345); return 0; }\n'),
+    # a dead store sources nothing (regression guard: already uncredited at r7, the pointer has two sources)
+    DEAD_T + 'int functest_a(void) { Fn *p = 0; if (0) p = func_80012345; if (p) p(); return 0; }\n',
+])
+def test_a_dead_helper_edge_or_noreturn_call_credits_nothing(tmp_path, text):
+    assert fixtures(tmp_path, {"a.c": text}) == {}
+
+
+@needs_gcc
+@pytest.mark.parametrize("body", [
+    # a runtime condition leaves both arms executable
+    'if (x) func_80012345(); return 0;',
+    'if (x) ; else func_80012345(); return 0;',
+    'x && (func_80012345(), 1); return 0;',
+    'x ? (void)0 : func_80012345(); return 0;',
+    'while (x) { func_80012345(); x--; } return 0;',
+    'switch (x) { case 1: func_80012345(); } return 0;',
+    # a return or a jump inside an inner block: the outer path still runs
+    'if (x) return 1; func_80012345(); return 0;',
+    'if (x) { return 1; } else { x = 2; } func_80012345(); return 0;',
+    'for (int i = 0; i < 2; i++) { if (x) break; } func_80012345(); return 0;',
+    'while (1) { if (x) break; } func_80012345(); return 0;',
+    # a label a live goto targets
+    'goto out; x = 1; out: func_80012345(); return 0;',
+    'if (x) goto out; return 0; out: func_80012345(); return 1;',
+    'again: if (x) { func_80012345(); return 0; } x = 1; goto again;',
+    # a live arm of a constant
+    'if (1) func_80012345(); return 0;',
+    'if (0) ; else func_80012345(); return 0;',
+    '1 && (func_80012345(), 1); return 0;',
+    '0 || (func_80012345(), 1); return 0;',
+    '1 ? func_80012345() : (void)0; return 0;',
+    'do func_80012345(); while (0); return 0;',
+    'for (;;) { func_80012345(); }',
+    'switch (x) { case 0: return 1; default: func_80012345(); } return 0;',
+])
+def test_a_call_on_a_live_path_keeps_its_credit(tmp_path, body):
+    assert fixtures(tmp_path, {"a.c": DEAD_T + f'int functest_a(void) {{ {body} }}\n'}) == {
+        "src/pc/functest/a.c": {"func_80012345": ""}}
+
+
+@needs_gcc
+def test_a_live_loop_still_proves_its_entries(tmp_path):
+    got = fixtures(tmp_path, {"a.c": DEAD_T + 'int functest_a(void) { if (x) return 1; for (int i = 0; i < 2; i++) t[i](); return 0; }\n'})
+    assert got == {"src/pc/functest/a.c": {"func_80012345": "t"}}
