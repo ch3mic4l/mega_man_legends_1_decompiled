@@ -550,7 +550,7 @@ void func_80128770(StgRec *record) {
  * f24 += 6 and f18 += f26. */
 void func_801287D4(StgRec *h) {
     StgFx *fx = (StgFx *)h;
-    s16 ramp_progress; /* matching: temp stays an s16 (an s32 local removes the original extra move and the eight-byte frame, changes twelve listing lines and shrinks the function from 228 to 216 bytes) */
+    s16 ramp_progress; /* matching: ramp_progress stays an s16 (an s32 local removes the original extra move and the eight-byte frame, changes twelve listing lines and shrinks the function from 228 to 216 bytes) */
     s32 mode;
 
     mode = fx->f09; /* s32 local: the original compares signed (slti), a u8 field gives sltiu */
@@ -1837,11 +1837,11 @@ void func_8012B284(ObjHdr *h) {
     }
 }
 
-/* fx = func_80031618(); when it is not NULL: kind = 1, f2 = 0x21, f3 = 0, f18 = arg6, f0C = 0, f0D
- * = 0, f0E = arg1, f0F = arg2, f1C, f1E and f20 = arg0[0], arg0[1] and arg0[2], f26 = arg3; mask
- * 0x20 of f06 is set when arg5 != 0 and cleared otherwise; f28 = arg4; then func_8012AD08(fx) is
- * called arg3 times (s16 count). Returns fx (NULL when the allocation failed). */
-StgFx *func_8012B320(u16 *pos, s8 initial_angle, s8 angle_step, s16 warmup_steps, s32 vertical_step, u8 flag_20, u8 initial_word) {
+/* fx = func_80031618(); when it is not NULL: kind = 1, f2 = 0x21, f3 = 0, f18 = f18_init, f0C = 0, f0D
+ * = 0, f0E = f24_start, f0F = f24_step, f1C, f1E and f20 = pos[0], pos[1] and pos[2], f26 = warmup_steps; mask
+ * 0x20 of f06 is set when flag_20 != 0 and cleared otherwise; f28 = vertical_step; then func_8012AD08(fx) is
+ * called warmup_steps times (s16 count). Returns fx (NULL when the allocation failed). */
+StgFx *func_8012B320(u16 *pos, s8 f24_start, s8 f24_step, s16 warmup_steps, s32 vertical_step, u8 flag_20, u8 f18_init) {
     StgFx *fx;
     s32 i;
 
@@ -1850,11 +1850,11 @@ StgFx *func_8012B320(u16 *pos, s8 initial_angle, s8 angle_step, s16 warmup_steps
         fx->kind = 1;
         fx->f2 = 0x21;
         fx->f3 = 0;
-        fx->f18 = initial_word;
+        fx->f18 = f18_init;
         fx->f0C = 0;
         fx->f0D = 0;
-        fx->f0E = initial_angle;
-        fx->f0F = angle_step;
+        fx->f0E = f24_start;
+        fx->f0F = f24_step;
         fx->f1C = pos[0];
         fx->f1E = pos[1];
         fx->f20 = pos[2];
