@@ -2941,3 +2941,13 @@ One new short human comment on `func_8012478C` describes its vertical offset, tu
 | `func_8012478C` | `r` → `rec`, `h` → `floor_height_bits`, `d` → `height_delta`, `hit` → `collision_flags`, `step` → `velocity_step` |
 | `func_801251FC` | `arg0` → `rec` |
 | `func_80121D68` | `arg0` → `rec` |
+
+### st05/text.c
+
+3 functions; 4 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801016F0` | `temp_v0` → `first_rec`, `temp_v0_2` → `second_rec` |
+| `func_801019DC` | `arg0` → `rec` |
+| `func_80103E68` | `arg0` → `sequence` |
