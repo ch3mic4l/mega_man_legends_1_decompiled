@@ -12,7 +12,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-void st0b__func_801048FC(StgRec *);
+void __real_st0b__func_801048FC(StgRec *); /* the production function (a FUNCTEST_OVL_DOUBLES entry: st0b__func_801048FC is the hook double) */
 #define REC 0x1D0000u
 #define CHILD 0x1D1000u
 #define HBASE (PS1_KSEG0_BASE+0x12000u)
@@ -117,7 +117,7 @@ void functest_st0b_func_801048FC(void){
         mutate=(int)(i%3==0);cone_result=(int)(i&1);random_result=rnd();
         memcpy(expected,initial,PS1_RAM_SIZE);memset(logs,0,sizeof logs);memset(scratch_expected,0xA6,sizeof scratch_expected);ram=expected;scratch=scratch_expected;which=0;nlog=0;model();want=nlog;
         memcpy(ps1ram,initial,PS1_RAM_SIZE);memset(g_scratch,0xA6,PS1_SCRATCH_SIZE);ram=ps1ram;scratch=g_scratch;which=1;nlog=0;
-        st0b__func_801048FC((StgRec *)(ps1ram+REC));
+        __real_st0b__func_801048FC((StgRec *)(ps1ram+REC));
         FT_CHECK(nlog==want);FT_CHECK(memcmp(logs[0],logs[1],sizeof logs[0])==0);
         k=0;while(k<PS1_RAM_SIZE&&expected[k]==ps1ram[k])k++;FT_CHECK(k==PS1_RAM_SIZE);FT_CHECK(memcmp(scratch_expected,g_scratch,PS1_SCRATCH_SIZE)==0);
     }
