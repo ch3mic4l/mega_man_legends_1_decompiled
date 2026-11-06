@@ -64,11 +64,10 @@ static void call_st14(u32 t) { st14__func_80104058((StgRec *)(ps1ram + O_REC), (
 
 static const struct {
     const char *name;
-    CallFn *fn;
 } units[NUNIT] = {
-    {"st13 func_80108090", call_st13},
-    {"st0e func_8010C968", call_st0e},
-    {"st14 func_80104058", call_st14},
+    {"st13 func_80108090"},
+    {"st0e func_8010C968"},
+    {"st14 func_80104058"},
 };
 
 static u32 rd8(u32 off) { return ps1ram[off]; }
@@ -288,43 +287,49 @@ static void gen(unsigned seed) {
         wr8(O_ROWS + 0x14u * (nrows + 1) + k, 0xFE); /* nothing past the end row may be read */
 }
 
-static int same_run(unsigned unit, const char *what, unsigned seen[NFLAW + 1], int census) {
+#define NCASE 400
+
+/* NCASE seeded scenes of one unit against the model; unit 0 also counts the flaw controls. */
+static int same_run(unsigned unit, CallFn *fn, unsigned seen[NFLAW + 1]) {
     u32 table = A(O_ROWS);
     u32 log_m[MAXQ], log_c[MAXQ];
     int n_m, n_c, ok = 1;
-    unsigned f;
+    unsigned f, i;
 
-    memcpy(snap, ps1ram, PS1_RAM_SIZE);
-    q_n = 0;
-    units[unit].fn(table);
-    memcpy(img_c, ps1ram, PS1_RAM_SIZE);
-    n_c = q_n;
-    memcpy(log_c, q_log, sizeof log_c);
-    memcpy(ps1ram, snap, PS1_RAM_SIZE);
-    q_n = 0;
-    model(table, 0);
-    memcpy(img_m, ps1ram, PS1_RAM_SIZE);
-    n_m = q_n;
-    memcpy(log_m, q_log, sizeof log_m);
-    if (memcmp(img_c, img_m, PS1_RAM_SIZE) != 0 || n_c != n_m || memcmp(log_c, log_m, sizeof(u32) * (unsigned)(n_m < MAXQ ? n_m : MAXQ)) != 0) {
-        u32 k;
+    for (i = 0; i < NCASE; i++) {
+        gen(unit * 100000u + i);
+        memcpy(snap, ps1ram, PS1_RAM_SIZE);
+        q_n = 0;
+        fn(table);
+        memcpy(img_c, ps1ram, PS1_RAM_SIZE);
+        n_c = q_n;
+        memcpy(log_c, q_log, sizeof log_c);
+        memcpy(ps1ram, snap, PS1_RAM_SIZE);
+        q_n = 0;
+        model(table, 0);
+        memcpy(img_m, ps1ram, PS1_RAM_SIZE);
+        n_m = q_n;
+        memcpy(log_m, q_log, sizeof log_m);
+        if (memcmp(img_c, img_m, PS1_RAM_SIZE) != 0 || n_c != n_m || memcmp(log_c, log_m, sizeof(u32) * (unsigned)(n_m < MAXQ ? n_m : MAXQ)) != 0) {
+            u32 k;
 
-        for (k = 0; k < PS1_RAM_SIZE; k++)
-            if (img_c[k] != img_m[k])
-                break;
-        fprintf(stderr, "%s (%s): the C and the asm model differ (first image byte 0x%X, %d vs %d queries)\n", units[unit].name, what, (unsigned)k, n_c, n_m);
-        ok = 0;
-    }
-    if (census) {
-        for (f = 1; f <= NFLAW; f++) {
-            memcpy(ps1ram, snap, PS1_RAM_SIZE);
-            q_n = 0;
-            model(table, f);
-            if (memcmp(ps1ram, img_m, PS1_RAM_SIZE) != 0 || q_n != n_m || memcmp(q_log, log_m, sizeof(u32) * (unsigned)(n_m < MAXQ ? n_m : MAXQ)) != 0)
-                seen[f]++;
+            for (k = 0; k < PS1_RAM_SIZE; k++)
+                if (img_c[k] != img_m[k])
+                    break;
+            fprintf(stderr, "%s (case %u): the C and the asm model differ (first image byte 0x%X, %d vs %d queries)\n", units[unit].name, i, (unsigned)k, n_c, n_m);
+            ok = 0;
         }
+        if (unit == 0) {
+            for (f = 1; f <= NFLAW; f++) {
+                memcpy(ps1ram, snap, PS1_RAM_SIZE);
+                q_n = 0;
+                model(table, f);
+                if (memcmp(ps1ram, img_m, PS1_RAM_SIZE) != 0 || q_n != n_m || memcmp(q_log, log_m, sizeof(u32) * (unsigned)(n_m < MAXQ ? n_m : MAXQ)) != 0)
+                    seen[f]++;
+            }
+        }
+        memcpy(ps1ram, snap, PS1_RAM_SIZE);
     }
-    memcpy(ps1ram, snap, PS1_RAM_SIZE);
     return ok;
 }
 
@@ -353,7 +358,7 @@ static void put_row(u32 at, const LitRow *r) {
     wr16(at + 0x12, 0x5A5A);
 }
 
-static int lits(unsigned unit) {
+static int lits(unsigned unit, CallFn *fn) {
     static const LitRow rows[9] = {
         /* 0: a 0x20 row: spawns in slot 0 of the pool A and clears the flag 0x60C */
         {0x12, 0x20, 0x11, 0x22, 0x33, 0x44, 0x55, 0x07, 0x81, 0x91, 0xA1, 0xB1, 0x8001, 0x7FFF, 0x1234},
@@ -396,7 +401,7 @@ static int lits(unsigned unit) {
     wr32(O_ROWS + 0x14u * 9, 0xFEFEFEFEu);
     memcpy(snap, ps1ram, PS1_RAM_SIZE);
     q_n = 0;
-    units[unit].fn(A(O_ROWS));
+    fn(A(O_ROWS));
     n = (unsigned)q_n;
     if (n != 5) {
         fprintf(stderr, "%s: literal: %u queries (want 5)\n", units[unit].name, n);
@@ -460,13 +465,11 @@ static int lits(unsigned unit) {
     return ok;
 }
 
-#define NCASE 400
 
 void functest_st13_func_80108090(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
-    unsigned i, f, seen[NFLAW + 1] = {0};
+    unsigned f, seen[NFLAW + 1] = {0};
     u32 k;
-    int u;
 
     FT_CHECK(old_ram != NULL);
     snap = malloc(PS1_RAM_SIZE);
@@ -478,16 +481,13 @@ void functest_st13_func_80108090(void) {
         pat_ram[k] = (u8)((k * 131u + 7u) >> 3);
     ft_hook_Sce_flag_test = q_hook;
 
-    for (u = 0; u < NUNIT; u++) {
-        char what[32];
-
-        FT_CHECK(lits((unsigned)u));
-        for (i = 0; i < NCASE; i++) {
-            gen((unsigned)u * 100000u + i);
-            snprintf(what, sizeof what, "case %u", i);
-            FT_CHECK(same_run((unsigned)u, what, seen, u == 0));
-        }
-    }
+    /* st0e and st14 have the st13 asm word for word (relocations aside). */
+    FT_CHECK(lits(0, call_st13));
+    FT_CHECK(same_run(0, call_st13, seen));
+    FT_CHECK(lits(1, call_st0e));
+    FT_CHECK(same_run(1, call_st0e, seen));
+    FT_CHECK(lits(2, call_st14));
+    FT_CHECK(same_run(2, call_st14, seen));
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
             fprintf(stderr, "st13_func_80108090: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
