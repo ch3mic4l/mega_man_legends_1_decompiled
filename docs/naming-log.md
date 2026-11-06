@@ -2788,3 +2788,10 @@ functions, existing human comments, variable names, symbol names and fixtures
 remain unchanged. No naming-table row or new proposal is warranted; the
 per-function dispositions and fresh measurements are in
 `docs/hard-m7-solsw137.md`.
+
+## m7-solsw138 r1
+
+Nine FUNCTIONAL-to-MATCHING candidates screened; none promoted. Eight fresh
+typed-halfword replacements miss, and one identical prior attempt was excluded.
+The existing +0x15C word stores remain refused under D14. No symbols, locals,
+comments, fields or naming-table rows changed. See `docs/hard-m7-solsw138.md`.
