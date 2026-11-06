@@ -3440,8 +3440,12 @@ typedef void StgTabFn(StgRec *, void *); /* how the D_80131B9C handlers are defi
 extern u32 D_80131B9C[];
 
 /* Copies the position, fix and rotation to their second copies (pos2, fix2, rot2), calls the handler that the table
- * D_80131B9C holds at f08 with the record and the block at +0x4E0, then func_80120120 with the same two. */
+ * D_80131B9C holds at f08 with the record and the block at +0x4E0, then func_80120120 with the same two.
+ * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_8011F660(ObjHdr *h) {
+    /* device: early address held across calls (D7), refused */
     StgRec *obj = (StgRec *)h;
     u8 *sub_bytes;
 
@@ -3452,6 +3456,9 @@ void func_8011F660(ObjHdr *h) {
     PS1_FN(StgTabFn, D_80131B9C[obj->f08])(obj, sub_bytes);
     func_80120120(obj, (StgTabRec *)sub_bytes);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011F660);
+#endif
 
 extern u8 D_800C4C4D;
 extern u8 D_800C4C51;

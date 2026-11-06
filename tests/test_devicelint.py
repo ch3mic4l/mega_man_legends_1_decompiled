@@ -571,6 +571,162 @@ def test_case_families6_empty_loop_with_a_permuter_comment():
     assert rules(fn(body)) == ["D1", "D10"]
 
 
+# --- D15 carry temp across an unrelated store ----------------------------------------------------------------------------------
+
+def d15(body, header="void f(StgRec *fx, u8 *step)", preamble=""):
+    return [h for h in lint(preamble + fn(body, header)) if h[2] == "D15"]
+
+
+def test_d15_retry15b_form():
+    hits = d15("    u16 source_x;\n    source_x = *(u16 *)(step + 0x180);\n    fx->f1E = -0x14;\n    fx->f1C = source_x;")
+    assert len(hits) == 1
+    assert hits[0][:3] == (3, "f", "D15")
+    assert "line 4" in hits[0][3] and "line 5" in hits[0][3]
+
+
+@pytest.mark.parametrize("source", ["step->x", "step[2]", "*step", "*(u16 *)((step) + 0x180)", "(u16)step[2]", "Global_x", "D_80000000", "D_80000000 + 1"])
+def test_d15_memory_read_forms(source):
+    assert len(d15(f"    u16 source_x = {source};\n    fx->f1E = 1;\n    fx->f1C = source_x;",
+                   preamble="extern u16 Global_x;\nextern u16 D_80000000;\n")) == 1
+
+
+@pytest.mark.parametrize("middle", ["fx->f1E = -0x14;", "fx->f1E = 1; fx->f20 = 2;", "Global_y = 1;", "*(u16 *)(fx + 4) = 1;",
+                                    "fx->f1E = (3 + 1) | 2;", "Global_y = (3 + 1) | 2;"])
+def test_d15_plain_intervening_stores(middle):
+    assert len(d15(f"    u16 source_x = step[2];\n    {middle}\n    fx->f1C = source_x;", preamble="extern u16 Global_y;\n")) == 1
+
+
+def test_d15_global_destination():
+    assert d15("    u16 source_x = step[2];\n    fx->f1E = 1;\n    Global_y = source_x;", preamble="extern u16 Global_y;\n")
+
+
+@pytest.mark.parametrize("initialized", [False, True])
+def test_d15_group_of_four_carry_temps(initialized):
+    names = ["scene_flags0", "scene_flags1", "scene_flags2", "mode"]
+    declarations = "" if initialized else "\n".join(f"u8 {name};" for name in names)
+    reads = "\n".join(f"{'u8 ' if initialized else ''}{name} = step[{i}];" for i, name in enumerate(names))
+    stores = "\n".join(f"fx->f{i} = {name};" for i, name in enumerate(names))
+    body = declarations + "\n" + reads + "\nGlobal_y = 0;\n" + stores
+    hits = d15(body, preamble="extern u8 Global_y;\n")
+    assert len(hits) == 4
+    store_line = next(i for i, line in enumerate(("extern u8 Global_y;\n" + fn(body)).splitlines(), 1) if line == "Global_y = 0;")
+    for name, hit in zip(names, hits):
+        assert f"local `{name}`" in hit[3]
+        assert f"unrelated store at line {store_line}" in hit[3]
+
+
+@pytest.mark.parametrize("middle", ["table = step + 0x88;", "u8 *table = step + 0x88;"])
+@pytest.mark.parametrize("later", ["", "*(&table[2] + 4) = 7;"])
+def test_d15_rowtab_pointer_assignment_is_not_a_barrier(middle, later):
+    declaration = "u8 *table;" if middle.startswith("table =") else ""
+    assert len(d15(f"{declaration} u8 t = owner->f01; {middle} fx->f1E = 1; fx->f1C = t; {later}",
+                   "void f(StgRec *fx, u8 *step, StgRec *owner)")) == 1
+
+
+@pytest.mark.parametrize("middle", [
+    "u8 *q = step + 2; *q = 5;",
+    "q = step; q[2] = 5;",
+    "u8 *q = step; q[2] = 5;",
+])
+def test_d15_store_through_derived_pointer_is_a_barrier(middle):
+    declaration = "u8 *q;" if middle.startswith("q =") else ""
+    assert not d15(f"{declaration} u16 t = step[2]; {middle} fx->f1C = t;")
+
+
+def test_d15_store_to_address_taken_scalar_is_a_barrier():
+    assert not d15("u16 k; u16 *kp = &k; u16 t; t = *kp; k = 3; fx->f1E = 1; fx->f1C = t;")
+
+
+@pytest.mark.parametrize("middle", ["other = step[3];", "u16 other = step[3];", "other = (u16)step[3];",
+                                    "other = ((u16 *)step)[3];", "u16 other = ((u16 *)step)[3];"])
+def test_d15_independent_local_between_read_and_store(middle):
+    declaration = "u16 other;" if middle.startswith("other =") else ""
+    assert len(d15(f"{declaration} u16 t = step[2]; {middle} fx->f1E = 1; fx->f1C = t;")) == 1
+
+
+@pytest.mark.parametrize("middle", [
+    "i = 3;",                                                  # source dependency reassigned
+    "other = call();", "u16 other = MACRO();",                 # calls, including unknown macros
+    "other = (*cb)();", "other = callbacks[0]();",             # indirect calls
+    "other = i++;", "u16 other = --i;",                        # increments/decrements
+    "other = (i, 3);", "u16 other = (i, 3);",                  # comma expression
+    "other = i = 3;", "u16 other = i = 3;",                    # embedded assignment
+    "other += 1;", "u16 a = 1, b = 2;",                        # compound assignment/multiple declarators
+    "u16 other;", "{ other = 1; }", "again: other = 1;",       # no initializer/block/label
+    "u16 values[2] = {1, 2};", "Pair pair = source;",           # aggregates are not scalars
+    "static u16 saved = 1;", "volatile u16 observed = 1;",      # not a harmless automatic local
+])
+def test_d15_intervening_local_barriers(middle):
+    declaration = "" if middle.startswith("u16 other") else "u16 other;"
+    assert not d15(f"{declaration} u16 t = step[i]; {middle} fx->f1E = 1; fx->f1C = t;",
+                   "void f(StgRec *fx, u8 *step, u16 i)", preamble="typedef struct { u16 x; } Pair;\nextern Pair source;\n")
+
+
+@pytest.mark.parametrize("middle", ["other = step[3];", "u16 other = step[3];", "u8 *table = step + 4;"])
+def test_d15_locals_alone_do_not_count_as_memory_stores(middle):
+    declaration = "u16 other;" if middle.startswith("other =") else ""
+    assert not d15(f"{declaration} u16 t = step[2]; {middle} fx->f1C = t;")
+
+
+def test_d15_batched_four_word_copy():
+    hits = d15("u32 w0 = step[0]; u32 w1 = step[1]; u32 w2 = step[2]; u32 w3 = step[3];\n"
+               "fx->f0 = w0; fx->f1 = w1; fx->f2 = w2; fx->f3 = w3; use(w3);")
+    assert len(hits) == 2
+    assert "local `w1`" in hits[0][3] and "local `w2`" in hits[1][3]
+
+
+@pytest.mark.parametrize("body", [
+    "u16 t = step[2]; fx->f1E = t; fx->f1C = t;",                  # two reads in different statements
+    "u16 t = step[2]; fx->f1E = 1; fx->f1C = t + t;",            # two reads in the same statement
+    "u16 t = step[2]; fx->f1E = 1; fx->f1C = t + 1;",            # expression, not a plain copy
+    "u16 t = step[2]; call(); fx->f1E = 1; fx->f1C = t;",
+    "u16 t = step[2]; fx->f1E = call(); fx->f1C = t;",
+    "u16 t = step[2]; fx->f1E = MACRO(); fx->f1C = t;",
+    "u16 t = step[2]; fx->f1E = (*cb)(); fx->f1C = t;",
+    "u16 t = step[2]; fx->f1E = callbacks[0](); fx->f1C = t;",
+    "u16 t = step[2]; step = next; fx->f1E = 1; fx->f1C = t;",    # base reassigned
+    "u16 t = step[2]; step++; fx->f1E = 1; fx->f1C = t;",
+    "u16 t = step[2]; fx->f1E = step++; fx->f1C = t;",            # base changed on the RHS
+    "u16 t = step[2]; step[2] = 1; fx->f1C = t;",                # source overwritten
+    "u16 t = step[2]; step[3] = 1; fx->f1C = t;",                # conservative: same object, different element
+    "u16 t = step->x; step->y = 1; fx->f1C = t;",                # same record object
+    "u16 t = step[2]; if (flag) fx->f1E = 1; fx->f1C = t;",
+    "u16 t = step[2]; if (flag) { fx->f1E = 1; } fx->f1C = t;",
+    "u16 t = step[2]; while (flag) fx->f1E = 1; fx->f1C = t;",
+    "u16 t = step[2]; again: fx->f1E = 1; fx->f1C = t;",
+    "u16 t = step[2]; fx->f1E = 1; again: fx->f1C = t;",
+    "u16 t = step[2]; fx->f1E += 1; fx->f1C = t;",                # compound store
+    "u16 t = step[2]; fx->f1E = fx->f20 = 1; fx->f1C = t;",      # chained assignment
+    "u16 t = step[2]; fx->f1C = t;",                            # no intervening store
+    "u16 t = step[2]; t = step[3]; fx->f1E = 1; fx->f1C = t;",   # multiple assignments
+    "u16 *t = &step[2]; fx->f1E = 1; fx->f1C = *t;",             # pointer local
+    "u16 t = 1; fx->f1E = 1; fx->f1C = t;",                     # no memory read
+    "u16 t = value; fx->f1E = 1; fx->f1C = t;",                  # scalar parameter
+    "u16 t = value * 2; fx->f1E = 1; fx->f1C = t;",              # multiplication is not a dereference
+    "u16 t = (value) * 2; fx->f1E = 1; fx->f1C = t;",
+    "u16 t = step[2]; fx->f1E = 1; local = t;",                  # local destination
+    "u16 t = step[2]; fx->f1E = 1; fx->f1C += t;",               # compound final store
+])
+def test_d15_near_misses(body):
+    assert not d15(body, "void f(StgRec *fx, u8 *step, u16 value, u16 local)")
+
+
+def test_d15_changed_global_and_index_are_semantic_snapshots():
+    assert not d15("u16 t = Global_x; Global_x = 1; fx->f1C = t;", preamble="extern u16 Global_x;\n")
+    assert not d15("u16 t = step[Global_x]; Global_x = 1; fx->f1C = t;", preamble="extern u16 Global_x;\n")
+    assert not d15("u16 t = step[fx->index]; fx->index = 1; fx->f1C = t;")
+
+
+def test_d15_same_field_name_in_unrelated_objects_is_not_a_dependency():
+    assert d15("u16 t = step->x; fx->x = 1; fx->y = t;")
+
+
+def test_d15_functional_and_other_blocks_are_ignored():
+    body = fn("u16 t = step[2]; fx->f1E = 1; fx->f1C = t;", "void f(StgRec *fx, u8 *step)")
+    assert "D15" not in rules("#ifdef NON_MATCHING\n" + body + "#endif\n")
+    assert not d15("u16 t = step[2]; { fx->f1E = 1; fx->f1C = t; }")
+
+
 # --- the command line ---------------------------------------------------------------------------------------------------------
 
 def test_rules_table_lists_every_rule_with_its_ruling():

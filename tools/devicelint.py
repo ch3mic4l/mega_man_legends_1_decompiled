@@ -111,6 +111,11 @@ RULES = [
      "a 32-bit cast store or read at record offset 0x15C: `*(u32 *)((u8 *)X + 0x15C)` or `*(u32 *)&X->f15C` (also `s32`/`int`), over the u16 pair "
      "f15C/f15E; a halfword `X->f15C` access and other offsets are not flagged",
      "cast word store/read over the u16 pair f15C/f15E, refused 2026-11-04 (retry10d, retry13c)", None),
+    ("D15", "carry-temp",
+     "a scalar local assigned once from memory, read only as the whole value of a later plain memory store, with one or more unrelated plain memory "
+     "stores between in the same block; independent side-effect-free scalar local assignments/initializers may intervene; no call, branch, loop head "
+     "or label, and no change to the source object or its address dependencies; pointer locals set from the source object carry its dependency",
+     "carry temp across an unrelated store, refused 2026-11-02 (st03 func_80113DB8 / st13 func_8011465C; retry15b func_8011CF8C)", None),
 ]
 RULE = {r[0]: r for r in RULES}
 
@@ -1383,7 +1388,121 @@ def rule_d14(fn, out):
         out.append((ln, fn.name, "D14", f"`{text}`: a cast word {kind} over the u16 pair f15C/f15E (refused 2026-11-04)"))
 
 
-FUNC_RULES = [rule_d1, rule_d2, rule_d3, rule_locals, rule_d7, rule_d8, rule_d9, rule_d10, rule_d11, rule_d12, rule_d13, rule_d14]
+# --- D15 (scalar read carried across an unrelated store) ------------------------------------------------
+
+def without_casts(text):
+    # A parenthesised variable `(step)` is not a cast. Pointer casts are recognisable lexically; scalar casts use the known primitive spellings.
+    return re.sub(r"\(\s*(?:(?:const|volatile|unsigned|signed|struct)\s+)*(?:[A-Za-z_]\w*(?:\s*\*)+|"
+                  + "|".join(sorted(SCALAR_TYPES)) + r")\s*\)", "", text)
+
+
+def object_words(text):
+    """Bare identifiers, excluding cast types and member names. Keep index/base dependencies as well as the object itself: a store to any of these
+    may change a reload. Distinct pointer names are assumed unrelated (lexical lint, no alias analysis); members of one root are conservatively related."""
+    text = without_casts(text)
+    return set(re.findall(r"(?<![\w.])(?<!->)\b[A-Za-z_]\w*\b", re.sub(r"(?:->|\.)\s*[A-Za-z_]\w*", "", text))) - KEYWORDS
+
+
+def plain_assignment(text):
+    """A single plain assignment, not a declaration/control statement or an expression with further side effects. Unknown macros/calls and
+    pointer/table calls are barriers too, even when has_call treats an uppercase helper or a cast as harmless."""
+    if parse_decl(text) or re.search(r"\b(?:if|else|while|for|do|switch|return|goto|case|default|break|continue)\b|[{}:]|\+\+|--|,", text):
+        return None
+    m = re.fullmatch(r"\s*([^=;]+?)\s*=(?!=)\s*([^;]*);\s*", text, re.S)
+    if not m or has_call(text):
+        return None
+    lhs, rhs = m.groups()
+    if re.search(r"(?:[-+*/%&|^]|<<|>>)=$", lhs + "=") or any(
+            re.search(r"(?<![=!<>])=(?!=)|\)\s*\(|\]\s*\(|\b[A-Za-z_]\w*\s*\(", without_casts(part)) for part in (lhs, rhs)):
+        return None
+    return lhs.strip(), rhs.strip()
+
+
+def plain_memory_store(text, names, globals_):
+    store = plain_assignment(text)
+    if not store:
+        return None
+    lhs, rhs = store
+    if MEM_STORE.match(text) or (lhs in globals_ and lhs not in names):
+        return lhs, rhs.strip()
+    return None
+
+
+def plain_local_set(text, scalar_locals):
+    """An assignment or single initializer of a scalar local (including a pointer), with the same side-effect barriers as a plain store."""
+    decl = parse_decl(text)
+    if decl:
+        if len(decl) != 1 or not decl[0][5]:
+            return None
+        text = f"{decl[0][2]} = {decl[0][5]};"
+    assignment = plain_assignment(text)
+    if assignment and assignment[0] in scalar_locals:
+        return assignment
+    return None
+
+
+def rule_d15(fn, out):
+    _, aliases, globals_ = file_tables(fn.src)
+    names = fn.params | {l.name for l in fn.locals}
+    scalar_locals = set()
+    ptr_locals = set()
+    body = fn.src.lit[fn.lo:fn.hi]
+    for local in fn.locals:
+        shape = expand((local.type, int(local.is_ptr), int(local.is_arr)), aliases)
+        # As in base_changed, &p[i] / &p->f take a pointee's address, not the scalar pointer's own address.
+        address_taken = local.addr and any(kind == "addr" and not re.match(r"\w+\s*(?:->|\.|\[)", body[pos:])
+                                          for kind, pos in classify_use(body, local.name, True))
+        if shape and not shape[2] and (shape[1] or shape[0] in SCALAR_TYPES) \
+                and not ({"static", "volatile"} & set(local.quals.split())) and not local.volatile_obj and not address_taken:
+            scalar_locals.add(local.name)
+            if shape[1]:
+                ptr_locals.add(local.name)
+    for lc in fn.locals:
+        shape = expand((lc.type, int(lc.is_ptr), int(lc.is_arr)), aliases)
+        if not shape or shape[1] or shape[2] or shape[0] not in SCALAR_TYPES or "static" in lc.quals.split() \
+                or lc.modifies or lc.addr or len(lc.writes) != 1 or len(lc.reads) != 1:
+            continue
+        i0, i1 = lc.writes[0], lc.reads[0]
+        if i1 - i0 < 2 or block_of(fn, i0) != block_of(fn, i1):
+            continue
+        if i0 == lc.stmt_idx:
+            # Multiple initialisers have an order of their own; do not infer one here.
+            if len(parse_decl(fn.stmts[i0][2]) or []) != 1:
+                continue
+            rhs = lc.init
+        else:
+            m = re.fullmatch(r"\s*" + re.escape(lc.name) + r"\s*=\s*([^;]*);\s*", fn.stmts[i0][2])
+            if not m:
+                continue
+            rhs = m.group(1)
+        deps = object_words(rhs)
+        # No address-only expressions, calls, assignments or side effects in the read.
+        expr = without_casts(rhs).strip()
+        if has_call(rhs) or expr.startswith("&") or re.search(r"\bsizeof\b|\+\+|--|(?<![=!<>])=(?!=)|,|\b[A-Za-z_]\w*\s*\(|\)\s*\(|\]\s*\(", expr):
+            continue
+        if not (re.search(r"->|\[|(?:^|[([!~?:,+/%&|^<>=-])\s*\*", expr) or (deps - names) & globals_.keys()):
+            continue
+        use = plain_memory_store(fn.stmts[i1][2], names, globals_)
+        if not use or use[1] != lc.name:
+            continue
+        first_store = None
+        for j in range(i0 + 1, i1):
+            text = fn.stmts[j][2]
+            store = plain_memory_store(text, names, globals_)
+            assignment = store or plain_local_set(text, scalar_locals)
+            if not assignment or object_words(assignment[0]) & deps:
+                break
+            if not store and assignment[0] in ptr_locals and object_words(assignment[1]) & deps:
+                deps = deps | {assignment[0]}
+            if store and first_store is None:
+                first_store = j
+        else:
+            if first_store is not None:
+                out.append((fn.line_of(i0), fn.name, "D15", f"local `{lc.name}` reads `{rhs.strip()[:60]}` before the unrelated store at line "
+                            f"{fn.line_of(first_store)} and is read only as the store value at line {fn.line_of(i1)}: a carry temp across a store"))
+
+
+FUNC_RULES = [rule_d1, rule_d2, rule_d3, rule_locals, rule_d7, rule_d8, rule_d9, rule_d10, rule_d11, rule_d12, rule_d13, rule_d14, rule_d15]
 
 
 # --- the file-level half of D8 (overlapping extern views) ---------------------------------------------

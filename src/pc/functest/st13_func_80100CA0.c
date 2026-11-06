@@ -38,7 +38,7 @@ void st13__func_80100CA0(StgRec *arg0);
 #define HADDR(n) (PS1_KSEG0_BASE + 0x11000u + 0x100u * (n))
 #define NFLAW 15
 #define MAXCALL 12
-#define K_H 200 /* log kind of handler n: K_H + n (above the FTG_ kinds) */
+#define K_H FTG_N /* log kind of handler n: K_H + n (above the FTG_ kinds) */
 
 typedef struct {
     int kind;

@@ -471,8 +471,12 @@ s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
  * f6E = 0) or when fB2 >= (byte +9 of the entry-f02 record of D_8009884C) * 0x10. When dead: func_800322A8(rec,
  * 0xB, 0), fB2 = 0, word at +0x510 = 0, r = func_80031F84(&pos, rec + 0x508, f56, 0); f56 = r when r has bits in
  * mask 0xFFFF0000, else (r + 0x800) & 0xFFF; f44 = -0x400, f46 = -0x100, f4E = 0x40, f74 = 1, func_8002FEA4(rec,
- * f44, f46, f48), f09 = 6, state = 0, f46 += f4E. */
+ * f44, f46, f48), f09 = 6, state = 0, f46 += f4E.
+ * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_80100DDC(StgRec *rec) {
+    /* device: early address held across calls (D7), refused */
     s16 t;
     s32 r2;
     s32 a2;
@@ -526,6 +530,9 @@ void func_80100DDC(StgRec *rec) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80100DDC);
+#endif
 
 /* When f0D is nonzero: word at +0x500 = 0; copies pos to the StgPos at +0x4F8 and subtracts 0x80 from its y; calls
  * func_800341BC(rec + 0x4F8, 0x80, 0, 0x8000, f01, rec + 0x500, (word at +0x510) | 0x04080000, 0x800000, 0). */
@@ -654,8 +661,12 @@ void func_80101C94(StgRec *r);
  * (u32)f80 <= 0x9C400 and near is nonzero: func_80101C4C if (rand() & 0xF) < 7, else func_80101C94, and return.
  * Then halfword +0x34 -= 1; when it reaches 0: if the word at +0x10 is 0, func_80101BF8, func_8002FEA4 and return,
  * else it is reset to 0x3C. Then |f56 - f5E| < 0x11 gives func_80101B28(rec, 2), else (s16)f56 > (s16)f5E gives 7,
- * else 8; func_8002FEA4; when fA4 == 2, func_8001A050(0x1B8, &pos). */
+ * else 8; func_8002FEA4; when fA4 == 2, func_8001A050(0x1B8, &pos).
+ * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_801012E8(StgRec *rec) {
+    /* device: early address held across calls (D7), refused */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 *e = (u8 *)rec + 0x4E0; /* PS1-layout: the sub-record at +0x4E0 */
     s32 temp_a1;
@@ -721,6 +732,9 @@ void func_801012E8(StgRec *rec) {
         func_8001A050(0x1B8, &rec->pos);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_801012E8);
+#endif
 
 /* f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, 0x40)) & 0xFFF. When the word at +0x4F0 is nonzero and f06 has
  * mask 0x80: func_80101C4C if rand() & 1 (then return), else func_80101BD8 and func_8002FEA4 (then return).

@@ -317,26 +317,15 @@ void func_80113AAC(StgRec *arg0) {
     func_80031824((u8 *)arg0);
 }
 
-/* Returns 1 when Sce_flag_test(f0C + 0x400) is 0 and the signed byte f0E is not -1; otherwise
- * returns 0.
- * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
-#ifdef NON_MATCHING
+/* Readiness test of a stage record: 1 when scene flag 0x400 + f0C is still clear and the
+ * signed byte f0E is set (not -1), else 0. Callers test only the low byte. Written as an
+ * early return: a single `return a && b` form turns into gcc's store-flag tail. */
 s32 func_80113ACC(StgRec *obj) {
-    s32 f0c = obj->f0C;
-    if (Sce_flag_test(f0c + 0x400) == 0 && (s8)obj->f0E != -1) {
-        return 1;
-    }
-    /* device: identical if/else arms (D12), refused 2026-11-02 */
-    if (f0c) { /* matching: the redundant test with identical zero-return arms stays (a single return 0 changes seven listing lines, including nor/sltu generation and register use) */
-        return 0;
-    } else {
+    if (Sce_flag_test(obj->f0C + 0x400) != 0 || (s8)obj->f0E == -1) {
         return 0;
     }
+    return 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113ACC);
-#endif
 
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 /* Copies the 8 bytes at +0x180 of arg0 to +0xC4, and the player's pos (D_800B51B0 as PL_WORK) to

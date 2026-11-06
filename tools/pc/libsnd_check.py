@@ -36,16 +36,18 @@ import jobs  # noqa: E402  (the one job cap, tools/pc/jobs.py)
 from cd_check import SetupError  # noqa: E402
 
 ACK_FILE = ROOT / "config" / "pc_libsnd_acknowledged.yaml"
-SCHEMA = 1
+SCHEMA = 2
+SCHEMAS = (1, 2)            # redux_libsnd.py's format 1 and 2 (2 adds frames, keys, voices, eos; the calls are the same)
 # the width in bits of each stub's C return value (src/pc/psyq/libsnd.c, libspu.c); None = the declaration is void
 RETURN_BITS = {
     "SsSetReservedVoice": 8, "SsUtSetReverbType": 16, "SsUtKeyOffV": 16, "SsVabOpenHeadSticky": 16, "SsVabTransBodyPartly": 16,
     "SsVabTransCompleted": 16, "SpuGetKeyStatus": 32, "SsUtGetVagAddr": 32, "SsSepOpen": 16, "SsIsEos": 16,
+    "SsSeqOpen": 16,
 }
 VOID = ("SsInit", "SsSetTableSize", "SsSetTickMode", "SsSetSerialAttr", "SsSetSerialVol", "SpuSetEnv", "SsStart", "SsSetMVol",
         "SsSetStereo", "SsUtReverbOn", "SpuSetKey", "func_80070974", "SpuSetKeyOnWithAttr", "SsVabClose", "SsSetRVol",
         "SsUtSetReverbDepth", "SsSepPlay", "SsSepClose", "SsSeqClose", "func_80070114", "_SsSndPlay_8007013c", "SsSetMono",
-        "func_80070634", "func_80070694")
+        "func_80070634", "func_80070694", "SsSeqPlay")
 DEFAULT_JSON = ("build/pc/libsnd/libsnd.json", "build/pc/libsnd/libsnd-sep.json")
 TIMEOUT = 120
 
@@ -60,9 +62,9 @@ def load_json(path):
         doc = json.loads(Path(path).read_text())
     except (OSError, ValueError) as e:
         raise SetupError(f"{path}: {e}") from e
-    if not isinstance(doc, dict) or doc.get("schema") != SCHEMA or not isinstance(doc.get("calls"), list) \
+    if not isinstance(doc, dict) or doc.get("schema") not in SCHEMAS or not isinstance(doc.get("calls"), list) \
             or not isinstance(doc.get("vabs"), list):
-        raise SetupError(f"{path}: not a libsnd.json of schema {SCHEMA}")
+        raise SetupError(f"{path}: not a libsnd.json of schema " + " or ".join(map(str, SCHEMAS)))
     return doc
 
 

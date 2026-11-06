@@ -50,9 +50,15 @@ def test_signed_takes_the_low_bits_as_two_complement():
     assert lc.signed(0xFFFFFF0F, 8) == 15 and lc.signed(0x80, 8) == -128 and lc.signed(0xFFFFFFFF, 32) == -1
 
 
-def test_the_function_tables_cover_the_34_stubs_once():
-    assert len(lc.RETURN_BITS) + len(lc.VOID) == 34 and not set(lc.RETURN_BITS) & set(lc.VOID)
+def test_the_function_tables_cover_the_36_stubs_once():
+    assert len(lc.RETURN_BITS) + len(lc.VOID) == 36 and not set(lc.RETURN_BITS) & set(lc.VOID)
     assert lc.RETURN_BITS["SsSepOpen"] == 16 and lc.RETURN_BITS["SsIsEos"] == 16
+    assert lc.RETURN_BITS["SsSeqOpen"] == 16 and "SsSeqPlay" in lc.VOID
+
+
+def test_game_calls_take_the_seq_pair():
+    d = doc([c(1, "SsSeqOpen"), c(2, "SsSeqPlay")])
+    assert [x["fn"] for x in lc.game_calls(d)] == ["SsSeqOpen", "SsSeqPlay"]
 
 
 def test_game_calls_keeps_the_games_own_calls_only_and_refuses_a_foreign_name():
@@ -192,10 +198,17 @@ def test_a_malformed_acknowledged_list_is_a_setup_error(tmp_path, text):
 
 def test_load_json_refuses_a_foreign_file(tmp_path):
     p = tmp_path / "x.json"
-    for text in ("{", "[]", json.dumps({"schema": 2, "calls": [], "vabs": []}), json.dumps({"schema": 1, "calls": []})):
+    for text in ("{", "[]", json.dumps({"schema": 3, "calls": [], "vabs": []}), json.dumps({"schema": 1, "calls": []})):
         p.write_text(text)
         with pytest.raises(lc.SetupError):
             lc.load_json(p)
+
+
+def test_load_json_takes_both_schemas(tmp_path):
+    p = tmp_path / "x.json"
+    for schema in (1, 2):
+        p.write_text(json.dumps({**doc(), "schema": schema}))
+        assert lc.load_json(p)["schema"] == schema
 
 
 def test_write_new_replaces_a_plain_file_and_refuses_a_link(tmp_path):

@@ -553,17 +553,15 @@ void func_8010D448(StgRec *arg0) {
     func_80031824((u8 *)arg0);
 }
 
-/* Returns 1 when Sce_flag_test(f0C + 0x400) is 0 and the signed byte f0E is not -1, else 0. */
+/* Readiness test of a stage record: 1 when scene flag 0x400 + f0C is still clear and the
+ * signed byte f0E is set (not -1), else 0. States 1 and 7 of func_8010CBD4 wait on it; they
+ * test only the low byte. Written as an early return: a single `return a && b` form turns
+ * into gcc's store-flag tail. */
 s32 func_8010D468(StgRec *obj) {
-    s32 f0c = obj->f0C;
-    if (Sce_flag_test(f0c + 0x400) == 0 && (s8)obj->f0E != -1) {
-        return 1;
-    }
-    if (f0c) { /* matching: the redundant test with identical zero-return arms stays (a single return 0 changes seven listing lines, including nor/sltu generation and register use) */
-        return 0;
-    } else {
+    if (Sce_flag_test(obj->f0C + 0x400) != 0 || (s8)obj->f0E == -1) {
         return 0;
     }
+    return 1;
 }
 
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
@@ -740,17 +738,12 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_actor_init);
 
 /* Per-frame step of a stage object (its kind is not known; the mode handlers are the table D_80131E5C, indexed by f09): saves the position, fixed-point position and rotation
  * (pos2, fix2, rot2), sets the colour halfword f15E to 0x4210 and copies the animation number fAC to fAD (the previous one), then runs func_8010DA60. Unless f08 is 2 it
- * reads the tail group at +0x348 (func_8003648C, result stored at +0x358), calls the mode handler, restarts the animation when fAC changed (func_800322A8; the plain tick
+ * steps the chase record at +0x348 (StgChase348: func_8003648C, result stored in hit at +0x358), calls the mode handler, restarts the animation when fAC changed (func_800322A8; the plain tick
  * func_80032488 otherwise), runs func_8010DDAC and func_8010DD24 and, with f00 bit 1 set, draws the object (func_8002C8CC).
- * The same function as st14's func_8010B840 (identical asm: tools/families.py).
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across calls only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit cf9cbcda5 is the equivalence proof. */
-#ifdef NON_MATCHING
+ * The same function as st14's func_8010B840 (identical asm: tools/families.py). */
 void func_8010D914(StgRec *rec) {
-    u8 *bytes = (u8 *)rec; /* PS1-layout */
-    StgMove *mv = (StgMove *)bytes; /* PS1-layout */
-    /* device: early address held across calls (D7), refused */
-    u8 *tail = bytes + 0x348; /* PS1-layout */
+    StgMove *mv = (StgMove *)rec; /* PS1-layout */
+    StgChase348 *tail = (StgChase348 *)((u8 *)rec + 0x348); /* PS1-layout; D7 ruling: a typed sub-record, two field uses (chase, hit) */
 
     mv->pos2 = mv->pos;
     mv->fix2 = mv->fix;
@@ -760,7 +753,7 @@ void func_8010D914(StgRec *rec) {
     rec->pad75[0] = rec->f74; /* PS1-layout: the byte after f74, copied */
     func_8010DA60(rec);
     if (rec->f08 != 2) {
-        *(s32 *)((u8 *)rec + 0x358) = func_8003648C(tail, (u8 *)rec); /* PS1-layout */
+        tail->hit = func_8003648C(tail->chase, (u8 *)rec);
         PS1_FN(StgFn, D_80131E5C[rec->f09])(rec);
         if ((u8)rec->fAC != rec->fAD) {
             func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
@@ -774,9 +767,6 @@ void func_8010D914(StgRec *rec) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010D914);
-#endif
 
 /* Damage check: fB2 is decremented while nonzero; dmg is the low 24 bits of the word at +0x368
  * and 0 returns. With f09 == 6 or 8 it only calls func_8001A050(0xA3, &pos). With f09 == 7: f6E
@@ -1896,16 +1886,20 @@ void func_8010F744(StgRec *arg0) {
     }
 }
 
-/* When f03 is 0 or sub.f4 (an s16) is nonzero: moves pos.x and pos.z by 6 times the sine and
- * cosine of (f56 + 0x800), shifted right by 12, and decrements sub.f4 when it is nonzero. When
- * fA4 is 5 or 0x14, calls func_8001A050(0x1B6, &pos). When fA7 is negative and sub.f4 is 0, sets
- * fAC = 7 and increments f09. */
+/* When f03 == 0 or sub.f4 != 0: pos.x and pos.z advance by (rsin and rcos of f56 + 0x800) * 6 >>
+ * 12, and a nonzero sub.f4 is decremented. Then func_8001A050(0x1B6, &pos) when the byte fA4 is 5
+ * or 0x14; and when fA7 < 0 and sub.f4 is 0: fAC = 7, f09 += 1.
+ * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 7b91e5edd is the
+ * equivalence proof; functest st13_func_801102D4 runs this copy too. */
+#ifdef NON_MATCHING
 void func_8010F9A8(StgRec *r) {
     StgSub *sub;
     s16 t;
     u8 k;
 
     /* The two arms are identical on purpose: the branch keeps the later sub->f4 reload from being folded into r->sub.f4. */
+    /* device: identical if/else arms (D12), refused 2026-11-05 */
     if (r->pos.z) {
         sub = &r->sub;
     } else {
@@ -1928,6 +1922,9 @@ void func_8010F9A8(StgRec *r) {
         r->f09++;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010F9A8);
+#endif
 
 /* When fA7 is negative: sets f08 = 2, f09 = 0 and clears mask 0x02 of sub.flags. */
 void func_8010FAB0(StgRec *r) {

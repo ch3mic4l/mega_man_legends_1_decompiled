@@ -75,7 +75,7 @@ def test_a_vab_line_without_changed_bytes_has_no_ranges():
 
 @pytest.mark.parametrize("text, what", [
     ("", "no `libsnd 1`"),
-    ("libsnd 2\n", "no `libsnd 1`"),
+    ("libsnd 3\n", "no `libsnd 1`"),
     ("libsnd 1\nbogus\n", "line 2"),
     ("libsnd 1\n" + call(1, LOGO, "SsInit") + call(1, LOGO, "SsInit"), "call 1 logged twice"),
     ("libsnd 1\nret 5 v0=0x00000000\n", "ret for call 5, which was not logged"),
@@ -172,7 +172,7 @@ def test_describe_prints_facts_without_ambiguous_return_formatting():
 
 def test_to_json_holds_the_sequence_and_the_analysis():
     d = rl.to_json(rl.parse_log(LOG))
-    assert d["schema"] == 1 and len(d["calls"]) == 9 and d["calls"][4]["v0"] == 0xFFFFFFFE and d["calls"][0]["from"] == "game"
+    assert d["schema"] == 2 and len(d["calls"]) == 9 and d["calls"][4]["v0"] == 0xFFFFFFFE and d["calls"][0]["from"] == "game"
     assert d["vabs"][0]["id"] == 3 and d["transfers"][0]["calls"] == 4 and d["implied"] == {"4": {"fsize_minus_head": 4, "vag_sum": 4}}
     assert d["head_reads"][0]["runs"] and d["frames"][LIVE] == 450
     json.dumps(d)
@@ -191,10 +191,10 @@ def elf_world(skip=()):
 
 def test_probe_symbols_has_every_watched_function_the_return_sites_and_the_library_ranges():
     syms = rl.probe_symbols(*elf_world())
-    assert set(syms["Funcs"]) == set(rl.WATCHED) and len(rl.WATCHED) == 34
+    assert set(syms["Funcs"]) == set(rl.WATCHED) and len(rl.WATCHED) == 36
     # the 24 of the first task, then the sequence calls and the sound set-up calls of the SEP path (task m7-sndsep)
     assert rl.WATCHED[24:] == ("SsSepOpen", "SsSepPlay", "SsSepClose", "SsSeqClose", "func_80070114", "_SsSndPlay_8007013c",
-                               "SsIsEos", "SsSetMono", "func_80070634", "func_80070694")
+                               "SsIsEos", "SsSetMono", "func_80070634", "func_80070694", "SsSeqOpen", "SsSeqPlay")
     assert syms["Game_stage"] == 0x800B0000 and syms["Main_gp"] == 0x80097864
     assert (0x80011D00 + 8, "SsInit") in syms["Sites"] and (0x80011D10 + 8, "SpuSetKey") in syms["Sites"]
     # the library range holds the non-C functions (the 24 watched ones too) and touching ones are one range
@@ -477,12 +477,15 @@ def test_the_probe_counts_failures_and_ends_with_a_marker_in_the_final_hook():
 
 
 def test_the_probe_takes_every_address_from_the_generated_symbols():
-    code = lua_code(LUA)
+    # the store rule's case table (synthetic pcs and values, run by STORE.check) is not an address source
+    code = lua_code(LUA[:LUA.index("-- >>> store cases")] + LUA[LUA.index("-- <<< store cases"):])
     for key in ("SYMS.Funcs", "SYMS.Sites", "SYMS.Lib", "SYMS.Game_stage", "SYMS.Main_gp"):
         assert key in code, key
     literals = {int(m, 16) for m in re.findall(r"0x[0-9A-Fa-f]{5,8}", code)}
-    # RAM mask and size, the head cap, KSEG0's base and the overlay window word, the 'pBAV' form word
-    assert literals <= {0x1FFFFF, 0x200000, 0x20000, 0x1FFFFFFF, 0x80000000, 0x80100000, 0x56414270}, sorted(hex(x) for x in literals)
+    # RAM mask and size, the head cap, KSEG0's base and the overlay window word, the 'pBAV' form word; the SPU register window
+    # and its KON/KOFF words; the physical mask, the BIOS ROM base (the pcs never fetched) and the halfword sign bit of the decoder
+    assert literals <= {0x1FFFFF, 0x200000, 0x20000, 0x1FFFFFFF, 0x80000000, 0x80100000, 0x56414270, 0x1F801C00, 0x1F801D88,
+                        0x1F801D8C, 0x1FC00000, 0x10000}, sorted(hex(x) for x in literals)
 
 
 def test_the_probe_reports_a_pending_overflow_as_an_error_not_a_silent_drop():
@@ -493,7 +496,7 @@ def test_the_probe_reports_a_pending_overflow_as_an_error_not_a_silent_drop():
 
 def test_the_probe_is_passive_it_writes_no_memory_and_no_registers():
     code = lua_code(LUA)
-    assert not re.search(r"\b(setMemory|writeMemory|PCSX\.pauseEmulator|\.pc\s*=|\.GPR\.[an]\.\w+\s*=)", code)
+    assert not re.search(r"\b(setMemory|writeMemory|PCSX\.pauseEmulator|\.pc\s*=|\.GPR\.[an]\.\w+\s*=(?!=))", code)
     assert "MML_LIBSND_LOG" in code and "MML_LIBSND_SYMS" in code
 
 
@@ -524,7 +527,7 @@ def test_a_plain_existing_output_with_one_link_is_replaced(world, capsys):
     for name in ("libsnd.log", "libsnd.json"):
         (d / name).write_text("old")
     rc, out, err = run_main(world, capsys, Fake())
-    assert rc == 0 and (d / "libsnd.log").read_text() == LOG and json.loads((d / "libsnd.json").read_text())["schema"] == 1
+    assert rc == 0 and (d / "libsnd.log").read_text() == LOG and json.loads((d / "libsnd.json").read_text())["schema"] == 2
 
 
 def test_the_writes_do_not_follow_a_link_that_appears_after_the_check(world, tmp_path):
@@ -770,3 +773,341 @@ def test_the_probe_chains_the_frame_probes_final_dump_after_its_own():
     code = lua_code(LUA)
     assert "MML_LIBSND_FRAME_PROBE" in code and re.search(r"dofile\(FRAME_PROBE\)", code) and "frame_finish" in code
     assert code.index("dofile(FRAME_PROBE)") < code.index("SMOKE.on_finish =")
+
+
+# --- format 2: frames, the SPU key/voice shadow, the EOS changes (m7-d9snd1) ------------------------------------------------
+
+def call2(seq, phase, fn, a=(0, 0, 0, 0), ra=0x80015000, side="game", frame=0):
+    return call(seq, phase, fn, a, ra, side).replace("\n", f" frame={frame}\n")
+
+
+VOICE3 = "voice 12 3 vl=0x3fff vr=0x3fff pitch=0x1000 addr=0x1010 adsr1=0x80ff adsr2=0x1fc0 repeat=?\n"
+LOG2 = (
+    "libsnd 2\n"
+    + call2(1, LIVE, "SsSeqClose", (1, 0, 0, 0), frame=10) + ret(1, 0)
+    + call2(2, LIVE, "SsSeqOpen", (0x80120000, 4, 0, 0), frame=11) + ret(2, 1)
+    + call2(3, LIVE, "SsSeqPlay", (1, 1, 1, 0), frame=11) + ret(3, 0)
+    + "key 12 off 0x000008 in=- pc=0x80071000\n"
+    + "key 12 on 0x000108 in=- pc=0x80071000\n"
+    + VOICE3
+    + "voice 12 8 vl=? vr=? pitch=? addr=? adsr1=? adsr2=? repeat=?\n"
+    + call2(4, LIVE, "SsIsEos", (1, 0, 0, 0), frame=12) + ret(4, 1)
+    + call2(5, LIVE, "SsIsEos", (1, 0, 0, 0), frame=13) + ret(5, 1)
+    + "key 40 on 0x010000 in=6 pc=0x80071004\n"
+    + "voice 40 16 vl=0x1 vr=0x2 pitch=0x3 addr=0x4 adsr1=0x5 adsr2=0x6 repeat=0x7\n"
+    + call2(6, LIVE, "SsIsEos", (1, 0, 0, 0), frame=626) + ret(6, 0)
+    + call2(7, LIVE, "SsIsEos", (0x10001, 0xFFFF0000, 0, 0), frame=627) + ret(7, 0xFFFF)
+    + "spu 0x1f801d88 2\nspu 0x1f801c00 5\n"
+    + "bios_writes 3\n"
+    + f"phase {LIVE} frames=700\n"
+    + "end errors=0 calls=7 rets=7\n"
+)
+
+
+def test_a_format_2_log_has_frames_keys_voices_and_register_counts():
+    log = rl.parse_log(LOG2)
+    assert log["version"] == 2 and [c["frame"] for c in log["calls"]] == [10, 11, 11, 12, 13, 626, 627]
+    assert log["keys"][0] == {"frame": 12, "on": False, "mask": 8, "inner": None, "pc": 0x80071000}
+    assert log["keys"][2] == {"frame": 40, "on": True, "mask": 0x10000, "inner": 6, "pc": 0x80071004}
+    v3, v8, v16 = log["voices"]
+    assert (v3["frame"], v3["voice"], v3["key"], v3["vl"], v3["pitch"], v3["addr"], v3["repeat"]) == (12, 3, 1, 0x3FFF, 0x1000, 0x1010, None)
+    assert all(v8[r] is None for r in rl.VOICE_REGS) and v16["key"] == 2 and v16["repeat"] == 7
+    assert log["spu_writes"] == {0x1F801D88: 2, 0x1F801C00: 5}
+    assert rl.validate_log(log) == []
+
+
+def test_a_format_1_log_still_parses_without_frames():
+    log = rl.parse_log(LOG)
+    assert all(c["frame"] is None for c in log["calls"]) and log["keys"] == [] and log["spu_writes"] == {}
+
+
+@pytest.mark.parametrize("text, what", [
+    ("libsnd 1\nkey 1 on 0x000001 in=- pc=0x80071000\n", "a format-2 `key` line in a `libsnd 1` log"),
+    ("libsnd 1\nspu 0x1f801c00 1\n", "a format-2 `spu` line"),
+    ("libsnd 2\n" + call(1, LIVE, "SsInit"), "call 1 without its frame in a format-2 log"),
+    ("libsnd 1\n" + call2(1, LIVE, "SsInit", frame=3), "call 1 with a frame in a format-1 log"),
+    ("libsnd 2\n" + VOICE3, "voice 3 line follows no key-on of it in frame 12"),
+    ("libsnd 2\nkey 12 off 0x000008 in=- pc=0x80071000\n" + VOICE3, "voice 3 line follows no key-on"),
+    ("libsnd 2\nkey 11 on 0x000008 in=- pc=0x80071000\n" + VOICE3, "in frame 12"),
+    ("libsnd 2\nkey 12 on 0x000004 in=- pc=0x80071000\n" + VOICE3, "voice 3 line"),
+    ("libsnd 2\nspu 0x1f801c00 1\nspu 0x1f801c00 2\n", "SPU register 0x1f801c00 listed twice"),
+    ("libsnd 2\nkey 1 on 0x1 in=- pc=0x80071000\n", "not a libsnd line"),
+    ("libsnd 2\nvoice 1 0 vl=0x1\n", "not a libsnd line"),
+])
+def test_format_2_lines_are_checked(text, what):
+    with pytest.raises(ValueError, match=re.escape(what)):
+        rl.parse_log(text)
+
+
+def test_a_format_2_log_without_any_spu_write_is_not_a_measurement():
+    log = rl.parse_log(LOG2.replace("spu 0x1f801d88 2\nspu 0x1f801c00 5\n", ""))
+    assert any("no SPU register write was seen" in p for p in rl.validate_log(log))
+    # format 1 had no SPU shadow, so it is not asked for one
+    assert not any("SPU" in p for p in rl.validate_log(rl.parse_log(LOG)))
+
+
+def test_eos_changes_keep_the_first_value_and_each_change_per_access_and_sequence():
+    assert rl.eos_changes(rl.parse_log(LOG2)) == [
+        {"frame": 12, "seq": 4, "access": 1, "sequence": 0, "value": 1},
+        {"frame": 626, "seq": 6, "access": 1, "sequence": 0, "value": 0},
+        # the arguments and the return are 16-bit: 0x10001 is access 1, sequence 0xFFFF0000 is 0, v0 0xFFFF is -1
+        {"frame": 627, "seq": 7, "access": 1, "sequence": 0, "value": -1},
+    ]
+
+
+def test_eos_changes_skip_an_unreturned_call_and_keep_two_sequences_apart():
+    text = ("libsnd 2\n" + call2(1, LIVE, "SsIsEos", (1, 0, 0, 0), frame=1) + ret(1, 1)
+            + call2(2, LIVE, "SsIsEos", (1, 1, 0, 0), frame=1) + ret(2, 1)
+            + call2(3, LIVE, "SsIsEos", (1, 0, 0, 0), frame=2))
+    assert [(e["sequence"], e["value"]) for e in rl.eos_changes(rl.parse_log(text))] == [(0, 1), (1, 1)]
+
+
+def test_key_summary_counts_writes_voices_and_the_frame_span():
+    assert rl.key_summary(rl.parse_log(LOG2)) == {"on": 2, "off": 1, "voices_on": [3, 8, 16], "frames": (12, 40)}
+    assert rl.key_summary(rl.parse_log(LOG))["frames"] is None
+
+
+def test_describe_prints_the_spu_summary_and_the_eos_changes_for_format_2_only():
+    text = rl.describe(rl.parse_log(LOG2))
+    assert "SPU: 2 key-on and 1 key-off write(s) in frames 12..40, voices keyed on: 3,8,16; 2 register(s) written by game code, 7 write(s); 3 store(s) by BIOS ROM code (counted, not decoded)" in text
+    assert "SsIsEos(access 1, seq 0) = 0 from frame 626 (call 6)" in text
+    assert "SsSeqOpen: n=1 g=1 ret: v0=1 (x1)" in text
+    assert "SPU:" not in rl.describe(rl.parse_log(LOG))
+
+
+def test_to_json_of_format_2_holds_frames_keys_voices_eos_and_register_counts():
+    d = json.loads(json.dumps(rl.to_json(rl.parse_log(LOG2))))
+    assert d["schema"] == 2 and d["calls"][1]["frame"] == 11 and d["calls"][1]["fn"] == "SsSeqOpen"
+    assert len(d["keys"]) == 3 and d["voices"][0]["voice"] == 3 and d["voices"][0]["repeat"] is None
+    assert [e["frame"] for e in d["eos"]] == [12, 626, 627]
+    assert d["spu_writes"] == {"0x1f801c00": 5, "0x1f801d88": 2} and d["bios_writes"] == 3
+
+
+def test_the_probe_writes_format_2_and_shadows_the_spu_registers_passively():
+    code = lua_code(LUA)
+    assert 'w("libsnd 2\\n")' in code
+    assert re.search(r'PCSX\.addBreakpoint\(SPU_LO, "Write", SPU_SIZE', code) and "SPU_LO, SPU_SIZE = 0x1F801C00, 0x200" in code
+    assert "KON, KOFF = 0x1F801D88, 0x1F801D8C" in code
+    # the key-off of a store is logged before its key-on, and only game-side (main gp) stores are logged and counted
+    i, j = code.index("log_key(false, keys.off"), code.index("log_key(true, keys.on")
+    assert i < j and "local main = R.GPR.n.gp == MAIN_GP" in code
+    for fmt in ('"key %d %s 0x%06x in=%s pc=%s\\n"', '"voice %d %d vl=%s vr=%s pitch=%s addr=%s adsr1=%s adsr2=%s repeat=%s\\n"',
+                '"spu 0x%08x %d\\n"'):
+        assert fmt in code, fmt
+
+
+# --- the store rule (m7-d9snd1 r2): the pure `>>> store rule` block, run for real and mirrored in Python over its case table ------
+# The host has no Lua interpreter, so the block is run through the Lua 5.4 C library (ctypes, with a LuaJIT-style `bit` shim) when the
+# library is installed, else skipped; the Python mirror below runs everywhere, over the same case table parsed from the probe. The
+# probe itself runs STORE.check() at load and logs every mismatch as an `error` line, which fails validate_log.
+
+STORE_BLOCK = LUA[LUA.index("-- >>> store rule"):LUA.index("-- <<< store rule")]
+CASE_RE = re.compile(r'\{\s*"(\w+)",\s*(0x[0-9A-Fa-f]+),\s*(0x[0-9A-Fa-f]+),\s*(\d),\s*(0x[0-9A-Fa-f]+),\s*"(\w+)",\s*(0x[0-9A-Fa-f]+),'
+                     r'\s*(0x[0-9A-Fa-f]+)\s*(?:,\s*"(delay)"\s*)?\}')
+CASES = [(m[0], int(m[1], 16), int(m[2], 16), int(m[3]), int(m[4], 16), m[5], int(m[6], 16), int(m[7], 16), m[8] or None)
+         for m in CASE_RE.findall(LUA[LUA.index("-- >>> store cases"):LUA.index("-- <<< store cases")])]
+
+# LuaJIT's bit library (signed 32-bit results) on Lua 5.4 integers
+BIT_SHIM = """bit = {}
+local function tobit(x) x = x & 0xFFFFFFFF; if x >= 0x80000000 then x = x - 0x100000000 end; return x end
+function bit.band(a, b) return tobit(a & b) end
+function bit.bor(a, b) return tobit(a | b) end
+function bit.lshift(a, n) return tobit(a << n) end
+function bit.rshift(a, n) return tobit((a & 0xFFFFFFFF) >> n) end
+function bit.bnot(a) return tobit(~a) end
+"""
+
+
+def run_lua54(source):
+    """Runs source in a fresh Lua 5.4 state; returns what it print()ed (lines). pytest.skip when liblua5.4 is not installed."""
+    import ctypes
+    import ctypes.util
+    name = ctypes.util.find_library("lua5.4") or "liblua5.4.so.0"
+    try:
+        lua = ctypes.CDLL(name)
+    except OSError:
+        pytest.skip("no Lua 5.4 library on this host (the Python mirror still checks the rule)")
+    lua.luaL_newstate.restype = ctypes.c_void_p
+    lua.luaL_openlibs.argtypes = [ctypes.c_void_p]
+    lua.luaL_loadstring.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
+    lua.lua_pcallk.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p]
+    lua.lua_tolstring.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p]
+    lua.lua_tolstring.restype = ctypes.c_char_p
+    lua.lua_close.argtypes = [ctypes.c_void_p]
+    st = lua.luaL_newstate()
+    try:
+        lua.luaL_openlibs(st)
+        out = []
+        sink = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p)(lambda L: out.append(lua.lua_tolstring(L, 1, None).decode()) or 0)
+        lua.lua_pushcclosure.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int]
+        lua.lua_setglobal.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
+        lua.lua_pushcclosure(st, ctypes.cast(sink, ctypes.c_void_p), 0)
+        lua.lua_setglobal(st, b"emit")
+        rc = lua.luaL_loadstring(st, source.encode()) or lua.lua_pcallk(st, 0, 0, 0, None, None)
+        if rc:
+            raise AssertionError("Lua error: " + lua.lua_tolstring(st, -1, None).decode())
+        return out
+    finally:
+        lua.lua_close(st)
+
+
+RUN_CASES = """
+local spu = {}
+for _, c in ipairs(STORE.CASES) do
+    local r, m, s, f = STORE.run_case(spu, c)
+    emit(string.format("%s %s 0x%06x 0x%04x %d", c[1], r, m, s, f))
+end
+for _, why in ipairs(STORE.check()) do emit("BAD " + why) end
+"""
+RUN_CASES = RUN_CASES.replace('"BAD " + why', '"BAD " .. why')
+
+
+def expected_lines():
+    return [f"{c[0]} {c[5]} 0x{c[6]:06x} 0x{c[7]:04x} {0 if c[5] == 'bios' else 2 if c[8] else 1}" for c in CASES]
+
+
+def test_the_case_table_holds_the_review_cases_in_order():
+    by = {c[0]: c for c in CASES}
+    assert len(CASES) == LUA[LUA.index("-- >>> store cases"):].split("-- <<< store cases")[0].count('{ "') == 13
+    names = [c[0] for c in CASES]
+    # halfword 0x0100 to KON, then byte 0x01 to KON: the byte keys voice 0 only, not voice 8 again from the merged old byte
+    assert names.index("kon_half_0100") + 1 == names.index("kon_byte_01_after")
+    assert by["kon_half_0100"][3:8] == (2, 0x0100, "on", 0x0100, 0x0100) and by["kon_byte_01_after"][3:8] == (1, 0x01, "on", 0x0001, 0x0101)
+    assert by["kon_plus1_byte"][2] == 0x1F801D89 and by["kon_plus1_byte"][6] == 0x0200       # KON+1 keys its own bits only
+    assert by["kon_plus3_byte"][2] == 0x1F801D8B and by["kon_plus3_byte"][6] == 0            # KON+3 holds no voice
+    # a zero byte after a nonzero key keys nothing, though the shadow keeps the other byte
+    assert by["kon_zero_byte_after"][4:8] == (0, "on", 0, 0x0200) and by["koff_zero_hi_after"][4:8] == (0, "off", 0, 0x0003)
+    for name in ("bios_kseg1_pc", "bios_kseg0_pc"):                                          # a store at a BIOS ROM pc
+        c = by[name]
+        assert c[1] & 0x1FFFFFFF >= 0x1FC00000 and c[5] == "bios" and c[6] == 0
+    # ... does not touch the shadow: it still holds what the store before it left
+    assert by["bios_kseg1_pc"][7] == by["delay_slot_sh"][7] and by["bios_kseg0_pc"][7] == by["koff_zero_hi_after"][7]
+
+
+def test_the_lua_store_rule_runs_every_case_and_fetches_nothing_at_a_bios_pc():
+    lines = run_lua54(BIT_SHIM + STORE_BLOCK + RUN_CASES)
+    assert lines == expected_lines()
+
+
+@pytest.mark.parametrize("old, new", [
+    ("local bits = bit.band(value, enable)", "local bits = value"),                    # r1: masks from the merged halfword
+    ("if STORE.in_bios(pc) then", "if false then"),                                    # r1: a BIOS pc fetched and decoded
+    ("{ { a, bit.bor(bit.band(old, 0x00FF), bit.lshift(bit.band(value, 0xFF), 8)), 0xFF00 } }",
+     "{ { a, bit.bor(bit.band(old, 0x00FF), bit.lshift(bit.band(value, 0xFF), 8)), 0xFFFF } }"),  # a high byte enabling both
+])
+def test_a_broken_lua_store_rule_is_caught_by_its_own_check(old, new):
+    assert STORE_BLOCK.count(old) == 1, old
+    lines = run_lua54(BIT_SHIM + STORE_BLOCK.replace(old, new) + RUN_CASES)
+    assert any(ln.startswith("BAD store rule case ") for ln in lines) and lines[:len(CASES)] != expected_lines()
+
+
+# the Python mirror of the block (same rule, written independently of the Lua text)
+SPU_LO, SPU_END, KON, KOFF = 0x1F801C00, 0x1F801E00, 0x1F801D88, 0x1F801D8C
+
+
+def py_pick(pcs, fetch, reg):
+    bios = False
+    for pc in pcs:
+        if (pc & 0x1FFFFFFF) >= 0x1FC00000:
+            bios = True
+            continue
+        ins = fetch(pc)
+        width = {0x28: 1, 0x29: 2, 0x2B: 4}.get(ins >> 26)
+        if width:
+            imm = ins & 0xFFFF
+            imm -= 0x10000 if imm >= 0x8000 else 0
+            ea = (reg((ins >> 21) & 31) + imm) & 0x1FFFFFFF
+            if SPU_LO <= ea < SPU_END:
+                return ea, width, reg((ins >> 16) & 31) & {1: 0xFF, 2: 0xFFFF, 4: 0xFFFFFFFF}[width], pc
+    return "bios" if bios else None
+
+
+def py_apply(spu, ea, width, value):
+    if width == 4:
+        halves = [(ea, value & 0xFFFF, 0xFFFF), (ea + 2, value >> 16, 0xFFFF)]
+    elif width == 2:
+        halves = [(ea & ~1, value, 0xFFFF)]
+    else:
+        a, old = ea & ~1, spu.get(ea & ~1, 0)
+        halves = [(a, (old & 0xFF00) | value, 0x00FF)] if ea == a else [(a, (old & 0x00FF) | (value << 8), 0xFF00)]
+    keys = {}
+    for a, v, enable in halves:
+        if a >= SPU_END:
+            continue
+        spu[a] = v
+        for kind, base in (("on", KON), ("off", KOFF)):
+            if a == base:
+                keys[kind] = keys.get(kind, 0) | (v & enable)
+            elif a == base + 2:
+                keys[kind] = keys.get(kind, 0) | ((v & enable & 0xFF) << 16)
+    return keys
+
+
+def py_run(spu, c):
+    name, pc, ea, width, value, *_rest, delay = c
+    at = pc - 4 if delay else pc
+    ins = ({1: 0x28, 2: 0x29, 4: 0x2B}[width] << 26) | (1 << 21) | (2 << 16)
+    fetched = []
+    got = py_pick([pc, pc - 4], lambda p: fetched.append(p) or (ins if p == at else 0),
+                  lambda i: {1: ea | 0x80000000, 2: value}.get(i, 0))
+    result, mask = "none", 0
+    if got == "bios":
+        result = "bios"
+    elif got is None:
+        result = "nodecode"
+    else:
+        keys = py_apply(spu, *got[:3])
+        if "off" in keys:
+            result, mask = "off", keys["off"]
+        if "on" in keys:
+            result, mask = "on", keys["on"]
+    return result, mask, spu.get(ea & ~1, 0), fetched
+
+
+def test_the_python_mirror_of_the_store_rule_gives_every_case_and_never_fetches_a_bios_pc():
+    spu = {}
+    for c in CASES:
+        result, mask, shadow, fetched = py_run(spu, c)
+        assert (result, mask, shadow) == (c[5], c[6], c[7]), c[0]
+        assert all((p & 0x1FFFFFFF) < 0x1FC00000 for p in fetched), c[0]
+        assert len(fetched) == (0 if c[5] == "bios" else 2 if c[8] else 1), c[0]
+
+
+def test_a_bios_pc_beside_a_ram_pc_still_decodes_the_ram_store_without_fetching_rom():
+    # pc in the BIOS, pc - 4 (a delay slot) in RAM: only the RAM word is read
+    fetched = []
+    ins = (0x29 << 26) | (1 << 21) | (2 << 16)
+    got = py_pick([0x00000004, 0x00000000], lambda p: fetched.append(p) or ins, lambda i: {1: 0x9F801D88, 2: 1}.get(i, 0))
+    assert got[:3] == (0x1F801D88, 2, 1) and fetched == [4]
+    fetched.clear()
+    assert py_pick([0xBFC00104, 0xBFC00100], lambda p: fetched.append(p) or ins, lambda i: 0) == "bios" and fetched == []
+    pick = STORE_BLOCK[STORE_BLOCK.index("function STORE.pick"):STORE_BLOCK.index("function STORE.split")]
+    assert pick.index("STORE.in_bios(pc)") < pick.index("fetch(pc)") and pick.count("fetch(") == 1   # its only fetch
+
+
+def test_the_probe_never_reads_bios_rom_and_counts_bios_stores_instead():
+    code = lua_code(LUA)
+    assert "getRomPtr" not in code and not re.search(r"\brom\b", code)
+    assert "function STORE.in_bios(pc) return bit.band(pc, 0x1FFFFFFF) >= 0x1FC00000 end" in code
+    handler = code[code.index("local function on_spu_write()"):]
+    handler = handler[:handler.index("\nend\n")]
+    assert "STORE.pick({ R.pc, R.pc - 4 }, u32," in handler and "STORE.apply(P.spu, ea, width, value)" in handler
+    assert handler.index('if ea == "bios" then') < handler.index("STORE.apply(")
+    assert "P.bios_writes = P.bios_writes + 1" in handler and "bios_writes = 0" in code
+    assert 'w("bios_writes %d\\n", P.bios_writes)' in code
+    # the rule is checked at every probe start, a mismatch is an error line
+    assert re.search(r"for _, why in ipairs\(STORE\.check\(\)\) do note_error\(why\) end", code)
+    # u32 masks into main RAM, so even a call with a ROM pc could not read ROM
+    assert 'local function u32(a) return ffi.cast("uint32_t*", mem + bit.band(a, RAM_MASK))[0] end' in code
+
+
+def test_bios_writes_is_parsed_once_and_only_in_format_2():
+    assert rl.parse_log(LOG2)["bios_writes"] == 3 and rl.parse_log(LOG)["bios_writes"] is None
+    with pytest.raises(ValueError, match="a second `bios_writes` line"):
+        rl.parse_log(LOG2.replace("bios_writes 3\n", "bios_writes 3\nbios_writes 1\n"))
+    with pytest.raises(ValueError, match=re.escape("a format-2 `bios_writes` line in a `libsnd 1` log")):
+        rl.parse_log("libsnd 1\nbios_writes 0\n")
+    missing = rl.parse_log(LOG2.replace("bios_writes 3\n", ""))
+    assert "no `bios_writes` line in a format-2 log (the probe's final dump is incomplete)" in rl.validate_log(missing)
+    assert not any("bios_writes" in p for p in rl.validate_log(rl.parse_log(LOG)))
+    assert rl.validate_log(rl.parse_log(LOG2.replace("bios_writes 3\n", "bios_writes 0\n"))) == []
