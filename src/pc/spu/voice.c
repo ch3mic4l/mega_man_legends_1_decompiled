@@ -137,9 +137,8 @@ static void voice_envelope_tick(SpuVoice *vc) {
 }
 
 /* psx-spx: out = (g[0FFh-i]*oldest SAR 15) + (g[1FFh-i]*older SAR 15) + (g[100h+i]*old SAR 15) + (g[i]*new SAR 15). Each
- * product is at most 22963 * 32768 in magnitude, inside 32 bits; the gcc >> of a negative int is arithmetic. [A] the sum is
- * clamped to 16 bits: psx-spx gives no width for it, and the table's four-entry sums (7F7Fh..7F81h) can carry a full-scale
- * input one step past 7FFFh. */
+ * product is at most 22963 * 32768 in magnitude, inside 32 bits; the gcc >> of a negative int is arithmetic. The table's
+ * four-entry sums are 7F7Fh..7F81h, so the sum stays inside 16 bits; the clamp is only a guard. */
 static s16 voice_gauss(const SpuVoice *vc) {
     u32 n = vc->counter >> 12;
     u32 i = (vc->counter >> 4) & 0xFFu;
