@@ -482,7 +482,7 @@ void func_801038EC(StgRec *r, u8 *owner_bytes, s16 *counters) {
         break;
     case 1:
         r->f56 += 0x80;
-        /* ((StgInputRec *)arg1)->f6 is read again in case 3, not cached in a local: caching it changes 12 lines and shrinks the function from 336 to 332 bytes. */
+        /* ((StgInputRec *)owner_bytes)->f6 is read again in case 3, not cached in a local: caching it changes 12 lines and shrinks the function from 336 to 332 bytes. */
         if (((StgInputRec *)owner_bytes)->f6 == 3) {
             r->f09++;
         }

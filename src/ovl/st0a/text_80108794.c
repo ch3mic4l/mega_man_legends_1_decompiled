@@ -466,7 +466,7 @@ void func_80108D90(StgRec *rec, StgSpark *spark) {
         spark->life = 0x40 - (r & 7);
         spark->f8 = 0xC4 - (((s16)r >> 1) & 7);
         spark->step = 0;
-        spark->fA = PS1_P(StgPos, spark->src)->x - (((s16)r >> 2) & 0x3F); /* NEEDED: arg1->src is read three times; cached in a local it is 13 differing lines, 296 -> 284 B */
+        spark->fA = PS1_P(StgPos, spark->src)->x - (((s16)r >> 2) & 0x3F); /* NEEDED: spark->src is read three times; cached in a local it is 13 differing lines, 296 -> 284 B */
         spark->fC = PS1_P(StgPos, spark->src)->y;
         spark->fE = PS1_P(StgPos, spark->src)->z - (((s16)r >> 4) & 0x3F);
         return;
@@ -498,7 +498,7 @@ void func_80108EB8(StgRec *rec, StgSpark *spark) {
         spark->life = 0x40 - (r & 7);
         spark->f8 = 0xC4 - (((s16)r >> 2) & 7);
         spark->step = 0;
-        spark->fA = PS1_P(StgPos, spark->src)->x + (((s16)r >> 4) & 0x3F); /* NEEDED: arg1->src is read three times; cached in a local it is 13 differing lines, 296 -> 284 B */
+        spark->fA = PS1_P(StgPos, spark->src)->x + (((s16)r >> 4) & 0x3F); /* NEEDED: spark->src is read three times; cached in a local it is 13 differing lines, 296 -> 284 B */
         spark->fC = PS1_P(StgPos, spark->src)->y;
         spark->fE = PS1_P(StgPos, spark->src)->z - (((s16)r >> 6) & 0x3F);
         return;
@@ -531,13 +531,13 @@ void func_80108FE0(StgRec *rec, StgSpark *spark) {
         r16 = r << 16;
         spark->f8 = 0x40 - ((r16 >> 18) & 7);
         spark->step = 0;
-        spark->fA = PS1_P(StgPos, spark->src)->x - ((r16 >> 20) & 0x1F); /* NEEDED: arg1->src is read three times; cached in a local it is 13 differing lines, 240 -> 228 B */
+        spark->fA = PS1_P(StgPos, spark->src)->x - ((r16 >> 20) & 0x1F); /* NEEDED: spark->src is read three times; cached in a local it is 13 differing lines, 240 -> 228 B */
         spark->fC = PS1_P(StgPos, spark->src)->y;
         spark->fE = PS1_P(StgPos, spark->src)->z - ((r16 >> 22) & 0x1F);
         return;
     }
     spark->step = spark->step + 2;
-    spark->life = spark->life - 1; /* NEEDED: arg1->life is read twice; cached in a local it is 14 differing lines, 240 -> 236 B */
+    spark->life = spark->life - 1; /* NEEDED: spark->life is read twice; cached in a local it is 14 differing lines, 240 -> 236 B */
     spark->f8 = spark->f8 + 2;
     spark->fC = (spark->fC - 8) - (r & 7);
     if (spark->life == 0) {
@@ -559,7 +559,7 @@ void func_801090D0(StgRec *rec, StgSpark *spark) {
         t = (s32)((u32)r << 0x10);
         spark->f8 = 7 - ((t >> 0x12) & 1);
         spark->step = 0;
-        spark->fA = PS1_P(StgPos, spark->src)->x - ((t >> 0x14) & 3); /* NEEDED: arg1->src is read three times; cached in a local it is 13 differing lines, 288 -> 280 B */
+        spark->fA = PS1_P(StgPos, spark->src)->x - ((t >> 0x14) & 3); /* NEEDED: spark->src is read three times; cached in a local it is 13 differing lines, 288 -> 280 B */
         spark->fC = PS1_P(StgPos, spark->src)->y - ((t >> 0x16) & 3);
         spark->fE = PS1_P(StgPos, spark->src)->z - ((t >> 0x18) & 3);
     } else if (spark->phase == 1) {
