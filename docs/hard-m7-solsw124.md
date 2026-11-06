@@ -85,3 +85,12 @@ Remove the early cursor and inline `(St19Ent *)obj->f4E0` at every script call:
 **18 differing lines, score 764, 192/204 bytes**. No promotion; original restored.
 The asm saves the cursor across the initial call; this function does not access distinct cursor
 fields. The 2026-11-03 load-before-call ruling does not permit the original early address.
+
+### `func_80109D18` — unchanged FUNCTIONAL
+
+The original D14 body scratch-matches (`hard-m7-cast15c.md`). Replace its 0x42100200 cast word
+store by the honest fields `obj->f15C = 0x200; obj->f15E = 0x4210;`, preserving statement order:
+**18 differing lines, score 1034, 328/324 bytes**. No promotion; original restored.
+The target word store becomes two halfword stores and changes the prologue allocation/schedule.
+This isolates D14 only; the original early cursor also remains in this probe, so the probe is
+not claimed to be wholly device-free. Cast-word/overlapping-union refusals (2026-11-04) apply.
