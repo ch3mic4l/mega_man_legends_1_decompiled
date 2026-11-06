@@ -2737,3 +2737,5 @@ Reverted local/parameter proposals (the entire function was restored; no body re
 ## m7-solsw127 r1
 
 `st0d:func_80102068` is MATCHING with the typed init cursor supplying both the handler argument and `f02`. The existing behaviour comment stays; parameters and locals are now `obj`, `animation`, and `init`. The actor kind is not identified, so the function retains its address name; `D_8010D440`, the scene-work declaration, and shared member names retain their spellings. The identical st17 `func_80108A28` is outside the pool and was not edited. The existing `st0d_func_80102068` equivalence fixture is retained.
+
+`st0d:func_80103828` is also MATCHING. It passes the actual `f4E0` aggregate directly to both typed callees; no init address local remains. Its parameter and local are `obj` and `animation`. The existing behaviour comment stays, and the actor kind remains unidentified, so the function and shared symbols retain their names. The existing `st0d_func_80103828` fixture is retained.

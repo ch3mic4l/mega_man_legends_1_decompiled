@@ -2083,23 +2083,23 @@ void func_80103CB8(StgRec *, StgInitA *);
 /* Per frame. Copies pos, fix and rot to pos2, fix2 and rot2 and sets fAD = fAC, then calls
  * func_8010390C(rec, the address of D_800C4C48, the sub-record at +0x4E0) and func_80103CB8(rec,
  * that sub-record). When fAC now differs from fAD, calls func_800322A8(rec, fAC, 0) and returns;
- * otherwise calls func_80032488(h).
+ * otherwise calls func_80032488(obj).
  */
-void func_80103828(ObjHdr *h) {
-    u32 temp_a1;
+void func_80103828(ObjHdr *obj) {
+    u32 animation;
 
-    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
-    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
-    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
-    func_8010390C((StgRec *)h, (s32)PS1_A(D_800C4C48), (StgInitA *)((StgRec *)h)->f4E0);
-    func_80103CB8((StgRec *)h, (StgInitA *)((StgRec *)h)->f4E0);
-    temp_a1 = (u8)((StgRec *)h)->fAC; /* NEEDED: unsigned animation byte; without the cast, 1 differing line (lb instead of lbu). */
-    if (temp_a1 != ((StgRec *)h)->fAD) {
-        func_800322A8((u8 *)h, (s32)temp_a1, 0);
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    ((StgRec *)obj)->fAD = ((StgRec *)obj)->fAC;
+    func_8010390C((StgRec *)obj, (s32)PS1_A(D_800C4C48), (StgInitA *)((StgRec *)obj)->f4E0);
+    func_80103CB8((StgRec *)obj, (StgInitA *)((StgRec *)obj)->f4E0);
+    animation = (u8)((StgRec *)obj)->fAC; /* NEEDED: unsigned animation byte; without the cast, 1 differing line (lb instead of lbu). */
+    if (animation != ((StgRec *)obj)->fAD) {
+        func_800322A8((u8 *)obj, (s32)animation, 0);
         return;
     }
-    func_80032488(h);
+    func_80032488(obj);
 }
 
 void func_80103C90(void *arg0, StgInitA *arg1, s32 arg2);
