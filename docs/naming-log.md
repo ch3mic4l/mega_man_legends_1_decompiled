@@ -2733,3 +2733,10 @@ Reverted local/parameter proposals (the entire function was restored; no body re
 | `st0b/text.c:func_80100A64` | `var_a0` → `request` | inherited form finding (plain form or uncommented required form) |
 | `st0b/text.c:func_80100AF8` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
 | `st0b/text.c:func_80100FDC` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+
+## m7-solsw138 r1
+
+Nine FUNCTIONAL-to-MATCHING candidates screened; none promoted. Eight fresh
+typed-halfword replacements miss, and one identical prior attempt was excluded.
+The existing +0x15C word stores remain refused under D14. No symbols, locals,
+comments, fields or naming-table rows changed. See `docs/hard-m7-solsw138.md`.
