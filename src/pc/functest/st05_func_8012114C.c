@@ -2,7 +2,8 @@
 /* Equivalence test of the FUNCTIONAL `func_8012114C` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__func_8012114C). The expectation is a model written
  * from the original asm, instruction by instruction. r = the stage record, sub = r + 0xCC (the word at r+0xCC is the address of a table of 8-byte cells):
  *
- *   - flags = byte r+0xDB: when (flags & 0xE0) == 0x40 the function calls Stg_cell_select_next (a recording double here replaces the weakened production function in pc_functest),
+ *   - flags = byte r+0xDB: when (flags & 0xE0) == 0x40 the function calls Stg_cell_select_next(r) (a recording double here replaces the weakened production function in pc_functest
+ *     and checks the argument is the record itself),
  *     clears bit 0x40 of r+0xDB and returns 0;
  *   - else dir = (s16 r+0x56) >> 10 (the low byte is stored at r+0xD8 at once), x = ((s16 r+0x14) >> 9) + 0x40 and z = ((s16 r+0x18) >> 9) + 0x40, with z + 1 for dir 0 and x + 1 for dir 1;
  *   - cell = table + (byte r+0xDA) * 8: x must equal cell[0] and z cell[1], else the result is 0 (nothing more is stored); bit = (cell[2] & 0x10) >> 4;
@@ -43,6 +44,7 @@ void __real_st08__Stg_cell_select_next(StgRec *);
 static u32 seed;
 static u8 g_rec_at_call[REC_LEN];
 static unsigned g_calls;
+static StgRec *g_arg_at_call; /* the record argument of the last Stg_cell_select_next call */
 static int g_active; /* the st06 and st08 doubles record only while this test runs */
 
 static u32 rnd(void) {
@@ -69,9 +71,9 @@ static void wr16(u8 *m, u32 off, s32 v) {
     memcpy(m + off, &h, 2);
 }
 
-/* the recording double of Stg_cell_select_next: logs the record */
+/* the recording double of Stg_cell_select_next: logs the record argument (checked against the tested record), then a snapshot of the record */
 void st05__Stg_cell_select_next(StgRec *r) {
-    (void)r;
+    g_arg_at_call = r;
     g_calls++;
     memcpy(g_rec_at_call, ps1ram + REC, REC_LEN);
 }
@@ -201,11 +203,13 @@ static void run(s32 (*fn)(u8 *)) {
         memcpy(want, ps1ram + REC, REC_LEN);
         want_ret = model(want, &want_called);
         g_calls = 0;
+        g_arg_at_call = NULL;
         got_ret = fn(ps1ram + REC);
         memcpy(got, ps1ram + REC, REC_LEN);
         FT_CHECK(got_ret == want_ret);
         FT_CHECK(g_calls == want_called);
         if (want_called) {
+            FT_CHECK(g_arg_at_call == (StgRec *)(ps1ram + REC)); /* the asm passes the record itself in a0 */
             FT_CHECK(memcmp(g_rec_at_call, init, REC_LEN) == 0);
         }
         FT_CHECK(memcmp(got, want, REC_LEN) == 0);
