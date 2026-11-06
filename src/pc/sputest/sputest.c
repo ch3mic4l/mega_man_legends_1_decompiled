@@ -22,8 +22,9 @@ static void check_eq(int64_t got, int64_t want, const char *what, int line) {
 
 #define EQ(got, want) check_eq((int64_t)(got), (int64_t)(want), #got, __LINE__)
 
-/* The key-on mask bits above the 24 voices (bits 24..31), which key on and key off ignore */
-#define NOT_A_VOICE (~((1u << PC_SPU_VOICES) - 1u))
+/* The mask of all 24 voices, and the key-on mask bits above them (bits 24..31), which key on and key off ignore */
+#define ALL_VOICES ((1u << PC_SPU_VOICES) - 1u)
+#define NOT_A_VOICE (~ALL_VOICES)
 
 /* psx-spx "4-Point Gaussian Interpolation" table entries the voice checks read (hex as psx-spx writes them) */
 #define G_000 (-1)          /* entries 000h..00Fh are -0001h */
@@ -703,7 +704,7 @@ static void scene_apply(const MixScene *s) {
         EQ(pc_spu_cd_input(&mix_cd[0][0], s->cd_frames, s->cd_l, s->cd_r), s->cd_frames);
     }
     if (s->reverb) {
-        PcSpuReverb r = { 5, -0x4000, 0x7FFF, 0xFFFFFFu };
+        PcSpuReverb r = { 5, -0x4000, 0x7FFF, ALL_VOICES };
 
         pc_spu_reverb_set(&r);
     }
@@ -930,13 +931,13 @@ static void test_mix_reverb(void) {
     EQ(memcmp(plain, mix_got, sizeof(plain)), 0);
     got = pc_spu_reverb_get();
     EQ(got.mode, 5);
-    EQ(got.on_mask, 0xFFFFFF);
+    EQ(got.on_mask, ALL_VOICES);
     pc_spu_reverb_set(&r);
     got = pc_spu_reverb_get();
     EQ(got.mode, 3);
     EQ(got.vol_l, -100);
     EQ(got.vol_r, 200);
-    EQ(got.on_mask, 0xFFFFFF);
+    EQ(got.on_mask, ALL_VOICES);
     pc_spu_reverb_set(NULL);
     EQ(pc_spu_reverb_get().mode, 3);
     pc_spu_reset();
@@ -1029,7 +1030,7 @@ static void check_linear(u16 start_reg, int dec, int neg, int shift, int stepv) 
     int64_t inc = shift > 11 ? 0x8000 >> (shift - 11) : 0x8000;
     int64_t period = 0x8000 / (inc < 1 ? 1 : inc);
     int64_t mag = (int64_t)(dec != neg ? 8 - stepv : 7 - stepv) << (shift < 11 ? 11 - shift : 0);
-    int64_t delta = ((shift << 2) | stepv) == 0x7F ? 0 : dec != neg ? -mag : mag;     /* all ones: never steps */
+    int64_t delta = (((u32)shift << 2) | stepv) == 0x7F ? 0 : dec != neg ? -mag : mag;     /* all ones: never steps */
     int64_t lo = !dec ? -32768 : neg ? -32768 : 0;
     int64_t hi = !dec ? 32767 : neg ? 0 : 0x7FFFFFFF;
     int64_t level = ref_level(start_reg);
