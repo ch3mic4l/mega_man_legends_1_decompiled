@@ -8,8 +8,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-/* Enter the production bodies directly: this fixture installs ft_gen_hook for
- * callees, and the generic entry doubles would intercept the bodies too. */
+/* The real routines: other tests wrap all five behind the generic hook (wraps.c), so call them by their __real_ names. */
 void __real_st0a__func_80101F80(u8 *);
 void __real_st06__func_80108520(StgRec *);
 static void st06_tick(u8 *r) { __real_st06__func_80108520((StgRec *)r); }

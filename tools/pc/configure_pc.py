@@ -153,6 +153,7 @@ DOUBLE_NOINLINE = ["-fno-inline", "-fno-ipa-ra", "-fno-ipa-cp", "-fno-ipa-sra", 
 # double that forwards to the production function when no test replaces it (src/pc/functest/wraps.c).
 # Several entries may name the same source: its one functest-only copy has each of their symbols weakened (func_800207F8 in game_800203A8.c, func_80031198 and func_800310CC in game_8002D004.c).
 FUNCTEST_DOUBLES = [
+    ("src/main/game_800485E4.c", "Moji_read_u16", "real"),
     ("src/main/game.c", "func_80012F78", "real"),
     ("src/main/game_80017618.c", "Cd_control_b_retry", "real"),
     ("src/main/game_80017618.c", "Cd_enqueue_4_id", "real"),
@@ -164,6 +165,7 @@ FUNCTEST_DOUBLES = [
     ("src/main/game_800485E4.c", "func_8005E9F8", "real"),
                     # Player draw/timing sequence; same-object doubles forward outside its fixture.
                     ("src/main/game_800203A8.c", "func_80021B14", "real"),
+                    ("src/main/game_800203A8.c", "func_8002235C", "real"), # func_800221E0's callee: src/pc/functest/func_800221E0.c logs its calls
                     ("src/main/game_800203A8.c", "func_80027F78", "real"),
                     ("src/main/game_800203A8.c", "func_8002786C", "real"),
                     ("src/main/game_800203A8.c", "func_80029A38", "real"),
@@ -186,7 +188,7 @@ FUNCTEST_DOUBLES = [
                     ("src/main/game_800155A4.c", "func_80017154", "real"),
                     ("src/main/game_800155A4.c", "func_800173B4", "real"),
                     ("src/main/game_800155A4.c", "func_800175FC", "real"),
-                    ("src/main/game_8002C794.c", "func_8002CBDC", "real"), ("src/main/game_80047318.c", "func_80047C84", "real"), ("src/main/game_8005ECE0.c", "func_8006227C", "real"), ("src/main/game_800203A8.c", "func_800207F8"), ("src/main/game_800203A8.c", "Map_cell_cull", "real"), ("src/main/game_800203A8.c", "func_80021258", "real"), ("src/main/game_800203A8.c", "func_80021548", "real"), ("src/main/game_800203A8.c", "func_800221E0", "real"), ("src/main/game_800203A8.c", "func_8002B644", "real"), ("src/main/game_800203A8.c", "func_8002C0C4", "real"), ("src/main/game_800203A8.c", "func_80029608", "real"), ("src/main/game_8002D004.c", "func_80031198", "real"), ("src/main/game_8002D004.c", "func_8002E3D0", "real"), ("src/main/game_8002D004.c", "func_800310CC", "real"),
+                    ("src/main/game_8002C794.c", "func_8002CBDC", "real"), ("src/main/game_80047318.c", "func_80047C84", "real"), ("src/main/game_8005ECE0.c", "func_8006227C", "real"), ("src/main/game_800203A8.c", "func_800207F8"), ("src/main/game_800203A8.c", "Map_cell_cull", "real"), ("src/main/game_800203A8.c", "func_80021258", "real"), ("src/main/game_800203A8.c", "func_80021548", "real"), ("src/main/game_800203A8.c", "func_800221E0", "real"), ("src/main/game_800203A8.c", "func_8002B644", "real"), ("src/main/game_800203A8.c", "func_8002C0C4", "real"), ("src/main/game_800203A8.c", "func_80029608", "real"), ("src/main/game_8002D004.c", "func_80031198", "real"), ("src/main/game_8002D004.c", "func_8002E3D0", "real"), ("src/main/game_8002D004.c", "func_800310CC", "real"), ("src/main/game_8002D004.c", "func_8002DEEC", "real"),
                     ("src/main/actor_anim.c", "func_80033F04", "real"), ("src/main/game_8003545C.c", "func_80035724", "real"), ("src/main/game_8003545C.c", "func_8003545C", "real"), ("src/main/game_80037534.c", "func_8003AC24"), ("src/main/game_80037534.c", "func_80037C50", "real"), ("src/main/game_80037534.c", "func_80037818", "real"), ("src/main/game_80037534.c", "Stage_idx_debris", "real"), ("src/main/game_80037534.c", "func_800398F8", "real"),
                     # the camera aim: Scene_view_draw (cross-object) and func_80038894 (its own unit; src/pc/functest/func_80038894.c) replace it through ft_hook_func_80037FB4
                     ("src/main/game_80037534.c", "func_80037FB4", "real"),
@@ -232,6 +234,8 @@ FUNCTEST_DOUBLES = [
                     # Island_map_draw (MATCHING) and Island_map_marker_draw (MATCHING), the SELECT menu's two draws, called by Island_map_step in its own unit (that test records the calls: wraps.c, FTG_627D8, FTG_62880)
                     ("src/main/game_8006259C.c", "Island_map_draw", "real"),
                     ("src/main/game_8006259C.c", "Island_map_marker_draw", "real"),
+                    # HUD gauge draw-call recording (main_func_8005C9BC.c); otherwise forwards to the real sprite routine.
+                    ("src/main/game_800485E4.c", "func_8005D298", "real"),
                     # the seven update and draw routines of the HUD records, called by func_8005C2B8 in its own unit (that test records the calls: wraps.c, FTG_5C868 .. FTG_5D0FC)
                     ("src/main/game_800485E4.c", "func_8005C868", "real"), ("src/main/game_800485E4.c", "func_8005C720", "real"), ("src/main/game_800485E4.c", "func_8005C9BC", "real"),
                     ("src/main/game_800485E4.c", "func_8005CCF4", "real"), ("src/main/game_800485E4.c", "func_8005C978", "real"), ("src/main/game_800485E4.c", "func_8005CEFC", "real"),
@@ -256,6 +260,8 @@ FUNCTEST_DOUBLES = [
     ("src/main/game_80017618.c", "func_800178FC", "real"),
     ("src/main/game_80017618.c", "func_80017B24", "real"),
     ("src/main/game_80017618.c", "func_8001A110", "real"),
+    # func_80018534's transform, called in its own unit: its test logs the call in order with the ten GetClut calls (src/pc/functest/func_80018534.c)
+    ("src/main/game_80017618.c", "func_80019760", "real"),
     ("src/main/game_80017618.c", "Cd_supervise", "real"),
     ("src/main/game_800203A8.c", "func_800203A8", "real"),
     ("src/main/game_800485E4.c", "func_80053B40", "real"),
@@ -296,7 +302,11 @@ FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickM
                         "func_80070114", "_SsSndPlay_8007013c",
                         # the five library calls of the loader's chunk dispatcher func_8001BB4C (src/pc/functest/func_8001BB4C.c, ft_hook_ldr)
                         "LoadImage", "SsVabClose", "SsVabOpenHeadSticky", "SsVabTransBodyPartly", "SsVabTransCompleted",
-                        "Hud_row_take"]
+                        "Hud_row_take",
+                        # the two camera calls of func_8001E550 (game_80037534.c, cross-object; src/pc/functest/func_8001E550.c, ft_hook_func_80038324 / ft_hook_func_800384A4)
+                        "func_80038324", "func_800384A4",
+                        # the ten clut calls of func_80018534 (src/pc/psyq/libgpu.c: another object), logged in order with its transform; the wrap forwards (src/pc/functest/func_80018534.c)
+                        "GetClut"]
 # the callees of st05's func_80103B10 that pc_functest reaches through the one generic hook of src/pc/functest/wraps.c (`ft_gen_hook`, FTG_ numbers in wraps.h): `ld --wrap`
 # sends a call of each to __wrap_<name>, which calls the hook when a test sets it and else the production function (a cross-object call only: the callers are st05's object
 # and no main object defines them next to a caller)
@@ -338,7 +348,7 @@ FUNCTEST_GEN_WRAPS = ["func_8005D7C0", "func_80050C2C", "func_8001D854", "func_8
                       # st12 func_80105DA0's test (src/pc/functest/st12_func_80105DA0.c, also st03 func_8010F060): the camera restore (its own hook, ft_hook_camera_end_restore)
                       "Camera_move_end_scene_restore", "func_80031D5C", "func_8003A13C", "func_80037634", "Nearobj_mask_clear", "func_80039B80",
                       # st08 func_801082F0's test (src/pc/functest/st08_func_801082F0.c): the scene-hold camera start (its own hook, ft_hook_camera_hold)
-                      "Camera_move_start_scene_hold",
+                      "Camera_move_start_scene_hold", "Camera_move_start",
                       # st05 func_80111F80's test (src/pc/functest/st05_func_80111F80.c): the block test of main both mode-table steps call
                       "func_800364B0",
                       # func_80046A0C's test (src/pc/functest/func_80046A0C.c): the second pick-up routine (Game_zenny_add is above)
@@ -424,9 +434,9 @@ FUNCTEST_FX_WRAPS = ["func_80031598", "func_80042734", "func_800426F8"]
 # when a wrapped overlay function is C and called inside its overlay. pc_functest links a functest-only
 # compilation of the overlay (-fno-inline, ovl_link-prefixed like the real one) with each function weakened and kept reachable as `__real_<id>__<name>`;
 # src/pc/functest/wraps.c holds the strong `<id>__<name>` (FTG_D) that calls the generic hook or the production function
-# st05_func_8012114C.c: retain its next-cell recording double after the callee becomes C.
+# st05_func_8012114C.c: retain its next-cell recording double after the callee becomes C (st05, and since m7-lastasm3 st06 and st08 for the two copies).
 # st05_func_80113E6C.c: paired actor helpers; st05_func_80125880.c: hit/spin helpers.
-FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_animation", "func_80103080", "Stg_step_scheduled_actor", "Stg_step_scheduled_actor_alt", "Stg_reset_byte_scripts", "Stg_step_byte_scripts"]), ("st02", ["func_801002C8", "func_80104448", "Stg_scene_init_script", "func_80101C80", "func_8010032C"]), ("st06", ["func_8010338C", "func_801033F8", "func_80116AD4",
+FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_animation", "func_80103080", "func_80102CCC", "Stg_step_scheduled_actor", "Stg_step_scheduled_actor_alt", "Stg_reset_byte_scripts", "Stg_step_byte_scripts"]), ("st02", ["func_801002C8", "func_80104448", "Stg_scene_init_script", "func_80101C80", "func_8010032C", "func_80102914"]), ("st06", ["Stg_cell_select_next", "func_8010338C", "func_801033F8", "func_80116AD4",
                                     "func_80105C3C",
                                     "func_80105CE0",
                                     "func_80116A8C",
@@ -465,9 +475,16 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_80101C94",
                                   "Stg_near_actor_step"]),
                         # the 424 B family of st03 (walker424.h; src/pc/functest/st12_func_80106F28.c, st1b_func_8010A380.c, st19_func_8010B64C.c): the snap and step callees of the walker's heading step
-                        ("st15", ["func_801002B8"]),
+                        ("st15", ["func_801002B8", "func_80100200"]),
+                        # st16_func_8010163C.c: the tail callees of the 116 B pair; st16_func_801012A0.c, st16_func_80101D24.c: the
+                        # phase dispatchers and script callees of the two vertex steppers.
+                        ("st16", ["func_801016B0", "func_80102190", "func_80101264", "func_801014A4", "func_801014CC",
+                                  "func_801014F4", "func_80101CE8", "func_80101F34", "func_80101F5C", "func_80101F84",
+                                  "func_80101FAC", "func_80101FD4", "func_80100270"]),
+                        # st1e_func_80101CB8.c: the init handler's next-step callee (C, same overlay)
+                        ("st1e", ["func_80101E3C"]),
                         ("st0f", ["func_80103C28", "func_80103CD8", "func_80103E08",
-                                  "Stg_near_actor_step"]),
+                                  "Stg_near_actor_step", "func_80100210"]),
                         ("shl_02", ["func_800D8F08", "Stg_near_obj_register"]),
                         ("shl_03", ["func_800D8C6C", "Shl_spawn_trail_effect", "Shl03_register_collision"]),
                         ("shl_05", ["Shl05_update_distance_value", "Shl05_resolve_shot_contact"]),
@@ -481,7 +498,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_801093EC", "Stg_near_actor_step"]),
                         # st19 func_80114E60 and func_80111458 (src/pc/functest/st19_func_80114E60.c, st19_func_80111458.c): the spawn routine and the sound-slot setter, C in their own translation unit
                         ("st19", ["func_801139E4", "func_8010B7F4", "func_8010BD20", "func_80114FC4", "func_80111C08", "func_80111C6C", "func_80111B1C", "func_80113A2C", "func_80115008",
-                                    "Stg_near_actor_step"]),
+                                    "Stg_near_actor_step", "func_80107DD4"]),
                         # st1a_func_80103ECC.c: intro bursts; st1a_func_801226E4.c: homing tail;
                         # st1a_func_80116874.c: actor steps; st1a_actor_init.c and st1a_func_80118270.c: entry;
                         # st1a_func_80122268.c: attachment; st1a_func_80102DD8.c: fade;
@@ -507,6 +524,12 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                     "func_80115828",
                                     "func_801165FC",
                                     "Stg_near_actor_step",
+                                    "func_80111BF0",
+                                    "func_80111C18",
+                                    "func_801124D0",
+                                    "func_801130A8",
+                                    "func_801190C4",
+                                    "func_801190EC",
                         ]),
                         # the 772 B family of st03 (src/pc/functest/st03_func_801125F8.c): the moved-check callee of each copy
                         ("st0e", ["func_80101E6C", "func_80106288", "func_8010ECB0", "func_80106E78", "func_801021D4", "func_801050A0", "func_80105148", "func_801051B0", "func_801028BC", "func_80101090", "func_8010B9D0", "func_801012F0", "func_80101D6C"]),
@@ -521,7 +544,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_8010390C",
                                   "func_80103CB8",
                                   "func_80103C90",
-                                  "Stg_near_actor_step"]),
+                                  "Stg_near_actor_step", "func_80100358"]),
                         # st0b_func_801058E4.c: waypoint steps; st0b_func_801048FC.c: component steps.
                         ("st0b", ["func_801123C0", "Stg_rowtab_create", "func_80106C90", "func_80106F6C", "func_80106550", "func_80106E4C", "func_80117938", "func_80117A74",
                                     "func_80103BC8",
@@ -532,7 +555,9 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                     "func_80103410",
                                     "func_80103C10",
                                     "func_8010444C",
-                                    "Stg_near_actor_step"]),
+                                    "Stg_near_actor_step",
+                                    "func_8010CD90",
+                                    "func_8010B8D4"]),
                         ("st14", ["func_80108C70", "func_8011130C", "func_8010E5DC", "func_8010F888", "func_8010DDD0", "func_8010E594", "func_801091D8", "func_80103B10", "func_801080F4", "func_80108B70", "func_8010B98C", "func_8010BCD8", "func_8010BC50",
                                   "func_8010F934",
                                   "func_8010F900",
@@ -540,11 +565,11 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_8010F8B8",
                                   "func_8010ED0C",
                                   "func_8010EFF8",
-                                  "func_8010EE98"]),
+                                  "func_8010EE98", "func_801003B0"]),
                         # st1d func_80113788's test (src/pc/functest/st1d_func_80113788.c): the init routine its state 0 calls and the answer routine its state 1 calls, in its own overlay
-                        ("st1d", ["func_80113C18", "func_8011309C", "func_80113B18", "func_8010D424", "func_80108808", "func_80113ACC"]),
+                        ("st1d", ["func_80113C18", "func_8011309C", "func_80113B18", "func_8010D424", "func_80108808", "func_80113ACC", "func_80100460"]),
                         # st08_func_80105F1C.c: move step; st08_func_801018CC.c: score-scene helpers (same overlay).
-                        ("st08", ["func_8010BCBC", "func_8010BD3C", "func_80105B9C", "func_8010B248", "func_8010B774", "func_80101508", "func_8010159C", "func_80101604", "func_80101798", "func_80101858",
+                        ("st08", ["Stg_cell_select_next", "func_8010BCBC", "func_8010BD3C", "func_80105B9C", "func_8010B248", "func_8010B774", "func_80101508", "func_8010159C", "func_80101604", "func_80101798", "func_80101858",
                                   "Stg_near_actor_step"]),
                         ("st04", ["func_80104CB8",
                                   "func_801055F0",
@@ -582,7 +607,10 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_80107498",
                                   "func_801074B8",
                                   "func_8010A364",
-                                  "func_8010B7A4"]),
+                                  "func_8010B7A4", "func_80100704"]),
+                        # the controller's next step each Stg_entry_setup copy ends with (src/pc/functest/st0a_Stg_entry_setup.c); the
+                        # tails of st0d, st0f, st14, st15, st16, st17 and st1d are in their overlays' tuples above
+                        ("st1c", ["func_801001D0"]), ("st18", ["func_801001D8"]), ("st1e", ["func_8010028C"]),
                         # the SUPPORT screen's draw and its camera interpolation, called by the step functions in their own overlay (Support_roll_talk_step's test: src/pc/functest/support_Support_roll_talk_step.c)
                         ("support", ["func_801D8490", "func_801D8B68", "Support_roll_menu_talk", "Support_roll_weapons_menu", "Support_roll_item_menu", "Support_roll_car_menu", "func_801DBBE0", "func_801D9504", "func_801DB1C0", "func_801D9388", "func_801DA7DC", "func_801D952C", "func_801D9794", "Support_roll_enhance_choice"]),
                         ("shl_0a", ["func_800D8BE8",
@@ -990,7 +1018,10 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
                 if any(aliases):
                     wvars["alias"] = " ".join(f"--add-symbol {a}=.text.{sym}:0,global,function" for (sym, _), a in zip(entries, aliases) if a)
                 ft_objs.append(edge(f"{b}/functest/{Path(rel).stem}.weak.o", "weaken", dbl, variables=wvars))
-        for oid, syms_ in FUNCTEST_OVL_DOUBLES:        # the same for an overlay: its objects recompiled without inlining, linked and prefixed, the functions weakened
+        ovl_dbl_syms = {}
+        for oid, syms_ in FUNCTEST_OVL_DOUBLES:        # an overlay listed twice (two lanes' entries) gets one set of edges
+            ovl_dbl_syms.setdefault(oid, []).extend(x for x in syms_ if x not in ovl_dbl_syms.get(oid, ()))
+        for oid, syms_ in ovl_dbl_syms.items():        # the same for an overlay: its objects recompiled without inlining, linked and prefixed, the functions weakened
             if oid in overlay_game:
                 dbls = [edge(f"{b}/functest/{oid}/{Path(rel).stem}.dbl.o", "cc", rel,
                              variables={"cflags": " ".join(unique(pc_flags + DOUBLE_NOINLINE + GAME_WARN + flags_of(rel)))}) for rel in overlay_game[oid]]

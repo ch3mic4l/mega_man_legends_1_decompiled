@@ -17,7 +17,7 @@ one process each (`timeout`, `/usr/bin/time`, RLIMIT_AS 4 GiB for the plain buil
 `res/F.meta` (`rc=N secs=S node=X`) and `res/F.time` (peak KB, seconds) atomically. The jobs print one status line; the results are the files.
 
 Waiting costs nothing: `farm wait GROUP --timeout 300` over ssh in a loop; a wait that times out is never a resubmit. The farm's records are the truth: this
-run's jobs are the ones whose cwd is the run folder and whose key starts with `mml-ft-<token>-` (`farm ls --json`). Every submit carries a key; a doubtful
+run's jobs are the ones whose cwd is the run folder and whose key starts with `mml-ft-<token>-` (`farm ls -a --json`, then `farm status ID` for a known job past its cap). Every submit carries a key; a doubtful
 reply (ssh lost, unparsable) is settled by sending the identical command again (the farm prints the existing group) and then by the records; `lost` jobs
 and `out of memory` jobs are resubmitted ONCE (key `-a2`; memory doubled, at most 6G), anything else that leaves a function without a result is an error.
 
@@ -333,16 +333,34 @@ class Remote:
     def farm(self, cwd, args, **kw):
         return self.text(f"cd {q(cwd)} && farm {args}", **kw)
 
-    def records(self, cwd, prefix, active=False):
-        """The farm's own records of this run's jobs: cwd == the run folder and key starting with `prefix`."""
-        rc, out, err = self.farm(cwd, "ls --json" + (" --active" if active else ""))
+    def records(self, cwd, prefix, active=False, ids=()):
+        """The farm's own records of this run's jobs: cwd == the run folder and key starting with `prefix`. Read from `farm ls -a --json` (plain
+        `ls` lists only the newest ~200 records, which other lanes' jobs push this run's out of); a known job id still missing there is asked
+        for by `farm status ID --json` (all of them over one ssh)."""
+        rc, out, err = self.farm(cwd, "ls -a --json" + (" --active" if active else ""))
         if rc != 0:
-            raise FarmError(f"`farm ls --json` failed (exit {rc}): {(err or out).strip()[:200]}")
+            raise FarmError(f"`farm ls -a --json` failed (exit {rc}): {(err or out).strip()[:200]}")
         try:
             recs = json.loads(out)
         except ValueError as e:
-            raise FarmError(f"`farm ls --json` gave unparsable output: {e}") from e
-        return [r for r in recs if r.get("cwd") == cwd and str(r.get("key") or "").startswith(prefix)]
+            raise FarmError(f"`farm ls -a --json` gave unparsable output: {e}") from e
+        mine = [r for r in recs if r.get("cwd") == cwd and str(r.get("key") or "").startswith(prefix)]
+        lost = [] if active else sorted(set(ids) - {r.get("id") for r in mine})
+        if lost:
+            rc, out, err = self.text(f"cd {q(cwd)} && for j in " + " ".join(q(j) for j in lost) + "; do farm status \"$j\" --json || exit; echo; done")
+            if rc != 0:
+                raise FarmError(f"`farm status --json` failed (exit {rc}): {(err or out).strip()[:200]}")
+            for line in out.splitlines():
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    r = json.loads(line)
+                except ValueError as e:
+                    raise FarmError(f"`farm status --json` gave unparsable output: {e}") from e
+                if isinstance(r, dict) and r.get("cwd") == cwd and str(r.get("key") or "").startswith(prefix):
+                    mine.append(r)
+        return mine
 
 
 def sha256_file(path):
@@ -517,6 +535,7 @@ class Run:
         self.created_node = False       # as `created`, for the node's copy of the run folder
         self.fn_batch = {}              # function -> the id of the last batch that holds it (where its result is read from)
         self.groups = []                # (group id, key) of every map this run submitted
+        self.job_ids = []               # farm job id of every batch this run submitted (their records are looked up by id past the `ls` cap)
         self.created = False            # the run folder may exist: set BEFORE the remote mkdir, so a lost reply still gets its removal
         self.submitting = False         # jobs may exist: set BEFORE the first `farm map` (a lost or interrupted reply does not undo it)
 
@@ -637,6 +656,7 @@ class Run:
                 raise FarmError(f"the farm's records for key {key} do not name the batches")
             reply = (recs[0].get("group") or "", by)
         self.groups.append((reply[0], key))
+        self.job_ids.extend(reply[1].values())
         return reply
 
     def wait(self, group, jobs, deadline_at):
@@ -675,7 +695,7 @@ class Run:
             raise FarmError(f"cannot fetch the results from {self.node.name} (exit {rc}): {err.strip()[:200]}")
         on_node = read_results(blob)
         node_of = {}
-        for r in self.rem.records(self.cwd, self.prefix):       # a resubmitted batch has several records under one name: the last one is where it ended
+        for r in self.rem.records(self.cwd, self.prefix, ids=self.job_ids):       # a resubmitted batch has several records under one name: the last one is where it ended
             m = re.search(r"\[(b\d{3})\]$", r.get("name", ""))
             if m:
                 node_of[m.group(1)] = r.get("node")
@@ -782,7 +802,7 @@ class Run:
                 self.wait(group2, jobs2.values(), deadline_at)
                 results = self.fetch()
                 missing = [n for n in self.names if judge(results.get(n), a.timeout, self.fail_on) is None]
-        self.report_nodes(self.rem.records(self.cwd, self.prefix))
+        self.report_nodes(self.rem.records(self.cwd, self.prefix, ids=self.job_ids))
         return self.finish(results, njobs, time.monotonic() - t0)
 
     def check_reachable(self):
@@ -791,7 +811,7 @@ class Run:
 
     def wait_started(self, njobs, deadline_at):
         """--local-in-window, after the submit: wait_queued on this run's jobs (FUNCTEST_FARM_TEST_FORCE_FULL / _TEST_CLOCK, TEST ONLY)."""
-        wait_queued(lambda: all(r.get("state") == "queued" for r in self.rem.records(self.cwd, self.prefix)), self.a.farm_wait, deadline_at,
+        wait_queued(lambda: all(r.get("state") == "queued" for r in self.rem.records(self.cwd, self.prefix, ids=self.job_ids)), self.a.farm_wait, deadline_at,
                     self.say, f"all {njobs} job(s)", "FUNCTEST_FARM", bool(os.environ.get("FUNCTEST_FARM_FAST")))
 
     def setup_node(self):
@@ -814,7 +834,7 @@ class Run:
     def retry_batches(self, group, batches, ids, missing):
         """The batches to resubmit once: the missing functions of jobs that are `lost`, died of `out of memory` or that the farm has no record of. Anything else missing is an error here."""
         recs = {}
-        for r in self.rem.records(self.cwd, self.prefix):
+        for r in self.rem.records(self.cwd, self.prefix, ids=self.job_ids):
             m = re.search(r"\[(b\d{3})\]$", r.get("name", ""))
             if m:
                 recs[m.group(1)] = r

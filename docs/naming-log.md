@@ -2202,3 +2202,14 @@ The parameter stays `obj`. Family 491 (st09 `func_8010F780`, st1a `func_8010F9A8
 `func_801102D4`) has no honest form (`docs/hard-m7-family185c.md`). The st09 and st1a copies are
 FUNCTIONAL, with a comment that matches st13's; no names were changed. No function or field name is
 asserted, so there are no `docs/naming.md` rows.
+
+## m7-lastasm3 r1
+
+2026-11-05: the last ASM pool went FUNCTIONAL, each with an equivalence test. The pool was
+st06 `func_8011C890`, `func_8011A59C` and `func_8011CBE4`, st08 `func_80109DF4`, `func_80109FBC`,
+`func_8010A148` and `func_8010F6C4`, and main `func_8002DE5C`, `func_8001CC7C`, `func_80012A5C` and
+`func_80018534`. Every body has a short comment and readable locals; the stage copies use their
+st05 twins' names. Three main names are proposed, with no rename: `Load_screen_spin_step`,
+`Cd_read_buffer_start` and `Debug_mem_view_draw`. `func_8002DE5C` keeps its address name, because
+its records are not identified. The st06 and st08 copies keep address names, as their st05 twins do.
+logo `func_80011DA8` stays ASM (the PC build does not reach it), and so does `func_8001246C`.

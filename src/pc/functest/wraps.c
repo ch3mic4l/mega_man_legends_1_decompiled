@@ -436,6 +436,19 @@ void func_8002E3D0(void *head) {
     }
 }
 
+/* func_8002DEEC is C (FUNCTIONAL) in its caller func_8002DE5C's unit (a FUNCTEST_DOUBLES entry, as func_8002E3D0 above): this strong definition is what the caller reaches, the recording
+ * hook of func_8002DE5C's test when it is set, else the production function (the equivalence test of the same file, src/pc/functest/func_8002DEEC.c) */
+FtModelBlock *ft_hook_func_8002DEEC;
+void __real_func_8002DEEC(u8 *obj);
+void func_8002DEEC(u8 *obj);
+void func_8002DEEC(u8 *obj) {
+    if (ft_hook_func_8002DEEC != NULL) {
+        ft_hook_func_8002DEEC(obj);
+    } else {
+        __real_func_8002DEEC(obj);
+    }
+}
+
 /* func_8002C0C4 is C in its caller func_8002BD48's unit now (a FUNCTEST_DOUBLES entry, as func_8002B644 above): this strong definition is what every caller reaches, the recording hook of
  * func_8002BD48's test when it is set, else the production function (the equivalence test of src/pc/functest/func_8002C0C4.c) */
 void func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags) {
@@ -1071,6 +1084,9 @@ _Static_assert(FT_SAME_TYPE(shl_0d__func_800D8D08, func_800D8D08), "shl_0d step 
 FTG_D(FTG_ST15_02B8, st15__func_801002B8, (s8 a), (a), a, 0, 0)
 void func_801002B8(s8);
 _Static_assert(FT_SAME_TYPE(st15__func_801002B8, func_801002B8), "st15 lookup double type");
+FTG_D(FTG_ST1E_1E3C, st1e__func_80101E3C, (StgRec * a), (a), a, 0, 0)
+void func_80101E3C(StgRec *);
+_Static_assert(FT_SAME_TYPE(st1e__func_80101E3C, func_80101E3C), "st1e step double type");
 /* st03's func_801007B4 (C, called by Stg_entry_setup in its own translation unit: FUNCTEST_OVL_DOUBLES; st03_Stg_entry_setup.c) */
 FTG_D(FTG_ST03_7B4, st03__func_801007B4, (void), (), 0, 0, 0)
 /* st03's func_80103AB0 and func_80103BA0 (C, called by func_80100BF8 in its own translation unit: FUNCTEST_OVL_DOUBLES; st03_func_80100BF8.c) */
@@ -1890,9 +1906,36 @@ FTG_D(FTG_ST0A_FA0C, st0a__func_8010FA0C, (void *a, void *b, s32 c), (a, b, c), 
 FTG_D(FTG_ST0A_FBD0, st0a__func_8010FBD0, (void *a, void *b), (a, b), a, b, 0)
 FTG_D(FTG_ST0A_04E4, st0a__func_801004E4, (void), (), 0, 0, 0)
 FTG_D(FTG_ST07_020C, st07__func_8010020C, (void), (), 0, 0, 0)
-/* st07_func_801026F8.c, st07_func_80103EDC.c, st07_func_80103460.c: the tail handlers of the st07 init steps */
+FTG_D(FTG_ST0D_0358, st0d__func_80100358, (void), (), 0, 0, 0)
+FTG_D(FTG_ST0F_0210, st0f__func_80100210, (void), (), 0, 0, 0)
+FTG_D(FTG_ST1C_01D0, st1c__func_801001D0, (void), (), 0, 0, 0)
+FTG_D(FTG_ST14_03B0, st14__func_801003B0, (void), (), 0, 0, 0)
+FTG_D(FTG_ST15_0200, st15__func_80100200, (void), (), 0, 0, 0)
+FTG_D(FTG_ST16_0270, st16__func_80100270, (void), (), 0, 0, 0)
+FTG_D(FTG_ST17_0704, st17__func_80100704, (void), (), 0, 0, 0)
+FTG_D(FTG_ST18_01D8, st18__func_801001D8, (void), (), 0, 0, 0)
+FTG_D(FTG_ST1D_0460, st1d__func_80100460, (void), (), 0, 0, 0)
+FTG_D(FTG_ST1E_028C, st1e__func_8010028C, (void), (), 0, 0, 0)
+/* st07_func_801026F8.c (with func_80102CCC for func_80102C18), st07_func_80103EDC.c, st07_func_80103460.c: the tail handlers of the st07 init steps */
 FTG_D(FTG_ST07_OPTANIM, st07__Stg_step_optional_actor_animation, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST07_3080, st07__func_80103080, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST07_2CCC, st07__func_80102CCC, (StgRec * a), (a), a, 0, 0)
+/* st02_func_801028C8.c: the tail handler of that init step */
+FTG_D(FTG_ST02_2914, st02__func_80102914, (StgRec * a), (a), a, 0, 0)
+/* st16_func_8010163C.c: the tail callees of the 116 B pair */
+FTG_D(FTG_ST16_16B0, st16__func_801016B0, (u8 * a), (a), a, 0, 0)
+FTG_D(FTG_ST16_2190, st16__func_80102190, (u8 * a), (a), a, 0, 0)
+/* st16_func_801012A0.c, st16_func_80101D24.c: the phase dispatchers and script callees of the two vertex steppers */
+FTG_D(FTG_ST16_1264, st16__func_80101264, (void *a), (a), a, 0, 0)
+FTG_D(FTG_ST16_14A4, st16__func_801014A4, (void *a, void *b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST16_14CC, st16__func_801014CC, (void *a, void *b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST16_14F4, st16__func_801014F4, (u8 * a, void *b), (a, b), a, b, 0)
+FTG_D(FTG_ST16_1CE8, st16__func_80101CE8, (void *a), (a), a, 0, 0)
+FTG_D(FTG_ST16_1F34, st16__func_80101F34, (void *a, void *b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST16_1F5C, st16__func_80101F5C, (void *a, void *b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST16_1F84, st16__func_80101F84, (void *a, void *b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST16_1FAC, st16__func_80101FAC, (void *a, void *b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST16_1FD4, st16__func_80101FD4, (u8 * a, void *b), (a, b), a, b, 0)
 FTG_D(FTG_ST07_SCHED, st07__Stg_step_scheduled_actor, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST07_SCHEDALT, st07__Stg_step_scheduled_actor_alt, (StgRec * a), (a), a, 0, 0)
 /* st07_func_8010384C.c: the byte-script pair behind the record (the sub-record is StgSeq in st07's text.c) */
@@ -2393,6 +2436,17 @@ FTG_D(FTG_ST0B_3410, st0b__func_80103410, (void *a, void *b), (a,b), a,b,0)
 FTG_D(FTG_ST0B_3C10, st0b__func_80103C10, (void *a, void *b), (a,b), a,b,0)
 
 FTG_D(FTG_ST0B_444C, st0b__func_8010444C, (void *a, void *b), (a,b), a,b,0)
+/* st0b's func_8010CD90 and func_8010B8D4 (C, called by func_8010CC94 and func_8010B6D8 in their own translation unit: FUNCTEST_OVL_DOUBLES) */
+FTG_D(FTG_ST0B_CD90, st0b__func_8010CD90, (StgRec * a), (a), a, 0, 0)
+void func_8010CD90(StgRec *);
+_Static_assert(FT_SAME_TYPE(st0b__func_8010CD90, func_8010CD90), "st0b step double type");
+FTG_D(FTG_ST0B_B8D4, st0b__func_8010B8D4, (StgRec * a, s16 b), (a, b), a, b, 0)
+void func_8010B8D4(StgRec *, s16);
+_Static_assert(FT_SAME_TYPE(st0b__func_8010B8D4, func_8010B8D4), "st0b setup double type");
+/* st19's func_80107DD4 (the step func_80107724 runs last, in its own translation unit: FUNCTEST_OVL_DOUBLES) */
+FTG_D(FTG_ST19_7DD4, st19__func_80107DD4, (StgRec * a), (a), a, 0, 0)
+void func_80107DD4(StgRec *);
+_Static_assert(FT_SAME_TYPE(st19__func_80107DD4, func_80107DD4), "st19 step double type");
 
 int ft_solsw100_entry_wrap;
 void __real_func_8002F9EC(u8 *, u8 *);
@@ -2647,7 +2701,6 @@ void st0b__Stg_near_actor_step(StgRec *a) { if (ft_solsw109_wrap && ft_gen_hook)
 void __real_st19__Stg_near_actor_step(StgRec *a);
 void st19__Stg_near_actor_step(StgRec *a) { if (ft_solsw109_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW109_ST19_NEAR, FTG_ARG(a), 0, 0); else __real_st19__Stg_near_actor_step(a); }
 
-
 FTG_D(FTG_ST12_NEAR_STEP, st12__Stg_near_actor_step, (StgRec *r), (r), r, 0, 0)
 
 FTG_D(FTG_ST1A_4B20, st1a__func_80114B20, (void *a, void *b, s32 c), (a,b,c), a,b,c)
@@ -2819,3 +2872,48 @@ FTG_D(FTG_ST10_4EC4, st10__func_80104EC4, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST10_NEAR_STEP, st10__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST11_NEAR_STEP, st11__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
+
+/* Same signatures as the six production definitions; weak originals are
+ * reached whenever these fixtures are not active. */
+int ft_st1a_ftcov1d2_wrap;
+#define FC2_DOUBLE(K, NAME, PARAMS, CALL, A, B, C) \
+    void __real_##NAME PARAMS; \
+    void NAME PARAMS { \
+        if (ft_st1a_ftcov1d2_wrap && ft_gen_hook) \
+            ft_gen_hook(K, FTG_ARG(A), FTG_ARG(B), FTG_ARG(C)); \
+        else __real_##NAME CALL; \
+    }
+FC2_DOUBLE(FTG_ST1A_11BF0, st1a__func_80111BF0, (void *a, StgInitA *b, s32 c), (a,b,c), a,b,c)
+FC2_DOUBLE(FTG_ST1A_11C18, st1a__func_80111C18, (void *a, StgInitB *b, s32 c), (a,b,c), a,b,c)
+FC2_DOUBLE(FTG_ST1A_124D0, st1a__func_801124D0, (StgRec *a, StgRec *b), (a,b), a,b,0)
+FC2_DOUBLE(FTG_ST1A_130A8, st1a__func_801130A8, (void *a, StgRec *b, s32 c), (a,b,c), a,b,c)
+FC2_DOUBLE(FTG_ST1A_190C4, st1a__func_801190C4, (void *a, StgInitA *b, s32 c), (a,b,c), a,b,c)
+FC2_DOUBLE(FTG_ST1A_190EC, st1a__func_801190EC, (void *a, StgInitB *b, s32 c), (a,b,c), a,b,c)
+#undef FC2_DOUBLE
+
+FtCamOrbit *ft_hook_func_80038324;
+FtCamLook *ft_hook_func_800384A4;
+void func_80038324(s32 *vec, s32 dist, s32 yaw, s32 pitch);
+void func_800384A4(s32 *eye, s32 *target, s32 unused_c, void *unused_obj);
+void __real_func_80038324(s32 *vec, s32 dist, s32 yaw, s32 pitch);
+void __real_func_800384A4(s32 *eye, s32 *target, s32 unused_c, void *unused_obj);
+void __wrap_func_80038324(s32 *vec, s32 dist, s32 yaw, s32 pitch) {
+    if (ft_hook_func_80038324 != NULL) {
+        ft_hook_func_80038324(vec, dist, yaw, pitch);
+    } else {
+        __real_func_80038324(vec, dist, yaw, pitch);
+    }
+}
+void __wrap_func_800384A4(s32 *eye, s32 *target, s32 unused_c, void *unused_obj) {
+    if (ft_hook_func_800384A4 != NULL) {
+        ft_hook_func_800384A4(eye, target, unused_c, unused_obj);
+    } else {
+        __real_func_800384A4(eye, target, unused_c, unused_obj);
+    }
+}
+_Static_assert(FT_SAME_TYPE(__real_func_80038324, func_80038324), "__real_func_80038324 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80038324, func_80038324), "__wrap_func_80038324 vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_func_80038324, func_80038324), "FtCamOrbit vs func_80038324");
+_Static_assert(FT_SAME_TYPE(__real_func_800384A4, func_800384A4), "__real_func_800384A4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_800384A4, func_800384A4), "__wrap_func_800384A4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_func_800384A4, func_800384A4), "FtCamLook vs func_800384A4");

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets read off the asm and ps1ram offsets of scratch buffers; every value is generated. */
-/* Equivalence test of the FUNCTIONAL `func_801214A0` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__func_801214A0). The expectation is a model written
+/* Equivalence test of the FUNCTIONAL `func_801214A0` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__func_801214A0) and of its same-asm copies st06 func_8011CBE4 and st08 func_8010A148 (each run on the same cases). The expectation is a model written
  * from the original asm. r = the stage record (a byte image), the word at r+0xCC is the address of a table of 8-byte rows, row = table + (byte r+0xDA) * 8:
  *
  *   - dx = ((row[0] - 0x40) * 512) - (s16 r+0x14), dz = ((row[1] - 0x40) * 512) - (s16 r+0x18), sum = |dx| + |dz|; r+0xE0 = sum + 0x1FF (low half);
@@ -23,6 +23,8 @@
 #include <string.h>
 
 void st05__func_801214A0(u8 *);
+void st06__func_8011CBE4(u8 *);
+void st08__func_8010A148(u8 *);
 
 #define REC 0x001F0000u
 #define REC_LEN 0x400u
@@ -190,7 +192,7 @@ static void model(u8 *m, u32 *arms) {
     }
 }
 
-void functest_st05_func_801214A0(void) {
+static void run(void (*fn)(u8 *)) {
     static u8 ram_save[PS1_RAM_SIZE];
     static u8 guard_save[REC_LEN + 2 * GUARD];
     static u8 db_save[DB_LEN];
@@ -254,7 +256,7 @@ void functest_st05_func_801214A0(void) {
         memcpy(db_save, ps1ram + DB, DB_LEN);
         memcpy(want, ps1ram + REC, REC_LEN);
         model(want, &arms);
-        st05__func_801214A0(ps1ram + REC);
+        fn(ps1ram + REC);
         memcpy(got, ps1ram + REC, REC_LEN);
         FT_CHECK(memcmp(got, want, REC_LEN) == 0);
         FT_CHECK(memcmp(ps1ram + REC - GUARD, guard_save, GUARD) == 0);
@@ -269,3 +271,7 @@ void functest_st05_func_801214A0(void) {
     }
     memcpy(ps1ram, ram_save, PS1_RAM_SIZE);
 }
+
+void functest_st05_func_801214A0(void) { run(st05__func_801214A0); }
+void functest_st06_func_8011CBE4(void) { run(st06__func_8011CBE4); }
+void functest_st08_func_8010A148(void) { run(st08__func_8010A148); }

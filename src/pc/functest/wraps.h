@@ -122,6 +122,8 @@ typedef void FtModelBlock(void *head);
 extern FtModelBlock *ft_hook_func_80029608;
 /* the model block drawer func_8002E3D0, called by func_8002DEEC in its own unit (func_8002DEEC.c; a FUNCTEST_DOUBLES entry); NULL outside that test */
 extern FtModelBlock *ft_hook_func_8002E3D0;
+/* the jointed model drawer func_8002DEEC, called by func_8002DE5C in its own unit (func_8002DEEC.c; a FUNCTEST_DOUBLES entry); NULL outside that test */
+extern FtModelBlock *ft_hook_func_8002DEEC;
 
 /* func_8003AC24 (the HED lookup) is defined in the object of its caller func_8003AC9C: pc_functest links a -fno-inline, weakened copy of that object (FUNCTEST_DOUBLES) and wraps.c defines
  * the strong func_8003AC24, which calls the hook when set and else ft_real_func_8003AC24, the copy's own body under a second name. Not in pc_game. */
@@ -307,6 +309,8 @@ enum {
     FTG_ST0A_FA0C, FTG_ST0A_FBD0,
     /* st0a_Stg_entry_setup.c (the stage entry set-up): the overlay's tail routine it ends on (C, FTG_D) */
     FTG_ST0A_04E4, FTG_ST07_020C,
+    FTG_ST0D_0358, FTG_ST0F_0210, FTG_ST1C_01D0, FTG_ST14_03B0, FTG_ST15_0200, FTG_ST16_0270, FTG_ST17_0704, FTG_ST18_01D8,
+    FTG_ST1D_0460, FTG_ST1E_028C,
     FTG_ST11_0284,
     FTG_ST1A_7AB4, FTG_ST1A_8138, FTG_ST1A_7910, FTG_ST1A_7930, FTG_ST1A_2CC8, FTG_ST1A_282C, FTG_ST1A_25F4,
     FTG_ST1A_3B34, FTG_ST1A_3A14, FTG_ST1A_39DC, FTG_ST1A_3A4C, FTG_ST1A_6FBC, FTG_ST1A_6FF4, FTG_ST1A_6F38, FTG_ST1A_2000,
@@ -345,6 +349,7 @@ enum {
     FTG_ST05_25FBC, FTG_ST05_25FF8, FTG_ST05_267B0,
     FTG_ST1A_22BC8,
     FTG_ST15_02B8,
+    FTG_ST1E_1E3C,
     FTG_SHL_8A6C, FTG_SHL_9010, FTG_SHL_91FC, FTG_SHL_8AB8, FTG_SHL_8D08,
     FTG_SHL04_8ADC, FTG_SHL04_8AE4, FTG_SHL04_89F8,
     FTG_37694, FTG_50C2C, FTG_SHL0B_8E64, FTG_SHL0B_8EF4,
@@ -429,13 +434,26 @@ enum {
     FTG_ST1A_DD24,
     FTG_ST07_OPTANIM,
     FTG_ST07_3080,
+    FTG_ST07_2CCC,
+    FTG_ST16_16B0,
+    FTG_ST16_2190,
+    FTG_ST16_1264,
+    FTG_ST16_14A4,
+    FTG_ST16_14CC,
+    FTG_ST16_14F4,
+    FTG_ST16_1CE8,
+    FTG_ST16_1F34,
+    FTG_ST16_1F5C,
+    FTG_ST16_1F84,
+    FTG_ST16_1FAC,
+    FTG_ST16_1FD4,
+    FTG_ST02_2914,
     FTG_ST07_SCHED,
     FTG_ST07_SCHEDALT,
     FTG_ST07_RESETBS,
     FTG_ST07_STEPBS,
 
     FTG_ST17_5A0C, FTG_ST17_1990,
-
 
     FTG_ST17_7AA4,
     FTG_ST17_919C,
@@ -751,6 +769,12 @@ enum { FTG_ST0B_3C10 = 45376 };
 
 enum { FTG_ST0B_444C = 47484 };
 
+enum { FTG_ST0B_CD90 = 82624 };
+
+enum { FTG_ST0B_B8D4 = 77316 };
+
+enum { FTG_ST19_7DD4 = 62212 };
+
 enum { FTG_SOLSW100_F9EC = 67500 };
 extern int ft_solsw100_entry_wrap;
 
@@ -761,6 +785,14 @@ extern FtGenHook *ft_hook_st14_B840;
 extern FtGenHook *ft_hook_st06_func_80105D20;
 
 extern FtGenHook *ft_hook_solsw105;
+
+/* Optional CdReadyCallback recorder (defined in Cd_supervise.c): when set and that test is not running, the wrap hands it the callback and returns NULL. */
+typedef void FtCdReadyHook(void (*cb)(u8 intr, u8 *result));
+extern FtCdReadyHook *ft_hook_cdready;
+
+/* Optional number-formatter recorder (defined in func_8001FE38.c): when set, the func_800207F8 double hands it its four arguments and returns its result. */
+typedef s32 FtNumFmtHook(u32 flags, s32 value, u32 buf, s32 width);
+extern FtNumFmtHook *ft_hook_numfmt;
 
 /* Optional word-wide sound-ID recorder; NULL preserves the legacy hook. */
 typedef void FtSoundWord(s32 id, void *pos);
@@ -815,6 +847,10 @@ enum { FTG_SOLSW122_NEAR_STEP = 72201 };
 
 enum { FTG_SOLSW122_2918 = 72202 };
 
+/* m7-ftcov1d2: typed overlay call boundaries, enabled only by its fixtures. */
+extern int ft_st1a_ftcov1d2_wrap;
+enum { FTG_ST1A_11BF0 = 7201, FTG_ST1A_11C18, FTG_ST1A_124D0,
+       FTG_ST1A_130A8, FTG_ST1A_190C4, FTG_ST1A_190EC };
 
 #endif
 
@@ -835,3 +871,9 @@ extern int ft_st1a_motion_wrap;
 /* Initializer fixtures: observe all five HUD row arguments. */
 typedef void FtHudTake(u8 *, s32, s32, s32, s32);
 extern FtHudTake *ft_hook_Hud_row_take;
+
+/* func_8001E550.c: its two camera calls (FUNCTEST_FIXED_WRAPS, game_80037534.c) */
+typedef void FtCamOrbit(s32 *vec, s32 dist, s32 yaw, s32 pitch);
+typedef void FtCamLook(s32 *eye, s32 *target, s32 unused_c, void *unused_obj);
+extern FtCamOrbit *ft_hook_func_80038324;
+extern FtCamLook *ft_hook_func_800384A4;

@@ -146,10 +146,17 @@ if cmd == "map":
     save()
 elif cmd == "ls":
     recs = st["jobs"]
+    cap = cfg.get("ls_all_cap" if ("-a" in a or "--all" in a) else "ls_cap")    # the real `ls` lists only the newest N records (~200, ~2000 with -a)
+    if cap is not None:
+        recs = recs[len(recs) - cap:] if cap else []
     if "--active" in a:
-        recs = [x for x in recs if x["active"]]
+        recs = [x for x in st["jobs"] if x["active"]]
     save()
     print(json.dumps(recs))
+elif cmd == "status":
+    rec = [x for x in st["jobs"] if x["id"] == a[1]]
+    save()
+    print(json.dumps(rec[0] if rec else None))
 elif cmd == "wait":
     st["waits"] += 1
     targets = [x for x in a[1:] if not x.startswith("-") and not x.isdigit()]
@@ -334,6 +341,18 @@ def test_pass_and_cleanup(env, capsys):
     assert env.st()["cancels"] == []
     res = json.loads((env.work / "functest-farm-results.json").read_text())
     assert res["f_a"] == [True, 4] and len(res) == 6
+
+
+@pytest.mark.parametrize("caps", [{"ls_cap": 0}, {"ls_cap": 0, "ls_all_cap": 1}])
+def test_records_found_past_the_ls_cap(env, capsys, caps):
+    # other lanes' jobs push this run's records out of `farm ls` (newest ~200): `ls -a`, then `farm status ID` per known job, still find them
+    env.cfg(**caps)
+    assert env.run() == 0
+    m = PASS_RE.match(last_line(capsys))
+    assert m and int(m.group(2)) == 6
+    assert len(env.calls("map")) == 1                                             # nothing counted as lost and resubmitted
+    assert runs_left(env) == []
+    assert bool(env.calls("status")) == ("ls_all_cap" in caps)
 
 
 def test_fail_names_the_function_and_prints_its_output(env, capsys):
@@ -939,7 +958,7 @@ def test_a_stale_result_on_the_lab_side_does_not_hide_a_missing_one_on_the_node(
 
 def test_a_batch_the_farm_has_no_record_of_is_resubmitted_once_then_an_error(env, capsys, monkeypatch):
     env.cfg(node_all=True)
-    monkeypatch.setattr(ff.Remote, "records", lambda self, cwd, prefix, active=False: [])
+    monkeypatch.setattr(ff.Remote, "records", lambda self, cwd, prefix, active=False, ids=(): [])
     assert env.run(*env.node_args()) == 2
     maps = env.calls("map")
     assert len(maps) == 2                                                       # one resubmit, never a third
@@ -1071,7 +1090,7 @@ def test_the_wait_before_a_local_run_is_the_full_farm_wait(env, capsys, monkeypa
     env.cfg(queue=True)
     assert env.run("--local-in-window") == 0
     assert_ran_locally(env, capsys, "window + farm wait 2.0h")
-    looks = [c for c in env.calls("ls") if c[1:] == ["--json"]]
+    looks = [c for c in env.calls("ls") if c[1:] == ["-a", "--json"]]
     assert len(looks) >= 9, looks                                     # 8 looks up to 2 h, then the 2 h look
 
 
