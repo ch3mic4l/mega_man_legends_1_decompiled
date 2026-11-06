@@ -1307,9 +1307,10 @@ the checked CPU and DMA writes and reads), `adpcm.c` (the SPU-ADPCM decoder), `v
 - CD input (S5): `pc_spu_cd_input` queues stereo frames and sets the CD volume (AVOLL/AVOLR, plain signed 16-bit); each
   rendered frame takes one queued frame. No CD drive model: the caller (the CD/XA side) hands it samples.
 - Mix (S5, `pc_spu_render(out, frames)`): per 44,100 Hz frame, in psx-spx's state-machine order (voice 0, the CD input,
-  then voices 1..23), each voice steps once (`pc_spu_voice_step`), its envelope sample `out[1]` is multiplied by its volume
-  (`(s * level) >> 15`, clamped), the CD frame times the CD volume is added, the sum is clamped to 16 bits once, multiplied
-  by the main volume and clamped again. The key-on mask and ENDX are untouched by the mixer.
+  then voices 1..23), each voice steps once (`pc_spu_voice_step`, which returns its envelope level ENVX), its raw sample
+  `out[0]` is multiplied by its effective volume `(ENVX * VOLX) >> 15` (`(sample * eff) >> 15`, clamped; the order psx-spx
+  "ENVX" gives), the CD frame times the CD volume is added, the sum is clamped to 16 bits once, multiplied by the main
+  volume and clamped again. The key-on mask and ENDX are untouched by the mixer.
 - Reverb (S5, `reverb.c`): a **stub** that only stores its settings (`pc_spu_reverb_set` / `pc_spu_reverb_get`: the mode,
   the reverb output volume EVOLL/EVOLR and the reverb-on mask EON) and adds nothing to the mix. Step S14 implements the
   reverb; `mix.c` marks where its output joins the sum (after voice 0 and the CD input).
@@ -1351,8 +1352,6 @@ sections; a choice psx-spx leaves open is marked [A] in the code.
   bits absent.
 - [A] Where the mix saturates (psx-spx gives the products as `>> 15` but not the clamp points): each voice product and the
   CD product are clamped to 16 bits, the 32-bit sum is clamped once, then the main-volume product is clamped.
-- [A] The voice product is `out[1] * VOL >> 15` on the envelope sample (rounding twice), not `sample * ENVX * VOLX` in one
-  step.
 - [A] The CD input joins the sum after voice 0 and before the main volume, as the state machine lists it.
 - [A] Each volume clocks once per frame, before its level is used.
 - [A] The sweep counter restarts from 0 after a step and on every register write (psx-spx does not say how it wraps).
@@ -1369,11 +1368,15 @@ sections; a choice psx-spx leaves open is marked [A] in the code.
   sound RAM bounds, DMA rounding and padding, short sources refused; the voices: an impulse through the interpolation reads
   psx-spx's table entries back (also across a block boundary), the four flag codes with the Loop Start latch, ENDX and the
   code-1 release, the pitch counter (several pitches, the 4000h clamp), key on / key off by mask (bits 24..31 ignored), bad
-  voices and addresses, alignment, the wrapping block read, determinism (a long run twice) and `ps1ram` left untouched.
+  voices and addresses, alignment, the wrapping block read, the voice step's determinism (`pc_spu_voice_step` alone, a long
+  run twice) and `ps1ram` left untouched.
   The mixer (S5) against a small reference written independently in the test (its own register decoding and envelope step):
-  two voices summed with fixed volumes, negative volumes, the clamps, the main volume, the CD input (volume, queue, underflow,
-  the full queue), the reverb stub's settings read back with no effect on the output, an empty render, the linear and
-  exponential sweeps (increase, decrease, phase negative, all-ones rates, the restart on a write) and a sweep on a voice.
+  two voices summed with fixed volumes, negative volumes, the clamps, the main volume, a hand vector of the envelope/volume
+  order (`(ENVX * VOLX) >> 15` before the sample, a negative volume included), the CD input (volume, queue, underflow, the
+  full queue, the ring wrapping past its end, a reset with frames pending), the reverb stub's settings read back with no
+  effect on the output, an empty render, the linear and exponential sweeps (increase, decrease, phase negative, all-ones
+  rates, the restart on a write), a sweep on a voice, and the mixer's determinism (stereo, three voices, sweeps on voices and
+  the main volume, CD input: one 6,000-frame call, the same in uneven chunks, and one call again, all identical).
 
 ## Function coverage
 
