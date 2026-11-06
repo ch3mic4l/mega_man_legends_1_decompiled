@@ -1277,13 +1277,14 @@ command the original drops, the stub plays.
 
 ## Software SPU (D9)
 
-D9 step S3 (`docs/sound-d9-plan.md`): the core of the software SPU, written from psx-spx "SPU" alone (no other implementation
+D9 steps S3 and S5 (`docs/sound-d9-plan.md`): the core of the software SPU and its mixer, written from psx-spx "SPU" alone (no other implementation
 was read, no Sony library code, no disc bytes). It is integer only and deterministic, keeps its state native (`NATIVE_ONLY`, C3)
 and never reads `ps1ram`: a caller hands it bytes and SPU byte addresses (`u32`, 0 .. 512 KiB - 1). The libspu and libsnd HLE
 (steps S8, S9) will program it through `src/pc/spu/spu.h`; nothing in the game calls it yet.
 
 **Layout.** `src/pc/spu/` (in `libpcrt.a`): `spu.h` (the interface and its constants), `spu_ram.c` (the 512 KiB sound RAM,
-the checked CPU and DMA writes and reads), `adpcm.c` (the SPU-ADPCM decoder), `voice.c` (the 24 voices). Test:
+the checked CPU and DMA writes and reads), `adpcm.c` (the SPU-ADPCM decoder), `voice.c` (the 24 voices), `mix.c` (S5: the volumes, the CD input, the mix and
+`pc_spu_render`), `reverb.c` (S5: the reverb stub). Test:
 `src/pc/sputest/`.
 
 **Implemented.**
@@ -1297,18 +1298,42 @@ the checked CPU and DMA writes and reads), `adpcm.c` (the SPU-ADPCM decoder), `v
   ENDX cleared, attack from level 0); the flag codes 0..3 (Loop Start latches the repeat address, Loop End sets ENDX and jumps
   to it after the block, code 1 also forces the release at level 0); the 4.12 pitch counter with the step clamped to 4000h;
   the 4-point Gaussian interpolation with psx-spx's 512-entry table, its history carried across blocks.
+- Volumes (S5, `mix.c`): the voice volumes (written through `pc_spu_voice_set`, `PC_SPU_SET_VOL`) and the main volume
+  (`pc_spu_main_volume`) in psx-spx's register format (`PC_SPU_VOL_*`). Direct mode (bit 15 clear): the level is the
+  register shifted left by one (-8000h..+7FFEh), applied from the next frame. Sweep mode (bit 15 set): linear or exponential,
+  increase or decrease, phase negative, shift and step, starting at the current level and stepped by `pc_spu_env_tick`, the
+  line-by-line form of psx-spx "Envelope Operation depending on Shift/Step/Mode/Direction" (the rule S4's ADSR shares).
+  `pc_spu_volume_level` reads the current levels (VOLX, MVOLX).
+- CD input (S5): `pc_spu_cd_input` queues stereo frames and sets the CD volume (AVOLL/AVOLR, plain signed 16-bit); each
+  rendered frame takes one queued frame. No CD drive model: the caller (the CD/XA side) hands it samples.
+- Mix (S5, `pc_spu_render(out, frames)`): per 44,100 Hz frame, in psx-spx's state-machine order (voice 0, the CD input,
+  then voices 1..23), each voice steps once (`pc_spu_voice_step`), its envelope sample `out[1]` is multiplied by its volume
+  (`(s * level) >> 15`, clamped), the CD frame times the CD volume is added, the sum is clamped to 16 bits once, multiplied
+  by the main volume and clamped again. The key-on mask and ENDX are untouched by the mixer.
+- Reverb (S5, `reverb.c`): a **stub** that only stores its settings (`pc_spu_reverb_set` / `pc_spu_reverb_get`: the mode,
+  the reverb output volume EVOLL/EVOLR and the reverb-on mask EON) and adds nothing to the mix. Step S14 implements the
+  reverb; `mix.c` marks where its output joins the sum (after voice 0 and the CD input).
+
+**Render contract (for S6, S7).** `pc_spu_render(int16_t *out, unsigned frames)` writes `frames` stereo frames at
+44,100 Hz, interleaved left, right, signed 16-bit; `frames` 0 or `out` NULL does nothing. It is integer only and reads no
+host time: the same sequence of calls gives the same samples on every host. The caller decides how many frames to render
+and when: S6 (the frame clock) owns the number of frames per video frame and calls it; S7 (SDL output) only queues the
+buffer it returns. `pc_spu_voice_step` stays for tests that step one voice. `pc_spu_reset` also clears the mixer, the CD
+queue and the reverb settings (the main volume is 0 after a reset).
 
 **Placeholders.**
 - Envelope (`voice_envelope_tick` in `voice.c`; step S4, `adsr.c`, replaces it): attack, decay and sustain hold 7FFFh;
   release (key off, or code 1) drops to 0 at once and ends the envelope (phase OFF). ADSR1/ADSR2 are stored, not used.
-- Output (`pc_spu_voice_step`; step S5, `mix.c` / `reverb.c`, adds `pc_spu_main_volume`, `pc_spu_reverb_set`,
-  `pc_spu_cd_input`, `pc_spu_render`): one voice, one tick at a time, the sample and the sample times the envelope, before the
-  voice volume (stored, not applied). No mix, main volume, reverb, CD input or 44,100 Hz render loop yet.
-- Not in S3 at all: the pitch modulation (PMON) and the noise generator.
+- Reverb: the stub above (S14).
+- Not modelled at all: the pitch modulation (PMON), the noise generator, the capture buffers, external audio (BVOL) and
+  the SPUCNT enable and mute bits.
 
 **Sources.** psx-spx: "SPU Overview", "SPU Memory layout", "SPU ADPCM Samples" (the block, "Flag Bits"), "CDROM XA Audio
 ADPCM Compression" (decode_28_nibbles, "Pos/neg Tables", the reserved shifts), "SPU Voice Registers" (SSA, LSAX),
-"SPU ADPCM Pitch" ("Pitch Counter", "4-Point Gaussian Interpolation" and its table), "Voice Flags" (KON, KOFF, ENDX), "ENVX".
+"SPU ADPCM Pitch" ("Pitch Counter", "4-Point Gaussian Interpolation" and its table), "Voice Flags" (KON, KOFF, ENDX), "ENVX";
+for S5 "SPU Volume and ADSR Generator" (VOLL/VOLR, MVOLL/MVOLR, "Sweep Volume Mode", "Envelope Operation depending on
+Shift/Step/Mode/Direction", VOLX, MVOLX), "SPU Control and Status Register" (AVOLL/AVOLR) and "SPU Internal State Machine
+from SPU RAM Timing" (the voice order).
 One PCSX-Redux run (black box, never its source): the DMA block size (`docs/sound-d9-study.md`). Each source file names its
 sections; a choice psx-spx leaves open is marked [A] in the code.
 
@@ -1322,7 +1347,19 @@ sections; a choice psx-spx leaves open is marked [A] in the code.
   block replaces it.
 - A voice never keyed on is silent (its step writes zeros).
 - The Gaussian sum is clamped to 16 bits as a guard only: the table's four-entry sums are 7F7Fh..7F81h.
-- The envelope and output placeholders above; PMON and noise absent.
+- The envelope placeholder and the reverb stub above; PMON, noise, captures, external audio and the SPUCNT enable and mute
+  bits absent.
+- [A] Where the mix saturates (psx-spx gives the products as `>> 15` but not the clamp points): each voice product and the
+  CD product are clamped to 16 bits, the 32-bit sum is clamped once, then the main-volume product is clamped.
+- [A] The voice product is `out[1] * VOL >> 15` on the envelope sample (rounding twice), not `sample * ENVX * VOLX` in one
+  step.
+- [A] The CD input joins the sum after voice 0 and before the main volume, as the state machine lists it.
+- [A] Each volume clocks once per frame, before its level is used.
+- [A] The sweep counter restarts from 0 after a step and on every register write (psx-spx does not say how it wraps).
+- [A] The pseudo-code's divisions (`/4`, `/2`, `*Level/8000h`) truncate toward zero; the "phase negative" exponential
+  decrease is not special-cased; the 0x76~0x6A rate oddity psx-spx mentions is not modelled.
+- [A] The CD input queue holds 4,096 frames; an empty queue gives silence, a full one refuses more (no drive timing).
+- [A] The main volume is 0 after `pc_spu_reset` (the game, through the libspu HLE, sets it).
 
 **Tests.**
 - `pc_sputest` (`src/pc/sputest/`, `make pc-test`, `make pc-san-test`; links `libpcrt.a`, no game data, no SDL3; one line
@@ -1333,6 +1370,10 @@ sections; a choice psx-spx leaves open is marked [A] in the code.
   psx-spx's table entries back (also across a block boundary), the four flag codes with the Loop Start latch, ENDX and the
   code-1 release, the pitch counter (several pitches, the 4000h clamp), key on / key off by mask (bits 24..31 ignored), bad
   voices and addresses, alignment, the wrapping block read, determinism (a long run twice) and `ps1ram` left untouched.
+  The mixer (S5) against a small reference written independently in the test (its own register decoding and envelope step):
+  two voices summed with fixed volumes, negative volumes, the clamps, the main volume, the CD input (volume, queue, underflow,
+  the full queue), the reverb stub's settings read back with no effect on the output, an empty render, the linear and
+  exponential sweeps (increase, decrease, phase negative, all-ones rates, the restart on a write) and a sweep on a voice.
 
 ## Function coverage
 
