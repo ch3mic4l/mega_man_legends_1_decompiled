@@ -216,7 +216,9 @@ class Env:
         return ["--where", "any", "--node-host", "node@box", "--node-config", str(self.node_cfg), "--node-runs-dir", str(self.node_runs), "--node-tool-dir", str(self.node_tool)] + list(extra)
 
     def run(self, *extra):
-        argv = ["func_X", "--time", "60s", "--runs-dir", str(self.runs), "--tool-dir", str(self.tool), "--ssh", "ssh", "--remote", "me@fake", *(() if "--where" in extra else ("--where", "nfs")), *extra]
+        # the sweep lists the node's copy whatever the placement: an nfs run finds this fake node too, never the real default one
+        node = () if "--node-host" in extra else ("--node-host", "node@box", "--node-config", str(self.node_cfg), "--node-runs-dir", str(self.node_runs), "--node-tool-dir", str(self.node_tool))
+        argv = ["func_X", "--time", "60s", "--runs-dir", str(self.runs), "--tool-dir", str(self.tool), "--ssh", "ssh", "--remote", "me@fake", *(() if "--where" in extra else ("--where", "nfs")), *node, *extra]
         return pf.main(argv, root=self.tmp)
 
 
@@ -1128,6 +1130,54 @@ def test_the_prune_keeps_everything_when_one_copy_cannot_be_listed(env, capsys):
     assert env.run(*env.node_args()) == 0
     assert cont.is_dir()
     assert "cannot list the run folders on chris-box" in capsys.readouterr().err
+
+
+def no_node_tool_args(env):
+    """`--where any` on the fake node without --node-tool-dir: its runs folder does not end like the container's, so the node setup fails while its config still reads."""
+    return ["--where", "any", "--node-host", "node@box", "--node-config", str(env.node_cfg), "--node-runs-dir", str(env.node_runs)]
+
+
+@pytest.mark.parametrize("how", ["nfs", "failed-setup"])
+def test_a_run_off_the_node_still_sweeps_both_copies_of_an_old_run(env, capsys, how):
+    token = "fedcba9876543210"
+    cont = stale_run(env, token, note="j0000003")
+    node = stale_run(env, token, note="j0000003", base=env.node_runs)    # both a day old and unfinished, the farm knows no such job: both go
+    env.cfg(scores=[0])
+    assert env.run(*(() if how == "nfs" else no_node_tool_args(env))) == 0
+    err = capsys.readouterr().err
+    assert ("is not used for this run" in err) == (how == "failed-setup")
+    assert not cont.exists() and not node.exists() and "kept" not in err
+
+
+@pytest.mark.parametrize("how", ["nfs", "failed-setup"])
+def test_a_run_off_the_node_keeps_both_copies_while_the_nodes_is_young(env, capsys, how):
+    token = "fedcba9876543210"
+    cont = stale_run(env, token, note="j0000003")                         # alone it would go
+    node = make_run(env.node_runs, token=token, note="j0000003", ago_days=2)   # the node's copy holds a 2-day-old result
+    env.cfg(scores=[0])
+    assert env.run(*(() if how == "nfs" else no_node_tool_args(env))) == 0
+    assert ("is not used for this run" in capsys.readouterr().err) == (how == "failed-setup")
+    assert cont.is_dir() and node.is_dir()
+
+
+@pytest.mark.parametrize("how", ["nfs", "failed-setup"])
+@pytest.mark.parametrize("unreadable", ["listing", "unreachable", "config"])
+def test_a_run_off_the_node_keeps_both_copies_when_the_nodes_cannot_be_read(env, capsys, how, unreadable):
+    token = "fedcba9876543210"
+    cont = stale_run(env, token, note="j0000003")
+    node = stale_run(env, token, note="j0000003", base=env.node_runs)    # both old: only the unread node side keeps them
+    if unreadable == "listing":
+        env.cfg(scores=[0], fail_cmd=["node@box", "for d in pf-*"])
+    elif unreadable == "unreachable":
+        env.cfg(scores=[0], down={"host": "node@box", "times": -1, "rc": 255, "err": "ssh: connect to host box port 22: Connection refused"})
+    else:
+        env.cfg(scores=[0])
+        env.node_cfg.write_text("{}")
+    assert env.run(*(() if how == "nfs" else no_node_tool_args(env))) == 0
+    err = capsys.readouterr().err
+    want = "cannot list the run folders on chris-box" if unreadable == "listing" else "cannot inspect the node chris-box's copy"
+    assert want in err and "every stale run folder kept" in err
+    assert cont.is_dir() and node.is_dir()
 
 
 def test_a_retry_that_cannot_clear_the_old_end_marker_is_not_submitted(env, capsys):

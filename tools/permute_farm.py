@@ -530,10 +530,12 @@ class Run:
         status` of the recorded ids missing from it; ff.FarmView, shared with pc_farm_build) proves it free: pkg/job.txt (the last attempt's end marker: a retry
         removes it from both copies before it resubmits), or a list that is complete for the folder's age. Recorded ids that all ended never prove it free: run.txt is
         best effort, so an unrecorded retry may run past the `farm ls` cap. A folder the view cannot clear is kept and said; so is every folder when a side's listing
-        or the farm cannot be read."""
-        sides = [(self.rem, self.a.runs_dir, "")]
-        if self.node:
-            sides.append((self.node.rem, self.node.runs_dir, f" on {self.node.name}"))
+        or the farm cannot be read. The node's copy is listed whatever this run's placement: a run that does not use the node (`--where nfs`, or `any` after a node
+        setup failure) finds it by the node's own config, and when that cannot be read every stale folder is kept, since its node copy may be young."""
+        node = self.node or self.sweep_node()
+        if not node:
+            return
+        sides = [(self.rem, self.a.runs_dir, ""), (node.rem, node.runs_dir, f" on {node.name}")]
         # per folder: name, pfjob.sh mtime (set when the package is unpacked, before the first submit; - unknown), 1 when pkg/job.txt says the last job ended,
         # 1 when it is old enough to sweep, the job ids
         listing = ("for d in pf-*; do [ -d \"$d\" ] || continue; if [ -f \"$d/pkg/job.txt\" ]; then f=\"$d/pkg/job.txt\"; m={keep}; e=1; else f=\"$d\"; m={stale}; e=0; fi; "
@@ -574,6 +576,15 @@ class Run:
                     rem.text(f"rm -rf -- {path}; test ! -e {path}")
             elif v == "unknown":
                 self.say(f"stale run folder {d} kept: cannot tell whether a farm job still uses it (its job may be past the `farm ls` cap)")
+
+    def sweep_node(self):
+        """The node whose copy expire_stale lists beside the container's when this run does not use it (its own config lookup, as setup_node's), or None (said)."""
+        a = self.a
+        try:
+            return ff.probe_node(a, ff.Remote(a.ssh, a.node_host, self.rem.sig, None))
+        except ff.NodeError as e:
+            self.say(f"cannot inspect the node {a.node_name}'s copy of the run folders ({e}): every stale run folder kept")
+            return None
 
     def execute(self, dest):
         a = self.a
