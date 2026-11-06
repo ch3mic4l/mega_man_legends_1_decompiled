@@ -1,0 +1,16 @@
+# m7-solsw128 r1: bounded FUNCTIONAL to MATCHING retries
+
+Base: `960e701b6389819d53523704c39fe2bbc4871270`. Only the ten functions in `.team/m7-solsw128-pool.txt` were considered. All ten were freshly scored with `tools/diff.py FUNC --nonmatching --unit UNIT` after `make expected`, under their configured overlay `-O2 -G0` pipeline. The linked ELFs were current and address resolution was enabled. These are compiler distances, not promotion proofs.
+
+The sandbox cannot execute the legacy 32-bit compiler (MASPSX then reports a missing `-G0` input). Successful scores and fresh probes use the same configured compiler outside the sandbox, with no source/configuration workaround. Scratch candidates used `gprobe.compile_c` plus `diff.diff_function` and the current linked ELF/original-symbol map, with `NON_MATCHING` enabled for the same whole-file context as the baseline. No compiler settings changed, no permuter ran, and no local or farm PC test ran.
+
+All ten functions remain FUNCTIONAL. One function received three new control-flow probes; the other nine were scored and closed by their existing ruling/history exclusions, with no logged source form repeated. No source, header, symbol, table, fixture or registration was changed. No family copy outside the pool was edited. This is a bounded no-promotion outcome, not a new equivalence-test claim.
+
+## st06: func_801141EC
+
+Result: unchanged FUNCTIONAL. Baseline: MATCH (188 B).
+
+The retained body uses a cast word store at +0x15C followed by a halfword store at +0x15E. D14 and the 2026-11-04 cast/union refusals apply even at score zero. The existing frame comment does not cure that independent refusal; no frame claim was used to promote it. See `hard-m7-cast15c.md` and `hard-m7-devsweep2.md`. No new source form was tried: repeating the refused cast/overlapping union or the logged split-store direction would not open a legal promotion.
+
+Family copies outside this function's pool slot, unchanged: `st06:func_80113DE4` (FUNCTIONAL).
+
