@@ -171,6 +171,8 @@ extern FtSceneSetup *ft_hook_Scene_view_draw;
 typedef long long FtGenHook(int kind, long long a, long long b, long long c);
 extern FtGenHook *ft_gen_hook;
 extern FtGenHook *ft_hook_st17_init; /* st17 init helpers; forwards when NULL */
+
+extern FtGenHook *ft_hook_solsw118; /* scoped overlay doubles for initializer fixtures */
 extern int ft_st05_collision_wrap; /* st05_func_801188C0 opts into its three main-function doubles */
 extern int ft_st1a_tone_wrap; /* st1a_func_8011BA74 opts into the shared tone double */
 extern int ft_st08_wrap; /* st08_func_801018CC opts into FTG_D854 and FTG_E3F0 */
@@ -189,6 +191,25 @@ extern FtGenHook *ft_hook_st13_hit;
 enum { FTG_ST13_MOVE = 5101, FTG_ST13_HIT, FTG_ST13_CHECK };
 enum { FTG_ST08_BCBC = 5001, FTG_ST08_BD3C, FTG_ST08_31418 };
 extern FtGenHook *ft_hook_debris; /* Stage_idx_debris.c: its own hook for the pool allocator, func_800398F8, rcos and rsin */
+enum { FTG_ST1A_4B20 = 25232 };
+enum { FTG_ST1A_4B48 = 25272 };
+enum { FTG_ST1A_57D8 = 28488 };
+enum { FTG_ST1A_5800 = 28528 };
+enum { FTG_ST1A_65AC = 32028 };
+enum { FTG_ST1A_65D4 = 32068 };
+enum { FTG_ST1A_4478 = 23528 };
+enum { FTG_ST1A_44A0 = 23568 };
+enum { FTG_ST1A_44C8 = 23608 };
+enum { FTG_ST1A_7820 = 36752 };
+enum { FTG_ST1A_7868 = 36824 };
+enum { FTG_ST1A_77CC = 36668 };
+enum { FTG_ST1A_76FC = 36460 };
+enum { FTG_ST1A_4B70 = 25312 };
+extern FtGenHook *ft_hook_solsw111_146D8;
+enum { FTG_ST1A_4A7C = 25068 };
+enum { FTG_ST1A_5828 = 28568 };
+enum { FTG_ST1A_65FC = 32108 };
+enum { FTG_ST1A_NEAR_STEP = 61111 };
 enum {
     FTG_42238 = 1, FTG_42314, FTG_1F1DC, FTG_E6C0, FTG_A008, FTG_30150, FTG_DE84, FTG_63BA8, FTG_ENQ2, FTG_B314, FTG_53A08, FTG_53A30, FTG_DA8C, FTG_DCD0, FTG_F158, FTG_D854, FTG_D464,
     FTG_5C18, FTG_6098, FTG_602C, FTG_6074, FTG_5D08, FTG_5F2C,
@@ -286,6 +307,8 @@ enum {
     FTG_ST0A_FA0C, FTG_ST0A_FBD0,
     /* st0a_Stg_entry_setup.c (the stage entry set-up): the overlay's tail routine it ends on (C, FTG_D) */
     FTG_ST0A_04E4, FTG_ST07_020C,
+    FTG_ST0D_0358, FTG_ST0F_0210, FTG_ST1C_01D0, FTG_ST14_03B0, FTG_ST15_0200, FTG_ST16_0270, FTG_ST17_0704, FTG_ST18_01D8,
+    FTG_ST1D_0460, FTG_ST1E_028C,
     FTG_ST11_0284,
     FTG_ST1A_7AB4, FTG_ST1A_8138, FTG_ST1A_7910, FTG_ST1A_7930, FTG_ST1A_2CC8, FTG_ST1A_282C, FTG_ST1A_25F4,
     FTG_ST1A_3B34, FTG_ST1A_3A14, FTG_ST1A_39DC, FTG_ST1A_3A4C, FTG_ST1A_6FBC, FTG_ST1A_6FF4, FTG_ST1A_6F38, FTG_ST1A_2000,
@@ -324,10 +347,11 @@ enum {
     FTG_ST05_25FBC, FTG_ST05_25FF8, FTG_ST05_267B0,
     FTG_ST1A_22BC8,
     FTG_ST15_02B8,
+    FTG_ST1E_1E3C,
     FTG_SHL_8A6C, FTG_SHL_9010, FTG_SHL_91FC, FTG_SHL_8AB8, FTG_SHL_8D08,
     FTG_SHL04_8ADC, FTG_SHL04_8AE4, FTG_SHL04_89F8,
     FTG_37694, FTG_50C2C, FTG_SHL0B_8E64, FTG_SHL0B_8EF4,
-    FTG_ST0E_ECB0, FTG_ST06_338C, FTG_ST06_33F8, FTG_1D878, FTG_5D7C0,
+    FTG_ST0E_ECB0, FTG_ST06_338C, FTG_ST06_33F8, FTG_ST06_6A8C, FTG_1D878, FTG_5D7C0,
     FTG_ST17_7AEC,
     FTG_ST17_A3A8,
     FTG_F9EC,
@@ -406,24 +430,28 @@ enum {
     FTG_ST1A_DA60,
     FTG_ST1A_DDAC,
     FTG_ST1A_DD24,
-    /* st06_func_80111EE4.c, st06_func_80117160.c: the per-frame updates their set-ups end with */
-    FTG_ST06_201C, FTG_ST06_7290,
-    /* st05_func_80117380.c: the per-frame update its set-up ends with */
-    FTG_ST05_7490,
-    /* st05_func_8010BBFC.c, st05_func_8010C1F4.c, st05_func_8010A860.c: the same-overlay routines their set-ups end with */
-    FTG_ST05_BD0C, FTG_ST05_C37C, FTG_ST05_A9EC,
-    /* st05_func_8012C6A0.c, st05_func_8012C344.c, st05_func_8012BF74.c: the same-overlay helpers of the 8012xxxx machines */
-    FTG_ST05_B8FC, FTG_ST05_B948, FTG_ST05_B788, FTG_ST05_BA14,
     FTG_ST07_OPTANIM,
     FTG_ST07_3080,
+    FTG_ST07_2CCC,
+    FTG_ST16_16B0,
+    FTG_ST16_2190,
+    FTG_ST16_1264,
+    FTG_ST16_14A4,
+    FTG_ST16_14CC,
+    FTG_ST16_14F4,
+    FTG_ST16_1CE8,
+    FTG_ST16_1F34,
+    FTG_ST16_1F5C,
+    FTG_ST16_1F84,
+    FTG_ST16_1FAC,
+    FTG_ST16_1FD4,
+    FTG_ST02_2914,
     FTG_ST07_SCHED,
     FTG_ST07_SCHEDALT,
     FTG_ST07_RESETBS,
     FTG_ST07_STEPBS,
 
     FTG_ST17_5A0C, FTG_ST17_1990,
-
-    FTG_ST06_6A8C,
 
     FTG_ST17_7AA4,
     FTG_ST17_919C,
@@ -444,6 +472,67 @@ enum {
     FTG_ST17_7478,
     FTG_ST17_7498,
     FTG_ST17_74B8,
+
+    FTG_ST12_NEAR_STEP,
+
+    FTG_ST14_F934,
+    FTG_ST14_F900,
+    FTG_ST14_F8E4,
+    FTG_ST14_F8B8,
+    FTG_ST14_F888_FORWARD,
+    FTG_ST14_ED0C,
+    FTG_ST14_EFF8,
+    FTG_ST14_EE98,
+
+    FTG_ST0D_283C,
+    FTG_ST0D_2864,
+    FTG_ST0D_3690,
+    FTG_ST0D_36B8,
+    FTG_ST09_7E54,
+    FTG_ST0F_NEARSTEP,
+    FTG_ST0D_288C,
+    FTG_ST0D_36E0,
+    FTG_ST0D_390C,
+    FTG_ST0D_3CB8,
+    FTG_ST0D_3C90,
+
+    FTG_ST09_3878,
+    FTG_ST09_35DC,
+    FTG_ST09_396C,
+
+    FTG_ST05_20120,
+    FTG_ST1C_NEAR_STEP,
+    FTG_ST13_1B28,
+    FTG_ST13_1BF8,
+    FTG_ST13_1C4C,
+    FTG_ST13_1C94,
+    FTG_ST05_200DC,
+    FTG_ST05_20268,
+    FTG_ST05_20348,
+
+    FTG_ST04_4CB8,
+    FTG_ST04_55F0,
+    FTG_ST0C_1E90,
+    FTG_ST04_NEAR_STEP,
+    FTG_ST05_NEAR_STEP,
+    FTG_ST0A_NEAR_STEP,
+    FTG_ST0C_NEAR_STEP,
+
+    /* st06_func_80111EE4.c, st06_func_80117160.c: the per-frame updates their set-ups end with */
+    FTG_ST06_201C, FTG_ST06_7290,
+    /* st05_func_80117380.c: the per-frame update its set-up ends with */
+    FTG_ST05_7490,
+    /* st05_func_8010BBFC.c, st05_func_8010C1F4.c, st05_func_8010A860.c: the same-overlay routines their set-ups end with */
+    FTG_ST05_BD0C, FTG_ST05_C37C, FTG_ST05_A9EC,
+    /* st05_func_8012C6A0.c, st05_func_8012C344.c, st05_func_8012BF74.c: the same-overlay helpers of the 8012xxxx machines */
+    FTG_ST05_B8FC, FTG_ST05_B948, FTG_ST05_B788, FTG_ST05_BA14,
+
+    FTG_ST0A_80101F80,
+    FTG_ST10_80101510,
+    FTG_ST11_801007CC,
+    FTG_ST10_4EC4,
+    FTG_ST10_NEAR_STEP,
+    FTG_ST11_NEAR_STEP,
     FTG_N
 };
 
@@ -678,6 +767,12 @@ enum { FTG_ST0B_3C10 = 45376 };
 
 enum { FTG_ST0B_444C = 47484 };
 
+enum { FTG_ST0B_CD90 = 82624 };
+
+enum { FTG_ST0B_B8D4 = 77316 };
+
+enum { FTG_ST19_7DD4 = 62212 };
+
 enum { FTG_SOLSW100_F9EC = 67500 };
 extern int ft_solsw100_entry_wrap;
 
@@ -692,6 +787,60 @@ extern FtGenHook *ft_hook_solsw105;
 /* Optional word-wide sound-ID recorder; NULL preserves the legacy hook. */
 typedef void FtSoundWord(s32 id, void *pos);
 extern FtSoundWord *ft_hook_func_8001A050_word;
+
+extern int ft_solsw109_wrap;
+
+enum { FTG_SOLSW109_ST1A_9114 = 71004 };
+
+enum { FTG_SOLSW109_SHL_BURST = 71002 };
+
+enum { FTG_SOLSW109_SHL_REGISTER = 71003 };
+
+enum { FTG_SOLSW109_ST0B_NEAR = 71000 };
+
+enum { FTG_SOLSW109_ST19_NEAR = 71001 };
+
+enum {
+    FTG_ST06_D4_DEA8 = 112001,
+    FTG_ST06_D4_DC0C,
+    FTG_ST06_D4_DF9C
+};
+extern FtGenHook *ft_hook_st06_d4;
+
+enum { FTG_ST17_A364 = 68117 };
+
+enum { FTG_ST17_B7A4 = 68118, FTG_5D4E8 };
+extern int ft_st17_timer_wrap;
+
+enum { FTG_ST03_NEAR_STEP = 68120 };
+
+enum { FTG_ST06_NEAR_STEP = 68121 };
+
+enum { FTG_ST06_8520 = 68122 };
+
+enum { FTG_ST08_NEAR_STEP = 119001 };
+
+enum { FTG_ST0D_NEARSTEP = 120001 };
+
+enum { FTG_ST13_NEARSTEP = 120002 };
+
+enum { FTG_ST1B_93EC = 120003 };
+
+enum { FTG_ST05_B680 = 120004 };
+
+enum { FTG_ST05_B544 = 120005 };
+
+enum { FTG_SOLSW122_JOINT = 72200 };
+extern int ft_solsw122_wrap;
+
+enum { FTG_SOLSW122_NEAR_STEP = 72201 };
+
+enum { FTG_SOLSW122_2918 = 72202 };
+
+/* m7-ftcov1d2: typed overlay call boundaries, enabled only by its fixtures. */
+extern int ft_st1a_ftcov1d2_wrap;
+enum { FTG_ST1A_11BF0 = 7201, FTG_ST1A_11C18, FTG_ST1A_124D0,
+       FTG_ST1A_130A8, FTG_ST1A_190C4, FTG_ST1A_190EC };
 
 #endif
 
@@ -708,3 +857,13 @@ extern int ft_stage_sixmode_wrap;
 extern int ft_st1a_damage_step_wrap;
 
 extern int ft_st1a_motion_wrap;
+
+/* Initializer fixtures: observe all five HUD row arguments. */
+typedef void FtHudTake(u8 *, s32, s32, s32, s32);
+extern FtHudTake *ft_hook_Hud_row_take;
+
+/* func_8001E550.c: its two camera calls (FUNCTEST_FIXED_WRAPS, game_80037534.c) */
+typedef void FtCamOrbit(s32 *vec, s32 dist, s32 yaw, s32 pitch);
+typedef void FtCamLook(s32 *eye, s32 *target, s32 unused_c, void *unused_obj);
+extern FtCamOrbit *ft_hook_func_80038324;
+extern FtCamLook *ft_hook_func_800384A4;

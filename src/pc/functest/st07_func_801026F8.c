@@ -1,8 +1,8 @@
 /* DATA-OK: synthetic record bytes, no game data.
- * The 104 B st07 init pair (func_801026F8, func_80102FCC; same asm but the tail
+ * The 104 B st07 init trio (func_801026F8, func_80102FCC, func_80102C18; same asm but the tail
  * call): F9C4(r, 0), 22A8(r, 0, 0), then word stores 0x02000200 at +0x158 and
  * 0x42100200 at +0x15C, f08 reloaded after 22A8 and incremented as a byte, and
- * the tail handler (Stg_step_optional_actor_animation or func_80103080) last.
+ * the tail handler (Stg_step_optional_actor_animation, func_80103080 or func_80102CCC) last.
  * Complete record images are compared at every call and at the return. */
 #include "functest.h"
 #include "wraps.h"
@@ -11,6 +11,7 @@
 #include <string.h>
 void st07__func_801026F8(StgRec *);
 void st07__func_80102FCC(StgRec *);
+void st07__func_80102C18(StgRec *);
 #define REC 0x140000u
 #define WIN 0x200u
 static u8 expected[WIN];
@@ -55,8 +56,9 @@ void functest_st07_func_801026F8(void) {
     for (v = 0; v < 256; v++) {
         exercise(st07__func_801026F8, FTG_ST07_OPTANIM, v, v); cases++;
         exercise(st07__func_80102FCC, FTG_ST07_3080, v, v + 0x81); cases++;
+        exercise(st07__func_80102C18, FTG_ST07_2CCC, v, v + 0x45); cases++;
     }
-    FT_CHECK(cases == 512);
+    FT_CHECK(cases == 768);
     ft_gen_hook = oldhook;
     memcpy(ps1ram + REC, saved, WIN);
 }
