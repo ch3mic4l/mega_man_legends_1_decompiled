@@ -2733,3 +2733,108 @@ Reverted local/parameter proposals (the entire function was restored; no body re
 | `st0b/text.c:func_80100A64` | `var_a0` → `request` | inherited form finding (plain form or uncommented required form) |
 | `st0b/text.c:func_80100AF8` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
 | `st0b/text.c:func_80100FDC` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+
+
+## m7-names20 r1: st1a (2026-11-06)
+
+Naming-only cleanup, largest remaining default-name units first. Existing comments, member spellings, types and executable forms are preserved. Local roles follow their declarations, stores and named calls; no function, global or field symbol is renamed. Families reaching other lanes remain deferred. Required checks and exact Tested SHA are in `.team/m7-names20-r1-report.md`.
+
+### text_8010C530.c
+
+| Function | Applied local/parameter names or proposal | Evidence / disposition |
+|---|---|---|
+| `func_8010C530` | `arg0` → `obj`, `arg1` → `other`, `arg2` → `state_out` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010C688` | `arg0` → `obj`, `arg1` → `other`, `arg2` → `state_out` | Proposal only; existing required device lacks its own codegen comment: reread `other->f09` x3 cached in a new local of the field's own type; existing required device lacks its own codegen comment: reread `other->f10` x3 cached in a new local of the field's own type |
+| `func_8010C784` | `arg0` → `obj`, `arg1` → `other`, `arg2` → `state_out` | Proposal only; existing required device lacks its own codegen comment: reread `other->f09` x4 cached in a new local of the field's own type; existing required device lacks its own codegen comment: reread `other->f10` x4 cached in a new local of the field's own type |
+| `func_8010C8A0` | `arg0` → `obj`, `temp_v0` → `delay`, `temp_v0_2` → `delay_left`, `var_a0` → `next_value` | Proposal only; existing required device lacks its own codegen comment: local `delay_left`: s8 -> s32; existing required device lacks its own codegen comment: local `next_value`: u8 -> u32; existing required device lacks its own codegen comment: local `next_value`: u8 -> s32; existing gated device has a plain matching alternative: cast `(u8)` removed; existing gated device has a plain matching alternative: cast `(s8)` removed |
+| `func_8010C96C` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010CA38` | `arg0` → `obj`, `sp18` → `offset` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010D00C` | `arg0` → `obj`, `temp_s1` → `group` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010D284` | `arg0` → `obj` | Proposal only; existing required device lacks its own codegen comment: local `left`: u8 -> u32; existing required device lacks its own codegen comment: local `left`: u8 -> s32 |
+| `func_8010D2F4` | `arg0` → `obj` | Proposal only; existing required device lacks its own codegen comment: mask `& 0xFF` removed; existing required device lacks its own codegen comment: reread `obj->state` x2 cached in a new local of the field's own type |
+| `func_8010D3D0` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010D448` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010D4B4` | `arg0` → `obj`, `sp10` → `result_words`, `sp20` → `test_params` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010D5B4` | `arg0` → `out_pos`, `arg1` → `heading`, `arg2` → `forward`, `arg3` → `height`, `arg4` → `lateral`, `var_a0` → `adjusted_heading`, `var_s2` → `forward_offset`, `var_s1` → `lateral_offset` | Proposal only; existing required device lacks its own codegen comment: local `forward_offset`: s16 -> s32; existing required device lacks its own codegen comment: local `lateral_offset`: s16 -> s32 |
+| `func_8010D694` | `arg0` → `obj`, `temp_v0` → `spawned` | Proposal only; existing gated device has a plain matching alternative: local `f56`: u16 -> u32 |
+| `func_8010DC90` | `arg0` → `obj`, `temp_s0` → `pos`, `temp_v0` → `heading_result` | Proposal only; existing gated device has a plain matching alternative: cast `(s16)` removed |
+| `func_8010DEA4` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010DEDC` | `arg0` → `obj`, `temp_v0` → `countdown` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010DF28` | `arg0` → `obj`, `temp_v0` → `countdown` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010DFB8` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010E01C` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010E13C` | `arg0` → `obj`, `var_a1` → `play_sound`, `temp_v0` → `countdown`, `temp_v1` → `anim_frame`, `temp_v2` → `state`, `temp_v3` → `type_flags` | Proposal only; existing required device lacks its own codegen comment: local `countdown`: u16 -> u32; existing required device lacks its own codegen comment: local `countdown`: u16 -> s32; existing gated device has a plain matching alternative: local `anim_frame`: u8 -> u32; existing gated device has a plain matching alternative: local `state`: u8 -> u32; existing gated device has a plain matching alternative: local `type_flags`: u8 -> u32; existing gated device has a plain matching alternative: cast `(s16)` removed; existing gated device has a plain matching alternative: cast `(u8)` removed |
+| `func_8010E21C` | `arg0` → `obj`, `var_a0` → `play_sound`, `var_s1` → `finished`, `temp_v0` → `countdown`, `temp_v1` → `anim_frame`, `temp_v2` → `state`, `temp_v3` → `type_flags`, `temp_s2` → `tail` | Proposal only; existing required device lacks its own codegen comment: local `countdown`: u16 -> u32; existing required device lacks its own codegen comment: local `countdown`: u16 -> s32; existing gated device has a plain matching alternative: local `anim_frame`: u8 -> u32; existing gated device has a plain matching alternative: local `state`: u8 -> u32; existing gated device has a plain matching alternative: local `type_flags`: u8 -> u32; existing gated device has a plain matching alternative: cast `(u8)` removed |
+| `func_8010E354` | `arg0` → `obj`, `temp` → `countdown` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010E390` | `arg0` → `obj`, `temp_v0` → `countdown` | Proposal only; existing required device lacks its own codegen comment: local `countdown`: u16 -> u32; existing required device lacks its own codegen comment: local `countdown`: u16 -> s32 |
+| `func_8010E430` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010E470` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010E4F0` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010E564` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010E588` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010E5E0` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010E5F8` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010E624` | `arg0` → `obj` | Proposal only; existing gated device has a plain matching alternative: cast `(s16)` removed |
+| `func_8010E658` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010E6A8` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010EC5C` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010ECF0` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010ED2C` | `arg0` → `obj`, `temp_v0` → `turn_delta` | Proposal only; existing gated device has a plain matching alternative: local `turn_delta`: s16 -> s32; existing gated device has a plain matching alternative: cast `(u8)` removed |
+| `func_8010EDBC` | `arg0` → `obj`, `temp_v0` → `turn_result`, `temp_v0_2` → `turn_delta`, `temp_v1` → `anim_frame` | Proposal only; existing gated device has a plain matching alternative: local `anim_frame`: u8 -> u32; existing gated device has a plain matching alternative: cast `(s16)` removed; existing required device lacks its own codegen comment: cast `(s16)` removed; existing gated device has a plain matching alternative: cast `(u8)` removed |
+| `func_8010EE8C` | `arg0` → `obj`, `temp_v0` → `spawned` | Proposal only; existing required device lacks its own codegen comment: reread `obj->f56` x2 cached in a new local of the field's own type; existing gated device has a plain matching alternative: cast `(u16)` removed; existing gated device has a plain matching alternative: cast `(u8)` removed |
+| `func_8010EF90` | `arg0` → `obj` | Proposal only; existing gated device has a plain matching alternative: cast `(u8)` removed |
+| `func_8010EFB8` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010EFFC` | `arg0` → `obj`, `temp_v0` → `hit_result` | Proposal only; existing gated device has a plain matching alternative: local `hit_result`: s8 -> s32; existing required device lacks its own codegen comment: cast `(s8)` removed |
+| `func_8010F0A4` | `arg0` → `obj` | Proposal only; existing gated device has a plain matching alternative: local `flags`: u16 -> u32; existing gated device has a plain matching alternative: local `h`: u16 -> u32; existing gated device has a plain matching alternative: cast `(u8)` removed; existing gated device has a plain matching alternative: cast `(u16)` removed; existing gated device has a plain matching alternative: cast `(s16)` removed |
+| `func_8010F0D8` | `arg0` → `obj`, `temp_v0` → `countdown` | Proposal only; existing gated device has a plain matching alternative: cast `(u8)` removed |
+| `func_8010F284` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010F5C8` | `arg0` → `obj`, `temp_v0` → `hit_result` | Proposal only; existing gated device has a plain matching alternative: local `hit_result`: s8 -> s32; existing required device lacks its own codegen comment: cast `(s8)` removed |
+| `func_8010F6CC` | `arg0` → `obj` | Proposal only; existing gated device has a plain matching alternative: cast `(s16)` removed |
+| `func_8010F744` | `arg0` → `obj` | Proposal only; existing required device lacks its own codegen comment: local `vx`: s16 -> s32; existing required device lacks its own codegen comment: local `vz`: s16 -> s32; existing required device lacks its own codegen comment: local `d`: s16 -> s32; existing required device lacks its own codegen comment: local `a`: s16 -> s32; existing required device lacks its own codegen comment: local `b`: s16 -> s32; existing gated device has a plain matching alternative: cast `(s16)` removed |
+| `func_8010FADC` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010FC90` | `arg0` → `obj` | Proposal only; existing required device lacks its own codegen comment: cast `(u16)` removed |
+| `func_8010FDE0` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010FFD8` | `arg0` → `hdr` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801101F4` | `arg0` → `obj` | Proposal only; existing required device lacks its own codegen comment: local `tm`: u16 -> u32; existing required device lacks its own codegen comment: local `tm`: u16 -> s32; existing gated device has a plain matching alternative: local `fl`: u8 -> u32; existing gated device has a plain matching alternative: local `st`: u8 -> u32; existing gated device has a plain matching alternative: local `ht`: s16 -> s32; existing gated device has a plain matching alternative: cast `(u16)` removed; existing required device lacks its own codegen comment: reread `obj->f56` x2 cached in a new local of the field's own type; formlint could not validate existing device: reread `obj->f180` x3 cached in a new local of the field's own type |
+| `func_8011059C` | `arg0` → `obj` | Proposal only; existing required device lacks its own codegen comment: local `t`: s16 -> s32; existing gated device has a plain matching alternative: local `st`: u8 -> u32; existing gated device has a plain matching alternative: local `flags`: u8 -> u32 |
+| `func_8011072C` | `arg0` → `obj`, `temp_v1` → `heading` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80110778` | `arg0` → `obj` | Proposal only; existing gated device has a plain matching alternative: cast `(s16)` removed |
+| `func_80110C64` | `arg0` → `obj`, `temp_v0` → `choice` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80110CF4` | `arg0` → `obj`, `temp_v1` → `random_value` | Proposal only; existing gated device has a plain matching alternative: local `random_value`: u16 -> u32 |
+| `func_80110D8C` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80110F54` | `arg0` → `obj` | Proposal only; existing gated device has a plain matching alternative: local `idx`: u8 -> u32 |
+| `func_801110B4` | `arg0` → `obj`, `arg1` → `value` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011146C` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801115A0` | `arg0` → `obj`, `arg1` → `unused_scene`, `arg2` → `cursors` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80111658` | `arg0` → `obj`, `arg1` → `scene`, `arg2` → `cursors` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80111BF0` | `arg0` → `unused`, `arg1` → `cursor`, `arg2` → `index` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80111C18` | `arg0` → `unused`, `arg1` → `cursor`, `arg2` → `index` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80111C40` | `arg0` → `obj`, `arg1` → `text` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80111D88` | `arg0` → `obj` | Proposal only; existing required device lacks its own codegen comment: reread `obj->f0C` x3 cached in a new local of the field's own type |
+| `func_80111E44` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80111F40` | `arg0` → `track_pair`, `arg1` → `index` | Proposal only; inherited D15 carry across an unrelated store; naming-only scope forbids a body repair |
+| `func_80111F60` | `arg0` → `track_pair`, `arg1` → `index` | Proposal only; inherited D15 carry across an unrelated store; naming-only scope forbids a body repair |
+| `func_80111F80` | `arg0` → `obj`, `arg1` → `tracks` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801120E4` | `arg0` → `obj`, `temp_v1` → `height_fixed` | Proposal only; existing gated device has a plain matching alternative: cast `(s16)` removed |
+| `func_80112134` | `arg0` → `obj`, `arg1` → `tracks` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801121AC` | `arg0` → `obj`, `arg1` → `tracks` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80112284` | `arg0` → `obj`, `arg1` → `tracks` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801123AC` | `arg0` → `obj`, `arg1` → `tracks` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80112420` | `arg0` → `obj`, `arg1` → `tracks` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80112494` | `arg0` → `obj`, `arg1` → `unused` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801124D0` | `arg0` → `obj`, `arg1` → `tracks` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011259C` | `arg0` → `obj`, `temp_s1` → `tracks` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011277C` | `arg0` → `obj`, `arg1` → `unused_scene`, `arg2` → `cursor` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80112818` | `arg0` → `obj`, `arg1` → `scene`, `arg2` → `cursor` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80112854` | `arg0` → `obj`, `arg1` → `scene`, `arg2` → `cursor` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80112954` | `arg0` → `obj`, `arg1` → `scene`, `arg2` → `cursor` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80112AA0` | `arg0` → `obj`, `arg1` → `scene`, `arg2` → `cursor` | Proposal only; existing gated device has a plain matching alternative: cast `(u8)` removed |
+| `func_80112C98` | `arg0` → `obj`, `arg1` → `scene`, `arg2` → `cursor` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80112D7C` | `arg0` → `obj`, `arg1` → `scene`, `arg2` → `cursor` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80112DF0` | `arg0` → `obj`, `arg1` → `scene`, `arg2` → `cursor` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80112F48` | `arg0` → `obj`, `arg1` → `scene`, `arg2` → `cursor` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801130A8` | `arg0` → `unused`, `arg1` → `cursor`, `arg2` → `index` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801130D0` | `arg0` → `obj`, `arg1` → `cursor` | Proposal only; existing gated device has a plain matching alternative: local `c`: s8 -> s32 |
+| `func_8011318C` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801131DC` | `arg0` → `obj`, `arg1` → `scene`, `arg2` → `cursors` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80110E20` | `temp_v0` → `turn_delta` | Proposal only; existing gated device has a plain matching alternative: cast `(s16)` removed; existing gated device has a plain matching alternative: cast `(u8)` removed |
