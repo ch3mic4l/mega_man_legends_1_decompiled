@@ -323,6 +323,11 @@ BOTH = {"func_80012345", "func_80012346"}
     'for (int i = 0; i < 2; i += 2) table[i]();',                 # a step other than one
     'helper2(0); helper2(1);',                                    # the helper writes its parameter
     'helper3(0); helper3(1);',                                    # the helper's call is conditional
+    'for (int i = 0; i < (unsigned char)257; i++) table[i]();',   # the r4 probe: a cast bound (257 truncates to 1)
+    '\n#define N (1 + 1)\nfor (int i = 0; i < N; i++) table[i]();',  # a #define'd bound that is no bare literal
+    'for (int i = 0; i <= 2; i++) table[i]();',                   # off by one: index 2 selects no entry
+    'for (char i = 0; i < 2; i++) table[i]();',                   # a char counter
+    'for (int i = 0; i < 2; i++) { int *q = &i; *q = 0; table[i](); }',   # the counter written through its address
 ])
 def test_an_unproven_index_credits_no_entry(tmp_path, body):
     got = fixtures(tmp_path, {"a.c": (
@@ -435,6 +440,58 @@ def test_pointer_flows_into_called_parameters_locals_globals_and_fields(tmp_path
 ])
 def test_a_pointer_with_more_than_one_source_credits_nothing(tmp_path, text):
     assert fixtures(tmp_path, {"a.c": text}) == {}
+
+
+FN2 = 'typedef void Fn(void);\n'
+
+
+@needs_gcc
+@pytest.mark.parametrize("text", [
+    # the r4 probes: a parenthesised store, to a local and to a global
+    FN2 + 'int functest_a(void) { Fn *p = func_80012345; (p) = func_80012346; p(); return 0; }\n',
+    FN2 + 'static Fn *g = func_80012345;\nint functest_a(void) { (g) = func_80012346; g(); return 0; }\n',
+    # a store through the address
+    FN2 + 'int functest_a(void) { Fn *p = func_80012345; *(&p) = func_80012346; p(); return 0; }\n',
+    # a compound store, even of zero
+    FN2 + ('int functest_a(void) { Fn *const t[2] = { func_80012345, func_80012346 }; Fn *const *p = t; p += 0; p[0](); '
+           'return 0; }\n'),
+    # a library call given the address
+    FN2 + ('void *memcpy(void *, const void *, unsigned long);\n'
+           'int functest_a(void) { Fn *p = func_80012345; Fn *q = func_80012346; memcpy(&p, &q, sizeof p); p(); return 0; }\n'),
+    # a helper that may change the pointer
+    FN2 + ('static void set(Fn **pp) { *pp = func_80012346; }\n'
+           'int functest_a(void) { Fn *p = func_80012345; set(&p); p(); return 0; }\n'),
+    # a helper given a writable table
+    FN2 + ('static Fn *t[2] = { func_80012345, func_80012346 };\nstatic void fill(Fn **x) { x[0] = func_80012346; }\n'
+           'int functest_a(void) { fill(t); t[0](); return 0; }\n'),
+    # a table read through a cast
+    FN2 + ('static Fn *const t[2] = { func_80012345, func_80012346 };\n'
+           'int functest_a(void) { Fn **q = (Fn **)t; q[0](); return 0; }\n'),
+    # a writable table aliased by a copy of its address
+    FN2 + ('int functest_a(void) { Fn *t[2] = { func_80012345, func_80012346 }; Fn **q = t; q[0] = func_80012346; '
+           't[0](); return 0; }\n'),
+    # a guarded or parenthesised step
+    FN2 + ('static int n;\nint functest_a(void) { Fn *const t[2] = { func_80012345, func_80012346 }; Fn *const *p = t; '
+           'if (n) ++p; p[0](); return 0; }\n'),
+    FN2 + ('int functest_a(void) { Fn *const t[2] = { func_80012345, func_80012346 }; Fn *const *p = t; (p)++; p[0](); '
+           'return 0; }\n'),
+    # a global whose address a file-scope initialiser takes, written through that alias
+    FN2 + ('static Fn *g = func_80012345;\nstatic Fn **pp = &g;\nstatic void other(void) { *pp = func_80012346; }\n'
+           'int functest_a(void) { g(); return 0; }\n'),
+    # a pointer passed by address to a helper
+    FN2 + ('static Fn *g = func_80012345;\nstatic void keep(Fn **x) { (void)x; }\n'
+           'int functest_a(void) { keep(&g); g(); return 0; }\n'),
+])
+def test_an_unrecognised_write_or_alias_credits_nothing(tmp_path, text):
+    assert fixtures(tmp_path, {"a.c": text}) == {}
+
+
+@needs_gcc
+def test_a_const_object_keeps_its_credit_when_passed_or_aliased(tmp_path):
+    got = fixtures(tmp_path, {"a.c": FN2 + (
+        'static Fn *const t[2] = { func_80012345, func_80012346 };\nstatic void look(Fn *const *x) { (void)x; }\n'
+        'int functest_a(void) { Fn *const *q = t; (void)q; look(t); t[1](); return 0; }\n')})
+    assert got == {"src/pc/functest/a.c": {"func_80012346": "t"}}
 
 
 @needs_gcc
