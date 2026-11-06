@@ -2780,3 +2780,11 @@ No functions promoted: eight fresh typed-store misses and one prior-form screen
 remain unchanged FUNCTIONAL (`docs/hard-m7-solsw134.md`). No new function,
 global, or field name is established, so no names-table row or naming-only
 source change is added. Existing comments and fixtures are unchanged.
+
+## m7-solsw137 r1
+
+No FUNCTIONAL-to-MATCHING promotion in this bounded retry pool. All nine
+functions, existing human comments, variable names, symbol names and fixtures
+remain unchanged. No naming-table row or new proposal is warranted; the
+per-function dispositions and fresh measurements are in
+`docs/hard-m7-solsw137.md`.
