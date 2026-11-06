@@ -2749,3 +2749,10 @@ introduced. Measurements and refusal reasons are in `docs/hard-m7-solsw124.md`.
 ## m7-solsw128 r1
 
 No function was promoted during the bounded retry pass. No naming pass or rename was applied; existing names and comments remain. The function dispositions and measured fresh probes are in `docs/hard-m7-solsw128.md`. No new names-table row is needed.
+
+## m7-solsw130 r1
+
+No promotions or naming changes. All nine assigned functions remain FUNCTIONAL;
+four received new typed-store probes and five were screened against prior attempts.
+The existing names, comments, locals and naming-table rows are unchanged.
+Measurements and refusal reasons are in `docs/hard-m7-solsw130.md`.
