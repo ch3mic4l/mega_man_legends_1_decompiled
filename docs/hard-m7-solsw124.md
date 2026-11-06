@@ -42,3 +42,12 @@ the previously logged inline-only 108/116-byte form was not repeated. New arm du
 The 2026-11-03 early-load permission covers a loaded value before an opaque call, not this address.
 Family copies outside the pool: st06 `func_80115F34`; st0b `func_801028E8`, `func_80102F24`,
 `func_8010355C`; st17 `func_8010787C`. No copy was edited.
+
+### `func_80109FD4` — unchanged FUNCTIONAL
+
+The original D7 body scratch-matches. No earlier hard-log entry was found for this function.
+Replace the early `St19Ent *cursor` local by `(St19Ent *)obj->f4E0` at both script calls:
+**14 differing lines, score 549, 108/120 bytes**. No promotion; original restored.
+The asm keeps the address in s1 across the first script call. Repeated passes of this address do
+not supply the distinct field accesses required by the typed-sub-record ruling (2026-10-26,
+2026-11-02); the early-load ruling (2026-11-03) does not cover address arithmetic.
