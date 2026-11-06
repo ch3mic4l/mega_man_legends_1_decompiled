@@ -3142,3 +3142,22 @@ Naming-only cleanup, largest remaining default-name units first. Existing commen
 | `func_801048F8` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
 | `func_80104A80` | `arg0` → `record`, `temp_s0` → `child_motion`, `sp18` → `tile_pos`, `temp_v1` → `left_tile`, `temp_v1_2` → `right_tile` | Applied; typed record, value flow and calls in this body establish these local roles. |
 | `func_80104BAC` | `arg0` → `controller` | Applied; typed record, value flow and calls in this body establish these local roles. |
+
+### text_8012B97C.c
+
+| Function | Applied local/parameter names or proposal | Evidence / disposition |
+|---|---|---|
+| `func_8012B97C` | `arg0` → `fx` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012BB54` | `arg0` → `fx`, `sp10` → `rect` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012BBEC` | `arg0` → `fx`, `sp10` → `rect` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012BD4C` | `arg0` → `fx`, `sp10` → `rect` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012BEC4` | `arg0` → `fx`, `sp10` → `rect` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012C03C` | `arg0` → `fx`, `sp10` → `rect` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012C1B4` | `arg0` → `fx` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012C228` | `arg0` → `record`, `temp_v1` → `phase`, `var_s1` → `finished` | Proposal only; existing gated device has a plain matching alternative: local `phase`: u8 -> u32; existing gated device has a plain matching alternative: cast `(u8)` removed |
+| `func_8012C2EC` | `arg0` → `object` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012B97C` | New short human comment | Body conditions, stores and calls only; all existing comments preserved. |
+| `func_8012BBEC` | New short human comment | Body conditions, stores and calls only; all existing comments preserved. |
+| `func_8012BD4C` | New short human comment | Body conditions, stores and calls only; all existing comments preserved. |
+| `func_8012BEC4` | New short human comment | Body conditions, stores and calls only; all existing comments preserved. |
+| `func_8012C03C` | New short human comment | Body conditions, stores and calls only; all existing comments preserved. |
