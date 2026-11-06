@@ -2466,3 +2466,25 @@ Deferred candidates; baseline code and comments retained:
 | Address | Proposed locals | Reason |
 |---|---|---|
 | `st03 func_80101064` | `temp_v0` to `spawned` | Existing extentlint findings require a body or layout-annotation change. |
+
+### src/ovl/st03/text_801048E0.c
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st03 0x80104A74` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x80104CFC` | short handler comment | local / comment | The handler body is empty and leaves its argument unchanged. |
+| `st03 0x80104EBC` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x8010A3AC` | `arg0` to `kind` | local / comment | Callers pass the record kind f02, which this helper tests. |
+| `st03 0x8010A44C` | `arg0` to `kind` | local / comment | Callers pass the record kind f02, which this helper tests. |
+| `st03 0x8010A45C` | `arg0` to `kind` | local / comment | Callers pass the record kind f02, which this helper tests. |
+
+Deferred candidates; baseline code and comments retained:
+
+| Address | Proposed locals | Reason |
+|---|---|---|
+| `st03 func_80105178` | `arg0` to `rec`, `temp_a1` to `animation` | Existing extentlint findings require a body or layout-annotation change. |
+| `st03 func_80108194` | `arg0` to `rec` | func_80108194: `(StgSubTail *)&rec->sub` reads past the field `sub` (8 bytes): base the view on the enclosing record, `(T *)((u8 *)rec + 0xOFF) /* PS1-layout */`. |
+| `st03 func_80108560` | `arg0` to `rec` | func_80108560: `(StgSubTail *)&rec->sub` reads past the field `sub` (8 bytes): base the view on the enclosing record, `(T *)((u8 *)rec + 0xOFF) /* PS1-layout */`. |
+| `st03 func_80109AF0` | `arg0` to `rec` | func_80109AF0: `pl[0x14]  [pl = D_800B51B0]` reaches Player_work + 0x14, the field `pos` of PL_WORK: use `PL_WORK *pl = (PL_WORK *)D_800B51B0;` and `pl->pos` (plwork.h: never spell a named field as `D_800B51B0 + n`). |
+| `st03 func_80109E94` | `arg0` to `rec` | func_80109E94: `pl[0x14]  [pl = D_800B51B0]` reaches Player_work + 0x14, the field `pos` of PL_WORK: use `PL_WORK *pl = (PL_WORK *)D_800B51B0;` and `pl->pos` (plwork.h: never spell a named field as `D_800B51B0 + n`). |
+| `st03 func_8010A49C` | `arg1` to `mode` | Existing extentlint findings require a body or layout-annotation change. |
