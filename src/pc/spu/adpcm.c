@@ -35,6 +35,7 @@ u8 pc_spu_adpcm_decode(const u8 *block, s32 *old, s32 *older, s16 *out) {
     int range, filter, j;
     s32 f0, f1;
 
+    /* PS1-layout: the SPU-ADPCM block, byte 0 the header, byte 1 the flags, bytes 2..15 the nibbles */
     block_params(block[0], &range, &filter);
     f0 = pos_table[filter];
     f1 = neg_table[filter];
@@ -48,5 +49,5 @@ u8 pc_spu_adpcm_decode(const u8 *block, s32 *old, s32 *older, s16 *out) {
         *older = *old;
         *old = s;
     }
-    return block[1];
+    return block[1];        /* PS1-layout */
 }

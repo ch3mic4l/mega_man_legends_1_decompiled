@@ -22,6 +22,9 @@ static void check_eq(int64_t got, int64_t want, const char *what, int line) {
 
 #define EQ(got, want) check_eq((int64_t)(got), (int64_t)(want), #got, __LINE__)
 
+/* The key-on mask bits above the 24 voices (bits 24..31), which key on and key off ignore */
+#define NOT_A_VOICE (~((1u << PC_SPU_VOICES) - 1u))
+
 /* psx-spx "4-Point Gaussian Interpolation" table entries the voice checks read (hex as psx-spx writes them) */
 #define G_000 (-1)          /* entries 000h..00Fh are -0001h */
 #define G_080 0x01A8
@@ -37,6 +40,7 @@ static void make_block(u8 *b, int shift, int filter, u8 flags, const u8 *nib) {
     int j;
 
     memset(b, 0, PC_SPU_BLOCK_BYTES);
+    /* PS1-layout: an SPU-ADPCM block, byte 0 the header, byte 1 the flags, bytes 2..15 the nibbles */
     b[0] = (u8)((shift & 0x0F) | (filter & 7) << 4);
     b[1] = flags;
     for (j = 0; j < PC_SPU_BLOCK_SAMPLES; j++) {
@@ -68,6 +72,7 @@ static int64_t floor_div(int64_t a, int64_t d) {
 static const int ref_filters[8][2] = {{0, 0}, {60, 0}, {115, -52}, {98, -55}, {122, -60}, {0, 0}, {0, 0}, {0, 0}};
 
 static void ref_decode(const u8 *b, int64_t *old, int64_t *older, int64_t *out) {
+    /* PS1-layout: an SPU-ADPCM block, byte 0 = shift | filter << 4, bytes 2..15 the nibbles */
     int shift = b[0] & 0x0F;
     int filter = (b[0] >> 4) & 7;
     int64_t div = (int64_t)1 << (shift >= 13 ? 9 : shift);  /* psx-spx: 13..15 "Same as 9" */
@@ -511,11 +516,11 @@ static void test_voice_masks(void) {
     for (v = 0; v < PC_SPU_VOICES; v++) {
         set_voice(v, 0x6000, 0x6000, 0x4000);
     }
-    pc_spu_key_on(0xFF000000u);     /* no voice 24..31 */
+    pc_spu_key_on(NOT_A_VOICE);
     for (v = 0; v < PC_SPU_VOICES; v++) {
         EQ(pc_spu_voice_state(v).phase, PC_SPU_PHASE_OFF);
     }
-    pc_spu_key_on((1u << 0) | (1u << 5) | (1u << 23) | 0xFF000000u);
+    pc_spu_key_on((1u << 0) | (1u << 5) | (1u << 23) | NOT_A_VOICE);
     for (v = 0; v < PC_SPU_VOICES; v++) {
         int on = v == 0 || v == 5 || v == 23;
 
