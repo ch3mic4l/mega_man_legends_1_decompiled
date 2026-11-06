@@ -70,20 +70,57 @@ def test_a_replaced_symbol_is_not_tested_by_a_plain_reference():
 
 # --- family --------------------------------------------------------------------------------------
 
-def test_family_same_c_after_address_shape():
+def test_the_same_c_as_a_tested_member_is_no_credit():
+    # review m7-untested1 P1: st00 func_80110070's fixture calls only st00__func_80110070, never st13's copy
     a = "{ func_80110000(D_800A0000); func_80110000(1); }"
     b = "{\n    func_80102000(D_800B0000);\n    func_80102000(1);\n}"
     units = [unit("st00", [rec("st00", "func_80110070", a)]), unit("st13", [rec("st13", "func_80102C7C", b)])]
     fams = [[("st00", "func_80110070"), ("st13", "func_80102C7C")]]
-    got = classes(uf.classify(units, {"st00_func_80110070"}, {}, fams))
-    assert got[("st13", "func_80102C7C")] == ("family", "same C as st00 func_80110070 (registry st00_func_80110070)")
+    fixtures = {"src/pc/functest/st00_func_80110070.c": {"st00__func_80110070": ""}}
+    got = classes(uf.classify(units, {"st00_func_80110070"}, fixtures, fams))
+    assert got[("st00", "func_80110070")] == ("tested", "registry st00_func_80110070")
+    assert got[("st13", "func_80102C7C")] == ("untested", "family st00 func_80110070 is tested, but no fixture calls this member")
 
 
 def test_family_with_other_c_stays_untested():
     units = [unit("st00", [rec("st00", "func_80102410", "{ return 1; }")]), unit("st1a", [rec("st1a", "func_801074DC", "{ return 2; }")])]
     fams = [[("st00", "func_80102410"), ("st1a", "func_801074DC")]]
     got = classes(uf.classify(units, {"st00_func_80102410"}, {}, fams))
-    assert got[("st1a", "func_801074DC")] == ("untested", "family st00 func_80102410 is tested, but its C differs")
+    assert got[("st1a", "func_801074DC")] == ("untested", "family st00 func_80102410 is tested, but no fixture calls this member")
+
+
+def test_family_member_called_directly_is_tested():
+    units = [unit("st00", [rec("st00", "func_80106974")]), unit("st09", [rec("st09", "func_80109FA0")])]
+    fams = [[("st00", "func_80106974"), ("st09", "func_80109FA0")]]
+    fixtures = {"src/pc/functest/x.c": {"st09__func_80109FA0": "", "st00__func_80106974": "copies"}}
+    got = classes(uf.classify(units, set(), fixtures, fams))
+    assert got[("st09", "func_80109FA0")] == ("tested", "src/pc/functest/x.c")      # a body call wins over the table
+    assert got[("st00", "func_80106974")] == ("family", "src/pc/functest/x.c (table copies)")
+
+
+def test_family_member_through_an_exercised_family_table():
+    units = [unit("st00", [rec("st00", "func_80106974")]), unit("st09", [rec("st09", "func_80109FA0")]),
+             unit("st0a", [rec("st0a", "func_8010A000")])]
+    fams = [[("st00", "func_80106974"), ("st09", "func_80109FA0"), ("st0a", "func_8010A000")]]
+    fixtures = {"src/pc/functest/x.c": {"st09__func_80109FA0": "copies", "__real_st00__func_80106974": "copies"}}
+    got = classes(uf.classify(units, set(), fixtures, fams, replaced={"st00__func_80106974"}))
+    assert got[("st09", "func_80109FA0")] == ("family", "src/pc/functest/x.c (table copies)")
+    assert got[("st00", "func_80106974")] == ("family", "src/pc/functest/x.c (table copies) (__real_)")
+    # a member the table does not hold is not covered by its siblings
+    assert got[("st0a", "func_8010A000")] == ("untested", "family st00 func_80106974 is family, but no fixture calls this member")
+
+
+def test_a_table_entry_of_a_non_family_function_is_a_dispatch_call():
+    units = [unit("st03", [rec("st03", "func_8010B2CC")])]
+    got = classes(uf.classify(units, set(), {"src/pc/functest/a.c": {"st03__func_8010B2CC": "states"}}))
+    assert got[("st03", "func_8010B2CC")] == ("tested", "src/pc/functest/a.c (table states)")
+
+
+def test_a_family_member_covers_its_static_helper():
+    units = [unit("st09", [rec("st09", "func_80109FA0", "{ Help(); }"), rec("st09", "Help", "{ }", helper=True, static=True)])]
+    fams = [[("st00", "func_80106974"), ("st09", "func_80109FA0")]]
+    got = classes(uf.classify(units, set(), {"src/pc/functest/x.c": {"st09__func_80109FA0": "copies"}}, fams))
+    assert got[("st09", "Help")] == ("caller", "called by func_80109FA0")
 
 
 def test_family_with_no_tested_member_stays_untested():

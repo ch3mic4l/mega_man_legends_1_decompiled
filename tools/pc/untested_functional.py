@@ -9,14 +9,16 @@ listed too, with no size. The `$sp` helpers (main func_80017618/func_80017668, s
 asm for good and are never listed.
 
 Each one gets a class:
-  tested    the registry (src/pc/functest/main.c) has an entry `name` or `<unit>_name` (`main_name` or `name` for main), or a fixture's
-            code refers to its PC symbol (`<unit>__name` for an overlay, `name` for main) or to `__real_<symbol>`. A function the test
+  tested    the registry (src/pc/functest/main.c) has an entry `name` or `<unit>_name` (`main_name` or `name` for main), or a reached
+            fixture body names its PC symbol (`<unit>__name` for an overlay, `name` for main) or `__real_<symbol>` (a call), or a
+            reached table holds it and it is no family member (a dispatch call). A function the test
             build replaces (`--wrap`, FUNCTEST_DOUBLES, FUNCTEST_OVL_DOUBLES in tools/pc/configure_pc.py) counts only by the registry,
             `__real_` or FUNCTEST_REAL_ALIAS: a plain reference reaches the wrapper or the double. Only an externally linked definition
             counts: a `static` one has internal linkage, no registry name or fixture symbol reaches it (coverage is keyed by translation
             unit and name).
-  family    a member of its family (tools/families.py: the same masked asm) is tested and has the same NON_MATCHING C, after cpp, with
-            whitespace collapsed and `func_`/`D_`/`jtbl_` addresses taken by position: the test of that member runs this code.
+  family    a family member (tools/families.py: the same masked asm) whose only fixture evidence is an entry of a reached table (an
+            exercised family dispatch table: the fixture runs every overlay's copy through it). The same C as a tested member is no
+            credit: that member's test runs another overlay's copy, with its own bindings (such a member stays untested, with a note).
   caller    a `static` helper with no symbol of its own in the object, called (directly or through other helpers) by a tested, family or
             caller function of its own translation unit: its caller's test runs it.
   untested  everything else.
@@ -61,7 +63,6 @@ REGISTRY_RE = re.compile(r'\{\s*"([^"]+)"\s*,\s*functest_\w+\s*\}')
 COMMENT_RE = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
 STRING_RE = re.compile(r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'')
 IDENT_RE = re.compile(r"\b[A-Za-z_]\w*\b")
-ADDR_RE = re.compile(r"\b(?:func|D|jtbl)_[0-9A-Fa-f]{8}\b")
 STATIC_RE = re.compile(r"\bstatic\b")
 
 
@@ -329,16 +330,6 @@ def replaced_symbols():
 
 # --- the functions of a unit ---------------------------------------------------------------------
 
-def norm_body(body):
-    return " ".join(body.split())
-
-
-def shape_body(body):
-    """The body with every `func_`/`D_`/`jtbl_` address replaced by its position of first use (a family copy names other addresses)."""
-    idx = {}
-    return ADDR_RE.sub(lambda m: f"@{idx.setdefault(m.group(0), len(idx))}", norm_body(body))
-
-
 def def_line(root, files, name, fallback_file):
     """`path:line` of the column-0 definition of `name` in `files`, else of its INCLUDE_ASM line, else the file alone."""
     head = re.compile(r"^[A-Za-z_][^;{}=\n]*\b" + re.escape(name) + r"\s*\([^;{]*(?:\{|$)")
@@ -404,28 +395,44 @@ def scan_unit(root, unit, flags=None):
 # --- the classes ---------------------------------------------------------------------------------
 
 def classify(units, registry, fixtures, families=(), replaced=frozenset(), real_alias=None, links=None):
-    """Sets `class` and `evidence` on every record of `units` ([{unit, records, defs}], from `scan_unit`) and returns the records.
+    """Sets `class` and `evidence` on every record of `units` ([{unit, tu, records, defs, static_defs}], from `scan_unit`) and returns
+    the records.
 
-    `registry`: registry names; `fixtures`: {path: identifiers}; `families`: iterables of (unit, name); `replaced`: PC symbols the test
+    `registry`: registry names; `fixtures`: {path: {name: via}} (`load_fixtures`: via "" for a call from a reached body, else the reached
+    table that holds it; a plain set of names counts as calls); `families`: iterables of (unit, name); `replaced`: PC symbols the test
     build wraps or doubles; `real_alias`: {symbol: alias that reaches the real one}."""
     real_alias = real_alias or {}
     links = set(links or ()) | {u["unit"] for u in units}
     reg = registry_targets(registry, links)
+    fam_of = {}
+    for fam in families:
+        members = [tuple(m) for m in fam]
+        for m in members:
+            if len(members) > 1:
+                fam_of.setdefault(m, members)
     by_ident = collections.defaultdict(list)
     for path, idents in fixtures.items():
-        for ident in idents:
-            by_ident[ident].append(path)
+        for ident, via in (idents.items() if isinstance(idents, dict) else ((i, "") for i in idents)):
+            by_ident[ident].append((path, via))
 
     def tested(unit, name):
+        """(class, evidence) or None: `tested` by the registry or a call from a reached fixture body; an entry of a reached table only
+        is `family` for a family member (an exercised family dispatch table), else `tested` (a dispatch call)."""
         if (unit, name) in reg:
-            return f"registry {reg[(unit, name)]}"
+            return "tested", f"registry {reg[(unit, name)]}"
         sym = pc_symbol(unit, name)
         refs = [f"__real_{sym}"] + ([real_alias[sym]] if sym in real_alias else [])
         if sym not in replaced:
             refs.append(sym)
+        table = None
         for ref in refs:
-            if by_ident.get(ref):
-                return by_ident[ref][0] + (" (__real_)" if ref.startswith("__real_") else "")
+            tag = " (__real_)" if ref.startswith("__real_") else ""
+            for path, via in sorted(by_ident.get(ref, ()), key=lambda pv: (pv[1] != "", pv)):
+                if not via:
+                    return "tested", path + tag
+                table = table or (f"{path} (table {via}){tag}")
+        if table:
+            return ("family" if (unit, name) in fam_of else "tested"), table
         return None
 
     # keyed by (translation unit, name): a static has internal linkage, so no registry name or fixture symbol reaches it; it is
@@ -443,34 +450,19 @@ def classify(units, registry, fixtures, families=(), replaced=frozenset(), real_
             if t:
                 tested_c[(tu, name)] = tested_sym[(u["unit"], name)] = t
     for tu, r in recs:
-        t = tested_c.get((tu, r["name"]))
-        r["class"], r["evidence"] = ("tested", t) if t else (None, None)
+        r["class"], r["evidence"] = tested_c.get((tu, r["name"]), (None, None))
     recs = [r for _, r in recs]
 
-    # family: a tested member with the same C
-    fam_of = {}
-    for fam in families:
-        members = [tuple(m) for m in fam]
-        for m in members:
-            fam_of.setdefault(m, members)
-    bodies = {}
-    for u in units:
-        for name, body in u["defs"].items():
-            bodies[(u["unit"], name)] = body
-    note = {}                                     # why an untested one is: a tested family member with other C, a helper nobody calls
+    # family: no credit for the same C alone (another overlay's copy has its own bindings): a member is covered only when a fixture
+    # calls it (above); an uncovered one says which member is
+    note = {}                                     # why an untested one is: a covered family member, a helper nobody calls
     for r in recs:
-        if r["class"]:
-            continue
         key = (r["unit"], r["name"])
-        mine = bodies.get(key)
-        for other in fam_of.get(key, ()):
-            if other == key or other not in tested_sym or other not in bodies:
-                continue
-            theirs = bodies[other]
-            if norm_body(theirs) == norm_body(mine) or shape_body(theirs) == shape_body(mine):
-                r["class"], r["evidence"] = "family", f"same C as {other[0]} {other[1]} ({tested_sym[other]})"
-                break
-            note.setdefault(id(r), f"family {other[0]} {other[1]} is tested, but its C differs")
+        if r["class"] or key not in fam_of:
+            continue
+        other = next((m for m in fam_of[key] if m != key and m in tested_sym), None)
+        if other:
+            note[id(r)] = f"family {other[0]} {other[1]} is {tested_sym[other][0]}, but no fixture calls this member"
 
     # caller: a static helper of a covered definition, to a fixed point
     for u in units:
