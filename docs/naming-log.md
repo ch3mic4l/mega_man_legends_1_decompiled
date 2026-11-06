@@ -3174,3 +3174,10 @@ Naming-only cleanup, largest remaining default-name units first. Existing commen
 |---|---|---|
 | `func_801014A4` | `arg0` → `owner` | Applied; typed record, value flow and calls in this body establish these local roles. |
 | `func_80103448` | `arg0` → `controller` | Applied; typed record, value flow and calls in this body establish these local roles. |
+
+### text_80105278.c
+
+| Function | Applied local/parameter names or proposal | Evidence / disposition |
+|---|---|---|
+| `func_80106278` | New short human comment | Body conditions, stores and calls only; all existing comments preserved. |
+| `func_80106F38` | New short human comment | Body conditions, stores and calls only; all existing comments preserved. |
