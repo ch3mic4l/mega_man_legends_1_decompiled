@@ -2889,3 +2889,14 @@ Each file was checked against solsw123 through solsw138 and farmhits/lane4/lane3
 | `func_80108B04` | `arg0` → `record_bytes` |
 | `func_80109F90` | `arg0` → `record_bytes` |
 | `func_8010B450` | `arg0` → `record_bytes` |
+
+### st14/text_80106850.c
+
+4 functions; 4 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80106B74` | `arg0` → `rec` |
+| `func_80108028` | `temp_a1` → `saved_word28` |
+| `func_80106850` | `arg0` → `rec` |
+| `func_80107208` | `arg0` → `rec` |
