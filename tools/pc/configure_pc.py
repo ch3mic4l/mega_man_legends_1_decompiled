@@ -426,7 +426,7 @@ FUNCTEST_FX_WRAPS = ["func_80031598", "func_80042734", "func_800426F8"]
 # src/pc/functest/wraps.c holds the strong `<id>__<name>` (FTG_D) that calls the generic hook or the production function
 # st05_func_8012114C.c: retain its next-cell recording double after the callee becomes C.
 # st05_func_80113E6C.c: paired actor helpers; st05_func_80125880.c: hit/spin helpers.
-FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_animation", "func_80103080", "Stg_step_scheduled_actor", "Stg_step_scheduled_actor_alt", "Stg_reset_byte_scripts", "Stg_step_byte_scripts"]), ("st02", ["func_801002C8", "func_80104448", "Stg_scene_init_script", "func_80101C80", "func_8010032C"]), ("st06", ["func_8010338C", "func_801033F8", "func_80116AD4",
+FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_animation", "func_80103080", "func_80102CCC", "Stg_step_scheduled_actor", "Stg_step_scheduled_actor_alt", "Stg_reset_byte_scripts", "Stg_step_byte_scripts"]), ("st02", ["func_801002C8", "func_80104448", "Stg_scene_init_script", "func_80101C80", "func_8010032C", "func_80102914"]), ("st06", ["func_8010338C", "func_801033F8", "func_80116AD4",
                                     "func_80105C3C",
                                     "func_80105CE0",
                                     "func_80116A8C",
@@ -465,11 +465,16 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_80101C94",
                                   "Stg_near_actor_step"]),
                         # the 424 B family of st03 (walker424.h; src/pc/functest/st12_func_80106F28.c, st1b_func_8010A380.c, st19_func_8010B64C.c): the snap and step callees of the walker's heading step
-                        ("st15", ["func_801002B8"]),
+                        ("st15", ["func_801002B8", "func_80100200"]),
+                        # st16_func_8010163C.c: the tail callees of the 116 B pair; st16_func_801012A0.c, st16_func_80101D24.c: the
+                        # phase dispatchers and script callees of the two vertex steppers.
+                        ("st16", ["func_801016B0", "func_80102190", "func_80101264", "func_801014A4", "func_801014CC",
+                                  "func_801014F4", "func_80101CE8", "func_80101F34", "func_80101F5C", "func_80101F84",
+                                  "func_80101FAC", "func_80101FD4", "func_80100270"]),
                         # st1e_func_80101CB8.c: the init handler's next-step callee (C, same overlay)
                         ("st1e", ["func_80101E3C"]),
                         ("st0f", ["func_80103C28", "func_80103CD8", "func_80103E08",
-                                  "Stg_near_actor_step"]),
+                                  "Stg_near_actor_step", "func_80100210"]),
                         ("shl_02", ["func_800D8F08", "Stg_near_obj_register"]),
                         ("shl_03", ["func_800D8C6C", "Shl_spawn_trail_effect", "Shl03_register_collision"]),
                         ("shl_05", ["Shl05_update_distance_value", "Shl05_resolve_shot_contact"]),
@@ -529,7 +534,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_8010390C",
                                   "func_80103CB8",
                                   "func_80103C90",
-                                  "Stg_near_actor_step"]),
+                                  "Stg_near_actor_step", "func_80100358"]),
                         # st0b_func_801058E4.c: waypoint steps; st0b_func_801048FC.c: component steps.
                         ("st0b", ["func_801123C0", "Stg_rowtab_create", "func_80106C90", "func_80106F6C", "func_80106550", "func_80106E4C", "func_80117938", "func_80117A74",
                                     "func_80103BC8",
@@ -550,9 +555,9 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_8010F8B8",
                                   "func_8010ED0C",
                                   "func_8010EFF8",
-                                  "func_8010EE98"]),
+                                  "func_8010EE98", "func_801003B0"]),
                         # st1d func_80113788's test (src/pc/functest/st1d_func_80113788.c): the init routine its state 0 calls and the answer routine its state 1 calls, in its own overlay
-                        ("st1d", ["func_8011309C", "func_80113B18", "func_8010D424", "func_80108808", "func_80113ACC"]),
+                        ("st1d", ["func_8011309C", "func_80113B18", "func_8010D424", "func_80108808", "func_80113ACC", "func_80100460"]),
                         # st08_func_80105F1C.c: move step; st08_func_801018CC.c: score-scene helpers (same overlay).
                         ("st08", ["func_8010BCBC", "func_8010BD3C", "func_80105B9C", "func_8010B248", "func_8010B774", "func_80101508", "func_8010159C", "func_80101604", "func_80101798", "func_80101858",
                                   "Stg_near_actor_step"]),
@@ -592,7 +597,10 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_80107498",
                                   "func_801074B8",
                                   "func_8010A364",
-                                  "func_8010B7A4"]),
+                                  "func_8010B7A4", "func_80100704"]),
+                        # the controller's next step each Stg_entry_setup copy ends with (src/pc/functest/st0a_Stg_entry_setup.c); the
+                        # tails of st0d, st0f, st14, st15, st16, st17 and st1d are in their overlays' tuples above
+                        ("st1c", ["func_801001D0"]), ("st18", ["func_801001D8"]), ("st1e", ["func_8010028C"]),
                         # the SUPPORT screen's draw and its camera interpolation, called by the step functions in their own overlay (Support_roll_talk_step's test: src/pc/functest/support_Support_roll_talk_step.c)
                         ("support", ["func_801D8490", "func_801D8B68", "Support_roll_menu_talk", "Support_roll_weapons_menu", "Support_roll_item_menu", "Support_roll_car_menu", "func_801DBBE0", "func_801D9504", "func_801DB1C0", "func_801D9388", "func_801DA7DC", "func_801D952C", "func_801D9794", "Support_roll_enhance_choice"]),
                         ("shl_0a", ["func_800D8BE8",

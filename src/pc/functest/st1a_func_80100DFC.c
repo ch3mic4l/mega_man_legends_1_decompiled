@@ -47,7 +47,7 @@ void st1a__func_80100DFC(StgRec *arg0);
 #define G_96F8 0x001396F8u
 #define NFLAW 15
 #define MAXCALL 10
-#define K_48C60 190 /* the log kind of Map_cell_tile (own hook) */
+#define K_48C60 FTG_N /* the log kind of Map_cell_tile (own hook) */
 
 typedef struct {
     int kind;
