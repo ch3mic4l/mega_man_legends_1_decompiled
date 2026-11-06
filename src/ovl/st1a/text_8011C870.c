@@ -269,11 +269,11 @@ extern s8 D_80132F10[];
  * the step is 0, sets sub fields and calls func_8001A050(0x1EB) (plus 0x1FC one time in four by
  * rand() & 3); 2 turns toward the player and adds D_80132F10[fA4] to pos.y; 3 waits for fA7 < 0
  * (func_8001A050(0x1EC)); 4 turns toward the player for the first 9 counts of the halfword at
- * sub+0xC8, calls func_8002FEA4(arg0, 0x400, 0, 0), ends when func_8011E9E8(&pos) is 0
+ * sub+0xC8, calls func_8002FEA4(record, 0x400, 0, 0), ends when func_8011E9E8(&pos) is 0
  * (func_8001A050(0x1ED)) and spawns a func_80031618 effect at the position at record offset
  * 0x1D8 or 0x1F8 (by mask 0x01 of the scratchpad halfword at +2), with y -0x1F; 5 sets sub
  * fields; 6 lowers pos.y by 0xA (floor -0x33) and turns toward a target built from the pos; 7
- * calls func_8002FEA4(arg0, -0x1E0, 0, 0) until func_8011EAC0(&pos) is nonzero; 8 sets f09 to 1,
+ * calls func_8002FEA4(record, -0x1E0, 0, 0) until func_8011EAC0(&pos) is nonzero; 8 sets f09 to 1,
  * state to 0, f0B to 0. */
 void func_8011CE4C(StgRec *record) {
     u8 *s = (u8 *)record + 0x440; /* PS1-layout: the sub-record at record offset 0x440 */
@@ -437,9 +437,9 @@ PS1_LAYOUT(StgChaseShot, 0xB4);
  * it counts the sub's fC0 up (once it reaches 0x14 it picks the next state: state + 1, 6 or 5)
  * and blends f1C/f20/f24 and pos from sub.pos and sub.fA8 on every such frame; with
  * fA4 below 0x10 it aims sub.pos at the player and adds D_80132F20[fA4] to pos.y. State 4 with
- * fA4 < 0x18 spawns a func_80031518 record, then when func_8011F150(arg0, -5) is nonzero and fA7
+ * fA4 < 0x18 spawns a func_80031518 record, then when func_8011F150(record, -5) is nonzero and fA7
  * < 0 sets state 0xF. State 5 and 6 aim sub.pos (player-based, or (0, -1, 0x400)), turn toward
- * it and call func_8011F150(arg0, 0); when fA7 < 0 they set state 3. State 15 sets f09 to 1,
+ * it and call func_8011F150(record, 0); when fA7 < 0 they set state 3. State 15 sets f09 to 1,
  * state to 0, f0B to 0. */
 void func_8011D240(StgRec *record) {
     StgChaseSub *sub;
@@ -730,7 +730,7 @@ void func_8011DA38(StgRec *arg0) {
 /* Per frame, switch on state, with the sub-record at record offset 0x440. State 0 copies the
  * StgPos at D_800B51C4 into it; 1 turns toward it with func_80031BEC (step added to f56) and,
  * once the step is 0, sets sub fields and spawns a func_80031518 object that is stored in
- * sub.fD8 and given the addresses of D_800B5558 and arg0; 2 turns toward D_800B51C4 and waits
+ * sub.fD8 and given the addresses of D_800B5558 and record; 2 turns toward D_800B51C4 and waits
  * for fA7 < 0; 3 when fA4 is 9 calls func_8001A050(0x1FD) and sets fC to 1 on the object in
  * sub.fD8, then waits for fA7 < 0; 4 sets f09 to 1, state to 0, f0B to 0. States 0 to 3 end by
  * advancing state. States 5 to 8 do nothing. */
@@ -823,7 +823,7 @@ extern s8 D_80132F58[];
 extern s16 D_800BAEB0[];
 extern s16 D_800BBCF8[];
 
-/* A boss's attack sequence, one step per frame by arg0->state: 0 (and 10) takes the player's position as the target; 1 turns towards
+/* A boss's attack sequence, one step per frame by record->state: 0 (and 10) takes the player's position as the target; 1 turns towards
  * it, then spawns the glow effect it carries between the two points at 0x1D8 / 0x1F8, plays two sounds and requests animation 8; 2 throws
  * dust around itself, rises by the per-frame table D_80132F58 and moves the glow, then animation 9; 3..14 turn towards the player with an
  * alternating -0x40 / +0x40 bias, each ending its animation with a quake from one of the two points; 15 waits, 16 hands back to step 0. */
@@ -1154,7 +1154,7 @@ s32 func_8011EA54(s16 *pos) {
     return 0;
 }
 
-/* Returns 1 when the squared distance of the s16 pair (arg0[0], arg0[2] - 0x400) is at most
+/* Returns 1 when the squared distance of the s16 pair (pos[0], pos[2] - 0x400) is at most
  * 0xC5C0F, else 0. */
 s32 func_8011EAC0(s16 *pos) {
     s32 dx = pos[0];
@@ -1188,7 +1188,7 @@ extern u32 D_80133040[][4];
 
 /* Fires func_800341BC for the 18 points of D_80132F90: each point's offset is rotated by its joint's matrix (record 0x240 + joint * 32), moved
  * to the joint's position (0x180 + joint * 8) and passed with the point's size and the slot 0x448 + i * 8; the colour word comes from D_80133020
- * (points 0..7) or D_80133040 (points 8..17, last argument 0x80), row = the word at 0x520, column arg1. */
+ * (points 0..7) or D_80133040 (points 8..17, last argument 0x80), row = the word at 0x520, column color_index. */
 void func_8011EAFC(StgRec *record, s32 color_index) {
     SVECTOR v;
     s32 i;
@@ -1354,7 +1354,7 @@ void func_8011ED6C(StgRec *record) {
     }
 }
 
-/* Adds arg1 to pos.y (16-bit); when the result is below -0x32 sets pos.y to -0x33 and returns 1,
+/* Adds height_step to pos.y (16-bit); when the result is below -0x32 sets pos.y to -0x33 and returns 1,
  * else returns 0. Always sets f1C, f20, f24 to pos.x, pos.y, pos.z shifted left by 16. */
 s32 func_8011F150(StgRec *record, s32 height_step) {
     s16 next_height;
@@ -1373,7 +1373,7 @@ s32 func_8011F150(StgRec *record, s32 height_step) {
     return clamped;
 }
 
-/* Adds arg1 to pos.y (16-bit); when the result is -1 or more sets pos.y to -1 and returns 1,
+/* Adds height_step to pos.y (16-bit); when the result is -1 or more sets pos.y to -1 and returns 1,
  * else returns 0. Always sets f1C, f20, f24 to pos.x, pos.y, pos.z shifted left by 16. */
 s32 func_8011F1AC(StgRec *record, s32 height_step) {
     s16 next_height;
@@ -1514,7 +1514,7 @@ void func_8011F578(StgRec *record) {
 
     record->f00 |= 0x22;
     *(u16 *)((u8 *)record + 0x9A) = 0; /* PS1-layout */
-    /* `arg0->f0F` is read 5 times: cached in a local it gives 33 differing lines (452 -> 436 B) (formlint) */
+    /* `record->f0F` is read 5 times: cached in a local it gives 33 differing lines (452 -> 436 B) (formlint) */
     flags = record->f0F;
     if (!(flags & 1)) {
         *((u8 *)record + 0x96) = 0x40; /* PS1-layout */
@@ -1603,11 +1603,11 @@ void func_8011F73C(StgRec *record) {
         func_8002CA10(&record->pos, 0x30, 0x200, 0);
     }
     if ((record->f0B != 0) && (record->pos.y < 0)) {
-        /* Caching arg0->f44: formlint 17 differing lines. */
+        /* Caching record->f44: formlint 17 differing lines. */
         record->f44 = record->f44 + record->f4C;
-        /* Caching arg0->f46: formlint 16 differing lines. */
+        /* Caching record->f46: formlint 16 differing lines. */
         record->f46 = record->f46 + record->f4E;
-        /* Caching arg0->f48: formlint 21 differing lines. */
+        /* Caching record->f48: formlint 21 differing lines. */
         record->f48 = record->f48 + record->f50;
         record->f1C = record->f1C + (s32)((u32)(s32)record->f44 << 8);
         record->f20 = record->f20 + (s32)((u32)(s32)record->f46 << 8);
@@ -1658,7 +1658,7 @@ void func_8011F9A4(StgRec *record) {
     func_800318D8((u8 *)record);
 }
 
-/* Sets arg1's kind to 7, f2 to 0x80, f3 to 0x42 and f38 to the record's pos. */
+/* Sets effect's kind to 7, f2 to 0x80, f3 to 0x42 and f38 to the record's pos. */
 void func_8011FA10(StgRec *record, StgFx *effect) {
     effect->kind = 7;
     effect->f2 = 0x80;
@@ -1666,7 +1666,7 @@ void func_8011FA10(StgRec *record, StgFx *effect) {
     effect->f38 = record->pos;
 }
 
-/* Sets arg1's kind to 3, f2 to 0x83, f3 to 0, f1C to pos.x, f1E to -1 and f20 to pos.z. */
+/* Sets effect's kind to 3, f2 to 0x83, f3 to 0, f1C to pos.x, f1E to -1 and f20 to pos.z. */
 void func_8011FA50(StgRec *record, StgFx *effect) {
     effect->kind = 3;
     effect->f2 = 0x83;
@@ -2046,13 +2046,13 @@ void func_80120638(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* Returns 1 when func_8003648C(arg0 + 0xCC, arg0) is nonzero, else 0. */
+/* Returns 1 when func_8003648C(record_bytes + 0xCC, record_bytes) is nonzero, else 0. */
 s32 func_80120658(u8 *record_bytes) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
     return func_8003648C(record_bytes + 0xCC, record_bytes) != 0;
 }
 
-/* Returns 1 when func_8003648C(arg0 + 0xCC, arg0) is 0, else 0. */
+/* Returns 1 when func_8003648C(record_bytes + 0xCC, record_bytes) is 0, else 0. */
 s32 func_8012067C(u8 *record_bytes) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
     return func_8003648C(record_bytes + 0xCC, record_bytes) == 0;
