@@ -3082,3 +3082,49 @@ Naming-only cleanup, largest remaining default-name units first. Existing commen
 | `Stg_anim_start` | `arg0` → `record`, `temp_v0` → `entry_address`, `temp_v1` → `duration`, `temp_a0` → `image_high`, `temp_v0_b` → `image_low` | Applied; typed record, value flow and calls in this body establish these local roles. |
 | `func_8012B5D4` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
 | `Stg_anim_palette_step` | `arg0` → `record`, `sp10` → `unused_frame` | Proposal only; existing unused frame justified by sibling overlays, not a same-overlay sibling; no frame assumptions introduced |
+
+### text_80124060.c
+
+| Function | Applied local/parameter names or proposal | Evidence / disposition |
+|---|---|---|
+| `func_80124060` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80124618` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80124AB4` | `arg0` → `record`, `temp_s1` → `sub` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80124B18` | `arg0` → `record`, `arg1` → `unused`, `arg2` → `sub_data` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80124BA8` | `arg0` → `fx`, `arg1` → `partner_data`, `arg2` → `sub_data` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80125240` | `arg0` → `fx`, `arg1` → `partner`, `arg2` → `sub` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012533C` | `arg0` → `fx`, `arg1` → `partner`, `arg2` → `sub` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80125438` | `arg0` → `record`, `arg1` → `sub`, `sp10` → `scale`, `temp_s0` → `matrix` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801255CC` | `arg0` → `record`, `temp_v0` → `spawned` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80125B34` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80125B50` | `arg0` → `record` | Proposal only; existing unused frame local justified by other overlays; same-overlay sibling frame not attested |
+| `func_80125DB4` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80126224` | `arg0` → `record`, `temp_s1` → `sub` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80126288` | `arg0` → `record`, `arg1` → `unused_scene`, `arg2` → `unused_sub` | Proposal only; existing gated device has a plain matching alternative: cast `(u8)` removed |
+| `func_801262EC` | `arg0` → `fx`, `arg1` → `scene_data`, `arg2` → `sub_data` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801264AC` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80126514` | `arg0` → `fx` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80126780` | `arg0` → `fx` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80126830` | `arg0` → `fx` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80126890` | `arg0` → `fx` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801268D8` | `arg0` → `fx` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80126914` | `arg0` → `fx`, `temp_a0` → `phase_byte`, `temp_v1` → `phase`, `temp_v0` → `countdown` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80126AF0` | `arg0` → `fx`, `temp_a0` → `phase_byte`, `temp_v1` → `phase`, `temp_v0` → `countdown` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80126CCC` | `arg0` → `fx`, `temp_a0` → `phase_byte`, `temp_v1` → `phase`, `temp_v0` → `countdown` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80126EA8` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801270D4` | `arg0` → `fx`, `temp_v1` → `phase`, `temp_v0` → `countdown` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801272A4` | `arg0` → `record`, `temp_v1` → `owner`, `var_v0` → `flags` | Proposal only; existing gated device has a plain matching alternative: local `flags`: u8 -> u32; existing required device lacks its own codegen comment: reread `record->f00` x2 cached in a new local of the field's own type |
+| `func_801273A0` | `arg0` → `record`, `sp10` → `scale` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012742C` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012748C` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012751C` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801277C4` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80127814` | `arg0` → `fx` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80127850` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012788C` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801278C0` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801279E8` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80127A68` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80127AA8` | `arg0` → `fx` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80126328` | `arg1` → `scene_data`, `arg2` → `unused` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801263A8` | `arg1` → `scene_data`, `arg2` → `unused` | Applied; typed record, value flow and calls in this body establish these local roles. |
