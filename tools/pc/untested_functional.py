@@ -1117,9 +1117,10 @@ class _Reach:
             self.live[a:b] = bytes(b - a)
 
     def expr(self, a, b, r):
+        """Walk the expression toks[a:b] entered at level r: the level after it (lower when it can never complete)."""
         if r == 2 and self.world == 0 and a < b:
             self.live[a:b] = b"\x01" * (b - a)
-            self.prune(a, b)
+        return self.prune(a, b, r)
 
     def _top(self, a, b):
         """The top-level token indices of toks[a:b] (groups skipped)."""
@@ -1132,17 +1133,24 @@ class _Reach:
         cuts = [k for k in self._top(a, b) if self.toks[k] in ops]
         return [(lo, hi) for lo, hi in zip([a] + [c + 1 for c in cuts], cuts + [b])]
 
-    def prune(self, a, b):
-        """Clear the parts of the live expression toks[a:b] that never run."""
+    def prune(self, a, b, r):
+        """Clear the parts of the expression toks[a:b], entered at level r, that never run; the level after it.
+
+        Evaluation that cannot complete (a no-return call in any evaluated position) lowers the level: what is sequenced after
+        it runs at the lower level, and an operand evaluated in no fixed order beside it gets no credit (`settle`). On a runtime
+        branch (`?:` arms, an `&&`/`||` right operand) the level after is the best one: the other path still completes."""
         toks, match = self.toks, self.match
         if a >= b:
-            return
+            return r
+        if r < 2 or self.world:
+            self.clear(a, b)
+        if r == 0:
+            return 0
         cuts = _comma_cuts(toks, match, a, b)            # before `?:`: a comma in a `?:` middle operand is no cut
-        parts = [(lo, hi) for lo, hi in zip([a] + [c + 1 for c in cuts], cuts + [b])]
-        if len(parts) > 1:
-            for lo, hi in parts:
-                self.prune(lo, hi)
-            return
+        if cuts:
+            for lo, hi in zip([a] + [c + 1 for c in cuts], cuts + [b]):
+                r = self.prune(lo, hi, r)
+            return r
         top = list(self._top(a, b))
         asg = next((k for k in top if toks[k] in ASSIGN_OPS), None)
         q = next((k for k in top if toks[k] == "?"), None)
@@ -1160,44 +1168,135 @@ class _Reach:
                     depth -= 1
             if colon is not None:
                 c = self.cond(a, q)
-                self.prune(a, q)
-                for arm, dead in (((q + 1, colon), c in ("F", "U")), ((colon + 1, b), c in ("T", "U"))):
-                    self.clear(*arm) if dead else self.prune(*arm)
-                return
-        if asg is not None:
-            self.prune(a, asg)
-            self.prune(asg + 1, b)
-            return
-        for op, stop in (("||", ("T", "U")), ("&&", ("F", "U"))):
+                out = self.prune(a, q, r)
+                (m0, m1), (l0, l1) = (q + 1, colon), (colon + 1, b)
+                if c == "T":
+                    self.clear(l0, l1)
+                    return self.prune(m0, m1, out)
+                if c == "F":
+                    self.clear(m0, m1)
+                    return self.prune(l0, l1, out)
+                world = int(c == "U")
+                self.world += world
+                try:
+                    o1, o2 = self.prune(m0, m1, out), self.prune(l0, l1, out)
+                finally:
+                    self.world -= world
+                return self.lohi(o1, o2) if world else max(o1, o2)
+        if asg is not None:                               # the two sides in no fixed order
+            return self.settle(a, b, [(a, asg, self.prune(a, asg, r)), (asg + 1, b, self.prune(asg + 1, b, r))], r)
+        for op, stop in (("||", "T"), ("&&", "F")):
             parts = self._parts(a, b, {op})
             if op == "&&":                                # a unary `&&label` is no operator
                 cuts = [k for k in top if toks[k] == "&&" and k > a and (_is_ident(toks[k - 1]) or toks[k - 1][0].isdigit()
                                                                        or toks[k - 1] in ('""', ")", "]", "++", "--"))]
                 parts = [(lo, hi) for lo, hi in zip([a] + [c + 1 for c in cuts], cuts + [b])]
             if len(parts) > 1:
-                for lo, hi in parts:
-                    self.prune(lo, hi)
-                    if self.cond(lo, hi) in stop:
+                lvl, exits = r, []
+                for i, (lo, hi) in enumerate(parts):
+                    c = self.cond(lo, hi)
+                    out = self.prune(lo, hi, lvl)
+                    if i == len(parts) - 1 or c == stop:  # the last operand, or a constant that stops the chain
+                        exits.append(out)
                         self.clear(hi, b)
                         break
-                return
-        k = a
-        while k < b:                                       # a leaf: its groups, and no unparenthesised sizeof operand
+                    if c == "U":                          # the rest runs only for some value of the constant
+                        self.clear(hi, b)
+                        self.world += 1
+                        try:
+                            rest = self.prune(parts[i + 1][0], b, out)
+                        finally:
+                            self.world -= 1
+                        exits.append(self.lohi(out, rest))
+                        break
+                    if c == "R":                          # the chain may stop here
+                        exits.append(out)
+                    lvl = out
+                return max(exits)
+        units, k = [], a
+        while k < b:                                       # a leaf: its operands, and no unparenthesised sizeof operand
             t = toks[k]
             if t in SIZE_WORDS:
                 end = self._operand_end(k + 1, b)
                 self.clear(k + 1, end)
                 k = end
-            elif t in OPEN and k in match and match[k] < b:
-                close = match[k]
-                if t == "(" and k + 1 < close and toks[k + 1] == "{" and k + 1 in match:
-                    self.clear(k + 1, close)               # a statement expression: a block
-                    self.seq(k + 2, match[k + 1], 2)
-                else:
-                    self.prune(k + 1, close)
-                k = close + 1
+            elif (t in OPEN and k in match and match[k] < b) or (_is_ident(t) and t not in C_WORDS):
+                end, out = self._postfix(k, b, r)
+                units.append((k, end, out))
+                k = end
             else:
                 k += 1
+        return self.settle(a, b, units, r)
+
+    def settle(self, a, b, items, r):
+        """Operands toks[lo:hi] of toks[a:b] (items: (lo, hi, level after)), evaluated in no fixed order at level r. When one
+        never completes, the others may never run: when unsure, no credit, so only that one keeps its marks (none do when two
+        never complete). The level after them all."""
+        low = [(lo, hi) for lo, hi, out in items if out < r]
+        if len(low) == 1:
+            self.clear(a, low[0][0])
+            self.clear(low[0][1], b)
+        elif low:
+            self.clear(a, b)
+        return min([r] + [out for _, _, out in items])
+
+    def _postfix(self, k, b, r):
+        """Walk the postfix expression at toks[k] (a primary, then `[]`, `()`, `.`, `->`, `++`, `--`) entered at level r:
+        (the index past it, the level after it). A call happens only when its callee and arguments complete; a call to a
+        no-return function by its plain name never completes."""
+        toks, match = self.toks, self.match
+        start, comps, lvl = k, [], r
+        named = _is_ident(toks[k])
+        decl = named and _declares(toks, k)                # a declarator: `void f(void)` is no call
+        if not named:
+            close = match[k]
+            if toks[k] == "(" and k + 1 < close and toks[k + 1] == "{" and k + 1 in match:
+                self.clear(k + 1, close)                   # a statement expression: a block
+                out = self.seq(k + 2, match[k + 1], r)
+            elif toks[k] == "{":
+                out = self._list(k + 1, close, r)
+            else:
+                out = self.prune(k + 1, close, r)
+            comps.append((k, close + 1, out))
+            k = close + 1
+        else:
+            k += 1
+        plain = named and not decl
+        while k < b:
+            t = toks[k]
+            if t in (".", "->"):
+                k, plain = min(k + 2, b), False
+            elif t in ("++", "--"):
+                k += 1
+            elif t == "[" and k in match and match[k] < b:
+                close = match[k]
+                comps.append((k, close + 1, self.prune(k + 1, close, lvl)))
+                k, plain = close + 1, False
+            elif t == "(" and k in match and match[k] < b:
+                close = match[k]
+                if decl:
+                    comps.append((k, close + 1, self.prune(k + 1, close, lvl)))
+                    k = close + 1
+                    continue
+                comps += [(lo, hi, self.prune(lo, hi, lvl)) for lo, hi in self._arg_spans(k + 1, close)]
+                out = self.settle(start, close + 1, comps, lvl)
+                if out == lvl and plain and toks[start] in self.noreturn:
+                    out = 0
+                comps, k, plain, lvl = [], close + 1, False, min(lvl, out)
+            else:
+                break
+        return k, self.settle(start, k, comps, lvl) if comps else lvl
+
+    def _arg_spans(self, a, b):
+        """The comma-separated operands of toks[a:b] (empty when there are none)."""
+        if a >= b:
+            return []
+        cuts = _comma_cuts(self.toks, self.match, a, b)
+        return list(zip([a] + [c + 1 for c in cuts], cuts + [b]))
+
+    def _list(self, a, b, r):
+        """A brace initialiser list toks[a:b]: its elements in no fixed order."""
+        return self.settle(a, b, [(lo, hi, self.prune(lo, hi, r)) for lo, hi in self._arg_spans(a, b)], r)
 
     def _operand_end(self, k, b):
         """The index past the unary operand starting at toks[k]."""
@@ -1274,35 +1373,43 @@ class _Reach:
         close = self.group(s + 1, e) if t in ("if", "while", "for", "switch") else None
         if t == "if" and close is not None:
             c = self.cond(s + 2, close)
-            self.expr(s + 2, close, r)
+            out = self.expr(s + 2, close, r)
             world = int(c == "U")
-            k, ta = self.arm(close + 1, e, 0 if c == "F" else r, world)
-            ea = 0 if c == "T" else r
+            k, ta = self.arm(close + 1, e, 0 if c == "F" else out, world)
+            ea = 0 if c == "T" else out
             if k < e and toks[k] == "else":
                 k, ea = self.arm(k + 1, e, ea, world)
             return k, (self.lohi(ta, ea) if world else max(ta, ea))
         if t == "while" and close is not None:
             c = self.cond(s + 2, close)
+            cout = self.expr(s + 2, close, r)
             frame = self.loop()
-            k, ba = self.arm(close + 1, e, 0 if c == "F" else r, int(c == "U"))
+            k, ba = self.arm(close + 1, e, 0 if c == "F" else cout, int(c == "U"))
             self.frames.pop()
-            self.expr(s + 2, close, max(r, ba, frame["cont"]))
-            return k, self.after_loop(c, r, frame, ba)
+            lvl = max(r, ba, frame["cont"])
+            cl = self.expr(s + 2, close, lvl)
+            after = self.after_loop(c, r, frame, ba)
+            return k, (min(after, max(cl, frame["brk"])) if cl < lvl else after)
         if t == "for" and close is not None:
             semis = [k for k in self._top(s + 2, close) if toks[k] == ";"]
             if len(semis) == 2:
                 (i0, i1), (c0, c1), (p0, p1) = (s + 2, semis[0]), (semis[0] + 1, semis[1]), (semis[1] + 1, close)
-                self.expr(i0, i1, r)
+                r = self.expr(i0, i1, r)
                 c = self.cond(c0, c1) if c0 < c1 else "T"
+                cout = self.expr(c0, c1, r) if c0 < c1 else r
                 frame = self.loop()
                 world = int(c == "U")
-                k, ba = self.arm(close + 1, e, 0 if c == "F" else r, world)
+                k, ba = self.arm(close + 1, e, 0 if c == "F" else cout, world)
                 self.frames.pop()
                 self.world += world
-                self.expr(p0, p1, max(ba, frame["cont"]))
-                self.world -= world
-                self.expr(c0, c1, max(r, ba, frame["cont"]))
-                return k, self.after_loop(c, r, frame, ba)
+                try:
+                    pl = self.expr(p0, p1, max(ba, frame["cont"]))
+                finally:
+                    self.world -= world
+                lvl = max(r, pl)
+                cl = self.expr(c0, c1, lvl) if c0 < c1 else lvl
+                after = self.after_loop(c, r, frame, ba)
+                return k, (min(after, max(cl, frame["brk"])) if cl < lvl else after)
         if t == "do":
             frame = self.loop(self.world)
             k, ba = self.stmt(s + 1, e, r)
@@ -1311,16 +1418,15 @@ class _Reach:
                 close = self.group(k + 1, e)
                 if close is not None:
                     c = self.cond(k + 2, close)
-                    lvl = max(ba, frame["cont"])
-                    self.expr(k + 2, close, lvl)
+                    cl = self.expr(k + 2, close, max(ba, frame["cont"]))
                     k = close + 1 + (close + 1 < e and toks[close + 1] == ";")
-                    out = {"T": frame["brk"], "U": self.lohi(frame["brk"], max(lvl, frame["brk"]))}
-                    return k, out.get(c, max(lvl, frame["brk"]))
+                    out = {"T": frame["brk"], "U": self.lohi(frame["brk"], max(cl, frame["brk"]))}
+                    return k, out.get(c, max(cl, frame["brk"]))
             return k, max(ba, frame["brk"])
         if t == "switch" and close is not None:
             c = self.cond(s + 2, close)
-            self.expr(s + 2, close, r)
-            frame = {"kind": "switch", "brk": 0, "default": False, "world": self.world, "entry": r if c == "R" else min(r, 1)}
+            out = self.expr(s + 2, close, r)
+            frame = {"kind": "switch", "brk": 0, "default": False, "world": self.world, "entry": out if c == "R" else min(out, 1)}
             self.frames.append(frame)
             k, ba = self.stmt(close + 1, e, 0)
             self.frames.pop()
@@ -1337,12 +1443,8 @@ class _Reach:
                 self.gotos.add(toks[s + 1])
             self.expr(s + 1, stop, r)
             return end, 0
-        self.expr(s + 1 if t == "return" else s, stop, r)
-        if t == "return":
-            return end, 0
-        if t in self.noreturn and s + 1 < e and toks[s + 1] == "(" and match.get(s + 1) == end - 2 and toks[end - 1] == ";":
-            return end, 0
-        return end, r
+        out = self.expr(s + 1 if t == "return" else s, stop, r)
+        return end, (0 if t == "return" else out)
 
     def loop(self, world=None):
         frame = {"kind": "loop", "brk": 0, "cont": 0, "world": self.world if world is None else world}
