@@ -2545,3 +2545,30 @@ void st1a__func_8010DDAC(StgRec *a) { if (ft_st1a_motion_wrap && ft_gen_hook) ft
 
 void __real_st1a__func_8010DD24(StgRec *a);
 void st1a__func_8010DD24(StgRec *a) { if (ft_st1a_motion_wrap && ft_gen_hook) ft_gen_hook(FTG_ST1A_DD24, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st1a__func_8010DD24(a); }
+
+FtCamOrbit *ft_hook_func_80038324;
+FtCamLook *ft_hook_func_800384A4;
+void func_80038324(s32 *vec, s32 dist, s32 yaw, s32 pitch);
+void func_800384A4(s32 *eye, s32 *target, s32 unused_c, void *unused_obj);
+void __real_func_80038324(s32 *vec, s32 dist, s32 yaw, s32 pitch);
+void __real_func_800384A4(s32 *eye, s32 *target, s32 unused_c, void *unused_obj);
+void __wrap_func_80038324(s32 *vec, s32 dist, s32 yaw, s32 pitch) {
+    if (ft_hook_func_80038324 != NULL) {
+        ft_hook_func_80038324(vec, dist, yaw, pitch);
+    } else {
+        __real_func_80038324(vec, dist, yaw, pitch);
+    }
+}
+void __wrap_func_800384A4(s32 *eye, s32 *target, s32 unused_c, void *unused_obj) {
+    if (ft_hook_func_800384A4 != NULL) {
+        ft_hook_func_800384A4(eye, target, unused_c, unused_obj);
+    } else {
+        __real_func_800384A4(eye, target, unused_c, unused_obj);
+    }
+}
+_Static_assert(FT_SAME_TYPE(__real_func_80038324, func_80038324), "__real_func_80038324 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80038324, func_80038324), "__wrap_func_80038324 vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_func_80038324, func_80038324), "FtCamOrbit vs func_80038324");
+_Static_assert(FT_SAME_TYPE(__real_func_800384A4, func_800384A4), "__real_func_800384A4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_800384A4, func_800384A4), "__wrap_func_800384A4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_func_800384A4, func_800384A4), "FtCamLook vs func_800384A4");

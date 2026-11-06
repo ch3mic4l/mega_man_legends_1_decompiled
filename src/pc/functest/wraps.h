@@ -671,3 +671,9 @@ extern int ft_stage_sixmode_wrap;
 extern int ft_st1a_damage_step_wrap;
 
 extern int ft_st1a_motion_wrap;
+
+/* func_8001E550.c: its two camera calls (FUNCTEST_FIXED_WRAPS, game_80037534.c) */
+typedef void FtCamOrbit(s32 *vec, s32 dist, s32 yaw, s32 pitch);
+typedef void FtCamLook(s32 *eye, s32 *target, s32 unused_c, void *unused_obj);
+extern FtCamOrbit *ft_hook_func_80038324;
+extern FtCamLook *ft_hook_func_800384A4;
