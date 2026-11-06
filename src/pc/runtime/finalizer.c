@@ -5,7 +5,7 @@
 
 typedef void (*PcSignalFinalizer)(void);
 
-static void (*finalizer)(void);
+static PcSignalFinalizer finalizer;  /* the deliberate abort's one (pc_runtime_set_finalizer) */
 static _Atomic(PcSignalFinalizer) signal_finalizers[PC_SIGNAL_FINALIZERS];
 
 _Static_assert(ATOMIC_POINTER_LOCK_FREE == 2, "a signal handler reads the table: its slots must be lock-free");
@@ -15,7 +15,7 @@ void pc_runtime_set_finalizer(void (*fn)(void)) {
 }
 
 void pc_runtime_finalize(void) {
-    void (*fn)(void) = finalizer;
+    PcSignalFinalizer fn = finalizer;
 
     if (fn != NULL) {
         fn();
