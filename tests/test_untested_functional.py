@@ -1,0 +1,219 @@
+"""tools/pc/untested_functional.py: FUNCTIONAL functions and the functional test that covers each (synthetic trees, no game data)."""
+import shutil
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import untested_functional as uf  # noqa: E402
+
+progress = uf.progress
+FLAGS = ["-undef", "-nostdinc", f"-I{ROOT / 'include'}", "-DVERSION_US"]
+needs_cpp = pytest.mark.skipif(shutil.which(progress.configure.CPP) is None, reason="needs the build cpp (configure.CPP)")
+
+
+def write(root, name, text):
+    p = Path(root) / name
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text)
+    return p
+
+
+def rec(unit, name, body="", helper=False, static=False, size=100):
+    return {"unit": unit, "name": name, "size": None if helper else size, "helper": helper, "static": static, "body": body}
+
+
+def unit(name, records, extra_defs=None):
+    defs = {r["name"]: r["body"] for r in records}
+    defs.update(extra_defs or {})
+    return {"unit": name, "records": records, "defs": defs}
+
+
+def classes(recs):
+    return {(r["unit"], r["name"]): (r["class"], r["evidence"]) for r in recs}
+
+
+# --- tested --------------------------------------------------------------------------------------
+
+def test_tested_by_registry_overlay_main_and_dbl():
+    units = [unit("st0a", [rec("st0a", "func_8010F1F0")]), unit("main", [rec("main", "func_80012345"), rec("main", "func_80054321")])]
+    got = classes(uf.classify(units, {"st0a_func_8010F1F0", "func_80012345", "main_func_80054321_dbl"}, {}))
+    assert got[("st0a", "func_8010F1F0")] == ("tested", "registry st0a_func_8010F1F0")
+    assert got[("main", "func_80012345")] == ("tested", "registry func_80012345")
+    assert got[("main", "func_80054321")] == ("tested", "registry main_func_80054321_dbl")
+
+
+def test_registry_prefers_the_longest_unit():
+    # st1 and st1a: `st1a_func_x` is st1a's function
+    assert uf.registry_targets({"st1a_func_x"}, ["st1", "st1a"]) == {("main", "st1a_func_x"): "st1a_func_x",
+                                                                     ("st1a", "func_x"): "st1a_func_x"}
+
+
+def test_tested_by_fixture_reference_and_real():
+    units = [unit("st03", [rec("st03", "func_8010B2CC")]), unit("main", [rec("main", "func_800175FC")])]
+    fixtures = {"src/pc/functest/a.c": {"st03__func_8010B2CC"}, "src/pc/functest/b.c": {"__real_func_800175FC"}}
+    got = classes(uf.classify(units, set(), fixtures, replaced={"func_800175FC"}))
+    assert got[("st03", "func_8010B2CC")] == ("tested", "src/pc/functest/a.c")
+    assert got[("main", "func_800175FC")] == ("tested", "src/pc/functest/b.c (__real_)")
+
+
+def test_a_replaced_symbol_is_not_tested_by_a_plain_reference():
+    units = [unit("main", [rec("main", "func_800175FC"), rec("main", "func_80020000")])]
+    fixtures = {"src/pc/functest/a.c": {"func_800175FC", "alias_80020000"}}
+    got = classes(uf.classify(units, set(), fixtures, replaced={"func_800175FC", "func_80020000"},
+                              real_alias={"func_80020000": "alias_80020000"}))
+    assert got[("main", "func_800175FC")] == ("untested", "")   # the reference reaches the wrapper
+    assert got[("main", "func_80020000")] == ("tested", "src/pc/functest/a.c")   # FUNCTEST_REAL_ALIAS
+
+
+# --- family --------------------------------------------------------------------------------------
+
+def test_family_same_c_after_address_shape():
+    a = "{ func_80110000(D_800A0000); func_80110000(1); }"
+    b = "{\n    func_80102000(D_800B0000);\n    func_80102000(1);\n}"
+    units = [unit("st00", [rec("st00", "func_80110070", a)]), unit("st13", [rec("st13", "func_80102C7C", b)])]
+    fams = [[("st00", "func_80110070"), ("st13", "func_80102C7C")]]
+    got = classes(uf.classify(units, {"st00_func_80110070"}, {}, fams))
+    assert got[("st13", "func_80102C7C")] == ("family", "same C as st00 func_80110070 (registry st00_func_80110070)")
+
+
+def test_family_with_other_c_stays_untested():
+    units = [unit("st00", [rec("st00", "func_80102410", "{ return 1; }")]), unit("st1a", [rec("st1a", "func_801074DC", "{ return 2; }")])]
+    fams = [[("st00", "func_80102410"), ("st1a", "func_801074DC")]]
+    got = classes(uf.classify(units, {"st00_func_80102410"}, {}, fams))
+    assert got[("st1a", "func_801074DC")] == ("untested", "family st00 func_80102410 is tested, but its C differs")
+
+
+def test_family_with_no_tested_member_stays_untested():
+    units = [unit("st00", [rec("st00", "func_80106974", "{ }")]), unit("st09", [rec("st09", "func_80109FA0", "{ }")])]
+    got = classes(uf.classify(units, set(), {}, [[("st00", "func_80106974"), ("st09", "func_80109FA0")]]))
+    assert set(got.values()) == {("untested", "")}
+
+
+# --- caller --------------------------------------------------------------------------------------
+
+def test_static_helper_called_by_a_tested_function_through_another_helper():
+    units = [unit("main", [rec("main", "func_8004BDC8", "{ Bdc8_after(); }"),
+                           rec("main", "Bdc8_after", "{ Bdc8_clear(); }", helper=True, static=True),
+                           rec("main", "Bdc8_clear", "{ }", helper=True, static=True)])]
+    got = classes(uf.classify(units, {"func_8004BDC8"}, {}))
+    assert got[("main", "Bdc8_after")] == ("caller", "called by func_8004BDC8")
+    assert got[("main", "Bdc8_clear")] == ("caller", "called by Bdc8_after")
+
+
+def test_static_helper_without_a_tested_caller():
+    units = [unit("st17", [rec("st17", "func_80100BD0", "{ St17_part(); }"),
+                           rec("st17", "St17_part", "{ }", helper=True, static=True),
+                           rec("st17", "St17_dead", "{ }", helper=True, static=True)])]
+    got = classes(uf.classify(units, set(), {}))
+    assert got[("st17", "St17_part")] == ("untested", "called by func_80100BD0 (untested)")
+    assert got[("st17", "St17_dead")] == ("untested", "not called")
+
+
+def test_a_non_static_helper_or_an_original_is_never_caller():
+    units = [unit("main", [rec("main", "func_80010000", "{ Shared(); func_80010100(); }"),
+                           rec("main", "Shared", "{ }", helper=True, static=False),
+                           rec("main", "func_80010100", "{ }", static=True)])]
+    got = classes(uf.classify(units, {"func_80010000"}, {}))
+    assert got[("main", "Shared")][0] == "untested"         # another file may call it
+    assert got[("main", "func_80010100")][0] == "untested"  # an asm symbol of its own: needs its own test
+
+
+def test_a_helper_called_by_a_tested_matching_function():
+    # Stg_fx_matrix: the caller is a C definition of the unit, not a FUNCTIONAL record
+    units = [unit("main", [rec("main", "Stg_fx_matrix", "{ }", helper=True, static=True)],
+                  extra_defs={"func_8004441C": "{ Stg_fx_matrix(); }"})]
+    got = classes(uf.classify(units, {"func_8004441C"}, {}))
+    assert got[("main", "Stg_fx_matrix")] == ("caller", "called by func_8004441C")
+
+
+# --- the fixtures --------------------------------------------------------------------------------
+
+def test_fixture_code_keeps_bodies_initialisers_and_defines():
+    text = ('extern void st03__func_proto(void);\n'
+            'void Proto_only(void);\n'
+            '/* st03__func_comment */ // st03__func_line\n'
+            '#define CALL st03__func_macro \\\n    (st03__func_macro2)\n'
+            'static const T table[] = { { st03__func_init } };\n'
+            'void t(void) { char *s = "st03__func_string"; st03__func_body(); }\n')
+    idents = set(uf.IDENT_RE.findall(uf.fixture_code(text)))
+    assert {"st03__func_macro", "st03__func_macro2", "st03__func_init", "st03__func_body"} <= idents
+    assert not idents & {"st03__func_proto", "Proto_only", "st03__func_comment", "st03__func_line", "st03__func_string"}
+
+
+def test_load_fixtures_skips_the_runner_and_wraps(tmp_path):
+    for name in ("main.c", "wraps.c", "wraps.h", "functest.h"):
+        write(tmp_path, f"src/pc/functest/{name}", "void f(void) { st03__func_runner(); }\n")
+    write(tmp_path, "src/pc/functest/St03_thing.c", "void f(void) { st03__func_8010B2CC(); }\n")
+    assert uf.load_fixtures(tmp_path) == {"src/pc/functest/St03_thing.c": {"st03__func_8010B2CC"}}
+
+
+def test_registry_names():
+    text = 'static const Test tests[] = {\n    { "st0a_func_8010F1F0", functest_st0a_8010F1F0 },\n    {"func_1",functest_1},\n};\n'
+    assert uf.registry_names(text) == {"st0a_func_8010F1F0", "func_1"}
+
+
+# --- the unit scan (the real cpp) ----------------------------------------------------------------
+
+UNIT_C = '''\
+#include "include_asm.h"
+
+static inline int Shared_inline(int x) { return x + 1; }
+
+void func_8010C000(void) { }
+
+#ifdef NON_MATCHING
+static void Part_clear(int *p) { *p = 0; }
+void func_8010C100(int *p) { Part_clear(p); }
+void func_8010D984(void) { }
+void func_8010D9F8(void) { }
+#else
+INCLUDE_ASM("asm/us/st14/nonmatchings/game", func_8010C100);
+INCLUDE_ASM("asm/us/st14/nonmatchings/game", func_8010D984);
+INCLUDE_ASM("asm/us/st14/nonmatchings/game", func_8010D9F8);
+#endif
+
+#ifdef NON_MATCHING
+static void Dead_part(void) { }
+void func_8010C200(void) { (void)Shared_inline(1); }
+#else
+INCLUDE_ASM("asm/us/st14/nonmatchings/game", func_8010C200);
+#endif
+'''
+
+
+@needs_cpp
+def test_scan_unit_and_classify(tmp_path, monkeypatch):
+    write(tmp_path, "src/st14/game.c", UNIT_C)
+    syms = {"func_8010C000": 8, "func_8010C100": 40, "func_8010C200": 24, "func_8010D984": 116, "func_8010D9F8": 64}
+    monkeypatch.setattr(progress, "object_functions", lambda path: syms)
+    u = uf.scan_unit(tmp_path, {"name": "st14/game", "source": "src/st14/game.c", "target": "game.o"}, [*FLAGS, f"-I{tmp_path}"])
+    by_name = {r["name"]: r for r in u["records"]}
+    # MATCHING func_8010C000 and the shared static inline are not FUNCTIONAL; the $sp helpers are never listed
+    assert sorted(by_name) == ["Dead_part", "Part_clear", "func_8010C100", "func_8010C200"]
+    assert by_name["func_8010C100"]["size"] == 40 and not by_name["func_8010C100"]["helper"]
+    assert by_name["Part_clear"]["helper"] and by_name["Part_clear"]["static"] and by_name["Part_clear"]["size"] is None
+    fixtures = {"src/pc/functest/St14_part.c": {"st14__func_8010C100"}}
+    got = classes(uf.classify([u], set(), fixtures))
+    assert got == {("st14", "func_8010C100"): ("tested", "src/pc/functest/St14_part.c"),
+                   ("st14", "Part_clear"): ("caller", "called by func_8010C100"),
+                   ("st14", "func_8010C200"): ("untested", ""),
+                   ("st14", "Dead_part"): ("untested", "not called")}
+    assert uf.def_line(tmp_path, ["src/st14/game.c"], "func_8010C100", "src/st14/game.c") == "src/st14/game.c:9"
+    assert uf.def_line(tmp_path, ["src/st14/game.c"], "Absent", "src/st14/game.c") == "src/st14/game.c"
+
+
+def test_sp_helpers_are_the_five():
+    assert uf.SP_HELPERS == {("main", "func_80017618"), ("main", "func_80017668"), ("st14", "func_8010D984"),
+                             ("st14", "func_8010D9F8"), ("st13", "func_8010D9F8")}
+
+
+def test_counts_and_table():
+    recs = [dict(rec("main", "f"), **{"where": "src/main/a.c:3", "class": "untested", "evidence": ""}),
+            dict(rec("main", "g", helper=True), **{"where": "src/main/a.c:9", "class": "caller", "evidence": "called by f"})]
+    assert uf.counts(recs) == {"tested": 0, "family": 0, "caller": 1, "untested": 1}
+    lines = uf.table(recs).split("\n")
+    assert lines[0].split() == ["unit", "file:line", "name", "size", "class", "evidence"]
+    assert lines[2].split() == ["main", "src/main/a.c:9", "g", "-", "caller", "called", "by", "f"]
