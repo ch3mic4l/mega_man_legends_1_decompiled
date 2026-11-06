@@ -852,6 +852,10 @@ extern int ft_st1a_ftcov1d2_wrap;
 enum { FTG_ST1A_11BF0 = 7201, FTG_ST1A_11C18, FTG_ST1A_124D0,
        FTG_ST1A_130A8, FTG_ST1A_190C4, FTG_ST1A_190EC };
 
+/* m7-ftcov1k: exact-signature callees of the st1a initializers. */
+extern int ft_st1a_ftcov1k_wrap;
+enum { FTG_K_14610 = 8110, FTG_K_19714, FTG_K_33500, FTG_K_177CC };
+
 #endif
 
 extern int ft_st09_d6ec_wrap;

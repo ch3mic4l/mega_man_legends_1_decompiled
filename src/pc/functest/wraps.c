@@ -2917,3 +2917,27 @@ _Static_assert(FT_SAME_TYPE(*ft_hook_func_80038324, func_80038324), "FtCamOrbit 
 _Static_assert(FT_SAME_TYPE(__real_func_800384A4, func_800384A4), "__real_func_800384A4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_800384A4, func_800384A4), "__wrap_func_800384A4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_800384A4, func_800384A4), "FtCamLook vs func_800384A4");
+
+/* m7-ftcov1k: intra-overlay calls use weakened definitions, main calls --wrap. */
+int ft_st1a_ftcov1k_wrap;
+void __real_st1a__func_80114610(u8 *a, void *b);
+void st1a__func_80114610(u8 *a, void *b) {
+    if (ft_st1a_ftcov1k_wrap && ft_gen_hook) ft_gen_hook(FTG_K_14610, FTG_ARG(a), FTG_ARG(b), 0);
+    else __real_st1a__func_80114610(a, b);
+}
+void __real_st1a__func_80119714(StgRec *a);
+void st1a__func_80119714(StgRec *a) {
+    if (ft_st1a_ftcov1k_wrap && ft_gen_hook) ft_gen_hook(FTG_K_19714, FTG_ARG(a), 0, 0);
+    else __real_st1a__func_80119714(a);
+}
+typedef struct ActAnimColor ActAnimColor;
+void __real_func_80033500(ActAnimColor *a);
+void __wrap_func_80033500(ActAnimColor *a) {
+    if (ft_st1a_ftcov1k_wrap && ft_gen_hook) ft_gen_hook(FTG_K_33500, FTG_ARG(a), 0, 0);
+    else __real_func_80033500(a);
+}
+void __real_func_800177CC(void *a, void *b);
+void __wrap_func_800177CC(void *a, void *b) {
+    if (ft_st1a_ftcov1k_wrap && ft_gen_hook) ft_gen_hook(FTG_K_177CC, FTG_ARG(a), FTG_ARG(b), 0);
+    else __real_func_800177CC(a, b);
+}
