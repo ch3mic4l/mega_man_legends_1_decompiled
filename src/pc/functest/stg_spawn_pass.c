@@ -4,7 +4,8 @@
  * the same asm under masking of the relocations (one C body); **st09 does not** (the review of m7-sweep72 found it): its objects get the class 0x21, the object index k (0 or 1) as f03 and the whole byte kind[k] as f0C
  * (the turn, a signed byte), and its table is indexed by the byte offset 4 * f03 + 8 * (s8)f0C (0x801198A8..0x801198C4, 0x801198EC..0x80119954), not by 4 * (turn) alone; the pass around that is the same
  * (its running count is in $fp, so its frame is 8 bytes smaller). One test calls all seven with each unit's own data symbols (the stage table and the offset table) and class byte; the `st9` flag of the unit
- * selects st09's stores in the model and in the literal scene. The asm of st13 (func_80108B70.s of the matching build's split), step by step:
+ * selects st09's stores in the model and in the literal scene. st1d's asm (936 bytes) differs from st13's only in its class byte and a dead first store of the rows word (sp50 = the word at
+ * D_80114FD4, the first entry's, where st13 stores 1; a found entry always overwrites it and a miss returns before it is read). The asm of st13 (func_80108B70.s of the matching build's split), step by step:
  *   - sp50 = 1 and the found flag a2 = 0; if the first byte of the stage table T is 0xFF, jump to the found test; else t0 = lb Game_stage[0], and for each entry (8 bytes: stage byte,
  *     entry byte, a word at +4) until its stage byte is 0xFF: when lb Game_stage[0] == lbu entry[0] and lb Game_stage[1] == lbu entry[1], sp50 = the word at +4 (the list of spawn rows), a2 = 1, stop;
  *   - a2 == 0: return. Else sp40 = lbu D_800C1B8E (the count); the window of the scratchpad: x0 = lbu 0x1F800040, y0 = lbu 0x1F800041, x1 = lbu 0x1F800042, y1 = lbu 0x1F800043; if not (y0 < y1) return;
@@ -67,7 +68,6 @@ void func_8002F9C4(u8 *, u8 *);
 
 typedef struct {
     const char *name;
-    void (*fn)(void);
     u32 map; /* the stage table (D_80117B44 / D_80115878 / D_8011E55C / D_80114FD0) */
     u32 ofs; /* the offset table (D_80117C84 / D_801159B8 / D_8011E5AC / D_80114FF0) */
     u32 cls; /* the class byte the objects get (+2) */
@@ -75,14 +75,28 @@ typedef struct {
 } Unit;
 
 static const Unit units[7] = {
-    {"st13 func_80108B70", st13__func_80108B70, 0x00117B44u, 0x00117C84u, 0x2F, 0},
-    {"st14 func_80104B38", st14__func_80104B38, 0x00115878u, 0x001159B8u, 0x2F, 0},
-    {"st09 func_801196C0", st09__func_801196C0, 0x0011E55Cu, 0x0011E5ACu, 0x21, 1},
-    {"st1d func_801113A4", st1d__func_801113A4, 0x00114FD0u, 0x00114FF0u, 0x34, 0},
-    {"st09 func_8011A09C", st09__func_8011A09C, 0x0011E7C4u, 0x0011E904u, 0x2F, 0},
-    {"st0e func_8010D448", st0e__func_8010D448, 0x001109D4u, 0x00110B14u, 0x2F, 0},
-    {"st1a func_80125E80", st1a__func_80125E80, 0x00133458u, 0x00133598u, 0x2F, 0},
+    {"st13 func_80108B70", 0x00117B44u, 0x00117C84u, 0x2F, 0},
+    {"st14 func_80104B38", 0x00115878u, 0x001159B8u, 0x2F, 0},
+    {"st09 func_801196C0", 0x0011E55Cu, 0x0011E5ACu, 0x21, 1},
+    {"st1d func_801113A4", 0x00114FD0u, 0x00114FF0u, 0x34, 0},
+    {"st09 func_8011A09C", 0x0011E7C4u, 0x0011E904u, 0x2F, 0},
+    {"st0e func_8010D448", 0x001109D4u, 0x00110B14u, 0x2F, 0},
+    {"st1a func_80125E80", 0x00133458u, 0x00133598u, 0x2F, 0},
 };
+
+/* the function of a unit, called by its PC symbol (no pointer, so the coverage census sees each call; none is wrapped in the test build) */
+static void sp_call(const Unit *u) {
+    switch ((int)(u - units)) {
+    case 0: st13__func_80108B70(); break;
+    case 1: st14__func_80104B38(); break;
+    case 2: st09__func_801196C0(); break;
+    case 3: st1d__func_801113A4(); break;
+    case 4: st09__func_8011A09C(); break;
+    case 5: st0e__func_8010D448(); break;
+    case 6: st1a__func_80125E80(); break;
+    default: FT_CHECK(0); break;
+    }
+}
 
 static u32 sp_rd8(u32 off) { return ps1ram[off]; }
 static u32 sp_rd16(u32 off) { return (u32)ps1ram[off] | ((u32)ps1ram[off + 1] << 8); }
@@ -374,7 +388,7 @@ static int sp_same_run(const Unit *u, const char *what, unsigned seen[NFLAW + 1]
     memcpy(snap, ps1ram, PS1_RAM_SIZE);
     memcpy(snap_scr, g_scratch, PS1_SCRATCH_SIZE);
     lk_n = 0;
-    u->fn();
+    sp_call(u);
     memcpy(img_c, ps1ram, PS1_RAM_SIZE);
     memcpy(scr_c, g_scratch, PS1_SCRATCH_SIZE);
     n_c = lk_n;
@@ -497,7 +511,7 @@ static int sp_lits(const Unit *u) {
     sp_wr8(O_CNT, 5);
     memcpy(snap, ps1ram, PS1_RAM_SIZE);
     lk_n = 0;
-    u->fn();
+    sp_call(u);
     for (i = 0; i < 6; i++) {
         u32 rec = O_POOL + 0x50u * i;
         u32 head = lo[i].head;
