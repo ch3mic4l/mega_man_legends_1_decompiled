@@ -1,6 +1,7 @@
 /* Psy-Q LIBSND at the API boundary, no audio (docs/pc-port.md, "libsnd/libspu stubs"; M7 task m7-sound; the user's Decision 3, option
- * (a): the study .team/m7-design-r1-report.md C.4/C.5). The sequencer, the voice tables and the SPU behind these calls are not
- * modelled; what the game can see is: the return values it keeps, the staging copy it makes between the calls of a bank transfer (so
+ * (a): the study .team/m7-design-r1-report.md C.4/C.5). The sequencer and voice tables are not modelled yet;
+ * S9 lays out VAB samples in software SPU RAM. Other game-visible state is: the return values it keeps,
+ * the staging copy it makes between the calls of a bank transfer (so
  * the number of those calls decides RAM), and the bytes of the VAB head it reads. Sources, marked per function:
  *   [M] what the original returned when ROCK_NEO.EXE called it, recorded in PCSX-Redux by tools/pc/redux_libsnd.py (arguments and
  *       return values; nothing of the library's code was consulted, docs/legal.md; the check is tools/pc/libsnd_check.py);
@@ -13,6 +14,9 @@
 
 #include "snd.h"
 #include "runtime.h"
+#include "spu.h"
+
+#include <stdint.h>
 
 #include <string.h>
 
@@ -85,6 +89,10 @@ typedef struct {
     int open;
     int done;           /* the call that completed the transfer was made */
     u32 remaining;      /* the body bytes the transfer still expects */
+    u32 base;           /* SPU byte address, never a host pointer */
+    u32 offset;         /* logical body bytes already submitted */
+    u16 count;
+    u16 sizes[VAG_TABLE_ENTRIES];
 } Vab;
 
 static Vab vabs[VAB_ID_COUNT];
@@ -116,8 +124,15 @@ static u32 le32(const u8 *p) {
     return le16(p) | le16(p + 2) << 16;
 }
 
+/* Host input buffers must be inside ps1ram. Integer comparisons avoid ordering or subtracting unrelated pointers. */
+static int ram_span(const u8 *p, u32 n) {
+    uintptr_t start = (uintptr_t)ps1ram, at = (uintptr_t)p;
+
+    return at >= start && at - start <= PS1_RAM_SIZE && n <= PS1_RAM_SIZE - (at - start);
+}
+
 static void need_ram(const u8 *p, u32 n, const char *call) {
-    if (p < ps1ram || n > PS1_RAM_SIZE || (u32)(p - ps1ram) > PS1_RAM_SIZE - n) {
+    if (!ram_span(p, n)) {
         ps1_fatal("%s: a head of %u bytes at host address %p is outside ps1ram", call, n, (const void *)p);
     }
 }
@@ -154,16 +169,14 @@ u32 pc_snd_vab_remaining(s32 id) {
     return pc_snd_vab_open(id) && !vabs[id].done ? vabs[id].remaining : 0;
 }
 
-/* [M] returns `vab_id` for a bank it accepted (ids 0, 2, 3 and 4 were opened: 0, 2, 3, 4 came back; the game keeps the result and
- * compares it with what the transfer returns, src/main/game_80017618.c: D_800C1CC8[id].v). [A] -1 for a head it cannot take (an id
- * outside 0..15, no 'pBAV' form, more than 128 programs, more than 255 VAGs, a file smaller than its head): the failure value and
- * its causes are not measured, no game call fails; retired by a probe that opens a damaged head. [A] the original rewrites the
- * head in place (about 540-580 bytes between offsets 0x28 and 0x81B, the program records [M]); this stub does not: the game's own
- * reads of the head are all of the tone records at 0x862 and up [M] (docs/pc-port.md, "libsnd/libspu stubs": Decision 3 (b) is not
- * needed for the title, menu and first stage). `sb_addr` (the SPU address the bank goes to) is recorded and not used. */
+/* [M/P] docs/sound-d9-study.md, "Bank RAM and SPU RAM": stored ps gives head = 0xA20 + 0x200*ps;
+ * copy the size table so overlapping game VH slots cannot change an open bank's sample layout. [M] accepted opens return id.
+ * [A] reject malformed heads, inconsistent body sizes, or a base/body outside SPU RAM with -1, leaving existing state intact.
+ * [A] reopening an open id replaces its state, as the earlier stub did. Head bytes stay untouched (Decision 3(a)). */
 s16 SsVabOpenHeadSticky(u8 *addr, s16 vab_id, s32 sb_addr) {
     const u8 *head = addr;
-    u32 ps, vs, hsize, sum = 0;
+    Vab bank = {0};
+    u32 ps, vs, hsize, fsize, sum = 0;
     int i;
 
     pc_snd_note(PC_SND_SsVabOpenHeadSticky, vab_id, sb_addr, 0);
@@ -171,45 +184,62 @@ s16 SsVabOpenHeadSticky(u8 *addr, s16 vab_id, s32 sb_addr) {
         return -1;
     }
     need_ram(head, 0x20, "SsVabOpenHeadSticky");
+    /* PS1-layout: VAB fixed header's stated file size is the little-endian word at +0x0C. */
+    fsize = le32(head + 0x0C);
+    if (fsize < 0x20) {
+        return -1;
+    }
     ps = le16(head + 0x12);
     vs = le16(head + 0x16);
-    if (le32(head) != VAB_FORM || ps == 0 || ps > VAB_PROGRAMS_MAX || vs > VAG_TABLE_ENTRIES - 1) {
+    if (le32(head) != VAB_FORM || ps == 0 || ps > VAB_PROGRAMS_MAX || vs >= VAG_TABLE_ENTRIES) {
         return -1;
     }
     hsize = VAB_HEAD_FIXED + VAB_TONES_PER_PROGRAM * ps;
-    if (le32(head + 0x0C) < hsize) {
+    if (fsize < hsize) {
         return -1;
     }
     need_ram(head, hsize, "SsVabOpenHeadSticky");
     for (i = 0; i < VAG_TABLE_ENTRIES; i++) {
-        sum += le16(head + hsize - 2 * VAG_TABLE_ENTRIES + 2 * i);
+        bank.sizes[i] = le16(head + hsize - 2 * VAG_TABLE_ENTRIES + 2 * i);
+        if ((i == 0 || (u32)i > vs) && bank.sizes[i] != 0) {
+            return -1;       /* [A] no samples outside the declared 1..vs range */
+        }
+        sum += bank.sizes[i] * 8u;
     }
-    vabs[vab_id].open = 1;
-    vabs[vab_id].done = 0;
-    vabs[vab_id].remaining = sum * 8;
+    if (sum != fsize - hsize || sb_addr < 0 || (u32)sb_addr >= PC_SPU_RAM_SIZE || sum > PC_SPU_RAM_SIZE - (u32)sb_addr) {
+        return -1;
+    }
+    bank.open = 1;
+    bank.remaining = sum;
+    bank.base = (u32)sb_addr;
+    bank.count = vs;
+    vabs[vab_id] = bank;
     return vab_id;
 }
 
-/* [M] `-2` while more of the body is expected, `vab_id` on the call that completes it: 71, 165, 36, 29 and 97 calls for the five banks
- * of the runs, each ceil(body / 0x800) with every call 0x800 bytes (the 234 + 5 -2/id returns of the 236 + 162 + 236 calls; tools/pc/
- * redux_libsnd.py "VAB transfers"). The game copies the next 0x800 bytes into its staging buffer between the calls, so the number of
- * calls is what the RAM comparison sees; an immediate `vab_id` would change it. [A] the call takes `size` bytes of the body (the
- * game always passes 0x800, so the counts above are the only measurement; the final partial chunk counts as one call); a bank with no
- * VAG bytes completes on its first call; a bank that is not open, or a size of 0, returns -1; a call after the completing one also
- * returns -1 (nothing left). Retired by a probe that passes other sizes and calls after the end. The buffer is not read. */
+/* [M] docs/sound-d9-study.md, "Bank return values and transfer length": -2 while incomplete, then id; the last
+ * logical 1,120 bytes of the 72,800-byte bank copy 1,152 supplied bytes. Copy synchronously, retaining no ring pointer.
+ * [A] other part sizes copy their logical span, rounding only the final part; insufficient source or SPU space returns -1
+ * without changing RAM or progress. Invalid id/size and calls after completion also return -1; empty banks finish once. */
 s16 SsVabTransBodyPartly(u8 *addr, s32 size, s16 vab_id) {
     Vab *v;
+    u32 logical, span;
 
-    (void)addr;
     pc_snd_note(PC_SND_SsVabTransBodyPartly, size, vab_id, 0);
-    if (vab_id < 0 || vab_id >= VAB_ID_COUNT || !vabs[vab_id].open || size <= 0) {
+    if (!pc_snd_vab_open(vab_id) || size <= 0) {
         return -1;
     }
     v = &vabs[vab_id];
     if (v->done) {
         return -1;
     }
-    v->remaining = v->remaining > (u32)size ? v->remaining - (u32)size : 0;
+    logical = v->remaining < (u32)size ? v->remaining : (u32)size;
+    span = logical == v->remaining ? pc_spu_dma_span(logical) : logical;
+    if (span > (u32)size || (span && !ram_span(addr, span)) || pc_spu_write(v->base + v->offset, addr, span) != 0) {
+        return -1;
+    }
+    v->offset += logical;
+    v->remaining -= logical;
     if (v->remaining > 0) {
         return -2;
     }
@@ -218,15 +248,14 @@ s16 SsVabTransBodyPartly(u8 *addr, s32 size, s16 vab_id) {
 }
 
 /* [M] 1 on all 398 calls (the game calls it after every SsVabTransBodyPartly, ignores the result: [R] a statement in func_8001BB4C;
- * the original returns 1 = "completed" with the transfer done in the same call, which is what the stub's native copy-free
- * transfer is). */
+ * the synchronous native transfer is complete before returning). */
 s16 SsVabTransCompleted(s32 mode) {
     pc_snd_note(PC_SND_SsVabTransCompleted, mode, 0, 0);
     return 1;
 }
 
 /* [R] void: the game ignores it (src/main/game_80017618.c:1264, the result is overwritten at once). Closes the bank for the
- * transfer state's sake; [A] closing a bank that is not open is ignored. */
+ * transfer state's sake; [M] three observed closes leave SPU RAM byte-equal (sound-d9-study.md). [A] an unknown id is ignored. */
 void SsVabClose(s16 vab_id) {
     pc_snd_note(PC_SND_SsVabClose, vab_id, 0, 0);
     if (vab_id >= 0 && vab_id < VAB_ID_COUNT) {
@@ -274,12 +303,22 @@ s16 SsUtKeyOffV(s16 vc) {
     return 0;
 }
 
-/* [A] the SPU address of a tone's sample. [R] the game stores it into a stack record that only SpuSetKeyOnWithAttr takes, which this
- * build does not run on a voice; the original returned SPU addresses (0x8D60, 0x16280, 0x52280 ... [M]), 0 here: no SPU memory is
- * laid out. Retired by the SPU model, a later milestone (D9: real sound). */
-s32 SsUtGetVagAddr(s16 vab, s16 tone) {
-    pc_snd_note(PC_SND_SsUtGetVagAddr, vab, tone, 0);
-    return 0;
+/* [M] docs/sound-d9-study.md, contracts table: all 92 results equal base + 8*sum(sizes[0..vag-1]).
+ * The argument is a 1-based VAG number from tone +0x16. [A] invalid bank or VAG (including zero) returns -1,
+ * outside the valid SPU byte address range; original-library failures remain unmeasured. */
+s32 SsUtGetVagAddr(s16 vab, s16 vag) {
+    u32 address;
+    int i;
+
+    pc_snd_note(PC_SND_SsUtGetVagAddr, vab, vag, 0);
+    if (!pc_snd_vab_open(vab) || vag < 1 || vag > vabs[vab].count) {
+        return -1;
+    }
+    address = vabs[vab].base;
+    for (i = 0; i < vag; i++) {
+        address += 8u * vabs[vab].sizes[i];
+    }
+    return (s32)address;
 }
 
 /* [A] the library's own "all voices off" reset (named by its address: the study read it as the libsnd internal that clears the voice

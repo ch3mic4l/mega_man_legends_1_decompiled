@@ -458,7 +458,7 @@ class Run:
             time.sleep(0 if os.environ.get("PERMUTE_FARM_FAST") else 5)
 
     def record(self, job):
-        for r in self.rem.records(self.cwd, self.prefix):
+        for r in self.rem.records(self.cwd, self.prefix, ids=[job]):
             if r.get("id") == job:
                 return r
         return {}
@@ -524,29 +524,67 @@ class Run:
         return problems
 
     def expire_stale(self):
-        """Remove pf-* run folders that no active job uses (a run killed with -9 leaves one), in the container's folder and in the node's copy: over 12 hours old, or, once its
-        job has ended (pkg/job.txt), over RESULT_KEEP_SECS old (`--collect` fetches what is left of it)."""
-        sides = [(self.rem, self.a.runs_dir, "")]
-        if self.node:
-            sides.append((self.node.rem, self.node.runs_dir, f" on {self.node.name}"))
-        for rem, runs_dir, where in sides:
-            rc, out, err = rem.text(f"cd {ff.q(runs_dir)} && for d in pf-*; do [ -d \"$d\" ] || continue; if [ -f \"$d/pkg/job.txt\" ]; then f=\"$d/pkg/job.txt\"; m={RESULT_KEEP_SECS // 60}; else f=\"$d\"; m={STALE_RUN_SECS // 60}; fi; [ -n \"$(find \"$f\" -maxdepth 0 -mmin +$m)\" ] && echo \"$d\"; done; true")
-            if rc != 0:
-                continue
-            old = [d for d in out.split() if RUN_RE.match(d) and d != self.name]
-            if not old:
-                continue
-            rc, out, err = self.rem.farm(self.a.runs_dir, "ls --json --active")      # the farm's records are the container's, for both sides
-            if rc != 0:
-                continue
-            try:
-                busy = {str(r.get("cwd")) for r in json.loads(out)}
-            except ValueError:
-                continue
-            for d in old:
-                if f"{self.a.runs_dir}/{d}" not in busy:
+        """Remove pf-* run folders that no job uses (a run killed with -9 leaves one), in the container's folder and in the node's copy. The two copies of a folder are
+        judged together (their run.txt `job=` ids merged) and removed together: only when the folder is old on every side that has it (over 12 hours, or, once its last
+        job has ended (pkg/job.txt on either copy), over RESULT_KEEP_SECS, so `--collect` can fetch what is left) and the farm's view (`farm ls -a --json` plus `farm
+        status` of the recorded ids missing from it; ff.FarmView, shared with pc_farm_build) proves it free: pkg/job.txt (the last attempt's end marker: a retry
+        removes it from both copies before it resubmits), or a list that is complete for the folder's age. Recorded ids that all ended never prove it free: run.txt is
+        best effort, so an unrecorded retry may run past the `farm ls` cap. A folder the view cannot clear is kept and said; so is every folder when a side's listing
+        or the farm cannot be read. The node's copy is listed whatever this run's placement: a run that does not use the node (`--where nfs`, or `any` after a node
+        setup failure) finds it by the node's own config, and when that cannot be read every stale folder is kept, since its node copy may be young."""
+        node = self.node or self.sweep_node()
+        if not node:
+            return
+        sides = [(self.rem, self.a.runs_dir, ""), (node.rem, node.runs_dir, f" on {node.name}")]
+        # per folder: name, pfjob.sh mtime (set when the package is unpacked, before the first submit; - unknown), 1 when pkg/job.txt says the last job ended,
+        # 1 when it is old enough to sweep, the job ids
+        listing = ("for d in pf-*; do [ -d \"$d\" ] || continue; if [ -f \"$d/pkg/job.txt\" ]; then f=\"$d/pkg/job.txt\"; m={keep}; e=1; else f=\"$d\"; m={stale}; e=0; fi; "
+                   "o=0; [ -n \"$(find \"$f\" -maxdepth 0 -mmin +$m)\" ] && o=1; c=$(stat -c %Y \"$d/pfjob.sh\" 2>/dev/null) || c=-; "
+                   "j=$(sed -n 's/^job=\\([0-9a-z]*\\) .*/\\1/p' \"$d/run.txt\" 2>/dev/null | tr '\\n' ,); echo \"$d ${{c:--}} $e $o ${{j:-,}}\"; done; true"
+                   ).format(keep=RESULT_KEEP_SECS // 60, stale=STALE_RUN_SECS // 60)
+        runs = {}                       # name -> {"sides": [(rem, runs_dir, where)], "old": all sides old, "created": earliest, "ended": any side, "ids": union}
+        for side in sides:
+            rem, runs_dir, where = side
+            rc, out, err = rem.text(f"[ -d {ff.q(runs_dir)} ] || exit 0; cd {ff.q(runs_dir)} && {listing}")
+            if rc != 0:                 # one copy unread: the other copy's folders cannot be judged alone
+                self.say(f"cannot list the run folders{where} (exit {rc}): every stale run folder kept")
+                return
+            for line in out.splitlines():
+                f = line.split()
+                if len(f) != 5 or not RUN_RE.match(f[0]) or f[0] == self.name:
+                    continue
+                r = runs.setdefault(f[0], {"sides": [], "old": True, "created": None, "ended": False, "ids": []})
+                r["sides"].append(side)
+                r["old"] = r["old"] and f[3] == "1"
+                if f[1].isdigit():
+                    r["created"] = int(f[1]) if r["created"] is None else min(r["created"], int(f[1]))
+                r["ended"] = r["ended"] or f[2] == "1"
+                r["ids"] += [j for j in f[4].split(",") if JOB_RE.match(j) and j not in r["ids"]]
+        old = {d: r for d, r in runs.items() if r["old"]}
+        if not old:
+            return
+        try:                            # the farm's records are the container's, for both sides
+            view = self.rem.view(self.a.runs_dir, [j for r in old.values() for j in r["ids"]])
+        except ff.FarmError as e:
+            self.say(f"cannot read the farm's jobs ({e}): {len(old)} stale run folder(s) kept")
+            return
+        for d, r in sorted(old.items()):
+            v = view.verdict(f"{self.a.runs_dir}/{d}", created=r["created"], ids=r["ids"], ended=r["ended"])
+            if v == "free":
+                for rem, runs_dir, where in r["sides"]:
                     path = ff.q(runs_dir + "/" + d)
                     rem.text(f"rm -rf -- {path}; test ! -e {path}")
+            elif v == "unknown":
+                self.say(f"stale run folder {d} kept: cannot tell whether a farm job still uses it (its job may be past the `farm ls` cap)")
+
+    def sweep_node(self):
+        """The node whose copy expire_stale lists beside the container's when this run does not use it (its own config lookup, as setup_node's), or None (said)."""
+        a = self.a
+        try:
+            return ff.probe_node(a, ff.Remote(a.ssh, a.node_host, self.rem.sig, None))
+        except ff.NodeError as e:
+            self.say(f"cannot inspect the node {a.node_name}'s copy of the run folders ({e}): every stale run folder kept")
+            return None
 
     def execute(self, dest):
         a = self.a
@@ -570,7 +608,9 @@ class Run:
             if "out of memory" in reason:
                 mem = f"{min(6144, int(ff.mem_bytes(mem) * 3 / 2) >> 20)}M"
             for rem, cwd in [(self.rem, self.cwd)] + ([(self.node.rem, self.node_cwd)] if self.node else []):
-                rem.text(f"cd {ff.q(cwd + '/pkg')} && rm -rf -- output-* permuter.log job.txt")
+                rc, out, err = rem.text(f"cd {ff.q(cwd + '/pkg')} && rm -rf -- output-* permuter.log job.txt && test ! -e job.txt")
+                if rc != 0:             # an old job.txt left beside the retry would let a later sweep take the folder for ended
+                    raise ff.FarmError(f"cannot clear {cwd}/pkg for the retry (exit {rc}: {(err or out).strip()[:120]}): no retry")
             if self.hard_end - time.monotonic() < self.seconds:
                 raise ff.FarmError(f"job {job} {rec.get('state', 'ended')} ({reason[:100] or 'no reason'}) and the run budget has {max(0, int(self.hard_end - time.monotonic()))} s left, less than --time {self.seconds} s: no retry")
             job = self.submit(2, mem)
@@ -690,25 +730,31 @@ class Collector:
         return out
 
     def records(self):
-        """This user's permuter jobs in the farm's records (they are kept only a few hours or days): [dict]."""
+        """This user's permuter jobs in the farm's records (they are kept only a few hours or days): [dict]. From `farm ls -a --json` (plain `ls` lists only the
+        newest ~200 records); folder_of() asks `farm status` for a job past even that cap."""
         if self._records is None:
-            rc, out, err = self.rem.farm("/", "ls --json", timeout=120)         # `ls` needs no folder; the runs folder may not exist yet
-            if rc != 0:
-                raise ff.FarmError(f"`farm ls --json` failed (exit {rc}): {(err or out).strip()[:200]}")
-            try:
-                recs = json.loads(out)
-            except ValueError as e:
-                raise ff.FarmError(f"`farm ls --json` printed no JSON: {e}") from e
-            self._records = [r for r in recs if isinstance(r, dict) and str(r.get("key", "")).startswith(KEY_PREFIX) and RUN_RE.match(Path(str(r.get("cwd", ""))).name)]
+            recs = self.rem.ls_all("/")         # `ls` needs no folder; the runs folder may not exist yet
+            self._records = [r for r in recs if self.ours(r)]
         return self._records
 
+    @staticmethod
+    def ours(r):
+        return isinstance(r, dict) and str(r.get("key", "")).startswith(KEY_PREFIX) and bool(RUN_RE.match(Path(str(r.get("cwd", ""))).name))
+
     def folder_of(self, job):
-        """The run folder's name for a job id: from the farm's records, else from the `job=ID` lines of the folders' run.txt. `pf-<token>` is the name itself. None: unknown."""
+        """The run folder's name for a job id: from the farm's records (`ls -a`, then `status ID`), else from the `job=ID` lines of the folders' run.txt. `pf-<token>` is the name itself. None: unknown."""
         if RUN_RE.match(job):
             return job
         for r in self.records():
             if r.get("id") == job:
                 return Path(r["cwd"]).name
+        if JOB_RE.match(job):                   # past the `farm ls -a` cap: the farm may still know it
+            try:
+                r = self.rem.statuses("/", [job]).get(job)
+            except ff.FarmError:
+                r = None                        # the run.txt search below still answers
+            if r is not None and self.ours(r):
+                return Path(str(r["cwd"])).name
         for _, rem, runs in self.sides():
             try:
                 rc, out, err = rem.text(f"cd {ff.q(runs)} 2>/dev/null && grep -l -- {ff.q('^job=' + job + ' ')} pf-*/run.txt 2>/dev/null; true", timeout=120)

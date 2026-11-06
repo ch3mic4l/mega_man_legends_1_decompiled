@@ -52,7 +52,7 @@ static s32 max_s32(s32 a, s32 b) {
  * The shift of a negative step is a multiplication (no left shift of a negative int); "/" truncates toward zero as the
  * pseudo-code's division is read. [A] after a step the counter starts again from 0 (psx-spx does not say how it wraps;
  * every increment is a power of two dividing 8000h, so this equals subtracting 8000h). */
-s32 pc_spu_env_tick(const PcSpuEnvRate *r, s32 level, u32 *counter) {
+s32 pc_spu_sweep_tick(const PcSpuSweepRate *r, s32 level, u32 *counter) {
     s32 step;
     u32 inc;
     int shift = r->shift & 0x1F;
@@ -104,7 +104,7 @@ static void vol_write(MixVol *c, u16 reg) {
 /* One 44,100 Hz clock of a channel: the direct level (the register's 15 bits shifted left by one, psx-spx "Volume Left/Right
  * (when Bit15=0)": -4000h..+3FFFh = volume -8000h..+7FFEh) or one sweep step. */
 static void vol_tick(MixVol *c) {
-    PcSpuEnvRate r;
+    PcSpuSweepRate r;
 
     if (!(c->reg & PC_SPU_VOL_SWEEP)) {
         c->level = (s32)(int16_t)(u16)(c->reg << 1);
@@ -116,7 +116,7 @@ static void vol_tick(MixVol *c) {
     r.shift = (u8)((c->reg >> 2) & 0x1F);
     r.step = (u8)(c->reg & 3);
     r.all_ones = (c->reg & 0x7F) == 0x7F;
-    c->level = pc_spu_env_tick(&r, c->level, &c->counter);
+    c->level = pc_spu_sweep_tick(&r, c->level, &c->counter);
 }
 
 /* [A] sample times level, arithmetic shift right by 15 (psx-spx writes the volume products as ">> 15"), clamped: only

@@ -17,8 +17,3 @@ functions:
     count: 85
     ours: 0
     redux: [1, 3]
-  SsUtGetVagAddr:
-    reason: "the original returns an SPU memory address of the tone's sample, the stub 0 ([A]: no SPU memory is laid out); the game stores the value into a stack record that only SpuSetKeyOnWithAttr takes, which this build does not run on a voice; retired by the SPU model"
-    count: 92
-    ours: 0
-    redux: nonzero

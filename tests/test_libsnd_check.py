@@ -149,10 +149,10 @@ def test_the_permitted_differences_are_acknowledged_and_the_others_stay_diffs():
 
 def test_the_shipped_list_rejects_a_changed_stub_return_with_the_same_count():
     acks = lc.load_acknowledged(lc.ACK_FILE)
-    n = acks["SsUtGetVagAddr"]["count"]
-    same = [(c(i, "SsUtGetVagAddr"), 0, 0x8000 + i) for i in range(n)]
+    n = acks["SpuGetKeyStatus"]["count"]
+    same = [(c(i, "SpuGetKeyStatus"), 0, 1) for i in range(n)]
     assert lc.judge(same, acks)[1:] == (n, 0)
-    changed = [(c(i, "SsUtGetVagAddr"), -1, 0x8000 + i) for i in range(n)]        # the stub now returns -1: the reason no longer holds
+    changed = [(c(i, "SpuGetKeyStatus"), -1, 1) for i in range(n)]        # the stub now returns -1: the reason no longer holds
     lines, n_ack, n_bad = lc.judge(changed, acks)
     assert (n_ack, n_bad) == (0, n) and all(ln.startswith("DIFF") for ln in lines[:n])
 
@@ -170,7 +170,7 @@ def test_the_shipped_acknowledged_list_loads():
     acks = lc.load_acknowledged(lc.ACK_FILE)
     assert set(acks) <= set(lc.RETURN_BITS) and all(a["count"] >= 1 and a["reason"] for a in acks.values())
     assert acks["SpuGetKeyStatus"]["ours"] == 0 and acks["SpuGetKeyStatus"]["redux"] == [1, 3]
-    assert acks["SsUtGetVagAddr"]["ours"] == 0 and acks["SsUtGetVagAddr"]["redux"] == "nonzero"
+    assert "SsUtGetVagAddr" not in acks
 
 
 @pytest.mark.parametrize("text", [
@@ -349,3 +349,56 @@ def test_an_acknowledged_difference_passes_and_a_wrong_count_fails(tmp_path):
     ack = yaml.safe_dump({"functions": {"SpuGetKeyStatus": {"reason": "stub returns 0", "count": 1, "ours": 0, "redux": [1]}}})
     rc, out = run_check(tmp_path, d, ack)
     assert rc == 1 and "DIFF   call #12 SpuGetKeyStatus: ours 0 Redux 2" in out
+
+
+def test_address_replay_uses_independent_local_size_metadata(monkeypatch):
+    sizes = (0, 0x180, 0x280) + (0,) * 253
+    key = (2, 2, 3616 + 0x2000, 0x2000)
+    monkeypatch.setattr(lc, "local_vag_tables", lambda: {key: {sizes}})
+    d = doc(doc()["calls"] + [c(14, "SsUtGetVagAddr", (3, 2, 0, 0), v0=0x28C00)])
+    text = lc.replay_text(d, lc.game_calls(d))
+    assert "vag 0 0\nvag 1 384\nvag 2 640\n" in text
+    assert lc.sample_sizes(VAB) == sizes
+    monkeypatch.setattr(lc, "local_vag_tables", lambda: {})
+    with pytest.raises(lc.SetupError, match="unambiguous"):
+        lc.sample_sizes(VAB)
+    monkeypatch.setattr(lc, "local_vag_tables", lambda: {key: {sizes, (0, 1, 1023) + (0,) * 253}})
+    with pytest.raises(lc.SetupError, match="matched 2"):
+        lc.sample_sizes(VAB)
+
+
+def test_local_size_tables_parse_and_deduplicate_synthetic_headers(tmp_path, monkeypatch):
+    import mmlarc
+    from types import SimpleNamespace
+
+    dat = tmp_path / "extract/us/disc/CDDATA/DAT"
+    dat.mkdir(parents=True)
+    (dat / "TEST.BIN").write_bytes(b"synthetic archive placeholder")
+    head = bytearray(0xE20)  # two stored program tone tables
+    head[12:16] = (0xE20 + 0x2000).to_bytes(4, "little")
+    head[18:20] = (2).to_bytes(2, "little")
+    head[22:24] = (2).to_bytes(2, "little")
+    head[0xC22:0xC24] = (384).to_bytes(2, "little")
+    head[0xC24:0xC26] = (640).to_bytes(2, "little")
+    chunk = lambda kind, data: SimpleNamespace(header=SimpleNamespace(type=kind), payload=data)
+    monkeypatch.setattr(mmlarc, "walk_archive", lambda data: [chunk(4, head), chunk(5, head),
+                                                          chunk(5, head), chunk(5, head[:32])])
+    monkeypatch.setattr(lc, "ROOT", tmp_path)
+    lc.local_vag_tables.cache_clear()
+    try:
+        sizes = (0, 384, 640) + (0,) * 253
+        assert lc.local_vag_tables() == {(2, 2, 0xE20 + 0x2000, 0x2000): {sizes}}
+    finally:
+        lc.local_vag_tables.cache_clear()
+
+
+@needs_program
+def test_replay_applies_sample_sizes_before_open(tmp_path):
+    replay_in, replay_out = tmp_path / "vab.in", tmp_path / "vab.out"
+    replay_in.write_text("head 80118000 2 2 2 8192 11808\n"
+                         "vag 1 384\nvag 2 640\n"
+                         "call 1 SsVabOpenHeadSticky 80118000 3 28000 0\n"
+                         "call 2 SsUtGetVagAddr 3 2 0 0\n")
+    r = subprocess.run([str(PROGRAM), "--replay", str(replay_in), str(replay_out)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert lc.parse_results(replay_out.read_text()) == {1: 3, 2: 0x28C00}

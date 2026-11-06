@@ -1,15 +1,17 @@
 #ifndef PC_SPU_H
 #define PC_SPU_H
 
-/* The software SPU (docs/pc-port.md, "Software SPU (D9)"; docs/sound-d9-plan.md, step S3): the 512 KiB sound RAM, the
- * SPU-ADPCM decoder and the 24 voices with their pitch counters and Gaussian interpolation, written from psx-spx "SPU" alone.
+/* The software SPU (docs/pc-port.md, "Software SPU (D9)"; docs/sound-d9-plan.md, steps S3, S4): the 512 KiB sound RAM, the
+ * SPU-ADPCM decoder, the 24 voices with their pitch counters and Gaussian interpolation (step S3) and their ADSR envelopes
+ * (adsr.c, step S4), written from psx-spx "SPU" alone.
  * The narrow interface the libspu and libsnd HLE (steps S8, S9) program it through. Every address here is an SPU byte address
  * (0 .. 512 KiB - 1), a u32 checked against PC_SPU_RAM_SIZE; no host pointer goes into ps1ram and the core never reads
  * ps1ram: a caller hands it bytes. The core's state is native (C3, NATIVE_ONLY) and has no PS1 layout.
  *
  * Step S5 (mix.c, reverb.c): the voice and main volumes with their sweeps, the CD input, the mix of the 24 voices with
  * clamping and the 44,100 Hz render loop `pc_spu_render`; reverb is a stub that only stores its settings (step S14 implements
- * it). Step S4 (adsr.c) replaces the envelope placeholder in voice.c and shares the step rule `pc_spu_env_tick`. */
+ * it). The volume sweeps step with the envelope operation of psx-spx (`pc_spu_sweep_tick`), kept apart from adsr.c's
+ * envelope step. */
 
 #include "common.h"
 #include "ps1ptr.h"
@@ -43,7 +45,8 @@
 #define PC_SPU_SET_ALL 0x1Fu
 
 /* A voice's programmed registers (psx-spx "SPU Voice Registers"): volume left/right (the mixer's register format below,
- * PC_SPU_VOL_*), pitch (1000h = 44,100 Hz), start and repeat as SPU byte addresses, ADSR1/ADSR2 (stored for S4). */
+ * PC_SPU_VOL_*), pitch (1000h = 44,100 Hz), start and repeat as SPU byte addresses, ADSR1/ADSR2 (the envelope's rates and
+ * sustain level, adsr.c). */
 typedef struct PcSpuVoice {
     u32 set;            /* PC_SPU_SET_* bits */
     u16 vol_l;
@@ -56,7 +59,7 @@ typedef struct PcSpuVoice {
 } PcSpuVoice;
 NATIVE_ONLY(PcSpuVoice);
 
-/* The envelope phase (psx-spx "SPU ADSR"); S3 only has the placeholder's two levels (docs/pc-port.md) */
+/* The envelope phase (psx-spx "SPU Volume and ADSR Generator"; adsr.c, docs/pc-port.md) */
 enum {
     PC_SPU_PHASE_OFF = 0,
     PC_SPU_PHASE_ATTACK,
@@ -122,22 +125,22 @@ s32 pc_spu_voice_step(int v, int16_t *out);
 #define PC_SPU_MAIN PC_SPU_VOICES           /* pc_spu_volume_level's channel for the main volume */
 #define PC_SPU_CD_FIFO_FRAMES 4096u         /* the CD input queue, in stereo frames */
 
-/* One envelope rate (psx-spx "Envelope Operation"), the rule the volume sweeps and the ADSR generator (step S4) share.
- * all_ones: the rate's bits are all ones (7Fh for a sweep or an attack, 1Fh for a decay or release): the level never steps. */
-typedef struct PcSpuEnvRate {
+/* One volume sweep rate (psx-spx "Envelope Operation"; the ADSR envelope steps with its own copy of the rule, adsr.c).
+ * all_ones: the rate's bits are all ones (7Fh): the level never steps. */
+typedef struct PcSpuSweepRate {
     u8 exponential;
     u8 decrease;
     u8 negative;        /* phase negative */
     u8 shift;           /* 0..31 */
     u8 step;            /* 0..3: +7..+4 increasing, -8..-5 decreasing */
     u8 all_ones;
-} PcSpuEnvRate;
-NATIVE_ONLY(PcSpuEnvRate);
+} PcSpuSweepRate;
+NATIVE_ONLY(PcSpuSweepRate);
 
 /* One 44,100 Hz clock of the envelope rule: adds the counter increment to *counter and, when its bit 15 sets, steps the
- * level and clears *counter. Returns the new level, saturated as psx-spx says for the mode. The one place both S4 and S5 step
- * a level. */
-s32 pc_spu_env_tick(const PcSpuEnvRate *r, s32 level, u32 *counter);
+ * level and clears *counter. Returns the new level, saturated as psx-spx says for the mode (a sweep's phase negative allows
+ * levels below 0). */
+s32 pc_spu_sweep_tick(const PcSpuSweepRate *r, s32 level, u32 *counter);
 
 /* Program the main volume left/right (MVOLL/MVOLR, the PC_SPU_VOL_* format). A direct level applies from the next frame; a
  * sweep starts at the current level. The voice volumes come in through pc_spu_voice_set (PC_SPU_SET_VOL). */
