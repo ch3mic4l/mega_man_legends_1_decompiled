@@ -269,6 +269,8 @@ TOKEN_RE = re.compile(r'""|[A-Za-z_]\w*|\d[\w.]*|\.\.\.|->|<<=|>>=|[-+*/%&|^!=<>
 OPEN, CLOSE = {"(": ")", "[": "]", "{": "}"}, {")": "(", "]": "[", "}": "{"}
 DECL_OK_BEFORE = frozenset({"return", "case", "else", "do", "__extension__"})   # a word before a call that is no declaration
 MAX_VISITS = 64                                    # resolutions of one name in one context (an index that grows round a cycle)
+ASSIGN_OPS = frozenset("= += -= *= /= %= &= |= ^= <<= >>=".split())
+CONTROL = frozenset("if else switch case default ? && || break continue return goto while for do".split())
 
 
 def _is_ident(t):
@@ -306,21 +308,25 @@ def _split(toks, match, lo, hi):
     return parts
 
 
+def _int(tok):
+    try:
+        return int(tok.rstrip("uUlL"), 0)
+    except ValueError:
+        return None
+
+
 def _index(toks):
-    """An index expression: its value for an integer literal, else "var"."""
-    if len(toks) == 1:
-        try:
-            return int(toks[0].rstrip("uUlL"), 0)
-        except ValueError:
-            pass
-    return "var"
+    """An index expression: {its value} for an integer literal, else the empty set (an index nothing is proven for)."""
+    v = _int(toks[0]) if len(toks) == 1 else None
+    return frozenset() if v is None else frozenset({v})
 
 
 def _chain(toks, match, j):
-    """(index right after the base or None, the last member name or None, the index past the postfix chain from toks[j])."""
+    """(the tokens of the index right after the base or None, the last member name or None, the index past the postfix chain
+    from toks[j])."""
     idx = field = None
     if j < len(toks) and toks[j] == "[" and j in match:
-        idx, j = _index(toks[j + 1:match[j]]), match[j] + 1
+        idx, j = tuple(toks[j + 1:match[j]]), match[j] + 1
     while j < len(toks):
         if toks[j] == "[" and j in match:
             j, field = match[j] + 1, None
@@ -340,11 +346,67 @@ def _declares(toks, i):
 
 
 def _combine(r, c):
+    """Two indices applied one after the other (`&t[1]` then `[2]`): None is no index, a set the values it may take."""
     if r is None:
         return c
     if c is None:
         return r
-    return r + c if isinstance(r, int) and isinstance(c, int) else "var"
+    return frozenset(a + b for a in r for b in c)
+
+
+def _loop(toks, match, f):
+    """(body start, body end, variable, lo, hi) for a `for` at toks[f] whose variable provably takes every value of range(lo, hi):
+    `[type] v = A; v < B (or <= B, or != B with A <= B); v++ (++v, v += 1)` over integer literals, with a body that holds no
+    control flow and does not write v; else None."""
+    o = f + 1
+    if o >= len(toks) or toks[o] != "(" or o not in match:
+        return None
+    parts = [], [], []
+    k, seg = o + 1, 0
+    while k < match[o]:
+        if toks[k] in OPEN and k in match:
+            parts[seg].extend(toks[k:match[k] + 1])
+            k = match[k] + 1
+            continue
+        if toks[k] == ";":
+            seg += 1
+            if seg > 2:
+                return None
+        else:
+            parts[seg].append(toks[k])
+        k += 1
+    init, cond, step = parts
+    if len(init) < 3 or init[-2] != "=" or not _is_ident(init[-3]) or not all(_is_ident(t) for t in init[:-3]):
+        return None
+    v, lo = init[-3], _int(init[-1])
+    if len(cond) != 3 or cond[0] != v or (hi := _int(cond[2])) is None or lo is None:
+        return None
+    if cond[1] == "<=":
+        hi += 1
+    elif cond[1] not in ("<", "!=") or (cond[1] == "!=" and lo > hi):
+        return None
+    if step not in ([v, "++"], ["++", v], [v, "+=", "1"]):
+        return None
+    b = match[o] + 1
+    if b < len(toks) and toks[b] == "{" and b in match:
+        e = match[b]
+    else:
+        e = b
+        while e < len(toks) and toks[e] != ";":
+            e = match[e] + 1 if toks[e] in OPEN and e in match else e + 1
+    body = toks[b:e + 1]
+    if CONTROL & set(body) or any(body[m] == v and ((m + 1 < len(body) and body[m + 1] in ASSIGN_OPS | {"++", "--"})
+                                                     or (m and body[m - 1] in ("++", "--", "&"))) for m in range(len(body))):
+        return None
+    return b, e, v, lo, hi
+
+
+def _unconditional(toks, i):
+    """True when nothing before toks[i] in its function body is control flow (a `return` opening its own statement aside)."""
+    s = i
+    while s > 0 and toks[s - 1] not in (";", "{", "}"):
+        s -= 1
+    return not (CONTROL & set(toks[:s])) and not (CONTROL - {"return"}) & set(toks[s:i])
 
 
 def _params(header):
@@ -369,7 +431,9 @@ def _params(header):
 
 
 class _Body:
-    """The calls and assignments of one function body: calls [(base, index, member, args)], assignments [(base, is_array, rhs)]."""
+    """The calls and assignments of one function body: calls [(base, index tokens, member, args, loops, unconditional)] (loops:
+    the proven `for` loops round the call, innermost first, as (variable, lo, hi)), assignments [(base, is_array, rhs)], and
+    `written`, the names stored to, stepped or address-taken."""
 
     def __init__(self, text, header):
         toks = TOKEN_RE.findall(strip_unevaluated(text, keep_members=True))
@@ -377,11 +441,19 @@ class _Body:
         self.params = _params(header)
         self.calls, self.assigns = [], []
         n = len(toks)
+        loops = [lp for f, t in enumerate(toks) if t == "for" and (lp := _loop(toks, match, f))]
+        self.written = {t for i, t in enumerate(toks) if _is_ident(t) and ((i + 1 < n and toks[i + 1] in ASSIGN_OPS | {"++", "--"})
+                                                                           or (i and toks[i - 1] in ("++", "--", "&")))}
+
+        def call(i, base, idx, field, args):
+            env = tuple((v, lo, hi) for b, e, v, lo, hi in sorted(loops, reverse=True) if b <= i <= e)
+            self.calls.append((base, idx, field, args, env, _unconditional(toks, i)))
+
         for i, t in enumerate(toks):
             if _is_ident(t) and t not in C_WORDS and (i == 0 or toks[i - 1] not in (".", "->")):
                 idx, field, j = _chain(toks, match, i + 1)
                 if j < n and toks[j] == "(" and j in match and not _declares(toks, i):
-                    self.calls.append((t, idx, field, _split(toks, match, j + 1, match[j])))
+                    call(i, t, idx, field, _split(toks, match, j + 1, match[j]))
             elif t == "(" and i in match:             # (*base...)(args)
                 k = i + 1
                 while k < n and toks[k] == "*":
@@ -390,7 +462,7 @@ class _Body:
                     idx, field, j = _chain(toks, match, k + 1)
                     close = match[i]
                     if j == close and close + 1 < n and toks[close + 1] == "(" and close + 1 in match and not _declares(toks, i):
-                        self.calls.append((toks[k], idx, field, _split(toks, match, close + 2, match[close + 1])))
+                        call(i, toks[k], idx, field, _split(toks, match, close + 2, match[close + 1]))
             elif t == "=":
                 self._assign(toks, match, i)
 
@@ -490,11 +562,12 @@ class Walk:
                     if key and (path, name, arr, rhs) not in self.galias[key]:
                         self.galias[key].add((path, name, arr, rhs))
                         changed = True
-                for base, idx, field, args in b.calls:
+                for base, itoks, field, args, env, uncond in b.calls:
+                    idx = None if itoks is None else self.index(path, name, itoks, env, uncond, set())
                     for atom in self.resolve(path, name, base, idx, "", field, {}):
                         if atom[0] == "fn":
                             tgt = atom[1:]
-                            site = (path, name, tuple(args))
+                            site = (path, name, tuple(args), env, uncond)
                             if tgt not in self.reached:
                                 self.reached.add(tgt)
                                 changed = True
@@ -509,6 +582,27 @@ class Walk:
                                 changed = True
         return self.refs
 
+    def index(self, path, func, toks, env, uncond, guard):
+        """The values index `toks` (in function `func` of `path`) provably takes: an integer literal; the variable of a proven loop
+        round the read (`env`); or a parameter never written in its body and read unconditionally, at the values its call sites
+        pass. Anything else: the empty set (no table entry gets credit)."""
+        toks = tuple(toks)
+        if len(toks) != 1:
+            return frozenset()
+        if _int(toks[0]) is not None:
+            return _index(toks)
+        for v, lo, hi in env:
+            if v == toks[0]:
+                return frozenset(range(lo, hi))
+        b = self.body(path, func)
+        if not uncond or toks[0] not in b.params or toks[0] in b.written or (path, func) in guard:
+            return frozenset()
+        k, out = b.params.index(toks[0]), set()
+        for cpath, cfunc, args, cenv, cuncond in sorted(self.sites[(path, func)]):
+            if k < len(args):
+                out |= self.index(cpath, cfunc, args[k], cenv, cuncond, guard | {(path, func)})
+        return frozenset(out)
+
     def resolve(self, path, func, name, idx, via, field, seen):
         """The atoms name `name` (read in function `func` of `path`, or at file scope with func None) may stand for: ("fn", path,
         function) or ("ref", path, name, via)."""
@@ -517,13 +611,15 @@ class Walk:
         if (idx, via, field) in visits or len(visits) >= MAX_VISITS:
             return []
         visits.add((idx, via, field))
+        if idx is not None and not idx:
+            return []                              # an index nothing is proven for credits no entry
         out = []
         if func is not None:
             b = self.body(path, func)
             if name in b.params or name in b.local:
                 if name in b.params:
                     k = b.params.index(name)
-                    for cpath, cfunc, args in sorted(self.sites[(path, func)]):
+                    for cpath, cfunc, args, _, _ in sorted(self.sites[(path, func)]):
                         if k < len(args):
                             out += self.values(cpath, cfunc, args[k], idx, via, field, False, seen)
                 for arr, rhs in b.local.get(name, ()):
@@ -566,14 +662,15 @@ class Walk:
             for el in _split(toks, match, 1, len(toks) - 1):
                 el, name = list(el), None
                 if el[:1] == ["["] and "=" in el and el.index("=") == el.index("]") + 1:
-                    v = _index(el[1:el.index("]")])
-                    pos = v if isinstance(v, int) else pos
+                    pos = _int(el[1]) if el.index("]") == 2 else None
                     el = el[el.index("=") + 1:]
                 elif len(el) > 2 and el[0] == "." and el[2] == "=":
                     name, el = el[1], el[3:]
-                if not (is_array and isinstance(idx, int) and pos != idx) and not (field and name and el[:1] != ["{"] and name != field):
+                if is_array and (idx is None or pos not in idx):
+                    pass                           # an array element only for an index proven to select it
+                elif not (field and name and el[:1] != ["{"] and name != field):
                     out += self.values(path, func, el, None if is_array else idx, via, field, False, seen)
-                pos += 1
+                pos = None if pos is None else pos + 1
             return out
         arms = _arms(toks, match)
         if arms:                                  # `c ? x : y` flows x and y
@@ -590,7 +687,8 @@ class Walk:
         if not toks or not _is_ident(toks[0]) or toks[0] in C_WORDS:
             return []
         match = _matches(toks)
-        ridx, _, j = _chain(toks, match, 1)
+        ritoks, _, j = _chain(toks, match, 1)
+        ridx = None if ritoks is None else _index(ritoks)
         if j == len(toks) - 2 and toks[j] == "+" and ridx is None:
             ridx, j = _index([toks[j + 1]]), j + 2
         if j != len(toks):

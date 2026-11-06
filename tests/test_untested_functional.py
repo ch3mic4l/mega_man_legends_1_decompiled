@@ -307,7 +307,46 @@ def test_a_designated_or_variably_indexed_table_entry(tmp_path):
         'static void (*const t1[])(void) = { [2] = func_80012345, [0] = func_80012346 };\n'
         'static void (*const t2[])(void) = { func_80012347, func_80012348 };\n'
         'int functest_a(int i) { t1[2](); t2[i](); return 0; }\n')})
-    assert got == {"src/pc/functest/a.c": {"func_80012345": "t1", "func_80012347": "t2", "func_80012348": "t2"}}
+    assert got == {"src/pc/functest/a.c": {"func_80012345": "t1"}}
+
+
+T2 = 'static void (*const table[])(void) = { func_80012345, func_80012346 };\n'
+
+
+@needs_gcc
+@pytest.mark.parametrize("body", [
+    'int i = 0; table[i]();',                                     # the r3 probe: a fixed variable proves nothing
+    'for (int i = 0; i < 2; i++) { if (i) break; table[i](); }',  # control flow in the loop body
+    'for (int i = 0; i < 2; i++) { table[i](); i++; }',           # the body writes the variable
+    'for (int i = 0; i < n; i++) table[i]();',                    # a bound that is no literal
+    'for (int i = 0; i < 2; i += 2) table[i]();',                 # a step other than one
+    'helper2(0); helper2(1);',                                    # the helper writes its parameter
+    'helper3(0); helper3(1);',                                    # the helper's call is conditional
+])
+def test_an_unproven_index_credits_no_entry(tmp_path, body):
+    got = fixtures(tmp_path, {"a.c": (
+        T2 + 'static int n = 2;\n'
+        'static void helper2(int i) { i = i * 0; table[i](); }\n'
+        'static void helper3(int i) { if (n) return; table[i](); }\n'
+        f'int functest_a(void) {{ {body} return 0; }}\n')})
+    assert got == {}
+
+
+@needs_gcc
+@pytest.mark.parametrize("body, called", [
+    ('for (int i = 0; i < 2; i++) table[i]();', {"func_80012345", "func_80012346"}),
+    ('int i; for (i = 0; i <= 1; ++i) { table[i](); }', {"func_80012345", "func_80012346"}),
+    ('for (int i = 1; i != 2; i += 1) table[i]();', {"func_80012346"}),
+    ('for (int i = 0; i < 1; i++) table[i]();', {"func_80012345"}),
+    ('helper(1);', {"func_80012346"}),
+    ('for (int i = 0; i < 2; i++) outer(i);', {"func_80012345", "func_80012346"}),
+])
+def test_a_literal_or_a_proven_loop_credits_the_entries_it_selects(tmp_path, body, called):
+    got = fixtures(tmp_path, {"a.c": (
+        T2 + 'static void helper(int i) { table[i](); }\n'
+        'static void outer(int j) { helper(j); }\n'
+        f'int functest_a(void) {{ {body} return 0; }}\n')})
+    assert got == {"src/pc/functest/a.c": dict.fromkeys(called, "table")}
 
 
 @needs_gcc
