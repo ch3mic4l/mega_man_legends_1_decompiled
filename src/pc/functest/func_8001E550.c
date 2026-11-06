@@ -158,7 +158,7 @@ void functest_func_8001E550(void) {
     ft_hook_func_80038324 = hook_orbit;
     ft_hook_func_800384A4 = hook_look;
     for (i = 0; i < 256; i++) /* every table slot leads to its own random target record */
-        wr(ps1ram, A_TAB + i * 4, 0x80000000u | (A_TGT + i * 0x40u));
+        wr(ps1ram, A_TAB + i * 4, PS1_KSEG0_BASE | (A_TGT + i * 0x40u));
     for (i = 0; i < 256 * 0x40u; i += 4)
         wr(ps1ram, A_TGT + i, rng());
     for (c = 0; c < 256; c++) {
@@ -179,13 +179,13 @@ void functest_func_8001E550(void) {
     /* a target record at obj itself: the reads of t[0x1C..0x24] see obj's own +0x1C..+0x24 */
     for (c = 0; c < 4; c++) {
         random_obj(1, c & 1);
-        wr(ps1ram, A_TAB + ps1ram[A_OBJ + 9] * 4u, 0x80000000u | A_OBJ);
+        wr(ps1ram, A_TAB + ps1ram[A_OBJ + 9] * 4u, PS1_KSEG0_BASE | A_OBJ);
         FT_CHECK(run_case());
-        wr(ps1ram, A_TAB + ps1ram[A_OBJ + 9] * 4u, 0x80000000u | (A_TGT + ps1ram[A_OBJ + 9] * 0x40u));
+        wr(ps1ram, A_TAB + ps1ram[A_OBJ + 9] * 4u, PS1_KSEG0_BASE | (A_TGT + ps1ram[A_OBJ + 9] * 0x40u));
     }
     /* negative control: halfwords read unsigned differ on a negative +0x42 */
     random_obj(0, 0);
-    wr(ps1ram, A_OBJ + 0x40, (rd(ps1ram, A_OBJ + 0x40) & 0xFFFFu) | 0x80000000u);
+    wr(ps1ram, A_OBJ + 0x40, (rd(ps1ram, A_OBJ + 0x40) & 0xFFFFu) | PS1_KSEG0_BASE);
     memcpy(model, ps1ram, sizeof(model));
     model_run(model, &want, 0);
     memset(&got, 0, sizeof(got));

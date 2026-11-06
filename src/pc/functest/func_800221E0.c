@@ -106,7 +106,7 @@ static void model(void) {
         pc_gte_mtc2(1, (u16)call_pos[k].vz);
         pc_gte_cmd(0x480012);
         route_seen[(w >> 7) & 1]++;
-        rec = (w & 0x80u) ? r32(ps1ram, A_TABLE + ((w << 1) & 0xF8u)) : 0x80000000u | A_STG;
+        rec = (w & 0x80u) ? r32(ps1ram, A_TABLE + ((w << 1) & 0xF8u)) : PS1_KSEG0_BASE | A_STG;
         p = r32(ps1ram, (rec & 0x1FFFFFu) + 0x18);
         call_src[k] = (p & 0x1FFFFFu) + 8;
         z = (s32)pc_gte_mfc2(27);
@@ -185,10 +185,10 @@ void functest_func_800221E0(void) {
     for (k = 0; k < 32; k++)
         ps1ram[A_FOGTAB + k] = (u8)(k * 7 + 3);
     for (k = 0; k < 32; k++) { /* table slot k (byte offset k * 8) -> record k -> data block k */
-        w32(ps1ram, A_TABLE + k * 8, 0x80000000u | (A_RECS + k * 0x40));
-        w32(ps1ram, A_RECS + k * 0x40 + 0x18, 0x80000000u | (A_DATA + k * 0x100));
+        w32(ps1ram, A_TABLE + k * 8, PS1_KSEG0_BASE | (A_RECS + k * 0x40));
+        w32(ps1ram, A_RECS + k * 0x40 + 0x18, PS1_KSEG0_BASE | (A_DATA + k * 0x100));
     }
-    w32(ps1ram, A_STG + 0x18, 0x80000000u | (A_DATA + 32 * 0x100));
+    w32(ps1ram, A_STG + 0x18, PS1_KSEG0_BASE | (A_DATA + 32 * 0x100));
     for (c = 0; c < 40; c++)
         FT_CHECK(run_case(counts[c % 5]));
     FT_CHECK(route_seen[0] > 0 && route_seen[1] > 0 && neg_seen > 0 && pos_seen > 0 && fog_seen == 0xFFFFFFFFu);

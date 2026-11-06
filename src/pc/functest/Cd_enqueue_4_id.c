@@ -85,11 +85,11 @@ static void fill_fixture(void) {
     for (i = A_IDX; i < A_REC + 0x80000u; i += 4)
         wr(ps1ram, i, rng());
     for (k = 0; k < 16; k++) {
-        wr(ps1ram, A_F9C + k * 4, 0x80000000u | (A_IDX + k * 0x4000u));
-        wr(ps1ram, A_EF8 + k * 4, 0x80000000u | (A_PTR + k * 0x4000u));
+        wr(ps1ram, A_F9C + k * 4, PS1_KSEG0_BASE | (A_IDX + k * 0x4000u));
+        wr(ps1ram, A_EF8 + k * 4, PS1_KSEG0_BASE | (A_PTR + k * 0x4000u));
     }
     for (i = 0; i < 0x10000u; i++) /* every record-array address: base 8-aligned in A_REC..A_REC+0x40000 */
-        wr(ps1ram, A_PTR + i * 4, 0x80000000u | (A_REC + (rng() & 0x3FFF8u)));
+        wr(ps1ram, A_PTR + i * 4, PS1_KSEG0_BASE | (A_REC + (rng() & 0x3FFF8u)));
     for (i = 0; i < 16 * 4; i++)
         wr(ps1ram, A_QUEUE + i * 4, rng());
     wr(ps1ram, A_B8, rng());
@@ -98,7 +98,7 @@ static void fill_fixture(void) {
 }
 
 static u32 queue_entry(u32 j) {
-    return 0x80000000u | (A_QUEUE + (j & 15) * 16);
+    return PS1_KSEG0_BASE | (A_QUEUE + (j & 15) * 16);
 }
 
 /* one case: id, tail and cur set, model on a copy, C on ps1ram, whole image compared */
