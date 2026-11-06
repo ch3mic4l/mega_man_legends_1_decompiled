@@ -21,10 +21,10 @@
 #include "ovl/st1a_decls.h"
 extern u8 D_800B526D[]; /* an array here (one shared address register); text_80103CB8.c reads it as a byte */
 
-/* Scene handler on f09: waits for flag 0x56, mask 0x40 in D_800C1C8A
- * and completion flags in D_80098A58. Calls func_80053A08 and func_8001A008,
- * updates D_800B526D and advances f09; func_8012C228 gates the later transition.
- * Completion sets f08 to 1 and signals D_800C1C8C. */
+/* Scene handler on f09: case 0 exits (f08 = 1) if flag 0x56 is set; otherwise waits for set mask 0x40
+ * in D_800C1C8A and clear mask 0x08000000 of D_80098A58 between steps. Calls func_80053A08(0, 1)
+ * and (0, 0x1D), func_8001A008(0x208/0x209); toggles mask 0x40 of D_800B526D; func_8012C228
+ * gates step 4. Case 5 sets D_800C1C8C[0] = 1; case 6 clears mask 0x40 of D_800B526D and sets f08 = 1. */
 void func_8012B97C(StgFx *fx) {
     switch (((StgRec *)fx)->f09) {
     case 0:
@@ -101,7 +101,7 @@ void func_8012BB54(StgFx *fx) {
     ((StgRec *)fx)->f08 = 1;
 }
 
-extern StgBlob4 D_801006E8; /* the rodata word copied to sp10 (INCLUDE_RODATA below) */
+extern StgBlob4 D_801006E8; /* the rodata word copied to rect (INCLUDE_RODATA below) */
 
 /* Scene handler on f09: tests flag 0x6D and the player box D_801006E8
  * through func_8012C1C0, waiting on mask 0x08000000 in D_80098A58.
@@ -142,7 +142,7 @@ void func_8012BBEC(StgFx *fx) {
     }
 }
 
-extern StgBlob4 D_801006EC; /* the rodata word copied to sp10 (INCLUDE_RODATA below) */
+extern StgBlob4 D_801006EC; /* the rodata word copied to rect (INCLUDE_RODATA below) */
 
 /* Scene handler on f09: reads flag 0x56, mask 0x08 in D_800C1C8A
  * and the player box D_801006EC through func_8012C1C0.
@@ -182,7 +182,7 @@ void func_8012BD4C(StgFx *fx) {
     }
 }
 
-extern StgBlob4 D_801006F0; /* the rodata word copied to sp10 (INCLUDE_RODATA below) */
+extern StgBlob4 D_801006F0; /* the rodata word copied to rect (INCLUDE_RODATA below) */
 
 /* Scene handler on f09: reads flag 0x56, mask 0x10 in D_800C1C8A
  * and the player box D_801006F0 through func_8012C1C0.
@@ -224,10 +224,9 @@ void func_8012BEC4(StgFx *fx) {
 
 extern StgBlob4 D_801006F4; /* rodata word, copied to the stack like D_801006E4 */
 
-/* Scene handler on f09: reads flag 0x56, mask 0x20 in D_800C1C8A
- * and the player box D_801006F4 through func_8012C1C0.
- * Flag 0x56 sets mask 0x24; otherwise the box and D_80098A58 gate
- * func_80053A08(4, 7), mask 0x20 and eventual f08 = 1. */
+/* Scene handler on f09: in case 0, an already-set mask 0x20 in D_800C1C8A or flag 0x56 ends
+ * at once (f08 = 1); flag 0x56 also sets mask 0x24. Otherwise the player box D_801006F4
+ * through func_8012C1C0 and D_80098A58 gate func_80053A08(4, 7), mask 0x20 and f08 = 1. */
 void func_8012C03C(StgFx *fx) {
     StgBlob4 rect = D_801006F4;
 
@@ -268,7 +267,7 @@ void func_8012C03C(StgFx *fx) {
     }
 }
 
-/* Sets f08 of arg0 to 1. */
+/* Sets f08 of fx to 1. */
 void func_8012C1B4(StgFx *fx) {
     fx->f08 = 1;
 }
@@ -319,7 +318,7 @@ s32 func_8012C228(StgRec *arg0) {
 }
 
 /* Walks i from 0x1F down to 0 calling func_800317AC(i); for the first non-NULL result sets its
- * flag to 1 and kind to 0 and stops. Then (always) calls func_800319F4(arg0). */
+ * flag to 1 and kind to 0 and stops. Then (always) calls func_800319F4(object). */
 void func_8012C2EC(ObjHdr *object) {
     s32 i = 0x1F;
     u8 *p;
