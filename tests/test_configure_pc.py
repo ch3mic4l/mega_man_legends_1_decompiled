@@ -547,221 +547,104 @@ def test_data_programs_and_the_loader(tmp_path):
 
 
 PC_STEP_NAMES = ("build_sdl3", "configure_pc", "pc_selftest")
-_QUOTES, _CMDS, _ARITH = ("'", "$'", '"'), ("$(", "(", "`"), ("((", "a(", "$[", "a[")
-_OPENERS = (("$((", "(("), ("$(", "$("), ("${", "${"), ("$[", "$["), ("`", "`"))
-# a heredoc delimiter word as far as it is modelled: plain characters, '...' or "..." without `\`, `$` or backticks, `\x`
-_DELIM = re.compile(r"""(?:[\w.,:+@%/=-]|'[^'\n]*'|"[^"\\$`\n]*"|\\[^\n])+""")
-_UNQUOTE = re.compile(r"""'([^']*)'|"([^"]*)"|\\(.)""")
-# a command line whose literal heredoc bodies only print: `cat`, its heredocs, optionally `>&2`
-_PRINT_ONLY = re.compile(r"""[ \t]*cat(?:[ \t]+(?:<<-?[ \t]*[^\s;&|<>()`$]+|[12]?>&2))*[ \t]*""")
+# a quote, backtick, `$`, backslash or `}` can expand or end something an earlier line opened, so its `#` need not be a comment
+_NOT_IN_A_STEP_COMMENT = frozenset("'\"`$\\}")
 
 
-def _opener(text, i):
-    """The context a `$((`, `$(`, `${`, `$[` or backtick at `i` opens, and its length, or (None, 0)."""
-    return next(((ctx, len(tok)) for tok, ctx in _OPENERS if text.startswith(tok, i)), (None, 0))
+def pc_step_lines(text):
+    """The numbers (from 1) of the lines of `text`, a bash script, that name a PC step outside a plain full-line comment.
 
-
-def shell_code(text):
-    """`text` (a bash script) without its comments and printed literal heredoc bodies: the part that may run.
-
-    A fail-safe scanner, not a bash parser: every doubt keeps text as code (over-report, never hide). It walks the whole
-    text and tracks what is open, nested as bash nests it: `'...'`, `$'...'`, `"..."`, `$(...)` (and `(` in it, and `<(`,
-    `>(`), backticks, `${...}` and arithmetic (`((...))`, `$((...))`, `$[...]`). A backslash escapes the next character, so a
-    backslash-newline continues the command line. A `#` starts a comment only in code (top level or `$(...)`) at the start
-    of a word; the comment ends at the newline. A `<<` in top-level code (not quoted, not escaped, not `<<<`) is a heredoc
-    that waits; the bodies of the waiting heredocs start, in order, only after the next unescaped newline in top-level code
-    (a newline inside quotes leaves them waiting). A body ends at a line equal to its delimiter (leading tabs stripped for
-    `<<-`). It is dropped only when the delimiter is quoted or escaped (`<<'EOF'`, `<<\\EOF`, `<<E"OF"`: literal text) and
-    the command line is a plain `cat` (`cat <<'EOF'`, optionally `>&2`), which only prints it; any other body is kept as code.
-    Limits: these fall back to code (the rest of the text from that point, or all of it, is kept):
-    - a heredoc inside `$(...)`, `(...)` in it or backticks, or a body that would start inside `$(...)`, `${...}` or arithmetic;
-    - a delimiter with expansions (`$`, backticks) or any form not listed above, or an empty one;
-    - a missing terminator, or a line that equals the delimiter only once blanks are stripped (`<<-` with a space indent);
-    - a `case` inside `$(...)` or backticks (its `pattern)` would close the substitution early);
-    - anything still open (an unbalanced quote or substitution) at the end of the text: then all of it is code.
-    A here-string (`<<<`) has no body: its word is scanned as code. Comments inside backticks are kept.
+    A line naming a step passes only when its first character after spaces and tabs is `#`, the line before it does not end in a
+    backslash, and it holds no quote, backtick, `$`, backslash or `}`; any other line naming a step is reported. A line rule,
+    not a parser, and deliberately stricter than bash: a false alarm means rewording the line (say "no PC configure step").
+    Its limit: a plain `#` line inside a string opened on an earlier line is data, and runs only if the script later runs that
+    data (`bash -c "$S"`, `eval`); no line rule sees that.
     """
-    out, stack, pending = [], [], []  # stack: what is open, innermost last; pending: heredocs waiting for their bodies
-    i, n, last, line_start = 0, len(text), "\n", 0  # last: the previous code character (a backslash-newline is none)
-    while i < n:
-        top, c, step = stack[-1] if stack else None, text[i], 1
-        if c == "\n" and pending and any(s not in _QUOTES for s in stack):
-            return "".join(out) + text[i:]  # a body would start inside $(...), ${...} or arithmetic
-        if top == "'":
-            if c == "'":
-                stack.pop()
-        elif top in ("$'", '"'):
-            if c == "\\":
-                step = 2
-            elif c == top[-1]:
-                stack.pop()
-            elif top == '"' and (ctx := _opener(text, i))[0]:
-                stack.append(ctx[0])
-                step = ctx[1]
-        elif top in _ARITH:
-            if c == "\\":
-                step = 2
-            elif top == "((" and text.startswith("))", i):
-                stack.pop()
-                step = 2
-            elif (c == ")" and top == "a(") or (c == "]" and top in ("$[", "a[")):
-                stack.pop()
-            elif (ctx := _opener(text, i))[0]:
-                stack.append(ctx[0])
-                step = ctx[1]
-            elif c in "'\"":
-                stack.append(c)
-            elif c in "([":
-                stack.append("a" + c)
-        elif top == "${":
-            if c == "\\":
-                step = 2
-            elif c == "}":
-                stack.pop()
-            elif c in "'\"":
-                stack.append(c)
-            elif text.startswith("$'", i):
-                stack.append("$'")
-                step = 2
-            elif (ctx := _opener(text, i))[0]:
-                stack.append(ctx[0])
-                step = ctx[1]
-        else:  # code: the top level, `$(...)` (and parentheses in it) or backticks
-            if c == "\\":
-                step = 2
-            elif c == "\n" and pending:  # the stack is empty here: the waiting bodies start
-                print_only = _PRINT_ONLY.fullmatch(text, line_start, i)
-                out.append("\n")
-                pos = i + 1
-                for strip, delim, literal in pending:
-                    while True:
-                        if pos >= n:
-                            return "".join(out) + text[i + 1:]  # missing terminator
-                        end = text.find("\n", pos)
-                        end = n if end < 0 else end
-                        line, pos = text[pos:end], end + 1
-                        if (line.lstrip("\t") if strip else line) == delim:
-                            out.append("\n" if end < n else "")  # the terminator line: the lines stay aligned
-                            break
-                        if line.strip() == delim:
-                            return "".join(out) + text[i + 1:]  # looks like the end but is not one
-                        out.append(("" if literal and print_only else line) + "\n")
-                pending, i, line_start, last = [], min(pos, n), min(pos, n), "\n"
-                continue
-            elif c == "\n" and not stack:
-                line_start = i + 1
-            elif c == "#" and top != "`" and last in " \t\n;&|(":
-                end = text.find("\n", i)
-                i = n if end < 0 else end  # the comment is dropped; the newline is code
-                continue
-            elif top in _CMDS and last in " \t\n;&|(`" and re.match(r"case\s", text[i:i + 5]):
-                return "".join(out) + text[i:]
-            elif c == "`" and top == "`":
-                stack.pop()
-            elif c in "'\"`":
-                stack.append(c)
-            elif text.startswith("$'", i):
-                stack.append("$'")
-                step = 2
-            elif text.startswith("((", i):
-                stack.append("((")
-                step = 2
-            elif (ctx := _opener(text, i))[0]:
-                stack.append(ctx[0])
-                step = ctx[1]
-            elif c == "(" and top in ("$(", "("):
-                stack.append("(")
-            elif c == ")" and top in ("$(", "("):
-                stack.pop()
-            elif text.startswith("<<<", i):
-                step = 3
-            elif text.startswith("<<", i):
-                j = i + 2 + text.startswith("<<-", i)
-                while j < n and text[j] in " \t":
-                    j += 1
-                m = _DELIM.match(text, j)
-                if stack or not m or (m.end() < n and text[m.end()] not in " \t\n;&|<>)"):
-                    return "".join(out) + text[i:]  # in a substitution, or a delimiter not modelled
-                word = m[0]
-                delim = _UNQUOTE.sub(lambda q: q[1] or q[2] or q[3] or "", word)
-                pending.append((text.startswith("<<-", i), delim, any(q in word for q in "'\"\\")))
-                step = m.end() - i
-            elif text.startswith("<(", i) or text.startswith(">(", i):
-                stack.append("$(")
-                step = 2
-        chunk = text[i:i + step]
-        out.append(chunk)
-        if chunk != "\\\n":
-            last = chunk[-1]
-        i += step
-    return text if stack else "".join(out)
+    lines = text.split("\n")  # bash ends a line at a newline only (str.splitlines would also split at a form feed)
+    bad = []
+    for no, line in enumerate(lines, 1):
+        if not any(step in line for step in PC_STEP_NAMES):
+            continue
+        comment = line.lstrip(" \t").startswith("#")
+        continued = no > 1 and lines[no - 2].endswith("\\")
+        if not comment or continued or _NOT_IN_A_STEP_COMMENT & set(line):
+            bad.append(no)
+    return bad
 
 
-SHELL_CODE_CASES = [
-    ("tools/configure_pc.py --build build/pc\n", True),                     # an executed call
+PC_STEP_LINE_CASES = [  # (script, flagged)
+    # executed calls
+    ("tools/configure_pc.py --build build/pc\n", True),
     ("make tools && .venv/bin/python tools/configure_pc.py\n", True),
-    ("n=${#items[@]}; python3 tools/build_sdl3.py\n", True),                # `${#` is not a comment
-    ("x=1  # then configure_pc.py\n", False),                               # trailing comment
-    ("# no configure_pc.py, no Ninja here\n", False),                       # whole-line comment
-    ("  # pc_selftest would run here\n", False),
-    ("cat <<'EOF'\n  (no configure_pc.py here)\nEOF\nmake check\n", False),  # quoted heredoc: printed, not run
-    ("cat <<'EOF'\ntext\nEOF\npython3 tools/configure_pc.py\n", True),      # code after the heredoc still counts
-    ("cat <<EOF\n$(python3 tools/configure_pc.py)\nEOF\n", True),           # unquoted heredoc: may expand, kept
-    ("S='\n  # configure_pc.py\n'\nbash -c \"$S\"\n", True),                # `#` inside a multi-line string is not a comment
+    ("n=${#items[@]}; python3 tools/build_sdl3.py\n", True),
     ("echo \"a # b\"; pc_selftest\n", True),
-    # a `<<` in quotes or escaped is no heredoc: the next line runs (m7-sdl3test1 review)
-    ("echo \"<<'EOF'\"\npython3 tools/configure_pc.py\n", True),
-    ("echo '<<\"EOF\"'\npython3 tools/configure_pc.py\n", True),
-    ("cat \\<<EOF\npython3 tools/configure_pc.py\n", True),                  # `\<` then a `<EOF` input redirection
-    ("cat \\<<'EOF'\npython3 tools/configure_pc.py\n", True),
-    ("cat <<<'EOF'\npython3 tools/configure_pc.py\n", True),                # here-string
-    ("(( x = 1 << 2 ))\npython3 tools/configure_pc.py\n", True),            # a shift in arithmetic
-    # what is open when a `#` comes
-    ("echo $'it\\'s # x'; python3 tools/configure_pc.py\n", True),          # `\'` inside `$'...'`
-    ("echo \"$(echo \"a # b\")\"; pc_selftest\n", True),                    # quotes nested in `$(...)` in quotes
-    ("echo \"`echo \"a # b\"`\"; pc_selftest\n", True),                     # and in backticks
-    ("cat <<EOF\nit's\nEOF\necho ' # '; pc_selftest\n", True),              # a quote in a heredoc body is text
-    # every form of a literal heredoc is dropped
-    ("cat <<-'EOF'\n\tconfigure_pc.py\n\tEOF\nmake check\n", False),
-    ("cat <<\\EOF\nconfigure_pc.py\nEOF\nmake check\n", False),
-    ("cat <<E\"OF\"\nconfigure_pc.py\nEOF\nmake check\n", False),
-    ("cat <<'A' <<'B'\nconfigure_pc.py\nA\npc_selftest\nB\nmake check\n", False),
-    ("cat <<'EOF' >&2\nconfigure_pc.py\nEOF\nmake check\n", False),
-    # a body starts only after an unescaped newline in top-level code (m7-sdl3test1-r2 review): the call runs
+    # the m7-sdl3test1 reviews' probes: r1 (a `<<` in quotes), r2 (a heredoc line continued, and arithmetic `<<`)
+    ("echo \"<<'EOF'\"\npython3 tools/configure_pc.py # executed call\n", True),
     ("cat <<'EOF' \\\n; python3 tools/configure_pc.py\nliteral\nEOF\n", True),
-    ("cat <<'EOF' \f; python3 tools/configure_pc.py\nliteral\nEOF\n", True),   # a form feed is no line end
-    ("cat <<'EOF'; echo \"a\nb\"; python3 tools/configure_pc.py\nliteral\nEOF\n", True),  # newline in quotes
-    ("echo a\\\n#; python3 tools/configure_pc.py\n", True),                  # `#` mid-word after a continuation
-    ("echo `echo a # b`; pc_selftest\n", True),                              # a backtick ends the `#` text
-    ("echo $(echo a # b\npc_selftest\n)\n", True),                           # the comment ends at the newline
-    ("(( (1+(2)) << 2 ))\npython3 tools/configure_pc.py\n", True),           # parentheses nest in arithmetic
+    ("echo \"$((1 << 2))\"\npython3 tools/configure_pc.py\n", True),
+    # r3: an escaped blank or operator before `#`, and a `cat` that is a shell function running its heredoc
+    ("echo \\ #; python3 tools/configure_pc.py\n", True),
+    ("echo \\;#; python3 tools/configure_pc.py\n", True),
+    ("echo \\(#; python3 tools/configure_pc.py\n", True),
+    ("cat() { bash; }\ncat <<'EOF'\npython3 tools/configure_pc.py\nEOF\n", True),
+    # the probes of the earlier helper's own tests
+    ("echo '<<\"EOF\"'\npython3 tools/configure_pc.py\n", True),
+    ("cat \\<<EOF\npython3 tools/configure_pc.py\n", True),
+    ("cat <<<'EOF'\npython3 tools/configure_pc.py\n", True),
+    ("(( x = 1 << 2 ))\npython3 tools/configure_pc.py\n", True),
+    ("echo $'it\\'s # x'; python3 tools/configure_pc.py\n", True),
+    ("echo \"$(echo \"a # b\")\"; pc_selftest\n", True),
+    ("echo \"`echo \"a # b\"`\"; pc_selftest\n", True),
+    ("cat <<EOF\nit's\nEOF\necho ' # '; pc_selftest\n", True),
+    ("cat <<'EOF' \f; python3 tools/configure_pc.py\nliteral\nEOF\n", True),
+    ("cat <<'EOF'; echo \"a\nb\"; python3 tools/configure_pc.py\nliteral\nEOF\n", True),
+    ("echo `echo a # b`; pc_selftest\n", True),
+    ("echo $(echo a # b\npc_selftest\n)\n", True),
     ("echo $[1<<2]\npython3 tools/configure_pc.py\n", True),
     ("echo ${x:-<<'EOF'}\npython3 tools/configure_pc.py\n", True),
-    ("bash <<'EOF'\npython3 tools/configure_pc.py\nEOF\n", True),            # a literal body fed to a shell runs
-    # limits: not modelled, so kept as code (over-reported: bash would not run the call)
-    ("cat <<-'EOF'\n  EOF\npython3 tools/configure_pc.py\nEOF\n", True),     # `<<-` with a space indent
-    ("cat <<'EOF'\nEOF \npython3 tools/configure_pc.py\nEOF\n", True),       # a blank after the delimiter
-    ("cat <<\"E$x\"\npython3 tools/configure_pc.py\nE$x\n", True),           # a delimiter with an expansion
-    ("cat <<'EOF'\npython3 tools/configure_pc.py\n", True),                  # missing terminator
-    ("x=$(cat <<'EOF'\nconfigure_pc.py\nEOF\n)\nmake check\n", True),       # a heredoc inside `$(...)`
-    ("x=$(case a in a) echo;; esac)\n# pc_selftest\n", True),               # `case` inside `$(...)`
+    ("bash <<'EOF'\npython3 tools/configure_pc.py\nEOF\n", True),
+    ("cat <<EOF\n$(python3 tools/configure_pc.py)\nEOF\n", True),
+    # a `#` line continued from the line before: flagged, whether bash runs it or not
+    ("echo a\\\n#; python3 tools/configure_pc.py\n", True),
+    ("echo a \\\n# configure_pc.py\n", True),
+    ("x=$'a\\\\\n# configure_pc.py\n'\n", True),  # a line ending in an escaped backslash too: stricter than bash
+    # a `#` line inside something an earlier line opened, where its quote, `$`, backtick or `}` runs or ends it
+    ("x=\"\n# $(python3 tools/configure_pc.py)\"\n", True),
+    ("cat <<EOF\n# $(python3 tools/configure_pc.py)\nEOF\n", True),
+    ("x=`\n# a `; python3 tools/configure_pc.py\n", True),
+    ("x=${y:-\n# a }; python3 tools/configure_pc.py\n", True),
+    ("S='echo \"\n# \"; python3 tools/configure_pc.py\n'\nbash -c \"$S\"\n", True),
+    ("x=1  # then configure_pc.py\n", True),  # a trailing comment: stricter than bash
+    ("cat <<'EOF'\n  (no configure_pc.py here)\nEOF\n", True),  # a printed heredoc: stricter than bash
+    ("\f# configure_pc.py\n", True),  # a form feed is no blank: `\f#` is a word
+    # plain full-line comments pass
+    ("# no configure_pc.py, no Ninja here\n", False),
+    ("  # pc_selftest would run here\n", False),
+    ("\t\t# build_sdl3 (the long part) runs elsewhere\n", False),
+    ("make check \\\n  -j16\n# then configure_pc.py, not here\n", False),
+    ("echo a \\ \n# configure_pc.py\n", False),  # an escaped blank, not a backslash, ends the line before
+    ("if true; then\n  # their *_check.py --no-build (no configure_pc.py, no Ninja here)\n  :\nfi\n", False),
+    ("# configure_pc.py", False),  # no newline at the end
 ]
 
 
-@pytest.mark.parametrize("script, runs", SHELL_CODE_CASES)
-def test_shell_code_keeps_what_runs(script, runs):
-    assert any(step in shell_code(script) for step in PC_STEP_NAMES) is runs
+@pytest.mark.parametrize("script, flagged", PC_STEP_LINE_CASES)
+def test_pc_step_lines_flags_every_step_outside_a_plain_full_line_comment(script, flagged):
+    assert bool(pc_step_lines(script)) is flagged
 
 
-def test_shell_code_keeps_all_of_an_unbalanced_script():
-    script = "# configure_pc.py\necho 'pc_selftest\n"  # not valid bash: anything left open makes all of it code
-    assert shell_code(script) == script
+def test_pc_step_lines_numbers_the_flagged_lines():
+    assert pc_step_lines("# configure_pc.py\nmake\npython3 tools/configure_pc.py\n  # pc_selftest\npc_selftest\n") == [3, 5]
 
 
 @pytest.mark.skipif(not shutil.which("bash"), reason="no bash")
-@pytest.mark.parametrize("script", [s for s, _ in SHELL_CODE_CASES])
-def test_shell_code_cases_are_valid_bash(script):
+@pytest.mark.parametrize("script", [s for s, _ in PC_STEP_LINE_CASES])
+def test_pc_step_line_cases_are_valid_bash(script):
     assert subprocess.run(["bash", "-n"], input=script, text=True, capture_output=True).returncode == 0, script
+
+
+def test_ci_local_names_pc_steps_only_in_plain_full_line_comments():
+    assert pc_step_lines((ROOT / "tools/ci_local.sh").read_text()) == []
 
 
 def test_sdl3_edge_runs_alone_and_only_from_the_pc_graph(tmp_path):
@@ -772,12 +655,13 @@ def test_sdl3_edge_runs_alone_and_only_from_the_pc_graph(tmp_path):
     sdl_edge = [ln for ln in flat.splitlines() if ln.startswith("build build/pc/sdl3/install/lib/libSDL3.a")][0]
     assert ": sdl3 bin/.sdl3-src.sha256" in sdl_edge
     # nothing of the matching build knows about it (the plan: no pc* step from make, make check, make tools or ci_local.sh)
-    # ci_local.sh names configure_pc.py in comments and its usage text ("no configure_pc.py ... here"): check what runs
+    # ci_local.sh names configure_pc.py in comments: its other lines must not name a step (the line rule, pc_step_lines)
     for name in ("configure.py", "tools/ci_local.sh", "tools/fetch.py"):
         body = (ROOT / name).read_text()
         if name.endswith(".sh"):
-            body = shell_code(body)
-        assert not any(step in body for step in PC_STEP_NAMES), name
+            assert pc_step_lines(body) == [], name
+        else:
+            assert not any(step in body for step in PC_STEP_NAMES), name
     mk = (ROOT / "Makefile").read_text()
     for target in ("all", "configure", "disc", "check", "tools", "extract", "smoke"):
         m = re.search(rf"^{target}:(.*)$", mk, re.M)
