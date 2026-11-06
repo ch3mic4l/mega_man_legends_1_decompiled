@@ -360,7 +360,7 @@ def test_address_replay_uses_independent_local_size_metadata(monkeypatch):
     assert "vag 0 0\nvag 1 384\nvag 2 640\n" in text
     assert lc.sample_sizes(VAB) == sizes
     monkeypatch.setattr(lc, "local_vag_tables", lambda: {})
-    with pytest.raises(lc.SetupError, match="unambiguous"):
+    with pytest.raises(lc.SetupError, match="no extracted DAT archives under extract/us/disc/CDDATA/DAT"):
         lc.sample_sizes(VAB)
     monkeypatch.setattr(lc, "local_vag_tables", lambda: {key: {sizes, (0, 1, 1023) + (0,) * 253}})
     with pytest.raises(lc.SetupError, match="matched 2"):
