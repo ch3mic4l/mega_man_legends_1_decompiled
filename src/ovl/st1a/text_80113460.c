@@ -1949,38 +1949,36 @@ void func_80116E50(StgRec *arg0) {
  * func_8002FEA4 and returns, else +0x34 = 0x3C. Finally func_801176FC(rec, 2) when (s16)(f56 -
  * f5E) is within 0x10 of 0, else 7 when f56 > f5E (signed), else 8; then func_8002FEA4, and
  * func_8001A050(0x1B8, pos) when fA4 == 2.
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
-#ifdef NON_MATCHING
+ */
 void func_80116EBC(StgRec *arg0) {
-    /* device: early address held across calls (D7), refused */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 *e = (u8 *)arg0 + 0x4E0; /* PS1-layout: the sub-record at +0x4E0; the accesses via e continue past f4E0 (+0x34..+0x38) */
-    s16 temp_a1;
+    /* D7 (2026-10-26): f10 and the three counter fields share this real tail. */
+    Stg1aActorTail *e = (Stg1aActorTail *)((u8 *)arg0 + 0x4E0); /* PS1-layout: view from the enclosing actor. */
+    s32 temp_a1;
     s32 temp_a0;
-    u16 temp_v0;
-    u16 temp_v1;
-    u16 temp_v0_2;
-    u16 temp_v1_2;
-    u16 temp_a2;
-    s16 temp_a0_2;
-    s16 var_a1;
+    u32 temp_v0;
+    u32 temp_v1;
+    u32 temp_v0_2;
+    u32 temp_v1_2;
+    u32 temp_a2;
+    s16 temp_a0_2; /* NEEDED: wrapped halfword angle delta; s32 differs by 16 lines, 544 vs 548 B. */
+    s16 var_a1; /* NEEDED: halfword absolute delta; s32 differs by 21 lines, 544 vs 548 B. */
 
-    temp_a1 = ((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x20)) & 0xFFF;
+    temp_a1 = ((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x20)) & 0xFFF; /* NEEDED: unsigned heading sum; removing u16 differs by 1 line. */
     arg0->f56 = temp_a1;
     temp_a0 = func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), (s32)temp_a1, 0x400, (VECTOR *)&pl->fix, (s32)D_800B5206[0], 0x800);
     if (arg0->f06 & 0x80) {
-        temp_v1 = *(u16 *)(e + 0x38); /* PS1-layout: record +0x518: the unnamed bytes at 0x518 (pad4F4) */
+        temp_v1 = e->f38;
         if (temp_v1 < 0x1EU) {
-            *(u16 *)(e + 0x38) = (u16)(temp_v1 + 1); /* PS1-layout: record +0x518: the unnamed bytes at 0x518 (pad4F4) */
+            e->f38 = temp_v1 + 1;
         }
     } else {
-        *(u16 *)(e + 0x38) = 0U; /* PS1-layout: record +0x518: the unnamed bytes at 0x518 (pad4F4) */
+        e->f38 = 0U;
     }
-    temp_v0 = *(u16 *)(e + 0x36); /* PS1-layout: record +0x516: the unnamed bytes at 0x516 (pad4F4) */
+    temp_v0 = e->f36;
     if (temp_v0 != 0) {
-        *(u16 *)(e + 0x36) = (u16)(temp_v0 - 1); /* PS1-layout: record +0x516: the unnamed bytes at 0x516 (pad4F4) */
-    } else if ((*(u16 *)(e + 0x38) >= 0x1EU) && ((u32)arg0->f80 <= 0x9C400U) && (temp_a0 != 0)) { /* PS1-layout: record +0x518: the unnamed bytes at 0x518 (pad4F4) */
+        e->f36 = temp_v0 - 1;
+    } else if ((e->f38 >= 0x1EU) && ((u32)arg0->f80 <= 0x9C400U) && (temp_a0 != 0)) {
         if ((rand() & 0xF) < 7) {
             func_80117820(arg0);
             return;
@@ -1988,18 +1986,18 @@ void func_80116EBC(StgRec *arg0) {
         func_80117868(arg0);
         return;
     }
-    temp_v0_2 = *(u16 *)(e + 0x34) - 1; /* PS1-layout: record +0x514: the unnamed bytes at 0x514 (pad4F4) */
-    *(u16 *)(e + 0x34) = temp_v0_2; /* PS1-layout: record +0x514: the unnamed bytes at 0x514 (pad4F4) */
-    if (!(temp_v0_2 & 0xFFFF)) {
-        if (*(u32 *)(e + 0x10) == 0) { /* PS1-layout: the word at +0x10 of f4E0 (record +0x4F0), kept as a byte pointer for the matching codegen */
+    temp_v0_2 = e->f34 - 1;
+    e->f34 = temp_v0_2;
+    if (!(temp_v0_2 & 0xFFFF)) { /* NEEDED: low-halfword timer wrap; no mask differs by 12 lines, 540 vs 548 B. */
+        if (e->f10 == 0) {
             func_801177CC(arg0);
             func_8002FEA4((u8 *)arg0, (s32)arg0->f44, (s32)arg0->f46, (s32)arg0->f48);
             return;
         }
-        *(u16 *)(e + 0x34) = 0x3CU; /* PS1-layout: record +0x514: the unnamed bytes at 0x514 (pad4F4) */
+        e->f34 = 0x3CU;
     }
-    temp_v1_2 = (u16)arg0->f56;
-    temp_a2 = (u16)arg0->f5E;
+    temp_v1_2 = (u16)arg0->f56; /* NEEDED: unsigned heading bits; no cast differs by 21 lines, 540 vs 548 B. */
+    temp_a2 = (u16)arg0->f5E; /* NEEDED: unsigned reference bits; no cast differs by 21 lines, 540 vs 548 B. */
     temp_a0_2 = temp_v1_2 - temp_a2;
     var_a1 = temp_a0_2;
     if (temp_a0_2 < 0) {
@@ -2007,7 +2005,7 @@ void func_80116EBC(StgRec *arg0) {
     }
     if (var_a1 < 0x11) {
         func_801176FC(arg0, 2);
-    } else if ((s16)temp_v1_2 > (s16)temp_a2) {
+    } else if ((s16)temp_v1_2 > (s16)temp_a2) { /* NEEDED: signed headings; no left/right cast differs by 21/20 lines, 540 vs 548 B. */
         func_801176FC(arg0, 7);
     } else {
         func_801176FC(arg0, 8);
@@ -2017,9 +2015,6 @@ void func_80116EBC(StgRec *arg0) {
         func_8001A050(0x1B8, &arg0->pos);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80116EBC);
-#endif
 
 /* f56 = (f56 + func_80031BEC(pos, D_800B51C4, f56, 0x40)) & 0xFFF. When the word at +0x10 of f4E0
  * is nonzero and f06 has mask 0x80: func_80117820 and return if rand() & 1, else func_801177AC,
