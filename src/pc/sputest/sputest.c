@@ -365,7 +365,7 @@ static void test_voice_loop_repeat(void) {
     EQ(st.current, 0x1010);         /* B loaded: its Loop Start latched the repeat address */
     EQ(st.repeat, 0x1010);
     EQ(st.counter, 0);
-    EQ(st.envx, PC_SPU_ENV_MAX);    /* the placeholder envelope holds the maximum */
+    EQ(st.envx, PC_SPU_ENV_MAX);    /* ADSR words 0: attack, decay to 800h, then sustain climbs back to the top */
     EQ(got[0], 0);
     EQ(got[27], 0);
     for (; t < 3 * 28 + 8; t++) {
@@ -374,7 +374,7 @@ static void test_voice_loop_repeat(void) {
             st = pc_spu_voice_state(3);
             EQ(st.current, 0x1010); /* C left: back to B */
             EQ(st.endx, 1);
-            EQ(st.phase, PC_SPU_PHASE_ATTACK);
+            EQ(st.phase, PC_SPU_PHASE_SUSTAIN); /* the loop does not touch the envelope */
         }
     }
     /* B: the impulse at sample 0 */
@@ -415,7 +415,7 @@ static void test_voice_loop_repeat(void) {
 }
 
 /* Code 1 (Loop End, no Loop Repeat): after the block, ENDX, the jump to the repeat address, the release with the level at zero;
- * the placeholder ends the envelope on the next tick (phase OFF, out[1] zero) while the voice keeps decoding. */
+ * the envelope ends on the next tick (phase OFF, out[1] zero) while the voice keeps decoding. */
 static void test_voice_end_mute(void) {
     u8 b[16];
     PcSpuVoiceState st;
@@ -536,8 +536,8 @@ static void test_voice_masks(void) {
     pc_spu_key_off((1u << 5) | (1u << 6));      /* voice 6 never keyed on: stays off */
     EQ(pc_spu_voice_state(5).phase, PC_SPU_PHASE_RELEASE);
     EQ(pc_spu_voice_state(6).phase, PC_SPU_PHASE_OFF);
-    EQ(pc_spu_voice_state(0).phase, PC_SPU_PHASE_ATTACK);
-    pc_spu_voice_step(5, (int16_t[2]){0, 0});
+    EQ(pc_spu_voice_state(0).phase, PC_SPU_PHASE_SUSTAIN);    /* ADSR words 0: 3 ticks of attack, 4 of decay to 7FFh */
+    pc_spu_voice_step(5, (int16_t[2]){0, 0});              /* linear release shift 0: -4000h, from 7FFh to zero */
     EQ(pc_spu_voice_state(5).phase, PC_SPU_PHASE_OFF);
     EQ(pc_spu_voice_state(5).envx, 0);
     pc_spu_key_on(1u << 0);
