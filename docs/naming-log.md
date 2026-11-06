@@ -2733,3 +2733,11 @@ Reverted local/parameter proposals (the entire function was restored; no body re
 | `st0b/text.c:func_80100A64` | `var_a0` → `request` | inherited form finding (plain form or uncommented required form) |
 | `st0b/text.c:func_80100AF8` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
 | `st0b/text.c:func_80100FDC` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+
+## m7-solsw137 r1
+
+No FUNCTIONAL-to-MATCHING promotion in this bounded retry pool. All nine
+functions, existing human comments, variable names, symbol names and fixtures
+remain unchanged. No naming-table row or new proposal is warranted; the
+per-function dispositions and fresh measurements are in
+`docs/hard-m7-solsw137.md`.
