@@ -1361,7 +1361,7 @@ INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D9C74);
  * Reads panel position and scroll, scales the gauge width, and emits a box for the full-length entry.
  * Allocates and links the gauge quads in assembly order, including when primitive and state memory overlap. */
 #ifdef NON_MATCHING
-/* the same accessors (all but sup_ld8: the asm loads no byte) as inline functions, a barrier on each side: this function comes out closer to the original with them than with the macro forms above */
+/* the same accessors as inline functions, a barrier on each side: this function comes out closer to the original with them than with the macro forms above */
 #undef sup_ld8
 #undef sup_ld16s
 #undef sup_ld16u
@@ -1369,6 +1369,14 @@ INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D9C74);
 #undef sup_st8
 #undef sup_st16
 #undef sup_st32
+static inline u8 sup_ld8(const u8 *p) {
+    u8 v;
+
+    PS1_ORDER();
+    v = *p;
+    PS1_ORDER();
+    return v;
+}
 static inline s16 sup_ld16s(const s16 *p) {
     s16 v;
 
