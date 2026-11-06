@@ -102,3 +102,12 @@ Remove the early cursor and inline `(St19Ent *)obj->f4E0` at the script calls, r
 case body: **23 differing lines, score 1179, 272/284 bytes**. No promotion; original restored.
 The animation-then-script case no longer carries an address across the opaque animation call.
 The original pointer lacks distinct field uses; the early-load ruling does not cover it.
+
+### `func_8010A1B4` — unchanged FUNCTIONAL
+
+The original D7 body scratch-matches. No earlier hard-log entry was found for this function.
+Remove the early cursor and inline `(St19Ent *)obj->f4E0` at each script call:
+**33 differing lines, score 2009, 420/432 bytes**. Separate duplicate case bodies were preserved,
+including their existing measured comment. No promotion; original restored.
+The typed-pointer and early-load rulings do not cover the original saved address. No attempt
+was made to group the already measured duplicate cases.
