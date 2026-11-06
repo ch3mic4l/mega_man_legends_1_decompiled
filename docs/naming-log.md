@@ -3161,3 +3161,9 @@ Naming-only cleanup, largest remaining default-name units first. Existing commen
 | `func_8012BD4C` | New short human comment | Body conditions, stores and calls only; all existing comments preserved. |
 | `func_8012BEC4` | New short human comment | Body conditions, stores and calls only; all existing comments preserved. |
 | `func_8012C03C` | New short human comment | Body conditions, stores and calls only; all existing comments preserved. |
+
+### text_80123C00.c
+
+| Function | Applied local/parameter names or proposal | Evidence / disposition |
+|---|---|---|
+| `func_80123C00` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
