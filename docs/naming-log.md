@@ -2951,3 +2951,15 @@ One new short human comment on `func_8012478C` describes its vertical offset, tu
 | `func_801016F0` | `temp_v0` → `first_rec`, `temp_v0_2` → `second_rec` |
 | `func_801019DC` | `arg0` → `rec` |
 | `func_80103E68` | `arg0` → `sequence` |
+
+### st05/text_80116F7C.c
+
+5 functions; 10 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80117130` | `arg0` → `rec` |
+| `func_80118748` | `arg0` → `rec` |
+| `func_801187DC` | `arg0` → `rec`, `temp_v0` → `yaw_sum`, `temp_v1` → `phase` |
+| `func_80118BD0` | `arg0` → `rec`, `temp_v0` → `frame`, `temp_v0_2` → `effect` |
+| `func_8011986C` | `arg0` → `rec`, `arg1` → `unused` |
