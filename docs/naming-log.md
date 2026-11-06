@@ -2756,3 +2756,12 @@ No promotions or naming changes. All nine assigned functions remain FUNCTIONAL;
 four received new typed-store probes and five were screened against prior attempts.
 The existing names, comments, locals and naming-table rows are unchanged.
 Measurements and refusal reasons are in `docs/hard-m7-solsw130.md`.
+
+## m7-solsw131 r1
+
+Bounded retry pass: 0 promoted, 9 unchanged FUNCTIONAL, 0 untried.
+All nine assigned C baselines match only with refused D12 or D14 forms.
+No function finished as MATCHING, so no new naming pass, symbol rename,
+or names-table proposal is warranted. Existing names, comments, locals,
+and member tokens are unchanged. Measurements and refusal reasons:
+`docs/hard-m7-solsw131.md`; final checks: `.team/m7-solsw131-report.md`.
