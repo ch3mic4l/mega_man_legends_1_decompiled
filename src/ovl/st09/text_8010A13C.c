@@ -469,6 +469,7 @@ void *func_8010AB1C(void *arg0, s32 arg1, s16 arg2, s16 arg3, s32 arg4) {
 }
 
 /* Creates a record with func_80031518; when it exists: bytes 0, 2, 3 = 3, 6, 0; func_8002FEA4 (this record, 0x6E, 0, 0); pos.y -= 0x3C; the new record's pos = this pos, its fix = pos << 16 per axis, its halfword at +0x64 = f56, its words at +0x9C = 0x20 and +0xA0 = 0x10; this record's pos and fix are restored from pos2 and fix2; sound 0xB2 at pos. Returns whether the record was created. */
+#ifdef NON_MATCHING
 s32 func_8010ABFC(StgRec *rec) {
     u8 *temp_v0;
     StgMove *r;
@@ -489,6 +490,7 @@ s32 func_8010ABFC(StgRec *rec) {
         m->fix.x = (s32)((u32)m->pos.x << 0x10);
         m->fix.y = (s32)((u32)m->pos.y << 0x10);
         m->fix.z = (s32)((u32)m->pos.z << 0x10);
+        /* device: carry temp across a store, refused 2026-11-02 */
         f56 = rec->f56;
         *(u32 *)(temp_v0 + 0x9C) = 0x20; /* PS1-layout */
         *(u32 *)(temp_v0 + 0xA0) = 0x10; /* PS1-layout */
@@ -499,6 +501,9 @@ s32 func_8010ABFC(StgRec *rec) {
     }
     return temp_v0 != NULL;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010ABFC);
+#endif
 
 extern u32 D_8011DFFC[];
 
