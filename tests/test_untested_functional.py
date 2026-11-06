@@ -250,7 +250,7 @@ def test_a_used_macro_a_reached_helper_and_a_dispatch_table_are_calls(tmp_path):
     got = fixtures(tmp_path, {"a.c": (
         '#define CALL() st03__func_macro()\n'
         'typedef struct { const char *n; void (*fn)(void); } Case;\n'
-        'static const Case cases[] = { { "x", st03__func_case1 }, { "y", __real_st09__func_case2 } };\n'
+        'static const Case cases[] = { { "x", .fn = st03__func_case1 }, { .n = "y", .fn = __real_st09__func_case2 } };\n'
         'static void helper(int i) { cases[i].fn(); st03__func_helper(); }\n'
         'int functest_a(void) { CALL(); for (int i = 0; i < 2; i++) helper(i); return 0; }\n')})
     assert got == {"src/pc/functest/a.c": {"st03__func_macro": "", "st03__func_helper": "",
@@ -449,6 +449,38 @@ def test_a_member_or_element_store_credits_only_the_member_or_element_read(tmp_p
         '    return 0;\n'
         '}\n')})
     assert got == {"src/pc/functest/a.c": {"func_80012345": "", "func_80012348": ""}}
+
+
+ROW = 'typedef void Fn(void);\ntypedef struct { Fn *run; Fn *other; } Row;\ntypedef struct { Row in; Fn *t[2]; } Outer;\n'
+
+
+@needs_gcc
+@pytest.mark.parametrize("text", [
+    # the r3 probe (a): a positional initialiser does not say which member holds which function
+    'static const Row row = { func_80012345, func_80012346 };\nint functest_a(void) { row.run(); return 0; }\n',
+    'static const Row rows[] = { { func_80012345, func_80012346 } };\nint functest_a(void) { rows[0].run(); return 0; }\n',
+    'int functest_a(void) { Row row = { func_80012345, func_80012346 }; row.run(); return 0; }\n',
+    # a member read into a pointer first
+    'static const Row row = { func_80012345, func_80012346 };\nint functest_a(void) { Fn *p = row.run; p(); return 0; }\n',
+    # a designated element of another member
+    'static const Row row = { .other = func_80012345 };\nint functest_a(void) { row.run(); return 0; }\n',
+    # a member of a member, or an element of a member: no credit
+    ('static const Outer o = { .in = { .run = func_80012345 } };\nint functest_a(void) { o.in.run(); return 0; }\n'),
+    ('static const Outer o = { .t = { func_80012345, func_80012346 } };\nint functest_a(void) { o.t[0](); return 0; }\n'),
+    # a function name is no struct
+    'int functest_a(void) { ((Row *)func_80012345)->run(); return 0; }\n',
+])
+def test_a_member_read_without_its_designated_source_credits_nothing(tmp_path, text):
+    assert fixtures(tmp_path, {"a.c": ROW + text}) == {}
+
+
+@needs_gcc
+def test_a_designated_member_credits_its_own_function(tmp_path):
+    got = fixtures(tmp_path, {"a.c": ROW + (
+        'static const Row rows[] = { { .other = func_80012346, .run = func_80012345 } };\n'
+        'static const Row row = { .run = func_80012347, .other = func_80012348 };\n'
+        'int functest_a(void) { Fn *p = row.other; rows[0].run(); p(); return 0; }\n')})
+    assert got == {"src/pc/functest/a.c": {"func_80012345": "rows", "func_80012348": "row"}}
 
 
 @needs_gcc

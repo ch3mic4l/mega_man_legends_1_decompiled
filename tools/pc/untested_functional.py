@@ -321,20 +321,24 @@ def _index(toks):
     return frozenset() if v is None else frozenset({v})
 
 
+DEEP = "?"                                         # the member of a chain past `base[i].m` (`a.b.c`, `a.t[1]`, `a[1][2]`)
+
+
 def _chain(toks, match, j):
-    """(the tokens of the index right after the base or None, the last member name or None, the index past the postfix chain
-    from toks[j])."""
+    """(the tokens of the index right after the base or None, the member name or None, the index past the postfix chain from
+    toks[j]). A chain longer than `base[i].m` has member DEEP, which no store or initialiser element supplies."""
     idx = field = None
     if j < len(toks) and toks[j] == "[" and j in match:
         idx, j = tuple(toks[j + 1:match[j]]), match[j] + 1
+    steps = 0
     while j < len(toks):
         if toks[j] == "[" and j in match:
-            j, field = match[j] + 1, None
+            j, field, steps = match[j] + 1, DEEP, steps + 1
         elif toks[j] in (".", "->") and j + 1 < len(toks) and _is_ident(toks[j + 1]):
-            field, j = toks[j + 1], j + 2
+            field, j, steps = toks[j + 1], j + 2, steps + 1
         else:
             break
-    return idx, field, j
+    return idx, DEEP if steps > 1 else field, j
 
 
 def _declares(toks, i):
@@ -815,6 +819,8 @@ class Walk:
         visits.add((idx, via, field))
         if idx is not None and not idx:
             return []                              # an index nothing is proven for credits no entry
+        if field == DEEP:
+            return []                              # a nested member or index: no credit
         if func is not None:
             b = self.body(path, func)
             stores = [st for st in b.lstores.get(name, ()) if _relevant(st, idx, field)]
@@ -842,7 +848,7 @@ class Walk:
             tpath = None
         defs = self.tus[tpath][name][1] if tpath else []
         if any(k == "function" for k, _ in defs):
-            return [("fn", tpath, name)]
+            return [] if field else [("fn", tpath, name)]
         inits = [text for k, text in defs if k != "function"]
         if len(inits) + len(stores) > 1:
             return []                                  # a global with more than one source (initialiser or store): no credit
@@ -887,10 +893,13 @@ class Walk:
                     el = el[el.index("=") + 1:]
                 elif len(el) > 2 and el[0] == "." and el[2] == "=":
                     name, el = el[1], el[3:]
-                if is_array and (idx is None or pos not in idx):
-                    pass                           # an array element only for an index proven to select it
-                elif not (field and name and el[:1] != ["{"] and name != field):
-                    out += self.values(path, func, el, None if is_array else idx, via, field, False, seen)
+                if is_array:                       # an array element only for an index proven to select it
+                    if idx is not None and pos in idx:
+                        out += self.values(path, func, el, None, via, field, False, seen)
+                elif not field:
+                    out += self.values(path, func, el, idx, via, None, False, seen)
+                elif name == field:                # a member read: only its designated element (`.m = x`), never a positional one
+                    out += self.values(path, func, el, idx, via, None, False, seen)
                 pos = None if pos is None else pos + 1
             return out
         arms = _arms(toks, match)
@@ -908,7 +917,11 @@ class Walk:
         if not toks or not _is_ident(toks[0]) or toks[0] in C_WORDS:
             return []
         match = _matches(toks)
-        ritoks, _, j = _chain(toks, match, 1)
+        ritoks, rfield, j = _chain(toks, match, 1)
+        if rfield is not None:                     # `x = r.m`: a read of member m of r (a member of that member: no credit)
+            if field is not None:
+                return []
+            field = rfield
         ridx = None if ritoks is None else _index(ritoks)
         if j == len(toks) - 2 and toks[j] == "+" and ridx is None:
             ridx, j = _index([toks[j + 1]]), j + 2
