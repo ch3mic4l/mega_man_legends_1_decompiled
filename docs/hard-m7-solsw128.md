@@ -70,3 +70,19 @@ The retained +0x350 pointer has distinct field accesses, but that does not cure 
 
 Family copies outside this function's pool slot, unchanged: none reported by `tools/families.py`.
 
+## st14: func_8010C39C
+
+Result: unchanged FUNCTIONAL. Baseline: 8 differing lines, score 185 (124/128 B).
+
+The existing history (`hard-m7-families3.md`, `hard-m7-families18.md`, `hard-m7-stageasm33.md`, `hard-m7-retry8c.md`) rules out the empty do/while and volatile reload devices and already covers increment/cast/ternary spellings. Three fresh control-flow forms were measured, without modifying the production source:
+
+| Fresh form | Lines | Score | Built/expected bytes |
+| --- | ---: | ---: | ---: |
+| Duplicate f4E and state increment into both complete f09 arms | 8 | 185 | 124/128 |
+| Return through the final helper immediately when f74 is nonzero | 13 | 615 | 128/128 |
+| Duplicate the complete impulse and final helper into the f09 == 6 arm, then return | 22 | 1345 | 156/128 |
+
+The arm-duplication form tests the 2026-11-02 plain-C complete-arm ruling. It still hoists the state byte load before the f4E store; the other forms worsen allocation/control flow. All miss. No refused empty-loop boundary, parked constant, volatile, or per-function compiler change was used. The production function and its fixture remain unchanged.
+
+Family copies outside this function's pool slot, unchanged: `st09:func_8010E248` (FUNCTIONAL); `st1a:func_8010E470` (FUNCTIONAL).
+
