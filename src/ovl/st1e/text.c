@@ -31,7 +31,7 @@ void func_80101C0C(StgRec *);
 
 void func_800322A8(u8 *, s32, s32);
 void func_8002F9C4(u8 *, u8 *);
-void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
 void func_80031824(u8 *arg0);
 u8 *func_80031734(void);
@@ -1555,7 +1555,7 @@ void func_80102698(StgRec *rec) {
 
 void func_8010227C(StgRec *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 /* When f08 is 0, runs func_8010227C. Regardless, then calls func_80102698 and func_8002C8CC(rec,
  * 0x32, 0x2AB, 0). */
 void func_80102708(ObjHdr *h) {

@@ -408,7 +408,7 @@ void func_80104FF4(StgHdlRec *ctl) {
 
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
-void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8010D400(StgRec *);
 extern u32 D_80116864[];
 extern u16 Game_stage;

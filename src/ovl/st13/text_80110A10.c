@@ -719,7 +719,7 @@ s32 func_801116A4(StgRec *r) {
     return 1;
 }
 
-void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032304(u8 *, s32, s32);
 void func_80032538(void *);
 void func_8003346C(u8 *);

@@ -409,7 +409,7 @@ PS1_LAYOUT(StgTail107DD4, 0x48);
 extern u32 D_80117ECC[];
 extern u8 D_8011F494;
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
-void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 u8 func_80108DB4(StgRec *);
 void func_8010896C(StgRec *arg0);
 
