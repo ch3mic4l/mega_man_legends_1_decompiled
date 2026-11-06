@@ -77,7 +77,7 @@ PcAudioOut *pc_audio_open(int want_device, PcWavOut *wav, char *warn, size_t war
     PcAudioOut *out;
 
     if (warn != NULL && warn_size > 0) {
-        warn[0] = 0;
+        *warn = 0;
     }
     if (!want_device && wav == NULL) {
         return NULL;

@@ -54,16 +54,13 @@ static void report(PcWavOut *w, const char *fmt, ...) {
     fflush(w->report);
 }
 
-static void put_le16(u8 *p, u32 v) {
-    p[0] = (u8)(v & 0xFFu);
-    p[1] = (u8)((v >> 8) & 0xFFu);
-}
+/* n little-endian bytes of v at byte off of the header buffer h */
+static void put_le(u8 *h, u32 off, u32 v, u32 n) {
+    u32 i;
 
-static void put_le32(u8 *p, u32 v) {
-    p[0] = (u8)(v & 0xFFu);
-    p[1] = (u8)((v >> 8) & 0xFFu);
-    p[2] = (u8)((v >> 16) & 0xFFu);
-    p[3] = (u8)((v >> 24) & 0xFFu);
+    for (i = 0; i < n; i++) {
+        h[off + i] = (u8)((v >> (8u * i)) & 0xFFu);
+    }
 }
 
 void pc_wav_header(u8 out[PC_WAV_HEADER_BYTES], u32 data_bytes) {
@@ -71,24 +68,25 @@ void pc_wav_header(u8 out[PC_WAV_HEADER_BYTES], u32 data_bytes) {
         data_bytes = PC_WAV_DATA_MAX;
     }
     memcpy(out + 0, "RIFF", 4);
-    put_le32(out + 4, 36u + data_bytes);            /* the RIFF size: everything after these 8 bytes */
+    put_le(out, 4, 36u + data_bytes, 4u);         /* the RIFF size: everything after these 8 bytes */
     memcpy(out + 8, "WAVE", 4);
     memcpy(out + 12, "fmt ", 4);
-    put_le32(out + 16, 16u);                        /* the fmt chunk's size for PCM */
-    put_le16(out + 20, 1u);                         /* format 1: PCM */
-    put_le16(out + 22, PC_WAV_CHANNELS);
-    put_le32(out + 24, PC_WAV_RATE);
-    put_le32(out + 28, PC_WAV_BYTE_RATE);
-    put_le16(out + 32, PC_WAV_BLOCK_ALIGN);
-    put_le16(out + 34, PC_WAV_BITS);
+    put_le(out, 16, 16u, 4u);                     /* the fmt chunk's size for PCM */
+    put_le(out, 20, 1u, 2u);                      /* format 1: PCM */
+    put_le(out, 22, PC_WAV_CHANNELS, 2u);
+    put_le(out, 24, PC_WAV_RATE, 4u);
+    put_le(out, 28, PC_WAV_BYTE_RATE, 4u);
+    put_le(out, 32, PC_WAV_BLOCK_ALIGN, 2u);
+    put_le(out, 34, PC_WAV_BITS, 2u);
     memcpy(out + 36, "data", 4);
-    put_le32(out + 40, data_bytes);
+    put_le(out, 40, data_bytes, 4u);
 }
 
 /* ramhash's rule (resolve_output there): a file name, not a temporary file's, in a directory confined under <root>/build. */
 int pc_wav_resolve(const char *root, const char *file, PcOutName *name, char *err, size_t err_size) {
     char dir[PATH_MAX], normal[PATH_MAX], real_dir[PATH_MAX];
-    const char *slash = strrchr(file, '/'), *base = slash != NULL ? slash + 1 : file;
+    const char *slash = strrchr(file, '/');
+    const char *base = file + (slash != NULL ? (size_t)(slash - file) + 1u : 0u);
     PcOutState state;
 
     if (*base == 0 || strcmp(base, ".") == 0 || strcmp(base, "..") == 0) {
@@ -239,7 +237,7 @@ u32 pc_wav_write(PcWavOut *w, const s16 *lr, u32 nframes) {
             n = WAV_CHUNK_FRAMES;
         }
         for (i = 0; i < n * 2u; i++) {
-            put_le16(buf + i * 2u, (u16)lr[(written * 2u) + i]);
+            put_le(buf, i * 2u, (u16)lr[(written * 2u) + i], 2u);
         }
         bytes = n * PC_WAV_BLOCK_ALIGN;
         if (w->fail_after != UINT32_MAX && w->data + bytes > w->fail_after) {
