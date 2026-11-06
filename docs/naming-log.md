@@ -2733,3 +2733,10 @@ Reverted local/parameter proposals (the entire function was restored; no body re
 | `st0b/text.c:func_80100A64` | `var_a0` → `request` | inherited form finding (plain form or uncommented required form) |
 | `st0b/text.c:func_80100AF8` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
 | `st0b/text.c:func_80100FDC` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+
+## m7-solsw130 r1
+
+No promotions or naming changes. All nine assigned functions remain FUNCTIONAL;
+four received new typed-store probes and five were screened against prior attempts.
+The existing names, comments, locals and naming-table rows are unchanged.
+Measurements and refusal reasons are in `docs/hard-m7-solsw130.md`.
