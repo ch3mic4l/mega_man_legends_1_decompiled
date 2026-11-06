@@ -589,7 +589,7 @@ extern u8 D_800C3570;
 extern u8 D_800C3571;
 
 /* Stores constants into the D_800C3560 to D_800C3571 globals: 0xB into D_800C356E, -1 into
- * D_800C356C, arg0 into D_800C356F, 0xFF into D_800C3570 and D_800C3571, and 0 into D_800C356D,
+ * D_800C356C, entry into D_800C356F, 0xFF into D_800C3570 and D_800C3571, and 0 into D_800C356D,
  * D_800C3560, D_800C3562, D_800C3564 and D_800C356A. */
 void func_80101E2C(s8 entry) {
     D_800C356E = 0xB;
@@ -1116,8 +1116,8 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80102CB4);
 extern u32 D_8011A520[];
 extern u32 D_8011A548[];
 
-/* Clears the halfwords at +0x4, +0x0, +0xA and +0x6 of arg1, sets the halfwords at +0x8 and +0x2
- * to -1, and stores D_8011A520[arg2] into the word at +0xC and D_8011A548[arg2] into the word at
+/* Clears the halfwords at +0x4, +0x0, +0xA and +0x6 of table_state, sets the halfwords at +0x8 and +0x2
+ * to -1, and stores D_8011A520[index] into the word at +0xC and D_8011A548[index] into the word at
  * +0x10. */
 void func_80102D90(void *unused, u8 *table_state, s32 index) {
     /* PS1-layout: halfwords at +0x0..+0xA, words at +0xC and +0x10 */
@@ -1357,8 +1357,8 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80103240);
 extern u32 D_8011A6E4[];
 extern u32 D_8011A720[];
 
-/* Clears the halfwords at +0x4, +0x0, +0xA and +0x6 of arg1, sets the halfwords at +0x8 and +0x2
- * to -1, and stores D_8011A6E4[arg2] into the word at +0xC and D_8011A720[arg2] into the word at
+/* Clears the halfwords at +0x4, +0x0, +0xA and +0x6 of table_state, sets the halfwords at +0x8 and +0x2
+ * to -1, and stores D_8011A6E4[index] into the word at +0xC and D_8011A720[index] into the word at
  * +0x10. */
 void func_801033C8(void *unused, u8 *table_state, s32 index) {
     /* PS1-layout: halfwords at +0x0..+0xA, words at +0xC and +0x10 */
@@ -3337,7 +3337,7 @@ extern s16 D_8011ABE8;
 /* Takes a record from func_80031518; with none returns 0. Otherwise sets its f00 to 1, f03 to 4,
  * f02 to 0 and fB8 to the player record + 0x3A8, copies the record's f180[2] into its pos and
  * fills its fix with the pos shifted left 16, calls func_8002FFC4 to offset it by D_8011ABE4/6/8
- * (times 0x10) along f56 (D_8011ABE8 negated when arg1 is 0), builds its matrix with RotMatrixYXZ
+ * (times 0x10) along f56 (D_8011ABE8 negated when positive_z is 0), builds its matrix with RotMatrixYXZ
  * and ScaleMatrix (scale 0x200 on all axes), calls func_8001A050(0x144, pos) and returns 1. */
 s32 func_80106B08(StgRec *rec, s32 positive_z) {
     u8 *s1;
@@ -3487,7 +3487,7 @@ void func_80106F6C(StgRec *rec) {
     func_80115068(1, 0, 8, pos);
 }
 
-/* One call: func_801053B0(arg0). */
+/* One call: func_801053B0(rec). */
 void func_801070B0(void *rec) {
     func_801053B0(rec);
 }
@@ -3507,7 +3507,7 @@ void func_801070D0(ObjHdr *h) {
 
 /* Writes 0x02000200 into f158 and 0x42100200 into the word at +0x15C, sets mask 0x02 of f00, calls
  * func_8002F9C4(rec, &f03) and func_800322A8(rec, 0, 0), then clears f0D, sets f09 to 1 and state
- * to 0. arg1 is unused. */
+ * to 0. unused is unused. */
 #ifdef NON_MATCHING
 void func_80107130(StgRec *rec, s32 *unused) {
     rec->f158 = 0x02000200;
@@ -3524,7 +3524,7 @@ void func_80107130(StgRec *rec, s32 *unused) {
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80107130);
 #endif
 
-/* When state is 0, adds 2 to pos.x and subtracts 1 from pos.y. arg1 is unused. */
+/* When state is 0, adds 2 to pos.x and subtracts 1 from pos.y. unused is unused. */
 void func_801071A0(StgRec *rec, s32 *unused) {
     if (rec->state == 0) {
         rec->pos.x = rec->pos.x + 2;
@@ -4864,7 +4864,7 @@ void func_80109A60(StgRec *arg0) {
     }
 }
 
-/* Maps the low byte of arg0 to a small index: 0, 0x39 and 0x50 give 0, 0x11 gives 1, 0x2A gives 9,
+/* Maps the low byte of kind to a small index: 0, 0x39 and 0x50 give 0, 0x11 gives 1, 0x2A gives 9,
  * 0x53 gives 8 or 9 from rand() & 1, anything else gives 8. */
 s32 func_80109AC8(s32 kind) {
     switch (kind & 0xFF) {
@@ -4883,12 +4883,12 @@ s32 func_80109AC8(s32 kind) {
     }
 }
 
-/* Returns 1 when the low byte of arg0 is 0x11, else 0. */
+/* Returns 1 when the low byte of kind is 0x11, else 0. */
 s32 func_80109B68(s32 kind) {
     return (kind & 0xFF) == 0x11;
 }
 
-/* Returns 0 when arg0 is 0x39, 0x4C or 0x4D, else 1. */
+/* Returns 0 when kind is 0x39, 0x4C or 0x4D, else 1. */
 s32 func_80109B78(u8 kind) {
     switch (kind) {
     case 0x39:
@@ -5074,7 +5074,7 @@ u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, s32 entry_val) {
     return rec;
 }
 
-/* Stores arg1 & 0x3F in the byte f89. */
+/* Stores value & 0x3F in the byte f89. */
 void func_80109FA0(StgRec89 *rec, s32 value) {
     rec->f89 = value & 0x3F;
 }
@@ -5092,7 +5092,7 @@ extern u16 D_800C1B6E;
 
 /* Derives count from the s16 at D_800C1B6E (m) and the s16 at D_800C1B6C: 3 when m / 4 is at least
  * that value, else 2 when m / 2 is, else 1 when (m / 4) * 3 is, else 0. For each i below count,
- * calls func_8010A558(arg1, i, j) for j below n, where n is the byte at arg1 + 4 + i shifted right
+ * calls func_8010A558(counters, i, j) for j below n, where n is the byte at counters + 4 + i shifted right
  * by 3, then increments that byte when it is below 0x40. */
 void func_80109FE8(StgRec *unused, s32 *counters) {
     s32 m;

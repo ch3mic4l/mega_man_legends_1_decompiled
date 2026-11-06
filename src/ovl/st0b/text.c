@@ -564,7 +564,7 @@ extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
-/* Stores D_800C356C = -1, D_800C356D = 0, D_800C356E = 0xB, D_800C356F = arg1, D_800C3570 = D_800C3571 = 0xFF. When arg0 is not 0: D_800C3560 = 0xA00, D_800C3562 = -0x262,
+/* Stores D_800C356C = -1, D_800C356D = 0, D_800C356E = 0xB, D_800C356F = entry, D_800C3570 = D_800C3571 = 0xFF. When use_offset is not 0: D_800C3560 = 0xA00, D_800C3562 = -0x262,
  * D_800C3564 = -0x2000, D_800C356A = 0x600; otherwise those four are 0. */
 void func_80101070(s32 use_offset, s32 entry) {
     D_800C356C = -1;

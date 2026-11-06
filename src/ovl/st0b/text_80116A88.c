@@ -819,13 +819,13 @@ void func_8005D6E8(u8 *);
 void func_80117E2C(StgRec *);
 extern u32 D_80120368;
 
-/* Steps by state (pl is the player; R is the record at D_80120368). 0: when D_800C1B61[0] is 3: f0C = 0, state++. 1: when func_80117B14(arg0, 2) is not 0: func_80053A08(4, 7),
- * f0C++, state++. 2: when func_80117B14(arg0, 2) is not 0: when mask 0x800000 of D_80098A58 is set, func_80053AA4(4) and Cd_enqueue_2(0, 1, 0); func_80053A08(4, 9),
- * Hud_row_take(R, 0, 0, 0x50, 0x2C400040), R f0E = 1, f1C = 0, f0B = 0, f0C++, state++. 3: func_80117E2C(arg0); once R f6E is 0 or below: when func_80117DFC() is not 0
+/* Steps by state (pl is the player; R is the record at D_80120368). 0: when D_800C1B61[0] is 3: f0C = 0, state++. 1: when func_80117B14(rec, 2) is not 0: func_80053A08(4, 7),
+ * f0C++, state++. 2: when func_80117B14(rec, 2) is not 0: when mask 0x800000 of D_80098A58 is set, func_80053AA4(4) and Cd_enqueue_2(0, 1, 0); func_80053A08(4, 9),
+ * Hud_row_take(R, 0, 0, 0x50, 0x2C400040), R f0E = 1, f1C = 0, f0B = 0, f0C++, state++. 3: func_80117E2C(rec); once R f6E is 0 or below: when func_80117DFC() is not 0
  * (with the same mask test and calls as in step 2), f0B = 0 and state++; otherwise f09 = 5 and state = 0. 4: when func_80042238(pl) is not 0: func_80053A08(0, 0x1F), state++.
  * 5: when mask 0x08000000 of D_80098A58 is clear: func_8001D854(0x10), func_8001A008(0x101, 0, 0), func_80017C30(0xA), state++. 6: when D_80098A72 and D_80098788 are both 0:
  * R f08 = 2, func_8005D87C(), func_8005D6E8(R), state++. 7: when func_80042238(pl) is not 0: kind = 3, f09 = 0 of the player, state++. 8: func_8001DA8C(0x1D), f08 = 2, f09 = 0,
- * state = 0. While state is below 4 it ends with func_80117DD8(arg0). */
+ * state = 0. While state is below 4 it ends with func_80117DD8(rec). */
 void func_8011754C(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     switch (rec->state) {
@@ -1018,7 +1018,7 @@ void func_80117A74(StgRec *caller) {
 extern u8 D_8011C190[], D_8011C1E4[], D_8011C1F0[];
 
 #ifdef NON_MATCHING
-/* Whether the player has reached the trigger row of record `arg0` (row f0C of 6 bytes in D_8011C190 for mode 0, D_8011C1E4 for mode 1,
+/* Whether the player has reached the trigger row of record `rec` (row f0C of 6 bytes in D_8011C190 for mode 0, D_8011C1E4 for mode 1,
  * D_8011C1F0 otherwise). Row: [0] kind (0xFF: no row, returns 0; 1: only the z test; else the x test first), [1] second test
  * (3: z below the row's, 5 or kind 1: z above, other: none), halfwords +2 (x) and +4 (z). The player's x and z are D_800B51C4/C8.
  * FUNCTIONAL, functest st0b_func_80117B14: 6 lines off: two comparison load orders remain. */
@@ -1075,10 +1075,10 @@ PS1_LAYOUT(StgSpawnEnt, 8);
 extern StgSpawnEnt D_8011C334[];
 extern u32 D_8012036C[];
 
-/* Takes a record from func_80031418(); when it is not NULL: byte 0 = 1, pos.x, pos.y, pos.z and rot.y = the halfwords at +0, +2, +4 and +6 of arg3, fix = pos << 16 per axis,
- * rot.x = rot.z = 0. When arg1 is 0x2C: D_8012036C[arg2] = the record's address, byte 2 = 0x2C, byte 4 = 0, byte 3 = D_8011C334[arg2].f0, bytes 0xC to 0xF = its f4 to f7.
- * Otherwise: D_801203D4[arg2] = the address, byte 2 = 0x32, byte 3 = 0, byte 4 = 2, bytes 0xC to 0xE = D_8011C314, D_8011C315 and D_8011C316 at index arg2 * 4.
- * The word at 0x308 = arg0's address. */
+/* Takes a record from func_80031418(); when it is not NULL: byte 0 = 1, pos.x, pos.y, pos.z and rot.y = the halfwords at +0, +2, +4 and +6 of spawn_entry, fix = pos << 16 per axis,
+ * rot.x = rot.z = 0. When kind is 0x2C: D_8012036C[index] = the record's address, byte 2 = 0x2C, byte 4 = 0, byte 3 = D_8011C334[index].f0, bytes 0xC to 0xF = its f4 to f7.
+ * Otherwise: D_801203D4[index] = the address, byte 2 = 0x32, byte 3 = 0, byte 4 = 2, bytes 0xC to 0xE = D_8011C314, D_8011C315 and D_8011C316 at index index * 4.
+ * The word at 0x308 = owner's address. */
 void func_80117C50(StgRec *owner, s32 kind, s32 index, u8 *spawn_entry) {
     u8 *rec;
     StgSpawnEnt *e;
@@ -1523,7 +1523,7 @@ void func_80118824(StgRec *arg0) {
 
 extern u32 D_80120314[];
 
-/* Calls the handler D_80120314[f0C](arg0), then func_80030150 on (the word at 0x428, the halfword at 0x438) and on (fix, pos). */
+/* Calls the handler D_80120314[f0C](record_bytes), then func_80030150 on (the word at 0x428, the halfword at 0x438) and on (fix, pos). */
 void func_80118854(u8 *record_bytes) {
     PS1_FN(StgFn, D_80120314[((StgRec *)record_bytes)->f0C])((StgRec *)record_bytes);
     func_80030150(((PlSavedMotionArr *)record_bytes)->savedFix.values, ((PlSavedMotionArr *)record_bytes)->savedPos.values);
@@ -1685,7 +1685,7 @@ void func_80118C34(StgHdlRec *handler) {
     *(u32 *)((u8 *)pl + 0x0C) = 0; /* PS1-layout */
 }
 
-/* When f08 is not 0xFF, calls the handler stored in word 1 of the table at fA4 with arg0. */
+/* When f08 is not 0xFF, calls the handler stored in word 1 of the table at fA4 with handler. */
 void func_80118D00(StgHdlRec *handler) {
     if (handler->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, handler->fA4)[1])(handler);
