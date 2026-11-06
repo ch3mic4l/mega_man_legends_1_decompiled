@@ -19,14 +19,13 @@ void st07__func_80103460(StgRec *);
 #define WIN 0x200u
 #define O_B62 0x000C1B62u /* D_800C1B62 (s8) */
 typedef struct {
-    void (*fn)(StgRec *);
     int tail;
     u32 w0, w1;               /* ps1ram offsets of the two overlay words */
     u32 six0, six1, oth0, oth1; /* PS1 addresses stored when D_800C1B62 is / is not 6 */
 } Case;
 static const Case cases_tab[] = {
-    {st07__func_80103EDC, FTG_ST07_SCHEDALT, 0x108C38u, 0x108C3Cu, (PS1_KSEG0_BASE | 0x106B7Cu), (PS1_KSEG0_BASE | 0x106B7Cu), (PS1_KSEG0_BASE | 0x106B0Cu), (PS1_KSEG0_BASE | 0x106B20u)},
-    {st07__func_80103460, FTG_ST07_SCHED, 0x108C20u, 0x108C24u, (PS1_KSEG0_BASE | 0x10687Cu), (PS1_KSEG0_BASE | 0x1068ACu), (PS1_KSEG0_BASE | 0x10682Cu), (PS1_KSEG0_BASE | 0x106844u)},
+    {FTG_ST07_SCHEDALT, 0x108C38u, 0x108C3Cu, (PS1_KSEG0_BASE | 0x106B7Cu), (PS1_KSEG0_BASE | 0x106B7Cu), (PS1_KSEG0_BASE | 0x106B0Cu), (PS1_KSEG0_BASE | 0x106B20u)},
+    {FTG_ST07_SCHED, 0x108C20u, 0x108C24u, (PS1_KSEG0_BASE | 0x10687Cu), (PS1_KSEG0_BASE | 0x1068ACu), (PS1_KSEG0_BASE | 0x10682Cu), (PS1_KSEG0_BASE | 0x106844u)},
 };
 static u8 expected[WIN];
 static const Case *cur;
@@ -59,14 +58,14 @@ static long long call(int kind, long long a, long long b, long long c) {
     phase++;
     return 0;
 }
-static void exercise(const Case *k, u8 st, unsigned f08, unsigned seed) {
+static void exercise(const Case *k, void (*run)(StgRec *), u8 st, unsigned f08, unsigned seed) {
     for (unsigned i = 0; i < WIN; i++) expected[i] = (u8)(i * 37 + seed);
     memcpy(ps1ram + REC, expected, WIN);
     ew0 = 0x11223344u ^ seed; ew1 = 0x55667788u ^ seed;
     put32(ps1ram + k->w0, ew0); put32(ps1ram + k->w1, ew1);
     ps1ram[O_B62] = (u8)(st ^ 0x40);
     cur = k; phase = 0; f08v = f08; stage = st;
-    k->fn((StgRec *)(ps1ram + REC));
+    run((StgRec *)(ps1ram + REC));
     FT_CHECK(phase == 3 && memcmp(ps1ram + REC, expected, WIN) == 0);
     FT_CHECK(get32(k->w0) == ew0 && get32(k->w1) == ew1 && ps1ram[O_B62] == st);
 }
@@ -82,8 +81,9 @@ void functest_st07_func_80103EDC(void) {
     }
     savedb = ps1ram[O_B62];
     ft_gen_hook = call;
-    for (n = 0; n < 2; n++) for (s = 0; s < 6; s++) for (v = 0; v < 256; v += 51) {
-        exercise(&cases_tab[n], stages[s], v, n * 97 + s * 13 + v); cases++;
+    for (s = 0; s < 6; s++) for (v = 0; v < 256; v += 51) {
+        exercise(&cases_tab[0], st07__func_80103EDC, stages[s], v, s * 13 + v); cases++;
+        exercise(&cases_tab[1], st07__func_80103460, stages[s], v, 97 + s * 13 + v); cases++;
     }
     FT_CHECK(cases == 72);
     ft_gen_hook = oldhook;
