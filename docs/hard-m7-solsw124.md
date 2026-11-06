@@ -120,3 +120,12 @@ by `obj->f15C = 0x200`, retaining the following f15E assignment:
 No promotion; original restored. This isolates D14 and leaves the original scene/cursor locals
 in place; it is not claimed to remove every potential device. The 2026-11-04 cast-word and
 overlapping-union refusals apply. No fake layout or union was tried.
+
+### `func_80109334` — unchanged FUNCTIONAL
+
+The original D14 body scratch-matches (`hard-m7-cast15c.md`). Replace only the cast word store
+by `obj->f15C = 0x200`, retaining the following f15E assignment:
+**1 differing line, score 200, 1000/1000 bytes**. The target sw becomes sh.
+No promotion; original restored. This is a D14 isolation probe; no claim is made that it resolves
+all other local/view questions. No cast-word or overlapping-union form was offered as MATCHING
+under the 2026-11-04 refusals.
