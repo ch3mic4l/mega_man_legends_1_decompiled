@@ -814,6 +814,10 @@ enum { FTG_SOLSW122_NEAR_STEP = 72201 };
 
 enum { FTG_SOLSW122_2918 = 72202 };
 
+/* m7-ftcov1d2: typed overlay call boundaries, enabled only by its fixtures. */
+extern int ft_st1a_ftcov1d2_wrap;
+enum { FTG_ST1A_11BF0 = 7201, FTG_ST1A_11C18, FTG_ST1A_124D0,
+       FTG_ST1A_130A8, FTG_ST1A_190C4, FTG_ST1A_190EC };
 
 #endif
 

@@ -2818,3 +2818,21 @@ FTG_D(FTG_ST10_4EC4, st10__func_80104EC4, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST10_NEAR_STEP, st10__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST11_NEAR_STEP, st11__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
+
+/* Same signatures as the six production definitions; weak originals are
+ * reached whenever these fixtures are not active. */
+int ft_st1a_ftcov1d2_wrap;
+#define FC2_DOUBLE(K, NAME, PARAMS, CALL, A, B, C) \
+    void __real_##NAME PARAMS; \
+    void NAME PARAMS { \
+        if (ft_st1a_ftcov1d2_wrap && ft_gen_hook) \
+            ft_gen_hook(K, FTG_ARG(A), FTG_ARG(B), FTG_ARG(C)); \
+        else __real_##NAME CALL; \
+    }
+FC2_DOUBLE(FTG_ST1A_11BF0, st1a__func_80111BF0, (void *a, StgInitA *b, s32 c), (a,b,c), a,b,c)
+FC2_DOUBLE(FTG_ST1A_11C18, st1a__func_80111C18, (void *a, StgInitB *b, s32 c), (a,b,c), a,b,c)
+FC2_DOUBLE(FTG_ST1A_124D0, st1a__func_801124D0, (StgRec *a, StgRec *b), (a,b), a,b,0)
+FC2_DOUBLE(FTG_ST1A_130A8, st1a__func_801130A8, (void *a, StgRec *b, s32 c), (a,b,c), a,b,c)
+FC2_DOUBLE(FTG_ST1A_190C4, st1a__func_801190C4, (void *a, StgInitA *b, s32 c), (a,b,c), a,b,c)
+FC2_DOUBLE(FTG_ST1A_190EC, st1a__func_801190EC, (void *a, StgInitB *b, s32 c), (a,b,c), a,b,c)
+#undef FC2_DOUBLE

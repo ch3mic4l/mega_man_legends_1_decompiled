@@ -507,6 +507,12 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                     "func_80115828",
                                     "func_801165FC",
                                     "Stg_near_actor_step",
+                                    "func_80111BF0",
+                                    "func_80111C18",
+                                    "func_801124D0",
+                                    "func_801130A8",
+                                    "func_801190C4",
+                                    "func_801190EC",
                         ]),
                         # the 772 B family of st03 (src/pc/functest/st03_func_801125F8.c): the moved-check callee of each copy
                         ("st0e", ["func_80106288", "func_8010ECB0", "func_80106E78", "func_801021D4", "func_801050A0", "func_80105148", "func_801051B0", "func_801028BC", "func_80101090", "func_8010B9D0", "func_801012F0", "func_80101D6C"]),
