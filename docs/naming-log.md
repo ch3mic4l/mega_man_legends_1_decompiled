@@ -2488,3 +2488,17 @@ Deferred candidates; baseline code and comments retained:
 | `st03 func_80109AF0` | `arg0` to `rec` | func_80109AF0: `pl[0x14]  [pl = D_800B51B0]` reaches Player_work + 0x14, the field `pos` of PL_WORK: use `PL_WORK *pl = (PL_WORK *)D_800B51B0;` and `pl->pos` (plwork.h: never spell a named field as `D_800B51B0 + n`). |
 | `st03 func_80109E94` | `arg0` to `rec` | func_80109E94: `pl[0x14]  [pl = D_800B51B0]` reaches Player_work + 0x14, the field `pos` of PL_WORK: use `PL_WORK *pl = (PL_WORK *)D_800B51B0;` and `pl->pos` (plwork.h: never spell a named field as `D_800B51B0 + n`). |
 | `st03 func_8010A49C` | `arg1` to `mode` | Existing extentlint findings require a body or layout-annotation change. |
+
+### src/ovl/st03/text_8010B444.c
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st03 0x8010B444` | `arg0` to `obj` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x8010BA38` | `arg0` to `obj` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+
+Deferred candidates; baseline code and comments retained:
+
+| Address | Proposed locals | Reason |
+|---|---|---|
+| `st03 func_8010B63C` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st03 func_8010B96C` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
