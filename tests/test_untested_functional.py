@@ -374,6 +374,40 @@ def test_pointer_flows_into_called_parameters_locals_globals_and_fields(tmp_path
 
 
 @needs_gcc
+@pytest.mark.parametrize("text", [
+    # the r3 probe: an overwritten local
+    'int functest_a(void) { void (*p)(void) = func_80012345; p = func_80012346; p(); return 0; }\n',
+    # an overwritten global: an initialiser and a store
+    'static void (*g)(void) = func_80012345;\nint functest_a(void) { g = func_80012346; g(); return 0; }\n',
+    # an overwritten global: stores in two functions (one never reached)
+    ('static void (*g)(void);\nvoid other(void) { g = func_80012345; }\n'
+     'int functest_a(void) { g = func_80012346; g(); return 0; }\n'),
+    # a compound or stepping store leaves the value unknown
+    'int functest_a(void) { void (**p)(void) = 0; void (*t[2])(void) = { func_80012345, func_80012346 }; p = t; p++; (*p)(); return 0; }\n',
+    # a parameter the body stores to
+    'static void run(void (*fn)(void)) { fn = func_80012346; fn(); }\nint functest_a(void) { run(func_80012345); return 0; }\n',
+    # a store at an unproven index
+    ('int functest_a(int i) { void (*t[2])(void); t[0] = func_80012345; t[i] = func_80012346; t[0](); return 0; }\n'),
+])
+def test_a_pointer_with_more_than_one_source_credits_nothing(tmp_path, text):
+    assert fixtures(tmp_path, {"a.c": text}) == {}
+
+
+@needs_gcc
+def test_a_member_or_element_store_credits_only_the_member_or_element_read(tmp_path):
+    got = fixtures(tmp_path, {"a.c": (
+        'typedef void Fn(void);\n'
+        'typedef struct { Fn *run; Fn *other; } Row;\n'
+        'int functest_a(void) {\n'
+        '    Row row; Fn *t[2];\n'
+        '    row.run = func_80012345; row.other = func_80012346; row.run();\n'   # the r3 probe (b)
+        '    t[0] = func_80012347; t[1] = func_80012348; t[1]();\n'
+        '    return 0;\n'
+        '}\n')})
+    assert got == {"src/pc/functest/a.c": {"func_80012345": "", "func_80012348": ""}}
+
+
+@needs_gcc
 def test_an_entry_point_is_its_unique_external_definition(tmp_path):
     # b.c's static functest_a is not the registered entry (internal linkage): nothing calls it, so func_80012345 is untested
     got = fixtures(tmp_path, {

@@ -430,16 +430,81 @@ def _params(header):
     return []
 
 
+Store = collections.namedtuple("Store", "base decl arr sidx member complex rhs")
+Store.__doc__ = """One store in a function body: to `base` (declared there when `decl`; `arr` an array declarator), at index set `sidx`
+(None for none, empty for an unproven index) and member `member`; `complex` for a compound or stepping store, a store through a
+pointer or a longer chain (it leaves the value unknown); `rhs` the tokens stored."""
+
+
+def _lhs(toks, match, i):
+    """The tokens of the left side of the store whose operator is toks[i]."""
+    s = i - 1
+    while s >= 0:
+        t = toks[s]
+        if t in (")", "]") and s in match:
+            s = match[s] - 1
+            continue
+        if t in (";", "{", "}", ",", "=", "(", "["):
+            break
+        s -= 1
+    return toks[s + 1:i]
+
+
+def _lvalue(lhs):
+    """(base, declared, array declarator, index set or None, member or None, complex) of a store's left side, else None."""
+    lm = _matches(lhs)
+    for k in range(len(lhs) - 2):                 # a `(*name)` or `(*name[N])` declarator, or a store through `(*name)`
+        if lhs[k] == "(" and lhs[k + 1] == "*":
+            m = k + 1
+            while m < len(lhs) and lhs[m] in ("*", "const", "volatile"):
+                m += 1
+            e = m + 1
+            while e < len(lhs) and lhs[e] == "[" and e in lm:
+                e = lm[e] + 1
+            if e < len(lhs) and _is_ident(lhs[m]) and lhs[e] == ")":
+                typed = any(_is_ident(t) and t not in DECL_OK_BEFORE for t in lhs[:k])
+                return lhs[m], typed, e > m + 1, None, None, not typed
+    for b in range(len(lhs) - 1, -1, -1):
+        t = lhs[b]
+        if not (_is_ident(t) and t not in C_WORDS and (b == 0 or lhs[b - 1] not in (".", "->"))):
+            continue
+        if _chain(lhs, lm, b + 1)[-1] != len(lhs):
+            continue
+        j, sidx, member = b + 1, None, None
+        if j < len(lhs) and lhs[j] == "[" and j in lm:
+            sidx, j = _index(lhs[j + 1:lm[j]]), lm[j] + 1
+        if j + 1 < len(lhs) and lhs[j] in (".", "->"):
+            member, j = lhs[j + 1], j + 2
+        pre = list(lhs[:b])
+        while pre and pre[0] in DECL_OK_BEFORE:
+            pre.pop(0)
+        if not pre:
+            return t, False, False, sidx, member, j != len(lhs)
+        if all(_is_ident(x) or x == "*" for x in pre) and any(_is_ident(x) for x in pre):
+            return t, True, sidx is not None, None, None, j != len(lhs) or member is not None
+        return t, False, False, sidx, member, True     # a store through a pointer or a cast
+    return None
+
+
+def _relevant(s, idx, field):
+    """Can store `s` set the value a read at index set `idx`, member `field` finds?"""
+    if s.complex:
+        return True
+    if s.member and field and s.member != field:
+        return False
+    return not (s.sidx and idx and not s.sidx & idx)
+
+
 class _Body:
-    """The calls and assignments of one function body: calls [(base, index tokens, member, args, loops, unconditional)] (loops:
-    the proven `for` loops round the call, innermost first, as (variable, lo, hi)), assignments [(base, is_array, rhs)], and
-    `written`, the names stored to, stepped or address-taken."""
+    """The calls and stores of one function body: calls [(base, index tokens, member, args, loops, unconditional)] (loops: the
+    proven `for` loops round the call, innermost first, as (variable, lo, hi)), stores [Store], and `written`, the names stored to,
+    stepped or address-taken."""
 
     def __init__(self, text, header):
         toks = TOKEN_RE.findall(strip_unevaluated(text, keep_members=True))
         match = _matches(toks)
         self.params = _params(header)
-        self.calls, self.assigns = [], []
+        self.calls, self.stores = [], []
         n = len(toks)
         loops = [lp for f, t in enumerate(toks) if t == "for" and (lp := _loop(toks, match, f))]
         self.written = {t for i, t in enumerate(toks) if _is_ident(t) and ((i + 1 < n and toks[i + 1] in ASSIGN_OPS | {"++", "--"})
@@ -463,53 +528,33 @@ class _Body:
                     close = match[i]
                     if j == close and close + 1 < n and toks[close + 1] == "(" and close + 1 in match and not _declares(toks, i):
                         call(i, toks[k], idx, field, _split(toks, match, close + 2, match[close + 1]))
-            elif t == "=":
-                self._assign(toks, match, i)
-
-    def _assign(self, toks, match, i):
-        s = i - 1
-        while s >= 0:
-            t = toks[s]
-            if t in (")", "]") and s in match:
-                s = match[s] - 1
-                continue
-            if t in (";", "{", "}", ",", "=", "(", "["):
-                break
-            s -= 1
-        lhs = toks[s + 1:i]
-        base, lm = None, _matches(lhs)
-        for k in range(len(lhs) - 2):                 # a `(*name)` or `(*name[N])` declarator
-            if lhs[k] == "(" and lhs[k + 1] == "*":
-                m = k + 1
-                while m < len(lhs) and lhs[m] in ("*", "const", "volatile"):
-                    m += 1
-                e = m + 1
-                while e < len(lhs) and lhs[e] == "[" and e in lm:
-                    e = lm[e] + 1
-                if e < len(lhs) and _is_ident(lhs[m]) and lhs[e] == ")":
-                    base = lhs[m]
-                    break
-        if base is None:
-            e = len(lhs)
-            while e:
-                if lhs[e - 1] == "]" and e - 1 in lm:
-                    e = lm[e - 1]
-                elif e >= 2 and _is_ident(lhs[e - 1]) and lhs[e - 2] in (".", "->"):
-                    e -= 2
+            if t in ASSIGN_OPS:
+                self._store(toks, match, i, t != "=")
+            elif t in ("++", "--"):
+                if i and (_is_ident(toks[i - 1]) or toks[i - 1] in (")", "]")):
+                    self._store(toks, match, i, True)
                 else:
-                    break
-            if e and _is_ident(lhs[e - 1]) and lhs[e - 1] not in C_WORDS and (e < 2 or lhs[e - 2] not in (".", "->")):
-                base = lhs[e - 1]
-        if base is None:
+                    k = i + 1
+                    while k < n and toks[k] == "(":
+                        k += 1
+                    if k < n and _is_ident(toks[k]) and toks[k] not in C_WORDS:
+                        self.stores.append(Store(toks[k], False, False, None, None, True, ()))
+
+    def _store(self, toks, match, i, complex_):
+        lv = _lvalue(_lhs(toks, match, i))
+        if lv is None:
             return
-        j, n = i + 1, len(toks)
-        if j < n and toks[j] == "{" and j in match:
-            rhs = toks[j:match[j] + 1]
-        else:
-            while j < n and toks[j] not in (";", ",") and toks[j] not in CLOSE:
-                j = match[j] + 1 if toks[j] in OPEN and j in match else j + 1
-            rhs = toks[i + 1:j]
-        self.assigns.append((base, "[" in lhs, tuple(rhs)))
+        rhs = ()
+        if toks[i] == "=":
+            j, n = i + 1, len(toks)
+            if j < n and toks[j] == "{" and j in match:
+                rhs = toks[j:match[j] + 1]
+            else:
+                while j < n and toks[j] not in (";", ",") and toks[j] not in CLOSE:
+                    j = match[j] + 1 if toks[j] in OPEN and j in match else j + 1
+                rhs = toks[i + 1:j]
+        base, decl, arr, sidx, member, cx = lv
+        self.stores.append(Store(base, decl, arr, sidx, member, cx or complex_, tuple(rhs)))
 
 
 class Walk:
@@ -529,7 +574,7 @@ class Walk:
                         and any(k == "function" for k, _ in tus[self.exported[e][0]][e][1])}
         self.sites = collections.defaultdict(set)
         self.refs = {path: {} for path in tus}
-        self.galias = collections.defaultdict(set)
+        self._gstores = None
 
     def body(self, path, name):
         key = (path, name)
@@ -537,11 +582,24 @@ class Walk:
             texts = [t for k, t in self.tus[path][name][1] if k == "function"]
             self.bodies[key] = _Body(texts[-1], self.heads[path].get(name, ""))
             b = self.bodies[key]
-            b.local = collections.defaultdict(list)
-            for base, arr, rhs in b.assigns:      # a store to a file-scope name is a global alias (run), the rest local
-                if base in b.params or self._file_scope(path, base) is None:
-                    b.local[base].append((arr, rhs))
+            local = set(b.params) | {st.base for st in b.stores if st.decl or self._file_scope(path, st.base) is None}
+            b.lstores = collections.defaultdict(list)     # stores to a parameter or local, by name
+            b.gstores = []                                # stores to a file-scope name
+            for st in b.stores:
+                (b.lstores[st.base] if st.base in local else b.gstores).append(st)
         return self.bodies[key]
+
+    def gstores(self):
+        """{global-alias key: [(path, function, Store)]}: the stores to each file-scope name in every fixture function (reached or
+        not, so the count of a name's sources never changes during the walk)."""
+        if self._gstores is None:
+            self._gstores = collections.defaultdict(list)
+            for path, defs in sorted(self.tus.items()):
+                for name, (_, entries) in sorted(defs.items()):
+                    if any(k == "function" for k, _ in entries):
+                        for st in self.body(path, name).gstores:
+                            self._gstores[self._file_scope(path, st.base)].append((path, name, st))
+        return self._gstores
 
     def _file_scope(self, path, name):
         """The global-alias key of file-scope name `name` seen from `path`, else None."""
@@ -557,11 +615,6 @@ class Walk:
             changed = False
             for path, name in sorted(self.reached):
                 b = self.body(path, name)
-                for base, arr, rhs in b.assigns:
-                    key = self._file_scope(path, base) if base not in b.params and base not in b.local else None
-                    if key and (path, name, arr, rhs) not in self.galias[key]:
-                        self.galias[key].add((path, name, arr, rhs))
-                        changed = True
                 for base, itoks, field, args, env, uncond in b.calls:
                     idx = None if itoks is None else self.index(path, name, itoks, env, uncond, set())
                     for atom in self.resolve(path, name, base, idx, "", field, {}):
@@ -613,39 +666,58 @@ class Walk:
         visits.add((idx, via, field))
         if idx is not None and not idx:
             return []                              # an index nothing is proven for credits no entry
-        out = []
         if func is not None:
             b = self.body(path, func)
-            if name in b.params or name in b.local:
-                if name in b.params:
-                    k = b.params.index(name)
-                    for cpath, cfunc, args, _, _ in sorted(self.sites[(path, func)]):
-                        if k < len(args):
-                            out += self.values(cpath, cfunc, args[k], idx, via, field, False, seen)
-                for arr, rhs in b.local.get(name, ()):
-                    out += self.values(path, func, rhs, idx, via, field, arr, seen)
+            stores = [st for st in b.lstores.get(name, ()) if _relevant(st, idx, field)]
+            if name in b.params:                       # a parameter: the values its call sites pass, unless the body stores to it
+                if stores:
+                    return []
+                k, out = b.params.index(name), []
+                for cpath, cfunc, args, _, _ in sorted(self.sites[(path, func)]):
+                    if k < len(args):
+                        out += self.values(cpath, cfunc, args[k], idx, via, field, False, seen)
                 return out
+            if name in b.lstores:                      # a local: its one store that can set the value read, else nothing
+                return self._store(path, func, stores[0], idx, via, field, seen) if len(stores) == 1 else []
         gkey = self._file_scope(path, name)
         if gkey is None and len(self.exported.get(name, ())) == 1:
             gkey = ("", name)
-        if gkey:
-            for apath, afunc, arr, rhs in sorted(self.galias.get(gkey, ())):
-                out += self.values(apath, afunc, rhs, idx, via, field, arr, seen)
+        stores = [a for a in self.gstores().get(gkey, ()) if _relevant(a[2], idx, field)] if gkey else []
         if name in self.tus[path]:
             tpath = path
         elif len(self.exported.get(name, ())) == 1:
             tpath = self.exported[name][0]
         elif self.exported.get(name):
-            return out                                 # several external definitions: no single one
+            return []                                  # several external definitions: no single one
         else:
-            return out + [("ref", path, name, via)]
-        for kind, text in self.tus[tpath][name][1]:
-            if kind == "function":
-                out.append(("fn", tpath, name))
-            else:
-                toks = tuple(TOKEN_RE.findall(strip_unevaluated(text, keep_members=True)))
-                out += self.values(tpath, None, toks, idx, via or name, field, _is_array(self.heads[tpath].get(name, "")), seen)
-        return out
+            tpath = None
+        defs = self.tus[tpath][name][1] if tpath else []
+        if any(k == "function" for k, _ in defs):
+            return [("fn", tpath, name)]
+        inits = [text for k, text in defs if k != "function"]
+        if len(inits) + len(stores) > 1:
+            return []                                  # a global with more than one source (initialiser or store): no credit
+        if inits:
+            toks = tuple(TOKEN_RE.findall(strip_unevaluated(inits[0], keep_members=True)))
+            return self.values(tpath, None, toks, idx, via or name, field, _is_array(self.heads[tpath].get(name, "")), seen)
+        if stores:
+            apath, afunc, st = stores[0]
+            return self._store(apath, afunc, st, idx, via, field, seen) if (apath, afunc) in self.reached else []
+        return [("ref", path, name, via)]
+
+    def _store(self, path, func, st, idx, via, field, seen):
+        """The atoms store `st` (in function `func` of `path`) gives a read at index set `idx`, member `field`."""
+        if st.complex:
+            return []
+        if st.sidx is not None:                        # `t[N] = x`: only for a read whose index is proven to include N
+            if not idx or not idx & st.sidx:
+                return []
+            idx = None
+        if st.member is not None:                      # `r.m = x`: only for a read of member m
+            if field != st.member:
+                return []
+            return self.values(path, func, st.rhs, idx, via, None, False, seen)
+        return self.values(path, func, st.rhs, idx, via, field, st.arr, seen)
 
     def values(self, path, func, toks, idx, via, field, is_array, seen):
         """The atoms an initialiser or expression `toks` may evaluate to (a function name, a table, an element or an address of
