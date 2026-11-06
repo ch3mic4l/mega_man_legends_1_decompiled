@@ -807,6 +807,21 @@ def test_the_cardtest_program_links_the_runtime_and_the_arena(tmp_path):
 
 
 @pytest.mark.parametrize("sanitize", [False, True])
+def test_snapshot_store_workaround_is_confined_to_fixture_objects(tmp_path, sanitize):
+    """Keep the GCC 13 snapshot-store workaround out of game/runtime/double objects."""
+    build = "build/pc-san" if sanitize else "build/pc"
+    text, _ = generate(tmp_path, build=build, sanitize=sanitize)
+    fixture_count = 0
+    for rule, source, variables in edges(text).values():
+        if rule != "cc":
+            continue
+        fixture = source.split()[0].startswith("src/pc/functest/")
+        assert ("-fno-dse" in variables["cflags"].split()) == fixture, source
+        fixture_count += fixture
+    assert fixture_count == 2
+
+
+@pytest.mark.parametrize("sanitize", [False, True])
 @pytest.mark.parametrize("rel", list(dict.fromkeys(d[0] for d in configure_pc.FUNCTEST_DOUBLES)))
 def test_the_test_double_is_a_functest_only_copy_of_its_unit(tmp_path, sanitize, rel):
     """-fno-inline and the weakened symbol belong to a copy of the unit that FUNCTEST_DOUBLES names, linked into pc_functest only: the game's
