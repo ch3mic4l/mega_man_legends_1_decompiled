@@ -502,7 +502,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_801093EC", "Stg_near_actor_step"]),
                         # st19 func_80114E60 and func_80111458 (src/pc/functest/st19_func_80114E60.c, st19_func_80111458.c): the spawn routine and the sound-slot setter, C in their own translation unit
                         ("st19", ["func_801139E4", "func_8010B7F4", "func_8010BD20", "func_80114FC4", "func_80111C08", "func_80111C6C", "func_80111B1C", "func_80113A2C", "func_80115008",
-                                    "Stg_near_actor_step", "func_80107DD4"]),
+                                    "Stg_near_actor_step", "func_80107DD4", "func_80114668", "func_80114690", "func_801141B8", "func_801146B8", "func_80116060", "func_80116038", "func_80115888", "func_80116088"]),
                         # st1a_func_80103ECC.c: intro bursts; st1a_func_801226E4.c: homing tail;
                         # st1a_func_80116874.c: actor steps; st1a_actor_init.c and st1a_func_80118270.c: entry;
                         # st1a_func_80122268.c: attachment; st1a_func_80102DD8.c: fade;
@@ -549,7 +549,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_80103CB8",
                                   "func_80103C90",
                                   "Stg_near_actor_step", "func_80100358"]),
-                        # st0b_func_801058E4.c: waypoint steps; st0b_func_801048FC.c: component steps.
+                        # st0b_func_801058E4.c: waypoint steps; st0b_func_801048FC.c: component steps; st0b_func_801045F8.c: its component-step callee func_801048FC.
                         ("st0b", ["func_801123C0", "Stg_rowtab_create", "func_80106C90", "func_80106F6C", "func_80106550", "func_80106E4C", "func_80117938", "func_80117A74",
                                     "func_80103BC8",
                                     "func_80102D90",
@@ -561,7 +561,8 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                     "func_8010444C",
                                     "Stg_near_actor_step",
                                     "func_8010CD90",
-                                    "func_8010B8D4"]),
+                                    "func_8010B8D4",
+                                    "func_801048FC"]),
                         ("st14", ["func_80108C70", "func_8011130C", "func_8010E5DC", "func_8010F888", "func_8010DDD0", "func_8010E594", "func_801091D8", "func_80103B10", "func_801080F4", "func_80108B70", "func_8010B98C", "func_8010BCD8", "func_8010BC50",
                                   "func_8010F934",
                                   "func_8010F900",

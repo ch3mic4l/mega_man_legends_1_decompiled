@@ -2443,10 +2443,39 @@ _Static_assert(FT_SAME_TYPE(st0b__func_8010CD90, func_8010CD90), "st0b step doub
 FTG_D(FTG_ST0B_B8D4, st0b__func_8010B8D4, (StgRec * a, s16 b), (a, b), a, b, 0)
 void func_8010B8D4(StgRec *, s16);
 _Static_assert(FT_SAME_TYPE(st0b__func_8010B8D4, func_8010B8D4), "st0b setup double type");
+/* st0b's func_801048FC (C, called by func_801045F8 in its own translation unit: FUNCTEST_OVL_DOUBLES) */
+FTG_D(FTG_ST0B_48FC, st0b__func_801048FC, (StgRec * a), (a), a, 0, 0)
+void func_801048FC(StgRec *);
+_Static_assert(FT_SAME_TYPE(st0b__func_801048FC, func_801048FC), "st0b component step double type");
 /* st19's func_80107DD4 (the step func_80107724 runs last, in its own translation unit: FUNCTEST_OVL_DOUBLES) */
 FTG_D(FTG_ST19_7DD4, st19__func_80107DD4, (StgRec * a), (a), a, 0, 0)
 void func_80107DD4(StgRec *);
 _Static_assert(FT_SAME_TYPE(st19__func_80107DD4, func_80107DD4), "st19 step double type");
+/* st19's callees of func_801141F4 and func_801158C4 (the two scene-script steps, own overlay: FUNCTEST_OVL_DOUBLES) */
+FTG_D(FTG_ST19_4668, st19__func_80114668, (void * a, StgInitA * b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST19_4690, st19__func_80114690, (void * a, StgInitB * b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST19_41B8, st19__func_801141B8, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST19_46B8, st19__func_801146B8, (u8 * a, void * b), (a, b), a, b, 0)
+FTG_D(FTG_ST19_6060, st19__func_80116060, (void * a, StgInitA * b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST19_6038, st19__func_80116038, (void * a, StgInitB * b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST19_5888, st19__func_80115888, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST19_6088, st19__func_80116088, (u8 * a, StgTabRec * b), (a, b), a, b, 0)
+void func_80114668(void *, StgInitA *, s32);
+void func_80114690(void *, StgInitB *, s32);
+void func_801141B8(StgRec *);
+void func_801146B8(u8 *, void *);
+void func_80116060(void *, StgInitA *, s32);
+void func_80116038(void *, StgInitB *, s32);
+void func_80115888(StgRec *);
+void func_80116088(u8 *, StgTabRec *);
+_Static_assert(FT_SAME_TYPE(st19__func_80114668, func_80114668), "st19 init A double type");
+_Static_assert(FT_SAME_TYPE(st19__func_80114690, func_80114690), "st19 init B double type");
+_Static_assert(FT_SAME_TYPE(st19__func_801141B8, func_801141B8), "st19 dispatch double type");
+_Static_assert(FT_SAME_TYPE(st19__func_801146B8, func_801146B8), "st19 tail double type");
+_Static_assert(FT_SAME_TYPE(st19__func_80116060, func_80116060), "st19 init A2 double type");
+_Static_assert(FT_SAME_TYPE(st19__func_80116038, func_80116038), "st19 init B2 double type");
+_Static_assert(FT_SAME_TYPE(st19__func_80115888, func_80115888), "st19 dispatch2 double type");
+_Static_assert(FT_SAME_TYPE(st19__func_80116088, func_80116088), "st19 tail2 double type");
 
 int ft_solsw100_entry_wrap;
 void __real_func_8002F9EC(u8 *, u8 *);
