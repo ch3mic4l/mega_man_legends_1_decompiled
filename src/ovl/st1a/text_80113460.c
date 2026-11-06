@@ -832,28 +832,28 @@ void func_80115828(u8 *rec, void *cur);
  * then func_800322A8(rec, fAC, f4E0's f02) if fAC != fAD, else func_80032488; and
  * func_8002C8CC(rec, 0x30, 0x200, 0) when byte +0x12 of f4E0 is nonzero.
  */
-void func_80114CB8(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
+void func_80114CB8(ObjHdr *header) {
+    StgRec *rec = (StgRec *)header;
 
-    u8 temp_a1; /* unsigned copy of fAC (the field is s8): widening it to u32 or s32 changes 1 listing line (the original loads it with lbu) */
+    u8 anim; /* NEEDED: unsigned animation byte; u32 and s32 each differ by 1 line. */
     /* D7 (2026-10-26): the cursor supplies f02 and f12 across the calls. */
-    StgMsgCur *temp_s1;
+    StgMsgCur *cursor;
 
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    arg0->fAD = arg0->fAC;
-    temp_s1 = (StgMsgCur *)arg0->f4E0;
-    PS1_FN(StgFnArgs, D_801326D8[arg0->f08])(arg0, D_800C4C48, temp_s1);
-    func_80115828((u8 *)arg0, temp_s1);
-    temp_a1 = arg0->fAC;
-    if (temp_a1 != arg0->fAD) {
-        func_800322A8((u8 *)arg0, (s32)temp_a1, (s32)temp_s1->f02);
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
+    rec->fAD = rec->fAC;
+    cursor = (StgMsgCur *)rec->f4E0;
+    PS1_FN(StgFnArgs, D_801326D8[rec->f08])(rec, D_800C4C48, cursor);
+    func_80115828((u8 *)rec, cursor);
+    anim = rec->fAC;
+    if (anim != rec->fAD) {
+        func_800322A8((u8 *)rec, (s32)anim, (s32)cursor->f02);
     } else {
-        func_80032488(arg0);
+        func_80032488(rec);
     }
-    if (temp_s1->f12 != 0) {
-        func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+    if (cursor->f12 != 0) {
+        func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
     }
 }
 

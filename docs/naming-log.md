@@ -2741,3 +2741,8 @@ Reverted local/parameter proposals (the entire function was restored; no body re
 is not established by its scene-counter script, so its `func_` name stays. The
 shared scene record keeps its existing symbol; no shared field or symbol is renamed.
 The existing equivalence fixture is retained for regression coverage.
+
+`st1a func_80114CB8` keeps its existing behaviour comment; its parameter and locals
+are `header`, `rec`, `anim` and `cursor`. Its actor is known only by its dispatch
+table and message cursors, so the function and shared globals keep their names.
+The existing equivalence fixture is retained.
