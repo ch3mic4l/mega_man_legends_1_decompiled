@@ -303,7 +303,7 @@ void func_8010FBD0(StgRec *, StgTimerRec *);
 
 /* Scripted step, state in f08, driven by the owner record arg1 (its f9 and f10, a step and a count) and the timer record arg2. 0: mask 2 set in f00; func_8002F9C4 (record, NULL); f158 = 0x01400140, the word at +0x15C = 0x140, f15E = 0x4210; fAC = 1, f78 = 0, fAD = 0xFF; func_8010FA0C (record, arg2, 0); f09, state and f0B = 0; advance. 1: fAD = 0xFF; at arg1 f9 = 2, f10 = 10 / 40 selects func_8010FA0C row 1 / 2 and f10 = 45 advances. 2: while fA7 is not -1 and fA4 >= 0x25 func_8002FEA4 (record, 0x48, 0, 0); at f9 = 3, f10 = 1: row 4, advance. 3: fAC = 2. 4: func_8002FEA4 (record, 0x40, 0, 0); at fA7 = -1 advance. 5: fAC = 7. 6: at f9 = 4: f10 = 0x3C row 3, 0x82 row 4, 0x8C advance. 7: fAC = 3, row 5. 8: at f9 = 4, f10 = 0x96 row 6; at f9 = 5, f10 = 1 row 8 and advance. 9: fAC = 4, fAD = 0xFF; at f9 = 5, f10 = 0x6E advance. 10: f10 = 0x78 row 7; func_8002FEA4 (record, 0xA0, 0, 0); at fA7 = -1 row 8 and advance. 11: fAC = 8. 12: at f9 = 6, f10 = 1: fAC = 5, row 0xA, advance. 13: fAD = 0xFF; f10 = 0xC8, 0x104, 0x6E, 0xA row 9; 0x15E row 9 and advance; 0x136, 0x64, 0xF0, 0xAA row 0xA. 14: at f9 = 6, f10 = 0x168 row 0xA; at f9 = 7, f10 = 0xA advance. 15: fAC = 6. 16: when fA4 >= 0x12: f56 += 0x14 and func_8002FEA4 (record, -0xA0, 0, 0). */
 #ifdef NON_MATCHING
-void func_8010F1F0(StgRec *r, StgOwnerRec *arg1, StgTimerRec *arg2) {
+void func_8010F1F0(StgRec *r, StgOwnerRec *owner, StgTimerRec *timer) {
     switch (r->f08) {
     case 0:
         r->f00 |= 2;
@@ -316,7 +316,7 @@ void func_8010F1F0(StgRec *r, StgOwnerRec *arg1, StgTimerRec *arg2) {
         r->fAC = 1;
         r->f78 = 0;
         r->fAD = 0xFF;
-        func_8010FA0C(r, arg2, 0);
+        func_8010FA0C(r, timer, 0);
         r->f09 = 0;
         r->state = 0;
         r->f0B = 0;
@@ -324,13 +324,13 @@ void func_8010F1F0(StgRec *r, StgOwnerRec *arg1, StgTimerRec *arg2) {
         break;
     case 1:
         r->fAD = 0xFF;
-        if (arg1->f9 == 2) {
-            switch (arg1->f10) {
+        if (owner->f9 == 2) {
+            switch (owner->f10) {
             case 10:
-                func_8010FA0C(r, arg2, 1);
+                func_8010FA0C(r, timer, 1);
                 break;
             case 40:
-                func_8010FA0C(r, arg2, 2);
+                func_8010FA0C(r, timer, 2);
                 break;
             case 45:
                 r->f08++;
@@ -342,8 +342,8 @@ void func_8010F1F0(StgRec *r, StgOwnerRec *arg1, StgTimerRec *arg2) {
         if (r->fA7 != -1 && r->fA4 >= 0x25) {
             func_8002FEA4((u8 *)r, 0x48, 0, 0);
         }
-        if (arg1->f9 == 3 && arg1->f10 == 1) {
-            func_8010FA0C(r, arg2, 4);
+        if (owner->f9 == 3 && owner->f10 == 1) {
+            func_8010FA0C(r, timer, 4);
             r->f08++;
         }
         break;
@@ -362,13 +362,13 @@ void func_8010F1F0(StgRec *r, StgOwnerRec *arg1, StgTimerRec *arg2) {
         r->f08++;
         break;
     case 6:
-        if (arg1->f9 == 4) {
-            switch (arg1->f10) {
+        if (owner->f9 == 4) {
+            switch (owner->f10) {
             case 0x3C:
-                func_8010FA0C(r, arg2, 3);
+                func_8010FA0C(r, timer, 3);
                 break;
             case 0x82:
-                func_8010FA0C(r, arg2, 4);
+                func_8010FA0C(r, timer, 4);
                 break;
             case 0x8C:
                 r->f08++;
@@ -378,33 +378,33 @@ void func_8010F1F0(StgRec *r, StgOwnerRec *arg1, StgTimerRec *arg2) {
         break;
     case 7:
         r->fAC = 3;
-        func_8010FA0C(r, arg2, 5);
+        func_8010FA0C(r, timer, 5);
         r->f08++;
         break;
     case 8:
-        if (arg1->f9 == 4 && arg1->f10 == 0x96) {
-            func_8010FA0C(r, arg2, 6);
+        if (owner->f9 == 4 && owner->f10 == 0x96) {
+            func_8010FA0C(r, timer, 6);
             break;
         }
-        if (arg1->f9 == 5 && arg1->f10 == 1) {
-            func_8010FA0C(r, arg2, 8);
+        if (owner->f9 == 5 && owner->f10 == 1) {
+            func_8010FA0C(r, timer, 8);
             r->f08++;
         }
         break;
     case 9:
         r->fAC = 4;
         r->fAD = 0xFF;
-        if (arg1->f9 == 5 && arg1->f10 == 0x6E) {
+        if (owner->f9 == 5 && owner->f10 == 0x6E) {
             r->f08++;
         }
         break;
     case 10:
-        if (arg1->f10 == 0x78) {
-            func_8010FA0C(r, arg2, 7);
+        if (owner->f10 == 0x78) {
+            func_8010FA0C(r, timer, 7);
         }
         func_8002FEA4((u8 *)r, 0xA0, 0, 0);
         if (r->fA7 == -1) {
-            func_8010FA0C(r, arg2, 8);
+            func_8010FA0C(r, timer, 8);
             r->f08++;
         }
         break;
@@ -413,39 +413,39 @@ void func_8010F1F0(StgRec *r, StgOwnerRec *arg1, StgTimerRec *arg2) {
         r->f08++;
         break;
     case 12:
-        if (arg1->f9 == 6 && arg1->f10 == 1) {
+        if (owner->f9 == 6 && owner->f10 == 1) {
             r->fAC = 5;
-            func_8010FA0C(r, arg2, 0xA);
+            func_8010FA0C(r, timer, 0xA);
             r->f08++;
         }
         break;
     case 13:
         r->fAD = 0xFF;
-        switch (arg1->f10) {
+        switch (owner->f10) {
         case 0xC8:
         case 0x104:
         case 0x6E:
         case 0xA:
-            func_8010FA0C(r, arg2, 9);
+            func_8010FA0C(r, timer, 9);
             break;
         case 0x15E:
-            func_8010FA0C(r, arg2, 9);
+            func_8010FA0C(r, timer, 9);
             r->f08++;
             break;
         case 0x136:
         case 0x64:
         case 0xF0:
         case 0xAA:
-            func_8010FA0C(r, arg2, 0xA);
+            func_8010FA0C(r, timer, 0xA);
             break;
         }
         break;
     case 14:
-        if (arg1->f9 == 6 && arg1->f10 == 0x168) {
-            func_8010FA0C(r, arg2, 0xA);
+        if (owner->f9 == 6 && owner->f10 == 0x168) {
+            func_8010FA0C(r, timer, 0xA);
             break;
         }
-        if (arg1->f9 == 7 && arg1->f10 == 0xA) {
+        if (owner->f9 == 7 && owner->f10 == 0xA) {
             r->f08++;
         }
         break;
@@ -467,7 +467,7 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_8010F1F0);
 
 /* Scripted step, state in f08, driven by the owner record arg1 and the timer record arg2. 0: mask 2 set in f00; func_8002F9C4 (record, NULL); f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210; fAC = 0x10, f78 = 0, fAD = 0xFF; func_8010FA0C (record, arg2, 1); func_8010FBD0 (record, arg2); f09, state and f0B = 0; advance. 1: at arg1 f9 = 0: f10 = 0x2D or 0x5F row 0, 0x41 or 0xEB row 1; at f9 = 1 and f7 = 1: row 0, arg2 f0 = 0, advance. 2: fAC = 0x11, advance into 3. 3: when arg1 f7 = 2 advance. 4: arg2 f0 = 0, fAC = 0x12, advance. 5: when arg2 f0 >= 0x1F arg1 f7 = 3; f0 counts up; at fA7 = -1 advance; when fA4 >= 0x10 func_8002FEA4 (record, -0x37, 0, 0). 6: fAC = 0x13, row 2, advance. 7: func_80031824 on the record at arg2 f14, advance. 8: nothing. After the switch, while f08 (as updated) is below 6: func_8002C8CC (record, 0x40, 0x200, 0). */
 #ifdef NON_MATCHING
-void func_8010F774(StgRec *r, StgOwnerRec *arg1, StgTimerRec *arg2) {
+void func_8010F774(StgRec *r, StgOwnerRec *owner, StgTimerRec *timer) {
     switch (r->f08) {
     case 0:
         r->f00 |= 2;
@@ -480,28 +480,28 @@ void func_8010F774(StgRec *r, StgOwnerRec *arg1, StgTimerRec *arg2) {
         r->fAC = 0x10;
         r->f78 = 0;
         r->fAD = 0xFF;
-        func_8010FA0C(r, arg2, 1);
-        func_8010FBD0(r, arg2);
+        func_8010FA0C(r, timer, 1);
+        func_8010FBD0(r, timer);
         r->f09 = 0;
         r->state = 0;
         r->f0B = 0;
         r->f08++;
         break;
     case 1:
-        if (arg1->f9 == 0) {
-            switch (arg1->f10) {
+        if (owner->f9 == 0) {
+            switch (owner->f10) {
             case 0x2D:
             case 0x5F:
-                func_8010FA0C(r, arg2, 0);
+                func_8010FA0C(r, timer, 0);
                 break;
             case 0x41:
             case 0xEB:
-                func_8010FA0C(r, arg2, 1);
+                func_8010FA0C(r, timer, 1);
                 break;
             }
-        } else if (arg1->f9 == 1 && arg1->f7 == 1) {
-            func_8010FA0C(r, arg2, 0);
-            arg2->f0 = 0;
+        } else if (owner->f9 == 1 && owner->f7 == 1) {
+            func_8010FA0C(r, timer, 0);
+            timer->f0 = 0;
             r->f08++;
         }
         break;
@@ -509,20 +509,20 @@ void func_8010F774(StgRec *r, StgOwnerRec *arg1, StgTimerRec *arg2) {
         r->fAC = 0x11;
         r->f08++;
     case 3: /* case 2 falls through */
-        if (arg1->f7 == 2) {
+        if (owner->f7 == 2) {
             r->f08++;
         }
         break;
     case 4:
-        arg2->f0 = 0;
+        timer->f0 = 0;
         r->fAC = 0x12;
         r->f08++;
         break;
     case 5:
-        if (arg2->f0 >= 0x1F) {
-            arg1->f7 = 3;
+        if (timer->f0 >= 0x1F) {
+            owner->f7 = 3;
         }
-        arg2->f0 = arg2->f0 + 1;
+        timer->f0 = timer->f0 + 1;
         if (r->fA7 == -1) {
             r->f08++;
         }
@@ -532,11 +532,11 @@ void func_8010F774(StgRec *r, StgOwnerRec *arg1, StgTimerRec *arg2) {
         break;
     case 6:
         r->fAC = 0x13;
-        func_8010FA0C(r, arg2, 2);
+        func_8010FA0C(r, timer, 2);
         r->f08++;
         break;
     case 7:
-        func_80031824(PS1_P(u8, arg2->f14));
+        func_80031824(PS1_P(u8, timer->f14));
         r->f08++;
         break;
     case 8:
@@ -556,19 +556,19 @@ extern u32 D_8011638C[3];
 extern u32 D_80116398[3];
 
 /* Resets the timer record arg1 (fE, fC, f11, fF = 0; f10 = fD = -1) and loads f4 and f8 from the row arg2 of D_80116334 and D_80116360 when f03 is 0, else of D_8011638C and D_80116398. */
-void func_8010FA0C(StgRec *r, StgTimerRec *arg1, s32 arg2) {
-    arg1->fE = 0; /* matching: the byte stores in the order fE, fC, f11, fF, f10, fD (field order changes four listing lines) */
-    arg1->fC = 0;
-    arg1->f11 = 0;
-    arg1->fF = 0;
-    arg1->f10 = -1;
-    arg1->fD = -1;
+void func_8010FA0C(StgRec *r, StgTimerRec *timer, s32 index) {
+    timer->fE = 0; /* matching: the byte stores in the order fE, fC, f11, fF, f10, fD (field order changes four listing lines) */
+    timer->fC = 0;
+    timer->f11 = 0;
+    timer->fF = 0;
+    timer->f10 = -1;
+    timer->fD = -1;
     if (r->f03 == 0) {
-        arg1->f4 = D_80116334[arg2];
-        arg1->f8 = D_80116360[arg2];
+        timer->f4 = D_80116334[index];
+        timer->f8 = D_80116360[index];
     } else {
-        arg1->f4 = D_8011638C[arg2];
-        arg1->f8 = D_80116398[arg2];
+        timer->f4 = D_8011638C[index];
+        timer->f8 = D_80116398[index];
     }
 }
 
@@ -588,39 +588,39 @@ PS1_LAYOUT(StgScriptCur, 0x14);
 s32 func_8002D404(u32, s32, s32, u32);
 void func_8002D320(u32, u32, s32);
 /* The same function as st17's func_801091EC (identical asm: tools/families.py). */
-void func_8010FA88(StgRec *arg0, void *cur) {
-    StgScriptCur *arg1 = (StgScriptCur *)cur;
+void func_8010FA88(StgRec *rec, void *cur) {
+    StgScriptCur *cursor = (StgScriptCur *)cur;
     s8 idx; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
     s8 idx2; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
 
-    idx = arg1->fE;
+    idx = cursor->fE;
     /* `arg1->f04` is read 3 times: cached in a local it gives 8 differing lines (328 -> 324 B) (formlint) */
-    if (PS1_P(s8, arg1->f04)[idx + 1] != 0x7E) {
-        if (PS1_P(s8, arg1->f04)[idx + 1] == 0x7F) {
-            arg1->fE = 0;
+    if (PS1_P(s8, cursor->f04)[idx + 1] != 0x7E) {
+        if (PS1_P(s8, cursor->f04)[idx + 1] == 0x7F) {
+            cursor->fE = 0;
         } else {
-            arg1->fE = idx + 1;
+            cursor->fE = idx + 1;
         }
     }
-    arg1->fC = PS1_P(u8, arg1->f04)[arg1->fE];
-    if ((s8)arg1->fC != arg1->fD) {
-        func_8002D320(arg0->f88, 0x110010, func_8002D404((s8)arg1->fC, 0x2A, 0x40, 6));
+    cursor->fC = PS1_P(u8, cursor->f04)[cursor->fE];
+    if ((s8)cursor->fC != cursor->fD) {
+        func_8002D320(rec->f88, 0x110010, func_8002D404((s8)cursor->fC, 0x2A, 0x40, 6));
     }
-    arg1->fD = arg1->fC;
-    idx2 = arg1->f11;
+    cursor->fD = cursor->fC;
+    idx2 = cursor->f11;
     /* `arg1->f08` is read 3 times: cached in a local it gives 7 differing lines (328 -> 324 B) (formlint) */
-    if (PS1_P(s8, arg1->f08)[idx2 + 1] != 0x7E) {
-        if (PS1_P(s8, arg1->f08)[idx2 + 1] == 0x7F) {
-            arg1->f11 = 0;
+    if (PS1_P(s8, cursor->f08)[idx2 + 1] != 0x7E) {
+        if (PS1_P(s8, cursor->f08)[idx2 + 1] == 0x7F) {
+            cursor->f11 = 0;
         } else {
-            arg1->f11 = idx2 + 1;
+            cursor->f11 = idx2 + 1;
         }
     }
-    arg1->fF = PS1_P(u8, arg1->f08)[arg1->f11];
-    if ((s8)arg1->fF != arg1->f10) {
-        func_8002D320(arg0->f88, 0x130012, func_8002D404((s8)arg1->fF, 0x2A, 0x40, 6));
+    cursor->fF = PS1_P(u8, cursor->f08)[cursor->f11];
+    if ((s8)cursor->fF != cursor->f10) {
+        func_8002D320(rec->f88, 0x130012, func_8002D404((s8)cursor->fF, 0x2A, 0x40, 6));
     }
-    arg1->f10 = arg1->fF;
+    cursor->f10 = cursor->fF;
 }
 
 extern StgPos D_801163A4[]; /* eight-byte offsets, one per position */
@@ -646,11 +646,11 @@ void func_8010FBD0(StgRec *rec, StgTimerRec *timer) {
 extern u32 D_801163EC[];
 /* Per-frame update. pos2, fix2 and rot2 = pos, fix and rot, then runs the handler D_801163EC[f08]. */
 void func_8010FCB8(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    PS1_FN(StgFn, D_801163EC[arg0->f08])(arg0);
+    StgRec *rec = (StgRec *)h;
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
+    PS1_FN(StgFn, D_801163EC[rec->f08])(rec);
 }
 
 extern u8 D_801163D4[12];
@@ -818,21 +818,21 @@ void func_80110180(StgRec *r) {
 }
 
 /* Fills the effect record: kind = 7, f2 = 0x80, f3 = 0x42, f38 = pos of the record. */
-void func_801101EC(StgRec *r, StgFx *arg1) {
-    arg1->kind = 7;
-    arg1->f2 = 0x80;
-    arg1->f3 = 0x42;
-    arg1->f38 = r->pos;
+void func_801101EC(StgRec *r, StgFx *effect) {
+    effect->kind = 7;
+    effect->f2 = 0x80;
+    effect->f3 = 0x42;
+    effect->f38 = r->pos;
 }
 
 /* Fills the effect record: kind = 3, f2 = 0x83, f3 = 0, f1C = pos.x, f1E = -1, f20 = pos.z of the record. */
-void func_8011022C(StgRec *r, StgFx *arg1) {
-    arg1->kind = 3;
-    arg1->f2 = 0x83;
-    arg1->f3 = 0;
-    arg1->f1C = r->pos.x;
-    arg1->f1E = -1;
-    arg1->f20 = r->pos.z;
+void func_8011022C(StgRec *r, StgFx *effect) {
+    effect->kind = 3;
+    effect->f2 = 0x83;
+    effect->f3 = 0;
+    effect->f1C = r->pos.x;
+    effect->f1E = -1;
+    effect->f20 = r->pos.z;
 }
 
 extern u32 D_80116410[];
@@ -1365,19 +1365,19 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80111680);
 /* If (fC4 & 0x1A000000) is nonzero, func_80049C24(rec) != 0 or f7C != 0: func_801118B4(rec),
  * func_800318D8(rec) and return. Otherwise fix2 = fix, pos2 = pos, and the matrix at rec + 0x8C =
  * RotMatrixYXZ(rot) scaled by (0x200, 0x200, 0x200) with ScaleMatrix. */
-void func_80111788(StgMove *arg0) {
+void func_80111788(StgMove *motion) {
     VECTOR vec;
     MATRIX *mtx;
 
-    if ((((StgRec *)arg0)->fC4 & 0x1A000000) || (func_80049C24((u8 *)arg0) != 0) || (((StgRec *)arg0)->f7C != 0)) {
-        func_801118B4((StgRec *)arg0);
-        func_800318D8((u8 *)arg0);
+    if ((((StgRec *)motion)->fC4 & 0x1A000000) || (func_80049C24((u8 *)motion) != 0) || (((StgRec *)motion)->f7C != 0)) {
+        func_801118B4((StgRec *)motion);
+        func_800318D8((u8 *)motion);
         return;
     }
-    arg0->fix2 = arg0->fix;
-    arg0->pos2 = arg0->pos;
-    mtx = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)&arg0->rot, mtx);
+    motion->fix2 = motion->fix;
+    motion->pos2 = motion->pos;
+    mtx = (MATRIX *)((u8 *)motion + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)&motion->rot, mtx);
     /* Matching form: the scale vector is stored z, y, x (x, y, z order changes three store instructions). */
     vec.vz = 0x200;
     vec.vy = 0x200;
@@ -1838,23 +1838,23 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80112638);
 
 /* Fills the effect record arg1: kind = 5, f2 = 0x80, f3 = 0x42 if r state == 0 else 2, f38 =
  * the position of r. */
-void func_8011272C(StgRec *r, StgFx *arg1) {
-    arg1->kind = 5;
-    arg1->f2 = 0x80;
+void func_8011272C(StgRec *r, StgFx *effect) {
+    effect->kind = 5;
+    effect->f2 = 0x80;
     if (r->state == 0) {
-        arg1->f3 = 0x42;
+        effect->f3 = 0x42;
     } else {
-        arg1->f3 = 2;
+        effect->f3 = 2;
     }
-    arg1->f38 = r->pos;
+    effect->f38 = r->pos;
 }
 
 /* Fills the effect record arg1: kind = 1, f2 = 0x19, f3 = 0, f38 = pos of the record r. */
-void func_80112784(StgRec *r, StgFx *arg1) {
-    arg1->kind = 1;
-    arg1->f2 = 0x19;
-    arg1->f3 = 0;
-    arg1->f38 = r->pos;
+void func_80112784(StgRec *r, StgFx *effect) {
+    effect->kind = 1;
+    effect->f2 = 0x19;
+    effect->f3 = 0;
+    effect->f38 = r->pos;
 }
 
 extern u32 D_80116544[];
