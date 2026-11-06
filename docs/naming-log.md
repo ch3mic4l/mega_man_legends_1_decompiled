@@ -2746,3 +2746,8 @@ The existing equivalence fixture is retained for regression coverage.
 are `header`, `rec`, `anim` and `cursor`. Its actor is known only by its dispatch
 table and message cursors, so the function and shared globals keep their names.
 The existing equivalence fixture is retained.
+
+`st1a func_80115970` keeps its existing behaviour comment and now uses `header`,
+`rec`, `anim` and `cursor`, matching the roles in func_80114CB8. Its actor and
+dispatch-table identity remain unknown, so no shared symbol or field is renamed.
+The existing equivalence fixture is retained.
