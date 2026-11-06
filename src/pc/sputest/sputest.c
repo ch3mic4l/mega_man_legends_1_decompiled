@@ -365,7 +365,7 @@ static void test_voice_loop_repeat(void) {
     EQ(st.current, 0x1010);         /* B loaded: its Loop Start latched the repeat address */
     EQ(st.repeat, 0x1010);
     EQ(st.counter, 0);
-    EQ(st.envx, PC_SPU_ENV_MAX);    /* the placeholder envelope holds the maximum */
+    EQ(st.envx, PC_SPU_ENV_MAX);    /* ADSR words 0: attack, decay to 800h, then sustain climbs back to the top */
     EQ(got[0], 0);
     EQ(got[27], 0);
     for (; t < 3 * 28 + 8; t++) {
@@ -374,7 +374,7 @@ static void test_voice_loop_repeat(void) {
             st = pc_spu_voice_state(3);
             EQ(st.current, 0x1010); /* C left: back to B */
             EQ(st.endx, 1);
-            EQ(st.phase, PC_SPU_PHASE_ATTACK);
+            EQ(st.phase, PC_SPU_PHASE_SUSTAIN); /* the loop does not touch the envelope */
         }
     }
     /* B: the impulse at sample 0 */
@@ -415,7 +415,7 @@ static void test_voice_loop_repeat(void) {
 }
 
 /* Code 1 (Loop End, no Loop Repeat): after the block, ENDX, the jump to the repeat address, the release with the level at zero;
- * the placeholder ends the envelope on the next tick (phase OFF, out[1] zero) while the voice keeps decoding. */
+ * the envelope ends on the next tick (phase OFF, out[1] zero) while the voice keeps decoding. */
 static void test_voice_end_mute(void) {
     u8 b[16];
     PcSpuVoiceState st;
@@ -536,8 +536,8 @@ static void test_voice_masks(void) {
     pc_spu_key_off((1u << 5) | (1u << 6));      /* voice 6 never keyed on: stays off */
     EQ(pc_spu_voice_state(5).phase, PC_SPU_PHASE_RELEASE);
     EQ(pc_spu_voice_state(6).phase, PC_SPU_PHASE_OFF);
-    EQ(pc_spu_voice_state(0).phase, PC_SPU_PHASE_ATTACK);
-    pc_spu_voice_step(5, (int16_t[2]){0, 0});
+    EQ(pc_spu_voice_state(0).phase, PC_SPU_PHASE_SUSTAIN);    /* ADSR words 0: 3 ticks of attack, 4 of decay to 7FFh */
+    pc_spu_voice_step(5, (int16_t[2]){0, 0});              /* linear release shift 0: -4000h, from 7FFh to zero */
     EQ(pc_spu_voice_state(5).phase, PC_SPU_PHASE_OFF);
     EQ(pc_spu_voice_state(5).envx, 0);
     pc_spu_key_on(1u << 0);
@@ -619,6 +619,582 @@ static void test_voice_bounds(void) {
     EQ(pc_spu_voice_state(2).current, 8);       /* the next block: (end - 8 + 16) wrapped */
 }
 
+/* ---- the ADSR envelope: an independent reference ------------------------------------------------------------------------- */
+
+/* Where each phase's rate sits in its word (psx-spx "SPU Volume and ADSR Generator"), as bit positions in the word with bit 16
+ * set and bit 17 clear: a field at 16 reads 1 (decay's fixed exponential mode, its and release's fixed decrease), at 17 reads
+ * 0 (attack's fixed increase, the step of 0 that gives decay and release their "fixed -8"). */
+typedef struct RefField {
+    int word;           /* 0 = ADSR1, 1 = ADSR2 */
+    int exp_bit, dec_bit, shift_lo, shift_bits, step_lo;
+} RefField;
+
+static const RefField ref_fields[5] = {
+    [PC_SPU_PHASE_ATTACK] = {0, 15, 17, 10, 5, 8},
+    [PC_SPU_PHASE_DECAY] = {0, 16, 16, 4, 4, 17},
+    [PC_SPU_PHASE_SUSTAIN] = {1, 15, 14, 8, 5, 6},
+    [PC_SPU_PHASE_RELEASE] = {1, 5, 16, 0, 5, 17},
+};
+
+typedef struct RefEnv {
+    int phase;
+    int64_t level, acc;
+} RefEnv;
+
+static void ref_on(RefEnv *e) {
+    e->phase = PC_SPU_PHASE_ATTACK;
+    e->level = 0;
+    e->acc = 0;
+}
+
+static void ref_off(RefEnv *e) {
+    if (e->phase != PC_SPU_PHASE_RELEASE && e->phase != PC_SPU_PHASE_OFF) {
+        e->phase = PC_SPU_PHASE_RELEASE;
+        e->acc = 0;
+    }
+}
+
+/* One tick: the level moves by `delta` each time the accumulator passes 8000h. Rates (shift s, step k): delta 7 - k up or
+ * k - 8 down, times 2^(11 - s) below shift 11; above, the accumulator gains 8000h / 2^(s - 11) a tick (at least 1). The
+ * exponential increase over 6000h slows by 4 (shift 10: half the delta, half the gain); the exponential decrease scales the
+ * delta by level / 8000h, rounded down. Never stepping: attack and sustain with shift and step all ones, decay and release
+ * with shift 1Fh. The [A] choices of docs/pc-port.md: the accumulator restarts at each phase, and the phase changes are
+ * tested in order after the step. */
+static void ref_tick(RefEnv *e, u16 adsr1, u16 adsr2) {
+    const RefField *f;
+    u32 w;
+    int exp, dec, shift, k, never;
+    int64_t delta, gain;
+
+    if (e->phase == PC_SPU_PHASE_OFF) {
+        return;
+    }
+    f = &ref_fields[e->phase];
+    w = (u32)(f->word ? adsr2 : adsr1) | 0x10000u;
+    exp = (int)(w >> f->exp_bit) & 1;
+    dec = (int)(w >> f->dec_bit) & 1;
+    shift = (int)(w >> f->shift_lo) & ((1 << f->shift_bits) - 1);
+    k = (int)(w >> f->step_lo) & 3;
+    never = f->step_lo == 17 ? shift == 31 : shift == 31 && k == 3;
+    if (!never) {
+        delta = dec ? k - 8 : 7 - k;
+        gain = 0x8000;
+        if (shift < 11) {
+            delta *= (int64_t)1 << (11 - shift);
+        } else {
+            gain = 0x8000 / ((int64_t)1 << (shift - 11));
+        }
+        if (exp && !dec && e->level > 0x6000) {
+            if (shift < 10) {
+                delta /= 4;
+            } else if (shift == 10) {
+                delta /= 2;
+                gain /= 2;
+            } else {
+                gain /= 4;
+            }
+        }
+        if (exp && dec) {
+            delta = floor_div(delta * e->level, 0x8000);
+        }
+        e->acc += gain > 0 ? gain : 1;
+        if (e->acc >= 0x8000) {
+            e->acc -= 0x8000;
+            e->level += delta;
+            e->level = e->level < 0 ? 0 : e->level > 0x7FFF ? 0x7FFF : e->level;
+        }
+    }
+    if (e->phase == PC_SPU_PHASE_ATTACK && e->level == 0x7FFF) {
+        e->phase = PC_SPU_PHASE_DECAY;
+        e->acc = 0;
+    }
+    if (e->phase == PC_SPU_PHASE_DECAY && e->level <= 0x800 * (1 + (adsr1 & 15))) {
+        e->phase = PC_SPU_PHASE_SUSTAIN;
+        e->acc = 0;
+    }
+    if (e->phase == PC_SPU_PHASE_RELEASE && e->level == 0) {
+        e->phase = PC_SPU_PHASE_OFF;
+        e->acc = 0;
+    }
+}
+
+/* ---- the ADSR envelope: hand-worked cases -------------------------------------------------------------------------------- */
+
+/* Voice v from `start` (pitch 1000h) with the ADSR words a1/a2, keyed on. */
+static void env_voice_at(int v, u32 start, u16 a1, u16 a2) {
+    PcSpuVoice p;
+
+    set_voice(v, start, 0, 0x1000);
+    memset(&p, 0, sizeof(p));
+    p.set = PC_SPU_SET_ADSR;
+    p.adsr1 = a1;
+    p.adsr2 = a2;
+    EQ(pc_spu_voice_set(v, &p), 0);
+    pc_spu_key_on(1u << v);
+}
+
+/* The same on silence (sound RAM zero after pc_spu_reset: normal blocks only, so no Loop End to end the envelope) */
+static void env_voice(int v, u16 a1, u16 a2) {
+    env_voice_at(v, 0x40000, a1, a2);
+}
+
+static void env_steps(int v, int n) {
+    int16_t out[2];
+
+    while (n-- > 0) {
+        pc_spu_voice_step(v, out);
+    }
+}
+
+/* Ticks until voice v leaves `phase` (at most max; max + 1 if it never does) */
+static int env_ticks_in(int v, int phase, int max) {
+    int t;
+
+    for (t = 1; t <= max; t++) {
+        env_steps(v, 1);
+        if (pc_spu_voice_state(v).phase != phase) {
+            return t;
+        }
+    }
+    return max + 1;
+}
+
+/* Steps voice v while its level is above `level` (at most max ticks, so a broken envelope fails rather than hangs); returns
+ * the level before the last step (-1 if no step was taken) */
+static int env_steps_above(int v, int level, int max) {
+    int prev = -1;
+
+    while (max-- > 0 && pc_spu_voice_state(v).envx > level) {
+        prev = pc_spu_voice_state(v).envx;
+        env_steps(v, 1);
+    }
+    return prev;
+}
+
+#define ENVX(v) pc_spu_voice_state(v).envx
+#define PHASE(v) pc_spu_voice_state(v).phase
+
+/* ADSR1 field values: attack rate (shift << 2 | step) at bits 14-8, the exponential bit 15, decay shift 7-4, sustain level
+ * 3-0. ADSR2: the sustain mode bit 15, the decrease bit 14, its rate at 12-6, the release mode bit 5, its shift 4-0. */
+#define A1(exp, rate, decay, sl) ((u16)((exp) << 15 | (rate) << 8 | (decay) << 4 | (sl)))
+#define A2(exp, dec, rate, rexp, rshift) ((u16)((exp) << 15 | (dec) << 14 | (rate) << 6 | (rexp) << 5 | (rshift)))
+
+/* Attack. Linear rate 00h: +3800h (7 << 11) a tick, 3800h, 7000h, 7FFFh (clamped): 3 ticks, and with the sustain level 15
+ * (8000h) decay ends on the same tick [A]. Linear rate 2Ch (shift 11, step 0): +7 a tick, 32767 = 7 * 4681 ticks.
+ * Exponential rate 00h: 3800h, 7000h, then over 6000h a quarter step, +E00h: 7E00h, 7FFFh = 4 ticks. Exponential rate 2Ch: +7 a tick to 24577 (tick 3511, the first level over 6000h), then +7 every 4 ticks (the increment quartered):
+ * 24584 at tick 3515, the top after (32767 - 24577) / 7 rounded up = 1170 more steps, tick 8191. Exponential rate 28h (shift
+ * 10): +14 a tick to 24584 (tick 1756), then +7 every 2 ticks: 1169 steps, tick 4094. The slowest rate that steps, 7Eh
+ * (shift 31, step 2): the increment 8000h >> 20 is raised to 1, so +5 at tick 32768. Rate 7Fh never steps, in either mode. */
+static void test_env_attack(void) {
+    pc_spu_reset();
+    env_voice(0, A1(0, 0x00, 0, 15), 0);
+    EQ(env_ticks_in(0, PC_SPU_PHASE_ATTACK, 10), 3);
+    EQ(ENVX(0), 0x7FFF);
+    EQ(PHASE(0), PC_SPU_PHASE_SUSTAIN);
+
+    env_voice(0, A1(0, 0x00, 0, 15), 0);
+    env_steps(0, 1);
+    EQ(ENVX(0), 0x3800);
+    env_steps(0, 1);
+    EQ(ENVX(0), 0x7000);
+
+    env_voice(0, A1(0, 0x2C, 0, 15), 0);
+    env_steps(0, 100);
+    EQ(ENVX(0), 700);
+    EQ(env_ticks_in(0, PC_SPU_PHASE_ATTACK, 10000) + 100, 4681);
+    EQ(ENVX(0), 0x7FFF);
+
+    env_voice(0, A1(1, 0x00, 0, 15), 0);
+    env_steps(0, 3);
+    EQ(ENVX(0), 0x7E00);
+    EQ(env_ticks_in(0, PC_SPU_PHASE_ATTACK, 10) + 3, 4);
+
+    env_voice(0, A1(1, 0x2C, 0, 15), 0);
+    env_steps(0, 3511);
+    EQ(ENVX(0), 24577);
+    env_steps(0, 3);
+    EQ(ENVX(0), 24577);
+    env_steps(0, 1);
+    EQ(ENVX(0), 24584);
+    EQ(env_ticks_in(0, PC_SPU_PHASE_ATTACK, 10000) + 3515, 8191);
+
+    env_voice(0, A1(1, 0x28, 0, 15), 0);
+    env_steps(0, 1756);
+    EQ(ENVX(0), 24584);
+    env_steps(0, 1);
+    EQ(ENVX(0), 24584);
+    env_steps(0, 1);
+    EQ(ENVX(0), 24591);
+    EQ(env_ticks_in(0, PC_SPU_PHASE_ATTACK, 10000) + 1758, 4094);
+
+    env_voice(0, A1(0, 0x7E, 0, 15), 0);
+    env_steps(0, 32767);
+    EQ(ENVX(0), 0);
+    env_steps(0, 1);
+    EQ(ENVX(0), 5);
+    EQ(PHASE(0), PC_SPU_PHASE_ATTACK);
+
+    env_voice(0, A1(0, 0x7F, 0, 15), 0);
+    env_steps(0, 70000);
+    EQ(ENVX(0), 0);
+    EQ(PHASE(0), PC_SPU_PHASE_ATTACK);
+    env_voice(0, A1(1, 0x7F, 0, 15), 0);
+    env_steps(0, 70000);
+    EQ(ENVX(0), 0);
+    EQ(PHASE(0), PC_SPU_PHASE_ATTACK);
+}
+
+/* Decay (exponential, step -8) and the sustain level (N + 1) * 800h. Shift 0: the delta is -16384 * level / 8000h rounded
+ * down, so 7FFFh, 3FFFh, 1FFFh, FFFh, 7FFh: 4 ticks to sustain level 0 (800h), 1 to level 7 (4000h: 3FFFh is below it), 2 to
+ * level 3 (2000h). Shift 15 (the slowest): -8 every 16 ticks while the level is over 7000h, so sustain level 14 (7800h) is
+ * passed after 256 steps (32767 - 2048 = 30719 = 77FFh), 4096 ticks. Shift 11 with level 0: -1 a tick once the level is
+ * 4096 or less, so it lands on 800h exactly, the tick it turns to sustain (the test is level <= sustain level); at 801h it
+ * is still decay. Level 15 (8000h, above the top) passes decay on the tick attack ends. */
+static void test_env_decay(void) {
+    static const struct {
+        int sl, ticks;
+        u16 envx;
+    } shift0[] = {{0, 4, 0x07FF}, {7, 1, 0x3FFF}, {3, 2, 0x1FFF}, {1, 3, 0x0FFF}};
+    size_t i;
+
+    pc_spu_reset();
+    for (i = 0; i < sizeof(shift0) / sizeof(shift0[0]); i++) {
+        env_voice(1, A1(0, 0x00, 0, shift0[i].sl), A2(0, 0, 0x7F, 0, 0));
+        EQ(env_ticks_in(1, PC_SPU_PHASE_ATTACK, 10), 3);
+        EQ(PHASE(1), PC_SPU_PHASE_DECAY);
+        EQ(env_ticks_in(1, PC_SPU_PHASE_DECAY, 100), shift0[i].ticks);
+        EQ(PHASE(1), PC_SPU_PHASE_SUSTAIN);
+        EQ(ENVX(1), shift0[i].envx);
+    }
+
+    env_voice(1, A1(0, 0x00, 15, 14), A2(0, 0, 0x7F, 0, 0));
+    env_steps(1, 3 + 15);
+    EQ(ENVX(1), 0x7FFF);
+    env_steps(1, 1);
+    EQ(ENVX(1), 0x7FF7);
+    EQ(env_ticks_in(1, PC_SPU_PHASE_DECAY, 10000) + 16, 4096);
+    EQ(ENVX(1), 0x77FF);
+
+    env_voice(1, A1(0, 0x00, 11, 0), A2(0, 0, 0x7F, 0, 0));
+    env_steps(1, 3);
+    env_steps_above(1, 0x801, 40000);
+    EQ(ENVX(1), 0x801);
+    EQ(PHASE(1), PC_SPU_PHASE_DECAY);
+    env_steps(1, 1);
+    EQ(ENVX(1), 0x800);
+    EQ(PHASE(1), PC_SPU_PHASE_SUSTAIN);
+
+    env_voice(1, A1(0, 0x00, 0, 15), A2(0, 0, 0x7F, 0, 0));
+    env_steps(1, 3);
+    EQ(PHASE(1), PC_SPU_PHASE_SUSTAIN);
+    EQ(ENVX(1), 0x7FFF);
+}
+
+/* Sustain holds until key off. From 7FFh (attack rate 0, decay shift 0, level 0: sustain from tick 7): linear increase rate
+ * 0 +3800h, 3FFFh, 77FFh, then the top, where it stays; linear decrease rate 0 (-8 << 11 = -4000h) to zero at once, where
+ * it stays. From the top (level 15: sustain from tick 3), the exponential decrease rate 0 halves the level (delta -16384 *
+ * level / 8000h, rounded down): 15 ticks to zero; shift 11 takes -8 at the top (the 6000h knee is the increase's alone).
+ * Rate 7Fh never steps, in every mode. */
+static void test_env_sustain(void) {
+    int m;
+
+    pc_spu_reset();
+    env_voice(2, A1(0, 0, 0, 0), A2(0, 0, 0x00, 0, 0));
+    env_steps(2, 7);
+    EQ(ENVX(2), 0x7FF);
+    EQ(PHASE(2), PC_SPU_PHASE_SUSTAIN);
+    env_steps(2, 1);
+    EQ(ENVX(2), 0x3FFF);
+    env_steps(2, 1);
+    EQ(ENVX(2), 0x77FF);
+    env_steps(2, 1);
+    EQ(ENVX(2), 0x7FFF);
+    env_steps(2, 1000);
+    EQ(ENVX(2), 0x7FFF);
+    EQ(PHASE(2), PC_SPU_PHASE_SUSTAIN);
+
+    env_voice(2, A1(0, 0, 0, 0), A2(0, 1, 0x00, 0, 0));
+    env_steps(2, 8);
+    EQ(ENVX(2), 0);
+    env_steps(2, 1000);
+    EQ(ENVX(2), 0);
+    EQ(PHASE(2), PC_SPU_PHASE_SUSTAIN);
+
+    env_voice(2, A1(0, 0, 0, 15), A2(1, 1, 0x00, 0, 0));
+    env_steps(2, 4);
+    EQ(ENVX(2), 0x3FFF);
+    env_steps(2, 13);
+    EQ(ENVX(2), 1);
+    env_steps(2, 1);
+    EQ(ENVX(2), 0);
+    EQ(PHASE(2), PC_SPU_PHASE_SUSTAIN);
+
+    env_voice(2, A1(0, 0, 0, 15), A2(1, 1, 0x2C, 0, 0));
+    env_steps(2, 4);
+    EQ(ENVX(2), 0x7FF7);
+
+    for (m = 0; m < 4; m++) {
+        env_voice(2, A1(0, 0, 0, 0), A2(m >> 1, m & 1, 0x7F, 0, 0));
+        env_steps(2, 7 + 70000);
+        EQ(ENVX(2), 0x7FF);
+        EQ(PHASE(2), PC_SPU_PHASE_SUSTAIN);
+    }
+}
+
+/* Release from the top (sustain never steps: key off at tick 3). Linear shift 0: -4000h a tick, 3FFFh, 0: then off.
+ * Exponential shift 0: the level halves, rounded down, 15 ticks from 7FFFh to zero. Exponential shift 11: -8 at the top,
+ * and below 4097 a step of -1 (floor(-8 * 4096 / 8000h) = -1; at 4097 it is -2), so the last steps are 2, 1, 0 [A] (with
+ * rounding toward zero a level under 4096 would never fall). Linear shift 1Eh (the slowest): -8 at tick 32768. Shift 1Fh
+ * never steps, in either mode. */
+static void test_env_release(void) {
+    int x;
+
+    pc_spu_reset();
+    env_voice(3, A1(0, 0, 0, 15), A2(0, 0, 0x7F, 0, 0));
+    env_steps(3, 3);
+    pc_spu_key_off(1u << 3);
+    EQ(PHASE(3), PC_SPU_PHASE_RELEASE);
+    EQ(env_ticks_in(3, PC_SPU_PHASE_RELEASE, 10), 2);
+    EQ(PHASE(3), PC_SPU_PHASE_OFF);
+    EQ(ENVX(3), 0);
+
+    env_voice(3, A1(0, 0, 0, 15), A2(0, 0, 0x7F, 1, 0));
+    env_steps(3, 3);
+    pc_spu_key_off(1u << 3);
+    env_steps(3, 1);
+    EQ(ENVX(3), 0x3FFF);
+    EQ(env_ticks_in(3, PC_SPU_PHASE_RELEASE, 100) + 1, 15);
+
+    env_voice(3, A1(0, 0, 0, 15), A2(0, 0, 0x7F, 1, 11));
+    env_steps(3, 3);
+    pc_spu_key_off(1u << 3);
+    env_steps(3, 1);
+    EQ(ENVX(3), 0x7FF7);
+    x = env_steps_above(3, 4096, 40000);
+    EQ(x - ENVX(3), 2);             /* the last step from above 4096 is still -2: floor(-8 * 4097 / 8000h) */
+    x = ENVX(3);
+    EQ(env_ticks_in(3, PC_SPU_PHASE_RELEASE, 5000), x);    /* then -1 a tick: x ticks to zero */
+    EQ(ENVX(3), 0);
+    EQ(PHASE(3), PC_SPU_PHASE_OFF);
+
+    env_voice(3, A1(0, 0, 0, 15), A2(0, 0, 0x7F, 1, 11));
+    env_steps(3, 3);
+    pc_spu_key_off(1u << 3);
+    env_steps_above(3, 2, 40000);
+    EQ(ENVX(3), 2);
+    env_steps(3, 1);
+    EQ(ENVX(3), 1);
+    EQ(PHASE(3), PC_SPU_PHASE_RELEASE);
+    env_steps(3, 1);
+    EQ(ENVX(3), 0);
+    EQ(PHASE(3), PC_SPU_PHASE_OFF);
+
+    env_voice(3, A1(0, 0, 0, 15), A2(0, 0, 0x7F, 0, 0x1E));
+    env_steps(3, 3);
+    pc_spu_key_off(1u << 3);
+    env_steps(3, 32767);
+    EQ(ENVX(3), 0x7FFF);
+    env_steps(3, 1);
+    EQ(ENVX(3), 0x7FF7);
+
+    for (x = 0; x < 2; x++) {
+        env_voice(3, A1(0, 0, 0, 15), A2(0, 0, 0x7F, x, 0x1F));
+        env_steps(3, 3);
+        pc_spu_key_off(1u << 3);
+        env_steps(3, 70000);
+        EQ(ENVX(3), 0x7FFF);
+        EQ(PHASE(3), PC_SPU_PHASE_RELEASE);
+    }
+}
+
+/* Key off in each phase: release starts from the current level with a fresh counter (linear shift 11: -8 a tick; shift 13:
+ * -8 every 4 ticks). In attack at 700 (rate 2Ch, 100 ticks): 692, zero after 88 ticks (700 / 8 rounded up). In decay
+ * (shift 15, one step at tick 19: 7FF7h): 7FEFh. In release a second key off does not restart the counter: shift 13 keyed
+ * off twice, 2 ticks apart, still steps on the 4th tick. In off nothing changes; key on restarts attack from zero. */
+static void test_env_key_off(void) {
+    pc_spu_reset();
+    env_voice(4, A1(0, 0x2C, 0, 15), A2(0, 0, 0x7F, 0, 11));
+    env_steps(4, 100);
+    EQ(PHASE(4), PC_SPU_PHASE_ATTACK);
+    pc_spu_key_off(1u << 4);
+    EQ(PHASE(4), PC_SPU_PHASE_RELEASE);
+    EQ(ENVX(4), 700);
+    env_steps(4, 1);
+    EQ(ENVX(4), 692);
+    EQ(env_ticks_in(4, PC_SPU_PHASE_RELEASE, 1000) + 1, 88);
+    EQ(PHASE(4), PC_SPU_PHASE_OFF);
+
+    env_voice(4, A1(0, 0x00, 15, 0), A2(0, 0, 0x7F, 0, 11));
+    env_steps(4, 3 + 16);
+    EQ(PHASE(4), PC_SPU_PHASE_DECAY);
+    EQ(ENVX(4), 0x7FF7);
+    pc_spu_key_off(1u << 4);
+    env_steps(4, 1);
+    EQ(ENVX(4), 0x7FEF);
+    EQ(PHASE(4), PC_SPU_PHASE_RELEASE);
+
+    env_voice(4, A1(0, 0x00, 0, 15), A2(0, 0, 0x7F, 0, 13));
+    env_steps(4, 3);
+    EQ(PHASE(4), PC_SPU_PHASE_SUSTAIN);
+    pc_spu_key_off(1u << 4);
+    env_steps(4, 2);
+    pc_spu_key_off(1u << 4);
+    env_steps(4, 1);
+    EQ(ENVX(4), 0x7FFF);
+    env_steps(4, 1);
+    EQ(ENVX(4), 0x7FF7);
+
+    env_voice(4, A1(0, 0x00, 0, 15), A2(0, 0, 0x7F, 0, 0));
+    env_steps(4, 3);
+    pc_spu_key_off(1u << 4);
+    env_steps(4, 2);
+    EQ(PHASE(4), PC_SPU_PHASE_OFF);
+    pc_spu_key_off(1u << 4);
+    env_steps(4, 1);
+    EQ(PHASE(4), PC_SPU_PHASE_OFF);
+    EQ(ENVX(4), 0);
+    pc_spu_key_on(1u << 4);
+    EQ(PHASE(4), PC_SPU_PHASE_ATTACK);
+    EQ(ENVX(4), 0);
+    env_steps(4, 1);
+    EQ(ENVX(4), 0x3800);
+
+    /* key on in release (shift 1Fh, never steps) restarts attack from zero too */
+    env_voice(4, A1(0, 0x2C, 0, 15), A2(0, 0, 0x7F, 0, 0x1F));
+    env_steps(4, 10);
+    pc_spu_key_off(1u << 4);
+    pc_spu_key_on(1u << 4);
+    EQ(PHASE(4), PC_SPU_PHASE_ATTACK);
+    EQ(ENVX(4), 0);
+}
+
+/* Flag code 1 in release with the shift that never steps: the level is set to zero, so the next tick ends it anyway. */
+static void test_env_end_mute_never(void) {
+    u8 b[16];
+
+    pc_spu_reset();
+    make_block1(b, 0, 0, PC_SPU_FLAG_END, 0, -1, 0);
+    put_block(0x3000, b);
+    env_voice_at(5, 0x3000, A1(0, 0x00, 0, 15), A2(0, 0, 0x7F, 0, 0x1F));
+    env_steps(5, 3);
+    pc_spu_key_off(1u << 5);
+    env_steps(5, 24);
+    EQ(ENVX(5), 0x7FFF);
+    EQ(PHASE(5), PC_SPU_PHASE_RELEASE);
+    env_steps(5, 1);                /* leaving the block: code 1 */
+    EQ(ENVX(5), 0);
+    EQ(PHASE(5), PC_SPU_PHASE_RELEASE);
+    env_steps(5, 1);
+    EQ(PHASE(5), PC_SPU_PHASE_OFF);
+}
+
+/* out[1] is out[0] times the level, / 8000h rounded down, with the level of the same tick (the envelope ticks first): on
+ * samples of +28672 and -28672 (shift 0, nibbles 7 and 9) under a linear attack, rate 2Ch (+7 a tick). At level 0 it is 0;
+ * at the top it is out[0] * 7FFFh >> 15. */
+static void test_env_out(void) {
+    u8 b[16];
+    int16_t out[2];
+    RefEnv ref;
+    u32 a;
+    int t, nonzero = 0, bad = 0;
+
+    pc_spu_reset();
+    for (a = 0; a < 16; a++) {
+        make_block1(b, 0, 0, 0, (a & 1) ? 9 : 7, -1, 0);
+        put_block(0x1000 + a * 16, b);
+    }
+    env_voice_at(6, 0x1000, A1(0, 0x2C, 0, 15), A2(0, 0, 0x7F, 0, 0));
+    ref_on(&ref);
+    for (t = 0; t < 16 * 28; t++) {
+        pc_spu_voice_step(6, out);
+        ref_tick(&ref, A1(0, 0x2C, 0, 15), A2(0, 0, 0x7F, 0, 0));
+        bad += ENVX(6) != ref.level;
+        bad += out[1] != floor_div((int64_t)out[0] * ref.level, 0x8000);
+        nonzero += out[1] != 0;
+    }
+    EQ(bad, 0);
+    EQ(nonzero > 16 * 28 / 2, 1);   /* the test saw real products, of both signs (the blocks alternate) */
+
+    env_voice_at(6, 0x1000, A1(0, 0x7F, 0, 15), 0);
+    for (t = 0; t < 60; t++) {
+        pc_spu_voice_step(6, out);
+        bad += out[1] != 0;
+    }
+    EQ(bad, 0);
+
+    env_voice_at(6, 0x1000, A1(0, 0x00, 0, 15), A2(0, 0, 0x7F, 0, 0));
+    for (t = 0; t < 60; t++) {
+        pc_spu_voice_step(6, out);
+        if (t >= 2) {
+            bad += out[1] != (int16_t)floor_div((int64_t)out[0] * 0x7FFF, 0x8000);
+        }
+    }
+    EQ(bad, 0);
+}
+
+/* ---- the ADSR envelope: every rate against the reference ----------------------------------------------------------------- */
+
+/* Voice 8 and the reference, keyed on together, key off at tick koff (-1: never), n ticks: the first tick whose ENVX or phase
+ * differs (-1 if none), then the final level and phase. */
+static void env_sweep_one(u16 a1, u16 a2, int koff, int n) {
+    RefEnv ref;
+    int t, first = -1;
+
+    env_voice(8, a1, a2);
+    ref_on(&ref);
+    for (t = 0; t < n; t++) {
+        PcSpuVoiceState st;
+
+        if (t == koff) {
+            pc_spu_key_off(1u << 8);
+            ref_off(&ref);
+        }
+        env_steps(8, 1);
+        ref_tick(&ref, a1, a2);
+        st = pc_spu_voice_state(8);
+        if (first < 0 && (st.envx != ref.level || st.phase != ref.phase)) {
+            first = t;
+        }
+    }
+    EQ(first, -1);
+    EQ(ENVX(8), ref.level);
+    EQ(PHASE(8), ref.phase);
+}
+
+/* The ticks a rate is followed for: 4096, plus two steps' worth for the slow rates (a step every 2^(shift - 11) ticks, at
+ * most 32768 once the increment is raised to 1) */
+static int env_sweep_len(int shift) {
+    return 4096 + (shift > 11 ? 2 << (shift - 11 > 15 ? 15 : shift - 11) : 0);
+}
+
+static void test_env_sweep(void) {
+    int rate, e, d, sl;
+
+    pc_spu_reset();
+    for (e = 0; e < 2; e++) {
+        for (rate = 0; rate < 128; rate++) {
+            env_sweep_one(A1(e, rate, 0, 15), 0, -1, env_sweep_len(rate >> 2));
+        }
+    }
+    for (d = 0; d < 16; d++) {
+        for (sl = 0; sl < 16; sl += 5) {
+            env_sweep_one(A1(0, 0, d, sl), A2(0, 0, 0x7F, 0, 0), -1, env_sweep_len(d));
+        }
+    }
+    for (e = 0; e < 4; e++) {
+        for (rate = 0; rate < 128; rate++) {
+            /* increase from 7FFh (sustain level 0), decrease from the top (level 15) */
+            env_sweep_one(A1(0, 0, 0, (e & 1) ? 15 : 0), A2(e >> 1, e & 1, rate, 0, 0), -1, env_sweep_len(rate >> 2));
+        }
+    }
+    for (e = 0; e < 2; e++) {
+        for (rate = 0; rate < 32; rate++) {
+            env_sweep_one(A1(0, 0, 0, 15), A2(0, 0, 0x7F, e, rate), 3, env_sweep_len(rate));
+            env_sweep_one(A1(0, 0x2C, 0, 15), A2(0, 0, 0x7F, e, rate), 500, env_sweep_len(rate));   /* from 3500 */
+        }
+    }
+}
+
 /* Determinism: the same calls give the same samples (a checksum of a long run, twice). */
 static u32 run_checksum(void) {
     u8 b[16], nib[28];
@@ -679,6 +1255,14 @@ int main(int argc, char **argv) {
     test_voice_pitch();
     test_voice_masks();
     test_voice_bounds();
+    test_env_attack();
+    test_env_decay();
+    test_env_sustain();
+    test_env_release();
+    test_env_key_off();
+    test_env_end_mute_never();
+    test_env_out();
+    test_env_sweep();
     test_determinism();
     test_ps1ram_untouched();
     if (n_failed) {
