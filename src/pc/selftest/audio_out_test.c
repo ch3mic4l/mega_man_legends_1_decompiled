@@ -5,19 +5,25 @@
 #include "selftest_cases.h"
 
 #include "audio.h"
+#include "card_host.h"
 #include "clock.h"
+#include "runtime.h"
 #include "sound_clock.h"
 #include "wav_out.h"
 
 #include <SDL3/SDL.h>
 
 #include <errno.h>
+#include <fcntl.h>
 #include <pthread.h>
+#include <signal.h>
 #include <stdatomic.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/resource.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #ifndef PC_REPO_ROOT
@@ -201,6 +207,86 @@ static void test_patch_on_close(void) {
     CHECK(pc_wav_close(w) == 0);
     CHECK(file_is_wav_of(path, 700u * 4u));
     unlink(path);
+}
+
+/* The program ended inside a write, in a forked child with the card host's handlers installed (as pc_game has them): 3,000
+ * frames written, then the next write's first chunk (1,024 frames) is interrupted at a hook point. SIGTERM after its append and
+ * publish: the signal finalizer rewrites the header, which counts it. SIGTERM before its append: the header counts only the
+ * frames already in the file. ps1_fatal after the append (abort, SIGABRT): counted, as for SIGTERM. In every case the header is
+ * the canonical one of its size, the size is whole frames and no more than the file holds past the header. */
+enum { END_TERM_AFTER, END_TERM_BEFORE, END_FATAL_AFTER };
+
+static int end_case;
+
+static void end_hook(int phase) {
+    int want = end_case == END_TERM_BEFORE ? PC_WAV_TEST_BEFORE_APPEND : PC_WAV_TEST_AFTER_PUBLISH;
+
+    if (phase != want) {
+        return;
+    }
+    if (end_case == END_FATAL_AFTER) {
+        ps1_fatal("audio_out_test: the deliberate fatal error of the WAV end test");
+    }
+    raise(SIGTERM);
+    _exit(3);   /* not reached: the default action of SIGTERM ends the child */
+}
+
+static void end_child(const char *file) {
+    static const s16 lr[2 * 3000];
+    struct rlimit no_core = {0, 0};
+    int null_fd = open("/dev/null", O_WRONLY);
+    PcWavOut *w;
+
+    setrlimit(RLIMIT_CORE, &no_core);   /* the abort is expected: no core dump */
+    if (null_fd >= 0) {
+        dup2(null_fd, 2);
+    }
+    w = open_test_wav(file);
+    if (w == NULL || pc_wav_arm_signal(w) != 0) {
+        _exit(4);
+    }
+    pc_cardhost_install();
+    if (pc_wav_write(w, lr, 3000) != 3000u) {
+        _exit(5);
+    }
+    pc_wav_test_set_hook(w, end_hook);
+    pc_wav_write(w, lr, 2000);
+    _exit(6);   /* not reached: the hook ends the child */
+}
+
+static void end_case_run(int which, const char *file, int want_sig, u32 want_data) {
+    char path[PATH_MAX + 8];
+    u8 h[PC_WAV_HEADER_BYTES], want_h[PC_WAV_HEADER_BYTES];
+    int status = 0;
+    long size;
+    pid_t pid;
+
+    snprintf(path, sizeof(path), "%s/%s", PC_REPO_ROOT, file);
+    end_case = which;
+    fflush(NULL);
+    pid = fork();
+    if (pid == 0) {
+        end_child(file);
+    }
+    CHECK(pid > 0);
+    if (pid <= 0) {
+        return;
+    }
+    waitpid(pid, &status, 0);
+    CHECK(WIFSIGNALED(status) && WTERMSIG(status) == want_sig);
+    size = file_head(path, h);
+    pc_wav_header(want_h, want_data);
+    CHECK(size >= (long)PC_WAV_HEADER_BYTES);
+    CHECK(memcmp(h, want_h, PC_WAV_HEADER_BYTES) == 0);    /* the canonical header of the committed size */
+    CHECK(le32(h, 40) % PC_WAV_BLOCK_ALIGN == 0u);         /* whole frames */
+    CHECK((long)le32(h, 40) <= size - (long)PC_WAV_HEADER_BYTES);
+    unlink(path);
+}
+
+static void test_signal_end(void) {
+    end_case_run(END_TERM_AFTER, TEST_DIR "/term_after.wav", SIGTERM, (3000u + 1024u) * 4u);
+    end_case_run(END_TERM_BEFORE, TEST_DIR "/term_before.wav", SIGTERM, 3000u * 4u);
+    end_case_run(END_FATAL_AFTER, TEST_DIR "/fatal_after.wav", SIGABRT, (3000u + 1024u) * 4u);
 }
 
 /* A write error (a full disk, injected) stops the WAV with one message and keeps what the header counts; the sink, so the game,
@@ -475,6 +561,7 @@ void selftest_audio_out(SelftestCheckFn check) {
     test_error_and_limit();
     test_path_rule();
     test_device_cap();
+    test_signal_end();
     test_ring_contention();
     test_device_callback();
     pc_clock_release();

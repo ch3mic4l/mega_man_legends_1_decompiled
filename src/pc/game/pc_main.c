@@ -799,6 +799,9 @@ int main(int argc, char **argv) {
         if (audio_wav != NULL && (wav = pc_wav_open(PC_REPO_ROOT, audio_wav, err, sizeof(err))) == NULL) {
             return setup_error("--audio-wav", err);
         }
+        if (wav != NULL && pc_wav_arm_signal(wav) != 0) {   /* the sizes on SIGINT/SIGTERM/SIGHUP and ps1_fatal too (wav_out.h) */
+            fprintf(stderr, "pc_game: audio: %s: no signal finalizer slot: its sizes are kept on exit only\n", pc_wav_path(wav));
+        }
         audio = pc_audio_open(fe_opts.window && !no_audio, wav, err, sizeof(err));
         if (err[0] != 0) {
             fprintf(stderr, "pc_game: audio: %s: the run goes on without the device\n", err);

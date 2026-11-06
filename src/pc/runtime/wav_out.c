@@ -1,9 +1,13 @@
 /* The WAV writer of the sound output (D9 S7): see wav_out.h. SDL-free. */
 #include "wav_out.h"
 
+#include "finalizer.h"
+
 #include <errno.h>
 #include <limits.h>
+#include <sched.h>
 #include <stdarg.h>
+#include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/types.h>
@@ -22,7 +26,17 @@ struct PcWavOut {
     u32 messages;
     FILE *report;
     char path[PATH_MAX + 8];
+    void (*test_hook)(int phase);
 };
+
+/* The armed WAV (pc_wav_arm_signal), as the signal finalizer sees it: its descriptor (-1 = none) and the committed data size, published
+ * only after the frames it counts are written. sig_users counts finalizers inside their pwrite: close waits for 0 before the fclose. */
+static _Atomic int sig_fd = -1;
+static _Atomic u32 sig_data;
+static _Atomic int sig_users;
+static PcWavOut *sig_owner;
+
+_Static_assert(ATOMIC_INT_LOCK_FREE == 2, "a signal handler reads these: they must be lock-free");
 
 static void set_err(char *err, size_t n, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
 
@@ -170,6 +184,19 @@ static int write_header(PcWavOut *w) {
     return 0;
 }
 
+/* the committed data size: after the frames it counts are written, before the header is rewritten from it */
+static void publish(PcWavOut *w) {
+    if (w == sig_owner) {
+        atomic_store(&sig_data, w->data);
+    }
+}
+
+static void test_point(PcWavOut *w, int phase) {
+    if (w->test_hook != NULL) {
+        w->test_hook(phase);
+    }
+}
+
 /* A write error: one message, the WAV stops; the file is cut back to the frames the header counts (best effort) and keeps them. */
 static void stop_on_error(PcWavOut *w, const char *what, int e) {
     w->stopped = 2;
@@ -244,16 +271,20 @@ u32 pc_wav_write(PcWavOut *w, const s16 *lr, u32 nframes) {
             stop_on_error(w, "writing the frames", ENOSPC);
             return written;
         }
+        test_point(w, PC_WAV_TEST_BEFORE_APPEND);
         if (write_all(w->fd, buf, bytes, &done) != 0) {
             int e = errno;
 
             w->data += (u32)(done / PC_WAV_BLOCK_ALIGN) * PC_WAV_BLOCK_ALIGN;
             written += (u32)(done / PC_WAV_BLOCK_ALIGN);
+            publish(w);
             stop_on_error(w, "writing the frames", e);
             return written;
         }
         w->data += bytes;
         written += n;
+        publish(w);
+        test_point(w, PC_WAV_TEST_AFTER_PUBLISH);
     }
     if (write_header(w) != 0) {
         stop_on_error(w, "rewriting the header", errno);
@@ -273,6 +304,13 @@ int pc_wav_close(PcWavOut *w) {
     if (w == NULL) {
         return 0;
     }
+    if (w == sig_owner) {
+        atomic_store(&sig_fd, -1);          /* no finalizer starts on this descriptor from here on ... */
+        while (atomic_load(&sig_users) != 0) {
+            sched_yield();                  /* ... and one that has started (another thread's handler) ends first */
+        }
+        sig_owner = NULL;
+    }
     if (w->stopped == 2) {
         rc = -1;
     } else if (write_header(w) != 0) {
@@ -285,6 +323,41 @@ int pc_wav_close(PcWavOut *w) {
     }
     free(w);
     return rc;
+}
+
+void pc_wav_signal_finalize(void) {
+    int saved_errno = errno, fd;
+    u8 h[PC_WAV_HEADER_BYTES];
+    size_t done = 0;
+
+    atomic_fetch_add(&sig_users, 1);
+    fd = atomic_load(&sig_fd);
+    if (fd >= 0) {
+        pc_wav_header(h, atomic_load(&sig_data));
+        while (done < sizeof(h)) {
+            ssize_t k = pwrite(fd, h + done, sizeof(h) - done, (off_t)done);
+
+            if (k < 0 && errno == EINTR) {
+                continue;
+            }
+            if (k <= 0) {
+                break;
+            }
+            done += (size_t)k;
+        }
+    }
+    atomic_fetch_sub(&sig_users, 1);
+    errno = saved_errno;
+}
+
+int pc_wav_arm_signal(PcWavOut *w) {
+    if (w == NULL || (sig_owner != NULL && sig_owner != w)) {
+        return -1;
+    }
+    sig_owner = w;
+    atomic_store(&sig_data, w->data);
+    atomic_store(&sig_fd, w->fd);
+    return pc_runtime_add_signal_finalizer(pc_wav_signal_finalize);
 }
 
 u32 pc_wav_data_bytes(const PcWavOut *w) {
@@ -325,5 +398,11 @@ void pc_wav_test_set_limit(PcWavOut *w, u32 data_max) {
 void pc_wav_test_fail_after(PcWavOut *w, u32 bytes) {
     if (w != NULL) {
         w->fail_after = bytes;
+    }
+}
+
+void pc_wav_test_set_hook(PcWavOut *w, void (*hook)(int phase)) {
+    if (w != NULL) {
+        w->test_hook = hook;
     }
 }
