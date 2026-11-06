@@ -111,3 +111,12 @@ Remove the early cursor and inline `(St19Ent *)obj->f4E0` at each script call:
 including their existing measured comment. No promotion; original restored.
 The typed-pointer and early-load rulings do not cover the original saved address. No attempt
 was made to group the already measured duplicate cases.
+
+### `func_80109A58` — unchanged FUNCTIONAL
+
+The original D14 body scratch-matches (`hard-m7-cast15c.md`). Replace only the cast word store
+by `obj->f15C = 0x200`, retaining the following f15E assignment:
+**1 differing line, score 200, 588/588 bytes**. The target sw is a sh in the probe.
+No promotion; original restored. This isolates D14 and leaves the original scene/cursor locals
+in place; it is not claimed to remove every potential device. The 2026-11-04 cast-word and
+overlapping-union refusals apply. No fake layout or union was tried.
