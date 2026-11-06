@@ -29,8 +29,9 @@ static SelftestCheckFn chk;
 #define TEST_WAV TEST_DIR "/x.wav"
 #define ERR_SIZE 512
 
-static u32 le32(const u8 *p) {
-    return (u32)p[0] | ((u32)p[1] << 8) | ((u32)p[2] << 16) | ((u32)p[3] << 24);
+/* the little-endian u32 at byte off of a header buffer */
+static u32 le32(const u8 *h, u32 off) {
+    return (u32)h[off] | ((u32)h[off + 1u] << 8) | ((u32)h[off + 2u] << 16) | ((u32)h[off + 3u] << 24);
 }
 
 /* the file's size, and its first 44 bytes into h; -1 if it cannot be read */
@@ -52,7 +53,7 @@ static int file_is_wav_of(const char *path, u32 data) {
     u8 h[PC_WAV_HEADER_BYTES];
     long size = file_head(path, h);
 
-    return size == (long)PC_WAV_HEADER_BYTES + (long)data && le32(h + 4) == 36u + data && le32(h + 40) == data &&
+    return size == (long)PC_WAV_HEADER_BYTES + (long)data && le32(h, 4) == 36u + data && le32(h, 40) == data &&
            memcmp(h, "RIFF", 4) == 0 && memcmp(h + 36, "data", 4) == 0;
 }
 
@@ -93,7 +94,7 @@ static void test_header(void) {
     CHECK(memcmp(h, want, sizeof(want)) == 0);
     /* the largest sizes: data 0xFFFFFFD8, RIFF 0xFFFFFFFC; a larger data size is clamped to them */
     pc_wav_header(h, 0xFFFFFFFFu);
-    CHECK(le32(h + 40) == 0xFFFFFFD8u && le32(h + 4) == 0xFFFFFFFCu);
+    CHECK(le32(h, 40) == 0xFFFFFFD8u && le32(h, 4) == 0xFFFFFFFCu);
 }
 
 /* The length after N vblanks through the installed sink: 735 frames a vblank, then an irregular advance pattern whose frames
