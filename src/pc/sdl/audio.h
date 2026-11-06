@@ -54,9 +54,10 @@ void pc_audio_put(PcAudioOut *out, const s16 *lr, u32 nframes);
  * here: after pc_sound_reset() just before, the frames put are exactly floor(ticks x 49 / 10). */
 void pc_audio_install(PcAudioOut *out);
 
-/* Removes the sink (the frames due are rendered first), closes the device (its callback has stopped when this returns) and the WAV (its final sizes), frees out. When summary
- * is set, prints one line to stderr: frames, virtual ticks and vblanks since the install, WAV data bytes, dropped frames. 0, or -1 if the WAV
- * close failed. NULL is allowed. */
+/* Removes the sink (the frames due are rendered first), closes the device (its callback has stopped when this returns) and the
+ * WAV (its final sizes), frees out. When summary is set, prints one line to stderr: frames, virtual ticks since the install, the
+ * install tick (its remainder mod 150 is the vblank phase), vblanks since the install, WAV data bytes, device frames, dropped
+ * frames. 0, or -1 if the WAV close failed. NULL is allowed. */
 int pc_audio_close(PcAudioOut *out, int summary);
 
 PcAudioStats pc_audio_stats(const PcAudioOut *out);

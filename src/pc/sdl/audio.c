@@ -282,9 +282,10 @@ int pc_audio_close(PcAudioOut *out, int summary) {
     if (summary) {
         s = pc_audio_stats(out);
         fprintf(stderr,
-                "pc_game: audio: %" PRIu64 " frames over %" PRIu64 " ticks (%u vblanks); WAV data %u bytes; device %" PRIu64
-                " frames, %" PRIu64 " dropped\n",
-                s.frames_in, (uint64_t)(pc_clock_now() - out->anchor_ticks), (unsigned)(pc_clock_vblanks() - out->anchor_vblanks),
+                "pc_game: audio: %" PRIu64 " frames over %" PRIu64 " ticks from tick %" PRIu64 " (%u vblanks); WAV data %u bytes; device %"
+                PRIu64 " frames, %" PRIu64 " dropped\n",
+                s.frames_in, (uint64_t)(pc_clock_now() - out->anchor_ticks), out->anchor_ticks,
+                (unsigned)(pc_clock_vblanks() - out->anchor_vblanks),
                 (unsigned)pc_wav_data_bytes(out->wav), s.frames_device, s.dropped);
     }
     rc = pc_wav_close(out->wav);
