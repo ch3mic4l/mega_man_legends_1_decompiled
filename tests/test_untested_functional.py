@@ -368,6 +368,8 @@ def test_an_enumerator_in_the_loop_body_shadows_the_counter(tmp_path):
 
 
 T3 = ('typedef _Bool Bit;\nstatic int n;\nstatic struct { int i; } s;\n'
+      'typedef void Cb(int *q);\ntypedef void Cb2(Bit *r);\ntypedef void (*Fp)(int x), B4;\n'   # parameters named q, r, x
+      'typedef int (B3);\ntypedef int F5(int), B5;\nstatic int q[4], r, x;\n'
       'static void (*const table[])(void) = { func_80012346, func_80012345, func_80012346 };\n')
 
 
@@ -389,6 +391,12 @@ T3 = ('typedef _Bool Bit;\nstatic int n;\nstatic struct { int i; } s;\n'
     '{ typedef int B2; B2 (i); table[i](); }',                    # ... of a typedef in the body
     '{ ({ int i; table[i](); }); }',                              # a statement expression
     '{ goto i; i: table[i](); }',                                 # a goto
+    '{ unsigned k = i, i; (void)k; table[i](); }',               # a declarator after a plain initialiser
+    '{ Bit b = i, (i); (void)b; table[i](); }',                   # ... parenthesised
+    '{ int k[i]; (void)k; table[i](); }',                         # a declarator naming it (an array size: no credit either)
+    '{ B3 (i); table[i](); }',                                    # a typedef name declared in parentheses
+    '{ B4 (i); table[i](); }',                                    # ... after a function pointer type's parameter list
+    '{ B5 (i); table[i](); }',                                    # ... after a function type's parameter list
 ])
 def test_a_rebound_counter_credits_no_entry(tmp_path, body):
     got = fixtures(tmp_path, {"a.c": T3 + f'int functest_a(void) {{ for (unsigned i = 1; i < 2; i++) {body} return 0; }}\n'})
@@ -403,6 +411,10 @@ def test_a_rebound_counter_credits_no_entry(tmp_path, body):
     '{ n = sizeof(n) + i; table[i](); }',                         # an unevaluated operand that does not name it
     '{ while (i < n) n--; do n++; while (n < (int)i); table[i](); }',
     '{ for (n = 0; n < (int)i; n++) ; return_(i); table[i](); }',
+    '{ unsigned k = i, m = i + 1; (void)k; (void)m; table[i](); }',  # initialisers of declarators named otherwise
+    '{ Bit b = i; const int *p = &q[i]; (void)b; (void)p; table[i](); }',
+    '{ q[i] = 1; r = (int)i; x = (int)i; table[i](); }',          # names a typedef's parameter list declares
+    '{ n = sizeof n + (int)i; table[i](); }',                     # an unparenthesised sizeof
 ])
 def test_a_counter_used_in_plain_expressions_credits_its_entry(tmp_path, body):
     got = fixtures(tmp_path, {"a.c": T3 + 'static void return_(unsigned k) { (void)k; }\n'
