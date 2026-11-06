@@ -28,9 +28,13 @@ What it does, in this order (every farm command runs from inside /farm/home/chri
    will not go (the run folder, the stage or the lock: each removal counts only when its rm exits 0 and the path is gone afterwards) is
    a cleanup error (exit != 0, never PASS) and is kept, never reported deleted; foreign paths are kept and said. Not covered: SIGKILL
    of this command (its folder, lock or stage stays until a later run's sweep), and `mv -T` replacing an EMPTY foreign folder of the same
-   random 16-hex name created between the check and the rename. Each run first deletes pcb- folders older than 12 h that no active farm
-   job uses, and `.pcb-*.lock`/`.stage` leftovers older than 12 h; "deleted" is said only when that rm exits 0 and the path is gone,
-   else "cannot delete" (kept for a later run; the sweep never changes the exit code).
+   random 16-hex name created between the check and the rename. Each run first deletes pcb- folders older than 12 h that no farm job
+   uses, and `.pcb-*.lock`/`.stage` leftovers older than 12 h; "in use" is functest_farm's FarmView verdict over the whole `farm ls -a`
+   list (the newest 2001 records; plain `ls`, `--active` too, gives only ~200) plus `farm status` of the folder's recorded job id (its
+   `job` file, written after the submit): a folder whose status file says ok/fail, or whose job the farm reports ended or forgot, or that
+   the list must cover, is swept; one it cannot tell about (its job may be past the cap) is kept and said, and a farm error keeps them
+   all. "deleted" is said only when that rm exits 0 and the path is gone, else "cannot delete" (kept for a later run; the sweep never
+   changes the exit code).
 
 A failed farm build fails this command (exit 1) with the last 60 lines of the job's build.log on stderr.
 
@@ -40,6 +44,10 @@ error) or a job still queued after `--farm-wait` (at least 7200 s, the default; 
 instead (`nice make pc pc-san`), saying why. The window is looked at again after that cleanup: closed by then, no local build (exit 2).
 Outside the window there is never a local build (unreachable or past --deadline: exit 2, "retry the farm"); any other ssh failure
 (config, key, host key) is exit 2 at once, in or out of the window.
+
+gcc line (stderr, every farm run that reaches its verdict): `pc_farm_build: gcc farm X.Y (NODE), here A.B` (the job's and this host's
+`gcc -dumpfullversion` major.minor, `?` when unknown; read in the same ssh hop as the status file), plus a WARNING naming both when the
+majors differ (never a failure: the fetched programs may behave unlike a local build, as ftcov1g's 14 fixtures did under 13.3 vs 15.2).
 
 Output (stdout): one line `pc-farm-build: PASS (<rev12>: job ID on NODE, N programs, build W s wall, peak M MB, fetched F MB)` or
 `pc-farm-build: LOCAL (<reason>)` or `pc-farm-build: FAIL (...)`. Exit 0 PASS/LOCAL pass, 1 build failure, 2 farm or setup error
@@ -75,8 +83,10 @@ PIPS = ("ninja_syntax==1.7.2", "pyelftools==0.33", "PyYAML==6.0.3")    # require
 WORK = "build/pc-farm"                           # the pack and the fetched programs, inside the tree's gitignored build/
 FORCE_FAIL_FILE = "src/pc/selftest/selftest.c"
 LOG_TAIL = 60
+GCC_SEP = "--pcb-gcc--"                          # judge()'s one read: the status line, this, the job's gcc -dumpfullversion
 # the disc checks' programs outside build/pc's default target `pc` (configure_pc.py builds them only on demand); the farm builds them
 # too, so tools/ci_local.sh can run tools/pc/{cd,xa,data}_check.py --no-build on the fetched programs (pc_libgtetest is in `pc`)
+JOB_FILE = "job"                    # in the run folder: the farm job id, written after the submit (expire_stale() asks the farm about it)
 OWNER = ".owner"                    # in the run folder: this invocation's nonce (cleanup deletes a folder of a lost mkdir reply only when it matches)
 DISC_PROGRAMS = ("build/pc/pc_cdcheck", "build/pc/pc_xacheck", "build/pc/pc_datacheck")
 
@@ -89,6 +99,7 @@ exec 3>&1 >>"$D/build.log" 2>&1
 st() { printf '%s\n' "$*" > "$D/status.tmp" && mv -f "$D/status.tmp" "$D/status"; }
 fail() { echo "== FAILED: $*"; st "fail $*"; tail -n 40 "$D/build.log" >&3; exit 1; }
 st running
+gcc -dumpfullversion > "$D/gcc" 2>/dev/null || rm -f "$D/gcc"    # pc_farm_build's gcc line (farm vs here)
 echo "== $(hostname) $(date -Is) cpus=$(nproc)"
 mkdir tree && cd tree || fail "mkdir tree"
 zstd -dc ../src.tar.zst | tar --no-same-owner -xf - || fail "unpack"
@@ -125,6 +136,29 @@ class BuildFailed(Exception):
 
 def say(msg):
     print(f"pc_farm_build: {msg}", file=sys.stderr, flush=True)
+
+
+def major_minor(v):
+    """"13.3.0" -> "13.3" (a bare major stays as it is); anything else -> None."""
+    m = re.fullmatch(r"(\d+)(?:\.(\d+))?(?:\.\d+)*", v or "")
+    return None if not m else m.group(1) if m.group(2) is None else f"{m.group(1)}.{m.group(2)}"
+
+
+def local_gcc():
+    """This host's `gcc -dumpfullversion` (configure_pc.py builds with plain `gcc`), or "" when it cannot be run."""
+    try:
+        return subprocess.run(["gcc", "-dumpfullversion"], capture_output=True, text=True, timeout=30).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def gcc_line(farm, node):
+    """The run's gcc line on stderr (`gcc farm X.Y (NODE), here A.B`), and a warning (never a failure) when the majors differ: programs
+    built with another compiler may behave unlike this host's own build (ftcov1g: 14 fixtures passed here and failed on the farm)."""
+    there, here = major_minor(farm), major_minor(local_gcc())
+    say(f"gcc farm {there or '?'} ({node or '?'}), here {here or '?'}")
+    if there and here and there.split(".")[0] != here.split(".")[0]:
+        say(f"WARNING: gcc major differs: farm gcc {there} ({node or '?'}), here gcc {here}; the fetched programs may behave unlike a local build")
 
 
 def find_zstd():
@@ -215,27 +249,34 @@ class Build:
         ff.probe_farm(self.rem, say, bool(os.environ.get("PC_FARM_BUILD_FAST")), self.a.local_in_window)
 
     def expire_stale(self):
-        """Delete pcb- folders older than 12 h that no active job of the farm uses (a run killed with SIGKILL leaves one), and .pcb- creation
-        locks and staging folders older than 12 h (no job ever runs in them)."""
+        """Delete .pcb- creation locks and staging folders older than 12 h (no job ever runs in them), and pcb- folders older than 12 h
+        that no farm job uses (a run killed with SIGKILL leaves one). Which run folders are in use is ff.FarmView's verdict over the
+        whole `farm ls -a` list plus `farm status` of each folder's recorded job id (its `job` file): a folder whose job may have fallen
+        past the list's cap is kept and said ("cannot tell"), never swept; a farm error keeps them all."""
         rc, out, err = self.rem.text(f"cd {ff.q(self.runs)} 2>/dev/null || exit 0; for d in {RUN_PREFIX}* .{RUN_PREFIX}*; do [ -e \"$d\" ] && "
-                                     f"[ -n \"$(find \"$d\" -maxdepth 0 -mmin +{STALE_MIN})\" ] && echo \"$d\"; done; true", timeout=60)
-        found = out.split() if rc == 0 else []
-        for n in (n for n in found if AUX_RE.match(n)):
+                                     f"[ -n \"$(find \"$d\" -maxdepth 0 -mmin +{STALE_MIN})\" ] || continue; "
+                                     f"o=$(stat -c %Y -- \"$d/{OWNER}\" 2>/dev/null); j=$(head -c 64 -- \"$d/{JOB_FILE}\" 2>/dev/null | tr -cd 0-9a-z); "
+                                     f"s=$(head -n1 -- \"$d/status\" 2>/dev/null | cut -d' ' -f1 | tr -cd a-z); "
+                                     f"echo \"$d ${{o:--}} ${{j:--}} ${{s:--}}\"; done; true", timeout=60)
+        found = [f for f in (l.split() for l in (out.splitlines() if rc == 0 else [])) if len(f) == 4]
+        for n in (f[0] for f in found if AUX_RE.match(f[0])):
             self.sweep(f"{self.runs}/{n}", "stale creation leftover")
-        names = [n for n in found if RUN_RE.match(n)]
-        if not names:
+        runs = [f for f in found if RUN_RE.match(f[0])]
+        if not runs:
             return
-        rc, lst, err = self.rem.farm(self.runs, "ls --json --active", timeout=60)
-        if rc != 0:
-            return                                  # cannot tell which are in use: keep them all
         try:
-            busy = {r.get("cwd", "") for r in json.loads(lst)}
-        except ValueError:
+            view = self.rem.view(self.runs, [j for _, _, j, _ in runs if j != "-"])
+        except ff.FarmError as e:
+            say(f"cannot read the farm's jobs ({e}): {len(runs)} stale run folder(s) kept")
             return
-        for n in names:
+        for n, owner, job, word in runs:
             d = f"{self.runs}/{n}"
-            if not any(c == d or c.startswith(d + "/") for c in busy):
+            v = view.verdict(d, created=float(owner) if owner.isdigit() else None, ids=[] if job == "-" else [job],
+                             ended=word in ("ok", "fail"))
+            if v == "free":
                 self.sweep(d, "stale run folder")
+            elif v == "unknown":
+                say(f"stale run folder {d} kept: cannot tell whether a farm job still uses it (its job is past the `farm ls` cap)")
 
     def sweep(self, path, what):
         """expire_stale()'s removal: "deleted" only when rm succeeded and the path is gone, else the failure is said (the sweep is best
@@ -282,6 +323,7 @@ class Build:
             lines = out.strip().splitlines()
             if rc == 0 and lines and re.match(r"^[0-9a-z]{6,12}$", lines[0].strip()):
                 self.job = lines[0].strip()
+                self.record_job()
                 return self.job
             say(f"doubtful reply to `farm run` (exit {rc}); sending the identical command again (same key {self.key})")
             time.sleep(min(2 ** k, 5) * (0 if os.environ.get("PC_FARM_BUILD_FAST") else 1))
@@ -289,7 +331,15 @@ class Build:
         if len(recs) != 1:
             raise ff.FarmError(f"submit not confirmed (the farm's records show {len(recs)} job(s) for key {self.key})")
         self.job = recs[0]["id"]
+        self.record_job()
         return self.job
+
+    def record_job(self):
+        """The job id into the run folder's JOB_FILE, so a later run's expire_stale() can ask the farm about this folder by id (a folder
+        without one is kept while the farm cannot tell). Best effort: a failure is said, never fatal."""
+        rc, out, err = self.rem.text(f"cd -- {ff.q(self.dir)} && printf '%s\\n' {ff.q(self.job)} > {JOB_FILE}", timeout=60)
+        if rc != 0:
+            say(f"cannot record the job id in {self.dir}/{JOB_FILE} (exit {rc}: {(err or out).strip()[:120]}): a later sweep may keep the folder")
 
     def status(self):
         rc, out, err = self.rem.farm(self.dir, f"status --json {ff.q(self.job)}", timeout=60)
@@ -332,7 +382,11 @@ class Build:
     def judge(self):
         """-> (status fields, record) of a job that ended OK; BuildFailed with the build log's tail otherwise."""
         rec = self.status()
-        st = self.read("status").split()
+        rc, out, err = self.rem.text(f"cd -- {ff.q(self.dir)} && {{ head -n1 -- status; echo; echo {GCC_SEP}; head -n1 -- gcc; }} 2>/dev/null; true",
+                                     timeout=60)
+        status, _, gcc = (out if rc == 0 else "").partition(GCC_SEP)
+        st = status.split()
+        gcc_line(gcc.strip(), rec.get("node"))
         if rec.get("state") != "done" or rec.get("exit") not in (0, None) or not st or st[0] != "ok":
             tail = "\n".join(self.read("build.log", timeout=120).splitlines()[-LOG_TAIL:])
             print(f"--- farm job {self.job} ({rec.get('node') or '?'}): state {rec.get('state')}, exit {rec.get('exit')}, "

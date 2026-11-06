@@ -4,7 +4,9 @@ programs' out.tar.zst and its sha256). Covered: PASS (programs unpacked, folder 
 failure hook, a doubtful submit reply (the identical command again, the same key, one job), the local window (unreachable and forced full, inside and
 outside; functest_farm's shared probe retry, --farm-wait rules and test clock; the window re-checked after the cleanup), Ctrl-C (own job cancelled,
 folder gone), the pins in the job, and removals that fail or leave the path (FakeFarm.rewrites: the lock after a PASS and in reconcile() is a
-cleanup error, exit 2; a stale-sweep removal is "cannot delete", never "deleted")."""
+cleanup error, exit 2; a stale-sweep removal is "cannot delete", never "deleted"), the stale-run sweep against a capped `farm ls -a` (a busy
+run past the cap kept, an unknown folder kept and said, free ones swept, an ls error keeps all), the job id file, and the gcc line (both
+compilers named; a major mismatch warns, never fails)."""
 import hashlib
 import importlib.util
 import io
@@ -52,6 +54,11 @@ class FakeFarm:
                                         # "cut" (Ctrl-C killed it at cut_at), "slow" (Ctrl-C while it still runs: proc, sleeping `sleep` s)
         self.cut_at, self.sleep, self.proc = None, 0, None
         self.rewrites = []              # (regex, replacement) applied to a shell command before bash runs it: a removal that fails or does nothing
+        self.others = []                # other runs' and lanes' farm records (listed and `farm status`-able like this run's job)
+        self.ls_cap = 200               # the real `ls` lists only the newest records (~200; ~2000 with -a; `--active` filters after the cut)
+        self.ls_all_cap = None          # None: uncapped
+        self.gcc = "13.3.0"             # what job.sh's `gcc -dumpfullversion` leaves in the run folder (None: no gcc file)
+        self.job_files = []             # the run folder's job file at each `farm wait` (record_job() ran before it)
 
     def record(self, jid):
         return self.jobs[jid]
@@ -68,7 +75,7 @@ class FakeFarm:
                 jid = f"job{len(self.jobs) + 1:04d}"
                 job = argv[argv.index("bash"):]           # bash job.sh REPO_ROOT FORCE JOBS
                 self.jobs[jid] = {"id": jid, "key": key, "cwd": cwd, "state": "queued", "exit": None, "node": "big-box", "reason": None,
-                                  "argv": job, "polls": 0}
+                                  "argv": job, "polls": 0, "submitted": time.time()}
                 self.run_job(cwd, job[3] == "1")
             if self.lose_run_reply:
                 self.lose_run_reply -= 1
@@ -84,11 +91,16 @@ class FakeFarm:
                     j["state"] = "done" if j.get("ok") else "failed"
             return 0, json.dumps({k: v for k, v in j.items() if k != "polls"}).encode(), ""
         if cmd == "wait":
+            f = Path(cwd) / pfb.JOB_FILE
+            self.job_files.append(f.read_text() if f.exists() else None)
             if self.cancel_on_wait:
                 raise ff.Cancelled()
             return 0, b"", ""
         if cmd == "ls":
-            recs = list(self.jobs.values())
+            recs = sorted(self.listable(), key=lambda r: r.get("submitted", 0))
+            cap = self.ls_all_cap if "-a" in argv else self.ls_cap
+            if cap is not None:
+                recs = recs[len(recs) - cap:] if cap else []
             if "--active" in argv:
                 recs = [r for r in recs if r["state"] in ("queued", "running")]
             return 0, json.dumps(recs).encode(), ""
@@ -98,10 +110,20 @@ class FakeFarm:
             return 0, b"", ""
         return 2, b"", f"fake farm: unknown {argv}\n"
 
+    def listable(self):
+        return [{k: v for k, v in j.items() if k != "polls"} for j in [*self.jobs.values(), *self.others]]
+
+    def lookup(self, jid):
+        """`farm status ID --json` of another job (the sweep's statuses() loop): its record, or null once the farm forgot it."""
+        self.calls.append(["status", jid, "--json"])
+        return ([r for r in self.listable() if r["id"] == jid] or [None])[0]
+
     def run_job(self, cwd, force_fail):
         """What job.sh leaves in the run folder."""
         d = Path(cwd)
         j = [j for j in self.jobs.values() if j["cwd"] == cwd][-1]
+        if self.gcc:
+            (d / "gcc").write_text(self.gcc + "\n")
         if force_fail:
             log = "".join(f"compile line {i}\n" for i in range(100)) + 'selftest.c:1: error: #error "PC_FARM_BUILD_FORCE_FAIL=1"\n== FAILED: ninja build/pc\n'
             (d / "build.log").write_text(log)
@@ -151,6 +173,9 @@ class FakeRemote(ff.Remote):
             while not any(p.stat().st_size for p in self.fake.runs.glob(".pcb-*.lock")) and time.monotonic() < end:
                 time.sleep(0.02)
             raise ff.Cancelled()
+        m = re.match(r"^cd (\S+) && for j in (.*?); do printf '%s ' \"\$j\"; farm status \"\$j\" --json \|\| exit; echo; done$", cmd)
+        if m:                           # functest_farm's statuses(): one ssh, `ID json` per id
+            return 0, "".join(f"{j} {json.dumps(self.fake.lookup(j))}\n" for j in shlex.split(m.group(2))).encode(), ""
         m = re.match(r"^cd (\S+) && farm (.*)$", cmd)
         if m:
             return self.fake.farm(shlex.split(m.group(1))[0], shlex.split(m.group(2)))
@@ -187,6 +212,7 @@ def env(tmp_path, monkeypatch):
 
     monkeypatch.setattr(ff, "Remote", remote)
     monkeypatch.setattr(pfb, "make_pack", pack)
+    monkeypatch.setattr(pfb, "local_gcc", lambda: "13.3.0")
     monkeypatch.setenv("PC_FARM_BUILD_FAST", "1")
     for v in ("PC_FARM_BUILD_FORCE_FAIL", "PC_FARM_BUILD_TEST_FORCE_FULL", "PC_FARM_BUILD_TEST_CLOCK", "LOCAL_WINDOW_NOW"):
         monkeypatch.delenv(v, raising=False)
@@ -513,6 +539,137 @@ def test_a_sweep_removal_that_fails_is_never_said_deleted(env, capsys, rm):
     assert "deleted a stale" not in err
     assert f"cannot delete a stale creation leftover {aux}" in err and f"cannot delete a stale run folder {run}" in err
     assert aux.exists() and run.exists()
+
+
+STALE_RUN = "pcb-333333333333-3333333333333333"
+
+
+def stale_run(env, owner_age_h=None, job=None, status=None):
+    """A run folder older than the sweep's 12 h (a SIGKILLed run's), with its .owner made owner_age_h hours ago, its `job` file and status."""
+    env["runs"].mkdir(exist_ok=True)
+    d = env["runs"] / STALE_RUN
+    d.mkdir()
+    if owner_age_h is not None:
+        (d / pfb.OWNER).write_text("3333333333333333\n")
+        t = time.time() - owner_age_h * 3600
+        os.utime(d / pfb.OWNER, (t, t))
+    if job:
+        (d / pfb.JOB_FILE).write_text(job + "\n")
+    if status:
+        (d / "status").write_text(status + "\n")
+    old = time.time() - (pfb.STALE_MIN + 60) * 60
+    os.utime(d, (old, old))
+    return d
+
+
+def fill_the_cap(env, monkeypatch, cap=5, age_h=1):
+    """Other lanes' jobs fill a capped `farm ls -a` (cap records), all submitted age_h hours ago: older jobs fall past the list."""
+    monkeypatch.setattr(ff, "LS_ALL_CAP", cap)
+    env["fake"].ls_all_cap = cap
+    t = time.time() - age_h * 3600
+    env["fake"].others += [{"id": f"oth{k:04d}", "key": None, "cwd": f"/elsewhere/{k}", "state": "done", "exit": 0, "node": "n1",
+                            "reason": None, "submitted": t + k} for k in range(cap)]
+
+
+@needs_zstd
+def test_a_busy_run_past_the_ls_cap_is_never_swept(env, capsys, monkeypatch):
+    d = stale_run(env, owner_age_h=20, job="lane9x1")
+    fill_the_cap(env, monkeypatch)
+    env["fake"].others.append({"id": "lane9x1", "key": None, "cwd": str(d), "state": "running", "exit": None, "node": "n2",
+                               "reason": None, "submitted": time.time() - 20 * 3600})     # older than every listed record: not in `ls -a`
+    assert env["main"]() == 0
+    err = capsys.readouterr().err
+    assert ["status", "lane9x1", "--json"] in env["fake"].calls                       # asked for by id, past the cap
+    assert "stale run folder" not in err and run_dirs(env) == [STALE_RUN]
+
+
+@needs_zstd
+def test_a_run_folder_it_cannot_tell_about_is_kept_and_said(env, capsys, monkeypatch):
+    stale_run(env, owner_age_h=20)                      # no job id, no end marker, made before the oldest listed record
+    fill_the_cap(env, monkeypatch)
+    assert env["main"]() == 0
+    err = capsys.readouterr().err
+    assert f"stale run folder {env['runs']}/{STALE_RUN} kept: cannot tell whether a farm job still uses it" in err
+    assert run_dirs(env) == [STALE_RUN]
+
+
+@needs_zstd
+@pytest.mark.parametrize("case", ["forgotten", "ended", "made-after-the-list-began", "uncapped"])
+def test_a_free_stale_run_folder_is_swept_under_the_cap(env, capsys, monkeypatch, case):
+    if case == "forgotten":                             # its job's id is no longer known to the farm (`farm status` says null)
+        stale_run(env, owner_age_h=20, job="gone001")
+    elif case == "ended":                               # job.sh wrote its verdict (no job id: a run from before the job file)
+        stale_run(env, owner_age_h=20, status="ok 2 300")
+    elif case == "made-after-the-list-began":           # every job since its folder was made is in the list, and none uses it
+        stale_run(env, owner_age_h=13)
+    else:                                               # a list shorter than the cap is whole
+        stale_run(env, owner_age_h=20)
+    if case != "uncapped":
+        fill_the_cap(env, monkeypatch, age_h=20 if case == "made-after-the-list-began" else 1)
+    assert env["main"]() == 0
+    assert f"deleted a stale run folder {env['runs']}/{STALE_RUN}" in capsys.readouterr().err
+    assert run_dirs(env) == []
+
+
+@needs_zstd
+def test_a_farm_ls_error_keeps_every_stale_run_folder(env, capsys, monkeypatch):
+    stale_run(env, owner_age_h=20, job="gone001")
+    real, lss = env["fake"].farm, []
+
+    def farm(cwd, argv):                                # the sweep's `farm ls` (the first) fails; the run's own cleanup lists fine
+        if argv[0] == "ls":
+            lss.append(argv)
+            if len(lss) == 1:
+                return 1, b"", "farm: redis down\n"
+        return real(cwd, argv)
+    monkeypatch.setattr(env["fake"], "farm", farm)
+    assert env["main"]() == 0
+    err = capsys.readouterr().err
+    assert "cannot read the farm's jobs" in err and "1 stale run folder(s) kept" in err
+    assert run_dirs(env) == [STALE_RUN]
+
+
+@needs_zstd
+def test_the_run_folder_records_its_job_id_before_the_wait(env):
+    assert env["main"]() == 0
+    assert env["fake"].job_files == ["job0001\n"]
+
+
+@needs_zstd
+@pytest.mark.parametrize("fail", [False, True])
+def test_the_gcc_line_names_both_compilers(env, capsys, monkeypatch, fail):
+    if fail:
+        monkeypatch.setenv("PC_FARM_BUILD_FORCE_FAIL", "1")
+    assert env["main"]() == (1 if fail else 0)
+    err = capsys.readouterr().err
+    assert "pc_farm_build: gcc farm 13.3 (big-box), here 13.3\n" in err and "WARNING" not in err
+
+
+@needs_zstd
+def test_a_gcc_major_that_differs_warns_and_never_fails(env, capsys, monkeypatch):
+    monkeypatch.setattr(pfb, "local_gcc", lambda: "15.2.0")
+    assert env["main"]() == 0
+    cap = capsys.readouterr()
+    assert "pc_farm_build: gcc farm 13.3 (big-box), here 15.2\n" in cap.err
+    assert "WARNING: gcc major differs: farm gcc 13.3 (big-box), here gcc 15.2" in cap.err
+    assert "pc-farm-build: PASS" in cap.out
+
+
+@needs_zstd
+def test_a_minor_gcc_difference_does_not_warn(env, capsys, monkeypatch):
+    monkeypatch.setattr(pfb, "local_gcc", lambda: "13.2.0")
+    assert env["main"]() == 0
+    err = capsys.readouterr().err
+    assert "gcc farm 13.3 (big-box), here 13.2" in err and "WARNING" not in err
+
+
+@needs_zstd
+def test_an_unknown_gcc_prints_a_question_mark(env, capsys, monkeypatch):
+    env["fake"].gcc = None
+    monkeypatch.setattr(pfb, "local_gcc", lambda: "")
+    assert env["main"]() == 0
+    err = capsys.readouterr().err
+    assert "pc_farm_build: gcc farm ? (big-box), here ?\n" in err and "WARNING" not in err
 
 
 @pytest.mark.parametrize("owner", [None, "0123456789abcdef", "feedfacecafebeef"])     # the last: .owner holds the name's own token
