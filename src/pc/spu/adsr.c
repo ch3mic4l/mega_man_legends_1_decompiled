@@ -63,7 +63,7 @@ static int env_never_steps(int phase, const EnvRate *r) {
     if (phase == PC_SPU_PHASE_RELEASE || phase == PC_SPU_PHASE_DECAY) {
         return r->shift == 0x1F;
     }
-    return (r->step | (r->shift << 2)) == 0x7F;
+    return (r->step | ((u32)r->shift << 2)) == 0x7F;
 }
 
 /* floor(x / 8000h) for any x: [A] the exponential decrease rounds down (toward minus infinity), so a slow release still

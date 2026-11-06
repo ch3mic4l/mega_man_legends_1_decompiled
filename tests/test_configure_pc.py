@@ -546,6 +546,98 @@ def test_data_programs_and_the_loader(tmp_path):
     assert "pc_datatest" in pc and "pc_datacheck" not in pc
 
 
+PC_STEP_NAMES = ("build_sdl3", "configure_pc", "pc_selftest")
+
+
+def pc_step_tokens(text):
+    """The PC step names (PC_STEP_NAMES) that occur anywhere in `text` as a raw substring, comments, strings and heredocs included.
+
+    It catches a forbidden step written literally anywhere in the script, and deliberately does not try to catch a step assembled
+    at run time from pieces (out of scope: the test guards against accidental inclusion, not an adversarial script).
+    """
+    return [step for step in PC_STEP_NAMES if step in text]
+
+
+PC_STEP_PROBES = [  # every one names a step somewhere in its raw text, so every one is flagged
+    # executed calls
+    "tools/configure_pc.py --build build/pc\n",
+    "make tools && .venv/bin/python tools/configure_pc.py\n",
+    "n=${#items[@]}; python3 tools/build_sdl3.py\n",
+    "echo \"a # b\"; pc_selftest\n",
+    # the m7-sdl3test1 reviews' probes: r1 (a `<<` in quotes), r2 (a heredoc line continued, and arithmetic `<<`)
+    "echo \"<<'EOF'\"\npython3 tools/configure_pc.py # executed call\n",
+    "cat <<'EOF' \\\n; python3 tools/configure_pc.py\nliteral\nEOF\n",
+    "echo \"$((1 << 2))\"\npython3 tools/configure_pc.py\n",
+    # r3: an escaped blank or operator before `#`, and a `cat` that is a shell function running its heredoc
+    "echo \\ #; python3 tools/configure_pc.py\n",
+    "echo \;#; python3 tools/configure_pc.py\n",
+    "echo \\(#; python3 tools/configure_pc.py\n",
+    "cat() { bash; }\ncat <<'EOF'\npython3 tools/configure_pc.py\nEOF\n",
+    # r4: a `#` line inside multiline data that the script then runs (ANSI-C quoting with a backslash-newline, a trimmed heredoc)
+    "S=$'echo a\\x5c\n#; pc_selftest\n'\nbash -c \"$S\"\n",
+    "S=$(cat <<'EOF'\n# pc_selftest\nEOF\n)\nbash -c \"${S#??}\"\n",
+    # the probes of the earlier helpers' own tests
+    "echo '<<\"EOF\"'\npython3 tools/configure_pc.py\n",
+    "cat \\<<EOF\npython3 tools/configure_pc.py\n",
+    "cat <<<'EOF'\npython3 tools/configure_pc.py\n",
+    "(( x = 1 << 2 ))\npython3 tools/configure_pc.py\n",
+    "echo $'it\\'s # x'; python3 tools/configure_pc.py\n",
+    "echo \"$(echo \"a # b\")\"; pc_selftest\n",
+    "echo \"`echo \"a # b\"`\"; pc_selftest\n",
+    "cat <<EOF\nit's\nEOF\necho ' # '; pc_selftest\n",
+    "cat <<'EOF' \f; python3 tools/configure_pc.py\nliteral\nEOF\n",
+    "cat <<'EOF'; echo \"a\nb\"; python3 tools/configure_pc.py\nliteral\nEOF\n",
+    "echo `echo a # b`; pc_selftest\n",
+    "echo $(echo a # b\npc_selftest\n)\n",
+    "echo $[1<<2]\npython3 tools/configure_pc.py\n",
+    "echo ${x:-<<'EOF'}\npython3 tools/configure_pc.py\n",
+    "bash <<'EOF'\npython3 tools/configure_pc.py\nEOF\n",
+    "cat <<EOF\n$(python3 tools/configure_pc.py)\nEOF\n",
+    "echo a\\\n#; python3 tools/configure_pc.py\n",
+    "echo a \\\n# configure_pc.py\n",
+    "x=$'a\\\\\n# configure_pc.py\n'\n",
+    "x=\"\n# $(python3 tools/configure_pc.py)\"\n",
+    "cat <<EOF\n# $(python3 tools/configure_pc.py)\nEOF\n",
+    "x=`\n# a `; python3 tools/configure_pc.py\n",
+    "x=${y:-\n# a }; python3 tools/configure_pc.py\n",
+    "S='echo \"\n# \"; python3 tools/configure_pc.py\n'\nbash -c \"$S\"\n",
+    "x=1  # then configure_pc.py\n",
+    "cat <<'EOF'\n  (no configure_pc.py here)\nEOF\n",
+    "\f# configure_pc.py\n",
+    # full-line comments too: the check reads the raw text, so a comment that names a step is reworded
+    "# no configure_pc.py, no Ninja here\n",
+    "  # pc_selftest would run here\n",
+    "\t\t# build_sdl3 (the long part) runs elsewhere\n",
+    "make check \\\n  -j16\n# then configure_pc.py, not here\n",
+    "echo a \\ \n# configure_pc.py\n",
+    "if true; then\n  # their *_check.py --no-build (no configure_pc.py, no Ninja here)\n  :\nfi\n",
+    "# configure_pc.py",  # no newline at the end
+]
+
+
+@pytest.mark.parametrize("script", PC_STEP_PROBES)
+def test_pc_step_tokens_flags_every_probe(script):
+    assert pc_step_tokens(script)
+
+
+@pytest.mark.parametrize("script", [
+    "",
+    "# no PC configure step, no Ninja here\n",
+    "make check \\\n  -j16\n# then the PC configure step, not here\n",
+    "make -o pc -o pc-san pc-cd\n",
+])
+def test_pc_step_tokens_passes_a_script_without_a_step_name(script):
+    assert pc_step_tokens(script) == []
+
+
+def test_pc_step_tokens_names_each_step_found():
+    assert pc_step_tokens("pc_selftest\n# build_sdl3\n") == ["build_sdl3", "pc_selftest"]
+
+
+def test_ci_local_names_no_pc_step():
+    assert pc_step_tokens((ROOT / "tools/ci_local.sh").read_text()) == []
+
+
 def test_sdl3_edge_runs_alone_and_only_from_the_pc_graph(tmp_path):
     text, _ = generate(tmp_path)
     flat = text.replace("$\n    ", "")
@@ -555,8 +647,7 @@ def test_sdl3_edge_runs_alone_and_only_from_the_pc_graph(tmp_path):
     assert ": sdl3 bin/.sdl3-src.sha256" in sdl_edge
     # nothing of the matching build knows about it (the plan: no pc* step from make, make check, make tools or ci_local.sh)
     for name in ("configure.py", "tools/ci_local.sh", "tools/fetch.py"):
-        body = (ROOT / name).read_text()
-        assert not any(step in body for step in ("build_sdl3", "configure_pc", "pc_selftest")), name
+        assert pc_step_tokens((ROOT / name).read_text()) == [], name
     mk = (ROOT / "Makefile").read_text()
     for target in ("all", "configure", "disc", "check", "tools", "extract", "smoke"):
         m = re.search(rf"^{target}:(.*)$", mk, re.M)
