@@ -40,11 +40,11 @@ the d7conv1 rulings of 2026-10-26 and 2026-11-03. The function stays FUNCTIONAL
 
 The two scratch differences were internal jump addresses in the stale linked
 context. The normal linked diff and full-disc byte verification settle them.
-Formlint's five plain-form simplifications were applied: widen the target id,
+In the trial, formlint's five plain-form simplifications were applied: widen the target id,
 remove redundant narrowing assignments, and remove the redundant signed cast of
 `f0D`. The required signed `f0E` expression cast remains. The signed timer local
-is needed: widening changes 13 lines and shrinks 216 to 212 bytes; the source
-records those figures. No arbitrary frame local was introduced.
+is needed: widening changes 13 lines and shrinks 216 to 212 bytes; the trial
+source recorded those figures. No arbitrary frame local was introduced.
 
 The trial conversion (`76c8667f9`) and its naming commit (`0f3e71211`) were
 reverted by the review fix; the existing assembly-derived functest, wrapper
