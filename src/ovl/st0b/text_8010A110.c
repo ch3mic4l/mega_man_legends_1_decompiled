@@ -2688,9 +2688,9 @@ void func_8010E8DC(StgRec *rec) {
     table_speed = D_8011B4BE[rec->f03 * 0x16]; /* PS1-layout: row of the 0x2C-byte spawn table */
     rec->f6E = table_speed;
     speed = (s16)table_speed; /* kept as written: cast `(s16)` removed changes 13 lines (936 -> 932 B) */
-    rec->f44 = (direction.vx * speed) >> 4; /* kept as written: reread `sp10.vx` x2 cached in a local changes 21 lines (936 -> 932 B) */
-    rec->f46 = (direction.vy * speed) >> 4; /* kept as written: reread `sp10.vy` x2 cached in a local: 26 differing lines */
-    rec->f48 = (direction.vz * speed) >> 4; /* kept as written: reread `sp10.vz` x2 cached in a local: 29 differing lines */
+    rec->f44 = (direction.vx * speed) >> 4; /* kept as written: reread `direction.vx` x2 cached in a local changes 21 lines (936 -> 932 B) */
+    rec->f46 = (direction.vy * speed) >> 4; /* kept as written: reread `direction.vy` x2 cached in a local: 26 differing lines */
+    rec->f48 = (direction.vz * speed) >> 4; /* kept as written: reread `direction.vz` x2 cached in a local: 29 differing lines */
     speed = D_8011B4C0[rec->f03 * 0x16]; /* PS1-layout: row of the 0x2C-byte spawn table */
     rec->f4C = (direction.vx * speed) >> 4;
     rec->f4E = (direction.vy * speed) >> 4;
@@ -2700,13 +2700,13 @@ void func_8010E8DC(StgRec *rec) {
     /* the three halfword copies come before f1C */
     *(u16 *)((u8 *)rec + 0xAC) = rec->pos.x; /* PS1-layout */
     rec->fAE = rec->pos.y;
-    rec->fB0 = rec->pos.z; /* kept as written: reread `arg0->pos.z` x2 cached in a local changes 26 lines (936 -> 932 B) */
+    rec->fB0 = rec->pos.z; /* kept as written: reread `rec->pos.z` x2 cached in a local changes 26 lines (936 -> 932 B) */
     rec->f1C = (u32)(s32)rec->pos.x << 16;
     rec->f02 = 0;
     rec->f20 = (u32)(s32)rec->pos.y << 16;
     rec->f24 = (u32)(s32)rec->pos.z << 16;
     *(StgPos32 *)((u8 *)rec + 0x34) = *(StgPos32 *)((u8 *)rec + 0x1C); /* PS1-layout */
-    /* kept as written: reread `arg0->pos` x2 cached in a local changes 61 lines (936 -> 968 B) */
+    /* kept as written: reread `rec->pos` x2 cached in a local changes 61 lines (936 -> 968 B) */
     *(StgPos *)((u8 *)rec + 0x2C) = rec->pos; /* PS1-layout */
     *(StgPos *)((u8 *)rec + 0xD4) = rec->pos; /* PS1-layout */
     *(StgPos *)((u8 *)rec + 0xDC) = *(StgPos *)((u8 *)rec + 0xD4); /* PS1-layout */
@@ -3600,7 +3600,7 @@ spawn_fx_and_free:
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     rec->f8C = 0x2C808080;
     if (rec->f03 & 0x80) {
-        /* kept as written: reread `arg0->f0F` x4 cached in a local changes 36 lines (628 -> 636 B) */
+        /* kept as written: reread `rec->f0F` x4 cached in a local changes 36 lines (628 -> 636 B) */
         *(u8 *)((u8 *)rec + 0x96) = D_8011B740[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
         *(u8 *)((u8 *)rec + 0x97) = D_8011B742[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
     } else {
@@ -3773,7 +3773,7 @@ void func_80111170(StgRec *rec) {
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     if (rec->f03 & 0x80) {
-        /* kept as written: reread `arg0->f0F` x4 cached in a local changes 31 lines (332 -> 336 B) */
+        /* kept as written: reread `rec->f0F` x4 cached in a local changes 31 lines (332 -> 336 B) */
         *(u8 *)((u8 *)rec + 0x96) = D_8011B740[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
         *(u8 *)((u8 *)rec + 0x97) = D_8011B742[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
     } else {
@@ -4376,7 +4376,7 @@ void func_80112608(StgRec *rec, s32 *state_data) {
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     PS1_FN(StgFnS16, D_8011BBA8[rec->f08])(rec, (s16 *)state_data);
-    /* PS1-layout: arg1's halfwords at +0 and +2 are the counter and base height */
+    /* PS1-layout: state_data's halfwords at +0 and +2 are the counter and base height */
     ((StgMove *)rec)->pos.y = ((u16 *)state_data)[1] + ((D_800BBCF8[((u16 *)state_data)[0] & 0x3F] * 5) >> 12);
     ((u16 *)state_data)[0] = ((u16 *)state_data)[0] + 1;
     ((StgMove *)rec)->fix.x = (u32)((StgMove *)rec)->pos.x << 0x10;

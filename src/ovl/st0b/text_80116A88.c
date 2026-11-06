@@ -1086,7 +1086,7 @@ void func_80117C50(StgRec *owner, s32 kind, s32 index, u8 *spawn_entry) {
     rec = func_80031418();
     if (rec != NULL) {
         rec[0] = 1; /* PS1-layout: the new record's bytes 0, 2, 3, 4, 0xC.. and the word at 0x308 */
-        /* PS1-layout: arg3 is an 8-byte table entry, the halfwords at +0, +2, +4 and +6 go to pos.x, pos.y, pos.z and rot.y */
+        /* PS1-layout: spawn_entry is an 8-byte table entry, the halfwords at +0, +2, +4 and +6 go to pos.x, pos.y, pos.z and rot.y */
         ((StgMove *)rec)->pos.x = *(u16 *)(spawn_entry + 0);
         ((StgMove *)rec)->pos.y = *(u16 *)(spawn_entry + 2);
         ((StgMove *)rec)->pos.z = *(u16 *)(spawn_entry + 4);
