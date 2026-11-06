@@ -949,9 +949,9 @@ void func_801019B0(StgRec *r) {
     }
 }
 
-/* Steps D_8011B5FC by the speed D_8011B600 and returns 1 when done, else 0. With arg0 0 it picks the speed from D_8011B5FC (0 at -1 or more, 2 down to -0x3C,
+/* Steps D_8011B5FC by the speed D_8011B600 and returns 1 when done, else 0. With direction 0 it picks the speed from D_8011B5FC (0 at -1 or more, 2 down to -0x3C,
  * 4 down to -0xB4, 6 down to -0x168, else unchanged) and adds it while it is above 0, otherwise it sets D_8011B5FC to -1 and returns 1. With a non-zero
- * arg0 it picks 6, 4 or 2 by thresholds (-0x169, -0xB5, -0x3D and 0 as upper bounds) and subtracts it while D_8011B5FC is -0x258 or more, else returns 1. */
+ * direction it picks 6, 4 or 2 by thresholds (-0x169, -0xB5, -0x3D and 0 as upper bounds) and subtracts it while D_8011B5FC is -0x258 or more, else returns 1. */
 s32 func_80101A78(s32 direction) {
     s32 ret = 0;
 
@@ -1001,7 +1001,7 @@ PS1_LAYOUT(StgDB, 0x78);
 extern u32 D_80098934[];
 
 /* Draws a 0x140 by 0xF0 grey tile at (0, 0) (code 0x62) and a draw-mode packet from the scratchpad primitive pointer, and links both into the ordering table of
- * D_80098934[0]. The level by arg0 is 0 for 2 * D_8011B604 up to 0x32, 1 for 0x32, 2 for 0x32 - 2 * D_8011B604 down to 0; cases 0 and 2 count D_8011B604 up
+ * D_80098934[0]. The level by mode is 0 for 2 * D_8011B604 up to 0x32, 1 for 0x32, 2 for 0x32 - 2 * D_8011B604 down to 0; cases 0 and 2 count D_8011B604 up
  * (to 0xFF) and return 1 once it is 0x19 or more, otherwise 0. */
 s32 func_80101BB4(s32 mode) {
     TILE *tile = PS1_P(TILE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
@@ -1625,7 +1625,7 @@ void func_80102DA8(ObjHdr *h) {
 
 
 /* State f08 0 sets f00 mask 2, calls func_8002F9C4, sets f158 0x02000200, the word at +0x15C 0x200, f15E 0x4210, fAC 0x19, f78 0, fAD 0xFF and adds 1 to f08; f08 1 sets fAD 0xFF
- * and adds 1 to f08 when arg1[9] is 5. Every call ends with func_8002C8CC(rec, 0x28, 0x200, 0). */
+ * and adds 1 to f08 when owner_bytes[9] is 5. Every call ends with func_8002C8CC(rec, 0x28, 0x200, 0). */
 #ifdef NON_MATCHING
 void func_80102E8C(StgRec *r, u8 *owner_bytes, s16 *unused) {
     s32 state = r->f08; /* signed: the original's slti; a u8 makes it sltiu */
@@ -1694,7 +1694,7 @@ extern u32 D_80115948[];
  * array (the handlers' *arg2 and arg2[1]), which their dispatchers pass on. */
 typedef void StgFn3(StgRec *, u8 *, s16 *);
 
-/* Calls the function that D_80115948 holds at f08 with (rec, arg1, arg2), then func_8002C8CC(rec, 0x28, 0x200, 0) when arg2[1] is not 0. */
+/* Calls the function that D_80115948 holds at f08 with (rec, owner_bytes, counters), then func_8002C8CC(rec, 0x28, 0x200, 0) when counters[1] is not 0. */
 void func_80103028(StgRec *r, u8 *owner_bytes, s16 *counters) {
     PS1_FN(StgFn3, D_80115948[r->f08])(r, owner_bytes, counters);
     if (counters[1] != 0) {

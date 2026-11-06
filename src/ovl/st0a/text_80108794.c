@@ -411,8 +411,8 @@ extern u32 D_80116168[];
 typedef void StgSlotFn(StgRec *, StgSpark *);
 typedef void StgSlotArgFn(StgSpark *, s32);
 
-/* slot = the spark entry at arg0 + (arg1 & 0xFF) * 0x80 + 0x14 + (arg2 & 0xFF) * 0x10. Calls
- * D_80116154[(s8)byte 0](arg0, slot); then, when (byte 1 >> (arg1 & 0xFF)) & 1 is nonzero,
+/* slot = the spark entry at table_state + (group_index & 0xFF) * 0x80 + 0x14 + (slot_index & 0xFF) * 0x10. Calls
+ * D_80116154[(s8)byte 0](table_state, slot); then, when (byte 1 >> (group_index & 0xFF)) & 1 is nonzero,
  * calls D_80116168[(s8)byte 0xB](slot, the word at +0x10). */
 void func_80108BDC(void *table_state, s32 group_index, s32 slot_index) {
     u8 *r = (u8 *)table_state;
@@ -1768,7 +1768,7 @@ void Stg_step_angle_toward(StgRec *rec, s16 target, s16 current) {
     }
 }
 
-/* When the two angles arg1 and arg2 differ by 0x21 or more, f328 is set to arg1 + 0x20 if arg2 < arg1, else arg1 - 0x20 (mirror of func_8010B804). */
+/* When the two angles target and current differ by 0x21 or more, f328 is set to target + 0x20 if current < target, else target - 0x20 (mirror of func_8010B804). */
 void func_8010B7C0(StgRec *rec, s16 target, s16 current) {
     s32 d = target - current;
 
@@ -1784,7 +1784,7 @@ void func_8010B7C0(StgRec *rec, s16 target, s16 current) {
     }
 }
 
-/* When the two angles arg1 and arg2 differ by 0x21 or more, f328 is set to arg1 - 0x20 if arg1 > arg2, else arg1 + 0x20 (mirror of func_8010B7C0). */
+/* When the two angles target and current differ by 0x21 or more, f328 is set to target - 0x20 if target > current, else target + 0x20 (mirror of func_8010B7C0). */
 void func_8010B804(StgRec *r, s16 target, s16 current) {
     s32 d;
 
@@ -3377,7 +3377,7 @@ u8 *Model_table_entry(u32, u32);
 u8 *func_8002D2DC(u32, u32);
 
 /* Three passes (key = pass << 24): stores at 0x474, 0x478 and 0x47C the entries Model_table_entry(f88, key | 0x10E01), func_8002D2DC(f88, key | 0x10E04) and
- * func_8002D2DC(f88, key | 0x10E05). With arg1 = 0 it takes 0x58 off the halfword at +2 of the 2nd and 3rd and adds 4 to the bytes +5 and +7 of the 1st; with any other arg1
+ * func_8002D2DC(f88, key | 0x10E05). With side = 0 it takes 0x58 off the halfword at +2 of the 2nd and 3rd and adds 4 to the bytes +5 and +7 of the 1st; with any other side
  * it does the opposite (+0x58, -4). */
 void func_8010E9C8(StgRec *r, s32 side) {
     u8 *s1 = (u8 *)r + 0x440; /* PS1-layout: the three model pointers at 0x474.. */
@@ -3527,8 +3527,8 @@ void func_8010ED90(StgRec *r, s32 arg1) {
     c->vec.vz = (u32)(s32)c->off.vz << 0x10;
 }
 
-/* Gets a record from func_80031518 and stores its address in the table at 0x4C0 (index arg1 >> 3); returns 1. With none, stores 0 there and returns 0. The record gets
- * f00 = 1, f02 = 2, f04 = 0, f03 = 0, f0D = 0, pos = f180[arg1], and f1C, f20, f24 = pos.x, pos.y, pos.z << 16. */
+/* Gets a record from func_80031518 and stores its address in the table at 0x4C0 (index index >> 3); returns 1. With none, stores 0 there and returns 0. The record gets
+ * f00 = 1, f02 = 2, f04 = 0, f03 = 0, f0D = 0, pos = f180[index], and f1C, f20, f24 = pos.x, pos.y, pos.z << 16. */
 s32 func_8010EE60(StgRec *r, s32 index) {
     u8 *tab;
     StgRec *c;
@@ -3607,7 +3607,7 @@ s32 func_8010EF3C(StgRec *r) {
     return 1;
 }
 
-/* Calls func_8010CB1C(arg0). */
+/* Calls func_8010CB1C(record_bytes). */
 void func_8010F0D4(void *record_bytes) {
     func_8010CB1C(record_bytes);
 }

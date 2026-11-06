@@ -154,11 +154,11 @@ typedef void StgFn3(StgRec *, u8 *, s16 *);
 void func_80103028(StgRec *arg0, u8 *arg1, s16 *arg2);
 void func_80103098(StgRec *arg0, u8 *arg1, s16 *arg2);
 /* State handler, switch on f09; each setup phase falls into its timed phase. Phases 0-1: fAC =
- * 2, arg2[0] = 0, then while arg2[0] < 6 f56 += 0x20 and arg2[0]++, else f09++, with
+ * 2, counters[0] = 0, then while counters[0] < 6 f56 += 0x20 and counters[0]++, else f09++, with
  * func_8002FEA4(rec, 0x80, 0, 0) on every pass. Phases 2-3: fAC = 7, 8 passes of
  * func_8002FEA4(rec, 0x30, 0x40, 0). Phase 4: fAC = 8, pos.y = -0x34, f20 = 0xFFCC0000, f09++
  * when fA7 == -1. Phases 5-6: fAC = 2, 0x14 passes of func_8002FEA4(rec, 0x80, 0, 0). Phases
- * 7-8: fAC = 7, arg2[1] = 1 when arg2[0] == 5, 0xD passes of func_8002FEA4(rec, 0x30, 0x40, 0).
+ * 7-8: fAC = 7, counters[1] = 1 when counters[0] == 5, 0xD passes of func_8002FEA4(rec, 0x30, 0x40, 0).
  * Phase 9: fAC = 8, pos.y = -1, f20 = 0xFFFF0000, and when fA7 == -1 f09 = 0 and f08++. */
 void func_80103168(StgRec *r, u8 *unused, s16 *counters) {
     switch (r->f09) {
@@ -288,7 +288,7 @@ typedef struct {
 STATIC_ASSERT(sizeof(StgRecF110) == 0x111, stgrecf110_size);
 
 /* State handler, switch on f09. Phase 0: fAC = 0x12, the byte at +0x110 = 8, f09++, falling into
- * phase 1, which increments *arg2 while it is below 0x39 and then sets f09 = 0 and f08++. */
+ * phase 1, which increments *counters while it is below 0x39 and then sets f09 = 0 and f08++. */
 void func_801034B4(StgRec *r, u8 *unused, s16 *counters) {
     switch (r->f09) {
     case 0:
@@ -339,10 +339,10 @@ void func_80103530(StgRec *r, u8 *arg1, s16 *arg2) {
     }
 }
 
-/* State handler, switch on f09 (counter *arg2, reset to 0 as each timed phase ends). Phases 0-1:
+/* State handler, switch on f09 (counter *counters, reset to 0 as each timed phase ends). Phases 0-1:
  * fAC = 1, 0xF passes of func_8002FEA4(rec, -0x30, 0, -0x30). Phase 2: 0xC passes of f56 -=
  * 0x80, then f110 = 6. Phase 3: 4 passes of func_8002FEA4(rec, 0x40, 0, 0). Phase 4: fAC = 0x15.
- * Phase 5: arg2[1] = 0 when fA4 == 0x12; func_8002FEA4(rec, 0x30, -0x30, 0) when fA4 is 0xA to
+ * Phase 5: counters[1] = 0 when fA4 == 0x12; func_8002FEA4(rec, 0x30, -0x30, 0) when fA4 is 0xA to
  * 0x1A, else when fA4 == 0x1B the halfword at +0x16 = -0x34 and f20 = 0xFFCC0000; f09++ only
  * when fA7 == -1. Phases 6-7: fAC = 1, 0x20 passes of f56 -= 0x20 with func_8002FEA4(rec, 0x38,
  * 0, 0). Phases 8-9: fAC = 1, 4 passes of f56 -= 0x100. Phase 10: fAC = 0x16. */
@@ -437,8 +437,8 @@ void func_80103630(StgRec *r, u8 *unused, s16 *counters) {
 
 extern u32 D_80115960[];
 
-/* Calls the handler D_80115960[f08](rec, arg1, arg2), then func_8002C8CC(rec, 0x28, 0x200, 0)
- * when arg2[1] is nonzero. */
+/* Calls the handler D_80115960[f08](rec, owner_bytes, counters), then func_8002C8CC(rec, 0x28, 0x200, 0)
+ * when counters[1] is nonzero. */
 void func_8010387C(StgRec *r, u8 *owner_bytes, s16 *counters) {
     PS1_FN(StgFn3, D_80115960[r->f08])(r, owner_bytes, counters);
     if (counters[1] != 0) {
@@ -460,9 +460,9 @@ PS1_LAYOUT(StgTimerHead, 0x4);
 
 /* State handler, switch on f09. Phase 0: f00 |= 2, func_8002F9C4(rec, NULL), f158 = 0x02000200,
  * the word at +0x15C = 0x200, f15E = 0x4210, fAC = 9, fAD = 0xFF, f78 = 0, f110 = 7, the
- * halfword arg2[1] = 0, f09++. Phase 1: f56 += 0x80 and f09++ when the byte arg1[6] == 3.
+ * halfword counters[1] = 0, f09++. Phase 1: f56 += 0x80 and f09++ when the byte owner_bytes[6] == 3.
  * Phase 2: f56 += 0x80; when (f56 & 0xFFF) > 0xC00 sets f56 = 0xC00 and f09++. Phase 3: when
- * arg1[6] == 4, f09 = 0 and f08++. */
+ * owner_bytes[6] == 4, f09 = 0 and f08++. */
 #ifdef NON_MATCHING
 void func_801038EC(StgRec *r, u8 *owner_bytes, s16 *counters) {
     switch (r->f09) {
@@ -506,11 +506,11 @@ void func_801038EC(StgRec *r, u8 *owner_bytes, s16 *counters) {
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_801038EC);
 #endif
 
-/* State handler, switch on f09 (counter arg2[0]). Phases 0-1: fAC = 9, arg2[0] = 0, then 0xC
+/* State handler, switch on f09 (counter counters[0]). Phases 0-1: fAC = 9, counters[0] = 0, then 0xC
  * passes of counting up, else f09++, with func_8002FEA4(rec, 0x80, 0, 0) on every pass. Phases
  * 2-3: fAC = 7, 8 passes of func_8002FEA4(rec, 0x30, 0x40, 0). Phase 4: fAC = 8, pos.y = -0x34,
  * f20 = 0xFFCC0000, f09++ when fA7 == -1. Phases 5-6: fAC = 9, 0x18 passes of f56 += 8 with
- * func_8002FEA4(rec, 0x80, 0, 0) on every pass. Phases 7-8: fAC = 7, arg2[1] = 1 when arg2[0] ==
+ * func_8002FEA4(rec, 0x80, 0, 0) on every pass. Phases 7-8: fAC = 7, counters[1] = 1 when counters[0] ==
  * 5, 0xD passes of func_8002FEA4(rec, 0x30, 0x40, 0). Phase 9: fAC = 8, pos.y = -1, f20 =
  * 0xFFFF0000, and when fA7 == -1 f09 = 0 and f08++. */
 void func_80103A3C(StgRec *r, u8 *unused, s16 *counters) {
@@ -679,7 +679,7 @@ void func_80103C58(StgRec *r, u8 *arg1, s16 *cnt) {
     }
 }
 
-/* State handler, switch on f09 (counter *arg2). Phase 0: fAC = 0x15. Phase 1: arg2[1] = 0 when
+/* State handler, switch on f09 (counter *counters). Phase 0: fAC = 0x15. Phase 1: counters[1] = 0 when
  * fA4 == 0x12; func_8002FEA4(rec, 0x30, -0x30, 0) when fA4 is 0xA to 0x1A, else when fA4 == 0x1B
  * the halfword at +0x16 = -0x34 and f20 = 0xFFCC0000; f09++ when fA7 == -1. Phases 2-3: fAC =
  * 0x14, 0x10 passes of f56 -= 0x38 with func_8002FEA4(rec, 0x10, 0, 0). Phase 4: 0xA passes of
@@ -2361,7 +2361,7 @@ void func_801071D8(StgRec *r) {
     }
 }
 
-/* Switch on arg0 & 0xFF: 0, 0x39 and 0x50 return 0; 0x11 returns 1; 0x2A returns 9; 0x53 returns
+/* Switch on kind & 0xFF: 0, 0x39 and 0x50 return 0; 0x11 returns 1; 0x2A returns 9; 0x53 returns
  * (rand() & 1) | 8; any other value returns 8. */
 s32 func_80107240(s32 kind) {
     switch (kind & 0xFF) {
@@ -2380,7 +2380,7 @@ s32 func_80107240(s32 kind) {
     }
 }
 
-/* Returns whether (arg0 & 0xFF) == 0x11. */
+/* Returns whether (kind & 0xFF) == 0x11. */
 s32 func_801072E0(s32 kind) {
     return (kind & 0xFF) == 0x11;
 }

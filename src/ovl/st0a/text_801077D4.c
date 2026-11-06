@@ -559,7 +559,7 @@ s32 func_80107F14(StgRec *r) {
     return 0;
 }
 
-/* When arg1 is nonzero: f0C counts up; once (s8) f0C reaches 0x3D, f0C = 0, f08 = 8 and f66 = (f56 + (rand () & 0x3F) + 0x7D0) & 0xFFF. */
+/* When advance is nonzero: f0C counts up; once (s8) f0C reaches 0x3D, f0C = 0, f08 = 8 and f66 = (f56 + (rand () & 0x3F) + 0x7D0) & 0xFFF. */
 void func_80108044(StgRec *rec, s32 advance) {
     s32 r;
 
@@ -781,7 +781,7 @@ u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, s32 entry_val) {
     return rec;
 }
 
-/* f89 = arg1 & 0x3F. */
+/* f89 = value & 0x3F. */
 void func_80108624(StgRec89 *rec, s32 value) {
     rec->f89 = value & 0x3F;
 }
@@ -796,7 +796,7 @@ void func_80108630(ObjHdr *h) {
 extern u16 D_800C1B6E;
 extern s16 D_800C1B6C;
 void func_80108BDC(void *, s32, s32);
-/* count = 3 when D_800C1B6E / 4 >= D_800C1B6C, else 2 when D_800C1B6E / 2 >= D_800C1B6C, else 1 when (D_800C1B6E / 4) * 3 >= D_800C1B6C, else 0. For each i below count: n = the byte at arg1 + 4 + i >> 3; func_80108BDC (arg1, i, j) for each j below n; then that byte counts up while below 0x40. */
+/* count = 3 when D_800C1B6E / 4 >= D_800C1B6C, else 2 when D_800C1B6E / 2 >= D_800C1B6C, else 1 when (D_800C1B6E / 4) * 3 >= D_800C1B6C, else 0. For each i below count: n = the byte at table_state + 4 + i >> 3; func_80108BDC (table_state, i, j) for each j below n; then that byte counts up while below 0x40. */
 void func_8010866C(StgRec *r, s32 *table_state) {
     s32 m;
     s32 q;
