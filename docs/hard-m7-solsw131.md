@@ -1,0 +1,74 @@
+# m7-solsw131 r1: bounded FUNCTIONAL-to-MATCHING retries
+
+Base: `960e701b6389819d53523704c39fe2bbc4871270`; branch `solsw131`.
+Date: 2026-11-06. All nine assigned functions were screened and measured;
+zero promotions, nine misses, zero untried. Production source is unchanged.
+No compiler settings, shared headers, fixtures, or out-of-pool functions changed.
+No permuter, farm test, or local PC function test was run.
+
+## Measurement and scope
+
+`make expected` completed first. Every pool function was scored with
+`.venv/bin/python tools/diff.py FUNC --unit UNIT --nonmatching`:
+all nine baseline C bodies give address-resolved `MATCH` (0 lines / score 0).
+These bodies retain refused devices; that result does not permit promotion.
+All three files use overlays' configured `-O2 -G0` pipeline from
+`config/compilers.yaml`; no override was supplied.
+
+Candidates were full-file copies in `/tmp/m7-solsw131`, with only the named
+function's body changed. `gprobe.compile_c` used the real source's
+`m2ctx.unit_compiler` configuration and `-DNON_MATCHING`; `diff.diff_function`
+compared the scratch object against the expected object using the current
+normal ELF and original symbol map (`diff.diff_elf(..., refuse_stale=True)`).
+All numbers below are scratch, address-resolved measurements, not normal
+linked promotion evidence. Figures are **differing lines / score / built bytes**.
+The candidate sources, diffs, scripts, and JSON measurements remain under
+`/tmp/m7-solsw131`; no generated assembly or game data is committed.
+
+The first sandboxed measurements failed: the legacy 32-bit `cc1` received
+SIGSYS, causing MASPSX to see empty stdin and report FileNotFoundError for
+`-G0`. Running the unchanged configured compiler outside the sandbox resolved
+that setup error. Only successful measurements are recorded below.
+
+History was screened through the pool functions' `docs/hard*.md` hits and
+source history. Relevant earlier work: `hard-m7-retry15b.md` (family 303),
+`hard-m7-cast15c.md` (D14 demotions), `hard-m7-devsweep1.md`,
+`hard-m7-devsweep2.md`, and `hard-m7-sweep86.md`.
+The new probes avoid the logged identical-arm, early-load, cast-word, and
+union solutions. Where a new control-flow spelling produces the same score
+as earlier work, it is recorded as another miss, not progress.
+
+## st0e func_80106E9C
+
+Result: unchanged FUNCTIONAL; baseline 0 / 0 / 256 with refused identical
+if/else arms (D12). Ruling: identical arms do not become plain C by renaming
+or deleting their device comment. The 2026-11-03 typed-subrecord rule permits
+multiple real fields, but does not excuse D12 or change frame-gap requirements.
+
+Earlier family-303 probes already covered plain arm collapse, signed-halfword
+height, a single y local, inverted outer conditional, and the basic typed
+subrecord form. They were not retried as standalone candidates.
+New control-flow forms and their versions using the existing `StgSubCC`
+fields `f12`, `f14`, `f16` instead of raw-offset accesses:
+
+| Form | Existing raw subrecord | Typed subrecord |
+|---|---|---|
+| Default `d = t - h` before the clamp; overwrite d in the clamp arm | 18 / 1114 / 232 | 18 / 1114 / 232 |
+| Default `d = 0x82`; assign the unclamped delta only in else | 10 / 775 / 252 | 10 / 785 / 252 |
+| Clamp arm jumps to the common final-height store | 4 / 170 / 252 | 5 / 180 / 252 |
+| Store final height separately in the two real clamp arms | 4 / 170 / 252 | 4 / 170 / 252 |
+| Reuse the old y local for the clamped position, then store it | 6 / 180 / 252 | 7 / 190 / 252 |
+| Complete the clamp arm's tail and return early | 18 / 679 / 236 | 18 / 679 / 236 |
+
+Best new form: **4 / 170 / 252**, target 256 B. The original's extra y-register
+copy is absent; no valid replacement matches. Inherited raw-pointer and
+frame-pad comments are not endorsed as promotion evidence. No production edit.
+Approximately 2 minutes including shared screening and inspection, below 45 min.
+
+`tools/families.py --json /tmp/m7-solsw131/families.json` identifies family
+303 (256 B). Only st0e is in the pool. Other members, untouched:
+st03 `func_80112348` (`text_80111524`), st05 `func_801244DC`
+(`text_8011A194`), st14 `func_80111330` (`text_8010CB98`),
+st1a `func_801206A0` (`text_8011C870`), all FUNCTIONAL.
+The other eight pool functions have no family entry when matched by BOTH
+unit and function name; names shared with unrelated overlays are not copies.
