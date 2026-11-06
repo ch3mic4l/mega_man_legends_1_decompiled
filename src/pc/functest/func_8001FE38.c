@@ -23,6 +23,7 @@
 #include "functest.h"
 #include "screenfix.h"
 #include "debugtext.h"
+#include "wraps.h"
 
 #include <stdlib.h>
 
@@ -80,10 +81,14 @@ typedef struct {
 static CallLog log_c, log_m;
 static s32 g_script[NCALL];
 
+FtNumFmtHook *ft_hook_numfmt;
 s32 func_800207F8(u32 flags, s32 value, u32 buf, s32 width) {
     s32 r = g_script[log_c.n % NCALL];
     s32 i;
 
+    if (ft_hook_numfmt) {
+        return ft_hook_numfmt(flags, value, buf, width);
+    }
     if (log_c.n < NCALL) {
         log_c.a[log_c.n][0] = flags;
         log_c.a[log_c.n][1] = (u32)value;

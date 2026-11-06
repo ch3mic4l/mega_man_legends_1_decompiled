@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets read off the asm and ps1ram offsets of scratch buffers; every value is generated. */
-/* Equivalence test of the FUNCTIONAL `func_80121314` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__func_80121314). The expectation is a model written
+/* Equivalence test of the FUNCTIONAL `func_80121314` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__func_80121314), and of its st08 copy func_80109FBC (src/ovl/st08/text_801077AC.c, the same asm; functest_st08_func_80109FBC runs the same cases). The expectation is a model written
  * from the original asm, instruction by instruction. r = the stage record:
  *
  *   - sign = 1, or -1 when the byte (the word at r+0xCC, an address) + (byte r+0xDA) * 8 + 2 has bit 4;
@@ -26,6 +26,7 @@
 #include <string.h>
 
 void st05__func_80121314(StgRec *);
+void st08__func_80109FBC(StgRec *);
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: rsin / rcos read it, and it is zero in the test's RAM until filled (round(4096 * sin), the library's rule) */
 
 #define REC 0x001F0000u
@@ -120,7 +121,7 @@ static void model(u8 *m, u8 *ev_rec, s32 *ev_a, s32 *ev_b) {
     wr16(m, 0x56, (s32)(((u32)m[0xD8] << 10) + (u32)sign * (u16)de)); /* PS1-layout */
 }
 
-void functest_st05_func_80121314(void) {
+static void run(void (*fn)(StgRec *)) {
     static u8 ram_save[PS1_RAM_SIZE];
     static u8 guard_save[REC_LEN + 2 * GUARD];
     u32 hits[8] = {0, 0, 0, 0, 0, 0, 0, 0}; /* arm * 2 + (sign < 0) */
@@ -155,7 +156,7 @@ void functest_st05_func_80121314(void) {
         sign_neg = (ps1ram[DB + (u32)ps1ram[REC + 0xDA] * 8u + 2u] & 0x10) != 0;
         g_calls = 0;
         model(want, want_ev, &want_a, &want_b);
-        st05__func_80121314((StgRec *)(ps1ram + REC));
+        fn((StgRec *)(ps1ram + REC));
         memcpy(got, ps1ram + REC, REC_LEN);
         FT_CHECK(g_calls == 1);
         FT_CHECK(g_a_off == want_a && g_b_off == want_b);
@@ -173,3 +174,8 @@ void functest_st05_func_80121314(void) {
     ft_gen_hook = NULL;
     memcpy(ps1ram, ram_save, PS1_RAM_SIZE);
 }
+
+void functest_st05_func_80121314(void) { run(st05__func_80121314); }
+
+/* the st08 copy (func_80109FBC, the same asm): the same model and cases */
+void functest_st08_func_80109FBC(void) { run(st08__func_80109FBC); }

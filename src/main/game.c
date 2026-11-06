@@ -10,6 +10,7 @@
 #include "psyq/libgte.h"
 #include "scene.h"
 #include "psyq/libgpu.h"
+#include "debugtext.h"
 
 /* One kernel-thread slot (PS1-layout, 0x80 bytes, four at THREAD_SLOTS); D_801F8300 holds the address of the running
  * one. state: 0 free, 1 waiting val frames, 2 and 4 ready to run, 0x7F running. The first two fields are also how
@@ -396,7 +397,48 @@ void func_80012988(u32 *cursor) {
 
 INCLUDE_RODATA("asm/us/main/nonmatchings/game", D_80010000);
 
+#ifdef NON_MATCHING
+extern s8 D_800987D4[]; /* unsized, as in game_800485E4.c and game_8006259C.c */
+extern u8 D_800979AC[]; /* unsized: its address is an argument (the word-row format) */
+extern u8 D_800979BC[]; /* the halfword-row format */
+
+/* Memory-viewer dump: clears D_800987D4, then prints 16 rows of 8 bytes from the PS1 address addr at positions 0x5010, 0x6010, ...
+ * (one text line per row): mode 0 as two words (D_800979AC), mode 1 as four halfwords (D_800979BC), mode 2 as eight bytes; any
+ * other mode prints nothing. Only func_8001246C (the 0xF0000010 event handler, still ASM) calls it.
+ * FUNCTIONAL; equivalence test: src/pc/functest/func_80012A5C.c. The original keeps the row in a register and passes it to the
+ * formatter as the address; here the address stays a u32 (C1) and each row is read through PS1_P. Its byte format D_80010040 is a
+ * literal (as C its .rodata would land ahead of the D_80010000 blob: docs/hard-m7-lane4h.md). */
+void func_80012A5C(u32 addr, s32 mode) {
+    u32 i;
+    u32 pos = 0x5000;
+
+    D_800987D4[0] = 0;
+    switch (mode) {
+    case 0:
+        for (i = 0; i < 16; i++, pos += 0x1000, addr += 8) {
+            u32 *w = PS1_P(u32, addr);
+            func_8001FE38(pos | 0x10, D_800979AC, addr, w[0], w[1]);
+        }
+        break;
+    case 1:
+        for (i = 0; i < 16; i++, pos += 0x1000, addr += 8) {
+            u16 *h = PS1_P(u16, addr);
+            func_8001FE38(pos | 0x10, D_800979BC, addr, h[0], h[1], h[2], h[3]);
+        }
+        break;
+    case 2:
+        for (i = 0; i < 16; i++, pos += 0x1000, addr += 8) {
+            u8 *b = PS1_P(u8, addr);
+            /* PS1-layout: the row's bytes 0..7 */
+            func_8001FE38(pos | 0x10, (const u8 *)"%08x %02x %02x %02x %02x %02x %02x %02x %02x", addr, b[0], b[1], b[2], b[3], b[4], b[5],
+                          b[6], b[7]);
+        }
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012A5C);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_80012BC4.c (pc_functest: the four slots' fields, the TCBs' status words, the nine routine words and the running-slot word, every other byte kept, TCB table in KSEG0 or KSEG1 form). */

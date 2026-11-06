@@ -196,7 +196,7 @@ not evidence that a real sound implementation passes (`docs/pc-port.md:1268–12
   EOS/repeat semantics, status value 3, the oversized VH lifetime and restricted SEP open counts need
   controlled observations regardless of that choice.
 
-Until that decision, retain the silent API contracts. The study authorizes no implementation, new
+**Decided 2026-11-05: option C** (user), with the defaults recorded in `docs/PLAN.md` (D9). Before that decision the silent API contracts stayed; the study itself authorized no implementation, new
 dependency, copied library logic, clock-policy change or sound-data distribution.
 
 ## Evidence and boundaries

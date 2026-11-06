@@ -352,8 +352,12 @@ void func_80111E70(StgRec *rec) {
 /* A waiting state handler of the +0x4E0 actor slot (PS1-layout; byte +0xA is the phase, 0 falls into 1): phase 0 sets the animation 0, +0x4E8 = 0 and the counter +0x4E4 = 0xF.
  * Phase 1 does nothing until the scene flag (record bit 7 of +3, or the flag in +0x51C) is set; then a damage word (low 24 bits of +0x4F4), or a counter below 0 with the mark
  * distance +0x80 at most 0x3BD07, sends the record to state 0xA, phase 0; otherwise a counter at or above 0 counts down, and group flag 0x10 raises group flag 1.
- * The same function as st00's func_8010AD08 (identical asm: tools/families.py). */
+ * The same function as st00's func_8010AD08 (identical asm: tools/families.py).
+ * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_80111E90(StgRec *obj) {
+    /* device: early address held across calls (D7), refused */
     u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
     s16 count; /* needed narrow: s32 changes 13 lines of the asm and shrinks the function from 248 to 244 B (formlint) */
 
@@ -386,6 +390,9 @@ void func_80111E90(StgRec *obj) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80111E90);
+#endif
 
 /* The sub-record at 0x4E0 as these handlers use it (PS1-layout: flags at 0, a frame countdown at 4, a word at 8, the ground height at 0x3E). */
 typedef struct {
@@ -518,8 +525,12 @@ extern u32 D_8009884C; /* the descriptor table: a stored address per type byte *
  * +0x514 = 0x1E, else +0xB = 0 and +0x514 = 0x78); with +0x516 at 0 and +0x80 within 0x1FFFF it goes to state 4, phase 0, animation taken back from +0xAD. Then it turns +0x56 toward
  * the player by func_80031BEC (limit 0x20, kept in +0x66), moves the record (func_8002FEA4 with 0x100), asks func_8004B414, plays the sound 0xD5 while +0xA6 is set, and
  * with the bits 0xF00 goes to state 9, phase 0, animation back from +0xAD. A height more than 0x20 from its second copy restores the motion block from that copy.
- * The same function as st00's func_8010B1C0 (identical asm: tools/families.py). */
+ * The same function as st00's func_8010B1C0 (identical asm: tools/families.py).
+ * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_80112348(StgRec *obj) {
+    /* device: early address held across calls (D7), refused */
     u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 *o;
@@ -591,6 +602,9 @@ void func_80112348(StgRec *obj) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80112348);
+#endif
 
 /* A state handler of the +0x4E0 actor slot that drops the record onto the ground (PS1-layout; byte +0xA is the phase; 0 falls into 1, 2 into 3 and 3 into 4): phase 0 sets
  * the animation 6, both +0x46 and +0x4E to 0x100, counter +0x4E4 = 0x14, +0x4E8 to the descriptor's byte +0xA (table D_8009884C by the type byte +2, row (s8)+0xD times 16) and
@@ -598,8 +612,12 @@ void func_80112348(StgRec *obj) {
  * moves the record down by +0x46 (func_8002FEA4), takes the height from the copy plus +0x46 / 16, speeds +0x46 up by +0x4E, and lands when func_8004B414 reports bit 0x1000 or
  * the old height was at or past +0x51E: height = +0x51E, animation 8, counter 3, sound 0xD3, phase 3. Phase 3 counts to below 0, then phase 4 sets the counter 0x19 and counts down:
  * below 0 it sets +0x516 = 0x78 and group flag 1.
- * The same function as st00's func_8010B4B0 (identical asm: tools/families.py). */
+ * The same function as st00's func_8010B4B0 (identical asm: tools/families.py).
+ * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_80112638(StgRec *obj) {
+    /* device: early address held across calls (D7), refused */
     u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
     s32 y;
     s32 hit;
@@ -664,6 +682,9 @@ void func_80112638(StgRec *obj) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80112638);
+#endif
 
 s32 func_80049448(u8 *);
 

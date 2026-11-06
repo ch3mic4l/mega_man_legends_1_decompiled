@@ -711,16 +711,88 @@ void Load_screen_end_step(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018534);
-
-extern POLY_G4 D_800991D8[][32]; /* per display buffer, the 32 quads of the ring */
-extern DR_MODE D_80098160[];     /* the two buffers' draw-mode packets, then the two TILEs (full-screen, grey 8) */
-
 typedef struct {
     u8 pad0[0x78];
     u32 ot2; /* 0x78: the third ordering-table entry of the buffer's eight-entry table */
 } ShadeDB;
 PS1_LAYOUT(ShadeDB, 0x7C); /* the view's extent (up to the entry used) */
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL; equivalence test: src/pc/functest/func_80018534.c. Matching stopped at 8 differing lines (docs/hard-m7-lane4h.md: the masks
+ * 0xFFFFFF / 0xFF000000 are hoisted before the four index pointers); this C is the honest form of docs/hard-m7-maineleventh1.md's defined
+ * candidate and docs/hard-m7-solsw55.md's record reading: the points through their real base, the quads as [set][i]; the corner table has no symbol of its own (the asm addresses it as
+ * D_80082197 - 3), so it is read as the bytes after D_8008214C's 18 points. */
+typedef struct {
+    s16 x, y;
+} Pt16;
+extern Pt16 D_80099190[]; /* the 18 points func_80019760 rotates and scales */
+extern POLY_FT4 D_80098E70[][10]; /* two sets of ten textured quads, one per display buffer */
+extern u32 D_80097A60[][2]; /* per picture, two colour words (r, g, b, code): the first every fourth step, the second otherwise */
+extern u32 D_80097A78[];    /* per picture, the texture-page bits */
+extern Pt16 D_8008214C[];  /* the 18 source points; the ten quads' corner indices (4 bytes each, into D_80099190) follow them */
+void func_80019760(s16 cx, s16 cy, s16 angle, s16 scale);
+
+/* One step of the spinning picture: rotates and scales the 18 points about (0xA0, 0x78) by the step counter (no turn for picture 1),
+ * fills the buffer's ten quads with the picture's colour, page and the points' corners and links them into the buffer's table; after
+ * 0x40 steps turns the fade overlay on at 0xFF and goes to the next stage-load step. */
+void func_80018534(void) {
+    POLY_FT4 *p;
+    s32 step;
+    s32 pic;
+    u32 col;
+    u32 page;
+    s32 i;
+    u8 (*corner)[4];
+
+    corner = (u8 (*)[4])&D_8008214C[18]; /* PS1-layout: the corner table right after the 18 points */
+    step = D_80098A6C;
+    D_80098810 = 0;
+    p = D_80098E70[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))];
+    pic = D_80098A6B;
+    if ((step & 3) == 0) {
+        col = D_80097A60[pic][0];
+    } else {
+        col = D_80097A60[pic][1];
+    }
+    page = D_80097A78[pic];
+    if (pic == 1) {
+        func_80019760(0xA0, 0x78, 0, step * 200 + 0x100);
+    } else {
+        func_80019760(0xA0, 0x78, step * 32, step * 200 + 0x100);
+    }
+    for (i = 0; i < 10; i++, p++) {
+        setlen(p, 9);
+        p->r0 = col;
+        p->g0 = col >> 8;
+        p->b0 = col >> 16;
+        p->code = col >> 24;
+        p->tpage = (p->tpage & 0x7F) | page;
+        p->clut = GetClut(0, 0x1F0);
+        p->x0 = D_80099190[corner[i][0]].x;
+        p->y0 = D_80099190[corner[i][0]].y;
+        p->x1 = D_80099190[corner[i][1]].x;
+        p->y1 = D_80099190[corner[i][1]].y;
+        p->x2 = D_80099190[corner[i][2]].x;
+        p->y2 = D_80099190[corner[i][2]].y;
+        p->x3 = D_80099190[corner[i][3]].x;
+        p->y3 = D_80099190[corner[i][3]].y;
+        addPrim(&PS1_P(ShadeDB, D_80098934[0])->ot2, p);
+    }
+    D_80098A6C++;
+    if (D_80098A6C >= 0x40) {
+        D_80098A70[0] = 1;
+        D_80098A68.kind = 0;
+        D_80098A6B = 0;
+        D_80098A76 = 0xFF;
+        D_80098A6A++;
+    }
+}
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018534);
+#endif
+
+extern POLY_G4 D_800991D8[][32]; /* per display buffer, the 32 quads of the ring */
+extern DR_MODE D_80098160[];     /* the two buffers' draw-mode packets, then the two TILEs (full-screen, grey 8) */
 
 typedef struct {
     s16 cos, sin;
@@ -1067,9 +1139,11 @@ void Load_screen_quads_init(void) {
     }
 }
 
+#ifndef NON_MATCHING
 typedef struct {
     s16 x, y;
 } Pt16;
+#endif
 
 extern Pt16 D_8008214C[], D_80099190[]; /* the 18 source points and the rotated copies */
 
@@ -2928,9 +3002,34 @@ void Cd_sync_cb(u8 intr, u8 *result) {
 extern s32 D_80098A7C;
 extern s32 D_8009881C;
 extern u32 D_800987A4; /* the PS1 address the sector data goes to (u32: it keeps its 4 bytes on the PC) */
+extern u8 D_80098814[]; /* the read position (CdlLOC) */
+#ifdef NON_MATCHING
+/* Starts the sector-by-sector read of file `file` into `dest`: resets the state bytes, sets the read position from the file's LBA, the destination
+ * and the remaining size, installs Cd_ready_cb_buffer and issues the seek (2) and read (6) commands.
+ * FUNCTIONAL; equivalence test: src/pc/functest/func_8001CC7C.c. The original rebuilds the addresses of D_80098814 and D_80098A98 before each call
+ * where cc1 keeps them in saved registers (docs/hard.md, "func_8001CC7C"), the only difference. */
+void Cd_ready_cb_buffer(u8 intr, u8 *result);
 
+void func_8001CC7C(s32 file, u8 *dest) {
+    s32 lba;
 
+    lba = Cd_file_table[file].lba;
+    D_800988C0 = 1;
+    D_80098B42 = 7;
+    Cd_error_flags = 0;
+    D_80098828 = 0;
+    D_80098964 = 0;
+    D_80098A7C = lba;
+    CdIntToPos(lba, D_80098814);
+    D_800987A4 = PS1_A(dest);
+    D_8009881C = Cd_file_table[file].size;
+    CdReadyCallback(Cd_ready_cb_buffer);
+    Cd_control_b_retry(2, D_80098814, D_80098A98);
+    Cd_control_b_retry(6, NULL, D_80098A98);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001CC7C);
+#endif
 
 
 /* CdReady callback of the read into a buffer: each data-ready sector (interrupt 1) is checked against the expected position (error 0x40); whole 0x800-byte sectors go to the destination D_800987A4 (the first word of the first one is checked against the file table's first4, error 0x20), the last partial sector is copied byte by byte, and the drive is paused when the file is done. Any other interrupt is error 4; an error sets D_800988C0 to 0x80 and removes the callback. */
@@ -2991,7 +3090,6 @@ void Cd_ready_cb_buffer(u8 intr, u8 *result) {
 
 /* Like func_8001CC7C, for the ring-buffer reader: clear the ring flags and the write index, set up the position and size of file `file` and install Cd_ready_cb_ring.
  * MATCHING (m7-farmperm3, a farm permuter best of score 10): the read position is held in a local `pos` taken before the flag-clearing loop. */
-extern u8 D_80098814[]; /* the read position (CdlLOC) */
 void Cd_ready_cb_ring(u8 intr, u8 *result);
 
 void func_8001CF98(s32 file) {

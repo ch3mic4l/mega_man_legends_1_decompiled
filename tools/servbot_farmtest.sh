@@ -3,6 +3,7 @@
 # its task and takes the next one (user 2026-10-24). tools/ci_local.sh builds the commit in a clean tree of its own (so the lane's worktree
 # may move on) and runs the steps; the function tests go to the compute farm. At most SLOTS (default 2) such runs build on this machine at
 # once: a run waits for a free slot (flock on ~/.cache/mml-ci/farmtest-slot-N.lock), so six lanes parking together do not overload it.
+# A run holds its slot only for its local steps: ci_local.sh releases it when only farm steps remain (FARMTEST_SLOT_FD, 2026-11-05).
 # Waiters take the slots first come, first served: each holds a ticket (farmtest-queue/<start ns>-<pid>) and only the oldest live
 # ticket tries the slots (a bare flock poll let a run wait 7 h while newer ones went first, 2026-11-03); dead waiters' tickets are pruned.
 # A ticket holds its owner's boot id and process start time (published by an atomic rename), so a reused PID never keeps a dead ticket.
@@ -55,9 +56,10 @@ while :; do
         echo "farmtest: slot $i"
         rm -f "$ticket"
         trap - EXIT TERM INT
-        # exec: the job's pid is ci_local.sh itself, so a SIGTERM reaches its handler (which stops its step's process group); the lock fd stays open
+        # exec: the job's pid is ci_local.sh itself, so a SIGTERM reaches its handler (which stops its step's process group); the lock fd
+        # stays open until ci_local.sh closes FARMTEST_SLOT_FD, once only farm steps remain (the slot guards local CPU, not farm waits)
         cd "$root" || exit 2
-        exec env JOBS="${JOBS:-6}" nice tools/ci_local.sh --rev "$rev" --steps "$steps"
+        exec env FARMTEST_SLOT_FD="$fd" JOBS="${JOBS:-6}" nice tools/ci_local.sh --rev "$rev" --steps "$steps"
       fi
       exec {fd}>&-
     done

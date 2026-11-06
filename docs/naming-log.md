@@ -2162,3 +2162,54 @@ copies), family 205 (six copies), and st0a `func_80103098`. No function, global
 or field is renamed and no naming claim is added. The typed-halfword probes
 do not reproduce the refused +0x15C word store; the existing comments, locals
 and fixtures remain. Measurements: `docs/hard-m7-retry15a.md`.
+
+## m7-retry15c r1
+
+2026-11-05: family 185 (st13 `func_8010C420`, st1d `func_80113ACC`) became
+MATCHING. Each got a short comment: a readiness test on scene flag
+0x400 + `f0C` and the signed byte `f0E`. The parameter keeps its name `obj`. No
+function or field name is asserted, because the flag's meaning and the role of
+`f0E` are not known, so there are no `docs/naming.md` rows.
+
+## m7-retry15b r1/r2
+
+2026-11-05: st05 `func_8011CF8C` is MATCHING after removing its D12
+allocation branch and, in r2, the refused carry temp across the y store.
+Its separate naming pass shortens the human comment; r2 reads each source
+halfword directly into its effect field in f1C / f1E / f20 order (184 B MATCH).
+The signed loop counter is documented with the measured
+formlint figures. The comment describes the source offsets from the enclosing
+record, including the final step at +0x1E0, rather than claiming an out-of-range
+`f180[12]` element. No ABI, layout, field or symbol name changed: the visual
+meaning of kind 3 remains unidentified. Other pool functions remain FUNCTIONAL.
+
+## m7-family185b r1
+
+2026-11-05: the other family 185 copies took the st13 early-return form. st00
+`func_801073A4` and st0e `func_80101D20` went from FUNCTIONAL to MATCHING, and
+st09 `func_8010A9D0` and st14 `func_80108B24` dropped their D12 identical arms.
+Each copy now has the st13 comment (a readiness test on scene flag 0x400 + `f0C`
+and the signed byte `f0E`); st00's also names its callers, states 1 and 7 of
+`func_80106B10`. The parameter stays `obj`. No function or field name is
+asserted, so there are no `docs/naming.md` rows. st1a `func_8010D468` is left
+for later (ftcov1d holds its file).
+
+## m7-family185c r1
+
+2026-11-05: st1a `func_8010D468`, the last family 185 copy, took the st13 early-return form
+(MATCHING, D12 arms gone) and the st00 comment, naming its caller `func_8010CBD4` (states 1 and 7).
+The parameter stays `obj`. Family 491 (st09 `func_8010F780`, st1a `func_8010F9A8`, st13
+`func_801102D4`) has no honest form (`docs/hard-m7-family185c.md`). The st09 and st1a copies are
+FUNCTIONAL, with a comment that matches st13's; no names were changed. No function or field name is
+asserted, so there are no `docs/naming.md` rows.
+
+## m7-lastasm3 r1
+
+2026-11-05: the last ASM pool went FUNCTIONAL, each with an equivalence test. The pool was
+st06 `func_8011C890`, `func_8011A59C` and `func_8011CBE4`, st08 `func_80109DF4`, `func_80109FBC`,
+`func_8010A148` and `func_8010F6C4`, and main `func_8002DE5C`, `func_8001CC7C`, `func_80012A5C` and
+`func_80018534`. Every body has a short comment and readable locals; the stage copies use their
+st05 twins' names. Three main names are proposed, with no rename: `Load_screen_spin_step`,
+`Cd_read_buffer_start` and `Debug_mem_view_draw`. `func_8002DE5C` keeps its address name, because
+its records are not identified. The st06 and st08 copies keep address names, as their st05 twins do.
+logo `func_80011DA8` stays ASM (the PC build does not reach it), and so does `func_8001246C`.

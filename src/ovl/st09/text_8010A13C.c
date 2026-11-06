@@ -388,17 +388,14 @@ void func_8010A9B0(u8 *arg0) {
     func_80031824(arg0);
 }
 
-/* Returns 1 when Sce_flag_test of f0C + 0x400 is zero and f0E (as s8) is not -1; otherwise 0. */
+/* Readiness test of a stage record: 1 when scene flag 0x400 + f0C is still clear and the
+ * signed byte f0E is set (not -1), else 0. Callers test only the low byte. Written as an
+ * early return: a single `return a && b` form turns into gcc's store-flag tail. */
 s32 func_8010A9D0(StgRec *obj) {
-    s32 f0c = obj->f0C;
-    if (Sce_flag_test(f0c + 0x400) == 0 && (s8)obj->f0E != -1) {
-        return 1;
-    }
-    if (f0c) { /* matching: the redundant test with identical zero-return arms stays (a single return 0 changes seven listing lines) */
-        return 0;
-    } else {
+    if (Sce_flag_test(obj->f0C + 0x400) != 0 || (s8)obj->f0E == -1) {
         return 0;
     }
+    return 1;
 }
 
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
@@ -3023,13 +3020,20 @@ void func_8010F51C(StgRec *r) {
     }
 }
 
-/* When f03 is 0 or sub.f4 is nonzero: pos.x += rsin (f56 + 0x800) * 6 >> 12, pos.z += rcos (f56 + 0x800) * 6 >> 12, and sub.f4 counts down when nonzero. When the byte fA4 is 5 or 0x14: func_8001A050 (0x1B6, pos). When fA7 is negative and sub.f4 is 0: fAC = 7, f09 += 1. */
+/* When f03 == 0 or sub.f4 != 0: pos.x and pos.z advance by (rsin and rcos of f56 + 0x800) * 6 >>
+ * 12, and a nonzero sub.f4 is decremented. Then func_8001A050(0x1B6, &pos) when the byte fA4 is 5
+ * or 0x14; and when fA7 < 0 and sub.f4 is 0: fAC = 7, f09 += 1.
+ * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 7b91e5edd is the
+ * equivalence proof; functest st13_func_801102D4 runs this copy too. */
+#ifdef NON_MATCHING
 void func_8010F780(StgRec *r) {
     StgSub *sub;
     s16 t;
     u8 k;
 
     /* The two arms are identical on purpose: the branch keeps the later sub->f4 reload from being folded into r->sub.f4. */
+    /* device: identical if/else arms (D12), refused 2026-11-05 */
     if (r->pos.z) {
         sub = &r->sub;
     } else {
@@ -3052,6 +3056,9 @@ void func_8010F780(StgRec *r) {
         r->f09++;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010F780);
+#endif
 
 /* When fA7 is negative: f08 = 2, f09 = 0, mask 2 cleared in sub.flags. */
 void func_8010F888(StgRec *r) {
@@ -3323,8 +3330,12 @@ void func_8001DA8C(u32 n);
 extern u32 D_8011E168[];
 extern s8 Game_stage;
 
-/* Per-frame update. func_8003648C (+0x504, record) nonzero sets mask 0x20 in the flags halfword of the block at +0x4E0, else clears it. Mask 2 there calls func_80112918 (record). Runs the handler D_8011E168[f09]. With mask 1 in the flags: when f6E <= 0: f09 = 0, and when Game_stage is 0 and the flags lack mask 0x40, that mask is set, func_8001DA8C (0x606) and func_8005D6E8 (record) are called; otherwise f09 becomes 1 (from 2), f0D (from 3), 3 with f0D = 1 (from 0 or 4), or else 1 when the flags have mask 0x20 and 0 when they do not. Then the halfword at +0xA (state and f0B) = 0 and mask 1 is cleared. Last, f0A of the block counts down when nonzero. */
+/* Per-frame update. func_8003648C (+0x504, record) nonzero sets mask 0x20 in the flags halfword of the block at +0x4E0, else clears it. Mask 2 there calls func_80112918 (record). Runs the handler D_8011E168[f09]. With mask 1 in the flags: when f6E <= 0: f09 = 0, and when Game_stage is 0 and the flags lack mask 0x40, that mask is set, func_8001DA8C (0x606) and func_8005D6E8 (record) are called; otherwise f09 becomes 1 (from 2), f0D (from 3), 3 with f0D = 1 (from 0 or 4), or else 1 when the flags have mask 0x20 and 0 when they do not. Then the halfword at +0xA (state and f0B) = 0 and mask 1 is cleared. Last, f0A of the block counts down when nonzero.
+ * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 4c4fc8279 is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_80110018(StgRec *r) {
+    /* device: early address held across calls (D7), refused */
     u16 *fl = (u16 *)r->f4E0;
     s32 fv;
 
@@ -3379,6 +3390,9 @@ void func_80110018(StgRec *r) {
         ((StgTabRec *)fl)->f0A = ((StgTabRec *)fl)->f0A - 1;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_80110018);
+#endif
 
 /* The sub-record at 0x4E0 as func_801101D4 steps it (PS1-layout, 0x40 bytes): a flag halfword, two countdowns (0x0A and 0x3C), the position pair at 0x0C and
  * the block at 0x14 whose first word func_800341BC reads and clears. */
@@ -3878,8 +3892,12 @@ void func_801110E8(StgRec *rec) {
 extern u16 D_8011E1CC[4];
 extern u16 D_8011E1F0[4];
 
-/* State 0: state = 1, fAC = 3. A goal point (y 0, x = [0] + [2] / 2, z = [1] + [3] / 2 of a halfword box) is taken from D_8011E1F0 when (f56 > 0x800 and func_80031DCC (+0x1C, f56, 0x400, player fix, player rot.y, 0x800) is 0) or (f56 <= 0x800 and it is nonzero), else from D_8011E1CC. f66 = func_80031BEC (pos, goal, f56, 0x800) / 12; the halfwords at +0x4E4 = 0xC and +0x4E8 = 0; then state 1. State 1: f56 = (f56 + f66) & 0xFFF; with mask 1 in fA4: func_8001A050 (0xC8, pos); the halfword at +0x4E4 counts down and, at 0 or below, f56 = 0xC00 (when f56 > 0x800) or 0x400, and mask 1 is set in the flags at +0x4E0. */
+/* State 0: state = 1, fAC = 3. A goal point (y 0, x = [0] + [2] / 2, z = [1] + [3] / 2 of a halfword box) is taken from D_8011E1F0 when (f56 > 0x800 and func_80031DCC (+0x1C, f56, 0x400, player fix, player rot.y, 0x800) is 0) or (f56 <= 0x800 and it is nonzero), else from D_8011E1CC. f66 = func_80031BEC (pos, goal, f56, 0x800) / 12; the halfwords at +0x4E4 = 0xC and +0x4E8 = 0; then state 1. State 1: f56 = (f56 + f66) & 0xFFF; with mask 1 in fA4: func_8001A050 (0xC8, pos); the halfword at +0x4E4 counts down and, at 0 or below, f56 = 0xC00 (when f56 > 0x800) or 0x400, and mask 1 is set in the flags at +0x4E0.
+ * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
+ * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_80111218(StgRec *r) {
+    /* device: early address held across calls (D7), refused */
     u16 *fl = (u16 *)((u8 *)r + 0x4E0); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0; /* held in a register across the switch, as the original does */
     SVECTOR goal;
@@ -3927,6 +3945,9 @@ near_box:
         return;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_80111218);
+#endif
 
 /* The same function as st00's func_80108F80 (identical asm: tools/families.py). */
 void func_80111450(StgRec *r) {
