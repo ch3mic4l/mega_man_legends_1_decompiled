@@ -9,25 +9,31 @@ listed too, with no size. The `$sp` helpers (main func_80017618/func_80017668, s
 asm for good and are never listed.
 
 Each one gets a class:
-  tested    the registry (src/pc/functest/main.c) has an entry `name` or `<unit>_name` (`main_name` or `name` for main), or a reached
-            fixture body names its PC symbol (`<unit>__name` for an overlay, `name` for main) or `__real_<symbol>` (a call), or a
-            reached table holds it and it is no family member (a dispatch call). A function the test
-            build replaces (`--wrap`, FUNCTEST_DOUBLES, FUNCTEST_OVL_DOUBLES in tools/pc/configure_pc.py) counts only by the registry,
-            `__real_` or FUNCTEST_REAL_ALIAS: a plain reference reaches the wrapper or the double. Only an externally linked definition
-            counts: a `static` one has internal linkage, no registry name or fixture symbol reaches it (coverage is keyed by translation
-            unit and name).
-  family    a family member (tools/families.py: the same masked asm) whose only fixture evidence is an entry of a reached table (an
+  tested    the runner's active registry (`tests[]` of src/pc/functest/main.c after cpp) has an entry `name` or `<unit>_name`
+            (`main_name` or `name` for main), or reached fixture code calls its PC symbol (`<unit>__name` for an overlay, `name` for
+            main, or `__real_<symbol>`), or a pointer to it flows into a call, or a called entry of a table holds it and it is no
+            family member. A function the test build replaces (`--wrap`, FUNCTEST_DOUBLES, FUNCTEST_OVL_DOUBLES in
+            tools/pc/configure_pc.py) counts only by the registry, `__real_` or FUNCTEST_REAL_ALIAS: a plain call reaches the wrapper
+            or the double. Only an externally linked definition counts: a `static` one has internal linkage, no registry name or
+            fixture symbol reaches it (coverage is keyed by translation unit and name).
+  family    a family member (tools/families.py: the same masked asm) whose only fixture evidence is a called entry of a table (an
             exercised family dispatch table: the fixture runs every overlay's copy through it). The same C as a tested member is no
             credit: that member's test runs another overlay's copy, with its own bindings (such a member stays untested, with a note).
   caller    a `static` helper with no symbol of its own in the object, called (directly or through other helpers) by a tested, family or
             caller function of its own translation unit: its caller's test runs it.
   untested  everything else.
-A fixture is any .c of src/pc/functest/ except the runner and wraps (main.c, wraps.c); each is run through host cpp with the functest
-build's flags (tools/pc/configure_pc.py), so a `#define` nobody expands and code under `#if 0` are gone. Its references are what is
-reachable from the registered entry points (the `functest_` functions of main.c's `tests[]`): the body of a reached function, then every
-function, or table (an initialised file-scope object, a dispatch table), that it names, in its own TU first, else the one TU that exports
-it. An uncalled helper, an unused table, a prototype, `sizeof` and `__typeof__` refer to nothing; a name that resolves to no fixture
-definition is a reference (the code under test).
+A fixture is any .c of src/pc/functest/ except the runner and wraps (main.c, wraps.c); each, and the runner, is run through host cpp
+with the functest build's flags (tools/pc/configure_pc.py), so a `#define` nobody expands and code under `#if 0` are gone. The walk
+starts at the entry function of each active registry row, the one externally linked fixture definition of that name (none, or several:
+no entry). From a reached body only calls count: `f(...)`, `(*p)(...)`, `t[i](...)`, `s->f(...)`. A callee is a parameter (the
+arguments of every reached call site), a local or file-scope pointer (every value ever assigned to it or in its initialiser), a
+definition in its own TU, else the one TU that exports it (a static is reached only from its own TU); a name with no fixture definition
+is a reference (the code under test). A value is a function name, `&` of one, a cast of one, either arm of `?:`, an element of an
+initialised table (a constant index credits that entry, `[K] =` designators kept; a variable index every entry) or a struct field
+(`.f =` designated leaves by field, other fields field-insensitively). Naming without calling (`(void)p`, `(void)helper`, `(void)table`,
+an unused initialiser), a prototype, `sizeof` and `__typeof__` reach nothing. Conservative where precision would need dataflow: a
+pointer passed to production or runtime code, returned by a call or computed by arithmetic credits nothing; aliasing is
+flow-insensitive (any assignment counts, shadowing is ignored).
 
 Usage:
     tools/pc/untested_functional.py [--untested] [--json] [--fail-on-untested]
@@ -59,7 +65,7 @@ CLASSES = ("tested", "family", "caller", "untested")
 # the `$sp` helpers: asm for good (user 2026-10-30), never converted, never listed
 SP_HELPERS = {("main", "func_80017618"), ("main", "func_80017668"), ("st14", "func_8010D984"), ("st14", "func_8010D9F8"),
               ("st13", "func_8010D9F8")}
-REGISTRY_RE = re.compile(r'\{\s*"([^"]+)"\s*,\s*functest_\w+\s*\}')
+REGISTRY_RE = re.compile(r'\{\s*"([^"]+)"\s*,\s*(functest_\w+)\s*\}')
 COMMENT_RE = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
 STRING_RE = re.compile(r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'')
 IDENT_RE = re.compile(r"\b[A-Za-z_]\w*\b")
@@ -71,7 +77,6 @@ STATIC_RE = re.compile(r"\bstatic\b")
 UNEVALUATED_RE = re.compile(r"\b(?:sizeof|_Alignof|__alignof__|typeof|__typeof__|__typeof|__builtin_types_compatible_p|"
                             r"__builtin_offsetof|_Static_assert)\s*\(")
 MEMBER_RE = re.compile(r"(?:\.|->)\s*[A-Za-z_]\w*")
-ENTRY_RE = re.compile(r"\{\s*\"[^\"]+\"\s*,\s*(functest_\w+)\s*\}")
 C_WORDS = frozenset("auto break case char const continue default do double else enum extern float for goto if inline int long register "
                     "restrict return short signed sizeof static struct switch typedef union unsigned void volatile while _Bool "
                     "__attribute__ __extension__ __inline__ __restrict __asm__ asm __volatile__ __builtin_va_list".split())
@@ -123,9 +128,9 @@ def _skip_group(text, i, open_ch, close_ch):
     return len(text)
 
 
-def strip_unevaluated(text):
+def strip_unevaluated(text, keep_members=False):
     """`text` without the operands of sizeof/typeof/__builtin_types_compatible_p/_Static_assert... (they name a function without
-    running it) and without member names (`.f`, `->f`: a field, not a symbol)."""
+    running it) and, unless `keep_members`, without member names (`.f`, `->f`: a field, not a symbol)."""
     out, i = [], 0
     for m in UNEVALUATED_RE.finditer(text):
         if m.start() < i:
@@ -134,7 +139,7 @@ def strip_unevaluated(text):
         i = _skip_group(text, m.end() - 1, "(", ")")
         out.append(" ")
     out.append(text[i:])
-    return MEMBER_RE.sub(" ", "".join(out))
+    return "".join(out) if keep_members else MEMBER_RE.sub(" ", "".join(out))
 
 
 def _header_name(header):
@@ -164,7 +169,12 @@ def _header_name(header):
 
 def _decl_name(decl):
     """The name an object declarator declares: `(*name)` of a function pointer, else the last identifier outside brackets and
-    attributes."""
+    attributes (a struct body in the type is no declarator)."""
+    while True:
+        d = re.sub(r"\{[^{}]*\}", " ", decl)
+        if d == decl:
+            break
+        decl = d
     m = re.search(r"\(\s*\*\s*(?:const\s+)?([A-Za-z_]\w*)", decl)
     if m:
         return m.group(1)
@@ -174,13 +184,17 @@ def _decl_name(decl):
     return names[-1] if names else None
 
 
-def file_scope(code):
+def file_scope(code, heads=None, decls=None):
     """{name: (static, [(kind, text)])} of the file-scope definitions of preprocessed `code` (strings blanked): kind "function" with its
-    body, or "object" with its initialiser. Declarations without a body or initialiser define nothing."""
+    body, or "object" with its initialiser. Declarations without a body or initialiser define nothing; given dicts, `heads` gets each
+    definition's header (the text before its body or `=`) and `decls` {name: static} of the object declarations with no initialiser
+    (`extern T *p;`, `static T t;`: no prototype, no typedef)."""
     defs = {}
 
     def add(kind, name, header, text):
         if name:
+            if heads is not None:
+                heads[name] = header
             static = re.search(r"\bstatic\b", header) is not None
             old = defs.get(name)
             defs[name] = (static if old is None else old[0] and static, (old[1] if old else []) + [(kind, text)])
@@ -196,6 +210,10 @@ def file_scope(code):
             eq = _top_eq(stmt)
             if eq >= 0:
                 add("object", _decl_name(stmt[:eq]), stmt[:eq], stmt[eq + 1:])
+            elif decls is not None and not re.search(r"\btypedef\b", stmt) and _header_name(stmt) is None:
+                name = _decl_name(stmt)
+                if name and name not in C_WORDS:
+                    decls[name] = decls.get(name, True) and re.search(r"\bstatic\b", stmt) is not None
             stmt_start = i = i + 1
             continue
         if ch == "{":
@@ -233,68 +251,413 @@ def _top_eq(stmt):
     return -1
 
 
-def fixture_defs(cpp_output):
-    """file_scope of a fixture's own code: comments are gone after cpp, strings and character constants are blanked."""
-    return file_scope(STRING_RE.sub('""', project_text(cpp_output)))
+def runner_registrations(root, flags=None, cc="gcc"):
+    """{registry name: entry function} of the runner's active `tests[]` (src/pc/functest/main.c run through host cpp with the
+    functest flags, so a row under `#if 0` or in a comment is gone); ScanError if main.c has no single `tests` initialiser."""
+    text = project_text(fixture_preprocess(root, f"{FUNCTEST_DIR}/main.c", flags, cc))
+    blanked = STRING_RE.sub(lambda m: m.group(0)[0] + " " * (len(m.group(0)) - 2) + m.group(0)[-1], text)
+    found = [t for kind, t in file_scope(blanked).get("tests", (False, []))[1] if kind == "object"]
+    if len(found) != 1 or blanked.count(found[0]) != 1:
+        raise progress.ScanError(f"{FUNCTEST_DIR}/main.c: no single `tests` initialiser after cpp")
+    off = blanked.find(found[0])
+    return dict(REGISTRY_RE.findall(text[off:off + len(found[0])]))
 
 
-def fixture_entries(main_text):
-    """The entry points the runner calls: the `functest_*` functions of the `tests[]` entries of main.c."""
-    return set(ENTRY_RE.findall(COMMENT_RE.sub(" ", main_text)))
+# --- the walk: calls and function-pointer flows --------------------------------------------------
+
+TOKEN_RE = re.compile(r'""|[A-Za-z_]\w*|\d[\w.]*|\.\.\.|->|<<=|>>=|[-+*/%&|^!=<>]=|&&|\|\||\+\+|--|<<|>>|\S')
+OPEN, CLOSE = {"(": ")", "[": "]", "{": "}"}, {")": "(", "]": "[", "}": "{"}
+DECL_OK_BEFORE = frozenset({"return", "case", "else", "do", "__extension__"})   # a word before a call that is no declaration
+MAX_VISITS = 64                                    # resolutions of one name in one context (an index that grows round a cycle)
 
 
-def reached_refs(tus, entries):
-    """{path: {name: via}} for the names reached code refers to and no fixture defines, from `tus` ({path: file_scope defs}); `via`
-    is "" when a reached function body names it, else the reached table (initialised object) that holds it.
+def _is_ident(t):
+    return t[:1].isalpha() or t[:1] == "_"
 
-    The walk starts at every entry function its translation unit defines and follows the names that reached code (a body, an
-    initialiser) uses, outside sizeof/typeof operands and member names: a name defined in the same unit (a static or local helper, a
-    table) is walked into; a name another fixture defines with external linkage, and only one does, is walked into in that unit; any
-    other name is a reference out of the fixtures (a production symbol, `__real_` or an alias), kept for its path. Code no entry
-    reaches (an uncalled helper, an unused table, a macro never expanded, `#if 0`) refers to nothing."""
-    exported = collections.defaultdict(list)
-    for path, defs in tus.items():
-        for name, (static, _) in defs.items():
-            if not static:
-                exported[name].append(path)
-    refs = {path: {} for path in tus}
-    seen = set()
-    work = [(path, e) for path, defs in tus.items() for e in sorted(entries) if e in defs]
-    while work:
-        path, name = work.pop()
-        if (path, name) in seen:
+
+def _matches(toks):
+    """{index of an opener or closer: index of its partner} (unbalanced ones have none)."""
+    out, stack = {}, []
+    for i, t in enumerate(toks):
+        if t in OPEN:
+            stack.append(i)
+        elif t in CLOSE:
+            while stack and toks[stack[-1]] != CLOSE[t]:
+                stack.pop()
+            if stack:
+                j = stack.pop()
+                out[i], out[j] = j, i
+    return out
+
+
+def _split(toks, match, lo, hi):
+    """The top-level comma-separated parts of toks[lo:hi] (tuples; an empty last part dropped)."""
+    parts, start, i = [], lo, lo
+    while i < hi:
+        if toks[i] in OPEN and i in match:
+            i = match[i] + 1
             continue
-        seen.add((path, name))
-        defs = tus[path]
-        for kind, text in defs[name][1]:
-            via = "" if kind == "function" else name
-            for ident in IDENT_RE.findall(strip_unevaluated(text)):
-                if ident in C_WORDS:
-                    continue
-                if ident in defs:
-                    work.append((path, ident))
-                elif len(exported.get(ident, ())) == 1:
-                    work.append((exported[ident][0], ident))
-                elif ident not in exported and refs[path].get(ident) != "":
-                    refs[path][ident] = via
-    return refs
+        if toks[i] == ",":
+            parts.append(tuple(toks[start:i]))
+            start = i + 1
+        i += 1
+    if start < hi:
+        parts.append(tuple(toks[start:hi]))
+    return parts
 
 
-def load_fixtures(root, jobs=None, flags=None, cc="gcc"):
+def _index(toks):
+    """An index expression: its value for an integer literal, else "var"."""
+    if len(toks) == 1:
+        try:
+            return int(toks[0].rstrip("uUlL"), 0)
+        except ValueError:
+            pass
+    return "var"
+
+
+def _chain(toks, match, j):
+    """(index right after the base or None, the last member name or None, the index past the postfix chain from toks[j])."""
+    idx = field = None
+    if j < len(toks) and toks[j] == "[" and j in match:
+        idx, j = _index(toks[j + 1:match[j]]), match[j] + 1
+    while j < len(toks):
+        if toks[j] == "[" and j in match:
+            j, field = match[j] + 1, None
+        elif toks[j] in (".", "->") and j + 1 < len(toks) and _is_ident(toks[j + 1]):
+            field, j = toks[j + 1], j + 2
+        else:
+            break
+    return idx, field, j
+
+
+def _declares(toks, i):
+    """True when the call-shaped tokens at toks[i] follow a type (a declaration or prototype, no call)."""
+    k = i - 1
+    while k >= 0 and toks[k] == "*":
+        k -= 1
+    return k >= 0 and _is_ident(toks[k]) and toks[k] not in DECL_OK_BEFORE
+
+
+def _combine(r, c):
+    if r is None:
+        return c
+    if c is None:
+        return r
+    return r + c if isinstance(r, int) and isinstance(c, int) else "var"
+
+
+def _params(header):
+    """The parameter names of a function definition's header (its last parenthesised group)."""
+    h = header.rstrip()
+    while True:                                   # drop trailing attributes / asm labels
+        m = re.search(r"\b(?:__attribute__|__asm__|asm)\s*\(", h)
+        if not m or h[_skip_group(h, m.end() - 1, "(", ")"):].strip():
+            break
+        h = h[:m.start()].rstrip()
+    if not h.endswith(")"):
+        return []
+    depth = 0
+    for j in range(len(h) - 1, -1, -1):
+        depth += h[j] == ")"
+        depth -= h[j] == "("
+        if depth == 0:
+            toks = TOKEN_RE.findall(h[j + 1:-1])
+            names = [_decl_name(" ".join(p)) for p in _split(toks, _matches(toks), 0, len(toks))]
+            return [n if n and n not in C_WORDS else None for n in names]
+    return []
+
+
+class _Body:
+    """The calls and assignments of one function body: calls [(base, index, member, args)], assignments [(base, is_array, rhs)]."""
+
+    def __init__(self, text, header):
+        toks = TOKEN_RE.findall(strip_unevaluated(text, keep_members=True))
+        match = _matches(toks)
+        self.params = _params(header)
+        self.calls, self.assigns = [], []
+        n = len(toks)
+        for i, t in enumerate(toks):
+            if _is_ident(t) and t not in C_WORDS and (i == 0 or toks[i - 1] not in (".", "->")):
+                idx, field, j = _chain(toks, match, i + 1)
+                if j < n and toks[j] == "(" and j in match and not _declares(toks, i):
+                    self.calls.append((t, idx, field, _split(toks, match, j + 1, match[j])))
+            elif t == "(" and i in match:             # (*base...)(args)
+                k = i + 1
+                while k < n and toks[k] == "*":
+                    k += 1
+                if k < n and _is_ident(toks[k]) and toks[k] not in C_WORDS:
+                    idx, field, j = _chain(toks, match, k + 1)
+                    close = match[i]
+                    if j == close and close + 1 < n and toks[close + 1] == "(" and close + 1 in match and not _declares(toks, i):
+                        self.calls.append((toks[k], idx, field, _split(toks, match, close + 2, match[close + 1])))
+            elif t == "=":
+                self._assign(toks, match, i)
+
+    def _assign(self, toks, match, i):
+        s = i - 1
+        while s >= 0:
+            t = toks[s]
+            if t in (")", "]") and s in match:
+                s = match[s] - 1
+                continue
+            if t in (";", "{", "}", ",", "=", "(", "["):
+                break
+            s -= 1
+        lhs = toks[s + 1:i]
+        base, lm = None, _matches(lhs)
+        for k in range(len(lhs) - 2):                 # a `(*name)` or `(*name[N])` declarator
+            if lhs[k] == "(" and lhs[k + 1] == "*":
+                m = k + 1
+                while m < len(lhs) and lhs[m] in ("*", "const", "volatile"):
+                    m += 1
+                e = m + 1
+                while e < len(lhs) and lhs[e] == "[" and e in lm:
+                    e = lm[e] + 1
+                if e < len(lhs) and _is_ident(lhs[m]) and lhs[e] == ")":
+                    base = lhs[m]
+                    break
+        if base is None:
+            e = len(lhs)
+            while e:
+                if lhs[e - 1] == "]" and e - 1 in lm:
+                    e = lm[e - 1]
+                elif e >= 2 and _is_ident(lhs[e - 1]) and lhs[e - 2] in (".", "->"):
+                    e -= 2
+                else:
+                    break
+            if e and _is_ident(lhs[e - 1]) and lhs[e - 1] not in C_WORDS and (e < 2 or lhs[e - 2] not in (".", "->")):
+                base = lhs[e - 1]
+        if base is None:
+            return
+        j, n = i + 1, len(toks)
+        if j < n and toks[j] == "{" and j in match:
+            rhs = toks[j:match[j] + 1]
+        else:
+            while j < n and toks[j] not in (";", ",") and toks[j] not in CLOSE:
+                j = match[j] + 1 if toks[j] in OPEN and j in match else j + 1
+            rhs = toks[i + 1:j]
+        self.assigns.append((base, "[" in lhs, tuple(rhs)))
+
+
+class Walk:
+    """What the registered entry points run: every fixture function they reach through calls (direct, or through a function pointer
+    that flows from a function name, a table entry, an argument or an assignment), and the names out of the fixtures that reached code
+    calls (`refs`: {path: {name: via}}, via "" for a call through a plain name or pointer, else the table that held it)."""
+
+    def __init__(self, tus, heads, decls, entries):
+        self.tus, self.heads, self.decls = tus, heads, decls
+        self.exported = collections.defaultdict(list)
+        for path, defs in tus.items():
+            for name, (static, _) in defs.items():
+                if not static:
+                    self.exported[name].append(path)
+        self.bodies = {}
+        self.reached = {(self.exported[e][0], e) for e in entries if len(self.exported.get(e, ())) == 1
+                        and any(k == "function" for k, _ in tus[self.exported[e][0]][e][1])}
+        self.sites = collections.defaultdict(set)
+        self.refs = {path: {} for path in tus}
+        self.galias = collections.defaultdict(set)
+
+    def body(self, path, name):
+        key = (path, name)
+        if key not in self.bodies:
+            texts = [t for k, t in self.tus[path][name][1] if k == "function"]
+            self.bodies[key] = _Body(texts[-1], self.heads[path].get(name, ""))
+            b = self.bodies[key]
+            b.local = collections.defaultdict(list)
+            for base, arr, rhs in b.assigns:      # a store to a file-scope name is a global alias (run), the rest local
+                if base in b.params or self._file_scope(path, base) is None:
+                    b.local[base].append((arr, rhs))
+        return self.bodies[key]
+
+    def _file_scope(self, path, name):
+        """The global-alias key of file-scope name `name` seen from `path`, else None."""
+        if name in self.tus[path]:
+            return (path, name) if self.tus[path][name][0] else ("", name)
+        if name in self.decls[path]:
+            return (path, name) if self.decls[path][name] else ("", name)
+        return None
+
+    def run(self):
+        changed = True
+        while changed:
+            changed = False
+            for path, name in sorted(self.reached):
+                b = self.body(path, name)
+                for base, arr, rhs in b.assigns:
+                    key = self._file_scope(path, base) if base not in b.params and base not in b.local else None
+                    if key and (path, name, arr, rhs) not in self.galias[key]:
+                        self.galias[key].add((path, name, arr, rhs))
+                        changed = True
+                for base, idx, field, args in b.calls:
+                    for atom in self.resolve(path, name, base, idx, "", field, {}):
+                        if atom[0] == "fn":
+                            tgt = atom[1:]
+                            site = (path, name, tuple(args))
+                            if tgt not in self.reached:
+                                self.reached.add(tgt)
+                                changed = True
+                            if site not in self.sites[tgt]:
+                                self.sites[tgt].add(site)
+                                changed = True
+                        else:
+                            _, rpath, rname, via = atom
+                            old = self.refs[rpath].get(rname)
+                            if old != "" and (old is None or via == ""):
+                                self.refs[rpath][rname] = via
+                                changed = True
+        return self.refs
+
+    def resolve(self, path, func, name, idx, via, field, seen):
+        """The atoms name `name` (read in function `func` of `path`, or at file scope with func None) may stand for: ("fn", path,
+        function) or ("ref", path, name, via)."""
+        key = (path, func, name)
+        visits = seen.setdefault(key, set())
+        if (idx, via, field) in visits or len(visits) >= MAX_VISITS:
+            return []
+        visits.add((idx, via, field))
+        out = []
+        if func is not None:
+            b = self.body(path, func)
+            if name in b.params or name in b.local:
+                if name in b.params:
+                    k = b.params.index(name)
+                    for cpath, cfunc, args in sorted(self.sites[(path, func)]):
+                        if k < len(args):
+                            out += self.values(cpath, cfunc, args[k], idx, via, field, False, seen)
+                for arr, rhs in b.local.get(name, ()):
+                    out += self.values(path, func, rhs, idx, via, field, arr, seen)
+                return out
+        gkey = self._file_scope(path, name)
+        if gkey is None and len(self.exported.get(name, ())) == 1:
+            gkey = ("", name)
+        if gkey:
+            for apath, afunc, arr, rhs in sorted(self.galias.get(gkey, ())):
+                out += self.values(apath, afunc, rhs, idx, via, field, arr, seen)
+        if name in self.tus[path]:
+            tpath = path
+        elif len(self.exported.get(name, ())) == 1:
+            tpath = self.exported[name][0]
+        elif self.exported.get(name):
+            return out                                 # several external definitions: no single one
+        else:
+            return out + [("ref", path, name, via)]
+        for kind, text in self.tus[tpath][name][1]:
+            if kind == "function":
+                out.append(("fn", tpath, name))
+            else:
+                toks = tuple(TOKEN_RE.findall(strip_unevaluated(text, keep_members=True)))
+                out += self.values(tpath, None, toks, idx, via or name, field, _is_array(self.heads[tpath].get(name, "")), seen)
+        return out
+
+    def values(self, path, func, toks, idx, via, field, is_array, seen):
+        """The atoms an initialiser or expression `toks` may evaluate to (a function name, a table, an element or an address of
+        one, through casts, either arm of a conditional); any other expression (a call result, arithmetic) counts for nothing."""
+        toks = list(toks)
+        match = _matches(toks)
+        while toks and toks[0] == "(" and match.get(0) == len(toks) - 1:
+            toks = toks[1:-1]
+            match = _matches(toks)
+        if not toks:
+            return []
+        if toks[0] == "{" and match.get(0) == len(toks) - 1:
+            out, pos = [], 0
+            for el in _split(toks, match, 1, len(toks) - 1):
+                el, name = list(el), None
+                if el[:1] == ["["] and "=" in el and el.index("=") == el.index("]") + 1:
+                    v = _index(el[1:el.index("]")])
+                    pos = v if isinstance(v, int) else pos
+                    el = el[el.index("=") + 1:]
+                elif len(el) > 2 and el[0] == "." and el[2] == "=":
+                    name, el = el[1], el[3:]
+                if not (is_array and isinstance(idx, int) and pos != idx) and not (field and name and el[:1] != ["{"] and name != field):
+                    out += self.values(path, func, el, None if is_array else idx, via, field, False, seen)
+                pos += 1
+            return out
+        arms = _arms(toks, match)
+        if arms:                                  # `c ? x : y` flows x and y
+            return [a for arm in arms for a in self.values(path, func, arm, idx, via, field, is_array, seen)]
+        while toks[0] == "(" and 0 in match and match[0] + 1 < len(toks) and _is_cast(toks[1:match[0]]) \
+                and (_is_ident(toks[match[0] + 1]) or toks[match[0] + 1] in ("(", "&", "*")):
+            toks = toks[match[0] + 1:]
+            match = _matches(toks)
+            while toks and toks[0] == "(" and match.get(0) == len(toks) - 1:
+                toks = toks[1:-1]
+                match = _matches(toks)
+        while toks and toks[0] in ("&", "*"):
+            toks = toks[1:]
+        if not toks or not _is_ident(toks[0]) or toks[0] in C_WORDS:
+            return []
+        match = _matches(toks)
+        ridx, _, j = _chain(toks, match, 1)
+        if j == len(toks) - 2 and toks[j] == "+" and ridx is None:
+            ridx, j = _index([toks[j + 1]]), j + 2
+        if j != len(toks):
+            return []
+        return self.resolve(path, func, toks[0], _combine(ridx, idx), via, field, seen)
+
+
+def _arms(toks, match):
+    """The two value arms of a top-level conditional `c ? x : y` in toks, else None."""
+    q, depth, i = None, 0, 0
+    while i < len(toks):
+        t = toks[i]
+        if t in OPEN and i in match:
+            i = match[i] + 1
+            continue
+        if t == "?":
+            if q is None:
+                q = i
+            depth += 1
+        elif t == ":" and q is not None:
+            depth -= 1
+            if depth == 0:
+                return [toks[q + 1:i], toks[i + 1:]]
+        i += 1
+    return None
+
+
+def _is_cast(toks):
+    return bool(toks) and all(_is_ident(t) or t in ("*", "(", ")", "[", "]", ",", "...") or t[:1].isdigit() for t in toks)
+
+
+def _is_array(header):
+    """True when an object declarator declares an array (a `[` outside any struct body)."""
+    h = header
+    while True:
+        h2 = re.sub(r"\{[^{}]*\}", " ", h)
+        if h2 == h:
+            return "[" in h
+        h = h2
+
+
+def reached_refs(tus, entries, heads=None, decls=None):
+    """{path: {name: via}} for the names out of the fixtures that code reached from `entries` calls (`Walk`), from `tus` ({path:
+    file_scope defs}), `heads` ({path: {name: header}}) and `decls` ({path: {name: static}}, file-scope declarations with no
+    initialiser)."""
+    return Walk(tus, heads or {p: {} for p in tus}, decls or {p: {} for p in tus}, entries).run()
+
+
+def load_fixtures(root, jobs=None, flags=None, cc="gcc", registrations=None):
     """{relative path: {name: via}} (`reached_refs`) for every fixture translation unit (src/pc/functest/*.c but the runner and
-    the wraps), preprocessed with the functest build's flags and walked from the registered entry points of main.c."""
+    the wraps), preprocessed with the functest build's flags and walked from the entry points of the runner's active registrations
+    (`runner_registrations`)."""
     root = Path(root)
     d = root / FUNCTEST_DIR
     paths = [f"{FUNCTEST_DIR}/{p.name}" for p in sorted(d.glob("*.c")) if p.name not in NOT_FIXTURES]
-    entries = fixture_entries((d / "main.c").read_text(errors="replace"))
+    if registrations is None:
+        registrations = runner_registrations(root, flags, cc)
     jobs = jobs or min(16, os.cpu_count() or 4)
+
+    def scan(rel):
+        heads, decls = {}, {}
+        return file_scope(STRING_RE.sub('""', project_text(fixture_preprocess(root, rel, flags, cc))), heads, decls), heads, decls
+
     with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
-        tus = dict(zip(paths, pool.map(lambda rel: fixture_defs(fixture_preprocess(root, rel, flags, cc)), paths)))
-    return reached_refs(tus, entries)
-
-
-def registry_names(text):
-    return set(REGISTRY_RE.findall(text))
+        got = dict(zip(paths, pool.map(scan, paths)))
+    return reached_refs({p: g[0] for p, g in got.items()}, set(registrations.values()),
+                        {p: g[1] for p, g in got.items()}, {p: g[2] for p, g in got.items()})
 
 
 def registry_targets(names, links):
@@ -518,8 +881,8 @@ def scan_tree(root, jobs=None):
 def run(root):
     scanned, links = scan_tree(root)
     replaced, alias = replaced_symbols()
-    registry = registry_names((Path(root) / FUNCTEST_DIR / "main.c").read_text())
-    recs = classify(scanned, registry, load_fixtures(root), tree_families(root), replaced, alias, links)
+    regs = runner_registrations(root)
+    recs = classify(scanned, set(regs), load_fixtures(root, registrations=regs), tree_families(root), replaced, alias, links)
     for r in recs:
         r["where"] = def_line(root, r.pop("_files"), r["name"], r.pop("_source"))
         del r["body"]

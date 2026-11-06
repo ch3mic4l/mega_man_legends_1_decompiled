@@ -274,8 +274,91 @@ def test_a_fixture_local_definition_is_not_a_reference(tmp_path):
     assert got == {"src/pc/functest/a.c": {"func_80012345": ""}}
 
 
-def test_fixture_entries():
-    assert uf.fixture_entries(MAIN_C + '/* { "c", functest_c }, */\n') == {"functest_a", "functest_b"}
+@needs_gcc
+def test_an_address_only_initialiser_calls_nothing(tmp_path):
+    got = fixtures(tmp_path, {"a.c": 'int functest_a(void) { void (*p)(void) = func_80012345; (void)p; return 0; }\n'})
+    assert got == {}
+
+
+@needs_gcc
+def test_a_helper_named_but_not_called_runs_nothing(tmp_path):
+    got = fixtures(tmp_path, {"a.c": ('static void helper(void) { func_80012345(); }\n'
+                                      'int functest_a(void) { (void)helper; return 0; }\n')})
+    assert got == {}
+
+
+@needs_gcc
+def test_a_table_named_but_not_called_runs_nothing(tmp_path):
+    got = fixtures(tmp_path, {"a.c": ('static void (*const table[])(void) = { func_80012345 };\n'
+                                      'int functest_a(void) { (void)table; return 0; }\n')})
+    assert got == {}
+
+
+@needs_gcc
+def test_a_partly_used_table_credits_only_the_called_entry(tmp_path):
+    got = fixtures(tmp_path, {"a.c": ('static void (*const table[])(void) = { func_80012345, func_80012346 };\n'
+                                      'int functest_a(void) { table[0](); return 0; }\n')})
+    assert got == {"src/pc/functest/a.c": {"func_80012345": "table"}}
+
+
+@needs_gcc
+def test_a_designated_or_variably_indexed_table_entry(tmp_path):
+    got = fixtures(tmp_path, {"a.c": (
+        'static void (*const t1[])(void) = { [2] = func_80012345, [0] = func_80012346 };\n'
+        'static void (*const t2[])(void) = { func_80012347, func_80012348 };\n'
+        'int functest_a(int i) { t1[2](); t2[i](); return 0; }\n')})
+    assert got == {"src/pc/functest/a.c": {"func_80012345": "t1", "func_80012347": "t2", "func_80012348": "t2"}}
+
+
+@needs_gcc
+def test_pointer_flows_into_called_parameters_locals_globals_and_fields(tmp_path):
+    got = fixtures(tmp_path, {"a.c": (
+        'typedef void Fn(int);\n'
+        'typedef struct { const char *n; Fn *run; Fn *other; } Row;\n'
+        'static Fn *hook;\n'
+        'static void run(const char *name, Fn *fn) { (void)name; fn(1); }\n'
+        'static void each(const Row *r) { r->run(2); }\n'
+        'static const Row row = { "r", .run = func_8001000A, .other = func_8001000B };\n'
+        'static void never(Fn *fn) { (void)fn; }\n'
+        'int functest_a(int f) {\n'
+        '    Fn *p;\n'
+        '    run("x", func_80010001);\n'
+        '    run("y", f ? func_80010002 : (Fn *)func_80010003);\n'
+        '    p = &func_80010004; (*p)(3);\n'
+        '    hook = func_80010005; hook(4);\n'
+        '    never(func_80010006);\n'
+        '    each(&row);\n'
+        '    return 0;\n'
+        '}\n')})
+    assert got == {"src/pc/functest/a.c": {"func_80010001": "", "func_80010002": "", "func_80010003": "", "func_80010004": "",
+                                           "func_80010005": "", "func_8001000A": "row"}}
+
+
+@needs_gcc
+def test_an_entry_point_is_its_unique_external_definition(tmp_path):
+    # b.c's static functest_a is not the registered entry (internal linkage): nothing calls it, so func_80012345 is untested
+    got = fixtures(tmp_path, {
+        "a.c": 'int functest_a(void) { return 0; }\n',
+        "b.c": 'static int functest_a(void) { func_80012345(); return 0; }\nint functest_b(void) { return 0; }\n'})
+    assert got == {}
+
+
+@needs_gcc
+def test_an_ambiguous_entry_point_reaches_nothing(tmp_path):
+    got = fixtures(tmp_path, {
+        "a.c": 'int functest_a(void) { func_80012345(); return 0; }\n',
+        "b.c": 'int functest_a(void) { func_80012346(); return 0; }\n'})
+    assert got == {}
+
+
+@needs_gcc
+def test_a_static_is_reached_only_by_calls_in_its_own_unit(tmp_path):
+    got = fixtures(tmp_path, {
+        "a.c": ('static void helper(void) { func_80012345(); }\nstatic void func_80012346(void) { }\n'
+                'int functest_a(void) { return 0; }\n'),
+        "b.c": 'void helper(void);\nvoid func_80012346(void);\nint functest_b(void) { helper(); func_80012346(); return 0; }\n'})
+    # b.c's calls name external symbols: neither a.c's static helper (so not func_80012345) nor a.c's static func_80012346
+    assert got == {"src/pc/functest/b.c": {"func_80012346": ""}}
 
 
 def test_file_scope_kinds():
@@ -285,9 +368,45 @@ def test_file_scope_kinds():
                     "g": (False, [("function", " return a; ")])}
 
 
-def test_registry_names():
-    text = 'static const Test tests[] = {\n    { "st0a_func_8010F1F0", functest_st0a_8010F1F0 },\n    {"func_1",functest_1},\n};\n'
-    assert uf.registry_names(text) == {"st0a_func_8010F1F0", "func_1"}
+FT_FLAGS = ["-undef", "-nostdinc", f"-I{uf.FUNCTEST_DIR}"]
+
+
+@needs_gcc
+def test_runner_registrations_come_from_the_active_tests_initialiser(tmp_path):
+    write(tmp_path, "src/pc/functest/main.c", (
+        'typedef struct { const char *name; int (*run)(void); } Test;\n'
+        '/* { "commented", functest_commented }, */\n'
+        'static const char *other[] = { "x" };\n'
+        'static const Test tests[] = {\n'
+        '    { "st0a_func_8010F1F0", functest_st0a_8010F1F0 },\n'
+        '#if 0\n'
+        '    { "disabled", functest_disabled },\n'
+        '#endif\n'
+        '    {"func_1",functest_1},\n'
+        '};\n'))
+    assert uf.runner_registrations(tmp_path, FT_FLAGS) == {"st0a_func_8010F1F0": "functest_st0a_8010F1F0", "func_1": "functest_1"}
+
+
+@needs_gcc
+def test_a_runner_with_no_tests_initialiser_is_an_error(tmp_path):
+    write(tmp_path, "src/pc/functest/main.c", '#if 0\nstatic const Test tests[] = { { "a", functest_a } };\n#endif\n')
+    with pytest.raises(progress.ScanError):
+        uf.runner_registrations(tmp_path, FT_FLAGS)
+
+
+DISABLED_C = 'static const Test tests[] = {\n    { "a", functest_a },\n#if 0\n    { "c", functest_c },\n#endif\n};\n'
+ACTIVE_C = 'static const Test tests[] = {\n    { "a", functest_a },\n    { "c", functest_c },\n};\n'
+ENTRY_C_FIXTURE = {"c.c": 'int functest_c(void) { func_80012345(); return 0; }\n'}
+
+
+@needs_gcc
+def test_a_row_under_if_0_is_no_entry_point(tmp_path):
+    assert fixtures(tmp_path, ENTRY_C_FIXTURE, main=DISABLED_C) == {}
+
+
+@needs_gcc
+def test_an_active_row_is_an_entry_point(tmp_path):
+    assert fixtures(tmp_path, ENTRY_C_FIXTURE, main=ACTIVE_C) == {"src/pc/functest/c.c": {"func_80012345": ""}}
 
 
 # --- the unit scan (the real cpp) ----------------------------------------------------------------
