@@ -55,6 +55,8 @@ void pc_clock_release(void);
  *   4. the observer, if one is set (pc_clock_set_vblank_observer);
  *   5. the VSyncCallback function.
  * Steps 2 to 5 are skipped, not delayed, while vblank handling is off (StopCallback).
+ * Sound (sound_clock.h): the output is rendered up to the boundary before step 2, and the sequencer tick follows step 5
+ * (after the callback returns); voices render through a suppressed stretch. pc_clock_advance renders up to its end.
  *
  * Re-entrancy. A callback, CD or vblank, may call the library, and a blocking library call moves time through here again:
  *   * a nested call moves time to its own end and delivers what falls due on the way, vblanks included, inside the callback;
