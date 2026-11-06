@@ -1027,9 +1027,9 @@ render gets the whole-frame difference and the tenths (0..9) carry. One vblank =
    vblank stops here, as the counter, pad and callback do (A7);
 3. the counter, the pad refresh, the observer (as before);
 4. `pc_sound_vblank_cover()` as a run of the game's vblank callback starts, the callback, then `pc_sound_vblank_seq()`: one
-   sequencer tick (`seq_tick`, `SsSetTickMode(1)`, once per vblank) for every enabled vblank the run covered. A vblank that falls
-   due inside the callback (a nested advance) is seen but not covered: its tick follows the re-run (A3). A vblank gets its tick
-   whether or not the game set a callback;
+   sequencer tick (`seq_tick`, `SsSetTickMode(1)`, once per vblank) for every enabled vblank the run covered, after a latched
+   tick when one is due (LATCH below). A vblank that falls due inside the callback (a nested advance) is seen but not covered:
+   its tick follows the re-run (A3). A vblank gets its tick whether or not the game set a callback;
 5. at the end of each `pc_clock_advance`, `pc_sound_sync()` again.
 
 An API event that changes the voices (a key-on, a register write; the libspu/libsnd HLE, S8/S9) calls `pc_sound_sync()` first;
@@ -1038,9 +1038,16 @@ An API event that changes the voices (a key-on, a register write; the libspu/lib
 **[A] choices** (unmeasured; the study's S2 probe would settle the first):
 - The sequencer tick of a vblank whose callbacks are suppressed (`StopCallback`): **SKIP** (default, lost like the counter, pad
   and callback) or **LATCH** (`pc_sound_set_seq_suppressed`: one tick held, like the single `I_STAT` vblank bit, delivered after
-  the callback of the first vblank after the stretch). The voices render through the stretch either way.
-- `pc_clock_reset` drops ticks owed to vblanks no callback run covered and a latched tick, and keeps the frame accumulator
-  (anchor and remainder); `pc_sound_reset` restarts all of it at the current tick and keeps the sink.
+  the callback of the first vblank after the stretch). The voices render through the stretch either way. **The latch rule:** a
+  latched tick is delivered only by the post-hook (`pc_sound_vblank_seq`) of a callback run whose cover came after the latch
+  was set. A latch set during the run being completed (a suppressed vblank nested in its callback) stays pending for the next
+  run, so that run's own vblank still gets exactly one tick. Latches and covers draw numbers from one sequence (`held` = the
+  oldest pending latch, `last_latch` the newest, `cover_gen` the last cover): the post-hook delivers when `held < cover_gen`,
+  one tick for all the latches before its cover, and keeps those after it as one. A change of mode drops every pending latch
+  (setting the mode it already has keeps them).
+- `pc_clock_reset` (and `pc_sound_clock_reset` alone) drops every tick not yet given (owed to vblanks no callback run covered,
+  and the covered one of a run in progress when called inside a callback) and every pending latch, and keeps the frame
+  accumulator (anchor and remainder); `pc_sound_reset` restarts all of it at the current tick and keeps the sink.
 - Time never runs back in the CD model; if it did, the accumulator re-anchors without rendering.
 
 **XA into the sink.** The drive's XA sink already gives `CdMix`-processed stereo (`pc_xa_mix`) at 37,800 or 18,900 Hz.
