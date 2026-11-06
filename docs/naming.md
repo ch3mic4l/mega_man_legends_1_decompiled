@@ -2690,3 +2690,5 @@ add rows of the table above here.
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `st1a 0x80118440` | `func_80118440` | func | kept (MATCHING): copies the prior pose, dispatches a step with the cursor block, updates the byte sequences and animation, and gates func_8002C8CC on block byte +0x12. The object kind is unknown. Locals: header, obj, anim_id, cursor_block. |
+| `st0d func_80102068` | `func_80102068` (retained) | func | Behaviour (m7-solsw127 r1): Copies the actor motion to its previous-frame fields, dispatches D_8010D440[f08] with its init cursor, then updates the animation when fAC changes. The actor kind is unidentified, and the st17 family member is outside this pool. |
+| `st0d func_80103828` | `func_80103828` (retained) | func | Behaviour (m7-solsw127 r1): Copies actor motion to its previous-frame fields, calls the state and init-script steps, then updates animation when fAC changes. The actor kind is unidentified; the function and shared globals retain their address names. |
