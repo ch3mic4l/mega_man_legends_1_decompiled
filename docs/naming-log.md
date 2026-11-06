@@ -3049,3 +3049,5 @@ Entire functions were restored when a naming edit selected an inherited lint iss
 | `st05/text_80110214.c:func_80110970` | `arg0` → `rec` | inherited extent/prototype/layout finding |
 
 Remaining work per overlay: st14 retains the deferred functions above and the busy tint family; st05 retains its deferred functions and the busy distance family. Any remaining short identifiers not tied to a certain role are preserved. Pre-existing behavioral prose was not rewritten. The st14 `func_8010E454` comment/name proposal also awaits its inherited form findings. Protected st14 `func_8010D984` and `func_8010D9F8` remain assembly; the other explicitly protected symbols are outside the edited definitions. Final check results and the exact tested revision are recorded in the task report.
+
+Final review follow-up: the new `func_8012478C` human comment is above its FUNCTIONAL `#ifdef NON_MATCHING` guard, as the naming rule requires. The two naming-table proposals use full behavior sentences. No additional names or behavior changes.

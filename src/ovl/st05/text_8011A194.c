@@ -6101,11 +6101,11 @@ void func_801245DC(StgRec *r) {
 
 s32 func_8004AE88(u16 *angle, s32 flags);
 extern s32 D_800B51D0;
-#ifdef NON_MATCHING
 /* Steps the record's vertical offset and movement while turning f56.
  * f66 turns toward the player; func_8004B414 supplies collision flags.
  * Without a collision, the saved height approaches the floor probe; otherwise
  * func_8004AE88 updates f66. The object identity is unknown. */
+#ifdef NON_MATCHING
 void func_8012478C(StgRec *rec) {
     StgSubCC *sub = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout: the sub-record starts at +0xCC */
     u16 floor_height_bits;
