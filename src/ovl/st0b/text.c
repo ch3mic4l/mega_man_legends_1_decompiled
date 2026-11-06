@@ -135,35 +135,35 @@ void func_80100598(void) {
 s32 Sce_flag_test(u32 arg0);
 
 /* Step handler on f04. 0: f04 = 1 when Sce_flag_test(0x1C) is 0, else 2. 1: when Sce_flag_test(0x1B) is not 0, func_8001DDE4(0x21) and f04 = 0xFF. 2: when Sce_flag_test(0x1F) is not 0, func_8001DDE4(0x26) and f04 = 0xFF. */
-void func_801005EC(StgRec *arg0) {
-    switch (arg0->f04) {
+void func_801005EC(StgRec *rec) {
+    switch (rec->f04) {
     case 0:
         if (Sce_flag_test(0x1C) == 0) {
-            arg0->f04 = 1;
+            rec->f04 = 1;
         } else {
-            arg0->f04 = 2;
+            rec->f04 = 2;
         }
         return;
     case 1:
         if (Sce_flag_test(0x1B) != 0) {
             func_8001DDE4(0x21);
-            arg0->f04 = 0xFF;
+            rec->f04 = 0xFF;
         }
         return;
     case 2:
         if (Sce_flag_test(0x1F) != 0) {
             func_8001DDE4(0x26);
-            arg0->f04 = 0xFF;
+            rec->f04 = 0xFF;
         }
         return;
     }
 }
 
 /* When f05 is 0 and Sce_flag_test(0x1D) is not 0: func_8001DDE4(0x23) and f05 = 0xFF. */
-void func_8010069C(StgRec *arg0) {
-    if (arg0->f05 == 0 && Sce_flag_test(0x1D) != 0) {
+void func_8010069C(StgRec *rec) {
+    if (rec->f05 == 0 && Sce_flag_test(0x1D) != 0) {
         func_8001DDE4(0x23);
-        arg0->f05 = 0xFF;
+        rec->f05 = 0xFF;
     }
 }
 
@@ -172,8 +172,8 @@ extern u8 D_80119890[];
 extern u8 D_80119898[];
 
 /* Step handler on f04. 0: when Sce_flag_test(0x27) is not 0, func_8001DF10 of D_80119890 (Sce_flag_test(0x54) not 0) or D_80119898 and f04 = 0xFF; else func_8001DF10(D_80119890) and f04 = 0xFF when Sce_flag_test(0x29) is not 0, else 1. 1: when Sce_flag_test(0x29) is not 0, func_8001DDE4(0x27) and f04 = 0xFF. */
-void func_801006F0(StgRec *arg0) {
-    s32 s = arg0->f04; /* signed local: the original compares with slti, not sltiu; the if chain (no jump table) follows the asm order */
+void func_801006F0(StgRec *rec) {
+    s32 s = rec->f04; /* signed local: the original compares with slti, not sltiu; the if chain (no jump table) follows the asm order */
 
     if (s != 1) {
         if (s >= 2) {
@@ -184,28 +184,28 @@ void func_801006F0(StgRec *arg0) {
         }
         if (Sce_flag_test(0x27) != 0) {
             func_8001DF10(Sce_flag_test(0x54) != 0 ? D_80119890 : D_80119898);
-            arg0->f04 = 0xFF;
+            rec->f04 = 0xFF;
         } else {
             func_8001DF10(D_80119890);
             if (Sce_flag_test(0x29) != 0) {
-                arg0->f04 = 0xFF;
+                rec->f04 = 0xFF;
             } else {
-                arg0->f04 = 1;
+                rec->f04 = 1;
             }
         }
     } else {
         if (Sce_flag_test(0x29) != 0) {
             func_8001DDE4(0x27);
-            arg0->f04 = 0xFF;
+            rec->f04 = 0xFF;
         }
     }
 }
 
 /* When f04 is 0: func_8001DF10(D_80119890) and f04 = 0xFF. */
-void func_801007BC(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+void func_801007BC(StgRec *rec) {
+    if (rec->f04 == 0) {
         func_8001DF10(D_80119890);
-        arg0->f04 = 0xFF;
+        rec->f04 = 0xFF;
     }
 }
 
@@ -246,25 +246,25 @@ extern u8 D_80119CAC[];
  * func_8003187C(the f24 record) and func_8001EAE8 at D_801198AC, +0x14 and +0x28. 4: when func_8001D878() is not 0: func_8001F1DC(), D_800BC7F0 = D_801199B0,
  * fA4 = D_80119CAC, f05 = 0, state &= 1, f04++. Every call then runs func_80101110(D_80119D04, D_80119D04, D_80119D04, 2), sets mask 1 of state when func_8001DE84() is not 0,
  * and ends with func_8001EC0C() and func_8001F070(). */
-void func_80100844(StgRec *arg0) {
+void func_80100844(StgRec *rec) {
     PL_WORK *pl;
     StgRec *obj;
 
     pl = (PL_WORK *)D_800B51B0;
-    switch (arg0->f05) {
+    switch (rec->f05) {
     case 0:
         func_8002EE90(0x7E, 0x80);
         func_8001E6C0(0, 0, 0);
-        arg0->state = 0x80;
-        *(u32 *)((u8 *)arg0 + 0x0C) = 0; /* PS1-layout */
+        rec->state = 0x80;
+        *(u32 *)((u8 *)rec + 0x0C) = 0; /* PS1-layout */
         D_800BC7F0 = PS1_A(&D_80119960);
-        ((StgHdlRec *)arg0)->fA4 = PS1_A(&D_80119C9C); /* PS1-layout */
+        ((StgHdlRec *)rec)->fA4 = PS1_A(&D_80119C9C); /* PS1-layout */
         func_8001EAE8(D_801198AC);
-        obj = PS1_P(StgRec, arg0->f24);
+        obj = PS1_P(StgRec, rec->f24);
         obj->f09 = 9;
         obj->state = 0;
         func_80101070(0, 0);
-        arg0->f05++;
+        rec->f05++;
         break;
     case 1:
         if (func_80042238((u8 *)pl) != 0) {
@@ -272,38 +272,38 @@ void func_80100844(StgRec *arg0) {
             pl->f09 = 0;
             pl->f00 |= 1;
             pl->fBD |= 0x10;
-            arg0->f05++;
+            rec->f05++;
         }
         break;
     case 2:
         func_80017C30(2);
         Cd_enqueue_6(0x7D);
-        arg0->f05++;
+        rec->f05++;
         break;
     case 3:
         if ((D_80098A72 == 0) && (Cd_is_busy() == 0)) {
             Cd_enqueue_4_id(0x2000000D);
-            func_8003187C(PS1_P(u8, arg0->f24));
+            func_8003187C(PS1_P(u8, rec->f24));
             func_8001EAE8(D_801198AC);
             func_8001EAE8(D_801198AC + 0x14);
             func_8001EAE8(D_801198AC + 0x28);
-            arg0->f05++;
+            rec->f05++;
         }
         break;
     case 4:
         if (func_8001D878() != 0) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(&D_801199B0);
-            ((StgHdlRec *)arg0)->fA4 = PS1_A(&D_80119CAC); /* PS1-layout */
-            arg0->f05 = 0;
-            arg0->state &= 1;
-            arg0->f04++;
+            ((StgHdlRec *)rec)->fA4 = PS1_A(&D_80119CAC); /* PS1-layout */
+            rec->f05 = 0;
+            rec->state &= 1;
+            rec->f04++;
         }
         break;
     }
     func_80101110(D_80119D04, D_80119D04, D_80119D04, 2);
     if (func_8001DE84() != 0) {
-        arg0->state |= 1;
+        rec->state |= 1;
     }
     func_8001EC0C();
     func_8001F070();
@@ -390,14 +390,14 @@ void func_80100C34(StgHdlRec *h) {
 
 /* By f10. 0: the record at f24 gets f09 = 2, state = 0, f0D = 0. 0x28: f0D of the record at f28 = 0. 0x32: f0D of the record at f2C = 0. */
 void func_80100CAC(StgHdlRec *h) {
-    StgRec *temp_v0;
+    StgRec *child;
 
     switch (((StgRec *)h)->f10) {
     case 0:
-        temp_v0 = PS1_P(StgRec, ((StgRec *)h)->f24);
-        temp_v0->f09 = 2;
-        temp_v0->state = 0;
-        temp_v0->f0D = 0;
+        child = PS1_P(StgRec, ((StgRec *)h)->f24);
+        child->f09 = 2;
+        child->state = 0;
+        child->f0D = 0;
         return;
     case 0x28:
         PS1_P(StgRec, ((StgRec *)h)->f28)->f0D = 0;
@@ -411,11 +411,11 @@ void func_80100CAC(StgHdlRec *h) {
 
 /* When f10 is 0: func_8003187C on the records at f24 and f28, func_80031824 on the record at f2C, then func_80101070(0, 2). */
 void func_80100D10(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f10 == 0) {
-        func_8003187C(PS1_P(u8, arg0->f24));
-        func_8003187C(PS1_P(u8, arg0->f28));
-        func_80031824(PS1_P(u8, arg0->f2C));
+    StgRec *rec = (StgRec *)h;
+    if (rec->f10 == 0) {
+        func_8003187C(PS1_P(u8, rec->f24));
+        func_8003187C(PS1_P(u8, rec->f28));
+        func_80031824(PS1_P(u8, rec->f2C));
         func_80101070(0, 2);
     }
 }
@@ -423,10 +423,10 @@ void func_80100D10(StgHdlRec *h) {
 /* When f10 is 0x1E: two calls of func_80031618(); each result, when not NULL, gets kind = 1, f2 = 5, f0C = 5, f0E = 2, f1C = -0x1068, f1E = -0x1CF, f0D = 0 and f20 = -0x15EF
  * (first) or -0x1630 (second). */
 void func_80100D74(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *rec = (StgRec *)h;
     StgFx *fx;
 
-    if (arg0->f10 == 0x1E) {
+    if (rec->f10 == 0x1E) {
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
             fx->kind = 1;
@@ -456,8 +456,8 @@ extern u8 D_801198FC[];
 
 /* When f10 is 0: func_8001EAE8 at D_801198FC, +0x14, +0x28, +0x3C and +0x50. */
 void func_80100E2C(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f10 == 0) {
+    StgRec *rec = (StgRec *)h;
+    if (rec->f10 == 0) {
         func_8001EAE8(D_801198FC);
         func_8001EAE8(D_801198FC + 0x14);
         func_8001EAE8(D_801198FC + 0x28);
@@ -501,22 +501,22 @@ void func_80100E8C(StgHdlRec *h) {
 
 /* When f10 is 0xA: f0D of the record at f28 = 0. */
 void func_80100F84(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f10 == 0xA) {
-        PS1_P(StgRec, arg0->f28)->f0D = 0;
+    StgRec *rec = (StgRec *)h;
+    if (rec->f10 == 0xA) {
+        PS1_P(StgRec, rec->f28)->f0D = 0;
     }
 }
 
 /* When f10 is 0: the record at f24 gets f09 = 5 and state = 0; the record at f28 gets f09 = 4. */
 void func_80100FA8(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
-    StgRec *temp_v1;
+    StgRec *rec = (StgRec *)h;
+    StgRec *child;
 
-    if (arg0->f10 == 0) {
-        temp_v1 = PS1_P(StgRec, arg0->f24);
-        temp_v1->f09 = 5;
-        temp_v1->state = 0;
-        PS1_P(StgRec, arg0->f28)->f09 = 4;
+    if (rec->f10 == 0) {
+        child = PS1_P(StgRec, rec->f24);
+        child->f09 = 5;
+        child->state = 0;
+        PS1_P(StgRec, rec->f28)->f09 = 4;
     }
 }
 
@@ -546,13 +546,13 @@ void func_80100FDC(StgHdlRec *h) {
 
 /* When f10 is 0: the record at f28 gets f09 = 5 and state = 0. */
 void func_80101048(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
-    StgRec *temp_v1;
+    StgRec *rec = (StgRec *)h;
+    StgRec *child;
 
-    if (arg0->f10 == 0) {
-        temp_v1 = PS1_P(StgRec, arg0->f28);
-        temp_v1->f09 = 5;
-        temp_v1->state = 0;
+    if (rec->f10 == 0) {
+        child = PS1_P(StgRec, rec->f28);
+        child->f09 = 5;
+        child->state = 0;
     }
 }
 
@@ -564,16 +564,16 @@ extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
-/* Stores D_800C356C = -1, D_800C356D = 0, D_800C356E = 0xB, D_800C356F = arg1, D_800C3570 = D_800C3571 = 0xFF. When arg0 is not 0: D_800C3560 = 0xA00, D_800C3562 = -0x262,
+/* Stores D_800C356C = -1, D_800C356D = 0, D_800C356E = 0xB, D_800C356F = entry, D_800C3570 = D_800C3571 = 0xFF. When use_offset is not 0: D_800C3560 = 0xA00, D_800C3562 = -0x262,
  * D_800C3564 = -0x2000, D_800C356A = 0x600; otherwise those four are 0. */
-void func_80101070(s32 arg0, s32 arg1) {
+void func_80101070(s32 use_offset, s32 entry) {
     D_800C356C = -1;
     D_800C356E = 0xB;
-    D_800C356F = arg1;
+    D_800C356F = entry;
     D_800C356D = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;
-    if (arg0 != 0) {
+    if (use_offset != 0) {
         D_800C3560 = 0xA00;
         D_800C3562 = -0x262;
         D_800C3564 = -0x2000;

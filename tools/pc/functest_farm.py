@@ -333,10 +333,9 @@ class Remote:
     def farm(self, cwd, args, **kw):
         return self.text(f"cd {q(cwd)} && farm {args}", **kw)
 
-    def records(self, cwd, prefix, active=False, ids=()):
-        """The farm's own records of this run's jobs: cwd == the run folder and key starting with `prefix`. Read from `farm ls -a --json` (plain
-        `ls` lists only the newest ~200 records, which other lanes' jobs push this run's out of); a known job id still missing there is asked
-        for by `farm status ID --json` (all of them over one ssh)."""
+    def ls_all(self, cwd, active=False):
+        """`farm ls -a --json` (`--active` added when asked): the newest LS_ALL_CAP records (plain `ls` gives only the newest ~200, and
+        `--active` filters after that cut, so it is capped too)."""
         rc, out, err = self.farm(cwd, "ls -a --json" + (" --active" if active else ""))
         if rc != 0:
             raise FarmError(f"`farm ls -a --json` failed (exit {rc}): {(err or out).strip()[:200]}")
@@ -344,23 +343,98 @@ class Remote:
             recs = json.loads(out)
         except ValueError as e:
             raise FarmError(f"`farm ls -a --json` gave unparsable output: {e}") from e
-        mine = [r for r in recs if r.get("cwd") == cwd and str(r.get("key") or "").startswith(prefix)]
+        if not isinstance(recs, list):
+            raise FarmError("`farm ls -a --json` gave no list")
+        return [r for r in recs if isinstance(r, dict)]
+
+    def statuses(self, cwd, ids):
+        """{id: record, or None when the farm has forgotten the job} for every id, by `farm status ID --json` (all of them over one ssh).
+        FarmError unless every id got exactly one parsable answer."""
+        ids = sorted(set(ids))
+        if not ids:
+            return {}
+        rc, out, err = self.text(f"cd {q(cwd)} && for j in " + " ".join(q(j) for j in ids)
+                                 + "; do printf '%s ' \"$j\"; farm status \"$j\" --json || exit; echo; done", timeout=60 + 5 * len(ids))
+        if rc != 0:
+            raise FarmError(f"`farm status --json` failed (exit {rc}): {(err or out).strip()[:200]}")
+        got = {}
+        for line in out.splitlines():
+            if not line.strip():
+                continue
+            j, _, js = line.strip().partition(" ")
+            if j not in ids or j in got:
+                raise FarmError(f"`farm status --json` gave an answer for an id not asked for once: {j[:40]!r}")
+            try:
+                r = json.loads(js)
+            except ValueError as e:
+                raise FarmError(f"`farm status --json {j}` gave unparsable output: {e}") from e
+            if isinstance(r, list):
+                r = r[0] if r else None
+            got[j] = r if isinstance(r, dict) else None
+        if len(got) != len(ids):
+            raise FarmError(f"`farm status --json` answered for {len(got)} of {len(ids)} jobs")
+        return got
+
+    def view(self, cwd, ids=()):
+        """A FarmView for stale-folder sweeps: `farm ls -a --json`, plus statuses() of the known `ids` not in that list. FarmError on any
+        doubt (the caller then keeps every folder)."""
+        listed = self.ls_all(cwd)
+        have = {r.get("id") for r in listed}
+        return FarmView(listed, self.statuses(cwd, [j for j in set(ids) if j not in have]))
+
+    def records(self, cwd, prefix, active=False, ids=()):
+        """The farm's own records of this run's jobs: cwd == the run folder and key starting with `prefix`. Read from `farm ls -a --json` (plain
+        `ls` lists only the newest ~200 records, which other lanes' jobs push this run's out of); a known job id still missing there is asked
+        for by `farm status ID --json` (all of them over one ssh)."""
+        mine = [r for r in self.ls_all(cwd, active) if r.get("cwd") == cwd and str(r.get("key") or "").startswith(prefix)]
         lost = [] if active else sorted(set(ids) - {r.get("id") for r in mine})
-        if lost:
-            rc, out, err = self.text(f"cd {q(cwd)} && for j in " + " ".join(q(j) for j in lost) + "; do farm status \"$j\" --json || exit; echo; done")
-            if rc != 0:
-                raise FarmError(f"`farm status --json` failed (exit {rc}): {(err or out).strip()[:200]}")
-            for line in out.splitlines():
-                line = line.strip()
-                if not line:
-                    continue
-                try:
-                    r = json.loads(line)
-                except ValueError as e:
-                    raise FarmError(f"`farm status --json` gave unparsable output: {e}") from e
-                if isinstance(r, dict) and r.get("cwd") == cwd and str(r.get("key") or "").startswith(prefix):
-                    mine.append(r)
+        for r in self.statuses(cwd, lost).values():
+            if isinstance(r, dict) and r.get("cwd") == cwd and str(r.get("key") or "").startswith(prefix):
+                mine.append(r)
         return mine
+
+
+LS_ALL_CAP = 2001                       # `farm ls -a` lists the newest 2001 records by submit time (/opt/farm-cli/farm: zrevrange(0, 2000))
+FARM_ACTIVE = frozenset(("queued", "starting", "running"))
+VERDICT_MARGIN = 600.0                  # seconds: a folder made this long after the list's oldest submit has all its jobs in the list
+
+
+def job_active(r):
+    return bool(r.get("active")) or r.get("state") in FARM_ACTIVE
+
+
+class FarmView:
+    """What the farm knows, for the stale-folder sweeps of pc_farm_build and permute_farm (the `farm ls` cap: a busy run must never be
+    swept because its job fell off the list). `listed` = `farm ls -a --json`, `found` = {id: record or None} for known ids not listed."""
+
+    def __init__(self, listed, found):
+        self.listed, self.found = listed, found
+        self.byid = {r.get("id"): r for r in listed}
+        times = [float(r["submitted"]) for r in listed if isinstance(r.get("submitted"), (int, float))]
+        # a list shorter than the cap is complete; a full one covers only jobs submitted at or after its oldest submit
+        self.since = None if len(listed) < LS_ALL_CAP else (min(times) if times else math.inf)
+
+    def verdict(self, path, created=None, ids=(), ended=False, ids_complete=False, margin=VERDICT_MARGIN):
+        """-> "busy", "free" or "unknown" (keep it: cannot tell) for a run folder at `path` made at `created` (epoch s, None unknown) whose
+        recorded job ids are `ids` and whose own end marker says its last job ended (`ended`). busy: an active listed job runs in it or
+        below it, or a recorded job is active. free: its end marker says so, or the list is complete, or the folder was made `margin` s
+        after the list's oldest submit (so any job of it is listed), or, only when `ids_complete` (the caller proves `ids` name every job
+        the folder ever had), every recorded job was found and none is active (None = forgotten = long ended). Best-effort ids alone never
+        prove a folder free: an unrecorded later job may run past the list's cap. Anything else: unknown."""
+        def inside(r):
+            c = str(r.get("cwd") or "")
+            return c == path or c.startswith(path + "/")
+        if any(job_active(r) and inside(r) for r in self.listed):
+            return "busy"
+        ids = list(ids)
+        known = {j: (self.byid[j] if j in self.byid else self.found[j]) for j in ids if j in self.byid or j in self.found}
+        if any(r is not None and job_active(r) for r in known.values()):
+            return "busy"
+        if ended or (ids_complete and ids and len(known) == len(ids)):
+            return "free"
+        if self.since is None or (created is not None and created >= self.since + margin):
+            return "free"
+        return "unknown"
 
 
 def sha256_file(path):
