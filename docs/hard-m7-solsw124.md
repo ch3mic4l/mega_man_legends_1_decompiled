@@ -51,3 +51,11 @@ Replace the early `St19Ent *cursor` local by `(St19Ent *)obj->f4E0` at both scri
 The asm keeps the address in s1 across the first script call. Repeated passes of this address do
 not supply the distinct field accesses required by the typed-sub-record ruling (2026-10-26,
 2026-11-02); the early-load ruling (2026-11-03) does not cover address arithmetic.
+
+### `func_80109F28` — unchanged FUNCTIONAL
+
+The original D7 body scratch-matches. No earlier hard-log entry was found for this function.
+Inline `(St19Ent *)obj->f4E0` at all script calls, removing the address held before the animation
+call: **16 differing lines, score 949, 160/172 bytes**. No promotion; original restored.
+The typed-pointer and early-load rulings do not permit the original single-purpose address.
+No distinct cursor field is accessed by this function.
