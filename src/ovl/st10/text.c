@@ -2724,10 +2724,10 @@ void func_80105088(StgRec *obj) {
 }
 
 extern u8 D_800C4C48[]; /* main's scene record */
-/* Turns the record's heading f56 toward the player with func_80031BEC, in three states: state 0 sets the
- * turn step f64 and a countdown in sub f4; state 1 turns until the countdown ends, then sets fAC; state 2
- * turns until fA7 goes negative, then restarts the countdown in state 1. While turning it sets mask 0x01
- * of the sub flags when byte 0 of the scene record (D_800C4C48) is 0. */
+/* Turns the record toward the player with func_80031BEC, at a step set from the starting angle. It
+ * alternates two turning phases timed through the sub-record: one ends when its countdown runs out,
+ * the other when fA7 goes negative, which restarts the countdown. While turning it sets mask 0x01 of
+ * the sub flags when the scene record's first byte (D_800C4C48) is 0. */
 void func_801051A0(StgRec *obj) {
     StgSub *sub = (StgSub *)((u8 *)obj + 0x348); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
