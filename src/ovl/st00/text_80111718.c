@@ -3994,7 +3994,7 @@ void func_80118264(StgRec *rec) {
     func_801181E4((StgFx *)rec); /* the same effect record seen as StgFx (PS1-layout) */
 }
 
-/* Increments the byte at arg0 + 8. */
+/* Increments the byte at record_bytes + 8. */
 void func_801182AC(u8 *record_bytes) {
     /* PS1-layout: byte counter at +8 of an unidentified record */
     record_bytes[8]++;
@@ -4105,7 +4105,7 @@ void func_80118560(ObjHdr *h) {
 }
 
 /* The same function as st02's func_801052F4 (identical asm: tools/families.py). */
-StgFx *func_801185BC(u32 word28, s16 value2C, s16 value2E, s16 value30, u8 subtype) {
+StgFx *func_801185BC(u32 parent_address, s16 offset_x, s16 offset_y, s16 offset_z, u8 subtype) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -4114,20 +4114,20 @@ StgFx *func_801185BC(u32 word28, s16 value2C, s16 value2E, s16 value30, u8 subty
         fx->f2 = 6;
         fx->f3 = subtype;
         fx->f0D = 0;
-        fx->f28 = word28;
-        *(s16 *)((u8 *)fx + 0x2C) = value2C; /* PS1-layout */
-        *(s16 *)((u8 *)fx + 0x2E) = value2E; /* PS1-layout */
-        *(s16 *)((u8 *)fx + 0x30) = value30; /* PS1-layout */
+        fx->f28 = parent_address;
+        *(s16 *)((u8 *)fx + 0x2C) = offset_x; /* PS1-layout */
+        *(s16 *)((u8 *)fx + 0x2E) = offset_y; /* PS1-layout */
+        *(s16 *)((u8 *)fx + 0x30) = offset_z; /* PS1-layout */
         return fx;
     }
     return NULL;
 }
 
-/* e = func_80031618(); when non-NULL fills it with kind = 1, f2 = 9, f3 = arg4, f0C = 9, f0D =
+/* e = func_80031618(); when non-NULL fills it with kind = 1, f2 = 9, f3 = subtype, f0C = 9, f0D =
  * 1, f0E = 0x1E, f14 = 0x3D48002E, f22 = ((rand() & 3) << 5) + 0x20, f23 = 0, f18 =
- * 0x2E202020, f24 = 6. Adds rand() & 3 to each of arg0[0..2], then f28, f2C, f30 = those
- * halfwords (sign-extended) << 16, f38.x = arg1, f38.y = arg2 and the word at f38.z = arg3. */
-void func_80118648(s16 *position, s16 angle_x, s16 angle_y, s32 word3C, u8 subtype) {
+ * 0x2E202020, f24 = 6. Adds rand() & 3 to each of position[0..2], then f28, f2C, f30 = those
+ * halfwords (sign-extended) << 16, f38.x = pos38_x, f38.y = pos38_y and the word at f38.z = word3C. */
+void func_80118648(s16 *position, s16 pos38_x, s16 pos38_y, s32 word3C, u8 subtype) {
     StgFx *e;
 
     e = (StgFx *)func_80031618();
@@ -4149,8 +4149,8 @@ void func_80118648(s16 *position, s16 angle_x, s16 angle_y, s32 word3C, u8 subty
         e->f28 = (u32)(s32)position[0] << 0x10;
         e->f2C = (u32)(s32)position[1] << 0x10;
         e->f30 = (u32)(s32)position[2] << 0x10; /* stored before the f38 fields: the original's store order */
-        e->f38.x = angle_x;
-        e->f38.y = angle_y;
+        e->f38.x = pos38_x;
+        e->f38.y = pos38_y;
         *(s32 *)&e->f38.z = word3C;
     }
 }
