@@ -3181,3 +3181,138 @@ Naming-only cleanup, largest remaining default-name units first. Existing commen
 |---|---|---|
 | `func_80106278` | New short human comment | Body conditions, stores and calls only; all existing comments preserved. |
 | `func_80106F38` | New short human comment | Body conditions, stores and calls only; all existing comments preserved. |
+
+## m7-names22 r1 (2026-11-06)
+
+Naming-only st0b then st00, starting at `afc59c1aa8a21c87af021c7d47aea6ecd4286481`; no master merge. Existing comments, member tokens and executable forms are preserved. The exact source comparison reconstructs BASE using only the recorded identifier-token substitutions and eight new headers; it leaves comments and literals intact and never substitutes a token after `.` or `->`.
+
+No function, global or field names are applied. The 168 B `Stg_player_in_front_box` family (st0b `func_80109C08`) overlaps lane4, swfix and lane6 files. The 156 B animation-start family (st00 `func_801193D4`) also overlaps those lanes and st00 already has a separate `Stg_anim_start`; its numeric name stays. Protected functions and branch-changed functions are excluded.
+
+### src/ovl/st0b/text_80101270.c (proposals only)
+
+- `func_801078B0`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80107C7C`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_8010920C`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_801095B0`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80104404`: `arg0` → `unused`, `arg1` → `table_state`, `arg2` → `index`; deferred for inherited plain-form/extent lint.
+- `func_801053B0`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80102AA8`: `arg0` → `rec`, `temp_s1` → `table_state`; deferred for inherited plain-form/extent lint.
+- `func_80102B30`: `arg0` → `rec`, `temp_s1` → `table_state`; deferred for inherited plain-form/extent lint.
+- `func_80102BDC`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80102CB4`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80102F98`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_801030BC`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80103724`: `arg0` → `rec`, `temp_s1` → `table_state`; deferred for inherited plain-form/extent lint.
+- `func_80103BC8`: `arg0` → `unused`, `arg1` → `table_state`, `arg2` → `index`; deferred for inherited plain-form/extent lint.
+- `func_80103D5C`: `temp_s1` → `table_state`; deferred for inherited plain-form/extent lint.
+- `func_80103DE0`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80103E68`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80103F3C`: `arg0` → `rec`, `temp_s1` → `table_state`; deferred for inherited plain-form/extent lint.
+- `func_8010403C`: `arg0` → `rec`, `temp_s1` → `table_state`; deferred for inherited plain-form/extent lint.
+- `func_801040E8`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_801041A8`: `arg0` → `rec`, `temp_s1` → `table_state`; deferred for inherited plain-form/extent lint.
+- `func_80104254`: `arg0` → `rec`, `temp_s1` → `table_state`; deferred for inherited plain-form/extent lint.
+- `func_80103C10`: `arg0` → `rec`, `arg1` → `table_state`; deferred for inherited plain-form/extent lint.
+- `func_80107F44`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80105404`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80109A60`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_801089CC`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80102DD8`: `arg0` → `rec`, `arg1` → `table_state`; deferred for inherited plain-form/extent lint.
+- `func_80106550`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_8010552C`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80108DC8`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_801060F8`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80107A14`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80105790`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80108804`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80108D24`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80109BB8`: `arg0` → `rec`, `arg1` → `mode`; deferred for inherited plain-form/extent lint.
+- `func_80107D64`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80109858`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_8010444C`: `arg0` → `rec`, `arg1` → `table_state`; deferred for inherited plain-form/extent lint.
+- `func_80103410`: `arg0` → `rec`, `arg1` → `table_state`; deferred for inherited plain-form/extent lint.
+
+### src/ovl/st0b/text_80116A88.c (proposals only)
+
+- `func_80117938`: `arg0` → `rec`, `temp_v0` → `child`; deferred for inherited plain-form/extent lint.
+- `func_80118404`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80118824`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80118730`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_801184C0`: `temp_v0` → `next_x`, `temp_v1` → `next_y`; deferred for inherited plain-form/extent lint.
+- `func_801170A8`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80117220`: `arg0` → `rec`, `temp_v1` → `state`, `temp_v1_2` → `count`; deferred for inherited plain-form/extent lint.
+- `func_80118758`: `arg0` → `rec`, `temp_v1` → `phase`; deferred for inherited plain-form/extent lint.
+- `func_801185D4`: `arg0` → `hdr`; deferred for inherited plain-form/extent lint.
+- `func_80118450`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80117F0C`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_801187D4`: `arg0` → `rec`, `temp_v1` → `phase`; deferred for inherited plain-form/extent lint.
+- `func_8011850C`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+
+### src/ovl/st0b/text.c (proposals only)
+
+- `func_80100AF8`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80100FDC`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80100A64`: `var_a0` → `request`; deferred for inherited plain-form/extent lint.
+
+### src/ovl/st0b/text_80118D40.c (proposals only)
+
+- `func_80118D40`: `arg0` → `handler`; deferred for inherited device lint.
+
+### src/ovl/st00/text_801053B8.c (proposals only)
+
+- `func_80105740`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_801062EC`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80106584`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+
+### src/ovl/st0b/text_8010A110.c
+
+Applied local/parameter names (the symbols keep their names):
+
+| Function | Names |
+|---|---|
+| `func_80110964` | `arg0` → `rec`, `sp10` → `frame_pad` |
+| `func_80110EDC` | `arg0` → `rec`, `sp10` → `frame_pad` |
+| `func_80113120` | `arg0` → `rec`, `sp10` → `frame_pad` |
+
+Proposals retained without changing their functions:
+
+| Function | Proposed names | Reason |
+|---|---|---|
+| `func_8010CD90` | `arg0` → `rec`, `temp_a1` → `animation` | extent/layout lint |
+| `func_80111D44` | `arg0` → `rec`, `arg1` → `unused`, `sp10` → `scale` | extent/layout lint |
+| `func_80114360` | `arg0` → `rec` | extent/layout lint |
+| `func_8010A558` | `arg0` → `rec`, `arg1` → `group_index`, `arg2` → `entry_index`, `temp_s0` → `group`, `temp_v1` → `group_entries`, `temp_a2` → `entry_offset`, `temp_s2` → `entry` | extent/layout lint |
+| `func_8010DC28` | `arg0` → `rec`, `arg1` → `state_data`, `temp_v0` → `height_step`, `temp_s2` → `motion_result` | extent/layout lint |
+| `func_8010B320` | `arg0` → `rec` | extent/layout lint |
+| `func_8010B8D4` | `arg0` → `rec`, `arg1` → `brightness` | extent/layout lint |
+| `func_80113410` | `arg0` → `rec` | extent/layout lint |
+| `func_8011352C` | `arg0` → `rec` | extent/layout lint |
+| `func_8010CC94` | `arg0` → `rec` | extent/layout lint |
+| `func_8010CEE0` | `arg0` → `rec`, `temp_s1` → `subrecord`, `temp_s2` → `floor_y`, `temp_v0` → `collision_flags`, `var_v1` → `roll`, `temp_a1` → `animation`, `temp_a1_2` → `current_animation`, `temp_a3` → `effect_flags` | extent/layout lint |
+| `func_8010E574` | `arg0` → `rec` | extent/layout lint |
+| `func_8010F1F4` | `arg0` → `rec` | extent/layout lint |
+| `func_80111970` | `arg0` → `rec`, `arg1` → `state_data`, `sp10` → `scale` | extent/layout lint |
+| `func_8011250C` | `arg0` → `rec`, `arg1` → `state_data` | extent/layout lint |
+| `func_80114F54` | `temp_v0` → `angle_step` | extent/layout lint |
+| `func_8010FB6C` | `arg0` → `rec`, `temp_a1` → `position_z` | plain-form lint: PLAIN MATCHES, NEEDED without comment |
+| `func_8010BED8` | `arg0` → `rec`, `arg1` → `state_data` | plain-form lint: variant compile error |
+| `func_8010E36C` | `arg0` → `rec`, `sp10` → `base_heights` | plain-form lint: variant compile error |
+| `func_8010F29C` | `arg0` → `rec`, `sp10` → `angles`, `sp18` → `scale`, `temp_s1` → `matrix`, `temp_s0` → `velocity_z`, `temp_s2` → `velocity_x` | plain-form lint: PLAIN MATCHES |
+| `func_8010DA20` | `arg1` → `state_data` | plain-form lint: PLAIN MATCHES, NEEDED without comment |
+| `func_80114C94` | `arg0` → `rec`, `temp_a0` → `kind_index`, `temp_a2` → `saved_state`, `temp_v1` → `next_phase` | plain-form lint: PLAIN MATCHES, NEEDED without comment |
+| `func_80114838` | `arg0` → `rec`, `sp10` → `animation_kind` | plain-form lint: NEEDED without comment |
+| `func_8010F534` | `arg0` → `rec` | plain-form lint: NEEDED without comment |
+| `func_8010D8D0` | `arg1` → `state_data` | plain-form lint: PLAIN MATCHES |
+| `func_8010D494` | `arg0` → `rec`, `arg1` → `other` | plain-form lint: PLAIN MATCHES |
+| `func_8010D288` | `arg0` → `rec` | plain-form lint: PLAIN MATCHES, NEEDED without comment |
+| `func_8010C69C` | `arg0` → `rec`, `arg1` → `state_data` | plain-form lint: NEEDED without comment, variant compile error |
+| `func_8010F160` | `arg0` → `rec` | plain-form lint: PLAIN MATCHES |
+| `func_8010C3B0` | `arg0` → `record_bytes`, `arg1` → `state_data` | plain-form lint: NEEDED without comment |
+| `func_80113848` | `arg0` → `rec` | plain-form lint: NEEDED without comment |
+| `func_8010E5F0` | `arg0` → `rec` | plain-form lint: PLAIN MATCHES |
+| `func_8011083C` | `arg0` → `rec`, `sp28` → `effect_position` | plain-form lint: NEEDED without comment |
+| `func_8011396C` | `arg0` → `rec`, `temp_v0` → `remaining` | plain-form lint: PLAIN MATCHES, NEEDED without comment |
+| `func_80115570` | `arg0` → `rec` | plain-form lint: PLAIN MATCHES, NEEDED without comment |
+| `func_80111884` | `arg0` → `rec` | plain-form lint: PLAIN MATCHES, NEEDED without comment |
+| `func_80113A60` | `arg0` → `rec` | plain-form lint: NEEDED without comment |
+| `func_8011010C` | `arg1` → `rec`, `arg0` → `direction` | plain-form lint: NEEDED without comment |
