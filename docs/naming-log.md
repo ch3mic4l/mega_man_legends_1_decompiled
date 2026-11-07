@@ -3316,3 +3316,55 @@ Proposals retained without changing their functions:
 | `func_80111884` | `arg0` → `rec` | plain-form lint: PLAIN MATCHES, NEEDED without comment |
 | `func_80113A60` | `arg0` → `rec` | plain-form lint: NEEDED without comment |
 | `func_8011010C` | `arg1` → `rec`, `arg0` → `direction` | plain-form lint: NEEDED without comment |
+
+### src/ovl/st00/text_80111718.c
+
+Applied local/parameter names (the symbols keep their names):
+
+| Function | Names |
+|---|---|
+| `func_801145D4` | `arg0` → `record_bytes` |
+| `func_80115E34` | `arg0` → `record_bytes` |
+| `func_80117538` | `arg0` → `record_bytes` |
+| `func_80117720` | `arg0` → `record_bytes` |
+| `func_80117A94` | `arg0` → `record_bytes` |
+| `func_801182AC` | `arg0` → `record_bytes` |
+| `func_801185BC` | `arg0` → `word28`, `arg1` → `value2C`, `arg2` → `value2E`, `arg3` → `value30`, `arg4` → `subtype` |
+| `func_80118648` | `arg0` → `position`, `arg1` → `angle_x`, `arg2` → `angle_y`, `arg3` → `word3C`, `arg4` → `subtype` |
+
+New short headers: `func_801174C4`, `func_80118520`. Empty handlers are described as empty; dispatch headers name only the calls and condition visible in the body.
+
+Proposals retained without changing their functions:
+
+| Function | Proposed names | Reason |
+|---|---|---|
+| `func_80112C70` | `arg0` → `rec` | extent/layout lint |
+| `func_80112C84` | `arg0` → `rec` | extent/layout lint |
+| `func_8011308C` | `arg0` → `rec` | extent/layout lint |
+| `func_801130A8` | `arg0` → `rec` | extent/layout lint |
+| `func_801132BC` | `arg0` → `rec` | extent/layout lint |
+| `func_801132EC` | `arg0` → `rec` | extent/layout lint |
+| `func_80113390` | `arg0` → `rec` | extent/layout lint |
+| `func_801133B4` | `arg0` → `rec` | extent/layout lint |
+| `func_80113528` | `arg0` → `rec` | extent/layout lint |
+| `func_80113544` | `arg0` → `rec` | extent/layout lint |
+| `func_801135E4` | `arg0` → `rec` | extent/layout lint |
+| `func_80113600` | `arg0` → `rec` | extent/layout lint |
+| `func_80114504` | `arg0` → `rec` | extent/layout lint |
+| `func_80111CD0` | `arg0` → `rec` | extent/layout lint |
+| `func_80112D14` | `arg0` → `rec` | extent/layout lint |
+| `func_8011381C` | `arg0` → `rec` | extent/layout lint |
+| `func_801145F4` | `arg1` → `entry` | extent/layout lint |
+| `func_8011466C` | `arg1` → `entry` | extent/layout lint |
+| `func_80114774` | `arg1` → `entry` | extent/layout lint |
+| `func_80114838` | `arg1` → `entry` | extent/layout lint |
+| `func_801148F4` | `arg1` → `entry` | extent/layout lint |
+| `func_80114A34` | `arg1` → `entry` | extent/layout lint |
+| `func_80114AAC` | `arg1` → `entry` | extent/layout lint |
+| `func_80114C88` | `arg1` → `entry` | extent/layout lint |
+| `func_80114D90` | `arg1` → `entry` | extent/layout lint |
+| `func_80114E98` | `arg1` → `entry` | extent/layout lint |
+| `func_80114FE0` | `arg1` → `entry` | extent/layout lint |
+| `func_801150CC` | `arg1` → `entry` | extent/layout lint |
+| `func_80115210` | `arg1` → `entry` | extent/layout lint |
+| `func_80115330` | `arg1` → `entry` | extent/layout lint |

@@ -2082,8 +2082,8 @@ void func_80114504(StgRec *arg0) {
 
 /* Calls func_80031A4C(h). */
 void func_801145D4(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031A4C(arg0);
+    u8 *record_bytes = (u8 *)h;
+    func_80031A4C(record_bytes);
 }
 
 s32 func_801159F8(StgRec *, u8 *);
@@ -2847,9 +2847,9 @@ void func_80115DF4(StgRec *obj) {
 
 /* Increments the byte at +8 of the record. */
 void func_80115E34(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
+    u8 *record_bytes = (u8 *)h;
     /* PS1-layout: byte counter at +8 of an unidentified record */
-    arg0[8]++;
+    record_bytes[8]++;
 }
 
 /* An empty step of an st00 actor (a state whose handler does nothing; the state table still calls it with the record). */
@@ -3535,6 +3535,7 @@ void func_80117368(StgFx *a) {
 /* Empty: the body does nothing. */
 void func_801174BC(StgFx *fx) {}
 
+/* Empty effect handler; the record is unused. */
 void func_801174C4(StgFx *fx) {}
 
 /* Lowers the effect by 6 (f1E), takes the byte f22 from the table D_8011CDA8 (u16 entries) at the index f0A, steps f0A and, when the
@@ -3561,8 +3562,8 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801174CC);
 
 /* Calls func_80031988(h). */
 void func_80117538(StgFx *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031988(arg0);
+    u8 *record_bytes = (u8 *)h;
+    func_80031988(record_bytes);
 }
 
 /* The effect dispatcher of a third table pair: the handler D_8011CDC0[kind byte +3] (byte +0xD is 0) or D_8011CDC4[byte +8]. */
@@ -3613,8 +3614,8 @@ void func_80117640(StgFx *a) {
 
 /* Calls func_80031988(h). */
 void func_80117720(StgFx *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031988(arg0);
+    u8 *record_bytes = (u8 *)h;
+    func_80031988(record_bytes);
 }
 
 /* Spawns up to 0x18 kind-3 effects (sub-kind 4) around the effect a: f20 is a's about 0x40 lower for the first 12 and about 0x40 higher for the
@@ -3719,8 +3720,8 @@ void func_80117970(StgFx *a) {
 extern u32 D_8011CDF0[];
 /* Per-frame step of a short-lived effect record (StgFx; caller unknown, object table): kind f3 0 or 1 moves the word f18 by an amount from D_8011CDF0[f0E] (kind 0: down by
  * four times it while f0B is below 0x21, up by eight times it from 0x3F on; kind 1: up by eight times it from 0xE1 on); then counts f0B down and advances f08 when it reaches 0. */
-void func_80117A94(u8 *arg0) {
-    StgFx *fx = (StgFx *)arg0;
+void func_80117A94(u8 *record_bytes) {
+    StgFx *fx = (StgFx *)record_bytes;
 
     switch (fx->f3) {
     case 0:
@@ -3994,9 +3995,9 @@ void func_80118264(StgRec *rec) {
 }
 
 /* Increments the byte at arg0 + 8. */
-void func_801182AC(u8 *arg0) {
+void func_801182AC(u8 *record_bytes) {
     /* PS1-layout: byte counter at +8 of an unidentified record */
-    arg0[8]++;
+    record_bytes[8]++;
 }
 
 /* The same function as st02's func_80104FF8 (identical asm: tools/families.py). */
@@ -4084,6 +4085,7 @@ void func_801184B4(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn 
 /* Empty: the body does nothing. */
 void func_80118518(StgRec *rec) {}
 
+/* D_8011CE50 handler: dispatches to func_80118518 when f0D is zero, otherwise func_80118264. */
 void func_80118520(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn */
     if (((StgRec *)fx)->f0D == 0) { /* StgRec's f0D is s8: lb */
         func_80118518((StgRec *)fx);
@@ -4103,19 +4105,19 @@ void func_80118560(ObjHdr *h) {
 }
 
 /* The same function as st02's func_801052F4 (identical asm: tools/families.py). */
-StgFx *func_801185BC(u32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4) {
+StgFx *func_801185BC(u32 word28, s16 value2C, s16 value2E, s16 value30, u8 subtype) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 6;
-        fx->f3 = arg4;
+        fx->f3 = subtype;
         fx->f0D = 0;
-        fx->f28 = arg0;
-        *(s16 *)((u8 *)fx + 0x2C) = arg1; /* PS1-layout */
-        *(s16 *)((u8 *)fx + 0x2E) = arg2; /* PS1-layout */
-        *(s16 *)((u8 *)fx + 0x30) = arg3; /* PS1-layout */
+        fx->f28 = word28;
+        *(s16 *)((u8 *)fx + 0x2C) = value2C; /* PS1-layout */
+        *(s16 *)((u8 *)fx + 0x2E) = value2E; /* PS1-layout */
+        *(s16 *)((u8 *)fx + 0x30) = value30; /* PS1-layout */
         return fx;
     }
     return NULL;
@@ -4125,14 +4127,14 @@ StgFx *func_801185BC(u32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4) {
  * 1, f0E = 0x1E, f14 = 0x3D48002E, f22 = ((rand() & 3) << 5) + 0x20, f23 = 0, f18 =
  * 0x2E202020, f24 = 6. Adds rand() & 3 to each of arg0[0..2], then f28, f2C, f30 = those
  * halfwords (sign-extended) << 16, f38.x = arg1, f38.y = arg2 and the word at f38.z = arg3. */
-void func_80118648(s16 *arg0, s16 arg1, s16 arg2, s32 arg3, u8 arg4) {
+void func_80118648(s16 *position, s16 angle_x, s16 angle_y, s32 word3C, u8 subtype) {
     StgFx *e;
 
     e = (StgFx *)func_80031618();
     if (e != NULL) {
         e->kind = 1;
         e->f2 = 9;
-        e->f3 = arg4;
+        e->f3 = subtype;
         e->f0C = 9;
         e->f0D = 1;
         e->f0E = 0x1E;
@@ -4141,15 +4143,15 @@ void func_80118648(s16 *arg0, s16 arg1, s16 arg2, s32 arg3, u8 arg4) {
         e->f23 = 0;
         e->f18 = 0x2E202020;
         e->f24 = 6;
-        arg0[0] = (u16)arg0[0] + (rand() & 3);
-        arg0[1] = (u16)arg0[1] + (rand() & 3);
-        arg0[2] = (u16)arg0[2] + (rand() & 3);
-        e->f28 = (u32)(s32)arg0[0] << 0x10;
-        e->f2C = (u32)(s32)arg0[1] << 0x10;
-        e->f30 = (u32)(s32)arg0[2] << 0x10; /* stored before the f38 fields: the original's store order */
-        e->f38.x = arg1;
-        e->f38.y = arg2;
-        *(s32 *)&e->f38.z = arg3;
+        position[0] = (u16)position[0] + (rand() & 3);
+        position[1] = (u16)position[1] + (rand() & 3);
+        position[2] = (u16)position[2] + (rand() & 3);
+        e->f28 = (u32)(s32)position[0] << 0x10;
+        e->f2C = (u32)(s32)position[1] << 0x10;
+        e->f30 = (u32)(s32)position[2] << 0x10; /* stored before the f38 fields: the original's store order */
+        e->f38.x = angle_x;
+        e->f38.y = angle_y;
+        *(s32 *)&e->f38.z = word3C;
     }
 }
 
