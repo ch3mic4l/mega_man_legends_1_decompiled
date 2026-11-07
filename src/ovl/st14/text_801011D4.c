@@ -1687,7 +1687,7 @@ typedef struct {
     u8 pad12[2];
 } StgSpawnRow20;
 PS1_LAYOUT(StgSpawnRow20, 0x14);
-/* Walks the table at arg1 (rows of 0x14 bytes) until a row with f00 == -1. For each row, cls f01 == 0x20: slot from func_80031418, and 0xE0: slot from func_80031734. A non-NULL slot gets f00, f02..f05, f0C..f0F from the row (f08..f0B), and the position (rows f0C, f0E, f10). The 0x20 slot also gets f56 = row f07 << 4 and the fixed-point copies f1C, f20, f24 = pos << 16; the 0xE0 slot has the position in f38. */
+/* Walks the table at rows_address (rows of 0x14 bytes) until a row with f00 == -1. For each row, cls f01 == 0x20: slot from func_80031418, and 0xE0: slot from func_80031734. A non-NULL slot gets f00, f02..f05, f0C..f0F from the row (f08..f0B), and the position (rows f0C, f0E, f10). The 0x20 slot also gets f56 = row f07 << 4 and the fixed-point copies f1C, f20, f24 = pos << 16; the 0xE0 slot has the position in f38. */
 void func_80104314(StgRec *unused, u32 rows_address) {
     StgSpawnRow20 *r;
     StgRec *obj;
