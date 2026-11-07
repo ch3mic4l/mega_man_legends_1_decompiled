@@ -526,13 +526,13 @@ void func_8010149C(StgRec *unused) {}
 /* When f10 == 0, calls func_80031618() 0x20 times and, for each non-NULL result, sets f00 = 1,
  * f02 = 0x1C, f03 = 1, f0C = 0 and f0D = the loop index; then clears mask 0x02 of the byte of
  * the object at f30, then calls func_8001EAE8(D_8012E958 + j * 0x14) for j = 0xB to 0xD. */
-void func_801014A4(StgRec *arg0) {
+void func_801014A4(StgRec *owner) {
     s8 i; /* asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
     s8 j; /* asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
     StgRec *rec;
 
     i = 0;
-    if (arg0->f10 == 0) {
+    if (owner->f10 == 0) {
         do {
             rec = (StgRec *)func_80031618();
             if (rec != NULL) {
@@ -544,7 +544,7 @@ void func_801014A4(StgRec *arg0) {
             }
             i++;
         } while (i < 0x20);
-        PS1_P(StgRec, arg0->f30)->f00 &= 0xFD;
+        PS1_P(StgRec, owner->f30)->f00 &= 0xFD;
         j = 0xB;
         do {
             func_8001EAE8(D_8012E958 + j * 0x14);
@@ -789,6 +789,7 @@ void func_80101A8C(StgRec *rec) {
 /* When f10 == 0, makes a func_80031618() object and, when non-NULL, sets flag = 1, kind =
  * 0x1C, f3 = 2, f0C = byte f01 of the object at f24 and f0D = 0. Always calls
  * St1a_draw_screen_flash(rec, 0). */
+#ifdef NON_MATCHING
 void func_80101AC0(StgRec *rec) {
     StgFx *effect;
     StgRec *linked_record;
@@ -801,6 +802,7 @@ void func_80101AC0(StgRec *rec) {
             ((ObjHdr *)effect)->flag = 1;
             ((ObjHdr *)effect)->kind = 0x1C;
             effect->f3 = 2;
+            /* device: carry temp across a store, refused 2026-11-02 */
             linked_byte = linked_record->f01;
             effect->f0D = 0;
             effect->f0C = linked_byte;
@@ -808,6 +810,9 @@ void func_80101AC0(StgRec *rec) {
     }
     St1a_draw_screen_flash((s32)PS1_A(rec), 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80101AC0);
+#endif
 
 /* Calls St1a_draw_screen_flash(rec, 1). */
 void func_80101B38(StgRec *rec) {
@@ -1776,10 +1781,10 @@ void func_801033FC(StgRec *rec) {
  * does sub += 1. Case 2 sets D_801396FC = 0, sub = 0, f06 = 0 and the byte after f06 = 0, and
  * does state += 1. After the switch it always calls func_8001EC0C() and func_8001F070(). */
 void func_80103448(StgRec *h) {
-    TitleCtl *arg0 = (TitleCtl *)h; /* PS1-layout: the title controller record */
+    TitleCtl *controller = (TitleCtl *)h; /* PS1-layout: the title controller record */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    switch (arg0->sub) {
+    switch (controller->sub) {
     case 0:
         func_8001A008(0x2E, 1, 0);
         pl->f00 &= 0xFD;
@@ -1788,23 +1793,23 @@ void func_80103448(StgRec *h) {
         func_80102590(2);
         func_8001F1DC();
         D_800BC7F0 = PS1_A(D_8012F894);
-        arg0->cb = PS1_A(D_8012FE48);
-        arg0->f0C = 0;
+        controller->cb = PS1_A(D_8012FE48);
+        controller->f0C = 0;
         func_8001EAE8(D_8012F7A4);
-        arg0->sub++;
+        controller->sub++;
         break;
     case 1:
         if (func_80042238((u8 *)pl) != 0) {
             func_8002EE90(0x100, 0x80);
-            arg0->sub++;
+            controller->sub++;
         }
         break;
     case 2:
         D_801396FC = 0;
-        arg0->sub = 0;
-        arg0->f06 = 0;
-        *((u8 *)arg0 + 7) = 0; /* PS1-layout: the byte after f06 */
-        arg0->state++;
+        controller->sub = 0;
+        controller->f06 = 0;
+        *((u8 *)controller + 7) = 0; /* PS1-layout: the byte after f06 */
+        controller->state++;
         break;
     }
     func_8001EC0C();

@@ -532,6 +532,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st13 0x80111E90` | `func_80111E90` (retained) | func | m7-solsw133 r1: MATCHING waiting-state handler; actor kind unknown, family copy st00 `func_8010AD08` outside pool. Parameter `obj`, locals `sub` and `countdown`; existing equivalence fixture retained. |
+| `0x800B5206` | `Player_heading` | data | proposed; m7-solsw125 r1: player heading passed to the bearing-window test in st1a func_80116EBC; shared main and overlay users are outside this pool, so D_800B5206 stays unchanged. |
 | `st02/text` | `Stg_scene_pair_spawn`, `Stg_scene_init_script`, `Stg_scene_step_spinning_actor`, `Stg_start_sequence_c`, `Stg_start_sequence_d` | funcs | These helpers spawn objects, initialize scripts, update actors or start sequences; [the log](naming-log.md#m7-solsw87-r1) gives evidence (m7-solsw87 r1). |
 | `st02/text` | [93 proposals](naming-log.md#m7-solsw87-r1) | names | These proposed names follow the behaviour documented for each symbol in the linked log (m7-solsw87 r1). |
 | `st02 0x80106108` | `Stg_texture_spawn_set` | func | proposed; m7-solsw88 r1: Allocates five stage-selected texture animators and releases the source. |
@@ -2682,3 +2684,16 @@ add rows of the table above here.
 | `0x8002DE5C` | `func_8002DE5C` (retained) | func | m7-lastasm3 r1: two backward sweeps handing every flagged 0x560-byte record to `func_8002DEEC`; the records are not identified (see the `0x8002DEEC` row), so no name. FUNCTIONAL, `src/pc/functest/func_8002DE5C.c` |
 | `st0a 0x80107380`, `st0b 0x80109C08` | `Stg_player_in_front_box` | func (proposed) | Rotates a forward offset by f56 and tests the player X/Z against the resulting unsigned bounds; attested master family name. Deferred because st0b callers expose inherited form findings; [task log](naming-log.md#m7-names18-r1). |
 | `st0a 0x80113888` | `Stg_shot_fx_spawn` | func (proposed) | Allocates and initializes a shot effect; attested master st05 family name. Deferred because lane3 changes the st17 family file; [task log](naming-log.md#m7-names18-r1). |
+
+
+### m7-solsw136 r1
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st1a 0x80118440` | `func_80118440` | func | kept (MATCHING): copies the prior pose, dispatches a step with the cursor block, updates the byte sequences and animation, and gates func_8002C8CC on block byte +0x12. The object kind is unknown. Locals: header, obj, anim_id, cursor_block. |
+| `st0d func_80102068` | `func_80102068` (retained) | func | Behaviour (m7-solsw127 r1): Copies the actor motion to its previous-frame fields, dispatches D_8010D440[f08] with its init cursor, then updates the animation when fAC changes. The actor kind is unidentified, and the st17 family member is outside this pool. |
+| `st0d func_80103828` | `func_80103828` (retained) | func | Behaviour (m7-solsw127 r1): Copies actor motion to its previous-frame fields, calls the state and init-script steps, then updates animation when fAC changes. The actor kind is unidentified; the function and shared globals retain their address names. |
+| `support 0x801D8704` | `Support_model_b_init` | func | proposed; m7-solsw129 r1: initializes the second SUPPORT model record, called by Support_call_handler_b; rename would reach the out-of-pool PC fixture. |
+| `st1d 0x8010253C` | `Stg_link_wait_step` | func (proposed) | proposed, m7-solsw126 r1: advances the signed timer at +0x430 to 60; then starts animation 7 for target 0xFF or updates the linked object flags, resets the timer and advances state. FUNCTIONAL (D7; promotion refused 2026-11-06); declaration and functest users are outside the pool files, so the symbol stays unchanged. |
+| `st14 0x8010A138` | `Stg_state_tint_step` | func (proposed) | This function dispatches state handlers and updates tint bytes. The name is attested in master st13 and remains proposed because swfix changes st09 and st13 family files; [task log](naming-log.md#m7-names21-r1). |
+| `st05 0x80118D74` | `Math_distance_3s16` | func (proposed) | This function returns the square root of the sum of three squared coordinate differences. The name is attested in master main and remains proposed because swfix changes st05 and shl_05 family files; [task log](naming-log.md#m7-names21-r1). |

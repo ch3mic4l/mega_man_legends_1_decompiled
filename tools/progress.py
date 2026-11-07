@@ -116,12 +116,15 @@ def is_helper(header, name_pos):
     return STATIC_RE.search(spec) is not None and INLINE_RE.search(spec) is not None
 
 
-def top_level(text):
+def top_level(text, bodies=None):
     """(c_functions, asm_functions) of preprocessed C: names defined in C at file scope, and names spliced
     by INCLUDE_ASM (whose expansion carries the `# mml-include-asm NAME` marker, include/include_asm.h:
     a file-scope `__asm__(...)`, or a `__maspsx_include_asm_hack_NAME` wrapper function). The wrapper form of
     `INCLUDE_RODATA` (`# mml-include-rodata NAME`) is rodata only and counts as no function. A `static inline` definition (any specifier order) is a helper
-    of the C, not a function of the original: it is left out."""
+    of the C, not a function of the original: it is left out.
+
+    `bodies`, if a dict, receives every C definition, helpers included: {name: (header, body)} (the text
+    before the opening brace and the text between the braces)."""
     c_funcs, asm_funcs = [], []
     stmt, depth, paren, i, n = [], 0, 0, 0, len(text)
     is_func, body_start, kr_name, kr_pos, helper = False, 0, None, 0, False
@@ -157,6 +160,7 @@ def top_level(text):
                 continue
             if ch == "{" and paren == 0:
                 header = "".join(stmt)
+                func_header = header
                 is_func = "(" in header and "=" not in re.sub(r"\([^()]*\)", "", header)
                 helper = False
                 if is_func and kr_name is not None:
@@ -189,8 +193,11 @@ def top_level(text):
                             raise ScanError(f"{name} has no include-asm marker (include/include_asm.h changed?)")
                         else:
                             asm_funcs.append(base)
-                    elif not helper:
-                        c_funcs.append(name)    # (a `static inline` helper is no function of the original)
+                    else:
+                        if not helper:
+                            c_funcs.append(name)    # (a `static inline` helper is no function of the original)
+                        if bodies is not None:
+                            bodies[name] = (func_header, text[body_start + 1:i])
                     stmt, is_func, kr_name, helper = [], False, None, False
         i += 1
     return c_funcs, asm_funcs

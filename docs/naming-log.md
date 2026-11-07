@@ -492,7 +492,7 @@ The pass keeps function, global and field symbols unchanged. Names below follow 
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| st06 `0x80119B78` | `Stg_linked_slot_create` | func | MATCHING: allocates a type-0x20 slot, registers its index, links it to the owner and copies position/facing. Called for indices 3..6; the game role and other record fields are uncertain. Existing assembly-derived fixture retained. |
+| st06 `0x80119B78` | `Stg_linked_slot_create` | func | FUNCTIONAL since m7-mfdemote1a (narrow local copies of word params, 11-04); before that MATCHING: allocates a type-0x20 slot, registers its index, links it to the owner and copies position/facing. Called for indices 3..6; the game role and other record fields are uncertain. Existing assembly-derived fixture retained. |
 
 ## m7-retry7a: Stg_stage_slots_create family
 
@@ -519,6 +519,8 @@ The 364-byte random-action family now uses a genuine three-field `StgChoiceTail`
 Copies: st03 `func_8010885C`, st04 `func_80102E34`, st05 `func_8010E0D8`, st06 `func_8010A020`, st08 `func_8010386C`, st0a `func_801056F0`, st0b `func_80107F78`, st0c `func_80103990`, st0f `func_80101C4C`, st10 `func_80103010`, st11 `func_801022CC`, st12 `func_801027E0`, st19 `func_80101B4C`, st1a `func_8010A218`, st1b `func_801031BC`, st1c `func_801010C0`. The st0d/st13 files are busy and untouched. Existing equivalence fixtures remain registered; their stable function names need no harness edit.
 
 Merge note (orchestrator, 2026-11-03): master already held st05 `func_8010E0D8`, st06 `func_8010A020`, st08 `func_8010386C`, st0c `func_80103990`, st0f `func_80101C4C` and st1c `func_801010C0` as MATCHING in the two-field `StgSubTail` form (farmhits 57bbd89db / 7219fd79e). The merge keeps master's form for those six, so ten copies use `StgChoiceTail`. The st03 `func_80108EC0` question is answered in `docs/lane-rules.md`: it stays FUNCTIONAL.
+
+Tier note (m7-mfdemote1a, 2026-11-06): st05 `func_8010E0D8`, st08 `func_8010386C`, st0f `func_80101C4C` and st1c `func_801010C0` are FUNCTIONAL: their `delay_row` pointer is formed before `rand()` and held across calls (D7); an integer row selector does not match (the original keeps the row address in s1).
 
 ## m7-retry10b r1
 
@@ -1291,7 +1293,7 @@ The pass keeps function, global and field symbols unchanged. Names below follow 
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| st06 `0x80119B78` | `Stg_linked_slot_create` | func | MATCHING: allocates a type-0x20 slot, registers its index, links it to the owner and copies position/facing. Called for indices 3..6; the game role and other record fields are uncertain. Existing assembly-derived fixture retained. |
+| st06 `0x80119B78` | `Stg_linked_slot_create` | func | FUNCTIONAL since m7-mfdemote1a (narrow local copies of word params, 11-04); before that MATCHING: allocates a type-0x20 slot, registers its index, links it to the owner and copies position/facing. Called for indices 3..6; the game role and other record fields are uncertain. Existing assembly-derived fixture retained. |
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
@@ -1375,7 +1377,7 @@ Prior evidence for `st03 0x80100524` / `Stg_entry_setup`: the family's skeleton 
 
 <a id="m7-solsw91-row-09"></a>
 
-Prior evidence for `st00 0x8010038C` / `Stg_entry_setup`: the family's skeleton (row above; MATCHING since m7-plain11: the rectangle fields read as each store needs them, the 11-02 field-order ruling; named now): the entry-specific part is the player: entries 0 and 4 stop it (sound 0x604 / 0x605), entry 1 sets its mode bits 0..1 and the byte f44E, entries 2 and 3 only f44E. Local `val` (the entry's offset, then its table word). No PC test (the equivalence was the byte identity at `359cd9866`)
+Prior evidence for `st00 0x8010038C` / `Stg_entry_setup`: the family's skeleton (row above; FUNCTIONAL since m7-mfdemote1a (carry-temp word, 11-02; memmap table const, 11-04); before that MATCHING since m7-plain11: the rectangle fields read as each store needs them, the 11-02 field-order ruling; named now): the entry-specific part is the player: entries 0 and 4 stop it (sound 0x604 / 0x605), entry 1 sets its mode bits 0..1 and the byte f44E, entries 2 and 3 only f44E. Local `val` (the entry's offset, then its table word). No PC test (the equivalence was the byte identity at `359cd9866`)
 
 <a id="m7-solsw91-row-10"></a>
 
@@ -2756,3 +2758,1330 @@ No promotions or naming changes. All nine assigned functions remain FUNCTIONAL;
 four received new typed-store probes and five were screened against prior attempts.
 The existing names, comments, locals and naming-table rows are unchanged.
 Measurements and refusal reasons are in `docs/hard-m7-solsw130.md`.
+
+## m7-solsw131 r1
+
+Bounded retry pass: 0 promoted, 9 unchanged FUNCTIONAL, 0 untried.
+All nine assigned C baselines match only with refused D12 or D14 forms.
+No function finished as MATCHING, so no new naming pass, symbol rename,
+or names-table proposal is warranted. Existing names, comments, locals,
+and member tokens are unchanged. Measurements and refusal reasons:
+`docs/hard-m7-solsw131.md`; final checks: `.team/m7-solsw131-report.md`.
+
+
+## m7-solsw132 r1
+
+All nine assigned functions remain unchanged FUNCTIONAL after bounded retries;
+see `docs/hard-m7-solsw132.md`. No function was promoted, renamed or given a
+new proposal. Existing comments, local names, members and naming-table rows
+are unchanged. There is no completed conversion requiring a new naming pass.
+
+## m7-solsw134 r1
+
+No functions promoted: eight fresh typed-store misses and one prior-form screen
+remain unchanged FUNCTIONAL (`docs/hard-m7-solsw134.md`). No new function,
+global, or field name is established, so no names-table row or naming-only
+source change is added. Existing comments and fixtures are unchanged.
+
+## m7-solsw137 r1
+
+No FUNCTIONAL-to-MATCHING promotion in this bounded retry pool. All nine
+functions, existing human comments, variable names, symbol names and fixtures
+remain unchanged. No naming-table row or new proposal is warranted; the
+per-function dispositions and fresh measurements are in
+`docs/hard-m7-solsw137.md`.
+
+## m7-solsw138 r1
+
+Nine FUNCTIONAL-to-MATCHING candidates screened; none promoted. Eight fresh
+typed-halfword replacements miss, and one identical prior attempt was excluded.
+The existing +0x15C word stores remain refused under D14. No symbols, locals,
+comments, fields or naming-table rows changed. See `docs/hard-m7-solsw138.md`.
+
+## m7-solsw133 r1
+
+st13 `func_80111E90` now uses the existing typed `StgLiftSub` view for five distinct fields.
+Its parameter `obj` stays; locals `g` and `count` become `sub` and `countdown`.
+A short current summary accompanies the existing long comment. The actor kind is unknown,
+so the function and its offset-named fields retain their names. The st00 family member
+`func_8010AD08` is outside the pool and is listed only. The existing
+`src/pc/functest/st13_func_80111E90.c` equivalence fixture is kept unchanged.
+
+
+## m7-solsw136 r1
+
+The promoted st1a `func_80118440` keeps its address name because the object kind
+and state-table meanings are unidentified. Its existing four-line behaviour
+comment is retained; locals/parameter are now `header`, `obj`, `anim_id`, and
+`cursor_block`. The typed `StgAnimCursorBlock` names the two real fields at +2
+and +0x12 used by this step. Shared globals and fields keep their names; changing
+them would reach outside the pool. The existing `st1a_func_80118440` fixture is
+retained unchanged as regression coverage. No other function received a naming
+pass because no other pool function was promoted.
+
+## m7-solsw127 r1
+
+`st0d:func_80102068` is MATCHING with the typed init cursor supplying both the handler argument and `f02`. The existing behaviour comment stays; parameters and locals are now `obj`, `animation`, and `init`. The actor kind is not identified, so the function retains its address name; `D_8010D440`, the scene-work declaration, and shared member names retain their spellings. The identical st17 `func_80108A28` is outside the pool and was not edited. The existing `st0d_func_80102068` equivalence fixture is retained.
+
+`st0d:func_80103828` is also MATCHING. It passes the actual `f4E0` aggregate directly to both typed callees; no init address local remains. Its parameter and local are `obj` and `animation`. The existing behaviour comment stays, and the actor kind remains unidentified, so the function and shared symbols retain their names. The existing `st0d_func_80103828` fixture is retained.
+
+## m7-solsw129 r1
+
+`support func_801D8704` is MATCHING using the existing `SupCmd` layout. The naming pass adds a short comment identifying the second SUPPORT model initializer and its timer, and names the pointer argument `record` and the typed local `cmd`; `fix_x`, `fix_y` and `fix_z` already describe their roles. The existing long behavior comment is retained. The model identity and the shared timer's wider meaning are not established, so no global or field is renamed.
+
+`Support_model_b_init` remains a proposed row in `docs/naming.md`: a rename would change `src/pc/functest/support_func_801D8704.c`, outside the assigned source pool. The existing equivalence fixture remains registered and unchanged for the orchestrator's final tests. No other pool function was promoted or renamed.
+
+## m7-solsw125 r1
+
+`st1a func_801146D8` keeps its existing behaviour comment and readable `rec`, `anim`,
+`sub_rec` and `scene` locals; the input header is now `header`. The actor's identity
+is not established by its scene-counter script, so its `func_` name stays. The
+shared scene record keeps its existing symbol; no shared field or symbol is renamed.
+The existing equivalence fixture is retained for regression coverage.
+
+`st1a func_80114CB8` keeps its existing behaviour comment; its parameter and locals
+are `header`, `rec`, `anim` and `cursor`. Its actor is known only by its dispatch
+table and message cursors, so the function and shared globals keep their names.
+The existing equivalence fixture is retained.
+
+`st1a func_80115970` keeps its existing behaviour comment and now uses `header`,
+`rec`, `anim` and `cursor`, matching the roles in func_80114CB8. Its actor and
+dispatch-table identity remain unknown, so no shared symbol or field is renamed.
+The existing equivalence fixture is retained.
+
+`st1a func_801169B0` keeps its existing behaviour comment and uses `rec`,
+`hit_meter`, `turn`, `damage`, `start_recoil` and `tail` for its locals. The new local
+`Stg1aActorTail` view covers the actual words, bearing position and pursuit counters
+at actor +0x4E0; only the position has a semantic field name (`bearing_pos`). The
+actor's identity is unknown, so its function, table globals and shared fields keep
+their names. There was no dedicated fixture for this function to retire.
+
+`st1a func_80116EBC` keeps its existing behaviour comment and uses `rec`, `player`,
+`tail`, `new_heading`, `in_window`, `action_wait`, `flagged_frames`, `step_wait`,
+`heading_bits`, `reference_bits`, `heading_delta` and `delta_magnitude`. Its actor
+identity and the meanings of the tail's flags remain unknown, so its function and
+shared fields keep their names. `Player_heading` is a proposal row in naming.md: its
+shared users are outside this pool. The existing equivalence fixture is retained.
+
+## m7-solsw126 r1
+
+`st1d:func_8010253C` stays FUNCTIONAL (D7): the trial promotion was refused in review (the match needed the D7 one-use pointer behind the overlapping `StgSpawnCfg` view), and the conversion and its local renames were reverted. The behaviour-based name `Stg_link_wait_step` remains proposed in `docs/naming.md`; the symbol is unchanged. No pool function is newly finished.
+
+## m7-names21 r1
+
+Naming-only pass in st14, then st05, from master merge `2a82a36ad8446eb6d5aeaa8b0be27aae32b75007`. The per-function identifier substitutions below, reversed only in code tokens outside member access, and removal of the one added comment restore every edited source file byte for byte to that base. Existing comments, strings, member tokens, declarations, types, expressions and statement order are preserved. No function, global, field or filename was renamed.
+
+Each file was checked against solsw123 through solsw138 and farmhits/lane4/lane3/decomp/swfix/lane6 before editing and again before its commit. Their scoped differences were declarations outside the edited function bodies; no edited function overlapped another lane. Shared-family symbol names remain proposals when any family file is busy. No name reaches lane1's st1a work. All protected functions and the 248 B frame family remain untouched.
+
+### st14/text_8010CB98.c
+
+56 functions; 70 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010D1E4` | `arg0` → `rec` |
+| `func_8010D6C0` | `arg0` → `rec` |
+| `func_8010D7D8` | `arg0` → `rec` |
+| `func_8010D834` | `arg0` → `rec` |
+| `func_8010DB28` | `arg0` → `rec` |
+| `func_8010DCCC` | `arg0` → `rec` |
+| `func_8010E1AC` | `arg0` → `rec` |
+| `func_8010E28C` | `arg0` → `rec`, `temp_s1` → `subrecord` |
+| `func_8010E3EC` | `arg0` → `rec` |
+| `func_8010E594` | `arg0` → `unused`, `arg2` → `table_index` |
+| `func_8010EA18` | `arg0` → `rec` |
+| `func_8010EB70` | `arg0` → `rec` |
+| `func_8010EFF8` | `arg0` → `rec` |
+| `func_8010F0F0` | `arg0` → `rec` |
+| `func_8010F110` | `arg0` → `rec` |
+| `func_8010F268` | `arg0` → `rec` |
+| `func_8010F424` | `arg0` → `rec` |
+| `func_8010F4C4` | `arg0` → `rec` |
+| `func_8010F4F4` | `arg0` → `rec` |
+| `func_8010F5E8` | `arg0` → `rec` |
+| `func_8010F660` | `arg0` → `rec` |
+| `func_8010F6C8` | `arg0` → `rec` |
+| `func_8010F888` | `arg0` → `rec` |
+| `func_8010F8B8` | `arg0` → `rec` |
+| `func_8010F8E4` | `arg0` → `rec` |
+| `func_8010F900` | `arg0` → `rec` |
+| `func_8010F934` | `arg0` → `rec` |
+| `func_8010F9F8` | `arg0` → `rec` |
+| `func_8010FBB8` | `arg0` → `rec`, `sp10` → `unused_frame` |
+| `func_80110024` | `arg0` → `rec`, `sp10` → `unused_frame` |
+| `func_80110130` | `arg0` → `rec`, `sp10` → `unused_frame` |
+| `func_801103C4` | `arg0` → `rec`, `sp10` → `unused_frame` |
+| `func_80110510` | `arg0` → `rec` |
+| `func_801108A0` | `arg0` → `rec`, `arg1` → `effect` |
+| `func_801108F8` | `arg0` → `rec`, `arg1` → `effect` |
+| `func_80110E98` | `arg0` → `rec` |
+| `func_801110B0` | `arg0` → `rec` |
+| `func_801112E8` | `arg0` → `record_bytes` |
+| `func_8011130C` | `arg0` → `record_bytes` |
+| `func_801119D0` | `arg0` → `rec` |
+| `Stg_anim_start` | `arg0` → `rec` |
+| `func_80112500` | `arg0` → `rec` |
+| `Stg_anim_palette_step` | `arg0` → `rec`, `sp10` → `unused_frame` |
+| `func_8011284C` | `arg0` → `rec` |
+| `func_80112DCC` | `arg0` → `rec` |
+| `func_80113084` | `arg0` → `record` |
+| `func_80113148` | `arg0` → `rec` |
+| `func_8011323C` | `arg0` → `rec` |
+| `func_80113290` | `arg0` → `rec` |
+| `func_80113338` | `arg0` → `hdr` |
+| `func_80111C7C` | `arg0` → `rec` |
+| `func_80112C00` | `arg0` → `rec` |
+| `func_8010DA30` | `arg0` → `rec`, `arg1` → `probe_range`, `arg2` → `turn_step`, `sp10` → `probe_result`, `sp20` → `probe_args` |
+| `func_8010FDB0` | `arg0` → `rec`, `sp10` → `unused_frame` |
+| `func_80111E7C` | `arg0` → `rec` |
+| `func_8010EE98` | `arg0` → `record` |
+
+### st14/text_801011D4.c
+
+27 functions; 31 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801011D4` | `arg0` → `rec` |
+| `func_80101C64` | `arg0` → `rec` |
+| `func_80101DCC` | `temp_s0` → `matrix` |
+| `func_80101E40` | `arg0` → `rec` |
+| `func_80102368` | `arg0` → `rec` |
+| `func_801028D8` | `arg0` → `rec` |
+| `func_80102B7C` | `arg0` → `rec` |
+| `func_80102D04` | `arg0` → `rec` |
+| `func_80102D5C` | `arg0` → `rec` |
+| `func_80102EE4` | `arg0` → `rec` |
+| `func_80102F6C` | `arg0` → `rec` |
+| `func_80103694` | `arg0` → `record_bytes` |
+| `func_80104314` | `arg0` → `unused`, `arg1` → `rows_address` |
+| `func_801047EC` | `arg0` → `rec` |
+| `func_80104A6C` | `arg0` → `rec` |
+| `func_801051A8` | `arg0` → `rec` |
+| `func_80105344` | `arg0` → `rec` |
+| `func_80106418` | `arg0` → `record_bytes` |
+| `func_80106438` | `arg0` → `rec`, `temp_a0` → `group_words`, `temp_v0` → `remaining`, `var_v0` → `condition` |
+| `func_80101EB4` | `arg0` → `fx` |
+| `func_8010360C` | `arg0` → `rec` |
+| `func_80103DA4` | `arg0` → `rec` |
+| `func_8010520C` | `arg0` → `fx` |
+| `func_80105E20` | `arg0` → `rec` |
+| `func_80104808` | `arg0` → `rec` |
+| `func_80105898` | `arg0` → `rec` |
+| `func_801035E4` | `arg0` → `effect_bytes` |
+
+### st14/text_80108290.c
+
+46 functions; 53 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801086C8` | `arg1` → `unused` |
+| `func_80108A8C` | `arg0` → `rec` |
+| `func_80108C08` | `arg0` → `rec`, `temp_v1` → `hit_word`, `temp_a2` → `damage` |
+| `func_80109CB4` | `arg0` → `rec` |
+| `func_80109EA4` | `arg0` → `rec` |
+| `func_80109F08` | `arg0` → `rec` |
+| `func_80109F60` | `arg0` → `rec` |
+| `func_8010A02C` | `arg0` → `rec` |
+| `func_8010A248` | `arg0` → `rec` |
+| `func_8010A360` | `arg0` → `rec` |
+| `func_8010A4D0` | `arg0` → `rec` |
+| `func_8010A5C4` | `arg0` → `rec` |
+| `func_8010A830` | `arg0` → `rec` |
+| `func_8010A84C` | `arg0` → `rec` |
+| `func_8010A874` | `arg0` → `rec` |
+| `func_8010A8AC` | `arg0` → `rec` |
+| `func_8010ADEC` | `arg0` → `rec` |
+| `func_8010AED0` | `arg0` → `rec` |
+| `func_8010AF40` | `arg0` → `rec` |
+| `func_8010B214` | `arg0` → `rec`, `temp_v0` → `effect` |
+| `func_8010B490` | `arg0` → `rec` |
+| `func_8010B4F8` | `arg0` → `rec` |
+| `func_8010B5B0` | `arg0` → `rec` |
+| `func_8010B650` | `arg0` → `rec` |
+| `func_8010BDD0` | `arg0` → `rec` |
+| `func_8010BE08` | `arg0` → `rec`, `temp_v0` → `remaining` |
+| `func_8010BE54` | `arg0` → `rec`, `temp_v0` → `remaining` |
+| `func_8010BEE4` | `arg0` → `rec` |
+| `func_8010BF48` | `arg0` → `rec` |
+| `func_8010C280` | `arg0` → `rec` |
+| `func_8010C35C` | `arg0` → `rec` |
+| `func_8010C39C` | `arg0` → `rec` |
+| `func_8010C41C` | `arg0` → `rec` |
+| `func_8010C490` | `arg0` → `rec` |
+| `func_8010C4B4` | `arg0` → `rec` |
+| `func_8010C50C` | `arg0` → `rec` |
+| `func_8010C524` | `arg0` → `rec` |
+| `func_8010C584` | `arg0` → `rec` |
+| `func_8010C70C` | `arg0` → `rec` |
+| `func_80108B70` | `arg0` → `rec`, `sp10` → `probe_result`, `sp20` → `probe_args` |
+| `func_801091D8` | `arg0` → `record_bytes` |
+| `func_8010A298` | `arg0` → `rec` |
+| `func_8010A788` | `arg0` → `rec` |
+| `func_80108B04` | `arg0` → `record_bytes` |
+| `func_80109F90` | `arg0` → `record_bytes` |
+| `func_8010B450` | `arg0` → `record_bytes` |
+
+### st14/text_80106850.c
+
+4 functions; 4 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80106B74` | `arg0` → `rec` |
+| `func_80108028` | `temp_a1` → `saved_word28` |
+| `func_80106850` | `arg0` → `rec` |
+| `func_80107208` | `arg0` → `rec` |
+
+### st14/text.c
+
+6 functions; 6 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80100448` | `arg0` → `rec` |
+| `func_801004B4` | `arg0` → `rec` |
+| `func_801004E4` | `arg0` → `rec` |
+| `func_80100514` | `arg0` → `rec` |
+| `func_80100784` | `arg0` → `rec` |
+| `func_80100C9C` | `arg0` → `rec` |
+
+### st14/text_80100D00.c
+
+3 functions; 4 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80100D00` | `arg0` → `rec` |
+| `func_80100F7C` | `arg0` → `rec` |
+| `func_80101024` | `arg0` → `rec`, `temp_a0` → `linked_rec` |
+
+### st05/text_8011A194.c
+
+9 functions; 15 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+One new short human comment on `func_8012478C` describes its vertical offset, turns, collision query and floor-height path. Its identity remains unknown. Other edited functions retain their existing behavior comments.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8011C9B0` | `arg0` → `rec` |
+| `func_80120724` | `arg0` → `rec` |
+| `func_80121314` | `arg0` → `rec` |
+| `func_80121B70` | `arg0` → `rec`, `sp10` → `unused_frame` |
+| `func_801220E8` | `arg0` → `rec`, `sp10` → `unused_frame` |
+| `func_8012237C` | `arg0` → `rec` |
+| `func_8012478C` | `r` → `rec`, `h` → `floor_height_bits`, `d` → `height_delta`, `hit` → `collision_flags`, `step` → `velocity_step` |
+| `func_801251FC` | `arg0` → `rec` |
+| `func_80121D68` | `arg0` → `rec` |
+
+### st05/text.c
+
+3 functions; 4 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801016F0` | `temp_v0` → `first_rec`, `temp_v0_2` → `second_rec` |
+| `func_801019DC` | `arg0` → `rec` |
+| `func_80103E68` | `arg0` → `sequence` |
+
+### st05/text_80116F7C.c
+
+5 functions; 10 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80117130` | `arg0` → `rec` |
+| `func_80118748` | `arg0` → `rec` |
+| `func_801187DC` | `arg0` → `rec`, `temp_v0` → `yaw_sum`, `temp_v1` → `phase` |
+| `func_80118BD0` | `arg0` → `rec`, `temp_v0` → `frame`, `temp_v0_2` → `effect` |
+| `func_8011986C` | `arg0` → `rec`, `arg1` → `unused` |
+
+### st05/text_8012BD2C.c
+
+1 functions; 1 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8012D5B4` | `arg0` → `rec` |
+
+### Deferred work
+
+Family 217: st14 `func_8010A138` has the master st13 name `Stg_state_tint_step` (st1d also has `Stg_state_tint_step_alt`). It dispatches state handlers and updates tint bytes. swfix changes the st09 and st13 family files, so the name stays proposed. Family 572: st05 `func_80118D74` computes the square root of the sum of three squared coordinate differences; master calls it `Math_distance_3s16`. swfix changes the st05 and shl_05 family files, so that name also stays proposed. Other scoped copies with named master family members already carry their family names. Neither proposed rename was applied.
+
+Entire functions were restored when a naming edit selected an inherited lint issue. These are proposals only; the naming pass makes no body repairs. The original function, including all comments and identifiers, remains unchanged for every row below.
+
+| File / function | Proposed identifiers | Reason |
+| --- | --- | --- |
+| `st14/text_8010CB98.c:func_801123AC` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_8010CB98.c:func_8010D8FC` | `arg0` → `rec`, `temp_v0` → `effect_bytes` | inherited extent/prototype/layout finding |
+| `st14/text_8010CB98.c:func_801131F0` | `arg0` → `rec`, `var_v0` → `inside` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_801131A4` | `arg0` → `rec`, `var_v0` → `inside` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_80113110` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_80110970` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_8010E95C` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_8010E8C8` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_8010E5DC` | `arg0` → `record`, `arg1` → `selection_pair` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_8010E454` | `temp_s1` → `subrecord` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_8010E304` | `temp_s1` → `subrecord` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_8010DEF8` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_8010D890` | `arg0` → `pos` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_8010D374` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_80111E10` | `arg0` → `record_bytes` | inherited extent/prototype/layout finding |
+| `st14/text_8010CB98.c:func_80112ECC` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_801011D4.c:func_8010178C` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_801011D4.c:func_80106568` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_801011D4.c:func_801035A8` | `arg0` → `rec`, `temp_v0` → `angle` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_801011D4.c:func_80105FC4` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_801011D4.c:func_801061B4` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_80108D50` | `arg0` → `rec`, `temp_v0` → `effect_bytes` | inherited extent/prototype/layout finding |
+| `st14/text_80108290.c:func_80109B0C` | `arg0` → `rec`, `temp_s1` → `colour_bytes` | inherited extent/prototype/layout finding |
+| `st14/text_80108290.c:func_8010C148` | `arg0` → `rec`, `var_a0` → `play_sound`, `var_s1` → `advance_state`, `temp_v0` → `remaining`, `temp_v1` → `animation_frame`, `temp_v2` → `state`, `temp_v3` → `descriptor_value`, `temp_s2` → `group_bytes` | inherited extent/prototype/layout finding |
+| `st14/text_80108290.c:func_8010CAAC` | `arg0` → `rec`, `temp_a0` → `probe_flags`, `temp_v0` → `remaining`, `temp_v1_2` → `flags`, `temp_s1` → `group_words` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_8010C830` | `arg0` → `rec`, `temp_v1` → `previous_x`, `var_a1` → `crossing` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_8010C550` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_8010C2BC` | `arg0` → `rec`, `temp_v0` → `remaining` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_8010C068` | `arg0` → `rec`, `var_a1` → `play_sound`, `temp_v0` → `remaining`, `temp_v1` → `animation_frame`, `temp_v2` → `state`, `temp_v3` → `descriptor_value` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_8010BBBC` | `arg0` → `rec`, `temp_s0` → `position`, `temp_v0` → `heading_result` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_8010AE34` | `arg0` → `rec`, `temp_v0` → `vertical_speed` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_8010AC08` | `arg0` → `rec`, `temp_s1` → `floor_y`, `temp_v0` → `blue`, `temp_v0_2` → `faded_blue` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_80108E68` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_80108C70` | `arg0` → `out_pos`, `arg1` → `angle_y`, `arg2` → `offset_z`, `arg3` → `offset_y`, `arg4` → `offset_x`, `var_a0` → `rotation_y`, `var_s1` → `distance_x`, `var_s2` → `distance_z` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_801089B0` | `temp_v0` → `remaining` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_80108940` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_80109E1C` | `arg0` → `record_bytes` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80106850.c:func_8010770C` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_80106850.c:func_80107D64` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_80106850.c:func_80107440` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_80106850.c:func_801079B0` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_80106850.c:func_80107C2C` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_80106850.c:func_801080F4` | `arg0` → `rec`, `sp18` → `offset_position` | inherited extent/prototype/layout finding |
+| `st14/text_80106850.c:func_80107108` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text.c:func_80100B88` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text.c:func_80100A54` | `arg0` → `rec`, `temp_v1` → `phase` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80100D00.c:func_801010A8` | `arg0` → `rec`, `temp_a0` → `linked_rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st05/text_8011A194.c:func_80124E88` | `arg0` → `rec`, `temp_v0` → `fixed_x`, `temp_v1` → `fixed_z`, `temp_v0_2` → `floor_y`, `temp_v0_3` → `fixed_y` | inherited extent/prototype/layout finding |
+| `st05/text_8011A194.c:func_801260D0` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st05/text_8011A194.c:func_8012A920` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st05/text_8011A194.c:func_8012649C` | `arg0` → `rec`, `temp_s1` → `player_bytes` | inherited extent/prototype/layout finding |
+| `st05/text_8011A194.c:func_801200DC` | `arg0` → `block_bytes`, `arg1` → `table_index` | inherited extent/prototype/layout finding |
+| `st05/text.c:func_801017C4` | `arg0` → `rec`, `temp_v1` → `phase` | inherited extent/prototype/layout finding |
+| `st05/text_801060D4.c:func_8010A814` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st05/text_8010C8A0.c:func_8010DA10` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st05/text_8010C8A0.c:func_8010DDDC` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st05/text_8010C8A0.c:func_8010F710` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st05/text_80116F7C.c:func_80117490` | `arg0` → `rec`, `temp_a1` → `animation` | inherited extent/prototype/layout finding |
+| `st05/text_80113E6C.c:func_801143D8` | `arg0` → `rec`, `temp_v0` → `timer`, `temp_v0_2` → `secondary_timer`, `var_v0` → `flags`, `temp_s1` → `subrecord` | inherited extent/prototype/layout finding |
+| `st05/text_80113E6C.c:func_801144D4` | `arg0` → `rec`, `temp_v0` → `timer`, `temp_v0_2` → `secondary_timer`, `var_v0` → `flags`, `temp_s1` → `subrecord` | inherited extent/prototype/layout finding |
+| `st05/text_80113E6C.c:func_80116B70` | `arg0` → `rec`, `temp_a1` → `animation` | inherited extent/prototype/layout finding |
+| `st05/text_8012BD2C.c:func_8012C9EC` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st05/text_8010AECC.c:func_8010BD0C` | `arg0` → `rec`, `temp_a1` → `animation` | inherited extent/prototype/layout finding |
+| `st05/text_8010AECC.c:func_8010C1A8` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st05/text_80110D38.c:func_8011161C` | `arg0` → `rec`, `arg1` → `collision_flags_out` | inherited extent/prototype/layout finding |
+| `st05/text_80110D38.c:func_8011178C` | `arg0` → `rec`, `temp_v0` → `height_bits`, `temp_v1` → `next_handler` | inherited extent/prototype/layout finding |
+| `st05/text_80110214.c:func_80110970` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+
+Remaining work per overlay: st14 retains the deferred functions above and the busy tint family; st05 retains its deferred functions and the busy distance family. Any remaining short identifiers not tied to a certain role are preserved. Pre-existing behavioral prose was not rewritten. The st14 `func_8010E454` comment/name proposal also awaits its inherited form findings. Protected st14 `func_8010D984` and `func_8010D9F8` remain assembly; the other explicitly protected symbols are outside the edited definitions. Final check results and the exact tested revision are recorded in the task report.
+
+Final review follow-up: the new `func_8012478C` human comment is above its FUNCTIONAL `#ifdef NON_MATCHING` guard, as the naming rule requires. The two naming-table proposals use full behavior sentences. No additional names or behavior changes.
+## m7-names20 r1: st1a (2026-11-06)
+
+Naming-only cleanup, largest remaining default-name units first. Existing comments, member spellings, types and executable forms are preserved. Local roles follow their declarations, stores and named calls; no function, global or field symbol is renamed. Families reaching other lanes remain deferred. Required checks and exact Tested SHA are in `.team/m7-names20-r1-report.md`.
+
+### text_8010C530.c
+
+| Function | Applied local/parameter names or proposal | Evidence / disposition |
+|---|---|---|
+| `func_8010C530` | `arg0` → `obj`, `arg1` → `other`, `arg2` → `state_out` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010C688` | `arg0` → `obj`, `arg1` → `other`, `arg2` → `state_out` | Proposal only; existing required device lacks its own codegen comment: reread `other->f09` x3 cached in a new local of the field's own type; existing required device lacks its own codegen comment: reread `other->f10` x3 cached in a new local of the field's own type |
+| `func_8010C784` | `arg0` → `obj`, `arg1` → `other`, `arg2` → `state_out` | Proposal only; existing required device lacks its own codegen comment: reread `other->f09` x4 cached in a new local of the field's own type; existing required device lacks its own codegen comment: reread `other->f10` x4 cached in a new local of the field's own type |
+| `func_8010C8A0` | `arg0` → `obj`, `temp_v0` → `delay`, `temp_v0_2` → `delay_left`, `var_a0` → `next_value` | Proposal only; existing required device lacks its own codegen comment: local `delay_left`: s8 -> s32; existing required device lacks its own codegen comment: local `next_value`: u8 -> u32; existing required device lacks its own codegen comment: local `next_value`: u8 -> s32; existing gated device has a plain matching alternative: cast `(u8)` removed; existing gated device has a plain matching alternative: cast `(s8)` removed |
+| `func_8010C96C` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010CA38` | `arg0` → `obj`, `sp18` → `offset` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010D00C` | `arg0` → `obj`, `temp_s1` → `group` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010D284` | `arg0` → `obj` | Proposal only; existing required device lacks its own codegen comment: local `left`: u8 -> u32; existing required device lacks its own codegen comment: local `left`: u8 -> s32 |
+| `func_8010D2F4` | `arg0` → `obj` | Proposal only; existing required device lacks its own codegen comment: mask `& 0xFF` removed; existing required device lacks its own codegen comment: reread `obj->state` x2 cached in a new local of the field's own type |
+| `func_8010D3D0` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010D448` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010D4B4` | `arg0` → `obj`, `sp10` → `result_words`, `sp20` → `test_params` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010D5B4` | `arg0` → `out_pos`, `arg1` → `heading`, `arg2` → `forward`, `arg3` → `height`, `arg4` → `lateral`, `var_a0` → `adjusted_heading`, `var_s2` → `forward_offset`, `var_s1` → `lateral_offset` | Proposal only; existing required device lacks its own codegen comment: local `forward_offset`: s16 -> s32; existing required device lacks its own codegen comment: local `lateral_offset`: s16 -> s32 |
+| `func_8010D694` | `arg0` → `obj`, `temp_v0` → `spawned` | Proposal only; existing gated device has a plain matching alternative: local `f56`: u16 -> u32 |
+| `func_8010DC90` | `arg0` → `obj`, `temp_s0` → `pos`, `temp_v0` → `heading_result` | Proposal only; existing gated device has a plain matching alternative: cast `(s16)` removed |
+| `func_8010DEA4` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010DEDC` | `arg0` → `obj`, `temp_v0` → `countdown` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010DF28` | `arg0` → `obj`, `temp_v0` → `countdown` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010DFB8` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010E01C` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010E13C` | `arg0` → `obj`, `var_a1` → `play_sound`, `temp_v0` → `countdown`, `temp_v1` → `anim_frame`, `temp_v2` → `state`, `temp_v3` → `type_flags` | Proposal only; existing required device lacks its own codegen comment: local `countdown`: u16 -> u32; existing required device lacks its own codegen comment: local `countdown`: u16 -> s32; existing gated device has a plain matching alternative: local `anim_frame`: u8 -> u32; existing gated device has a plain matching alternative: local `state`: u8 -> u32; existing gated device has a plain matching alternative: local `type_flags`: u8 -> u32; existing gated device has a plain matching alternative: cast `(s16)` removed; existing gated device has a plain matching alternative: cast `(u8)` removed |
+| `func_8010E21C` | `arg0` → `obj`, `var_a0` → `play_sound`, `var_s1` → `finished`, `temp_v0` → `countdown`, `temp_v1` → `anim_frame`, `temp_v2` → `state`, `temp_v3` → `type_flags`, `temp_s2` → `tail` | Proposal only; existing required device lacks its own codegen comment: local `countdown`: u16 -> u32; existing required device lacks its own codegen comment: local `countdown`: u16 -> s32; existing gated device has a plain matching alternative: local `anim_frame`: u8 -> u32; existing gated device has a plain matching alternative: local `state`: u8 -> u32; existing gated device has a plain matching alternative: local `type_flags`: u8 -> u32; existing gated device has a plain matching alternative: cast `(u8)` removed |
+| `func_8010E354` | `arg0` → `obj`, `temp` → `countdown` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010E390` | `arg0` → `obj`, `temp_v0` → `countdown` | Proposal only; existing required device lacks its own codegen comment: local `countdown`: u16 -> u32; existing required device lacks its own codegen comment: local `countdown`: u16 -> s32 |
+| `func_8010E430` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010E470` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010E4F0` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010E564` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010E588` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010E5E0` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010E5F8` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010E624` | `arg0` → `obj` | Proposal only; existing gated device has a plain matching alternative: cast `(s16)` removed |
+| `func_8010E658` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010E6A8` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010EC5C` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010ECF0` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010ED2C` | `arg0` → `obj`, `temp_v0` → `turn_delta` | Proposal only; existing gated device has a plain matching alternative: local `turn_delta`: s16 -> s32; existing gated device has a plain matching alternative: cast `(u8)` removed |
+| `func_8010EDBC` | `arg0` → `obj`, `temp_v0` → `turn_result`, `temp_v0_2` → `turn_delta`, `temp_v1` → `anim_frame` | Proposal only; existing gated device has a plain matching alternative: local `anim_frame`: u8 -> u32; existing gated device has a plain matching alternative: cast `(s16)` removed; existing required device lacks its own codegen comment: cast `(s16)` removed; existing gated device has a plain matching alternative: cast `(u8)` removed |
+| `func_8010EE8C` | `arg0` → `obj`, `temp_v0` → `spawned` | Proposal only; existing required device lacks its own codegen comment: reread `obj->f56` x2 cached in a new local of the field's own type; existing gated device has a plain matching alternative: cast `(u16)` removed; existing gated device has a plain matching alternative: cast `(u8)` removed |
+| `func_8010EF90` | `arg0` → `obj` | Proposal only; existing gated device has a plain matching alternative: cast `(u8)` removed |
+| `func_8010EFB8` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010EFFC` | `arg0` → `obj`, `temp_v0` → `hit_result` | Proposal only; existing gated device has a plain matching alternative: local `hit_result`: s8 -> s32; existing required device lacks its own codegen comment: cast `(s8)` removed |
+| `func_8010F0A4` | `arg0` → `obj` | Proposal only; existing gated device has a plain matching alternative: local `flags`: u16 -> u32; existing gated device has a plain matching alternative: local `h`: u16 -> u32; existing gated device has a plain matching alternative: cast `(u8)` removed; existing gated device has a plain matching alternative: cast `(u16)` removed; existing gated device has a plain matching alternative: cast `(s16)` removed |
+| `func_8010F0D8` | `arg0` → `obj`, `temp_v0` → `countdown` | Proposal only; existing gated device has a plain matching alternative: cast `(u8)` removed |
+| `func_8010F284` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010F5C8` | `arg0` → `obj`, `temp_v0` → `hit_result` | Proposal only; existing gated device has a plain matching alternative: local `hit_result`: s8 -> s32; existing required device lacks its own codegen comment: cast `(s8)` removed |
+| `func_8010F6CC` | `arg0` → `obj` | Proposal only; existing gated device has a plain matching alternative: cast `(s16)` removed |
+| `func_8010F744` | `arg0` → `obj` | Proposal only; existing required device lacks its own codegen comment: local `vx`: s16 -> s32; existing required device lacks its own codegen comment: local `vz`: s16 -> s32; existing required device lacks its own codegen comment: local `d`: s16 -> s32; existing required device lacks its own codegen comment: local `a`: s16 -> s32; existing required device lacks its own codegen comment: local `b`: s16 -> s32; existing gated device has a plain matching alternative: cast `(s16)` removed |
+| `func_8010FADC` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010FC90` | `arg0` → `obj` | Proposal only; existing required device lacks its own codegen comment: cast `(u16)` removed |
+| `func_8010FDE0` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010FFD8` | `arg0` → `hdr` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801101F4` | `arg0` → `obj` | Proposal only; existing required device lacks its own codegen comment: local `tm`: u16 -> u32; existing required device lacks its own codegen comment: local `tm`: u16 -> s32; existing gated device has a plain matching alternative: local `fl`: u8 -> u32; existing gated device has a plain matching alternative: local `st`: u8 -> u32; existing gated device has a plain matching alternative: local `ht`: s16 -> s32; existing gated device has a plain matching alternative: cast `(u16)` removed; existing required device lacks its own codegen comment: reread `obj->f56` x2 cached in a new local of the field's own type; formlint could not validate existing device: reread `obj->f180` x3 cached in a new local of the field's own type |
+| `func_8011059C` | `arg0` → `obj` | Proposal only; existing required device lacks its own codegen comment: local `t`: s16 -> s32; existing gated device has a plain matching alternative: local `st`: u8 -> u32; existing gated device has a plain matching alternative: local `flags`: u8 -> u32 |
+| `func_8011072C` | `arg0` → `obj`, `temp_v1` → `heading` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80110778` | `arg0` → `obj` | Proposal only; existing gated device has a plain matching alternative: cast `(s16)` removed |
+| `func_80110C64` | `arg0` → `obj`, `temp_v0` → `choice` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80110CF4` | `arg0` → `obj`, `temp_v1` → `random_value` | Proposal only; existing gated device has a plain matching alternative: local `random_value`: u16 -> u32 |
+| `func_80110D8C` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80110F54` | `arg0` → `obj` | Proposal only; existing gated device has a plain matching alternative: local `idx`: u8 -> u32 |
+| `func_801110B4` | `arg0` → `obj`, `arg1` → `value` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011146C` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801115A0` | `arg0` → `obj`, `arg1` → `unused_scene`, `arg2` → `cursors` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80111658` | `arg0` → `obj`, `arg1` → `scene`, `arg2` → `cursors` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80111BF0` | `arg0` → `unused`, `arg1` → `cursor`, `arg2` → `index` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80111C18` | `arg0` → `unused`, `arg1` → `cursor`, `arg2` → `index` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80111C40` | `arg0` → `obj`, `arg1` → `text` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80111D88` | `arg0` → `obj` | Proposal only; existing required device lacks its own codegen comment: reread `obj->f0C` x3 cached in a new local of the field's own type |
+| `func_80111E44` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80111F40` | `arg0` → `track_pair`, `arg1` → `index` | Proposal only; inherited D15 carry across an unrelated store; naming-only scope forbids a body repair |
+| `func_80111F60` | `arg0` → `track_pair`, `arg1` → `index` | Proposal only; inherited D15 carry across an unrelated store; naming-only scope forbids a body repair |
+| `func_80111F80` | `arg0` → `obj`, `arg1` → `tracks` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801120E4` | `arg0` → `obj`, `temp_v1` → `height_fixed` | Proposal only; existing gated device has a plain matching alternative: cast `(s16)` removed |
+| `func_80112134` | `arg0` → `obj`, `arg1` → `tracks` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801121AC` | `arg0` → `obj`, `arg1` → `tracks` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80112284` | `arg0` → `obj`, `arg1` → `tracks` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801123AC` | `arg0` → `obj`, `arg1` → `tracks` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80112420` | `arg0` → `obj`, `arg1` → `tracks` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80112494` | `arg0` → `obj`, `arg1` → `unused` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801124D0` | `arg0` → `obj`, `arg1` → `tracks` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011259C` | `arg0` → `obj`, `temp_s1` → `tracks` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011277C` | `arg0` → `obj`, `arg1` → `unused_scene`, `arg2` → `cursor` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80112818` | `arg0` → `obj`, `arg1` → `scene`, `arg2` → `cursor` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80112854` | `arg0` → `obj`, `arg1` → `scene`, `arg2` → `cursor` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80112954` | `arg0` → `obj`, `arg1` → `scene`, `arg2` → `cursor` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80112AA0` | `arg0` → `obj`, `arg1` → `scene`, `arg2` → `cursor` | Proposal only; existing gated device has a plain matching alternative: cast `(u8)` removed |
+| `func_80112C98` | `arg0` → `obj`, `arg1` → `scene`, `arg2` → `cursor` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80112D7C` | `arg0` → `obj`, `arg1` → `scene`, `arg2` → `cursor` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80112DF0` | `arg0` → `obj`, `arg1` → `scene`, `arg2` → `cursor` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80112F48` | `arg0` → `obj`, `arg1` → `scene`, `arg2` → `cursor` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801130A8` | `arg0` → `unused`, `arg1` → `cursor`, `arg2` → `index` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801130D0` | `arg0` → `obj`, `arg1` → `cursor` | Proposal only; existing gated device has a plain matching alternative: local `c`: s8 -> s32 |
+| `func_8011318C` | `arg0` → `obj` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801131DC` | `arg0` → `obj`, `arg1` → `scene`, `arg2` → `cursors` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80110E20` | `temp_v0` → `turn_delta` | Proposal only; existing gated device has a plain matching alternative: cast `(s16)` removed; existing gated device has a plain matching alternative: cast `(u8)` removed |
+
+### text_8011C870.c
+
+| Function | Applied local/parameter names or proposal | Evidence / disposition |
+|---|---|---|
+| `func_8011C870` | `arg0` → `record` | Proposal only; existing required device lacks its own codegen comment: cast `(u16)` removed; existing required device lacks its own codegen comment: mask `& 0xFF` removed; existing required device lacks its own codegen comment: reread `record->f0B` x3 cached in a new local of the field's own type |
+| `func_8011CAB4` | `arg0` → `record`, `temp_v0` → `spawned`, `temp_v1` → `state` | Proposal only; existing gated device has a plain matching alternative: local `state`: u8 -> u32; existing required device lacks its own codegen comment: reread `record->f0B` x2 cached in a new local of the field's own type |
+| `func_8011CE4C` | `arg0` → `record`, `sp10` → `target_pos` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011D240` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011DA38` | `arg0` → `record` | Proposal only; existing required device lacks its own codegen comment: local `y`: s16 -> s32; existing gated device has a plain matching alternative: local `st`: u8 -> u32; existing required device lacks its own codegen comment: local `a4`: u8 -> u32; existing required device lacks its own codegen comment: local `a4`: u8 -> s32 |
+| `func_8011DCD8` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011DE9C` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011E9D0` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011EAC0` | `arg0` → `pos` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011EAFC` | `arg0` → `record`, `arg1` → `color_index` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011ED6C` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011F150` | `arg0` → `record`, `arg1` → `height_step`, `temp_v0` → `next_height`, `var_a2` → `clamped` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011F1AC` | `arg0` → `record`, `arg1` → `height_step`, `temp_v0` → `next_height`, `var_a2` → `clamped` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011F3E0` | `arg0` → `record`, `temp_a1` → `forward_speed` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011F4DC` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011F578` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011F73C` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011F9A4` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011FA10` | `arg0` → `record`, `arg1` → `effect` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011FA50` | `arg0` → `record`, `arg1` → `effect` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011FABC` | `arg0` → `record`, `temp_v1` → `position_x`, `temp_a0` → `position_y`, `temp_a1` → `position_z` | Proposal only; existing gated device has a plain matching alternative: local `position_y`: u16 -> u32; existing gated device has a plain matching alternative: local `position_z`: u16 -> u32; existing gated device has a plain matching alternative: local `position_x`: u16 -> u32 |
+| `func_8011FB90` | `arg0` → `record` | Proposal only; existing required device lacks its own codegen comment: local `left`: s8 -> s32 |
+| `func_8011FC74` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011FCE0` | `arg0` → `record` | Proposal only; existing gated device has a plain matching alternative: local `x`: u16 -> u32; existing gated device has a plain matching alternative: cast `(u16)` removed |
+| `func_8011FFAC` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80120658` | `arg0` → `record_bytes` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012067C` | `arg0` → `record_bytes` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80120D40` | `arg0` → `record`, `temp_v1` → `hit_flags`, `temp_s1` → `sub` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80120E70` | `arg0` → `record`, `sp10` → `rotation_words`, `temp_s1` → `matrix`, `temp_v0` → `fixed_x`, `temp_v1` → `fixed_y`, `temp_a0` → `fixed_z`, `temp_a1` → `fixed_w`, `temp_e6` → `scale` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80121028` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801210B8` | `arg0` → `record`, `temp_v0` → `speed` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80121164` | `arg0` → `record` | Proposal only; formlint could not validate existing device: reread `mat->t` x3 cached in a new local of the field's own type |
+| `func_80121710` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801218D0` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80122000` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80122064` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801220D0` | `arg0` → `record`, `temp_v0` → `position_x`, `temp_v1` → `position_y`, `temp_a0` → `position_z` | Proposal only; existing gated device has a plain matching alternative: local `position_z`: u16 -> u32; existing gated device has a plain matching alternative: local `position_x`: u16 -> u32; existing gated device has a plain matching alternative: local `position_y`: u16 -> u32; existing gated device has a plain matching alternative: cast `(u16)` removed |
+| `func_8012222C` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80122448` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801226A8` | `arg0` → `record_bytes` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801226BC` | `arg0` → `record_bytes` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801226D0` | `arg0` → `record_bytes` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80122BC8` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80122C5C` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80122CC8` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80122D44` | `arg0` → `record` | Proposal only; existing gated device has a plain matching alternative: local `v`: u8 -> u32 |
+| `func_80122DA4` | `arg0` → `record` | Proposal only; existing gated device has a plain matching alternative: cast `(u8)` removed |
+| `func_80122DEC` | `arg0` → `fade` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80122FA0` | `arg0` → `fade` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80123154` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801236A4` | `arg0` → `part` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80123A64` | `arg0` → `part` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011F208` | `temp_v0` → `effect` | Proposal only; existing gated device has a plain matching alternative: cast `(u16)` removed |
+
+### text_80117BCC.c
+
+| Function | Applied local/parameter names or proposal | Evidence / disposition |
+|---|---|---|
+| `func_80117BCC` | `arg0` → `record_bytes`, `arg1` → `owner` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80117C8C` | `arg0` → `record`, `arg1` → `owner` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80117D98` | `arg0` → `record`, `arg1` → `owner` | Proposal only; existing gated device has a plain matching alternative: cast `(u8)` removed |
+| `func_80117E8C` | `arg0` → `record`, `arg1` → `owner` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80117F2C` | `arg0` → `record`, `arg1` → `owner` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011801C` | `arg0` → `record`, `arg1` → `unused` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011803C` | `arg0` → `record_bytes`, `arg1` → `owner` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80118138` | `arg0` → `record`, `arg1` → `owner` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80118234` | `arg0` → `record`, `arg1` → `unused` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801182DC` | `arg0` → `record`, `arg1` → `owner` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801183A4` | `arg0` → `record`, `arg1` → `owner` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80118404` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80118638` | `arg0` → `record`, `arg1` → `scene`, `arg2` → `sub`, `p1` → `scene_data`, `p2` → `sub_data` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80119B18` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80119CA0` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011A080` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011A488` | `arg0` → `record` | Proposal only; existing required device lacks its own codegen comment: reread `record->f0F` x2 cached in a new local of the field's own type |
+| `func_8011A8A8` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011B4B4` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011BD08` | `arg0` → `record`, `arg1` → `slot_index` | Proposal only; formlint could not validate existing device: reread `slot->eff` x8 cached in a new local of the field's own type |
+| `func_8011C5C4` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8011C620` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801190C4` | `arg0` → `unused`, `arg1` → `cursor`, `arg2` → `script_index` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801190EC` | `arg0` → `unused`, `arg1` → `cursor`, `arg2` → `script_index` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80118440` | Unchanged | Other-branch function: solsw136. |
+
+### text_80107D68.c
+
+| Function | Applied local/parameter names or proposal | Evidence / disposition |
+|---|---|---|
+| `func_80107D68` | `arg0` → `record` | Proposal only; existing required device lacks its own codegen comment: reread `record->pos.y` x2 cached in a new local of the field's own type |
+| `func_8010808C` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80108620` | `arg0` → `record` | Proposal only; existing gated device has a plain matching alternative: local `temp`: u16 -> u32 |
+| `func_80108958` | `arg0` → `record` | Proposal only; existing gated device has a plain matching alternative: local `b`: u8 -> u32; existing required device lacks its own codegen comment: reread `s->f04` x2 cached in a new local of the field's own type |
+| `func_80108C24` | `arg0` → `record` | Proposal only; existing gated device has a plain matching alternative: local `step`: s16 -> s32; existing gated device has a plain matching alternative: local `f`: u16 -> u32; existing gated device has a plain matching alternative: reread `record->pos.y` x3 cached in a new local of the field's own type; existing gated device has a plain matching alternative: local `t`: s16 -> s32 |
+| `func_80108EC8` | `arg0` → `record` | Proposal only; existing gated device has a plain matching alternative: local `step`: s16 -> s32; existing gated device has a plain matching alternative: reread `record->pos.y` x3 cached in a new local of the field's own type |
+| `func_80109144` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010927C` | `arg0` → `record` | Proposal only; existing gated device has a plain matching alternative: local `sum`: u16 -> u32; existing gated device has a plain matching alternative: local `id`: s16 -> s32; existing gated device has a plain matching alternative: cast `(u16)` removed; existing required device lacks its own codegen comment: reread `s->f00` x2 cached in a new local of the field's own type |
+| `func_80109954` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801099C4` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80109A38` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80109AA0` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80109AF8` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80109B50` | `arg0` → `record` | Proposal only; existing required device lacks its own codegen comment: local `s`: u8 -> u32; existing required device lacks its own codegen comment: local `s`: u8 -> s32; existing required device lacks its own codegen comment: reread `t->fA` x2 cached in a new local of the field's own type |
+| `func_80109CB4` | `arg0` → `record` | Proposal only; existing required device lacks its own codegen comment: reread `record->f0F` x2 cached in a new local of the field's own type |
+| `func_80109DC0` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80109E3C` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80109EB8` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80109F1C` | `arg0` → `record` | Proposal only; existing required device lacks its own codegen comment: reread `t->fA` x2 cached in a new local of the field's own type |
+| `func_8010A004` | `arg0` → `record` | Proposal only; existing required device lacks its own codegen comment: local `delta`: s16 -> s32 |
+| `func_8010A0C0` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010A164` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010A1E4` | `arg0` → `record` | Proposal only; existing gated device has a plain matching alternative: local `state`: u8 -> u32; existing gated device has a plain matching alternative: local `e`: u8 -> u32; existing gated device has a plain matching alternative: local `v`: s16 -> s32 |
+| `func_8010A384` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010A6B0` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010A758` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010A820` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010A87C` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010AAA4` | `arg0` → `record` | Proposal only; existing gated device has a plain matching alternative: local `cur`: s16 -> s32; existing required device lacks its own codegen comment: local `lo2`: s16 -> s32; existing required device lacks its own codegen comment: local `half2`: s16 -> s32; existing gated device has a plain matching alternative: local `cur2`: s16 -> s32; existing gated device has a plain matching alternative: mask `& 0xFF` removed; existing gated device has a plain matching alternative: local `old`: u8 -> u32; existing required device lacks its own codegen comment: cast `(u8)` removed; existing required device lacks its own codegen comment: reread `record->f56` x4 cached in a new local of the field's own type |
+| `func_8010AC6C` | `arg0` → `record` | Proposal only; existing required device lacks its own codegen comment: cast `(u8)` removed |
+| `func_8010AD14` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010AD78` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010AFC4` | `arg0` → `record` | Proposal only; existing gated device has a plain matching alternative: cast `(s16)` removed |
+| `func_8010B068` | `arg0` → `record` | Proposal only; existing required device lacks its own codegen comment: reread `record->state` x2 cached in a new local of the field's own type |
+| `func_8010B4AC` | `arg0` → `record` | Proposal only; existing gated device has a plain matching alternative: local `r`: u8 -> u32; existing required device lacks its own codegen comment: cast `(s16)` removed; existing required device lacks its own codegen comment: cast `(u8)` removed |
+| `func_8010B600` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010B650` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010B6F0` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010B850` | `arg0` → `record` | Proposal only; existing gated device has a plain matching alternative: cast `(s16)` removed |
+| `func_8010B8D8` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010B990` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010B9E8` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010BAF8` | `arg0` → `record` | Proposal only; existing required device lacks its own codegen comment: local `old`: u8 -> u32; existing required device lacks its own codegen comment: local `old`: u8 -> s32; existing required device lacks its own codegen comment: cast `(s16)` removed |
+| `func_8010BBE0` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010BC60` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010BD00` | `arg0` → `record` | Proposal only; existing gated device has a plain matching alternative: reread `obj->f02` x3 cached in a new local of the field's own type |
+| `func_8010BD68` | `arg0` → `kind` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010BE08` | `arg0` → `kind` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010BE18` | `arg0` → `kind` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010BE58` | `arg0` → `record`, `arg1` → `mode` | Proposal only; existing required device lacks its own codegen comment: reread `record->f02` x3 cached in a new local of the field's own type |
+| `func_8010C254` | `arg0` → `record`, `arg1` → `sub`, `var_a1` → `next_value` | Proposal only; existing gated device has a plain matching alternative: cast `(u8)` removed |
+| `func_8010C2B0` | `arg0` → `record`, `temp_a1` → `animation` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8010C3CC` | `arg0` → `record`, `arg1` → `sub` | Applied; typed record, value flow and calls in this body establish these local roles. |
+
+### text_80113460.c
+
+| Function | Applied local/parameter names or proposal | Evidence / disposition |
+|---|---|---|
+| `func_80113460` | `arg2` → `cursor`, `arg2_` → `cursor_data`, `arg0` → `record`, `arg1` → `scene` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80113E04` | `arg2` → `cursor`, `arg2_` → `cursor_data`, `arg0` → `record`, `arg1` → `unused` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80113EE8` | `arg2` → `cursor`, `arg2_` → `cursor_data`, `arg0` → `record`, `arg1` → `scene` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80114478` | `arg0` → `unused`, `arg1` → `cursor`, `arg2` → `script_index` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801144A0` | `arg0` → `unused`, `arg1` → `cursor`, `arg2` → `script_index` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801144C8` | `arg0` → `record`, `arg1` → `cursor` | Proposal only; existing required device lacks its own codegen comment: local `idx`: s8 -> s32; existing required device lacks its own codegen comment: local `idx2`: s8 -> s32; existing required device lacks its own codegen comment: reread `cursor->f04` x3 cached in a new local of the field's own type; existing required device lacks its own codegen comment: reread `cursor->f08` x3 cached in a new local of the field's own type |
+| `func_80114610` | `arg0` → `unused`, `arg1` → `cursor_data` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80114B20` | `arg0` → `unused`, `arg1` → `cursor`, `arg2` → `script_index` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80114B48` | `arg0` → `unused`, `arg1` → `cursor`, `arg2` → `script_index` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80114B70` | `arg0` → `record`, `arg1` → `cursor` | Proposal only; existing gated device has a plain matching alternative: local `next`: s8 -> s32; existing gated device has a plain matching alternative: local `b`: u8 -> u32; existing gated device has a plain matching alternative: local `next2`: s8 -> s32; existing gated device has a plain matching alternative: local `b2`: u8 -> u32; existing gated device has a plain matching alternative: cast `(s8)` removed |
+| `func_80114DD8` | `arg2` → `cursor`, `arg0` → `record`, `arg1` → `unused` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80114E90` | `arg2` → `cursor`, `arg2_` → `cursor_data`, `arg0` → `record`, `arg1_` → `scene_data`, `arg1` → `scene` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801157D8` | `arg0` → `unused`, `arg1` → `cursor`, `arg2` → `script_index` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80115800` | `arg0` → `unused`, `arg1` → `cursor`, `arg2` → `script_index` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80115828` | `arg0` → `record`, `arg1` → `cursor` | Proposal only; existing required device lacks its own codegen comment: local `idx`: s8 -> s32; existing required device lacks its own codegen comment: local `idx2`: s8 -> s32; existing required device lacks its own codegen comment: reread `cursor->f04` x3 cached in a new local of the field's own type; existing required device lacks its own codegen comment: reread `cursor->f08` x3 cached in a new local of the field's own type |
+| `func_80115A90` | `arg2` → `cursor`, `arg0` → `record`, `arg1` → `unused` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80115B48` | `arg2` → `cursor`, `arg2_` → `cursor_data`, `arg0` → `record`, `arg1_` → `scene_data`, `arg1` → `scene` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801165AC` | `arg0` → `unused`, `arg1` → `cursor`, `arg2` → `script_index` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801165D4` | `arg0` → `unused`, `arg1` → `cursor`, `arg2` → `script_index` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801165FC` | `arg0` → `record`, `arg1` → `cursor` | Proposal only; existing required device lacks its own codegen comment: local `idx`: s8 -> s32; existing required device lacks its own codegen comment: local `idx2`: s8 -> s32; existing required device lacks its own codegen comment: reread `cursor->f04` x3 cached in a new local of the field's own type; existing required device lacks its own codegen comment: reread `cursor->f08` x3 cached in a new local of the field's own type |
+| `func_80116780` | `arg0` → `record`, `temp_v0` → `initial_health` | Proposal only; existing gated device has a plain matching alternative: local `initial_health`: s16 -> s32; formlint could not validate existing device: reread `record->f4E0` x2 cached in a new local of the field's own type |
+| `func_80116B78` | `arg0` → `record` | Proposal only; existing gated device has a plain matching alternative: cast `(s16)` removed |
+| `func_80116D08` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80116DD0` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80116E10` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80116E50` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801170E0` | `arg0` → `record`, `temp_v0` → `animation_frame`, `var_a0` → `play_sound` | Proposal only; existing gated device has a plain matching alternative: local `animation_frame`: u8 -> u32; existing gated device has a plain matching alternative: cast `(s16)` removed |
+| `func_801171E8` | `arg0` → `record`, `temp_v0` → `spawned` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801172D8` | `arg0` → `record` | Proposal only; existing gated device has a plain matching alternative: cast `(s16)` removed; existing gated device has a plain matching alternative: cast `(u8)` removed; existing required device lacks its own codegen comment: reread `record->fA4` x3 cached in a new local of the field's own type |
+| `func_801173B0` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801173F0` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80117430` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801176B0` | `arg0` → `record` | Proposal only; existing gated device has a plain matching alternative: cast `(s16)` removed |
+| `func_801176FC` | `arg0` → `record`, `arg1` → `animation` | Proposal only; existing gated device has a plain matching alternative: cast `(u8)` removed |
+| `func_80117758` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801177AC` | `arg0` → `record_bytes` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801177CC` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80117820` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80117910` | `arg0` → `record`, `arg1` → `script_index` | Proposal only; existing D15 table value carried across an unrelated store |
+| `func_80117930` | `arg0` → `record`, `arg1` → `script_index` | Proposal only; existing D15 table value carried across an unrelated store |
+| `func_80117950` | `arg0` → `record`, `arg1` → `tracks` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80117AB4` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80117B58` | `arg0` → `record`, `arg1` → `owner` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801146D8` | Unchanged | Other-branch function: solsw125. |
+| `func_80114CB8` | Unchanged | Other-branch function: solsw125. |
+| `func_80115970` | Unchanged | Other-branch function: solsw125. |
+| `func_801169B0` | Unchanged | Other-branch function: solsw125. |
+| `func_80116EBC` | Unchanged | Other-branch function: solsw125. |
+
+### text_80127AE4.c
+
+| Function | Applied local/parameter names or proposal | Evidence / disposition |
+|---|---|---|
+| `func_80127AE4` | `arg0` → `fx` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80127EA4` | `arg0` → `record`, `temp_v0` → `visibility`, `var_v0` → `flags` | Proposal only; existing gated device has a plain matching alternative: local `visibility`: u8 -> u32; existing gated device has a plain matching alternative: local `flags`: u8 -> u32; existing required device lacks its own codegen comment: reread `record->f00` x2 cached in a new local of the field's own type |
+| `func_80127EE8` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80127F00` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80127F3C` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012800C` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012806C` | `arg0` → `record`, `temp_v0` → `spawned`, `temp_v1` → `rotation_z` | Proposal only; existing gated device has a plain matching alternative: local `rotation_z`: u16 -> u32; existing gated device has a plain matching alternative: cast `(s16)` removed; existing gated device has a plain matching alternative: cast `(u16)` removed |
+| `func_801280DC` | `arg0` → `record`, `temp_v0` → `spawned`, `temp_v1` → `rotation_z` | Proposal only; existing gated device has a plain matching alternative: local `rotation_z`: u16 -> u32; existing gated device has a plain matching alternative: cast `(u16)` removed |
+| `func_8012814C` | `arg0` → `record`, `sp10` → `rotation`, `sp18` → `scale`, `temp_s0` → `matrix` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801281F8` | `arg0` → `record`, `sp10` → `scale` | Proposal only; existing gated device has a plain matching alternative: reread `record->f0C` x2 cached in a new local of the field's own type; existing gated device has a plain matching alternative: cast `(u8)` removed; existing required device lacks its own codegen comment: reread `record->f0D` x2 cached in a new local of the field's own type; existing gated device has a plain matching alternative: cast `(s16)` removed |
+| `func_8012838C` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801283CC` | `arg0` → `record`, `arg1` → `unused`, `temp_v1` → `frame` | Proposal only; existing gated device has a plain matching alternative: cast `(u8)` removed; existing gated device has a plain matching alternative: cast `(s8)` removed |
+| `func_80128420` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801284E0` | `arg0` → `record` | Proposal only; existing required device lacks its own codegen comment: reread `h->f3` x2 cached in a new local of the field's own type |
+| `func_80128770` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801287D4` | `temp` → `ramp_progress`, `arg0` → `fx` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012890C` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80128D9C` | `arg0` → `record` | Proposal only; existing gated device has a plain matching alternative: cast `(u8)` removed |
+| `func_80128E1C` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012941C` | `arg0` → `fx` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80129544` | `arg0` → `fx` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801295FC` | `arg0` → `record` | Proposal only; existing required device lacks its own codegen comment: reread `record->f1C` x2 cached in a new local of the field's own type; existing gated device has a plain matching alternative: cast `(s16)` removed |
+| `func_80129648` | `arg0` → `record`, `temp_v0` → `countdown` | Proposal only; existing gated device has a plain matching alternative: local `countdown`: u16 -> u32 |
+| `func_80129670` | `arg0` → `fx`, `temp_v0` → `step` | Proposal only; existing required device lacks its own codegen comment: local `step`: s16 -> s32; existing gated device has a plain matching alternative: cast `(s16)` removed |
+| `func_8012984C` | `arg0` → `fx` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80129A60` | `arg0` → `fx` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80129B7C` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80129D64` | `arg0` → `fx` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80129E68` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012A730` | `arg0` → `fx` | Proposal only; existing required device lacks its own codegen comment: reread `fx->f0D` x4 cached in a new local of the field's own type |
+| `func_8012A824` | `arg0` → `fx` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012A964` | `arg0` → `record_bytes` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012A984` | `arg0` → `fx` | Proposal only; formlint could not validate existing device: reread `sp->p` x4 cached in a new local of the field's own type; formlint could not validate existing device: reread `sp->d` x4 cached in a new local of the field's own type |
+| `func_8012AE60` | `arg0` → `fx` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012B284` | `arg0` → `record`, `temp_v1` → `kind` | Proposal only; existing required device lacks its own codegen comment: local `kind`: u8 -> u32; existing gated device has a plain matching alternative: local `kind`: u8 -> s32 |
+| `func_8012B320` | `arg0` → `pos`, `arg1` → `f24_start`, `arg2` → `f24_step`, `arg3` → `warmup_steps`, `arg4` → `vertical_step`, `arg5` → `flag_20`, `arg6` → `f18_init` | Applied; typed record, value flow and calls in this body establish these local roles. (m7-names20 r2: neutral names; the code shows only that f0E seeds f24, f0F is added to f24 each step and the u8 is stored in f18) |
+| `func_8012B440` | `arg0` → `x`, `arg1` → `y`, `arg2` → `texture_index`, `arg3` → `x_step`, `arg4` → `y_speed`, `arg5` → `y_acceleration` | Proposal only; existing required device lacks its own codegen comment: cast `(s16)` removed |
+| `Stg_anim_start` | `arg0` → `record`, `temp_v0` → `entry_address`, `temp_v1` → `duration`, `temp_a0` → `image_high`, `temp_v0_b` → `image_low` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012B5D4` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `Stg_anim_palette_step` | `arg0` → `record`, `sp10` → `unused_frame` | Proposal only; existing unused frame justified by sibling overlays, not a same-overlay sibling; no frame assumptions introduced |
+
+### text_80124060.c
+
+| Function | Applied local/parameter names or proposal | Evidence / disposition |
+|---|---|---|
+| `func_80124060` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80124618` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80124AB4` | `arg0` → `record`, `temp_s1` → `sub` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80124B18` | `arg0` → `record`, `arg1` → `unused`, `arg2` → `sub_data` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80124BA8` | `arg0` → `fx`, `arg1` → `partner_data`, `arg2` → `sub_data` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80125240` | `arg0` → `fx`, `arg1` → `partner`, `arg2` → `sub` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012533C` | `arg0` → `fx`, `arg1` → `partner`, `arg2` → `sub` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80125438` | `arg0` → `record`, `arg1` → `sub`, `sp10` → `scale`, `temp_s0` → `matrix` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801255CC` | `arg0` → `record`, `temp_v0` → `spawned` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80125B34` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80125B50` | `arg0` → `record` | Proposal only; existing unused frame local justified by other overlays; same-overlay sibling frame not attested |
+| `func_80125DB4` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80126224` | `arg0` → `record`, `temp_s1` → `sub` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80126288` | `arg0` → `record`, `arg1` → `unused_scene`, `arg2` → `unused_sub` | Proposal only; existing gated device has a plain matching alternative: cast `(u8)` removed |
+| `func_801262EC` | `arg0` → `fx`, `arg1` → `scene_data`, `arg2` → `sub_data` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801264AC` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80126514` | `arg0` → `fx` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80126780` | `arg0` → `fx` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80126830` | `arg0` → `fx` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80126890` | `arg0` → `fx` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801268D8` | `arg0` → `fx` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80126914` | `arg0` → `fx`, `temp_a0` → `phase_byte`, `temp_v1` → `phase`, `temp_v0` → `countdown` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80126AF0` | `arg0` → `fx`, `temp_a0` → `phase_byte`, `temp_v1` → `phase`, `temp_v0` → `countdown` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80126CCC` | `arg0` → `fx`, `temp_a0` → `phase_byte`, `temp_v1` → `phase`, `temp_v0` → `countdown` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80126EA8` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801270D4` | `arg0` → `fx`, `temp_v1` → `phase`, `temp_v0` → `countdown` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801272A4` | `arg0` → `record`, `temp_v1` → `owner`, `var_v0` → `flags` | Proposal only; existing gated device has a plain matching alternative: local `flags`: u8 -> u32; existing required device lacks its own codegen comment: reread `record->f00` x2 cached in a new local of the field's own type |
+| `func_801273A0` | `arg0` → `record`, `sp10` → `scale` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012742C` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012748C` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012751C` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801277C4` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80127814` | `arg0` → `fx` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80127850` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012788C` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801278C0` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801279E8` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80127A68` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80127AA8` | `arg0` → `fx` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80126328` | `arg1` → `scene_data`, `arg2` → `unused` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801263A8` | `arg1` → `scene_data`, `arg2` → `unused` | Applied; typed record, value flow and calls in this body establish these local roles. |
+
+### text_80103CB8.c
+
+| Function | Applied local/parameter names or proposal | Evidence / disposition |
+|---|---|---|
+| `func_80104238` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801042B0` | `arg0` → `record`, `temp_v1_2` → `effect` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80104378` | `arg0` → `record`, `temp_s0` → `child_motion` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80104630` | `arg0` → `record`, `temp_s0` → `child_motion` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80104740` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801047D0` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_801048F8` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80104A80` | `arg0` → `record`, `temp_s0` → `child_motion`, `sp18` → `tile_pos`, `temp_v1` → `left_tile`, `temp_v1_2` → `right_tile` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80104BAC` | `arg0` → `controller` | Applied; typed record, value flow and calls in this body establish these local roles. |
+
+### text_8012B97C.c
+
+| Function | Applied local/parameter names or proposal | Evidence / disposition |
+|---|---|---|
+| `func_8012B97C` | `arg0` → `fx` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012BB54` | `arg0` → `fx`, `sp10` → `rect` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012BBEC` | `arg0` → `fx`, `sp10` → `rect` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012BD4C` | `arg0` → `fx`, `sp10` → `rect` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012BEC4` | `arg0` → `fx`, `sp10` → `rect` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012C03C` | `arg0` → `fx`, `sp10` → `rect` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012C1B4` | `arg0` → `fx` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012C228` | `arg0` → `record`, `temp_v1` → `phase`, `var_s1` → `finished` | Proposal only; existing gated device has a plain matching alternative: local `phase`: u8 -> u32; existing gated device has a plain matching alternative: cast `(u8)` removed |
+| `func_8012C2EC` | `arg0` → `object` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_8012B97C` | New short human comment | Body conditions, stores and calls only; all existing comments preserved. |
+| `func_8012BBEC` | New short human comment | Body conditions, stores and calls only; all existing comments preserved. |
+| `func_8012BD4C` | New short human comment | Body conditions, stores and calls only; all existing comments preserved. |
+| `func_8012BEC4` | New short human comment | Body conditions, stores and calls only; all existing comments preserved. |
+| `func_8012C03C` | New short human comment | Body conditions, stores and calls only; all existing comments preserved. |
+
+### text_80123C00.c
+
+| Function | Applied local/parameter names or proposal | Evidence / disposition |
+|---|---|---|
+| `func_80123C00` | `arg0` → `record` | Applied; typed record, value flow and calls in this body establish these local roles. |
+
+### text.c
+
+| Function | Applied local/parameter names or proposal | Evidence / disposition |
+|---|---|---|
+| `func_801014A4` | `arg0` → `owner` | Applied; typed record, value flow and calls in this body establish these local roles. |
+| `func_80103448` | `arg0` → `controller` | Applied; typed record, value flow and calls in this body establish these local roles. |
+
+### text_80105278.c
+
+| Function | Applied local/parameter names or proposal | Evidence / disposition |
+|---|---|---|
+| `func_80106278` | New short human comment | Body conditions, stores and calls only; all existing comments preserved. |
+| `func_80106F38` | New short human comment | Body conditions, stores and calls only; all existing comments preserved. |
+
+## m7-names22 r1 (2026-11-06)
+
+Naming-only st0b then st00, starting at `afc59c1aa8a21c87af021c7d47aea6ecd4286481`; no master merge. Existing comments, member tokens and executable forms are preserved. The exact source comparison reconstructs BASE using only the recorded identifier-token substitutions and eight new headers; it leaves comments and literals intact and never substitutes a token after `.` or `->`.
+
+No function, global or field names are applied. The 168 B `Stg_player_in_front_box` family (st0b `func_80109C08`) overlaps lane4, swfix and lane6 files. The 156 B animation-start family (st00 `func_801193D4`) also overlaps those lanes and st00 already has a separate `Stg_anim_start`; its numeric name stays. Protected functions and branch-changed functions are excluded.
+
+### src/ovl/st0b/text_80101270.c (proposals only)
+
+- `func_801078B0`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80107C7C`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_8010920C`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_801095B0`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80104404`: `arg0` → `unused`, `arg1` → `table_state`, `arg2` → `index`; deferred for inherited plain-form/extent lint.
+- `func_801053B0`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80102AA8`: `arg0` → `rec`, `temp_s1` → `table_state`; deferred for inherited plain-form/extent lint.
+- `func_80102B30`: `arg0` → `rec`, `temp_s1` → `table_state`; deferred for inherited plain-form/extent lint.
+- `func_80102BDC`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80102CB4`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80102F98`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_801030BC`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80103724`: `arg0` → `rec`, `temp_s1` → `table_state`; deferred for inherited plain-form/extent lint.
+- `func_80103BC8`: `arg0` → `unused`, `arg1` → `table_state`, `arg2` → `index`; deferred for inherited plain-form/extent lint.
+- `func_80103D5C`: `temp_s1` → `table_state`; deferred for inherited plain-form/extent lint.
+- `func_80103DE0`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80103E68`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80103F3C`: `arg0` → `rec`, `temp_s1` → `table_state`; deferred for inherited plain-form/extent lint.
+- `func_8010403C`: `arg0` → `rec`, `temp_s1` → `table_state`; deferred for inherited plain-form/extent lint.
+- `func_801040E8`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_801041A8`: `arg0` → `rec`, `temp_s1` → `table_state`; deferred for inherited plain-form/extent lint.
+- `func_80104254`: `arg0` → `rec`, `temp_s1` → `table_state`; deferred for inherited plain-form/extent lint.
+- `func_80103C10`: `arg0` → `rec`, `arg1` → `table_state`; deferred for inherited plain-form/extent lint.
+- `func_80107F44`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80105404`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80109A60`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_801089CC`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80102DD8`: `arg0` → `rec`, `arg1` → `table_state`; deferred for inherited plain-form/extent lint.
+- `func_80106550`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_8010552C`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80108DC8`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_801060F8`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80107A14`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80105790`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80108804`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80108D24`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80109BB8`: `arg0` → `rec`, `arg1` → `mode`; deferred for inherited plain-form/extent lint.
+- `func_80107D64`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80109858`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_8010444C`: `arg0` → `rec`, `arg1` → `table_state`; deferred for inherited plain-form/extent lint.
+- `func_80103410`: `arg0` → `rec`, `arg1` → `table_state`; deferred for inherited plain-form/extent lint.
+
+### src/ovl/st0b/text_80116A88.c (proposals only)
+
+- `func_80117938`: `arg0` → `rec`, `temp_v0` → `child`; deferred for inherited plain-form/extent lint.
+- `func_80118404`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80118824`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80118730`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_801184C0`: `temp_v0` → `next_x`, `temp_v1` → `next_y`; deferred for inherited plain-form/extent lint.
+- `func_801170A8`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80117220`: `arg0` → `rec`, `temp_v1` → `state`, `temp_v1_2` → `count`; deferred for inherited plain-form/extent lint.
+- `func_80118758`: `arg0` → `rec`, `temp_v1` → `phase`; deferred for inherited plain-form/extent lint.
+- `func_801185D4`: `arg0` → `hdr`; deferred for inherited plain-form/extent lint.
+- `func_80118450`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80117F0C`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_801187D4`: `arg0` → `rec`, `temp_v1` → `phase`; deferred for inherited plain-form/extent lint.
+- `func_8011850C`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+
+### src/ovl/st0b/text.c (proposals only)
+
+- `func_80100AF8`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80100FDC`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80100A64`: `var_a0` → `request`; deferred for inherited plain-form/extent lint.
+
+### src/ovl/st0b/text_80118D40.c (proposals only)
+
+- `func_80118D40`: `arg0` → `handler`; deferred for inherited device lint.
+
+### src/ovl/st00/text_801053B8.c (proposals only)
+
+- `func_80105740`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_801062EC`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+- `func_80106584`: `arg0` → `rec`; deferred for inherited plain-form/extent lint.
+
+### src/ovl/st0b/text_8010A110.c
+
+Applied local/parameter names (the symbols keep their names):
+
+| Function | Names |
+|---|---|
+| `func_80110964` | `arg0` → `rec`, `sp10` → `frame_pad` |
+| `func_80110EDC` | `arg0` → `rec`, `sp10` → `frame_pad` |
+| `func_80113120` | `arg0` → `rec`, `sp10` → `frame_pad` |
+
+Proposals retained without changing their functions:
+
+| Function | Proposed names | Reason |
+|---|---|---|
+| `func_8010CD90` | `arg0` → `rec`, `temp_a1` → `animation` | extent/layout lint |
+| `func_80111D44` | `arg0` → `rec`, `arg1` → `unused`, `sp10` → `scale` | extent/layout lint |
+| `func_80114360` | `arg0` → `rec` | extent/layout lint |
+| `func_8010A558` | `arg0` → `rec`, `arg1` → `group_index`, `arg2` → `entry_index`, `temp_s0` → `group`, `temp_v1` → `group_entries`, `temp_a2` → `entry_offset`, `temp_s2` → `entry` | extent/layout lint |
+| `func_8010DC28` | `arg0` → `rec`, `arg1` → `state_data`, `temp_v0` → `height_step`, `temp_s2` → `motion_result` | extent/layout lint |
+| `func_8010B320` | `arg0` → `rec` | extent/layout lint |
+| `func_8010B8D4` | `arg0` → `rec`, `arg1` → `brightness` | extent/layout lint |
+| `func_80113410` | `arg0` → `rec` | extent/layout lint |
+| `func_8011352C` | `arg0` → `rec` | extent/layout lint |
+| `func_8010CC94` | `arg0` → `rec` | extent/layout lint |
+| `func_8010CEE0` | `arg0` → `rec`, `temp_s1` → `subrecord`, `temp_s2` → `floor_y`, `temp_v0` → `collision_flags`, `var_v1` → `roll`, `temp_a1` → `animation`, `temp_a1_2` → `current_animation`, `temp_a3` → `effect_flags` | extent/layout lint |
+| `func_8010E574` | `arg0` → `rec` | extent/layout lint |
+| `func_8010F1F4` | `arg0` → `rec` | extent/layout lint |
+| `func_80111970` | `arg0` → `rec`, `arg1` → `state_data`, `sp10` → `scale` | extent/layout lint |
+| `func_8011250C` | `arg0` → `rec`, `arg1` → `state_data` | extent/layout lint |
+| `func_80114F54` | `temp_v0` → `angle_step` | extent/layout lint |
+| `func_8010FB6C` | `arg0` → `rec`, `temp_a1` → `position_z` | plain-form lint: PLAIN MATCHES, NEEDED without comment |
+| `func_8010BED8` | `arg0` → `rec`, `arg1` → `state_data` | plain-form lint: variant compile error |
+| `func_8010E36C` | `arg0` → `rec`, `sp10` → `base_heights` | plain-form lint: variant compile error |
+| `func_8010F29C` | `arg0` → `rec`, `sp10` → `angles`, `sp18` → `scale`, `temp_s1` → `matrix`, `temp_s0` → `velocity_z`, `temp_s2` → `velocity_x` | plain-form lint: PLAIN MATCHES |
+| `func_8010DA20` | `arg1` → `state_data` | plain-form lint: PLAIN MATCHES, NEEDED without comment |
+| `func_80114C94` | `arg0` → `rec`, `temp_a0` → `kind_index`, `temp_a2` → `saved_state`, `temp_v1` → `next_phase` | plain-form lint: PLAIN MATCHES, NEEDED without comment |
+| `func_80114838` | `arg0` → `rec`, `sp10` → `animation_kind` | plain-form lint: NEEDED without comment |
+| `func_8010F534` | `arg0` → `rec` | plain-form lint: NEEDED without comment |
+| `func_8010D8D0` | `arg1` → `state_data` | plain-form lint: PLAIN MATCHES |
+| `func_8010D494` | `arg0` → `rec`, `arg1` → `other` | plain-form lint: PLAIN MATCHES |
+| `func_8010D288` | `arg0` → `rec` | plain-form lint: PLAIN MATCHES, NEEDED without comment |
+| `func_8010C69C` | `arg0` → `rec`, `arg1` → `state_data` | plain-form lint: NEEDED without comment, variant compile error |
+| `func_8010F160` | `arg0` → `rec` | plain-form lint: PLAIN MATCHES |
+| `func_8010C3B0` | `arg0` → `record_bytes`, `arg1` → `state_data` | plain-form lint: NEEDED without comment |
+| `func_80113848` | `arg0` → `rec` | plain-form lint: NEEDED without comment |
+| `func_8010E5F0` | `arg0` → `rec` | plain-form lint: PLAIN MATCHES |
+| `func_8011083C` | `arg0` → `rec`, `sp28` → `effect_position` | plain-form lint: NEEDED without comment |
+| `func_8011396C` | `arg0` → `rec`, `temp_v0` → `remaining` | plain-form lint: PLAIN MATCHES, NEEDED without comment |
+| `func_80115570` | `arg0` → `rec` | plain-form lint: PLAIN MATCHES, NEEDED without comment |
+| `func_80111884` | `arg0` → `rec` | plain-form lint: PLAIN MATCHES, NEEDED without comment |
+| `func_80113A60` | `arg0` → `rec` | plain-form lint: NEEDED without comment |
+| `func_8011010C` | `arg1` → `rec`, `arg0` → `direction` | plain-form lint: NEEDED without comment |
+
+### src/ovl/st00/text_80111718.c
+
+Applied local/parameter names (the symbols keep their names):
+
+| Function | Names |
+|---|---|
+| `func_801145D4` | `arg0` → `record_bytes` |
+| `func_80115E34` | `arg0` → `record_bytes` |
+| `func_80117538` | `arg0` → `record_bytes` |
+| `func_80117720` | `arg0` → `record_bytes` |
+| `func_80117A94` | `arg0` → `record_bytes` |
+| `func_801182AC` | `arg0` → `record_bytes` |
+| `func_801185BC` | `arg0` → `word28`, `arg1` → `value2C`, `arg2` → `value2E`, `arg3` → `value30`, `arg4` → `subtype` |
+| `func_80118648` | `arg0` → `position`, `arg1` → `angle_x`, `arg2` → `angle_y`, `arg3` → `word3C`, `arg4` → `subtype` |
+
+New short headers: `func_801174C4`, `func_80118520`. Empty handlers are described as empty; dispatch headers name only the calls and condition visible in the body.
+
+Proposals retained without changing their functions:
+
+| Function | Proposed names | Reason |
+|---|---|---|
+| `func_80112C70` | `arg0` → `rec` | extent/layout lint |
+| `func_80112C84` | `arg0` → `rec` | extent/layout lint |
+| `func_8011308C` | `arg0` → `rec` | extent/layout lint |
+| `func_801130A8` | `arg0` → `rec` | extent/layout lint |
+| `func_801132BC` | `arg0` → `rec` | extent/layout lint |
+| `func_801132EC` | `arg0` → `rec` | extent/layout lint |
+| `func_80113390` | `arg0` → `rec` | extent/layout lint |
+| `func_801133B4` | `arg0` → `rec` | extent/layout lint |
+| `func_80113528` | `arg0` → `rec` | extent/layout lint |
+| `func_80113544` | `arg0` → `rec` | extent/layout lint |
+| `func_801135E4` | `arg0` → `rec` | extent/layout lint |
+| `func_80113600` | `arg0` → `rec` | extent/layout lint |
+| `func_80114504` | `arg0` → `rec` | extent/layout lint |
+| `func_80111CD0` | `arg0` → `rec` | extent/layout lint |
+| `func_80112D14` | `arg0` → `rec` | extent/layout lint |
+| `func_8011381C` | `arg0` → `rec` | extent/layout lint |
+| `func_801145F4` | `arg1` → `entry` | extent/layout lint |
+| `func_8011466C` | `arg1` → `entry` | extent/layout lint |
+| `func_80114774` | `arg1` → `entry` | extent/layout lint |
+| `func_80114838` | `arg1` → `entry` | extent/layout lint |
+| `func_801148F4` | `arg1` → `entry` | extent/layout lint |
+| `func_80114A34` | `arg1` → `entry` | extent/layout lint |
+| `func_80114AAC` | `arg1` → `entry` | extent/layout lint |
+| `func_80114C88` | `arg1` → `entry` | extent/layout lint |
+| `func_80114D90` | `arg1` → `entry` | extent/layout lint |
+| `func_80114E98` | `arg1` → `entry` | extent/layout lint |
+| `func_80114FE0` | `arg1` → `entry` | extent/layout lint |
+| `func_801150CC` | `arg1` → `entry` | extent/layout lint |
+| `func_80115210` | `arg1` → `entry` | extent/layout lint |
+| `func_80115330` | `arg1` → `entry` | extent/layout lint |
+
+### src/ovl/st00/text_8010A9C8.c
+
+Applied local/parameter names (the symbols keep their names):
+
+| Function | Names |
+|---|---|
+| `func_8010C35C` | `arg0` → `rec` |
+| `func_8010C5D0` | `arg0` → `rec`, `arg1` → `table_index` |
+| `func_8010C644` | `arg1` → `table_index` |
+| `func_8010D7A4` | `arg0` → `rec` |
+| `func_8010DC84` | `arg0` → `rec` |
+| `func_8010E1E4` | `arg0` → `rec` |
+| `func_8010FC88` | `arg0` → `rec` |
+| `func_80110164` | `arg1` → `fx` |
+| `func_801101BC` | `arg1` → `fx` |
+
+New short headers: `func_8010DE60`, `func_8010EF74`, `func_80110834`, `func_80110854`. Empty handlers are described as empty; dispatch headers name only the calls and condition visible in the body.
+
+Proposals retained without changing their functions:
+
+| Function | Proposed names | Reason |
+|---|---|---|
+| `func_8010C930` | `arg0` → `rec` | extent/layout lint |
+| `func_8010F354` | `arg0` → `rec`, `sp28` → `position` | extent/layout lint |
+| `func_8010F47C` | `arg0` → `rec`, `sp10` → `frame_pad` | extent/layout lint |
+| `func_8010F674` | `arg0` → `rec`, `sp10` → `frame_pad` | extent/layout lint |
+| `func_8010F9F4` | `arg0` → `rec`, `sp10` → `frame_pad` | extent/layout lint |
+
+### src/ovl/st00/text_80106B10.c
+
+Applied local/parameter names (the symbols keep their names):
+
+| Function | Names |
+|---|---|
+| `func_801071C0` | `arg0` → `rec` |
+| `func_80107230` | `arg0` → `rec` |
+| `func_8010730C` | `arg0` → `rec` |
+| `func_80107384` | `arg0` → `record_bytes` |
+
+### src/ovl/st00/text_80102C9C.c
+
+Applied local/parameter names (the symbols keep their names):
+
+| Function | Names |
+|---|---|
+| `func_80104764` | `arg0` → `rec` |
+| `func_80104808` | `arg0` → `rec` |
+
+New short headers: `func_80104524`. Empty handlers are described as empty; dispatch headers name only the calls and condition visible in the body.
+
+Proposals retained without changing their functions:
+
+| Function | Proposed names | Reason |
+|---|---|---|
+| `func_80103B58` | `arg0` → `rec` | extent/layout lint |
+| `func_80103DFC` | `arg0` → `rec` | extent/layout lint |
+| `func_80104078` | `arg0` → `rec` | extent/layout lint |
+| `func_801041B0` | `arg0` → `rec` | extent/layout lint |
+| `func_80102C9C` | `arg0` → `rec` | extent/layout lint |
+| `func_80104864` | `arg0` → `rec` | extent/layout lint |
+| `func_80104BE4` | `arg0` → `rec` | extent/layout lint |
+
+### src/ovl/st00/text_801010C4.c
+
+
+New short headers: `func_80101618`. Empty handlers are described as empty; dispatch headers name only the calls and condition visible in the body.
+
+Proposals retained without changing their functions:
+
+| Function | Proposed names | Reason |
+|---|---|---|
+| `func_80102600` | `arg0` → `rec` | extent/layout lint |
+| `func_80102410` | `arg0` → `rec` | extent/layout lint |
+| `func_8010226C` | `arg0` → `rec` | extent/layout lint |
+| `func_801029B4` | `arg0` → `rec` | extent/layout lint |
+
+## m7-names23 r1
+
+Naming-only pass in st03, then st09, from `8e9049324699175201e87208b3a19c95c1da4c68` (no master merge). The per-function identifier substitutions below, reversed in code tokens, and removal of the added comments and `PS1-layout` tags restore every file's comment-stripped token stream at the base (checked per file with a token-level bijection compare; `make check` byte-identical at each commit). Two short human comments were added (st09 `func_8010BED8`, `func_8011661C`); no function, global or field names. The `sp10[N]` frame-slot pads keep their names by convention. Functions changed by other lanes, and functions whose rename would expose untagged byte views that need a code-form fix, were skipped; the list is in the lane report.
+
+### st03/text.c
+
+1 functions; 1 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80101064` | `temp_v0` → `obj` |
+
+### st03/text_801048E0.c
+
+4 functions; 8 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80105178` | `arg0` → `rec`, `temp_a1` → `cur` |
+| `func_8010593C` | `t1` → `left`, `t2` → `phase`, `t3` → `left3` |
+| `func_80106880` | `t` → `left1`, `t2` → `left2` |
+| `func_8010A49C` | `arg1` → `sel` |
+
+### st03/text_8010A5D0.c
+
+1 functions; 2 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010B2CC` | `arg0` → `rec`, `temp` → `new_y` |
+
+### st03/text_8010B444.c
+
+2 functions; 2 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010B63C` | `arg0` → `rec` |
+| `func_8010B96C` | `arg0` → `rec` |
+
+### st03/text_8010BB0C.c
+
+4 functions; 8 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010BB0C` | `arg1` → `unused` |
+| `func_8010BF4C` | `arg0` → `rec`, `arg1` → `unused`, `temp_v0` → `turn` |
+| `func_8010C204` | `arg0` → `rec`, `arg1` → `on` |
+| `func_8010C224` | `arg0` → `rec`, `arg1` → `on` |
+
+### st03/text_8010CD68.c
+
+3 functions; 12 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010D020` | `arg0` → `rec`, `temp_v0` → `new_y` |
+| `func_8010D4C0` | `arg0` → `rec`, `temp_a0` → `st`, `temp_t0` → `sub`, `temp_v0` → `turn` |
+| `func_8010DC74` | `arg0` → `rec`, `temp_v0` → `dx`, `temp_v0_2` → `dz`, `temp_v1` → `idx`, `temp_a0` → `st`, `temp_s1` → `sub` |
+
+### st03/text_8010EC54.c
+
+7 functions; 10 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010F7EC` | `arg1` → `bits` |
+| `func_8010F878` | `arg1` → `go` |
+| `func_8010FA58` | `arg0` → `rec` |
+| `func_8010FB74` | `arg0` → `rec` |
+| `func_801105B8` | `arg0` → `rec` |
+| `func_80110D70` | `arg0` → `rec`, `sp10` → `scale` |
+| `func_801111A4` | `arg0` → `rec`, `temp_a1` → `off`, `temp_v0` → `d` |
+
+### st09/text.c
+
+9 functions; 13 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80100788` | `arg0` → `cut` |
+| `func_80100B20` | `arg0` → `mode` |
+| `func_80100D14` | `arg0` → `slot`, `temp_v0` → `kind`, `temp_s0` → `rec` |
+| `func_80101740` | `arg0` → `base` |
+| `func_80101FC8` | `a1` → `p328` |
+| `func_80103450` | `arg0` → `rec` |
+| `func_801037E4` | `arg0` → `rec` |
+| `func_80103A48` | `arg0` → `rec` |
+| `func_80103A68` | `var_v0` → `ok`, `temp_v0` → `left`, `temp_a0` → `grp` |
+
+### st09/text_801059D4.c
+
+13 functions; 24 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801063A4` | `temp_a1` → `subp`, `temp_v0` → `count` |
+| `func_80106424` | `temp_s1` → `sub`, `temp_a2` → `step`, `temp_v0` → `count`, `temp_v0_2` → `fx` |
+| `func_80106D1C` | `arg0` → `rec`, `sp10` → `ref` |
+| `func_80106FCC` | `arg0` → `rec`, `s6` → `grp` |
+| `func_801076FC` | `temp_a1` → `flags`, `temp_v0_ptr` → `timer`, `temp_v0` → `left` |
+| `func_80107828` | `temp_v0` → `ylevel` |
+| `func_80107D28` | `sp10` → `copy` |
+| `func_80108384` | `temp_a1` → `st`, `temp_a0` → `byteA4` |
+| `func_8010870C` | `arg0` → `rec` |
+| `func_80108A8C` | `arg0` → `rec` |
+| `func_8010981C` | `arg0` → `rec` |
+| `func_80109ED4` | `arg0` → `rec`, `temp_a1` → `fixw` |
+| `func_80109FA0` | `arg0` → `rec`, `sp18` → `turned` |
+
+### st09/text_8010A13C.c
+
+34 functions; 67 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010A574` | `arg0` → `rec`, `arg1` → `unused`, `temp_s1` → `sub`, `var_v0` → `flags` |
+| `func_8010A7EC` | `arg0` → `rec` |
+| `func_8010A85C` | `arg0` → `rec` |
+| `func_8010A938` | `arg0` → `rec` |
+| `func_8010A9B0` | `arg0` → `rec` |
+| `func_8010AA1C` | `sp10` → `out`, `sp20` → `spec` |
+| `func_8010AAB4` | `temp_a2` → `dmg`, `temp_v1` → `packed` |
+| `func_8010AB1C` | `arg0` → `dst`, `arg1` → `yaw`, `arg2` → `fwd`, `arg3` → `up`, `arg4` → `side`, `var_s2` → `fwd2`, `var_s1` → `side2`, `var_a0` → `angle` |
+| `func_8010AD14` | `arg0` → `rec`, `s2` → `p348`, `s1` → `p64` |
+| `func_8010B9B8` | `arg0` → `rec`, `temp_s1` → `p64` |
+| `func_8010BCC8` | `arg0` → `raw` |
+| `func_8010BE3C` | `arg0` → `raw` |
+| `func_8010CAB4` | `temp_s1` → `ylevel`, `temp_v0` → `b66`, `temp_v0_2` → `dec` |
+| `func_8010CCE0` | `temp_v0` → `next` |
+| `func_8010D0C0` | `temp_v0` → `fx` |
+| `func_8010D2FC` | `arg0` → `rec` |
+| `func_8010D33C` | `arg0` → `rec` |
+| `func_8010D3A4` | `arg0` → `rec` |
+| `func_8010D45C` | `arg0` → `rec` |
+| `func_8010DA68` | `arg0` → `rec`, `temp_s0` → `posp`, `temp_v0` → `angle` |
+| `func_8010DCB4` | `temp_v0` → `timer` |
+| `func_8010DD00` | `temp_v0` → `timer` |
+| `func_8010DF14` | `var_a1` → `hit`, `temp_v0` → `timer`, `temp_v1` → `byteA4`, `temp_v2` → `countA`, `temp_v3` → `tblA` |
+| `func_8010DFF4` | `var_a0` → `hit`, `var_s1` → `go`, `temp_v0` → `timer`, `temp_v1` → `byteA4`, `temp_v2` → `countA`, `temp_v3` → `tblB`, `temp_s2` → `tail` |
+| `func_8010E168` | `temp_v0` → `timer` |
+| `func_8010E480` | `arg0` → `rec` |
+| `func_8010EA34` | `temp_v0` → `t1`, `temp_v0_2` → `t2` |
+| `func_8010EB04` | `temp_v0` → `turn` |
+| `func_8010EB94` | `temp_v0` → `turn`, `temp_v0_2` → `turn16`, `temp_v1` → `byteA4` |
+| `func_8010EC64` | `temp_v0` → `fx` |
+| `func_8010EDD4` | `temp_v0` → `res` |
+| `func_8010EEB0` | `temp_v0` → `left` |
+| `func_8010F8B4` | `arg0` → `raw` |
+| `func_8010FBB8` | `arg0` → `rec`, `temp_a1` → `anim` |
+
+### st09/text_80111650.c
+
+3 functions; 4 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80112B5C` | `arg0` → `rec`, `sp28` → `src` |
+| `func_8011396C` | `arg1` → `fx` |
+| `func_801139C4` | `arg1` → `fx` |
+
+### st09/text_80115014.c
+
+5 functions; 7 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801158E4` | `sp20` → `flag` |
+| `func_8011600C` | `temp_v0` → `pick_a`, `temp_v1` → `pick_b` |
+| `func_801163B4` | `temp_v1` → `cur` |
+| `func_8011678C` | `temp_v0` → `turn` |
+| `func_80116800` | `temp_v0` → `new_f54`, `temp_v0_2` → `counter` |
+
+### st09/text_80116C14.c
+
+2 functions; 4 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80116C14` | `sp0` → `f24_vals`, `sp8` → `f0C_vals` |
+| `func_80116F08` | `arg0` → `obj`, `temp` → `t` |
+
+### st09/text_801178B4.c
+
+2 functions; 2 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80118B30` | `arg0` → `r` |
+| `func_8011A440` | `arg0` → `obj` |

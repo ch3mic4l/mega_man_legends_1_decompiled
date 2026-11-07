@@ -302,11 +302,13 @@ u8 *func_80031734(void);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 /* func_80031734() gives a new record; only if it is non-null (on failure obj is left unchanged and nothing below runs): f03 = 2, f00 and f02 copied from obj, f38 = obj's f38 with y - 0x50, f09 = f0B = 0, word at +0x44 = PS1 address of obj,
  * func_8002F9C4 on it. Then, also only on success, obj: f03 = 1, func_8002F9C4, matrix at +0x18 = identity, RotMatrixY(f0F * 64), f09 = 0. */
+#ifdef NON_MATCHING
 void func_8010967C(StgRec *obj) {
     StgRec *child;
 
     child = (StgRec *)func_80031734();
     if (child != NULL) {
+        /* device: carry temp across a store, refused 2026-11-02 */
         u8 f00 = obj->f00;
 
         child->f03 = 2;
@@ -342,6 +344,9 @@ void func_8010967C(StgRec *obj) {
         obj->f09 = 0;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801094D8", func_8010967C);
+#endif
 
 
 /* Rebuilds the object's matrix at 0x18: identity, rolled by the table angle of f0B & 7 (quarter units), then turned by f0B * 64 around Y. */

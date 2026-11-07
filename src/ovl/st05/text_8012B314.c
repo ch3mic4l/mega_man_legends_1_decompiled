@@ -32,7 +32,7 @@ void func_801168C0(StgRec *);
 void func_801267B0(StgRec *, s32);
 s16 func_8010FD18(StgRec *, s32);
 void Moji_work_stop_all(void);
-extern s8 D_800C1B10;
+extern s8 D_800C1B10[];
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_8003187C(u8 *arg0);
@@ -996,6 +996,7 @@ extern u8 D_80137A14[];
  * f0F) and stores them in D_800B55E8 / D_800B55EC / D_800B55F2; the first and second also go to
  * D_800B55D8 and D_800B55E0 shifted left 16. D_800B55EA = -1, D_800B55DC = 0xFFFF0000, and
  * D_800B55F0, D_800B55F4, D_800B55F8 = 0. */
+#ifdef NON_MATCHING
 void func_8012B680(StgRec *obj) {
     u16 start_x;
     u16 start_z;
@@ -1018,11 +1019,15 @@ void func_8012B680(StgRec *obj) {
     D_800B55EC = (s16) start_z;
     D_800B55E0 = (s32)((u32)start_z << 0x10);
     /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
+    /* device: carry temp across a store, refused 2026-11-02 */
     heading = *(u16 *)(D_80137A14 + (s8)obj->f0F * 0x34);
     D_800B55F4 = 0;
     D_800B55F8 = 0;
     D_800B55F2 = heading;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012B680);
+#endif
 
 /* Walks the Ent6 list of the stage entry r->f0F up to x == 0: the first entry whose band (n * 64 around the player's midpoint on the other axis) holds the player and
  * whose edge lies between the player's two positions (a * b < 0 or a == 0) is the hit. The hit is the next one (f0C == i) -> f0C = i + 1 and 3 (a further entry) or 2 (the
