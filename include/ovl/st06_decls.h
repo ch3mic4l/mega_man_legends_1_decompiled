@@ -627,7 +627,7 @@ s32 func_8010BB70(s32);
 s32 func_8010BC10(s32);
 s32 func_8010BC20(u8);
 s16 func_8010BC60(StgRec *, s32);
-u8 Stg_player_in_front_box(StgRec *, s32, s32);
+u8 func_8010BCB0(StgRec *, s32, s32);
 void func_8010BDEC(StgRec *arg0);
 void func_8010BE28(StgRec *arg0);
 void func_8010C3CC(ObjHdr *arg0);
