@@ -6,7 +6,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 
 | lane | scope | state |
 |---|---|---|
-| lane6 | m7-names26 r1: naming-only st1d then st0a from 34bbbf836a; no master merge, busy (swfix func_8010DD20) and protected functions excluded | done 2026-11-07 (review): comments and readable parameter/local names in 8 st1d and 7 st0a files, no function, global or field names; swfix `func_8010DD20`, `func_8010E95C` skipped |
+| lane6 | m7-names26 r2: fixes for the r1 review (extentlint, formlint) on lane6 from 3b041d9eb; no master merge | done 2026-11-07 (review): renames reverted in 28 functions (2 extentlint, 26 formlint; deferred), 24 kept; formlint NEEDED comments and PS1-layout tags, comment-only |
 | lane4 | m7-names21 r1: naming-only st14 then st05 from master merge 2a82a36ad8; busy and protected functions excluded | readable parameters and locals, one human comment; inherited lint findings retained as proposals; exact-SHA validation and farm results in .team/m7-names21-r1-report.md |
 | lane1 | m7-names18 r1: naming-only st0b then st0a from 18d762d666; no master merge, busy and protected functions excluded | naming complete: readable parameters and locals; inherited lint findings retained as proposals; final exact-SHA checks and farm results in .team/m7-names18-r1-report.md |
 | lane1 | m7-stagerule3 r1c: remaining F354-related entry and F18 idle-choice early-address devices; F760/F193 bounded retries | seven MATCHING copies demoted to device-free FUNCTIONAL C with shared fixtures; st09 comment corrected; no promotions; exact-revision final farm results pending in the task report |
