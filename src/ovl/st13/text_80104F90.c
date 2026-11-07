@@ -2360,7 +2360,7 @@ u8 func_8010B87C(StgRec *, s32, s32);
 extern u8 D_80117CAC[];
 extern u32 D_80118214[];
 void func_8010B6D4(StgRec *);
-void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 
 /* An actor's per-frame step while the player is near (state 1 of the state table; Stg_near_actor_init runs it once at the end of its set-up): only when the player
@@ -4123,6 +4123,7 @@ void *func_8010C56C(void *arg0, s32 arg1, s16 arg2, s16 arg3, s32 arg4) {
  * record, sets its words +0x9C = 0x20, +0xA0 = 0x10 and halfword +0x64 = f56, restores r's pos and
  * fix from pos2 and fix2 and calls func_8001A050(0xB2, &pos). Returns 1 when a record was taken,
  * else 0. */
+#ifdef NON_MATCHING
 s32 func_8010C64C(StgRec *rec) {
     u8 *temp_v0;
     StgMove *r;
@@ -4143,6 +4144,7 @@ s32 func_8010C64C(StgRec *rec) {
         m->fix.y = (s32)((u32)m->pos.y << 0x10);
         m->fix.z = (s32)((u32)m->pos.z << 0x10);
         /* matching form: the `(u16)` cast (without it: 1 differing line) */
+        /* device: carry temp across a store, refused 2026-11-02 */
         f56 = (u16)rec->f56;
         *(u32 *)(temp_v0 + 0x9C) = 0x20; /* PS1-layout */
         *(u32 *)(temp_v0 + 0xA0) = 0x10; /* PS1-layout */
@@ -4153,6 +4155,9 @@ s32 func_8010C64C(StgRec *rec) {
     }
     return temp_v0 != NULL;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010C64C);
+#endif
 
 extern u32 D_80118480[];
 

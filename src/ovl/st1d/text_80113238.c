@@ -29,32 +29,32 @@ s32 func_80113B18(StgRec *);
 /* FUNCTIONAL: this C matches byte for byte only through a device: `next` carries the f08 read across the f00/f06 stores (the 2026-11-02
  * carry-temp ruling) (m7-retry1a review); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 106d5c4cd is the
  * equivalence proof (no functest). */
-void func_80113238(StgRec *arg0) {
+void func_80113238(StgRec *rec) {
     PL_WORK *pl;
     u8 next; /* matching form: the state byte read first, stored last (the plain increment after the two flag stores schedules differently) */
-    u8 *grp = (u8 *)arg0 + 0x308; /* PS1-layout: the group record at +0x308 */
+    u8 *grp = (u8 *)rec + 0x308; /* PS1-layout: the group record at +0x308 */
 
     pl = (PL_WORK *)D_800B51B0;
-    switch (arg0->f08) {
+    switch (rec->f08) {
     case 0:
-        func_8011309C(arg0);
-        arg0->f08 = arg0->f08 + 1;
+        func_8011309C(rec);
+        rec->f08 = rec->f08 + 1;
         /* fallthrough */
     case 1:
-        if (func_80113ACC(arg0) & 0xFF) { /* matching form: the low-byte mask of the return value; plain != 0 tests (here and at the two sites below) change the code and shrink the function from 1080 to 1068 bytes */
-            func_800322A8((u8 *)arg0, 0, 0);
+        if (func_80113ACC(rec) & 0xFF) { /* matching form: the low-byte mask of the return value; plain != 0 tests (here and at the two sites below) change the code and shrink the function from 1080 to 1068 bytes */
+            func_800322A8((u8 *)rec, 0, 0);
         } else {
-            func_800322A8((u8 *)arg0, 2, 0x10);
+            func_800322A8((u8 *)rec, 2, 0x10);
             *(u16 *)grp = *(u16 *)grp | 2;
         }
-        arg0->f08 = arg0->f08 + 1;
+        rec->f08 = rec->f08 + 1;
         /* fallthrough */
     case 2:
-        if (pl->f184 != PS1_A(arg0)) {
+        if (pl->f184 != PS1_A(rec)) {
             break;
         }
-        if (func_80113B18(arg0) & 0xFF) { /* matching form: low-byte mask, as above */
-            arg0->f08 = arg0->f08 + 1;
+        if (func_80113B18(rec) & 0xFF) { /* matching form: low-byte mask, as above */
+            rec->f08 = rec->f08 + 1;
         } else {
             pl->f184 = 0;
         }
@@ -66,74 +66,74 @@ void func_80113238(StgRec *arg0) {
             pl->f448 = 0x30;
             *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: the word +0xC */
             func_8002EE90(0x3FE, 1);
-            next = arg0->f08 + 1;
-            arg0->f00 = arg0->f00 | 1;
-            arg0->f06 = arg0->f06 | 1;
-            arg0->f08 = next;
+            next = rec->f08 + 1;
+            rec->f00 = rec->f00 | 1;
+            rec->f06 = rec->f06 | 1;
+            rec->f08 = next;
         }
         break;
     case 4:
-        arg0->f08 = arg0->f08 + 1;
+        rec->f08 = rec->f08 + 1;
         break;
     case 5:
         if (!(*(u16 *)grp & 2)) {
-            func_800322A8((u8 *)arg0, 1, 0);
-            func_8001A050(0x103, &arg0->pos);
+            func_800322A8((u8 *)rec, 1, 0);
+            func_8001A050(0x103, &rec->pos);
         } else {
-            arg0->f08 = arg0->f08 + 1;
+            rec->f08 = rec->f08 + 1;
         }
-        arg0->f08 = arg0->f08 + 1;
+        rec->f08 = rec->f08 + 1;
         break;
     case 7:
-        if (func_80113ACC(arg0) & 0xFF) { /* matching form: low-byte mask, as above */
-            s8 v = arg0->f0D; /* matching form: a signed byte local (an s32 local compiles to different registers) */
+        if (func_80113ACC(rec) & 0xFF) { /* matching form: low-byte mask, as above */
+            s8 v = rec->f0D; /* matching form: a signed byte local (an s32 local compiles to different registers) */
 
             if (v == 0) {
-                func_80063BC8(PS1_A(&arg0->pos), 2, 0, (s8)arg0->f0E);
+                func_80063BC8(PS1_A(&rec->pos), 2, 0, (s8)rec->f0E);
             } else if (v == 1) {
-                func_80063BC8(PS1_A(&arg0->pos), 2, 0, 0);
+                func_80063BC8(PS1_A(&rec->pos), 2, 0, 0);
             } else if (v & 0x80) {
-                s32 n = ((u32)(v & 0x7F) << 8) | arg0->f0E;
+                s32 n = ((u32)(v & 0x7F) << 8) | rec->f0E;
                 s32 scaled = n * 10; /* matching form: a separate local keeps the compiler from folding (n * 10) / 10 to n */
 
                 func_8005C150(2, 1, scaled / 10, 0);
-                func_8001DA8C((s8)arg0->f0C + 0x400);
-            } else if ((s8)arg0->f0E == -1) {
+                func_8001DA8C((s8)rec->f0C + 0x400);
+            } else if ((s8)rec->f0E == -1) {
                 func_8005C150(2, 2, 0, 0);
             } else {
-                s32 c = (s8)arg0->f0C;
+                s32 c = (s8)rec->f0C;
 
                 if (c == 0x40 || c == 0x42) {
-                    func_80063BC8(PS1_A(&arg0->pos), 2, 0, 0xC);
+                    func_80063BC8(PS1_A(&rec->pos), 2, 0, 0xC);
                 } else {
-                    func_8005C150(2, 0, arg0->f0E, 0);
+                    func_8005C150(2, 0, rec->f0E, 0);
                 }
-                func_8001DA8C((s8)arg0->f0C + 0x400);
+                func_8001DA8C((s8)rec->f0C + 0x400);
                 pl->f448 = 0x35;
             }
         } else {
             func_8005C150(2, 2, 0, 0);
         }
-        arg0->f08 = arg0->f08 + 1;
+        rec->f08 = rec->f08 + 1;
         break;
     case 8:
         if (D_80098A58 & 0x08000000) {
             break;
         }
         if (!(*(u16 *)grp & 2)) {
-            func_800322A8((u8 *)arg0, 2, 0);
-            func_8001A050(0x104, &arg0->pos);
+            func_800322A8((u8 *)rec, 2, 0);
+            func_8001A050(0x104, &rec->pos);
         } else {
-            arg0->f08 = arg0->f08 + 1;
+            rec->f08 = rec->f08 + 1;
         }
-        arg0->f08 = arg0->f08 + 1;
+        rec->f08 = rec->f08 + 1;
         break;
     case 6:
     case 9:
-        if (arg0->fA7 < 0) {
-            arg0->f08 = arg0->f08 + 1;
+        if (rec->fA7 < 0) {
+            rec->f08 = rec->f08 + 1;
         }
-        func_80032488(arg0);
+        func_80032488(rec);
         break;
     case 10:
         func_8002EE90(0x3FE, 2);
@@ -141,11 +141,11 @@ void func_80113238(StgRec *arg0) {
         pl->f184 = 0;
         pl->f00 = pl->f00 | 2;
         *(u16 *)grp = *(u16 *)grp & 0xFFFD;
-        arg0->f08 = 1;
+        rec->f08 = 1;
         break;
     }
-    func_80051B68((u8 *)arg0, 1, 0, 0);
-    func_800341BC((u8 *)&arg0->pos, 0x28, 0, 0x8000, arg0->f01, grp + 0x18 /* PS1-layout */, 0x04000000, 0, 0x80);
+    func_80051B68((u8 *)rec, 1, 0, 0);
+    func_800341BC((u8 *)&rec->pos, 0x28, 0, 0x8000, rec->f01, grp + 0x18 /* PS1-layout */, 0x04000000, 0, 0x80);
     *(u32 *)(grp + 0x18) = 0; /* PS1-layout: the word +0x320 */
 }
 #else
@@ -299,22 +299,22 @@ void func_80113958(StgRec *rec) {
 /* Takes a record from func_80031618; when there is one: sets its kind to 5, f2 to 0x80, f3 to 0,
  * copies the 8 bytes at +0x310 of arg0 to its f38, then calls func_80047148(arg0, &arg0->pos) and
  * func_80031824(arg0). */
-void func_80113A34(StgRec *arg0) {
+void func_80113A34(StgRec *rec) {
     StgFx *fx = (StgFx *)func_80031618();
 
     if (fx != 0) {
         fx->kind = 5;
         fx->f2 = 0x80;
         fx->f3 = 0;
-        fx->f38 = *(StgPos *)((u8 *)arg0 + 0x310); /* PS1-layout */
-        func_80047148(arg0, &arg0->pos);
-        func_80031824((u8 *)arg0);
+        fx->f38 = *(StgPos *)((u8 *)rec + 0x310); /* PS1-layout */
+        func_80047148(rec, &rec->pos);
+        func_80031824((u8 *)rec);
     }
 }
 
 /* Calls func_80031824(arg0). */
-void func_80113AAC(StgRec *arg0) {
-    func_80031824((u8 *)arg0);
+void func_80113AAC(StgRec *rec) {
+    func_80031824((u8 *)rec);
 }
 
 /* Readiness test of a stage record: 1 when scene flag 0x400 + f0C is still clear and the
@@ -331,16 +331,16 @@ s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 /* Copies the 8 bytes at +0x180 of arg0 to +0xC4, and the player's pos (D_800B51B0 as PL_WORK) to
  * its fC4; with the three halfwords {2, 9, 4} calls func_80030418(arg0, D_800B51B0, sp20, sp10) and
  * returns 0 when its result has mask 0x10, else 1. */
-s32 func_80113B18(StgRec *arg0) {
-    s32 sp10[4];
-    s16 sp20[3];
+s32 func_80113B18(StgRec *rec) {
+    s32 result_words[4];
+    s16 test_params[3];
 
-    *(StgPos *)((u8 *)arg0 + 0xC4) = *(StgPos *)((u8 *)arg0 + 0x180); /* PS1-layout */
+    *(StgPos *)((u8 *)rec + 0xC4) = *(StgPos *)((u8 *)rec + 0x180); /* PS1-layout */
     ((PL_WORK *)D_800B51B0)->fC4 = ((PL_WORK *)D_800B51B0)->pos;
-    sp20[0] = 2;
-    sp20[1] = 9;
-    sp20[2] = 4;
-    if (func_80030418((u8 *)arg0, D_800B51B0, sp20, sp10) & 0x10) {
+    test_params[0] = 2;
+    test_params[1] = 9;
+    test_params[2] = 4;
+    if (func_80030418((u8 *)rec, D_800B51B0, test_params, result_words) & 0x10) {
         return 0;
     }
     return 1;
@@ -408,6 +408,7 @@ void *func_80113C18(void *out_position, s32 yaw, s16 z_extent, s16 y_offset, s32
  * pos and pos << 16 to its fix, stores f56 in the halfword +0x64 and 0x20, 0x10 in the words +0x9C,
  * +0xA0, then restores rec's pos and fix from pos2 and fix2 and calls func_8001A050(0xB2, &pos).
  * Returns 1 if a record was taken, else 0. */
+#ifdef NON_MATCHING
 s32 func_80113CF8(StgRec *rec) {
     u8 *spawned_record;
     StgMove *r;
@@ -428,6 +429,7 @@ s32 func_80113CF8(StgRec *rec) {
         m->fix.y = (s32)((u32)m->pos.y << 0x10);
         m->fix.z = (s32)((u32)m->pos.z << 0x10);
         /* the (u16) cast is needed: without it the s16 field loads with lh, not lhu (1 differing line) */
+        /* device: carry temp across a store, refused 2026-11-02 */
         f56 = (u16)rec->f56;
         *(u32 *)(spawned_record + 0x9C) = 0x20; /* PS1-layout */
         *(u32 *)(spawned_record + 0xA0) = 0x10; /* PS1-layout */
@@ -438,3 +440,6 @@ s32 func_80113CF8(StgRec *rec) {
     }
     return spawned_record != NULL;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113CF8);
+#endif

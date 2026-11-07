@@ -188,6 +188,9 @@ extern FtGenHook *ft_hook_st08_hit;
 /* st05_func_8010E244: private call boundaries, inactive outside its fixture. */
 extern FtGenHook *ft_hook_st05_countdown;
 enum { FTG_ST05_FRONT = 5301, FTG_ST05_ANIM };
+/* st03_func_80108EC0 family: private recording hook for the idle-choice helpers (c = real result). */
+extern FtGenHook *ft_hook_idle_choice;
+enum { FTG_IDLE_SPEED = 108201, FTG_IDLE_WALK, FTG_IDLE_IDLE };
 /* st13_func_80102280: private typed call boundaries. */
 extern FtGenHook *ft_hook_st13_hit;
 enum { FTG_ST13_MOVE = 5101, FTG_ST13_HIT, FTG_ST13_CHECK };
@@ -774,7 +777,12 @@ enum { FTG_ST0B_CD90 = 82624 };
 
 enum { FTG_ST0B_B8D4 = 77316 };
 
+enum { FTG_ST0B_48FC = 48684 };
+
 enum { FTG_ST19_7DD4 = 62212 };
+
+enum { FTG_ST19_4668 = 120100, FTG_ST19_4690 = 120101, FTG_ST19_41B8 = 120102, FTG_ST19_46B8 = 120103,
+       FTG_ST19_6060 = 120104, FTG_ST19_6038 = 120105, FTG_ST19_5888 = 120106, FTG_ST19_6088 = 120107 };
 
 enum { FTG_SOLSW100_F9EC = 67500 };
 extern int ft_solsw100_entry_wrap;
@@ -852,6 +860,22 @@ enum { FTG_SOLSW122_2918 = 72202 };
 extern int ft_st1a_ftcov1d2_wrap;
 enum { FTG_ST1A_11BF0 = 7201, FTG_ST1A_11C18, FTG_ST1A_124D0,
        FTG_ST1A_130A8, FTG_ST1A_190C4, FTG_ST1A_190EC };
+
+/* m7-ftcov1n: inactive hooks forward to the real st17 helpers. */
+extern FtGenHook *ft_hook_st17_ftcov1n;
+enum { FTG_ST17_971C = 57001, FTG_ST17_9744, FTG_ST17_976C,
+       FTG_ST17_98B4, FTG_ST17_98D4, FTG_ST17_98F4,
+       FTG_ST17_6E94, FTG_ST17_6EBC, FTG_ST17_6EE4,
+       FTG_ST17_ROW, FTG_ST17_EBC0 };
+typedef void FtSt17Brightness(StgRec *, u8 *, s32, s32);
+extern FtSt17Brightness *ft_hook_st17_brightness;
+/* m7-ftcov1k: exact-signature callees of the st1a initializers. */
+extern int ft_st1a_ftcov1k_wrap;
+enum { FTG_K_14610 = 8110, FTG_K_19714, FTG_K_33500, FTG_K_177CC };
+
+/* st17 pool B recording boundaries. */
+enum { FTG_53158 = 99102 };
+extern int ft_st17_ftcov1o_wrap;
 
 #endif
 

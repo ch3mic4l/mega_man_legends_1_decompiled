@@ -509,7 +509,7 @@ typedef struct {
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 extern u32 D_80118190[];
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
-void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 /* The same function as st03's func_80111B64 (identical asm: tools/families.py). */
 void func_8010BE34(StgFx *arg0) {
     VECTOR scale;
@@ -1667,11 +1667,13 @@ u8 *func_80031734(void);
  * child f09 = f0B = 0, word at child + 0x44 = a pointer to rec, func_8002F9C4(child, child + 3); then rec f03 = 1,
  * func_8002F9C4(rec, rec + 3), matrix words at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0,
  * RotMatrixY(signed f0F * 64, rec + 0x18), rec f09 = 0. */
+#ifdef NON_MATCHING
 void func_8010DDB4(StgRec *r) {
     StgRec *child;
 
     child = (StgRec *)func_80031734();
     if (child != NULL) {
+        /* device: carry temp across a store, refused 2026-11-02 */
         u8 f00 = r->f00;
 
         child->f03 = 2;
@@ -1697,6 +1699,9 @@ void func_8010DDB4(StgRec *r) {
         r->f09 = 0;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010B7F4", func_8010DDB4);
+#endif
 
 /* Object handler (table caller not visible in C): builds the object's rotation
  * matrix at +0x18 as identity, then rotates it about Z by D_801182C0[f0B & 7] >> 2

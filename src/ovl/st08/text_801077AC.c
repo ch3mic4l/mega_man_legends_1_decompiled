@@ -23,7 +23,7 @@ void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 func_80048E6C(u8 *arg0);
-void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u16 Game_stage;
 void func_80107EC8(StgRec *);
 s16 func_801054AC(StgRec *, s32);
@@ -761,7 +761,7 @@ void func_8010857C(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 D_80113B3C[];
 
 /* Calls the handler D_80113B3C[f08] with the record; when mask 2 of f00 is set, calls func_8002C8CC(rec, 0x3C, 0x200, 0). */

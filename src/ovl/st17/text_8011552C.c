@@ -1490,12 +1490,14 @@ extern s32 D_80122B70;
 extern s32 D_80122B74;
 
 /* The same function as st19's func_80111C08 (identical asm: tools/families.py). */
+#ifdef NON_MATCHING
 void func_80117AA4(s32 table_index) {
     u32 t; /* the first table read is kept in a local, taken between the stores as the original does */
     D_80122B6A = 0;
     D_80122B69 = 0;
     D_80122B68 = 0;
     /* byte-offset table reads: D_801219B0[table_index] lets cc1 hoist both loads to the top (14 lines differ) */
+    /* device: carry temp across a store, refused 2026-11-02 */
     t = *(u32 *)((u8 *)D_801219B0 + table_index * 4);
     D_80122B6D = 0;
     D_80122B6C = 0;
@@ -1503,6 +1505,9 @@ void func_80117AA4(s32 table_index) {
     D_80122B70 = t;
     D_80122B74 = *(u32 *)((u8 *)D_801219BC + table_index * 4);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80117AA4);
+#endif
 
 /* The two-channel script cursor at D_80122B68 (PS1-layout): f2/f8 and f5/fC are index and data address of each channel. */
 typedef struct {

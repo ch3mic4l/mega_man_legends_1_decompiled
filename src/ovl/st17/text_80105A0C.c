@@ -592,6 +592,7 @@ PS1_LAYOUT(StgGlowEnt, 0x10);
  * = color - (f05 * 0x10101), p[2] = f0A | (f0C << 16), p[3] = id | 0x3D480000, p[4] = f0E, p[5] =
  * (id + 0x1F) | 0x4E0000, p[6] = f08, p[7] = id | 0x1F00, p[8] = 8, p[9] = (id + 0x1F) | 0x1F00,
  * from the 16-byte entry in glow. */
+#ifdef NON_MATCHING
 void func_801068EC(void *h, s32 color) {
     StgGlowEnt *glow = (StgGlowEnt *)h;
     u32 id;
@@ -602,6 +603,7 @@ void func_801068EC(void *h, s32 color) {
     p = func_8002D464();
     p[1] = color - glow->f05 * 0x10101;
     p[2] = glow->f0A | ((u32)glow->f0C << 16);
+    /* device: carry temp across a store, refused 2026-11-02 */
     e = glow->f0E;
     p[3] = id | 0x3D480000;
     p[5] = (id + 0x1F) | 0x4E0000;
@@ -611,10 +613,14 @@ void func_801068EC(void *h, s32 color) {
     p[6] = glow->f08;
     p[8] = 8;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_801068EC);
+#endif
 
 /* Same packet as func_801068EC (word writes p[1]..p[9] from the entry in glow, via
  * func_8002D464() and D_8011B534[f06 >> 2]), but only when f04 < 2 (unsigned); otherwise does
  * nothing. */
+#ifdef NON_MATCHING
 void func_801069BC(void *h, s32 color) {
     StgGlowEnt *glow = (StgGlowEnt *)h;
     u32 id;
@@ -627,22 +633,28 @@ void func_801069BC(void *h, s32 color) {
         p = func_8002D464();
         p[1] = color - glow->f05 * 0x10101;
         p[2] = glow->f0A | ((u32)glow->f0C << 16);
+        /* device: carry temp across a store, refused 2026-11-02 */
         e = glow->f0E;
         p[3] = id | 0x3D480000;
         p[5] = (id + 0x1F) | 0x4E0000;
         p[7] = id | 0x1F00;
         p[9] = (id + 0x1F) | 0x1F00;
         p[4] = e;
+        /* device: carry temp across a store, refused 2026-11-02 */
         w = glow->f08;
         p[8] = 8;
         p[6] = w;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_801069BC);
+#endif
 
 /* Builds a packet from func_8002D464(), with id = D_8011B534[f06 >> 2]. As words it writes p[1]
  * = color - (f05 * 0x10101), p[2] = f0A | (f0C << 16), p[3] = id | 0x3D480000, p[4] = f0E, p[5] =
  * (id + 0x1F) | 0x4E0000, p[6] = f08, p[7] = id | 0x1F00, p[8] = 8, p[9] = (id + 0x1F) | 0x1F00
  * (same body as func_801068EC). */
+#ifdef NON_MATCHING
 void func_80106AA0(void *h, s32 color) {
     StgGlowEnt *glow = (StgGlowEnt *)h;
     u32 id;
@@ -654,13 +666,18 @@ void func_80106AA0(void *h, s32 color) {
     p = func_8002D464();
     p[1] = color - glow->f05 * 0x10101;
     p[2] = glow->f0A | ((u32)glow->f0C << 16);
+    /* device: carry temp across a store, refused 2026-11-02 */
     e = glow->f0E;
     p[3] = id | 0x3D480000;
     p[5] = (id + 0x1F) | 0x4E0000;
     p[7] = id | 0x1F00;
     p[9] = (id + 0x1F) | 0x1F00;
     p[4] = e;
+    /* device: carry temp across a store, refused 2026-11-02 */
     w = glow->f08;
     p[8] = 8;
     p[6] = w;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_80106AA0);
+#endif

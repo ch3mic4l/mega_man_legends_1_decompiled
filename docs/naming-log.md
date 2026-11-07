@@ -2213,3 +2213,972 @@ st05 twins' names. Three main names are proposed, with no rename: `Load_screen_s
 `Cd_read_buffer_start` and `Debug_mem_view_draw`. `func_8002DE5C` keeps its address name, because
 its records are not identified. The st06 and st08 copies keep address names, as their st05 twins do.
 logo `func_80011DA8` stays ASM (the PC build does not reach it), and so does `func_8001246C`.
+
+## m7-names19 r1
+
+Naming-only pass from `6e9b42182` without merging master. Existing body forms, types, member spellings and comments are retained. Four-branch per-file checks found no competing edits before each file; six-branch checks of both named families found no competing edits at the initial census. Lint-exposing candidates below remain proposals, without repairs to their bodies.
+
+### src/ovl/st1d/text.c
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1d 0x80100E38` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80100FE0` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010101C` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80101904` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80102B08` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80102EC0` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+
+Deferred candidates; baseline code and comments retained:
+
+| Address | Proposed locals | Reason |
+|---|---|---|
+| `st1d func_8010068C` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_801027AC` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_80102D5C` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+
+### src/ovl/st1d/text_801033E4.c
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1d 0x801036B0` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80103870` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x801038B0` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80103920` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80103FB4` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010478C` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80104974` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80104B20` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80104C7C` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80105060` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x801052A0` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80105724` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80105914` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80105B78` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+
+Deferred candidates; baseline code and comments retained:
+
+| Address | Proposed locals | Reason |
+|---|---|---|
+| `st1d func_801033E4` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_80103D6C` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_801040F8` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_80105318` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_80105CC8` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+
+### src/ovl/st1d/text_80105FB0.c
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1d 0x8010738C` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80107AF0` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80107F58` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010802C` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x801092E4` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x801094D4` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80109538` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80109590` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x801095C0` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80109878` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x801098C8` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80109990` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80109B00` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80109BF4` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80109DB8` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80109E60` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80109E7C` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80109EA4` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80109EDC` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010A41C` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010A500` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+
+Deferred candidates; baseline code and comments retained:
+
+| Address | Proposed locals | Reason |
+|---|---|---|
+| `st1d func_80105FB0` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_801062D4` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_80106868` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_80106BA0` | `arg0` to `rec` | Existing D15 carry temp b across an unrelated store; naming-only task cannot repair the body. |
+| `st1d func_80106E6C` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_80107110` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_801074C4` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_801081D0` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_801083E4` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_80108808` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_8010944C` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+
+### src/ovl/st1d/text_8010A570.c
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1d 0x8010A570` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010A844` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010AA80` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010AAC0` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010AB28` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010ABE0` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010AC80` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010AD08` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010ADCC` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010AF10` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010B5D4` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010B6F8` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010B75C` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010C684` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010CD64` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010DF00` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010E154` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010E1AC` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010E494` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010E4E4` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010E5AC` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010E804` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010E9C8` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010EA70` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010EA8C` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010EAB4` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010EAEC` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010F02C` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010F110` | `arg0` to `record_bytes` | local / comment | The local is the u8 * view of the existing rec parameter. |
+
+Deferred candidates; baseline code and comments retained:
+
+| Address | Proposed locals | Reason |
+|---|---|---|
+| `st1d func_8010A8CC` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_8010B8D0` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_8010BAEC` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_8010BE94` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_8010C070` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_8010C9AC` | `arg0` to `rec`, `arg1` to `mode_or_cosine` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_8010D424` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_8010E068` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_8010E1DC` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st1d func_8010E710` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+
+### src/ovl/st1d/text_8010F180.c
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1d 0x8010F180` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010F690` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010F6D0` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010F890` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010F918` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010F9B4` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010FB78` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010FDE0` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8010FE4C` | `arg1` to `fx`, `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. The StgFx * parameter receives the position and effect settings. |
+| `st1d 0x8010FE8C` | `arg1` to `fx`, `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. The StgFx * parameter receives the position and effect settings. |
+| `st1d 0x801101C4` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80110420` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80110638` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+
+Deferred candidates; baseline code and comments retained:
+
+| Address | Proposed locals | Reason |
+|---|---|---|
+| `st1d func_8010FEF8` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+
+### src/ovl/st1d/text_801108AC.c
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1d 0x80111BA8` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80111BEC` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80111D6C` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80112524` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80112588` | `arg0` to `fx` | local / comment | The pointer is declared as StgFx * and supplies the effect-field accesses. |
+| `st1d 0x801126C0` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80112808` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80112B54` | `arg0` to `fx` | local / comment | The pointer is declared as StgFx * and supplies the effect-field accesses. |
+
+Deferred candidates; baseline code and comments retained:
+
+| Address | Proposed locals | Reason |
+|---|---|---|
+| `st1d func_80112294` | `arg0` to `fx` | Existing extentlint findings require a body or layout-annotation change. |
+
+### src/ovl/st1d/text_80112BB0.c
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1d 0x80112F64` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x8011309C` | `sp18` to `offset_pos`, `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. func_80113C18 writes this position before it is copied to the +0x310 point. |
+
+### src/ovl/st1d/text_80113238.c
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1d 0x80113238` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80113A34` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80113AAC` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st1d 0x80113B18` | `sp10` to `result_words`, `sp20` to `test_params`, `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. func_80030418 receives the result-word array and the halfword test parameters {2, 9, 4}. |
+
+Deferred candidates; baseline code and comments retained:
+
+| Address | Proposed locals | Reason |
+|---|---|---|
+| `st1d func_801138E8` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+
+### src/ovl/st03/text.c
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st03 0x8010093C` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x80100ECC` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x80100F10` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x80101114` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x80101158` | short handler comment | local / comment | The handler body is empty and leaves its argument unchanged. |
+| `st03 0x801011AC` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x801011F0` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x80101234` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x80101278` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x801012BC` | short handler comment | local / comment | The handler body is empty and leaves its argument unchanged. |
+| `st03 0x801012C4` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x80101308` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x8010134C` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x80101390` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x801013D4` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x80101418` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x8010145C` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x801014A0` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x801014E4` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x80101528` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x8010156C` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x801015B0` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x801015F4` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x80101638` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x8010167C` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x801016C0` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x80101704` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x80101778` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x801017D8` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x80101918` | `arg0` to `variant` | local / comment | The parameter selects the spawn-table variant in the switch. |
+| `st03 0x80101D54` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x80103578` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x80103AB0` | `arg0` to `entry_index` | local / comment | The parameter indexes D_80116578 after the existing s8 cast. |
+| `st03 0x801048D8` | short handler comment | local / comment | The handler body is empty and leaves its argument unchanged. |
+
+Deferred candidates; baseline code and comments retained:
+
+| Address | Proposed locals | Reason |
+|---|---|---|
+| `st03 func_80101064` | `temp_v0` to `spawned` | Existing extentlint findings require a body or layout-annotation change. |
+
+### src/ovl/st03/text_801048E0.c
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st03 0x80104A74` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x80104CFC` | short handler comment | local / comment | The handler body is empty and leaves its argument unchanged. |
+| `st03 0x80104EBC` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x8010A3AC` | `arg0` to `kind` | local / comment | Callers pass the record kind f02, which this helper tests. |
+| `st03 0x8010A44C` | `arg0` to `kind` | local / comment | Callers pass the record kind f02, which this helper tests. |
+| `st03 0x8010A45C` | `arg0` to `kind` | local / comment | Callers pass the record kind f02, which this helper tests. |
+
+Deferred candidates; baseline code and comments retained:
+
+| Address | Proposed locals | Reason |
+|---|---|---|
+| `st03 func_80105178` | `arg0` to `rec`, `temp_a1` to `animation` | Existing extentlint findings require a body or layout-annotation change. |
+| `st03 func_80108194` | `arg0` to `rec` | func_80108194: `(StgSubTail *)&rec->sub` reads past the field `sub` (8 bytes): base the view on the enclosing record, `(T *)((u8 *)rec + 0xOFF) /* PS1-layout */`. |
+| `st03 func_80108560` | `arg0` to `rec` | func_80108560: `(StgSubTail *)&rec->sub` reads past the field `sub` (8 bytes): base the view on the enclosing record, `(T *)((u8 *)rec + 0xOFF) /* PS1-layout */`. |
+| `st03 func_80109AF0` | `arg0` to `rec` | func_80109AF0: `pl[0x14]  [pl = D_800B51B0]` reaches Player_work + 0x14, the field `pos` of PL_WORK: use `PL_WORK *pl = (PL_WORK *)D_800B51B0;` and `pl->pos` (plwork.h: never spell a named field as `D_800B51B0 + n`). |
+| `st03 func_80109E94` | `arg0` to `rec` | func_80109E94: `pl[0x14]  [pl = D_800B51B0]` reaches Player_work + 0x14, the field `pos` of PL_WORK: use `PL_WORK *pl = (PL_WORK *)D_800B51B0;` and `pl->pos` (plwork.h: never spell a named field as `D_800B51B0 + n`). |
+| `st03 func_8010A49C` | `arg1` to `mode` | Existing extentlint findings require a body or layout-annotation change. |
+
+### src/ovl/st03/text_8010B444.c
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st03 0x8010B444` | `arg0` to `obj` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x8010BA38` | `arg0` to `obj` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+
+Deferred candidates; baseline code and comments retained:
+
+| Address | Proposed locals | Reason |
+|---|---|---|
+| `st03 func_8010B63C` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st03 func_8010B96C` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+
+### src/ovl/st03/text_8010BB0C.c
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st03 0x8010C0B4` | `arg1` to `turn_flags` | local / comment | The StgFx * parameter receives the position and effect settings. |
+| `st03 0x8010C24C` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x8010C37C` | `arg1` to `advance` | local / comment | The StgFx * parameter receives the position and effect settings. |
+| `st03 0x8010CB4C` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+
+Deferred candidates; baseline code and comments retained:
+
+| Address | Proposed locals | Reason |
+|---|---|---|
+| `st03 func_8010BB0C` | `arg1` to `unused` | Existing extentlint findings require a body or layout-annotation change. |
+| `st03 func_8010BF4C` | `arg0` to `rec`, `arg1` to `unused`, `temp_v0` to `turn` | Existing extentlint findings require a body or layout-annotation change. |
+| `st03 func_8010C204` | `arg0` to `rec`, `arg1` to `enabled` | Existing extentlint findings require a body or layout-annotation change. |
+| `st03 func_8010C224` | `arg0` to `rec`, `arg1` to `enabled` | Existing extentlint findings require a body or layout-annotation change. |
+| `st03 func_8010C3F0` | `arg0` to `rec`, `arg1` to `out_hit_flags` | func_8010C3F0: `func_8002FEA4(... &rec->f00 ...)` passes the address of the record's first BYTE member to a callee that takes the record: pass `(u8 *)rec`. |
+| `st03 func_8010C560` | `arg0` to `rec`, `temp_v0` to `height`, `temp_v1` to `next_state` | func_8010C560: `func_800322A8(... &rec->f00 ...)` passes the address of the record's first BYTE member to a callee that takes the record: pass `(u8 *)rec`. |
+| `st03 func_8010C7E8` | `arg0` to `rec`, `temp_a1` to `animation` | func_8010C7E8: `(u16 *)&rec->state` reads past the field `state` (1 bytes): base the view on the enclosing record, `(T *)((u8 *)rec + 0xOFF) /* PS1-layout */`. |
+
+### src/ovl/st03/text_8010CD68.c
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st03 0x8010CD68` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+
+Deferred candidates; baseline code and comments retained:
+
+| Address | Proposed locals | Reason |
+|---|---|---|
+| `st03 func_8010D020` | `arg0` to `rec`, `temp_v0` to `height` | Existing extentlint findings require a body or layout-annotation change. |
+| `st03 func_8010D4C0` | `arg0` to `rec`, `temp_a0` to `state_byte`, `temp_t0` to `group`, `temp_v0` to `turn` | Existing extentlint findings require a body or layout-annotation change. |
+| `st03 func_8010DAE8` | `arg0` to `rec`, `temp_a1` to `animation` | func_8010DAE8: `(u16 *)&rec->state` reads past the field `state` (1 bytes): base the view on the enclosing record, `(T *)((u8 *)rec + 0xOFF) /* PS1-layout */`. |
+| `st03 func_8010DC74` | `arg0` to `rec`, `temp_v0` to `dx`, `temp_v0_2` to `dz`, `temp_v1` to `state_index`, `temp_a0` to `state_byte`, `temp_s1` to `group` | Existing extentlint findings require a body or layout-annotation change. |
+
+### src/ovl/st03/text_8010EC54.c
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st03 0x80110148` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x8011027C` | short handler comment | local / comment | The handler body is empty and leaves its argument unchanged. |
+| `st03 0x801103F0` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x80110768` | short handler comment | local / comment | The sole statement passes the supplied record to func_800318D8. |
+| `st03 0x80110BEC` | `arg0` to `fx` | local / comment | The pointer is declared as StgFx * and supplies the effect-field accesses. |
+| `st03 0x80111070` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+
+Deferred candidates; baseline code and comments retained:
+
+| Address | Proposed locals | Reason |
+|---|---|---|
+| `st03 func_8010F7EC` | `arg1` to `hit_flags` | Existing extentlint findings require a body or layout-annotation change. |
+| `st03 func_8010F878` | `arg1` to `advance` | Existing extentlint findings require a body or layout-annotation change. |
+| `st03 func_8010FA58` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st03 func_8010FB74` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st03 func_801105B8` | `arg0` to `rec` | Existing extentlint findings require a body or layout-annotation change. |
+| `st03 func_80110D70` | `arg0` to `rec`, `sp10` to `scale` | Existing extentlint findings require a body or layout-annotation change. |
+| `st03 func_801111A4` | `arg0` to `rec`, `temp_a1` to `path_offset`, `temp_v0` to `distance` | Existing extentlint findings require a body or layout-annotation change. |
+
+### src/ovl/st03/text_80111524.c
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st03 0x80112300` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x80112324` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x801125F8` | short handler comment | local / comment | The body updates height and movement and branches on the result of func_8004B414. |
+| `st03 0x80112B18` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x801132AC` | short handler comment | local / comment | The handler body is empty and leaves its argument unchanged. |
+| `st03 0x801132B4` | short handler comment | local / comment | The handler body is empty and leaves its argument unchanged. |
+| `st03 0x801133AC` | short handler comment | local / comment | The handler body is empty and leaves its argument unchanged. |
+| `st03 0x8011348C` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+| `st03 0x8011379C` | `arg0` to `rec` | local / comment | The pointer is the typed record parameter or its local alias, used by the existing record-field accesses. |
+
+Deferred candidates; baseline code and comments retained:
+
+| Address | Proposed locals | Reason |
+|---|---|---|
+| `st03 func_80112190` | `arg0` to `rec` | func_80112190: `(u16 *)&rec->state` reads past the field `state` (1 bytes): base the view on the enclosing record, `(T *)((u8 *)rec + 0xOFF) /* PS1-layout */`. |
+
+### Families and remaining work
+
+The st1d tint copy at `0x80109768` takes `Stg_state_tint_step_alt`: its family is already named `Stg_state_tint_step`, and st1d already defines that name at `0x8010E384`. `tools/rename.py` updated its symbols and consumers; the same-overlay historical reference was reviewed and updated. No other overlay was renamed.
+
+Proposed `st03:func_8010A4EC` to `Stg_player_in_front_box` was restored: its rename exposes four duplicate declarations and the existing player-position access in `func_80109AF0`. Its entire 18-overlay family was free in all six branch checks, but those repairs exceed this naming-only pass. The existing named family copies remain named, and the remaining address-named copies await later work.
+
+`src/ovl/st03/text_8010A5D0.c`: `func_8010A788` (rec, animation), `func_8010B2CC` (rec) remain proposals because of existing extent findings.
+
+No globals, fields, types or source filenames were renamed. Unknown object identities and offset fields retain their existing names. FUNCTIONAL symbols stay address-named; only their local identifiers or missing human comments were considered. The prohibited functions and frame family were untouched.
+
+## m7-names18 r1
+
+Naming-only pass in st0b, then st0a, from `18d762d6663047d152d03ee370991a9d0abccb78`; no master merge. Existing long comments, member tokens, types, expressions and statement order are preserved. Per-function identifier substitutions are reversed and the whole-file comment-stripped token streams compared with the base; every old comment is also checked verbatim and in order. Full-tree byte identity is checked before each file commit.
+
+Two new human comments describe the existing `Stg_step_angle_away` / `Stg_step_angle_toward` helpers. The proposed comment for st0a `func_80109664` was reverted with its local rename when the form check found inherited body issues. The other functions already had behavior comments. No FUNCTIONAL state changes, ABI changes, layout changes or body repairs.
+
+| File | Functions with locals/parameters renamed | Identifiers |
+| --- | ---: | ---: |
+| `st0b/text.c` | 13 | 16 |
+| `st0b/text_80101270.c` | 69 | 96 |
+| `st0b/text_8010A110.c` | 70 | 104 |
+| `st0b/text_80116A88.c` | 12 | 16 |
+| `st0a/text_80108794.c` | 16 | 22 |
+| `st0a/text.c` | 4 | 6 |
+| `st0a/text_80103168.c` | 15 | 22 |
+| `st0a/text_801077D4.c` | 4 | 5 |
+| `st0a/text_8010F1F0.c` | 10 | 14 |
+| `st0a/text_80113D90.c` | 2 | 3 |
+| `st0a/text_80114268.c` | 2 | 2 |
+
+Family audit: the 168 B front-box family is already named `Stg_player_in_front_box` on master (st05, st0c, st12). All family files were clear in farmhits/lane4/lane3/decomp/swfix/lane6 at the census. A dry run of the two scoped copies reaches st0b callers `func_80107A14`, `func_80108804`, `func_801089CC`, `func_8010920C`, whose form findings require body changes; both names remain proposals. The 256 B shot-effect family has master name `Stg_shot_fx_spawn` (st05), but lane3 changes its st17 file, so the st0a copy stays a proposal. No foreign-overlay file was edited.
+
+Protected `func_8010E2D4` remains byte-for-byte unchanged. The other protected symbols are outside these overlays. Frame-only functions st0b `func_80110964`, `func_80110EDC`, `func_80113120` were left alone; `func_801185D4` was also left alone because its frame padding cites a foreign-overlay sibling. No branch-conflict function was found by the required per-file checks.
+
+Reverted local/parameter proposals (the entire function was restored; no body repair):
+
+| File / function | Proposed identifiers | Reason |
+| --- | --- | --- |
+| `st0b/text_80101270.c:func_80102DD8` | `arg0` → `rec`, `arg1` → `table_state` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_80103410` | `arg0` → `rec`, `arg1` → `table_state` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_80103C10` | `arg0` → `rec`, `arg1` → `table_state` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_8010444C` | `arg0` → `rec`, `arg1` → `table_state` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_80105404` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_80105790` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_801060F8` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_80106550` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_801078B0` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_80107A14` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_80107C7C` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_80107D64` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_80107F44` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_80108804` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_801089CC` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_80108D24` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_80108DC8` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_8010920C` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_801095B0` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_80109858` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_80109A60` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_80109BB8` | `arg0` → `rec`, `arg1` → `mode` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80101270.c:func_80102AA8` | `arg0` → `rec`, `temp_s1` → `table_state` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_80102B30` | `arg0` → `rec`, `temp_s1` → `table_state` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_80102BDC` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_80102CB4` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_80102F98` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_801030BC` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_80103724` | `arg0` → `rec`, `temp_s1` → `table_state` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_80103BC8` | `arg0` → `unused`, `arg1` → `table_state`, `arg2` → `index` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_80103D5C` | `temp_s1` → `table_state` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_80103DE0` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_80103E68` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_80103F3C` | `arg0` → `rec`, `temp_s1` → `table_state` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_8010403C` | `arg0` → `rec`, `temp_s1` → `table_state` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_801040E8` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_801041A8` | `arg0` → `rec`, `temp_s1` → `table_state` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_80104254` | `arg0` → `rec`, `temp_s1` → `table_state` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_80104404` | `arg0` → `unused`, `arg1` → `table_state`, `arg2` → `index` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_801053B0` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/text_80101270.c:func_8010552C` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_8010A558` | `arg0` → `rec`, `arg1` → `group_index`, `arg2` → `entry_index`, `temp_s0` → `group`, `temp_v1` → `group_entries`, `temp_a2` → `entry_offset`, `temp_s2` → `entry` | inherited extent/prototype/layout finding |
+| `st0b/text_8010A110.c:func_8010B320` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/text_8010A110.c:func_8010B8D4` | `arg0` → `rec`, `arg1` → `brightness` | inherited extent/prototype/layout finding |
+| `st0b/text_8010A110.c:func_8010CC94` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/text_8010A110.c:func_8010CD90` | `arg0` → `rec`, `temp_a1` → `animation` | inherited extent/prototype/layout finding |
+| `st0b/text_8010A110.c:func_8010CEE0` | `arg0` → `rec`, `temp_s1` → `subrecord`, `temp_s2` → `floor_y`, `temp_v0` → `collision_flags`, `var_v1` → `roll`, `temp_a1` → `animation`, `temp_a1_2` → `current_animation`, `temp_a3` → `effect_flags` | inherited extent/prototype/layout finding |
+| `st0b/text_8010A110.c:func_8010DC28` | `arg0` → `rec`, `arg1` → `state_data`, `temp_v0` → `height_step`, `temp_s2` → `motion_result` | inherited extent/prototype/layout finding |
+| `st0b/text_8010A110.c:func_8010E574` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/text_8010A110.c:func_8010F1F4` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/text_8010A110.c:func_80111970` | `arg0` → `rec`, `arg1` → `state_data`, `sp10` → `scale` | inherited extent/prototype/layout finding |
+| `st0b/text_8010A110.c:func_80111D44` | `arg0` → `rec`, `arg1` → `unused`, `sp10` → `scale` | inherited extent/prototype/layout finding |
+| `st0b/text_8010A110.c:func_8011250C` | `arg0` → `rec`, `arg1` → `state_data` | inherited extent/prototype/layout finding |
+| `st0b/text_8010A110.c:func_8011285C` | `arg0` → `rec`, `arg1` → `unused` | inherited D15 carry across store |
+| `st0b/text_8010A110.c:func_80113410` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/text_8010A110.c:func_8011352C` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/text_8010A110.c:func_80114360` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/text_8010A110.c:func_80114F54` | `temp_v0` → `angle_step` | inherited extent/prototype/layout finding |
+| `st0b/text_8010A110.c:func_8011602C` | `arg0` → `rec`, `arg1` → `angle`, `arg2` → `slot` | inherited D15 carry across store |
+| `st0b/text_8010A110.c:func_8010C3B0` | `arg0` → `record_bytes`, `arg1` → `state_data` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_8010C69C` | `arg0` → `rec`, `arg1` → `state_data` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_8010D288` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_8010D494` | `arg0` → `rec`, `arg1` → `other` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_8010D8D0` | `arg1` → `state_data` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_8010DA20` | `arg1` → `state_data` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_8010E5F0` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_8010F160` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_8010F29C` | `arg0` → `rec`, `sp10` → `angles`, `sp18` → `scale`, `temp_s1` → `matrix`, `temp_s0` → `velocity_z`, `temp_s2` → `velocity_x` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_8010F534` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_8010FB6C` | `arg0` → `rec`, `temp_a1` → `position_z` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_8011010C` | `arg1` → `rec`, `arg0` → `direction` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_8011083C` | `arg0` → `rec`, `sp28` → `effect_position` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_80111884` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_80113848` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_8011396C` | `arg0` → `rec`, `temp_v0` → `remaining` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_80113A60` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_80114838` | `arg0` → `rec`, `sp10` → `animation_kind` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_80114C94` | `arg0` → `rec`, `temp_a0` → `kind_index`, `temp_a2` → `saved_state`, `temp_v1` → `next_phase` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_80115570` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_8010A110.c:func_8010BED8` | `arg0` → `rec`, `arg1` → `state_data` | formlint array-valued variant unavailable |
+| `st0b/text_8010A110.c:func_8010E36C` | `arg0` → `rec`, `sp10` → `base_heights` | formlint array-valued variant unavailable |
+| `st0b/text_80116A88.c:func_80117938` | `arg0` → `rec`, `temp_v0` → `child` | inherited extent/prototype/layout finding |
+| `st0b/text_80116A88.c:func_801170A8` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80116A88.c:func_80117220` | `arg0` → `rec`, `temp_v1` → `state`, `temp_v1_2` → `count` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80116A88.c:func_80117F0C` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80116A88.c:func_80118404` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80116A88.c:func_80118450` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80116A88.c:func_801184C0` | `temp_v0` → `next_x`, `temp_v1` → `next_y` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80116A88.c:func_8011850C` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80116A88.c:func_80118730` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80116A88.c:func_80118758` | `arg0` → `rec`, `temp_v1` → `phase` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80116A88.c:func_801187D4` | `arg0` → `rec`, `temp_v1` → `phase` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80116A88.c:func_80118824` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text_80116A88.c:func_801186E8` | `arg0` → `entry` | inherited D15 carry across store |
+| `st0b/text_80118D40.c:func_80118D40` | `arg0` → `handler` | inherited D15 carry across store |
+| `st0a/text.c:func_80101DA8` | `arg0` → `header` | inherited extent/prototype/layout finding |
+| `st0a/text.c:func_80102F58` | `arg2` → `unused`, `arg1` → `owner_bytes` | inherited extent/prototype/layout finding |
+| `st0a/text.c:func_80103098` | `arg2` → `counters`, `arg1` → `owner_bytes` | inherited extent/prototype/layout finding |
+| `st0a/text_80103168.c:func_80103384` | `arg2` → `counters`, `arg1` → `owner_bytes` | inherited extent/prototype/layout finding |
+| `st0a/text_80103168.c:func_80103530` | `arg2` → `counters`, `arg1` → `owner_bytes` | inherited extent/prototype/layout finding |
+| `st0a/text_80103168.c:func_80103C58` | `arg1` → `unused` | inherited form finding (plain form or uncommented required form) |
+| `st0a/text_80103168.c:func_80107330` | `arg1` → `mode` | inherited form finding (plain form or uncommented required form) |
+| `st0a/text_801077D4.c:func_80107ECC` | `arg0` → `record_bytes`, `arg1` → `enabled` | inherited extent/prototype/layout finding |
+| `st0a/text_801077D4.c:func_80107EEC` | `arg0` → `record_bytes`, `arg1` → `enabled` | inherited extent/prototype/layout finding |
+| `st0a/text_801077D4.c:func_801080B8` | `arg1` → `result` | inherited extent/prototype/layout finding |
+| `st0a/text_80108794.c:func_80109664` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0a/text_80108794.c:func_8010A424` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0a/text_80108794.c:func_8010E95C` | `arg1` → `unused` | inherited form finding (plain form or uncommented required form) |
+| `st0a/text_80108794.c:func_8010ED90` | `arg1` → `index` | formlint array-valued variant unavailable |
+| `st0a/text_8010F1F0.c:func_8011092C` | `arg1` → `rec`, `arg0` → `direction` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text.c:func_80100A64` | `var_a0` → `request` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text.c:func_80100AF8` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/text.c:func_80100FDC` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+
+
+## m7-solsw123 r1
+
+No promotions or renames. All 15 assigned st1a functions remain FUNCTIONAL after baseline/history screening and eight new, non-matching halfword-store probes. No new name is sufficiently established for a names-table row. See `docs/hard-m7-solsw123.md` for the per-function rulings and untouched family copies.
+
+
+## m7-solsw124 r1
+
+No function was promoted in this bounded retry. All 12 pool functions retain their existing
+comments, names, locals, FUNCTIONAL guards and fixtures; no naming-table row or rename is
+introduced. Measurements and refusal reasons are in `docs/hard-m7-solsw124.md`.
+
+## m7-solsw128 r1
+
+No function was promoted during the bounded retry pass. No naming pass or rename was applied; existing names and comments remain. The function dispositions and measured fresh probes are in `docs/hard-m7-solsw128.md`. No new names-table row is needed.
+
+## m7-solsw130 r1
+
+No promotions or naming changes. All nine assigned functions remain FUNCTIONAL;
+four received new typed-store probes and five were screened against prior attempts.
+The existing names, comments, locals and naming-table rows are unchanged.
+Measurements and refusal reasons are in `docs/hard-m7-solsw130.md`.
+
+## m7-solsw131 r1
+
+Bounded retry pass: 0 promoted, 9 unchanged FUNCTIONAL, 0 untried.
+All nine assigned C baselines match only with refused D12 or D14 forms.
+No function finished as MATCHING, so no new naming pass, symbol rename,
+or names-table proposal is warranted. Existing names, comments, locals,
+and member tokens are unchanged. Measurements and refusal reasons:
+`docs/hard-m7-solsw131.md`; final checks: `.team/m7-solsw131-report.md`.
+
+
+## m7-solsw132 r1
+
+All nine assigned functions remain unchanged FUNCTIONAL after bounded retries;
+see `docs/hard-m7-solsw132.md`. No function was promoted, renamed or given a
+new proposal. Existing comments, local names, members and naming-table rows
+are unchanged. There is no completed conversion requiring a new naming pass.
+
+## m7-solsw134 r1
+
+No functions promoted: eight fresh typed-store misses and one prior-form screen
+remain unchanged FUNCTIONAL (`docs/hard-m7-solsw134.md`). No new function,
+global, or field name is established, so no names-table row or naming-only
+source change is added. Existing comments and fixtures are unchanged.
+
+## m7-solsw137 r1
+
+No FUNCTIONAL-to-MATCHING promotion in this bounded retry pool. All nine
+functions, existing human comments, variable names, symbol names and fixtures
+remain unchanged. No naming-table row or new proposal is warranted; the
+per-function dispositions and fresh measurements are in
+`docs/hard-m7-solsw137.md`.
+
+## m7-solsw138 r1
+
+Nine FUNCTIONAL-to-MATCHING candidates screened; none promoted. Eight fresh
+typed-halfword replacements miss, and one identical prior attempt was excluded.
+The existing +0x15C word stores remain refused under D14. No symbols, locals,
+comments, fields or naming-table rows changed. See `docs/hard-m7-solsw138.md`.
+
+## m7-solsw133 r1
+
+st13 `func_80111E90` now uses the existing typed `StgLiftSub` view for five distinct fields.
+Its parameter `obj` stays; locals `g` and `count` become `sub` and `countdown`.
+A short current summary accompanies the existing long comment. The actor kind is unknown,
+so the function and its offset-named fields retain their names. The st00 family member
+`func_8010AD08` is outside the pool and is listed only. The existing
+`src/pc/functest/st13_func_80111E90.c` equivalence fixture is kept unchanged.
+
+
+## m7-solsw136 r1
+
+The promoted st1a `func_80118440` keeps its address name because the object kind
+and state-table meanings are unidentified. Its existing four-line behaviour
+comment is retained; locals/parameter are now `header`, `obj`, `anim_id`, and
+`cursor_block`. The typed `StgAnimCursorBlock` names the two real fields at +2
+and +0x12 used by this step. Shared globals and fields keep their names; changing
+them would reach outside the pool. The existing `st1a_func_80118440` fixture is
+retained unchanged as regression coverage. No other function received a naming
+pass because no other pool function was promoted.
+
+## m7-solsw127 r1
+
+`st0d:func_80102068` is MATCHING with the typed init cursor supplying both the handler argument and `f02`. The existing behaviour comment stays; parameters and locals are now `obj`, `animation`, and `init`. The actor kind is not identified, so the function retains its address name; `D_8010D440`, the scene-work declaration, and shared member names retain their spellings. The identical st17 `func_80108A28` is outside the pool and was not edited. The existing `st0d_func_80102068` equivalence fixture is retained.
+
+`st0d:func_80103828` is also MATCHING. It passes the actual `f4E0` aggregate directly to both typed callees; no init address local remains. Its parameter and local are `obj` and `animation`. The existing behaviour comment stays, and the actor kind remains unidentified, so the function and shared symbols retain their names. The existing `st0d_func_80103828` fixture is retained.
+
+## m7-solsw129 r1
+
+`support func_801D8704` is MATCHING using the existing `SupCmd` layout. The naming pass adds a short comment identifying the second SUPPORT model initializer and its timer, and names the pointer argument `record` and the typed local `cmd`; `fix_x`, `fix_y` and `fix_z` already describe their roles. The existing long behavior comment is retained. The model identity and the shared timer's wider meaning are not established, so no global or field is renamed.
+
+`Support_model_b_init` remains a proposed row in `docs/naming.md`: a rename would change `src/pc/functest/support_func_801D8704.c`, outside the assigned source pool. The existing equivalence fixture remains registered and unchanged for the orchestrator's final tests. No other pool function was promoted or renamed.
+
+## m7-solsw125 r1
+
+`st1a func_801146D8` keeps its existing behaviour comment and readable `rec`, `anim`,
+`sub_rec` and `scene` locals; the input header is now `header`. The actor's identity
+is not established by its scene-counter script, so its `func_` name stays. The
+shared scene record keeps its existing symbol; no shared field or symbol is renamed.
+The existing equivalence fixture is retained for regression coverage.
+
+`st1a func_80114CB8` keeps its existing behaviour comment; its parameter and locals
+are `header`, `rec`, `anim` and `cursor`. Its actor is known only by its dispatch
+table and message cursors, so the function and shared globals keep their names.
+The existing equivalence fixture is retained.
+
+`st1a func_80115970` keeps its existing behaviour comment and now uses `header`,
+`rec`, `anim` and `cursor`, matching the roles in func_80114CB8. Its actor and
+dispatch-table identity remain unknown, so no shared symbol or field is renamed.
+The existing equivalence fixture is retained.
+
+`st1a func_801169B0` keeps its existing behaviour comment and uses `rec`,
+`hit_meter`, `turn`, `damage`, `start_recoil` and `tail` for its locals. The new local
+`Stg1aActorTail` view covers the actual words, bearing position and pursuit counters
+at actor +0x4E0; only the position has a semantic field name (`bearing_pos`). The
+actor's identity is unknown, so its function, table globals and shared fields keep
+their names. There was no dedicated fixture for this function to retire.
+
+`st1a func_80116EBC` keeps its existing behaviour comment and uses `rec`, `player`,
+`tail`, `new_heading`, `in_window`, `action_wait`, `flagged_frames`, `step_wait`,
+`heading_bits`, `reference_bits`, `heading_delta` and `delta_magnitude`. Its actor
+identity and the meanings of the tail's flags remain unknown, so its function and
+shared fields keep their names. `Player_heading` is a proposal row in naming.md: its
+shared users are outside this pool. The existing equivalence fixture is retained.
+
+## m7-solsw126 r1
+
+`st1d:func_8010253C` stays FUNCTIONAL (D7): the trial promotion was refused in review (the match needed the D7 one-use pointer behind the overlapping `StgSpawnCfg` view), and the conversion and its local renames were reverted. The behaviour-based name `Stg_link_wait_step` remains proposed in `docs/naming.md`; the symbol is unchanged. No pool function is newly finished.
+
+## m7-names21 r1
+
+Naming-only pass in st14, then st05, from master merge `2a82a36ad8446eb6d5aeaa8b0be27aae32b75007`. The per-function identifier substitutions below, reversed only in code tokens outside member access, and removal of the one added comment restore every edited source file byte for byte to that base. Existing comments, strings, member tokens, declarations, types, expressions and statement order are preserved. No function, global, field or filename was renamed.
+
+Each file was checked against solsw123 through solsw138 and farmhits/lane4/lane3/decomp/swfix/lane6 before editing and again before its commit. Their scoped differences were declarations outside the edited function bodies; no edited function overlapped another lane. Shared-family symbol names remain proposals when any family file is busy. No name reaches lane1's st1a work. All protected functions and the 248 B frame family remain untouched.
+
+### st14/text_8010CB98.c
+
+56 functions; 70 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010D1E4` | `arg0` → `rec` |
+| `func_8010D6C0` | `arg0` → `rec` |
+| `func_8010D7D8` | `arg0` → `rec` |
+| `func_8010D834` | `arg0` → `rec` |
+| `func_8010DB28` | `arg0` → `rec` |
+| `func_8010DCCC` | `arg0` → `rec` |
+| `func_8010E1AC` | `arg0` → `rec` |
+| `func_8010E28C` | `arg0` → `rec`, `temp_s1` → `subrecord` |
+| `func_8010E3EC` | `arg0` → `rec` |
+| `func_8010E594` | `arg0` → `unused`, `arg2` → `table_index` |
+| `func_8010EA18` | `arg0` → `rec` |
+| `func_8010EB70` | `arg0` → `rec` |
+| `func_8010EFF8` | `arg0` → `rec` |
+| `func_8010F0F0` | `arg0` → `rec` |
+| `func_8010F110` | `arg0` → `rec` |
+| `func_8010F268` | `arg0` → `rec` |
+| `func_8010F424` | `arg0` → `rec` |
+| `func_8010F4C4` | `arg0` → `rec` |
+| `func_8010F4F4` | `arg0` → `rec` |
+| `func_8010F5E8` | `arg0` → `rec` |
+| `func_8010F660` | `arg0` → `rec` |
+| `func_8010F6C8` | `arg0` → `rec` |
+| `func_8010F888` | `arg0` → `rec` |
+| `func_8010F8B8` | `arg0` → `rec` |
+| `func_8010F8E4` | `arg0` → `rec` |
+| `func_8010F900` | `arg0` → `rec` |
+| `func_8010F934` | `arg0` → `rec` |
+| `func_8010F9F8` | `arg0` → `rec` |
+| `func_8010FBB8` | `arg0` → `rec`, `sp10` → `unused_frame` |
+| `func_80110024` | `arg0` → `rec`, `sp10` → `unused_frame` |
+| `func_80110130` | `arg0` → `rec`, `sp10` → `unused_frame` |
+| `func_801103C4` | `arg0` → `rec`, `sp10` → `unused_frame` |
+| `func_80110510` | `arg0` → `rec` |
+| `func_801108A0` | `arg0` → `rec`, `arg1` → `effect` |
+| `func_801108F8` | `arg0` → `rec`, `arg1` → `effect` |
+| `func_80110E98` | `arg0` → `rec` |
+| `func_801110B0` | `arg0` → `rec` |
+| `func_801112E8` | `arg0` → `record_bytes` |
+| `func_8011130C` | `arg0` → `record_bytes` |
+| `func_801119D0` | `arg0` → `rec` |
+| `Stg_anim_start` | `arg0` → `rec` |
+| `func_80112500` | `arg0` → `rec` |
+| `Stg_anim_palette_step` | `arg0` → `rec`, `sp10` → `unused_frame` |
+| `func_8011284C` | `arg0` → `rec` |
+| `func_80112DCC` | `arg0` → `rec` |
+| `func_80113084` | `arg0` → `record` |
+| `func_80113148` | `arg0` → `rec` |
+| `func_8011323C` | `arg0` → `rec` |
+| `func_80113290` | `arg0` → `rec` |
+| `func_80113338` | `arg0` → `hdr` |
+| `func_80111C7C` | `arg0` → `rec` |
+| `func_80112C00` | `arg0` → `rec` |
+| `func_8010DA30` | `arg0` → `rec`, `arg1` → `probe_range`, `arg2` → `turn_step`, `sp10` → `probe_result`, `sp20` → `probe_args` |
+| `func_8010FDB0` | `arg0` → `rec`, `sp10` → `unused_frame` |
+| `func_80111E7C` | `arg0` → `rec` |
+| `func_8010EE98` | `arg0` → `record` |
+
+### st14/text_801011D4.c
+
+27 functions; 31 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801011D4` | `arg0` → `rec` |
+| `func_80101C64` | `arg0` → `rec` |
+| `func_80101DCC` | `temp_s0` → `matrix` |
+| `func_80101E40` | `arg0` → `rec` |
+| `func_80102368` | `arg0` → `rec` |
+| `func_801028D8` | `arg0` → `rec` |
+| `func_80102B7C` | `arg0` → `rec` |
+| `func_80102D04` | `arg0` → `rec` |
+| `func_80102D5C` | `arg0` → `rec` |
+| `func_80102EE4` | `arg0` → `rec` |
+| `func_80102F6C` | `arg0` → `rec` |
+| `func_80103694` | `arg0` → `record_bytes` |
+| `func_80104314` | `arg0` → `unused`, `arg1` → `rows_address` |
+| `func_801047EC` | `arg0` → `rec` |
+| `func_80104A6C` | `arg0` → `rec` |
+| `func_801051A8` | `arg0` → `rec` |
+| `func_80105344` | `arg0` → `rec` |
+| `func_80106418` | `arg0` → `record_bytes` |
+| `func_80106438` | `arg0` → `rec`, `temp_a0` → `group_words`, `temp_v0` → `remaining`, `var_v0` → `condition` |
+| `func_80101EB4` | `arg0` → `fx` |
+| `func_8010360C` | `arg0` → `rec` |
+| `func_80103DA4` | `arg0` → `rec` |
+| `func_8010520C` | `arg0` → `fx` |
+| `func_80105E20` | `arg0` → `rec` |
+| `func_80104808` | `arg0` → `rec` |
+| `func_80105898` | `arg0` → `rec` |
+| `func_801035E4` | `arg0` → `effect_bytes` |
+
+### st14/text_80108290.c
+
+46 functions; 53 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801086C8` | `arg1` → `unused` |
+| `func_80108A8C` | `arg0` → `rec` |
+| `func_80108C08` | `arg0` → `rec`, `temp_v1` → `hit_word`, `temp_a2` → `damage` |
+| `func_80109CB4` | `arg0` → `rec` |
+| `func_80109EA4` | `arg0` → `rec` |
+| `func_80109F08` | `arg0` → `rec` |
+| `func_80109F60` | `arg0` → `rec` |
+| `func_8010A02C` | `arg0` → `rec` |
+| `func_8010A248` | `arg0` → `rec` |
+| `func_8010A360` | `arg0` → `rec` |
+| `func_8010A4D0` | `arg0` → `rec` |
+| `func_8010A5C4` | `arg0` → `rec` |
+| `func_8010A830` | `arg0` → `rec` |
+| `func_8010A84C` | `arg0` → `rec` |
+| `func_8010A874` | `arg0` → `rec` |
+| `func_8010A8AC` | `arg0` → `rec` |
+| `func_8010ADEC` | `arg0` → `rec` |
+| `func_8010AED0` | `arg0` → `rec` |
+| `func_8010AF40` | `arg0` → `rec` |
+| `func_8010B214` | `arg0` → `rec`, `temp_v0` → `effect` |
+| `func_8010B490` | `arg0` → `rec` |
+| `func_8010B4F8` | `arg0` → `rec` |
+| `func_8010B5B0` | `arg0` → `rec` |
+| `func_8010B650` | `arg0` → `rec` |
+| `func_8010BDD0` | `arg0` → `rec` |
+| `func_8010BE08` | `arg0` → `rec`, `temp_v0` → `remaining` |
+| `func_8010BE54` | `arg0` → `rec`, `temp_v0` → `remaining` |
+| `func_8010BEE4` | `arg0` → `rec` |
+| `func_8010BF48` | `arg0` → `rec` |
+| `func_8010C280` | `arg0` → `rec` |
+| `func_8010C35C` | `arg0` → `rec` |
+| `func_8010C39C` | `arg0` → `rec` |
+| `func_8010C41C` | `arg0` → `rec` |
+| `func_8010C490` | `arg0` → `rec` |
+| `func_8010C4B4` | `arg0` → `rec` |
+| `func_8010C50C` | `arg0` → `rec` |
+| `func_8010C524` | `arg0` → `rec` |
+| `func_8010C584` | `arg0` → `rec` |
+| `func_8010C70C` | `arg0` → `rec` |
+| `func_80108B70` | `arg0` → `rec`, `sp10` → `probe_result`, `sp20` → `probe_args` |
+| `func_801091D8` | `arg0` → `record_bytes` |
+| `func_8010A298` | `arg0` → `rec` |
+| `func_8010A788` | `arg0` → `rec` |
+| `func_80108B04` | `arg0` → `record_bytes` |
+| `func_80109F90` | `arg0` → `record_bytes` |
+| `func_8010B450` | `arg0` → `record_bytes` |
+
+### st14/text_80106850.c
+
+4 functions; 4 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80106B74` | `arg0` → `rec` |
+| `func_80108028` | `temp_a1` → `saved_word28` |
+| `func_80106850` | `arg0` → `rec` |
+| `func_80107208` | `arg0` → `rec` |
+
+### st14/text.c
+
+6 functions; 6 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80100448` | `arg0` → `rec` |
+| `func_801004B4` | `arg0` → `rec` |
+| `func_801004E4` | `arg0` → `rec` |
+| `func_80100514` | `arg0` → `rec` |
+| `func_80100784` | `arg0` → `rec` |
+| `func_80100C9C` | `arg0` → `rec` |
+
+### st14/text_80100D00.c
+
+3 functions; 4 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80100D00` | `arg0` → `rec` |
+| `func_80100F7C` | `arg0` → `rec` |
+| `func_80101024` | `arg0` → `rec`, `temp_a0` → `linked_rec` |
+
+### st05/text_8011A194.c
+
+9 functions; 15 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+One new short human comment on `func_8012478C` describes its vertical offset, turns, collision query and floor-height path. Its identity remains unknown. Other edited functions retain their existing behavior comments.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8011C9B0` | `arg0` → `rec` |
+| `func_80120724` | `arg0` → `rec` |
+| `func_80121314` | `arg0` → `rec` |
+| `func_80121B70` | `arg0` → `rec`, `sp10` → `unused_frame` |
+| `func_801220E8` | `arg0` → `rec`, `sp10` → `unused_frame` |
+| `func_8012237C` | `arg0` → `rec` |
+| `func_8012478C` | `r` → `rec`, `h` → `floor_height_bits`, `d` → `height_delta`, `hit` → `collision_flags`, `step` → `velocity_step` |
+| `func_801251FC` | `arg0` → `rec` |
+| `func_80121D68` | `arg0` → `rec` |
+
+### st05/text.c
+
+3 functions; 4 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801016F0` | `temp_v0` → `first_rec`, `temp_v0_2` → `second_rec` |
+| `func_801019DC` | `arg0` → `rec` |
+| `func_80103E68` | `arg0` → `sequence` |
+
+### st05/text_80116F7C.c
+
+5 functions; 10 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80117130` | `arg0` → `rec` |
+| `func_80118748` | `arg0` → `rec` |
+| `func_801187DC` | `arg0` → `rec`, `temp_v0` → `yaw_sum`, `temp_v1` → `phase` |
+| `func_80118BD0` | `arg0` → `rec`, `temp_v0` → `frame`, `temp_v0_2` → `effect` |
+| `func_8011986C` | `arg0` → `rec`, `arg1` → `unused` |
+
+### st05/text_8012BD2C.c
+
+1 functions; 1 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8012D5B4` | `arg0` → `rec` |
+
+### Deferred work
+
+Family 217: st14 `func_8010A138` has the master st13 name `Stg_state_tint_step` (st1d also has `Stg_state_tint_step_alt`). It dispatches state handlers and updates tint bytes. swfix changes the st09 and st13 family files, so the name stays proposed. Family 572: st05 `func_80118D74` computes the square root of the sum of three squared coordinate differences; master calls it `Math_distance_3s16`. swfix changes the st05 and shl_05 family files, so that name also stays proposed. Other scoped copies with named master family members already carry their family names. Neither proposed rename was applied.
+
+Entire functions were restored when a naming edit selected an inherited lint issue. These are proposals only; the naming pass makes no body repairs. The original function, including all comments and identifiers, remains unchanged for every row below.
+
+| File / function | Proposed identifiers | Reason |
+| --- | --- | --- |
+| `st14/text_8010CB98.c:func_801123AC` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_8010CB98.c:func_8010D8FC` | `arg0` → `rec`, `temp_v0` → `effect_bytes` | inherited extent/prototype/layout finding |
+| `st14/text_8010CB98.c:func_801131F0` | `arg0` → `rec`, `var_v0` → `inside` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_801131A4` | `arg0` → `rec`, `var_v0` → `inside` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_80113110` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_80110970` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_8010E95C` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_8010E8C8` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_8010E5DC` | `arg0` → `record`, `arg1` → `selection_pair` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_8010E454` | `temp_s1` → `subrecord` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_8010E304` | `temp_s1` → `subrecord` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_8010DEF8` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_8010D890` | `arg0` → `pos` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_8010D374` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_80111E10` | `arg0` → `record_bytes` | inherited extent/prototype/layout finding |
+| `st14/text_8010CB98.c:func_80112ECC` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_801011D4.c:func_8010178C` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_801011D4.c:func_80106568` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_801011D4.c:func_801035A8` | `arg0` → `rec`, `temp_v0` → `angle` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_801011D4.c:func_80105FC4` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_801011D4.c:func_801061B4` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_80108D50` | `arg0` → `rec`, `temp_v0` → `effect_bytes` | inherited extent/prototype/layout finding |
+| `st14/text_80108290.c:func_80109B0C` | `arg0` → `rec`, `temp_s1` → `colour_bytes` | inherited extent/prototype/layout finding |
+| `st14/text_80108290.c:func_8010C148` | `arg0` → `rec`, `var_a0` → `play_sound`, `var_s1` → `advance_state`, `temp_v0` → `remaining`, `temp_v1` → `animation_frame`, `temp_v2` → `state`, `temp_v3` → `descriptor_value`, `temp_s2` → `group_bytes` | inherited extent/prototype/layout finding |
+| `st14/text_80108290.c:func_8010CAAC` | `arg0` → `rec`, `temp_a0` → `probe_flags`, `temp_v0` → `remaining`, `temp_v1_2` → `flags`, `temp_s1` → `group_words` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_8010C830` | `arg0` → `rec`, `temp_v1` → `previous_x`, `var_a1` → `crossing` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_8010C550` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_8010C2BC` | `arg0` → `rec`, `temp_v0` → `remaining` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_8010C068` | `arg0` → `rec`, `var_a1` → `play_sound`, `temp_v0` → `remaining`, `temp_v1` → `animation_frame`, `temp_v2` → `state`, `temp_v3` → `descriptor_value` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_8010BBBC` | `arg0` → `rec`, `temp_s0` → `position`, `temp_v0` → `heading_result` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_8010AE34` | `arg0` → `rec`, `temp_v0` → `vertical_speed` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_8010AC08` | `arg0` → `rec`, `temp_s1` → `floor_y`, `temp_v0` → `blue`, `temp_v0_2` → `faded_blue` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_80108E68` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_80108C70` | `arg0` → `out_pos`, `arg1` → `angle_y`, `arg2` → `offset_z`, `arg3` → `offset_y`, `arg4` → `offset_x`, `var_a0` → `rotation_y`, `var_s1` → `distance_x`, `var_s2` → `distance_z` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_801089B0` | `temp_v0` → `remaining` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_80108940` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_80109E1C` | `arg0` → `record_bytes` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80106850.c:func_8010770C` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_80106850.c:func_80107D64` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_80106850.c:func_80107440` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_80106850.c:func_801079B0` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_80106850.c:func_80107C2C` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_80106850.c:func_801080F4` | `arg0` → `rec`, `sp18` → `offset_position` | inherited extent/prototype/layout finding |
+| `st14/text_80106850.c:func_80107108` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text.c:func_80100B88` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text.c:func_80100A54` | `arg0` → `rec`, `temp_v1` → `phase` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80100D00.c:func_801010A8` | `arg0` → `rec`, `temp_a0` → `linked_rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st05/text_8011A194.c:func_80124E88` | `arg0` → `rec`, `temp_v0` → `fixed_x`, `temp_v1` → `fixed_z`, `temp_v0_2` → `floor_y`, `temp_v0_3` → `fixed_y` | inherited extent/prototype/layout finding |
+| `st05/text_8011A194.c:func_801260D0` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st05/text_8011A194.c:func_8012A920` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st05/text_8011A194.c:func_8012649C` | `arg0` → `rec`, `temp_s1` → `player_bytes` | inherited extent/prototype/layout finding |
+| `st05/text_8011A194.c:func_801200DC` | `arg0` → `block_bytes`, `arg1` → `table_index` | inherited extent/prototype/layout finding |
+| `st05/text.c:func_801017C4` | `arg0` → `rec`, `temp_v1` → `phase` | inherited extent/prototype/layout finding |
+| `st05/text_801060D4.c:func_8010A814` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st05/text_8010C8A0.c:func_8010DA10` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st05/text_8010C8A0.c:func_8010DDDC` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st05/text_8010C8A0.c:func_8010F710` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st05/text_80116F7C.c:func_80117490` | `arg0` → `rec`, `temp_a1` → `animation` | inherited extent/prototype/layout finding |
+| `st05/text_80113E6C.c:func_801143D8` | `arg0` → `rec`, `temp_v0` → `timer`, `temp_v0_2` → `secondary_timer`, `var_v0` → `flags`, `temp_s1` → `subrecord` | inherited extent/prototype/layout finding |
+| `st05/text_80113E6C.c:func_801144D4` | `arg0` → `rec`, `temp_v0` → `timer`, `temp_v0_2` → `secondary_timer`, `var_v0` → `flags`, `temp_s1` → `subrecord` | inherited extent/prototype/layout finding |
+| `st05/text_80113E6C.c:func_80116B70` | `arg0` → `rec`, `temp_a1` → `animation` | inherited extent/prototype/layout finding |
+| `st05/text_8012BD2C.c:func_8012C9EC` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st05/text_8010AECC.c:func_8010BD0C` | `arg0` → `rec`, `temp_a1` → `animation` | inherited extent/prototype/layout finding |
+| `st05/text_8010AECC.c:func_8010C1A8` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st05/text_80110D38.c:func_8011161C` | `arg0` → `rec`, `arg1` → `collision_flags_out` | inherited extent/prototype/layout finding |
+| `st05/text_80110D38.c:func_8011178C` | `arg0` → `rec`, `temp_v0` → `height_bits`, `temp_v1` → `next_handler` | inherited extent/prototype/layout finding |
+| `st05/text_80110214.c:func_80110970` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+
+Remaining work per overlay: st14 retains the deferred functions above and the busy tint family; st05 retains its deferred functions and the busy distance family. Any remaining short identifiers not tied to a certain role are preserved. Pre-existing behavioral prose was not rewritten. The st14 `func_8010E454` comment/name proposal also awaits its inherited form findings. Protected st14 `func_8010D984` and `func_8010D9F8` remain assembly; the other explicitly protected symbols are outside the edited definitions. Final check results and the exact tested revision are recorded in the task report.
+
+Final review follow-up: the new `func_8012478C` human comment is above its FUNCTIONAL `#ifdef NON_MATCHING` guard, as the naming rule requires. The two naming-table proposals use full behavior sentences. No additional names or behavior changes.

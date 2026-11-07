@@ -281,40 +281,46 @@ void func_80118404(ObjHdr *h) {
     PS1_FN(StgFnSub, D_80132C28[arg0->f03])(arg0, &arg0->f4E0);
 }
 
+/* The 0x14-byte block initialised by func_80118560: f02 selects the
+ * animation entry and f12 gates the extra update; the cursor bytes lie between. */
+typedef struct {
+    u16 f00;
+    s16 f02;
+    u8 cursors[0xE];
+    u8 f12;
+    u8 pad13;
+} StgAnimCursorBlock;
+PS1_LAYOUT(StgAnimCursorBlock, 0x14);
+
 /* Copies pos, fix and rot to pos2, fix2 and rot2 and fAD = fAC. Calls the function at
  * D_80132C30[f08] with (rec, D_800C4C48, f4E0), then func_80119114(rec, f4E0). When fAC != fAD
  * it calls func_800322A8(rec, fAC, the halfword f02 of the sub-record), else func_80032488(rec).
- * When the byte at +0x12 of the sub-record is nonzero, calls func_8002C8CC(rec, 0x80, 0x200, 0).
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c932ec194 is the equivalence proof. */
-#ifdef NON_MATCHING
-void func_80118440(ObjHdr *h) {
-    /* device: early address held across calls (D7), refused */
-    StgRec *arg0 = (StgRec *)h;
+ * When the byte at +0x12 of the sub-record is nonzero, calls func_8002C8CC(rec, 0x80, 0x200, 0); the object kind is unknown. */
+void func_80118440(ObjHdr *header) {
+    StgRec *obj = (StgRec *)header;
 
-    u8 temp_a1;
-    u8 *temp_s1;
+    /* NEEDED: u32 and s32 anim_id each differ by 1 line (288 -> 288 B). */
+    u8 anim_id;
+    /* D7: the typed block supplies distinct fields f02 and f12 after the calls. */
+    StgAnimCursorBlock *cursor_block;
 
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    arg0->fAD = arg0->fAC;
-    temp_s1 = arg0->f4E0;
-    PS1_FN(StgFnArgs, D_80132C30[arg0->f08])(arg0, D_800C4C48, temp_s1);
-    func_80119114(arg0, temp_s1);
-    temp_a1 = arg0->fAC;
-    if (temp_a1 != arg0->fAD) {
-        func_800322A8((u8 *)arg0, (s32)temp_a1, (s32)((StgTabRec *)arg0->f4E0)->f02);
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    obj->fAD = obj->fAC;
+    cursor_block = (StgAnimCursorBlock *)obj->f4E0;
+    PS1_FN(StgFnArgs, D_80132C30[obj->f08])(obj, D_800C4C48, cursor_block);
+    func_80119114(obj, cursor_block);
+    anim_id = obj->fAC;
+    if (anim_id != obj->fAD) {
+        func_800322A8((u8 *)obj, (s32)anim_id, (s32)cursor_block->f02);
     } else {
-        func_80032488(arg0);
+        func_80032488(obj);
     }
-    if (temp_s1[0x12] != 0) { /* PS1-layout: byte +0x12 of f4E0 through a byte pointer */
-        func_8002C8CC((u8 *)arg0, 0x80, 0x200, 0);
+    if (cursor_block->f12 != 0) {
+        func_8002C8CC((u8 *)obj, 0x80, 0x200, 0);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80118440);
-#endif
 
 /* An init step of a stage object (st1a): sets the record's flags, pose and the two colour words (f158, f15C/f15E), clears f78, sets
  * fAD to 0xFF and the first two halfwords of the init block to 0, runs the two init calls func_801190C4 / func_801190EC on the
@@ -353,15 +359,6 @@ void func_80118560(StgRec *rec, void *scene, void *block) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80118560);
 #endif
 
-typedef struct {
-    u16 f00;        /* 0x00 */
-    s16 f02;        /* 0x02 */
-    u8 pad04[0xE];
-    u8 f12;         /* 0x12 */
-    u8 pad13;
-} StgTab118;
-PS1_LAYOUT(StgTab118, 0x14);
-
 /* Table handler: switch on f09 (0 to 17), keyed on the other record arg1's f09 and f10. Most
  * states wait for particular (arg1->f09, arg1->f10) values, then call func_801190C4 /
  * func_801190EC on the 0x4E0 sub-record with a table index, and/or set fAC, sub f02 = 0 and
@@ -372,7 +369,7 @@ PS1_LAYOUT(StgTab118, 0x14);
  * nothing more. */
 void func_80118638(StgRec *arg0, void *p1, void *p2) {
     StgRec *arg1 = (StgRec *)p1; /* the table's type passes void *: the scene record and the 0x4E0 sub-record */
-    StgTab118 *arg2 = (StgTab118 *)p2; /* PS1-layout: the 0x14-byte sub-record at 0x4E0 */
+    StgAnimCursorBlock *arg2 = (StgAnimCursorBlock *)p2; /* PS1-layout: the 0x14-byte sub-record at 0x4E0 */
     s32 x;
     s16 c; /* narrow on purpose: the original compares the sign-extended product with 0x4210 */
     u16 z; /* narrow on purpose: the original shifts the halfword it has just stored */

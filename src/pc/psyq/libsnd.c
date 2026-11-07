@@ -1,6 +1,7 @@
 /* Psy-Q LIBSND at the API boundary, no audio (docs/pc-port.md, "libsnd/libspu stubs"; M7 task m7-sound; the user's Decision 3, option
- * (a): the study .team/m7-design-r1-report.md C.4/C.5). The sequencer, the voice tables and the SPU behind these calls are not
- * modelled; what the game can see is: the return values it keeps, the staging copy it makes between the calls of a bank transfer (so
+ * (a): the study .team/m7-design-r1-report.md C.4/C.5). S10 sequences live in libsnd_seq.c;
+ * S9 lays out VAB samples in software SPU RAM. Other game-visible state is: the return values it keeps,
+ * the staging copy it makes between the calls of a bank transfer (so
  * the number of those calls decides RAM), and the bytes of the VAB head it reads. Sources, marked per function:
  *   [M] what the original returned when ROCK_NEO.EXE called it, recorded in PCSX-Redux by tools/pc/redux_libsnd.py (arguments and
  *       return values; nothing of the library's code was consulted, docs/legal.md; the check is tools/pc/libsnd_check.py);
@@ -13,6 +14,10 @@
 
 #include "snd.h"
 #include "runtime.h"
+#include "spu.h"
+#include "libsnd_seq.h"
+
+#include <stdint.h>
 
 #include <string.h>
 
@@ -85,28 +90,18 @@ typedef struct {
     int open;
     int done;           /* the call that completed the transfer was made */
     u32 remaining;      /* the body bytes the transfer still expects */
+    u32 base;           /* SPU byte address, never a host pointer */
+    u32 offset;         /* logical body bytes already submitted */
+    u16 count;
+    u16 sizes[VAG_TABLE_ENTRIES];
+    u8 programs[0x800];
+    u8 tones[128 * 0x200];
+    u16 programs_count;
+    u8 volume, pan;
 } Vab;
 
 static Vab vabs[VAB_ID_COUNT];
 static s32 reserved_voices;
-
-/* ---- the sequence player's access numbers ---------------------------------------------------------------------------------
- * [P] the public API: SsSetTableSize(table, s_max, t_max) sets how many SEQ/SEP data can be open at once (s_max, at most 32); SsSepOpen
- * (or SsSeqOpen) gives each opened one an access number, which the later calls (play, stop, volume, SsIsEos, close) take. [M] the
- * game's one SsSepOpen in the recorded scripted run returned 0 on a table of 4 (the game's four 8-byte slots at D_80098AF8, each holding
- * the access number it got, -1 = none); that the library hands out the lowest free number, and that a close frees it for reuse, is [A].
- * What plays is a bit per sequence of the SEP (0..31): the sequencer is not modelled, so a sequence started stays "not at its end"
- * until it is stopped or its access number is closed. */
-#define SEQ_ACCESS_MAX 32       /* [P] the table's upper bound */
-#define SEQ_PER_SEP_MAX 32      /* [A] sequences of one SEP the stub tracks (the game's SEP table byte is a small count) */
-
-typedef struct {
-    int open;
-    u32 playing;                /* bit n: sequence n of this SEP was started and not stopped */
-} SeqAccess;
-
-static SeqAccess seqs[SEQ_ACCESS_MAX];
-static s32 seq_table_max;
 
 static u32 le16(const u8 *p) {
     return (u32)p[0] | (u32)p[1] << 8;
@@ -116,8 +111,15 @@ static u32 le32(const u8 *p) {
     return le16(p) | le16(p + 2) << 16;
 }
 
+/* Host input buffers must be inside ps1ram. Integer comparisons avoid ordering or subtracting unrelated pointers. */
+static int ram_span(const u8 *p, u32 n) {
+    uintptr_t start = (uintptr_t)ps1ram, at = (uintptr_t)p;
+
+    return at >= start && at - start <= PS1_RAM_SIZE && n <= PS1_RAM_SIZE - (at - start);
+}
+
 static void need_ram(const u8 *p, u32 n, const char *call) {
-    if (p < ps1ram || n > PS1_RAM_SIZE || (u32)(p - ps1ram) > PS1_RAM_SIZE - n) {
+    if (!ram_span(p, n)) {
         ps1_fatal("%s: a head of %u bytes at host address %p is outside ps1ram", call, n, (const void *)p);
     }
 }
@@ -125,21 +127,8 @@ static void need_ram(const u8 *p, u32 n, const char *call) {
 void pc_snd_reset(void) {
     memset(records, 0, sizeof(records));
     memset(vabs, 0, sizeof(vabs));
-    memset(seqs, 0, sizeof(seqs));
+    pc_snd_seq_reset();
     reserved_voices = 0;
-    seq_table_max = 0;
-}
-
-s32 pc_snd_seq_table_max(void) {
-    return seq_table_max;
-}
-
-int pc_snd_seq_open(s32 acc) {
-    return acc >= 0 && acc < SEQ_ACCESS_MAX && seqs[acc].open;
-}
-
-int pc_snd_seq_playing(s32 acc, s32 seq) {
-    return pc_snd_seq_open(acc) && seq >= 0 && seq < SEQ_PER_SEP_MAX && (seqs[acc].playing >> seq & 1);
 }
 
 s32 pc_snd_reserved_voices(void) {
@@ -154,16 +143,15 @@ u32 pc_snd_vab_remaining(s32 id) {
     return pc_snd_vab_open(id) && !vabs[id].done ? vabs[id].remaining : 0;
 }
 
-/* [M] returns `vab_id` for a bank it accepted (ids 0, 2, 3 and 4 were opened: 0, 2, 3, 4 came back; the game keeps the result and
- * compares it with what the transfer returns, src/main/game_80017618.c: D_800C1CC8[id].v). [A] -1 for a head it cannot take (an id
- * outside 0..15, no 'pBAV' form, more than 128 programs, more than 255 VAGs, a file smaller than its head): the failure value and
- * its causes are not measured, no game call fails; retired by a probe that opens a damaged head. [A] the original rewrites the
- * head in place (about 540-580 bytes between offsets 0x28 and 0x81B, the program records [M]); this stub does not: the game's own
- * reads of the head are all of the tone records at 0x862 and up [M] (docs/pc-port.md, "libsnd/libspu stubs": Decision 3 (b) is not
- * needed for the title, menu and first stage). `sb_addr` (the SPU address the bank goes to) is recorded and not used. */
+/* [M/P] docs/sound-d9-study.md, "Bank RAM and SPU RAM": stored ps gives head = 0xA20 + 0x200*ps;
+ * copy the size table so overlapping game VH slots cannot change an open bank's sample layout. [M] accepted opens return id.
+ * [A] reject malformed heads, inconsistent body sizes, or a base/64-byte-rounded body outside SPU RAM with -1,
+ * leaving existing state intact.
+ * [A] reopening an open id replaces its state, as the earlier stub did. Head bytes stay untouched (Decision 3(a)). */
 s16 SsVabOpenHeadSticky(u8 *addr, s16 vab_id, s32 sb_addr) {
     const u8 *head = addr;
-    u32 ps, vs, hsize, sum = 0;
+    Vab bank = {0};
+    u32 ps, vs, hsize, fsize, sum = 0;
     int i;
 
     pc_snd_note(PC_SND_SsVabOpenHeadSticky, vab_id, sb_addr, 0);
@@ -171,45 +159,69 @@ s16 SsVabOpenHeadSticky(u8 *addr, s16 vab_id, s32 sb_addr) {
         return -1;
     }
     need_ram(head, 0x20, "SsVabOpenHeadSticky");
+    /* PS1-layout: VAB fixed header's stated file size is the little-endian word at +0x0C. */
+    fsize = le32(head + 0x0C);
+    if (fsize < 0x20) {
+        return -1;
+    }
     ps = le16(head + 0x12);
     vs = le16(head + 0x16);
-    if (le32(head) != VAB_FORM || ps == 0 || ps > VAB_PROGRAMS_MAX || vs > VAG_TABLE_ENTRIES - 1) {
+    if (le32(head) != VAB_FORM || ps == 0 || ps > VAB_PROGRAMS_MAX || vs >= VAG_TABLE_ENTRIES) {
         return -1;
     }
     hsize = VAB_HEAD_FIXED + VAB_TONES_PER_PROGRAM * ps;
-    if (le32(head + 0x0C) < hsize) {
+    if (fsize < hsize) {
         return -1;
     }
     need_ram(head, hsize, "SsVabOpenHeadSticky");
     for (i = 0; i < VAG_TABLE_ENTRIES; i++) {
-        sum += le16(head + hsize - 2 * VAG_TABLE_ENTRIES + 2 * i);
+        bank.sizes[i] = le16(head + hsize - 2 * VAG_TABLE_ENTRIES + 2 * i);
+        if ((i == 0 || (u32)i > vs) && bank.sizes[i] != 0) {
+            return -1;       /* [A] no samples outside the declared 1..vs range */
+        }
+        sum += bank.sizes[i] * 8u;
     }
-    vabs[vab_id].open = 1;
-    vabs[vab_id].done = 0;
-    vabs[vab_id].remaining = sum * 8;
+    if (sum != fsize - hsize || sb_addr < 0 || (u32)sb_addr >= PC_SPU_RAM_SIZE ||
+        pc_spu_dma_span(sum) > PC_SPU_RAM_SIZE - (u32)sb_addr) {
+        return -1;
+    }
+    /* PS1-layout: VH programs +0x20 (128 x 16), packed tones +0x820 (ps x 0x200), gains +0x18/+0x19. */
+    memcpy(bank.programs, head + 0x20, sizeof(bank.programs));
+    memcpy(bank.tones, head + 0x820, ps * 0x200);
+    bank.programs_count = ps;
+    bank.volume = head[0x18];
+    bank.pan = head[0x19];
+    bank.open = 1;
+    bank.remaining = sum;
+    bank.base = (u32)sb_addr;
+    bank.count = vs;
+    vabs[vab_id] = bank;
     return vab_id;
 }
 
-/* [M] `-2` while more of the body is expected, `vab_id` on the call that completes it: 71, 165, 36, 29 and 97 calls for the five banks
- * of the runs, each ceil(body / 0x800) with every call 0x800 bytes (the 234 + 5 -2/id returns of the 236 + 162 + 236 calls; tools/pc/
- * redux_libsnd.py "VAB transfers"). The game copies the next 0x800 bytes into its staging buffer between the calls, so the number of
- * calls is what the RAM comparison sees; an immediate `vab_id` would change it. [A] the call takes `size` bytes of the body (the
- * game always passes 0x800, so the counts above are the only measurement; the final partial chunk counts as one call); a bank with no
- * VAG bytes completes on its first call; a bank that is not open, or a size of 0, returns -1; a call after the completing one also
- * returns -1 (nothing left). Retired by a probe that passes other sizes and calls after the end. The buffer is not read. */
+/* [M] docs/sound-d9-study.md, "Bank return values and transfer length": -2 while incomplete, then id; the last
+ * logical 1,120 bytes of the 72,800-byte bank copy 1,152 supplied bytes. Copy synchronously, retaining no ring pointer.
+ * [A] other part sizes copy their logical span, rounding only the final part; insufficient source or SPU space returns -1
+ * without changing RAM or progress. Invalid id/size and calls after completion also return -1; empty banks finish once. */
 s16 SsVabTransBodyPartly(u8 *addr, s32 size, s16 vab_id) {
     Vab *v;
+    u32 logical, span;
 
-    (void)addr;
     pc_snd_note(PC_SND_SsVabTransBodyPartly, size, vab_id, 0);
-    if (vab_id < 0 || vab_id >= VAB_ID_COUNT || !vabs[vab_id].open || size <= 0) {
+    if (!pc_snd_vab_open(vab_id) || size <= 0) {
         return -1;
     }
     v = &vabs[vab_id];
     if (v->done) {
         return -1;
     }
-    v->remaining = v->remaining > (u32)size ? v->remaining - (u32)size : 0;
+    logical = v->remaining < (u32)size ? v->remaining : (u32)size;
+    span = logical == v->remaining ? pc_spu_dma_span(logical) : logical;
+    if (span > (u32)size || (span && !ram_span(addr, span)) || pc_spu_write(v->base + v->offset, addr, span) != 0) {
+        return -1;
+    }
+    v->offset += logical;
+    v->remaining -= logical;
     if (v->remaining > 0) {
         return -2;
     }
@@ -218,15 +230,14 @@ s16 SsVabTransBodyPartly(u8 *addr, s32 size, s16 vab_id) {
 }
 
 /* [M] 1 on all 398 calls (the game calls it after every SsVabTransBodyPartly, ignores the result: [R] a statement in func_8001BB4C;
- * the original returns 1 = "completed" with the transfer done in the same call, which is what the stub's native copy-free
- * transfer is). */
+ * the synchronous native transfer is complete before returning). */
 s16 SsVabTransCompleted(s32 mode) {
     pc_snd_note(PC_SND_SsVabTransCompleted, mode, 0, 0);
     return 1;
 }
 
 /* [R] void: the game ignores it (src/main/game_80017618.c:1264, the result is overwritten at once). Closes the bank for the
- * transfer state's sake; [A] closing a bank that is not open is ignored. */
+ * transfer state's sake; [M] three observed closes leave SPU RAM byte-equal (sound-d9-study.md). [A] an unknown id is ignored. */
 void SsVabClose(s16 vab_id) {
     pc_snd_note(PC_SND_SsVabClose, vab_id, 0, 0);
     if (vab_id >= 0 && vab_id < VAB_ID_COUNT) {
@@ -274,12 +285,22 @@ s16 SsUtKeyOffV(s16 vc) {
     return 0;
 }
 
-/* [A] the SPU address of a tone's sample. [R] the game stores it into a stack record that only SpuSetKeyOnWithAttr takes, which this
- * build does not run on a voice; the original returned SPU addresses (0x8D60, 0x16280, 0x52280 ... [M]), 0 here: no SPU memory is
- * laid out. Retired by the SPU model, a later milestone (D9: real sound). */
-s32 SsUtGetVagAddr(s16 vab, s16 tone) {
-    pc_snd_note(PC_SND_SsUtGetVagAddr, vab, tone, 0);
-    return 0;
+/* [M] docs/sound-d9-study.md, contracts table: all 92 results equal base + 8*sum(sizes[0..vag-1]).
+ * The argument is a 1-based VAG number from tone +0x16. [A] invalid bank or VAG (including zero) returns -1,
+ * outside the valid SPU byte address range; original-library failures remain unmeasured. */
+s32 SsUtGetVagAddr(s16 vab, s16 vag) {
+    u32 address;
+    int i;
+
+    pc_snd_note(PC_SND_SsUtGetVagAddr, vab, vag, 0);
+    if (!pc_snd_vab_open(vab) || vag < 1 || vag > vabs[vab].count) {
+        return -1;
+    }
+    address = vabs[vab].base;
+    for (i = 0; i < vag; i++) {
+        address += 8u * vabs[vab].sizes[i];
+    }
+    return (s32)address;
 }
 
 /* [A] the library's own "all voices off" reset (named by its address: the study read it as the libsnd internal that clears the voice
@@ -302,7 +323,7 @@ void SsInit(void) {
 void SsSetTableSize(void *addr, s16 s_max, s16 t_max) {
     (void)addr;
     pc_snd_note(PC_SND_SsSetTableSize, s_max, t_max, 0);
-    seq_table_max = s_max < 0 ? 0 : s_max > SEQ_ACCESS_MAX ? SEQ_ACCESS_MAX : s_max;
+    pc_snd_seq_limits(s_max, t_max);
 }
 
 void SsSetTickMode(s32 tick_mode) {
@@ -329,134 +350,33 @@ void SsSetStereo(void) {
     pc_snd_note(PC_SND_SsSetStereo, 0, 0, 0);
 }
 
-/* ---- the sequence player (SEP / SEQ), task m7-sndsep ---------------------------------------------------------------------------
- * Callers: func_8001AC58 (SEP: stop and close the slot's old one, open, play), func_8001AA8C (the SEQ twin: SsSeqOpen and SsSeqPlay), func_8001B33C and func_8001AEF0 (stop all four slots; per-frame volumes),
- * func_8001A0A8 (per-frame end-of-sequence poll). Names: SsSepOpen/SsSepPlay/SsSepClose/SsSeqClose/SsIsEos/SsSetMono are the library's
- * own (docs/psyq.md); func_80070114, _SsSndPlay_8007013c, func_80070634 and func_80070694 keep the names of their addresses. */
+/* PS1-layout: public VH program records are 16 bytes (tone count +0, volume +1, pan +4); packed tone records
+ * are 32 bytes (volume/pan +2/+3, centre/fine +4/+5, key bounds +6/+7, bends +12/+13, ADSR +16/+18, VAG +22).
+ * [P/A] Copy one public-format tone from S9's retained VH tables. Nonempty programs consume packed 0x200-byte
+ * tone blocks; the program byte is the MIDI program number. Malformed counts/ranges never address outside the copy.
+ * [A] program packing follows the public VH layout; S2 will measure tuning and gain details. */
+int pc_snd_bank_tone(int bank, int program, int tone, PcSndTone *out) {
+    Vab *v;
+    const u8 *p, *t;
+    int i, packed = 0;
 
-/* [M] the access number: SsSepOpen(0x8013B000, 4, 2) returned 0 (the one call of the recorded scripted run, the first sound command of
- * the first stage; bank 4 was open, the table 4 wide). [R] the game keeps the result in its slot and treats -1 as "none": the later
- * calls are made only for a slot that holds another number. [A] the lowest free access number below the table size; -1 when there is
- * none (the table is full or SsSetTableSize was never called) and for a bank id outside 0..15; the SEP at `addr` is not read, the
- * bank need not be open, `seq_num` (the SEP's count of sequences) is recorded and unused. */
-static s16 seq_open(s16 vab_id) {
-    s32 i;
-
-    if (vab_id < 0 || vab_id >= VAB_ID_COUNT) {
-        return -1;
-    }
-    for (i = 0; i < seq_table_max; i++) {
-        if (!seqs[i].open) {
-            seqs[i].open = 1;
-            seqs[i].playing = 0;
-            return (s16)i;
-        }
-    }
-    return -1;
+    if (!pc_snd_vab_open(bank) || program < 0 || program >= 128 || tone < 0 || tone >= 16) return 0;
+    v = &vabs[bank];
+    /* PS1-layout: program count +0 and gains +1/+4; packed tone volume/pan +2/+3, centre/fine +4/+5,
+     * key bounds +6/+7, bends +12/+13, ADSR +16/+18 and VAG +22, as documented above. */
+    p = v->programs + program * 16;
+    if (p[0] > 16 || tone >= p[0]) return 0;
+    for (i = 0; i < program; i++) packed += v->programs[i * 16] != 0;
+    if (packed >= v->programs_count) return 0;
+    t = v->tones + packed * 0x200 + tone * 32;
+    if (t[6] > t[7] || t[7] > 127 || t[4] > 127 || t[5] > 127) return 0;
+    *out = (PcSndTone){.volume=t[2], .pan=t[3], .center=t[4], .fine=t[5], .low=t[6], .high=t[7],
+        .bend_down=t[12], .bend_up=t[13], .adsr1=le16(t+16), .adsr2=le16(t+18), .vag=le16(t+22),
+        .program_volume=p[1], .program_pan=p[4], .bank_volume=v->volume, .bank_pan=v->pan};
+    return 1;
 }
 
-s16 SsSepOpen(u32 addr, s16 vab_id, s16 seq_num) {
-    pc_snd_note(PC_SND_SsSepOpen, (s32)addr, vab_id, seq_num);
-    return seq_open(vab_id);
-}
-
-/* [R] func_8001AA8C keeps the returned halfword in its slot; -1 skips
- * play, fade reset and command-id update. [A] share the existing SEP access
- * allocator: lowest free number, valid bank 0..15, without parsing SEQ data.
- * No new original-library measurement is claimed. */
-s16 SsSeqOpen(u32 addr, s16 vab_id) {
-    pc_snd_note(PC_SND_SsSeqOpen, (s32)addr, vab_id, 0);
-    return seq_open(vab_id);
-}
-
-/* [R] the SEQ caller passes mode 1 and repeats 0 if command byte 1 is
- * nonzero, else 1. [A] SEQ is sequence zero of the shared access number;
- * mode 1 plays, 0 pauses, other modes are ignored. Repeats are recorded,
- * not timed, as for SsSepPlay. No original-library measurement. */
-void SsSeqPlay(s16 access_num, s8 play_mode, s16 l_count) {
-    pc_snd_note(PC_SND_SsSeqPlay, access_num, play_mode, l_count);
-    if (pc_snd_seq_open(access_num)) {
-        if (play_mode == 1) seqs[access_num].playing |= 1u;
-        else if (play_mode == 0) seqs[access_num].playing &= ~1u;
-    }
-}
-
-/* [R] void and ignored (func_8001AC58: `SsSepPlay(acc, seq, 1, l_count)` with l_count 0 for a looped sound command (bit 7 of the record's
- * second byte), 1 otherwise). [M] the one recorded call was (0, 0, 1, 1). [A] play_mode 1 starts the sequence, 0 pauses it (the public
- * SSPLAY_PLAY / SSPLAY_PAUSE), any other value changes nothing; a call for an access number that is not open, or a sequence number
- * outside 0..31, is ignored; `l_count` is recorded and has no effect (nothing ends). */
-void SsSepPlay(s16 access_num, s16 seq_num, s8 play_mode, s16 l_count) {
-    pc_snd_note4(PC_SND_SsSepPlay, access_num, seq_num, play_mode, l_count);
-    if (pc_snd_seq_open(access_num) && seq_num >= 0 && seq_num < SEQ_PER_SEP_MAX) {
-        if (play_mode == 1) {
-            seqs[access_num].playing |= 1u << seq_num;
-        } else if (play_mode == 0) {
-            seqs[access_num].playing &= ~(1u << seq_num);
-        }
-    }
-}
-
-static void seq_close(s16 access_num) {
-    if (access_num >= 0 && access_num < SEQ_ACCESS_MAX) {
-        seqs[access_num].open = 0;
-        seqs[access_num].playing = 0;
-    }
-}
-
-/* [R] void and ignored: func_8001AC58 closes the slot's old SEP before it opens the new one, func_8001AA8C the SEQ. [A] one table serves
- * SEP and SEQ (SsSetTableSize's s_max counts both), so both closes free the access number the same way and stop what plays on it;
- * closing a number that is not open is ignored. No close was seen in the recorded runs (one sound command only). */
-void SsSepClose(s16 access_num) {
-    pc_snd_note(PC_SND_SsSepClose, access_num, 0, 0);
-    seq_close(access_num);
-}
-
-void SsSeqClose(s16 access_num) {
-    pc_snd_note(PC_SND_SsSeqClose, access_num, 0, 0);
-    seq_close(access_num);
-}
-
-/* [R] void and ignored. The game calls this one for a slot of the SEQ kind and _SsSndPlay_8007013c (below) for a SEP slot, in the same
- * places: func_8001AC58 right before it closes the slot, func_8001B33C when a stage starts or the title begins (next to
- * func_8001B314's key-off of the voices and before the CD request that loads the stage's music). [A] they stop: all sequences of the
- * access number, and one sequence of it (the second argument); not measured (no call in the recorded runs). */
-void func_80070114(s32 voice) {
-    pc_snd_note(PC_SND_func_80070114, voice, 0, 0);
-    if (pc_snd_seq_open(voice)) {
-        seqs[voice].playing = 0;
-    }
-}
-
-void _SsSndPlay_8007013c(s32 voice, s32 seq) {
-    pc_snd_note(PC_SND__SsSndPlay_8007013c, voice, seq, 0);
-    if (pc_snd_seq_open(voice) && seq >= 0 && seq < SEQ_PER_SEP_MAX) {
-        seqs[voice].playing &= ~(1u << seq);
-    }
-}
-
-/* [M] 1 on all 299 recorded calls (a sequence started and not at its end); the game stores the result in the slot's "played" byte
- * (D_80098AFD) every frame and func_8001AC58 reads it to tell a repeated command from a new one. [A] 1 while the sequence was started
- * and not stopped or closed since, 0 otherwise (also for an access number that is not open): there is no sequencer, so a sequence
- * never reaches its end by itself; the value after a stop is not measured. Retired by the sequencer (D9) or a probe that stops one. */
-s16 SsIsEos(s16 access_num, s16 seq_num) {
-    pc_snd_note(PC_SND_SsIsEos, access_num, seq_num, 0);
-    return pc_snd_seq_playing(access_num, seq_num) ? 1 : 0;
-}
-
-/* [R] void and ignored (func_8001AEF0, when the mono option D_800C1B68 is set; the stereo twin SsSetStereo is recorded the same way).
- * No measurement (the option was not set in the recorded runs). No audio: nothing happens. */
+/* [R] the mono switch remains recorded; S8/S11 own global mix controls. */
 void SsSetMono(void) {
     pc_snd_note(PC_SND_SsSetMono, 0, 0, 0);
-}
-
-/* [R] void and ignored: func_8001AEF0 sets the volume of each running slot every frame, the SEQ kind through this (access number, left,
- * right) and the SEP kind through func_80070694 (access number, sequence, left, right). [M] func_80070694 was called 299 times, always
- * (0, 0, 0x64, 0x64), the v0 left 0 (ignored). func_80070634 was not called in the recorded runs ([A] the same shape). Volumes are
- * recorded and have no effect: no audio. */
-void func_80070634(s16 voice, s16 l, s16 r) {
-    pc_snd_note(PC_SND_func_80070634, voice, l, r);
-}
-
-void func_80070694(s16 voice, s16 x, s16 l, s16 r) {
-    pc_snd_note4(PC_SND_func_80070694, voice, x, l, r);
 }

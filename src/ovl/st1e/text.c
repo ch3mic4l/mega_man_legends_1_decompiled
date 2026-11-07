@@ -31,7 +31,7 @@ void func_80101C0C(StgRec *);
 
 void func_800322A8(u8 *, s32, s32);
 void func_8002F9C4(u8 *, u8 *);
-void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
 void func_80031824(u8 *arg0);
 u8 *func_80031734(void);
@@ -1071,6 +1071,7 @@ u8 *func_80031518(void);
 /* Proposed Stg_spawn_radial_effect: allocates a kind-0x38 record, storing its center
  * x/z, heading, radial speed and zero radius for func_801019C0. Returns NULL if full.
  * The spawn caller is not resolved to a closed in-pool set. */
+#ifdef NON_MATCHING
 StgRec *func_80101930(s32 *center_xz, s16 heading, s16 radial_speed, s8 variant) {
     s32 center_z;
     StgRec *effect = (StgRec *)func_80031518();
@@ -1080,6 +1081,7 @@ StgRec *func_80101930(s32 *center_xz, s16 heading, s16 radial_speed, s8 variant)
         effect->f03 = variant;
         effect->f00 |= 1;
         effect->fCC = center_xz[0];
+        /* device: carry temp across a store, refused 2026-11-02 */
         center_z = center_xz[1]; /* read before the halfword stores: the target loads it in the delay slot of the first store */
         effect->fDC = 0;
         effect->fDE = heading;
@@ -1088,6 +1090,9 @@ StgRec *func_80101930(s32 *center_xz, s16 heading, s16 radial_speed, s8 variant)
     }
     return effect;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101930);
+#endif
 
 /* Proposed Stg_step_radial_effect: each object-loop update grows the radius and
  * positions the effect around its saved x/z center using the heading's sine/cosine.
@@ -1554,8 +1559,8 @@ void func_80102698(StgRec *rec) {
 }
 
 void func_8010227C(StgRec *);
-void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
-void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 /* When f08 is 0, runs func_8010227C. Regardless, then calls func_80102698 and func_8002C8CC(rec,
  * 0x32, 0x2AB, 0). */
 void func_80102708(ObjHdr *h) {

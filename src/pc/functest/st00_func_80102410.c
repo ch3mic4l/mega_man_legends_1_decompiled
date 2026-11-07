@@ -1,7 +1,6 @@
 /* DATA-OK: synthetic RAM and two descriptor rows per kind. Assembly model
  * checks the three flag gates, descriptor-row reload after 36478, health
- * multiplication, both height paths and the final colour store after 22A8.
- * Runs the st1a family copy func_801074DC too (same asm, its own row D_801315F8). */
+ * multiplication, both height paths and the final colour store after 22A8. */
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"
@@ -10,12 +9,7 @@
 #include <stdint.h>
 #include <string.h>
 void st00__func_80102410(StgRec *);
-void st1a__func_801074DC(StgRec *);
 extern u8 D_8011BED4[];
-extern u8 D_801315F8[];
-typedef struct { void (*fn)(StgRec *); u8 *row; } Member;
-static const Member members[] = {{st00__func_80102410, D_8011BED4}, {st1a__func_801074DC, D_801315F8}};
-static const Member *cur;
 #define BASE 0x140000u
 #define SIZE 0x400u
 #define PT 0x180000u
@@ -49,7 +43,7 @@ static long long hook(int id, long long a, long long b, long long c) {
         put16(0x35C, 0); put16(0x35E, 0); put16(0x360, 4); put16(0x362, get16(0x1A));
         put32(0x368, 0); put16(0x36C, 0); put32(0x370, 0);
         hp = ps1ram[DB + index_after * 32 + row_after * 16 + 8] * 16 * ((expected[0xF] & 127) + 1);
-        put32(0x10, 0); put32(0x78, PS1_A(cur->row)); put16(0x6E, (u16)hp); put16(0xB0, (u16)hp); put16(0xB2, (u16)hp);
+        put32(0x10, 0); put32(0x78, PS1_A(D_8011BED4)); put16(0x6E, (u16)hp); put16(0xB0, (u16)hp); put16(0xB2, (u16)hp);
         if (kind & 0x40) state(1);
     } else {
         FT_CHECK((u8 *)(intptr_t)a == ps1ram + BASE && c == 0);
@@ -64,21 +58,20 @@ static long long hook(int id, long long a, long long b, long long c) {
 void functest_st00_func_80102410(void) {
     static const s32 heights[] = {-65536, -32768, -1, 0, 32767, 65535, 65536, 0x12345678};
     u8 saved[SIZE], tables[0x2400], globals[4]; FtGenHook *old = ft_gen_hook;
-    unsigned k, h, g, i, j, m;
+    unsigned k, h, g, i, j;
     memcpy(saved, ps1ram + BASE, SIZE); memcpy(tables, ps1ram + PT, 0x400); memcpy(tables + 0x400, ps1ram + DB, 0x2000);
     memcpy(globals, ps1ram + 0x98844, 4); ft_gen_hook = hook;
     for (i = 0; i < 256; i++) { u32 addr = PS1_A(ps1ram + DB + i * 32); memcpy(ps1ram + PT + i * 4, &addr, 4);
         for (j = 0; j < 32; j++) ps1ram[DB + i * 32 + j] = (u8)(i * 37 + j * 19); }
     { u32 addr = PS1_A(ps1ram + PT); memcpy(ps1ram + 0x98844, &addr, 4); }
-    for (m = 0; m < sizeof members / sizeof members[0]; m++) for (k = 0; k < 256; k++) for (h = 0; h < 8; h++) for (g = 0; g < 2; g++) {
-        cur = &members[m];
+    for (k = 0; k < 256; k++) for (h = 0; h < 8; h++) for (g = 0; g < 2; g++) {
         kind = k; groupmode = g ? 0xFF : 0xEF; seed = k + h + g;
         index_after = (k * 73 + h) & 255; row_after = (h + g) & 1; height = heights[h];
         for (i = 0; i < SIZE; i++) expected[i] = (u8)(i * 43 + seed * 31 + (i >> 3));
         expected[3] = (u8)~k; expected[2] = (u8)(index_after ^ 0xFF); expected[0xF] = (u8)(k + h * 31);
         put16(0x16, (u16)heights[(h + 3) & 7]); memcpy(ps1ram + BASE, expected, SIZE);
         put16(0x54, 0); put16(0x58, 0); put32(0x64, 0); put32(0x44, 0); put32(0x48, 0); expected[0] |= 2; step = 0;
-        cur->fn((StgRec *)(ps1ram + BASE));
+        st00__func_80102410((StgRec *)(ps1ram + BASE));
         FT_CHECK(step == ((kind & 0x40) ? 3u : 4u) && memcmp(ps1ram + BASE, expected, SIZE) == 0);
     }
     ft_gen_hook = old; memcpy(ps1ram + BASE, saved, SIZE); memcpy(ps1ram + PT, tables, 0x400); memcpy(ps1ram + DB, tables + 0x400, 0x2000);

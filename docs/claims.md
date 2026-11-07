@@ -6,6 +6,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 
 | lane | scope | state |
 |---|---|---|
+| lane4 | m7-names21 r1: naming-only st14 then st05 from master merge 2a82a36ad8; busy and protected functions excluded | readable parameters and locals, one human comment; inherited lint findings retained as proposals; exact-SHA validation and farm results in .team/m7-names21-r1-report.md |
+| lane1 | m7-names18 r1: naming-only st0b then st0a from 18d762d666; no master merge, busy and protected functions excluded | naming complete: readable parameters and locals; inherited lint findings retained as proposals; final exact-SHA checks and farm results in .team/m7-names18-r1-report.md |
 | lane1 | m7-stagerule3 r1c: remaining F354-related entry and F18 idle-choice early-address devices; F760/F193 bounded retries | seven MATCHING copies demoted to device-free FUNCTIONAL C with shared fixtures; st09 comment corrected; no promotions; exact-revision final farm results pending in the task report |
 | lane1 | m7-stagerule2 r1: F760/F193 unreached retries; 58-copy, 17-family far-off remeasurement and closest bounded hand retries | twelve closer FUNCTIONAL bodies in F193/F129/F436/F339/F348; no MATCHING promotions; assembly-derived shared fixtures retained/extended and five actual mutants killed; final exact-revision normal/sanitizer farm results pending in the task report |
 | lane4 | m7-names13 r1: naming pass in st10/st11/st12/st17/st1b; comments and local/parameter names only | byte-preserving cleanup; active-lane functions and shared-family symbol renames deferred; exact-SHA validation recorded in .team/m7-names13-r1-report.md |
@@ -457,6 +459,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | swfix | m7-family185b r1: family 185 (76 B) early-return form (0 when `Sce_flag_test(f0C + 0x400)` is set or `(s8)f0E == -1`, else 1) on st00 `func_801073A4`, st0e `func_80101D20` (FUNCTIONAL → MATCHING), st09 `func_8010A9D0`, st14 `func_80108B24` (D12 identical arms → honest form); st1a `func_8010D468` left for later | done 2026-11-05 (farm test pending): 4 MATCHING, naming pass in [sym] |
 | swfix | m7-family185c r1: family 185 last copy (st1a `func_8010D468`, early-return form) and family 491 (st09 `func_8010F780`, st1a `func_8010F9A8`, st13 `func_801102D4`) | done 2026-11-05 (farm test pending): st1a `func_8010D468` MATCHING (early return); family 491 has no honest form: st09/st1a copies FUNCTIONAL (D12 demoted), functest `st13_func_801102D4` for all three, misses in `docs/hard-m7-family185c.md` |
 | swfix | m7-lastasm3 r1: FUNCTIONAL bodies + functests for the last ASM pool: families 456 (st06 `func_8011C890`, st08 `func_80109DF4`), 396 (st08 `func_80109FBC`), 572 (st06 `func_8011A59C`, st08 `func_8010F6C4`), 720 (st06 `func_8011CBE4`, st08 `func_8010A148`); main `func_8002DE5C`, `func_8001CC7C`, `func_80012A5C`, `func_80018534`; logo `func_80011DA8` | done |
+| lane4 | m7-names19 r1: naming-only pass in src/ovl/st1d and src/ovl/st03 from 6e9b42182, without merging master | short missing comments and evidence-based local names; family and lint deferrals recorded in docs/naming-log.md; final exact-SHA checks and farm results belong to the lane report |
 
 ## Coordination point: `game_80037534.c`
 

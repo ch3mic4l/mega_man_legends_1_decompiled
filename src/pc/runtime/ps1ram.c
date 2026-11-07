@@ -1,5 +1,6 @@
 /* PS1 RAM image, scratchpad, and the address translation of docs/PLAN.md 2.7 (decision D10).
  * The rules are in docs/pc-port.md, "Address translation". */
+#include "finalizer.h"
 #include "ps1ptr.h"
 #include "runtime.h"
 
@@ -32,6 +33,7 @@ void ps1_fatal(const char *fmt, ...) {
     if (fatal_hook != NULL) {
         fatal_hook(msg);   /* a test's way out: nothing is printed */
     }
+    pc_runtime_signal_finalize();   /* abort() runs no atexit function: the WAV's sizes (finalizer.h) */
     fprintf(stderr, "ps1: %s\n", msg);
     fflush(stderr);
     abort();

@@ -293,8 +293,8 @@ typedef struct {
     StgPos pts[16];
     u8 padA0[0x30];
     StgEnt8 links[12];
-    u8 f130[10]; /* per-point flags at +0x130..0x139 */
-    u8 pad13A[5];
+    u8 f130[12]; /* per-point flags at +0x130..0x13B */
+    u8 pad13C[3];
     u8 f13F;
     u8 f140;
     u8 f141;
@@ -932,6 +932,7 @@ extern s16 D_800BBCF8[];
  * 0x04 in the byte at +0x140 if it is clear and the word at +0x144 is nonzero. With mask 0x40 set
  * in +0x14 and (+0x18 & 0x3F) zero, zeroes +0x18 and sets mask 0x01 in +0x14. Last pos.y = (+0x1C)
  * + (D_800BBCF8[+0x18 & 0x3F] * 0x400 >> 16) and f20 = pos.y << 16. */
+#ifdef NON_MATCHING
 void func_8010D6EC(StgRec *obj, StgSubTail *sub) {
     StgCounters *ctr = (StgCounters *)sub; /* PS1-layout: the table passes the record as StgSubTail; this function views it as the counter record */
     s32 sel = -1;
@@ -946,6 +947,7 @@ void func_8010D6EC(StgRec *obj, StgSubTail *sub) {
         } else {
             ctr->f13D += 1;
         }
+        /* device: carry temp across a store, refused 2026-11-02 */
         base = obj->pos.y;
         flags = ctr->f14;
         ctr->f18 = 0;
@@ -992,6 +994,9 @@ void func_8010D6EC(StgRec *obj, StgSubTail *sub) {
     obj->pos.y = y;
     obj->f20 = (u32)y << 0x10;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010D6EC);
+#endif
 
 /* Sibling of func_8010D6EC on the same counter record, a 0xC0-step ramp: at state 0 saves pos.y in +0x1C, clears +0x18 and bumps
  * the byte +0x13E (mask 0x40 of +0x14 set: ORs 1 into it and returns). Then +0x18 counts up; below 0xC0 each multiple of 24

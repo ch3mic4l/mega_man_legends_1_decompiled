@@ -21,6 +21,7 @@ path, a program that exits 2). The same output-path safety rules as `pc-cd` (too
 import argparse
 import collections
 import json
+from functools import lru_cache
 import os
 import subprocess
 import sys
@@ -85,10 +86,49 @@ def game_calls(doc):
     return out
 
 
+@lru_cache(maxsize=1)
+def local_vag_tables():
+    """Numbers only from local extracted VH: old probe JSON kept the sum, not each sample length.
+
+    Replaying real sample addresses needs the independent size table, never inferred from recorded returns.
+    No payload bytes are written. Ambiguous or absent metadata fails rather than inventing addresses.
+    """
+    from mmlarc import walk_archive
+
+    tables = collections.defaultdict(set)
+    for archive in sorted((ROOT / "extract/us/disc/CDDATA/DAT").glob("*.BIN")):
+        for chunk in walk_archive(archive.read_bytes()):
+            if chunk.header.type != 5:
+                continue
+            h = chunk.payload
+            ps = int.from_bytes(h[18:20], "little")
+            vs = int.from_bytes(h[22:24], "little")
+            end = 0xA20 + 512 * ps
+            if not 1 <= ps <= 128 or len(h) < end or vs > 255:
+                continue
+            sizes = tuple(int.from_bytes(h[end - 512 + 2*i:end - 510 + 2*i], "little") for i in range(256))
+            key = (ps, vs, int.from_bytes(h[12:16], "little"), sum(sizes) * 8)
+            tables[key].add(sizes)
+    return tables
+
+
+def sample_sizes(v):
+    key = (v["ps"], v["vs"], v["fsize"], v["vagsum8"])
+    tables = local_vag_tables()
+    if not tables:
+        raise SetupError("no extracted DAT archives under extract/us/disc/CDDATA/DAT (run make extract)")
+    choices = tables.get(key, set())
+    if len(choices) != 1:
+        raise SetupError("sample-address replay needs one unambiguous local extracted VH size table; "
+                         f"metadata {key} matched {len(choices)} tables")
+    return next(iter(choices))
+
+
 def replay_text(doc, calls):
     """The program's input: `head` lines (numbers only) before each SsVabOpenHeadSticky call, then `call` lines."""
     by_seq = {v["seq"]: v for v in doc["vabs"]}
     lines = []
+    need_samples = any(c["fn"] == "SsUtGetVagAddr" for c in calls)
     for c in calls:
         if c["fn"] == "SsVabOpenHeadSticky":
             v = by_seq.get(c["seq"])
@@ -97,6 +137,8 @@ def replay_text(doc, calls):
             if not v["form_ok"]:
                 raise SetupError(f"call #{c['seq']}: the probe saw a head without the VAB form; the check cannot rebuild it")
             lines.append(f"head {v['head']:x} {v['ps']} {v['vs']} {v['vagn']} {v['vagsum8']} {v['fsize']}")
+            if need_samples:
+                lines.extend(f"vag {i} {size}" for i, size in enumerate(sample_sizes(v)))
         a = [x & 0xFFFFFFFF for x in (c["args"] + [0, 0, 0, 0])[:4]]
         lines.append(f"call {c['seq']} {c['fn']} " + " ".join(f"{x:x}" for x in a))
     return "\n".join(lines) + "\n"

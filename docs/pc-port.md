@@ -14,7 +14,7 @@ make tools      # first time: also unpacks the pinned SDL3 source to bin/sdl3-sr
 make pc         # configure_pc.py -> build/pc/build.ninja, then `nice -n 19 ninja -j16` (SDL3 first time: minutes)
 make pc-test    # make pc, then build/pc/pc_selftest, pc_gputest, pc_gpusoft, pc_gtetest and pc_cdtest (one summary line each: `pc-selftest: PASS (N checks; ...)`,
                 # `pc-gputest: PASS (N checks; ...)`, `pc-gpusoft: PASS (N checks)` after a `pc-gpusoft: scene VRAM hash 0x...` line, `pc-gtetest: ...`,
-                # `pc-cdtest: PASS (N checks; ...)`; exit 0/1); since task 10 also `pc_xatest`, `pc_xaplay --dummy`, `pc_padtest` and `pc_padinput` ("Clock and pad"), and since task 11 `pc_datatest` (`pc-datatest: PASS (N checks)`; `docs/pc-data-model.md`, "The C walk and the chunk-load test"), since M7 `pc_threadtest` (`pc-threadtest: PASS (N checks; ...)`; "Kernel and events") and `pc_libgtetest` (`pc-libgtetest: PASS (N checks)`; "libgte set-up and libsys") and `pc_sndtest` (`pc-sndtest: PASS (N checks)`; "libsnd/libspu stubs") and `pc_videotest` (`pc-videotest: PASS (N checks; ...)`; "Video") and `pc_functest` (`pc-functest: PASS (N checks, M function(s))`; "FUNCTIONAL equivalence tests")
+                # `pc-cdtest: PASS (N checks; ...)`; exit 0/1); since task 10 also `pc_xatest`, `pc_xaplay --dummy`, `pc_padtest` and `pc_padinput` ("Clock and pad"), and since task 11 `pc_datatest` (`pc-datatest: PASS (N checks)`; `docs/pc-data-model.md`, "The C walk and the chunk-load test"), since M7 `pc_threadtest` (`pc-threadtest: PASS (N checks; ...)`; "Kernel and events") and `pc_libgtetest` (`pc-libgtetest: PASS (N checks)`; "libgte set-up and libsys") and `pc_sndtest` (`pc-sndtest: PASS (N checks)`; "libsnd/libspu stubs") and `pc_sputest` (`pc-sputest: PASS (N checks)`; "Software SPU (D9)") and `pc_videotest` (`pc-videotest: PASS (N checks; ...)`; "Video") and `pc_functest` (`pc-functest: PASS (N checks, M function(s))`; "FUNCTIONAL equivalence tests")
 make pc-game DUMP="300 600"  # also writes the display area at those vblanks as build/pc/frames/vblank<N>.png ("Video"); `pc_game --window` (by hand) opens the SDL3 window
 make pc-cd      # M6 exit test 3 (needs make extract and make): ROCK_NEO.EXE through the CD HLE ("CD layer"); last line `pc-cd: PASS (...)`
 make pc-data    # M6 exit test 6 (needs make extract and make): archives read from the disc image, chunks loaded into ps1ram, C walks equal datawalk.py (`docs/pc-data-model.md`, "The C walk and the chunk-load test"); last line `pc-data: PASS (...)`
@@ -891,6 +891,9 @@ buffer is `{00 41 b0 b1}`). No Sony header, library or reference text and no oth
 | `src/pc/sdl/pad_sdl.{h,c}` | SDL3 keyboard and gamepad into the mask: the one mapping table; its own archive `libpcsdl.a` (needs the SDL3 headers; `libpcrt.a` does not) |
 | `src/pc/padtest/padtest.c` | `pc_padtest`, `make pc-test` (no SDL3) |
 | `src/pc/padinput/padinput.c` | `pc_padinput`, M6 exit test 5, `make pc-test` (SDL3, dummy video driver, virtual gamepad) |
+| `src/pc/runtime/sound_clock.{h,c}` | the sound side of the clock (D9 S6, "Sound clock (D9 S6)" below): the 49/10 frame accumulator, the sink, the sequencer tick per vblank; in `libpcrt.a` |
+| `src/pc/cd/xa.{h,c}` (resampler) | `pc_xa_resample`, `pc_xa_to_sound`: XA at 37,800 / 18,900 Hz into the sound sink at 44,100 Hz (D9 S6) |
+| `src/pc/selftest/sound_clock_test.c`, `xa_resample_test.c` | their tests, in `pc_selftest` |
 
 ### What the game uses (the inventory; the scope of the HLE)
 
@@ -1006,6 +1009,155 @@ released once at the down pass + HOLD, and released if the run reached that pass
 well-formed observations (before the PC runs: exit 2), and compares the PC's `press K ...` lines with the Redux events up to the last moment both sides reached: a `cd:` press by `(cd, since)` (the pass numbers differ by the constant 2 of
 "Same-moment frames"), a `pass:` press by its pass; a fire missing, shifted, early or double on the PC is `DIFF input: ...` and an unexpected result. Tests: `pc_padtest` (`test_pad_script`: the grammar, hand-counted
 press and release tops, overlap, the event list, a passed-over moment, the observer order, the mask into port 1's buffer), `tests/test_pc_frame.py`, `tests/test_redux_frame_probe.py`.
+
+### Sound clock (D9 S6)
+
+D9 step S6 (`docs/sound-d9-plan.md`; task `sndclock1`). Sound runs on the same virtual clock as everything else: there is no
+second timeline and no host time. `src/pc/runtime/sound_clock.{h,c}` (the contract is in the header), the XA side in
+`src/pc/cd/xa.{h,c}`. Nothing in the game installs a sink yet: with none (the default) no sound work happens and every earlier
+test is unchanged.
+
+**The timeline.** The clock's 9,000 ticks/s (`pc_cd_now()`), a vblank every 150 ticks. Output runs at 44,100 frames/s, which is
+49/10 frames per tick, kept exactly: the frames due at tick t after the anchor are floor(t · 49 / 10) in `u64` (no float), each
+render gets the whole-frame difference and the tenths (0..9) carry. One vblank = 735 frames, one virtual hour = 158,760,000.
+
+**The hook order** (`clock.c`, `vblank()` and `pc_clock_advance`):
+1. at each boundary the clock applies, `pc_sound_sync()` first: the frames up to that tick are rendered with the old state;
+2. `pc_sound_vblank(enabled)`: the vblank is counted for the sequencer (or, suppressed, follows the mode below); a suppressed
+   vblank stops here, as the counter, pad and callback do (A7);
+3. the counter, the pad refresh, the observer (as before);
+4. `pc_sound_vblank_cover()` as a run of the game's vblank callback starts, the callback, then `pc_sound_vblank_seq()`: one
+   sequencer tick (`seq_tick`, `SsSetTickMode(1)`, once per vblank) for every enabled vblank the run covered, after a latched
+   tick when one is due (LATCH below). A vblank that falls due inside the callback (a nested advance) is seen but not covered:
+   its tick follows the re-run (A3). A vblank gets its tick whether or not the game set a callback;
+5. at the end of each `pc_clock_advance`, `pc_sound_sync()` again.
+
+An API event that changes the voices (a key-on, a register write; the libspu/libsnd HLE, S8/S9) calls `pc_sound_sync()` first;
+`pc_sound_cd_input()` syncs before it hands frames over, so CD audio enters at the current frame.
+
+**[A] choices** (unmeasured; the study's S2 probe would settle the first):
+- The sequencer tick of a vblank whose callbacks are suppressed (`StopCallback`): **SKIP** (default, lost like the counter, pad
+  and callback) or **LATCH** (`pc_sound_set_seq_suppressed`: one tick held, like the single `I_STAT` vblank bit, delivered after
+  the callback of the first vblank after the stretch). The voices render through the stretch either way. **The latch rule:** a
+  latched tick is delivered only by the post-hook (`pc_sound_vblank_seq`) of a callback run whose cover came after the latch
+  was set. A latch set during the run being completed (a suppressed vblank nested in its callback) stays pending for the next
+  run, so that run's own vblank still gets exactly one tick. Latches and covers draw numbers from one sequence (`held` = the
+  oldest pending latch, `last_latch` the newest, `cover_gen` the last cover): the post-hook delivers when `held < cover_gen`,
+  one tick for all the latches before its cover, and keeps those after it as one. A change of mode drops every pending latch
+  (setting the mode it already has keeps them).
+- `pc_clock_reset` (and `pc_sound_clock_reset` alone) drops every tick not yet given (owed to vblanks no callback run covered,
+  and the covered one of a run in progress when called inside a callback) and every pending latch, and keeps the frame
+  accumulator (anchor and remainder); `pc_sound_reset` restarts all of it at the current tick and keeps the sink.
+- Time never runs back in the CD model; if it did, the accumulator re-anchors without rendering.
+
+**XA into the sink.** The drive's XA sink already gives `CdMix`-processed stereo (`pc_xa_mix`) at 37,800 or 18,900 Hz.
+`pc_xa_to_sound` (a `PcXaOutFn`, `user` = a `PcXaResampler`) resamples it and calls `pc_sound_cd_input`: no second volume step, no
+global mono, and `pc_xaplay`'s own stream is untouched. **The resampler is ours** [A]: psx-spx is silent on host resampling.
+Exact rational, 44,100 / 37,800 = 7/6 and 44,100 / 18,900 = 7/3 (U = 7, D = 6 or 3): after `in` input frames at one rate the
+output count is floor(in · 7 / D) whatever the burst sizes; output frame m is the input at input time (m + 1) · D / 7 − 1,
+**linear** between its two neighbours (one input frame of latency; frame −1 is the last frame before, 0 at the start), rounded
+to the nearest, half away from zero (with a divisor of 7 no tie occurs). Pieces of at most 1,024 frames. A rate change restarts
+the counts at the new rate and carries the last frame; any other rate is dropped.
+
+**What plugs in.** The sink (`PcSoundSink`, native state, C3) has three functions: `render(n)`, `cd_input(lr, n)`,
+`seq_tick()`. `pc_game`'s sink is the S5 adapter in `src/pc/sdl/audio.c` ("Sound output (D9 S7)"): `render` =
+`pc_spu_render` into the output, `cd_input` = `pc_spu_cd_input`, `seq_tick` = `pc_snd_seq_tick()`, the libsnd HLE's per-tick
+sequencer pass. S7 (SDL stream or WAV file) takes the frames `render` produced; it paces nothing, the virtual clock decides how
+many frames exist.
+
+**Tests** (`pc_selftest`): `sound_clock_test.c` (the hour at four granularities, 735 per vblank, the carry across a clock reset,
+the hook order, a sync before an event, the suppressed modes, nested vblanks) and `xa_resample_test.c` (1 s at both rates,
+odd-length bursts equal to one burst, a two-tone input against an independent double-precision reading, the step and the
+rounding by hand, rate changes, the path into `cd_input`). Synthetic signals only.
+
+### Sound output (D9 S7)
+
+D9 step S7 (`docs/sound-d9-plan.md`; task `sndsdl1`). The S6 sink gets its first user: `pc_game`'s sound output, one 44,100 Hz
+s16 stereo stream with two optional destinations. `src/pc/sdl/audio.{h,c}` (the sink and the SDL3 device stream; the contract
+is in the header) and `src/pc/runtime/wav_out.{h,c}` (the WAV writer, SDL-free).
+
+**Options** (`pc_game`; `docs/commands.md`, the `make pc-game` row):
+- `--audio-wav FILE`: the frames go to a WAV. FILE follows `--ramhash`'s path rule (`outpath.h`): under `<root>/build` (a
+  relative name is relative to the root), no symbolic link in its directory, not a temporary file's name, an existing file a
+  plain file with one link; it is checked together with the run's other outputs (never a card's file or a `--ramhash`/
+  `--ramlines` result). A refused or uncreatable FILE is `pc_game: setup error: --audio-wav: ...`, exit 2, before the game starts.
+- `--window` opens the SDL3 audio device (default playback device; `SDL_AUDIO_DRIVER` picks the driver) unless `--no-audio`.
+  A device that cannot be opened is one warning line and the run goes on without it. **A headless run never opens a device.**
+- With neither a WAV nor a device no sink is installed and the sound clock does no work (S6's default).
+
+**Timeline.** Installed before the first vblank, after `pc_sound_reset()`, so the frames put are exactly floor(t · 49 / 10) of
+the run's ticks (735 a vblank). The output paces nothing: the virtual clock decides how many frames exist, and a put never
+blocks. At exit (any `exit()`, after the window closes, before SDL shuts down) one line on stderr:
+`pc_game: audio: F frames over T ticks from tick A (V vblanks); WAV data B bytes; device D frames, X dropped`.
+
+**The phase** [P]. The vblank grid is fixed by the CD model's time, not by the install: `pc_clock_reset()` puts the first
+boundary at the next multiple of 150 ticks after `pc_cd_now()`, and the start-up before it has already moved the CD model's
+time. The install tick A is printed so the phase is explicit: A mod 150 = p, and the first vblank comes 150 − p ticks after the
+install. A `--frames N` run stops inside a vblank interval (the frame bound fires part-way through it, after a tail of q ticks),
+so the data is never a whole number of vblanks: T = (150 − p) + (V − 1) · 150 + q = 150 · V − (p − q), F = floor(T · 49 / 10),
+B = 4 · F, file = B + 44. For the US disc with card `a_s2.mcd`, headless (`--cue disks/us/MML.cue --card1 build/pc/cards/a_s2.mcd
+--card1-scratch --frames N --audio-wav build/p3-N.wav`), A = 27,331 (p = 31) and q = 23 in every run, and V = 2N + 7, so
+T = 300N + 1,042, F = 1,470N + 5,105, B = 5,880N + 20,420. Measured (sndsdl1-r2): N = 300 gives 446,105 frames, 91,042 ticks,
+607 vblanks, 1,784,420 data bytes, a 1,784,464-byte file; N = 600 gives 887,105 / 181,042 / 1,207 / 3,548,420 / 3,548,464 (so
+181,042 = 1,207 · 150 − 8 with 8 = p − q); N = 1,000 gives 1,475,105 / 301,042 / 2,007 / 5,900,420 / 5,900,464.
+
+**The WAV** [P]: the canonical 44-byte RIFF/WAVE header (PCM format 1, 2 channels, 44,100 Hz, 16 bits, block align 4, byte rate
+176,400; built byte by byte, little-endian on any host), then the frames as interleaved left/right s16. Both sizes (RIFF at
+offset 4 = 36 + data, data at offset 40) are rewritten after every write and once more on close. Each chunk is appended first,
+then its byte count is published as the committed size (an atomic), then the header is rewritten from it (`pwrite`): the header
+always describes a prefix of whole, fully written frames. Bytes past the committed size (an append the program ended in) are
+allowed; a reader stops at the data size. Covered ends: `exit()` (the close, via `atexit`); SIGINT, SIGTERM and SIGHUP (the card
+host's handler runs the async-signal-safe signal finalizers, `finalizer.h`, before the default action); `ps1_fatal` and the
+closure's stubs (the finalizers run before their `abort()`). **Not covered:** SIGKILL, a power loss (no `fsync`), a plain `abort()`
+or `assert` elsewhere and the crash signals (SIGSEGV, SIGBUS, ...): the header then holds the size of the last rewrite, still a
+prefix of whole frames. [A] SIGABRT is not caught: the deliberate aborts run the finalizers themselves. Sizes are `u32`: the data stops at 0xFFFFFFD8 bytes
+(the largest whole-frame size whose RIFF size fits; about 6.8 h), the frames that fit written, one message. A write error (a
+full disk) is one message and stops the WAV; the game runs on, and the close reports it (`-1`).
+
+**The device** [A]: an `SDL_AudioStream` on the default playback device, 44,100 Hz s16 stereo. The game thread and the device
+share one lock-free single-producer/single-consumer ring (C11 atomics, no mutex) of `PC_AUDIO_QUEUE_CAP_FRAMES` = 4,410 frames
+(100 ms). The game thread writes into it; the consumer is SDL's stream callback on SDL's audio thread, which takes what the
+device asks for (a dry ring: SDL plays silence). Chosen over a pump thread of ours: SDL already runs a thread that knows how much
+it needs. A put never blocks and never calls SDL audio; it adds what fits and **drops the newest** frames beyond it (counted,
+`dropped`): the queued audio stays continuous and the latency bounded. The WAV is written before the ring and always gets every
+frame. A stream that refuses frames in the callback only raises a flag: the game thread reports it once and drops from then on;
+the stream is destroyed at close, never in the callback. While a device is open and has not failed, frames put = frames the
+device took + queued + dropped.
+
+**The S5 adapter** (task `snds5adapt1`) is the sink's three functions in `audio.c`; the byte counts, the WAV length rule and
+the ring are unchanged:
+- `render(n)`: `pc_spu_render` in pieces of `AUDIO_CHUNK_FRAMES`, each put as it is mixed (`pc_audio_put`).
+- `cd_input(lr, n)`: `pc_spu_cd_input` at the output's CD volume; the frames the SPU's CD queue (4,096) refuses are counted in
+  `cd_dropped`. **[A] The CD volume** (AVOLL/AVOLR) is 0/0 (`PC_AUDIO_CD_VOL_DEFAULT`, `audio.h`), set only through
+  `pc_audio_set_cd_volume`: psx-spx gives AVOLL/AVOLR no reset value and mixes CD audio only with SPUCNT bit 0 set, and the
+  game sets its CD volume through `SsSetSerialAttr`/`SsSetSerialVol`, which the libsnd stubs only record. S8 (libspu) replaces
+  this one spot with the registers the game writes; until then XA plays silent.
+- `seq_tick()`: `pc_snd_seq_tick()`, once per sound tick in the S6 order, **after** the render of the interval that ends at that
+  vblank (`clock.c`: sync, cover, the callback, then the sequencer). The rendered interval is time before the vblank; a tick at
+  the vblank changes the voices from then on, so what it keys on sounds from the next interval's first frame and never reaches
+  back into frames already put. `audio.c` is its only caller in `pc_game` (`pc_sndtest` drives it directly).
+
+What waits: the game's SPU volumes and CD volume (S8), reverb (S14, the stub adds nothing). Nothing in `pc_game` writes the
+main volume before S8, so it stays 0 after `pc_spu_reset` and the output is silent at the right length.
+
+**Tests of the adapter** (`pc_selftest`, `src/pc/selftest/audio_sink_test.c`; synthetic): a keyed voice through the clock and
+the sink is non-zero and bit-exact against `pc_spu_render` run directly, 735 × 4 bytes a vblank; no voice gives all zero and
+put = drained + dropped + queued over an overfilled ring; CD input is muted at the default and at 4000h/2000h plays at the
+level worked by hand (499, −250 after the main volume), the refused frames counted; the sequencer's own tick count at each
+event equals `pc_sound_seq_ticks()` and the frames put by then (the swapped order fails).
+
+**Tests** (`pc_selftest`, `src/pc/selftest/audio_out_test.c`; synthetic, files under `build/selftest-audio/`, removed after):
+the header's 44 bytes for a given size, literally, and the clamp; the length after 60 vblanks of the sound clock and after an
+irregular pattern of clock steps (data = floor(ticks · 49 / 10) · 4, the frames read back); the sizes patched on close; an
+injected write error (the run goes on, `frames_in` keeps growing, the close reports it) and a small limit (whole frames);
+the path rule (good relative and absolute names; `../`, `build/../`, outside `build/`, a trailing slash and a symlinked
+directory refused); the device cap on SDL's dummy driver with the device paused (200 puts never block, the queue never passes
+the cap, the drops add up); the ring under contention (a counted ramp put by the game thread while a consumer thread drains it:
+the frames taken come in order, their sum is the sum of the frames the puts accepted, the counters add up, and both the take and
+the drop paths ran); the real callback
+(an unpaused dummy device fed a vblank at a time: no put waits, the callback takes frames, the counters add up); the ends, each
+in a forked child (SIGTERM after a publish, SIGTERM before an append, `ps1_fatal` after a publish: the header holds exactly the
+committed size, 16,096, 12,000 and 16,096 bytes, whole frames, and the file holds at least that plus 44). The selftest links `libpcsdl.a`, `libpcrt.a` and `libgame.a` and is built with `PC_REPO_ROOT`.
 
 ### Non-goals
 
@@ -1209,7 +1361,7 @@ M7 task `m7-libgte`: ten boot-rung library calls that had no HLE (study `.team/m
 
 ## libsnd/libspu stubs
 
-M7 task `m7-sound` (study `.team/m7-design-r1-report.md` C.4, C.5 items 1 and 4, Decision 3; the user chose option (a): API-boundary stubs, no audio). `src/pc/psyq/libsnd.c` and `src/pc/psyq/libspu.c` (two files: the headers and the library's own split are the same; one holds the bank state, the other four SPU calls) are in `libpcrt.a`; the shared record is `src/pc/runtime/snd.h` (private to the runtime and its tests: per call a count and the scalar arguments of the latest call, `pc_snd_reset`, the reserved-voice count and the bank table's state for the tests). Prototypes: `include/psyq/libsnd.h` (existing; **two hunks added**: `s32 SsUtGetVagAddr(s16 vab, s16 tone)` and `void func_80070974(s32 arg0)`, exactly as `src/main/game_80017618.c` declares them locally, and `SsVabTransCompleted` now returns `s16`: the original's `v0` was 1 and the game ignores it, so no PS1 codegen changes: `make check` is the proof) and the new `include/psyq/libspu.h` (`SpuSetKey`, `SpuGetKeyStatus`, `SpuSetKeyOnWithAttr`, written from the game's use; no game TU includes it, the game declares `SpuSetKeyOnWithAttr` locally). All 24 calls the boot, title and stage rungs make without an HLE are covered: the boot rung's calls without an HLE went from 17 to 0 (title and menu 37 to 15, stage 42 to 18; the 15 left are the libgte matrix calls, a later task). Nothing is played, nothing models the SPU or the sequencer; state is native and holds no pointer (C8).
+M7 task `m7-sound` (study `.team/m7-design-r1-report.md` C.4, C.5 items 1 and 4, Decision 3; the user chose option (a): API-boundary stubs, no audio). `src/pc/psyq/libsnd.c` and `src/pc/psyq/libspu.c` (two files: the headers and the library's own split are the same; one holds the bank state, the other four SPU calls) are in `libpcrt.a`; the shared record is `src/pc/runtime/snd.h` (private to the runtime and its tests: per call a count and the scalar arguments of the latest call, `pc_snd_reset`, the reserved-voice count and the bank table's state for the tests). Prototypes: `include/psyq/libsnd.h` (existing; **two hunks added**: `s32 SsUtGetVagAddr(s16 vab, s16 vag)` and `void func_80070974(s32 arg0)`, with the types `src/main/game_80017618.c` declares locally, and `SsVabTransCompleted` now returns `s16`: the original's `v0` was 1 and the game ignores it, so no PS1 codegen changes: `make check` is the proof) and the new `include/psyq/libspu.h` (`SpuSetKey`, `SpuGetKeyStatus`, `SpuSetKeyOnWithAttr`, written from the game's use; no game TU includes it, the game declares `SpuSetKeyOnWithAttr` locally). All 24 calls the boot, title and stage rungs make without an HLE are covered: the boot rung's calls without an HLE went from 17 to 0 (title and menu 37 to 15, stage 42 to 18; the 15 left are the libgte matrix calls, a later task). D9 S9 now copies VAB bodies into software SPU RAM and returns their sample addresses. Voice control and sequencing remain stubs; no audio is played. Bank state is native and holds no pointer (C8).
 
 **The probe.** `tools/pc/redux_libsnd.py` + `redux/libsnd_probe.lua` (`docs/emulator.md`, "libsnd probe") run the original library in PCSX-Redux under the boot smoke (title, New Game menu, first stage, 450 live frames): every call to the 24 functions with `a0..a3`, the caller (game or library code), `v0`; at each `SsVabOpenHeadSticky` the header's size and count fields as numbers (never bytes), the bytes the call changed in the head in place (offset ranges), and every later load from the head by game code or library code (offsets, widths, counts). One run: 5,576 calls, 7 bank opens, no probe error. **Game-code calls per smoke state** (the library's own 2,598 `SpuSetKey` calls are left out; the PC build has no library code):
 
@@ -1225,7 +1377,7 @@ Two corrections to the study: `SsSetReservedVoice` is called **once** (`0xF`, re
 
 **Contract table.** Source: [M] recorded in Redux by the probe, [R] the game's own call site, [P] the public VAB layout, [A] an assumption. A call is recorded (count and scalar arguments) and answered; `tools/pc/libsnd_check.py` (`make pc-libsnd`) replays the recorded calls through the stubs and compares each return with Redux's.
 
-| call | stub | source | assumption and what retires it |
+| call | current behavior | source | assumption and what retires it |
 |---|---|---|---|
 | `SsInit`, `SsSetTableSize`, `SsSetTickMode`, `SsSetSerialAttr`, `SsSetSerialVol`, `SpuSetEnv`, `SsStart`, `SsSetMVol`, `SsSetStereo`, `SsUtReverbOn`, `SsUtSetReverbDepth`, `SsSetRVol` | void, record, nothing happens | [R] statements in `func_80019DE0`, `func_8001AEF0`; [M] the original's `v0` after them was a leftover register (60, 5, a stack address, 0, 1), not a result | none: no result exists; retired by the SPU model (D9, real sound) only as far as the effect |
 | `func_80070974(0)` | void, record, no effect | [R] statement in `func_8001AEF0` before `SsSetReservedVoice`; name kept (the library's own reset of the voice table, named by its address) | [A] nothing in game code reads the tables it writes ([R] no reference to them); the SPU model |
@@ -1233,19 +1385,23 @@ Two corrections to the study: `SsSetReservedVoice` is called **once** (`0xF`, re
 | `SsSetReservedVoice(n)` | records `n`, returns `n` | [M] `(15)` returned 15, the only call; [R] ignored | [A] any other argument: the original probably refuses a count above the 24 voices (`-1`); no game call passes more than 15. A probe with other arguments |
 | `SsUtSetReverbType(t)` | returns `t` | [M] `(0)` returned 0 at boot, `(2)` returned 2 at the first stage; [R] ignored | [A] an unknown type probably returns `-1` |
 | `SsUtKeyOffV(v)` | returns 0, stops nothing | [M] 0 on all 4 calls; [R] `func_8001B2F0` returns nothing | none for the value; the SPU model for the effect |
-| `SsVabOpenHeadSticky(addr, id, sb_addr)` | for an acceptable head returns `id` and remembers the bytes the transfer expects; else `-1` | [M] 7 calls, ids 0, 2, 3, 4 returned the id; the game keeps the result and compares it with the transfer's | **[A] the reject rule and value** (`-1` for: id outside 0..15, no `pBAV` form word, 0 programs or more than 128, 256 VAGs or more, file size below the head's): no game call fails and nothing measured it. Retired by a probe that opens a damaged head. The `addr` is a host pointer on the PC, read with explicit little-endian loads, aborting if the head is not inside `ps1ram` |
-| `SsVabTransBodyPartly(buf, size, id)` | `-2` until the bytes passed over (the sum of `size`) reach the body, `id` on the call that does; `-1` for a bank not open or `size <= 0` or a call after the end | [M] 634 calls for the 7 banks: the count for each is exactly ceil(body / 0x800), every call is 0x800 bytes (below); [P] for the body size | **[A] other sizes and the calls after the end**: the game always passes 0x800, so the sizes are not measured; the stub's rule (bytes accumulate; the last call may be partial) is the natural one. Retired by a probe that passes other sizes. The buffer is not read |
-| `SsVabTransCompleted(m)` | returns 1 | [M] 1 on all 634 calls; [R] a statement in `func_8001BB4C`, ignored | none |
-| `SsVabClose(id)` | closes the bank, void | [R] a statement, ignored | [A] closing a bank that is not open is ignored |
+| `SsVabOpenHeadSticky(addr, id, sb_addr)` | returns `id`, retains the SPU byte base and a copy of all 256 lengths; no head pointer retained or head rewrite | [M/P] D9 study, bank layout; [M] accepted opens return their ID | [A] `-1` for malformed/inconsistent heads, invalid IDs, or body span rounded up to 64 bytes outside 512 KiB; failed opens preserve the old slot; a valid reopen replaces it and resets progress. Head outside `ps1ram` aborts as before. Failure/reopen probes would retire these choices |
+| `SsVabTransBodyPartly(buf, size, id)` | synchronous copy to base + logical offset; final span rounded up to 64 bytes from the supplied buffer; `-2` while incomplete, then `id` | [M] 634 calls, 627 incomplete returns; D9 study's 1,120-byte final logical part wrote 1,152 bytes | [A] other sizes copy their logical span, rounding only the final part; a final caller size smaller than that rounded span returns `-1` and leaves the bank incomplete until a sufficiently padded buffer is supplied. Non-64-byte intermediate parts can also leave insufficient SPU tail room. Open reserves the total body span rounded to 64 bytes, so 64-byte-aligned parts with sufficient final source padding can finish; empty body completes once. Invalid ID/size, completed bank, insufficient source span or SPU room return `-1` without changing RAM/progress. Other-size/failure probes would retire these choices |
+| `SsVabTransCompleted(m)` | returns 1 | [M] 1 on all 634 calls; [R] ignored; native copies finish before returning | none |
+| `SsVabClose(id)` | releases bank state and leaves SPU RAM intact | [M] three closes preserved their RAM spans; [R] void | [A] closing an unknown or closed bank is ignored |
 | `SpuSetKeyOnWithAttr(&attr)` | void, records the record's first two words (voice mask, field mask) | [R] ignored; [M] the first word is the voice mask | no voice starts; the SPU model |
 | `SpuGetKeyStatus(mask)` | returns 0 | **[A] 0 = voice off**; [M] the plain smoke: 0 three times, 1 once; the scripted recording (below): 1 on 83 of 88 calls, 0 on 4, 3 on 1 | see the proposal below; a shadow of the last key-on would give the 1s (not the 3): not built |
-| `SsUtGetVagAddr(vab, tone)` | returns 0 | **[A]**; [M] the original returned SPU memory addresses (36,192, 90,752, 36,192 and 336,512), [R] the game stores the value into a stack record whose only reader is `SpuSetKeyOnWithAttr` | no SPU memory is laid out; the SPU model (D9). Listed in `config/pc_libsnd_acknowledged.yaml` |
+| `SsUtGetVagAddr(vab, vag)` | `base + 8 * sum(lengths[0 .. vag-1])`; argument is the VAG number from tone +0x16 | [M] all 92 results in the D9 study follow this formula; [R] the caller passes it to `SpuSetKeyOnWithAttr` | [A] invalid bank, zero/negative VAG or VAG above the declared count returns `-1`, outside valid SPU byte addresses; failure values remain unmeasured. The old zero-return acknowledgement is removed |
 
-**The VAB layout and the transfer count** (public format [P], every number confirmed by the 7 opens; sizes and counts only). The head: a 32-byte header (form word `pBAV` at 0, file size at 0x0C, programs `ps` at 0x12, tones at 0x14, VAGs at 0x16), 128 program records of 16 bytes (to 0x820), 16 tone records of 32 bytes for each program (`0x200 * ps`), then 256 halfwords, the size of each VAG in units of 8 bytes; the head ends after that table: `hsize = 0xA20 + 0x200 * ps`. The body (the VAGs) is `file size - hsize`, and on all 7 banks it equals 8 times the sum of the table. The recorded banks (ps 3 to 7, 10 to 35 VAGs, bodies of 59,296 to 337,104 bytes) took 71 (id 0), 165 (id 3), 36 (id 2), 29 (id 3 again) and 97 (id 4) calls (banks 0 and 3 are opened twice, at boot and in the menu: 7 opens in all), each ceil(body / 0x800): 234 `-2` returns plus the final `id` in the 236 calls of the boot's or the menu's two loads. The stub sums the table when the bank is opened (so the number of calls follows from the header in `ps1ram`, not from a constant) and counts the bytes of each call down. The game copies the next 0x800 bytes into its staging buffer between the calls, so an immediate `id` would change what the RAM comparison sees; this does not.
+**The VAB layout and the transfer count** (public format [P], every number confirmed by the 7 opens; sizes and counts only). The head: a 32-byte header (form word `pBAV` at 0, file size at 0x0C, programs `ps` at 0x12, tones at 0x14, VAGs at 0x16), 128 program records of 16 bytes (to 0x820), 16 tone records of 32 bytes for each program (`0x200 * ps`), then 256 halfwords, the size of each VAG in units of 8 bytes; the head ends after that table: `hsize = 0xA20 + 0x200 * ps`. The body (the VAGs) is `file size - hsize`, and on all 7 banks it equals 8 times the sum of the table. The recorded banks (ps 3 to 7, 10 to 35 VAGs, bodies of 59,296 to 337,104 bytes) took 71 (id 0), 165 (id 3), 36 (id 2), 29 (id 3 again) and 97 (id 4) calls (banks 0 and 3 are opened twice, at boot and in the menu: 7 opens in all), each ceil(body / 0x800): 234 `-2` returns plus the final `id` in the 236 calls of the boot's or the menu's two loads. The HLE copies the table when opened (entry zero is zero, declared samples are 1..`vs`), sums its lengths, and counts logical bytes down per transfer. [A] nonzero entries outside that range and a sum inconsistent with the stated file size are rejected. Each header read fits both its stated size and `ps1ram`; the logical body must fit at the requested SPU byte base. The game copies the next 0x800 bytes into its staging buffer between the calls, so an immediate `id` would change what the RAM comparison sees; this does not.
+
+**S9 bank storage.** SPU RAM is a separate 512 KiB address space, never a host pointer or a `ps1ram` offset. The copied table survives overlapping VH staging slots. Transfers consume the supplied ring bytes before returning, including final DMA padding; later ring reuse cannot alter SPU RAM. The 72,800-byte bank takes 36 parts: the final 1,120 logical bytes copy 1,152 supplied bytes. Close changes only bank state. [A] no allocator or overlap rejection is added: caller bases determine placement, and overlapping successful transfers overwrite their destination bytes.
+
+The public layout source is [psx-spx VAB/VH/VB](https://psx-spx.consoledev.net/cdromfileformats/#cdrom-file-audio-sample-sets-vab-and-vhvb-sony); the separate address space is [psx-spx SPU](https://psx-spx.consoledev.net/soundprocessingunitspu/). The game's stored `ps` layout, 64-byte final span and address formula are measured facts in `docs/sound-d9-study.md`, not inferred library code. S10 can build sequencing on these bank IDs and sample lengths; S11 can use the SPU byte addresses and already copied ADPCM data when programming voices. Tone parsing, voice allocation, SEQ/SEP playback and libspu attributes are still separate work.
 
 **Decision 3, the head rewrite.** The original `SsVabOpenHeadSticky` rewrites the head in place: 534 to 584 bytes per bank, all between offsets 0x28 and 0x81B (in the 128 program records, up to bytes 8 to 15 of each 16-byte record). The probe's head-read measurement (a Read breakpoint on the head from the open to the `SsVabClose`, each load classified by the pc: library text or game): **the game's own loads of a head are 7 per sound start, 1 to 4 bytes wide, all inside one tone record** (the tone records start at 0x820 and are 32 bytes each; the loads are at bytes 2 to 0x17 of the record: 0x862-0x877, 0xCE2-0xCF7 and 0xC22-0xC37 for the records the menu and the first stage's load start) in the menu and the stage's load, and **none at all in the live frames**; the title has none. The rewritten range is below every one of them. The library's own loads (offsets 0 to 7 and the program records) are not run on the PC. **Recommendation: (a) is enough for the title, the menu and the first stage; (b) is not needed.** Two consequences for the RAM comparison (`make pc-ramhash`): the heads sit at `VAB_AREA + id * 0x1820` (0x8014B000 to 0x801528A0, five slots), and after an open the 534-584 bytes of each head differ between the PC and Redux; those pages need an exclusion (H.2 class `sound-staging` in `config/pc_ram_excluded.yaml`) unless (b) is built; I did not add one (not in the task, and the PC does not reach the opens yet). (b) becomes necessary only if a later game path reads program records (function `func_8001A744` reads tone records through a pointer, [R]; the SUPPORT overlay and other stages are not measured).
 
-**`SpuGetKeyStatus`, a proposal.** The one nonzero return (1) came in the first stage's load, for a voice the menu keyed on and nothing keyed off (`SpuSetKeyOnWithAttr`'s voice mask 0x20000 two phases earlier). The game's path after the call is the same as with 0 (it only lets a lower-priority command lose when the voice is keyed on). A 24-bit shadow, set by `SpuSetKeyOnWithAttr`'s voice mask and `SpuSetKey(1, mask)`, cleared by `SpuSetKey(0, mask)` and `SsUtKeyOffV`, reproduces all four recorded values; it is not built (the user's option (a), and the title and menu do not need it). The contract check lists the one difference (and the four `SsUtGetVagAddr` ones) in `config/pc_libsnd_acknowledged.yaml` with their reasons; a count that changes is a failure.
+**`SpuGetKeyStatus`, a proposal.** The one nonzero return (1) came in the first stage's load, for a voice the menu keyed on and nothing keyed off (`SpuSetKeyOnWithAttr`'s voice mask 0x20000 two phases earlier). The game's path after the call is the same as with 0 (it only lets a lower-priority command lose when the voice is keyed on). A 24-bit shadow, set by `SpuSetKeyOnWithAttr`'s voice mask and `SpuSetKey(1, mask)`, cleared by `SpuSetKey(0, mask)` and `SsUtKeyOffV`, reproduces all four recorded values; it is not built (the user's option (a), and the title and menu do not need it). The contract check lists the `SpuGetKeyStatus` differences in `config/pc_libsnd_acknowledged.yaml` with their reasons; a count that changes is a failure. Sample addresses now require exact comparison.
 
 **The sequence player (task m7-sndsep).** The plain smoke never reaches it. `redux_libsnd.py --press cd:9+400 START --press cd:9+700 CROSS --until-pass 7700`
 (scripted input through the chained `redux/frame_probe.lua`; the run fails unless the frame log shows every press at its moment, released, and the endpoint at
@@ -1253,27 +1409,160 @@ that pass) writes `build/pc/libsnd/libsnd-sep.json`, which `make pc-libsnd` repl
 stage: `SsSetTableSize(_, 4, 4)`; one `SsSepOpen(0x8013B000, 4, 2)` returned 0; one `SsSepPlay(0, 0, 1, 1)`; `SsIsEos(0, 0)` returned 1 299 times (once a
 frame); `func_80070694(0, 0, 0x64, 0x64)` 299 times (`v0` ignored). The user path (START three times) gives the same calls with `SsIsEos` 4,516 times;
 neither run closes or stops a sequence. The game keeps the access number in its slot (-1 = none) and stores `SsIsEos`'s result each frame in the slot's
-"played" byte, which `func_8001AC58` reads to tell a repeated command from a new one. m7-mainbig4 converts `func_8001AA8C`, the SEQ command twin, to FUNCTIONAL and adds native `SsSeqOpen`/`SsSeqPlay`. [R] Its open return is a slot halfword; -1 skips play, fade reset and command-id update. The caller passes play mode 1 and repeats 0 for a nonzero whole command byte 1, otherwise 1. [A] SEQ shares the existing SEP access allocator (lowest free access below s_max, -1 when uninitialized/full or bank outside 0..15), with sequence zero as its play bit; mode 1 plays, 0 pauses, other modes leave it unchanged. These rules do not parse SEQ data or time repeats. They extend the API-boundary model; no new original-library measurement is claimed. `src/pc/functest/func_8001AA8C.c` checks caller memory, calls, allocator state and these assumptions, including failed opens and pauses. The sequencer (D9) retires the assumptions.
+"played" byte, which `func_8001AC58` reads to tell a repeated command from a new one. m7-mainbig4 converts `func_8001AA8C`, the SEQ command twin, to FUNCTIONAL and adds native `SsSeqOpen`/`SsSeqPlay`. [R] Its open return is a slot halfword; -1 skips play, fade reset and command-id update. The caller passes play mode 1 and repeats 0 for a nonzero whole command byte 1, otherwise 1. The S10 native sequencer now parses the scores and advances them through `pc_snd_seq_tick()`; the caller fixture supplies synthetic empty scores so it continues to test the caller independently of score timing.
 
-| call | stub | source | what retires it |
-|---|---|---|---|
-| `SsSepOpen(addr, vab, n)` | the lowest free access number below `SsSetTableSize`'s s_max (at most 32); -1 when full, without a table, or for a bank outside 0..15; the SEP is not read | [M] 0 for the one call; [R] -1 = none; [A] the rest | the sequencer (D9) |
-| `SsSepPlay(acc, seq, mode, l)` | void; mode 1 sets the sequence's playing bit, 0 clears it, others nothing; an unknown access number or seq >= 32 is ignored | [M] `(0, 0, 1, 1)`; [R]; [P] SSPLAY_PLAY/PAUSE; [A] | the sequencer |
-| `SsSepClose`, `SsSeqClose` | void; frees the access number and clears its bits; unknown ignored | [R] `func_8001AC58`, `func_8001AA8C`; [A] one table for SEP and SEQ | the sequencer; a recorded close |
-| `func_80070114(acc)`, `_SsSndPlay_8007013c(acc, seq)` | void; stop all / one sequence (clear the playing bits) | [R] the call sites; [A] the meaning (never called in a recording) | a probe that stops one |
-| `SsIsEos(acc, seq)` | 1 while the sequence was started and not stopped or closed, else 0 | [M] 1 x299 (x4,516); [A] after a stop | the sequencer (a sequence never ends by itself here) |
-| `func_80070634`, `func_80070694` | void, volumes recorded, no effect | [M] `func_80070694` x299; [A] `func_80070634` the same shape | the SPU model |
-| `SsSetMono` | void | [R] `func_8001AEF0`; the option is not set in any recording | the SPU model |
+**D9 S10 sequencing.** `src/pc/psyq/libsnd_seq.c` reads the public SEQ/SEP formats with checked byte/VLQ readers, validates the complete linear event stream before allocating an access, and checks live RAM again while playing. SEQ ends at EOT within PS1 RAM; SEP records have their own checked lengths and sequential ids. The native sized entry additionally bounds both formats by the supplied length. It handles channel and meta running status, velocity-zero note-off, program changes, CC7/10 (and expression CC11), pitch bend, FF51 tempo changes, FF2F EOT and CC99/CC6 phrase loops. Other length-delimited meta and channel-pressure events are consumed without an effect; unsupported system events fail closed. [P] Sources: [psx-spx SEQ/SEP and VAB layouts](https://psx-spx.consoledev.net/cdromfileformats/), [loveemu's original SEQ format notes](https://loveemu.hatenablog.com/entry/20060630/PSX_SEQ_Format), and [psx-spx SPU pitch](https://psx-spx.consoledev.net/soundprocessingunitspu/). No library assembly or third-party implementation was read.
 
-`make pc-libsnd` over both recordings: 26,912 game calls replayed, 3,048 returns compared, 2,871 equal, 177 acknowledged (`SpuGetKeyStatus` 85, `SsUtGetVagAddr`
-92). The `SpuGetKeyStatus` difference is behavioural: the game compares the result with 1 only to let a lower-priority command lose, so a repeated sound
+The S9 bank open copies public program/tone metadata before the game's staging head can be reused. Notes select every tone whose key range contains the key, resolve its one-based VAG through `SsUtGetVagAddr`, and program the SPU sample address, ADSR, pitch and stereo gain before key-on. Active controllers and bend update registers without rekeying. Note-off, stop, pause, close and EOT key off owned voices. These are voice events, not a claim of rendered-audio agreement (ADSR/mixing and S12 acceptance are separate tasks).
+
+| call | current HLE | evidence and remaining measurement |
+|---|---|---|
+| `SsSeqOpen(addr, vab)`, `SsSepOpen(addr, vab, n)` | validate header, resolution, nonzero tempo, meter and stream; return lowest free access below s_max, or -1 without allocation; bank must be 0..15; SEP count must be 1..t_max | [M] first SEP access 0; [P] formats; [A] allocator, invalid-input policy and opening before the bank is resident; S2 will measure |
+| `SsSeqPlay`, `SsSepPlay` | mode 1 starts/restarts, or resumes a paused cursor; mode 0 pauses and keys off; others ignored; repeats 1/2 mean one/two total plays, 0 infinite, negative treated as 1 | [M] recorded SEP `(0,0,1,1)`; [A] repeat/control details; S2 will measure |
+| `SsSepClose`, `SsSeqClose` | key off the access's voices and free the shared access number; unknown ignored | [R] callers; [A] shared table/close details; S2 will measure |
+| `func_80070114(acc)`, `_SsSndPlay_8007013c(acc, seq)` | stop all / one sequence and key off its voices; the next play restarts from the beginning | [R] callers; [A] stop semantics; S2 will measure |
+| `SsIsEos(acc, seq)` | 1 only while playing; 0 before play, while paused, after stop, EOT or close, and for invalid ids | [M] 1 during recorded playback; [A] transitions; S2 will measure |
+| `func_80070634`, `func_80070694` | clamp sequence left/right gains to 0..127 and update active voices | [M] recorded SEP gain arguments; [A] gain law and clamping; S2 will measure |
+| `SsSetMono` | records the call only | [R] caller; global mix control remains S8/S11 |
+
+**Integration and assumptions.** S6 calls `pc_snd_seq_tick()` once per nominal 60 Hz sound tick, after the game's vsync callback; this module has no SDL/wall-clock dependency and does not edit the clock. The accumulator uses integer resolution-microseconds and carries unused tick time through tempo changes. [A] events at zero delta begin on the first hook; each track restarts its channels and tempo on a whole-score repeat; pause preserves its cursor/time but keys off held notes, which are not retriggered on resume. CC99 20/30 and CC6 implement one phrase loop, with count N meaning N extra traversals and 127 infinite; nested loops are unsupported. An event budget yields malformed zero-time infinite loops to the next hook. S2 will measure repeat 0/1/2, pause/stop/close, first-event phase, phrase counts and suppression across vblank. S6 must resolve skipped/coalesced ticks from that measurement; this hook assumes each call is one tick.
+
+[A] tuning uses equal temperament at SPU pitch 0x1000 on the tone centre, subtracts fine/128 semitone, and applies the tone's separate down/up bend ranges. Gain multiplies velocity, CC7/11, tone/program/bank and sequence gains linearly; pans add around 64 and attenuate the opposite side linearly. S2 will measure fine-tune sign/units, bend rounding/endpoints, default controllers and gain/pan laws. These choices are contained in the sequencer and pinned by synthetic register vectors. The allocator is deliberately basic: lowest free voice in `[0, reserved_voices)`, clamped to 24; full means drop, with no priority or stealing. Key-off immediately frees the HLE slot (the SPU still enters release). S11 replaces that policy, shares ownership with direct effects and retains release tails; this step supplies no direct-effect queue.
+
+
+Before S9, `make pc-libsnd` over both recordings replayed 26,912 game calls: 3,048 returns compared, 2,871 equal, 177 acknowledged (`SpuGetKeyStatus` 85, `SsUtGetVagAddr` 92). S9 removes the 92 sample-address allowances. Those recordings are absent in the S9 workspace, so these counts are historical, not a new replay result. The `SpuGetKeyStatus` difference is behavioural: the game compares the result with 1 only to let a lower-priority command lose, so a repeated sound
 command the original drops, the stub plays.
 
 **Tests.**
-- `pc_sndtest` (`src/pc/sndtest/`, `make pc-test`, `make pc-san-test`; links `libpcrt.a`, no game data, no SDL3): every stub's return and recorded arguments on hand-derived cases; `SsVabTransBodyPartly`'s count on synthetic heads built from the layout above: a body of exactly 0x800 (1 call), 0x808 (2), 0x7F8 (1), 0x1000 (2), three VAGs adding up to 0x808 (2), the smallest (8 bytes: 1), no VAG at all (1), and two bodies that mimic the game's own sizes (71 and 165 calls); two ids interleaved (the counts and the `-2`s are per bank, the bank that finishes first is not disturbed by the other); other sizes (0x1000 twice, size 0 and negative refused); the reject cases (id out of range, wrong form word, 0 and 129 programs, 256 VAGs, a file one byte below its head, a failed open leaving an open bank alone); the head untouched by open, transfer and close (Decision 3 (a)); the reserved-voice rule; the names table; a head outside `ps1ram` aborts with a message. `pc_sndtest --replay IN OUT` is the C side of the contract check.
-- `make pc-libsnd` (`tools/pc/libsnd_check.py`; needs the probe's `build/pc/libsnd/libsnd.json`, so `make redux` and one run of `tools/pc/redux_libsnd.py`; not part of `make`, `make check` or `make pc-test`): writes the game-code calls of the recording as `replay.in` with, before each open, a synthetic head built from the probe's numbers (programs, VAGs, the table's sum, the file size) at the recorded address in a scratch `ps1ram`, runs `pc_sndtest --replay`, and compares every return in the width of the stub's C type; the stubs that return nothing are listed as "return ignored". One run: 2,978 game calls, 1,290 returns compared, 1,285 equal, 5 acknowledged; the exit is 0 (equal or acknowledged), 1 (`call #N name: ours X Redux Y`) or 2 (setup). An acknowledgement (`config/pc_libsnd_acknowledged.yaml`) names the count, the one value the stub may return and the reference values it may differ from (`SpuGetKeyStatus`: stub 0, Redux 1; `SsUtGetVagAddr`: stub 0, Redux nonzero): a changed stub return with the same count is a DIFF. The probe (`redux_libsnd.py`) fails a log in which any call has no recorded return and refuses an existing output that has another hard link. Output only under `build/pc/libsnd/` (the `pc-cd` path rules). Tests: `tests/test_libsnd_check.py` (includes the whole check on a synthetic recording through the real stubs when `pc_sndtest` is built) and `tests/test_redux_libsnd.py` (the probe's parser, validation, analysis and runner with Redux mocked, static checks of the Lua file).
+- `pc_sndtest` (`src/pc/sndtest/`, `make pc-test`, `make pc-san-test`; links `libpcrt.a`, no game data, no SDL3): every stub's return and recorded arguments on hand-derived cases; `SsVabTransBodyPartly`'s count on synthetic heads built from the layout above: a body of exactly 0x800 (1 call), 0x808 (2), 0x7F8 (1), 0x1000 (2), three VAGs adding up to 0x808 (2), the smallest (8 bytes: 1), no VAG at all (1), and two bodies that mimic the game's own sizes (71 and 165 calls); two ids interleaved (the counts and the `-2`s are per bank, the bank that finishes first is not disturbed by the other); other sizes (0x1000 twice, size 0 and negative refused); the reject cases (id out of range, wrong form word, 0 and 129 programs, 256 VAGs, a file one byte below its head, a failed open leaving an open bank alone); the head untouched by open, transfer and close (Decision 3 (a)); the reserved-voice rule; the names table; a head outside `ps1ram` aborts with a message. S9 adds a three-program bank with independent sample intervals, byte-for-byte SPU contents and final-tail guards, ring reuse and copied-table retention, first/middle/last and invalid VAGs, close/reopen, all source/SPU/header bounds, and the seven measured bank body sizes (634 submissions, 627 incomplete returns). S10 adds synthetic multi-sequence timing, tone/pitch/controller, repeat/control/EOS and parser-bound vectors in `seqtest.c`; the timing reference independently integrates score deltas into seconds and rounds to sound ticks. The suite reports one line `pc-sndtest: PASS (N checks)`. `pc_sndtest --replay IN OUT` is the C side of the contract check.
+- `make pc-libsnd` (`tools/pc/libsnd_check.py`; needs the probe's `build/pc/libsnd/libsnd.json`, so `make redux` and one run of `tools/pc/redux_libsnd.py`; not part of `make`, `make check` or `make pc-test`): writes the game-code calls of the recording as `replay.in` with, before each open, a synthetic head built from the probe's numbers (programs, VAGs, the table's sum, the file size) at the recorded address in a scratch `ps1ram`. For recordings containing `SsUtGetVagAddr`, the individual lengths come from matching local extracted VH metadata (programs, VAG count, file size and table sum); missing or ambiguous matches are setup errors. Only numeric `vag INDEX SIZE8` directives enter the replay file; no sample bytes or addresses inferred from recorded returns. The API-only replay also supplies explicitly synthetic empty SEQ/SEP records at sequence opens and does not advance the sound clock; it does not validate score events or EOS timing (S12). It runs `pc_sndtest --replay`, and compares every return in the width of the stub's C type; the stubs that return nothing are listed as "return ignored". The original pre-S9 plain run had 2,978 game calls, 1,290 returns compared, 1,285 equal, 5 acknowledged; the exit is 0 (equal or acknowledged), 1 (`call #N name: ours X Redux Y`) or 2 (setup). An acknowledgement (`config/pc_libsnd_acknowledged.yaml`) names the count, the one value the stub may return and the reference values it may differ from (`SpuGetKeyStatus`: stub 0, Redux 1 or 3): a changed stub return with the same count is a DIFF. The probe (`redux_libsnd.py`) fails a log in which any call has no recorded return and refuses an existing output that has another hard link. Output only under `build/pc/libsnd/` (the `pc-cd` path rules). Tests: `tests/test_libsnd_check.py` (includes the whole check on a synthetic recording through the real stubs when `pc_sndtest` is built) and `tests/test_redux_libsnd.py` (the probe's parser, validation, analysis and runner with Redux mocked, static checks of the Lua file).
 
 **`make pc-game` after this task.** The game's `main` now runs `__main`, the sound set-up (`func_80019DE0`: `SsInit`, `SsSetTableSize(4, 4)`, `SsSetTickMode(1)`, `SsSetSerialAttr(0, 0, 1)`, `SsSetSerialVol(0, 127, 127)`, `SpuSetEnv`, `SsStart`: each recorded once with the arguments Redux saw) and enters its frame loop, where it spins on `Frame_vsync_count[0] < lim` (`src/main/game.c`, `func_80011C90`): `pc-game: FAIL (no exit within 20 s: hang)`. That is the vblank (the clock's vblank callback is not driven by a game thread yet): the idle hook, M7 task 12. No `pc_missing_*` stop remains before it.
+
+## Software SPU (D9)
+
+D9 steps S3, S4 and S5 (`docs/sound-d9-plan.md`): the core of the software SPU, its ADSR envelope and its mixer, written from psx-spx "SPU" alone (no other implementation
+was read, no Sony library code, no disc bytes). It is integer only and deterministic, keeps its state native (`NATIVE_ONLY`, C3)
+and never reads `ps1ram`: a caller hands it bytes and SPU byte addresses (`u32`, 0 .. 512 KiB - 1). The S9 libsnd VAB HLE now writes bank bodies through `src/pc/spu/spu.h` at the game-supplied bases, keeps a copied length table, and returns sample byte addresses. It uses the existing checked RAM/DMA-span APIs; no S3 source changed. S10 now builds sequence voice events on that storage through the S3 interface; S8/S11 add shared voice ownership and direct effects. S9 itself does not key on or allocate voices.
+
+**Layout.** `src/pc/spu/` (in `libpcrt.a`): `spu.h` (the interface and its constants), `spu_ram.c` (the 512 KiB sound RAM,
+the checked CPU and DMA writes and reads), `adpcm.c` (the SPU-ADPCM decoder), `voice.c` (the 24 voices), `adsr.c` (S4: the envelope, `adsr.h` its header, internal to `src/pc/spu/`), `mix.c` (S5: the volumes, the CD input, the mix and
+`pc_spu_render`), `reverb.c` (S5: the reverb stub). Test:
+`src/pc/sputest/`.
+
+**Implemented.**
+- Sound RAM: `pc_spu_write` / `pc_spu_read` copy a span only when all of it lies inside 512 KiB (else -1, nothing copied);
+  `pc_spu_dma_span` / `pc_spu_dma_write` move whole 64-byte DMA blocks, the last one padded from the caller's buffer.
+- ADPCM (`pc_spu_adpcm_decode`): the 16-byte block, 28 nibbles low nibble first, shifts 0..12 (13..15 act as 9), the five
+  filters of "Pos/neg Tables", the rounding `+32` and the clamp to 16 bits, two history samples carried across blocks; the
+  flag byte is returned.
+- Voices (`pc_spu_voice_set`, `pc_spu_key_on`, `pc_spu_key_off`, `pc_spu_voice_state`, `pc_spu_voice_step`): the start,
+  repeat, pitch, volume and ADSR registers (addresses rounded down to 8 bytes); key on by mask (current address = start,
+  ENDX cleared, attack from level 0); the flag codes 0..3 (Loop Start latches the repeat address, Loop End sets ENDX and jumps
+  to it after the block, code 1 also forces the release at level 0); the 4.12 pitch counter with the step clamped to 4000h;
+  the 4-point Gaussian interpolation with psx-spx's 512-entry table, its history carried across blocks.
+- Envelope (`adsr.c`, step S4; `voice.c` keeps one `PcSpuEnv` per voice and ticks it once per `pc_spu_voice_step`, before the
+  sample is multiplied: `out[1] = (sample * level) >> 15`): attack, decay, sustain and release from the ADSR1/ADSR2 bit
+  fields, linear and exponential, psx-spx's envelope pseudocode for the step and the counter increment (shifts below 11
+  scale the step, 11 and up divide the increment; the exponential increase above 6000h at a quarter, at shift 10 half and
+  half; the exponential decrease scaled by the level), the sustain level `(N+1)*800h`, the rates that never step (attack and
+  sustain rate 7Fh, release shift 1Fh), the clamp to 0..7FFFh. Key on starts attack at level 0; key off sends attack, decay
+  or sustain to release; flag code 1 sets release at level 0; release reaching 0 ends the voice's envelope (phase OFF).
+- Volumes (S5, `mix.c`): the voice volumes (written through `pc_spu_voice_set`, `PC_SPU_SET_VOL`) and the main volume
+  (`pc_spu_main_volume`) in psx-spx's register format (`PC_SPU_VOL_*`). Direct mode (bit 15 clear): the level is the
+  register shifted left by one (-8000h..+7FFEh), applied from the next frame. Sweep mode (bit 15 set): linear or exponential,
+  increase or decrease, phase negative, shift and step, starting at the current level and stepped by `pc_spu_sweep_tick`, the
+  line-by-line form of psx-spx "Envelope Operation depending on Shift/Step/Mode/Direction" (the ADSR envelope keeps its own
+  step in `adsr.c`; the two differ in rounding, see the deviations).
+  `pc_spu_volume_level` reads the current levels (VOLX, MVOLX).
+- CD input (S5): `pc_spu_cd_input` queues stereo frames and sets the CD volume (AVOLL/AVOLR, plain signed 16-bit); each
+  rendered frame takes one queued frame. No CD drive model: the caller (the CD/XA side) hands it samples.
+- Mix (S5, `pc_spu_render(out, frames)`): per 44,100 Hz frame, in psx-spx's state-machine order (voice 0, the CD input,
+  then voices 1..23), each voice steps once (`pc_spu_voice_step`, which returns its envelope level ENVX), its raw sample
+  `out[0]` is multiplied by its effective volume `(ENVX * VOLX) >> 15` (`(sample * eff) >> 15`, clamped; the order psx-spx
+  "ENVX" gives), the CD frame times the CD volume is added, the sum is clamped to 16 bits once, multiplied by the main
+  volume and clamped again. The key-on mask and ENDX are untouched by the mixer.
+- Reverb (S5, `reverb.c`): a **stub** that only stores its settings (`pc_spu_reverb_set` / `pc_spu_reverb_get`: the mode,
+  the reverb output volume EVOLL/EVOLR and the reverb-on mask EON) and adds nothing to the mix. Step S14 implements the
+  reverb; `mix.c` marks where its output joins the sum (after voice 0 and the CD input).
+
+**Render contract (for S6, S7).** `pc_spu_render(int16_t *out, unsigned frames)` writes `frames` stereo frames at
+44,100 Hz, interleaved left, right, signed 16-bit; `frames` 0 or `out` NULL does nothing. It is integer only and reads no
+host time: the same sequence of calls gives the same samples on every host. The caller decides how many frames to render
+and when: S6 (the frame clock) owns the number of frames per video frame and calls it; S7 (SDL output) only queues the
+buffer it returns. `pc_spu_voice_step` stays for tests that step one voice. `pc_spu_reset` also clears the mixer, the CD
+queue and the reverb settings (the main volume is 0 after a reset).
+
+**Placeholders.**
+- Reverb: the stub above (S14).
+- Not modelled at all: the pitch modulation (PMON), the noise generator, the capture buffers, external audio (BVOL) and
+  the SPUCNT enable and mute bits.
+
+**Sources.** psx-spx: "SPU Overview", "SPU Memory layout", "SPU ADPCM Samples" (the block, "Flag Bits"), "CDROM XA Audio
+ADPCM Compression" (decode_28_nibbles, "Pos/neg Tables", the reserved shifts), "SPU Voice Registers" (SSA, LSAX),
+"SPU ADPCM Pitch" ("Pitch Counter", "4-Point Gaussian Interpolation" and its table), "Voice Flags" (KON, KOFF, ENDX), "ENVX";
+"SPU Volume and ADSR Generator" (for S4 the ADSR1/ADSR2 fields, the sustain level, the envelope operation pseudocode,
+"Exponential Increase is a fake", the all-ones rate, "release ends at 0"; for S5 VOLL/VOLR, MVOLL/MVOLR, "Sweep Volume Mode", "Envelope Operation depending on
+Shift/Step/Mode/Direction", VOLX, MVOLX), "SPU Control and Status Register" (AVOLL/AVOLR) and "SPU Internal State Machine
+from SPU RAM Timing" (the voice order), "Flag Bits" (code 1 "Force Release and set ADSR Level to Zero").
+One PCSX-Redux run (black box, never its source): the DMA block size (`docs/sound-d9-study.md`). Each source file names its
+sections; a choice psx-spx leaves open is marked [A] in the code.
+
+**Acknowledged deviations.** Choices where psx-spx is silent or the core is not complete yet:
+- The DMA block is 64 bytes: observed in PCSX-Redux (1,120 logical bytes moved 1,152), not given by psx-spx.
+- [A] Filters 5..7 decode as filter 0 (psx-spx lists 0..4 only).
+- [A] The ADPCM "/64" is a floor (an arithmetic shift), as in the XA decoder (`src/pc/cd/xa.c`).
+- [A] A block read that starts in the last 15 bytes of sound RAM wraps to address 0.
+- [A] ENDX is set when the Loop End block is left, together with the jump.
+- [A] The decoder and interpolation history restart at zero on every key on; the repeat address is kept until a Loop Start
+  block replaces it.
+- A voice never keyed on is silent (its step writes zeros).
+- The Gaussian sum is clamped to 16 bits as a guard only: the table's four-entry sums are 7F7Fh..7F81h.
+- The reverb stub above; PMON, noise, captures, external audio and the SPUCNT enable and mute
+  bits absent.
+- [A] Where the mix saturates (psx-spx gives the products as `>> 15` but not the clamp points): each voice product and the
+  CD product are clamped to 16 bits, the 32-bit sum is clamped once, then the main-volume product is clamped.
+- [A] The CD input joins the sum after voice 0 and before the main volume, as the state machine lists it.
+- [A] Each volume clocks once per frame, before its level is used.
+- [A] The sweep counter restarts from 0 after a step and on every register write (psx-spx does not say how it wraps).
+- [A] In the volume sweeps (`mix.c`) the pseudo-code's divisions (`/4`, `/2`, `*Level/8000h`) truncate toward zero (the
+  ADSR envelope's exponential decrease rounds down instead, below); the "phase negative" exponential
+  decrease is not special-cased; the 0x76~0x6A rate oddity psx-spx mentions is not modelled.
+- [A] The CD input queue holds 4,096 frames; an empty queue gives silence, a full one refuses more (no drive timing).
+- [A] The main volume is 0 after `pc_spu_reset` (the game, through the libspu HLE, sets it).
+- [A] Envelope: the step and the counter increment are worked out afresh every tick from the current level; bit 15 of the
+  counter is cleared when the level steps; each phase starts its counter at zero; the exponential decrease rounds down
+  (toward minus infinity), so a slow release still reaches zero; the phase changes are tested after the tick's step, one
+  after another (a sustain level of 8000h passes decay on the tick attack reaches the top); sustain holds until key off, at
+  0 or at 7FFFh alike; key off in release or off changes nothing (the release is not restarted); decay's 4-bit shift never
+  reaches the never-step rate, release's shift 1Fh does; the envelope ticks before the sample multiply.
+
+**What S8 reads.** The libspu status HLE (step S8) takes three inputs from `pc_spu_voice_state`: `envx` (the level,
+0..7FFFh), `phase` (`PC_SPU_PHASE_OFF/ATTACK/DECAY/SUSTAIN/RELEASE`) and `endx` (1 once a Loop End block was left since key
+on). How they map to `SpuGetKeyStatus`'s returns (0, 1 and 3 were recorded) is not decided here: it comes from probes
+(`docs/sound-d9-study.md`, the status contract and the envelope-snapshot note).
+
+**Tests.**
+- `pc_sputest` (`src/pc/sputest/`, `make pc-test`, `make pc-san-test`; links `libpcrt.a`, no game data, no SDL3; one line
+  `pc-sputest: PASS (N checks)`): every ADPCM block is built by hand. The decoder on hand-worked cases (all nibbles, every
+  shift, the five filters with the floor and the clamp) and against a second decoder written independently in the test
+  (divisions with an explicit floor, its own filter table) over chains of pseudo-random blocks for all 16 shifts and 8 filters;
+  sound RAM bounds, DMA rounding and padding, short sources refused; the voices: an impulse through the interpolation reads
+  psx-spx's table entries back (also across a block boundary), the four flag codes with the Loop Start latch, ENDX and the
+  code-1 release, the pitch counter (several pitches, the 4000h clamp), key on / key off by mask (bits 24..31 ignored), bad
+  voices and addresses, alignment, the wrapping block read, the voice step's determinism (`pc_spu_voice_step` alone, a long
+  run twice) and `ps1ram` left untouched; the
+  envelope: each phase in both modes with hand-worked levels and tick counts (shifts around the 10/11 boundary, the
+  exponential knee at 6000h, the floor of the exponential decrease down to zero, the never-step rates, sustain levels
+  from 0 to 15, key off in every phase, code 1 under a release that never steps, the output multiply) and a sweep of rate fields
+  against a small reference model written independently in the test.
+  The mixer (S5) against a small reference written independently in the test (its own register decoding and envelope step):
+  two voices summed with fixed volumes, negative volumes, the clamps, the main volume, a hand vector of the envelope/volume
+  order (`(ENVX * VOLX) >> 15` before the sample, a negative volume included), the CD input (volume, queue, underflow, the
+  full queue, the ring wrapping past its end, a reset with frames pending), the reverb stub's settings read back with no
+  effect on the output, an empty render, the linear and exponential sweeps (increase, decrease, phase negative, all-ones
+  rates, the restart on a write), a sweep on a voice, and the mixer's determinism (stereo, three voices, sweeps on voices and
+  the main volume, CD input: one 6,000-frame call, the same in uneven chunks, and one call again, all identical).
 
 ## Function coverage
 

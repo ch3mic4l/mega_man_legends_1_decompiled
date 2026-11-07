@@ -1,0 +1,196 @@
+#ifndef PC_SPU_H
+#define PC_SPU_H
+
+/* The software SPU (docs/pc-port.md, "Software SPU (D9)"; docs/sound-d9-plan.md, steps S3, S4): the 512 KiB sound RAM, the
+ * SPU-ADPCM decoder, the 24 voices with their pitch counters and Gaussian interpolation (step S3) and their ADSR envelopes
+ * (adsr.c, step S4), written from psx-spx "SPU" alone.
+ * The narrow interface the libspu and libsnd HLE (steps S8, S9) program it through. Every address here is an SPU byte address
+ * (0 .. 512 KiB - 1), a u32 checked against PC_SPU_RAM_SIZE; no host pointer goes into ps1ram and the core never reads
+ * ps1ram: a caller hands it bytes. The core's state is native (C3, NATIVE_ONLY) and has no PS1 layout.
+ *
+ * Step S5 (mix.c, reverb.c): the voice and main volumes with their sweeps, the CD input, the mix of the 24 voices with
+ * clamping and the 44,100 Hz render loop `pc_spu_render`; reverb is a stub that only stores its settings (step S14 implements
+ * it). The volume sweeps step with the envelope operation of psx-spx (`pc_spu_sweep_tick`), kept apart from adsr.c's
+ * envelope step. */
+
+#include "common.h"
+#include "ps1ptr.h"
+
+#include <stdint.h>
+
+#define PC_SPU_RAM_SIZE 0x80000u            /* psx-spx "SPU Overview": 512 KiB of sound RAM */
+#define PC_SPU_VOICES 24                    /* psx-spx "SPU Overview": 24 voices */
+#define PC_SPU_ADDR_ALIGN 8u                /* psx-spx: the address registers count 8-byte units */
+#define PC_SPU_BLOCK_BYTES 16u              /* psx-spx "Sample Data": a 16-byte ADPCM block ... */
+#define PC_SPU_BLOCK_SAMPLES 28             /* ... holds 28 samples */
+#define PC_SPU_PITCH_MAX 0x4000u            /* psx-spx "Pitch Counter": "IF Step>3FFFh then Step=4000h" */
+#define PC_SPU_ENV_MAX 0x7FFF               /* psx-spx "ENVX": the envelope level is 0..7FFFh */
+
+/* The size a DMA transfer to sound RAM moves: whole 64-byte DMA blocks (16 words), the last one padded from the caller's
+ * buffer. Observed in PCSX-Redux (docs/sound-d9-study.md, the DMA4 block size: 1,120 logical bytes moved 1,152); psx-spx
+ * does not give the SPU's DMA block size. An acknowledged deviation (docs/pc-port.md, "Software SPU (D9)"). */
+#define PC_SPU_DMA_BLOCK_BYTES 64u
+
+/* ADPCM header flag bits, byte 1 of a block (psx-spx "Flag Bits") */
+#define PC_SPU_FLAG_END 0x01u               /* Loop End: set ENDX, jump to the repeat address after this block */
+#define PC_SPU_FLAG_REPEAT 0x02u            /* Loop Repeat: with END clear, "Force Release and set ADSR Level to Zero" */
+#define PC_SPU_FLAG_START 0x04u             /* Loop Start: copy this block's address to the repeat address */
+
+/* Which fields of a PcSpuVoice pc_spu_voice_set writes (the others keep their values) */
+#define PC_SPU_SET_VOL 0x01u
+#define PC_SPU_SET_PITCH 0x02u
+#define PC_SPU_SET_START 0x04u
+#define PC_SPU_SET_REPEAT 0x08u
+#define PC_SPU_SET_ADSR 0x10u
+#define PC_SPU_SET_ALL 0x1Fu
+
+/* A voice's programmed registers (psx-spx "SPU Voice Registers"): volume left/right (the mixer's register format below,
+ * PC_SPU_VOL_*), pitch (1000h = 44,100 Hz), start and repeat as SPU byte addresses, ADSR1/ADSR2 (the envelope's rates and
+ * sustain level, adsr.c). */
+typedef struct PcSpuVoice {
+    u32 set;            /* PC_SPU_SET_* bits */
+    u16 vol_l;
+    u16 vol_r;
+    u16 pitch;
+    u16 adsr1;
+    u16 adsr2;
+    u32 start;
+    u32 repeat;
+} PcSpuVoice;
+NATIVE_ONLY(PcSpuVoice);
+
+/* The envelope phase (psx-spx "SPU Volume and ADSR Generator"; adsr.c, docs/pc-port.md) */
+enum {
+    PC_SPU_PHASE_OFF = 0,
+    PC_SPU_PHASE_ATTACK,
+    PC_SPU_PHASE_DECAY,
+    PC_SPU_PHASE_SUSTAIN,
+    PC_SPU_PHASE_RELEASE
+};
+
+typedef struct PcSpuVoiceState {
+    u16 envx;           /* the envelope level, 0..7FFFh */
+    int phase;          /* PC_SPU_PHASE_* */
+    int endx;           /* 1 once a block with Loop End was left since the last key on */
+    u32 current;        /* the address of the block being played */
+    u32 repeat;         /* the repeat address register */
+    u32 counter;        /* the pitch counter: bits 12+ the sample in the block, bits 4..11 the Gaussian index */
+} PcSpuVoiceState;
+NATIVE_ONLY(PcSpuVoiceState);
+
+/* All sound RAM zero, every voice off with its registers zero. */
+void pc_spu_reset(void);
+
+/* Copy n bytes into / out of sound RAM at addr. 0, or -1 (nothing copied) when the span [addr, addr + n) is not inside
+ * 512 KiB. */
+int pc_spu_write(u32 addr, const void *src, u32 n);
+int pc_spu_read(u32 addr, void *dst, u32 n);
+
+/* The DMA view of a write: n logical bytes move pc_spu_dma_span(n) bytes (rounded up to PC_SPU_DMA_BLOCK_BYTES); the copy
+ * reads that many from src, which holds src_len bytes. Returns the span moved, or -1 (nothing copied) when src is shorter
+ * than the span or the span leaves sound RAM. */
+u32 pc_spu_dma_span(u32 n);
+int pc_spu_dma_write(u32 addr, const void *src, u32 src_len, u32 n);
+
+/* Program voice v (0..23) from p, the fields named by p->set. 0, or -1 (nothing changed) for a bad voice or an address at
+ * 512 KiB or more. Addresses are rounded down to PC_SPU_ADDR_ALIGN, as the 8-byte-unit registers hold them. Writing the start
+ * address does not move a playing voice ("The start address is copied to the current address upon Key On"). */
+int pc_spu_voice_set(int v, const PcSpuVoice *p);
+
+/* Key on / key off the voices whose bits are set in mask (bit n = voice n; bits 24..31 ignored). */
+void pc_spu_key_on(u32 mask);
+void pc_spu_key_off(u32 mask);
+
+/* The state of voice v; a bad voice gives all zero. */
+PcSpuVoiceState pc_spu_voice_state(int v);
+
+/* Advance voice v by one 44,100 Hz tick (pc_spu_render calls it for each voice; pc_sputest calls it alone). out[0] is the
+ * interpolated sample, out[1] that sample times the envelope (both before the voice volume). Returns the envelope level
+ * (ENVX, 0..7FFFh) the sample used, which the mixer combines with the voice volume first (psx-spx). A bad or idle voice
+ * writes zeros and returns 0. */
+s32 pc_spu_voice_step(int v, int16_t *out);
+
+/* ---- The mixer (mix.c), from psx-spx "SPU Volume and ADSR Generator" and "SPU Control and Status Register" ---- */
+
+/* A volume register (voice VOLL/VOLR, main MVOLL/MVOLR), psx-spx "Volume Left/Right": bit 15 clear is the direct mode, bits
+ * 0..14 the volume / 2 (the level is the register shifted left by one, -8000h..+7FFEh); bit 15 set is the sweep mode: bit 14
+ * exponential, bit 13 decrease, bit 12 phase negative, bits 2..6 the shift, bits 0..1 the step. */
+#define PC_SPU_VOL_SWEEP 0x8000u
+#define PC_SPU_VOL_EXP 0x4000u
+#define PC_SPU_VOL_DEC 0x2000u
+#define PC_SPU_VOL_NEG 0x1000u
+#define PC_SPU_VOL_SHIFT(s) (((u32)(s) & 0x1Fu) << 2)
+#define PC_SPU_VOL_STEP(s) ((u32)(s) & 3u)
+
+#define PC_SPU_MAIN PC_SPU_VOICES           /* pc_spu_volume_level's channel for the main volume */
+#define PC_SPU_CD_FIFO_FRAMES 4096u         /* the CD input queue, in stereo frames */
+
+/* One volume sweep rate (psx-spx "Envelope Operation"; the ADSR envelope steps with its own copy of the rule, adsr.c).
+ * all_ones: the rate's bits are all ones (7Fh): the level never steps. */
+typedef struct PcSpuSweepRate {
+    u8 exponential;
+    u8 decrease;
+    u8 negative;        /* phase negative */
+    u8 shift;           /* 0..31 */
+    u8 step;            /* 0..3: +7..+4 increasing, -8..-5 decreasing */
+    u8 all_ones;
+} PcSpuSweepRate;
+NATIVE_ONLY(PcSpuSweepRate);
+
+/* One 44,100 Hz clock of the envelope rule: adds the counter increment to *counter and, when its bit 15 sets, steps the
+ * level and clears *counter. Returns the new level, saturated as psx-spx says for the mode (a sweep's phase negative allows
+ * levels below 0). */
+s32 pc_spu_sweep_tick(const PcSpuSweepRate *r, s32 level, u32 *counter);
+
+/* Program the main volume left/right (MVOLL/MVOLR, the PC_SPU_VOL_* format). A direct level applies from the next frame; a
+ * sweep starts at the current level. The voice volumes come in through pc_spu_voice_set (PC_SPU_SET_VOL). */
+void pc_spu_main_volume(u16 vol_l, u16 vol_r);
+
+/* The current level of a channel (psx-spx VOLXL/VOLXR, MVOLXL/MVOLXR): ch 0..23 a voice, PC_SPU_MAIN the main volume.
+ * lr[0] left, lr[1] right; a bad channel gives zeros. */
+void pc_spu_volume_level(int ch, int16_t *lr);
+
+/* The CD input (psx-spx "CD Audio Input"; no CD drive model): queue frames stereo frames (lr[0] left, lr[1] right, ...) and
+ * set the CD volume (AVOLL/AVOLR, plain signed 16-bit levels) used from the next rendered frame. Each rendered frame takes one
+ * queued frame; an empty queue gives silence. Returns the frames queued, fewer when the queue holds PC_SPU_CD_FIFO_FRAMES. */
+unsigned pc_spu_cd_input(const int16_t *lr, unsigned frames, int16_t vol_l, int16_t vol_r);
+unsigned pc_spu_cd_queued(void);
+
+/* Render frames 44,100 Hz stereo frames into out (interleaved left, right; signed 16-bit): per frame each voice steps once,
+ * its raw sample times its effective level ((envelope * volume) >> 15, psx-spx) is summed, the CD input added, the sum
+ * clamped to 16 bits and scaled by the main volume. No host time, integer only: the same calls give the same samples on every
+ * host. frames 0 or out NULL does nothing. */
+void pc_spu_render(int16_t *out, unsigned frames);
+
+/* ---- Reverb (reverb.c): a stub until step S14 ---- */
+
+/* The reverb settings: mode (the reverb type the libspu HLE programs; its meaning comes with S14), the reverb output volume
+ * (psx-spx EVOLL/EVOLR, signed 16-bit) and the reverb-on mask (EON, bit n = voice n). Stored and read back only: the stub
+ * adds nothing to the mix. */
+typedef struct PcSpuReverb {
+    u32 mode;
+    int16_t vol_l;
+    int16_t vol_r;
+    u32 on_mask;
+} PcSpuReverb;
+NATIVE_ONLY(PcSpuReverb);
+
+void pc_spu_reverb_set(const PcSpuReverb *p);
+PcSpuReverb pc_spu_reverb_get(void);
+
+/* The ADPCM decoder (adpcm.c): 16 bytes to 28 samples with the two history samples carried in *old / *older (each clamped
+ * to 16 bits); returns the block's flag byte. */
+u8 pc_spu_adpcm_decode(const u8 *block, s32 *old, s32 *older, s16 *out);
+
+/* Internal to the core (spu_ram.c to voice.c): copy the 16-byte block at addr, the address wrapping inside sound RAM; zero
+ * the whole RAM. */
+void pc_spu_ram_block(u32 addr, u8 *dst);
+void pc_spu_ram_clear(void);
+
+/* Internal (voice.c to mix.c / reverb.c): reset the mixer and reverb state (pc_spu_reset); a voice's volume registers were
+ * written (pc_spu_voice_set). */
+void pc_spu_mix_reset(void);
+void pc_spu_reverb_reset(void);
+void pc_spu_mix_voice_volume(int v, u16 vol_l, u16 vol_r);
+
+#endif

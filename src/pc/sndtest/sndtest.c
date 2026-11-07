@@ -15,6 +15,7 @@
 #include "ps1ptr.h"
 #include "runtime.h"
 #include "snd.h"
+#include "spu.h"
 
 #include <errno.h>
 #include <inttypes.h>
@@ -25,10 +26,7 @@
 
 static int n_checks, n_failed;
 
-/* where the game's SEP data lies in a stage (an address handed to SsSepOpen and only recorded, never read) */
-#define SEP_AT(off) ((u32)(PS1_KSEG0_BASE + 0x13B000u + (u32)(off)))
-
-static void check_eq(int64_t got, int64_t want, const char *what, int line) {
+void pc_sndtest_eq(int64_t got, int64_t want, const char *what, int line) {
     n_checks++;
     if (got != want) {
         n_failed++;
@@ -36,7 +34,7 @@ static void check_eq(int64_t got, int64_t want, const char *what, int line) {
     }
 }
 
-#define EQ(got, want) check_eq((int64_t)(got), (int64_t)(want), #got, __LINE__)
+#define EQ(got, want) pc_sndtest_eq((int64_t)(got), (int64_t)(want), #got, __LINE__)
 
 /* ---- synthetic VAB heads -------------------------------------------------------------------------------------------------- */
 
@@ -66,7 +64,7 @@ static u8 *make_head(u32 slot, u32 ps, u32 vs, const u16 *sizes8, u32 fsize) {
     put32(h + 4, 7);
     put32(h + 8, 0);
     for (i = 0; i < 256; i++) {
-        u32 v = i < vs ? sizes8[i] : 0;
+        u32 v = i >= 1 && i <= vs ? sizes8[i - 1] : 0;
 
         put16(h + hsize - 0x200 + 2 * i, v);
         body += 8 * v;
@@ -84,7 +82,7 @@ static int transfer_calls(s16 id, int limit) {
     int n;
 
     for (n = 1; n <= limit; n++) {
-        s16 r = SsVabTransBodyPartly(NULL, 0x800, id);
+        s16 r = SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, id);
 
         if (r != -2) {
             return r == id ? n : -1;
@@ -146,9 +144,9 @@ static void test_transfer_counts(void) {
     /* the call before the last returns -2, the last the id, and a call after it -1 */
     h = make_head(0, 1, 2, s4, 0);
     EQ(SsVabOpenHeadSticky(h, 7, 0x1010), 7);
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 7), -2);
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 7), 7);
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 7), -1);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 7), -2);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 7), 7);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 7), -1);
     EQ(pc_snd_vab_remaining(7), 0);
 }
 
@@ -162,24 +160,24 @@ static void test_interleaved_ids(void) {
     hb = make_head(1, 1, 3, b, 0);
     EQ(SsVabOpenHeadSticky(ha, 0, 0x1010), 0);
     EQ(SsVabOpenHeadSticky(hb, 3, 0x2010), 3);
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 3), -2);
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 0), -2);
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 3), -2);
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 0), 0);        /* bank 0 finishes with its 2nd call, whatever bank 3 did between */
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 3), -2);
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 3), -2);
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 3), -2);
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 3), 3);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 3), -2);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 0), -2);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 3), -2);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 0), 0);        /* bank 0 finishes with its 2nd call, whatever bank 3 did between */
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 3), -2);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 3), -2);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 3), -2);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 3), 3);
     EQ(pc_snd_vab_open(0), 1);
     EQ(pc_snd_vab_open(3), 1);
     SsVabClose(0);
     EQ(pc_snd_vab_open(0), 0);
     EQ(pc_snd_vab_open(3), 1);
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 0), -1);       /* a closed bank */
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 0), -1);       /* a closed bank */
     /* a re-open starts the count again */
     EQ(SsVabOpenHeadSticky(ha, 0, 0x1010), 0);
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 0), -2);
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 0), 0);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 0), -2);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 0), 0);
 }
 
 static void test_other_sizes(void) {
@@ -189,14 +187,14 @@ static void test_other_sizes(void) {
     pc_snd_reset();
     h = make_head(0, 1, 1, a, 0);
     EQ(SsVabOpenHeadSticky(h, 1, 0x1010), 1);
-    EQ(SsVabTransBodyPartly(NULL, 0x1000, 1), -2);      /* [A] the bytes of a call count: 0x1000 twice is the body */
-    EQ(SsVabTransBodyPartly(NULL, 0x1000, 1), 1);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x1000, 1), -2);      /* [A] the bytes of a call count: 0x1000 twice is the body */
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x1000, 1), 1);
     EQ(SsVabOpenHeadSticky(h, 2, 0x1010), 2);
-    EQ(SsVabTransBodyPartly(NULL, 0, 2), -1);           /* [A] no bytes: refused, not an endless -2 */
-    EQ(SsVabTransBodyPartly(NULL, -4, 2), -1);
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 9), -1);       /* never opened */
-    EQ(SsVabTransBodyPartly(NULL, 0x800, -1), -1);
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 16), -1);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0, 2), -1);           /* [A] no bytes: refused, not an endless -2 */
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, -4, 2), -1);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 9), -1);       /* never opened */
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, -1), -1);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 16), -1);
 }
 
 static void test_rejects(void) {
@@ -223,19 +221,21 @@ static void test_rejects(void) {
     h = make_head(0, 1, 1, a, 0xC1F);                    /* a file one byte smaller than its head (0xC20) */
     EQ(SsVabOpenHeadSticky(h, 0, 0), -1);
     EQ(pc_snd_vab_open(0), 0);
-    h = make_head(0, 1, 1, a, 0xC20);                    /* exactly the head: accepted (a body of the table's sum, whatever the file says) */
+    h = make_head(0, 1, 1, a, 0xC20);                    /* inconsistent file/table body: rejected */
+    EQ(SsVabOpenHeadSticky(h, 0, 0), -1);
+    h = make_head(0, 1, 1, a, 0);
     EQ(SsVabOpenHeadSticky(h, 0, 0), 0);
     h = make_head(0, 128, 1, a, 0);                      /* the largest head */
     EQ(SsVabOpenHeadSticky(h, 15, 0), 15);
     /* a failed open does not disturb a bank that is open */
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 0), 0);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 0), 0);
     h = make_head(0, 1, 1, a, 0);
     put32(h, 0);
     EQ(SsVabOpenHeadSticky(h, 0, 0), -1);
     EQ(pc_snd_vab_open(0), 1);                           /* [A] the earlier open stays */
 }
 
-/* the stubs leave the head alone (Decision 3 option (a)) and read nothing of the transfer buffer */
+/* VAB processing leaves the head alone (Decision 3 option (a)). */
 static void test_head_untouched(void) {
     u16 a[2] = {0x100, 0x100};
     u8 *h = make_head(0, 2, 2, a, 0);
@@ -245,10 +245,161 @@ static void test_head_untouched(void) {
     pc_snd_reset();
     memcpy(copy, h, hsize);
     EQ(SsVabOpenHeadSticky(h, 0, 0x1010), 0);
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 0), -2);
-    EQ(SsVabTransBodyPartly(NULL, 0x800, 0), 0);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 0), -2);
+    EQ(SsVabTransBodyPartly(ps1ram + 0x8000, 0x800, 0), 0);
     SsVabClose(0);
     EQ(memcmp(copy, h, hsize), 0);
+}
+
+/* Independent sample reference: lay sample intervals down in order, then transfer a changing ring buffer.
+ * No production span/address helper is used for expected values. All head/body bytes are synthetic. */
+static void test_vab_ram(void) {
+    const u16 lengths[] = {256, 128, 252};     /* 5,088 bytes, final logical part 992 -> 1,024 bytes */
+    const u32 base = 0x28000, body = 5088, written = 5120;
+    u8 expected[5184], actual[5184], *ring = ps1ram + 0x8000;
+    u8 *h;
+    u32 pos, sample, at = base;
+
+    pc_snd_reset();
+    pc_spu_reset();
+    memset(expected, 0xCE, sizeof(expected));
+    EQ(pc_spu_write(base, expected, sizeof(expected)), 0);
+    h = make_head(0, 3, 3, lengths, 0);
+    /* Three program records and three real tone records, with VAG numbers unlike their tone indices. */
+    for (sample = 0; sample < 3; sample++) {
+        h[0x20 + sample * 16] = 1;
+        /* PS1-layout: tones start at +0x820, program stride 0x200, tone VAG number +0x16. */
+        put16(h + 0x820 + sample * 0x200 + 0x16, 3 - sample);
+    }
+    EQ(SsVabOpenHeadSticky(h, 2, base), 2);
+    for (sample = 1; sample <= 3; sample++) {
+        EQ(SsUtGetVagAddr(2, sample), at);
+        at += lengths[sample - 1] * 8;
+    }
+    EQ(at, base + body);
+    EQ(SsUtGetVagAddr(2, 0), -1);
+    EQ(SsUtGetVagAddr(2, -1), -1);
+    EQ(SsUtGetVagAddr(2, 4), -1);
+    EQ(SsUtGetVagAddr(-1, 1), -1);
+    EQ(SsUtGetVagAddr(16, 1), -1);
+    EQ(SsUtGetVagAddr(1, 1), -1);
+    /* Overwrite the original table: the copied bank table must survive slot overlap/reuse. */
+    memset(h + 0xE20, 0, 0x200);                       /* PS1-layout: three-program VAB size table */
+    EQ(SsUtGetVagAddr(2, 3), base + 3072);
+    for (pos = 0; pos < written; pos += 0x800) {
+        u32 i, part = pos < 4096 ? 2048 : 1024;
+        for (i = 0; i < 2048; i++) {
+            ring[i] = (u8)(pos / 2048 * 73 + i * 17 + 9);
+        }
+        memcpy(expected + pos, ring, part);
+        EQ(SsVabTransBodyPartly(ring, 2048, 2), pos < 4096 ? -2 : 2);
+        EQ(SsVabTransCompleted(1), 1);
+        memset(ring, 0xDD, 2048);       /* caller immediately reuses the ring */
+    }
+    EQ(pc_snd_record(PC_SND_SsVabTransBodyPartly)->calls, 3);
+    EQ(pc_snd_vab_remaining(2), 0);
+    EQ(pc_spu_read(base, actual, sizeof(actual)), 0);
+    EQ(memcmp(actual, expected, sizeof(actual)), 0);    /* includes untouched 64 bytes beyond rounded tail */
+    SsVabClose(2);
+    EQ(SsUtGetVagAddr(2, 1), -1);
+    EQ(pc_spu_read(base, actual, sizeof(actual)), 0);
+    EQ(memcmp(actual, expected, sizeof(actual)), 0);
+    h = make_head(0, 3, 3, lengths, 0);
+    EQ(SsVabOpenHeadSticky(h, 2, base + 64), 2);        /* closed id reopens */
+    EQ(SsUtGetVagAddr(2, 1), base + 64);
+    EQ(SsVabTransBodyPartly(ring, 2048, 2), -2);
+    EQ(SsVabOpenHeadSticky(h, 2, base), 2);             /* [A] open id replaced, progress reset */
+    EQ(pc_snd_vab_remaining(2), body);
+    EQ(SsUtGetVagAddr(2, 1), base);
+}
+
+static void test_vab_bounds(void) {
+    const u16 tiny[] = {1};
+    const u16 over[] = {9};
+    u8 *h, *ring = ps1ram + 0x8000;
+    u8 before[64], after[64];
+    u32 head_size = 0xE20;
+
+    pc_snd_reset();
+    h = make_head(0, 2, 1, tiny, 0);
+    EQ(SsVabOpenHeadSticky(h, 0, -1), -1);
+    EQ(SsVabOpenHeadSticky(h, 0, PC_SPU_RAM_SIZE), -1);
+    EQ(SsVabOpenHeadSticky(h, 0, PC_SPU_RAM_SIZE - 7), -1);
+    /* PS1-layout: VAB file size +0x0C, length table at head_size-512, two bytes per entry. */
+    put32(h + 12, 16);                                /* fixed header's stated size too small */
+    EQ(SsVabOpenHeadSticky(h, 0, 0), -1);
+    put32(h + 12, head_size - 1);                      /* full size table does not fit */
+    EQ(SsVabOpenHeadSticky(h, 0, 0), -1);
+    put32(h + 12, head_size + 16);                     /* table and logical body disagree */
+    EQ(SsVabOpenHeadSticky(h, 0, 0), -1);
+    put32(h + 12, head_size + 8);
+    put16(h + head_size - 512, 1);                     /* entry 0 must be zero */
+    EQ(SsVabOpenHeadSticky(h, 0, 0), -1);
+    put16(h + head_size - 512, 0);
+    put16(h + head_size - 508, 1);                     /* undeclared sample */
+    EQ(SsVabOpenHeadSticky(h, 0, 0), -1);
+    put16(h + head_size - 508, 0);
+    EQ(SsVabOpenHeadSticky(h, 0, PC_SPU_RAM_SIZE - 8), -1); /* logical extent fits, DMA tail does not */
+    EQ(pc_spu_read(PC_SPU_RAM_SIZE - 64, before, 64), 0);
+    EQ(SsVabTransBodyPartly(ring, 64, 0), -1);
+    EQ(pc_snd_vab_remaining(0), 0);
+    EQ(pc_spu_read(PC_SPU_RAM_SIZE - 64, after, 64), 0);
+    EQ(memcmp(before, after, 64), 0);
+    /* Eight logical bytes round to 64 and fit exactly. A 72-byte body rounds to
+     * 128: one 64-byte block over at the same base. Its failed reopen preserves
+     * the tiny bank, which completes and writes all 64 supplied bytes. */
+    EQ(SsVabOpenHeadSticky(h, 0, PC_SPU_RAM_SIZE - 64), 0);
+    EQ(SsVabOpenHeadSticky(make_head(1, 2, 1, over, 0), 0, PC_SPU_RAM_SIZE - 64), -1);
+    EQ(pc_snd_vab_remaining(0), 8);
+    memset(ring, 0x6A, 64);
+    EQ(SsVabTransBodyPartly(ring, 64, 0), 0);
+    EQ(pc_snd_vab_remaining(0), 0);
+    EQ(pc_spu_read(PC_SPU_RAM_SIZE - 64, after, 64), 0);
+    EQ(memcmp(ring, after, 64), 0);
+    EQ(SsVabOpenHeadSticky(h, 0, 0), 0);
+    EQ(SsVabTransBodyPartly(ring, 8, 0), -1);           /* not enough supplied bytes for rounded span */
+    EQ(SsVabTransBodyPartly(NULL, 64, 0), -1);
+    EQ(SsVabTransBodyPartly(ps1ram + PS1_RAM_SIZE - 32, 64, 0), -1);
+    EQ(pc_snd_vab_remaining(0), 8);
+    EQ(SsVabTransBodyPartly(ring, 64, 0), 0);
+    SsVabClose(-1);
+    SsVabClose(16);
+    EQ(pc_snd_vab_open(0), 1);
+}
+
+/* Seven measured body lengths, synthetic bytes/table: reproduce 634 submissions and 627 incomplete returns. */
+static void test_seven_banks(void) {
+    const u32 bodies[] = {143856, 337104, 143856, 337104, 72800, 59296, 197792};
+    u32 bank, total = 0, incomplete = 0;
+    u8 *ring = ps1ram + 0x8000;
+
+    pc_snd_reset();
+    memset(ring, 0x6A, 2048);
+    for (bank = 0; bank < 7; bank++) {
+        u16 lengths[] = {(u16)(bodies[bank] / 8)};
+        u8 *h = make_head(0, 2, 1, lengths, 0);
+        u32 left = bodies[bank], calls = 0, span = 0;
+        u8 guard[64];
+        EQ(SsVabOpenHeadSticky(h, 2, 0x2000), 2);
+        while (left) {
+            u32 logical = left > 2048 ? 2048 : left;
+            span = 0;
+            while (span < logical) span += 64;
+            EQ(SsVabTransBodyPartly(ring, 2048, 2), left > 2048 ? -2 : 2);
+            incomplete += left > 2048;
+            left -= logical;
+            calls++;
+        }
+        EQ(calls, (bodies[bank] + 2047) / 2048);
+        if (bodies[bank] == 72800) {
+            EQ(span, 1152);
+            EQ(pc_spu_read(0x2000 + 72799, guard, 33), 0);
+            EQ(guard[32], 0x6A);                       /* final 32 bytes beyond logical body copied */
+        }
+        total += calls;
+    }
+    EQ(total, 634);
+    EQ(incomplete, 627);
 }
 
 static void test_simple_returns_and_records(void) {
@@ -275,8 +426,8 @@ static void test_simple_returns_and_records(void) {
     EQ(SsUtKeyOffV(0x17), 0);
     EQ(SpuGetKeyStatus(0x20000), 0);
     EQ(SpuGetKeyStatus(1 << 20), 0);
-    EQ(SsUtGetVagAddr(0, 8), 0);
-    EQ(SsUtGetVagAddr(3, 9), 0);
+    EQ(SsUtGetVagAddr(0, 8), -1);
+    EQ(SsUtGetVagAddr(3, 9), -1);
     EQ(pc_snd_record(PC_SND_SsUtGetVagAddr)->arg[0], 3);
     EQ(pc_snd_record(PC_SND_SsUtGetVagAddr)->arg[1], 9);
 
@@ -338,194 +489,8 @@ static void test_names(void) {
 }
 
 
-/* ---- the sequence player: access numbers, play, stop, close (task m7-sndsep) ------------------------------------------------------ */
-
-static void test_sep_access_numbers(void) {
-    pc_snd_reset();
-    EQ(pc_snd_seq_table_max(), 0);
-    /* [A] no table (SsSetTableSize never called): nothing can be opened */
-    EQ(SsSepOpen(SEP_AT(0), 4, 2), -1);
-    EQ(pc_snd_record(PC_SND_SsSepOpen)->calls, 1);
-    SsSetTableSize(NULL, 4, 4);
-    EQ(pc_snd_seq_table_max(), 4);
-    /* [M] the first open on a table of 4 returned 0; the recorded arguments are the address, the bank and the SEP's sequence count */
-    EQ(SsSepOpen(SEP_AT(0), 4, 2), 0);
-    EQ(pc_snd_record(PC_SND_SsSepOpen)->arg[0], (s32)SEP_AT(0));
-    EQ(pc_snd_record(PC_SND_SsSepOpen)->arg[1], 4);
-    EQ(pc_snd_record(PC_SND_SsSepOpen)->arg[2], 2);
-    EQ(pc_snd_seq_open(0), 1);
-    EQ(pc_snd_seq_open(1), 0);
-    /* [A] the lowest free number each time, up to the table size, then -1 */
-    EQ(SsSepOpen(SEP_AT(0x100), 0, 1), 1);
-    EQ(SsSepOpen(SEP_AT(0x200), 3, 1), 2);
-    EQ(SsSepOpen(SEP_AT(0x300), 2, 1), 3);
-    EQ(SsSepOpen(SEP_AT(0x400), 2, 1), -1);
-    EQ(SsSepOpen(SEP_AT(0x400), 2, 1), -1);
-    /* a close frees its number for the next open (the lowest free one), whichever number was closed */
-    SsSepClose(1);
-    EQ(pc_snd_seq_open(1), 0);
-    EQ(pc_snd_seq_open(2), 1);
-    EQ(SsSepOpen(SEP_AT(0x500), 1, 1), 1);
-    SsSeqClose(0);                                      /* [A] the SEQ close frees a SEP's number the same way: one table */
-    EQ(pc_snd_seq_open(0), 0);
-    SsSepClose(2);
-    EQ(SsSepOpen(SEP_AT(0x600), 1, 1), 0);
-    EQ(SsSepOpen(SEP_AT(0x700), 1, 1), 2);
-    EQ(SsSepOpen(SEP_AT(0x800), 1, 1), -1);
-    /* a close of a number that is not open, out of range or negative is ignored and changes nothing else */
-    SsSepClose(9);
-    SsSepClose(-1);
-    SsSeqClose(32);
-    SsSeqClose(31);
-    EQ(pc_snd_seq_open(0) + pc_snd_seq_open(1) + pc_snd_seq_open(2) + pc_snd_seq_open(3), 4);
-    SsSepClose(3);
-    SsSepClose(3);                                      /* twice */
-    EQ(pc_snd_seq_open(3), 0);
-    EQ(SsSepOpen(SEP_AT(0x900), 15, 0), 3);               /* bank 15 is the last valid id; a SEP of 0 sequences is not refused */
-    EQ(pc_snd_record(PC_SND_SsSepClose)->calls, 6);
-    EQ(pc_snd_record(PC_SND_SsSepClose)->arg[0], 3);
-    EQ(pc_snd_record(PC_SND_SsSeqClose)->calls, 3);
-    EQ(pc_snd_record(PC_SND_SsSeqClose)->arg[0], 31);
-}
-
-static void test_sep_rejects(void) {
-    pc_snd_reset();
-    SsSetTableSize(NULL, 4, 4);
-    EQ(SsSepOpen(SEP_AT(0), 16, 2), -1);              /* [A] a bank id outside 0..15 */
-    EQ(SsSepOpen(SEP_AT(0), -1, 2), -1);
-    EQ(pc_snd_seq_open(0), 0);                          /* a refused open takes no number */
-    EQ(SsSepOpen(SEP_AT(0), 0, 2), 0);
-    /* the table size is clamped to 0..32 and a smaller one stops new opens without closing the open ones */
-    SsSetTableSize(NULL, 99, 4);
-    EQ(pc_snd_seq_table_max(), 32);
-    SsSetTableSize(NULL, -3, 4);
-    EQ(pc_snd_seq_table_max(), 0);
-    EQ(pc_snd_seq_open(0), 1);
-    EQ(SsSepOpen(SEP_AT(0), 0, 2), -1);
-    SsSetTableSize(NULL, 32, 16);
-    {
-        int i, got = 0, none = 0;
-
-        pc_snd_reset();
-        SsSetTableSize(NULL, 32, 16);
-        for (i = 0; i < 34; i++) {
-            s16 a = SsSepOpen(SEP_AT(0) + (u32)i, 1, 1);
-
-            got += a == i;
-            none += a == -1;
-        }
-        EQ(got, 32);
-        EQ(none, 2);
-    }
-}
-
-static void test_sep_play_stop_eos(void) {
-    pc_snd_reset();
-    SsSetTableSize(NULL, 4, 4);
-    EQ(SsSepOpen(SEP_AT(0), 4, 2), 0);
-    EQ(SsSepOpen(SEP_AT(0x100), 0, 2), 1);
-    /* opened and not started: not playing ([A]) */
-    EQ(SsIsEos(0, 0), 0);
-    /* [M] the recorded play was (0, 0, 1, 1) and SsIsEos(0, 0) stayed 1 on 299 polls */
-    SsSepPlay(0, 0, 1, 1);
-    EQ(pc_snd_record(PC_SND_SsSepPlay)->calls, 1);
-    EQ(pc_snd_record(PC_SND_SsSepPlay)->arg[0], 0);
-    EQ(pc_snd_record(PC_SND_SsSepPlay)->arg[1], 0);
-    EQ(pc_snd_record(PC_SND_SsSepPlay)->arg[2], 1);
-    EQ(pc_snd_record(PC_SND_SsSepPlay)->arg[3], 1);
-    {
-        int i, ones = 0;
-
-        for (i = 0; i < 299; i++) {
-            ones += SsIsEos(0, 0) == 1;
-        }
-        EQ(ones, 299);
-    }
-    EQ(SsIsEos(0, 1), 0);                               /* the other sequence of the SEP */
-    EQ(SsIsEos(1, 0), 0);                               /* the other access number */
-    EQ(pc_snd_record(PC_SND_SsIsEos)->calls, 302);
-    EQ(pc_snd_record(PC_SND_SsIsEos)->arg[0], 1);
-    EQ(pc_snd_record(PC_SND_SsIsEos)->arg[1], 0);
-    /* a loop count of 0 (bit 7 of the sound command) changes nothing the stub keeps */
-    SsSepPlay(0, 1, 1, 0);
-    EQ(SsIsEos(0, 1), 1);
-    EQ(SsIsEos(0, 0), 1);
-    /* pause (play_mode 0) ends one, an unknown mode changes nothing, an unopened access number or a sequence out of range is ignored */
-    SsSepPlay(0, 1, 0, 0);
-    EQ(SsIsEos(0, 1), 0);
-    EQ(SsIsEos(0, 0), 1);
-    SsSepPlay(0, 0, 2, 0);
-    EQ(SsIsEos(0, 0), 1);
-    SsSepPlay(2, 0, 1, 1);
-    SsSepPlay(-1, 0, 1, 1);
-    SsSepPlay(0, 32, 1, 1);
-    SsSepPlay(0, -1, 1, 1);
-    EQ(SsIsEos(2, 0), 0);
-    EQ(SsIsEos(-1, 0), 0);
-    EQ(SsIsEos(0, 32), 0);
-    EQ(SsIsEos(0, -1), 0);
-    EQ(pc_snd_seq_playing(0, 0), 1);
-    EQ(pc_snd_seq_playing(0, 31), 0);
-    SsSepPlay(1, 31, 1, 1);                             /* the last sequence number the stub tracks */
-    EQ(SsIsEos(1, 31), 1);
-    /* stop: the SEQ-kind call stops everything of the access number, the SEP-kind call one sequence of it */
-    SsSepPlay(0, 1, 1, 1);
-    _SsSndPlay_8007013c(0, 1);
-    EQ(SsIsEos(0, 1), 0);
-    EQ(SsIsEos(0, 0), 1);
-    EQ(pc_snd_record(PC_SND__SsSndPlay_8007013c)->arg[0], 0);
-    EQ(pc_snd_record(PC_SND__SsSndPlay_8007013c)->arg[1], 1);
-    SsSepPlay(0, 1, 1, 1);
-    func_80070114(0);
-    EQ(SsIsEos(0, 0), 0);
-    EQ(SsIsEos(0, 1), 0);
-    EQ(SsIsEos(1, 31), 1);                              /* another access number is not touched */
-    EQ(pc_snd_record(PC_SND_func_80070114)->calls, 1);
-    EQ(pc_snd_record(PC_SND_func_80070114)->arg[0], 0);
-    func_80070114(2);                                   /* not open: ignored */
-    _SsSndPlay_8007013c(2, 0);
-    _SsSndPlay_8007013c(-1, -1);
-    _SsSndPlay_8007013c(1, 99);
-    EQ(SsIsEos(1, 31), 1);
-    /* close ends the playing and the number's reuse starts clean */
-    SsSepPlay(0, 0, 1, 1);
-    SsSepClose(0);
-    EQ(SsIsEos(0, 0), 0);
-    EQ(SsSepOpen(SEP_AT(0x200), 3, 1), 0);
-    EQ(SsIsEos(0, 0), 0);
-    EQ(pc_snd_seq_playing(0, 0), 0);
-    SsSeqClose(1);
-    EQ(SsIsEos(1, 31), 0);
-}
-
-/* the volume calls and the mono switch: recorded, nothing else */
-static void test_sep_volumes(void) {
-    pc_snd_reset();
-    SsSetTableSize(NULL, 4, 4);
-    EQ(SsSepOpen(SEP_AT(0), 4, 2), 0);
-    SsSepPlay(0, 0, 1, 1);
-    func_80070694(0, 0, 0x64, 0x64);                    /* [M] the recorded call, 299 times */
-    func_80070694(3, 1, 0x7F, 0x20);
-    func_80070634(2, 0x30, 0x31);
-    SsSetMono();
-    EQ(pc_snd_record(PC_SND_func_80070694)->calls, 2);
-    EQ(pc_snd_record(PC_SND_func_80070694)->arg[0], 3);
-    EQ(pc_snd_record(PC_SND_func_80070694)->arg[1], 1);
-    EQ(pc_snd_record(PC_SND_func_80070694)->arg[2], 0x7F);
-    EQ(pc_snd_record(PC_SND_func_80070694)->arg[3], 0x20);
-    EQ(pc_snd_record(PC_SND_func_80070634)->calls, 1);
-    EQ(pc_snd_record(PC_SND_func_80070634)->arg[1], 0x30);
-    EQ(pc_snd_record(PC_SND_func_80070634)->arg[2], 0x31);
-    EQ(pc_snd_record(PC_SND_SsSetMono)->calls, 1);
-    EQ(SsIsEos(0, 0), 1);                               /* no effect on the sequence */
-    EQ(pc_snd_seq_open(3), 0);                          /* nor does a volume call open an access number */
-    /* a reset forgets the table, the open numbers and the records */
-    pc_snd_reset();
-    EQ(pc_snd_seq_table_max(), 0);
-    EQ(pc_snd_seq_open(0), 0);
-    EQ(pc_snd_record(PC_SND_func_80070694)->calls, 0);
-    EQ(pc_snd_record(PC_SND_func_80070694)->arg[3], 0);
-}
+/* Public-format synthetic sequence tests live in seqtest.c. */
+void pc_sndtest_sequences(void);
 
 /* ---- loud failure: a head that is not in ps1ram ---------------------------------------------------------------------------- */
 
@@ -563,17 +528,53 @@ static void test_head_outside_ram(void) {
     } else {
         EQ(strstr(last_message, "outside ps1ram") != NULL, 1);
     }
+    /* Fixed header fits, but program/tone/table extent crosses the end of ps1ram. */
+    end_of_ram = ps1ram + PS1_RAM_SIZE - 32;
+    /* PS1-layout: VAB form +0, file size +0x0C, program count +0x12, VAG count +0x16. */
+    put32(end_of_ram, 0x56414270u);
+    put32(end_of_ram + 12, 0x10000);
+    put16(end_of_ram + 18, 3);
+    put16(end_of_ram + 22, 1);
+    if (setjmp(fatal_jmp) == 0) {
+        SsVabOpenHeadSticky(end_of_ram, 0, 0);
+        EQ(1, 0);
+    } else {
+        EQ(strstr(last_message, "outside ps1ram") != NULL, 1);
+    }
     expecting = 0;
     ps1_set_fatal_hook(old);
 }
 
 /* ---- the replay -------------------------------------------------------------------------------------------------------------- */
 
+/* API-return replay has no score bytes or clock. Supply explicit synthetic empty scores for opens, just as it
+ * supplies synthetic VH metadata. This mode does not claim sequence-event or EOS timing comparison (S12). */
+static int replay_score(u32 addr, int count, int is_sep) {
+    u32 off=addr & 0x1FFFFFFFu, size;
+    u8 *p;
+    int i;
+    if (count<1 || count>32) return 0;
+    size=is_sep ? 6+17u*count : 19;
+    if (off>=PS1_RAM_SIZE || size>PS1_RAM_SIZE-off ||
+        (addr>=PS1_RAM_SIZE && addr-off!=PS1_KSEG0_BASE && addr-off!=PS1_KSEG1_BASE)) return 0;
+    p=ps1ram+off;memset(p,0,size);memcpy(p,"pQES",4);
+    if(is_sep) for(i=0;i<count;i++){
+        /* PS1-layout: SEP record +6+i*17: id +0, resolution +2, tempo +4, meter +7/+8,
+         * size +9, four-byte EOT +13. All omitted high bytes are zeroed above. */
+        u8*r=p+6+i*17;r[1]=i;r[3]=48;r[4]=7;r[5]=0xA1;r[6]=0x20;r[7]=4;r[8]=2;r[12]=4;r[14]=255;r[15]=0x2F;
+    } else {
+        /* PS1-layout: SEQ version +4, resolution +8, tempo +10, meter +13/+14, four-byte EOT +15. */
+        p[7]=1;p[9]=48;p[10]=7;p[11]=0xA1;p[12]=0x20;p[13]=4;p[14]=2;p[16]=255;p[17]=0x2F;
+    }
+    return 1;
+}
+
 static int replay(const char *in_path, const char *out_path) {
     FILE *in = fopen(in_path, "r"), *out = fopen(out_path, "w");
     char line[512];
     u8 *head = NULL;
     int n = 0;
+    u32 replay_head_size = 0;
 
     if (!in || !out) {
         fprintf(stderr, "pc-sndtest: cannot open %s: %s\n", !in ? in_path : out_path, strerror(errno));
@@ -600,6 +601,12 @@ static int replay(const char *in_path, const char *out_path) {
             {
                 u32 hsize = 0x20 + 0x800 + 0x200 * ps + 0x200, k;
 
+                if ((uintptr_t)head < (uintptr_t)ps1ram ||
+                    (uintptr_t)head - (uintptr_t)ps1ram > PS1_RAM_SIZE - hsize) {
+                    fprintf(stderr, "pc-sndtest: replay head outside RAM\n");
+                    return 2;
+                }
+                replay_head_size = hsize;
                 memset(head, 0xA5, hsize);
                 put32(head, 0x56414270u);
                 put32(head + 0x0C, fsize);
@@ -607,10 +614,21 @@ static int replay(const char *in_path, const char *out_path) {
                 put16(head + 0x14, 0);
                 put16(head + 0x16, vs);
                 for (k = 0; k < 256; k++) {
-                    put16(head + hsize - 0x200 + 2 * k, k < vagn ? sizes[k] : 0);
+                    put16(head + hsize - 0x200 + 2 * k, k >= 1 && k <= vagn ? sizes[k - 1] : 0);
                 }
             }
             continue;
+        }
+        {
+            unsigned index, size;
+            if (sscanf(line, "vag %u %u", &index, &size) == 2) {
+                if (!head || !replay_head_size || index >= 256 || size > 65535) {
+                    fprintf(stderr, "pc-sndtest: bad VAG size line\n");
+                    return 2;
+                }
+                put16(head + replay_head_size - 512 + index * 2, size);
+                continue;
+            }
         }
         if (sscanf(line, "call %u %63s %x %x %x %x", &seq, fn, &a[0], &a[1], &a[2], &a[3]) != 6) {
             fprintf(stderr, "pc-sndtest: bad line: %s", line);
@@ -629,16 +647,16 @@ static int replay(const char *in_path, const char *out_path) {
             case PC_SND_SsVabOpenHeadSticky:
                 ret = SsVabOpenHeadSticky(head ? PS1_P(u8, a[0]) : NULL, (s16)a[1], (s32)a[2]);
                 break;
-            case PC_SND_SsVabTransBodyPartly: ret = SsVabTransBodyPartly(NULL, (s32)a[1], (s16)a[2]); break;
+            case PC_SND_SsVabTransBodyPartly: ret = SsVabTransBodyPartly(PS1_P(u8, a[0]), (s32)a[1], (s16)a[2]); break;
             case PC_SND_SsVabTransCompleted: ret = SsVabTransCompleted((s32)a[0]); break;
             case PC_SND_SpuGetKeyStatus: ret = SpuGetKeyStatus((s32)a[0]); break;
             case PC_SND_SsUtGetVagAddr: ret = SsUtGetVagAddr((s16)a[0], (s16)a[1]); break;
-            case PC_SND_SsSepOpen: ret = SsSepOpen(a[0], (s16)a[1], (s16)a[2]); break;
+            case PC_SND_SsSepOpen: replay_score(a[0],(s16)a[2],1); ret = SsSepOpen(a[0], (s16)a[1], (s16)a[2]); break;
             case PC_SND_SsIsEos: ret = SsIsEos((s16)a[0], (s16)a[1]); break;
             case PC_SND_SsSepPlay: SsSepPlay((s16)a[0], (s16)a[1], (s8)a[2], (s16)a[3]); has = 0; break;
             case PC_SND_SsSepClose: SsSepClose((s16)a[0]); has = 0; break;
             case PC_SND_SsSeqClose: SsSeqClose((s16)a[0]); has = 0; break;
-            case PC_SND_SsSeqOpen: ret = SsSeqOpen(a[0], (s16)a[1]); break;
+            case PC_SND_SsSeqOpen: replay_score(a[0],1,0); ret = SsSeqOpen(a[0], (s16)a[1]); break;
             case PC_SND_SsSeqPlay: SsSeqPlay((s16)a[0], (s8)a[1], (s16)a[2]); has = 0; break;
             case PC_SND_func_80070114: func_80070114((s32)a[0]); has = 0; break;
             case PC_SND__SsSndPlay_8007013c: _SsSndPlay_8007013c((s32)a[0], (s32)a[1]); has = 0; break;
@@ -695,12 +713,12 @@ int main(int argc, char **argv) {
     test_other_sizes();
     test_rejects();
     test_head_untouched();
+    test_vab_ram();
+    test_vab_bounds();
+    test_seven_banks();
     test_simple_returns_and_records();
     test_names();
-    test_sep_access_numbers();
-    test_sep_rejects();
-    test_sep_play_stop_eos();
-    test_sep_volumes();
+    pc_sndtest_sequences();
     test_head_outside_ram();
     if (n_failed) {
         printf("pc-sndtest: FAIL (%d of %d checks)\n", n_failed, n_checks);

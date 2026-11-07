@@ -136,7 +136,9 @@ TREE = ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c", "s
         "src/pc/libgtetest/libgtetest.c", "src/pc/psyq/libsnd.c", "src/pc/psyq/libspu.c", "src/pc/sndtest/sndtest.c",
         "src/pc/sdl/video.c", "src/pc/game/frontend.c", "src/pc/videotest/videotest.c", "src/pc/gpu/display.c", "src/pc/gpu/png.c",
         "src/pc/gpu/framedump.c", "src/pc/functest/main.c", "src/pc/functest/Model_table_entry.c",
-        "src/pc/card/mcd.c", "src/pc/card/card_model.c", "src/pc/psyq/libcard.c", "src/pc/cardtest/cardtest.c"]
+        "src/pc/card/mcd.c", "src/pc/card/card_model.c", "src/pc/psyq/libcard.c", "src/pc/cardtest/cardtest.c",
+        "src/pc/spu/spu_ram.c", "src/pc/spu/adpcm.c", "src/pc/spu/adsr.c", "src/pc/spu/voice.c", "src/pc/spu/mix.c",
+        "src/pc/spu/reverb.c", "src/pc/sputest/sputest.c"]
 
 
 def make_tree(tmp_path, files=TREE):
@@ -174,16 +176,18 @@ def edges(text):
 
 def test_sources_are_split_into_game_runtime_and_selftest(tmp_path):
     (game, runtime, sdl, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-     padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, videotest, functest, cardtest) = configure_pc.pc_sources(make_tree(tmp_path))
+     padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, sputest, videotest, functest, cardtest) = configure_pc.pc_sources(make_tree(tmp_path))
     assert game == ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c"]     # LOGO's is out
     assert runtime == ["src/pc/card/card_model.c", "src/pc/card/mcd.c", "src/pc/cd/cd_drive.c", "src/pc/cd/cd_image.c", "src/pc/cd/xa.c", "src/pc/data/chunk.c",
                        "src/pc/data/datawalk.c", "src/pc/gpu/display.c", "src/pc/gpu/framedump.c", "src/pc/gpu/gpu_classic.c", "src/pc/gpu/gpu_soft.c", "src/pc/gpu/png.c", "src/pc/gte/gte.c", "src/pc/psyq/libapi.c", "src/pc/psyq/libcard.c", "src/pc/psyq/libcd.c",
                        "src/pc/psyq/libetc.c", "src/pc/psyq/libgpu.c", "src/pc/psyq/libgte.c", "src/pc/psyq/libkernel.c", "src/pc/psyq/libsnd.c", "src/pc/psyq/libspu.c", "src/pc/psyq/libsys.c",
                        "src/pc/runtime/clock.c",
                        "src/pc/runtime/coro.c", "src/pc/runtime/missing.c", "src/pc/runtime/pad.c", "src/pc/runtime/ps1ram.c",
-                       "src/pc/runtime/r4.c"]
+                       "src/pc/runtime/r4.c", "src/pc/spu/adpcm.c", "src/pc/spu/adsr.c", "src/pc/spu/mix.c", "src/pc/spu/reverb.c", "src/pc/spu/spu_ram.c",
+                       "src/pc/spu/voice.c"]
     assert libgtetest == ["src/pc/libgtetest/libgtetest.c"] and "src/pc/libgtetest/libgtetest.c" not in runtime
     assert sndtest == ["src/pc/sndtest/sndtest.c"] and "src/pc/sndtest/sndtest.c" not in runtime
+    assert sputest == ["src/pc/sputest/sputest.c"] and "src/pc/sputest/sputest.c" not in runtime
     assert pcgame == ["src/pc/game/frontend.c", "src/pc/game/pc_main.c"] and "src/pc/game/pc_main.c" not in runtime
     assert functest == ["src/pc/functest/Model_table_entry.c", "src/pc/functest/main.c"] and "src/pc/functest/main.c" not in runtime
     assert cardtest == ["src/pc/cardtest/cardtest.c"] and "src/pc/cardtest/cardtest.c" not in runtime
@@ -268,7 +272,13 @@ def test_archives_hold_the_right_objects(tmp_path):
         "build/pc/obj/src/pc/runtime/missing.o",
         "build/pc/obj/src/pc/runtime/pad.o",
         "build/pc/obj/src/pc/runtime/ps1ram.o",
-        "build/pc/obj/src/pc/runtime/r4.o"]
+        "build/pc/obj/src/pc/runtime/r4.o",
+        "build/pc/obj/src/pc/spu/adpcm.o",
+        "build/pc/obj/src/pc/spu/adsr.o",
+        "build/pc/obj/src/pc/spu/mix.o",
+        "build/pc/obj/src/pc/spu/reverb.o",
+        "build/pc/obj/src/pc/spu/spu_ram.o",
+        "build/pc/obj/src/pc/spu/voice.o"]
     assert e["build/pc/libgame.a"][0] == "ar"
 
 
@@ -303,7 +313,7 @@ def test_link_command_order_and_flags(tmp_path):
     assert "-m64 -no-pie -o $out $objs $libs $syms -T src/pc/runtime/arena.ld" in cmd
     assert "pkg-config --static --libs sdl3" in cmd and "PKG_CONFIG_PATH=build/pc/sdl3/install/lib/pkgconfig" in cmd
     e = edges(text)["build/pc/pc_selftest"][2]
-    assert e["libs"] == "build/pc/libpcrt.a build/pc/libgame.a" and e["syms"] == "build/pc/syms.ld"
+    assert e["libs"] == "build/pc/libpcsdl.a build/pc/libpcrt.a build/pc/libgame.a" and e["syms"] == "build/pc/syms.ld"
     assert e["objs"] == "build/pc/obj/src/pc/selftest/selftest.o"
 
 
@@ -404,7 +414,7 @@ def test_xa_programs_and_the_decoder(tmp_path):
     cflags = e["build/pc/obj/src/pc/xacheck/xacheck.o"][2]["cflags"]
     assert f'-DPC_REPO_ROOT="{tmp_path.resolve()}"' in shlex.split(cflags)
     assert not any("PC_REPO_ROOT" in v[2].get("cflags", "") for k, v in e.items()
-                   if not any(u in k for u in ("xacheck", "pc/game/", "cdtest/", "videotest/", "gpusoft/", "cardtest/")) and len(v) > 2)
+                   if not any(u in k for u in ("xacheck", "pc/game/", "cdtest/", "videotest/", "gpusoft/", "cardtest/", "selftest/")) and len(v) > 2)
     for unit in ("xacheck/xacheck", "game/pc_main", "cdtest/cdtest", "gpusoft/playscenes"):
         key = f"build/pc/obj/src/pc/{unit}.o"
         if key in e:
@@ -540,6 +550,98 @@ def test_data_programs_and_the_loader(tmp_path):
     assert "pc_datatest" in pc and "pc_datacheck" not in pc
 
 
+PC_STEP_NAMES = ("build_sdl3", "configure_pc", "pc_selftest")
+
+
+def pc_step_tokens(text):
+    """The PC step names (PC_STEP_NAMES) that occur anywhere in `text` as a raw substring, comments, strings and heredocs included.
+
+    It catches a forbidden step written literally anywhere in the script, and deliberately does not try to catch a step assembled
+    at run time from pieces (out of scope: the test guards against accidental inclusion, not an adversarial script).
+    """
+    return [step for step in PC_STEP_NAMES if step in text]
+
+
+PC_STEP_PROBES = [  # every one names a step somewhere in its raw text, so every one is flagged
+    # executed calls
+    "tools/configure_pc.py --build build/pc\n",
+    "make tools && .venv/bin/python tools/configure_pc.py\n",
+    "n=${#items[@]}; python3 tools/build_sdl3.py\n",
+    "echo \"a # b\"; pc_selftest\n",
+    # the m7-sdl3test1 reviews' probes: r1 (a `<<` in quotes), r2 (a heredoc line continued, and arithmetic `<<`)
+    "echo \"<<'EOF'\"\npython3 tools/configure_pc.py # executed call\n",
+    "cat <<'EOF' \\\n; python3 tools/configure_pc.py\nliteral\nEOF\n",
+    "echo \"$((1 << 2))\"\npython3 tools/configure_pc.py\n",
+    # r3: an escaped blank or operator before `#`, and a `cat` that is a shell function running its heredoc
+    "echo \\ #; python3 tools/configure_pc.py\n",
+    "echo \;#; python3 tools/configure_pc.py\n",
+    "echo \\(#; python3 tools/configure_pc.py\n",
+    "cat() { bash; }\ncat <<'EOF'\npython3 tools/configure_pc.py\nEOF\n",
+    # r4: a `#` line inside multiline data that the script then runs (ANSI-C quoting with a backslash-newline, a trimmed heredoc)
+    "S=$'echo a\\x5c\n#; pc_selftest\n'\nbash -c \"$S\"\n",
+    "S=$(cat <<'EOF'\n# pc_selftest\nEOF\n)\nbash -c \"${S#??}\"\n",
+    # the probes of the earlier helpers' own tests
+    "echo '<<\"EOF\"'\npython3 tools/configure_pc.py\n",
+    "cat \\<<EOF\npython3 tools/configure_pc.py\n",
+    "cat <<<'EOF'\npython3 tools/configure_pc.py\n",
+    "(( x = 1 << 2 ))\npython3 tools/configure_pc.py\n",
+    "echo $'it\\'s # x'; python3 tools/configure_pc.py\n",
+    "echo \"$(echo \"a # b\")\"; pc_selftest\n",
+    "echo \"`echo \"a # b\"`\"; pc_selftest\n",
+    "cat <<EOF\nit's\nEOF\necho ' # '; pc_selftest\n",
+    "cat <<'EOF' \f; python3 tools/configure_pc.py\nliteral\nEOF\n",
+    "cat <<'EOF'; echo \"a\nb\"; python3 tools/configure_pc.py\nliteral\nEOF\n",
+    "echo `echo a # b`; pc_selftest\n",
+    "echo $(echo a # b\npc_selftest\n)\n",
+    "echo $[1<<2]\npython3 tools/configure_pc.py\n",
+    "echo ${x:-<<'EOF'}\npython3 tools/configure_pc.py\n",
+    "bash <<'EOF'\npython3 tools/configure_pc.py\nEOF\n",
+    "cat <<EOF\n$(python3 tools/configure_pc.py)\nEOF\n",
+    "echo a\\\n#; python3 tools/configure_pc.py\n",
+    "echo a \\\n# configure_pc.py\n",
+    "x=$'a\\\\\n# configure_pc.py\n'\n",
+    "x=\"\n# $(python3 tools/configure_pc.py)\"\n",
+    "cat <<EOF\n# $(python3 tools/configure_pc.py)\nEOF\n",
+    "x=`\n# a `; python3 tools/configure_pc.py\n",
+    "x=${y:-\n# a }; python3 tools/configure_pc.py\n",
+    "S='echo \"\n# \"; python3 tools/configure_pc.py\n'\nbash -c \"$S\"\n",
+    "x=1  # then configure_pc.py\n",
+    "cat <<'EOF'\n  (no configure_pc.py here)\nEOF\n",
+    "\f# configure_pc.py\n",
+    # full-line comments too: the check reads the raw text, so a comment that names a step is reworded
+    "# no configure_pc.py, no Ninja here\n",
+    "  # pc_selftest would run here\n",
+    "\t\t# build_sdl3 (the long part) runs elsewhere\n",
+    "make check \\\n  -j16\n# then configure_pc.py, not here\n",
+    "echo a \\ \n# configure_pc.py\n",
+    "if true; then\n  # their *_check.py --no-build (no configure_pc.py, no Ninja here)\n  :\nfi\n",
+    "# configure_pc.py",  # no newline at the end
+]
+
+
+@pytest.mark.parametrize("script", PC_STEP_PROBES)
+def test_pc_step_tokens_flags_every_probe(script):
+    assert pc_step_tokens(script)
+
+
+@pytest.mark.parametrize("script", [
+    "",
+    "# no PC configure step, no Ninja here\n",
+    "make check \\\n  -j16\n# then the PC configure step, not here\n",
+    "make -o pc -o pc-san pc-cd\n",
+])
+def test_pc_step_tokens_passes_a_script_without_a_step_name(script):
+    assert pc_step_tokens(script) == []
+
+
+def test_pc_step_tokens_names_each_step_found():
+    assert pc_step_tokens("pc_selftest\n# build_sdl3\n") == ["build_sdl3", "pc_selftest"]
+
+
+def test_ci_local_names_no_pc_step():
+    assert pc_step_tokens((ROOT / "tools/ci_local.sh").read_text()) == []
+
+
 def test_sdl3_edge_runs_alone_and_only_from_the_pc_graph(tmp_path):
     text, _ = generate(tmp_path)
     flat = text.replace("$\n    ", "")
@@ -549,8 +651,7 @@ def test_sdl3_edge_runs_alone_and_only_from_the_pc_graph(tmp_path):
     assert ": sdl3 bin/.sdl3-src.sha256" in sdl_edge
     # nothing of the matching build knows about it (the plan: no pc* step from make, make check, make tools or ci_local.sh)
     for name in ("configure.py", "tools/ci_local.sh", "tools/fetch.py"):
-        body = (ROOT / name).read_text()
-        assert not any(step in body for step in ("build_sdl3", "configure_pc", "pc_selftest")), name
+        assert pc_step_tokens((ROOT / name).read_text()) == [], name
     mk = (ROOT / "Makefile").read_text()
     for target in ("all", "configure", "disc", "check", "tools", "extract", "smoke"):
         m = re.search(rf"^{target}:(.*)$", mk, re.M)
@@ -650,13 +751,27 @@ def test_sound_stub_test_program_links_the_runtime_only(tmp_path):
     assert "build/pc/pc_sndtest" in e["pc"][1].split()
 
 
+def test_software_spu_test_program_links_the_runtime_only(tmp_path):
+    text, _ = generate(tmp_path)
+    e = edges(text)
+    flat = text.replace("$\n    ", "")
+    rt = e["build/pc/libpcrt.a"][1]
+    assert "obj/src/pc/spu/adpcm.o" in rt and "obj/src/pc/spu/adsr.o" in rt and "obj/src/pc/spu/voice.o" in rt and "sputest" not in rt
+    prog = e["build/pc/pc_sputest"]
+    link = [ln for ln in flat.splitlines() if ln.startswith("build build/pc/pc_sputest:")][0]
+    assert prog[0] == "linkrt" and prog[2]["libs"] == "build/pc/libpcrt.a"
+    assert "libSDL3" not in link and "libgame.a" not in link and "arena.ld" in link
+    assert "obj/src/pc/sputest/sputest.o" in link
+    assert "build/pc/pc_sputest" in e["pc"][1].split()
+
+
 def test_without_a_selftest_the_default_is_the_libraries(tmp_path):
     text, _ = generate(tmp_path, [f for f in TREE if "selftest" not in f and "gputest" not in f
                                                   and "gpusoft/" not in f and "gtetest" not in f
                                                   and "cdtest" not in f and "cdcheck" not in f
                                                   and "xatest" not in f and "xacheck" not in f and "xaplay" not in f
                                                   and "padtest" not in f and "padinput" not in f and "datatest" not in f
-                                                      and "datacheck" not in f and "santest" not in f and "threadtest" not in f and "sndtest" not in f and "/sdl/" not in f
+                                                      and "datacheck" not in f and "santest" not in f and "threadtest" not in f and "sndtest" not in f and "sputest" not in f and "/sdl/" not in f
                                                       and "pc_main" not in f and "frontend" not in f and "videotest" not in f and "functest" not in f and "cardtest" not in f])
     assert "default libs" in text and "pc_selftest" not in text and "pc_gputest" not in text
     assert "pc_gpusoft" not in text and "pc_gtetest" not in text
@@ -697,7 +812,7 @@ def test_ninja_accepts_the_file_and_plans_every_object(tmp_path):
     (bd / "build.ninja").write_text(text.replace("  pool = console\n", ""))
     r = subprocess.run(["ninja", "-n", "-f", "build/pc/build.ninja"], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr + r.stdout
-    assert r.stdout.count("CC ") == 59 and "OVL st05" in r.stdout and "CLOSURE" in r.stdout and "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
+    assert r.stdout.count("CC ") == 66 and "OVL st05" in r.stdout and "CLOSURE" in r.stdout and "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
     assert "LINK build/pc/pc_gputest" in r.stdout and "LINK build/pc/pc_gpusoft" in r.stdout
     assert "LINK build/pc/pc_gtetest" in r.stdout
 

@@ -110,7 +110,7 @@ void func_80104F1C(StgHdlRec *arg0);
 void func_80104FB4(StgHdlRec *arg0);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
-void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8010D400(StgRec *);
 extern u32 D_80116864[];
 extern u16 Game_stage;
@@ -222,7 +222,7 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *rec);
 void func_8010B2CC(StgRec *arg0);
-void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void func_8010B7DC(StgRec *arg0);
 s32 func_8001A050(s32, StgPos *);
@@ -968,42 +968,43 @@ extern u8 D_80117200[];
 /* D_801171F0 entry (state 0): state 0 starts the hop (counter 0x40, vertical speed -0x40, acceleration 1, bounce index 0); state 1
  * flies until the speed is 0, then starts the bounce; state 2 counts the bounce down and, every 0x20 frames, takes the next
  * acceleration of D_80117200 (1, 1, -1, -1). Every state adds the speed to the 16.16 height and moves the object. */
-void func_80110148(StgRec *arg0) {
-    u16 *p = (u16 *)((u8 *)arg0 + 0xBC); /* PS1-layout: p[2] is the counter halfword at +0xC0, p[3] the bounce index at +0xC2 */
+void func_80110148(StgRec *rec) {
+    u16 *p = (u16 *)((u8 *)rec + 0xBC); /* PS1-layout: p[2] is the counter halfword at +0xC0, p[3] the bounce index at +0xC2 */
     s16 speed; /* codegen: the halfword sum kept narrow for the << 12 (an s32 local changes 26 lines, 308 -> 292 bytes) */
 
-    switch (arg0->state) {
+    switch (rec->state) {
     case 0:
-        arg0->state++;
-        *(s16 *)&arg0->fC0 = 0x40;
-        arg0->f46 = -0x40;
-        arg0->f4E = 1;
-        *(s16 *)((u8 *)arg0 + 0xC2) = 0; /* PS1-layout */
+        rec->state++;
+        *(s16 *)&rec->fC0 = 0x40;
+        rec->f46 = -0x40;
+        rec->f4E = 1;
+        *(s16 *)((u8 *)rec + 0xC2) = 0; /* PS1-layout */
     case 1:
-        if (arg0->f46 != 0) { /* the move repeats the tail below: written in each arm, the original jumps to the shared tail */
-            speed = arg0->f46 + arg0->f4E;
-            arg0->f46 = speed;
-            ((StgMove *)arg0)->fix.y += (s32)((u32)speed << 12);
-            func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
+        if (rec->f46 != 0) { /* the move repeats the tail below: written in each arm, the original jumps to the shared tail */
+            speed = rec->f46 + rec->f4E;
+            rec->f46 = speed;
+            ((StgMove *)rec)->fix.y += (s32)((u32)speed << 12);
+            func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
             break;
         }
-        arg0->state++;
+        rec->state++;
         p[2] = 0;
     case 2:
         p[2]--;
         if ((s16)p[2] < 0) {
             p[3] = (p[3] + 1) & 3;
-            arg0->f4E = (s8)D_80117200[p[3]]; /* the table holds signed bytes (1, 1, -1, -1): the sign extension is the original's (without the cast 5 lines change, 308 -> 300 bytes) */
+            rec->f4E = (s8)D_80117200[p[3]]; /* the table holds signed bytes (1, 1, -1, -1): the sign extension is the original's (without the cast 5 lines change, 308 -> 300 bytes) */
             p[2] = 0x1F;
         }
-        speed = arg0->f46 + arg0->f4E;
-        arg0->f46 = speed;
-        ((StgMove *)arg0)->fix.y += (s32)((u32)speed << 12);
-        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
+        speed = rec->f46 + rec->f4E;
+        rec->f46 = speed;
+        ((StgMove *)rec)->fix.y += (s32)((u32)speed << 12);
+        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         break;
     }
 }
 
+/* No-op handler; leaves the supplied record unchanged. */
 void func_8011027C(StgRec *rec) {}
 
 /* The walk table: 0x10-byte rows from D_80117204, split by field (the original names each column): the target point x, y, z (D_80117204, D_80117206,
@@ -1049,8 +1050,8 @@ void func_80030150(s32 *, s16 *);
 
 /* D_801171F0 entry (state 3): state 0 starts the fall (counter 0x82 at +0xC0, vertical speed -0x10, acceleration -4, sound 0x156) and
  * falls through to state 1, which steps the speed, adds it (<< 12) to the fixed-point y, refreshes the position, and counts down: at -1 the state advances. */
-void func_801103F0(StgRec *arg0) {
-    s32 st = arg0->state;
+void func_801103F0(StgRec *rec) {
+    s32 st = rec->state;
     s16 speed; /* codegen: the halfword sum kept narrow for the << 12 (an s32 local changes 12 lines, 208 -> 204 bytes) */
     s32 count;
 
@@ -1061,20 +1062,20 @@ void func_801103F0(StgRec *arg0) {
         if (st != 0) {
             return;
         }
-        arg0->state++;
-        *(u16 *)((u8 *)arg0 + 0xC0) = 0x82; /* PS1-layout: the counter halfword in fC0 */
-        arg0->f46 = -0x10;
-        arg0->f4E = -4;
+        rec->state++;
+        *(u16 *)((u8 *)rec + 0xC0) = 0x82; /* PS1-layout: the counter halfword in fC0 */
+        rec->f46 = -0x10;
+        rec->f4E = -4;
         func_8001A008(0x156, 0, 0);
     }
-    speed = arg0->f46 + arg0->f4E;
-    arg0->f46 = speed;
-    ((StgMove *)arg0)->fix.y += (s32)((u32)speed << 12);
-    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
-    count = *(u16 *)((u8 *)arg0 + 0xC0) - 1; /* PS1-layout: the counter halfword in fC0 */
-    *(u16 *)((u8 *)arg0 + 0xC0) = count; /* PS1-layout */
+    speed = rec->f46 + rec->f4E;
+    rec->f46 = speed;
+    ((StgMove *)rec)->fix.y += (s32)((u32)speed << 12);
+    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+    count = *(u16 *)((u8 *)rec + 0xC0) - 1; /* PS1-layout: the counter halfword in fC0 */
+    *(u16 *)((u8 *)rec + 0xC0) = count; /* PS1-layout */
     if ((s16)count < 0) {
-        arg0->state++;
+        rec->state++;
     }
 }
 
@@ -1160,6 +1161,7 @@ void func_801106B8(StgRec *rec) {
     }
 }
 
+/* D_80117254 handler: passes the record to func_800318D8. */
 void func_80110768(StgRec *rec) { /* D_80117254 entry: called through StgFn */
     func_800318D8((u8 *)rec);
 }
@@ -1317,8 +1319,8 @@ extern u32 D_8011734C[];
 
 /* Calls the handler D_8011734C[f3] with the record. */
 void func_80110BEC(ObjHdr *h) {
-    StgFx *arg0 = (StgFx *)h;
-    PS1_FN(StgFxFn, D_8011734C[arg0->f3])(arg0);
+    StgFx *fx = (StgFx *)h;
+    PS1_FN(StgFxFn, D_8011734C[fx->f3])(fx);
 }
 
 extern u32 D_80117354[];
@@ -1455,14 +1457,14 @@ extern s8 D_800C356C;
 extern s8 D_800C356D[];
 extern u8 D_800C3570;
 /* The same function as st05's func_8012356C (identical asm: tools/families.py). */
-void func_80111070(u8 *arg0) { /* the table's type; the StgRec view is cast in place (a local StgRec * copy adds a move) */
+void func_80111070(u8 *rec) { /* the table's type; the StgRec view is cast in place (a local StgRec * copy adds a move) */
     if (!(D_80098A58 & 0x08000000)) {
-        if (((StgRec *)arg0)->f09 == 0) {
+        if (((StgRec *)rec)->f09 == 0) {
             func_80017C30(0xA);
-            ((StgRec *)arg0)->f09 = ((StgRec *)arg0)->f09 + 1;
+            ((StgRec *)rec)->f09 = ((StgRec *)rec)->f09 + 1;
             return;
         }
-        if (((StgRec *)arg0)->f09 == 1) {
+        if (((StgRec *)rec)->f09 == 1) {
             D_800C356C = 1;
             D_800C356E = 3;
             D_800C356F = 1;
@@ -1475,7 +1477,7 @@ void func_80111070(u8 *arg0) { /* the table's type; the StgRec view is cast in p
             D_800C3570 = 2;
             D_800C1B89[0] = 3;
             D_800C1B8A[0] = 1;
-            ((StgRec *)arg0)->f09 = ((StgRec *)arg0)->f09 + 1;
+            ((StgRec *)rec)->f09 = ((StgRec *)rec)->f09 + 1;
             return;
         }
         if ((D_800C356C == 2) && (D_80098A72 == 0)) {

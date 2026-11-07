@@ -465,7 +465,7 @@ void Stg_near_actor_init(StgRec *actor) {
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", Stg_near_actor_init);
 #endif
 
-void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 u8 func_801037DC(StgRec *, s32, s32);
 void func_80103634(StgRec *arg0);

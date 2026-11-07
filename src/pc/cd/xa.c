@@ -4,6 +4,8 @@
  * ATV0..ATV3). No other implementation was read. Where psx-spx is silent the choice is marked [A] and listed in the doc. */
 #include "xa.h"
 
+#include "sound_clock.h"
+
 #include <string.h>
 
 #define RAW_OFF_SUBHEADER 16    /* file, channel, submode, coding (psx-spx, "CDROM Sector Encoding") */
@@ -208,4 +210,82 @@ void pc_xa_sink_install(PcXaSink *s) {
 
 void pc_xa_sink_remove(void) {
     (void)pc_cd_set_xa_sink(NULL, NULL);
+}
+
+/* ---- XA into the sound clock (xa.h, "XA into the sound clock") ---- */
+
+static u32 resample_down(u32 rate) {
+    return rate == 37800u ? 6u : rate == 18900u ? 3u : 0u;
+}
+
+void pc_xa_resampler_reset(PcXaResampler *r) {
+    r->rate = 0;
+    r->in = 0;
+    r->out = 0;
+    r->prev[0] = 0;
+    r->prev[1] = 0;
+}
+
+static s16 lerp_round(s32 a, s32 b, u32 f) {
+    s32 num = a * (s32)(PC_XA_RESAMPLE_UP - f) + b * (s32)f;
+    s32 half = (s32)(PC_XA_RESAMPLE_UP / 2u);
+
+    return (s16)(num >= 0 ? (num + half) / (s32)PC_XA_RESAMPLE_UP : -((-num + half) / (s32)PC_XA_RESAMPLE_UP));
+}
+
+u32 pc_xa_resample(PcXaResampler *r, const s16 *stereo, u32 frames, u32 rate, PcXaEmitFn emit, void *user) {
+    u32 down = resample_down(rate);
+    uint64_t base;
+    uint64_t total;
+    u32 made = 0;
+    u32 n = 0;
+
+    if (down == 0 || frames == 0) {
+        return 0;
+    }
+    if (rate != r->rate) {
+        r->rate = rate;
+        r->in = 0;
+        r->out = 0;
+    }
+    base = r->in;
+    total = (base + frames) * PC_XA_RESAMPLE_UP / down;
+    while (r->out < total) {
+        /* output frame m = r->out sits at input time q / U - 1, q = (m + 1) * D: between input frames i and i + 1 */
+        uint64_t q = (r->out + 1u) * down;
+        uint64_t i1 = q / PC_XA_RESAMPLE_UP;   /* i + 1 */
+        u32 f = (u32)(q % PC_XA_RESAMPLE_UP);
+        int c;
+
+        for (c = 0; c < 2; c++) {
+            s32 a = i1 == base ? r->prev[c] : stereo[(i1 - 1u - base) * 2u + (u32)c];
+            s32 b = f != 0 ? stereo[(i1 - base) * 2u + (u32)c] : 0;
+
+            r->buf[n * 2u + (u32)c] = lerp_round(a, b, f);
+        }
+        r->out++;
+        n++;
+        if (n == PC_XA_RESAMPLE_CHUNK) {
+            emit(r->buf, n, user);
+            made += n;
+            n = 0;
+        }
+    }
+    if (n > 0) {
+        emit(r->buf, n, user);
+        made += n;
+    }
+    r->in = base + frames;
+    r->prev[0] = stereo[(frames - 1u) * 2u];
+    r->prev[1] = stereo[(frames - 1u) * 2u + 1u];
+    return made;
+}
+
+static void emit_to_sound(const s16 *lr, u32 frames, void *user) {
+    (void)user;
+    pc_sound_cd_input(lr, frames);
+}
+
+void pc_xa_to_sound(const s16 *stereo, u32 frames, u32 rate, void *user) {
+    pc_xa_resample((PcXaResampler *)user, stereo, frames, rate, emit_to_sound, NULL);
 }

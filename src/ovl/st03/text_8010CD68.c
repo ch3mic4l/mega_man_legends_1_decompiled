@@ -103,7 +103,7 @@ void func_80104F1C(StgHdlRec *arg0);
 void func_80104FB4(StgHdlRec *arg0);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
-void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8010D400(StgRec *arg0);
 extern u32 D_80116864[];
 extern u16 Game_stage;
@@ -252,97 +252,97 @@ extern u8 D_800C4C51;
  * 6: the same with D_800C4C51 == 4 and sound 0xB6. 7: when that mask is clear: func_800322A8(rec, 1, 0), f09 = 0, state = 0x3C, f08++.
  * 8: turns f56 toward 0x834 (func_80031D5C with f56 and f64; f56 is advanced by the result, & 0xFFF), f08++ when that result is 0, and falls into 9.
  * 9: func_8002FEA4(rec, 0x50, 0, 0), func_8010D0B4(rec), state--; at 0: func_8001F158(), f08 = 0xA. 10: func_80031824(rec). */
-void func_8010CD68(u8 *arg0) {
+void func_8010CD68(u8 *rec) {
     /* unused frame slot shared with the sibling functions func_8010B444 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger (matching form) */
     s16 step;
 
-    switch (((StgRec *)arg0)->f08) {
+    switch (((StgRec *)rec)->f08) {
     case 0:
-        func_8010D020((StgRec *)arg0);
-        func_800322A8(arg0, 1, 0);
-        ((StgRec *)arg0)->f09 = 0;
-        ((StgRec *)arg0)->state = 0x46;
-        ((StgRec *)arg0)->f08++;
+        func_8010D020((StgRec *)rec);
+        func_800322A8(rec, 1, 0);
+        ((StgRec *)rec)->f09 = 0;
+        ((StgRec *)rec)->state = 0x46;
+        ((StgRec *)rec)->f08++;
         break;
     case 1:
-        func_8002FEA4(arg0, 0x50, 0, 0);
-        func_8010D0B4((StgRec *)arg0);
-        ((StgRec *)arg0)->state--;
-        if (((StgRec *)arg0)->state == 0) {
-            func_800322A8(arg0, 8, 0);
+        func_8002FEA4(rec, 0x50, 0, 0);
+        func_8010D0B4((StgRec *)rec);
+        ((StgRec *)rec)->state--;
+        if (((StgRec *)rec)->state == 0) {
+            func_800322A8(rec, 8, 0);
             func_80053A08(0, 0xB1);
-            ((StgRec *)arg0)->f09 = 0;
-            ((StgRec *)arg0)->f08++;
+            ((StgRec *)rec)->f09 = 0;
+            ((StgRec *)rec)->f08++;
         }
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            func_800322A8(arg0, 8, 0);
+            func_800322A8(rec, 8, 0);
             func_80053A08(0, 0xB2);
-            ((StgRec *)arg0)->f09 = 0;
-            ((StgRec *)arg0)->f08++;
+            ((StgRec *)rec)->f09 = 0;
+            ((StgRec *)rec)->f08++;
         }
         break;
     case 3: /* cases 3 and 5 stay separate copies: one shared body (grouped labels) shrinks the function from 696 to 608 bytes */
         if (!(D_80098A58 & 0x08000000)) {
             func_8001F158();
-            ((StgRec *)arg0)->f08++;
+            ((StgRec *)rec)->f08++;
         }
         break;
     case 4:
         if (D_800C4C51 == 2) {
-            func_800322A8(arg0, 8, 0);
+            func_800322A8(rec, 8, 0);
             func_80053A08(0, 0xB4);
-            ((StgRec *)arg0)->f09 = 0;
-            ((StgRec *)arg0)->f08++;
+            ((StgRec *)rec)->f09 = 0;
+            ((StgRec *)rec)->f08++;
         }
         break;
     case 5: /* a copy of case 3, kept separate for the match */
         if (!(D_80098A58 & 0x08000000)) {
             func_8001F158();
-            ((StgRec *)arg0)->f08++;
+            ((StgRec *)rec)->f08++;
         }
         break;
     case 6:
         if (D_800C4C51 == 4) {
-            func_800322A8(arg0, 8, 0);
+            func_800322A8(rec, 8, 0);
             func_80053A08(0, 0xB6);
-            ((StgRec *)arg0)->f09 = 0;
-            ((StgRec *)arg0)->f08++;
+            ((StgRec *)rec)->f09 = 0;
+            ((StgRec *)rec)->f08++;
         }
         break;
     case 7:
         if (!(D_80098A58 & 0x08000000)) {
-            func_800322A8(arg0, 1, 0);
-            ((StgRec *)arg0)->f09 = 0;
-            ((StgRec *)arg0)->state = 0x3C;
-            ((StgRec *)arg0)->f08++;
+            func_800322A8(rec, 1, 0);
+            ((StgRec *)rec)->f09 = 0;
+            ((StgRec *)rec)->state = 0x3C;
+            ((StgRec *)rec)->f08++;
         }
         break;
     case 8:
-        step = func_80031D5C(0x834, ((StgRec *)arg0)->f56, ((StgRec *)arg0)->f64);
-        ((StgRec *)arg0)->f56 = ((u16)((StgRec *)arg0)->f56 + step) & 0xFFF;
+        step = func_80031D5C(0x834, ((StgRec *)rec)->f56, ((StgRec *)rec)->f64);
+        ((StgRec *)rec)->f56 = ((u16)((StgRec *)rec)->f56 + step) & 0xFFF;
         if (step == 0) {
-            ((StgRec *)arg0)->f08++;
+            ((StgRec *)rec)->f08++;
         }
         /* fallthrough */
     case 9:
-        func_8002FEA4(arg0, 0x50, 0, 0);
-        func_8010D0B4((StgRec *)arg0);
-        ((StgRec *)arg0)->state--;
-        if (((StgRec *)arg0)->state == 0) {
+        func_8002FEA4(rec, 0x50, 0, 0);
+        func_8010D0B4((StgRec *)rec);
+        ((StgRec *)rec)->state--;
+        if (((StgRec *)rec)->state == 0) {
             func_8001F158();
-            ((StgRec *)arg0)->f08 = 0xA;
+            ((StgRec *)rec)->f08 = 0xA;
         }
         break;
     case 10:
-        func_80031824(arg0);
+        func_80031824(rec);
         break;
     default:
         break;
     }
-    func_80051B68(arg0, 1, -1, 0U);
+    func_80051B68(rec, 1, -1, 0U);
 }
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);

@@ -267,7 +267,7 @@ void Stg_near_actor_init(StgRec *actor) {
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801018E8", Stg_near_actor_init);
 #endif
 
-void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *);
 void func_80051B68(u8 *, s32, s32, u32);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);

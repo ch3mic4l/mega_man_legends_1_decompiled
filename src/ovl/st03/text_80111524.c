@@ -109,7 +109,7 @@ void func_80104F1C(StgHdlRec *arg0);
 void func_80104FB4(StgHdlRec *arg0);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
-void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8010D400(StgRec *);
 extern u32 D_80116864[];
 extern u16 Game_stage;
@@ -221,7 +221,7 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *rec);
 void func_8010B2CC(StgRec *arg0);
-void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void func_8010B7DC(StgRec *arg0);
 s32 func_8001A050(s32, StgPos *);
@@ -763,15 +763,15 @@ void func_80112240(StgRec *obj) {
 }
 
 /* Returns whether func_8003648C(arg0 + 0xCC, arg0) is non-zero. */
-s32 func_80112300(u8 *arg0) {
+s32 func_80112300(u8 *rec) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
-    return func_8003648C(arg0 + 0xCC, arg0) != 0;
+    return func_8003648C(rec + 0xCC, rec) != 0;
 }
 
 /* Returns whether func_8003648C(arg0 + 0xCC, arg0) is zero. */
-s32 func_80112324(u8 *arg0) {
+s32 func_80112324(u8 *rec) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
-    return func_8003648C(arg0 + 0xCC, arg0) == 0;
+    return func_8003648C(rec + 0xCC, rec) == 0;
 }
 
 extern u8 D_8011743C[];
@@ -877,6 +877,9 @@ void func_80112448(StgRec *r) {
 
 s32 func_8004AE88(u16 *angle, s32 flags);
 extern s32 D_800B51D0;
+/* Steps the +0xCC sub-record's height offset toward the target, capped by its f16,
+ * and adds a sine offset; turns toward the player and calls func_8002FFC4. With no hit from
+ * func_8004B414, approaches the height returned by func_80048E6C; otherwise adjusts f66 via func_8004AE88. */
 #ifdef NON_MATCHING
 void func_801125F8(StgRec *r) {
     StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout: the sub-record starts at +0xCC */
@@ -1007,18 +1010,18 @@ extern u32 D_80117454[];
  * the matrix at +0x8C is set to the words 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 and the VECTOR at +0xF8 to (scale, scale, scale); ScaleMatrix(+0x8C, +0xF8). A second
  * matrix of the same words is rotated with RotMatrix(rot) and multiplied into the first with MulMatrix. When mask 0x02 of f00 is set: func_8002CA10(rec + 0xAC, 0x30, 0x200, f56). */
 void func_80112B18(ObjHdr *obj) {
-    StgRec *arg0 = (StgRec *)obj;
+    StgRec *rec = (StgRec *)obj;
     /* PS1-layout: the words at 0x8C..0xA8 of the record hold a MATRIX (rotation words), the VECTOR scale at 0xF8 */
-    s32 *w = (s32 *)arg0;
+    s32 *w = (s32 *)rec;
     s32 rw[8]; /* word stores for the rotation matrix, as the original does */
     s32 scale;
 
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    PS1_FN(StgFn, D_80117454[arg0->f08])(arg0);
-    *(StgPos *)((u8 *)arg0 + 0xAC) = ((StgMove *)arg0)->pos; /* PS1-layout */
-    scale = *(s16 *)((u8 *)arg0 + 0xE6); /* PS1-layout */
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
+    PS1_FN(StgFn, D_80117454[rec->f08])(rec);
+    *(StgPos *)((u8 *)rec + 0xAC) = ((StgMove *)rec)->pos; /* PS1-layout */
+    scale = *(s16 *)((u8 *)rec + 0xE6); /* PS1-layout */
     w[0x8C / 4] = 0x1000;
     w[0x90 / 4] = 0;
     w[0x94 / 4] = 0x1000;
@@ -1030,7 +1033,7 @@ void func_80112B18(ObjHdr *obj) {
     w[0x100 / 4] = scale;
     w[0xFC / 4] = scale;
     w[0xF8 / 4] = scale;
-    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x8C) /* PS1-layout */, (VECTOR *)((u8 *)arg0 + 0xF8) /* PS1-layout */);
+    ScaleMatrix((MATRIX *)((u8 *)rec + 0x8C) /* PS1-layout */, (VECTOR *)((u8 *)rec + 0xF8) /* PS1-layout */);
     rw[0] = 0x1000;
     rw[1] = 0;
     rw[2] = 0x1000;
@@ -1039,10 +1042,10 @@ void func_80112B18(ObjHdr *obj) {
     rw[5] = 0;
     rw[6] = 0;
     rw[7] = 0;
-    RotMatrix((SVECTOR *)&((StgMove *)arg0)->rot, (MATRIX *)rw);
-    MulMatrix((MATRIX *)((u8 *)arg0 + 0x8C), (MATRIX *)rw); /* PS1-layout */
-    if (arg0->f00 & 2) {
-        func_8002CA10((u8 *)arg0 + 0xAC, 0x30, 0x200, arg0->f56); /* PS1-layout */
+    RotMatrix((SVECTOR *)&((StgMove *)rec)->rot, (MATRIX *)rw);
+    MulMatrix((MATRIX *)((u8 *)rec + 0x8C), (MATRIX *)rw); /* PS1-layout */
+    if (rec->f00 & 2) {
+        func_8002CA10((u8 *)rec + 0xAC, 0x30, 0x200, rec->f56); /* PS1-layout */
     }
 }
 
@@ -1230,8 +1233,10 @@ void func_80113188(StgRec *rec) {
     }
 }
 
+/* No-op handler; leaves the supplied record unchanged. */
 void func_801132AC(StgRec *rec) {}
 
+/* No-op handler; leaves the supplied record unchanged. */
 void func_801132B4(StgRec *rec) {}
 
 extern u32 D_8011748C[];
@@ -1272,6 +1277,7 @@ void func_801132F8(StgRec *rec) {
     rec->f08++;
 }
 
+/* No-op handler; leaves the supplied record unchanged. */
 void func_801133AC(StgRec *rec) {}
 
 extern u32 D_8011C7FC[];
@@ -1306,14 +1312,14 @@ void Stg_anim_start(StgRec *rec) {
 
 void Stg_anim_palette_step(StgAnim *);
 /* f0D++; once f0C is below f0D (signed bytes), calls func_801136E8(rec) and, when it returns non-zero, func_800319F4(rec). Then Stg_anim_palette_step(rec). */
-void func_8011348C(StgRec *arg0) {
-    arg0->f0D++;
-    if (arg0->f0C < arg0->f0D) {
-        if (func_801136E8((StgAnim *)arg0)) {
-            func_800319F4((u8 *)arg0);
+void func_8011348C(StgRec *rec) {
+    rec->f0D++;
+    if (rec->f0C < rec->f0D) {
+        if (func_801136E8((StgAnim *)rec)) {
+            func_800319F4((u8 *)rec);
         }
     }
-    Stg_anim_palette_step((StgAnim *)arg0);
+    Stg_anim_palette_step((StgAnim *)rec);
 }
 
 extern u16 D_8011C758[];
@@ -1386,8 +1392,8 @@ extern u32 D_8011C8E4[];
 
 /* Calls the handler at index f08 of the word table that D_8011C8E4[f03] points to, with the record. */
 void func_8011379C(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, PS1_P(u32, D_8011C8E4[arg0->f03])[arg0->f08])(arg0);
+    StgRec *rec = (StgRec *)h;
+    PS1_FN(StgFn, PS1_P(u32, D_8011C8E4[rec->f03])[rec->f08])(rec);
 }
 
 extern u32 D_8011C804[];

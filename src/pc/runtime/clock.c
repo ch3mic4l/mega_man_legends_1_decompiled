@@ -5,6 +5,7 @@
 #include "cd_model.h"
 #include "pad.h"
 #include "runtime.h"
+#include "sound_clock.h"
 
 #include <stdint.h>
 
@@ -29,6 +30,7 @@ void pc_clock_reset(void) {
     c.in_fn = 0;
     c.fn_pending = 0;
     c.depth = 0;
+    pc_sound_clock_reset();
     pc_cd_set_time_hook(pc_clock_advance);
 }
 
@@ -79,8 +81,12 @@ int pc_clock_vblank_enabled(void) {
     return c.enabled;
 }
 
-/* One boundary: steps 2 to 4 of clock.h. */
+/* One boundary: steps 2 to 5 of clock.h, with the sound side (sound_clock.h) around them: the frames up to the boundary are
+ * rendered first, and the sequencer ticks after the game's callback has returned. While callbacks are suppressed only the
+ * rendering goes on; the tick follows pc_sound_seq_suppressed(). */
 static void vblank(void) {
+    pc_sound_sync();
+    pc_sound_vblank(c.enabled);
     if (!c.enabled) {
         return;
     }
@@ -96,9 +102,11 @@ static void vblank(void) {
     c.in_fn = 1;
     do {
         c.fn_pending = 0;
+        pc_sound_vblank_cover();
         if (c.fn != NULL) {
             c.fn();
         }
+        pc_sound_vblank_seq();
     } while (c.fn_pending);
     c.in_fn = 0;
 }
@@ -130,5 +138,6 @@ void pc_clock_advance(u32 ticks) {
         stop = target < c.next_vblank ? target : c.next_vblank;
         pc_cd_advance((u32)(stop - now));
     }
+    pc_sound_sync();
     c.depth--;
 }
