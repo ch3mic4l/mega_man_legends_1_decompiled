@@ -513,9 +513,9 @@ void func_80107E04(StgRec *r) {
 void func_80107ECC(u8 *rec, u8 enable) {
     /* PS1-layout: flag byte at +0x107 of an unidentified record, 0 or -1 */
     if (enable) {
-        *(s8 *)(rec + 0x107) = 0;
+        *(s8 *)(rec + 0x107) = 0; /* PS1-layout: flag byte +0x107 */
     } else {
-        *(s8 *)(rec + 0x107) = -1;
+        *(s8 *)(rec + 0x107) = -1; /* PS1-layout: flag byte +0x107 */
     }
 }
 
@@ -523,11 +523,11 @@ void func_80107ECC(u8 *rec, u8 enable) {
 void func_80107EEC(u8 *rec, u8 enable) {
     /* PS1-layout: flag bytes at +0xFF and +0x103 of an unidentified record, 0 or -1 */
     if (enable) {
-        *(s8 *)(rec + 0xFF) = 0;
-        *(s8 *)(rec + 0x103) = 0;
+        *(s8 *)(rec + 0xFF) = 0; /* PS1-layout */
+        *(s8 *)(rec + 0x103) = 0; /* PS1-layout */
     } else {
-        *(s8 *)(rec + 0xFF) = -1;
-        *(s8 *)(rec + 0x103) = -1;
+        *(s8 *)(rec + 0xFF) = -1; /* PS1-layout */
+        *(s8 *)(rec + 0x103) = -1; /* PS1-layout */
     }
 }
 

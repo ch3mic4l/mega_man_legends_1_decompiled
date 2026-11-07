@@ -1348,7 +1348,7 @@ void func_80108808(StgRec *rec) {
                                 rec->f09 = 4;
                                 rec->fAC = 5;
                                 c4[6] = (c4[6] | 3) & 0x7F; /* PS1-layout */
-                                func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
+                                func_800322A8((u8 *)rec, (u8)rec->fAC, 0); /* fAC reread, not cached: a local gives 20 differing lines (2324 -> 2320 B) */
                             }
                         }
                     } else {

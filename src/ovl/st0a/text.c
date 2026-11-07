@@ -1677,7 +1677,7 @@ void func_80102F58(StgRec *r, u8 *owner_bytes, s16 *counters) {
         r->f08++;
         break;
     case 1:
-        if (((u8 *)owner_bytes)[9] == 5) {
+        if (((u8 *)owner_bytes)[9] == 5) { /* PS1-layout: owner byte block +9 */
             func_8002FEA4((u8 *)r, 0x80, 0, 0);
         }
         break;
@@ -1721,7 +1721,7 @@ void func_80103098(StgRec *r, u8 *owner_bytes, s16 *counters) {
         r->f09++;
         break;
     case 1:
-        if (owner_bytes[6] == 4) {
+        if (owner_bytes[6] == 4) { /* PS1-layout: owner byte block +6 */
             r->f09 = 0;
             r->f08++;
         }

@@ -238,7 +238,7 @@ void func_80113BB0(StgRec *);
  * when it reaches 0, sets f08 to 3 and f09 to 0. Calls func_80113BB0(rec) in every case. */
 void func_801138E8(StgRec *rec) {
     u8 step = rec->f09;
-    u8 left;
+    u8 left; /* kept u8: u32 or s32 gives 5 differing lines (112 -> 108 B) */
 
     switch (step) {
     case 0:

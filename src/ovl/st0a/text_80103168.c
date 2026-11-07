@@ -325,11 +325,11 @@ void func_80103530(StgRec *r, u8 *owner_bytes, s16 *counters) {
             (*counters)++;
             return;
         }
-        owner_bytes[7] = 2;
+        owner_bytes[7] = 2; /* PS1-layout: owner byte block +7 */
         r->f09++;
         return;
     case 2:
-        if (owner_bytes[7] == 3) {
+        if (owner_bytes[7] == 3) { /* PS1-layout: owner byte block +7 */
             r->f09 = 0;
             r->f08++;
             return;
@@ -601,7 +601,7 @@ void func_80103A3C(StgRec *r, u8 *unused, s16 *counters) {
  * func_8002FEA4(rec, 0x30, 0, 0) on every pass. */
 void func_80103C58(StgRec *r, u8 *unused, s16 *cnt) {
     s16 c;
-    s16 c2;
+    s16 c2; /* kept s16: as s32 formlint gives 14 differing lines (460 -> 456 B) */
 
     switch (r->f09) {
     case 0:
@@ -2402,7 +2402,7 @@ extern u8 D_80115E74[];
  * when sel == 1, the byte D_80115E74[f02]. */
 s16 func_80107330(StgRec *r, s32 sel) {
     if ((u8)sel != 1) {
-        if (r->f02 == 0x2A) {
+        if (r->f02 == 0x2A) { /* f02 reread, not cached: a local gives 5 differing lines */
             return 0x40;
         }
         if (r->f02 == 5) {

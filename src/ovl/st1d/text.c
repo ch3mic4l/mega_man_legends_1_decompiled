@@ -1263,7 +1263,7 @@ void func_80102614(StgRec *rec) {
  * func_80036294(byte) = 0x42. In both cases f0B = f0B + 1 last. */
 void func_801027AC(StgRec *h) {
     u8 *raw = (u8 *)h;
-    u8 temp;
+    u8 temp; /* kept u8: u32 or s32 gives 2 differing lines */
 
     if (raw[0x43A] == 0xFF) { /* PS1-layout: record +0x43A: the unnamed bytes at 0x43A (pad3B4) */
         h->fAC = 7;

@@ -131,7 +131,7 @@ void func_8010A844(StgRec *rec) {
  * floored at 0. Otherwise f387 -= 1 and f15E = 0x4210. */
 void func_8010A8CC(StgRec *rec) {
     u8 *c = (u8 *)rec + 0x64; /* PS1-layout: three colour channel bytes */
-    s8 v;
+    s8 v; /* kept s8: s32 gives 10 differing lines (256 -> 252 B) */
     s32 r, g, b;
 
     PS1_FN(StgFn, D_80114D3C[rec->state])(rec);
@@ -907,11 +907,11 @@ void func_8010C070(StgRec *rec) {
     /* matching forms, the widths too: word locals for tm and k1 give 1256 bytes, for nx and t3 1252 (the original is 1260); k2 and k3 keep the signed byte loads, f keeps the unsigned load of the signed fA6 (a word local changes the byte-load instruction) */
     s16 tm;
     s8 k1;
-    s8 k2;
-    s8 k3;
-    s8 nx;
-    s16 t3;
-    u8 f;
+    s8 k2; /* kept s8: s32 gives 1 differing line */
+    s8 k3; /* kept s8: s32 gives 1 differing line */
+    s8 nx; /* kept s8: s32 gives 30 differing lines (1260 -> 1252 B) */
+    s16 t3; /* kept s16: s32 gives 28 differing lines (1260 -> 1252 B) */
+    u8 f; /* kept u8: u32 or s32 gives 1 differing line */
     s32 id;
 
     if ((*((u8 *)rec + 0x3B4) /* PS1-layout */ & 0x10) || rec->f0B != 0) {
@@ -1678,7 +1678,7 @@ void func_8010D424(u8 *h) {
                                 rec->f09 = 4;
                                 rec->fAC = 5;
                                 c4[6] = (c4[6] | 3) & 0x7F; /* PS1-layout */
-                                func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
+                                func_800322A8((u8 *)rec, (u8)rec->fAC, 0); /* fAC reread, not cached: a local gives 20 differing lines (2324 -> 2320 B) */
                             }
                         }
                     } else {
@@ -2146,7 +2146,7 @@ void func_8010E710(StgRec *rec) {
         rec->f44 = 0x80;
         rec->state = 5;
         rec->f09 = 0;
-        turned = (rec->f56 + 0x800) & 0xFFF;
+        turned = (rec->f56 + 0x800) & 0xFFF; /* f56 reread, not cached: a local gives 11 differing lines (244 -> 248 B) */
         rec->f380 = turned;
         if (turned >= rec->f56) {
             rec->fAC = 0xD;

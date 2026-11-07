@@ -344,7 +344,7 @@ void func_80103D6C(StgRec *rec) {
         func_8002FEA4((u8 *)rec, 0x200, 0, 0);
         *(s32 *)(group + 0x5C) = func_8004B414((u8 *)rec); /* PS1-layout */
         rec->pos.y = func_80048E6C((u8 *)rec);
-        ((StgMove *)rec)->fix.y = (u32)(s32)rec->pos.y << 16;
+        ((StgMove *)rec)->fix.y = (u32)(s32)rec->pos.y << 16; /* pos.y reread, not cached: a local gives 17 differing lines */
         if (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0 ? rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - rec->pos.y >= 0x21) {
             rec->f09 = 0xA;
             *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear (two named byte clears change the code and grow the function) */

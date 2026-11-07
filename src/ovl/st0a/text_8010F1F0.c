@@ -1001,7 +1001,7 @@ StgPos *func_8011092C(StgPos *out, StgRec *rec) {
     d.vx = pl->pos.x - rec->pos.x;
     d.vy = pl->pos.y - rec->pos.y;
     d.vz = pl->pos.z - rec->pos.z;
-    if ((u32)(d.vx + 0x687E) > 0xD0FC || (u32)(d.vy + 0x687E) > 0xD0FC || (u32)(d.vz + 0x687E) > 0xD0FC) {
+    if ((u32)(d.vx + 0x687E) > 0xD0FC || (u32)(d.vy + 0x687E) > 0xD0FC || (u32)(d.vz + 0x687E) > 0xD0FC) { /* d.vx, d.vy reread, not cached: a local gives 6 / 15 differing lines (224 -> 212 B) */
         d.vx >>= 2;
         d.vy >>= 2;
         d.vz >>= 2;
