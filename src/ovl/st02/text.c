@@ -1306,16 +1306,16 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80101CC0);
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 
-/* func_8002F9C4(rec, NULL); the words at 0x158 = 0x02000200, 0x15C = 0x21080200 and 0x78 = 0; func_800322A8(rec, 0, 0); f08++. */
+/* func_8002F9C4(arg0, NULL); the words at 0x158 = 0x02000200, 0x15C = 0x21080200 and 0x78 = 0; func_800322A8(arg0, 0, 0); f08++. */
 #ifdef NON_MATCHING
-void func_80101FD8(StgRec *rec) {
-    func_8002F9C4((u8 *)rec, NULL);
-    rec->f158 = 0x02000200;
+void func_80101FD8(StgRec *arg0) {
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f158 = 0x02000200;
     /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x21080200; /* PS1-layout: a word over f15C (0x200) and f15E (0x2108) */
-    *(s32 *)((u8 *)rec + 0x78) = 0;
-    func_800322A8((u8 *)rec, 0, 0);
-    rec->f08++;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x21080200; /* PS1-layout: a word over f15C (0x200) and f15E (0x2108) */
+    *(s32 *)((u8 *)arg0 + 0x78) = 0;
+    func_800322A8((u8 *)arg0, 0, 0);
+    arg0->f08++;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80101FD8);
@@ -2154,15 +2154,15 @@ void func_80103818(StgRec *rec) {
 
 /* f0C-- (a byte). When it reaches 0: f08++ in the record whose address the word at f44 holds. */
 /* Proposed: Stg_scene_advance_link_after_countdown. */
-void func_80103850(StgRec *rec) {
-    u8 timer;
-    StgRec *linked;
+void func_80103850(StgRec *arg0) {
+    u8 temp_v0;
+    StgRec *temp_v1;
 
-    timer = *(u8 *)&rec->f0C - 1; /* PS1-layout */
-    *(u8 *)&rec->f0C = timer; /* PS1-layout */
-    if (((u32)timer << 0x18) == 0) {
-        linked = PS1_P(StgRec, *(u32 *)&rec->f44); /* PS1-layout */
-        linked->f08 = linked->f08 + 1;
+    temp_v0 = *(u8 *)&arg0->f0C - 1; /* PS1-layout */
+    *(u8 *)&arg0->f0C = temp_v0; /* PS1-layout */
+    if (((u32)temp_v0 << 0x18) == 0) {
+        temp_v1 = PS1_P(StgRec, *(u32 *)&arg0->f44); /* PS1-layout */
+        temp_v1->f08 = temp_v1->f08 + 1;
     }
 }
 
