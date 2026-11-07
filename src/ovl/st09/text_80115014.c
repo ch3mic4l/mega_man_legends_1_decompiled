@@ -583,8 +583,8 @@ extern u16 D_8011E388[];
 
 /* When rand() & 0xF is below 0xE: the byte at +0xCD = rand() & 1, f44 = 0x64, f46 = 0, f4E = 0, f09 = 0, the halfword at +0xCE = D_8011E388[rand() & 7]. Otherwise f09 = 2 and the halfword at fD0 = D_8011E388[rand() & 7]. Then, in either case, state = 0 and func_80115E60 is called. */
 void func_8011600C(StgRec *r) {
-    u16 pick_a;
-    u16 pick_b;
+    u32 pick_a;
+    u32 pick_b;
 
     if ((rand() & 0xF) < 0xE) {
         *(u8 *)((u8 *)r + 0xCD) = rand() & 1; /* PS1-layout: the byte at 0xCD inside fCC */

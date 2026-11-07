@@ -367,7 +367,7 @@ void func_80106238(StgRec *r) {
 /* State 0: state = 1, fAC = 2, sub countdown 4, f350 = 0, sub flags mask 8 cleared. State 1: counts down; when negative sub flags |= 9. */
 void func_801063A4(StgRec *r) {
     StgSub *subp;
-    u16 count;
+    u16 count; /* u16 kept: u32 or s32 each give 1 differing line */
 
     subp = &r->sub;
     switch (r->state) {
@@ -409,13 +409,13 @@ void func_80106424(StgRec *r) {
         *(s16 *)((u8 *)r + 0x34C) = 0xC; /* PS1-layout */
         *(s16 *)((u8 *)r + 0x350) = 0; /* PS1-layout */
         sub->flags = (sub->flags & 0xFF3D) | 0x200;
-        r->f56 = (s16)((u16)r->f56 & 0xFFF);
+        r->f56 = (u16)r->f56 & 0xFFF;
         /* fallthrough */
     case 1:
         count = (u16)sub->f4 - 1;
         step = 5 - count;
         sub->f4 = count;
-        *(s16 *)((u8 *)r + 0x46) = (s16)((u32)step << 6); /* PS1-layout */
+        *(s16 *)((u8 *)r + 0x46) = (u32)step << 6; /* PS1-layout */
         /* PS1-layout: +0x44 */
         func_8002FEA4((u8 *)r, *(s16 *)((u8 *)r + 0x44), (s16)((u32)step << 6), 0); /* PS1-layout */
         if (func_8004B414((u8 *)r) != 0) {
@@ -911,7 +911,7 @@ extern u32 D_8011DF18[];
 void func_801076FC(StgRec *r) {
     u16 *flags;
     s16 *timer;
-    s16 left;
+    s16 left; /* s16 kept: s32 gives 9 differing lines, 160 -> 156 B */
 
     flags = (u16 *)((u8 *)r + 0x328); /* PS1-layout */
     timer = (s16 *)((u8 *)r + 0x332); /* PS1-layout */
@@ -921,7 +921,7 @@ void func_801076FC(StgRec *r) {
     PS1_FN(StgFn, D_8011DF18[r->f09])(r);
     left = *timer;
     if (left != 0) {
-        *timer = (s16) (left - 1);
+        *timer = left - 1;
     }
     if (!(*flags & 8)) {
         func_80051B68((u8 *)r, 3, -1, 0);
