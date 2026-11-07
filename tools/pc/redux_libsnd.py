@@ -86,6 +86,8 @@ WATCHED = (
 EOS_FN = "SsIsEos"
 # the opt-in fixture mode's variables (redux/libsnd_fixture.lua; tools/pc/redux_libsnd_fixtures.py sets them through run()'s extra_env)
 FIXTURE_ENV = ("MML_LIBSND_FIXTURE", "MML_LIBSND_FIXTURE_PLAN", "MML_LIBSND_FIXTURE_LOG")
+# what extra_env may set: the fixture variables and the smoke's menu dwell (the fixtures run while the New Game menu is held)
+FIXTURE_EXTRA = FIXTURE_ENV + ("MML_SMOKE_MENU_DWELL",)
 VERSIONS = (1, 2)           # the probe formats parse_log reads
 VAB_OPEN, VAB_TRANS, VAB_CLOSE = "SsVabOpenHeadSticky", "SsVabTransBodyPartly", "SsVabClose"
 RESERVED = "SsSetReservedVoice"
@@ -620,7 +622,7 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), 
         for k in FIXTURE_ENV:
             env.pop(k, None)
         if extra_env:
-            unknown = sorted(set(extra_env) - set(FIXTURE_ENV))
+            unknown = sorted(set(extra_env) - set(FIXTURE_EXTRA))
             if unknown:
                 raise SetupError("extra_env: not a fixture variable: " + ", ".join(unknown))
             env.update(extra_env)
