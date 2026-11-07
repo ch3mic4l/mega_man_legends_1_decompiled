@@ -822,14 +822,14 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_801084C4);
 
 extern u32 D_8011B83C[];
 
-/* Clears f06 and f07 of r and sets the word at f0C = D_8011B83C[arg1]. */
+/* Clears f06 and f07 of r and sets the word at f0C = D_8011B83C[idx]. */
 #ifdef NON_MATCHING
-void func_801084E4(StgRec *r, s32 arg1) {
+void func_801084E4(StgRec *r, s32 idx) {
     u32 word;
 
     r->f06 = 0;
     /* device: carry temp across a store, refused 2026-11-02 */
-    word = D_8011B83C[arg1];
+    word = D_8011B83C[idx];
     r->f07 = 0;
     *(u32 *)((u8 *)r + 0xC) = word; /* PS1-layout */
 }
@@ -1029,24 +1029,24 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80108A28);
 void func_8010919C(void *arg0, StgInitA *arg1, s32 arg2);
 void func_801091C4(void *arg0, StgInitB *arg1, s32 arg2);
 
-/* Init: f00 |= 2, func_8002F9C4(arg0, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, fAC = 9, f78 = 0, fAD = 0xFF, the first two halfwords of arg2 = 0, func_8010919C(arg0, arg2, 6), func_801091C4(arg0, arg2, 9), f09 = 0, f08++. */
+/* Init: f00 |= 2, func_8002F9C4(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, fAC = 9, f78 = 0, fAD = 0xFF, the first two halfwords of blk = 0, func_8010919C(rec, blk, 6), func_801091C4(rec, blk, 9), f09 = 0, f08++. */
 #ifdef NON_MATCHING
-void func_80108B28(StgRec *arg0, void *unused, void *arg2) {
-    arg0->f00 |= 0x2;
-    func_8002F9C4((u8 *)arg0, 0);
-    arg0->f158 = 0x02000200;
+void func_80108B28(StgRec *rec, void *unused, void *blk) {
+    rec->f00 |= 0x2;
+    func_8002F9C4((u8 *)rec, 0);
+    rec->f158 = 0x02000200;
     /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
-    arg0->f15E = 0x4210;
-    arg0->fAC = 9;
-    arg0->f78 = 0;
-    arg0->fAD = 0xFF;
-    *(u16 *)arg2 = 0;
-    *(u16 *)((u8 *)arg2 + 2) = 0; /* PS1-layout */
-    func_8010919C(arg0, (StgInitA *)arg2, 6);
-    func_801091C4(arg0, (StgInitB *)arg2, 9);
-    arg0->f09 = 0;
-    arg0->f08 += 1;
+    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout */
+    rec->f15E = 0x4210;
+    rec->fAC = 9;
+    rec->f78 = 0;
+    rec->fAD = 0xFF;
+    *(u16 *)blk = 0;
+    *(u16 *)((u8 *)blk + 2) = 0; /* PS1-layout */
+    func_8010919C(rec, (StgInitA *)blk, 6);
+    func_801091C4(rec, (StgInitB *)blk, 9);
+    rec->f09 = 0;
+    rec->f08 += 1;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80108B28);
