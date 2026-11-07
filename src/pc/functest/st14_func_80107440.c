@@ -122,7 +122,7 @@ void functest_st14_func_80107440(void) {
     static const u16 f04[] = {0, 1, 0x12, 0x7FFF, 0x8000, 0x8001, 0xFFFF};
     static const u16 f6e[] = {0, 1, 0xFFFF, 0x7FFF, 0x8000};
     static const u16 f32e[] = {0, 1, 0xFFFF, 0xFFFE};
-    static const s32 probes[] = {0, 1, 0x100, 0x1000, 0x1100, 0x1F00, 0x80000000, -1, 0xEFFF};
+    static const s32 probes[] = {0, 1, 0x100, 0x1000, 0x1100, 0x1F00, (s32)(1u << 31), -1, 0xEFFF};
     static const s32 deltas[] = {0, 1, -1, 0x7FFF, -0x8000, 0x12345678};
     static u8 *const tabs[3][2] = {{D_80115ADC, D_80115AD0}, {D_8013161C, D_80131610}, {D_80114C64, D_80114C58}};
     static u8 saved[SIZE], tsave[3][0x140], tabsave[0x400], ptsave[0x400], dbsave[0x4000];

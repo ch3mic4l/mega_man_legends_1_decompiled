@@ -46,7 +46,7 @@ void functest_st17_Stg_rowtab_create(void) {
                     int want_free = 0;
                     if (k == 16) inuse = 0xFFFFFFFFu;
                     inuse |= (seed * 0x9E37u) & 0xFFFF & (k == 16 ? 0xFFFFFFFFu : (0x7FFFFFFFu >> k)); /* low bits below the free one */
-                    if (k < 16) inuse &= ~(0x80000000u >> k);
+                    if (k < 16) inuse &= ~((1u << 31) >> k);
                     for (n = 0; n < 16 * SLOT; n++) expected[n] = (u8)(n * 37 + seed * 11 + (n >> 5));
                     memcpy(ps1ram + POOL, expected, 16 * SLOT);
                     p32(ps1ram, INUSE, inuse);
@@ -56,7 +56,7 @@ void functest_st17_Stg_rowtab_create(void) {
                     /* the model */
                     ewant = inuse;
                     if (k < 16) {
-                        ewant |= 0x80000000u >> k; /* func_80031418's own stores */
+                        ewant |= (1u << 31) >> k; /* func_80031418's own stores */
                         p32(e, 0x10, 0); p32(e, 0x78, 0); p32(e, 4, 0); p32(e, 0xC, 0); p32(e, 8, 0); p32(e, 0x74, 0);
                         e[2] = e[3] = 0; e[6] = 3;
                         if (counts[c] == 0 || counts[c] >= 7) want_free = 1;

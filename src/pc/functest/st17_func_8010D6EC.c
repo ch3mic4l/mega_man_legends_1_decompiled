@@ -97,7 +97,7 @@ void functest_st17_func_8010D6EC(void) {
                                0x87, 0x89, 0x9B, 0x9D, 0, 0x3F, 0x40, 0x7F, 0xBF, 0xC0, 0xC1, 0x7FFF, 0x8000, 0xFFFF};
     static const u8 states[] = {0, 1, 0xFF};
     static const u16 f14s[] = {0, 0x40, 0x41, 0xFFBF, 0xFFFF};
-    static const u32 f144s[] = {0, 1, 0x80000000u};
+    static const u32 f144s[] = {0, 1, (1u << 31)};
     u8 saved[SIZE], tab[0x80];
     unsigned i, s, k, j;
     memcpy(saved, ps1ram + BASE, SIZE); memcpy(tab, ps1ram + TAB, sizeof(tab));
