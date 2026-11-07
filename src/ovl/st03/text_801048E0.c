@@ -3259,7 +3259,7 @@ extern u8 D_80116DAC[];
  * returns D_80116DAC[f02]. */
 s16 func_8010A49C(StgRec *rec, s32 sel) {
     if ((u8)sel != 1) {
-        if (rec->f02 == 0x2A) {
+        if (rec->f02 == 0x2A) { /* f02 reread at each test: a cached local gives 5 differing lines (formlint) */
             return 0x40;
         }
         if (rec->f02 == 5) {
