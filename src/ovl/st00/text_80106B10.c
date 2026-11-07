@@ -526,7 +526,7 @@ void func_80107230(u8 *h) {
     StgRec *rec = (StgRec *)h; /* the table passes the record as u8 * */
     u16 *pad;
 
-    pad = &rec->f308; /* the original forms this address before the switch (addiu a0,s0,0x308); reading arg0->f308 in the case compiles lhu 0x308(s0) instead */
+    pad = &rec->f308; /* the original forms this address before the switch (addiu a0,s0,0x308); reading rec->f308 in the case compiles lhu 0x308(s0) instead */
     switch (rec->f09) {
     case 0:
         if (*pad & 1) {
@@ -574,7 +574,7 @@ void func_8010730C(u8 *h) {
     }
 }
 
-/* Calls func_80031824(arg0). */
+/* Calls func_80031824(record_bytes). */
 void func_80107384(u8 *record_bytes) {
     func_80031824(record_bytes);
 }
