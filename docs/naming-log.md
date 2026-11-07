@@ -3185,11 +3185,11 @@ Final review follow-up: the new `func_8012478C` human comment is above its FUNCT
 
 ## m7-names25 r1
 
-Naming-only pass in st08 and st13 from `485ff1c9fdca5f51c608a46cf2d3890e0a7a3409`, largest leftover files first. Seven empty-body functions in st13 got a one-line comment (`text_80104F90.c`: four; `text.c`: `func_80100800`, `func_8010160C`; `text_80111B50.c`: `func_801138B8`). The other changes are local and parameter renames: reversing the substitutions below in code tokens (outside member access) and removing the seven comments gives code identical to the base, token for token. No function, global or field was renamed, so no consumer outside st08/st13 was touched. Left as they were: parameters that a file-local macro body names (`FADE`/`ORB` in st08 `text_8010B248.c`: `func_8010CED8`, `func_8010D06C`, `func_8010D260`, `func_8010E064`); parameters stored into unnamed globals whose role would be a guess (st08 `func_80100724`, `func_80101478`, `func_8010159C`, `func_801100C0`); st08 `func_801039D8` (`arg0` only in a codegen comment); and st13 `func_80103A4C` and `func_80104C9C`.
+Naming-only pass in st08 and st13 from `485ff1c9fdca5f51c608a46cf2d3890e0a7a3409`, largest leftover files first. Seven empty-body functions in st13 got a one-line comment (`text_80104F90.c`: four; `text.c`: `func_80100800`, `func_8010160C`; `text_80111B50.c`: `func_801138B8`). The other changes are local and parameter renames: reversing the substitutions in the per-file tables below (not the r2 deferred list at the end) in code tokens (outside member access) and removing the seven comments gives code identical to the base, token for token. No function, global or field was renamed, so no consumer outside st08/st13 was touched. Left as they were: parameters that a file-local macro body names (`FADE`/`ORB` in st08 `text_8010B248.c`: `func_8010CED8`, `func_8010D06C`, `func_8010D260`, `func_8010E064`); parameters stored into unnamed globals whose role would be a guess (st08 `func_80100724`, `func_80101478`, `func_8010159C`, `func_801100C0`); st08 `func_801039D8` (`arg0` only in a codegen comment); and st13 `func_80103A4C` and `func_80104C9C`.
 
 ### st13/text_80104F90.c
 
-40 functions; 54 local/parameter identifiers.
+34 functions; 41 local/parameter identifiers.
 
 | Function | Local/parameter substitutions |
 | --- | --- |
@@ -3203,10 +3203,6 @@ Naming-only pass in st08 and st13 from `485ff1c9fdca5f51c608a46cf2d3890e0a7a3409
 | `func_80107338` | `arg0` → `rec` |
 | `func_80107DDC` | `arg0` → `rec` |
 | `func_8010834C` | `arg1` → `rows` |
-| `func_80109524` | `arg0` → `rec` |
-| `func_801098F0` | `arg0` → `rec` |
-| `func_8010AE80` | `arg0` → `rec` |
-| `func_8010B224` | `arg0` → `rec` |
 | `func_8010B73C` | `arg0` → `kind` |
 | `func_8010B7DC` | `arg0` → `kind` |
 | `func_8010B7EC` | `arg0` → `kind` |
@@ -3216,11 +3212,9 @@ Naming-only pass in st08 and st13 from `485ff1c9fdca5f51c608a46cf2d3890e0a7a3409
 | `func_8010C2AC` | `temp_v0` → `left` |
 | `func_8010C46C` | `sp10` → `out`, `sp20` → `ids` |
 | `func_8010C504` | `temp_v1` → `w`, `temp_a2` → `damage` |
-| `func_8010C56C` | `arg0` → `dst`, `arg1` → `yaw`, `arg2` → `z`, `arg3` → `y`, `arg4` → `x`, `var_a0` → `ang`, `var_s2` → `nz`, `var_s1` → `nx` |
 | `func_8010C64C` | `temp_v0` → `obj` |
 | `func_8010CAD4` | `sp28` → `ofs`, `sp30` → `rot` |
 | `func_8010D408` | `temp_s1` → `b64` |
-| `func_8010D718` | `arg0` → `p` |
 | `func_8010D88C` | `arg0` → `p` |
 | `func_8010E730` | `temp_v0` → `next` |
 | `func_8010EB10` | `temp_v0` → `fx` |
@@ -3236,40 +3230,32 @@ Naming-only pass in st08 and st13 from `485ff1c9fdca5f51c608a46cf2d3890e0a7a3409
 
 ### st08/text_801077AC.c
 
-26 functions; 48 local/parameter identifiers.
+18 functions; 24 local/parameter identifiers.
 
 | Function | Local/parameter substitutions |
 | --- | --- |
 | `func_80107AE4` | `temp_v0` → `h16` |
 | `func_80107C70` | `arg1` → `unused`, `temp_v0` → `h16` |
 | `func_80107D70` | `arg1` → `unused` |
-| `func_80107DC8` | `arg1` → `unused`, `temp_v0` → `dist`, `temp_v1_2` → `lim`, `temp_a0` → `state` |
 | `func_80107EA8` | `arg0` → `p`, `arg1` → `unused` |
 | `func_80108180` | `temp_v0` → `count` |
-| `func_801084C0` | `temp_a1` → `speed`, `temp_v0` → `h16` |
 | `func_8010859C` | `arg0` → `rec` |
 | `func_80108C68` | `temp_v0` → `dist`, `temp_v1` → `state` |
-| `func_80109370` | `arg1` → `flags`, `temp_v0` → `v16`, `var_v1` → `v` |
-| `func_801094A4` | `arg1` → `flags` |
-| `func_80109530` | `arg1` → `value` |
-| `func_801095A0` | `sp10` → `out`, `sp20` → `ids` |
 | `func_8010974C` | `temp_s1` → `m` |
 | `func_801099DC` | `temp_a1` → `v`, `temp_s1` → `m` |
 | `func_80109B44` | `arg1` → `unused` |
 | `func_80109B7C` | `arg1` → `unused` |
 | `func_80109BF8` | `arg1` → `unused` |
 | `func_80109FBC` | `arg0` → `rec` |
-| `func_8010A7E4` | `arg1` → `unused`, `temp_s1` → `m`, `temp_v0` → `old00`, `temp_v1` → `b0C` |
 | `func_8010A8E8` | `arg1` → `unused` |
 | `func_8010A8F0` | `arg0` → `p`, `arg1` → `unused` |
 | `func_8010A910` | `arg0` → `fx` |
 | `func_8010AA94` | `sp10` → `scale` |
 | `func_8010AEC8` | `temp_a1` → `ofs`, `temp_v0` → `dist` |
-| `func_8010AF40` | `temp_v0_3` → `ang`, `temp_v1` → `speed`, `temp_v1_2` → `diff`, `temp_v0` → `dist`, `var_v1` → `d`, `temp_s1` → `pos`, `temp_v0_2` → `idx` |
 
 ### st08/text_8010B248.c
 
-21 functions; 36 local/parameter identifiers.
+17 functions; 30 local/parameter identifiers.
 
 | Function | Local/parameter substitutions |
 | --- | --- |
@@ -3278,20 +3264,16 @@ Naming-only pass in st08 and st13 from `485ff1c9fdca5f51c608a46cf2d3890e0a7a3409
 | `func_8010B9D0` | `arg1` → `unused` |
 | `func_8010BBE0` | `temp_a0` → `st`, `temp_v1` → `st32` |
 | `func_8010BCBC` | `arg0` → `fx`, `arg1` → `factor`, `temp_s0` → `m` |
-| `func_8010BD3C` | `sp28` → `pos` |
-| `func_8010C4AC` | `sp28` → `pos` |
+| `func_8010BD3C` | `sp28` → `buf` |
+| `func_8010C4AC` | `sp28` → `buf` |
 | `func_8010C544` | `arg1` → `ang` |
 | `func_8010D000` | `temp_s0` → `tile` |
-| `func_8010D1A0` | `arg0` → `rec`, `sp28` → `pos` |
+| `func_8010D1A0` | `arg0` → `rec`, `sp28` → `buf` |
 | `func_8010DFE8` | `arg0` → `group`, `arg1` → `idx` |
-| `func_8010E114` | `sp28` → `pos` |
-| `func_8010E6C4` | `temp_v0` → `obj` |
 | `func_8010EA20` | `temp_v0` → `flag` |
-| `func_8010EAA8` | `var_s0` → `i`, `temp_v0` → `obj` |
-| `func_8010EB70` | `arg0` → `rec`, `sp28` → `pos` |
+| `func_8010EB70` | `arg0` → `rec`, `sp28` → `buf` |
 | `func_8010FB38` | `arg0` → `box`, `arg1` → `side`, `arg2` → `gap`, `arg3` → `span` |
 | `func_8010FE78` | `arg0` → `rec` |
-| `func_8010FFB0` | `arg0` → `rec`, `temp_s0` → `m` |
 | `func_80110084` | `arg0` → `fx` |
 | `func_80110314` | `arg0` → `slots`, `arg1` → `newkey` |
 
@@ -3327,7 +3309,7 @@ Naming-only pass in st08 and st13 from `485ff1c9fdca5f51c608a46cf2d3890e0a7a3409
 
 ### st08/text_80102498.c
 
-18 functions; 33 local/parameter identifiers.
+12 functions; 19 local/parameter identifiers.
 
 | Function | Local/parameter substitutions |
 | --- | --- |
@@ -3335,24 +3317,18 @@ Naming-only pass in st08 and st13 from `485ff1c9fdca5f51c608a46cf2d3890e0a7a3409
 | `func_801053BC` | `arg0` → `v` |
 | `func_8010545C` | `arg0` → `v` |
 | `func_8010546C` | `arg0` → `v` |
-| `func_801054AC` | `arg1` → `mode` |
 | `func_80105C2C` | `temp_v1` → `fx`, `temp_v0` → `fz`, `temp_v1_2` → `fy` |
 | `func_80106770` | `arg0` → `rec`, `temp_a1` → `w28` |
-| `func_80106910` | `arg1` → `unused` |
 | `func_80106D50` | `arg1` → `unused`, `temp_v0` → `turn` |
-| `func_80106EB8` | `arg1` → `flags`, `temp_a1` → `bits`, `temp_v0` → `sv`, `var_v1` → `v`, `temp_s0` → `sub` |
 | `func_80107008` | `arg0` → `p`, `arg1` → `on` |
 | `func_80107028` | `arg0` → `p`, `arg1` → `on` |
 | `func_80107180` | `arg1` → `on` |
 | `func_801071F4` | `arg1` → `out` |
-| `func_80107364` | `temp_v0` → `y`, `temp_v1` → `next` |
-| `func_801073F8` | `sp10` → `out`, `temp_v0` → `lim` |
 | `func_80107620` | `temp_v0` → `y` |
-| `func_801076BC` | `arg0` → `obj`, `temp_a1` → `w28`, `temp_v0` → `st` |
 
 ### st08/text.c
 
-12 functions; 15 local/parameter identifiers.
+11 functions; 14 local/parameter identifiers.
 
 | Function | Local/parameter substitutions |
 | --- | --- |
@@ -3367,27 +3343,23 @@ Naming-only pass in st08 and st13 from `485ff1c9fdca5f51c608a46cf2d3890e0a7a3409
 | `func_80101508` | `arg0` → `tab`, `arg1` → `v` |
 | `func_80101798` | `temp_v0` → `obj`, `temp_v0_2` → `obj2`, `temp_v0_3` → `obj3` |
 | `func_80101F84` | `arg0` → `record` |
-| `func_80102328` | `temp_v1` → `v` |
 
 ### st08/text_801105AC.c
 
-9 functions; 13 local/parameter identifiers.
+6 functions; 8 local/parameter identifiers.
 
 | Function | Local/parameter substitutions |
 | --- | --- |
 | `func_80110BDC` | `arg0` → `rec` |
-| `func_80110D44` | `arg0` → `rec` |
 | `func_80111248` | `arg0` → `self` |
 | `func_80111370` | `arg0` → `debris` |
 | `func_801116E0` | `arg0` → `rec` |
-| `func_80111A2C` | `temp_v0` → `node`, `temp_v1` → `v` |
 | `func_80111B08` | `sp10` → `buf`, `sp18` → `vec` |
-| `func_80111D60` | `temp_v0` → `node`, `temp_v1` → `v` |
 | `Stg_tile_anim_step` | `sp10` → `buf`, `sp18` → `vec` |
 
 ### st13/text_80110A10.c
 
-5 functions; 9 local/parameter identifiers.
+4 functions; 7 local/parameter identifiers.
 
 | Function | Local/parameter substitutions |
 | --- | --- |
@@ -3395,7 +3367,6 @@ Naming-only pass in st08 and st13 from `485ff1c9fdca5f51c608a46cf2d3890e0a7a3409
 | `func_80111474` | `arg1` → `flags`, `temp_v0` → `old`, `var_v1` → `v` |
 | `func_801115A8` | `arg1` → `flags` |
 | `func_80111634` | `arg1` → `on` |
-| `func_801116A4` | `sp10` → `out`, `sp20` → `args` |
 
 ### st13/text_8011417C.c
 
@@ -3418,3 +3389,41 @@ Naming-only pass in st08 and st13 from `485ff1c9fdca5f51c608a46cf2d3890e0a7a3409
 | `func_80113758` | `arg0` → `idx` |
 | `func_80113794` | `arg0` → `idx` |
 | `func_801138C0` | `temp_v0` → `saved170`, `temp_a0` → `saved171` |
+
+### Deferred proposals (r2: lint findings in BASE code)
+
+Review r1 (CHANGES REQUESTED) asked for no renames in functions whose BASE code has an unresolved mandatory lint finding. These 29 functions are back to their `485ff1c9f` spellings and comments (devicelint D15 carry-temp: st08 `func_8010E6C4`; formlint PLAIN MATCHES or NEEDED without a comment: the others). Their 65 names stay here as proposals, to apply after a form pass has cleared the finding. They are not in the code and not in the counts above.
+
+| File | Function | Proposed substitutions |
+| --- | --- | --- |
+| `st08/text.c` | `func_80102328` | `temp_v1` → `v` |
+| `st08/text_80102498.c` | `func_801054AC` | `arg1` → `mode` |
+| `st08/text_80102498.c` | `func_80106910` | `arg1` → `unused` |
+| `st08/text_80102498.c` | `func_80106EB8` | `arg1` → `flags`, `temp_a1` → `bits`, `temp_v0` → `sv`, `var_v1` → `v`, `temp_s0` → `sub` |
+| `st08/text_80102498.c` | `func_80107364` | `temp_v0` → `y`, `temp_v1` → `next` |
+| `st08/text_80102498.c` | `func_801073F8` | `sp10` → `out`, `temp_v0` → `lim` |
+| `st08/text_80102498.c` | `func_801076BC` | `arg0` → `obj`, `temp_a1` → `w28`, `temp_v0` → `st` |
+| `st08/text_801077AC.c` | `func_80107DC8` | `arg1` → `unused`, `temp_v0` → `dist`, `temp_v1_2` → `lim`, `temp_a0` → `state` |
+| `st08/text_801077AC.c` | `func_801084C0` | `temp_a1` → `speed`, `temp_v0` → `h16` |
+| `st08/text_801077AC.c` | `func_80109370` | `arg1` → `flags`, `temp_v0` → `v16`, `var_v1` → `v` |
+| `st08/text_801077AC.c` | `func_801094A4` | `arg1` → `flags` |
+| `st08/text_801077AC.c` | `func_80109530` | `arg1` → `value` |
+| `st08/text_801077AC.c` | `func_801095A0` | `sp10` → `out`, `sp20` → `ids` |
+| `st08/text_801077AC.c` | `func_8010A7E4` | `arg1` → `unused`, `temp_s1` → `m`, `temp_v0` → `old00`, `temp_v1` → `b0C` |
+| `st08/text_801077AC.c` | `func_8010AF40` | `temp_v0_3` → `ang`, `temp_v1` → `speed`, `temp_v1_2` → `diff`, `temp_v0` → `dist`, `var_v1` → `d`, `temp_s1` → `pos`, `temp_v0_2` → `idx` |
+| `st08/text_8010B248.c` | `func_8010E114` | `sp28` → `buf` |
+| `st08/text_8010B248.c` | `func_8010E6C4` | `temp_v0` → `obj` |
+| `st08/text_8010B248.c` | `func_8010EAA8` | `var_s0` → `i`, `temp_v0` → `obj` |
+| `st08/text_8010B248.c` | `func_8010FFB0` | `arg0` → `rec`, `temp_s0` → `m` |
+| `st08/text_801105AC.c` | `func_80110D44` | `arg0` → `rec` |
+| `st08/text_801105AC.c` | `func_80111A2C` | `temp_v0` → `node`, `temp_v1` → `v` |
+| `st08/text_801105AC.c` | `func_80111D60` | `temp_v0` → `node`, `temp_v1` → `v` |
+| `st13/text_80104F90.c` | `func_80109524` | `arg0` → `rec` |
+| `st13/text_80104F90.c` | `func_801098F0` | `arg0` → `rec` |
+| `st13/text_80104F90.c` | `func_8010AE80` | `arg0` → `rec` |
+| `st13/text_80104F90.c` | `func_8010B224` | `arg0` → `rec` |
+| `st13/text_80104F90.c` | `func_8010C56C` | `arg0` → `dst`, `arg1` → `yaw`, `arg2` → `z`, `arg3` → `y`, `arg4` → `x`, `var_a0` → `ang`, `var_s2` → `nz`, `var_s1` → `nx` |
+| `st13/text_80104F90.c` | `func_8010D718` | `arg0` → `p` |
+| `st13/text_80110A10.c` | `func_801116A4` | `sp10` → `out`, `sp20` → `args` |
+
+r2 also tagged the `buf[0..7] = D_801189E8[(s8)pair[1]][N]` run in st13 `func_801142D4` (`text_8011417C.c`) with one descriptive `/* PS1-layout: ... */` comment line (extentlint), and corrected five `sp28` rows in `st08/text_8010B248.c` from `pos` to `buf`. Totals after r2: st08 95 names in 64 functions, st13 99 names in 69 functions, plus the seven empty-body comments.
