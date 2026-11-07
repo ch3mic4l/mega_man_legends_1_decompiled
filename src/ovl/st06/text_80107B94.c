@@ -1922,14 +1922,14 @@ void func_8010B6E0(StgRec *r) {
         r->sub.cnt += 2;
         r->fAC = func_8010BC10(r->f02);
         Camera_move_end_scene_restore();
-    } else if (D_800C1B10 == 6) {
+    } else if (D_800C1B10[0] == 6) {
         r->sub.cnt++;
     }
 }
 
 /* When D_800C1B10 is 3: calls Moji_work_stop_all(), func_80053A08(0, 0xDC) and decrements sub cnt. */
 void func_8010B798(StgRec *r) {
-    if (D_800C1B10 == 3) {
+    if (D_800C1B10[0] == 3) {
         Moji_work_stop_all();
         func_80053A08(0, 0xDC);
         r->sub.cnt--;

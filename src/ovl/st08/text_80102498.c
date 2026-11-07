@@ -24,7 +24,7 @@ void func_80107EC8(StgRec *);
 s16 func_801054AC(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
-extern s8 D_800C1B10;
+extern s8 D_800C1B10[];
 void func_801018CC(void *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -1530,14 +1530,14 @@ void func_80104F2C(StgRec *r) {
         r->sub.cnt += 2;
         r->fAC = func_8010545C(r->f02);
         Camera_move_end_scene_restore();
-    } else if (D_800C1B10 == 6) {
+    } else if (D_800C1B10[0] == 6) {
         r->sub.cnt++;
     }
 }
 
 /* When D_800C1B10 is 3: Moji_work_stop_all(), func_80053A08(0, 0xDC) and sub.cnt--. */
 void func_80104FE4(StgRec *r) {
-    if (D_800C1B10 == 3) {
+    if (D_800C1B10[0] == 3) {
         Moji_work_stop_all();
         func_80053A08(0, 0xDC);
         r->sub.cnt--;
