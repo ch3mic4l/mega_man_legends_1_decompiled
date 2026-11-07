@@ -33,8 +33,10 @@
 --   start <fx> frame=<n>
 --   fx call <fx> <fn> t=<t> a0=.. a1=.. a2=..        fx ret <fx> <fn> t=<t> v0=0x.. s=<signed 16-bit>
 --   fx key <fx> on|off 0x...... t=<t> frame=<n> main=<0|1>   (fx is - outside a fixture)
---   fx eos <fx> t=<t> v0=<n>                       (the first poll and every change)
---   fx ks <fx> t=<t> voice=<v> v=<n> envx=0x....   (every change of either, per voice)
+--   fx eos <fx> t=<t> v0=<n>                       (the first poll and every change; t = the polled frame's)
+--   fx ks <fx> t=<t> voice=<v> v=<n> envx=0x....   (every change of either, per voice; t = the polled frame's)
+--   fx poll <fx> t=<t> eos=<0|1> ks=0x......       (once per polled frame, after its polls: eos=1 SsIsEos returned, ks = the
+--                                                   voices whose key status and ENVX reads returned; no line = nothing polled)
 --   fx tick <fx> t=<t> tbyt=<n> half=<n> trap=<n> suppressed=<n>   (per vsync inside a fixture)
 --   fx end <fx> t=<t>        fx drop <fx> reason=<text>        fx incomplete <fx> t=<t>
 --   region foreign_writes=<n> seq_intact=<0|1> slots_intact=<0|1>
@@ -231,10 +233,16 @@ local function next_or_resume()
             return
         end
         local fx = F.cur
-        local skip = (c.needs_acc and not (fx and fx.acc)) or (c.cond and not c.cond()) or (fx and fx.dead)
-        if not skip then
-            start_call(c)
-            return
+        if c.mark then
+            -- the end of a frame's polls: record which of them returned
+            local m = c.mark
+            if m.eos ~= 0 or m.ks ~= 0 then w("fx poll %s t=%d eos=%d ks=0x%06x\n", m.name, m.t, m.eos, m.ks) end
+        else
+            local skip = (c.needs_acc and not (fx and fx.acc)) or (c.cond and not c.cond()) or (fx and fx.dead)
+            if not skip then
+                start_call(c)
+                return
+            end
         end
     end
 end
@@ -309,13 +317,19 @@ local function queue_frame()
         end
         F.queue[#F.queue + 1] = c
     end
+    -- the polls: each sample line carries this frame's t and is written on a change only, so one `fx poll` line per polled
+    -- frame (after its polls returned) records which polls ran: an unchanged value and a missing poll then read differently
     local poll = fx.plan.poll or {}
+    local pf = { name = fx.name, t = t, eos = 0, ks = 0 }
+    local polled = false
     if poll.eos then
+        polled = true
         F.queue[#F.queue + 1] = { fn = A.SsIsEos, args = { "acc", 0 }, quiet = true, needs_acc = true,
                                   cond = function() return fx.open end, on_ret = function(v0)
             local v = s16(v0)
+            pf.eos = 1
             if fx.eos ~= v then
-                w("fx eos %s t=%d v0=%d\n", fx.name, t_now(), v)
+                w("fx eos %s t=%d v0=%d\n", fx.name, pf.t, v)
                 fx.eos = v
             end
         end }
@@ -323,6 +337,7 @@ local function queue_frame()
     if poll.ks then
         for v = 0, 23 do
             if bit.band(fx.mask, bit.lshift(1, v)) ~= 0 then
+                polled = true
                 local rec = fx.ks[v] or {}
                 fx.ks[v] = rec
                 F.queue[#F.queue + 1] = { fn = A.SpuGetKeyStatus, args = { bit.lshift(1, v) }, quiet = true, on_ret = function(v0)
@@ -330,14 +345,16 @@ local function queue_frame()
                 end }
                 F.queue[#F.queue + 1] = { fn = STUB, args = { SPU_VOICE + 16 * v + 0x0C }, quiet = true, on_ret = function(v0)
                     local envx = bit.band(v0, 0xFFFF)
+                    pf.ks = bit.bor(pf.ks, bit.lshift(1, v))
                     if rec.lv ~= rec.v or rec.le ~= envx then
-                        w("fx ks %s t=%d voice=%d v=%d envx=0x%04x\n", fx.name, t_now(), v, rec.v, envx)
+                        w("fx ks %s t=%d voice=%d v=%d envx=0x%04x\n", fx.name, pf.t, v, rec.v, envx)
                         rec.lv, rec.le = rec.v, envx
                     end
                 end }
             end
         end
     end
+    if polled then F.queue[#F.queue + 1] = { mark = pf } end
 end
 
 -- --- the trigger: the game's VSync entry ----------------------------------------------------------------------------------

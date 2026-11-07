@@ -1,6 +1,7 @@
 """tools/pc/redux_libsnd_fixtures.py: the opt-in libsnd fixture runner (m7-sndprobe2) parses its log, checks it, compares runs,
 builds a plan only from linked functions, and drives Redux (mocked here) twice, writing only under build/."""
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -38,6 +39,7 @@ fx tick a_rep1 t=2 tbyt=1 half=0 trap=1 suppressed=0
 fx tick a_rep1 t=3 tbyt=0 half=0 trap=0 suppressed=1
 fx key a_rep1 off 0x000001 t=16 frame=2333 main=0
 fx ks a_rep1 t=4 voice=0 v=1 envx=0x7fff
+fx poll a_rep1 t=4 eos=1 ks=0x000001
 fx eos a_rep1 t=60 v0=0
 fx call a_rep1 SsSeqClose t=90 a0=0
 fx ret a_rep1 SsSeqClose t=90 v0=0xffff s=0
@@ -65,6 +67,7 @@ def test_parse_a_clean_log():
     assert [c["fn"] for c in a["calls"]] == ["SsSeqOpen", "SsSeqPlay", "SsSeqClose"] and len(a["rets"]) == 3
     assert a["keys"][1] == {"on": False, "mask": 1, "t": 16, "frame": 2333, "main": 0}
     assert a["ks"] == [{"t": 4, "voice": 0, "v": 1, "envx": 0x7FFF}]
+    assert a["polls"] == [{"t": 4, "eos": 1, "ks": 1}] and log["fixtures"]["b_close"]["polls"] == []
     assert log["region"] == {"foreign_writes": 0, "seq_intact": 1, "slots_intact": 1}
     assert log["done"] == {"errors": 0, "fixtures": 2, "calls": 5}
     assert rf.fixture_problems(log, NAMES) == []
@@ -124,7 +127,9 @@ def test_problems_never_started_and_drop_all_without_region():
 
 def plan_log(fixtures, eos_t=60):
     """A fixture log that measures every plan fixture as planned: each step's call and return at its `at`, SsIsEos sampled from
-    t=0, a key-on (and for a ks poll a key status sample), one tick line per vblank t=1..end, the planned window suppressed."""
+    t=0 (and at eos_t when it is still polled then), a key-on of voice 0 at t=2 (and for a ks poll a key status sample there), a
+    poll line for every game frame (even t) that polls (SsIsEos from the open to before the close, voice 0's key status from its
+    key-on to the end), one tick line per vblank t=1..end, the planned window suppressed (logged one vblank late)."""
     lines = ["fixture 1 probe-only", "vab id=0 head=0x800f0000 prog=0 tones=4 min=36 max=84 note=60"]
     for i, f in enumerate(fixtures):
         n, end = f["name"], f["len"] + 2
@@ -133,9 +138,19 @@ def plan_log(fixtures, eos_t=60):
             a = [0x800D8500 if x == "seq" else 0 if x in ("vab", "acc") else x for x in s["args"]] + [0, 0]
             lines += [f"fx call {n} {s['fn']} t={s['at']} a0={a[0]:#x} a1={a[1]:#x} a2={a[2]:#x}",
                       f"fx ret {n} {s['fn']} t={s['at']} v0=0x0 s=0"]
-        lines += [f"fx eos {n} t=0 v0=1", f"fx eos {n} t={eos_t} v0=0", f"fx key {n} on 0x000001 t=2 frame=0 main=0"]
-        if f["poll"].get("ks"):
-            lines.append(f"fx ks {n} t=4 voice=0 v=1 envx=0x7fff")
+        o = next(s["at"] for s in f["steps"] if s["fn"] == "SsSeqOpen")
+        c = next((s["at"] for s in f["steps"] if s["fn"] == "SsSeqClose"), end)
+        c += c % 2                                          # an odd `at` runs at the next game VSync
+        lines += [f"fx eos {n} t=0 v0=1", f"fx key {n} on 0x000001 t=2 frame=0 main=0"]
+        if eos_t < c:
+            lines.append(f"fx eos {n} t={eos_t} v0=0")
+        ks = f["poll"].get("ks")
+        if ks:
+            lines.append(f"fx ks {n} t=2 voice=0 v=1 envx=0x7fff")
+        for t in range(0, end, 2):
+            e, k = int(f["poll"].get("eos", False) and o <= t < c), int(bool(ks) and t >= 2)
+            if e or k:
+                lines.append(f"fx poll {n} t={t} eos={e} ks=0x{k:06x}")
         w = f.get("suppress")
         for t in range(1, end + 1):
             sup = int(w is not None and w["from"] < t <= w["from"] + w["n"])
@@ -154,7 +169,6 @@ def plan_problems(edit):
 
 def drop(pattern):
     """An edit that removes the log lines matching the regex `pattern`."""
-    import re
     return lambda t: "".join(ln for ln in t.splitlines(True) if not re.match(pattern, ln))
 
 
@@ -175,7 +189,13 @@ def test_a_log_measured_as_planned_has_no_problem():
     (lambda t: t.replace("fx ret a_rep0 SsSeqPlay t=0 ", "fx ret a_rep0 SsSeqPlay t=1 "),
      "a_rep0: return 1 is SsSeqPlay at t=1, the call SsSeqPlay at t=0"),
     (drop(r"fx eos a_rep1 "), "a_rep1: no SsIsEos sample"),
-    (drop(r"fx eos a_rep1 t=0 "), "a_rep1: the first SsIsEos sample at t=60"),
+    (drop(r"fx eos a_rep1 t=0 "), "a_rep1: the first SsIsEos sample at t=60, the first poll at t=0"),
+    (drop(r"fx poll a_rep1 t=(40|42) "),            # unchanged samples write no line; a missing poll line is a gap
+     "a_rep1: SsIsEos not polled for t=39..43 (planned every game frame from t=0 to the close at t=89)"),
+    (lambda t: t.replace("fx poll a_rep1 t=0 eos=1", "fx poll a_rep1 t=0 eos=0"),
+     "a_rep1: SsIsEos sample(s) at t=0 with no poll line"),
+    (lambda t: re.sub(r"(fx poll c_ks t=(30|32|34) eos=1) ks=0x000001", r"\1 ks=0x000000", t),   # SsIsEos polled, voice 0 not
+     "c_ks: voice 0 key status not polled for t=29..35 (planned every game frame from its key-on at t=2 to the end at t=92)"),
     (drop(r"fx ks c_ks "), "c_ks: no key status sample"),
     (drop(r"fx key c_ks "), "c_ks: no key-on to sample the key status of"),
     (drop(r"fx tick a_rep1 t=40 "), "a_rep1: tick observations do not cover t=1..92 once each (91 line(s))"),
@@ -371,9 +391,10 @@ def test_two_agreeing_runs_exit_0(world, monkeypatch, capsys):
 
 def test_disagreeing_runs_exit_1_and_name_the_field(world, monkeypatch, capsys):
     rc, out, err = run_main(world, monkeypatch, capsys, FakeRun([full_log(60), full_log(61)]))
-    assert rc == 1 and "7 difference(s)" in out
+    assert rc == 1 and "6 difference(s)" in out           # b_close closes at t=8, before the t=60/61 sample
     doc = json.loads((world["out"] / "summary.json").read_text())
-    assert doc["agree"] is False and {tuple(d[:2]) for d in doc["differences"]} == {(n, "eos") for n in ALL}
+    assert doc["agree"] is False
+    assert {tuple(d[:2]) for d in doc["differences"]} == {(n, "eos") for n in ALL if n != "b_close"}
     assert "runs=2 agree=no" in (world["out"] / "figures.txt").read_text()
 
 
@@ -399,6 +420,10 @@ def test_problems_in_agreeing_runs_still_exit_1(world, monkeypatch, capsys):
     (drop(r"fx (call|ret) b_pause SsSeqPlay t=8 "), "b_pause: calls SsSeqOpen SsSeqPlay SsSeqPlay SsSeqClose"),   # a planned play
     (drop(r"fx (eos|ks) "), "a_rep1: no SsIsEos sample"),                                                          # every status sample
     (drop(r"fx tick d_tick .*suppressed=1"), "d_tick: no suppressed tick observed"),                              # the suppressed ticks
+    (lambda t: re.sub(r"fx poll \S+ t=([6-9]|\d\d+) .*\n", "", t),     # the initial samples kept, later polling gone
+     "a_rep1: SsIsEos not polled for t=5..88"),
+    (lambda t: re.sub(r"(fx poll c_ks t=(\d\d+) eos=\d) ks=0x000001", r"\1 ks=0x000000", t),   # voice 0 polled until t=8 only
+     "c_ks: voice 0 key status not polled for t=9..91"),
 ])
 def test_a_measurement_missing_from_both_runs_exits_1(world, monkeypatch, capsys, edit, problem):
     cut = edit(full_log())

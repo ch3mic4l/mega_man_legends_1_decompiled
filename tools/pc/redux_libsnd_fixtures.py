@@ -23,8 +23,10 @@ Every run is repeated (--runs, default 2) and the runs are compared on their fra
 <out>/run<N>/{libsnd.log, libsnd.json, fixture.log, plan.lua, fixture.seq}, <out>/summary.json, <out>/figures.txt.
 
 Each fixture log is also checked against the plan (the Lua side skips a step whose precondition fails without a word): the
-planned calls in order, each within CALL_SLACK vblanks of its frame with its planned arguments and its return, an SsIsEos sample
-from the start (and key status samples where polled), one tick observation per vblank, and the planned suppressed window, no other.
+planned calls in order, each within CALL_SLACK vblanks of its frame with its planned arguments and its return; the polls (one
+`fx poll` line per polled frame, so an unchanged value reads apart from a poll that never ran): SsIsEos in every game frame from
+the open's to the close's, each keyed voice's key status and ENVX in every game frame from its first key-on's to the end, every
+sample on a poll line; one tick observation per vblank; and the planned suppressed window, no other.
 
 Exit status: 0 every run passed the smoke, logged every fixture cleanly and as planned and the runs agree; 1 a run failed, a fixture
 log is incomplete, has errors or misses a planned call or measurement (even when the runs agree), or the runs disagree (summary.json and figures.txt are still written when every log parsed); 2 setup error
@@ -190,7 +192,7 @@ def parse_fixture_log(text):
             elif w[0] == "start":
                 name = w[1]
                 log["fixtures"][name] = {"frame": _kv(line)["frame"], "calls": [], "rets": [], "keys": [], "eos": [], "ks": [],
-                                         "ticks": [], "end": None, "incomplete": None, "dropped": None}
+                                         "polls": [], "ticks": [], "end": None, "incomplete": None, "dropped": None}
                 log["order"].append(name)
             elif w[0] == "error":
                 log["errors"].append(line[6:])
@@ -222,6 +224,8 @@ def parse_fixture_log(text):
                     fx(w[2])["eos"].append(_kv(line))
                 elif kind == "ks":
                     fx(w[2])["ks"].append(_kv(line))
+                elif kind == "poll":
+                    fx(w[2])["polls"].append(_kv(line))
                 elif kind == "tick":
                     fx(w[2])["ticks"].append(_kv(line))
                 elif kind == "end":
@@ -241,7 +245,100 @@ def parse_fixture_log(text):
 
 
 CALL_SLACK = 2       # a step runs at the first game VSync at or after its `at` (the game calls VSync every second vblank)
-FIRST_SAMPLE = 2     # the first status sample of a polled fixture lands this soon after its start
+
+
+def _gap(ts, lo, hi):
+    """The first stretch (a, b) of t=lo..hi with no t of sorted list ts within CALL_SLACK of it, else None: coverage of the
+    stretch at the game's VSync rate (every second vblank, so neighbouring polls are CALL_SLACK apart at most)."""
+    prev = None
+    for t in ts:
+        if prev is None:
+            if t > lo:
+                return lo, t - 1
+        elif t - prev > CALL_SLACK:
+            return prev + 1, t - 1
+        prev = t
+    if prev is None:
+        return lo, hi
+    if hi - prev >= CALL_SLACK:
+        return prev + 1, hi
+    return None
+
+
+def poll_problems(name, f, spec):
+    """[problem, ...] why the `fx poll` lines of fixture log entry f do not cover the frames the plan polls. A sample line is
+    written on a change only, so the poll lines are what tells an unchanged value from a poll that never ran.
+    SsIsEos is polled in every game frame from the open's (after the open returns) up to the close's, which is skipped (the
+    close is queued before the polls). Each keyed voice's key status and ENVX are polled in every game frame from its first
+    key-on's (or the next) until the fixture ends."""
+    out = []
+    poll, polls = spec.get("poll") or {}, f["polls"]
+    end = f["end"]
+    calls = f["calls"]
+    opens = [c["t"] for c in calls if c["fn"] == "SsSeqOpen"]
+    closes = [c["t"] for c in calls if c["fn"] == "SsSeqClose"]
+    eos_t = [p["t"] for p in polls if p["eos"]]
+    if not poll.get("eos"):
+        if eos_t:
+            out.append(f"{name}: SsIsEos polled at {len(eos_t)} frame(s), none planned")
+    elif not eos_t:
+        out.append(f"{name}: SsIsEos never polled")
+    elif opens:
+        o = opens[0]
+        c = closes[0] if closes else end
+        if eos_t[0] != o:
+            out.append(f"{name}: SsIsEos first polled at t={eos_t[0]}, the open at t={o}")
+        if any(not o <= t < c for t in eos_t):
+            out.append(f"{name}: SsIsEos polled outside t={o}..{c - 1} (open to close)")
+        g = _gap(eos_t, o, c - 1)
+        if g:
+            out.append(f"{name}: SsIsEos not polled for t={g[0]}..{g[1]} (planned every game frame from t={o} to the close "
+                       f"at t={c})")
+        if f["eos"] and f["eos"][0]["t"] != eos_t[0]:
+            out.append(f"{name}: the first SsIsEos sample at t={f['eos'][0]['t']}, the first poll at t={eos_t[0]}")
+        stray = [e["t"] for e in f["eos"] if e["t"] not in set(eos_t)]
+        if stray:
+            out.append(f"{name}: SsIsEos sample(s) at t={stray[0]} with no poll line")
+    ks_mask = 0
+    for p in polls:
+        ks_mask |= p["ks"]
+    if not poll.get("ks"):
+        if ks_mask:
+            out.append(f"{name}: key status polled (voices 0x{ks_mask:06x}), none planned")
+        return out
+    first_on = {}
+    for k in f["keys"]:
+        if k["on"]:
+            for v in range(24):
+                if k["mask"] >> v & 1:
+                    first_on.setdefault(v, k["t"])
+    for v in range(24):
+        if ks_mask >> v & 1 and v not in first_on:
+            out.append(f"{name}: voice {v} key status polled, never keyed on")
+    for v, k in sorted(first_on.items()):
+        ts = [p["t"] for p in polls if p["ks"] >> v & 1]
+        samples = [s["t"] for s in f["ks"] if s["voice"] == v]
+        if k + CALL_SLACK >= end:
+            continue              # keyed on in the fixture's last game frame: no poll is due
+        if not ts:
+            out.append(f"{name}: voice {v} (keyed on at t={k}) key status never polled")
+            continue
+        if not k <= ts[0] <= k + CALL_SLACK:
+            out.append(f"{name}: voice {v} key status first polled at t={ts[0]}, keyed on at t={k}")
+        if ts[-1] >= end:
+            out.append(f"{name}: voice {v} key status polled at t={ts[-1]}, after the end at t={end}")
+        g = _gap(ts, ts[0], end - 1)
+        if g:
+            out.append(f"{name}: voice {v} key status not polled for t={g[0]}..{g[1]} (planned every game frame from its "
+                       f"key-on at t={k} to the end at t={end})")
+        if not samples:
+            out.append(f"{name}: voice {v} has no key status sample")
+        elif samples[0] != ts[0]:
+            out.append(f"{name}: voice {v} first key status sample at t={samples[0]}, its first poll at t={ts[0]}")
+        stray = [t for t in samples if t not in set(ts)]
+        if stray:
+            out.append(f"{name}: voice {v} key status sample at t={stray[0]} with no poll line")
+    return out
 
 
 def plan_problems(name, f, spec):
@@ -264,16 +361,14 @@ def plan_problems(name, f, spec):
         if (r["fn"], r["t"]) != (c["fn"], c["t"]):
             out.append(f"{name}: return {i} is {r['fn']} at t={r['t']}, the call {c['fn']} at t={c['t']}")
     poll = spec.get("poll") or {}
-    if poll.get("eos"):
-        if not f["eos"]:
-            out.append(f"{name}: no SsIsEos sample")
-        elif f["eos"][0]["t"] > FIRST_SAMPLE:
-            out.append(f"{name}: the first SsIsEos sample at t={f['eos'][0]['t']}")
+    if poll.get("eos") and not f["eos"]:
+        out.append(f"{name}: no SsIsEos sample")
     if poll.get("ks"):
         if not any(k["on"] for k in f["keys"]):
             out.append(f"{name}: no key-on to sample the key status of")
         elif not f["ks"]:
             out.append(f"{name}: no key status sample")
+    out += poll_problems(name, f, spec)
     ticks = f["ticks"]
     if [k["t"] for k in ticks] != list(range(1, f["end"] + 1)):
         out.append(f"{name}: tick observations do not cover t=1..{f['end']} once each ({len(ticks)} line(s))")
@@ -362,6 +457,7 @@ def summarize(f):
         "keys": [["on" if k["on"] else "off", f"0x{k['mask']:06x}", k["t"], k["main"]] for k in f["keys"]],
         "eos": [[e["t"], e["v0"]] for e in f["eos"]],
         "ks": [[k["t"], k["voice"], k["v"], f"0x{k['envx']:04x}"] for k in f["ks"]],
+        "polls": [[p["t"], p["eos"], f"0x{p['ks']:06x}"] for p in f["polls"]],
         "ticks": tick_runs(f["ticks"]),
         "end": f["end"], "incomplete": list(f["incomplete"]) if f["incomplete"] else None, "dropped": f["dropped"],
     }
