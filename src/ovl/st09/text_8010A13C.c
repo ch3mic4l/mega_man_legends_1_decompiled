@@ -955,7 +955,7 @@ void func_8010BCC8(StgRec *h) {
     s16 next; /* s16 kept: s32 gives 17 differing lines, 136 -> 116 B */
 
     r = (StgRec *)raw;
-    if ((s8) r->f0E == 0) {
+    if ((s8) r->f0E == 0) { /* (s8) kept: without it 1 differing line */
         if (r->f56 == ((r->f380 - 0x400) & 0xFFF)) { /* r->f380 read twice: one cached local gives 5 differing lines */
             goto arrived;
         }
@@ -1521,7 +1521,7 @@ void func_8010CC98(StgRec *r) {
 
 /* func_8002FEA4 (record, f44, f46, 0); f46 += f4E; when f46 >= 0: with f1DC == 2, f56 += func_80031BEC (pos, D_800B51C4, f56, 0x10), masked 0xFFF; fCA &= 0xBF. */
 void func_8010CCE0(StgRec *r) {
-    s16 next;
+    s16 next; /* s16 kept: s32 gives 6 differing lines, 156 -> 148 B */
 
     func_8002FEA4((u8 *)r, r->f44, r->f46, 0); /* r->f46 read twice: one cached local gives 26 differing lines, 156 -> 164 B */
     next = r->f46 + r->f4E;
@@ -2723,7 +2723,7 @@ void func_8010EE7C(StgRec *r) {
 
 /* When fA7 is negative: sub.f4 -= 1; when it reaches 0: fAC = 0, f09 += 1. */
 void func_8010EEB0(StgRec *r) {
-    s16 left;
+    s16 left; /* s16 kept: s32 gives 1 differing line */
 
     if (r->fA7 < 0) {
         left = r->sub.f4 - 1;

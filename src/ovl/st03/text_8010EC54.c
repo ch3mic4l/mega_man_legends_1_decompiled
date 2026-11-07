@@ -697,7 +697,7 @@ reset:
 
 /* When go != 0: the StgSub flags halfword at +0x348 counts up; at 0x3D or more it is reset to 0, f09 = 0x14 and the halfword at +0x34A = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF. */
 void func_8010F878(StgRec *rec, s32 go) {
-    u16 n;
+    u16 n; /* u16 kept: u32 or s32 each give 1 differing line, 112 -> 108 B */
     s32 r;
 
     if (go != 0) {

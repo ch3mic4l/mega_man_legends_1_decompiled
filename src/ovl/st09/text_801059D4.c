@@ -412,7 +412,7 @@ void func_80106424(StgRec *r) {
         r->f56 = (u16)r->f56 & 0xFFF;
         /* fallthrough */
     case 1:
-        count = (u16)sub->f4 - 1;
+        count = (u16)sub->f4 - 1; /* (u16) kept: without it 1 differing line */
         step = 5 - count;
         sub->f4 = count;
         *(s16 *)((u8 *)r + 0x46) = (u32)step << 6; /* PS1-layout */
@@ -1308,7 +1308,7 @@ void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
 
 /* State 0: when the byte at +0xA4 is 0xF or 0x23: state 1, fAC = 0x15, func_80063BC8 (&pos, 2, 0, f0C + 6). State 1: when D_80098A58 >= 0, sub flags |= 1. */
 void func_80108384(StgRec *r) {
-    u8 st;
+    u8 st; /* u8 kept: u32 or s32 each give 5 differing lines, 172 -> 168 B */
     u32 byteA4;
 
     st = r->state;
