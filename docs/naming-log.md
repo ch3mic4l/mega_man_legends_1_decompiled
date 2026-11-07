@@ -3893,3 +3893,195 @@ Proposals retained without changing their functions:
 | `func_80102410` | `arg0` → `rec` | extent/layout lint |
 | `func_8010226C` | `arg0` → `rec` | extent/layout lint |
 | `func_801029B4` | `arg0` → `rec` | extent/layout lint |
+
+## m7-names23 r1
+
+Naming-only pass in st03, then st09, from `8e9049324699175201e87208b3a19c95c1da4c68` (no master merge). The per-function identifier substitutions below, reversed in code tokens, and removal of the added comments and `PS1-layout` tags restore every file's comment-stripped token stream at the base (checked per file with a token-level bijection compare; `make check` byte-identical at each commit). Two short human comments were added (st09 `func_8010BED8`, `func_8011661C`); no function, global or field names. The `sp10[N]` frame-slot pads keep their names by convention. Functions changed by other lanes, and functions whose rename would expose untagged byte views that need a code-form fix, were skipped; the list is in the lane report.
+
+### st03/text.c
+
+1 functions; 1 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80101064` | `temp_v0` → `obj` |
+
+### st03/text_801048E0.c
+
+4 functions; 8 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80105178` | `arg0` → `rec`, `temp_a1` → `cur` |
+| `func_8010593C` | `t1` → `left`, `t2` → `phase`, `t3` → `left3` |
+| `func_80106880` | `t` → `left1`, `t2` → `left2` |
+| `func_8010A49C` | `arg1` → `sel` |
+
+### st03/text_8010A5D0.c
+
+1 functions; 2 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010B2CC` | `arg0` → `rec`, `temp` → `new_y` |
+
+### st03/text_8010B444.c
+
+2 functions; 2 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010B63C` | `arg0` → `rec` |
+| `func_8010B96C` | `arg0` → `rec` |
+
+### st03/text_8010BB0C.c
+
+4 functions; 8 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010BB0C` | `arg1` → `unused` |
+| `func_8010BF4C` | `arg0` → `rec`, `arg1` → `unused`, `temp_v0` → `turn` |
+| `func_8010C204` | `arg0` → `rec`, `arg1` → `on` |
+| `func_8010C224` | `arg0` → `rec`, `arg1` → `on` |
+
+### st03/text_8010CD68.c
+
+3 functions; 12 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010D020` | `arg0` → `rec`, `temp_v0` → `new_y` |
+| `func_8010D4C0` | `arg0` → `rec`, `temp_a0` → `st`, `temp_t0` → `sub`, `temp_v0` → `turn` |
+| `func_8010DC74` | `arg0` → `rec`, `temp_v0` → `dx`, `temp_v0_2` → `dz`, `temp_v1` → `idx`, `temp_a0` → `st`, `temp_s1` → `sub` |
+
+### st03/text_8010EC54.c
+
+7 functions; 10 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010F7EC` | `arg1` → `bits` |
+| `func_8010F878` | `arg1` → `go` |
+| `func_8010FA58` | `arg0` → `rec` |
+| `func_8010FB74` | `arg0` → `rec` |
+| `func_801105B8` | `arg0` → `rec` |
+| `func_80110D70` | `arg0` → `rec`, `sp10` → `scale` |
+| `func_801111A4` | `arg0` → `rec`, `temp_a1` → `off`, `temp_v0` → `d` |
+
+### st09/text.c
+
+9 functions; 13 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80100788` | `arg0` → `cut` |
+| `func_80100B20` | `arg0` → `mode` |
+| `func_80100D14` | `arg0` → `slot`, `temp_v0` → `kind`, `temp_s0` → `rec` |
+| `func_80101740` | `arg0` → `base` |
+| `func_80101FC8` | `a1` → `p328` |
+| `func_80103450` | `arg0` → `rec` |
+| `func_801037E4` | `arg0` → `rec` |
+| `func_80103A48` | `arg0` → `rec` |
+| `func_80103A68` | `var_v0` → `ok`, `temp_v0` → `left`, `temp_a0` → `grp` |
+
+### st09/text_801059D4.c
+
+13 functions; 24 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801063A4` | `temp_a1` → `subp`, `temp_v0` → `count` |
+| `func_80106424` | `temp_s1` → `sub`, `temp_a2` → `step`, `temp_v0` → `count`, `temp_v0_2` → `fx` |
+| `func_80106D1C` | `arg0` → `rec`, `sp10` → `ref` |
+| `func_80106FCC` | `arg0` → `rec`, `s6` → `grp` |
+| `func_801076FC` | `temp_a1` → `flags`, `temp_v0_ptr` → `timer`, `temp_v0` → `left` |
+| `func_80107828` | `temp_v0` → `ylevel` |
+| `func_80107D28` | `sp10` → `copy` |
+| `func_80108384` | `temp_a1` → `st`, `temp_a0` → `byteA4` |
+| `func_8010870C` | `arg0` → `rec` |
+| `func_80108A8C` | `arg0` → `rec` |
+| `func_8010981C` | `arg0` → `rec` |
+| `func_80109ED4` | `arg0` → `rec`, `temp_a1` → `fixw` |
+| `func_80109FA0` | `arg0` → `rec`, `sp18` → `turned` |
+
+### st09/text_8010A13C.c
+
+34 functions; 67 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010A574` | `arg0` → `rec`, `arg1` → `unused`, `temp_s1` → `sub`, `var_v0` → `flags` |
+| `func_8010A7EC` | `arg0` → `rec` |
+| `func_8010A85C` | `arg0` → `rec` |
+| `func_8010A938` | `arg0` → `rec` |
+| `func_8010A9B0` | `arg0` → `rec` |
+| `func_8010AA1C` | `sp10` → `out`, `sp20` → `spec` |
+| `func_8010AAB4` | `temp_a2` → `dmg`, `temp_v1` → `packed` |
+| `func_8010AB1C` | `arg0` → `dst`, `arg1` → `yaw`, `arg2` → `fwd`, `arg3` → `up`, `arg4` → `side`, `var_s2` → `fwd2`, `var_s1` → `side2`, `var_a0` → `angle` |
+| `func_8010AD14` | `arg0` → `rec`, `s2` → `p348`, `s1` → `p64` |
+| `func_8010B9B8` | `arg0` → `rec`, `temp_s1` → `p64` |
+| `func_8010BCC8` | `arg0` → `raw` |
+| `func_8010BE3C` | `arg0` → `raw` |
+| `func_8010CAB4` | `temp_s1` → `ylevel`, `temp_v0` → `b66`, `temp_v0_2` → `dec` |
+| `func_8010CCE0` | `temp_v0` → `next` |
+| `func_8010D0C0` | `temp_v0` → `fx` |
+| `func_8010D2FC` | `arg0` → `rec` |
+| `func_8010D33C` | `arg0` → `rec` |
+| `func_8010D3A4` | `arg0` → `rec` |
+| `func_8010D45C` | `arg0` → `rec` |
+| `func_8010DA68` | `arg0` → `rec`, `temp_s0` → `posp`, `temp_v0` → `angle` |
+| `func_8010DCB4` | `temp_v0` → `timer` |
+| `func_8010DD00` | `temp_v0` → `timer` |
+| `func_8010DF14` | `var_a1` → `hit`, `temp_v0` → `timer`, `temp_v1` → `byteA4`, `temp_v2` → `countA`, `temp_v3` → `tblA` |
+| `func_8010DFF4` | `var_a0` → `hit`, `var_s1` → `go`, `temp_v0` → `timer`, `temp_v1` → `byteA4`, `temp_v2` → `countA`, `temp_v3` → `tblB`, `temp_s2` → `tail` |
+| `func_8010E168` | `temp_v0` → `timer` |
+| `func_8010E480` | `arg0` → `rec` |
+| `func_8010EA34` | `temp_v0` → `t1`, `temp_v0_2` → `t2` |
+| `func_8010EB04` | `temp_v0` → `turn` |
+| `func_8010EB94` | `temp_v0` → `turn`, `temp_v0_2` → `turn16`, `temp_v1` → `byteA4` |
+| `func_8010EC64` | `temp_v0` → `fx` |
+| `func_8010EDD4` | `temp_v0` → `res` |
+| `func_8010EEB0` | `temp_v0` → `left` |
+| `func_8010F8B4` | `arg0` → `raw` |
+| `func_8010FBB8` | `arg0` → `rec`, `temp_a1` → `anim` |
+
+### st09/text_80111650.c
+
+3 functions; 4 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80112B5C` | `arg0` → `rec`, `sp28` → `src` |
+| `func_8011396C` | `arg1` → `fx` |
+| `func_801139C4` | `arg1` → `fx` |
+
+### st09/text_80115014.c
+
+5 functions; 7 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801158E4` | `sp20` → `flag` |
+| `func_8011600C` | `temp_v0` → `pick_a`, `temp_v1` → `pick_b` |
+| `func_801163B4` | `temp_v1` → `cur` |
+| `func_8011678C` | `temp_v0` → `turn` |
+| `func_80116800` | `temp_v0` → `new_f54`, `temp_v0_2` → `counter` |
+
+### st09/text_80116C14.c
+
+2 functions; 4 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80116C14` | `sp0` → `f24_vals`, `sp8` → `f0C_vals` |
+| `func_80116F08` | `arg0` → `obj`, `temp` → `t` |
+
+### st09/text_801178B4.c
+
+2 functions; 2 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80118B30` | `arg0` → `r` |
+| `func_8011A440` | `arg0` → `obj` |
