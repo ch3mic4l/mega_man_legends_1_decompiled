@@ -284,7 +284,7 @@ INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_80100640);
 #endif
 
 void func_80032488(void *);
-void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 #ifdef NON_MATCHING
 s32 func_8010139C(StgRec *arg0);
 extern u32 D_80109C28[];
@@ -1245,6 +1245,8 @@ PS1_LAYOUT(StgChoiceTail, 0x1E);
  * Case 0 uses f35E and mask 0x08 of f0D; case 2 stores the opposite heading.
  * A second random draw from the selected D_8010A304 row sets the countdown.
  * The actor and table meanings are unknown, so their address names remain. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the one-use countdowns table pointer is formed before rand() and read once after it (D7, refused); the integer row form does not match. */
 void func_801022CC(StgRec *rec) {
     StgChoiceTail *tail;
     u8 *countdowns = D_8010A304[0];
@@ -1281,6 +1283,9 @@ void func_801022CC(StgRec *rec) {
     }
     tail->countdown = countdowns[rand() & 0xF];
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_801022CC);
+#endif
 
 /* Works on the +0x348 tail. When f362 is 0 and f35C is 0 and f360 equals f366, it sets f56 to f352
  * and pos to f354 and rewrites f1C, f20 and f24 as pos x, y, z shifted left by 16; when f362 is 0

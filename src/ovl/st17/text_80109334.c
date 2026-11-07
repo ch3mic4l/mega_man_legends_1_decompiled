@@ -280,27 +280,37 @@ extern s32 D_8011BACC[];
 
 /* Reset the first text cursor and delay, and select its script from D_8011BACC.
  * The script contents are not identified. */
+#ifdef NON_MATCHING
 void func_801098B4(u8 *record_bytes, s32 script_index) {
     s32 v;
 
     *(u8 *)(record_bytes + 0x4) = 0; /* PS1-layout */
+    /* device: carry temp across a store, refused 2026-11-02 */
     v = D_8011BACC[script_index]; /* PS1-layout */
     *(u8 *)(record_bytes + 0x5) = 0; /* PS1-layout */
     *(s32 *)(record_bytes + 0x8) = v; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_801098B4);
+#endif
 
 extern s32 D_8011BAEC[];
 
 /* Reset the second text cursor and delay, and select its script from D_8011BAEC.
  * The script contents are not identified. */
+#ifdef NON_MATCHING
 void func_801098D4(u8 *record_bytes, s32 script_index) {
     s32 v;
 
     *(u8 *)(record_bytes + 0x6) = 0; /* PS1-layout */
+    /* device: carry temp across a store, refused 2026-11-02 */
     v = D_8011BAEC[script_index]; /* PS1-layout */
     *(u8 *)(record_bytes + 0x7) = 0; /* PS1-layout */
     *(s32 *)(record_bytes + 0xC) = v; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_801098D4);
+#endif
 
 /* A two-line text cursor (PS1-layout): per line a byte index into the string at f08 / f0C, and a delay; 0x7E ends a line's text, 0x7F wraps it. */
 typedef struct {

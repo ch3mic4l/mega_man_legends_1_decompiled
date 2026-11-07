@@ -30,7 +30,7 @@ void func_801168C0(StgRec *);
 void func_801267B0(StgRec *, s32);
 s16 func_8010FD18(StgRec *, s32);
 void Moji_work_stop_all(void);
-extern s8 D_800C1B10;
+extern s8 D_800C1B10[];
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_8003187C(u8 *arg0);
@@ -276,7 +276,7 @@ void func_8010BAD0(StgRec *arg0);
 extern u32 D_80130AFC[];
 void func_8010BBC0(ObjHdr *arg0);
 extern u32 D_80130B08[];
-void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void func_8010BD0C(StgRec *arg0);
 void func_8010BE44(StgRec *arg0);
@@ -1629,14 +1629,14 @@ void Stg_anim_start(StgRec *obj) {
 void Stg_anim_palette_step(StgAnim *);
 /* Adds 1 to f0D; when f0C is below f0D (both as signed bytes) calls func_8012D810 on the record and, if it returns nonzero,
  * func_800319F4(record). Stg_anim_palette_step(record) is called in every case. */
-void func_8012D5B4(StgRec *arg0) {
-    arg0->f0D++;
-    if (arg0->f0C < arg0->f0D) {
-        if (func_8012D810((StgAnim *)arg0)) {
-            func_800319F4((u8 *)arg0);
+void func_8012D5B4(StgRec *rec) {
+    rec->f0D++;
+    if (rec->f0C < rec->f0D) {
+        if (func_8012D810((StgAnim *)rec)) {
+            func_800319F4((u8 *)rec);
         }
     }
-    Stg_anim_palette_step((StgAnim *)arg0);
+    Stg_anim_palette_step((StgAnim *)rec);
 }
 
 extern u16 D_80137CF4[];

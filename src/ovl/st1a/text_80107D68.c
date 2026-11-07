@@ -411,6 +411,7 @@ void func_80108720(StgRec *rec) {
  * f0B += 2; within that mask only, f0B < 0xA returns to state 1 for the next table step, else
  * s->f00 |= 1 when f6E <= 0, else state = 3, fAC = 0x11. Case 3 counts f32C down; below 0 it sets s->f00 |= 9 and
  * returns, else it turns toward the player. */
+#ifdef NON_MATCHING
 void func_80108958(StgRec *arg0) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     s32 v;
@@ -429,6 +430,7 @@ void func_80108958(StgRec *arg0) {
             arg0->f44 = 8;
             tab = D_8013161C;
             s->f3C = PS1_A(tab);
+            /* device: carry temp across a store, refused 2026-11-02 */
             b = *tab;
             arg0->f32A = 7;
             arg0->f32C = b;
@@ -492,6 +494,9 @@ void func_80108958(StgRec *arg0) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_80108958);
+#endif
 
 /* Sets the halfword at +0x36E to func_80031198(D_800B51C4, &pos) minus the halfword at D_800B5206,
  * then switches on state. Case 0 sets state = 1, fAC = 1, f32C = 0x5A, f330 = 0 and falls through.

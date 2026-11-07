@@ -668,7 +668,7 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_8010619C);
 
 s32 func_8003648C(void *, u8 *);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
-void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 D_80098844; /* the stored address of a table of descriptor addresses */
 extern u8 D_800C4C48[]; /* main's scene record */
 extern u32 D_801146B0[];

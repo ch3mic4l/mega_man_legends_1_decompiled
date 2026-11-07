@@ -20,13 +20,13 @@
 #include "sndseq.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 func_80048E6C(u8 *arg0);
-void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u16 Game_stage;
 void func_80107EC8(StgRec *);
 s16 func_801054AC(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
-extern s8 D_800C1B10;
+extern s8 D_800C1B10[];
 void func_801018CC(void *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);

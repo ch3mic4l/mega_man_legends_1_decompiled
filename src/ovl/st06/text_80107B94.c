@@ -356,7 +356,7 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_80108394);
 #endif
 
 void func_80032488(void *);
-void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 #ifdef NON_MATCHING
 s32 func_801090F0(StgRec *arg0);
 extern u32 D_80124964[];
@@ -1922,14 +1922,14 @@ void func_8010B6E0(StgRec *r) {
         r->sub.cnt += 2;
         r->fAC = func_8010BC10(r->f02);
         Camera_move_end_scene_restore();
-    } else if (D_800C1B10 == 6) {
+    } else if (D_800C1B10[0] == 6) {
         r->sub.cnt++;
     }
 }
 
 /* When D_800C1B10 is 3: calls Moji_work_stop_all(), func_80053A08(0, 0xDC) and decrements sub cnt. */
 void func_8010B798(StgRec *r) {
-    if (D_800C1B10 == 3) {
+    if (D_800C1B10[0] == 3) {
         Moji_work_stop_all();
         func_80053A08(0, 0xDC);
         r->sub.cnt--;

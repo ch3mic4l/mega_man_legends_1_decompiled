@@ -222,26 +222,36 @@ void func_80107330(u8 *rec, void *cur) {
 extern u32 D_8011B618[];
 
 /* Clears bytes +4 and +5 of cursor_bytes and sets the word at +8 = D_8011B618[script_index]. */
+#ifdef NON_MATCHING
 void func_80107478(u8 *cursor_bytes, s32 script_index) {
     u32 word;
 
     cursor_bytes[4] = 0; /* PS1-layout: fields of the enclosing record */
+    /* device: carry temp across a store, refused 2026-11-02 */
     word = D_8011B618[script_index];
     cursor_bytes[5] = 0; /* PS1-layout: fields of the enclosing record */
     *(u32 *)(cursor_bytes + 8) = word; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80107478);
+#endif
 
 extern u32 D_8011B63C[];
 
 /* Clears bytes +6 and +7 of cursor_bytes and sets the word at +0xC = D_8011B63C[script_index]. */
+#ifdef NON_MATCHING
 void func_80107498(u8 *cursor_bytes, s32 script_index) {
     u32 word;
 
     cursor_bytes[6] = 0; /* PS1-layout: fields of the enclosing record */
+    /* device: carry temp across a store, refused 2026-11-02 */
     word = D_8011B63C[script_index];
     cursor_bytes[7] = 0; /* PS1-layout: fields of the enclosing record */
     *(u32 *)(cursor_bytes + 0xC) = word; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80107498);
+#endif
 
 /* The script cursors (two text streams) at 0x4 of the sub-record handed to func_801074B8 (PS1-layout, as the setters above). */
 typedef struct {
@@ -796,26 +806,36 @@ void func_8010837C(u8 *rec, void *cur) {
 extern u32 D_8011B820[];
 
 /* Clears bytes +4 and +5 of cursor_bytes and sets the word at +8 = D_8011B820[script_index]. */
+#ifdef NON_MATCHING
 void func_801084C4(u8 *cursor_bytes, s32 script_index) {
     u32 word;
 
     cursor_bytes[4] = 0; /* PS1-layout: fields of the enclosing record */
+    /* device: carry temp across a store, refused 2026-11-02 */
     word = D_8011B820[script_index];
     cursor_bytes[5] = 0; /* PS1-layout: fields of the enclosing record */
     *(u32 *)(cursor_bytes + 8) = word; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_801084C4);
+#endif
 
 extern u32 D_8011B83C[];
 
 /* Clears f06 and f07 of r and sets the word at f0C = D_8011B83C[arg1]. */
+#ifdef NON_MATCHING
 void func_801084E4(StgRec *r, s32 arg1) {
     u32 word;
 
     r->f06 = 0;
+    /* device: carry temp across a store, refused 2026-11-02 */
     word = D_8011B83C[arg1];
     r->f07 = 0;
-    *(u32 *)&r->f0C = word; /* PS1-layout */
+    *(u32 *)((u8 *)r + 0xC) = word; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_801084E4);
+#endif
 
 /* Steps two text scripts of record_bytes (first: pointer f8, index f4, wait f5; second: pointer fC, index f6, wait f7). When the wait byte is 0 and the byte at the index is not 0x7E: (a 0x7F byte first resets the index to 0) calls func_8002D320(rec f88, 0x10000F (0x120011 for the second), func_8002D404(byte, 0x33, 0x37, 5)), loads the wait from the next byte and advances the index by 2. A nonzero wait is decremented. */
 void func_80108504(u8 *obj_bytes, u8 *record_bytes) {

@@ -1386,7 +1386,7 @@ void Stg_step_selected_animation(StgRec *a) {
     }
 }
 
-void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
 /* A handler of D_8010663C (StgFn, f0C selects it): the first time (byte +9 == 0) starts the animation the signed byte +0xD names and
  * counts it, afterwards runs func_80032488; then calls func_8002C8CC with 0x50 when the halfword +0x158 is 0x400, else 0x28. */

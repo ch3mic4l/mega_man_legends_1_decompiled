@@ -22,13 +22,13 @@
 #include "mojislot.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 func_80048E6C(u8 *arg0);
-void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u16 Game_stage;
 void func_80107EC8(StgRec *);
 s16 func_801054AC(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
-extern s8 D_800C1B10;
+extern s8 D_800C1B10[];
 void func_801018CC(void *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -266,7 +266,7 @@ void func_801084C0(StgRec *arg0);
 extern u32 D_80113B30[];
 void func_80108540(StgRec *arg0);
 void func_8010857C(StgRec *h);
-void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 D_80113B3C[];
 void func_8010859C(ObjHdr *h);
 void func_801088EC(StgRec *arg0);
@@ -2312,10 +2312,10 @@ extern u8 D_8009CF88[];
 void Stg_stage_slots_create(StgRec *rec) {
     s16 index; /* halfword loop index: widening it to s32 changes 51 lines and shrinks the function from 536 to 508 bytes; asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
     StgRec *slot;
-    /* Named global address: the asm holds Game_work from entry until this read,
-     * with no intervening call (11-02 ruling). Making the pointer const gives
-     * 532/536 B and 25 differing lines in st06; the pointed-to bytes are read-only. */
-    const s8 *game_work = PS1_P(s8, PS1_A(&D_800C1B10)); /* PS1-layout */
+    /* Game_work (the byte array D_800C1B10) as a one-use pointer: the asm holds its
+     * address from entry to the +0x51 entry-point read, no call between (11-02 ruling).
+     * A direct D_800C1B10[0x51] read gives 532/536 B and 25 differing lines. */
+    const s8 *game_work = D_800C1B10;
 
     switch (*(s8 *)&Game_stage) {
     case 5:
@@ -2354,7 +2354,7 @@ void Stg_stage_slots_create(StgRec *rec) {
         rec->f03 = 0xFF;
         break;
     }
-    if (game_work[0x51] /* PS1-layout: Game_work entry point */ != 0) {
+    if (game_work[0x51] /* Game_work entry point */ != 0) {
         rec->f03 = 0xFF;
     }
     if (rec->f03 == 0xFF) {

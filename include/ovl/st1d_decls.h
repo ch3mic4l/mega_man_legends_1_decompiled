@@ -261,7 +261,7 @@ s32 Sce_flag_test(u32 n);
 void func_8001DA8C(u32);
 void func_8001D974(void);
 void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
-void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8002CA10(void *, s32, s32, s32);
 void func_8002F9C4(u8 *, u8 *);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);

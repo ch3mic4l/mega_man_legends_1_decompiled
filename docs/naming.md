@@ -532,6 +532,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st13 0x80111E90` | `func_80111E90` (retained) | func | m7-solsw133 r1: MATCHING waiting-state handler; actor kind unknown, family copy st00 `func_8010AD08` outside pool. Parameter `obj`, locals `sub` and `countdown`; existing equivalence fixture retained. |
+| `0x800B5206` | `Player_heading` | data | proposed; m7-solsw125 r1: player heading passed to the bearing-window test in st1a func_80116EBC; shared main and overlay users are outside this pool, so D_800B5206 stays unchanged. |
 | `st02/text` | `Stg_scene_pair_spawn`, `Stg_scene_init_script`, `Stg_scene_step_spinning_actor`, `Stg_start_sequence_c`, `Stg_start_sequence_d` | funcs | These helpers spawn objects, initialize scripts, update actors or start sequences; [the log](naming-log.md#m7-solsw87-r1) gives evidence (m7-solsw87 r1). |
 | `st02/text` | [93 proposals](naming-log.md#m7-solsw87-r1) | names | These proposed names follow the behaviour documented for each symbol in the linked log (m7-solsw87 r1). |
 | `st02 0x80106108` | `Stg_texture_spawn_set` | func | proposed; m7-solsw88 r1: Allocates five stage-selected texture animators and releases the source. |
@@ -613,15 +615,15 @@ What happens elsewhere (measured on the loader rename):
 | `st0e 0x80102724`, `st1d 0x80108670` | `Stg_actor_variant_init` (retained) | func, FUNCTIONAL | Initializes actor life, descriptor flags, motion and animation. Short comment and readable `actor`, `block`, `type_life`, `type_flags` locals retained in the restored FUNCTIONAL bodies; +0x384 remains uncertain and the private tail view is removed (m7-solsw16 r1). |
 | `st0e 0x80104A80`, `st1d 0x8010A9CC`, `st1d 0x8010F5DC` | `Stg_actor_reaction_begin` / `Stg_actor_reaction_begin_alt` | func, FUNCTIONAL | Animation D/E from the hit flag, heading saved at +0x380 and one-frame tint hold at +0x387. Short comments and readable `actor`, `reaction`, `tint` locals retained in the restored FUNCTIONAL bodies; private tail view removed after D7 review (m7-solsw16 r1). |
 | `main 0x800534E0` | `Contact_carry_position` (proposed; `func_800534E0` retained) | func | m7-solsw1 r1: carries the previous position with an object's translation and change of rotation for the contact helpers; MATCHING. A complete rename requires PC fixtures outside this worker's source pool. |
-| `st0d 0x801060A4` | `func_801060A4` (retained) | func | m7-solsw11 r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
-| `st03 0x8010885C` | `func_8010885C` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
-| `st04 0x80102E34` | `func_80102E34` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
-| `st0a 0x801056F0` | `func_801056F0` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
-| `st0b 0x80107F78` | `func_80107F78` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
-| `st10 0x80103010` | `func_80103010` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
-| `st11 0x801022CC` | `func_801022CC` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
-| `st12 0x801027E0` | `func_801027E0` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
-| `st19 0x80101B4C` | `func_80101B4C` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
+| `st0d 0x801060A4` | `func_801060A4` (retained) | func | m7-solsw11 r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; FUNCTIONAL (D7 countdowns pointer refused, m7-mfdemote1b) |
+| `st03 0x8010885C` | `func_8010885C` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; FUNCTIONAL (D7 countdowns pointer refused, m7-mfdemote1b) |
+| `st04 0x80102E34` | `func_80102E34` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; FUNCTIONAL (D7 countdowns pointer refused, m7-mfdemote1b) |
+| `st0a 0x801056F0` | `func_801056F0` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; FUNCTIONAL (D7 countdowns pointer refused, m7-mfdemote1b) |
+| `st0b 0x80107F78` | `func_80107F78` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; FUNCTIONAL (D7 countdowns pointer refused, m7-mfdemote1b) |
+| `st10 0x80103010` | `func_80103010` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; FUNCTIONAL (D7 countdowns pointer refused, m7-mfdemote1b) |
+| `st11 0x801022CC` | `func_801022CC` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; FUNCTIONAL (D7 countdowns pointer refused, m7-mfdemote1b) |
+| `st12 0x801027E0` | `func_801027E0` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; FUNCTIONAL (D7 countdowns pointer refused, m7-mfdemote1b) |
+| `st19 0x80101B4C` | `func_80101B4C` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; FUNCTIONAL (D7 countdowns pointer refused, m7-mfdemote1b) |
 | `st1a 0x8010A218` | `func_8010A218` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
 | `st1b 0x801031BC` | `func_801031BC` (retained) | func | m7-retry7c r1: random action chooser; actor identity unknown; readable action/countdown locals and three-field tail; MATCHING |
 | `st10 0x8010AF9C` | `Stg_shot_init` (was `func_8010AF9C`) | func | behaviour: shot initialization, random aim spread, matrix and velocity, effect and nearby registration; MATCHING family of st05 Stg_shot_init (m7-retry7b r1) |
@@ -2682,3 +2684,16 @@ add rows of the table above here.
 | `0x8002DE5C` | `func_8002DE5C` (retained) | func | m7-lastasm3 r1: two backward sweeps handing every flagged 0x560-byte record to `func_8002DEEC`; the records are not identified (see the `0x8002DEEC` row), so no name. FUNCTIONAL, `src/pc/functest/func_8002DE5C.c` |
 | `st0a 0x80107380`, `st0b 0x80109C08` | `Stg_player_in_front_box` | func (proposed) | Rotates a forward offset by f56 and tests the player X/Z against the resulting unsigned bounds; attested master family name. Deferred because st0b callers expose inherited form findings; [task log](naming-log.md#m7-names18-r1). |
 | `st0a 0x80113888` | `Stg_shot_fx_spawn` | func (proposed) | Allocates and initializes a shot effect; attested master st05 family name. Deferred because lane3 changes the st17 family file; [task log](naming-log.md#m7-names18-r1). |
+
+
+### m7-solsw136 r1
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st1a 0x80118440` | `func_80118440` | func | kept (MATCHING): copies the prior pose, dispatches a step with the cursor block, updates the byte sequences and animation, and gates func_8002C8CC on block byte +0x12. The object kind is unknown. Locals: header, obj, anim_id, cursor_block. |
+| `st0d func_80102068` | `func_80102068` (retained) | func | Behaviour (m7-solsw127 r1): Copies the actor motion to its previous-frame fields, dispatches D_8010D440[f08] with its init cursor, then updates the animation when fAC changes. The actor kind is unidentified, and the st17 family member is outside this pool. |
+| `st0d func_80103828` | `func_80103828` (retained) | func | Behaviour (m7-solsw127 r1): Copies actor motion to its previous-frame fields, calls the state and init-script steps, then updates animation when fAC changes. The actor kind is unidentified; the function and shared globals retain their address names. |
+| `support 0x801D8704` | `Support_model_b_init` | func | proposed; m7-solsw129 r1: initializes the second SUPPORT model record, called by Support_call_handler_b; rename would reach the out-of-pool PC fixture. |
+| `st1d 0x8010253C` | `Stg_link_wait_step` | func (proposed) | proposed, m7-solsw126 r1: advances the signed timer at +0x430 to 60; then starts animation 7 for target 0xFF or updates the linked object flags, resets the timer and advances state. FUNCTIONAL (D7; promotion refused 2026-11-06); declaration and functest users are outside the pool files, so the symbol stays unchanged. |
+| `st14 0x8010A138` | `Stg_state_tint_step` | func (proposed) | This function dispatches state handlers and updates tint bytes. The name is attested in master st13 and remains proposed because swfix changes st09 and st13 family files; [task log](naming-log.md#m7-names21-r1). |
+| `st05 0x80118D74` | `Math_distance_3s16` | func (proposed) | This function returns the square root of the sum of three squared coordinate differences. The name is attested in master main and remains proposed because swfix changes st05 and shl_05 family files; [task log](naming-log.md#m7-names21-r1). |

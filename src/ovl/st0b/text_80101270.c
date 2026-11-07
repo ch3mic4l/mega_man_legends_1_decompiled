@@ -3656,7 +3656,7 @@ void Stg_near_actor_init(StgRec *actor) {
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", Stg_near_actor_init);
 #endif
 
-void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 u8 func_80109C08(StgRec *, s32, s32);
 void func_80109A60(StgRec *);
 s32 func_80048E6C(u8 *);
@@ -4019,6 +4019,8 @@ PS1_LAYOUT(StgChoiceTail, 0x1E);
  * Case 0 uses f35E and mask 0x08 of f0D; case 2 stores the opposite heading.
  * A second random draw from the selected D_8011B2B8 row sets the countdown.
  * The actor and table meanings are unknown, so their address names remain. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the one-use countdowns table pointer is formed before rand() and read once after it (D7, refused); the integer row form does not match. */
 void func_80107F78(StgRec *rec) {
     StgChoiceTail *tail;
     u8 *countdowns = D_8011B2B8[0];
@@ -4055,6 +4057,9 @@ void func_80107F78(StgRec *rec) {
     }
     tail->countdown = countdowns[rand() & 0xF];
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80107F78);
+#endif
 
 /* If f362 is 0: when f35C is 0 and f360 == f366, sets f56 from f352 and pos from f354 and sets the
  * fix triple to pos << 16; otherwise skips straight to the step. If f362 is nonzero: when the

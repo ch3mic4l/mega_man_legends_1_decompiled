@@ -30,7 +30,7 @@ void func_801168C0(StgRec *);
 void func_801267B0(StgRec *, s32);
 s16 func_8010FD18(StgRec *, s32);
 void Moji_work_stop_all(void);
-extern s8 D_800C1B10;
+extern s8 D_800C1B10[];
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_8003187C(u8 *arg0);
@@ -1183,7 +1183,7 @@ PS1_LAYOUT(P8, 8);
 extern u32 D_80130A44[];
 void func_8010D400(ObjHdr *arg0);
 void func_800322A8(u8 *, s32, s32);
-void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
 /* Per-frame wrapper of a stage object with the sub-record at +0x348 (the twin of st00's func_8010226C): in stage 5 only func_8010D400 runs. Otherwise the previous position, fixed position and
  * heading are saved to the +0x2C/+0x34/+0x5C copies, the colour halfword is set to 0x4210 and a random halfword is stored at +0x34A; the mode handler D_80130A44[f08] runs, then the animation is

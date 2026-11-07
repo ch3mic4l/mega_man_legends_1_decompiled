@@ -11,7 +11,7 @@
 #include "actorhelpers.h"
 #include "ovl/titlectl.h"
 #include "psyq/libgpu.h"
-void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 D_801098F0;
 extern s16 D_801098F4;
 extern u32 D_801098E8;
@@ -202,6 +202,7 @@ void func_80102DE0(ObjHdr *h) {
 extern u16 D_801052EC[];
 
 /* Init: f00 |= 6; func_8002F9C4(rec, &f03); f40 = 0x808080; f38.x, y, z = the three halfwords of D_801052EC[f03 * 3]; f08++. */
+#ifdef NON_MATCHING
 void func_80102E4C(StgRec *r) {
     u16 *row;
     u16 last;
@@ -212,10 +213,14 @@ void func_80102E4C(StgRec *r) {
     row = &D_801052EC[r->f03 * 3];
     r->f38.x = row[0];
     r->f38.y = row[1];
+    /* device: carry temp across a store, refused 2026-11-02 */
     last = row[2];
     r->f08 = (u8)(r->f08 + 1);
     r->f38.z = last;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_80102E4C);
+#endif
 
 void func_8002CA10(void *, s32, s32, s32);
 

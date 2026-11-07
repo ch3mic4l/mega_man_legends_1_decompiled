@@ -647,6 +647,7 @@ void *func_8010D5B4(void *arg0, s32 arg1, s16 arg2, s16 arg3, s32 arg4) {
  * words at m+0x9C = 0x20 and m+0xA0 = 0x10 and the halfword at m+0x64 = rec f56, then rec pos
  * and fix are restored from pos2 and fix2 and func_8001A050(0xB2, &pos) is called. Returns
  * whether m was non-NULL. */
+#ifdef NON_MATCHING
 s32 func_8010D694(StgRec *arg0) {
     u8 *temp_v0;
     StgMove *r;
@@ -666,6 +667,7 @@ s32 func_8010D694(StgRec *arg0) {
         m->fix.x = (s32)((u32)m->pos.x << 0x10);
         m->fix.y = (s32)((u32)m->pos.y << 0x10);
         m->fix.z = (s32)((u32)m->pos.z << 0x10);
+        /* device: carry temp across a store, refused 2026-11-02 */
         f56 = (u16)arg0->f56;
         *(u32 *)(temp_v0 + 0x9C) = 0x20; /* PS1-layout */
         *(u32 *)(temp_v0 + 0xA0) = 0x10; /* PS1-layout */
@@ -676,6 +678,9 @@ s32 func_8010D694(StgRec *arg0) {
     }
     return temp_v0 != NULL;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010D694);
+#endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_80131E44 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void func_8010D7AC(ObjHdr *hdr) {
@@ -3162,24 +3167,34 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_80111E44);
 #endif
 
 /* Clears f08 and f09 and stores the word D_80132164[arg1] at +0. */
+#ifdef NON_MATCHING
 void func_80111F40(StgRec *arg0, s32 arg1) {
     u32 v;
 
     arg0->f08 = 0;
+    /* device: carry temp across a store, refused 2026-11-02 */
     v = D_80132164[arg1];
     arg0->f09 = 0;
     *(u32 *)((u8 *)arg0 + 0x0) = v; /* PS1-layout: a word over f00 and the bytes after it */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_80111F40);
+#endif
 
 /* Clears state and f0B and stores the word D_801321B8[arg1] at +4. */
+#ifdef NON_MATCHING
 void func_80111F60(StgRec *arg0, s32 arg1) {
     u32 v;
 
     arg0->state = 0;
+    /* device: carry temp across a store, refused 2026-11-02 */
     v = D_801321B8[arg1];
     arg0->f0B = 0;
     *(u32 *)((u8 *)arg0 + 0x4) = v; /* PS1-layout: a word over f04..f07 */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_80111F60);
+#endif
 
 /* Two message-script tracks of one record (PS1-layout): script pointer, position, frames left. */
 typedef struct {

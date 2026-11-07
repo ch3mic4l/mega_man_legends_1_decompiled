@@ -810,7 +810,7 @@ FTG_R(FTG_4327C, func_8004327C, (s32 cost), (cost), cost, 0, 0)
 
 /* func_8010A9EC's two callees that no test replaced before (st05_func_8010A9EC.c; its other callees have their hooks above): main's effect starter, whose fourth argument rides in the upper half of the
  * hook's third (the generic hook has three), and the overlay's damage handler func_8010B5BC (C now, called inside its overlay: a double like FTG_D's, but returning s32; with the hook set it records the call and returns 1) */
-void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void __real_func_8002C8CC(u8 *a, s32 b, s32 c, s32 d);
 void __wrap_func_8002C8CC(u8 *a, s32 b, s32 c, s32 d) {
     if (ft_gen_hook != NULL) {
@@ -2336,6 +2336,31 @@ s32 st05__func_8010FCC8(s32 a) {
 }
 _Static_assert(FT_SAME_TYPE(__real_st05__Stg_player_in_front_box, st05__Stg_player_in_front_box), "st05 front-box signature");
 _Static_assert(FT_SAME_TYPE(__real_st05__func_8010FCC8, st05__func_8010FCC8), "st05 animation lookup signature");
+
+/* st03_func_80108EC0 (pool-B idle-choice family): the speed, walk-kind and idle-kind
+ * helpers of each copy run for real; with the private hook set the call is also
+ * reported with its arguments and the real result (c), and the hook's value is
+ * returned. st05's idle-kind helper is the func_8010FCC8 double above. */
+FtGenHook *ft_hook_idle_choice;
+#define FT_IDLE_SPEED(NAME)                                                         \
+    s16 __real_##NAME(StgRec *, s32);                                               \
+    s16 NAME(StgRec *r, s32 m) {                                                    \
+        s16 v = __real_##NAME(r, m);                                                \
+        return ft_hook_idle_choice ? (s16)ft_hook_idle_choice(FTG_IDLE_SPEED, FTG_ARG(r), m, v) : v; \
+    }                                                                               \
+    _Static_assert(FT_SAME_TYPE(__real_##NAME, NAME), #NAME " signature");
+#define FT_IDLE_KIND(K, NAME, T)                                                    \
+    s32 __real_##NAME(T);                                                           \
+    s32 NAME(T a) {                                                                 \
+        s32 v = __real_##NAME(a);                                                   \
+        return ft_hook_idle_choice ? (s32)ft_hook_idle_choice(K, a, 0, v) : v;      \
+    }                                                                               \
+    _Static_assert(FT_SAME_TYPE(__real_##NAME, NAME), #NAME " signature");
+FT_IDLE_SPEED(st03__func_8010A49C) FT_IDLE_KIND(FTG_IDLE_WALK, st03__func_8010A45C, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st03__func_8010A44C, s32)
+FT_IDLE_SPEED(st04__func_80104A74) FT_IDLE_KIND(FTG_IDLE_WALK, st04__func_80104A34, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st04__func_80104A24, s32)
+FT_IDLE_SPEED(st05__func_8010FD18) FT_IDLE_KIND(FTG_IDLE_WALK, st05__func_8010FCD8, u8)
+FT_IDLE_SPEED(st06__func_8010BC60) FT_IDLE_KIND(FTG_IDLE_WALK, st06__func_8010BC20, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st06__func_8010BC10, s32)
+FT_IDLE_SPEED(st08__func_801054AC) FT_IDLE_KIND(FTG_IDLE_WALK, st08__func_8010546C, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st08__func_8010545C, s32)
 
 /* stagefix1 row tail: signatures from st11/text.c; inactive outside its fixture. */
 FtGenHook *ft_hook_stagefix1;

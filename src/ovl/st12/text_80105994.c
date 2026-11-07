@@ -677,7 +677,7 @@ void func_80106798(ObjHdr *h) {
 
 extern u32 D_801093FC[];
 void func_80051B68(u8 *, s32, s32, u32);
-void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 /* Per-frame step of a stage effect (kind unknown): saves the previous position, rotation and fixed-point position, runs the mode handler D_801093FC[f08], rebuilds the
  * matrix at +0x8C from the angles at +0x54 scaled to 0x200 in all three axes, copies the position to +0xAC, and queues the hit test (bit 0 of the flags) and the draw (bit 1).
  * The same function as st05's func_80123124 (identical asm: tools/families.py). */
