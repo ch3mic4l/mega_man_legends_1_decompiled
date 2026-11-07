@@ -3072,12 +3072,12 @@ void func_8010DD20(StgRec *rec) {
             if ((s16)cnt >= 0) {
                 break;
             }
-            rec->f0D = func_8010E95C(rec, PS1_P(u8, w3));
+            rec->f0D = func_8010E95C(rec, NULL); /* the original passes w3 (a coordinate word) as the unused 2nd argument: never translated */
         } else {
             cnt = r->f4 - 1;
             r->f4 = cnt;
             if ((s16)cnt < 0) {
-                rec->f0D = func_8010E95C(rec, PS1_P(u8, w3));
+                rec->f0D = func_8010E95C(rec, NULL);
             } else {
                 if ((s16)r->f40 != 0) {
                     break;
