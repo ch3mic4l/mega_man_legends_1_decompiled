@@ -419,11 +419,10 @@ void func_800318D8(u8 *);
 extern s16 D_80098A72;
 extern u32 D_800C4C6C[]; /* main's table of actor addresses */
 
-/* Switch on the signed byte f0D of the player record. 0: saved position (-0x220C, -0x201, -0x15B0),
- * saved rotation (0, 0x800, 0), f448 = 0x30, f184 = 0, clears mask 0x02 of f00, savedFix = savedPos << 16.
- * 2, 4, 6: wait while mask 0x08000000 of D_80098A58 is set. 1 (once D_80098A72 is 0), 3, 5:
- * func_80053A08(0, 6 / 7 / 8). 7: an effect from func_80031618 (kind 5, f38 = actor D_800C4C6C[0]'s
- * pos with y - 0x64), func_800318D8(actor). 8: func_8001F158. Each case except a wait advances f0D. */
+/* A player sequence stepped by state byte f0D: puts the player at a fixed saved position and
+ * rotation, then plays func_80053A08(0, 6 / 7 / 8) cues, each followed by a wait on mask 0x08000000 of
+ * D_80098A58 (the first cue waits for D_80098A72 == 0). Then, only once func_80031618() allocates an
+ * effect, places it above actor D_800C4C6C[0] and calls func_800318D8(actor); last step func_8001F158. */
 void func_80100E68(StgRec *h) {
     PL_WORK *object_rec = (PL_WORK *)h; /* the record is the player: the table's type is StgRec */
     StgRec *actor;
@@ -2725,10 +2724,10 @@ void func_80105088(StgRec *obj) {
 }
 
 extern u8 D_800C4C48[]; /* main's scene record */
-/* Switch on state. 0: fAC = 0, f64 = |func_80031BEC(pos, player pos, f56, 0x800)| >> 3, sub f4 =
- * (halfword at sub + 2 & 0x3F) + 8, state++. 1: f56 = (f56 + func_80031BEC(pos, player pos, f56,
- * f64)) & 0xFFF; when --sub f4 < 0: fAC = 8, state++. 2: the same turn; when fA7 < 0: fAC = 0,
- * state--, sub f4 set as in 0. States 1 and 2 set mask 0x01 of sub flags when D_800C4C48[0] is 0. */
+/* Turns the record's heading f56 toward the player with func_80031BEC, in three states: state 0 sets the
+ * turn step f64 and a countdown in sub f4; state 1 turns until the countdown ends, then sets fAC; state 2
+ * turns until fA7 goes negative, then restarts the countdown in state 1. While turning it sets mask 0x01
+ * of the sub flags when byte 0 of the scene record (D_800C4C48) is 0. */
 void func_801051A0(StgRec *obj) {
     StgSub *sub = (StgSub *)((u8 *)obj + 0x348); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

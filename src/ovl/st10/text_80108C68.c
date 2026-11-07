@@ -1043,10 +1043,11 @@ s32 func_80049C24(u8 *);
 extern u8 D_801148A9[11]; /* element 1 of D_801148A8: k is even and at most 10, so every index stays inside the table (PS1-layout: the asm names both addresses) */
 extern u8 D_801148B5[11]; /* element 1 of D_801148B4, same bound */
 
-/* f0B--. f0F mask 1 clear: the u16 at 0x9A = (it + 8) & 0x3F; set: bytes 0x96/0x97 from D_801148A8 (or D_801148B4 when mask 0x08) at k = (0xF0 - f0B) % 6, f8C = 0x2C808080, func_8002CA10(&pos, 0x30, 0x200, 0).
- * While f0B is nonzero and pos.y < 0: f44/f46/f48 += f4C/f4E/f50, fix += each << 8, func_80030150(fix, pos), pos copied to 0x90..0x94; else f00 = 0 and func_800318D8(rec).
- * Word 0xBC mask 0x02000000: clear it, f08++, return. Else func_800341BC(rec + 0x14, f98, 0, 0xA000, f01, rec + 0xBC, (s8)f0E | 0x08000000, 0, 0x80), word 0xBC = 0,
- * f08++ when func_80049C24(rec) is nonzero, and func_80037738(that result, 0x28) when f0F mask 4 is clear. */
+/* Updates a short-lived record counted down by f0B. f0F mask 1 picks the look: bytes 0x96/0x97 from the
+ * D_801148A8 / D_801148B4 tables plus func_8002CA10, or a step of the u16 at 0x9A. While f0B runs and pos.y < 0
+ * it moves (velocity f44..f48, accelerated by f4C..f50, func_80030150); otherwise it frees itself (f00 = 0, func_800318D8).
+ * f08 advances when word 0xBC has mask 0x02000000 (cleared, return); else after func_800341BC when
+ * func_80049C24 is non-zero, whose result goes to func_80037738 unless f0F has mask 4. */
 void func_8010A8C4(StgRec *rec) {
     u32 flags = rec->f0F;
     s32 k;
