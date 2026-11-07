@@ -1076,8 +1076,8 @@ typedef void StgU8Fn(u8 *);
 extern u32 D_801158F4[];
 
 /* Calls the function that the table D_801158F4 holds at f08 with the record, then clears the word at +0x35C. */
-void func_80101DA8(ObjHdr *h) {
-    StgRec *r = (StgRec *)h;
+void func_80101DA8(ObjHdr *arg0) {
+    StgRec *r = (StgRec *)arg0;
 
     PS1_FN(StgU8Fn, D_801158F4[r->f08])((u8 *)r);
     *(u32 *)&r->f35C = 0; /* PS1-layout */
