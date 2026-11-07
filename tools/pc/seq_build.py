@@ -22,7 +22,8 @@ it writes are probe inputs, kept under build/ (never committed). `build_fixture_
 (tools/pc/redux_libsnd_fixtures.py): N notes on channel 0 with program 0, each `length` ticks long, `gap` ticks apart. `parse()`
 reads a SEQ back into its header and events (tests/test_seq_build.py round-trips it).
 
-Exit status: 0 written, 2 setup error (an --out outside build/ or a symlink, a bad argument).
+Exit status: 0 written, 2 setup error (an --out outside build/, a symlink, a directory or a file with another hard link, a write
+error, a bad argument).
 """
 import argparse
 import struct
@@ -235,15 +236,20 @@ def main(argv=None):
     ap.add_argument("--gap", type=int, default=240)
     args = ap.parse_args(argv)
     try:
-        out = buildpath.under_build(Path(args.out), "--out", build=ROOT / "build", error=ValueError)
-        if out.is_symlink():
-            raise ValueError(f"--out {out} is a symbolic link")
         data = build(build_fixture_seq(args.notes, args.length, args.gap))
+        # The probe's output rules (redux_libsnd.checked_destination): under build/ by its own spelling, then an existing
+        # destination must be a plain file with one hard link, and the bytes go through the no-follow writer that checks the open
+        # descriptor again before it truncates (a second name would let the write reach a file outside build/).
+        out = buildpath.under_build(Path(args.out), "--out", build=ROOT / "build", error=ValueError)
+        buildpath.check_output_file(out, "--out", ValueError)
+        try:
+            out.parent.mkdir(parents=True, exist_ok=True)
+        except OSError as e:
+            raise ValueError(f"--out {out}: {e.strerror or e}") from e
+        buildpath.write_output_file(out, data, "--out", ValueError)
     except ValueError as e:
         print(f"seq_build: {e}", file=sys.stderr)
         return 2
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_bytes(data)
     print(f"seq_build: {out} {len(data)} bytes")
     return 0
 

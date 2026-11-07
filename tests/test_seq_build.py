@@ -110,3 +110,33 @@ def test_main_writes_under_build_only(tmp_path, monkeypatch, capsys):
     (tmp_path / "build" / "link.seq").symlink_to(tmp_path / "target")
     assert sb.main(["--out", str(tmp_path / "build" / "link.seq")]) == 2
     assert sb.main(["--out", str(tmp_path / "build" / "y.seq"), "--notes", "0"]) == 2
+    assert not (tmp_path / "target").exists()
+
+
+def test_main_refuses_hard_link_and_keeps_both_names(tmp_path, monkeypatch, capsys):
+    # A second name outside build/ must not be truncated through the build/ name (the probe's one-link rule).
+    monkeypatch.setattr(sb, "ROOT", tmp_path)
+    (tmp_path / "build").mkdir()
+    outside = tmp_path / "outside.txt"
+    outside.write_bytes(b"keep me")
+    inside = tmp_path / "build" / "f.seq"
+    inside.hardlink_to(outside)
+    assert sb.main(["--out", str(inside)]) == 2
+    assert "hard links" in capsys.readouterr().err
+    assert outside.read_bytes() == b"keep me" and inside.read_bytes() == b"keep me"
+
+
+def test_main_refuses_directory_and_checks_descriptor(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(sb, "ROOT", tmp_path)
+    (tmp_path / "build" / "d.seq").mkdir(parents=True)
+    assert sb.main(["--out", str(tmp_path / "build" / "d.seq")]) == 2
+    # With the path check skipped, the descriptor writer still refuses the second name (exit 2, both names unchanged).
+    import buildpath
+    outside = tmp_path / "outside.txt"
+    outside.write_bytes(b"keep me")
+    inside = tmp_path / "build" / "g.seq"
+    inside.hardlink_to(outside)
+    monkeypatch.setattr(buildpath, "check_output_file", lambda *a, **k: None)
+    assert sb.main(["--out", str(inside)]) == 2
+    assert "one hard link" in capsys.readouterr().err
+    assert outside.read_bytes() == b"keep me" and inside.read_bytes() == b"keep me"
