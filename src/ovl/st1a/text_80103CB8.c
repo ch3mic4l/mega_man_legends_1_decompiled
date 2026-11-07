@@ -243,13 +243,12 @@ void func_80104378(StgRec *arg0) {
 }
 
 /* Stage the player camera and release it after the timed entry.
- * The flags byte is captured before the camera callback, as in the overlay.
+ * Case 1 sets mask 0x10 of player fBD, then steps the camera height D_800B55EC.
  * The height uses wrapping fixed-point arithmetic and a signed halfword load.
  * Child and player fields retain the original callback-visible store order. */
 void func_8010441C(StgRec *record) {
     PL_WORK *player=(PL_WORK *)D_800B51B0;
     u32 y;
-    u8 flags;
     /* The asm holds ~2 in its own register for both masked stores (user ruling 2026-11-03, lock_clear mask local). */
     s32 lock_clear = ~2;
 
@@ -281,10 +280,9 @@ void func_8010441C(StgRec *record) {
         record->f06 = record->f06 + 1;
         break;
     case 1:
-        flags = player->fBD | 0x10;
+        player->fBD |= 0x10;
         y = D_800B55EC + 0xA;
         D_800B55EC = y;
-        player->fBD = flags;
         D_800B55E0 = (u32)y << 0x10;
 
         /* f10 is read at each test: one cached local is 16 differing lines, 524 B (formlint). */

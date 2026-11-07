@@ -963,7 +963,7 @@ All eight assigned stage functions remain unchanged FUNCTIONAL. No newly allowed
 | st1a `0x8010693C` | same | func | kept: the same kind of first-tick event step (mask 0x02 cleared at the player and f24, set at f28 and f2C); which event is not read |
 | st1a `0x8010441C` | same | func | kept: the timed player-camera entry (stages the camera, then releases both lock bits with mask 0x02); renaming would move its functest key in `src/pc/functest/main.c` / `functest.h`, which other lanes are changing |
 
-Locals: `rec`, `pl`, `target`, `cam` (st08) and `rec`, `pl` (st1a) and `record`, `player`, `y`, `flags` (st1a `func_8010441C`) are role names; `lock_clear` is the ~2 mask the asm holds in its own register.
+Locals: `rec`, `pl`, `target`, `cam` (st08) and `rec`, `pl` (st1a) and `record`, `player`, `y` (st1a `func_8010441C`) are role names; `lock_clear` is the ~2 mask the asm holds in its own register.
 
 ## m7-retry9b r1
 
