@@ -612,6 +612,43 @@ static void test_spu_field_mask(void) {
     EQ(pc_spu_voice_state(20).phase, PC_SPU_PHASE_RELEASE);
 }
 
+/* The pitch the record gives is the voice's step: at 0800h the counter moves half a sample per tick (psx-spx "Pitch Counter"),
+ * so the 28-sample block lasts exactly 56 ticks. A later record changes the pitch only with its mask bit (mutant: pitch 1000h
+ * always). */
+static void test_spu_pitch(void) {
+    SpuVoiceAttrRecord a = se_record(1u << SE_VOICE, 0x60093, SE_ADDR);
+    SpuVoiceAttrRecord b;
+    PcSpuVoiceState st;
+
+    se_setup();
+    a.pitch = 0x0800;
+    SpuSetKeyOnWithAttr(&a);
+    EQ(pc_spu_voice_state(SE_VOICE).counter, 0);
+    (void)render_peak(10);
+    EQ(pc_spu_voice_state(SE_VOICE).counter, 10u * 0x0800u);
+    (void)render_peak(45);
+    st = pc_spu_voice_state(SE_VOICE);
+    EQ(st.counter, 55u * 0x0800u);     /* still inside the first block */
+    EQ(st.endx, 0);
+    (void)render_peak(1);
+    st = pc_spu_voice_state(SE_VOICE);
+    EQ(st.counter, 0);                 /* tick 56: the block (28 << 12) is left, its Loop End sets ENDX */
+    EQ(st.endx, 1);
+    EQ(st.current, SE_ADDR);
+
+    b = se_record(1u << SE_VOICE, SPU_ATTR_PITCH, SE_ADDR);
+    b.pitch = 0x0400;                  /* the pitch bit present: the new pitch, from a counter of 0 at the key on */
+    SpuSetKeyOnWithAttr(&b);
+    (void)render_peak(10);
+    EQ(pc_spu_voice_state(SE_VOICE).counter, 10u * 0x0400u);
+
+    b.mask = SPU_ATTR_ADDR;            /* the pitch bit absent: 0400h stays, the record's 0C00h is not written */
+    b.pitch = 0x0C00;
+    SpuSetKeyOnWithAttr(&b);
+    (void)render_peak(10);
+    EQ(pc_spu_voice_state(SE_VOICE).counter, 10u * 0x0400u);
+}
+
 /* SsUtKeyOffV: the status drops at the call, the SPU key off waits for the next sequencer tick [M]; a key on in between keeps
  * the new sound [A]. The status follows the shadow, not the envelope [M]. */
 static void test_spu_key_status(void) {
@@ -963,6 +1000,7 @@ int main(int argc, char **argv) {
     test_simple_returns_and_records();
     test_spu_se_path();
     test_spu_field_mask();
+    test_spu_pitch();
     test_spu_key_status();
     test_spu_volumes();
     test_names();
