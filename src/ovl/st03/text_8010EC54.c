@@ -676,8 +676,8 @@ s32 func_8010F734(StgRec *rec) {
  * Always f20 = pos.y << 16. */
 void func_8010F7EC(StgRec *rec, u32 bits) {
     s32 h = func_80048E6C((u8 *)rec);
-    u16 d;
-    s16 y;
+    u16 d; /* u16 kept: u32 or s32 each give 1 differing line */
+    s16 y; /* s16 kept: s32 gives 16 differing lines, 140 -> 132 B */
 
     if (!(bits & 0x1000)) {
         d = rec->f46 + 4;
@@ -707,7 +707,7 @@ void func_8010F878(StgRec *rec, s32 go) {
             rec->sub.flags = 0;
             r = (rand() & 0x3F) + 0x7D0;
             rec->f09 = 0x14;
-            *(s16 *)((u8 *)rec + 0x34A) = (s16)(((u16)rec->f56 + r) & 0xFFF); /* PS1-layout */
+            *(s16 *)((u8 *)rec + 0x34A) = ((u16)rec->f56 + r) & 0xFFF; /* PS1-layout */
         }
     }
 }
@@ -767,6 +767,7 @@ void func_8010FA58(StgRec *rec) {
     }
     c = rec->f0D;
     *(s32 *)((u8 *)rec + 0x18) = c + ((u32)c << 8) + ((u32)c << 16) + 0x2E000000; /* PS1-layout */
+    /* (s8) kept: without it 5 differing lines, 140 -> 132 B */
     *(u16 *)((u8 *)rec + 0x24) += (s8)rec->f0F; /* PS1-layout */
     *(u16 *)((u8 *)rec + 0x1E) += rec->f28; /* PS1-layout */
 }
@@ -814,7 +815,7 @@ void func_8010FB74(StgRec *rec) {
             *(u32 *)(p + 0x14) = 0x3D48004E;
             p[0x22] = (rand() & 3) * 0x20 + 0x20;
             p[0x23] = 0;
-            *(u16 *)(p + 0x24) = (s8)rec->f0E;
+            *(u16 *)(p + 0x24) = (s8)rec->f0E; /* (s8) kept: without it 2 differing lines, 328 -> 320 B */
             p[0xF] = rec->f0F;
             *(u32 *)(p + 0x28) = rec->f28;
             *(u32 *)(p + 0x2C) = PS1_A(rec);
@@ -1110,8 +1111,8 @@ extern u32 D_80117268[];
 void func_801105B8(StgRec *rec) {
     MATRIX *mat;
     VECTOR scale;
-    u8 old_f00;
-    u8 low_f0C;
+    u32 old_f00;
+    u32 low_f0C;
 
     *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
     old_f00 = rec->f00;
@@ -1126,7 +1127,7 @@ void func_801105B8(StgRec *rec) {
     rec->f54 = 0;
     rec->f58 = 0;
     rec->f00 = old_f00 | 4;
-    rec->f56 = (s16)(((u32)low_f0C << 9) & 0xE00);
+    rec->f56 = ((u32)low_f0C << 9) & 0xE00;
     func_8002F9C4((u8 *)rec, 0);
     mat = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
     rec->fBC = 0;
