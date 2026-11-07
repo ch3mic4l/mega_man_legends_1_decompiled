@@ -439,8 +439,8 @@ void *func_8010AB1C(void *dst, s32 yaw, s16 fwd, s16 up, s32 side) {
     StgPos in;
     StgPos out;
     s32 mtx[8];
-    s16 fwd2;
-    s16 side2;
+    s16 fwd2; /* s16 kept: s32 gives 13 differing lines */
+    s16 side2; /* s16 kept: s32 gives 6 differing lines, 224 -> 220 B */
     s32 angle;
 
     angle = yaw;
@@ -952,11 +952,11 @@ void func_8010BB60(StgRec *r) {
 void func_8010BCC8(StgRec *h) {
     u8 *raw = (u8 *)h;
     StgRec *r;
-    s16 next;
+    s16 next; /* s16 kept: s32 gives 17 differing lines, 136 -> 116 B */
 
     r = (StgRec *)raw;
     if ((s8) r->f0E == 0) {
-        if (r->f56 == ((r->f380 - 0x400) & 0xFFF)) {
+        if (r->f56 == ((r->f380 - 0x400) & 0xFFF)) { /* r->f380 read twice: one cached local gives 5 differing lines */
             goto arrived;
         }
         next = r->f56 - 0x40;
@@ -974,7 +974,7 @@ store_up:
 store:
     r->f56 = next;
 masked:
-    r->f56 = (s16) ((u16) r->f56 & 0xFFF);
+    r->f56 = (u16) r->f56 & 0xFFF;
 }
 
 /* f385 counts down (byte); at 0: f44 = 0x50, f385 = 0x78, state = 0, fAC = 1, fCA &= 0xFE, func_800322A8 (record, 1, 0). */
@@ -1523,12 +1523,12 @@ void func_8010CC98(StgRec *r) {
 void func_8010CCE0(StgRec *r) {
     s16 next;
 
-    func_8002FEA4((u8 *)r, r->f44, r->f46, 0);
+    func_8002FEA4((u8 *)r, r->f44, r->f46, 0); /* r->f46 read twice: one cached local gives 26 differing lines, 156 -> 164 B */
     next = r->f46 + r->f4E;
     r->f46 = next;
     if (next >= 0) {
         if (r->f1DC == 2) {
-            r->f56 = (s16)(((u16)r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, 0x10)) & 0xFFF);
+            r->f56 = ((u16)r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, 0x10)) & 0xFFF;
         }
         r->fCA &= 0xBF;
     }
@@ -1992,9 +1992,9 @@ void func_8010DA68(void *arg) {
     func_8001A050(0x197, posp);
     angle = func_80031F84(posp, (u8 *)rec + 0x370 /* PS1-layout */, rec->f56, 0);
     if (angle & 0xFFFF0000) {
-        rec->f56 = (s16) ((angle + 0x800) & 0xFFF);
+        rec->f56 = (angle + 0x800) & 0xFFF;
     } else {
-        rec->f56 = (s16) angle;
+        rec->f56 = angle;
     }
     rec->f44 = 0x80;
     rec->f46 = -0x280;
@@ -2140,12 +2140,12 @@ void func_8010DED8(StgRec *obj) {
 /* f56 += func_80031BEC (pos, D_800B51C4, f56, 0x40), masked 0xFFF; when the byte at +0xA4 is 0 or 4, sound 0x196 at pos. f380 counts down; at 0: f380 = 0x3C, f44 = 0x200, f46 = 0, f4E = 0, the byte at +0xA += 1, the word at +0x378 = byte +0xA of the record D_80098844[f02] translates to | 0x01000000. */
 void func_8010DF14(StgRec *r) {
     s32 hit;
-    u16 timer;
-    u8 byteA4;
-    u8 countA;
-    u8 tblA;
+    u16 timer; /* u16 kept: u32 or s32 each give 1 differing line */
+    u32 byteA4;
+    u32 countA;
+    u32 tblA;
 
-    r->f56 = (s16)(((u16)r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, 0x40)) & 0xFFF);
+    r->f56 = ((u16)r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, 0x40)) & 0xFFF;
     byteA4 = *((u8 *)r + 0xA4); /* PS1-layout */
     hit = byteA4 == 0;
     if (byteA4 == 4) {
@@ -2163,7 +2163,7 @@ void func_8010DF14(StgRec *r) {
         r->f4E = 0;
         countA = *((u8 *)r + 0xA); /* PS1-layout */
         tblA = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xA];
-        *((u8 *)r + 0xA) = (u8)(countA + 1); /* PS1-layout */
+        *((u8 *)r + 0xA) = countA + 1; /* PS1-layout */
         *(u32 *)((u8 *)r + 0x378) = tblA | 0x01000000; /* PS1-layout */
     }
 }
