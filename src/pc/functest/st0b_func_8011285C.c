@@ -68,9 +68,9 @@ static void model_ask(u8 *er, u32 a0, int yes, int no) {
     log_want(K_SCE, (long long)a0, 0);
     if (answer != 0) {
         log_want(FTG_17C30, 0xA, 0);
-        er[9] = 3; paths[yes]++;
+        er[9] = 3; paths[yes]++; /* PS1-layout */
     } else {
-        er[0xE] = 0; er[9] = 4; paths[no]++;
+        er[0xE] = 0; er[9] = 4; paths[no]++; /* PS1-layout */
     }
 }
 
@@ -107,12 +107,12 @@ static void run_case(Fn *fn, s32 *t_a1, s32 *t_s1, s32 *t_col, s32 *t_a0) {
         for (i = 0; i < PSZ; i++) pl[i] = rnd();
         for (i = 0; i < CSZ; i++) cam[i] = rnd();
         for (i = 0; i < GSZ; i++) glb[i] = rnd();
-        rec[9] = (u8)f09; rec[0xD] = (u8)idx; rec[0xE] = f0es[f0e];
-        w32(pl + 0x184, bind ? recaddr : recaddr ^ 0x40u);
-        w = r32(glb + 8);
-        w32(glb + 8, bit ? (w | 0x08000000u) : (w & ~0x08000000u));
-        if (a72) { if (glb[0x22] == 0 && glb[0x23] == 0) glb[0x22] = 1; } else { glb[0x22] = 0; glb[0x23] = 0; }
-        glb[0x20] |= 0x80; glb[0x24] |= 0x80; /* the neighbours of the halfword are never 0 */
+        rec[9] = (u8)f09; rec[0xD] = (u8)idx; rec[0xE] = f0es[f0e]; /* PS1-layout */
+        w32(pl + 0x184, bind ? recaddr : recaddr ^ 0x40u); /* PS1-layout */
+        w = r32(glb + 8); /* PS1-layout */
+        w32(glb + 8, bit ? (w | 0x08000000u) : (w & ~0x08000000u)); /* PS1-layout */
+        if (a72) { if (glb[0x22] == 0 && glb[0x23] == 0) glb[0x22] = 1; } else { glb[0x22] = 0; glb[0x23] = 0; } /* PS1-layout */
+        glb[0x20] |= 0x80; glb[0x24] |= 0x80; /* PS1-layout: the neighbours of the halfword are never 0 */
         answer = answers[ai];
         memcpy(er, rec, RSZ); memcpy(ep, pl, PSZ); memcpy(ec, cam, CSZ); memcpy(eg, glb, GSZ);
         ngot = nwant = 0;
