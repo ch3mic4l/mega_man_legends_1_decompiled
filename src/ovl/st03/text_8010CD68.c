@@ -795,7 +795,7 @@ void func_8010DC74(StgRec *rec) {
     u8 *sub;
 
     st = rec->state;
-    idx = st & 0xFF;
+    idx = st & 0xFF; /* & 0xFF kept: without it 28 differing lines, 420 -> 412 B */
     sub = (u8 *)rec + 0x348; /* PS1-layout: the StgSub and the position at +0xC, from the record base */
     switch (idx) {
     case 0:

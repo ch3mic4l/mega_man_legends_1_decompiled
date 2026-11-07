@@ -1116,7 +1116,7 @@ void func_801105B8(StgRec *rec) {
 
     *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
     old_f00 = rec->f00;
-    low_f0C = (u8)rec->f0C;
+    low_f0C = (u8)rec->f0C; /* (u8) kept: without it 1 differing line */
     *(u32 *)((u8 *)rec + 0x54) = 0; /* PS1-layout: the words at 0x54, 0x58, 0x44, 0x48 */
     *(u32 *)((u8 *)rec + 0x58) = 0; /* PS1-layout */
     *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */

@@ -246,8 +246,8 @@ void func_8010BB0C(StgRec *actor, s32 unused) {
     s32 ground_y2;
     s32 ground_y3;
     s32 turn_8;
-    u8 a4;
-    s16 pos_y;
+    u32 a4;
+    s32 pos_y;
     u8 *sub = (u8 *)actor + 0x348; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
