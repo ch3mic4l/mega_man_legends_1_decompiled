@@ -329,7 +329,7 @@ s32 func_80113ACC(StgRec *obj) {
 
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 /* Copies the 8 bytes at +0x180 of rec to +0xC4, and the player's pos (D_800B51B0 as PL_WORK) to
- * its fC4; with the three halfwords {2, 9, 4} calls func_80030418(rec, D_800B51B0, sp20, sp10) and
+ * its fC4; with the three halfwords {2, 9, 4} calls func_80030418(rec, D_800B51B0, test_params, result_words) and
  * returns 0 when its result has mask 0x10, else 1. */
 s32 func_80113B18(StgRec *rec) {
     s32 result_words[4];
