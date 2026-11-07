@@ -1931,7 +1931,7 @@ void func_80119718(u8 *rec, u16 *s) {
 }
 
 /* Spawns the pair of objects either side of the record (the offset 0xC80 ahead, 0x1900 up, +-0x480 across, turned by the heading f56) and sends them off at
- * the angles of a vector 0x600 ahead; a sound (0xD0) plays at the second when any object came out. arg1 is not used. */
+ * the angles of a vector 0x600 ahead; a sound (0xD0) plays at the second when any object came out. the second parameter is unused. */
 void func_8011986C(StgRec *rec, u16 *unused) {
     s32 vec[4];
     StgPosArr ang;
