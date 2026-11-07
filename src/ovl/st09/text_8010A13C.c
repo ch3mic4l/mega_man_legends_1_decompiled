@@ -2179,10 +2179,10 @@ void func_8010DF14(StgRec *r) {
 void func_8010DFF4(StgRec *r) {
     s32 hit;
     s32 go;
-    u16 timer;
-    u8 byteA4;
-    u8 countA;
-    u8 tblB;
+    u16 timer; /* u16 kept: u32 or s32 each give 1 differing line */
+    u32 byteA4;
+    u32 countA;
+    u32 tblB;
     u8 *tail;
 
     go = 0;
@@ -2215,7 +2215,7 @@ void func_8010DFF4(StgRec *r) {
         *(s16 *)(tail + 0x38) = 0x30; /* PS1-layout */
         *(u32 *)(tail + 0x30) = tblB | 0x01000000; /* PS1-layout */
         countA = *((u8 *)r + 0xA); /* PS1-layout */
-        *((u8 *)r + 0xA) = (u8)(countA + 1); /* PS1-layout */
+        *((u8 *)r + 0xA) = countA + 1; /* PS1-layout */
         return;
     }
     func_8002FEA4((u8 *)r, (s32)r->f44, (s32)r->f46, (s32)r->f48);
@@ -2236,7 +2236,7 @@ void func_8010E12C(StgRec *r) {
 /* When the word at +0x35C has mask 5, f44 = 0. f382 counts down; at 0 func_8010E3D0, return. Otherwise f56 += func_80031BEC (pos, the player's pos, f56, 0x80), masked 0xFFF, and func_8002FEA4 (record, f44, f46, f48). */
 void func_8010E168(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u16 timer;
+    u16 timer; /* u16 kept: u32 or s32 each give 8 differing lines, 160 -> 156 B */
 
     if (*(u32 *)((u8 *)r + 0x35C) /* PS1-layout */ & 5) {
         r->f44 = 0;
@@ -2591,10 +2591,10 @@ void func_8010EAC8(StgRec *r) {
 
 /* When fA7 is negative: calls func_80031BEC (pos, D_800B51C4, f56, 0x400), which does not change f56 here; a result of 0x69 or more in magnitude (as s16) sets fAC = 0x10. Then f09 += 1. */
 void func_8010EB04(StgRec *r) {
-    s16 turn;
+    s32 turn;
 
     if (r->fA7 < 0) {
-        turn = (s16)func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, 0x400);
+        turn = (s16)func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, 0x400); /* (s16) kept: without it 3 differing lines, 144 -> 136 B */
         if (turn >= 0) {
             if (turn >= 0x69) {
                 goto block_5;
@@ -2603,7 +2603,7 @@ void func_8010EB04(StgRec *r) {
 block_5:
             r->fAC = 0x10;
         }
-        r->f09 = (u8)(r->f09 + 1);
+        r->f09 = r->f09 + 1;
     }
 }
 
@@ -2611,15 +2611,15 @@ block_5:
 void func_8010EB94(StgRec *r) {
     s32 turn;
     s32 turn16;
-    u8 byteA4;
+    u32 byteA4;
 
     turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, 0x34);
-    r->f56 = (s16) (((u16) r->f56 + turn) & 0xFFF);
+    r->f56 = ((u16) r->f56 + turn) & 0xFFF;
     byteA4 = *((u8 *)r + 0xA4); /* PS1-layout */
     if ((byteA4 == 5) || (byteA4 == 0x14)) {
         func_8001A050(0x1B6, &r->pos);
     }
-    turn16 = (s16) turn;
+    turn16 = (s16) turn; /* (s16) kept: without it 9 differing lines, 208 -> 196 B */
     if (turn16 >= 0) {
         if (turn16 < 0x34) {
             goto block_7;
@@ -2627,7 +2627,7 @@ void func_8010EB94(StgRec *r) {
     } else if (-turn16 < 0x34) {
 block_7:
         r->fAC = 3;
-        r->f09 = (u8) (r->f09 + 1);
+        r->f09 = r->f09 + 1;
     }
 }
 
@@ -2647,12 +2647,12 @@ void func_8010EC64(StgRec *r) {
             m->fix.x = (s32)((u32)m->pos.x << 0x10);
             m->fix.y = (s32)((u32)m->pos.y << 0x10);
             m->fix.z = (s32)((u32)m->pos.z << 0x10);
-            func_8002FFC4((s16 *)&m->pos, (s32 *)&m->fix, r->f56 & 0xFFF, 0x800, 0x140, 0);
-            *(u16 *)(fx + 0x64) = (u16)r->f56; /* PS1-layout */
+            func_8002FFC4((s16 *)&m->pos, (s32 *)&m->fix, r->f56 & 0xFFF, 0x800, 0x140, 0); /* r->f56 read twice: one cached local gives 41 differing lines */
+            *(u16 *)(fx + 0x64) = r->f56; /* PS1-layout */
         }
         r->f350 = 0xF;
         r->fAC = 4;
-        r->f09 = (u8)(r->f09 + 1);
+        r->f09 = r->f09 + 1;
     }
 }
 
