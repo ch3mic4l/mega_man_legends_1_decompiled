@@ -40,6 +40,11 @@ static void write_globals(const Globals *g) {
     D_800C356C = g->b6C; D_800C356D = g->b6D; D_800C356E = g->b6E; D_800C356F = g->b6F;
     D_800C3570 = g->b70; D_800C3571 = g->b71; D_800B526D[0] = g->k26D;
 }
+static int globals_eq(const Globals *x, const Globals *y) { /* member-wise: padding never compared */
+    return x->h60 == y->h60 && x->h62 == y->h62 && x->h64 == y->h64 && x->h6A == y->h6A &&
+           x->b6C == y->b6C && x->b6D == y->b6D && x->b6E == y->b6E && x->b6F == y->b6F &&
+           x->b70 == y->b70 && x->b71 == y->b71 && x->k26D == y->k26D;
+}
 static void log_ev(int kind, long long a) {
     FT_CHECK(ngot < 4);
     if (ngot < 4) { got[ngot].kind = kind; got[ngot].a = a; ngot++; }
@@ -59,7 +64,7 @@ static void free_hook(u8 *rec) {
     Globals g;
     log_ev(FREE, (long long)(intptr_t)rec);
     read_globals(&g);
-    FT_CHECK(memcmp(&g, &want_at_free, sizeof g) == 0);
+    FT_CHECK(globals_eq(&g, &want_at_free));
     FT_CHECK(memcmp(ps1ram + REC, expected, WIN) == 0);
 }
 static void add(int kind, long long a) { evs[nev].kind = kind; evs[nev].a = a; nev++; }
@@ -135,7 +140,7 @@ void functest_st1b_func_8010C3EC(void) {
                                 FT_CHECK(got[n].kind == evs[n].kind && got[n].a == evs[n].a);
                             FT_CHECK(memcmp(ps1ram + REC, expected, WIN) == 0);
                             read_globals(&g0);
-                            FT_CHECK(memcmp(&g0, &want, sizeof want) == 0);
+                            FT_CHECK(globals_eq(&g0, &want));
                             cases++;
                         }
     FT_CHECK(cases == 5 * 4 * 4 * 4 * 3 * 4);
