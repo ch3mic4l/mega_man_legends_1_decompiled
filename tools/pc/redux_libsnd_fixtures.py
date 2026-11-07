@@ -22,8 +22,12 @@ A fixture the EXE cannot run is dropped with its reason (SsSeqStop and SsSeqPaus
 Every run is repeated (--runs, default 2) and the runs are compared on their frame-relative events. Outputs, all under build/:
 <out>/run<N>/{libsnd.log, libsnd.json, fixture.log, plan.lua, fixture.seq}, <out>/summary.json, <out>/figures.txt.
 
-Exit status: 0 every run passed the smoke, logged every fixture cleanly and the runs agree; 1 a run failed, a fixture log is
-incomplete or has errors, or the runs disagree (summary.json and figures.txt are still written when every log parsed); 2 setup error
+Each fixture log is also checked against the plan (the Lua side skips a step whose precondition fails without a word): the
+planned calls in order, each within CALL_SLACK vblanks of its frame with its planned arguments and its return, an SsIsEos sample
+from the start (and key status samples where polled), one tick observation per vblank, and the planned suppressed window, no other.
+
+Exit status: 0 every run passed the smoke, logged every fixture cleanly and as planned and the runs agree; 1 a run failed, a fixture
+log is incomplete, has errors or misses a planned call or measurement (even when the runs agree), or the runs disagree (summary.json and figures.txt are still written when every log parsed); 2 setup error
 (no Redux / cue / ELF, a missing symbol, an output outside build/ or a symlink, a bad option).
 """
 import argparse
@@ -236,8 +240,65 @@ def parse_fixture_log(text):
     return log
 
 
+CALL_SLACK = 2       # a step runs at the first game VSync at or after its `at` (the game calls VSync every second vblank)
+FIRST_SAMPLE = 2     # the first status sample of a polled fixture lands this soon after its start
+
+
+def plan_problems(name, f, spec):
+    """[problem, ...] why fixture log entry f did not measure what plan fixture `spec` asks for. The Lua side skips a step
+    silently when its precondition fails, so the scheduled calls, their arguments and returns, the polled samples and the tick
+    observations are each checked against the plan here."""
+    out = []
+    steps, calls, rets = spec["steps"], f["calls"], f["rets"]
+    got, want = [c["fn"] for c in calls], [s["fn"] for s in steps]
+    if got != want:
+        out.append(f"{name}: calls {' '.join(got) or 'none'}, planned {' '.join(want)}")
+    else:
+        for i, (c, s) in enumerate(zip(calls, steps)):
+            if not s["at"] <= c["t"] <= s["at"] + CALL_SLACK:
+                out.append(f"{name}: {c['fn']} (step {i}) at t={c['t']}, planned t={s['at']}")
+            for k, a in enumerate(s["args"]):
+                if isinstance(a, int) and c.get(f"a{k}") != a:
+                    out.append(f"{name}: {c['fn']} (step {i}) a{k}={c.get(f'a{k}')}, planned {a}")
+    for i, (c, r) in enumerate(zip(calls, rets)):
+        if (r["fn"], r["t"]) != (c["fn"], c["t"]):
+            out.append(f"{name}: return {i} is {r['fn']} at t={r['t']}, the call {c['fn']} at t={c['t']}")
+    poll = spec.get("poll") or {}
+    if poll.get("eos"):
+        if not f["eos"]:
+            out.append(f"{name}: no SsIsEos sample")
+        elif f["eos"][0]["t"] > FIRST_SAMPLE:
+            out.append(f"{name}: the first SsIsEos sample at t={f['eos'][0]['t']}")
+    if poll.get("ks"):
+        if not any(k["on"] for k in f["keys"]):
+            out.append(f"{name}: no key-on to sample the key status of")
+        elif not f["ks"]:
+            out.append(f"{name}: no key status sample")
+    ticks = f["ticks"]
+    if [k["t"] for k in ticks] != list(range(1, f["end"] + 1)):
+        out.append(f"{name}: tick observations do not cover t=1..{f['end']} once each ({len(ticks)} line(s))")
+    sup = [k for k in ticks if k["suppressed"]]
+    window = spec.get("suppress")
+    if window is None:
+        if sup:
+            out.append(f"{name}: {len(sup)} suppressed tick(s), none planned")
+    elif not sup:
+        out.append(f"{name}: no suppressed tick observed, {window['n']} planned from t={window['from']}")
+    else:
+        ts = [k["t"] for k in sup]
+        if len(sup) != window["n"] or ts != list(range(ts[0], ts[0] + len(ts))) or ts[0] <= window["from"]:
+            out.append(f"{name}: suppressed ticks at t={ts[0]}..{ts[-1]} ({len(sup)}), planned {window['n']} "
+                       f"in one run after t={window['from']}")
+        if any(k["tbyt"] for k in sup):
+            out.append(f"{name}: the tick ran on a suppressed vblank")
+        if not any(k["tbyt"] for k in ticks if k["t"] < ts[0]) or not any(k["tbyt"] for k in ticks if k["t"] > ts[-1]):
+            out.append(f"{name}: no tick observed on both sides of the suppressed window")
+    return out
+
+
 def fixture_problems(log, expected):
-    """[problem, ...] why a fixture log is not a clean measurement of the `expected` fixture names."""
+    """[problem, ...] why a fixture log is not a clean measurement of the `expected` plan fixtures (their dicts, as the plan
+    holds them; a bare name gets the structural checks only)."""
     out = []
     if log["version"] != 1:
         out.append("no `fixture 1` line")
@@ -258,7 +319,8 @@ def fixture_problems(log, expected):
             out.append(f"{reg['foreign_writes']} write(s) by the game into the scratch region")
         if reg.get("seq_intact") != 1 or reg.get("slots_intact") != 1:
             out.append("the SEQ or the call slots changed during the run")
-    for name in expected:
+    for spec in expected:
+        name = spec if isinstance(spec, str) else spec["name"]
         f = log["fixtures"].get(name)
         if f is None:
             out.append(f"{name}: never started")
@@ -270,6 +332,8 @@ def fixture_problems(log, expected):
             out.append(f"{name}: no end line")
         elif len(f["calls"]) != len(f["rets"]):
             out.append(f"{name}: {len(f['calls'])} call(s), {len(f['rets'])} return(s)")
+        if f is not None and not f["incomplete"] and not f["dropped"] and f["end"] is not None and not isinstance(spec, str):
+            out += plan_problems(name, f, spec)
     return out
 
 
@@ -372,7 +436,7 @@ def one_run(args, plan, out, n):
         log = parse_fixture_log(flog.read_text(errors="replace"))
     except ValueError as e:
         return ok, msg, None, None, problems + [f"fixture log: {e}"]
-    problems += fixture_problems(log, [f["name"] for f in plan["fixtures"]])
+    problems += fixture_problems(log, plan["fixtures"])
     return ok, msg, log, {k: summarize(v) for k, v in log["fixtures"].items()}, problems
 
 

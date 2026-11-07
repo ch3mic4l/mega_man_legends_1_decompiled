@@ -120,6 +120,84 @@ def test_problems_never_started_and_drop_all_without_region():
     assert "no `region` line" not in rf.fixture_problems(rf.parse_fixture_log(text), NAMES)
 
 
+# --- the plan checks ------------------------------------------------------------------------------------------------------
+
+def plan_log(fixtures, eos_t=60):
+    """A fixture log that measures every plan fixture as planned: each step's call and return at its `at`, SsIsEos sampled from
+    t=0, a key-on (and for a ks poll a key status sample), one tick line per vblank t=1..end, the planned window suppressed."""
+    lines = ["fixture 1 probe-only", "vab id=0 head=0x800f0000 prog=0 tones=4 min=36 max=84 note=60"]
+    for i, f in enumerate(fixtures):
+        n, end = f["name"], f["len"] + 2
+        lines.append(f"start {n} frame={2300 + 200 * i}")
+        for s in f["steps"]:
+            a = [0x800D8500 if x == "seq" else 0 if x in ("vab", "acc") else x for x in s["args"]] + [0, 0]
+            lines += [f"fx call {n} {s['fn']} t={s['at']} a0={a[0]:#x} a1={a[1]:#x} a2={a[2]:#x}",
+                      f"fx ret {n} {s['fn']} t={s['at']} v0=0x0 s=0"]
+        lines += [f"fx eos {n} t=0 v0=1", f"fx eos {n} t={eos_t} v0=0", f"fx key {n} on 0x000001 t=2 frame=0 main=0"]
+        if f["poll"].get("ks"):
+            lines.append(f"fx ks {n} t=4 voice=0 v=1 envx=0x7fff")
+        w = f.get("suppress")
+        for t in range(1, end + 1):
+            sup = int(w is not None and w["from"] < t <= w["from"] + w["n"])
+            lines.append(f"fx tick {n} t={t} tbyt={1 - sup} half=0 trap={1 - sup} suppressed={sup}")
+        lines.append(f"fx end {n} t={end}")
+    lines += ["region foreign_writes=0 seq_intact=1 slots_intact=1", f"done errors=0 fixtures={len(fixtures)} calls=0"]
+    return "\n".join(lines) + "\n"
+
+
+PLAN = rf.fixtures()[0]
+
+
+def plan_problems(edit):
+    return rf.fixture_problems(rf.parse_fixture_log(edit(plan_log(PLAN))), PLAN)
+
+
+def drop(pattern):
+    """An edit that removes the log lines matching the regex `pattern`."""
+    import re
+    return lambda t: "".join(ln for ln in t.splitlines(True) if not re.match(pattern, ln))
+
+
+def test_a_log_measured_as_planned_has_no_problem():
+    assert plan_problems(lambda t: t) == []
+    assert rf.fixture_problems(rf.parse_fixture_log(FLOG), NAMES) == []       # bare names: the structural checks only
+
+
+@pytest.mark.parametrize("edit,problem", [
+    (drop(r"fx (call|ret) b_pause SsSeqPlay t=8 "),
+     "b_pause: calls SsSeqOpen SsSeqPlay SsSeqPlay SsSeqClose, planned SsSeqOpen SsSeqPlay SsSeqPlay SsSeqPlay SsSeqClose"),
+    (drop(r"fx (call|ret) b_close "), "b_close: calls none, planned SsSeqOpen SsSeqPlay SsSeqClose"),
+    (lambda t: t.replace("fx call b_close SsSeqClose t=8 ", "fx call b_close SsSeqClose t=11 ")
+                .replace("fx ret b_close SsSeqClose t=8 ", "fx ret b_close SsSeqClose t=11 "),
+     "b_close: SsSeqClose (step 2) at t=11, planned t=8"),
+    (lambda t: t.replace("fx call a_rep2 SsSeqPlay t=0 a0=0x0 a1=0x1 a2=0x2", "fx call a_rep2 SsSeqPlay t=0 a0=0x0 a1=0x1 a2=0x1"),
+     "a_rep2: SsSeqPlay (step 1) a2=1, planned 2"),
+    (lambda t: t.replace("fx ret a_rep0 SsSeqPlay t=0 ", "fx ret a_rep0 SsSeqPlay t=1 "),
+     "a_rep0: return 1 is SsSeqPlay at t=1, the call SsSeqPlay at t=0"),
+    (drop(r"fx eos a_rep1 "), "a_rep1: no SsIsEos sample"),
+    (drop(r"fx eos a_rep1 t=0 "), "a_rep1: the first SsIsEos sample at t=60"),
+    (drop(r"fx ks c_ks "), "c_ks: no key status sample"),
+    (drop(r"fx key c_ks "), "c_ks: no key-on to sample the key status of"),
+    (drop(r"fx tick a_rep1 t=40 "), "a_rep1: tick observations do not cover t=1..92 once each (91 line(s))"),
+    (lambda t: t.replace("fx tick a_rep1 t=5 tbyt=1 half=0 trap=1 suppressed=0", "fx tick a_rep1 t=5 tbyt=0 half=0 trap=0 suppressed=1"),
+     "a_rep1: 1 suppressed tick(s), none planned"),
+    (drop(r"fx tick d_tick .*suppressed=1"), "d_tick: no suppressed tick observed, 10 planned from t=8"),
+    (lambda t: t.replace("fx tick d_tick t=18 tbyt=0 half=0 trap=0 suppressed=1", "fx tick d_tick t=18 tbyt=1 half=0 trap=1 suppressed=0"),
+     "d_tick: suppressed ticks at t=9..17 (9), planned 10 in one run after t=8"),
+    (lambda t: t.replace("fx tick d_tick t=12 tbyt=0 half=0 trap=0 suppressed=1", "fx tick d_tick t=12 tbyt=1 half=0 trap=0 suppressed=1"),
+     "d_tick: the tick ran on a suppressed vblank"),
+    (lambda t: "".join(ln.replace("tbyt=1", "tbyt=0") if ln.startswith("fx tick d_tick") else ln for ln in t.splitlines(True)),
+     "d_tick: no tick observed on both sides of the suppressed window"),
+])
+def test_plan_problems(edit, problem):
+    assert problem in plan_problems(edit)
+
+
+def test_plan_checks_wait_for_a_complete_fixture():
+    probs = plan_problems(lambda t: t.replace("fx end b_close t=62\n", "fx incomplete b_close t=5 reason=dead\n"))
+    assert [p for p in probs if p.startswith("b_close")] == ["b_close: incomplete at t=5: dead"]
+
+
 # --- summaries and comparison ----------------------------------------------------------------------------------------------
 
 def test_tick_runs_merge_consecutive_equal_vblanks():
@@ -250,12 +328,7 @@ ALL = ["a_rep1", "a_rep2", "a_rep0", "b_pause", "b_close", "c_ks", "d_tick"]
 
 def full_log(eos_t=60):
     """A clean fixture log for every fixture of the default plan."""
-    lines = ["fixture 1 probe-only", "vab id=0 head=0x800f0000 prog=0 tones=4 min=36 max=84 note=60"]
-    for i, n in enumerate(ALL):
-        lines += [f"start {n} frame={2300 + 150 * i}", f"fx call {n} SsSeqOpen t=0 a0=0x800d8500 a1=0",
-                  f"fx ret {n} SsSeqOpen t=0 v0=0x0 s=0", f"fx eos {n} t={eos_t} v0=0", f"fx end {n} t=92"]
-    lines += ["region foreign_writes=0 seq_intact=1 slots_intact=1", f"done errors=0 fixtures={len(ALL)} calls={len(ALL)}"]
-    return "\n".join(lines) + "\n"
+    return plan_log(rf.build_plan(rf.resolve(symbols()))["fixtures"], eos_t)
 
 
 class FakeRun:
@@ -320,6 +393,19 @@ def test_problems_in_agreeing_runs_still_exit_1(world, monkeypatch, capsys):
     rc, out, err = run_main(world, monkeypatch, capsys, FakeRun([cut, cut]))
     assert rc == 1 and "2 run(s), agree" in out and "the done line counts 2 error(s)" in err
     assert json.loads((world["out"] / "summary.json").read_text())["agree"] is True
+
+
+@pytest.mark.parametrize("edit,problem", [
+    (drop(r"fx (call|ret) b_pause SsSeqPlay t=8 "), "b_pause: calls SsSeqOpen SsSeqPlay SsSeqPlay SsSeqClose"),   # a planned play
+    (drop(r"fx (eos|ks) "), "a_rep1: no SsIsEos sample"),                                                          # every status sample
+    (drop(r"fx tick d_tick .*suppressed=1"), "d_tick: no suppressed tick observed"),                              # the suppressed ticks
+])
+def test_a_measurement_missing_from_both_runs_exits_1(world, monkeypatch, capsys, edit, problem):
+    cut = edit(full_log())
+    rc, out, err = run_main(world, monkeypatch, capsys, FakeRun([cut, cut]))
+    assert rc == 1 and "2 run(s), agree" in out and problem in err
+    doc = json.loads((world["out"] / "summary.json").read_text())
+    assert doc["agree"] is True and any(problem in p for p in doc["problems"])
 
 
 def test_a_bad_probe_log_is_a_problem(world, monkeypatch, capsys):
