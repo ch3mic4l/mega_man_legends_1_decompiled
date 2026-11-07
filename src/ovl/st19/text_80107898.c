@@ -1215,63 +1215,63 @@ s32 func_80049C24(u8 *);
 extern u8 D_80118059[11]; /* the odd bytes of D_80118058 */
 extern u8 D_80118065[11]; /* the odd bytes of D_80118064 */
 
-void func_80109D78(StgRec *arg0) {
-    s32 temp_v0;
+void func_80109D78(StgRec *rec) {
+    s32 res;
     u32 idx;
-    u32 temp_a1;
-    /* Widening `temp_v1`: u8 -> u32: formlint 19 differing lines, size 616 -> 608 B. */
-    /* Widening `temp_v1`: u8 -> s32: formlint 18 differing lines, size 616 -> 612 B. */
-    u8 temp_v1;
+    u32 bits;
+    /* Widening `count`: u8 -> u32: formlint 19 differing lines, size 616 -> 608 B. */
+    /* Widening `count`: u8 -> s32: formlint 18 differing lines, size 616 -> 612 B. */
+    u8 count;
 
-    temp_a1 = arg0->f0F;
-    temp_v1 = arg0->f0B - 1;
-    arg0->f0B = temp_v1;
-    if (!(temp_a1 & 1)) {
-        *(u16 *)((u8 *)arg0 + 0x9A) = (*(u16 *)((u8 *)arg0 + 0x9A) + 8) & 0x3F; /* PS1-layout */
+    bits = rec->f0F;
+    count = rec->f0B - 1;
+    rec->f0B = count;
+    if (!(bits & 1)) {
+        *(u16 *)((u8 *)rec + 0x9A) = (*(u16 *)((u8 *)rec + 0x9A) + 8) & 0x3F; /* PS1-layout */
     } else {
-        idx = (0xF0 - temp_v1) % 6;
-        if (!(temp_a1 & 8)) {
-            *(u8 *)((u8 *)arg0 + 0x96) = D_80118058[idx * 2]; /* PS1-layout */
-            *(u8 *)((u8 *)arg0 + 0x97) = D_80118059[idx * 2]; /* PS1-layout */
+        idx = (0xF0 - count) % 6;
+        if (!(bits & 8)) {
+            *(u8 *)((u8 *)rec + 0x96) = D_80118058[idx * 2]; /* PS1-layout */
+            *(u8 *)((u8 *)rec + 0x97) = D_80118059[idx * 2]; /* PS1-layout */
         } else {
-            *(u8 *)((u8 *)arg0 + 0x96) = D_80118064[idx * 2]; /* PS1-layout */
-            *(u8 *)((u8 *)arg0 + 0x97) = D_80118065[idx * 2]; /* PS1-layout */
+            *(u8 *)((u8 *)rec + 0x96) = D_80118064[idx * 2]; /* PS1-layout */
+            *(u8 *)((u8 *)rec + 0x97) = D_80118065[idx * 2]; /* PS1-layout */
         }
-        arg0->f8C = 0x2C808080;
-        func_8002CA10(&arg0->pos, 0x30, 0x200, 0);
+        rec->f8C = 0x2C808080;
+        func_8002CA10(&rec->pos, 0x30, 0x200, 0);
     }
-    if ((arg0->f0B != 0) && (arg0->pos.y < 0)) {
-        /* Caching arg0->f44: formlint 17 differing lines. */
-        arg0->f44 = arg0->f44 + arg0->f4C;
-        /* Caching arg0->f46: formlint 16 differing lines. */
-        arg0->f46 = arg0->f46 + arg0->f4E;
-        /* Caching arg0->f48: formlint 21 differing lines. */
-        arg0->f48 = arg0->f48 + arg0->f50;
-        ((StgMove *)arg0)->fix.x += (u32)(s32)arg0->f44 << 8;
-        ((StgMove *)arg0)->fix.y += (u32)(s32)arg0->f46 << 8;
-        ((StgMove *)arg0)->fix.z += (u32)(s32)arg0->f48 << 8;
-        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
-        *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
-        *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y; /* PS1-layout */
-        *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
+    if ((rec->f0B != 0) && (rec->pos.y < 0)) {
+        /* Caching rec->f44: formlint 17 differing lines. */
+        rec->f44 = rec->f44 + rec->f4C;
+        /* Caching rec->f46: formlint 16 differing lines. */
+        rec->f46 = rec->f46 + rec->f4E;
+        /* Caching rec->f48: formlint 21 differing lines. */
+        rec->f48 = rec->f48 + rec->f50;
+        ((StgMove *)rec)->fix.x += (u32)(s32)rec->f44 << 8;
+        ((StgMove *)rec)->fix.y += (u32)(s32)rec->f46 << 8;
+        ((StgMove *)rec)->fix.z += (u32)(s32)rec->f48 << 8;
+        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+        *(u16 *)((u8 *)rec + 0x90) = rec->pos.x; /* PS1-layout */
+        *(u16 *)((u8 *)rec + 0x92) = rec->pos.y; /* PS1-layout */
+        *(u16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
     } else {
-        arg0->f00 = 0;
-        func_800318D8((u8 *)arg0);
+        rec->f00 = 0;
+        func_800318D8((u8 *)rec);
     }
-    if (*(u32 *)((u8 *)arg0 + 0xBC) & 0x02000000) { /* PS1-layout */
-        *(u32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout */
-        arg0->f08++;
+    if (*(u32 *)((u8 *)rec + 0xBC) & 0x02000000) { /* PS1-layout */
+        *(u32 *)((u8 *)rec + 0xBC) = 0; /* PS1-layout */
+        rec->f08++;
         return;
     }
-    func_800341BC((u8 *)&arg0->pos, *(u16 *)&arg0->f98, 0, 0xA000, arg0->f01, (u8 *)arg0 + 0xBC, /* PS1-layout */
-                  *(s8 *)&arg0->f0E | 0x08000000, 0, 0x80);
-    *(u32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout */
-    temp_v0 = func_80049C24((u8 *)arg0);
-    if (temp_v0 != 0) {
-        arg0->f08++;
+    func_800341BC((u8 *)&rec->pos, *(u16 *)&rec->f98, 0, 0xA000, rec->f01, (u8 *)rec + 0xBC, /* PS1-layout */
+                  *(s8 *)&rec->f0E | 0x08000000, 0, 0x80);
+    *(u32 *)((u8 *)rec + 0xBC) = 0; /* PS1-layout */
+    res = func_80049C24((u8 *)rec);
+    if (res != 0) {
+        rec->f08++;
     }
-    if (!(arg0->f0F & 4)) {
-        func_80037738(temp_v0, 0x28);
+    if (!(rec->f0F & 4)) {
+        func_80037738(res, 0x28);
     }
 }
 
@@ -1394,65 +1394,65 @@ extern u32 D_80118088[3];
 void Stg_row_prims_emit(u8 *obj);
 extern u32 D_8011807C[3];
 /* The same function as st0a's func_80110438 (identical asm: tools/families.py). */
-void func_8010A298(StgRec *arg0) {
-    SVECTOR sp28;
-    StgPos sp30;
+void func_8010A298(StgRec *rec) {
+    SVECTOR vec;
+    StgPos pt;
     s32 ret;
 
-    ret = func_80049C24((u8 *)arg0);
+    ret = func_80049C24((u8 *)rec);
     if (ret != 0) {
-        func_80037738(ret, D_80118088[arg0->f0D]);
+        func_80037738(ret, D_80118088[rec->f0D]);
     }
-    if (ret != 0 || (arg0->f9C & 0x02000000)) {
-        arg0->f0B = 0x18;
-        arg0->fCC = 0;
-        arg0->f08 = arg0->f08 + 1;
-        func_8001A050(0xF2, &arg0->pos);
+    if (ret != 0 || (rec->f9C & 0x02000000)) {
+        rec->f0B = 0x18;
+        rec->fCC = 0;
+        rec->f08 = rec->f08 + 1;
+        func_8001A050(0xF2, &rec->pos);
         return;
     }
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    if (arg0->f0C >= 0) {
-        *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
-        *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y; /* PS1-layout */
-        *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
-        *(StgPos *)((u8 *)arg0 + 0xD4) = arg0->pos; /* PS1-layout */
-        *(StgPos *)((u8 *)arg0 + 0xDC) = *(StgPos *)((u8 *)arg0 + 0xD4); /* PS1-layout */
-        *(StgPos *)((u8 *)arg0 + 0xE4) = *(StgPos *)((u8 *)arg0 + 0xDC); /* PS1-layout */
-        *(StgPos *)((u8 *)arg0 + 0xEC) = *(StgPos *)((u8 *)arg0 + 0xE4); /* PS1-layout */
-        *(StgPos *)((u8 *)arg0 + 0xF4) = *(StgPos *)((u8 *)arg0 + 0xEC); /* PS1-layout */
-        *(StgPos *)((u8 *)arg0 + 0xFC) = *(StgPos *)((u8 *)arg0 + 0xF4); /* PS1-layout */
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    if (rec->f0C >= 0) {
+        *(u16 *)((u8 *)rec + 0x90) = rec->pos.x; /* PS1-layout */
+        *(u16 *)((u8 *)rec + 0x92) = rec->pos.y; /* PS1-layout */
+        *(u16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
+        *(StgPos *)((u8 *)rec + 0xD4) = rec->pos; /* PS1-layout */
+        *(StgPos *)((u8 *)rec + 0xDC) = *(StgPos *)((u8 *)rec + 0xD4); /* PS1-layout */
+        *(StgPos *)((u8 *)rec + 0xE4) = *(StgPos *)((u8 *)rec + 0xDC); /* PS1-layout */
+        *(StgPos *)((u8 *)rec + 0xEC) = *(StgPos *)((u8 *)rec + 0xE4); /* PS1-layout */
+        *(StgPos *)((u8 *)rec + 0xF4) = *(StgPos *)((u8 *)rec + 0xEC); /* PS1-layout */
+        *(StgPos *)((u8 *)rec + 0xFC) = *(StgPos *)((u8 *)rec + 0xF4); /* PS1-layout */
         return;
     }
-    arg0->f0B = arg0->f0B - 1; /* reread, not cached in a local: a local is 14 differing lines, 1088 -> 1084 B (formlint) */
-    if (arg0->f0B == 0) {
-        func_800318D8((u8 *)arg0);
+    rec->f0B = rec->f0B - 1; /* reread, not cached in a local: a local is 14 differing lines, 1088 -> 1084 B (formlint) */
+    if (rec->f0B == 0) {
+        func_800318D8((u8 *)rec);
     } else {
-        func_8010A78C(&sp30, arg0);
-        func_80033F04(&sp28, (SVECTOR *)&sp30, (SVECTOR *)((u8 *)arg0 + 0xA4) /* PS1-layout */, 0x32, 0x0FFFB10B);
-        *(StgPos *)((u8 *)arg0 + 0xA4) = *(StgPos *)&sp28; /* PS1-layout */
-        arg0->f44 = (sp28.vx * 0x19) >> 2;
-        arg0->f46 = (sp28.vy * 0x19) >> 2;
-        arg0->f48 = (sp28.vz * 0x19) >> 2; /* stored before the position update */
-        arg0->f1C = arg0->f1C + ((u32)(s32)arg0->f44 << 8);
-        arg0->f20 = arg0->f20 + ((u32)(s32)arg0->f46 << 8);
-        arg0->f24 = arg0->f24 + ((u32)(s32)arg0->f48 << 8);
-        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
-        Stg_row_prims_emit((u8 *)arg0);
-        *(StgPos *)((u8 *)arg0 + 0xFC) = *(StgPos *)((u8 *)arg0 + 0xF4); /* PS1-layout */
-        *(StgPos *)((u8 *)arg0 + 0xF4) = *(StgPos *)((u8 *)arg0 + 0xEC); /* PS1-layout */
-        *(StgPos *)((u8 *)arg0 + 0xEC) = *(StgPos *)((u8 *)arg0 + 0xE4); /* PS1-layout */
-        *(StgPos *)((u8 *)arg0 + 0xE4) = *(StgPos *)((u8 *)arg0 + 0xDC); /* PS1-layout */
-        *(StgPos *)((u8 *)arg0 + 0xDC) = *(StgPos *)((u8 *)arg0 + 0xD4); /* PS1-layout */
-        *(StgPos *)((u8 *)arg0 + 0xD4) = arg0->pos; /* PS1-layout */
-        *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
-        *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y; /* PS1-layout */
-        *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
+        func_8010A78C(&pt, rec);
+        func_80033F04(&vec, (SVECTOR *)&pt, (SVECTOR *)((u8 *)rec + 0xA4) /* PS1-layout */, 0x32, 0x0FFFB10B);
+        *(StgPos *)((u8 *)rec + 0xA4) = *(StgPos *)&vec; /* PS1-layout */
+        rec->f44 = (vec.vx * 0x19) >> 2;
+        rec->f46 = (vec.vy * 0x19) >> 2;
+        rec->f48 = (vec.vz * 0x19) >> 2; /* stored before the position update */
+        rec->f1C = rec->f1C + ((u32)(s32)rec->f44 << 8);
+        rec->f20 = rec->f20 + ((u32)(s32)rec->f46 << 8);
+        rec->f24 = rec->f24 + ((u32)(s32)rec->f48 << 8);
+        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+        Stg_row_prims_emit((u8 *)rec);
+        *(StgPos *)((u8 *)rec + 0xFC) = *(StgPos *)((u8 *)rec + 0xF4); /* PS1-layout */
+        *(StgPos *)((u8 *)rec + 0xF4) = *(StgPos *)((u8 *)rec + 0xEC); /* PS1-layout */
+        *(StgPos *)((u8 *)rec + 0xEC) = *(StgPos *)((u8 *)rec + 0xE4); /* PS1-layout */
+        *(StgPos *)((u8 *)rec + 0xE4) = *(StgPos *)((u8 *)rec + 0xDC); /* PS1-layout */
+        *(StgPos *)((u8 *)rec + 0xDC) = *(StgPos *)((u8 *)rec + 0xD4); /* PS1-layout */
+        *(StgPos *)((u8 *)rec + 0xD4) = rec->pos; /* PS1-layout */
+        *(u16 *)((u8 *)rec + 0x90) = rec->pos.x; /* PS1-layout */
+        *(u16 *)((u8 *)rec + 0x92) = rec->pos.y; /* PS1-layout */
+        *(u16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
     }
-    if (arg0->f00 & 1) {
-        func_800341BC((u8 *)&arg0->pos, 0xC0, 0, 0xA000, arg0->f01, (u8 *)arg0 + 0x9C /* PS1-layout */, D_8011807C[arg0->f0D] | 0x49000000, 0, 0x80);
+    if (rec->f00 & 1) {
+        func_800341BC((u8 *)&rec->pos, 0xC0, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout */, D_8011807C[rec->f0D] | 0x49000000, 0, 0x80);
     }
-    arg0->f9C = 0;
+    rec->f9C = 0;
 }
 
 void func_8010ABC0(u8 *);
