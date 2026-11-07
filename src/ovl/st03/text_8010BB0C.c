@@ -239,7 +239,7 @@ void func_8010C37C(StgRec *arg0, s32 arg1);
 /* The same body as st1b func_801054DC (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add func_80031BEC(player pos, own pos, f56, f64) to f56, 4 and 5 play
  * animations 4 and 3, 6 hold 0x258 above the ground, 8 turn by func_80031D5C). `probe` is the value the probe helper fills in and its consumer reads; its meaning
  * is not read. The actor is unidentified, so it keeps its address name. */
-void func_8010BB0C(StgRec *actor, s32 arg1) {
+void func_8010BB0C(StgRec *actor, s32 unused) {
     u32 probe;
     s32 turn;
     s32 ground_y;
@@ -380,47 +380,47 @@ s32 func_8010C24C(u8 *);
  * by the result, & 0xFFF); when the low halfword of that result is 0 and func_8003A13C() == 0: func_80053A08(0, 0x2A), func_800322A8(rec, 8, 0), f09 = 0, f08++.
  * 3: when mask 0x08000000 of D_80098A58 is clear: Camera_move_end_scene_restore(), f08++. 4: when func_8003A13C() == 0: clears mask 0x40 of the player's fBD,
  * sets mask 0x02 of the player's f00 and goes back to f08 = 1. */
-void func_8010BF4C(StgRec *arg0, s32 arg1) {
+void func_8010BF4C(StgRec *rec, s32 unused) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s32 temp_v0;
+    s32 turn;
 
-    switch (arg0->f08) {
+    switch (rec->f08) {
     case 0:
-        func_8010BA38((u8 *)arg0);
-        arg0->f08 = arg0->f08 + 1;
+        func_8010BA38((u8 *)rec);
+        rec->f08 = rec->f08 + 1;
         break;
     case 1:
-        if (func_8010C24C((u8 *)arg0) != 0) {
-            arg0->f08 = arg0->f08 + 1;
+        if (func_8010C24C((u8 *)rec) != 0) {
+            rec->f08 = rec->f08 + 1;
         }
         break;
     case 2:
-        temp_v0 = func_80031BEC((SVECTOR *)((u8 *)arg0 + 0x14), (SVECTOR *)((u8 *)pl + 0x14), arg0->f56, arg0->f64); /* PS1-layout */
-        arg0->f56 = ((u16)arg0->f56 + temp_v0) & 0xFFF;
-        if (((u32)temp_v0 << 0x10) == 0) {
+        turn = func_80031BEC((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)((u8 *)pl + 0x14) /* PS1-layout */, rec->f56, rec->f64);
+        rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
+        if (((u32)turn << 0x10) == 0) {
             if (func_8003A13C() == 0) {
                 func_80053A08(0, 0x2A);
-                func_800322A8((u8 *)arg0, 8, 0);
-                arg0->f09 = 0;
-                arg0->f08 = arg0->f08 + 1;
+                func_800322A8((u8 *)rec, 8, 0);
+                rec->f09 = 0;
+                rec->f08 = rec->f08 + 1;
             }
         }
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
             Camera_move_end_scene_restore();
-            arg0->f08 = arg0->f08 + 1;
+            rec->f08 = rec->f08 + 1;
         }
         break;
     case 4:
         if (func_8003A13C() == 0) {
             pl->fBD = pl->fBD & 0xBF;
             pl->f00 |= 2;
-            arg0->f08 = 1;
+            rec->f08 = 1;
         }
         break;
     }
-    func_80051B68((u8 *)arg0, 1, -1, 0U);
+    func_80051B68((u8 *)rec, 1, -1, 0U);
 }
 
 /* Sets three halfwords of the StgSub view at +0x348 (+0x18 = 0, +0x1A = v, +0x1C = 0). v starts as f362. With arg1 == 0 it becomes
@@ -478,25 +478,25 @@ void func_8010C13C(StgRec *rec) {
     }
 }
 
-/* Sets the byte at +0x107 of arg0 to 0 when arg1 is non-zero, else to -1. */
-void func_8010C204(u8 *arg0, u8 arg1) {
+/* Sets the byte at +0x107 of rec to 0 when on is non-zero, else to -1. */
+void func_8010C204(u8 *rec, u8 on) {
     /* PS1-layout: flag byte at +0x107 of an unidentified record, 0 or -1 */
-    if (arg1) {
-        *(s8 *)(arg0 + 0x107) = 0;
+    if (on) {
+        *(s8 *)(rec + 0x107) = 0; /* PS1-layout */
     } else {
-        *(s8 *)(arg0 + 0x107) = -1;
+        *(s8 *)(rec + 0x107) = -1; /* PS1-layout */
     }
 }
 
-/* Sets the flag bytes at +0xFF and +0x103 of the record to 0 when arg1 is non-zero, to -1 when it is 0. */
-void func_8010C224(u8 *arg0, u8 arg1) {
+/* Sets the flag bytes at +0xFF and +0x103 of the record to 0 when on is non-zero, to -1 when it is 0. */
+void func_8010C224(u8 *rec, u8 on) {
     /* PS1-layout: flag bytes at +0xFF and +0x103 of an unidentified record, 0 or -1 */
-    if (arg1) {
-        *(s8 *)(arg0 + 0xFF) = 0;
-        *(s8 *)(arg0 + 0x103) = 0;
+    if (on) {
+        *(s8 *)(rec + 0xFF) = 0; /* PS1-layout */
+        *(s8 *)(rec + 0x103) = 0; /* PS1-layout */
     } else {
-        *(s8 *)(arg0 + 0xFF) = -1;
-        *(s8 *)(arg0 + 0x103) = -1;
+        *(s8 *)(rec + 0xFF) = -1; /* PS1-layout */
+        *(s8 *)(rec + 0x103) = -1; /* PS1-layout */
     }
 }
 
@@ -552,8 +552,8 @@ void func_8010C37C(StgRec *rec, s32 advance) {
 }
 
 s32 func_80048DAC(StgPos *);
-/* func_8002FEA4(rec, f44, f46, 0). When func_80048DAC(&pos) is non-zero the record is freed with func_80031824 and 1 is returned. Otherwise
- * *arg1 = func_8004B414(rec) and 0 is returned. */
+/* func_8002FEA4(arg0, f44, f46, 0). When func_80048DAC(&pos) is non-zero the record is freed with func_80031824 and 1 is returned. Otherwise
+ * *arg1 = func_8004B414(arg0) and 0 is returned. */
 s32 func_8010C3F0(StgRec *arg0, u32 *arg1) {
     func_8002FEA4(&arg0->f00, (s32) arg0->f44, (s32) arg0->f46, 0);
     if (func_80048DAC(&arg0->pos) != 0) {
