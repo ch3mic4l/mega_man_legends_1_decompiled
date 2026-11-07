@@ -200,6 +200,7 @@ when a function your lane's own range changed conflicts with master, and name th
 - **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. The fixture exercises
   every branch check of the asm and verifies the order of its calls; the report claims only what the test proves. Big path stops
   (over 1,000 B) go FUNCTIONAL first.
+- `.venv/bin/python tools/pc/untested_functional.py --untested` lists the FUNCTIONAL functions no functest covers yet (largest first).
 - **Naming pass** after a function is done: a human comment, readable locals and parameters, and names for the function, its globals and its
   fields when honest. It goes in its own `[sym]` commit with a `docs/naming.md` row. The comment is **short** (about 4 lines: what it reads,
   writes and calls, and when it runs; no step-by-step narration; masks as `mask 0x08`; user 2026-10-27, `docs/naming.md`).

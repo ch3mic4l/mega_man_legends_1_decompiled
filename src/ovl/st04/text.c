@@ -1136,7 +1136,7 @@ extern u32 D_8010C1E0[][3];
 extern u32 D_8010C748[];
 void func_8010491C(StgRec *arg0);
 u8 func_80104AC4(StgRec *, s32, s32);
-void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void func_80051B68(u8 *, s32, s32, u32);
 s32 func_80048E6C(u8 *);
@@ -1500,6 +1500,8 @@ PS1_LAYOUT(StgChoiceTail, 0x1E);
  * Case 0 uses f35E and mask 0x08 of f0D; case 2 stores the opposite heading.
  * A second random draw from the selected D_8010C884 row sets the countdown.
  * The actor and table meanings are unknown, so their address names remain. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the one-use countdowns table pointer is formed before rand() and read once after it (D7, refused); the integer row form does not match. */
 void func_80102E34(StgRec *rec) {
     StgChoiceTail *tail;
     u8 *countdowns = D_8010C884[0];
@@ -1536,6 +1538,9 @@ void func_80102E34(StgRec *rec) {
     }
     tail->countdown = countdowns[rand() & 0xF];
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80102E34);
+#endif
 
 void func_8002FEA4(u8 *, s32, s32, s32);
 /* Snaps f56 and pos (plus the fix-point f1C/f20/f24 = pos << 16) when f362 == 0, f35C == 0 and f360 == f366 (f56 =

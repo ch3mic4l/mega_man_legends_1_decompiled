@@ -151,7 +151,7 @@ extern u32 D_801158F4[];
 void func_80101DA8(ObjHdr *arg0);
 void func_80102204(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
-void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80102F58(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115948[];
 /* The state handlers of D_80115948 and D_80115960 take the record, a byte block (the handlers' arg1[7]) and a halfword counter
@@ -620,6 +620,7 @@ void func_80109294(StgSpark *spark, s32 color) {
  * packet = func_8002D464(), and its words: [1] = base - step * 0x10101, [2] = fA (low
  * halfword) | fC << 16, [3] = t | 0x3D480000, [4] = fE, [5] = (t + 0x1F) | 0x2E0000, [6] = f8
  * (as u16), [7] = t | 0x1F00, [8] = 8, [9] = (t + 0x1F) | 0x1F00. */
+#ifdef NON_MATCHING
 void func_80109364(StgSpark *s, s32 base) {
     s32 t1f;
     u32 *packet;
@@ -632,6 +633,7 @@ void func_80109364(StgSpark *s, s32 base) {
         packet = func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
         packet[1] = base - s->step * 0x10101;
         packet[2] = (u16)s->fA | ((u32)(s32)s->fC << 0x10);
+        /* device: carry temp across a store, refused 2026-11-02 */
         fe = s->fE; /* read early into a local: the match keeps this load before the packet stores */
         t1f = t + 0x1F;
         packet[3] = t | 0x3D480000;
@@ -639,11 +641,15 @@ void func_80109364(StgSpark *s, s32 base) {
         packet[7] = t | 0x1F00;
         packet[9] = t1f | 0x1F00;
         packet[4] = fe;
+        /* device: carry temp across a store, refused 2026-11-02 */
         f8 = (u16)s->f8; /* read before the constant store: the match keeps this load ahead of packet[8] */
         packet[8] = 8;
         packet[6] = f8;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80109364);
+#endif
 
 extern u32 D_80116194[];
 
@@ -3010,6 +3016,7 @@ void func_8010DC08(StgRec *r) {
  * only when r->f4 has counted down below 0, with f0D = func_8010E95C(rec, ..); else when r->f4 is below 0 the same, or, while r->f40 is 0, by the player's height and
  * direction: height difference under 0x200 and turn to the player under 0x80 gives f0D = 2 (f80 as unsigned <= 0x1FFFFF) or 0xB (f80 as unsigned <= 0x11FFFFF); a larger height difference and a turn
  * under 0x600 (step 0x600) gives f0D = 1. When one is picked, f44 = (f56 + f42) & 0xFFF and mask 1 of r->f0 is set. Last, when fA6 is not 0: sound 0xF6. */
+#ifdef NON_MATCHING
 void func_8010DD20(StgRec *rec) {
     StgRecC440 *r = (StgRecC440 *)((u8 *)rec + 0x440); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -3050,7 +3057,9 @@ void func_8010DD20(StgRec *rec) {
         r->f42 = ang & 0xFFF;
         rec->pos = r->pos68;
         w0 = r->fix70.x;
+        /* device: carry temp across a store, refused 2026-11-02 */
         w1 = r->fix70.y;
+        /* device: carry temp across a store, refused 2026-11-02 */
         w2 = r->fix70.z;
         w3 = r->fix70.w;
         rec->f1C = w0;
@@ -3101,6 +3110,9 @@ void func_8010DD20(StgRec *rec) {
         func_8001A050(0xF6, &rec->pos);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010DD20);
+#endif
 
 extern s16 D_800B5206[];
 

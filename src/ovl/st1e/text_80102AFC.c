@@ -11,7 +11,7 @@
 #include "actorhelpers.h"
 #include "ovl/titlectl.h"
 #include "psyq/libgpu.h"
-void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 D_801098F0;
 extern s16 D_801098F4;
 extern u32 D_801098E8;

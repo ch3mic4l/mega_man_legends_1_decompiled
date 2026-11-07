@@ -188,6 +188,9 @@ extern FtGenHook *ft_hook_st08_hit;
 /* st05_func_8010E244: private call boundaries, inactive outside its fixture. */
 extern FtGenHook *ft_hook_st05_countdown;
 enum { FTG_ST05_FRONT = 5301, FTG_ST05_ANIM };
+/* st03_func_80108EC0 family: private recording hook for the idle-choice helpers (c = real result). */
+extern FtGenHook *ft_hook_idle_choice;
+enum { FTG_IDLE_SPEED = 108201, FTG_IDLE_WALK, FTG_IDLE_IDLE };
 /* st13_func_80102280: private typed call boundaries. */
 extern FtGenHook *ft_hook_st13_hit;
 enum { FTG_ST13_MOVE = 5101, FTG_ST13_HIT, FTG_ST13_CHECK };
@@ -306,6 +309,7 @@ enum {
     /* st0a_func_80104030.c (a stage record's set-up): the overlay's per-frame wrapper it ends on (C, FTG_D) */
     FTG_ST0A_4154,
     /* st0a_func_8010F774.c (a stage record's step): the overlay's two timer routines it calls (C, FTG_D) */
+    /* st0a_func_8010F1F0.c (a stage record's scripted step): the same timer routine FA0C (C, FTG_D) and FTG_F9C4 */
     FTG_ST0A_FA0C, FTG_ST0A_FBD0,
     /* st0a_Stg_entry_setup.c (the stage entry set-up): the overlay's tail routine it ends on (C, FTG_D) */
     FTG_ST0A_04E4, FTG_ST07_020C,

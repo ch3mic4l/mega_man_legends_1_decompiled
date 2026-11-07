@@ -287,7 +287,7 @@ s32 func_8004B414(u8 *rec);
 u16 func_80050C2C(u8 *rec);
 void func_80053158(u8 *rec, u8 *o);
 void func_8005331C(u8 *rec, u8 *o);
-void func_8002C794(u8 *rec, s32 a, s32 b, s32 c);
+void func_8002C794(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8002D004(s32 rec, u32 cell_a, u32 cell_b);
 void func_800329D4(void *rec);
 void Actor_pose_build(void *rec);

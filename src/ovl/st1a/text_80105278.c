@@ -587,6 +587,10 @@ void func_80106018(StgRec *rec) {
 
 extern u8 D_80130638[0x14]; /* a 0x14-byte spawn record */
 
+/* Event handler on f10: at 1, clears mask 0x80 of state, passes f24 to func_80031A4C,
+ * sets the player's kind, saved position/rotation and flag masks, selects sequence pair 4
+ * and calls func_8001EAE8 and func_80106F38(0xF). Cases 0x2D, 0x37 and 0x78 each make
+ * one Stg_sequence_pair_select_first/second call. */
 void func_80106278(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -1003,6 +1007,10 @@ void func_80106E1C(StgRec *rec) {
 
 extern u16 D_800B55EA; /* u16 here (lhu); the stage init in text_80103CB8.c stores -1 through an s16 view */
 
+/* Called by event handlers to fill the D_800C3560 scene request fields.
+ * Stores event_index and fixed control bytes at D_800C356C..D_800C3571,
+ * and copies the halfwords D_800B55E8, D_800B55EA, D_800B55EC
+ * and D_800B55F2 into the request. Makes no calls. */
 void func_80106F38(s8 event_index) {
     D_800C356F = event_index;
     D_800C356C = -1;

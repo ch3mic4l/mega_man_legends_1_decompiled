@@ -1216,32 +1216,27 @@ typedef void StgFnInit(StgRec *, s32, StgInitA *);
 /* Per frame: copies pos, fix and rot to pos2, fix2 and rot2, sets fAD = fAC, then calls
  * D_8010D440[f08](rec, address of D_800C4C48, sub-record at +0x4E0) and func_8010288C(rec, sub).
  * If fAC now differs from fAD, calls func_800322A8(rec, fAC, the halfword at +0x4E2) and returns;
- * otherwise calls func_80032488(h).
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit adabe8d91 is the equivalence proof. */
-#ifdef NON_MATCHING
-void func_80102068(ObjHdr *h) {
-    /* device: early address held across calls (D7), refused */
-    u8 temp_a1;
-    StgInitA *temp_s0;
+ * otherwise calls func_80032488(obj).
+ */
+void func_80102068(ObjHdr *obj) {
+    /* The init cursor supplies f02 and the typed handler argument (D7, 2026-11-02). */
+    u32 animation;
+    StgInitA *init;
 
-    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
-    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
-    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    ((StgRec *)h)->fAD = (u8)((StgRec *)h)->fAC;
-    temp_s0 = (StgInitA *)((u8 *)h + 0x4E0); /* PS1-layout: sub-record at +0x4E0 */
-    PS1_FN(StgFnInit, D_8010D440[((StgRec *)h)->f08])((StgRec *)h, (s32)PS1_A(D_800C4C48), temp_s0);
-    func_8010288C((u8 *)h, temp_s0);
-    temp_a1 = (u8)((StgRec *)h)->fAC;
-    if (temp_a1 != ((StgRec *)h)->fAD) {
-        func_800322A8((u8 *)h, (s32)temp_a1, (s32)*(s16 *)((u8 *)h + 0x4E2) /* PS1-layout */);
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    ((StgRec *)obj)->fAD = ((StgRec *)obj)->fAC;
+    init = (StgInitA *)((u8 *)obj + 0x4E0); /* PS1-layout: sub-record at +0x4E0 */
+    PS1_FN(StgFnInit, D_8010D440[((StgRec *)obj)->f08])((StgRec *)obj, (s32)PS1_A(D_800C4C48), init);
+    func_8010288C((u8 *)obj, init);
+    animation = (u8)((StgRec *)obj)->fAC; /* NEEDED: unsigned animation byte; without the cast, 1 differing line (lb instead of lbu). */
+    if (animation != ((StgRec *)obj)->fAD) {
+        func_800322A8((u8 *)obj, (s32)animation, (s32)init->f02);
         return;
     }
-    func_80032488(h);
+    func_80032488(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80102068);
-#endif
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 
@@ -2088,32 +2083,24 @@ void func_80103CB8(StgRec *, StgInitA *);
 /* Per frame. Copies pos, fix and rot to pos2, fix2 and rot2 and sets fAD = fAC, then calls
  * func_8010390C(rec, the address of D_800C4C48, the sub-record at +0x4E0) and func_80103CB8(rec,
  * that sub-record). When fAC now differs from fAD, calls func_800322A8(rec, fAC, 0) and returns;
- * otherwise calls func_80032488(h).
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
-#ifdef NON_MATCHING
-void func_80103828(ObjHdr *h) {
-    /* device: early address held across calls (D7), refused */
-    StgInitA *temp_s0;
-    u8 temp_a1;
+ * otherwise calls func_80032488(obj).
+ */
+void func_80103828(ObjHdr *obj) {
+    u32 animation;
 
-    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
-    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
-    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    ((StgRec *)h)->fAD = (u8)((StgRec *)h)->fAC;
-    temp_s0 = (StgInitA *)((u8 *)h + 0x4E0); /* PS1-layout: sub-record at +0x4E0 */
-    func_8010390C((StgRec *)h, (s32)PS1_A(D_800C4C48), temp_s0);
-    func_80103CB8((StgRec *)h, temp_s0);
-    temp_a1 = (u8)((StgRec *)h)->fAC;
-    if (temp_a1 != ((StgRec *)h)->fAD) {
-        func_800322A8((u8 *)h, (s32)temp_a1, 0);
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    ((StgRec *)obj)->fAD = ((StgRec *)obj)->fAC;
+    func_8010390C((StgRec *)obj, (s32)PS1_A(D_800C4C48), (StgInitA *)((StgRec *)obj)->f4E0);
+    func_80103CB8((StgRec *)obj, (StgInitA *)((StgRec *)obj)->f4E0);
+    animation = (u8)((StgRec *)obj)->fAC; /* NEEDED: unsigned animation byte; without the cast, 1 differing line (lb instead of lbu). */
+    if (animation != ((StgRec *)obj)->fAD) {
+        func_800322A8((u8 *)obj, (s32)animation, 0);
         return;
     }
-    func_80032488(h);
+    func_80032488(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80103828);
-#endif
 
 void func_80103C90(void *arg0, StgInitA *arg1, s32 arg2);
 

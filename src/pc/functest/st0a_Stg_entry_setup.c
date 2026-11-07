@@ -22,7 +22,8 @@
  *   - dc_tab (st14): func_8005DC10 gets the word dc_tab[idx], idx read after func_800371A0 (its hook changes idx again);
  *   - clr (st0d): the word D_800989FC is cleared after func_8005DC10 and before the tail call (both hooks log it);
  *   - tail: the overlay's next-step call (a recording double), absent in st01/st02.
- * Every copy must catch flaw 37 (a wrong table for sp+0x50) on all cases, and a copy with a feature its own flaw 40 (the feature dropped) on three. */
+ * Every copy must catch flaw 37 (a wrong table for sp+0x50) on all cases, and a copy with a feature its own flaw 40 (the feature dropped) on three.
+ * Each other copy runs from its own registry entry (functest_stXX_Stg_entry_setup, at the end of this file). */
 #include "functest.h"
 #include "wraps.h"
 
@@ -552,33 +553,61 @@ void functest_st0a_Stg_entry_setup(void) {
         }
         FT_CHECK(diff[f] >= 3);
     }
-    /* Each copy uses the same assembly-derived model and full-RAM guard.
-     * A wrong final table (flaw 37) must be detected for every copy, a dropped feature (flaw 40) on three cases. */
-    for (unsigned copy = 1; copy < sizeof(layouts) / sizeof(layouts[0]); copy++) {
-        int killed = 0, killed40 = 0;
-        int feature = layouts[copy].rect_early || layouts[copy].dc_tab || layouts[copy].clr;
-        layout = &layouts[copy];
-        for (n = 0; n < 500; n++) {
-            random_case(cs, &s);
-            write_fixture(ps1ram, cs);
-            load(ex, cs);
-            model(cs, 0, ex, lg);
-            load(ms, cs);
-            model(cs, 37, ms, ml);
-            killed += !same_log(lg, ml) || memcmp(ms->scr, ex->scr, PS1_SCRATCH_SIZE) != 0;
-            load(ms, cs);
-            model(cs, 40, ms, ml);
-            killed40 += !same_log(lg, ml) || memcmp(ms->scr, ex->scr, PS1_SCRATCH_SIZE) != 0;
-            memcpy(ps1ram, saved, PS1_RAM_SIZE);
-            run_case(cs, saved, saved_scr, 1, lg, ex, cl);
+    memcpy(ps1ram, saved, PS1_RAM_SIZE);
+    memcpy(g_scratch, saved_scr, PS1_SCRATCH_SIZE);
+out:
+    free(saved);
+    free(saved_scr);
+    free(lg);
+    free(ml);
+    free(cl);
+    free(ex);
+    free(ms);
+    free(cs);
+}
+
+/* One copy in another overlay: the same assembly-derived model and full-RAM guard on its own Layout row, 500 random cases.
+ * A wrong final table (flaw 37) must be detected on every case, a dropped feature (flaw 40) on three. Each copy has its own
+ * registry entry (functest_stXX_Stg_entry_setup below), so `pc_functest --only stXX_Stg_entry_setup` runs that copy alone. */
+static void check_copy(void (*run)(void), unsigned copy) {
+    u8 *saved = malloc(PS1_RAM_SIZE);
+    u8 *saved_scr = malloc(PS1_SCRATCH_SIZE);
+    Log *lg = malloc(sizeof(Log)), *ml = malloc(sizeof(Log)), *cl = malloc(sizeof(Log));
+    St *ex = malloc(sizeof(St)), *ms = malloc(sizeof(St));
+    Case *cs = malloc(sizeof(Case));
+    u32 s = 0x10037Cu + copy * 0x9E37u;
+    int n, killed = 0, killed40 = 0, feature;
+    int ok = saved && saved_scr && lg && ml && cl && ex && ms && cs;
+
+    FT_CHECK(ok);
+    FT_CHECK(copy < sizeof(layouts) / sizeof(layouts[0]) && layouts[copy].run == run);
+    if (!ok || copy >= sizeof(layouts) / sizeof(layouts[0])) {
+        goto out;
+    }
+    layout = &layouts[copy];
+    feature = layout->rect_early || layout->dc_tab || layout->clr;
+    memcpy(saved, ps1ram, PS1_RAM_SIZE);
+    memcpy(saved_scr, g_scratch, PS1_SCRATCH_SIZE);
+    for (n = 0; n < 500; n++) {
+        random_case(cs, &s);
+        write_fixture(ps1ram, cs);
+        load(ex, cs);
+        model(cs, 0, ex, lg);
+        load(ms, cs);
+        model(cs, 37, ms, ml);
+        killed += !same_log(lg, ml) || memcmp(ms->scr, ex->scr, PS1_SCRATCH_SIZE) != 0;
+        load(ms, cs);
+        model(cs, 40, ms, ml);
+        killed40 += !same_log(lg, ml) || memcmp(ms->scr, ex->scr, PS1_SCRATCH_SIZE) != 0;
+        memcpy(ps1ram, saved, PS1_RAM_SIZE);
+        run_case(cs, saved, saved_scr, 1, lg, ex, cl);
+    }
+    FT_CHECK(killed == 500);
+    if (feature) {
+        if (killed40 < 3) {
+            printf("Stg_entry_setup: copy %u flaw 40 differs on only %d cases\n", copy, killed40);
         }
-        FT_CHECK(killed == 500);
-        if (feature) {
-            if (killed40 < 3) {
-                printf("st0a_Stg_entry_setup: copy %u flaw 40 differs on only %d cases\n", copy, killed40);
-            }
-            FT_CHECK(killed40 >= 3);
-        }
+        FT_CHECK(killed40 >= 3);
     }
     layout = &layouts[0];
     memcpy(ps1ram, saved, PS1_RAM_SIZE);
@@ -592,4 +621,44 @@ out:
     free(ex);
     free(ms);
     free(cs);
+}
+
+void functest_st01_Stg_entry_setup(void) {
+    check_copy(st01__Stg_entry_setup, 1);
+}
+void functest_st02_Stg_entry_setup(void) {
+    check_copy(st02__Stg_entry_setup, 2);
+}
+void functest_st07_Stg_entry_setup(void) {
+    check_copy(st07__Stg_entry_setup, 3);
+}
+void functest_st0d_Stg_entry_setup(void) {
+    check_copy(st0d__Stg_entry_setup, 4);
+}
+void functest_st0f_Stg_entry_setup(void) {
+    check_copy(st0f__Stg_entry_setup, 5);
+}
+void functest_st1c_Stg_entry_setup(void) {
+    check_copy(st1c__Stg_entry_setup, 6);
+}
+void functest_st14_Stg_entry_setup(void) {
+    check_copy(st14__Stg_entry_setup, 7);
+}
+void functest_st15_Stg_entry_setup(void) {
+    check_copy(st15__Stg_entry_setup, 8);
+}
+void functest_st16_Stg_entry_setup(void) {
+    check_copy(st16__Stg_entry_setup, 9);
+}
+void functest_st17_Stg_entry_setup(void) {
+    check_copy(st17__Stg_entry_setup, 10);
+}
+void functest_st18_Stg_entry_setup(void) {
+    check_copy(st18__Stg_entry_setup, 11);
+}
+void functest_st1d_Stg_entry_setup(void) {
+    check_copy(st1d__Stg_entry_setup, 12);
+}
+void functest_st1e_Stg_entry_setup(void) {
+    check_copy(st1e__Stg_entry_setup, 13);
 }
