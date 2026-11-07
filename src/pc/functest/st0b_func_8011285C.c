@@ -75,8 +75,10 @@ static void model_ask(u8 *er, u32 a0, int yes, int no) {
     }
 }
 
-typedef void Fn(StgRec *, void *);
-static void run_case(Fn *fn, s32 *t_a1, s32 *t_s1, s32 *t_col, s32 *t_a0) {
+/* typed adapters: each entry point is called through its own declared type (its second parameter is unread) */
+static void call_st0b(StgRec *rec) { st0b__func_8011285C(rec, NULL); }
+static void call_st0d(StgRec *rec) { st0d__func_80104C9C(rec, NULL); }
+static void run_case(void (*fn)(StgRec *), s32 *t_a1, s32 *t_s1, s32 *t_col, s32 *t_a0) {
     u8 save_r[RSZ], save_p[PSZ], save_c[CSZ], save_g[GSZ], save_col[0x50];
     u8 er[RSZ], ep[PSZ], ec[CSZ], eg[GSZ];
     s32 save_t[4][5];
@@ -170,7 +172,7 @@ static void run_case(Fn *fn, s32 *t_a1, s32 *t_s1, s32 *t_col, s32 *t_a0) {
             paths[P_DEFAULT]++;
             break;
         }
-        fn((StgRec *)rec, NULL);
+        fn((StgRec *)rec);
         FT_CHECK(ngot == nwant);
         for (i = 0; i < (unsigned)nwant && i < (unsigned)ngot; i++)
             FT_CHECK(got[i].kind == want[i].kind && got[i].a == want[i].a && got[i].b == want[i].b);
@@ -186,6 +188,6 @@ static void run_case(Fn *fn, s32 *t_a1, s32 *t_s1, s32 *t_col, s32 *t_a0) {
     memcpy(rec, save_r, RSZ); memcpy(pl, save_p, PSZ); memcpy(cam, save_c, CSZ); memcpy(glb, save_g, GSZ);
 }
 void functest_st0b_func_8011285C(void) {
-    run_case((Fn *)st0b__func_8011285C, D_8011BBCC, D_8011BBE0, D_8011BC18, D_8011BC2C);
-    run_case((Fn *)st0d__func_80104C9C, D_8010DC14, D_8010DC28, D_8010DC60, D_8010DC74);
+    run_case(call_st0b, D_8011BBCC, D_8011BBE0, D_8011BC18, D_8011BC2C);
+    run_case(call_st0d, D_8010DC14, D_8010DC28, D_8010DC60, D_8010DC74);
 }
