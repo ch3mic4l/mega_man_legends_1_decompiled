@@ -61,13 +61,15 @@ void st17__func_8010EE0C(StgRec *obj, StgRec *src, s32 sel) {
 }
 static void model(void) {
     u8 *e = expected; int sel = -1; s32 f, y;
-    if (e[0xA] == 0) {
+    if (e[0xA] == 0) { /* PS1-layout */
         u32 py, fl;
         p32(e, C + 0x144, 0);
+        /* PS1-layout: +9 the kind byte, C + 0x13C/0x13D the two counters */
         if (e[9] == 7) e[C + 0x13C]++; else e[C + 0x13D]++;
         py = g16(e, 0x16); fl = g16(e, C + 0x14);
         p16(e, C + 0x18, 0); p16(e, C + 0x1C, py);
         if (fl & 0x40) { p16(e, C + 0x14, fl | 1); return; }
+        /* PS1-layout: +0xA is the step byte */
         e[0xA]++;
     }
     f = (s16)g16(e, C + 0x18);

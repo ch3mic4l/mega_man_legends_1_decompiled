@@ -46,10 +46,10 @@ static void effect(u8 *p, int id) {
     unsigned h = seed * 2654435761u >> 7;
     if (!(h & 1)) return;
     switch (id) {
-    case MOVE: p[3] ^= 0x40; p[0xB] = f0b[(h >> 1) & 7]; p[0xAC] += 3; break;
-    case PROBE: p[3] ^= (h & 0x10) ? 0x40 : 0; p[0xB] += 1; p16(p, 0x6E, f6e[(h >> 5) % 5]); break;
+    case MOVE: p[3] ^= 0x40; p[0xB] = f0b[(h >> 1) & 7]; p[0xAC] += 3; break; /* PS1-layout */
+    case PROBE: p[3] ^= (h & 0x10) ? 0x40 : 0; p[0xB] += 1; p16(p, 0x6E, f6e[(h >> 5) % 5]); break; /* PS1-layout */
     case SOUND:
-        p[3] ^= 0x40; p[0xB] = f0b[(h >> 8) & 7]; p[0xAC] ^= 0x55; p16(p, 0x6E, f6e[(h >> 11) % 5]);
+        p[3] ^= 0x40; p[0xB] = f0b[(h >> 8) & 7]; p[0xAC] ^= 0x55; p16(p, 0x6E, f6e[(h >> 11) % 5]); /* PS1-layout */
         p32(p, G + 0x3C, PS1_KSEG0_BASE | (TAB + ((h & 0x4000) ? 0x200 : 0))); break;
     default: p16(p, 0x56, 0xF00u + seed * 77); p16(p, 0x36C, 0xBEEF); break;
     }
@@ -67,21 +67,21 @@ static s32 turn(SVECTOR *a,SVECTOR *b,s16 c,s32 d) { consume(TURN,(intptr_t)a,(i
 static u8 *table(void) { return PS1_P(u8, g32(expected, G + 0x3C)); }
 static void model(void) {
     u8 *e = expected; u32 a2, v, r;
-    u8 st = e[0xA];
+    u8 st = e[0xA]; /* PS1-layout */
     if (st == 0) {
-        e[0xA] = 1; e[0xAC] = 0xC; p16(e, G + 8, 0); p16(e, G, g16(e, G) & 0xFFF7);
-        if (e[3] & 0x40) {
+        e[0xA] = 1; e[0xAC] = 0xC; p16(e, G + 8, 0); p16(e, G, g16(e, G) & 0xFFF7); /* PS1-layout */
+        if (e[3] & 0x40) { /* PS1-layout */
             p16(e, 0x44, 8); p32(e, G + 0x3C, PS1_A(tab_a)); p16(e, G + 2, 7); p16(e, G + 4, tab_a[0]);
-            p16(e, G + 8, PS1_P(u8, PS1_P(u32, D_80098844)[e[2]])[(s32)(s16)g16(e, G + 6) * 16 + 0xB]);
+            p16(e, G + 8, PS1_P(u8, PS1_P(u32, D_80098844)[e[2]])[(s32)(s16)g16(e, G + 6) * 16 + 0xB]); /* PS1-layout */
         } else {
             p16(e, 0x44, 0x10); p32(e, G + 0x3C, PS1_A(tab_b)); p16(e, G + 4, tab_b[0]);
         }
         if ((s16)g16(e, 0x6E) <= 0) p16(e, G, g16(e, G) & 0xFFFB);
     }
-    if (st <= 1 && (s16)g16(e, G + 4) < 0) e[0xA] = 2;
+    if (st <= 1 && (s16)g16(e, G + 4) < 0) e[0xA] = 2; /* PS1-layout */
     if (st <= 2) {
         a2 = g16(e, G + 4) - 1; p16(e, G + 4, a2);
-        v = table()[e[0xB] + 1] - a2;
+        v = table()[e[0xB] + 1] - a2; /* PS1-layout */
         p16(e, 0x46, v * 8);
         logcall(MOVE, ptr(0), (s32)(s16)g16(e, 0x44) * 16, (s32)(s16)(u16)(v * 8) * 16, 0); effect(e, MOVE);
         logcall(PROBE, ptr(0), 0, 0, 0); effect(e, PROBE);
@@ -90,14 +90,14 @@ static void model(void) {
         if (r & 0xF00) p16(e, 0x44, 0);
         if (!(r & 0x1000)) return;
         logcall(SOUND, 0xDE, ptr(0x14), 0, 0); effect(e, SOUND);
-        e[0xB] += 2;
-        if (e[0xB] < 0xA) {
-            e[0xA] = 1; e[0xAC] += 1; p16(e, 0x44, (e[3] & 0x40) ? 8 : 0x10);
-            p16(e, G, g16(e, G) | 8); p16(e, G + 4, table()[e[0xB]]);
+        e[0xB] += 2; /* PS1-layout */
+        if (e[0xB] < 0xA) { /* PS1-layout */
+            e[0xA] = 1; e[0xAC] += 1; p16(e, 0x44, (e[3] & 0x40) ? 8 : 0x10); /* PS1-layout */
+            p16(e, G, g16(e, G) | 8); p16(e, G + 4, table()[e[0xB]]); /* PS1-layout */
         } else if ((s16)g16(e, 0x6E) <= 0) {
             p16(e, G, g16(e, G) | 1);
         } else {
-            e[0xA] = 3; e[0xAC] = 0x11; p16(e, G + 4, 0x12);
+            e[0xA] = 3; e[0xAC] = 0x11; p16(e, G + 4, 0x12); /* PS1-layout */
         }
         return;
     }

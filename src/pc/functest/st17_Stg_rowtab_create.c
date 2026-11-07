@@ -58,20 +58,20 @@ void functest_st17_Stg_rowtab_create(void) {
                     if (k < 16) {
                         ewant |= (1u << 31) >> k; /* func_80031418's own stores */
                         p32(e, 0x10, 0); p32(e, 0x78, 0); p32(e, 4, 0); p32(e, 0xC, 0); p32(e, 8, 0); p32(e, 0x74, 0);
-                        e[2] = e[3] = 0; e[6] = 3;
+                        e[2] = e[3] = 0; e[6] = 3; /* PS1-layout */
                         if (counts[c] == 0 || counts[c] >= 7) want_free = 1;
                         else {
-                            u8 ob, *t = e + 0x88;
+                            u8 ob, *t = e + 0x88; /* PS1-layout */
                             unsigned row, ent;
-                            e[0] = 1; e[2] = 0x12; e[3] = 2; e[0x88] = 3; e[4] = 0;
-                            p32(e, 0xC, 0); p32(e, 0x10, 0); e[0x89] = 0x3F; e[6] |= 0x20;
+                            e[0] = 1; e[2] = 0x12; e[3] = 2; e[0x88] = 3; e[4] = 0; /* PS1-layout */
+                            p32(e, 0xC, 0); p32(e, 0x10, 0); e[0x89] = 0x3F; e[6] |= 0x20; /* PS1-layout */
                             ob = (owners[o] < 0) ? ps1ram[OWN + 1] : e[owners[o] + 1];
-                            e[0x8B] = counts[c]; e[0x93] = 0; p32(e, 0x98, 0x2E808080u); p32(e, 0x94, 0); e[0x8A] = ob;
+                            e[0x8B] = counts[c]; e[0x93] = 0; p32(e, 0x98, 0x2E808080u); p32(e, 0x94, 0); e[0x8A] = ob; /* PS1-layout */
                             for (row = 0; row < counts[c]; row++, fw += 8) {
                                 t[4 + row] = 7;
                                 for (ent = 0; ent < 8; ent++) {
-                                    u8 *p = t + 0x14 + 0x80 * row + 0x10 * ent;
-                                    p32(p, 0, fw); p[4] = p[5] = p[6] = p[7] = 0;
+                                    u8 *p = t + 0x14 + 0x80 * row + 0x10 * ent; /* PS1-layout */
+                                    p32(p, 0, fw); p[4] = p[5] = p[6] = p[7] = 0; /* PS1-layout */
                                 }
                             }
                         }

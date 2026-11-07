@@ -13,7 +13,7 @@
 #include <string.h>
 void st1b__func_8010C3EC(ObjHdr *h);
 extern u32 D_80113E5C[];
-extern s32 D_80098A58;
+extern u32 D_80098A58;
 extern s16 D_80098A72;
 extern u8 D_80098788;
 extern u8 D_800B526D[];
@@ -66,7 +66,7 @@ static void add(int kind, long long a) { evs[nev].kind = kind; evs[nev].a = a; n
 void functest_st1b_func_8010C3EC(void) {
     static const u8 states[] = {0, 1, 2, 3, 0xFF};
     static const u8 f03s[] = {0, 1, 2, 5};
-    static const s32 masks[] = {0, 0x08000000, (s32)0xF7FFFFFFu, -1};
+    static const u32 masks[] = {0, 0x08000000u, 0xF7FFFFFFu, 0xFFFFFFFFu};
     static const s16 a72s[] = {0, 1, (s16)0x8000, -1};
     static const u8 b788s[] = {0, 1, 0x80};
     static const s32 rets[] = {0, 1, -1, 0x100};
@@ -75,7 +75,7 @@ void functest_st1b_func_8010C3EC(void) {
     FtFree *old_free = ft_hook_func_800319F4;
     int old_wrap = ft_st08_wrap;
     u32 tab[6];
-    s32 s58 = D_80098A58;
+    u32 s58 = D_80098A58;
     s16 s72 = D_80098A72;
     u8 s788 = D_80098788, saved[WIN];
     Globals sg;
