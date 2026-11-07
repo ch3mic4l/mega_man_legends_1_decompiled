@@ -3368,3 +3368,31 @@ Proposals retained without changing their functions:
 | `func_801150CC` | `arg1` → `entry` | extent/layout lint |
 | `func_80115210` | `arg1` → `entry` | extent/layout lint |
 | `func_80115330` | `arg1` → `entry` | extent/layout lint |
+
+### src/ovl/st00/text_8010A9C8.c
+
+Applied local/parameter names (the symbols keep their names):
+
+| Function | Names |
+|---|---|
+| `func_8010C35C` | `arg0` → `rec` |
+| `func_8010C5D0` | `arg0` → `rec`, `arg1` → `table_index` |
+| `func_8010C644` | `arg1` → `table_index` |
+| `func_8010D7A4` | `arg0` → `rec` |
+| `func_8010DC84` | `arg0` → `rec` |
+| `func_8010E1E4` | `arg0` → `rec` |
+| `func_8010FC88` | `arg0` → `rec` |
+| `func_80110164` | `arg1` → `fx` |
+| `func_801101BC` | `arg1` → `fx` |
+
+New short headers: `func_8010DE60`, `func_8010EF74`, `func_80110834`, `func_80110854`. Empty handlers are described as empty; dispatch headers name only the calls and condition visible in the body.
+
+Proposals retained without changing their functions:
+
+| Function | Proposed names | Reason |
+|---|---|---|
+| `func_8010C930` | `arg0` → `rec` | extent/layout lint |
+| `func_8010F354` | `arg0` → `rec`, `sp28` → `position` | extent/layout lint |
+| `func_8010F47C` | `arg0` → `rec`, `sp10` → `frame_pad` | extent/layout lint |
+| `func_8010F674` | `arg0` → `rec`, `sp10` → `frame_pad` | extent/layout lint |
+| `func_8010F9F4` | `arg0` → `rec`, `sp10` → `frame_pad` | extent/layout lint |
