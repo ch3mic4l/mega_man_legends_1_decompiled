@@ -3,7 +3,9 @@
  * allocator func_80031418 (its own test: func_80031418.c; pool D_8009F108, in-use word D_800987E8), modelled here by its documented
  * effects. Covers the full pool (NULL, no call), the count byte 0 / 7..0xFF (func_80031824 frees the slot, NULL), 1..6 rows, the
  * first-word wrap, and owners inside the slot: the owner byte is read after the +0..+0x10, +0x88, +0x89 and +6 stores and before
- * +0x8B, +0x93, +0x94 and +0x98, so an aliased owner shows the asm's store order. */
+ * +0x8B, +0x93, +0x94, +0x98 and the row loop, so an aliased owner shows the asm's store order. The aliased owners sit at 4-aligned
+ * offsets (a StgRec needs 4-byte alignment; UBSan), so their byte +1 probes +0xD and +0x89 (stored before) and +0x8D, +0x91, +0x95,
+ * +0x99 (stored after). */
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"
@@ -27,7 +29,7 @@ void functest_st17_Stg_rowtab_create(void) {
     static const u8 counts[] = {0, 1, 2, 5, 6, 7, 0x80, 0xFF};
     static const u32 firsts[] = {0, 0x12345678u, 0x7FFFFFFCu, 0xFFFFFFF8u};
     /* the owner's offset in the slot (its byte +1 is read); -1: the outside owner */
-    static const int owners[] = {-1, 0, 5, 0xB, 0x88, 0x8A, 0x92, 0x97, 0x9C};
+    static const int owners[] = {-1, 0, 0xC, 0x88, 0x8C, 0x90, 0x94, 0x98, 0x9C};
     FtFree *old_free = ft_hook_func_80031824;
     u8 *pool_saved = malloc(16 * SLOT), own_saved[4];
     u32 inuse_saved = g32(ps1ram, INUSE);
