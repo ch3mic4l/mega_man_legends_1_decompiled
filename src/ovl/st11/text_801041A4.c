@@ -1529,10 +1529,9 @@ void func_80106C30(StgRec *obj) {
     sub[0x66] = sub[0x66] - 1; /* PS1-layout */
 }
 
-/* fx = func_80031618(); when it is non-null: kind = 5, f2 = 0x80, f3 = 0x40, fx->f38 = f180[2] (all four halfwords)
- * and func_80047148(rec, &f180). Then when f03 is 0: f00 = 1, f02 = 0, f03 = 1, f04 = 1, the words at +0x08 and
- * +0x0C = 0, pos = f180[2], f1C/f20/f24 = (u32)(s32)f180[2].vx/vy/vz << 16 and func_8002FEA4(rec, -0x300, -0x400, 0);
- * otherwise f08 = 2. */
+/* When func_80031618() returns a record, copies the third stored position (f180[2]) into it and calls
+ * func_80047148(rec, &f180). Then initializes the stage record on its first pass (f03 == 0: state bytes,
+ * position and fixed-point coordinates from f180[2], func_8002FEA4) or sets f08 = 2. */
 #ifdef NON_MATCHING
 /* Copy all four vector halfwords, including pad, into a stage position. */
 static __inline__ void Stg_copy_position(StgPos *dst, const SVECTOR *src) {
@@ -1778,13 +1777,10 @@ void func_800318D8(u8 *arg0);
 extern u8 D_8010A461[11]; /* PS1-layout: elements 1, 3, .. 11 of the 12-byte pair table D_8010A460 */
 extern u8 D_8010A46D[11]; /* PS1-layout: the same for the table D_8010A46C */
 
-/* cnt = f0B - 1 is stored in f0B. f0F mask 0x01 clear: the halfword +0x9A = (+0x9A + 8) & 0x3F; set: idx = (0xF0 - (cnt & 0xFF)) % 6 picks
- * the bytes +0x96/+0x97 from pair idx of D_8010A460 (f0F mask 0x08 clear) or D_8010A46C, f8C = 0x2C808080 and
- * func_8002CA10(&pos, 0x30, 0x200, 0). When f0B != 0 and pos.y < 0: f44/f46/f48 += f4C/f4E/f50, f1C/f20/f24 +=
- * (s32)((u32)f44/f46/f48 << 8), func_80030150(fix, pos) and pos is copied to the halfwords +0x90..+0x94; else f00 = 0
- * and func_800318D8(obj). Word +0xBC mask 0x02000000 set: +0xBC = 0, f08++, return. Else func_800341BC(&pos, (u16)f98,
- * 0, 0xA000, f01, +0xBC, (s8)f0E | 0x08000000, 0, 0x80), +0xBC = 0, r = func_80049C24(obj): f08++ when r != 0, and
- * func_80037738(r, 0x28) when f0F mask 0x04 is clear. */
+/* Counts f0B down and updates the look that f0F selects (the halfword +0x9A, or the bytes +0x96/+0x97 from
+ * D_8010A460/D_8010A46C with func_8002CA10). While f0B runs and pos.y < 0 it moves the record; otherwise it
+ * clears f00 (func_800318D8). Unless word +0xBC mask 0x02000000 ends the pass early, it submits the position
+ * (func_800341BC) and processes the record func_80049C24 returns (func_80037738); f08 advances. */
 void func_80107364(StgRec *obj) {
     s32 r;
     s32 idx;
