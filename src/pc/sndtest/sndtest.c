@@ -7,7 +7,14 @@
  * each returned. IN has one line per call, `call <seq> <fn> <a0> <a1> <a2> <a3>` (the registers as 8 hex digits), and a `head <addr>
  * <ps> <vs> <vagn> <vagsum8> <fsize>` line before each SsVabOpenHeadSticky call: a synthetic head with those numbers is written at
  * the address (a KSEG0 address in ps1ram) first. OUT gets `ret <seq> <value>` (a signed decimal) or `ret <seq> void` for a stub whose C
- * declaration has no result. */
+ * declaration has no result.
+ *
+ * `--replay IN OUT --bank DIR --trace FILE` replays a capture with the game's own bytes (S12, docs/sound-d9-plan.md): `load <addr>
+ * <file> <off> <size>` lines copy a slice of DIR/<file> (the VAB heads, the bodies' pieces and the SEP, written there from local
+ * extract/ by the checker) into ps1ram, `tick <n> <off> <on>` lines run one sequencer tick and one tick of SPU rendering where the
+ * game's tick ran, and an `attr <voices> <addr> <pitch> <adsr1> <adsr2> <vl> <vr>` line fills the record the next SpuSetKeyOnWithAttr
+ * gets (the recorded SE key). FILE gets the native key masks per tick (`tick`, `mismatch` when they differ from the recorded ones),
+ * the keyed voices' registers (`voice`), the SE keys (`attr`), the sequences' start and end (`play`, `eos`) and a `summary` line. */
 #include "psyq/libsnd.h"
 #include "psyq/libspu.h"
 
@@ -16,6 +23,7 @@
 #include "runtime.h"
 #include "snd.h"
 #include "spu.h"
+#include "../psyq/libsnd_seq.h"
 
 #include <errno.h>
 #include <inttypes.h>
@@ -848,19 +856,155 @@ static int replay_score(u32 addr, int count, int is_sep) {
     return 1;
 }
 
-static int replay(const char *in_path, const char *out_path) {
-    FILE *in = fopen(in_path, "r"), *out = fopen(out_path, "w");
+/* The key masks the native side wrote (pc_spu_observe_keys): [1] inside a `tick` (the sequencer's own keys), [0] outside one (the
+ * SE path's SpuSetKeyOnWithAttr, the game's SpuSetKey), so an SE key on never lands in the next tick's masks. */
+static u32 replay_on[2], replay_off[2];
+static int replay_in_tick;
+
+static void replay_keys(int on, u32 mask) {
+    if (on) {
+        replay_on[replay_in_tick] |= mask;
+    } else {
+        replay_off[replay_in_tick] |= mask;
+    }
+}
+
+/* `load ADDR FILE OFF SIZE`: SIZE bytes from offset OFF of DIR/FILE into ps1ram at ADDR (KSEG0). FILE is a plain name. 0 or -1. */
+static int replay_load(const char *dir, u32 addr, const char *file, unsigned long off, u32 size) {
+    char path[1024];
+    u32 at = addr & 0x1FFFFFFFu;
+    FILE *f;
+    int ok;
+
+    if (!dir || strchr(file, '/') || strstr(file, "..") || at >= PS1_RAM_SIZE || size > PS1_RAM_SIZE - at ||
+        (addr >= PS1_RAM_SIZE && addr - at != PS1_KSEG0_BASE && addr - at != PS1_KSEG1_BASE) ||
+        snprintf(path, sizeof(path), "%s/%s", dir, file) >= (int)sizeof(path)) {
+        return -1;
+    }
+    f = fopen(path, "rb");
+    if (!f) {
+        return -1;
+    }
+    ok = fseek(f, (long)off, SEEK_SET) == 0 && fread(ps1ram + at, 1, size, f) == size;
+    fclose(f);
+    return ok ? 0 : -1;
+}
+
+/* Which sequences play after a tick, as a bit per (access, sequence) pair: a change prints `play` or `eos` with the tick. */
+#define PC_SND_REPLAY_ACCESSES 32
+static u32 replay_playing[PC_SND_REPLAY_ACCESSES];
+
+static void replay_eos_scan(FILE *trace, unsigned tick) {
+    s32 acc, seq, max = pc_snd_seq_table_max();
+
+    for (acc = 0; acc < max && acc < PC_SND_REPLAY_ACCESSES; acc++) {
+        for (seq = 0; seq < 32; seq++) {
+            u32 bit = 1u << seq, now = pc_snd_seq_playing(acc, seq) ? bit : 0;
+
+            if (now != (replay_playing[acc] & bit)) {
+                fprintf(trace, "%s %u %d %d\n", now ? "play" : "eos", tick, (int)acc, (int)seq);
+                replay_playing[acc] ^= bit;
+            }
+        }
+    }
+}
+
+/* One `tick N OFF ON` line: the sequencer tick, then one tick of rendering (735 frames at 44,100 Hz), so the ADPCM end flags and the
+ * envelopes end voices as they would on the SPU. The trace gets the native masks, `mismatch` when they differ from the recorded
+ * ones, a `voice` line per keyed-on voice (its programmed registers) and any change of the playing sequences. 1 on a mismatch. */
+static int replay_tick(FILE *trace, unsigned tick, u32 want_off, u32 want_on) {
+    static int16_t buf[2 * 735];
+    int v, bad;
+
+    replay_on[1] = replay_off[1] = 0;
+    replay_in_tick = 1;
+    pc_snd_seq_tick();
+    replay_in_tick = 0;
+    pc_spu_render(buf, 735);
+    bad = replay_on[1] != want_on || replay_off[1] != want_off;
+    if (bad || replay_on[1] || replay_off[1]) {
+        fprintf(trace, "tick %u off %06x on %06x", tick, (unsigned)replay_off[1], (unsigned)replay_on[1]);
+        if (bad) {
+            fprintf(trace, " mismatch want off %06x on %06x", (unsigned)want_off, (unsigned)want_on);
+        }
+        fputc('\n', trace);
+    }
+    for (v = 0; v < 24; v++) {
+        PcSpuVoice p;
+
+        if ((replay_on[1] >> v & 1) && pc_snd_seq_voice(v, &p)) {
+            fprintf(trace, "voice %u %d %x %u %04x %04x %u %u\n", tick, v, (unsigned)p.start, p.pitch, p.adsr1, p.adsr2,
+                    p.vol_l, p.vol_r);
+        }
+    }
+    replay_eos_scan(trace, tick);
+    return bad;
+}
+
+/* replay(IN, OUT, DIR, TRACE): DIR (the --bank directory) or NULL; TRACE (--trace) or NULL. With DIR the scores and heads are the
+ * bytes `load` lines copy in, not the synthetic ones. */
+static int replay(const char *in_path, const char *out_path, const char *bank_dir, const char *trace_path) {
+    FILE *in = fopen(in_path, "r"), *out = fopen(out_path, "w"), *trace = trace_path ? fopen(trace_path, "w") : NULL;
     char line[512];
     u8 *head = NULL;
-    int n = 0;
+    int n = 0, ticks = 0, tick_bad = 0, attrs = 0, attr_bad = 0, loaded = 0;
     u32 replay_head_size = 0;
+    s32 last_vag_addr = 0;
+    SpuVoiceAttrRecord next_attr = {0};
+    int have_attr = 0;
+    u32 want_attr_addr = 0;
 
-    if (!in || !out) {
-        fprintf(stderr, "pc-sndtest: cannot open %s: %s\n", !in ? in_path : out_path, strerror(errno));
+    if (!in || !out || (trace_path && !trace)) {
+        fprintf(stderr, "pc-sndtest: cannot open %s: %s\n", !in ? in_path : !out ? out_path : trace_path, strerror(errno));
         return 2;
     }
     pc_snd_reset();
+    pc_spu_reset();
+    memset(replay_playing, 0, sizeof(replay_playing));
+    replay_on[0] = replay_off[0] = 0;
+    pc_spu_observe_keys(replay_keys);
     while (fgets(line, sizeof(line), in)) {
+        {
+            unsigned addr, size, tick, want_off, want_on, mask, pitch, adsr1, adsr2, vl, vr, want_addr;
+            unsigned long off;
+            char file[256];
+
+            if (sscanf(line, "load %x %255s %lu %u", &addr, file, &off, &size) == 4) {
+                if (replay_load(bank_dir, addr, file, off, size) != 0) {
+                    fprintf(stderr, "pc-sndtest: cannot load %u bytes of %s at %08x (--bank %s)\n", size, file, addr,
+                            bank_dir ? bank_dir : "missing");
+                    return 2;
+                }
+                head = PS1_P(u8, addr);
+                loaded++;
+                continue;
+            }
+            if (sscanf(line, "tick %u %x %x", &tick, &want_off, &want_on) == 3) {
+                if (!trace) {
+                    fprintf(stderr, "pc-sndtest: a tick line needs --trace\n");
+                    return 2;
+                }
+                tick_bad += replay_tick(trace, tick, want_off, want_on);
+                ticks++;
+                continue;
+            }
+            if (sscanf(line, "attr %x %x %x %x %x %x %x", &mask, &want_addr, &pitch, &adsr1, &adsr2, &vl, &vr) == 7) {
+                /* The record SpuSetKeyOnWithAttr gets: the voice bits the library's key write showed, the game's one field mask, the
+                 * address the native SsUtGetVagAddr last returned (the game passes that value on), the other fields as recorded. */
+                memset(&next_attr, 0, sizeof(next_attr));
+                next_attr.voice = mask;
+                next_attr.mask = SPU_ATTR_VOL_L | SPU_ATTR_VOL_R | SPU_ATTR_PITCH | SPU_ATTR_ADDR | SPU_ATTR_ADSR1 | SPU_ATTR_ADSR2;
+                next_attr.left = (s16)vl;
+                next_attr.right = (s16)vr;
+                next_attr.pitch = (u16)pitch;
+                next_attr.addr = (u32)last_vag_addr;
+                next_attr.adsr1 = (u16)adsr1;
+                next_attr.adsr2 = (u16)adsr2;
+                want_attr_addr = want_addr;
+                have_attr = 1;
+                continue;
+            }
+        }
         unsigned seq, a[4], hs, ps, vs, vagn, fsize;
         unsigned long long vagsum8;
         char fn[64];
@@ -932,13 +1076,19 @@ static int replay(const char *in_path, const char *out_path) {
             case PC_SND_SsVabTransBodyPartly: ret = SsVabTransBodyPartly(PS1_P(u8, a[0]), (s32)a[1], (s16)a[2]); break;
             case PC_SND_SsVabTransCompleted: ret = SsVabTransCompleted((s32)a[0]); break;
             case PC_SND_SpuGetKeyStatus: ret = SpuGetKeyStatus((s32)a[0]); break;
-            case PC_SND_SsUtGetVagAddr: ret = SsUtGetVagAddr((s16)a[0], (s16)a[1]); break;
-            case PC_SND_SsSepOpen: replay_score(a[0],(s16)a[2],1); ret = SsSepOpen(a[0], (s16)a[1], (s16)a[2]); break;
+            case PC_SND_SsUtGetVagAddr: ret = last_vag_addr = SsUtGetVagAddr((s16)a[0], (s16)a[1]); break;
+            case PC_SND_SsSepOpen:
+                if (!bank_dir) replay_score(a[0], (s16)a[2], 1);
+                ret = SsSepOpen(a[0], (s16)a[1], (s16)a[2]);
+                break;
             case PC_SND_SsIsEos: ret = SsIsEos((s16)a[0], (s16)a[1]); break;
             case PC_SND_SsSepPlay: SsSepPlay((s16)a[0], (s16)a[1], (s8)a[2], (s16)a[3]); has = 0; break;
             case PC_SND_SsSepClose: SsSepClose((s16)a[0]); has = 0; break;
             case PC_SND_SsSeqClose: SsSeqClose((s16)a[0]); has = 0; break;
-            case PC_SND_SsSeqOpen: replay_score(a[0],1,0); ret = SsSeqOpen(a[0], (s16)a[1]); break;
+            case PC_SND_SsSeqOpen:
+                if (!bank_dir) replay_score(a[0], 1, 0);
+                ret = SsSeqOpen(a[0], (s16)a[1]);
+                break;
             case PC_SND_SsSeqPlay: SsSeqPlay((s16)a[0], (s8)a[1], (s16)a[2]); has = 0; break;
             case PC_SND_func_80070114: func_80070114((s32)a[0]); has = 0; break;
             case PC_SND__SsSndPlay_8007013c: _SsSndPlay_8007013c((s32)a[0], (s32)a[1]); has = 0; break;
@@ -957,7 +1107,30 @@ static int replay(const char *in_path, const char *out_path) {
             case PC_SND_SsUtReverbOn: SsUtReverbOn(); has = 0; break;
             case PC_SND_SpuSetKey: SpuSetKey((s32)a[0], a[1]); has = 0; break;
             case PC_SND_func_80070974: func_80070974((s32)a[0]); has = 0; break;
-            case PC_SND_SpuSetKeyOnWithAttr: SpuSetKeyOnWithAttr(&attr); has = 0; break;
+            case PC_SND_SpuSetKeyOnWithAttr:
+                if (have_attr) {
+                    PcSpuVoiceState st;
+                    int v, bad;
+
+                    replay_on[0] = 0;
+                    SpuSetKeyOnWithAttr(&next_attr);
+                    for (v = 0; v < 24 && !(next_attr.voice >> v & 1); v++) {
+                    }
+                    st = pc_spu_voice_state(v);
+                    bad = replay_on[0] != next_attr.voice || next_attr.addr != want_attr_addr;
+                    if (trace) {
+                        fprintf(trace, "attr %u on %06x addr %x current %x%s want on %06x addr %x\n", seq, (unsigned)replay_on[0],
+                                (unsigned)next_attr.addr, (unsigned)st.current, bad ? " mismatch" : "",
+                                (unsigned)next_attr.voice, want_attr_addr);
+                    }
+                    attrs++;
+                    attr_bad += bad;
+                    have_attr = 0;
+                } else {
+                    SpuSetKeyOnWithAttr(&attr);
+                }
+                has = 0;
+                break;
             case PC_SND_SsVabClose: SsVabClose((s16)a[0]); has = 0; break;
             case PC_SND_SsSetRVol: SsSetRVol((s16)a[0], (s16)a[1]); has = 0; break;
             case PC_SND_SsUtSetReverbDepth: SsUtSetReverbDepth((s16)a[0], (s16)a[1]); has = 0; break;
@@ -974,20 +1147,43 @@ static int replay(const char *in_path, const char *out_path) {
         }
     }
     fclose(in);
-    if (fclose(out) != 0) {
+    pc_spu_observe_keys(NULL);
+    if (trace) {
+        fprintf(trace, "summary calls %d loads %d ticks %d tick_mismatches %d attrs %d attr_mismatches %d\n", n, loaded, ticks,
+                tick_bad, attrs, attr_bad);
+    }
+    if (fclose(out) != 0 || (trace && fclose(trace) != 0)) {
         fprintf(stderr, "pc-sndtest: cannot write %s\n", out_path);
         return 2;
     }
-    printf("pc-sndtest: replayed %d calls\n", n);
+    printf("pc-sndtest: replayed %d calls", n);
+    if (trace) {
+        printf(", %d ticks (%d with other masks), %d SE key ons (%d differ)", ticks, tick_bad, attrs, attr_bad);
+    }
+    printf("\n");
     return 0;
 }
 
 int main(int argc, char **argv) {
-    if (argc == 4 && strcmp(argv[1], "--replay") == 0) {
-        return replay(argv[2], argv[3]);
+    if (argc >= 4 && strcmp(argv[1], "--replay") == 0) {
+        const char *bank = NULL, *trace = NULL;
+        int i;
+
+        for (i = 4; i + 1 < argc; i += 2) {
+            if (strcmp(argv[i], "--bank") == 0) {
+                bank = argv[i + 1];
+            } else if (strcmp(argv[i], "--trace") == 0) {
+                trace = argv[i + 1];
+            } else {
+                break;
+            }
+        }
+        if (i == argc) {
+            return replay(argv[2], argv[3], bank, trace);
+        }
     }
     if (argc != 1) {
-        fprintf(stderr, "usage: pc_sndtest [--replay IN OUT]\n");
+        fprintf(stderr, "usage: pc_sndtest [--replay IN OUT [--bank DIR] [--trace FILE]]\n");
         return 2;
     }
     test_transfer_counts();
