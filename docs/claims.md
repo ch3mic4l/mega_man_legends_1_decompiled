@@ -6,7 +6,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 
 | lane | scope | state |
 |---|---|---|
-| swfix | m7-names30 r1: naming-only st11 then st12 from 273a57da25; no master merge, other-branch and protected functions excluded | in progress |
+| swfix | m7-names30 r1: naming-only st11 then st12 from 273a57da25; no master merge, other-branch and protected functions excluded | done: comments + readable locals/parameters, no symbol names; report .team/m7-names30-r1-report.md |
 | lane4 | m7-names23 r1: naming-only st03 then st09 from 8e9049324; no master merge, busy and protected functions excluded | naming-only pass done: 2 human comments (st09), readable locals/parameters in 22 st03 and 68 st09 functions, no symbol names; skipped (other lanes, code-form lint) and left work in .team/m7-names23-r1-report.md; renames in docs/naming-log.md |
 | lane4 | m7-names21 r1: naming-only st14 then st05 from master merge 2a82a36ad8; busy and protected functions excluded | readable parameters and locals, one human comment; inherited lint findings retained as proposals; exact-SHA validation and farm results in .team/m7-names21-r1-report.md |
 | lane1 | m7-names22 r1: naming-only st0b then st00 from afc59c1aa8; no master merge; branch-changed and protected functions excluded | readable local/parameter names and missing handler comments; lint-blocked names remain proposals; exact-SHA checks and farm results in .team/m7-names22-r1-report.md |
