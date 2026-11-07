@@ -283,11 +283,11 @@ void func_801081B0(StgHdlRec *h) {
     }
 }
 
-/* Calls D_80124958[f08] with arg0, then clears the word at +0x35C. */
+/* Calls D_80124958[f08] with stg, then clears the word at +0x35C. */
 void func_80108348(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80124958[arg0->f08])(arg0);
-    *(u32 *)((u8 *)arg0 + 0x35C) = 0; /* PS1-layout: a word over f35C and f35E */
+    StgRec *stg = (StgRec *)h;
+    PS1_FN(StgFn, D_80124958[stg->f08])(stg);
+    *(u32 *)((u8 *)stg + 0x35C) = 0; /* PS1-layout: a word over f35C and f35E */
 }
 
 /* Entry 0 of the mode table D_80124958 (func_80108348 runs D_80124958[f08] and then clears the word at +0x35C): the set-up of a stage object with the sub-record at +0x348 that the throw (sub-state 2,
@@ -508,12 +508,12 @@ void func_80108830(StgRec *obj) {
  * flags with 0x109 and sets f110 = 6. Other states return. */
 void func_80108A00(StgRec *r) {
     StgTail348 *sub = (StgTail348 *)((u8 *)r + 0x348) /* PS1-layout */;
-    s32 temp_v0_2;
-    s32 temp_v0_3;
-    u16 temp_v0;
-    u16 temp_v0_4;
-    u16 temp_v0_5;
-    s32 temp_v1_2;
+    s32 diff;
+    s32 res;
+    u16 cnt1;
+    u16 cnt3;
+    u16 cnt4;
+    s32 cnt2;
     u16 flags;
 
     switch (r->state) {
@@ -529,10 +529,10 @@ void func_80108A00(StgRec *r) {
         sub->flags = (u16)(flags & 0xFFF7);
         /* fallthrough */
     case 1:
-        temp_v0 = sub->f4 - 1;
-        sub->f4 = temp_v0;
-        if ((s16)temp_v0 >= 0) {
-            if ((s16)temp_v0 < 2) {
+        cnt1 = sub->f4 - 1;
+        sub->f4 = cnt1;
+        if ((s16)cnt1 >= 0) {
+            if ((s16)cnt1 < 2) {
                 func_8002FEA4((u8 *)r, r->f44, r->f46, 0);
                 func_8004B414((u8 *)r);
                 return;
@@ -542,17 +542,17 @@ void func_80108A00(StgRec *r) {
             r->fAC = 0x26;
             r->state += 1;
         case 2:
-            temp_v1_2 = (u16)sub->f4 - 1;
-            temp_v0_2 = 8 - temp_v1_2;
-            sub->f4 = temp_v1_2;
-            r->f46 = (s16)(temp_v0_2 * 8);
-            func_8002FEA4((u8 *)r, r->f44 * 0x10, (s32)((u32)temp_v0_2 << 0x13) >> 0xC, 0);
-            temp_v0_3 = func_8004B414((u8 *)r);
-            if (temp_v0_3 != 0) {
-                if (temp_v0_3 & 0xF00) {
+            cnt2 = (u16)sub->f4 - 1;
+            diff = 8 - cnt2;
+            sub->f4 = cnt2;
+            r->f46 = (s16)(diff * 8);
+            func_8002FEA4((u8 *)r, r->f44 * 0x10, (s32)((u32)diff << 0x13) >> 0xC, 0);
+            res = func_8004B414((u8 *)r);
+            if (res != 0) {
+                if (res & 0xF00) {
                     r->f44 = 0;
                 }
-                if ((temp_v0_3 & 0x1000) && ((s16)sub->f4 <= 0)) {
+                if ((res & 0x1000) && ((s16)sub->f4 <= 0)) {
                     sub->f4 = 0x26;
                     r->fAC = 0x27;
                     r->state += 1;
@@ -564,16 +564,16 @@ void func_80108A00(StgRec *r) {
         }
         break;
     case 3:
-        temp_v0_4 = sub->f4 - 1;
-        sub->f4 = temp_v0_4;
-        if ((s16)temp_v0_4 < 0) {
+        cnt3 = sub->f4 - 1;
+        sub->f4 = cnt3;
+        if ((s16)cnt3 < 0) {
             sub->f4 = 0x11;
             r->fAC = 0x28;
             r->state += 1;
         case 4:
-            temp_v0_5 = sub->f4 - 1;
-            sub->f4 = temp_v0_5;
-            if ((s16)temp_v0_5 < 0) {
+            cnt4 = sub->f4 - 1;
+            sub->f4 = cnt4;
+            if ((s16)cnt4 < 0) {
                 sub->flags = (u16)(sub->flags | 0x109);
                 r->f110 = 6;
             }
@@ -2028,10 +2028,10 @@ void func_8010BB08(StgRec *r) {
     }
 }
 
-/* Switch on arg0 & 0xFF: 0, 0x39 and 0x50 return 0; 0x11 returns 1; 0x2A returns 9; 0x53 returns
+/* Switch on code & 0xFF: 0, 0x39 and 0x50 return 0; 0x11 returns 1; 0x2A returns 9; 0x53 returns
  * (rand() & 1) | 8; anything else returns 8. */
-s32 func_8010BB70(s32 arg0) {
-    switch (arg0 & 0xFF) {
+s32 func_8010BB70(s32 code) {
+    switch (code & 0xFF) {
     case 0:
     case 0x39:
     case 0x50:
@@ -2047,14 +2047,14 @@ s32 func_8010BB70(s32 arg0) {
     }
 }
 
-/* Returns 1 when arg0 & 0xFF is 0x11, else 0. */
-s32 func_8010BC10(s32 arg0) {
-    return (arg0 & 0xFF) == 0x11;
+/* Returns 1 when code & 0xFF is 0x11, else 0. */
+s32 func_8010BC10(s32 code) {
+    return (code & 0xFF) == 0x11;
 }
 
-/* Returns 0 when arg0 is 0x39, 0x4C or 0x4D, else 1. */
-s32 func_8010BC20(u8 arg0) {
-    switch (arg0) {
+/* Returns 0 when code is 0x39, 0x4C or 0x4D, else 1. */
+s32 func_8010BC20(u8 code) {
+    switch (code) {
     case 0x39:
     case 0x4C:
     case 0x4D:
@@ -2063,10 +2063,10 @@ s32 func_8010BC20(u8 arg0) {
     return 1;
 }
 
-/* When (u8)arg1 is not 1: returns 0x40 when f02 is 0x2A, 0x140 when f02 is 5, else 0x180. When it
+/* When (u8)value is not 1: returns 0x40 when f02 is 0x2A, 0x140 when f02 is 5, else 0x180. When it
  * is 1, returns the byte D_80124E7C[f02]. */
-s16 func_8010BC60(StgRec *r, s32 arg1) {
-    if ((u8)arg1 != 1) {
+s16 func_8010BC60(StgRec *r, s32 value) {
+    if ((u8)value != 1) {
         if (r->f02 == 0x2A) {
             return 0x40;
         }
@@ -2279,11 +2279,11 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_8010C0F4);
  * func_800322A8(r, 8, 0), sets f09 = 1, increments f08 and returns. Otherwise calls
  * func_80032488(r). */
 void func_8010C20C(StgRec *r) {
-    s16 temp_v0;
+    s16 yaw_step;
 
-    temp_v0 = func_80031D5C((s32)D_8012BA08, (s32)r->f56, (s32)r->f64);
-    r->f56 = (s16)(((u16)r->f56 + temp_v0) & 0xFFF);
-    if ((((u32)temp_v0 << 0x10) == 0) && (func_8003A13C() == 0)) {
+    yaw_step = func_80031D5C((s32)D_8012BA08, (s32)r->f56, (s32)r->f64);
+    r->f56 = (s16)(((u16)r->f56 + yaw_step) & 0xFFF);
+    if ((((u32)yaw_step << 0x10) == 0) && (func_8003A13C() == 0)) {
         func_80063BC8((s32)PS1_A(&r->pos), 3, 0, (s32)r->f0C);
         func_800322A8((u8 *)r, 8, 0);
         r->f09 = 1;
@@ -2310,13 +2310,13 @@ void func_8010C2B4(StgRec *r) {
  * 0x80 of D_800B526D, ORs the player's f00 with 2, sets f08 = 1 and returns. Otherwise calls
  * func_80032488(r). */
 void func_8010C318(StgRec *r) {
-    s16 temp_v0;
+    s16 yaw_delta;
     PL_WORK *pl;
 
-    temp_v0 = func_80031D5C(r->f5E, r->f56, r->f64);
-    r->f56 = (s16)(((u16)r->f56 + temp_v0) & 0xFFF);
+    yaw_delta = func_80031D5C(r->f5E, r->f56, r->f64);
+    r->f56 = (s16)(((u16)r->f56 + yaw_delta) & 0xFFF);
     pl = (PL_WORK *)D_800B51B0;
-    if ((((u32)temp_v0 << 0x10) == 0) && (func_8003A13C() == 0)) {
+    if ((((u32)yaw_delta << 0x10) == 0) && (func_8003A13C() == 0)) {
         func_800322A8((u8 *)r, 0, 0);
         r->f09 = 0;
         D_800B526D &= 0x7F;
@@ -2329,8 +2329,8 @@ void func_8010C318(StgRec *r) {
 
 /* Calls the handler D_80125164[f3] with the record. */
 void func_8010C3CC(ObjHdr *h) {
-    StgFx *arg0 = (StgFx *)h;
-    PS1_FN(StgFxFn, D_80125164[arg0->f3])(arg0);
+    StgFx *fx_rec = (StgFx *)h;
+    PS1_FN(StgFxFn, D_80125164[fx_rec->f3])(fx_rec);
 }
 
 void func_8002F9EC(u8 *, u8 *);
