@@ -360,7 +360,8 @@ void func_801009AC(StgRec *rec) {
     }
 }
 
-void func_80100AB8(StgRec *arg0) {}
+/* Empty handler; the argument is unused. */
+void func_80100AB8(StgRec *unused) {}
 
 /* When f10 is 0x1E: the record at f24 gets f09 = 4 and state = 0. */
 void func_80100AC0(StgRec *rec) {
