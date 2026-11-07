@@ -374,6 +374,7 @@ void func_801015C8(TitleCtl *c) {
     }
 }
 
+/* Empty controller step; the controller is unused. */
 void func_80101618(TitleCtl *ctl) {}
 
 /* When the word f10 is 0: sets f09 to 8, the state byte to 0 and the word at +0x24 to 0xFC200000

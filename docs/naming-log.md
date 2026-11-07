@@ -3430,3 +3430,17 @@ Proposals retained without changing their functions:
 | `func_80102C9C` | `arg0` → `rec` | extent/layout lint |
 | `func_80104864` | `arg0` → `rec` | extent/layout lint |
 | `func_80104BE4` | `arg0` → `rec` | extent/layout lint |
+
+### src/ovl/st00/text_801010C4.c
+
+
+New short headers: `func_80101618`. Empty handlers are described as empty; dispatch headers name only the calls and condition visible in the body.
+
+Proposals retained without changing their functions:
+
+| Function | Proposed names | Reason |
+|---|---|---|
+| `func_80102600` | `arg0` → `rec` | extent/layout lint |
+| `func_80102410` | `arg0` → `rec` | extent/layout lint |
+| `func_8010226C` | `arg0` → `rec` | extent/layout lint |
+| `func_801029B4` | `arg0` → `rec` | extent/layout lint |
