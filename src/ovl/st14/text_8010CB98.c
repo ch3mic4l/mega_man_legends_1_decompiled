@@ -588,8 +588,8 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010D9F8);
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 
 /* Returns r. pl->fC4 = the StgPos at player +0x3A8 and the StgPos at record +0xC4 = f180[0];
- * sp20 = {arg1, 9, 4} (s16); r = func_80030418(rec, player work, sp20, sp10). When mask 0x2 of r
- * is clear: f56 = f56 - arg2 if mask 0x1 of r is set, else f56 + arg2, then & 0xFFF. When mask
+ * sp20 = {probe_range, 9, 4} (s16); r = func_80030418(rec, player work, sp20, sp10). When mask 0x2 of r
+ * is clear: f56 = f56 - turn_step if mask 0x1 of r is set, else f56 + turn_step, then & 0xFFF. When mask
  * 0x2 is set, f56 is left alone. */
 s32 func_8010DA30(StgRec *rec, s32 probe_range, s32 turn_step) {
     s32 probe_result[4];
@@ -977,7 +977,7 @@ extern s32 D_80115D54[];
 extern s32 D_80115D78[];
 
 /* Resets the sub-record r: the halfwords at +0, +4, +6 and +0xA = 0, the halfwords at +2 and +8 =
- * -1, the word at +0xC = D_80115D54[arg2], the word at +0x10 = D_80115D78[arg2]. arg0 is unused. */
+ * -1, the word at +0xC = D_80115D54[table_index], the word at +0x10 = D_80115D78[table_index]. the first parameter is unused. */
 void func_8010E594(s32 unused, StgRec *r, s32 table_index) {
     *(u16 *)((u8 *)r + 0x04) = 0; /* PS1-layout */
     *(u16 *)((u8 *)r + 0x00) = 0; /* PS1-layout */
@@ -2571,13 +2571,13 @@ void func_801112C8(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* Returns func_8003648C(arg0 + 0xCC, arg0) != 0. */
+/* Returns func_8003648C(record_bytes + 0xCC, record_bytes) != 0. */
 s32 func_801112E8(u8 *record_bytes) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
     return func_8003648C(record_bytes + 0xCC, record_bytes) != 0;
 }
 
-/* Returns func_8003648C(arg0 + 0xCC, arg0) == 0. */
+/* Returns func_8003648C(record_bytes + 0xCC, record_bytes) == 0. */
 s32 func_8011130C(u8 *record_bytes) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
     return func_8003648C(record_bytes + 0xCC, record_bytes) == 0;
@@ -3556,7 +3556,7 @@ s32 func_80113330(void) {
 
 u8 *func_800317AC(s32 arg0);
 /* For i = 0x1F down to 0: p = func_800317AC(i); at the first p != NULL, the byte p[0] = 1, p[2] =
- * 0 and the loop stops. Always, last: func_800319F4(arg0). */
+ * 0 and the loop stops. Always, last: func_800319F4(hdr). */
 void func_80113338(ObjHdr *hdr) {
     s32 i = 0x1F;
     u8 *p;
