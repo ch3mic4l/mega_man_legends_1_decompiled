@@ -794,30 +794,30 @@ extern u32 D_8011E2A8[];
 
 /* Per-frame wrapper: calls the handler D_8011E2A8[f08] with the record; when f03 mask 1 is clear, f0F + 1, and in every case f0F = 0 when it is 6; copies the halfwords at +0x90/+0x92/+0x94 into an 8-byte source and, with f03 mask 1 clear, calls func_800341BC (mode 0x4000 when state != 0, otherwise 0x8000, 0x20, f01, the +0x9C area) and func_80051BAC; ends with func_8002C8CC(0x3C, 0x200, 0). */
 void func_80112B5C(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    u16 sp28[4]; /* the 8-byte position source func_800341BC reads: x, y, z and one unwritten halfword */
+    StgRec *rec = (StgRec *)h;
+    u16 src[4]; /* the 8-byte position source func_800341BC reads: x, y, z and one unwritten halfword */
 
-    PS1_FN(StgFn, D_8011E2A8[arg0->f08])(arg0);
-    if (!(arg0->f03 & 1)) {
-        arg0->f0F++;
+    PS1_FN(StgFn, D_8011E2A8[rec->f08])(rec);
+    if (!(rec->f03 & 1)) {
+        rec->f0F++;
     }
-    if (*(s8 *)&arg0->f0F == 6) {
-        arg0->f0F = 0;
+    if (*(s8 *)&rec->f0F == 6) {
+        rec->f0F = 0;
     }
-    sp28[0] = *(u16 *)((u8 *)arg0 + 0x90); /* PS1-layout */
-    sp28[1] = *(u16 *)((u8 *)arg0 + 0x92); /* PS1-layout */
-    sp28[2] = *(u16 *)((u8 *)arg0 + 0x94); /* PS1-layout */
-    PS1_RESIDUE(sp28[3]);
-    if (!(arg0->f03 & 1)) {
+    src[0] = *(u16 *)((u8 *)rec + 0x90); /* PS1-layout */
+    src[1] = *(u16 *)((u8 *)rec + 0x92); /* PS1-layout */
+    src[2] = *(u16 *)((u8 *)rec + 0x94); /* PS1-layout */
+    PS1_RESIDUE(src[3]);
+    if (!(rec->f03 & 1)) {
         /* the call is repeated in each arm: one call with a shared mode local compiles differently */
-        if (arg0->state != 0) {
-            func_800341BC((u8 *)sp28, 0x20, 0, 0x4000, arg0->f01, (u8 *)arg0 + 0x9C /* PS1-layout */, 0x08000000, 0, 0x80);
+        if (rec->state != 0) {
+            func_800341BC((u8 *)src, 0x20, 0, 0x4000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout */, 0x08000000, 0, 0x80);
         } else {
-            func_800341BC((u8 *)sp28, 0x20, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0x9C /* PS1-layout */, 0x08000000, 0, 0x80);
+            func_800341BC((u8 *)src, 0x20, 0, 0x8000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout */, 0x08000000, 0, 0x80);
         }
-        func_80051BAC((u8 *)arg0);
+        func_80051BAC((u8 *)rec);
     }
-    func_8002C8CC((u8 *)arg0, 0x3C, 0x200, 0);
+    func_8002C8CC((u8 *)rec, 0x3C, 0x200, 0);
 }
 
 void func_80030150(s32 *, s16 *);
@@ -857,7 +857,7 @@ void func_80112C84(StgRec *r) {
     func_80030150(((StgMoveArr *)r)->fix2.values, ((StgMoveArr *)r)->pos2.values); /* PS1-layout */
     r->f78 = 0;
     if (r->f03 & 0x80) {
-        /* kept as written: reread `arg0->f0F` x4 cached in a local changes 34 lines (504 -> 516 B) */
+        /* kept as written: reread `r->f0F` x4 cached in a local changes 34 lines (504 -> 516 B) */
         *((u8 *)r + 0x96) = D_8011E290[*(s8 *)&r->f0F * 2]; /* PS1-layout */
         *((u8 *)r + 0x97) = D_8011E292[*(s8 *)&r->f0F * 2]; /* PS1-layout */
     } else {
@@ -926,7 +926,7 @@ hit:
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
     r->f8C = 0x2C808080;
     if (r->f03 & 0x80) {
-        /* kept as written: reread `arg0->f0F` x4 cached in a local changes 36 lines (628 -> 636 B) */
+        /* kept as written: reread `r->f0F` x4 cached in a local changes 36 lines (628 -> 636 B) */
         *((u8 *)r + 0x96) = D_8011E290[*(s8 *)&r->f0F * 2]; /* PS1-layout */
         *((u8 *)r + 0x97) = D_8011E292[*(s8 *)&r->f0F * 2]; /* PS1-layout */
     } else {
@@ -1033,7 +1033,7 @@ void func_801131FC(StgRec *r) {
     r->f9C = 0;
     if (*(s32 *)((u8 *)r + 0x44) != 0 || r->f48 != 0) { /* PS1-layout: the words +0x44/+0x46 */
         if (r->f03 & 0x80) {
-            /* kept as written: reread `arg0->f0F` x4 cached in a local changes 39 lines (660 -> 664 B) */
+            /* kept as written: reread `r->f0F` x4 cached in a local changes 39 lines (660 -> 664 B) */
             *((u8 *)r + 0x96) = D_8011E290[*(s8 *)&r->f0F * 2]; /* PS1-layout */
             *((u8 *)r + 0x97) = D_8011E292[*(s8 *)&r->f0F * 2]; /* PS1-layout */
         } else {
@@ -1204,23 +1204,23 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_80113878);
 
 /* Fills an effect record: kind = 5, f2 = 0x80, f3 = 0x42 when the stage record's state is 0 and
  * 2 otherwise, and f38 = the stage record's pos. */
-void func_8011396C(StgRec *r, StgFx *arg1) {
-    arg1->kind = 5;
-    arg1->f2 = 0x80;
+void func_8011396C(StgRec *r, StgFx *fx) {
+    fx->kind = 5;
+    fx->f2 = 0x80;
     if (r->state == 0) {
-        arg1->f3 = 0x42;
+        fx->f3 = 0x42;
     } else {
-        arg1->f3 = 2;
+        fx->f3 = 2;
     }
-    arg1->f38 = r->pos;
+    fx->f38 = r->pos;
 }
 
 /* Fills an effect record: kind = 1, f2 = 0x19, f3 = 0, f38 = the record's pos. */
-void func_801139C4(StgRec *r, StgFx *arg1) {
-    arg1->kind = 1;
-    arg1->f2 = 0x19;
-    arg1->f3 = 0;
-    arg1->f38 = r->pos;
+void func_801139C4(StgRec *r, StgFx *fx) {
+    fx->kind = 1;
+    fx->f2 = 0x19;
+    fx->f3 = 0;
+    fx->f38 = r->pos;
 }
 
 extern u32 D_8011E2BC[];
