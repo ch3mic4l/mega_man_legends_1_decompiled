@@ -459,6 +459,20 @@ static void allocation(void) {
         seq(AT,short_events,sizeof(short_events),60,1000000);EQ(SsSeqOpen(AT,0),0);SsSeqPlay(0,1,1);
         ticks(1);EQ(pc_snd_seq_voice(0,&p),0);EQ(pc_spu_voice_state(0).phase,PC_SPU_PHASE_ATTACK);
     }
+    /* SsUtKeyOffV on a sequence's voice ends its ownership (r1 review P1): one reserved voice holds a priority-5 note; SsUtKeyOffV
+     * keys it off and its release ends (ADSR 0: the voice is off); a priority-3 note then takes the voice (rule 1) though the score's own key off is still to
+     * come, and that key off later leaves the new note alone. */
+    {
+        static const u8 own[]={1,0xC1,5, 0,0x90,60,127, 2,0x91,50,127, 1,0x90,60,0, 8,0xFF,0x2F,0};
+        setup();bank_with(0,0,5,3);SsSetReservedVoice(1);seq(AT,own,sizeof(own),60,1000000);
+        EQ(SsSeqOpen(AT,0),0);SsSeqPlay(0,1,1);
+        ticks(1);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.pitch,4096);
+        SsUtKeyOffV(0);EQ(pc_snd_seq_voice(0,&p),0);EQ(pc_snd_spu_pending(),1);
+        ticks(1);EQ(pc_snd_spu_pending(),0);render(256);
+        st=pc_spu_voice_state(0);EQ(st.phase,PC_SPU_PHASE_OFF);EQ(st.envx,0);
+        ticks(1);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.pitch,semis(-10));EQ(pc_spu_voice_state(0).phase,PC_SPU_PHASE_ATTACK);
+        ticks(1);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.pitch,semis(-10));
+    }
 }
 void pc_sndtest_sequences(void) {
     timing_and_voices();pitches_ranges_controls();controls_repeats_sep();bounds_and_allocator();

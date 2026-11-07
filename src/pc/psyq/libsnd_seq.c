@@ -278,7 +278,8 @@ static void note_on(int a, int s, int ch, int key, int velocity) {
     }
 }
 /* D9 S11 SsUtKeyOnV / SsUtKeyOffV (libsnd.c). [A] the voice leaves any sequence that held it (that sequence's later key off no
- * longer touches it) and stays out of pick() until SsUtKeyOffV; its key on is queued to the next tick (pc_snd_spu_key_on). */
+ * longer touches it) and stays out of pick() until SsUtKeyOffV; its key on is queued to the next tick (pc_snd_spu_key_on).
+ * SsUtKeyOffV on any voice, held or a sequence's, ends the sequence's ownership too: pick() then treats it as releasing (rules 1/2). */
 int pc_snd_seq_util_on(int v, const PcSndTone *tone, u32 address, int key, int fine, int voll, int volr) {
     PcSpuVoice p = {.set=PC_SPU_SET_ALL, .start=address, .repeat=address, .adsr1=tone->adsr1, .adsr2=tone->adsr2};
     double pitch = 4096 * exp2((key - tone->center + (fine - tone->fine) / 128.0) / 12.0);
@@ -295,8 +296,9 @@ int pc_snd_seq_util_on(int v, const PcSndTone *tone, u32 address, int key, int f
     return v;
 }
 void pc_snd_seq_util_off(int v) {
-    if (v < 0 || v >= PC_SPU_VOICES || !(held >> v & 1u)) return;
+    if (v < 0 || v >= PC_SPU_VOICES) return;
     held &= ~(1u << v);
+    notes[v].active = 0;            /* also a voice a sequence holds: that sequence no longer owns it, and its tail frees it */
     notes[v].off_tick = sound_tick;
 }
 static void update(int a, int s, int ch) {
