@@ -1426,13 +1426,14 @@ void func_8010870C(ObjHdr *h) {
     s->f14.w0 = 0;
 }
 
-/* Initializes this stage actor from its kind descriptor: motion, effect state, hit points and colour.
- * The saved position word selects a scene flag; a clear flag hides kind 1, otherwise ground the actor.
- * Selects animation 0 after choosing its initial state. The dispatch table passes a byte pointer. */
 void func_80036478(u8 *, u8, u32);
 s32 Sce_flag_test(u32);
 extern u8 D_8011DFAC[];
 
+/* Init state of a stage actor, run from the state table D_8011DF88. Reads its kind descriptor
+ * (D_80098844[0][f02]: byte 0xF effect, byte 8 hit points) and moves pos.w to +0x37C as a scene flag.
+ * Writes motion, effect (+0x35C, +0x36C), hit points f6E/fB0/fB2, f78, f15E; calls func_8002F9C4,
+ * func_80036478, func_80048E6C, func_800322A8. Kind 1 with its flag clear hides (f00 mask 0x02 cleared). */
 #ifdef NON_MATCHING
 void func_801088B0(u8 *obj) {
     StgRec *actor = (StgRec *)obj; /* the state table D_8011DF88 calls it with a byte pointer */
