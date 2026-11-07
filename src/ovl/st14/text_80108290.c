@@ -1203,7 +1203,7 @@ void Stg_actor_update_fade(StgRec *);
  * func_800322A8(arg0, fAC, 0), func_8001A050(0x15B, &pos), the halfword +0xC8 = byte 0xC of
  * the descriptor D_80098844[f02], Stg_actor_update_fade(arg0) and return; else func_8010A02C(arg0). */
 void func_8010A360(StgRec *rec) {
-    /* NEEDED: arg0->f1DE is read twice; cached in a local it is 26 differing lines */
+    /* NEEDED: rec->f1DE is read twice; cached in a local it is 26 differing lines */
     if ((func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (rec->f1DE == 0)) {
         if ((rec->f03 == 2) && (rec->f1DE == 0)) {
             rec->f09 = 5;
@@ -1244,7 +1244,7 @@ void func_8010A4D0(StgRec *rec) {
         rec->f44 = 0x50;
         rec->state = 5;
         rec->f09 = 0;
-        rec->f380 = (rec->f56 + 0x800) & 0xFFF; /* NEEDED: arg0->f56 is read twice; cached in a local it is 11 differing lines, 244 -> 248 B */
+        rec->f380 = (rec->f56 + 0x800) & 0xFFF; /* NEEDED: rec->f56 is read twice; cached in a local it is 11 differing lines, 244 -> 248 B */
         if (rec->f380 < rec->f56) {
             rec->fAC = 0xE;
         } else {
