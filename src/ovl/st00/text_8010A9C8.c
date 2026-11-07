@@ -1180,7 +1180,7 @@ s32 func_8010C35C(StgRec *rec) {
     return 1;
 }
 
-/* D_80122460 = D_8011C2A8[arg1]; D_80122464 = 0; func_8002D320(f88, 0x110010, func_8002D404(the
+/* D_80122460 = D_8011C2A8[table_index]; D_80122464 = 0; func_8002D320(f88, 0x110010, func_8002D404(the
  * byte at the address D_80122460, 0x2A, 0x33, 6)). */
 void func_8010C5D0(StgRec *rec, s32 table_index) {
     D_80122460 = D_8011C2A8[table_index];
@@ -1188,7 +1188,7 @@ void func_8010C5D0(StgRec *rec, s32 table_index) {
     func_8002D320(rec->f88, 0x110010, func_8002D404(*PS1_P(u8, D_80122460), 0x2A, 0x33, 6));
 }
 
-/* D_80122468 = D_8011C2E0[arg1]; D_8012246C = 0; func_8002D320(f88, 0x130012, func_8002D404(the
+/* D_80122468 = D_8011C2E0[table_index]; D_8012246C = 0; func_8002D320(f88, 0x130012, func_8002D404(the
  * byte at the address D_80122468, 0x2A, 0x33, 6)). */
 void func_8010C644(StgRec *rec, s32 table_index) {
     D_80122468 = D_8011C2E0[table_index];
@@ -2808,7 +2808,7 @@ void func_8010FC88(StgRec *rec) {
     m->fix2 = m->fix;
     m->pos2 = m->pos;
     if (rec->f03 & 0x80) {
-        /* kept as written: reread `arg0->f0F` x4 cached in a local changes 19 lines (332 -> 300 B) */
+        /* kept as written: reread `rec->f0F` x4 cached in a local changes 19 lines (332 -> 300 B) */
         *((u8 *)rec + 0x96) = D_8011C834[(s8)rec->f0F * 2]; /* PS1-layout */
         *((u8 *)rec + 0x97) = D_8011C836[(s8)rec->f0F * 2]; /* PS1-layout */
     } else {
@@ -3080,7 +3080,7 @@ void func_8011032C(StgRec *obj) {
 }
 
 /* D_8011C860 handler: passes the record to func_800318D8. */
-void func_80110834(StgRec *rec) { /* a D_8011C860 handler, called through StgFn */
+void func_80110834(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
