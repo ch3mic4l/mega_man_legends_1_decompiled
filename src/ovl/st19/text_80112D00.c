@@ -104,7 +104,7 @@ extern u8 D_80117840[];
 s32 func_8010374C(u8);
 extern u8 D_801178A0[];
 void func_80101484(StgRec *arg0);
-u8 func_801037DC(StgRec *, s32, s32);
+u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_801015E8(StgRec *arg0);
 void func_801016CC(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
