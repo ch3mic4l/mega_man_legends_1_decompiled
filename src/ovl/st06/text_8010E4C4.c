@@ -286,12 +286,12 @@ void func_8010E4C4(StgRec *r) {
  * to 0x242 and f08 = 1; otherwise func_80032488(record). */
 void func_8010EA84(StgRec *r) {
     PL_WORK *pl;
-    s16 temp_v0;
+    s16 dturn;
 
-    temp_v0 = func_80031D5C(r->f5E, r->f56, r->f64);
-    r->f56 = (s16)(((u16)r->f56 + temp_v0) & 0xFFF);
+    dturn = func_80031D5C(r->f5E, r->f56, r->f64);
+    r->f56 = (s16)(((u16)r->f56 + dturn) & 0xFFF);
     pl = (PL_WORK *)D_800B51B0;
-    if ((((u32)temp_v0 << 0x10) == 0) && (func_8003A13C() == 0)) {
+    if ((((u32)dturn << 0x10) == 0) && (func_8003A13C() == 0)) {
         func_800322A8((u8 *)r, 0, 0);
         r->f0B = 0;
         D_800B526D &= 0x7F;
@@ -355,23 +355,23 @@ extern u32 D_801251F0[];
 /* A per-frame handler of the record: saves the position, the fixed-point position and the rotation (pos2, fix2, rot2), runs the step the state byte f03 picks from
  * D_801251F0, then starts the animation the byte fAC names when it changed from fAD, else steps it, and, when f00 has bit 2, calls func_8002C8CC with the radius 0x30 (and 0x200). */
 void func_8010ECE8(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *rec = (StgRec *)h;
     u8 anim; /* a u8 local: the field fAC itself is loaded signed */
 
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    PS1_FN(StgFn, D_801251F0[arg0->f03])(arg0);
-    anim = arg0->fAC;
-    if (arg0->fAD != anim) {
-        func_800322A8((u8 *)arg0, anim, 0);
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
+    PS1_FN(StgFn, D_801251F0[rec->f03])(rec);
+    anim = rec->fAC;
+    if (rec->fAD != anim) {
+        func_800322A8((u8 *)rec, anim, 0);
     } else {
-        func_80032488(arg0);
+        func_80032488(rec);
     }
-    if (arg0->f00 & 2) {
-        func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+    if (rec->f00 & 2) {
+        func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
     }
-    arg0->fAD = arg0->fAC;
+    rec->fAD = rec->fAC;
 }
 
 /* At mode f08 (+0x08) == 0: func_8010EF94(record) and next mode. */
