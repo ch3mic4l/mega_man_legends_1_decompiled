@@ -3407,3 +3407,26 @@ Applied local/parameter names (the symbols keep their names):
 | `func_80107230` | `arg0` → `rec` |
 | `func_8010730C` | `arg0` → `rec` |
 | `func_80107384` | `arg0` → `record_bytes` |
+
+### src/ovl/st00/text_80102C9C.c
+
+Applied local/parameter names (the symbols keep their names):
+
+| Function | Names |
+|---|---|
+| `func_80104764` | `arg0` → `rec` |
+| `func_80104808` | `arg0` → `rec` |
+
+New short headers: `func_80104524`. Empty handlers are described as empty; dispatch headers name only the calls and condition visible in the body.
+
+Proposals retained without changing their functions:
+
+| Function | Proposed names | Reason |
+|---|---|---|
+| `func_80103B58` | `arg0` → `rec` | extent/layout lint |
+| `func_80103DFC` | `arg0` → `rec` | extent/layout lint |
+| `func_80104078` | `arg0` → `rec` | extent/layout lint |
+| `func_801041B0` | `arg0` → `rec` | extent/layout lint |
+| `func_80102C9C` | `arg0` → `rec` | extent/layout lint |
+| `func_80104864` | `arg0` → `rec` | extent/layout lint |
+| `func_80104BE4` | `arg0` → `rec` | extent/layout lint |

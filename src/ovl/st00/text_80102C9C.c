@@ -978,6 +978,7 @@ void func_801044B4(StgRec *obj) {
     obj->f08++;
 }
 
+/* Empty D_8011BF24 handler; the record is unused. */
 void func_80104524(StgRec *rec) { /* a D_8011BF24 handler (called through StgFn) that does nothing */
 
 }
@@ -1042,9 +1043,9 @@ void func_80104730(StgRec *rec) {
 }
 
 /* Calls func_80030150(the address of +0x1C, the address of +0x14). */
-void func_80104764(StgRec *arg0) {
+void func_80104764(StgRec *rec) {
     /* the callee reads three words from +0x1C and writes three halfwords from +0x14 */
-    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
+    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
 }
 
 extern u32 D_8011BF10[], D_800C4C6C[]; /* D_800C4C6C: main's table of actor addresses */
@@ -1067,10 +1068,10 @@ void func_8010478C(StgRec *obj) {
 
 extern u32 D_8011BF24[];
 /* Object step: runs the phase handler D_8011BF24[f09] on obj, the motion update func_80030150, then steps the animation (func_80032488). */
-void func_80104808(StgRec *arg0) {
-    PS1_FN(StgFn, D_8011BF24[arg0->f09])(arg0);
-    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
-    func_80032488(arg0);
+void func_80104808(StgRec *rec) {
+    PS1_FN(StgFn, D_8011BF24[rec->f09])(rec);
+    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+    func_80032488(rec);
 }
 
 extern u32 D_8011BF2C[];
