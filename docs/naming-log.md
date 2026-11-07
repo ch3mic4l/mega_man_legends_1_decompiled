@@ -3427,3 +3427,143 @@ Review r1 (CHANGES REQUESTED) asked for no renames in functions whose BASE code 
 | `st13/text_80110A10.c` | `func_801116A4` | `sp10` → `out`, `sp20` → `args` |
 
 r2 also tagged the `buf[0..7] = D_801189E8[(s8)pair[1]][N]` run in st13 `func_801142D4` (`text_8011417C.c`) with one descriptive `/* PS1-layout: ... */` comment line (extentlint), and corrected five `sp28` rows in `st08/text_8010B248.c` from `pos` to `buf`. Totals after r2: st08 95 names in 64 functions, st13 99 names in 69 functions, plus the seven empty-body comments.
+
+## m7-names28 r1
+
+Naming-only pass in st17 and st0e from `52bbb7f988e9572298dbf6e34b5b4dd52d7e60c7`. Eighteen functions that had no comment got a short one: in st0e, `text.c` `func_80100AB8`; `text_8010148C.c` `func_80107C40`, `func_80107C48`, `func_80107C50`, `func_801080A4`, `func_80108574`, `func_8010859C`, `func_801085A4`, `func_801085AC`; `text_80109094.c` `func_8010B1A0`, `func_8010B49C`, `func_8010B4C4`, `func_8010B6C8`; in st17, `text.c` `func_80100828`; `text_80109334.c` `func_8010A6D0`, `func_8010BA40`, `func_8010BC84`; `text_8010C36C.c` `func_80110938`. The other changes are local and parameter renames: reversing the substitutions in the per-file tables below in code tokens (outside member access) and removing the comments gives code identical to the base, token for token. No function, global or field was renamed, so no consumer outside st17/st0e was touched and no family reaches another lane's overlay. Left with their m2c names because they have formlint findings at BASE: st0e `func_80100E00`, `func_80102064`, `func_8010254C`, `func_8010D8E4` and st17 `func_8010FEC4`. Not touched: `func_8010E2D4` (never-touch list) and the two devicelint D15 functions `func_80101F4C` and `func_80105228` (st0e). `func_8010DC00` was skipped (its only hit, `speed`, is already a readable name).
+
+### st0e/text.c
+
+7 functions; 14 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80100870` | `temp_v1` → `step` |
+| `func_80100AB8` | `arg0` → `unused` |
+| `func_80100D88` | `temp_s1` → `sub` |
+| `func_80101090` | `arg0` → `owner`, `arg1` → `tab`, `arg2` → `idx` |
+| `func_801010D8` | `arg0` → `obj`, `arg1` → `blk` |
+| `func_80101224` | `arg0` → `rec`, `temp_v0` → `w1C`, `temp_v1` → `w20`, `temp_a0` → `w24`, `temp_a1` → `w28` |
+| `func_801012F0` | `sp18` → `tmp` |
+
+### st0e/text_8010148C.c
+
+18 functions; 58 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801018C4` | `arg1` → `unused`, `temp_s1` → `blk`, `var_v0` → `bits` |
+| `func_80101D6C` | `sp10` → `out`, `sp20` → `req` |
+| `func_80101E04` | `temp_a2` → `amount`, `temp_v1` → `word` |
+| `func_80101E6C` | `arg0` → `dst`, `arg1` → `angle`, `arg2` → `pz`, `arg3` → `py`, `arg4` → `px`, `var_s2` → `vz`, `var_s1` → `vx`, `var_a0` → `rot` |
+| `func_80102104` | `arg1` → `unused1`, `arg2` → `unused2` |
+| `func_801021D4` | `arg0` → `rec`, `arg1` → `unused1`, `arg2` → `unused2`, `temp_v0_3` → `ground`, `temp_v0` → `fx`, `temp_v0_2` → `obj`, `temp_s0` → `at` |
+| `func_80102518` | `arg1` → `unused1`, `arg2` → `unused2` |
+| `func_801042EC` | `temp_s1` → `h`, `temp_v0` → `b66`, `temp_v0_2` → `dec` |
+| `func_801050A0` | `temp_v0` → `hp`, `temp_v0_2` → `d`, `temp_v1` → `word` |
+| `func_80105580` | `temp_a1` → `word`, `var_v1` → `done`, `temp_v0` → `left` |
+| `func_801057F8` | `temp_s0` → `mtx`, `temp_v0` → `v`, `temp_a1` → `val` |
+| `func_80106288` | `temp_v0` → `ce_val`, `temp_v1` → `d0_val` |
+| `func_80106A7C` | `temp_v0` → `turn`, `temp_v0_2` → `left` |
+| `func_8010766C` | `arg0` → `rec`, `sp10` → `rmtx`, `temp_s1` → `mtx`, `temp_v0` → `v1C`, `temp_v1` → `v20`, `temp_a0` → `v24`, `temp_a1` → `v28`, `temp_e6` → `scale` |
+| `func_801079BC` | `sp28` → `scale`, `temp_s0` → `mtx`, `temp_s4` → `at_cc`, `temp_s2` → `at_d4` |
+| `func_801080A4` | `arg0` → `unused` |
+| `func_80108574` | `arg0` → `unused` |
+| `func_80108AE4` | `temp_s0` → `id`, `var_s1` → `pass` |
+
+### st0e/text_80109094.c
+
+20 functions; 30 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80109C8C` | `temp_s0` → `mtx` |
+| `func_80109D74` | `arg0` → `fx` |
+| `func_8010B1A0` | `arg0` → `unused` |
+| `func_8010B1A8` | `arg0` → `rec` |
+| `func_8010B468` | `temp_v0` → `val` |
+| `func_8010B49C` | `arg0` → `unused` |
+| `func_8010B4C4` | `arg0` → `unused` |
+| `func_8010B554` | `arg0` → `obj` |
+| `func_8010B6C8` | `arg0` → `unused` |
+| `func_8010BC64` | `arg0` → `fx` |
+| `func_8010BE04` | `arg0` → `p` |
+| `func_8010BF78` | `arg0` → `rec` |
+| `func_8010C1C0` | `sp10` → `rot` |
+| `func_8010C6B4` | `var_s1` → `n`, `var_s6` → `table`, `var_a0` → `first`, `var_s2` → `set1`, `var_s3` → `set2`, `temp_s4` → `flagno`, `var_s5` → `set3`, `var_a0_2` → `last` |
+| `func_8010CC24` | `arg1` → `table` |
+| `func_8010D7EC` | `arg0` → `rec`, `temp_v1` → `zw`, `temp_v0` → `out` |
+| `func_8010E880` | `arg0` → `p` |
+| `func_8010EA14` | `temp_s1` → `st` |
+| `func_8010EB78` | `temp_s1` → `st` |
+| `func_8010ECB0` | `arg0` → `obj`, `arg1` → `ent` |
+
+### st17/text.c
+
+2 functions; 4 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80100828` | `arg0` → `obj`, `temp_a1` → `cur` |
+| `func_80100BD0` | `arg0` → `obj`, `arg1` → `blk` |
+
+### st17/text_80101130.c
+
+1 function; 1 local/parameter identifier.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80101534` | `arg0` → `rec` |
+
+### st17/text_80102D3C.c
+
+1 function; 1 local/parameter identifier.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80103014` | `arg0` → `rec` |
+
+### st17/text_801039E0.c
+
+1 function; 2 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80104900` | `arg0` → `src`, `arg1` → `sub` |
+
+### st17/text_8010702C.c
+
+2 functions; 3 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801084E4` | `arg1` → `idx` |
+| `func_80108B28` | `arg0` → `rec`, `arg2` → `blk` |
+
+### st17/text_80109334.c
+
+3 functions; 8 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010A6D0` | `arg0` → `obj` |
+| `func_8010BA40` | `arg0` → `obj`, `arg1` → `slot`, `arg2` → `angle_idx`, `sp18` → `offs`, `sp28` → `pt` |
+| `func_8010BC84` | `sp18` → `offs`, `sp28` → `pt` |
+
+### st17/text_8010C36C.c
+
+2 functions; 3 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010C994` | `arg0` → `rec`, `arg1` → `buf` |
+| `func_8011444C` | `arg0` → `obj` |
+
+### st17/text_8011552C.c
+
+1 function; 1 local/parameter identifier.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80117264` | `arg0` → `rec` |
+
