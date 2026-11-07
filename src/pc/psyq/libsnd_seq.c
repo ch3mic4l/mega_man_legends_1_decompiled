@@ -305,6 +305,7 @@ static void dispatch(int a, int s) {
  * ACCESS_MAX * TRACK_MAX hooks, even if every visited track exhausts the cap. */
 void pc_snd_seq_tick(void) {
     int i, events = 0;
+    pc_snd_spu_flush(); /* the key offs SsUtKeyOffV queued since the last tick reach the SPU first (libspu.c) [M] */
     sound_tick++;
     for (i = 0; i < ACCESS_MAX * TRACK_MAX; i++) {
         int slot = (tick_start + i) % (ACCESS_MAX * TRACK_MAX);

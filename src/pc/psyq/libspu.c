@@ -1,38 +1,155 @@
-/* Psy-Q LIBSPU at the API boundary, no audio (docs/pc-port.md, "libsnd/libspu stubs"; M7 task m7-sound, Decision 3 option (a)): the
- * four calls the game makes straight to the SPU library. Sources as in libsnd.c: [M] what the original returned in PCSX-Redux
- * (tools/pc/redux_libsnd.py), [R] the game's own code at the call site, [A] an assumption. Calls are recorded (src/pc/runtime/snd.h). */
+/* Psy-Q LIBSPU at the API boundary (docs/pc-port.md, "libsnd/libspu stubs"; D9 S8): the four calls the game makes straight to the
+ * SPU library, driving the software SPU through src/pc/spu/spu.h only. Sources as in libsnd.c: [M] what the original returned or
+ * wrote in PCSX-Redux (tools/pc/redux_libsnd.py, docs/sound-d9-study.md), [R] the game's own code at the call site, [A] an
+ * assumption (each names the S2 fixture that settles it, docs/sound-d9-plan.md). Every call is still recorded (src/pc/runtime/snd.h).
+ *
+ * The library keeps a 24-bit key shadow (bit n = voice n keyed on by the library and not keyed off by it since): SpuGetKeyStatus
+ * answers from it, not from the voice's envelope. [M] The recorded runs read ENVX 0 at all 88 status calls while the status was 1 on
+ * 83 of them (docs/sound-d9-study.md, "Results that control gameplay"; build/pc/d9-envelope-snapshot): the library's answer follows
+ * its own key state. The shadow reproduces the 4 plain recorded values (0, 0, 0, 1). */
 #include "psyq/libspu.h"
 #include "psyq/libsnd.h"
 
 #include "snd.h"
+#include "spu.h"
 
-/* [R] void and ignored: func_80019DE0 builds a two-word record on its stack (mask 1, value 0) and hands it over; [A] the record is
- * not read: no SPU environment exists to change. */
+#define VOICE_MASK ((1u << PC_SPU_VOICES) - 1u)
+
+static u32 key_shadow;      /* bit n: voice n keyed on by the library and not keyed off since */
+static u32 pending_off;     /* SsUtKeyOffV requests not yet written to the SPU (pc_snd_spu_flush) */
+static u16 vol_shadow[PC_SPU_VOICES][2];    /* the last volume registers the library wrote, per voice */
+static u16 adsr_shadow[PC_SPU_VOICES][2];   /* the last ADSR1/ADSR2 the library wrote, per voice */
+
+void pc_snd_spu_reset(void) {
+    int v;
+
+    key_shadow = 0;
+    pending_off = 0;
+    for (v = 0; v < PC_SPU_VOICES; v++) {
+        vol_shadow[v][0] = vol_shadow[v][1] = 0;
+        adsr_shadow[v][0] = adsr_shadow[v][1] = 0;
+    }
+}
+
+/* [M] SsUtKeyOffV: the library's request and its SPU write are apart. The status (the shadow) is cleared at the call; the key off
+ * reached the SPU on the next maintenance pair, about 553,000 cycles (~0.016 s) later (docs/sound-d9-study.md, "Keep the library
+ * request separate from its SPU write"). Here it is queued and written at the start of the next pc_snd_seq_tick. */
+void pc_snd_spu_key_off(u32 mask) {
+    mask &= VOICE_MASK;
+    key_shadow &= ~mask;
+    pending_off |= mask;
+}
+
+void pc_snd_spu_flush(void) {
+    if (pending_off != 0) {
+        pc_spu_key_off(pending_off);
+        pending_off = 0;
+    }
+}
+
+u32 pc_snd_spu_key_shadow(void) {
+    return key_shadow;
+}
+
+/* [R] void and ignored: func_80019DE0 builds a two-word record on its stack (mask 1, value 0) and hands it over. [R] it stays a
+ * stored no-op: the record's one field is not a register the software SPU has (the game passes nothing a voice or the mix reads). */
 void SpuSetEnv(void *env) {
     (void)env;
     pc_snd_note(PC_SND_SpuSetEnv, 0, 0, 0);
 }
 
-/* [R] the game's one caller is func_8001B314 (still asm, a voice mask turned on or off); [M] it made no call in the recorded runs: the
- * 2,598 SpuSetKey calls of those runs were the library's own, which the PC build does not have. [A] void and ignored, no effect: no
- * voice runs, so nothing is keyed. Retired by the SPU model, or by a run that reaches func_8001B314. */
+/* [R] the game's one caller is func_8001B314: SpuSetKey(0, 0xFF8000), the direct-effect voices 15..23 off. on_off 1 keys the mask
+ * on, 0 keys it off (SPU_ON / SPU_OFF), both written at once (psx-spx KON/KOFF). [A] any other on_off is ignored, as neither key
+ * register is named by it (S2 fixture: SpuSetKey(2, m) and a status read). The shadow follows. */
 void SpuSetKey(s32 on_off, u32 voice_bit) {
+    u32 mask = voice_bit & VOICE_MASK;
+
     pc_snd_note(PC_SND_SpuSetKey, on_off, (s32)voice_bit, 0);
+    if (on_off == 1) {
+        pc_spu_key_on(mask);
+        key_shadow |= mask;
+    } else if (on_off == 0) {
+        pc_spu_key_off(mask);
+        key_shadow &= ~mask;
+        pending_off &= ~mask;
+    }
 }
 
-/* [R] void and ignored (func_8001A744 fills a stack record and calls this to start a sound). The record's first word is the voice
- * mask, recorded; nothing starts. */
-void SpuSetKeyOnWithAttr(const SpuVoiceAttrHead *attr) {
+/* [R] func_8001A744 fills the record (voice mask, field mask 0x60093, volumes, pitch, address, ADSR) and calls this to start a
+ * sound. For each voice of attr->voice, the fields the mask names are written as raw registers (psx-spx "SPU Voice Registers"):
+ * [R] the volumes as the game computes them (0..3FFFh: bit 15 clear = a direct volume), the pitch, the start address (the record
+ * has no loop address field), ADSR1/ADSR2. Then the voices are keyed on together [R] ("KeyOnWithAttr"; psx-spx "Key On"). [A] A
+ * mask naming one volume (or one ADSR word) alone keeps the other at the value the library last wrote (S2 fixture: the record with
+ * mask 0x1). [A] The bit of each field: include/psyq/libspu.h. A voice the SPU refuses (an address of 512 KiB or more) is still
+ * keyed on [A], as the key register is written separately (S2 fixture: an address past sound RAM). [A] A key off of the voice that
+ * SsUtKeyOffV queued and the SPU has not seen yet is dropped, so the new sound is not cut (S2 fixture: SsUtKeyOffV, then this, in one
+ * frame). */
+void SpuSetKeyOnWithAttr(const SpuVoiceAttrRecord *attr) {
+    u32 voices = attr->voice & VOICE_MASK;
+    u32 m = attr->mask;
+    int v;
+
     pc_snd_note(PC_SND_SpuSetKeyOnWithAttr, (s32)attr->voice, (s32)attr->mask, 0);
+    for (v = 0; v < PC_SPU_VOICES; v++) {
+        PcSpuVoice p = {0};
+
+        if ((voices & (1u << v)) == 0) {
+            continue;
+        }
+        if (m & SPU_ATTR_VOL_L) {
+            vol_shadow[v][0] = (u16)attr->left;
+        }
+        if (m & SPU_ATTR_VOL_R) {
+            vol_shadow[v][1] = (u16)attr->right;
+        }
+        if (m & (SPU_ATTR_VOL_L | SPU_ATTR_VOL_R)) {
+            p.set |= PC_SPU_SET_VOL;
+            p.vol_l = vol_shadow[v][0];
+            p.vol_r = vol_shadow[v][1];
+        }
+        if (m & SPU_ATTR_PITCH) {
+            p.set |= PC_SPU_SET_PITCH;
+            p.pitch = attr->pitch;
+        }
+        if (m & SPU_ATTR_ADDR) {
+            p.set |= PC_SPU_SET_START;
+            p.start = attr->addr;
+        }
+        if (m & SPU_ATTR_ADSR1) {
+            adsr_shadow[v][0] = attr->adsr1;
+        }
+        if (m & SPU_ATTR_ADSR2) {
+            adsr_shadow[v][1] = attr->adsr2;
+        }
+        if (m & (SPU_ATTR_ADSR1 | SPU_ATTR_ADSR2)) {
+            p.set |= PC_SPU_SET_ADSR;
+            p.adsr1 = adsr_shadow[v][0];
+            p.adsr2 = adsr_shadow[v][1];
+        }
+        if (p.set != 0) {
+            (void)pc_spu_voice_set(v, &p);
+        }
+    }
+    if (voices != 0) {
+        pc_spu_key_on(voices);
+        key_shadow |= voices;
+        pending_off &= ~voices;
+    }
 }
 
-/* [A] 0, "voice off": func_8001A834 compares the result with 1 (keyed on) and, when it is, lets a command of lower priority than the
- * voice's current one lose. With 0 that branch never runs. [M] against the original it differs in 1 of the 4 recorded calls (the 2nd
- * call of the first stage's opening, for the voice the menu keyed on and nothing keyed off): the game's path is the same in that
- * instance (the sound is positional-free and of equal priority), but the value is not the original's. The proposal (docs/pc-port.md,
- * "libsnd/libspu stubs"): a 24-bit shadow, set by SpuSetKeyOnWithAttr's voice mask and SpuSetKey(1, mask), cleared by SpuSetKey(0,
- * mask) and SsUtKeyOffV, reproduces all four; it is not implemented because the title and menu do not need it. */
+/* [R] func_8001A834 compares the result with 1 (keyed on): a keyed-on voice is only taken over by a command of at least its priority.
+ * [M] 1 for a voice the library keyed on and has not keyed off, 0 otherwise (never keyed, SpuSetKey(0), SsUtKeyOffV): the shadow,
+ * not the envelope (the header). [A] 3, the value the library returned once in the recorded runs, is never produced: the study
+ * gives it no meaning ("do not assign status 3 a meaning from those field names alone"); S2 fixtures (a) a short non-looping sample
+ * keyed on and read after its end, (b) key on, key off, read during the release. [A] A mask of several voices answers for its lowest
+ * voice; an empty mask gives 0 (S2 fixture: a two-bit mask with one voice on). */
 s32 SpuGetKeyStatus(s32 voice_bit) {
+    u32 mask = (u32)voice_bit & VOICE_MASK;
+
     pc_snd_note(PC_SND_SpuGetKeyStatus, voice_bit, 0, 0);
-    return 0;
+    if (mask == 0) {
+        return 0;
+    }
+    mask &= ~mask + 1u; /* the lowest voice */
+    return (key_shadow & mask) != 0 ? 1 : 0;
 }
