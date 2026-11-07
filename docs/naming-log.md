@@ -492,7 +492,7 @@ The pass keeps function, global and field symbols unchanged. Names below follow 
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| st06 `0x80119B78` | `Stg_linked_slot_create` | func | MATCHING: allocates a type-0x20 slot, registers its index, links it to the owner and copies position/facing. Called for indices 3..6; the game role and other record fields are uncertain. Existing assembly-derived fixture retained. |
+| st06 `0x80119B78` | `Stg_linked_slot_create` | func | FUNCTIONAL since m7-mfdemote1a (narrow local copies of word params, 11-04); before that MATCHING: allocates a type-0x20 slot, registers its index, links it to the owner and copies position/facing. Called for indices 3..6; the game role and other record fields are uncertain. Existing assembly-derived fixture retained. |
 
 ## m7-retry7a: Stg_stage_slots_create family
 
@@ -519,6 +519,8 @@ The 364-byte random-action family now uses a genuine three-field `StgChoiceTail`
 Copies: st03 `func_8010885C`, st04 `func_80102E34`, st05 `func_8010E0D8`, st06 `func_8010A020`, st08 `func_8010386C`, st0a `func_801056F0`, st0b `func_80107F78`, st0c `func_80103990`, st0f `func_80101C4C`, st10 `func_80103010`, st11 `func_801022CC`, st12 `func_801027E0`, st19 `func_80101B4C`, st1a `func_8010A218`, st1b `func_801031BC`, st1c `func_801010C0`. The st0d/st13 files are busy and untouched. Existing equivalence fixtures remain registered; their stable function names need no harness edit.
 
 Merge note (orchestrator, 2026-11-03): master already held st05 `func_8010E0D8`, st06 `func_8010A020`, st08 `func_8010386C`, st0c `func_80103990`, st0f `func_80101C4C` and st1c `func_801010C0` as MATCHING in the two-field `StgSubTail` form (farmhits 57bbd89db / 7219fd79e). The merge keeps master's form for those six, so ten copies use `StgChoiceTail`. The st03 `func_80108EC0` question is answered in `docs/lane-rules.md`: it stays FUNCTIONAL.
+
+Tier note (m7-mfdemote1a, 2026-11-06): st05 `func_8010E0D8`, st08 `func_8010386C`, st0f `func_80101C4C` and st1c `func_801010C0` are FUNCTIONAL: their `delay_row` pointer is formed before `rand()` and held across calls (D7); an integer row selector does not match (the original keeps the row address in s1).
 
 ## m7-retry10b r1
 
@@ -1291,7 +1293,7 @@ The pass keeps function, global and field symbols unchanged. Names below follow 
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| st06 `0x80119B78` | `Stg_linked_slot_create` | func | MATCHING: allocates a type-0x20 slot, registers its index, links it to the owner and copies position/facing. Called for indices 3..6; the game role and other record fields are uncertain. Existing assembly-derived fixture retained. |
+| st06 `0x80119B78` | `Stg_linked_slot_create` | func | FUNCTIONAL since m7-mfdemote1a (narrow local copies of word params, 11-04); before that MATCHING: allocates a type-0x20 slot, registers its index, links it to the owner and copies position/facing. Called for indices 3..6; the game role and other record fields are uncertain. Existing assembly-derived fixture retained. |
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
@@ -1375,7 +1377,7 @@ Prior evidence for `st03 0x80100524` / `Stg_entry_setup`: the family's skeleton 
 
 <a id="m7-solsw91-row-09"></a>
 
-Prior evidence for `st00 0x8010038C` / `Stg_entry_setup`: the family's skeleton (row above; MATCHING since m7-plain11: the rectangle fields read as each store needs them, the 11-02 field-order ruling; named now): the entry-specific part is the player: entries 0 and 4 stop it (sound 0x604 / 0x605), entry 1 sets its mode bits 0..1 and the byte f44E, entries 2 and 3 only f44E. Local `val` (the entry's offset, then its table word). No PC test (the equivalence was the byte identity at `359cd9866`)
+Prior evidence for `st00 0x8010038C` / `Stg_entry_setup`: the family's skeleton (row above; FUNCTIONAL since m7-mfdemote1a (carry-temp word, 11-02; memmap table const, 11-04); before that MATCHING since m7-plain11: the rectangle fields read as each store needs them, the 11-02 field-order ruling; named now): the entry-specific part is the player: entries 0 and 4 stop it (sound 0x604 / 0x605), entry 1 sets its mode bits 0..1 and the byte f44E, entries 2 and 3 only f44E. Local `val` (the entry's offset, then its table word). No PC test (the equivalence was the byte identity at `359cd9866`)
 
 <a id="m7-solsw91-row-10"></a>
 

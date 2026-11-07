@@ -1238,6 +1238,8 @@ PS1_LAYOUT(St06ObjectLink, 4);
  * Records the slot in D_8012BAAC and its live mask D_8012BAA0, copying the
  * owner position and facing. Called by func_801197D0 for indices 3..6;
  * the remaining record fields have no established names. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: narrow local copies of the word params made before func_80031418 (narrow param vs word callers, refused 11-04); params used directly do not match. */
 void Stg_linked_slot_create(StgRec *owner, s32 slot_index, s32 slot_kind)
 {
     StgRec *slot;
@@ -1271,6 +1273,9 @@ void Stg_linked_slot_create(StgRec *owner, s32 slot_index, s32 slot_kind)
         slot->f54 = 0;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", Stg_linked_slot_create);
+#endif
 
 /* f0F = 0. For i = 0..2 with bit i of D_8012BAA0 set, o = the record at D_8012BAAC[i]: when o f32C has mask 0x400, total and cnt += 1, f0F |= 1 << i, sp10[i] = 0; else any = 1 and sp10[i] = o f80. Absent entries give sp10[i] = 0. When cnt < 2: for i = 3..6 with bit i set, total += 1 when the halfword at the record's +8 is not 4. When total < 4: if total is 3, k = the index of the largest of sp10[0..2] and f0F |= 1 << k; otherwise k = the index of the smallest and f0F = (1 << k) ^ 7. Then func_8005D4D4() when any is set, else func_8005D4E8(). Returns D_8012BAA4 >= 0x12. */
 s32 func_80119C8C(StgRec *r) {
@@ -1351,10 +1356,10 @@ void func_80119EC0(ObjHdr *hdr) {
 void Stg_stage_slots_create(StgRec *rec) {
     s16 index; /* halfword loop index: widening it to s32 changes 51 lines and shrinks the function from 536 to 508 bytes; asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
     StgRec *slot;
-    /* Named global address: the asm holds Game_work from entry until this read,
-     * with no intervening call (11-02 ruling). Making the pointer const gives
-     * 532/536 B and 25 differing lines in st06; the pointed-to bytes are read-only. */
-    const s8 *game_work = PS1_P(s8, PS1_A(&D_800C1B10)); /* PS1-layout */
+    /* Game_work (the byte array D_800C1B10) as a one-use pointer: the asm holds its
+     * address from entry to the +0x51 entry-point read, no call between (11-02 ruling).
+     * A direct D_800C1B10[0x51] read gives 532/536 B and 25 differing lines. */
+    const s8 *game_work = D_800C1B10;
 
     switch (*Game_stage) {
     case 5:
@@ -1393,7 +1398,7 @@ void Stg_stage_slots_create(StgRec *rec) {
         rec->f03 = 0xFF;
         break;
     }
-    if (game_work[0x51] /* PS1-layout: Game_work entry point */ != 0) {
+    if (game_work[0x51] /* Game_work entry point */ != 0) {
         rec->f03 = 0xFF;
     }
     if (rec->f03 == 0xFF) {

@@ -33,7 +33,7 @@ s16 func_801054AC(StgRec *, s32);
 
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
-extern s8 D_800C1B10;
+extern s8 D_800C1B10[];
 
 
 void func_801018CC(void *arg0);
