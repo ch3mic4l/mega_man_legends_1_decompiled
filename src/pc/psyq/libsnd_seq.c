@@ -235,13 +235,14 @@ static int older(u32 a, u32 b) {
     return (s32)(a - b) < 0;
 }
 static int pick(int limit, int priority) {
+    u32 busy = held | pc_snd_spu_pending();   /* [A] a voice with a library key on/off still queued is not the sequencer's */
     int v, best = -1;
     u16 best_env = 0;
     for (v = 0; v < limit; v++)
-        if (!notes[v].active && !(held >> v & 1u) && voice_free(v)) return v;
+        if (!notes[v].active && !(busy >> v & 1u) && voice_free(v)) return v;
     for (v = 0; v < limit; v++) {
         u16 env;
-        if (notes[v].active || (held >> v & 1u)) continue;
+        if (notes[v].active || (busy >> v & 1u)) continue;
         env = pc_spu_voice_state(v).envx;
         if (best < 0 || env < best_env || (env == best_env && older(notes[v].off_tick, notes[best].off_tick))) {
             best = v;
@@ -250,7 +251,7 @@ static int pick(int limit, int priority) {
     }
     if (best >= 0) return best;
     for (v = 0; v < limit; v++) {
-        if (!notes[v].active || notes[v].tone.priority > priority) continue;
+        if (!notes[v].active || (busy >> v & 1u) || notes[v].tone.priority > priority) continue;
         if (best < 0 || notes[v].tone.priority < notes[best].tone.priority ||
             (notes[v].tone.priority == notes[best].tone.priority && older(notes[v].on_tick, notes[best].on_tick)))
             best = v;
@@ -275,6 +276,28 @@ static void note_on(int a, int s, int ch, int key, int velocity) {
         if (pc_spu_voice_set(v, &notes[v].params)) { notes[v].active = 0; continue; }
         pc_spu_key_on(1u << v);
     }
+}
+/* D9 S11 SsUtKeyOnV / SsUtKeyOffV (libsnd.c). [A] the voice leaves any sequence that held it (that sequence's later key off no
+ * longer touches it) and stays out of pick() until SsUtKeyOffV; its key on is queued to the next tick (pc_snd_spu_key_on). */
+int pc_snd_seq_util_on(int v, const PcSndTone *tone, u32 address, int key, int fine, int voll, int volr) {
+    PcSpuVoice p = {.set=PC_SPU_SET_ALL, .start=address, .repeat=address, .adsr1=tone->adsr1, .adsr2=tone->adsr2};
+    double pitch = 4096 * exp2((key - tone->center + (fine - tone->fine) / 128.0) / 12.0);
+    double gain = 16383.0 * tone->volume / 127 * tone->program_volume / 127 * tone->bank_volume / 127;
+
+    if (v < 0 || v >= PC_SPU_VOICES) return -1;
+    p.pitch = pitch >= PC_SPU_PITCH_MAX ? PC_SPU_PITCH_MAX : (u16)(pitch + 0.5);
+    p.vol_l = (u16)(gain * clamp(voll, 127) / 127 + 0.5);
+    p.vol_r = (u16)(gain * clamp(volr, 127) / 127 + 0.5);
+    if (pc_spu_voice_set(v, &p)) return -1;
+    notes[v].active = 0;
+    held |= 1u << v;
+    pc_snd_spu_key_on(1u << v);
+    return v;
+}
+void pc_snd_seq_util_off(int v) {
+    if (v < 0 || v >= PC_SPU_VOICES || !(held >> v & 1u)) return;
+    held &= ~(1u << v);
+    notes[v].off_tick = sound_tick;
 }
 static void update(int a, int s, int ch) {
     int v;
@@ -438,6 +461,7 @@ void pc_snd_seq_reset(void) {
     access_limit = track_limit = 0;
     tick_start = 0;
     sound_tick = 0;
+    held = 0;
     observer = NULL;
 }
 void pc_snd_seq_limits(int a, int s) { access_limit = clamp(a, ACCESS_MAX); track_limit = clamp(s, TRACK_MAX); }

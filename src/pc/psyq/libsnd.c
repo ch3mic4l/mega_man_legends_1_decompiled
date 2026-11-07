@@ -310,19 +310,47 @@ void SsSetRVol(s16 l_vol, s16 r_vol) {
 s16 SsUtKeyOffV(s16 vc) {
     pc_snd_note(PC_SND_SsUtKeyOffV, vc, 0, 0);
     if (vc >= 0 && vc < PC_SPU_VOICES) {
+        pc_snd_seq_util_off(vc);
         pc_snd_spu_key_off(1u << vc);
     }
     return 0;
+}
+
+static s32 vag_address(s16 vab, s16 vag);
+
+/* D9 S11, Psy-Q API completeness: [R] no game caller (the game's own sounds use SpuSetKeyOnWithAttr). [A] the voice is the caller's,
+ * inside the reservation or not; the tone's sample, ADSR and pitch are written at the call and the key on queued like SsUtKeyOffV's
+ * key off, reaching the SPU at the next sequencer tick (libspu.c, pc_snd_spu_key_on), where it cancels an off queued for the same
+ * voice. [A] fine is 1/128 semitone added to the tone's, voll/volr 0..127 scale the tone's gain, no pan law; the result is the
+ * voice, -1 for a voice outside 0..23 or a missing bank, program, tone or sample (S2 fixture: SsUtKeyOnV on a released voice).
+ * The record keeps the first four arguments (voice, bank, program, tone). */
+s16 SsUtKeyOnV(s16 vc, s16 vab, s16 prog, s16 tone, s16 note, s16 fine, s16 voll, s16 volr) {
+    PcSndTone t;
+    s32 address;
+
+    pc_snd_note4(PC_SND_SsUtKeyOnV, vc, vab, prog, tone);
+    if (vc < 0 || vc >= PC_SPU_VOICES || !pc_snd_bank_tone(vab, prog, tone, &t)) {
+        return -1;
+    }
+    address = vag_address(vab, t.vag);
+    if (address < 0) {
+        return -1;
+    }
+    return pc_snd_seq_util_on(vc, &t, (u32)address, note, fine, voll, volr);
 }
 
 /* [M] docs/sound-d9-study.md, contracts table: all 92 results equal base + 8*sum(sizes[0..vag-1]).
  * The argument is a 1-based VAG number from tone +0x16. [A] invalid bank or VAG (including zero) returns -1,
  * outside the valid SPU byte address range; original-library failures remain unmeasured. */
 s32 SsUtGetVagAddr(s16 vab, s16 vag) {
+    pc_snd_note(PC_SND_SsUtGetVagAddr, vab, vag, 0);
+    return vag_address(vab, vag);
+}
+
+static s32 vag_address(s16 vab, s16 vag) {
     u32 address;
     int i;
 
-    pc_snd_note(PC_SND_SsUtGetVagAddr, vab, vag, 0);
     if (!pc_snd_vab_open(vab) || vag < 1 || vag > vabs[vab].count) {
         return -1;
     }

@@ -17,6 +17,7 @@
 
 static u32 key_shadow;      /* bit n: voice n keyed on by the library and not keyed off since */
 static u32 pending_off;     /* SsUtKeyOffV requests not yet written to the SPU (pc_snd_spu_flush) */
+static u32 pending_on;      /* SsUtKeyOnV requests not yet written to the SPU (pc_snd_spu_flush; D9 S11) */
 static u16 vol_shadow[PC_SPU_VOICES][2];    /* the last volume registers the library wrote, per voice */
 static u16 adsr_shadow[PC_SPU_VOICES][2];   /* the last ADSR1/ADSR2 the library wrote, per voice */
 
@@ -25,6 +26,7 @@ void pc_snd_spu_reset(void) {
 
     key_shadow = 0;
     pending_off = 0;
+    pending_on = 0;
     for (v = 0; v < PC_SPU_VOICES; v++) {
         vol_shadow[v][0] = vol_shadow[v][1] = 0;
         adsr_shadow[v][0] = adsr_shadow[v][1] = 0;
@@ -38,13 +40,34 @@ void pc_snd_spu_key_off(u32 mask) {
     mask &= VOICE_MASK;
     key_shadow &= ~mask;
     pending_off |= mask;
+    pending_on &= ~mask;    /* [A] an off after an on in one tick: the voice never starts (S2 fixture: SsUtKeyOnV, SsUtKeyOffV, one frame) */
 }
 
+/* D9 S11, SsUtKeyOnV: the status rises at the call, as SsUtKeyOffV's drops at its call [A: by symmetry with the [M] key off; S2
+ * fixture: SsUtKeyOnV, then SpuGetKeyStatus in one frame], and the key on is queued with the key offs. [A] A key on in the same tick
+ * cancels the queued off of that voice, as SpuSetKey(1) and SpuSetKeyOnWithAttr do. */
+void pc_snd_spu_key_on(u32 mask) {
+    mask &= VOICE_MASK;
+    key_shadow |= mask;
+    pending_on |= mask;
+    pending_off &= ~mask;
+}
+
+/* The queued key offs reach the SPU, then the queued key ons [A: the masks are disjoint (each request cancels the other), so the order
+ * only matters for the KOFF/KON writes themselves; psx-spx "Key On": a key on starts the voice from its start address]. */
 void pc_snd_spu_flush(void) {
     if (pending_off != 0) {
         pc_spu_key_off(pending_off);
         pending_off = 0;
     }
+    if (pending_on != 0) {
+        pc_spu_key_on(pending_on);
+        pending_on = 0;
+    }
+}
+
+u32 pc_snd_spu_pending(void) {
+    return pending_off | pending_on;
 }
 
 u32 pc_snd_spu_key_shadow(void) {
@@ -71,10 +94,12 @@ void SpuSetKey(s32 on_off, u32 voice_bit) {
         pc_spu_key_on(mask);
         key_shadow |= mask;
         pending_off &= ~mask;
+        pending_on &= ~mask;    /* written now: the queued SsUtKeyOnV of these voices is done */
     } else if (on_off == 0) {
         pc_spu_key_off(mask);
         key_shadow &= ~mask;
         pending_off &= ~mask;
+        pending_on &= ~mask;    /* [A] an immediate off also drops a queued SsUtKeyOnV (S2 fixture: SsUtKeyOnV, SpuSetKey(0)) */
     }
 }
 
@@ -137,6 +162,7 @@ void SpuSetKeyOnWithAttr(const SpuVoiceAttrRecord *attr) {
         pc_spu_key_on(voices);
         key_shadow |= voices;
         pending_off &= ~voices;
+        pending_on &= ~voices;
     }
 }
 

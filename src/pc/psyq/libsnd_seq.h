@@ -15,6 +15,9 @@ NATIVE_ONLY(PcSndTone);
 int pc_snd_bank_tone(int bank, int program, int tone, PcSndTone *out);
 void pc_snd_seq_reset(void);
 void pc_snd_seq_limits(int accesses, int tracks);
+/* SsUtKeyOnV / SsUtKeyOffV's side of the allocator: program and claim a voice (key on queued), release the claim. */
+int pc_snd_seq_util_on(int voice, const PcSndTone *tone, u32 address, int note, int fine, int voll, int volr);
+void pc_snd_seq_util_off(int voice);
 
 /* Bounded native entry used by synthetic tests/tools. Game APIs lack a length: SEQ ends at EOT and SEP uses its
  * record lengths, with PS1 RAM as the outer bound. Nothing is copied or read past length. */
