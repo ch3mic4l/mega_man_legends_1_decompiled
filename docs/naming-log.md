@@ -3396,3 +3396,14 @@ Proposals retained without changing their functions:
 | `func_8010F47C` | `arg0` → `rec`, `sp10` → `frame_pad` | extent/layout lint |
 | `func_8010F674` | `arg0` → `rec`, `sp10` → `frame_pad` | extent/layout lint |
 | `func_8010F9F4` | `arg0` → `rec`, `sp10` → `frame_pad` | extent/layout lint |
+
+### src/ovl/st00/text_80106B10.c
+
+Applied local/parameter names (the symbols keep their names):
+
+| Function | Names |
+|---|---|
+| `func_801071C0` | `arg0` → `rec` |
+| `func_80107230` | `arg0` → `rec` |
+| `func_8010730C` | `arg0` → `rec` |
+| `func_80107384` | `arg0` → `record_bytes` |
