@@ -2,6 +2,7 @@
 #include "functest.h"
 #include "wraps.h"
 #include "common.h"
+#include "memmap.h"
 #include "ovl/stgrec.h"
 #include "runtime.h"
 #include <stdint.h>
@@ -84,7 +85,7 @@ static void run_case(Fn *fn, s32 *t_a1, s32 *t_s1, s32 *t_col, s32 *t_a0) {
     unsigned f09, idx, tabs, ai, bit, a72, f0e, bind, i;
     static const s32 answers[3] = { 0, 1, 0x10000 };
     static const u8 f0es[4] = { 0, 1, 2, 0xFF };
-    static const s32 vals[5] = { 0x12, 0x7FFFFFFE, -1, (s32)0x80000000u, 0x345 };
+    static const s32 vals[5] = { 0x12, 0x7FFFFFFE, -1, (s32)PS1_KSEG0_BASE, 0x345 };
 
     memcpy(save_r, rec, RSZ); memcpy(save_p, pl, PSZ); memcpy(save_c, cam, CSZ); memcpy(save_g, glb, GSZ);
     memcpy(save_col, col, sizeof save_col);
@@ -92,7 +93,7 @@ static void run_case(Fn *fn, s32 *t_a1, s32 *t_s1, s32 *t_col, s32 *t_a0) {
     memset(paths, 0, sizeof paths);
     for (i = 0; i < sizeof save_col; i++) col[i] = (u8)(i * 7u + 0x21); /* five 16-byte camera entries */
     ft_gen_hook = h_gen; ft_hook_pool = h_pool; ft_hook_Sce_flag_test = h_flag;
-    seed = 0x8011285Cu;
+    seed = PS1_KSEG0_BASE | 0x11285Cu;
     for (f09 = 0; f09 < 8; f09++) for (idx = 0; idx < 5; idx++) for (tabs = 0; tabs < 16; tabs++) for (ai = 0; ai < 3; ai++)
     for (bit = 0; bit < 2; bit++) for (a72 = 0; a72 < 2; a72++) for (f0e = 0; f0e < 4; f0e++) for (bind = 0; bind < 2; bind++) {
         s32 a1 = (tabs & 1) ? vals[idx] : NONE;

@@ -40,7 +40,7 @@ static void image(void) {
 static void poke(unsigned off, u8 v) { expected[off] = ps1ram[REC + off] = v; }
 static int holds(void) {
     u32 c; memcpy(&c, plimg + 0xC0, 4);
-    return plimg[0x76] != 0 && c == (0x80000000u | REC);
+    return plimg[0x76] != 0 && c == (PS1_KSEG0_BASE | REC);
 }
 static s8 e95c(void) { return (g16(R + 2) & 0xF) < (holds() ? 6u : 9u) ? 4 : 3; }
 static void pick(s8 v) {
@@ -138,7 +138,7 @@ static void exercise(unsigned seed) {
     static const u8 states[] = {0, 1, 1, 0, 2, 3, 0x80, 0xFF};
     static const u16 counts[] = {0, 1, 2, 0x8000, 0x7FFF, 0xFFFF};
     static const s32 ts[] = {0, 0x7F, -0x7F, 0x80, -0x80, 0x10010, -0x10080, 0x5FF, -0x5FF, 0x600, -0x600, 0x7FFF, -0x8000, 0x30000};
-    static const u32 f80s[] = {0, 0x1FFFFF, 0x200000, 0x11FFFFF, 0x1200000, 0xFFFFFFFFu, 0x80000000u};
+    static const u32 f80s[] = {0, 0x1FFFFF, 0x200000, 0x11FFFFF, 0x1200000, 0xFFFFFFFFu, PS1_KSEG0_BASE};
     unsigned i, st;
     u32 c;
     rng = seed;
@@ -153,7 +153,7 @@ static void exercise(unsigned seed) {
     memcpy(expected + 0x80, &f80s[next() % 7], 4);
     expected[0xA6] = (next() % 3) == 0 ? 0 : (u8)(next() | 1);
     plimg[0x76] = (next() % 3) == 0 ? 0 : (u8)(next() | 1);
-    c = (next() % 2) ? (0x80000000u | REC) : (0x80000000u | (REC + 4 * (next() % 4 + 1)));
+    c = (next() % 2) ? (PS1_KSEG0_BASE | REC) : (PS1_KSEG0_BASE | (REC + 4 * (next() % 4 + 1)));
     memcpy(plimg + 0xC0, &c, 4);
     ret_turn = (s32)(next() << 8) - 0x800000;
     ret_bear = (s32)(next() << 4) - 0x80000;
