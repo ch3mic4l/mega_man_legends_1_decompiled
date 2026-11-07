@@ -60,7 +60,9 @@ void SpuSetEnv(void *env) {
 
 /* [R] the game's one caller is func_8001B314: SpuSetKey(0, 0xFF8000), the direct-effect voices 15..23 off. on_off 1 keys the mask
  * on, 0 keys it off (SPU_ON / SPU_OFF), both written at once (psx-spx KON/KOFF). [A] any other on_off is ignored, as neither key
- * register is named by it (S2 fixture: SpuSetKey(2, m) and a status read). The shadow follows. */
+ * register is named by it (S2 fixture: SpuSetKey(2, m) and a status read). The shadow follows. [A] A key on drops the key off of
+ * the same voices that SsUtKeyOffV queued and the SPU has not seen yet, as SpuSetKeyOnWithAttr does (S2 fixture: SsUtKeyOffV, then
+ * SpuSetKey(1), in one frame). */
 void SpuSetKey(s32 on_off, u32 voice_bit) {
     u32 mask = voice_bit & VOICE_MASK;
 
@@ -68,6 +70,7 @@ void SpuSetKey(s32 on_off, u32 voice_bit) {
     if (on_off == 1) {
         pc_spu_key_on(mask);
         key_shadow |= mask;
+        pending_off &= ~mask;
     } else if (on_off == 0) {
         pc_spu_key_off(mask);
         key_shadow &= ~mask;

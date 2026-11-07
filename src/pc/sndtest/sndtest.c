@@ -637,6 +637,13 @@ static void test_spu_key_status(void) {
     pc_snd_seq_tick();
     EQ(pc_spu_voice_state(SE_VOICE).phase, PC_SPU_PHASE_ATTACK);
     EQ(SpuGetKeyStatus(1 << SE_VOICE), 1);
+    (void)render_peak(32);
+    EQ(SsUtKeyOffV(SE_VOICE), 0);
+    SpuSetKey(1, 1u << SE_VOICE);      /* SPU_ON in the same frame drops the queued key off too [A] */
+    pc_snd_seq_tick();
+    EQ(pc_spu_voice_state(SE_VOICE).phase, PC_SPU_PHASE_ATTACK);
+    EQ(SpuGetKeyStatus(1 << SE_VOICE), 1);
+    EQ(pc_snd_spu_key_shadow() & (1u << SE_VOICE), 1u << SE_VOICE);
     EQ(SsUtKeyOffV(24), 0);            /* no such voice: nothing */
     EQ(SsUtKeyOffV(-1), 0);
     EQ(pc_snd_spu_key_shadow(), 1u << SE_VOICE);
