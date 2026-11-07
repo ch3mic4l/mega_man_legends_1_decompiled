@@ -482,6 +482,7 @@ void *func_80108C70(void *arg0, s32 arg1, s16 arg2, s16 arg3, s32 arg4) {
  * func_8002FEA4(arg0, 0x6E, 0, 0); arg0 pos.y -= 0x3C; o pos = arg0 pos and o fix = pos x, y,
  * z << 16; word +0x9C of o = 0x20, word +0xA0 = 0x10, halfword +0x64 = arg0's f56; then arg0
  * pos = pos2, arg0 fix = fix2, and func_8001A050(0xB2, &pos). Returns whether o is non-NULL. */
+#ifdef NON_MATCHING
 s32 func_80108D50(StgRec *arg0) {
     u8 *temp_v0;
     StgMove *r;
@@ -501,6 +502,7 @@ s32 func_80108D50(StgRec *arg0) {
         m->fix.x = (s32)((u32)m->pos.x << 0x10);
         m->fix.y = (s32)((u32)m->pos.y << 0x10);
         m->fix.z = (s32)((u32)m->pos.z << 0x10);
+        /* device: carry temp across a store, refused 2026-11-02 */
         f56 = (u16)arg0->f56;
         *(u32 *)(temp_v0 + 0x9C) = 0x20; /* PS1-layout */
         *(u32 *)(temp_v0 + 0xA0) = 0x10; /* PS1-layout */
@@ -511,6 +513,9 @@ s32 func_80108D50(StgRec *arg0) {
     }
     return temp_v0 != NULL;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_80108D50);
+#endif
 
 extern u32 D_80115B34[];
 typedef void StgU8Fn(u8 *); /* D_80115B34 holds func_80109AEC, which takes the record as u8 * */
