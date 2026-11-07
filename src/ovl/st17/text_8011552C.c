@@ -1208,8 +1208,8 @@ extern u8 D_80121278[];
 
 /* When f10 == 0: D_800BBA90 = 0, the byte at D_800B51B0 &= 0xFD, func_8001EAE8(D_80121278),
  * func_80117A40(0, 2). */
-void func_80117264(StgRec *arg0) {
-    if (arg0->f10 == 0) {
+void func_80117264(StgRec *rec) {
+    if (rec->f10 == 0) {
         D_800BBA90 = 0;
         D_800B51B0[0] &= 0xFD;
         func_8001EAE8(D_80121278);
