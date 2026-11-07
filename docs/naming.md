@@ -2497,6 +2497,7 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 
 | `st03 0x80113DB8` | kept; `rec`, `record_bytes`, `first_node`, `second_node` | func | Loads two HED nodes, resets animation row counters and seeds countdowns; stage object kind and table ownership unknown (m7-solsw42 r1). |
 | `0x80065384` | `Save_image_seal` (proposed; was `func_80065384`) | func | behaviour (m7-solsw53, FUNCTIONAL): seals the save image in Cd_sector_ring with six random seeds, three checksums per block and four combined words before Card_slot_save_load writes the card file. The rename needs PC callers and fixture files outside this task's source pool. |
+| `st06 0x8010BCB0` | `Stg_player_in_front_box` | func | the same function as st05 `0x8010FD68`, st0c `0x80105620` and st12 `0x80104470`, which carry this name (identical asm, `tools/families.py`): the player lies in a box centred `ahead` units in front of the object along its heading, half-size `margin`. MATCHING; m7-names24 renamed the st06 copy only (its st06 callers and `include/ovl/st06_decls.h`) |
 
 ## Per-task naming notes
 
