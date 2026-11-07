@@ -946,10 +946,10 @@ void func_8010779C(StgRec *r) {
 s32 func_80048E6C(u8 *);
 /* f330 = 0; the halfword at +0x36E = (+0x36E + 0x40) & 0xFFF; pos.y = func_80048E6C, f20 rebuilt from it. */
 void func_80107828(StgRec *r) {
-    s16 ylevel;
+    s32 ylevel;
 
     r->f330 = 0;
-    *(u16 *)((u8 *)r + 0x36E) = (u16) ((*(u16 *)((u8 *)r + 0x36E) + 0x40) & 0xFFF); /* PS1-layout */
+    *(u16 *)((u8 *)r + 0x36E) = (*(u16 *)((u8 *)r + 0x36E) + 0x40) & 0xFFF; /* PS1-layout */
     ylevel = func_80048E6C((u8 *)r);
     r->pos.y = ylevel;
     r->f20 = (u32) ylevel << 0x10;
@@ -1309,14 +1309,14 @@ void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
 /* State 0: when the byte at +0xA4 is 0xF or 0x23: state 1, fAC = 0x15, func_80063BC8 (&pos, 2, 0, f0C + 6). State 1: when D_80098A58 >= 0, sub flags |= 1. */
 void func_80108384(StgRec *r) {
     u8 st;
-    u8 byteA4;
+    u32 byteA4;
 
     st = r->state;
     switch (st) {
     case 0:
         byteA4 = *((u8 *)r + 0xA4); /* PS1-layout */
         if ((byteA4 == 0xF) || (byteA4 == 0x23)) {
-            r->state = (u8) (st + 1);
+            r->state = st + 1;
             r->fAC = 0x15;
             func_80063BC8(PS1_A(&r->pos), 2, 0, r->f0C + 6);
         }
