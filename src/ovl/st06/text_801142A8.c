@@ -1444,12 +1444,12 @@ void func_80116AD4(void *arg0, void *arg1) {
 /* Copies pos/fix/rot to pos2/fix2/rot2 and fAC to fAD, then calls the handler D_8012587C[f08](r, D_800C4C48, r + 0x440). When fAC changed, func_800322A8(r, fAC, 0), else func_80032488(r). When pos.y >= -0x7FF, func_8002C8CC(r, 0x100, 0x200, 0). */
 void func_80116C20(ObjHdr *h) {
     StgRec *stg_rec = (StgRec *)h;
-    u8 anim_id;
+    u8 anim_id; /* u8: u32 or s32 differ in 1 line */
 
     ((StgMove *)stg_rec)->pos2 = ((StgMove *)stg_rec)->pos;
     ((StgMove *)stg_rec)->fix2 = ((StgMove *)stg_rec)->fix;
     ((StgMove *)stg_rec)->rot2 = ((StgMove *)stg_rec)->rot;
-    stg_rec->fAD = stg_rec->fAC;
+    stg_rec->fAD = stg_rec->fAC; /* fAC reread: a cached local differs in 48 lines, 264 -> 268 B */
     PS1_FN(StgFnScene, D_8012587C[stg_rec->f08])(stg_rec, D_800C4C48, (u8 *)stg_rec + 0x440); /* PS1-layout: dispatcher arg at +0x440 */
     anim_id = stg_rec->fAC;
     if (anim_id != stg_rec->fAD) {

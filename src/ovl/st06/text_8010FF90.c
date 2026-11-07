@@ -316,7 +316,7 @@ void func_801107A0(void *h) {
             sub->f3D = -1;
             stg->f09 = 5;
             stg->f03 = 0;
-            sub->f08 = (u32)sub->f06 % 0x70 + 0x10;
+            sub->f08 = (u32)sub->f06 % 0x70 + 0x10; /* f06 reread: a cached local differs in 28 lines, 692 -> 712 B */
             return;
         }
         if (stg->f03 == 0) {

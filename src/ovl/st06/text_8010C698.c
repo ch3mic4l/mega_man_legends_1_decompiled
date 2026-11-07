@@ -361,7 +361,7 @@ void func_8010D050(StgRec *r) {
  * func_8001A050(0x109, &pos). */
 void func_8010D0EC(StgRec *r) {
     u16 new_y;
-    u8 next_mode;
+    u8 next_mode; /* u8: u32 or s32 differ in 8 lines */
 
     func_8010C5C4(r);
     func_800322A8((u8 *)r, 3, rand() & 3);
@@ -399,7 +399,7 @@ void func_8010D180(StgRec *r) {
  * (+0x09) calls func_80032488(record); otherwise f09 becomes 1. */
 void func_8010D1F8(ObjHdr *h) {
     s32 fix_w;
-    u8 f09_val;
+    u8 f09_val; /* u8: u32 or s32 differ in 1 line */
 
     ((StgMove *)((StgRec *)h))->pos2 = ((StgMove *)((StgRec *)h))->pos;
     ((StgMove *)((StgRec *)h))->fix2.x = ((StgMove *)((StgRec *)h))->fix.x;

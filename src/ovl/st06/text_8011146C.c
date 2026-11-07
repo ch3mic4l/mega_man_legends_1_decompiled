@@ -194,7 +194,7 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", func_8011146C);
  * f08 = 2, f09 = 0, state and f0B = 0, func_800398F8(0x10, 0x400, 0x2000, record + 0x14). */
 void func_8011193C(StgRec *stg) {
     StgFx *new_fx;
-    s16 f46_new;
+    s16 f46_new; /* s16: s32 differs in 6 lines, 244 -> 236 B */
 
     if (stg->f0B == 0) {
         stg->f0B = 1;
@@ -592,7 +592,7 @@ s32 func_80112488(s32 value) {
  * func_80032488(record), else sets f09 = 1. */
 void func_801124BC(ObjHdr *h) {
     s32 fix_w;
-    u8 f09_val;
+    u8 f09_val; /* u8: u32 or s32 differ in 1 line */
 
     ((StgMove *)((StgRec *)h))->pos2 = ((StgMove *)((StgRec *)h))->pos;
     ((StgMove *)((StgRec *)h))->fix2.x = ((StgMove *)((StgRec *)h))->fix.x;

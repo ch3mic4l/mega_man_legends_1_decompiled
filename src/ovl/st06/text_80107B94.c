@@ -2067,7 +2067,7 @@ s32 func_8010BC20(u8 code) {
  * is 1, returns the byte D_80124E7C[f02]. */
 s16 func_8010BC60(StgRec *r, s32 value) {
     if ((u8)value != 1) {
-        if (r->f02 == 0x2A) {
+        if (r->f02 == 0x2A) { /* f02 reread: a cached local differs in 5 lines */
             return 0x40;
         }
         if (r->f02 == 5) {
