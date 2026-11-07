@@ -3517,7 +3517,7 @@ void func_80110964(StgRec *rec) {
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values); /* PS1-layout */
     rec->f78 = 0;
     if (rec->f03 & 0x80) {
-        /* kept as written: reread `arg0->f0F` x4 cached in a local changes 34 lines (504 -> 516 B) */
+        /* kept as written: reread `rec->f0F` x4 cached in a local changes 34 lines (504 -> 516 B) */
         *((u8 *)rec + 0x96) = D_8011B740[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
         *((u8 *)rec + 0x97) = D_8011B742[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
     } else {
@@ -3714,7 +3714,7 @@ void func_80110EDC(StgRec *rec) {
     rec->f9C = 0;
     if (*(s32 *)((u8 *)rec + 0x44) != 0 || rec->f48 != 0) { /* PS1-layout: the words +0x44/+0x46 */
         if (rec->f03 & 0x80) {
-            /* kept as written: reread `arg0->f0F` x4 cached in a local changes 39 lines (660 -> 664 B) */
+            /* kept as written: reread `rec->f0F` x4 cached in a local changes 39 lines (660 -> 664 B) */
             *((u8 *)rec + 0x96) = D_8011B740[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
             *((u8 *)rec + 0x97) = D_8011B742[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
         } else {
