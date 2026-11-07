@@ -1098,9 +1098,9 @@ extern u32 D_8011DF34[];
 
 /* Calls the handler D_8011DF34[f08] with the record, then clears the word at +0x35C. */
 void func_80107CDC(ObjHdr *h) {
-    StgRec *rec = (StgRec *)h;
-    PS1_FN(StgFn, D_8011DF34[rec->f08])(rec);
-    *(s32 *)&rec->f35C = 0;
+    StgRec *arg0 = (StgRec *)h;
+    PS1_FN(StgFn, D_8011DF34[arg0->f08])(arg0);
+    *(s32 *)&arg0->f35C = 0;
 }
 
 void func_80107E54(StgRec *);
