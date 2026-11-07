@@ -485,7 +485,7 @@ void func_801021D4();
 /* Sets up a stage 0e actor: clears its motion words, gives it the hit points of its kind record (byte +8 of D_80098844[f02]), the
  * colour 0x4210 and the address D_801102C8 (in f78 and f10), starts animation 0, then runs its per-frame handler func_801021D4 once. */
 #ifdef NON_MATCHING
-void func_80102104(StgRec *actor, s32 arg1, s32 arg2) {
+void func_80102104(StgRec *actor, s32 unused1, s32 unused2) {
     s32 hit_points;
 
     actor->f54 = 0;
