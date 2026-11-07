@@ -126,12 +126,13 @@ static void pitches_ranges_controls(void) {
     /* Live pan and sequence stereo gains, no other attenuation. */
     setup();bank();seq(AT,short_events,sizeof(short_events),60,1000000);EQ(SsSeqOpen(AT,0),0);SsSeqPlay(0,1,1);ticks(1);
     func_80070694(0,0,0,64);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.vol_l,0);EQ(p.vol_r,llround(16383.0*64/127));
-    /* No reservation drops notes; a full reservation drops rather than stealing, and an off frees its slot. */
+    /* No reservation drops notes; a full reservation steals (S11 rule 3 [A]: the new note of equal priority takes the oldest), and
+     * an off of a key the voice no longer plays leaves it alone. */
     {
         static const u8 full[]={0,0x90,60,127,0,61,127,2,60,0,0,62,127,2,0xFF,0x2F,0};
         setup();bank();SsSetReservedVoice(0);seq(AT,full,sizeof(full),60,1000000);
         EQ(SsSeqOpen(AT,0),0);SsSeqPlay(0,1,1);ticks(1);EQ(pc_snd_seq_voice(0,&p),0);
-        SsSetReservedVoice(1);SsSeqPlay(0,1,1);ticks(1);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.pitch,4096);
+        SsSetReservedVoice(1);SsSeqPlay(0,1,1);ticks(1);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.pitch,llround(4096*pow(2,1.0/12)));
         EQ(pc_snd_seq_voice(1,&p),0);ticks(1);EQ(pc_snd_seq_voice(0,&p),1);
         EQ(p.pitch,llround(4096*pow(2,2.0/12)));
     }

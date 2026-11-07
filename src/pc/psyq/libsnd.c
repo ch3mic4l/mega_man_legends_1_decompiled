@@ -393,7 +393,7 @@ void SsSetStereo(void) {
 }
 
 /* PS1-layout: public VH program records are 16 bytes (tone count +0, volume +1, pan +4); packed tone records
- * are 32 bytes (volume/pan +2/+3, centre/fine +4/+5, key bounds +6/+7, bends +12/+13, ADSR +16/+18, VAG +22).
+ * are 32 bytes (priority +0, volume/pan +2/+3, centre/fine +4/+5, key bounds +6/+7, bends +12/+13, ADSR +16/+18, VAG +22).
  * [P/A] Copy one public-format tone from S9's retained VH tables. Nonempty programs consume packed 0x200-byte
  * tone blocks; the program byte is the MIDI program number. Malformed counts/ranges never address outside the copy.
  * [A] program packing follows the public VH layout; S2 will measure tuning and gain details. */
@@ -404,7 +404,7 @@ int pc_snd_bank_tone(int bank, int program, int tone, PcSndTone *out) {
 
     if (!pc_snd_vab_open(bank) || program < 0 || program >= 128 || tone < 0 || tone >= 16) return 0;
     v = &vabs[bank];
-    /* PS1-layout: program count +0 and gains +1/+4; packed tone volume/pan +2/+3, centre/fine +4/+5,
+    /* PS1-layout: program count +0 and gains +1/+4; packed tone priority +0, volume/pan +2/+3, centre/fine +4/+5,
      * key bounds +6/+7, bends +12/+13, ADSR +16/+18 and VAG +22, as documented above. */
     p = v->programs + program * 16;
     if (p[0] > 16 || tone >= p[0]) return 0;
@@ -412,7 +412,7 @@ int pc_snd_bank_tone(int bank, int program, int tone, PcSndTone *out) {
     if (packed >= v->programs_count) return 0;
     t = v->tones + packed * 0x200 + tone * 32;
     if (t[6] > t[7] || t[7] > 127 || t[4] > 127 || t[5] > 127) return 0;
-    *out = (PcSndTone){.volume=t[2], .pan=t[3], .center=t[4], .fine=t[5], .low=t[6], .high=t[7],
+    *out = (PcSndTone){.priority=t[0], .volume=t[2], .pan=t[3], .center=t[4], .fine=t[5], .low=t[6], .high=t[7],
         .bend_down=t[12], .bend_up=t[13], .adsr1=le16(t+16), .adsr2=le16(t+18), .vag=le16(t+22),
         .program_volume=p[1], .program_pan=p[4], .bank_volume=v->volume, .bank_pan=v->pan};
     return 1;

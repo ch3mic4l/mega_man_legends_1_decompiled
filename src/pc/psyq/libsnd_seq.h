@@ -9,6 +9,7 @@ typedef struct {
     u8 volume, pan, center, fine, low, high, bend_down, bend_up;
     u8 program_volume, program_pan, bank_volume, bank_pan;
     u16 adsr1, adsr2, vag;
+    u8 priority;                /* VAB tone byte +0: the S11 stealing order */
 } PcSndTone;
 NATIVE_ONLY(PcSndTone);
 int pc_snd_bank_tone(int bank, int program, int tone, PcSndTone *out);
