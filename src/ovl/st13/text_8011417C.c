@@ -322,6 +322,7 @@ void func_801142D4(StgRec *rec) {
             rec->f0E = *PS1_P(u8, D_80118A98[rec->f0C]);
         }
         func_8002DD1C(buf, vec[2], 0);
+        /* PS1-layout: pair[1] is the pair's tile index byte (+1, read as s8); it selects the 8-byte row of D_801189E8, copied byte by byte into buf[0..7] */
         buf[0] = D_801189E8[(s8)pair[1]][0];
         buf[1] = D_801189E8[(s8)pair[1]][1];
         buf[2] = D_801189E8[(s8)pair[1]][2];
