@@ -67,7 +67,7 @@ extern s32 D_8012BA40[4];
  * f78 = 0, pos.y = func_80048E6C(record) and f20 = pos.y << 16, f10 = &D_8012540C, f6E, fB0, fB2 and fAC = 0, fAD = 0xFF. */
 #ifdef NON_MATCHING
 void func_801134B8(StgRec *r) {
-    s16 temp_v0;
+    s16 py;
 
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
@@ -76,9 +76,9 @@ void func_801134B8(StgRec *r) {
     *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout: a word store into the halfword pair at 0x15C */
     r->f15E = 0x4210;
     r->f78 = 0;
-    temp_v0 = func_80048E6C((u8 *)r);
-    r->pos.y = temp_v0;
-    r->f20 = (s32)((u32)temp_v0 << 0x10);
+    py = func_80048E6C((u8 *)r);
+    r->pos.y = py;
+    r->f20 = (s32)((u32)py << 0x10);
     r->f10 = (s32)PS1_A(D_8012540C);
     r->f6E = 0;
     r->fB0 = 0;
@@ -289,11 +289,11 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011335C", func_80113A1C);
 /* t = func_80031D5C(D_8012BA88, f56, f64); f56 = (f56 + t) & 0xFFF. Once t is 0 and func_8003A13C() is 0:
  * func_80063BC8(record + 0x14, 1, 0, f0C), func_800322A8(record, 8, 0), f09 = 1, f08 += 1. Else func_80032488(record). */
 void func_80113B34(StgRec *r) {
-    s16 temp_v0;
+    s16 turn_step;
 
-    temp_v0 = func_80031D5C((s32) D_8012BA88, (s32) r->f56, (s32) r->f64);
-    r->f56 = ((u16) r->f56 + temp_v0) & 0xFFF;
-    if ((((u32)temp_v0 << 0x10) == 0) && (func_8003A13C() == 0)) {
+    turn_step = func_80031D5C((s32) D_8012BA88, (s32) r->f56, (s32) r->f64);
+    r->f56 = ((u16) r->f56 + turn_step) & 0xFFF;
+    if ((((u32)turn_step << 0x10) == 0) && (func_8003A13C() == 0)) {
         func_80063BC8((s32)PS1_A((u8 *)r + 0x14), 1, 0, (s32) r->f0C); /* PS1-layout: the address of pos (+0x14) passed to func_80063BC8 as a byte pointer */
         func_800322A8((u8 *)r, 8, 0);
         r->f09 = 1;
@@ -317,13 +317,13 @@ void func_80113BDC(StgRec *r) {
 /* t = func_80031D5C(f5E, f56, f64); f56 = (f56 + t) & 0xFFF. When t is 0 and func_8003A13C() is 0: func_800322A8(record, 0, 0),
  * f09 = 0, D_800B526D &= 0x7F, Player_work f00 |= 2, f08 = 1. Else func_80032488(record). */
 void func_80113C40(StgRec *r) {
-    s16 temp_v0;
+    s16 turn_step;
     PL_WORK *pl;
 
-    temp_v0 = func_80031D5C(r->f5E, r->f56, r->f64);
-    r->f56 = (s16)(((u16)r->f56 + temp_v0) & 0xFFF);
+    turn_step = func_80031D5C(r->f5E, r->f56, r->f64);
+    r->f56 = (s16)(((u16)r->f56 + turn_step) & 0xFFF);
     pl = (PL_WORK *)D_800B51B0;
-    if ((((u32)temp_v0 << 0x10) == 0) && (func_8003A13C() == 0)) {
+    if ((((u32)turn_step << 0x10) == 0) && (func_8003A13C() == 0)) {
         func_800322A8((u8 *)r, 0, 0);
         r->f09 = 0;
         D_800B526D &= 0x7F;
