@@ -2730,7 +2730,7 @@ void func_8010EEB0(StgRec *r) {
         r->sub.f4 = left;
         if (((u32)left << 0x10) == 0) {
             r->fAC = 0;
-            r->f09 = (u8) (r->f09 + 1);
+            r->f09 = r->f09 + 1;
         }
     }
 }
