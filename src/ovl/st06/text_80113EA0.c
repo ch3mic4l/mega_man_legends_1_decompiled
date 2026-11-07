@@ -97,29 +97,29 @@ void func_801140DC(StgRec *rec) {
  * else state = 1. */
 void func_801140FC(ObjHdr *obj) {
     s32 fx, fy, fz;
-    s32 fix_w;
-    u8 state_val;
+    s32 temp_a1;
+    u8 temp_v0;
 
     *(Bytes8 *)&((StgMove *)((StgRec *)obj))->pos2 = *(Bytes8 *)&((StgMove *)((StgRec *)obj))->pos; /* PS1-layout */
     fx = ((StgMove *)((StgRec *)obj))->fix.x;
     fy = ((StgMove *)((StgRec *)obj))->fix.y;
     fz = ((StgMove *)((StgRec *)obj))->fix.z;
-    fix_w = ((StgMove *)((StgRec *)obj))->fix.w;
+    temp_a1 = ((StgMove *)((StgRec *)obj))->fix.w;
     ((StgMove *)((StgRec *)obj))->fix2.x = fx;
     ((StgMove *)((StgRec *)obj))->fix2.y = fy;
     ((StgMove *)((StgRec *)obj))->fix2.z = fz;
-    ((StgMove *)((StgRec *)obj))->fix2.w = fix_w;
+    ((StgMove *)((StgRec *)obj))->fix2.w = temp_a1;
     *(Bytes8 *)&((StgMove *)((StgRec *)obj))->rot2 = *(Bytes8 *)&((StgMove *)((StgRec *)obj))->rot; /* PS1-layout */
-    PS1_FN(StgFn3, D_80125464[((StgRec *)obj)->f08])(((StgRec *)obj), fix_w);
+    PS1_FN(StgFn3, D_80125464[((StgRec *)obj)->f08])(((StgRec *)obj), temp_a1);
     if (((StgRec *)obj)->f00 & 2) {
         func_8002C8CC((u8 *)((StgRec *)obj), 0x30, 0x200, 0);
     }
-    state_val = ((StgRec *)obj)->state;
-    if (state_val != 0) {
+    temp_v0 = ((StgRec *)obj)->state;
+    if (temp_v0 != 0) {
         func_80032488((u8 *)((StgRec *)obj));
         return;
     }
-    ((StgRec *)obj)->state = (u8)(state_val + 1);
+    ((StgRec *)obj)->state = (u8)(temp_v0 + 1);
 }
 
 /* Initialises the record: f64 = 0x80, ORs 2 into f00, func_8002F9C4(record, NULL), f158 = 0x02000200, the word at +0x15C = 0x200,

@@ -25,7 +25,7 @@
  * the player's f00, advance. 11: once it is clear, with t = the scene word +0x1C: t >= 0x103 advances, calls
  * func_8001F158 and sets mask 0x02 of the player's f00; t < 0x100 stores 0x100 there. 14: advance when scene byte 9 == 6.
  * 27: f02 = 0x14, f04 = 2, f03 = 0x80 and zeroes the words at +0x8 and +0xC. */
-void func_8010D2E8(StgRec *r, s32 spare) {
+void func_8010D2E8(StgRec *r, s32 arg1) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 n;
     u8 nx; /* the advanced step, stored once at the shared tail (a plain r->f08++ in each arm is not cross-jumped like the original) */
@@ -440,11 +440,11 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010D2E8", func_8010DD70);
 /* Adds func_80031D5C(D_8012BA30, f56, f64) to f56 (& 0xFFF). When that result is 0 as an s16 and func_8003A13C() == 0:
  * func_80063BC8(&pos, 3, 0, f0C), func_800322A8(rec, 8, 0), f09 = 1, f08 += 1 and return. Otherwise func_80032488(rec). */
 void func_8010DE88(StgRec *r) {
-    s16 delta;
+    s16 temp_v0;
 
-    delta = func_80031D5C((s32)D_8012BA30, (s32)r->f56, (s32)r->f64);
-    r->f56 = (s16)(((u16)r->f56 + delta) & 0xFFF);
-    if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
+    temp_v0 = func_80031D5C((s32)D_8012BA30, (s32)r->f56, (s32)r->f64);
+    r->f56 = (s16)(((u16)r->f56 + temp_v0) & 0xFFF);
+    if ((((u32)temp_v0 << 0x10) == 0) && (func_8003A13C() == 0)) {
         func_80063BC8((s32)PS1_A(&r->pos), 3, 0, (s32)r->f0C);
         func_800322A8((u8 *)r, 8, 0);
         r->f09 = 1;
@@ -470,13 +470,13 @@ void func_8010DF30(StgRec *r) {
  * func_800322A8(record, 0, 0), f09 = 0, clears mask 0x80 of D_800B526D, ORs 2 into the player's f00 and sets f08 = 1;
  * otherwise func_80032488(record). */
 void func_8010DF94(StgRec *r) {
-    s16 delta;
+    s16 temp_v0;
     PL_WORK *pl;
 
-    delta = func_80031D5C(r->f5E, r->f56, r->f64);
-    r->f56 = (s16)(((u16)r->f56 + delta) & 0xFFF);
+    temp_v0 = func_80031D5C(r->f5E, r->f56, r->f64);
+    r->f56 = (s16)(((u16)r->f56 + temp_v0) & 0xFFF);
     pl = (PL_WORK *)D_800B51B0;
-    if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
+    if ((((u32)temp_v0 << 0x10) == 0) && (func_8003A13C() == 0)) {
         func_800322A8((u8 *)r, 0, 0);
         r->f09 = 0;
         D_800B526D &= 0x7F;

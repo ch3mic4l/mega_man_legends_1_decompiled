@@ -21,7 +21,7 @@ void func_8010CC40(StgRec *arg0, s32 arg1);
 /* The same body as st1b func_801054DC (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add func_80031BEC(player pos, own pos, f56, f64) to f56, 4 and 5 play
  * animations 4 and 3, 6 hold 0x258 above the ground, 8 turn by func_80031D5C). `probe` is the value the probe helper fills in and its consumer reads; its meaning
  * is not read. The actor is unidentified, so it keeps its address name. */
-void func_8010C698(StgRec *actor, s32 param) {
+void func_8010C698(StgRec *actor, s32 arg1) {
     u32 probe;
     s32 turn;
     s32 ground_y;
@@ -206,31 +206,31 @@ void func_8010CAD8(StgRec *r, s32 param2) {
 }
 
 /* Sets the sub-record at +0x348 (StgSubTail): f18 = 0, the halfword at +0x1A = a turn value and the halfword at +0x1C = 0.
- * The turn value is ((rand() * halfword at scratchpad 0x2) & 0xF) - 8, times 4, when bits is 0; otherwise 0x10 if mask 0x1000 of
- * bits is set, and negated if mask 0x2000 is set; with neither mask it keeps the halfword at +0x362. */
-void func_8010CC40(StgRec *r, s32 bits) {
-    s32 shifted;
-    s32 neg_val;
-    u16 turn_val;
-    StgSubTail *subtail;
+ * The turn value is ((rand() * halfword at scratchpad 0x2) & 0xF) - 8, times 4, when arg1 is 0; otherwise 0x10 if mask 0x1000 of
+ * arg1 is set, and negated if mask 0x2000 is set; with neither mask it keeps the halfword at +0x362. */
+void func_8010CC40(StgRec *r, s32 arg1) {
+    s32 temp_a1;
+    s32 temp_v0;
+    u16 var_v1;
+    StgSubTail *temp_s0;
 
-    turn_val = (u16)r->f362;
-    subtail = (StgSubTail *)((u8 *)r + 0x348); /* PS1-layout: the sub-record at +0x348, viewed as StgSubTail */
-    if (bits == 0) {
-        turn_val = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
+    var_v1 = (u16)r->f362;
+    temp_s0 = (StgSubTail *)((u8 *)r + 0x348); /* PS1-layout: the sub-record at +0x348, viewed as StgSubTail */
+    if (arg1 == 0) {
+        var_v1 = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
     } else {
-        shifted = bits >> 0xC;
-        if (shifted & 1) {
-            turn_val = 0x10;
+        temp_a1 = arg1 >> 0xC;
+        if (temp_a1 & 1) {
+            var_v1 = 0x10;
         }
-        if (shifted & 2) {
-            neg_val = (s16)turn_val;
-            turn_val = -neg_val;
+        if (temp_a1 & 2) {
+            temp_v0 = (s16)var_v1;
+            var_v1 = -temp_v0;
         }
     }
-    subtail->f18 = 0;
-    *(s16 *)((u8 *)subtail + 0x1A) = turn_val; /* PS1-layout: the unnamed bytes at +0x1A of StgSubTail (pad1A) */
-    *(s16 *)((u8 *)subtail + 0x1C) = 0; /* PS1-layout: the unnamed bytes at +0x1C of StgSubTail (pad1A) */
+    temp_s0->f18 = 0;
+    *(s16 *)((u8 *)temp_s0 + 0x1A) = var_v1; /* PS1-layout: the unnamed bytes at +0x1A of StgSubTail (pad1A) */
+    *(s16 *)((u8 *)temp_s0 + 0x1C) = 0; /* PS1-layout: the unnamed bytes at +0x1C of StgSubTail (pad1A) */
 }
 
 s32 func_80030254(u8 *, StgRec *);
@@ -381,11 +381,11 @@ void func_8010D0EC(StgRec *r) {
  * func_8010CF7C(record, &sp10) returns non-zero, calls func_80032488(record). */
 void func_8010D180(StgRec *r) {
     u32 sp10;
-    u32 limit;
+    u32 temp_v0;
 
-    limit = (s16) func_80048E6C((u8 *)r) - 0x7D0;
-    sp10 = limit;
-    if ((u32) r->pos.y < limit) {
+    temp_v0 = (s16) func_80048E6C((u8 *)r) - 0x7D0;
+    sp10 = temp_v0;
+    if ((u32) r->pos.y < temp_v0) {
         func_80031824((u8 *)r);
     }
     r->f46 = (s16) (r->f46 - 0x10);

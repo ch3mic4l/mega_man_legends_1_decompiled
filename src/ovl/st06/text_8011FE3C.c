@@ -330,12 +330,12 @@ void Stg_facing_check(StgRec *obj) {
 /* Switch on the state byte (pl = Player_work). Case 0: state += 1, the words at +0x44 and +0x48 = 0, then falls into case 1. Case 1: when pl->f184 is this record, func_80063BC8(pos, 0, 0, f0C) and state += 1. Case 2: when D_800987B0[0] is 0, state = 1. */
 void func_801207D4(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 state_val = r->state;
-    s32 state_idx = state_val & 0xFF;
+    u8 temp_a0 = r->state;
+    s32 temp_v1 = temp_a0 & 0xFF;
 
-    switch (state_idx) {
+    switch (temp_v1) {
     case 0:
-        r->state = (u8)(state_val + 1);
+        r->state = (u8)(temp_a0 + 1);
         *(u32 *)((u8 *)r + 0x44) = 0; /* PS1-layout: a word over f44 and f46 */
         *(u32 *)((u8 *)r + 0x48) = 0; /* PS1-layout: a word over f48 and f4A */
         /* fallthrough */
