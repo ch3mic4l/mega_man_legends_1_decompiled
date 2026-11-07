@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 
 | lane | scope | state |
 |---|---|---|
+| swfix | m7-names34 r1: naming pass st02/st1b/st1e from bf096ee924; no master merge, other-branch and protected functions excluded | done 2026-11-07 (farm test pending): st02 seven functions and st1b seven functions with readable parameters and locals, st1e one stale comment name fixed, no symbol names; report .team/m7-names34-r1-report.md |
 | swfix | m7-names32 r1: naming pass st15/st16 from 3e93fce975; no master merge, other-branch and protected functions excluded | done: st15 six handler parameters readable, st15/st16 already fully commented, no symbol names; report .team/m7-names32-r1-report.md |
 | swfix | m7-names30 r1: naming-only st11 then st12 from 273a57da25; no master merge, other-branch and protected functions excluded | done: comments + readable locals/parameters, no symbol names; r2 shortened the func_80106D00/func_80107364 comments; reports .team/m7-names30-r1-report.md, .team/m7-names30-r2-report.md |
 | lane4 | m7-names23 r1: naming-only st03 then st09 from 8e9049324; no master merge, busy and protected functions excluded | naming-only pass done: 2 human comments (st09), readable locals/parameters in 22 st03 and 68 st09 functions, no symbol names; skipped (other lanes, code-form lint) and left work in .team/m7-names23-r1-report.md; renames in docs/naming-log.md |
