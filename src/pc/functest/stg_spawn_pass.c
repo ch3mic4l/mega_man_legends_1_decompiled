@@ -194,7 +194,7 @@ static int tr_shape(const char *name, const char *what, const Ev *t, int n, cons
         if (i + 3 >= n)
             goto bad;
         memcpy(&w, img + r + 0x30, 4);
-        if (t[i + 1].kind != EV_F9C4 || t[i + 1].a != r || t[i + 1].b != r + 3 || t[i + 2].kind != EV_ROTY || t[i + 2].a != (u32)((s32)(s8)img[r + 0xC] << 10) ||
+        if (t[i + 1].kind != EV_F9C4 || t[i + 1].a != r || t[i + 1].b != r + 3 || t[i + 2].kind != EV_ROTY || t[i + 2].a != ((u32)(s32)(s8)img[r + 0xC] << 10) ||
             t[i + 2].b != r + 0x18 || t[i + 3].kind != EV_LOOKUP || t[i + 3].b != w)
             goto bad;
         (*made)++;
