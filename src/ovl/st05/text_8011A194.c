@@ -4033,11 +4033,11 @@ void func_80120724(StgRec *rec) {
         func_8002CA10(&rec->pos, 0x30, 0x200, 0);
     }
     if ((rec->f0B != 0) && (rec->pos.y < 0)) {
-        /* Caching arg0->f44: formlint 17 differing lines. */
+        /* Caching rec->f44: formlint 17 differing lines. */
         rec->f44 = rec->f44 + rec->f4C;
-        /* Caching arg0->f46: formlint 16 differing lines. */
+        /* Caching rec->f46: formlint 16 differing lines. */
         rec->f46 = rec->f46 + rec->f4E;
-        /* Caching arg0->f48: formlint 21 differing lines. */
+        /* Caching rec->f48: formlint 21 differing lines. */
         rec->f48 = rec->f48 + rec->f50;
         rec->f1C = rec->f1C + (s32)((u32)(s32)rec->f44 << 8);
         rec->f20 = rec->f20 + ((u32)(s32)rec->f46 << 8);
@@ -4668,7 +4668,7 @@ void func_80121B70(StgRec *rec) {
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values); /* PS1-layout */
     rec->f78 = 0;
     if (rec->f03 & 0x80) {
-        /* kept as written: reread `arg0->f0F` x4 cached in a local changes 34 lines (504 -> 516 B) */
+        /* kept as written: reread `rec->f0F` x4 cached in a local changes 34 lines (504 -> 516 B) */
         *((u8 *)rec + 0x96) = D_80132158[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
         *((u8 *)rec + 0x97) = D_8013215A[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
     } else {
@@ -4755,7 +4755,7 @@ body:
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     rec->f8C = 0x2C808080;
     if (rec->f03 & 0x80) {
-        /* kept as written: reread `arg0->f0F` x4 cached in a local changes 23 lines (628 -> 604 B) */
+        /* kept as written: reread `rec->f0F` x4 cached in a local changes 23 lines (628 -> 604 B) */
         *((u8 *)rec + 0x96) = D_80132158[(s8)rec->f0F * 2]; /* PS1-layout */
         *((u8 *)rec + 0x97) = D_8013215A[(s8)rec->f0F * 2]; /* PS1-layout */
     } else {
@@ -4876,7 +4876,7 @@ void func_801220E8(StgRec *rec) {
     rec->f9C = 0;
     if (*(s32 *)((u8 *)rec + 0x44) != 0 || rec->f48 != 0) { /* PS1-layout: the words +0x44/+0x46 */
         if (rec->f03 & 0x80) {
-            /* kept as written: reread `arg0->f0F` x4 cached in a local changes 39 lines (660 -> 664 B) */
+            /* kept as written: reread `rec->f0F` x4 cached in a local changes 39 lines (660 -> 664 B) */
             *((u8 *)rec + 0x96) = D_80132158[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
             *((u8 *)rec + 0x97) = D_8013215A[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
         } else {
@@ -4937,7 +4937,7 @@ void func_8012237C(StgRec *rec) {
     m->fix2 = m->fix;
     m->pos2 = m->pos;
     if (rec->f03 & 0x80) {
-        /* kept as written: reread `arg0->f0F` x4 cached in a local changes 19 lines (332 -> 300 B) */
+        /* kept as written: reread `rec->f0F` x4 cached in a local changes 19 lines (332 -> 300 B) */
         *((u8 *)rec + 0x96) = D_80132158[(s8)rec->f0F * 2]; /* PS1-layout */
         *((u8 *)rec + 0x97) = D_8013215A[(s8)rec->f0F * 2]; /* PS1-layout */
     } else {
@@ -6395,7 +6395,7 @@ void func_801251FC(StgRec *rec) {
     ((StgMove *)rec)->rot.x = ((StgMove *)rec)->rot.x + 0x200;
     ((StgMove *)rec)->rot.y = ((StgMove *)rec)->rot.y + 0x100;
     func_80124E28((u8 *)rec, 0x200);
-    /* Caching arg0->f46: formlint 12 differing lines, size 344 -> 340 B. */
+    /* Caching rec->f46: formlint 12 differing lines, size 344 -> 340 B. */
     rec->f46 = rec->f46 + rec->f4E;
     ((StgMove *)rec)->fix.x = ((StgMove *)rec)->fix.x + (s32)((u32)rec->f44 << 12);
     ((StgMove *)rec)->fix.z = ((StgMove *)rec)->fix.z + (s32)((u32)rec->f48 << 12);
