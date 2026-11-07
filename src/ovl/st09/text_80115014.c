@@ -799,6 +799,9 @@ void func_8011656C(StgRec *r) {
     *(u16 *)((u8 *)r + 0x108) = st; /* PS1-layout */
 }
 
+/* When f56 equals the halfword at +0xD6 it calls func_8011600C and returns. Otherwise a nonzero f54 steps by 0x20 (up from
+ * 0x800, else down), mask 0xFFF, and f56 steps by 0x40 toward the halfword at +0xD6 (down when that is below f56, else up),
+ * mask 0xFFF. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8011661C(StgRec *r) {
