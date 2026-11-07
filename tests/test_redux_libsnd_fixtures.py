@@ -172,6 +172,14 @@ def drop(pattern):
     return lambda t: "".join(ln for ln in t.splitlines(True) if not re.match(pattern, ln))
 
 
+def shift_window(text, k):
+    """Move d_tick's suppressed window k vblanks later (earlier for k < 0), its length kept."""
+    def line(t):
+        sup = int(8 + 1 + k <= t <= 8 + 10 + k)
+        return f"fx tick d_tick t={t} tbyt={1 - sup} half=0 trap={1 - sup} suppressed={sup}"
+    return re.sub(r"fx tick d_tick t=(\d+) .*", lambda m: line(int(m.group(1))), text)
+
+
 def test_a_log_measured_as_planned_has_no_problem():
     assert plan_problems(lambda t: t) == []
     assert rf.fixture_problems(rf.parse_fixture_log(FLOG), NAMES) == []       # bare names: the structural checks only
@@ -203,7 +211,9 @@ def test_a_log_measured_as_planned_has_no_problem():
      "a_rep1: 1 suppressed tick(s), none planned"),
     (drop(r"fx tick d_tick .*suppressed=1"), "d_tick: no suppressed tick observed, 10 planned from t=8"),
     (lambda t: t.replace("fx tick d_tick t=18 tbyt=0 half=0 trap=0 suppressed=1", "fx tick d_tick t=18 tbyt=1 half=0 trap=1 suppressed=0"),
-     "d_tick: suppressed ticks at t=9..17 (9), planned 10 in one run after t=8"),
+     "d_tick: suppressed ticks at t=9..17 (9), planned t=9..18 (10 vblanks from t=8, each logged 1 vblank later)"),
+    (lambda t: shift_window(t, 1), "d_tick: suppressed ticks at t=10..19 (10), planned t=9..18 (10 vblanks from t=8, each logged 1 vblank later)"),     # the right length, late
+    (lambda t: shift_window(t, -1), "d_tick: suppressed ticks at t=8..17 (10), planned t=9..18 (10 vblanks from t=8, each logged 1 vblank later)"),     # early: the offset unread
     (lambda t: t.replace("fx tick d_tick t=12 tbyt=0 half=0 trap=0 suppressed=1", "fx tick d_tick t=12 tbyt=1 half=0 trap=0 suppressed=1"),
      "d_tick: the tick ran on a suppressed vblank"),
     (lambda t: "".join(ln.replace("tbyt=1", "tbyt=0") if ln.startswith("fx tick d_tick") else ln for ln in t.splitlines(True)),
@@ -420,6 +430,7 @@ def test_problems_in_agreeing_runs_still_exit_1(world, monkeypatch, capsys):
     (drop(r"fx (call|ret) b_pause SsSeqPlay t=8 "), "b_pause: calls SsSeqOpen SsSeqPlay SsSeqPlay SsSeqClose"),   # a planned play
     (drop(r"fx (eos|ks) "), "a_rep1: no SsIsEos sample"),                                                          # every status sample
     (drop(r"fx tick d_tick .*suppressed=1"), "d_tick: no suppressed tick observed"),                              # the suppressed ticks
+    (lambda t: shift_window(t, 10), "d_tick: suppressed ticks at t=19..28 (10), planned t=9..18"),       # the window shifted
     (lambda t: re.sub(r"fx poll \S+ t=([6-9]|\d\d+) .*\n", "", t),     # the initial samples kept, later polling gone
      "a_rep1: SsIsEos not polled for t=5..88"),
     (lambda t: re.sub(r"(fx poll c_ks t=(\d\d+) eos=\d) ks=0x000001", r"\1 ks=0x000000", t),   # voice 0 polled until t=8 only

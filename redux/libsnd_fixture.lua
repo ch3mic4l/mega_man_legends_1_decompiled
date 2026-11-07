@@ -37,7 +37,9 @@
 --   fx ks <fx> t=<t> voice=<v> v=<n> envx=0x....   (every change of either, per voice; t = the polled frame's)
 --   fx poll <fx> t=<t> eos=<0|1> ks=0x......       (once per polled frame, after its polls: eos=1 SsIsEos returned, ks = the
 --                                                   voices whose key status and ENVX reads returned; no line = nothing polled)
---   fx tick <fx> t=<t> tbyt=<n> half=<n> trap=<n> suppressed=<n>   (per vsync inside a fixture)
+--   fx tick <fx> t=<t> tbyt=<n> half=<n> trap=<n> suppressed=<n>   (per vsync inside a fixture; written after the vblank
+--                                                   counter advanced, so what was counted while t_now() was T reads t=T+1:
+--                                                   suppress = { from, n } is logged at t=from+1..from+n)
 --   fx end <fx> t=<t>        fx drop <fx> reason=<text>        fx incomplete <fx> t=<t>
 --   region foreign_writes=<n> seq_intact=<0|1> slots_intact=<0|1>
 --   done errors=<n> fixtures=<n> calls=<n>

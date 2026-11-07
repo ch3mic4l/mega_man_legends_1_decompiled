@@ -26,7 +26,8 @@ Each fixture log is also checked against the plan (the Lua side skips a step who
 planned calls in order, each within CALL_SLACK vblanks of its frame with its planned arguments and its return; the polls (one
 `fx poll` line per polled frame, so an unchanged value reads apart from a poll that never ran): SsIsEos in every game frame from
 the open's to the close's, each keyed voice's key status and ENVX in every game frame from its first key-on's to the end, every
-sample on a poll line; one tick observation per vblank; and the planned suppressed window, no other.
+sample on a poll line; one tick observation per vblank; and the planned suppressed window exactly, no other (its
+start and end, logged TICK_REPORT_OFFSET = 1 vblank late).
 
 Exit status: 0 every run passed the smoke, logged every fixture cleanly and as planned and the runs agree; 1 a run failed, a fixture
 log is incomplete, has errors or misses a planned call or measurement (even when the runs agree), or the runs disagree (summary.json and figures.txt are still written when every log parsed); 2 setup error
@@ -56,6 +57,10 @@ REGION = 0x200
 SEQ_OFFSET = 0x100
 DEFAULT_SCRATCH = 0x800D8400      # the tail of main's last BSS object, zero and unwritten through the menu (checked by the Lua side)
 RAM_END = 0x80200000
+# A tick line is written by the GPU::Vsync listener after the probe's vblank counter has advanced, so what was counted (or
+# suppressed) while the fixture frame was t is logged at t+1: the planned window from F for N vblanks is logged at t=F+1..F+N.
+# The offset is fixed by the listener order, the same every vblank and run, so the window is checked exactly, no tolerance.
+TICK_REPORT_OFFSET = 1
 
 QUESTIONS = {"a": "SEQ repeats", "b": "pause and close", "c": "key status and ENVX", "d": "tick across suppressed vblanks"}
 
@@ -381,9 +386,10 @@ def plan_problems(name, f, spec):
         out.append(f"{name}: no suppressed tick observed, {window['n']} planned from t={window['from']}")
     else:
         ts = [k["t"] for k in sup]
-        if len(sup) != window["n"] or ts != list(range(ts[0], ts[0] + len(ts))) or ts[0] <= window["from"]:
-            out.append(f"{name}: suppressed ticks at t={ts[0]}..{ts[-1]} ({len(sup)}), planned {window['n']} "
-                       f"in one run after t={window['from']}")
+        lo, hi = window["from"] + TICK_REPORT_OFFSET, window["from"] + window["n"] - 1 + TICK_REPORT_OFFSET
+        if ts != list(range(lo, hi + 1)):
+            out.append(f"{name}: suppressed ticks at t={ts[0]}..{ts[-1]} ({len(sup)}), planned t={lo}..{hi} ({window['n']} "
+                       f"vblanks from t={window['from']}, each logged {TICK_REPORT_OFFSET} vblank later)")
         if any(k["tbyt"] for k in sup):
             out.append(f"{name}: the tick ran on a suppressed vblank")
         if not any(k["tbyt"] for k in ticks if k["t"] < ts[0]) or not any(k["tbyt"] for k in ticks if k["t"] > ts[-1]):
