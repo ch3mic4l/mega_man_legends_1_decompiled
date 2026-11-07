@@ -55,6 +55,14 @@ s32 pc_snd_seq_table_max(void);
 int pc_snd_seq_open(s32 acc);
 int pc_snd_seq_playing(s32 acc, s32 seq);
 
+/* libspu.c's library state (D9 S8): the 24-bit key shadow SpuGetKeyStatus answers from, and the key offs SsUtKeyOffV queued.
+ * reset clears both (pc_snd_reset calls it); key_off clears the shadow bits now and queues the SPU key off; flush writes the queued
+ * key offs (pc_snd_seq_tick calls it first); key_shadow reads the shadow, for the tests. */
+void pc_snd_spu_reset(void);
+void pc_snd_spu_key_off(u32 mask);
+void pc_snd_spu_flush(void);
+u32 pc_snd_spu_key_shadow(void);
+
 /* the open banks' transfer state, for the tests: 1 while bank `id` is open, with the bytes the transfer still expects */
 int pc_snd_vab_open(s32 id);
 u32 pc_snd_vab_remaining(s32 id);

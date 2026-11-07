@@ -403,7 +403,7 @@ static void test_seven_banks(void) {
 }
 
 static void test_simple_returns_and_records(void) {
-    SpuVoiceAttrHead attr = {0x20000, 0x60093};
+    SpuVoiceAttrRecord attr = {.voice = 0x20000, .mask = 0x60093};
 
     pc_snd_reset();
     EQ(SsVabTransCompleted(1), 1);
@@ -470,6 +470,284 @@ static void test_simple_returns_and_records(void) {
     pc_snd_reset();
     EQ(pc_snd_record(PC_SND_SsInit)->calls, 0);
     EQ(pc_snd_reserved_voices(), 0);
+}
+
+/* ---- D9 S8: the libspu HLE drives the software SPU (src/pc/psyq/libspu.c) ---- */
+
+#define SE_ADDR 0x1000u                /* a synthetic sample: one looping ADPCM block (shift 0, filter 0, nibbles 7) */
+#define SE_ADDR2 0x2000u
+#define SE_VOICE 17
+#define SE_ADSR1 0x000Fu               /* attack linear, shift 0 step +7 (fastest); decay shift 0; sustain level Fh (max) */
+#define SE_ADSR2 0x1FC0u               /* sustain rate all ones (holds); release linear, shift 0 (fastest) */
+
+static void se_setup(void) {
+    u8 block[16];
+
+    pc_snd_reset();
+    pc_spu_reset();
+    memset(block, 0x77, sizeof block);
+    block[0] = 0x00;
+    block[1] = 0x07;                   /* START | REPEAT | END: loops on itself */
+    EQ(pc_spu_write(SE_ADDR, block, sizeof block), 0);
+    EQ(pc_spu_write(SE_ADDR2, block, sizeof block), 0);
+    SsSetMVol(0x7F, 0x7F);
+}
+
+static SpuVoiceAttrRecord se_record(u32 voices, u32 mask, u32 addr) {
+    SpuVoiceAttrRecord a;
+
+    memset(&a, 0, sizeof a);
+    a.voice = voices;
+    a.mask = mask;
+    a.left = 0x3FFF;
+    a.right = 0x2000;
+    a.pitch = 0x1000;
+    a.addr = addr;
+    a.adsr1 = SE_ADSR1;
+    a.adsr2 = SE_ADSR2;
+    return a;
+}
+
+/* Render n frames; returns the largest |sample| seen. */
+static int render_peak(unsigned n) {
+    int16_t buf[2 * 64];
+    int peak = 0;
+    unsigned i;
+
+    while (n > 0) {
+        unsigned k = n > 64 ? 64 : n;
+        pc_spu_render(buf, k);
+        for (i = 0; i < 2 * k; i++) {
+            int s = buf[i] < 0 ? -buf[i] : buf[i];
+            if (s > peak) {
+                peak = s;
+            }
+        }
+        n -= k;
+    }
+    return peak;
+}
+
+/* The direct SE path (func_8001A744's record): the voice gets the address, pitch, volumes and ADSR, plays, and SpuSetKey(0)
+ * releases it to silence. */
+static void test_spu_se_path(void) {
+    SpuVoiceAttrRecord a = se_record(1u << SE_VOICE, 0x60093, SE_ADDR);
+    PcSpuVoiceState st;
+    int16_t lr[2];
+
+    se_setup();
+    SpuSetKeyOnWithAttr(&a);
+    st = pc_spu_voice_state(SE_VOICE);
+    EQ(st.phase, PC_SPU_PHASE_ATTACK);
+    EQ(st.current, SE_ADDR);
+    EQ(SpuGetKeyStatus(1 << SE_VOICE), 1);
+    EQ(SpuGetKeyStatus(1 << (SE_VOICE + 1)), 0);
+    EQ(render_peak(32) > 0, 1);
+    pc_spu_volume_level(SE_VOICE, lr); /* a direct volume takes effect at the next rendered frame */
+    EQ(lr[0], 0x7FFE);                 /* the register 3FFFh, a direct volume: level = register << 1 (psx-spx) */
+    EQ(lr[1], 0x4000);
+    st = pc_spu_voice_state(SE_VOICE);
+    EQ(st.phase, PC_SPU_PHASE_SUSTAIN); /* the fastest attack and a sustain level of max reach sustain within 32 ticks */
+    EQ(st.envx, 0x7FFF);
+    EQ(st.repeat, SE_ADDR);            /* the block's REPEAT|START flag set the loop address: the pitch reached the block */
+    EQ(pc_spu_voice_state(SE_VOICE - 1).phase, PC_SPU_PHASE_OFF);  /* a voice outside attr->voice is not keyed */
+
+    SpuSetKey(0, 1u << SE_VOICE);
+    EQ(pc_spu_voice_state(SE_VOICE).phase, PC_SPU_PHASE_RELEASE);
+    EQ(SpuGetKeyStatus(1 << SE_VOICE), 0);   /* released (mutant 2: 1 for a released voice) */
+    EQ(render_peak(4) > 0, 1);         /* the release is still heard for its first ticks */
+    (void)render_peak(16);
+    st = pc_spu_voice_state(SE_VOICE);
+    EQ(st.phase, PC_SPU_PHASE_OFF);
+    EQ(st.envx, 0);
+    EQ(render_peak(16), 0);
+    EQ(SpuGetKeyStatus(1 << SE_VOICE), 0);
+}
+
+/* attr->mask selects the fields: a field it does not name keeps the last value (mutant 1: every field written). */
+static void test_spu_field_mask(void) {
+    SpuVoiceAttrRecord a = se_record(1u << SE_VOICE, 0x60093, SE_ADDR);
+    SpuVoiceAttrRecord b = se_record(1u << SE_VOICE, SPU_ATTR_PITCH | SPU_ATTR_ADSR1 | SPU_ATTR_ADSR2, SE_ADDR2);
+    int16_t lr[2], out[2];
+
+    se_setup();
+    SpuSetKeyOnWithAttr(&a);
+    b.left = 0x1000;
+    b.right = 0x1000;
+    SpuSetKeyOnWithAttr(&b);           /* no address and no volume bits: the old start address and volumes stay */
+    EQ(pc_spu_voice_state(SE_VOICE).current, SE_ADDR);
+    pc_spu_render(out, 1);
+    pc_spu_volume_level(SE_VOICE, lr);
+    EQ(lr[0], 0x7FFE);
+    EQ(lr[1], 0x4000);
+
+    b.mask = SPU_ATTR_VOL_L | SPU_ATTR_ADDR;   /* one volume alone: the other stays as the library last wrote it [A] */
+    SpuSetKeyOnWithAttr(&b);
+    EQ(pc_spu_voice_state(SE_VOICE).current, SE_ADDR2);
+    pc_spu_render(out, 1);
+    pc_spu_volume_level(SE_VOICE, lr);
+    EQ(lr[0], 0x2000);
+    EQ(lr[1], 0x4000);
+
+    /* two voices in one record: both programmed and keyed */
+    a = se_record((1u << 3) | (1u << 20), 0x60093, SE_ADDR2);
+    SpuSetKeyOnWithAttr(&a);
+    EQ(pc_spu_voice_state(3).current, SE_ADDR2);
+    EQ(pc_spu_voice_state(20).current, SE_ADDR2);
+    EQ(pc_spu_voice_state(4).phase, PC_SPU_PHASE_OFF);
+    EQ(pc_snd_spu_key_shadow(), (1u << 3) | (1u << 20) | (1u << SE_VOICE));
+    EQ(SpuGetKeyStatus((1 << 3) | (1 << 4)), 1);   /* several voices: the lowest answers [A] */
+    EQ(SpuGetKeyStatus((1 << 4) | (1 << 20)), 0);
+    EQ(SpuGetKeyStatus(0), 0);
+    EQ(SpuGetKeyStatus(1 << 24), 0);   /* bits past voice 23 name no voice */
+
+    SpuSetKey(1, 1u << 5);             /* SPU_ON keys on without new registers */
+    EQ(pc_spu_voice_state(5).phase, PC_SPU_PHASE_ATTACK);
+    EQ(SpuGetKeyStatus(1 << 5), 1);
+    SpuSetKey(2, 1u << 5);             /* [A] neither ON nor OFF: ignored */
+    EQ(SpuGetKeyStatus(1 << 5), 1);
+    EQ(pc_spu_voice_state(5).phase, PC_SPU_PHASE_ATTACK);
+    SpuSetKey(0, ALL_VOICES);          /* func_8001B314's call shape (here all voices) */
+    EQ(pc_snd_spu_key_shadow(), 0);
+    EQ(pc_spu_voice_state(20).phase, PC_SPU_PHASE_RELEASE);
+}
+
+/* The pitch the record gives is the voice's step: at 0800h the counter moves half a sample per tick (psx-spx "Pitch Counter"),
+ * so the 28-sample block lasts exactly 56 ticks. A later record changes the pitch only with its mask bit (mutant: pitch 1000h
+ * always). */
+static void test_spu_pitch(void) {
+    SpuVoiceAttrRecord a = se_record(1u << SE_VOICE, 0x60093, SE_ADDR);
+    SpuVoiceAttrRecord b;
+    PcSpuVoiceState st;
+
+    se_setup();
+    a.pitch = 0x0800;
+    SpuSetKeyOnWithAttr(&a);
+    EQ(pc_spu_voice_state(SE_VOICE).counter, 0);
+    (void)render_peak(10);
+    EQ(pc_spu_voice_state(SE_VOICE).counter, 10u * 0x0800u);
+    (void)render_peak(45);
+    st = pc_spu_voice_state(SE_VOICE);
+    EQ(st.counter, 55u * 0x0800u);     /* still inside the first block */
+    EQ(st.endx, 0);
+    (void)render_peak(1);
+    st = pc_spu_voice_state(SE_VOICE);
+    EQ(st.counter, 0);                 /* tick 56: the block (28 << 12) is left, its Loop End sets ENDX */
+    EQ(st.endx, 1);
+    EQ(st.current, SE_ADDR);
+
+    b = se_record(1u << SE_VOICE, SPU_ATTR_PITCH, SE_ADDR);
+    b.pitch = 0x0400;                  /* the pitch bit present: the new pitch, from a counter of 0 at the key on */
+    SpuSetKeyOnWithAttr(&b);
+    (void)render_peak(10);
+    EQ(pc_spu_voice_state(SE_VOICE).counter, 10u * 0x0400u);
+
+    b.mask = SPU_ATTR_ADDR;            /* the pitch bit absent: 0400h stays, the record's 0C00h is not written */
+    b.pitch = 0x0C00;
+    SpuSetKeyOnWithAttr(&b);
+    (void)render_peak(10);
+    EQ(pc_spu_voice_state(SE_VOICE).counter, 10u * 0x0400u);
+}
+
+/* SsUtKeyOffV: the status drops at the call, the SPU key off waits for the next sequencer tick [M]; a key on in between keeps
+ * the new sound [A]. The status follows the shadow, not the envelope [M]. */
+static void test_spu_key_status(void) {
+    SpuVoiceAttrRecord a = se_record(1u << SE_VOICE, 0x60093, SE_ADDR);
+
+    se_setup();
+    EQ(SpuGetKeyStatus(1 << SE_VOICE), 0);   /* never keyed */
+    SpuSetKeyOnWithAttr(&a);
+    EQ(pc_spu_voice_state(SE_VOICE).envx, 0);
+    EQ(SpuGetKeyStatus(1 << SE_VOICE), 1);   /* keyed on with the envelope still at 0: 1 (the recorded runs: ENVX 0, status 1) */
+    (void)render_peak(32);
+
+    EQ(SsUtKeyOffV(SE_VOICE), 0);
+    EQ(SpuGetKeyStatus(1 << SE_VOICE), 0);
+    EQ(pc_spu_voice_state(SE_VOICE).phase, PC_SPU_PHASE_SUSTAIN);  /* not yet at the SPU */
+    pc_snd_seq_tick();
+    EQ(pc_spu_voice_state(SE_VOICE).phase, PC_SPU_PHASE_RELEASE);
+
+    SpuSetKeyOnWithAttr(&a);
+    (void)render_peak(32);
+    EQ(SsUtKeyOffV(SE_VOICE), 0);
+    SpuSetKeyOnWithAttr(&a);           /* the same frame: the queued key off is dropped */
+    pc_snd_seq_tick();
+    EQ(pc_spu_voice_state(SE_VOICE).phase, PC_SPU_PHASE_ATTACK);
+    EQ(SpuGetKeyStatus(1 << SE_VOICE), 1);
+    (void)render_peak(32);
+    EQ(SsUtKeyOffV(SE_VOICE), 0);
+    SpuSetKey(1, 1u << SE_VOICE);      /* SPU_ON in the same frame drops the queued key off too [A] */
+    pc_snd_seq_tick();
+    EQ(pc_spu_voice_state(SE_VOICE).phase, PC_SPU_PHASE_ATTACK);
+    EQ(SpuGetKeyStatus(1 << SE_VOICE), 1);
+    EQ(pc_snd_spu_key_shadow() & (1u << SE_VOICE), 1u << SE_VOICE);
+    EQ(SsUtKeyOffV(24), 0);            /* no such voice: nothing */
+    EQ(SsUtKeyOffV(-1), 0);
+    EQ(pc_snd_spu_key_shadow(), 1u << SE_VOICE);
+
+    /* The 4 plain recorded values (docs/pc-port.md, "SpuGetKeyStatus, a proposal"): the menu reads two voices before keying them
+     * on (0, 0), one of them 0x20000; the stage load reads another voice (0) and then 0x20000, which nothing keyed off (1). Voices
+     * other than 17 are synthetic; the per-phase call order follows func_8001A834 (status, then the key on). */
+    se_setup();
+    {
+        static const s32 want[4] = {0, 0, 0, 1};
+        s32 got[4];
+        SpuVoiceAttrRecord m1 = se_record(1u << 16, 0x60093, SE_ADDR);
+        SpuVoiceAttrRecord m2 = se_record(1u << 17, 0x60093, SE_ADDR);
+        SpuVoiceAttrRecord s1 = se_record(1u << 18, 0x60093, SE_ADDR);
+        int i;
+
+        EQ(SsUtKeyOffV(16), 0);
+        got[0] = SpuGetKeyStatus(1 << 16);
+        SpuSetKeyOnWithAttr(&m1);
+        EQ(SsUtKeyOffV(16), 0);
+        got[1] = SpuGetKeyStatus(1 << 17);
+        SpuSetKeyOnWithAttr(&m2);
+        pc_snd_seq_tick();
+        got[2] = SpuGetKeyStatus(1 << 18);
+        SpuSetKeyOnWithAttr(&s1);
+        got[3] = SpuGetKeyStatus(0x20000);
+        for (i = 0; i < 4; i++) {
+            EQ(got[i], want[i]);
+        }
+    }
+}
+
+/* The volume setters at the render: one exact case for the main volume (SsSetMVol) and the voice volume path; the CD volume
+ * (SsSetSerialVol) is checked through the sink in pc_selftest (audio_sink_test.c, test_cd). */
+static void test_spu_volumes(void) {
+    static const int16_t cd[2] = {1000, 1000};
+    int16_t lr[2], out[2];
+
+    se_setup();
+    SsSetSerialVol(0, 0x7F, 0x7F);
+    pc_spu_cd_volume(lr);
+    EQ(lr[0], 0x7FFF);                 /* 7Fh -> 7FFFh: v * 7FFFh / 7Fh */
+    EQ(lr[1], 0x7FFF);
+    SsSetSerialVol(1, 0x00, 0x00);     /* serial 1 (no CD input here): ignored */
+    pc_spu_cd_volume(lr);
+    EQ(lr[0], 0x7FFF);
+
+    SsSetMVol(0x40, 0x40);
+    pc_spu_render(out, 1);             /* the direct level applies from the next frame */
+    pc_spu_volume_level(PC_SPU_MAIN, lr);
+    EQ(lr[0], 16512);                  /* 40h * 7FFFh / 7Fh = 16512; the register holds it / 2 */
+    EQ(lr[1], 16512);
+    EQ(pc_spu_cd_input(cd, 1, 0x7FFF, 0x7FFF), 1);
+    pc_spu_render(out, 1);
+    EQ(out[0], 503);                   /* ((1000 * 7FFFh) >> 15 = 999) * 16512 >> 15 */
+    EQ(out[1], 503);
+
+    SsSetMVol(0, 0x7F);
+    pc_spu_render(out, 1);
+    pc_spu_volume_level(PC_SPU_MAIN, lr);
+    EQ(lr[0], 0);
+    EQ(lr[1], 0x7FFE);                 /* 7FFFh >> 1 = 3FFFh in the register, level 7FFEh */
+    SsSetMVol(0x200, -5);              /* out of range: clamped to 0..7Fh [A] */
+    pc_spu_render(out, 1);
+    pc_spu_volume_level(PC_SPU_MAIN, lr);
+    EQ(lr[0], 0x7FFE);
+    EQ(lr[1], 0);
 }
 
 static void test_names(void) {
@@ -638,7 +916,10 @@ static int replay(const char *in_path, const char *out_path) {
             s32 which = pc_snd_find(fn);
             int has = 1;
             s32 ret = 0;
-            SpuVoiceAttrHead attr = {0, 0};
+            /* The recordings hold the record's address (arg 0), not its fields, and the library's own key writes ("from lib") are not
+             * replayed: no voice is keyed here, so SpuGetKeyStatus answers 0 (acknowledged, config/pc_libsnd_acknowledged.yaml). The
+             * key shadow is checked by the direct tests (test_spu_key_status). */
+            SpuVoiceAttrRecord attr = {0};
 
             switch (which) {
             case PC_SND_SsSetReservedVoice: ret = SsSetReservedVoice((s8)a[0]); break;
@@ -717,6 +998,11 @@ int main(int argc, char **argv) {
     test_vab_bounds();
     test_seven_banks();
     test_simple_returns_and_records();
+    test_spu_se_path();
+    test_spu_field_mask();
+    test_spu_pitch();
+    test_spu_key_status();
+    test_spu_volumes();
     test_names();
     pc_sndtest_sequences();
     test_head_outside_ram();
