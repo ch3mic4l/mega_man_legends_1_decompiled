@@ -3566,4 +3566,3 @@ Naming-only pass in st17 and st0e from `52bbb7f988e9572298dbf6e34b5b4dd52d7e60c7
 | Function | Local/parameter substitutions |
 | --- | --- |
 | `func_80117264` | `arg0` → `rec` |
-
