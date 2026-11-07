@@ -1865,7 +1865,7 @@ void func_8010FBB8(StgRec *rec) {
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values); /* PS1-layout */
     rec->f78 = 0;
     if (rec->f03 & 0x80) {
-        /* kept as written: reread `arg0->f0F` x4 cached in a local changes 34 lines (504 -> 516 B) */
+        /* kept as written: reread `rec->f0F` x4 cached in a local changes 34 lines (504 -> 516 B) */
         *((u8 *)rec + 0x96) = D_80115E48[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
         *((u8 *)rec + 0x97) = D_80115E4A[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
     } else {
@@ -1961,7 +1961,7 @@ void func_8010FDB0(StgRec *rec) {
     *(StgPos *)((u8 *)rec + 0x2C) = rec->pos; /* PS1-layout */
     rec->f8C = 0x2C808080;
     if (rec->f03 & 0x80) {
-        /* kept as written: reread `arg0->f0F` x4 cached in a local changes 23 lines (628 -> 604 B) */
+        /* kept as written: reread `rec->f0F` x4 cached in a local changes 23 lines (628 -> 604 B) */
         *((u8 *)rec + 0x96) = D_80115E48[(s8)rec->f0F * 2]; /* PS1-layout */
         *((u8 *)rec + 0x97) = D_80115E4A[(s8)rec->f0F * 2]; /* PS1-layout */
     } else {
@@ -2012,7 +2012,7 @@ void func_80110024(StgRec *rec) {
     rec->pos.z = z;
     *(u16 *)((u8 *)rec + 0x94) = z; /* PS1-layout */
     if (rec->f03 & 0x80) {
-        /* kept as written: reread `arg0->f0F` x4 cached in a local changes 20 lines (268 -> 248 B) */
+        /* kept as written: reread `rec->f0F` x4 cached in a local changes 20 lines (268 -> 248 B) */
         *((u8 *)rec + 0x96) = D_80115E48[(s8)rec->f0F * 2]; /* PS1-layout */
         *((u8 *)rec + 0x97) = D_80115E4A[(s8)rec->f0F * 2]; /* PS1-layout */
     } else {
@@ -2076,7 +2076,7 @@ void func_80110130(StgRec *rec) {
     rec->f9C = 0;
     if (*(s32 *)((u8 *)rec + 0x44) != 0 || rec->f48 != 0) { /* PS1-layout: the words +0x44/+0x46 */
         if (rec->f03 & 0x80) {
-            /* kept as written: reread `arg0->f0F` x4 cached in a local changes 39 lines (660 -> 664 B) */
+            /* kept as written: reread `rec->f0F` x4 cached in a local changes 39 lines (660 -> 664 B) */
             *((u8 *)rec + 0x96) = D_80115E48[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
             *((u8 *)rec + 0x97) = D_80115E4A[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
         } else {
@@ -2137,7 +2137,7 @@ void func_801103C4(StgRec *rec) {
     *(StgPos32 *)((u8 *)rec + 0x34) = *(StgPos32 *)((u8 *)rec + 0x1C); /* PS1-layout */
     *(StgPos *)((u8 *)rec + 0x2C) = rec->pos; /* PS1-layout */
     if (rec->f03 & 0x80) {
-        /* kept as written: reread `arg0->f0F` x4 cached in a local changes 19 lines (332 -> 300 B) */
+        /* kept as written: reread `rec->f0F` x4 cached in a local changes 19 lines (332 -> 300 B) */
         *((u8 *)rec + 0x96) = D_80115E48[(s8)rec->f0F * 2]; /* PS1-layout */
         *((u8 *)rec + 0x97) = D_80115E4A[(s8)rec->f0F * 2]; /* PS1-layout */
     } else {
@@ -3187,7 +3187,7 @@ void Stg_anim_palette_step(StgRec *rec) {
         i = 0;
         if (count != 0) {
             do {
-                t = rec->f0D; /* kept as written: reread `arg0->f0D` x2 cached in a local changes 43 lines (500 -> 496 B) */
+                t = rec->f0D; /* kept as written: reread `rec->f0D` x2 cached in a local changes 43 lines (500 -> 496 B) */
                 a = PS1_P(u16, *(u32 *)&rec->pos.x)[i]; /* PS1-layout */
                 b = PS1_P(u16, *(u32 *)&rec->pos.z)[i]; /* PS1-layout */
                 ra = a & 0x1F;
