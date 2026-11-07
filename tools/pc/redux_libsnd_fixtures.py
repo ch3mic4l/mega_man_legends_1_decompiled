@@ -67,7 +67,7 @@ def fixtures(suppress_from=8, suppress_n=10):
     eos = {"eos": True}
     fx = [
         {"name": "a_rep1", "len": 90, "steps": [open_, play(0, 1, 1), close(89)], "poll": eos},
-        {"name": "a_rep2", "len": 120, "steps": [open_, play(0, 1, 2), close(119)], "poll": eos},
+        {"name": "a_rep2", "len": 180, "steps": [open_, play(0, 1, 2), close(179)], "poll": eos},
         {"name": "a_rep0", "len": 150, "steps": [open_, play(0, 1, 0), close(149)], "poll": eos},
         {"name": "b_pause", "len": 120, "steps": [open_, play(0, 1, 1), play(8, 0, 1), play(38, 1, 1), close(119)], "poll": eos},
         {"name": "b_close", "len": 60, "steps": [open_, play(0, 1, 1), close(8)], "poll": eos},
