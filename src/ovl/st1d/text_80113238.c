@@ -408,6 +408,7 @@ void *func_80113C18(void *out_position, s32 yaw, s16 z_extent, s16 y_offset, s32
  * pos and pos << 16 to its fix, stores f56 in the halfword +0x64 and 0x20, 0x10 in the words +0x9C,
  * +0xA0, then restores rec's pos and fix from pos2 and fix2 and calls func_8001A050(0xB2, &pos).
  * Returns 1 if a record was taken, else 0. */
+#ifdef NON_MATCHING
 s32 func_80113CF8(StgRec *rec) {
     u8 *spawned_record;
     StgMove *r;
@@ -428,6 +429,7 @@ s32 func_80113CF8(StgRec *rec) {
         m->fix.y = (s32)((u32)m->pos.y << 0x10);
         m->fix.z = (s32)((u32)m->pos.z << 0x10);
         /* the (u16) cast is needed: without it the s16 field loads with lh, not lhu (1 differing line) */
+        /* device: carry temp across a store, refused 2026-11-02 */
         f56 = (u16)rec->f56;
         *(u32 *)(spawned_record + 0x9C) = 0x20; /* PS1-layout */
         *(u32 *)(spawned_record + 0xA0) = 0x10; /* PS1-layout */
@@ -438,3 +440,6 @@ s32 func_80113CF8(StgRec *rec) {
     }
     return spawned_record != NULL;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113CF8);
+#endif

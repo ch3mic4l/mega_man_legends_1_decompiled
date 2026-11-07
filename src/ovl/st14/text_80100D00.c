@@ -66,14 +66,14 @@ void func_8002EE90(s32 a, s32 b);
  * D_800BC7F0 and of D_801153F4 into the word at +0xA4, sets f05 to 0, keeps only mask 0x01 of
  * state and increments f04; then the same two calls. After the switch, whatever the case: when
  * func_8001DE84() is nonzero, sets mask 0x01 of state. */
-void func_80100D00(StgRec *arg0) {
+void func_80100D00(StgRec *rec) {
 
-    switch (arg0->f05) {
+    switch (rec->f05) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            arg0->state = 0x80;
+            rec->state = 0x80;
             func_8001D854(0x10);
-            arg0->f05 = arg0->f05 + 1;
+            rec->f05 = rec->f05 + 1;
         }
         break;
     case 1:
@@ -83,26 +83,26 @@ void func_80100D00(StgRec *arg0) {
             func_8002EE90(0x56, 5);
             func_8002EE90(0x28, 0x80);
             func_8001E6C0(0, 0, 0);
-            *(s32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout */
+            *(s32 *)((u8 *)rec + 0xC) = 0; /* PS1-layout */
             D_800BC7F0 = PS1_A(D_80115264);
-            *(u32 *)((u8 *)arg0 + 0xA4) = PS1_A(D_801153E4); /* PS1-layout */
+            *(u32 *)((u8 *)rec + 0xA4) = PS1_A(D_801153E4); /* PS1-layout */
             func_8001EAE8(D_80115250);
             func_8001EC0C();
             func_8001F070();
-            arg0->f05 = arg0->f05 + 1;
+            rec->f05 = rec->f05 + 1;
         }
         break;
     case 2:
         if (D_80098A72[0] == 0) {
             Cd_enqueue_4_id(0x2000001B);
-            arg0->f05 = arg0->f05 + 1;
+            rec->f05 = rec->f05 + 1;
         }
         func_8001EC0C();
         func_8001F070();
         break;
     case 3:
         if (func_8001D878() != 0) {
-            arg0->f05 = arg0->f05 + 1;
+            rec->f05 = rec->f05 + 1;
         }
         func_8001EC0C();
         func_8001F070();
@@ -111,17 +111,17 @@ void func_80100D00(StgRec *arg0) {
         if (D_80098A72[0] == 0) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_801152B4);
-            *(u32 *)((u8 *)arg0 + 0xA4) = PS1_A(D_801153F4); /* PS1-layout */
-            arg0->f05 = 0;
-            arg0->state = arg0->state & 1;
-            arg0->f04++;
+            *(u32 *)((u8 *)rec + 0xA4) = PS1_A(D_801153F4); /* PS1-layout */
+            rec->f05 = 0;
+            rec->state = rec->state & 1;
+            rec->f04++;
         }
         func_8001EC0C();
         func_8001F070();
         break;
     }
     if (func_8001DE84() != 0) {
-        arg0->state = arg0->state | 1;
+        rec->state = rec->state | 1;
     }
 }
 
@@ -156,10 +156,10 @@ extern u8 D_800A395C;
  * func_801010F4() and func_80042314(D_800B51B0); sets mask 0x03 of the player's f00; calls
  * func_8003697C(); sets D_800A395C to 1; calls func_80039820() and func_8001A008(0x28, 0, 0); sets
  * f00 to 0. */
-void func_80100F7C(StgRec *arg0) {
+void func_80100F7C(StgRec *rec) {
     Cd_enqueue_2(0, 1, 0);
     func_8002EE90(0x56, 0xA);
-    func_8003187C(PS1_P(u8, arg0->f24));
+    func_8003187C(PS1_P(u8, rec->f24));
     func_801010F4();
     func_80042314(D_800B51B0);
     ((PL_WORK *)D_800B51B0)->f00 |= 3;
@@ -167,29 +167,29 @@ void func_80100F7C(StgRec *arg0) {
     D_800A395C = 1;
     func_80039820();
     func_8001A008((s16)0x28, 0, 0);
-    arg0->f00 = 0;
+    rec->f00 = 0;
 }
 
 /* Switch on f10, acting on the object at f24. 0xEB: sets its f09 to 1 and f0D and f0E to 0. 0x14F:
  * increments its f0D and f0E. 0x163: sets its f09 to 2 and state to 0. Other values do nothing. */
 void func_80101024(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
-    StgRec *temp_a0;
+    StgRec *rec = (StgRec *)h;
+    StgRec *linked_rec;
 
-    temp_a0 = PS1_P(StgRec, arg0->f24);
-    switch (arg0->f10) {
+    linked_rec = PS1_P(StgRec, rec->f24);
+    switch (rec->f10) {
     case 0xEB:
-        temp_a0->f09 = 1;
-        temp_a0->f0D = 0;
-        temp_a0->f0E = 0;
+        linked_rec->f09 = 1;
+        linked_rec->f0D = 0;
+        linked_rec->f0E = 0;
         return;
     case 0x14F:
-        temp_a0->f0D++;
-        temp_a0->f0E++;
+        linked_rec->f0D++;
+        linked_rec->f0E++;
         return;
     case 0x163:
-        temp_a0->f09 = 2;
-        temp_a0->state = 0;
+        linked_rec->f09 = 2;
+        linked_rec->state = 0;
         return;
     }
 }

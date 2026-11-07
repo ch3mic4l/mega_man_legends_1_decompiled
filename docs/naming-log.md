@@ -2864,3 +2864,321 @@ shared users are outside this pool. The existing equivalence fixture is retained
 ## m7-solsw126 r1
 
 `st1d:func_8010253C` stays FUNCTIONAL (D7): the trial promotion was refused in review (the match needed the D7 one-use pointer behind the overlapping `StgSpawnCfg` view), and the conversion and its local renames were reverted. The behaviour-based name `Stg_link_wait_step` remains proposed in `docs/naming.md`; the symbol is unchanged. No pool function is newly finished.
+
+## m7-names21 r1
+
+Naming-only pass in st14, then st05, from master merge `2a82a36ad8446eb6d5aeaa8b0be27aae32b75007`. The per-function identifier substitutions below, reversed only in code tokens outside member access, and removal of the one added comment restore every edited source file byte for byte to that base. Existing comments, strings, member tokens, declarations, types, expressions and statement order are preserved. No function, global, field or filename was renamed.
+
+Each file was checked against solsw123 through solsw138 and farmhits/lane4/lane3/decomp/swfix/lane6 before editing and again before its commit. Their scoped differences were declarations outside the edited function bodies; no edited function overlapped another lane. Shared-family symbol names remain proposals when any family file is busy. No name reaches lane1's st1a work. All protected functions and the 248 B frame family remain untouched.
+
+### st14/text_8010CB98.c
+
+56 functions; 70 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010D1E4` | `arg0` → `rec` |
+| `func_8010D6C0` | `arg0` → `rec` |
+| `func_8010D7D8` | `arg0` → `rec` |
+| `func_8010D834` | `arg0` → `rec` |
+| `func_8010DB28` | `arg0` → `rec` |
+| `func_8010DCCC` | `arg0` → `rec` |
+| `func_8010E1AC` | `arg0` → `rec` |
+| `func_8010E28C` | `arg0` → `rec`, `temp_s1` → `subrecord` |
+| `func_8010E3EC` | `arg0` → `rec` |
+| `func_8010E594` | `arg0` → `unused`, `arg2` → `table_index` |
+| `func_8010EA18` | `arg0` → `rec` |
+| `func_8010EB70` | `arg0` → `rec` |
+| `func_8010EFF8` | `arg0` → `rec` |
+| `func_8010F0F0` | `arg0` → `rec` |
+| `func_8010F110` | `arg0` → `rec` |
+| `func_8010F268` | `arg0` → `rec` |
+| `func_8010F424` | `arg0` → `rec` |
+| `func_8010F4C4` | `arg0` → `rec` |
+| `func_8010F4F4` | `arg0` → `rec` |
+| `func_8010F5E8` | `arg0` → `rec` |
+| `func_8010F660` | `arg0` → `rec` |
+| `func_8010F6C8` | `arg0` → `rec` |
+| `func_8010F888` | `arg0` → `rec` |
+| `func_8010F8B8` | `arg0` → `rec` |
+| `func_8010F8E4` | `arg0` → `rec` |
+| `func_8010F900` | `arg0` → `rec` |
+| `func_8010F934` | `arg0` → `rec` |
+| `func_8010F9F8` | `arg0` → `rec` |
+| `func_8010FBB8` | `arg0` → `rec`, `sp10` → `unused_frame` |
+| `func_80110024` | `arg0` → `rec`, `sp10` → `unused_frame` |
+| `func_80110130` | `arg0` → `rec`, `sp10` → `unused_frame` |
+| `func_801103C4` | `arg0` → `rec`, `sp10` → `unused_frame` |
+| `func_80110510` | `arg0` → `rec` |
+| `func_801108A0` | `arg0` → `rec`, `arg1` → `effect` |
+| `func_801108F8` | `arg0` → `rec`, `arg1` → `effect` |
+| `func_80110E98` | `arg0` → `rec` |
+| `func_801110B0` | `arg0` → `rec` |
+| `func_801112E8` | `arg0` → `record_bytes` |
+| `func_8011130C` | `arg0` → `record_bytes` |
+| `func_801119D0` | `arg0` → `rec` |
+| `Stg_anim_start` | `arg0` → `rec` |
+| `func_80112500` | `arg0` → `rec` |
+| `Stg_anim_palette_step` | `arg0` → `rec`, `sp10` → `unused_frame` |
+| `func_8011284C` | `arg0` → `rec` |
+| `func_80112DCC` | `arg0` → `rec` |
+| `func_80113084` | `arg0` → `record` |
+| `func_80113148` | `arg0` → `rec` |
+| `func_8011323C` | `arg0` → `rec` |
+| `func_80113290` | `arg0` → `rec` |
+| `func_80113338` | `arg0` → `hdr` |
+| `func_80111C7C` | `arg0` → `rec` |
+| `func_80112C00` | `arg0` → `rec` |
+| `func_8010DA30` | `arg0` → `rec`, `arg1` → `probe_range`, `arg2` → `turn_step`, `sp10` → `probe_result`, `sp20` → `probe_args` |
+| `func_8010FDB0` | `arg0` → `rec`, `sp10` → `unused_frame` |
+| `func_80111E7C` | `arg0` → `rec` |
+| `func_8010EE98` | `arg0` → `record` |
+
+### st14/text_801011D4.c
+
+27 functions; 31 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801011D4` | `arg0` → `rec` |
+| `func_80101C64` | `arg0` → `rec` |
+| `func_80101DCC` | `temp_s0` → `matrix` |
+| `func_80101E40` | `arg0` → `rec` |
+| `func_80102368` | `arg0` → `rec` |
+| `func_801028D8` | `arg0` → `rec` |
+| `func_80102B7C` | `arg0` → `rec` |
+| `func_80102D04` | `arg0` → `rec` |
+| `func_80102D5C` | `arg0` → `rec` |
+| `func_80102EE4` | `arg0` → `rec` |
+| `func_80102F6C` | `arg0` → `rec` |
+| `func_80103694` | `arg0` → `record_bytes` |
+| `func_80104314` | `arg0` → `unused`, `arg1` → `rows_address` |
+| `func_801047EC` | `arg0` → `rec` |
+| `func_80104A6C` | `arg0` → `rec` |
+| `func_801051A8` | `arg0` → `rec` |
+| `func_80105344` | `arg0` → `rec` |
+| `func_80106418` | `arg0` → `record_bytes` |
+| `func_80106438` | `arg0` → `rec`, `temp_a0` → `group_words`, `temp_v0` → `remaining`, `var_v0` → `condition` |
+| `func_80101EB4` | `arg0` → `fx` |
+| `func_8010360C` | `arg0` → `rec` |
+| `func_80103DA4` | `arg0` → `rec` |
+| `func_8010520C` | `arg0` → `fx` |
+| `func_80105E20` | `arg0` → `rec` |
+| `func_80104808` | `arg0` → `rec` |
+| `func_80105898` | `arg0` → `rec` |
+| `func_801035E4` | `arg0` → `effect_bytes` |
+
+### st14/text_80108290.c
+
+46 functions; 53 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801086C8` | `arg1` → `unused` |
+| `func_80108A8C` | `arg0` → `rec` |
+| `func_80108C08` | `arg0` → `rec`, `temp_v1` → `hit_word`, `temp_a2` → `damage` |
+| `func_80109CB4` | `arg0` → `rec` |
+| `func_80109EA4` | `arg0` → `rec` |
+| `func_80109F08` | `arg0` → `rec` |
+| `func_80109F60` | `arg0` → `rec` |
+| `func_8010A02C` | `arg0` → `rec` |
+| `func_8010A248` | `arg0` → `rec` |
+| `func_8010A360` | `arg0` → `rec` |
+| `func_8010A4D0` | `arg0` → `rec` |
+| `func_8010A5C4` | `arg0` → `rec` |
+| `func_8010A830` | `arg0` → `rec` |
+| `func_8010A84C` | `arg0` → `rec` |
+| `func_8010A874` | `arg0` → `rec` |
+| `func_8010A8AC` | `arg0` → `rec` |
+| `func_8010ADEC` | `arg0` → `rec` |
+| `func_8010AED0` | `arg0` → `rec` |
+| `func_8010AF40` | `arg0` → `rec` |
+| `func_8010B214` | `arg0` → `rec`, `temp_v0` → `effect` |
+| `func_8010B490` | `arg0` → `rec` |
+| `func_8010B4F8` | `arg0` → `rec` |
+| `func_8010B5B0` | `arg0` → `rec` |
+| `func_8010B650` | `arg0` → `rec` |
+| `func_8010BDD0` | `arg0` → `rec` |
+| `func_8010BE08` | `arg0` → `rec`, `temp_v0` → `remaining` |
+| `func_8010BE54` | `arg0` → `rec`, `temp_v0` → `remaining` |
+| `func_8010BEE4` | `arg0` → `rec` |
+| `func_8010BF48` | `arg0` → `rec` |
+| `func_8010C280` | `arg0` → `rec` |
+| `func_8010C35C` | `arg0` → `rec` |
+| `func_8010C39C` | `arg0` → `rec` |
+| `func_8010C41C` | `arg0` → `rec` |
+| `func_8010C490` | `arg0` → `rec` |
+| `func_8010C4B4` | `arg0` → `rec` |
+| `func_8010C50C` | `arg0` → `rec` |
+| `func_8010C524` | `arg0` → `rec` |
+| `func_8010C584` | `arg0` → `rec` |
+| `func_8010C70C` | `arg0` → `rec` |
+| `func_80108B70` | `arg0` → `rec`, `sp10` → `probe_result`, `sp20` → `probe_args` |
+| `func_801091D8` | `arg0` → `record_bytes` |
+| `func_8010A298` | `arg0` → `rec` |
+| `func_8010A788` | `arg0` → `rec` |
+| `func_80108B04` | `arg0` → `record_bytes` |
+| `func_80109F90` | `arg0` → `record_bytes` |
+| `func_8010B450` | `arg0` → `record_bytes` |
+
+### st14/text_80106850.c
+
+4 functions; 4 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80106B74` | `arg0` → `rec` |
+| `func_80108028` | `temp_a1` → `saved_word28` |
+| `func_80106850` | `arg0` → `rec` |
+| `func_80107208` | `arg0` → `rec` |
+
+### st14/text.c
+
+6 functions; 6 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80100448` | `arg0` → `rec` |
+| `func_801004B4` | `arg0` → `rec` |
+| `func_801004E4` | `arg0` → `rec` |
+| `func_80100514` | `arg0` → `rec` |
+| `func_80100784` | `arg0` → `rec` |
+| `func_80100C9C` | `arg0` → `rec` |
+
+### st14/text_80100D00.c
+
+3 functions; 4 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80100D00` | `arg0` → `rec` |
+| `func_80100F7C` | `arg0` → `rec` |
+| `func_80101024` | `arg0` → `rec`, `temp_a0` → `linked_rec` |
+
+### st05/text_8011A194.c
+
+9 functions; 15 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+One new short human comment on `func_8012478C` describes its vertical offset, turns, collision query and floor-height path. Its identity remains unknown. Other edited functions retain their existing behavior comments.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8011C9B0` | `arg0` → `rec` |
+| `func_80120724` | `arg0` → `rec` |
+| `func_80121314` | `arg0` → `rec` |
+| `func_80121B70` | `arg0` → `rec`, `sp10` → `unused_frame` |
+| `func_801220E8` | `arg0` → `rec`, `sp10` → `unused_frame` |
+| `func_8012237C` | `arg0` → `rec` |
+| `func_8012478C` | `r` → `rec`, `h` → `floor_height_bits`, `d` → `height_delta`, `hit` → `collision_flags`, `step` → `velocity_step` |
+| `func_801251FC` | `arg0` → `rec` |
+| `func_80121D68` | `arg0` → `rec` |
+
+### st05/text.c
+
+3 functions; 4 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801016F0` | `temp_v0` → `first_rec`, `temp_v0_2` → `second_rec` |
+| `func_801019DC` | `arg0` → `rec` |
+| `func_80103E68` | `arg0` → `sequence` |
+
+### st05/text_80116F7C.c
+
+5 functions; 10 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80117130` | `arg0` → `rec` |
+| `func_80118748` | `arg0` → `rec` |
+| `func_801187DC` | `arg0` → `rec`, `temp_v0` → `yaw_sum`, `temp_v1` → `phase` |
+| `func_80118BD0` | `arg0` → `rec`, `temp_v0` → `frame`, `temp_v0_2` → `effect` |
+| `func_8011986C` | `arg0` → `rec`, `arg1` → `unused` |
+
+### st05/text_8012BD2C.c
+
+1 functions; 1 local/parameter identifiers. Roles follow the existing types, accesses and calls; unknown object identities retain address/offset names.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8012D5B4` | `arg0` → `rec` |
+
+### Deferred work
+
+Family 217: st14 `func_8010A138` has the master st13 name `Stg_state_tint_step` (st1d also has `Stg_state_tint_step_alt`). It dispatches state handlers and updates tint bytes. swfix changes the st09 and st13 family files, so the name stays proposed. Family 572: st05 `func_80118D74` computes the square root of the sum of three squared coordinate differences; master calls it `Math_distance_3s16`. swfix changes the st05 and shl_05 family files, so that name also stays proposed. Other scoped copies with named master family members already carry their family names. Neither proposed rename was applied.
+
+Entire functions were restored when a naming edit selected an inherited lint issue. These are proposals only; the naming pass makes no body repairs. The original function, including all comments and identifiers, remains unchanged for every row below.
+
+| File / function | Proposed identifiers | Reason |
+| --- | --- | --- |
+| `st14/text_8010CB98.c:func_801123AC` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_8010CB98.c:func_8010D8FC` | `arg0` → `rec`, `temp_v0` → `effect_bytes` | inherited extent/prototype/layout finding |
+| `st14/text_8010CB98.c:func_801131F0` | `arg0` → `rec`, `var_v0` → `inside` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_801131A4` | `arg0` → `rec`, `var_v0` → `inside` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_80113110` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_80110970` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_8010E95C` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_8010E8C8` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_8010E5DC` | `arg0` → `record`, `arg1` → `selection_pair` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_8010E454` | `temp_s1` → `subrecord` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_8010E304` | `temp_s1` → `subrecord` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_8010DEF8` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_8010D890` | `arg0` → `pos` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_8010D374` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_8010CB98.c:func_80111E10` | `arg0` → `record_bytes` | inherited extent/prototype/layout finding |
+| `st14/text_8010CB98.c:func_80112ECC` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_801011D4.c:func_8010178C` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_801011D4.c:func_80106568` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_801011D4.c:func_801035A8` | `arg0` → `rec`, `temp_v0` → `angle` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_801011D4.c:func_80105FC4` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_801011D4.c:func_801061B4` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_80108D50` | `arg0` → `rec`, `temp_v0` → `effect_bytes` | inherited extent/prototype/layout finding |
+| `st14/text_80108290.c:func_80109B0C` | `arg0` → `rec`, `temp_s1` → `colour_bytes` | inherited extent/prototype/layout finding |
+| `st14/text_80108290.c:func_8010C148` | `arg0` → `rec`, `var_a0` → `play_sound`, `var_s1` → `advance_state`, `temp_v0` → `remaining`, `temp_v1` → `animation_frame`, `temp_v2` → `state`, `temp_v3` → `descriptor_value`, `temp_s2` → `group_bytes` | inherited extent/prototype/layout finding |
+| `st14/text_80108290.c:func_8010CAAC` | `arg0` → `rec`, `temp_a0` → `probe_flags`, `temp_v0` → `remaining`, `temp_v1_2` → `flags`, `temp_s1` → `group_words` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_8010C830` | `arg0` → `rec`, `temp_v1` → `previous_x`, `var_a1` → `crossing` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_8010C550` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_8010C2BC` | `arg0` → `rec`, `temp_v0` → `remaining` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_8010C068` | `arg0` → `rec`, `var_a1` → `play_sound`, `temp_v0` → `remaining`, `temp_v1` → `animation_frame`, `temp_v2` → `state`, `temp_v3` → `descriptor_value` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_8010BBBC` | `arg0` → `rec`, `temp_s0` → `position`, `temp_v0` → `heading_result` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_8010AE34` | `arg0` → `rec`, `temp_v0` → `vertical_speed` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_8010AC08` | `arg0` → `rec`, `temp_s1` → `floor_y`, `temp_v0` → `blue`, `temp_v0_2` → `faded_blue` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_80108E68` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_80108C70` | `arg0` → `out_pos`, `arg1` → `angle_y`, `arg2` → `offset_z`, `arg3` → `offset_y`, `arg4` → `offset_x`, `var_a0` → `rotation_y`, `var_s1` → `distance_x`, `var_s2` → `distance_z` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_801089B0` | `temp_v0` → `remaining` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_80108940` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80108290.c:func_80109E1C` | `arg0` → `record_bytes` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80106850.c:func_8010770C` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_80106850.c:func_80107D64` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_80106850.c:func_80107440` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_80106850.c:func_801079B0` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_80106850.c:func_80107C2C` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st14/text_80106850.c:func_801080F4` | `arg0` → `rec`, `sp18` → `offset_position` | inherited extent/prototype/layout finding |
+| `st14/text_80106850.c:func_80107108` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text.c:func_80100B88` | `arg0` → `rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text.c:func_80100A54` | `arg0` → `rec`, `temp_v1` → `phase` | inherited form finding (plain form or required form without figures/comment) |
+| `st14/text_80100D00.c:func_801010A8` | `arg0` → `rec`, `temp_a0` → `linked_rec` | inherited form finding (plain form or required form without figures/comment) |
+| `st05/text_8011A194.c:func_80124E88` | `arg0` → `rec`, `temp_v0` → `fixed_x`, `temp_v1` → `fixed_z`, `temp_v0_2` → `floor_y`, `temp_v0_3` → `fixed_y` | inherited extent/prototype/layout finding |
+| `st05/text_8011A194.c:func_801260D0` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st05/text_8011A194.c:func_8012A920` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st05/text_8011A194.c:func_8012649C` | `arg0` → `rec`, `temp_s1` → `player_bytes` | inherited extent/prototype/layout finding |
+| `st05/text_8011A194.c:func_801200DC` | `arg0` → `block_bytes`, `arg1` → `table_index` | inherited extent/prototype/layout finding |
+| `st05/text.c:func_801017C4` | `arg0` → `rec`, `temp_v1` → `phase` | inherited extent/prototype/layout finding |
+| `st05/text_801060D4.c:func_8010A814` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st05/text_8010C8A0.c:func_8010DA10` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st05/text_8010C8A0.c:func_8010DDDC` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st05/text_8010C8A0.c:func_8010F710` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st05/text_80116F7C.c:func_80117490` | `arg0` → `rec`, `temp_a1` → `animation` | inherited extent/prototype/layout finding |
+| `st05/text_80113E6C.c:func_801143D8` | `arg0` → `rec`, `temp_v0` → `timer`, `temp_v0_2` → `secondary_timer`, `var_v0` → `flags`, `temp_s1` → `subrecord` | inherited extent/prototype/layout finding |
+| `st05/text_80113E6C.c:func_801144D4` | `arg0` → `rec`, `temp_v0` → `timer`, `temp_v0_2` → `secondary_timer`, `var_v0` → `flags`, `temp_s1` → `subrecord` | inherited extent/prototype/layout finding |
+| `st05/text_80113E6C.c:func_80116B70` | `arg0` → `rec`, `temp_a1` → `animation` | inherited extent/prototype/layout finding |
+| `st05/text_8012BD2C.c:func_8012C9EC` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st05/text_8010AECC.c:func_8010BD0C` | `arg0` → `rec`, `temp_a1` → `animation` | inherited extent/prototype/layout finding |
+| `st05/text_8010AECC.c:func_8010C1A8` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st05/text_80110D38.c:func_8011161C` | `arg0` → `rec`, `arg1` → `collision_flags_out` | inherited extent/prototype/layout finding |
+| `st05/text_80110D38.c:func_8011178C` | `arg0` → `rec`, `temp_v0` → `height_bits`, `temp_v1` → `next_handler` | inherited extent/prototype/layout finding |
+| `st05/text_80110214.c:func_80110970` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+
+Remaining work per overlay: st14 retains the deferred functions above and the busy tint family; st05 retains its deferred functions and the busy distance family. Any remaining short identifiers not tied to a certain role are preserved. Pre-existing behavioral prose was not rewritten. The st14 `func_8010E454` comment/name proposal also awaits its inherited form findings. Protected st14 `func_8010D984` and `func_8010D9F8` remain assembly; the other explicitly protected symbols are outside the edited definitions. Final check results and the exact tested revision are recorded in the task report.
+
+Final review follow-up: the new `func_8012478C` human comment is above its FUNCTIONAL `#ifdef NON_MATCHING` guard, as the naming rule requires. The two naming-table proposals use full behavior sentences. No additional names or behavior changes.

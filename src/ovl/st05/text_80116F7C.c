@@ -508,26 +508,26 @@ extern s32 D_80131824[3];
  * 0x1D7 then f15E = 0x4210, f78 = 0; pos.y = func_80048E6C(rec) and f20 = that value << 16; f6E,
  * fB0, fB2 = 0; f10 = the address of D_80131824; func_800322A8(rec, 0, 0); f09 = 0. */
 #ifdef NON_MATCHING
-void func_80117130(StgRec *arg0) {
+void func_80117130(StgRec *rec) {
     s32 t;
 
-    arg0->f64 = 0x80;
-    arg0->f00 |= 2;
-    func_8002F9C4((u8 *)arg0, 0);
-    arg0->f158 = 0x1D701D7;
+    rec->f64 = 0x80;
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, 0);
+    rec->f158 = 0x1D701D7;
     /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x1D7; /* PS1-layout */
-    arg0->f15E = 0x4210;
-    arg0->f78 = 0;
-    t = func_80048E6C((u8 *)arg0);
-    arg0->pos.y = t;
-    arg0->f20 = (s32)((u32)t << 16);
-    arg0->f6E = 0;
-    arg0->fB0 = 0;
-    arg0->fB2 = 0;
-    arg0->f10 = (s32)PS1_A(D_80131824);
-    func_800322A8((u8 *)arg0, 0, 0);
-    arg0->f09 = 0;
+    *(u32 *)((u8 *)rec + 0x15C) = 0x1D7; /* PS1-layout */
+    rec->f15E = 0x4210;
+    rec->f78 = 0;
+    t = func_80048E6C((u8 *)rec);
+    rec->pos.y = t;
+    rec->f20 = (s32)((u32)t << 16);
+    rec->f6E = 0;
+    rec->fB0 = 0;
+    rec->fB2 = 0;
+    rec->f10 = (s32)PS1_A(D_80131824);
+    func_800322A8((u8 *)rec, 0, 0);
+    rec->f09 = 0;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80117130);
@@ -1235,53 +1235,53 @@ void func_801186FC(StgRec *obj) {
 
 /* Sub-state 0 of the object: places it at the fixed position (0x790, 0x105F), refreshes the halfword position from the fixed one, sets
  * a heading of 0x800, flags it and starts animation D_80131890; afterwards it just plays the animation. */
-void func_80118748(StgRec *arg0) {
+void func_80118748(StgRec *rec) {
     u8 next;
 
-    if (arg0->f09 == 0) {
-        arg0->f24 = 0x105F0000;
-        arg0->f1C = 0x07900000;
-        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
-        next = arg0->f09 + 1; /* read before the f56 store, as the original orders it */
-        arg0->f56 = 0x800;
-        arg0->f0F = 0;
-        arg0->f00 |= 2;
-        arg0->f09 = next;
-        func_800322A8((u8 *)arg0, D_80131890[0], 0);
+    if (rec->f09 == 0) {
+        rec->f24 = 0x105F0000;
+        rec->f1C = 0x07900000;
+        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+        next = rec->f09 + 1; /* read before the f56 store, as the original orders it */
+        rec->f56 = 0x800;
+        rec->f0F = 0;
+        rec->f00 |= 2;
+        rec->f09 = next;
+        func_800322A8((u8 *)rec, D_80131890[0], 0);
         return;
     }
-    func_80032488(arg0);
+    func_80032488(rec);
 }
 
 /* Switch on f09. Case 0: func_800322A8(rec, 0x14, 0), the halfword at +0xB4 = -0x80, f09++. Case
  * 1: func_80032488(rec); the halfword f56 += the halfword at +0xB4; when the new f56 is <= 0 as
  * an s16: f56 = 0, f48 = -0x719, f09++. Case 2: func_80032488(rec); f24 += f48 << 8;
  * func_80030150(&f1C, &pos). */
-void func_801187DC(StgRec *arg0) {
-    s32 temp_v0;
-    s32 temp_v1;
+void func_801187DC(StgRec *rec) {
+    s32 yaw_sum;
+    s32 phase;
 
-    temp_v1 = arg0->f09;
-    switch (temp_v1) {
+    phase = rec->f09;
+    switch (phase) {
     case 0:
-        func_800322A8((u8 *)arg0, 0x14, 0);
-        *(s16 *)&arg0->fB4 = -0x80; /* PS1-layout */
-        arg0->f09 = arg0->f09 + 1;
+        func_800322A8((u8 *)rec, 0x14, 0);
+        *(s16 *)&rec->fB4 = -0x80; /* PS1-layout */
+        rec->f09 = rec->f09 + 1;
         break;
     case 1:
-        func_80032488(arg0);
-        temp_v0 = *(u16 *)&arg0->f56 + *(u16 *)&arg0->fB4; /* PS1-layout */
-        *(s16 *)&arg0->f56 = temp_v0;
-        if ((s32)((u32)temp_v0 << 16) <= 0) {
-            *(s16 *)&arg0->f56 = 0;
-            arg0->f48 = -0x719;
-            arg0->f09 = arg0->f09 + 1;
+        func_80032488(rec);
+        yaw_sum = *(u16 *)&rec->f56 + *(u16 *)&rec->fB4; /* PS1-layout */
+        *(s16 *)&rec->f56 = yaw_sum;
+        if ((s32)((u32)yaw_sum << 16) <= 0) {
+            *(s16 *)&rec->f56 = 0;
+            rec->f48 = -0x719;
+            rec->f09 = rec->f09 + 1;
         }
         break;
     case 2:
-        func_80032488(arg0);
-        arg0->f24 = arg0->f24 + ((u32)(s32)arg0->f48 << 8);
-        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
+        func_80032488(rec);
+        rec->f24 = rec->f24 + ((u32)(s32)rec->f48 << 8);
+        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         break;
     }
 }
@@ -1387,40 +1387,40 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_801188C0);
  * func_80031618() returns a record: kind = 1, f2 = 0x83, f3 = 0, f1C, f1E, f20 from the
  * halfwords at +0x14, +0x16, +0x18 with rand() offsets. Always ends with func_80032488(rec) and
  * f0F++. */
-void func_80118BD0(StgRec *arg0) {
-    s8 temp_v0; /* s8 needed: s32 gives 1 differing line (formlint). */
-    StgFx *temp_v0_2;
+void func_80118BD0(StgRec *rec) {
+    s8 frame; /* s8 needed: s32 gives 1 differing line (formlint). */
+    StgFx *effect;
 
-    if ((s8)arg0->f0F == 0x46) {
-        *(u16 *)&arg0->fB4 = 0x40;
+    if ((s8)rec->f0F == 0x46) {
+        *(u16 *)&rec->fB4 = 0x40;
     }
-    if (arg0->f56 >= 0x401) {
-        *(u16 *)&arg0->fB4 = 0;
+    if (rec->f56 >= 0x401) {
+        *(u16 *)&rec->fB4 = 0;
     }
-    temp_v0 = arg0->f0F;
-    if (temp_v0 == 0) {
-        arg0->f1C = 0x05430000;
-        arg0->f20 = 0xFFFF0000;
-        arg0->f24 = 0x11A00000;
-        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
-        arg0->f56 = 0;
-        *(u16 *)&arg0->fB4 = 0;
-        arg0->f0F = arg0->f0F + 1;
-    } else if (temp_v0 >= 0xA) {
-        arg0->f56 = arg0->f56 + *(u16 *)&arg0->fB4;
-        func_8002FEA4((u8 *)arg0, 0x500, 0, 0);
-        temp_v0_2 = (StgFx *)func_80031618();
-        if (temp_v0_2 != NULL) {
-            temp_v0_2->kind = 1;
-            temp_v0_2->f2 = 0x83;
-            temp_v0_2->f3 = 0;
-            temp_v0_2->f1C = (*(u16 *)((u8 *)arg0 + 0x14) + (rand() & 0x1F)) - 0xF; /* PS1-layout: position halfwords at +0x14/+0x16/+0x18 */
-            temp_v0_2->f1E = *(u16 *)((u8 *)arg0 + 0x16) - (rand() & 0xF); /* PS1-layout: position halfwords at +0x14/+0x16/+0x18 */
-            temp_v0_2->f20 = (*(u16 *)((u8 *)arg0 + 0x18) + (rand() & 0x1F)) - 0xF; /* PS1-layout: position halfwords at +0x14/+0x16/+0x18 */
+    frame = rec->f0F;
+    if (frame == 0) {
+        rec->f1C = 0x05430000;
+        rec->f20 = 0xFFFF0000;
+        rec->f24 = 0x11A00000;
+        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+        rec->f56 = 0;
+        *(u16 *)&rec->fB4 = 0;
+        rec->f0F = rec->f0F + 1;
+    } else if (frame >= 0xA) {
+        rec->f56 = rec->f56 + *(u16 *)&rec->fB4;
+        func_8002FEA4((u8 *)rec, 0x500, 0, 0);
+        effect = (StgFx *)func_80031618();
+        if (effect != NULL) {
+            effect->kind = 1;
+            effect->f2 = 0x83;
+            effect->f3 = 0;
+            effect->f1C = (*(u16 *)((u8 *)rec + 0x14) + (rand() & 0x1F)) - 0xF; /* PS1-layout: position halfwords at +0x14/+0x16/+0x18 */
+            effect->f1E = *(u16 *)((u8 *)rec + 0x16) - (rand() & 0xF); /* PS1-layout: position halfwords at +0x14/+0x16/+0x18 */
+            effect->f20 = (*(u16 *)((u8 *)rec + 0x18) + (rand() & 0x1F)) - 0xF; /* PS1-layout: position halfwords at +0x14/+0x16/+0x18 */
         }
     }
-    func_80032488(arg0);
-    arg0->f0F = arg0->f0F + 1;
+    func_80032488(rec);
+    rec->f0F = rec->f0F + 1;
 }
 
 void func_80032488(void *rec);
@@ -1931,8 +1931,8 @@ void func_80119718(u8 *rec, u16 *s) {
 }
 
 /* Spawns the pair of objects either side of the record (the offset 0xC80 ahead, 0x1900 up, +-0x480 across, turned by the heading f56) and sends them off at
- * the angles of a vector 0x600 ahead; a sound (0xD0) plays at the second when any object came out. arg1 is not used. */
-void func_8011986C(StgRec *arg0, u16 *arg1) {
+ * the angles of a vector 0x600 ahead; a sound (0xD0) plays at the second when any object came out. the second parameter is unused. */
+void func_8011986C(StgRec *rec, u16 *unused) {
     s32 vec[4];
     StgPosArr ang;
     StgPos32 off;
@@ -1940,7 +1940,7 @@ void func_8011986C(StgRec *arg0, u16 *arg1) {
     StgRec *o2;
     s32 n = 0;
 
-    Offset_rotate_y(vec, arg0->f56, 0x600, 0, 0);
+    Offset_rotate_y(vec, rec->f56, 0x600, 0, 0);
     func_80030150(vec, ang.values);
     o1 = (StgRec *)func_80031518();
     if (o1 != NULL) {
@@ -1948,11 +1948,11 @@ void func_8011986C(StgRec *arg0, u16 *arg1) {
         o1->f02 = 1;
         o1->f04 = 0;
         o1->f0F = 0x24;
-        Offset_rotate_y((s32 *)&off, arg0->f56, 0xC80, 0x1900, 0x480);
+        Offset_rotate_y((s32 *)&off, rec->f56, 0xC80, 0x1900, 0x480);
         ((StgMove *)o1)->fix = off;
-        ((StgMove *)o1)->fix.x += arg0->f1C;
-        ((StgMove *)o1)->fix.y += arg0->f20;
-        ((StgMove *)o1)->fix.z += arg0->f24;
+        ((StgMove *)o1)->fix.x += rec->f1C;
+        ((StgMove *)o1)->fix.y += rec->f20;
+        ((StgMove *)o1)->fix.z += rec->f24;
         func_80030150(((StgMotionArr *)o1)->fix.values, ((StgMotionArr *)o1)->pos.values);
         o1->f44 = (u32)(s32)ang.point.x << 8;
         o1->f46 = 0x6000;
@@ -1969,11 +1969,11 @@ void func_8011986C(StgRec *arg0, u16 *arg1) {
         o2->f02 = 1;
         o2->f04 = 0;
         o2->f0F = 0x24;
-        Offset_rotate_y((s32 *)&off, arg0->f56, 0xC80, 0x1900, -0x480);
+        Offset_rotate_y((s32 *)&off, rec->f56, 0xC80, 0x1900, -0x480);
         ((StgMove *)o2)->fix = off;
-        ((StgMove *)o2)->fix.x += arg0->f1C;
-        ((StgMove *)o2)->fix.y += arg0->f20;
-        ((StgMove *)o2)->fix.z += arg0->f24;
+        ((StgMove *)o2)->fix.x += rec->f1C;
+        ((StgMove *)o2)->fix.y += rec->f20;
+        ((StgMove *)o2)->fix.z += rec->f24;
         func_80030150(((StgMotionArr *)o2)->fix.values, ((StgMotionArr *)o2)->pos.values);
         o2->f44 = (u32)(s32)ang.point.x << 8;
         o2->f46 = 0x6000;

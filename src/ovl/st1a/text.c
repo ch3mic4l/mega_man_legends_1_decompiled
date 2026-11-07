@@ -789,6 +789,7 @@ void func_80101A8C(StgRec *rec) {
 /* When f10 == 0, makes a func_80031618() object and, when non-NULL, sets flag = 1, kind =
  * 0x1C, f3 = 2, f0C = byte f01 of the object at f24 and f0D = 0. Always calls
  * St1a_draw_screen_flash(rec, 0). */
+#ifdef NON_MATCHING
 void func_80101AC0(StgRec *rec) {
     StgFx *effect;
     StgRec *linked_record;
@@ -801,6 +802,7 @@ void func_80101AC0(StgRec *rec) {
             ((ObjHdr *)effect)->flag = 1;
             ((ObjHdr *)effect)->kind = 0x1C;
             effect->f3 = 2;
+            /* device: carry temp across a store, refused 2026-11-02 */
             linked_byte = linked_record->f01;
             effect->f0D = 0;
             effect->f0C = linked_byte;
@@ -808,6 +810,9 @@ void func_80101AC0(StgRec *rec) {
     }
     St1a_draw_screen_flash((s32)PS1_A(rec), 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80101AC0);
+#endif
 
 /* Calls St1a_draw_screen_flash(rec, 1). */
 void func_80101B38(StgRec *rec) {

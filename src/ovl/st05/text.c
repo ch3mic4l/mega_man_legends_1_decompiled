@@ -507,38 +507,38 @@ u8 *func_80031498(void);
    f20 = 0xFFFF0000, f24 = 0x145F0000, then func_80030150 converts the fix at +0x1C to pos.
    First: f02 = 9, f04 = 5, f1C = 0x072C0000. Second: f02 = 0x2A, f04 = 0, f1C = 0x07EC0000. */
 void func_801016F0(void) {
-    StgRec *temp_v0;
-    StgRec *temp_v0_2;
+    StgRec *first_rec;
+    StgRec *second_rec;
 
-    temp_v0 = (StgRec *)func_80031498();
-    if (temp_v0 != NULL) {
-        temp_v0->f00 = 1;
-        temp_v0->f02 = 9;
-        temp_v0->f04 = 5;
-        temp_v0->f1C = 0x072C0000;
-        temp_v0->f20 = 0xFFFF0000;
-        temp_v0->f03 = 0;
-        temp_v0->f0C = 0;
-        temp_v0->f0D = 0;
-        temp_v0->f0E = 0;
-        temp_v0->f0F = 0;
-        temp_v0->f24 = 0x145F0000;
-        func_80030150(((StgMotionArr *)temp_v0)->fix.values, ((StgMotionArr *)temp_v0)->pos.values);
+    first_rec = (StgRec *)func_80031498();
+    if (first_rec != NULL) {
+        first_rec->f00 = 1;
+        first_rec->f02 = 9;
+        first_rec->f04 = 5;
+        first_rec->f1C = 0x072C0000;
+        first_rec->f20 = 0xFFFF0000;
+        first_rec->f03 = 0;
+        first_rec->f0C = 0;
+        first_rec->f0D = 0;
+        first_rec->f0E = 0;
+        first_rec->f0F = 0;
+        first_rec->f24 = 0x145F0000;
+        func_80030150(((StgMotionArr *)first_rec)->fix.values, ((StgMotionArr *)first_rec)->pos.values);
     }
-    temp_v0_2 = (StgRec *)func_80031418();
-    if (temp_v0_2 != NULL) {
-        temp_v0_2->f00 = 1;
-        temp_v0_2->f02 = 0x2A;
-        temp_v0_2->f1C = 0x07EC0000;
-        temp_v0_2->f20 = 0xFFFF0000;
-        temp_v0_2->f04 = 0;
-        temp_v0_2->f03 = 0;
-        temp_v0_2->f0C = 0;
-        temp_v0_2->f0D = 0;
-        temp_v0_2->f0E = 0;
-        temp_v0_2->f0F = 0;
-        temp_v0_2->f24 = 0x145F0000;
-        func_80030150(((StgMotionArr *)temp_v0_2)->fix.values, ((StgMotionArr *)temp_v0_2)->pos.values);
+    second_rec = (StgRec *)func_80031418();
+    if (second_rec != NULL) {
+        second_rec->f00 = 1;
+        second_rec->f02 = 0x2A;
+        second_rec->f1C = 0x07EC0000;
+        second_rec->f20 = 0xFFFF0000;
+        second_rec->f04 = 0;
+        second_rec->f03 = 0;
+        second_rec->f0C = 0;
+        second_rec->f0D = 0;
+        second_rec->f0E = 0;
+        second_rec->f0F = 0;
+        second_rec->f24 = 0x145F0000;
+        func_80030150(((StgMotionArr *)second_rec)->fix.values, ((StgMotionArr *)second_rec)->pos.values);
     }
 }
 
@@ -647,16 +647,16 @@ u8 *func_8001EAE8(u8 *arg0);
 
 /* Init: f0B = D_800A395A and state = D_800A395B (both overwritten by the zeroing below), func_8001E6C0(0, 0, 0),
    sets D_800BC7F0 = D_8012E874, func_8001EAE8(the second D_8012E7E8 record), fA4 = D_8012EE28, then zeroes f0B, state, f0C (word), D_80137DF8 and D_80137DBC. */
-void func_801019DC(StgRec *arg0) {
-    arg0->f0B = D_800A395A;
-    arg0->state = D_800A395B;
+void func_801019DC(StgRec *rec) {
+    rec->f0B = D_800A395A;
+    rec->state = D_800A395B;
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_8012E874);
     func_8001EAE8(D_8012E7E8 + 0x14);
-    ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8012EE28);
-    arg0->f0B = 0;
-    arg0->state = 0;
-    *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout: word over f0C..f0F */
+    ((StgHdlRec *)rec)->fA4 = PS1_A(D_8012EE28);
+    rec->f0B = 0;
+    rec->state = 0;
+    *(u32 *)((u8 *)rec + 0xC) = 0; /* PS1-layout: word over f0C..f0F */
     D_80137DF8 = 0;
     D_80137DBC = 0;
 }
@@ -2099,10 +2099,10 @@ PS1_LAYOUT(StepTimer, 0xA);
    state 4, f448 = 0xC and it falls into 4. 4: func_8002FF34(Player_work, 0x50, 0, 0) on every frame except the one at timer
    0x1E: there state 5, f448 = 0x30 and func_8010602C(1, 9). 5: nothing. */
 void func_80103E68(StgHdlRec *h) {
-    StepTimer *arg0 = (StepTimer *)h; /* PS1-layout */
+    StepTimer *sequence = (StepTimer *)h; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    switch (arg0->state) {
+    switch (sequence->state) {
     case 0:
         pl->savedFix.x = 0x03F80000;
         pl->savedFix.y = 0xFFFF0000;
@@ -2110,34 +2110,34 @@ void func_80103E68(StgHdlRec *h) {
         func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
         pl->savedRot.y = 0x800;
         pl->f448 = 1;
-        arg0->timer = 0xA0;
-        arg0->state += 1;
+        sequence->timer = 0xA0;
+        sequence->state += 1;
         return;
     case 1:
-        arg0->timer -= 1;
-        if (arg0->timer == 0) {
-            arg0->timer = 0xA0;
-            arg0->state += 1;
+        sequence->timer -= 1;
+        if (sequence->timer == 0) {
+            sequence->timer = 0xA0;
+            sequence->state += 1;
         }
     default:
         return;
     case 2:
-        arg0->timer -= 1;
-        if (arg0->timer != 0x7C) {
+        sequence->timer -= 1;
+        if (sequence->timer != 0x7C) {
             func_8002FF34(pl, 0x200, 0, 0);
             return;
         }
-        arg0->state += 1;
+        sequence->state += 1;
         pl->f448 = 0x30;
     case 3:
-        arg0->timer -= 1;
-        if (arg0->timer == 0x64) {
-            arg0->state += 1;
+        sequence->timer -= 1;
+        if (sequence->timer == 0x64) {
+            sequence->state += 1;
             pl->f448 = 0xC;
         case 4:
-            arg0->timer -= 1;
-            if (arg0->timer == 0x1E) {
-                arg0->state += 1;
+            sequence->timer -= 1;
+            if (sequence->timer == 0x1E) {
+                sequence->state += 1;
                 pl->f448 = 0x30;
                 func_8010602C(1, 9);
                 return;

@@ -860,11 +860,13 @@ void func_8010D108(StgRec *arg0) {
 u8 *func_80031734(void);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 /* fx = func_80031734(); when it is non-null: fx->f03 = 2, f00 = obj->f00, f02 = obj->f02, f38 = obj->f38 with y - 0x50, f09 = 0, f0B = 0, the word at 0x44 = the address of obj; func_8002F9C4(fx, fx + 3); obj->f03 = 1; func_8002F9C4(obj, obj + 3); the matrix words at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixY(f0F << 6, the matrix at 0x18); obj->f09 = 0. */
+#ifdef NON_MATCHING
 void func_8010D2AC(StgRec *obj) {
     StgRec *child;
 
     child = (StgRec *)func_80031734();
     if (child != NULL) {
+        /* device: carry temp across a store, refused 2026-11-02 */
         u8 f00 = obj->f00;
 
         child->f03 = 2;
@@ -891,6 +893,9 @@ void func_8010D2AC(StgRec *obj) {
         obj->f09 = 0;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010C1E8", func_8010D2AC);
+#endif
 
 /* The matrix words at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixZ((D_8011497C[f0B & 7] as a halfword) >> 2, the matrix at 0x18); RotMatrixY(f0B << 6, the matrix at 0x18). */
 void func_8010D384(StgRec *obj) {

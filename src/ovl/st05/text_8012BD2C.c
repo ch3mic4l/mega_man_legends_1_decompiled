@@ -1629,14 +1629,14 @@ void Stg_anim_start(StgRec *obj) {
 void Stg_anim_palette_step(StgAnim *);
 /* Adds 1 to f0D; when f0C is below f0D (both as signed bytes) calls func_8012D810 on the record and, if it returns nonzero,
  * func_800319F4(record). Stg_anim_palette_step(record) is called in every case. */
-void func_8012D5B4(StgRec *arg0) {
-    arg0->f0D++;
-    if (arg0->f0C < arg0->f0D) {
-        if (func_8012D810((StgAnim *)arg0)) {
-            func_800319F4((u8 *)arg0);
+void func_8012D5B4(StgRec *rec) {
+    rec->f0D++;
+    if (rec->f0C < rec->f0D) {
+        if (func_8012D810((StgAnim *)rec)) {
+            func_800319F4((u8 *)rec);
         }
     }
-    Stg_anim_palette_step((StgAnim *)arg0);
+    Stg_anim_palette_step((StgAnim *)rec);
 }
 
 extern u16 D_80137CF4[];
