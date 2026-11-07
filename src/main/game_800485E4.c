@@ -6507,16 +6507,21 @@ s32 func_800570B0(MojiSlot *slot) {
 }
 
 /* A MojiCmdFn: copies the word Game_work + 0x1C into +0x40 and steps the parse position by 1. */
+#ifdef NON_MATCHING
 s32 Moji_cmd_BA_copy_game_word(MojiSlot *slot) {
     s32 pos;
     s32 word;
 
     pos = slot->w6C;
+    /* device: carry temp across a store, refused 2026-11-02 */
     word = D_800C1B2C[0];
     slot->w6C = pos + 1;
     slot->w40 = word;
     return 1;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_BA_copy_game_word);
+#endif
 
 void Moji_write_number(s32 mode, u32 value, s32 dst);
 
@@ -9315,6 +9320,7 @@ void func_8005D298(u8 *rec, s32 x, s32 y, u32 size) {
 
 /* Draws the 2D sprite record `rec` like func_8005D298 (a POLY_FT4 at the offset (x, y), `size` overriding the on-screen size), but with the colour word `extra` (its low 24 bits: red, green, blue)
  * instead of the record's own. The reads of the texture page before the sums and of the display buffer pointer after the vertex stores are the order the permuter found. */
+#ifdef NON_MATCHING
 void func_8005D39C(u8 *rec, s32 x, s32 y, u32 size, u32 extra) {
     u16 page;
     s32 offx = *(s16 *)(rec + 4); /* PS1-layout */
@@ -9342,6 +9348,7 @@ void func_8005D39C(u8 *rec, s32 x, s32 y, u32 size, u32 extra) {
     *(u32 *)p = 0x09000000; /* tag: 9 words, no link yet */
     *(u32 *)&p->r0 = (extra & 0xFFFFFF) | 0x2C000000;
     *(u32 *)&p->u0 = *(u32 *)(rec + 0xC); /* PS1-layout */
+    /* device: carry temp across a store, refused 2026-11-02 */
     page = *(u16 *)(rec + 0x12); /* PS1-layout */
     x0 = x + offx;
     y0 = y + offy;
@@ -9367,6 +9374,9 @@ void func_8005D39C(u8 *rec, s32 x, s32 y, u32 size, u32 extra) {
     db = PS1_P(DispBuf, *disp);
     addPrim(&db->ot, p);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D39C);
+#endif
 
 extern u8 D_800BBD84[]; /* extent unknown; incomplete array preserves absolute addressing */
 
@@ -9695,6 +9705,7 @@ extern s32 D_80098004[1], D_8009878C, D_80098794, D_8009882C; /* D_80098004 is o
  * permuter's output (20 min); `tools/diff.py func_8005DC10`: MATCH. Native test src/pc/functest/func_8005DC10.c (every row, decoys, the
  * 0xFF terminator, signed stage bytes, a zero argument). */
 /* Looks the current stage up in the table: a hit with a nonzero arg0 sets D_80098004 to 3 and records arg0, the row index and its word. */
+#ifdef NON_MATCHING
 void func_8005DC10(s32 arg0) {
     s32 i;
     s32 off;
@@ -9712,6 +9723,7 @@ void func_8005DC10(s32 arg0) {
         }
         if (D_8008D19C[off] == Game_stage[0] && D_8008D19D[off] == Game_stage[1]) {
             tmp = off;
+            /* device: carry temp across a store, refused 2026-11-02 */
             val = *(s32 *)((u8 *)D_8008D1A0 + tmp); /* PS1-layout */
             D_80098004[0] = 3;
             D_8009878C = arg0;
@@ -9721,6 +9733,9 @@ void func_8005DC10(s32 arg0) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DC10);
+#endif
 
 /* a rectangle of unsigned halfwords (x, y, w, h): the fields are loaded unsigned */
 typedef struct {
@@ -10257,10 +10272,15 @@ extern u32 D_800A38F0[];
 /* Step 1 of main state 4 (func_80015FE8) runs this: it clears the state word D_800A38F0 (func_8005EC34 dispatches on its first byte) and copies four bytes
  * into D_800A38F8..D_800A38FB: the three scenario-flag list bytes D_800B5600..D_800B5602 and the mode byte D_800B5320. What the copy is for is not known (a snapshot of the world
  * the screen reads), so the name stays. */
+#ifdef NON_MATCHING
 void func_8005EBE4(void) {
+    /* device: carry temp across a store, refused 2026-11-02 */
     u8 scene_flags0 = D_800B5600[0];
+    /* device: carry temp across a store, refused 2026-11-02 */
     u8 scene_flags1 = D_800B5600[1];
+    /* device: carry temp across a store, refused 2026-11-02 */
     u8 scene_flags2 = D_800B5600[2];
+    /* device: carry temp across a store, refused 2026-11-02 */
     u8 mode = D_800B5320[0];
 
     D_800A38F0[0] = 0;
@@ -10269,6 +10289,9 @@ void func_8005EBE4(void) {
     D_800A38F8[2] = scene_flags2;
     D_800A38F8[3] = mode;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005EBE4);
+#endif
 
 extern u32 D_8008DBB0[]; /* per step number: PS1 code address of the step routine (no bounds check) */
 

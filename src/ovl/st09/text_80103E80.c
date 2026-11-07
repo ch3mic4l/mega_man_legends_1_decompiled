@@ -506,6 +506,7 @@ s32 func_8004B414(u8 *);
  * flags |= 0x08, or (+0x6E <= 0) flags |= 0x01, or state 3, fAC = 0x11, counter 0x12. State 3
  * decrements the counter; below 0 sets mask 0x09 of the flags and returns, else stores
  * func_80031BEC(pos, D_800B51C4, f56, 0x80) at +0x36C and adds it to f56 (& 0xFFF). */
+#ifdef NON_MATCHING
 void func_80104A70(StgRec *rec) {
     /* PS1-layout: +0x328 */
     u8 *s = (u8 *)rec + 0x328;
@@ -525,6 +526,7 @@ void func_80104A70(StgRec *rec) {
             rec->f44 = 8;
             tab = D_8011DE98;
             *(u32 *)(s + 0x3C) = PS1_A(tab);
+            /* device: carry temp across a store, refused 2026-11-02 */
             b = *tab;
             *(s16 *)(s + 2) = 7;
             *(u16 *)(s + 4) = b;
@@ -593,6 +595,9 @@ void func_80104A70(StgRec *rec) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80103E80", func_80104A70);
+#endif
 
 s32 func_80031198(SVECTOR *, SVECTOR *);
 extern s16 D_800B5206[];
