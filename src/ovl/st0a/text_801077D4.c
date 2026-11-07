@@ -509,25 +509,25 @@ void func_80107E04(StgRec *r) {
     }
 }
 
-/* Sets the byte at +0x107 to 0 when arg1 is nonzero, else to -1. */
-void func_80107ECC(u8 *arg0, u8 arg1) {
+/* Sets the byte at +0x107 to 0 when enable is nonzero, else to -1. */
+void func_80107ECC(u8 *rec, u8 enable) {
     /* PS1-layout: flag byte at +0x107 of an unidentified record, 0 or -1 */
-    if (arg1) {
-        *(s8 *)(arg0 + 0x107) = 0;
+    if (enable) {
+        *(s8 *)(rec + 0x107) = 0;
     } else {
-        *(s8 *)(arg0 + 0x107) = -1;
+        *(s8 *)(rec + 0x107) = -1;
     }
 }
 
-/* Sets the bytes at +0xFF and +0x103 to 0 when arg1 is nonzero, else to -1. */
-void func_80107EEC(u8 *arg0, u8 arg1) {
+/* Sets the bytes at +0xFF and +0x103 to 0 when enable is nonzero, else to -1. */
+void func_80107EEC(u8 *rec, u8 enable) {
     /* PS1-layout: flag bytes at +0xFF and +0x103 of an unidentified record, 0 or -1 */
-    if (arg1) {
-        *(s8 *)(arg0 + 0xFF) = 0;
-        *(s8 *)(arg0 + 0x103) = 0;
+    if (enable) {
+        *(s8 *)(rec + 0xFF) = 0;
+        *(s8 *)(rec + 0x103) = 0;
     } else {
-        *(s8 *)(arg0 + 0xFF) = -1;
-        *(s8 *)(arg0 + 0x103) = -1;
+        *(s8 *)(rec + 0xFF) = -1;
+        *(s8 *)(rec + 0x103) = -1;
     }
 }
 
@@ -576,14 +576,14 @@ void func_80108044(StgRec *rec, s32 advance) {
 
 s32 func_80048DAC(StgPos *);
 s32 func_8004B414(u8 *);
-/* func_8002FEA4 (record, f44, f46, 0); when func_80048DAC (pos) is nonzero: func_80031824 (record), returns 1. Otherwise *arg1 = func_8004B414 (record), returns 0. */
-s32 func_801080B8(StgRec *r, u32 *arg1) {
+/* func_8002FEA4 (record, f44, f46, 0); when func_80048DAC (pos) is nonzero: func_80031824 (record), returns 1. Otherwise *out = func_8004B414 (record), returns 0. */
+s32 func_801080B8(StgRec *r, u32 *out) {
     func_8002FEA4(&r->f00, (s32) r->f44, (s32) r->f46, 0);
     if (func_80048DAC(&r->pos) != 0) {
         func_80031824(&r->f00);
         return 1;
     }
-    *arg1 = func_8004B414((u8 *) r);
+    *out = func_8004B414((u8 *) r);
     return 0;
 }
 
