@@ -1466,17 +1466,17 @@ void func_801023C0(StgRec *rec) {
 /* f0C-- (a byte); when it reaches 0: f0C = 0x2D and state++. Always: the word at 0x48 += 0xFFE82223, the word at 0x4C += 0x111111. */
 /* Proposed: Stg_scene_step_actor_spin. */
 /* PS1-layout: byte timer +0x0C; angular words +0x48/+0x4C. */
-void func_801023F4(StgRec *rec) {
-    u8 timer;
+void func_801023F4(StgRec *arg0) {
+    u8 temp_v0;
 
-    timer = ((u8 *)rec)[0xC] - 1;
-    ((u8 *)rec)[0xC] = timer;
-    if (((u32)timer << 0x18) == 0) {
-        ((u8 *)rec)[0xC] = 0x2D;
-        rec->state = (u8)(rec->state + 1);
+    temp_v0 = ((u8 *)arg0)[0xC] - 1;
+    ((u8 *)arg0)[0xC] = temp_v0;
+    if (((u32)temp_v0 << 0x18) == 0) {
+        ((u8 *)arg0)[0xC] = 0x2D;
+        arg0->state = (u8)(arg0->state + 1);
     }
-    *(s32 *)((u8 *)rec + 0x48) = *(s32 *)((u8 *)rec + 0x48) + 0xFFE82223;
-    *(s32 *)((u8 *)rec + 0x4C) = *(s32 *)((u8 *)rec + 0x4C) + 0x111111;
+    *(s32 *)((u8 *)arg0 + 0x48) = *(s32 *)((u8 *)arg0 + 0x48) + 0xFFE82223;
+    *(s32 *)((u8 *)arg0 + 0x4C) = *(s32 *)((u8 *)arg0 + 0x4C) + 0x111111;
 }
 
 /* Empty: the body does nothing. */
@@ -1641,15 +1641,15 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_801028C8);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
-/* When f0C != f0D: func_8002F9C4(rec, rec + 0xC) and func_800322A8(rec, 0, 0). Always f0D = f0C. */
+/* When f0C != f0D: func_8002F9C4(arg0, arg0 + 0xC) and func_800322A8(arg0, 0, 0). Always f0D = f0C. */
 /* Proposed: Stg_scene_apply_actor_animation. */
 /* PS1-layout: key bytes at +0x0C. */
-void func_80102914(StgRec *rec) {
-    if (rec->f0C != rec->f0D) {
-        func_8002F9C4((u8 *)rec, (u8 *)rec + 0xC);
-        func_800322A8((u8 *)rec, 0, 0);
+void func_80102914(StgRec *arg0) {
+    if (arg0->f0C != arg0->f0D) {
+        func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 0xC);
+        func_800322A8((u8 *)arg0, 0, 0);
     }
-    rec->f0D = (s8)(u8)rec->f0C;
+    arg0->f0D = (s8)(u8)arg0->f0C;
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
@@ -2272,13 +2272,13 @@ void func_80103B9C(StgRec *rec) {
     }
 }
 
-/* func_800322A8(rec, 9, 0), then the byte at offset 0xA (state) is incremented. */
+/* func_800322A8(h, 9, 0), then the byte at offset 0xA (state) is incremented. */
 /* Proposed: Stg_scene_start_animation_09. */
 /* PS1-layout: state byte at +0x0A. */
-void func_80103BE8(StgRec *rec) {
-    u8 *rec_bytes = (u8 *)rec;
-    func_800322A8(rec_bytes, 9, 0);
-    rec_bytes[0xA] = (u8) (rec_bytes[0xA] + 1);
+void func_80103BE8(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
+    func_800322A8(arg0, 9, 0);
+    arg0[0xA] = (u8) (arg0[0xA] + 1);
 }
 
 /* When the byte at the address in f98 is 0x12: state++. */
