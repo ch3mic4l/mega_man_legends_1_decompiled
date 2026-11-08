@@ -757,6 +757,8 @@ extern u8 D_80115988[];
  * +0x368. Reads byte 0x28 of the record found through D_80098844[0] at index f02 and stores it
  * in f6E, fB0 and fB2; sets f78 to the address of D_80115988, f08 = 1, f10 = 0, f09 = 2, the
  * halfword at +0xA = 0, then calls func_800322A8(rec, 0, 0) and func_80104154(rec). */
+/* FUNCTIONAL: the original clears +0x44, +0x48, +0x64, +0x32C, +0x330 and +0x364 with one sw each, copies pos to +0x35C with two lw/sw pairs and clears state/f0B with one sh; the field stores give sh/sb (cast word stores refused 2026-11-04). */
+#ifdef NON_MATCHING
 void func_80104030(u8 *h) {
     StgRec *rec = (StgRec *)h;
     s32 tabval;
@@ -768,30 +770,43 @@ void func_80104030(u8 *h) {
     rec->f15E = 0x4210;
     rec->f54 = 0;
     rec->f58 = 0;
-    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
+    rec->f64 = 0;
+    rec->f66 = 0;
+    rec->f44 = 0;
+    rec->f46 = 0;
+    rec->f48 = 0;
+    rec->f4A = 0;
     rec->f328 = 0xE;
-    *(u32 *)((u8 *)rec + 0x32C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x330) = 0; /* PS1-layout */
+    rec->f32C = 0;
+    rec->f32E = 0;
+    rec->f330 = 0;
+    rec->f332 = 0;
     rec->f33C = 0;
     rec->f340 = 0;
-    func_80036478((u8 *)rec + 0x34C, 0, -0x60U); /* PS1-layout */
-    *(StgPos *)((u8 *)rec + 0x35C) = ((StgMove *)rec)->pos; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x364) = 0; /* PS1-layout */
+    func_80036478((u8 *)&rec->sub.f4, 0, -0x60U);
+    rec->f35C = rec->pos.x;
+    rec->f35E = rec->pos.y;
+    rec->f360 = rec->pos.z;
+    rec->f362 = rec->pos.w;
+    rec->f364 = 0;
+    rec->f366 = 0;
     *(u32 *)((u8 *)rec + 0x368) = PS1_A(func_80036294(rec->f0C)); /* PS1-layout */
     tabval = PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[0x28]; /* PS1-layout */
     rec->f78 = PS1_A(D_80115988);
     rec->f08 = 1;
     rec->f10 = 0;
     rec->f09 = 2;
-    *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+    rec->state = 0;
+    rec->f0B = 0;
     rec->f6E = tabval;
     rec->fB0 = tabval;
     rec->fB2 = tabval;
     func_800322A8((u8 *)rec, 0, 0);
     func_80104154((u8 *)rec);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_80104030);
+#endif
 
 #include "nearobj.h"
 #include "actoranim.h"
@@ -2522,6 +2537,8 @@ extern u8 D_80116138[];
  * of D_80116138. pos.y = func_80048E6C(rec) with f20 = (u32)(s16)pos.y << 16; f360 = 0xA, f44 =
  * 0x80; clears f6E, fB0, fB2, f10, f362, f364, f74, the words at +0x348 and +0x34C, f46, f48 and
  * the word at +0x350; the word at f354 = 0x80; f09 = 0 and f0C = 0. */
+/* FUNCTIONAL: the original clears the words at +0x348, +0x34C, +0x350 and f354 with one sw each; the field stores give sh/sb (cast word stores refused 2026-11-04). */
+#ifdef NON_MATCHING
 void func_80107700(StgRec *r) {
     s32 h;
 
@@ -2546,12 +2563,20 @@ void func_80107700(StgRec *r) {
     r->f362 = 0;
     r->f364 = 0;
     r->f74 = 0;
-    *(u32 *)&r->sub = 0;
-    *(u32 *)&r->sub.f4 = 0;
+    r->sub.flags = 0;
+    r->sub.f2 = 0;
+    r->sub.cnt = 0;
+    r->sub.f4 = 0;
+    r->sub.f6 = 0;
     r->f46 = 0;
     r->f48 = 0;
-    *(u32 *)((u8 *)r + 0x350) = 0; /* PS1-layout */
-    *(u32 *)&r->f354 = 0x80;
+    r->f350 = 0;
+    r->f352 = 0;
+    r->f354.x = 0x80;
+    r->f354.y = 0;
     r->f09 = 0;
     r->f0C = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_80107700);
+#endif
