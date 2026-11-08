@@ -581,7 +581,6 @@ extern u8 D_8010A410[];
 void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
 /* The same function as st0c's func_80106478 (identical asm: tools/families.py). */
-#ifdef NON_MATCHING
 void func_80104DB4(StgRec *hdr) {
     u8 *h = (u8 *)hdr;
     u32 kind; /* the kind byte f03, read once */
@@ -599,8 +598,7 @@ void func_80104DB4(StgRec *hdr) {
         func_8002F9C4((u8 *)obj, NULL);
     }
     obj->f158 = 0x03000300;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x300; /* PS1-layout: a word over f15C/f15E; matching: one word store over f15C/f15E (separate halfword stores change four listing lines and add 4 bytes) */
+    STG_SET_SCALEZ_COLOUR(obj, 0x300, 0);
     sub->f4A = 8;
     sub->f28 = 2;
     sub->f2A = 9;
@@ -638,9 +636,6 @@ void func_80104DB4(StgRec *hdr) {
     func_80032304((u8 *)obj, *(u8 *)&obj->fAC, 0); /* the unsigned byte reloaded after the store */
     func_8003346C((u8 *)obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_80104DB4);
-#endif
 
 s32 func_8003648C(void *, u8 *);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
