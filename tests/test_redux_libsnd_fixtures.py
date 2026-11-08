@@ -491,3 +491,12 @@ def test_parse_alloc_and_adsr():
     for bad in ("128:280f", "1:12345", "1"):
         with pytest.raises(rf.SetupError):
             rf.parse_adsr(bad)
+
+
+def test_parse_tone():
+    assert rf.parse_tone("1:66:57, 2:60:0") == [{"prog": 1, "center": 66, "fine": 57}, {"prog": 2, "center": 60, "fine": 0}]
+    for bad in ("1:128:0", "1:60", "1:60:-1", "1:60:0,"):
+        with pytest.raises(rf.SetupError):
+            rf.parse_tone(bad)
+    with pytest.raises(rf.SetupError, match="--tone needs --alloc"):
+        rf.build_plan(0x80100000, tone=[{"prog": 1, "center": 60, "fine": 0}])
