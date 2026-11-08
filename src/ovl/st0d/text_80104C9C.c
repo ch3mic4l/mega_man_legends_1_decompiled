@@ -3210,22 +3210,22 @@ u8 *func_80031734(void);
  * words at +0x18 set to the identity pattern, RotMatrixY((s8)f0F * 64) on it and f09 = 0. */
 #ifdef NON_MATCHING
 void func_8010A670(StgRec *rec) {
-    StgRec *child;
+    StgRec *temp_v0;
 
-    child = (StgRec *)func_80031734();
-    if (child != NULL) {
+    temp_v0 = (StgRec *)func_80031734();
+    if (temp_v0 != NULL) {
         /* device: carry temp across a store, refused 2026-11-02 */
         u32 f00 = rec->f00;
 
-        child->f03 = 2;
-        child->f00 = f00;
-        child->f02 = rec->f02;
-        child->f38 = rec->f38;
-        child->f38.y = rec->f38.y - 0x50;
-        child->f09 = 0;
-        child->f0B = 0;
-        *(u32 *)((u8 *)child + 0x44) = PS1_A(rec); /* PS1-layout */
-        func_8002F9C4((u8 *)child, (u8 *)child + 3);
+        temp_v0->f03 = 2;
+        temp_v0->f00 = f00;
+        temp_v0->f02 = rec->f02;
+        temp_v0->f38 = rec->f38;
+        temp_v0->f38.y = rec->f38.y - 0x50;
+        temp_v0->f09 = 0;
+        temp_v0->f0B = 0;
+        *(u32 *)((u8 *)temp_v0 + 0x44) = PS1_A(rec); /* PS1-layout */
+        func_8002F9C4((u8 *)temp_v0, (u8 *)temp_v0 + 3);
         rec->f03 = 1;
         func_8002F9C4((u8 *)rec, (u8 *)rec + 3 /* PS1-layout */);
         *(u32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout */
@@ -3385,15 +3385,15 @@ extern u32 D_8011248C[];
  * func_800341BC(&p, 0x32, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80), then the word at
  * +0x48 = 0. */
 void func_8010AB1C(ObjHdr *h) {
-    StgRec *rec = (StgRec *)h;
+    StgRec *arg0 = (StgRec *)h;
     StgPos p;
 
-    func_80051B68((u8 *)rec, 7, 0, 0U);
-    PS1_FN(StgFn, D_8011248C[rec->f08])(rec);
-    p = rec->f38;
+    func_80051B68((u8 *)arg0, 7, 0, 0U);
+    PS1_FN(StgFn, D_8011248C[arg0->f08])(arg0);
+    p = arg0->f38;
     p.y -= 0x2D;
-    func_800341BC((u8 *)&p, 0x32, 0, 0x8000, rec->f01, (u8 *)rec + 0x48, 0x04000000, 0, 0x80); /* PS1-layout: +0x48 block passed to func_800341BC (reads/writes block +4) */
-    *(u32 *)&rec->f48 = 0; /* PS1-layout */
+    func_800341BC((u8 *)&p, 0x32, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0x48, 0x04000000, 0, 0x80); /* PS1-layout: +0x48 block passed to func_800341BC (reads/writes block +4) */
+    *(u32 *)&arg0->f48 = 0; /* PS1-layout */
 }
 
 extern u8 D_8011249C[];
