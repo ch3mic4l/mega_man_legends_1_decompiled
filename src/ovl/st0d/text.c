@@ -2401,12 +2401,12 @@ void func_80104184(StgRec *rec, s32 *unused) {
     *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
     m->fix2 = m->fix;
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
-    sub = (s32 *)((u8 *)rec + 0xCC);
+    sub = (s32 *)((u8 *)rec + 0xCC); /* PS1-layout */
     PS1_FN(StgFn2, D_8010DBE8[rec->f08])(rec, sub);
     mtx = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)&m->rot, mtx);
     ScaleMatrix(mtx, &scale);
-    *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)((u8 *)rec + 0x14);
+    *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
     func_80051B68((u8 *)rec, 1, -1, 0U);
     func_8010494C(rec, sub);
     *(u32 *)&rec->fBC = 0; /* PS1-layout */
