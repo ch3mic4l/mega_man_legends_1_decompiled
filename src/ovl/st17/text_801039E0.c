@@ -980,6 +980,7 @@ void func_80104F98(StgRec *obj) {
  * func_80032488(obj). */
 void func_801050C8(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
+    s8 step;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
@@ -998,9 +999,10 @@ void func_801050C8(ObjHdr *h) {
         obj->f09 = 0;
         obj->f08++;
     }
-    if (obj->f0C < 5) {
-        if (obj->pos.z > obj->f0C * 0x3B0 + 0x1E00) {
-            obj->f48 = -((5 - obj->f0C) * 4);
+    step = obj->f0C;
+    if (step < 5) {
+        if (obj->pos.z > step * 0x3B0 + 0x1E00) {
+            obj->f48 = -((5 - step) * 4);
         } else if (obj->f48 < 0) {
             obj->f48 += 8;
             if (obj->f48 > 0) {
