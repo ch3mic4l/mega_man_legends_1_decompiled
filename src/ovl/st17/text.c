@@ -160,9 +160,9 @@ void func_80100778(StgRec *obj) {
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
-/* Copies pos to pos2, f1C/f20/f24/f28 to f34/f38/+0x3C/f40, rot to rot2 and fAC to fAD. When f08 == 0:
- * f00 |= 2, func_8002F9C4(hdr, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, f78 = fAC = 0, fAD = 0xFF,
- * f08++. Then calls func_800322A8(hdr, fAC, 0) when fAC differs from fAD, else func_80032488(hdr). */
+/* Per-step update of a stage record: keeps a second copy of its transform (pos, motion words, rot),
+ * sets the record up on its first step (func_8002F9C4), then updates its animation: chooses a new one
+ * (func_800322A8) when fAC changed, else steps the current one (func_80032488). */
 #ifdef NON_MATCHING
 void func_80100828(ObjHdr *hdr) {
     u8 cur;

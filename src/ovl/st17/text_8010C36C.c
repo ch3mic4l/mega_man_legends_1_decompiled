@@ -2530,11 +2530,10 @@ void func_80037738(s32 a, s32 b);
 extern u8 D_8011C0ED[]; /* element 1 of D_8011C0EC (the pairs are read at idx and idx + 1) */
 extern u8 D_8011C0F9[]; /* element 1 of D_8011C0F8 */
 
-/* Decrements f0B. Without mask 0x01 of f0F steps the halfword at +0x9A by 8 (& 0x3F); with it copies
- * pair (0xF0 - f0B) % 6 of D_8011C0F8 (mask 0x08 of f0F) or D_8011C0EC to +0x96/+0x97, sets f8C and
- * calls func_8002CA10. While f0B != 0 and pos.y < 0 it moves (func_80030150), else clears f00 and calls
- * func_800318D8. Mask 0x02000000 of the word at +0xBC: zero it and f08++; else func_800341BC, zero it,
- * f08++ when func_80049C24 is nonzero, func_80037738(hit, 0x28) unless mask 0x04 of f0F. */
+/* Per-step update of a timed moving effect (countdown f0B, flags f0F): advances its appearance (the
+ * +0x9A halfword, or a byte pair from D_8011C0EC / D_8011C0F8 and func_8002CA10), moves it while time
+ * is left (func_80030150) or ends it (func_800318D8), then handles its hit word +0xBC
+ * (func_800341BC, func_80049C24, func_80037738). */
 void func_80110938(StgRec *r) {
     s32 idx;
     s32 hit;
