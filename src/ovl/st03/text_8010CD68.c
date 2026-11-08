@@ -533,7 +533,7 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010D400);
  * steps on to state 2; that waits for bit 0x200000 of D_80098A58 and sets +0xAC = 8; state 3 steps back to 2 (clearing +0xAC) when the byte +0xA7 is negative. */
 void func_8010D4C0(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 st;
+    s32 st;
     u8 *sub;
     s32 turn;
 
@@ -541,27 +541,27 @@ void func_8010D4C0(StgRec *rec) {
     sub = (u8 *)rec + 0x348; /* PS1-layout: the StgSub and the position at +0xC, from the record base */
     switch (st & 0xFF) {
     case 0:
-        rec->state = (u8)(st + 1);
+        rec->state = st + 1;
         rec->fAC = 0;
         rec->f64 = 0x20;
     case 1:
         *(StgPos *)(sub + 0xC) = pl->pos; /* PS1-layout */
         turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(sub + 0xC), rec->f56, rec->f64); /* PS1-layout */
-        rec->f56 = (s16)(((u16)rec->f56 + turn) & 0xFFF);
+        rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
         if (((u32)turn << 0x10) != 0) {
             return;
         }
         rec->fAC = 0;
-        rec->state = (u8)(rec->state + 1);
+        rec->state = rec->state + 1;
     case 2:
         if (D_80098A58 & 0x200000) {
             rec->fAC = 8;
-            rec->state = (u8)(rec->state + 1);
+            rec->state = rec->state + 1;
         }
         break;
     case 3:
         if (rec->fA7 < 0) {
-            rec->state = (u8)(st - 1);
+            rec->state = st - 1;
             rec->fAC = 0;
         }
         break;
@@ -791,15 +791,15 @@ void func_8010DC74(StgRec *rec) {
     s32 dx;
     s32 dz;
     s32 idx;
-    u8 st;
+    u32 st;
     u8 *sub;
 
     st = rec->state;
-    idx = st & 0xFF;
+    idx = st & 0xFF; /* & 0xFF kept: without it 28 differing lines, 420 -> 412 B */
     sub = (u8 *)rec + 0x348; /* PS1-layout: the StgSub and the position at +0xC, from the record base */
     switch (idx) {
     case 0:
-        rec->state = (u8) (st + 1);
+        rec->state = st + 1;
         rec->fAC = 1;
         rec->f44 = 0x3C;
         rec->f64 = 0x20;
@@ -808,7 +808,7 @@ void func_8010DC74(StgRec *rec) {
         rec->f354.z = 0x53B;
         /* fallthrough */
     case 1:
-        rec->f56 = (s16) (((u16) rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(sub + 0xC), rec->f56, rec->f64)) & 0xFFF); /* PS1-layout */
+        rec->f56 = ((u16) rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(sub + 0xC), rec->f56, rec->f64)) & 0xFFF; /* PS1-layout */
         func_8002FEA4((u8 *)rec, (s32) rec->f44, 0, 0);
         if (rec->fA6 == 1) {
             func_8001A008(0x10C, 0, 0);
@@ -819,21 +819,21 @@ void func_8010DC74(StgRec *rec) {
             rec->fAC = 0;
             rec->f44 = 0;
             rec->f64 = 0;
-            rec->state = (u8) (rec->state + 1);
+            rec->state = rec->state + 1;
             func_8001DA8C(0x606U);
             return;
         }
         return;
     case 2:
         if (D_80098A58 & 0x200000) {
-            rec->state = (u8) (st + 1);
+            rec->state = st + 1;
             rec->fAC = 8;
             return;
         }
         break;
     case 3:
         if (rec->fA7 < 0) {
-            rec->state = (u8) (st - 1);
+            rec->state = st - 1;
             rec->fAC = 0;
         }
         break;

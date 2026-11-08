@@ -154,8 +154,8 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80102F58(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115948[];
-/* The state handlers of D_80115948 and D_80115960 take the record, a byte block (the handlers' arg1[7]) and a halfword counter
- * array (the handlers' *arg2 and arg2[1]), which their dispatchers pass on. */
+/* The state handlers of D_80115948 and D_80115960 take the record, a byte block (the handlers' owner_bytes[7]) and a halfword counter
+ * array (the handlers' *counters and counters[1]), which their dispatchers pass on. */
 typedef void StgFn3(StgRec *, u8 *, s16 *);
 void func_80103028(StgRec *arg0, u8 *arg1, s16 *arg2);
 void func_80103098(StgRec *arg0, u8 *arg1, s16 *arg2);
@@ -3072,12 +3072,12 @@ void func_8010DD20(StgRec *rec) {
             if ((s16)cnt >= 0) {
                 break;
             }
-            rec->f0D = func_8010E95C(rec, PS1_P(u8, w3));
+            rec->f0D = func_8010E95C(rec, NULL); /* the original passes w3 (a coordinate word) as the unused 2nd argument: never translated */
         } else {
             cnt = r->f4 - 1;
             r->f4 = cnt;
             if ((s16)cnt < 0) {
-                rec->f0D = func_8010E95C(rec, PS1_P(u8, w3));
+                rec->f0D = func_8010E95C(rec, NULL);
             } else {
                 if ((s16)r->f40 != 0) {
                     break;
@@ -3521,19 +3521,19 @@ typedef struct {
 } StgOffChild;
 PS1_LAYOUT(StgOffChild, 0x2C);
 
-/* For the child record whose address is in the table at 0x4C0 (index arg1 >> 3): off = (0, 0x7D0, 0); ApplyMatrix(the matrix at 0x240 + arg1 * 0x20, &off, &vec);
- * off = f180[arg1] + vec, and vec = off << 16 per component. */
-void func_8010ED90(StgRec *r, s32 arg1) {
+/* For the child record whose address is in the table at 0x4C0 (index idx >> 3): off = (0, 0x7D0, 0); ApplyMatrix(the matrix at 0x240 + idx * 0x20, &off, &vec);
+ * off = f180[idx] + vec, and vec = off << 16 per component. */
+void func_8010ED90(StgRec *r, s32 idx) {
     u8 *tab = (u8 *)r + 0x440; /* PS1-layout: the child address table is at 0x4C0 */
-    StgOffChild *c = PS1_P(StgOffChild, *(u32 *)(tab + (arg1 >> 3) * 4 + 0x80));
+    StgOffChild *c = PS1_P(StgOffChild, *(u32 *)(tab + (idx >> 3) * 4 + 0x80));
 
     c->off.vx = 0;
     c->off.vy = 0x7D0;
     c->off.vz = 0;
-    ApplyMatrix((MATRIX *)((u8 *)r + 0x240 + arg1 * 0x20) /* PS1-layout: the matrices at 0x240 */, &c->off, &c->vec);
-    c->off.vx = ((u16)r->f180[arg1].vx + c->vec.vx);
-    c->off.vy = ((u16)r->f180[arg1].vy + c->vec.vy);
-    c->off.vz = ((u16)r->f180[arg1].vz + c->vec.vz);
+    ApplyMatrix((MATRIX *)((u8 *)r + 0x240 + idx * 0x20) /* PS1-layout: the matrices at 0x240 */, &c->off, &c->vec);
+    c->off.vx = ((u16)r->f180[idx].vx + c->vec.vx);
+    c->off.vy = ((u16)r->f180[idx].vy + c->vec.vy);
+    c->off.vz = ((u16)r->f180[idx].vz + c->vec.vz);
     c->vec.vx = (u32)(s32)c->off.vx << 0x10;
     c->vec.vy = (u32)(s32)c->off.vy << 0x10;
     c->vec.vz = (u32)(s32)c->off.vz << 0x10;

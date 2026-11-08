@@ -367,7 +367,7 @@ void func_80106238(StgRec *r) {
 /* State 0: state = 1, fAC = 2, sub countdown 4, f350 = 0, sub flags mask 8 cleared. State 1: counts down; when negative sub flags |= 9. */
 void func_801063A4(StgRec *r) {
     StgSub *subp;
-    u16 count;
+    u16 count; /* u16 kept: u32 or s32 each give 1 differing line */
 
     subp = &r->sub;
     switch (r->state) {
@@ -409,13 +409,13 @@ void func_80106424(StgRec *r) {
         *(s16 *)((u8 *)r + 0x34C) = 0xC; /* PS1-layout */
         *(s16 *)((u8 *)r + 0x350) = 0; /* PS1-layout */
         sub->flags = (sub->flags & 0xFF3D) | 0x200;
-        r->f56 = (s16)((u16)r->f56 & 0xFFF);
+        r->f56 = (u16)r->f56 & 0xFFF;
         /* fallthrough */
     case 1:
-        count = (u16)sub->f4 - 1;
+        count = (u16)sub->f4 - 1; /* (u16) kept: without it 1 differing line */
         step = 5 - count;
         sub->f4 = count;
-        *(s16 *)((u8 *)r + 0x46) = (s16)((u32)step << 6); /* PS1-layout */
+        *(s16 *)((u8 *)r + 0x46) = (u32)step << 6; /* PS1-layout */
         /* PS1-layout: +0x44 */
         func_8002FEA4((u8 *)r, *(s16 *)((u8 *)r + 0x44), (s16)((u32)step << 6), 0); /* PS1-layout */
         if (func_8004B414((u8 *)r) != 0) {
@@ -911,7 +911,7 @@ extern u32 D_8011DF18[];
 void func_801076FC(StgRec *r) {
     u16 *flags;
     s16 *timer;
-    s16 left;
+    s16 left; /* s16 kept: s32 gives 9 differing lines, 160 -> 156 B */
 
     flags = (u16 *)((u8 *)r + 0x328); /* PS1-layout */
     timer = (s16 *)((u8 *)r + 0x332); /* PS1-layout */
@@ -921,7 +921,7 @@ void func_801076FC(StgRec *r) {
     PS1_FN(StgFn, D_8011DF18[r->f09])(r);
     left = *timer;
     if (left != 0) {
-        *timer = (s16) (left - 1);
+        *timer = left - 1;
     }
     if (!(*flags & 8)) {
         func_80051B68((u8 *)r, 3, -1, 0);
@@ -946,10 +946,10 @@ void func_8010779C(StgRec *r) {
 s32 func_80048E6C(u8 *);
 /* f330 = 0; the halfword at +0x36E = (+0x36E + 0x40) & 0xFFF; pos.y = func_80048E6C, f20 rebuilt from it. */
 void func_80107828(StgRec *r) {
-    s16 ylevel;
+    s32 ylevel;
 
     r->f330 = 0;
-    *(u16 *)((u8 *)r + 0x36E) = (u16) ((*(u16 *)((u8 *)r + 0x36E) + 0x40) & 0xFFF); /* PS1-layout */
+    *(u16 *)((u8 *)r + 0x36E) = (*(u16 *)((u8 *)r + 0x36E) + 0x40) & 0xFFF; /* PS1-layout */
     ylevel = func_80048E6C((u8 *)r);
     r->pos.y = ylevel;
     r->f20 = (u32) ylevel << 0x10;
@@ -1308,15 +1308,15 @@ void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
 
 /* State 0: when the byte at +0xA4 is 0xF or 0x23: state 1, fAC = 0x15, func_80063BC8 (&pos, 2, 0, f0C + 6). State 1: when D_80098A58 >= 0, sub flags |= 1. */
 void func_80108384(StgRec *r) {
-    u8 st;
-    u8 byteA4;
+    u8 st; /* u8 kept: u32 or s32 each give 5 differing lines, 172 -> 168 B */
+    u32 byteA4;
 
     st = r->state;
     switch (st) {
     case 0:
         byteA4 = *((u8 *)r + 0xA4); /* PS1-layout */
         if ((byteA4 == 0xF) || (byteA4 == 0x23)) {
-            r->state = (u8) (st + 1);
+            r->state = st + 1;
             r->fAC = 0x15;
             func_80063BC8(PS1_A(&r->pos), 2, 0, r->f0C + 6);
         }
@@ -1426,13 +1426,14 @@ void func_8010870C(ObjHdr *h) {
     s->f14.w0 = 0;
 }
 
-/* Initializes this stage actor from its kind descriptor: motion, effect state, hit points and colour.
- * The saved position word selects a scene flag; a clear flag hides kind 1, otherwise ground the actor.
- * Selects animation 0 after choosing its initial state. The dispatch table passes a byte pointer. */
 void func_80036478(u8 *, u8, u32);
 s32 Sce_flag_test(u32);
 extern u8 D_8011DFAC[];
 
+/* Init state of a stage actor, run from the state table D_8011DF88. Reads its kind descriptor
+ * (D_80098844[0][f02]: byte 0xF effect, byte 8 hit points) and moves pos.w to +0x37C as a scene flag.
+ * Writes motion, effect (+0x35C, +0x36C), hit points f6E/fB0/fB2, f78, f15E; calls func_8002F9C4,
+ * func_80036478, func_80048E6C, func_800322A8. Kind 1 with its flag clear hides (f00 mask 0x02 cleared). */
 #ifdef NON_MATCHING
 void func_801088B0(u8 *obj) {
     StgRec *actor = (StgRec *)obj; /* the state table D_8011DF88 calls it with a byte pointer */

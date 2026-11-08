@@ -24,7 +24,7 @@ game itself. These rules apply to every commit, human- or AI-written.
 ## How it is enforced
 - `.gitignore` excludes `disks/ extract/ asm/ assets/ build/ expected/ bin/ .venv/` and game file types.
 - `.githooks/pre-commit` and `.githooks/pre-push` run `tools/check_hygiene.py`, which rejects game-data
-  paths and extensions, binaries, files over 512 KB, assembly outside `tools/`/`tests/`, PlayStation
+  paths and extensions, binaries, files over 512 KB (`docs/naming-log.md`, a growing hand-written log: 4 MB), assembly outside `tools/`/`tests/`, PlayStation
   executable headers, and large numeric data dumps in C files. Enable the hooks with
   `git config core.hooksPath .githooks` (done by `make setup`).
 - Never bypass the hooks with `--no-verify`. If a rule is wrong, fix the rule.

@@ -957,7 +957,7 @@ void func_80101EA8(StgRec *actor) {
 
 /* State machine on state. 0: state = 1, fAC = 5, f32C = 0x10, f330 = 0, falls into 1: adds 0x80 to f56 (mod 0x1000), counts the halfword at +0x32C down and sets mask 1 of the halfword at +0x328 once it is 0 or below. */
 void func_80101FC8(StgRec *r) {
-    u16 t;
+    u32 t;
     u8 *p328 = (u8 *)r + 0x328; /* PS1-layout */
 
     switch (r->state) {
@@ -968,7 +968,7 @@ void func_80101FC8(StgRec *r) {
         r->f330 = 0;
         /* fallthrough */
     case 1:
-        r->f56 = (u16)((u16)r->f56 + 0x80) & 0xFFF;
+        r->f56 = ((u16)r->f56 + 0x80) & 0xFFF;
         t = *(u16 *)(p328 + 4) - 1; /* PS1-layout */
         *(u16 *)(p328 + 4) = t; /* PS1-layout */
         if ((s16)t <= 0) {

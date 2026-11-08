@@ -710,3 +710,31 @@ master gain and reverb routing. Do not apply `CdMix` twice or add a global mono 
 game's separate CD/direct-SE mono handling (S:1615–1623, :2031–2045). Sequencer mono behavior still needs
 comparison. Convert XA's rate to the common mix rate before adding voices; the standalone player's SDL
 conversion alone cannot mix them. Buffering must not move the game's observable virtual-time events.
+
+### Fixture observations
+
+Original library in Redux (SCPH-7001, `tools/pc/redux_libsnd_fixtures.py`, m7-sndprobe2). The fixtures run while the
+game holds the New Game menu. They use the EXE's own `SsSeqOpen`/`SsSeqPlay`/`SsSeqClose`/`SsIsEos`/
+`SpuGetKeyStatus` and one 39-byte synthetic SEQ (`tools/pc/seq_build.py`). The SEQ uses resolution 480 and tempo
+500000, and plays two 240-tick notes, each followed by a 240-tick gap, so 960 ticks make one pass. Its notes use
+note 60 on program 0 of the game's VAB 0 (16 tones). `t` counts vblanks from the `SsSeqOpen` and `SsSeqPlay`
+calls (t=0). The game calls `VSync` every second vblank, so injected calls land on even `t`. The whole set ran twice,
+81 s per run; every row agreed between the runs, frame for frame. Figures: `build/pc/libsnd-fixtures/figures.txt`
+(local).
+
+| Q | Fixture (frames) | Answer | Runs agree | Used by |
+|---|---|---|---|---|
+| a | `a_rep1` (90): `SsSeqPlay(acc,1,1)`, close at 90 | voice 0 on 2, off 16, on 31, off 46, off 61; `SsIsEos` 1 at 0, 0 at 60; close at 90, key-off at 91 | 2/2 | S10 |
+| a | `a_rep2` (180): `SsSeqPlay(acc,1,2)`, close at 180 | on 2, 31, 61, 91; off 16, 46, 76, 106, 121; `SsIsEos` 0 at 120; no key-on after 91; close at 180, key-off at 181 | 2/2 | S10 |
+| a | `a_rep0` (150): `SsSeqPlay(acc,1,0)`, close at 150 | on 2, 31, 61, 91, 121; off 16, 46, 76, 106, 136; `SsIsEos` stays 1 through 150; key-off at 151 | 2/2 | S10 |
+| b | `b_pause` (120): play at 0, `SsSeqPlay(acc,0,1)` at 8, `SsSeqPlay(acc,1,1)` at 38, close at 120 | a mode-0 experiment (not shown to pause): after the mode-0 call, key-off 10 and `SsIsEos` 0 at 10; key events go on: on 16, off 31, on 46, off 61, on 76, off 91, off 106, off 121; after the mode-1 call, `SsIsEos` 1 at 38 and 0 at 106; `SsSeqPlay`@8 left v0=3 (void call: not a result). Pause/resume unresolved: the key-on at 16 comes before the mode-1 call | 2/2 | S10 |
+| b | `b_close` (60): close at 8 | key-off at 9; no voice-0 key-on through 60; `SsIsEos` 1 at 0 only | 2/2 | S10, S11 |
+| b | `b_stop` | dropped: `SsSeqStop` is not linked in the EXE | — | S10 |
+| c | `c_ks` (90): `SpuGetKeyStatus` + voice ENVX each frame | voice 0: t=2 v=3 ENVX 0x0000; t=4 v=1 0x7fff; t=16 v=2 0x3fff; t=18 v=0 0x0000; t=32 v=1 0x7fff; t=46 v=0 0x0000 (v=2 not seen); `SsIsEos` 0 at 60 | 2/2 | S8, S11 |
+| d | `d_tick` (90): `SsSeqCalledTbyT` skipped for vblanks 9–18 (10), `_SsTrapIntrVSync` still runs | ticks: 1–8 one call per vblank, 9–18 none, 19–92 one; keys vs `a_rep1` +10 exactly: on 2, off 26, on 41, off 56, off 71; `SsIsEos` 0 at 70; no catch-up | 2/2 | S10, S7 |
+
+The game's own voice 17 (0x020000) keys on during every fixture (e.g. t=20 and 58 in `a_rep1`), on the same frames in both runs but on
+different frames in each fixture. It is not attributed: probably menu sound, not checked.
+`_SsSeqCalledTbyT_1per2` was never called (0 per vblank). `d_tick` suppresses the library call only, not the
+interrupt; so the sequence position counts `SsSeqCalledTbyT` calls, and whether a masked vblank drops that call stays
+a property of the PC clock (S7).

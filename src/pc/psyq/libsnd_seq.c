@@ -45,6 +45,7 @@ typedef struct {
 } Access;
 typedef struct {
     int active, access, sequence, channel, note, velocity;
+    u32 on_tick, off_tick;            /* sound_tick of the key on / of the key off (S11 allocator) */
     PcSndTone tone;
     PcSpuVoice params;
 } Note;
@@ -59,6 +60,7 @@ static Note notes[PC_SPU_VOICES];
 static int access_limit, track_limit;
 static int tick_start;               /* flattened (access, track) slot after the last capped track */
 static u32 sound_tick;
+static u32 held;                     /* voices SsUtKeyOnV keyed on and SsUtKeyOffV has not released [A] */
 static PcSndSeqObserver observer;
 
 static u32 be(const u8 *p, int n) {
@@ -202,7 +204,8 @@ static void parameters(Note *n) {
 }
 static void off(int v) {
     pc_spu_key_off(1u << v);
-    notes[v].active = 0;             /* [A] S11 will retain release tails and implement priority/stealing */
+    notes[v].active = 0;             /* the voice keeps its release tail: pick() leaves it alone until its envelope ends */
+    notes[v].off_tick = sound_tick;
 }
 static void silence(int a, int s) {
     int v;
@@ -214,23 +217,89 @@ static void note_off(int a, int s, int ch, int key) {
     for (v = 0; v < PC_SPU_VOICES; v++)
         if (notes[v].active && notes[v].access == a && notes[v].sequence == s && notes[v].channel == ch && notes[v].note == key) off(v);
 }
+/* D9 S11 voice allocation, inside [0, limit) only (limit = SsSetReservedVoice, 15 in the game: the 0x7fff maintenance partition,
+ * voices 15..23 belong to the game's own SpuSetKeyOnWithAttr sounds) [M]. A voice is free when its envelope has ended: phase off,
+ * or a release at level 0 (psx-spx "SPU Volume and ADSR Generator": the release runs down to zero) [P]. Rules, in order:
+ *  1. the lowest free voice, never one a sequence holds or SsUtKeyOnV keyed [M: the 81 music key ons of the scripted capture never
+ *     land on a keyed voice nor skip a never-used one; 10 of them pass over a lower voice released earlier, whose tail had not ended];
+ *  2. [A] else the releasing voice with the lowest envelope, then the one keyed off first, then the lowest;
+ *  3. [A] else steal the held voice with the lowest tone priority (VAB tone byte +0), then the one keyed on first, then the
+ *     lowest, provided that priority is not above the new note's; otherwise the new note is dropped.
+ * [A] no capture has more than 15 music voices at once, so rules 2 and 3 have no recorded key line (S2 fixture: 16 notes). */
+static int voice_free(int v) {
+    PcSpuVoiceState st = pc_spu_voice_state(v);
+    return st.phase == PC_SPU_PHASE_OFF || (st.phase == PC_SPU_PHASE_RELEASE && st.envx == 0);
+}
+/* tick a came before tick b, across the 32-bit wrap */
+static int older(u32 a, u32 b) {
+    return (s32)(a - b) < 0;
+}
+static int pick(int limit, int priority) {
+    u32 busy = held | pc_snd_spu_pending();   /* [A] a voice with a library key on/off still queued is not the sequencer's */
+    int v, best = -1;
+    u16 best_env = 0;
+    for (v = 0; v < limit; v++)
+        if (!notes[v].active && !(busy >> v & 1u) && voice_free(v)) return v;
+    for (v = 0; v < limit; v++) {
+        u16 env;
+        if (notes[v].active || (busy >> v & 1u)) continue;
+        env = pc_spu_voice_state(v).envx;
+        if (best < 0 || env < best_env || (env == best_env && older(notes[v].off_tick, notes[best].off_tick))) {
+            best = v;
+            best_env = env;
+        }
+    }
+    if (best >= 0) return best;
+    for (v = 0; v < limit; v++) {
+        if (!notes[v].active || (busy >> v & 1u) || notes[v].tone.priority > priority) continue;
+        if (best < 0 || notes[v].tone.priority < notes[best].tone.priority ||
+            (notes[v].tone.priority == notes[best].tone.priority && older(notes[v].on_tick, notes[best].on_tick)))
+            best = v;
+    }
+    return best;
+}
 static void note_on(int a, int s, int ch, int key, int velocity) {
     Track *t = track(a, s);
     PcSndTone tone;
     int i, v, address, limit = clamp(pc_snd_reserved_voices(), PC_SPU_VOICES);
-    /* [A] all matching tones layer; lowest free voice in [0,reservation), drop when full. S11 replaces this allocator. */
+    /* [A] all matching tones layer, each on its own voice (pick() above) */
     for (i = 0; i < 16; i++) {
         if (!pc_snd_bank_tone(accesses[a].bank, t->channel[ch].program, i, &tone) || key < tone.low || key > tone.high) continue;
         address = SsUtGetVagAddr(accesses[a].bank, tone.vag);
         if (address < 0) continue;
-        for (v = 0; v < limit && notes[v].active; v++);
-        if (v == limit) return;
-        notes[v] = (Note){.active=1, .access=a, .sequence=s, .channel=ch, .note=key, .velocity=velocity, .tone=tone,
+        v = pick(limit, tone.priority);
+        if (v < 0) continue;            /* [A] a later layered tone of higher priority may still steal */
+        notes[v] = (Note){.active=1, .access=a, .sequence=s, .channel=ch, .note=key, .velocity=velocity, .on_tick=sound_tick,
+            .off_tick=sound_tick, .tone=tone,
             .params={.set=PC_SPU_SET_ALL, .start=address, .repeat=address, .adsr1=tone.adsr1, .adsr2=tone.adsr2}};
         parameters(&notes[v]);
         if (pc_spu_voice_set(v, &notes[v].params)) { notes[v].active = 0; continue; }
         pc_spu_key_on(1u << v);
     }
+}
+/* D9 S11 SsUtKeyOnV / SsUtKeyOffV (libsnd.c). [A] the voice leaves any sequence that held it (that sequence's later key off no
+ * longer touches it) and stays out of pick() until SsUtKeyOffV; its key on is queued to the next tick (pc_snd_spu_key_on).
+ * SsUtKeyOffV on any voice, held or a sequence's, ends the sequence's ownership too: pick() then treats it as releasing (rules 1/2). */
+int pc_snd_seq_util_on(int v, const PcSndTone *tone, u32 address, int key, int fine, int voll, int volr) {
+    PcSpuVoice p = {.set=PC_SPU_SET_ALL, .start=address, .repeat=address, .adsr1=tone->adsr1, .adsr2=tone->adsr2};
+    double pitch = 4096 * exp2((key - tone->center + (fine - tone->fine) / 128.0) / 12.0);
+    double gain = 16383.0 * tone->volume / 127 * tone->program_volume / 127 * tone->bank_volume / 127;
+
+    if (v < 0 || v >= PC_SPU_VOICES) return -1;
+    p.pitch = pitch >= PC_SPU_PITCH_MAX ? PC_SPU_PITCH_MAX : (u16)(pitch + 0.5);
+    p.vol_l = (u16)(gain * clamp(voll, 127) / 127 + 0.5);
+    p.vol_r = (u16)(gain * clamp(volr, 127) / 127 + 0.5);
+    if (pc_spu_voice_set(v, &p)) return -1;
+    notes[v].active = 0;
+    held |= 1u << v;
+    pc_snd_spu_key_on(1u << v);
+    return v;
+}
+void pc_snd_seq_util_off(int v) {
+    if (v < 0 || v >= PC_SPU_VOICES) return;
+    held &= ~(1u << v);
+    notes[v].active = 0;            /* also a voice a sequence holds: that sequence no longer owns it, and its tail frees it */
+    notes[v].off_tick = sound_tick;
 }
 static void update(int a, int s, int ch) {
     int v;
@@ -305,6 +374,7 @@ static void dispatch(int a, int s) {
  * ACCESS_MAX * TRACK_MAX hooks, even if every visited track exhausts the cap. */
 void pc_snd_seq_tick(void) {
     int i, events = 0;
+    pc_snd_spu_flush(); /* the key offs SsUtKeyOffV queued since the last tick reach the SPU first (libspu.c) [M] */
     sound_tick++;
     for (i = 0; i < ACCESS_MAX * TRACK_MAX; i++) {
         int slot = (tick_start + i) % (ACCESS_MAX * TRACK_MAX);
@@ -393,6 +463,7 @@ void pc_snd_seq_reset(void) {
     access_limit = track_limit = 0;
     tick_start = 0;
     sound_tick = 0;
+    held = 0;
     observer = NULL;
 }
 void pc_snd_seq_limits(int a, int s) { access_limit = clamp(a, ACCESS_MAX); track_limit = clamp(s, TRACK_MAX); }
