@@ -1236,9 +1236,9 @@ extern u8 D_80118D40;
 extern s8 D_80118D41;
 extern u32 D_801186E0[];
 extern u32 D_80118D38;
-/* Sets D_80118D42 = 0, D_80118D40 = 0, D_80118D41 = -1 and D_80118D38 = D_801186E0[arg0]. */
-void func_80113758(s32 arg0) {
-    u32 *p = &D_801186E0[arg0];
+/* Sets D_80118D42 = 0, D_80118D40 = 0, D_80118D41 = -1 and D_80118D38 = D_801186E0[idx]. */
+void func_80113758(s32 idx) {
+    u32 *p = &D_801186E0[idx];
 
     D_80118D42 = 0;
     D_80118D40 = 0;
@@ -1251,9 +1251,9 @@ extern u8 D_80118D43;
 extern s8 D_80118D44;
 extern u32 D_801186F0[];
 extern u32 D_80118D3C;
-/* Sets D_80118D45 = 0, D_80118D43 = 0, D_80118D44 = -1 and D_80118D3C = D_801186F0[arg0]. */
-void func_80113794(s32 arg0) {
-    u32 *p = &D_801186F0[arg0];
+/* Sets D_80118D45 = 0, D_80118D43 = 0, D_80118D44 = -1 and D_80118D3C = D_801186F0[idx]. */
+void func_80113794(s32 idx) {
+    u32 *p = &D_801186F0[idx];
 
     D_80118D45 = 0;
     D_80118D43 = 0;
@@ -1310,6 +1310,7 @@ void func_801137D0(void) {
     pl->f169 = cur->fF;
 }
 
+/* Does nothing (empty body). */
 void func_801138B8(void) {}
 
 extern u8 D_80118D48;
@@ -1319,18 +1320,18 @@ extern u8 D_80118D4C;
  * and clears pl->f171 and pl->f170. */
 void func_801138C0(StgHdlRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    /* matching form: u8 `temp_v0` (as u32 or s32: 1 differing line, same size); u8 `temp_a0` (as u32 or s32: 1 differing line, same size) */
-    u8 temp_v0;
-    u8 temp_a0;
+    /* matching form: u8 `saved170` (as u32 or s32: 1 differing line, same size); u8 `saved171` (as u32 or s32: 1 differing line, same size) */
+    u8 saved170;
+    u8 saved171;
 
     if (((StgRec *)rec)->f10 == 1) {
-        temp_v0 = pl->f170;
-        temp_a0 = pl->f171;
+        saved170 = pl->f170;
+        saved171 = pl->f171;
         pl->f448 = 0x81;
         pl->f171 = 0;
         pl->f170 = 0;
-        D_80118D48 = temp_v0;
-        D_80118D4C = temp_a0;
+        D_80118D48 = saved170;
+        D_80118D4C = saved171;
     }
 }
 

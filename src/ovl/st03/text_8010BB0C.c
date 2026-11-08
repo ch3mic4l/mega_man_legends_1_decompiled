@@ -246,6 +246,8 @@ void func_8010BB0C(StgRec *actor, s32 unused) {
     s32 ground_y2;
     s32 ground_y3;
     s32 turn_8;
+    u32 a4;
+    s32 pos_y;
     u8 *sub = (u8 *)actor + 0x348; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -261,7 +263,7 @@ void func_8010BB0C(StgRec *actor, s32 unused) {
         actor->f54 = (actor->f54 + *(u16 *)(sub + 0x18)) & 0xFFF; /* PS1-layout */
         actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
         actor->f58 = (actor->f58 + *(u16 *)(sub + 0x1C)) & 0xFFF; /* PS1-layout */
-        if (func_8010C3F0(actor, &probe) & 0xFF) {
+        if (func_8010C3F0(actor, &probe) & 0xFF) { /* & 0xFF kept: without it 40 differing lines, 1088 -> 1084 B */
             return;
         }
         ground_y = func_80048E6C((u8 *)actor);
@@ -288,10 +290,10 @@ void func_8010BB0C(StgRec *actor, s32 unused) {
         actor->f09 = actor->f09 + 1;
         break;
     case 3:
-        turn = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&actor->pos, actor->f56, actor->f64);
+        turn = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&actor->pos, actor->f56, actor->f64); /* (s16) kept: without it 40 differing lines, 1088 -> 1080 B */
         probe = turn;
         actor->f56 = (actor->f56 + turn) & 0xFFF;
-        if (func_8010C3F0(actor, &probe) & 0xFF) {
+        if (func_8010C3F0(actor, &probe) & 0xFF) { /* & 0xFF kept: 38 differing lines, 1088 -> 1084 B */
             return;
         }
         ground_y2 = func_80048E6C((u8 *)actor);
@@ -303,7 +305,8 @@ void func_8010BB0C(StgRec *actor, s32 unused) {
         func_8010C13C(actor);
         goto animate;
     case 4:
-        if (actor->fA4 == 0 || actor->fA4 == 8) {
+        a4 = actor->fA4;
+        if (a4 == 0 || a4 == 8) {
             func_8001A050(0x109, &actor->pos);
             func_800322A8((u8 *)actor, 4, 0);
             func_8010C224((u8 *)actor, 1U);
@@ -314,7 +317,7 @@ void func_8010BB0C(StgRec *actor, s32 unused) {
         } else {
             func_80032488(actor);
         }
-        if (func_8010C3F0(actor, &probe) & 0xFF) {
+        if (func_8010C3F0(actor, &probe) & 0xFF) { /* & 0xFF kept: 36 differing lines, 1088 -> 1084 B */
             return;
         }
         ground_y3 = func_80048E6C((u8 *)actor);
@@ -333,7 +336,7 @@ void func_8010BB0C(StgRec *actor, s32 unused) {
         } else {
             func_80032488(actor);
         }
-        if (func_8010C3F0(actor, &probe) & 0xFF) {
+        if (func_8010C3F0(actor, &probe) & 0xFF) { /* & 0xFF kept: 34 differing lines, 1088 -> 1084 B */
             return;
         }
         if (probe != 0) {
@@ -342,15 +345,16 @@ void func_8010BB0C(StgRec *actor, s32 unused) {
         break;
     case 6:
         actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
-        probe = (s16)func_80048E6C((u8 *)actor) - 0x258;
-        if (probe < (u32)actor->pos.y) {
+        probe = (s16)func_80048E6C((u8 *)actor) - 0x258; /* (s16) kept: without it 33 differing lines, 1088 -> 1080 B */
+        pos_y = actor->pos.y;
+        if (probe < (u32)pos_y) {
             actor->f46 = -0x100;
-        } else if ((u32)actor->pos.y < probe) {
+        } else if ((u32)pos_y < probe) {
             actor->f46 = 0x40;
         } else {
             actor->f46 = 0;
         }
-        if (func_8010C3F0(actor, &probe) & 0xFF) {
+        if (func_8010C3F0(actor, &probe) & 0xFF) { /* & 0xFF kept: 30 differing lines, 1088 -> 1084 B */
             return;
         }
         if (probe != 0 || (actor->f09 & 0x3F) == 0) {

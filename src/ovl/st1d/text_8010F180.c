@@ -308,7 +308,7 @@ void func_8010F9B4(StgRec *rec) {
 
     rec->f00 |= 0x22;
     *(u16 *)((u8 *)rec + 0x9A) = 0; /* PS1-layout */
-    /* `arg0->f0F` is read 5 times: cached in a local it gives 33 differing lines (452 -> 436 B) (formlint) */
+    /* `rec->f0F` is read 5 times: cached in a local it gives 33 differing lines (452 -> 436 B) (formlint) */
     flags = rec->f0F;
     if (!(flags & 1)) {
         *((u8 *)rec + 0x96) = 0x40; /* PS1-layout */
@@ -386,11 +386,11 @@ void func_8010FB78(StgRec *rec) {
         func_8002CA10(&rec->pos, 0x30, 0x200, 0);
     }
     if (rec->f0B != 0 && rec->pos.y < 0) {
-        /* Caching arg0->f44: formlint 17 differing lines. */
+        /* Caching rec->f44: formlint 17 differing lines. */
         rec->f44 = rec->f44 + rec->f4C;
-        /* Caching arg0->f46: formlint 16 differing lines. */
+        /* Caching rec->f46: formlint 16 differing lines. */
         rec->f46 = rec->f46 + rec->f4E;
-        /* Caching arg0->f48: formlint 21 differing lines. */
+        /* Caching rec->f48: formlint 21 differing lines. */
         rec->f48 = rec->f48 + rec->f50;
         rec->f1C += (u32)(s32)rec->f44 << 8;
         rec->f20 += (u32)(s32)rec->f46 << 8;

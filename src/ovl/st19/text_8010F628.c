@@ -492,24 +492,24 @@ PS1_LAYOUT(StgDialRec, 0x48);
 /* Sets f08 = 1, f0D = 1, clears f09, f0A, f0B and f0F, sets f0E = f0C * 4, the halfwords f1C, f1E and f20 to the three halfwords
  * of D_80118388[f0C] and f24 = 8, then stores i * 8 at the byte +0x28 + 2 * i for i = 0..15. */
 void func_8010FB3C(StgRec *rec) {
-    StgDialRec *arg0 = (StgDialRec *)rec;
+    StgDialRec *dial = (StgDialRec *)rec;
     u32 i;
     s8 *p;
 
-    arg0->f08 = 1;
-    arg0->f0D = 1;
-    arg0->f09 = 0;
-    arg0->f0A = 0;
-    arg0->f0B = 0;
-    arg0->f0F = 0;
+    dial->f08 = 1;
+    dial->f0D = 1;
+    dial->f09 = 0;
+    dial->f0A = 0;
+    dial->f0B = 0;
+    dial->f0F = 0;
     /* f0C is reread from memory at each use: caching it in a local changes 19 lines and shrinks the function from 184 to 148 bytes */
-    arg0->f0E = arg0->f0C * 4;
-    arg0->f1C = D_80118388[arg0->f0C][0];
-    arg0->f1E = D_80118388[arg0->f0C][1];
-    arg0->f20 = D_80118388[arg0->f0C][2]; /* f20 before f24: the original's schedule */
-    arg0->f24 = 8;
+    dial->f0E = dial->f0C * 4;
+    dial->f1C = D_80118388[dial->f0C][0];
+    dial->f1E = D_80118388[dial->f0C][1];
+    dial->f20 = D_80118388[dial->f0C][2]; /* f20 before f24: the original's schedule */
+    dial->f24 = 8;
     i = 0;
-    p = (s8 *)((u8 *)arg0 + 0x28); /* PS1-layout */
+    p = (s8 *)((u8 *)dial + 0x28); /* PS1-layout */
     do { /* bottom-tested counted loop, the 16 entries are 2 bytes apart */
         *p = i * 8;
         i++;

@@ -44,8 +44,6 @@ struct PcAudioOut {
     uint64_t frames_in;         /* producer-owned: */
     uint64_t dropped;
     uint64_t cd_dropped;
-    s16 cd_vol_l;               /* the CD volume passed to pc_spu_cd_input: PC_AUDIO_CD_VOL_DEFAULT until set (audio.h) */
-    s16 cd_vol_r;
     int failure_reported;
     uint64_t anchor_ticks;      /* pc_clock_now() at install: the summary's ticks count from here */
     u32 anchor_vblanks;
@@ -166,7 +164,6 @@ PcAudioOut *pc_audio_open(int want_device, PcWavOut *wav, char *warn, size_t war
         return NULL;
     }
     out->wav = wav;
-    pc_audio_set_cd_volume(out, PC_AUDIO_CD_VOL_DEFAULT, PC_AUDIO_CD_VOL_DEFAULT);
     if (want_device) {
         (void)open_device(out, warn, warn_size);
     }
@@ -232,10 +229,15 @@ static void sink_render(void *ctx, u32 nframes) {
     }
 }
 
-/* cd_input: the decoded CD frames into the SPU's CD FIFO at out's CD volume; the frames the full FIFO refuses are counted. */
+/* cd_input: the decoded CD frames into the SPU's CD FIFO at the SPU's own CD volume (D9 S8: SsSetSerialVol sets it), passed back
+ * unchanged; the frames the full FIFO refuses are counted. */
 static void sink_cd_input(void *ctx, const s16 *lr, u32 nframes) {
     PcAudioOut *out = ctx;
-    u32 accepted = pc_spu_cd_input(lr, nframes, out->cd_vol_l, out->cd_vol_r);
+    int16_t vol[2];
+    u32 accepted;
+
+    pc_spu_cd_volume(vol);
+    accepted = pc_spu_cd_input(lr, nframes, vol[0], vol[1]);
 
     out->cd_dropped += nframes - accepted;
 }
@@ -245,14 +247,6 @@ static void sink_cd_input(void *ctx, const s16 *lr, u32 nframes) {
 static void sink_seq_tick(void *ctx) {
     (void)ctx;
     pc_snd_seq_tick();
-}
-
-void pc_audio_set_cd_volume(PcAudioOut *out, s16 vol_l, s16 vol_r) {
-    if (out == NULL) {
-        return;
-    }
-    out->cd_vol_l = vol_l;
-    out->cd_vol_r = vol_r;
 }
 
 void pc_audio_install(PcAudioOut *out) {
@@ -332,7 +326,6 @@ PcAudioOut *pc_audio_test_open_ring(void) {
 
     if (out != NULL) {
         out->ring_on = 1;
-        pc_audio_set_cd_volume(out, PC_AUDIO_CD_VOL_DEFAULT, PC_AUDIO_CD_VOL_DEFAULT);
     }
     return out;
 }
