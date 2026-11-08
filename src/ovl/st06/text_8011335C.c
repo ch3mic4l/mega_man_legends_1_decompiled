@@ -66,7 +66,7 @@ extern s32 D_8012BA40[4];
 /* Initialises the record: ORs 2 into f00, func_8002F9C4(record, NULL), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210,
  * f78 = 0, pos.y = func_80048E6C(record) and f20 = pos.y << 16, f10 = &D_8012540C, f6E, fB0, fB2 and fAC = 0, fAD = 0xFF. */
 void func_801134B8(StgRec *r) {
-    s16 py;
+    s32 py;
 
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
@@ -158,22 +158,24 @@ void func_80113784(StgRec *r) {
     STG_SET_SCALEZ_COLOUR(r, 0x1D7, 0);
     m->rot.x = 0;
     m->rot.z = 0;
+    /* m->pos.x and m->pos.y are read again for pos2, not cached: a local changes 60 / 38 differing lines, 284 -> 280 B */
     m->fix.x = (s32)((u32)m->pos.x << 16);
     m->fix.y = (s32)((u32)m->pos.y << 16);
     r->f78 = 0;
     r->f44 = 0;
     r->f46 = 0;
     r->f15E = 0x4210;
+    /* m->pos.z read again for pos2, not cached: a local changes 35 differing lines, 284 -> 280 B */
     m->fix.z = (s32)((u32)m->pos.z << 16);
-    m->pos2.y = (u16)m->pos.y;
-    m->pos2.z = (u16)m->pos.z;
-    m->rot2.x = (u16)m->rot.x;
-    m->rot2.y = (u16)m->rot.y;
-    m->rot2.z = (u16)m->rot.z;
+    m->pos2.y = m->pos.y;
+    m->pos2.z = m->pos.z;
+    m->rot2.x = m->rot.x;
+    m->rot2.y = m->rot.y;
+    m->rot2.z = m->rot.z;
     m->fix2.x = m->fix.x;
     m->fix2.y = m->fix.y;
     m->fix2.z = m->fix.z;
-    m->pos2.x = (u16)m->pos.x;
+    m->pos2.x = m->pos.x;
     r->f48 = 0;
     r->f4C = 0;
     r->f4E = 0;
@@ -182,7 +184,7 @@ void func_80113784(StgRec *r) {
     r->f64 = 0x80;
     func_800322A8((u8 *)r, (s8)r->f0E, 0);
     r->f0D = 0;
-    r->f08 = (u8)(r->f08 + 1);
+    r->f08 = r->f08 + 1;
 }
 
 /* When D_800B5334 equals this record's address: D_800B5334 = 0, Player_work f00 &= 0xFD, Player_work fBD |= 0x80, builds the vector
