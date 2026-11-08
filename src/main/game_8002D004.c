@@ -130,55 +130,31 @@ u8 *func_8002D2DC(u32 model, u32 index) {
 void func_8002D318(void) {
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8002D320.c (pc_functest: record indices at their edges, counts, list layouts, the wrapping sum; all four list addresses are loaded before loop A, as in the asm, and a list is translated only when its count is not 0); the title-rung RAM compare (M7) is pending. Not
- * attempted for a match (stored addresses, translated at use). */
 /* Blends two keyframes of a model's vertex animation. model_addr is the model's address as a word (the callers pass a record's word, C1): the
  * table whose address is stored at +0x70 of the model has 0x14-byte records; keys names two of them (low half: the target, high half: the
  * source). The target's count word (+0x14: byte 0 and byte 1 are the numbers of 12-byte entries of its two vertex lists, whose addresses
  * are at +0x18 and +0x1C) tells how many entries to rewrite: the first two words of each entry become the source's plus delta. */
 void func_8002D320(u32 model_addr, u32 keys, s32 delta) {
-    u8 *tab = PS1_P(u8, *(u32 *)(PS1_P(u8, model_addr) + 0x70)); /* PS1-layout */
-    u8 *dst = tab + (keys & 0xFFFF) * 0x14;
-    u8 *src = tab + (keys >> 16) * 0x14;
-    u32 counts = *(u32 *)(dst + 0x14);
-    u32 na = (counts & 0xFF) * 3;
-    u32 nb = ((counts >> 8) & 0xFF) * 3;
-    u32 oaw = *(u32 *)(dst + 0x18); /* PS1-layout: all four list addresses are loaded before loop A, as in the asm (A's stores may land on them) */
-    u32 iaw = *(u32 *)(src + 0x18);
-    u32 obw = *(u32 *)(dst + 0x1C);
-    u32 ibw = *(u32 *)(src + 0x1C);
-    u32 i;
-    s32 *out, *in;
+    u32 *tab = PS1_P(u32, *(u32 *)(PS1_P(u8, model_addr) + 0x70)); /* PS1-layout */
+    u32 di = keys & 0xFFFF; /* the target record: the low half alone (unmasked, the source index in the high half would add in) */
+    u32 si = keys >> 16;
+    u32 i = tab[di * 5 + 5];
+    u32 na = (i & 0xFF) * 3;
+    u32 nb = ((i >> 8) & 0xFF) * 3;
+    s32 *oa = PS1_P(s32, tab[di * 5 + 6]);
+    s32 *ia = PS1_P(s32, tab[si * 5 + 6]);
+    s32 *ob = PS1_P(s32, tab[di * 5 + 7]);
+    s32 *ib = PS1_P(s32, tab[si * 5 + 7]);
 
-    if (na != 0) {
-        out = PS1_P(s32, oaw);
-        in = PS1_P(s32, iaw);
-        i = 0;
-        do {
-            i += 3;
-            out[0] = in[0] + delta;
-            out[1] = in[1] + delta;
-            in += 3;
-            out += 3;
-        } while (i < na);
+    for (i = 0; i < na; i += 3) {
+        oa[i] = ia[i] + delta;
+        oa[i + 1] = ia[i + 1] + delta;
     }
-    if (nb != 0) {
-        out = PS1_P(s32, obw);
-        in = PS1_P(s32, ibw);
-        i = 0;
-        do {
-            i += 3;
-            out[0] = in[0] + delta;
-            out[1] = in[1] + delta;
-            in += 3;
-            out += 3;
-        } while (i < nb);
+    for (i = 0; i < nb; i += 3) {
+        ob[i] = ib[i] + delta;
+        ob[i + 1] = ib[i + 1] + delta;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D320);
-#endif
 
 /* Packs a mixed-radix split of arg0 (value) by arg3 (divisor) into a colour-like word: q = arg0 / arg3 scaled by arg2 (qscale) goes to bytes 3 and 1,
  * r = arg0 % arg3 scaled by arg1 (rscale) to bytes 2 and 0. */
