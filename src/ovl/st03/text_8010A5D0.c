@@ -219,8 +219,7 @@ void func_8010A5D0(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
     rec->f158 = 0x1D701D7;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x1D7; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(rec, 0x1D7, 0);
     rec->f15E = 0x4210;
     rec->sub.flags = 0;
     *(u32 *)((u8 *)rec + 0x34C) = 0; /* PS1-layout */
@@ -704,16 +703,14 @@ s32 func_80048E6C(u8 *rec);
 
 /* Set-up: f64 = 0x80, f00 |= 2, func_8002F9C4(rec, rec + 3), f158 = 0x02000200, the word at f15C = 0x200, f15E = 0x4210, f78 = 0. pos.y = func_80048E6C(rec)
  * and f20 = that value << 16; f6E, fB0, fB2 = 0; f10 = the address of D_801170AC; func_800322A8(rec, 0, 0); f09 = 0, state = 0. */
-#ifdef NON_MATCHING
 void func_8010B2CC(StgRec *rec) {
     s32 new_y;
 
     rec->f64 = 0x80;
     rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout */
+    func_8002F9C4((u8 *)rec, &rec->f03);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
     rec->f78 = 0;
     new_y = func_80048E6C((u8 *)rec);
@@ -727,9 +724,6 @@ void func_8010B2CC(StgRec *rec) {
     rec->f09 = 0;
     rec->state = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010A5D0", func_8010B2CC);
-#endif
 
 void func_8010B444(u8 *);
 /* Per-frame update like func_8010AEEC, but it calls func_8010B444(rec) between the copies and the f00 test: copies 8 bytes from +0x14 to +0x2C, 16 bytes from

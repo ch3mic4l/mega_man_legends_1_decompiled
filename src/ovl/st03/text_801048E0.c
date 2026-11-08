@@ -484,8 +484,7 @@ void func_80105360(StgRec *obj) {
     obj->f0C = obj->f0C & 0xF0;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     sub->flags = 0xE;
     *(u32 *)((u8 *)sub + 4) = 0;       /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x350) = 0;  /* PS1-layout: a word over f350 and f352 */
@@ -1965,8 +1964,7 @@ void Stg_near_actor_init(StgRec *actor) {
         actor->f158 = 0x2000200;
         size_b = 0x200;
     }
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)actor + 0x15C) = size_b; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(actor, size_b, 0);
     actor->f15E = 0x4210;
     sub->flags = 2;
     sub->f8 = 0;
