@@ -495,6 +495,19 @@ def test_d14_not_flagged():
     assert rules(fn("    *(u32 *)((u8 *)a + 0x15C0) = 0;")) == []
 
 
+def test_d14_macro_allowed_and_checked():
+    # m7-scalez1 (ruling 2026-11-07): the named macro is allowed; the hand-written cast stays flagged
+    assert rules(fn("    STG_SET_SCALEZ_COLOUR(a, 0x200, 0x4210);")) == []
+    assert rules(fn("    STG_SET_SCALEZ_COLOUR((StgRec *)obj, size_b, 0);")) == []
+    assert rules(fn("    STG_SET_SCALEZ_COLOUR(&D_x[i], f(1), a->f10 >> 1);")) == []              # z/colour may be any expression
+    assert rules(fn("    STG_SET_SCALEZ_COLOUR(a, 0x200, 0);\n    *(u32 *)&a->f15C = 0;")) == ["D14"]
+    assert rules(fn("    STG_SET_SCALEZ_COLOUR(a++, 0x200, 0);")) == ["D14"]                      # record evaluated twice on PC
+    assert rules(fn("    STG_SET_SCALEZ_COLOUR(a = b, 0x200, 0);")) == ["D14"]
+    assert rules(fn("    STG_SET_SCALEZ_COLOUR(get(), 0x200, 0);")) == ["D14"]
+    assert rules(fn("    STG_SET_SCALEZ_COLOUR(a, 0x42100200);")) == ["D14"]                      # two arguments
+    assert "side effect" in lint(fn("    STG_SET_SCALEZ_COLOUR(a++, 0x200, 0);"))[0][3]
+
+
 def test_d14_operand_is_bounded():
     # m7-cast15c1 r1 review P2-1: a later f15C read must not be attached to a word access at another offset
     assert rules(fn("    *(u32 *)&a->f160 = a->f15C;")) == []

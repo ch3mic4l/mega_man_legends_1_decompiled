@@ -109,8 +109,9 @@ RULES = [
      "scheduling device (st17 Stg_entry_setup review, 2026-11-03: the F354 early pointer, refused; st0a and st17 Stg_entry_setup are FUNCTIONAL)", None),
     ("D14", "cast-word-15c",
      "a 32-bit cast store or read at record offset 0x15C: `*(u32 *)((u8 *)X + 0x15C)` or `*(u32 *)&X->f15C` (also `s32`/`int`), over the u16 pair "
-     "f15C/f15E; a halfword `X->f15C` access and other offsets are not flagged",
-     "cast word store/read over the u16 pair f15C/f15E, refused 2026-11-04 (retry10d, retry13c)", None),
+     "f15C/f15E; a halfword `X->f15C` access, other offsets and the STG_SET_SCALEZ_COLOUR macro (include/ovl/stgrec.h) are not flagged; a "
+     "macro call is flagged unless it has three arguments and its record argument has no side effect (the PC form evaluates it twice)",
+     "cast word store/read over the u16 pair f15C/f15E, refused 2026-11-04 (retry10d, retry13c); the named macro allowed 2026-11-07", None),
     ("D15", "carry-temp",
      "a scalar local assigned once from memory, read only as the whole value of a later plain memory store, with one or more unrelated plain memory "
      "stores between in the same block; independent side-effect-free scalar local assignments/initializers may intervene; no call, branch, loop head "
@@ -1386,6 +1387,39 @@ def rule_d14(fn, out):
         kind = "store" if re.match(r"\s*(?:[-+*/%&|^]|<<|>>)?=(?!=)", rest) else "read"
         text = re.sub(r"\s+", " ", body[start:end])
         out.append((ln, fn.name, "D14", f"`{text}`: a cast word {kind} over the u16 pair f15C/f15E (refused 2026-11-04)"))
+    for m in SCALEZ_CALL.finditer(body):
+        end = _group_end(body, m.end() - 1)
+        if end < 0:
+            continue
+        args = _top_level_args(body[m.end():end - 1])
+        why = None
+        if len(args) != 3 or not all(args):
+            why = f"{len(args)} argument(s), the macro takes (rec, z, colour)"
+        elif SIDE_EFFECT.search(args[0]):
+            why = "its record argument has a side effect (evaluated twice by the PC form)"
+        if why:
+            text = re.sub(r"\s+", " ", body[m.start():end])
+            out.append((fn.src.line(fn.lo + m.start()), fn.name, "D14", f"`{text}`: STG_SET_SCALEZ_COLOUR with {why}"))
+
+
+SCALEZ_CALL = re.compile(r"\bSTG_SET_SCALEZ_COLOUR\s*\(")
+
+
+def _top_level_args(s):
+    """The comma-separated arguments of a call's inner text, split at depth 0 only (stripped)."""
+    args, depth, cur = [], 0, []
+    for ch in s:
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+        if ch == "," and depth == 0:
+            args.append("".join(cur).strip())
+            cur = []
+        else:
+            cur.append(ch)
+    args.append("".join(cur).strip())
+    return args
 
 
 # --- D15 (scalar read carried across an unrelated store) ------------------------------------------------
