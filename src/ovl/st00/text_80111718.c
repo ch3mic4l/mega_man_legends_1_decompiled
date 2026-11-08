@@ -3538,14 +3538,14 @@ void func_801174BC(StgFx *fx) {}
 /* Empty effect handler; the record is unused. */
 void func_801174C4(StgFx *fx) {}
 
-/* Lowers the effect by 6 (f1E), takes the byte f22 from the table D_8011CDA8 (u16 entries) at the index f0A, steps f0A and, when the
- * next entry is -1, advances f08. */
-void func_801174CC(StgFx *a) {
-    a->f1E += 6;
-    a->f22 = D_8011CDA8[a->f0A];
-    a->f0A++;
-    if ((s16)D_8011CDA8[a->f0A] == -1) {
-        a->f08++;
+/* Effect step: raises f1E by 6, takes the low byte of the u16 table D_8011CDA8 at the index f0A into f22 and steps
+ * f0A; when the next entry is the -1 terminator it advances the state f08. */
+void func_801174CC(StgFx *fx) {
+    fx->f1E += 6;
+    fx->f22 = D_8011CDA8[fx->f0A];
+    fx->f0A++;
+    if ((s16)D_8011CDA8[fx->f0A] == -1) {
+        fx->f08++;
     }
 }
 

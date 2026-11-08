@@ -5694,3 +5694,4 @@ Naming pass on the functions this match retry promoted to MATCHING.
 | Function | Unit | Comment | Locals/parameters renamed | Names given |
 | --- | --- | --- | --- | --- |
 | `Moji_cmd_BA_copy_game_word` | `main/game_800485E4.c` | rewritten (opcode, Zenny word, draw twin) | none (no locals; `slot` already readable) | none (already named) |
+| `func_801174CC` | `st00/text_80111718.c` | rewritten (effect step; corrects "lowers" to "raises" f1E) | parameter `a` -> `fx` (the name the file's other `StgFx` handlers use) | none (role of the effect unknown) |
