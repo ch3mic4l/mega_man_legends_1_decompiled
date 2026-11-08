@@ -66,7 +66,7 @@ void func_8010EE38(StgRec *actor) {
  * f15E = 0x4210, f78 = 0, pos.y = func_80048E6C(record) with f20 (+0x20) = pos.y << 16, f10 (+0x10) = &D_801251F8, f6E, fB0,
  * fB2 and fAC = 0, fAD = 0xFF. */
 void func_8010EF94(StgRec *r) {
-    s16 ypos;
+    s32 ypos;
 
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
