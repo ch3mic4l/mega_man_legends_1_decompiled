@@ -306,7 +306,6 @@ void func_8010E198(StgRec *rec) {
 extern u8 D_8011716C[];
 /* Set-up: f54, f58 = 0, f64 = 0x80, f00 |= 2, func_8002F9C4(rec, NULL), f158 = 0x02000200, the word at f15C = 0x200, f15E = 0x4210, f78 = 0;
  * pos.y = func_80048E6C(rec) with f20 = pos.y << 16; f6E, fB0, fB2 = 0; f10 = the PS1 address of D_8011716C; func_800322A8(rec, 3, 0); state = 0. */
-#ifdef NON_MATCHING
 void func_8010E300(StgRec *rec) {
     s32 py;
 
@@ -316,8 +315,7 @@ void func_8010E300(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
     rec->f78 = 0;
     py = func_80048E6C((u8 *)rec);
@@ -330,9 +328,6 @@ void func_8010E300(StgRec *rec) {
     func_800322A8((u8 *)rec, 3, 0);
     rec->state = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010E198", func_8010E300);
-#endif
 
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
@@ -403,8 +398,7 @@ void func_8010E5C8(StgRec *rec) {
     rec->f66 = (rand() & 0xF) - 8;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x01800180;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x180; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(rec, 0x180, 0);
     rec->f15E = 0x4210;
     rec->f78 = 0;
     py = func_80048E6C((u8 *)rec) - 0x64;
