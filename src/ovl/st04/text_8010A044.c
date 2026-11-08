@@ -356,6 +356,8 @@ void func_8010A248(ObjHdr *hdr) {
 u8 *func_8001EAE8(u8 *arg0);
 extern u8 D_80111D2C[0x14]; /* a 0x14-byte spawn record */
 
+/* Spawns a child from the spawn record D_80111D2C (func_8001EAE8), clears mask 0x20 of the child's f06,
+ * keeps the child's address in obj->f1C and sets the state byte f08 to 1. */
 void func_8010A284(StgRec *obj) {
     StgRec *child;
 
