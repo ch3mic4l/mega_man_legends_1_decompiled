@@ -1202,9 +1202,8 @@ void func_80112C9C(StgRec *rec) {
 extern u32 D_800C4C6C[]; /* main's table of actor addresses */
 SVECTOR *ApplyMatrixSV(MATRIX *m, SVECTOR *v0, SVECTOR *v1); /* v1 = m * v0, halfword vectors in and out (no HLE yet) */
 
-/* When f0C != 0, calls func_80031988(rec) first. Multiplies the matrix at +0x2A0 of the actor D_800C4C6C[0] by a rotation of 0x400
- * about x (RotMatrix, MulMatrix0), copies the product's eight words to 0x18..0x37 and scales them by 0x8000 on every axis (ScaleMatrix).
- * Sets f38 to the product applied to (0x50, 0, -0x140) (ApplyMatrixSV) plus that actor's halfwords at +0x198..+0x19C, and f40 to 0x02808080. */
+/* Calls func_80031988(rec) first when f0C is set. Then rebuilds the record's matrix from the orientation of the actor in slot 0 of
+ * D_800C4C6C (turned about x and scaled), places the record at a fixed offset in that actor's frame and sets its colour word. */
 void func_80112D14(StgRec *rec) {
     /* PS1-layout: the words at 0x18..0x34 of the record hold a MATRIX, the halfwords at 0x38..0x3C a position */
     s32 *w = (s32 *)rec;
