@@ -15,6 +15,13 @@ return type; a stub whose C declaration has no result (the game ignores it) is l
 `call #N name: ours X Redux Y`; the listed ones (`config/pc_libsnd_acknowledged.yaml`: per function a count, the one value the stub
 may return and the reference values it may differ from) are `ACK`; any other difference, or a changed count, is a failure. Nothing of the game is stored: sizes, counts and return values only.
 
+The bank replay (D9 S12, information only: it never fails the check): when the local extract (`make extract`) holds every bank the
+recording opens (found by the probe's numbers) and the score (KNOWN_SCORES), they are copied to `build/pc/libsnd/bank/` and
+`pc_sndtest --replay bank-<stem>.in bank-<stem>.out --bank bank --trace bank-<stem>.trace` plays the real data with the library's
+recorded tick pairs (`tick N OFF ON`, one per recorded sequencer tick): `bank replay <stem>: ...` lines give the tick masks equal and
+different, the key ons paired in order (same voice, native minus recorded tick), the SE key ons (voice and address), each play and
+EOS; the masks that differ are in the log. A recording that cannot be rebuilt is `skipped (reason)`. Nothing of the game is printed.
+
 Last line `pc-libsnd: PASS (...)` / `pc-libsnd: FAIL (...)`; exit 0 / 1 a difference / 2 setup error (a missing input, an unusable output
 path, a program that exits 2). The same output-path safety rules as `pc-cd` (tools/pc/cd_check.py).
 """
@@ -257,6 +264,273 @@ def write_new(path, text):
         f.write(text)
 
 
+# ---- the bank replay (D9 S12): the real banks and score from the local extract, the sequencer's key masks against the recording ----
+SEP_RA_TICK_OFF, SEP_RA_TICK_ON, SEP_RA_SE_ON = 0x80072990, 0x800729B0, 0x8006A9D4    # the library's SpuSetKey sites (tick off/on, SE)
+# The probe does not record which score SsSepOpen got: the one scripted run that opens a score (libsnd-sep.json, the first stage's sound
+# command) opens m_op01b.sep at this address with 4 sequences; the archive chunk is checked by its type, size, form and path.
+KNOWN_SCORES = {(0x8013B000, 4): ("ST00.BIN", 39, 14859, "m_op01b.sep")}
+PC_VOICE_BITS = (1 << 24) - 1
+BANK_DEFAULTS = (0x1000, 0x80FF, 0x1FC0, 0x3FFF, 0x3FFF)      # pitch, ADSR1, ADSR2, volume L/R for an SE key on with no voice record
+
+
+@lru_cache(maxsize=1)
+def local_vab_payloads():
+    """{(ps, vs, fsize, VAG table sum * 8): {md5: the file's bytes}} from the local extract (never written into git or the reports)."""
+    import hashlib
+    from mmlarc import walk_archive
+
+    out = collections.defaultdict(dict)
+    for archive in sorted((ROOT / "extract/us/disc/CDDATA/DAT").glob("*.BIN")):
+        for chunk in walk_archive(archive.read_bytes()):
+            if chunk.header.type != 5:
+                continue
+            h = chunk.payload
+            ps, vs, fsize = (int.from_bytes(h[a:b], "little") for a, b in ((18, 20), (22, 24), (12, 16)))
+            end = 0xA20 + 512 * ps
+            if not 1 <= ps <= 128 or len(h) < end or vs > 255 or fsize > len(h):
+                continue
+            total = sum(int.from_bytes(h[end - 512 + 2*i:end - 510 + 2*i], "little") for i in range(256))
+            body = h[:fsize]
+            out[(ps, vs, fsize, total * 8)][hashlib.md5(body).hexdigest()] = body
+    return out
+
+
+def score_payload(addr, nseq):
+    """The bytes of a known score (KNOWN_SCORES) or None."""
+    from mmlarc import walk_archive
+
+    known = KNOWN_SCORES.get((addr, nseq))
+    if known is None:
+        return None
+    name, index, size, path = known
+    chunks = list(walk_archive((ROOT / "extract/us/disc/CDDATA/DAT" / name).read_bytes()))
+    c = chunks[index] if index < len(chunks) else None
+    if c is None or c.header.type != 8 or c.header.size != size or not c.payload.startswith(b"pQES") or \
+            not c.header.path.endswith(path):
+        raise SetupError(f"{name} chunk {index} is not {path} ({size} B, SEP form)")
+    return c.payload[:size]
+
+
+def bank_files(doc):
+    """{file name: bytes} of every bank and score the recording opens; None and the reason when the recording cannot be rebuilt."""
+    files = {}
+    if not (ROOT / "extract/us/disc/CDDATA/DAT").is_dir():
+        return None, "no extracted DAT archives (run make extract)"
+    if not doc.get("vabs"):
+        return None, "the recording opens no VAB"
+    for v in doc["vabs"]:
+        key = (v["ps"], v["vs"], v["fsize"], v["vagsum8"])
+        found = local_vab_payloads().get(key, {})
+        if len(found) != 1:
+            return None, f"VAB {key} (call #{v['seq']}) matched {len(found)} distinct local files"
+        files[bank_name(v)] = next(iter(found.values()))
+    for c in doc["calls"]:
+        if c["from"] == "game" and c["fn"] in ("SsSepOpen", "SsSeqOpen"):
+            n = c["args"][1] if c["fn"] == "SsSepOpen" else 1
+            body = score_payload(c["args"][0] & 0xFFFFFFFF, n)
+            if body is None:
+                return None, f"call #{c['seq']}: {c['fn']} at {c['args'][0] & 0xFFFFFFFF:08x} opens a score the check does not know"
+            files[score_name(c)] = body
+    return files, None
+
+
+def bank_name(v):
+    return f"vab-{v['ps']}-{v['vs']}-{v['fsize']}-{v['vagsum8']}.bin"
+
+
+def score_name(c):
+    return f"score-{c['args'][0] & 0xFFFFFFFF:08x}.bin"
+
+
+def se_voice_record(doc, call, mask):
+    """The voice record a format-2 recording kept for this SE key on (same frame, same voice), or None (format 1 has none)."""
+    hit = [v for v in doc.get("voices", []) if "frame" in call and v.get("frame") == call["frame"] and mask == 1 << v["voice"]]
+    return hit[0] if len(hit) == 1 else None
+
+
+def bank_text(doc, files):
+    """The program's input for the bank replay: `load` lines (the real head, each body part, the score), `tick N OFF ON` per recorded
+    sequencer tick (the library's own pair of SpuSetKey calls), an `attr` line before each SE key on, and the game's calls."""
+    calls = sorted(doc["calls"], key=lambda c: c["seq"])
+    vab_by_seq = {v["seq"]: v for v in doc["vabs"]}
+    lines, open_by_id, last_vag = [], {}, 0
+    pending_off, ticks = 0, 0
+    for i, c in enumerate(calls):
+        fn, a = c["fn"], [x & 0xFFFFFFFF for x in (c["args"] + [0, 0, 0, 0])[:4]]
+        if c["from"] == "lib":
+            if fn == "SpuSetKey" and c["ra"] == SEP_RA_TICK_OFF:
+                pending_off = a[1]
+            elif fn == "SpuSetKey" and c["ra"] == SEP_RA_TICK_ON:
+                ticks += 1
+                lines.append(f"tick {ticks} {pending_off & PC_VOICE_BITS:x} {a[1] & PC_VOICE_BITS:x}")
+                pending_off = 0
+            continue
+        if fn == "SsVabOpenHeadSticky":
+            v = vab_by_seq[c["seq"]]
+            lines.append(f"load {a[0]:x} {bank_name(v)} 0 {v['hsize']}")
+            open_by_id[c["v0"] & 0xFFFF] = [v, 0]
+        elif fn == "SsVabTransBodyPartly":
+            cur = open_by_id.get(a[2] & 0xFFFF)
+            if cur is None:
+                raise SetupError(f"call #{c['seq']}: SsVabTransBodyPartly for VAB {a[2]} that no recorded open made")
+            v, cum = cur
+            rem = v["fsize"] - v["hsize"] - cum
+            if rem > 0:
+                lines.append(f"load {a[0]:x} {bank_name(v)} {v['hsize'] + cum} {min(a[1], rem)}")
+            cur[1] = cum + a[1]
+        elif fn in ("SsSepOpen", "SsSeqOpen"):
+            lines.append(f"load {a[0]:x} {score_name(c)} 0 {len(files[score_name(c)])}")
+        elif fn == "SsUtGetVagAddr":
+            last_vag = c["v0"] & 0xFFFFFFFF
+        elif fn == "SpuSetKeyOnWithAttr":
+            mask = next((d["args"][1] for d in calls[i + 1:] if d["from"] == "lib" and d["fn"] == "SpuSetKey" and
+                         d["ra"] == SEP_RA_SE_ON), None)
+            if mask is None:
+                raise SetupError(f"call #{c['seq']}: no library key write follows the SE key on")
+            r = se_voice_record(doc, c, mask & PC_VOICE_BITS)
+            pitch, a1, a2, vl, vr = (r["pitch"], r["adsr1"], r["adsr2"], r["vl"], r["vr"]) if r else BANK_DEFAULTS
+            lines.append(f"attr {mask & PC_VOICE_BITS:x} {last_vag:x} {pitch:x} {a1:x} {a2:x} {vl:x} {vr:x}")
+        lines.append(f"call {c['seq']} {fn} " + " ".join(f"{x:x}" for x in a))
+    return "\n".join(lines) + "\n"
+
+
+def write_new_bytes(path, data):
+    prepare_output(path)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
+    with os.fdopen(fd, "wb") as f:
+        f.write(data)
+
+
+def parse_trace(text):
+    """The program's --trace file: {"ticks": [(tick, off, on, want_off, want_on)], "voices": [...], "plays": [...], "attrs": [...]}
+    (a tick line without `mismatch` wants what it got; the program prints only ticks that keyed something or differ)."""
+    t = {"ticks": [], "voices": [], "plays": [], "attrs": [], "summary": None}
+    for ln in text.splitlines():
+        w = ln.split()
+        if not w:
+            continue
+        if w[0] == "tick":
+            off, on = int(w[3], 16), int(w[5], 16)
+            want = (int(w[9], 16), int(w[11], 16)) if len(w) > 6 and w[6] == "mismatch" else (off, on)
+            t["ticks"].append((int(w[1]), off, on) + want)
+        elif w[0] == "voice":
+            t["voices"].append((int(w[1]), int(w[2]), int(w[3], 16), int(w[4]), int(w[5], 16), int(w[6], 16), int(w[7]), int(w[8])))
+        elif w[0] in ("play", "eos"):
+            t["plays"].append((w[0], int(w[1]), int(w[2]), int(w[3])))
+        elif w[0] == "attr":
+            t["attrs"].append({"seq": int(w[1]), "on": int(w[3], 16), "addr": int(w[5], 16), "bad": "mismatch" in w,
+                               "want_on": int(w[-3], 16), "want_addr": int(w[-1], 16)})
+        elif w[0] == "summary":
+            t["summary"] = {w[i]: int(w[i + 1]) for i in range(1, len(w) - 1, 2)}
+    return t
+
+
+def recorded_ticks(doc):
+    """[(tick, off, on)] of the recording, numbered as bank_text numbers its `tick` lines (from 1, every tick, empty ones too)."""
+    out, pending = [], 0
+    for c in sorted(doc["calls"], key=lambda c: c["seq"]):
+        if c["from"] == "lib" and c["fn"] == "SpuSetKey" and c["ra"] == SEP_RA_TICK_OFF:
+            pending = c["args"][1] & PC_VOICE_BITS
+        elif c["from"] == "lib" and c["fn"] == "SpuSetKey" and c["ra"] == SEP_RA_TICK_ON:
+            out.append((len(out) + 1, pending, c["args"][1] & PC_VOICE_BITS))
+            pending = 0
+    return out
+
+
+def key_on_events(ticks):
+    """[(tick, voice)] of every voice a tick keys on, in tick order, lowest voice first within a tick."""
+    return [(t[0], v) for t in sorted(ticks) for v in range(24) if t[2] >> v & 1]
+
+
+def aligned_key_ons(rec, native):
+    """The sequencer's key ons paired in order (the n-th recorded with the n-th native): how many pick the same voice and how far
+    apart in ticks they are (the tick-by-tick masks above mix a timing offset with a voice choice; this separates the two)."""
+    r, n = key_on_events(rec), key_on_events(native)
+    pairs = list(zip(r, n))
+    offsets = collections.Counter(b[0] - a[0] for a, b in pairs)
+    same = sum(1 for a, b in pairs if a[1] == b[1])
+    first = next((i for i, (a, b) in enumerate(pairs) if a[1] != b[1]), None)
+    lines = [f"key ons in order: {len(r)} recorded, {len(n)} native, {len(pairs)} paired: {same} same voice; native minus recorded "
+             f"tick: " + ", ".join(f"{d:+d} x{k}" for d, k in sorted(offsets.items()))]
+    if first is not None:
+        a, b = pairs[first]
+        lines.append(f"  first other voice: key on #{first + 1}, recorded voice {a[1]} at tick {a[0]}, native voice {b[1]} at tick {b[0]}")
+    return lines
+
+
+def bank_report(doc, trace):
+    """The lines that compare the native sequencer's ticks and the SE key ons with the recording (sizes, masks and counts only)."""
+    rec = recorded_ticks(doc)
+    got = {t[0]: t for t in trace["ticks"]}
+    keyed = [r for r in rec if r[1] or r[2]]
+    same = sum(1 for r in keyed if got.get(r[0], (r[0], 0, 0))[1:3] == r[1:3])
+    extra = [t for t in trace["ticks"] if (t[1] or t[2]) and not (t[3] or t[4])]
+    lines = [f"ticks {len(rec)} recorded, {len(keyed)} with a key mask: {same} equal masks, {len(keyed) - same} differ, "
+             f"{len(extra)} native-only"]
+    for r in keyed:
+        g = got.get(r[0], (r[0], 0, 0))
+        if g[1:3] != r[1:3]:
+            lines.append(f"  tick {r[0]}: native off {g[1]:06x} on {g[2]:06x}, recorded off {r[1]:06x} on {r[2]:06x}")
+    for t in extra:
+        lines.append(f"  tick {t[0]}: native off {t[1]:06x} on {t[2]:06x}, recorded nothing")
+    lines += aligned_key_ons(rec, trace["ticks"])
+    a = trace["attrs"]
+    lines.append(f"SE key ons {len(a)}: {sum(not x['bad'] for x in a)} same voice and address, {sum(x['bad'] for x in a)} differ")
+    for x in a:
+        if x["bad"]:
+            lines.append(f"  call #{x['seq']}: native on {x['on']:06x} addr {x['addr']:x}, recorded on {x['want_on']:06x} addr "
+                         f"{x['want_addr']:x}")
+    for p in trace["plays"]:
+        lines.append(f"{p[0]} tick {p[1]} access {p[2]} sequence {p[3]}")
+    eos = [p for p in trace["plays"] if p[0] == "eos"]
+    lines.append(f"EOS: native {', '.join(str(p[1]) for p in eos) or 'none'}, recorded "
+                 f"{', '.join(map(str, doc.get('eos') or [])) or 'none (the recording ends before the end of a sequence)'}")
+    return lines
+
+
+def bank_pass(out, program, docs, log, names):
+    """The bank replay of every recording that has one; prints `bank replay ...` lines, never fails the check (D9 S12: information)."""
+    built = {}
+    for j, doc, _ in docs:
+        files, why = bank_files(doc)
+        if files is None:
+            print(f"bank replay {stem_of(j)}: skipped ({why})")
+            continue
+        built[j] = (doc, files)
+    if not built:
+        return
+    bank = out / "bank"
+    bank.mkdir(exist_ok=True)
+    written = {}
+    for doc, files in built.values():
+        for name, data in files.items():
+            if written.get(name, data) != data:
+                raise SetupError(f"two different files would be bank/{name}")
+            if name not in written:
+                write_new_bytes(bank / name, data)
+                written[name] = data
+    for j, (doc, files) in built.items():
+        b_in, b_out, b_trace = (out / n for n in names[j][2:])
+        write_new(b_in, bank_text(doc, files))
+        prepare_output(b_out)
+        prepare_output(b_trace)
+        try:
+            r = subprocess.run(["nice", "-n", "10", str(program), "--replay", str(b_in), str(b_out), "--bank", str(bank),
+                                "--trace", str(b_trace)], capture_output=True, text=True, timeout=TIMEOUT)
+        except subprocess.TimeoutExpired:
+            raise SetupError(f"the bank replay of {stem_of(j)} timed out after {TIMEOUT} s")
+        log.write(f"== bank replay {stem_of(j)}: exit {r.returncode}\n{r.stdout}{r.stderr}")
+        if r.returncode != 0:
+            raise SetupError(f"the bank replay of {stem_of(j)} exits {r.returncode}: "
+                             f"{cd_check.last_line(r.stdout) or cd_check.last_line(r.stderr)}")
+        lines = bank_report(doc, parse_trace(b_trace.read_text()))
+        print(f"bank replay {stem_of(j)}: {cd_check.last_line(r.stdout)}")
+        for ln in lines:
+            log.write(f"bank {stem_of(j)}: {ln}\n")
+        for ln in [ln for ln in lines if not ln.startswith("  ")]:
+            print(f"bank replay {stem_of(j)}: {ln}")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--json", action="append", help="a recording of redux_libsnd.py, repeatable (default: " + ", ".join(DEFAULT_JSON) + ")")
@@ -283,9 +557,10 @@ def check(args):
     json_paths = [cd_check.under_build(j) for j in args.json]
     if len({stem_of(j) for j in json_paths}) != len(json_paths):
         raise SetupError("two recordings with the same file name")
-    names = {j: ("replay.in", "replay.out") if i == 0 else (f"replay-{stem_of(j)}.in", f"replay-{stem_of(j)}.out")
-             for i, j in enumerate(json_paths)}
-    cd_check.preflight(out, ["libsnd_check.log"] + [n for pair in names.values() for n in pair])     # before the first mkdir or subprocess
+    names = {j: (("replay.in", "replay.out") if i == 0 else (f"replay-{stem_of(j)}.in", f"replay-{stem_of(j)}.out")) +
+             tuple(f"bank-{stem_of(j)}.{e}" for e in ("in", "out", "trace")) for i, j in enumerate(json_paths)}
+    cd_check.preflight(out, ["libsnd_check.log"] + [n for pair in names.values() for n in pair],     # before the first mkdir or subprocess
+                       dirs=[("bank", "*.bin")])
     for j in json_paths:
         if not j.is_file():
             raise SetupError(f"{cd_check.label_of(j)} is missing (run tools/pc/redux_libsnd.py: needs make redux)")
@@ -311,7 +586,7 @@ def check(args):
     all_diffs, compared, ignored, n_calls = [], collections.Counter(), collections.Counter(), 0
     with cd_check.open_log(out / "libsnd_check.log") as log:
         for j, doc, calls in docs:
-            replay_in, replay_out = (out / n for n in names[j])
+            replay_in, replay_out = (out / n for n in names[j][:2])
             write_new(replay_in, replay_text(doc, calls))
             prepare_output(replay_out)
             try:
@@ -346,6 +621,7 @@ def check(args):
         for ln in lines:
             print(ln)
             log.write(ln + "\n")
+        bank_pass(out, program, docs, log, names)
     n_cmp = sum(compared.values())
     if n_bad or any(ln.startswith("DIFF") for ln in lines):
         print(f"pc-libsnd: FAIL ({n_bad} of {n_cmp} compared returns differ, {n_ack} acknowledged; log "
