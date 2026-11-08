@@ -7,14 +7,16 @@
  * "libsnd/libspu stubs"). Game code goes through include/psyq/libsnd.h and libspu.h only. */
 
 /* the library calls the stubs answer: the 24 of the first task in the order of the study's list (.team/m7-design-r1-report.md C.4 and the
- * closure report), then the ten of the sequence player and sound set-up (m7-sndsep), and the SEQ twin (m7-mainbig4) */
+ * closure report), then the ten of the sequence player and sound set-up (m7-sndsep), the SEQ twin (m7-mainbig4), and SsUtKeyOnV (D9 S11; no
+ * game caller, Psy-Q API completeness) */
 #define PC_SND_FUNCTIONS(X) \
     X(SsInit) X(SsSetTableSize) X(SsSetTickMode) X(SsSetSerialAttr) X(SsSetSerialVol) X(SpuSetEnv) X(SsStart) X(SsSetMVol) \
     X(SsSetStereo) X(SsSetReservedVoice) X(SsUtSetReverbType) X(SsUtReverbOn) X(SpuSetKey) X(SsUtKeyOffV) X(func_80070974) \
     X(SsVabOpenHeadSticky) X(SsVabTransBodyPartly) X(SsVabTransCompleted) X(SpuGetKeyStatus) X(SpuSetKeyOnWithAttr) \
     X(SsUtGetVagAddr) X(SsVabClose) X(SsSetRVol) X(SsUtSetReverbDepth) \
     X(SsSepOpen) X(SsSepPlay) X(SsSepClose) X(SsSeqClose) X(func_80070114) X(_SsSndPlay_8007013c) X(SsIsEos) X(SsSetMono) \
-    X(func_80070634) X(func_80070694) X(SsSeqOpen) X(SsSeqPlay)
+    X(func_80070634) X(func_80070694) X(SsSeqOpen) X(SsSeqPlay) \
+    X(SsUtKeyOnV)
 
 typedef enum {
 #define PC_SND_ENUM(name) PC_SND_##name,
@@ -54,6 +56,18 @@ s32 pc_snd_seq_table_max(void);
  * `seq` (0..31) of it is playing */
 int pc_snd_seq_open(s32 acc);
 int pc_snd_seq_playing(s32 acc, s32 seq);
+
+/* libspu.c's library state (D9 S8): the 24-bit key shadow SpuGetKeyStatus answers from, and the key offs SsUtKeyOffV queued.
+ * reset clears both (pc_snd_reset calls it); key_off clears the shadow bits now and queues the SPU key off; flush writes the queued
+ * key offs (pc_snd_seq_tick calls it first); key_shadow reads the shadow, for the tests. */
+void pc_snd_spu_reset(void);
+void pc_snd_spu_key_off(u32 mask);
+void pc_snd_spu_flush(void);
+/* D9 S11: SsUtKeyOnV's queued key on (the shadow bits now, the SPU key on at the next flush; it and key_off cancel each other's queued
+ * request for a voice), and the voices with a request still queued (the sequencer allocates none of them). */
+void pc_snd_spu_key_on(u32 mask);
+u32 pc_snd_spu_pending(void);
+u32 pc_snd_spu_key_shadow(void);
 
 /* the open banks' transfer state, for the tests: 1 while bank `id` is open, with the bytes the transfer still expects */
 int pc_snd_vab_open(s32 id);

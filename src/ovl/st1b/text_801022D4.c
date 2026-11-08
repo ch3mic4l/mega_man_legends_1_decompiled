@@ -1508,15 +1508,15 @@ void func_80104FE4(StgRec *obj, s32 *sub_words) {
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801022D4", func_80104FE4);
 #endif
 
-/* Increments f0C (a byte), sets f20 = rsin((s8)f0C << 6) * 0x140 + (the halfword arg1 points to <<
+/* Increments f0C (a byte), sets f20 = rsin((s8)f0C << 6) * 0x140 + (the halfword sub points to <<
  * 16), then calls func_80030150(the three words at +0x1C, pos). */
-void func_80105078(StgRec *arg0, s32 *arg1) {
-    u8 temp_v0;
+void func_80105078(StgRec *obj, s32 *sub) {
+    u8 count;
 
-    temp_v0 = arg0->f0C + 1;
-    arg0->f0C = temp_v0;
-    arg0->f20 = (s32) ((u32)(rsin((s32)((u32)temp_v0 << 0x18) >> 0x12) * 0x140) + ((u32)*(s16 *)arg1 << 0x10));
-    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
+    count = obj->f0C + 1;
+    obj->f0C = count;
+    obj->f20 = (s32) ((u32)(rsin((s32)((u32)count << 0x18) >> 0x12) * 0x140) + ((u32)*(s16 *)sub << 0x10));
+    func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values); /* PS1-layout: three words from 0x1C */
 }
 
 /* Calls func_80031824(record). */
@@ -1587,11 +1587,11 @@ void func_801051F4(StgRec *obj) {
 
 /* Calls D_8010E6F8[f09](record). Then when f0D is 0: func_80030150(the three words at +0x1C, pos)
  * and func_80032488(record). */
-void func_80105290(StgRec *arg0) {
-    PS1_FN(StgFn, D_8010E6F8[arg0->f09])(arg0);
-    if (arg0->f0D == 0) {
-        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
-        func_80032488(arg0);
+void func_80105290(StgRec *obj) {
+    PS1_FN(StgFn, D_8010E6F8[obj->f09])(obj);
+    if (obj->f0D == 0) {
+        func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values); /* PS1-layout: three words from 0x1C */
+        func_80032488(obj);
     }
 }
 

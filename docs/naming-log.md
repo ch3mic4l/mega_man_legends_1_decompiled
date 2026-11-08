@@ -4085,3 +4085,756 @@ Naming-only pass in st03, then st09, from `8e9049324699175201e87208b3a19c95c1da4
 | --- | --- |
 | `func_80118B30` | `arg0` → `r` |
 | `func_8011A440` | `arg0` → `obj` |
+
+## m7-names25 r1
+
+Naming-only pass in st08 and st13 from `485ff1c9fdca5f51c608a46cf2d3890e0a7a3409`, largest leftover files first. Seven empty-body functions in st13 got a one-line comment (`text_80104F90.c`: four; `text.c`: `func_80100800`, `func_8010160C`; `text_80111B50.c`: `func_801138B8`). The other changes are local and parameter renames: reversing the substitutions in the per-file tables below (not the r2 deferred list at the end) in code tokens (outside member access) and removing the seven comments gives code identical to the base, token for token. No function, global or field was renamed, so no consumer outside st08/st13 was touched. Left as they were: parameters that a file-local macro body names (`FADE`/`ORB` in st08 `text_8010B248.c`: `func_8010CED8`, `func_8010D06C`, `func_8010D260`, `func_8010E064`); parameters stored into unnamed globals whose role would be a guess (st08 `func_80100724`, `func_80101478`, `func_8010159C`, `func_801100C0`); st08 `func_801039D8` (`arg0` only in a codegen comment); and st13 `func_80103A4C` and `func_80104C9C`.
+
+### st13/text_80104F90.c
+
+34 functions; 41 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801059E4` | `arg0` → `fx` |
+| `func_80106E10` | `arg0` → `fx` |
+| `func_80106E18` | `arg0` → `rec` |
+| `func_801070D8` | `temp_v0` → `ang` |
+| `func_8010710C` | `arg0` → `rec` |
+| `func_80107134` | `arg0` → `fx` |
+| `func_80107248` | `sp28` → `pos` |
+| `func_80107338` | `arg0` → `rec` |
+| `func_80107DDC` | `arg0` → `rec` |
+| `func_8010834C` | `arg1` → `rows` |
+| `func_8010B73C` | `arg0` → `kind` |
+| `func_8010B7DC` | `arg0` → `kind` |
+| `func_8010B7EC` | `arg0` → `kind` |
+| `func_8010B82C` | `arg1` → `mode` |
+| `func_8010B924` | `arg0` → `rec` |
+| `func_8010B9F0` | `arg0` → `rec`, `sp18` → `pos` |
+| `func_8010C2AC` | `temp_v0` → `left` |
+| `func_8010C46C` | `sp10` → `out`, `sp20` → `ids` |
+| `func_8010C504` | `temp_v1` → `w`, `temp_a2` → `damage` |
+| `func_8010C64C` | `temp_v0` → `obj` |
+| `func_8010CAD4` | `sp28` → `ofs`, `sp30` → `rot` |
+| `func_8010D408` | `temp_s1` → `b64` |
+| `func_8010D88C` | `arg0` → `p` |
+| `func_8010E730` | `temp_v0` → `next` |
+| `func_8010EB10` | `temp_v0` → `fx` |
+| `func_8010ED4C` | `arg0` → `p` |
+| `func_8010EFD4` | `arg0` → `rec` |
+| `func_8010F588` | `temp_v0` → `left34C`, `temp_v0_2` → `left350` |
+| `func_8010F658` | `temp_v0` → `d` |
+| `func_8010F6E8` | `temp_v0` → `turn`, `temp_v0_2` → `turn16`, `temp_v1` → `fa4` |
+| `func_8010F7B8` | `temp_v0` → `obj` |
+| `func_8010F928` | `temp_v0` → `res` |
+| `func_8010FA04` | `temp_v0` → `left` |
+| `func_8010FEF4` | `temp_v0` → `res` |
+
+### st08/text_801077AC.c
+
+18 functions; 24 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80107AE4` | `temp_v0` → `h16` |
+| `func_80107C70` | `arg1` → `unused`, `temp_v0` → `h16` |
+| `func_80107D70` | `arg1` → `unused` |
+| `func_80107EA8` | `arg0` → `p`, `arg1` → `unused` |
+| `func_80108180` | `temp_v0` → `count` |
+| `func_8010859C` | `arg0` → `rec` |
+| `func_80108C68` | `temp_v0` → `dist`, `temp_v1` → `state` |
+| `func_8010974C` | `temp_s1` → `m` |
+| `func_801099DC` | `temp_a1` → `v`, `temp_s1` → `m` |
+| `func_80109B44` | `arg1` → `unused` |
+| `func_80109B7C` | `arg1` → `unused` |
+| `func_80109BF8` | `arg1` → `unused` |
+| `func_80109FBC` | `arg0` → `rec` |
+| `func_8010A8E8` | `arg1` → `unused` |
+| `func_8010A8F0` | `arg0` → `p`, `arg1` → `unused` |
+| `func_8010A910` | `arg0` → `fx` |
+| `func_8010AA94` | `sp10` → `scale` |
+| `func_8010AEC8` | `temp_a1` → `ofs`, `temp_v0` → `dist` |
+
+### st08/text_8010B248.c
+
+17 functions; 30 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010B774` | `arg0` → `mv`, `temp_v0` → `hit` |
+| `func_8010B888` | `arg0` → `obj`, `temp_s0` → `m`, `temp_a1` → `v` |
+| `func_8010B9D0` | `arg1` → `unused` |
+| `func_8010BBE0` | `temp_a0` → `st`, `temp_v1` → `st32` |
+| `func_8010BCBC` | `arg0` → `fx`, `arg1` → `factor`, `temp_s0` → `m` |
+| `func_8010BD3C` | `sp28` → `buf` |
+| `func_8010C4AC` | `sp28` → `buf` |
+| `func_8010C544` | `arg1` → `ang` |
+| `func_8010D000` | `temp_s0` → `tile` |
+| `func_8010D1A0` | `arg0` → `rec`, `sp28` → `buf` |
+| `func_8010DFE8` | `arg0` → `group`, `arg1` → `idx` |
+| `func_8010EA20` | `temp_v0` → `flag` |
+| `func_8010EB70` | `arg0` → `rec`, `sp28` → `buf` |
+| `func_8010FB38` | `arg0` → `box`, `arg1` → `side`, `arg2` → `gap`, `arg3` → `span` |
+| `func_8010FE78` | `arg0` → `rec` |
+| `func_80110084` | `arg0` → `fx` |
+| `func_80110314` | `arg0` → `slots`, `arg1` → `newkey` |
+
+### st13/text.c
+
+23 functions; 35 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801006DC` | `arg0` → `rec` |
+| `func_80100988` | `var_s0` → `id` |
+| `func_80100BAC` | `temp_v0` → `v` |
+| `func_801011FC` | `arg0` → `rec` |
+| `func_801017DC` | `arg0` → `rec` |
+| `func_801012E8` | `temp_a1` → `ang`, `temp_a0` → `hit`, `temp_v1` → `w38`, `temp_v0` → `w36`, `temp_v0_2` → `w34`, `temp_v1_2` → `a56`, `temp_a2` → `a5E`, `temp_a0_2` → `diff`, `var_a1` → `adiff` |
+| `func_8010150C` | `var_a0` → `hit`, `temp_v0` → `kind` |
+| `func_80101614` | `temp_v0` → `p` |
+| `func_80101B28` | `arg1` → `mode` |
+| `func_80101B84` | `arg0` → `p` |
+| `func_80101BD8` | `arg0` → `p` |
+| `func_80101D78` | `temp_v1` → `x`, `temp_a0` → `y`, `temp_a1` → `z` |
+| `func_80102088` | `sp10` → `pad` |
+| `func_801024F4` | `sp10` → `pad` |
+| `func_80102894` | `sp10` → `pad` |
+| `func_80102D70` | `arg1` → `fx` |
+| `func_80102DC8` | `arg1` → `fx` |
+| `func_80103DF4` | `temp_v1` → `ang54` |
+| `func_801041CC` | `temp_v0` → `turn` |
+| `func_80104240` | `temp_v0` → `ang`, `temp_v0_2` → `cnt` |
+| `func_80104948` | `arg0` → `fx` |
+| `func_80104B68` | `arg0` → `init` |
+| `func_8010160C` | `arg0` → `unused` |
+
+### st08/text_80102498.c
+
+12 functions; 19 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80102498` | `sp10` → `vec`, `sp20` → `rpos` |
+| `func_801053BC` | `arg0` → `v` |
+| `func_8010545C` | `arg0` → `v` |
+| `func_8010546C` | `arg0` → `v` |
+| `func_80105C2C` | `temp_v1` → `fx`, `temp_v0` → `fz`, `temp_v1_2` → `fy` |
+| `func_80106770` | `arg0` → `rec`, `temp_a1` → `w28` |
+| `func_80106D50` | `arg1` → `unused`, `temp_v0` → `turn` |
+| `func_80107008` | `arg0` → `p`, `arg1` → `on` |
+| `func_80107028` | `arg0` → `p`, `arg1` → `on` |
+| `func_80107180` | `arg1` → `on` |
+| `func_801071F4` | `arg1` → `out` |
+| `func_80107620` | `temp_v0` → `y` |
+
+### st08/text.c
+
+11 functions; 14 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80100690` | `temp_v1` → `v` |
+| `func_801008D8` | `arg0` → `p` |
+| `func_80100984` | `arg0` → `p` |
+| `func_80100E94` | `temp_v1` → `v` |
+| `func_80100F48` | `temp_v1` → `v` |
+| `func_80100FFC` | `temp_v1` → `v` |
+| `func_801010B0` | `temp_v1` → `v` |
+| `func_8010116C` | `temp_v1` → `v` |
+| `func_80101508` | `arg0` → `tab`, `arg1` → `v` |
+| `func_80101798` | `temp_v0` → `obj`, `temp_v0_2` → `obj2`, `temp_v0_3` → `obj3` |
+| `func_80101F84` | `arg0` → `record` |
+
+### st08/text_801105AC.c
+
+6 functions; 8 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80110BDC` | `arg0` → `rec` |
+| `func_80111248` | `arg0` → `self` |
+| `func_80111370` | `arg0` → `debris` |
+| `func_801116E0` | `arg0` → `rec` |
+| `func_80111B08` | `sp10` → `buf`, `sp18` → `vec` |
+| `Stg_tile_anim_step` | `sp10` → `buf`, `sp18` → `vec` |
+
+### st13/text_80110A10.c
+
+4 functions; 7 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80110D6C` | `temp_v0` → `d`, `temp_v1` → `v` |
+| `func_80111474` | `arg1` → `flags`, `temp_v0` → `old`, `var_v1` → `v` |
+| `func_801115A8` | `arg1` → `flags` |
+| `func_80111634` | `arg1` → `on` |
+
+### st13/text_8011417C.c
+
+5 functions; 12 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801142D4` | `sp10` → `buf`, `sp18` → `vec`, `var_s1` → `pair` |
+| `func_80114748` | `sp10` → `buf`, `sp18` → `vec` |
+| `func_80114B8C` | `arg0` → `rec` |
+| `func_80114F98` | `temp_v1` → `merged`, `var_a2` → `acc`, `var_a1` → `i`, `var_a0` → `cur`, `temp_v0` → `w` |
+| `func_801150F4` | `arg0` → `rec` |
+
+### st13/text_80111B50.c
+
+3 functions; 4 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80113758` | `arg0` → `idx` |
+| `func_80113794` | `arg0` → `idx` |
+| `func_801138C0` | `temp_v0` → `saved170`, `temp_a0` → `saved171` |
+
+### Deferred proposals (r2: lint findings in BASE code)
+
+Review r1 (CHANGES REQUESTED) asked for no renames in functions whose BASE code has an unresolved mandatory lint finding. These 29 functions are back to their `485ff1c9f` spellings and comments (devicelint D15 carry-temp: st08 `func_8010E6C4`; formlint PLAIN MATCHES or NEEDED without a comment: the others). Their 65 names stay here as proposals, to apply after a form pass has cleared the finding. They are not in the code and not in the counts above.
+
+| File | Function | Proposed substitutions |
+| --- | --- | --- |
+| `st08/text.c` | `func_80102328` | `temp_v1` → `v` |
+| `st08/text_80102498.c` | `func_801054AC` | `arg1` → `mode` |
+| `st08/text_80102498.c` | `func_80106910` | `arg1` → `unused` |
+| `st08/text_80102498.c` | `func_80106EB8` | `arg1` → `flags`, `temp_a1` → `bits`, `temp_v0` → `sv`, `var_v1` → `v`, `temp_s0` → `sub` |
+| `st08/text_80102498.c` | `func_80107364` | `temp_v0` → `y`, `temp_v1` → `next` |
+| `st08/text_80102498.c` | `func_801073F8` | `sp10` → `out`, `temp_v0` → `lim` |
+| `st08/text_80102498.c` | `func_801076BC` | `arg0` → `obj`, `temp_a1` → `w28`, `temp_v0` → `st` |
+| `st08/text_801077AC.c` | `func_80107DC8` | `arg1` → `unused`, `temp_v0` → `dist`, `temp_v1_2` → `lim`, `temp_a0` → `state` |
+| `st08/text_801077AC.c` | `func_801084C0` | `temp_a1` → `speed`, `temp_v0` → `h16` |
+| `st08/text_801077AC.c` | `func_80109370` | `arg1` → `flags`, `temp_v0` → `v16`, `var_v1` → `v` |
+| `st08/text_801077AC.c` | `func_801094A4` | `arg1` → `flags` |
+| `st08/text_801077AC.c` | `func_80109530` | `arg1` → `value` |
+| `st08/text_801077AC.c` | `func_801095A0` | `sp10` → `out`, `sp20` → `ids` |
+| `st08/text_801077AC.c` | `func_8010A7E4` | `arg1` → `unused`, `temp_s1` → `m`, `temp_v0` → `old00`, `temp_v1` → `b0C` |
+| `st08/text_801077AC.c` | `func_8010AF40` | `temp_v0_3` → `ang`, `temp_v1` → `speed`, `temp_v1_2` → `diff`, `temp_v0` → `dist`, `var_v1` → `d`, `temp_s1` → `pos`, `temp_v0_2` → `idx` |
+| `st08/text_8010B248.c` | `func_8010E114` | `sp28` → `buf` |
+| `st08/text_8010B248.c` | `func_8010E6C4` | `temp_v0` → `obj` |
+| `st08/text_8010B248.c` | `func_8010EAA8` | `var_s0` → `i`, `temp_v0` → `obj` |
+| `st08/text_8010B248.c` | `func_8010FFB0` | `arg0` → `rec`, `temp_s0` → `m` |
+| `st08/text_801105AC.c` | `func_80110D44` | `arg0` → `rec` |
+| `st08/text_801105AC.c` | `func_80111A2C` | `temp_v0` → `node`, `temp_v1` → `v` |
+| `st08/text_801105AC.c` | `func_80111D60` | `temp_v0` → `node`, `temp_v1` → `v` |
+| `st13/text_80104F90.c` | `func_80109524` | `arg0` → `rec` |
+| `st13/text_80104F90.c` | `func_801098F0` | `arg0` → `rec` |
+| `st13/text_80104F90.c` | `func_8010AE80` | `arg0` → `rec` |
+| `st13/text_80104F90.c` | `func_8010B224` | `arg0` → `rec` |
+| `st13/text_80104F90.c` | `func_8010C56C` | `arg0` → `dst`, `arg1` → `yaw`, `arg2` → `z`, `arg3` → `y`, `arg4` → `x`, `var_a0` → `ang`, `var_s2` → `nz`, `var_s1` → `nx` |
+| `st13/text_80104F90.c` | `func_8010D718` | `arg0` → `p` |
+| `st13/text_80110A10.c` | `func_801116A4` | `sp10` → `out`, `sp20` → `args` |
+
+r2 also tagged the `buf[0..7] = D_801189E8[(s8)pair[1]][N]` run in st13 `func_801142D4` (`text_8011417C.c`) with one descriptive `/* PS1-layout: ... */` comment line (extentlint), and corrected five `sp28` rows in `st08/text_8010B248.c` from `pos` to `buf`. Totals after r2: st08 95 names in 64 functions, st13 99 names in 69 functions, plus the seven empty-body comments.
+
+## m7-names24 r1
+
+Naming-only pass in st06, then st19, from `72c9a3a3d92111a2eef9a85a05eb8480b47cd7d8` (BASE: the commit that merged master into farmhits). The per-function identifier substitutions below, reversed in code tokens, restore every file's comment-stripped token stream at its parent commit (checked per file with a token-level reverse-mapping compare: each changed code token must be a listed substitution inside its own function, and every listed substitution must be used; a scope-aware check found no new name that is a file-scope or header-level identifier or already used in the same function; `make check` byte-identical at each commit). r1 added no comments; r2 added measured comments at the 12 NEEDED formlint sites of 7 st06 functions (`7fce44c03`). The r1 family name `Stg_player_in_front_box` (st06 `func_8010BCB0`, st19 `func_801037DC`) was reverted in r2 (`8902be28d`, `b53b26f66`) and is a deferred proposal in `docs/naming.md`, so this pass now applies no symbol names. The tables below list the completed names (132 functions, 174 identifiers); the deferred proposals follow under "Deferred proposals (r2)". The `sp10[N]` frame-slot pads keep their names by convention. Two st19 functions that read their parameter only through a file-local `ORB` macro (`func_8010C950`, `func_8010D754`) were skipped; the skipped list is in the lane report.
+
+### st06/text_801142A8.c
+
+29 functions; 36 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801142A8` | `arg1` → `spare` |
+| `func_80114430` | `arg1` → `spare` |
+| `func_80114450` | `arg0` → `fx_rec` |
+| `func_8011448C` | `arg0` → `stg_rec` |
+| `func_801144DC` | `temp_v0` → `row`, `temp_v1` → `new_y` |
+| `func_80114EE4` | `arg0` → `rec_bytes` |
+| `func_8011505C` | `arg1` → `bit_idx` |
+| `func_801154E4` | `arg0` → `stg_rec` |
+| `func_801155C8` | `arg0` → `rec_ptr` |
+| `func_80115670` | `arg0` → `rec_bytes` |
+| `func_80115764` | `arg0` → `fx_rec` |
+| `func_80115BAC` | `arg1` → `spare`, `temp_v0` → `new_y` |
+| `func_80115CAC` | `arg1` → `spare` |
+| `func_80115DE4` | `arg1` → `spare` |
+| `func_80116048` | `temp_s1` → `tab_rec` |
+| `func_801160B4` | `temp_s1` → `tab_rec` |
+| `func_8011611C` | `temp_s1` → `tab_rec` |
+| `func_8011620C` | `temp_s1` → `tab_rec` |
+| `func_80116294` | `temp_s1` → `tab_rec` |
+| `func_80116304` | `temp_s1` → `tab_rec` |
+| `func_80116394` | `temp_s1` → `tab_rec` |
+| `func_80116488` | `temp_s1` → `tab_rec` |
+| `func_80116760` | `temp_s1` → `tab_rec` |
+| `func_8011680C` | `temp_s1` → `tab_rec`, `temp_v1` → `cnt_val` |
+| `func_8011692C` | `temp_s1` → `tab_rec` |
+| `func_80116994` | `temp_s1` → `tab_rec` |
+| `func_80116A8C` | `arg0` → `spare`, `arg1` → `tab_rec`, `arg2` → `tab_idx` |
+| `func_80116C20` | `arg0` → `stg_rec`, `temp_a1` → `anim_id` |
+| `func_80116D28` | `arg1` → `spare`, `arg2` → `tab_bytes` |
+
+### st06/text_80117290.c
+
+19 functions; 30 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80117290` | `arg0` → `stg` |
+| `func_801187D4` | `temp_v0` → `fx_rec` |
+| `func_801188E4` | `temp_a0` → `fa4`, `temp_v0` → `new_obj` |
+| `func_80119338` | `temp_s0` → `tile` |
+| `func_8011AA10` | `arg0` → `box`, `arg1` → `side`, `arg2` → `delta`, `arg3` → `width` |
+| `func_8011AFD0` | `arg0` → `stg` |
+| `func_8011B164` | `temp_v0` → `value` |
+| `func_8011B3E0` | `temp_a0` → `entry`, `var_s0` → `cur`, `var_s1` → `step_i` |
+| `func_8011B4E0` | `arg0` → `value` |
+| `func_8011C060` | `arg0` → `src` |
+| `func_8011C478` | `temp_a1` → `saved_f28`, `temp_s1` → `mtx` |
+| `func_8011D18C` | `arg0` → `stg`, `sp28` → `halves` |
+| `func_8011DFF4` | `arg1` → `fx_rec` |
+| `func_8011E030` | `arg0` → `stg`, `temp_s1` → `mtx` |
+| `func_8011E7E8` | `arg1` → `buf` |
+| `func_8011F1B4` | `temp_s0` → `mtx` |
+| `func_8011F504` | `arg0` → `fx_rec` |
+| `func_8011F540` | `temp_a1` → `saved_f28`, `temp_s1` → `mtx` |
+| `func_8011FABC` | `temp_a1` → `byte_off`, `temp_v0` → `retval` |
+
+### st06/text_8011FE3C.c
+
+4 functions; 8 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80120368` | `arg0` → `mv`, `temp_v0` → `hit_val` |
+| `func_8012047C` | `temp_a1` → `saved_f28`, `temp_s0` → `mtx` |
+| `func_80120A2C` | `arg0` → `fx_rec`, `arg1` → `scale_val`, `temp_s0` → `mtx` |
+| `func_801211A0` | `arg0` → `src_fx` |
+
+### st06/text_8011335C.c
+
+1 functions; 1 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801134B8` | `temp_v0` → `py` |
+
+### st06/text_80113EA0.c
+
+1 functions; 1 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801141EC` | `arg1` → `param` |
+
+### st06/text_80103438.c
+
+16 functions; 18 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80103A8C` | `temp_v1` → `rec28` |
+| `func_80103B0C` | `temp_v1` → `rec28` |
+| `func_80103B98` | `temp_v1` → `rec28` |
+| `func_80103BE4` | `temp_v1` → `rec28` |
+| `func_80103C34` | `arg0` → `stg` |
+| `func_80103DC8` | `arg0` → `stg` |
+| `func_80103DF4` | `arg0` → `stg` |
+| `func_80103EA4` | `arg0` → `stg` |
+| `func_80103ED0` | `arg0` → `value` |
+| `func_80103F3C` | `arg0` → `stg` |
+| `func_801045B4` | `temp_a0` → `rec28`, `temp_v1` → `byte_ptr` |
+| `func_80104654` | `temp_v1` → `rec28` |
+| `func_80104D28` | `arg0` → `stg` |
+| `func_80105070` | `arg0` → `stg` |
+| `func_801054A8` | `temp_a0` → `rec28`, `temp_v1` → `byte_ptr` |
+| `func_80105548` | `temp_v1` → `rec28` |
+
+### st06/text.c
+
+16 functions; 16 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80100804` | `arg0` → `stg` |
+| `func_80100928` | `arg0` → `stg` |
+| `func_801009AC` | `arg0` → `stg` |
+| `func_80100B38` | `arg0` → `stg` |
+| `func_80100BA0` | `arg0` → `stg` |
+| `func_80100C44` | `arg0` → `stg` |
+| `func_80100CE8` | `arg0` → `stg` |
+| `func_80100D78` | `arg0` → `stg` |
+| `func_80100D94` | `arg0` → `stg` |
+| `func_80100E24` | `arg0` → `stg` |
+| `func_80100EB4` | `arg0` → `stg` |
+| `func_80100F44` | `arg0` → `stg` |
+| `func_80100FD4` | `arg0` → `stg` |
+| `func_80101084` | `arg0` → `ctl` |
+| `func_801010C4` | `arg0` → `ctl` |
+| `func_801010E4` | `arg0` → `base` |
+
+### st06/text_80101DAC.c
+
+3 functions; 5 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010205C` | `temp_v0` → `remaining`, `temp_v1` → `phase` |
+| `func_80102388` | `arg0` → `entry_idx`, `arg1` → `src_idx` |
+| `func_801023D0` | `arg0` → `entry_idx` |
+
+### st06/text_8010246C.c
+
+2 functions; 2 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80102908` | `arg0` → `stg` |
+| `func_80102F5C` | `temp_s0` → `obj` |
+
+### st06/text_8011146C.c
+
+7 functions; 10 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8011193C` | `arg0` → `stg`, `temp_v0` → `new_fx`, `temp_v0_2` → `f46_new` |
+| `func_80111C4C` | `temp_v0` → `new_rec` |
+| `func_80112488` | `arg0` → `value` |
+| `func_801124BC` | `temp_a1` → `fix_w`, `temp_v0` → `f09_val` |
+| `func_801125AC` | `arg1` → `param` |
+| `func_8011283C` | `arg1` → `param2` |
+| `func_8011320C` | `arg0` → `stg` |
+
+### st06/text_8010C698.c
+
+7 functions; 9 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010CAD8` | `arg1` → `param2` |
+| `func_8010CD90` | `arg1` → `clear_flag` |
+| `func_8010CDB0` | `arg1` → `clear_flags` |
+| `func_8010CF08` | `arg1` → `flag` |
+| `func_8010CF7C` | `arg1` → `out_ptr` |
+| `func_8010D0EC` | `temp_v0` → `new_y`, `temp_v1` → `next_mode` |
+| `func_8010D1F8` | `temp_a1` → `fix_w`, `temp_v0` → `f09_val` |
+
+### st06/text_80107B94.c
+
+6 functions; 6 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80108348` | `arg0` → `stg` |
+| `func_8010BB70` | `arg0` → `code` |
+| `func_8010BC10` | `arg0` → `code` |
+| `func_8010BC20` | `arg0` → `code` |
+| `func_8010BC60` | `arg1` → `value` |
+| `func_8010C3CC` | `arg0` → `fx_rec` |
+
+### st06/text_8010FF90.c
+
+2 functions; 2 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801107A0` | `arg0` → `stg` |
+| `func_80111264` | `sp20` → `vals` |
+
+### st06/text_80106618.c
+
+4 functions; 7 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80106780` | `arg0` → `stg` |
+| `func_80106A44` | `arg0` → `v0`, `arg1` → `v1`, `arg2` → `v2`, `arg3` → `v3` |
+| `func_80107418` | `temp_s0` → `ptr` |
+| `func_801077EC` | `arg0` → `stg` |
+
+### st06/text_8010D2E8.c
+
+1 functions; 1 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010D680` | `arg1` → `spare` |
+
+### st06/text_8010EE38.c
+
+2 functions; 2 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010EF94` | `temp_v0` → `ypos` |
+| `func_8010F850` | `temp_v0` → `ypos` |
+
+### st06/text_8010E4C4.c
+
+1 functions; 1 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010ECE8` | `arg0` → `rec` |
+
+### st19/text_8010B7F4.c
+
+3 functions; 6 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010BE34` | `arg0` → `fx_rec`, `temp_a1` → `saved_f28`, `temp_s0` → `mtx` |
+| `func_8010D6D8` | `arg0` → `idx`, `arg1` → `off` |
+| `func_8010F22C` | `arg0` → `src` |
+
+### st19/text_801106C4.c
+
+4 functions; 4 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80111C6C` | `arg0` → `pl` |
+| `func_80111DE4` | `arg0` → `value` |
+| `func_80111EC0` | `arg0` → `tbl_idx` |
+| `func_80111FE4` | `arg0` → `value` |
+
+### st19/text_80107898.c
+
+2 functions; 7 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80109D78` | `arg0` → `rec`, `temp_a1` → `bits`, `temp_v0` → `res`, `temp_v1` → `count` |
+| `func_8010A298` | `arg0` → `rec`, `sp28` → `vec`, `sp30` → `pt` |
+
+### st19/text_80112D00.c
+
+1 functions; 1 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80112D00` | `arg0` → `hdl` |
+
+### st19/text_8010F628.c
+
+1 functions; 1 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010FB3C` | `arg0` → `dial` |
+
+### Deferred proposals (r2)
+
+46 functions; 83 local/parameter identifiers, not applied: in each function the r1 names exposed PLAIN MATCHES formlint findings that only body changes would resolve, so r2 (`f64386a91`) restored the function's `72c9a3a3d` text token for token and the names below stay proposals (`docs/lane-rules.md`: a rename resolves the formlint findings it exposes or stays a proposal). The family name `Stg_player_in_front_box` is also deferred: in st06 (`func_8010BCB0`) its callers `func_8010A8AC` and `func_8010B2B4` had PLAIN findings, and in st19 (`func_801037DC`) the rename exposed extentlint findings; both proposals and their reasons are in `docs/naming.md`.
+
+| Unit | Function | Proposed local/parameter substitutions |
+| --- | --- | --- |
+| `st06/text_801142A8` | `func_80114648` | `temp_s0` → `row`, `temp_v0` → `f0c_old` |
+| `st06/text_801142A8` | `func_80114798` | `temp_v0` → `row` |
+| `st06/text_801142A8` | `func_80114B30` | `temp_a1` → `new_count`, `temp_v0` → `mul` |
+| `st06/text_801142A8` | `func_80114FA8` | `arg1` → `bit_idx` |
+| `st06/text_801142A8` | `func_801151D8` | `temp_v0` → `old_count` |
+| `st06/text_801142A8` | `func_80115ABC` | `temp_a1` → `fix_w_val`, `temp_v0` → `f0b_val` |
+| `st06/text_801142A8` | `func_80115D04` | `arg1` → `spare`, `temp_a0` → `phase`, `temp_v0` → `result`, `temp_v1_2` → `limit` |
+| `st06/text_801142A8` | `func_80116AD4` | `arg0` → `owner_rec`, `arg1` → `tab_ptr` |
+| `st06/text_80117290` | `func_80119AF8` | `temp_v0` → `count` |
+| `st06/text_80117290` | `func_8011BFB0` | `sp18` → `scl`, `temp_s0` → `d_z`, `temp_s1` → `mtx`, `temp_s2` → `d_x` |
+| `st06/text_80117290` | `func_8011C618` | `arg1` → `extra` |
+| `st06/text_80117290` | `func_8011E128` | `arg0` → `raw`, `temp_s1` → `mtx` |
+| `st06/text_80117290` | `func_8011FB34` | `temp_s1` → `pos_ptr`, `temp_v0` → `retval`, `temp_v0_2` → `new_idx`, `temp_v0_3` → `ang12`, `temp_v1` → `cur_f44`, `temp_v1_2` → `adiff`, `var_v1` → `delta` |
+| `st06/text_8011FE3C` | `func_801207D4` | `temp_a0` → `state_val`, `temp_v1` → `state_idx` |
+| `st06/text_8011335C` | `func_80113B34` | `temp_v0` → `turn_step` |
+| `st06/text_8011335C` | `func_80113C40` | `temp_v0` → `turn_step` |
+| `st06/text_80113EA0` | `func_801140FC` | `temp_a1` → `fix_w`, `temp_v0` → `state_val` |
+| `st06/text_80103438` | `func_80103904` | `var_a0` → `value` |
+| `st06/text_80103438` | `func_80103998` | `temp_v1` → `step` |
+| `st06/text_80103438` | `func_80103E20` | `arg0` → `stg`, `temp_a0` → `rec28`, `var_v0` → `value` |
+| `st06/text_80103438` | `func_801046DC` | `temp_v1` → `rec24` |
+| `st06/text_80103438` | `func_801055D0` | `temp_v1` → `rec24` |
+| `st06/text` | `func_801011D8` | `arg0` → `src_ptr` |
+| `st06/text_80101DAC` | `func_80102238` | `var_s0` → `n` |
+| `st06/text_8011146C` | `func_80111BE0` | `arg0` → `vec` |
+| `st06/text_8011146C` | `func_80111DF0` | `temp_a0` → `hit_word`, `temp_a1` → `dmg_val`, `temp_s1` → `sub328` |
+| `st06/text_8011146C` | `func_8011227C` | `temp_a0` → `state_val`, `temp_v0` → `turn`, `temp_v1` → `state_idx` |
+| `st06/text_8011146C` | `func_8011304C` | `temp_v0` → `yaw_step` |
+| `st06/text_8011146C` | `func_80113158` | `temp_v0` → `yaw_delta` |
+| `st06/text_8010C698` | `func_8010C698` | `arg1` → `param` |
+| `st06/text_8010C698` | `func_8010CC40` | `arg1` → `bits`, `temp_a1` → `shifted`, `temp_s0` → `subtail`, `temp_v0` → `neg_val`, `var_v1` → `turn_val` |
+| `st06/text_8010C698` | `func_8010D180` | `temp_v0` → `limit` |
+| `st06/text_80107B94` | `func_80108A00` | `temp_v0` → `cnt1`, `temp_v0_2` → `diff`, `temp_v0_3` → `res`, `temp_v0_4` → `cnt3`, `temp_v0_5` → `cnt4`, `temp_v1_2` → `cnt2` |
+| `st06/text_80107B94` | `func_8010C20C` | `temp_v0` → `yaw_step` |
+| `st06/text_80107B94` | `func_8010C318` | `temp_v0` → `yaw_delta` |
+| `st06/text_8010FF90` | `func_80110398` | `var_a1` → `flag` |
+| `st06/text_8010FF90` | `func_80110400` | `temp_v0` → `yaw_step` |
+| `st06/text_8010FF90` | `func_80110734` | `arg0` → `vec` |
+| `st06/text_8010FF90` | `func_80110BA4` | `temp_s1` → `grp_ptr`, `temp_v1` → `prev`, `var_a1` → `cur` |
+| `st06/text_8010FF90` | `func_80110E20` | `temp_a0` → `f32c_val`, `temp_s1` → `grp_rec` |
+| `st06/text_8010FF90` | `func_801110D8` | `temp_s1` → `grp_sub` |
+| `st06/text_80106618` | `func_80107908` | `temp_v0` → `idx` |
+| `st06/text_8010D2E8` | `func_8010D2E8` | `arg1` → `spare` |
+| `st06/text_8010D2E8` | `func_8010DE88` | `temp_v0` → `delta` |
+| `st06/text_8010D2E8` | `func_8010DF94` | `temp_v0` → `delta` |
+| `st06/text_8010E4C4` | `func_8010EA84` | `temp_v0` → `dturn` |
+
+## m7-names33 r1
+
+Naming pass on st18 then st1c, lane6 from `a4e6ecd03`, with no master merge. farmhits, lane3, lane4, decomp and swfix
+touch neither overlay, so no function was skipped for another lane.
+
+- **Comments:** every function in both files already had a human comment, so step 1 added none.
+- **Names:** st1c `func_80102D50` -> `Stg_player_in_front_box`. This is master's family name: identical asm to st05
+  `0x8010FD68`, st0c `0x80105620` and st12 `0x80104470`. All its uses are in st1c `text.c`.
+- **Locals and parameters:**
+  - st1c: `arg0` -> `r` in `func_80101600` and in the prototypes of `func_80101F10` and `func_80102BA8`.
+  - st18: `temp` -> `phase` in `func_80101AE4`, and `arg0` -> `r` in the prototypes of `func_80100878` and
+    `func_801013D4`.
+- **Left for a family lane:** the st18 names proposed in `docs/naming.md`, which have no symbol yet. Their copies reach
+  1 to 15 other overlays: `Stg_dispatch_entry`, `Stg_start_animation_{1..8,10..14,17..1A}`,
+  `Stg_{trigger,step}_slot{5,6}_vertex_scripts`, `Stg_apply_slot{5,6}_vertex_pair_{10,12}`,
+  `Stg_step_scheduled_animation` and `Stg_step_sine_height`. Six st18-only proposals stay proposals because their role
+  is described, not certain: `Stg_install_object_tables`, `StgFx_begin_emission_5`, `StgFx_emit_every_5`,
+  `Stg_init_vertex_schedule_and_brightness`, `Stg_build_object_matrix` and `Stg_spawn_type_0B`.
+- **Lints:** extentlint and formlint results are unchanged from BASE; no rename was reverted.
+- **Code identity:** with comments stripped, the tokens of both files match BASE once the rename above is mapped back.
+  The only differences are the listed local and parameter swaps. `make check` is byte-identical.
+
+## m7-names27 r1
+
+Naming-only pass in st0d, then st04, from `d99b150742b2f8fe18462725b7b17d185cca7d36` (BASE: the farmhits tip after m7-names24 r2; no master merge). The per-function identifier substitutions below, reversed in code tokens, restore every file's comment-stripped token stream at BASE (checked per file with a token-level reverse-mapping compare; a scope check found no new name that is a file-scope or header-level identifier or already used in the same function; `make check` byte-identical at each commit). No symbol names were applied. New comments: `St0d_scene_set_latch` and `St0d_scene_turn` (st0d/text_80104C9C.c), `func_801058CC` (st04/text.c) and `func_8010A284` (st04/text_8010A044.c); other header comments changed only where they named a renamed identifier. The tables list the completed names (59 functions, 96 identifiers); the deferred proposals follow under "Deferred proposals (r1)".
+
+### st0d/text_80104C9C.c
+
+25 functions; 36 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80104C9C` | `arg1` → `unused` |
+| `func_80104F40` | `arg1` → `sub`, `sp10` → `scale`, `temp_s1` → `mtx` |
+| `func_80105058` | `arg1` → `sub` |
+| `func_80107BF4` | `arg0` → `kind` |
+| `func_80107C94` | `arg0` → `kind` |
+| `func_80107CA4` | `arg0` → `kind` |
+| `func_80107CE4` | `arg1` → `mode` |
+| `func_80107EF8` | `arg1` → `sub` |
+| `func_80108758` | `arg1` → `value` |
+| `func_80108764` | `arg0` → `rec` |
+| `func_801087A0` | `arg1` → `sub` |
+| `func_801088C8` | `arg1` → `sub` |
+| `func_80108A8C` | `arg1` → `sub` |
+| `func_80108D10` | `arg1` → `row`, `arg2` → `col` |
+| `func_80108DBC` | `arg1` → `spark` |
+| `func_80109114` | `arg1` → `spark` |
+| `func_80109204` | `arg1` → `spark` |
+| `func_80109498` | `arg0` → `spark`, `arg1` → `color`, `temp_v0` → `packet`, `temp_s0` → `uv`, `temp_a0` → `uv_right`, `temp_a1` → `spark_fe` |
+| `func_8010964C` | `arg1` → `out` |
+| `func_80109834` | `temp_a1` → `fac` |
+| `func_8010A9CC` | `temp_v0` → `flag` |
+| `func_8010AA54` | `var_s0` → `i`, `temp_v0` → `child` |
+| `func_8010AF94` | `temp_a0` → `other` |
+| `func_8010B6E8` | `arg1` → `angle`, `arg2` → `steps` |
+| `func_8010BB48` | `arg1` → `angle`, `arg2` → `steps` |
+
+### st0d/text.c
+
+30 functions; 56 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80100BA4` | `arg0` → `mode` |
+| `func_80100D54` | `arg0` → `value_356e`, `arg1` → `value_356f` |
+| `func_80101034` | `temp_s1` → `phase_ptr`, `temp_v1` → `state` |
+| `func_8010146C` | `temp_v1` → `flags` |
+| `func_801014A8` | `temp_v1_2` → `flags2C`, `temp_v1` → `flags28` |
+| `func_801014F0` | `temp_v1` → `flags` |
+| `func_80101548` | `arg0` → `mode`, `arg1` → `req_b17` |
+| `func_80101E04` | `arg0` → `value_356f` |
+| `func_80102168` | `arg0` → `rec`, `arg1` → `scene`, `arg2` → `init` |
+| `func_80102210` | `arg1` → `scene`, `arg2` → `init` |
+| `func_80102628` | `arg1` → `scene`, `arg2` → `init` |
+| `func_8010283C` | `arg0` → `unused`, `arg1` → `init`, `arg2` → `index` |
+| `func_80102864` | `arg0` → `unused`, `arg1` → `init`, `arg2` → `index` |
+| `func_801029D4` | `temp_a1` → `animation`, `temp_s0` → `init` |
+| `func_80102AD4` | `arg1` → `unused`, `arg2` → `init` |
+| `func_80102C00` | `arg1` → `scene`, `arg2` → `init` |
+| `func_80102F88` | `arg1` → `scene`, `arg2` → `init` |
+| `func_80103474` | `arg1` → `scene`, `arg2` → `init` |
+| `func_80103690` | `arg0` → `unused`, `arg1` → `init`, `arg2` → `index` |
+| `func_801036B8` | `arg0` → `unused`, `arg1` → `init`, `arg2` → `index` |
+| `func_8010390C` | `arg1` → `scene`, `arg2` → `init` |
+| `func_80103C90` | `arg0` → `unused`, `arg1` → `init`, `arg2` → `index` |
+| `func_80103CB8` | `arg1` → `sub` |
+| `func_80103DB0` | `arg1` → `sub`, `sp10` → `scale`, `temp_s1` → `mtx` |
+| `func_80103EDC` | `arg1` → `sub` |
+| `func_801042D0` | `arg1` → `sub` |
+| `func_80104444` | `arg1` → `sub` |
+| `func_80104800` | `arg1` → `aim` |
+| `func_8010494C` | `arg1` → `sub_words` |
+| `func_80104BE0` | `arg1` → `halves` |
+
+### st04/text.c
+
+2 functions; 2 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80101C1C` | `arg0` → `rec` |
+| `func_801058CC` | `d` → `angle` |
+
+### st04/text_801061D8.c
+
+2 functions; 2 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801085EC` | `arg0` → `obj` |
+| `func_801088BC` | `arg0` → `obj` |
+
+### Deferred proposals (r1)
+
+Each of these renames changed an extentlint result against BASE, so the function keeps its BASE names.
+
+| File | Function | Proposal | Reason |
+| --- | --- | --- | --- |
+| `st0d/text_80104C9C` | `func_8010A670` | `temp_v0` → `child` | extentlint (reverted in `b293bec7f`) |
+| `st0d/text_80104C9C` | `func_8010AB1C` | `arg0` → `rec` | extentlint (reverted in `b293bec7f`) |
+| `st0d/text` | `func_80101BE8` | `arg0` → `rec` | extentlint: the access reaches PL_WORK `f00` |
+| `st0d/text` | `func_80101C64` | `arg0` → `rec` | extentlint: the access reaches PL_WORK `f00` |
+| `st0d/text` | `func_80101D3C` | `arg0` → `rec` | extentlint: the access reaches PL_WORK `f00` |
+| `st0d/text` | `func_80104184` | locals | extentlint: untagged byte offsets |
+
+Skipped, with PLAIN or NEEDED formlint findings at BASE: st0d `func_80100DF0`, `func_8010288C`, `func_801036E0`; st04/text.c `func_8010276C`, `func_80102B38`, `func_801040C8`, `func_8010446C`, `func_80104CB8`; st04/text_801061D8.c `func_80106E84`. Also skipped: st0d `func_8010A010` (reads its parameter through a file-local `ORB` macro).
+
+## m7-names35 r1
+
+Naming-only pass over st05 and st09 from `e85d5d3a4`, with no master merge. No other lane changes st05 or st09. Every
+MATCHING and FUNCTIONAL function already has a comment, so no comment was added. No symbol was renamed, and no
+local or parameter rename landed: each candidate below changes the function's extentlint result against BASE. The tool
+reports the function's existing byte-offset and past-field forms as soon as the function changes, even for a single
+renamed name.
+
+### Deferred proposals (r1)
+
+Each of these renames changed an extentlint result against BASE, so the function keeps its BASE names.
+
+| File | Function | Proposal | Reason |
+| --- | --- | --- | --- |
+| `st05` | `func_801200DC` | `arg0` → `block`, `arg1` → `slot` | extentlint: existing forms reported |
+| `st05` | `func_80124E88` | `arg0` → `rec`, `temp_v0` → `fix_x`, `temp_v1` → `fix_z`, `temp_v0_2` → `height`, `temp_v0_3` → `fix_y` | extentlint: existing forms reported |
+| `st05` | `func_801260D0` | `arg0` → `rec`, `c` → `target` | extentlint: existing forms reported |
+| `st05` | `func_8012649C` | `arg0` → `rec`, `temp_s1` → `pl` | extentlint: existing forms reported |
+| `st05` | `func_8012A920` | `arg0` → `rec` | extentlint: existing forms reported |
+| `st05` | `func_8010A814` | `arg0` → `rec` | extentlint: existing forms reported |
+| `st05` | `func_8010C1A8` | `arg0` → `rec` | extentlint: existing forms reported |
+| `st05` | `func_80110970` | `arg0` → `rec` | extentlint: existing forms reported |
+| `st05` | `func_8011161C` | `arg0` → `rec`, `arg1` → `out` | extentlint: existing forms reported |
+| `st05` | `func_8012C9EC` | `arg0` → `rec` | extentlint: the `f48` read reaches past its field |
+| `st09` | `func_80107CDC` | `arg0` → `rec` | extentlint: the `f35C` read reaches past its field |
+| `st09` | `func_8010ABFC` | `temp_v0` → `child` | extentlint: untagged `child[0]`, `[2]`, `[3]` |
+| `st09` | `func_801035F4` | `arg0` → `rec` | extentlint: 21 untagged byte offsets such as `(u8 *)rec + 0x6E` |
+
+Skipped, with PLAIN or NEEDED formlint findings at BASE: st05 `func_8010BD0C`, `func_8011178C`, `func_801143D8`,
+`func_801144D4`, `func_80116B70`, `func_80117490`, `func_801017C4`, `func_8010DA10`, `func_8010DDDC`, `func_8010F710`,
+`func_80124E88`, `func_801260D0`. Left as they are: the `sp10` arrays of st09 `func_80112C84`, `func_80112E7C`,
+`func_801130F0`, `func_801131FC` and `func_80113490` are commented frame-slot arrays, not placeholders.
+
+Families: st05 `func_80118D74` keeps the proposed `Math_distance_3s16`, because `tools/rename.py` refuses a name that
+already names main's 0x80047BF8 in the unit's symbols. The tint family (st09 `func_8010BFE4`, proposed
+`Stg_state_tint_step`) is left because the decomp lane changes the st0e and st14 copies.

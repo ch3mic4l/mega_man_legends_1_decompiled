@@ -176,12 +176,12 @@ void func_801028B8(StgHdlRec *h) {
  * buttons (f124), with the pressed ones (f12A) added during frames 0x69..0x75. */
 void func_80102908(StgHdlRec *h) {
     PL_WORK *pl;
-    StgRec *arg0;
+    StgRec *stg;
     u16 keys; /* narrow: a u32 or s32 local changes 1 line (the OR takes the other operand order) */
 
     pl = (PL_WORK *)D_800B51B0;
-    arg0 = (StgRec *)h;
-    if (arg0->f10 == 0) {
+    stg = (StgRec *)h;
+    if (stg->f10 == 0) {
         pl->savedPos.x = -0x804;
         pl->savedPos.y = -1;
         pl->savedPos.z = -0xE20;
@@ -192,15 +192,15 @@ void func_80102908(StgHdlRec *h) {
         pl->savedRot.y = 0x800;
         pl->savedRot.z = 0;
         pl->fBD |= 0x10;
-    } else if (arg0->f10 == 1) {
+    } else if (stg->f10 == 1) {
         D_800A395C = 1;
         func_80039820();
     }
     D_800C0F96[0] = 0;
-    if (arg0->f10 < 0x78) {
+    if (stg->f10 < 0x78) {
         keys = pl->f124; /* read once: re-reading pl->f124 for the OR changes 6 lines and grows the function from 300 to 304 bytes */
         D_800C0F96[0] = keys;
-        if ((u32)(arg0->f10 - 0x69) < 0xD) {
+        if ((u32)(stg->f10 - 0x69) < 0xD) {
             D_800C0F96[0] = keys | pl->f12A;
         }
     }
@@ -367,29 +367,29 @@ void func_80102EB8(StgRec *r) {
  * func_80039820(); without it calls func_8003A264(). Then func_80042314(Player_work), clears flag 0x621, calls func_801188E4
  * and func_8003187C on the f24 record and sets r->f00 = 0. */
 void func_80102F5C(StgRec *r) {
-    StgRec *temp_s0;
+    StgRec *obj;
 
-    temp_s0 = PS1_P(StgRec, r->f24);
+    obj = PS1_P(StgRec, r->f24);
     Cd_enqueue_2(0, 1, 0);
     func_8003697C();
     D_800A395C = 1;
     if (r->state & 1) {
         ((PL_WORK *)D_800B51B0)->f00 |= 2;
-        temp_s0->pos.x = 0x200;
-        temp_s0->pos.y = -0x4B0;
-        temp_s0->pos.z = 0x800;
-        temp_s0->f56 = 0;
-        temp_s0->f1C = (s32)((u32)temp_s0->pos.x << 0x10);
-        temp_s0->f20 = (s32)((u32)temp_s0->pos.y << 0x10);
-        temp_s0->f24 = (s32)((u32)temp_s0->pos.z << 0x10);
+        obj->pos.x = 0x200;
+        obj->pos.y = -0x4B0;
+        obj->pos.z = 0x800;
+        obj->f56 = 0;
+        obj->f1C = (s32)((u32)obj->pos.x << 0x10);
+        obj->f20 = (s32)((u32)obj->pos.y << 0x10);
+        obj->f24 = (s32)((u32)obj->pos.z << 0x10);
         func_80039820();
     } else {
         func_8003A264();
     }
     func_80042314(D_800B51B0);
     func_8001DCD0(0x621U);
-    func_801188E4(temp_s0);
-    func_8003187C((u8 *)temp_s0);
+    func_801188E4(obj);
+    func_8003187C((u8 *)obj);
     r->f00 = 0;
 }
 

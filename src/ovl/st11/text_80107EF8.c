@@ -508,8 +508,8 @@ void func_801089B4(StgRec *unused) {}
 extern u32 D_8010E178[];
 
 /* Calls D_8010E178[f08](rec), then the word at 0x48 = 0. */
-void func_801089BC(ObjHdr *arg0) {
-    StgRec *r = (StgRec *)arg0;
+void func_801089BC(ObjHdr *hdr) {
+    StgRec *r = (StgRec *)hdr;
     PS1_FN(StgFn, D_8010E178[r->f08])(r);
     *(u32 *)&r->f48 = 0;
 }

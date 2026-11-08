@@ -183,6 +183,11 @@ unsigned pc_spu_cd_queued(void) {
     return mix.cd_count;
 }
 
+void pc_spu_cd_volume(int16_t *lr) {
+    lr[0] = mix.cd_vol[0];
+    lr[1] = mix.cd_vol[1];
+}
+
 /* One output frame. psx-spx "SPU Internal State Machine" runs voice 1, the CD input, the captures, reverb, then voices 2..24;
  * the sum below takes them in that order (the sum is exact, so the order shows only in which voice steps first).
  * Each voice's raw sample is scaled once by its effective level: psx-spx "ENVX" gives the volume as (ENVX*VOLX) >> 15 (both
