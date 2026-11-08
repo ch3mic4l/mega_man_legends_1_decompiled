@@ -4860,3 +4860,30 @@ overlay). No other lane touches st00 or st03, so no function was skipped for ano
   were added only on the lines extentlint asked for after `arg0` became `rec`.
 - **Code identity:** with comments and `#` lines stripped, the tokens of all 16 touched files match BASE once the
   identifier swaps above are mapped back (no other difference). `make check` is byte-identical at every commit.
+
+## m7-names47 r1
+
+Naming pass on st17, then st0b, lane4 from `bcb0c1569`, no master merge. Skipped per the brief: st0b
+text_80116A88.c; st17 text_80101E74.c, text_80105A0C.c, text_8010702C.c, text_80109334.c, `func_80102A44` and
+`func_801069BC`; functions that already had a human comment kept it.
+
+- **Comments:** two functions lacked a human comment: st17 `func_80100828` (text.c) and `func_80110938`
+  (text_8010C36C.c) now have one. st0b `func_80118D40`'s comment now names its renamed parameter.
+- **Names:** none applied; no symbol name was certain beyond those already given.
+- **Locals and parameters:**
+  - st17: `arg0` -> `hdr` / `rec`, `arg1` -> `blk`, `temp_a1` -> `cur` (text.c); `arg0` -> `rec` (text_80101130.c,
+    text_80102D3C.c, `func_80117264` in text_8011552C.c); `arg0` -> `parent`, `arg1` -> `unused` (text_801039E0.c);
+    `arg0` -> `rec`, `arg1` -> `work`, `h` -> `work_raw` (text_8010C36C.c).
+  - st0b: `arg0` -> `rec` throughout text_8010A110.c and text_80101270.c; in text_8010A110.c `arg1` -> `row` /
+    `value` / `blk` / `work` / `grp`, `arg2` -> `slot`, `temp_a2` -> `slot_off`, `temp_s0` -> `row_idx`,
+    `temp_s2` -> `entry`, `temp_v1` -> `row_base`; in text_80101270.c `temp_s1` -> `sub`, `arg1` -> `blk` / `sub` /
+    `sel`, `arg2` -> `idx`; text.c `var_a0` -> `code` (`func_80100A64`), `arg0` -> `rec` (`func_80100AF8`,
+    `func_80100FDC`); text_80118D40.c `arg0` -> `hdl`.
+- **Left for a family lane:** nothing new; no proposal was recorded.
+- **Left:** st0b `func_80113848` and `func_80114360` keep `arg0` (read once, cast to an `StgFx *` local).
+- **Lints:** extentlint and formlint results are unchanged from BASE; no rename was reverted. `/* PS1-layout */` tags
+  were added only on the six text_8010A110.c lines extentlint asked for after `arg0` became `rec`.
+- **Code identity:** with comments and `#` lines stripped, the tokens of all 10 touched files match BASE once the
+  identifier swaps above are mapped back (no other difference). `make check` is byte-identical at every commit.
+- **Commit note:** `442b4f478` carries the subject "tmp-wip" by mistake; it holds the text_8010A110.c renames, and
+  `33dd921fb` (its tags) says so. It was left as is (no amend or rebase).
