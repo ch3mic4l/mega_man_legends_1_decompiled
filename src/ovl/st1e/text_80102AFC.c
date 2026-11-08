@@ -202,10 +202,8 @@ void func_80102DE0(ObjHdr *h) {
 extern u16 D_801052EC[];
 
 /* Init: f00 |= 6; func_8002F9C4(rec, &f03); f40 = 0x808080; f38.x, y, z = the three halfwords of D_801052EC[f03 * 3]; f08++. */
-#ifdef NON_MATCHING
 void func_80102E4C(StgRec *r) {
     u16 *row;
-    u16 last;
 
     r->f00 |= 6;
     func_8002F9C4((u8 *)r, &r->f03);
@@ -213,14 +211,9 @@ void func_80102E4C(StgRec *r) {
     row = &D_801052EC[r->f03 * 3];
     r->f38.x = row[0];
     r->f38.y = row[1];
-    /* device: carry temp across a store, refused 2026-11-02 */
-    last = row[2];
-    r->f08 = (u8)(r->f08 + 1);
-    r->f38.z = last;
+    r->f38.z = row[2];
+    r->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_80102E4C);
-#endif
 
 void func_8002CA10(void *, s32, s32, s32);
 
