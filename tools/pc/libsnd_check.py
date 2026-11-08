@@ -22,8 +22,11 @@ recorded tick pairs (`tick N OFF ON`, one per recorded sequencer tick): `bank re
 different, the key ons paired in order (same voice, native minus recorded tick), the SE key ons (voice and address), each play and
 EOS; the masks that differ are in the log. A recording that cannot be rebuilt is `skipped (reason)`. Nothing of the game is printed.
 
-Last line `pc-libsnd: PASS (...)` / `pc-libsnd: FAIL (...)`; exit 0 / 1 a difference / 2 setup error (a missing input, an unusable output
-path, a program that exits 2). The same output-path safety rules as `pc-cd` (tools/pc/cd_check.py).
+Last line `pc-libsnd: PASS (...)` / `pc-libsnd: FAIL (...)` / `pc-libsnd: SKIP (reason)`; exit 0 a pass or a SKIP / 1 a difference /
+2 setup error (an unusable output path, a recording that is not valid JSON or not a file, an extract without the needed archives, a
+program that exits 2). The SKIP is checked before any build or replay: a recording that does not exist (it is local, from
+`tools/pc/redux_libsnd.py`), or no extract directory while a recording calls SsUtGetVagAddr (both real recordings do: the sample sizes
+come from the extract). The same output-path safety rules as `pc-cd` (tools/pc/cd_check.py).
 """
 import argparse
 import collections
@@ -93,6 +96,16 @@ def game_calls(doc):
     return out
 
 
+def dat_dir():
+    """The local extract's archives (`make extract`; read only, never copied into git or the reports)."""
+    return ROOT / "extract/us/disc/CDDATA/DAT"
+
+
+def needs_extract(calls):
+    """True when the return replay needs the local extract (SsUtGetVagAddr returns a sample address: it needs the VH size tables)."""
+    return any(c["fn"] == "SsUtGetVagAddr" for c in calls)
+
+
 @lru_cache(maxsize=1)
 def local_vag_tables():
     """Numbers only from local extracted VH: old probe JSON kept the sum, not each sample length.
@@ -103,7 +116,7 @@ def local_vag_tables():
     from mmlarc import walk_archive
 
     tables = collections.defaultdict(set)
-    for archive in sorted((ROOT / "extract/us/disc/CDDATA/DAT").glob("*.BIN")):
+    for archive in sorted(dat_dir().glob("*.BIN")):
         for chunk in walk_archive(archive.read_bytes()):
             if chunk.header.type != 5:
                 continue
@@ -280,7 +293,7 @@ def local_vab_payloads():
     from mmlarc import walk_archive
 
     out = collections.defaultdict(dict)
-    for archive in sorted((ROOT / "extract/us/disc/CDDATA/DAT").glob("*.BIN")):
+    for archive in sorted(dat_dir().glob("*.BIN")):
         for chunk in walk_archive(archive.read_bytes()):
             if chunk.header.type != 5:
                 continue
@@ -303,7 +316,7 @@ def score_payload(addr, nseq):
     if known is None:
         return None
     name, index, size, path = known
-    chunks = list(walk_archive((ROOT / "extract/us/disc/CDDATA/DAT" / name).read_bytes()))
+    chunks = list(walk_archive((dat_dir() / name).read_bytes()))
     c = chunks[index] if index < len(chunks) else None
     if c is None or c.header.type != 8 or c.header.size != size or not c.payload.startswith(b"pQES") or \
             not c.header.path.endswith(path):
@@ -314,7 +327,7 @@ def score_payload(addr, nseq):
 def bank_files(doc):
     """{file name: bytes} of every bank and score the recording opens; None and the reason when the recording cannot be rebuilt."""
     files = {}
-    if not (ROOT / "extract/us/disc/CDDATA/DAT").is_dir():
+    if not dat_dir().is_dir():
         return None, "no extracted DAT archives (run make extract)"
     if not doc.get("vabs"):
         return None, "the recording opens no VAB"
@@ -561,9 +574,12 @@ def check(args):
              tuple(f"bank-{stem_of(j)}.{e}" for e in ("in", "out", "trace")) for i, j in enumerate(json_paths)}
     cd_check.preflight(out, ["libsnd_check.log"] + [n for pair in names.values() for n in pair],     # before the first mkdir or subprocess
                        dirs=[("bank", "*.bin")])
-    for j in json_paths:
+    for j in json_paths:                     # absent local prerequisites are a SKIP (exit 0) before any build or replay work
+        if not j.exists():
+            print(f"pc-libsnd: SKIP ({cd_check.label_of(j)} is missing: run tools/pc/redux_libsnd.py, needs make redux)")
+            return 0
         if not j.is_file():
-            raise SetupError(f"{cd_check.label_of(j)} is missing (run tools/pc/redux_libsnd.py: needs make redux)")
+            raise SetupError(f"{cd_check.label_of(j)} is not a file")
     acks = load_acknowledged(args.acknowledged)
     docs = []
     for j in json_paths:
@@ -575,6 +591,10 @@ def check(args):
         for c in calls:
             c["src"] = tag
         docs.append((j, doc, calls))
+    if not dat_dir().is_dir() and any(needs_extract(calls) for _, _, calls in docs):
+        print(f"pc-libsnd: SKIP (no extracted DAT archives under {cd_check.label_of(dat_dir())}: run make extract; the recordings' "
+              "SsUtGetVagAddr calls and the bank replay need them)")
+        return 0
     out.mkdir(parents=True, exist_ok=True)
     if not args.no_build:
         r = subprocess.run(["nice", "-n", "19", "ninja", "-f", str((program.parent / "build.ninja").relative_to(ROOT)), "-j", str(jobs.PC_JOBS),

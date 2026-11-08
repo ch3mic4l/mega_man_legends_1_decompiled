@@ -229,11 +229,35 @@ def test_write_new_replaces_a_plain_file_and_refuses_a_link(tmp_path):
         lc.write_new(hard, "x")
 
 
-def test_main_refuses_paths_outside_build_and_a_missing_recording(capsys, tmp_path):
+def test_main_refuses_paths_outside_build_and_skips_a_missing_recording(capsys, tmp_path):
     assert lc.main(["--out", str(tmp_path / "elsewhere"), "--no-build"]) == 2
     assert "not under" in capsys.readouterr().out
-    assert lc.main(["--json", str(ROOT / "build" / "pc" / "libsnd-no-such" / "libsnd.json"), "--no-build"]) == 2
-    assert "is missing" in capsys.readouterr().out
+    # an absent capture is a missing local prerequisite: SKIP and exit 0, before any build (no program exists at this path)
+    assert lc.main(["--json", str(ROOT / "build" / "pc" / "libsnd-no-such" / "libsnd.json"), "--no-build",
+                    "--program", str(ROOT / "build" / "pc" / "libsnd-no-such" / "prog")]) == 0
+    out = capsys.readouterr().out
+    assert "pc-libsnd: SKIP (" in out and "is missing" in out and "FAIL" not in out
+
+
+def test_main_skips_a_missing_extract_when_the_recording_needs_it(capsys, tmp_path, monkeypatch):
+    work = ROOT / "build" / "pc" / "libsnd-pytest"
+    work.mkdir(parents=True, exist_ok=True)
+    j = work / "libsnd.json"
+    j.write_text(json.dumps(doc([c(1, "SsUtGetVagAddr", (0, 0, 0, 0), v0=0x1010)])))
+    monkeypatch.setattr(lc, "dat_dir", lambda: tmp_path / "no-extract")
+    rc = lc.main(["--json", str(j), "--out", str(work), "--no-build", "--program", str(work / "no-such-prog")])
+    out = capsys.readouterr().out
+    assert rc == 0 and "pc-libsnd: SKIP (no extracted DAT archives" in out
+
+
+def test_main_keeps_a_malformed_recording_a_setup_error(capsys):
+    work = ROOT / "build" / "pc" / "libsnd-pytest"
+    work.mkdir(parents=True, exist_ok=True)
+    j = work / "libsnd.json"
+    j.write_text("{ not json")
+    rc = lc.main(["--json", str(j), "--out", str(work), "--no-build", "--program", str(work / "no-such-prog")])
+    out = capsys.readouterr().out
+    assert rc == 2 and "setup error" in out and "SKIP" not in out
 
 
 needs_program = pytest.mark.skipif(not PROGRAM.is_file(), reason="build/pc/pc_sndtest is not built (make pc)")
