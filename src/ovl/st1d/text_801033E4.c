@@ -245,7 +245,7 @@ void func_80103920(StgRec *rec) {
         func_8002FEA4((u8 *)rec, 0x100, 0, 0);
         g->f5C = func_8004B414((u8 *)rec);
         rec->pos.y = func_80048E6C((u8 *)rec);
-        /* `arg0->pos.y` is read 4 times: cached in a local it gives 17 differing lines (formlint) */
+        /* `rec->pos.y` is read 4 times: cached in a local it gives 17 differing lines (formlint) */
         ((StgMove *)rec)->fix.y = (u32)(s32)rec->pos.y << 16;
         if (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0 ? rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - rec->pos.y >= 0x21) {
             rec->f09 = 0xA;
@@ -320,47 +320,47 @@ void func_80103920(StgRec *rec) {
 extern u32 D_80098844;
 s32 func_80031E60(u8 *a, s16 angA, s16 limA, u8 *b, s16 angB, s16 limB);
 /* The word at +0x380 = the address of Player_work; if f33C has the mask 0x02000000, f330 = 0. Switch on state. 0: state = 1; fAC = 2; f330 = byte +0x0A of the descriptor at D_80098844[f02]; falls into 1. 1: if fA6 == 2, func_8001A050(0xB6, &pos). If the halfword at +0x328 does not have the mask 0x100: it gets the mask 1 ORed in, and the function ends. Otherwise func_8002FEA4(rec, 0x200, 0, 0); the word at +0x384 = func_8004B414(rec); pos.y = func_80048E6C(rec); fix.y = pos.y << 16. Then: if pos.y and pos2.y differ by 0x21 or more: f09 = 0xA, the halfword at +0x0A = 0, pos.y = pos2.y, fix.y = fix2.y. Else if the word at +0x384 has a bit in the mask 0xF00 or the word at +0x33C has the mask 0x02000000: pos = pos2, fix = fix2, f09 = 0xB, the halfword at +0x0A = 0. Else if f80 > 0x480000, with target = the record at the word +0x380: if func_80031E60(target + 0x1C, target f56, 0x800, rec + 0x1C, f56, 0x400) != 0: f09 = 0xD; the halfword at +0x0A = 0; the halfword at +0x328 gets the mask 8 ORed in if fA6 == 1, else the mask 8 cleared. */
-void func_80103D6C(StgRec *arg0) {
-    u8 *group = (u8 *)arg0 + 0x328; /* PS1-layout */
+void func_80103D6C(StgRec *rec) {
+    u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
     StgRec *target;
 
-    *(u32 *)((u8 *)arg0 + 0x380) = PS1_A(D_800B51B0); /* PS1-layout */
-    if (arg0->f33C & 0x02000000) {
-        arg0->f330 = 0;
+    *(u32 *)((u8 *)rec + 0x380) = PS1_A(D_800B51B0); /* PS1-layout */
+    if (rec->f33C & 0x02000000) {
+        rec->f330 = 0;
     }
-    switch (arg0->state) {
+    switch (rec->state) {
     case 0:
-        arg0->state = 1;
-        arg0->fAC = 2;
-        arg0->f330 = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xA]; /* PS1-layout: per-kind descriptor byte +0xA */
+        rec->state = 1;
+        rec->fAC = 2;
+        rec->f330 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xA]; /* PS1-layout: per-kind descriptor byte +0xA */
     case 1:
-        if (arg0->fA6 == 2) {
-            func_8001A050(0xB6, &arg0->pos);
+        if (rec->fA6 == 2) {
+            func_8001A050(0xB6, &rec->pos);
         }
         if (!(*(u16 *)group & 0x100)) {
             *(u16 *)group |= 1;
             break;
         }
-        func_8002FEA4((u8 *)arg0, 0x200, 0, 0);
-        *(s32 *)(group + 0x5C) = func_8004B414((u8 *)arg0); /* PS1-layout */
-        arg0->pos.y = func_80048E6C((u8 *)arg0);
-        ((StgMove *)arg0)->fix.y = (u32)(s32)arg0->pos.y << 16;
-        if (arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0 ? arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
-            arg0->f09 = 0xA;
-            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
-            arg0->pos.y = ((StgMove *)arg0)->pos2.y;
-            ((StgMove *)arg0)->fix.y = ((StgMove *)arg0)->fix2.y;
+        func_8002FEA4((u8 *)rec, 0x200, 0, 0);
+        *(s32 *)(group + 0x5C) = func_8004B414((u8 *)rec); /* PS1-layout */
+        rec->pos.y = func_80048E6C((u8 *)rec);
+        ((StgMove *)rec)->fix.y = (u32)(s32)rec->pos.y << 16; /* pos.y reread, not cached: a local gives 17 differing lines */
+        if (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0 ? rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - rec->pos.y >= 0x21) {
+            rec->f09 = 0xA;
+            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+            rec->pos.y = ((StgMove *)rec)->pos2.y;
+            ((StgMove *)rec)->fix.y = ((StgMove *)rec)->fix2.y;
         } else if ((*(s32 *)(group + 0x5C) & 0xF00) || (*(u32 *)(group + 0x14) & 0x02000000)) { /* PS1-layout */
-            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
-            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
-            arg0->f09 = 0xB;
-            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
-        } else if ((u32)arg0->f80 > 0x480000U) {
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
+            rec->f09 = 0xB;
+            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+        } else if ((u32)rec->f80 > 0x480000U) {
             target = PS1_P(StgRec, *(u32 *)(group + 0x58)); /* PS1-layout */
-            if (func_80031E60((u8 *)target + 0x1C /* PS1-layout */, target->f56, 0x800, (u8 *)arg0 + 0x1C /* PS1-layout */, arg0->f56, 0x400) != 0) {
-                arg0->f09 = 0xD;
-                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
-                if (arg0->fA6 == 1) {
+            if (func_80031E60((u8 *)target + 0x1C /* PS1-layout */, target->f56, 0x800, (u8 *)rec + 0x1C /* PS1-layout */, rec->f56, 0x400) != 0) {
+                rec->f09 = 0xD;
+                *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+                if (rec->fA6 == 1) {
                     *(u16 *)group |= 8;
                 } else {
                     *(u16 *)group &= 0xFFF7;
@@ -1247,7 +1247,7 @@ void func_80105914(StgRec *rec) {
     if (s->flags & 2) {
         func_801074C4(rec);
     }
-    PS1_FN(StgFn, D_80114C14[rec->f09])(rec); /* NEEDED: `arg0->f09` is read again at each of its 2 uses, as the original does: a local for it changes 24 differing lines */
+    PS1_FN(StgFn, D_80114C14[rec->f09])(rec); /* NEEDED: `rec->f09` is read again at each of its 2 uses, as the original does: a local for it changes 24 differing lines */
     if (s->flags & 1) {
         switch (rec->f09) {
         case 1:

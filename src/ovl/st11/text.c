@@ -205,10 +205,10 @@ s32 func_80100578(StgRec *h) {
 extern u32 D_80109C1C[];
 typedef void U8Fn(u8 *);
 
-/* Calls the handler D_80109C1C[f08](arg0), then stores 0 into the word at +0x35C. */
-void func_801005F4(ObjHdr *arg0) {
-    PS1_FN(U8Fn, D_80109C1C[((StgRec *)arg0)->f08])((u8 *)arg0);
-    *(u32 *)&((StgRec *)arg0)->f35C = 0;
+/* Calls the handler D_80109C1C[f08](hdr), then stores 0 into the word at +0x35C. */
+void func_801005F4(ObjHdr *hdr) {
+    PS1_FN(U8Fn, D_80109C1C[((StgRec *)hdr)->f08])((u8 *)hdr);
+    *(u32 *)&((StgRec *)hdr)->f35C = 0;
 }
 
 void func_8002F9C4(u8 *, u8 *);
@@ -1014,21 +1014,21 @@ extern u8 D_8010A2C8[];
  * sub-record halfword fA (plus 0x800, masked with 0xFFF, when its f14 is 0) and selects D_8010A2C8. After the switch it always stores a random byte (rand() & 0xF)
  * of the selected row into the sub-record halfword f8. Unless s is 0xFF it then sets the state
  * byte to state + 1 + s. */
-void func_80101C04(StgRec *arg0) {
+void func_80101C04(StgRec *rec) {
     StgSubTail *t;
     u8 *row = D_8010A2A8[0];
-    u8 *idx = D_8010A268 + ((u8)arg0->f0D & 0x30);
+    u8 *idx = D_8010A268 + ((u8)rec->f0D & 0x30);
     u8 s;
 
     s = idx[rand() & 0xF];
-    t = (StgSubTail *)&arg0->sub;
+    t = (StgSubTail *)&rec->sub;
     switch (s) {
     case 0:
-        arg0->fAC = func_80103ECC(arg0->f02);
-        arg0->f44 = func_80103F0C(arg0, 1);
+        rec->fAC = func_80103ECC(rec->f02);
+        rec->f44 = func_80103F0C(rec, 1);
         break;
     case 1:
-        arg0->fAC = func_80103EBC(arg0->f02);
+        rec->fAC = func_80103EBC(rec->f02);
         row = D_8010A2A8[1];
         break;
     default:
@@ -1036,16 +1036,16 @@ void func_80101C04(StgRec *arg0) {
             s = 0xFF;
             break;
         }
-        arg0->fAC = func_80103ECC(arg0->f02);
-        arg0->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
+        rec->fAC = func_80103ECC(rec->f02);
+        rec->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
         row = D_8010A2C8;
         break;
     }
     t->f8 = row[rand() & 0xF];
     if (s != 0xFF) {
-        s32 st = arg0->state + 1;
+        s32 st = rec->state + 1;
 
-        arg0->state = s + st;
+        rec->state = s + st;
     }
 }
 
@@ -1128,21 +1128,21 @@ s32 func_80103ECC(u8);
  * state byte to 10, otherwise sets fAC to func_80103ECC(f02) and increments the state byte. Still
  * inside that test it sets f64 to the sub-record halfword fA (plus 0x800, masked with 0xFFF, when
  * its f14 is 0) and copies the sub-record f1E into its f16. */
-void func_80101FD0(StgRec *arg0) {
-    StgSubTail *t = (StgSubTail *)&arg0->sub;
+void func_80101FD0(StgRec *rec) {
+    StgSubTail *t = (StgSubTail *)&rec->sub;
 
-    if (arg0->fA7 < 0 && arg0->f02 != 0x49) {
-        arg0->fAC = func_80103EBC(arg0->f02);
+    if (rec->fA7 < 0 && rec->f02 != 0x49) {
+        rec->fAC = func_80103EBC(rec->f02);
     }
     if (--t->f8 == 0) {
-        if (arg0->f02 == 0x49) {
-            arg0->fAC = 9;
-            arg0->state = 10;
+        if (rec->f02 == 0x49) {
+            rec->fAC = 9;
+            rec->state = 10;
         } else {
-            arg0->fAC = func_80103ECC(arg0->f02);
-            arg0->state++;
+            rec->fAC = func_80103ECC(rec->f02);
+            rec->state++;
         }
-        arg0->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
+        rec->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
         t->f16 = t->f1E;
     }
 }
@@ -1245,6 +1245,8 @@ PS1_LAYOUT(StgChoiceTail, 0x1E);
  * Case 0 uses f35E and mask 0x08 of f0D; case 2 stores the opposite heading.
  * A second random draw from the selected D_8010A304 row sets the countdown.
  * The actor and table meanings are unknown, so their address names remain. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the one-use countdowns table pointer is formed before rand() and read once after it (D7, refused); the integer row form does not match. */
 void func_801022CC(StgRec *rec) {
     StgChoiceTail *tail;
     u8 *countdowns = D_8010A304[0];
@@ -1281,6 +1283,9 @@ void func_801022CC(StgRec *rec) {
     }
     tail->countdown = countdowns[rand() & 0xF];
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_801022CC);
+#endif
 
 /* Works on the +0x348 tail. When f362 is 0 and f35C is 0 and f360 equals f366, it sets f56 to f352
  * and pos to f354 and rewrites f1C, f20 and f24 as pos x, y, z shifted left by 16; when f362 is 0
@@ -1880,31 +1885,31 @@ void func_80103524(StgRec *obj) {
  * 0x20) is positive (else 0), sets fAC to 3 for 1 and 4 for 0, and sets sub.cnt to 4. Either way
  * it then calls func_80063BC8(pos, 0, 0, k), with k = f0C in the first case and f0C plus 1 in the
  * second (as a byte). */
-void func_80103560(StgRec *arg0) {
+void func_80103560(StgRec *rec) {
     StgSub *sub;
     u8 r;
     u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
     s32 k;
 
-    arg0->sub.f4 = arg0->f56;
-    arg0->sub.f2 = arg0->fAC;
-    r = func_80103F5C(arg0, 0xFA, 0xC8);
-    sub = &arg0->sub;
+    rec->sub.f4 = rec->f56;
+    rec->sub.f2 = rec->fAC;
+    r = func_80103F5C(rec, 0xFA, 0xC8);
+    sub = &rec->sub;
     if (r) {
-        arg0->fAC = func_80103EBC(arg0->f02);
-        sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) >> 3)
-                                                                      : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) >> 3);
+        rec->fAC = func_80103EBC(rec->f02);
+        sub->f6 = ((s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl[0x14], rec->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl[0x14], rec->f56, 0x800) >> 3)
+                                                                      : ((s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl[0x14], rec->f56, 0x800) >> 3);
         sub->cnt++;
-        k = (u8)arg0->f0C;
+        k = (u8)rec->f0C;
     } else {
-        s32 g = (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x20) > 0;
+        s32 g = (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl[0x14], rec->f56, 0x20) > 0;
 
         sub->f6 = g;
-        arg0->fAC = g ? 3 : 4;
+        rec->fAC = g ? 3 : 4;
         sub->cnt = 4;
-        k = (u8)arg0->f0C + 1;
+        k = (u8)rec->f0C + 1;
     }
-    func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)k);
+    func_80063BC8((s32)PS1_A(&rec->pos), 0, 0, (u8)k);
 }
 
 extern s8 D_800987B0[];
@@ -1987,14 +1992,14 @@ void func_80063BC8(s32, s32, s32, s32);
 /* When func_8003A13C() returns 0, it calls func_80063BC8(pos, 0xD, 0, f0C) and increments sub.cnt.
  * In every case it then sets f56 to (f56 plus the halfword result of func_80031BEC(pos, player
  * record +0x14, f56, sub.f6)) & 0xFFF. */
-void func_80103904(StgRec *arg0) {
+void func_80103904(StgRec *rec) {
     u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
 
     if (func_8003A13C() == 0) {
-        func_80063BC8((s32)PS1_A(&arg0->pos), 0xD, 0, (u8)arg0->f0C);
-        arg0->sub.cnt++;
+        func_80063BC8((s32)PS1_A(&rec->pos), 0xD, 0, (u8)rec->f0C);
+        rec->sub.cnt++;
     }
-    arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, arg0->sub.f6)) & 0xFFF;
+    rec->f56 = (rec->f56 + (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl[0x14], rec->f56, rec->sub.f6)) & 0xFFF;
 }
 
 s32 Camera_move_end_scene_restore(void);

@@ -511,37 +511,37 @@ extern u32 D_80118190[];
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 /* The same function as st03's func_80111B64 (identical asm: tools/families.py). */
-void func_8010BE34(StgFx *arg0) {
+void func_8010BE34(StgFx *fx_rec) {
     VECTOR scale;
-    MATRIX *temp_s0;
-    s32 temp_a1;
+    MATRIX *mtx;
+    s32 saved_f28;
     s32 fx;
     s32 fy;
     s32 fz;
 
-    *(Bytes8 *)((u8 *)arg0 + 0x2C) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
-    fx = ((StgMove *)arg0)->fix.x;
-    fy = ((StgMove *)arg0)->fix.y;
-    fz = ((StgMove *)arg0)->fix.z;
-    temp_a1 = ((StgRec *)arg0)->f28;
-    ((StgMove *)arg0)->fix2.x = fx;
-    ((StgMove *)arg0)->fix2.y = fy;
-    ((StgMove *)arg0)->fix2.z = fz;
-    ((StgRec *)arg0)->f40 = temp_a1;
-    *(Bytes8 *)((u8 *)arg0 + 0x5C) = *(Bytes8 *)((u8 *)arg0 + 0x54); /* PS1-layout */
-    PS1_FN(StgFn, D_80118190[((StgRec *)arg0)->f08])((StgRec *)arg0);
-    temp_s0 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), temp_s0); /* PS1-layout */
+    *(Bytes8 *)((u8 *)fx_rec + 0x2C) = *(Bytes8 *)((u8 *)fx_rec + 0x14); /* PS1-layout */
+    fx = ((StgMove *)fx_rec)->fix.x;
+    fy = ((StgMove *)fx_rec)->fix.y;
+    fz = ((StgMove *)fx_rec)->fix.z;
+    saved_f28 = ((StgRec *)fx_rec)->f28;
+    ((StgMove *)fx_rec)->fix2.x = fx;
+    ((StgMove *)fx_rec)->fix2.y = fy;
+    ((StgMove *)fx_rec)->fix2.z = fz;
+    ((StgRec *)fx_rec)->f40 = saved_f28;
+    *(Bytes8 *)((u8 *)fx_rec + 0x5C) = *(Bytes8 *)((u8 *)fx_rec + 0x54); /* PS1-layout */
+    PS1_FN(StgFn, D_80118190[((StgRec *)fx_rec)->f08])((StgRec *)fx_rec);
+    mtx = (MATRIX *)((u8 *)fx_rec + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)fx_rec + 0x54), mtx); /* PS1-layout */
     scale.vx = 0x200;
     scale.vy = 0x200;
     scale.vz = 0x200;
-    ScaleMatrix(temp_s0, &scale);
-    *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
-    if (((StgRec *)arg0)->f00 & 1) {
-        func_80051B68((u8 *)arg0, 1, -1, 0x20000008U);
+    ScaleMatrix(mtx, &scale);
+    *(Bytes8 *)((u8 *)fx_rec + 0xAC) = *(Bytes8 *)((u8 *)fx_rec + 0x14); /* PS1-layout */
+    if (((StgRec *)fx_rec)->f00 & 1) {
+        func_80051B68((u8 *)fx_rec, 1, -1, 0x20000008U);
     }
-    if (((StgRec *)arg0)->f00 & 2) {
-        func_8002C8CC((u8 *)arg0, 0x104, 0x200, 1);
+    if (((StgRec *)fx_rec)->f00 & 2) {
+        func_8002C8CC((u8 *)fx_rec, 0x104, 0x200, 1);
     }
 }
 
@@ -1429,12 +1429,12 @@ void func_8010D62C(void) {
     func_8001DA8C(0x220U);
 }
 
-/* If Game_stage == 0x105, func_8001DA8C(arg0 * 4 + 0x681 + arg1). */
-void func_8010D6D8(u8 arg0, u8 arg1) {
+/* If Game_stage == 0x105, func_8001DA8C(idx * 4 + 0x681 + off). */
+void func_8010D6D8(u8 idx, u8 off) {
     s32 t;
     if (Game_stage == 0x105) {
-        t = arg0 * 4 + 0x681;
-        func_8001DA8C(t + arg1);
+        t = idx * 4 + 0x681;
+        func_8001DA8C(t + off);
     }
 }
 
@@ -2329,23 +2329,23 @@ void func_8010F0EC(StgRec *rec) {
  * (rand() & 0x7F), fx f1E = f1E, fx f14 = 0x3D48004E, fx f18 = 0x2E404040, fx f22 = 0x20, fx f23 = 0, fx f24 =
  * (rand() & 0x3F) + 0xDC. Then, whether or not that ran, f09 += rand() & 3. */
 void func_8010F22C(StgRec *r) {
-    StgFx *arg0 = (StgFx *)r;
+    StgFx *src = (StgFx *)r;
     StgFx *fx;
 
-    if (arg0->f0F == 1) {
-        if (!(arg0->f09 & 7)) {
+    if (src->f0F == 1) {
+        if (!(src->f09 & 7)) {
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 3;
-                fx->f2 = arg0->f2;
-                fx->f3 = arg0->f3;
-                fx->f0C = arg0->f0C; /* f0C copied before the f0D store: store order kept for the match */
+                fx->f2 = src->f2;
+                fx->f3 = src->f3;
+                fx->f0C = src->f0C; /* f0C copied before the f0D store: store order kept for the match */
                 fx->f0D = 1;
                 fx->f0E = 0x40 - (rand() & 0xF);
-                fx->f0F = arg0->f0F;
-                fx->f1C = arg0->f1C - (rand() & 0x7F);
-                fx->f20 = arg0->f20 - (rand() & 0x7F);
-                fx->f1E = arg0->f1E; /* f1E before f14/f18: store order kept for the match */
+                fx->f0F = src->f0F;
+                fx->f1C = src->f1C - (rand() & 0x7F);
+                fx->f20 = src->f20 - (rand() & 0x7F);
+                fx->f1E = src->f1E; /* f1E before f14/f18: store order kept for the match */
                 fx->f14 = 0x3D48004E;
                 fx->f18 = 0x2E404040;
                 fx->f22 = 0x20;
@@ -2353,7 +2353,7 @@ void func_8010F22C(StgRec *r) {
                 fx->f24 = (rand() & 0x3F) + 0xDC;
             }
         }
-        arg0->f09 += rand() & 3;
+        src->f09 += rand() & 3;
     }
 }
 

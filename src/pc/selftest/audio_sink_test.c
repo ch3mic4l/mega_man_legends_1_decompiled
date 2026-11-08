@@ -147,9 +147,10 @@ static u32 count_not(const s16 *lr, u32 n, s16 l, s16 r) {
     return bad;
 }
 
-/* CD input through pc_sound_cd_input: muted at the default volume; at 4000h/2000h, CD (1000, -1000) plays as (500, -250)
- * before the main volume 3FFFh (level 7FFEh) and (499, -250) after it, worked out by hand from psx-spx's ">> 15" products
- * (an arithmetic shift: -8191500 >> 15 = -250). Then the FIFO's 4096 frames: the refused frames are counted in cd_dropped. */
+/* CD input through pc_sound_cd_input at the SPU's CD volume (D9 S8): muted after the reset (0); SsSetSerialVol(0, 7Fh, 40h) sets
+ * it to (7FFFh, 4080h) (x * 7FFFh / 7Fh: 64 * 32767 / 127 = 16512), so CD (1000, -1000) plays as (999, -504) before the main
+ * volume 3FFFh (level 7FFEh) and (998, -504) after it, worked out by hand from psx-spx's ">> 15" products (an arithmetic shift:
+ * -16512000 >> 15 = -504, -504 * 32766 >> 15 = -504). Then the FIFO's 4096 frames: the refused frames are counted in cd_dropped. */
 static void test_cd(void) {
     static s16 cd[(PC_SPU_CD_FIFO_FRAMES + 100u) * 2u], lr[VB_FRAMES * 2u];
     PcAudioOut *out = pc_audio_test_open_ring();
@@ -169,7 +170,7 @@ static void test_cd(void) {
     fresh_clock();
     pc_audio_install(out);
 
-    /* the default (PC_AUDIO_CD_VOL_DEFAULT = 0): the frames are taken and play silent */
+    /* the reset volume (0): the frames are taken and play silent */
     pc_sound_cd_input(cd, VB_FRAMES);
     CHECK(pc_spu_cd_queued() == VB_FRAMES);
     pc_clock_advance(PC_CLOCK_VBLANK_TICKS);
@@ -178,11 +179,17 @@ static void test_cd(void) {
     CHECK(count_not(lr, VB_FRAMES, 0, 0) == 0u);
 
     /* the set volume */
-    pc_audio_set_cd_volume(out, 0x4000, 0x2000);
+    SsSetSerialVol(0, 0x7F, 0x40);
+    {
+        int16_t vol[2];
+
+        pc_spu_cd_volume(vol);
+        CHECK(vol[0] == 0x7FFF && vol[1] == 16512);
+    }
     pc_sound_cd_input(cd, VB_FRAMES);
     pc_clock_advance(PC_CLOCK_VBLANK_TICKS);
     CHECK(pc_audio_test_drain(out, lr, VB_FRAMES) == VB_FRAMES);
-    CHECK(count_not(lr, VB_FRAMES, 499, -250) == 0u);
+    CHECK(count_not(lr, VB_FRAMES, 998, -504) == 0u);
     CHECK(pc_audio_stats(out).cd_dropped == 0u);
 
     /* a full FIFO: 4196 offered, 4096 taken; then 50 more, all refused; one vblank plays 735 of them */
@@ -193,7 +200,7 @@ static void test_cd(void) {
     CHECK(pc_audio_stats(out).cd_dropped == 150u);
     pc_clock_advance(PC_CLOCK_VBLANK_TICKS);
     CHECK(pc_audio_test_drain(out, lr, VB_FRAMES) == VB_FRAMES);
-    CHECK(count_not(lr, VB_FRAMES, 499, -250) == 0u);
+    CHECK(count_not(lr, VB_FRAMES, 998, -504) == 0u);
     CHECK(pc_spu_cd_queued() == PC_SPU_CD_FIFO_FRAMES - VB_FRAMES);
     CHECK(pc_audio_close(out, 0) == 0);
     pc_spu_reset();

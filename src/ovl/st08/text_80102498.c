@@ -24,7 +24,7 @@ void func_80107EC8(StgRec *);
 s16 func_801054AC(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
-extern s8 D_800C1B10;
+extern s8 D_800C1B10[];
 void func_801018CC(void *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -801,6 +801,8 @@ extern u8 D_801139AC[];
 /* Chooses a random row, advances the actor state and selects its animation/speed.
  * The row supplies a second random value for the tail countdown; mask 0x08
  * selects the fixed animation. Actor identity and row meanings remain unknown. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: one-use row pointer formed before rand() and held across calls (D7 ruling); the integer row selector does not match. */
 void func_8010386C(StgRec *rec) {
     /* Two distinct tail fields: f16 selects the state step; f8 receives the delay.
      * The typed pointer therefore has two honest uses across calls (D7 ruling). */
@@ -839,6 +841,9 @@ void func_8010386C(StgRec *rec) {
     }
     tail->f8 = delay_row[rand() & 0xF];
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_8010386C);
+#endif
 
 /* When f362 is 0 and f35C is 0 with f360 == f366, restores f56 from f352 and pos from f354 and
  * syncs f1C, f20 and f24 to pos << 16; when f362 is 0 otherwise, skips to the step. When f362 is
@@ -1530,14 +1535,14 @@ void func_80104F2C(StgRec *r) {
         r->sub.cnt += 2;
         r->fAC = func_8010545C(r->f02);
         Camera_move_end_scene_restore();
-    } else if (D_800C1B10 == 6) {
+    } else if (D_800C1B10[0] == 6) {
         r->sub.cnt++;
     }
 }
 
 /* When D_800C1B10 is 3: Moji_work_stop_all(), func_80053A08(0, 0xDC) and sub.cnt--. */
 void func_80104FE4(StgRec *r) {
-    if (D_800C1B10 == 3) {
+    if (D_800C1B10[0] == 3) {
         Moji_work_stop_all();
         func_80053A08(0, 0xDC);
         r->sub.cnt--;

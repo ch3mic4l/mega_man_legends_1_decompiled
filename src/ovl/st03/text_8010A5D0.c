@@ -705,27 +705,27 @@ s32 func_80048E6C(u8 *rec);
 /* Set-up: f64 = 0x80, f00 |= 2, func_8002F9C4(rec, rec + 3), f158 = 0x02000200, the word at f15C = 0x200, f15E = 0x4210, f78 = 0. pos.y = func_80048E6C(rec)
  * and f20 = that value << 16; f6E, fB0, fB2 = 0; f10 = the address of D_801170AC; func_800322A8(rec, 0, 0); f09 = 0, state = 0. */
 #ifdef NON_MATCHING
-void func_8010B2CC(StgRec *arg0) {
-    s32 temp;
+void func_8010B2CC(StgRec *rec) {
+    s32 new_y;
 
-    arg0->f64 = 0x80;
-    arg0->f00 |= 2;
-    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3);
-    arg0->f158 = 0x02000200;
+    rec->f64 = 0x80;
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout */
+    rec->f158 = 0x02000200;
     /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
-    arg0->f15E = 0x4210;
-    arg0->f78 = 0;
-    temp = func_80048E6C((u8 *)arg0);
-    arg0->pos.y = temp;
-    arg0->f20 = (u32)temp << 16;
-    arg0->f6E = 0;
-    arg0->fB0 = 0;
-    arg0->fB2 = 0;
-    arg0->f10 = PS1_A(&D_801170AC);
-    func_800322A8((u8 *)arg0, 0, 0);
-    arg0->f09 = 0;
-    arg0->state = 0;
+    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout */
+    rec->f15E = 0x4210;
+    rec->f78 = 0;
+    new_y = func_80048E6C((u8 *)rec);
+    rec->pos.y = new_y;
+    rec->f20 = (u32)new_y << 16;
+    rec->f6E = 0;
+    rec->fB0 = 0;
+    rec->fB2 = 0;
+    rec->f10 = PS1_A(&D_801170AC);
+    func_800322A8((u8 *)rec, 0, 0);
+    rec->f09 = 0;
+    rec->state = 0;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010A5D0", func_8010B2CC);

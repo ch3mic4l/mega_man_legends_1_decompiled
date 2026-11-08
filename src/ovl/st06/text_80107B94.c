@@ -283,11 +283,11 @@ void func_801081B0(StgHdlRec *h) {
     }
 }
 
-/* Calls D_80124958[f08] with arg0, then clears the word at +0x35C. */
+/* Calls D_80124958[f08] with stg, then clears the word at +0x35C. */
 void func_80108348(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80124958[arg0->f08])(arg0);
-    *(u32 *)((u8 *)arg0 + 0x35C) = 0; /* PS1-layout: a word over f35C and f35E */
+    StgRec *stg = (StgRec *)h;
+    PS1_FN(StgFn, D_80124958[stg->f08])(stg);
+    *(u32 *)((u8 *)stg + 0x35C) = 0; /* PS1-layout: a word over f35C and f35E */
 }
 
 /* Entry 0 of the mode table D_80124958 (func_80108348 runs D_80124958[f08] and then clears the word at +0x35C): the set-up of a stage object with the sub-record at +0x348 that the throw (sub-state 2,
@@ -1922,14 +1922,14 @@ void func_8010B6E0(StgRec *r) {
         r->sub.cnt += 2;
         r->fAC = func_8010BC10(r->f02);
         Camera_move_end_scene_restore();
-    } else if (D_800C1B10 == 6) {
+    } else if (D_800C1B10[0] == 6) {
         r->sub.cnt++;
     }
 }
 
 /* When D_800C1B10 is 3: calls Moji_work_stop_all(), func_80053A08(0, 0xDC) and decrements sub cnt. */
 void func_8010B798(StgRec *r) {
-    if (D_800C1B10 == 3) {
+    if (D_800C1B10[0] == 3) {
         Moji_work_stop_all();
         func_80053A08(0, 0xDC);
         r->sub.cnt--;
@@ -2028,10 +2028,10 @@ void func_8010BB08(StgRec *r) {
     }
 }
 
-/* Switch on arg0 & 0xFF: 0, 0x39 and 0x50 return 0; 0x11 returns 1; 0x2A returns 9; 0x53 returns
+/* Switch on code & 0xFF: 0, 0x39 and 0x50 return 0; 0x11 returns 1; 0x2A returns 9; 0x53 returns
  * (rand() & 1) | 8; anything else returns 8. */
-s32 func_8010BB70(s32 arg0) {
-    switch (arg0 & 0xFF) {
+s32 func_8010BB70(s32 code) {
+    switch (code & 0xFF) {
     case 0:
     case 0x39:
     case 0x50:
@@ -2047,14 +2047,14 @@ s32 func_8010BB70(s32 arg0) {
     }
 }
 
-/* Returns 1 when arg0 & 0xFF is 0x11, else 0. */
-s32 func_8010BC10(s32 arg0) {
-    return (arg0 & 0xFF) == 0x11;
+/* Returns 1 when code & 0xFF is 0x11, else 0. */
+s32 func_8010BC10(s32 code) {
+    return (code & 0xFF) == 0x11;
 }
 
-/* Returns 0 when arg0 is 0x39, 0x4C or 0x4D, else 1. */
-s32 func_8010BC20(u8 arg0) {
-    switch (arg0) {
+/* Returns 0 when code is 0x39, 0x4C or 0x4D, else 1. */
+s32 func_8010BC20(u8 code) {
+    switch (code) {
     case 0x39:
     case 0x4C:
     case 0x4D:
@@ -2063,11 +2063,11 @@ s32 func_8010BC20(u8 arg0) {
     return 1;
 }
 
-/* When (u8)arg1 is not 1: returns 0x40 when f02 is 0x2A, 0x140 when f02 is 5, else 0x180. When it
+/* When (u8)value is not 1: returns 0x40 when f02 is 0x2A, 0x140 when f02 is 5, else 0x180. When it
  * is 1, returns the byte D_80124E7C[f02]. */
-s16 func_8010BC60(StgRec *r, s32 arg1) {
-    if ((u8)arg1 != 1) {
-        if (r->f02 == 0x2A) {
+s16 func_8010BC60(StgRec *r, s32 value) {
+    if ((u8)value != 1) {
+        if (r->f02 == 0x2A) { /* f02 reread: a cached local differs in 5 lines */
             return 0x40;
         }
         if (r->f02 == 5) {
@@ -2329,8 +2329,8 @@ void func_8010C318(StgRec *r) {
 
 /* Calls the handler D_80125164[f3] with the record. */
 void func_8010C3CC(ObjHdr *h) {
-    StgFx *arg0 = (StgFx *)h;
-    PS1_FN(StgFxFn, D_80125164[arg0->f3])(arg0);
+    StgFx *fx_rec = (StgFx *)h;
+    PS1_FN(StgFxFn, D_80125164[fx_rec->f3])(fx_rec);
 }
 
 void func_8002F9EC(u8 *, u8 *);
