@@ -223,7 +223,6 @@ void func_801007CC(u8 *obj);
  * of the table entry of the object's type (D_80098844 by the byte +2), and the word +0x78 to D_80109C3C. The byte +3 then picks the mode (+8 = 1 and +9) and the animation (func_800322A8, 0): 0 mode 0, 1 mode 2
  * (and bit 8 of the flags cleared), 2 mode 3; any other value (the throw makes 0x42) keeps +8 and +9 and starts no animation. The next set-up step func_801007CC runs at the end.
  * The same function as st05's func_8010A860 (identical asm: tools/families.py). */
-#ifdef NON_MATCHING
 void func_80100640(u8 *h) {
     StgRec *obj = (StgRec *)h;
     StgTail348 *sub;
@@ -231,8 +230,7 @@ void func_80100640(u8 *h) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f54 = 0;
     obj->f58 = 0;
@@ -279,9 +277,6 @@ void func_80100640(u8 *h) {
     }
     func_801007CC((u8 *)obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_80100640);
-#endif
 
 void func_80032488(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
