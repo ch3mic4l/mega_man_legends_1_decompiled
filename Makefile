@@ -401,8 +401,9 @@ pc-gtelib:
 	$(PYTHON) tools/pc/gtelib_check.py
 
 # the libsnd/libspu stubs against the original library's recorded returns (docs/pc-port.md, "libsnd/libspu stubs"): replays the game's calls from
-# build/pc/libsnd/libsnd.json (tools/pc/redux_libsnd.py writes it; needs make redux) through pc_sndtest --replay; builds only pc_sndtest (no SDL3);
-# never part of make, make check, make pc-test
+# build/pc/libsnd/libsnd.json (tools/pc/redux_libsnd.py writes it; needs make redux) through pc_sndtest --replay, then the bank replay (D9 S12,
+# information only: the real sequencer on the extracted disc's VABs and score against the recorded key masks; skipped with a reason when they
+# cannot be rebuilt); builds only pc_sndtest (no SDL3); never part of make, make check, make pc-test
 pc-libsnd:
 	$(PYTHON) tools/pc/configure_pc.py
 	$(PYTHON) tools/pc/libsnd_check.py
