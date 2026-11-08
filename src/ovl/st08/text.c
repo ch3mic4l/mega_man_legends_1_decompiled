@@ -1109,10 +1109,10 @@ void func_80017C30(u32);
 
 /* State byte f06. 0: func_80017C30(0xA), f06 = 1. 1: when D_80098A72 is 0 it calls func_8001F158(). */
 void func_80102328(StgRec *r) {
-    u8 temp_v1;
+    u8 state;
 
-    temp_v1 = r->f06;
-    switch (temp_v1) {
+    state = r->f06;
+    switch (state) {
     case 0:
         func_80017C30(0xA);
         r->f06 = (u8)(r->f06 + 1);
