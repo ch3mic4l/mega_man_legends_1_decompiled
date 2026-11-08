@@ -1818,15 +1818,15 @@ extern u32 D_8011416C[];
 
 /* Calls the handler D_8011416C[f03](rec). When f03 is not 2: func_80051B68(rec, 7, 0, 0); copies 8 bytes from +0x38 to a local, lowers its halfword at byte 2 by 0x2D, calls func_800341BC(&local, 0x28, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80) and clears the word at +0x48. */
 void func_8010E114(StgRec *r) {
-    u8 pt[8];
+    u8 sp28[8];
 
     PS1_FN(StgFn, D_8011416C[r->f03])(r);
     if (r->f03 != 2) {
         func_80051B68((u8 *)r, 7, 0, 0U);
         /* PS1-layout: +0x38, +0x48 */
-        *(StgBytes8 *)pt = *(StgBytes8 *)((u8 *)r + 0x38);
-        *(u16 *)&pt[2] -= 0x2D;
-        func_800341BC(pt, 0x28, 0, 0x8000, r->f01, (u8 *)r + 0x48, 0x04000000, 0, 0x80);
+        *(StgBytes8 *)sp28 = *(StgBytes8 *)((u8 *)r + 0x38);
+        *(u16 *)&sp28[2] -= 0x2D;
+        func_800341BC(sp28, 0x28, 0, 0x8000, r->f01, (u8 *)r + 0x48, 0x04000000, 0, 0x80);
         *(u32 *)&r->f48 = 0; /* PS1-layout */
     }
 }
