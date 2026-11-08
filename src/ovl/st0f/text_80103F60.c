@@ -336,7 +336,7 @@ void func_801043CC(StgRec *r) {
     r->f15E = 0x4210;
     r->f78 = 0;
     v = func_80048E6C((u8 *)r);
-    r->pos.y = (s16)v;
+    r->pos.y = v;
     r->f20 = (u32)v << 16;
     r->f6E = 0;
     r->fB0 = 0;

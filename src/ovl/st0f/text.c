@@ -2072,14 +2072,14 @@ void func_80103C28(StgRec *r) {
     r->f58 = 0;
     r->f54 = 0;
     r->f00 |= 2;
-    r->sub.flags = (u16)r->f56;
+    r->sub.flags = r->f56;
     func_8002F9C4((u8 *)r, 0);
     r->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
     r->f78 = 0;
     v = func_80048E6C((u8 *)r);
-    r->pos.y = (s16)v;
+    r->pos.y = v;
     r->f20 = (u32)v << 16;
     r->f6E = 0;
     r->fB0 = 0;
