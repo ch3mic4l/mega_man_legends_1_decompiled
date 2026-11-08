@@ -478,6 +478,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-names37 r1: naming pass in src/ovl/st00 and src/ovl/st03 from bd114e032 (one master merge, 29a938a9f) | readable locals/parameters and prototype parameter names, certain names only; left work in .team/m7-names37-r1-report.md and docs/naming-log.md |
 | lane4 | m7-retry16c r1: FUNCTIONAL to MATCHING retries in the free files of src/ovl/st00, st03, st1a, st09, st08 and st0d, from 91f6362e1, without merging master | no MATCHING gained; misses and device groups in docs/hard-m7-retry16c.md; final farm results in .team/m7-retry16c-r1-report.md |
 | lane4 | m7-names47 r1: naming pass in src/ovl/st17 and src/ovl/st0b from bcb0c1569, without merging master | short comments and readable locals/parameters, certain names only; skipped functions and left work in .team/m7-names47-r1-report.md and docs/naming-log.md |
+| lane4 | m7-names50 r1: naming pass in src/ovl/st08 and src/ovl/st06 from 2252f10b3, without merging master | short comments and readable locals/parameters, certain names only; skipped functions and left work in .team/m7-names50-r1-report.md and docs/naming-log.md |
 
 ## Coordination point: `game_80037534.c`
 

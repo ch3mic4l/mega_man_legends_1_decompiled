@@ -4887,3 +4887,49 @@ text_80116A88.c; st17 text_80101E74.c, text_80105A0C.c, text_8010702C.c, text_80
   identifier swaps above are mapped back (no other difference). `make check` is byte-identical at every commit.
 - **Commit note:** `442b4f478` carries the subject "tmp-wip" by mistake; it holds the text_8010A110.c renames, and
   `33dd921fb` (its tags) says so. It was left as is (no amend or rebase).
+
+## m7-names50 r1
+
+Naming pass on st08, then st06, lane4 from `2252f10b3`, no master merge. Skipped per the brief: all of st06
+text_80117290.c (farmhits) and the never-touch list; functions that already had a human comment kept it.
+
+- **Comments:** 19 functions lacked a human comment and now have one. st08: `func_80107050` (text_80102498.c),
+  `func_8010974C`, `func_8010AD94` (text_801077AC.c), `func_8010B9D0`, `func_8010D4B0`, `func_8010D908`,
+  `func_8010E340`, `func_8010F3DC`, `func_8010F900` (text_8010B248.c), `func_80111420` (text_801105AC.c). st06:
+  `func_8010C5C4` (text_80107B94.c), `func_8010CDD8` (text_8010C698.c), `func_8010D8A4` (text_8010D2E8.c),
+  `func_80112A60` (text_8011146C.c), `func_8011594C` (text_801142A8.c), `func_801205C4`, `func_801211A0`,
+  `func_80121378`, `func_801214A4` (text_8011FE3C.c).
+- **Names:** none applied; no symbol name was certain beyond those already given.
+- **Locals and parameters:**
+  - st08: text_801077AC.c `arg1` -> `active` / `flags` / `unused`, `sp10` -> `outbuf`, `sp20` -> `spec`, `temp_a0` ->
+    `sub`, `temp_a1` / `temp_v1` -> `move`, `temp_s1` -> `cur_pos` / `mat`, `temp_v0` -> `cur00` / `dist` / `h` /
+    `sval`, `temp_v0_2` -> `wp`, `temp_v0_3` -> `new_bearing`, `temp_v1` -> `cur0c`, `temp_v1_2` -> `limit` / `turn`,
+    `var_v1` -> `delta` / `val`; text_8010B248.c `arg0` -> `obj`, `arg0`..`arg2` -> `x` / `y` / `z`, `temp_s0` ->
+    `mat`, `temp_v0` -> `child`, `var_s0` -> `k`; text_80102498.c `arg1` -> `flags` / `mode` / `unused`, `sp10` ->
+    `probe`, `temp_a1` -> `bits` / `param`, `temp_s0` -> `sub`, `temp_v0` -> `cur` / `floor_y` / `prev`, `var_v1` ->
+    `yaw_rate`; text.c `temp_v1` -> `state` (`func_80102328`); text_801105AC.c `arg0` -> `rec`, `temp_v0` -> `node`.
+  - st06: a `func_80031D5C` turn result `temp_v0` -> `delta` (text_8010D2E8.c, text_8010E4C4.c, text_8010FF90.c,
+    text_8011146C.c, text_8011335C.c, text_80107B94.c); a `+0x328` sub-record pointer `temp_s1` -> `grp`
+    (text_8010FF90.c, text_8011146C.c); text_801142A8.c `arg1` -> `slot` / `spare`, `temp_a0` -> `phase`, `temp_a1` ->
+    `fw` / `step`, `temp_s0` / `temp_v0` -> `row`, `temp_v0` -> `count` / `dist` / `prev` / `started`, `temp_v1_2` ->
+    `lim`; text_8010FF90.c `arg0` -> `vec`, `sp10` -> `aim`, `temp_a0` -> `flags`, `temp_v1` -> `prev`, `var_a1` ->
+    `cur` / `done`; text_8011146C.c `arg0` -> `vec`, `temp_a0` -> `cur` / `hit`, `temp_a1` -> `dmg`,
+    `temp_v1` -> `st`, `temp_v0` -> `t`; text_80103438.c `arg0` -> `stg`, `temp_a0` / `temp_v1` -> `obj`, `temp_v1` -> `step`, `var_a0`
+    -> `code`, `var_v0` -> `mode`; text_8010C698.c `sp10` -> `lim_io`, `temp_a1` -> `bits`, `temp_s0` -> `tail`,
+    `temp_v0` -> `lim` / `sv`, `var_v1` -> `ang`; text_80107B94.c `temp_v0`, `temp_v1_2`, `temp_v0_4`, `temp_v0_5` ->
+    `cnt1`..`cnt4`, `temp_v0_2` -> `rise`, `temp_v0_3` -> `hit`; text_8011FE3C.c `sp10` -> `rot`, `temp_a0` -> `st`,
+    `temp_v1` -> `sw`; text_80113EA0.c `temp_a1` -> `fix_w`, `temp_v0` -> `st`; text_80106618.c `temp_v0` -> `sel`;
+    text_80101DAC.c `var_s0` -> `i`.
+- **Left for a family lane:** nothing new; no proposal was recorded.
+- **Left:** st08 `func_8010CED8`, `func_8010D06C`, `func_8010D260`, `func_8010E064` keep `arg0` (the FADE/ORB macros
+  name it); `func_8010E114` keeps `sp28` (renaming it raised an extentlint f48 finding, reverted in `2db76bcdd`);
+  `func_80107364` and `func_801076BC` keep their placeholders (extentlint findings); `func_80101478` keeps its
+  arguments (no-prototype declaration finding); `func_80100724`, `func_8010159C` and `func_801100C0` (`arg3`) and the
+  `temp_v1` of `func_80111A2C` / `func_80111D60` keep theirs (role not certain). st06 `func_80111264` keeps the
+  `sp10` frame pad; `arg1` of `func_8010C698`, `func_8010CC40`, `func_8010D2E8` is unread or unknown;
+  `func_80116AD4` (`arg0`/`arg1`) and `func_801011D8` (`arg0`) were left (their byte-offset casts make a rename an
+  extentlint risk). Forward prototypes keep their argument names.
+- **Lints:** extentlint and formlint results are unchanged from BASE; the renames that raised a finding were reverted
+  as listed above. `/* PS1-layout */` tags were added only on lines extentlint asked for after a rename.
+- **Code identity:** with comments and `#` lines stripped (cpp-12), the tokens of all 18 touched files match BASE once
+  the identifier swaps above are mapped back (no other difference). `make check` is byte-identical at every commit.
