@@ -16,6 +16,14 @@ void pc_sndtest_eq(int64_t got, int64_t want, const char *what, int line);
 #define EQ(g,w) pc_sndtest_eq((int64_t)(g),(int64_t)(w),#g,__LINE__)
 #define AT 0x150000u
 #define BANK 0x100000u
+/* The table pitch (rule P, docs/sound-d9-alloc.md): `semis` semitones from the tone's centre plus `sixteenths` 1/16 semitone of fine
+ * tune, floor(4096*2^(i/192)) shifted by the octave. */
+static long table(int semis, int sixteenths) {
+    int calc=semis+60, oct=calc>=0?calc/12:-((11-calc)/12), i=16*(calc-12*oct)+sixteenths, sh=oct-5;
+    long step=(long)(4096*pow(2,i/192.0));
+    return sh>=0?step<<sh:step>>-sh;
+}
+static long semis(int k) {return table(k,0);}
 static void big(u8 *p, u32 value, int size) { while (size) { p[--size] = value; value >>= 8; } }
 static void little(u8 *p, u32 value, int size) { while (size--) { *p++ = value; value >>= 8; } }
 static u32 seq(u32 at, const u8 *events, u32 size, int resolution, int tempo) {
@@ -42,6 +50,7 @@ static const u8 short_events[]={0,0x90,60,127,2,60,0,2,0xFF,0x2F,0};
 static const u8 long_events[]={0,0xC0,5,0,0x90,60,127,2,72,127,0,47,127,1,60,0,
     0,0xB0,7,64,0,10,0,1,0xE0,127,127,1,0xFF,0x51,7,0xA1,0x20,
     2,0x51,3,0xD0,0x90,4,0x2F,0};
+static u8 centre0=60, fine0; /* program 0 tone 0's centre and fine (the pitch vectors poke them) */
 static void bank_with(u16 adsr1, u16 adsr2, u8 priority0, u8 priority5) {
     u8 *h=ps1ram+BANK,*p,*t;
     /* Two packed blocks: MIDI programs 0 and 5. Three samples, 64 bytes each. */
@@ -53,7 +62,7 @@ static void bank_with(u16 adsr1, u16 adsr2, u8 priority0, u8 priority5) {
     memcpy(h,"pBAV",4);little(h+12,0xE20+192,4);little(h+18,2,2);little(h+22,3,2);h[24]=127;h[25]=64;
     p=h+0x20;p[0]=1;p[1]=127;p[4]=64;
     p+=5*16;p[0]=2;p[1]=127;p[4]=64;
-    t=h+0x820;t[0]=priority0;t[2]=127;t[3]=64;t[4]=60;t[6]=0;t[7]=127;t[12]=2;t[13]=12;little(t+16,adsr1,2);little(t+18,adsr2,2);
+    t=h+0x820;t[0]=priority0;t[2]=127;t[3]=64;t[4]=centre0;t[5]=fine0;t[6]=0;t[7]=127;t[12]=2;t[13]=12;little(t+16,adsr1,2);little(t+18,adsr2,2);
     little(t+22,1,2);
     t=h+0xA20;memcpy(t,h+0x820,32);t[0]=priority5;t[6]=48;t[7]=60;little(t+16,0x1234,2);little(t+18,0x4321,2);little(t+22,2,2);
     t+=32;memcpy(t,h+0xA20,32);t[4]=72;t[5]=64;t[6]=61;t[7]=72;little(t+22,3,2);
@@ -92,10 +101,10 @@ static void timing_and_voices(void) {
     EQ(p.adsr1,0x1234);EQ(p.adsr2,0x4321);EQ(p.vol_l,16383);EQ(p.vol_r,16383);
     EQ(pc_spu_voice_state(0).phase,PC_SPU_PHASE_ATTACK);EQ(pc_spu_voice_state(0).current,0x2040);
     ticks(1);EQ(nseen,4);EQ(pc_snd_seq_voice(1,&p),1);EQ(p.start,0x2080);
-    EQ(p.pitch,llround(4096*pow(2,-0.5/12)));EQ(pc_snd_seq_voice(2,&p),0); /* outside range */
+    EQ(p.pitch,table(0,8));EQ(pc_snd_seq_voice(2,&p),0); /* outside range */
     ticks(1);EQ(pc_snd_seq_voice(0,&p),0);EQ(pc_spu_voice_state(0).phase,PC_SPU_PHASE_RELEASE);
     EQ(pc_snd_seq_voice(1,&p),1);EQ(p.vol_l,llround(16383.0*64/127));EQ(p.vol_r,0);
-    ticks(1);EQ(pc_snd_seq_voice(1,&p),1);EQ(p.pitch,llround(4096*pow(2,11.5/12)));
+    ticks(1);EQ(pc_snd_seq_voice(1,&p),1);EQ(p.pitch,2*table(0,8));
     func_80070634(0,127,127);ticks(3);EQ(SsIsEos(0,0),0);EQ(nseen,11);EQ(pc_snd_seq_event_count(0,0),11);
     EQ(pc_snd_seq_voice(1,&p),0);
     for(i=0;i<11;i++) {
@@ -121,7 +130,7 @@ static void pitches_ranges_controls(void) {
     for(i=0;i<4;i++)EQ(pc_snd_seq_voice(i,&p),1);
     EQ(pc_snd_seq_voice(4,&p),0);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.pitch,2048);
     EQ(pc_snd_seq_voice(1,&p),1);EQ(p.pitch,4096);
-    EQ(pc_snd_seq_voice(2,&p),1);EQ(p.pitch,llround(4096*pow(2,-11.5/12)));
+    EQ(pc_snd_seq_voice(2,&p),1);EQ(p.pitch,table(-11,8));
     ticks(1);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.vol_l,0);EQ(p.vol_r,0);
     ticks(1);EQ(pc_snd_seq_voice(1,&p),1);EQ(p.pitch,llround(4096*pow(2,-2.0/12)));
     ticks(1);for(i=0;i<4;i++)EQ(pc_snd_seq_voice(i,&p),0);
@@ -137,7 +146,7 @@ static void pitches_ranges_controls(void) {
         EQ(SsSeqOpen(AT,0),0);SsSeqPlay(0,1,1);ticks(1);EQ(pc_snd_seq_voice(0,&p),0);
         SsSetReservedVoice(1);SsSeqPlay(0,1,1);ticks(1);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.pitch,4096);
         EQ(pc_snd_seq_voice(1,&p),0);ticks(1);EQ(pc_snd_seq_voice(0,&p),1);
-        EQ(p.pitch,llround(4096*pow(2,2.0/12)));
+        EQ(p.pitch,semis(2));
     }
 }
 static void controls_repeats_sep(void) {
@@ -369,7 +378,6 @@ static void render(unsigned frames) {
         frames -= n;
     }
 }
-static long semis(int k) {return llround(4096*pow(2,k/12.0));}
 static void allocation(void) {
     PcSpuVoice p;
     PcSpuVoiceState st;
@@ -470,6 +478,16 @@ static void allocation(void) {
         ticks(1);EQ(pc_snd_seq_voice(0,&p),0);EQ(pc_snd_seq_voice(1,&p),1);EQ(p.pitch,4096);
         SsUtKeyOffV(0);ticks(2);SsSeqPlay(0,1,1);ticks(1);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.pitch,4096);
         EQ(SsUtKeyOnV(PC_SPU_VOICES,0,0,0,60,0,127,127),-1);EQ(SsUtKeyOnV(1,0,1,0,60,0,127,127),-1);
+    }
+    /* Rule P vectors (Redux fixtures, docs/sound-d9-alloc.md): the fine tune in 1/16 semitone raises the pitch (0x101D), the step
+     * table floors (0x16A0, rounding would give 0x16A1), and the tone's own fine raises it too (0x8B1: centre 66, fine 57, note 55,
+     * the capture's 0x6A180 key on). */
+    {
+        setup();bank();
+        SsUtKeyOnV(0,0,0,0,60,16,127,127);SsUtKeyOnV(1,0,0,0,66,0,127,127);ticks(1);
+        EQ(pc_spu_voice_regs(0,&p),0);EQ(p.pitch,0x101D);EQ(pc_spu_voice_regs(1,&p),0);EQ(p.pitch,0x16A0);
+        centre0=66;fine0=57;setup();bank();centre0=60;fine0=0;
+        SsUtKeyOnV(0,0,0,0,55,0,127,127);ticks(1);EQ(pc_spu_voice_regs(0,&p),0);EQ(p.pitch,0x8B1);
     }
     /* the hold outlives the queue: with one reserved voice that SsUtKeyOnV keyed (flushed, nothing pending), the sequencer's note is
      * dropped rather than taken by the releasing-voice rule */

@@ -187,14 +187,26 @@ s16 SsSepOpen(u32 addr, s16 bank, s16 count) {
 }
 
 static int clamp(int x, int hi) { return x < 0 ? 0 : x > hi ? hi : x; }
-/* [P] equal-tempered semitones, pitch 0x1000 at the tone's centre. [A] fine is 1/128 semitone;
- * bend endpoints are +/- the tone ranges. Gain is linear with additive centred pans; S2 will measure rounding/laws. */
+/* D9 S13 rules P/R (docs/sound-d9-alloc.md). [P] fixture-measured: the fine tune (the tone's plus the call's, 1/128 semitone each)
+ * is kept to 1/16 semitone (>> 3) and raises the pitch, its carry past 16 adding a semitone; the step is floor(4096*2^(i/192))
+ * for the 1/16-semitone step i inside the octave, shifted by the octave (calc/12 - 5), a right shift truncating; 0x1000 at the
+ * centre. [A] a calc below 0 floor-divides (no fixture reaches it). */
+static double table_pitch(int note, const PcSndTone *tone, int fine) {
+    int sf = (fine + tone->fine) >> 3, carry = sf >> 4;
+    int calc = note - tone->center + 60 + carry;
+    int oct = calc >= 0 ? calc / 12 : -((11 - calc) / 12);
+    int i = 16 * (calc - 12 * oct) + (sf & 15), sh = oct - 5;
+    u32 step = (u32)(4096.0 * exp2(i / 192.0));
+
+    return sh >= 0 ? (double)(step << sh) : (double)(step >> -sh);
+}
+/* [A] bend endpoints are +/- the tone ranges, scaling the table pitch. Gain is linear with additive centred pans. */
 static void parameters(Note *n) {
     Track *t = track(n->access, n->sequence);
     Channel *c = &t->channel[n->channel];
     PcSndTone *tone = &n->tone;
     double bend = ((int)c->bend - 8192) * (c->bend < 8192 ? tone->bend_down / 8192.0 : tone->bend_up / 8191.0);
-    double pitch = 4096 * exp2((n->note - tone->center - tone->fine / 128.0 + bend) / 12.0);
+    double pitch = table_pitch(n->note, tone, 0) * (bend ? exp2(bend / 12.0) : 1.0);
     double gain = 16383.0 * n->velocity / 127 * c->volume / 127 * c->expression / 127 *
         tone->volume / 127 * tone->program_volume / 127 * tone->bank_volume / 127;
     int pan = clamp(c->pan + tone->pan + tone->program_pan + tone->bank_pan - 3 * 64, 127);
@@ -280,7 +292,7 @@ static void note_on(int a, int s, int ch, int key, int velocity) {
  * SsUtKeyOffV on any voice, held or a sequence's, ends the sequence's ownership too: pick() then treats it as releasing (rules 1/2). */
 int pc_snd_seq_util_on(int v, const PcSndTone *tone, u32 address, int key, int fine, int voll, int volr) {
     PcSpuVoice p = {.set=PC_SPU_SET_ALL, .start=address, .repeat=address, .adsr1=tone->adsr1, .adsr2=tone->adsr2};
-    double pitch = 4096 * exp2((key - tone->center + (fine - tone->fine) / 128.0) / 12.0);
+    double pitch = table_pitch(key, tone, fine);
     double gain = 16383.0 * tone->volume / 127 * tone->program_volume / 127 * tone->bank_volume / 127;
 
     if (v < 0 || v >= PC_SPU_VOICES) return -1;
