@@ -627,8 +627,7 @@ void func_80101384(u8 *h) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f54 = 0;
     obj->f58 = 0;
@@ -1219,8 +1218,7 @@ void Stg_near_actor_init(StgRec *actor) {
         actor->f158 = 0x2000200;
         size_b = 0x200;
     }
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)actor + 0x15C) = size_b; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(actor, size_b, 0);
     actor->f15E = 0x4210;
     sub->flags = 2;
     sub->f8 = 0;
@@ -2605,8 +2603,7 @@ void func_80104D84(StgRec *obj) {
         func_8002F9C4((u8 *)obj, 0);
     }
     obj->f158 = 0x2000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout; matching: the word store then the overlapping f15E store (one word store of the final value changes nine lines and the size) */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     sub->flags = 2;
     *(u32 *)((u8 *)sub + 4) = 0; /* PS1-layout */
@@ -2831,8 +2828,7 @@ void func_801054B8(u8 *rec) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout; word store over the halfword pair, f15E is written next; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f78 = PS1_A(D_8011468C);
     h = func_80048E6C((u8 *)obj);

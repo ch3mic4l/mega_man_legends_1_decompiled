@@ -1311,9 +1311,8 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_80101FD8(StgRec *rec) {
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x21080200; /* PS1-layout: a word over f15C (0x200) and f15E (0x2108) */
-    *(s32 *)((u8 *)rec + 0x78) = 0;
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x2108);
+    rec->f78 = 0;
     func_800322A8((u8 *)rec, 0, 0);
     rec->f08++;
 }
@@ -1629,8 +1628,7 @@ void func_801028C8(StgRec *rec) {
     rec->f54 = 0;
     rec->f56 = 0;
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout: one word store over f15C/f15E; matching: one word store for the brightness (separate f15C = 0x200; f15E = 0x4210 stores change ten listing lines and add 4 bytes) */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f08 += 1;
     func_80102914(rec);
 }
@@ -1790,8 +1788,7 @@ void func_80102D54(StgRec *rec) {
     func_8002F9C4((u8 *)rec, NULL);
     func_800322A8((u8 *)rec, 0x10, 0);
     *(u32 *)((u8 *)rec + 0x158) = 0x02000200; /* PS1-layout: f158 through a byte offset (the field store moves: 6 differing lines) */
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     D_8010A608 = PS1_A(D_80107644);
     D_8010A60C = PS1_A(D_80107688);
     rec->f56 = 0x800;
@@ -2114,8 +2111,7 @@ void func_80103704(StgRec *h) {
     PS1_FN(RegisterFn3, PS1_FN_ADDR(func_8002F9C4))((u8 *)h, NULL, 0);
 #endif
     *(u32 *)((u8 *)h + 0x158) = 0x02000200; /* PS1-layout: f158 through a byte offset: the field store (h->f158) moves after the cursor stores, 6 differing lines, 132 -> 128 B */
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)h + 0x15C) = 0x42100200; /* PS1-layout: one word store over f15C (0x200) and f15E (0x4210) */
+    STG_SET_SCALEZ_COLOUR(h, 0x200, 0x4210);
     *(s8 *)((u8 *)h + 0x147) = -1; /* PS1-layout: a byte of pad115 */
     *(s8 *)((u8 *)h + 0x143) = -1; /* PS1-layout: a byte of pad115 */
     D_8010A620 = PS1_A(D_80107868);

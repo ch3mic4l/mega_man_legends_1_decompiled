@@ -1351,12 +1351,10 @@ void func_8010212C(StgRec *a) {
     func_8002F9C4((u8 *)a, NULL);
     if ((s8)a->f0E == 1) {
         a->f158 = 0x04000400;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)a + 0x15C) = 0x400; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
+        STG_SET_SCALEZ_COLOUR(a, 0x400, 0);
     } else {
         a->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)a + 0x15C) = 0x200; /* PS1-layout: as above */
+        STG_SET_SCALEZ_COLOUR(a, 0x200, 0);
     }
     if ((s8)a->f0F == 1) {
         a->f15E = 0x318C;
@@ -1537,8 +1535,7 @@ void func_801026F8(StgRec *r) {
     func_8002F9C4((u8 *)r, NULL);
     func_800322A8((u8 *)r, 0, 0);
     r->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x42100200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     r->f08++;
     Stg_step_optional_actor_animation(r);
 }
@@ -1689,8 +1686,7 @@ void func_80102B28(StgRec *obj) {
         obj->f00 |= 2;
         func_8002F9C4((u8 *)obj, NULL);
         obj->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
+        STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
         obj->f15E = 0x4210;
         func_800322A8((u8 *)obj, 0, 0);
         obj->f08++;
@@ -1715,8 +1711,7 @@ void func_80102C18(StgRec *r) {
     func_8002F9C4((u8 *)r, NULL);
     func_800322A8((u8 *)r, 0, 0);
     r->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x42100200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     r->f08++;
     func_80102CCC(r);
 }
@@ -1775,8 +1770,7 @@ void func_80102D84(ObjHdr *h) {
         a->f00 |= 2;
         func_8002F9C4((u8 *)a, NULL);
         a->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)a + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
+        STG_SET_SCALEZ_COLOUR(a, 0x200, 0);
         a->f15E = 0x4210;
         a->f78 = 0;
         hgt = func_80048E6C((u8 *)a);
@@ -1812,8 +1806,7 @@ void func_80102EA8(ObjHdr *h) {
         a->f00 |= 2;
         func_8002F9C4((u8 *)a, NULL);
         a->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)a + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
+        STG_SET_SCALEZ_COLOUR(a, 0x200, 0);
         a->f15E = 0x4210;
         a->f78 = 0;
         hgt = func_80048E6C((u8 *)a);
@@ -1843,8 +1836,7 @@ void func_80102FCC(StgRec *r) {
     func_8002F9C4((u8 *)r, NULL);
     func_800322A8((u8 *)r, 0, 0);
     r->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x42100200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     r->f08++;
     func_80103080(r);
 }
@@ -1999,8 +1991,7 @@ void func_80103460(StgRec *r) {
     func_8002F9C4((u8 *)r, NULL);
     func_800322A8((u8 *)r, 0, 0);
     r->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x42100200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     if (D_800C1B62[0] == 6) {
         D_80108C20 = PS1_A(D_8010687C);
         var = PS1_A(D_801068AC);
@@ -2165,8 +2156,7 @@ void func_8010384C(ObjHdr *h) {
         a->f00 |= 2;
         func_8002F9C4((u8 *)a, NULL);
         a->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)a + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
+        STG_SET_SCALEZ_COLOUR(a, 0x200, 0);
         a->f15E = 0x4210;
         a->f78 = 0;
         hgt = func_80048E6C((u8 *)a);
@@ -2364,8 +2354,7 @@ void func_80103EDC(StgRec *r) {
     func_8002F9C4((u8 *)r, NULL);
     func_800322A8((u8 *)r, 0, 0);
     r->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x42100200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     if (D_800C1B62[0] == 6) {
         var = PS1_A(D_80106B7C);
         D_80108C38 = PS1_A(D_80106B7C);

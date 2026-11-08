@@ -264,8 +264,7 @@ void func_80103F08(StgRec *rec) {
     PS1_FN(RegisterFn3, PS1_FN_ADDR(func_8002F9C4))((u8 *)rec, NULL, 0);
 #endif
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C (0x200) and f15E (0x4210) */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f08 += 1;
 }
 #else

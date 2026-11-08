@@ -466,8 +466,7 @@ void func_801141F4(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         func_8002F9C4((u8 *)h, NULL);
         ((StgRec *)h)->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)h + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E, f15E is stored on top; matching form: a plain f15C = 0x200 changes the word store into a halfword store */
+        STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0);
         ((StgRec *)h)->f15E = 0x4210;
         ((StgRec *)h)->f78 = 0;
         ((StgRec *)h)->fAC = 0;
@@ -837,8 +836,7 @@ void func_80114DAC(StgRec *r) {
         r->f56 = 0x400;
         r->f58 = 0;
         r->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)r + 0x15C) = 0x42100200; /* PS1-layout */
+        STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
         r->f00 |= 2;
         func_8002F9C4((u8 *)r, NULL);
         func_800322A8((u8 *)r, 1, 0);
@@ -1224,8 +1222,7 @@ void func_801158C4(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         func_8002F9C4((u8 *)h, NULL);
         ((StgRec *)h)->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)h + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E, f15E is stored on top; matching form: a plain f15C = 0x200 changes the word store into a halfword store */
+        STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0);
         ((StgRec *)h)->f15E = 0x4210;
         ((StgRec *)h)->f78 = 0;
         ((StgRec *)h)->fAC = 0;

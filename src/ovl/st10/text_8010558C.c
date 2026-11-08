@@ -629,8 +629,7 @@ void func_8010619C(u8 *h) {
         func_8002F9C4((u8 *)obj, NULL);
     }
     obj->f158 = 0x03000300;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x300; /* PS1-layout: a word over f15C/f15E; matching: one word store over f15C/f15E (separate halfword stores change four listing lines and add 4 bytes) */
+    STG_SET_SCALEZ_COLOUR(obj, 0x300, 0);
     sub->f4A = 8;
     sub->f28 = 2;
     sub->f2A = 9;
@@ -665,7 +664,7 @@ void func_8010619C(u8 *h) {
     obj->f6E = heightRaw;
     obj->fB0 = heightRaw;
     obj->fB2 = heightRaw;
-    func_80032304((u8 *)obj, *(u8 *)&obj->fAC, 0); /* the unsigned byte reloaded after the store */
+    func_80032304((u8 *)obj, (u8)obj->fAC, 0);
     func_8003346C((u8 *)obj);
 }
 #else
@@ -1763,8 +1762,7 @@ void func_801085DC(StgRec *obj) {
     obj->f66 = (s16) ((rand() & 0xF) - 8);
     func_8002F9C4((u8 *)obj, NULL);
     obj->f158 = 0x01800180;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x180; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(obj, 0x180, 0);
     obj->f15E = 0x4210;
     obj->f78 = 0;
     pos_y = func_80048E6C((u8 *)obj) - 0x64;
@@ -1777,7 +1775,7 @@ void func_801085DC(StgRec *obj) {
     obj->f44 = 0x10;
     obj->f46 = 0;
     obj->f48 = 0;
-    *(s16 *)((u8 *)obj + 0x34C) = (s16) ((rand() & 0x7F) | 1); /* PS1-layout */
+    obj->sub.f4 = (s16) ((rand() & 0x7F) | 1);
     func_800322A8((u8 *)obj, 0, 0);
     obj->f08 = 1;
     obj->f0B = 0;
