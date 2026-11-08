@@ -1670,8 +1670,8 @@ extern s16 D_800BBCF8[];
 extern u8 D_8012EF14[0x14]; /* up to D_8012EF28 */
 
 /* Intro move step of func_80102BDC's intro phase: on the record's frame timeline it spawns an object,
- * glides the linked intro object along two straight legs while keeping it on the floor, and moves that
- * object on to its next mode at set frames. */
+ * glides the linked intro object along two straight legs with floor-relative height adjustment, and moves
+ * that object on to its next mode at set frames. */
 void func_801032A0(StgRec *record) {
     StgRec *obj = PS1_P(StgRec, record->f24);
     s32 frame;
