@@ -12,15 +12,19 @@
  *     the word (lh +0x14) << 16 at +0x1C, the halfword row+0x10 at +0x18, the words (lh +0x16) << 16 at +0x20 and (lh +0x18) << 16 at +0x24.
  *   - next row: s1 += 0x14, s0 += 0x14; repeat while lb s1[0] != -1 (the first row is never tested: a do-while).
  * Nothing else is written but the stack. The callees run **for real** (the three pool allocators, with their in-use words D_800987E8 / D_800987CC / D_800989CC; func_8001DCD0 clears a scene flag) except the flag
- * query Sce_flag_test, which is a recording double (the hook of wraps.h: it logs its number and answers from the image's flag table, the bit n & 7 from the top of byte n >> 3, as the real one does), so the order and
- * the numbers of the queries show.
+ * query Sce_flag_test, which is a double (it answers from the image's flag table, the bit n & 7 from the top of byte n >> 3, as the real one does). All five callees record into ONE ordered event log (the hooks of
+ * wraps.h: Sce_flag_test's double, ft_gen_hook for func_8001DCD0, ft_hook_st08_hit for func_80031418, ft_hook_func_80031518, ft_hook_func_80031734; each but the query delegates to the real callee): a query with
+ * its number and answer, a clear with its number, an allocation with its pool and the slot it returned. So the order of the calls shows, e.g. that on a 0x20 row with 0x60C set the clear (0x8010810C) comes
+ * before the allocation (0x80108114); any other callee reaching a hook is logged as a stray event.
  *
- * Expectations. (1) `lits`: a literal scene (every number below worked out by hand from the description above): nine rows, the expected object fields written as numbers, and the log of the queries. (2) `model()`: the
- * asm above on a register copy over the same image, calling the same real callees and the same double; the C's final 2 MiB image and its log of the queries must equal the model's, on 400 seeded scenes for each of the three units.
+ * Expectations. (1) `lits`: a literal scene (every number below worked out by hand from the description above): nine rows, the expected object fields written as numbers, and the expected event log. (2) `model()`: the
+ * asm above on a register copy over the same image, calling the same callees through the same hooks; the C's final 2 MiB image and its event log (every call, its arguments and its result, in order) must equal the
+ * model's, on 400 seeded scenes for each of the three units, and the model must give the literal scene's event log too.
  * Model-only controls (each must differ from the asm model on at least three cases): s2 cleared at the start of every row, s2 not cleared by the other kinds, the 0x35 test reading R + 0x30, the selectors 1 and 2 swapped,
  * 0x60C not cleared, the word +0x1C made from the halfword +0x16, the byte 7 shifted by 3, the first row tested for the end, the halfwords of an 0xE0 record swapped (+0x38 / +0x3C), the 0x20 object from the
- * 0x60 pool, the word +0x18 from row+0xE, the sub-kind 0x36 for 0x35, the selector 2 answered negated, the 0xE0 record's halfwords stored only when the row byte 8 is nonzero. Hand mutants of the C under test that this
- * test fails are listed in the report of m7-families5-r1. */
+ * 0x60 pool, the word +0x18 from row+0xE, the sub-kind 0x36 for 0x35, the selector 2 answered negated, the 0xE0 record's halfwords stored only when the row byte 8 is nonzero, the 0x20 row's
+ * allocation made between the query of 0x60C and its clear (the image is the same: only the event log tells). Hand mutants of the C under test that this test fails are listed in the reports of m7-families5-r1
+ * and m7-ftcov1v-r2. */
 #include "functest.h"
 #include "wraps.h"
 
@@ -42,6 +46,10 @@ u8 *func_80031418(void);
 u8 *func_80031518(void);
 u8 *func_80031734(void);
 void func_8001DCD0(u32 flag);
+u8 *__real_func_80031418(void);
+u8 *__real_func_80031518(void);
+u8 *__real_func_80031734(void);
+void __real_func_8001DCD0(u32 n);
 
 #define A(off) (PS1_KSEG0_BASE + (off))
 #define O_SCE 0x000BE378u   /* Sce_flag */
@@ -54,21 +62,23 @@ void func_8001DCD0(u32 flag);
 #define O_REC 0x001F0000u    /* the stage record */
 #define O_ROWS 0x00171000u   /* the row list */
 #define NUNIT 3
-#define NFLAW 14
+#define NFLAW 15
 
 typedef void CallFn(u32 table);
 
 static void call_st13(u32 t) { st13__func_80108090((StgRec *)(ps1ram + O_REC), t); }
 static void call_st0e(u32 t) { st0e__func_8010C968((StgRec *)(ps1ram + O_REC), (s32)t); }
 static void call_st14(u32 t) { st14__func_80104058((StgRec *)(ps1ram + O_REC), (s32)t); }
+static void model(u32 table, unsigned flaw);
+static void call_model(u32 t) { model(t, 0); }
 
 static const struct {
     const char *name;
-    CallFn *fn;
-} units[NUNIT] = {
-    {"st13 func_80108090", call_st13},
-    {"st0e func_8010C968", call_st0e},
-    {"st14 func_80104058", call_st14},
+} units[NUNIT + 1] = {
+    {"st13 func_80108090"},
+    {"st0e func_8010C968"},
+    {"st14 func_80104058"},
+    {"the asm model"},
 };
 
 static u32 rd8(u32 off) { return ps1ram[off]; }
@@ -79,16 +89,68 @@ static void wr16(u32 off, u32 v) { ps1ram[off] = (u8)v; ps1ram[off + 1] = (u8)(v
 static void wr32(u32 off, u32 v) { memcpy(ps1ram + off, &v, 4); }
 static u32 alloc_off(const u8 *p) { return p == NULL ? 0 : (u32)(p - ps1ram); } /* a pool slot's offset, 0 for none */
 
-/* the double of Sce_flag_test */
-#define MAXQ 64
-static u32 q_log[MAXQ];
-static int q_n;
-static s32 q_hook(u32 n) {
-    if (q_n < MAXQ)
-        q_log[q_n] = n;
-    q_n++;
-    return (rd8(O_SCE + (n >> 3)) & (0x80u >> (n & 7))) != 0;
+/* the common event log of the five callees: kind, argument (a flag number), result (a query's answer, an allocation's slot offset) */
+enum { EV_Q = 1, EV_CLR, EV_A, EV_B, EV_C, EV_STRAY };
+typedef struct {
+    u32 kind, arg, res;
+} Ev;
+#define MAXEV 64
+static Ev ev_log[MAXEV];
+static int ev_n;
+static void ev_put(u32 kind, u32 arg, u32 res) {
+    if (ev_n < MAXEV) {
+        ev_log[ev_n].kind = kind;
+        ev_log[ev_n].arg = arg;
+        ev_log[ev_n].res = res;
+    }
+    ev_n++;
 }
+/* the double of Sce_flag_test */
+static s32 q_hook(u32 n) {
+    s32 v = (rd8(O_SCE + (n >> 3)) & (0x80u >> (n & 7))) != 0;
+
+    ev_put(EV_Q, n, (u32)v);
+    return v;
+}
+/* the recording wrappers of the other four, which call the real callees */
+static long long ev_gen(int kind, long long a, long long b, long long c) {
+    (void)b;
+    (void)c;
+    if (kind == FTG_DCD0) {
+        ev_put(EV_CLR, (u32)a, 0);
+        __real_func_8001DCD0((u32)a);
+    } else {
+        ev_put(EV_STRAY, (u32)kind, 0);
+    }
+    return 0;
+}
+static long long ev_st08(int kind, long long a, long long b, long long c) {
+    u8 *p;
+
+    (void)a;
+    (void)b;
+    (void)c;
+    if (kind != FTG_ST08_31418) {
+        ev_put(EV_STRAY, (u32)kind, 0);
+        return 0;
+    }
+    p = __real_func_80031418();
+    ev_put(EV_A, 0, alloc_off(p));
+    return (long long)(intptr_t)p;
+}
+static u8 *ev_alloc_b(void) {
+    u8 *p = __real_func_80031518();
+
+    ev_put(EV_B, 0, alloc_off(p));
+    return p;
+}
+static u8 *ev_alloc_c(void) {
+    u8 *p = __real_func_80031734();
+
+    ev_put(EV_C, 0, alloc_off(p));
+    return p;
+}
+static int ev_same(int n_a, const Ev *a, int n_b, const Ev *b) { return n_a == n_b && memcmp(a, b, sizeof(Ev) * (unsigned)(n_a < MAXEV ? n_a : MAXEV)) == 0; }
 
 static u8 *snap, *img_c, *img_m;
 
@@ -119,9 +181,16 @@ static void model(u32 table, unsigned flaw) {
             }
             if (v0 != 0)
                 goto next;
-            if (q_hook(0x60C) != 0 && flaw != 5)
-                func_8001DCD0(0x60C);
-            obj = alloc_off(flaw == 10 ? func_80031518() : func_80031418());
+            if (flaw == 15) { /* the allocation between the query and the clear */
+                v0 = q_hook(0x60C);
+                obj = alloc_off(func_80031418());
+                if (v0 != 0)
+                    func_8001DCD0(0x60C);
+            } else {
+                if (q_hook(0x60C) != 0 && flaw != 5)
+                    func_8001DCD0(0x60C);
+                obj = alloc_off(flaw == 10 ? func_80031518() : func_80031418());
+            }
             make = obj != 0;
         } else {
             if (flaw != 2)
@@ -288,43 +357,57 @@ static void gen(unsigned seed) {
         wr8(O_ROWS + 0x14u * (nrows + 1) + k, 0xFE); /* nothing past the end row may be read */
 }
 
-static int same_run(unsigned unit, const char *what, unsigned seen[NFLAW + 1], int census) {
+#define NCASE 400
+
+/* NCASE seeded scenes of one unit against the model; unit 0 also counts the flaw controls. */
+static int same_run(unsigned unit, CallFn *fn, unsigned seen[NFLAW + 1]) {
     u32 table = A(O_ROWS);
-    u32 log_m[MAXQ], log_c[MAXQ];
+    static Ev log_m[MAXEV], log_c[MAXEV];
     int n_m, n_c, ok = 1;
-    unsigned f;
+    unsigned f, i;
 
-    memcpy(snap, ps1ram, PS1_RAM_SIZE);
-    q_n = 0;
-    units[unit].fn(table);
-    memcpy(img_c, ps1ram, PS1_RAM_SIZE);
-    n_c = q_n;
-    memcpy(log_c, q_log, sizeof log_c);
-    memcpy(ps1ram, snap, PS1_RAM_SIZE);
-    q_n = 0;
-    model(table, 0);
-    memcpy(img_m, ps1ram, PS1_RAM_SIZE);
-    n_m = q_n;
-    memcpy(log_m, q_log, sizeof log_m);
-    if (memcmp(img_c, img_m, PS1_RAM_SIZE) != 0 || n_c != n_m || memcmp(log_c, log_m, sizeof(u32) * (unsigned)(n_m < MAXQ ? n_m : MAXQ)) != 0) {
-        u32 k;
-
-        for (k = 0; k < PS1_RAM_SIZE; k++)
-            if (img_c[k] != img_m[k])
-                break;
-        fprintf(stderr, "%s (%s): the C and the asm model differ (first image byte 0x%X, %d vs %d queries)\n", units[unit].name, what, (unsigned)k, n_c, n_m);
-        ok = 0;
-    }
-    if (census) {
-        for (f = 1; f <= NFLAW; f++) {
-            memcpy(ps1ram, snap, PS1_RAM_SIZE);
-            q_n = 0;
-            model(table, f);
-            if (memcmp(ps1ram, img_m, PS1_RAM_SIZE) != 0 || q_n != n_m || memcmp(q_log, log_m, sizeof(u32) * (unsigned)(n_m < MAXQ ? n_m : MAXQ)) != 0)
-                seen[f]++;
+    for (i = 0; i < NCASE; i++) {
+        gen(unit * 100000u + i);
+        memcpy(snap, ps1ram, PS1_RAM_SIZE);
+        ev_n = 0;
+        fn(table);
+        memcpy(img_c, ps1ram, PS1_RAM_SIZE);
+        n_c = ev_n;
+        memcpy(log_c, ev_log, sizeof log_c);
+        memcpy(ps1ram, snap, PS1_RAM_SIZE);
+        ev_n = 0;
+        model(table, 0);
+        memcpy(img_m, ps1ram, PS1_RAM_SIZE);
+        n_m = ev_n;
+        memcpy(log_m, ev_log, sizeof log_m);
+        if (n_m > MAXEV) {
+            fprintf(stderr, "%s (case %u): %d events overflow the log\n", units[unit].name, i, n_m);
+            ok = 0;
         }
+        if (memcmp(img_c, img_m, PS1_RAM_SIZE) != 0 || !ev_same(n_c, log_c, n_m, log_m)) {
+            u32 k;
+            int e;
+
+            for (k = 0; k < PS1_RAM_SIZE; k++)
+                if (img_c[k] != img_m[k])
+                    break;
+            for (e = 0; e < n_c && e < n_m && e < MAXEV; e++)
+                if (memcmp(&log_c[e], &log_m[e], sizeof(Ev)) != 0)
+                    break;
+            fprintf(stderr, "%s (case %u): the C and the asm model differ (first image byte 0x%X, %d vs %d events, first differing event %d)\n", units[unit].name, i, (unsigned)k, n_c, n_m, e);
+            ok = 0;
+        }
+        if (unit == 0) {
+            for (f = 1; f <= NFLAW; f++) {
+                memcpy(ps1ram, snap, PS1_RAM_SIZE);
+                ev_n = 0;
+                model(table, f);
+                if (memcmp(ps1ram, img_m, PS1_RAM_SIZE) != 0 || !ev_same(ev_n, ev_log, n_m, log_m))
+                    seen[f]++;
+            }
+        }
+        memcpy(ps1ram, snap, PS1_RAM_SIZE);
     }
-    memcpy(ps1ram, snap, PS1_RAM_SIZE);
     return ok;
 }
 
@@ -353,7 +436,7 @@ static void put_row(u32 at, const LitRow *r) {
     wr16(at + 0x12, 0x5A5A);
 }
 
-static int lits(unsigned unit) {
+static int lits(unsigned unit, CallFn *fn) {
     static const LitRow rows[9] = {
         /* 0: a 0x20 row: spawns in slot 0 of the pool A and clears the flag 0x60C */
         {0x12, 0x20, 0x11, 0x22, 0x33, 0x44, 0x55, 0x07, 0x81, 0x91, 0xA1, 0xB1, 0x8001, 0x7FFF, 0x1234},
@@ -374,7 +457,12 @@ static int lits(unsigned unit) {
         /* 8: the end row */
         {0xFF, 0x20, 0x00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
     };
-    static const u32 want_q[5] = {0x60C, 0x100, 0x101, 0x102, 0x60C};
+    /* row 0: the query of 0x60C (set), its clear, then the allocation; row 1: the query of f2C = 0x100 (set: skipped); row 2: the query of f30 = 0x101 (clear), the pool B; row 3: the pool C; row 4: the
+     * query of f34 = 0x102 (set: skipped); rows 5 and 6: nothing; row 7: the query of 0x60C (now clear: no clear), the pool A's next slot */
+    static const Ev want[10] = {
+        {EV_Q, 0x60C, 1}, {EV_CLR, 0x60C, 0}, {EV_A, 0, O_POOL_A}, {EV_Q, 0x100, 1}, {EV_Q, 0x101, 0},
+        {EV_B, 0, O_POOL_B}, {EV_C, 0, O_POOL_C}, {EV_Q, 0x102, 1}, {EV_Q, 0x60C, 0}, {EV_A, 0, O_POOL_A + 0x3C0},
+    };
     int ok = 1;
     unsigned i, n;
     u32 k, a0 = O_POOL_A, a1 = O_POOL_A + 0x3C0, b0 = O_POOL_B, c0 = O_POOL_C;
@@ -395,16 +483,16 @@ static int lits(unsigned unit) {
         put_row(O_ROWS + 0x14u * i, &rows[i]);
     wr32(O_ROWS + 0x14u * 9, 0xFEFEFEFEu);
     memcpy(snap, ps1ram, PS1_RAM_SIZE);
-    q_n = 0;
-    units[unit].fn(A(O_ROWS));
-    n = (unsigned)q_n;
-    if (n != 5) {
-        fprintf(stderr, "%s: literal: %u queries (want 5)\n", units[unit].name, n);
+    ev_n = 0;
+    fn(A(O_ROWS));
+    n = (unsigned)ev_n;
+    if (n != 10) {
+        fprintf(stderr, "%s: literal: %u events (want 10)\n", units[unit].name, n);
         ok = 0;
     }
-    for (i = 0; i < 5 && i < n; i++)
-        if (q_log[i] != want_q[i]) {
-            fprintf(stderr, "%s: literal: query %u is %X (want %X)\n", units[unit].name, i, q_log[i], want_q[i]);
+    for (i = 0; i < 10 && i < n && i < MAXEV; i++)
+        if (memcmp(&ev_log[i], &want[i], sizeof(Ev)) != 0) {
+            fprintf(stderr, "%s: literal: event %u is %u %X %X (want %u %X %X)\n", units[unit].name, i, ev_log[i].kind, ev_log[i].arg, ev_log[i].res, want[i].kind, want[i].arg, want[i].res);
             ok = 0;
         }
     /* the flag 0x60C is cleared, the others as they were (the byte 0x20 holds the flags 0x100 and 0x102) */
@@ -460,13 +548,11 @@ static int lits(unsigned unit) {
     return ok;
 }
 
-#define NCASE 400
 
 void functest_st13_func_80108090(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
-    unsigned i, f, seen[NFLAW + 1] = {0};
+    unsigned f, seen[NFLAW + 1] = {0};
     u32 k;
-    int u;
 
     FT_CHECK(old_ram != NULL);
     snap = malloc(PS1_RAM_SIZE);
@@ -477,23 +563,29 @@ void functest_st13_func_80108090(void) {
     for (k = 0; k < PS1_RAM_SIZE; k++)
         pat_ram[k] = (u8)((k * 131u + 7u) >> 3);
     ft_hook_Sce_flag_test = q_hook;
+    ft_gen_hook = ev_gen;
+    ft_hook_st08_hit = ev_st08;
+    ft_hook_func_80031518 = ev_alloc_b;
+    ft_hook_func_80031734 = ev_alloc_c;
 
-    for (u = 0; u < NUNIT; u++) {
-        char what[32];
-
-        FT_CHECK(lits((unsigned)u));
-        for (i = 0; i < NCASE; i++) {
-            gen((unsigned)u * 100000u + i);
-            snprintf(what, sizeof what, "case %u", i);
-            FT_CHECK(same_run((unsigned)u, what, seen, u == 0));
-        }
-    }
+    /* st0e and st14 have the st13 asm word for word (relocations aside). The model gives the literal scene's log too. */
+    FT_CHECK(lits(NUNIT, call_model));
+    FT_CHECK(lits(0, call_st13));
+    FT_CHECK(same_run(0, call_st13, seen));
+    FT_CHECK(lits(1, call_st0e));
+    FT_CHECK(same_run(1, call_st0e, seen));
+    FT_CHECK(lits(2, call_st14));
+    FT_CHECK(same_run(2, call_st14, seen));
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
             fprintf(stderr, "st13_func_80108090: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     ft_hook_Sce_flag_test = NULL;
+    ft_gen_hook = NULL;
+    ft_hook_st08_hit = NULL;
+    ft_hook_func_80031518 = NULL;
+    ft_hook_func_80031734 = NULL;
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
     free(old_ram);
     free(snap);

@@ -420,37 +420,37 @@ extern u16 Game_stage;
  * mask 0x02 is set and tail flags mask 0x20 is clear. When f00 mask 0x01 and tail flags mask
  * 0x02 are set, copies pos to the tail position at +0x354, lowers its y by 0x28 and calls
  * func_800341BC. Finally clears the word at +0x35C. */
-void func_80105178(StgRec *arg0) {
+void func_80105178(StgRec *rec) {
     StgTail348 *sub;
     StgPos *tp;
-    u8 temp_a1; /* codegen: a u32 or an s32 local each gives 2 differing lines (formlint) */
+    u8 cur; /* codegen: a u32 or an s32 local each gives 2 differing lines (formlint) */
 
     if (Game_stage == 5) {
-        func_8010D400(arg0);
+        func_8010D400(rec);
         return;
     }
-    arg0->fAD = arg0->fAC;
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    arg0->f15E = 0x4210;
-    *(u16 *)&arg0->sub.f2 = rand();
-    PS1_FN(StgFn, D_80116864[arg0->f08])(arg0);
-    temp_a1 = arg0->fAC;
-    sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout: the StgSub and the tail (+0xC position, +0x14 flags/link) from the record base */
-    if (arg0->fAD != temp_a1) {
-        func_800322A8((u8 *)arg0, temp_a1, 0);
+    rec->fAD = rec->fAC;
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
+    rec->f15E = 0x4210;
+    *(u16 *)&rec->sub.f2 = rand();
+    PS1_FN(StgFn, D_80116864[rec->f08])(rec);
+    cur = rec->fAC;
+    sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: the StgSub and the tail (+0xC position, +0x14 flags/link) from the record base */
+    if (rec->fAD != cur) {
+        func_800322A8((u8 *)rec, cur, 0);
     } else {
-        func_80032488(arg0);
+        func_80032488(rec);
     }
-    if ((arg0->f00 & 2) && !(sub->flags & 0x20)) {
-        func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+    if ((rec->f00 & 2) && !(sub->flags & 0x20)) {
+        func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
     }
-    if ((arg0->f00 & 1) && (sub->flags & 2)) {
+    if ((rec->f00 & 1) && (sub->flags & 2)) {
         tp = (StgPos *)((u8 *)sub + 0xC);
-        *tp = arg0->pos;
+        *tp = rec->pos;
         tp->y -= 0x28;
-        func_800341BC((u8 *)tp, 0x28, 0, 0x8000, arg0->f01, (u8 *)sub + 0x14,
+        func_800341BC((u8 *)tp, 0x28, 0, 0x8000, rec->f01, (u8 *)sub + 0x14 /* PS1-layout */,
                       (u16)((StgSubTail *)sub)->f8 | 0x04000000, 0x800000, 0x80);
     }
     *(u32 *)((u8 *)sub + 0x14) = 0; /* PS1-layout: the word f14/f16 of the tail */
@@ -675,9 +675,9 @@ void func_8010593C(StgRec *rec) {
     StgSub *sub = (StgSub *)((u8 *)rec + 0x348); /* PS1-layout: the StgSub tail of the record */
     StgFx *fx;
     s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
-    u32 t1; /* codegen: one temporary per state, as the original has (a shared one takes another register) */
-    u32 t2;
-    u32 t3;
+    u32 left; /* codegen: one temporary per state, as the original has (a shared one takes another register) */
+    u32 phase;
+    u32 left3;
     u16 y; /* NEEDED: `y` stays u16: as u32 it changes 2 differing lines */
 
     switch (rec->state) {
@@ -711,20 +711,20 @@ void func_8010593C(StgRec *rec) {
         func_80047148(rec, rec->f180);
         /* fall through */
     case 1:
-        t1 = *(u16 *)&sub->f4 - 1;
-        *(u16 *)&sub->f4 = t1;
-        if ((s32)(t1 << 16) <= 0) {
+        left = *(u16 *)&sub->f4 - 1;
+        *(u16 *)&sub->f4 = left;
+        if ((s32)(left << 16) <= 0) {
             rec->state = 2;
         } else {
-            rec->f46 = ((u16)rec->f4C - (s32)t1) * 2;
+            rec->f46 = ((u16)rec->f4C - (s32)left) * 2;
         }
         /* fall through */
     case 2:
         rec->f00 |= 2;
-        t2 = (*(u16 *)&sub->f6 + 1) & 3;
-        *(u16 *)&sub->f6 = t2;
+        phase = (*(u16 *)&sub->f6 + 1) & 3;
+        *(u16 *)&sub->f6 = phase;
         if (rec->f6E <= 0) {
-            if (t2 == 0) {
+            if (phase == 0) {
                 rec->f00 &= 0xFD;
             }
         }
@@ -751,9 +751,9 @@ void func_8010593C(StgRec *rec) {
         return;
     case 3:
         rec->f00 ^= 2;
-        t3 = *(u16 *)((u8 *)rec + 0x34C) /* PS1-layout: sub.f4 */ - 1;
-        *(u16 *)((u8 *)rec + 0x34C) /* PS1-layout: sub.f4 */ = t3;
-        if ((s32)(t3 << 16) < 0) {
+        left3 = *(u16 *)((u8 *)rec + 0x34C) /* PS1-layout: sub.f4 */ - 1;
+        *(u16 *)((u8 *)rec + 0x34C) /* PS1-layout: sub.f4 */ = left3;
+        if ((s32)(left3 << 16) < 0) {
             rec->sub.flags |= 1;
         }
         return;
@@ -1223,8 +1223,8 @@ void func_801065F8(StgRec *rec) {
  * down again and, when negative, sets masks 0x09 of sub.flags. */
 void func_80106880(StgRec *rec) {
     StgSub *sub;
-    s16 t; /* s16 needed: s32 is 6 differing lines, 208 -> 204 B */
-    s16 t2; /* s16 needed: s32 is 6 differing lines, 208 -> 200 B */
+    s16 left1; /* s16 needed: s32 is 6 differing lines, 208 -> 204 B */
+    s16 left2; /* s16 needed: s32 is 6 differing lines, 208 -> 200 B */
 
     sub = (StgSub *)((u8 *)rec + 0x348); /* PS1-layout: the StgSub tail of the record */
     switch (rec->state) {
@@ -1237,18 +1237,18 @@ void func_80106880(StgRec *rec) {
         rec->f110 = 7;
         /* fallthrough */
     case 1:
-        t = sub->f4 - 1;
-        sub->f4 = t;
-        if (t < 0) {
+        left1 = sub->f4 - 1;
+        sub->f4 = left1;
+        if (left1 < 0) {
             sub->f4 = 0xA;
             rec->fAC = 8;
             rec->f110 = 6;
         }
         /* fallthrough */
     case 2:
-        t2 = sub->f4 - 1;
-        sub->f4 = t2;
-        if (t2 < 0) {
+        left2 = sub->f4 - 1;
+        sub->f4 = left2;
+        if (left2 < 0) {
             sub->flags |= 9;
         }
         return;
@@ -2141,7 +2141,7 @@ extern u8 D_80116ED4[];
 s32 func_8010A45C(u8);
 extern u8 D_80116F34[];
 /* Picks s = D_80116ED4[(f0D & 0x30) + (rand() & 0xF)]. Case 0 sets fAC = func_8010A45C(f02) and
- * f44 = func_8010A49C(rec, 1) (row D_80116F14[0]); case 1 sets fAC = func_8010A44C(f02) (row
+ * f44 = func_8010A49C(arg0, 1) (row D_80116F14[0]); case 1 sets fAC = func_8010A44C(f02) (row
  * D_80116F14[1]); otherwise, when tail f16 equals (s16) tail f1E, s = 0xFF; else sets fAC =
  * func_8010A45C(f02), f64 from tail fA (plus 0x800, mod 0x1000, when tail f14 is 0) and row
  * D_80116F34. Then always sets tail f8 = row[rand() & 0xF] and, unless s is 0xFF, adds s + 1 to
@@ -2367,6 +2367,8 @@ PS1_LAYOUT(StgChoiceTail, 0x1E);
  * Case 0 uses f35E and mask 0x08 of f0D; case 2 stores the opposite heading.
  * A second random draw from the selected D_80116F70 row sets the countdown.
  * The actor and table meanings are unknown, so their address names remain. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the one-use countdowns table pointer is formed before rand() and read once after it (D7, refused); the integer row form does not match. */
 void func_8010885C(StgRec *rec) {
     StgChoiceTail *tail;
     u8 *countdowns = D_80116F70[0];
@@ -2403,6 +2405,9 @@ void func_8010885C(StgRec *rec) {
     }
     tail->countdown = countdowns[rand() & 0xF];
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_8010885C);
+#endif
 
 /* Per frame: when f362 is 0 and f35C is 0 and f360 == f366, loads f56 from f352 and pos from
  * f354; when f362 is nonzero, tail f14 is 0 and tail f18 is 1, loads f56 = (tail fA + 0x800) &
@@ -2968,7 +2973,7 @@ void func_80109AB4(StgRec *obj) {
     PS1_FN(StgFn, D_80117028[obj->sub.cnt])(obj);
 }
 
-/* Saves f56 in sub.f4 and fAC in sub.f2, then r = func_8010A4EC(rec, 0xFA, 0xC8). When r is
+/* Saves f56 in sub.f4 and fAC in sub.f2, then r = func_8010A4EC(arg0, 0xFA, 0xC8). When r is
  * nonzero it sets fAC = func_8010A44C(f02), sub.f6 = the absolute value of the (s16) turn
  * func_80031BEC(pos, player pos at +0x14, f56, 0x800) >> 3, sub.cnt++, k = f0C. Otherwise sub.f6
  * = whether the turn from func_80031BEC(..., 0x20) is positive, fAC = 3 or 4 from that, sub.cnt
@@ -3250,11 +3255,11 @@ s32 func_8010A45C(u8 kind) {
 
 extern u8 D_80116DAC[];
 
-/* When (u8)arg1 is not 1: returns 0x40 if f02 == 0x2A, 0x140 if f02 == 5, else 0x180. Otherwise
+/* When (u8)sel is not 1: returns 0x40 if f02 == 0x2A, 0x140 if f02 == 5, else 0x180. Otherwise
  * returns D_80116DAC[f02]. */
-s16 func_8010A49C(StgRec *rec, s32 arg1) {
-    if ((u8)arg1 != 1) {
-        if (rec->f02 == 0x2A) {
+s16 func_8010A49C(StgRec *rec, s32 sel) {
+    if ((u8)sel != 1) { /* (u8) kept: without it 3 differing lines, 80 -> 76 B */
+        if (rec->f02 == 0x2A) { /* f02 reread at each test: a cached local gives 5 differing lines (formlint) */
             return 0x40;
         }
         if (rec->f02 == 5) {

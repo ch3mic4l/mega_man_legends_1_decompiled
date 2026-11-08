@@ -352,25 +352,25 @@ s32 func_80048E6C(u8 *rec);
 /* Set-up: f64 = 0x40, f00 |= 2, func_8002F9C4(rec, rec + 3), f158 = 0x021A021A, the word at f15C = 0x21A, f15E = 0x4210, f78 = 0;
  * pos.y = func_80048E6C(rec) with f20 = pos.y << 16; f6E, fB0, fB2 = 0; func_800322A8(rec, 0, 0); f09 = 0. */
 #ifdef NON_MATCHING
-void func_8010D020(StgRec *arg0) {
-    s16 temp_v0;
+void func_8010D020(StgRec *rec) {
+    s16 new_y;
 
-    arg0->f64 = 0x40;
-    arg0->f00 = (u8)(arg0->f00 | 2);
-    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3);
-    arg0->f158 = 0x021A021A;
+    rec->f64 = 0x40;
+    rec->f00 = (u8)(rec->f00 | 2);
+    func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout */
+    rec->f158 = 0x021A021A;
     /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x21A; /* PS1-layout */
-    arg0->f15E = 0x4210;
-    arg0->f78 = 0;
-    temp_v0 = func_80048E6C((u8 *)arg0);
-    arg0->pos.y = temp_v0;
-    arg0->f20 = (u32)temp_v0 << 16;
-    arg0->f6E = 0;
-    arg0->fB0 = 0;
-    arg0->fB2 = 0;
-    func_800322A8((u8 *)arg0, 0, 0);
-    arg0->f09 = 0;
+    *(u32 *)((u8 *)rec + 0x15C) = 0x21A; /* PS1-layout */
+    rec->f15E = 0x4210;
+    rec->f78 = 0;
+    new_y = func_80048E6C((u8 *)rec);
+    rec->pos.y = new_y;
+    rec->f20 = (u32)new_y << 16;
+    rec->f6E = 0;
+    rec->fB0 = 0;
+    rec->fB2 = 0;
+    func_800322A8((u8 *)rec, 0, 0);
+    rec->f09 = 0;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010D020);
@@ -531,38 +531,38 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010D400);
 /* A four-state handler of an actor slot whose group sits at +0x348 (PS1-layout: the position copy at +0x354): state 0 sets the turn limit +0x64 = 0x20 and falls into
  * state 1, which copies the player's position (D_800B51B0 +0x14) to +0x354, turns +0x56 by func_80031BEC's angle toward it and, when the turn is 0, clears +0xAC and
  * steps on to state 2; that waits for bit 0x200000 of D_80098A58 and sets +0xAC = 8; state 3 steps back to 2 (clearing +0xAC) when the byte +0xA7 is negative. */
-void func_8010D4C0(StgRec *arg0) {
+void func_8010D4C0(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 temp_a0;
-    u8 *temp_t0;
-    s32 temp_v0;
+    s32 st;
+    u8 *sub;
+    s32 turn;
 
-    temp_a0 = arg0->state;
-    temp_t0 = (u8 *)arg0 + 0x348; /* PS1-layout: the StgSub and the position at +0xC, from the record base */
-    switch (temp_a0 & 0xFF) {
+    st = rec->state;
+    sub = (u8 *)rec + 0x348; /* PS1-layout: the StgSub and the position at +0xC, from the record base */
+    switch (st & 0xFF) {
     case 0:
-        arg0->state = (u8)(temp_a0 + 1);
-        arg0->fAC = 0;
-        arg0->f64 = 0x20;
+        rec->state = st + 1;
+        rec->fAC = 0;
+        rec->f64 = 0x20;
     case 1:
-        *(StgPos *)(temp_t0 + 0xC) = pl->pos; /* PS1-layout */
-        temp_v0 = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)(temp_t0 + 0xC), arg0->f56, arg0->f64);
-        arg0->f56 = (s16)(((u16)arg0->f56 + temp_v0) & 0xFFF);
-        if (((u32)temp_v0 << 0x10) != 0) {
+        *(StgPos *)(sub + 0xC) = pl->pos; /* PS1-layout */
+        turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(sub + 0xC), rec->f56, rec->f64); /* PS1-layout */
+        rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
+        if (((u32)turn << 0x10) != 0) {
             return;
         }
-        arg0->fAC = 0;
-        arg0->state = (u8)(arg0->state + 1);
+        rec->fAC = 0;
+        rec->state = rec->state + 1;
     case 2:
         if (D_80098A58 & 0x200000) {
-            arg0->fAC = 8;
-            arg0->state = (u8)(arg0->state + 1);
+            rec->fAC = 8;
+            rec->state = rec->state + 1;
         }
         break;
     case 3:
-        if (arg0->fA7 < 0) {
-            arg0->state = (u8)(temp_a0 - 1);
-            arg0->fAC = 0;
+        if (rec->fA7 < 0) {
+            rec->state = st - 1;
+            rec->fAC = 0;
         }
         break;
     }
@@ -787,54 +787,54 @@ void func_8010DC54(StgRec *rec) {
  * 1: turns f56 toward the point at +0x354 (func_80031BEC with f56 and f64; f56 is advanced by the result, & 0xFFF), func_8002FEA4(rec, f44, 0, 0);
  * func_8001A008(0x10C, 0, 0) when fA6 == 1; when the squared x/z distance from pos to that point is below 0x800: fAC, f44, f64 = 0, state++,
  * func_8001DA8C(0x606). 2: when mask 0x200000 of D_80098A58 is set: state++, fAC = 8. 3: when fA7 is negative: state--, fAC = 0. */
-void func_8010DC74(StgRec *arg0) {
-    s32 temp_v0;
-    s32 temp_v0_2;
-    s32 temp_v1;
-    u8 temp_a0;
-    u8 *temp_s1;
+void func_8010DC74(StgRec *rec) {
+    s32 dx;
+    s32 dz;
+    s32 idx;
+    u32 st;
+    u8 *sub;
 
-    temp_a0 = arg0->state;
-    temp_v1 = temp_a0 & 0xFF;
-    temp_s1 = (u8 *)arg0 + 0x348; /* PS1-layout: the StgSub and the position at +0xC, from the record base */
-    switch (temp_v1) {
+    st = rec->state;
+    idx = st & 0xFF; /* & 0xFF kept: without it 28 differing lines, 420 -> 412 B */
+    sub = (u8 *)rec + 0x348; /* PS1-layout: the StgSub and the position at +0xC, from the record base */
+    switch (idx) {
     case 0:
-        arg0->state = (u8) (temp_a0 + 1);
-        arg0->fAC = 1;
-        arg0->f44 = 0x3C;
-        arg0->f64 = 0x20;
-        arg0->f354.x = -0xBBB;
-        arg0->f354.y = -1;
-        arg0->f354.z = 0x53B;
+        rec->state = st + 1;
+        rec->fAC = 1;
+        rec->f44 = 0x3C;
+        rec->f64 = 0x20;
+        rec->f354.x = -0xBBB;
+        rec->f354.y = -1;
+        rec->f354.z = 0x53B;
         /* fallthrough */
     case 1:
-        arg0->f56 = (s16) (((u16) arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)(temp_s1 + 0xC), arg0->f56, arg0->f64)) & 0xFFF);
-        func_8002FEA4((u8 *)arg0, (s32) arg0->f44, 0, 0);
-        if (arg0->fA6 == 1) {
+        rec->f56 = ((u16) rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(sub + 0xC), rec->f56, rec->f64)) & 0xFFF; /* PS1-layout */
+        func_8002FEA4((u8 *)rec, (s32) rec->f44, 0, 0);
+        if (rec->fA6 == 1) {
             func_8001A008(0x10C, 0, 0);
         }
-        temp_v0 = arg0->pos.x - *(s16 *)(temp_s1 + 0xC);
-        temp_v0_2 = arg0->pos.z - *(s16 *)(temp_s1 + 0x10);
-        if (((temp_v0 * temp_v0) + (temp_v0_2 * temp_v0_2)) < 0x800) {
-            arg0->fAC = 0;
-            arg0->f44 = 0;
-            arg0->f64 = 0;
-            arg0->state = (u8) (arg0->state + 1);
+        dx = rec->pos.x - *(s16 *)(sub + 0xC); /* PS1-layout */
+        dz = rec->pos.z - *(s16 *)(sub + 0x10); /* PS1-layout */
+        if (((dx * dx) + (dz * dz)) < 0x800) {
+            rec->fAC = 0;
+            rec->f44 = 0;
+            rec->f64 = 0;
+            rec->state = rec->state + 1;
             func_8001DA8C(0x606U);
             return;
         }
         return;
     case 2:
         if (D_80098A58 & 0x200000) {
-            arg0->state = (u8) (temp_a0 + 1);
-            arg0->fAC = 8;
+            rec->state = st + 1;
+            rec->fAC = 8;
             return;
         }
         break;
     case 3:
-        if (arg0->fA7 < 0) {
-            arg0->state = (u8) (temp_a0 - 1);
-            arg0->fAC = 0;
+        if (rec->fA7 < 0) {
+            rec->state = st - 1;
+            rec->fAC = 0;
         }
         break;
     }

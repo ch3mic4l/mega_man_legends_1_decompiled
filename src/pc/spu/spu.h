@@ -155,6 +155,9 @@ void pc_spu_volume_level(int ch, int16_t *lr);
  * queued frame; an empty queue gives silence. Returns the frames queued, fewer when the queue holds PC_SPU_CD_FIFO_FRAMES. */
 unsigned pc_spu_cd_input(const int16_t *lr, unsigned frames, int16_t vol_l, int16_t vol_r);
 unsigned pc_spu_cd_queued(void);
+/* The CD volume now (AVOLL/AVOLR as the last pc_spu_cd_input set it): lr[0] left, lr[1] right. A sink that queues CD frames
+ * passes it back unchanged, so the volume the libsnd HLE programs (SsSetSerialVol) stays in force. */
+void pc_spu_cd_volume(int16_t *lr);
 
 /* Render frames 44,100 Hz stereo frames into out (interleaved left, right; signed 16-bit): per frame each voice steps once,
  * its raw sample times its effective level ((envelope * volume) >> 15, psx-spx) is summed, the CD input added, the sum

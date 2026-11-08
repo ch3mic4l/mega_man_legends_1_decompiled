@@ -1163,7 +1163,7 @@ PS1_LAYOUT(StgScriptCur, 0x10);
  * incremented otherwise. Sets cur->f1 and cur->f0 from the byte of the f8 table at f2; then does
  * the same advance for cur->f5 over the fC table and sets cur->f4 and cur->f3 from the fC table
  * byte. Finally pl->f168 = cur->f0 and pl->f169 = cur->f3. */
-void func_80111C6C(u8 *arg0) {
+void func_80111C6C(u8 *pl) {
     s8 code;
     /* the asm forms the cursor address once in a1; direct field accesses re-form it each time (276 vs 228 bytes) */
     StgScriptCur *cur = PS1_P(StgScriptCur, PS1_A(&D_8011F4B8)); /* PS1-layout: D_8011F4B8 is the first byte of the 0x10-byte cursor */
@@ -1187,8 +1187,8 @@ void func_80111C6C(u8 *arg0) {
         }
     }
     cur->f4 = cur->f3 = PS1_P(u8, cur->fC)[cur->f5];
-    ((PL_WORK *)arg0)->f168 = cur->f0;
-    ((PL_WORK *)arg0)->f169 = cur->f3;
+    ((PL_WORK *)pl)->f168 = cur->f0;
+    ((PL_WORK *)pl)->f169 = cur->f3;
 }
 
 u8 *func_80031418(void);
@@ -1222,9 +1222,9 @@ void func_80111D50(void) {
 extern u32 D_8011F4A8[];
 
 /* For i = 0 and 1: calls func_80031618; when it returns non-NULL stores its address in
- * D_8011F4A8[i] and sets f00 = 1, f02 = 0x1F, f03 = arg0, f0C = i, f0D = 0, f0E = 0, f0F = 1, f09
+ * D_8011F4A8[i] and sets f00 = 1, f02 = 0x1F, f03 = value, f0C = i, f0D = 0, f0E = 0, f0F = 1, f09
  * = i, state = 0. */
-void func_80111DE4(s32 arg0) {
+void func_80111DE4(s32 value) {
     s32 i;
     StgRec *rec;
 
@@ -1235,7 +1235,7 @@ void func_80111DE4(s32 arg0) {
             D_8011F4A8[i] = PS1_A(rec);
             rec->f00 = 1;
             rec->f02 = 0x1F;
-            rec->f03 = arg0;
+            rec->f03 = value;
             rec->f0C = i;
             rec->f0D = 0;
             rec->f0E = 0;
@@ -1267,9 +1267,9 @@ extern u8 D_8011F4D7;
 extern s8 D_8011F4D8;
 extern u32 D_801197A8[];
 extern u32 D_8011F4D0;
-/* Sets D_8011F4D9 = 0, D_8011F4D7 = 0, D_8011F4D8 = -1 and D_8011F4D0 = D_801197A8[arg0]. */
-void func_80111EC0(s32 arg0) {
-    u32 *p = &D_801197A8[arg0];
+/* Sets D_8011F4D9 = 0, D_8011F4D7 = 0, D_8011F4D8 = -1 and D_8011F4D0 = D_801197A8[tbl_idx]. */
+void func_80111EC0(s32 tbl_idx) {
+    u32 *p = &D_801197A8[tbl_idx];
 
     D_8011F4D9 = 0;
     D_8011F4D7 = 0;
@@ -1326,12 +1326,12 @@ void func_80111EFC(void) {
     pl->f169 = cur->fF;
 }
 
-/* Sets D_800C356C = -1, D_800C356E = 7, D_800C356F = arg0, clears D_800C3564, D_800C3562,
+/* Sets D_800C356C = -1, D_800C356E = 7, D_800C356F = value, clears D_800C3564, D_800C3562,
  * D_800C3560, D_800C356A and D_800C356D[0], and sets D_800C3571 and D_800C3570 to 0xFF. */
-void func_80111FE4(s32 arg0) {
+void func_80111FE4(s32 value) {
     D_800C356C = -1;
     D_800C356E = 7;
-    D_800C356F = arg0;
+    D_800C356F = value;
     D_800C3564 = 0;
     D_800C3562 = 0;
     D_800C3560 = 0;

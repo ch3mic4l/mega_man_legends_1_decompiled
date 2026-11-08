@@ -888,17 +888,17 @@ void func_80042314(u8 *);
  * and 2, when (s32)D_80098A58 >= 0: sets D_800A395C = 1, f00 = 0 and calls func_80042314(pl). After the switch,
  * when f06 != 0, calls the handler address stored at +4 of the entry at fA4, unless that entry's first byte is
  * 0xFF. */
-void func_80101C1C(StgRec *arg0) {
+void func_80101C1C(StgRec *rec) {
     u8 *entry;
     PL_WORK *pl = (PL_WORK *)D_800B51B0; /* kept in a register for the three calls; the address written out each time reloads it (a0 = lui/addiu) */
 
-    switch (arg0->f06) {
+    switch (rec->f06) {
     case 0:
         if (func_80042238((u8 *)pl) != 0) {
             func_8001F1DC();
             func_8001E6C0(0, 0, 0);
             D_800BC7F0 = PS1_A(D_8010BFE8);
-            ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8010BFD8);
+            ((StgHdlRec *)rec)->fA4 = PS1_A(D_8010BFD8);
             pl->kind = 3;
             pl->f09 = 1;
             pl->savedFix.x = 0xFFE00000;
@@ -910,41 +910,41 @@ void func_80101C1C(StgRec *arg0) {
             pl->savedRot.y = 0;
             pl->savedRot.z = 0;
             pl->f448 = 0x30;
-            *(s32 *)((u8 *)arg0 + 0xC) = 0xA; /* PS1-layout */
-            arg0->f06 += 1;
+            *(s32 *)((u8 *)rec + 0xC) = 0xA; /* PS1-layout */
+            rec->f06 += 1;
             func_80053A08(1, 0);
         }
         break;
     case 1:
-        *(s32 *)((u8 *)arg0 + 0xC) -= 1; /* PS1-layout */
-        if (*(s32 *)((u8 *)arg0 + 0xC) < 0) { /* PS1-layout */
+        *(s32 *)((u8 *)rec + 0xC) -= 1; /* PS1-layout */
+        if (*(s32 *)((u8 *)rec + 0xC) < 0) { /* PS1-layout */
             pl->f448 = 0x32;
-            arg0->f06 += 1;
+            rec->f06 += 1;
         }
         /* the same release test ends states 1 and 2; written in both arms (the original shares one tail, which cc1 merges) */
         if ((s32)D_80098A58 >= 0) {
             D_800A395C = 1;
-            arg0->f00 = 0;
+            rec->f00 = 0;
             func_80042314((u8 *)pl);
         }
         break;
     case 2:
         if (pl->fA7 < 0) {
-            *(s32 *)((u8 *)arg0 + 0xC) = (rand() & 0x1F) + 0x10; /* PS1-layout */
-            arg0->f06 -= 1;
+            *(s32 *)((u8 *)rec + 0xC) = (rand() & 0x1F) + 0x10; /* PS1-layout */
+            rec->f06 -= 1;
         }
         if ((s32)D_80098A58 >= 0) {
             D_800A395C = 1;
-            arg0->f00 = 0;
+            rec->f00 = 0;
             func_80042314((u8 *)pl);
         }
         break;
     }
-    if (arg0->f06 != 0) {
-        entry = PS1_P(u8, ((StgHdlRec *)arg0)->fA4);
+    if (rec->f06 != 0) {
+        entry = PS1_P(u8, ((StgHdlRec *)rec)->fA4);
         /* PS1-layout: a table entry is 8 bytes, its kind byte at 0 (0xFF ends the table) and the handler address at 4 */
         if (entry[0] != 0xFF) {
-            PS1_FN(StgHdlFn, *(u32 *)(entry + 4))((StgHdlRec *)arg0); /* PS1-layout */
+            PS1_FN(StgHdlFn, *(u32 *)(entry + 4))((StgHdlRec *)rec); /* PS1-layout */
         }
     }
 }
@@ -1500,6 +1500,8 @@ PS1_LAYOUT(StgChoiceTail, 0x1E);
  * Case 0 uses f35E and mask 0x08 of f0D; case 2 stores the opposite heading.
  * A second random draw from the selected D_8010C884 row sets the countdown.
  * The actor and table meanings are unknown, so their address names remain. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the one-use countdowns table pointer is formed before rand() and read once after it (D7, refused); the integer row form does not match. */
 void func_80102E34(StgRec *rec) {
     StgChoiceTail *tail;
     u8 *countdowns = D_8010C884[0];
@@ -1536,6 +1538,9 @@ void func_80102E34(StgRec *rec) {
     }
     tail->countdown = countdowns[rand() & 0xF];
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80102E34);
+#endif
 
 void func_8002FEA4(u8 *, s32, s32, s32);
 /* Snaps f56 and pos (plus the fix-point f1C/f20/f24 = pos << 16) when f362 == 0, f35C == 0 and f360 == f366 (f56 =
@@ -2901,11 +2906,13 @@ void func_801057B4(StgRec *obj) {
 
 extern u8 D_800C4C48[]; /* main's scene record */
 
+/* Turns obj toward the player through func_80031BEC and alternates animations using a sub-record countdown.
+ * Updates the sub-record flags according to the scene record. */
 void func_801058CC(StgRec *obj) {
     StgSub *sub = (StgSub *)((u8 *)obj + 0x348); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;
-    s32 d;
+    s32 angle;
 
     switch (obj->state) {
     case 0:
@@ -2914,11 +2921,11 @@ void func_801058CC(StgRec *obj) {
         obj->fAC = 0;
         /* |angle|: the call is repeated in each arm and the test, as the original does (a shared call compiles differently) */
         if (func_80031BEC(pos, (SVECTOR *)&pl->pos, obj->f56, 0x800) < 0) {
-            d = -func_80031BEC(pos, (SVECTOR *)&pl->pos, obj->f56, 0x800);
+            angle = -func_80031BEC(pos, (SVECTOR *)&pl->pos, obj->f56, 0x800);
         } else {
-            d = func_80031BEC(pos, (SVECTOR *)&pl->pos, obj->f56, 0x800);
+            angle = func_80031BEC(pos, (SVECTOR *)&pl->pos, obj->f56, 0x800);
         }
-        obj->f64 = (u32)d >> 3;
+        obj->f64 = (u32)angle >> 3;
         sub->f4 = (*(u16 *)((u8 *)sub + 2) & 0x3F) + 8; /* PS1-layout: the halfword over f2 and cnt */
         return;
     case 1:
