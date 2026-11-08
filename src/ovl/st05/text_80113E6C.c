@@ -1678,21 +1678,20 @@ void func_80116668(StgRec *obj) {
     obj->f66 = (rand() & 0xF) - 8;
     func_8002F9C4((u8 *)obj, NULL);
     obj->f158 = 0x01800180;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x180; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(obj, 0x180, 0);
     obj->f15E = 0x4210;
     obj->f78 = 0;
     initial_y = func_80048E6C((u8 *)obj) - 0x64;
     obj->pos.y = initial_y;
     obj->f20 = (u32)(s32)initial_y << 0x10;
-    *(StgPos *)((u8 *)obj + 0x364) = obj->pos; /* PS1-layout */
+    *(StgPos *)((u8 *)obj + 0x364) = obj->pos; /* PS1-layout: an unaligned word-pair copy over f364..f36A; field stores miss (scalez2e) */
     obj->f6E = 0;
     obj->fB0 = 0;
     obj->fB2 = 0;
     obj->f44 = 0x10;
     obj->f46 = 0;
     obj->f48 = 0;
-    *(s16 *)((u8 *)obj + 0x34C) = (rand() & 0x7F) | 1; /* PS1-layout */
+    obj->sub.f4 = (rand() & 0x7F) | 1;
     func_800322A8((u8 *)obj, 0, 0);
     obj->f08 = 1;
     obj->f0B = 0;
@@ -1817,7 +1816,7 @@ void func_80116A2C(StgRec *rec) {
         func_8002F9C4((u8 *)rec, 0);
     }
     rec->f158 = 0x021A021A;
-    *(u32 *)((u8 *)rec + 0x15C) = 0x21A; /* PS1-layout: the word over f15C/f15E, formed from the record */
+    STG_SET_SCALEZ_COLOUR(rec, 0x21A, 0);
     rec->f15E = 0x4210;
     *(u16 *)support = 0;
     *(u32 *)(support + 4) /* PS1-layout */ = 0;
