@@ -4571,3 +4571,48 @@ Skipped, with PLAIN or NEEDED formlint findings at BASE: st05 `func_8010BD0C`, `
 Families: st05 `func_80118D74` keeps the proposed `Math_distance_3s16`, because `tools/rename.py` refuses a name that
 already names main's 0x80047BF8 in the unit's symbols. The tint family (st09 `func_8010BFE4`, proposed
 `Stg_state_tint_step`) is left because the decomp lane changes the st0e and st14 copies.
+
+## m7-names39 r1
+
+Naming-only pass over three main files from `ed0a838ec`, with no master merge: `game_800485E4.c`, then
+`game_8002D004.c`, then `game_8003BE40.c`. No function, global or field was renamed. Comments say what a function reads,
+writes and calls; existing comments that named a renamed parameter now use the new name.
+
+| File | Commented | Functions with renamed locals/parameters | Names given |
+| --- | --- | --- | --- |
+| `game_800485E4.c` | 0 | 22 (plus the same-file prototypes of `func_8004B3C0` and `Map_cells_around_point`; `include/mojislot.h` follows `func_8005BCE4`) | 0 |
+| `game_8002D004.c` | 0 | 13 | 0 |
+| `game_8003BE40.c` | 23 (10 `Does nothing.`) | 9 | 0 |
+
+Renames, `game_800485E4.c`: `func_80048EA4` `dy`, `cls`; `func_8004920C` `pos`; `func_80049470`, `func_800497CC`,
+`func_80049C54` `cls`; `func_8004A060` `part_type`; `func_8004E490`, `func_8004E750`, `func_8004EA10`, `func_8004ECD0`
+`type`; `func_8004F44C`, `func_80050400` `pos`, `pos2`, `flags`; `func_8004FF14`, `func_800501E8` `pos`, `mode`;
+`func_800545C8`, `func_8005AB78` `slot`; `func_80059B44` `menu`; `func_8005BCE4` `slot`, `colour`; `func_8005C978`,
+`func_8005CEFC`, `func_8005D0FC` `rec`; `func_8005E144` local `sp0` → `spad0`.
+`game_8002D004.c`: `func_8002D320` `model_addr`, `keys`, `delta`; `func_8002DC84` `out`, `node`, `sub`, `pair`;
+`func_8002DE04`, `func_8002DE20`, `func_8002DE34` `table`, `row`, `src`; `func_8002E7A8` `with_players`; `func_8002EE90`
+(and its `POOL_STEP` macro) `pool_mask`, `flags`; `func_8002F3A8` `flags`; `func_8002F9C4`, `func_8002FA10` `rec`, `key`;
+`func_8002FE74` `value`, local `var_a0` → `result`; `func_80030150` `fix`, `pos`; `func_80030628` `arg4` → `yaw`.
+`game_8003BE40.c`: `func_8003BE40` `restore_save`; `func_80040140` `rec`; `func_80041B8C` `act`; `func_8003F224` `arg1`
+→ `unused`; `func_8004030C`, `func_800403D4`, `func_80040468`, `func_800404FC`, `func_80040630` `use_edge`; the
+`func_80040B68` prototypes `request`. `func_80040380` got a `NEEDED` note for its `u16` casts.
+
+### Deferred proposals (r1)
+
+Each of these renames changed an extentlint result against BASE (the function's existing forms are reported once it
+changes), so the function keeps its BASE names.
+
+| File | Function | Proposal | Reason |
+| --- | --- | --- | --- |
+| `game_800485E4.c` | `func_8005CCF4` | `arg0` → `rec` | extentlint: existing forms reported |
+| `game_8002D004.c` | `func_8002D404` | `arg0`..`arg3` → `value`, `rscale`, `qscale`, `divisor` | extentlint: existing signed shifts reported |
+| `game_8002D004.c` | `func_8002FEA4` | `arg0`..`arg3` → `rec`, `forward`, `up`, `side` | extentlint: existing forms reported |
+| `game_8003BE40.c` | `func_800406A8` | `arg0` → `rec` | extentlint: existing forms reported |
+| `game_8003BE40.c` | `func_80042314` | `arg0` → `rec` | extentlint: existing forms reported |
+| `game_8003BE40.c` | `func_800423A0` | `arg0` → `rec` | extentlint: existing forms reported |
+| `game_8003BE40.c` | `func_800423C8` | `arg0` → `rec` | extentlint: existing forms reported |
+| `game_8003BE40.c` | `func_800423DC` | `arg0` → `rec` | extentlint: existing forms reported |
+| `game_8003BE40.c` | `func_80042458` | `arg0` → `rec` | extentlint: existing forms reported |
+
+Skipped: `func_8005D39C` (lane4 changes it). Left with their BASE names: `func_80052528` `arg0`, `func_8005D844` `arg2`,
+`func_8005DC10` `arg0` (no honest name from their uses).
