@@ -676,17 +676,17 @@ void func_8010CC4C(StgRec *arg0) {
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_80114958[];
 
-/* Calls D_80114958[f03](arg0). When f03 is not 2: func_80051B68(arg0, 7, 0, 0); p = f38 with y - 0x2D; func_800341BC(&p, 0x28, 0, 0x8000, f01, arg0 + 0x48, 0x04000000, 0, 0x80); the word at 0x48 = 0. */
-void func_8010CCFC(StgRec *arg0) {
-    StgPos sp28;
+/* Calls D_80114958[f03](obj). When f03 is not 2: func_80051B68(obj, 7, 0, 0); p = f38 with y - 0x2D; func_800341BC(&p, 0x28, 0, 0x8000, f01, obj + 0x48, 0x04000000, 0, 0x80); the word at 0x48 = 0. */
+void func_8010CCFC(StgRec *obj) {
+    StgPos p;
 
-    PS1_FN(StgFn, D_80114958[arg0->f03])(arg0);
-    if (arg0->f03 != 2) {
-        func_80051B68((u8 *)arg0, 7, 0, 0);
-        sp28 = arg0->f38;
-        sp28.y -= 0x2D;
-        func_800341BC((u8 *)&sp28, 0x28, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0x48, 0x04000000, 0, 0x80); /* PS1-layout */
-        *(u32 *)&arg0->f48 = 0;
+    PS1_FN(StgFn, D_80114958[obj->f03])(obj);
+    if (obj->f03 != 2) {
+        func_80051B68((u8 *)obj, 7, 0, 0);
+        p = obj->f38;
+        p.y -= 0x2D;
+        func_800341BC((u8 *)&p, 0x28, 0, 0x8000, obj->f01, (u8 *)obj + 0x48, 0x04000000, 0, 0x80); /* PS1-layout */
+        *(u32 *)&obj->f48 = 0;
     }
 }
 
@@ -804,52 +804,52 @@ extern u16 D_8011497C[];
 /* Switch on state. 0: when f0D is not 1: func_8001A050(0x13C, &f38); then, always, f0F = (f0B + 0x10) & 0x3F; state++ and fall through. 1: state++ and fall through.
  * 2: when f0F differs from f0B: the matrix words at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixZ((D_8011497C[f0B & 7] as a halfword) >> 2, the matrix at 0x18); RotMatrixY(f0B << 6, the matrix at 0x18); f0B = (f0B + 1) & 0x3F; return. Otherwise when state is 2: state++.
  * 3: when f0D is 1 and f0E is not -1: func_80063BC8(&f38, 2, 0, f0E); then, always, state++. 4: when D_80098A58 has no mask 0x08000000: f09 = 0, state = 0, the word at 0x48 = 0. */
-void func_8010D108(StgRec *arg0) {
-    switch (arg0->state) {
+void func_8010D108(StgRec *rec) {
+    switch (rec->state) {
     case 0:
-        if (arg0->f0D != 1) {
-            func_8001A050(0x13C, &arg0->f38);
+        if (rec->f0D != 1) {
+            func_8001A050(0x13C, &rec->f38);
         }
-        arg0->f0F = (arg0->f0B + 0x10) & 0x3F;
-        arg0->state++;
+        rec->f0F = (rec->f0B + 0x10) & 0x3F;
+        rec->state++;
         /* fallthrough */
     case 1:
-        arg0->state++;
+        rec->state++;
         /* fallthrough */
     case 2:
-        if ((s8)arg0->f0F != arg0->f0B) {
-            *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)arg0 + 0x2C) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
-            RotMatrixZ((s32)((u32)D_8011497C[arg0->f0B & 7] << 0x10) >> 0x12, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
-            RotMatrixY(arg0->f0B << 6, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
-            arg0->f0B = (arg0->f0B + 1) & 0x3F;
+        if ((s8)rec->f0F != rec->f0B) {
+            *(u32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout */
+            *(u32 *)((u8 *)rec + 0x1C) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)rec + 0x20) = 0x1000; /* PS1-layout */
+            *(u32 *)((u8 *)rec + 0x24) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)rec + 0x28) = 0x1000; /* PS1-layout */
+            *(u32 *)((u8 *)rec + 0x2C) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)rec + 0x30) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)rec + 0x34) = 0; /* PS1-layout */
+            RotMatrixZ((s32)((u32)D_8011497C[rec->f0B & 7] << 0x10) >> 0x12, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout */
+            RotMatrixY(rec->f0B << 6, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout */
+            rec->f0B = (rec->f0B + 1) & 0x3F;
             return;
         }
-        if (arg0->state == 2) {
-            arg0->state++;
+        if (rec->state == 2) {
+            rec->state++;
         }
         return;
     case 3:
-        if (arg0->f0D == 1) {
-            s8 a3 = arg0->f0E;
+        if (rec->f0D == 1) {
+            s8 a3 = rec->f0E;
 
             if (a3 != -1) {
-                func_80063BC8((s32)PS1_A(&arg0->f38), 2, 0, a3);
+                func_80063BC8((s32)PS1_A(&rec->f38), 2, 0, a3);
             }
         }
-        arg0->state++;
+        rec->state++;
         return;
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
-            arg0->f09 = 0;
-            arg0->state = 0;
-            *(u32 *)&arg0->f48 = 0;
+            rec->f09 = 0;
+            rec->state = 0;
+            *(u32 *)&rec->f48 = 0;
         }
         break;
     default:
@@ -1024,17 +1024,17 @@ void func_8010D690(StgRec *obj) {
 
 extern u32 D_8011498C[];
 
-/* func_80051B68(arg0, 7, 0, 0); calls D_8011498C[f08](arg0); p = f38 with y - 0x2D; func_800341BC(&p, 0x32, 0, 0x8000, f01, arg0 + 0x48, 0x04000000, 0, 0x80); the word at 0x48 = 0. */
+/* func_80051B68(obj, 7, 0, 0); calls D_8011498C[f08](obj); p = f38 with y - 0x2D; func_800341BC(&p, 0x32, 0, 0x8000, f01, obj + 0x48, 0x04000000, 0, 0x80); the word at 0x48 = 0. */
 void func_8010D758(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    StgPos sp28;
+    StgRec *obj = (StgRec *)h;
+    StgPos p;
 
-    func_80051B68((u8 *)arg0, 7, 0, 0);
-    PS1_FN(StgFn, D_8011498C[arg0->f08])(arg0);
-    sp28 = arg0->f38;
-    sp28.y -= 0x2D;
-    func_800341BC((u8 *)&sp28, 0x32, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0x48, 0x04000000, 0, 0x80); /* PS1-layout */
-    *(u32 *)&arg0->f48 = 0;
+    func_80051B68((u8 *)obj, 7, 0, 0);
+    PS1_FN(StgFn, D_8011498C[obj->f08])(obj);
+    p = obj->f38;
+    p.y -= 0x2D;
+    func_800341BC((u8 *)&p, 0x32, 0, 0x8000, obj->f01, (u8 *)obj + 0x48, 0x04000000, 0, 0x80); /* PS1-layout */
+    *(u32 *)&obj->f48 = 0;
 }
 
 extern u8 D_8011499C[];
@@ -1168,8 +1168,8 @@ s32 func_8010DB64(StgRec *obj) {
 extern u32 D_801149A8[];
 
 /* Calls D_801149A8[f08](rec), then the word at 0x48 = 0. */
-void func_8010DBD0(ObjHdr *arg0) {
-    StgRec *rec = (StgRec *)arg0;
+void func_8010DBD0(ObjHdr *h) {
+    StgRec *rec = (StgRec *)h;
 
     PS1_FN(StgFn, D_801149A8[rec->f08])(rec);
     *(u32 *)&rec->f48 = 0;

@@ -27,11 +27,11 @@ extern s16 D_80108C14;
 
 void func_800322A8(u8 *, s32, s32);
 
-void func_80031988(u8 *arg0);
+void func_80031988(u8 *rec);
 
-void func_8003187C(u8 *arg0);
+void func_8003187C(u8 *rec);
 
-void func_80031824(u8 *arg0);
+void func_80031824(u8 *rec);
 
 void func_80030150(s32 *fix, s16 *pos);
 extern u32 D_801066D4[], D_801066E4[];
@@ -636,7 +636,7 @@ void func_80100ED0(StgHdlRec *h) {
     }
 }
 
-void func_80100D38(s32 arg0);
+void func_80100D38(s32 value);
 StgFx *func_80104E7C(s16 *);
 
 /* f10 == 0: func_80100D38(6); f00 |= 0x02 on the records at f28, f2C, f30, f34, +0x38, +0x3C, f40 and +0x44; f09/state/f0C set on some (f28: f09 = 1, state = 0, f0C = 1;
@@ -1527,7 +1527,7 @@ void Stg_step_actor_motion_40(StgRec *a) {
     func_8002C8CC((u8 *)a, 0x28, 0x200, 0);
 }
 
-void Stg_step_optional_actor_animation(StgRec *arg0);
+void Stg_step_optional_actor_animation(StgRec *actor);
 
 /* Init: func_8002F9C4(r, NULL), func_800322A8(r, 0, 0); f158 = 0x02000200, f15C = 0x42100200; f08 += 1; then Stg_step_optional_actor_animation(r). */
 /* Proposed Stg_init_animated_actor. Initializes model and animation zero, scale and colour, advances f08
@@ -1706,7 +1706,7 @@ void func_80102B28(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102B28);
 #endif
 
-void func_80102CCC(StgRec *arg0);
+void func_80102CCC(StgRec *actor);
 /* Init: same as func_801026F8 but ends by calling func_80102CCC(r). */
 /* Proposed Stg_init_animated_actor. Initializes model, animation zero, scale and colour, advances f08 and
  * calls func_80102CCC. */
@@ -1834,7 +1834,7 @@ void func_80102EA8(ObjHdr *h) {
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102EA8);
 #endif
 
-void func_80103080(StgRec *arg0);
+void func_80103080(StgRec *actor);
 /* Init: same as func_801026F8 but ends by calling func_80103080(r). */
 /* Proposed Stg_init_animated_actor. Initializes model, animation zero, scale and colour, advances f08 and
  * calls func_80103080. */
@@ -1948,7 +1948,7 @@ void func_801031F0(StgRec *r) {
     }
 }
 
-void func_801031F0(StgRec *arg0);
+void func_801031F0(StgRec *r);
 extern u8 D_800C4C48[];
 extern s32 D_800C4C64;
 extern u32 D_80108C20, D_80108C24;
@@ -2321,7 +2321,7 @@ void func_80103C6C(StgRec *r) {
     }
 }
 
-void func_80103C10(StgRec *arg0);
+void func_80103C10(StgRec *r);
 void func_80103C6C(StgRec *);
 extern u32 D_80106A38[], D_80106AC8[];
 extern u32 D_80108C38, D_80108C3C;
