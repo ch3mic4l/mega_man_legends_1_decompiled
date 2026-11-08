@@ -1447,55 +1447,85 @@ as the original did; the replay keys no voice (above), so its 85 statuses stay a
 
 ### Game-over jingle (D9 S13)
 
-D9 step S13 (`docs/sound-d9-plan.md`; task `snd-gameover1`). On the play path that dies (the presses below, the last a TRIANGLE at pass
-6,640, with no START after it), main state 9 (`func_80016798`) plays `m_gover.sep` at step 2 and leaves step 4
-when `SsIsEos` reports the end; in `pc_game` the jingle now runs through the libsnd/libspu HLE and the software SPU and the
-wait ends with no START press. `--trace-state` also prints `pc_game: main state S/T at pass=.. vblank=..` when main state 9's
-step changes, and `pc_game: seq 0/0 playing|ended at ...` when access 0, sequence 0 starts or ends.
+D9 step S13 (`docs/sound-d9-plan.md`; tasks `snd-gameover1`, `sndgover1-r2`). On the play path that dies (the presses
+below; no START), main state 9 (`func_80016798`) plays `m_gover.sep` at step 2 and leaves step 4 when `SsIsEos` reports the
+end; `pc_game` now plays it through the HLE and the software SPU. `--trace-state` also prints `pc_game: main state S/T at
+pass=.. vblank=..` on each state-9 step and `pc_game: seq 0/0 playing|ended at ...` for access 0, sequence 0.
 
-**The sound clock needs a sink.** With neither a WAV nor a device the sequencer never ticks (S6), so `SsIsEos` never turns
-and state 9 waits forever: a headless play-path run to GAME OVER needs `--audio-wav` (follow-up: a null sink that ticks
-without writing).
+**The sound clock needs a sink.** Without a WAV or a device the sequencer never ticks (S6), so `SsIsEos` never turns: a
+headless run to GAME OVER needs `--audio-wav` (follow-up: a null sink that ticks).
 
-**Timing** (one local run and one farm run, both headless with `--audio-wav`; Redux captured twice with
-`tools/pc/redux_libsnd.py`, the two logs byte-identical):
+**Timing** (one local and one farm run, headless with `--audio-wav`; two Redux captures with
+`tools/pc/redux_libsnd.py`, byte-identical). The jingle starts at `SsSepOpen(0x8013B000, 4, 1)` on both sides
+(in `pc_game` with `SsSepPlay`, in the pass that enters step 3: `seq 0/0 playing` 0 → 1). Step 4, the wait for the end,
+begins 38 vblanks later, so its 402 vblanks are part of the 440-vblank playback:
 
 | | Redux | `pc_game` |
 |---|---|---|
-| jingle start | `SsSepOpen(0x8013B000, 4, 1)` at frame 14,889 | step 4 at pass 6,786, vblank 13,717 |
-| EOS / step 4 → 5 | frame 15,329 (440 frames) | pass 6,987, vblank 14,119 (440 vblanks, ±0) |
+| jingle start (`SsSepOpen`) | frame 14,889 | pass 6,767 (enters step 3), vblank 13,679 |
+| step 4 (the `SsIsEos` wait) begins | | pass 6,786, vblank 13,717 (+38) |
+| EOS / step 4 → 5 | frame 15,329 (start +440) | pass 6,987, vblank 14,119 (start +440; step 4 lasts 402) |
 | `SsIsEos` first 0 → 1 poll gap | 86 | 84 |
 | leaving GAME OVER (step 6) | | pass 7,019, vblank 14,183 |
 
-The absolute offset (1,210 vblanks) is the BIOS boot against the HLE boot (+1,512) and LIVE pacing (−301); only the
-interval is compared. The farm run (a farm-built `pc_game`, gcc 13.3, `MML_PC_MISSING=abort`) gives the same passes and
-vblanks for steps 4, 5 and 6, with no missing function. The last press is TRIANGLE at pass 6,640, before the jingle; no START.
+The absolute offset is measured as 14,889 − 13,679 = 1,210 vblanks. The two known parts give 1,211: the BIOS boot against
+the HLE boot (+1,512) minus LIVE pacing (−301). The 1 frame is within the stamps' uncertainty (Redux
+stamps a call when its probe sees it, `pc_game` at the vblank it runs in).
+`SsIsEos` is polled at another phase on each side (first 0 → 1 gaps 86 and 84), so each EOS frame is known only to within its
+poll; only the interval is compared, 440 against 440. The farm run (farm-built `pc_game`, gcc 13.3, `MML_PC_MISSING=abort`)
+gives the same passes and vblanks for steps 3 to 6, no missing function.
 
-**Replay** (`libsnd_check.py` on the capture, local only): 25,481 calls and 13,951 ticks replayed, 0 unexpected bank
-differences. SE key ons 384/384 on the recorded voice and address; score key ons 1,273 recorded, 1,273 native, all paired, 551 on
-the recorded voice, native one tick earlier (1,271) or two (2). `m_gover.sep` (1 record) and `m_op01b.sep` (2) both load at
-0x8013B000 in bank 4, so `KNOWN_SCORES` is keyed by address, bank and record count. The jingle ends in polled ticks
-(13,807, 13,809], native at 13,808. The plain replay (no ticks) differs in 73 `SsIsEos` returns (frames 15,329-15,471), all
-because it has no sequencer, plus 403 `SpuGetKeyStatus` returns of the known class (ours 0, Redux 1 or 3; the list in the yaml counts the scripted capture's 85, so the check reports FAIL on this local recording and the yaml is left as is).
+**Live comparison** (`pc_game --trace-sound` against the capture, `tools/pc/libsnd_live.py`, local only; frame 0
+is each side's `SsSepOpen`, window −420..+520): **6 of 15 key-on groups take other
+voices**, so the acceptance stays pending.
 
-**S11 allocator against the jingle** (ticks 13,379-13,655: 38 key ons in 15 groups, 24 on the recorded voice). Groups 13,379,
-13,380, 13,385, 13,390, 13,396, 13,448, 13,449, 13,499 and 13,603 are equal. The other six:
+- **Calls:** Redux 2,155, live 2,148, equal per function except three SE ones (last at −92):
+  `SpuGetKeyStatus` 20/21, `SpuSetKeyOnWithAttr` 20/16, `SsUtGetVagAddr` 20/16. **Order:** 2,099
+  equal in (frame, function); the rest are 35 SE runs (−408..−96) and 4 transfer-pacing runs (L: the
+  `SsVabTransBodyPartly`/`SsVabTransCompleted` pairs, Redux −64/−38, live −40/−6). **Arguments:** 2,094 of the
+  2,099 equal (1,281 after ignoring pointers and unused slots); the 5 others are SE (−396, −388 ×2, −364, −92).
+- **Key events, ticks 0..440:** ticks with a key mask: Redux 19, live 18. Key ons: 38 each, paired in order, 26 on the same
+  voice, each live one a frame earlier (T: the stamp).
+  Key offs: Redux 15 ticks, the first at +1 with mask 0x7FFF (K: voices 0-14 at the start), live 14, the first at +15 with 0x4.
+- **Groups:** 15 each, sample addresses equal as multisets in every group, 27 key ons on a voice of the group's set.
+  Tally: A ×2, B ×4, P ×4, R ×6.
 
-| tick | recorded voices | native voices | attributed to |
-|---|---|---|---|
-| 13,500 | 11, 12, 14 | 2, 5, 14 | A: re-key of a sounding voice (voice 11/12, keyed 1-2 ticks earlier) |
-| 13,550 | 2, 5, 6 | 6, 8, 9 | B: cascade |
-| 13,552 | 8, 9, 10 | 1, 7, 10 | B: cascade |
-| 13,602 | 1, 4, 7 | 2, 4, 5 | B: cascade |
-| 13,653 | 5, 6, 9 | 1, 7, 8 | A (one key on), then B |
-| 13,655 | 5, 10, 14 | 2, 9, 14 | B: cascade |
+The replay column is the S11 allocator under `pc-sndtest --replay` (below; tick = 13,369 + frame), "=" where it equals Redux:
 
-A (3 key ons): the recording re-keys a voice still sounding with the same sample (0x5F330) and pitch (0xE41), keyed 1-2 ticks
-before; our rule 2 takes a releasing voice instead. None of the four rules does this: an unmodelled per-channel reuse rule, [?],
-waiting for a fixture. B: the rest follow from the ownership A changed. The lowest-free rule (1) is never contradicted; a
-"oldest key off, then lower index" predictor fails 5 recorded groups and 9 native ones, so rule 2 stays as written. Also seen,
-not attributed: the recording keys off voices 0-14 at tick 13,370 (the jingle start) and our native mask lacks it; two pitches
-differ (0x843 against 0x8B1 on sample 0x6A180, and 0x16A1 against 0x16A0). Sample addresses all match.
+| group | Redux (frame: voices) | live (frame: voices) | replay | rule |
+|---|---|---|---|---|
+| 1 | +10: 0, 1, 2 | +9: 0, 1, 2 | = | P (sample 0x6A180: Redux 0x8B1, live 0x843) |
+| 2 | +11: 3, 4 | +10: 3, 4 | = | = |
+| 3 | +16: 5 | +15: 5 | = | P |
+| 4 | +21: 6 | +20: 6 | = | P |
+| 5 | +27: 7 | +26: 7 | = | P |
+| 6 | +79: 2, 5, 6 | +78: 2, 5, 6 | = | = |
+| 7 | +80: 8, 9, 10 | +79: 8, 9, 10 | = | = |
+| 8 | +130: 11, 12, 13 | +129: 11, 12, 13 | = | = |
+| 9 | +131: 11, 12, 14 | +130: 2, 5, 14 | 2, 5, 14 | A (Redux re-keys 11, 12) |
+| 10 | +181: 2, 5, 6 | +180: 6, 7, 8 | 6, 8, 9 | B |
+| 11 | +183: 8, 9, 10 | +182: 1, 9, 10 | 1, 7, 10 | B |
+| 12 | +233: 1, 4, 7 | +232: 2, 4, 5 | 2, 4, 5 | B; R ×3 (Redux 0x16A0, live 0x16A1) |
+| 13 | +234: 11, 12, 13 | +233: 11, 12, 13 | = | R ×3 |
+| 14 | +284: 5, 6, 9 | +283: 1, 7, 8 | 1, 7, 8 | B |
+| 15 | +286: 5, 10, 14 | +285: 2, 10, 14 | 2, 9, 14 | A (Redux re-keys 5) |
+
+Rules: T the stamp. A: the capture re-keys a voice still sounding with the same sample (0x5F330) and pitch (0xE41), keyed 1-2
+ticks before (11 and 12 at +130, 5 at +284), where rule 2 takes a releasing voice: an unmodelled reuse rule [?] awaiting a
+fixture. B: another rule-1/2 choice on the run's own release state after an earlier difference, so the live and replay choices
+part at +181, +183 and +286. P: the 0x6A180 pitch. R: a pitch one step apart on one sample (rounding, not traced). K: the
+capture's key off at the start, which native does not write. The lowest-free rule (1) is never contradicted; an "oldest key
+off, then lower index" predictor fails 5 recorded groups and 9 replay ones, so rule 2 stays as written. **Open:** A, the B
+cascade it starts, P, R and K.
+
+**Replay** (separate evidence: `libsnd_check.py` replays the capture's calls through `pc-sndtest --replay`, so the call order
+is the capture's by construction; local only): 25,481 calls and 13,951 ticks replayed, 0 unexpected bank differences. SE key
+ons 384/384 on the recorded voice and address; score key ons 1,273/1,273, all paired, 551 on the recorded voice, native 1 tick
+earlier (1,271) or 2 (2). `KNOWN_SCORES` is keyed by address, bank and record count (`m_gover.sep` and `m_op01b.sep` share
+0x8013B000, bank 4). The jingle ends in polled ticks (13,807, 13,809], native at 13,808. The plain replay (no ticks) differs
+in 73 `SsIsEos` returns (frames 15,329-15,471: no sequencer) and 403 `SpuGetKeyStatus` returns of the known class (ours 0,
+Redux 1 or 3; the yaml acknowledges the scripted capture's 85, so this local run reports FAIL; the yaml is unchanged). The
+jingle window (ticks 13,379-13,655): 38 key ons, 24 on the recorded voice, 9 of 15 groups equal (the replay column above).
 
 **Listening (no reverb).** The render is **without reverb** (the S5 stub); it is not claimed to sound right, the user listens:
 
@@ -1507,7 +1537,7 @@ P="--press cd:9+400 START --press cd:9+700 START --press pass:4400 START --press
    --press pass:6300 CIRCLE,8 --press pass:6400 R1,30 --press pass:6480 L1,30 --press pass:6560 L2,30 \
    --press pass:6640 TRIANGLE,8"
 .venv/bin/python tools/pc/game_run.py --frames 7600 --timeout 1500 $P --trace-state -- --audio-wav build/pc/gover-no-reverb.wav
-aplay build/pc/gover-no-reverb.wav    # no reverb; the jingle starts near 228.6 s (vblank 13,717)
+aplay build/pc/gover-no-reverb.wav    # no reverb; the jingle starts near 228.0 s (vblank 13,679)
 ```
 
 The WAV (about 45 MB) stays in `build/`, never in git.
