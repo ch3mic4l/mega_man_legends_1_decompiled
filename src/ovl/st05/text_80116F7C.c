@@ -637,29 +637,29 @@ extern u32 D_8013183C[];
  * D_8013183C[f09](rec). When f368 has mask 0x0001 set: f09 = 0, the halfword at state (+0xA) =
  * 0, mask 0x0001 of f368 cleared. Then func_800322A8(rec, fAC, 0) when fAD differs from fAC,
  * otherwise func_80032488(rec); when f00 has mask 0x02 set: func_8002C8CC(rec, 0x30, 0x200, 0). */
-void func_80117490(StgRec *arg0) {
-    u8 temp_a1;
+void func_80117490(StgRec *obj) {
+    u8 anim;
 
-    arg0->fAD = (u8) arg0->fAC;
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    arg0->f15E = 0x4210;
-    arg0->f36A = (u16) rand();
-    PS1_FN(StgFn, D_8013183C[arg0->f09])(arg0);
-    if (arg0->f368 & 1) {
-        arg0->f09 = 0;
-        *(u16 *)&arg0->state = 0;
-        arg0->f368 = (u16) (arg0->f368 & 0xFFFE);
+    obj->fAD = (u8) obj->fAC;
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    obj->f15E = 0x4210;
+    obj->f36A = (u16) rand();
+    PS1_FN(StgFn, D_8013183C[obj->f09])(obj);
+    if (obj->f368 & 1) {
+        obj->f09 = 0;
+        *(u16 *)&obj->state = 0;
+        obj->f368 = (u16) (obj->f368 & 0xFFFE);
     }
-    temp_a1 = arg0->fAC;
-    if (arg0->fAD != temp_a1) {
-        func_800322A8((u8 *)arg0, (s32) temp_a1, 0);
+    anim = obj->fAC;
+    if (obj->fAD != anim) {
+        func_800322A8((u8 *)obj, (s32) anim, 0);
     } else {
-        func_80032488(arg0);
+        func_80032488(obj);
     }
-    if (arg0->f00 & 2) {
-        func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+    if (obj->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
     }
 }
 
