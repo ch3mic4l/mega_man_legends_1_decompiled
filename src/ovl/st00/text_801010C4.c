@@ -925,7 +925,7 @@ void func_8010226C(ObjHdr *h) {
     }
     if ((rec->f00 & 1) && (*(u16 *)s & 4)) {
         *(P8 *)(s + 0xC) = *(P8 *)((u8 *)rec + 0x180); /* PS1-layout */
-        func_800341BC(s + 0xC, 0x50, 0, 0x8000, ((u8 *)rec)[1], s + 0x14, *(u16 *)(s + 8) | 0x4880000, 0x800000, 0);
+        func_800341BC(s + 0xC, 0x50, 0, 0x8000, ((u8 *)rec)[1], s + 0x14, *(u16 *)(s + 8) | 0x4880000, 0x800000, 0); /* PS1-layout */
     }
     *(u32 *)(s + 0x14) = 0;
 }
@@ -946,17 +946,17 @@ void func_80102410(StgRec *rec) {
     s32 v;
     s32 y;
 
-    *(u16 *)((u8 *)rec + 0x54) = 0;
-    *(u16 *)((u8 *)rec + 0x58) = 0;
-    *(u32 *)((u8 *)rec + 0x64) = 0;
-    *(u32 *)((u8 *)rec + 0x44) = 0;
-    *(u32 *)((u8 *)rec + 0x48) = 0;
+    *(u16 *)((u8 *)rec + 0x54) = 0; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0x58) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
     rec->f158 = 0x02000200;
     /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
-    s = (u8 *)rec + 0x328;
+    s = (u8 *)rec + 0x328; /* PS1-layout */
     if (rec->f03 & 0x20) {
         *(u16 *)s = 0;
     } else {
@@ -973,16 +973,16 @@ void func_80102410(StgRec *rec) {
     *(u16 *)(s + 0x34) = 0;
     *(u16 *)(s + 0x36) = 0;
     *(u16 *)(s + 0x38) = 4;
-    *(u16 *)(s + 0x3A) = *(u16 *)((u8 *)rec + 0x1A);
+    *(u16 *)(s + 0x3A) = *(u16 *)((u8 *)rec + 0x1A); /* PS1-layout */
     *(u32 *)(s + 0x40) = 0;
     *(u16 *)(s + 0x44) = 0;
     *(u32 *)(s + 0x48) = 0;
     v = (PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[*(s16 *)(s + 6) * 16 + 8] << 4) * ((rec->f0F & 0x7F) + 1); /* PS1-layout */
     rec->f10 = 0;
     rec->f78 = PS1_A(D_8011BED4);
-    *(u16 *)((u8 *)rec + 0x6E) = v;
-    *(u16 *)((u8 *)rec + 0xB0) = v;
-    *(u16 *)((u8 *)rec + 0xB2) = v;
+    *(u16 *)((u8 *)rec + 0x6E) = v; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0xB0) = v; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0xB2) = v; /* PS1-layout */
     if (rec->f03 & 0x40) {
         rec->f08 = 1;
         rec->f09 = 8;
@@ -1020,8 +1020,8 @@ void func_80102600(StgRec *rec) {
     u8 *s = (u8 *)rec + 0x328; /* PS1-layout */
     StgFx *fx;
 
-    if (!(rec->f03 & 0x20) && func_8003648C((u8 *)rec + 0x34C, (u8 *)rec) != 0) {
-        *(u16 *)((u8 *)rec + 0x328) |= 0x10;
+    if (!(rec->f03 & 0x20) && func_8003648C((u8 *)rec + 0x34C, (u8 *)rec) != 0) { /* PS1-layout */
+        *(u16 *)((u8 *)rec + 0x328) |= 0x10; /* PS1-layout */
     } else {
         *(u16 *)s &= 0xFFEF;
     }
@@ -1035,7 +1035,7 @@ void func_80102600(StgRec *rec) {
             rec->f09 = rec->f0E;
             break;
         case 6:
-            if (*(s16 *)((u8 *)rec + 0x6E) < 0x33) {
+            if (*(s16 *)((u8 *)rec + 0x6E) < 0x33) { /* PS1-layout */
                 rec->f09 = 5;
             } else if (*(u16 *)s & 0x10) {
                 rec->f09 = 9;
@@ -1073,11 +1073,11 @@ void func_80102600(StgRec *rec) {
                 fx->kind = 5;
                 PS1_P(StgFx, *(u32 *)(s + 0x40))->f2 = 0x80;
                 PS1_P(StgFx, *(u32 *)(s + 0x40))->f3 = 0x41;
-                PS1_P(StgFx, *(u32 *)(s + 0x40))->f38 = rec->pos;
+                PS1_P(StgFx, *(u32 *)(s + 0x40))->f38 = rec->pos; /* PS1-layout */
             }
             func_80031824((u8 *)rec);
-            func_80047228(rec, (u8 *)rec + 0x180, *(s16 *)(s + 6));
-            func_8001A050(0xA1, (StgPos *)((u8 *)rec + 0x180));
+            func_80047228(rec, (u8 *)rec + 0x180, *(s16 *)(s + 6)); /* PS1-layout */
+            func_8001A050(0xA1, (StgPos *)((u8 *)rec + 0x180)); /* PS1-layout */
         }
     }
 }
@@ -1137,7 +1137,7 @@ set:
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout): phase 0 sets +0xAC = 1, takes +0x66 = |func_80031BEC's turn toward the player (limit 0x800)| / 8,
  * the group's +0x4 = 8 and +0x8 = 0 and falls into phase 1, which counts +0x4 down (below 0: flag 1) and turns +0x56 by the turn (limit +0x66), kept in the group's +0x44. */
 void func_801029B4(StgRec *rec) {
-    u8 *s = (u8 *)rec + 0x328;
+    u8 *s = (u8 *)rec + 0x328; /* PS1-layout */
     s16 step;
 
     switch (rec->state) {
