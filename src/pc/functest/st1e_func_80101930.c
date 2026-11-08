@@ -33,19 +33,20 @@ static int calls;
 static int rec_null;
 
 static u32 rd32(const u8 *p) {
-    return (u32)p[0] | (u32)p[1] << 8 | (u32)p[2] << 16 | (u32)p[3] << 24;
+    u32 v;
+
+    memcpy(&v, p, 4);
+    return v;
 }
 
 static void wr16(u8 *p, u32 v) {
-    p[0] = (u8)v;
-    p[1] = (u8)(v >> 8);
+    u16 x = (u16)v;
+
+    memcpy(p, &x, 2);
 }
 
 static void wr32(u8 *p, u32 v) {
-    p[0] = (u8)v;
-    p[1] = (u8)(v >> 8);
-    p[2] = (u8)(v >> 16);
-    p[3] = (u8)(v >> 24);
+    memcpy(p, &v, 4);
 }
 
 static u8 *alloc(void) {

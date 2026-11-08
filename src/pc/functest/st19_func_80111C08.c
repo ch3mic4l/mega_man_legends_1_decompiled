@@ -25,17 +25,17 @@ extern u32 D_80118FCC[], D_80119034[], D_801219B0[], D_801219BC[];
 #define NFLAW 7
 #define NCASE 400
 
-typedef void Fn(s32 i);
+typedef void CursorFn(s32 i);
 
 static u32 rd32(const u8 *p) {
-    return (u32)p[0] | (u32)p[1] << 8 | (u32)p[2] << 16 | (u32)p[3] << 24;
+    u32 v;
+
+    memcpy(&v, p, 4);
+    return v;
 }
 
 static void wr32(u8 *p, u32 v) {
-    p[0] = (u8)v;
-    p[1] = (u8)(v >> 8);
-    p[2] = (u8)(v >> 16);
-    p[3] = (u8)(v >> 24);
+    memcpy(p, &v, 4);
 }
 
 static u32 off(const void *p) {
@@ -60,7 +60,7 @@ static void model(u8 *ram, u32 g, u32 t1, u32 t2, s32 i, int flaw) {
     wr32(ram + g + 0xC, rd32(ram + (flaw == 4 ? t1 : t2) + k));
 }
 
-static void run_case(Fn *fn, const u8 *gp, const u32 *t1p, const u32 *t2p, u32 seed) {
+static void run_case(CursorFn *fn, const u8 *gp, const u32 *t1p, const u32 *t2p, u32 seed) {
     u8 *saved = malloc(PS1_RAM_SIZE), *exp = malloc(PS1_RAM_SIZE), *fl = malloc(PS1_RAM_SIZE);
     u32 g = off(gp), t1 = off(t1p), t2 = off(t2p);
     u32 s = seed;

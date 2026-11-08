@@ -40,12 +40,16 @@ typedef struct {
 static Log got;
 
 static u32 rd16(const u8 *p) {
-    return (u32)p[0] | (u32)p[1] << 8;
+    u16 v;
+
+    memcpy(&v, p, 2);
+    return v;
 }
 
 static void wr16(u8 *p, u32 v) {
-    p[0] = (u8)v;
-    p[1] = (u8)(v >> 8);
+    u16 x = (u16)v;
+
+    memcpy(p, &x, 2);
 }
 
 static long long gen(int kind, long long a, long long b, long long c) {
