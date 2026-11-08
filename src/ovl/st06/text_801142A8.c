@@ -100,7 +100,6 @@ void func_8011448C(StgFx *h) {
  * Otherwise: copies the 8 bytes at +0x14 to +0x2C, the 16 bytes at f1C to +0x34 and the 8 bytes at +0x54 to +0x5C, calls
  * func_80032488(r); when D_800C4C51 == 1 sets f09 = 0 and f08 += 1.
  * Always ends with func_8002C8CC(r, 0x30, 0x200, 0). */
-#ifdef NON_MATCHING
 void func_801144DC(StgRec *r) {
     u16 new_y;
     u8 *row;
@@ -109,12 +108,11 @@ void func_801144DC(StgRec *r) {
         r->f00 |= 2;
         func_8002F9C4((u8 *)r, 0);
         r->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+        STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
         r->f15E = 0x4210;
         r->f78 = 0;
         new_y = (u16)r->pos.y + func_80048E6C((u8 *)r);
-        *(u16 *)((u8 *)r + 0x16) = new_y; /* PS1-layout */
+        r->pos.y = new_y;
         r->f20 = (s32)((u32)new_y << 0x10);
         row = &D_801254A4[r->f08 * 4];
         func_800322A8((u8 *)r, row[0], row[1]);
@@ -123,9 +121,11 @@ void func_801144DC(StgRec *r) {
         r->f0F = 0;
         r->f09 = (u8)(r->f09 + 1);
     } else {
-        *(Bytes8 *)((u8 *)r + 0x2C) = *(Bytes8 *)((u8 *)r + 0x14); /* PS1-layout */
-        *(Quad4 *)((u8 *)r + 0x34) = *(Quad4 *)&r->f1C; /* PS1-layout */
-        *(Bytes8 *)((u8 *)r + 0x5C) = *(Bytes8 *)((u8 *)r + 0x54); /* PS1-layout */
+        StgMove *m = (StgMove *)r;
+
+        m->pos2 = m->pos;
+        m->fix2 = m->fix;
+        m->rot2 = m->rot;
         func_80032488((u8 *)r);
         if (D_800C4C51 == 1) {
             r->f09 = 0;
@@ -134,9 +134,6 @@ void func_801144DC(StgRec *r) {
     }
     func_8002C8CC((u8 *)r, 0x30, 0x200, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_801144DC);
-#endif
 
 /* Handler with two phases on f09.
  * f09 == 0: calls func_800322A8(r, t[0], t[1]) with t = D_801254A4 + f08 * 4, sets f0C = t[2] and f09 += 1.
@@ -612,13 +609,11 @@ void func_801154E4(ObjHdr *h) {
 
 /* ORs 2 into f00, calls func_8002F9C4(r, 0), sets f56 = 0xC00, the word at +0x15C = 0x200, f158 = 0x02000200, f44 = 0x1640, f46 = -0x10B0,
  * f4C = -0x40, f4E = 0x30, f48, f50, f78 and f10 to 0, calls func_800322A8(r, 0, 0) and f08 += 1. */
-#ifdef NON_MATCHING
 void func_80115524(StgRec *r) {
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, 0);
     r->f56 = 0xC00;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f44 = 0x1640;
     r->f46 = -0x10B0;
     r->f4C = -0x40;
@@ -631,9 +626,6 @@ void func_80115524(StgRec *r) {
     func_800322A8((u8 *)r, 0, 0);
     r->f08 += 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80115524);
-#endif
 
 /* Calls func_80032488(rec_ptr). */
 void func_801155C8(StgRec *h) {
@@ -744,13 +736,11 @@ void func_801158B8(ObjHdr *h) {
 }
 
 /* The same function as st05's func_8011A87C (identical asm: tools/families.py). */
-#ifdef NON_MATCHING
 void func_8011594C(StgRec *r) {
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
     r->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout: word store over the halfwords f15C/f15E, as the original stores it */
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f54 = 0;
     r->f58 = 0;
     r->f78 = 0;
@@ -781,9 +771,6 @@ void func_8011594C(StgRec *r) {
     r->f0D = 0;
     r->f08 = r->f08 + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_8011594C);
-#endif
 
 /* Calls func_8002FEA4(r, f44, 0, 0). When f0D is 0 calls func_80032488(r); otherwise calls func_800322A8(r, f0E, 0) and sets f0D = 0. */
 void func_80115A58(StgRec *r) {
@@ -975,25 +962,20 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80115F34);
 /* f54 = 0, f58 = 0, the halfword at +0x18 = -0x32, mask 0x02 of f00 set, func_8002F9C4(record,
  * NULL), func_800322A8(record, 1, 0), func_80116A8C(record, record + 0x4E0, 0), the word f158 =
  * 0x02000200, the word at +0x15C = 0x42100200, f09 = 1, f0D += 1, state += 1. */
-#ifdef NON_MATCHING
 void func_80115FA8(StgRec *r) {
     r->f54 = 0;
     r->f58 = 0;
-    *(s16 *)((u8 *)r + 0x18) = -0x32; /* PS1-layout */
+    r->pos.z = -0x32;
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
     func_800322A8((u8 *)r, 1, 0);
-    func_80116A8C(r, (StgTabRec *)((u8 *)r + 0x4E0), 0); /* PS1-layout */
+    func_80116A8C(r, (StgTabRec *)r->f4E0, 0);
     r->f158 = 0x02000200; /* stored before f15C and f09: the other order puts the lui of 0x2000200 after the 0x42100200 pair (4 lines differ) */
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x42100200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     r->f09 = 1;
     r->f0D++;
     r->state++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80115FA8);
-#endif
 
 /* When state is 0: func_800322A8(r, 1, 0), func_80116A8C(r, the StgTabRec at +0x4E0, 0), f10C = 0x14, state += 1.
  * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
@@ -1465,15 +1447,13 @@ void func_80116C20(ObjHdr *h) {
 void func_8002F9EC(u8 *, u8 *);
 
 /* Init step of the f08 dispatch (called through D_8012587C[f08]; tab_bytes is the StgTabRec at +0x440): f00 |= 2, func_8002F9EC(r, 0), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, f78 = fAC = f09 = 0, fAD = 0xFF, tab_bytes->f00 = 0. pos.y += func_80048E6C(r), tab_bytes->f02 = pos.y, f20 = pos.y << 16, f08 += 1. */
-#ifdef NON_MATCHING
 void func_80116D28(StgRec *r, u8 *spare, u8 *tab_bytes) {
     s16 y; /* narrow: widening it to s32 changes 1 line (formlint) */
 
     r->f00 |= 2;
     func_8002F9EC((u8 *)r, (u8 *)0);
     r->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout: one word store over f15C/f15E, as the original does */
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
     r->f78 = 0;
     r->fAC = 0;
@@ -1486,6 +1466,3 @@ void func_80116D28(StgRec *r, u8 *spare, u8 *tab_bytes) {
     r->f20 = (u32)(s32)((StgMove *)r)->pos.y << 0x10;
     r->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80116D28);
-#endif
