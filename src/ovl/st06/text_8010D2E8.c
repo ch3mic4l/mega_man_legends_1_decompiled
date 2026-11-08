@@ -386,16 +386,14 @@ extern u8 D_801251C0[];
 /* Initialisation: sets bit 1 (mask 0x2) of f00, calls func_8002F9C4(rec, 0), sets f10 to the address of D_801251C0, f158 = 0x02000200, the word
  * at +0x15C = 0x200 and f15E = 0x4210, and zeroes rot.x, rot.z, f78, f44, f46, f48, f4C, f4E and f50. fix is pos shifted left 16 and the saved
  * copies pos2, rot2 and fix2 are made from pos, rot and fix. f64 = 0x80. Then it calls func_800322A8(rec, f0E, 0), clears f0D and adds 1 to f08. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010DD70(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
 
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
-    rec->f10 = PS1_A(D_801251C0); /* stored before f158: the order the original schedules */
+    rec->f10 = PS1_A(D_801251C0);
     rec->f158 = 0x02000200;
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     m->rot.x = 0;
     m->rot.z = 0;
     rec->f78 = 0;
@@ -423,9 +421,6 @@ void func_8010DD70(StgRec *rec) {
     rec->f0D = 0;
     rec->f08 = (u8)(rec->f08 + 1);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010D2E8", func_8010DD70);
-#endif
 
 /* Adds func_80031D5C(D_8012BA30, f56, f64) to f56 (& 0xFFF). When that result is 0 as an s16 and func_8003A13C() == 0:
  * func_80063BC8(&pos, 3, 0, f0C), func_800322A8(rec, 8, 0), f09 = 1, f08 += 1 and return. Otherwise func_80032488(rec). */
@@ -539,16 +534,14 @@ extern u8 D_801251E4[];
 /* Initialisation: sets bit 1 (mask 0x2) of f00, calls func_8002F9C4(rec, 0), sets f10 to the address of D_801251E4, f158 = 0x02000200, the word
  * at +0x15C = 0x200 and f15E = 0x4210, and zeroes rot.x, rot.z, f78, f44, f46, f48, f4C, f4E and f50. fix is pos shifted left 16 and the saved
  * copies pos2, rot2 and fix2 are made from pos, rot and fix. f64 = 0x80. Then it calls func_800322A8(rec, f0E, 0), clears f0D and adds 1 to f08. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010E234(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
 
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
-    rec->f10 = PS1_A(D_801251E4); /* stored before f158: the order the original schedules */
+    rec->f10 = PS1_A(D_801251E4);
     rec->f158 = 0x02000200;
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     m->rot.x = 0;
     m->rot.z = 0;
     rec->f78 = 0;
@@ -576,9 +569,6 @@ void func_8010E234(StgRec *rec) {
     rec->f0D = 0;
     rec->f08 = (u8)(rec->f08 + 1);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010D2E8", func_8010E234);
-#endif
 
 s32 func_8010EB68(void);
 
