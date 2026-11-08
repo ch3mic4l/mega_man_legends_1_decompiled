@@ -4861,3 +4861,30 @@ Skipped, with PLAIN or NEEDED formlint findings at BASE: st05 `func_8010BD0C`, `
 Families: st05 `func_80118D74` keeps the proposed `Math_distance_3s16`, because `tools/rename.py` refuses a name that
 already names main's 0x80047BF8 in the unit's symbols. The tint family (st09 `func_8010BFE4`, proposed
 `Stg_state_tint_step`) is left because the decomp lane changes the st0e and st14 copies.
+
+## m7-names40 r1
+
+lane6 from `9230124f0` (names38 r1 tip). By the orchestrator's amendment, master was merged first, then the pass on
+st08 and st06 was judged again on the merged tree.
+
+- **Merge (`9cdf453e4`):** master's names20 and names38 r1 had both renamed the same 10 st1a files. In every
+  conflicted hunk master's side was taken. names38's renames were re-applied only where the merged tree still had a
+  machine name (`argN`/`var_`/`temp_`/`spXX`): 95 renames. Where both sides named the same thing differently,
+  master's name was kept (226 places, plus 32 where both chose the same name). Five names38 renames were dropped
+  because master's name is not a machine name: `s1`/`r1` in `text_8010C530.c`, `p1`/`p2` in `text_80117BCC.c`,
+  and `h` in `text_80127AE4.c`. In `docs/claims.md` and `docs/naming-log.md` the rows of both sides were kept.
+- **st08:** master's names25 r1 already covers the overlay. Every MATCHING and FUNCTIONAL function has a comment.
+  Each remaining machine name is in one of these places:
+  - a function in the names25 "Deferred proposals (r2)" table (a BASE formlint or devicelint finding);
+  - a FADE/ORB macro parameter (`func_8010CED8`, `func_8010D06C`, `func_8010D260`, `func_8010E064`);
+  - a parameter that holds a global with no name yet (`func_80100724`, `func_80101478`, `func_8010159C`,
+    `func_801100C0`).
+
+  So nothing was renamed or commented.
+- **st06:** master's names24 r1 already covers the overlay. Every function has a comment. (`func_80107F24` looked
+  uncommented in a survey, but its comment sits above its `#define PL`.) The remaining machine names are the
+  names24 "Deferred proposals (r2)" functions and the `sp10[N]` frame-slot pads, which keep their names by
+  convention. Nothing was renamed or commented.
+- **Names:** none given.
+- **Lints:** compared with master, the merge leaves formlint unchanged once parameter names are masked (81
+  functions). extentlint, devicelint, xdeclcheck and tablecheck are clean, and `make check` is byte-identical.
