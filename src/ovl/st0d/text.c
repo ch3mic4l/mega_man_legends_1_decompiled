@@ -1246,13 +1246,11 @@ void func_80102864(void *arg0, StgInitB *arg1, s32 arg2);
 /* Sets mask 0x02 in f00, calls func_8002F9C4(rec, 0), sets f158 to 0x02000200, the word over f15C
  * and f15E to 0x200, then f15E to 0x4210, fAC to 0x10, f78 to 0, fAD to 0xFF and arg2->f02 to 0;
  * calls func_8010283C(rec, arg2, 0) and func_80102864(rec, arg2, 0), then f09 = 0 and f08 += 1. */
-#ifdef NON_MATCHING
 void func_80102168(StgRec *rec, s32 scene, StgInitA *init) {
-    rec->f00 = (u8)(rec->f00 | 2);
+    rec->f00 = rec->f00 | 2;
     func_8002F9C4((u8 *)rec, (u8 *)0);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: one word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
     rec->fAC = 0x10;
     rec->f78 = 0;
@@ -1261,11 +1259,8 @@ void func_80102168(StgRec *rec, s32 scene, StgInitA *init) {
     func_8010283C(rec, init, 0);
     func_80102864(rec, (StgInitB *)init, 0);
     rec->f09 = 0;
-    rec->f08 = (u8)(rec->f08 + 1);
+    rec->f08 = rec->f08 + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80102168);
-#endif
 
 /* Init-state handler: steps rec->f09 through the scripted states (0..10) as the scene record's halfword at +4, byte at +8/+9 and word at +0x10 reach their trigger values. */
 void func_80102210(StgRec *rec, s32 scene, StgInitA *init) {
@@ -1606,8 +1601,7 @@ void func_80102B14(StgRec *rec, s32 *scene, u8 *init) {
     rec->f00 = rec->f00 | 2;
     func_8002F9C4((u8 *)rec, (u8 *)0);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: one word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0;
     for (i = 0; i < 18; i++) {
         ((StgEnt18 *)rec)->e[i].pad = 0x4210; /* PS1-layout: the 8-byte entries from 0x180 run on to 0x216, past StgRec.f180 */
@@ -1949,7 +1943,6 @@ void func_80102F88(StgRec *rec, s32 *scene, u8 *h) {
  * switch, on every call, a second switch on the word arg1->f10 calls func_801036B8 with 0xE for
  * 0x14 and 0x32, with 0xB for 0x23 and 0x4B, with 0xD for 0x82, func_80103690 with 0xB for 0x4D,
  * and for 0x78 func_80103690 with 0xC and func_801036B8 with 0xF. */
-#ifdef NON_MATCHING
 void func_80103474(StgRec *rec, s32 *scene, u8 *h) {
     StgInitA *init = (StgInitA *)h;
 
@@ -1958,8 +1951,7 @@ void func_80103474(StgRec *rec, s32 *scene, u8 *h) {
         rec->f00 = rec->f00 | 2;
         func_8002F9C4((u8 *)rec, (u8 *)0);
         rec->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: one word over f15C and f15E */
+        STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
         rec->f15E = 0x4210;
         rec->fAC = 1;
         rec->f78 = 0;
@@ -2005,9 +1997,6 @@ void func_80103474(StgRec *rec, s32 *scene, u8 *h) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80103474);
-#endif
 
 extern u32 D_8010D714[];
 /* Starts a script on the first cursor of init by setting fE and fC to 0, fD to -1 and the word f04
@@ -2115,8 +2104,7 @@ void func_8010390C(StgRec *rec, s32 scene, StgInitA *init) {
         rec->f00 |= 2;
         func_8002F9C4((u8 *)rec, NULL);
         rec->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: the word over f15C/f15E, then f15E set below; storing f15C alone instead changes an instruction */
+        STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
         rec->f15E = 0x4210;
         rec->fAC = 1;
         rec->f78 = 0;

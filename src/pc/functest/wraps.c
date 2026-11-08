@@ -330,6 +330,17 @@ void __wrap_func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c) {
     }
 }
 
+/* st00 func_80119580's image copy (st00_func_80119580.c): the hook records the call and may forward to __real_func_800176DC */
+FtBlockCopy *ft_hook_func_800176DC;
+void __real_func_800176DC(void *src, void *dst, s32 blocks);
+void __wrap_func_800176DC(void *src, void *dst, s32 blocks) {
+    if (ft_hook_func_800176DC != NULL) {
+        ft_hook_func_800176DC(src, dst, blocks);
+    } else {
+        __real_func_800176DC(src, dst, blocks);
+    }
+}
+
 /* func_8004B414 and func_80048E6C have two kinds of test double: their own hook (st00_func_80102FC0.c) and the generic one (st05_func_80118DE0.c); one wrapper each,
  * the own hook first, then the generic hook, else the production function */
 s32 __wrap_func_8004B414(u8 *rec) {
@@ -1300,6 +1311,9 @@ _Static_assert(FT_SAME_TYPE(__wrap_func_8002FEA4, func_8002FEA4), "__wrap_func_8
 _Static_assert(FT_SAME_TYPE(__real_func_8002FFC4, func_8002FFC4), "__real_func_8002FFC4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8002FFC4, func_8002FFC4), "__wrap_func_8002FFC4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_8002FFC4, func_8002FFC4), "the position hook vs the declaration of func_8002FFC4");
+_Static_assert(FT_SAME_TYPE(__real_func_800176DC, func_800176DC), "__real_func_800176DC vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_800176DC, func_800176DC), "__wrap_func_800176DC vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_func_800176DC, func_800176DC), "the block copy hook vs the declaration of func_800176DC");
 _Static_assert(FT_SAME_TYPE(__real_func_8004B414, func_8004B414), "__real_func_8004B414 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8004B414, func_8004B414), "__wrap_func_8004B414 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_800341BC, func_800341BC), "__real_func_800341BC vs its declaration");
@@ -2376,6 +2390,7 @@ FT_IDLE_SPEED(st04__func_80104A74) FT_IDLE_KIND(FTG_IDLE_WALK, st04__func_80104A
 FT_IDLE_SPEED(st05__func_8010FD18) FT_IDLE_KIND(FTG_IDLE_WALK, st05__func_8010FCD8, u8)
 FT_IDLE_SPEED(st06__func_8010BC60) FT_IDLE_KIND(FTG_IDLE_WALK, st06__func_8010BC20, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st06__func_8010BC10, s32)
 FT_IDLE_SPEED(st08__func_801054AC) FT_IDLE_KIND(FTG_IDLE_WALK, st08__func_8010546C, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st08__func_8010545C, s32)
+FT_IDLE_SPEED(st0b__func_80109BB8) FT_IDLE_KIND(FTG_IDLE_WALK, st0b__func_80109B78, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st0b__func_80109B68, s32)
 
 /* stagefix1 row tail: signatures from st11/text.c; inactive outside its fixture. */
 FtGenHook *ft_hook_stagefix1;

@@ -144,13 +144,13 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_801144DC);
  * fA4 == 0x17 sets f10C = 0xC; when fA7 == -1 it counts f0C down and, once f0C is 0, sets f09 = 0 and f08 += 1; then calls func_80032488(r).
  * Always ends with func_8002C8CC(r, 0x30, 0x200, 0). */
 void func_80114648(StgRec *r) {
-    u8 *temp_s0;
-    u8 temp_v0;
+    u8 *row;
+    u8 count;
 
     if (r->f09 == 0) {
-        temp_s0 = &D_801254A4[r->f08 * 4];
-        func_800322A8((u8 *)r, temp_s0[0], temp_s0[1]);
-        r->f0C = temp_s0[2];
+        row = &D_801254A4[r->f08 * 4];
+        func_800322A8((u8 *)r, row[0], row[1]);
+        r->f0C = row[2];
         r->f09 = (u8)(r->f09 + 1);
     } else {
         *(Bytes8 *)((u8 *)r + 0x2C) = *(Bytes8 *)((u8 *)r + 0x14); /* PS1-layout */
@@ -160,12 +160,12 @@ void func_80114648(StgRec *r) {
             r->f10C = 0xC;
         }
         if (r->fA7 == -1) {
-            temp_v0 = r->f0C;
-            if (temp_v0 == 0) {
+            count = r->f0C;
+            if (count == 0) {
                 r->f09 = 0;
                 r->f08 = (u8)(r->f08 + 1);
             } else {
-                r->f0C = (u8)(temp_v0 - 1);
+                r->f0C = (u8)(count - 1);
             }
         }
         func_80032488((u8 *)r);
@@ -178,11 +178,11 @@ void func_80114648(StgRec *r) {
  * Otherwise: copies the 8 bytes at +0x14 to +0x2C, the 16 bytes at +0x1C to +0x34 and the 8 bytes at +0x54 to +0x5C, then calls func_80032488(r).
  * Always ends with func_8002C8CC(r, 0x30, 0x200, 0). */
 void func_80114798(StgRec *r) {
-    u8 *temp_v0;
+    u8 *row;
 
     if (r->f09 == 0) {
-        temp_v0 = &D_801254A4[r->f08 * 4];
-        func_800322A8((u8 *)r, temp_v0[0], temp_v0[1]);
+        row = &D_801254A4[r->f08 * 4];
+        func_800322A8((u8 *)r, row[0], row[1]);
         r->f09 = (u8)(r->f09 + 1);
     } else {
         *(Bytes8 *)((u8 *)r + 0x2C) = *(Bytes8 *)((u8 *)r + 0x14); /* PS1-layout */
@@ -302,17 +302,17 @@ void func_80114AFC(StgRec *r) {
  * Otherwise, when f0B >= 0x14: func_8001B2F0(0x12), f08 += 1, func_80032304(r, 1, 0), func_800334C4(r), state = 0xF.
  * Ends with func_80114F48(r) and f2C8.f14 = f0B * 2 (not reached on the first path). */
 void func_80114B30(StgRec *r) {
-    s32 temp_v0;
-    u8 temp_a1;
+    s32 dist;
+    u8 step;
 
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
     func_80114FA8(r, (s32) r->f0B);
-    temp_a1 = r->f0B + 1;
-    temp_v0 = (temp_a1 & 0xFF) * 0x64;
-    r->f0B = temp_a1;
-    r->pos.x = (u16) r->f2C8.pos.x + ((s32) (r->f44 * temp_v0) >> 0xC);
-    r->pos.y = (u16) r->f2C8.pos.y + ((s32) (r->f46 * temp_v0) >> 0xC);
-    r->pos.z = (u16) r->f2C8.pos.z + ((s32) (r->f48 * temp_v0) >> 0xC);
+    step = r->f0B + 1;
+    dist = (step & 0xFF) * 0x64;
+    r->f0B = step;
+    r->pos.x = (u16) r->f2C8.pos.x + ((s32) (r->f44 * dist) >> 0xC);
+    r->pos.y = (u16) r->f2C8.pos.y + ((s32) (r->f46 * dist) >> 0xC);
+    r->pos.z = (u16) r->f2C8.pos.z + ((s32) (r->f48 * dist) >> 0xC);
     func_80032538(r);
     func_800334C4((u8 *)r);
     if (func_80114F10(r) != 0) {
@@ -414,22 +414,22 @@ void func_80114F48(StgRec *owner) {
     owner->f2C8.f08 = 0;
 }
 
-/* When func_80031518() returns a record c: c f00 = 1, f02 = 0x16, f03 = (u8)arg1, fB8 = this
+/* When func_80031518() returns a record c: c f00 = 1, f02 = 0x16, f03 = (u8)slot, fB8 = this
  * record's address, copies 8 bytes from this record's pos (+0x14) to c + 0xAC and 8 bytes at +0x54
- * from this record to c, sets fB4 = 0x808080, and sets the mask (1 << arg1) in the word f10 of
+ * from this record to c, sets fB4 = 0x808080, and sets the mask (1 << slot) in the word f10 of
  * this record's f2C8 record. */
-void func_80114FA8(StgRec *r, s32 arg1) {
+void func_80114FA8(StgRec *r, s32 slot) {
     StgRec *c = (StgRec *)func_80031518();
 
     if (c != 0) {
         c->f00 = 1;
         c->f02 = 0x16;
-        c->f03 = (u8)arg1;
+        c->f03 = (u8)slot;
         c->fB8 = PS1_A(r);
         *(Bytes8 *)((u8 *)c + 0xAC) = *(Bytes8 *)&r->pos; /* PS1-layout */
         *(Bytes8 *)&((StgMove *)c)->rot = *(Bytes8 *)&((StgMove *)r)->rot; /* PS1-layout */
         c->fB4 = 0x808080;
-        r->f2C8.f10 |= 1 << arg1;
+        r->f2C8.f10 |= 1 << slot;
     }
 }
 
@@ -495,13 +495,13 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80115128);
 
 /* Calls func_80032488(r) and func_8002FEA4(r, 0x61, 0, 0), increments f0F and does f08 += 1 when f0F was 0x2D. */
 void func_801151D8(StgRec *r) {
-    u8 temp_v0;
+    u8 prev;
 
     func_80032488(r);
     func_8002FEA4((u8 *)r, 0x61, 0, 0);
-    temp_v0 = r->f0F;
-    r->f0F = (u8) (temp_v0 + 1);
-    if ((s8) temp_v0 == 0x2D) {
+    prev = r->f0F;
+    r->f0F = (u8) (prev + 1);
+    if ((s8) prev == 0x2D) {
         r->f08 = (u8) (r->f08 + 1);
     }
 }
@@ -744,6 +744,8 @@ void func_801158B8(ObjHdr *h) {
 }
 
 /* The same function as st05's func_8011A87C (identical asm: tools/families.py). */
+/* Set-up: sets f00 mask 0x02, calls func_8002F9C4, sets f158..f15E, clears the motion fields and copies pos and rotation into
+ * the StgMove pos2/rot2/fix2 copies; calls func_800322A8(r, f0E, 0) and steps f08. */
 #ifdef NON_MATCHING
 void func_8011594C(StgRec *r) {
     r->f00 |= 2;
@@ -800,29 +802,29 @@ void func_80115A58(StgRec *r) {
  * when f00 has the mask 0x02 set calls func_8002C8CC(r, 0xC, 0x200, 0). When f0B is nonzero calls func_80032488(r); otherwise sets f0B = 1. */
 void func_80115ABC(ObjHdr *obj) {
     s32 fx, fy, fz;
-    s32 temp_a1;
-    u8 temp_v0;
+    s32 fw;
+    u8 started;
 
     *(Bytes8 *)&((StgMove *)((StgRec *)obj))->pos2 = *(Bytes8 *)&((StgMove *)((StgRec *)obj))->pos; /* PS1-layout */
     fx = ((StgMove *)((StgRec *)obj))->fix.x;
     fy = ((StgMove *)((StgRec *)obj))->fix.y;
     fz = ((StgMove *)((StgRec *)obj))->fix.z;
-    temp_a1 = ((StgMove *)((StgRec *)obj))->fix.w;
+    fw = ((StgMove *)((StgRec *)obj))->fix.w;
     ((StgMove *)((StgRec *)obj))->fix2.x = fx;
     ((StgMove *)((StgRec *)obj))->fix2.y = fy;
     ((StgMove *)((StgRec *)obj))->fix2.z = fz;
-    ((StgMove *)((StgRec *)obj))->fix2.w = temp_a1;
+    ((StgMove *)((StgRec *)obj))->fix2.w = fw;
     *(Bytes8 *)&((StgMove *)((StgRec *)obj))->rot2 = *(Bytes8 *)&((StgMove *)((StgRec *)obj))->rot; /* PS1-layout */
-    PS1_FN(StgFn3, D_80125580[((StgRec *)obj)->f08])(((StgRec *)obj), temp_a1);
+    PS1_FN(StgFn3, D_80125580[((StgRec *)obj)->f08])(((StgRec *)obj), fw);
     if (((StgRec *)obj)->f00 & 2) {
         func_8002C8CC((u8 *)((StgRec *)obj), 0xC, 0x200, 0);
     }
-    temp_v0 = ((StgRec *)obj)->f0B;
-    if (temp_v0 != 0) {
+    started = ((StgRec *)obj)->f0B;
+    if (started != 0) {
         func_80032488((u8 *)((StgRec *)obj));
         return;
     }
-    ((StgRec *)obj)->f0B = (u8)(temp_v0 + 1);
+    ((StgRec *)obj)->f0B = (u8)(started + 1);
 }
 
 /* Initialiser; spare is unused. Clears f54, f56 and f58, sets f64 = 0x80, ORs 2 into f00, f66 = (rand() & 0xF) - 8, calls func_8002F9C4(r, 0),
@@ -874,23 +876,23 @@ void func_80115CAC(StgRec *r, s32 spare) {
     func_80115E04(r);
 }
 
-/* arg1 is unused. Stores func_800302E4(&pos, +0x364) >> 7 in the word at +0x350, then switches on f09.
+/* spare is unused. Stores func_800302E4(&pos, +0x364) >> 7 in the word at +0x350, then switches on f09.
  * Case 0: when that value (unsigned) is >= f0D (a signed byte, sign-extended) and f0D is nonzero, f09 += 1; otherwise falls into the reset.
  * Case 1: f56 = (f56 + func_80031BEC(&pos, +0x364, f56, f64)) & 0xFFF; stays while the value is >= 2, otherwise does the reset.
  * Reset: func_80115EE0(r), f08 = 1, f09 = 0. Ends with func_80115E04(r). */
-void func_80115D04(StgRec *r, s32 arg1) {
-    s32 temp_v0;
-    s8 temp_v1_2;
-    u8 temp_a0;
+void func_80115D04(StgRec *r, s32 spare) {
+    s32 dist;
+    s8 lim;
+    u8 phase;
 
-    temp_v0 = func_800302E4((u8 *)&r->pos, (u8 *)r + 0x364 /* PS1-layout */) >> 7;
-    *(s32 *)((u8 *)r + 0x350) = temp_v0; /* PS1-layout */
-    temp_a0 = r->f09;
-    switch (temp_a0) {
+    dist = func_800302E4((u8 *)&r->pos, (u8 *)r + 0x364 /* PS1-layout */) >> 7;
+    *(s32 *)((u8 *)r + 0x350) = dist; /* PS1-layout */
+    phase = r->f09;
+    switch (phase) {
     case 0:
-        temp_v1_2 = r->f0D;
-        if (((u32)temp_v0 >= (u32)temp_v1_2) && (temp_v1_2 != 0)) {
-            r->f09 = temp_a0 + 1;
+        lim = r->f0D;
+        if (((u32)dist >= (u32)lim) && (lim != 0)) {
+            r->f09 = phase + 1;
             break;
         }
         goto reset_state;
