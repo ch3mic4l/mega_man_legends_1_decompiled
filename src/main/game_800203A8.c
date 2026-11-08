@@ -617,7 +617,7 @@ extern u32 D_8009886C[], D_800BBE50[]; /* the queue of packed points func_800221
 extern u32 D_80139F04[];             /* a table of record addresses in the stage overlay window */
 extern u8 D_800C0DC0[];
 void func_8002196C(s32 x, s32 y, s32 tile);
-void func_80021B14(u8 *arg0, SVECTOR *arg1, u32 arg2);
+void func_80021B14(u8 *src, SVECTOR *pos, u32 flags);
 
 /* Marks or draws the grid cell (x, y) of tile `tile` at the world point pos, which has its height written first (a positive tile: the halfword
  * +2 of its 12-byte record at the table whose address is in scratchpad 0x4C; else minus half its bits 8..12). The point is rotated with the GTE;
@@ -947,7 +947,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80021B14);
  * once). Left: the pad store, and the record table's index added as `addu $at, idx, $at` (a numeric address's expansion, not a symbol's). */
 extern u32 D_8009886C[], D_800BBE50[], D_80139F04[]; /* D_80139F04: a table in the stage overlay window */
 extern u8 D_800C0DC0[];
-void func_8002235C(u8 *arg0, SVECTOR *arg1, u32 arg2);
+void func_8002235C(u8 *src, SVECTOR *pos, u32 flags);
 
 /* For each of the D_8009886C packed words w of D_800BBE50 (x = bits 31..24, z = bits 23..16, y = bits 12..8, i.e. a point in the
  * stage's grid): rotates the point with the GTE matrix and its translation, picks a record (the table D_80139F04 when bit 7 is set, else the
@@ -1219,7 +1219,7 @@ void func_80022FD4(u32 *tables) {
 extern s32 D_800A39F0[], D_800A3A00[], D_800D9BD8[]; /* D_800A39F0/D_800A3A00: two 16-byte blocks (words 0 and 2 used here) */
 s32 SquareRoot0(s32 x);
 s32 ratan2(s32 y, s32 x);
-void func_8002366C(u8 *arg0);
+void func_8002366C(u8 *bg);
 
 /* The title screen's scrolling backgrounds, unless D_80098824 is set: times the frame (D_800D9BD8 = VSync(1)) and moves D_80098A78 by the speed
  * between the two position blocks (their x/z difference, its length by the library's square root plus one Newton step, times the sine of the
@@ -3785,7 +3785,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80027F78);
 
 extern u8 D_800C0DC0[]; /* a 32-entry byte table (outside the gp window) */
 void func_800289A0(ModelHead *head);
-void func_80029608(ModelHead *arg0);
+void func_80029608(ModelHead *head);
 
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 /* The joint offsets of a jointed model record (PS1-layout; the view's extent up to the first joint matrix): one SVECTOR per joint, its pad halfword
@@ -4486,7 +4486,7 @@ void func_8002A158(void) {
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define SW(o) (*(u32 *)SPAD(o))
 
-void func_8002A6E8(u8 *arg0, s32 arg1, s32 arg2);
+void func_8002A6E8(u8 *mesh, s32 colour, s32 flags);
 
 /* Draws one placed model rec (+0 the address of its head, +4 a 3 x 3 halfword matrix, +0x24 its position, +0x2A a mesh index, +0x2C a colour) with
  * func_8002A6E8. The position is rotated into view (RTPS; its depth / 4 and screen xy decide): it is dropped when deeper than the halfword at scratchpad 6 or
