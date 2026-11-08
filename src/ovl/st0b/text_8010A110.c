@@ -4843,10 +4843,10 @@ void func_8011352C(StgRec *rec) {
             p[0xF] = rec->f0F;
             *(u32 *)(p + 0x28) = rec->f28;
             *(u32 *)(p + 0x2C) = PS1_A(rec);
-            for (i = 0; i < *(u16 *)((u8 *)rec + 0x26); i++) {
+            for (i = 0; i < *(u16 *)((u8 *)rec + 0x26); i++) { /* PS1-layout */
                 func_801134F0((StgRec *)p);
             }
-            *(u16 *)((u8 *)rec + 0x26) = 0;
+            *(u16 *)((u8 *)rec + 0x26) = 0; /* PS1-layout */
             rec->f0B = rand() & 3;
         }
     }
@@ -5737,9 +5737,9 @@ void func_80114F54(u8 *b) {
     u16 vel_y;
 
     *(u16 *)(b + 0x1C) = (u16)(*(u16 *)(b + 0x1C) + *(u16 *)(b + 0x28));
-    vel_y = (u16)(*(u16 *)(b + 0x2A) + *(u16 *)(b + 0x2E));
-    *(u16 *)(b + 0x2A) = vel_y;
-    *(u16 *)(b + 0x1E) = (u16)(*(u16 *)(b + 0x1E) + vel_y);
+    vel_y = (u16)(*(u16 *)(b + 0x2A) + *(u16 *)(b + 0x2E)); /* PS1-layout */
+    *(u16 *)(b + 0x2A) = vel_y; /* PS1-layout */
+    *(u16 *)(b + 0x1E) = (u16)(*(u16 *)(b + 0x1E) + vel_y); /* PS1-layout */
     *(u16 *)(b + 0x20) = (u16)(*(u16 *)(b + 0x20) + *(u16 *)(b + 0x2C));
     if ((s16)*(u16 *)(b + 0x2A) >= 0) {
         b[0x8] = (u8)(b[0x8] + 1);
