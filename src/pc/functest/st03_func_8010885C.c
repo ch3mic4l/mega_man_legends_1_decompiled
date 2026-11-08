@@ -8,9 +8,11 @@
 void st03__func_8010885C(StgRec *);
 void st04__func_80102E34(StgRec *);
 void st05__func_8010E0D8(StgRec *);
+void st19__func_80101B4C(StgRec *);
 extern u8 D_80116F60[], D_80116F70[][16], D_80116DAC[];
 extern u8 D_8010C874[], D_8010C884[][16], D_8010C6C0[];
 extern u8 D_80131220[], D_80131230[][16], D_8013106C[];
+extern u8 D_801178CC[], D_801178DC[][16], D_80117718[];
 #define REC 0x140000u
 #define SIZE 0x400u
 static unsigned calls;
@@ -19,7 +21,7 @@ static long long rng(int kind,long long a,long long b,long long c) {
     return calls++ == 0 ? 0x123 : 0x207;
 }
 static void w16(u8 *p,u16 v) { memcpy(p,&v,2); }
-/* One family member: its own routine, selector table, row table and speed lookup (the st04 and st05 copies have
+/* One family member: its own routine, selector table, row table and speed lookup (the st04, st05 and st19 copies have
  * byte-identical asm, only the relocations differ). */
 static void run_case(void (*fn)(StgRec *),u8 *sel_tab,u8 (*rows)[16],u8 *lookup) {
     u8 save[SIZE], expected[SIZE], save_sel, save_rows[48], save_lookup;
@@ -45,4 +47,5 @@ void functest_st03_func_8010885C(void) {
     run_case(st03__func_8010885C,D_80116F60,D_80116F70,D_80116DAC);
     run_case(st04__func_80102E34,D_8010C874,D_8010C884,D_8010C6C0);
     run_case(st05__func_8010E0D8,D_80131220,D_80131230,D_8013106C);
+    run_case(st19__func_80101B4C,D_801178CC,D_801178DC,D_80117718);
 }
