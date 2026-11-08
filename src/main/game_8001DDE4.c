@@ -676,7 +676,7 @@ void func_8001F070(void) {
         if (D_800C4C51 != cur[9]) {
             D_800C4C64 = 0;
         }
-        D_800C4C51 = cur[9];
+        D_800C4C51 = cur[9]; /* PS1-layout */
         D_800C4C58 = 0;
     }
 }
@@ -695,7 +695,7 @@ void func_8001F158(void) {
     if (D_800C4C51 != cur[9]) {
         D_800C4C64 = 0;
     }
-    D_800C4C51 = cur[9];
+    D_800C4C51 = cur[9]; /* PS1-layout */
     D_800C4C58 = 0;
 }
 
