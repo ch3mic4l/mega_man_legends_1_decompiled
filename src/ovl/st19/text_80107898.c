@@ -906,7 +906,7 @@ void func_80108F5C(StgRec *r) {
     r->f24 = (u32)(s32)r->pos.z << 0x10;
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
-    /* each slot is copied from the one before it, not all from arg0->pos: that changes 12 lines */
+    /* each slot is copied from the one before it, not all from r->pos: that changes 12 lines */
     *(StgPos *)((u8 *)r + 0xD4) = r->pos; /* PS1-layout */
     *(StgPos *)((u8 *)r + 0xDC) = *(StgPos *)((u8 *)r + 0xD4); /* PS1-layout */
     *(StgPos *)((u8 *)r + 0xE4) = *(StgPos *)((u8 *)r + 0xDC); /* PS1-layout */
@@ -1156,7 +1156,7 @@ void func_80109BB4(StgRec *r) {
 
     r->f00 |= 0x22;
     *(u16 *)((u8 *)r + 0x9A) = 0; /* PS1-layout */
-    /* `arg0->f0F` is read 5 times: cached in a local it gives 33 differing lines (452 -> 436 B) (formlint) */
+    /* `r->f0F` is read 5 times: cached in a local it gives 33 differing lines (452 -> 436 B) (formlint) */
     flags = r->f0F;
     if (!(flags & 1)) {
         *((u8 *)r + 0x96) = 0x40; /* PS1-layout */
@@ -1215,6 +1215,10 @@ s32 func_80049C24(u8 *);
 extern u8 D_80118059[11]; /* the odd bytes of D_80118058 */
 extern u8 D_80118065[11]; /* the odd bytes of D_80118064 */
 
+/* Counts f0B down and cycles the halfword at +0x9A (f0F mask 1 clear) or sets the texture bytes
+ * +0x96 / +0x97 from D_80118058 or D_80118064. Moves by f4C/f4E/f50 while f0B != 0 and pos.y < 0,
+ * else clears f00 and calls func_800318D8. If the word at +0xBC has mask 0x02000000 clears it and
+ * adds 1 to f08; else calls func_800341BC and func_80049C24 (nonzero: f08 + 1). */
 void func_80109D78(StgRec *rec) {
     s32 res;
     u32 idx;
@@ -1673,7 +1677,7 @@ typedef void StgRawFn(u8 *);
  * copies pos to +0xAC. If f00 has mask 1 calls func_80051B68(rec, 1, -1, 0x01000008), and if it
  * has mask 2 calls func_8002C8CC(rec, 0x104, 0x200, 1). */
 void func_8010AEF8(StgFx *h) {
-    s32 sp10[3];
+    s32 scale[3];
     MATRIX *m;
 
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
@@ -1682,10 +1686,10 @@ void func_8010AEF8(StgFx *h) {
     PS1_FN(StgRawFn, D_8011816C[((StgRec *)h)->f08])((u8 *)h);
     m = (MATRIX *)((u8 *)h + 0x8C); /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)&((StgMove *)h)->rot, m);
-    sp10[0] = 0x200;
-    sp10[1] = 0x200;
-    sp10[2] = 0x200;
-    ScaleMatrix(m, (VECTOR *)sp10);
+    scale[0] = 0x200;
+    scale[1] = 0x200;
+    scale[2] = 0x200;
+    ScaleMatrix(m, (VECTOR *)scale);
     *(StgPos *)((u8 *)h + 0xAC) = ((StgRec *)h)->pos; /* PS1-layout */
     if (((StgRec *)h)->f00 & 1) {
         func_80051B68((u8 *)h, 1, -1, 0x01000008);
@@ -1706,7 +1710,7 @@ void func_8010B158(u8 *);
  * calls func_8010B158. */
 void func_8010B040(u8 *h) {
     StgRec *r = (StgRec *)h;
-    s32 sp10[3];
+    s32 scale[3];
 
     *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
     r->f54 = 0;
@@ -1722,10 +1726,10 @@ void func_8010B040(u8 *h) {
     *(u8 *)((u8 *)r + 0xEC) = 1; /* PS1-layout */
     *(s16 *)((u8 *)r + 0xEA) = 0x140; /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)((u8 *)r + 0x54), (MATRIX *)((u8 *)r + 0x8C)); /* PS1-layout */
-    sp10[0] = 0x200;
-    sp10[1] = 0x200;
-    sp10[2] = 0x200;
-    ScaleMatrix((MATRIX *)((u8 *)r + 0x8C), (VECTOR *)sp10); /* PS1-layout */
+    scale[0] = 0x200;
+    scale[1] = 0x200;
+    scale[2] = 0x200;
+    ScaleMatrix((MATRIX *)((u8 *)r + 0x8C), (VECTOR *)scale); /* PS1-layout */
     r->f6E = 0x400;
     r->f78 = (s32)PS1_A(D_80118214);
     r->f10 = (s32)PS1_A(D_80118220);
