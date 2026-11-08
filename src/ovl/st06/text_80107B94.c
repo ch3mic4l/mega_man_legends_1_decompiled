@@ -508,12 +508,12 @@ void func_80108830(StgRec *obj) {
  * flags with 0x109 and sets f110 = 6. Other states return. */
 void func_80108A00(StgRec *r) {
     StgTail348 *sub = (StgTail348 *)((u8 *)r + 0x348) /* PS1-layout */;
-    s32 temp_v0_2;
-    s32 temp_v0_3;
-    u16 temp_v0;
-    u16 temp_v0_4;
-    u16 temp_v0_5;
-    s32 temp_v1_2;
+    s32 rise;
+    s32 hit;
+    u16 cnt1;
+    u16 cnt3;
+    u16 cnt4;
+    s32 cnt2;
     u16 flags;
 
     switch (r->state) {
@@ -529,10 +529,10 @@ void func_80108A00(StgRec *r) {
         sub->flags = (u16)(flags & 0xFFF7);
         /* fallthrough */
     case 1:
-        temp_v0 = sub->f4 - 1;
-        sub->f4 = temp_v0;
-        if ((s16)temp_v0 >= 0) {
-            if ((s16)temp_v0 < 2) {
+        cnt1 = sub->f4 - 1;
+        sub->f4 = cnt1;
+        if ((s16)cnt1 >= 0) {
+            if ((s16)cnt1 < 2) {
                 func_8002FEA4((u8 *)r, r->f44, r->f46, 0);
                 func_8004B414((u8 *)r);
                 return;
@@ -542,17 +542,17 @@ void func_80108A00(StgRec *r) {
             r->fAC = 0x26;
             r->state += 1;
         case 2:
-            temp_v1_2 = (u16)sub->f4 - 1;
-            temp_v0_2 = 8 - temp_v1_2;
-            sub->f4 = temp_v1_2;
-            r->f46 = (s16)(temp_v0_2 * 8);
-            func_8002FEA4((u8 *)r, r->f44 * 0x10, (s32)((u32)temp_v0_2 << 0x13) >> 0xC, 0);
-            temp_v0_3 = func_8004B414((u8 *)r);
-            if (temp_v0_3 != 0) {
-                if (temp_v0_3 & 0xF00) {
+            cnt2 = (u16)sub->f4 - 1;
+            rise = 8 - cnt2;
+            sub->f4 = cnt2;
+            r->f46 = (s16)(rise * 8);
+            func_8002FEA4((u8 *)r, r->f44 * 0x10, (s32)((u32)rise << 0x13) >> 0xC, 0);
+            hit = func_8004B414((u8 *)r);
+            if (hit != 0) {
+                if (hit & 0xF00) {
                     r->f44 = 0;
                 }
-                if ((temp_v0_3 & 0x1000) && ((s16)sub->f4 <= 0)) {
+                if ((hit & 0x1000) && ((s16)sub->f4 <= 0)) {
                     sub->f4 = 0x26;
                     r->fAC = 0x27;
                     r->state += 1;
@@ -564,16 +564,16 @@ void func_80108A00(StgRec *r) {
         }
         break;
     case 3:
-        temp_v0_4 = sub->f4 - 1;
-        sub->f4 = temp_v0_4;
-        if ((s16)temp_v0_4 < 0) {
+        cnt3 = sub->f4 - 1;
+        sub->f4 = cnt3;
+        if ((s16)cnt3 < 0) {
             sub->f4 = 0x11;
             r->fAC = 0x28;
             r->state += 1;
         case 4:
-            temp_v0_5 = sub->f4 - 1;
-            sub->f4 = temp_v0_5;
-            if ((s16)temp_v0_5 < 0) {
+            cnt4 = sub->f4 - 1;
+            sub->f4 = cnt4;
+            if ((s16)cnt4 < 0) {
                 sub->flags = (u16)(sub->flags | 0x109);
                 r->f110 = 6;
             }
@@ -2279,11 +2279,11 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_8010C0F4);
  * func_800322A8(r, 8, 0), sets f09 = 1, increments f08 and returns. Otherwise calls
  * func_80032488(r). */
 void func_8010C20C(StgRec *r) {
-    s16 temp_v0;
+    s16 delta;
 
-    temp_v0 = func_80031D5C((s32)D_8012BA08, (s32)r->f56, (s32)r->f64);
-    r->f56 = (s16)(((u16)r->f56 + temp_v0) & 0xFFF);
-    if ((((u32)temp_v0 << 0x10) == 0) && (func_8003A13C() == 0)) {
+    delta = func_80031D5C((s32)D_8012BA08, (s32)r->f56, (s32)r->f64);
+    r->f56 = (s16)(((u16)r->f56 + delta) & 0xFFF);
+    if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
         func_80063BC8((s32)PS1_A(&r->pos), 3, 0, (s32)r->f0C);
         func_800322A8((u8 *)r, 8, 0);
         r->f09 = 1;
@@ -2310,13 +2310,13 @@ void func_8010C2B4(StgRec *r) {
  * 0x80 of D_800B526D, ORs the player's f00 with 2, sets f08 = 1 and returns. Otherwise calls
  * func_80032488(r). */
 void func_8010C318(StgRec *r) {
-    s16 temp_v0;
+    s16 delta;
     PL_WORK *pl;
 
-    temp_v0 = func_80031D5C(r->f5E, r->f56, r->f64);
-    r->f56 = (s16)(((u16)r->f56 + temp_v0) & 0xFFF);
+    delta = func_80031D5C(r->f5E, r->f56, r->f64);
+    r->f56 = (s16)(((u16)r->f56 + delta) & 0xFFF);
     pl = (PL_WORK *)D_800B51B0;
-    if ((((u32)temp_v0 << 0x10) == 0) && (func_8003A13C() == 0)) {
+    if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
         func_800322A8((u8 *)r, 0, 0);
         r->f09 = 0;
         D_800B526D &= 0x7F;
@@ -2383,6 +2383,8 @@ void func_8010C4F8(ObjHdr *h) {
 }
 
 /* The same function as st08's func_8010683C (identical asm: tools/families.py). */
+/* Set-up: clears the rotation and motion fields, sets f00 mask 0x02, calls func_8002F9C4, sets f158..f15E, points f78 at
+ * D_80125178 and takes pos.y (and f20) from func_80048E6C. */
 #ifdef NON_MATCHING
 void func_8010C5C4(StgRec *r) {
     s32 h;

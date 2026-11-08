@@ -164,6 +164,19 @@ P_PAIRS = [
     Pair("srav_word",  # PS1_SRAV with a signed word on both sides (srav)
          "s32 f_srav_word(s32 x, s32 n) { return PS1_SRAV(x, n); }\n",
          "s32 f_srav_word(s32 x, s32 n) { return x >> n; }\n"),
+    # STG_SET_SCALEZ_COLOUR (include/ovl/stgrec.h, ruling 2026-11-07) against the cast word store it replaces: a
+    # constant pair folded into one word, a word from a variable z with colour 0 (Stg_near_actor_init), both variable
+    Pair("scalez_const",
+         '#include "ovl/stgrec.h"\n'
+         "void f_scalez_const(StgRec *r) { STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210); }\n",
+         '#include "ovl/stgrec.h"\n'
+         "void f_scalez_const(StgRec *r) { *(u32 *)((u8 *)r + 0x15C) = 0x42100200; }\n"),
+    Pair("scalez_var",
+         "void f_scalez_var(StgRec *r, u32 z) { STG_SET_SCALEZ_COLOUR(r, z, 0); r->f15E = 0x4210; }\n",
+         "void f_scalez_var(StgRec *r, u32 z) { *(u32 *)((u8 *)r + 0x15C) = z; r->f15E = 0x4210; }\n"),
+    Pair("scalez_both",
+         "void f_scalez_both(StgRec *r, u16 z, u16 c) { STG_SET_SCALEZ_COLOUR(r, z, c); }\n",
+         "void f_scalez_both(StgRec *r, u16 z, u16 c) { *(u32 *)((u8 *)r + 0x15C) = z | (c << 16); }\n"),
 ]
 
 # --- C6: the libgpu link macros ----------------------------------------------------------------------------------
@@ -661,3 +674,4 @@ def test_the_pairs_are_unique_and_cover_every_link_macro():
     p_text = " ".join(p.a for p in P_PAIRS)
     assert re.search(r"\bPS1_P\(", p_text) and re.search(r"\bPS1_A\(", p_text) and re.search(r"\bPS1_FN\(", p_text)
     assert re.search(r"\bPS1_SLLV\(", p_text) and re.search(r"\bPS1_SRAV\(", p_text)
+    assert re.search(r"\bSTG_SET_SCALEZ_COLOUR\(", p_text)

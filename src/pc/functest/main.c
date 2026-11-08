@@ -50,6 +50,10 @@ void functest_st08_Stg_react_with_periodic_effect(void);
 void functest_st08_Stg_react_or_slide_actor(void);
 void functest_st05_func_8011CE1C(void);
 void functest_st13_func_801102D4(void);
+void functest_st13_func_8010C64C(void);
+void functest_shl_09_func_800D947C(void);
+void functest_st17_func_80102A44(void);
+void functest_st17_func_801069BC(void);
 void functest_st05_Stg_run_periodic_spawn(void);
 /* `pc_functest`: the native equivalence tests of the FUNCTIONAL game functions (`make pc-test`; docs/pc-port.md, "FUNCTIONAL equivalence
  * tests"). The program links the game's C (`libgame.a`, the overlays' `libpcovl.a`, the closure's `libpcstubs.a`, `libpcrt.a`) and
@@ -139,6 +143,7 @@ static const struct {
     {"st08_Stg_react_or_slide_actor", functest_st08_Stg_react_or_slide_actor},
     {"st05_func_8011CE1C", functest_st05_func_8011CE1C},
     {"st13_func_801102D4", functest_st13_func_801102D4},
+    {"st13_func_8010C64C", functest_st13_func_8010C64C},
     {"st05_Stg_run_periodic_spawn", functest_st05_Stg_run_periodic_spawn},
     {"func_8005D528", functest_func_8005D528},
     {"func_8002F420", functest_func_8002F420},
@@ -240,6 +245,7 @@ static const struct {
     {"func_8003A744", functest_func_8003A744},
     {"func_80012BC4", functest_func_80012BC4},
     {"func_8005D298", functest_func_8005D298},
+    {"func_8005D39C", functest_func_8005D39C},
     {"func_80044C94", functest_func_80044C94},
     {"func_8004E490", functest_func_8004E490},
     {"func_8004E750", functest_func_8004E750},
@@ -552,6 +558,8 @@ static const struct {
     {"func_8001E4C4", functest_func_8001E4C4},
     {"func_8003AC9C", functest_func_8003AC9C},
     {"st0c_Stg_entry_setup", functest_st0c_Stg_entry_setup},
+    {"st00_Stg_entry_setup", functest_st00_Stg_entry_setup},
+    {"st00_func_80119580", functest_st00_func_80119580},
     {"st05_Stg_entry_setup", functest_st05_Stg_entry_setup},
     {"st05_Stg_entry_setup_dbl", functest_st05_Stg_entry_setup_dbl},
     {"st03_Stg_entry_setup", functest_st03_Stg_entry_setup},
@@ -610,7 +618,6 @@ static const struct {
     {"st0b_func_80115BCC", functest_st0b_func_80115BCC},
     {"st0d_func_8010B6E8", functest_st0d_func_8010B6E8},
     {"st0b_func_8010F3B8", functest_st0b_func_8010F3B8},
-    {"st10_func_8010A584", functest_st10_func_8010A584},
     {"st0b_func_80113324", functest_st0b_func_80113324},
     {"st1a_Stg_actor_init", functest_st1a_Stg_actor_init},
     {"st14_Stg_actor_init", functest_st14_Stg_actor_init},
@@ -771,6 +778,9 @@ static const struct {
     {"shl_05_func_800D935C", functest_shl_05_func_800D935C},
     {"shl_02_Shl_initialize_aimed_shot", functest_shl_02_Shl_initialize_aimed_shot},
     {"shl_05_func_800D8928", functest_shl_05_func_800D8928},
+    {"shl_09_func_800D947C", functest_shl_09_func_800D947C},
+    {"st17_func_80102A44", functest_st17_func_80102A44},
+    {"st17_func_801069BC", functest_st17_func_801069BC},
     {"shl_0d_func_800D8D08", functest_shl_0d_func_800D8D08},
     {"shl_0d_func_800D8988", functest_shl_0d_func_800D8988},
     {"shl_04_func_800D8AE4", functest_shl_04_func_800D8AE4},
@@ -778,6 +788,11 @@ static const struct {
     {"st15_func_80101DF8", functest_st15_func_80101DF8},
     {"st15_func_801003A0", functest_st15_func_801003A0},
     {"st03_func_8010885C", functest_st03_func_8010885C},
+    {"st08_func_8010386C", functest_st08_func_8010386C},
+    {"st00_func_801075D0", functest_st00_func_801075D0},
+    {"st09_func_8010ABFC", functest_st09_func_8010ABFC},
+    {"st0e_func_80101F4C", functest_st0e_func_80101F4C},
+    {"st0b_func_80107F78", functest_st0b_func_80107F78},
     {"st03_func_80108EC0", functest_st03_func_80108EC0},
     {"st04_func_80103498", functest_st04_func_80103498},
     {"st05_func_8010E73C", functest_st05_func_8010E73C},

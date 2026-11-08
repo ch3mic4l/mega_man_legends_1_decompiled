@@ -661,20 +661,20 @@ void func_80110850(ObjHdr *h) {
 }
 
 /* Init: f02 = 0, f00 |= 2, func_8002F9C4, then f02 = 0xC; f15C = 0x200, f54 = f58 = 0, word at +0x64 = 0, f158 = 0x02000200, sub flags = 1, word at sub f4 = 0; func_800322A8(rec, 9, 0); f08++. */
-void func_80110970(StgRec *arg0) {
-    arg0->f02 = 0;
-    arg0->f00 |= 2;
-    func_8002F9C4((u8 *)arg0, 0);
-    arg0->f02 = 0xC;
-    arg0->f15C = 0x200;
-    arg0->f54 = 0;
-    arg0->f58 = 0;
-    *(u32 *)&arg0->f64 = 0; /* PS1-layout */
-    arg0->f158 = 0x02000200;
-    arg0->sub.flags = 1;
-    *(u32 *)&arg0->sub.f4 = 0; /* PS1-layout */
-    func_800322A8((u8 *)arg0, 9, 0);
-    arg0->f08 = arg0->f08 + 1;
+void func_80110970(StgRec *obj) {
+    obj->f02 = 0;
+    obj->f00 |= 2;
+    func_8002F9C4((u8 *)obj, 0);
+    obj->f02 = 0xC;
+    obj->f15C = 0x200;
+    obj->f54 = 0;
+    obj->f58 = 0;
+    *(u32 *)&obj->f64 = 0; /* PS1-layout */
+    obj->f158 = 0x02000200;
+    obj->sub.flags = 1;
+    *(u32 *)&obj->sub.f4 = 0; /* PS1-layout */
+    func_800322A8((u8 *)obj, 9, 0);
+    obj->f08 = obj->f08 + 1;
 }
 
 /* First call (f0B == 0): f0B = 1, sub f4 = 0, then by state: 0 -> fAC = 9, f110 = 7, f44 = 0xC0, func_8002FEA4(rec, 0xC0, 0, 0); 1 -> fAC = 0, f110 = 6, f44 = 0; 2 -> fAC = 9, f110 = 7.

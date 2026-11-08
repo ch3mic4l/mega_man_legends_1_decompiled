@@ -370,10 +370,10 @@ void func_8002F9EC(u8 *, u8 *);
 void func_801050E8(ObjHdr *h) {
     StgMove *m = (StgMove *)h;
     StgOrbit *o = (StgOrbit *)((u8 *)(StgRec *)m + 0xCC); /* PS1-layout */
-    VECTOR sp10;
-    MATRIX *temp_s0;
+    VECTOR scale;
+    MATRIX *mat;
 
-    sp10 = D_80100118;
+    scale = D_80100118;
     if (((StgRec *)m)->f08 == 0) {
         o->ang = 0x800;
         m->rot.x = 0;
@@ -409,12 +409,12 @@ void func_801050E8(ObjHdr *h) {
         m->pos.x = o->cx + ((o->radius * rsin(o->ang)) >> 12);
         m->pos.z = o->cz + ((o->radius * rcos(o->ang)) >> 12);
     }
-    temp_s0 = (MATRIX *)((u8 *)(StgRec *)m + 0x8C); /* PS1-layout */
+    mat = (MATRIX *)((u8 *)(StgRec *)m + 0x8C); /* PS1-layout */
     m->fix.x = (u32)m->pos.x << 0x10;
     m->fix.y = (u32)m->pos.y << 0x10;
     m->fix.z = (u32)m->pos.z << 0x10;
-    RotMatrixYXZ((SVECTOR *)&m->rot, temp_s0);
-    ScaleMatrix(temp_s0, &sp10);
+    RotMatrixYXZ((SVECTOR *)&m->rot, mat);
+    ScaleMatrix(mat, &scale);
     *(StgPos *)((u8 *)(StgRec *)m + 0xAC) = m->pos; /* PS1-layout */
 }
 
@@ -1820,29 +1820,29 @@ void func_80108040(void *, void *);
  * 0x02 of f00 is set: func_8002C8CC(rec, 0x30, 0x200, 0). Then when fAC != fAD:
  * func_800322A8(rec, fAC, 0) and return, else func_80032488(rec). */
 void func_80107DDC(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    StgMove *m = (StgMove *)arg0;
+    StgRec *rec = (StgRec *)h;
+    StgMove *m = (StgMove *)rec;
     u8 temp_a1;
 
     *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
     m->fix2 = m->fix;
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
-    arg0->fAD = arg0->fAC;
-    if (arg0->f08 == 0) {
-        func_80107EF8(arg0, (u8 *)arg0 + 0x348);
+    rec->fAD = rec->fAC;
+    if (rec->f08 == 0) {
+        func_80107EF8(rec, (u8 *)rec + 0x348); /* PS1-layout */
     } else {
-        func_80108040(arg0, (u8 *)arg0 + 0x348);
+        func_80108040(rec, (u8 *)rec + 0x348); /* PS1-layout */
     }
-    func_80051B68((u8 *)arg0, 1, -1, 0);
-    if (arg0->f00 & 2) {
-        func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+    func_80051B68((u8 *)rec, 1, -1, 0);
+    if (rec->f00 & 2) {
+        func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
     }
-    temp_a1 = arg0->fAC;
-    if (temp_a1 != arg0->fAD) {
-        func_800322A8((u8 *)arg0, temp_a1, 0);
+    temp_a1 = rec->fAC;
+    if (temp_a1 != rec->fAD) {
+        func_800322A8((u8 *)rec, temp_a1, 0);
         return;
     }
-    func_80032488(arg0);
+    func_80032488(rec);
 }
 
 extern u8 D_8010E41C[];

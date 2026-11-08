@@ -20,8 +20,9 @@
 
 void func_8003BE6C(void *actor, s32 restore_save);
 
-void func_8003BE40(s32 arg0) {
-    func_8003BE6C(D_800B51B0, arg0);
+/* func_8003BE6C on the player work D_800B51B0, passing restore_save on. */
+void func_8003BE40(s32 restore_save) {
+    func_8003BE6C(D_800B51B0, restore_save);
 }
 
 
@@ -2009,7 +2010,7 @@ extern s8 D_800C1B66[]; /* inside Game_work (+0x56): a signed flag byte */
 
 /* Whether the actor record's lock-on holds (the caller passes 2 in the second argument, which is not read): 1 when Game_work+0x56 is nonzero, else by Game_work+0x83: 0 -> 1 when the
  * pad words +0x11C and +0x13E share a bit; 1 -> 1 unless +0x11C and +0x140 share a bit; any other value -> 0. */
-s32 func_8003F224(u8 *rec, s32 arg1) {
+s32 func_8003F224(u8 *rec, s32 unused) {
     u32 held = *(u16 *)(rec + 0x11C);
     s32 mode;
 
@@ -2108,18 +2109,18 @@ void func_8003F588(u8 *rec) {
 }
 
 s32 func_80040AEC(u8 *rec);
-s32 func_80040B68(u8 *rec, s32 arg1);
+s32 func_80040B68(u8 *rec, s32 request);
 s32 Actor_seek_target(u8 *rec);
 s32 func_800410D4(u8 *rec);
 s32 func_800406A8(u8 *rec);
 s32 func_80040FA8(u8 *rec);
 s32 func_80040380(u8 *rec);
-s32 func_800403D4(u8 *rec, s32 arg1);
-s32 func_80040468(u8 *rec, s32 arg1);
-s32 func_800404FC(u8 *rec, s32 arg1);
+s32 func_800403D4(u8 *rec, s32 use_edge);
+s32 func_80040468(u8 *rec, s32 use_edge);
+s32 func_800404FC(u8 *rec, s32 use_edge);
 s32 func_800402C4(u8 *rec);
-s32 func_80040630(u8 *rec, s32 arg1);
-s32 func_8004030C(u8 *rec, s32 arg1);
+s32 func_80040630(u8 *rec, s32 use_edge);
+s32 func_8004030C(u8 *rec, s32 use_edge);
 s32 func_800405F4(u8 *rec);
 s32 func_80040574(u8 *rec);
 
@@ -2455,6 +2456,7 @@ pad:
     *(s16 *)(rec + 0xA) = 0;
 }
 
+/* Does nothing. */
 void func_8003FFA8(void) {
 }
 
@@ -2483,7 +2485,7 @@ void func_8003FFB0(u8 *rec) {
 
 s32 func_80040818(u8 *rec);
 s32 func_80040710(u8 *rec);
-s32 func_80040B68(u8 *rec, s32 arg1);
+s32 func_80040B68(u8 *rec, s32 request);
 
 /* An action handler of an actor record (PS1-layout; D_80089FF8 entries 7 and 8): when func_80040818 answers 0, and the mode byte +0x74 is not 0, or +0xA is
  * not 1, or func_80040710 answers 0, and the byte +0x112 is not 2, starts func_80040B68(rec, 2). func_80040818 takes the record too (a0 is still it). */
@@ -2493,19 +2495,23 @@ void func_800400B8(u8 *rec) {
     }
 }
 
+/* Does nothing. */
 void func_80040130(void) {
 }
 
+/* Does nothing. */
 void func_80040138(void) {
 }
 
 
-void func_80040140(u8 *arg0) {
-    if (arg0[0xA] == 2) { /* PS1-layout: byte 0xA of the record */
-        func_80040764(arg0);
+/* Runs func_80040764 on the actor record, but only in step 2 of its current mode. */
+void func_80040140(u8 *rec) {
+    if (rec[0xA] == 2) { /* PS1-layout: byte 0xA of the record */
+        func_80040764(rec);
     }
 }
 
+/* Does nothing. */
 void func_80040170(void) {
 }
 
@@ -2546,21 +2552,27 @@ void func_80040224(u8 *rec) {
     }
 }
 
+/* Does nothing. */
 void func_80040294(void) {
 }
 
+/* Does nothing. */
 void func_8004029C(void) {
 }
 
+/* Does nothing. */
 void func_800402A4(void) {
 }
 
+/* Does nothing. */
 void func_800402AC(void) {
 }
 
+/* Does nothing. */
 void func_800402B4(void) {
 }
 
+/* Does nothing. */
 void func_800402BC(void) {
 }
 
@@ -2582,12 +2594,12 @@ s32 func_800402C4(u8 *rec) {
 
 extern u8 D_800C4C48[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* An action starter of an actor record (PS1-layout): with arg1 non-zero and D_800C4C48[0] zero the pad word is the edge word +0x11E, else the held word +0x11C;
+/* An action starter of an actor record (PS1-layout): with use_edge non-zero and D_800C4C48[0] zero the pad word is the edge word +0x11E, else the held word +0x11C;
  * when it meets both +0x126 and +0x134 it sets the mode byte +9 to 1 and the halfword +0xA to 0x100 and answers 1; else 0. */
-s32 func_8004030C(u8 *rec, s32 arg1) {
+s32 func_8004030C(u8 *rec, s32 use_edge) {
     u16 pad;
 
-    if (D_800C4C48[0] != 0 || arg1 == 0) {
+    if (D_800C4C48[0] != 0 || use_edge == 0) {
         pad = *(u16 *)(rec + 0x11C);
     } else {
         pad = *(u16 *)(rec + 0x11E);
@@ -2600,7 +2612,10 @@ s32 func_8004030C(u8 *rec, s32 arg1) {
     return 0;
 }
 
+/* Starts the actor's mode-2 action when the held buttons press the mask +0x124 without the mask +0x134, keeping the old direction in +0x113;
+ * returns whether it started. */
 s32 func_80040380(u8 *rec) {
+    /* NEEDED: u16 (as s32 or u32: 2 differing lines) */
     u16 held = *(u16 *)(rec + 0x11C);
     u8 t;
 
@@ -2617,13 +2632,13 @@ s32 func_80040380(u8 *rec) {
 
 /* Like func_800404FC for the pad word of func_8004030C, but with m = the halfwords +0x12C | +0x12E: answers 0 when the word holds all of m, or lacks +0x12C, or meets
  * +0x134; else +9 = 2, +0xA = 0, the byte +0x112 = 1 and +0x113 = the old +0x112; 1. */
-s32 func_800403D4(u8 *rec, s32 arg1) {
+s32 func_800403D4(u8 *rec, s32 use_edge) {
     u16 pad;
     u16 a;
     u16 m;
     u8 t;
 
-    if (D_800C4C48[0] != 0 || arg1 == 0) {
+    if (D_800C4C48[0] != 0 || use_edge == 0) {
         pad = *(u16 *)(rec + 0x11C);
     } else {
         pad = *(u16 *)(rec + 0x11E);
@@ -2642,13 +2657,13 @@ s32 func_800403D4(u8 *rec, s32 arg1) {
 }
 
 /* func_800403D4 with the test on +0x12E instead of +0x12C and the byte +0x112 = 3. */
-s32 func_80040468(u8 *rec, s32 arg1) {
+s32 func_80040468(u8 *rec, s32 use_edge) {
     u16 pad;
     u16 b;
     u16 m;
     u8 t;
 
-    if (D_800C4C48[0] != 0 || arg1 == 0) {
+    if (D_800C4C48[0] != 0 || use_edge == 0) {
         pad = *(u16 *)(rec + 0x11C);
     } else {
         pad = *(u16 *)(rec + 0x11E);
@@ -2669,11 +2684,11 @@ s32 func_80040468(u8 *rec, s32 arg1) {
 
 /* An action starter of an actor record: the pad word as in func_8004030C; when it meets +0x126 and not +0x134 it sets +9 = 2, +0xA = 0, the byte +0x112 = 2 and +0x113 = the old
  * +0x112, and answers 1; else 0. */
-s32 func_800404FC(u8 *rec, s32 arg1) {
+s32 func_800404FC(u8 *rec, s32 use_edge) {
     u16 pad;
     u8 t;
 
-    if (D_800C4C48[0] != 0 || arg1 == 0) {
+    if (D_800C4C48[0] != 0 || use_edge == 0) {
         pad = *(u16 *)(rec + 0x11C);
     } else {
         pad = *(u16 *)(rec + 0x11E);
@@ -2720,10 +2735,10 @@ s32 func_800405F4(u8 *rec) {
 
 /* Like func_800402C4 for the pad word of func_8004030C: answers 0 unless the word meets +0x134 and one of the halfwords +0x130 | +0x132; then
  * +9 = 6, +0xA = 0 and 1. */
-s32 func_80040630(u8 *rec, s32 arg1) {
+s32 func_80040630(u8 *rec, s32 use_edge) {
     u16 pad;
 
-    if (D_800C4C48[0] != 0 || arg1 == 0) {
+    if (D_800C4C48[0] != 0 || use_edge == 0) {
         pad = *(u16 *)(rec + 0x11C);
     } else {
         pad = *(u16 *)(rec + 0x11E);
@@ -2739,6 +2754,7 @@ s32 func_80040630(u8 *rec, s32 arg1) {
     return 1;
 }
 
+/* Starts the actor's mode-7 action when a button of the mask +0x138 has just been pressed; returns whether it started. */
 s32 func_800406A8(u8 *arg0) {
     if (*(u16 *) (arg0 + 0x11E) & *(u16 *) (arg0 + 0x138)) {
         arg0[9] = 7;
@@ -3069,6 +3085,8 @@ void func_80040E9C(u8 *rec, s16 sel) {
 
 extern u8 D_80089A84[], D_80089A89[]; /* the same 12-byte rows as D_80089A88, bytes +4 and +1 */
 
+/* Answers 1 when the actor's byte +0x100 is past the limit in the D_80089A84 row of the entry (+0x170 or +0x171) that the bits 0xC0 of +0x174
+ * select, or when neither bit is set; else 0. */
 s32 func_80040FA8(u8 *rec) {
     s32 a = *(s8 *)(rec + 0x174) & 0xC0;
 
@@ -3079,6 +3097,8 @@ s32 func_80040FA8(u8 *rec) {
     return 0;
 }
 
+/* Answers 1 when a held button asks for one of the actor's two entries (mask +0x13C for +0x170, +0x13A for +0x171) whose D_80089A88 row
+ * has b0 clear; else 0. */
 s32 func_80041044(u8 *rec) {
     /* NEEDED: u16 (as s32 or u32 the two tests reorder: 2 differing lines) */
     u16 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
@@ -3090,6 +3110,8 @@ s32 func_80041044(u8 *rec) {
     return 0;
 }
 
+/* Answers 1 when the entry (+0x170 or +0x171) that the bits 0xC0 of +0x174 select has a zero D_80089A89 byte in its row; else 0, also when
+ * neither bit is set. */
 s32 func_800410D4(u8 *rec) {
     s32 a = *(s8 *)(rec + 0x174) & 0xC0;
 
@@ -3101,6 +3123,7 @@ s32 func_800410D4(u8 *rec) {
 
 extern u8 D_80089A8A[]; /* the same 12-byte rows as D_80089A88, byte +2 */
 
+/* func_800410D4 with D_80089A8A in place of D_80089A89. */
 s32 func_80041158(u8 *rec) {
     s32 a = *(s8 *)(rec + 0x174) & 0xC0;
 
@@ -3429,6 +3452,8 @@ small:
     }
 }
 
+/* Selects and starts the actor's hit-reaction mode from its condition and the hit flags (called by the damage code above); preserves an
+ * early mode-0xB reaction only when that mode remains applicable. */
 void func_80041A44(u8 *rec, u32 flags) {
     s32 v;
 
@@ -3473,8 +3498,8 @@ void func_80041AB0(u8 *rec) {
  * the saved copies, clears bit 3 of +0xBD, and when the saved animation byte +0x448 is not 0xFF starts that animation (func_80041DDC with force)
  * when it differs from the running one (+0xAC) or +0xA7 is -1, then forgets it; a set sign bit of +0xA6 plays sound 0x90. State 3 calls
  * func_800423C8, sets the word +8 to 1 and +0xBD to 8. func_80051BAC ends every path. */
-void func_80041B8C(ActRec *arg0) {
-    u8 *rec = (u8 *)arg0;
+void func_80041B8C(ActRec *act) {
+    u8 *rec = (u8 *)act;
     u8 saved;
 
     switch (rec[9]) {
@@ -3530,8 +3555,8 @@ typedef struct {
 } ActAnim;
 PS1_LAYOUT(ActAnim, 0xAE);
 
-/* Selects animation arg1 for an actor record (fAC) with phase arg2 (fA4), unless it is already the one that last started (fAD) and arg3
- * is 0 (arg3 != 0 forgets fAD first). Switching between animations 1 and 0xC converts the running phase between the two frame counts:
+/* Selects animation anim for an actor record (fAC) with phase phase (fA4), unless it is already the one that last started (fAD) and force
+ * is 0 (force != 0 forgets fAD first). Switching between animations 1 and 0xC converts the running phase between the two frame counts:
  * 1 -> 0xC doubles it plus 4, wrapping at 0x20; 0xC -> 1 takes 4 off, wraps below 0, and halves. */
 void func_80041DDC(void *rec, u8 anim, s16 phase, u8 force) {
     ActAnim *r = rec;
@@ -3791,6 +3816,7 @@ void func_80042314(u8 *arg0) {
     arg0[0xBD] = 8;
 }
 
+/* Resets the actor's action flags and saves its current animation and phase for later action checks. */
 void func_800423A0(u8 *arg0) {
     arg0[0x174] = 0;
     arg0[0x177] = 0;
@@ -3799,6 +3825,7 @@ void func_800423A0(u8 *arg0) {
     arg0[0x100] = arg0[0xA4];
 }
 
+/* Sets bit 0 (mask 0x01) of the actor's byte +0x175, the flag func_800423A0 clears. */
 void func_800423C8(u8 *arg0) {
     arg0[0x175] |= 1;
 }
@@ -3832,6 +3859,7 @@ s32 func_800423DC(u8 *arg0) {
     return 0x60;
 }
 
+/* func_800423DC with 0x40..0x43 in place of 0x60..0x63. */
 s32 func_80042458(u8 *arg0) {
     switch (arg0[9]) {
     case 0:
@@ -3935,6 +3963,8 @@ void func_80042528(PosSrc *src, PosDst *dst, s16 mode) {
 
 extern u16 D_8008A04C[]; /* rows of 16 halfwords; extent unknown */
 
+/* Loads row `row` of the pad-mask table D_8008A04C into the actor's 16 mask words (+0x124, which the action starters test) and derives
+ * the 16 combined masks that follow (+0x144) from four of them. The stage reset loads row D_800C1B64. */
 void func_800425FC(CornerRec *rec, s32 row) {
     u16 *p;
     u16 *base;

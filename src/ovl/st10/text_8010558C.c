@@ -435,7 +435,10 @@ extern s32 D_80114A94[4];
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 extern s32 D_800A396C;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
-/* The same function as st04's func_8010528C (identical asm: tools/families.py). */
+/* Reacts when the player has selected this record (D_800B5334): turns it toward the player, updates the
+ * player's state flags and holds the scene camera above the record (Camera_move_start_scene_hold).
+ * Returns 1 for the selected record, else 0.
+ * The same function as st04's func_8010528C (identical asm: tools/families.py). */
 s32 func_80105CCC(u8 *h) {
     StgRec *obj = (StgRec *)h;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -605,7 +608,10 @@ extern u32 D_80098844;
 extern u8 D_80114698[];
 void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
-/* The same function as st0c's func_80106478 (identical asm: tools/families.py). */
+/* Init: registers the record (func_8002F9EC on Game_stage 0xA, else the stage bank, func_8002F9C4),
+ * prepares its +0x2E8 sub-record (func_80036478), initializes the record's height fields (f6E, fB0, fB2)
+ * from its descriptor (D_80098844), and calls func_80032304 and func_8003346C.
+ * The same function as st0c's func_80106478 (identical asm: tools/families.py). */
 #ifdef NON_MATCHING
 void func_8010619C(u8 *h) {
     u32 kind; /* the kind byte f03, read once */
@@ -959,7 +965,9 @@ void func_80106680(StgRec *actor) {
 
 void func_80106680(StgRec *);
 void func_8010661C(StgRec *arg0);
-/* The same function as st0c's func_80106E8C (identical asm: tools/families.py). */
+/* Moves the record toward the player while its countdown f32E runs (func_80031BEC, func_8002FEA4), with
+ * sound 0xDB (func_8001A050) and func_80106680 on its flags; at the end it hands over to func_8010661C.
+ * The same function as st0c's func_80106E8C (identical asm: tools/families.py). */
 void func_80106BB0(StgRec *obj) {
     SVECTOR *pos;
     s32 turn;

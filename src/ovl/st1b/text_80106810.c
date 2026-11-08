@@ -21,7 +21,7 @@ extern s16 D_80098A72;
 
 /* Switch on state. 0: if func_80042238(player) != 0: player kind = 3, player f09 = 0, the word at player+0x0C = 0, state++.
  1: if D_80098A72 == 0: player f448 = 0x30; builds a point from f180[0] (vx, vy - 0x20, vz); calls Camera_move_start_scene_hold(point, 0x100, func_80031198(player pos, rec pos) + 0x800, D_800A396C); player f00 &= 0xFD; state++.
- 2: t1 = func_80031BEC(rec pos, player pos, f56, f64); t0 = func_80031BEC(player pos, rec pos, player rot.y, f64); f56 = (f56 + t1) & 0xFFF; the halfword at player+0x442 = (itself + t0) & 0xFFF; if (s16)t1 + (s16)t0 == 0 and func_8003A13C() == 0: func_80053A08(0, 0x35), func_800322A8(rec, 8, 0), f09 = 0, state++.
+ 2: obj_add = func_80031BEC(rec pos, player pos, f56, f64); pl_add = func_80031BEC(player pos, rec pos, player rot.y, f64); f56 = (f56 + obj_add) & 0xFFF; the halfword at player+0x442 = (itself + pl_add) & 0xFFF; if (s16)obj_add + (s16)pl_add == 0 and func_8003A13C() == 0: func_80053A08(0, 0x35), func_800322A8(rec, 8, 0), f09 = 0, state++.
  3: if D_80098A58 mask 0x08000000 is clear: Camera_move_end_scene_restore(), state++.
  4: if func_8003A13C() == 0: func_80042314(player), player f00 |= 2; f0B, state, f09, f08, f0C, f0F, f0E, f0D = 0; f04 = 1. */
 void func_80106810(u8 *h) {
@@ -30,8 +30,8 @@ void func_80106810(u8 *h) {
     s32 camera_pos[4];
     SVECTOR *a;
     SVECTOR *b;
-    s32 t0;
-    s32 t1;
+    s32 pl_add;
+    s32 obj_add;
 
     switch (obj->state) {
     case 0:
@@ -57,11 +57,11 @@ void func_80106810(u8 *h) {
     case 2:
         a = (SVECTOR *)&obj->pos;
         b = (SVECTOR *)&pl->pos;
-        t1 = func_80031BEC(a, b, obj->f56, obj->f64);
-        t0 = func_80031BEC(b, a, pl->rot.y, obj->f64);
-        obj->f56 = ((u16)obj->f56 + t1) & 0xFFF;
-        *(u16 *)((u8 *)pl + 0x442) = (*(u16 *)((u8 *)pl + 0x442) + t0) & 0xFFF; /* PS1-layout */
-        if (((s16)t1 + (s16)t0) == 0 && func_8003A13C() == 0) {
+        obj_add = func_80031BEC(a, b, obj->f56, obj->f64);
+        pl_add = func_80031BEC(b, a, pl->rot.y, obj->f64);
+        obj->f56 = ((u16)obj->f56 + obj_add) & 0xFFF;
+        *(u16 *)((u8 *)pl + 0x442) = (*(u16 *)((u8 *)pl + 0x442) + pl_add) & 0xFFF; /* PS1-layout */
+        if (((s16)obj_add + (s16)pl_add) == 0 && func_8003A13C() == 0) {
             func_80053A08(0, 0x35);
             func_800322A8((u8 *)obj, 8, 0);
             obj->f09 = 0;

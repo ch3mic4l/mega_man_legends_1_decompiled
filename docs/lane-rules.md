@@ -211,6 +211,12 @@ when a function your lane's own range changed conflicts with master, and name th
     - A frame gap may cite a sibling only when the sibling is in the same source file (11-01/11-02 rulings narrowed). Kept MATCHING:
       `Contact_move_target` (sibling `func_8004BDC8`, same file game_800485E4.c). Demoted to FUNCTIONAL: `func_800433FC`
       (game_800426F8.c) and `func_80030D30` (game_8002D004.c), whose sibling `func_8003EEC0` is in game_8003BE40.c.
+  - 2026-11-08, retry16b questions (orchestrator calls from the user's 11-07 "all to C" and earlier rulings):
+    - The st13/st14 `func_8010D9F8` tails (entered only through stale jals in copies of st0e spark-ring code): a FUNCTIONAL
+      `#ifdef NON_MATCHING` body per symbol that stops on PC through the existing stop path; the PS1 side keeps `INCLUDE_ASM`.
+    - Refused, as earlier: a carry temp across a store (11-02; st17 `func_8010D908` demoted to FUNCTIONAL), a byte-offset cast read
+      (11-03; st17 `func_80117AA4`, st19 `func_80111C08` stay FUNCTIONAL), and a two-word copy through `(u32 *)&p` (st0b
+      `func_8011602C` stays FUNCTIONAL).
   - A rename resolves the formlint findings it exposes in its callers. If that reaches another lane's files, the name stays a proposal in
     `docs/naming.md`.
 - **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. The fixture exercises

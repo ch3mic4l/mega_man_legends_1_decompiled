@@ -21,6 +21,10 @@ typedef StgFx *FtSt1aSpawn(u16 *, s8, s8, s16, s32, u8, u8);
 typedef StgFx *FtSt1aBurst(s16, s16, s8, s16, s32, s32);
 extern FtSt1aSpawn *ft_hook_st1a_B320;
 extern FtSt1aBurst *ft_hook_st1a_B440;
+/* st19 speed/flag helpers func_8010373C / func_8010374C / func_8010378C (st03_func_8010885C.c): one hook gets the
+ * helper's low address halfword (0x373C, 0x374C, 0x378C), the record (378C only, else NULL) and the int argument. */
+typedef s32 FtSt19Helper(s32 which, StgRec *rec, s32 arg);
+extern FtSt19Helper *ft_hook_st19_helper;
 
 typedef s32 FtHit37694(u8 *, s32);
 typedef void FtVectorNormalS(VECTOR *, SVECTOR *);
@@ -84,6 +88,9 @@ typedef s32 FtHeight(u8 *pos, s32 *vec, s32 arg2, u32 arg3); /* func_80048EA4, t
 typedef u8 *FtAlloc(void);                         /* func_80031518 */
 extern FtMove *ft_hook_func_8002FEA4;
 extern FtPosMove *ft_hook_func_8002FFC4;
+/* func_800176DC (include/actorhelpers.h), the 32-byte block copy, as st00 func_80119580's test records it (st00_func_80119580.c): a NULL hook calls the production function */
+typedef void FtBlockCopy(void *src, void *dst, s32 blocks);
+extern FtBlockCopy *ft_hook_func_800176DC;
 extern FtProbeRec *ft_hook_func_8004B414;
 extern FtProbeRec *ft_hook_func_80048E6C;
 extern FtProbeRec *ft_hook_func_80049C24; /* st1a_func_8011FFAC.c */
