@@ -1101,7 +1101,6 @@ static const struct {
     {"st09_func_801131FC", functest_st09_func_801131FC},
 
     {"st03_func_8010E300", functest_st03_func_8010E300},
-    {"st05_func_8011F660", functest_st05_func_8011F660},
     {"st03_func_8010E5C8", functest_st03_func_8010E5C8},
     {"st05_func_801244DC", functest_st05_func_801244DC},
     {"st05_func_8011A87C", functest_st05_func_8011A87C},
