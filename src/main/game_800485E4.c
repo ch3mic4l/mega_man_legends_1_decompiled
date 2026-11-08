@@ -10263,26 +10263,13 @@ extern u32 D_800A38F0[];
 /* Step 1 of main state 4 (func_80015FE8) runs this: it clears the state word D_800A38F0 (func_8005EC34 dispatches on its first byte) and copies four bytes
  * into D_800A38F8..D_800A38FB: the three scenario-flag list bytes D_800B5600..D_800B5602 and the mode byte D_800B5320. What the copy is for is not known (a snapshot of the world
  * the screen reads), so the name stays. */
-#ifdef NON_MATCHING
 void func_8005EBE4(void) {
-    /* device: carry temp across a store, refused 2026-11-02 */
-    u8 scene_flags0 = D_800B5600[0];
-    /* device: carry temp across a store, refused 2026-11-02 */
-    u8 scene_flags1 = D_800B5600[1];
-    /* device: carry temp across a store, refused 2026-11-02 */
-    u8 scene_flags2 = D_800B5600[2];
-    /* device: carry temp across a store, refused 2026-11-02 */
-    u8 mode = D_800B5320[0];
-
     D_800A38F0[0] = 0;
-    D_800A38F8[0] = scene_flags0;
-    D_800A38F8[1] = scene_flags1;
-    D_800A38F8[2] = scene_flags2;
-    D_800A38F8[3] = mode;
+    D_800A38F8[0] = D_800B5600[0];
+    D_800A38F8[1] = D_800B5600[1];
+    D_800A38F8[2] = D_800B5600[2];
+    D_800A38F8[3] = D_800B5320[0];
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005EBE4);
-#endif
 
 extern u32 D_8008DBB0[]; /* per step number: PS1 code address of the step routine (no bounds check) */
 
