@@ -122,9 +122,9 @@ void func_8010130C(ObjHdr *h) {
         return;
     case 1:
         r->pos.x -= 5;
-        r->fix.x = r->pos.x << 16;
-        r->fix.y = r->pos.y << 16;
-        r->fix.z = r->pos.z << 16;
+        r->fix.x = (u32)(u16)r->pos.x << 16;
+        r->fix.y = (u32)(s32)r->pos.y << 16;
+        r->fix.z = (u32)(s32)r->pos.z << 16;
         func_80053158(PS1_P(u8, D_800C4C6C[2]), (u8 *)obj);
         /* fallthrough */
     case 2:
