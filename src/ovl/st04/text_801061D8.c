@@ -455,7 +455,7 @@ void func_801067A8(StgRec *obj) {
     obj->f352 = 0;
     obj->f35C = 0;
     obj->f35E = 0;
-    func_80036478((u8 *)&obj->f36C, 0, -0x60);
+    func_80036478((u8 *)obj + 0x36C, 0, -0x60); /* PS1-layout */
     idx = obj->f02; /* read before the table pointer: fixes the lbu/lui/lw order of the original */
     tab = PS1_P(u32, D_80098844); /* table pointer held in a local so the two halfword stores follow its load */
     obj->pad384[0] = 0;
