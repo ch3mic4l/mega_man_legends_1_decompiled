@@ -1168,7 +1168,7 @@ void func_80105580(ObjHdr *h) {
     grp->f14 = 0;
 }
 
-/* Init: clears f54, f58, f64 (as a word), ang.x and ang.y, sets mask 2 in f00, calls func_8002F9C4(rec, 0), sets f158 = 0x02000200 and the word at +0x15C = 0x200. In the group at +0x328: f00 = 0 if f03 has mask 0x20, else 0xE; f04 and f06 cleared, then f06 = 1 if f0C has mask 0x10; f08/f0A, f14 and f18 cleared; func_80036478(+0x34C, descriptor byte [f06 * 16 + 0xF], -0x60); f34, f36 cleared; f38 = 4; f3A = pos.w; f40, f44, f48 cleared. Sets f6E, fB0 and fB2 to (descriptor byte [f06 * 16 + 8] << 4) * ((f0F & 0x7F) + 1), f10 = 0 and f78 = D_80114C40. If f03 has mask 0x40: f08 = 1, f09 = 8, clears the state/f0B halfword, raises pos.y by 0x20 (fix.y = pos.y << 16), func_800322A8(rec, 0xC, 0). Else pos.y = func_80048E6C(rec) (fix.y = pos.y << 16), f08 = 1, f09 = 0, clears the state/f0B halfword, func_800322A8(rec, 0, 0). Ends with f15E = 0x4210. */
+/* Init: clears f54, f58, f64 (as a word), ang.x and ang.y, sets mask 2 in f00, calls func_8002F9C4(rec, 0), sets f158 = 0x02000200, f15C = 0x200 with f15E = 0 (one word store). In the group at +0x328: f00 = 0 if f03 has mask 0x20, else 0xE; f04 and f06 cleared, then f06 = 1 if f0C has mask 0x10; f08/f0A, f14 and f18 cleared; func_80036478(+0x34C, descriptor byte [f06 * 16 + 0xF], -0x60); f34, f36 cleared; f38 = 4; f3A = pos.w; f40, f44, f48 cleared. Sets f6E, fB0 and fB2 to (descriptor byte [f06 * 16 + 8] << 4) * ((f0F & 0x7F) + 1), f10 = 0 and f78 = D_80114C40. If f03 has mask 0x40: f08 = 1, f09 = 8, clears the state/f0B halfword, raises pos.y by 0x20 (fix.y = pos.y << 16), func_800322A8(rec, 0xC, 0). Else pos.y = func_80048E6C(rec) (fix.y = pos.y << 16), f08 = 1, f09 = 0, clears the state/f0B halfword, func_800322A8(rec, 0, 0). Ends with f15E = 0x4210. */
 #ifdef NON_MATCHING
 void func_80105724(StgRec *rec) {
     StgGrp328 *s;
@@ -1183,8 +1183,7 @@ void func_80105724(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0); /* f15E is set again below */
     s = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     if (rec->f03 & 0x20) {
         s->f00 = 0;
