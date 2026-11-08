@@ -1520,6 +1520,7 @@ or has overlay callers that `tools/rename.py` would have to move together with t
 | `0x800303CC` | same | func | kept: the squared horizontal distance of two halfword points (`func_80030374` without the square root, itself unnamed); the callers are in `src/ovl/st0b` |
 | `0x8002DDA0` | same | func | kept: copies words 1..3 of a 16-byte table row to a byte-aligned destination (`func_8002DD68`'s twin); which table is not read |
 | `0x8002FA38` | same | func | kept: the entry lookup behind `func_8002F9C4` / `func_8002F9EC` / `func_8002FA10` (count word, then 16-byte `EntryRec` entries matched on class, byte +1 and an optional key); MATCHING since m7-retry19c r1; what the tables hold is not identified, so no name |
+| `0x8002D320` | same | func | kept: offsets words 0 and 1 of each 12-byte entry of a target record's two lists (table of 0x14-byte records at model+0x70, counts in the target's word +0x14) by a source record's plus a delta; MATCHING since m7-retry19c r1; the records' meaning (vertex lists of an animation frame?) is not proven, so no name |
 | `0x8002F928` | same | func | kept: adds a 2D offset to one of two halfword pairs of a pool record; which pool is not known (as `func_8002F998`) |
 | `0x80030604` | same | func | kept: `func_80030628` with the angle from the halfword at +0x56 of the actor record; that function keeps its name for the same reason |
 | `0x8003B2D4` | same | func | kept: the 2-bit stage choice read by stage and record (`func_8003B360` / `func_8003B420` read the same bitmap `D_800BD3B8`); the choice's meaning is not read |

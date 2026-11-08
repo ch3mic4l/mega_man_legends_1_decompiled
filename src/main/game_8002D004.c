@@ -130,29 +130,28 @@ u8 *func_8002D2DC(u32 model, u32 index) {
 void func_8002D318(void) {
 }
 
-/* Blends two keyframes of a model's vertex animation. model_addr is the model's address as a word (the callers pass a record's word, C1): the
- * table whose address is stored at +0x70 of the model has 0x14-byte records; keys names two of them (low half: the target, high half: the
- * source). The target's count word (+0x14: byte 0 and byte 1 are the numbers of 12-byte entries of its two vertex lists, whose addresses
- * are at +0x18 and +0x1C) tells how many entries to rewrite: the first two words of each entry become the source's plus delta. */
+/* Offsets one vertex record of a model by another: in the table of 0x14-byte records at model+0x70, keys picks the target
+ * (low half) and the source (high half). The target's word +0x14 holds two entry counts (bytes 0 and 1) for its lists at
+ * +0x18 and +0x1C (12-byte entries); words 0 and 1 of each target entry become the source's plus delta. */
 void func_8002D320(u32 model_addr, u32 keys, s32 delta) {
     u32 *tab = PS1_P(u32, *(u32 *)(PS1_P(u8, model_addr) + 0x70)); /* PS1-layout */
-    u32 di = keys & 0xFFFF; /* the target record: the low half alone (unmasked, the source index in the high half would add in) */
-    u32 si = keys >> 16;
-    u32 i = tab[di * 5 + 5];
-    u32 na = (i & 0xFF) * 3;
-    u32 nb = ((i >> 8) & 0xFF) * 3;
-    s32 *oa = PS1_P(s32, tab[di * 5 + 6]);
-    s32 *ia = PS1_P(s32, tab[si * 5 + 6]);
-    s32 *ob = PS1_P(s32, tab[di * 5 + 7]);
-    s32 *ib = PS1_P(s32, tab[si * 5 + 7]);
+    u32 dst = keys & 0xFFFF; /* the target record: the low half alone (unmasked, the source index in the high half would add in) */
+    u32 src = keys >> 16;
+    u32 i = tab[dst * 5 + 5]; /* the count word; its variable then counts the loops (dead-variable reuse, 10-23) */
+    u32 n_a = (i & 0xFF) * 3;
+    u32 n_b = ((i >> 8) & 0xFF) * 3;
+    s32 *dst_a = PS1_P(s32, tab[dst * 5 + 6]);
+    s32 *src_a = PS1_P(s32, tab[src * 5 + 6]);
+    s32 *dst_b = PS1_P(s32, tab[dst * 5 + 7]);
+    s32 *src_b = PS1_P(s32, tab[src * 5 + 7]);
 
-    for (i = 0; i < na; i += 3) {
-        oa[i] = ia[i] + delta;
-        oa[i + 1] = ia[i + 1] + delta;
+    for (i = 0; i < n_a; i += 3) {
+        dst_a[i] = src_a[i] + delta;
+        dst_a[i + 1] = src_a[i + 1] + delta;
     }
-    for (i = 0; i < nb; i += 3) {
-        ob[i] = ib[i] + delta;
-        ob[i + 1] = ib[i + 1] + delta;
+    for (i = 0; i < n_b; i += 3) {
+        dst_b[i] = src_b[i] + delta;
+        dst_b[i + 1] = src_b[i + 1] + delta;
     }
 }
 

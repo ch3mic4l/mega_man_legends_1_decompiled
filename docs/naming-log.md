@@ -5694,3 +5694,8 @@ Naming pass on the two functions this task made MATCHING in `main/game_8002D004.
 they read are not identified. `func_8002DDA0` keeps `dst`, `tbl`, `i` and the word locals `t0`, `t1`, `t` (its comment
 now says why words 1 and 2 are read first); `func_8002FA38` keeps `rec`, `table`, `key`, `n`, `e`, `cls`, `i` and got a
 comment on its two `NEEDED` rereads (`e->p4`, `e->p8`, with the formlint figures). One row each in `docs/naming.md`.
+
+Later in the same task `func_8002D320` (same file) became MATCHING too and had its pass: **not renamed** (the records it
+rewrites are not identified). Locals `di`/`si` became `dst`/`src`, the list counts `n_a`/`n_b`, the list pointers
+`dst_a`/`src_a`/`dst_b`/`src_b`; `tab` and `i` kept (a comment says `i` holds the count word, then counts the loops). Its
+`NEEDED` mask (`keys & 0xFFFF`) has its comment. One row in `docs/naming.md`.
