@@ -427,8 +427,8 @@ void func_8010BF4C(StgRec *rec, s32 unused) {
     func_80051B68((u8 *)rec, 1, -1, 0U);
 }
 
-/* Sets three halfwords of the StgSub view at +0x348 (+0x18 = 0, +0x1A = v, +0x1C = 0). v starts as f362. With arg1 == 0 it becomes
- * (((rand() * scratchpad halfword at +0x2) & 0xF) - 8) * 4; otherwise, with t = arg1 >> 12: mask 0x01 of t sets v = 0x10, then mask 0x02 of t negates v. */
+/* Sets three halfwords of the StgSub view at +0x348 (+0x18 = 0, +0x1A = v, +0x1C = 0). v starts as f362. With turn_flags == 0 it becomes
+ * (((rand() * scratchpad halfword at +0x2) & 0xF) - 8) * 4; otherwise, with t = turn_flags >> 12: mask 0x01 of t sets v = 0x10, then mask 0x02 of t negates v. */
 void func_8010C0B4(StgRec *rec, s32 turn_flags) {
     s32 t;
     s32 sv;
@@ -540,7 +540,7 @@ s32 func_8010C24C(u8 *rec) {
     return 0;
 }
 
-/* When arg1 != 0: f0C++; once (s8)f0C reaches 0x3D it is reset to 0, f08 = 8 and f66 = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF. */
+/* When advance != 0: f0C++; once (s8)f0C reaches 0x3D it is reset to 0, f08 = 8 and f66 = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF. */
 void func_8010C37C(StgRec *rec, s32 advance) {
     s32 r;
 
@@ -556,15 +556,15 @@ void func_8010C37C(StgRec *rec, s32 advance) {
 }
 
 s32 func_80048DAC(StgPos *);
-/* func_8002FEA4(arg0, f44, f46, 0). When func_80048DAC(&pos) is non-zero the record is freed with func_80031824 and 1 is returned. Otherwise
- * *arg1 = func_8004B414(arg0) and 0 is returned. */
-s32 func_8010C3F0(StgRec *arg0, u32 *arg1) {
-    func_8002FEA4(&arg0->f00, (s32) arg0->f44, (s32) arg0->f46, 0);
-    if (func_80048DAC(&arg0->pos) != 0) {
-        func_80031824(&arg0->f00);
+/* func_8002FEA4(rec, f44, f46, 0). When func_80048DAC(&pos) is non-zero the record is freed with func_80031824 and 1 is returned. Otherwise
+ * *hit = func_8004B414(rec) and 0 is returned. */
+s32 func_8010C3F0(StgRec *rec, u32 *hit) {
+    func_8002FEA4(&rec->f00, (s32) rec->f44, (s32) rec->f46, 0);
+    if (func_80048DAC(&rec->pos) != 0) {
+        func_80031824(&rec->f00);
         return 1;
     }
-    *arg1 = func_8004B414((u8 *) arg0);
+    *hit = func_8004B414((u8 *) rec);
     return 0;
 }
 
@@ -595,22 +595,22 @@ void func_8010C4C4(StgRec *rec) {
 
 /* Set-up: func_8010BA38(rec); func_800322A8(rec, 3, rand() & 3); func_8010C224(rec, 1); func_8010C204(rec, 0); f08++; f46 = -0x10; f74 = 1;
  * pos.y -= 0x50 with f20 = pos.y << 16; func_8001A050(0x109, &pos). */
-void func_8010C560(StgRec *arg0) {
-    u16 temp_v0;
-    u8 temp_v1;
+void func_8010C560(StgRec *rec) {
+    u16 new_y;
+    u8 next_step;
 
-    func_8010BA38((u8 *)arg0);
-    func_800322A8(&arg0->f00, 3, rand() & 3);
-    func_8010C224(&arg0->f00, 1U);
-    func_8010C204(&arg0->f00, 0U);
-    temp_v1 = arg0->f08 + 1;
-    arg0->f46 = -0x10;
-    arg0->f74 = 1;
-    temp_v0 = arg0->pos.y - 0x50;
-    arg0->pos.y = temp_v0;
-    arg0->f20 = (u32) temp_v0 << 0x10;
-    arg0->f08 = temp_v1;
-    func_8001A050(0x109, &arg0->pos);
+    func_8010BA38((u8 *)rec);
+    func_800322A8(&rec->f00, 3, rand() & 3);
+    func_8010C224(&rec->f00, 1U);
+    func_8010C204(&rec->f00, 0U);
+    next_step = rec->f08 + 1;
+    rec->f46 = -0x10;
+    rec->f74 = 1;
+    new_y = rec->pos.y - 0x50;
+    rec->pos.y = new_y;
+    rec->f20 = (u32) new_y << 0x10;
+    rec->f08 = next_step;
+    func_8001A050(0x109, &rec->pos);
 }
 
 /* Frees the record (func_80031824) when pos.y is below func_80048E6C(rec) - 0x7D0. f46 -= 0x10; then func_8010C3F0(rec, &sp10), and when that returns 0
@@ -697,31 +697,31 @@ void func_80051B68(u8 *, s32, s32, u32);
  * f15E = 0x4210; the halfword at +0x34A = rand(); calls the handler that D_801170EC holds at f09. When mask 0x01 of the StgSub flags at +0x348 is set, f09 and the halfword at state (state and f0B)
  * are cleared and mask 0x01 is dropped. Then, if fAC changed since the copy: func_800322A8(rec, fAC, 0), else func_80032488(rec). With f00 mask 0x02 set:
  * func_8002C8CC(rec, 0x30, 0x200, 0). */
-void func_8010C7E8(StgRec *arg0) {
-    u8 temp_a1;
+void func_8010C7E8(StgRec *rec) {
+    u8 anim;
 
-    arg0->fAD = (u8) arg0->fAC;
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    arg0->f15E = 0x4210;
-    *(s16 *)((u8 *)arg0 + 0x34A) = rand(); /* PS1-layout */
-    PS1_FN(StgFn, D_801170EC[arg0->f09])(arg0);
-    if (((StgSub *)((u8 *)arg0 + 0x348))->flags & 1) { /* PS1-layout: StgSub view at +0x348 */
-        arg0->f09 = 0;
-        *(u16 *)&arg0->state = 0;
-        ((StgSub *)((u8 *)arg0 + 0x348))->flags = ((StgSub *)((u8 *)arg0 + 0x348))->flags & 0xFFFE; /* PS1-layout: StgSub view at +0x348 */
+    rec->fAD = (u8) rec->fAC;
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
+    rec->f15E = 0x4210;
+    *(s16 *)((u8 *)rec + 0x34A) = rand(); /* PS1-layout */
+    PS1_FN(StgFn, D_801170EC[rec->f09])(rec);
+    if (((StgSub *)((u8 *)rec + 0x348))->flags & 1) { /* PS1-layout: StgSub view at +0x348 */
+        rec->f09 = 0;
+        *(u16 *)&rec->state = 0;
+        ((StgSub *)((u8 *)rec + 0x348))->flags = ((StgSub *)((u8 *)rec + 0x348))->flags & 0xFFFE; /* PS1-layout: StgSub view at +0x348 */
     }
-    temp_a1 = arg0->fAC;
-    if (arg0->fAD != temp_a1) {
-        func_800322A8((u8 *)arg0, (s32) temp_a1, 0);
+    anim = rec->fAC;
+    if (rec->fAD != anim) {
+        func_800322A8((u8 *)rec, (s32) anim, 0);
     } else {
-        func_80032488(arg0);
+        func_80032488(rec);
     }
-    if (arg0->f00 & 2) {
-        func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+    if (rec->f00 & 2) {
+        func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
     }
-    func_80051B68((u8 *)arg0, 3, -1, 0);
+    func_80051B68((u8 *)rec, 3, -1, 0);
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
