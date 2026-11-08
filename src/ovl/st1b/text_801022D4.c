@@ -1481,7 +1481,7 @@ void func_80104EF4(ObjHdr *h) {
 /* Sets mask 0x42 of f00, calls func_8002F9C4(record, 0), sets the word f158 = 0x02000200 and the
  * word at +0x15C = 0x42100200, then f78, fAC, f0C, f48, f46, f44 and f09 = 0 and fAD = 0xFF.
  * Stores (u16)pos.y in the halfword sub_words points to and increments f08. */
-/* FUNCTIONAL: the original keeps sub_words (record + 0x328) in s1 across the call and stores pos.y through it; the typed f328 store addresses it from the record (cast halfword stores refused 2026-11-04). */
+/* FUNCTIONAL: the original keeps sub_words (record + 0x328) in s1 across the call and stores pos.y through it as a halfword (a cast halfword store through an s32 *; refused for MATCHING 2026-11-04). */
 #ifdef NON_MATCHING
 void func_80104FE4(StgRec *obj, s32 *sub_words) {
     obj->f00 |= 0x42;
@@ -1495,7 +1495,7 @@ void func_80104FE4(StgRec *obj, s32 *sub_words) {
     obj->f48 = 0;
     obj->f46 = 0;
     obj->f44 = 0;
-    obj->f328 = obj->pos.y;
+    *(u16 *)sub_words = obj->pos.y;
     obj->f09 = 0;
     obj->f08++;
 }
