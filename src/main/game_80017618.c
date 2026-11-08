@@ -186,7 +186,9 @@ s32 func_800177F8(s32 *first, s32 *last) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800177F8);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017820);
+u32 func_80017820(u32 limit) {
+    return PS1_SP_BELOW(limit);
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8001782C.c
@@ -211,7 +213,9 @@ void func_8001782C(s32 *src, s32 *dst) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001782C);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017860);
+void func_80017860(void) {
+    PS1_BREAK(1, 6);
+}
 
 void func_800176A4(void *src, void *dst, s32 count);
 
