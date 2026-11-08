@@ -1805,10 +1805,10 @@ void func_8010B320(u8 *rec) {
     func_800318D8(rec);
 }
 
-extern s16 D_800C3560;
-extern s16 D_800C3562;
-extern s16 D_800C3564;
-extern s16 D_800C356A;
+extern s16 D_800C3560[];
+extern s16 D_800C3562[];
+extern s16 D_800C3564[];
+extern s16 D_800C356A[];
 extern u8 D_800C3571;
 extern s8 D_800C356C;
 extern s8 D_800C356D[];
@@ -1829,10 +1829,10 @@ void func_8010B340(u8 *h) {
             D_800C356E = 3;
             D_800C356F = 1;
             D_800C356D[0] = 0;
-            D_800C3560 = -0xCA0;
-            D_800C3562 = -1;
-            D_800C3564 = 0x600;
-            D_800C356A = 0xC00;
+            D_800C3560[0] = -0xCA0;
+            D_800C3562[0] = -1;
+            D_800C3564[0] = 0x600;
+            D_800C356A[0] = 0xC00;
             D_800C3571 = 0xFF;
             D_800C3570 = 2;
             D_800C1B89[0] = 3;

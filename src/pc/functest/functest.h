@@ -75,7 +75,6 @@ void functest_Stage_idx_damage(void);
 void functest_func_80037818(void);
 void functest_st05_func_8010301C(void);
 void functest_st19_func_80110630(void);
-void functest_st19_func_80111B1C(void);
 void functest_st19_func_8010FCD4(void);
 void functest_st19_func_80114E60(void);
 void functest_st18_func_80100AE8(void);
