@@ -262,6 +262,8 @@ void func_8012047C(StgRec *r) {
 }
 
 /* The same function as st05's func_801241A8 (identical asm: tools/families.py). */
+/* Set-up: keeps pos at +0xAC, clears the rotation and motion words, sets f00 mask 0x06, calls func_8002F9C4, points f78/f10 at
+ * D_8012B8F8/D_8012B904 and starts at f08 3 when f0D is set, else 1. */
 void func_801205C4(StgRec *r) {
     /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
     *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
@@ -366,7 +368,7 @@ void func_801208B0(ObjHdr *hdr) {
 
 /* f00 |= 6, func_8002F9C4(r, NULL); f8C, f94 = 0x200; f9C = 0x200; f90, f98 = 0; then f9C's low halfword = 0x400; f08 += 1; RotMatrixYXZ(rot at +0x54, local matrix), MulMatrix2(local matrix, matrix at +0x8C). */
 void func_801208EC(StgRec *r) {
-    MATRIX sp10;
+    MATRIX rot;
 
     r->f00 |= 6;
     func_8002F9C4((u8 *)r, NULL);
@@ -377,8 +379,8 @@ void func_801208EC(StgRec *r) {
     r->f98 = 0;
     *(s16 *)&r->f9C = 0x400; /* PS1-layout: a halfword over the low half of f9C */
     r->f08 = r->f08 + 1;
-    RotMatrixYXZ((SVECTOR *)((u8 *)r + 0x54), &sp10); /* PS1-layout: an SVECTOR at +0x54 */
-    MulMatrix2(&sp10, (MATRIX *)((u8 *)r + 0x8C)); /* PS1-layout: a MATRIX at +0x8C */
+    RotMatrixYXZ((SVECTOR *)((u8 *)r + 0x54), &rot); /* PS1-layout: an SVECTOR at +0x54 */
+    MulMatrix2(&rot, (MATRIX *)((u8 *)r + 0x8C)); /* PS1-layout: a MATRIX at +0x8C */
 }
 
 /* st06 table handler for a child object. Reads its owner (fB8) and the owner's saved record: f14 holds the
@@ -628,6 +630,8 @@ void func_80121060(StgRec *rec) {
 }
 
 /* The same function as st08's func_80111248 (identical asm: tools/families.py). */
+/* While f0F is 1, spawns a kind-3 StgFx (func_80031618) copied from this record with rand offsets whenever f09 & 7 is 0, and
+ * adds rand() & 3 to f09. */
 void func_801211A0(StgRec *r) {
     StgFx *src_fx = (StgFx *)r;
     StgFx *fx;
@@ -678,6 +682,8 @@ void func_801212C8(StgRec *rec) {
 }
 
 /* The same function as st05's func_8012D2F4 (identical asm: tools/families.py). */
+/* While f09 < 7, spawns a kind-3 StgFx (func_80031618) copied from this record with rand offsets whenever f09 & 3 is 0, and
+ * adds rand() & 1 to f09; after that frees the record (func_80031988). */
 void func_80121378(StgRec *r) {
     StgFx *fx; /* every use of arg0 is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */
 
@@ -709,6 +715,8 @@ void func_80121378(StgRec *r) {
 }
 
 /* The same function as st08's func_8011154C (identical asm: tools/families.py). */
+/* While f0E is above 0, moves f1C/f20/f1E by small rand amounts (f1E also by f0F), counts f0E down, adds 2 to f24 and steps
+ * the colour word f18; at 0 frees the record (func_80031988). */
 void func_801214A4(StgRec *r) {
     if (*(s8 *)&((StgFx *)r)->f0E > 0) {
         ((StgFx *)r)->f1C = ((StgFx *)r)->f1C - (rand() & 3);
