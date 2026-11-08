@@ -151,8 +151,8 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80102F58(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115948[];
-/* The state handlers of D_80115948 and D_80115960 take the record, a byte block (the handlers' arg1[7]) and a halfword counter
- * array (the handlers' *arg2 and arg2[1]), which their dispatchers pass on. */
+/* The state handlers of D_80115948 and D_80115960 take the record, a byte block (the handlers' owner_bytes[7]) and a halfword counter
+ * array (the handlers' *counters and counters[1]), which their dispatchers pass on. */
 typedef void StgFn3(StgRec *, u8 *, s16 *);
 void func_80103028(StgRec *arg0, u8 *arg1, s16 *arg2);
 void func_80103098(StgRec *arg0, u8 *arg1, s16 *arg2);
@@ -509,25 +509,25 @@ void func_80107E04(StgRec *r) {
     }
 }
 
-/* Sets the byte at +0x107 to 0 when arg1 is nonzero, else to -1. */
-void func_80107ECC(u8 *arg0, u8 arg1) {
+/* Sets the byte at +0x107 to 0 when enable is nonzero, else to -1. */
+void func_80107ECC(u8 *rec, u8 enable) {
     /* PS1-layout: flag byte at +0x107 of an unidentified record, 0 or -1 */
-    if (arg1) {
-        *(s8 *)(arg0 + 0x107) = 0;
+    if (enable) {
+        *(s8 *)(rec + 0x107) = 0; /* PS1-layout: flag byte +0x107 */
     } else {
-        *(s8 *)(arg0 + 0x107) = -1;
+        *(s8 *)(rec + 0x107) = -1; /* PS1-layout: flag byte +0x107 */
     }
 }
 
-/* Sets the bytes at +0xFF and +0x103 to 0 when arg1 is nonzero, else to -1. */
-void func_80107EEC(u8 *arg0, u8 arg1) {
+/* Sets the bytes at +0xFF and +0x103 to 0 when enable is nonzero, else to -1. */
+void func_80107EEC(u8 *rec, u8 enable) {
     /* PS1-layout: flag bytes at +0xFF and +0x103 of an unidentified record, 0 or -1 */
-    if (arg1) {
-        *(s8 *)(arg0 + 0xFF) = 0;
-        *(s8 *)(arg0 + 0x103) = 0;
+    if (enable) {
+        *(s8 *)(rec + 0xFF) = 0; /* PS1-layout */
+        *(s8 *)(rec + 0x103) = 0; /* PS1-layout */
     } else {
-        *(s8 *)(arg0 + 0xFF) = -1;
-        *(s8 *)(arg0 + 0x103) = -1;
+        *(s8 *)(rec + 0xFF) = -1; /* PS1-layout */
+        *(s8 *)(rec + 0x103) = -1; /* PS1-layout */
     }
 }
 

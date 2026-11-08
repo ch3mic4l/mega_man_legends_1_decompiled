@@ -254,13 +254,13 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_801109A4);
  * pair (entry index i, the object's byte 1) is appended to D_8011A6D8. Other classes are
  * skipped; i counts every entry. After the loop the pair list is ended with -1, 0xFF, the record
  * bytes at +0x1C and +0x1D are set from hdr->h2 and hdr->h0, and f08 = 1. */
-void func_80110E64(StgRec *arg0) {
+void func_80110E64(StgRec *rec) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
-    StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)arg0 + 0x18)); /* PS1-layout: a word inside pos */
+    StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)rec + 0x18)); /* PS1-layout: a word inside pos */
     StgSpawnEnt *e = PS1_P(StgSpawnEnt, hdr->list);
     u8 *pair = D_8011A6D8;
-    u8 *w = (u8 *)arg0 + 0x14;
+    u8 *w = (u8 *)rec + 0x14;
 
     if (e->id != -1) {
         do {
@@ -341,7 +341,7 @@ void func_80110E64(StgRec *arg0) {
     w[8] = hdr->h2; /* PS1-layout: record +0x1C: the byte at the start of f1C */
     PS1_ORDER();
     w[9] = hdr->h0; /* PS1-layout: record +0x1D: a byte inside f1C */
-    arg0->f08 = 1;
+    rec->f08 = 1;
 }
 
 void func_801113A4(void);

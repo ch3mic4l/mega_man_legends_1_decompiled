@@ -1424,7 +1424,7 @@ The S9 bank open copies public program/tone metadata before the game's staging h
 | call | current HLE | evidence and remaining measurement |
 |---|---|---|
 | `SsSeqOpen(addr, vab)`, `SsSepOpen(addr, vab, n)` | validate header, resolution, nonzero tempo, meter and stream; return lowest free access below s_max, or -1 without allocation; bank must be 0..15; SEP count must be 1..t_max | [M] first SEP access 0; [P] formats; [A] allocator, invalid-input policy and opening before the bank is resident; S2 will measure |
-| `SsSeqPlay`, `SsSepPlay` | mode 1 starts/restarts, or resumes a paused cursor; mode 0 pauses and keys off; others ignored; repeats 1/2 mean one/two total plays, 0 infinite, negative treated as 1 | [M] recorded SEP `(0,0,1,1)`; [A] repeat/control details; S2 will measure |
+| `SsSeqPlay`, `SsSepPlay` | mode 1 starts a sequence; pause/resume is **unresolved** (S2's `b_pause` mode-0 call at t=8 did not stop the key-ons: `docs/sound-d9-study.md`), so no mode-0 or resume mapping is modelled; others ignored; repeats 1/2 mean one/two total plays, 0 infinite, negative treated as 1 | [M] recorded SEP `(0,0,1,1)`; [A] repeat/control details; S2 will measure |
 | `SsSepClose`, `SsSeqClose` | key off the access's voices and free the shared access number; unknown ignored | [R] callers; [A] shared table/close details; S2 will measure |
 | `func_80070114(acc)`, `_SsSndPlay_8007013c(acc, seq)` | stop all / one sequence and key off its voices; the next play restarts from the beginning | [R] callers; [A] stop semantics; S2 will measure |
 | `SsIsEos(acc, seq)` | 1 only while playing; 0 before play, while paused, after stop, EOT or close, and for invalid ids | [M] 1 during recorded playback; [A] transitions; S2 will measure |

@@ -132,7 +132,7 @@ void func_80112ED0(StgFx *h) {
     }
 }
 
-/* Walks i from 0x1F down to 0 calling func_800317AC(i) until it returns a record; sets that record's flag = 1 and kind = 0 and stops. Then calls func_800319F4(arg0). */
+/* Walks i from 0x1F down to 0 calling func_800317AC(i) until it returns a record; sets that record's flag = 1 and kind = 0 and stops. Then calls func_800319F4(rec). */
 void func_80112F64(ObjHdr *rec) {
     s32 i = 0x1F;
     u8 *p;
@@ -165,7 +165,7 @@ void func_80112FD0(ObjHdr *h) {
     }
 }
 
-/* Init: f54 = 0, f58 = 0, f64 = 0x40, f00 |= 6, func_8002F9C4(rec, 0), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210. pos.y = func_80048E6C(rec) and f20 = that value << 16. f78 = the address of D_801155EC and f10 = the address of D_801155E0. f44 = 0xA; f46, f48, f74, f308 and f30A = 0. Sets up the group at +0x310: the halfwords at +0x318 and +0x31A = -0x30 and -0x48, f31E = 0x48, f31C = 0, the word at +0x30C = 0x08880000; calls func_80036478(the address of f328, 0, -0x60); stores func_80113C18(&sp18, f56, the halfword at +0x318, the halfword at +0x31A, f31C) over the point at +0x310, then adds pos.x, pos.y and pos.z to its three halfwords. Last: f09 = 0 and f6E, fB0 and fB2 = byte 8 of the record at the address D_80098844[f02]. */
+/* Init: f54 = 0, f58 = 0, f64 = 0x40, f00 |= 6, func_8002F9C4(rec, 0), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210. pos.y = func_80048E6C(rec) and f20 = that value << 16. f78 = the address of D_801155EC and f10 = the address of D_801155E0. f44 = 0xA; f46, f48, f74, f308 and f30A = 0. Sets up the group at +0x310: the halfwords at +0x318 and +0x31A = -0x30 and -0x48, f31E = 0x48, f31C = 0, the word at +0x30C = 0x08880000; calls func_80036478(the address of f328, 0, -0x60); stores func_80113C18(&offset_pos, f56, the halfword at +0x318, the halfword at +0x31A, f31C) over the point at +0x310, then adds pos.x, pos.y and pos.z to its three halfwords. Last: f09 = 0 and f6E, fB0 and fB2 = byte 8 of the record at the address D_80098844[f02]. */
 #ifdef NON_MATCHING
 void func_8011309C(StgRec *rec) {
     StgPos offset_pos;
