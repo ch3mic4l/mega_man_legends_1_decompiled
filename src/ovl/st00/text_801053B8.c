@@ -351,31 +351,31 @@ void func_801053B8(StgRec *rec) {
 s32 func_8004B414(u8 *);
 
 /* Switch on state; s is the group at +0x348. 0xFF: returns while Sce_flag_test(the halfword at +0x37C) is 0; else f00 |= 2 and s->flags |= 6, then falls into 0. 0: state = 1, fAC = 4; when s->flags has mask 0x40: f44 = (the halfword at s+2 & 3) << 7, f46 = (1 - (the halfword at s+2 & 0x30)) << 4, f4E = (((the halfword at s+2 >> 3) & 6) + 1) << 4, and clears mask 0x40; otherwise f44 = 0x200, f46 = -0x100, f4E = 0x40 and f56 &= 0xFFF. Then s->f4 = 0x10, s->f6 = 0, the halfword at s+8 = 0, clears masks 0x28 of s->flags, falls into 2. 2: decrements s->f4; below 0 it sets state = 1, f44 = 0x88, f46 = -0xF0, f4E = 0x30; falls into 1. 1: nothing. Other states return. After the switch: func_8002FEA4(rec, f44, f46, 0), f46 += f4E, v = func_8004B414(rec); mask 0xF00 of v sets f44 = 0; mask 0x1000 of v increments s->f6, and on the first hit sets state = 2, fAC = 5, f44 = 0xF0, f46 = 0, f4E = 0, s->f4 = 2, on later hits s->flags |= 9. */
-void func_80105740(StgRec *arg0) {
-    StgTail348 *s = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+void func_80105740(StgRec *rec) {
+    StgTail348 *s = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
     s32 v;
 
-    switch (arg0->state) {
+    switch (rec->state) {
     case 0xFF:
-        if (Sce_flag_test(*(u16 *)((u8 *)arg0 + 0x37C)) == 0) { /* PS1-layout */
+        if (Sce_flag_test(*(u16 *)((u8 *)rec + 0x37C)) == 0) { /* PS1-layout */
             return;
         }
-        arg0->f00 |= 2;
+        rec->f00 |= 2;
         s->flags |= 6;
         /* fall through */
     case 0:
-        arg0->state = 1;
-        arg0->fAC = 4;
+        rec->state = 1;
+        rec->fAC = 4;
         if (s->flags & 0x40) {
-            arg0->f44 = (*(u16 *)((u8 *)s + 2) & 3) << 7; /* PS1-layout */
-            arg0->f46 = (s32)((u32)(-(*(u16 *)((u8 *)s + 2) & 0x30) + 1) << 4);
-            arg0->f4E = (((*(u16 *)((u8 *)s + 2) >> 3) & 6) + 1) << 4;
+            rec->f44 = (*(u16 *)((u8 *)s + 2) & 3) << 7; /* PS1-layout */
+            rec->f46 = (s32)((u32)(-(*(u16 *)((u8 *)s + 2) & 0x30) + 1) << 4);
+            rec->f4E = (((*(u16 *)((u8 *)s + 2) >> 3) & 6) + 1) << 4;
             s->flags &= 0xFFBF;
         } else {
-            arg0->f44 = 0x200;
-            arg0->f46 = -0x100;
-            arg0->f4E = 0x40;
-            arg0->f56 &= 0xFFF;
+            rec->f44 = 0x200;
+            rec->f46 = -0x100;
+            rec->f4E = 0x40;
+            rec->f56 &= 0xFFF;
         }
         s->f4 = 0x10;
         s->f6 = 0;
@@ -385,10 +385,10 @@ void func_80105740(StgRec *arg0) {
     case 2:
         s->f4 -= 1;
         if (s->f4 < 0) {
-            arg0->state = 1;
-            arg0->f44 = 0x88;
-            arg0->f46 = -0xF0;
-            arg0->f4E = 0x30;
+            rec->state = 1;
+            rec->f44 = 0x88;
+            rec->f46 = -0xF0;
+            rec->f4E = 0x30;
         }
         /* fall through */
     case 1:
@@ -396,20 +396,20 @@ void func_80105740(StgRec *arg0) {
     default:
         return;
     }
-    func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, 0);
-    arg0->f46 += arg0->f4E;
-    v = func_8004B414((u8 *)arg0);
+    func_8002FEA4((u8 *)rec, rec->f44, rec->f46, 0);
+    rec->f46 += rec->f4E;
+    v = func_8004B414((u8 *)rec);
     if (v & 0xF00) {
-        arg0->f44 = 0;
+        rec->f44 = 0;
     }
     if (v & 0x1000) {
         s->f6 += 1;
         if (s->f6 == 1) {
-            arg0->state = 2;
-            arg0->fAC = 5;
-            arg0->f44 = 0xF0;
-            arg0->f46 = 0;
-            arg0->f4E = 0;
+            rec->state = 2;
+            rec->fAC = 5;
+            rec->f44 = 0xF0;
+            rec->f46 = 0;
+            rec->f4E = 0;
             s->f4 = 2;
         } else {
             s->flags |= 9;
@@ -700,29 +700,29 @@ extern u32 D_8011C000[];
  * (func_80032488), scales the matrix when the group's flag 0x20 is set, runs func_8002C8CC with 0x30 and 0x200 and, with flag 8, copies the
  * 8 bytes at +0x180 to +0x354 and starts the effect func_800341BC on them. Clears the word +0x35C. */
 void func_801062EC(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *rec = (StgRec *)h;
     StgTail348 *s;
 
-    arg0->fAD = arg0->fAC;
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    arg0->f15E = 0x4210;
-    *(u16 *)((u8 *)arg0 + 0x34A) = rand(); /* PS1-layout */
-    PS1_FN(StgFn, D_8011C000[arg0->f08])(arg0);
-    s = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
-    if (arg0->fAD != *(u8 *)&arg0->fAC) {
-        func_800322A8((u8 *)arg0, *(u8 *)&arg0->fAC, 0);
+    rec->fAD = rec->fAC;
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
+    rec->f15E = 0x4210;
+    *(u16 *)((u8 *)rec + 0x34A) = rand(); /* PS1-layout */
+    PS1_FN(StgFn, D_8011C000[rec->f08])(rec);
+    s = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
+    if (rec->fAD != *(u8 *)&rec->fAC) {
+        func_800322A8((u8 *)rec, *(u8 *)&rec->fAC, 0);
     } else {
-        func_80032488(arg0);
+        func_80032488(rec);
     }
     if (s->flags & 0x20) {
-        ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x208), (VECTOR *)((u8 *)s + 0x34)); /* PS1-layout */
+        ScaleMatrix((MATRIX *)((u8 *)rec + 0x208), (VECTOR *)((u8 *)s + 0x34)); /* PS1-layout */
     }
-    func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+    func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
     if (s->flags & 8) {
-        *(P8 *)((u8 *)s + 0xC) = *(P8 *)((u8 *)arg0 + 0x180); /* PS1-layout */
-        func_800341BC((u8 *)s + 0xC, 0x50, 0, 0x8000, ((u8 *)arg0)[1], (u8 *)s + 0x14, *(u16 *)((u8 *)s + 8) | 0x4880000, 0x800000, 0x80);
+        *(P8 *)((u8 *)s + 0xC) = *(P8 *)((u8 *)rec + 0x180); /* PS1-layout */
+        func_800341BC((u8 *)s + 0xC, 0x50, 0, 0x8000, ((u8 *)rec)[1], (u8 *)s + 0x14, *(u16 *)((u8 *)s + 8) | 0x4880000, 0x800000, 0x80);
     }
     *(u32 *)((u8 *)s + 0x14) = 0;
 }
@@ -780,36 +780,36 @@ s32 func_8003648C(void *, u8 *);
  * set it calls func_80106800(record). Then it calls the handler D_8011C00C[f09], and decrements the halfword at +0xA of the group when that is
  * not 0. With group flag mask 0x01: f09 0 -> f09 = 1 and the halfword at +0xA of the record cleared; f09 1 -> f02 = 3, f03 = 0x40, the word at +8
  * and the halfword at +0xA of the record cleared; any other f09 -> the halfword at +0xA cleared; then mask 0x01 of the group flags is cleared. */
-void func_80106584(StgRec *arg0) {
-    StgTail348 *s = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+void func_80106584(StgRec *rec) {
+    StgTail348 *s = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
-    if ((s->flags & 0x40) && func_8003648C((u8 *)arg0 + 0x36C, (u8 *)arg0) != 0) {
+    if ((s->flags & 0x40) && func_8003648C((u8 *)rec + 0x36C, (u8 *)rec) != 0) {
         s->flags |= 0x10;
     } else {
         s->flags &= 0xFFEF;
     }
     if (s->flags & 2) {
-        func_80106800(arg0);
+        func_80106800(rec);
     }
-    PS1_FN(StgFn, D_8011C00C[arg0->f09])(arg0);
+    PS1_FN(StgFn, D_8011C00C[rec->f09])(rec);
     if (*(s16 *)((u8 *)s + 0xA) != 0) {
         *(s16 *)((u8 *)s + 0xA) -= 1; /* PS1-layout */
     }
     if (s->flags & 1) {
         /* f09 is read again here (the state step above may have changed it); a local copy taken before the call does not match (formlint) */
-        switch (arg0->f09) {
+        switch (rec->f09) {
         case 0:
-            arg0->f09 = 1;
-            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B */
+            rec->f09 = 1;
+            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
             break;
         case 1:
-            arg0->f02 = 3;
-            arg0->f03 = 0x40;
-            *(u32 *)((u8 *)arg0 + 8) = 0; /* PS1-layout: f08 to f0B */
-            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B */
+            rec->f02 = 3;
+            rec->f03 = 0x40;
+            *(u32 *)((u8 *)rec + 8) = 0; /* PS1-layout: f08 to f0B */
+            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
             break;
         default:
-            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B */
+            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
             break;
         }
         s->flags &= 0xFFFE;
