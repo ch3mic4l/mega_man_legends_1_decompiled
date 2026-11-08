@@ -12,6 +12,7 @@
 #include "scene.h"
 #include "gte.h"
 #include "ovl/stgrec.h"
+#include "ovl/stgnear.h"
 #include "objhdr.h"
 #include "stgspawn.h"
 #include "stagedata.h"
@@ -2253,35 +2254,34 @@ void func_80032304(u8 *, s32, s32);
  * D_8011C178): remembers the animation (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random
  * halfword at +0x4E2, runs the handler, restarts the animation (func_80032304) if it changed it or else steps it (func_80032538), copies the group's halfword +0x38 to
  * scratchpad 0x13C, runs func_8003346C, func_8002C8CC with 0x80 and 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 8, copies the 8 bytes at
- * +0x180 to +0x4EC and starts the effect func_800341BC on them. Clears the word +0x4F4. */
+ * +0x180 to +0x4EC and starts the effect func_800341BC on them. Clears the word +0x4F4. The group is the typed StgNear4E0 sub-record (D7 ruling 2026-10-26). */
 void func_8010A68C(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    u8 *grp;
+    StgNear4E0 *grp;
 
     obj->fAD = obj->fAC;
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->f15E = 0x4210;
-    *(u16 *)((u8 *)obj + 0x4E2) = rand(); /* PS1-layout */
+    ((StgNear4E0 *)((u8 *)obj + 0x4E0))->f02 = rand(); /* PS1-layout */
     PS1_FN(StgFn, D_8011C178[obj->f08])(obj);
-    grp = (u8 *)obj + 0x4E0; /* PS1-layout */
+    grp = (StgNear4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
     if (obj->fAD != *(u8 *)&obj->fAC) {
         func_80032304((u8 *)obj, *(u8 *)&obj->fAC, 0);
     } else {
         func_80032538(obj);
     }
-    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13C)) = *(u16 *)(grp + 0x38); /* PS1-layout */
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13C)) = grp->f38;
     func_8003346C((u8 *)obj);
     if (obj->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0x80, 0x200, 0);
     }
-    if ((obj->f00 & 1) && (*(u16 *)grp & 8)) {
-        *(P8 *)(grp + 0xC) = *(P8 *)((u8 *)obj + 0x180); /* PS1-layout */
-        /* PS1-layout: group offsets +0xC, +0x14 and +8 */
-        func_800341BC(grp + 0xC, 0x50, 0, 0x8000, ((u8 *)obj)[1], grp + 0x14, *(u16 *)(grp + 8) | 0x5880000, 0x800000, 0);
+    if ((obj->f00 & 1) && (grp->flags & 8)) {
+        grp->pos = obj->f180[0];
+        func_800341BC((u8 *)&grp->pos, 0x50, 0, 0x8000, obj->f01, (u8 *)grp + 0x14 /* PS1-layout */, grp->attr | 0x5880000, 0x800000, 0);
     }
-    *(u32 *)(grp + 0x14) = 0; /* PS1-layout */
+    grp->f14 = 0;
 }
 
 extern u8 D_8011C1B4[];
