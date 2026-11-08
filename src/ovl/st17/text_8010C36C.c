@@ -932,13 +932,11 @@ extern s16 D_800BBCF8[];
  * 0x04 in the byte at +0x140 if it is clear and the word at +0x144 is nonzero. With mask 0x40 set
  * in +0x14 and (+0x18 & 0x3F) zero, zeroes +0x18 and sets mask 0x01 in +0x14. Last pos.y = (+0x1C)
  * + (D_800BBCF8[+0x18 & 0x3F] * 0x400 >> 16) and f20 = pos.y << 16. */
-#ifdef NON_MATCHING
 void func_8010D6EC(StgRec *obj, StgSubTail *sub) {
     StgCounters *ctr = (StgCounters *)sub; /* PS1-layout: the table passes the record as StgSubTail; this function views it as the counter record */
     s32 sel = -1;
     s32 y;
     s32 flags;
-    u16 base; /* narrow: the base is read into a halfword local first so the stores to +0x18 and +0x1C come after both loads (widening it to s32 changes 1 line) */
 
     if (obj->state == 0) {
         ctr->f144 = 0;
@@ -947,11 +945,9 @@ void func_8010D6EC(StgRec *obj, StgSubTail *sub) {
         } else {
             ctr->f13D += 1;
         }
-        /* device: carry temp across a store, refused 2026-11-02 */
-        base = obj->pos.y;
-        flags = ctr->f14;
+        ctr->f1C = obj->pos.y;
         ctr->f18 = 0;
-        ctr->f1C = base;
+        flags = ctr->f14;
         if (flags & 0x40) {
             ctr->f14 = flags | 1;
             return;
@@ -994,13 +990,11 @@ void func_8010D6EC(StgRec *obj, StgSubTail *sub) {
     obj->pos.y = y;
     obj->f20 = (u32)y << 0x10;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010D6EC);
-#endif
 
 /* Sibling of func_8010D6EC on the same counter record, a 0xC0-step ramp: at state 0 saves pos.y in +0x1C, clears +0x18 and bumps
  * the byte +0x13E (mask 0x40 of +0x14 set: ORs 1 into it and returns). Then +0x18 counts up; below 0xC0 each multiple of 24
  * calls func_8010EFC8 with its index, at 0x100 it restarts and calls func_8010ECD4. pos.y = +0x1C + a table wave. */
+#ifdef NON_MATCHING
 void func_8010D908(StgRec *obj, StgSubTail *sub) {
     StgCounters *ctr = (StgCounters *)sub; /* PS1-layout: the table passes the record as StgSubTail; this function views it as the counter record */
     s32 sel = -1;
@@ -1009,6 +1003,7 @@ void func_8010D908(StgRec *obj, StgSubTail *sub) {
     u16 base; /* narrow: the stores to +0x18 and +0x1C come after the loads of +0x16 and +0x14; widening it to u32 or s32 changes 1 line */
 
     if (obj->state == 0) {
+        /* device: carry temp across a store, refused 2026-11-02 */
         base = obj->pos.y;
         ctr->f13E += 1;
         flags = ctr->f14;
@@ -1040,6 +1035,9 @@ void func_8010D908(StgRec *obj, StgSubTail *sub) {
     obj->pos.y = y;
     obj->f20 = (u32)y << 0x10;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010D908);
+#endif
 
 /* The effect-owner record: the two effect records it spawned (by address, at +4 and +8) and the sway counters (PS1-layout, 0x144 bytes viewed). */
 typedef struct {
