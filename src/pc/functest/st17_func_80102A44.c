@@ -47,7 +47,7 @@ static void run_case(void (*fn)(void *,s32),u8 *tab,u32 k){
         u16 life=(u16)seed; /* life 0..79: indexes the whole table */
         for(i=0;i<TAB;i++)tab[i]=(u8)(seed*37u+i*11u+ph);
         for(i=0;i<16;i++)r[i]=(u8)(seed*17u+i*29u+3u);
-        r[4]=phases[ph];put16(r,6,life);
+        r[4]=phases[ph];put16(r,6,life); /* PS1-layout: phase, life */
         for(i=0;i<40;i++)pk[i]=(u8)(seed*5u+i*13u+1u);
         memcpy(pre_rec,r,16);memcpy(pre_pkt,pk,40);
         for(i=0;i<16;i++)new_rec[i]=(u8)(seed*71u+i*23u+0x81u);
