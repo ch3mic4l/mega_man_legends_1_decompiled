@@ -770,8 +770,7 @@ void func_80104030(u8 *h) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout; word store then the overlapping f15E store, as in func_80107700 */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
     rec->f54 = 0;
     rec->f58 = 0;
@@ -2537,7 +2536,6 @@ extern u8 D_80116138[];
  * of D_80116138. pos.y = func_80048E6C(rec) with f20 = (u32)(s16)pos.y << 16; f360 = 0xA, f44 =
  * 0x80; clears f6E, fB0, fB2, f10, f362, f364, f74, the words at +0x348 and +0x34C, f46, f48 and
  * the word at +0x350; the word at f354 = 0x80; f09 = 0 and f0C = 0. */
-#ifdef NON_MATCHING
 void func_80107700(StgRec *r) {
     s32 h;
 
@@ -2547,8 +2545,7 @@ void func_80107700(StgRec *r) {
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
     r->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout; word store over the halfword pair, f15E is written next; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
     r->f78 = PS1_A(D_80116138);
     h = func_80048E6C((u8 *)r);
@@ -2572,6 +2569,3 @@ void func_80107700(StgRec *r) {
     r->f09 = 0;
     r->f0C = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_80107700);
-#endif

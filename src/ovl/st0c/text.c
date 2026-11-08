@@ -2757,7 +2757,6 @@ extern u8 D_8010D65C[];
  * func_80048E6C(rec) gives pos.y = h and f20 = (s16)h << 16; f360 = 0xA, f44 = 0x80; f6E, fB0,
  * fB2, f10, f362, f364, f74, f46, f48, f09, f0C = 0; the words at sub (+0x348), sub f4 (+0x34C)
  * and +0x350 = 0; the word at f354 = 0x80. */
-#ifdef NON_MATCHING
 void func_80105794(StgRec *rec) {
     s32 h;
 
@@ -2767,8 +2766,7 @@ void func_80105794(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout; word store over the halfword pair, f15E is written next; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
     rec->f78 = PS1_A(D_8010D65C);
     h = func_80048E6C((u8 *)rec);
@@ -2792,6 +2790,3 @@ void func_80105794(StgRec *rec) {
     rec->f09 = 0;
     rec->f0C = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80105794);
-#endif

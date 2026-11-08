@@ -1630,7 +1630,6 @@ extern u8 D_8010E710[];
  * = the address of D_8010E710, sets mask 0x02 of f00 and calls func_8002F9C4(record, NULL). Sets
  * the word f158 = 0x02000200, the word at +0x15C = 0x200 and then f15E = 0x4210. h =
  * func_80048E6C(record) is stored in pos.y and, shifted left by 16 as an s16, in f20. */
-#ifdef NON_MATCHING
 void func_80105408(StgRec *obj) {
     s32 h;
 
@@ -1640,8 +1639,7 @@ void func_80105408(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout; word store over the halfword pair, f15E is written next; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f78 = PS1_A(D_8010E710);
     h = func_80048E6C((u8 *)obj);
@@ -1665,6 +1663,3 @@ void func_80105408(StgRec *obj) {
     obj->f09 = 0;
     obj->f0C = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801022D4", func_80105408);
-#endif
