@@ -694,7 +694,12 @@ extern u8 D_80114768[];
 void func_8010A3C0(StgRec *arg0);
 extern u8 D_80114764[];
 extern u32 D_8011487C[];
-/* The same function as st06's func_8011B5F0 (identical asm: tools/families.py). */
+/* Init from the 0x2C-byte descriptor row f03 (from D_80114748): clears the words +0xBC..+0xC8, sets f00
+ * mask 0x06, f78 = D_80114758 + f03 * 0x2C, and stores at +0xCC the VectorNormal of the +0x8C matrix
+ * applied to (0, 0, -0x1000); f44..f48 and f4C..f50 are that times the row's D_8011474A/D_8011474C
+ * halfwords >> 4. Calls func_8002F9C4, copies pos into +0xAC, f1C..f24, fix2/pos2 and the trail, adds 1
+ * to f08, sets f0B from the row, then calls func_8010A3C0 and the handler D_8011487C[D_80114764 row].
+ * The same function as st06's func_8011B5F0 (identical asm: tools/families.py). */
 void func_80109AA8(StgRec *obj) {
     SVECTOR sv;
     VECTOR dir;
@@ -1801,7 +1806,11 @@ void func_8010C05C(StgRec *obj) {
 }
 
 extern s32 D_8008CACC[];
-/* The same function as st05's func_80127F58 (identical asm: tools/families.py). */
+/* A state machine on the player record: state 0 sets its f09 to 0x10, 1 calls
+ * func_8005382C(0, D_8008CACC[f0B], -1), 2 waits for mask 0x08000000 of D_80098A58 to clear, and 3 waits
+ * for func_8003A13C() == 0, clears the player's f184/f09/+0xA and sets f08 = 1, f09 = state = 0.
+ * A player f09 of 0xB or 0xC calls Moji_work_stop_all and ends the same way.
+ * The same function as st05's func_80127F58 (identical asm: tools/families.py). */
 void func_8010C098(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
