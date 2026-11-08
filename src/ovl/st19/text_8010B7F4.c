@@ -890,7 +890,7 @@ typedef struct {
     u32 f4C;      /* 0x4C */
 } St05Orb;
 PS1_LAYOUT(St05Orb, 0x50);
-#define ORB ((St05Orb *)arg0)
+#define ORB ((St05Orb *)rec)
 extern u8 D_80118274[];
 void func_80031A4C(u8 *arg0);
 /* Init: f00 |= 6, func_8002F9C4(rec, rec + 3), matrix words m[0..7] = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0,
@@ -898,7 +898,7 @@ void func_80031A4C(u8 *arg0);
  * f08++. If Game_stage == 0x105, with t = f0D * 4: if Sce_flag_test(t + 0x681), func_80031A4C(rec) and return;
  * else if Sce_flag_test(t + 0x682), f0C |= 2, f03 += 4 and func_8002F9C4(rec, rec + 3); else if
  * Sce_flag_test(t + 0x683), f0C |= 1. */
-void func_8010C950(StgRec *arg0) {
+void func_8010C950(StgRec *rec) {
     /* unused frame slot shared with the sibling functions func_8010DA30, func_8010E404 (in this unit): the same 48 B frame, registers saved at sp+32/36/40/44, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original keeps 16 bytes of locals here (frame 0x30) */
     s32 t;
@@ -1446,12 +1446,12 @@ void func_8010D718(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80118290[obj->f08])(obj);
 }
 
-#define ORB ((St05Orb *)arg0)
+#define ORB ((St05Orb *)rec)
 extern u8 D_801182B4[];
 /* Init on ORB: f00 |= 6; if f03 == 0, f44 = f3E and f3E = 0. func_8002F9C4(ORB, ORB + 3), matrix words m[0..7] =
  * 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0, RotMatrixY(f0F << 6, m), f40 = 0x808080, f10 = D_801182B4,
  * f48 = f4C = 0, f08++. */
-void func_8010D754(StgRec *arg0) {
+void func_8010D754(StgRec *rec) {
     /* unused frame slot shared with the sibling functions func_8010E320 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: 16 bytes of locals in the original (frame 0x28) */
     s32 h;
@@ -2387,9 +2387,12 @@ void func_8010F354(StgRec *h) {
     func_80031988((u8 *)h);
 }
 
-/* The same function as st05's func_8012D2F4 (identical asm: tools/families.py). */
+/* While f09 < 7: when f09 & 3 is 0 takes a record from func_80031618 and fills it as kind 3 from
+ * this one's f2, f3, f0C..f0F and f1C/f1E/f20 (minus rand() parts), then adds rand() & 1 to f09.
+ * From f09 7 on calls func_80031988(r).
+ * The same function as st05's func_8012D2F4 (identical asm: tools/families.py). */
 void func_8010F404(StgRec *r) {
-    StgFx *fx; /* every use of arg0 is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */
+    StgFx *fx; /* every use of r is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */
 
     if (((StgFx *)r)->f09 < 7U) {
         if (!(((StgFx *)r)->f09 & 3)) {
