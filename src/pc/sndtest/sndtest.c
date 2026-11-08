@@ -31,6 +31,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 static int n_checks, n_failed;
 
@@ -893,6 +894,8 @@ static int replay_load(const char *dir, u32 addr, const char *file, unsigned lon
 /* Which sequences play after a tick, as a bit per (access, sequence) pair: a change prints `play` or `eos` with the tick. */
 #define PC_SND_REPLAY_ACCESSES 32
 static u32 replay_playing[PC_SND_REPLAY_ACCESSES];
+/* One more than the tick of each pair's first `eos` (0: none yet), for the `eos TICK ACC SEQ` expectations. */
+static unsigned replay_eos_at[PC_SND_REPLAY_ACCESSES][32];
 
 static void replay_eos_scan(FILE *trace, unsigned tick) {
     s32 acc, seq, max = pc_snd_seq_table_max();
@@ -903,6 +906,9 @@ static void replay_eos_scan(FILE *trace, unsigned tick) {
 
             if (now != (replay_playing[acc] & bit)) {
                 fprintf(trace, "%s %u %d %d\n", now ? "play" : "eos", tick, (int)acc, (int)seq);
+                if (!now && !replay_eos_at[acc][seq]) {
+                    replay_eos_at[acc][seq] = tick + 1;
+                }
                 replay_playing[acc] ^= bit;
             }
         }
@@ -953,6 +959,8 @@ static int replay(const char *in_path, const char *out_path, const char *bank_di
     SpuVoiceAttrRecord next_attr = {0};
     int have_attr = 0;
     u32 want_attr_addr = 0;
+    unsigned want_eos[64][3];
+    int eos_wants = 0, eos_bad = 0;
 
     if (!in || !out || (trace_path && !trace)) {
         fprintf(stderr, "pc-sndtest: cannot open %s: %s\n", !in ? in_path : !out ? out_path : trace_path, strerror(errno));
@@ -961,6 +969,7 @@ static int replay(const char *in_path, const char *out_path, const char *bank_di
     pc_snd_reset();
     pc_spu_reset();
     memset(replay_playing, 0, sizeof(replay_playing));
+    memset(replay_eos_at, 0, sizeof(replay_eos_at));
     replay_on[0] = replay_off[0] = 0;
     pc_spu_observe_keys(replay_keys);
     while (fgets(line, sizeof(line), in)) {
@@ -977,6 +986,18 @@ static int replay(const char *in_path, const char *out_path, const char *bank_di
                 }
                 head = PS1_P(u8, addr);
                 loaded++;
+                continue;
+            }
+            /* `eos TICK ACC SEQ` (a trace's own eos line): the pair's first end must come at that tick; checked at the end. */
+            if (sscanf(line, "eos %u %u %u", &tick, &mask, &want_addr) == 3) {
+                if (!trace || eos_wants == 64 || mask >= PC_SND_REPLAY_ACCESSES || want_addr >= 32) {
+                    fprintf(stderr, "pc-sndtest: bad eos line (needs --trace, at most 64): %s", line);
+                    return 2;
+                }
+                want_eos[eos_wants][0] = tick;
+                want_eos[eos_wants][1] = mask;
+                want_eos[eos_wants][2] = want_addr;
+                eos_wants++;
                 continue;
             }
             if (sscanf(line, "tick %u %x %x", &tick, &want_off, &want_on) == 3) {
@@ -1149,8 +1170,20 @@ static int replay(const char *in_path, const char *out_path, const char *bank_di
     fclose(in);
     pc_spu_observe_keys(NULL);
     if (trace) {
-        fprintf(trace, "summary calls %d loads %d ticks %d tick_mismatches %d attrs %d attr_mismatches %d\n", n, loaded, ticks,
-                tick_bad, attrs, attr_bad);
+        int i;
+
+        for (i = 0; i < eos_wants; i++) {
+            unsigned got = replay_eos_at[want_eos[i][1]][want_eos[i][2]];
+            int bad = got != want_eos[i][0] + 1;
+            char at[16];
+
+            snprintf(at, sizeof(at), got ? "%u" : "none", got - 1);
+            fprintf(trace, "want eos %u %u %u native %s%s\n", want_eos[i][0], want_eos[i][1], want_eos[i][2], at,
+                    bad ? " mismatch" : "");
+            eos_bad += bad;
+        }
+        fprintf(trace, "summary calls %d loads %d ticks %d tick_mismatches %d attrs %d attr_mismatches %d eos_wants %d "
+                "eos_mismatches %d\n", n, loaded, ticks, tick_bad, attrs, attr_bad, eos_wants, eos_bad);
     }
     if (fclose(out) != 0 || (trace && fclose(trace) != 0)) {
         fprintf(stderr, "pc-sndtest: cannot write %s\n", out_path);
@@ -1158,10 +1191,140 @@ static int replay(const char *in_path, const char *out_path, const char *bank_di
     }
     printf("pc-sndtest: replayed %d calls", n);
     if (trace) {
-        printf(", %d ticks (%d with other masks), %d SE key ons (%d differ)", ticks, tick_bad, attrs, attr_bad);
+        printf(", %d ticks (%d with other masks), %d SE key ons (%d differ), %d EOS expected (%d differ)", ticks, tick_bad, attrs,
+               attr_bad, eos_wants, eos_bad);
     }
     printf("\n");
     return 0;
+}
+
+/* Writes N bytes to DIR/NAME. 0 or -1. */
+static int syn_write(const char *dir, const char *name, const void *data, size_t n) {
+    char path[1024];
+    FILE *f;
+    int ok;
+
+    snprintf(path, sizeof(path), "%s/%s", dir, name);
+    f = fopen(path, "wb");
+    if (!f) {
+        return -1;
+    }
+    ok = fwrite(data, 1, n, f) == n;
+    return fclose(f) == 0 && ok ? 0 : -1;
+}
+
+/* Reads up to N-1 bytes of DIR/NAME as a string ("" when missing). */
+static void syn_read(const char *dir, const char *name, char *buf, size_t n) {
+    char path[1024];
+    FILE *f;
+    size_t got = 0;
+
+    snprintf(path, sizeof(path), "%s/%s", dir, name);
+    f = fopen(path, "rb");
+    if (f) {
+        got = fread(buf, 1, n - 1, f);
+        fclose(f);
+    }
+    buf[got] = '\0';
+}
+
+/* The S12 replay on a built-in bank and score: one program with one tone (VAG 1, 8 bytes) and a one-record SEP that keys on note 60
+ * at delta 0, keys it off 2 ticks later and ends 2 ticks after that. Natively the note keys voice 0 on in tick 1 and off in tick 2,
+ * and the sequence ends in tick 4. The script records tick 2 without the key off and expects the end once in tick 4 and once in
+ * tick 5, so the trace must count one tick mismatch and one EOS mismatch; the `ret` lines must keep the script's call order. */
+static void test_replay_synthetic(void) {
+    /* PS1-layout: VH as in seqtest.c with one program block (tones +0x820, VAG sizes +0xA20, head 0xC20); SEP record +6. */
+    static const u8 events[] = {0, 0x90, 60, 127, 2, 60, 0, 2, 0xFF, 0x2F, 0};
+    static u8 vh[0xC20];
+    u8 sep[6 + 13 + sizeof(events)], *r = sep + 6, *t = vh + 0x820;
+    static const char script[] =
+        "load 80100000 vh 0 3104\n"
+        "call 1 SsVabOpenHeadSticky 80100000 0 2000 0\n"
+        "call 2 SsSetTableSize 0 4 4 0\n"
+        "call 3 SsSetReservedVoice 3 0 0 0\n"
+        "load 80150000 sep 0 30\n"
+        "call 4 SsSepOpen 80150000 0 1 0\n"
+        "call 5 SsIsEos 0 0 0 0\n"
+        "call 6 SsSepPlay 0 0 1 1\n"
+        "call 7 SsIsEos 0 0 0 0\n"
+        "tick 1 0 1\n"
+        "call 9 SsIsEos 0 0 0 0\n"
+        "tick 2 0 0\n"
+        "call 8 SsIsEos 0 0 0 0\n"
+        "tick 3 0 0\n"
+        "tick 4 0 0\n"
+        "call 10 SsIsEos 0 0 0 0\n"
+        "eos 4 0 0\n"
+        "eos 5 0 0\n";
+    static const char want_out[] = "ret 1 0\nret 2 void\nret 3 3\nret 4 0\nret 5 0\nret 6 void\nret 7 1\nret 9 1\nret 8 1\n"
+                                   "ret 10 0\n";
+    char dir[512], out[1024], trace[2048];
+    const char *tmp = getenv("TMPDIR");
+    size_t i;
+
+    snprintf(dir, sizeof(dir), "%s/pc_sndtest.XXXXXX", tmp && *tmp ? tmp : "/tmp");
+    if (!mkdtemp(dir)) {
+        EQ(errno, 0);
+        return;
+    }
+    memset(vh, 0, sizeof(vh));
+    memcpy(vh, "pBAV", 4);
+    put32(vh + 12, sizeof(vh) + 64);
+    put16(vh + 18, 1);
+    put16(vh + 22, 1);
+    vh[24] = 127;
+    vh[25] = 64;
+    vh[0x20] = 1;
+    vh[0x21] = 127;
+    vh[0x24] = 64;
+    t[2] = 127;
+    t[3] = 64;
+    t[4] = 60;
+    t[7] = 127;
+    t[12] = 2;
+    t[13] = 12;
+    put16(t + 22, 1);
+    put16(vh + 0xA20 + 2, 8);
+    memcpy(sep, "pQES\0\0", 6);
+    memset(r, 0, 13);
+    r[3] = 60;                                           /* resolution, big-endian */
+    r[4] = 1000000 >> 16;                                /* tempo, 3 bytes big-endian */
+    r[5] = 1000000 >> 8 & 0xFF;
+    r[6] = 1000000 & 0xFF;
+    r[7] = 4;
+    r[8] = 2;
+    r[12] = sizeof(events);                              /* size, 4 bytes big-endian */
+    memcpy(r + 13, events, sizeof(events));
+    EQ(sizeof(sep), 30);
+    EQ(syn_write(dir, "vh", vh, sizeof(vh)), 0);
+    EQ(syn_write(dir, "sep", sep, sizeof(sep)), 0);
+    EQ(syn_write(dir, "in", script, sizeof(script) - 1), 0);
+    {
+        char in_path[1024], out_path[1024], trace_path[1024];
+
+        snprintf(in_path, sizeof(in_path), "%s/in", dir);
+        snprintf(out_path, sizeof(out_path), "%s/out", dir);
+        snprintf(trace_path, sizeof(trace_path), "%s/trace", dir);
+        EQ(replay(in_path, out_path, dir, trace_path), 0);
+    }
+    syn_read(dir, "out", out, sizeof(out));
+    syn_read(dir, "trace", trace, sizeof(trace));
+    EQ(strcmp(out, want_out), 0);                        /* call order kept, the IsEos values follow the ticks */
+    EQ(strstr(trace, "tick 1 off 000000 on 000001\n") != NULL, 1);
+    EQ(strstr(trace, "tick 2 off 000001 on 000000 mismatch want off 000000 on 000000\n") != NULL, 1);
+    EQ(strstr(trace, "eos 4 0 0\n") != NULL, 1);
+    EQ(strstr(trace, "want eos 4 0 0 native 4\n") != NULL, 1);
+    EQ(strstr(trace, "want eos 5 0 0 native 4 mismatch\n") != NULL, 1);
+    EQ(strstr(trace, "ticks 4 tick_mismatches 1 ") != NULL, 1);
+    EQ(strstr(trace, "eos_wants 2 eos_mismatches 1\n") != NULL, 1);
+    for (i = 0; i < 5; i++) {
+        static const char *const names[] = {"vh", "sep", "in", "out", "trace"};
+        char path[1024];
+
+        snprintf(path, sizeof(path), "%s/%s", dir, names[i]);
+        EQ(unlink(path), 0);
+    }
+    EQ(rmdir(dir), 0);
 }
 
 int main(int argc, char **argv) {
@@ -1203,6 +1366,7 @@ int main(int argc, char **argv) {
     test_names();
     pc_sndtest_sequences();
     test_head_outside_ram();
+    test_replay_synthetic();
     if (n_failed) {
         printf("pc-sndtest: FAIL (%d of %d checks)\n", n_failed, n_checks);
         return 1;
