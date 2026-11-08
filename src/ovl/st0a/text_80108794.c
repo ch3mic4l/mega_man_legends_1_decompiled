@@ -1833,14 +1833,14 @@ s32 func_80048E6C(u8 *arg0);
  * word at 0x15C = 0x180, f15E = 0x4210, f78 = 0. pos.y = func_80048E6C(rec) - 0x64 (f20 gets it shifted left by 16) and pos is copied to 0x364. f6E, fB0,
  * fB2 = 0, f44 = 0x10, f46 and f48 = 0, the halfword at 0x34C = (rand() & 0x7F) | 1, then func_800322A8(rec, 0, 0), f08 = 1, f0B = 0. */
 void func_8010B938(StgRec *r) {
-    s16 new_y;
+    s32 new_y;
 
     r->f54 = 0;
     r->f56 = 0;
     r->f58 = 0;
     r->f64 = 0x80;
     r->f00 |= 2;
-    r->f66 = (s16) ((rand() & 0xF) - 8);
+    r->f66 = (rand() & 0xF) - 8;
     func_8002F9C4((u8 *)r, NULL);
     r->f158 = 0x01800180;
     STG_SET_SCALEZ_COLOUR(r, 0x180, 0);
@@ -1856,7 +1856,7 @@ void func_8010B938(StgRec *r) {
     r->f44 = 0x10;
     r->f46 = 0;
     r->f48 = 0;
-    *(s16 *)((u8 *)r + 0x34C) = (s16) ((rand() & 0x7F) | 1); /* PS1-layout */
+    *(s16 *)((u8 *)r + 0x34C) = (rand() & 0x7F) | 1; /* PS1-layout */
     func_800322A8((u8 *)r, 0, 0);
     r->f08 = 1;
     r->f0B = 0;
@@ -1963,7 +1963,7 @@ void func_8010BC6C(StgRec *r) {
  * 0x20 to f56; the halfword at 0x500 is then incremented in every state-3 pass (also when it was not below 0x40). Finally, when fAC differs from fAD it calls func_800322A8(rec, fAC, 0), else func_80032488(rec). */
 void func_8010BCC0(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
-    u8 cur;
+    u32 cur;
 
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
@@ -1989,7 +1989,7 @@ void func_8010BCC0(ObjHdr *h) {
         break;
     case 3:
         if (*(s16 *)((u8 *)rec + 0x500) < 0x40) { /* PS1-layout */
-            u16 x = rec->pos.x - 4;
+            u16 x = rec->pos.x - 4; /* NEEDED (formlint): local x: u16 -> u32 or s32: 1 differing line each. */
 
             rec->pos.x = x;
             rec->f1C = (u32)x << 16;

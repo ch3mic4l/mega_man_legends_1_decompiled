@@ -2444,16 +2444,16 @@ extern s32 D_800C4C58;
  * func_80032488(rec). */
 void func_80107428(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
-    s16 v44;
+    s16 v44; /* NEEDED (formlint): local v44: s16 -> s32: 15 differing lines, size 524 -> 520 B. */
     s32 sel;
-    u8 st;
-    u8 ac;
+    u32 st;
+    u8 ac; /* NEEDED (formlint): local ac: u8 -> u32 or s32: 1 differing line each. */
 
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
     ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
     st = r->f08;
-    sel = st & 0xFF;
+    sel = st & 0xFF; /* NEEDED (formlint): mask removed: 9 differing lines. */
     r->fAD = r->fAC;
     switch (sel) {
     case 0:
@@ -2486,7 +2486,7 @@ void func_80107428(ObjHdr *h) {
             r->f44 = v44 + 2;
         }
         if (r->f44 < 0x18) {
-            r->f46 = (u16)(r->f46 + 3);
+            r->f46 = r->f46 + 3;
         }
         break;
     }
