@@ -50,7 +50,8 @@
  * --press-file FILE (repeatable) adds the presses of a press script (tools/pc/pressscript.py: one `MOMENT BUTTON[+BUTTON...][,HOLD]` a line, `#`
  * comments), each line through the same parser as --press; the presses of --press and --press-file are numbered in the order of the arguments.
  * --trace-state prints a `pc_game: state ...` line at every top of the loop where Game_stage or the stage window's word changed (the run
- * to a menu).
+ * to a menu), a `pc_game: main state S step N ...` line where the game record's state or sub byte (D_800C1B10[0], [1]) changed, and a
+ * `pc_game: seq 0/0 playing V ...` line where sequence 0 of access 0 started or stopped playing (what SsIsEos(0, 0) answers; D9 S13).
  *
  * --jev-log FILE (src/pc/game/jev_link.h; docs/emulator.md, "The PC backend"; under build/) logs the Jev probe's state line (`S pass=.. cd=..
  * stage=.. win=.. x=.. ...`) at every --jev-step-th top of the frame loop from --jev-from (defaults 6 and 0) and ends the run at the top of
@@ -123,6 +124,7 @@
 #include "pad_script.h"
 #include "ramhash.h"
 #include "runtime.h"
+#include "snd.h"
 #include "sound_clock.h"
 #include "state_at.h"
 #include "support_at.h"
@@ -369,12 +371,29 @@ static void on_input_pass(const PcPassEvent *ev) {
         }
     }
     if (trace_state) {
+        static int last_main = -1, last_step = -1, last_playing = -1;
         u32 window = *PS1_P(const u32, PS1_STAGE_WINDOW);
+        int playing = pc_snd_seq_playing(0, 0);
 
         if (Game_stage != last_stage || window != last_window) {
             last_stage = Game_stage;
             last_window = window;
             print_state("state", ev);
+        }
+        if (D_800C1B10[0] != last_main || D_800C1B10[1] != last_step) {
+            char what[40];
+
+            last_main = D_800C1B10[0];
+            last_step = D_800C1B10[1];
+            snprintf(what, sizeof(what), "main state %d step %d", last_main, last_step);
+            print_state(what, ev);
+        }
+        if (playing != last_playing) {   /* what SsIsEos(0, 0) answers: 1 while sequence 0 of access 0 plays */
+            char what[40];
+
+            last_playing = playing;
+            snprintf(what, sizeof(what), "seq 0/0 playing %d", playing);
+            print_state(what, ev);
         }
     }
 }
