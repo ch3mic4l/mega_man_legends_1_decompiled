@@ -717,12 +717,14 @@ void func_801062EC(ObjHdr *h) {
         func_80032488(rec);
     }
     if (s->flags & 0x20) {
-        ScaleMatrix((MATRIX *)((u8 *)rec + 0x208), (VECTOR *)((u8 *)s + 0x34)); /* PS1-layout */
+        /* PS1-layout: byte views on the next line */
+        ScaleMatrix((MATRIX *)((u8 *)rec + 0x208), (VECTOR *)((u8 *)s + 0x34));
     }
     func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
     if (s->flags & 8) {
         *(P8 *)((u8 *)s + 0xC) = *(P8 *)((u8 *)rec + 0x180); /* PS1-layout */
-        func_800341BC((u8 *)s + 0xC, 0x50, 0, 0x8000, ((u8 *)rec)[1], (u8 *)s + 0x14, *(u16 *)((u8 *)s + 8) | 0x4880000, 0x800000, 0x80); /* PS1-layout */
+        /* PS1-layout: byte views on the next line */
+        func_800341BC((u8 *)s + 0xC, 0x50, 0, 0x8000, ((u8 *)rec)[1], (u8 *)s + 0x14, *(u16 *)((u8 *)s + 8) | 0x4880000, 0x800000, 0x80);
     }
     *(u32 *)((u8 *)s + 0x14) = 0;
 }
