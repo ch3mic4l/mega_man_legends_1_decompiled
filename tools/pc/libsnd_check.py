@@ -309,9 +309,11 @@ def write_new(path, text):
 
 # ---- the bank replay (D9 S12): the real banks and score from the local extract, the sequencer's key masks against the recording ----
 SEP_RA_TICK_OFF, SEP_RA_TICK_ON, SEP_RA_SE_ON = 0x80072990, 0x800729B0, 0x8006A9D4    # the library's SpuSetKey sites (tick off/on, SE)
-# The probe does not record which score SsSepOpen got: the one scripted run that opens a score (libsnd-sep.json, the first stage's sound
-# command) opens m_op01b.sep at this address with 4 sequences; the archive chunk is checked by its type, size, form and path.
-KNOWN_SCORES = {(0x8013B000, 4): ("ST00.BIN", 39, 14859, "m_op01b.sep")}
+# The probe does not record which score SsSepOpen got. Keyed by its arguments (address, VAB id, sequence count): the first stage's sound
+# command (libsnd-sep.json) opens m_op01b.sep (two sequences), the game-over screen (D9 S13, libsnd-gover) opens m_gover.sep (one) at
+# the same address and bank. The archive chunk is checked by its type, size, form, path and its count of SEP records.
+KNOWN_SCORES = {(0x8013B000, 4, 2): ("ST00.BIN", 39, 14859, "m_op01b.sep"),
+                (0x8013B000, 4, 1): ("GAMEOVER.BIN", 3, 314, "m_gover.sep")}
 PC_VOICE_BITS = (1 << 24) - 1
 BANK_DEFAULTS = (0x1000, 0x80FF, 0x1FC0, 0x3FFF, 0x3FFF)      # pitch, ADSR1, ADSR2, volume L/R for an SE key on with no voice record
 
@@ -338,19 +340,29 @@ def local_vab_payloads():
     return out
 
 
-def score_payload(addr, nseq):
-    """The bytes of a known score (KNOWN_SCORES) or None."""
+def sep_records(body):
+    """The number of sequence records in a SEP score (a 6-byte "pQES" head, then per record a 13-byte head whose last 4 bytes are the
+    big-endian data length, then the data), or None when the records do not end exactly at the end of the score."""
+    off, n = 6, 0
+    while off + 13 <= len(body):
+        off += 13 + int.from_bytes(body[off + 9:off + 13], "big")
+        n += 1
+    return n if off == len(body) else None
+
+
+def score_payload(addr, bank, nseq):
+    """The bytes of a known score (KNOWN_SCORES, keyed by the open's address, VAB id and sequence count) or None."""
     from mmlarc import walk_archive
 
-    known = KNOWN_SCORES.get((addr, nseq))
+    known = KNOWN_SCORES.get((addr, bank, nseq))
     if known is None:
         return None
     name, index, size, path = known
     chunks = list(walk_archive((dat_dir() / name).read_bytes()))
     c = chunks[index] if index < len(chunks) else None
     if c is None or c.header.type != 8 or c.header.size != size or not c.payload.startswith(b"pQES") or \
-            not c.header.path.endswith(path):
-        raise SetupError(f"{name} chunk {index} is not {path} ({size} B, SEP form)")
+            not c.header.path.endswith(path) or sep_records(c.payload[:size]) != nseq:
+        raise SetupError(f"{name} chunk {index} is not {path} ({size} B, SEP form, {nseq} sequences)")
     return c.payload[:size]
 
 
@@ -369,8 +381,8 @@ def bank_files(doc):
         files[bank_name(v)] = next(iter(found.values()))
     for c in doc["calls"]:
         if c["from"] == "game" and c["fn"] in ("SsSepOpen", "SsSeqOpen"):
-            n = c["args"][1] if c["fn"] == "SsSepOpen" else 1
-            body = score_payload(c["args"][0] & 0xFFFFFFFF, n)
+            n = c["args"][2] if c["fn"] == "SsSepOpen" else 1
+            body = score_payload(c["args"][0] & 0xFFFFFFFF, c["args"][1] & 0xFFFF, n)
             if body is None:
                 return None, f"call #{c['seq']}: {c['fn']} at {c['args'][0] & 0xFFFFFFFF:08x} opens a score the check does not know"
             files[score_name(c)] = body
@@ -382,7 +394,8 @@ def bank_name(v):
 
 
 def score_name(c):
-    return f"score-{c['args'][0] & 0xFFFFFFFF:08x}.bin"
+    """One file per open (call number in the name): two opens at the same address load different scores (m_op01b, m_gover)."""
+    return f"score-{c['args'][0] & 0xFFFFFFFF:08x}-{c['seq']}.bin"
 
 
 def se_voice_record(doc, call, mask):

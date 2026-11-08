@@ -4,6 +4,7 @@ import json
 import shutil
 import subprocess
 import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -645,3 +646,34 @@ def test_a_stop_between_polls_is_not_a_natural_end():
     stopped = calls[:4] + [c(4, "SsSepStop", (0, 0, 0, 0))] + calls[4:]
     stopped[4]["seq"] = 4.5
     assert lc.eos_transitions({"calls": stopped}) == []
+
+
+def test_sep_records_counts_whole_records_only():
+    one = bank_sep()
+    assert lc.sep_records(one) == 1
+    two = one + one[6:]
+    assert lc.sep_records(two) == 2
+    assert lc.sep_records(one[:-1]) is None and lc.sep_records(one + b"\0") is None
+
+
+def test_score_key_is_address_bank_and_count(monkeypatch, tmp_path):
+    """SsSepOpen(addr, vab_id, seq_num): the same address and bank with another count is another score (m_op01b, m_gover)."""
+    import mmlarc
+
+    assert {k[2] for k in lc.KNOWN_SCORES if k[:2] == (0x8013B000, 4)} == {1, 2}
+    body = bank_sep()
+    chunk = types.SimpleNamespace(header=types.SimpleNamespace(type=8, size=len(body), path="..\\sound\\x\\m_t.sep"), payload=body)
+    (tmp_path / "T.BIN").write_bytes(b"")
+    monkeypatch.setattr(lc, "dat_dir", lambda: tmp_path)
+    monkeypatch.setattr(mmlarc, "walk_archive", lambda data: [chunk])
+    monkeypatch.setattr(lc, "KNOWN_SCORES", {(0x80150000, 0, 1): ("T.BIN", 0, len(body), "m_t.sep"),
+                                             (0x80150000, 0, 2): ("T.BIN", 0, len(body), "m_t.sep")})
+    assert lc.score_payload(0x80150000, 0, 1) == body
+    assert lc.score_payload(0x80150000, 1, 1) is None
+    with pytest.raises(lc.SetupError, match="2 sequences"):
+        lc.score_payload(0x80150000, 0, 2)
+
+
+def test_score_names_differ_per_open():
+    a, b = c(5, "SsSepOpen", (0x8013B000, 4, 2, 0), v0=0), c(9, "SsSepOpen", (0x8013B000, 4, 1, 0), v0=0)
+    assert lc.score_name(a) != lc.score_name(b)
