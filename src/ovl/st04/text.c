@@ -2906,9 +2906,8 @@ void func_801057B4(StgRec *obj) {
 
 extern u8 D_800C4C48[]; /* main's scene record */
 
-/* Turns obj toward the player through func_80031BEC, by a step f64 that is an eighth of the first measured angle.
- * The sub-record at +0x348 counts f4 down; when it runs out fAC becomes 8 until fA7 goes negative, and then the
- * count restarts with fAC 0. While the first byte of Scene_work is 0 it sets mask 0x01 of the sub-record flags. */
+/* Turns obj toward the player through func_80031BEC and alternates animations using a sub-record countdown.
+ * Updates the sub-record flags according to the scene record. */
 void func_801058CC(StgRec *obj) {
     StgSub *sub = (StgSub *)((u8 *)obj + 0x348); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

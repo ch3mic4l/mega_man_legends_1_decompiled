@@ -1901,12 +1901,12 @@ static u32 St0d_scene_arg(void *args, u32 index) {
     memcpy(&word, (u8 *)args + index * sizeof(word), sizeof(word)); /* PS1-layout */
     return word;
 }
-/* Stores value into the fourth scene argument word (args + 12). */
+/* Stores value as the fourth word of the scene arguments. */
 static void St0d_scene_set_latch(void *args, u32 value) {
     memcpy((u8 *)args + 12, &value, sizeof(value)); /* PS1-layout: fourth argument word */
 }
-/* Copies the record's pos and the player's pos into SVECTORs and returns
- * func_80031BEC(&from, &to, rec->f56, limit). */
+/* Returns how far rec should turn toward the player (func_80031BEC, capped at limit), measured on
+ * copies of both positions. */
 static s32 St0d_scene_turn(StgRec *rec, PL_WORK *player, s32 limit) {
     SVECTOR from, to;
     memcpy(&from, &rec->pos, sizeof(from));
