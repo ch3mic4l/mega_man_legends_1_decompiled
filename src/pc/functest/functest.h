@@ -1249,6 +1249,7 @@ void functest_st09_func_801035F4(void);
 void functest_st1d_func_80105724(void);
 
 void functest_func_800175D8(void);
+void functest_func_80017618(void);
 
 void functest_Cd_enqueue_4_id(void);
 
