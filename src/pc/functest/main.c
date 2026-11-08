@@ -51,6 +51,7 @@ void functest_st08_Stg_react_or_slide_actor(void);
 void functest_st05_func_8011CE1C(void);
 void functest_st13_func_801102D4(void);
 void functest_st13_func_8010C64C(void);
+void functest_shl_09_func_800D947C(void);
 void functest_st05_Stg_run_periodic_spawn(void);
 /* `pc_functest`: the native equivalence tests of the FUNCTIONAL game functions (`make pc-test`; docs/pc-port.md, "FUNCTIONAL equivalence
  * tests"). The program links the game's C (`libgame.a`, the overlays' `libpcovl.a`, the closure's `libpcstubs.a`, `libpcrt.a`) and
@@ -769,6 +770,7 @@ static const struct {
     {"shl_05_func_800D935C", functest_shl_05_func_800D935C},
     {"shl_02_Shl_initialize_aimed_shot", functest_shl_02_Shl_initialize_aimed_shot},
     {"shl_05_func_800D8928", functest_shl_05_func_800D8928},
+    {"shl_09_func_800D947C", functest_shl_09_func_800D947C},
     {"shl_0d_func_800D8D08", functest_shl_0d_func_800D8D08},
     {"shl_0d_func_800D8988", functest_shl_0d_func_800D8988},
     {"shl_04_func_800D8AE4", functest_shl_04_func_800D8AE4},
