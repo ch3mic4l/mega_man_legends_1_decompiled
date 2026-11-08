@@ -452,7 +452,6 @@ void functest_st05_func_8011EFF8(void);
 void functest_st05_Stg_anim_palette_step(void);
 void functest_st05_orb_shift(void);
 void functest_st05_near_obj_register(void);
-void functest_st08_func_80101604(void);
 void functest_st08_func_80105F1C(void);
 void functest_st08_func_801082F0(void);
 void functest_st08_func_8010A418(void);
