@@ -53,6 +53,7 @@ void functest_st13_func_801102D4(void);
 void functest_st13_func_8010C64C(void);
 void functest_shl_09_func_800D947C(void);
 void functest_st17_func_80102A44(void);
+void functest_st17_func_801069BC(void);
 void functest_st05_Stg_run_periodic_spawn(void);
 /* `pc_functest`: the native equivalence tests of the FUNCTIONAL game functions (`make pc-test`; docs/pc-port.md, "FUNCTIONAL equivalence
  * tests"). The program links the game's C (`libgame.a`, the overlays' `libpcovl.a`, the closure's `libpcstubs.a`, `libpcrt.a`) and
@@ -774,6 +775,7 @@ static const struct {
     {"shl_05_func_800D8928", functest_shl_05_func_800D8928},
     {"shl_09_func_800D947C", functest_shl_09_func_800D947C},
     {"st17_func_80102A44", functest_st17_func_80102A44},
+    {"st17_func_801069BC", functest_st17_func_801069BC},
     {"shl_0d_func_800D8D08", functest_shl_0d_func_800D8D08},
     {"shl_0d_func_800D8988", functest_shl_0d_func_800D8988},
     {"shl_04_func_800D8AE4", functest_shl_04_func_800D8AE4},
