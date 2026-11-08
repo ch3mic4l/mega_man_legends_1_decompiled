@@ -501,9 +501,8 @@ void func_8010E890(StgRec *h) {
     func_80031988((u8 *)h);
 }
 
-/* While f09 < 7: when f09 & 3 is 0 takes a record from func_80031618 and fills it as kind 3 from
- * this one's f2, f3, f0C..f0F and f1C/f1E/f20 (minus rand() parts), then adds rand() & 1 to f09.
- * From f09 7 on calls func_80031988(obj).
+/* While f09 < 7: whenever f09 & 3 is 0, takes a pool record (func_80031618) and makes it a kind-3 copy
+ * of this one at a random offset, then adds rand() & 1 to f09. From 7 on frees itself (func_80031988).
  * The same function as st05's func_8012D2F4 (identical asm: tools/families.py). */
 void func_8010E940(StgRec *obj) {
     StgFx *fx; /* every use of obj is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */

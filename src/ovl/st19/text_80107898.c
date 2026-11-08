@@ -1215,10 +1215,10 @@ s32 func_80049C24(u8 *);
 extern u8 D_80118059[11]; /* the odd bytes of D_80118058 */
 extern u8 D_80118065[11]; /* the odd bytes of D_80118064 */
 
-/* Counts f0B down and cycles the halfword at +0x9A (f0F mask 1 clear) or sets the texture bytes
- * +0x96 / +0x97 from D_80118058 or D_80118064. Moves by f4C/f4E/f50 while f0B != 0 and pos.y < 0,
- * else clears f00 and calls func_800318D8. If the word at +0xBC has mask 0x02000000 clears it and
- * adds 1 to f08; else calls func_800341BC and func_80049C24 (nonzero: f08 + 1). */
+/* A short-lived moving piece: counts f0B down, animates (the +0x9A cycle, or texture bytes from
+ * D_80118058/D_80118064 and func_8002CA10), moves by f4C/f4E/f50 until f0B runs out or pos.y reaches 0 (then func_800318D8),
+ * enters the near-object table (func_800341BC) and probes the hit word (func_80049C24); a hit or mask
+ * 0x02000000 of +0xBC advances f08. */
 void func_80109D78(StgRec *rec) {
     s32 res;
     u32 idx;
@@ -1397,11 +1397,10 @@ void func_8010A1EC(StgRec *r) {
 extern u32 D_80118088[3];
 void Stg_row_prims_emit(u8 *obj);
 extern u32 D_8011807C[3];
-/* Calls func_80049C24(rec); a nonzero result goes to func_80037738 with D_80118088[f0D]. A nonzero
- * result or mask 0x02000000 in f9C sets f0B = 0x18, adds 1 to f08 and calls func_8001A050(0xF2, &pos).
- * Otherwise f0C >= 0 copies pos into +0x90 and the trail +0xD4..+0xFC and returns; f0C < 0 counts f0B
- * down (0 calls func_800318D8), else steers +0xA4 with func_80033F04, moves, emits and shifts the trail.
- * Then f00 mask 1 calls func_800341BC, and f9C is cleared.
+/* Probes the hit word (func_80049C24, a hit goes to func_80037738); a hit or mask 0x02000000 of f9C
+ * advances f08 with sound 0xF2. Otherwise f0C >= 0 only seeds +0x90 and the trail from pos; f0C < 0 is a
+ * timed (f0B, then func_800318D8) homing flight that steers +0xA4 (func_8010A78C, func_80033F04), moves
+ * and draws its trail, and enters the near-object table (func_800341BC) when f00 mask 1 is set.
  * The same function as st0a's func_80110438 (identical asm: tools/families.py). */
 void func_8010A298(StgRec *rec) {
     SVECTOR vec;
@@ -1817,10 +1816,9 @@ extern s8 D_800C356C;
 extern s8 D_800C356D[];
 extern u8 D_800C3570;
 void func_80042314(u8 *);
-/* Runs only while mask 0x08000000 of D_80098A58 is clear. f09 0 calls func_80017C30(0xA); f09 1 sets
- * D_800C356C to 1 and stores constants in D_800C3560..D_800C3571 and D_800C1B89/D_800C1B8A; both add 1
- * to f09. Past that, when D_800C356C is 2 and D_80098A72 is 0, adds 1 to D_800C356C and calls
- * func_80042314(D_800B51B0).
+/* Only while mask 0x08000000 of D_80098A58 is clear: calls func_80017C30(0xA), then sets D_800C356C to 1
+ * with the values at D_800C3560..D_800C3571 and D_800C1B89/8A, and once D_800C356C is 2 and
+ * D_80098A72 is 0 steps D_800C356C and hands the player to func_80042314.
  * The same function as st05's func_8012356C (identical asm: tools/families.py). */
 void func_8010B340(u8 *h) {
     if (!(D_80098A58 & 0x08000000)) {
