@@ -4913,3 +4913,10 @@ findings), so the function keeps its BASE name.
 | st19 | `func_801037DC` | `Stg_player_in_front_box` (family name) | extentlint: the existing finding in its caller `func_80102DE0` is reported |
 | st10 | `func_80104CA0` | `Stg_player_in_front_box` (family name) | formlint: callers in `text.c` (`func_801042A4`, `Stg_turn_step`, `func_8010389C`, ...) report existing PLAIN MATCHES |
 | st10 | `func_8010B660` | `Stg_shot_fx_spawn` (family name, st05) | formlint: its caller `func_8010B3A4` reports existing PLAIN MATCHES (`x`/`y`/`z` u16 -> u32) |
+
+## m7-retry16a r1
+
+| File | Commented | Functions with renamed locals/parameters | Names given |
+| --- | --- | --- | --- |
+| `src/ovl/st06/text_80117290.c` | `func_8011C0CC` | `func_8011C0CC` | none (the st19 twin `func_80109A38` is unnamed; purpose not certain) |
+| `src/ovl/st10/text_80108C68.c` | `func_8010A584` | `func_8010A584` | none (as above) |
