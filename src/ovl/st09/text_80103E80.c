@@ -506,61 +506,53 @@ s32 func_8004B414(u8 *);
  * flags |= 0x08, or (+0x6E <= 0) flags |= 0x01, or state 3, fAC = 0x11, counter 0x12. State 3
  * decrements the counter; below 0 sets mask 0x09 of the flags and returns, else stores
  * func_80031BEC(pos, D_800B51C4, f56, 0x80) at +0x36C and adds it to f56 (& 0xFFF). */
-#ifdef NON_MATCHING
 void func_80104A70(StgRec *rec) {
-    /* PS1-layout: +0x328 */
-    u8 *s = (u8 *)rec + 0x328;
+    StgGrp328 *s = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     s32 v;
     s32 r;
     s32 t;
     u8 *tab;
-    u8 b;
 
     switch (rec->state) {
     case 0:
         rec->state = 1;
         rec->fAC = 0xC;
-        *(s16 *)(s + 8) = 0;
-        *(u16 *)s &= 0xFFF7;
+        rec->f330 = 0;
+        s->f00 &= 0xFFF7;
         if (rec->f03 & 0x40) {
             rec->f44 = 8;
             tab = D_8011DE98;
-            *(u32 *)(s + 0x3C) = PS1_A(tab);
-            /* device: carry temp across a store, refused 2026-11-02 */
-            b = *tab;
-            *(s16 *)(s + 2) = 7;
-            *(u16 *)(s + 4) = b;
-            /* PS1-layout: s +0x8, s +0x6 */
-            *(s16 *)(s + 8) = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[*(s16 *)(s + 6) * 16 + 0xB];
+            s->f3C = PS1_A(tab);
+            rec->f32C = *tab;
+            rec->f32A = 7;
+            rec->f330 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[(s16)rec->f32E * 16 + 0xB];
         } else {
             rec->f44 = 0x10;
-            *(u32 *)(s + 0x3C) = PS1_A(D_8011DE8C);
-            *(u16 *)(s + 4) = D_8011DE8C[0];
+            s->f3C = PS1_A(D_8011DE8C);
+            rec->f32C = D_8011DE8C[0];
         }
-        /* PS1-layout: +0x6E */
-        if (*(s16 *)((u8 *)rec + 0x6E) <= 0) {
-            *(u16 *)s &= 0xFFFB;
+        if (rec->f6E <= 0) {
+            s->f00 &= 0xFFFB;
         }
     case 1:
-        if (*(s16 *)(s + 4) < 0) {
+        if (s->f04 < 0) {
             rec->state = 2;
         }
     case 2:
-        t = *(u16 *)(s + 4) - 1;
-        *(s16 *)(s + 4) = t;
-        /* PS1-layout: s +0x3C */
-        v = PS1_P(u8, *(u32 *)(s + 0x3C))[rec->f0B + 1] - t;
+        t = (u16)s->f04 - 1;
+        s->f04 = t;
+        v = PS1_P(u8, s->f3C)[rec->f0B + 1] - t;
         rec->f46 = v * 8;
         func_8002FEA4((u8 *)rec, rec->f44 * 16, rec->f46 * 16, 0);
         r = func_8004B414((u8 *)rec);
-        *(s32 *)(s + 0x48) = r;
+        s->f48 = r;
         if (r == 0) {
             return;
         }
         if (r & 0xF00) {
             rec->f44 = 0;
         }
-        if (*(s32 *)(s + 0x48) & 0x1000) {
+        if (s->f48 & 0x1000) {
             func_8001A050(0xDE, &rec->pos);
             rec->f0B += 2;
             if (rec->f0B < 0xA) {
@@ -571,33 +563,28 @@ void func_80104A70(StgRec *rec) {
                 } else {
                     rec->f44 = 0x10;
                 }
-                /* PS1-layout: +0x6E */
-                *(s16 *)(s + 4) = PS1_P(u8, *(u32 *)(s + 0x3C))[rec->f0B];
-                *(u16 *)s |= 8;
-            } else if (*(s16 *)((u8 *)rec + 0x6E) <= 0) { /* PS1-layout */
-                *(u16 *)s |= 1;
+                s->f04 = PS1_P(u8, s->f3C)[rec->f0B];
+                s->f00 |= 8;
+            } else if (rec->f6E <= 0) {
+                s->f00 |= 1;
             } else {
                 rec->state = 3;
                 rec->fAC = 0x11;
-                *(s16 *)(s + 4) = 0x12;
+                s->f04 = 0x12;
             }
         }
         break;
     case 3:
-        *(u16 *)(s + 4) -= 1;
-        if ((s16)*(u16 *)(s + 4) < 0) {
-            *(u16 *)s |= 9;
+        rec->f32C -= 1;
+        if ((s16)rec->f32C < 0) {
+            s->f00 |= 9;
             return;
         }
-        /* PS1-layout: s +0x44 */
-        *(s16 *)(s + 0x44) = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);
-        rec->f56 = (rec->f56 + *(s16 *)(s + 0x44)) & 0xFFF;
+        rec->f36C = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);
+        rec->f56 = (rec->f56 + (s16)rec->f36C) & 0xFFF;
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80103E80", func_80104A70);
-#endif
 
 s32 func_80031198(SVECTOR *, SVECTOR *);
 extern s16 D_800B5206[];

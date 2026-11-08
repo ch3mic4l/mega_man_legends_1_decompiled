@@ -411,92 +411,85 @@ void func_80108720(StgRec *rec) {
  * f0B += 2; within that mask only, f0B < 0xA returns to state 1 for the next table step, else
  * s->f00 |= 1 when f6E <= 0, else state = 3, fAC = 0x11. Case 3 counts f32C down; below 0 it sets s->f00 |= 9 and
  * returns, else it turns toward the player. */
-#ifdef NON_MATCHING
-void func_80108958(StgRec *arg0) {
-    StgGrp328 *s = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
+void func_80108958(StgRec *rec) {
+    StgGrp328 *s = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     s32 v;
     s32 r;
     s32 t;
     u8 *tab;
-    u8 b;
 
-    switch (arg0->state) {
+    switch (rec->state) {
     case 0:
-        arg0->state = 1;
-        arg0->fAC = 0xC;
-        arg0->f330 = 0;
+        rec->state = 1;
+        rec->fAC = 0xC;
+        rec->f330 = 0;
         s->f00 &= 0xFFF7;
-        if (arg0->f03 & 0x40) {
-            arg0->f44 = 8;
+        if (rec->f03 & 0x40) {
+            rec->f44 = 8;
             tab = D_8013161C;
             s->f3C = PS1_A(tab);
-            /* device: carry temp across a store, refused 2026-11-02 */
-            b = *tab;
-            arg0->f32A = 7;
-            arg0->f32C = b;
-            arg0->f330 = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[(s16)arg0->f32E * 16 + 0xB];
+            rec->f32C = *tab;
+            rec->f32A = 7;
+            rec->f330 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[(s16)rec->f32E * 16 + 0xB];
         } else {
-            arg0->f44 = 0x10;
+            rec->f44 = 0x10;
             s->f3C = PS1_A(D_80131610);
-            arg0->f32C = D_80131610[0];
+            rec->f32C = D_80131610[0];
         }
-        if (arg0->f6E <= 0) {
+        if (rec->f6E <= 0) {
             s->f00 &= 0xFFFB;
         }
     case 1:
         if (s->f04 < 0) {
-            arg0->state = 2;
+            rec->state = 2;
         }
     case 2:
         t = (u16)s->f04 - 1;
         s->f04 = t;
-        v = PS1_P(u8, s->f3C)[arg0->f0B + 1] - t;
-        arg0->f46 = v * 8;
-        func_8002FEA4((u8 *)arg0, arg0->f44 * 16, arg0->f46 * 16, 0);
-        r = func_8004B414((u8 *)arg0);
+        v = PS1_P(u8, s->f3C)[rec->f0B + 1] - t;
+        rec->f46 = v * 8;
+        func_8002FEA4((u8 *)rec, rec->f44 * 16, rec->f46 * 16, 0);
+        r = func_8004B414((u8 *)rec);
         s->f48 = r;
         if (r == 0) {
             return;
         }
         if (r & 0xF00) {
-            arg0->f44 = 0;
+            rec->f44 = 0;
         }
         if (s->f48 & 0x1000) {
-            func_8001A050(0xDE, &arg0->pos);
-            arg0->f0B += 2;
-            if (arg0->f0B < 0xA) {
-                arg0->state = 1;
-                arg0->fAC += 1;
-                if (arg0->f03 & 0x40) {
-                    arg0->f44 = 8;
+            func_8001A050(0xDE, &rec->pos);
+            rec->f0B += 2;
+            if (rec->f0B < 0xA) {
+                rec->state = 1;
+                rec->fAC += 1;
+                if (rec->f03 & 0x40) {
+                    rec->f44 = 8;
                 } else {
-                    arg0->f44 = 0x10;
+                    rec->f44 = 0x10;
                 }
-                s->f04 = PS1_P(u8, s->f3C)[arg0->f0B];
+                s->f04 = PS1_P(u8, s->f3C)[rec->f0B];
                 s->f00 |= 8;
-            } else if (arg0->f6E <= 0) {
+            } else if (rec->f6E <= 0) {
                 s->f00 |= 1;
             } else {
-                arg0->state = 3;
-                arg0->fAC = 0x11;
+                rec->state = 3;
+                rec->fAC = 0x11;
                 s->f04 = 0x12;
             }
         }
         break;
     case 3:
-        arg0->f32C -= 1;
-        if ((s16)arg0->f32C < 0) {
+        rec->f32C -= 1;
+        if ((s16)rec->f32C < 0) {
             s->f00 |= 9;
             return;
         }
-        arg0->f36C = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x80);
-        arg0->f56 = (arg0->f56 + (s16)arg0->f36C) & 0xFFF;
+        rec->f36C = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);
+        rec->f56 = (rec->f56 + (s16)rec->f36C) & 0xFFF;
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_80108958);
-#endif
 
 /* Sets the halfword at +0x36E to func_80031198(D_800B51C4, &pos) minus the halfword at D_800B5206,
  * then switches on state. Case 0 sets state = 1, fAC = 1, f32C = 0x5A, f330 = 0 and falls through.

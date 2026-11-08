@@ -421,14 +421,12 @@ void func_80106968(StgRec *rec) {
 }
 
 /* Switch on state; the group is at +0x328 and f3C of the group points at a byte table. 0: state = 1, fAC = 0xC, f330 = 0, clears mask 8 of group f00. With f03 mask 0x40: f44 = 8, f3C = D_80114C64, f32A = 7, f32C = D_80114C64[0], f330 = descriptor byte [f32E * 16 + 0xB] of D_80098844[f02]. Otherwise: f44 = 0x10, f3C = D_80114C58, f32C = D_80114C58[0]. Clears group f00 mask 4 when f6E <= 0. Falls into 1. 1: state = 2 when group f04 is negative; falls into 2. 2: decrements group f04, sets f46 = (table[f0B + 1] - f04) * 8, calls func_8002FEA4(rec, f44 * 16, f46 * 16, 0) and stores func_8004B414(rec) in group f48; returns when that is 0. Mask 0xF00 of it: f44 = 0. Mask 0x1000: sound 0xDE, f0B += 2; below 0xA it sets state = 1, fAC += 1, f44 = 8 (f03 mask 0x40) or 0x10, group f04 = table[f0B] and group f00 mask 8; from 0xA, group f00 mask 1 when f6E <= 0, else state = 3, fAC = 0x11, group f04 = 0x12. 3: decrements f32C and sets group f00 mask 9 when it goes negative; else f36C = func_80031BEC(pos, D_800B51C4, f56, 0x80) and f56 = (f56 + f36C) & 0xFFF. */
-#ifdef NON_MATCHING
 void func_80106BA0(StgRec *rec) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     s32 v;
     s32 r;
     s32 t;
     u8 *tab;
-    u8 b;
 
     switch (rec->state) {
     case 0:
@@ -440,10 +438,8 @@ void func_80106BA0(StgRec *rec) {
             rec->f44 = 8;
             tab = D_80114C64;
             s->f3C = PS1_A(tab);
-            /* device: carry temp across a store, refused 2026-11-02 */
-            b = *tab;
+            rec->f32C = *tab;
             rec->f32A = 7;
-            rec->f32C = b;
             rec->f330 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[(s16)rec->f32E * 16 + 0xB];
         } else {
             rec->f44 = 0x10;
@@ -504,9 +500,6 @@ void func_80106BA0(StgRec *rec) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_80106BA0);
-#endif
 
 /* Sets the halfword at +0x36E to func_80031198(D_800B51C4, pos) minus the halfword at D_800B5206. Switch on state. 0: state = 1, fAC = 1, f32C = 0x5A, f330 = 0, falls into 1. 1: f09 = 3 (clearing the state/f0B halfword) and return when f80 (unsigned) is above 0x480000 and group f00 (group at +0x328) has mask 0x10. Else group f44 = func_80031BEC(pos, D_800B51C4, f56, 0x20), f56 = (f56 + that) & 0xFFF, func_8002FEA4(rec, 0x34, 0, 0), group f48 = func_8004B414(rec), sound 0xB0 when fA6 is 1, pos.y = func_80048E6C(rec) (fix.y = pos.y << 16). If pos.y differs from pos2.y by 0x21 or more, pos2 and fix2 are copied to pos and fix and the next step follows. Then if that happens or group f48 has mask 0xF00: f09 = 1, state/f0B cleared, f0E = 4, return. Else if group f36 is 0 and f80 <= 0x11FFF: f09 = 0xA, state/f0B cleared, clears group f00 mask 1, return. Else if group f34 is 0, f80 <= 0x11FFFF, group f44 is under 0x10 in absolute value and (group f46 + 0x400) & 0xFFF < 0x800: f09 = 4, state/f0B cleared, return. Otherwise sets group f00 mask 1 when mask 0x10 is clear. */
 void func_80106E6C(StgRec *rec) {
