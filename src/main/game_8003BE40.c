@@ -3452,8 +3452,8 @@ small:
     }
 }
 
-/* Picks the actor's reaction mode after a hit (called by the damage code above): 0xC when +0x74 is set, flags has a bit of mask 0x41000000
- * or the life (+0x6E) is gone, else 0xB; the new mode starts at step 0, but a mode-0xB reaction still in its first two steps is left running. */
+/* Selects and starts the actor's hit-reaction mode from its condition and the hit flags (called by the damage code above); preserves an
+ * early mode-0xB reaction only when that mode remains applicable. */
 void func_80041A44(u8 *rec, u32 flags) {
     s32 v;
 
@@ -3816,8 +3816,7 @@ void func_80042314(u8 *arg0) {
     arg0[0xBD] = 8;
 }
 
-/* Clears the actor's flags at +0x174/+0x177 (and bit 0 of +0x175, which func_800423C8 sets) and keeps its current animation and phase
- * (+0xAC, +0xA4) in +0x104 and +0x100. */
+/* Resets the actor's action flags and saves its current animation and phase for later action checks. */
 void func_800423A0(u8 *arg0) {
     arg0[0x174] = 0;
     arg0[0x177] = 0;
