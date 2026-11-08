@@ -435,10 +435,9 @@ extern s32 D_80114A94[4];
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 extern s32 D_800A396C;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
-/* When D_800B5334 is this record: sets f64 to |(s16)func_80031BEC(pos, player pos, f56, 0x800)| >> 3,
- * clears the player's f184 and f00 mask 0x02, sets its fBD mask 0x40, and calls
- * Camera_move_start_scene_hold at f180[0] (y - 0x20) with func_80031198(player pos, pos) + 0x800;
- * returns 1. Otherwise returns 0.
+/* Reacts when the player has selected this record (D_800B5334): turns it toward the player, updates the
+ * player's state flags and holds the scene camera above the record (Camera_move_start_scene_hold).
+ * Returns 1 for the selected record, else 0.
  * The same function as st04's func_8010528C (identical asm: tools/families.py). */
 s32 func_80105CCC(u8 *h) {
     StgRec *obj = (StgRec *)h;
@@ -609,10 +608,9 @@ extern u32 D_80098844;
 extern u8 D_80114698[];
 void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
-/* Init: clears f54/f58, sets f00 mask 0x02, calls func_8002F9EC (Game_stage 0xA) or func_8002F9C4, fills
- * the sub-record at +0x2E8 and f158/+0x15C, sets f44 = 0xA0 for f03 1 and calls func_80036478 on sub
- * +0x18. f6E, fB0 and fB2 get byte 8 of the descriptor D_80098844[f02] * 0x10, f08 = 1, f78 =
- * D_80114698; then calls func_80032304 and func_8003346C.
+/* Init: registers the record (func_8002F9EC on Game_stage 0xA, else the stage bank, func_8002F9C4),
+ * prepares its +0x2E8 sub-record (func_80036478), initializes the record's height fields (f6E, fB0, fB2)
+ * from its descriptor (D_80098844), and calls func_80032304 and func_8003346C.
  * The same function as st0c's func_80106478 (identical asm: tools/families.py). */
 #ifdef NON_MATCHING
 void func_8010619C(u8 *h) {
@@ -967,10 +965,8 @@ void func_80106680(StgRec *actor) {
 
 void func_80106680(StgRec *);
 void func_8010661C(StgRec *arg0);
-/* While the signed halfword f32E is nonzero: both bits of byte +0x333 mask 0x18 call func_8001A050(0xDB, &pos),
- * f56 and f32C turn toward the player with func_80031BEC (step 0xC), f44 = 0xA0, func_8002FEA4(obj, 0xA0,
- * 0, 0), f32E counts down, and byte +0x332 mask 0x10 sets f09 = 1 and calls func_80106680. At 0 sets
- * f09 = 0, clears byte +0x330 and calls func_8010661C.
+/* Moves the record toward the player while its countdown f32E runs (func_80031BEC, func_8002FEA4), with
+ * sound 0xDB (func_8001A050) and func_80106680 on its flags; at the end it hands over to func_8010661C.
  * The same function as st0c's func_80106E8C (identical asm: tools/families.py). */
 void func_80106BB0(StgRec *obj) {
     SVECTOR *pos;

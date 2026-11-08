@@ -180,8 +180,8 @@ void func_8002D320(u32 model_addr, u32 keys, s32 delta) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D320);
 #endif
 
-/* Packs a mixed-radix split of value by divisor into a colour-like word: q = value / divisor scaled by qscale goes to bytes 3 and 1, r = value % divisor
- * scaled by rscale to bytes 2 and 0. */
+/* Packs a mixed-radix split of arg0 (value) by arg3 (divisor) into a colour-like word: q = arg0 / arg3 scaled by arg2 (qscale) goes to bytes 3 and 1,
+ * r = arg0 % arg3 scaled by arg1 (rscale) to bytes 2 and 0. */
 s32 func_8002D404(u32 arg0, s32 arg1, s32 arg2, u32 arg3) {
     u32 d = arg0 / arg3;
     s32 q = d * arg2;

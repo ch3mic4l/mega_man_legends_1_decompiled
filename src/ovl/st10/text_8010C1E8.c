@@ -746,10 +746,9 @@ void func_8010CE84(StgRec *obj) {
 
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
-/* A state machine: state 0 waits for func_80042238(player) and sets the player's kind to 3, f448 to 0x30;
- * state 1 calls func_8010D608(obj) and, by f0D, func_80063BC8 or func_8005C150 (with func_8001DA8C(f0C +
- * 0x400) for a mask 0x80 or f0E != -1 value); state 2 waits for mask 0x08000000 of D_80098A58 to clear,
- * then calls func_80042314(player), sets the player's f00 mask 0x02 and f09 = state = 0.
+/* Controls the player for a scene: once the player's action ends (func_80042238), starts the scene chosen
+ * by func_8010D608 (func_80063BC8 or func_8005C150, some values also func_8001DA8C), and releases the
+ * player (func_80042314) and resets this object when it finishes (mask 0x08000000 of D_80098A58).
  * The same function as st05's func_80128DE8 (identical asm: tools/families.py). */
 void func_8010CF28(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
