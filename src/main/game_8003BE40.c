@@ -2504,7 +2504,7 @@ void func_80040138(void) {
 }
 
 
-/* When the byte +0xA of the actor record rec is 2, calls func_80040764(rec). */
+/* Runs func_80040764 on the actor record, but only in step 2 of its current mode. */
 void func_80040140(u8 *rec) {
     if (rec[0xA] == 2) { /* PS1-layout: byte 0xA of the record */
         func_80040764(rec);
@@ -2612,8 +2612,8 @@ s32 func_8004030C(u8 *rec, s32 use_edge) {
     return 0;
 }
 
-/* When the held buttons (+0x11C) meet the mask +0x124 but not the mask +0x134: sets +9 to 2 and the halfword +0xA to 0, moves the byte +0x112
- * to +0x113 and clears +0x112, and answers 1; else 0. */
+/* Starts the actor's mode-2 action when the held buttons press the mask +0x124 without the mask +0x134, keeping the old direction in +0x113;
+ * returns whether it started. */
 s32 func_80040380(u8 *rec) {
     /* NEEDED: u16 (as s32 or u32: 2 differing lines) */
     u16 held = *(u16 *)(rec + 0x11C);
@@ -2754,7 +2754,7 @@ s32 func_80040630(u8 *rec, s32 use_edge) {
     return 1;
 }
 
-/* The edge word +0x11E against the mask +0x138: a hit sets the mode byte +9 to 7 and the halfword +0xA to 0 and answers 1; else 0. */
+/* Starts the actor's mode-7 action when a button of the mask +0x138 has just been pressed; returns whether it started. */
 s32 func_800406A8(u8 *arg0) {
     if (*(u16 *) (arg0 + 0x11E) & *(u16 *) (arg0 + 0x138)) {
         arg0[9] = 7;
@@ -3085,8 +3085,8 @@ void func_80040E9C(u8 *rec, s16 sel) {
 
 extern u8 D_80089A84[], D_80089A89[]; /* the same 12-byte rows as D_80089A88, bytes +4 and +1 */
 
-/* By the bits 0xC0 of +0x174: answers 1 when they are 0, or 0x40 and the byte +0x100 is above D_80089A84[+0x170 * 12], or 0x80 and it is above
- * D_80089A84[+0x171 * 12]; else 0. */
+/* Answers 1 when the actor's byte +0x100 is past the limit in the D_80089A84 row of the entry (+0x170 or +0x171) that the bits 0xC0 of +0x174
+ * select, or when neither bit is set; else 0. */
 s32 func_80040FA8(u8 *rec) {
     s32 a = *(s8 *)(rec + 0x174) & 0xC0;
 
@@ -3097,8 +3097,8 @@ s32 func_80040FA8(u8 *rec) {
     return 0;
 }
 
-/* Answers 1 when the held buttons (+0x11C) meet the mask +0x13C and the D_80089A88 row picked by +0x170 has b0 == 0, or meet the mask +0x13A
- * and the row picked by +0x171 has b0 == 0; else 0. */
+/* Answers 1 when a held button asks for one of the actor's two entries (mask +0x13C for +0x170, +0x13A for +0x171) whose D_80089A88 row
+ * has b0 clear; else 0. */
 s32 func_80041044(u8 *rec) {
     /* NEEDED: u16 (as s32 or u32 the two tests reorder: 2 differing lines) */
     u16 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
@@ -3110,7 +3110,8 @@ s32 func_80041044(u8 *rec) {
     return 0;
 }
 
-/* Answers 1 when the bits 0xC0 of +0x174 are 0x40 and D_80089A89[+0x170 * 12] is 0, or 0x80 and D_80089A89[+0x171 * 12] is 0; else 0. */
+/* Answers 1 when the entry (+0x170 or +0x171) that the bits 0xC0 of +0x174 select has a zero D_80089A89 byte in its row; else 0, also when
+ * neither bit is set. */
 s32 func_800410D4(u8 *rec) {
     s32 a = *(s8 *)(rec + 0x174) & 0xC0;
 
@@ -3451,8 +3452,8 @@ small:
     }
 }
 
-/* Sets the mode byte +9 to 0xC when +0x74 is not 0, flags meets mask 0x41000000, or the halfword +0x6E is not above 0; else to 0xB, but
- * leaves the record alone when +9 is already 0xB with +0xA below 2. The byte +0xA is cleared whenever +9 is set. */
+/* Picks the actor's reaction mode after a hit (called by the damage code above): 0xC when +0x74 is set, flags has a bit of mask 0x41000000
+ * or the life (+0x6E) is gone, else 0xB; the new mode starts at step 0, but a mode-0xB reaction still in its first two steps is left running. */
 void func_80041A44(u8 *rec, u32 flags) {
     s32 v;
 
@@ -3815,7 +3816,8 @@ void func_80042314(u8 *arg0) {
     arg0[0xBD] = 8;
 }
 
-/* Clears the bytes +0x174 and +0x177 and bit 0 (mask 0x01) of +0x175 of the actor record, and copies +0xAC to +0x104 and +0xA4 to +0x100. */
+/* Clears the actor's flags at +0x174/+0x177 (and bit 0 of +0x175, which func_800423C8 sets) and keeps its current animation and phase
+ * (+0xAC, +0xA4) in +0x104 and +0x100. */
 void func_800423A0(u8 *arg0) {
     arg0[0x174] = 0;
     arg0[0x177] = 0;
@@ -3824,7 +3826,7 @@ void func_800423A0(u8 *arg0) {
     arg0[0x100] = arg0[0xA4];
 }
 
-/* Sets bit 0 (mask 0x01) of the byte +0x175 of the actor record. */
+/* Sets bit 0 (mask 0x01) of the actor's byte +0x175, the flag func_800423A0 clears. */
 void func_800423C8(u8 *arg0) {
     arg0[0x175] |= 1;
 }
@@ -3962,8 +3964,8 @@ void func_80042528(PosSrc *src, PosDst *dst, s16 mode) {
 
 extern u16 D_8008A04C[]; /* rows of 16 halfwords; extent unknown */
 
-/* Copies row `row` (16 halfwords) of D_8008A04C into rec->src, then fills rec->out[0..15] from src[0], src[1], src[4], src[5] and the
- * ORs src[0] | src[1] and src[4] | src[5]. */
+/* Loads row `row` of the pad-mask table D_8008A04C into the actor's 16 mask words (+0x124, which the action starters test) and derives
+ * the 16 combined masks that follow (+0x144) from four of them. The stage reset loads row D_800C1B64. */
 void func_800425FC(CornerRec *rec, s32 row) {
     u16 *p;
     u16 *base;
