@@ -207,6 +207,10 @@ when a function your lane's own range changed conflicts with master, and name th
     - Unchanged: the 11-03 early-LOAD allowance does not extend to an address kept across a call (a one-use row pointer formed before
       `rand()`). The 6 countdowns (st0a `func_801056F0`, st0f `func_80101C4C`, st1c `func_801010C0`, st04 `func_80102E34`, st12
       `func_801027E0`, st11 `func_801022CC`) stay FUNCTIONAL.
+  - User 2026-11-07 (frame-sibling question; the orchestrator's recommendation, user-approved):
+    - A frame gap may cite a sibling only when the sibling is in the same source file (11-01/11-02 rulings narrowed). Kept MATCHING:
+      `Contact_move_target` (sibling `func_8004BDC8`, same file game_800485E4.c). Demoted to FUNCTIONAL: `func_800433FC`
+      (game_800426F8.c) and `func_80030D30` (game_8002D004.c), whose sibling `func_8003EEC0` is in game_8003BE40.c.
   - A rename resolves the formlint findings it exposes in its callers. If that reaches another lane's files, the name stays a proposal in
     `docs/naming.md`.
 - **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. The fixture exercises
