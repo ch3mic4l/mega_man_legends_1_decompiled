@@ -1028,7 +1028,7 @@ s32 func_8012B830(StgAnim *a);
 void func_8012B8E4(ObjHdr *arg0);
 void func_8012B920(StgRec *arg0);
 void func_8012B95C(StgRec *arg0);
-s32 func_8012C228(StgRec *arg0);
+s32 func_8012C228(StgRec *rec);
 extern u8 D_80131D34[];
 extern u8 D_80131D54[];
 extern u8 D_80131D24[];
