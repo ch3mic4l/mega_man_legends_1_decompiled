@@ -61,7 +61,7 @@ typedef void MojiDrawFn(MojiSlot *);
 
 /* The message-window frame draw handler (a MojiDrawFn) of src/main/game_800485E4.c; shared with its native test (src/pc/functest) so that the declaration is
  * the one type. */
-void func_8005AB78(MojiSlot *arg0);
+void func_8005AB78(MojiSlot *slot);
 
 /* The message-window background (a MojiDrawFn: the frame and the fill of a window), shared with its native test. */
 void func_8005ACA8(MojiSlot *arg0);
@@ -113,6 +113,6 @@ s32 func_8005382C(s32 slot, u32 text, s32 entry);
 void func_8005C150(s32 kind, u32 mode, u32 arg, s32 slot);
 
 /* The builder of a message window's background primitives (six, from the primitive buffer), shared with its native test. */
-void func_8005BCE4(MojiSlot *arg0, s32 arg1);
+void func_8005BCE4(MojiSlot *slot, s32 colour);
 
 #endif
