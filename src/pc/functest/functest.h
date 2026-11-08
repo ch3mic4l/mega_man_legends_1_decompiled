@@ -672,6 +672,7 @@ void functest_st0a_func_80101F80(void);
 
 
 void functest_st14_func_8010C39C(void);
+void functest_st14_func_8010D984(void);
 void functest_st14_func_801059A8(void);
 void functest_st14_func_80112868(void);
 void functest_st09_Stg_turn_toward_player(void);
