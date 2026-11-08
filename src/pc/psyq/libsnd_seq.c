@@ -372,7 +372,8 @@ static void dispatch(int a, int s) {
  * At 65,536 dispatches, drop this tick's remaining time, including for unvisited tracks. Cursors
  * survive; the next hook starts past the capped track. Every live track is visited within at most
  * ACCESS_MAX * TRACK_MAX hooks, even if every visited track exhausts the cap. */
-void pc_snd_seq_tick(void) {
+static int in_tick;  /* pc_snd_seq_in_tick */
+static void seq_tick(void) {
     int i, events = 0;
     pc_snd_spu_flush(); /* the key offs SsUtKeyOffV queued since the last tick reach the SPU first (libspu.c) [M] */
     sound_tick++;
@@ -394,6 +395,13 @@ void pc_snd_seq_tick(void) {
         }
     }
 }
+void pc_snd_seq_tick(void) {
+    in_tick = 1;
+    seq_tick();
+    in_tick = 0;
+}
+u32 pc_snd_seq_now(void) { return sound_tick; }
+int pc_snd_seq_in_tick(void) { return in_tick; }
 /* [A] S2 will measure: mode 0 pauses and keys off, mode 1 resumes a paused cursor or restarts otherwise;
  * stop rewinds, close frees the access. Repeats count total plays (0 infinite). EOS is zero while paused/stopped. */
 static void play(int a, int s, int mode, int repeats) {
