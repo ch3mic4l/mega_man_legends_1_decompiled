@@ -1420,7 +1420,7 @@ extern u8 D_8012F154[];
 extern u8 D_8012F3B8[];
 
 void func_8010301C(StgRec *arg0);
-void func_801032A0(StgRec *arg0);
+void func_801032A0(StgRec *record);
 void func_8001F1DC(void);
 void func_8005D7C0(void);
 
@@ -1669,9 +1669,13 @@ void func_8010301C(StgRec *scene) {
 extern s16 D_800BBCF8[];
 extern u8 D_8012EF14[0x14]; /* up to D_8012EF28 */
 
+/* Intro move step (phase 2 of func_80102BDC), by the step f0B and the frame counter f10 of the record.
+ * Frame 0x3C spawns D_8012EF14 (func_8001EAE8); up to frames 0x5C and 0x70 it moves the object at f24
+ * over the floor height (func_80048E6C) and copies its position to f1C/f24/f20 (<< 16).
+ * At frames 0x5C, 0x70 and 0xE6 it clears the object's state and advances its f09; f0B stops at 5. */
 void func_801032A0(StgRec *record) {
     StgRec *obj = PS1_P(StgRec, record->f24);
-    s32 a;
+    s32 frame;
 
     switch (record->f0B) {
     case 0:
@@ -1681,10 +1685,10 @@ void func_801032A0(StgRec *record) {
         }
         break;
     case 1:
-        a = record->f10 - 0x3C; /* 0x20 - a is written out in each use (cc1 shares it; a local b takes another register) */
-        obj->pos.x = (a * 0x8C + (s32)((u32)(0x20 - a) << 10)) / 32;
-        obj->pos.z = (a * 0x1C7B + (0x20 - a) * 0x2100) / 32;
-        obj->pos.y = func_80048E6C((u8 *)obj) + (-(s32)((u32)(s32)D_800BBCF8[a] << 9) >> 12);
+        frame = record->f10 - 0x3C; /* 0x20 - frame is written out in each use (cc1 shares it; a second local takes another register) */
+        obj->pos.x = (frame * 0x8C + (s32)((u32)(0x20 - frame) << 10)) / 32;
+        obj->pos.z = (frame * 0x1C7B + (0x20 - frame) * 0x2100) / 32;
+        obj->pos.y = func_80048E6C((u8 *)obj) + (-(s32)((u32)(s32)D_800BBCF8[frame] << 9) >> 12);
         obj->f1C = (u32)(s32)obj->pos.x << 16;
         obj->f24 = (u32)(s32)obj->pos.z << 16;
         obj->f20 = (u32)(s32)obj->pos.y << 16;
@@ -1695,9 +1699,9 @@ void func_801032A0(StgRec *record) {
         }
         break;
     case 2:
-        a = record->f10 - 0x5C;
-        obj->pos.x = (-(a * 0x1C0) + (0x14 - a) * 0x8C) / 20; /* the subtrahend written first as a negation: it makes cc1 compute a * 0x1C0 before 0x14 - a, as the original (matching form) */
-        obj->pos.z = (a * 0x1978 + (0x14 - a) * 0x1C7B) / 20;
+        frame = record->f10 - 0x5C;
+        obj->pos.x = (-(frame * 0x1C0) + (0x14 - frame) * 0x8C) / 20; /* the subtrahend written first as a negation: it makes cc1 compute frame * 0x1C0 before 0x14 - frame, as the original (matching form) */
+        obj->pos.z = (frame * 0x1978 + (0x14 - frame) * 0x1C7B) / 20;
         obj->pos.y = func_80048E6C((u8 *)obj);
         obj->f1C = (u32)(s32)obj->pos.x << 16;
         obj->f24 = (u32)(s32)obj->pos.z << 16;
