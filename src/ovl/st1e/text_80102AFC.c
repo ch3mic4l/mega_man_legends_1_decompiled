@@ -201,18 +201,19 @@ void func_80102DE0(ObjHdr *h) {
 
 extern u16 D_801052EC[];
 
-/* Init: f00 |= 6; func_8002F9C4(rec, &f03); f40 = 0x808080; f38.x, y, z = the three halfwords of D_801052EC[f03 * 3]; f08++. */
-void func_80102E4C(StgRec *r) {
+/* Init state of the object (func_80102ED8 calls it while f08 is 0): sets flags 2 and 4, lets func_8002F9C4 fill f03,
+ * sets the grey colour 0x808080 at f40, copies the three-halfword row f03 of D_801052EC into f38 and moves to the next state. */
+void func_80102E4C(StgRec *obj) {
     u16 *row;
 
-    r->f00 |= 6;
-    func_8002F9C4((u8 *)r, &r->f03);
-    r->f40 = 0x808080;
-    row = &D_801052EC[r->f03 * 3];
-    r->f38.x = row[0];
-    r->f38.y = row[1];
-    r->f38.z = row[2];
-    r->f08++;
+    obj->f00 |= 6;
+    func_8002F9C4((u8 *)obj, &obj->f03);
+    obj->f40 = 0x808080;
+    row = &D_801052EC[obj->f03 * 3];
+    obj->f38.x = row[0];
+    obj->f38.y = row[1];
+    obj->f38.z = row[2];
+    obj->f08++;
 }
 
 void func_8002CA10(void *, s32, s32, s32);
