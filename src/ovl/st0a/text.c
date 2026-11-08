@@ -1076,8 +1076,8 @@ typedef void StgU8Fn(u8 *);
 extern u32 D_801158F4[];
 
 /* Calls the function that the table D_801158F4 holds at f08 with the record, then clears the word at +0x35C. */
-void func_80101DA8(ObjHdr *arg0) {
-    StgRec *r = (StgRec *)arg0;
+void func_80101DA8(ObjHdr *obj) {
+    StgRec *r = (StgRec *)obj;
 
     PS1_FN(StgU8Fn, D_801158F4[r->f08])((u8 *)r);
     *(u32 *)&r->f35C = 0; /* PS1-layout */
@@ -1304,8 +1304,8 @@ void func_80102460(StgRec *r) {
     StgTail348 *sub = (StgTail348 *)((u8 *)r + 0x348) /* PS1-layout */;
     s32 hit;
     s32 n;
-    u16 t;
-    s32 t2;
+    u16 left;
+    s32 left2;
 
     switch (r->state) {
     case 0:
@@ -1319,10 +1319,10 @@ void func_80102460(StgRec *r) {
         sub->flags = (u16)(sub->flags & 0xFFF7);
         /* fallthrough */
     case 1:
-        t = sub->f4 - 1;
-        sub->f4 = t;
-        if ((s16)t >= 0) {
-            if ((s16)t < 2) {
+        left = sub->f4 - 1;
+        sub->f4 = left;
+        if ((s16)left >= 0) {
+            if ((s16)left < 2) {
                 func_8002FEA4((u8 *)r, r->f44, r->f46, 0);
                 func_8004B414((u8 *)r);
                 return;
@@ -1332,9 +1332,9 @@ void func_80102460(StgRec *r) {
             r->fAC = 0x26;
             r->state = (u8)(r->state + 1);
         case 2:
-            t2 = (u16)sub->f4 - 1;
-            n = 8 - t2;
-            sub->f4 = t2;
+            left2 = (u16)sub->f4 - 1;
+            n = 8 - left2;
+            sub->f4 = left2;
             r->f46 = (s16)(n * 8);
             func_8002FEA4((u8 *)r, r->f44 * 0x10, (s32)((u32)n << 0x13) >> 0xC, 0);
             hit = func_8004B414((u8 *)r);
@@ -1355,16 +1355,16 @@ void func_80102460(StgRec *r) {
         }
         break;
     case 3:
-        t = sub->f4 - 1;
-        sub->f4 = t;
-        if ((s16)t < 0) {
+        left = sub->f4 - 1;
+        sub->f4 = left;
+        if ((s16)left < 0) {
             sub->f4 = 0x11;
             r->fAC = 0x28;
             r->state = (u8)(r->state + 1);
         case 4:
-            t = sub->f4 - 1;
-            sub->f4 = t;
-            if ((s16)t < 0) {
+            left = sub->f4 - 1;
+            sub->f4 = left;
+            if ((s16)left < 0) {
                 sub->flags = (u16)(sub->flags | 0x109);
                 r->f110 = 6;
             }
@@ -1485,7 +1485,7 @@ void func_80102658(StgRec *r) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Functest: src/pc/functest/st0a_func_801029CC.c. */
 void func_801029CC(StgRec *rec) {
-    StgSub *s2 = &rec->sub;
+    StgSub *sub = &rec->sub;
     s32 hit;
     s16 d;
     u8 st;
@@ -1526,7 +1526,7 @@ turn: /* shared: snap back to the saved position and half-turn */
         ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         rec->f56 = (rec->f56 + 0x800) & 0xFFF;
     }
-    if ((*(u16 *)((u8 *)s2 + 2) /* PS1-layout */ & 0x1FF) == 0) {
+    if ((*(u16 *)((u8 *)sub + 2) /* PS1-layout */ & 0x1FF) == 0) {
         rec->f09 = 1;
         *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: halfword store over state and f0B */
     }
