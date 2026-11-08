@@ -463,15 +463,13 @@ PS1_LAYOUT(StgTimerHead, 0x4);
  * halfword counters[1] = 0, f09++. Phase 1: f56 += 0x80 and f09++ when the byte owner_bytes[6] == 3.
  * Phase 2: f56 += 0x80; when (f56 & 0xFFF) > 0xC00 sets f56 = 0xC00 and f09++. Phase 3: when
  * owner_bytes[6] == 4, f09 = 0 and f08++. */
-#ifdef NON_MATCHING
 void func_801038EC(StgRec *r, u8 *owner_bytes, s16 *counters) {
     switch (r->f09) {
     case 0:
         r->f00 |= 2;
         func_8002F9C4((u8 *)r, NULL);
         r->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout */
+        STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
         r->f15E = 0x4210;
         r->fAC = 9;
         r->fAD = 0xFF;
@@ -502,9 +500,6 @@ void func_801038EC(StgRec *r, u8 *owner_bytes, s16 *counters) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_801038EC);
-#endif
 
 /* State handler, switch on f09 (counter counters[0]). Phases 0-1: fAC = 9, counters[0] = 0, then 0xC
  * passes of counting up, else f09++, with func_8002FEA4(rec, 0x80, 0, 0) on every pass. Phases
@@ -762,7 +757,6 @@ extern u8 D_80115988[];
  * +0x368. Reads byte 0x28 of the record found through D_80098844[0] at index f02 and stores it
  * in f6E, fB0 and fB2; sets f78 to the address of D_80115988, f08 = 1, f10 = 0, f09 = 2, the
  * halfword at +0xA = 0, then calls func_800322A8(rec, 0, 0) and func_80104154(rec). */
-#ifdef NON_MATCHING
 void func_80104030(u8 *h) {
     StgRec *rec = (StgRec *)h;
     s32 tabval;
@@ -798,9 +792,6 @@ void func_80104030(u8 *h) {
     func_800322A8((u8 *)rec, 0, 0);
     func_80104154((u8 *)rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_80104030);
-#endif
 
 #include "nearobj.h"
 #include "actoranim.h"
@@ -2451,7 +2442,6 @@ extern s32 D_800C4C58;
  * when f44 < 0xC, then f46 += 3 when f44 < 0x18. After the switch: func_8002FEA4(rec, (s16)(f44
  * times 0x10), (s16)(-f46 times 0x10), 0); then func_800322A8(rec, fAC, 0) when fAC != fAD, else
  * func_80032488(rec). */
-#ifdef NON_MATCHING
 void func_80107428(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     s16 v44;
@@ -2470,8 +2460,7 @@ void func_80107428(ObjHdr *h) {
         r->f00 |= 2;
         func_8002F9EC((u8 *)r, 0);
         r->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout */
+        STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
         r->f15E = 0x4210;
         r->fAC = 0;
         r->fAD = 0xFF;
@@ -2509,9 +2498,6 @@ void func_80107428(ObjHdr *h) {
     }
     func_80032488(r);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_80107428);
-#endif
 
 extern u32 D_80116128[];
 
