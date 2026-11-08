@@ -364,7 +364,7 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 /* Init: f64 = 0x80, f00 |= 2, func_8002F9C4(rec, rec+3), word at +0x158 = 0x02000200, word at +0x15C = 0x200, f15E = 0x4210, f78 = 0; pos.y = func_80048E6C(rec) and f20 = pos.y << 16;
  * f6E = fB0 = fB2 = 0; func_800322A8(rec, 0, 0); f09 = 0. */
 void func_80106568(StgRec *obj) {
-    s16 floor_height;
+    s32 floor_height;
 
     obj->f64 = 0x80;
     obj->f00 |= 2;
@@ -436,7 +436,7 @@ void func_801067A8(StgRec *obj) {
     s32 descriptor_value;
     u8 *desc;
     u32 *tab;
-    u8 idx;
+    u32 idx;
 
     obj->f54 = 0;
     obj->f58 = 0;
@@ -1160,7 +1160,7 @@ void func_80107990(StgRec *obj) {
 /* Init: f64 = 0x80, f00 |= 2, func_8002F9C4(rec, rec+3), word at +0x158 = 0x02000200, word at +0x15C = 0x200, f15E = 0x4210, f78 = 0; pos.y = func_80048E6C(rec) and f20 = pos.y << 16;
  * f6E = fB0 = fB2 = 0; func_800322A8(rec, 0, 0); f09 = 0. */
 void func_80107C24(StgRec *obj) {
-    s16 floor_height;
+    s32 floor_height;
 
     obj->f64 = 0x80;
     obj->f00 |= 2;
