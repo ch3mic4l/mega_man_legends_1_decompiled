@@ -303,8 +303,8 @@ void func_80100BD0(StgRec *rec, u8 *blk) {
     } while (i < 3);
     *(s16 *)(blk + 0xC) -= 0x100; /* PS1-layout */
     *(s16 *)(blk + 0x14) += 0x100; /* PS1-layout */
-    Stg_row_table_alloc(arg0, 0, arg1 + 0xC); /* PS1-layout */
-    arg0->f08++;
+    Stg_row_table_alloc(rec, 0, blk + 0xC); /* PS1-layout */
+    rec->f08++;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text", func_80100BD0);
