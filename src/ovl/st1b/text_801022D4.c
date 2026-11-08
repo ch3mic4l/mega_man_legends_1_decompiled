@@ -1481,13 +1481,11 @@ void func_80104EF4(ObjHdr *h) {
 /* Sets mask 0x42 of f00, calls func_8002F9C4(record, 0), sets the word f158 = 0x02000200 and the
  * word at +0x15C = 0x42100200, then f78, fAC, f0C, f48, f46, f44 and f09 = 0 and fAD = 0xFF.
  * Stores (u16)pos.y in the halfword sub_words points to and increments f08. */
-#ifdef NON_MATCHING
 void func_80104FE4(StgRec *obj, s32 *sub_words) {
     obj->f00 |= 0x42;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x42100200; /* PS1-layout: a word over two halfwords */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     obj->f78 = 0;
     obj->fAC = 0;
     obj->fAD = 0xFF;
@@ -1499,9 +1497,6 @@ void func_80104FE4(StgRec *obj, s32 *sub_words) {
     obj->f09 = 0;
     obj->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801022D4", func_80104FE4);
-#endif
 
 /* Increments f0C (a byte), sets f20 = rsin((s8)f0C << 6) * 0x140 + (the halfword sub points to <<
  * 16), then calls func_80030150(the three words at +0x1C, pos). */
@@ -1521,19 +1516,14 @@ void func_801050E8(StgRec *obj, s32 *unused_sub) {
 
 /* Sets mask 0x02 of f00, calls func_8002F9C4(record, 0), sets the word f158 = 0x02000200 and the
  * word at +0x15C = 0x42100200, calls func_800322A8(record, 0, 0) and increments f08. */
-#ifdef NON_MATCHING
 void func_80105108(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x42100200; /* PS1-layout: a word over two halfwords */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     func_800322A8((u8 *)obj, 0, 0);
     obj->f08 = (u8)(obj->f08 + 1);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801022D4", func_80105108);
-#endif
 
 /* When state is 0: f0C = 0, state = 1 and returns. Otherwise increments f0C (a byte) and sets f20
  * = rsin((s8)f0C << 6) * 0x140 + 0xFC180000. */
