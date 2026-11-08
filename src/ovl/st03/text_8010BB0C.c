@@ -559,9 +559,9 @@ s32 func_80048DAC(StgPos *);
 /* func_8002FEA4(rec, f44, f46, 0). When func_80048DAC(&pos) is non-zero the record is freed with func_80031824 and 1 is returned. Otherwise
  * *hit = func_8004B414(rec) and 0 is returned. */
 s32 func_8010C3F0(StgRec *rec, u32 *hit) {
-    func_8002FEA4(&rec->f00, (s32) rec->f44, (s32) rec->f46, 0);
+    func_8002FEA4((u8 *) rec, (s32) rec->f44, (s32) rec->f46, 0);
     if (func_80048DAC(&rec->pos) != 0) {
-        func_80031824(&rec->f00);
+        func_80031824((u8 *) rec);
         return 1;
     }
     *hit = func_8004B414((u8 *) rec);
@@ -600,9 +600,9 @@ void func_8010C560(StgRec *rec) {
     u8 next_step;
 
     func_8010BA38((u8 *)rec);
-    func_800322A8(&rec->f00, 3, rand() & 3);
-    func_8010C224(&rec->f00, 1U);
-    func_8010C204(&rec->f00, 0U);
+    func_800322A8((u8 *) rec, 3, rand() & 3);
+    func_8010C224((u8 *) rec, 1U);
+    func_8010C204((u8 *) rec, 0U);
     next_step = rec->f08 + 1;
     rec->f46 = -0x10;
     rec->f74 = 1;
