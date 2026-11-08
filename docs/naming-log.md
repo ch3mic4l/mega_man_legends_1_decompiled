@@ -4888,3 +4888,41 @@ st08 and st06 was judged again on the merged tree.
 - **Names:** none given.
 - **Lints:** compared with master, the merge leaves formlint unchanged once parameter names are masked (81
   functions). extentlint, devicelint, xdeclcheck and tablecheck are clean, and `make check` is byte-identical.
+
+## m7-names44 r1
+
+lane6 from `e9f5777698abc502cbcabe120f9e97d687577496` (names40 r1 tip; no master merge). Naming pass on st05, then
+st04. No other lane's branch changes `src/ovl/st05` or `src/ovl/st04`. Every change is a comment or a renamed local or
+parameter. The comment-stripped code, with the renames reversed, is identical to BASE (checked per function with
+`gcc -fpreprocessed -dD -E -P` and a diff), and `make check` is byte-identical after each commit.
+
+### st05
+
+3 functions commented; 7 locals or parameters renamed.
+
+| Function | Comment | Local/parameter substitutions |
+| --- | --- | --- |
+| `func_801032A0` (`text.c`) | added | `a` → `frame`; prototype `arg0` → `record` (the definition's name) |
+| `func_80115E98` (`text_80113E6C.c`) | added | `s2` → `sub`, `e` → `exit_id`, `m` → `mod` (as sibling `func_801160F8`) |
+| `func_8010CA98` (`text_8010C8A0.c`) | added | `t` → `tail`, `r` → `result` |
+
+`func_8010CA98` has two formlint findings at BASE (a PLAIN MATCH for the `(u16)` casts on the `fx->f1C`/`f1E`/`f20`
+stores, and a NOT TESTED `f180` reread). They are unchanged by the renames and left alone, since the task allows no
+code change.
+
+### st04
+
+Every MATCHING and FUNCTIONAL function already has a comment. The remaining machine names are in the functions that
+names27 r1 skipped for BASE formlint findings (`func_8010276C`, `func_80102B38`, `func_801040C8`, `func_8010446C`,
+`func_80104CB8`, `func_80106E84`), so nothing was renamed or commented.
+
+### Names
+
+None given. st04 `func_80104AC4`, a copy of the master family `Stg_player_in_front_box`, stays a proposal
+(`docs/naming.md`). Its callers `func_801036C0` and `func_801040C8` have PLAIN formlint findings at BASE. st05
+`func_80118D74` keeps the proposed `Math_distance_3s16`: `tools/rename.py` refuses it, because main's 0x80047BF8 already has the name.
+
+### Skipped
+
+The functions names35 r1 lists for st05 (BASE formlint findings and the deferred extentlint proposals), the names27
+r1 skips in st04 above, and the tint family (decomp lane).
