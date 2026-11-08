@@ -8,5 +8,5 @@ keeps its form without the dummy local and differs from the asm only in the fram
 
 | Function | File | Figures (`tools/diff.py --nonmatching`) | Reason | Functest |
 |---|---|---|---|---|
-| `func_800433FC` | `src/main/game_800426F8.c` | 8 lines, score 154; frame 0x38 (C) vs 0x20 (asm), unused slot sp+0x10..0x27 | frame-gap sibling `func_8003EEC0` in another file (game_8003BE40.c), user 2026-11-07 | `src/pc/functest/func_800433FC.c` (existing) |
-| `func_80030D30` | `src/main/game_8002D004.c` | 17 lines, score 124; frame 0x40 (C) vs 0x38 (asm), unused slot sp+0x1C..0x27 | frame-gap sibling `func_8003EEC0` in another file (game_8003BE40.c), user 2026-11-07 | `src/pc/functest/func_80030D30.c` (existing) |
+| `func_800433FC` | `src/main/game_800426F8.c` | 8 lines, score 154; frame 0x20 (C) vs 0x38 (asm), unused slot sp+0x10..0x27 | frame-gap sibling `func_8003EEC0` in another file (game_8003BE40.c), user 2026-11-07 | `src/pc/functest/func_800433FC.c` (existing) |
+| `func_80030D30` | `src/main/game_8002D004.c` | 17 lines, score 124; frame 0x38 (C) vs 0x40 (asm), unused slot sp+0x1C..0x27 | frame-gap sibling `func_8003EEC0` in another file (game_8003BE40.c), user 2026-11-07 | `src/pc/functest/func_80030D30.c` (existing) |
