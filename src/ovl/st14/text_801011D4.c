@@ -319,7 +319,7 @@ u8 *func_80031734(void);
 void func_8010178C(StgRec *rec) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
-    StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)rec + 0x18));
+    StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)rec + 0x18)); /* PS1-layout */
     StgSpawnEnt *e = PS1_P(StgSpawnEnt, hdr->list);
     u8 *pair = D_80116260;
     u8 *w = (u8 *)rec + 0x14;
@@ -2555,17 +2555,17 @@ void func_80105FC4(u8 *h) {
     s32 v;
     s32 y;
 
-    *(u16 *)((u8 *)rec + 0x54) = 0;
-    *(u16 *)((u8 *)rec + 0x58) = 0;
-    *(u32 *)((u8 *)rec + 0x64) = 0;
-    *(u32 *)((u8 *)rec + 0x44) = 0;
-    *(u32 *)((u8 *)rec + 0x48) = 0;
+    *(u16 *)((u8 *)rec + 0x54) = 0; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0x58) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
     rec->f158 = 0x02000200;
     /* device: cast word store at +0x15C, refused 2026-11-04 */
     *(u32 *)((u8 *)rec + 0x15C) /* PS1-layout */ = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
-    s = (u8 *)rec + 0x328;
+    s = (u8 *)rec + 0x328; /* PS1-layout */
     if (rec->f03 & 0x20) {
         *(u16 *)s = 0;
     } else {
@@ -2578,20 +2578,20 @@ void func_80105FC4(u8 *h) {
     *(u32 *)(s + 8) = 0;
     *(u32 *)(s + 0x14) = 0;
     *(u32 *)(s + 0x18) = 0;
-    func_80036478(s + 0x24, PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[*(s16 *)(s + 6) * 16 + 0xF], -0x60);
+    func_80036478(s + 0x24, PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[*(s16 *)(s + 6) * 16 + 0xF], -0x60); /* PS1-layout */
     *(u16 *)(s + 0x34) = 0;
     *(u16 *)(s + 0x36) = 0;
     *(u16 *)(s + 0x38) = 4;
-    *(u16 *)(s + 0x3A) = *(u16 *)((u8 *)rec + 0x1A);
+    *(u16 *)(s + 0x3A) = *(u16 *)((u8 *)rec + 0x1A); /* PS1-layout */
     *(u32 *)(s + 0x40) = 0;
     *(u16 *)(s + 0x44) = 0;
     *(u32 *)(s + 0x48) = 0;
-    v = (PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[*(s16 *)(s + 6) * 16 + 8] << 4) * ((rec->f0F & 0x7F) + 1);
+    v = (PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[*(s16 *)(s + 6) * 16 + 8] << 4) * ((rec->f0F & 0x7F) + 1); /* PS1-layout */
     rec->f10 = 0;
     rec->f78 = PS1_A(D_80115AB8);
-    *(u16 *)((u8 *)rec + 0x6E) = v;
-    *(u16 *)((u8 *)rec + 0xB0) = v;
-    *(u16 *)((u8 *)rec + 0xB2) = v;
+    *(u16 *)((u8 *)rec + 0x6E) = v; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0xB0) = v; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0xB2) = v; /* PS1-layout */
     if (rec->f03 & 0x40) {
         rec->f08 = 1;
         rec->f09 = 8;
@@ -2748,7 +2748,7 @@ block_16:
 /* Switch on state. 0: state = 1; fAC = 1; f66 = abs(func_80031BEC(&pos, D_800B51C4, f56, 0x800)) >> 3; halfword +0x32C = 8; halfword +0x330 = 0; falls into 1.
  * 1: the halfword at +0x32C -= 1, and when it goes below 0 the halfword at +0x328 |= 1. step = func_80031BEC(&pos, D_800B51C4, f56, f66); the halfword at +0x36C = step; f56 = (f56 + step) & 0xFFF. */
 void func_80106568(StgRec *rec) {
-    u8 *s = (u8 *)rec + 0x328;
+    u8 *s = (u8 *)rec + 0x328; /* PS1-layout */
     s16 step;
 
     switch (rec->state) {
