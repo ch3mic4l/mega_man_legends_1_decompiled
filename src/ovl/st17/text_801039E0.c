@@ -980,7 +980,7 @@ void func_80104F98(StgRec *obj) {
  * func_80032488(obj). */
 void func_801050C8(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
-    s8 step;
+    s32 step;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
