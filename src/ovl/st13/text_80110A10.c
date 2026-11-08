@@ -727,40 +727,38 @@ void func_8003346C(u8 *);
 s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 extern u32 D_801185D0[];
 
-/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): copies fAC to fAD, saves the previous position,
- * fixed-point position and rotation, sets f15E to 0x4210 and a random halfword at +0x4E2, runs the state handler
- * D_801185D0[f08], restarts the animation when fAC changed (func_80032304) or steps it (func_80032538), copies the extension's
- * halfword +0x38 to scratchpad+0x13C, calls func_8003346C, calls func_8002C8CC with 0x80 when f00 bit 1 is set, and with f00
- * bit 0 and extension flag 8 fires func_800341BC (0x50) from the extension. The extension word +0x14 is cleared every frame.
- * The extension is the typed StgNear4E0 sub-record, reached for five fields (typed sub-record ruling, D7, 2026-10-26). */
+/* Per-frame step of a stage object: saves the previous animation, position and rotation, runs the state handler D_801185D0[f08],
+ * restarts or steps the animation, then the common tail (func_8003346C, func_8002C8CC). With f00 bit 0 and the near-object
+ * flag it appends a near-object record from the object's position. The st00 copy is func_8010A68C; the +0x4E0 area is the typed
+ * StgNear4E0 (D7 typed sub-record ruling, 2026-10-26). */
 void func_80111814(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
-    StgNear4E0 *nr;
-    StgMove *m = (StgMove *)obj;
+    StgNear4E0 *near;
+    StgMove *mv = (StgMove *)obj;
 
     obj->fAD = obj->fAC;
-    m->pos2 = m->pos;
-    m->fix2 = m->fix;
-    m->rot2 = m->rot;
+    mv->pos2 = mv->pos;
+    mv->fix2 = mv->fix;
+    mv->rot2 = mv->rot;
     obj->f15E = 0x4210;
     ((StgNear4E0 *)obj->f4E0)->f02 = rand();
     PS1_FN(StgFn, D_801185D0[obj->f08])(obj);
-    nr = (StgNear4E0 *)obj->f4E0;
+    near = (StgNear4E0 *)obj->f4E0;
     if (obj->fAD != (u8)obj->fAC) {
         func_80032304((u8 *)obj, (u8)obj->fAC, 0);
     } else {
         func_80032538(obj);
     }
-    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13C)) = nr->f38;
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13C)) = near->f38;
     func_8003346C((u8 *)obj);
     if (obj->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0x80, 0x200, 0);
     }
-    if ((obj->f00 & 1) && (nr->f00 & 8)) {
-        nr->f0C = obj->f180[0];
-        func_800341BC((u8 *)&nr->f0C, 0x50, 0, 0x8000, obj->f01, (u8 *)&nr->f14, nr->f08 | 0x05880000, 0x800000, 0);
+    if ((obj->f00 & 1) && (near->flags & 8)) {
+        near->pos = obj->f180[0];
+        func_800341BC((u8 *)&near->pos, 0x50, 0, 0x8000, obj->f01, (u8 *)&near->f14, near->attr | 0x05880000, 0x800000, 0);
     }
-    nr->f14 = 0;
+    near->f14 = 0;
 }
 
 void func_8002F9C4(u8 *, u8 *);

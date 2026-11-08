@@ -2277,9 +2277,9 @@ void func_8010A68C(ObjHdr *hdr) {
     if (obj->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0x80, 0x200, 0);
     }
-    if ((obj->f00 & 1) && (grp->f00 & 8)) {
-        grp->f0C = obj->f180[0];
-        func_800341BC((u8 *)&grp->f0C, 0x50, 0, 0x8000, ((u8 *)obj)[1], (u8 *)&grp->f14, grp->f08 | 0x5880000, 0x800000, 0);
+    if ((obj->f00 & 1) && (grp->flags & 8)) {
+        grp->pos = obj->f180[0];
+        func_800341BC((u8 *)&grp->pos, 0x50, 0, 0x8000, ((u8 *)obj)[1], (u8 *)&grp->f14, grp->attr | 0x5880000, 0x800000, 0);
     }
     grp->f14 = 0;
 }
