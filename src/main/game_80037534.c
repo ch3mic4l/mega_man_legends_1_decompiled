@@ -1116,9 +1116,9 @@ void func_800398E0(s32 power) {
     }
 }
 
-/* When `power` is positive and the distance (SquareRoot0) from `pos` (three s16) to the scratchpad point at 0x28..0x2C is at most `far`,
- * sets the byte D_800A395F to `((far - dist) * power) / (far - near)`; otherwise it is left alone. Below `near` the body only stores `near`
- * in the local d.vz, which is not read again. Called by Stage_idx_debris and by many overlays. */
+/* When `power` is positive and `pos` (three s16) is at most `far` from the scratchpad point at 0x28 (distance by SquareRoot0),
+ * sets the byte D_800A395F from `power`, falling linearly with the distance (`power` at `near`, 0 at `far`); otherwise it is left alone.
+ * Called by Stage_idx_debris and by many overlays. */
 void func_800398F8(s32 power, u32 near, u32 far, s16 *pos) {
     VECTOR d;
     u32 dist;
@@ -1311,8 +1311,8 @@ extern s8 D_800C4C49[];
 extern s32 D_80098670, D_80098674;
 extern u8 D_800C4C48[];
 
-/* Sets D_80097D2C to 0x200, clears the byte D_800B55FD and restores the scene bytes D_800C4C49 and D_800C4C48 from D_80098674 and
- * D_80098670 (the words Camera_move_start_scene_hold saves them in). No caller found in the main EXE or the overlays. */
+/* Sets D_80097D2C, clears the byte D_800B55FD and restores the scene bytes that Camera_move_start_scene_hold saved, like
+ * Camera_move_end_scene_restore. No caller found in the main EXE or the overlays. */
 void func_80039DE8(void) {
     D_80097D2C = 0x200;
     D_800B55FD[0] = 0;
