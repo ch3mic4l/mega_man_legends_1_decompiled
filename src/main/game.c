@@ -367,6 +367,7 @@ typedef struct {
     u8 x, y, z, pad; /* text position: column (x 8 px), row, and the z field at bit 17 */
     u32 str;         /* PS1 address of the label (C1) */
 } CrashRow;
+PS1_LAYOUT(CrashRow, 8);
 extern CrashRow D_80080730[]; /* the 37 fixed labels of the register page */
 extern CrashRow D_80080858[]; /* the title row, then the two break-code messages (0x1C00, 0x1800) */
 extern u8 D_800979A4[];       /* "%08x" */
