@@ -1663,24 +1663,24 @@ void func_8010DC10(StgRec *obj) {
 }
 
 u8 *func_80031734(void);
-/* child = func_80031734(); if non-null: child f03 = 2, f00 = rec f00, f02 = rec f02, f38 = rec f38 with y - 0x50,
- * child f09 = f0B = 0, word at child + 0x44 = a pointer to rec, func_8002F9C4(child, child + 3); then rec f03 = 1,
- * func_8002F9C4(rec, rec + 3), matrix words at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0,
- * RotMatrixY(signed f0F * 64, rec + 0x18), rec f09 = 0. */
+/* Spawns a child record from func_80031734(): it copies rec's f00/f02 and f38 (raised by 0x50),
+ * links back to rec through the word at +0x44 and starts at state 2. rec then moves to state 1,
+ * resets its matrix at +0x18 to the identity and turns it about Y by (s8)f0F * 64.
+ * Nothing happens when no record is free. */
 void func_8010DDB4(StgRec *rec) {
-    StgRec *temp_v0;
+    StgRec *child;
 
-    temp_v0 = (StgRec *)func_80031734();
-    if (temp_v0 != NULL) {
-        temp_v0->f00 = rec->f00;
-        temp_v0->f03 = 2;
-        temp_v0->f02 = rec->f02;
-        temp_v0->f38 = rec->f38;
-        temp_v0->f38.y = rec->f38.y - 0x50;
-        temp_v0->f09 = 0;
-        temp_v0->f0B = 0;
-        *(u32 *)((u8 *)temp_v0 + 0x44) = PS1_A(rec); /* PS1-layout */
-        func_8002F9C4((u8 *)temp_v0, &temp_v0->f03);
+    child = (StgRec *)func_80031734();
+    if (child != NULL) {
+        child->f00 = rec->f00;
+        child->f03 = 2;
+        child->f02 = rec->f02;
+        child->f38 = rec->f38;
+        child->f38.y = rec->f38.y - 0x50;
+        child->f09 = 0;
+        child->f0B = 0;
+        *(u32 *)((u8 *)child + 0x44) = PS1_A(rec); /* PS1-layout */
+        func_8002F9C4((u8 *)child, &child->f03);
         rec->f03 = 1;
         func_8002F9C4((u8 *)rec, &rec->f03);
         *(u32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout: word over pos.z and pos.w, the matrix start */
