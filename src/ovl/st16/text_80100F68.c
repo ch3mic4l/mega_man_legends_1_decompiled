@@ -123,7 +123,7 @@ void func_801010D4(ObjHdr *obj) {
     case 1:
         break;
     case 2:
-        ((StgRec *)obj)->pos.y = ((StgRec *)obj)->f0E | ((StgRec *)obj)->f0F << 8;
+        ((StgRec *)obj)->pos.y = ((StgRec *)obj)->f0E | (u32)((StgRec *)obj)->f0F << 8;
         PS1_FN(StgFn, D_80103B04[((StgRec *)obj)->f09])((StgRec *)obj);
         break;
     default:

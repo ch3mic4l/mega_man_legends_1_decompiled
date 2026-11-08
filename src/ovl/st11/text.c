@@ -253,7 +253,7 @@ void func_80100640(u8 *h) {
     obj->f360 = 0;
     obj->f362 = 0;
     obj->f37C = 0;
-    func_80036478((u8 *)&obj->f36C, 0, -0x60);
+    func_80036478((u8 *)obj + 0x36C /* PS1-layout */, 0, -0x60);
     obj->f37E = 0x12C;
     {
         s32 entry18 = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x18];
