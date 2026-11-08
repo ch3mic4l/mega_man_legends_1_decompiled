@@ -39,9 +39,9 @@ static void model(u8 *m, u8 *scr, u32 rec, s32 x, s32 y, u32 size, u32 extra) {
     if ((size & 0xffff) != 0) { w = size & 0xff; h = (size & 0xffff) >> 8; }
     else { w = tw; h = th; }
     u = m[rec + 0xc];
-    pa = get32(scr + 0x70); p = pa & 0x1fffffu;
+    pa = get32(scr + 0x70); p = pa & 0x1fffffu; /* PS1-layout: scratch word 0x70 (primitive pointer). */
     v = m[rec + 0xd];
-    put32(scr + 0x70, pa + 0x28);
+    put32(scr + 0x70, pa + 0x28); /* PS1-layout: scratch word 0x70 (primitive pointer). */
     put32(m + p, 0x09000000u); a3 = get32(m + p);
     put32(m + p + 4, (extra & 0xffffffu) | 0x2c000000u);
     put32(m + p + 0xc, get32(m + rec + 0xc));
