@@ -9691,21 +9691,21 @@ extern u8 D_8008D19D[]; /* +1 its sub-number (this symbol and the next are the s
 extern s32 D_8008D1A0[]; /* +4 a word */
 extern s32 D_80098004[1], D_8009878C, D_80098794, D_8009882C; /* D_80098004 is one word ([1], not []: this unit reaches it by $gp at -G32, an unsized array would be absolute) */
 
-/* MATCHING (m7-retry19b): the row offset is computed from the index at the top of each pass (`off = i * 12`), so cc1's
+/* MATCHING (m7-retry19b): the row offset is computed from the index at the top of each pass (`off = row * 12`), so cc1's
  * strength reduction makes it the induction register whose zero lands after the loop invariants; a running offset in the for
  * header loads it first (3 lines). Native test src/pc/functest/func_8005DC10.c (every row, decoys, the 0xFF terminator, signed
  * stage bytes, a zero argument). */
 /* Looks the current stage up in the table: a hit with a nonzero arg0 sets D_80098004 to 3 and records arg0, the row index and its word. */
 void func_8005DC10(s32 arg0) {
-    s32 i;
+    s32 row;
     s32 off;
 
     D_80098004[0] = 0;
     if (arg0 == 0) {
         return;
     }
-    for (i = 0; i < 0x40; i++) {
-        off = i * 12;
+    for (row = 0; row < 0x40; row++) {
+        off = row * 12;
         if (D_8008D19C[off] == 0xFF) {
             return;
         }
@@ -9713,7 +9713,7 @@ void func_8005DC10(s32 arg0) {
             D_8009882C = *(s32 *)((u8 *)D_8008D1A0 + off); /* PS1-layout */
             D_80098004[0] = 3;
             D_8009878C = arg0;
-            D_80098794 = i;
+            D_80098794 = row;
             return;
         }
     }

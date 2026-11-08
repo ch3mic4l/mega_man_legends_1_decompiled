@@ -5703,3 +5703,4 @@ Naming pass on the functions this match retry promoted to MATCHING.
 | Function | Unit | Comment | Locals/parameters renamed | Names given |
 | --- | --- | --- | --- | --- |
 | `func_8005EBE4` | `main/game_800485E4.c` | kept (the state-4 snapshot copy; already four lines) | none (the four byte locals are gone) | none (what the copy is for is unknown) |
+| `func_8005DC10` | `main/game_800485E4.c` | rewritten (why the offset comes from the row index) | `i` -> `row` | none (what the table and D_80098004's state 3 are for is unknown) |
