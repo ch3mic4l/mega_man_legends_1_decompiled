@@ -1493,7 +1493,7 @@ void func_80104FE4(StgRec *obj, s32 *sub_words) {
     obj->f48 = 0;
     obj->f46 = 0;
     obj->f44 = 0;
-    *(u16 *)sub_words = (u16)obj->pos.y;
+    *(u16 *)sub_words = obj->pos.y;
     obj->f09 = 0;
     obj->f08++;
 }
@@ -1522,7 +1522,7 @@ void func_80105108(StgRec *obj) {
     obj->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     func_800322A8((u8 *)obj, 0, 0);
-    obj->f08 = (u8)(obj->f08 + 1);
+    obj->f08 = obj->f08 + 1;
 }
 
 /* When state is 0: f0C = 0, state = 1 and returns. Otherwise increments f0C (a byte) and sets f20

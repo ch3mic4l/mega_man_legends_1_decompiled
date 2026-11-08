@@ -692,7 +692,7 @@ void func_80108E2C(StgRec *obj) {
     obj->f78 = 0;
     obj->f09 = 0;
     obj->f00 |= 2;
-    *(u16 *)&obj->f4E0[10] = (u16)obj->f56; /* PS1-layout */
+    *(u16 *)&obj->f4E0[10] = obj->f56; /* PS1-layout */
     func_8002F9C4((u8 *)obj, 0);
     *(u32 *)&obj->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
