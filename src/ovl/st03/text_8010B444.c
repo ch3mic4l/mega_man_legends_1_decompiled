@@ -299,16 +299,14 @@ void func_8010B444(u8 *rec) {
 
 /* Set-up: f64 = 0x80, f00 |= 2, func_8002F9C4(rec, rec + 3), f158 = 0x02000200, the word at f15C = 0x200, f15E = 0x4210, f78 = 0. pos.y = func_80048E6C(rec)
  * and f20 = that value << 16; f6E, fB0, fB2 = 0; func_800322A8(rec, 0, 0); f09 = 0. */
-#ifdef NON_MATCHING
 void func_8010B63C(StgRec *rec) {
     s32 py;
 
     rec->f64 = 0x80;
     rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout */
+    func_8002F9C4((u8 *)rec, &rec->f03);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
     rec->f78 = 0;
     py = func_80048E6C((u8 *)rec);
@@ -320,9 +318,6 @@ void func_8010B63C(StgRec *rec) {
     func_800322A8((u8 *)rec, 0, 0);
     rec->f09 = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010B444", func_8010B63C);
-#endif
 
 /* Places the record at its start: f03 = 1, f00 |= 2, motion block cleared, colour words set, facing 0x800 (rot2 = rot),
  * position (-0x9C0, -1, -0x5277) with fix = fix2 = pos << 16, then frame setup, animation 0 and the next f08 step.
@@ -332,8 +327,7 @@ void func_8010B6D0(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
 
     rec->f03 = 1;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f158 = 0x02000200;
     *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
     *(u32 *)&m->rot.x = 0; /* PS1-layout */
@@ -456,8 +450,7 @@ void func_8010BA38(u8 *rec) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout; word store over the halfword pair, f15E is written next; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f78 = PS1_A(D_801170D4);
     h = func_80048E6C((u8 *)obj);

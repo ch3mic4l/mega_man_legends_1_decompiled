@@ -663,8 +663,7 @@ void func_8010C6A8(StgRec *rec) {
         func_8002F9C4((u8 *)rec, 0);
     }
     rec->f158 = 0x021A021A;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x21A; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(rec, 0x21A, 0);
     rec->f15E = 0x4210;
     sub->flags = 0;
     *(u32 *)((u8 *)sub + 4) = 0; /* PS1-layout: f4 and f6 as one word */
@@ -816,15 +815,13 @@ s32 func_8001A050(s32 id, StgPos *pos);
 /* Switch on f08. 0: f00 |= 2, func_8002F9C4(rec, NULL), f158 = 0x021A021A, the word at f15C = 0x21A, f15E = 0x4210; f78, f10, f44, f46, f48, f4C, f4E, f50 = 0;
  * func_800322A8(rec, (s8)f0E, 0); f0D = 0; f08++. 1: when f44 != 0: func_8001A050(0x10B, &pos) only when mask 0x7 of the scratchpad halfword at +0x2 is clear, and func_8002FEA4(rec, f44, 0, 0) each time;
  * then with f0D == 0 func_80032488(rec), otherwise func_800322A8(rec, (s8)f0E, 0) and f0D = 0; then always func_8002C8CC(rec, 0x30, 0x200, 0). */
-#ifdef NON_MATCHING
 void func_8010CB4C(ObjHdr *rec) {
     switch (((StgRec *)rec)->f08) {
     case 0:
         ((StgRec *)rec)->f00 |= 2;
         func_8002F9C4((u8 *)rec, NULL);
         ((StgRec *)rec)->f158 = 0x021A021A;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)rec + 0x15C) = 0x21A; /* PS1-layout */
+        STG_SET_SCALEZ_COLOUR((StgRec *)rec, 0x21A, 0);
         ((StgRec *)rec)->f78 = 0;
         ((StgRec *)rec)->f10 = 0;
         ((StgRec *)rec)->f15E = 0x4210;
@@ -855,9 +852,6 @@ void func_8010CB4C(ObjHdr *rec) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010BB0C", func_8010CB4C);
-#endif
 
 void func_8010CD68(u8 *);
 /* Per-frame update like func_8010AEEC with func_8010CD68(rec) as the step: copies 8 bytes from +0x14 to +0x2C, 16 bytes from +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C,
