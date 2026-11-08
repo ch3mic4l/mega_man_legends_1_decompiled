@@ -1137,7 +1137,7 @@ void func_80104A08(StgRec *actor) {
     actor->f00 |= 2;
     func_8002F9C4((u8 *)actor, NULL);
     actor->f158 = 0x02000200;
-    *(u32 *)((u8 *)actor + 0x15C) = 0x200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
     actor->sub.flags = 0xE;
     *(u32 *)((u8 *)actor + 0x34C) = 0; /* PS1-layout */
     *(u32 *)((u8 *)actor + 0x350) = 0; /* PS1-layout */
