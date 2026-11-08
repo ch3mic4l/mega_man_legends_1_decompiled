@@ -6506,7 +6506,8 @@ s32 func_800570B0(MojiSlot *slot) {
     return 1;
 }
 
-/* A MojiCmdFn: copies the word Game_work + 0x1C into +0x40 and steps the parse position by 1. */
+/* MojiCmdFn of opcode 0xBA: copies the Zenny word (Game_work + 0x1C) into the slot's +0x40 and steps the parse position by 1.
+ * The draw twin Moji_draw_BA_copy_game_word does the same copy, then writes the digits. */
 s32 Moji_cmd_BA_copy_game_word(MojiSlot *slot) {
     slot->w40 = D_800C1B2C[0];
     slot->w6C++;

@@ -5686,3 +5686,11 @@ result pointer); st05 `func_8011178C` `temp_v0` → `y`, `temp_v1` → `next_ste
 
 extentlint and formlint findings of the 14 functions are the same at BASE and at the tip once the names are mapped back
 (extentlint `--tree` over both trees; formlint per function on both trees with the same ELF state), so nothing was deferred.
+
+## m7-retry18c r1
+
+Naming pass on the functions this match retry promoted to MATCHING.
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `Moji_cmd_BA_copy_game_word` | `main/game_800485E4.c` | rewritten (opcode, Zenny word, draw twin) | none (no locals; `slot` already readable) | none (already named) |
