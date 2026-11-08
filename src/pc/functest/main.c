@@ -50,6 +50,7 @@ void functest_st08_Stg_react_with_periodic_effect(void);
 void functest_st08_Stg_react_or_slide_actor(void);
 void functest_st05_func_8011CE1C(void);
 void functest_st13_func_801102D4(void);
+void functest_st13_func_8010C64C(void);
 void functest_st05_Stg_run_periodic_spawn(void);
 /* `pc_functest`: the native equivalence tests of the FUNCTIONAL game functions (`make pc-test`; docs/pc-port.md, "FUNCTIONAL equivalence
  * tests"). The program links the game's C (`libgame.a`, the overlays' `libpcovl.a`, the closure's `libpcstubs.a`, `libpcrt.a`) and
@@ -139,6 +140,7 @@ static const struct {
     {"st08_Stg_react_or_slide_actor", functest_st08_Stg_react_or_slide_actor},
     {"st05_func_8011CE1C", functest_st05_func_8011CE1C},
     {"st13_func_801102D4", functest_st13_func_801102D4},
+    {"st13_func_8010C64C", functest_st13_func_8010C64C},
     {"st05_Stg_run_periodic_spawn", functest_st05_Stg_run_periodic_spawn},
     {"func_8005D528", functest_func_8005D528},
     {"func_8002F420", functest_func_8002F420},
