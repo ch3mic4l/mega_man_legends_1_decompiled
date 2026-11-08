@@ -6507,21 +6507,11 @@ s32 func_800570B0(MojiSlot *slot) {
 }
 
 /* A MojiCmdFn: copies the word Game_work + 0x1C into +0x40 and steps the parse position by 1. */
-#ifdef NON_MATCHING
 s32 Moji_cmd_BA_copy_game_word(MojiSlot *slot) {
-    s32 pos;
-    s32 word;
-
-    pos = slot->w6C;
-    /* device: carry temp across a store, refused 2026-11-02 */
-    word = D_800C1B2C[0];
-    slot->w6C = pos + 1;
-    slot->w40 = word;
+    slot->w40 = D_800C1B2C[0];
+    slot->w6C++;
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_BA_copy_game_word);
-#endif
 
 void Moji_write_number(s32 mode, u32 value, s32 dst);
 
