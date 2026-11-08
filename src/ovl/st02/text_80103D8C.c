@@ -254,7 +254,6 @@ void func_80103D8C(StgRec *rec) {
 }
 
 /* Registers the record (func_8002F9C4), sets f158 = 0x02000200 and the word at +0x15C = 0x42100200 and advances f08. */
-#ifdef NON_MATCHING
 void func_80103F08(StgRec *rec) {
     /* The original passes a third argument (a2 = 0) that func_8002F9C4 ignores. The PS1 build keeps that call for the match (through a three-parameter type);
      * the PC build makes the compatible two-argument call through the hook. */
@@ -267,9 +266,6 @@ void func_80103F08(StgRec *rec) {
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f08 += 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80103F08);
-#endif
 
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80030150(s32 *fix, s16 *pos);
