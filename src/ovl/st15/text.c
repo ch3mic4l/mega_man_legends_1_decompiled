@@ -925,7 +925,7 @@ void func_801019D0(StgRec *r) {
     func_8002F9C4((u8 *)r, (u8 *)0);
     r->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
-    r->f08 = (u8)(r->f08 + 1);
+    r->f08 = r->f08 + 1;
 }
 
 /* If state == 0: func_800322A8(rec, 0x10, 0), state++. */
@@ -994,7 +994,7 @@ void func_80101C40(StgRec *r) {
     func_8002F9C4((u8 *)r, (u8 *)0);
     r->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
-    r->f08 = (u8)(r->f08 + 1);
+    r->f08 = r->f08 + 1;
 }
 
 /* Switch on state. 0: func_800322A8(rec, 1, 0), state++. 1: nothing. 2: f24 += 0xFFFF0000.
