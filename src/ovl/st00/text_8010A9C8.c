@@ -2525,8 +2525,8 @@ void func_8010F354(ObjHdr *h) {
         rec->f0F = 0;
     }
     pos[0] = *(u16 *)((u8 *)rec + 0x90); /* PS1-layout */
-    pos[1] = *(u16 *)((u8 *)rec + 0x92);
-    pos[2] = *(u16 *)((u8 *)rec + 0x94);
+    pos[1] = *(u16 *)((u8 *)rec + 0x92); /* PS1-layout */
+    pos[2] = *(u16 *)((u8 *)rec + 0x94); /* PS1-layout */
     if (!(rec->f03 & 1)) {
         if (rec->state != 0) {
             func_800341BC((u8 *)pos, 0x20, 0, 0x4000, rec->f01, (u8 *)rec + 0x9C, 0x08000000, 0, 0x80); /* PS1-layout */
@@ -2566,28 +2566,28 @@ void func_8010F47C(StgRec *rec) {
     rec->f8C = 0x2C808080;
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
     *(s32 *)((u8 *)rec + 0x34) = rec->f1C - ((u32)rec->f44 << 10); /* PS1-layout */
-    *(s32 *)((u8 *)rec + 0x38) = rec->f20;
-    *(s32 *)((u8 *)rec + 0x3C) = rec->f24 - ((u32)rec->f48 << 10);
+    *(s32 *)((u8 *)rec + 0x38) = rec->f20; /* PS1-layout */
+    *(s32 *)((u8 *)rec + 0x3C) = rec->f24 - ((u32)rec->f48 << 10); /* PS1-layout */
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values);
     rec->f78 = 0;
     if (rec->f03 & 0x80) {
         /* kept as written: reread `rec->f0F` x4 cached in a local changes 34 lines (504 -> 516 B) */
         *((u8 *)rec + 0x96) = D_8011C834[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = D_8011C836[*(s8 *)&rec->f0F * 2];
+        *((u8 *)rec + 0x97) = D_8011C836[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
     } else {
-        *((u8 *)rec + 0x96) = D_8011C81C[*(s8 *)&rec->f0F * 2];
-        *((u8 *)rec + 0x97) = D_8011C81E[*(s8 *)&rec->f0F * 2];
+        *((u8 *)rec + 0x96) = D_8011C81C[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        *((u8 *)rec + 0x97) = D_8011C81E[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
     }
-    *(u16 *)((u8 *)rec + 0x98) = 0x20;
+    *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
     rec->f74 = 1;
     rec->f00 |= 2;
     if ((s16)func_8010FDD4(rec)) { /* kept as written: cast `(s16)` removed changes 2 lines (504 -> 500 B) */
         rec->f08 = 3;
         rec->f0D = 0;
     }
-    *(u16 *)((u8 *)rec + 0x90) = rec->pos.x;
-    *(u16 *)((u8 *)rec + 0x92) = rec->pos.y - 0x10;
-    *(u16 *)((u8 *)rec + 0x94) = rec->pos.z;
+    *(u16 *)((u8 *)rec + 0x90) = rec->pos.x; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0x92) = rec->pos.y - 0x10; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
     rec->f0E &= 0xFB;
     rec->f08++;
 }
@@ -2638,15 +2638,15 @@ hit:
         rec->f7C = 0;
     }
     *(StgPos32 *)((u8 *)rec + 0x34) = *(StgPos32 *)((u8 *)rec + 0x1C); /* PS1-layout */
-    *(StgPos *)((u8 *)rec + 0x2C) = rec->pos;
+    *(StgPos *)((u8 *)rec + 0x2C) = rec->pos; /* PS1-layout */
     rec->f8C = 0x2C808080;
     if (rec->f03 & 0x80) {
         /* kept as written: reread `rec->f0F` x4 cached in a local changes 36 lines (628 -> 636 B) */
         *((u8 *)rec + 0x96) = D_8011C834[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = D_8011C836[*(s8 *)&rec->f0F * 2];
+        *((u8 *)rec + 0x97) = D_8011C836[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
     } else {
-        *((u8 *)rec + 0x96) = D_8011C81C[*(s8 *)&rec->f0F * 2];
-        *((u8 *)rec + 0x97) = D_8011C81E[*(s8 *)&rec->f0F * 2];
+        *((u8 *)rec + 0x96) = D_8011C81C[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        *((u8 *)rec + 0x97) = D_8011C81E[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
     }
     func_80110070(rec);
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values);
@@ -2661,10 +2661,10 @@ hit:
     } else {
         rec->f0C++;
     }
-    *(u16 *)((u8 *)rec + 0x90) = rec->pos.x;
-    *(u16 *)((u8 *)rec + 0x92) = rec->pos.y - 0x10;
-    *(u16 *)((u8 *)rec + 0x94) = rec->pos.z;
-    *((u8 *)rec + 0x76) = 0;
+    *(u16 *)((u8 *)rec + 0x90) = rec->pos.x; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0x92) = rec->pos.y - 0x10; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
+    *((u8 *)rec + 0x76) = 0; /* PS1-layout */
 }
 
 /* The same function as st05's func_80121FDC (identical asm: tools/families.py). */
@@ -2752,14 +2752,14 @@ void func_8010F9F4(StgRec *rec) {
         if (rec->f03 & 0x80) {
             /* kept as written: reread `rec->f0F` x4 cached in a local changes 39 lines (660 -> 664 B) */
             *((u8 *)rec + 0x96) = D_8011C834[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-            *((u8 *)rec + 0x97) = D_8011C836[*(s8 *)&rec->f0F * 2];
+            *((u8 *)rec + 0x97) = D_8011C836[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
         } else {
-            *((u8 *)rec + 0x96) = D_8011C81C[*(s8 *)&rec->f0F * 2];
-            *((u8 *)rec + 0x97) = D_8011C81E[*(s8 *)&rec->f0F * 2];
+            *((u8 *)rec + 0x96) = D_8011C81C[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+            *((u8 *)rec + 0x97) = D_8011C81E[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
         }
     }
     *(StgPos32 *)((u8 *)rec + 0x34) = *(StgPos32 *)((u8 *)rec + 0x1C); /* PS1-layout */
-    *(StgPos *)((u8 *)rec + 0x2C) = rec->pos;
+    *(StgPos *)((u8 *)rec + 0x2C) = rec->pos; /* PS1-layout */
     func_80110070(rec);
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
