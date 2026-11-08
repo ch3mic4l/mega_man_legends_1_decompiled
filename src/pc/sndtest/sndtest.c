@@ -12,8 +12,8 @@
  * `--replay IN OUT --bank DIR --trace FILE` replays a capture with the game's own bytes (S12, docs/sound-d9-plan.md): `load <addr>
  * <file> <off> <size>` lines copy a slice of DIR/<file> (the VAB heads, the bodies' pieces and the SEP, written there from local
  * extract/ by the checker) into ps1ram, `tick <n> <off> <on>` lines run one sequencer tick and one tick of SPU rendering where the
- * game's tick ran, and an `attr <voices> <addr> <pitch> <adsr1> <adsr2> <vl> <vr>` line fills the record the next SpuSetKeyOnWithAttr
- * gets (the recorded SE key). FILE gets the native key masks per tick (`tick`, `mismatch` when they differ from the recorded ones),
+ * game's tick ran, and an `attr <voices> <addr> <pitch> <adsr1> <adsr2> <vl> <vr> [<start> [<want-pitch>]]` line fills the record the next
+ * SpuSetKeyOnWithAttr gets (the recorded SE key). FILE gets the native key masks per tick (`tick`, `mismatch` when they differ from the recorded ones),
  * the keyed voices' registers (`voice`), the SE keys (`attr`), the sequences' start and end (`play`, `eos`) and a `summary` line. */
 #include "psyq/libsnd.h"
 #include "psyq/libspu.h"
@@ -959,7 +959,7 @@ static int replay(const char *in_path, const char *out_path, const char *bank_di
     s32 last_vag_addr = 0;
     SpuVoiceAttrRecord next_attr = {0};
     int have_attr = 0;
-    u32 want_attr_addr = 0, want_attr_start = 0;
+    u32 want_attr_addr = 0, want_attr_start = 0, want_attr_pitch = 0;
     unsigned want_eos[64][3];
     int eos_wants = 0, eos_bad = 0;
 
@@ -975,7 +975,7 @@ static int replay(const char *in_path, const char *out_path, const char *bank_di
     pc_spu_observe_keys(replay_keys);
     while (fgets(line, sizeof(line), in)) {
         {
-            unsigned addr, size, tick, want_off, want_on, mask, pitch, adsr1, adsr2, vl, vr, want_addr, start;
+            unsigned addr, size, tick, want_off, want_on, mask, pitch, adsr1, adsr2, vl, vr, want_addr, start, wpitch;
             int nf;
             unsigned long off;
             char file[256];
@@ -1011,12 +1011,16 @@ static int replay(const char *in_path, const char *out_path, const char *bank_di
                 ticks++;
                 continue;
             }
-            nf = sscanf(line, "attr %x %x %x %x %x %x %x %x", &mask, &want_addr, &pitch, &adsr1, &adsr2, &vl, &vr, &start);
-            if (nf == 7 || nf == 8) {
+            nf = sscanf(line, "attr %x %x %x %x %x %x %x %x %x", &mask, &want_addr, &pitch, &adsr1, &adsr2, &vl, &vr, &start,
+                        &wpitch);
+            if (nf >= 7 && nf <= 9) {
                 /* The record SpuSetKeyOnWithAttr gets: the voice bits the library's key write showed, the game's one field mask, the
                  * address the native SsUtGetVagAddr last returned (the game passes that value on), the other fields as recorded.
                  * ADDR is the recorded SsUtGetVagAddr return; START (optional, bytes) the start register the recording saw the key
-                 * on program, else ADDR rounded down to the register's unit. The programmed start and pitch must equal them. */
+                 * on program, else ADDR rounded down to the register's unit. WANTPITCH (optional) the pitch register the
+                 * recording saw, else PITCH. The capture has no copy of the game's record, so the checker passes the recorded
+                 * register as both PITCH and WANTPITCH: the pitch check judges the native write path, the start check the address
+                 * the native SsUtGetVagAddr gave. The programmed start and pitch must equal START and WANTPITCH. */
                 memset(&next_attr, 0, sizeof(next_attr));
                 next_attr.voice = mask;
                 next_attr.mask = SPU_ATTR_VOL_L | SPU_ATTR_VOL_R | SPU_ATTR_PITCH | SPU_ATTR_ADDR | SPU_ATTR_ADSR1 | SPU_ATTR_ADSR2;
@@ -1027,7 +1031,8 @@ static int replay(const char *in_path, const char *out_path, const char *bank_di
                 next_attr.adsr1 = (u16)adsr1;
                 next_attr.adsr2 = (u16)adsr2;
                 want_attr_addr = want_addr;
-                want_attr_start = nf == 8 ? start : want_addr & ~(PC_SPU_ADDR_ALIGN - 1u);
+                want_attr_start = nf >= 8 ? start : want_addr & ~(PC_SPU_ADDR_ALIGN - 1u);
+                want_attr_pitch = nf == 9 ? wpitch : pitch;
                 have_attr = 1;
                 continue;
             }
@@ -1147,13 +1152,13 @@ static int replay(const char *in_path, const char *out_path, const char *bank_di
                     st = pc_spu_voice_state(v);
                     pc_spu_voice_regs(v, &reg);
                     bad = replay_on[0] != next_attr.voice || next_attr.addr != want_attr_addr || reg.start != want_attr_start ||
-                          reg.pitch != next_attr.pitch;
+                          reg.pitch != want_attr_pitch;
                     if (trace) {
                         fprintf(trace, "attr %u on %06x addr %x start %x pitch %x adsr1 %04x adsr2 %04x vl %x vr %x current %x%s "
                                 "want on %06x addr %x start %x pitch %x adsr1 %04x adsr2 %04x vl %x vr %x\n", seq,
                                 (unsigned)replay_on[0], (unsigned)next_attr.addr, (unsigned)reg.start, reg.pitch, reg.adsr1,
                                 reg.adsr2, reg.vol_l, reg.vol_r, (unsigned)st.current, bad ? " mismatch" : "",
-                                (unsigned)next_attr.voice, want_attr_addr, want_attr_start, next_attr.pitch, next_attr.adsr1,
+                                (unsigned)next_attr.voice, want_attr_addr, want_attr_start, want_attr_pitch, next_attr.adsr1,
                                 next_attr.adsr2, (u16)next_attr.left, (u16)next_attr.right);
                     }
                     attrs++;

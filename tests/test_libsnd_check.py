@@ -581,6 +581,63 @@ def test_an_se_whose_programmed_start_differs_from_the_requested_address_is_a_di
     assert "start 1010" in diffs[0][1] and "start 1000" in diffs[0][1]
 
 
+SE_VAG = 0x2000  # the native SsUtGetVagAddr(0, 1) of BANK_VAB: the first sample's SPU address
+
+
+def se_doc(start=SE_VAG, pitch=0x1000):
+    """bank_doc with one game SE: SsUtGetVagAddr (recorded = native), SpuSetKeyOnWithAttr in frame 3, the library's key on of voice 4
+    (SEP_RA_SE_ON), and the voice record of that frame: the programmed start `start` and pitch `pitch` the replay expects."""
+    d = bank_doc()
+    d["schema"] = 2
+    attr = c(8, "SpuSetKeyOnWithAttr", (0x801F0000, 0, 0, 0))
+    attr["frame"] = 3
+    d["calls"][5:5] = [c(7, "SsUtGetVagAddr", (0, 1, 0, 0), v0=SE_VAG), attr, key(9, lc.SEP_RA_SE_ON, 1 << 4)]
+    d["voices"] = [{"frame": 3, "voice": 4, "key": -1, "vl": 0x3FFF, "vr": 0x3FFF, "pitch": pitch, "addr": start,
+                    "adsr1": 0x80FF, "adsr2": 0x1FC0, "repeat": 0}]
+    return d
+
+
+def run_se(monkeypatch, capsys, tmp_path, document):
+    # The returns replay sizes the VAB's one sample from the VH table (in 8-byte units, entry 0 unused); no extract needed.
+    monkeypatch.setattr(lc, "sample_sizes", lambda v: (0, 8))
+    return run_bank(monkeypatch, capsys, tmp_path, document)
+
+
+@needs_program
+def test_the_c_replay_passes_an_se_programmed_where_it_was_requested(monkeypatch, capsys, tmp_path):
+    rc, out = run_se(monkeypatch, capsys, tmp_path, se_doc())
+    assert rc == 0 and "pc-libsnd: PASS" in out and "DIFF" not in out, out
+    assert "1 SE key ons (0 differ)" in out and "SE key ons 1: 1 same voice and address, 0 differ" in out, out
+
+
+@needs_program
+def test_the_c_replay_fails_an_se_whose_recorded_start_differs_from_the_requested_address(monkeypatch, capsys, tmp_path):
+    """The requested address (SsUtGetVagAddr, recorded = native) and the programmed start the recording expects (0x10 later) are
+    independent: the C driver programs the requested one, compares it with the expected start, and the command fails."""
+    rc, out = run_se(monkeypatch, capsys, tmp_path, se_doc(start=SE_VAG + 0x10))
+    assert rc == 1 and "pc-libsnd: FAIL" in out and "DIFF   bank libsnd se: 1 difference(s)" in out, out
+    assert "1 SE key ons (1 differ)" in out, out
+
+
+@needs_program
+def test_the_c_replay_fails_an_se_whose_pitch_alone_differs(monkeypatch, capsys, tmp_path):
+    """Same voice, address and start; only the expected pitch (the attr line's WANTPITCH) differs from the one the C driver
+    programs from the record."""
+    orig = lc.bank_text
+
+    def other_pitch(doc, files):
+        lines = orig(doc, files).split("\n")
+        assert sum(ln.startswith("attr ") and ln.endswith(" 2000 1000") for ln in lines) == 1, lines
+        return "\n".join(ln[:-len("1000")] + "2000" if ln.startswith("attr ") else ln for ln in lines)
+
+    monkeypatch.setattr(lc, "bank_text", other_pitch)
+    rc, out = run_se(monkeypatch, capsys, tmp_path, se_doc())
+    assert rc == 1 and "pc-libsnd: FAIL" in out and "DIFF   bank libsnd se: 1 difference(s)" in out, out
+    assert "1 SE key ons (1 differ)" in out, out
+    log = (ROOT / "build" / "pc" / "libsnd-pytest" / "bank-libsnd.trace").read_text()
+    assert " mismatch want on 000010 addr 2000 start 2000 pitch 2000 " in log and "start 2000 pitch 1000 adsr1" in log, log
+
+
 def test_a_stop_between_polls_is_not_a_natural_end():
     calls = [c(1, "SsSepPlay", (0, 0, 1, 1)), key(2, lc.SEP_RA_TICK_ON, 0), c(3, "SsIsEos", v0=1),
              key(4, lc.SEP_RA_TICK_ON, 0), c(5, "SsIsEos", v0=0)]

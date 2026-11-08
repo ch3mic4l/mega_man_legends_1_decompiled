@@ -432,7 +432,9 @@ def bank_text(doc, files):
                 raise SetupError(f"call #{c['seq']}: no library key write follows the SE key on")
             r = se_voice_record(doc, c, mask & PC_VOICE_BITS)
             pitch, a1, a2, vl, vr = (r["pitch"], r["adsr1"], r["adsr2"], r["vl"], r["vr"]) if r else BANK_DEFAULTS
-            start = f" {r['addr']:x}" if r else ""         # the programmed start (bytes) the recording saw, else ADDR & ~7
+            # the programmed start (bytes) and pitch register the recording saw, else ADDR & ~7 and PITCH. The capture has no copy
+            # of the game's record, so the recorded register is both the input pitch and the expected one.
+            start = f" {r['addr']:x} {r['pitch']:x}" if r else ""
             lines.append(f"attr {mask & PC_VOICE_BITS:x} {last_vag:x} {pitch:x} {a1:x} {a2:x} {vl:x} {vr:x}{start}")
         lines.append(f"call {c['seq']} {fn} " + " ".join(f"{x:x}" for x in a))
     return "\n".join(lines) + "\n"
