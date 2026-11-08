@@ -3184,3 +3184,25 @@ Entire functions were restored when a naming edit selected an inherited lint iss
 Remaining work per overlay: st14 retains the deferred functions above and the busy tint family; st05 retains its deferred functions and the busy distance family. Any remaining short identifiers not tied to a certain role are preserved. Pre-existing behavioral prose was not rewritten. The st14 `func_8010E454` comment/name proposal also awaits its inherited form findings. Protected st14 `func_8010D984` and `func_8010D9F8` remain assembly; the other explicitly protected symbols are outside the edited definitions. Final check results and the exact tested revision are recorded in the task report.
 
 Final review follow-up: the new `func_8012478C` human comment is above its FUNCTIONAL `#ifdef NON_MATCHING` guard, as the naming rule requires. The two naming-table proposals use full behavior sentences. No additional names or behavior changes.
+
+## m7-names33 r1
+
+Naming pass on st18 then st1c, lane6 from `a4e6ecd03`, with no master merge. farmhits, lane3, lane4, decomp and swfix
+touch neither overlay, so no function was skipped for another lane.
+
+- **Comments:** every function in both files already had a human comment, so step 1 added none.
+- **Names:** st1c `func_80102D50` -> `Stg_player_in_front_box`. This is master's family name: identical asm to st05
+  `0x8010FD68`, st0c `0x80105620` and st12 `0x80104470`. All its uses are in st1c `text.c`.
+- **Locals and parameters:**
+  - st1c: `arg0` -> `r` in `func_80101600` and in the prototypes of `func_80101F10` and `func_80102BA8`.
+  - st18: `temp` -> `phase` in `func_80101AE4`, and `arg0` -> `r` in the prototypes of `func_80100878` and
+    `func_801013D4`.
+- **Left for a family lane:** the st18 names proposed in `docs/naming.md`, which have no symbol yet. Their copies reach
+  1 to 15 other overlays: `Stg_dispatch_entry`, `Stg_start_animation_{1..8,10..14,17..1A}`,
+  `Stg_{trigger,step}_slot{5,6}_vertex_scripts`, `Stg_apply_slot{5,6}_vertex_pair_{10,12}`,
+  `Stg_step_scheduled_animation` and `Stg_step_sine_height`. Six st18-only proposals stay proposals because their role
+  is described, not certain: `Stg_install_object_tables`, `StgFx_begin_emission_5`, `StgFx_emit_every_5`,
+  `Stg_init_vertex_schedule_and_brightness`, `Stg_build_object_matrix` and `Stg_spawn_type_0B`.
+- **Lints:** extentlint and formlint results are unchanged from BASE; no rename was reverted.
+- **Code identity:** with comments stripped, the tokens of both files match BASE once the rename above is mapped back.
+  The only differences are the listed local and parameter swaps. `make check` is byte-identical.
