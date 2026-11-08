@@ -182,10 +182,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D320);
 
 /* Packs a mixed-radix split of value by divisor into a colour-like word: q = value / divisor scaled by qscale goes to bytes 3 and 1, r = value % divisor
  * scaled by rscale to bytes 2 and 0. */
-s32 func_8002D404(u32 value, s32 rscale, s32 qscale, u32 divisor) {
-    u32 d = value / divisor;
-    s32 q = d * qscale;
-    s32 r = (value - d * divisor) * rscale;
+s32 func_8002D404(u32 arg0, s32 arg1, s32 arg2, u32 arg3) {
+    u32 d = arg0 / arg3;
+    s32 q = d * arg2;
+    s32 r = (arg0 - d * arg3) * arg1;
 
     return (q << 24) | (r << 16) | (q << 8) | r;
 }
@@ -1600,14 +1600,14 @@ s32 *Offset_rotate_y(s32 *out, s32 yaw, s16 forward, s16 up, s16 side);
 /* Moves the actor record by a rotated offset: Offset_rotate_y turns (forward, up, side) by the angle at +0x56 into a 4-word vector (the fourth
  * word is a pad it still writes); the first three are added to the fixed-point position at +0x1C; func_80030150 then refreshes the
  * 16-bit position at +0x14 from it. */
-void func_8002FEA4(u8 *rec, s32 forward, s32 up, s32 side) {
+void func_8002FEA4(u8 *arg0, s32 arg1, s32 arg2, s32 arg3) {
     s32 off[4]; /* a VECTOR: Offset_rotate_y writes all four words */
 
-    Offset_rotate_y(off, *(s16 *)(rec + 0x56),  forward,  up,  side); /* PS1-layout */
-    *(s32 *)(rec + 0x1C) += off[0];
-    *(s32 *)(rec + 0x20) += off[1];
-    *(s32 *)(rec + 0x24) += off[2];
-    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+    Offset_rotate_y(off, *(s16 *)(arg0 + 0x56),  arg1,  arg2,  arg3); /* PS1-layout */
+    *(s32 *)(arg0 + 0x1C) += off[0];
+    *(s32 *)(arg0 + 0x20) += off[1];
+    *(s32 *)(arg0 + 0x24) += off[2];
+    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
 }
 
 /* The player's step of a scripted move (the stage objects' cut-scene handlers call it with 0x50 or 0x200 and two zeros): like func_8002FEA4, but on the player's saved position. The offset (forward, up,
