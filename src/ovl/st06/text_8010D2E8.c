@@ -216,7 +216,6 @@ void func_8010D680(StgRec *r, s32 spare) {
 /* Initialises the record: f56 (+0x56) = -0xC8, f54, f58, f48, f46, f44, f78, f6E, fB0, fB2 = 0, f64 = 0x80, ORs 2 into f00,
  * func_8002F9C4(record, 0), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, pos.y = func_80048E6C(record)
  * with f20 (+0x20) = pos.y << 16, f10 (+0x10) = &D_8012518C, func_800322A8(record, 0, 0) and f09 = 0. */
-#ifdef NON_MATCHING
 void func_8010D7E8(StgRec *r) {
     s32 t;
 
@@ -230,8 +229,7 @@ void func_8010D7E8(StgRec *r) {
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, 0);
     r->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
     r->f78 = 0;
     t = func_80048E6C((u8 *)r);
@@ -244,9 +242,6 @@ void func_8010D7E8(StgRec *r) {
     func_800322A8((u8 *)r, 0, 0);
     r->f09 = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010D2E8", func_8010D7E8);
-#endif
 
 /* The same function as st04's func_8010528C (identical asm: tools/families.py). */
 s32 func_8010D8A4(StgRec *r) {
@@ -304,15 +299,13 @@ void func_8010DAA4(StgRec *obj) {
 /* Initialises the record: ORs 2 into f00, func_8002F9C4(record, 0), f158 = 0x02000200, the word at +0x15C = 0x200,
  * f15E = 0x4210, rot.x = rot.z = 0, fix = pos << 16 per axis, f78, f10, f44, f46, f48, f4C, f4E, f50 and f09 = 0, f64 = 0x80,
  * pos2/rot2/fix2 = pos/rot/fix, func_800322A8(record, f0E, 0), f0D = 0 and next mode f08 (+0x08). */
-#ifdef NON_MATCHING
 void func_8010DAE0(StgRec *r) {
     StgMove *m = (StgMove *)r;
 
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
     r->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     m->rot.x = 0;
     m->rot.z = 0;
     m->fix.x = (s32)((u32)m->pos.x << 16);
@@ -342,9 +335,6 @@ void func_8010DAE0(StgRec *r) {
     r->f0D = 0;
     r->f08 = (u8)(r->f08 + 1);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010D2E8", func_8010DAE0);
-#endif
 
 /* When D_800B5334 equals the record's address: clears D_800B5334, clears mask 0x02 of the player's f00, ORs 0x80 into its byte +0xBD,
  * calls Camera_move_start_scene_hold(v, 0x100, func_80031198(Player_work pos, pos) + 0x800, D_800A396C) with v = (f180[0].vx,
