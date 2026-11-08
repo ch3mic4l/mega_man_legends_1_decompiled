@@ -936,10 +936,9 @@ void func_8010E3EC(StgRec *rec) {
 
 extern u8 D_800C4C48[]; /* main's scene record */
 
-/* First pass (byte +0x0A is 0): sets f56 by f03, calls func_800322A8(r, 0x14, 0), clears bytes
- * +0x10B and +0x117, sets +0x143, +0x147, +0x14B and +0x14F to -1, resets the sub-record at +0x500
- * with func_8010E594 index 8 and bumps +0x0A. Then the scene word at +0x10 may re-reset it with
- * index 6, 7 or 8. */
+/* Initializes the record's heading f56, animation 0x14 (func_800322A8) and six status bytes on its
+ * first pass, and resets its +0x500 sub-record through func_8010E594 with table index 8. On every
+ * pass the scene word at +0x10 may re-reset the sub-record with index 6, 7 or 8. */
 void func_8010E454(StgRec *r) {
     StgRec *sub;
     u8 *scene = D_800C4C48; /* the scene address is held in a register from the start, as the original does; reading D_800C4C48 + 0x10 directly folds to a lone lw */
