@@ -44,7 +44,6 @@ void func_80032488(void *rec);
  * 2: func_8002FEA4(rec, f44, 0, f48), then as 1: func_80032488(rec).
  * 3: if f0C < 0x40, f58 += 3 and f0C++; if f0D < 0x3C, f44 -= 8, f48 += 0x10 and f0D++; func_8002FEA4(rec, f44, 0, f48); then as 4: func_80032538(rec), func_800334C4(rec).
  * Always ends with func_80051B68(rec, 1, -1, 0). */
-#ifdef NON_MATCHING
 void func_80101130(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgMove *r = (StgMove *)obj;
@@ -58,8 +57,7 @@ void func_80101130(ObjHdr *h) {
         obj->f00 |= 2;
         func_8002F9EC((u8 *)obj, NULL);
         obj->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E, then f15E is stored on top; both stores stay for the match, one final word store changes the code */
+        STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* the word store, then f15E on top: both stay for the match */
         obj->f15E = 0x4210;
         obj->f78 = 0;
         obj->f44 = 0;
@@ -92,9 +90,6 @@ void func_80101130(ObjHdr *h) {
     }
     func_80051B68((u8 *)obj, 1, -1, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_80101130);
-#endif
 
 void func_80053158(u8 *rec, u8 *o);
 extern u32 D_800C4C6C[];
@@ -102,7 +97,6 @@ extern u32 D_800C4C6C[];
 /* State handler. Copies pos, fix, rot to pos2, fix2, rot2, then switches on f08.
  * 0: f00 |= 2, func_8002F9EC(rec, NULL), f158/f15C/f15E = 0x02000200/0x200/0x4210, f78, f44, f46, f48, f0C, f0D = 0, func_800322A8(rec, 0, 0), f08++, return.
  * 1: pos.x -= 5, fix x, y, z = pos x, y, z << 16, func_80053158(D_800C4C6C[2], rec), then as 2: func_80032488(rec). */
-#ifdef NON_MATCHING
 void func_8010130C(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgMove *r = (StgMove *)obj;
@@ -115,8 +109,7 @@ void func_8010130C(ObjHdr *h) {
         obj->f00 |= 2;
         func_8002F9EC((u8 *)obj, NULL);
         obj->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E, then f15E is stored on top; both stores stay for the match, one final word store changes the code */
+        STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* the word store, then f15E on top: both stay for the match */
         obj->f15E = 0x4210;
         obj->f78 = 0;
         obj->f44 = 0;
@@ -129,9 +122,9 @@ void func_8010130C(ObjHdr *h) {
         return;
     case 1:
         r->pos.x -= 5;
-        r->fix.x = (u32)(u16)r->pos.x << 16;
-        r->fix.y = (u32)(s32)r->pos.y << 16;
-        r->fix.z = (u32)(s32)r->pos.z << 16;
+        r->fix.x = r->pos.x << 16;
+        r->fix.y = r->pos.y << 16;
+        r->fix.z = r->pos.z << 16;
         func_80053158(PS1_P(u8, D_800C4C6C[2]), (u8 *)obj);
         /* fallthrough */
     case 2:
@@ -139,9 +132,6 @@ void func_8010130C(ObjHdr *h) {
         return;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_8010130C);
-#endif
 
 extern u32 D_8011AEF0[];
 
@@ -163,7 +153,6 @@ extern u8 D_800C4C50;
 
 /* Init: f00 |= 2. By D_800C4C50: 0: f58 = 0x20; 5: mode 1 and func_80101990(rec); 7: mode 2 and func_80101990(rec); 0xA: mode 3 and f58 = 0x40.
  * Then pos = (0, -0x1F40, 0), f09 = mode + 1, func_8002F9EC(rec, rec + 3), f158/f15C/f15E = 0x02000200/0x200/0x4210, func_800322A8(rec, 0, 0). */
-#ifdef NON_MATCHING
 void func_80101534(StgRec *rec) {
     s32 mode = 0;
 
@@ -189,16 +178,12 @@ void func_80101534(StgRec *rec) {
     rec->pos.x = 0;
     rec->pos.z = 0;
     rec->f09 = mode + 1;
-    func_8002F9EC((u8 *)rec, (u8 *)rec + 0x3 /* PS1-layout */);
+    func_8002F9EC((u8 *)rec, &rec->f03);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
     func_800322A8((u8 *)rec, 0, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_80101534);
-#endif
 
 extern s32 D_800C4C58;
 extern s16 D_800BBCF8[];
