@@ -4951,3 +4951,31 @@ byte offsets or past-field reads), so the function keeps its BASE names.
 Left on purpose: st0d `func_8010A010` `arg0` (the `ORB` macro uses the name); `func_80107DDC` `temp_a1` (named by its
 BASE formlint finding); the `sp10` frame-slot arrays in st09 `text_80111650.c` (`func_80112C84`, `func_80112E7C`,
 `func_801130F0`, `func_801131FC`, `func_80113490`), which are real stack arrays, not placeholders.
+
+## m7-names48 r1
+
+Naming pass on st05 (not `text.c`, `text_8010C8A0.c`, `text_80113E6C.c`, `text_8011A194.c`: lane6) and st04 (not the swfix
+functions), from `684b31924`. Every function in the free files already had a human comment, so this pass only renamed
+placeholder locals and parameters; no function, global or field got a name.
+
+| File | Commented | Functions with renamed locals/parameters | Names given |
+| --- | --- | --- | --- |
+| `st05/text_801060D4.c` | 0 | 1 | 0 |
+| `st05/text_8010AECC.c` | 0 | 2 | 0 |
+| `st05/text_80110214.c` | 0 | 1 | 0 |
+| `st05/text_80110D38.c` | 0 | 2 | 0 |
+| `st05/text_80116F7C.c` | 0 | 1 | 0 |
+| `st05/text_8012BD2C.c` | 0 | 1 | 0 |
+| `st04/text.c` | 0 | 5 | 0 |
+| `st04/text_801061D8.c` | 0 | 1 | 0 |
+
+Renames: the `StgRec *` parameter (or the `StgRec *` local cast from a handle) `arg0` → `obj` in all 14 functions
+(st05 `func_8010A814`, `func_8010BD0C`, `func_8010C1A8`, `func_80110970`, `func_8011161C`, `func_8011178C`,
+`func_80117490`, `func_8012C9EC`; st04 `func_8010276C`, `func_80102B38`, `func_801040C8`, `func_8010446C`,
+`func_80104CB8`, `func_80106E84`); the u8 `fAC` local passed to `func_800322A8` `temp_a1` → `anim` (st05 `func_8010BD0C`,
+`func_80117490`; st04 `func_80104CB8`; st04 `text.c` already uses this name for the same local); st05 `func_8011161C` `arg1` → `out` (the
+result pointer); st05 `func_8011178C` `temp_v0` → `y`, `temp_v1` → `next_step`; st04 `func_80106E84` `temp_a1` → `subrec`
+(`&obj->sub`).
+
+extentlint and formlint findings of the 14 functions are the same at BASE and at the tip once the names are mapped back
+(extentlint `--tree` over both trees; formlint per function on both trees with the same ELF state), so nothing was deferred.
