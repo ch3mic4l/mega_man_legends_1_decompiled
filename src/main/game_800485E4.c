@@ -9691,42 +9691,33 @@ extern u8 D_8008D19D[]; /* +1 its sub-number (this symbol and the next are the s
 extern s32 D_8008D1A0[]; /* +4 a word */
 extern s32 D_80098004[1], D_8009878C, D_80098794, D_8009882C; /* D_80098004 is one word ([1], not []: this unit reaches it by $gp at -G32, an unsized array would be absolute) */
 
-/* MATCHING (m7-swfix18; was FUNCTIONAL): one temporary serves both as the zero test of arg0 and, on a hit, as the copy of the row offset
- * the word is read at; with the two kept apart cc1 loads the offset's zero before the loop invariants (2 differing lines). From the
- * permuter's output (20 min); `tools/diff.py func_8005DC10`: MATCH. Native test src/pc/functest/func_8005DC10.c (every row, decoys, the
- * 0xFF terminator, signed stage bytes, a zero argument). */
+/* MATCHING (m7-retry19b): the row offset is computed from the index at the top of each pass (`off = i * 12`), so cc1's
+ * strength reduction makes it the induction register whose zero lands after the loop invariants; a running offset in the for
+ * header loads it first (3 lines). Native test src/pc/functest/func_8005DC10.c (every row, decoys, the 0xFF terminator, signed
+ * stage bytes, a zero argument). */
 /* Looks the current stage up in the table: a hit with a nonzero arg0 sets D_80098004 to 3 and records arg0, the row index and its word. */
-#ifdef NON_MATCHING
 void func_8005DC10(s32 arg0) {
     s32 i;
     s32 off;
-    s32 val;
-    s32 tmp; /* the zero test, then the hit row's offset (one temporary: see above) */
 
     D_80098004[0] = 0;
-    tmp = arg0 == 0;
-    if (tmp) {
+    if (arg0 == 0) {
         return;
     }
-    for (i = 0, off = 0; i < 0x40; i++, off += 0xC) {
+    for (i = 0; i < 0x40; i++) {
+        off = i * 12;
         if (D_8008D19C[off] == 0xFF) {
             return;
         }
         if (D_8008D19C[off] == Game_stage[0] && D_8008D19D[off] == Game_stage[1]) {
-            tmp = off;
-            /* device: carry temp across a store, refused 2026-11-02 */
-            val = *(s32 *)((u8 *)D_8008D1A0 + tmp); /* PS1-layout */
+            D_8009882C = *(s32 *)((u8 *)D_8008D1A0 + off); /* PS1-layout */
             D_80098004[0] = 3;
             D_8009878C = arg0;
             D_80098794 = i;
-            D_8009882C = val;
             return;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DC10);
-#endif
 
 /* a rectangle of unsigned halfwords (x, y, w, h): the fields are loaded unsigned */
 typedef struct {
