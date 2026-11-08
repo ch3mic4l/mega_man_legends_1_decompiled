@@ -65,15 +65,13 @@ extern s32 D_8012BA40[4];
 
 /* Initialises the record: ORs 2 into f00, func_8002F9C4(record, NULL), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210,
  * f78 = 0, pos.y = func_80048E6C(record) and f20 = pos.y << 16, f10 = &D_8012540C, f6E, fB0, fB2 and fAC = 0, fAD = 0xFF. */
-#ifdef NON_MATCHING
 void func_801134B8(StgRec *r) {
     s16 py;
 
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
     r->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout: a word store into the halfword pair at 0x15C */
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
     r->f78 = 0;
     py = func_80048E6C((u8 *)r);
@@ -86,9 +84,6 @@ void func_801134B8(StgRec *r) {
     r->fAC = 0;
     r->fAD = 0xFF;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011335C", func_801134B8);
-#endif
 
 extern s32 D_8012BA78[4];
 
@@ -153,7 +148,6 @@ void func_80113748(StgRec *obj) {
 /* Initialises the record: ORs 2 into f00, func_8002F9C4(record, NULL), f10 = &D_80125440, f158 = 0x01D701D7, the word at +0x15C =
  * 0x1D7, f15E = 0x4210, rot.x and rot.z = 0, fix = pos << 16 per axis, pos2, rot2 and fix2 = copies of pos, rot and fix, f78, f44,
  * f46, f48, f4C, f4E, f50 = 0, f09 = 0, f64 = 0x80, func_800322A8(record, (s8)f0E, 0), f0D = 0, f08 += 1. */
-#ifdef NON_MATCHING
 void func_80113784(StgRec *r) {
     StgMove *m = (StgMove *)r;
 
@@ -161,8 +155,7 @@ void func_80113784(StgRec *r) {
     func_8002F9C4((u8 *)r, NULL);
     r->f10 = PS1_A(D_80125440);
     r->f158 = 0x01D701D7;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x1D7; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(r, 0x1D7, 0);
     m->rot.x = 0;
     m->rot.z = 0;
     m->fix.x = (s32)((u32)m->pos.x << 16);
@@ -191,9 +184,6 @@ void func_80113784(StgRec *r) {
     r->f0D = 0;
     r->f08 = (u8)(r->f08 + 1);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011335C", func_80113784);
-#endif
 
 /* When D_800B5334 equals this record's address: D_800B5334 = 0, Player_work f00 &= 0xFD, Player_work fBD |= 0x80, builds the vector
  * (f180[0].vx, f180[0].vy - 0x20, f180[0].vz), Camera_move_start_scene_hold(vector, 0x100, func_80031198(Player_work pos, pos) + 0x800,
@@ -243,7 +233,6 @@ void func_801139B8(StgRec *r) {
  * &D_80125440, f158 = 0x01D701D7, the word at +0x15C = 0x1D7, f15E = 0x4210, rot.x and rot.z = 0, fix = pos << 16 per axis, pos2, rot2
  * and fix2 = copies of pos, rot and fix, f78, f44, f46, f48, f4C, f4E, f50 = 0, f64 = 0x80, func_800322A8(record, (s8)f0E, 0),
  * f0D = 0, f08 += 1. */
-#ifdef NON_MATCHING
 void func_80113A1C(StgRec *r) {
     StgMove *m = (StgMove *)r;
 
@@ -251,8 +240,7 @@ void func_80113A1C(StgRec *r) {
     func_8002F9C4((u8 *)r, NULL);
     r->f10 = PS1_A(D_80125440);
     r->f158 = 0x01D701D7;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x1D7; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(r, 0x1D7, 0);
     m->rot.x = 0;
     m->rot.z = 0;
     r->f78 = 0;
@@ -282,9 +270,6 @@ void func_80113A1C(StgRec *r) {
     r->f0D = 0;
     r->f08 = r->f08 + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011335C", func_80113A1C);
-#endif
 
 /* t = func_80031D5C(D_8012BA88, f56, f64); f56 = (f56 + t) & 0xFFF. Once t is 0 and func_8003A13C() is 0:
  * func_80063BC8(record + 0x14, 1, 0, f0C), func_800322A8(record, 8, 0), f09 = 1, f08 += 1. Else func_80032488(record). */
@@ -371,8 +356,7 @@ void func_80113DE4(StgRec *r) {
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
     r->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
     h = func_80048E6C((u8 *)r);
     r->pos.y = h;
