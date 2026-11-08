@@ -2264,9 +2264,9 @@ void func_8010A68C(ObjHdr *hdr) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->f15E = 0x4210;
-    ((StgNear4E0 *)obj->f4E0)->f02 = rand();
+    ((StgNear4E0 *)((u8 *)obj + 0x4E0))->f02 = rand(); /* PS1-layout */
     PS1_FN(StgFn, D_8011C178[obj->f08])(obj);
-    grp = (StgNear4E0 *)obj->f4E0;
+    grp = (StgNear4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
     if (obj->fAD != *(u8 *)&obj->fAC) {
         func_80032304((u8 *)obj, *(u8 *)&obj->fAC, 0);
     } else {
@@ -2279,7 +2279,7 @@ void func_8010A68C(ObjHdr *hdr) {
     }
     if ((obj->f00 & 1) && (grp->flags & 8)) {
         grp->pos = obj->f180[0];
-        func_800341BC((u8 *)&grp->pos, 0x50, 0, 0x8000, ((u8 *)obj)[1], (u8 *)&grp->f14, grp->attr | 0x5880000, 0x800000, 0);
+        func_800341BC((u8 *)&grp->pos, 0x50, 0, 0x8000, obj->f01, (u8 *)grp + 0x14 /* PS1-layout */, grp->attr | 0x5880000, 0x800000, 0);
     }
     grp->f14 = 0;
 }

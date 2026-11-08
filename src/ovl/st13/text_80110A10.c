@@ -741,9 +741,9 @@ void func_80111814(ObjHdr *h) {
     mv->fix2 = mv->fix;
     mv->rot2 = mv->rot;
     obj->f15E = 0x4210;
-    ((StgNear4E0 *)obj->f4E0)->f02 = rand();
+    ((StgNear4E0 *)((u8 *)obj + 0x4E0))->f02 = rand(); /* PS1-layout */
     PS1_FN(StgFn, D_801185D0[obj->f08])(obj);
-    near = (StgNear4E0 *)obj->f4E0;
+    near = (StgNear4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
     if (obj->fAD != (u8)obj->fAC) {
         func_80032304((u8 *)obj, (u8)obj->fAC, 0);
     } else {
@@ -756,7 +756,7 @@ void func_80111814(ObjHdr *h) {
     }
     if ((obj->f00 & 1) && (near->flags & 8)) {
         near->pos = obj->f180[0];
-        func_800341BC((u8 *)&near->pos, 0x50, 0, 0x8000, obj->f01, (u8 *)&near->f14, near->attr | 0x05880000, 0x800000, 0);
+        func_800341BC((u8 *)&near->pos, 0x50, 0, 0x8000, obj->f01, (u8 *)near + 0x14 /* PS1-layout */, near->attr | 0x05880000, 0x800000, 0);
     }
     near->f14 = 0;
 }
