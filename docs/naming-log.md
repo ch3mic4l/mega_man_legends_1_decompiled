@@ -4534,3 +4534,40 @@ Each of these renames changed an extentlint result against BASE, so the function
 | `st0d/text` | `func_80104184` | locals | extentlint: untagged byte offsets |
 
 Skipped, with PLAIN or NEEDED formlint findings at BASE: st0d `func_80100DF0`, `func_8010288C`, `func_801036E0`; st04/text.c `func_8010276C`, `func_80102B38`, `func_801040C8`, `func_8010446C`, `func_80104CB8`; st04/text_801061D8.c `func_80106E84`. Also skipped: st0d `func_8010A010` (reads its parameter through a file-local `ORB` macro).
+
+## m7-names35 r1
+
+Naming-only pass over st05 and st09 from `e85d5d3a4`, with no master merge. No other lane changes st05 or st09. Every
+MATCHING and FUNCTIONAL function already has a comment, so no comment was added. No symbol was renamed, and no
+local or parameter rename landed: each candidate below changes the function's extentlint result against BASE. The tool
+reports the function's existing byte-offset and past-field forms as soon as the function changes, even for a single
+renamed name.
+
+### Deferred proposals (r1)
+
+Each of these renames changed an extentlint result against BASE, so the function keeps its BASE names.
+
+| File | Function | Proposal | Reason |
+| --- | --- | --- | --- |
+| `st05` | `func_801200DC` | `arg0` → `block`, `arg1` → `slot` | extentlint: existing forms reported |
+| `st05` | `func_80124E88` | `arg0` → `rec`, `temp_v0` → `fix_x`, `temp_v1` → `fix_z`, `temp_v0_2` → `height`, `temp_v0_3` → `fix_y` | extentlint: existing forms reported |
+| `st05` | `func_801260D0` | `arg0` → `rec`, `c` → `target` | extentlint: existing forms reported |
+| `st05` | `func_8012649C` | `arg0` → `rec`, `temp_s1` → `pl` | extentlint: existing forms reported |
+| `st05` | `func_8012A920` | `arg0` → `rec` | extentlint: existing forms reported |
+| `st05` | `func_8010A814` | `arg0` → `rec` | extentlint: existing forms reported |
+| `st05` | `func_8010C1A8` | `arg0` → `rec` | extentlint: existing forms reported |
+| `st05` | `func_80110970` | `arg0` → `rec` | extentlint: existing forms reported |
+| `st05` | `func_8011161C` | `arg0` → `rec`, `arg1` → `out` | extentlint: existing forms reported |
+| `st05` | `func_8012C9EC` | `arg0` → `rec` | extentlint: the `f48` read reaches past its field |
+| `st09` | `func_80107CDC` | `arg0` → `rec` | extentlint: the `f35C` read reaches past its field |
+| `st09` | `func_8010ABFC` | `temp_v0` → `child` | extentlint: untagged `child[0]`, `[2]`, `[3]` |
+| `st09` | `func_801035F4` | `arg0` → `rec` | extentlint: 21 untagged byte offsets such as `(u8 *)rec + 0x6E` |
+
+Skipped, with PLAIN or NEEDED formlint findings at BASE: st05 `func_8010BD0C`, `func_8011178C`, `func_801143D8`,
+`func_801144D4`, `func_80116B70`, `func_80117490`, `func_801017C4`, `func_8010DA10`, `func_8010DDDC`, `func_8010F710`,
+`func_80124E88`, `func_801260D0`. Left as they are: the `sp10` arrays of st09 `func_80112C84`, `func_80112E7C`,
+`func_801130F0`, `func_801131FC` and `func_80113490` are commented frame-slot arrays, not placeholders.
+
+Families: st05 `func_80118D74` keeps the proposed `Math_distance_3s16`, because `tools/rename.py` refuses a name that
+already names main's 0x80047BF8 in the unit's symbols. The tint family (st09 `func_8010BFE4`, proposed
+`Stg_state_tint_step`) is left because the decomp lane changes the st0e and st14 copies.
