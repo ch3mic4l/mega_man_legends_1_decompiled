@@ -23,6 +23,8 @@ ASM_EXTS = {".s"}
 ASM_ALLOWED_PREFIXES = ("tools/", "tests/")
 BINARY_ALLOWED_EXTS = set()  # nothing yet; add deliberately, never for game-derived files
 MAX_BYTES = 512 * 1024
+# Hand-written logs that only ever grow; still text-checked below, just allowed past MAX_BYTES.
+MAX_BYTES_BY_PATH = {"docs/naming-log.md": 4 * 1024 * 1024}
 PSX_EXE_MAGIC = b"PS-X EXE\0"  # real headers are NUL-padded; plain text mentions are not
 HEX_LITERAL = re.compile(rb"\b0x[0-9A-Fa-f]+\b")
 MAX_HEX_LITERALS = 1024  # per C/H file, unless the file is marked DATA-OK
@@ -98,8 +100,9 @@ def check_entry(mode, sha, path):
     if ext in ASM_EXTS and not path.startswith(ASM_ALLOWED_PREFIXES):
         problems.append("is assembly outside tools/ or tests/ (game asm must stay generated)")
     size = int(git("cat-file", "-s", sha))
-    if size > MAX_BYTES:
-        problems.append(f"is too large ({size} bytes > {MAX_BYTES})")
+    limit = MAX_BYTES_BY_PATH.get(path, MAX_BYTES)
+    if size > limit:
+        problems.append(f"is too large ({size} bytes > {limit})")
         return problems
     data = git("cat-file", "blob", sha)
     if PSX_EXE_MAGIC in data:
