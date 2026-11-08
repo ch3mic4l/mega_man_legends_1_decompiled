@@ -2449,7 +2449,6 @@ void func_80104CB8(StgRec *arg0);
  * byte +3 as the key, or 0 when that byte is 0), clears its work words and the sub-record at +0x368, moves the record to step 1 (+8 = 1, +9 = 0), starts animation 2
  * (func_800322A8), runs func_8001DA8C(0xF) and one frame (func_80104CB8). codegen: the original copies the fixed-point position (+0x1C..+0x2B) into a local it never reads;
  * kept for the match. */
-#ifdef NON_MATCHING
 void func_80104BA8(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0x368; /* PS1-layout: the sub-record (flag halfword, word, a position and a size) */
     StgPos32 pos;
@@ -2461,8 +2460,7 @@ void func_80104BA8(StgRec *obj) {
         func_8002F9C4((u8 *)obj, 0);
     }
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: the word over f15C/f15E, formed from the record */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     *(u16 *)sub = 0;
     *(u32 *)(sub + 4) = 0; /* PS1-layout */
@@ -2486,9 +2484,6 @@ void func_80104BA8(StgRec *obj) {
     func_8001DA8C(0xF);
     func_80104CB8(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80104BA8);
-#endif
 
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 extern u32 D_8010C980[];
@@ -2645,7 +2640,6 @@ extern u8 D_8010C98C[];
  * word at +0x15C = 0x200 and f15E = 0x4210, clears f78, stores func_80048E6C(obj) into the halfword at +0x16 and
  * into f20 << 16, clears f6E, fB0 and fB2, sets f10 to the address of D_8010C98C, calls func_800322A8(obj, 0, 0)
  * and sets f09 = 0. */
-#ifdef NON_MATCHING
 void func_801051EC(StgRec *obj) {
     s32 floor_height;
 
@@ -2654,8 +2648,7 @@ void func_801051EC(StgRec *obj) {
     /* PS1-layout: record views use the explicit byte offsets below. */
     func_8002F9C4((u8 *)obj, (u8 *)obj + 3);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f78 = 0;
     floor_height = func_80048E6C((u8 *)obj);
@@ -2668,9 +2661,6 @@ void func_801051EC(StgRec *obj) {
     func_800322A8((u8 *)obj, 0, 0);
     obj->f09 = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_801051EC);
-#endif
 
 extern s32 D_80111D50[4];
 
@@ -2765,7 +2755,6 @@ PS1_LAYOUT(Quad4, 0x10);
  * copies pos to the vector at +0x354 and moves it with func_8002FFC4 (using the fix-point quad, f56, 0x100). Sets
  * f6E, fB0 and fB2 to 0x80, f10 to the address of D_8010C9C0, clears f78, f44, f46, f48, f09 and the halfword over
  * state and f0B, sets f08 = 1, calls func_800322A8(obj, 0, 0) and then func_801055F0(obj). */
-#ifdef NON_MATCHING
 void func_801054B0(StgRec *obj) {
     StgSub348 *sub = (StgSub348 *)((u8 *)obj + 0x348); /* PS1-layout */
     Quad4 fix;
@@ -2777,8 +2766,7 @@ void func_801054B0(StgRec *obj) {
         func_8002F9C4((u8 *)obj, 0);
     }
     obj->f158 = 0x2000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout; matching: the word store then the overlapping f15E store (one word store of the final value changes nine lines and the size) */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     sub->flags = 2;
     *(u32 *)((u8 *)sub + 4) = 0; /* PS1-layout */
@@ -2800,9 +2788,6 @@ void func_801054B0(StgRec *obj) {
     func_800322A8((u8 *)obj, 0, 0);
     func_801055F0(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_801054B0);
-#endif
 
 extern u32 D_8010C9B8[];
 s32 func_80105A8C(s32 arg0);
@@ -3141,7 +3126,6 @@ void func_80105C08(StgRec *obj) {
 
 extern u8 D_8010C9D0[];
 /* Initializer identical to func_801051EC except that f10 is set to the address of D_8010C9D0. */
-#ifdef NON_MATCHING
 void func_80106048(StgRec *obj) {
     s32 floor_height;
 
@@ -3150,8 +3134,7 @@ void func_80106048(StgRec *obj) {
     /* PS1-layout: record views use the explicit byte offsets below. */
     func_8002F9C4((u8 *)obj, (u8 *)obj + 3);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f78 = 0;
     floor_height = func_80048E6C((u8 *)obj);
@@ -3164,9 +3147,6 @@ void func_80106048(StgRec *obj) {
     func_800322A8((u8 *)obj, 0, 0);
     obj->f09 = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80106048);
-#endif
 
 extern u32 D_8010CA2C[];
 
