@@ -694,10 +694,9 @@ extern u8 D_80114768[];
 void func_8010A3C0(StgRec *arg0);
 extern u8 D_80114764[];
 extern u32 D_8011487C[];
-/* Init from the 0x2C-byte descriptor row f03 (D_80114748): f44.. and f4C.. are the forward direction of
- * the +0x8C matrix (VectorNormal) times two of the row's halfwords; registers the record in the stage bank
- * (func_8002F9C4), seeds the saved positions and the trail from pos, takes f0B from the row, adds 1 to
- * f08, then calls func_8010A3C0 and the row's handler in D_8011487C.
+/* Init: initializes the record's motion from its descriptor row (D_80114748) and the transformed direction
+ * of its +0x8C matrix, registers it in the stage bank (func_8002F9C4), seeds its trail, and runs
+ * func_8010A3C0 and the row's handler (D_8011487C).
  * The same function as st06's func_8011B5F0 (identical asm: tools/families.py). */
 void func_80109AA8(StgRec *obj) {
     SVECTOR sv;
@@ -1802,10 +1801,9 @@ void func_8010C05C(StgRec *obj) {
 }
 
 extern s32 D_8008CACC[];
-/* Starts the message D_8008CACC[f0B] (func_8005382C) with the player's f09 at 0x10, waits for mask
- * 0x08000000 of D_80098A58 to clear and for func_8003A13C() == 0, then clears the player's f184/f09/+0xA
- * and resets this object (f08 = 1, f09 = state = 0). A player f09 of 0xB or 0xC cancels it: Moji_work_stop_all,
- * the player's f184 = 0 and the same object reset; the player's f09 and +0xA are left as they are.
+/* Starts the selected message D_8008CACC[f0B] (func_8005382C), controls the player's state until it
+ * finishes (mask 0x08000000 of D_80098A58, func_8003A13C), and stops the messages (Moji_work_stop_all)
+ * and resets the controller when the player cancels.
  * The same function as st05's func_80127F58 (identical asm: tools/families.py). */
 void func_8010C098(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

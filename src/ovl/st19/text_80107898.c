@@ -1215,10 +1215,9 @@ s32 func_80049C24(u8 *);
 extern u8 D_80118059[11]; /* the odd bytes of D_80118058 */
 extern u8 D_80118065[11]; /* the odd bytes of D_80118064 */
 
-/* A short-lived moving piece: counts f0B down, animates (the +0x9A cycle, or texture bytes from
- * D_80118058/D_80118064 and func_8002CA10), moves by f4C/f4E/f50 until f0B runs out or pos.y reaches 0 (then func_800318D8),
- * enters the near-object table (func_800341BC) and probes the hit word (func_80049C24); a hit or mask
- * 0x02000000 of +0xBC advances f08. */
+/* A short-lived moving piece: animates (the +0x9A cycle, or texture bytes from D_80118058/D_80118064 and
+ * func_8002CA10), moves until it times out or lands (func_800318D8), enters the near-object table
+ * (func_800341BC) and probes for hits (func_80049C24); a hit advances its state. */
 void func_80109D78(StgRec *rec) {
     s32 res;
     u32 idx;
@@ -1397,10 +1396,9 @@ void func_8010A1EC(StgRec *r) {
 extern u32 D_80118088[3];
 void Stg_row_prims_emit(u8 *obj);
 extern u32 D_8011807C[3];
-/* Probes the hit word (func_80049C24, a hit goes to func_80037738); a hit or mask 0x02000000 of f9C
- * advances f08 with sound 0xF2. Otherwise f0C >= 0 only seeds +0x90 and the trail from pos; f0C < 0 is a
- * timed (f0B, then func_800318D8) homing flight that steers +0xA4 (func_8010A78C, func_80033F04), moves
- * and draws its trail, and enters the near-object table (func_800341BC) when f00 mask 1 is set.
+/* A homing piece that probes for hits (func_80049C24, func_80037738; sound 0xF2 on a hit). It is either a
+ * stationary seed of its trail or a timed homing flight that steers (func_8010A78C, func_80033F04), draws
+ * its trail and enters the near-object table (func_800341BC).
  * The same function as st0a's func_80110438 (identical asm: tools/families.py). */
 void func_8010A298(StgRec *rec) {
     SVECTOR vec;
@@ -1816,9 +1814,8 @@ extern s8 D_800C356C;
 extern s8 D_800C356D[];
 extern u8 D_800C3570;
 void func_80042314(u8 *);
-/* Only while mask 0x08000000 of D_80098A58 is clear: calls func_80017C30(0xA), then sets D_800C356C to 1
- * with the values at D_800C3560..D_800C3571 and D_800C1B89/8A, and once D_800C356C is 2 and
- * D_80098A72 is 0 steps D_800C356C and hands the player to func_80042314.
+/* Drives the sequence state D_800C356C (with func_80017C30(0xA)) while mask 0x08000000 of D_80098A58 is
+ * clear, and releases the player (func_80042314) when the sequence is done.
  * The same function as st05's func_8012356C (identical asm: tools/families.py). */
 void func_8010B340(u8 *h) {
     if (!(D_80098A58 & 0x08000000)) {

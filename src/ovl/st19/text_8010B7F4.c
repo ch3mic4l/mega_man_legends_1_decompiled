@@ -510,9 +510,8 @@ typedef struct {
 extern u32 D_80118190[];
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-/* The per-tick step: saves the motion block, runs the state handler D_80118190[f08], rebuilds the
- * +0x8C matrix (RotMatrixYXZ from +0x54, scale 0x200) and copies the position to +0xAC; f00's flags 1
- * and 2 call func_80051B68 and func_8002C8CC.
+/* The per-tick step: runs the state handler D_80118190[f08], keeps the record's +0x8C matrix current
+ * (RotMatrixYXZ) and, by its f00 flags, calls func_80051B68 and func_8002C8CC.
  * The same function as st03's func_80111B64 (identical asm: tools/families.py). */
 void func_8010BE34(StgFx *fx_rec) {
     VECTOR scale;
@@ -551,8 +550,8 @@ void func_8010BE34(StgFx *fx_rec) {
 void func_8002F9C4(u8 *, u8 *);
 extern u8 D_80118214[];
 extern u8 D_80118220[];
-/* Init: clears the motion fields, registers the record in the stage bank (func_8002F9C4), sets f78
- * and f10 from D_80118214 and D_80118220, and starts it in step 3 (f0D nonzero) or 1.
+/* Init: registers the record in the stage bank (func_8002F9C4), takes its values from D_80118214 and
+ * D_80118220, and starts it in step 3 (f0D nonzero) or 1.
  * The same function as st05's func_801241A8 (identical asm: tools/families.py). */
 void func_8010BF7C(StgRec *r) {
     /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
@@ -760,8 +759,8 @@ extern u8 D_80118248[13];
 extern u8 D_80118249[13];
 extern u8 D_8011824A[13];
 extern u8 D_8011824B[13];
-/* A countdown on f0B: each tick rebuilds the +0x18 matrix from f0B and f0C (RotMatrixY) and adds the
- * D_80118248 table to 4 entries behind the pointer at +0x44; at 0 advances f08.
+/* A countdown on f0B that turns the record's +0x18 matrix (RotMatrixY) and offsets 4 entries by the
+ * D_80118248 table; at 0 it advances the state.
  * The same function as st04's func_80108D18 (identical asm: tools/families.py). */
 void func_8010C5C8(StgRec *r) {
     s32 i;
@@ -982,10 +981,9 @@ void func_8010CB64(StgRec *obj) {
 }
 
 extern s32 D_8008CACC[];
-/* Starts the message D_8008CACC[f0B] (func_8005382C) with the player's f09 at 0x10, waits for mask
- * 0x08000000 of D_80098A58 to clear and for func_8003A13C() == 0, then clears the player's f184/f09/+0xA
- * and resets this object (f08 = 1, f09 = state = 0). A player f09 of 0xB or 0xC cancels it: Moji_work_stop_all,
- * the player's f184 = 0 and the same object reset; the player's f09 and +0xA are left as they are.
+/* Starts the selected message D_8008CACC[f0B] (func_8005382C), controls the player's state until it
+ * finishes (mask 0x08000000 of D_80098A58, func_8003A13C), and stops the messages (Moji_work_stop_all)
+ * and resets the controller when the player cancels.
  * The same function as st05's func_80127F58 (identical asm: tools/families.py). */
 void func_8010CBA0(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1564,10 +1562,9 @@ void func_8010D98C(StgRec *r) {
 
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
-/* Waits for func_80042238(player) and sets the player's kind to 3 and f448 to 0x30; then, by func_8010E110's
- * result and f0D, calls func_80063BC8 or func_8005C150 (some values also func_8001DA8C); then waits for
- * mask 0x08000000 of D_80098A58 to clear, hands the player to func_80042314 (its f184 = 0, f00 mask 0x02)
- * and sets this object's f09 = state = 0.
+/* Controls the player for a scene: once the player's action ends (func_80042238), starts the scene chosen
+ * by func_8010E110 (func_80063BC8 or func_8005C150, some values also func_8001DA8C), and releases the
+ * player (func_80042314) and resets this object when it finishes (mask 0x08000000 of D_80098A58).
  * The same function as st05's func_80128DE8 (identical asm: tools/families.py). */
 void func_8010DA30(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -2402,8 +2399,8 @@ void func_8010F354(StgRec *h) {
     func_80031988((u8 *)h);
 }
 
-/* While f09 < 7: whenever f09 & 3 is 0, takes a pool record (func_80031618) and makes it a kind-3 copy
- * of this one at a random offset, then adds rand() & 1 to f09. From 7 on frees itself (func_80031988).
+/* A spawner: makes kind-3 copies of this record at random offsets from pool records (func_80031618)
+ * until its count f09 reaches 7, and frees itself (func_80031988) when done.
  * The same function as st05's func_8012D2F4 (identical asm: tools/families.py). */
 void func_8010F404(StgRec *r) {
     StgFx *fx; /* every use of r is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */
