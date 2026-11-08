@@ -7,10 +7,11 @@
 #include <string.h>
 void st17__func_80102A44(u8 *, s32);
 void st17__func_801069BC(void *, s32);
-extern u8 D_8011AF44[], D_8011B534[];
+void st0d__func_80109498(u8 *, s32);
+extern u8 D_8011AF44[], D_8011B534[], D_8010E4C0[];
 #define REC 0x1a0000u
 #define PKT 0x1b0000u
-#define TAB 20u /* both tables are 20 bytes */
+#define TAB 20u /* the tables are read at 0..19 (life 0..79) */
 static u8 pre_rec[16],pre_pkt[40],new_rec[16],tab_saved[TAB];
 static u8 *table;
 static unsigned step,seed,idx;
@@ -19,6 +20,7 @@ static u16 get16(const u8 *p,unsigned n){u16 v;memcpy(&v,p+n,2);return v;}
 static u32 get32(const u8 *p,unsigned n){u32 v;memcpy(&v,p+n,4);return v;}
 static void a44(void *h,s32 c){st17__func_80102A44((u8 *)h,c);}
 static void b9bc(void *h,s32 c){st17__func_801069BC(h,c);}
+static void d498(void *h,s32 c){st0d__func_80109498((u8 *)h,c);}
 /* The packet call: nothing written yet; the table byte is read before it (rewriting it here must not
  * change id) and the step and the four halfwords after it (the rewritten values must show up). */
 static long long alloc(int kind,long long a,long long b,long long c){
@@ -86,4 +88,9 @@ void functest_st17_func_80102A44(void){
  * (K = 0x4E0000), word 6 = `lhu 0x8`, word 7 = id | 0x1F00, word 8 = 8, word 9 = (id + 0x1F) | 0x1F00. */
 void functest_st17_func_801069BC(void){
     run_case(b9bc,D_8011B534,0x4e0000u);
+}
+/* st0d func_80109498 (text_80104C9C.c): its 57 instructions equal func_80102A44's but for the table
+ * relocation (D_8010E4C0) and the call; K = 0x2E0000 from the same `lui $v1, 0x2E`. */
+void functest_st0d_func_80109498(void){
+    run_case(d498,D_8010E4C0,0x2e0000u);
 }
