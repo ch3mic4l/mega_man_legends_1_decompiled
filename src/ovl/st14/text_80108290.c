@@ -482,40 +482,33 @@ void *func_80108C70(void *dst, s32 angle, s16 pz, s16 py, s32 px) {
  * func_8002FEA4(arg0, 0x6E, 0, 0); arg0 pos.y -= 0x3C; o pos = arg0 pos and o fix = pos x, y,
  * z << 16; word +0x9C of o = 0x20, word +0xA0 = 0x10, halfword +0x64 = arg0's f56; then arg0
  * pos = pos2, arg0 fix = fix2, and func_8001A050(0xB2, &pos). Returns whether o is non-NULL. */
-#ifdef NON_MATCHING
 s32 func_80108D50(StgRec *rec) {
-    u8 *temp_v0;
+    StgRec *spawned;
     StgMove *r;
     StgMove *m;
-    u16 f56;
 
-    temp_v0 = func_80031518();
-    if (temp_v0 != NULL) {
-        m = (StgMove *)temp_v0;
+    spawned = (StgRec *)func_80031518();
+    if (spawned != NULL) {
+        m = (StgMove *)spawned;
         r = (StgMove *)rec;
-        temp_v0[0] = 3;
-        temp_v0[2] = 6;
-        temp_v0[3] = 0;
+        spawned->f00 = 3;
+        spawned->f02 = 6;
+        spawned->f03 = 0;
         func_8002FEA4((u8 *)rec, 0x6E, 0, 0);
         r->pos.y -= 0x3C;
         m->pos = r->pos;
         m->fix.x = (s32)((u32)m->pos.x << 0x10);
         m->fix.y = (s32)((u32)m->pos.y << 0x10);
         m->fix.z = (s32)((u32)m->pos.z << 0x10);
-        /* device: carry temp across a store, refused 2026-11-02 */
-        f56 = (u16)rec->f56;
-        *(u32 *)(temp_v0 + 0x9C) = 0x20; /* PS1-layout */
-        *(u32 *)(temp_v0 + 0xA0) = 0x10; /* PS1-layout */
-        *(u16 *)(temp_v0 + 0x64) = f56; /* PS1-layout */
+        spawned->f64 = rec->f56;
+        spawned->f9C = 0x20;
+        spawned->fA0 = 0x10;
         r->pos = r->pos2;
         r->fix = r->fix2;
         func_8001A050(0xB2, &r->pos);
     }
-    return temp_v0 != NULL;
+    return spawned != NULL;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_80108D50);
-#endif
 
 extern u32 D_80115B34[];
 typedef void StgU8Fn(u8 *); /* D_80115B34 holds func_80109AEC, which takes the record as u8 * */

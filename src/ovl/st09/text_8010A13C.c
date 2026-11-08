@@ -469,41 +469,33 @@ void *func_8010AB1C(void *dst, s32 yaw, s16 fwd, s16 up, s32 side) {
 }
 
 /* Creates a record with func_80031518; when it exists: bytes 0, 2, 3 = 3, 6, 0; func_8002FEA4 (this record, 0x6E, 0, 0); pos.y -= 0x3C; the new record's pos = this pos, its fix = pos << 16 per axis, its halfword at +0x64 = f56, its words at +0x9C = 0x20 and +0xA0 = 0x10; this record's pos and fix are restored from pos2 and fix2; sound 0xB2 at pos. Returns whether the record was created. */
-#ifdef NON_MATCHING
 s32 func_8010ABFC(StgRec *rec) {
-    u8 *temp_v0;
+    StgRec *spawned;
     StgMove *r;
     StgMove *m;
-    /* u16 kept: widening `f56` to s32/u32 gives 1 differing line (formlint) */
-    u16 f56;
 
-    temp_v0 = func_80031518();
-    if (temp_v0 != NULL) {
-        m = (StgMove *)temp_v0;
+    spawned = (StgRec *)func_80031518();
+    if (spawned != NULL) {
+        m = (StgMove *)spawned;
         r = (StgMove *)rec;
-        temp_v0[0] = 3;
-        temp_v0[2] = 6;
-        temp_v0[3] = 0;
+        spawned->f00 = 3;
+        spawned->f02 = 6;
+        spawned->f03 = 0;
         func_8002FEA4((u8 *)rec, 0x6E, 0, 0);
         r->pos.y -= 0x3C;
         m->pos = r->pos;
         m->fix.x = (s32)((u32)m->pos.x << 0x10);
         m->fix.y = (s32)((u32)m->pos.y << 0x10);
         m->fix.z = (s32)((u32)m->pos.z << 0x10);
-        /* device: carry temp across a store, refused 2026-11-02 */
-        f56 = rec->f56;
-        *(u32 *)(temp_v0 + 0x9C) = 0x20; /* PS1-layout */
-        *(u32 *)(temp_v0 + 0xA0) = 0x10; /* PS1-layout */
-        *(u16 *)(temp_v0 + 0x64) = f56; /* PS1-layout */
+        spawned->f64 = rec->f56;
+        spawned->f9C = 0x20;
+        spawned->fA0 = 0x10;
         r->pos = r->pos2;
         r->fix = r->fix2;
         func_8001A050(0xB2, &r->pos);
     }
-    return temp_v0 != NULL;
+    return spawned != NULL;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010ABFC);
-#endif
 
 extern u32 D_8011DFFC[];
 

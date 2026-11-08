@@ -408,38 +408,30 @@ void *func_80113C18(void *out_position, s32 yaw, s16 z_extent, s16 y_offset, s32
  * pos and pos << 16 to its fix, stores f56 in the halfword +0x64 and 0x20, 0x10 in the words +0x9C,
  * +0xA0, then restores rec's pos and fix from pos2 and fix2 and calls func_8001A050(0xB2, &pos).
  * Returns 1 if a record was taken, else 0. */
-#ifdef NON_MATCHING
 s32 func_80113CF8(StgRec *rec) {
-    u8 *spawned_record;
+    StgRec *spawned;
     StgMove *r;
     StgMove *m;
-    u32 f56;
 
-    spawned_record = func_80031518();
-    if (spawned_record != NULL) {
-        m = (StgMove *)spawned_record;
+    spawned = (StgRec *)func_80031518();
+    if (spawned != NULL) {
+        m = (StgMove *)spawned;
         r = (StgMove *)rec;
-        ((ObjHdr *)spawned_record)->flag = 3;
-        ((ObjHdr *)spawned_record)->kind = 6;
-        spawned_record[3] = 0; /* PS1-layout: pad3 of the pool header (ObjHdr) */
+        spawned->f00 = 3;
+        spawned->f02 = 6;
+        spawned->f03 = 0;
         func_8002FEA4((u8 *)rec, 0x6E, 0, 0);
         r->pos.y -= 0x3C;
         m->pos = r->pos;
         m->fix.x = (s32)((u32)m->pos.x << 0x10);
         m->fix.y = (s32)((u32)m->pos.y << 0x10);
         m->fix.z = (s32)((u32)m->pos.z << 0x10);
-        /* the (u16) cast is needed: without it the s16 field loads with lh, not lhu (1 differing line) */
-        /* device: carry temp across a store, refused 2026-11-02 */
-        f56 = (u16)rec->f56;
-        *(u32 *)(spawned_record + 0x9C) = 0x20; /* PS1-layout */
-        *(u32 *)(spawned_record + 0xA0) = 0x10; /* PS1-layout */
-        *(u16 *)(spawned_record + 0x64) = f56; /* PS1-layout */
+        spawned->f64 = rec->f56;
+        spawned->f9C = 0x20;
+        spawned->fA0 = 0x10;
         r->pos = r->pos2;
         r->fix = r->fix2;
         func_8001A050(0xB2, &r->pos);
     }
-    return spawned_record != NULL;
+    return spawned != NULL;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113CF8);
-#endif
