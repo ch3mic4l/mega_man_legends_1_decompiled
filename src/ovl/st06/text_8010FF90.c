@@ -585,9 +585,9 @@ void func_80110F18(StgRec *r) {
  * 0xC0, 0, 0); clears mask 2 of f00 when f332 is 0 or 0x578; ORs 2 into f00 when h == 0x3E8. 2: fAC = 0xA, f44 = 0xC0,
  * func_8002FEA4(record, 0xC0, 0, 0); clears mask 2 of f00 when f332 == 0x44C. Always increments h. */
 void func_801110D8(StgRec *r) {
-    StgGrp328 *temp_s1;
+    StgGrp328 *grp;
 
-    temp_s1 = (StgGrp328 *)((u8 *)r + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
+    grp = (StgGrp328 *)((u8 *)r + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     switch (r->f0D) {
     case 0:
         if (r->state == 0) {
@@ -598,7 +598,7 @@ void func_801110D8(StgRec *r) {
             func_8002FEA4((u8 *)r, 0x100, 0, 0);
             r->f56++;
         }
-        if ((s16)temp_s1->f0A == 0x258) {
+        if ((s16)grp->f0A == 0x258) {
             r->f00 &= 0xFD;
         }
         break;
@@ -609,7 +609,7 @@ void func_801110D8(StgRec *r) {
         if ((r->f332 == 0) || (r->f332 == 0x578)) {
             r->f00 &= 0xFD;
         }
-        if ((s16)temp_s1->f0A == 0x3E8) {
+        if ((s16)grp->f0A == 0x3E8) {
             r->f00 |= 2;
         }
         break;
@@ -622,7 +622,7 @@ void func_801110D8(StgRec *r) {
         }
         break;
     }
-    temp_s1->f0A = (u16)(temp_s1->f0A + 1);
+    grp->f0A = (u16)(grp->f0A + 1);
 }
 
 /* ORs 1 into f32C. */
