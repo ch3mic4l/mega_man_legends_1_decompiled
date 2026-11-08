@@ -4979,3 +4979,9 @@ result pointer); st05 `func_8011178C` `temp_v0` → `y`, `temp_v1` → `next_ste
 
 extentlint and formlint findings of the 14 functions are the same at BASE and at the tip once the names are mapped back
 (extentlint `--tree` over both trees; formlint per function on both trees with the same ELF state), so nothing was deferred.
+
+## m7-retry16f r1
+
+| File | Commented | Functions with renamed locals/parameters | Names given |
+| --- | --- | --- | --- |
+| `src/ovl/st0b/text_8010A110.c` | `func_8010F3B8` | `func_8010F3B8` (parameter `rec`, quad view `obj`) | none (the st19 twin `func_80109A38` is unnamed; purpose not certain) |
