@@ -2212,22 +2212,17 @@ void func_8010E818(StgRec *a) {
 extern u32 D_8011C798[], D_8011C7B0[];
 /* Init step of a stage object: sets bit 1 (mask 2) of f00, calls func_8002F9C4(obj, 0), clears f78, sets f158 = 0x02000200 and the word at
  * +0x15C = 0x42100200, calls func_800322A8(obj, 0, 0), points D_801224A0 / D_801224A4 at D_8011C798 / D_8011C7B0 and advances f08. */
-#ifdef NON_MATCHING
 void func_8010E928(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f78 = 0;
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     func_800322A8((u8 *)obj, 0, 0);
     D_801224A0 = PS1_A(D_8011C798);
     D_801224A4 = PS1_A(D_8011C7B0);
     obj->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E928);
-#endif
 
 /* Empty: the body does nothing. */
 void func_8010E9BC(StgRec *rec) {}
@@ -2427,14 +2422,12 @@ void func_8010F074(ObjHdr *h) {
 
 /* Init step of a stage object: sets bit 1 (mask 2) of f00, calls func_8002F9C4(obj, 0), clears f78, sets f158 = 0x02000200 and the word at
  * +0x15C = 0x42100200, stores -1 at +0x10B and +0x107, 0 at +0x103 and 0xD at +0x128, calls func_800322A8(obj, 0, 0) and advances f08. */
-#ifdef NON_MATCHING
 void func_8010F0B4(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f78 = 0;
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     *(s8 *)&obj->pad109[2] = -1; /* +0x10B */
     *(s8 *)&obj->pad101[6] = -1; /* +0x107 */
     obj->pad101[2] = 0; /* +0x103 */
@@ -2442,9 +2435,6 @@ void func_8010F0B4(StgRec *obj) {
     func_800322A8((u8 *)obj, 0, 0);
     obj->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010F0B4);
-#endif
 
 void func_800334C4(u8 *);
 /* State step: on state 0 starts animation 0x0 and advances state; afterwards each call steps the animation (func_80032538) and runs func_800334C4. */

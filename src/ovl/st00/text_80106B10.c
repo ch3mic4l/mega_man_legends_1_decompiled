@@ -824,8 +824,7 @@ void func_801078B8(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     grp->flags = 0x1E;
     grp->f4 = 0;
     grp->f8 = 0;
@@ -2310,8 +2309,7 @@ void func_8010A844(StgRec *obj) {
     func_8002F9C4((u8 *)obj, 0);
     kind = obj->f02;
     *(u32 *)((u8 *)obj + 0x158) = 0x02000200; /* PS1-layout: f158 through a byte offset (the field store moves: 6 differing lines) */
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     grp = (u8 *)obj + 0x4E0; /* PS1-layout */
     *(u16 *)grp = 0x2E;
     *(u32 *)(grp + 4) = 0; /* PS1-layout */
