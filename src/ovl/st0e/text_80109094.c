@@ -1057,7 +1057,7 @@ void func_8010B164(StgFx *hdr) {
     PS1_FN(StgFn, D_80110648[obj->f08])(obj);
 }
 
-void func_8010B1A0(StgFx *arg0) {}
+void func_8010B1A0(StgFx *fx) {}
 
 /* Calls D_8011065C[f08](rec) as a StgFn, then RotMatrixYXZ(SVECTOR at +0x30, MATRIX at +0x18) and ScaleMatrix with
  * a vector of three 0x1000. */
@@ -1152,14 +1152,14 @@ void func_8010B468(StgRec *rec) {
     }
 }
 
-void func_8010B49C(StgRec *arg0) {}
+void func_8010B49C(StgRec *rec) {}
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_8010B4A4(StgRec *rec) {
     func_80031A4C((u8 *)rec);
 }
 
-void func_8010B4C4(StgFx *arg0) {}
+void func_8010B4C4(StgFx *fx) {}
 
 extern u32 D_80110674[];
 typedef void StgFnU8(u8 *);
@@ -1230,7 +1230,7 @@ void func_8010B6A8(u8 *rec) {
     func_80031A4C(rec);
 }
 
-void func_8010B6C8(StgRec *arg0) {}
+void func_8010B6C8(StgRec *rec) {}
 
 /* For f05 of 0, 1 or 2 takes scene flag 0x605, 0x606 or 0x604: if it is clear, plays sound 0x11E at f38; then sets it. Then sets f2C to
  * 0x10, f09 to 2 and f0B to 0x80. */
