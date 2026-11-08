@@ -1307,7 +1307,6 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80101CC0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 
 /* func_8002F9C4(rec, NULL); the words at 0x158 = 0x02000200, 0x15C = 0x21080200 and 0x78 = 0; func_800322A8(rec, 0, 0); f08++. */
-#ifdef NON_MATCHING
 void func_80101FD8(StgRec *rec) {
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;
@@ -1316,9 +1315,6 @@ void func_80101FD8(StgRec *rec) {
     func_800322A8((u8 *)rec, 0, 0);
     rec->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80101FD8);
-#endif
 
 void func_80030150(s32 *, s16 *);
 void func_800334C4(s32);
