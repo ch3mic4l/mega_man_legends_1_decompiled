@@ -3441,8 +3441,8 @@ extern u32 D_80131B9C[];
 
 /* Copies the position, fix and rotation to their second copies (pos2, fix2, rot2), calls the handler that the table
  * D_80131B9C holds at f08 with the record and the block at +0x4E0, then func_80120120 with the same two. */
-void func_8011F660(ObjHdr *h) {
-    StgRec *obj = (StgRec *)h;
+void func_8011F660(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;

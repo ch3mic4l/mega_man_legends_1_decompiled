@@ -4926,3 +4926,31 @@ None given. st04 `func_80104AC4`, a copy of the master family `Stg_player_in_fro
 
 The functions names35 r1 lists for st05 (BASE formlint findings and the deferred extentlint proposals), the names27
 r1 skips in st04 above, and the tint family (decomp lane).
+
+## m7-retry16e r2
+
+lane6 from `dc920b1910c04792061a62baa8c94a43e2675085` (retry16e r1 tip; no master merge). These are the deferred naming
+passes of m7-retry16e. Every change is a comment or a renamed local or parameter. The comment-stripped code, with the
+renames reversed, is identical to BASE (checked per file with `gcc -fpreprocessed -dD -E -P` and a diff), and `make check`
+is byte-identical.
+
+### st05
+
+| Function | Comment | Local/parameter substitutions |
+| --- | --- | --- |
+| `func_8011F660` (`text_8011A194.c`) | kept | parameter `h` → `hdr` (the object header, cast to `obj`) |
+
+### main
+
+| Function | Comment | Local/parameter substitutions |
+| --- | --- | --- |
+| `func_8001F070` (`game_8001DDE4.c`) | kept | `n` → `frame` (the bumped frame counter `D_800C4C58`, compared with the record's +2) |
+| `func_8001F158` (`game_8001DDE4.c`) | added | none (`cur` is already the current record) |
+| `func_8002CA10` (`game_8002C794.c`) | rewritten (short, behaviour) | `n` → `slot` (the queue index `D_800987D8`), `h` → `height` (the probe result) |
+
+### Names
+
+None given. `func_8001F070` and `func_8001F158` are a scene-script record player (a step and its record advance), but the
+script format, its starter `func_8001F20C` and the counters `D_800C4C58`..`D_800C4C64` are not identified well enough for an
+honest name, and the two have 531 references. `func_8002CA10` and `func_8011F660` keep their names for the reasons in
+`docs/naming.md`.
