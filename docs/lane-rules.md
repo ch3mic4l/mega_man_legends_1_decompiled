@@ -195,6 +195,22 @@ when a function your lane's own range changed conflicts with master, and name th
       (st06 `func_8010DD70`, `func_8010E234`, `func_80112C9C`, `func_80112F34`, copies st06 `func_8010C0F4` and st05
       `func_80116A2C`) stays FUNCTIONAL. A MATCHING function that still uses the cast word store at +0x15C is demoted by a later sweep. devicelint D14 flags a cast
       word store or read at +0x15C (`*(u32 *)((u8 *)X + 0x15C)`, `*(u32 *)&X->f15C`).
+  - User 2026-11-07 (asm-pair question; the orchestrator's option 1, user-approved):
+    - Allowed, for main `func_80017820` (`$sp` below a limit) and `func_80017860` (a `break` trap) only: a named PS1 asm macro in
+      `include/ps1ops.h`, inline asm under `!VERSION_PC && !PERMUTER && !M2CTX` like `include/gte.h`, native C on PC. Both are
+      architectural (a stack-pointer read, a trap); no C form exists. Inline asm stays forbidden everywhere else.
+  - User 2026-11-07 (retry16d questions; the orchestrator's recommendations, user-approved):
+    - Allowed (narrow reopening of the 11-04 D14 refusal): the one named macro `STG_SET_SCALEZ_COLOUR(rec, z, colour)` in
+      `include/ovl/stgrec.h`, which sets f15C (scale z) and f15E (colour) together. PS1: one word store (the cast lives only in the
+      macro); PC: two plain u16 stores. A hand-written cast word store or a union at +0x15C stays refused (devicelint D14), and the
+      planned demotion sweep of MATCHING +0x15C casts becomes a conversion to the macro.
+    - Unchanged: the 11-03 early-LOAD allowance does not extend to an address kept across a call (a one-use row pointer formed before
+      `rand()`). The 6 countdowns (st0a `func_801056F0`, st0f `func_80101C4C`, st1c `func_801010C0`, st04 `func_80102E34`, st12
+      `func_801027E0`, st11 `func_801022CC`) stay FUNCTIONAL.
+  - User 2026-11-07 (frame-sibling question; the orchestrator's recommendation, user-approved):
+    - A frame gap may cite a sibling only when the sibling is in the same source file (11-01/11-02 rulings narrowed). Kept MATCHING:
+      `Contact_move_target` (sibling `func_8004BDC8`, same file game_800485E4.c). Demoted to FUNCTIONAL: `func_800433FC`
+      (game_800426F8.c) and `func_80030D30` (game_8002D004.c), whose sibling `func_8003EEC0` is in game_8003BE40.c.
   - A rename resolves the formlint findings it exposes in its callers. If that reaches another lane's files, the name stays a proposal in
     `docs/naming.md`.
 - **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. The fixture exercises
