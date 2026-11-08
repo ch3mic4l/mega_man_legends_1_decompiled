@@ -79,7 +79,7 @@ static void model(void) {
     put(scr + 0x48, word(ram + RECTS + o + 4)); /* PS1-layout: rectangle word. */
     switch (e) {
     case 0:
-        put(ram + FLAG888C, 0x80000000u);
+        put(ram + FLAG888C, (1u << 31));
         put(pl + 8, 0); /* PS1-layout */
         pl[0] &= 0xfc; /* PS1-layout */
         call(&want, ram, scr, 2, 0x604, 0);

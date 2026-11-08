@@ -156,7 +156,7 @@ void functest_func_8001F070(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned c, m, e, i, n = 0;
-    u32 r = 0x8001F070u;
+    u32 r = 0x0001F070u;
     int matched;
 
     FT_CHECK(old_ram != NULL);

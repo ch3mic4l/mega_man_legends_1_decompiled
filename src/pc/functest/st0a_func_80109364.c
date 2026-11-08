@@ -128,7 +128,7 @@ void functest_st0a_func_80109364(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, p, h, c, n = 0;
-    u32 r = 0x80109364u;
+    u32 r = 0x00109364u;
 
     FT_CHECK(old_ram != NULL);
     if (old_ram == NULL) return;

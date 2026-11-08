@@ -42,7 +42,7 @@ static u32 first_free(const u8 *img) {
         u32 w = rd32(img + INUSE + 4 * bank);
 
         for (i = 0; i < 32; i++)
-            if ((w & (0x80000000u >> i)) == 0)
+            if ((w & ((1u << 31) >> i)) == 0)
                 return POOL + (i + 32 * bank) * 0x48;
     }
     return 0;
@@ -57,7 +57,7 @@ static void model(u8 *img, u32 a) {
             u32 r, y;
             u8 *e = img + s;
 
-            wr32(img + INUSE + 4 * bank, rd32(img + INUSE + 4 * bank) | (0x80000000u >> i));
+            wr32(img + INUSE + 4 * bank, rd32(img + INUSE + 4 * bank) | ((1u << 31) >> i));
             wr16(e + 2, 0); /* PS1-layout */
             wr32(e + 4, 0); /* PS1-layout */
             wr32(e + 0xC, 0); /* PS1-layout */
@@ -126,7 +126,7 @@ static int run_case(u32 seed, u32 w0, u32 w1, u8 cnt, int src) {
 }
 
 void functest_st07_Stg_emit_fading_effect(void) {
-    static const u32 words[] = {0, 0xFFFFFFFFu, 0x80000000u, 0x7FFFFFFFu, 0xFFFFFFFEu, 0x55555555u};
+    static const u32 words[] = {0, 0xFFFFFFFFu, (1u << 31), 0x7FFFFFFFu, 0xFFFFFFFEu, 0x55555555u};
     static const u8 cnts[] = {0, 8, 0xF8, 0xFF, 7, 1};
     /* 0: the record itself; +4: a+9 = e+0xD, a+0x1C = e+0x20; -0x14: a+0x20 = e+0xC; -4: a+0x1E = e+0x1A; +8, -8, -0x20, +0x40: other overlaps */
     static const int srcs[] = {-1, 0, 4, -0x14, -4, 8, -8, -0x20, 0x40};
