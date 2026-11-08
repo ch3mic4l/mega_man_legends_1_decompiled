@@ -709,15 +709,15 @@ void func_8010483C(StgRec *obj, u8 *blk) {
 
 void func_80104B34(s16 *arg0);
 
-/* Rotates the offset (0x600, 0, 0) by the f56 of arg0 (Offset_rotate_y) and rounds it with
+/* Rotates the offset (0x600, 0, 0) by the f56 of parent (Offset_rotate_y) and rounds it with
  * func_80030150 into pos[]. Then twice, with the final Offset_rotate_y argument 0x440 and then
  * -0x440 (and 0xC80, 0xD00 before it), allocates a record with func_80031518(); when it is
  * non-NULL it gets f00 = 3, f02 = 1, f04 = 0, f0F = 0x34, the rotated offset copied to the four words at
- * +0x1C, arg0's f1C, f20 and f24 added to its f1C, f20 and f24, func_80030150 from those words into
+ * +0x1C, parent's f1C, f20 and f24 added to its f1C, f20 and f24, func_80030150 from those words into
  * its pos, f44 = (u16)pos[0] << 8, f46 = 0, f48 = (u16)pos[2] << 8, f4A, f50, f4E and f4C = 0, and
  * func_80104B34(&pos). When either allocation succeeded, calls func_8001A050(0xD0, &o->pos) with o
  * the second allocation, which is NULL when that one failed. */
-void func_80104900(void *arg0, void *arg1) {
+void func_80104900(void *parent, void *unused) {
     s32 fix[4];
     s16 pos[4]; /* the rounded position (func_80030150 writes x, y, z); read back as halfwords */
     VECTOR off;
@@ -725,7 +725,7 @@ void func_80104900(void *arg0, void *arg1) {
     StgRec *o;
 
     made = 0;
-    Offset_rotate_y(fix, ((StgRec *)arg0)->f56, 0x600, 0, 0);
+    Offset_rotate_y(fix, ((StgRec *)parent)->f56, 0x600, 0, 0);
     func_80030150(fix, pos);
     o = (StgRec *)func_80031518();
     if (o != NULL) {
@@ -733,11 +733,11 @@ void func_80104900(void *arg0, void *arg1) {
         o->f02 = 1;
         o->f04 = 0;
         o->f0F = 0x34;
-        Offset_rotate_y((s32 *)&off, ((StgRec *)arg0)->f56, 0xC80, 0xD00, 0x440);
+        Offset_rotate_y((s32 *)&off, ((StgRec *)parent)->f56, 0xC80, 0xD00, 0x440);
         *(VECTOR *)((u8 *)o + 0x1C) = off; /* PS1-layout: the four words at 0x1C, copied whole */
-        o->f1C += ((StgRec *)arg0)->f1C;
-        o->f20 += ((StgRec *)arg0)->f20;
-        o->f24 += ((StgRec *)arg0)->f24;
+        o->f1C += ((StgRec *)parent)->f1C;
+        o->f20 += ((StgRec *)parent)->f20;
+        o->f24 += ((StgRec *)parent)->f24;
         func_80030150(((StgMotionArr *)o)->fix.values, ((StgMotionArr *)o)->pos.values); /* PS1-layout */
         made = 1;
         o->f44 = (u32)(u16)pos[0] << 8;
@@ -756,11 +756,11 @@ void func_80104900(void *arg0, void *arg1) {
         o->f02 = 1;
         o->f04 = 0;
         o->f0F = 0x34;
-        Offset_rotate_y((s32 *)&off, ((StgRec *)arg0)->f56, 0xC80, 0xD00, -0x440);
+        Offset_rotate_y((s32 *)&off, ((StgRec *)parent)->f56, 0xC80, 0xD00, -0x440);
         *(VECTOR *)((u8 *)o + 0x1C) = off; /* PS1-layout: the four words at 0x1C, copied whole */
-        o->f1C += ((StgRec *)arg0)->f1C;
-        o->f20 += ((StgRec *)arg0)->f20;
-        o->f24 += ((StgRec *)arg0)->f24;
+        o->f1C += ((StgRec *)parent)->f1C;
+        o->f20 += ((StgRec *)parent)->f20;
+        o->f24 += ((StgRec *)parent)->f24;
         func_80030150(((StgMotionArr *)o)->fix.values, ((StgMotionArr *)o)->pos.values); /* PS1-layout */
         made = 1;
         o->f44 = (u32)(u16)pos[0] << 8;
