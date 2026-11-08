@@ -3206,3 +3206,26 @@ touch neither overlay, so no function was skipped for another lane.
 - **Lints:** extentlint and formlint results are unchanged from BASE; no rename was reverted.
 - **Code identity:** with comments stripped, the tokens of both files match BASE once the rename above is mapped back.
   The only differences are the listed local and parameter swaps. `make check` is byte-identical.
+
+## m7-names38 r1
+
+Naming pass on st1a, lane6 from `47bd4b967`, with no master merge. farmhits, lane3, lane4, decomp and swfix do not
+touch st1a, so no function was skipped for another lane.
+
+- **Comments:** every MATCHING and FUNCTIONAL function already had a human comment, so step 1 added none.
+- **Names:** none given. No function, global or field role in st1a was certain enough beyond what master already names.
+- **Parameters (358 renames in 10 files, largest first):** `text_8010C530.c`, `text_8011C870.c`, `text_80117BCC.c`,
+  `text_80107D68.c`, `text_80113460.c`, `text_80127AE4.c`, `text_80124060.c`, `text_80103CB8.c`, `text_8012B97C.c`,
+  `text_80123C00.c`.
+  - A `StgRec *` first parameter `arg0` -> `rec` (260), a `StgFx *` one -> `fx` (18).
+  - Scene handlers: the dispatchers pass the scene record (`+0x4E0`, the `+0x48` group, or `Scene_work`) and a block
+    pointer, so `arg1` -> `scene`, `arg2` -> `block`. When the parameter is `void *` and cast into a local, the
+    parameter is `scene_h` / `block_h` and the local `scene` / `block`.
+  - A few role-certain others: `sub`, `idx`, `init`, `pair`.
+- **Left:** `temp_`/`var_`/`sp` locals in many functions (time box). `text.c` and `text_80105278.c` had no
+  role-certain parameter names. In the `D_8013323C` handlers `func_80124BE4` .. `func_80125144` the parameter named
+  `partner_h` / `partner` holds the `Scene_work` pointer; it was already readable and was left as it is.
+- **Lints:** extentlint, formlint (all 264 functions in the range, local names masked), xdeclcheck, tablecheck and
+  devicelint results are unchanged from BASE; no rename was reverted.
+- **Code identity:** with comments stripped, the tokens of every file match BASE once each function's listed
+  parameter swaps are mapped back, with no name capture. `make check` is byte-identical.
