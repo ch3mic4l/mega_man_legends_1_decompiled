@@ -5,6 +5,8 @@
  * zero); sh to D_800AD168 + (slot + i) * 2 of r | (g << 5 | 0xFFFF8000) | b << 10. flag == 0: if lb +0xD is 0, func_800176DC(word +0x14,
  * D_800AD168 + slot * 2, 1) (runs for real: memmove of one 32-byte block, its own test); else nothing. Destinations over the colour arrays and over the
  * record's +0xC..+0x13 (from a deterministic write of a prev == cur colour, so the new divisor is nonzero) make every per-iteration reload show.
+ * The copy path's source and destination are word-aligned: func_800176DC moves words with lw/sw, which raise an address error on the PS1
+ * when misaligned, so the game never passes such pointers (flag == 0 rounds the arrays down to a word and the slot down to an even index).
  * The whole RAM must agree with the model. Hand mutant: `~0x7FFF` -> `~0xFFFF` (bit 15 lost; fails). */
 #include "functest.h"
 #include "runtime.h"
@@ -65,6 +67,7 @@ void functest_st00_func_80119580(void) {
         unsigned mode = n % 6; /* 0, 1 free; 2 over cur + 2; 3 over prev + 2; 4 over the record; 5 exactly over cur */
         u32 id = rng() & 0xff, flag = flags[(n / 6) % 5], slot, j = 0;
         u32 pv = PREV + (rng() & 0x7e), cv = CUR + (rng() & 0x7e);
+        if (flag == 0) { pv &= ~3u; cv &= ~3u; } /* the copy path reads words from pv */
         s32 t, d;
         memcpy(ps1ram, initial, sizeof(initial));
         for (i = 0; i < 16; i++) { put16(ps1ram + pv + i * 2, rng()); put16(ps1ram + cv + i * 2, rng()); }
@@ -88,6 +91,7 @@ void functest_st00_func_80119580(void) {
         case 5: d = -1 - (s32)(rng() & 0x7f); t = (s8)rng(); break;
         default: t = (s8)rng(); do d = (s8)rng(); while (d == 0); break;
         }
+        if (flag == 0) slot &= ~1u; /* the copy path writes words to D_800AD168 + slot * 2 */
         ps1ram[REC + 3] = (u8)id; ps1ram[REC + 0xc] = (u8)d; ps1ram[REC + 0xd] = (u8)t;
         put32(ps1ram + REC + 0x14, PS1_KSEG0_BASE | pv); put32(ps1ram + REC + 0x18, PS1_KSEG0_BASE | cv);
         put16(ps1ram + TABLE + id * 4, slot); put16(ps1ram + TABLE + 2 + id * 4, flag);
