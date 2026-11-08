@@ -4838,3 +4838,25 @@ Skipped, with PLAIN or NEEDED formlint findings at BASE: st05 `func_8010BD0C`, `
 Families: st05 `func_80118D74` keeps the proposed `Math_distance_3s16`, because `tools/rename.py` refuses a name that
 already names main's 0x80047BF8 in the unit's symbols. The tint family (st09 `func_8010BFE4`, proposed
 `Stg_state_tint_step`) is left because the decomp lane changes the st0e and st14 copies.
+
+## m7-names37 r1
+
+Naming pass on st00 and st03, lane4 from `bd114e032`, with one master merge (`29a938a9f`, which changed neither
+overlay). No other lane touches st00 or st03, so no function was skipped for another lane.
+
+- **Comments:** one function lacked a human comment: st00 `func_80112D14` (text_80111718.c) now has one. Every other
+  function in both overlays already had one. Comments that named a renamed parameter (`arg0`, `arg1`) now use the
+  new name.
+- **Names:** none applied; no symbol name was certain beyond those already given.
+- **Locals and parameters:**
+  - Bodies: `arg0` -> `rec` (the stage record) throughout st00 text_801010C4/80102C9C/801053B8/8010A9C8/80111718 and
+    st03 text_801048E0/8010A5D0/8010BB0C/8010CD68/80111524; st00 `arg1` -> `ent` (the trigger entry) in
+    text_80111718.c; st00 text_8010A9C8 `sp28` -> `pos`, `sp10` -> `pad`; st03 `temp_a1` -> `anim` (text_8010A5D0,
+    text_8010BB0C, text_8010CD68), and in text_8010BB0C `arg1` -> `hit` / `turn_flags` / `advance`,
+    `temp_v0` -> `new_y`, `temp_v1` -> `next_step`.
+  - Prototypes: parameter names of 1067 prototypes (st00 360, st03 707) now follow their definitions' names.
+- **Left for a family lane:** nothing new; no proposal was recorded.
+- **Lints:** extentlint and formlint results are unchanged from BASE; no rename was reverted. `/* PS1-layout */` tags
+  were added only on the lines extentlint asked for after `arg0` became `rec`.
+- **Code identity:** with comments and `#` lines stripped, the tokens of all 16 touched files match BASE once the
+  identifier swaps above are mapped back (no other difference). `make check` is byte-identical at every commit.
