@@ -4928,3 +4928,17 @@ Skipped: st0d `text_80104C9C.c`; the lane4 functions in st0d `text.c` (`func_801
 `text_80118D40.c` lane4). Six extentlint hits on the touched st0d lines predate this task and need a code change (a typed view
 or a `PL_WORK *` local), so they are left for a code task: `func_80100DF0` and `func_80104184` (word views past `f0C` / `fBC`),
 and `D_800B51B0[0]` in `func_80100DF0`, `func_80101BE8`, `func_80101C64`, `func_80101D3C`.
+
+## m7-retry17c r1
+
+Naming pass on the `func_8010A670` family, made MATCHING in this task (branch swfix, base `82c8fd1f5`). Each copy got a
+four-line comment: it spawns a child record from `func_80031734()`, links the child back through +0x44, and resets and turns
+the parent's matrix. The functions keep their `func_` names because no Capcom name is attested and the role is too narrow for
+a certain one. `StgRec` fields stay as they are.
+
+| Overlay | Function | Renames |
+|---|---|---|
+| `st04` | `func_8010967C` | `temp_v0` → `child` |
+| `st0d` | `func_8010A670` | `temp_v0` → `child` |
+| `st10` | `func_8010D2AC` | `temp_v0` → `child` |
+| `st19` | `func_8010DDB4` | `temp_v0` → `child` |
