@@ -112,8 +112,8 @@ static u32 rng(void) {
 }
 
 static void put16(u8 *p, u32 v) {
-    p[0] = (u8)v;
-    p[1] = (u8)(v >> 8);
+    p[0] = (u8)v; /* PS1-layout */
+    p[1] = (u8)(v >> 8); /* PS1-layout */
 }
 
 /* the asm's stores on a byte image of the record area: t-registers row/col/cell as unsigned counters, front at `rec`, back 0x640 on */
