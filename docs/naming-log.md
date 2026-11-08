@@ -4838,3 +4838,37 @@ Skipped, with PLAIN or NEEDED formlint findings at BASE: st05 `func_8010BD0C`, `
 Families: st05 `func_80118D74` keeps the proposed `Math_distance_3s16`, because `tools/rename.py` refuses a name that
 already names main's 0x80047BF8 in the unit's symbols. The tint family (st09 `func_8010BFE4`, proposed
 `Stg_state_tint_step`) is left because the decomp lane changes the st0e and st14 copies.
+
+## m7-names42 r1
+
+Naming pass over st0a, st12 and st11 after merging master into swfix (`95d1b541b`). No other lane's branch changes these
+three overlays. One comment was added (st0a `func_80109664`); every other MATCHING and FUNCTIONAL function already had
+one. Locals and parameters were renamed in 17 functions; no function, global or field was renamed. Each file's
+comment-stripped, preprocessed tokens match BASE except for the renamed identifiers, and no renamed function changes
+its formlint or extentlint result. The only extentlint change is one fewer hit in st0a `text_80103168.c`: the
+`/* PS1-layout */` tag that extentlint asked for on the `owner_bytes[7]` store.
+
+| Overlay | Function | Renames |
+| --- | --- | --- |
+| `st0a` | `func_80109664` | comment added; local `arg0` → `rec` |
+| `st0a` | `func_8010A424` | `arg0` → `rec` |
+| `st0a` | `func_8010E95C` | `arg1` → `unused` |
+| `st0a` | `func_8010E9C8` | `s1` → `blk` |
+| `st0a` | `func_8010EBE8` | `s2` → `blk`, `s1` → `dmg` |
+| `st0a` | `func_8010EF3C` | `s2` → `blk` |
+| `st0a` | `func_80103384` | `arg1` → `owner_bytes`, `arg2` → `counters` |
+| `st0a` | `func_80101DA8` | `arg0` → `obj` |
+| `st0a` | `func_80102460` | `t` → `left`, `t2` → `left2` |
+| `st0a` | `func_801029CC` | `s2` → `sub` |
+| `st0a` | `func_801080B8` | `arg1` → `out` |
+| `st0a` | `func_80114084` | `temp` → `count` |
+| `st12` | `func_80101618`, `func_801017AC` | `a1` → `tbl_off`, `a2` → `prim_off` |
+| `st11` | `func_80101218` (FUNCTIONAL) | `s2` → `sub` |
+| `st11` | `func_8010139C` | `s2` → `amount` |
+| `st11` | `func_801081EC` | `temp` → `cur` |
+
+Families: these are left as proposed rows in `docs/naming.md`, because other lanes' branches change the files of other
+copies. `Stg_player_in_front_box` is proposed for st0a `func_80107380` and st11 `func_80103F5C`; the branches that change
+other copies' files are decomp (st0b, st13), lane4 (st03) and lane6 (st1a). `Stg_shot_fx_spawn` is proposed for st0a
+`func_80113888` and st11 `func_80107DBC`; decomp changes the st17 copy and farmhits the st10 copy. `Stg_entry_setup`
+is proposed for st11 `func_8010011C`, which is FUNCTIONAL; decomp changes the st17 and st1d copies.
