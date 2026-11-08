@@ -237,8 +237,8 @@ typedef struct StgRec {
     u8 f114;        /* 0x114 */
     u8 pad115[0x43];
     u32 f158;       /* 0x158, the scale x and y halfwords (StgScale, the view of 0x158..0x15F, taken from the record base); every overlay stores them as one word */
-    u16 f15C;       /* 0x15C, the scale z (StgScale.z). The compiler often stores z and the colour (f15E) as one word; writing that
-                     * as a cast word store over f15C/f15E is a refused device (D14, 2026-11-04), so the functions doing it are FUNCTIONAL */
+    u16 f15C;       /* 0x15C, the scale z (StgScale.z). The original often stores z and the colour (f15E) as one word: write
+                     * that with STG_SET_SCALEZ_COLOUR (below; ruling 2026-11-07); a hand-written cast word store is refused (D14) */
     u16 f15E;       /* 0x15E, the colour (StgScale.colour, 0x4210 a mid grey) */
     MATRIX f160;    /* 0x160, a rotation matrix (st06 passes it to ApplyMatrix; st1d clears it word by word) */
     SVECTOR f180[11]; /* 0x180, 8-byte vectors (vx, vy, vz, pad); copied whole (lwl/lwr pairs) and read as halfwords; the pad halfword of [0..4] (0x186 + 8 * i) is a brightness (0x4210 or 0x7FFF), and func_8001A050 is handed the 16-byte pairs at 0x188 and 0x198 */
@@ -482,6 +482,17 @@ STATIC_ASSERT(STG_OFF(StgRec, f4E0) == 0x4E0, stgrec_off_f4E0);
 STATIC_ASSERT(STG_OFF(StgRec, f568) == 0x568, stgrec_off_f568);
 STATIC_ASSERT(STG_OFF(StgRec, f56A) == 0x56A, stgrec_off_f56A);
 STATIC_ASSERT(STG_OFF(StgRec, f570) == 0x570, stgrec_off_f570);
+#endif
+
+/* STG_SET_SCALEZ_COLOUR(rec, z, colour): sets the scale z (f15C) and the colour (f15E) of a StgRec together. The
+ * original writes the pair as one word store (low half z, high half colour); the user's ruling of 2026-11-07
+ * (docs/lane-rules.md) allows this one named macro in MATCHING code, with the cast only here. PS1 (also PERMUTER and
+ * M2CTX, which parse the plain C): the word store; PC: two plain u16 stores. z and colour must fit in 16 bits. A
+ * hand-written cast word store or a union at +0x15C stays refused (devicelint D14). */
+#ifdef VERSION_PC
+#define STG_SET_SCALEZ_COLOUR(rec, z, colour) ((rec)->f15C = (z), (rec)->f15E = (colour))
+#else
+#define STG_SET_SCALEZ_COLOUR(rec, z, colour) (*(u32 *)&(rec)->f15C = (u32)(z) | ((u32)(colour) << 16))
 #endif
 
 /* A 0x14-byte record set up from two tables indexed by the second argument (st06's sub-record at 0x4E0; PS1-layout: offsets in the comments). */

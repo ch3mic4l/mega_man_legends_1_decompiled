@@ -170,6 +170,19 @@ P_PAIRS = [
     Pair("break_word",  # PS1_BREAK (func_80017860): the encoded instruction against the word `break 1, 6` assembles to
          "void f_break_word(void) { PS1_BREAK(1, 6); }\n",
          "void f_break_word(void) { __asm__ volatile(\".word 0x0001018D\"); }\n"),
+    # STG_SET_SCALEZ_COLOUR (include/ovl/stgrec.h, ruling 2026-11-07) against the cast word store it replaces: a
+    # constant pair folded into one word, a word from a variable z with colour 0 (Stg_near_actor_init), both variable
+    Pair("scalez_const",
+         '#include "ovl/stgrec.h"\n'
+         "void f_scalez_const(StgRec *r) { STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210); }\n",
+         '#include "ovl/stgrec.h"\n'
+         "void f_scalez_const(StgRec *r) { *(u32 *)((u8 *)r + 0x15C) = 0x42100200; }\n"),
+    Pair("scalez_var",
+         "void f_scalez_var(StgRec *r, u32 z) { STG_SET_SCALEZ_COLOUR(r, z, 0); r->f15E = 0x4210; }\n",
+         "void f_scalez_var(StgRec *r, u32 z) { *(u32 *)((u8 *)r + 0x15C) = z; r->f15E = 0x4210; }\n"),
+    Pair("scalez_both",
+         "void f_scalez_both(StgRec *r, u16 z, u16 c) { STG_SET_SCALEZ_COLOUR(r, z, c); }\n",
+         "void f_scalez_both(StgRec *r, u16 z, u16 c) { *(u32 *)((u8 *)r + 0x15C) = z | (c << 16); }\n"),
 ]
 
 # --- C6: the libgpu link macros ----------------------------------------------------------------------------------
@@ -668,3 +681,4 @@ def test_the_pairs_are_unique_and_cover_every_link_macro():
     assert re.search(r"\bPS1_P\(", p_text) and re.search(r"\bPS1_A\(", p_text) and re.search(r"\bPS1_FN\(", p_text)
     assert re.search(r"\bPS1_SLLV\(", p_text) and re.search(r"\bPS1_SRAV\(", p_text)
     assert re.search(r"\bPS1_SP_BELOW\(", p_text) and re.search(r"\bPS1_BREAK\(", p_text)
+    assert re.search(r"\bSTG_SET_SCALEZ_COLOUR\(", p_text)
