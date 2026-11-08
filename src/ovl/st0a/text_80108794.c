@@ -1971,9 +1971,9 @@ void func_8010BC6C(StgRec *r) {
 }
 
 /* Per-frame entry of a record: copies pos, fix and rot to pos2, fix2 and rot2, fAD = fAC, then by f08: 0 sets mask 0x42 of f00, calls
- * func_8002F9C4(rec, NULL), f158 = 0x02800280, the word at 0x15C = 0x280, f15E = 0x4210, f78 = 0, fAC = 0, fAD = 0xFF, the halfword at 0x500 = 0 and
- * f08++; 1 sets fAD = 0xFF; 2 does nothing; 3, while the halfword at 0x500 is below 0x40, moves pos.x left by 4 (f1C follows, shifted left by 16) and adds
- * 0x20 to f56; the halfword at 0x500 is then incremented in every state-3 pass (also when it was not below 0x40). Finally, when fAC differs from fAD it calls func_800322A8(rec, fAC, 0), else func_80032488(rec). */
+ * func_8002F9C4(rec, NULL), f158 = 0x02800280, the word at 0x15C = 0x280, f15E = 0x4210, f78 = 0, fAC = 0, fAD = 0xFF, f500 = 0 and
+ * f08++; 1 sets fAD = 0xFF; 2 does nothing; 3, while f500 is below 0x40, moves pos.x left by 4 (f1C follows, shifted left by 16) and adds
+ * 0x20 to f56; f500 is then incremented in every state-3 pass (also when it was not below 0x40). Finally, when fAC differs from fAD it calls func_800322A8(rec, fAC, 0), else func_80032488(rec). */
 void func_8010BCC0(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u32 cur;
@@ -1981,7 +1981,7 @@ void func_8010BCC0(ObjHdr *h) {
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    rec->fAD = (u8)rec->fAC;
+    rec->fAD = rec->fAC;
     switch (rec->f08) {
     case 2:
         break;
@@ -1994,24 +1994,24 @@ void func_8010BCC0(ObjHdr *h) {
         rec->f78 = 0;
         rec->fAC = 0;
         rec->fAD = 0xFF;
-        *(s16 *)((u8 *)rec + 0x500) = 0; /* PS1-layout */
+        rec->f500 = 0;
         rec->f08++;
         break;
     case 1:
         rec->fAD = 0xFF;
         break;
     case 3:
-        if (*(s16 *)((u8 *)rec + 0x500) < 0x40) { /* PS1-layout */
+        if (rec->f500 < 0x40) {
             u16 x = rec->pos.x - 4; /* NEEDED (formlint): local x: u16 -> u32 or s32: 1 differing line each. */
 
             rec->pos.x = x;
             rec->f1C = (u32)x << 16;
             rec->f56 += 0x20;
         }
-        *(u16 *)((u8 *)rec + 0x500) += 1; /* PS1-layout */
+        rec->f500++;
         break;
     }
-    cur = (u8)rec->fAC;
+    cur = (u8)rec->fAC; /* NEEDED (formlint): without (u8): 1 differing line. */
     if (cur != rec->fAD) {
         func_800322A8((u8 *)rec, cur, 0);
         return;
