@@ -1327,7 +1327,7 @@ static void test_replay_synthetic(void) {
     EQ(rmdir(dir), 0);
 }
 
-int main(int argc, char **argv) {
+int main(int argc, char *argv[]) {
     if (argc >= 4 && strcmp(argv[1], "--replay") == 0) {
         const char *bank = NULL, *trace = NULL;
         int i;
