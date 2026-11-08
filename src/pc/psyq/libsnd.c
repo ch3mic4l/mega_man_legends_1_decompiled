@@ -22,6 +22,7 @@
 #include <string.h>
 
 static PcSndRecord records[PC_SND_COUNT];
+static PcSndCallObserver call_observer;    /* pc_snd_observe_calls; not cleared by pc_snd_reset */
 
 static const char *const names[PC_SND_COUNT] = {
 #define PC_SND_NAME(name) #name,
@@ -62,6 +63,13 @@ void pc_snd_note4(PcSndFn fn, s32 a, s32 b, s32 c, s32 d) {
     r->arg[1] = b;
     r->arg[2] = c;
     r->arg[3] = d;
+    if (call_observer != NULL) {
+        call_observer(fn, a, b, c, d);
+    }
+}
+
+void pc_snd_observe_calls(PcSndCallObserver observer) {
+    call_observer = observer;
 }
 
 void pc_snd_note(PcSndFn fn, s32 a, s32 b, s32 c) {
