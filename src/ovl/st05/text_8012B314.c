@@ -985,9 +985,9 @@ typedef struct {
     s32 f04[3];
     s32 f10;
     u8 f14[4];
-    u16 f18; /* x, z and y-rotation: func_8012B680 */
-    u16 f1A;
-    u16 f1C;
+    u16 posX; /* the player position and y-rotation func_8012B680 sets */
+    u16 posZ;
+    u16 rotY;
     u8 f1E[0x16];
 } St05Row;
 PS1_LAYOUT(St05Row, 0x34);
@@ -1002,14 +1002,15 @@ void func_8012B680(StgRec *obj) {
     pl->kind = 3;
     pl->f09 = 1;
     pl->fBD |= 0x10;
-    pl->savedPos.x = D_801379F8[(s8)obj->f0F].f18;
+    /* f0F is read again for each row field: caching it in a local changes 41 lines (formlint) */
+    pl->savedPos.x = D_801379F8[(s8)obj->f0F].posX;
     pl->savedPos.y = -1;
-    pl->savedPos.z = D_801379F8[(s8)obj->f0F].f1A;
+    pl->savedPos.z = D_801379F8[(s8)obj->f0F].posZ;
     pl->savedFix.x = (u32)pl->savedPos.x << 0x10;
     pl->savedFix.y = 0xFFFF0000;
     pl->savedFix.z = (u32)pl->savedPos.z << 0x10;
     pl->savedRot.x = 0;
-    pl->savedRot.y = D_801379F8[(s8)obj->f0F].f1C;
+    pl->savedRot.y = D_801379F8[(s8)obj->f0F].rotY;
     pl->savedRot.z = 0;
     pl->f448 = 0;
 }

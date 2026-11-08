@@ -5337,3 +5337,13 @@ Comments: `func_80037F60`, `func_8003949C`, `func_800394A4`, `func_800398F8`, `f
 
 - `func_800398F8` is called by many overlays (shl_03, st00, st05, st06, st09, st0a, st0b, st0d, st14, st17, st19, st1a, some of them other lanes' units), so it keeps its `func_` name.
 - `game_800426F8.c` was skipped (changed by m7-sibdemote1). Outside the free files, the old prototype parameter names stay in `src/pc/functest/func_800323FC.c` and in `game_8003BE40.c`.
+
+## m7-retry17b r1
+
+Naming pass on the functions this task made MATCHING (st05), from `eb23d28cf`, with no master merge.
+
+### st05 text_8012B314.c
+
+| Function | Names |
+| --- | --- |
+| `func_8012B680` (MATCHING) | comment rewritten in field terms; parameter `obj`, local `pl`; `St05Row` halfwords +0x18/+0x1A/+0x1C → `posX`, `posZ`, `rotY`; function name retained |
