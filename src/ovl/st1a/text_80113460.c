@@ -1840,7 +1840,7 @@ void func_80116B78(StgRec *arg0) {
     if (arg0->f0D != 0) {
         *(u32 *)((u8 *)arg0 + 0x500) = 0; /* PS1-layout */
         *(StgPos *)((u8 *)arg0 + 0x4F8) = arg0->pos; /* PS1-layout */
-        ((StgPos *)((u8 *)arg0 + 0x4F8))->y = (s16)(((StgPos *)((u8 *)arg0 + 0x4F8))->y - 0x80); /* PS1-layout */
+        ((StgPos *)((u8 *)arg0 + 0x4F8))->y = ((StgPos *)((u8 *)arg0 + 0x4F8))->y - 0x80; /* PS1-layout */
         func_800341BC((u8 *)arg0 + 0x4F8 /* PS1-layout: the address of record +0x4F8 (pad4F4) passed to func_800341BC as a byte pointer */, 0x80, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0x500 /* PS1-layout: the address of record +0x500 (f500) passed to func_800341BC as a byte pointer */, *(s32 *)((u8 *)arg0 + 0x510) /* PS1-layout: the unnamed bytes at 0x510 (pad502) */ | 0x04080000, 0x800000, 0);
     }
 }
