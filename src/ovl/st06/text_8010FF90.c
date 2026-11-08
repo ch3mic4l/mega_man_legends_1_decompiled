@@ -534,7 +534,7 @@ void func_80111BE0(StgPos *);
  * y - 0xC0, f1C/f20/f24 = f180[0] << 16, rot copied from this record; regardless of the result: func_80047148(record, f180[0] with y - 0x80) and ORs 1
  * into f0C. */
 void func_80110F18(StgRec *r) {
-    StgPos sp10;
+    StgPos aim;
     StgRec *d;
     u16 n; /* narrow: widening it to u32 or s32 changes 1 line (the register of the decremented value) */
 
@@ -570,11 +570,11 @@ void func_80110F18(StgRec *r) {
             d->f24 = (u32)(s32)r->f180[0].vz << 16;
             ((StgMove *)d)->rot = ((StgMove *)r)->rot;
         }
-        sp10.x = r->f180[0].vx;
-        sp10.y = r->f180[0].vy - 0x80;
-        sp10.z = r->f180[0].vz;
-        PS1_RESIDUE(sp10.w); /* func_80047148 reads the whole 8-byte vector; the fourth halfword is stack residue on the PS1 */
-        func_80047148(r, &sp10);
+        aim.x = r->f180[0].vx;
+        aim.y = r->f180[0].vy - 0x80;
+        aim.z = r->f180[0].vz;
+        PS1_RESIDUE(aim.w); /* func_80047148 reads the whole 8-byte vector; the fourth halfword is stack residue on the PS1 */
+        func_80047148(r, &aim);
         r->f0C = r->f0C | 1;
         break;
     }
