@@ -4,6 +4,7 @@
 #include "finalizer.h"
 #include "kernel.h"
 #include "missing.h"
+#include "pc_hooks.h"
 #include "psyq/libapi.h"
 #include "r4.h"
 #include "runtime.h"
@@ -106,4 +107,25 @@ PC_MISSING_SECTION unsigned long pc_missing_lib(u32 index) {
     where();
     fflush(stderr);
     abort();
+}
+
+PC_MISSING_SECTION void pc_missing_stop(const char *name, const char *why) {
+    const char *hex = strstr(name, "func_");
+    u32 addr = hex != NULL ? (u32)strtoul(hex + 5, NULL, 16) : 0;
+
+    if (ps1_fatal_hook() != NULL) {
+        ps1_fatal("pc_missing_func: %s (0x%08X, %s)", name, addr, why);   /* a test catches the stop */
+    }
+    current_mode();      /* a bad MML_PC_MISSING is reported here too */
+    pc_runtime_finalize();
+    fprintf(stderr, "pc_missing_func: %s (0x%08X, %s)\n", name, addr, why);
+    where();
+    fflush(stderr);
+    abort();
+}
+
+/* A PS1 symbol that is a tail of another function, entered from a stale copy of st0e's calls: a stop (pc_hooks.h). Here and not in hooks.c:
+ * a test program that links hooks.o without the closure's stubs must not pull this file in. */
+PC_MISSING_SECTION void pc_hook_stale_tail(const char *sym) {
+    pc_missing_stop(sym, "tail entered from a stale st0e copy");
 }

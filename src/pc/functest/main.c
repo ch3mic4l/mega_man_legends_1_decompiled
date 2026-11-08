@@ -622,6 +622,8 @@ static const struct {
     {"st0a_func_80101F80", functest_st0a_func_80101F80},
     {"st14_func_8010C39C", functest_st14_func_8010C39C},
     {"st14_func_8010D984", functest_st14_func_8010D984},
+    {"st13_func_8010D9F8", functest_st13_func_8010D9F8},
+    {"st14_func_8010D9F8", functest_st14_func_8010D9F8},
     {"st14_func_801059A8", functest_st14_func_801059A8},
     {"st14_func_80112868", functest_st14_func_80112868},
     {"st09_Stg_turn_toward_player", functest_st09_Stg_turn_toward_player},
