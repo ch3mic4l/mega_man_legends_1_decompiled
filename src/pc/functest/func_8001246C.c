@@ -137,7 +137,7 @@ static void stop(void) { longjmp(done, 1); }
 static int run_bounded(void) { int result = setjmp(done); if (result == 0) func_8001246C(); return result; }
 static u32 pos(unsigned row) { /* a CrashRow at 0x80730 + 8 * row: x, y, z, pad, then the label's address */
     const u8 *r = ps1ram + 0x80730 + 8 * row;
-    return ((u32)r[0] << 3) | ((u32)r[1] << 12) | ((u32)r[2] << 17);
+    return ((u32)r[0] << 3) | ((u32)r[1] << 12) | ((u32)r[2] << 17); /* PS1-layout: CrashRow bytes +0 x, +1 y, +2 z */
 }
 static const u8 *label(unsigned row) { return ps1ram + (rd(0x80730 + 8 * row + 4) - K); }
 static void put(u32 p, const u8 *fmt, u32 v) { func_8001FE38(p, fmt, v); }
@@ -220,10 +220,10 @@ static void build(unsigned c) {
     }
     for (i = 0; i < 40; i++) {
         u8 *r = ps1ram + 0x80730 + 8 * i, *s = ps1ram + LABELS + 16 * i;
-        r[0] = (u8)(rnd() % 40); r[1] = (u8)(rnd() % 30); r[2] = (u8)(rnd() & 1); r[3] = (u8)rnd();
+        r[0] = (u8)(rnd() % 40); r[1] = (u8)(rnd() % 30); r[2] = (u8)(rnd() & 1); r[3] = (u8)rnd(); /* PS1-layout: CrashRow +0..+3 */
         word(ps1ram, 0x80730 + 8 * i + 4, K + LABELS + 16 * i);
         for (j = 0; j < 5; j++) s[j] = (u8)('a' + rnd() % 26);
-        s[5] = 0;
+        s[5] = 0; /* PS1-layout: the label string's terminator */
     }
     memcpy(ps1ram + LABELS + 16 * 37, "T%sU", 5);
     memcpy(ps1ram + sym(D_800979A4), "Q%08x", 6);
