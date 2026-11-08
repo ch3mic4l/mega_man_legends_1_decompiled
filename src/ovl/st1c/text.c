@@ -270,7 +270,7 @@ INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", Stg_near_actor_init);
 
 extern u32 D_80103CCC[][3];
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
-void func_80102BA8(StgRec *arg0);
+void func_80102BA8(StgRec *r);
 extern u32 D_80104234[];
 void func_80032488(void *rec);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
@@ -682,7 +682,7 @@ void func_8010122C(StgRec *r) {
             r->pos = r->f354;
             goto snap;
         }
-        /* codegen: the original reloads f362 through the tail pointer (+0x1A, same halfword as arg0->f362, so this is always true here); arg0->f362 compiles
+        /* codegen: the original reloads f362 through the tail pointer (+0x1A, same halfword as r->f362, so this is always true here); r->f362 compiles
          * differently, and StgSubTail has no f1A field */
         if (*(s16 *)((u8 *)tail + 0x1A) == 0) { /* PS1-layout */
             goto step;
@@ -779,15 +779,15 @@ u8 Stg_player_in_front_box(StgRec *, s32, s32);
 /* When --f350 is 0: if Stg_player_in_front_box(rec, 0x40, 0x64) is nonzero it sets fAC to
  * func_80102CC0(f02), f350 to 0x64, state to 5 and f364 to (f56 + 0x800) & 0xFFF; else it sets
  * state to 1. */
-void func_80101600(StgRec *arg0) {
-    if (--arg0->f350 == 0) {
-        if (Stg_player_in_front_box(arg0, 0x40, 0x64)) {
-            arg0->fAC = func_80102CC0(arg0->f02);
-            arg0->f350 = 0x64;
-            arg0->state = 5;
-            arg0->f364 = (arg0->f56 + 0x800) & 0xFFF;
+void func_80101600(StgRec *r) {
+    if (--r->f350 == 0) {
+        if (Stg_player_in_front_box(r, 0x40, 0x64)) {
+            r->fAC = func_80102CC0(r->f02);
+            r->f350 = 0x64;
+            r->state = 5;
+            r->f364 = (r->f56 + 0x800) & 0xFFF;
         } else {
-            arg0->state = 1;
+            r->state = 1;
         }
     }
 }
@@ -1124,7 +1124,7 @@ u8 func_80101F10(StgRec *r) {
     } while (s);
 }
 
-u8 func_80101F10(StgRec *arg0);
+u8 func_80101F10(StgRec *r);
 /*
  * Last sub-state (sub.cnt 3) of a stage object's "turn to face the player" routine (two identical copies per stage
  * overlay): turns the heading f56 back toward the heading saved in sub.f4 by at most sub.f6 per call (func_80031D5C gives
