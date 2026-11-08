@@ -2036,8 +2036,10 @@ void func_801051B0(StgRec *rec) {
                   *(u32 *)((u8 *)rec + 0x370) /* PS1-layout */ | 0x04000000, 0, 0);
 }
 
-/* Starts the active motion: the sound branch enters state 0; other modes use the descriptor kind.
- * Both paths reset the motion timer and enter mode 3; the object identity is unknown. */
+/* When the motion block at +0x348 is active: with f09 == 1, sets fAC = 1, f44/f46 = 0x180/-0xF0,
+ * plays sound 0x158 at pos and enters state 0; otherwise f44 = 0x180, f46 = 0, the motion kind
+ * comes from byte 0xA of the D_80098844 descriptor for f02, and state 1. Both paths then start
+ * the 0x3C motion timer and set f09 = 3. */
 void func_80105228(StgRec *object) {
     u32 *descriptors;
     u8 *descriptor;
