@@ -94,21 +94,21 @@ void func_80100764(void) {
 
 /* Switch on f04. Case 0: Sce_flag_test(0x47) set: func_8010214C(1), f04 = 0xFF; else Sce_flag_test(2) set: func_8001DDE4(0x62), func_8001DA8C(0x47), f04 = 0xFF; else func_8010214C(0), f04 = 1. Case 1: for the two records D_8012BE94 (f03 = 1) and D_8012BE98 (f03 = 0): f04 = 3 and the words at +0x8 and +0xC cleared; f04 = 2. Case 2: when Sce_flag_test(0x605) is set, func_8001DDE4(0xD), SCENE_STATE_BYTE = 0, f04 = 3. */
 void func_80100804(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *stg = (StgRec *)h;
     StgRec *r;
 
-    switch (arg0->f04) {
+    switch (stg->f04) {
     case 0:
         if (Sce_flag_test(0x47) != 0) {
             func_8010214C(1);
-            arg0->f04 = 0xFF;
+            stg->f04 = 0xFF;
         } else if (Sce_flag_test(2) != 0) {
             func_8001DDE4(0x62);
             func_8001DA8C(0x47);
-            arg0->f04 = 0xFF;
+            stg->f04 = 0xFF;
         } else {
             func_8010214C(0);
-            arg0->f04 = 1;
+            stg->f04 = 1;
         }
         break;
     case 1:
@@ -122,13 +122,13 @@ void func_80100804(TitleCtl *h) {
         r->f03 = 0;
         *(u32 *)((u8 *)r + 0x8) = 0; /* PS1-layout: a word over f08..f0B */
         *(u32 *)((u8 *)r + 0xC) = 0; /* PS1-layout: a word over f0C..f0F */
-        arg0->f04 = 2;
+        stg->f04 = 2;
         break;
     case 2:
         if (Sce_flag_test(0x605) != 0) {
             func_8001DDE4(0xD);
             SCENE_STATE_BYTE = 0;
-            arg0->f04 = 3;
+            stg->f04 = 3;
         }
         break;
     }
@@ -136,8 +136,8 @@ void func_80100804(TitleCtl *h) {
 
 /* When f04 is 0: if Sce_flag_test(0x2C) is clear, then with Sce_flag_test(2) set calls func_801010E4(D_8012271C), else func_8001DA8C(2) and func_8001DDE4(0xB). Then f04 = 0xFF. */
 void func_80100928(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+    StgRec *stg = (StgRec *)h;
+    if (stg->f04 == 0) {
         if (Sce_flag_test(0x2CU) == 0) {
             if (Sce_flag_test(2U) != 0) {
                 func_801010E4(D_8012271C);
@@ -146,7 +146,7 @@ void func_80100928(TitleCtl *h) {
                 func_8001DDE4(0xB);
             }
         }
-        arg0->f04 = 0xFF;
+        stg->f04 = 0xFF;
     }
 }
 
@@ -155,13 +155,13 @@ u8 *func_800316BC(void);
 
 /* Switch on f04. Case 0: when Sce_flag_test(0x641) is set, f04 = 2; else func_8001E460(5, 1, 0), func_8001E460(0, 1, 0), func_8001DA8C(0x620), func_8001DDE4(0xF), o = func_800316BC(), when o is not NULL then o->f00 = 1, o->f02 = 8; f04 = 1. Case 1: Sce_flag_test(0x621) set: func_8001DDE4(0x10); else when Sce_flag_test(0x640) is set: if Sce_flag_test(0x630) is clear, func_8001DA8C(0x641) and func_8001DDE4(0x11); f04 = 2. Case 2: func_8001DDE4(0x13), f04 = 0xFF. */
 void func_801009AC(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *stg = (StgRec *)h;
     StgRec *o;
 
-    switch (arg0->f04) {
+    switch (stg->f04) {
     case 0:
         if (Sce_flag_test(0x641) != 0) {
-            arg0->f04 = 2;
+            stg->f04 = 2;
             return;
         }
         func_8001E460(5, 1, 0);
@@ -173,7 +173,7 @@ void func_801009AC(TitleCtl *h) {
             o->f00 = 1;
             o->f02 = 8;
         }
-        arg0->f04 = 1;
+        stg->f04 = 1;
         break;
     case 1:
         if (Sce_flag_test(0x621) != 0) {
@@ -185,12 +185,12 @@ void func_801009AC(TitleCtl *h) {
                 func_8001DA8C(0x641);
                 func_8001DDE4(0x11);
             }
-            arg0->f04 = 2;
+            stg->f04 = 2;
         }
         break;
     case 2:
         func_8001DDE4(0x13);
-        arg0->f04 = 0xFF;
+        stg->f04 = 0xFF;
         break;
     }
 }
@@ -208,10 +208,10 @@ void func_80100ADC(TitleCtl *h) {
 
 /* When f04 is 0: func_8010214C(2), f04 = 0xFF, func_80102288(3 if func_80048E18(&D_80122668) is 0x4B, else 2). */
 void func_80100B38(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+    StgRec *stg = (StgRec *)h;
+    if (stg->f04 == 0) {
         func_8010214C(2);
-        arg0->f04 = 0xFF;
+        stg->f04 = 0xFF;
         func_80102288(func_80048E18(&D_80122668) == 0x4B ? 3 : 2);
     }
 }
@@ -220,9 +220,9 @@ extern u8 D_80123F4C[];
 
 /* When f04 is 0: if Sce_flag_test(0x13) is clear: with Sce_flag_test(0x10) set, func_8001DA8C(0x13) and func_8001DDE4(0x1A); else with Sce_flag_test(0x2C) set, func_801010E4(D_80123F4C), else func_801010E4(D_8012271C). If Sce_flag_test(0x13) is set, func_801010E4(D_8012271C). Then f04 = 0xFF. */
 void func_80100BA0(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *stg = (StgRec *)h;
 
-    if (arg0->f04 == 0) {
+    if (stg->f04 == 0) {
         if (Sce_flag_test(0x13U) == 0) {
             if (Sce_flag_test(0x10U) != 0) {
                 func_8001DA8C(0x13U);
@@ -238,15 +238,15 @@ void func_80100BA0(TitleCtl *h) {
 title_default:
             func_801010E4(D_8012271C);
         }
-        arg0->f04 = 0xFF;
+        stg->f04 = 0xFF;
     }
 }
 
 /* Same body as func_80100BA0: when f04 is 0: if Sce_flag_test(0x13) is clear: with Sce_flag_test(0x10) set, func_8001DA8C(0x13) and func_8001DDE4(0x1A); else with Sce_flag_test(0x2C) set, func_801010E4(D_80123F4C), else func_801010E4(D_8012271C). If Sce_flag_test(0x13) is set, func_801010E4(D_8012271C). Then f04 = 0xFF. */
 void func_80100C44(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *stg = (StgRec *)h;
 
-    if (arg0->f04 == 0) {
+    if (stg->f04 == 0) {
         if (Sce_flag_test(0x13U) == 0) {
             if (Sce_flag_test(0x10U) != 0) {
                 func_8001DA8C(0x13U);
@@ -262,14 +262,14 @@ void func_80100C44(TitleCtl *h) {
 title_default:
             func_801010E4(D_8012271C);
         }
-        arg0->f04 = 0xFF;
+        stg->f04 = 0xFF;
     }
 }
 
 /* When f04 is 0: func_8010214C(3), func_80102288(3 if func_80048E18(&D_80122668) is 0x4B, else 2), then func_80102288(5) when func_80048E18(&D_80122678) is not 0x4B. f04 = 0xFF. */
 void func_80100CE8(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+    StgRec *stg = (StgRec *)h;
+    if (stg->f04 == 0) {
         func_8010214C(3);
         if (func_80048E18(&D_80122668) == 0x4B) {
             func_80102288(3);
@@ -279,22 +279,22 @@ void func_80100CE8(TitleCtl *h) {
         if (func_80048E18(&D_80122678) != 0x4B) {
             func_80102288(5);
         }
-        arg0->f04 = 0xFFU;
+        stg->f04 = 0xFFU;
     }
 }
 
 /* When f04 is 0, f04 = 0xFF. */
 void func_80100D78(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
-        arg0->f04 = 0xFF;
+    StgRec *stg = (StgRec *)h;
+    if (stg->f04 == 0) {
+        stg->f04 = 0xFF;
     }
 }
 
 /* When f04 is 0: func_8010214C(4), then func_80102288(5 if func_80048E18(&D_80122668) is 0x4B, else 1), then func_80102288(3) when func_80048E18(&D_80122680) is not 0x4B. f04 = 0xFF. */
 void func_80100D94(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+    StgRec *stg = (StgRec *)h;
+    if (stg->f04 == 0) {
         func_8010214C(4);
         if (func_80048E18(&D_80122668) == 0x4B) {
             func_80102288(5);
@@ -304,14 +304,14 @@ void func_80100D94(TitleCtl *h) {
         if (func_80048E18(&D_80122680) != 0x4B) {
             func_80102288(3);
         }
-        arg0->f04 = 0xFFU;
+        stg->f04 = 0xFFU;
     }
 }
 
 /* When f04 is 0: func_8010214C(5), then func_80102288(5 if func_80048E18(&D_80122668) is 0x4B, else 1), then func_80102288(3) when func_80048E18(&D_80122680) is not 0x4B. f04 = 0xFF. */
 void func_80100E24(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+    StgRec *stg = (StgRec *)h;
+    if (stg->f04 == 0) {
         func_8010214C(5);
         if (func_80048E18(&D_80122668) == 0x4B) {
             func_80102288(5);
@@ -321,14 +321,14 @@ void func_80100E24(TitleCtl *h) {
         if (func_80048E18(&D_80122680) != 0x4B) {
             func_80102288(3);
         }
-        arg0->f04 = 0xFFU;
+        stg->f04 = 0xFFU;
     }
 }
 
 /* When f04 is 0: func_8010214C(6), then func_80102288(5 if func_80048E18(&D_80122668) is 0x4B, else 1), then func_80102288(3) when func_80048E18(&D_80122680) is not 0x4B. f04 = 0xFF. */
 void func_80100EB4(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+    StgRec *stg = (StgRec *)h;
+    if (stg->f04 == 0) {
         func_8010214C(6);
         if (func_80048E18(&D_80122668) == 0x4B) {
             func_80102288(5);
@@ -338,14 +338,14 @@ void func_80100EB4(TitleCtl *h) {
         if (func_80048E18(&D_80122680) != 0x4B) {
             func_80102288(3);
         }
-        arg0->f04 = 0xFFU;
+        stg->f04 = 0xFFU;
     }
 }
 
 /* When f04 is 0: func_8010214C(7), then func_80102288(5 if func_80048E18(&D_80122668) is 0x4B, else 1), then func_80102288(3) when func_80048E18(&D_80122680) is not 0x4B. f04 = 0xFF. */
 void func_80100F44(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+    StgRec *stg = (StgRec *)h;
+    if (stg->f04 == 0) {
         func_8010214C(7);
         if (func_80048E18(&D_80122668) == 0x4B) {
             func_80102288(5);
@@ -355,14 +355,14 @@ void func_80100F44(TitleCtl *h) {
         if (func_80048E18(&D_80122680) != 0x4B) {
             func_80102288(3);
         }
-        arg0->f04 = 0xFFU;
+        stg->f04 = 0xFFU;
     }
 }
 
 /* When f04 is 0: if Sce_flag_test(0x236) is set, func_8001DA8C(0x7E1), (0x7E3), (0x7E4), (0x7E5); then when any of Sce_flag_test(0x245), (0x243), (0x244) is set and *D_800C1B62 < 0xB, func_8001DDE4(0x59). Always func_8001DA8C(0x1FF) and returns 0. */
 s32 func_80100FD4(TitleCtl *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+    StgRec *stg = (StgRec *)h;
+    if (stg->f04 == 0) {
         if (Sce_flag_test(0x236U) != 0) {
             func_8001DA8C(0x7E1U);
             func_8001DA8C(0x7E3U);
@@ -378,7 +378,7 @@ s32 func_80100FD4(TitleCtl *h) {
 }
 
 /* When *D_800C1B62 >= 2, func_801011D8(&D_80122688). Always func_8001DA8C(0x1FF) and returns 0. */
-s32 func_80101084(TitleCtl *arg0) {
+s32 func_80101084(TitleCtl *ctl) {
     if (D_800C1B62[0] >= 2) {
         func_801011D8(&D_80122688);
     }
@@ -387,20 +387,20 @@ s32 func_80101084(TitleCtl *arg0) {
 }
 
 /* func_8001DA8C(0x1FF), returns 0. */
-s32 func_801010C4(TitleCtl *arg0) {
+s32 func_801010C4(TitleCtl *ctl) {
     func_8001DA8C(0x1FF);
     return 0;
 }
 
-/* Twice (source records 0x14 bytes apart starting at arg0): d = func_80031418(); when not NULL, stores d in slot i of the pair D_8012BEC8/D_8012BECC, then f00 = 1, f02 = src[1], f04 = src[2], f03 = 1, the word at d+0x14 = the word at src+0xC, the word at d+0xC = the word at src+0x8, pos.z = the z of the StgPos at src+0xC, rot.y = its w, and fix.x/y/z = the StgPos x/y/z << 16. */
-void func_801010E4(u8 *arg0) {
+/* Twice (source records 0x14 bytes apart starting at base): d = func_80031418(); when not NULL, stores d in slot i of the pair D_8012BEC8/D_8012BECC, then f00 = 1, f02 = src[1], f04 = src[2], f03 = 1, the word at d+0x14 = the word at src+0xC, the word at d+0xC = the word at src+0x8, pos.z = the z of the StgPos at src+0xC, rot.y = its w, and fix.x/y/z = the StgPos x/y/z << 16. */
+void func_801010E4(u8 *base) {
     s32 i;
     u8 *src;
     StgRec *d;
     StgMove *m;
     StgPos *p;
 
-    src = arg0;
+    src = base;
     for (i = 0; i < 2; i++) {
         d = (StgRec *)func_80031418();
         if (d != NULL) {

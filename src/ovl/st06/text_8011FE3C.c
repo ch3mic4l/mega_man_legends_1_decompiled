@@ -191,19 +191,19 @@ void func_80120248(StgRec *r) {
     }
 }
 
-/* When func_80049C24(arg0) returns nonzero (v): func_80037BB4(arg0), func_80037738(v, 0x8000), func_8001DA8C(0x30), func_8001DA8C(0x31C), func_8001A050(0x17F, pos). */
-void func_80120368(StgMove *arg0) {
-    s32 temp_v0;
+/* When func_80049C24(mv) returns nonzero (v): func_80037BB4(mv), func_80037738(v, 0x8000), func_8001DA8C(0x30), func_8001DA8C(0x31C), func_8001A050(0x17F, pos). */
+void func_80120368(StgMove *mv) {
+    s32 hit_val;
 
     s32 func_8001A050(s32 id, StgPos *pos);
 
-    temp_v0 = func_80049C24((u8 *)arg0);
-    if (temp_v0 != 0) {
-        func_80037BB4(PS1_A(arg0)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
-        func_80037738(temp_v0, 0x8000);
+    hit_val = func_80049C24((u8 *)mv);
+    if (hit_val != 0) {
+        func_80037BB4(PS1_A(mv)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
+        func_80037738(hit_val, 0x8000);
         func_8001DA8C(0x30U);
         func_8001DA8C(0x31CU);
-        func_8001A050(0x17F, &arg0->pos);
+        func_8001A050(0x17F, &mv->pos);
     }
 }
 
@@ -228,8 +228,8 @@ extern u32 D_8012B874[];
 /* Copies pos (+0x14) to pos2 (+0x2C), fix to fix2 (the three words) and f28 to f40, rot (+0x54) to rot2 (+0x5C); calls the handler D_8012B874[f08](r); then RotMatrixYXZ(rot, matrix at +0x8C), ScaleMatrix with 0x200 on each axis, the pair at +0xAC = the pair at +0x14; when f00 has mask 1, func_80051B68(r, 1, -1, 0x20000008); when mask 2, func_8002C8CC(r, 0x104, 0x200, 1). */
 void func_8012047C(StgRec *r) {
     VECTOR scale;
-    MATRIX *temp_s0;
-    u32 temp_a1;
+    MATRIX *mtx;
+    u32 saved_f28;
     s32 fx;
     s32 fy;
     s32 fz;
@@ -239,19 +239,19 @@ void func_8012047C(StgRec *r) {
     fx = ((StgMove *)r)->fix.x;
     fy = ((StgMove *)r)->fix.y;
     fz = ((StgMove *)r)->fix.z;
-    temp_a1 = r->f28;
+    saved_f28 = r->f28;
     ((StgMove *)r)->fix2.x = fx;
     ((StgMove *)r)->fix2.y = fy;
     ((StgMove *)r)->fix2.z = fz;
-    r->f40 = temp_a1;
+    r->f40 = saved_f28;
     *(Bytes8 *)((u8 *)r + 0x5C) = *(Bytes8 *)((u8 *)r + 0x54); /* PS1-layout */
     PS1_FN(StgFn, D_8012B874[r->f08])(r);
-    temp_s0 = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)r + 0x54), temp_s0); /* PS1-layout */
+    mtx = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)r + 0x54), mtx); /* PS1-layout */
     scale.vx = 0x200;
     scale.vy = 0x200;
     scale.vz = 0x200;
-    ScaleMatrix(temp_s0, &scale);
+    ScaleMatrix(mtx, &scale);
     *(Bytes8 *)((u8 *)r + 0xAC) = *(Bytes8 *)((u8 *)r + 0x14); /* PS1-layout */
     if (r->f00 & 1) {
         func_80051B68((u8 *)r, 1, -1, 0x20000008U);
@@ -415,18 +415,18 @@ void func_80120A0C(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* The pair at +0xAC = the pair at +0x14; RotMatrixYXZ(rot at +0x54, matrix at +0x8C); ScaleMatrix(matrix, arg1 on each axis). */
-void func_80120A2C(StgFx *arg0, s16 arg1) {
+/* The pair at +0xAC = the pair at +0x14; RotMatrixYXZ(rot at +0x54, matrix at +0x8C); ScaleMatrix(matrix, scale_val on each axis). */
+void func_80120A2C(StgFx *fx_rec, s16 scale_val) {
     VECTOR scale;
-    MATRIX *temp_s0;
+    MATRIX *mtx;
 
-    *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
-    temp_s0 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), temp_s0); /* PS1-layout: an SVECTOR at +0x54 and a MATRIX at +0x8C passed to RotMatrixYXZ */
-    scale.vx = arg1;
-    scale.vy = arg1;
-    scale.vz = arg1;
-    ScaleMatrix(temp_s0, &scale);
+    *(Bytes8 *)((u8 *)fx_rec + 0xAC) = *(Bytes8 *)((u8 *)fx_rec + 0x14); /* PS1-layout */
+    mtx = (MATRIX *)((u8 *)fx_rec + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)fx_rec + 0x54), mtx); /* PS1-layout: an SVECTOR at +0x54 and a MATRIX at +0x8C passed to RotMatrixYXZ */
+    scale.vx = scale_val;
+    scale.vy = scale_val;
+    scale.vz = scale_val;
+    ScaleMatrix(mtx, &scale);
 }
 
 extern s16 D_8012B91C[];
@@ -629,23 +629,23 @@ void func_80121060(StgRec *rec) {
 
 /* The same function as st08's func_80111248 (identical asm: tools/families.py). */
 void func_801211A0(StgRec *r) {
-    StgFx *arg0 = (StgFx *)r;
+    StgFx *src_fx = (StgFx *)r;
     StgFx *fx;
 
-    if (arg0->f0F == 1) {
-        if (!(arg0->f09 & 7)) {
+    if (src_fx->f0F == 1) {
+        if (!(src_fx->f09 & 7)) {
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 3;
-                fx->f2 = arg0->f2;
-                fx->f3 = arg0->f3;
-                fx->f0C = arg0->f0C; /* f0C copied before the f0D store: store order kept for the match */
+                fx->f2 = src_fx->f2;
+                fx->f3 = src_fx->f3;
+                fx->f0C = src_fx->f0C; /* f0C copied before the f0D store: store order kept for the match */
                 fx->f0D = 1;
                 fx->f0E = 0x40 - (rand() & 0xF);
-                fx->f0F = arg0->f0F;
-                fx->f1C = arg0->f1C - (rand() & 0x7F);
-                fx->f20 = arg0->f20 - (rand() & 0x7F);
-                fx->f1E = arg0->f1E; /* f1E before f14/f18: store order kept for the match */
+                fx->f0F = src_fx->f0F;
+                fx->f1C = src_fx->f1C - (rand() & 0x7F);
+                fx->f20 = src_fx->f20 - (rand() & 0x7F);
+                fx->f1E = src_fx->f1E; /* f1E before f14/f18: store order kept for the match */
                 fx->f14 = 0x3D48004E;
                 fx->f18 = 0x2E404040;
                 fx->f22 = 0x20;
@@ -653,7 +653,7 @@ void func_801211A0(StgRec *r) {
                 fx->f24 = (rand() & 0x3F) + 0xDC;
             }
         }
-        arg0->f09 += rand() & 3;
+        src_fx->f09 += rand() & 3;
     }
 }
 

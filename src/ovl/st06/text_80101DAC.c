@@ -129,22 +129,22 @@ void func_80101F1C(StgRec *r) {
  * zeroes its state halfword (+0x0A..0x0B) and advances; step 2 waits for Sce_flag_test(0x609), clears that flag
  * (func_8001DCD0) and advances. */
 void func_8010205C(StgRec *r) {
-    s32 temp_v1;
-    u32 temp_v0;
+    s32 phase;
+    u32 remaining;
     StgRec *d;
 
     d = PS1_P(StgRec, D_8012BE98);
     /* (s8) kept: without it 1 differing line (formlint) */
-    temp_v1 = (s8)r->f02;
-    switch (temp_v1) {
+    phase = (s8)r->f02;
+    switch (phase) {
     case 0:
         *(u16 *)((u8 *)r + 0x8) = 0x258; /* PS1-layout: halfword at 0x08 */
         r->f02 = r->f02 + 1;
         /* fallthrough */
     case 1:
-        temp_v0 = *(u16 *)((u8 *)r + 0x8) - 1; /* PS1-layout: a halfword over f08 and f09 */
-        *(u16 *)((u8 *)r + 0x8) = temp_v0; /* PS1-layout: a halfword over f08 and f09 */
-        if ((s32)((u32)temp_v0 << 16) == 0) {
+        remaining = *(u16 *)((u8 *)r + 0x8) - 1; /* PS1-layout: a halfword over f08 and f09 */
+        *(u16 *)((u8 *)r + 0x8) = remaining; /* PS1-layout: a halfword over f08 and f09 */
+        if ((s32)((u32)remaining << 16) == 0) {
             d->f09 = 2;
             ((StgStateHw *)d)->state_f0B = 0; /* PS1-layout: a halfword over state and f0B */
             r->f02 = r->f02 + 1;
@@ -239,20 +239,20 @@ void func_80102288(s8 which) {
     }
 }
 
-/* Fills the 12-byte entry arg0 (low byte) of the table D_8012B990: byte 0 = 1, bytes 2 and 3 = 0, word at +4 =
- * D_80123188[arg1 & 0xFF]. */
-void func_80102388(s32 arg0, s32 arg1) {
-    u8 *ent = &D_8012B990[(arg0 & 0xFF) * 0xC];
+/* Fills the 12-byte entry entry_idx (low byte) of the table D_8012B990: byte 0 = 1, bytes 2 and 3 = 0, word at +4 =
+ * D_80123188[src_idx & 0xFF]. */
+void func_80102388(s32 entry_idx, s32 src_idx) {
+    u8 *ent = &D_8012B990[(entry_idx & 0xFF) * 0xC];
 
     ent[0] = 1;
     ent[2] = 0;
     ent[3] = 0;
-    *(u32 *)(ent + 4) = D_80123188[arg1 & 0xFF];
+    *(u32 *)(ent + 4) = D_80123188[src_idx & 0xFF];
 }
 
-/* Clears byte 0 of the 12-byte entry arg0 (low byte) in the table D_8012B990. */
-void func_801023D0(s32 arg0) {
-    D_8012B990[(arg0 & 0xFF) * 0xC] = 0;
+/* Clears byte 0 of the 12-byte entry entry_idx (low byte) in the table D_8012B990. */
+void func_801023D0(s32 entry_idx) {
+    D_8012B990[(entry_idx & 0xFF) * 0xC] = 0;
 }
 
 /* Initialises the eight 12-byte entries of D_8012B990: flags = 0, pad1[0] = the entry index, pad1[1] and pad1[2] = 0;

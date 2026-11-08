@@ -71,8 +71,8 @@ void func_80106720(u8 *h) {
 
 /* At f10 (+0x10) == 0: D_800B55E0 = 0xFE3E0000, D_800B55D8 = 0, D_800B55DC = 0, D_800B55F2 = 0x800. */
 void func_80106780(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f10 == 0) {
+    StgRec *stg = (StgRec *)h;
+    if (stg->f10 == 0) {
         D_800B55E0 = 0xFE3E0000;
         D_800B55D8 = 0;
         D_800B55DC = 0;
@@ -180,15 +180,15 @@ void func_801068BC(StgHdlRec *h) {
 
 /* Stores the four arguments to D_800C3560, D_800C3562, D_800C3564 and D_800C356A and sets D_800C356C = 1, D_800C356E = 6,
  * D_800C3571 = 0xA, D_800C356F = 0, D_800C356D = 0, D_800C3570 = 2. */
-void func_80106A44(s16 arg0, s16 arg1, s16 arg2, s16 arg3) {
+void func_80106A44(s16 v0, s16 v1, s16 v2, s16 v3) {
     D_800C356C = 1;
     D_800C356E = 6;
     D_800C3571 = 0xA;
     D_800C356F = 0;
-    D_800C3560 = arg0;
-    D_800C3562 = arg1;
-    D_800C3564 = arg2;
-    D_800C356A = arg3;
+    D_800C3560 = v0;
+    D_800C3562 = v1;
+    D_800C3564 = v2;
+    D_800C356A = v3;
     D_800C356D = 0;
     D_800C3570 = 2;
 }
@@ -510,7 +510,7 @@ void func_80106B98(StgRec *r) {
  * D_800C356C == 2: calls func_80039E50() if D_8012BA00 is non-zero, increments D_800C356C, calls
  * func_80042314(Player_work), sets D_800A395C = 1, calls func_80039820() and clears byte 0. */
 void func_80107418(StgRec *h) {
-    s8 *temp_s0;
+    s8 *ptr;
 
     switch (h->f05) {
     case 0:
@@ -518,12 +518,12 @@ void func_80107418(StgRec *h) {
         h->f05 = h->f05 + 1;
         break;
     case 1:
-        temp_s0 = &D_800C356C;
-        if (*temp_s0 == 2) {
+        ptr = &D_800C356C;
+        if (*ptr == 2) {
             if (D_8012BA00 != 0) {
                 func_80039E50();
             }
-            *temp_s0 = *temp_s0 + 1;
+            *ptr = *ptr + 1;
             func_80042314(D_800B51B0);
             D_800A395C = 1;
             func_80039820();
@@ -597,8 +597,8 @@ void func_8010775C(StgHdlRec *h) {
 
 /* From f10 (+0x10) >= 0xB6 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
 void func_801077EC(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (!(D_80098A58 & 0x08000000) && (arg0->f10 >= 0xB6)) {
+    StgRec *stg = (StgRec *)h;
+    if (!(D_80098A58 & 0x08000000) && (stg->f10 >= 0xB6)) {
         func_8001F158();
     }
 }

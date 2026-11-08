@@ -225,7 +225,7 @@ void func_80103A84(StgHdlRec *h) {}
 /* At f10 (+0x10) == 0: D_800BBA90[0] = 0, func_80031824(f24 record), func_8001EAE8(D_80123A08), func_80103ED0(3). At
  * f10 == 1: sets f09 (+0x09) = 1 and state (+0x0A) = 0 on the record at f28 (+0x28). */
 void func_80103A8C(StgHdlRec *h) {
-    StgRec *temp_v1;
+    StgRec *rec28;
 
     if (((StgRec *)h)->f10 == 0) {
         D_800BBA90[0] = 0;
@@ -234,53 +234,53 @@ void func_80103A8C(StgHdlRec *h) {
         func_80103ED0(3);
     }
     if (((StgRec *)h)->f10 == 1) {
-        temp_v1 = PS1_P(StgRec, ((StgRec *)h)->f28);
-        temp_v1->f09 = 1;
-        temp_v1->state = 0;
+        rec28 = PS1_P(StgRec, ((StgRec *)h)->f28);
+        rec28->f09 = 1;
+        rec28->state = 0;
     }
 }
 
 /* Timed script on f10 (+0x10), acting on the record at f28 (+0x28): 0x00: f05 = 0 on this record, f09 = 2, state = 0; 0x32:
  * f0D = 0; 0x78: f09 = 3, state = 0, f0D = 0; 0x1C2: f09 = 4, state = 0, f0D = 0. */
 void func_80103B0C(StgHdlRec *h) {
-    StgRec *temp_v1;
+    StgRec *rec28;
 
     if (((StgRec *)h)->f10 == 0) {
         ((StgRec *)h)->f05 = 0;
-        temp_v1 = PS1_P(StgRec, ((StgRec *)h)->f28);
-        temp_v1->f09 = 2;
-        temp_v1->state = 0;
+        rec28 = PS1_P(StgRec, ((StgRec *)h)->f28);
+        rec28->f09 = 2;
+        rec28->state = 0;
     }
     if (((StgRec *)h)->f10 == 0x32) {
-        temp_v1 = PS1_P(StgRec, ((StgRec *)h)->f28);
-        temp_v1->f0D = 0;
+        rec28 = PS1_P(StgRec, ((StgRec *)h)->f28);
+        rec28->f0D = 0;
     }
     if (((StgRec *)h)->f10 == 0x78) {
-        temp_v1 = PS1_P(StgRec, ((StgRec *)h)->f28);
-        temp_v1->f09 = 3;
-        temp_v1->state = 0;
-        temp_v1->f0D = 0;
+        rec28 = PS1_P(StgRec, ((StgRec *)h)->f28);
+        rec28->f09 = 3;
+        rec28->state = 0;
+        rec28->f0D = 0;
     }
     if (((StgRec *)h)->f10 == 0x1C2) {
-        temp_v1 = PS1_P(StgRec, ((StgRec *)h)->f28);
-        temp_v1->f09 = 4;
-        temp_v1->state = 0;
-        temp_v1->f0D = 0;
+        rec28 = PS1_P(StgRec, ((StgRec *)h)->f28);
+        rec28->f09 = 4;
+        rec28->state = 0;
+        rec28->f0D = 0;
     }
 }
 
 /* Timed script on f10 (+0x10), acting on the record at f28 (+0x28): 0x00: f09 = 5, state (+0x0A) = 0; 0x1E: f0D = 0. */
 void func_80103B98(StgHdlRec *h) {
-    StgRec *temp_v1;
+    StgRec *rec28;
 
     if (((StgRec *)h)->f10 == 0) {
-        temp_v1 = PS1_P(StgRec, ((StgRec *)h)->f28);
-        temp_v1->f09 = 5;
-        temp_v1->state = 0;
+        rec28 = PS1_P(StgRec, ((StgRec *)h)->f28);
+        rec28->f09 = 5;
+        rec28->state = 0;
     }
     if (((StgRec *)h)->f10 == 0x1E) {
-        temp_v1 = PS1_P(StgRec, ((StgRec *)h)->f28);
-        temp_v1->f0D = 0;
+        rec28 = PS1_P(StgRec, ((StgRec *)h)->f28);
+        rec28->f0D = 0;
     }
 }
 
@@ -290,19 +290,19 @@ void func_80103BDC(StgHdlRec *h) {}
 /* Timed script on f10 (+0x10), acting on the record at f28 (+0x28): 0x00: f09 = 6, state = 0, f0D = 0; 0x1E: f09 = 7,
  * state = 0, f0D = 0. */
 void func_80103BE4(StgHdlRec *h) {
-    StgRec *temp_v1;
+    StgRec *rec28;
 
     if (((StgRec *)h)->f10 == 0) {
-        temp_v1 = PS1_P(StgRec, ((StgRec *)h)->f28);
-        temp_v1->f09 = 6;
-        temp_v1->state = 0;
-        temp_v1->f0D = 0;
+        rec28 = PS1_P(StgRec, ((StgRec *)h)->f28);
+        rec28->f09 = 6;
+        rec28->state = 0;
+        rec28->f0D = 0;
     }
     if (((StgRec *)h)->f10 == 0x1E) {
-        temp_v1 = PS1_P(StgRec, ((StgRec *)h)->f28);
-        temp_v1->f09 = 7;
-        temp_v1->state = 0;
-        temp_v1->f0D = 0;
+        rec28 = PS1_P(StgRec, ((StgRec *)h)->f28);
+        rec28->f09 = 7;
+        rec28->state = 0;
+        rec28->f0D = 0;
     }
 }
 
@@ -310,18 +310,18 @@ void func_80103BE4(StgHdlRec *h) {
  * four 0x38-byte entries 1..4 of D_800BBA90 copies a byte and two halfwords (at +0x20 and +0x22, from D_800BBAB0 and
  * D_800BBAB2) from the 6-byte table D_80123EF6. */
 void func_80103C34(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *stg = (StgRec *)h;
     s32 idx;
     s32 n;
     u8 *src;
     StgRec *obj;
 
-    if (arg0->f10 == 0) {
+    if (stg->f10 == 0) {
         func_8001EAE8(&D_80123A1C);
         n = 1;
         src = D_80123EF6;
         idx = 0x38;
-        obj = PS1_P(StgRec, arg0->f28);
+        obj = PS1_P(StgRec, stg->f28);
         obj->f09 = 8;
         obj->state = 0;
         do {
@@ -379,11 +379,11 @@ void func_80103DC0(StgHdlRec *h) {}
 
 /* At f10 (+0x10) == 0: on the record at f28 (+0x28) sets f09 = 0xC, state = 0, f0D = 0. */
 void func_80103DC8(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *stg = (StgRec *)h;
     StgRec *obj;
 
-    if (arg0->f10 == 0) {
-        obj = PS1_P(StgRec, arg0->f28);
+    if (stg->f10 == 0) {
+        obj = PS1_P(StgRec, stg->f28);
         obj->f09 = 0xC;
         obj->state = 0;
         obj->f0D = 0;
@@ -392,11 +392,11 @@ void func_80103DC8(StgHdlRec *h) {
 
 /* At f10 (+0x10) == 0: on the record at f28 (+0x28) sets f09 = 0xD, state = 0, f0D = 0. */
 void func_80103DF4(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *stg = (StgRec *)h;
     StgRec *obj;
 
-    if (arg0->f10 == 0) {
-        obj = PS1_P(StgRec, arg0->f28);
+    if (stg->f10 == 0) {
+        obj = PS1_P(StgRec, stg->f28);
         obj->f09 = 0xD;
         obj->state = 0;
         obj->f0D = 0;
@@ -437,23 +437,23 @@ void func_80103E20(StgHdlRec *h) {
 
 /* At f10 (+0x10) == 0x50: on the record at f28 (+0x28) sets f09 = 0x12, state = 0, f0D = 0. */
 void func_80103EA4(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *stg = (StgRec *)h;
     StgRec *obj;
 
-    if (arg0->f10 == 0x50) {
-        obj = PS1_P(StgRec, arg0->f28);
+    if (stg->f10 == 0x50) {
+        obj = PS1_P(StgRec, stg->f28);
         obj->f09 = 0x12;
         obj->state = 0;
         obj->f0D = 0;
     }
 }
 
-/* Resets the D_800C356x block: D_800C356C = -1, D_800C356E = 6, D_800C356F = arg0, D_800C3560/62/64/6A/6D = 0 and
+/* Resets the D_800C356x block: D_800C356C = -1, D_800C356E = 6, D_800C356F = value, D_800C3560/62/64/6A/6D = 0 and
  * D_800C3570/71 = 0xFF. */
-void func_80103ED0(s8 arg0) {
+void func_80103ED0(s8 value) {
     D_800C356C = -1;
     D_800C356E = 6;
-    D_800C356F = arg0;
+    D_800C356F = value;
     D_800C3560 = 0;
     D_800C3562 = 0;
     D_800C3564 = 0;
@@ -469,8 +469,8 @@ void func_80103F34(StgHdlRec *h) {}
 /* Timed script on f10 (+0x10): at 1 calls func_80053A08(0, 1) and sets D_800B55F8 = 0x35; whenever mask 0x08000000 of
  * D_80098A58 is clear calls func_8001F158(). */
 void func_80103F3C(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f10 == 1) {
+    StgRec *stg = (StgRec *)h;
+    if (stg->f10 == 1) {
         func_80053A08(0, 1);
         D_800B55F8 = 0x35;
     }
@@ -654,34 +654,34 @@ void func_801045AC(StgHdlRec *h) {}
 /* When the f28 (+0x28) record has f08 == 1, sets f08 = 2 on the f28, f2C and f30 records. At f10 (+0x10) == 0x3D calls
  * func_8001F158() and clears mask 0x02 in Player_work f00 and in byte 0 of the f24 record. */
 void func_801045B4(StgHdlRec *h) {
-    StgRec *temp_a0;
-    u8 *temp_v1;
+    StgRec *rec28;
+    u8 *byte_ptr;
     s32 mask = ~2;
 
-    temp_a0 = PS1_P(StgRec, ((StgRec *)h)->f28);
-    if (temp_a0->f08 == 1) {
-        temp_a0->f08 = 2;
+    rec28 = PS1_P(StgRec, ((StgRec *)h)->f28);
+    if (rec28->f08 == 1) {
+        rec28->f08 = 2;
         PS1_P(StgRec, ((StgRec *)h)->f2C)->f08 = 2;
         PS1_P(StgRec, ((StgRec *)h)->f30)->f08 = 2;
     }
     if (((StgRec *)h)->f10 == 0x3D) {
         func_8001F158();
         ((PL_WORK *)D_800B51B0)->f00 &= mask;
-        temp_v1 = PS1_P(u8, ((StgRec *)h)->f24);
-        *temp_v1 &= mask;
+        byte_ptr = PS1_P(u8, ((StgRec *)h)->f24);
+        *byte_ptr &= mask;
     }
 }
 
 /* Timed script on f10 (+0x10): at 0x1F sets f0E = 8 and f0D = 1 on the record at f28 (+0x28) and calls func_80053A08(0,
  * 0x37); from 0x33 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
 void func_80104654(StgHdlRec *h) {
-    StgRec *temp_v1;
+    StgRec *rec28;
 
     if (((StgRec *)h)->f10 == 0x1F) {
-        temp_v1 = PS1_P(StgRec, ((StgRec *)h)->f28);
-        temp_v1->f0E = 8;
-        temp_v1 = PS1_P(StgRec, ((StgRec *)h)->f28);
-        temp_v1->f0D = 1;
+        rec28 = PS1_P(StgRec, ((StgRec *)h)->f28);
+        rec28->f0E = 8;
+        rec28 = PS1_P(StgRec, ((StgRec *)h)->f28);
+        rec28->f0D = 1;
         func_80053A08(0, 0x37);
     }
     if ((((StgRec *)h)->f10 >= 0x33) && !(D_80098A58 & 0x08000000)) {
@@ -854,8 +854,8 @@ void func_80104D20(StgHdlRec *h) {}
 /* At f10 (+0x10) == 1 sets D_800B55F8 = 0x82 and calls func_80053A08(0, 2); whenever mask 0x08000000 of D_80098A58 is
  * clear calls func_8001F158(). */
 void func_80104D28(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f10 == 1) {
+    StgRec *stg = (StgRec *)h;
+    if (stg->f10 == 1) {
         D_800B55F8 = 0x82;
         func_80053A08(0, 2);
     }
@@ -947,12 +947,12 @@ void func_80104FE8(StgHdlRec *h) {
 /* Timed script on f10 (+0x10): at 0x1F sets D_800B55F8 = 0x32 and calls func_80053A08(0, 9); from 0x33 on, once mask
  * 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
 void func_80105070(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f10 == 0x1F) {
+    StgRec *stg = (StgRec *)h;
+    if (stg->f10 == 0x1F) {
         D_800B55F8 = 0x32;
         func_80053A08(0, 9U);
     }
-    if ((arg0->f10 >= 0x33) && !(D_80098A58 & 0x08000000)) {
+    if ((stg->f10 >= 0x33) && !(D_80098A58 & 0x08000000)) {
         func_8001F158();
     }
 }
@@ -1064,34 +1064,34 @@ void func_801054A0(void) {}
 /* When the f28 (+0x28) record has f08 == 1, sets f08 = 2 on the f28, f2C and f30 records. At f10 (+0x10) == 0x3D calls
  * func_8001F158() and clears mask 0x02 in Player_work f00 and in byte 0 of the f24 record. */
 void func_801054A8(StgHdlRec *h) {
-    StgRec *temp_a0;
-    u8 *temp_v1;
+    StgRec *rec28;
+    u8 *byte_ptr;
     s32 mask = ~2;
 
-    temp_a0 = PS1_P(StgRec, ((StgRec *)h)->f28);
-    if (temp_a0->f08 == 1) {
-        temp_a0->f08 = 2;
+    rec28 = PS1_P(StgRec, ((StgRec *)h)->f28);
+    if (rec28->f08 == 1) {
+        rec28->f08 = 2;
         PS1_P(StgRec, ((StgRec *)h)->f2C)->f08 = 2;
         PS1_P(StgRec, ((StgRec *)h)->f30)->f08 = 2;
     }
     if (((StgRec *)h)->f10 == 0x3D) {
         func_8001F158();
         ((PL_WORK *)D_800B51B0)->f00 &= mask;
-        temp_v1 = PS1_P(u8, ((StgRec *)h)->f24);
-        *temp_v1 &= mask;
+        byte_ptr = PS1_P(u8, ((StgRec *)h)->f24);
+        *byte_ptr &= mask;
     }
 }
 
 /* Timed script on f10 (+0x10): at 0x1F sets f0E = 8 and f0D = 1 on the record at f28 (+0x28) and calls func_80053A08(0,
  * 0x37); from 0x33 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
 void func_80105548(StgHdlRec *h) {
-    StgRec *temp_v1;
+    StgRec *rec28;
 
     if (((StgRec *)h)->f10 == 0x1F) {
-        temp_v1 = PS1_P(StgRec, ((StgRec *)h)->f28);
-        temp_v1->f0E = 8;
-        temp_v1 = PS1_P(StgRec, ((StgRec *)h)->f28);
-        temp_v1->f0D = 1;
+        rec28 = PS1_P(StgRec, ((StgRec *)h)->f28);
+        rec28->f0E = 8;
+        rec28 = PS1_P(StgRec, ((StgRec *)h)->f28);
+        rec28->f0D = 1;
         func_80053A08(0, 0x37);
     }
     if ((((StgRec *)h)->f10 >= 0x33) && !(D_80098A58 & 0x08000000)) {
