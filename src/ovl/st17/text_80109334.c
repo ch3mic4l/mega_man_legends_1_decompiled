@@ -824,10 +824,10 @@ void St17_apply_first_hit(StgRec *);
 void func_8010A884(StgRec *);
 extern u32 D_8011BCE0[];
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2, sets f15E and fAD, then calls
- * St17_apply_first_hit and the D_8011BCE0 handler for f09. Calls func_800322A8 when the
- * byte fAC differs from fAD, else func_80032488, and func_8010A884 unless f08 is 2 or
- * f09 is 3. */
+/* Per-frame update: saves the transform as the previous-frame copy, applies a pending hit
+ * (St17_apply_first_hit) and runs the D_8011BCE0 handler for state f09. Then calls
+ * func_800322A8 when the handler changed the byte fAC, else func_80032488, and
+ * func_8010A884 unless f08 is 2 or f09 is 3. */
 void func_8010A6D0(StgRec *obj) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
@@ -1471,10 +1471,9 @@ extern s16 D_8011BD64[4];
 extern s16 D_8011BD6C[4];
 extern s16 D_8011BD6E[3];
 
-/* Rotates an offset by f56 plus or minus D_8011BD64[angle_idx] (func_80030150 rounds it),
- * then takes a record from the func_80031518 pool: f00 = 3, pos from the f180 point
- * D_8011BD60[slot] with y - 8, func_8002FFC4 with the slot's D_8011BD6C pair, and
- * f44 / f48 from the rounded offset shifted left 8. */
+/* Spawns a moving record from the func_80031518 pool at the f180 point of obj that slot
+ * picks, aimed along f56 turned by the D_8011BD64 spread (Offset_rotate_y, func_80030150)
+ * and placed with func_8002FFC4. Writes only the new record; nothing when the pool is empty. */
 void func_8010BA40(StgRec *obj, s32 slot, s32 angle_idx) {
     StgPos32Arr offs;
     StgPosArr pt;
@@ -1535,10 +1534,10 @@ extern u16 D_8011BD94[4];
 extern s16 D_8011BD9C[8];
 extern u16 D_8011BDAC[8];
 
-/* Rotates an offset by f56 plus a random D_8011BD9C entry (func_80030150 rounds it), then
- * takes a record from the func_80031518 pool: f00 = 3, pos from f180[5] with y minus
- * D_8011BD94[v & 3], func_8002FFC4 with the D_8011BD74 pair v, f44 / f48 from the rounded
- * offset shifted left 8 and f46 from a random D_8011BDAC entry. */
+/* Spawns a moving record from the func_80031518 pool at the f180[5] point of r, aimed along
+ * f56 turned by a random D_8011BD9C spread (Offset_rotate_y, func_80030150), with v picking
+ * its height and placement (func_8002FFC4). Called in pairs by func_8010BC00; writes only
+ * the new record, nothing when the pool is empty. */
 void func_8010BC84(StgRec *r, s32 v) {
     s32 offs[4];
     s16 pt[4]; /* the fourth halfword is the pad of the 8-byte position pair; it fills the frame */

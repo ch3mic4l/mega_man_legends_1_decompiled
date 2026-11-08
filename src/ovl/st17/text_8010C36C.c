@@ -2530,10 +2530,10 @@ void func_80037738(s32 a, s32 b);
 extern u8 D_8011C0ED[]; /* element 1 of D_8011C0EC (the pairs are read at idx and idx + 1) */
 extern u8 D_8011C0F9[]; /* element 1 of D_8011C0F8 */
 
-/* Counts f0B down; by mask 0x01 of f0F steps the halfword +0x9A, or sets the bytes +0x96 / +0x97 from
- * D_8011C0EC or D_8011C0F8 and calls func_8002CA10. While f0B is nonzero and pos.y negative, moves the
- * record (velocity f44..f48, func_80030150 to pos, copied to f90); else ends it (func_800318D8). Then,
- * unless the word +0xBC has mask 0x02000000, calls func_800341BC, func_80049C24 and func_80037738. */
+/* Per-frame step of a timed record: counts its timer f0B down and animates it (by mask 0x01 of f0F,
+ * from the D_8011C0EC / D_8011C0F8 tables with func_8002CA10). It moves while f0B is nonzero and pos.y is
+ * negative, else ends (func_800318D8). Unless +0xBC has mask 0x02000000 it calls func_800341BC and
+ * func_80049C24, then func_80037738 when f0F lacks mask 0x04. */
 void func_80110938(StgRec *r) {
     s32 idx;
     s32 hit;

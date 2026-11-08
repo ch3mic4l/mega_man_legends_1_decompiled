@@ -160,9 +160,9 @@ void func_80100778(StgRec *obj) {
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
-/* Copies pos, f1C..f28 and rot to pos2, f34..f40 and rot2, and (u8)fAC to fAD. When f08 is 0, sets
- * mask 0x02 of f00, calls func_8002F9C4, sets further fields of the record and increments f08. Then calls
- * func_800322A8 when (u8)fAC differs from fAD, else func_80032488. */
+/* Per-frame update: saves the transform as the previous-frame copy and, on the first frame (f08 is 0),
+ * initialises the record (func_8002F9C4) and advances f08. Then calls func_800322A8 when the byte fAC
+ * differs from fAD, else func_80032488. */
 #ifdef NON_MATCHING
 void func_80100828(ObjHdr *obj) {
     u8 cur;
