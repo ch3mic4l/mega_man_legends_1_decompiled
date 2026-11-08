@@ -1572,7 +1572,6 @@ extern u8 D_80104460[];
 /* Initialises a stage object (the title scene's, state 0): marks it (f00 bit 1), registers it with func_8002F9C4, clears the rotation and angle words and the velocity words f70/f74/f78, sets the
  * brightness words f158/f15C, copies the position and rotation to their second copies (pos2, rot2), makes the 16.16 position words from the position (fix, fix2), starts the animation 0 (func_800322A8),
  * points the handler word f10 at D_80104460 and advances the state f08. The zero stores that look repeated (0x64 twice) are the original's. */
-#ifdef NON_MATCHING
 void func_80102E3C(StgRec *r) {
     StgMove *m = (StgMove *)r;
 
@@ -1589,8 +1588,7 @@ void func_80102E3C(StgRec *r) {
     r->f70 = 0;
     *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
     r->f158 = 0x2000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x42100200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     m->rot2 = m->rot;
     m->pos2 = m->pos;
     m->fix.x = m->fix2.x = (u32)(s32)m->pos.x << 0x10;
@@ -1601,9 +1599,6 @@ void func_80102E3C(StgRec *r) {
     r->f10 = PS1_A(D_80104460);
     r->f08 += 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", func_80102E3C);
-#endif
 
 extern u32 D_800B5334;
 extern u8 D_800B526D;
