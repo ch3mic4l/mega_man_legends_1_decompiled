@@ -478,34 +478,34 @@ void *func_80108C70(void *dst, s32 angle, s16 pz, s16 py, s32 px) {
     return dst;
 }
 
-/* o = func_80031518(); when non-NULL: o byte 0 = 3, byte 2 = 6, byte 3 = 0;
- * func_8002FEA4(arg0, 0x6E, 0, 0); arg0 pos.y -= 0x3C; o pos = arg0 pos and o fix = pos x, y,
- * z << 16; word +0x9C of o = 0x20, word +0xA0 = 0x10, halfword +0x64 = arg0's f56; then arg0
- * pos = pos2, arg0 fix = fix2, and func_8001A050(0xB2, &pos). Returns whether o is non-NULL. */
+/* Takes a record from func_80031518 and, when there is one, sets it up as kind 6 (flag 3) at
+ * rec's position raised by 0x3C (fix = pos << 16), with f64 = rec's f56, f9C = 0x20 and
+ * fA0 = 0x10. rec's pos and fix are then restored from pos2/fix2 before
+ * func_8001A050(0xB2, &rec->pos). Returns 1 when a record was taken, else 0. */
 s32 func_80108D50(StgRec *rec) {
     StgRec *spawned;
-    StgMove *r;
-    StgMove *m;
+    StgMove *rec_move;
+    StgMove *spawned_move;
 
     spawned = (StgRec *)func_80031518();
     if (spawned != NULL) {
-        m = (StgMove *)spawned;
-        r = (StgMove *)rec;
+        spawned_move = (StgMove *)spawned;
+        rec_move = (StgMove *)rec;
         spawned->f00 = 3;
         spawned->f02 = 6;
         spawned->f03 = 0;
         func_8002FEA4((u8 *)rec, 0x6E, 0, 0);
-        r->pos.y -= 0x3C;
-        m->pos = r->pos;
-        m->fix.x = (s32)((u32)m->pos.x << 0x10);
-        m->fix.y = (s32)((u32)m->pos.y << 0x10);
-        m->fix.z = (s32)((u32)m->pos.z << 0x10);
+        rec_move->pos.y -= 0x3C;
+        spawned_move->pos = rec_move->pos;
+        spawned_move->fix.x = (s32)((u32)spawned_move->pos.x << 0x10);
+        spawned_move->fix.y = (s32)((u32)spawned_move->pos.y << 0x10);
+        spawned_move->fix.z = (s32)((u32)spawned_move->pos.z << 0x10);
         spawned->f64 = rec->f56;
         spawned->f9C = 0x20;
         spawned->fA0 = 0x10;
-        r->pos = r->pos2;
-        r->fix = r->fix2;
-        func_8001A050(0xB2, &r->pos);
+        rec_move->pos = rec_move->pos2;
+        rec_move->fix = rec_move->fix2;
+        func_8001A050(0xB2, &rec_move->pos);
     }
     return spawned != NULL;
 }
