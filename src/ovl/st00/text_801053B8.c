@@ -368,8 +368,8 @@ void func_80105740(StgRec *rec) {
         rec->fAC = 4;
         if (s->flags & 0x40) {
             rec->f44 = (*(u16 *)((u8 *)s + 2) & 3) << 7; /* PS1-layout */
-            rec->f46 = (s32)((u32)(-(*(u16 *)((u8 *)s + 2) & 0x30) + 1) << 4);
-            rec->f4E = (((*(u16 *)((u8 *)s + 2) >> 3) & 6) + 1) << 4;
+            rec->f46 = (s32)((u32)(-(*(u16 *)((u8 *)s + 2) & 0x30) + 1) << 4); /* PS1-layout */
+            rec->f4E = (((*(u16 *)((u8 *)s + 2) >> 3) & 6) + 1) << 4; /* PS1-layout */
             s->flags &= 0xFFBF;
         } else {
             rec->f44 = 0x200;
@@ -722,7 +722,7 @@ void func_801062EC(ObjHdr *h) {
     func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
     if (s->flags & 8) {
         *(P8 *)((u8 *)s + 0xC) = *(P8 *)((u8 *)rec + 0x180); /* PS1-layout */
-        func_800341BC((u8 *)s + 0xC, 0x50, 0, 0x8000, ((u8 *)rec)[1], (u8 *)s + 0x14, *(u16 *)((u8 *)s + 8) | 0x4880000, 0x800000, 0x80);
+        func_800341BC((u8 *)s + 0xC, 0x50, 0, 0x8000, ((u8 *)rec)[1], (u8 *)s + 0x14, *(u16 *)((u8 *)s + 8) | 0x4880000, 0x800000, 0x80); /* PS1-layout */
     }
     *(u32 *)((u8 *)s + 0x14) = 0;
 }
@@ -783,7 +783,7 @@ s32 func_8003648C(void *, u8 *);
 void func_80106584(StgRec *rec) {
     StgTail348 *s = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
-    if ((s->flags & 0x40) && func_8003648C((u8 *)rec + 0x36C, (u8 *)rec) != 0) {
+    if ((s->flags & 0x40) && func_8003648C((u8 *)rec + 0x36C, (u8 *)rec) != 0) { /* PS1-layout */
         s->flags |= 0x10;
     } else {
         s->flags &= 0xFFEF;
