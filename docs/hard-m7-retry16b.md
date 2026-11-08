@@ -24,3 +24,17 @@ copied code meant)?
 
 | overlay | function | before (lines / bytes) | result | form tried / why it misses |
 |---|---|---|---|---|
+| st17 | `func_80107478`/`80107498`, `func_801084C4`/`801084E4`, `func_801098B4`/`801098D4` (script cursor setters) | FUNCTIONAL, carry temp | **MATCHING** (cac35698b) | typed cursor record (three field uses, 10-26) + independent store order (11-01) |
+| st17 | `func_80102974`, `func_801068EC`, `func_801069BC`, `func_80106AA0` (spark/glow packets) | FUNCTIONAL, carry temps for fE/f8 | **MATCHING** (191db94d3) | fields stored directly in the order of the MATCHING st0a/st0d/st0b copies (11-01) |
+| st1d, st0e, st14, st09, st1a | 280 B spawn-record family (`80113CF8`, `80101F4C`, `80108D50`, `8010ABFC`, `8010D694`) | FUNCTIONAL, carry temp for f56 | **MATCHING** (19c454bff) | f64 store first (11-01); spawned record typed as `StgRec` beside its `StgMove` view (two sub-object pointers, 11-03) |
+| st0b | `func_801186E8` | FUNCTIONAL, carry temp of `*Game_stage` | **MATCHING** (78894f4a8) | `D_800C356E` store first (11-01) |
+| st0e | `func_80105228` | FUNCTIONAL, carry temp of descriptor[0xA] | **MATCHING** (90f02019e) | `motion->kind` stored from the descriptor before `state = 1` (11-01) |
+| st1d, st09, st14, st1a | 716 B handler family (`80106BA0`, `80104A70`, `80107440`, `80108958`) | FUNCTIONAL, carry temp across the f32A store | **MATCHING** (dd751a8d7 + d0c1df8fb) | table byte stored to f32C before f32A = 7 (11-01); +0x328 group typed `StgGrp328` (10-26). st00 `func_8010388C` (same family) left: its file is in another lane's diff |
+| st0b | `func_8011602C` | FUNCTIONAL C matches with its device | unchanged | the two-word copy goes through `(u32 *)&p` plus a residue read; a typed two-field copy reorders the loads. No ruling covers the cast copy (11-03: a cast word read must be typed) |
+| st0b | `func_8011285C` | 35 lines (jump table case 5) | unchanged | case 5 loads the c+6 halfword before byte stores that may alias it; only the refused carry temp (11-02) gives that order. Store-first and direct reads move the load after the stores |
+| st17 | `func_8010D6EC` | FUNCTIONAL C matches with a carry temp | unchanged (reverted) | the store-first form matches the function itself, but compiling it changes gcc's code for the next function, the MATCHING `func_8010D908` (10 lines). Store-first variants of `func_8010D908` miss by 9, 10 or 16 lines, so `make check` fails. `func_8010D908` itself (MATCHING since 45995c0f7, before this task) holds a `u16 base` carry temp: see the questions |
+| st1d | `func_80111C1C` | 19 lines | unchanged | not tried in depth (time box spent on the families) |
+| st17 | `func_80117AA4` (+ st19 twin `func_80111C08`) | 3 lines (carry temp form) | unchanged; **question** | temp-free `D_80122B70 = *(u32 *)((u8 *)D_801219B0 + table_index * 4);` stored before the 6D/6C/6B stores MATCHES; every `D_801219B0[table_index]` array form misses by 23 lines (cc1 hoists both loads). The byte-offset cast read is not covered by a ruling (11-03: a cast word read must be typed), so it is not committed |
+
+Skipped: st17 `func_80102A44` (its functest is in a skip list); st00 `func_801075D0`, st13 `func_8010C64C`, st00 `func_8010388C` (files in
+other lanes' diffs).

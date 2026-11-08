@@ -488,7 +488,7 @@ void func_80107440(StgRec *rec) {
             grp->f00 &= 0xFFFB;
         }
     case 1:
-        if (grp->f04 < 0) {
+        if (grp->f04 < 0) { /* NEEDED: grp->f04 read again in case 2, not cached: a local gives 33 differing lines (716 -> 720 B) */
             rec->state = 2;
         }
     case 2:
@@ -534,7 +534,7 @@ void func_80107440(StgRec *rec) {
             return;
         }
         rec->f36C = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);
-        rec->f56 = (rec->f56 + (s16)rec->f36C) & 0xFFF;
+        rec->f56 = (rec->f56 + rec->f36C) & 0xFFF;
         break;
     }
 }
