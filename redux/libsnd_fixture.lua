@@ -367,6 +367,42 @@ local function ready()
     return true
 end
 
+-- a probe-only tone poke (rule A, docs/sound-d9-alloc.md): the ADSR words of every tone of the named programs, in the opened
+-- VAB's header in RAM (libsnd reads a tone's ADSR from there at key-on), saved first and written back when the run ends
+local function poke_adsr(head)
+    F.adsr_saved = {}
+    for _, e in ipairs(PLAN.adsr) do
+        local block = 0
+        for p = 0, e.prog - 1 do if u8(head + 0x20 + 16 * p) > 0 then block = block + 1 end end
+        local tones = u8(head + 0x20 + 16 * e.prog)
+        if tones == 0 then return false end
+        for t = 0, tones - 1 do
+            local rec = head + 0x820 + 512 * block + 32 * t
+            for k, nv in ipairs({ e.a1, e.a2 }) do
+                if nv then
+                    local a = rec + 16 + 2 * (k - 1)
+                    local old = u16(a)
+                    F.adsr_saved[#F.adsr_saved + 1] = { a, old }
+                    mem[bit.band(a, RAM_MASK)] = bit.band(nv, 0xFF)
+                    mem[bit.band(a, RAM_MASK) + 1] = bit.rshift(nv, 8)
+                    w("poke adsr addr=%s n=2 prog=%d tone=%d word=%d old=0x%04x new=0x%04x\n", hex(a), e.prog, t, k, old, nv)
+                end
+            end
+        end
+    end
+    return true
+end
+
+local function restore_adsr()
+    if not F.adsr_saved then return end
+    for _, sv in ipairs(F.adsr_saved) do
+        mem[bit.band(sv[1], RAM_MASK)] = bit.band(sv[2], 0xFF)
+        mem[bit.band(sv[1], RAM_MASK) + 1] = bit.rshift(sv[2], 8)
+    end
+    w("restore adsr n=%d\n", #F.adsr_saved)
+    F.adsr_saved = nil
+end
+
 local function on_vsync_entry()
     if F.resuming then
         F.resuming = false
@@ -396,6 +432,21 @@ local function on_vsync_entry()
         end
         w("vab id=%d head=%s prog=%d tones=%d min=%d max=%d note=%d\n", F.vab.id, hex(F.vab.head), F.vab.prog, F.vab.tones,
           F.vab.lo, F.vab.hi, F.vab.note)
+        local shape = PLAN.vab_shape     -- an absolute-note SEQ (no patch offsets) needs the VAB its notes were written for
+        if shape then
+            local ps, ts = u16(F.vab.head + 0x12), u16(F.vab.head + 0x14)
+            w("vab shape ps=%d ts=%d want_ps=%d want_ts=%d\n", ps, ts, shape.ps, shape.ts)
+            if ps ~= shape.ps or ts ~= shape.ts then
+                F.failed = true
+                w("fx drop all reason=VAB_shape_ps_%d_ts_%d_not_%d_%d\n", ps, ts, shape.ps, shape.ts)
+                return
+            end
+        end
+        if PLAN.adsr and not poke_adsr(F.vab.head) then
+            F.failed = true
+            w("fx drop all reason=ADSR_poke_program_has_no_tones\n")
+            return
+        end
         local ok, reason = install()
         if not ok then
             F.failed = true
@@ -475,6 +526,7 @@ local probe_finish = SMOKE.on_finish
 SMOKE.on_finish = function()
     pcall(function()
         if F.cur then end_fixture("the run ended") end
+        restore_adsr()
         if F.installed then
             local seq_ok = true
             for i, b in ipairs(F.seq_bytes) do if mem[bit.band(SEQ_ADDR, RAM_MASK) + i - 1] ~= b then seq_ok = false end end

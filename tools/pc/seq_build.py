@@ -188,6 +188,30 @@ def build_fixture_seq(notes=2, length=240, gap=240, note=60, velocity=100, progr
     return Seq(resolution=resolution, tempo=tempo, events=ev)
 
 
+def build_notes_seq(notes, programs, resolution=480, tempo=500000, tail=0):
+    """A sequence of absolute notes: `programs` {channel: program} first, then each (tick, channel, note, length, velocity) of
+    `notes` keyed at `tick` and released (note-on velocity 0) `length` ticks later; the end of track `tail` ticks after the last
+    event. Events at one tick keep the list's order, releases before key-ons (the allocator fixtures, rule A)."""
+    if not notes:
+        raise ValueError("at least one note")
+    timed = []
+    for i, (tick, ch, note, length, vel) in enumerate(notes):
+        if tick < 0 or length < 1 or not 1 <= vel <= 0x7F:
+            raise ValueError(f"bad note {notes[i]}")
+        if ch not in programs:
+            raise ValueError(f"channel {ch} has no program")
+        timed.append((tick, 1, i, Event(0, "note_on", ch, note, vel)))
+        timed.append((tick + length, 0, i, Event(0, "note_on", ch, note, 0)))
+    timed.sort(key=lambda x: x[:3])
+    ev = [Event(0, "program", ch, p) for ch, p in sorted(programs.items())]
+    now = 0
+    for tick, _, _, e in timed:
+        e.delta, now = tick - now, tick
+        ev.append(e)
+    ev.append(Event(tail, "end"))
+    return Seq(resolution=resolution, tempo=tempo, events=ev)
+
+
 def data_offsets(data):
     """{"program": [offsets], "note": [offsets], "velocity": [offsets]} of the data bytes in SEQ bytes `data`: the program byte of
     each program change and the note / velocity byte of each note event. The Redux fixtures patch these bytes in RAM so the
