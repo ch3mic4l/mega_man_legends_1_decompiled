@@ -2038,12 +2038,10 @@ void func_801051B0(StgRec *rec) {
 
 /* Starts the active motion: the sound branch enters state 0; other modes use the descriptor kind.
  * Both paths reset the motion timer and enter mode 3; the object identity is unknown. */
-#ifdef NON_MATCHING
 void func_80105228(StgRec *object) {
     u32 *descriptors;
     u8 *descriptor;
     St0eMotionBlock *motion;
-    s32 kind;
     u32 index;
 
     motion = (St0eMotionBlock *)((u8 *)object + 0x348); /* PS1-layout: the sub-record at +0x348 */
@@ -2062,18 +2060,13 @@ void func_80105228(StgRec *object) {
             object->f46 = 0;
             object->f4E = 0;
             descriptor = PS1_P(u8, descriptors[index]);
-            /* device: carry temp across a store, refused 2026-11-02 */
-            kind = descriptor[0xA]; /* PS1-layout: a byte of an entry of the D_80098844 table: no record type */
+            motion->kind = descriptor[0xA]; /* PS1-layout: a byte of an entry of the D_80098844 table: no record type */
             object->state = 1;
-            motion->kind = kind;
         }
         motion->timer = 0x3C; /* subrecord timer */
         object->f09 = 3;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80105228);
-#endif
 
 /* func_8002FEA4(rec, f44, f46, f48) and func_8010576C(rec); func_8010571C(rec) when fA7 is nonzero. */
 void func_801052EC(StgRec *rec) {
