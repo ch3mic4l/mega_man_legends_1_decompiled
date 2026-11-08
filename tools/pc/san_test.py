@@ -288,7 +288,7 @@ def run_functest(rep, build, env, timeout, jobs, farm=False, local_in_window=Fal
             "--fail-on", SANITIZER_REPORT.pattern]
     if farm:        # the same verdict rules, computed from the result files of jobs on the compute farm (tools/pc/functest_farm.py: --san sets the options and pattern above)
         argv = [PYTHON, str(ROOT / "tools" / "pc" / "functest_farm.py"), "--san", "--binary", f"{rel}/pc_functest",
-                "--timeout", str(int(timeout * FUNCTEST_CHILD_FACTOR)), "--deadline", str(int(timeout * FUNCTEST_FARM_FACTOR * 0.9))]
+                "--timeout", str(int(timeout * FUNCTEST_CHILD_FACTOR)), "--cap-times", "build/pc/functest-farm-times.json", "--deadline", str(int(timeout * FUNCTEST_FARM_FACTOR * 0.9))]
         if local_in_window:     # inside the local window, with the farm unreachable or its wait over 2 h, the same functions here (the line says LOCAL)
             argv.append("--local-in-window")
     total = timeout * (FUNCTEST_FARM_FACTOR if farm else FUNCTEST_FACTOR)

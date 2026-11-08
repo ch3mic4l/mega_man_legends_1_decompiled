@@ -552,6 +552,7 @@ def test_functest_farm_mode_runs_the_farm_script_and_judges_its_summary_line(san
     out = capsys.readouterr().out
     assert rep.failed == [] and rep.programs == 1 and "pc-functest FARM: PASS (15 checks" in out
     assert calls[0][1].endswith("functest_farm.py") and "--san" in calls[0] and "functest_par.py" not in " ".join(calls[0])
+    assert calls[0][calls[0].index("--cap-times") + 1] == "build/pc/functest-farm-times.json"    # caps from the plain run's times
     # a local run's PASS line is not a farm PASS
     monkeypatch.setattr(san_test, "run", lambda argv, env, timeout: (0, "pc-functest: PASS (15 checks, 3 function(s))\n", "", 1.0))
     rep = san_test.Report()

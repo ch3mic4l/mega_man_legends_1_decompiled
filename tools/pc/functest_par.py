@@ -285,7 +285,7 @@ def quick_tail(quick, full="make pc-test"):
     return f"{skipped} skipped, " + (f"all run because {why}, " if why else "") + f"full run: {full}"
 
 
-def run(sup, names, binary, jobs, timeout, mem_bytes, verbose, times_file, poll=0.05, out=None, quick=None, fail_on=None, full="make pc-test"):
+def run(sup, names, binary, jobs, timeout, mem_bytes, verbose, times_file, poll=0.05, out=None, quick=None, fail_on=None, full="make pc-test", caps=None):
     """Run every function of `names`; returns (exit code, summary line); (130, None) when cancelled. `quick` is None for a full run, else
     (listed, skipped, why): the number of functions `--list` gave, the number left out and, when the quick tier ran everything, the reason, for the
     summary line (`full`: the full run it names)."""
@@ -300,7 +300,7 @@ def run(sup, names, binary, jobs, timeout, mem_bytes, verbose, times_file, poll=
             running.append(Job(sup, pending.pop(0), binary, mem_bytes, fail_on))
         time.sleep(poll)
         for j in list(running):
-            rc = j.poll(timeout)
+            rc = j.poll(caps.get(j.name, timeout) if caps else timeout)      # caps: functest_farm.py --cap-times, a function's own timeout
             if rc is None:
                 continue
             running.remove(j)

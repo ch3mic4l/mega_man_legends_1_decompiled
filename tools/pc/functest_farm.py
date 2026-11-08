@@ -2,7 +2,7 @@
 """Run `pc_functest`'s functions on the compute farm (docs/commands.md, `make pc-test-farm` / `make pc-san-test-farm`; docs/team.md, "Coder brief").
 The same verdict as `functest_par.py`, computed from per-function result files that jobs on the farm wrote.
 
-  .venv/bin/python tools/pc/functest_farm.py [--san] [--binary PATH] [--times FILE] [--timeout S] [--list-timeout S] [--deadline S]
+  .venv/bin/python tools/pc/functest_farm.py [--san] [--binary PATH] [--times FILE] [--timeout S] [--cap-times FILE] [--cap-factor K] [--list-timeout S] [--deadline S]
                                              [--min-job S] [--mem SIZE] [--scale X] [--remote USER@HOST] [-v]
                                              [--quick [--since REF] [--slow-over S]] [--local-in-window [--farm-wait S]]
   .venv/bin/python tools/pc/functest_farm.py --gc N [--remote USER@HOST]
@@ -87,6 +87,8 @@ MIN_JOB = 30.0                      # seconds of estimated work per job, at leas
 SCALE = 0.03                        # first run: the local (load-inflated) seconds times this (measured 2026-10-23: 0.0125 plain, 0.027 sanitized)
 MEM_PLAIN, MEM_SAN, MEM_CAP = "256M", "512M", "6G"      # peaks measured on big-box: 22 MB plain, 63 MB sanitized for the longest function
 TIMEOUT = 1800.0
+CAP_FACTOR = 8.0                    # --cap-times: a function's cap = this times its plain farm seconds, at least --timeout (measured 2026-11-07: sanitized/plain up to
+                                    # 4.4x on the same farm, 1117 s plain -> over 1800 s sanitized; 8 leaves room for a plain run on a Ryzen machine and a sanitized one on dl360)
 DEADLINE = 14400.0                  # 4 h: a deadline is for a hung farm, not a busy one (user 2026-10-24: longer runs are fine); a crowded farm with dl360 doing a share has taken 1900 s
 DL360_SLOWDOWN = 3                 # dl360 runs a function 2-3x slower per core than the Ryzen machines: the estimate in -t is multiplied by this unless --avx2
 WAIT_SECS = 300
@@ -116,15 +118,16 @@ FTJOB = r'''#!/bin/bash
 set -u
 batch=${1:-}
 case $batch in b[0-9][0-9][0-9]) ;; *) echo "ftjob: bad batch '$batch'"; exit 2;; esac
-. ./env.sh      # BIN TIMEOUT VMEM_KB and the sanitizer options
+. ./env.sh      # BIN TIMEOUT (a function's cap when its line has none) VMEM_KB and the sanitizer options
 [ -x "$BIN" ] || { echo "ftjob: no binary $BIN"; exit 2; }
 mkdir -p res
 n=0; bad=0
-while read -r f; do
+while read -r f t; do
   case $f in ''|*[!A-Za-z0-9_]*) echo "ftjob: bad function name"; exit 2;; esac
+  case ${t:-$TIMEOUT} in *[!0-9]*) echo "ftjob: bad timeout for $f"; exit 2;; esac
   [ -e "res/$f.meta" ] && continue
   s=$(date +%s%N)
-  ( [ "$VMEM_KB" = 0 ] || ulimit -v "$VMEM_KB"; exec /usr/bin/time -f '%M %e' -o "res/$f.time.tmp" timeout -k 10 "$TIMEOUT" "$BIN" --only "$f" ) > "res/$f.out.tmp" 2>&1 < /dev/null
+  ( [ "$VMEM_KB" = 0 ] || ulimit -v "$VMEM_KB"; exec /usr/bin/time -f '%M %e' -o "res/$f.time.tmp" timeout -k 10 "${t:-$TIMEOUT}" "$BIN" --only "$f" ) > "res/$f.out.tmp" 2>&1 < /dev/null
   rc=$?
   e=$(date +%s%N)
   mv -f "res/$f.out.tmp" "res/$f.out"; [ ! -e "res/$f.time.tmp" ] || mv -f "res/$f.time.tmp" "res/$f.time"
@@ -473,10 +476,18 @@ def plan(names, est, min_job=MIN_JOB, max_jobs=MAX_JOBS):
     return bins
 
 
-def job_seconds(batch, est, timeout, slow=1):
-    """`-t` for a batch: one function's whole timeout (a hang must end as that function's FAIL, not as a job's time limit) plus four times the estimate,
-    times `slow` (DL360_SLOWDOWN when the job may overflow to dl360, 1 with --avx2)."""
-    return int(math.ceil(timeout + 4 * slow * sum(est[n] for n in batch) + 120))
+def caps_for(names, plain_times, timeout, factor, deadline):
+    """--cap-times: each function's own timeout in whole seconds, `factor` times its plain farm seconds, at least `timeout`, at most `deadline`
+    (a function with no plain time gets `timeout`). The sanitized build runs a function several times slower than the plain one, so one fixed cap
+    ended the slowest sanitized functions with 0 checks (st05_func_8010301C, func_80038894: about 1000 s plain, 1800 s sanitized)."""
+    return {n: int(math.ceil(min(deadline, max(timeout, factor * plain_times.get(n, 0.0))))) for n in names}
+
+
+def job_seconds(batch, est, timeout, slow=1, caps=None):
+    """`-t` for a batch: the longest cap of one function in it (`caps`, else `timeout`; a hang must end as that function's FAIL, not as a job's time
+    limit) plus four times the estimate, times `slow` (DL360_SLOWDOWN when the job may overflow to dl360, 1 with --avx2)."""
+    cap = max((caps or {}).get(n, timeout) for n in batch) if batch else timeout
+    return int(math.ceil(cap + 4 * slow * sum(est[n] for n in batch) + 120))
 
 
 def mem_bytes(size):
@@ -661,10 +672,15 @@ class Run:
         return {"ftjob.sh": (FTJOB.encode(), 0o755),
                 "env.sh": (env_file(self.bin_path, self.a.timeout, vmem_kb, self.san_env).encode(), 0o644)}
 
+    def batch_line(self, n):
+        """One line of a batch file: the name, and its own cap when --cap-times gave it one above --timeout (FTJOB's `read -r f t`)."""
+        cap = (getattr(self.a, "caps", None) or {}).get(n)
+        return f"{n} {cap}" if cap is not None and cap > self.a.timeout else n
+
     def stage(self, batches, first_index):
         files = {}
         for i, batch in enumerate(batches):
-            files[f"in/b{first_index + i:03d}.txt"] = ("\n".join(batch).encode() + b"\n", 0o644)
+            files[f"in/b{first_index + i:03d}.txt"] = ("\n".join(self.batch_line(n) for n in batch).encode() + b"\n", 0o644)
         if first_index == 1:
             files.update(self.job_files())
         for i, batch in enumerate(batches):
@@ -855,7 +871,7 @@ class Run:
         ids = [f"b{i + 1:03d}" for i in range(len(batches))]
         self.stage(batches, 1)
         mem = a.mem
-        tsecs = max(job_seconds(b, self.est, a.timeout, self.slow) for b in batches)
+        tsecs = max(job_seconds(b, self.est, a.timeout, self.slow, getattr(a, "caps", None)) for b in batches)
         group, jobs = self.submit(ids, mem, tsecs, 1)
         njobs = len(batches)
         self.say(f"{len(batches)} job(s) submitted (group {group}), {mem} each, -t {tsecs}s; waiting")
@@ -870,7 +886,7 @@ class Run:
                 rbatches, rmem = retry
                 rids = [f"b{len(batches) + i + 1:03d}" for i in range(len(rbatches))]
                 self.stage(rbatches, len(batches) + 1)
-                group2, jobs2 = self.submit(rids, rmem, max(job_seconds(b, self.est, a.timeout, self.slow) for b in rbatches), 2)
+                group2, jobs2 = self.submit(rids, rmem, max(job_seconds(b, self.est, a.timeout, self.slow, getattr(a, "caps", None)) for b in rbatches), 2)
                 njobs += len(rbatches)
                 self.say(f"resubmitted {len(rbatches)} job(s) once (group {group2}, {rmem})")
                 self.wait(group2, jobs2.values(), deadline_at)
@@ -1073,8 +1089,11 @@ def parse(argv):
     ap.add_argument("--binary", default=None, help="the pc_functest program (default build/pc/pc_functest, or build/pc-san/ with --san)")
     ap.add_argument("--times", default=None, help="the local run's seconds per function, the first run's estimates (default beside the binary: functest-times.json)")
     ap.add_argument("--farm-times", default=None, help="the farm run's seconds per function, kept after a complete run, inside build/ (default beside the binary: functest-farm-times.json)")
-    ap.add_argument("--timeout", type=float, default=TIMEOUT, help="wall-clock seconds per function (default %(default)s)")
+    ap.add_argument("--timeout", type=float, default=TIMEOUT, help="wall-clock seconds per function, the least cap with --cap-times (default %(default)s)")
     ap.add_argument("--list-timeout", type=float, default=fp.LIST_TIMEOUT, help="wall-clock seconds for `--list` (default %(default)s)")
+    ap.add_argument("--cap-times", default=None, metavar="FILE", help="a times file of the plain build (build/pc/functest-farm-times.json): each function's "
+                    "timeout becomes --cap-factor times its seconds there, at least --timeout (make pc-san-test-farm passes it; default: --timeout for every function)")
+    ap.add_argument("--cap-factor", type=float, default=CAP_FACTOR, help="with --cap-times: a function's timeout over its plain seconds (default %(default)s)")
     ap.add_argument("--deadline", type=float, default=DEADLINE, help="seconds the whole run may wait for the jobs; then they are cancelled, exit 2 (default %(default)s)")
     ap.add_argument("--min-job", type=float, default=MIN_JOB, help="estimated seconds of work per job, at least (default %(default)s)")
     ap.add_argument("--max-jobs", type=int, default=MAX_JOBS, help="at most this many jobs (default %(default)s; the quota is 32 cores, one per job)")
@@ -1127,8 +1146,8 @@ def parse(argv):
         ap.error(f"--mem {a.mem[:20]!r}: expected a size such as 256M, at most {MEM_CAP}")
     if a.gc is not None and a.gc < 1:
         ap.error("--gc N: N must be at least 1")
-    if a.min_job <= 0 or a.max_jobs < 1 or a.max_jobs > 64 or a.timeout <= 0 or a.deadline <= 0 or a.scale <= 0 or a.mem_gb < 0:
-        ap.error("--min-job, --timeout, --deadline and --scale must be positive, --max-jobs 1..64, --mem-gb not negative")
+    if a.min_job <= 0 or a.max_jobs < 1 or a.max_jobs > 64 or a.timeout <= 0 or a.deadline <= 0 or a.scale <= 0 or a.mem_gb < 0 or a.cap_factor <= 0:
+        ap.error("--min-job, --timeout, --deadline, --scale and --cap-factor must be positive, --max-jobs 1..64, --mem-gb not negative")
     a.ssh = shlex.split(a.ssh)
     return a
 
@@ -1145,7 +1164,7 @@ def run_local(a, names, binary, mem, quick, fail_on, san_env, full, why):
     os.environ.update(san_env)
     try:
         with fp.Supervisor() as sup:
-            code, line = fp.run(sup, names, binary, jobs, a.timeout, mem, a.verbose, times_file, quick=quick, fail_on=fail_on, full=full)
+            code, line = fp.run(sup, names, binary, jobs, a.timeout, mem, a.verbose, times_file, quick=quick, fail_on=fail_on, full=full, caps=getattr(a, "caps", None))
     except OSError as e:
         print(f"functest_farm: local run: {e}", file=sys.stderr)
         return 2, None
@@ -1215,6 +1234,7 @@ def main(argv=None):
             return 0
     sha = sha256_file(binary)
     est = load_estimates(names, fp.load_times(a.farm_times), local_times, a.scale)
+    a.caps = caps_for(names, fp.load_times(a.cap_times), a.timeout, a.cap_factor, a.deadline) if a.cap_times else {}
     kind = "san" if a.san else "plain"
     code, line, problems = 2, None, []
     tag = servbot_tag()
