@@ -2065,7 +2065,6 @@ extern s32 D_801060F8;
  * func_8002F9C4(rec, 0), sets f158 = 0x02000200, the word at f15C = 0x200, f15E = 0x4210 and f78
  * = 0. Takes v = func_80048E6C(rec) into pos.y and f20 = v << 16, clears f6E, fB0 and fB2, sets
  * f10 to the address of D_801060F8, calls func_800322A8(rec, 0, 0) and sets state = 0. */
-#ifdef NON_MATCHING
 void func_80103C28(StgRec *r) {
     s32 v;
 
@@ -2076,8 +2075,7 @@ void func_80103C28(StgRec *r) {
     r->sub.flags = (u16)r->f56;
     func_8002F9C4((u8 *)r, 0);
     r->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) /* PS1-layout */ = 0x200;
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
     r->f78 = 0;
     v = func_80048E6C((u8 *)r);
@@ -2090,9 +2088,6 @@ void func_80103C28(StgRec *r) {
     func_800322A8((u8 *)r, 0, 0);
     r->state = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80103C28);
-#endif
 
 extern s32 D_801061A0[4];
 /* The same function as st04's func_8010528C (identical asm: tools/families.py). */
