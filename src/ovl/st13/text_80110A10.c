@@ -4,6 +4,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "ovl/stgnear.h"
 #include "objhdr.h"
 #include "ovl/stgsteer.h"
 #include "ovl/titlectl.h"
@@ -731,13 +732,10 @@ extern u32 D_801185D0[];
  * D_801185D0[f08], restarts the animation when fAC changed (func_80032304) or steps it (func_80032538), copies the extension's
  * halfword +0x38 to scratchpad+0x13C, calls func_8003346C, calls func_8002C8CC with 0x80 when f00 bit 1 is set, and with f00
  * bit 0 and extension flag 8 fires func_800341BC (0x50) from the extension. The extension word +0x14 is cleared every frame.
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
-#ifdef NON_MATCHING
+ * The extension is the typed StgNear4E0 sub-record, reached for five fields (typed sub-record ruling, D7, 2026-10-26). */
 void func_80111814(ObjHdr *h) {
-    /* device: early address held across calls (D7), refused */
     StgRec *obj = (StgRec *)h;
-    u8 *ext;
+    StgNear4E0 *nr;
     StgMove *m = (StgMove *)obj;
 
     obj->fAD = obj->fAC;
@@ -745,28 +743,25 @@ void func_80111814(ObjHdr *h) {
     m->fix2 = m->fix;
     m->rot2 = m->rot;
     obj->f15E = 0x4210;
-    *(u16 *)((u8 *)obj + 0x4E2) = rand(); /* PS1-layout */
+    ((StgNear4E0 *)obj->f4E0)->f02 = rand();
     PS1_FN(StgFn, D_801185D0[obj->f08])(obj);
-    ext = (u8 *)obj + 0x4E0; /* PS1-layout */
+    nr = (StgNear4E0 *)obj->f4E0;
     if (obj->fAD != (u8)obj->fAC) {
         func_80032304((u8 *)obj, (u8)obj->fAC, 0);
     } else {
         func_80032538(obj);
     }
-    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13C)) = *(u16 *)(ext + 0x38); /* PS1-layout */
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13C)) = nr->f38;
     func_8003346C((u8 *)obj);
     if (obj->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0x80, 0x200, 0);
     }
-    if ((obj->f00 & 1) && (*(u16 *)ext & 8)) { /* PS1-layout */
-        *(StgPos *)(ext + 0xC) = *(StgPos *)&obj->f180[0]; /* PS1-layout */
-        func_800341BC(ext + 0xC /* PS1-layout */, 0x50, 0, 0x8000, obj->f01, ext + 0x14 /* PS1-layout */, *(u16 *)(ext + 8) /* PS1-layout */ | 0x05880000, 0x800000, 0);
+    if ((obj->f00 & 1) && (nr->f00 & 8)) {
+        nr->f0C = obj->f180[0];
+        func_800341BC((u8 *)&nr->f0C, 0x50, 0, 0x8000, obj->f01, (u8 *)&nr->f14, nr->f08 | 0x05880000, 0x800000, 0);
     }
-    *(s32 *)(ext + 0x14) = 0; /* PS1-layout */
+    nr->f14 = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80110A10", func_80111814);
-#endif
 
 void func_8002F9C4(u8 *, u8 *);
 extern u32 D_8009884C;
