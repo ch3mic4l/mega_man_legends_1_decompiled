@@ -1443,8 +1443,6 @@ void func_8002FA10(void *rec, void *key) {
     func_8002FA38(rec, ENTRY_TABLE_SUPPORT, key);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002FA38.c (pc_functest); the title-rung RAM compare (M7) is pending. */
 void func_80017684(s32 *src, s32 *dst, s32 count);
 
 typedef struct {
@@ -1465,17 +1463,17 @@ PS1_LAYOUT(EntryRec, 16);
  * address + 4); 0x10 and 0x60 set +0x88; 0x80 and 0xE0 set +0x14; any other class only counts as found. Returns 1 for a hit; no hit
  * stores 0 to the trap address (the PS1 faults there) and returns 0. */
 s32 func_8002FA38(u8 *rec, u32 table, u8 *key) {
-    u32 *tbl = PS1_P(u32, table);
-    s32 n = tbl[0];
+    s32 n = *PS1_P(u32, table);
     EntryRec *e;
-    s32 cls = func_8002FE74(rec[1]);
+    s32 cls;
     s32 i;
 
-    e = (EntryRec *)(tbl + 1);
+    table += 4;
+    cls = func_8002FE74(rec[1]);
     if (cls == 0x60 && rec[2] >= 0x80) {
         cls = 0x10;
     }
-    for (i = 0; i < n; i++, e++) {
+    for (e = PS1_P(EntryRec, table), i = 0; i < n; i++, e++) {
         if (cls != e->cls || rec[2] != e->b1 || (key != 0 && *key != e->b2)) {
             continue;
         }
@@ -1502,9 +1500,6 @@ s32 func_8002FA38(u8 *rec, u32 table, u8 *key) {
     *(s32 *)MEMMAP_PTR(ENTRY_NOT_FOUND_TRAP) = 0;
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002FA38);
-#endif
 
 void func_80052528(s32 arg0);
 void func_80031824(u8 *rec);
