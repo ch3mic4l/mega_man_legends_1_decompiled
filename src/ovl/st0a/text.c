@@ -1621,7 +1621,6 @@ void func_80102DA8(ObjHdr *h) {
 
 /* State f08 0 sets f00 mask 2, calls func_8002F9C4, sets f158 0x02000200, the word at +0x15C 0x200, f15E 0x4210, fAC 0x19, f78 0, fAD 0xFF and adds 1 to f08; f08 1 sets fAD 0xFF
  * and adds 1 to f08 when owner_bytes[9] is 5. Every call ends with func_8002C8CC(rec, 0x28, 0x200, 0). */
-#ifdef NON_MATCHING
 void func_80102E8C(StgRec *r, u8 *owner_bytes, s16 *unused) {
     s32 state = r->f08; /* signed: the original's slti; a u8 makes it sltiu */
 
@@ -1633,8 +1632,7 @@ void func_80102E8C(StgRec *r, u8 *owner_bytes, s16 *unused) {
                 r->f00 |= 2;
                 func_8002F9C4((u8 *)r, 0);
                 r->f158 = 0x02000200;
-                /* device: cast word store at +0x15C, refused 2026-11-04 */
-                *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout */
+                STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
                 r->f15E = 0x4210;
                 r->fAC = 0x19;
                 r->f78 = 0;
@@ -1650,21 +1648,16 @@ void func_80102E8C(StgRec *r, u8 *owner_bytes, s16 *unused) {
     }
     func_8002C8CC((u8 *)r, 0x28, 0x200, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80102E8C);
-#endif
 
 /* State f08 0 sets f00 mask 2, calls func_8002F9C4, sets f158 0x02000200, the word at +0x15C 0x200, f15E 0x4210, fAC 9, f78 0, fAD 0xFF and adds 1 to f08; f08 1 calls func_8002FEA4(rec, 0x80, 0, 0)
  * when owner_bytes[9] is 5. Every call ends with func_8002C8CC(rec, 0x28, 0x200, 0). */
-#ifdef NON_MATCHING
 void func_80102F58(StgRec *r, u8 *owner_bytes, s16 *counters) {
     switch (r->f08) {
     case 0:
         r->f00 |= 2;
         func_8002F9C4((u8 *)r, 0);
         r->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout */
+        STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
         r->f15E = 0x4210;
         r->fAC = 9;
         r->f78 = 0;
@@ -1679,9 +1672,6 @@ void func_80102F58(StgRec *r, u8 *owner_bytes, s16 *counters) {
     }
     func_8002C8CC((u8 *)r, 0x28, 0x200, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80102F58);
-#endif
 
 extern u32 D_80115948[];
 
@@ -1699,15 +1689,13 @@ void func_80103028(StgRec *r, u8 *owner_bytes, s16 *counters) {
 
 /* On f09 0 sets f00 mask 2, calls func_8002F9C4, sets f158 0x02000200, the word at +0x15C 0x200, f15E 0x4210, fAC 0x10, f78 0, fAD 0xFF and counters[1] 0, and adds 1 to f09; on f09 1, when owner_bytes[6] is 4,
  * clears f09 and adds 1 to f08. */
-#ifdef NON_MATCHING
 void func_80103098(StgRec *r, u8 *owner_bytes, s16 *counters) {
     switch (r->f09) {
     case 0:
         r->f00 |= 2;
         func_8002F9C4((u8 *)r, 0);
         r->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout */
+        STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
         r->f15E = 0x4210;
         r->fAC = 0x10;
         r->f78 = 0;
@@ -1723,6 +1711,3 @@ void func_80103098(StgRec *r, u8 *owner_bytes, s16 *counters) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80103098);
-#endif
