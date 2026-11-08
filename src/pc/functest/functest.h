@@ -638,6 +638,8 @@ void functest_shl_05_func_800D8928(void);
 void functest_shl_0d_func_800D8D08(void);
 void functest_st15_func_80101DF8(void);
 void functest_st03_func_8010885C(void);
+void functest_st08_func_8010386C(void);
+void functest_st0b_func_80107F78(void);
 void functest_st03_func_80108EC0(void);
 void functest_st04_func_80103498(void);
 void functest_st05_func_8010E73C(void);
