@@ -1939,21 +1939,21 @@ extern u16 D_80117620[];
  * +0xCE halfword to D_80117620[rand() & 7]; otherwise f09 = 2 and the +0xD0 halfword = D_80117620[rand() & 7].
  * Always sets state = 0 and calls func_801038A0(rec). */
 void func_80103A4C(StgRec *rec) {
-    u32 temp_v0;
-    u32 temp_v1;
+    u32 pick_ce;
+    u32 pick_d0;
 
     if ((rand() & 0xF) < 0xE) {
         *(u8 *)((u8 *)rec + 0xCD) /* PS1-layout */ = rand() & 1;
         rec->f44 = 0x64;
         rec->f46 = 0;
         rec->f4E = 0;
-        temp_v0 = D_80117620[rand() & 7];
+        pick_ce = D_80117620[rand() & 7];
         *(u8 *)((u8 *)rec + 0x9) /* PS1-layout */ = 0;
-        *(u16 *)((u8 *)rec + 0xCE) /* PS1-layout */ = temp_v0;
+        *(u16 *)((u8 *)rec + 0xCE) /* PS1-layout */ = pick_ce;
     } else {
-        temp_v1 = D_80117620[rand() & 7];
+        pick_d0 = D_80117620[rand() & 7];
         *(u8 *)((u8 *)rec + 0x9) /* PS1-layout */ = 2;
-        *(u16 *)((u8 *)rec + 0xD0) /* PS1-layout */ = temp_v1;
+        *(u16 *)((u8 *)rec + 0xD0) /* PS1-layout */ = pick_d0;
     }
     *(u8 *)((u8 *)rec + 0xA) /* PS1-layout */ = 0;
     func_801038A0(rec);
@@ -2700,47 +2700,47 @@ PS1_LAYOUT(StgFxSparkTail, 0x1C);
  * when that is lower); calls func_800341BC; clears the word at +0x30, decrements the halfword at +0x2E and does
  * f08 += 1 when it reaches 0. Otherwise f08 += 1. */
 void func_80104C9C(StgRec *h) {
-    StgFxSpark *arg0 = (StgFxSpark *)h;
-    StgFxSparkTail *t = (StgFxSparkTail *)((u8 *)arg0 + 0x28 /* PS1-layout */);
+    StgFxSpark *fx = (StgFxSpark *)h;
+    StgFxSparkTail *t = (StgFxSparkTail *)((u8 *)fx + 0x28 /* PS1-layout */);
     StgPos sp; /* func_80048EA4 copies all eight bytes of the position; w is never written (stack residue on the PS1) */
     s32 ang;
 
-    if (func_80049C54((u8 *)arg0 + 0x1C /* PS1-layout */, (u8 *)arg0 + 0x1C /* PS1-layout */, D_80117654, arg0->f01) == 0 && !(arg0->f30 & 0x02000000)) {
-        if (arg0->f2E >= 6) {
-            arg0->f40 = 0x80;
+    if (func_80049C54((u8 *)fx + 0x1C /* PS1-layout */, (u8 *)fx + 0x1C /* PS1-layout */, D_80117654, fx->f01) == 0 && !(fx->f30 & 0x02000000)) {
+        if (fx->f2E >= 6) {
+            fx->f40 = 0x80;
         } else {
-            arg0->f40 = arg0->f2E * 0x10;
+            fx->f40 = fx->f2E * 0x10;
         }
-        arg0->f18 = 0x2E000000 | ((u32)t->f18 << 16) | ((u32)t->f18 << 8) | t->f18;
+        fx->f18 = 0x2E000000 | ((u32)t->f18 << 16) | ((u32)t->f18 << 8) | t->f18;
         t->f19 = t->f19 + 1;
         if (t->f19 >= 7) {
             t->f19 = 0;
         }
-        arg0->f22 = D_80117644[t->f19 * 2];
-        arg0->f23 = D_80117645[t->f19 * 2];
-        arg0->f24 = arg0->f24 + 2;
+        fx->f22 = D_80117644[t->f19 * 2];
+        fx->f23 = D_80117645[t->f19 * 2];
+        fx->f24 = fx->f24 + 2;
         t->f1A = t->f1A + 1;
         ang = (t->f0 + ((s32)((u32)rsin((u32)(t->f1A & 0x3F) << 6) << 8) >> 12)) & 0xFFF;
-        arg0->f1C = arg0->f1C + ((rsin(ang) * 0x28) >> 12);
-        arg0->f20 = arg0->f20 + ((rcos(ang) * 0x28) >> 12);
+        fx->f1C = fx->f1C + ((rsin(ang) * 0x28) >> 12);
+        fx->f20 = fx->f20 + ((rcos(ang) * 0x28) >> 12);
         t->f4 = (t->f4 + 0x20) & 0xFFF;
-        arg0->f1E = t->f12 + ((rsin(t->f4) * 0x50) >> 12);
-        sp.x = arg0->f1C;
-        sp.y = arg0->f1E;
-        sp.z = arg0->f20;
+        fx->f1E = t->f12 + ((rsin(t->f4) * 0x50) >> 12);
+        sp.x = fx->f1C;
+        sp.y = fx->f1E;
+        sp.z = fx->f20;
         PS1_RESIDUE(sp.w);
-        sp.y = func_80048EA4((u8 *)&sp, D_80117654, 0, arg0->f01);
-        if (sp.y < (s16)arg0->f1E) {
-            arg0->f1E = sp.y;
+        sp.y = func_80048EA4((u8 *)&sp, D_80117654, 0, fx->f01);
+        if (sp.y < (s16)fx->f1E) {
+            fx->f1E = sp.y;
         }
-        func_800341BC((u8 *)arg0 + 0x1C /* PS1-layout */, arg0->f24, 0, 0xA000, arg0->f01, (u8 *)t + 8 /* PS1-layout */, 0x68000010, 0, 0x80);
+        func_800341BC((u8 *)fx + 0x1C /* PS1-layout */, fx->f24, 0, 0xA000, fx->f01, (u8 *)t + 8 /* PS1-layout */, 0x68000010, 0, 0x80);
         t->f8 = 0;
         t->f6 = t->f6 - 1;
         if (t->f6 == 0) {
-            arg0->f08 = arg0->f08 + 1;
+            fx->f08 = fx->f08 + 1;
         }
     } else {
-        arg0->f08 = arg0->f08 + 1;
+        fx->f08 = fx->f08 + 1;
     }
 }
 
