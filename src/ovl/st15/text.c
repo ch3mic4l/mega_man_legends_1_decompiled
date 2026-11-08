@@ -639,14 +639,19 @@ void func_8002F9C4(u8 *, u8 *);
 extern u8 D_80102C54[], D_80102C8C[];
 
 /* Init handler: clears the stage record's scratch state (func_8002F9C4), sets the two flag words at +0x158 and +0x15C, points the stage's two schedule cursors (D_80108504 and D_80108508) at their first entries and steps to the next state (f08). */
+/* FUNCTIONAL: with the plain f158 field store the compiler schedules it after the two cursor stores; the original stores it before them, as with the cast word store (refused 2026-11-04). */
+#ifdef NON_MATCHING
 void func_80100FF0(StgRec *rec) {
     func_8002F9C4((u8 *)rec, NULL);
-    *(u32 *)((u8 *)rec + 0x158) = 0x02000200; /* PS1-layout */
+    rec->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     D_80108504 = PS1_A(D_80102C54);
     D_80108508 = PS1_A(D_80102C8C);
     rec->f08++;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80100FF0);
+#endif
 
 /* If state == 0: func_800322A8(rec, 1, 0), state++. */
 void func_80101064(StgRec *r) {
@@ -1039,6 +1044,8 @@ void func_80101DB4(ObjHdr *h) {
 
 /* Initialises a record: calls func_8002F9C4, writes the f158/f15C constants, calls func_800322A8(rec, 0, 0), sets the pad of the six f180
  * entries to 0x4210 (bit 15 on entry 3), clears f0E/f0F and advances f08. */
+/* FUNCTIONAL: the original clears f0E and f0F with one sh; the two field stores give two sb (cast halfword stores refused 2026-11-04). */
+#ifdef NON_MATCHING
 void func_80101DF8(StgRec *rec) {
     s32 i;
 
@@ -1054,10 +1061,14 @@ void func_80101DF8(StgRec *rec) {
             rec->f180[i].pad = bright;
         }
     }
-    *(u16 *)((u8 *)rec + 0xE) = 0; /* PS1-layout: f0E and f0F as one halfword */
+    rec->f0E = 0;
+    rec->f0F = 0;
     rec->f180[3].pad |= 0x8000;
     rec->f08++;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101DF8);
+#endif
 
 /* Switch on state. Case 0: func_800322A8(rec, 0, 0) and state++. Case 1: nothing. Case 2: f24 +=
  * 0xFFFF0000 (u32 arithmetic). After the switch, always: f0C = (u8)(f0C + 1) and f20 =
