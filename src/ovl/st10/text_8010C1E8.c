@@ -642,10 +642,10 @@ typedef struct {
     u32 f4C;      /* 0x4C */
 } St05Orb;
 PS1_LAYOUT(St05Orb, 0x50);
-#define ORB ((St05Orb *)arg0)
+#define ORB ((St05Orb *)rec)
 extern u8 D_80114970[];
 /* Init: f00 |= 6; when f03 is 0: f44 = f3E, f3E = 0. func_8002F9C4(o, o + 3); the matrix words m[0..7] = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixY(f0F << 6, m); f40 = 0x808080; f10 = the address of D_80114970; f48, f4C = 0; f08++. */
-void func_8010CC4C(StgRec *arg0) {
+void func_8010CC4C(StgRec *rec) {
     /* unused frame slot shared with the sibling functions func_8010D818 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: 16 bytes of locals in the original (frame 0x28) */
     s32 h;
@@ -746,7 +746,10 @@ void func_8010CE84(StgRec *obj) {
 
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
-/* The same function as st05's func_80128DE8 (identical asm: tools/families.py). */
+/* Controls the player for a scene: once the player's action ends (func_80042238), starts the scene chosen
+ * by func_8010D608 (func_80063BC8 or func_8005C150, some values also func_8001DA8C), and releases the
+ * player (func_80042314) and resets this object when it finishes (mask 0x08000000 of D_80098A58).
+ * The same function as st05's func_80128DE8 (identical asm: tools/families.py). */
 void func_8010CF28(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s8 v; /* signed byte as the original loads it; an s32 changes 25 lines (4 bytes shorter) */

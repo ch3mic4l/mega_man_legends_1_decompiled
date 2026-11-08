@@ -1334,7 +1334,7 @@ void func_80102568(StgRec *obj) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801028DC(StgRec *rec) {
-    StgSub *s2 = &rec->sub;
+    StgSub *sub = &rec->sub;
     s32 hit;
     s16 d;
     u8 st;
@@ -1375,7 +1375,7 @@ turn: /* shared: snap back to the saved position and half-turn */
         ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         rec->f56 = (rec->f56 + 0x800) & 0xFFF;
     }
-    if ((*(u16 *)((u8 *)s2 + 2) /* PS1-layout */ & 0x1FF) == 0) {
+    if ((*(u16 *)((u8 *)sub + 2) /* PS1-layout */ & 0x1FF) == 0) {
         rec->f09 = 1;
         *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: halfword store over state and f0B */
     }
@@ -1384,14 +1384,14 @@ turn: /* shared: snap back to the saved position and half-turn */
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_801028DC);
 #endif
 
-/* Returns 1. Damage s2 is the low 24 bits (mask 0x00FFFFFF) of the word at +0x35C; when it is nonzero:
- * if mask 0x38000000 of that word is set: fB2 = f6E, f6E -= s2 (kept in a u16); if f6E
- * (as s16) is then <= 0: fB2 = f6E = -1, mask 0x0C cleared in the halfword at +0x348, s2 = the
+/* Returns 1. Damage amount is the low 24 bits (mask 0x00FFFFFF) of the word at +0x35C; when it is nonzero:
+ * if mask 0x38000000 of that word is set: fB2 = f6E, f6E -= amount (kept in a u16); if f6E
+ * (as s16) is then <= 0: fB2 = f6E = -1, mask 0x0C cleared in the halfword at +0x348, amount = the
  * byte at +0x19 of the record whose address the table D_80098844 holds at f02, up to four
  * func_80031618 effect records (kind 1, f2 0x83, f3 3, f1C/f1E/f20 from f180[D_8010CEB4[i]]
  * vx/vy/vz with f1E lowered by i * 0xC; the loop stops when the call returns NULL), then f09 = 3
  * and the halfword at +0xA = 0. Next, still inside mask 0x38000000: when mask 0x08 of the halfword
- * at +0x348 is set: the halfword at +0x352 += s2 and, when mask 0x20000000 of the word at +0x35C
+ * at +0x348 is set: the halfword at +0x352 += amount and, when mask 0x20000000 of the word at +0x35C
  * is set or that halfword (as s16) >= the same +0x19 byte: func_8001A050(0xA2, &pos), r =
  * func_80031F84(...), f56 = r + 0x800, f09 = 1 if r has any of mask 0xFFFF0000 else 2, the +0x352
  * halfword = 0; then the halfword at +0xA = 0 regardless. When mask 0x08 is clear:
@@ -1399,25 +1399,25 @@ INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_801028DC);
  * func_8001A050(0xA3, &pos). */
 s32 func_80102A60(StgRec *rec) {
     StgDamageTail *t = (StgDamageTail *)((u8 *)rec + 0x348); /* PS1-layout */
-    s32 s2;
+    s32 amount;
     s16 i; /* matching form: a narrow loop index (an s32 index changes 59 lines: sign extension and register allocation) */
     u16 nw;
     StgFx *fx;
     s32 r;
 
-    s2 = *(u32 *)((u8 *)rec + 0x35C) /* PS1-layout */ & ((1u << 24) - 1);
-    if (s2 != 0) {
+    amount = *(u32 *)((u8 *)rec + 0x35C) /* PS1-layout */ & ((1u << 24) - 1);
+    if (amount != 0) {
         if (*(u32 *)((u8 *)rec + 0x35C) /* PS1-layout */ & 0x38000000) {
             /* matching form: `rec->f6E` read twice (cached in a local: 13 differing lines, 600 -> 604 B) */
             rec->fB2 = rec->f6E;
-            nw = rec->f6E - s2;
+            nw = rec->f6E - amount;
             rec->f6E = nw;
             if ((s16)nw <= 0) {
                 rec->fB2 = -1;
                 rec->f6E = -1;
                 rec->sub.flags = rec->sub.flags & 0xFFF3;
                 i = 0;
-                s2 = PS1_P(u8, *PS1_P(u32, D_80098844 + rec->f02 * 4))[0x19]; /* PS1-layout */
+                amount = PS1_P(u8, *PS1_P(u32, D_80098844 + rec->f02 * 4))[0x19]; /* PS1-layout */
                 do {
                     fx = (StgFx *)func_80031618();
                     if (fx == NULL) {
@@ -1436,7 +1436,7 @@ s32 func_80102A60(StgRec *rec) {
             }
             if (((StgSub *)t)->flags & 8) {
                 /* matching form: `t->fA` read twice (cached in a local: 7 differing lines, 600 -> 604 B) */
-                t->fA = t->fA + s2;
+                t->fA = t->fA + amount;
                 if ((*(u32 *)((u8 *)t + 0x14) /* PS1-layout */ & 0x20000000) || ((s16)t->fA >= PS1_P(u8, *PS1_P(u32, D_80098844 + rec->f02 * 4))[0x19] /* PS1-layout */)) {
                     func_8001A050(0xA2, &rec->pos);
                     r = func_80031F84(&rec->pos, (u8 *)t + 0x1C /* PS1-layout */, rec->f56, 0);

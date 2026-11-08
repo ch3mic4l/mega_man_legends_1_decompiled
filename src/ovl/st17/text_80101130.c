@@ -164,37 +164,37 @@ extern u8 D_800C4C50;
 /* Init: f00 |= 2. By D_800C4C50: 0: f58 = 0x20; 5: mode 1 and func_80101990(rec); 7: mode 2 and func_80101990(rec); 0xA: mode 3 and f58 = 0x40.
  * Then pos = (0, -0x1F40, 0), f09 = mode + 1, func_8002F9EC(rec, rec + 3), f158/f15C/f15E = 0x02000200/0x200/0x4210, func_800322A8(rec, 0, 0). */
 #ifdef NON_MATCHING
-void func_80101534(StgRec *arg0) {
+void func_80101534(StgRec *rec) {
     s32 mode = 0;
 
-    arg0->f00 |= 2;
+    rec->f00 |= 2;
     switch (D_800C4C50) {
     case 0:
-        arg0->f58 = 0x20;
+        rec->f58 = 0x20;
         break;
     case 5:
         mode = 1;
-        func_80101990(arg0);
+        func_80101990(rec);
         break;
     case 7:
         mode = 2;
-        func_80101990(arg0);
+        func_80101990(rec);
         break;
     case 0xA:
         mode = 3;
-        arg0->f58 = 0x40;
+        rec->f58 = 0x40;
         break;
     }
-    arg0->pos.y = -0x1F40;
-    arg0->pos.x = 0;
-    arg0->pos.z = 0;
-    arg0->f09 = mode + 1;
-    func_8002F9EC((u8 *)arg0, (u8 *)arg0 + 0x3 /* PS1-layout */);
-    arg0->f158 = 0x02000200;
+    rec->pos.y = -0x1F40;
+    rec->pos.x = 0;
+    rec->pos.z = 0;
+    rec->f09 = mode + 1;
+    func_8002F9EC((u8 *)rec, (u8 *)rec + 0x3 /* PS1-layout */);
+    rec->f158 = 0x02000200;
     /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
-    arg0->f15E = 0x4210;
-    func_800322A8((u8 *)arg0, 0, 0);
+    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout */
+    rec->f15E = 0x4210;
+    func_800322A8((u8 *)rec, 0, 0);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_80101534);

@@ -2221,32 +2221,29 @@ void func_8011C060(void *src) {
     }
 }
 
-extern u8 D_8012B224[];
+typedef struct { u8 u, v; } St06TexUV;
+PS1_LAYOUT(St06TexUV, 2);
+extern St06TexUV D_8012B224[];
 u32 *func_8002D464(void);
+typedef struct { u8 pad[0xD4]; struct { u32 xy0, xy1; } quad[4]; } St06QuadRec; /* PS1-layout, partial */
+PS1_LAYOUT(St06QuadRec, 0xF4);
 
-/* Fills four packets taken from func_8002D464, one per entry i = 0..3: fixed word +0x04 0x2E808080 and +0x18 0x14, the words at obj + 0xD4 + 8*i and
- * +0xD8 + 8*i copied to +0x08 and +0x10, and the coordinate pair (u, v) = (D_8012B224[2*i], D_8012B224[2*i + 1]) packed as u/v and u+0x1F/v+0x1F into
- * +0x0C, +0x14, +0x1C and +0x24 (a textured quad whose corners are 0x1F apart; word +0x20 is left alone). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 8 lines off the asm, same size: only the s2/s3 allocation of the table index and the record
- * pointer differs (the 224 B family, docs/hard-m7-stagefam6.md). */
-void func_8011C0CC(u8 *obj) {
+/* Fills four textured-quad packets: the screen words come from the record's four quads at 0xD4,
+ * the texture corners from the overlay's u/v table (a 0x1F-texel square per quad). Same as st19 func_80109A38. */
+void func_8011C0CC(u8 *rec) {
     u32 *packet;
+    St06QuadRec *obj = (St06QuadRec *)rec;
     s32 count;
-    u32 idx;
     u32 u;
     u32 v;
-    u32 entry;
 
-    for (count = 0, idx = 0; count < 4; count++) {
-        u = D_8012B224[idx];
-        v = D_8012B224[idx + 1];
-        idx += 2;
+    for (count = 0; count < 4; count++) {
+        u = D_8012B224[count].u;
+        v = D_8012B224[count].v;
         packet = func_8002D464();
         packet[1] = 0x2E808080;
-        entry = PS1_A(obj) + count * 8; /* PS1-layout: four two-word entries from record offset 0xD4, stride 8 */
-        packet[2] = *PS1_P(u32, entry + 0xD4);
-        packet[4] = *PS1_P(u32, entry + 0xD8);
+        packet[2] = obj->quad[count].xy0;
+        packet[4] = obj->quad[count].xy1;
         packet[3] = 0x3D480000 | (v << 8) | u;
         packet[5] = 0x2E0000 | (v << 8) | (u + 0x1F);
         packet[7] = ((v + 0x1F) << 8) | u;
@@ -2254,9 +2251,6 @@ void func_8011C0CC(u8 *obj) {
         packet[6] = 0x14;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011C0CC);
-#endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_8012B674 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void func_8011C1AC(ObjHdr *hdr) {

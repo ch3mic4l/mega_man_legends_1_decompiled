@@ -643,7 +643,7 @@ void func_80100EA4(StgRec *obj) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80101218(StgRec *rec) {
-    StgSub *s2 = &rec->sub;
+    StgSub *sub = &rec->sub;
     s32 hit;
     s16 d;
     u8 st;
@@ -684,7 +684,7 @@ turn: /* shared: snap back to the saved position and half-turn */
         ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         rec->f56 = (rec->f56 + 0x800) & 0xFFF;
     }
-    if ((*(u16 *)((u8 *)s2 + 2) /* PS1-layout */ & 0x1FF) == 0) {
+    if ((*(u16 *)((u8 *)sub + 2) /* PS1-layout */ & 0x1FF) == 0) {
         rec->f09 = 1;
         *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: halfword store over state and f0B */
     }
@@ -695,13 +695,13 @@ INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_80101218);
 
 extern u8 D_80109C5C[4];
 
-/* Always returns 1. With s2 = the word at +0x35C & 0x00FFFFFF, does nothing more when s2 is 0.
- * Otherwise, when mask 0x38000000 of that word is set, sets fB2 = f6E and f6E = f6E - s2; when the
+/* Always returns 1. With amount = the word at +0x35C & 0x00FFFFFF, does nothing more when amount is 0.
+ * Otherwise, when mask 0x38000000 of that word is set, sets fB2 = f6E and f6E = f6E - amount; when the
  * new f6E is <= 0 (as an s16) it sets fB2 and f6E to -1, clears mask 0x000C of the sub flags,
- * reloads s2 from byte 0x19 of the table entry D_80098844[f02], spawns up to four effects with
+ * reloads amount from byte 0x19 of the table entry D_80098844[f02], spawns up to four effects with
  * func_80031618 (kind 1, f2 0x83, f3 3, positions from f180[D_80109C5C[i]] with y lowered by i *
  * 0xC, stopping when it returns NULL) and sets f09 = 3 and the halfword over state and f0B to 0.
- * Then, when mask 0x0008 of the sub flags is set, it adds s2 to the halfword fA of the group; when
+ * Then, when mask 0x0008 of the sub flags is set, it adds amount to the halfword fA of the group; when
  * the word at +0x14 of the group has mask 0x20000000 or fA >= that table byte, it calls
  * func_8001A050(0xA2, &pos), sets f56 = func_80031F84(&pos, group + 0x1C, f56, 0) + 0x800, f09 = 1
  * when the upper halfword of that result is non-zero and 2 otherwise, and sets fA = 0; the state
@@ -711,27 +711,27 @@ extern u8 D_80109C5C[4];
  * calls func_8001A050(0xA3, &pos). */
 s32 func_8010139C(StgRec *obj) {
     StgDamageTail *t = (StgDamageTail *)((u8 *)obj + 0x348); /* PS1-layout */
-    s32 s2;
+    s32 amount;
     s16 i; /* matching form: a narrow loop index (an s32 index changes 59 lines: sign extension and register allocation) */
     u16 nw;
     StgFx *fx;
     s32 r;
 
-    s2 = *(u32 *)((u8 *)obj + 0x35C) /* PS1-layout */ & ((1u << 24) - 1);
-    if (s2 != 0) {
+    amount = *(u32 *)((u8 *)obj + 0x35C) /* PS1-layout */ & ((1u << 24) - 1);
+    if (amount != 0) {
         if (*(u32 *)((u8 *)obj + 0x35C) /* PS1-layout */ & 0x38000000) {
             /* NEEDED (formlint plain variants): reread obj->f6E x2 cached in a new local of the
              * field's own type: 13 differing lines, size 600 -> 604 B.
              */
             obj->fB2 = obj->f6E;
-            nw = obj->f6E - s2;
+            nw = obj->f6E - amount;
             obj->f6E = nw;
             if ((s16)nw <= 0) {
                 obj->fB2 = -1;
                 obj->f6E = -1;
                 obj->sub.flags = obj->sub.flags & 0xFFF3;
                 i = 0;
-                s2 = PS1_P(u8, *PS1_P(u32, D_80098844 + obj->f02 * 4))[0x19]; /* PS1-layout */
+                amount = PS1_P(u8, *PS1_P(u32, D_80098844 + obj->f02 * 4))[0x19]; /* PS1-layout */
                 do {
                     fx = (StgFx *)func_80031618();
                     if (fx == NULL) {
@@ -753,7 +753,7 @@ s32 func_8010139C(StgRec *obj) {
                 /* NEEDED (formlint plain variants): reread t->fA x2 cached in a new local of the
                  * field's own type: 7 differing lines, size 600 -> 604 B.
                  */
-                t->fA = t->fA + s2;
+                t->fA = t->fA + amount;
                 if ((*(u32 *)((u8 *)t + 0x14) /* PS1-layout */ & 0x20000000) || ((s16)t->fA >= PS1_P(u8, *PS1_P(u32, D_80098844 + obj->f02 * 4))[0x19] /* PS1-layout */)) {
                     func_8001A050(0xA2, &obj->pos);
                     r = func_80031F84(&obj->pos, (u8 *)t + 0x1C /* PS1-layout */, obj->f56, 0);

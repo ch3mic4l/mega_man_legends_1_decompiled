@@ -241,39 +241,39 @@ void func_80103168(StgRec *r, u8 *unused, s16 *counters) {
 }
 
 
-/* State handler, switch on f09 (counter *arg2). Phases 0-1: fAC = 2, *arg2 = 0, then 0xC passes
- * of func_8002FEA4(rec, 0x80, 0, 0), else f09++. Phases 2-3: fAC = 1, *arg2 = 0, then 6 passes
- * of f56 = (u16)(f56 - 0x80) with func_8002FEA4(rec, 0x40, 0, 0); after them arg1[7] = 1, *arg2
+/* State handler, switch on f09 (*counters counts the passes). Phases 0-1: fAC = 2, *counters = 0, then 0xC passes
+ * of func_8002FEA4(rec, 0x80, 0, 0), else f09++. Phases 2-3: fAC = 1, *counters = 0, then 6 passes
+ * of f56 = (u16)(f56 - 0x80) with func_8002FEA4(rec, 0x40, 0, 0); after them owner_bytes[7] = 1, *counters
  * = 0, f09 = 0 and f08++. */
-void func_80103384(StgRec *r, u8 *arg1, s16 *arg2) {
+void func_80103384(StgRec *r, u8 *owner_bytes, s16 *counters) {
     switch (r->f09) {
     case 0:
         r->fAC = 2;
-        *arg2 = 0;
+        *counters = 0;
         r->f09++;
         /* fallthrough */
     case 1:
-        if (*arg2 < 0xC) {
+        if (*counters < 0xC) {
             func_8002FEA4((u8 *)r, 0x80, 0, 0);
-            *arg2 = (u16) *arg2 + 1;
+            *counters = (u16) *counters + 1;
             return;
         }
         r->f09++;
         return;
     case 2:
         r->fAC = 1;
-        *arg2 = 0;
+        *counters = 0;
         r->f09++;
         /* fallthrough */
     case 3:
-        if (*arg2 < 6) {
+        if (*counters < 6) {
             r->f56 = (u16) (r->f56 - 0x80);
             func_8002FEA4((u8 *)r, 0x40, 0, 0);
-            *arg2 = (u16) *arg2 + 1;
+            *counters = (u16) *counters + 1;
             return;
         }
-        arg1[7] = 1;
-        *arg2 = 0;
+        owner_bytes[7] = 1; /* PS1-layout: owner byte block +7 */
+        *counters = 0;
         r->f09 = 0;
         r->f08++;
         return;

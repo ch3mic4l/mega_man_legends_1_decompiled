@@ -164,12 +164,12 @@ void func_80100684(StgRec *unused) {}
 
 /* PS1-layout: a random halfword at +0x432 (beyond StgRec's end). */
 void func_8010068C(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    arg0->f15E = 0x4210;
-    *(s16 *)&((u8 *)arg0)[0x432] = (s16)rand(); /* PS1-layout: the unnamed bytes at 0x432 (pad3B4) */
-    PS1_FN(StgFn, D_80114A68[arg0->f08])(arg0);
+    StgRec *rec = (StgRec *)h;
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    rec->f15E = 0x4210;
+    *(s16 *)&((u8 *)rec)[0x432] = (s16)rand(); /* PS1-layout: the unnamed bytes at 0x432 (pad3B4) */
+    PS1_FN(StgFn, D_80114A68[rec->f08])(rec);
 }
 
 void Hud_row_take(u8 *, s32, s32, s32, s32);
@@ -1463,13 +1463,13 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80102B54);
 
 /* PS1-layout: a table of 10-byte rows indexed by the byte at +0x438; the halfwords at +0x14, +0x18, +0x420 and +0x424 are set from
  * the rows, and the words at +0x1C and +0x20 from the halfwords at +0x14 and +0x16 (shifted up by 16). */
-void func_80102D5C(u8 *arg0) {
-    *(u16 *)&arg0[0x14] = *(u16 *)&D_80114AB0[arg0[0x438] * 10]; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-    *(u16 *)&arg0[0x18] = *(u16 *)&D_80114AB2[arg0[0x438] * 10]; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-    *(u32 *)&arg0[0x20] = (u32)*(s16 *)&arg0[0x16] << 0x10; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-    *(u32 *)&arg0[0x1C] = (u32)*(s16 *)&arg0[0x14] << 0x10; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-    *(s16 *)&arg0[0x420] = (s16)(*(u16 *)&arg0[0x14] + *(u16 *)&D_80114AB4[arg0[0x438] * 10]); /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-    *(s16 *)&arg0[0x424] = (s16)(*(u16 *)&arg0[0x18] + *(u16 *)&D_80114AB6[arg0[0x438] * 10]); /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
+void func_80102D5C(u8 *rec) {
+    *(u16 *)&rec[0x14] = *(u16 *)&D_80114AB0[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
+    *(u16 *)&rec[0x18] = *(u16 *)&D_80114AB2[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
+    *(u32 *)&rec[0x20] = (u32)*(s16 *)&rec[0x16] << 0x10; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
+    *(u32 *)&rec[0x1C] = (u32)*(s16 *)&rec[0x14] << 0x10; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
+    *(s16 *)&rec[0x420] = (s16)(*(u16 *)&rec[0x14] + *(u16 *)&D_80114AB4[rec[0x438] * 10]); /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
+    *(s16 *)&rec[0x424] = (s16)(*(u16 *)&rec[0x18] + *(u16 *)&D_80114AB6[rec[0x438] * 10]); /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
 }
 
 /* PS1-layout: the halfword at +0x56 advances by +0x426 (masked to 12 bits); the halfwords at +0x14 and +0x18 are +0x420 and +0x424
