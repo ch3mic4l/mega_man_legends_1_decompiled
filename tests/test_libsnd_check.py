@@ -426,3 +426,148 @@ def test_replay_applies_sample_sizes_before_open(tmp_path):
     r = subprocess.run([str(PROGRAM), "--replay", str(replay_in), str(replay_out)], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     assert lc.parse_results(replay_out.read_text()) == {1: 3, 2: 0x28C00}
+
+
+# The bank replay (D9 S12) on a built-in bank and score, as pc_sndtest's own test_replay_synthetic builds them: one tone (VAG 1,
+# 64 bytes), one SEP record that keys note 60 on at delta 0, off 2 ticks later, and ends 2 ticks after that. Natively voice 0 keys
+# on in tick 1 and off in tick 2, and the sequence ends in tick 4.
+def put(b, off, v, n):
+    b[off:off + n] = v.to_bytes(n, "little")
+
+
+def bank_vh():
+    vh = bytearray(0xC20)
+    vh[0:4] = b"pBAV"
+    put(vh, 12, 0xC20 + 64, 4)
+    put(vh, 18, 1, 2)
+    put(vh, 22, 1, 2)
+    vh[24], vh[25], vh[0x20], vh[0x21], vh[0x24] = 127, 64, 1, 127, 64
+    t = 0x820
+    vh[t + 2], vh[t + 3], vh[t + 4], vh[t + 7], vh[t + 12], vh[t + 13] = 127, 64, 60, 127, 2, 12
+    put(vh, t + 22, 1, 2)
+    put(vh, 0xA22, 8, 2)
+    return bytes(vh)
+
+
+def bank_sep():
+    events = bytes([0, 0x90, 60, 127, 2, 60, 0, 2, 0xFF, 0x2F, 0])
+    r = bytearray(13)
+    r[3], r[4], r[5], r[6], r[7], r[8], r[12] = 60, 0x0F, 0x42, 0x40, 4, 2, len(events)
+    return b"pQES\0\0" + bytes(r) + events
+
+
+BANK_VAB = {"seq": 1, "id": 0, "head": 0x80100000, "form_ok": True, "ver": 7, "fsize": 0xC20 + 64, "ps": 1, "ts": 1, "vs": 1,
+            "vagtab": 0xA20, "vagsum8": 64, "vagn": 1, "hsize": 0xC20, "changed": 0, "ranges": []}
+
+
+def key(seq, ra, mask):
+    k = c(seq, "SpuSetKey", (1 if ra != lc.SEP_RA_TICK_OFF else 0, mask, 0, 0), side="lib")
+    k["ra"] = ra
+    return k
+
+
+def bank_doc(off2=1, eos=(1, 1, 1, 0)):
+    """The recording the native replay reproduces: tick N is the pair (key off, key on) of library SpuSetKey calls, a game SsIsEos
+    poll after each tick (`eos` its answers); `off2` the recorded key-off mask of tick 2."""
+    calls = [c(1, "SsVabOpenHeadSticky", (0x80100000, 0, 0x2000, 0), v0=0),
+             c(2, "SsSetTableSize", (0, 4, 4, 0)),
+             c(3, "SsSetReservedVoice", (3, 0, 0, 0), v0=3),
+             c(4, "SsSepOpen", (0x80150000, 0, 1, 0), v0=0),
+             c(6, "SsSepPlay", (0, 0, 1, 1))]
+    offs, ons = (0, off2, 0, 0), (1, 0, 0, 0)
+    seq = 10
+    for i in range(4):
+        calls += [key(seq, lc.SEP_RA_TICK_OFF, offs[i]), key(seq + 1, lc.SEP_RA_TICK_ON, ons[i]),
+                  c(seq + 2, "SsIsEos", (0, 0, 0, 0), v0=eos[i])]
+        seq += 3
+    return {"schema": 1, "calls": calls, "vabs": [dict(BANK_VAB)]}
+
+
+def run_bank(monkeypatch, capsys, tmp_path, document, ack=None, *extra):
+    work = ROOT / "build" / "pc" / "libsnd-pytest"
+    work.mkdir(parents=True, exist_ok=True)
+    (work / "libsnd.json").write_text(json.dumps(document))
+    a = tmp_path / "ack.yaml"
+    # The returns replay has no ticks, so its last SsIsEos still answers 1 (playing); the bank replay is the one that judges it.
+    a.write_text(yaml.safe_dump(dict(ack or {}, functions={"SsIsEos": {"reason": "t", "count": 1, "ours": 1, "redux": [0]}})))
+    files = {lc.bank_name(BANK_VAB): bank_vh(), lc.score_name(document["calls"][3]): bank_sep()}
+    monkeypatch.setattr(lc, "bank_files", lambda d: (files, ""))
+    rc = lc.main(["--no-build", "--json", str(work / "libsnd.json"), "--out", str(work), "--acknowledged", str(a), *extra])
+    return rc, capsys.readouterr().out
+
+
+@needs_program
+def test_the_bank_replay_passes_a_recording_it_reproduces(monkeypatch, capsys, tmp_path):
+    rc, out = run_bank(monkeypatch, capsys, tmp_path, bank_doc())
+    assert rc == 0 and "pc-libsnd: PASS" in out and "DIFF" not in out, out
+    assert "natural ends recorded: 1" in out
+
+
+@needs_program
+def test_a_dropped_key_off_fails_the_command(monkeypatch, capsys, tmp_path):
+    rc, out = run_bank(monkeypatch, capsys, tmp_path, bank_doc(off2=0))
+    assert rc == 1 and "pc-libsnd: FAIL" in out and "DIFF   bank libsnd tick: 1 difference(s)" in out, out
+
+
+@pytest.mark.parametrize("eos", [(1, 0, 0, 0), (1, 1, 0, 0), (1, 1, 1, 1)])
+@needs_program
+def test_an_eos_one_tick_off_fails_the_command(monkeypatch, capsys, tmp_path, eos):
+    rc, out = run_bank(monkeypatch, capsys, tmp_path, bank_doc(eos=eos))
+    assert rc == 1 and "pc-libsnd: FAIL" in out and "DIFF   bank libsnd eos:" in out, out
+
+
+@needs_program
+def test_the_bank_diagnostic_reports_and_passes(monkeypatch, capsys, tmp_path):
+    rc, out = run_bank(monkeypatch, capsys, tmp_path, bank_doc(off2=0), None, "--bank-diagnostic")
+    assert rc == 0 and "INFO   bank libsnd tick: 1 difference(s)" in out and "DIFF" not in out, out
+
+
+@needs_program
+def test_a_bank_entry_acknowledges_its_exact_identities_only(monkeypatch, capsys, tmp_path):
+    good = {"count": 1, "digest": lc.bank_digest(["tick 2"]), "reason": "test"}
+    rc, out = run_bank(monkeypatch, capsys, tmp_path, bank_doc(off2=0), {"bank": {"libsnd": {"tick": good}}})
+    assert rc == 0 and "ACK    bank libsnd tick: 1" in out, out
+    bad = dict(good, digest=lc.bank_digest(["tick 3"]))
+    rc, out = run_bank(monkeypatch, capsys, tmp_path, bank_doc(off2=0), {"bank": {"libsnd": {"tick": bad}}})
+    assert rc == 1 and "DIFF   bank libsnd tick" in out, out
+    rc, out = run_bank(monkeypatch, capsys, tmp_path, bank_doc(), {"bank": {"libsnd": {"tick": good}}})
+    assert rc == 0 and "no longer differs" in out, out
+
+
+def trace_of(voices=(), attrs=(), plays=()):
+    return {"ticks": [], "voices": list(voices), "attrs": list(attrs), "plays": list(plays), "eos_wants": [], "summary": None}
+
+
+def voice_doc(addr=0x1010, pitch=0x1000):
+    d = {"schema": 2, "calls": [key(1, lc.SEP_RA_TICK_OFF, 0), key(2, lc.SEP_RA_TICK_ON, 1)],
+         "keys": [{"frame": 5, "on": True, "mask": 1, "inner": 2, "pc": 0}],
+         "voices": [{"frame": 5, "voice": 0, "key": 0, "vl": 0x3FFF, "vr": 0x3FFF, "pitch": pitch, "addr": addr, "adsr1": 0x80FF,
+                     "adsr2": 0x1FC0, "repeat": 0}]}
+    return d
+
+
+NATIVE_VOICE = (1, 0, 0x1010, 0x1000, 0x80FF, 0x1FC0, 0x3FFF, 0x3FFF)
+
+
+@pytest.mark.parametrize("addr,pitch,n", [(0x1010, 0x1000, 0), (0x1020, 0x1000, 1), (0x1010, 0x0800, 1)])
+def test_a_sequencer_voice_differing_only_in_address_or_pitch_is_a_diff(addr, pitch, n):
+    diffs, notes = lc.bank_diffs(voice_doc(addr, pitch), trace_of([NATIVE_VOICE]), {})
+    assert [d[:2] for d in diffs] == [("voice", "tick 1 voice 0")] * n
+    assert "sequencer voices compared: 1" in notes[0]
+
+
+def test_an_se_whose_programmed_start_differs_from_the_requested_address_is_a_diff():
+    x = {"seq": 7, "on": 1, "addr": 0x1010, "start": 0x1010, "pitch": 0x1000, "adsr1": 0x80FF, "adsr2": 0x1FC0, "vl": 0x3FFF,
+         "vr": 0x3FFF, "want_on": 1, "want_addr": 0x1010, "want_start": 0x1000, "want_pitch": 0x1000, "want_adsr1": 0x80FF,
+         "want_adsr2": 0x1FC0, "want_vl": 0x3FFF, "want_vr": 0x3FFF, "bad": True}
+    diffs, _ = lc.bank_diffs({"calls": []}, trace_of(attrs=[x]), {})
+    assert [d[:2] for d in diffs] == [("se", "call 7")] and "start 1010" in diffs[0][2] and "start 1000" in diffs[0][2]
+
+
+def test_a_stop_between_polls_is_not_a_natural_end():
+    calls = [c(1, "SsSepPlay", (0, 0, 1, 1)), key(2, lc.SEP_RA_TICK_ON, 0), c(3, "SsIsEos", v0=1),
+             key(4, lc.SEP_RA_TICK_ON, 0), c(5, "SsIsEos", v0=0)]
+    assert lc.eos_transitions({"calls": calls}) == [(0, 0, 1, 2, 5)]
+    stopped = calls[:4] + [c(4, "SsSepStop", (0, 0, 0, 0))] + calls[4:]
+    stopped[4]["seq"] = 4.5
+    assert lc.eos_transitions({"calls": stopped}) == []

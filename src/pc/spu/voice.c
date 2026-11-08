@@ -269,6 +269,15 @@ void pc_spu_key_off(u32 mask) {
     }
 }
 
+int pc_spu_voice_regs(int v, PcSpuVoice *p) {
+    if (!voice_ok(v) || p == NULL) {
+        return -1;
+    }
+    *p = voices[v].reg;
+    p->set = PC_SPU_SET_ALL;
+    return 0;
+}
+
 PcSpuVoiceState pc_spu_voice_state(int v) {
     PcSpuVoiceState st;
 

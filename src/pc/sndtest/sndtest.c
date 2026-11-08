@@ -948,7 +948,8 @@ static int replay_tick(FILE *trace, unsigned tick, u32 want_off, u32 want_on) {
 }
 
 /* replay(IN, OUT, DIR, TRACE): DIR (the --bank directory) or NULL; TRACE (--trace) or NULL. With DIR the scores and heads are the
- * bytes `load` lines copy in, not the synthetic ones. */
+ * bytes `load` lines copy in, not the synthetic ones. 0, 1 when a `tick`, `attr` or `eos` expectation differs (the trace names
+ * each), 2 for a setup error. */
 static int replay(const char *in_path, const char *out_path, const char *bank_dir, const char *trace_path) {
     FILE *in = fopen(in_path, "r"), *out = fopen(out_path, "w"), *trace = trace_path ? fopen(trace_path, "w") : NULL;
     char line[512];
@@ -958,7 +959,7 @@ static int replay(const char *in_path, const char *out_path, const char *bank_di
     s32 last_vag_addr = 0;
     SpuVoiceAttrRecord next_attr = {0};
     int have_attr = 0;
-    u32 want_attr_addr = 0;
+    u32 want_attr_addr = 0, want_attr_start = 0;
     unsigned want_eos[64][3];
     int eos_wants = 0, eos_bad = 0;
 
@@ -974,7 +975,8 @@ static int replay(const char *in_path, const char *out_path, const char *bank_di
     pc_spu_observe_keys(replay_keys);
     while (fgets(line, sizeof(line), in)) {
         {
-            unsigned addr, size, tick, want_off, want_on, mask, pitch, adsr1, adsr2, vl, vr, want_addr;
+            unsigned addr, size, tick, want_off, want_on, mask, pitch, adsr1, adsr2, vl, vr, want_addr, start;
+            int nf;
             unsigned long off;
             char file[256];
 
@@ -1009,9 +1011,12 @@ static int replay(const char *in_path, const char *out_path, const char *bank_di
                 ticks++;
                 continue;
             }
-            if (sscanf(line, "attr %x %x %x %x %x %x %x", &mask, &want_addr, &pitch, &adsr1, &adsr2, &vl, &vr) == 7) {
+            nf = sscanf(line, "attr %x %x %x %x %x %x %x %x", &mask, &want_addr, &pitch, &adsr1, &adsr2, &vl, &vr, &start);
+            if (nf == 7 || nf == 8) {
                 /* The record SpuSetKeyOnWithAttr gets: the voice bits the library's key write showed, the game's one field mask, the
-                 * address the native SsUtGetVagAddr last returned (the game passes that value on), the other fields as recorded. */
+                 * address the native SsUtGetVagAddr last returned (the game passes that value on), the other fields as recorded.
+                 * ADDR is the recorded SsUtGetVagAddr return; START (optional, bytes) the start register the recording saw the key
+                 * on program, else ADDR rounded down to the register's unit. The programmed start and pitch must equal them. */
                 memset(&next_attr, 0, sizeof(next_attr));
                 next_attr.voice = mask;
                 next_attr.mask = SPU_ATTR_VOL_L | SPU_ATTR_VOL_R | SPU_ATTR_PITCH | SPU_ATTR_ADDR | SPU_ATTR_ADSR1 | SPU_ATTR_ADSR2;
@@ -1022,6 +1027,7 @@ static int replay(const char *in_path, const char *out_path, const char *bank_di
                 next_attr.adsr1 = (u16)adsr1;
                 next_attr.adsr2 = (u16)adsr2;
                 want_attr_addr = want_addr;
+                want_attr_start = nf == 8 ? start : want_addr & ~(PC_SPU_ADDR_ALIGN - 1u);
                 have_attr = 1;
                 continue;
             }
@@ -1131,6 +1137,7 @@ static int replay(const char *in_path, const char *out_path, const char *bank_di
             case PC_SND_SpuSetKeyOnWithAttr:
                 if (have_attr) {
                     PcSpuVoiceState st;
+                    PcSpuVoice reg = {0};
                     int v, bad;
 
                     replay_on[0] = 0;
@@ -1138,11 +1145,16 @@ static int replay(const char *in_path, const char *out_path, const char *bank_di
                     for (v = 0; v < 24 && !(next_attr.voice >> v & 1); v++) {
                     }
                     st = pc_spu_voice_state(v);
-                    bad = replay_on[0] != next_attr.voice || next_attr.addr != want_attr_addr;
+                    pc_spu_voice_regs(v, &reg);
+                    bad = replay_on[0] != next_attr.voice || next_attr.addr != want_attr_addr || reg.start != want_attr_start ||
+                          reg.pitch != next_attr.pitch;
                     if (trace) {
-                        fprintf(trace, "attr %u on %06x addr %x current %x%s want on %06x addr %x\n", seq, (unsigned)replay_on[0],
-                                (unsigned)next_attr.addr, (unsigned)st.current, bad ? " mismatch" : "",
-                                (unsigned)next_attr.voice, want_attr_addr);
+                        fprintf(trace, "attr %u on %06x addr %x start %x pitch %x adsr1 %04x adsr2 %04x vl %x vr %x current %x%s "
+                                "want on %06x addr %x start %x pitch %x adsr1 %04x adsr2 %04x vl %x vr %x\n", seq,
+                                (unsigned)replay_on[0], (unsigned)next_attr.addr, (unsigned)reg.start, reg.pitch, reg.adsr1,
+                                reg.adsr2, reg.vol_l, reg.vol_r, (unsigned)st.current, bad ? " mismatch" : "",
+                                (unsigned)next_attr.voice, want_attr_addr, want_attr_start, next_attr.pitch, next_attr.adsr1,
+                                next_attr.adsr2, (u16)next_attr.left, (u16)next_attr.right);
                     }
                     attrs++;
                     attr_bad += bad;
@@ -1195,7 +1207,7 @@ static int replay(const char *in_path, const char *out_path, const char *bank_di
                attr_bad, eos_wants, eos_bad);
     }
     printf("\n");
-    return 0;
+    return tick_bad || attr_bad || eos_bad ? 1 : 0;
 }
 
 /* Writes N bytes to DIR/NAME. 0 or -1. */
@@ -1231,7 +1243,8 @@ static void syn_read(const char *dir, const char *name, char *buf, size_t n) {
 /* The S12 replay on a built-in bank and score: one program with one tone (VAG 1, 8 bytes) and a one-record SEP that keys on note 60
  * at delta 0, keys it off 2 ticks later and ends 2 ticks after that. Natively the note keys voice 0 on in tick 1 and off in tick 2,
  * and the sequence ends in tick 4. The script records tick 2 without the key off and expects the end once in tick 4 and once in
- * tick 5, so the trace must count one tick mismatch and one EOS mismatch; the `ret` lines must keep the script's call order. */
+ * tick 5, so the trace must count one tick mismatch and one EOS mismatch and the replay must return 1; the `ret` lines must keep the
+ * script's call order. */
 static void test_replay_synthetic(void) {
     /* PS1-layout: VH as in seqtest.c with one program block (tones +0x820, VAG sizes +0xA20, head 0xC20); SEP record +6. */
     static const u8 events[] = {0, 0x90, 60, 127, 2, 60, 0, 2, 0xFF, 0x2F, 0};
@@ -1305,7 +1318,7 @@ static void test_replay_synthetic(void) {
         snprintf(in_path, sizeof(in_path), "%s/in", dir);
         snprintf(out_path, sizeof(out_path), "%s/out", dir);
         snprintf(trace_path, sizeof(trace_path), "%s/trace", dir);
-        EQ(replay(in_path, out_path, dir, trace_path), 0);
+        EQ(replay(in_path, out_path, dir, trace_path), 1);
     }
     syn_read(dir, "out", out, sizeof(out));
     syn_read(dir, "trace", trace, sizeof(trace));

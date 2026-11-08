@@ -15,12 +15,17 @@ return type; a stub whose C declaration has no result (the game ignores it) is l
 `call #N name: ours X Redux Y`; the listed ones (`config/pc_libsnd_acknowledged.yaml`: per function a count, the one value the stub
 may return and the reference values it may differ from) are `ACK`; any other difference, or a changed count, is a failure. Nothing of the game is stored: sizes, counts and return values only.
 
-The bank replay (D9 S12, information only: it never fails the check): when the local extract (`make extract`) holds every bank the
+The bank replay (D9 S12): when the local extract (`make extract`) holds every bank the
 recording opens (found by the probe's numbers) and the score (KNOWN_SCORES), they are copied to `build/pc/libsnd/bank/` and
 `pc_sndtest --replay bank-<stem>.in bank-<stem>.out --bank bank --trace bank-<stem>.trace` plays the real data with the library's
 recorded tick pairs (`tick N OFF ON`, one per recorded sequencer tick): `bank replay <stem>: ...` lines give the tick masks equal and
 different, the key ons paired in order (same voice, native minus recorded tick), the SE key ons (voice and address), each play and
-EOS; the masks that differ are in the log. A recording that cannot be rebuilt is `skipped (reason)`. Nothing of the game is printed.
+EOS; the masks that differ are in the log. It judges: each difference (kinds `tick` a mask, `se` an SE key on's voice or start
+address, `voice` a key event's normalized start address or pitch (ADSR and volume reported, not judged), `eos` an EOS at another tick,
+or a stop/pause/close told from a natural end) is a failure unless the yaml's `bank:` section lists that recording and kind with its
+exact count, the digest of the differing identities and a reason (`ACK`); a listed entry that no longer differs is a `note:`.
+`--bank-diagnostic` reports them as `INFO` and never fails. A recording that cannot be rebuilt is `skipped (reason)`. Nothing of
+the game is printed.
 
 Last line `pc-libsnd: PASS (...)` / `pc-libsnd: FAIL (...)` / `pc-libsnd: SKIP (reason)`; exit 0 a pass or a SKIP / 1 a difference /
 2 setup error (an unusable output path, a recording that is not valid JSON or not a file, an extract without the needed archives, a
@@ -30,6 +35,7 @@ come from the extract). The same output-path safety rules as `pc-cd` (tools/pc/c
 """
 import argparse
 import collections
+import hashlib
 import json
 from functools import lru_cache
 import os
@@ -199,13 +205,35 @@ def compare(calls, results):
     return diffs, compared, ignored, missing
 
 
-def load_acknowledged(path):
+def read_acknowledged(path):
     try:
         doc = yaml.safe_load(Path(path).read_text())
     except (OSError, yaml.YAMLError) as e:
         raise SetupError(f"acknowledged list {path}: {e}") from e
-    if not isinstance(doc, dict) or set(doc) != {"functions"} or not isinstance(doc["functions"], dict):
-        raise SetupError(f"acknowledged list {path}: expected a mapping with the single key `functions`")
+    if not isinstance(doc, dict) or "functions" not in doc or not set(doc) <= {"functions", "bank"} \
+            or not isinstance(doc["functions"], dict) or not isinstance(doc.get("bank", {}), dict):
+        raise SetupError(f"acknowledged list {path}: expected a mapping with the key `functions` and optionally `bank`")
+    return doc
+
+
+def load_bank_acknowledged(path):
+    """The `bank` section: {recording stem: {kind: {count, digest, reason}}} (BANK_KINDS). An entry permits exactly the differences
+    whose number is `count` and whose identities hash to `digest` (bank_digest), so a new, lost or moved difference fails."""
+    bank = read_acknowledged(path).get("bank") or {}
+    for stem, kinds in bank.items():
+        if not isinstance(kinds, dict) or not kinds or not set(kinds) <= set(BANK_KINDS):
+            raise SetupError(f"acknowledged list {path}: bank {stem!r}: expected a mapping of " + ", ".join(BANK_KINDS))
+        for kind, e in kinds.items():
+            if not isinstance(e, dict) or set(e) != {"count", "digest", "reason"} or not isinstance(e["reason"], str) \
+                    or not e["reason"] or not isinstance(e["count"], int) or isinstance(e["count"], bool) or e["count"] < 1 \
+                    or not isinstance(e["digest"], str) or len(e["digest"]) != 16:
+                raise SetupError(f"acknowledged list {path}: bank {stem!r} {kind}: needs `count` (a positive integer), `digest` "
+                                 f"(16 hex digits, bank_digest of the differences' identities) and `reason` (text)")
+    return bank
+
+
+def load_acknowledged(path):
+    doc = read_acknowledged(path)
     for name, e in doc["functions"].items():
         if name not in RETURN_BITS:
             raise SetupError(f"acknowledged list {path}: {name!r} is not a stub with a return value")
@@ -402,7 +430,8 @@ def bank_text(doc, files):
                 raise SetupError(f"call #{c['seq']}: no library key write follows the SE key on")
             r = se_voice_record(doc, c, mask & PC_VOICE_BITS)
             pitch, a1, a2, vl, vr = (r["pitch"], r["adsr1"], r["adsr2"], r["vl"], r["vr"]) if r else BANK_DEFAULTS
-            lines.append(f"attr {mask & PC_VOICE_BITS:x} {last_vag:x} {pitch:x} {a1:x} {a2:x} {vl:x} {vr:x}")
+            start = f" {r['addr']:x}" if r else ""         # the programmed start (bytes) the recording saw, else ADDR & ~7
+            lines.append(f"attr {mask & PC_VOICE_BITS:x} {last_vag:x} {pitch:x} {a1:x} {a2:x} {vl:x} {vr:x}{start}")
         lines.append(f"call {c['seq']} {fn} " + " ".join(f"{x:x}" for x in a))
     return "\n".join(lines) + "\n"
 
@@ -417,7 +446,7 @@ def write_new_bytes(path, data):
 def parse_trace(text):
     """The program's --trace file: {"ticks": [(tick, off, on, want_off, want_on)], "voices": [...], "plays": [...], "attrs": [...]}
     (a tick line without `mismatch` wants what it got; the program prints only ticks that keyed something or differ)."""
-    t = {"ticks": [], "voices": [], "plays": [], "attrs": [], "summary": None}
+    t = {"ticks": [], "voices": [], "plays": [], "attrs": [], "eos_wants": [], "summary": None}
     for ln in text.splitlines():
         w = ln.split()
         if not w:
@@ -431,8 +460,14 @@ def parse_trace(text):
         elif w[0] in ("play", "eos"):
             t["plays"].append((w[0], int(w[1]), int(w[2]), int(w[3])))
         elif w[0] == "attr":
-            t["attrs"].append({"seq": int(w[1]), "on": int(w[3], 16), "addr": int(w[5], 16), "bad": "mismatch" in w,
-                               "want_on": int(w[-3], 16), "want_addr": int(w[-1], 16)})
+            got, _, want = ln.partition(" want ")
+            g, h = got.split(), want.split()
+            a = {"seq": int(g[1]), "bad": "mismatch" in g}
+            a.update({k: int(v, 16) for k, v in zip(g[2::2], g[3::2]) if k != "mismatch"})
+            a.update({"want_" + k: int(v, 16) for k, v in zip(h[::2], h[1::2])})
+            t["attrs"].append(a)
+        elif w[0] == "want" and w[1] == "eos":
+            t["eos_wants"].append((int(w[2]), int(w[3]), int(w[4]), None if w[6] == "none" else int(w[6]), "mismatch" in w))
         elif w[0] == "summary":
             t["summary"] = {w[i]: int(w[i + 1]) for i in range(1, len(w) - 1, 2)}
     return t
@@ -491,18 +526,153 @@ def bank_report(doc, trace):
     lines.append(f"SE key ons {len(a)}: {sum(not x['bad'] for x in a)} same voice and address, {sum(x['bad'] for x in a)} differ")
     for x in a:
         if x["bad"]:
-            lines.append(f"  call #{x['seq']}: native on {x['on']:06x} addr {x['addr']:x}, recorded on {x['want_on']:06x} addr "
-                         f"{x['want_addr']:x}")
+            lines.append(f"  call #{x['seq']}: native on {x['on']:06x} addr {x['addr']:x} start {x['start']:x} pitch "
+                         f"{x['pitch']:x}, recorded on {x['want_on']:06x} addr {x['want_addr']:x} start {x['want_start']:x} pitch "
+                         f"{x['want_pitch']:x}")
     for p in trace["plays"]:
         lines.append(f"{p[0]} tick {p[1]} access {p[2]} sequence {p[3]}")
     eos = [p for p in trace["plays"] if p[0] == "eos"]
-    lines.append(f"EOS: native {', '.join(str(p[1]) for p in eos) or 'none'}, recorded "
-                 f"{', '.join(map(str, doc.get('eos') or [])) or 'none (the recording ends before the end of a sequence)'}")
+    rec = ", ".join(f"frame {e.get('frame')} access {e.get('access')} sequence {e.get('sequence')}" for e in doc.get("eos") or [])
+    ends = ", ".join(f"ticks ({t[2]}, {t[3]}] access {t[0]} sequence {t[1]}" for t in eos_transitions(doc))
+    lines.append(f"EOS: native {', '.join(str(p[1]) for p in eos) or 'none'}; recorded {rec or 'none'}; natural ends polled "
+                 f"{ends or 'none (the recording ends before the end of a sequence)'}")
     return lines
 
 
-def bank_pass(out, program, docs, log, names):
-    """The bank replay of every recording that has one; prints `bank replay ...` lines, never fails the check (D9 S12: information)."""
+BANK_KINDS = ("tick", "se", "voice", "eos")
+EOS_STOPS = {"SsSepStop": "sep", "SsSepPause": "sep", "SsSeqStop": "seq", "SsSeqPause": "seq", "SsSepClose": "all",
+             "SsSeqClose": "all"}
+
+
+def bank_digest(ids):
+    """16 hex digits that name a set of difference identities (sorted, one per line, sha256)."""
+    return hashlib.sha256("\n".join(sorted(ids)).encode()).hexdigest()[:16]
+
+
+def eos_transitions(doc):
+    """The natural ends the recording shows: [(access, sequence, after_tick, by_tick, call seq)] for every SsIsEos poll of a pair
+    that answers 0 where the pair's previous poll answered nonzero, with no stop, pause, close or pause-mode play of that pair
+    between the two polls. Ticks count the recorded sequencer ticks (bank_text's numbering), so the end lies in (after, by]."""
+    ticks, last, stopped, out = 0, {}, set(), []
+    for c in sorted(doc["calls"], key=lambda c: c["seq"]):
+        a = [x & 0xFFFF for x in (c["args"] + [0, 0, 0, 0])[:4]]
+        if c["from"] == "lib":
+            ticks += c["fn"] == "SpuSetKey" and c["ra"] == SEP_RA_TICK_ON
+            continue
+        fn = c["fn"]
+        if fn in EOS_STOPS:
+            stopped.add((a[0], None) if EOS_STOPS[fn] == "all" else (a[0], a[1] if EOS_STOPS[fn] == "sep" else 0))
+        elif fn in ("SsSepPlay", "SsSeqPlay"):
+            pair = (a[0], a[1] if fn == "SsSepPlay" else 0)
+            if (a[2] if fn == "SsSepPlay" else a[1]) == 0:              # SSPLAY_PAUSE: no natural end until the next play
+                stopped.add(pair)
+            else:
+                last[pair] = (1, ticks)
+        elif fn == "SsIsEos":
+            pair, v = (a[0], a[1]), (c["v0"] & 0xFFFF) != 0
+            prev = last.get(pair)
+            if prev and prev[0] and not v and pair not in stopped and (pair[0], None) not in stopped:
+                out.append((pair[0], pair[1], prev[1], ticks, c["seq"]))
+            last[pair] = (v, ticks)
+            stopped -= {pair, (pair[0], None)}
+    return out
+
+
+def bank_diffs(doc, trace, results):
+    """([(kind, identity, text)], [note]) between the native bank replay and the recording, kinds BANK_KINDS:
+    tick  a recorded sequencer tick (or a native one) whose key-off or key-on mask differs (a dropped key off is one);
+    se    an SE key on whose voice, sample address, programmed start or pitch differs (ADSR and volume are reported, not judged);
+    voice a sequencer voice of a format-2 recording whose programmed start (bytes) or pitch differs from the native voice keyed on
+          at the same tick, or that no native voice matches (format 1 kept no registers: a note);
+    eos   a game SsIsEos call whose answer (playing or ended) differs, or a natural end (eos_transitions) that the native sequencer
+          does not reach in the same window of ticks."""
+    diffs, notes = [], []
+    for t in trace["ticks"]:
+        if t[1:3] != t[3:5]:
+            diffs.append(("tick", f"tick {t[0]}", f"tick {t[0]}: native off {t[1]:06x} on {t[2]:06x}, recorded off {t[3]:06x} "
+                                                  f"on {t[4]:06x}"))
+    for x in trace["attrs"]:
+        if x["bad"]:
+            diffs.append(("se", f"call {x['seq']}", f"call #{x['seq']}: native on {x['on']:06x} addr {x['addr']:x} start "
+                          f"{x['start']:x} pitch {x['pitch']:x}, recorded on {x['want_on']:06x} addr {x['want_addr']:x} start "
+                          f"{x['want_start']:x} pitch {x['want_pitch']:x}"))
+    other = sum(1 for x in trace["attrs"] if any(x[k] != x["want_" + k] for k in ("adsr1", "adsr2", "vl", "vr")))
+    if other:
+        notes.append(f"SE key ons with other ADSR or volume (reported, not judged): {other}")
+    if doc.get("voices"):
+        tick_of = {}
+        for c in sorted(doc["calls"], key=lambda c: c["seq"]):
+            if c["from"] == "lib" and c["fn"] == "SpuSetKey" and c["ra"] == SEP_RA_TICK_ON:
+                tick_of[c["seq"]] = len(tick_of) + 1
+        native = {(v[0], v[1]): v for v in trace["voices"]}
+        n_cmp = n_other = 0
+        for r in doc["voices"]:
+            k = doc["keys"][r["key"]] if 0 <= r["key"] < len(doc.get("keys", [])) else None
+            tick = tick_of.get(k["inner"]) if k else None
+            if tick is None:
+                continue                                           # an SE voice: its attr line judges it
+            n_cmp += 1
+            n = native.get((tick, r["voice"]))
+            ident = f"tick {tick} voice {r['voice']}"
+            if n is None:
+                diffs.append(("voice", ident, f"{ident}: recorded start {r['addr']:x} pitch {r['pitch']:x}, no native key on"))
+            elif (n[2], n[3]) != (r["addr"], r["pitch"]):
+                diffs.append(("voice", ident, f"{ident}: native start {n[2]:x} pitch {n[3]:x}, recorded start {r['addr']:x} "
+                                              f"pitch {r['pitch']:x}"))
+            elif (n[4], n[5], n[6], n[7]) != (r["adsr1"], r["adsr2"], r["vl"], r["vr"]):
+                n_other += 1
+        notes.append(f"sequencer voices compared: {n_cmp}, other ADSR or volume only (reported, not judged): {n_other}")
+    else:
+        notes.append("sequencer voice registers not recorded (format 1): start and pitch not compared")
+    for c in sorted(doc["calls"], key=lambda c: c["seq"]):
+        if c["from"] == "game" and c["fn"] == "SsIsEos":
+            ours, want = results.get(c["seq"]), (c["v0"] & 0xFFFF) != 0
+            if ours is None or (ours != 0) != want:
+                diffs.append(("eos", f"call {c['seq']}", f"call #{c['seq']} SsIsEos{tuple(x & 0xFFFF for x in c['args'][:2])}: "
+                                                         f"native {ours}, recorded {int(want)}"))
+    native_ends = collections.defaultdict(list)
+    for p in trace["plays"]:
+        if p[0] == "eos":
+            native_ends[(p[2], p[3])].append(p[1])
+    for acc, sq, after, by, seq in eos_transitions(doc):
+        ident = f"end {acc} {sq} by call {seq}"
+        if not any(after < t <= by for t in native_ends.get((acc, sq), [])):
+            diffs.append(("eos", ident, f"{ident}: recorded in ticks ({after}, {by}], native "
+                          f"{', '.join(map(str, native_ends.get((acc, sq), []))) or 'never'}"))
+    notes.append(f"natural ends recorded: {len(eos_transitions(doc))}")
+    return diffs, notes
+
+
+def judge_bank(stem, diffs, back, diagnostic):
+    """(lines, acknowledged count, unexpected count) for one recording's bank differences against its `bank` entries; with
+    `diagnostic` the unexpected ones are INFO lines and count 0."""
+    lines, n_ack, n_bad = [], 0, 0
+    entries = back.get(stem, {})
+    for kind in BANK_KINDS:
+        ds = [d for d in diffs if d[0] == kind]
+        e, dig = entries.get(kind), bank_digest(d[1] for d in ds)
+        if e is not None and ds and e["count"] == len(ds) and e["digest"] == dig:
+            n_ack += len(ds)
+            lines.append(f"ACK    bank {stem} {kind}: {len(ds)} difference(s) [{e['reason'].split(';')[0]}]")
+            continue
+        if e is not None and not ds:
+            lines.append(f"note:  bank {stem} {kind} is in the acknowledged list but no longer differs: remove the entry")
+            continue
+        if not ds:
+            continue
+        why = f" (listed as {e['count']} digest {e['digest']})" if e is not None else ""
+        tag = "INFO  " if diagnostic else "DIFF  "
+        n_bad += 0 if diagnostic else len(ds)
+        lines.append(f"{tag} bank {stem} {kind}: {len(ds)} difference(s), digest {dig}{why}")
+        lines += [f"  {d[2]}" for d in ds]
+    return lines, n_ack, n_bad
+
+
+def bank_pass(out, program, docs, log, names, back=None, diagnostic=False):
+    """The bank replay of every recording that has one, judged (bank_diffs, judge_bank): returns (lines, acknowledged count,
+    unexpected count); the program's own exit 1 (an expectation differs) is a result, not a setup error."""
+    back = back or {}
+    result = [[], 0, 0]
     built = {}
     for j, doc, _ in docs:
         files, why = bank_files(doc)
@@ -511,7 +681,7 @@ def bank_pass(out, program, docs, log, names):
             continue
         built[j] = (doc, files)
     if not built:
-        return
+        return result
     bank = out / "bank"
     bank.mkdir(exist_ok=True)
     written = {}
@@ -533,15 +703,33 @@ def bank_pass(out, program, docs, log, names):
         except subprocess.TimeoutExpired:
             raise SetupError(f"the bank replay of {stem_of(j)} timed out after {TIMEOUT} s")
         log.write(f"== bank replay {stem_of(j)}: exit {r.returncode}\n{r.stdout}{r.stderr}")
-        if r.returncode != 0:
+        if r.returncode not in (0, 1):
             raise SetupError(f"the bank replay of {stem_of(j)} exits {r.returncode}: "
                              f"{cd_check.last_line(r.stdout) or cd_check.last_line(r.stderr)}")
-        lines = bank_report(doc, parse_trace(b_trace.read_text()))
+        trace = parse_trace(b_trace.read_text())
+        if trace["summary"] is None:
+            raise SetupError(f"the bank replay of {stem_of(j)} wrote no summary line to its trace")
+        lines = bank_report(doc, trace)
         print(f"bank replay {stem_of(j)}: {cd_check.last_line(r.stdout)}")
         for ln in lines:
             log.write(f"bank {stem_of(j)}: {ln}\n")
         for ln in [ln for ln in lines if not ln.startswith("  ")]:
             print(f"bank replay {stem_of(j)}: {ln}")
+        diffs, notes = bank_diffs(doc, trace, parse_results(b_out.read_text()))
+        for ln in notes:
+            print(f"bank replay {stem_of(j)}: {ln}")
+        jl, a, b = judge_bank(stem_of(j), diffs, back, diagnostic)
+        for ln in jl:
+            log.write(ln + "\n")
+            if not ln.startswith("  "):
+                print(ln)
+        result[0] += jl
+        result[1] += a
+        result[2] += b
+    for stem in sorted(set(back) - {stem_of(j) for j in built}):
+        result[0].append(f"note:  bank {stem} is in the acknowledged list but no recording of that name was replayed")
+        print(result[0][-1])
+    return result
 
 
 def main(argv=None):
@@ -551,6 +739,8 @@ def main(argv=None):
     ap.add_argument("--out", default="build/pc/libsnd")
     ap.add_argument("--acknowledged", default=str(ACK_FILE), metavar="FILE")
     ap.add_argument("--no-build", action="store_true", help="do not run ninja for the program first")
+    ap.add_argument("--bank-diagnostic", action="store_true",
+                    help="print the bank replay's unacknowledged differences as INFO lines instead of failing the check")
     args = ap.parse_args(argv)
     args.json = args.json or list(DEFAULT_JSON)
     try:
@@ -581,6 +771,7 @@ def check(args):
         if not j.is_file():
             raise SetupError(f"{cd_check.label_of(j)} is not a file")
     acks = load_acknowledged(args.acknowledged)
+    back = load_bank_acknowledged(args.acknowledged)
     docs = []
     for j in json_paths:
         doc = load_json(j)
@@ -641,15 +832,16 @@ def check(args):
         for ln in lines:
             print(ln)
             log.write(ln + "\n")
-        bank_pass(out, program, docs, log, names)
+        b_lines, b_ack, b_bad = bank_pass(out, program, docs, log, names, back, args.bank_diagnostic)
     n_cmp = sum(compared.values())
-    if n_bad or any(ln.startswith("DIFF") for ln in lines):
-        print(f"pc-libsnd: FAIL ({n_bad} of {n_cmp} compared returns differ, {n_ack} acknowledged; log "
-              f"{cd_check.label_of(out / 'libsnd_check.log')})")
+    if n_bad or b_bad or any(ln.startswith("DIFF") for ln in lines + b_lines):
+        print(f"pc-libsnd: FAIL ({n_bad} of {n_cmp} compared returns differ, {n_ack} acknowledged; bank replay {b_bad} "
+              f"unexpected difference(s), {b_ack} acknowledged; log {cd_check.label_of(out / 'libsnd_check.log')})")
         return 1
     bios = "; ".join(recorded_bios(d) for _, d, _ in docs)
     print(f"pc-libsnd: PASS ({len(docs)} recording(s), {n_calls} game calls replayed, {n_cmp} returns compared, {sum(ignored.values())} "
-          f"ignored, {n_cmp - n_ack} equal, {n_ack} acknowledged; Redux's recording: {bios})")
+          f"ignored, {n_cmp - n_ack} equal, {n_ack} acknowledged; bank replay {b_ack} acknowledged difference(s); Redux's "
+          f"recording: {bios})")
     return 0
 
 
