@@ -1601,7 +1601,6 @@ void func_801087C8(ObjHdr *hdr) {
 /* Init: f54 = f56 = f58 = 0, f64 = 0x80, mask 2 of f00 set, f66 = (rand() & 0xF) - 8; func_8002F9C4(rec, 0); f158 = 0x01800180, the word at 0x15C = 0x180, f15E = 0x4210, f78 = 0;
  * pos.y = func_80048E6C(rec) - 0x64, f20 = pos.y << 16; the position at 0x364 = pos; f6E = fB0 = fB2 = 0, f44 = 0x10, f46 = f48 = 0; the halfword at 0x34C = (rand() & 0x7F) | 1;
  * func_800322A8(rec, 0, 0); f08 = 1, f0B = 0. */
-#ifdef NON_MATCHING
 void func_801088B8(StgRec *rec) {
     s32 newy;
 
@@ -1613,8 +1612,7 @@ void func_801088B8(StgRec *rec) {
     rec->f66 = (rand() & 0xF) - 8;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x01800180;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x180; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(rec, 0x180, 0);
     rec->f15E = 0x4210;
     rec->f78 = 0;
     newy = func_80048E6C((u8 *)rec) - 0x64;
@@ -1632,9 +1630,6 @@ void func_801088B8(StgRec *rec) {
     rec->f08 = 1;
     rec->f0B = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_801088B8);
-#endif
 
 /* f56 = (f56 + f66) & 0xFFF; when --sub.f4 reaches 0: f08 = 3, f09 = 0. Then func_80108B10(rec). */
 void func_801089B8(StgRec *rec) {

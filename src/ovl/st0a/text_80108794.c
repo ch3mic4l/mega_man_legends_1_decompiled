@@ -1837,7 +1837,6 @@ s32 func_80048E6C(u8 *arg0);
 /* Setup of a record: f54, f56 and f58 = 0, f64 = 0x80, mask 0x02 set in f00, f66 = (rand() & 0xF) - 8, func_8002F9C4(rec, NULL), f158 = 0x01800180, the
  * word at 0x15C = 0x180, f15E = 0x4210, f78 = 0. pos.y = func_80048E6C(rec) - 0x64 (f20 gets it shifted left by 16) and pos is copied to 0x364. f6E, fB0,
  * fB2 = 0, f44 = 0x10, f46 and f48 = 0, the halfword at 0x34C = (rand() & 0x7F) | 1, then func_800322A8(rec, 0, 0), f08 = 1, f0B = 0. */
-#ifdef NON_MATCHING
 void func_8010B938(StgRec *r) {
     s16 new_y;
 
@@ -1849,8 +1848,7 @@ void func_8010B938(StgRec *r) {
     r->f66 = (s16) ((rand() & 0xF) - 8);
     func_8002F9C4((u8 *)r, NULL);
     r->f158 = 0x01800180;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x180; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(r, 0x180, 0);
     r->f15E = 0x4210;
     r->f78 = 0;
     new_y = func_80048E6C((u8 *)r) - 0x64;
@@ -1868,9 +1866,6 @@ void func_8010B938(StgRec *r) {
     r->f08 = 1;
     r->f0B = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010B938);
-#endif
 
 /* State handler: f56 is advanced by f66 (mod 0x1000); sub.f4 counts down and at 0 f08 becomes 3 and f09 0. func_8010BB90 runs last. */
 void func_8010BA38(StgRec *r) {
