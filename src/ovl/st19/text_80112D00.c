@@ -424,8 +424,8 @@ void func_80030150(s32 *fix, s16 *pos);
  * 1: func_8001F580(0xB6, 1, 1), state++. 2: when Cd_is_busy() == 0: Cd_enqueue_4_id(0x20010014), state++. 3: when func_8001D878() != 0: f0C = 5, state++. 4: when --f0C == 0: state++.
  * 5: func_80017C30(5), player f00 |= 2, state++, falls into 6: func_80112BD8(rec), state++, falls into 7: when D_80098A72 == 0 and (the byte at cb == 0xFF or func_8001DE84() != 0): func_80017C30(0xB), state = 0xA. Falls into 10.
  * 10: func_80112CC0(rec), func_8001EC0C(), func_8001F070(). When state == 0xA and D_80098A72 == 0: sets D_800C356C = 2, D_800C356E = 0x19, D_800C356F = 3, D_800C3560, D_800C3562, D_800C3564, D_800C356A, D_800C356D[0] = 0, D_800C3571 = 0xFF, D_800C3570 = 2; f00 = 0; savedFix = (0x01040000, 0xFFFF0000, 0x017C0000); player f170 and f171 = D_8011F4DC and D_8011F4E0; func_80030150(&savedFix, &savedPos); savedRot = 0; func_8002EE90(0x56, 0x80); Cd_enqueue_2(0, 1, 0); func_80042314(player). */
-void func_80112D00(StgHdlRec *arg0) {
-    TitleCtl *c = (TitleCtl *)arg0;
+void func_80112D00(StgHdlRec *hdl) {
+    TitleCtl *c = (TitleCtl *)hdl;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 lo170; /* u8: a full-width local (u32 or s32) differs by 1 line, same size (score 200) */
     u8 lo171; /* u8 as lo170: a full-width local differs by 1 line, same size (score 200) */
@@ -484,7 +484,7 @@ void func_80112D00(StgHdlRec *arg0) {
         c->state++;
         /* fallthrough */
     case 6:
-        func_80112BD8((StgHdlRec *)c); /* via c, not arg0 (no second copy of the pointer) */
+        func_80112BD8((StgHdlRec *)c); /* via c, not hdl (no second copy of the pointer) */
         c->state++;
         /* fallthrough */
     case 7:

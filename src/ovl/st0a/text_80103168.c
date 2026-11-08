@@ -148,8 +148,8 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80102F58(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115948[];
-/* The state handlers of D_80115948 and D_80115960 take the record, a byte block (the handlers' arg1[7]) and a halfword counter
- * array (the handlers' *arg2 and arg2[1]), which their dispatchers pass on. */
+/* The state handlers of D_80115948 and D_80115960 take the record, a byte block (the handlers' owner_bytes[7]) and a halfword counter
+ * array (the handlers' *counters and counters[1]), which their dispatchers pass on. */
 typedef void StgFn3(StgRec *, u8 *, s16 *);
 void func_80103028(StgRec *arg0, u8 *arg1, s16 *arg2);
 void func_80103098(StgRec *arg0, u8 *arg1, s16 *arg2);
@@ -241,39 +241,39 @@ void func_80103168(StgRec *r, u8 *unused, s16 *counters) {
 }
 
 
-/* State handler, switch on f09 (counter *arg2). Phases 0-1: fAC = 2, *arg2 = 0, then 0xC passes
- * of func_8002FEA4(rec, 0x80, 0, 0), else f09++. Phases 2-3: fAC = 1, *arg2 = 0, then 6 passes
- * of f56 = (u16)(f56 - 0x80) with func_8002FEA4(rec, 0x40, 0, 0); after them arg1[7] = 1, *arg2
+/* State handler, switch on f09 (*counters counts the passes). Phases 0-1: fAC = 2, *counters = 0, then 0xC passes
+ * of func_8002FEA4(rec, 0x80, 0, 0), else f09++. Phases 2-3: fAC = 1, *counters = 0, then 6 passes
+ * of f56 = (u16)(f56 - 0x80) with func_8002FEA4(rec, 0x40, 0, 0); after them owner_bytes[7] = 1, *counters
  * = 0, f09 = 0 and f08++. */
-void func_80103384(StgRec *r, u8 *arg1, s16 *arg2) {
+void func_80103384(StgRec *r, u8 *owner_bytes, s16 *counters) {
     switch (r->f09) {
     case 0:
         r->fAC = 2;
-        *arg2 = 0;
+        *counters = 0;
         r->f09++;
         /* fallthrough */
     case 1:
-        if (*arg2 < 0xC) {
+        if (*counters < 0xC) {
             func_8002FEA4((u8 *)r, 0x80, 0, 0);
-            *arg2 = (u16) *arg2 + 1;
+            *counters = (u16) *counters + 1;
             return;
         }
         r->f09++;
         return;
     case 2:
         r->fAC = 1;
-        *arg2 = 0;
+        *counters = 0;
         r->f09++;
         /* fallthrough */
     case 3:
-        if (*arg2 < 6) {
+        if (*counters < 6) {
             r->f56 = (u16) (r->f56 - 0x80);
             func_8002FEA4((u8 *)r, 0x40, 0, 0);
-            *arg2 = (u16) *arg2 + 1;
+            *counters = (u16) *counters + 1;
             return;
         }
-        arg1[7] = 1;
-        *arg2 = 0;
+        owner_bytes[7] = 1; /* PS1-layout: owner byte block +7 */
+        *counters = 0;
         r->f09 = 0;
         r->f08++;
         return;
@@ -308,28 +308,28 @@ void func_801034B4(StgRec *r, u8 *unused, s16 *counters) {
 }
 
 
-/* State handler, switch on f09. Phases 0-1: *arg2 = 0, fAC = 0x13, then 3 passes of f56 += 0xC0
- * with func_8002FEA4(rec, -0x30, 0, 0); after them arg1[7] = 2 and f09++. Phase 2: when arg1[7]
+/* State handler, switch on f09. Phases 0-1: *counters = 0, fAC = 0x13, then 3 passes of f56 += 0xC0
+ * with func_8002FEA4(rec, -0x30, 0, 0); after them owner_bytes[7] = 2 and f09++. Phase 2: when owner_bytes[7]
  * == 3 sets f09 = 0 and f08++, else calls func_8002FEA4(rec, -0x37, 0, 0). */
-void func_80103530(StgRec *r, u8 *arg1, s16 *arg2) {
+void func_80103530(StgRec *r, u8 *owner_bytes, s16 *counters) {
     switch (r->f09) {
     case 0:
-        *arg2 = 0;
+        *counters = 0;
         r->fAC = 0x13;
         r->f09++;
         /* fallthrough */
     case 1:
-        if (*arg2 < 3) {
+        if (*counters < 3) {
             r->f56 += 0xC0;
             func_8002FEA4((u8 *)r, -0x30, 0, 0);
-            (*arg2)++;
+            (*counters)++;
             return;
         }
-        arg1[7] = 2;
+        owner_bytes[7] = 2; /* PS1-layout: owner byte block +7 */
         r->f09++;
         return;
     case 2:
-        if (arg1[7] == 3) {
+        if (owner_bytes[7] == 3) { /* PS1-layout: owner byte block +7 */
             r->f09 = 0;
             r->f08++;
             return;
@@ -599,9 +599,9 @@ void func_80103A3C(StgRec *r, u8 *unused, s16 *counters) {
  * Phase 5: fAC = 0x23, f110 = 8. Phase 6: f09++ when fA7 == -1. Phases 7-8: fAC = 0x14, 0x10
  * passes of f56 += 0x72. Phase 9: counts up to 0x2E, then f09 = 0 and f08++, with
  * func_8002FEA4(rec, 0x30, 0, 0) on every pass. */
-void func_80103C58(StgRec *r, u8 *arg1, s16 *cnt) {
+void func_80103C58(StgRec *r, u8 *unused, s16 *cnt) {
     s16 c;
-    s16 c2;
+    s16 c2; /* kept s16: as s32 formlint gives 14 differing lines (460 -> 456 B) */
 
     switch (r->f09) {
     case 0:
@@ -1516,6 +1516,8 @@ PS1_LAYOUT(StgChoiceTail, 0x1E);
  * Case 0 uses f35E and mask 0x08 of f0D; case 2 stores the opposite heading.
  * A second random draw from the selected D_80116038 row sets the countdown.
  * The actor and table meanings are unknown, so their address names remain. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the one-use countdowns table pointer is formed before rand() and read once after it (D7, refused); the integer row form does not match. */
 void func_801056F0(StgRec *rec) {
     StgChoiceTail *tail;
     u8 *countdowns = D_80116038[0];
@@ -1552,6 +1554,9 @@ void func_801056F0(StgRec *rec) {
     }
     tail->countdown = countdowns[rand() & 0xF];
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_801056F0);
+#endif
 
 /* Two-part handler over the sub tail at +0x348. Part 1: when f362 == 0 and f35C == 0 and f360 ==
  * f366, f56 = f352, pos = f354 and f1C, f20, f24 = pos x, y, z << 16; when f362 != 0 and tail
@@ -1570,7 +1575,7 @@ void func_8010585C(StgRec *r) {
             r->pos = r->f354;
             goto snap;
         }
-        /* codegen: the original reloads f362 through the tail pointer (+0x1A, same halfword as arg0->f362, so this is always true here); arg0->f362 compiles
+        /* codegen: the original reloads f362 through the tail pointer (+0x1A, same halfword as r->f362, so this is always true here); r->f362 compiles
          * differently, and StgSubTail has no f1A field */
         if (*(s16 *)((u8 *)tail + 0x1A) == 0) { /* PS1-layout */
             goto step;
@@ -2398,11 +2403,11 @@ s32 func_801072F0(u8 kind) {
 
 extern u8 D_80115E74[];
 
-/* Returns a halfword: when (u8)arg1 != 1, 0x40 if f02 == 0x2A, 0x140 if f02 == 5, else 0x180;
- * when arg1 == 1, the byte D_80115E74[f02]. */
-s16 func_80107330(StgRec *r, s32 arg1) {
-    if ((u8)arg1 != 1) {
-        if (r->f02 == 0x2A) {
+/* Returns a halfword: when (u8)sel != 1, 0x40 if f02 == 0x2A, 0x140 if f02 == 5, else 0x180;
+ * when sel == 1, the byte D_80115E74[f02]. */
+s16 func_80107330(StgRec *r, s32 sel) {
+    if ((u8)sel != 1) {
+        if (r->f02 == 0x2A) { /* f02 reread, not cached: a local gives 5 differing lines */
             return 0x40;
         }
         if (r->f02 == 5) {

@@ -348,31 +348,31 @@ void func_80106E00(StgRec *rec) {
 /* Switch on state, with s the group at +0x328. State 0: sets state to 1, fAC to 6, f32C to 0xA and
  * f330 to 0, then falls into state 1. State 1: decrements the halfword s+4; when it is negative
  * (s16) state becomes 2, else f46 = 0xA - the new count; falls into state 2. State 2:
- * func_8002FEA4(arg0, 0, f46 << 7, 0); when func_8004B414(arg0) has mask 0x1000 and the halfword
+ * func_8002FEA4(rec, 0, f46 << 7, 0); when func_8004B414(rec) has mask 0x1000 and the halfword
  * s+4 is negative, mask 0x01 is set in the halfword at s+0. */
-void func_80107108(StgRec *arg0) {
-    u8 *s = (u8 *)arg0 + 0x328; /* PS1-layout */
+void func_80107108(StgRec *rec) {
+    u8 *s = (u8 *)rec + 0x328; /* PS1-layout */
     u16 temp;
 
-    switch (arg0->state) {
+    switch (rec->state) {
     case 0:
-        arg0->state = 1;
-        arg0->fAC = 6;
-        arg0->f32C = 0xA;
-        arg0->f330 = 0;
+        rec->state = 1;
+        rec->fAC = 6;
+        rec->f32C = 0xA;
+        rec->f330 = 0;
         /* fallthrough */
     case 1:
         temp = *(u16 *)(s + 4) - 1; /* PS1-layout */
         *(u16 *)(s + 4) = temp; /* PS1-layout */
         if ((s16)temp < 0) {
-            arg0->state = 2;
+            rec->state = 2;
         } else {
-            arg0->f46 = 0xA - temp;
+            rec->f46 = 0xA - temp;
         }
         /* fallthrough */
     case 2:
-        func_8002FEA4((u8 *)arg0, 0, (u32)arg0->f46 << 7, 0);
-        if ((func_8004B414((u8 *)arg0) & 0x1000) && (s16)*(u16 *)(s + 4) < 0) { /* PS1-layout */
+        func_8002FEA4((u8 *)rec, 0, (u32)rec->f46 << 7, 0);
+        if ((func_8004B414((u8 *)rec) & 0x1000) && (s16)*(u16 *)(s + 4) < 0) { /* PS1-layout */
             *(u16 *)s |= 1; /* PS1-layout */
         }
         return;
@@ -828,7 +828,7 @@ void *func_80108C70(void *, s32, s16, s16, s32);
 /* Init: f54, f58 = 0; f64 = 0x40; f00 |= 6; func_8002F9C4(arg0, 0); f158 = 0x02000200; the word at 0x15C = 0x200; f15E = 0x4210; pos.y = func_80048E6C(arg0), f20 = pos.y << 16; f78 = address of D_80115B1C; f10 = address of D_80115B10; f44 = 0xA; f46, f48, f74, f308 = 0; copies pos to 0x310; halfword 0x318 = -0x30, 0x31A = -0x48; f31E = 0x48; f31C = 0; the word at 0x30C = 0x08880000; f30A = 0; func_80036478(arg0 + 0x328, 0, -0x60); func_80108C70(&sp18, f56, halfword 0x318, halfword 0x31A, f31C) and sp18 is stored at 0x310, then pos.x, pos.y, pos.z are added to the halfwords at 0x310, 0x312, 0x314. t = byte 8 of D_80098844[f02]; f09 = 0; f6E, fB0, fB2 = t. */
 #ifdef NON_MATCHING
 void func_801080F4(StgRec *arg0) {
-    StgPos sp18;
+    StgPos ofs;
     s32 h;
     s32 t;
 
@@ -859,8 +859,8 @@ void func_801080F4(StgRec *arg0) {
     *(u32 *)((u8 *)arg0 + 0x30C) /* PS1-layout */ = 0x08880000; /* PS1-layout */
     arg0->f30A = 0;
     func_80036478((u8 *)arg0 + 0x328, 0, -0x60);
-    func_80108C70(&sp18, arg0->f56, *(s16 *)((u8 *)arg0 + 0x318), *(s16 *)((u8 *)arg0 + 0x31A), (s16)arg0->f31C);
-    *(StgPos *)((u8 *)arg0 + 0x310) = sp18; /* PS1-layout */
+    func_80108C70(&ofs, arg0->f56, *(s16 *)((u8 *)arg0 + 0x318) /* PS1-layout */, *(s16 *)((u8 *)arg0 + 0x31A) /* PS1-layout */, (s16)arg0->f31C);
+    *(StgPos *)((u8 *)arg0 + 0x310) = ofs; /* PS1-layout */
     *(u16 *)((u8 *)arg0 + 0x310) += (u16)arg0->pos.x; /* PS1-layout */
     *(u16 *)((u8 *)arg0 + 0x312) += (u16)arg0->pos.y; /* PS1-layout */
     *(u16 *)((u8 *)arg0 + 0x314) += (u16)arg0->pos.z; /* PS1-layout */

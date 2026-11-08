@@ -84,6 +84,10 @@ WATCHED = (
     "SsSeqOpen", "SsSeqPlay",
 )
 EOS_FN = "SsIsEos"
+# the opt-in fixture mode's variables (redux/libsnd_fixture.lua; tools/pc/redux_libsnd_fixtures.py sets them through run()'s extra_env)
+FIXTURE_ENV = ("MML_LIBSND_FIXTURE", "MML_LIBSND_FIXTURE_PLAN", "MML_LIBSND_FIXTURE_LOG")
+# what extra_env may set: the fixture variables and the smoke's menu dwell (the fixtures run while the New Game menu is held)
+FIXTURE_EXTRA = FIXTURE_ENV + ("MML_SMOKE_MENU_DWELL",)
 VERSIONS = (1, 2)           # the probe formats parse_log reads
 VAB_OPEN, VAB_TRANS, VAB_CLOSE = "SsVabOpenHeadSticky", "SsVabTransBodyPartly", "SsVabClose"
 RESERVED = "SsSetReservedVoice"
@@ -561,9 +565,10 @@ def frame_problems(text, presses, until_pass):
     return out
 
 
-def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), until_pass=None, exe=None):
+def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), until_pass=None, exe=None, extra_env=None):
     """Returns (ok, message, log text, the BIOS Redux says it loaded). `presses` (redux_frame.load_presses' dicts) with `until_pass`
-    (the game pass at which the run ends) is the scripted-input mode."""
+    (the game pass at which the run ends) is the scripted-input mode. `extra_env` (only redux_libsnd_fixtures.py passes it) adds the
+    opt-in fixture mode's variables (FIXTURE_ENV); without it they are removed, so a plain run is always the passive probe."""
     cue, elf, redux = Path(cue).resolve(), Path(elf).resolve(), Path(redux).resolve()
     for what, p in (("Redux binary (make redux)", redux), ("disc image cue (make disc)", cue), ("ELF (make)", elf),
                     ("boot script", SCRIPT), ("probe script", PROBE), *((("frame probe script", FRAME_PROBE),) if presses else ())):
@@ -614,6 +619,13 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), 
         else:
             for k in ("MML_FRAME_PRESS", "MML_FRAME_MOMENTS", "MML_LIBSND_FRAME_PROBE"):
                 env.pop(k, None)
+        for k in FIXTURE_ENV:
+            env.pop(k, None)
+        if extra_env:
+            unknown = sorted(set(extra_env) - set(FIXTURE_EXTRA))
+            if unknown:
+                raise SetupError("extra_env: not a fixture variable: " + ", ".join(unknown))
+            env.update(extra_env)
         cmd = redux_command(redux, cue, SCRIPT, (work / "mc1.mcd", work / "mc2.mcd"))
         if presses:
             cmd.insert(cmd.index("-interpreter") + 1, "-softgpu")      # as redux_frame.py: the frame probe reads the GPU

@@ -181,10 +181,10 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_80103ECC);
 
 /* On f10 == 0: f06 = 0, sets mask 0x01 of pl->f00, func_80103A14(4), func_801039DC(1). On f10 ==
  * 15, func_80103A14(1). Every call ends with func_80103A4C(). */
-void func_80104238(StgRec *arg0) {
-    switch (arg0->f10) {
+void func_80104238(StgRec *record) {
+    switch (record->f10) {
     case 0:
-        arg0->f06 = 0;
+        record->f06 = 0;
         ((PL_WORK *)D_800B51B0)->f00 |= 1;
         func_80103A14(4);
         func_801039DC(1);
@@ -198,22 +198,22 @@ void func_80104238(StgRec *arg0) {
 
 /* On f10 == 0: func_80103B34(2, 0, 0, 0, 0), func_8001EAE8(D_8012FF78), return. Below 0x40: f0D +=
  * 1 on the records at f9C and f98. On f10 == 0x40: func_80031988 on both records. */
-void func_801042B0(StgRec *arg0) {
-    StgFx *temp_v1_2;
+void func_801042B0(StgRec *record) {
+    StgFx *effect;
 
-    if (arg0->f10 == 0) {
+    if (record->f10 == 0) {
         func_80103B34(2, 0, 0, 0, 0U);
         func_8001EAE8(D_8012FF78);
         return;
     }
-    if (arg0->f10 < 0x40) {
-        temp_v1_2 = PS1_P(StgFx, arg0->f9C);
-        temp_v1_2->f0D = temp_v1_2->f0D + 1;
-        temp_v1_2 = PS1_P(StgFx, arg0->f98);
-        temp_v1_2->f0D = temp_v1_2->f0D + 1;
-    } else if (arg0->f10 == 0x40) {
-        func_80031988(PS1_P(u8, arg0->f9C));
-        func_80031988(PS1_P(u8, arg0->f98));
+    if (record->f10 < 0x40) {
+        effect = PS1_P(StgFx, record->f9C);
+        effect->f0D = effect->f0D + 1;
+        effect = PS1_P(StgFx, record->f98);
+        effect->f0D = effect->f0D + 1;
+    } else if (record->f10 == 0x40) {
+        func_80031988(PS1_P(u8, record->f9C));
+        func_80031988(PS1_P(u8, record->f98));
     }
 }
 
@@ -224,32 +224,31 @@ void func_80104370(StgRec *unused) {}
 /* On f10 == 0: func_80103B34(0xB, 0, 0, 0, 0), clears mask 0x02 of pl->f00,
  * func_8001EAE8(D_8012FF8C); on the record at f24 sets pos = (0, -0x64, -0xC8), f46 = -0x18 and
  * fix = pos << 16. */
-void func_80104378(StgRec *arg0) {
-    StgMove *temp_s0;
+void func_80104378(StgRec *record) {
+    StgMove *child_motion;
 
-    temp_s0 = PS1_P(StgMove, arg0->f24);
-    if (arg0->f10 == 0) {
+    child_motion = PS1_P(StgMove, record->f24);
+    if (record->f10 == 0) {
         func_80103B34(0xB, 0, 0, 0, 0U);
         ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
         func_8001EAE8(D_8012FF8C);
-        temp_s0->pos.y = -0x64;
-        temp_s0->pos.x = 0;
-        temp_s0->pos.z = -0xC8;
-        ((StgRec *)temp_s0)->f46 = -0x18;
-        temp_s0->fix.x = (s32)((u32)temp_s0->pos.x << 16);
-        temp_s0->fix.y = (s32)((u32)temp_s0->pos.y << 16);
-        temp_s0->fix.z = (s32)((u32)temp_s0->pos.z << 16);
+        child_motion->pos.y = -0x64;
+        child_motion->pos.x = 0;
+        child_motion->pos.z = -0xC8;
+        ((StgRec *)child_motion)->f46 = -0x18;
+        child_motion->fix.x = (s32)((u32)child_motion->pos.x << 16);
+        child_motion->fix.y = (s32)((u32)child_motion->pos.y << 16);
+        child_motion->fix.z = (s32)((u32)child_motion->pos.z << 16);
     }
 }
 
 /* Stage the player camera and release it after the timed entry.
- * The flags byte is captured before the camera callback, as in the overlay.
+ * Case 1 sets mask 0x10 of player fBD, then steps the camera height D_800B55EC.
  * The height uses wrapping fixed-point arithmetic and a signed halfword load.
  * Child and player fields retain the original callback-visible store order. */
 void func_8010441C(StgRec *record) {
     PL_WORK *player=(PL_WORK *)D_800B51B0;
     u32 y;
-    u8 flags;
     /* The asm holds ~2 in its own register for both masked stores (user ruling 2026-11-03, lock_clear mask local). */
     s32 lock_clear = ~2;
 
@@ -281,10 +280,9 @@ void func_8010441C(StgRec *record) {
         record->f06 = record->f06 + 1;
         break;
     case 1:
-        flags = player->fBD | 0x10;
+        player->fBD |= 0x10;
         y = D_800B55EC + 0xA;
         D_800B55EC = y;
-        player->fBD = flags;
         D_800B55E0 = (u32)y << 0x10;
 
         /* f10 is read at each test: one cached local is 16 differing lines, 524 B (formlint). */
@@ -307,43 +305,43 @@ void func_8010441C(StgRec *record) {
  * 0x02 of the byte of the record at f28; on the record at f24 sets pos = (0, -0x12C, -0x96), f46 =
  * -0x18, f44 = 0, f00 |= 2, fix = pos << 16. On f10 == 0x6E: f44 = -0x18 on the f24 record, then
  * (fallthrough, as for 0x50) its f46 = 0. */
-void func_80104630(StgRec *arg0) {
-    StgMove *temp_s0;
+void func_80104630(StgRec *record) {
+    StgMove *child_motion;
 
-    temp_s0 = PS1_P(StgMove, arg0->f24);
-    switch (arg0->f10) {
+    child_motion = PS1_P(StgMove, record->f24);
+    switch (record->f10) {
     case 0:
-        arg0->f06 = 0;
+        record->f06 = 0;
         func_80103B34(0xB, 0, 0, 0, 0U);
         ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
-        *PS1_P(u8, arg0->f28) |= 2;
-        temp_s0->pos.y = -0x12C;
-        temp_s0->pos.z = -0x96;
-        ((StgRec *)temp_s0)->f46 = -0x18;
-        temp_s0->pos.x = 0;
-        ((StgRec *)temp_s0)->f44 = 0;
-        ((StgRec *)temp_s0)->f00 |= 2;
-        temp_s0->fix.x = (s32)((u32)temp_s0->pos.x << 16);
-        temp_s0->fix.y = (s32)((u32)temp_s0->pos.y << 16);
-        temp_s0->fix.z = (s32)((u32)temp_s0->pos.z << 16);
+        *PS1_P(u8, record->f28) |= 2;
+        child_motion->pos.y = -0x12C;
+        child_motion->pos.z = -0x96;
+        ((StgRec *)child_motion)->f46 = -0x18;
+        child_motion->pos.x = 0;
+        ((StgRec *)child_motion)->f44 = 0;
+        ((StgRec *)child_motion)->f00 |= 2;
+        child_motion->fix.x = (s32)((u32)child_motion->pos.x << 16);
+        child_motion->fix.y = (s32)((u32)child_motion->pos.y << 16);
+        child_motion->fix.z = (s32)((u32)child_motion->pos.z << 16);
         return;
     case 0x6E:
-        ((StgRec *)temp_s0)->f44 = -0x18;
+        ((StgRec *)child_motion)->f44 = -0x18;
     case 0x50:
-        ((StgRec *)temp_s0)->f46 = 0;
+        ((StgRec *)child_motion)->f46 = 0;
         return;
     }
 }
 
 /* On f10 == 0, on the record at f24: pos = (0, -0x190, -0x50), the bytes at +0xFB, +0x103 and
  * +0x107 = -1, f46 = 4, f44 = 0, f00 |= 2, fix = pos << 16. On f10 == 30: its f46 = 0. */
-void func_80104740(StgRec *arg0) {
+void func_80104740(StgRec *record) {
     StgRec *c;
     StgMove *m;
 
-    c = PS1_P(StgRec, arg0->f24);
+    c = PS1_P(StgRec, record->f24);
     m = (StgMove *)c;
-    switch (arg0->f10) {
+    switch (record->f10) {
     case 0:
         m->pos.y = -0x190;
         m->pos.z = -0x50;
@@ -370,19 +368,19 @@ extern u8 D_8012FFA0[];
  * func_8001EAE8(D_8012FFA0), f06 += 1. 1: while f10 < 0x96, the u16 a of the stage IDX record for
  * the tile at (-0xF9, -1, -0x12) is reduced by 2 and that of (0xF9, -1, -0x12) is raised by 2;
  * from f10 >= 0x96, f06 += 1. */
-void func_801047D0(StgRec *arg0) {
+void func_801047D0(StgRec *record) {
     s16 pos[3];
     s32 idx;
 
-    switch (arg0->f06) {
+    switch (record->f06) {
     case 0:
-        func_80031A4C(PS1_P(u8, arg0->f28));
-        func_80031824(PS1_P(u8, arg0->f24));
+        func_80031A4C(PS1_P(u8, record->f28));
+        func_80031824(PS1_P(u8, record->f24));
         func_8001EAE8(D_8012FFA0);
-        arg0->f06 = arg0->f06 + 1;
+        record->f06 = record->f06 + 1;
         return;
     case 1:
-        if (arg0->f10 < 0x96) {
+        if (record->f10 < 0x96) {
             pos[0] = -0xF9;
             pos[1] = -1;
             pos[2] = -0x12;
@@ -395,19 +393,19 @@ void func_801047D0(StgRec *arg0) {
             ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[idx].a += 2;
             return;
         }
-        arg0->f06 = arg0->f06 + 1;
+        record->f06 = record->f06 + 1;
         return;
     }
 }
 
 /* On f10 == 0: f06 = 0. On f10 == 0x96: on the record at f24, f44 = 0x50, f0C = 1, f0D = 0x15. */
-void func_801048F8(StgRec *arg0) {
-    s32 sel = arg0->f10;
-    StgRec *obj = PS1_P(StgRec, arg0->f24);
+void func_801048F8(StgRec *record) {
+    s32 sel = record->f10;
+    StgRec *obj = PS1_P(StgRec, record->f24);
 
     switch (sel) {
     case 0x0:
-        arg0->f06 = 0;
+        record->f06 = 0;
         return;
     case 0x96:
         obj->f44 = 0x50;
@@ -459,36 +457,36 @@ void func_8010493C(StgRec *obj) {
 /* On f10 == 0: func_80103B34(0xB, 0, 0, 0, 0); on the record at f24 sets pos = (0, -1, -0x15E),
  * f0C = 1, f0D = 0x14, f44 = 0, f00 |= 2, fix = pos << 16. Every call: the u16 a of the stage IDX
  * record for the tile at (-0xF9, -1, -0x12) += 3 and that of (0xF9, -1, -0x12) -= 3. */
-void func_80104A80(StgRec *arg0) {
-    s16 sp18[3];
-    StgMove *temp_s0;
-    s32 temp_v1;
-    s32 temp_v1_2;
+void func_80104A80(StgRec *record) {
+    s16 tile_pos[3];
+    StgMove *child_motion;
+    s32 left_tile;
+    s32 right_tile;
 
-    temp_s0 = PS1_P(StgMove, arg0->f24);
-    if (arg0->f10 == 0) {
+    child_motion = PS1_P(StgMove, record->f24);
+    if (record->f10 == 0) {
         func_80103B34(0xB, 0, 0, 0, 0U);
-        temp_s0->pos.y = -1;
-        temp_s0->pos.z = -0x15E;
-        ((StgRec *)temp_s0)->f0C = 1;
-        ((StgRec *)temp_s0)->f0D = 0x14;
-        temp_s0->pos.x = 0;
-        ((StgRec *)temp_s0)->f44 = 0;
-        ((StgRec *)temp_s0)->f00 |= 2;
-        temp_s0->fix.x = (s32)((u32)temp_s0->pos.x << 16);
-        temp_s0->fix.y = (s32)((u32)temp_s0->pos.y << 16);
-        temp_s0->fix.z = (s32)((u32)temp_s0->pos.z << 16);
+        child_motion->pos.y = -1;
+        child_motion->pos.z = -0x15E;
+        ((StgRec *)child_motion)->f0C = 1;
+        ((StgRec *)child_motion)->f0D = 0x14;
+        child_motion->pos.x = 0;
+        ((StgRec *)child_motion)->f44 = 0;
+        ((StgRec *)child_motion)->f00 |= 2;
+        child_motion->fix.x = (s32)((u32)child_motion->pos.x << 16);
+        child_motion->fix.y = (s32)((u32)child_motion->pos.y << 16);
+        child_motion->fix.z = (s32)((u32)child_motion->pos.z << 16);
     }
-    sp18[0] = -0xF9;
-    sp18[1] = -1;
-    sp18[2] = -0x12;
-    temp_v1 = Map_cell_tile(sp18);
-    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[temp_v1].a += 3;
-    sp18[0] = 0xF9;
-    sp18[1] = -1;
-    sp18[2] = -0x12;
-    temp_v1_2 = Map_cell_tile(sp18);
-    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[temp_v1_2].a -= 3;
+    tile_pos[0] = -0xF9;
+    tile_pos[1] = -1;
+    tile_pos[2] = -0x12;
+    left_tile = Map_cell_tile(tile_pos);
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[left_tile].a += 3;
+    tile_pos[0] = 0xF9;
+    tile_pos[1] = -1;
+    tile_pos[2] = -0x12;
+    right_tile = Map_cell_tile(tile_pos);
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[right_tile].a -= 3;
 }
 
 extern u8 D_8012FF64[];
@@ -501,10 +499,10 @@ extern u8 D_80130000[];
  * func_80042238(pl) is nonzero. 2: D_80139710 = 0, Cd_enqueue_4_id(0x20010021), sub = 0, f06 = 0,
  * f07 = 0, state += 1. Every call ends with func_8001EC0C() and func_8001F070(). */
 void func_80104BAC(StgRec *h) {
-    TitleCtl *arg0 = (TitleCtl *)h; /* PS1-layout: the title controller record */
+    TitleCtl *controller = (TitleCtl *)h; /* PS1-layout: the title controller record */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    switch (arg0->sub) {
+    switch (controller->sub) {
     case 0:
         D_800B5320 = 0;
         pl->f00 &= 0xFD;
@@ -512,23 +510,23 @@ void func_80104BAC(StgRec *h) {
         func_8001E6C0(0, 0, 0);
         func_80103B34(0xF, 0, 0, 0, 0U);
         D_800BC7F0 = PS1_A(D_8012FFB4);
-        arg0->cb = PS1_A(D_80130000);
-        arg0->f0C = 0;
+        controller->cb = PS1_A(D_80130000);
+        controller->f0C = 0;
         func_8001EAE8(D_8012FF64);
-        arg0->sub++;
+        controller->sub++;
         break;
     case 1:
         if (func_80042238((u8 *)pl) != 0) {
-            arg0->sub++;
+            controller->sub++;
         }
         break;
     case 2:
         D_80139710 = 0;
         Cd_enqueue_4_id(0x20010021U);
-        arg0->sub = 0;
-        arg0->f06 = 0;
+        controller->sub = 0;
+        controller->f06 = 0;
         h->f07 = 0;
-        arg0->state++;
+        controller->state++;
         break;
     }
     func_8001EC0C();

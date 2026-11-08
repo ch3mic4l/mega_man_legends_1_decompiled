@@ -1516,42 +1516,42 @@ s32 func_80108794(StgRec *arg0);
  * the rotation (f54/f56 += f64/f66, mod 0x1000) while the state byte is nonzero, rebuilds the matrix at +0x8C scaled to 0x200 and runs the collision step func_80108794.
  * When bit 29 of the word at +0xBC is set it launches the object away from the player's heading (PL_WORK rot.y, its address held across the two rsin/rcos calls):
  * random speed, f44/f48 = -sin/-cos * speed >> 4, f46 up, state 1, sound 0x138. */
-void func_801085EC(StgRec *arg0) {
+void func_801085EC(StgRec *obj) {
     MATRIX *m;
     VECTOR scale;
     /* unused frame slot shared with the sibling functions st06:func_8010F8B0 (in other stage overlays): the same 64 B frame, registers saved at sp+40/44/48/52/56, unused local area sp+28..39, sp+60..63 */
     s32 pad[2]; /* unused frame local: without it the frame is 8 bytes smaller than the original (0x38 instead of 0x40) */
 
-    *(St04Quad *)((u8 *)arg0 + 0x34) = *(St04Quad *)((u8 *)arg0 + 0x1C); /* PS1-layout: the four words +0x1C..+0x28 to +0x34..+0x40 */
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    func_801088BC(arg0);
-    if (arg0->state != 0) {
-        arg0->f74 = 1;
-        arg0->f58 = 0;
-        arg0->f54 = (arg0->f54 + arg0->f64) & 0xFFF;
-        arg0->f56 = (arg0->f56 + arg0->f66) & 0xFFF;
+    *(St04Quad *)((u8 *)obj + 0x34) = *(St04Quad *)((u8 *)obj + 0x1C); /* PS1-layout: the four words +0x1C..+0x28 to +0x34..+0x40 */
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    func_801088BC(obj);
+    if (obj->state != 0) {
+        obj->f74 = 1;
+        obj->f58 = 0;
+        obj->f54 = (obj->f54 + obj->f64) & 0xFFF;
+        obj->f56 = (obj->f56 + obj->f66) & 0xFFF;
     } else {
-        arg0->f74 = 0;
+        obj->f74 = 0;
     }
-    m = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), m); /* PS1-layout */
+    m = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54), m); /* PS1-layout */
     scale.vz = 0x200;
     scale.vy = 0x200;
     scale.vx = 0x200;
     ScaleMatrix(m, &scale);
-    func_80108794(arg0);
-    if (*(u32 *)((u8 *)arg0 + 0xBC) & 0x20000000) { /* PS1-layout */
+    func_80108794(obj);
+    if (*(u32 *)((u8 *)obj + 0xBC) & 0x20000000) { /* PS1-layout */
         s32 a = (rand() & 0xF) + 0x20;
         s32 b = (rand() & 0xF) + 0x28;
         s16 *heading = &((PL_WORK *)D_800B51B0)->rot.y;
-        arg0->f44 = (-rsin(*heading) * a) >> 4;
-        arg0->f46 = -b * 0x100;
-        arg0->f48 = (-rcos(*heading) * a) >> 4;
-        arg0->f4E = 0x300;
-        arg0->state = 1;
-        func_8001A050(0x138, &arg0->pos);
+        obj->f44 = (-rsin(*heading) * a) >> 4;
+        obj->f46 = -b * 0x100;
+        obj->f48 = (-rcos(*heading) * a) >> 4;
+        obj->f4E = 0x300;
+        obj->state = 1;
+        func_8001A050(0x138, &obj->pos);
     }
-    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
+    func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
 }
 
 /* Collision step of a thrown object: bounces the record by func_8004B414's mask. On a floor hit (bit 0x1000) a vertical speed of at most 0xA00
@@ -1595,29 +1595,29 @@ s32 func_80108794(StgRec *obj) {
 }
 
 /* Integrates velocity: f44 += f4C, f46 += f4E, f48 += f50, each clamped to +-0x6000; f1C, f20 and f24 += (f44, f46, f48) << 8; func_80030150(rec + 0x1C, &pos). */
-void func_801088BC(StgRec *arg0) {
-    arg0->f44 = arg0->f44 + arg0->f4C;
-    arg0->f46 = arg0->f46 + arg0->f4E;
-    arg0->f48 = arg0->f48 + arg0->f50;
-    if (arg0->f44 < -0x6000) {
-        arg0->f44 = -0x6000;
-    } else if (arg0->f44 > 0x6000) {
-        arg0->f44 = 0x6000;
+void func_801088BC(StgRec *obj) {
+    obj->f44 = obj->f44 + obj->f4C;
+    obj->f46 = obj->f46 + obj->f4E;
+    obj->f48 = obj->f48 + obj->f50;
+    if (obj->f44 < -0x6000) {
+        obj->f44 = -0x6000;
+    } else if (obj->f44 > 0x6000) {
+        obj->f44 = 0x6000;
     }
-    if (arg0->f46 < -0x6000) {
-        arg0->f46 = -0x6000;
-    } else if (arg0->f46 > 0x6000) {
-        arg0->f46 = 0x6000;
+    if (obj->f46 < -0x6000) {
+        obj->f46 = -0x6000;
+    } else if (obj->f46 > 0x6000) {
+        obj->f46 = 0x6000;
     }
-    if (arg0->f48 < -0x6000) {
-        arg0->f48 = -0x6000;
-    } else if (arg0->f48 > 0x6000) {
-        arg0->f48 = 0x6000;
+    if (obj->f48 < -0x6000) {
+        obj->f48 = -0x6000;
+    } else if (obj->f48 > 0x6000) {
+        obj->f48 = 0x6000;
     }
-    arg0->f1C = arg0->f1C + ((u32)(s32)arg0->f44 << 8);
-    arg0->f20 = arg0->f20 + ((u32)(s32)arg0->f46 << 8);
-    arg0->f24 = arg0->f24 + ((u32)(s32)arg0->f48 << 8);
-    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
+    obj->f1C = obj->f1C + ((u32)(s32)obj->f44 << 8);
+    obj->f20 = obj->f20 + ((u32)(s32)obj->f46 << 8);
+    obj->f24 = obj->f24 + ((u32)(s32)obj->f48 << 8);
+    func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
 }
 
 extern u32 D_8010CBB8[];

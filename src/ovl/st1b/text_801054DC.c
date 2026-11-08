@@ -464,11 +464,11 @@ void func_801060F8(StgRec *obj) {
 }
 
 /* Calls D_8010E71C[f09](rec). If f0D == 0: func_80030150(rec +0x1C, rec pos), func_80032488(rec). */
-void func_8010617C(StgRec *arg0) {
-    PS1_FN(StgFn, D_8010E71C[arg0->f09])(arg0);
-    if (arg0->f0D == 0) {
-        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
-        func_80032488(arg0);
+void func_8010617C(StgRec *obj) {
+    PS1_FN(StgFn, D_8010E71C[obj->f09])(obj);
+    if (obj->f0D == 0) {
+        func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values); /* PS1-layout: three words from 0x1C */
+        func_80032488(obj);
     }
 }
 
@@ -560,22 +560,22 @@ void func_80106498(StgRec *obj) {
 
 /* Calls D_8010E768[f09](rec). If f0D == 0: func_80030150(rec +0x1C, rec pos), func_80032488(rec).
  Then if f0C != 0: f0F = (f0F + 1) & 0x1F, fFC = D_8010E724[(s8)f0E * 32 + f0F]; otherwise fFC = D_8010E764[(s8)f0E]. */
-void func_801064E4(StgRec *arg0) {
-    PS1_FN(StgFn, D_8010E768[arg0->f09])(arg0);
-    if (arg0->f0D == 0) {
-        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
-        func_80032488(arg0);
+void func_801064E4(StgRec *obj) {
+    PS1_FN(StgFn, D_8010E768[obj->f09])(obj);
+    if (obj->f0D == 0) {
+        func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values); /* PS1-layout: three words from 0x1C */
+        func_80032488(obj);
     }
-    if (arg0->f0C != 0) {
+    if (obj->f0C != 0) {
         u8 *tab = D_8010E724;
 
-        /* Caching arg0->f0F: formlint 14 differing lines, size 200 -> 204 B. */
-        arg0->f0F = (arg0->f0F + 1) & 0x1F;
-        /* Caching arg0->f0E: formlint 11 differing lines, size 200 -> 196 B. */
-        arg0->fFC = *(tab + ((u32)(s32)(s8)arg0->f0E << 5) + arg0->f0F);
+        /* Caching obj->f0F: formlint 14 differing lines, size 200 -> 204 B. */
+        obj->f0F = (obj->f0F + 1) & 0x1F;
+        /* Caching obj->f0E: formlint 11 differing lines, size 200 -> 196 B. */
+        obj->fFC = *(tab + ((u32)(s32)(s8)obj->f0E << 5) + obj->f0F);
         return;
     }
-    arg0->fFC = D_8010E764[(s8)arg0->f0E];
+    obj->fFC = D_8010E764[(s8)obj->f0E];
 }
 
 /* An object-loop handler (slot 0x58 of an ObjCall table): main calls it through ObjCall; the slot is viewed as a StgRec. */

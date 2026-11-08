@@ -628,7 +628,7 @@ void func_8010F474(StgRec *rec) {
     }
 }
 
-/* Sets f66 = v. v starts as f66. With arg1 == 0 it becomes (((rand() * scratchpad halfword at +0x2) & 0xF) - 8) * 4; otherwise mask 0x500 of arg1 set v = 0x10,
+/* Sets f66 = v. v starts as f66. With bits == 0 it becomes (((rand() * scratchpad halfword at +0x2) & 0xF) - 8) * 4; otherwise mask 0x500 of bits set v = 0x10,
  * then mask 0xA00 negate v. */
 void func_8010F6B8(StgRec *rec, u32 bits) {
     s32 v16;
@@ -672,14 +672,14 @@ s32 func_8010F734(StgRec *rec) {
     return 0;
 }
 
-/* h = func_80048E6C(rec). When mask 0x1000 of arg1 is clear: f46 += 4 and pos.y += f46; if pos.y is then greater than h it snaps to h and f46 = 0. When that mask is set: pos.y = h and f46 = 0.
+/* h = func_80048E6C(rec). When mask 0x1000 of bits is clear: f46 += 4 and pos.y += f46; if pos.y is then greater than h it snaps to h and f46 = 0. When that mask is set: pos.y = h and f46 = 0.
  * Always f20 = pos.y << 16. */
-void func_8010F7EC(StgRec *rec, u32 arg1) {
+void func_8010F7EC(StgRec *rec, u32 bits) {
     s32 h = func_80048E6C((u8 *)rec);
-    u16 d;
-    s16 y;
+    u16 d; /* u16 kept: u32 or s32 each give 1 differing line */
+    s16 y; /* s16 kept: s32 gives 16 differing lines, 140 -> 132 B */
 
-    if (!(arg1 & 0x1000)) {
+    if (!(bits & 0x1000)) {
         d = rec->f46 + 4;
         y = rec->pos.y + d;
         rec->pos.y = y;
@@ -695,19 +695,19 @@ reset:
     rec->f20 = rec->pos.y * 0x10000;
 }
 
-/* When arg1 != 0: the StgSub flags halfword at +0x348 counts up; at 0x3D or more it is reset to 0, f09 = 0x14 and the halfword at +0x34A = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF. */
-void func_8010F878(StgRec *rec, s32 arg1) {
-    u16 n;
+/* When go != 0: the StgSub flags halfword at +0x348 counts up; at 0x3D or more it is reset to 0, f09 = 0x14 and the halfword at +0x34A = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF. */
+void func_8010F878(StgRec *rec, s32 go) {
+    u16 n; /* u16 kept: u32 or s32 each give 1 differing line, 112 -> 108 B */
     s32 r;
 
-    if (arg1 != 0) {
+    if (go != 0) {
         n = rec->sub.flags + 1;
         rec->sub.flags = n;
         if ((u32)n >= 0x3D) {
             rec->sub.flags = 0;
             r = (rand() & 0x3F) + 0x7D0;
             rec->f09 = 0x14;
-            *(s16 *)((u8 *)rec + 0x34A) = (s16)(((u16)rec->f56 + r) & 0xFFF); /* PS1-layout */
+            *(s16 *)((u8 *)rec + 0x34A) = ((u16)rec->f56 + r) & 0xFFF; /* PS1-layout */
         }
     }
 }
@@ -756,19 +756,20 @@ s32 func_8010F8E8(StgRec *r) {
 }
 
 /* The child effect object's step: counts f0D down (or ends when its parent, f2C, is at state 2), fades the colour word at 0x18 and moves the halfwords at 0x1E and 0x24. */
-void func_8010FA58(StgRec *arg0) {
-    StgRec *parent = PS1_P(StgRec, arg0->f2C);
+void func_8010FA58(StgRec *rec) {
+    StgRec *parent = PS1_P(StgRec, rec->f2C);
     s32 c;
 
-    arg0->f0D--;
-    if (arg0->f0D == 0 || parent->f08 == 2) {
-        arg0->f0D = 0;
-        arg0->f08++;
+    rec->f0D--;
+    if (rec->f0D == 0 || parent->f08 == 2) {
+        rec->f0D = 0;
+        rec->f08++;
     }
-    c = arg0->f0D;
-    *(s32 *)((u8 *)arg0 + 0x18) = c + ((u32)c << 8) + ((u32)c << 16) + 0x2E000000; /* PS1-layout */
-    *(u16 *)((u8 *)arg0 + 0x24) += (s8)arg0->f0F;
-    *(u16 *)((u8 *)arg0 + 0x1E) += arg0->f28;
+    c = rec->f0D;
+    *(s32 *)((u8 *)rec + 0x18) = c + ((u32)c << 8) + ((u32)c << 16) + 0x2E000000; /* PS1-layout */
+    /* (s8) kept: without it 5 differing lines, 140 -> 132 B */
+    *(u16 *)((u8 *)rec + 0x24) += (s8)rec->f0F; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0x1E) += rec->f28; /* PS1-layout */
 }
 
 /* Sets mask 0x02 of f00, f08++, then calls func_8010FA58(rec). */
@@ -793,35 +794,36 @@ void func_8010FB38(StgRec *obj) {
 /* Counts to 8, then spawns a child effect object (func_80031618's pool) at the parent's position plus a small random offset, runs func_8010FB38 on it
  * as often as the parent's halfword at 0x26 says and starts the count again at a random 0..3. The halfwords at 0x1C..0x26 lie inside StgRec's words
  * (PS1-layout views). */
-void func_8010FB74(StgRec *arg0) {
+void func_8010FB74(StgRec *rec) {
     u8 *p;
     s32 i;
     s32 r;
 
-    if (++arg0->f0B == 8) {
+    if (++rec->f0B == 8) {
         p = func_80031618();
         if (p != NULL) {
+            /* PS1-layout: p is the child's slot, written at 0x00..0x2F; rec's halfwords at 0x1C, 0x1E, 0x20 and 0x26 lie inside its words */
             p[0] = 1;
             p[3] = 1;
-            p[6] = arg0->f06;
+            p[6] = rec->f06;
             p[0xC] = 0;
             p[0xD] = (rand() & 7) * 2 + 0x40;
-            *(u16 *)(p + 0x1C) = *(u16 *)((u8 *)arg0 + 0x1C) + (rand() & 0xF);
-            *(u16 *)(p + 0x1E) = *(u16 *)((u8 *)arg0 + 0x1E);
+            *(u16 *)(p + 0x1C) = *(u16 *)((u8 *)rec + 0x1C) + (rand() & 0xF); /* PS1-layout */
+            *(u16 *)(p + 0x1E) = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */
             r = rand() & 0xF;
-            *(u16 *)(p + 0x20) = *(u16 *)((u8 *)arg0 + 0x20) + r;
+            *(u16 *)(p + 0x20) = *(u16 *)((u8 *)rec + 0x20) + r; /* PS1-layout */
             *(u32 *)(p + 0x14) = 0x3D48004E;
             p[0x22] = (rand() & 3) * 0x20 + 0x20;
             p[0x23] = 0;
-            *(u16 *)(p + 0x24) = (s8)arg0->f0E;
-            p[0xF] = arg0->f0F;
-            *(u32 *)(p + 0x28) = arg0->f28;
-            *(u32 *)(p + 0x2C) = PS1_A(arg0);
-            for (i = 0; i < *(u16 *)((u8 *)arg0 + 0x26); i++) {
+            *(u16 *)(p + 0x24) = (s8)rec->f0E; /* (s8) kept: without it 2 differing lines, 328 -> 320 B */
+            p[0xF] = rec->f0F;
+            *(u32 *)(p + 0x28) = rec->f28;
+            *(u32 *)(p + 0x2C) = PS1_A(rec);
+            for (i = 0; i < *(u16 *)((u8 *)rec + 0x26); i++) { /* PS1-layout */
                 func_8010FB38((StgRec *)p);
             }
-            *(u16 *)((u8 *)arg0 + 0x26) = 0;
-            arg0->f0B = rand() & 3;
+            *(u16 *)((u8 *)rec + 0x26) = 0; /* PS1-layout */
+            rec->f0B = rand() & 3;
         }
     }
 }
@@ -1106,42 +1108,42 @@ extern u32 D_80117268[];
 /* Set-up: pos (8 bytes at +0x14) is copied to +0xAC, the words at +0x44, +0x48, +0x54, +0x58, +0x64, +0x74 and f70 are cleared, f54 = f58 = 0, f00 |= 4,
  * f56 = (f0C << 9) & 0xE00, func_8002F9C4(rec, 0), fBC = fC0 = 0, RotMatrixYXZ of the rotation at +0x54 into the matrix at +0x8C scaled by 0x200 on each axis, f6E = 0x400,
  * f78 = PS1_A(D_80117268), f10 = 0, f08 = 1, f09 = 0, the halfword holding the state and f0B = 0, fB4 = 0x808080. */
-void func_801105B8(StgRec *arg0) {
+void func_801105B8(StgRec *rec) {
     MATRIX *mat;
     VECTOR scale;
-    u8 old_f00;
-    u8 low_f0C;
+    u32 old_f00;
+    u32 low_f0C;
 
-    *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
-    old_f00 = arg0->f00;
-    low_f0C = (u8)arg0->f0C;
-    *(u32 *)((u8 *)arg0 + 0x54) = 0; /* PS1-layout: the words at 0x54, 0x58, 0x44, 0x48 */
-    *(u32 *)((u8 *)arg0 + 0x58) = 0;
-    *(u32 *)((u8 *)arg0 + 0x44) = 0;
-    *(u32 *)((u8 *)arg0 + 0x48) = 0;
-    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
-    arg0->f70 = 0;
-    *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
-    arg0->f54 = 0;
-    arg0->f58 = 0;
-    arg0->f00 = old_f00 | 4;
-    arg0->f56 = (s16)(((u32)low_f0C << 9) & 0xE00);
-    func_8002F9C4((u8 *)arg0, 0);
-    mat = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
-    arg0->fBC = 0;
-    arg0->fC0 = 0;
-    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), mat); /* PS1-layout */
+    *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
+    old_f00 = rec->f00;
+    low_f0C = (u8)rec->f0C; /* (u8) kept: without it 1 differing line */
+    *(u32 *)((u8 *)rec + 0x54) = 0; /* PS1-layout: the words at 0x54, 0x58, 0x44, 0x48 */
+    *(u32 *)((u8 *)rec + 0x58) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
+    rec->f70 = 0;
+    *(u32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
+    rec->f54 = 0;
+    rec->f58 = 0;
+    rec->f00 = old_f00 | 4;
+    rec->f56 = ((u32)low_f0C << 9) & 0xE00;
+    func_8002F9C4((u8 *)rec, 0);
+    mat = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
+    rec->fBC = 0;
+    rec->fC0 = 0;
+    RotMatrixYXZ((SVECTOR *)((u8 *)rec + 0x54), mat); /* PS1-layout */
     scale.vx = 0x200;
     scale.vy = 0x200;
     scale.vz = 0x200;
     ScaleMatrix(mat, &scale);
-    arg0->f6E = 0x400;
-    arg0->f78 = PS1_A(D_80117268);
-    arg0->f10 = 0;
-    arg0->f08 = 1;
-    arg0->f09 = 0;
-    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B */
-    arg0->fB4 = 0x808080;
+    rec->f6E = 0x400;
+    rec->f78 = PS1_A(D_80117268);
+    rec->f10 = 0;
+    rec->f08 = 1;
+    rec->f09 = 0;
+    *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
+    rec->fB4 = 0x808080;
 }
 
 extern u32 D_80117260[];
@@ -1357,39 +1359,39 @@ void func_80110E88(u8 *);
  * the halfword at +0xEA = 0x140, RotMatrixYXZ of the rotation at +0x54 into the matrix at +0x8C scaled by 0x200 on each axis, f6E = 0x400, f78 = PS1_A(D_801173FC),
  * f10 = PS1_A(D_80117408), f08 = 1, f09 = 0, fB4 = 0x808080, the byte at +0xEE = 0xF, the bytes +0xEF..+0xF2 = 0; then calls func_80110E88(rec). */
 void func_80110D70(u8 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    s32 sp10[3];
+    StgRec *rec = (StgRec *)h;
+    s32 scale[3];
 
-    *(StgPos *)((u8 *)arg0 + 0xAC) = arg0->pos; /* PS1-layout */
-    arg0->f54 = 0;
-    arg0->f56 = 0;
-    arg0->f58 = 0;
-    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
-    arg0->f70 = 0;
-    *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
-    arg0->f4C = 2;
-    func_8002F9C4((u8 *)arg0, NULL);
-    *(u8 *)((u8 *)arg0 + 0xEC) = 1; /* PS1-layout */
-    *(s16 *)((u8 *)arg0 + 0xEA) = 0x140; /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout */
-    sp10[0] = 0x200;
-    sp10[1] = 0x200;
-    sp10[2] = 0x200;
-    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x8C), (VECTOR *)sp10); /* PS1-layout */
-    arg0->f6E = 0x400;
-    arg0->f78 = (s32)PS1_A(D_801173FC);
-    arg0->f10 = (s32)PS1_A(D_80117408);
-    arg0->f08 = 1;
-    arg0->f09 = 0;
-    arg0->fB4 = 0x808080;
-    *(u8 *)((u8 *)arg0 + 0xEE) = 0xF; /* PS1-layout */
-    *(u8 *)((u8 *)arg0 + 0xEF) = 0; /* PS1-layout */
-    *(u8 *)((u8 *)arg0 + 0xF0) = 0; /* PS1-layout */
-    *(u8 *)((u8 *)arg0 + 0xF1) = 0; /* PS1-layout */
-    *(u8 *)((u8 *)arg0 + 0xF2) = 0; /* PS1-layout */
-    func_80110E88((u8 *)arg0);
+    *(StgPos *)((u8 *)rec + 0xAC) = rec->pos; /* PS1-layout */
+    rec->f54 = 0;
+    rec->f56 = 0;
+    rec->f58 = 0;
+    *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
+    rec->f70 = 0;
+    *(u32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
+    rec->f4C = 2;
+    func_8002F9C4((u8 *)rec, NULL);
+    *(u8 *)((u8 *)rec + 0xEC) = 1; /* PS1-layout */
+    *(s16 *)((u8 *)rec + 0xEA) = 0x140; /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)rec + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)rec + 0x8C)); /* PS1-layout */
+    scale[0] = 0x200;
+    scale[1] = 0x200;
+    scale[2] = 0x200;
+    ScaleMatrix((MATRIX *)((u8 *)rec + 0x8C), (VECTOR *)scale); /* PS1-layout */
+    rec->f6E = 0x400;
+    rec->f78 = (s32)PS1_A(D_801173FC);
+    rec->f10 = (s32)PS1_A(D_80117408);
+    rec->f08 = 1;
+    rec->f09 = 0;
+    rec->fB4 = 0x808080;
+    *(u8 *)((u8 *)rec + 0xEE) = 0xF; /* PS1-layout */
+    *(u8 *)((u8 *)rec + 0xEF) = 0; /* PS1-layout */
+    *(u8 *)((u8 *)rec + 0xF0) = 0; /* PS1-layout */
+    *(u8 *)((u8 *)rec + 0xF1) = 0; /* PS1-layout */
+    *(u8 *)((u8 *)rec + 0xF2) = 0; /* PS1-layout */
+    func_80110E88((u8 *)rec);
 }
 
 void func_80111ABC(StgRec *arg0);
@@ -1491,16 +1493,16 @@ s32 func_80031198(SVECTOR *a, SVECTOR *b);
 extern u8 D_80117388[];
 /* With i = the byte at +0xEC: f56 = func_80031198(pos, D_80117388 + i * 8) & 0xFFF, f09 = 1, and the words at +0xDC and +0xE0 = func_800302E4(D_80117388 + i * 8 - 8,
  * D_80117388 + i * 8). */
-void func_801111A4(StgRec *arg0) {
-    s32 temp_a1;
-    s32 temp_v0;
+void func_801111A4(StgRec *rec) {
+    s32 off;
+    s32 d;
 
-    arg0->f56 = func_80031198((SVECTOR *)((u8 *)arg0 + 0x14) /* PS1-layout */, (SVECTOR *)(D_80117388 + *((u8 *)arg0 + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
-    *((u8 *)arg0 + 0x9) /* PS1-layout */ = 1;
-    temp_a1 = *((u8 *)arg0 + 0xEC) * 8;
-    temp_v0 = func_800302E4(D_80117388 + temp_a1 - 8, D_80117388 + temp_a1);
-    *(s32 *)((u8 *)arg0 + 0xDC) /* PS1-layout */ = temp_v0;
-    *(s32 *)((u8 *)arg0 + 0xE0) /* PS1-layout */ = temp_v0;
+    rec->f56 = func_80031198((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_80117388 + *((u8 *)rec + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
+    *((u8 *)rec + 0x9) /* PS1-layout */ = 1;
+    off = *((u8 *)rec + 0xEC) * 8; /* PS1-layout */
+    d = func_800302E4(D_80117388 + off - 8, D_80117388 + off);
+    *(s32 *)((u8 *)rec + 0xDC) /* PS1-layout */ = d;
+    *(s32 *)((u8 *)rec + 0xE0) /* PS1-layout */ = d;
 }
 
 void func_80111A50(StgMove *arg0);

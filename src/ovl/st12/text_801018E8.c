@@ -406,26 +406,26 @@ extern u8 D_801091EC[];
 s32 func_801043E0(u8);
 extern u8 D_8010924C[];
 /* With s = D_801091EC[(f0D & 0x30) + (rand() & 0xF)] (a byte), switches on s. Case 0: fAC =
- * func_801043E0(f02), f44 = func_80104420(arg0, 1), row D_8010922C[0]. Case 1: fAC =
+ * func_801043E0(f02), f44 = func_80104420(rec, 1), row D_8010922C[0]. Case 1: fAC =
  * func_801043D0(f02), row D_8010922C[1]. Otherwise: when f35E equals (s16)f366 it sets s to 0xFF
  * and leaves row at D_8010922C[0]; else fAC = func_801043E0(f02), f64 = f352 (if f35C != 0) or
  * (f352 + 0x800) & 0xFFF, row D_8010924C. Then f350 = row[rand() & 0xF]; unless s is 0xFF, state +=
  * s + 1. */
-void func_80102118(StgRec *arg0) {
+void func_80102118(StgRec *rec) {
     StgSubTail *t;
     u8 *row = D_8010922C[0];
-    u8 *idx = D_801091EC + ((u8)arg0->f0D & 0x30);
+    u8 *idx = D_801091EC + ((u8)rec->f0D & 0x30);
     u8 s;
 
     s = idx[rand() & 0xF];
-    t = (StgSubTail *)&arg0->sub;
+    t = (StgSubTail *)&rec->sub;
     switch (s) {
     case 0:
-        arg0->fAC = func_801043E0(arg0->f02);
-        arg0->f44 = func_80104420(arg0, 1);
+        rec->fAC = func_801043E0(rec->f02);
+        rec->f44 = func_80104420(rec, 1);
         break;
     case 1:
-        arg0->fAC = func_801043D0(arg0->f02);
+        rec->fAC = func_801043D0(rec->f02);
         row = D_8010922C[1];
         break;
     default:
@@ -433,16 +433,16 @@ void func_80102118(StgRec *arg0) {
             s = 0xFF;
             break;
         }
-        arg0->fAC = func_801043E0(arg0->f02);
-        arg0->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
+        rec->fAC = func_801043E0(rec->f02);
+        rec->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
         row = D_8010924C;
         break;
     }
     t->f8 = row[rand() & 0xF];
     if (s != 0xFF) {
-        s32 st = arg0->state + 1;
+        s32 st = rec->state + 1;
 
-        arg0->state = s + st;
+        rec->state = s + st;
     }
 }
 
@@ -519,21 +519,21 @@ s32 func_801043E0(u8);
  * reaches 0: if f02 is 0x49, fAC = 9 and state = 10, else fAC = func_801043E0(f02) and state++. In
  * both cases (still inside that test) f64 = f352 if f35C != 0, else (f352 + 0x800) & 0xFFF, and
  * f35E = f366. */
-void func_801024E4(StgRec *arg0) {
-    StgSubTail *t = (StgSubTail *)&arg0->sub;
+void func_801024E4(StgRec *rec) {
+    StgSubTail *t = (StgSubTail *)&rec->sub;
 
-    if (arg0->fA7 < 0 && arg0->f02 != 0x49) {
-        arg0->fAC = func_801043D0(arg0->f02);
+    if (rec->fA7 < 0 && rec->f02 != 0x49) {
+        rec->fAC = func_801043D0(rec->f02);
     }
     if (--t->f8 == 0) {
-        if (arg0->f02 == 0x49) {
-            arg0->fAC = 9;
-            arg0->state = 10;
+        if (rec->f02 == 0x49) {
+            rec->fAC = 9;
+            rec->state = 10;
         } else {
-            arg0->fAC = func_801043E0(arg0->f02);
-            arg0->state++;
+            rec->fAC = func_801043E0(rec->f02);
+            rec->state++;
         }
-        arg0->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
+        rec->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
         t->f16 = t->f1E;
     }
 }
@@ -633,6 +633,8 @@ PS1_LAYOUT(StgChoiceTail, 0x1E);
  * Case 0 uses f35E and mask 0x08 of f0D; case 2 stores the opposite heading.
  * A second random draw from the selected D_80109288 row sets the countdown.
  * The actor and table meanings are unknown, so their address names remain. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the one-use countdowns table pointer is formed before rand() and read once after it (D7, refused); the integer row form does not match. */
 void func_801027E0(StgRec *rec) {
     StgChoiceTail *tail;
     u8 *countdowns = D_80109288[0];
@@ -669,6 +671,9 @@ void func_801027E0(StgRec *rec) {
     }
     tail->countdown = countdowns[rand() & 0xF];
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801018E8", func_801027E0);
+#endif
 
 /* Works on the tail at +0x348. When f362 is 0 and f35C is 0 and f360 equals f366: f56 = f352, pos =
  * f354, then reloads the position words at +0x1C, +0x20 and +0x24 from pos << 16. When f362 is 0
@@ -1349,14 +1354,14 @@ void func_80063BC8(s32, s32, s32, s32);
 /* When func_8003A13C() is 0: calls func_80063BC8(pos, 0xD, 0, (u8)f0C) and increments sub.cnt.
  * Always then f56 = (f56 + (s16)func_80031BEC(pos, the vector at player +0x14, f56, sub.f6)) &
  * 0xFFF. */
-void func_80103E18(StgRec *arg0) {
+void func_80103E18(StgRec *rec) {
     u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
 
     if (func_8003A13C() == 0) {
-        func_80063BC8((s32)PS1_A(&arg0->pos), 0xD, 0, (u8)arg0->f0C);
-        arg0->sub.cnt++;
+        func_80063BC8((s32)PS1_A(&rec->pos), 0xD, 0, (u8)rec->f0C);
+        rec->sub.cnt++;
     }
-    arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, arg0->sub.f6)) & 0xFFF;
+    rec->f56 = (rec->f56 + (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl[0x14], rec->f56, rec->sub.f6)) & 0xFFF;
 }
 
 s32 Camera_move_end_scene_restore(void);

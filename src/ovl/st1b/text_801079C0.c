@@ -657,13 +657,13 @@ void func_80108C80(StgRec *obj) {
 }
 
 /* Calls D_8010E8E0[f09](rec). If f0D == 0: func_80030150(rec +0x1C, rec pos), func_80032488(rec). Then func_801089A4(rec). */
-void func_80108CCC(StgRec *arg0) {
-    PS1_FN(StgFn, D_8010E8E0[arg0->f09])(arg0);
-    if (arg0->f0D == 0) {
-        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values); /* PS1-layout: three words from 0x1C */
-        func_80032488(arg0);
+void func_80108CCC(StgRec *obj) {
+    PS1_FN(StgFn, D_8010E8E0[obj->f09])(obj);
+    if (obj->f0D == 0) {
+        func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values); /* PS1-layout: three words from 0x1C */
+        func_80032488(obj);
     }
-    func_801089A4(arg0);
+    func_801089A4(obj);
 }
 
 /* If f08 == 0: func_80108AEC(rec). Then func_80108CCC(rec), func_8002C8CC(rec, 0x32, 0x2AB, 0). */

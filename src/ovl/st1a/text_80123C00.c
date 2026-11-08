@@ -32,68 +32,68 @@
  * s1->f0. State 4 adds 0x101010 to fB4, repeats the position copy and shifts, decrements s1->f4
  * and when negative resets fB4 to 0x808080, sets mask 0x10 in the parent's f0F and mask 0x11 in
  * s1->f0. */
-void func_80123C00(StgRec *arg0) {
-    StgSubBC *s1 = (StgSubBC *)((u8 *)arg0 + 0xBC); /* PS1-layout */
+void func_80123C00(StgRec *record) {
+    StgSubBC *s1 = (StgSubBC *)((u8 *)record + 0xBC); /* PS1-layout */
     StgRec *par;
     StgMove *m;
 
-    switch (arg0->state) {
+    switch (record->state) {
     case 0:
-        arg0->fB4 = 0x808080;
-        arg0->f4C = 0x60;
-        arg0->state++;
+        record->fB4 = 0x808080;
+        record->f4C = 0x60;
+        record->state++;
         /* the parent address is read from the sub-record at each use (no shared local): a local par changes the register of the load */
-        s1->f4 = func_80030374((s16 *)&PS1_P(StgRec, s1->f34)->pos, (s16 *)&((PL_WORK *)D_800B51B0)->pos) / (arg0->f4C + 0x10);
-        func_8001A050(0x1DA, &arg0->pos);
+        s1->f4 = func_80030374((s16 *)&PS1_P(StgRec, s1->f34)->pos, (s16 *)&((PL_WORK *)D_800B51B0)->pos) / (record->f4C + 0x10);
+        func_8001A050(0x1DA, &record->pos);
         /* fallthrough */
     case 1:
-        m = (StgMove *)arg0;
-        func_8002FFC4((s16 *)&arg0->pos, (s32 *)&m->fix, PS1_P(StgRec, s1->f34)->f56, arg0->f4C * 0x10, 0, 0);
+        m = (StgMove *)record;
+        func_8002FFC4((s16 *)&record->pos, (s32 *)&m->fix, PS1_P(StgRec, s1->f34)->f56, record->f4C * 0x10, 0, 0);
         s1->f4--;
         if ((s16)s1->f4 < 0) {
-            arg0->state++;
+            record->state++;
             s1->f4 = 4;
-            arg0->fB4 = 0x2E505050;
+            record->fB4 = 0x2E505050;
         }
         return;
     default:
         return;
     case 2:
-        m = (StgMove *)arg0;
-        func_8002FFC4((s16 *)&arg0->pos, (s32 *)&m->fix, PS1_P(StgRec, s1->f34)->f56, arg0->f4C * 0x10, 0, 0);
-        arg0->fB4 += 0xFFEFEFF0;
+        m = (StgMove *)record;
+        func_8002FFC4((s16 *)&record->pos, (s32 *)&m->fix, PS1_P(StgRec, s1->f34)->f56, record->f4C * 0x10, 0, 0);
+        record->fB4 += 0xFFEFEFF0;
         s1->f4--;
         if ((s16)s1->f4 < 0) {
-            arg0->state++;
-            arg0->f00 &= 0xFD;
+            record->state++;
+            record->f00 &= 0xFD;
             par = PS1_P(StgRec, s1->f34);
             par->f0C++;
-            func_8001A050(0x1DB, &arg0->pos);
+            func_8001A050(0x1DB, &record->pos);
         }
         return;
     case 3:
         if (PS1_P(StgRec, s1->f34)->f0E & 4) {
-            arg0->f00 |= 2;
-            arg0->state++;
+            record->f00 |= 2;
+            record->state++;
             par = PS1_P(StgRec, s1->f34); /* reloaded: the test above uses the loaded address once and the copy loads it again */
-            arg0->pos = *(StgPos *)((u8 *)par + 0x180 + arg0->f0D * 8); /* PS1-layout: f0D is 5, 10, 6 or 11 (func_80119320), and 11 is past f180[10] */
-            arg0->f1C = (u32)arg0->f1C << 16;
-            arg0->f20 = arg0->f20 << 16;
-            arg0->f24 = arg0->f24 << 16;
+            record->pos = *(StgPos *)((u8 *)par + 0x180 + record->f0D * 8); /* PS1-layout: f0D is 5, 10, 6 or 11 (func_80119320), and 11 is past f180[10] */
+            record->f1C = (u32)record->f1C << 16;
+            record->f20 = record->f20 << 16;
+            record->f24 = record->f24 << 16;
             s1->f4 = 4;
             s1->f0 |= 0x40;
         }
         return;
     case 4:
-        arg0->fB4 += 0x101010;
+        record->fB4 += 0x101010;
         par = PS1_P(StgRec, s1->f34);
-        arg0->pos = *(StgPos *)((u8 *)par + 0x180 + arg0->f0D * 8); /* PS1-layout: as in state 3 (f0D can be 11) */
-        arg0->f1C = (u32)arg0->f1C << 16;
-        arg0->f20 = arg0->f20 << 16;
-        arg0->f24 = arg0->f24 << 16;
+        record->pos = *(StgPos *)((u8 *)par + 0x180 + record->f0D * 8); /* PS1-layout: as in state 3 (f0D can be 11) */
+        record->f1C = (u32)record->f1C << 16;
+        record->f20 = record->f20 << 16;
+        record->f24 = record->f24 << 16;
         s1->f4--;
         if ((s16)s1->f4 < 0) {
-            arg0->fB4 = 0x808080;
+            record->fB4 = 0x808080;
             par = PS1_P(StgRec, s1->f34);
             par->f0F |= 0x10;
             s1->f0 |= 0x11;

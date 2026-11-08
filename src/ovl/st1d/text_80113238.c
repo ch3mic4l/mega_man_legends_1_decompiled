@@ -235,24 +235,24 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113788);
 
 void func_80113BB0(StgRec *);
 /* Switch on f09. Case 0: f09 += 1, then falls into case 1. Case 1: decrements the byte at +0xA and,
- * when it reaches 0, sets f08 to 3 and f09 to 0. Calls func_80113BB0(arg0) in every case. */
-void func_801138E8(StgRec *arg0) {
-    u8 step = arg0->f09;
-    u8 left;
+ * when it reaches 0, sets f08 to 3 and f09 to 0. Calls func_80113BB0(rec) in every case. */
+void func_801138E8(StgRec *rec) {
+    u8 step = rec->f09;
+    u8 left; /* kept u8: u32 or s32 gives 5 differing lines (112 -> 108 B) */
 
     switch (step) {
     case 0:
-        arg0->f09 = step + 1;
+        rec->f09 = step + 1;
     case 1:
-        left = *((u8 *)arg0 + 0xA) - 1; /* PS1-layout: the countdown byte past f09 */
-        *((u8 *)arg0 + 0xA) = left; /* PS1-layout */
+        left = *((u8 *)rec + 0xA) - 1; /* PS1-layout: the countdown byte past f09 */
+        *((u8 *)rec + 0xA) = left; /* PS1-layout */
         if (left == 0) {
-            arg0->f08 = 3;
-            arg0->f09 = 0;
+            rec->f08 = 3;
+            rec->f09 = 0;
         }
         break;
     }
-    func_80113BB0(arg0);
+    func_80113BB0(rec);
 }
 
 s32 func_80113CF8(StgRec *);
@@ -297,8 +297,8 @@ void func_80113958(StgRec *rec) {
 }
 
 /* Takes a record from func_80031618; when there is one: sets its kind to 5, f2 to 0x80, f3 to 0,
- * copies the 8 bytes at +0x310 of arg0 to its f38, then calls func_80047148(arg0, &arg0->pos) and
- * func_80031824(arg0). */
+ * copies the 8 bytes at +0x310 of rec to its f38, then calls func_80047148(rec, &rec->pos) and
+ * func_80031824(rec). */
 void func_80113A34(StgRec *rec) {
     StgFx *fx = (StgFx *)func_80031618();
 
@@ -312,7 +312,7 @@ void func_80113A34(StgRec *rec) {
     }
 }
 
-/* Calls func_80031824(arg0). */
+/* Calls func_80031824(rec). */
 void func_80113AAC(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
@@ -328,8 +328,8 @@ s32 func_80113ACC(StgRec *obj) {
 }
 
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
-/* Copies the 8 bytes at +0x180 of arg0 to +0xC4, and the player's pos (D_800B51B0 as PL_WORK) to
- * its fC4; with the three halfwords {2, 9, 4} calls func_80030418(arg0, D_800B51B0, sp20, sp10) and
+/* Copies the 8 bytes at +0x180 of rec to +0xC4, and the player's pos (D_800B51B0 as PL_WORK) to
+ * its fC4; with the three halfwords {2, 9, 4} calls func_80030418(rec, D_800B51B0, test_params, result_words) and
  * returns 0 when its result has mask 0x10, else 1. */
 s32 func_80113B18(StgRec *rec) {
     s32 result_words[4];

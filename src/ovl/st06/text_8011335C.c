@@ -67,7 +67,7 @@ extern s32 D_8012BA40[4];
  * f78 = 0, pos.y = func_80048E6C(record) and f20 = pos.y << 16, f10 = &D_8012540C, f6E, fB0, fB2 and fAC = 0, fAD = 0xFF. */
 #ifdef NON_MATCHING
 void func_801134B8(StgRec *r) {
-    s16 temp_v0;
+    s16 py;
 
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
@@ -76,9 +76,9 @@ void func_801134B8(StgRec *r) {
     *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout: a word store into the halfword pair at 0x15C */
     r->f15E = 0x4210;
     r->f78 = 0;
-    temp_v0 = func_80048E6C((u8 *)r);
-    r->pos.y = temp_v0;
-    r->f20 = (s32)((u32)temp_v0 << 0x10);
+    py = func_80048E6C((u8 *)r);
+    r->pos.y = py;
+    r->f20 = (s32)((u32)py << 0x10);
     r->f10 = (s32)PS1_A(D_8012540C);
     r->f6E = 0;
     r->fB0 = 0;

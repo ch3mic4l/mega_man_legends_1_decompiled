@@ -164,12 +164,12 @@ void func_80100684(StgRec *unused) {}
 
 /* PS1-layout: a random halfword at +0x432 (beyond StgRec's end). */
 void func_8010068C(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    arg0->f15E = 0x4210;
-    *(s16 *)&((u8 *)arg0)[0x432] = (s16)rand(); /* PS1-layout: the unnamed bytes at 0x432 (pad3B4) */
-    PS1_FN(StgFn, D_80114A68[arg0->f08])(arg0);
+    StgRec *rec = (StgRec *)h;
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    rec->f15E = 0x4210;
+    *(s16 *)&((u8 *)rec)[0x432] = (s16)rand(); /* PS1-layout: the unnamed bytes at 0x432 (pad3B4) */
+    PS1_FN(StgFn, D_80114A68[rec->f08])(rec);
 }
 
 void Hud_row_take(u8 *, s32, s32, s32, s32);
@@ -395,6 +395,10 @@ extern u32 D_80114A94[];
 
 extern u8 D_8009F108[]; /* 16 slots of 0x3C0 bytes (pool_alloc.c) */
 
+/* Counts the used slots of the pool D_8009F108 (byte +0 nonzero) whose byte +2 is 0x37 (c37) or 3 (c3); sub = h + 0x3E0.
+ * When the halfword sub + 0x4E is 0x3C: f0C |= mask 0x01, calls D_80114A94[state](h) and returns. Otherwise calls
+ * D_80114AA8[f09](h), sets byte sub + 0x5C to 9 when f0D < 0, else to 8 when (s8)f0E < 0, and adds 1 to the halfword
+ * sub + 0x4E when c37 + c3 < byte sub + 0x5C. */
 void func_80100E58(StgRec *h) {
     u8 *sub = (u8 *)h + 0x3E0; /* PS1-layout */
     s8 c37 = 0; /* s8 counters and index, as in func_80102070: the asm sign-extends each with an sll/sra 0x18 pair (widening c37, c3 or i shrinks 392 -> 384/384/364 B) */
@@ -431,7 +435,7 @@ void func_80100E58(StgRec *h) {
     }
 }
 
-/* Calls D_80114A80[f0B](arg0). */
+/* Calls D_80114A80[f0B](rec). */
 void func_80100FE0(StgRec *rec) {
     PS1_FN(StgFn, D_80114A80[rec->f0B])(rec);
 }
@@ -1258,18 +1262,18 @@ void func_80102614(StgRec *rec) {
  * = 2, func_800322A8(h, 2, 0), and when (s8)f0E or (s8)(u8)f0D equals that byte, byte 0x0E of
  * func_80036294(byte) = 0x42. In both cases f0B = f0B + 1 last. */
 void func_801027AC(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    u8 temp;
+    u8 *raw = (u8 *)h;
+    u8 temp; /* kept u8: u32 or s32 gives 2 differing lines */
 
-    if (arg0[0x43A] == 0xFF) { /* PS1-layout: record +0x43A: the unnamed bytes at 0x43A (pad3B4) */
+    if (raw[0x43A] == 0xFF) { /* PS1-layout: record +0x43A: the unnamed bytes at 0x43A (pad3B4) */
         h->fAC = 7;
         h->f0C |= 2;
-        func_800322A8(arg0, 7, 0);
+        func_800322A8(raw, 7, 0);
         h->f0B = 3;
     } else {
         h->fAC = 2;
-        func_800322A8(arg0, 2, 0);
-        temp = arg0[0x43A]; /* PS1-layout: record +0x43A: the unnamed bytes at 0x43A (pad3B4) */
+        func_800322A8(raw, 2, 0);
+        temp = raw[0x43A]; /* PS1-layout: record +0x43A: the unnamed bytes at 0x43A (pad3B4) */
         if (((s8)h->f0E == temp) || ((s8)(u8)h->f0D == temp)) {
             func_80036294(temp)[0x0E] = 0x42;
         }
@@ -1363,7 +1367,7 @@ void func_80102A84(StgRec *h) {
     }
 }
 
-/* When fA7 == -1: fAC = 2, func_800322A8(arg0, 2, 0), f0B = 1. */
+/* When fA7 == -1: fAC = 2, func_800322A8(rec, 2, 0), f0B = 1. */
 void func_80102B08(StgRec *rec) {
     if (rec->fA7 == -1) {
         rec->fAC = 2;
@@ -1459,13 +1463,13 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80102B54);
 
 /* PS1-layout: a table of 10-byte rows indexed by the byte at +0x438; the halfwords at +0x14, +0x18, +0x420 and +0x424 are set from
  * the rows, and the words at +0x1C and +0x20 from the halfwords at +0x14 and +0x16 (shifted up by 16). */
-void func_80102D5C(u8 *arg0) {
-    *(u16 *)&arg0[0x14] = *(u16 *)&D_80114AB0[arg0[0x438] * 10]; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-    *(u16 *)&arg0[0x18] = *(u16 *)&D_80114AB2[arg0[0x438] * 10]; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-    *(u32 *)&arg0[0x20] = (u32)*(s16 *)&arg0[0x16] << 0x10; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-    *(u32 *)&arg0[0x1C] = (u32)*(s16 *)&arg0[0x14] << 0x10; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-    *(s16 *)&arg0[0x420] = (s16)(*(u16 *)&arg0[0x14] + *(u16 *)&D_80114AB4[arg0[0x438] * 10]); /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-    *(s16 *)&arg0[0x424] = (s16)(*(u16 *)&arg0[0x18] + *(u16 *)&D_80114AB6[arg0[0x438] * 10]); /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
+void func_80102D5C(u8 *rec) {
+    *(u16 *)&rec[0x14] = *(u16 *)&D_80114AB0[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
+    *(u16 *)&rec[0x18] = *(u16 *)&D_80114AB2[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
+    *(u32 *)&rec[0x20] = (u32)*(s16 *)&rec[0x16] << 0x10; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
+    *(u32 *)&rec[0x1C] = (u32)*(s16 *)&rec[0x14] << 0x10; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
+    *(s16 *)&rec[0x420] = (s16)(*(u16 *)&rec[0x14] + *(u16 *)&D_80114AB4[rec[0x438] * 10]); /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
+    *(s16 *)&rec[0x424] = (s16)(*(u16 *)&rec[0x18] + *(u16 *)&D_80114AB6[rec[0x438] * 10]); /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
 }
 
 /* PS1-layout: the halfword at +0x56 advances by +0x426 (masked to 12 bits); the halfwords at +0x14 and +0x18 are +0x420 and +0x424
@@ -1489,10 +1493,10 @@ void func_80102E10(u8 *record_bytes) {
  * halfword at D_80114AB2 + k * 10, word +0x1C = (s16)(+0x14) << 16, word +0x24 = (s16)(+0x18)
  * << 16. */
 void func_80102EC0(u8 *rec) {
-    *(u16 *)&rec[0x14] = *(u16 *)&D_80114AB0[rec[0x438] * 10]; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-    *(u16 *)&rec[0x18] = *(u16 *)&D_80114AB2[rec[0x438] * 10]; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-    *(u32 *)&rec[0x1C] = (u32)*(s16 *)&rec[0x14] << 0x10; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-    *(u32 *)&rec[0x24] = (u32)*(s16 *)&rec[0x18] << 0x10; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
+    *(u16 *)&rec[0x14] = *(u16 *)&D_80114AB0[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
+    *(u16 *)&rec[0x18] = *(u16 *)&D_80114AB2[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
+    *(u32 *)&rec[0x1C] = (u32)*(s16 *)&rec[0x14] << 0x10; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
+    *(u32 *)&rec[0x24] = (u32)*(s16 *)&rec[0x18] << 0x10; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
 }
 
 /* Per-frame step of a stage object with the group at +0x328 (St1dRec328) that drives two children (the records whose addresses sit at +0x36C and +0x370, freed by func_80103870): saves the animation index (fAD = fAC),

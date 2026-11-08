@@ -67,7 +67,7 @@ void func_8010EE38(StgRec *actor) {
  * fB2 and fAC = 0, fAD = 0xFF. */
 #ifdef NON_MATCHING
 void func_8010EF94(StgRec *r) {
-    s16 temp_v0;
+    s16 ypos;
 
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
@@ -76,9 +76,9 @@ void func_8010EF94(StgRec *r) {
     *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout: a word store into the halfword pair at 0x15C */
     r->f15E = 0x4210;
     r->f78 = 0;
-    temp_v0 = func_80048E6C((u8 *)r);
-    r->pos.y = temp_v0;
-    r->f20 = (s32)((u32)temp_v0 << 0x10);
+    ypos = func_80048E6C((u8 *)r);
+    r->pos.y = ypos;
+    r->f20 = (s32)((u32)ypos << 0x10);
     r->f10 = (s32)PS1_A(D_801251F8);
     r->f6E = 0;
     r->fB0 = 0;
@@ -359,16 +359,16 @@ void func_8010F7E8(StgRec *r) {
 /* fAC = 0. While f330 is non-zero decrements it and returns; once it is zero: pos.y = func_80048E6C(record), f20 (+0x20) = pos.y << 16
  * and ORs 0x81 into f32C. */
 void func_8010F850(StgRec *r) {
-    s32 temp_v0;
+    s32 ypos;
 
     r->fAC = 0;
     if (r->f330 != 0) {
         r->f330 = r->f330 - 1;
         return;
     }
-    temp_v0 = func_80048E6C((u8 *)r);
-    r->pos.y = temp_v0;
-    r->f20 = (s32)((u32)temp_v0 << 0x10);
+    ypos = func_80048E6C((u8 *)r);
+    r->pos.y = ypos;
+    r->f20 = (s32)((u32)ypos << 0x10);
     r->f32C = r->f32C | 0x81;
 }
 

@@ -216,6 +216,7 @@ void func_800D8E38(StgRec *rec) {
 /* Allocates an impact effect at the source position after shot contact.
  * D_800D90F0 selects the effect variant using D_800B56E4. */
 /* Proposed Shl08_spawn_impact; deferred because the rename selects lint that needs a body edit. */
+#ifdef NON_MATCHING
 void func_800D8F0C(ShlSrc *src) {
     StgFx *fx;
     u8 b;
@@ -225,6 +226,7 @@ void func_800D8F0C(ShlSrc *src) {
         fx->kind = 5;
         fx->f2 = 0x80;
         fx->f3 = 2;
+        /* device: carry temp across a store, refused 2026-11-02 */
         b = D_800D90F0[D_800B56E4];
         fx->f0E = 1;
         fx->f0D = b;
@@ -233,6 +235,9 @@ void func_800D8F0C(ShlSrc *src) {
         fx->f38.z = src->h18;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/shl_08/nonmatchings/text", func_800D8F0C);
+#endif
 
 /* A 0x20-byte slot of the line buffer func_8002D4B8 hands out: a shaded 3D line (LINE_G2 code 0x52) from one position to the next, the two z
  * values packed in one word and a texture-page word (PS1-layout, 0x20 bytes). */

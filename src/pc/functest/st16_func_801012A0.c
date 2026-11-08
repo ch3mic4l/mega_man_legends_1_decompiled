@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record bytes, no game data.
- * Test of the two st16 vertex steppers func_801012A0 and func_80101D24 (FUNCTIONAL, src/ovl/st16/text_80100F68.c), modelled on the asm.
+ * Tests of the two st16 vertex steppers func_801012A0 and func_80101D24 (FUNCTIONAL, src/ovl/st16/text_80100F68.c), one registry entry each, modelled on the asm.
  * Both: copy 8 bytes +0x14 -> +0x2C, 16 bytes +0x1C -> +0x34, 8 bytes +0x54 -> +0x5C, fAD = fAC. f08 == 0: F9C4(h, 0); word
  * 0x02000200 at +0x158, word 0x200 at +0x15C, halfword 0x4210 at +0x15E, word f78 = 0, fAC = 0, fAD = 0xFF, halfwords +0x4E2 and +0x4E0
  * (sub f02, f00) = 0; the two init callees with (h, sub, 0); f08 reloaded and stored + 1. Always the phase dispatcher with h, then
@@ -153,7 +153,8 @@ static void exercise(const Fn *f, unsigned f08, unsigned seed) {
     f->fn(h);
     FT_CHECK(step == nev && memcmp(h, expected, WIN) == 0);
 }
-void functest_st16_func_801012A0(void) {
+/* One stepper over the whole gate x counter grid; each has its own registry entry. */
+static void sweep(const Fn *f) {
     static const unsigned vals[] = {0x0A, 0x32, 0x3C, 0x28, 0x78, 0xAA, 0xDC, 0x00, 0x29, 0x10A, 0x800A, 0xFF32, 0x00DD, 0xFFFF};
     static const unsigned g50s[] = {1, 0, 2, 0x81};
     static const unsigned g51s[] = {0, 1, 2, 0xFF};
@@ -174,14 +175,18 @@ void functest_st16_func_801012A0(void) {
                         f00 = vals[v];
                         newf00 = (vals[(v + 3) % 14] * 7 + k) & 0xFFFF;
                         new08 = (v * 37 + k * 11 + c) & 0xFF;
-                        exercise(&fn12a0, k ? 0 : (v * 9 + b + 1) & 0xFF ? (v * 9 + b + 1) & 0xFF : 1, v + a * 7 + b);
-                        exercise(&fn1d24, k ? 0 : (v * 5 + c + 3) & 0xFF ? (v * 5 + c + 3) & 0xFF : 1, v * 3 + b + c);
-                        cases += 2;
+                        if (f == &fn12a0)
+                            exercise(f, k ? 0 : (v * 9 + b + 1) & 0xFF ? (v * 9 + b + 1) & 0xFF : 1, v + a * 7 + b);
+                        else
+                            exercise(f, k ? 0 : (v * 5 + c + 3) & 0xFF ? (v * 5 + c + 3) & 0xFF : 1, v * 3 + b + c);
+                        cases++;
                     }
-    FT_CHECK(cases == 4 * 4 * 3 * 14 * 2 * 2);
+    FT_CHECK(cases == 4 * 4 * 3 * 14 * 2);
     ft_gen_hook = oldhook;
     D_800C4C50 = s50;
     D_800C4C51 = s51;
     D_800C4C52 = s52;
     memcpy(ps1ram + REC, saved, WIN);
 }
+void functest_st16_func_801012A0(void) { sweep(&fn12a0); }
+void functest_st16_func_80101D24(void) { sweep(&fn1d24); }

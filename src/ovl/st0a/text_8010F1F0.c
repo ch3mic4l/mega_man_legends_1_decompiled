@@ -154,8 +154,8 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80102F58(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115948[];
-/* The state handlers of D_80115948 and D_80115960 take the record, a byte block (the handlers' arg1[7]) and a halfword counter
- * array (the handlers' *arg2 and arg2[1]), which their dispatchers pass on. */
+/* The state handlers of D_80115948 and D_80115960 take the record, a byte block (the handlers' owner_bytes[7]) and a halfword counter
+ * array (the handlers' *counters and counters[1]), which their dispatchers pass on. */
 typedef void StgFn3(StgRec *, u8 *, s16 *);
 void func_80103028(StgRec *arg0, u8 *arg1, s16 *arg2);
 void func_80103098(StgRec *arg0, u8 *arg1, s16 *arg2);
@@ -992,16 +992,16 @@ void func_80110878(StgRec *r) {
     }
 }
 
-/* Writes to arg0 the unit vector (VectorNormalS) from the record arg1 to the player (D_800B51B0 pos); when any component of the difference lies outside -0x687E..0x687E all three are shifted right by 2 first. Returns arg0. */
-StgPos *func_8011092C(StgPos *arg0, StgRec *arg1) {
+/* Writes to out the unit vector (VectorNormalS) from the record rec to the player (D_800B51B0 pos); when any component of the difference lies outside -0x687E..0x687E all three are shifted right by 2 first. Returns out. */
+StgPos *func_8011092C(StgPos *out, StgRec *rec) {
     SVECTOR dir;
     VECTOR d;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    d.vx = pl->pos.x - arg1->pos.x;
-    d.vy = pl->pos.y - arg1->pos.y;
-    d.vz = pl->pos.z - arg1->pos.z;
-    if ((u32)(d.vx + 0x687E) > 0xD0FC || (u32)(d.vy + 0x687E) > 0xD0FC || (u32)(d.vz + 0x687E) > 0xD0FC) {
+    d.vx = pl->pos.x - rec->pos.x;
+    d.vy = pl->pos.y - rec->pos.y;
+    d.vz = pl->pos.z - rec->pos.z;
+    if ((u32)(d.vx + 0x687E) > 0xD0FC || (u32)(d.vy + 0x687E) > 0xD0FC || (u32)(d.vz + 0x687E) > 0xD0FC) { /* d.vx, d.vy reread, not cached: a local gives 6 / 15 differing lines (224 -> 212 B) */
         d.vx >>= 2;
         d.vy >>= 2;
         d.vz >>= 2;
@@ -1009,8 +1009,8 @@ StgPos *func_8011092C(StgPos *arg0, StgRec *arg1) {
     /* VectorNormalS writes vx, vy, vz only: the fourth halfword copied below is original stack residue */
     PS1_RESIDUE(dir.pad);
     VectorNormalS(&d, &dir);
-    *arg0 = *(StgPos *)&dir;
-    return arg0;
+    *out = *(StgPos *)&dir;
+    return out;
 }
 
 u32 *func_8002D464(void);

@@ -26,7 +26,7 @@ void func_80107EC8(StgRec *);
 s16 func_801054AC(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
-extern s8 D_800C1B10;
+extern s8 D_800C1B10[];
 void func_801018CC(void *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -544,9 +544,9 @@ extern u32 D_801143A0[];
 
 /* Calls the handler D_801143A0[f08] with the record, then clears the word at +0x48 (f48 and the 2 pad bytes after it). */
 void func_80110BDC(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_801143A0[arg0->f08])(arg0);
-    *(u32 *)&arg0->f48 = 0; /* PS1-layout: a word over f48 and the 2 bytes of pad4A after it */
+    StgRec *rec = (StgRec *)h;
+    PS1_FN(StgFn, D_801143A0[rec->f08])(rec);
+    *(u32 *)&rec->f48 = 0; /* PS1-layout: a word over f48 and the 2 bytes of pad4A after it */
 }
 
 extern u8 D_801143A8[];
@@ -761,23 +761,23 @@ void func_80111108(StgRec *rec) {
 
 /* Only runs while f0F == 1. Every frame whose f09 has mask 7 clear it asks func_80031618 for a new effect record (kind 3) and, when it gets one, fills it from this one (f2, f3, f0C, f0F, f1C/f20 minus rand() & 0x7F, f1E) plus constants (f0D = 1, f14, f18, f22 = 0x20, f23 = 0) and rand-based f0E (0x40 - (rand() & 0xF)) and f24 (0xDC + (rand() & 0x3F)). Whether or not it got a record, f09 += rand() & 3 (every frame f0F is 1). */
 void func_80111248(StgRec *r) {
-    StgFx *arg0 = (StgFx *)r;
+    StgFx *self = (StgFx *)r;
     StgFx *fx;
 
-    if (arg0->f0F == 1) {
-        if (!(arg0->f09 & 7)) {
+    if (self->f0F == 1) {
+        if (!(self->f09 & 7)) {
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 3;
-                fx->f2 = arg0->f2;
-                fx->f3 = arg0->f3;
-                fx->f0C = arg0->f0C; /* f0C copied before the f0D store: store order kept for the match */
+                fx->f2 = self->f2;
+                fx->f3 = self->f3;
+                fx->f0C = self->f0C; /* f0C copied before the f0D store: store order kept for the match */
                 fx->f0D = 1;
                 fx->f0E = 0x40 - (rand() & 0xF);
-                fx->f0F = arg0->f0F;
-                fx->f1C = arg0->f1C - (rand() & 0x7F);
-                fx->f20 = arg0->f20 - (rand() & 0x7F);
-                fx->f1E = arg0->f1E; /* f1E before f14/f18: store order kept for the match */
+                fx->f0F = self->f0F;
+                fx->f1C = self->f1C - (rand() & 0x7F);
+                fx->f20 = self->f20 - (rand() & 0x7F);
+                fx->f1E = self->f1E; /* f1E before f14/f18: store order kept for the match */
                 fx->f14 = 0x3D48004E;
                 fx->f18 = 0x2E404040;
                 fx->f22 = 0x20;
@@ -785,7 +785,7 @@ void func_80111248(StgRec *r) {
                 fx->f24 = (rand() & 0x3F) + 0xDC;
             }
         }
-        arg0->f09 += rand() & 3;
+        self->f09 += rand() & 3;
     }
 }
 
@@ -804,15 +804,15 @@ typedef struct {
 PS1_LAYOUT(Stg114Debris, 0x28);
 /* While `life` is positive: f1C and f20 each drop by rand() & 7, f1E drops by 0xA plus rand() & 7, life is decremented, f24 += 2, f18 += 0xFFFEFEFF. When life is 0 or less the record is released with func_80031988. */
 void func_80111370(StgRec *h) {
-    Stg114Debris *arg0 = (Stg114Debris *)h; /* PS1-layout */
+    Stg114Debris *debris = (Stg114Debris *)h; /* PS1-layout */
 
-    if (arg0->life > 0) {
-        arg0->f1C = arg0->f1C - (rand() & 7);
-        arg0->f20 = arg0->f20 - (rand() & 7);
-        arg0->f1E = (u16)(arg0->f1E - 0xA) - (rand() & 7); /* the narrow cast of the first step keeps cc1 from folding 0xA into the random term */
-        arg0->life--;
-        arg0->f24 += 2;
-        arg0->f18 += 0xFFFEFEFF;
+    if (debris->life > 0) {
+        debris->f1C = debris->f1C - (rand() & 7);
+        debris->f20 = debris->f20 - (rand() & 7);
+        debris->f1E = (u16)(debris->f1E - 0xA) - (rand() & 7); /* the narrow cast of the first step keeps cc1 from folding 0xA into the random term */
+        debris->life--;
+        debris->f24 += 2;
+        debris->f18 += 0xFFFEFEFF;
         return;
     }
     func_80031988((u8 *)h);
@@ -901,14 +901,14 @@ void Stg_anim_start(StgRec *obj) {
 
 void Stg_anim_palette_step(StgAnim *);
 /* Increments f0D; when f0C is below the signed f0D and func_8011193C(rec) returns non-zero, frees the record with func_800319F4. Then calls Stg_anim_palette_step(rec). */
-void func_801116E0(StgRec *arg0) {
-    arg0->f0D++;
-    if (arg0->f0C < (s8)arg0->f0D) {
-        if (func_8011193C((StgAnim *)arg0)) {
-            func_800319F4((u8 *)arg0);
+void func_801116E0(StgRec *rec) {
+    rec->f0D++;
+    if (rec->f0C < (s8)rec->f0D) {
+        if (func_8011193C((StgAnim *)rec)) {
+            func_800319F4((u8 *)rec);
         }
     }
-    Stg_anim_palette_step((StgAnim *)arg0);
+    Stg_anim_palette_step((StgAnim *)rec);
 }
 
 extern u16 D_80118298[];
@@ -1030,13 +1030,13 @@ void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 /* Per-frame step of the five animated tiles of this object (the twin of Stg_tile_anim_step): each slot counts its ticks down and, at zero, takes the
    next (frame, ticks) pair of its table and rewrites the slot's four texture corners from the frame (frame * 0x30 added to the base corners). */
 void func_80111B08(StgRec *r) {
-    u8 sp10[8];
-    s32 sp18[4];
+    u8 buf[8];
+    s32 vec[4];
     s16 i; /* s16: as s32 the loop differs in 53 lines (540 -> 500 B); asm: `sll v0,s3,16; sra s1,v0,16` narrows the counter (s3/s1) that an addiu steps */
     u8 *slot;
     u8 next; /* u8: as u32 or s32, 21 differing lines (540 -> 536 B) */
 
-    func_8002DC84(sp18, *(s32 *)((u8 *)r + 0x20), 0, 6); /* PS1-layout */
+    func_8002DC84(vec, *(s32 *)((u8 *)r + 0x20), 0, 6); /* PS1-layout */
     for (i = 0; i < 5; i++) {
         slot = (u8 *)r + i;
         /* PS1-layout: the five slots' bytes are interleaved in the record: slot[0x14] is the frame index and slot[0x19] the tick counter of slot i */
@@ -1047,12 +1047,12 @@ void func_80111B08(StgRec *r) {
                 slot[0x14] = 0; /* PS1-layout */
             }
             slot[0x19] = D_80118344[i][slot[0x14]].ticks; /* PS1-layout */
-            func_8002DD1C(sp10, sp18[2], i);
-            sp10[0] = D_80118468[i * 4] + D_80118344[i][slot[0x14]].frame * 0x30; /* PS1-layout */
-            sp10[2] = D_80118469[i * 4] + D_80118344[i][slot[0x14]].frame * 0x30; /* PS1-layout */
-            sp10[4] = D_8011846A[i * 4] + D_80118344[i][slot[0x14]].frame * 0x30; /* PS1-layout */
-            sp10[6] = D_8011846B[i * 4] + D_80118344[i][slot[0x14]].frame * 0x30; /* PS1-layout */
-            func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), i, (s32 *)sp10);
+            func_8002DD1C(buf, vec[2], i);
+            buf[0] = D_80118468[i * 4] + D_80118344[i][slot[0x14]].frame * 0x30; /* PS1-layout */
+            buf[2] = D_80118469[i * 4] + D_80118344[i][slot[0x14]].frame * 0x30; /* PS1-layout */
+            buf[4] = D_8011846A[i * 4] + D_80118344[i][slot[0x14]].frame * 0x30; /* PS1-layout */
+            buf[6] = D_8011846B[i * 4] + D_80118344[i][slot[0x14]].frame * 0x30; /* PS1-layout */
+            func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)vec[2]), i, (s32 *)buf);
         }
     }
 }
@@ -1112,8 +1112,8 @@ extern u8 D_80118503[];
    column (64 across), frame >> 2 the row (48 down). The slot index i is the byte offset of the slot's frame index (+0x14)
    and tick counter (+0x16) in the record. */
 void Stg_tile_anim_step(StgRec *r) {
-    u8 sp10[8];
-    s32 sp18[4];
+    u8 buf[8];
+    s32 vec[4];
     s16 i;    /* s16: as s32 the loop differs in 49 lines (512 -> 472 B); asm: `sll v0,s3,16; sra s2,v0,16` narrows the counter (s3/s2) that an addiu steps */
     u8 *slot;
     u8 next;  /* u8: as u32 or s32, 22 differing lines (512 -> 508 B) */
@@ -1131,22 +1131,22 @@ void Stg_tile_anim_step(StgRec *r) {
                 slot[0x14] = 0; /* PS1-layout */
             }
             slot[0x16] = D_80118484[i][slot[0x14]].ticks; /* PS1-layout */
-            func_8002DC84(sp18, r->f1C, 0, 5);
-            func_8002DD1C(sp10, sp18[2], i);
+            func_8002DC84(vec, r->f1C, 0, 5);
+            func_8002DD1C(buf, vec[2], i);
             /* the frame goes through a left shift by 16 first: with plain shifts (frame << 6, (frame >> 2) * 48) the original's
                sll/srl pair is lost (16 differing lines) */
             frame16 = D_80118484[i][slot[0x14]].frame << 16; /* PS1-layout */
             col = frame16 >> 10;
             row = (frame16 >> 18) * 3 << 4;
-            sp10[0] = D_801184F8[i * 4] + col;
-            sp10[2] = D_801184F9[i * 4] + col;
-            sp10[4] = D_801184FA[i * 4] + col;
-            sp10[6] = D_801184FB[i * 4] + col;
-            sp10[1] = D_80118500[i * 4] + row;
-            sp10[3] = D_80118501[i * 4] + row;
-            sp10[5] = D_80118502[i * 4] + row;
-            sp10[7] = D_80118503[i * 4] + row;
-            func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), i, (s32 *)sp10);
+            buf[0] = D_801184F8[i * 4] + col;
+            buf[2] = D_801184F9[i * 4] + col;
+            buf[4] = D_801184FA[i * 4] + col;
+            buf[6] = D_801184FB[i * 4] + col;
+            buf[1] = D_80118500[i * 4] + row;
+            buf[3] = D_80118501[i * 4] + row;
+            buf[5] = D_80118502[i * 4] + row;
+            buf[7] = D_80118503[i * 4] + row;
+            func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)vec[2]), i, (s32 *)buf);
         }
     }
 }

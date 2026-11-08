@@ -435,7 +435,11 @@ extern s32 D_80114A94[4];
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 extern s32 D_800A396C;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
-/* The same function as st04's func_8010528C (identical asm: tools/families.py). */
+/* When D_800B5334 is this record: sets f64 to |(s16)func_80031BEC(pos, player pos, f56, 0x800)| >> 3,
+ * clears the player's f184 and f00 mask 0x02, sets its fBD mask 0x40, and calls
+ * Camera_move_start_scene_hold at f180[0] (y - 0x20) with func_80031198(player pos, pos) + 0x800;
+ * returns 1. Otherwise returns 0.
+ * The same function as st04's func_8010528C (identical asm: tools/families.py). */
 s32 func_80105CCC(u8 *h) {
     StgRec *obj = (StgRec *)h;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -477,14 +481,14 @@ void func_80105DFC(StgRec *obj, s32 advance) {
 
 s32 func_80048DAC(StgPos *);
 s32 func_8004B414(u8 *);
-/* func_8002FEA4(&f00, f44, f46, 0). When func_80048DAC(&pos) is nonzero: func_80031824(&f00) and return 1. Otherwise *arg1 = func_8004B414(arg0) and return 0. */
-s32 func_80105E70(StgRec *arg0, u32 *arg1) {
-    func_8002FEA4(&arg0->f00, (s32) arg0->f44, (s32) arg0->f46, 0);
-    if (func_80048DAC(&arg0->pos) != 0) {
-        func_80031824(&arg0->f00);
+/* func_8002FEA4(&f00, f44, f46, 0). When func_80048DAC(&pos) is nonzero: func_80031824(&f00) and return 1. Otherwise *out = func_8004B414(rec) and return 0. */
+s32 func_80105E70(StgRec *rec, u32 *out) {
+    func_8002FEA4(&rec->f00, (s32) rec->f44, (s32) rec->f46, 0);
+    if (func_80048DAC(&rec->pos) != 0) {
+        func_80031824(&rec->f00);
         return 1;
     }
-    *arg1 = func_8004B414((u8 *) arg0);
+    *out = func_8004B414((u8 *) rec);
     return 0;
 }
 
@@ -605,7 +609,11 @@ extern u32 D_80098844;
 extern u8 D_80114698[];
 void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
-/* The same function as st0c's func_80106478 (identical asm: tools/families.py). */
+/* Init: clears f54/f58, sets f00 mask 0x02, calls func_8002F9EC (Game_stage 0xA) or func_8002F9C4, fills
+ * the sub-record at +0x2E8 and f158/+0x15C, sets f44 = 0xA0 for f03 1 and calls func_80036478 on sub
+ * +0x18. f6E, fB0 and fB2 get byte 8 of the descriptor D_80098844[f02] * 0x10, f08 = 1, f78 =
+ * D_80114698; then calls func_80032304 and func_8003346C.
+ * The same function as st0c's func_80106478 (identical asm: tools/families.py). */
 #ifdef NON_MATCHING
 void func_8010619C(u8 *h) {
     u32 kind; /* the kind byte f03, read once */
@@ -959,7 +967,11 @@ void func_80106680(StgRec *actor) {
 
 void func_80106680(StgRec *);
 void func_8010661C(StgRec *arg0);
-/* The same function as st0c's func_80106E8C (identical asm: tools/families.py). */
+/* While the signed halfword f32E is nonzero: both bits of byte +0x333 mask 0x18 call func_8001A050(0xDB, &pos),
+ * f56 and f32C turn toward the player with func_80031BEC (step 0xC), f44 = 0xA0, func_8002FEA4(obj, 0xA0,
+ * 0, 0), f32E counts down, and byte +0x332 mask 0x10 sets f09 = 1 and calls func_80106680. At 0 sets
+ * f09 = 0, clears byte +0x330 and calls func_8010661C.
+ * The same function as st0c's func_80106E8C (identical asm: tools/families.py). */
 void func_80106BB0(StgRec *obj) {
     SVECTOR *pos;
     s32 turn;

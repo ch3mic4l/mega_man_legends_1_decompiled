@@ -658,6 +658,7 @@ void func_8001EC0C(void) {
 /* One step of the scene script player: bumps the four frame counters, and when the current record's frame (the halfword at +2, -1 ends the
  * script) is reached steps to the next 8-byte record, resetting the counters for a new first byte (+8) or second byte (+9) of it. D_800C4CEC
  * holds the address of the current record. */
+#ifdef NON_MATCHING
 void func_8001F070(void) {
     u8 *cur = PS1_P(u8, D_800C4CEC);
     s32 n;
@@ -677,14 +678,19 @@ void func_8001F070(void) {
         if (D_800C4C51 != cur[9]) {
             D_800C4C64 = 0;
         }
+        /* device: carry temp across a store, refused 2026-11-02 */
         b = cur[9];
         D_800C4C58 = 0;
         D_800C4C51 = b;
     }
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001F070);
+#endif
 
 /* The advance of func_8001F070 without its counter test: steps D_800C4CEC to the record 8 bytes on, resets the counters D_800C4C60/D_800C4C64 when the byte at +0x08 (D_800C4C50)
  * changes and D_800C4C64 when the byte at +0x09 (D_800C4C51) changes, and clears D_800C4C58. */
+#ifdef NON_MATCHING
 void func_8001F158(void) {
     u8 *cur = PS1_P(u8, D_800C4CEC);
     u8 b;
@@ -698,10 +704,14 @@ void func_8001F158(void) {
     if (D_800C4C51 != cur[9]) {
         D_800C4C64 = 0;
     }
+    /* device: carry temp across a store, refused 2026-11-02 */
     b = cur[9];
     D_800C4C58 = 0;
     D_800C4C51 = b;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001F158);
+#endif
 
 /* Clears the scene record's counters and the two bytes at +0x08/+0x09 (D_800C4C50/D_800C4C51). */
 void func_8001F1DC(void) {

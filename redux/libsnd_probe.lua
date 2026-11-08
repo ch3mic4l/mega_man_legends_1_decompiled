@@ -233,6 +233,7 @@ local function on_return(address)
             w("ret %d v0=%s\n", e.seq, hex(R.GPR.n.v0))
             if e.fields then
                 local d = e.fields
+                if P.vab_hook then P.vab_hook(e.id, e.head, R.GPR.n.v0) end
                 local n, ranges = 0, {}
                 if e.before then n, ranges = changed_ranges(e.before, e.head, d.hsize) end
                 w("vab %d id=%d head=%s form=%d ver=%d fsize=%d ps=%d ts=%d vs=%d vagtab=0x%x vagsum8=%d vagn=%d hsize=%d changed=%d ranges=%s\n",
@@ -425,6 +426,10 @@ local function on_spu_write()
     end
     local main = R.GPR.n.gp == MAIN_GP
     local written, keys = STORE.apply(P.spu, ea, width, value)
+    if P.key_hook then
+        if keys.off then P.key_hook(false, keys.off, pc, main) end
+        if keys.on then P.key_hook(true, keys.on, pc, main) end
+    end
     if not main then return end
     for _, a in ipairs(written) do
         if not P.spu_writes[a] then
@@ -482,6 +487,12 @@ SMOKE.on_finish = function()
     if not ok then print("libsnd_probe: final dump failed: " .. tostring(err)) end
     if frame_finish then pcall(frame_finish) end
 end
+
+-- The opt-in fixture mode (tools/pc/redux_libsnd_fixtures.py): MML_LIBSND_FIXTURE names redux/libsnd_fixture.lua, loaded last so
+-- that it sees this probe's state. All of its active code (register and RAM writes) lives in that file; this one only exports.
+P.on_entry, P.on_return, P.w, P.note_error, P.guarded, P.phase_key = on_entry, on_return, w, note_error, guarded, phase_key
+local FIXTURE = os.getenv("MML_LIBSND_FIXTURE")
+if FIXTURE then dofile(FIXTURE) end
 
 w("libsnd 2\n")
 f:flush()

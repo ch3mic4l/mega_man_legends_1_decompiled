@@ -809,9 +809,9 @@ extern u32 D_8011E4D8[];
 
 /* Dispatches D_8011E4D8[f08] with the record, then clears f30. */
 void func_80118B30(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_8011E4D8[arg0->f08])(arg0);
-    arg0->f30 = 0;
+    StgRec *r = (StgRec *)h;
+    PS1_FN(StgFn, D_8011E4D8[r->f08])(r);
+    r->f30 = 0;
 }
 
 void func_80118C3C(StgRec *);
@@ -1577,7 +1577,7 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_8011A09C);
 u8 *func_800317AC(s32 arg0);
 void func_800319F4(u8 *arg0);
 /* Looks for the first non-null func_800317AC(i) for i from 0x1F down to 0; that record gets byte 0 = 1 and byte 2 = 0. Then calls func_800319F4 on the argument. */
-void func_8011A440(ObjHdr *arg0) {
+void func_8011A440(ObjHdr *obj) {
     s32 i = 0x1F;
     u8 *p;
 
@@ -1589,5 +1589,5 @@ void func_8011A440(ObjHdr *arg0) {
             break;
         }
     } while (--i >= 0);
-    func_800319F4((u8 *)arg0);
+    func_800319F4((u8 *)obj);
 }

@@ -151,8 +151,8 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80102F58(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115948[];
-/* The state handlers of D_80115948 and D_80115960 take the record, a byte block (the handlers' arg1[7]) and a halfword counter
- * array (the handlers' *arg2 and arg2[1]), which their dispatchers pass on. */
+/* The state handlers of D_80115948 and D_80115960 take the record, a byte block (the handlers' owner_bytes[7]) and a halfword counter
+ * array (the handlers' *counters and counters[1]), which their dispatchers pass on. */
 typedef void StgFn3(StgRec *, u8 *, s16 *);
 void func_80103028(StgRec *arg0, u8 *arg1, s16 *arg2);
 void func_80103098(StgRec *arg0, u8 *arg1, s16 *arg2);
@@ -509,25 +509,25 @@ void func_80107E04(StgRec *r) {
     }
 }
 
-/* Sets the byte at +0x107 to 0 when arg1 is nonzero, else to -1. */
-void func_80107ECC(u8 *arg0, u8 arg1) {
+/* Sets the byte at +0x107 to 0 when enable is nonzero, else to -1. */
+void func_80107ECC(u8 *rec, u8 enable) {
     /* PS1-layout: flag byte at +0x107 of an unidentified record, 0 or -1 */
-    if (arg1) {
-        *(s8 *)(arg0 + 0x107) = 0;
+    if (enable) {
+        *(s8 *)(rec + 0x107) = 0; /* PS1-layout: flag byte +0x107 */
     } else {
-        *(s8 *)(arg0 + 0x107) = -1;
+        *(s8 *)(rec + 0x107) = -1; /* PS1-layout: flag byte +0x107 */
     }
 }
 
-/* Sets the bytes at +0xFF and +0x103 to 0 when arg1 is nonzero, else to -1. */
-void func_80107EEC(u8 *arg0, u8 arg1) {
+/* Sets the bytes at +0xFF and +0x103 to 0 when enable is nonzero, else to -1. */
+void func_80107EEC(u8 *rec, u8 enable) {
     /* PS1-layout: flag bytes at +0xFF and +0x103 of an unidentified record, 0 or -1 */
-    if (arg1) {
-        *(s8 *)(arg0 + 0xFF) = 0;
-        *(s8 *)(arg0 + 0x103) = 0;
+    if (enable) {
+        *(s8 *)(rec + 0xFF) = 0; /* PS1-layout */
+        *(s8 *)(rec + 0x103) = 0; /* PS1-layout */
     } else {
-        *(s8 *)(arg0 + 0xFF) = -1;
-        *(s8 *)(arg0 + 0x103) = -1;
+        *(s8 *)(rec + 0xFF) = -1; /* PS1-layout */
+        *(s8 *)(rec + 0x103) = -1; /* PS1-layout */
     }
 }
 
@@ -576,14 +576,14 @@ void func_80108044(StgRec *rec, s32 advance) {
 
 s32 func_80048DAC(StgPos *);
 s32 func_8004B414(u8 *);
-/* func_8002FEA4 (record, f44, f46, 0); when func_80048DAC (pos) is nonzero: func_80031824 (record), returns 1. Otherwise *arg1 = func_8004B414 (record), returns 0. */
-s32 func_801080B8(StgRec *r, u32 *arg1) {
+/* func_8002FEA4 (record, f44, f46, 0); when func_80048DAC (pos) is nonzero: func_80031824 (record), returns 1. Otherwise *out = func_8004B414 (record), returns 0. */
+s32 func_801080B8(StgRec *r, u32 *out) {
     func_8002FEA4(&r->f00, (s32) r->f44, (s32) r->f46, 0);
     if (func_80048DAC(&r->pos) != 0) {
         func_80031824(&r->f00);
         return 1;
     }
-    *arg1 = func_8004B414((u8 *) r);
+    *out = func_8004B414((u8 *) r);
     return 0;
 }
 
@@ -656,6 +656,7 @@ u8 *func_80031418(void);
  * entry groups, 0x80 bytes apart from table + 0x14 + 0x80 * row, each of eight entries 0x10 apart. In every entry the first word is first_word + 8 * row and the bytes +4..+7
  * are cleared; the bytes +8..+15 are not written here. Returns the new record. Its callers and the reader of the table are not
  * identified yet, so the name says only what it builds. */
+#ifdef NON_MATCHING
 u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     u8 *rec;
     u8 *table;
@@ -684,6 +685,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     *(u32 *)(rec + 0x10) = 0; /* PS1-layout */
     rec[0x89] = 0x3F; /* PS1-layout */
     rec[6] |= 0x20;
+    /* device: carry temp across a store, refused 2026-11-02 */
     owner_byte1 = owner->f01;
     table = rec + 0x88; /* PS1-layout */
     rec[0x8B] = count_arg; /* PS1-layout */
@@ -711,6 +713,9 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     }
     return rec;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_801077D4", Stg_rowtab_create);
+#endif
 
 /* Allocates a record (func_80031418) and sets it up for kind 0, 1 or 3; any other kind frees it (func_80031824) and returns NULL.
  * The kind picks the table header (+0x88 style, +0x8B row count 3 or 6, +0x93, +0x98 colour word); the actor's f01 goes to +0x8A.

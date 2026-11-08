@@ -446,16 +446,16 @@ void func_80100F54(TitleCtl *h) {
 
 u8 *func_80031418(void);
 
-/* When f04 is 0: temp = func_80031418(); when non-NULL, bytes 0, 2 and 4 of it = 1, 9 and 2. Then f04 = 0xFF. */
+/* When f04 is 0: obj = func_80031418(); when non-NULL, bytes 0, 2 and 4 of it = 1, 9 and 2. Then f04 = 0xFF. */
 void func_80101064(TitleCtl *h) {
-    u8 *temp_v0;
+    u8 *obj;
 
     if (((StgRec *)h)->f04 == 0) {
-        temp_v0 = func_80031418();
-        if (temp_v0 != NULL) {
-            temp_v0[0] = 1;
-            temp_v0[2] = 9;
-            temp_v0[4] = 2;
+        obj = func_80031418();
+        if (obj != NULL) {
+            obj[0] = 1; /* PS1-layout */
+            obj[2] = 9; /* PS1-layout */
+            obj[4] = 2; /* PS1-layout */
         }
         ((StgRec *)h)->f04 = 0xFF;
     }

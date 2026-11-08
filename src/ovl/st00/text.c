@@ -163,6 +163,8 @@ void func_80100324(void) {
  * its table word at 0x48, 0x8015C000 at 0x4C and the table word at 0x50, then draw. Entries 0 and 4 stop the player (sound 0x604 /
  * 0x605), 1 sets its mode bits 0..1 and the 0x44E flag byte, 2 and 3 only the flag byte. The rectangle fields are read as each store
  * needs them (no read follows a write of the same data, 11-02 field-order ruling); `val` holds the entry's offset, then its word. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: carry-temp word across the 0x4C store (11-02) and the table read via memmap const STAGE_RECT_TABLE (11-04), both refused. */
 void Stg_entry_setup(void) {
     s32 i;
     s32 val;
@@ -215,6 +217,9 @@ void Stg_entry_setup(void) {
     func_800371A0((u8 *)&D_8011AD1C[D_8011ADE4[entry] * 2], (u8 *)&D_8011AC54[entry * 10]);
     func_8005DC10(D_8011A0FC[D_800C1B61[0]]);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", Stg_entry_setup);
+#endif
 
 /* Walks the 4-byte entries of D_8011ADF8 (a halfword flag, a byte value) until the flag 0xFFFF: at the first entry whose flag
  * Sce_flag_test reports nonzero, calls func_8001DDE4(value) and stops; calls nothing when none is set. */

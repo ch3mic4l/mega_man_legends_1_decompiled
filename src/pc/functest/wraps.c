@@ -2111,6 +2111,21 @@ FTG_D(FTG_ST05_25FBC, st05__func_80125FBC, (StgRec *a), (a), a,0,0)
 FTG_D(FTG_ST05_25FF8, st05__func_80125FF8, (StgRec *a), (a), a,0,0)
 FTG_D(FTG_ST05_267B0, st05__func_801267B0, (StgRec *a, s32 b), (a,b), a,b,0)
 
+/* st19 speed/flag helpers: exact production signatures; NULL hook runs the production function. */
+FtSt19Helper *ft_hook_st19_helper;
+s32 __real_st19__func_8010373C(s32);
+s32 st19__func_8010373C(s32 a) {
+    return ft_hook_st19_helper ? ft_hook_st19_helper(0x373C,NULL,a) : __real_st19__func_8010373C(a);
+}
+s32 __real_st19__func_8010374C(u8);
+s32 st19__func_8010374C(u8 a) {
+    return ft_hook_st19_helper ? ft_hook_st19_helper(0x374C,NULL,a) : __real_st19__func_8010374C(a);
+}
+s16 __real_st19__func_8010378C(StgRec *,s32);
+s16 st19__func_8010378C(StgRec *r,s32 a) {
+    return ft_hook_st19_helper ? (s16)ft_hook_st19_helper(0x378C,r,a) : __real_st19__func_8010378C(r,a);
+}
+
 /* st1a intro effects: exact production signatures, restored hooks per test. */
 FtSt1aSpawn *ft_hook_st1a_B320;
 FtSt1aBurst *ft_hook_st1a_B440;

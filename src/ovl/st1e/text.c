@@ -960,7 +960,7 @@ void func_80101600(ObjHdr *h) {
         *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E; matching: one word store for the brightness (separate halfword stores change nine listing lines and add 4 bytes) */
         rec->f08 += 1;
     }
-    if (rec->f09 == 0) { /* matching: the state test, call and increment are repeated in each arm (hoisting the test and using one call with arg0->f09 != 0 changes 27 listing lines and shrinks the function from 236 to 208 bytes) */
+    if (rec->f09 == 0) { /* matching: the state test, call and increment are repeated in each arm (hoisting the test and using one call with rec->f09 != 0 changes 27 listing lines and shrinks the function from 236 to 208 bytes) */
         if (rec->state == 0) {
             func_800322A8((u8 *)rec, 0, 0);
             rec->state += 1;

@@ -454,14 +454,14 @@ void func_80104F28(StgRec *obj, s32 advance) {
 
 s32 func_80048DAC(StgPos *);
 s32 func_8004B414(u8 *);
-/* func_8002FEA4(&f00, f44, f46, 0). When func_80048DAC(&pos) is non-zero: func_80031824(&f00) and return 1. Otherwise *arg1 = func_8004B414(arg0) and return 0. */
-s32 func_80104F9C(StgRec *arg0, u32 *arg1) {
-    func_8002FEA4(&arg0->f00, (s32) arg0->f44, (s32) arg0->f46, 0);
-    if (func_80048DAC(&arg0->pos) != 0) {
-        func_80031824(&arg0->f00);
+/* func_8002FEA4(&f00, f44, f46, 0). When func_80048DAC(&pos) is non-zero: func_80031824(&f00) and return 1. Otherwise *out = func_8004B414(obj) and return 0. */
+s32 func_80104F9C(StgRec *obj, u32 *out) {
+    func_8002FEA4(&obj->f00, (s32) obj->f44, (s32) obj->f46, 0);
+    if (func_80048DAC(&obj->pos) != 0) {
+        func_80031824(&obj->f00);
         return 1;
     }
-    *arg1 = func_8004B414((u8 *) arg0);
+    *out = func_8004B414((u8 *) obj);
     return 0;
 }
 
@@ -490,23 +490,23 @@ void func_80105070(StgRec *obj) {
     PS1_FN(StgFn, D_80109380[obj->f08])(obj);
 }
 
-/* Init: func_801045E4(arg0); func_800322A8(&f00, 3, rand() & 3); func_80104DD0(&f00, 1); func_80104DB0(&f00, 0); f46 = -0x10; f74 = 1; pos.y -= 0x50; f20 = pos.y << 16; f08++; func_8001A050(0x109, &pos). */
-void func_8010510C(StgRec *arg0) {
-    u16 temp_v0;
-    u8 temp_v1;
+/* func_801045E4(obj); func_800322A8(&f00, 3, rand() & 3); func_80104DD0(&f00, 1); func_80104DB0(&f00, 0); f46 = -0x10; f74 = 1; new_y = pos.y - 0x50 (u16) is stored in pos.y and f20 = (u32)new_y << 16; f08++; func_8001A050(0x109, &pos). */
+void func_8010510C(StgRec *obj) {
+    u16 new_y;
+    u8 next_state;
 
-    func_801045E4((u8 *)arg0);
-    func_800322A8(&arg0->f00, 3, rand() & 3);
-    func_80104DD0(&arg0->f00, 1U);
-    func_80104DB0(&arg0->f00, 0U);
-    temp_v1 = arg0->f08 + 1;
-    arg0->f46 = -0x10;
-    arg0->f74 = 1;
-    temp_v0 = arg0->pos.y - 0x50;
-    arg0->pos.y = temp_v0;
-    arg0->f20 = (u32) temp_v0 << 0x10;
-    arg0->f08 = temp_v1;
-    func_8001A050(0x109, &arg0->pos);
+    func_801045E4((u8 *)obj);
+    func_800322A8(&obj->f00, 3, rand() & 3);
+    func_80104DD0(&obj->f00, 1U);
+    func_80104DB0(&obj->f00, 0U);
+    next_state = obj->f08 + 1;
+    obj->f46 = -0x10;
+    obj->f74 = 1;
+    new_y = obj->pos.y - 0x50;
+    obj->pos.y = new_y;
+    obj->f20 = (u32) new_y << 0x10;
+    obj->f08 = next_state;
+    func_8001A050(0x109, &obj->pos);
 }
 
 /* temp = (s16)func_80048E6C(r) - 0x7D0; when pos.y is below temp (unsigned): func_80031824(r). f46 -= 0x10. When the low byte of func_80104F9C(r, &result) is 0: func_80032488(r). */

@@ -1076,8 +1076,8 @@ typedef void StgU8Fn(u8 *);
 extern u32 D_801158F4[];
 
 /* Calls the function that the table D_801158F4 holds at f08 with the record, then clears the word at +0x35C. */
-void func_80101DA8(ObjHdr *arg0) {
-    StgRec *r = (StgRec *)arg0;
+void func_80101DA8(ObjHdr *obj) {
+    StgRec *r = (StgRec *)obj;
 
     PS1_FN(StgU8Fn, D_801158F4[r->f08])((u8 *)r);
     *(u32 *)&r->f35C = 0; /* PS1-layout */
@@ -1304,8 +1304,8 @@ void func_80102460(StgRec *r) {
     StgTail348 *sub = (StgTail348 *)((u8 *)r + 0x348) /* PS1-layout */;
     s32 hit;
     s32 n;
-    u16 t;
-    s32 t2;
+    u16 left;
+    s32 left2;
 
     switch (r->state) {
     case 0:
@@ -1319,10 +1319,10 @@ void func_80102460(StgRec *r) {
         sub->flags = (u16)(sub->flags & 0xFFF7);
         /* fallthrough */
     case 1:
-        t = sub->f4 - 1;
-        sub->f4 = t;
-        if ((s16)t >= 0) {
-            if ((s16)t < 2) {
+        left = sub->f4 - 1;
+        sub->f4 = left;
+        if ((s16)left >= 0) {
+            if ((s16)left < 2) {
                 func_8002FEA4((u8 *)r, r->f44, r->f46, 0);
                 func_8004B414((u8 *)r);
                 return;
@@ -1332,9 +1332,9 @@ void func_80102460(StgRec *r) {
             r->fAC = 0x26;
             r->state = (u8)(r->state + 1);
         case 2:
-            t2 = (u16)sub->f4 - 1;
-            n = 8 - t2;
-            sub->f4 = t2;
+            left2 = (u16)sub->f4 - 1;
+            n = 8 - left2;
+            sub->f4 = left2;
             r->f46 = (s16)(n * 8);
             func_8002FEA4((u8 *)r, r->f44 * 0x10, (s32)((u32)n << 0x13) >> 0xC, 0);
             hit = func_8004B414((u8 *)r);
@@ -1355,16 +1355,16 @@ void func_80102460(StgRec *r) {
         }
         break;
     case 3:
-        t = sub->f4 - 1;
-        sub->f4 = t;
-        if ((s16)t < 0) {
+        left = sub->f4 - 1;
+        sub->f4 = left;
+        if ((s16)left < 0) {
             sub->f4 = 0x11;
             r->fAC = 0x28;
             r->state = (u8)(r->state + 1);
         case 4:
-            t = sub->f4 - 1;
-            sub->f4 = t;
-            if ((s16)t < 0) {
+            left = sub->f4 - 1;
+            sub->f4 = left;
+            if ((s16)left < 0) {
                 sub->flags = (u16)(sub->flags | 0x109);
                 r->f110 = 6;
             }
@@ -1485,7 +1485,7 @@ void func_80102658(StgRec *r) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Functest: src/pc/functest/st0a_func_801029CC.c. */
 void func_801029CC(StgRec *rec) {
-    StgSub *s2 = &rec->sub;
+    StgSub *sub = &rec->sub;
     s32 hit;
     s16 d;
     u8 st;
@@ -1526,7 +1526,7 @@ turn: /* shared: snap back to the saved position and half-turn */
         ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         rec->f56 = (rec->f56 + 0x800) & 0xFFF;
     }
-    if ((*(u16 *)((u8 *)s2 + 2) /* PS1-layout */ & 0x1FF) == 0) {
+    if ((*(u16 *)((u8 *)sub + 2) /* PS1-layout */ & 0x1FF) == 0) {
         rec->f09 = 1;
         *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: halfword store over state and f0B */
     }
@@ -1660,9 +1660,9 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80102E8C);
 #endif
 
 /* State f08 0 sets f00 mask 2, calls func_8002F9C4, sets f158 0x02000200, the word at +0x15C 0x200, f15E 0x4210, fAC 9, f78 0, fAD 0xFF and adds 1 to f08; f08 1 calls func_8002FEA4(rec, 0x80, 0, 0)
- * when arg1[9] is 5. Every call ends with func_8002C8CC(rec, 0x28, 0x200, 0). */
+ * when owner_bytes[9] is 5. Every call ends with func_8002C8CC(rec, 0x28, 0x200, 0). */
 #ifdef NON_MATCHING
-void func_80102F58(StgRec *r, u8 *arg1, s16 *arg2) {
+void func_80102F58(StgRec *r, u8 *owner_bytes, s16 *counters) {
     switch (r->f08) {
     case 0:
         r->f00 |= 2;
@@ -1677,7 +1677,7 @@ void func_80102F58(StgRec *r, u8 *arg1, s16 *arg2) {
         r->f08++;
         break;
     case 1:
-        if (((u8 *)arg1)[9] == 5) {
+        if (((u8 *)owner_bytes)[9] == 5) { /* PS1-layout: owner byte block +9 */
             func_8002FEA4((u8 *)r, 0x80, 0, 0);
         }
         break;
@@ -1690,8 +1690,8 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80102F58);
 
 extern u32 D_80115948[];
 
-/* The state handlers of D_80115948 and D_80115960 take the record, a byte block (the handlers' arg1[7]) and a halfword counter
- * array (the handlers' *arg2 and arg2[1]), which their dispatchers pass on. */
+/* The state handlers of D_80115948 and D_80115960 take the record, a byte block (the handlers' owner_bytes[7]) and a halfword counter
+ * array (the handlers' *counters and counters[1]), which their dispatchers pass on. */
 typedef void StgFn3(StgRec *, u8 *, s16 *);
 
 /* Calls the function that D_80115948 holds at f08 with (rec, owner_bytes, counters), then func_8002C8CC(rec, 0x28, 0x200, 0) when counters[1] is not 0. */
@@ -1702,10 +1702,10 @@ void func_80103028(StgRec *r, u8 *owner_bytes, s16 *counters) {
     }
 }
 
-/* On f09 0 sets f00 mask 2, calls func_8002F9C4, sets f158 0x02000200, the word at +0x15C 0x200, f15E 0x4210, fAC 0x10, f78 0, fAD 0xFF and arg2[1] 0, and adds 1 to f09; on f09 1, when arg1[6] is 4,
+/* On f09 0 sets f00 mask 2, calls func_8002F9C4, sets f158 0x02000200, the word at +0x15C 0x200, f15E 0x4210, fAC 0x10, f78 0, fAD 0xFF and counters[1] 0, and adds 1 to f09; on f09 1, when owner_bytes[6] is 4,
  * clears f09 and adds 1 to f08. */
 #ifdef NON_MATCHING
-void func_80103098(StgRec *r, u8 *arg1, s16 *arg2) {
+void func_80103098(StgRec *r, u8 *owner_bytes, s16 *counters) {
     switch (r->f09) {
     case 0:
         r->f00 |= 2;
@@ -1717,11 +1717,11 @@ void func_80103098(StgRec *r, u8 *arg1, s16 *arg2) {
         r->fAC = 0x10;
         r->f78 = 0;
         r->fAD = 0xFF;
-        arg2[1] = 0;
+        counters[1] = 0;
         r->f09++;
         break;
     case 1:
-        if (arg1[6] == 4) {
+        if (owner_bytes[6] == 4) { /* PS1-layout: owner byte block +6 */
             r->f09 = 0;
             r->f08++;
         }

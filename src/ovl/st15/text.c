@@ -670,10 +670,10 @@ void func_801010B0(StgRec *r) {
 }
 
 /* If state == 0: func_800322A8(rec, 3, 0), state++. */
-void func_801010FC(StgRec *arg0) {
-    if (arg0->state == 0) {
-        func_800322A8((u8 *)arg0, 3, 0);
-        arg0->state++;
+void func_801010FC(StgRec *rec) {
+    if (rec->state == 0) {
+        func_800322A8((u8 *)rec, 3, 0);
+        rec->state++;
     }
 }
 
@@ -681,13 +681,13 @@ void func_80100EA8(StgRec *);
 extern u32 D_80102CE8[];
 
 /* Calls D_80102CE8[f09](rec). If f0D == 0: func_80030150(rec + 0x1C, rec + 0x14), func_80032488(rec). Then func_80100EA8(rec). */
-void func_80101148(StgRec *arg0) {
-    PS1_FN(StgFn, D_80102CE8[arg0->f09])(arg0);
-    if (arg0->f0D == 0) {
-        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
-        func_80032488(arg0);
+void func_80101148(StgRec *rec) {
+    PS1_FN(StgFn, D_80102CE8[rec->f09])(rec);
+    if (rec->f0D == 0) {
+        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+        func_80032488(rec);
     }
-    func_80100EA8(arg0);
+    func_80100EA8(rec);
 }
 
 /* An object-loop handler (D_80102604[9][0], slot 0x5C): main calls it through ObjCall; the slot is viewed as a StgRec. */
@@ -913,13 +913,13 @@ void func_801013DC(StgRec *);
 extern u32 D_80102E88[];
 
 /* Calls D_80102E88[f09](rec). If f0D == 0: func_80030150(rec + 0x1C, rec + 0x14), func_80032488(rec). Then func_801013DC(rec). */
-void func_8010191C(StgRec *arg0) {
-    PS1_FN(StgFn, D_80102E88[arg0->f09])(arg0);
-    if (arg0->f0D == 0) {
-        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
-        func_80032488(arg0);
+void func_8010191C(StgRec *rec) {
+    PS1_FN(StgFn, D_80102E88[rec->f09])(rec);
+    if (rec->f0D == 0) {
+        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+        func_80032488(rec);
     }
-    func_801013DC(arg0);
+    func_801013DC(rec);
 }
 
 /* An object-loop handler (D_80102604[11][0], slot 0x5C): main calls it through ObjCall; the slot is viewed as a StgRec. */
@@ -962,11 +962,11 @@ void func_80101A6C(StgRec *r) {
 extern u32 D_80102EAC[];
 
 /* Calls D_80102EAC[f09](rec). If f0D == 0: func_80030150(rec + 0x1C, rec + 0x14), func_80032488(rec). */
-void func_80101AB8(StgRec *arg0) {
-    PS1_FN(StgFn, D_80102EAC[arg0->f09])(arg0);
-    if (arg0->f0D == 0) {
-        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
-        func_80032488(arg0);
+void func_80101AB8(StgRec *rec) {
+    PS1_FN(StgFn, D_80102EAC[rec->f09])(rec);
+    if (rec->f0D == 0) {
+        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+        func_80032488(rec);
     }
 }
 
@@ -1046,11 +1046,11 @@ void func_80101C90(StgRec *r) {
 extern u32 D_80102EBC[];
 
 /* Calls D_80102EBC[f09](rec). If f0D == 0: func_80030150(rec + 0x1C, rec + 0x14), func_80032488(rec). */
-void func_80101D4C(StgRec *arg0) {
-    PS1_FN(StgFn, D_80102EBC[arg0->f09])(arg0);
-    if (arg0->f0D == 0) {
-        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
-        func_80032488(arg0);
+void func_80101D4C(StgRec *rec) {
+    PS1_FN(StgFn, D_80102EBC[rec->f09])(rec);
+    if (rec->f0D == 0) {
+        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+        func_80032488(rec);
     }
 }
 
@@ -1114,11 +1114,11 @@ void func_80101E80(StgRec *r) {
 extern u32 D_80102EC0[];
 
 /* Calls D_80102EC0[f09](rec). If f0D == 0: func_80030150(rec + 0x1C, rec + 0x14), func_80032488(rec). */
-void func_80101F3C(StgRec *arg0) {
-    PS1_FN(StgFn, D_80102EC0[arg0->f09])(arg0);
-    if (arg0->f0D == 0) {
-        func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
-        func_80032488(arg0);
+void func_80101F3C(StgRec *rec) {
+    PS1_FN(StgFn, D_80102EC0[rec->f09])(rec);
+    if (rec->f0D == 0) {
+        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+        func_80032488(rec);
     }
 }
 

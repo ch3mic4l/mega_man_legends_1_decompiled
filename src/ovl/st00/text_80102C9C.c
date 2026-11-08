@@ -593,6 +593,7 @@ s32 func_8004B414(u8 *);
  * sets +0x46 and moves the record (func_8002FEA4) by the table byte +0xB+1 less the counter; func_8004B414's result goes to +0x48: 0x1000 plays sound 0xDE and
  * steps +0xB by 2: below 0xA back to phase 1 with the next table byte as the counter, else flag 1 (when +0x6E is not positive) or phase 3 (animation 0x11, counter 0x12).
  * Phase 3 counts +0x4 down (flags 9 when it goes negative), else turns +0x56 by func_80031BEC's angle toward the player. */
+#ifdef NON_MATCHING
 void func_8010388C(StgRec *arg0) {
     u8 *s = (u8 *)arg0 + 0x328;
     s32 v;
@@ -611,6 +612,7 @@ void func_8010388C(StgRec *arg0) {
             arg0->f44 = 8;
             tab = D_8011BEF8;
             *(u32 *)(s + 0x3C) = PS1_A(tab);
+            /* device: carry temp across a store, refused 2026-11-02 */
             b = *tab;
             *(s16 *)(s + 2) = 7;
             *(u16 *)(s + 4) = b;
@@ -674,6 +676,9 @@ void func_8010388C(StgRec *arg0) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_8010388C);
+#endif
 
 extern s16 D_800B5206[];
 s32 func_80031198(SVECTOR *, SVECTOR *);
@@ -973,6 +978,7 @@ void func_801044B4(StgRec *obj) {
     obj->f08++;
 }
 
+/* Empty D_8011BF24 handler; the record is unused. */
 void func_80104524(StgRec *rec) { /* a D_8011BF24 handler (called through StgFn) that does nothing */
 
 }
@@ -1037,9 +1043,9 @@ void func_80104730(StgRec *rec) {
 }
 
 /* Calls func_80030150(the address of +0x1C, the address of +0x14). */
-void func_80104764(StgRec *arg0) {
+void func_80104764(StgRec *rec) {
     /* the callee reads three words from +0x1C and writes three halfwords from +0x14 */
-    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
+    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
 }
 
 extern u32 D_8011BF10[], D_800C4C6C[]; /* D_800C4C6C: main's table of actor addresses */
@@ -1062,10 +1068,10 @@ void func_8010478C(StgRec *obj) {
 
 extern u32 D_8011BF24[];
 /* Object step: runs the phase handler D_8011BF24[f09] on obj, the motion update func_80030150, then steps the animation (func_80032488). */
-void func_80104808(StgRec *arg0) {
-    PS1_FN(StgFn, D_8011BF24[arg0->f09])(arg0);
-    func_80030150(((StgMotionArr *)arg0)->fix.values, ((StgMotionArr *)arg0)->pos.values);
-    func_80032488(arg0);
+void func_80104808(StgRec *rec) {
+    PS1_FN(StgFn, D_8011BF24[rec->f09])(rec);
+    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+    func_80032488(rec);
 }
 
 extern u32 D_8011BF2C[];

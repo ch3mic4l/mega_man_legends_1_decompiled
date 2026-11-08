@@ -33,7 +33,7 @@ s16 func_801054AC(StgRec *, s32);
 
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
-extern s8 D_800C1B10;
+extern s8 D_800C1B10[];
 
 
 void func_801018CC(void *arg0);
@@ -159,15 +159,15 @@ void func_801005F0(void) {
 
 /* State byte f04: 0 -> 1. 1 -> when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
 void func_80100690(StgRec *r) {
-    s32 temp_v1;
+    s32 v;
     /* u8 kept: widening `next` to u32/s32 gives 5 differing lines (formlint) */
     u8 next;
     u8 f04 = r->f04;
 
-    temp_v1 = f04;
-    if (temp_v1 == 0) {
+    v = f04;
+    if (v == 0) {
         next = f04 + 1;
-    } else if (temp_v1 == 1 && ((Sce_flag_test(0x225U) != 0) || (Sce_flag_test(0x37U) != 0))) {
+    } else if (v == 1 && ((Sce_flag_test(0x225U) != 0) || (Sce_flag_test(0x37U) != 0))) {
         func_8001E460(4, 0, 0);
         next = 0xFF;
     } else {
@@ -246,7 +246,7 @@ extern u8 D_8011297C[];
 
 /* Walks the 4-byte entries at D_8011297C (halfword flag id, terminated by 0xFFFF; byte 2 is the argument). The first entry whose scene flag is set calls func_8001DDE4(entry[2]) and returns. If none is set and byte 4 of the record is 0 it calls func_8001DDE4(0x51) and sets byte 4 to 0xFF. */
 void func_801008D8(StgRec *r) {
-    u8 *arg0 = (u8 *)r;
+    u8 *p = (u8 *)r;
     u8 *e;
     u16 id; /* narrow: widening it to u32/s32 changes 3 lines and shrinks the function from 172 to 168 bytes */
 
@@ -262,9 +262,9 @@ void func_801008D8(StgRec *r) {
             id = *(u16 *)e;
         } while (id != 0xFFFF);
     }
-    if (arg0[4] == 0) { /* PS1-layout: byte 4 of the caller's record */
+    if (p[4] == 0) { /* PS1-layout: byte 4 of the caller's record */
         func_8001DDE4(0x51);
-        arg0[4] = 0xFF; /* PS1-layout */
+        p[4] = 0xFF; /* PS1-layout */
     }
 }
 
@@ -272,7 +272,7 @@ u8 *func_80031734(void);
 
 /* Same entry walk as func_801008D8 over D_8011297C (first set scene flag -> func_8001DDE4(entry[2]), return). If none is set and byte 4 of the record is 0: func_80031734() returns a record; when it is not NULL its byte 0 = 1 and byte 2 = 0x33. The record's byte 4 = 0xFF in either case. */
 void func_80100984(StgRec *r) {
-    u8 *arg0 = (u8 *)r;
+    u8 *p = (u8 *)r;
     u8 *e;
     u16 id; /* narrow, as in func_801008D8 */
     u8 *obj;
@@ -289,13 +289,13 @@ void func_80100984(StgRec *r) {
             id = *(u16 *)e;
         } while (id != 0xFFFF);
     }
-    if (arg0[4] == 0) { /* PS1-layout: byte 4 of the caller's record */
+    if (p[4] == 0) { /* PS1-layout: byte 4 of the caller's record */
         obj = func_80031734();
         if (obj != NULL) {
             obj[0] = 1; /* PS1-layout: first free pool record */
             obj[2] = 0x33; /* PS1-layout */
         }
-        arg0[4] = 0xFF; /* PS1-layout */
+        p[4] = 0xFF; /* PS1-layout */
     }
 }
 
@@ -430,11 +430,11 @@ extern u8 D_80112F88[];
 
 /* State byte f04. 0: func_8001DF10(D_80112F88); when scene flag 0x37 is set it calls func_8001E20C(5) and func_8001E20C(6); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
 void func_80100E94(StgRec *r) {
-    u32 temp_v1;
+    u32 v;
     u32 next;
 
-    temp_v1 = r->f04;
-    switch (temp_v1) {
+    v = r->f04;
+    switch (v) {
     case 0:
         func_8001DF10(D_80112F88);
         if (Sce_flag_test(0x37U) != 0) {
@@ -458,11 +458,11 @@ void func_80100E94(StgRec *r) {
 
 /* State byte f04. 0: func_8001DF10(D_80112F88); when scene flag 0x37 is set it calls func_8001E20C(5) and func_8001E20C(6); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
 void func_80100F48(StgRec *r) {
-    u32 temp_v1;
+    u32 v;
     u32 next;
 
-    temp_v1 = r->f04;
-    switch (temp_v1) {
+    v = r->f04;
+    switch (v) {
     case 0:
         func_8001DF10(D_80112F88);
         if (Sce_flag_test(0x37U) != 0) {
@@ -487,11 +487,11 @@ void func_80100F48(StgRec *r) {
 extern u8 D_80112F98[];
 /* State byte f04. 0: func_8001DF10(D_80112F98); when scene flag 0x37 is set it calls func_8001E20C(5) and func_8001E20C(6); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
 void func_80100FFC(StgRec *r) {
-    u32 temp_v1;
+    u32 v;
     u32 next;
 
-    temp_v1 = r->f04;
-    switch (temp_v1) {
+    v = r->f04;
+    switch (v) {
     case 0:
         func_8001DF10(D_80112F98);
         if (Sce_flag_test(0x37U) != 0) {
@@ -518,10 +518,10 @@ extern u8 D_80112FA0[];
 
 /* State byte f04. 0: func_80101424(), func_8001DF10(&D_80112FA0); when scene flag 0x37 is set it calls func_8001E20C(5) and func_8001E20C(6); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
 void func_801010B0(StgRec *r) {
-    u32 temp_v1;
+    u32 v;
 
-    temp_v1 = r->f04;
-    switch (temp_v1) {
+    v = r->f04;
+    switch (v) {
     case 0:
         func_80101424();
         func_8001DF10(&D_80112FA0);
@@ -543,10 +543,10 @@ void func_801010B0(StgRec *r) {
 extern u8 D_80112FA8[];
 /* State byte f04. 0: func_80101424(), func_8001DF10(&D_80112FA8); when scene flag 0x37 is set it calls func_8001E20C(5) and func_8001E20C(6); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls func_8001E460(4, 0, 0) and sets f04 = 0xFF. */
 void func_8010116C(StgRec *r) {
-    u32 temp_v1;
+    u32 v;
 
-    temp_v1 = r->f04;
-    switch (temp_v1) {
+    v = r->f04;
+    switch (v) {
     case 0:
         func_80101424();
         func_8001DF10(&D_80112FA8);
@@ -672,8 +672,8 @@ void func_80101478(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
     D_800B526D |= 0x10;
 }
 
-/* Table of three 0x10-byte records, each starting with a u32. Finds the first record whose value is <= arg1; that record and those after it are shifted down one place (the u32 and the halfwords at +4..+0xA; the last record is dropped), arg1 is stored in the u32 and its index is returned. Returns 3 when arg1 is below all three. */
-s32 func_80101508(u8 *arg0, u32 arg1) {
+/* Table of three 0x10-byte records, each starting with a u32. Finds the first record whose value is <= v; that record and those after it are shifted down one place (the u32 and the halfwords at +4..+0xA; the last record is dropped), v is stored in the u32 and its index is returned. Returns 3 when v is below all three. */
+s32 func_80101508(u8 *tab, u32 v) {
     s32 i;
     u8 *cur;
     u8 *dst;
@@ -682,14 +682,14 @@ s32 func_80101508(u8 *arg0, u32 arg1) {
     s32 j;
     s32 lim; /* signed compare of the addresses (slt), as the original */
 
-    /* PS1-layout: three 0x10-byte records (u32 score, four u16), shifted down to insert arg1 */
+    /* PS1-layout: three 0x10-byte records (u32 score, four u16), shifted down to insert v */
     i = 0;
-    cur = arg0;
+    cur = tab;
     do {
-        if (arg1 >= *(u32 *)cur) {
+        if (v >= *(u32 *)cur) {
             if (i < 2) {
-                dst = arg0 + 0x20; /* PS1-layout: record 2 of the table at arg0 */
-                lim = i * 0x10 + (s32)PS1_A(arg0);
+                dst = tab + 0x20; /* PS1-layout: record 2 of the table at tab */
+                lim = i * 0x10 + (s32)PS1_A(tab);
                 do {
                     j = 0;
                     src = (u16 *)(dst - 0x10);
@@ -704,7 +704,7 @@ s32 func_80101508(u8 *arg0, u32 arg1) {
                     dst -= 0x10;
                 } while (lim < (s32)PS1_A(dst));
             }
-            *(u32 *)cur = arg1;
+            *(u32 *)cur = v;
             /* the original returns a u8 index: dropping the mask changes 1 line (the andi) */
             return i & 0xFF;
         }
@@ -788,28 +788,28 @@ void func_80101478();
 /* Spawns objects: two from func_80031418() (f0 = 1, f2 = 8, f3 = loop index 0 and 1), one from func_80031518() (f0 = 1, f2 = 0x21) and one from func_80031734() (f0 = 1, f2 = 0x1F, f3 = 1), each only when the call returns non-NULL. Ends with func_80101478(0, -1, -0xE0, 0x800). */
 void func_80101798(void) {
     s32 i;
-    St08Obj *temp_v0;
-    St08Obj *temp_v0_2;
-    St08Obj *temp_v0_3;
+    St08Obj *obj;
+    St08Obj *obj2;
+    St08Obj *obj3;
 
     for (i = 0; i < 2; i++) {
-        temp_v0 = (St08Obj *)func_80031418();
-        if (temp_v0 != NULL) {
-            temp_v0->f0 = 1;
-            temp_v0->f2 = 8;
-            temp_v0->f3 = i;
+        obj = (St08Obj *)func_80031418();
+        if (obj != NULL) {
+            obj->f0 = 1;
+            obj->f2 = 8;
+            obj->f3 = i;
         }
     }
-    temp_v0_2 = (St08Obj *)func_80031518();
-    if (temp_v0_2 != NULL) {
-        temp_v0_2->f0 = 1;
-        temp_v0_2->f2 = 0x21;
+    obj2 = (St08Obj *)func_80031518();
+    if (obj2 != NULL) {
+        obj2->f0 = 1;
+        obj2->f2 = 0x21;
     }
-    temp_v0_3 = (St08Obj *)func_80031734();
-    if (temp_v0_3 != NULL) {
-        temp_v0_3->f0 = 1;
-        temp_v0_3->f2 = 0x1F;
-        temp_v0_3->f3 = 1;
+    obj3 = (St08Obj *)func_80031734();
+    if (obj3 != NULL) {
+        obj3->f0 = 1;
+        obj3->f2 = 0x1F;
+        obj3->f3 = 1;
     }
     func_80101478(0, -1, -0xE0, 0x800);
 }
@@ -981,9 +981,9 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_801018CC);
 #endif
 
 
-/* One-call wrapper: func_801018CC(arg0). */
-void func_80101F84(void *arg0) {
-    func_801018CC(arg0);
+/* One-call wrapper: func_801018CC(record). */
+void func_80101F84(void *record) {
+    func_801018CC(record);
 }
 
 extern u32 D_80113228[];

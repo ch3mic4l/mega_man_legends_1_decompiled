@@ -987,6 +987,8 @@ void func_80119518(StgAnim *a) {
 
 /* Fades the 16-colour palette at the entry's slot of the image table from the previous frame's colours to the current
  * frame's, by ticks_shown of entry_ticks (per 5-bit channel); an entry without the fade flag copies the previous colours once. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: frame-gap pad justified only by the cross-overlay sibling st03 func_80110148 (refused 11-04). */
 void func_80119580(StgAnim *anim) {
     /* Shared unused sibling slot at sp+0x10..0x17: original st03 func_80110148 has
      * a 0x20 frame, ra at 0x18, and no access or address into this interval. */
@@ -1014,6 +1016,9 @@ void func_80119580(StgAnim *anim) {
         func_800176DC(PS1_P(u8, anim->prev_image), D_800AD168 + palette_slot * 2, 1);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", func_80119580);
+#endif
 
 /* Steps the animation script of a: prev_image = cur_image. With ctl the signed control byte of the
  * current entry: -1 returns -1 if entry_ticks == ticks_shown (otherwise the entry stays), another

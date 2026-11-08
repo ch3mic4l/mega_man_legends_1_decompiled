@@ -424,7 +424,7 @@ void func_80100878(StgRec *r) {
     }
 }
 
-void func_80100878(StgRec *arg0);
+void func_80100878(StgRec *r);
 extern u8 D_800C4C48[];
 extern s32 D_800C4C64;
 extern s32 D_80102348[];
@@ -864,7 +864,7 @@ void func_801013D4(StgRec *r) {
     }
 }
 
-void func_801013D4(StgRec *arg0);
+void func_801013D4(StgRec *r);
 extern s32 D_80102618[];
 extern s32 D_8010264C[];
 extern u32 Stg_vertex6_schedule_10;
@@ -1087,16 +1087,16 @@ s32 rsin(s32);
  * signed-byte sine phase. Other overlay copies defer the family rename.
  */
 void func_80101AE4(StgRec *r) {
-    u8 temp;
+    u8 phase;
 
     if (r->state == 0) {
         r->f0C = 0;
         r->state = (u8)(r->state + 1);
         return;
     }
-    temp = (u8)(r->f0C + 1);
-    r->f0C = temp;
-    r->f20 = (u32)((u32)(rsin((s32)((u32)temp << 0x18) >> 0x12) * 0x140) + 0xFC180000);
+    phase = (u8)(r->f0C + 1);
+    r->f0C = phase;
+    r->f20 = (u32)((u32)(rsin((s32)((u32)phase << 0x18) >> 0x12) * 0x140) + 0xFC180000);
 }
 
 void func_800334C4(StgRec *);

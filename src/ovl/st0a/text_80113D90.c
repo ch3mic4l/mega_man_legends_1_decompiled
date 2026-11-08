@@ -149,8 +149,8 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80102F58(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115948[];
-/* The state handlers of D_80115948 and D_80115960 take the record, a byte block (the handlers' arg1[7]) and a halfword counter
- * array (the handlers' *arg2 and arg2[1]), which their dispatchers pass on. */
+/* The state handlers of D_80115948 and D_80115960 take the record, a byte block (the handlers' owner_bytes[7]) and a halfword counter
+ * array (the handlers' *counters and counters[1]), which their dispatchers pass on. */
 typedef void StgFn3(StgRec *, u8 *, s16 *);
 void func_80103028(StgRec *arg0, u8 *arg1, s16 *arg2);
 void func_80103098(StgRec *arg0, u8 *arg1, s16 *arg2);
@@ -428,7 +428,7 @@ void func_80114020(StgRec *r) {
 /* Effect update. State f09 = 0: f09 = 1 and, by the signed byte at f0C (0, 1 or 2), the word at +0x18 = 0x2E000080, 0x2E008000 or 0x2E008080 with the halfword at +0x26 = 8, 0x800 or 0x808; then (also in state 1) when the halfword f24 is 0x20 or more: f09 = 2, f24 = 0; else f24 += 6 and the word at +0x18 += the halfword at +0x26. States 2 and above do nothing. */
 void func_80114084(StgRec *h) {
     StgFx *effect = (StgFx *)h;
-    s16 temp; /* matching: temp stays an s16 (an s32 local removes the eight-byte frame, changes twelve listing lines and shrinks the function by twelve bytes) */
+    s16 count; /* matching: count stays an s16 (an s32 local removes the eight-byte frame, changes twelve listing lines and shrinks the function by twelve bytes) */
     s32 mode;
 
     mode = effect->f09; /* s32 local: the original compares signed (slti), a u8 field gives sltiu */
@@ -455,13 +455,13 @@ void func_80114084(StgRec *h) {
             break;
         }
     }
-    temp = effect->f24;
-    if (temp >= 0x20) {
+    count = effect->f24;
+    if (count >= 0x20) {
         effect->f09 = 2;
         effect->f24 = 0;
         return;
     }
-    effect->f24 = temp + 6;
+    effect->f24 = count + 6;
     effect->f18 += effect->f26;
 }
 

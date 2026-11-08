@@ -76,15 +76,16 @@ void *__real_st1d__func_80113C18(void *, s32, s16, s16, s32);
 void *st1d__func_80113C18(void *out, s32 yaw, s16 x, s16 y, s32 z) {
     return active ? rotation(6, out, yaw, x, y, z) : __real_st1d__func_80113C18(out, yaw, x, y, z);
 }
-typedef struct { void (*run)(StgRec *); u32 table, script; } Copy;
+/* Each copy's own descriptor table and script address, by copy index. */
+typedef struct { u32 table, script; } Copy;
 static const Copy copies[] = {
-    {__real_st00__func_80106974, (PS1_KSEG0_BASE | 0x11C048), (PS1_KSEG0_BASE | 0x11C03C)},
-    {__real_st09__func_80109FA0, (PS1_KSEG0_BASE | 0x11DFE4), (PS1_KSEG0_BASE | 0x11DFD8)},
-    {__real_st0e__func_801012F0, (PS1_KSEG0_BASE | 0x1102BC), (PS1_KSEG0_BASE | 0x1102B0)},
-    {__real_st13__func_8010B9F0, (PS1_KSEG0_BASE | 0x118468), (PS1_KSEG0_BASE | 0x11845C)},
-    {__real_st14__func_801080F4, (PS1_KSEG0_BASE | 0x115B1C), (PS1_KSEG0_BASE | 0x115B10)},
-    {__real_st1a__func_8010CA38, (PS1_KSEG0_BASE | 0x131E38), (PS1_KSEG0_BASE | 0x131E2C)},
-    {__real_st1d__func_8011309C, (PS1_KSEG0_BASE | 0x1155EC), (PS1_KSEG0_BASE | 0x1155E0)},
+    {(PS1_KSEG0_BASE | 0x11C048), (PS1_KSEG0_BASE | 0x11C03C)},
+    {(PS1_KSEG0_BASE | 0x11DFE4), (PS1_KSEG0_BASE | 0x11DFD8)},
+    {(PS1_KSEG0_BASE | 0x1102BC), (PS1_KSEG0_BASE | 0x1102B0)},
+    {(PS1_KSEG0_BASE | 0x118468), (PS1_KSEG0_BASE | 0x11845C)},
+    {(PS1_KSEG0_BASE | 0x115B1C), (PS1_KSEG0_BASE | 0x115B10)},
+    {(PS1_KSEG0_BASE | 0x131E38), (PS1_KSEG0_BASE | 0x131E2C)},
+    {(PS1_KSEG0_BASE | 0x1155EC), (PS1_KSEG0_BASE | 0x1155E0)},
 };
 static long long call(int kind, long long a, long long b, long long c) {
     compare();
@@ -111,7 +112,7 @@ static long long call(int kind, long long a, long long b, long long c) {
     step++;
     return kind == FTG_8E6C ? height : 0;
 }
-static void run_case(unsigned which) {
+static void run_case(unsigned which, void (*run)(StgRec *)) {
     static const u32 heights[] = {0, 0x7FFF, 0x8000, 0xFFFF, 0x12345678, 0xFFFF8001};
     u8 saved[WIN];
     u32 saved_root = D_80098844;
@@ -130,13 +131,19 @@ static void run_case(unsigned which) {
         memcpy(ps1ram + REC, expected, WIN);
         put16(0x54, 0); put16(0x58, 0); put16(0x64, 0x40); expected[0] |= 6;
         step = 0;
-        copies[which].run((StgRec *)(ps1ram + REC));
+        run((StgRec *)(ps1ram + REC));
         FT_CHECK(step == 4); compare();
     }
     active = 0; ft_gen_hook = saved_hook; D_80098844 = saved_root;
     memcpy(ps1ram + REC, saved, WIN);
 }
+/* The six other copies have the st00 asm word for word (relocations aside). */
 void functest_st00_func_80106974(void) {
-    unsigned i;
-    for (i = 0; i < sizeof(copies) / sizeof(copies[0]); i++) run_case(i);
+    run_case(0, __real_st00__func_80106974);
+    run_case(1, __real_st09__func_80109FA0);
+    run_case(2, __real_st0e__func_801012F0);
+    run_case(3, __real_st13__func_8010B9F0);
+    run_case(4, __real_st14__func_801080F4);
+    run_case(5, __real_st1a__func_8010CA38);
+    run_case(6, __real_st1d__func_8011309C);
 }

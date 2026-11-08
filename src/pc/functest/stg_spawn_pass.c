@@ -4,7 +4,8 @@
  * the same asm under masking of the relocations (one C body); **st09 does not** (the review of m7-sweep72 found it): its objects get the class 0x21, the object index k (0 or 1) as f03 and the whole byte kind[k] as f0C
  * (the turn, a signed byte), and its table is indexed by the byte offset 4 * f03 + 8 * (s8)f0C (0x801198A8..0x801198C4, 0x801198EC..0x80119954), not by 4 * (turn) alone; the pass around that is the same
  * (its running count is in $fp, so its frame is 8 bytes smaller). One test calls all seven with each unit's own data symbols (the stage table and the offset table) and class byte; the `st9` flag of the unit
- * selects st09's stores in the model and in the literal scene. The asm of st13 (func_80108B70.s of the matching build's split), step by step:
+ * selects st09's stores in the model and in the literal scene. st1d's asm (936 bytes) differs from st13's only in its class byte and a dead first store of the rows word (sp50 = the word at
+ * D_80114FD4, the first entry's, where st13 stores 1; a found entry always overwrites it and a miss returns before it is read). The asm of st13 (func_80108B70.s of the matching build's split), step by step:
  *   - sp50 = 1 and the found flag a2 = 0; if the first byte of the stage table T is 0xFF, jump to the found test; else t0 = lb Game_stage[0], and for each entry (8 bytes: stage byte,
  *     entry byte, a word at +4) until its stage byte is 0xFF: when lb Game_stage[0] == lbu entry[0] and lb Game_stage[1] == lbu entry[1], sp50 = the word at +4 (the list of spawn rows), a2 = 1, stop;
  *   - a2 == 0: return. Else sp40 = lbu D_800C1B8E (the count); the window of the scratchpad: x0 = lbu 0x1F800040, y0 = lbu 0x1F800041, x1 = lbu 0x1F800042, y1 = lbu 0x1F800043; if not (y0 < y1) return;
@@ -16,15 +17,19 @@
  *     sh s1[0x3C] = lhu D_8015C004[off] + lhu row[0xC] + table[4 * (s8 s1[0xC]) + 2]; sh s1[0x3A] = lhu D_8015C002[off] + lhu row[0xA]; the words 0x1000, 0, 0x1000, 0, 0x1000 at s1 + 0x18..0x28;
  *     RotMatrixY(s8 s1[0xC] << 10, s1 + 0x18); sw s1[0x44] = cell; sw s1[0x2C] = the word D_8015C008[off]; sw s1[0x30] = func_8003AC24(the word at row + 0);
  *   - after the two objects: sp40 += 1 and D_800C1B8E = lbu D_800C1B8E + 1 (a byte store), whatever the number of objects made. Row step 0x10.
- * Nothing else is written but the stack. The callees run **for real** (func_80031734: the first free record of the pool D_800BF118 and its in-use word D_800989CC; func_8002F9C4: the entry lookup in the table at
- * 0x8016C000, whose fixture has one entry for each f03 value 0..15 so that a hit stores the entry's word at record + 0x88; RotMatrixY, the library routine) except func_8003AC24, which is a recording double
- * (the hook of wraps.h: it logs its key and returns key * 0x101 + 0x7000 + the number of calls so far, so the order and the keys show).
+ * Nothing else is written but the stack. All four callees go through recording hooks (wraps.h) that log each call with its arguments in one ordered trace: func_80031734 (ALLOC, its result) and
+ * func_8002F9C4 (F9C4, both pointers) and RotMatrixY (ROTY, the angle and the matrix pointer) run **for real** behind their hooks (func_80031734: the first free record of the pool D_800BF118 and its in-use
+ * word D_800989CC; func_8002F9C4: the entry lookup in the table at 0x8016C000, whose fixture has one entry for each f03 value 0..15 so that a hit stores the entry's word at record + 0x88; RotMatrixY, the
+ * library routine); func_8003AC24 is a double (LOOKUP: it logs its key and returns key * 0x101 + 0x7000 + the number of calls so far). The order per object comes from the asm (st13: jal func_80031734,
+ * jal func_8002F9C4, jal RotMatrixY at 0x80108E40, jal func_8003AC24 at 0x80108E64): ALLOC(0) alone, or ALLOC(r), F9C4(r, r + 3), ROTY((s8) r[0xC] << 10, r + 0x18), LOOKUP(key) with its result in r[0x30].
  *
- * Expectations. (1) `lits`: literal rows (a hand-made scene each, the expected object fields written as numbers from the description above). (2) `model()`: the asm above on a register copy
- * over the same image, calling the same real callees directly and the same double; the C's final 2 MiB image and scratchpad, and its log of the double's keys, must equal the model's. (3) Model-only controls
- * (each must differ from the asm model on at least three cases): the x bound inclusive, the nibbles of the kind byte swapped, the count byte not bumped, the local count not bumped, the tile index row-major
+ * Expectations. (1) `lits`: literal rows (a hand-made scene each, the expected object fields written as numbers from the description above, and the exact 24-call trace of the two-row scene), and a
+ * pool-full scene (in-use word all ones): six ALLOC(0) calls and nothing else, the count byte still bumped, no other byte changed. (2) `model()`: the asm above on a register copy over the same image, calling
+ * the same hooks; the C's final 2 MiB image and scratchpad and its whole call trace must equal the model's, and every trace must have the asm's shape above (each unit: 40 or more objects made and 40 or more
+ * failed allocations over its cases). (3) Model-only controls (each must differ from the asm model on at least three cases): the x bound inclusive, the nibbles of the kind byte swapped, the count byte not bumped, the local count not bumped, the tile index row-major
  * transposed, the z position from the tile's y, the key compared with the row's head word, one object instead of two, the end test before the first row, a tile index 0 spawning too, the node word of
- * the tile replaced by the tile index, the turn table scaled by 2 bytes; and, for st09 (each must differ on at least three cases): its objects encoded as st13's (the shared form of the first version of the C),
+ * the tile replaced by the tile index, the turn table scaled by 2 bytes, func_8003AC24 called before RotMatrixY (the call order
+ * only: it must differ, by the trace, on both units); and, for st09 (each must differ on at least three cases): its objects encoded as st13's (the shared form of the first version of the C),
  * the table indexed by the turn alone, f0C the low nibble of the kind byte, the class 0x2F. Hand mutants of the C under test that this test fails are listed in the report of m7-sweep72-r1. */
 #include "functest.h"
 #include "wraps.h"
@@ -67,7 +72,6 @@ void func_8002F9C4(u8 *, u8 *);
 
 typedef struct {
     const char *name;
-    void (*fn)(void);
     u32 map; /* the stage table (D_80117B44 / D_80115878 / D_8011E55C / D_80114FD0) */
     u32 ofs; /* the offset table (D_80117C84 / D_801159B8 / D_8011E5AC / D_80114FF0) */
     u32 cls; /* the class byte the objects get (+2) */
@@ -75,14 +79,28 @@ typedef struct {
 } Unit;
 
 static const Unit units[7] = {
-    {"st13 func_80108B70", st13__func_80108B70, 0x00117B44u, 0x00117C84u, 0x2F, 0},
-    {"st14 func_80104B38", st14__func_80104B38, 0x00115878u, 0x001159B8u, 0x2F, 0},
-    {"st09 func_801196C0", st09__func_801196C0, 0x0011E55Cu, 0x0011E5ACu, 0x21, 1},
-    {"st1d func_801113A4", st1d__func_801113A4, 0x00114FD0u, 0x00114FF0u, 0x34, 0},
-    {"st09 func_8011A09C", st09__func_8011A09C, 0x0011E7C4u, 0x0011E904u, 0x2F, 0},
-    {"st0e func_8010D448", st0e__func_8010D448, 0x001109D4u, 0x00110B14u, 0x2F, 0},
-    {"st1a func_80125E80", st1a__func_80125E80, 0x00133458u, 0x00133598u, 0x2F, 0},
+    {"st13 func_80108B70", 0x00117B44u, 0x00117C84u, 0x2F, 0},
+    {"st14 func_80104B38", 0x00115878u, 0x001159B8u, 0x2F, 0},
+    {"st09 func_801196C0", 0x0011E55Cu, 0x0011E5ACu, 0x21, 1},
+    {"st1d func_801113A4", 0x00114FD0u, 0x00114FF0u, 0x34, 0},
+    {"st09 func_8011A09C", 0x0011E7C4u, 0x0011E904u, 0x2F, 0},
+    {"st0e func_8010D448", 0x001109D4u, 0x00110B14u, 0x2F, 0},
+    {"st1a func_80125E80", 0x00133458u, 0x00133598u, 0x2F, 0},
 };
+
+/* the function of a unit, called by its PC symbol (no pointer, so the coverage census sees each call; none is wrapped in the test build) */
+static void sp_call(const Unit *u) {
+    switch ((int)(u - units)) {
+    case 0: st13__func_80108B70(); break;
+    case 1: st14__func_80104B38(); break;
+    case 2: st09__func_801196C0(); break;
+    case 3: st1d__func_801113A4(); break;
+    case 4: st09__func_8011A09C(); break;
+    case 5: st0e__func_8010D448(); break;
+    case 6: st1a__func_80125E80(); break;
+    default: FT_CHECK(0); break;
+    }
+}
 
 static u32 sp_rd8(u32 off) { return ps1ram[off]; }
 static u32 sp_rd16(u32 off) { return (u32)ps1ram[off] | ((u32)ps1ram[off + 1] << 8); }
@@ -91,6 +109,54 @@ static void sp_wr8(u32 off, u32 v) { ps1ram[off] = (u8)v; }
 static void sp_wr16(u32 off, u32 v) { ps1ram[off] = (u8)v; ps1ram[off + 1] = (u8)(v >> 8); }
 static void sp_wr32(u32 off, u32 v) { memcpy(ps1ram + off, &v, 4); }
 static u32 sp_ps(u32 addr) { return addr & 0x1FFFFFu; } /* a PS1 RAM address as an offset */
+
+/* the ordered call trace: every call of the four callees, in order, with its arguments (record pointers as offsets into the image) */
+enum { EV_ALLOC = 1, EV_F9C4, EV_ROTY, EV_LOOKUP, EV_OTHER };
+typedef struct {
+    u32 kind, a, b;
+} Ev;
+#define MAXTR 1024
+static Ev tr[MAXTR], tr_c[MAXTR];
+static int tr_n, n_trc;
+static void tr_add(u32 kind, u32 a, u32 b) {
+    if (tr_n < MAXTR) {
+        tr[tr_n].kind = kind;
+        tr[tr_n].a = a;
+        tr[tr_n].b = b;
+    }
+    tr_n++;
+}
+static u32 tr_off(const void *p) { return p == NULL ? 0u : (u32)((const u8 *)p - ps1ram); }
+
+u8 *__real_func_80031734(void);
+void __real_func_8002F9C4(u8 *, u8 *);
+MATRIX *__real_RotMatrixY(s32 r, MATRIX *m);
+
+/* func_80031734 (the pool allocator) runs for real: the record (or 0) it returns is logged */
+static u8 *rec_alloc(void) {
+    u8 *p = __real_func_80031734();
+
+    tr_add(EV_ALLOC, tr_off(p), 0);
+    return p;
+}
+/* func_8002F9C4 (the entry lookup) runs for real through the generic hook; any other generic callee is logged as a foreign call (a failure) */
+static long long rec_gen(int kind, long long a, long long b, long long c) {
+    (void)c;
+    if (kind == FTG_F9C4) {
+        u8 *pa = (u8 *)(intptr_t)a, *pb = (u8 *)(intptr_t)b;
+
+        tr_add(EV_F9C4, tr_off(pa), tr_off(pb));
+        __real_func_8002F9C4(pa, pb);
+    } else {
+        tr_add(EV_OTHER, (u32)kind, 0);
+    }
+    return 0;
+}
+/* RotMatrixY, the library routine, runs for real */
+static MATRIX *rec_roty(s32 r, MATRIX *m) {
+    tr_add(EV_ROTY, (u32)r, tr_off(m));
+    return __real_RotMatrixY(r, m);
+}
 
 /* the double of func_8003AC24 */
 #define MAXLOG 64
@@ -102,7 +168,42 @@ static s32 sp_lookup(s32 key) {
     if (lk_n < MAXLOG)
         lk_keys[lk_n] = key;
     lk_n++;
+    tr_add(EV_LOOKUP, (u32)key, (u32)r);
     return r;
+}
+
+/* the shape of a trace, from the asm: per object either ALLOC(0) alone, or ALLOC(r), F9C4(r, r + 3), RotMatrixY((s8 r[0xC]) << 10, r + 0x18), func_8003AC24(key) whose
+ * result is the word at r + 0x30 (r[0xC] and r + 0x30 read from the final image `img`, which nothing writes after); counts the failed and the made objects */
+static int tr_shape(const char *name, const char *what, const Ev *t, int n, const u8 *img, unsigned *fails, unsigned *made) {
+    int i = 0;
+
+    if (n > MAXTR) {
+        fprintf(stderr, "%s (%s): %d calls overflow the trace\n", name, what, n);
+        return 0;
+    }
+    while (i < n) {
+        u32 r = t[i].a, w;
+
+        if (t[i].kind != EV_ALLOC)
+            goto bad;
+        if (r == 0) {
+            (*fails)++;
+            i++;
+            continue;
+        }
+        if (i + 3 >= n)
+            goto bad;
+        memcpy(&w, img + r + 0x30, 4);
+        if (t[i + 1].kind != EV_F9C4 || t[i + 1].a != r || t[i + 1].b != r + 3 || t[i + 2].kind != EV_ROTY || t[i + 2].a != ((u32)(s32)(s8)img[r + 0xC] << 10) ||
+            t[i + 2].b != r + 0x18 || t[i + 3].kind != EV_LOOKUP || t[i + 3].b != w)
+            goto bad;
+        (*made)++;
+        i += 4;
+    }
+    return 1;
+bad:
+    fprintf(stderr, "%s (%s): call %d of the trace (kind %u, %08X %08X) breaks the asm's order\n", name, what, i, i < n ? t[i].kind : 0u, i < n ? t[i].a : 0u, i < n ? t[i].b : 0u);
+    return 0;
 }
 
 static u8 *snap, *img_c, *img_m;
@@ -216,10 +317,13 @@ static void sp_model(const Unit *u, unsigned flaw) {
                                 sp_wr32(s1 + 0x24, 0);
                                 sp_wr32(s1 + 0x28, 0x1000);
                                 sp_wr16(s1 + 0x3A, v1b);
+                                if (flaw == 17) /* the lookup before RotMatrixY: the same image, only the trace differs */
+                                    sp_wr32(s1 + 0x30, (u32)func_8003AC24(sp_rd32(sp_ps(s2))));
                                 RotMatrixY((s32)(turn << 10), (MATRIX *)(ps1ram + s1 + 0x18));
                                 sp_wr32(s1 + 0x44, (u32)s6);
                                 sp_wr32(s1 + 0x2C, sp_rd32(sp_ps(A(O_IDX + 8u) + s4)));
-                                sp_wr32(s1 + 0x30, (u32)func_8003AC24(sp_rd32(sp_ps(s2))));
+                                if (flaw != 17)
+                                    sp_wr32(s1 + 0x30, (u32)func_8003AC24(sp_rd32(sp_ps(s2))));
                             }
                             if (flaw != 4)
                                 sp_cnt += 1;
@@ -237,7 +341,7 @@ static void sp_model(const Unit *u, unsigned flaw) {
     } while (sp_y < sp_y1);
 }
 
-#define NFLAW 16 /* 1..12 on the st13 unit, 13..16 on st09 */
+#define NFLAW 17 /* 1..12 on the st13 unit, 13..16 on st09, 17 (call order only) on both */
 
 /* the pattern image the cases start from */
 static u8 pat_ram[PS1_RAM_SIZE];
@@ -365,28 +469,37 @@ static void sp_gen(const Unit *u, unsigned seed) {
     sp_wr8(O_CNT, (rn(&r) % 5u == 0) ? 0xFEu + (rn(&r) & 1u) : rn(&r));
 }
 
+static unsigned cnt_fail, cnt_made; /* the objects of a unit's cases whose allocation failed / that were made */
+
 static int sp_same_run(const Unit *u, const char *what, unsigned seen[NFLAW + 1], int census) {
-    unsigned f_lo = u->st9 ? 13 : 1, f_hi = u->st9 ? NFLAW : 12;
+    unsigned f_lo = u->st9 ? 13 : 1, f_hi = u->st9 ? 16 : 12;
     s32 keys_m[MAXLOG];
-    int n_m, ok = 1;
+    static Ev tr_m[MAXTR];
+    int n_m, n_trm, ok = 1;
     unsigned f;
 
     memcpy(snap, ps1ram, PS1_RAM_SIZE);
     memcpy(snap_scr, g_scratch, PS1_SCRATCH_SIZE);
     lk_n = 0;
-    u->fn();
+    tr_n = 0;
+    sp_call(u);
     memcpy(img_c, ps1ram, PS1_RAM_SIZE);
     memcpy(scr_c, g_scratch, PS1_SCRATCH_SIZE);
     n_c = lk_n;
     memcpy(keys_c, lk_keys, sizeof keys_c);
+    n_trc = tr_n;
+    memcpy(tr_c, tr, sizeof tr_c);
     memcpy(ps1ram, snap, PS1_RAM_SIZE);
     memcpy(g_scratch, snap_scr, PS1_SCRATCH_SIZE);
     lk_n = 0;
+    tr_n = 0;
     sp_model(u, 0);
     memcpy(img_m, ps1ram, PS1_RAM_SIZE);
     memcpy(scr_m, g_scratch, PS1_SCRATCH_SIZE);
     n_m = lk_n;
     memcpy(keys_m, lk_keys, sizeof keys_m);
+    n_trm = tr_n;
+    memcpy(tr_m, tr, sizeof tr_m);
     if (memcmp(img_c, img_m, PS1_RAM_SIZE) != 0 || memcmp(scr_c, scr_m, PS1_SCRATCH_SIZE) != 0 || n_c != n_m || memcmp(keys_c, keys_m, sizeof keys_m) != 0) {
         u32 k;
 
@@ -396,14 +509,30 @@ static int sp_same_run(const Unit *u, const char *what, unsigned seen[NFLAW + 1]
         fprintf(stderr, "%s (%s): the C and the asm model differ (first image byte 0x%X, %d vs %d calls of the lookup)\n", u->name, what, (unsigned)k, n_c, n_m);
         ok = 0;
     }
+    /* the ordered call trace: the C's must equal the asm model's call for call, and have the asm's shape */
+    if (n_trc != n_trm || n_trc > MAXTR || memcmp(tr_c, tr_m, sizeof(Ev) * (size_t)(n_trc < MAXTR ? n_trc : MAXTR)) != 0) {
+        int k;
+
+        for (k = 0; k < n_trc && k < n_trm && k < MAXTR; k++)
+            if (memcmp(&tr_c[k], &tr_m[k], sizeof(Ev)) != 0)
+                break;
+        fprintf(stderr, "%s (%s): the call traces of the C and the asm model differ (call %d; %d vs %d calls)\n", u->name, what, k, n_trc, n_trm);
+        ok = 0;
+    }
+    if (!tr_shape(u->name, what, tr_c, n_trc, img_c, &cnt_fail, &cnt_made))
+        ok = 0;
     if (census) {
-        for (f = f_lo; f <= f_hi; f++) {
+        for (f = f_lo; f <= f_hi + 1; f++) {
+            unsigned ff = f > f_hi ? 17 : f;
+
             memcpy(ps1ram, snap, PS1_RAM_SIZE);
             memcpy(g_scratch, snap_scr, PS1_SCRATCH_SIZE);
             lk_n = 0;
-            sp_model(u, f);
-            if (memcmp(ps1ram, img_m, PS1_RAM_SIZE) != 0 || memcmp(g_scratch, scr_m, PS1_SCRATCH_SIZE) != 0 || lk_n != n_m || memcmp(lk_keys, keys_m, sizeof keys_m) != 0)
-                seen[f]++;
+            tr_n = 0;
+            sp_model(u, ff);
+            if (memcmp(ps1ram, img_m, PS1_RAM_SIZE) != 0 || memcmp(g_scratch, scr_m, PS1_SCRATCH_SIZE) != 0 || lk_n != n_m || memcmp(lk_keys, keys_m, sizeof keys_m) != 0 ||
+                tr_n != n_trm || memcmp(tr, tr_m, sizeof(Ev) * (size_t)(tr_n < MAXTR ? tr_n : MAXTR)) != 0)
+                seen[ff]++;
         }
     }
     memcpy(ps1ram, snap, PS1_RAM_SIZE);
@@ -496,8 +625,28 @@ static int sp_lits(const Unit *u) {
     sp_wr32(O_USED, 0);
     sp_wr8(O_CNT, 5);
     memcpy(snap, ps1ram, PS1_RAM_SIZE);
+    memcpy(snap_scr, g_scratch, PS1_SCRATCH_SIZE);
     lk_n = 0;
-    u->fn();
+    tr_n = 0;
+    sp_call(u);
+    /* the whole call trace, by hand from the asm: per object func_80031734, func_8002F9C4(rec, rec + 3), RotMatrixY(turn << 10, rec + 0x18), func_8003AC24(the row's head) */
+    if (tr_n != 24) {
+        fprintf(stderr, "%s: literal: %d calls of the four callees (want 24)\n", u->name, tr_n);
+        ok = 0;
+    } else {
+        for (i = 0; i < 24; i++) {
+            u32 rec = O_POOL + 0x50u * (i / 4), head = lo[i / 4].head, turn = (u32)(u->st9 ? (s32)(s8)lo[i / 4].turn : (s32)lo[i / 4].turn) << 10;
+            static const u32 kinds[4] = {EV_ALLOC, EV_F9C4, EV_ROTY, EV_LOOKUP};
+            u32 wa = (i % 4 == 0) ? rec : (i % 4 == 1) ? rec : (i % 4 == 2) ? turn : head;
+            u32 wb = (i % 4 == 0) ? 0 : (i % 4 == 1) ? rec + 3 : (i % 4 == 2) ? rec + 0x18 : (u32)(head * 0x101u + 0x7000u + i / 4);
+
+            if (tr[i].kind != kinds[i % 4] || tr[i].a != wa || tr[i].b != wb) {
+                fprintf(stderr, "%s: literal: call %u is kind %u (%08X, %08X), want kind %u (%08X, %08X)\n", u->name, i, tr[i].kind, tr[i].a, tr[i].b, kinds[i % 4], wa, wb);
+                ok = 0;
+                break;
+            }
+        }
+    }
     for (i = 0; i < 6; i++) {
         u32 rec = O_POOL + 0x50u * i;
         u32 head = lo[i].head;
@@ -533,7 +682,7 @@ static int sp_lits(const Unit *u) {
             rw[0] = 0x1000;
             rw[4] = 0x1000;
             rw[8] = 0x1000;
-            RotMatrixY((s32)((u32)(u->st9 ? (s32)(s8)lo[i].turn : (s32)lo[i].turn) << 10), &ref);
+            __real_RotMatrixY((s32)((u32)(u->st9 ? (s32)(s8)lo[i].turn : (s32)lo[i].turn) << 10), &ref); /* the unhooked routine: no trace entry */
             if (memcmp(&ref, ps1ram + rec + 0x18, 18) != 0) {
                 fprintf(stderr, "%s: literal object %u: the matrix is not the identity turned by %d * 0x400\n", u->name, i, u->st9 ? (int)(s8)lo[i].turn : (int)lo[i].turn);
                 ok = 0;
@@ -559,7 +708,38 @@ static int sp_lits(const Unit *u) {
             break;
         }
     }
+    /* the allocation-failure path: the same scene with every pool record in use; each of the six objects is one func_80031734 call that returns 0 and nothing else, the
+     * counter still bumps by 3 (once per matching row) and no other byte changes */
     memcpy(ps1ram, snap, PS1_RAM_SIZE);
+    memcpy(g_scratch, snap_scr, PS1_SCRATCH_SIZE);
+    sp_wr32(O_USED, 0xFFFFFFFFu);
+    memcpy(img_m, ps1ram, PS1_RAM_SIZE);
+    lk_n = 0;
+    tr_n = 0;
+    sp_call(u);
+    if (tr_n != 6) {
+        fprintf(stderr, "%s: literal, pool full: %d calls of the four callees (want 6 failed allocations)\n", u->name, tr_n);
+        ok = 0;
+    } else {
+        for (i = 0; i < 6; i++)
+            if (tr[i].kind != EV_ALLOC || tr[i].a != 0 || tr[i].b != 0) {
+                fprintf(stderr, "%s: literal, pool full: call %u is kind %u (%08X), want a failed allocation\n", u->name, i, tr[i].kind, tr[i].a);
+                ok = 0;
+                break;
+            }
+    }
+    if (sp_rd8(O_CNT) != 8 || sp_rd32(O_USED) != 0xFFFFFFFFu || lk_n != 0) {
+        fprintf(stderr, "%s: literal, pool full: counter %u (want 8), in-use word %08X, %d lookups (want 0)\n", u->name, sp_rd8(O_CNT), sp_rd32(O_USED), lk_n);
+        ok = 0;
+    }
+    for (k = 0; k < PS1_RAM_SIZE; k++)
+        if (k != O_CNT && ps1ram[k] != img_m[k]) {
+            fprintf(stderr, "%s: literal, pool full: a store at 0x%X\n", u->name, k);
+            ok = 0;
+            break;
+        }
+    memcpy(ps1ram, snap, PS1_RAM_SIZE);
+    memcpy(g_scratch, snap_scr, PS1_SCRATCH_SIZE);
     return ok;
 }
 
@@ -582,17 +762,23 @@ void functest_stg_spawn_pass(void) {
     for (k = 0; k < PS1_RAM_SIZE; k++)
         pat_ram[k] = (u8)((k * 131u + 7u) >> 3);
     ft_hook_func_8003AC24 = sp_lookup;
+    ft_hook_func_80031734 = rec_alloc;
+    ft_gen_hook = rec_gen;
+    ft_hook_RotMatrixY = rec_roty;
 
     for (u = 0; u < 7; u++) {
         char what[32];
 
         FT_CHECK(sp_lits(&units[u]));
         /* the literal scene also against the model */
+        cnt_fail = cnt_made = 0;
         for (i = 0; i < NCASE; i++) {
             sp_gen(&units[u], (unsigned)u * 100000u + i);
             snprintf(what, sizeof what, "case %u", i);
             FT_CHECK(sp_same_run(&units[u], what, seen, u == 0 || units[u].st9));
         }
+        fprintf(stderr, "stg_spawn_pass: %s: %u objects made, %u failed allocations\n", units[u].name, cnt_made, cnt_fail);
+        FT_CHECK(cnt_made >= 40 && cnt_fail >= 40); /* both paths of every unit traced many times (70..152 each, seeded) */
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
@@ -600,6 +786,9 @@ void functest_stg_spawn_pass(void) {
         FT_CHECK(seen[f] >= 3);
     }
     ft_hook_func_8003AC24 = NULL;
+    ft_hook_func_80031734 = NULL;
+    ft_gen_hook = NULL;
+    ft_hook_RotMatrixY = NULL;
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
     memcpy(g_scratch, old_scr, PS1_SCRATCH_SIZE);
     free(old_ram);

@@ -27,7 +27,7 @@ s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 
 
-void func_80031824(u8 *arg0);
+void func_80031824(u8 *rec);
 
 extern s8 D_800B5320;
 extern s32 D_80104840;
@@ -103,7 +103,7 @@ void func_80100210(void) {
     D_800989FC = 0;
 }
 
-s32 Sce_flag_test(u32 arg0);
+s32 Sce_flag_test(u32 flag);
 typedef void StgArgFn(s32 *);
 /* The handlers of D_80104E24 return 0 (the dispatcher drops it), so that table is called through a value-returning type. */
 typedef s32 StgArgFnR(s32 *);
@@ -138,7 +138,7 @@ void func_801002FC(s32 *h) {
 }
 
 /* Empty: the body does nothing. */
-void func_80100354(s32 *arg0) {}
+void func_80100354(s32 *h) {}
 
 extern u8 D_80105848[];
 
@@ -178,7 +178,7 @@ void func_80100400(s32 *h) {
 }
 
 /* Empty: the body does nothing. */
-void func_80100458(s32 *arg0) {}
+void func_80100458(s32 *h) {}
 
 extern u8 D_80105850[];
 
@@ -218,7 +218,7 @@ void func_801004D4(s32 *h) {
 }
 
 /* Empty: the body does nothing. */
-void func_8010052C(s32 *arg0) {}
+void func_8010052C(s32 *h) {}
 
 extern u8 D_80105858[];
 
@@ -257,7 +257,7 @@ void func_801005D8(s32 *h) {
 }
 
 /* Empty: the body does nothing. */
-void func_80100630(s32 *arg0) {}
+void func_80100630(s32 *h) {}
 
 /* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80105858 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
 void func_80100638(s32 *hdr) {
@@ -293,7 +293,7 @@ void func_801006DC(s32 *h) {
 }
 
 /* Empty: the body does nothing. */
-void func_80100734(s32 *arg0) {}
+void func_80100734(s32 *h) {}
 
 extern u8 D_80105890[];
 
@@ -332,7 +332,7 @@ void func_801007E0(s32 *h) {
 }
 
 /* Empty: the body does nothing. */
-void func_80100838(s32 *arg0) {}
+void func_80100838(s32 *h) {}
 
 /* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80105890 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
 void func_80100840(s32 *hdr) {
@@ -690,7 +690,7 @@ u8 func_801038DC(StgRec *, s32, s32);
 void func_80103734(StgRec *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
-s32 func_80048E6C(u8 *arg0);
+s32 func_80048E6C(u8 *rec);
 
 /* An actor's per-frame step while the player is near (state 1 of the state table; Stg_near_actor_init runs it once at the end of its set-up): only when the player
  * is inside the box of half-width f368 around the actor (func_801038DC with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
@@ -1042,6 +1042,8 @@ extern u8 D_80105FF4[];
 /* Chooses a random row, advances the actor state and selects its animation/speed.
  * The row supplies a second random value for the tail countdown; mask 0x08
  * selects the fixed animation. Actor identity and row meanings remain unknown. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: one-use row pointer formed before rand() and held across calls (D7 ruling); the integer row selector does not match. */
 void func_80101C4C(StgRec *rec) {
     /* Two distinct tail fields: f16 selects the state step; f8 receives the delay.
      * The typed pointer therefore has two honest uses across calls (D7 ruling). */
@@ -1080,6 +1082,9 @@ void func_80101C4C(StgRec *rec) {
     }
     tail->f8 = delay_row[rand() & 0xF];
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80101C4C);
+#endif
 
 /* Per-frame step of a stage object using the sub-record tail (f350..f366). When f362 is 0 and
  * f35C is 0 and f360 equals f366, copies f352 into f56 and f354 into pos, then snaps f1C, f20
@@ -1538,7 +1543,7 @@ u8 func_80102A9C(StgRec *r) {
     } while (s);
 }
 
-u8 func_80102A9C(StgRec *arg0);
+u8 func_80102A9C(StgRec *r);
 /*
  * Last sub-state (sub.cnt 3) of a stage object's "turn to face the player" routine (two identical copies per stage
  * overlay): turns the heading f56 back toward the heading saved in sub.f4 by at most sub.f6 per call (func_80031D5C gives
@@ -2058,7 +2063,7 @@ INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80103A74);
 #endif
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+void func_800322A8(u8 *rec, s32 anim_id, s32 entry_idx);
 extern s32 D_801060F8;
 
 /* Sets f64 = 0x80, f58 = 0 and f54 = 0, sets the mask 0x02 in f00, sub.flags = (u16)f56, calls

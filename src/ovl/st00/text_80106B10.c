@@ -499,84 +499,84 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80107060);
 void func_80107488(StgRec *);
 /* The same function as st09's func_8010A7EC (identical asm: tools/families.py). */
 void func_801071C0(u8 *obj) {
-    StgRec *arg0 = (StgRec *)obj; /* PS1-layout: the table is called with u8 * */
+    StgRec *rec = (StgRec *)obj; /* PS1-layout: the table is called with u8 * */
     /* u8 kept: widening `step` to s32/u32 gives 5 differing lines (112 -> 104 B) (formlint) */
-    u8 step = arg0->f09;
+    u8 step = rec->f09;
     /* u8 kept: widening `left` to s32/u32 gives 5 differing lines (112 -> 108 B) (formlint) */
     u8 left;
 
     switch (step) {
     case 0:
-        arg0->f09 = step + 1;
+        rec->f09 = step + 1;
     case 1:
-        left = *((u8 *)arg0 + 0xA) - 1; /* PS1-layout: the countdown byte past f09 */
-        *((u8 *)arg0 + 0xA) = left; /* PS1-layout */
+        left = *((u8 *)rec + 0xA) - 1; /* PS1-layout: the countdown byte past f09 */
+        *((u8 *)rec + 0xA) = left; /* PS1-layout */
         if (left == 0) {
-            arg0->f08 = 3;
-            arg0->f09 = 0;
+            rec->f08 = 3;
+            rec->f09 = 0;
         }
         break;
     }
-    func_80107488(arg0);
+    func_80107488(rec);
 }
 
 s32 func_801075D0(StgRec *);
 /* The same function as st09's func_8010A85C (identical asm: tools/families.py). */
 void func_80107230(u8 *h) {
-    StgRec *arg0 = (StgRec *)h; /* the table passes the record as u8 * */
+    StgRec *rec = (StgRec *)h; /* the table passes the record as u8 * */
     u16 *pad;
 
-    pad = &arg0->f308; /* the original forms this address before the switch (addiu a0,s0,0x308); reading arg0->f308 in the case compiles lhu 0x308(s0) instead */
-    switch (arg0->f09) {
+    pad = &rec->f308; /* the original forms this address before the switch (addiu a0,s0,0x308); reading rec->f308 in the case compiles lhu 0x308(s0) instead */
+    switch (rec->f09) {
     case 0:
         if (*pad & 1) {
-            arg0->f09 += 1;
+            rec->f09 += 1;
         }
         break;
     case 1:
     case 3:
     case 5:
         /* the & 0xFF mask is the original's (andi v0,v0,0xff after the call); without it 10 lines differ and the function shrinks from 220 to 216 bytes */
-        if (func_801075D0(arg0) & 0xFF) {
-            arg0->state = 4;
-            arg0->f09 += 1;
+        if (func_801075D0(rec) & 0xFF) {
+            rec->state = 4;
+            rec->f09 += 1;
         }
         break;
     case 2:
     case 4:
     case 6:
-        arg0->state -= 1;
-        if (arg0->state == 0) {
-            arg0->f09 += 1;
+        rec->state -= 1;
+        if (rec->state == 0) {
+            rec->f09 += 1;
         }
         break;
     case 7:
-        arg0->f08 = 1;
-        arg0->f09 = 0;
-        arg0->state = 0x1E;
+        rec->f08 = 1;
+        rec->f09 = 0;
+        rec->state = 0x1E;
         break;
     }
-    func_80107488(arg0);
+    func_80107488(rec);
 }
 
 /* The same function as st09's func_8010A938 (identical asm: tools/families.py). */
 void func_8010730C(u8 *h) {
-    StgRec *arg0 = (StgRec *)h; /* the table passes the record as u8 * */
+    StgRec *rec = (StgRec *)h; /* the table passes the record as u8 * */
     StgFx *fx = (StgFx *)func_80031618();
 
     if (fx != 0) {
         fx->kind = 5;
         fx->f2 = 0x80;
         fx->f3 = 0;
-        fx->f38 = *(StgPos *)((u8 *)arg0 + 0x310); /* PS1-layout */
-        func_80047148(arg0, &arg0->pos);
-        func_80031824((u8 *)arg0);
+        fx->f38 = *(StgPos *)((u8 *)rec + 0x310); /* PS1-layout */
+        func_80047148(rec, &rec->pos);
+        func_80031824((u8 *)rec);
     }
 }
 
-/* Calls func_80031824(arg0). */
-void func_80107384(u8 *arg0) {
-    func_80031824(arg0);
+/* Calls func_80031824(record_bytes). */
+void func_80107384(u8 *record_bytes) {
+    func_80031824(record_bytes);
 }
 
 s32 Sce_flag_test(u32 n);
@@ -664,6 +664,7 @@ StgPos *func_801074F0(StgPos *out, s32 yaw, s16 x, s16 y, s16 z) {
 }
 
 /* The same function as st09's func_8010ABFC (identical asm: tools/families.py). */
+#ifdef NON_MATCHING
 s32 func_801075D0(StgRec *rec) {
     u8 *obj;
     StgMove *r;
@@ -684,6 +685,7 @@ s32 func_801075D0(StgRec *rec) {
         m->fix.x = (s32)((u32)m->pos.x << 0x10);
         m->fix.y = (s32)((u32)m->pos.y << 0x10);
         m->fix.z = (s32)((u32)m->pos.z << 0x10);
+        /* device: carry temp across a store, refused 2026-11-02 */
         f56 = rec->f56;
         *(u32 *)(obj + 0x9C) = 0x20; /* PS1-layout */
         *(u32 *)(obj + 0xA0) = 0x10; /* PS1-layout */
@@ -694,6 +696,9 @@ s32 func_801075D0(StgRec *rec) {
     }
     return obj != NULL;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801075D0);
+#endif
 
 typedef struct {
     u8 b[8];

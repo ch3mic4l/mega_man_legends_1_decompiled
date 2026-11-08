@@ -269,14 +269,14 @@ INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", Stg_near_actor_init);
 #endif
 
 extern u32 D_80103CCC[][3];
-u8 func_80102D50(StgRec *, s32, s32);
-void func_80102BA8(StgRec *arg0);
+u8 Stg_player_in_front_box(StgRec *, s32, s32);
+void func_80102BA8(StgRec *r);
 extern u32 D_80104234[];
 void func_80032488(void *rec);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80051B68(u8 *, s32, s32, u32);
 /* An actor's per-frame step while the player is near (state 1 of the table D_8010C73C; func_80102198 runs it once at the end of its set-up): only when the player
- * is inside the box of half-width f368 around the actor (func_80102D50 with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
+ * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls func_80102BA8 when the sub-record's flag 2 is set, runs the
  * mode handler D_80104234[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
  * changed or else steps the current one (func_80032488), draws with the three words of the row D_80103CCC[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
@@ -290,7 +290,7 @@ void Stg_near_actor_step(StgRec *actor) {
     s32 ground_y;
 
     shape = D_80103CCC[actor->f02];
-    if (func_80102D50(actor, 0, actor->f368)) {
+    if (Stg_player_in_front_box(actor, 0, actor->f368)) {
         actor->fAD = actor->fAC;
         ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
         ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
@@ -451,7 +451,7 @@ void func_801009F8(StgRec *r) {
 }
 
 /* Calls func_8002FEA4(rec, f44, 0, 0). Then, if --f35E is 0: f64 = ((f35C nonzero ? f0F & 0xF :
- * f0F >> 4) << 8) and state = 5; else if --f350 is 0: state = 1; else when func_80102D50(rec,
+ * f0F >> 4) << 8) and state = 5; else if --f350 is 0: state = 1; else when Stg_player_in_front_box(rec,
  * 0x40, 0x64) is nonzero: fAC = func_80102CB0(f02), f350 = 0x3C, state = 9. */
 void func_80100B5C(StgRec *r) {
     func_8002FEA4((u8 *)r, r->f44, 0, 0);
@@ -460,7 +460,7 @@ void func_80100B5C(StgRec *r) {
         r->state = 5;
     } else if (--r->f350 == 0) {
         r->state = 1;
-    } else if (func_80102D50(r, 0x40, 0x64) != 0) {
+    } else if (Stg_player_in_front_box(r, 0x40, 0x64) != 0) {
         r->fAC = func_80102CB0(r->f02);
         r->f350 = 0x3C;
         r->state = 9;
@@ -562,14 +562,14 @@ void func_80100EAC(StgRec *r) {
     }
 }
 
-u8 func_80102D50(StgRec *, s32, s32);
+u8 Stg_player_in_front_box(StgRec *, s32, s32);
 s32 func_80102CC0(u8);
-/* When --f350 is 0: if func_80102D50(rec, 0x40, 0x64) is nonzero then (f35E >= f366 - 5: f350 =
+/* When --f350 is 0: if Stg_player_in_front_box(rec, 0x40, 0x64) is nonzero then (f35E >= f366 - 5: f350 =
  * 0x3C; else fAC = func_80102CC0(f02), state = 4, f64 = (f56 + 0x800) & 0xFFF); if it is zero,
  * state = 1. */
 void func_80100F68(StgRec *r) {
     if (--r->f350 == 0) {
-        if (func_80102D50(r, 0x40, 0x64)) {
+        if (Stg_player_in_front_box(r, 0x40, 0x64)) {
             if (r->f35E >= r->f366 - 5) {
                 r->f350 = 0x3C;
             } else {
@@ -622,6 +622,8 @@ extern u8 D_80104360[];
 /* Chooses a random row, advances the actor state and selects its animation/speed.
  * The row supplies a second random value for the tail countdown; mask 0x08
  * selects the fixed animation. Actor identity and row meanings remain unknown. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: one-use row pointer formed before rand() and held across calls (D7 ruling); the integer row selector does not match. */
 void func_801010C0(StgRec *rec) {
     /* Two distinct tail fields: f16 selects the state step; f8 receives the delay.
      * The typed pointer therefore has two honest uses across calls (D7 ruling). */
@@ -660,12 +662,15 @@ void func_801010C0(StgRec *rec) {
     }
     tail->f8 = delay_row[rand() & 0xF];
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", func_801010C0);
+#endif
 
 /* When f362 is 0 with f35C 0 and f360 equal to f366 (f56 = f352), or f362 nonzero with f35C 0
  * and f360 equal to 1 (f56 = (f352 + 0x800) & 0xFFF), it sets pos from f354 and syncs f1C, f20,
  * f24 to pos << 16. Then it calls func_8002FEA4(rec, f44, 0, 0) and decrements f360: at 0 it
  * sets f64 = (f56 + 0x800) & 0xFFF, f35E = 1 - f35E and state = 1; else it decrements f350: at 0
- * state = 1, else when func_80102D50(rec, 0x40, 0x64) is nonzero fAC = func_80102CB0(f02), f350
+ * state = 1, else when Stg_player_in_front_box(rec, 0x40, 0x64) is nonzero fAC = func_80102CB0(f02), f350
  * = 0x3C and state = 6. */
 void func_8010122C(StgRec *r) {
     StgSubTail *tail;
@@ -677,7 +682,7 @@ void func_8010122C(StgRec *r) {
             r->pos = r->f354;
             goto snap;
         }
-        /* codegen: the original reloads f362 through the tail pointer (+0x1A, same halfword as arg0->f362, so this is always true here); arg0->f362 compiles
+        /* codegen: the original reloads f362 through the tail pointer (+0x1A, same halfword as r->f362, so this is always true here); r->f362 compiles
          * differently, and StgSubTail has no f1A field */
         if (*(s16 *)((u8 *)tail + 0x1A) == 0) { /* PS1-layout */
             goto step;
@@ -704,7 +709,7 @@ step:
         tail->f8--;
         if (tail->f8 == 0) {
             r->state = 1;
-        } else if (func_80102D50(r, 0x40, 0x64)) {
+        } else if (Stg_player_in_front_box(r, 0x40, 0x64)) {
             r->fAC = func_80102CB0(r->f02);
             tail->f8 = 0x3C;
             r->state = 6;
@@ -715,7 +720,7 @@ step:
 /* Stg_turn_step: heading step of a stage record, a mode handler the overlay's handler table calls with the record (obj). turn is the shortest signed turn
  * func_80031D5C returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero
  * turn flips two flags of the tail block at +0x348 (f14 and f16 each become 1 - f), copies the tail's f1E to f18 and sets state 1; otherwise a countdown in
- * the tail (f8) ends in state 1, or, when func_80102D50(obj, 0x40, 0x64) reports a hit, the countdown is reloaded with 0x3C, fAC gets func_80102CB0(f02),
+ * the tail (f8) ends in state 1, or, when Stg_player_in_front_box(obj, 0x40, 0x64) reports a hit, the countdown is reloaded with 0x3C, fAC gets func_80102CB0(f02),
  * state 6 is set and the function returns. In the other cases the heading f56 advances by turn (mod 0x1000) and func_8002FEA4 is called with the record, f44,
  * 0 and 0. What the tail flags and the countdown stand for is not known. */
 void Stg_turn_step(StgRec *obj) {
@@ -734,7 +739,7 @@ void Stg_turn_step(StgRec *obj) {
         obj->state = 1;
     } else if (--tail->f8 == 0) {
         obj->state = 1;
-    } else if (func_80102D50(obj, 0x40, 0x64) & 0xFF) {
+    } else if (Stg_player_in_front_box(obj, 0x40, 0x64) & 0xFF) {
         obj->fAC = func_80102CB0(obj->f02);
         tail->f8 = 0x3C;
         obj->state = 6;
@@ -770,19 +775,19 @@ void func_80101558(StgRec *r) {
     r->f56 = (r->f56 + (s16)delta) & 0xFFF;
 }
 
-u8 func_80102D50(StgRec *, s32, s32);
-/* When --f350 is 0: if func_80102D50(rec, 0x40, 0x64) is nonzero it sets fAC to
+u8 Stg_player_in_front_box(StgRec *, s32, s32);
+/* When --f350 is 0: if Stg_player_in_front_box(rec, 0x40, 0x64) is nonzero it sets fAC to
  * func_80102CC0(f02), f350 to 0x64, state to 5 and f364 to (f56 + 0x800) & 0xFFF; else it sets
  * state to 1. */
-void func_80101600(StgRec *arg0) {
-    if (--arg0->f350 == 0) {
-        if (func_80102D50(arg0, 0x40, 0x64)) {
-            arg0->fAC = func_80102CC0(arg0->f02);
-            arg0->f350 = 0x64;
-            arg0->state = 5;
-            arg0->f364 = (arg0->f56 + 0x800) & 0xFFF;
+void func_80101600(StgRec *r) {
+    if (--r->f350 == 0) {
+        if (Stg_player_in_front_box(r, 0x40, 0x64)) {
+            r->fAC = func_80102CC0(r->f02);
+            r->f350 = 0x64;
+            r->state = 5;
+            r->f364 = (r->f56 + 0x800) & 0xFFF;
         } else {
-            arg0->state = 1;
+            r->state = 1;
         }
     }
 }
@@ -887,7 +892,7 @@ void func_80101724(StgRec *r) {
     }
 }
 
-/* When func_80102D50(r, 0x40, 0x64) returns nonzero in its low byte, set state 6 (saving the
+/* When Stg_player_in_front_box(r, 0x40, 0x64) returns nonzero in its low byte, set state 6 (saving the
  * old state in f360 and fAC in f362) if f02 is 0x2A, else state 1, and return. Otherwise call
  * func_8002FEA4 with f44, then for the x axis (centre f354.x, range f35C) and the z axis (centre
  * at +0x358, range f35E) clamp pos to the range when it lies outside; each clamp sets state 5,
@@ -903,7 +908,7 @@ void func_8010194C(StgRec *r) {
     s16 half2;
     s16 cur2;
 
-    if (func_80102D50(r, 0x40, 0x64) & 0xFF) {
+    if (Stg_player_in_front_box(r, 0x40, 0x64) & 0xFF) {
         if (r->f02 == 0x2A) {
             u8 old = r->state;
 
@@ -965,12 +970,12 @@ void func_80101AEC(StgRec *hdr) {
     }
 }
 
-/* When func_80102D50(r, 0x40, 0x64) is nonzero, save state in f360 and fAC in f362, set state
+/* When Stg_player_in_front_box(r, 0x40, 0x64) is nonzero, save state in f360 and fAC in f362, set state
  * 6 and fAC = func_80102CB0(f02). Otherwise state becomes 1 when --f350 reaches 0, then call
  * func_8002FEA4 with f44 and add 0x80 to f56 (masked 0xFFF); the latter two run even when the
  * countdown just ended. */
 void func_80101B14(StgRec *r) {
-    if (func_80102D50(r, 0x40, 0x64)) {
+    if (Stg_player_in_front_box(r, 0x40, 0x64)) {
         r->f360 = r->state;
         r->f362 = (u8)r->fAC;
         r->state = 6;
@@ -1119,7 +1124,7 @@ u8 func_80101F10(StgRec *r) {
     } while (s);
 }
 
-u8 func_80101F10(StgRec *arg0);
+u8 func_80101F10(StgRec *r);
 /*
  * Last sub-state (sub.cnt 3) of a stage object's "turn to face the player" routine (two identical copies per stage
  * overlay): turns the heading f56 back toward the heading saved in sub.f4 by at most sub.f6 per call (func_80031D5C gives
@@ -1228,7 +1233,7 @@ void func_80102318(StgRec *obj) {
     PS1_FN(StgFn, D_80104428[obj->sub.cnt])(obj);
 }
 
-/* Save f56 in sub.f4 and fAC in sub.f2, then test func_80102D50(rec, 0xFA, 0xC8). If nonzero
+/* Save f56 in sub.f4 and fAC in sub.f2, then test Stg_player_in_front_box(rec, 0xFA, 0xC8). If nonzero
  * set fAC = func_80102CB0(f02), sub.f6 to the magnitude of the func_80031BEC bearing to the
  * player (limit 0x800) shifted right by 3, increment sub.cnt, and use f0C as the message index.
  * Otherwise sub.f6 = whether the bearing with limit 0x20 is positive, fAC = 3 if so else 4,
@@ -1242,7 +1247,7 @@ void func_80102354(StgRec *rec) {
 
     rec->sub.f4 = rec->f56;
     rec->sub.f2 = rec->fAC;
-    r = func_80102D50(rec, 0xFA, 0xC8);
+    r = Stg_player_in_front_box(rec, 0xFA, 0xC8);
     sub = &rec->sub;
     if (r) {
         rec->fAC = func_80102CB0(rec->f02);
@@ -1530,7 +1535,7 @@ s16 func_80102D00(StgRec *r, s32 sel) {
  * its x and z words), and the box reaches `margin` either side: the 16-bit distances to the player (D_800B51C4, D_800B51C8), plus `margin`, are both below twice `margin` (unsigned
  * halfwords). The two offset halfwords are read into s32 temporaries first (matching: reading them inside the sums changes the load order and the signedness).
  * The same function as st05's Stg_player_in_front_box (identical asm: tools/families.py). */
-u8 func_80102D50(StgRec *obj, s32 ahead, s32 margin) {
+u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
     s32 offset[4]; /* a VECTOR: Offset_rotate_y writes all four words; the halfwords at +2 and +10 are read (PS1-layout) */
     s32 lim;
     u16 dx; /* matching: u16 (a wider local gives 164 B) */

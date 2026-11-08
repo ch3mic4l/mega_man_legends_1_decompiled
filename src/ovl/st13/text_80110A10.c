@@ -343,15 +343,15 @@ void func_80110A10(StgRec *obj) {
  * func_800322A8(record, 4, 0), f0B = 0, f09 += 1. With f09 1: when (s8)fA7 < 0,
  * func_800322A8(record, 0, 0), f08 = 1, f09 = 0, f0B = 0. */
 void func_80110D6C(StgRec *rec) {
-    u32 temp_v0;
-    u32 temp_v1;
+    u32 d;
+    u32 v;
 
-    temp_v0 = func_80030254(D_800B51B0, rec);
-    temp_v1 = rec->f09;
-    *(u32 *)((u8 *)rec + 0x350) = temp_v0; /* PS1-layout */
-    switch (temp_v1) {
+    d = func_80030254(D_800B51B0, rec);
+    v = rec->f09;
+    *(u32 *)((u8 *)rec + 0x350) = d; /* PS1-layout */
+    switch (v) {
     case 0:
-        if (temp_v0 < 0x12C) {
+        if (d < 0x12C) {
             func_800322A8((u8 *)rec, 4, 0);
             rec->f0B = 0;
             rec->f09 = rec->f09 + 1;
@@ -581,28 +581,28 @@ void func_80111230(StgRec *rec) {
     }
 }
 
-/* Sets f66. With arg1 == 0: ((rand() * the halfword at scratchpad 0x2) & 0xF) - 8, times 4.
- * Otherwise starts from the old f66, becomes 0x10 when mask 0x500 of arg1 is set, then is negated
+/* Sets f66. With flags == 0: ((rand() * the halfword at scratchpad 0x2) & 0xF) - 8, times 4.
+ * Otherwise starts from the old f66, becomes 0x10 when mask 0x500 of flags is set, then is negated
  * (as an s16) when mask 0xA00 is set. */
-void func_80111474(StgRec *rec, u32 arg1) {
-    s32 temp_v0;
-    s32 var_v1;
+void func_80111474(StgRec *rec, u32 flags) {
+    s32 old;
+    s32 v;
 
     /* matching form: the `(u16)` cast (without it: 1 differing line, same size) */
-    var_v1 = (u16)rec->f66;
-    if (arg1 == 0) {
-        var_v1 = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
+    v = (u16)rec->f66;
+    if (flags == 0) {
+        v = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
     } else {
-        if (arg1 & 0x500) {
-            var_v1 = 0x10;
+        if (flags & 0x500) {
+            v = 0x10;
         }
-        if (arg1 & 0xA00) {
+        if (flags & 0xA00) {
             /* matching form: the `(s16)` cast (without it: 4 differing lines, 124 -> 120 B) */
-            temp_v0 = (s16)var_v1;
-            var_v1 = -temp_v0;
+            old = (s16)v;
+            v = -old;
         }
     }
-    rec->f66 = var_v1;
+    rec->f66 = v;
 }
 
 extern s32 D_80118D1C[4];
@@ -630,16 +630,16 @@ s32 func_801114F0(StgRec *rec) {
 }
 
 s32 func_80048E6C(u8 *rec);
-/* h = func_80048E6C(record). When mask 0x1000 of arg1 is clear: f46 += 4 and pos.y += f46, and if
+/* h = func_80048E6C(record). When mask 0x1000 of flags is clear: f46 += 4 and pos.y += f46, and if
  * the new pos.y is above (s16)h it is reset as below. When the mask is set (or on that reset):
  * pos.y = h, f46 = 0. Then f20 = pos.y * 0x10000. */
-void func_801115A8(StgRec *rec, u32 arg1) {
+void func_801115A8(StgRec *rec, u32 flags) {
     s32 h = func_80048E6C((u8 *)rec);
     /* matching form: u16 `d` (as u32 or s32: 1 differing line, same size); s16 `y` (as s32: 16 differing lines, 140 -> 132 B) */
     u16 d;
     s16 y;
 
-    if (!(arg1 & 0x1000)) {
+    if (!(flags & 0x1000)) {
         d = rec->f46 + 4;
         y = rec->pos.y + d;
         rec->pos.y = y;
@@ -655,13 +655,13 @@ reset:
     rec->f20 = rec->pos.y * 0x10000;
 }
 
-/* When arg1 is nonzero: sub.flags += 1; once it is >= 0x3D, sub.flags = 0, f09 = 0x14 and the
+/* When on is nonzero: sub.flags += 1; once it is >= 0x3D, sub.flags = 0, f09 = 0x14 and the
  * halfword at +0x34A = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF. */
-void func_80111634(StgRec *rec, s32 arg1) {
+void func_80111634(StgRec *rec, s32 on) {
     u16 n;
     s32 r;
 
-    if (arg1 != 0) {
+    if (on != 0) {
         n = rec->sub.flags + 1;
         rec->sub.flags = n;
         if ((u32)n >= 0x3D) {
@@ -682,22 +682,22 @@ extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the 
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 /* Returns 1 when the word at +0x350 is >= 0x64. Otherwise copies the StgPos at +0x180 to +0xC4,
  * D_800B5274 = the player position at D_800B51C4, calls func_80030418(record, Player_work, {2, 9,
- * 4}, sp10); when mask 0x10 of its result is set returns 1. Else: pos = pos2, copies the 16 bytes
+ * 4}, out); when mask 0x10 of its result is set returns 1. Else: pos = pos2, copies the 16 bytes
  * at +0x34 to +0x1C; with the byte at +0xAC nonzero func_800322A8(record, 0, 0) and f0B = 0; else
  * f0B += 1 and, at f0B >= 0x3D, func_800322A8(record, 1, 0), f09 = 0x14, the halfword at +0x34A =
  * (f56 + 0x800) & 0xFFF. Returns 0. */
 s32 func_801116A4(StgRec *r) {
-    s32 sp10[4];
-    s16 sp20[3];
+    s32 out[4];
+    s16 params[3];
     u8 n;
 
     if (*(u32 *)((u8 *)r + 0x350) /* PS1-layout */ < 0x64) {
         *(StgPos *)((u8 *)r + 0xC4) = *(StgPos *)((u8 *)r + 0x180); /* PS1-layout */
         D_800B5274 = *(StgPos *)D_800B51C4;
-        sp20[0] = 2;
-        sp20[1] = 9;
-        sp20[2] = 4;
-        if (!(func_80030418((u8 *)r, D_800B51B0, sp20, sp10) & 0x10)) {
+        params[0] = 2;
+        params[1] = 9;
+        params[2] = 4;
+        if (!(func_80030418((u8 *)r, D_800B51B0, params, out) & 0x10)) {
             ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
             *(StgWords4 *)((u8 *)r + 0x1C) = *(StgWords4 *)((u8 *)r + 0x34); /* PS1-layout: a 16-byte block move, four words */
             if (*(u8 *)((u8 *)r + 0xAC) != 0) { /* PS1-layout */

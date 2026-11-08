@@ -365,18 +365,18 @@ void func_80100B60(StgRec *obj) {
 }
 
 /* When f10 is 0: func_80100828(4); f00 |= 6 on the records at the pointers f48, f4C and f50. */
-void func_80100BF8(StgHdlRec *arg0) {
-    StgRec *r = (StgRec *)arg0;
-    u8 *temp_v1;
+void func_80100BF8(StgHdlRec *obj) {
+    StgRec *r = (StgRec *)obj;
+    u8 *p;
 
     if (r->f10 == 0) {
         func_80100828(4);
-        temp_v1 = PS1_P(u8, *(u32 *)&r->f48);
-        *temp_v1 |= 6;
-        temp_v1 = PS1_P(u8, *(u32 *)&r->f4C);
-        *temp_v1 |= 6;
-        temp_v1 = PS1_P(u8, *(u32 *)&r->f50);
-        *temp_v1 |= 6;
+        p = PS1_P(u8, *(u32 *)&r->f48);
+        *p |= 6;
+        p = PS1_P(u8, *(u32 *)&r->f4C);
+        *p |= 6;
+        p = PS1_P(u8, *(u32 *)&r->f50);
+        *p |= 6;
     }
 }
 
@@ -444,17 +444,17 @@ extern s16 D_80098A72;
 extern s8 D_800C3570[];
 extern u8 D_800C3571[];
 
-/* Switch on f04. 0: when func_80042238(Player_work) != 0: player kind = 3, f09 = 1, fBD |= 0x10, func_8001E6C0(0, 0, 0), f04++, player f00 ^= 2. 1: func_8001B33C(); func_8001B314(); Cd_enqueue_4_id(0x20010015); f04++. 2: when func_8001D878() != 0: word 0xC = 5, f04++. 3: word 0xC -= 1; when it reaches 0: f04++. 4: func_80017C30(3); f04++; falls through. 5: func_80100CC4(arg0); f04++; falls through. 6: when D_80098A72 is 0 and (the byte at fA4 is 0xFF or func_8001DE84() != 0): func_80017C30(0xA), f04 = 0xA; falls through. 10: func_80100D48(arg0); func_8001EC0C(); func_8001F070(); when f04 is 0xA and D_80098A72 is 0: D_800C356C[0] = 2, D_800C356E = 0x13, D_800C3560[0] = 0x100, D_800C3562[0] = -0x61, D_800C3564[0] = 0x80, D_800C356A[0] = 0x800, D_800C3571[0] = 0xFF, D_800C356F = 2, D_800C356D[0] = 0, D_800C3570[0] = 2; f00 = 0; player savedFix = (0xFE0000, 0xFF9F0000, 0xBF0000); player f00 |= 3; func_80030150(savedFix, savedPos); savedRot = (0, 0x804, 0); Cd_enqueue_2(0, 1, 0); func_80042314(Player_work). */
-void func_80100D88(StgHdlRec *arg0) {
+/* Switch on f04. 0: when func_80042238(Player_work) != 0: player kind = 3, f09 = 1, fBD |= 0x10, func_8001E6C0(0, 0, 0), f04++, player f00 ^= 2. 1: func_8001B33C(); func_8001B314(); Cd_enqueue_4_id(0x20010015); f04++. 2: when func_8001D878() != 0: word 0xC = 5, f04++. 3: word 0xC -= 1; when it reaches 0: f04++. 4: func_80017C30(3); f04++; falls through. 5: func_80100CC4(obj); f04++; falls through. 6: when D_80098A72 is 0 and (the byte at fA4 is 0xFF or func_8001DE84() != 0): func_80017C30(0xA), f04 = 0xA; falls through. 10: func_80100D48(obj); func_8001EC0C(); func_8001F070(); when f04 is 0xA and D_80098A72 is 0: D_800C356C[0] = 2, D_800C356E = 0x13, D_800C3560[0] = 0x100, D_800C3562[0] = -0x61, D_800C3564[0] = 0x80, D_800C356A[0] = 0x800, D_800C3571[0] = 0xFF, D_800C356F = 2, D_800C356D[0] = 0, D_800C3570[0] = 2; f00 = 0; player savedFix = (0xFE0000, 0xFF9F0000, 0xBF0000); player f00 |= 3; func_80030150(savedFix, savedPos); savedRot = (0, 0x804, 0); Cd_enqueue_2(0, 1, 0); func_80042314(Player_work). */
+void func_80100D88(StgHdlRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    switch (((StgRec *)arg0)->f04) {
+    switch (((StgRec *)obj)->f04) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
             pl->kind = 3;
             pl->f09 = 1;
             pl->fBD |= 0x10;
             func_8001E6C0(0, 0, 0);
-            ((StgRec *)arg0)->f04++;
+            ((StgRec *)obj)->f04++;
             pl->f00 ^= 2;
         }
         break;
@@ -463,42 +463,42 @@ void func_80100D88(StgHdlRec *arg0) {
         func_8001B33C();
         func_8001B314();
         Cd_enqueue_4_id(0x20010015);
-        ((StgRec *)arg0)->f04++;
+        ((StgRec *)obj)->f04++;
         break;
 
     case 2:
         if (func_8001D878() != 0) {
-            *(s32 *)((u8 *)arg0 + 0xC) = 5; /* PS1-layout */
-            ((StgRec *)arg0)->f04++;
+            *(s32 *)((u8 *)obj + 0xC) = 5; /* PS1-layout */
+            ((StgRec *)obj)->f04++;
         }
         break;
 
     case 3:
-        *(s32 *)((u8 *)arg0 + 0xC) -= 1; /* PS1-layout */
-        if (*(s32 *)((u8 *)arg0 + 0xC) == 0) { /* PS1-layout */
-            ((StgRec *)arg0)->f04++;
+        *(s32 *)((u8 *)obj + 0xC) -= 1; /* PS1-layout */
+        if (*(s32 *)((u8 *)obj + 0xC) == 0) { /* PS1-layout */
+            ((StgRec *)obj)->f04++;
         }
         break;
 
     case 4:
         func_80017C30(3);
-        ((StgRec *)arg0)->f04++;
+        ((StgRec *)obj)->f04++;
         /* fallthrough */
     case 5:
-        func_80100CC4(arg0);
-        ((StgRec *)arg0)->f04++;
+        func_80100CC4(obj);
+        ((StgRec *)obj)->f04++;
         /* fallthrough */
     case 6:
-        if (D_80098A72 == 0 && (*PS1_P(u8, arg0->fA4) == 0xFF || func_8001DE84() != 0)) {
+        if (D_80098A72 == 0 && (*PS1_P(u8, obj->fA4) == 0xFF || func_8001DE84() != 0)) {
             func_80017C30(0xA);
-            ((StgRec *)arg0)->f04 = 0xA;
+            ((StgRec *)obj)->f04 = 0xA;
         }
         /* fallthrough */
     case 10:
-        func_80100D48(arg0);
+        func_80100D48(obj);
         func_8001EC0C();
         func_8001F070();
-        if (((StgRec *)arg0)->f04 == 0xA && D_80098A72 == 0) {
+        if (((StgRec *)obj)->f04 == 0xA && D_80098A72 == 0) {
             D_800C356C[0] = 2; /* stored first: the original loads the constant 2 before 0x13 (fixed store order) */
             D_800C356E = 0x13;
             D_800C3560[0] = 0x100;
@@ -509,7 +509,7 @@ void func_80100D88(StgHdlRec *arg0) {
             D_800C356F = 2;
             D_800C356D[0] = 0;
             D_800C3570[0] = 2;
-            ((StgRec *)arg0)->f00 = 0;
+            ((StgRec *)obj)->f00 = 0;
             pl->savedFix.x = 0xFE0000;
             pl->savedFix.y = 0xFF9F0000;
             pl->savedFix.z = 0xBF0000;
@@ -734,8 +734,8 @@ extern u8 D_80108B87[];
 void func_80101618(StgRec *obj) {
     StgFx *fx = (StgFx *)obj;
     s32 i;
-    s32 a1;
-    s32 a2;
+    s32 tbl_off;
+    s32 prim_off;
     u8 *prim;
     /* unused frame slot shared with the sibling functions func_801017AC (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger */
@@ -750,19 +750,19 @@ void func_80101618(StgRec *obj) {
         *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
         fx->f20 = (s32)((u32)fx->f0B << 0xC) / 24; /* the outer signed cast keeps the original signed division sequence; an all-unsigned division changes the code */
         RotMatrixY(((u32)(s32)*(s8 *)((u8 *)obj + 0xC) /* PS1-layout */) << 0xA, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout: the signed byte shifted as an unsigned word */
-        /* separate offset counters (a1 = 4 * i, a2 = 0xC * i) kept as the original computes them; offsets derived from i change 32 lines and the size */
+        /* separate offset counters (tbl_off = 4 * i, prim_off = 0xC * i) kept as the original computes them; offsets derived from i change 32 lines and the size */
         i = 0;
-        a1 = 0;
-        a2 = 0;
+        tbl_off = 0;
+        prim_off = 0;
         do {
-            prim = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44)) + a2; /* PS1-layout */
-            prim[1] += D_80108B84[a1]; /* PS1-layout */
+            prim = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44)) + prim_off; /* PS1-layout */
+            prim[1] += D_80108B84[tbl_off]; /* PS1-layout */
             i++;
-            prim[3] += D_80108B85[a1]; /* PS1-layout */
-            a2 += 0xC;
-            prim[5] += D_80108B86[a1]; /* PS1-layout */
-            prim[7] += D_80108B87[a1]; /* PS1-layout */
-            a1 += 4;
+            prim[3] += D_80108B85[tbl_off]; /* PS1-layout */
+            prim_off += 0xC;
+            prim[5] += D_80108B86[tbl_off]; /* PS1-layout */
+            prim[7] += D_80108B87[tbl_off]; /* PS1-layout */
+            tbl_off += 4;
         } while (i < 4);
         return;
     }
@@ -784,8 +784,8 @@ void func_80101740(StgRec *obj) {
 void func_801017AC(StgRec *obj) {
     StgFx *fx = (StgFx *)obj;
     s32 i;
-    s32 a1;
-    s32 a2;
+    s32 tbl_off;
+    s32 prim_off;
     u8 *prim;
     /* unused frame slot shared with the sibling functions func_80101618 (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger */
@@ -800,19 +800,19 @@ void func_801017AC(StgRec *obj) {
         *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
         fx->f20 = (s32)((u32)fx->f0B << 0xC) / 24; /* the outer signed cast keeps the original signed division sequence; an all-unsigned division changes the code */
         RotMatrixY(((u32)(s32)*(s8 *)((u8 *)obj + 0xC) /* PS1-layout */) << 0xA, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout: the signed byte shifted as an unsigned word */
-        /* separate offset counters (a1 = 4 * i, a2 = 0xC * i) kept as the original computes them; an indexed for loop gets a pointer cursor */
+        /* separate offset counters (tbl_off = 4 * i, prim_off = 0xC * i) kept as the original computes them; an indexed for loop gets a pointer cursor */
         i = 0;
-        a1 = 0;
-        a2 = 0;
+        tbl_off = 0;
+        prim_off = 0;
         do {
-            prim = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44)) + a2; /* PS1-layout */
-            prim[1] -= D_80108B84[a1]; /* PS1-layout */
+            prim = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44)) + prim_off; /* PS1-layout */
+            prim[1] -= D_80108B84[tbl_off]; /* PS1-layout */
             i++;
-            prim[3] -= D_80108B85[a1]; /* PS1-layout */
-            a2 += 0xC;
-            prim[5] -= D_80108B86[a1]; /* PS1-layout */
-            prim[7] -= D_80108B87[a1]; /* PS1-layout */
-            a1 += 4;
+            prim[3] -= D_80108B85[tbl_off]; /* PS1-layout */
+            prim_off += 0xC;
+            prim[5] -= D_80108B86[tbl_off]; /* PS1-layout */
+            prim[7] -= D_80108B87[tbl_off]; /* PS1-layout */
+            tbl_off += 4;
         } while (i < 4);
         return;
     }

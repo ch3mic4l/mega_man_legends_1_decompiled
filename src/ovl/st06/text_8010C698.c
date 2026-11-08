@@ -162,7 +162,7 @@ s32 func_8010CDD8(StgRec *);
  * the turn is 0 and func_8003A13C() is 0, plays func_80053A08(0, 0x2A), func_800322A8(record, 8, 0), clears f09 and goes to
  * the next mode. 3: once mask 0x08000000 of D_80098A58 is clear, Camera_move_end_scene_restore() and next mode. 4: when
  * func_8003A13C() is 0 clears mask 0x40 of the player's byte +0xBD, ORs 2 into its f00 and returns to mode 1. */
-void func_8010CAD8(StgRec *r, s32 arg1) {
+void func_8010CAD8(StgRec *r, s32 param2) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
 
@@ -261,18 +261,18 @@ void func_8010CCC8(StgRec *r) {
     }
 }
 
-/* Writes the byte at +0x107 of the record: 0 when arg1 is non-zero, else -1. */
-void func_8010CD90(StgRec *r, u8 arg1) {
-    if (arg1) {
+/* Writes the byte at +0x107 of the record: 0 when clear_flag is non-zero, else -1. */
+void func_8010CD90(StgRec *r, u8 clear_flag) {
+    if (clear_flag) {
         *((s8 *)r + 0x107) = 0; /* PS1-layout: a flag byte in pad101, 0 or -1 */
     } else {
         *((s8 *)r + 0x107) = -1; /* PS1-layout */
     }
 }
 
-/* Writes the bytes at +0xFF and +0x103 of the record: both 0 when arg1 is non-zero, else both -1. */
-void func_8010CDB0(StgRec *r, u8 arg1) {
-    if (arg1) {
+/* Writes the bytes at +0xFF and +0x103 of the record: both 0 when clear_flags is non-zero, else both -1. */
+void func_8010CDB0(StgRec *r, u8 clear_flags) {
+    if (clear_flags) {
         *((s8 *)r + 0xFF) = 0; /* PS1-layout: flag bytes in padFD and pad101, 0 or -1 */
         *((s8 *)r + 0x103) = 0; /* PS1-layout */
     } else {
@@ -305,12 +305,12 @@ s32 func_8010CDD8(StgRec *r) {
     return 0;
 }
 
-/* When arg1 is non-zero, increments f0C (+0x0C); once it reaches 0x3D, clears it, sets the mode f08 (+0x08) = 8 and
+/* When flag is non-zero, increments f0C (+0x0C); once it reaches 0x3D, clears it, sets the mode f08 (+0x08) = 8 and
  * f66 (+0x66) = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF. */
-void func_8010CF08(StgRec *rec, s32 arg1) {
+void func_8010CF08(StgRec *rec, s32 flag) {
     s32 r;
 
-    if (arg1 != 0) {
+    if (flag != 0) {
         rec->f0C++;
         if ((s8)rec->f0C >= 0x3D) {
             rec->f0C = 0;
@@ -322,14 +322,14 @@ void func_8010CF08(StgRec *rec, s32 arg1) {
 }
 
 /* func_8002FEA4(record, f44, f46, 0). When func_80048DAC(&pos) is non-zero calls func_80031824(record) and returns 1;
- * otherwise stores func_8004B414(record) in *arg1 and returns 0. */
-s32 func_8010CF7C(StgRec *r, u32 *arg1) {
+ * otherwise stores func_8004B414(record) in *out_ptr and returns 0. */
+s32 func_8010CF7C(StgRec *r, u32 *out_ptr) {
     func_8002FEA4((u8 *)r, (s32) r->f44, (s32) r->f46, 0);
     if (func_80048DAC(&r->pos) != 0) {
         func_80031824((u8 *)r);
         return 1;
     }
-    *arg1 = func_8004B414((u8 *) r);
+    *out_ptr = func_8004B414((u8 *) r);
     return 0;
 }
 
@@ -360,20 +360,20 @@ void func_8010D050(StgRec *r) {
  * f46 (+0x46) = -0x10, f74 (+0x74) = 1, pos.y -= 0x50 with f20 (+0x20) = pos.y << 16, next mode f08, then
  * func_8001A050(0x109, &pos). */
 void func_8010D0EC(StgRec *r) {
-    u16 temp_v0;
-    u8 temp_v1;
+    u16 new_y;
+    u8 next_mode; /* u8: u32 or s32 differ in 8 lines */
 
     func_8010C5C4(r);
     func_800322A8((u8 *)r, 3, rand() & 3);
     func_8010CDB0(r, 1U);
     func_8010CD90(r, 0U);
-    temp_v1 = r->f08 + 1;
+    next_mode = r->f08 + 1;
     r->f46 = -0x10;
     r->f74 = 1;
-    temp_v0 = r->pos.y - 0x50;
-    r->pos.y = temp_v0;
-    r->f20 = (u32) temp_v0 << 0x10;
-    r->f08 = temp_v1;
+    new_y = r->pos.y - 0x50;
+    r->pos.y = new_y;
+    r->f20 = (u32) new_y << 0x10;
+    r->f08 = next_mode;
     func_8001A050(0x109, &r->pos);
 }
 
@@ -398,24 +398,24 @@ void func_8010D180(StgRec *r) {
  * +0x03) with the record and f28, and when mask 0x02 of f00 is set func_8002C8CC(record, 0x30, 0x200, 0). A non-zero f09
  * (+0x09) calls func_80032488(record); otherwise f09 becomes 1. */
 void func_8010D1F8(ObjHdr *h) {
-    s32 temp_a1;
-    u8 temp_v0;
+    s32 fix_w;
+    u8 f09_val; /* u8: u32 or s32 differ in 1 line */
 
     ((StgMove *)((StgRec *)h))->pos2 = ((StgMove *)((StgRec *)h))->pos;
     ((StgMove *)((StgRec *)h))->fix2.x = ((StgMove *)((StgRec *)h))->fix.x;
     ((StgMove *)((StgRec *)h))->fix2.y = ((StgMove *)((StgRec *)h))->fix.y;
     ((StgMove *)((StgRec *)h))->fix2.z = ((StgMove *)((StgRec *)h))->fix.z;
-    temp_a1 = ((StgRec *)h)->f28;
-    ((StgMove *)((StgRec *)h))->fix2.w = temp_a1;
+    fix_w = ((StgRec *)h)->f28;
+    ((StgMove *)((StgRec *)h))->fix2.w = fix_w;
     ((StgMove *)((StgRec *)h))->rot2 = ((StgMove *)((StgRec *)h))->rot;
-    PS1_FN(StgFnArg, D_80125184[((StgRec *)h)->f03])(((StgRec *)h), temp_a1);
+    PS1_FN(StgFnArg, D_80125184[((StgRec *)h)->f03])(((StgRec *)h), fix_w);
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
     }
-    temp_v0 = ((StgRec *)h)->f09;
-    if (temp_v0 != 0) {
+    f09_val = ((StgRec *)h)->f09;
+    if (f09_val != 0) {
         func_80032488((u8 *)((StgRec *)h));
         return;
     }
-    ((StgRec *)h)->f09 = temp_v0 + 1;
+    ((StgRec *)h)->f09 = f09_val + 1;
 }

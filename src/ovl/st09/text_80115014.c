@@ -364,10 +364,10 @@ void func_80115A0C(StgRec *arg0);
 /* Init: mask 6 ORed into f00; the 8 bytes at +0xAC = the 8 bytes of pos; f54, f58, the word at +0x64, f70, the word at +0x74 = 0; func_8002F9C4 with a byte 0; f6E = 0x400, fB4 = 0x808080, f08 = 1; the halfwords at +0xCC and +0xD8, f78, f09 and the halfword at +0xA, and the word at +0xBC = 0; halfwords at +0xD0, +0xD2, +0xD4, +0xD6 = f0C, f0D, (s8)f0E, (s8)f0F; halfword at +0xDA = f56. RotMatrix of the 3 halfwords at +0x54 into the matrix at +0x8C, scaled by 0x200 on each axis (ScaleMatrix); ends with func_80115A0C. */
 void func_801158E4(StgRec *r) {
     VECTOR scale;
-    u8 sp20;
+    u8 flag;
     MATRIX *mat;
 
-    sp20 = 0;
+    flag = 0;
     r->f00 |= 6;
     *(Bytes8 *)((u8 *)r + 0xAC) = *(Bytes8 *)&r->pos; /* PS1-layout: the 8 bytes at 0xAC */
     r->f54 = 0;
@@ -375,7 +375,7 @@ void func_801158E4(StgRec *r) {
     *(s32 *)((u8 *)r + 0x64) = 0; /* PS1-layout: word over f64 and f66 */
     r->f70 = 0;
     *(s32 *)((u8 *)r + 0x74) = 0; /* PS1-layout: word at 0x74 */
-    func_8002F9C4((u8 *)r, &sp20);
+    func_8002F9C4((u8 *)r, &flag);
     mat = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout: the matrix from 0x8C */
     r->f6E = 0x400;
     r->fB4 = 0x808080;
@@ -583,21 +583,21 @@ extern u16 D_8011E388[];
 
 /* When rand() & 0xF is below 0xE: the byte at +0xCD = rand() & 1, f44 = 0x64, f46 = 0, f4E = 0, f09 = 0, the halfword at +0xCE = D_8011E388[rand() & 7]. Otherwise f09 = 2 and the halfword at fD0 = D_8011E388[rand() & 7]. Then, in either case, state = 0 and func_80115E60 is called. */
 void func_8011600C(StgRec *r) {
-    u16 temp_v0;
-    u16 temp_v1;
+    u32 pick_a;
+    u32 pick_b;
 
     if ((rand() & 0xF) < 0xE) {
         *(u8 *)((u8 *)r + 0xCD) = rand() & 1; /* PS1-layout: the byte at 0xCD inside fCC */
         r->f44 = 0x64;
         r->f46 = 0;
         r->f4E = 0;
-        temp_v0 = D_8011E388[rand() & 7];
+        pick_a = D_8011E388[rand() & 7];
         r->f09 = 0;
-        *(u16 *)((u8 *)r + 0xCE) = temp_v0; /* PS1-layout: the halfword at 0xCE inside fCC */
+        *(u16 *)((u8 *)r + 0xCE) = pick_a; /* PS1-layout: the halfword at 0xCE inside fCC */
     } else {
-        temp_v1 = D_8011E388[rand() & 7];
+        pick_b = D_8011E388[rand() & 7];
         r->f09 = 2;
-        *(u16 *)&r->fD0 = temp_v1;
+        *(u16 *)&r->fD0 = pick_b;
     }
     r->state = 0;
     func_80115E60(r);
@@ -714,14 +714,14 @@ void func_80116374(StgRec *r) {
 
 /* When f54 is 0xC0, state is incremented; otherwise f54 += 0x20. */
 void func_801163B4(StgRec *r) {
-    s16 temp_v1;
+    s16 cur;
 
-    temp_v1 = r->f54;
-    if (temp_v1 == 0xC0) {
+    cur = r->f54;
+    if (cur == 0xC0) {
         r->state += 1;
         return;
     }
-    r->f54 = temp_v1 + 0x20;
+    r->f54 = cur + 0x20;
 }
 
 s32 func_801164BC(StgRec *);
@@ -799,6 +799,9 @@ void func_8011656C(StgRec *r) {
     *(u16 *)((u8 *)r + 0x108) = st; /* PS1-layout */
 }
 
+/* When f56 equals the halfword at +0xD6 it calls func_8011600C and returns. Otherwise a nonzero f54 steps by 0x20 (up from
+ * 0x800, else down), mask 0xFFF, and f56 steps by 0x40 toward the halfword at +0xD6 (down when that is below f56, else up),
+ * mask 0xFFF. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8011661C(StgRec *r) {
@@ -864,11 +867,11 @@ void func_8011674C(StgRec *r) {
 
 /* func_80031BEC turns f56 towards the position at D_800B51C4 (step 0x80); when its low halfword is nonzero, f56 = (f56 + the turn) & 0xFFF; when it is 0, state is incremented. */
 void func_8011678C(StgRec *r) {
-    s32 temp_v0;
+    s32 turn;
 
-    temp_v0 = func_80031BEC((SVECTOR *) &r->pos, (SVECTOR *) D_800B51C4, r->f56, 0x80);
-    if (((u32)temp_v0 << 0x10) != 0) {
-        r->f56 = ((u16) r->f56 + temp_v0) & 0xFFF;
+    turn = func_80031BEC((SVECTOR *) &r->pos, (SVECTOR *) D_800B51C4, r->f56, 0x80);
+    if (((u32)turn << 0x10) != 0) {
+        r->f56 = ((u16) r->f56 + turn) & 0xFFF;
         return;
     }
     r->state += 1;
@@ -878,24 +881,24 @@ extern u8 D_800B51B0[];
 extern s16 D_800B5206[];
 /* When func_801164BC returns 0: the halfword at +0x10A is added to f54; at f54 == 0x40 the halfword becomes 0x20, at f54 == 0x180 it becomes -0x20. The halfword at +0xD2 is a counter: when nonzero it is decremented and func_8002FEA4(rec, f44, f46, f48) is called; then func_80031DCC (the point at +0x1C, f56, 0x400, the fix of D_800B51B0, D_800B5206[0], 0x800) returning nonzero calls func_8011656C when f80 (as unsigned) is 0x9C40 or less; returning 0 with f80 (as unsigned) above 0x3D08F takes the same path as a counter of 0: the halfword at +0xD0 = 0x1E, f09 = 3, state = 0. */
 void func_80116800(StgRec *r) {
-    /* s16 kept: widening `temp_v0` to s32 gives 6 differing lines (296 -> 288 B) (formlint) */
-    s16 temp_v0;
-    u32 temp_v0_2;
+    /* s16 kept: widening `new_f54` to s32 gives 6 differing lines (296 -> 288 B) (formlint) */
+    s16 new_f54;
+    u32 counter;
     u8 *pl = D_800B51B0; /* PS1-layout: Player_work base, kept across the calls */
 
     if (func_801164BC(r) == 0) {
-        temp_v0 = (u16) r->f54 + *(u16 *)((u8 *)r + 0x10A); /* PS1-layout */
-        r->f54 = temp_v0;
-        if (temp_v0 == 0x40) {
+        new_f54 = (u16) r->f54 + *(u16 *)((u8 *)r + 0x10A); /* PS1-layout */
+        r->f54 = new_f54;
+        if (new_f54 == 0x40) {
             *(u16 *)((u8 *)r + 0x10A) = 0x20; /* PS1-layout */
         }
         if (r->f54 == 0x180) {
             *(s16 *)((u8 *)r + 0x10A) = -0x20; /* PS1-layout */
         }
-        temp_v0_2 = *(u16 *)((u8 *)r + 0xD2); /* PS1-layout */
-        if (temp_v0_2 != 0) {
-            temp_v0_2 = temp_v0_2 - 1;
-            *(u16 *)((u8 *)r + 0xD2) = temp_v0_2; /* PS1-layout */
+        counter = *(u16 *)((u8 *)r + 0xD2); /* PS1-layout */
+        if (counter != 0) {
+            counter = counter - 1;
+            *(u16 *)((u8 *)r + 0xD2) = counter; /* PS1-layout */
             func_8002FEA4((u8 *)r, r->f44, r->f46, r->f48);
             if (func_80031DCC((VECTOR *)((u8 *)r + 0x1C /* PS1-layout */), r->f56, 0x400, (VECTOR *)&((PL_WORK *)pl)->fix, (s32) D_800B5206[0], 0x800) != 0) {
                 if ((u32) r->f80 <= 0x9C40U) {
