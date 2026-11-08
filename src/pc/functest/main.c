@@ -1238,6 +1238,8 @@ static const struct {
     {"st17_Stg_rowtab_create", functest_st17_Stg_rowtab_create},
     {"st0a_func_8010DD20", functest_st0a_func_8010DD20},
     {"st0b_func_8011285C", functest_st0b_func_8011285C},
+    {"st0d_func_8010A670", functest_st0d_func_8010A670},
+    {"st0d_func_8010BB48", functest_st0d_func_8010BB48},
 };
 
 int main(int argc, char **argv) {
