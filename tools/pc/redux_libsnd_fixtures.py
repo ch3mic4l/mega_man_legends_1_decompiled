@@ -141,13 +141,28 @@ def resolve(symbols):
     return addr
 
 
-def build_plan(addr, scratch=DEFAULT_SCRATCH, settle=30, gap=30, suppress=(8, 10), seq=None, alloc=None, adsr=None):
+def parse_tone(spec):
+    """[{"prog": P, "center": C, "fine": F}, ...] of a --tone spec: comma-separated `PROG:CENTER:FINE`, decimal bytes (the pitch
+    rule's probe: every tone of the program keyed at that centre note and fine tune)."""
+    out = []
+    for item in spec.split(","):
+        m = re.fullmatch(r"(\d+):(\d+):(\d+)", item.strip())
+        if not m or int(m.group(1)) > 127 or int(m.group(2)) > 127 or int(m.group(3)) > 127:
+            raise SetupError(f"--tone entry {item!r}: want PROG:CENTER:FINE (decimal, each 0..127)")
+        out.append({"prog": int(m.group(1)), "center": int(m.group(2)), "fine": int(m.group(3))})
+    return out
+
+
+def build_plan(addr, scratch=DEFAULT_SCRATCH, settle=30, gap=30, suppress=(8, 10), seq=None, alloc=None, adsr=None, tone=None):
     """The plan handed to the Lua side (a dict; lua_plan writes it). Fixtures whose function is not linked are dropped. With
     `alloc` (parse_alloc notes) the plan is the one allocator fixture, its SEQ played as written (no patch offsets) and only on
     the VAB of ALLOC_VAB's shape; `adsr` (parse_adsr entries, alloc runs only) has the Lua side poke those ADSR words into every
-    tone of the named programs in that VAB's header in RAM, logged, and write the old words back when the run ends."""
+    tone of the named programs in that VAB's header in RAM, logged, and write the old words back when the run ends; `tone`
+    (parse_tone entries, alloc runs only) does the same with those programs' centre note and fine bytes."""
     if adsr and not alloc:
         raise SetupError("--adsr needs --alloc")
+    if tone and not alloc:
+        raise SetupError("--tone needs --alloc")
     if scratch % 16 or not 0x80010000 <= scratch or scratch + REGION > RAM_END:
         raise SetupError(f"--scratch {scratch:#x}: must be 16-byte aligned and the region of {REGION:#x} bytes in main RAM")
     if alloc:
@@ -169,7 +184,7 @@ def build_plan(addr, scratch=DEFAULT_SCRATCH, settle=30, gap=30, suppress=(8, 10
         "offsets": {"program": offs["program"], "note": offs["note"]}, "settle": settle, "gap": gap, "fixtures": fx,
         "drops": drops, "slot_fns": fns, "watched": sorted(a for n, a in funcs.items() if n in rl.WATCHED),
         "names": {a: n for n, a in funcs.items()}, "seq_len": len(data),
-        **({"vab_shape": ALLOC_VAB} if alloc else {}), **({"adsr": adsr} if adsr else {}),
+        **({"vab_shape": ALLOC_VAB} if alloc else {}), **({"adsr": adsr} if adsr else {}), **({"tone": tone} if tone else {}),
     }
 
 
@@ -243,7 +258,7 @@ def parse_fixture_log(text):
             elif w[0] == "poke":
                 log["pokes"].append({"what": w[1], **_kv(line)})
             elif w[0] == "restore":
-                log["restores"].append({"what": w[1], **_kv(line)})    # `restore adsr n=N`: the poked words written back
+                log["restores"].append({"what": w[1], **_kv(line)})    # `restore adsr n=N`: the poked words/bytes written back
             elif w[0] == "start":
                 name = w[1]
                 log["fixtures"][name] = {"frame": _kv(line)["frame"], "calls": [], "rets": [], "keys": [], "eos": [], "ks": [],
@@ -610,6 +625,8 @@ def main(argv=None):
                     "notes (T, LEN in vblanks; channels 0, 2, 3 program 1, channel 1 program 2 of the menu VAB)")
     ap.add_argument("--adsr", metavar="SPEC", help="with --alloc: probe-only poke of comma-separated PROG:ADSR1[:ADSR2] (hex) "
                     "into every tone of those menu VAB programs, restored at the end (a slow attack for rule A)")
+    ap.add_argument("--tone", metavar="SPEC", help="with --alloc: probe-only poke of comma-separated PROG:CENTER:FINE (decimal) into "
+                    "every tone of those menu VAB programs, restored at the end (the pitch rule)")
     args = ap.parse_args(argv)
     try:
         if not 1 <= args.runs <= 4:
@@ -623,7 +640,8 @@ def main(argv=None):
             raise SetupError(f"no fixture script: {FIXTURE_LUA}")
         plan = build_plan(resolve(smoke.elf_symbols(Path(args.elf))), args.scratch, args.settle, args.gap, tuple(args.suppress),
                           alloc=parse_alloc(args.alloc) if args.alloc else None,
-                          adsr=parse_adsr(args.adsr) if args.adsr else None)
+                          adsr=parse_adsr(args.adsr) if args.adsr else None,
+                          tone=parse_tone(args.tone) if args.tone else None)
         out.mkdir(parents=True, exist_ok=True)
         results = []
         for n in range(1, args.runs + 1):

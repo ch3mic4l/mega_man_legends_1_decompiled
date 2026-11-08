@@ -367,11 +367,34 @@ local function ready()
     return true
 end
 
--- a probe-only tone poke (rule A, docs/sound-d9-alloc.md): the ADSR words of every tone of the named programs, in the opened
--- VAB's header in RAM (libsnd reads a tone's ADSR from there at key-on), saved first and written back when the run ends
+-- a probe-only tone poke (rule A and the pitch rule, docs/sound-d9-alloc.md): the ADSR words (PLAN.adsr) or the centre note and
+-- fine bytes (PLAN.tone) of every tone of the named programs, in the opened VAB's header in RAM (libsnd reads a tone from there
+-- at key-on), saved first and written back when the run ends
+local function poke_tone_bytes(head)
+    for _, e in ipairs(PLAN.tone or {}) do
+        local block = 0
+        for p = 0, e.prog - 1 do if u8(head + 0x20 + 16 * p) > 0 then block = block + 1 end end
+        local tones = u8(head + 0x20 + 16 * e.prog)
+        if tones == 0 then return false end
+        for t = 0, tones - 1 do
+            local rec = head + 0x820 + 512 * block + 32 * t
+            for k, nv in ipairs({ e.center, e.fine }) do
+                local a = rec + 3 + k
+                local old = u8(a)
+                F.adsr_saved[#F.adsr_saved + 1] = { a, old, 1 }
+                mem[bit.band(a, RAM_MASK)] = nv
+                w("poke tone addr=%s n=1 prog=%d tone=%d field=%s old=%d new=%d\n", hex(a), e.prog, t,
+                  k == 1 and "center" or "fine", old, nv)
+            end
+        end
+    end
+    return true
+end
+
 local function poke_adsr(head)
     F.adsr_saved = {}
-    for _, e in ipairs(PLAN.adsr) do
+    if not poke_tone_bytes(head) then return false end
+    for _, e in ipairs(PLAN.adsr or {}) do
         local block = 0
         for p = 0, e.prog - 1 do if u8(head + 0x20 + 16 * p) > 0 then block = block + 1 end end
         local tones = u8(head + 0x20 + 16 * e.prog)
@@ -397,7 +420,7 @@ local function restore_adsr()
     if not F.adsr_saved then return end
     for _, sv in ipairs(F.adsr_saved) do
         mem[bit.band(sv[1], RAM_MASK)] = bit.band(sv[2], 0xFF)
-        mem[bit.band(sv[1], RAM_MASK) + 1] = bit.rshift(sv[2], 8)
+        if sv[3] ~= 1 then mem[bit.band(sv[1], RAM_MASK) + 1] = bit.rshift(sv[2], 8) end
     end
     w("restore adsr n=%d\n", #F.adsr_saved)
     F.adsr_saved = nil
@@ -442,7 +465,7 @@ local function on_vsync_entry()
                 return
             end
         end
-        if PLAN.adsr and not poke_adsr(F.vab.head) then
+        if (PLAN.adsr or PLAN.tone) and not poke_adsr(F.vab.head) then
             F.failed = true
             w("fx drop all reason=ADSR_poke_program_has_no_tones\n")
             return
