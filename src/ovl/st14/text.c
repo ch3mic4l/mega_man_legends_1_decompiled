@@ -355,15 +355,15 @@ void func_80042314(u8 *);
 extern u8 D_800A395C;
 
 /* When D_80098A72[0] is 0, switch on f05. 0: func_8003187C(the record at f24); f05++. 1: Cd_enqueue_2(0, 1, 0); func_8003697C(); D_800A395C = 1; func_80039820(); func_80042314(Player_work); player f00 |= 3; f05++. 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x529); func_8001E3F0(0xE); func_8001D854(0x20); f00 = 0; func_80017C30(2). Then, when state is non-zero: func_8001EC0C(); func_8001F070(). */
-void func_80100A54(StgRec *arg0) {
-    u8 temp_v1;
+void func_80100A54(StgRec *rec) {
+    u8 phase;
 
     if (D_80098A72[0] == 0) {
-        temp_v1 = arg0->f05;
-        switch (temp_v1) {
+        phase = rec->f05;
+        switch (phase) {
         case 0:
-            func_8003187C(PS1_P(u8, arg0->f24));
-            arg0->f05 = (u8)(arg0->f05 + 1);
+            func_8003187C(PS1_P(u8, rec->f24));
+            rec->f05 = (u8)(rec->f05 + 1);
             break;
         case 1:
             Cd_enqueue_2(0, 1, 0);
@@ -372,19 +372,19 @@ void func_80100A54(StgRec *arg0) {
             func_80039820();
             func_80042314(D_800B51B0);
             ((PL_WORK *)D_800B51B0)->f00 |= 3;
-            arg0->f05 = (u8)(arg0->f05 + 1);
+            rec->f05 = (u8)(rec->f05 + 1);
             break;
         case 2:
             func_8002EE90(0x56, 0xA);
             func_8001DA8C(0x529U);
             func_8001E3F0(0xE);
             func_8001D854(0x20);
-            arg0->f00 = 0;
+            rec->f00 = 0;
             func_80017C30(2);
             break;
         }
     }
-    if (arg0->state != 0) {
+    if (rec->state != 0) {
         func_8001EC0C();
         func_8001F070();
     }
@@ -392,28 +392,28 @@ void func_80100A54(StgRec *arg0) {
 
 /* Switch on f10. 0x5: on the record at f24: f09 = 1, state = 0. 0x43: the same with f09 = 2. 0x8D: the same with f09 = 3. 0xCD: state &= 1; the record at f28: f08 = 2. 0x39, 0x55, 0x48, 0x9, 0x19, 0x29: func_8001A050(0x90, &pos of the record at f24). */
 void func_80100B88(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *rec = (StgRec *)h;
     StgRec *obj;
 
-    switch (arg0->f10) {
+    switch (rec->f10) {
     case 0x5:
-        obj = PS1_P(StgRec, arg0->f24);
+        obj = PS1_P(StgRec, rec->f24);
         obj->f09 = 1;
         obj->state = 0;
         return;
     case 0x43:
-        obj = PS1_P(StgRec, arg0->f24);
+        obj = PS1_P(StgRec, rec->f24);
         obj->f09 = 2;
         obj->state = 0;
         return;
     case 0x8D:
-        obj = PS1_P(StgRec, arg0->f24);
+        obj = PS1_P(StgRec, rec->f24);
         obj->f09 = 3;
         obj->state = 0;
         return;
     case 0xCD:
-        arg0->state = arg0->state & 1;
-        PS1_P(StgRec, arg0->f28)->f08 = 2;
+        rec->state = rec->state & 1;
+        PS1_P(StgRec, rec->f28)->f08 = 2;
         return;
     case 0x39:
     case 0x55:
@@ -421,7 +421,7 @@ void func_80100B88(StgHdlRec *h) {
     case 0x9:
     case 0x19:
     case 0x29:
-        obj = PS1_P(StgRec, arg0->f24);
+        obj = PS1_P(StgRec, rec->f24);
         func_8001A050(0x90, &obj->pos);
         return;
     }
