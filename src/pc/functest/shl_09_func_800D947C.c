@@ -57,9 +57,9 @@ void functest_shl_09_func_800D947C(void) {
         memcpy(want, fx, FXSIZE);
         for (i = 0; i < 3; i++) out[i] = (s16)((vec[i] * 0x64) >> 4);
         if (available) {
-            want[0] = 1; want[3] = 2; want[2] = r[2]; want[0xc] = r[1];
+            want[0] = 1; want[3] = 2; want[2] = r[2]; want[0xc] = r[1]; /* PS1-layout */
             for (i = 0; i < 3; i++) {
-                u32 sum = ((u32)(s32)get16(D_800B5558, 2 * i) << 16) + (u32)((s32)out[i] << 8);
+                u32 sum = ((u32)(s32)get16(D_800B5558, 2 * i) << 16) + ((u32)out[i] << 8);
                 put16(want, 0x90 + 2 * i, (u16)(sum >> 16)); /* PS1-layout */
             }
         }
