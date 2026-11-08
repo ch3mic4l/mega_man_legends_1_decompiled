@@ -125,33 +125,23 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002C794", func_8002C8CC);
  * the mask 0xFFFF); the record gets x, the height, z, flags8 with the halfword +6 in bits 14.., the low 12 bits of low12 with div64 / 64 above them, and the
  * height's difference from y. Matches only in this spelling (the record's halfwords through the field arrays D_800ACE02.. and the scalar count) and only at this file's -G0
  * (docs/compiler.md, ninth amendment); with QueueRec fields it is 49 differing lines at -G0 and at -G32. */
-#ifdef NON_MATCHING
 void func_8002CA10(void *position, s32 flags8, s32 div64, s32 low12) {
     u8 *pos = position;
     u32 n = D_800987D8;
 
     if (n < 0x40) {
         s32 h;
-        u32 w4, w6, cnt, w2;
 
         ((u16 *)D_800ACE00)[n * 6] = *(u16 *)pos;
         h = func_80048EA4(pos, 0, 0, 0xFFFF);
         D_800ACE02[n * 6] = h;
-        /* device: carry temp across a store, refused 2026-11-02 */
-        w4 = *(u16 *)(pos + 4); /* PS1-layout */
+        D_800ACE04[n * 6] = *(u16 *)(pos + 4); /* PS1-layout */
         D_800ACE06[n * 6] = (low12 & 0xFFF) | ((div64 >> 6) << 12);
-        D_800ACE04[n * 6] = w4;
-        w6 = *(u16 *)(pos + 6); /* PS1-layout */
-        D_800ACE08[n * 6] = flags8 | (w6 << 14);
-        cnt = D_800987D8;
-        w2 = *(u16 *)(pos + 2); /* PS1-layout */
-        D_800987D8 = cnt + 1;
-        D_800ACE0A[n * 6] = h - w2;
+        D_800ACE08[n * 6] = flags8 | (*(u16 *)(pos + 6) << 14); /* PS1-layout */
+        D_800ACE0A[n * 6] = h - *(u16 *)(pos + 2); /* PS1-layout */
+        D_800987D8 = D_800987D8 + 1;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002C794", func_8002CA10);
-#endif
 
 /* Drains the quad queue D_800ACE00 (count D_800987D8): each record's +6 holds the fan angle (bits 0-11) and its half-spread (bits 12-15),
  * +8 the radius (bits 0-13) and the next +6 (bits 14-15); each goes to func_8002CBDC with +0xA, then the count is cleared. One local holds

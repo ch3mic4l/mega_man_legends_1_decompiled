@@ -171,7 +171,6 @@ void functest_func_8003BE6C(void);
 void functest_func_80036D40(void);
 void functest_func_80034EB8(void);
 void functest_func_8002C8CC(void);
-void functest_func_8002CA10(void);
 void functest_Pool_free_below_entry_area(void);
 void functest_func_8001E968(void);
 void functest_func_8001EC0C(void);
