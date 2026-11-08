@@ -101,7 +101,7 @@ void func_8011448C(StgFx *h) {
  * func_80032488(r); when D_800C4C51 == 1 sets f09 = 0 and f08 += 1.
  * Always ends with func_8002C8CC(r, 0x30, 0x200, 0). */
 void func_801144DC(StgRec *r) {
-    u16 new_y;
+    u32 new_y;
     u8 *row;
 
     if (r->f09 == 0) {
@@ -119,7 +119,7 @@ void func_801144DC(StgRec *r) {
         r->f0D = 0;
         r->f0E = 1;
         r->f0F = 0;
-        r->f09 = (u8)(r->f09 + 1);
+        r->f09 = r->f09 + 1;
     } else {
         StgMove *m = (StgMove *)r;
 
@@ -129,7 +129,7 @@ void func_801144DC(StgRec *r) {
         func_80032488((u8 *)r);
         if (D_800C4C51 == 1) {
             r->f09 = 0;
-            r->f08 = (u8)(r->f08 + 1);
+            r->f08 = r->f08 + 1;
         }
     }
     func_8002C8CC((u8 *)r, 0x30, 0x200, 0);
