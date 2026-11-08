@@ -112,23 +112,23 @@ void func_8011C870(StgRec *rec) {
  * f0B to 0x1E and advances state. When state is 1: decrements f0B and, at 0, clears the halfword
  * at record offset 0x4DE and sets f09 to 1, state to 0 and f0B to 0. */
 void func_8011CAB4(StgRec *rec) {
-    u8 *temp_v0;
-    u8 temp_v1;
+    u8 *obj;
+    u8 st;
 
-    temp_v1 = rec->state;
-    if ((temp_v1 == 0) || (temp_v1 != 1)) { /* redundant == 0 test kept: it makes cc1 emit the original beqz/beq pair */
-        temp_v0 = func_80031518();
-        if (temp_v0 != NULL) {
+    st = rec->state;
+    if ((st == 0) || (st != 1)) { /* redundant == 0 test kept: it makes cc1 emit the original beqz/beq pair */
+        obj = func_80031518();
+        if (obj != NULL) {
             /* PS1-layout: initialize the allocated record at offsets 0, 2, 3, 0xA, 0xB, 0x14, 0x16, 0x18 and 0x1A. */
-            temp_v0[0] = 1;
-            temp_v0[2] = 0x33;
-            temp_v0[3] = 0xFC;
-            *(u16 *)&temp_v0[0x16] = 0x10;
-            *(u16 *)&temp_v0[0x18] = 0x10;
-            *(u16 *)&temp_v0[0x1A] = 0x500;
-            *(u16 *)&temp_v0[0x14] = 0;
-            temp_v0[0xB] = 0x1E;
-            temp_v0[0xA] = 0;
+            obj[0] = 1;
+            obj[2] = 0x33;
+            obj[3] = 0xFC;
+            *(u16 *)&obj[0x16] = 0x10;
+            *(u16 *)&obj[0x18] = 0x10;
+            *(u16 *)&obj[0x1A] = 0x500;
+            *(u16 *)&obj[0x14] = 0;
+            obj[0xB] = 0x1E;
+            obj[0xA] = 0;
         }
         rec->f0B = 0x1E;
         rec->state = rec->state + 1;
@@ -1395,15 +1395,15 @@ s32 func_8011F1AC(StgRec *record, s32 height_step) {
 /* Allocates a record with func_80031518 and, when non-NULL, sets flag to 1, kind to 0x32, f03 to
  * 1, pos to the StgPos at D_800B51C4 with pos.y reduced by 0x3E8. */
 void func_8011F208(void) {
-    StgEffObj *temp_v0;
+    StgEffObj *obj;
 
-    temp_v0 = (StgEffObj *)func_80031518();
-    if (temp_v0 != NULL) {
-        ((ObjHdr *)temp_v0)->flag = 1;
-        ((ObjHdr *)temp_v0)->kind = 0x32;
-        temp_v0->f03 = 1;
-        temp_v0->pos = *(StgPos *)D_800B51C4;
-        temp_v0->pos.y = (u16)((u16)temp_v0->pos.y - 0x3E8);
+    obj = (StgEffObj *)func_80031518();
+    if (obj != NULL) {
+        ((ObjHdr *)obj)->flag = 1;
+        ((ObjHdr *)obj)->kind = 0x32;
+        obj->f03 = 1;
+        obj->pos = *(StgPos *)D_800B51C4;
+        obj->pos.y = (u16)((u16)obj->pos.y - 0x3E8);
     }
 }
 
@@ -1688,14 +1688,14 @@ void func_8011FA80(ObjHdr *hdr) {
  * value at D_800B51C4 minus pos.x, the value at D_800B51C8 minus pos.z). */
 void func_8011FABC(StgRec *rec) {
     StgMove *m;
-    u16 temp_a0;
-    u16 temp_a1;
-    u16 temp_v1;
+    u16 y;
+    u16 z;
+    u16 x;
 
     m = (StgMove *)rec;
-    temp_v1 = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */
-    temp_a0 = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
-    temp_a1 = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
+    x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */
+    y = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
+    z = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
     rec->f08 = 1;
     rec->f09 = 0;
     rec->state = 0;
@@ -1703,12 +1703,12 @@ void func_8011FABC(StgRec *rec) {
     rec->f0C = 0;
     rec->f0D = 0;
     rec->f0E = 0x18;
-    rec->pos.x = temp_v1;
-    *(s16 *)((u8 *)rec + 0x90) = temp_v1; /* PS1-layout */
-    rec->pos.y = temp_a0;
-    *(s16 *)((u8 *)rec + 0x92) = temp_a0; /* PS1-layout */
-    rec->pos.z = temp_a1;
-    *(s16 *)((u8 *)rec + 0x94) = temp_a1; /* PS1-layout */
+    rec->pos.x = x;
+    *(s16 *)((u8 *)rec + 0x90) = x; /* PS1-layout */
+    rec->pos.y = y;
+    *(s16 *)((u8 *)rec + 0x92) = y; /* PS1-layout */
+    rec->pos.z = z;
+    *(s16 *)((u8 *)rec + 0x94) = z; /* PS1-layout */
     m->fix2 = m->fix;
     m->pos2 = m->pos;
     rec->fCC = ratan2(*D_800B51C4 - rec->pos.x, *D_800B51C8 - rec->pos.z);
@@ -2750,9 +2750,9 @@ void func_801220D0(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
     StgPos *ang;
     StgFx *fx;
-    u16 temp_a0;
-    u16 temp_v0;
-    u16 temp_v1;
+    u16 z;
+    u16 x;
+    u16 y;
 
     if (func_80048EA4((u8 *)&m->pos, 0, 0, 0xFFFF) < -0x11) {
         func_800318D8((u8 *)rec);
@@ -2764,15 +2764,15 @@ void func_801220D0(StgRec *rec) {
     m->fix.x = m->fix.x + (s32)((u32)ang->x << 0xC);
     m->fix.y = m->fix.y + (s32)((u32)ang->y << 0xC);
     m->fix.z = m->fix.z + (s32)((u32)ang->z << 0xC);
-    temp_v0 = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */
-    temp_v1 = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
-    temp_a0 = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
-    m->pos.x = temp_v0;
-    *(s16 *)((u8 *)rec + 0xAC) = temp_v0; /* PS1-layout */
-    m->pos.y = temp_v1;
-    rec->fAE = temp_v1;
-    m->pos.z = temp_a0;
-    rec->fB0 = temp_a0;
+    x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */
+    y = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
+    z = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
+    m->pos.x = x;
+    *(s16 *)((u8 *)rec + 0xAC) = x; /* PS1-layout */
+    m->pos.y = y;
+    rec->fAE = y;
+    m->pos.z = z;
+    rec->fB0 = z;
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 5;
