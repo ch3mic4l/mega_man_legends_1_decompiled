@@ -37,6 +37,7 @@ typedef struct {
     int loop_valid, loop_left;
     int state, repeats;               /* 0 stopped, 1 playing, 2 paused; 0 repeats is infinite */
     s16 left, right;
+    u32 keyed;                        /* voices this score keyed on since SsSeqOpen: rule K's end mask [M] */
     Channel channel[16];
 } Track;
 typedef struct {
@@ -187,7 +188,7 @@ s16 SsSepOpen(u32 addr, s16 bank, s16 count) {
 }
 
 static int clamp(int x, int hi) { return x < 0 ? 0 : x > hi ? hi : x; }
-/* D9 S13 rules P/R (docs/sound-d9-alloc.md). [P] fixture-measured: the fine tune (the tone's plus the call's, 1/128 semitone each)
+/* D9 S13 rules P/R (docs/sound-d9-alloc.md). [M] Redux fixtures: the fine tune (the tone's plus the call's, 1/128 semitone each)
  * is kept to 1/16 semitone (>> 3) and raises the pitch, its carry past 16 adding a semitone; the step is floor(4096*2^(i/192))
  * for the 1/16-semitone step i inside the octave, shifted by the octave (calc/12 - 5), a right shift truncating; 0x1000 at the
  * centre. [A] a calc below 0 floor-divides (no fixture reaches it). */
@@ -225,15 +226,16 @@ static void silence(int a, int s) {
         if (notes[v].active && notes[v].access == a && notes[v].sequence == s) off(v);
 }
 /* D9 rule K (docs/sound-d9-alloc.md): a sequence that stops (_SsSndPlay_8007013c, func_80070114, SsSeqClose / SsSepClose) or reaches
- * its end keys off the library's whole partition, voices 0..limit-1 (0x7fff in the game), sounding or not, not only its own notes
- * [M: the Redux capture's library tick writes SpuSetKey(0, 0x7FFF) after the game's stop at -84, after the stop, close and play at
- * frame 0 (+1, nothing sounding) and at the end of the sequence (+440)]. A stop from the game reaches the SPU at the next tick, as
+ * its end keys off every voice the score has keyed on since it was opened, sounding or not, and the mask is kept after the key off
+ * [M: Redux fixtures nm0 0xF, A5 0x1FFF, A2-A4 0x7FFF at the end and again at the close; the capture's SpuSetKey(0, 0x7FFF) after
+ * the game's stop at -84, at frame 0 (+1, the stopped menu music had keyed all 15 voices) and at the end (+440)]. A stop from the game reaches the SPU at the next tick, as
  * SsUtKeyOffV does (libspu.c, pc_snd_spu_key_off); the end, found inside a tick, is written at once with the tick's note offs.
- * [A] a loop rewind and a pause key off only the sequence's own notes (silence). */
+ * [A] a loop rewind and a pause key off only the sequence's own notes (silence), and a rewind keeps the mask. */
 static int in_tick;  /* pc_snd_seq_in_tick: set while seq_tick dispatches */
 static void release_all(int a, int s) {
-    int v, limit = clamp(pc_snd_reserved_voices(), PC_SPU_VOICES);
-    u32 mask = limit >= 32 ? 0xFFFFFFFFu : (1u << limit) - 1;
+    int v;
+    Track *t = track(a, s);
+    u32 mask = t ? t->keyed : 0;
     for (v = 0; v < PC_SPU_VOICES; v++)
         if (notes[v].active && notes[v].access == a && notes[v].sequence == s) {
             mask |= 1u << v;
@@ -254,12 +256,12 @@ static void note_off(int a, int s, int ch, int key) {
  * (rule A, docs/sound-d9-alloc.md):
  *  1. the lowest free voice, never one a sequence holds or SsUtKeyOnV keyed [M: the 81 music key ons of the scripted capture never
  *     land on a keyed voice nor skip a never-used one; 10 of them pass over a lower voice released earlier, whose tail had not ended];
- *  2. [A] else steal the voice with the lowest current envelope level, held or releasing alike (a just-keyed voice still in its
- *     attack goes before older sustained ones, and a releasing voice at a high level is passed over), then the one keyed on first,
- *     then the lowest; a voice keyed on in this same tick is never taken (its envelope has not started; replay group 9, fixture
- *     A1's chords; fixture A5: 16 notes in one tick key fewer voices and the rest are dropped); a held voice whose tone priority
- *     (VAB tone byte +0) is above the new note's is never taken, and a lower priority goes first [?: the fixtures' tones are all
- *     priority 0]; with no candidate the new note is dropped. */
+ *  2. [M: Redux fixtures A1-A5, replay groups] else steal the voice with the lowest current envelope level, held or releasing
+ *     alike (a just-keyed voice still in its attack goes before older sustained ones, and a releasing voice at a high level is
+ *     passed over), then the one keyed on first, then the lowest; a voice keyed on in this same tick is never taken (its envelope
+ *     has not started; replay group 9, fixture A1's chords); a held voice whose tone priority (VAB tone byte +0) is above the
+ *     new note's is never taken, and a lower priority goes first [?: the fixtures' tones are all priority 0]; with no candidate
+ *     the new note is dropped. */
 static int voice_free(int v) {
     PcSpuVoiceState st = pc_spu_voice_state(v);
     return st.phase == PC_SPU_PHASE_OFF || (st.phase == PC_SPU_PHASE_RELEASE && st.envx == 0);
@@ -304,6 +306,7 @@ static void note_on(int a, int s, int ch, int key, int velocity) {
         parameters(&notes[v]);
         if (pc_spu_voice_set(v, &notes[v].params)) { notes[v].active = 0; continue; }
         pc_spu_key_on(1u << v);
+        t->keyed |= 1u << v;
     }
 }
 /* D9 S11 SsUtKeyOnV / SsUtKeyOffV (libsnd.c). [A] the voice leaves any sequence that held it (that sequence's later key off no
