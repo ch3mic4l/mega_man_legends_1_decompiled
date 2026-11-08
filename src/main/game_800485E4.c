@@ -9319,7 +9319,7 @@ void func_8005D298(u8 *rec, s32 x, s32 y, u32 size) {
 }
 
 /* Draws the 2D sprite record `rec` like func_8005D298 (a POLY_FT4 at the offset (x, y), `size` overriding the on-screen size), but with the colour word `extra` (its low 24 bits: red, green, blue)
- * instead of the record's own. The reads of the texture page before the sums and of the display buffer pointer after the vertex stores are the order the permuter found. */
+ * instead of the record's own. As in the asm, the texture page is read before the sums and the display buffer pointer before the right-edge x and texture page stores. */
 #ifdef NON_MATCHING
 void func_8005D39C(u8 *rec, s32 x, s32 y, u32 size, u32 extra) {
     u16 page;
@@ -9357,11 +9357,9 @@ void func_8005D39C(u8 *rec, s32 x, s32 y, u32 size, u32 extra) {
     y1 = y0 + h;
     p->x0 = x0;
     p->y0 = y0;
-    p->x1 = x1;
     p->y1 = y0;
     p->x2 = x0;
     p->y2 = y1;
-    p->x3 = x1;
     p->y3 = y1;
     p->u1 = u + tw;
     p->v1 = v;
@@ -9370,8 +9368,10 @@ void func_8005D39C(u8 *rec, s32 x, s32 y, u32 size, u32 extra) {
     disp = D_80098934;
     p->u3 = u + tw;
     p->v3 = v + th;
-    p->tpage = page;
     db = PS1_P(DispBuf, *disp);
+    p->x1 = x1;
+    p->x3 = x1;
+    p->tpage = page;
     addPrim(&db->ot, p);
 }
 #else
