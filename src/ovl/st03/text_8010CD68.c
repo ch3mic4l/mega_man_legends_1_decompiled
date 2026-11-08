@@ -743,31 +743,31 @@ void func_80051B68(u8 *, s32, s32, u32);
 /* Per-frame update: fAD = fAC; pos2/fix2/rot2 = pos/fix/rot; f15E = 0x4210; the halfword at +0x34A = rand(); calls the handler that D_8011714C holds at f09.
  * When mask 0x01 of the StgSub flags at +0x348 is set, f09 and the halfword at state (state and f0B) are cleared and mask 0x01 is dropped. Then, if fAC changed since the copy:
  * func_800322A8(rec, fAC, 0), else func_80032488(rec). With f00 mask 0x02 set: func_8002C8CC(rec, 0x30, 0x200, 0). Last: func_80051B68(rec, 3, -1, 0). */
-void func_8010DAE8(StgRec *arg0) {
-    u8 temp_a1;
+void func_8010DAE8(StgRec *rec) {
+    u8 anim;
 
-    arg0->fAD = (u8) arg0->fAC;
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    arg0->f15E = 0x4210;
-    *(s16 *)((u8 *)arg0 + 0x34A) = rand(); /* PS1-layout */
-    PS1_FN(StgFn, D_8011714C[arg0->f09])(arg0);
-    if (((StgSub *)((u8 *)arg0 + 0x348))->flags & 1) { /* PS1-layout: StgSub view at +0x348 */
-        arg0->f09 = 0;
-        *(u16 *)&arg0->state = 0;
-        ((StgSub *)((u8 *)arg0 + 0x348))->flags = ((StgSub *)((u8 *)arg0 + 0x348))->flags & 0xFFFE; /* PS1-layout: StgSub view at +0x348 */
+    rec->fAD = (u8) rec->fAC;
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
+    rec->f15E = 0x4210;
+    *(s16 *)((u8 *)rec + 0x34A) = rand(); /* PS1-layout */
+    PS1_FN(StgFn, D_8011714C[rec->f09])(rec);
+    if (((StgSub *)((u8 *)rec + 0x348))->flags & 1) { /* PS1-layout: StgSub view at +0x348 */
+        rec->f09 = 0;
+        *(u16 *)&rec->state = 0;
+        ((StgSub *)((u8 *)rec + 0x348))->flags = ((StgSub *)((u8 *)rec + 0x348))->flags & 0xFFFE; /* PS1-layout: StgSub view at +0x348 */
     }
-    temp_a1 = arg0->fAC;
-    if (arg0->fAD != temp_a1) {
-        func_800322A8((u8 *)arg0, (s32) temp_a1, 0);
+    anim = rec->fAC;
+    if (rec->fAD != anim) {
+        func_800322A8((u8 *)rec, (s32) anim, 0);
     } else {
-        func_80032488(arg0);
+        func_80032488(rec);
     }
-    if (arg0->f00 & 2) {
-        func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+    if (rec->f00 & 2) {
+        func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
     }
-    func_80051B68((u8 *)arg0, 3, -1, 0);
+    func_80051B68((u8 *)rec, 3, -1, 0);
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
