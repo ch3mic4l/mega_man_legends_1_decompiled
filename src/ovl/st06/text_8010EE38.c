@@ -65,7 +65,6 @@ void func_8010EE38(StgRec *actor) {
 /* Initialises the record: ORs 2 into f00, func_8002F9C4(record, 0), f158 = 0x02000200, the word at +0x15C = 0x200,
  * f15E = 0x4210, f78 = 0, pos.y = func_80048E6C(record) with f20 (+0x20) = pos.y << 16, f10 (+0x10) = &D_801251F8, f6E, fB0,
  * fB2 and fAC = 0, fAD = 0xFF. */
-#ifdef NON_MATCHING
 void func_8010EF94(StgRec *r) {
     s16 ypos;
 
@@ -85,9 +84,6 @@ void func_8010EF94(StgRec *r) {
     r->fAC = 0;
     r->fAD = 0xFF;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010EE38", func_8010EF94);
-#endif
 
 extern s32 D_8012BA40[4];
 /* Returns 1 when D_800B5334 equals the record's address, else 0. On 1: f64 (+0x64) = |func_80031BEC(pos, Player_work pos,
