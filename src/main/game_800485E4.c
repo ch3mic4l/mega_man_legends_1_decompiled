@@ -9128,7 +9128,7 @@ extern u16 D_8008D640[], D_8008D668[];
  * added to y): sets bit 1 of D_80098B18, draws D_8008D610, then, from Player_work (+0x170 selects the record,
  * its byte +0x4F5 the entry of D_80089EAC's table, its halfword +0x4FA the second quantity) the filled part of the bar: D_8008D638 and its successor for the
  * remainder, D_8008D660 for the value, D_8008D674 when the entry is 0x7FFF; and D_8008D624 at the end. */
-void func_8005CCF4(u8 *rec) {
+void func_8005CCF4(u8 *arg0) {
     s32 x, y, h, v, x2;
     s32 i, r, t, sh;
     u8 *p;
@@ -9138,15 +9138,15 @@ void func_8005CCF4(u8 *rec) {
 
     D_80098B18 |= 2;
     x = 0x118;
-    if (rec[0xE] != 0) {
-        x = *(s16 *)(rec + 0x14); /* PS1-layout */
-        y = *(s16 *)(rec + 0x16);
+    if (arg0[0xE] != 0) {
+        x = *(s16 *)(arg0 + 0x14); /* PS1-layout */
+        y = *(s16 *)(arg0 + 0x16);
     } else {
         y = 0xBE;
     }
     h = 0;
-    if (rec[0xD] != 0) {
-        h = *(s16 *)(rec + 0x1A);
+    if (arg0[0xD] != 0) {
+        h = *(s16 *)(arg0 + 0x1A);
     }
     x2 = x;
     func_8005D298(D_8008D610, x2, y, 0);
