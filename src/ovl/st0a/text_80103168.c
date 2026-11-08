@@ -272,7 +272,7 @@ void func_80103384(StgRec *r, u8 *owner_bytes, s16 *counters) {
             *counters = (u16) *counters + 1;
             return;
         }
-        owner_bytes[7] = 1;
+        owner_bytes[7] = 1; /* PS1-layout: owner byte block +7 */
         *counters = 0;
         r->f09 = 0;
         r->f08++;
