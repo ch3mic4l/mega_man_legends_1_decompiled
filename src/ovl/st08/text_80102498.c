@@ -2768,7 +2768,6 @@ void func_80107560(StgRec *r) {
  * sets f158 and the word at +0x15C to 0x02000200 and 0x200, f15E = 0x4210, f78 = 0. Sets pos.y
  * and f20 (<< 16) from func_80048E6C(rec), clears f6E, fB0 and fB2, calls func_800322A8(rec, 2,
  * 0) and sets state = 0. */
-#ifdef NON_MATCHING
 void func_80107620(StgRec *r) {
     s16 y;
 
@@ -2776,11 +2775,9 @@ void func_80107620(StgRec *r) {
     r->f58 = 0;
     r->f64 = 0x80;
     r->f00 |= 2;
-    /* PS1-layout: +0x3 */
-    func_8002F9C4((u8 *)r, (u8 *)r + 3);
+    func_8002F9C4((u8 *)r, &r->f03);
     r->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
     r->f78 = 0;
     y = func_80048E6C((u8 *)r);
@@ -2792,9 +2789,6 @@ void func_80107620(StgRec *r) {
     func_800322A8((u8 *)r, 2, 0);
     r->state = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80107620);
-#endif
 
 extern u32 D_80113AF8[];
 
