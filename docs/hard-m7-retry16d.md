@@ -26,8 +26,37 @@ None was promoted. A function's figure is "MATCH" when its kept device C matches
 
 ## Already exhausted (no new ruling since their last round)
 
-- 260 B x 4 (st0a `func_8010B444` 7, st0c `func_801083C4` 8, st11 `func_80106D00` 7): only the a0/s0 register choice is left. The farm permuter found nothing (families10, retry8b).
+- 260 B x 3 in the pool (st0a `func_8010B444` 7, st0c `func_801083C4` 8, st11 `func_80106D00` 7): only the a0/s0 register choice is left. The farm permuter found nothing (families10, retry8b).
 - st16 `func_80100A7C` (14): the closer forms need D4 plus an early player pointer (stageasm46/51). Byte flags with a late read regress to 28 lines and 164 B.
-- support `func_801D8490` (8), shl_05 `func_800D935C` / st0a `func_80112638` (38), st12 `func_801019EC` (23), st11 `func_8010011C` (6), the 644 B family (st0a `func_80101F80`, st0c `func_80101E90`, st11 `func_801007CC`, 7 each), the 716 B family (st0a `func_8010B0A8` 22, st0c `func_80108028` 16, st11 `func_80106964` 16) and the other 54 "other" rows in the scratch census: each has five or more earlier rounds in `docs/hard*.md`, and none of their forms is reopened by a 11-01..04 ruling.
+- The 36 functions in the table below: each has earlier rounds in `docs/hard*.md`, and no 11-01..04 ruling reopens any of their forms. Line counts are only given where the earlier entry gives them.
+
+| Unit | Function | Earlier entry (file, round) | Why no allowed form remains |
+|---|---|---|---|
+| support | `func_801D8490` (8) | `hard-m7-solsw70.md` (also swfix15, swfix18, leftover1, stageasm54) | OT base/index operand allocation. The inline, cursor, head/tail and argument-order forms were all tried before. |
+| shl_05, st0a | `func_800D935C`, `func_80112638` (38) | `hard-m7-retry14c.md` (also stagefam4, solsw68) | A same-asm family. The plain form leaves 38 lines; the forms that get closer are D2 devices. |
+| st12 | `func_801019EC` (23) | `hard-m7-solsw57.md` (also stagesingle2 r4/r5, solsw22, solsw52) | A private sp+0x10..0x1F frame gap. No single original sibling covers it (11-01 / 11-02 frame rules). |
+| st11 | `func_8010011C` (6) | `hard-m7-retry13b.md` | A copy of `Stg_entry_setup`. The F354 early pointer was refused on 11-03. |
+| st0a, st0c, st11 | 644 B family: `func_80101F80`, `func_80101E90`, `func_801007CC` (7 each) | `hard-m7-retry13b.md` | The `lhu; nop; addiu; sh` decrement is scheduled after the argument setup. The only score-0 form is the do{}while(0) duplicated if/else, a device (11-03). The store reorder (score 240) is not covered by the 11-01 rule and still does not match. |
+| st0a, st0c, st11 | 716 B family: `func_8010B0A8` (22), `func_80108028` (16), `func_80106964` (16) | `hard-m7-solsw126.md` (also retry8b, retry13b) | The computed heading is held in a local before the call. Inlining it was tried, and no ruling allows the local. |
+| shl_04 | `func_800D8AE4` | `hard-m7-retry13d.md` (also farmhits22, stageasm26, stageasm46) | The matrix sits at a different frame offset (0x60 against 0x48), and no sibling covers the frame pad (D5). |
+| shl_05 | `func_800D8928` | `hard-m7-retry13d.md` (also devsweep1, farmhits22, stageasm46) | The flags byte at +0 is loaded and stored back unchanged. Only a self-assignment produces that, which is the D2 device. |
+| shl_06 | `func_800D8854` | `hard-m7-solsw56.md`, `hard-m7-retry13d.md` | Register allocation and the order of the RNG call and the allocation. The scalar aim needs the 0x60 frame, and no sibling covers it. |
+| shl_0d | `func_800D8988` | `hard-m7-solsw64.md` (also leftover1, solsw14, solsw27, solsw45) | The level pointer serves one field. A one-field pointer is refused, and the function has no second use. |
+| shl_0d | `func_800D8D08` | `hard-m7-solsw64.md` | Reusing the dead local for the tail length was tried and still misses (58 lines, 768 / 776 B). |
+| st04, st12 | 552 B family: `func_80103498`, `func_80102E44` | `hard-m7-solsw59.md`, `hard-m7-solsw62.md` (also solsw54, stagerule1, retry7c) | The wait-table address is held across opaque calls. That is still D7 / F354: 11-03 allows early loads only, not a held address. |
+| st04 | `func_80107264` | `hard-m7-solsw60.md` (also stageasm21, stagesingle1, solsw13, solsw39) | Its fresh round misses: 66 lines on the control, 46 at best (744 / 744 B), with no further allowed change. |
+| st0a, st0c, st11 | 316 B family: `func_8010AC9C`, `func_80107C1C`, `func_80106558` | `hard-m7-solsw126.md` (also smallasm2, stagefam3, retry13b) | The word clears over typed field pairs include +0x15C, a cast word store (D14, refused 11-04). The descriptor loads are also scheduled differently. |
+| st0a, st0c, st11 | 456 B family: `func_8010B548`, `func_801084C8`, `func_80106E04` | `hard-m7-solsw126.md` (also famport4, retry13b, solsw54) | Register allocation for the angle mask, plus a sub-pointer held for one use (D7). No ruling makes a mask or frame exception. |
+| st0a | `func_80110AC4`, `func_80110D60` (`text_8010F1F0` family) | `hard-m7-retry13d.md` (also stageasm44) | Register allocation, frame layout and packet-store scheduling differ across the whole family. |
+| st0c, st12, st1b | 424 B family: `func_80109974`, `func_80106F28`, `func_8010A380` | `hard-m7-solsw126.md` (also retry13a, stageasm56, retry7c, solsw54) | Allocation around the route turn, the copy and the call. No original sibling in the same overlay covers the new frame gap. |
+| st0f | `func_80103A74` | `hard-m7-retry13a.md` | A saved tail pointer with a single use is refused. There is no second distinct tail field and no qualifying typed pass. |
+| st12, st1b | 472 B family: `func_80105DA0`, `func_80107DCC` | `hard-m7-retry13a.md` | A zero is kept in `s2` and added to the heading. That is the refused always-zero arithmetic device, and the function has no loop for the named-constant rule. |
+| st15 | `func_801003A0` | `hard-m7-solsw5.md` (also lockmask1, retry10b, retry10c) | The only matching cast is the f38 union form, which was refused on 11-03. |
+| support | `func_801D9C74` | `hard-m7-solsw70.md` (also stageasm54, leftover1, solsw12, solsw36, solsw53) | A large renderer that is sensitive to aliasing. The typed record, accessor and allocation forms were all tried before. |
+| support | `func_801DA7DC` | `hard-m7-solsw70.md` | A renderer whose misses are register allocation and aliasing. An explicit quad, named constants, inline helpers and consumed-extent reuse were all tried. |
+
+## Count
+
+The pool has 142 unique functions: 100 in the groups closed by a ruling, 2 tried here, 4 in the first two exhausted entries and 36 in the table. No function sits in two groups. `Stg_near_actor_init` and `Stg_entry_setup` each count once per unit (8 units each). The st10 copy of the 260 B family is outside the pool. An earlier draft of this file spoke of "54 other" rows in the scratch census. That figure was wrong: 25 pool functions are named nowhere else in this file, and with the 11 named before them the table has 36.
 
 No farm permuter run was spent: no function came within reach under an allowed form.
