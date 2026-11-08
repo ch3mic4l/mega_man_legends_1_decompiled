@@ -308,6 +308,7 @@ void func_8010DAE0(StgRec *r) {
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     m->rot.x = 0;
     m->rot.z = 0;
+    /* m->pos.x and m->pos.y are read again for pos2, not cached: a local changes 59 / 37 differing lines, 276 -> 272 B */
     m->fix.x = (s32)((u32)m->pos.x << 16);
     m->fix.y = (s32)((u32)m->pos.y << 16);
     r->f78 = 0;
@@ -315,16 +316,17 @@ void func_8010DAE0(StgRec *r) {
     r->f44 = 0;
     r->f46 = 0;
     r->f15E = 0x4210;
+    /* m->pos.z read again for pos2, not cached: a local changes 35 differing lines, 276 -> 272 B */
     m->fix.z = (s32)((u32)m->pos.z << 16);
-    m->pos2.y = (u16)m->pos.y;
-    m->pos2.z = (u16)m->pos.z;
-    m->rot2.x = (u16)m->rot.x;
-    m->rot2.y = (u16)m->rot.y;
-    m->rot2.z = (u16)m->rot.z;
+    m->pos2.y = m->pos.y;
+    m->pos2.z = m->pos.z;
+    m->rot2.x = m->rot.x;
+    m->rot2.y = m->rot.y;
+    m->rot2.z = m->rot.z;
     m->fix2.x = m->fix.x;
     m->fix2.y = m->fix.y;
     m->fix2.z = m->fix.z;
-    m->pos2.x = (u16)m->pos.x;
+    m->pos2.x = m->pos.x;
     r->f48 = 0;
     r->f4C = 0;
     r->f4E = 0;
@@ -333,7 +335,7 @@ void func_8010DAE0(StgRec *r) {
     r->f64 = 0x80;
     func_800322A8((u8 *)r, (s8)r->f0E, 0);
     r->f0D = 0;
-    r->f08 = (u8)(r->f08 + 1);
+    r->f08 = r->f08 + 1;
 }
 
 /* When D_800B5334 equals the record's address: clears D_800B5334, clears mask 0x02 of the player's f00, ORs 0x80 into its byte +0xBD,
@@ -399,19 +401,21 @@ void func_8010DD70(StgRec *rec) {
     rec->f78 = 0;
     rec->f44 = 0;
     rec->f46 = 0;
+    /* m->pos.x and m->pos.y are read again for pos2, not cached: a local changes 60 / 38 differing lines, 280 -> 276 B */
     m->fix.x = (s32)((u32)m->pos.x << 16);
     m->fix.y = (s32)((u32)m->pos.y << 16);
-    m->pos2.y = (u16)m->pos.y;
+    m->pos2.y = m->pos.y;
     rec->f15E = 0x4210;
+    /* m->pos.z read again for pos2, not cached: a local changes 35 differing lines, 280 -> 276 B */
     m->fix.z = (s32)((u32)m->pos.z << 16);
-    m->pos2.z = (u16)m->pos.z;
-    m->rot2.x = (u16)m->rot.x;
-    m->rot2.y = (u16)m->rot.y;
-    m->rot2.z = (u16)m->rot.z;
+    m->pos2.z = m->pos.z;
+    m->rot2.x = m->rot.x;
+    m->rot2.y = m->rot.y;
+    m->rot2.z = m->rot.z;
     m->fix2.x = m->fix.x;
     m->fix2.y = m->fix.y;
     m->fix2.z = m->fix.z;
-    m->pos2.x = (u16)m->pos.x;
+    m->pos2.x = m->pos.x;
     rec->f48 = 0;
     rec->f4C = 0;
     rec->f4E = 0;
@@ -419,7 +423,7 @@ void func_8010DD70(StgRec *rec) {
     rec->f64 = 0x80;
     func_800322A8((u8 *)rec, (s8)rec->f0E, 0);
     rec->f0D = 0;
-    rec->f08 = (u8)(rec->f08 + 1);
+    rec->f08 = rec->f08 + 1;
 }
 
 /* Adds func_80031D5C(D_8012BA30, f56, f64) to f56 (& 0xFFF). When that result is 0 as an s16 and func_8003A13C() == 0:
@@ -547,19 +551,21 @@ void func_8010E234(StgRec *rec) {
     rec->f78 = 0;
     rec->f44 = 0;
     rec->f46 = 0;
+    /* m->pos.x and m->pos.y are read again for pos2, not cached: a local changes 60 / 38 differing lines, 280 -> 276 B */
     m->fix.x = (s32)((u32)m->pos.x << 16);
     m->fix.y = (s32)((u32)m->pos.y << 16);
-    m->pos2.y = (u16)m->pos.y;
+    m->pos2.y = m->pos.y;
     rec->f15E = 0x4210;
+    /* m->pos.z read again for pos2, not cached: a local changes 35 differing lines, 280 -> 276 B */
     m->fix.z = (s32)((u32)m->pos.z << 16);
-    m->pos2.z = (u16)m->pos.z;
-    m->rot2.x = (u16)m->rot.x;
-    m->rot2.y = (u16)m->rot.y;
-    m->rot2.z = (u16)m->rot.z;
+    m->pos2.z = m->pos.z;
+    m->rot2.x = m->rot.x;
+    m->rot2.y = m->rot.y;
+    m->rot2.z = m->rot.z;
     m->fix2.x = m->fix.x;
     m->fix2.y = m->fix.y;
     m->fix2.z = m->fix.z;
-    m->pos2.x = (u16)m->pos.x;
+    m->pos2.x = m->pos.x;
     rec->f48 = 0;
     rec->f4C = 0;
     rec->f4E = 0;
@@ -567,7 +573,7 @@ void func_8010E234(StgRec *rec) {
     rec->f64 = 0x80;
     func_800322A8((u8 *)rec, (s8)rec->f0E, 0);
     rec->f0D = 0;
-    rec->f08 = (u8)(rec->f08 + 1);
+    rec->f08 = rec->f08 + 1;
 }
 
 s32 func_8010EB68(void);
