@@ -1397,7 +1397,12 @@ void func_8010A1EC(StgRec *r) {
 extern u32 D_80118088[3];
 void Stg_row_prims_emit(u8 *obj);
 extern u32 D_8011807C[3];
-/* The same function as st0a's func_80110438 (identical asm: tools/families.py). */
+/* Calls func_80049C24(rec); a nonzero result goes to func_80037738 with D_80118088[f0D]. A nonzero
+ * result or mask 0x02000000 in f9C sets f0B = 0x18, adds 1 to f08 and calls func_8001A050(0xF2, &pos).
+ * Otherwise f0C >= 0 copies pos into +0x90 and the trail +0xD4..+0xFC and returns; f0C < 0 counts f0B
+ * down (0 calls func_800318D8), else steers +0xA4 with func_80033F04, moves, emits and shifts the trail.
+ * Then f00 mask 1 calls func_800341BC, and f9C is cleared.
+ * The same function as st0a's func_80110438 (identical asm: tools/families.py). */
 void func_8010A298(StgRec *rec) {
     SVECTOR vec;
     StgPos pt;
@@ -1812,7 +1817,11 @@ extern s8 D_800C356C;
 extern s8 D_800C356D[];
 extern u8 D_800C3570;
 void func_80042314(u8 *);
-/* The same function as st05's func_8012356C (identical asm: tools/families.py). */
+/* Runs only while mask 0x08000000 of D_80098A58 is clear. f09 0 calls func_80017C30(0xA); f09 1 sets
+ * D_800C356C to 1 and stores constants in D_800C3560..D_800C3571 and D_800C1B89/D_800C1B8A; both add 1
+ * to f09. Past that, when D_800C356C is 2 and D_80098A72 is 0, adds 1 to D_800C356C and calls
+ * func_80042314(D_800B51B0).
+ * The same function as st05's func_8012356C (identical asm: tools/families.py). */
 void func_8010B340(u8 *h) {
     if (!(D_80098A58 & 0x08000000)) {
         if (((StgRec *)h)->f09 == 0) {
