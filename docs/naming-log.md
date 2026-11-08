@@ -4900,3 +4900,31 @@ Naming pass on main `func_8001246C` (FUNCTIONAL, the crash screen), from BASE `9
 says what the screen shows and how the pad drives it. The function keeps its `func_` name: its role is certain, but no Capcom
 name is attested and a rename would reach `tests/test_decompile.py` and five docs for no reader gain; `CRASH_PRIM_BUF` names
 its primitive banks in `include/memmap.h`. Its locals were given readable names when the C was written, so none was renamed.
+
+## m7-names52 r1
+
+Naming pass on st0d, then st14, then st0b, from BASE `6446a43bf` (branch swfix; no master merge). Every MATCHING and FUNCTIONAL
+function in the files this task could touch already had a comment, so none was added, and no function, global or field was
+renamed. Locals and parameters still named `argN` / `temp_*` / `spNN` were renamed in 19 functions. Each file's comment-stripped
+tokens match BASE except for the renamed identifiers, `make check` is byte-identical, and no file's extentlint result changed
+except for the `/* PS1-layout */` tags extentlint asked for on the touched lines.
+
+| Overlay | Function | Renames |
+| --- | --- | --- |
+| `st0d` | `func_80100DF0` | `arg0` → `rec`, `temp_v1` → `phase` |
+| `st0d` | `func_80101110`, `func_801011BC`, `func_801011C4`, `func_80101BE0`, `func_80101BE8`, `func_80101C64`, `func_80101D3C` | `arg0` → `rec` |
+| `st0d` | `func_8010288C` | `arg0` → `obj`, `arg1` → `scripts` |
+| `st0d` | `func_801036E0` | `arg0` → `rec`, `arg1` → `cur` |
+| `st0d` | `func_80104184` | `arg0` → `rec`, `arg1` → `unused`, `sp10` → `scale`, `temp_s1` → `mtx`, `temp_s2` → `sub` |
+| `st14` | `func_8010178C`, `func_80105FC4`, `func_801061B4`, `func_80106568` | `arg0` → `rec` |
+| `st14` | `func_801035A8` | `arg0` → `rec`, `temp_v0` → `angle` |
+| `st14` | `func_80100A54` | `arg0` → `rec`, `temp_v1` → `phase` |
+| `st14` | `func_80100B88` | `arg0` → `rec` |
+| `st14` | `func_801010A8` | `arg0` → `rec`, `temp_a0` → `obj` |
+
+Skipped: st0d `text_80104C9C.c`; the lane4 functions in st0d `text.c` (`func_80102168`, `func_80102B14`, `func_80103474`,
+`func_8010390C`; the comments of the first and last still mention `arg` names); st14 `text_80106850.c`, `text_80108290.c`,
+`text_8010CB98.c` (decomp); all of st0b (`text_80116A88.c` decomp; `text.c`, `text_80101270.c`, `text_8010A110.c`,
+`text_80118D40.c` lane4). Six extentlint hits on the touched st0d lines predate this task and need a code change (a typed view
+or a `PL_WORK *` local), so they are left for a code task: `func_80100DF0` and `func_80104184` (word views past `f0C` / `fBC`),
+and `D_800B51B0[0]` in `func_80100DF0`, `func_80101BE8`, `func_80101C64`, `func_80101D3C`.
