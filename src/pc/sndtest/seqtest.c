@@ -129,13 +129,13 @@ static void pitches_ranges_controls(void) {
     /* Live pan and sequence stereo gains, no other attenuation. */
     setup();bank();seq(AT,short_events,sizeof(short_events),60,1000000);EQ(SsSeqOpen(AT,0),0);SsSeqPlay(0,1,1);ticks(1);
     func_80070694(0,0,0,64);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.vol_l,0);EQ(p.vol_r,llround(16383.0*64/127));
-    /* No reservation drops notes; a full reservation steals (S11 rule 3 [A]: the new note of equal priority takes the oldest), and
-     * an off of a key the voice no longer plays leaves it alone. */
+    /* No reservation drops notes; a full reservation never takes a voice keyed in the same tick (rule A, fixture A5: the note is
+     * dropped), and a later note takes the released voice. */
     {
         static const u8 full[]={0,0x90,60,127,0,61,127,2,60,0,0,62,127,2,0xFF,0x2F,0};
         setup();bank();SsSetReservedVoice(0);seq(AT,full,sizeof(full),60,1000000);
         EQ(SsSeqOpen(AT,0),0);SsSeqPlay(0,1,1);ticks(1);EQ(pc_snd_seq_voice(0,&p),0);
-        SsSetReservedVoice(1);SsSeqPlay(0,1,1);ticks(1);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.pitch,llround(4096*pow(2,1.0/12)));
+        SsSetReservedVoice(1);SsSeqPlay(0,1,1);ticks(1);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.pitch,4096);
         EQ(pc_snd_seq_voice(1,&p),0);ticks(1);EQ(pc_snd_seq_voice(0,&p),1);
         EQ(p.pitch,llround(4096*pow(2,2.0/12)));
     }
@@ -378,8 +378,8 @@ static void allocation(void) {
 
     /* (Each score starts at delta 1: the first tick dispatches time 0 and time 1 alike.)
      * Lowest free and the reservation boundary: 15 notes at once take voices 0..14 in order, none of 15..23. Next tick an off then
-     * an on reuse the voice the off freed (rule 1); the tick after, a 16th note steals the oldest held voice (rule 3, equal
-     * priority), voice 1, not voice 0 that was keyed later. */
+     * an on reuse the voice the off freed (rule 1); the tick after, a 16th note steals the oldest held voice (rule 2: equal
+     * envelopes, then the earlier key on), voice 1, not voice 0 that was keyed later. */
     n=0;
     for(i=0;i<15;i++){ev[n++]=i?0:1;ev[n++]=0x90;ev[n++]=60+i;ev[n++]=127;}
     ev[n++]=1;ev[n++]=0x90;ev[n++]=60;ev[n++]=0;ev[n++]=0;ev[n++]=0x90;ev[n++]=75;ev[n++]=127;
@@ -418,7 +418,27 @@ static void allocation(void) {
         ticks(1);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.pitch,semis(5));EQ(pc_snd_seq_voice(1,&p),0);
     }
 
-    /* Priority order (rule 3): program 0's tone priority 5, program 5's 3; two voices. A priority-5 note steals the priority-3
+    /* Rule A (fixtures A1-A3): ADSR 280Fh/1FCCh (psx-spx: linear attack shift 0Ah, +14 a sample, about 2,340 samples to 7FFFh;
+     * sustain level Fh that never steps; linear release, -8 every 2 samples); three voices. Voice 0 sustains at 7FFFh and voice 1
+     * is still in its attack when two notes key in one tick: the first takes free voice 2, the second steals voice 1, the lowest
+     * envelope, over the older sustained voice 0, and never voice 2 keyed in that same tick. Next tick voice 0 is released at
+     * 7FFFh and a note steals voice 1 again: voices 1 and 2 tie on envelope and key-on tick, the lower index goes, and the
+     * releasing voice at a high level is passed over. */
+    {
+        static const u8 env[]={1,0x90,60,127, 1,0x90,62,127, 1,0x90,64,127, 0,0x90,65,127, 1,0x90,60,0, 0,0x90,67,127,
+            8,0xFF,0x2F,0};
+        setup();bank_with(0x280F,0x1FCC,0,0);SsSetReservedVoice(3);seq(AT,env,sizeof(env),60,1000000);
+        EQ(SsSeqOpen(AT,0),0);SsSeqPlay(0,1,1);
+        ticks(1);render(4000);st=pc_spu_voice_state(0);EQ(st.phase,PC_SPU_PHASE_SUSTAIN);EQ(st.envx,0x7FFF);
+        ticks(1);render(500);st=pc_spu_voice_state(1);EQ(st.phase,PC_SPU_PHASE_ATTACK);EQ(st.envx>0&&st.envx<0x7FFF,1);
+        ticks(1);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.pitch,4096);EQ(pc_snd_seq_voice(1,&p),1);EQ(p.pitch,semis(5));
+        EQ(pc_snd_seq_voice(2,&p),1);EQ(p.pitch,semis(4));
+        render(256);EQ(pc_spu_voice_state(1).envx,pc_spu_voice_state(2).envx);EQ(pc_spu_voice_state(1).envx<0x7FFF,1);
+        ticks(1);st=pc_spu_voice_state(0);EQ(st.phase,PC_SPU_PHASE_RELEASE);EQ(st.envx,0x7FFF);EQ(pc_snd_seq_voice(0,&p),0);
+        EQ(pc_snd_seq_voice(1,&p),1);EQ(p.pitch,semis(7));EQ(pc_snd_seq_voice(2,&p),1);EQ(p.pitch,semis(4));
+    }
+
+    /* Priority order (rule 2, [?]): program 0's tone priority 5, program 5's 3; two voices. A priority-5 note steals the priority-3
      * voice 1 though voice 0 is as old; a priority-3 note finds no voice at or below its priority and is dropped; a priority-5
      * note then steals the older of two equal voices, voice 0. */
     {

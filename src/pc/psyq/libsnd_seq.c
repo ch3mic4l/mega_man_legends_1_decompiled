@@ -219,13 +219,16 @@ static void note_off(int a, int s, int ch, int key) {
 }
 /* D9 S11 voice allocation, inside [0, limit) only (limit = SsSetReservedVoice, 15 in the game: the 0x7fff maintenance partition,
  * voices 15..23 belong to the game's own SpuSetKeyOnWithAttr sounds) [M]. A voice is free when its envelope has ended: phase off,
- * or a release at level 0 (psx-spx "SPU Volume and ADSR Generator": the release runs down to zero) [P]. Rules, in order:
+ * or a release at level 0 (psx-spx "SPU Volume and ADSR Generator": the release runs down to zero) [P]. Rules, in order
+ * (rule A, docs/sound-d9-alloc.md):
  *  1. the lowest free voice, never one a sequence holds or SsUtKeyOnV keyed [M: the 81 music key ons of the scripted capture never
  *     land on a keyed voice nor skip a never-used one; 10 of them pass over a lower voice released earlier, whose tail had not ended];
- *  2. [A] else the releasing voice with the lowest envelope, then the one keyed off first, then the lowest;
- *  3. [A] else steal the held voice with the lowest tone priority (VAB tone byte +0), then the one keyed on first, then the
- *     lowest, provided that priority is not above the new note's; otherwise the new note is dropped.
- * [A] no capture has more than 15 music voices at once, so rules 2 and 3 have no recorded key line (S2 fixture: 16 notes). */
+ *  2. [A] else steal the voice with the lowest current envelope level, held or releasing alike (a just-keyed voice still in its
+ *     attack goes before older sustained ones, and a releasing voice at a high level is passed over), then the one keyed on first,
+ *     then the lowest; a voice keyed on in this same tick is never taken (its envelope has not started; replay group 9, fixture
+ *     A1's chords; fixture A5: 16 notes in one tick key fewer voices and the rest are dropped); a held voice whose tone priority
+ *     (VAB tone byte +0) is above the new note's is never taken, and a lower priority goes first [?: the fixtures' tones are all
+ *     priority 0]; with no candidate the new note is dropped. */
 static int voice_free(int v) {
     PcSpuVoiceState st = pc_spu_voice_state(v);
     return st.phase == PC_SPU_PHASE_OFF || (st.phase == PC_SPU_PHASE_RELEASE && st.envx == 0);
@@ -242,19 +245,14 @@ static int pick(int limit, int priority) {
         if (!notes[v].active && !(busy >> v & 1u) && voice_free(v)) return v;
     for (v = 0; v < limit; v++) {
         u16 env;
-        if (notes[v].active || (busy >> v & 1u)) continue;
+        if ((busy >> v & 1u) || (notes[v].active && (notes[v].tone.priority > priority || notes[v].on_tick == sound_tick))) continue;
         env = pc_spu_voice_state(v).envx;
-        if (best < 0 || env < best_env || (env == best_env && older(notes[v].off_tick, notes[best].off_tick))) {
+        if (best < 0 || notes[v].tone.priority < notes[best].tone.priority ||
+            (notes[v].tone.priority == notes[best].tone.priority &&
+             (env < best_env || (env == best_env && older(notes[v].on_tick, notes[best].on_tick))))) {
             best = v;
             best_env = env;
         }
-    }
-    if (best >= 0) return best;
-    for (v = 0; v < limit; v++) {
-        if (!notes[v].active || (busy >> v & 1u) || notes[v].tone.priority > priority) continue;
-        if (best < 0 || notes[v].tone.priority < notes[best].tone.priority ||
-            (notes[v].tone.priority == notes[best].tone.priority && older(notes[v].on_tick, notes[best].on_tick)))
-            best = v;
     }
     return best;
 }
