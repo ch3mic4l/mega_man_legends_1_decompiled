@@ -354,35 +354,24 @@ void func_801028D0(u8 *entry, s32 color) {
 extern u8 D_8011AF44[];
 
 /* Fills a packet from func_8002D464(): word 1 = color - step * 0x10101, 2 = fA | fC << 16, 3 = id | 0x3D480000, 4 = fE, 5 = (id + 0x1F) | 0x4E0000, 6 = f8, 7 = id | 0x1F00, 8 = 8, 9 = (id + 0x1F) | 0x1F00; id = D_8011AF44[life >> 2]. */
-#ifdef NON_MATCHING
 void func_80102974(u8 *h, s32 color) {
     StgSpark *p = (StgSpark *)h; /* the table passes the spark entry */
     u32 id;
-    u32 e;
     u32 *packet;
-    u32 w;
 
     id = D_8011AF44[p->life >> 2];
     packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
     packet[1] = color - p->step * 0x10101;
     packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
-    /* device: carry temp across a store, refused 2026-11-02 */
-    e = p->fE;
+    packet[4] = p->fE;
+    /* Independent packet fields may be stored in this order (11-01 ruling). */
     packet[3] = id | 0x3D480000;
     packet[5] = (id + 0x1F) | 0x4E0000;
     packet[7] = id | 0x1F00;
     packet[9] = (id + 0x1F) | 0x1F00;
-    packet[4] = e;
-    /* NEEDED (formlint plain variants): cast (u16) removed: 1 differing lines.
-     */
-    /* device: carry temp across a store, refused 2026-11-02 */
-    w = (u16)p->f8;
+    packet[6] = (u16)p->f8; /* zero-extended: the plain s16 read would sign-extend */
     packet[8] = 8;
-    packet[6] = w;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101E74", func_80102974);
-#endif
 
 /* As func_80102974 (word 5 = (id + 0x1F) | 0x2E0000), but only while phase < 2. */
 #ifdef NON_MATCHING
