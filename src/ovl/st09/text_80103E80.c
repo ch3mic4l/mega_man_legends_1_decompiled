@@ -493,66 +493,57 @@ void func_80104838(StgRec *rec) {
 extern u8 D_8011DE98[];
 extern u8 D_8011DE8C[];
 s32 func_8004B414(u8 *);
-/* Per-frame state switch. State 0 sets state 1, fAC = 0xC, +0x330 = 0, clears mask 0x08 of the
- * flags halfword at +0x328 and, with mask 0x40 of f03, sets f44 = 8, the table pointer at +0x364 =
- * D_8011DE98, the counter at +0x32C = its first byte, +0x32A = 7 and +0x330 = byte 0xB of row
- * (+0x32E)*16 of entry f02 of D_80098844; without it f44 = 0x10, pointer D_8011DE8C and counter
- * its first byte. It then clears mask 0x04 of the flags when the halfword at +0x6E is <= 0, and
- * falls through. State 1 sets state 2 when the counter is negative (s16). State 2 decrements the
- * counter, sets f46 = (table byte [f0B + 1] - counter) * 8, calls func_8002FEA4(f44 * 16, f46 *
- * 16, 0) and stores func_8004B414's result at +0x370; it stops there when that is 0, clears f44 on
- * mask 0xF00 and, on mask 0x1000, calls func_8001A050(0xDE, pos), f0B += 2 and then either (f0B <
- * 0xA) state 1, fAC += 1, f44 = 8 or 0x10 by mask 0x40 of f03, counter = table byte [f0B] and
- * flags |= 0x08, or (+0x6E <= 0) flags |= 0x01, or state 3, fAC = 0x11, counter 0x12. State 3
- * decrements the counter; below 0 sets mask 0x09 of the flags and returns, else stores
- * func_80031BEC(pos, D_800B51C4, f56, 0x80) at +0x36C and adds it to f56 (& 0xFFF). */
+/* State handler stepping through a byte table of counts (D_8011DE98 with f44 = 8 when f03 has mask
+ * 0x40, else D_8011DE8C with f44 = 0x10). Case 2 counts the group's f04 down, moves with
+ * func_8002FEA4/func_8004B414 and on mask 0x1000 plays sound 0xDE and takes the next step;
+ * after five steps case 3 turns toward the player for 0x12 frames, then sets group mask 9. */
 void func_80104A70(StgRec *rec) {
-    StgGrp328 *s = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
-    s32 v;
-    s32 r;
-    s32 t;
-    u8 *tab;
+    StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
+    s32 step;
+    s32 hit;
+    s32 count;
+    u8 *steps;
 
     switch (rec->state) {
     case 0:
         rec->state = 1;
         rec->fAC = 0xC;
         rec->f330 = 0;
-        s->f00 &= 0xFFF7;
+        grp->f00 &= 0xFFF7;
         if (rec->f03 & 0x40) {
             rec->f44 = 8;
-            tab = D_8011DE98;
-            s->f3C = PS1_A(tab);
-            rec->f32C = *tab;
+            steps = D_8011DE98;
+            grp->f3C = PS1_A(steps);
+            rec->f32C = *steps;
             rec->f32A = 7;
             rec->f330 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[(s16)rec->f32E * 16 + 0xB];
         } else {
             rec->f44 = 0x10;
-            s->f3C = PS1_A(D_8011DE8C);
+            grp->f3C = PS1_A(D_8011DE8C);
             rec->f32C = D_8011DE8C[0];
         }
         if (rec->f6E <= 0) {
-            s->f00 &= 0xFFFB;
+            grp->f00 &= 0xFFFB;
         }
     case 1:
-        if (s->f04 < 0) {
+        if (grp->f04 < 0) {
             rec->state = 2;
         }
     case 2:
-        t = (u16)s->f04 - 1;
-        s->f04 = t;
-        v = PS1_P(u8, s->f3C)[rec->f0B + 1] - t;
-        rec->f46 = v * 8;
+        count = (u16)grp->f04 - 1;
+        grp->f04 = count;
+        step = PS1_P(u8, grp->f3C)[rec->f0B + 1] - count;
+        rec->f46 = step * 8;
         func_8002FEA4((u8 *)rec, rec->f44 * 16, rec->f46 * 16, 0);
-        r = func_8004B414((u8 *)rec);
-        s->f48 = r;
-        if (r == 0) {
+        hit = func_8004B414((u8 *)rec);
+        grp->f48 = hit;
+        if (hit == 0) {
             return;
         }
-        if (r & 0xF00) {
+        if (hit & 0xF00) {
             rec->f44 = 0;
         }
-        if (s->f48 & 0x1000) {
+        if (grp->f48 & 0x1000) {
             func_8001A050(0xDE, &rec->pos);
             rec->f0B += 2;
             if (rec->f0B < 0xA) {
@@ -563,21 +554,21 @@ void func_80104A70(StgRec *rec) {
                 } else {
                     rec->f44 = 0x10;
                 }
-                s->f04 = PS1_P(u8, s->f3C)[rec->f0B];
-                s->f00 |= 8;
+                grp->f04 = PS1_P(u8, grp->f3C)[rec->f0B];
+                grp->f00 |= 8;
             } else if (rec->f6E <= 0) {
-                s->f00 |= 1;
+                grp->f00 |= 1;
             } else {
                 rec->state = 3;
                 rec->fAC = 0x11;
-                s->f04 = 0x12;
+                grp->f04 = 0x12;
             }
         }
         break;
     case 3:
         rec->f32C -= 1;
         if ((s16)rec->f32C < 0) {
-            s->f00 |= 9;
+            grp->f00 |= 9;
             return;
         }
         rec->f36C = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);
