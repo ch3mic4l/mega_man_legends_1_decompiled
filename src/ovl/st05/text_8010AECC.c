@@ -736,29 +736,29 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
 /* fAD = fAC; saves pos2, fix2 and rot2; f15E = 0x4210; f36A = rand(); calls D_80130B08[f09]; when f368 & 1: f09 = 0, the state halfword and that bit cleared. Then func_800322A8(rec, fAC, 0) if fAC
  * changed, else func_80032488; if f00 & 2, func_8002C8CC(rec, 0x30, 0x200, 0). */
-void func_8010BD0C(StgRec *arg0) {
-    u8 temp_a1;
+void func_8010BD0C(StgRec *obj) {
+    u8 anim;
 
-    arg0->fAD = (u8) arg0->fAC;
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    arg0->f15E = 0x4210;
-    arg0->f36A = (u16) rand();
-    PS1_FN(StgFn, D_80130B08[arg0->f09])(arg0);
-    if (arg0->f368 & 1) {
-        arg0->f09 = 0;
-        *(u16 *)&arg0->state = 0;
-        arg0->f368 = (u16) (arg0->f368 & 0xFFFE);
+    obj->fAD = (u8) obj->fAC;
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    obj->f15E = 0x4210;
+    obj->f36A = (u16) rand();
+    PS1_FN(StgFn, D_80130B08[obj->f09])(obj);
+    if (obj->f368 & 1) {
+        obj->f09 = 0;
+        *(u16 *)&obj->state = 0;
+        obj->f368 = (u16) (obj->f368 & 0xFFFE);
     }
-    temp_a1 = arg0->fAC;
-    if (arg0->fAD != temp_a1) {
-        func_800322A8((u8 *)arg0, (s32) temp_a1, 0);
+    anim = obj->fAC;
+    if (obj->fAD != anim) {
+        func_800322A8((u8 *)obj, (s32) anim, 0);
     } else {
-        func_80032488(arg0);
+        func_80032488(obj);
     }
-    if (arg0->f00 & 2) {
-        func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+    if (obj->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
     }
 }
 
@@ -887,9 +887,9 @@ extern u32 D_80130B3C[];
 
 /* Calls D_80130B3C[f08]; clears the word at +0x35C. */
 void func_8010C1A8(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80130B3C[arg0->f08])(arg0);
-    *(u32 *)&arg0->f35C = 0;
+    StgRec *obj = (StgRec *)h;
+    PS1_FN(StgFn, D_80130B3C[obj->f08])(obj);
+    *(u32 *)&obj->f35C = 0;
 }
 
 extern u8 D_80130B60[];
