@@ -1468,22 +1468,23 @@ begins 38 vblanks later, so its 402 vblanks are part of the 440-vblank playback:
 | `SsIsEos` first 0 → 1 poll gap | 86 | 84 |
 | leaving GAME OVER (step 6) | | pass 7,019, vblank 14,183 |
 
-The absolute offset is measured as 14,889 − 13,679 = 1,210 vblanks. The two known parts give 1,211: the BIOS boot against
+The measured offset is 14,889 − 13,679 = 1,210 vblanks. The two known parts give 1,211: the BIOS boot against
 the HLE boot (+1,512) minus LIVE pacing (−301). The 1 frame is within the stamps' uncertainty (Redux
-stamps a call when its probe sees it, `pc_game` at the vblank it runs in).
-`SsIsEos` is polled at another phase on each side (first 0 → 1 gaps 86 and 84), so each EOS frame is known only to within its
-poll; only the interval is compared, 440 against 440. The farm run (farm-built `pc_game`, gcc 13.3, `MML_PC_MISSING=abort`)
-gives the same passes and vblanks for steps 3 to 6, no missing function.
+stamps a call when its probe sees it, `pc_game` at its vblank).
+`SsIsEos` is polled at another phase on each side (the table's poll gaps), so each EOS frame is known only within its
+poll; only the interval is compared (440, 440). The farm run (farm-built `pc_game`, gcc 13.3, `MML_PC_MISSING=abort`):
+the same passes and vblanks for steps 3 to 6, no missing function.
 
 **Live comparison** (`pc_game --trace-sound` against the capture, `tools/pc/libsnd_live.py`, local only; frame 0
 is each side's `SsSepOpen`, window −420..+520): **6 of 15 key-on groups take other
-voices**, so the acceptance stays pending.
+voices**; acceptance pending.
 
 - **Calls:** Redux 2,155, live 2,148, equal per function except three SE ones (last at −92):
   `SpuGetKeyStatus` 20/21, `SpuSetKeyOnWithAttr` 20/16, `SsUtGetVagAddr` 20/16. **Order:** 2,099
   equal in (frame, function); the rest are 35 SE runs (−408..−96) and 4 transfer-pacing runs (L: the
   `SsVabTransBodyPartly`/`SsVabTransCompleted` pairs, Redux −64/−38, live −40/−6). **Arguments:** 2,094 of the
-  2,099 equal (1,281 after ignoring pointers and unused slots); the 5 others are SE (−396, −388 ×2, −364, −92).
+  2,099 equal after normalisation (813 in all four raw slots, 1,281 only after ignoring pointers and slots past
+  the arity); the 5 others are SE (−396, −388 ×2, −364, −92).
 - **Key events, ticks 0..440:** ticks with a key mask: Redux 19, live 18. Key ons: 38 each, paired in order, 26 on the same
   voice, each live one a frame earlier (T: the stamp).
   Key offs: Redux 15 ticks, the first at +1 with mask 0x7FFF (K: voices 0-14 at the start), live 14, the first at +15 with 0x4.
@@ -1510,24 +1511,25 @@ The replay column is the S11 allocator under `pc-sndtest --replay` (below; tick 
 | 14 | +284: 5, 6, 9 | +283: 1, 7, 8 | 1, 7, 8 | B |
 | 15 | +286: 5, 10, 14 | +285: 2, 10, 14 | 2, 9, 14 | A (Redux re-keys 5) |
 
-Rules: T the stamp. A: the capture re-keys a voice still sounding with the same sample (0x5F330) and pitch (0xE41), keyed 1-2
-ticks before (11 and 12 at +130, 5 at +284), where rule 2 takes a releasing voice: an unmodelled reuse rule [?] awaiting a
-fixture. B: another rule-1/2 choice on the run's own release state after an earlier difference, so the live and replay choices
-part at +181, +183 and +286. P: the 0x6A180 pitch. R: a pitch one step apart on one sample (rounding, not traced). K: the
-capture's key off at the start, which native does not write. The lowest-free rule (1) is never contradicted; an "oldest key
-off, then lower index" predictor fails 5 recorded groups and 9 replay ones, so rule 2 stays as written. **Open:** A, the B
-cascade it starts, P, R and K.
+Rules: T the stamp. A: the capture re-keys a sounding voice keyed 1-2 ticks before, where rule 2 takes a releasing one; each
+re-key changes sample or pitch (11, 12 keyed at +130: 0x538F0→0x5F330, pitch 0xE41→0x1C82; 5 at +284: 0x4AC40→0x5F330) and
+the adapter tests only that the voice is keyed, so the rule is unresolved [?] (fixture: re-key sounding voices 1-2 ticks
+later with another sample or pitch, record the voices taken). B: a rule-1/2 choice on the run's own release state after an
+earlier difference (live and replay part at +181, +183, +286). P: the 0x6A180 pitch. R: pitch one step apart on three
+samples (0x4AC40, 0x538F0, 0x5F330; rounding a hypothesis, not traced). K: the capture's start key off (none native). Rule
+1 (lowest free) is never contradicted; an "oldest key off, then lower index" predictor fails 5 recorded groups and 9 replay
+ones, so rule 2 stays. **Open:** A, the B cascade it starts, P, R and K.
 
-**Replay** (separate evidence: `libsnd_check.py` replays the capture's calls through `pc-sndtest --replay`, so the call order
-is the capture's by construction; local only): 25,481 calls and 13,951 ticks replayed, 0 unexpected bank differences. SE key
+**Replay** (separate evidence: `libsnd_check.py` feeds the capture's calls to `pc-sndtest --replay`, so the order is the
+capture's; local only): 25,481 calls and 13,951 ticks replayed, 0 unexpected bank differences. SE key
 ons 384/384 on the recorded voice and address; score key ons 1,273/1,273, all paired, 551 on the recorded voice, native 1 tick
 earlier (1,271) or 2 (2). `KNOWN_SCORES` is keyed by address, bank and record count (`m_gover.sep` and `m_op01b.sep` share
 0x8013B000, bank 4). The jingle ends in polled ticks (13,807, 13,809], native at 13,808. The plain replay (no ticks) differs
 in 73 `SsIsEos` returns (frames 15,329-15,471: no sequencer) and 403 `SpuGetKeyStatus` returns of the known class (ours 0,
-Redux 1 or 3; the yaml acknowledges the scripted capture's 85, so this local run reports FAIL; the yaml is unchanged). The
-jingle window (ticks 13,379-13,655): 38 key ons, 24 on the recorded voice, 9 of 15 groups equal (the replay column above).
+Redux 1 or 3; the unchanged yaml acknowledges the scripted capture's 85, so this local run FAILs). The
+jingle window (ticks 13,379-13,655): 38 key ons, 24 on the recorded voice, 9 of 15 groups equal (the replay column).
 
-**Listening (no reverb).** The render is **without reverb** (the S5 stub); it is not claimed to sound right, the user listens:
+**Listening.** The render has **no reverb** (the S5 stub) and is not claimed to sound right; the user listens:
 
 ```
 P="--press cd:9+400 START --press cd:9+700 START --press pass:4400 START --press pass:4600 UP,100 \
