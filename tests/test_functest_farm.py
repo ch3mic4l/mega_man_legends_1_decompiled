@@ -227,6 +227,9 @@ elif b == "crash":
     os.kill(os.getpid(), signal.SIGSEGV)
 elif b == "hang":
     time.sleep(60)
+elif b == "slow":
+    time.sleep(2)
+    print("pc-functest: PASS (%d checks, 1 function(s))" % (len(f) + 1))
 elif b == "san":
     print("pc-functest: PASS (3 checks, 1 function(s))")
     print("src/x.c:7:3: runtime error: shift exponent 32 is too large", file=sys.stderr)
@@ -784,6 +787,23 @@ def test_estimates_prefer_farm_seconds_then_scaled_local_then_the_median():
 
 def test_job_time_limit_covers_one_function_timeout():
     assert ff.job_seconds(["a"], {"a": 10.0}, 1800) == 1800 + 40 + 120
+
+
+def test_caps_scale_the_plain_time_between_the_timeout_and_the_deadline():
+    caps = ff.caps_for(["a", "b", "c", "d"], {"a": 100.0, "b": 1000.0, "c": 5000.0}, 1800, 8, 12960)
+    assert caps == {"a": 1800, "b": 8000, "c": 12960, "d": 1800}          # floor, scaled, deadline-bound, unknown keeps the timeout
+    assert ff.job_seconds(["a", "b"], {"a": 10.0, "b": 10.0}, 1800, 1, caps) == 8000 + 80 + 120   # the batch's longest cap
+
+
+def test_cap_times_let_a_slow_function_pass_that_the_plain_timeout_kills(env, capsys):
+    env.cfg(behaviour={"f_e": "slow"})
+    assert env.run("--timeout", "1") == 1
+    assert "failed: f_e (timeout after 1 s)" in last_line(capsys)
+    times = env.state / "plain-times.json"
+    times.write_text(json.dumps({"f_e": 0.5}))
+    assert env.run("--timeout", "1", "--cap-times", str(times)) == 0       # 8 x 0.5 s = 4 s for f_e alone
+    assert PASS_RE.match(last_line(capsys))
+    assert env.run("--timeout", "1", "--cap-times", str(env.state / "missing.json")) == 1    # no times: the plain timeout, as before
 
 
 def test_bump_mem_doubles_up_to_the_cap():
