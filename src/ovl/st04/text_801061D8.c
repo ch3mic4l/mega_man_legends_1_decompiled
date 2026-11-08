@@ -698,33 +698,33 @@ void func_80106C5C(StgRec *actor) {
 
 /* State chain 0 -> 1 -> 2 -> 3. State 0: fAC = 0x10, sub f4 = 0x14. Next: fAC = 0x11, sub f4 = (sub f2 & 3) * 0x17. Next: fAC = 0x17, sub f4 = 0x14. Last: sub flags |= 1.
  * State 0 (which also sets f350 = 0) and each state that expires fall through into the next state's countdown in the same call. */
-void func_80106E84(StgRec *arg0) {
-    StgSub *temp_a1;
+void func_80106E84(StgRec *obj) {
+    StgSub *subrec;
 
-    temp_a1 = &arg0->sub;
-    switch (arg0->state) {
+    subrec = &obj->sub;
+    switch (obj->state) {
     case 0:
-        arg0->state = 1;
-        arg0->fAC = 0x10;
-        temp_a1->f4 = 0x14;
-        arg0->f350 = 0;
+        obj->state = 1;
+        obj->fAC = 0x10;
+        subrec->f4 = 0x14;
+        obj->f350 = 0;
         /* fallthrough */
     case 1:
-        temp_a1->f4 = (s16)(temp_a1->f4 - 1);
-        if (temp_a1->f4 < 0) {
-            arg0->state = 2;
-            arg0->fAC = 0x11;
-            temp_a1->f4 = (s16)((*(u16 *)&temp_a1->f2 & 3) * 0x17); /* PS1-layout */
+        subrec->f4 = (s16)(subrec->f4 - 1);
+        if (subrec->f4 < 0) {
+            obj->state = 2;
+            obj->fAC = 0x11;
+            subrec->f4 = (s16)((*(u16 *)&subrec->f2 & 3) * 0x17); /* PS1-layout */
     case 2:
-            temp_a1->f4 = (s16)(temp_a1->f4 - 1);
-            if (temp_a1->f4 < 0) {
-                arg0->state = 3;
-                arg0->fAC = 0x17;
-                temp_a1->f4 = 0x14;
+            subrec->f4 = (s16)(subrec->f4 - 1);
+            if (subrec->f4 < 0) {
+                obj->state = 3;
+                obj->fAC = 0x17;
+                subrec->f4 = 0x14;
     case 3:
-                temp_a1->f4 = (s16)(temp_a1->f4 - 1);
-                if (temp_a1->f4 < 0) {
-                    temp_a1->flags = (u16)(temp_a1->flags | 1);
+                subrec->f4 = (s16)(subrec->f4 - 1);
+                if (subrec->f4 < 0) {
+                    subrec->flags = (u16)(subrec->flags | 1);
                 }
             }
         }

@@ -759,14 +759,14 @@ void func_801115A8(StgRec *obj, s32 hit_flags) {
 
 s32 func_80048DAC(StgPos *);
 s32 func_8004B414(u8 *);
-/* func_8002FEA4(rec, f44, f46, 0); when func_80048DAC(pos) != 0, func_80031824 and returns 1; otherwise *arg1 = func_8004B414(rec) and returns 0. */
-s32 func_8011161C(StgRec *arg0, u32 *arg1) {
-    func_8002FEA4(&arg0->f00, (s32) arg0->f44, (s32) arg0->f46, 0);
-    if (func_80048DAC(&arg0->pos) != 0) {
-        func_80031824(&arg0->f00);
+/* func_8002FEA4(rec, f44, f46, 0); when func_80048DAC(pos) != 0, func_80031824 and returns 1; otherwise *out = func_8004B414(rec) and returns 0. */
+s32 func_8011161C(StgRec *obj, u32 *out) {
+    func_8002FEA4(&obj->f00, (s32) obj->f44, (s32) obj->f46, 0);
+    if (func_80048DAC(&obj->pos) != 0) {
+        func_80031824(&obj->f00);
         return 1;
     }
-    *arg1 = func_8004B414((u8 *) arg0);
+    *out = func_8004B414((u8 *) obj);
     return 0;
 }
 
@@ -798,22 +798,22 @@ void func_801116F0(StgRec *obj) {
 }
 
 /* func_80110C64, func_800322A8(rec, 3, rand() & 3), func_80111450(rec, 1), func_80111430(rec, 0), f08++, f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, func_8001A050(0x109, pos). */
-void func_8011178C(StgRec *arg0) {
-    u16 temp_v0;
-    u8 temp_v1;
+void func_8011178C(StgRec *obj) {
+    u16 y;
+    u8 next_step;
 
-    func_80110C64(arg0);
-    func_800322A8(&arg0->f00, 3, rand() & 3);
-    func_80111450(&arg0->f00, 1U);
-    func_80111430(&arg0->f00, 0U);
-    temp_v1 = arg0->f08 + 1;
-    arg0->f46 = -0x10;
-    arg0->f74 = 1;
-    temp_v0 = arg0->pos.y - 0x50;
-    arg0->pos.y = temp_v0;
-    arg0->f20 = (u32) temp_v0 << 0x10;
-    arg0->f08 = temp_v1;
-    func_8001A050(0x109, &arg0->pos);
+    func_80110C64(obj);
+    func_800322A8(&obj->f00, 3, rand() & 3);
+    func_80111450(&obj->f00, 1U);
+    func_80111430(&obj->f00, 0U);
+    next_step = obj->f08 + 1;
+    obj->f46 = -0x10;
+    obj->f74 = 1;
+    y = obj->pos.y - 0x50;
+    obj->pos.y = y;
+    obj->f20 = (u32) y << 0x10;
+    obj->f08 = next_step;
+    func_8001A050(0x109, &obj->pos);
 }
 
 /* func_80031824 when pos.y < func_80048E6C(rec) - 0x7D0; f46 -= 0x10; func_80032488 unless func_8011161C(rec, &hit) returns nonzero. */
