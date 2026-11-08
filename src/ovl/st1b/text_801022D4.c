@@ -1481,6 +1481,8 @@ void func_80104EF4(ObjHdr *h) {
 /* Sets mask 0x42 of f00, calls func_8002F9C4(record, 0), sets the word f158 = 0x02000200 and the
  * word at +0x15C = 0x42100200, then f78, fAC, f0C, f48, f46, f44 and f09 = 0 and fAD = 0xFF.
  * Stores (u16)pos.y in the halfword sub_words points to and increments f08. */
+/* FUNCTIONAL: the original keeps sub_words (record + 0x328) in s1 across the call and stores pos.y through it; the typed f328 store addresses it from the record (cast halfword stores refused 2026-11-04). */
+#ifdef NON_MATCHING
 void func_80104FE4(StgRec *obj, s32 *sub_words) {
     obj->f00 |= 0x42;
     func_8002F9C4((u8 *)obj, 0);
@@ -1493,10 +1495,13 @@ void func_80104FE4(StgRec *obj, s32 *sub_words) {
     obj->f48 = 0;
     obj->f46 = 0;
     obj->f44 = 0;
-    *(u16 *)sub_words = obj->pos.y;
+    obj->f328 = obj->pos.y;
     obj->f09 = 0;
     obj->f08++;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801022D4", func_80104FE4);
+#endif
 
 /* Increments f0C (a byte), sets f20 = rsin((s8)f0C << 6) * 0x140 + (the halfword sub points to <<
  * 16), then calls func_80030150(the three words at +0x1C, pos). */
@@ -1620,6 +1625,8 @@ extern u8 D_8010E710[];
  * = the address of D_8010E710, sets mask 0x02 of f00 and calls func_8002F9C4(record, NULL). Sets
  * the word f158 = 0x02000200, the word at +0x15C = 0x200 and then f15E = 0x4210. h =
  * func_80048E6C(record) is stored in pos.y and, shifted left by 16 as an s16, in f20. */
+/* FUNCTIONAL: the original clears the words at +0x348, +0x34C, +0x350 and f354 with one sw each; the field stores give sh/sb (cast word stores refused 2026-11-04). */
+#ifdef NON_MATCHING
 void func_80105408(StgRec *obj) {
     s32 h;
 
@@ -1644,12 +1651,20 @@ void func_80105408(StgRec *obj) {
     obj->f362 = 0;
     obj->f364 = 0;
     obj->f74 = 0;
-    *(u32 *)&obj->sub = 0;
-    *(u32 *)&obj->sub.f4 = 0;
+    obj->sub.flags = 0;
+    obj->sub.f2 = 0;
+    obj->sub.cnt = 0;
+    obj->sub.f4 = 0;
+    obj->sub.f6 = 0;
     obj->f46 = 0;
     obj->f48 = 0;
-    *(u32 *)((u8 *)obj + 0x350) = 0; /* PS1-layout */
-    *(u32 *)&obj->f354 = 0x80;
+    obj->f350 = 0;
+    obj->f352 = 0;
+    obj->f354.x = 0x80;
+    obj->f354.y = 0;
     obj->f09 = 0;
     obj->f0C = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801022D4", func_80105408);
+#endif
