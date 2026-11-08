@@ -106,6 +106,8 @@ extern u32 D_80103B04[];
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): state 0 sets f00 bit 2, calls func_8002F9C4,
  * sets f158 to 0x02000200, the f15C word to 0x200, f78 and f10 to 0 and f15E to 0x4210 and goes to state 1; state 1 waits;
  * state 2 copies the halfword at +0xE to the y position and runs D_80103B04[f09]. Every frame ends with func_800322A8 (0, 0). */
+/* FUNCTIONAL: the original reads f0E and f0F as one lhu into pos.y; the honest byte form gives two lbu and a shift (cast halfword reads refused 2026-11-03). */
+#ifdef NON_MATCHING
 void func_801010D4(ObjHdr *obj) {
     switch (((StgRec *)obj)->f08) {
     case 0:
@@ -121,7 +123,7 @@ void func_801010D4(ObjHdr *obj) {
     case 1:
         break;
     case 2:
-        ((StgRec *)obj)->pos.y = *(u16 *)((u8 *)obj + 0xE); /* PS1-layout: the halfword over f0E and f0F */
+        ((StgRec *)obj)->pos.y = ((StgRec *)obj)->f0E | ((StgRec *)obj)->f0F << 8;
         PS1_FN(StgFn, D_80103B04[((StgRec *)obj)->f09])((StgRec *)obj);
         break;
     default:
@@ -129,6 +131,9 @@ void func_801010D4(ObjHdr *obj) {
     }
     func_800322A8((u8 *)obj, 0, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_801010D4);
+#endif
 
 void func_8003346C(u8 *arg0);
 void func_80033A28(u8 *arg0);
@@ -182,7 +187,7 @@ extern u8 D_800C4C51;
  * func_801014F4(h, sub) and sub f00 += 1 (halfword), in every case. */
 void func_801012A0(ObjHdr *h) {
     StgMove *m = (StgMove *)h;
-    StgInitA *sub = (StgInitA *)((u8 *)h + 0x4E0); /* PS1-layout */
+    StgInitA *sub = (StgInitA *)((StgRec *)h)->f4E0; /* PS1-layout: sub-record view of f4E0 */
 
     m->pos2 = m->pos;
     m->fix2 = m->fix;
@@ -564,7 +569,7 @@ void func_80101D24(ObjHdr *h) {
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
     ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
     r->fAD = r->fAC;
-    cur = (StgInitA *)((u8 *)r + 0x4E0); /* PS1-layout */
+    cur = (StgInitA *)r->f4E0; /* PS1-layout: sub-record view of f4E0 */
     if (r->f08 == 0) {
         func_8002F9C4((u8 *)r, 0);
         r->f158 = 0x02000200;
