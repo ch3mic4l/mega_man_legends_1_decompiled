@@ -4883,3 +4883,33 @@ changes), so the function keeps its BASE names.
 
 Skipped: `func_8005D39C` (lane4 changes it). Left with their BASE names: `func_80052528` `arg0`, `func_8005D844` `arg2`,
 `func_8005DC10` `arg0` (no honest name from their uses).
+
+## m7-names41 r1
+
+Naming-only pass over st19, then st10, from `d142570be`, with no master merge. No function, global or field was renamed.
+Comments say what a function reads, writes and calls; family members keep their family line last in the comment.
+Existing comments that named a renamed parameter now use the new name.
+
+| File | Commented | Functions with renamed locals/parameters | Names given |
+| --- | --- | --- | --- |
+| `st19/text_80107898.c` | 3 (`func_80109D78`, `func_8010A298`, `func_8010B340`) | 2 | 0 |
+| `st19/text_8010B7F4.c` | 6 (`func_8010F404`; family members `func_8010BE34`, `func_8010BF7C`, `func_8010C5C8`, `func_8010CBA0`, `func_8010DA30`) | 2 | 0 |
+| `st10/text_8010558C.c` | 3 (family members `func_80105CCC`, `func_8010619C`, `func_80106BB0`) | 0 | 0 |
+| `st10/text_80108C68.c` | 2 (`func_80109AA8`, `func_8010C098`) | 1 | 0 |
+| `st10/text_8010C1E8.c` | 1 (`func_8010CF28`) | 1 | 0 |
+| `st10/text_8010DFB8.c` | 1 (`func_8010E940`) | 0 | 0 |
+
+Renames, st19 `text_80107898.c`: `func_8010AEF8`, `func_8010B040` local `sp10` → `scale` (the `ScaleMatrix` vector).
+st19 `text_8010B7F4.c`: `func_8010C950`, `func_8010D754` `arg0` → `rec` (with their `ORB` macros).
+st10 `text_80108C68.c`: `func_8010BE48` `arg0` → `rec`. st10 `text_8010C1E8.c`: `func_8010CC4C` `arg0` → `rec`.
+
+### Deferred proposals (r1)
+
+Each of these renames changed a lint result against BASE (the callers come into the range with their existing
+findings), so the function keeps its BASE name.
+
+| Unit | Function | Proposal | Reason |
+| --- | --- | --- | --- |
+| st19 | `func_801037DC` | `Stg_player_in_front_box` (family name) | extentlint: the existing finding in its caller `func_80102DE0` is reported |
+| st10 | `func_80104CA0` | `Stg_player_in_front_box` (family name) | formlint: callers in `text.c` (`func_801042A4`, `Stg_turn_step`, `func_8010389C`, ...) report existing PLAIN MATCHES |
+| st10 | `func_8010B660` | `Stg_shot_fx_spawn` (family name, st05) | formlint: its caller `func_8010B3A4` reports existing PLAIN MATCHES (`x`/`y`/`z` u16 -> u32) |

@@ -476,6 +476,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-names19 r1: naming-only pass in src/ovl/st1d and src/ovl/st03 from 6e9b42182, without merging master | short missing comments and evidence-based local names; family and lint deferrals recorded in docs/naming-log.md; final exact-SHA checks and farm results belong to the lane report |
 | lane4 | m7-formsweep1 r1: formlint sweep of the names23 pool in src/ovl/st03 and src/ovl/st09, plus the st09 func_801088B0 comment | plain forms applied and NEEDED sites commented (all MATCH); ALONE ONLY / ALTERNATIVE / optional findings left and listed in the lane report; exact-SHA final farm results belong to the lane report |
 | lane4 | m7-names29 r1: naming pass in src/ovl/st10 and src/ovl/st0c from 3e466be17, without merging master | comments, readable locals/parameters, certain names only; skipped functions and left work in .team/m7-names29-r1-report.md |
+| lane1 | m7-names41 r1: naming pass in st19, then st10, from `d142570be`; no master merge, no renames across other lanes' overlays; `~/MML1-farmhits`, branch `farmhits` | done 2026-11-07: 16 human comments (st19 9, st10 7), locals/parameters in 6 functions, no names given (3 family names deferred, `docs/naming-log.md` "m7-names41 r1"); report in `.team/m7-names41-r1-report.md` |
 
 ## Coordination point: `game_80037534.c`
 
