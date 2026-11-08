@@ -389,17 +389,21 @@ u8 *func_80031618(void);
 extern u8 D_80130B6C[4]; /* the f4 value that triggers the spawn, by f0B */
 extern u8 D_80130B70[4][4]; /* four rows of four f180 indexes, by f0B */
 
+/* Per-frame handler of a stage object, by obj->state. States 1-2 move it (func_8002FEA4), add f4E to f46 and
+ * act on the mask of func_8004B414: 0xF00 turns f56 by 0x800, 0x1000 queues 0xDA (func_8001A050) and advances the state.
+ * State 4 spawns four kind-3 records (func_80031618) at f180 points when the tail count f4 equals D_80130B6C[f0B],
+ * until the tail word +0x14 has mask 0x20000000. Past f80 0x800000 without f06 mask 0x80 it calls func_80031824. */
 void func_8010CA98(StgRec *obj) {
-    StgTail348 *t = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    StgTail348 *tail = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     StgFx *fx;
     s32 i;
-    s32 r;
+    s32 result;
 
     switch (obj->state) {
     case 4:
-        if (!(*(u32 *)((u8 *)t + 0x14) /* PS1-layout */ & 0x20000000)) {
-            if (t->f4 == D_80130B6C[obj->f0B]) {
-                if (*(s16 *)((u8 *)t + 0x34) /* PS1-layout */ < 3) {
+        if (!(*(u32 *)((u8 *)tail + 0x14) /* PS1-layout */ & 0x20000000)) {
+            if (tail->f4 == D_80130B6C[obj->f0B]) {
+                if (*(s16 *)((u8 *)tail + 0x34) /* PS1-layout */ < 3) {
                     i = 0;
                     do {
                         fx = (StgFx *)func_80031618();
@@ -417,14 +421,14 @@ void func_8010CA98(StgRec *obj) {
                     obj->f0B = (obj->f0B + 1) & 3;
                 }
             }
-            t->f4 = (t->f4 + 1) & 0x3F;
+            tail->f4 = (tail->f4 + 1) & 0x3F;
             break;
         }
-        r = func_80031F84(&((StgMove *)obj)->pos, (u8 *)t + 0x1C /* PS1-layout */, obj->f56, 0);
-        if (r & 0xFFFF0000) {
-            obj->f56 = (r + 0x800) & 0xFFF;
+        result = func_80031F84(&((StgMove *)obj)->pos, (u8 *)tail + 0x1C /* PS1-layout */, obj->f56, 0);
+        if (result & 0xFFFF0000) {
+            obj->f56 = (result + 0x800) & 0xFFF;
         } else {
-            obj->f56 = r;
+            obj->f56 = result;
         }
         *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
         /* fall through */
@@ -436,9 +440,9 @@ void func_8010CA98(StgRec *obj) {
         obj->f0B = 0;
         obj->f110 = 7;
         obj->state = obj->state + 1;
-        t->f8 = 0;
-        t->f4 = 0;
-        t->flags = (t->flags | 0x20) & 0xFFB3;
+        tail->f8 = 0;
+        tail->f4 = 0;
+        tail->flags = (tail->flags | 0x20) & 0xFFB3;
         obj->f44 = 0x100;
         obj->f46 = -0x300;
         obj->f4E = 0x80;
@@ -448,21 +452,21 @@ void func_8010CA98(StgRec *obj) {
     case 2:
         func_8002FEA4((u8 *)obj, obj->f44, obj->f46, 0);
         obj->f46 = obj->f46 + obj->f4E;
-        r = func_8004B414((u8 *)obj);
-        if (r != 0) {
-            if (r & 0xF00) {
+        result = func_8004B414((u8 *)obj);
+        if (result != 0) {
+            if (result & 0xF00) {
                 obj->f56 = (obj->f56 + 0x800) & 0xFFF;
             }
-            if (r & 0x1000) {
-                if (!(t->flags & 0x40)) {
-                    t->flags |= 0x40;
-                    if (t->flags & 0x80) {
-                        if (*(s16 *)((u8 *)t + 0x34) /* PS1-layout */ < 3) {
-                            *(s16 *)((u8 *)t + 0x34) /* PS1-layout */ += 1;
+            if (result & 0x1000) {
+                if (!(tail->flags & 0x40)) {
+                    tail->flags |= 0x40;
+                    if (tail->flags & 0x80) {
+                        if (*(s16 *)((u8 *)tail + 0x34) /* PS1-layout */ < 3) {
+                            *(s16 *)((u8 *)tail + 0x34) /* PS1-layout */ += 1;
                             func_80047228(obj, &((StgMove *)obj)->pos, 1);
                         }
                     }
-                    t->flags |= 0x80;
+                    tail->flags |= 0x80;
                 }
                 func_8001A050(0xDA, &((StgMove *)obj)->pos);
                 obj->f44 = 0x60;
