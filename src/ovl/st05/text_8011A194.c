@@ -1464,8 +1464,7 @@ void func_8011BCF4(StgRec *obj) {
     /* NEEDED (formlint): local `st`: u8 -> u32: 14 differing lines, size 536 -> 532 B. */
     /* NEEDED (formlint): local `st`: u8 -> s32: 14 differing lines, size 536 -> 532 B. */
     u8 st;
-    /* NEEDED (formlint): local `post`: u8 -> s32: 1 differing line. */
-    u8 post;
+    u32 post;
     s32 mode;
     s32 step_size;
 
