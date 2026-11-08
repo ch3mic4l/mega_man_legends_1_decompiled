@@ -254,7 +254,7 @@ void func_80114988(StgRec *rec) {
     rec->f78 = 0;
     rec->f10 = 0;
     rec->f158 = 0x02000200;
-    *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout: the word over f15C/f15E */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f78 = 0;
     rec->f10 = 0;
     rec->f58 = 0;
@@ -465,8 +465,7 @@ void func_80115128(StgRec *r) {
     r->f00 |= 6;
     func_8002F9C4((u8 *)r, 0);
     r->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
     r->f78 = 0;
     r->f10 = 0;
@@ -695,8 +694,7 @@ void func_801157A0(StgFx *h) {
         r->f00 |= 2;
         func_8002F9C4((u8 *)r, 0);
         r->f158 = 0x04000400;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)r + 0x15C) = 0x400; /* PS1-layout: a word over f15C and f15E */
+        STG_SET_SCALEZ_COLOUR(r, 0x400, 0);
         r->f15E = 0x4210;
         r->f56 = 0x8C0;
         func_800322A8((u8 *)r, 3, 0);
@@ -828,8 +826,7 @@ void func_80115BAC(StgRec *r, s32 spare) {
     r->f66 = (s16) ((rand() & 0xF) - 8);
     func_8002F9C4((u8 *)r, NULL);
     r->f158 = 0x01800180;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x180; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(r, 0x180, 0);
     r->f15E = 0x4210;
     r->f78 = 0;
     new_y = func_80048E6C((u8 *)r) - 0x64;
