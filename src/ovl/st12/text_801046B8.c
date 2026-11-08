@@ -554,6 +554,8 @@ void func_80105218(ObjHdr *obj) {
 
 void func_8002F9C4(u8 *, u8 *);
 /* Init: f54, f56, f58 = 0; f64 = 0x80; f00 |= 2; f66 = (rand() & 0xF) - 8; func_8002F9C4(obj, NULL); f158 = 0x01800180; the word at 0x15C = 0x180; f15E = 0x4210; f78 = 0; pos.y = func_80048E6C(obj) - 0x64; f20 = pos.y << 16; the StgPos at 0x364 = pos; f6E, fB0, fB2 = 0; f44 = 0x10; f46, f48 = 0; the halfword at 0x34C = (rand() & 0x7F) | 1; func_800322A8(obj, 0, 0); f08 = 1; f0B = 0. */
+/* FUNCTIONAL: the original copies pos to +0x364 with two lw/sw pairs; the field copies give lh/sh (cast struct copy over typed fields refused 2026-11-04). */
+#ifdef NON_MATCHING
 void func_80105308(StgRec *obj) {
     s32 pos_y;
 
@@ -571,18 +573,24 @@ void func_80105308(StgRec *obj) {
     pos_y = func_80048E6C((u8 *)obj) - 0x64;
     obj->pos.y = pos_y;
     obj->f20 = (u32)(s32)pos_y << 0x10;
-    *(StgPos *)((u8 *)obj + 0x364) = obj->pos; /* PS1-layout */
+    obj->f364 = obj->pos.x;
+    obj->f366 = obj->pos.y;
+    obj->f368 = obj->pos.z;
+    obj->f36A = obj->pos.w;
     obj->f6E = 0;
     obj->fB0 = 0;
     obj->fB2 = 0;
     obj->f44 = 0x10;
     obj->f46 = 0;
     obj->f48 = 0;
-    *(s16 *)((u8 *)obj + 0x34C) = (rand() & 0x7F) | 1; /* PS1-layout */
+    obj->sub.f4 = (rand() & 0x7F) | 1;
     func_800322A8((u8 *)obj, 0, 0);
     obj->f08 = 1;
     obj->f0B = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801046B8", func_80105308);
+#endif
 
 /* f56 = (f56 + f66) & 0xFFF; --sub.f4, and when that reaches 0: f08 = 3, f09 = 0. Then func_80105560(obj). */
 void func_80105408(StgRec *obj) {
