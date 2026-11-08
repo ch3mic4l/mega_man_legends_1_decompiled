@@ -555,14 +555,14 @@ void func_80105218(ObjHdr *obj) {
 void func_8002F9C4(u8 *, u8 *);
 /* Init: f54, f56, f58 = 0; f64 = 0x80; f00 |= 2; f66 = (rand() & 0xF) - 8; func_8002F9C4(obj, NULL); f158 = 0x01800180; the word at 0x15C = 0x180; f15E = 0x4210; f78 = 0; pos.y = func_80048E6C(obj) - 0x64; f20 = pos.y << 16; the StgPos at 0x364 = pos; f6E, fB0, fB2 = 0; f44 = 0x10; f46, f48 = 0; the halfword at 0x34C = (rand() & 0x7F) | 1; func_800322A8(obj, 0, 0); f08 = 1; f0B = 0. */
 void func_80105308(StgRec *obj) {
-    s16 pos_y;
+    s32 pos_y;
 
     obj->f54 = 0;
     obj->f56 = 0;
     obj->f58 = 0;
     obj->f64 = 0x80;
     obj->f00 |= 2;
-    obj->f66 = (s16) ((rand() & 0xF) - 8);
+    obj->f66 = (rand() & 0xF) - 8;
     func_8002F9C4((u8 *)obj, NULL);
     obj->f158 = 0x01800180;
     STG_SET_SCALEZ_COLOUR(obj, 0x180, 0);
@@ -578,7 +578,7 @@ void func_80105308(StgRec *obj) {
     obj->f44 = 0x10;
     obj->f46 = 0;
     obj->f48 = 0;
-    *(s16 *)((u8 *)obj + 0x34C) = (s16) ((rand() & 0x7F) | 1); /* PS1-layout */
+    *(s16 *)((u8 *)obj + 0x34C) = (rand() & 0x7F) | 1; /* PS1-layout */
     func_800322A8((u8 *)obj, 0, 0);
     obj->f08 = 1;
     obj->f0B = 0;
