@@ -44,10 +44,11 @@ RULES = {
     "P": "pitch: the sequencer's pitch for the 0x6A180 sample (the tone's fine; resolved in m7-sndalloc2-r1)",
     "K": "the key off of the reserved voices (0x7FFF) in the tick after a stop, close or end of score (resolved in "
          "m7-sndalloc2-r1: native emits it too, docs/sound-d9-alloc.md)",
-    "A": "a re-key of a voice that still sounds on one side (R<v>: Redux, L<v>: live; no S11 rule takes a sounding voice "
-         "while one releases, the unmodelled reuse rule of the replay)",
-    "B": "another choice among free or releasing voices: S11 rules 1-2 on the run's own release state, after an earlier "
-         "different choice",
+    "A": "a stolen voice that differs (R<v>: Redux, L<v>: live; rule A, resolved in m7-sndalloc2-r1: the lowest envelope, "
+         "then the older key on, then the lower index, docs/sound-d9-alloc.md; a live one left is a tie reached at another "
+         "render phase)",
+    "B": "another choice among free or releasing voices on the run's own release state, after an earlier different "
+         "choice (no rule of its own: it follows rule A)",
     "R": "a pitch one step apart on the same sample (the floored step table; resolved in m7-sndalloc2-r1)",
     "L": "bank transfer pacing: a SsVabTransBodyPartly/SsVabTransCompleted pair at another frame, same totals",
 }
