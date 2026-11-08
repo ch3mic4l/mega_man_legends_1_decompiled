@@ -4872,3 +4872,24 @@ copies. `Stg_player_in_front_box` is proposed for st0a `func_80107380` and st11 
 other copies' files are decomp (st0b, st13), lane4 (st03) and lane6 (st1a). `Stg_shot_fx_spawn` is proposed for st0a
 `func_80113888` and st11 `func_80107DBC`; decomp changes the st17 copy and farmhits the st10 copy. `Stg_entry_setup`
 is proposed for st11 `func_8010011C`, which is FUNCTIONAL; decomp changes the st17 and st1d copies.
+
+## m7-names45 r1
+
+Naming pass on st0c, then st1b, from BASE `028e46128` (branch swfix; no master merge). Every MATCHING and FUNCTIONAL
+function in both overlays already had a comment, so none was added. st0c `func_8010A5E0` became `Stg_shot_init`, the
+name its identical copies already carry (`tools/families.py`); the rename reaches st0c files only. Locals were renamed
+in four functions. Each file's comment-stripped, preprocessed tokens match BASE except for the renamed identifiers, and
+no renamed function changes its formlint or extentlint result.
+
+| Overlay | Function | Renames |
+| --- | --- | --- |
+| `st0c` | `func_8010A5E0` | function → `Stg_shot_init` |
+| `st0c` | `func_80102A60` | `s2` → `amount` |
+| `st0c` | `func_801028DC` (FUNCTIONAL) | `s2` → `sub` |
+| `st0c` | `func_801065E4` | `at` → `total` |
+| `st1b` | `func_80106810` | `t0` → `pl_add`, `t1` → `obj_add` |
+
+Families: st1b `func_80104E4C` is the same function as `Stg_player_in_front_box`, and st0c `func_8010ACA4` the same as
+`Stg_shot_fx_spawn`; both stay `func_` with proposed rows in `docs/naming.md`, because their other `func_` copies lie in
+overlays other lanes are renaming (st03, st04, st06, st08, st0a, st0b, st0d, st0f, st10, st11, st13, st19, st1a for the
+first; shl_02, st0a, st10, st11, st17 for the second).
