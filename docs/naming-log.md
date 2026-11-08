@@ -4920,3 +4920,34 @@ findings), so the function keeps its BASE name.
 | --- | --- | --- | --- |
 | `src/ovl/st06/text_80117290.c` | `func_8011C0CC` | `func_8011C0CC` | none (the st19 twin `func_80109A38` is unnamed; purpose not certain) |
 | `src/ovl/st10/text_80108C68.c` | `func_8010A584` | `func_8010A584` | none (as above) |
+
+## m7-names46 r1
+
+Naming-only pass over st09 (not `text_80103E80.c`, `text_8010A13C.c`), then st0d, from `27c306c51`, with no master merge.
+Every function in both overlays already had a human comment, so step 1 found nothing. No function, global or field was renamed:
+none of the leftover `func_` bodies made a role certain without guessing.
+
+| File | Commented | Functions with renamed locals/parameters | Names given |
+| --- | --- | --- | --- |
+| st09 (all files in scope) | 0 | 0 | 0 |
+| `st0d/text_80104C9C.c` | 0 | 2 | 0 |
+
+Renames, st0d `text_80104C9C.c`: `func_801050E8` `sp10` → `scale` (the `ScaleMatrix` vector), `temp_s0` → `mat` (the
+matrix at +0x8C); `func_80107DDC` local `arg0` → `rec` (its comment already said `rec`; the two `(u8 *)rec + 0x348`
+arguments got the `/* PS1-layout */` tag extentlint asked for).
+
+### Deferred proposals (r1)
+
+Each of these renames changed an extentlint result against BASE (touching the function re-reports its existing untagged
+byte offsets or past-field reads), so the function keeps its BASE names.
+
+| Unit | Function | Proposal | Reason |
+| --- | --- | --- | --- |
+| st09 `text.c` | `func_801035F4` | `arg0` → `rec` | extentlint: 21 untagged byte offsets |
+| st0d `text_80104C9C.c` | `func_801059DC`, `func_80105DA8` | `arg0` → `rec` | extentlint: `(StgSubTail *)&rec->sub` reads past `sub` |
+| st0d `text_80104C9C.c` | `func_80107338`, `func_801076DC` | `arg0` → `rec` | extentlint: `pl[0x14]` should be the `PL_WORK` pos field |
+| st0d `text_80104C9C.c` | `func_8010A7D4` | `temp_s0`/`temp_s0_2` → `mat`/`mat2`, `temp_a0` → `y`, `temp_v1` → `limit` | extentlint: past-field reads at f44/f4C/f48/f0C, untagged `(u8 *)obj + 3` |
+
+Left on purpose: st0d `func_8010A010` `arg0` (the `ORB` macro uses the name); `func_80107DDC` `temp_a1` (named by its
+BASE formlint finding); the `sp10` frame-slot arrays in st09 `text_80111650.c` (`func_80112C84`, `func_80112E7C`,
+`func_801130F0`, `func_801131FC`, `func_80113490`), which are real stack arrays, not placeholders.
