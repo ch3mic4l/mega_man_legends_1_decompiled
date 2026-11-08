@@ -3745,14 +3745,25 @@ Naming-only pass in st0b and st14 from `11482e956a48278ba93d5200ec82252239e26fb3
 
 Renames that would add an extentlint finding on a changed line (untagged byte view, `D_800B51B0[0]` PL_WORK spelling or unprototyped declaration) were reverted; these functions keep their BASE names:
 
-- st14 `text_80108290.c`: `func_80108D50`, `func_80109B0C`, `func_8010C148`.
-- st14 `text_8010CB98.c`: `func_8010D8FC`, `func_80111E10`, `func_801123AC`.
+- st14 `text_8010CB98.c`: `func_80111E10`, `func_801123AC`.
 - st14 `text_801011D4.c`: `func_8010178C`, `func_80105FC4`, `func_80106568`.
-- st14 `text_80106850.c`: `func_80107440`, `func_8010770C`, `func_801079B0`, `func_80107C2C`, `func_80107D64`, `func_801080F4`.
-- st0b `text_8010A110.c`: `func_8010A558`, `func_8010B320`, `func_8010B8D4`, `func_8010CD90`, `func_8010CEE0`, `func_8010DC28`, `func_8010F1F4`, `func_80111970`, `func_80111D44`, `func_8011250C`, `func_80113410`, `func_8011352C`, `func_80114F54`, `func_80114360`; not tried (the parameter sits on byte-view or cast lines): `func_8010C69C`, `func_8010D494`, `func_8010CC94`, `func_8010E574`.
+- st14 `text_80106850.c`: `func_80107440`, `func_8010770C`, `func_801079B0`, `func_80107C2C`, `func_80107D64`.
+- st0b `text_8010A110.c`: `func_8010A558`, `func_8010B320`, `func_8010B8D4`, `func_8010CD90`, `func_8010CEE0`, `func_8010DC28`, `func_8010F1F4`, `func_80111970`, `func_80111D44`, `func_8011250C`, `func_80113410`, `func_8011352C`, `func_80114F54`, `func_80114360`, `func_8010CC94`, `func_8010E574`.
 - st0b `text_80101270.c`: `func_80102AA8`, `func_80102B30`, `func_80102BDC`, `func_80102CB4`, `func_80102F98`, `func_801030BC`, `func_80103724`, `func_80103BC8`, `func_80103D5C`, `func_80103DE0`, `func_80103E68`, `func_80103F3C`, `func_8010403C`, `func_801040E8`, `func_801041A8`, `func_80104254`, `func_80104404`, `func_801053B0`, `func_801078B0`, `func_80107C7C`, `func_8010920C`, `func_801095B0`.
 - st0b `text_80116A88.c`: `func_80117938`.
 - st0b `text.c`: `func_80100AF8`.
+
+Partly renamed: the renames below were kept; the listed identifiers keep their BASE names because renaming them would add an extentlint finding on a changed line:
+
+| Function | File | Renamed | Keeps BASE name |
+|---|---|---|---|
+| `func_80108D50` | st14 `text_80108290.c` | `arg0` → `rec` | `temp_v0` |
+| `func_80109B0C` | st14 `text_80108290.c` | `arg0` → `rec` | `temp_s1` |
+| `func_8010C148` | st14 `text_80108290.c` | `arg0` → `rec`, `var_a0` → `play`, `var_s1` → `advance`, `temp_v1` → `b_a4`, `temp_v2` → `st` | `temp_s2`, `temp_v0`, `temp_v3` |
+| `func_8010D8FC` | st14 `text_8010CB98.c` | `arg0` → `rec` | `temp_v0` |
+| `func_801080F4` | st14 `text_80106850.c` | `sp18` → `ofs` | `arg0` |
+| `func_8010C69C` | st0b `text_8010A110.c` | `arg0` → `rec` | `arg1` |
+| `func_8010D494` | st0b `text_8010A110.c` | `arg0` → `rec` | `arg1` |
 
 ### Skipped (changed on master after BASE)
 
