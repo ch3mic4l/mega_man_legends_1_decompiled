@@ -38,6 +38,7 @@ static void run_case(void (*fn)(StgRec *),u8 *sel_tab,u8 (*rows)[16],u8 *lookup,
     u8 save[SIZE], expected[SIZE], save_sel, save_rows[48], save_lookup;
     unsigned sel,flag,nonzero,i,row,n; StgRec *r=(StgRec *)(ps1ram+REC);
     struct { s32 which; StgRec *rec; s32 arg; } want[8];
+    FtGenHook *old_gen=ft_gen_hook; FtSt19Helper *old_helper=ft_hook_st19_helper;
     memcpy(save,r,SIZE); save_sel=sel_tab[3]; memcpy(save_rows,rows,48); save_lookup=lookup[5]; /* PS1-layout: table bytes */
     for(i=0;i<48;i++) rows[i/16][i%16]=(u8)(i+0x31);
     lookup[5]=0x99; ft_gen_hook=rng; if(logged) ft_hook_st19_helper=helper; /* PS1-layout: table bytes */
@@ -67,11 +68,21 @@ static void run_case(void (*fn)(StgRec *),u8 *sel_tab,u8 (*rows)[16],u8 *lookup,
         }
     }
     /* PS1-layout: restore sel_tab[3], lookup[5] and the record */
-    ft_gen_hook=NULL; ft_hook_st19_helper=NULL; sel_tab[3]=save_sel; memcpy(rows,save_rows,48); lookup[5]=save_lookup; memcpy(r,save,SIZE);
+    ft_gen_hook=old_gen; ft_hook_st19_helper=old_helper; sel_tab[3]=save_sel; memcpy(rows,save_rows,48); lookup[5]=save_lookup; memcpy(r,save,SIZE);
+}
+/* Sentinel hooks: installed around each run so a run that drops the caller's hooks fails; never called. */
+static long long gen_sentinel(int kind,long long a,long long b,long long c) { (void)kind;(void)a;(void)b;(void)c; FT_CHECK(0); return 0; }
+static s32 helper_sentinel(s32 which,StgRec *rec,s32 arg) { (void)which;(void)rec;(void)arg; FT_CHECK(0); return 0; }
+static void run_kept(void (*fn)(StgRec *),u8 *sel_tab,u8 (*rows)[16],u8 *lookup,int logged) {
+    FtGenHook *old_gen=ft_gen_hook; FtSt19Helper *old_helper=ft_hook_st19_helper;
+    ft_gen_hook=gen_sentinel; ft_hook_st19_helper=helper_sentinel;
+    run_case(fn,sel_tab,rows,lookup,logged);
+    FT_CHECK(ft_gen_hook==gen_sentinel && ft_hook_st19_helper==helper_sentinel); /* hooks restored, not cleared */
+    ft_gen_hook=old_gen; ft_hook_st19_helper=old_helper;
 }
 void functest_st03_func_8010885C(void) {
-    run_case(st03__func_8010885C,D_80116F60,D_80116F70,D_80116DAC,0);
-    run_case(st04__func_80102E34,D_8010C874,D_8010C884,D_8010C6C0,0);
-    run_case(st05__func_8010E0D8,D_80131220,D_80131230,D_8013106C,0);
-    run_case(st19__func_80101B4C,D_801178CC,D_801178DC,D_80117718,1);
+    run_kept(st03__func_8010885C,D_80116F60,D_80116F70,D_80116DAC,0);
+    run_kept(st04__func_80102E34,D_8010C874,D_8010C884,D_8010C6C0,0);
+    run_kept(st05__func_8010E0D8,D_80131220,D_80131230,D_8013106C,0);
+    run_kept(st19__func_80101B4C,D_801178CC,D_801178DC,D_80117718,1);
 }
