@@ -2755,10 +2755,10 @@ s32 func_80040630(u8 *rec, s32 use_edge) {
 }
 
 /* The edge word +0x11E against the mask +0x138: a hit sets the mode byte +9 to 7 and the halfword +0xA to 0 and answers 1; else 0. */
-s32 func_800406A8(u8 *rec) {
-    if (*(u16 *) (rec + 0x11E) & *(u16 *) (rec + 0x138)) {
-        rec[9] = 7;
-        *(s16 *) (rec + 0xA) = 0;
+s32 func_800406A8(u8 *arg0) {
+    if (*(u16 *) (arg0 + 0x11E) & *(u16 *) (arg0 + 0x138)) {
+        arg0[9] = 7;
+        *(s16 *) (arg0 + 0xA) = 0;
         return 1;
     }
     return 0;
@@ -3792,47 +3792,47 @@ done:
 
 /* Clears an actor record's work fields (its first argument is forwarded to func_8002D004 in a0). If the record is live (bit 0) it is
  * switched to state 3; a record that was not, or whose byte at +8 is not 3, gets 8 in +0xBD. */
-void func_80042314(u8 *rec) {
-    func_8002D004((s32)PS1_A(rec), 0, 0);
-    rec[0x449] = 0; /* PS1-layout */
-    rec[0x111] = 0;
-    rec[0x71] = 0;
-    rec[0x73] = 0;
-    *(s32 *)(rec + 0x188) = 0;
-    *(s32 *)(rec + 0x18C) = 0;
-    *(s32 *)(rec + 0x190) = 0;
-    *(s32 *)(rec + 0x194) = 0;
-    rec[0x168] = 0;
-    rec[0x169] = 0;
-    if (rec[0] & 1) {
-        rec[0] = 3;
-        rec[6] = 3;
-        if (rec[8] == 3) {
-            rec[9] = 3;
+void func_80042314(u8 *arg0) {
+    func_8002D004((s32)PS1_A(arg0), 0, 0);
+    arg0[0x449] = 0; /* PS1-layout */
+    arg0[0x111] = 0;
+    arg0[0x71] = 0;
+    arg0[0x73] = 0;
+    *(s32 *)(arg0 + 0x188) = 0;
+    *(s32 *)(arg0 + 0x18C) = 0;
+    *(s32 *)(arg0 + 0x190) = 0;
+    *(s32 *)(arg0 + 0x194) = 0;
+    arg0[0x168] = 0;
+    arg0[0x169] = 0;
+    if (arg0[0] & 1) {
+        arg0[0] = 3;
+        arg0[6] = 3;
+        if (arg0[8] == 3) {
+            arg0[9] = 3;
             return;
         }
     }
-    rec[0xBD] = 8;
+    arg0[0xBD] = 8;
 }
 
 /* Clears the bytes +0x174 and +0x177 and bit 0 (mask 0x01) of +0x175 of the actor record, and copies +0xAC to +0x104 and +0xA4 to +0x100. */
-void func_800423A0(u8 *rec) {
-    rec[0x174] = 0;
-    rec[0x177] = 0;
-    rec[0x175] &= 0xFE;
-    rec[0x104] = rec[0xAC];
-    rec[0x100] = rec[0xA4];
+void func_800423A0(u8 *arg0) {
+    arg0[0x174] = 0;
+    arg0[0x177] = 0;
+    arg0[0x175] &= 0xFE;
+    arg0[0x104] = arg0[0xAC];
+    arg0[0x100] = arg0[0xA4];
 }
 
 /* Sets bit 0 (mask 0x01) of the byte +0x175 of the actor record. */
-void func_800423C8(u8 *rec) {
-    rec[0x175] |= 1;
+void func_800423C8(u8 *arg0) {
+    arg0[0x175] |= 1;
 }
 
 /* Maps the mode byte +9 and the signed byte +0x112 of an actor record to an animation number: modes 2 and 8 give 0x61 for 0, 0x63 for 1, 0x62 for 3;
  * everything else 0x60. (func_80042458 is the same table for 0x40..0x43.) */
-s32 func_800423DC(u8 *rec) {
-    switch (rec[9]) {
+s32 func_800423DC(u8 *arg0) {
+    switch (arg0[9]) {
     case 0:
     case 1:
     case 3:
@@ -3845,7 +3845,7 @@ s32 func_800423DC(u8 *rec) {
         break;
     case 2:
     case 8:
-        switch ((s8) rec[0x112]) {
+        switch ((s8) arg0[0x112]) {
         case 0:
             return 0x61;
         case 1:
@@ -3859,8 +3859,8 @@ s32 func_800423DC(u8 *rec) {
 }
 
 /* func_800423DC with 0x40..0x43 in place of 0x60..0x63. */
-s32 func_80042458(u8 *rec) {
-    switch (rec[9]) {
+s32 func_80042458(u8 *arg0) {
+    switch (arg0[9]) {
     case 0:
     case 1:
     case 3:
@@ -3873,7 +3873,7 @@ s32 func_80042458(u8 *rec) {
         break;
     case 2:
     case 8:
-        switch ((s8) rec[0x112]) {
+        switch ((s8) arg0[0x112]) {
         case 0:
             return 0x41;
         case 1:
