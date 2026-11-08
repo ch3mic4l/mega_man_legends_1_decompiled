@@ -110,8 +110,9 @@ PC_MISSING_SECTION unsigned long pc_missing_lib(u32 index) {
 }
 
 PC_MISSING_SECTION void pc_missing_stop(const char *name, const char *why) {
-    const char *hex = strstr(name, "func_");
-    u32 addr = hex != NULL ? (u32)strtoul(hex + 5, NULL, 16) : 0;
+    static const char prefix[] = "func_";
+    const char *hex = strstr(name, prefix);
+    u32 addr = hex != NULL ? (u32)strtoul(hex + strlen(prefix), NULL, 16) : 0;   /* the address after "func_" */
 
     if (ps1_fatal_hook() != NULL) {
         ps1_fatal("pc_missing_func: %s (0x%08X, %s)", name, addr, why);   /* a test catches the stop */
