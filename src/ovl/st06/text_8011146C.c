@@ -792,6 +792,9 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", func_801129A4);
 #endif
 
 /* The same function as st04's func_8010528C (identical asm: tools/families.py). */
+/* When this record is the player's target (D_800B5334), sets f64 from its turn toward the player, clears the player's f184 and
+ * f00 mask 0x02, sets its fBD mask 0x40 and starts a scene-hold camera move (Camera_move_start_scene_hold) aimed just above
+ * f180[0]. Returns 1, else 0. */
 s32 func_80112A60(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;
