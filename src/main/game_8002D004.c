@@ -535,24 +535,17 @@ typedef struct { u8 b[12]; } Bytes12; /* byte-aligned: three lwl/lwr/swl/swr pai
 typedef struct { u32 w[4]; } Row16x4;
 
 /* Copies words 1..3 of row `i` of the 16-byte-row table `tbl` to `dst` (which need not be word-aligned) and returns `dst`: func_8002DD68's twin for the last three words of the row. */
-#ifdef NON_MATCHING
 Bytes12 *func_8002DDA0(Bytes12 *dst, Row16x4 *tbl, s32 i) {
-    u32 t1 = tbl[i].w[2];
     u32 t0 = tbl[i].w[1];
+    u32 t1 = tbl[i].w[2];
     struct { u32 a, b, c; } t;
-    u32 t2;
 
     t.b = t1;
-    /* device: carry temp across a store, refused 2026-11-02 */
-    t2 = tbl[i].w[3];
+    t.c = tbl[i].w[3];
     t.a = t0;
-    t.c = t2;
     *dst = *(Bytes12 *)&t;
     return dst;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DDA0);
-#endif
 
 /* Copies the two words at src into row `row` of `table` (rows of two words). */
 void func_8002DE04(s32 (*table)[2], s32 row, s32 *src) {
