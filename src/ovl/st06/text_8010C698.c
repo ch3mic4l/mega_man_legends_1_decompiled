@@ -209,28 +209,28 @@ void func_8010CAD8(StgRec *r, s32 param2) {
  * The turn value is ((rand() * halfword at scratchpad 0x2) & 0xF) - 8, times 4, when arg1 is 0; otherwise 0x10 if mask 0x1000 of
  * arg1 is set, and negated if mask 0x2000 is set; with neither mask it keeps the halfword at +0x362. */
 void func_8010CC40(StgRec *r, s32 arg1) {
-    s32 temp_a1;
-    s32 temp_v0;
-    u16 var_v1;
-    StgSubTail *temp_s0;
+    s32 bits;
+    s32 sv;
+    u16 ang;
+    StgSubTail *tail;
 
-    var_v1 = (u16)r->f362;
-    temp_s0 = (StgSubTail *)((u8 *)r + 0x348); /* PS1-layout: the sub-record at +0x348, viewed as StgSubTail */
+    ang = (u16)r->f362;
+    tail = (StgSubTail *)((u8 *)r + 0x348); /* PS1-layout: the sub-record at +0x348, viewed as StgSubTail */
     if (arg1 == 0) {
-        var_v1 = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
+        ang = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
     } else {
-        temp_a1 = arg1 >> 0xC;
-        if (temp_a1 & 1) {
-            var_v1 = 0x10;
+        bits = arg1 >> 0xC;
+        if (bits & 1) {
+            ang = 0x10;
         }
-        if (temp_a1 & 2) {
-            temp_v0 = (s16)var_v1;
-            var_v1 = -temp_v0;
+        if (bits & 2) {
+            sv = (s16)ang;
+            ang = -sv;
         }
     }
-    temp_s0->f18 = 0;
-    *(s16 *)((u8 *)temp_s0 + 0x1A) = var_v1; /* PS1-layout: the unnamed bytes at +0x1A of StgSubTail (pad1A) */
-    *(s16 *)((u8 *)temp_s0 + 0x1C) = 0; /* PS1-layout: the unnamed bytes at +0x1C of StgSubTail (pad1A) */
+    tail->f18 = 0;
+    *(s16 *)((u8 *)tail + 0x1A) = ang; /* PS1-layout: the unnamed bytes at +0x1A of StgSubTail (pad1A) */
+    *(s16 *)((u8 *)tail + 0x1C) = 0; /* PS1-layout: the unnamed bytes at +0x1C of StgSubTail (pad1A) */
 }
 
 s32 func_80030254(u8 *, StgRec *);
@@ -381,18 +381,18 @@ void func_8010D0EC(StgRec *r) {
 }
 
 /* When pos.y is below func_80048E6C(record) - 0x7D0 (compared as unsigned) calls func_80031824(record). Lowers f46 (+0x46) by 0x10 and, unless
- * func_8010CF7C(record, &sp10) returns non-zero, calls func_80032488(record). */
+ * func_8010CF7C(record, &lim_io) returns non-zero, calls func_80032488(record). */
 void func_8010D180(StgRec *r) {
-    u32 sp10;
-    u32 temp_v0;
+    u32 lim_io;
+    u32 lim;
 
-    temp_v0 = (s16) func_80048E6C((u8 *)r) - 0x7D0;
-    sp10 = temp_v0;
-    if ((u32) r->pos.y < temp_v0) {
+    lim = (s16) func_80048E6C((u8 *)r) - 0x7D0;
+    lim_io = lim;
+    if ((u32) r->pos.y < lim) {
         func_80031824((u8 *)r);
     }
     r->f46 = (s16) (r->f46 - 0x10);
-    if (!(func_8010CF7C(r, &sp10) & 0xFF)) {
+    if (!(func_8010CF7C(r, &lim_io) & 0xFF)) {
         func_80032488(r);
     }
 }
