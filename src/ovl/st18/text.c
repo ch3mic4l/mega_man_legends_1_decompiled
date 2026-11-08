@@ -902,19 +902,14 @@ void func_801014FC(StgRec *r) {
 extern u8 D_80102688[], D_801026DC[];
 
 /* Init handler: clears the stage record's scratch state (func_8002F9C4), sets the two flag words at +0x158 and +0x15C, points the stage's two schedule cursors (Stg_vertex6_schedule_10 and Stg_vertex6_schedule_12) at their first entries and steps to the next state (f08). */
-#ifdef NON_MATCHING
 void func_80101644(StgRec *rec) {
     func_8002F9C4((u8 *)rec, NULL);
     *(u32 *)((u8 *)rec + 0x158) = 0x02000200; /* PS1-layout */
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     Stg_vertex6_schedule_10 = PS1_A(D_80102688);
     Stg_vertex6_schedule_12 = PS1_A(D_801026DC);
     rec->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101644);
-#endif
 
 /* When state is 0, calls func_800322A8(rec, 1, 0) and adds 1 to state. */
 /* Proposed Stg_start_animation_1: selects animation 0x1 through func_800322A8 once at state zero, then
