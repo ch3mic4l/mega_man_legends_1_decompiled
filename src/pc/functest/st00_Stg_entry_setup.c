@@ -87,7 +87,7 @@ static void model(void) {
     put(scr + 0x48, word(ram + o + 4)); /* PS1-layout: rectangle word. */
     switch ((u32)e < 5 ? e : -1) {
     case 0:
-        put(ram + D888C, 0x80000000u);
+        put(ram + D888C, 1u << 31); /* bit 31 */
         put(ram + PLAYER + 8, 0);
         ram[PLAYER] &= 0xfc;
         call(&want, ram, scr, 2, 0x604, 0);

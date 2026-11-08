@@ -16,6 +16,7 @@
 void func_8005D39C(u8 *rec, s32 x, s32 y, u32 size, u32 extra);
 
 #define DBPTR 0x00098934u /* D_80098934 */
+#define LINK24 ((1u << 24) - 1) /* the 24-bit address of a primitive link word; its complement is the tag byte */
 
 static u8 saved[PS1_RAM_SIZE], initial[PS1_RAM_SIZE], expected[PS1_RAM_SIZE];
 static u8 saved_scr[PS1_SCRATCH_SIZE], expected_scr[PS1_SCRATCH_SIZE];
@@ -43,7 +44,7 @@ static void model(u8 *m, u8 *scr, u32 rec, s32 x, s32 y, u32 size, u32 extra) {
     v = m[rec + 0xd];
     put32(scr + 0x70, pa + 0x28); /* PS1-layout: scratch word 0x70 (primitive pointer). */
     put32(m + p, 0x09000000u); a3 = get32(m + p);
-    put32(m + p + 4, (extra & 0xffffffu) | 0x2c000000u);
+    put32(m + p + 4, (extra & LINK24) | 0x2c000000u);
     put32(m + p + 0xc, get32(m + rec + 0xc));
     page = get16(m + rec + 0x12);
     x0 = x + offx; y0 = y + offy;
@@ -55,8 +56,8 @@ static void model(u8 *m, u8 *scr, u32 rec, s32 x, s32 y, u32 size, u32 extra) {
     dba = get32(m + DBPTR);
     put16(m + p + 0x10, x0 + w); put16(m + p + 0x20, x0 + w); put16(m + p + 0x16, page);
     db = dba & 0x1fffffu;
-    put32(m + p, (a3 & 0xff000000u) | (get32(m + db + 0x78) & 0xffffffu));
-    put32(m + db + 0x78, (get32(m + db + 0x78) & 0xff000000u) | (pa & 0xffffffu));
+    put32(m + p, (a3 & ~LINK24) | (get32(m + db + 0x78) & LINK24));
+    put32(m + db + 0x78, (get32(m + db + 0x78) & ~LINK24) | (pa & LINK24));
 }
 
 void functest_func_8005D39C(void) {
