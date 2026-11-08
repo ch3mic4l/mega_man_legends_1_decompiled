@@ -1428,10 +1428,9 @@ typedef struct { u8 b[4]; } St05Hit4;
 PS1_LAYOUT(St05Hit4, 4);
 extern const St05Hit4 D_801004E0; /* four zero bytes of .rodata, also copied by func_801160F8 */
 
-/* Returns a direction 0..3, or 4 for none. A direction counts when its byte +0xC of the descriptor at f340 is not -1,
- * differs from the byte at +0x351, and its bit (mask 0x8000 >> dir) of the halfword +0x358 is clear.
- * With f03 == 1 the direction toward the player (func_80031198) is taken alone when it counts; with f03 == 0 it is
- * dropped when n >= 2. Clears +0x358, then returns the counted direction picked by (+0x30A & 3) % n. */
+/* Picks one of the record's eligible exit directions (open, not excluded, not blocked). Depending on its
+ * mode it takes the direction toward the player when that one is eligible, or avoids it while others remain;
+ * returns the no-direction value 4 when none is eligible. */
 s16 func_80115E98(StgRec *r) {
     St05Hit4 hit4 = D_801004E0;
     u8 *sub = (u8 *)r + 0x308; /* PS1-layout: sub-record at +0x308 */

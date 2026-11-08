@@ -389,10 +389,9 @@ u8 *func_80031618(void);
 extern u8 D_80130B6C[4]; /* the f4 value that triggers the spawn, by f0B */
 extern u8 D_80130B70[4][4]; /* four rows of four f180 indexes, by f0B */
 
-/* Per-frame handler of a stage object, by obj->state. States 1-2 move it (func_8002FEA4), add f4E to f46 and
- * act on the mask of func_8004B414: 0xF00 turns f56 by 0x800, 0x1000 queues 0xDA (func_8001A050) and advances the state.
- * State 4 spawns four kind-3 records (func_80031618) at f180 points when the tail count f4 equals D_80130B6C[f0B],
- * until the tail word +0x14 has mask 0x20000000. Past f80 0x800000 without f06 mask 0x80 it calls func_80031824. */
+/* Per-frame handler of a stage object: it moves the object and responds to its collisions (turning it
+ * around, playing a sound, sometimes spawning a hit effect); between moves it spawns groups of child effect
+ * records at its stored points, then re-aims and starts over. Past a limit it frees itself. */
 void func_8010CA98(StgRec *obj) {
     StgTail348 *tail = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     StgFx *fx;

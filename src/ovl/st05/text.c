@@ -1669,10 +1669,9 @@ void func_8010301C(StgRec *scene) {
 extern s16 D_800BBCF8[];
 extern u8 D_8012EF14[0x14]; /* up to D_8012EF28 */
 
-/* Intro move step (phase 2 of func_80102BDC), by the step f0B and the frame counter f10 of the record.
- * Frame 0x3C spawns D_8012EF14 (func_8001EAE8); up to frames 0x5C and 0x70 it moves the object at f24
- * over the floor height (func_80048E6C) and copies its position to f1C/f24/f20 (<< 16).
- * At frames 0x5C, 0x70 and 0xE6 it clears the object's state and advances its f09; f0B stops at 5. */
+/* Intro move step of func_80102BDC's intro phase: on the record's frame timeline it spawns an object,
+ * glides the linked intro object along two straight legs while keeping it on the floor, and moves that
+ * object on to its next mode at set frames. */
 void func_801032A0(StgRec *record) {
     StgRec *obj = PS1_P(StgRec, record->f24);
     s32 frame;
