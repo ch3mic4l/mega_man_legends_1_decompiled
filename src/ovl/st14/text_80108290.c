@@ -520,10 +520,9 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_80108D50);
 extern u32 D_80115B34[];
 typedef void StgU8Fn(u8 *); /* D_80115B34 holds func_80109AEC, which takes the record as u8 * */
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2, sets f15E = 0x4210 and f1DA = rand(), then
- * calls D_80115B34[f08](rec). When f03 == 2 and f08 != 0: mask 0x02 of f00 is set before the
- * call, and after it func_8001A050(0x190 or 0x191, &pos) runs on the bytes at +0x64 and +0x67.
- * The word at +0x350 is cleared at the end. */
+/* Saves the record's pos, fix and rot into pos2, fix2 and rot2, then runs the D_80115B34
+ * handler for f08. When f03 == 2 and f08 != 0 it also plays sounds 0x190/0x191 (func_8001A050)
+ * from the bytes at +0x64/+0x67, and it clears the word at +0x350 at the end. */
 void func_80108E68(ObjHdr *hdr) {
     u8 *h = (u8 *)hdr; /* PS1-layout */
     StgRec *rec = (StgRec *)h; /* PS1-layout */

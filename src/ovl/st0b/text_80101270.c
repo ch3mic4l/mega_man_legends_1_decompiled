@@ -641,10 +641,9 @@ void func_80101E90(u8 r, u8 g, u8 b, u16 t) {
 
 extern SVECTOR D_8011A2D0[]; /* 8-byte entries (x, y, z, pad) */
 
-/* Switch on f10. For one group of values it takes an effect slot from func_80031618 and places it
- * at the D_8011A2D0 entry f10 / 20 - 1 with rand() offsets, then falls through to a second group,
- * which takes another slot placed at a random row of the local table tab. Other values do
- * nothing. */
+/* Spawns effects (func_80031618) by f10. One set of values places an effect near the D_8011A2D0
+ * point f10 / 20 - 1 (x and y jittered by rand()); those values and a second set also place one
+ * whose x, y and z each come from a separate rand() & 7 row of the local table tab. */
 void func_80101FB4(StgRec *rec) {
     u16 tab[8][4] = {
         { -0xB8, -0x64, -0x1F4, 0x0 },

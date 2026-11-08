@@ -936,10 +936,10 @@ void func_8010E3EC(StgRec *rec) {
 
 extern u8 D_800C4C48[]; /* main's scene record */
 
-/* On the first pass (the byte at +0x0A is 0) it sets f56 by f03, calls func_800322A8(r, 0x14, 0),
- * resets the bytes at +0x10B..+0x14F, calls func_8010E594(r, sub, 8) and bumps +0x0A; sub is the
- * record at +0x500. Then the word at scene + 0x10 selects func_8010E594(r, sub, 6, 7 or 8); other
- * values do nothing. */
+/* First pass (byte +0x0A is 0): sets f56 by f03, calls func_800322A8(r, 0x14, 0), clears bytes
+ * +0x10B and +0x117, sets +0x143, +0x147, +0x14B and +0x14F to -1, resets the sub-record at +0x500
+ * with func_8010E594 index 8 and bumps +0x0A. Then the scene word at +0x10 may re-reset it with
+ * index 6, 7 or 8. */
 void func_8010E454(StgRec *r) {
     StgRec *sub;
     u8 *scene = D_800C4C48; /* the scene address is held in a register from the start, as the original does; reading D_800C4C48 + 0x10 directly folds to a lone lw */
