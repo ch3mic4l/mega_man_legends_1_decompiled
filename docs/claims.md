@@ -479,6 +479,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-retry16c r1: FUNCTIONAL to MATCHING retries in the free files of src/ovl/st00, st03, st1a, st09, st08 and st0d, from 91f6362e1, without merging master | no MATCHING gained; misses and device groups in docs/hard-m7-retry16c.md; final farm results in .team/m7-retry16c-r1-report.md |
 | lane4 | m7-names47 r1: naming pass in src/ovl/st17 and src/ovl/st0b from bcb0c1569, without merging master | short comments and readable locals/parameters, certain names only; skipped functions and left work in .team/m7-names47-r1-report.md and docs/naming-log.md |
 | lane4 | m7-names50 r1: naming pass in src/ovl/st08 and src/ovl/st06 from 2252f10b3, without merging master | short comments and readable locals/parameters, certain names only; skipped functions and left work in .team/m7-names50-r1-report.md and docs/naming-log.md |
+| lane4 | m7-scalez2c r1: STG_SET_SCALEZ_COLOUR (cherry-picked swfix b5cb406de) over the +0x15C cast stores of src/ovl/st1a, st03, st08, st0d, st09 and st00, from 48593d16d, without merging master | 11 MATCHING, 30 FUNCTIONAL with the macro, 29 sites skipped (files other branches change); every site in docs/hard-m7-scalez2c.md; farm results pending |
 
 ## Coordination point: `game_80037534.c`
 
