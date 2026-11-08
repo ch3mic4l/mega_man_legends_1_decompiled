@@ -1,5 +1,7 @@
 /* DATA-OK: synthetic pool slots, in-use word and owner bytes; no game data.
- * PS1-layout: assembly model of st17 Stg_rowtab_create (FUNCTIONAL, src/ovl/st17/text_80101130.c). The slot comes from the real
+ * PS1-layout: assembly model of st17 Stg_rowtab_create (FUNCTIONAL, src/ovl/st17/text_80101130.c) and its byte-identical copies
+ * st0a Stg_rowtab_create (src/ovl/st0a/text_801077D4.c) and st0b Stg_rowtab_create (src/ovl/st0b/text_80101270.c; wrapped for
+ * st0b_func_80111E90.c, so called as __real_), each run on every case. The slot comes from the real
  * allocator func_80031418 (its own test: func_80031418.c; pool D_8009F108, in-use word D_800987E8), modelled here by its documented
  * effects. Covers the full pool (NULL, no call), the count byte 0 / 7..0xFF (func_80031824 frees the slot, NULL), 1..6 rows, the
  * first-word wrap, and owners inside the slot: the owner byte is read after the +0..+0x10, +0x88, +0x89 and +6 stores and before
@@ -14,6 +16,8 @@
 #include <stdlib.h>
 #include <string.h>
 u8 *st17__Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word);
+u8 *st0a__Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word);
+u8 *__real_st0b__Stg_rowtab_create(u8 *owner, s8 count, s32 first);
 #define POOL 0x9F108u
 #define SLOT 0x3C0u
 #define INUSE 0x987E8u
@@ -24,6 +28,13 @@ static u8 *freed;
 static void p32(u8 *p, unsigned o, u32 v) { memcpy(p + o, &v, 4); }
 static u32 g32(const u8 *p, unsigned o) { u32 v; memcpy(&v, p + o, 4); return v; }
 static void free_hook(u8 *rec) { nfree++; freed = rec; }
+static u8 *copy(unsigned which, u8 *owner, s8 count, s32 first) {
+    switch (which) {
+    case 0: return st17__Stg_rowtab_create((StgRec *)owner, count, first);
+    case 1: return st0a__Stg_rowtab_create((StgRec *)owner, count, first);
+    default: return __real_st0b__Stg_rowtab_create(owner, count, first);
+    }
+}
 void functest_st17_Stg_rowtab_create(void) {
     static const unsigned slots[] = {0, 3, 15, 16};
     static const u8 counts[] = {0, 1, 2, 5, 6, 7, 0x80, 0xFF};
@@ -33,11 +44,12 @@ void functest_st17_Stg_rowtab_create(void) {
     FtFree *old_free = ft_hook_func_80031824;
     u8 *pool_saved = malloc(16 * SLOT), own_saved[4];
     u32 inuse_saved = g32(ps1ram, INUSE);
-    unsigned s, c, w, o, n, cases = 0;
+    unsigned s, c, w, o, n, which, cases = 0;
     FT_CHECK(pool_saved != NULL);
     if (pool_saved == NULL) return;
     memcpy(pool_saved, ps1ram + POOL, 16 * SLOT); memcpy(own_saved, ps1ram + OWN, 4);
     ft_hook_func_80031824 = free_hook;
+    for (which = 0; which < 3; which++)
     for (s = 0; s < 4; s++)
         for (c = 0; c < sizeof counts; c++)
             for (w = 0; w < 4; w++)
@@ -78,14 +90,14 @@ void functest_st17_Stg_rowtab_create(void) {
                             }
                         }
                     }
-                    ret = st17__Stg_rowtab_create((StgRec *)owner, (s8)counts[c], (s32)firsts[w]);
+                    ret = copy(which, owner, (s8)counts[c], (s32)firsts[w]);
                     FT_CHECK(ret == (k < 16 && !want_free ? rec : NULL));
                     FT_CHECK(nfree == want_free && freed == (want_free ? rec : NULL));
                     FT_CHECK(g32(ps1ram, INUSE) == ewant);
                     FT_CHECK(memcmp(ps1ram + POOL, expected, 16 * SLOT) == 0);
                     cases++;
                 }
-    FT_CHECK(cases == 4 * 8 * 4 * 9);
+    FT_CHECK(cases == 3 * 4 * 8 * 4 * 9);
     ft_hook_func_80031824 = old_free;
     memcpy(ps1ram + POOL, pool_saved, 16 * SLOT); memcpy(ps1ram + OWN, own_saved, 4);
     p32(ps1ram, INUSE, inuse_saved);
