@@ -366,12 +366,12 @@ void func_8010A590(ObjHdr *h) {
 
 extern u8 D_8010D7C4[];
 
-/* The set-up of a shot (entry 0 of the table D_8010D7D0, the twin of Stg_shot_init in st05): points the record at its table D_8010D7C4 (+0x78), clears +0xC4 and +0xC8,
+/* The set-up of a shot (entry 0 of the table D_8010D7D0; the same function as st05's Stg_shot_init, identical asm: tools/families.py): points the record at its table D_8010D7C4 (+0x78), clears +0xC4 and +0xC8,
  * aims it with a pitch (the player's heading, or +0x66 for the shots with bit 6 of the byte +3) and a yaw (+0x64) each spread by a random amount (by the level D_800B56B8 unless
  * bit 6), turns the unit vector (0, 0, -0x1000) with the matrix at +0x8C and takes 15/2 (25/4 for the shots with bit 6, or while D_800B56B7 is below 3) of it as the velocity
  * (+0x44, +0x46, +0x48). The shots with bit 6 start 0x1C0 velocities ahead. The position halfwords come from the high halves of the fixed-point words, the words 0x1C..0x28 are
  * copied to 0x34..0x40, the colour word +0xB4 is set, the table is looked up, and the record is registered and its effect 0x120 started. */
-void func_8010A5E0(StgRec *r) {
+void Stg_shot_init(StgRec *r) {
     SVECTOR rot;
     VECTOR vec;
     MATRIX *mtx;
@@ -537,7 +537,7 @@ void Stg_near_obj_register(StgRec *obj) {
     }
 }
 
-/* Spawns the effect record kind 1 / 0x85 for a shot (called by the shot's set-up st05's Stg_shot_init with mode 0 and by its step with 1): the position (+0x14) goes to +0x1C of the new record and the
+/* Spawns the effect record kind 1 / 0x85 for a shot (called by the shot's set-up Stg_shot_init with mode 0 and by its step with 1): the position (+0x14) goes to +0x1C of the new record and the
  * velocity (+0x44, +0x46, +0x48) to +0x30. The shot kinds 0x40..0x42 (byte +3) give the new record's byte +3 as mode + 0x10, the others mode; its word +0x40 is the shot's
  * yaw (+0x64) turned a quarter turn (+0x400 for 0x40 and the others, -0x400 for 0x41; & 0xFFF), or 0xFFFF for the kind 0x42.
  * The same function as st05's Stg_shot_fx_spawn (identical asm: tools/families.py). */

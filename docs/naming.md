@@ -629,6 +629,7 @@ What happens elsewhere (measured on the loader rename):
 | `st10 0x8010AF9C` | `Stg_shot_init` (was `func_8010AF9C`) | func | behaviour: shot initialization, random aim spread, matrix and velocity, effect and nearby registration; MATCHING family of st05 Stg_shot_init (m7-retry7b r1) |
 | `st11 0x801076F8` | `Stg_shot_init` (was `func_801076F8`) | func | behaviour: shot initialization, random aim spread, matrix and velocity, effect and nearby registration; MATCHING family of st05 Stg_shot_init (m7-retry7b r1) |
 | `st0a 0x801131C4` | `Stg_shot_init` (was `func_801131C4`) | func | behaviour: shot initialization, random aim spread, matrix and velocity, effect and nearby registration; MATCHING family of st05 Stg_shot_init (m7-retry7b r1) |
+| `st0c 0x8010A5E0` | `Stg_shot_init` (was `func_8010A5E0`) | func | behaviour: shot initialization, random aim spread, matrix and velocity, effect and nearby registration; MATCHING family of st05 Stg_shot_init (identical asm, `tools/families.py`; the last `func_` copy; m7-names45 r1) |
 | `0x8001B3E4` | `Cd_loader_init` | func | behaviour: `CdInit` retry loop, resets the loader's state and zeroes the request queue, sends CdlSetmode (0xE) |
 | `0x8001B4CC` | `Cd_state_read_buffer` | func | behaviour: four-step state handler: wait for the drive, `Cd_set_mode(0xA0)`, start the buffered read of file `[req+4]` into `[req+8]` (installs `Cd_ready_cb_buffer`), wait up to 0x96 frames (error bit 2), finish |
 | `0x8001B858` | `Cd_state_dispatch` | func | behaviour: calls the handler `D_80087670[<request word at +8>]` |

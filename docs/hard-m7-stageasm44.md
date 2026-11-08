@@ -30,7 +30,7 @@ Measured at `972357f61` with `tools/diff.py FUNC --unit UNIT --nonmatching`; byt
 | st0a `func_80110D60` | 175 | 712/764 | eligible |
 | st0a `func_80111680` | 26 | 264/264 | D4 parked limit, hard-m7-devsweep2.md:42 |
 | st0a `func_80112638` | 38 | 220/244 | active family: st05:func_80122764, st09:func_80113878, st13:func_80102C7C |
-| st0a `func_801131C4` | 14 | 1032/1032 | active family: st05:func_80126990, st0c:func_8010A5E0, st10:func_8010AF9C, st11:Stg_shot_init |
+| st0a `func_801131C4` | 14 | 1032/1032 | active family: st05:func_80126990, st0c:Stg_shot_init, st10:func_8010AF9C, st11:Stg_shot_init |
 | st0b `func_8010179C` | 0 | 200/200 | early read/pointer, hard-m7-devsweep2.md:386 |
 | st0b `func_8010295C` | 0 | 332/332 | recorded extent/device demotion, hard-m7-devsweep2.md:456; raw sub-record pointer held across call remains |
 | st0b `func_80103858` | 0 | 104/104 | D7 raw pointer, hard-m7-devsweep2.md:244 |
