@@ -283,6 +283,8 @@ FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickM
                         "func_80061224", "func_80060F84", "func_80061064", "func_80061144",
                         # st05's func_80116A2C: the position rounding (src/pc/functest/st05_func_80116A2C.c; ft_hook_func_8002FFC4)
                         "func_8002FFC4",
+                        # st00 func_80119580's image copy (st00 calls game_80017618.c: cross-object; src/pc/functest/st00_func_80119580.c; ft_hook_func_800176DC)
+                        "func_800176DC",
                         # Full-angle pose builder used by st06_func_80114DC4.
                         "func_800334C4",
                         # st05's func_8011B534: the player probe (src/pc/functest/st05_func_8011B534.c; ft_hook_func_80030418)

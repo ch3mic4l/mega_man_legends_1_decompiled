@@ -1,21 +1,25 @@
 /* DATA-OK: synthetic fixtures and assembly-derived offsets, no game data.
- * Equivalence test of st00's FUNCTIONAL `func_80119580` (src/ovl/st00/text_80118B1C.c; PC symbol st00__func_80119580), modelled on the asm (func_80119580.s):
- * idx = record byte +3 * 4; slot = lhu D_8011CF38[idx], flag = lhu D_8011CF3A[idx] (the whole halfword). flag != 0: for i = 0..15, every iteration loads
- * lb +0xD (t), lw +0x14, lw +0x18, the halfwords prev[i] and cur[i], lb +0xC (d); per 5-bit channel c = prev_c + (cur_c - prev_c) * t / d (div, towards
- * zero); sh to D_800AD168 + (slot + i) * 2 of r | (g << 5 | 0xFFFF8000) | b << 10. flag == 0: if lb +0xD is 0, func_800176DC(word +0x14,
- * D_800AD168 + slot * 2, 1) (runs for real: memmove of one 32-byte block, its own test); else nothing. Destinations over the colour arrays and over the
- * record's +0xC..+0x13 (from a deterministic write of a prev == cur colour, so the new divisor is nonzero) make every per-iteration reload show.
- * The copy path's source and destination are word-aligned: func_800176DC moves words with lw/sw, which raise an address error on the PS1
- * when misaligned, so the game never passes such pointers (flag == 0 rounds the arrays down to a word and the slot down to an even index).
- * The whole RAM must agree with the model. Hand mutant: `~0x7FFF` -> `~0xFFFF` (bit 15 lost; fails). */
+ * Test of st00's FUNCTIONAL `func_80119580` (src/ovl/st00/text_80118B1C.c; PC symbol st00__func_80119580).
+ * Contract: with the script's fade flag set, writes 16 colours to D_800AD168 + slot * 2, each 5-bit channel interpolated from prev to cur by
+ * t / d (towards zero) with bit 15 set; with the flag 0 and t == 0, one func_800176DC(prev, D_800AD168 + slot * 2, 1); otherwise nothing.
+ * Provenance: the model follows the asm (func_80119580.s), including the per-iteration reloads of t, prev, cur and d (destinations over the
+ * colour arrays and the record's +0xC..+0x13 make them show).
+ * Coverage: 2400 cases over five flags, eight tick shapes and six destination placements; the whole RAM must equal the model, and the
+ * func_800176DC call is recorded (ft_hook_func_800176DC, forwarding to the real copy): exactly one with the source, destination and count 1
+ * when flag == 0 and t == 0, none otherwise.
+ * Alignment: func_800176DC moves words with lw/sw (an address error on the PS1 when misaligned), so the copy path's arrays are rounded down
+ * to a word and its slot to an even index, as the game never passes such pointers.
+ * Mutants: `~0x7FFF` -> `~0xFFFF` fails the RAM check; the copy count 1 -> 0 fails the call check. */
 #include "functest.h"
 #include "runtime.h"
 #include "ps1ptr.h"
 #include "memmap.h"
 #include "ovl/stganim.h"
+#include "wraps.h"
 #include <string.h>
 
 void st00__func_80119580(StgAnim *anim);
+void __real_func_800176DC(void *src, void *dst, s32 blocks);
 
 #define IMG 0x000ad168u   /* D_800AD168: the image-word table */
 #define TABLE 0x0011cf38u /* D_8011CF38 (slot) / D_8011CF3A (flag), 4 bytes per script */
@@ -36,6 +40,15 @@ static void put16(u8 *p, u32 v) { p[0] = v; p[1] = v >> 8; }          /* PS1-lay
 static u32 get32(const u8 *p) { return get16(p) | get16(p + 2) << 16; } /* PS1-layout: little-endian word. */
 static void put32(u8 *p, u32 v) { put16(p, v); put16(p + 2, v >> 16); } /* PS1-layout: little-endian word. */
 static s32 sb(u8 v) { return (s8)v; }
+
+static struct { void *src, *dst; s32 blocks; } copy_log;
+static unsigned copies;
+
+/* the recorded image copy: logs the first call, then runs the real copy so the RAM comparison still sees it */
+static void record_copy(void *src, void *dst, s32 blocks) {
+    if (copies++ == 0) { copy_log.src = src; copy_log.dst = dst; copy_log.blocks = blocks; }
+    __real_func_800176DC(src, dst, blocks);
+}
 
 static void model(u8 *m) {
     u32 id = m[REC + 3];
@@ -60,8 +73,10 @@ static void model(u8 *m) {
 
 void functest_st00_func_80119580(void) {
     static const u32 flags[] = {0, 1, 0x100, 0x8000, 0xffff};
-    unsigned n, i;
+    unsigned n, i, copy_cases = 0;
+    FtBlockCopy *old_hook = ft_hook_func_800176DC;
     memcpy(saved, ps1ram, sizeof(saved));
+    ft_hook_func_800176DC = record_copy;
     for (i = 0; i < sizeof(initial); i++) initial[i] = (u8)rng();
     for (n = 0; n < 2400; n++) {
         unsigned mode = n % 6; /* 0, 1 free; 2 over cur + 2; 3 over prev + 2; 4 over the record; 5 exactly over cur */
@@ -97,8 +112,20 @@ void functest_st00_func_80119580(void) {
         put16(ps1ram + TABLE + id * 4, slot); put16(ps1ram + TABLE + 2 + id * 4, flag);
         memcpy(expected, ps1ram, sizeof(expected));
         model(expected);
+        copies = 0;
         st00__func_80119580((StgAnim *)(ps1ram + REC));
         FT_CHECK(memcmp(ps1ram, expected, sizeof(expected)) == 0);
+        if (flag == 0 && (u8)t == 0) {
+            copy_cases++;
+            FT_CHECK(copies == 1);
+            FT_CHECK(copy_log.src == ps1ram + pv);
+            FT_CHECK(copy_log.dst == ps1ram + IMG + slot * 2);
+            FT_CHECK(copy_log.blocks == 1);
+        } else {
+            FT_CHECK(copies == 0);
+        }
     }
+    FT_CHECK(copy_cases >= 60); /* the copy path is reached: flag 0 with the zero-tick shape is 10 groups of six, plus random zero ticks */
+    ft_hook_func_800176DC = old_hook;
     memcpy(ps1ram, saved, sizeof(saved));
 }
