@@ -78,12 +78,8 @@ static void run_case(void (*fn)(void *,s32),u8 *tab,u32 k){
 void functest_st17_func_80102A44(void){
     run_case(a44,D_8011AF44,0x2e0000u);
 }
-/* func_801069BC (text_80105A0C.c), its own fixture: its asm differs from func_80102A44 in a non-relocation
- * instruction, so it is checked against its own listing, not as a family member. From its 57 instructions:
- * `lbu 0x4; sltiu 2; beqz` gate; `lhu 0x6; sll 16; sra 18` index into D_8011B534 (`lbu $s0`) before
- * `jal func_8002D464`; after it `sw` word 1 = $a1 - b5*0x10101 (`sll 8; addu; sll 8; addu; subu`), word 2 =
- * `lhu 0xA | lh 0xC << 16`, word 3 = id | `lui 0x3D48`, word 4 = `lh 0xE`, word 5 = (id + 0x1F) | `lui 0x4E`
- * (K = 0x4E0000), word 6 = `lhu 0x8`, word 7 = id | 0x1F00, word 8 = 8, word 9 = (id + 0x1F) | 0x1F00. */
+/* func_801069BC (text_80105A0C.c): registered as its own fixture (its asm is not a relocation-only copy of
+ * func_80102A44), with its own table D_8011B534 and word 5 constant K = 0x4E0000. */
 void functest_st17_func_801069BC(void){
     run_case(b9bc,D_8011B534,0x4e0000u);
 }
