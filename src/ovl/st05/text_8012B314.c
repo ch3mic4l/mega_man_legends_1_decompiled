@@ -979,18 +979,22 @@ void func_8012B544(StgRec *r) {
     }
 }
 
-/* The 0x34-byte entries of the table at D_80137A10 (index = the object's signed byte f0F). */
+/* The 0x34-byte entry of the table that starts at D_801379F8 (index = the object's signed byte f0F). */
 typedef struct {
-    u16 f0;
-    u16 f2;
-    u16 f4;
-    u8 pad6[0x2E];
-} St05Entry34;
-PS1_LAYOUT(St05Entry34, 0x34);
-extern St05Entry34 D_80137A10[];
+    s32 f00;
+    s32 f04[3];
+    s32 f10;
+    u8 f14[4];
+    u16 f18; /* x, z and y-rotation: func_8012B680 */
+    u16 f1A;
+    u16 f1C;
+    u8 f1E[0x16];
+} St05Row;
+PS1_LAYOUT(St05Row, 0x34);
+extern St05Row D_801379F8[];
 
 /* Sets the player record's kind = 3, f09 = 1 and bit 0x10 of fBD, then loads savedPos x/z and
- * savedRot y from the D_80137A10 entry of the object's signed f0F; savedPos y = -1, savedFix
+ * savedRot y from the D_801379F8 row of the object's signed f0F; savedPos y = -1, savedFix
  * holds the same position in 16.16, and savedRot x/z and f448 are cleared. */
 void func_8012B680(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -998,14 +1002,14 @@ void func_8012B680(StgRec *obj) {
     pl->kind = 3;
     pl->f09 = 1;
     pl->fBD |= 0x10;
-    pl->savedPos.x = D_80137A10[(s8)obj->f0F].f0;
+    pl->savedPos.x = D_801379F8[(s8)obj->f0F].f18;
     pl->savedPos.y = -1;
-    pl->savedPos.z = D_80137A10[(s8)obj->f0F].f2;
+    pl->savedPos.z = D_801379F8[(s8)obj->f0F].f1A;
     pl->savedFix.x = (u32)pl->savedPos.x << 0x10;
     pl->savedFix.y = 0xFFFF0000;
     pl->savedFix.z = (u32)pl->savedPos.z << 0x10;
     pl->savedRot.x = 0;
-    pl->savedRot.y = D_80137A10[(s8)obj->f0F].f4;
+    pl->savedRot.y = D_801379F8[(s8)obj->f0F].f1C;
     pl->savedRot.z = 0;
     pl->f448 = 0;
 }
@@ -1066,16 +1070,6 @@ void func_8012B8FC(StgRec *obj) {
     obj->f0B = 0;
     obj->f0E = obj->f0F + 1;
 }
-
-/* The 0x34-byte entry of the table that starts at D_801379F8. */
-typedef struct {
-    s32 f00;
-    s32 f04[3];
-    s32 f10;
-    u8 f14[0x20];
-} St05Row;
-PS1_LAYOUT(St05Row, 0x34);
-extern St05Row D_801379F8[];
 
 #ifdef NON_MATCHING
 /* A 0x30-byte record of the table D_800C1BA0, indexed by the entry index f0F; only its first word (a count that stops at 3) is used here. */
