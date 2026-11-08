@@ -353,23 +353,24 @@ void func_801028D0(u8 *entry, s32 color) {
 
 extern u8 D_8011AF44[];
 
-/* Fills a packet from func_8002D464(): word 1 = color - step * 0x10101, 2 = fA | fC << 16, 3 = id | 0x3D480000, 4 = fE, 5 = (id + 0x1F) | 0x4E0000, 6 = f8, 7 = id | 0x1F00, 8 = 8, 9 = (id + 0x1F) | 0x1F00; id = D_8011AF44[life >> 2]. */
+/* Fills a spark packet from func_8002D464(): colour faded by step, fA | fC << 16, fE, f8,
+ * and four words built from id = D_8011AF44[life >> 2] (word 5 tagged 0x4E0000). */
 void func_80102974(u8 *h, s32 color) {
-    StgSpark *p = (StgSpark *)h; /* the table passes the spark entry */
+    StgSpark *spark = (StgSpark *)h; /* the table passes the spark entry */
     u32 id;
     u32 *packet;
 
-    id = D_8011AF44[p->life >> 2];
+    id = D_8011AF44[spark->life >> 2];
     packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    packet[1] = color - p->step * 0x10101;
-    packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
-    packet[4] = p->fE;
+    packet[1] = color - spark->step * 0x10101;
+    packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 16);
+    packet[4] = spark->fE;
     /* Independent packet fields may be stored in this order (11-01 ruling). */
     packet[3] = id | 0x3D480000;
     packet[5] = (id + 0x1F) | 0x4E0000;
     packet[7] = id | 0x1F00;
     packet[9] = (id + 0x1F) | 0x1F00;
-    packet[6] = (u16)p->f8; /* zero-extended: the plain s16 read would sign-extend */
+    packet[6] = (u16)spark->f8; /* zero-extended: the plain s16 read would sign-extend */
     packet[8] = 8;
 }
 
