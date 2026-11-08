@@ -4900,4 +4900,3 @@ Naming pass on main `func_8001246C` (FUNCTIONAL, the crash screen), from BASE `9
 says what the screen shows and how the pad drives it. The function keeps its `func_` name: its role is certain, but no Capcom
 name is attested and a rename would reach `tests/test_decompile.py` and five docs for no reader gain; `CRASH_PRIM_BUF` names
 its primitive banks in `include/memmap.h`. Its locals were given readable names when the C was written, so none was renamed.
-
