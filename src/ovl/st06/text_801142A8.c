@@ -744,6 +744,8 @@ void func_801158B8(ObjHdr *h) {
 }
 
 /* The same function as st05's func_8011A87C (identical asm: tools/families.py). */
+/* Set-up: sets f00 mask 0x02, calls func_8002F9C4, sets f158..f15E, clears the motion fields and copies pos and rotation into
+ * the StgMove pos2/rot2/fix2 copies; calls func_800322A8(r, f0E, 0) and steps f08. */
 #ifdef NON_MATCHING
 void func_8011594C(StgRec *r) {
     r->f00 |= 2;
