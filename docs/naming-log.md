@@ -5395,3 +5395,84 @@ Families: st1b `func_80104E4C` is the same function as `Stg_player_in_front_box`
 `Stg_shot_fx_spawn`; both stay `func_` with proposed rows in `docs/naming.md`, because their other `func_` copies lie in
 overlays other lanes are renaming (st03, st04, st06, st08, st0a, st0b, st0d, st0f, st10, st11, st13, st19, st1a for the
 first; shl_02, st0a, st10, st11, st17 for the second).
+## m7-names39 r1
+
+Naming-only pass over three main files from `ed0a838ec`, with no master merge: `game_800485E4.c`, then
+`game_8002D004.c`, then `game_8003BE40.c`. No function, global or field was renamed. Comments say what a function reads,
+writes and calls; existing comments that named a renamed parameter now use the new name.
+
+| File | Commented | Functions with renamed locals/parameters | Names given |
+| --- | --- | --- | --- |
+| `game_800485E4.c` | 0 | 22 (plus the same-file prototypes of `func_8004B3C0` and `Map_cells_around_point`; `include/mojislot.h` follows `func_8005BCE4`) | 0 |
+| `game_8002D004.c` | 0 | 13 | 0 |
+| `game_8003BE40.c` | 23 (10 `Does nothing.`) | 9 | 0 |
+
+Renames, `game_800485E4.c`: `func_80048EA4` `dy`, `cls`; `func_8004920C` `pos`; `func_80049470`, `func_800497CC`,
+`func_80049C54` `cls`; `func_8004A060` `part_type`; `func_8004E490`, `func_8004E750`, `func_8004EA10`, `func_8004ECD0`
+`type`; `func_8004F44C`, `func_80050400` `pos`, `pos2`, `flags`; `func_8004FF14`, `func_800501E8` `pos`, `mode`;
+`func_800545C8`, `func_8005AB78` `slot`; `func_80059B44` `menu`; `func_8005BCE4` `slot`, `colour`; `func_8005C978`,
+`func_8005CEFC`, `func_8005D0FC` `rec`; `func_8005E144` local `sp0` → `spad0`.
+`game_8002D004.c`: `func_8002D320` `model_addr`, `keys`, `delta`; `func_8002DC84` `out`, `node`, `sub`, `pair`;
+`func_8002DE04`, `func_8002DE20`, `func_8002DE34` `table`, `row`, `src`; `func_8002E7A8` `with_players`; `func_8002EE90`
+(and its `POOL_STEP` macro) `pool_mask`, `flags`; `func_8002F3A8` `flags`; `func_8002F9C4`, `func_8002FA10` `rec`, `key`;
+`func_8002FE74` `value`, local `var_a0` → `result`; `func_80030150` `fix`, `pos`; `func_80030628` `arg4` → `yaw`.
+`game_8003BE40.c`: `func_8003BE40` `restore_save`; `func_80040140` `rec`; `func_80041B8C` `act`; `func_8003F224` `arg1`
+→ `unused`; `func_8004030C`, `func_800403D4`, `func_80040468`, `func_800404FC`, `func_80040630` `use_edge`; the
+`func_80040B68` prototypes `request`. `func_80040380` got a `NEEDED` note for its `u16` casts.
+
+### Deferred proposals (r1)
+
+Each of these renames changed an extentlint result against BASE (the function's existing forms are reported once it
+changes), so the function keeps its BASE names.
+
+| File | Function | Proposal | Reason |
+| --- | --- | --- | --- |
+| `game_800485E4.c` | `func_8005CCF4` | `arg0` → `rec` | extentlint: existing forms reported |
+| `game_8002D004.c` | `func_8002D404` | `arg0`..`arg3` → `value`, `rscale`, `qscale`, `divisor` | extentlint: existing signed shifts reported |
+| `game_8002D004.c` | `func_8002FEA4` | `arg0`..`arg3` → `rec`, `forward`, `up`, `side` | extentlint: existing forms reported |
+| `game_8003BE40.c` | `func_800406A8` | `arg0` → `rec` | extentlint: existing forms reported |
+| `game_8003BE40.c` | `func_80042314` | `arg0` → `rec` | extentlint: existing forms reported |
+| `game_8003BE40.c` | `func_800423A0` | `arg0` → `rec` | extentlint: existing forms reported |
+| `game_8003BE40.c` | `func_800423C8` | `arg0` → `rec` | extentlint: existing forms reported |
+| `game_8003BE40.c` | `func_800423DC` | `arg0` → `rec` | extentlint: existing forms reported |
+| `game_8003BE40.c` | `func_80042458` | `arg0` → `rec` | extentlint: existing forms reported |
+
+Skipped: `func_8005D39C` (lane4 changes it). Left with their BASE names: `func_80052528` `arg0`, `func_8005D844` `arg2`,
+`func_8005DC10` `arg0` (no honest name from their uses).
+
+## m7-names41 r1
+
+Naming-only pass over st19, then st10, from `d142570be`, with no master merge. No function, global or field was renamed.
+Comments say what a function reads, writes and calls; family members keep their family line last in the comment.
+Existing comments that named a renamed parameter now use the new name.
+
+| File | Commented | Functions with renamed locals/parameters | Names given |
+| --- | --- | --- | --- |
+| `st19/text_80107898.c` | 3 (`func_80109D78`, `func_8010A298`, `func_8010B340`) | 2 | 0 |
+| `st19/text_8010B7F4.c` | 6 (`func_8010F404`; family members `func_8010BE34`, `func_8010BF7C`, `func_8010C5C8`, `func_8010CBA0`, `func_8010DA30`) | 2 | 0 |
+| `st10/text_8010558C.c` | 3 (family members `func_80105CCC`, `func_8010619C`, `func_80106BB0`) | 0 | 0 |
+| `st10/text_80108C68.c` | 2 (`func_80109AA8`, `func_8010C098`) | 1 | 0 |
+| `st10/text_8010C1E8.c` | 1 (`func_8010CF28`) | 1 | 0 |
+| `st10/text_8010DFB8.c` | 1 (`func_8010E940`) | 0 | 0 |
+
+Renames, st19 `text_80107898.c`: `func_8010AEF8`, `func_8010B040` local `sp10` → `scale` (the `ScaleMatrix` vector).
+st19 `text_8010B7F4.c`: `func_8010C950`, `func_8010D754` `arg0` → `rec` (with their `ORB` macros).
+st10 `text_80108C68.c`: `func_8010BE48` `arg0` → `rec`. st10 `text_8010C1E8.c`: `func_8010CC4C` `arg0` → `rec`.
+
+### Deferred proposals (r1)
+
+Each of these renames changed a lint result against BASE (the callers come into the range with their existing
+findings), so the function keeps its BASE name.
+
+| Unit | Function | Proposal | Reason |
+| --- | --- | --- | --- |
+| st19 | `func_801037DC` | `Stg_player_in_front_box` (family name) | extentlint: the existing finding in its caller `func_80102DE0` is reported |
+| st10 | `func_80104CA0` | `Stg_player_in_front_box` (family name) | formlint: callers in `text.c` (`func_801042A4`, `Stg_turn_step`, `func_8010389C`, ...) report existing PLAIN MATCHES |
+| st10 | `func_8010B660` | `Stg_shot_fx_spawn` (family name, st05) | formlint: its caller `func_8010B3A4` reports existing PLAIN MATCHES (`x`/`y`/`z` u16 -> u32) |
+
+## m7-retry16a r1
+
+| File | Commented | Functions with renamed locals/parameters | Names given |
+| --- | --- | --- | --- |
+| `src/ovl/st06/text_80117290.c` | `func_8011C0CC` | `func_8011C0CC` | none (the st19 twin `func_80109A38` is unnamed; purpose not certain) |
+| `src/ovl/st10/text_80108C68.c` | `func_8010A584` | `func_8010A584` | none (as above) |
