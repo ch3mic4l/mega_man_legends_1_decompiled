@@ -14,7 +14,7 @@ Result: 4 MATCHING (st05 `func_8011F660`; main `func_8001F070`, `func_8001F158`,
 | `func_8001246C` (`src/main/game.c`) | stays ASM | Crash-screen exception handler that ends in an endless loop. A FUNCTIONAL needs a bounded functest built for it (a longjmp-style exit from the loop), which is a task of its own; left out this round and asked in the report. No -G0 cut was measured or kept. Priors: `hard-m7-solsw43.md`, `hard-m7-d1lane1.md`. |
 | `func_80017820` | stays ASM, no honest C | Compares the stack pointer register: C would need a register read or inline asm. |
 | `func_80017860` | stays ASM, no honest C | Trap stub: the body is the trap instruction itself, inline asm only. |
-| logo `func_80011DA8` | FUNCTIONAL (aebe75437) | Defined C with byte state stores; the only differences are the four byte stores (asm stores whole words over the byte pairs, the refused overlapping-view pun) and their order. |
+| logo `func_80011DA8` | FUNCTIONAL (aebe75437); equivalence test `src/pc/functest/func_80011DA8.c` (r2: test-only compile of the logo file) | Defined C with byte state stores; the only differences are the four byte stores (asm stores whole words over the byte pairs, the refused overlapping-view pun) and their order. |
 
 ## Misses
 
