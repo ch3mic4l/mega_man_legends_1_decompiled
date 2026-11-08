@@ -58,24 +58,24 @@ static void model(u8 *img, u32 a) {
             u8 *e = img + s;
 
             wr32(img + INUSE + 4 * bank, rd32(img + INUSE + 4 * bank) | (0x80000000u >> i));
-            wr16(e + 2, 0);
-            wr32(e + 4, 0);
-            wr32(e + 0xC, 0);
-            wr32(e + 8, 0);
-            e[6] = 3;
-            wr32(e + 0x10, 0);
+            wr16(e + 2, 0); /* PS1-layout */
+            wr32(e + 4, 0); /* PS1-layout */
+            wr32(e + 0xC, 0); /* PS1-layout */
+            wr32(e + 8, 0); /* PS1-layout */
+            e[6] = 3; /* PS1-layout */
+            wr32(e + 0x10, 0); /* PS1-layout */
             e[0] = 3; e[2] = 8; e[3] = 1; e[0xC] = 0; e[0xD] = 1; e[0xE] = 0x20; /* PS1-layout */
             r = (u32)psyq_rand();
-            wr16(e + 0x20, rd16(img + a + 0x20) + (r & 3));
+            wr16(e + 0x20, rd16(img + a + 0x20) + (r & 3)); /* PS1-layout */
             r = (u32)psyq_rand();
-            wr16(e + 0x1C, rd16(img + a + 0x1C) + (r & 3));
+            wr16(e + 0x1C, rd16(img + a + 0x1C) + (r & 3)); /* PS1-layout */
             y = rd16(img + a + 0x1E);
             wr32(e + 0x14, 0x3D4E002Eu); /* PS1-layout */
             wr32(e + 0x18, 0x2E404040u); /* PS1-layout */
             e[0x22] = 0x20; e[0x23] = 0; /* PS1-layout */
-            wr16(e + 0x1E, y);
+            wr16(e + 0x1E, y); /* PS1-layout */
             r = (u32)psyq_rand();
-            wr16(e + 0x24, (r & 3) + 0x12);
+            wr16(e + 0x24, (r & 3) + 0x12); /* PS1-layout */
         }
     }
     img[a + 9]++;

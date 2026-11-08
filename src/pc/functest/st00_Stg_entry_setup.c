@@ -80,13 +80,15 @@ static void model(void) {
     switch (e) {
     case 0:
         put(ram + FLAG888C, 0x80000000u);
-        put(pl + 8, 0); pl[0] &= 0xfc;
+        put(pl + 8, 0); /* PS1-layout */
+        pl[0] &= 0xfc; /* PS1-layout */
         call(&want, ram, scr, 2, 0x604, 0);
         break;
-    case 1: pl[0x44e] = 1; pl[0] |= 3; break;
-    case 2: case 3: pl[0x44e] = 1; break;
+    case 1: pl[0x44e] = 1; pl[0] |= 3; break; /* PS1-layout */
+    case 2: case 3: pl[0x44e] = 1; break; /* PS1-layout */
     case 4:
-        put(pl + 8, 0); pl[0] &= 0xfc;
+        put(pl + 8, 0); /* PS1-layout */
+        pl[0] &= 0xfc; /* PS1-layout */
         call(&want, ram, scr, 2, 0x605, 0);
         break;
     default: break;

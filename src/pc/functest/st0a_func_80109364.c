@@ -47,12 +47,12 @@ static void model(u8 *img, u8 *scr, u32 off, s32 base) {
     u32 t, count, cur, step, w2, fe, f8;
     u8 *p;
 
-    if (s[4] >= 2) {
+    if (s[4] >= 2) { /* PS1-layout */
         n_skip++;
         return;
     }
     n_path++;
-    idx = rds16(s + 6) >> 2;
+    idx = rds16(s + 6) >> 2; /* PS1-layout */
     t = img[(u32)((s32)TBL_OFF + idx)];
     count = rd32(img + COUNT_OFF);
     cur = rd32(scr + CUR_OFF);
@@ -60,17 +60,17 @@ static void model(u8 *img, u8 *scr, u32 off, s32 base) {
     wr32(img + COUNT_OFF, count + 1);
     wr32(img + LIST_OFF + 4 * count, cur);
     wr32(scr + CUR_OFF, cur + 0x28);
-    step = s[5];
+    step = s[5]; /* PS1-layout */
     wr32(p + 4, (u32)base - step * 0x10101u); /* PS1-layout */
-    w2 = rd16(s + 0xA) | ((u32)rds16(s + 0xC) << 16);
+    w2 = rd16(s + 0xA) | ((u32)rds16(s + 0xC) << 16); /* PS1-layout */
     wr32(p + 8, w2); /* PS1-layout */
-    fe = (u32)rds16(s + 0xE);
+    fe = (u32)rds16(s + 0xE); /* PS1-layout */
     wr32(p + 0xC, t | 0x3D480000u); /* PS1-layout */
     wr32(p + 0x14, (t + 0x1F) | 0x2E0000u); /* PS1-layout */
     wr32(p + 0x1C, t | 0x1F00u); /* PS1-layout */
     wr32(p + 0x24, (t + 0x1F) | 0x1F00u); /* PS1-layout */
     wr32(p + 0x10, fe); /* PS1-layout */
-    f8 = rd16(s + 8);
+    f8 = rd16(s + 8); /* PS1-layout */
     wr32(p + 0x20, 8); /* PS1-layout */
     wr32(p + 0x18, f8); /* PS1-layout */
 }
