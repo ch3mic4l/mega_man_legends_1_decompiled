@@ -282,6 +282,9 @@ void func_8010CDB0(StgRec *r, u8 clear_flags) {
 }
 
 /* The same function as st04's func_8010528C (identical asm: tools/families.py). */
+/* When this record is the player's target (D_800B5334), sets f64 from its turn toward the player, clears the player's f184 and
+ * f00 mask 0x02, sets its fBD mask 0x40 and starts a scene-hold camera move (Camera_move_start_scene_hold) aimed just above
+ * f180[0]. Returns 1, else 0. */
 s32 func_8010CDD8(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;
