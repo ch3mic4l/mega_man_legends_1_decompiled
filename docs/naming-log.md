@@ -5183,3 +5183,111 @@ Partly renamed: the renames below were kept; the listed identifiers keep their B
 - st0b `text_80116A88.c`: `func_801185D4`, `func_801186E8`.
 
 No other lane (farmhits, lane3, lane4, swfix, lane6) changes st0b or st14.
+
+## m7-names43 r1
+
+Naming-only pass in st1d and st13 from `0d3bc8303474aa92292c3ef8f9555ff917420c80`, master merged once (`50d5e8d35`). Every function in both overlays already had a comment, so none was added; the comment of st13 `func_8010C56C` now uses its new parameter names. No function, global or field name was given. In every changed file, the code with comments stripped and the renames normalized is identical to the merge commit.
+
+### st1d/text.c
+
+2 functions; 2 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010068C` | `arg0` → `rec` |
+| `func_80102D5C` | `arg0` → `rec` |
+
+### st1d/text_801033E4.c
+
+4 functions; 4 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801033E4` | `arg0` → `rec` |
+| `func_801040F8` | `arg0` → `rec` |
+| `func_80105318` | `arg0` → `rec` |
+| `func_80105CC8` | `arg0` → `rec` |
+
+### st1d/text_80105FB0.c
+
+9 functions; 9 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80105FB0` | `arg0` → `rec` |
+| `func_801062D4` | `arg0` → `rec` |
+| `func_80106868` | `arg0` → `rec` |
+| `func_80106E6C` | `arg0` → `rec` |
+| `func_80107110` | `arg0` → `rec` |
+| `func_801074C4` | `arg0` → `rec` |
+| `func_801081D0` | `arg0` → `rec` |
+| `func_801083E4` | `arg0` → `rec` |
+| `func_8010944C` | `arg0` → `raw` |
+
+### st1d/text_8010A570.c
+
+6 functions; 7 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010B8D0` | `arg0` → `raw` |
+| `func_8010BAEC` | `arg0` → `rec` |
+| `func_8010BE94` | `arg0` → `rec` |
+| `func_8010C9AC` | `arg0` → `rec`, `arg1` → `mode` |
+| `func_8010E068` | `arg0` → `raw` |
+| `func_8010E1DC` | `arg0` → `raw` |
+
+### st1d/text_8010F180.c
+
+1 function; 1 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010FEF8` | `arg0` → `rec` |
+
+### st1d/text_801108AC.c
+
+1 function; 1 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80112294` | `arg0` → `fx` |
+
+### st13/text.c
+
+2 functions; 3 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80103A4C` | `temp_v0` → `pick_ce`, `temp_v1` → `pick_d0` |
+| `func_80104C9C` | `arg0` → `fx` |
+
+### st13/text_80104F90.c
+
+2 functions; 9 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010C56C` | `arg0` → `dst`, `arg1` → `yaw`, `arg2` → `dz`, `arg3` → `dy`, `arg4` → `dx`, `var_a0` → `ang`, `var_s2` → `z_pos`, `var_s1` → `x_adj` |
+| `func_8010D718` | `arg0` → `raw` |
+
+### st13/text_80110A10.c
+
+1 function; 2 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801116A4` | `sp10` → `out`, `sp20` → `params` |
+
+### Deferred work
+
+Renaming the parameter put pre-existing extentlint findings on changed lines (an untagged `&rec->sub` view in two functions, the `pl[0x14]` PL_WORK spelling in the other two). The renames were reverted (`e1a5e1719`), and these functions keep their BASE names:
+
+- st13 `text_80104F90.c`: `func_80109524`, `func_801098F0`, `func_8010AE80`, `func_8010B224`.
+
+### Left at BASE names
+
+- st13 `text_80104F90.c` `func_8010D408`: its `arg1`/`arg2` appear only in a local prototype, with nothing in the body to rename.
+- st13 `text_80110A10.c` `func_80111004`: the candidate name (`speed`) was not certain on a second read.
+
+No file in st1d or st13 changed on master after the merge, and no other lane (farmhits, lane3, lane4, swfix, lane6) changes st1d or st13.
