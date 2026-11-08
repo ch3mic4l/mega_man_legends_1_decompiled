@@ -649,7 +649,7 @@ void func_80117490(StgRec *obj) {
     PS1_FN(StgFn, D_8013183C[obj->f09])(obj);
     if (obj->f368 & 1) {
         obj->f09 = 0;
-        *(u16 *)&obj->state = 0;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: a halfword over state and f0B */
         obj->f368 = (u16) (obj->f368 & 0xFFFE);
     }
     anim = obj->fAC;

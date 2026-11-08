@@ -2659,7 +2659,7 @@ extern u32 D_80130AAC[];
 void func_8010A814(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     PS1_FN(StgFn, D_80130AAC[obj->f08])(obj);
-    *(u32 *)&obj->f35C = 0;
+    *(u32 *)((u8 *)obj + 0x35C) = 0; /* PS1-layout: a word over f35C and f35E */
 }
 
 extern u8 D_80130ACC[]; /* data whose address goes to +0x78 */

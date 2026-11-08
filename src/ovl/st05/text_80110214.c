@@ -669,7 +669,7 @@ void func_80110970(StgRec *obj) {
     obj->f15C = 0x200;
     obj->f54 = 0;
     obj->f58 = 0;
-    *(u32 *)&obj->f64 = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
     obj->f158 = 0x02000200;
     obj->sub.flags = 1;
     *(u32 *)&obj->sub.f4 = 0; /* PS1-layout */
