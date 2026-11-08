@@ -5,11 +5,12 @@
  * Provenance: the model follows the asm (func_80119580.s), including the per-iteration reloads of t, prev, cur and d (destinations over the
  * colour arrays and the record's +0xC..+0x13 make them show).
  * Coverage: 2400 cases over five flags, eight tick shapes and six destination placements; the whole RAM must equal the model, and the
- * func_800176DC call is recorded (ft_hook_func_800176DC, forwarding to the real copy): exactly one with the source, destination and count 1
- * when flag == 0 and t == 0, none otherwise.
+ * func_800176DC call is recorded (ft_hook_func_800176DC, forwarding to the real copy only for count 1): exactly one with the source,
+ * destination and count 1 when flag == 0 and t == 0, none otherwise; any other count is counted and fails without entering the copy.
  * Alignment: func_800176DC moves words with lw/sw (an address error on the PS1 when misaligned), so the copy path's arrays are rounded down
  * to a word and its slot to an even index, as the game never passes such pointers.
- * Mutants: `~0x7FFF` -> `~0xFFFF` fails the RAM check; the copy count 1 -> 0 fails the call check. */
+ * Mutants: `~0x7FFF` -> `~0xFFFF` fails the RAM check; the copy count 1 -> 0 fails the bad-count and logged-count checks
+ * on all 61 copy cases (and the RAM check on 51) without entering the copy. */
 #include "functest.h"
 #include "runtime.h"
 #include "ps1ptr.h"
@@ -42,11 +43,14 @@ static void put32(u8 *p, u32 v) { put16(p, v); put16(p + 2, v >> 16); } /* PS1-l
 static s32 sb(u8 v) { return (s8)v; }
 
 static struct { void *src, *dst; s32 blocks; } copy_log;
-static unsigned copies;
+static unsigned copies, bad_counts;
 
-/* the recorded image copy: logs the first call, then runs the real copy so the RAM comparison still sees it */
+/* the recorded image copy: counts every call and logs the first; runs the real copy (so the RAM comparison sees it) only for the
+ * count this path passes, 1. The helper is a do-while on --blocks, so any other count is counted and skipped: 0 would copy far past
+ * the fixture buffers. */
 static void record_copy(void *src, void *dst, s32 blocks) {
     if (copies++ == 0) { copy_log.src = src; copy_log.dst = dst; copy_log.blocks = blocks; }
+    if (blocks != 1) { bad_counts++; return; }
     __real_func_800176DC(src, dst, blocks);
 }
 
@@ -112,8 +116,9 @@ void functest_st00_func_80119580(void) {
         put16(ps1ram + TABLE + id * 4, slot); put16(ps1ram + TABLE + 2 + id * 4, flag);
         memcpy(expected, ps1ram, sizeof(expected));
         model(expected);
-        copies = 0;
+        copies = 0; bad_counts = 0;
         st00__func_80119580((StgAnim *)(ps1ram + REC));
+        FT_CHECK(bad_counts == 0); /* a copy count other than 1 never reaches the real helper */
         FT_CHECK(memcmp(ps1ram, expected, sizeof(expected)) == 0);
         if (flag == 0 && (u8)t == 0) {
             copy_cases++;
