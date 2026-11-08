@@ -1961,7 +1961,6 @@ void func_8010BC6C(StgRec *r) {
  * func_8002F9C4(rec, NULL), f158 = 0x02800280, the word at 0x15C = 0x280, f15E = 0x4210, f78 = 0, fAC = 0, fAD = 0xFF, the halfword at 0x500 = 0 and
  * f08++; 1 sets fAD = 0xFF; 2 does nothing; 3, while the halfword at 0x500 is below 0x40, moves pos.x left by 4 (f1C follows, shifted left by 16) and adds
  * 0x20 to f56; the halfword at 0x500 is then incremented in every state-3 pass (also when it was not below 0x40). Finally, when fAC differs from fAD it calls func_800322A8(rec, fAC, 0), else func_80032488(rec). */
-#ifdef NON_MATCHING
 void func_8010BCC0(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u8 cur;
@@ -1977,8 +1976,7 @@ void func_8010BCC0(ObjHdr *h) {
         rec->f00 |= 0x42;
         func_8002F9C4((u8 *)rec, NULL);
         rec->f158 = 0x02800280;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)rec + 0x15C) = 0x280; /* PS1-layout: a word over f15C and f15E */
+        STG_SET_SCALEZ_COLOUR(rec, 0x280, 0);
         rec->f15E = 0x4210;
         rec->f78 = 0;
         rec->fAC = 0;
@@ -2007,9 +2005,6 @@ void func_8010BCC0(ObjHdr *h) {
     }
     func_80032488(rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010BCC0);
-#endif
 
 extern u32 D_80116208[];
 
@@ -2039,7 +2034,6 @@ extern u32 D_8009884C;
 /* Initialiser of a multi-part record: sets bits 0x42 of f00, the 0x4210 brightness of the 15 entries from +0x186, f64/f66/f56, clears
  * most of the +0x440 block and takes shades from the descriptor D_8009884C[f02] (bytes 0xE and 8, << 5). Then f08 = 1, f09 = 0,
  * animation 0 starts (func_800322A8) and func_8010C0A0 runs. */
-#ifdef NON_MATCHING
 void func_8010BECC(StgRec *rec) {
     u8 *blk = (u8 *)rec + 0x440; /* PS1-layout: the second block of the record, words and halfwords through byte views */
     u8 *slot;
@@ -2050,8 +2044,7 @@ void func_8010BECC(StgRec *rec) {
     rec->f00 |= 0x42;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02800280;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x280; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(rec, 0x280, 0);
     rec->f15E = 0;
     {
         u32 bright = 0x4210; /* the fill brightness (0x4210: 16,16,16 in 5:5:5); not const: const breaks the match */
@@ -2110,9 +2103,6 @@ void func_8010BECC(StgRec *rec) {
     func_800322A8((u8 *)rec, 0, 0);
     func_8010C0A0(rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010BECC);
-#endif
 
 /* The record's flag word at 0x440, its counter word at 0x482 and the word at 0x484 (PS1-layout; StgRec ends at 0x398). */
 typedef struct {
