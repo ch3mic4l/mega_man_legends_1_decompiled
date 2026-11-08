@@ -680,7 +680,7 @@ void func_80108D94(ObjHdr *h) {
 
 /* Init: the halfword at +0x4E0 = 2; f10 = address of D_8010E8F0; f54, f58, f44, f48, f6E, fB0, fB2, f78, f09 = 0; f00 |= 2; the halfword at +0x4EA = f56; func_8002F9C4(rec, 0); f158 = 0x02000200; the word at +0x15C = 0x42100200; func_800322A8(rec, 0, 0); f08++. */
 void func_80108E2C(StgRec *obj) {
-    *(u16 *)&obj->f4E0[0] = 2; /* PS1-layout */
+    ((StgTabRec *)obj->f4E0)->f00 = 2;
     obj->f10 = PS1_A(D_8010E8F0);
     obj->f54 = 0;
     obj->f58 = 0;
@@ -692,9 +692,9 @@ void func_80108E2C(StgRec *obj) {
     obj->f78 = 0;
     obj->f09 = 0;
     obj->f00 |= 2;
-    *(u16 *)&obj->f4E0[10] = obj->f56; /* PS1-layout */
+    ((StgTabRec *)obj->f4E0)->f0A = obj->f56;
     func_8002F9C4((u8 *)obj, 0);
-    *(u32 *)&obj->f158 = 0x02000200;
+    obj->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     func_800322A8((u8 *)obj, 0, 0);
     obj->f08 = obj->f08 + 1;
