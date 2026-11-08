@@ -609,8 +609,8 @@ extern u8 D_80114698[];
 void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
 /* Init: registers the record (func_8002F9EC on Game_stage 0xA, else the stage bank, func_8002F9C4),
- * prepares its +0x2E8 sub-record (func_80036478) from its descriptor (D_80098844) and hands the record
- * to func_80032304 and func_8003346C.
+ * prepares its +0x2E8 sub-record (func_80036478), initializes the record's height fields (f6E, fB0, fB2)
+ * from its descriptor (D_80098844), and calls func_80032304 and func_8003346C.
  * The same function as st0c's func_80106478 (identical asm: tools/families.py). */
 #ifdef NON_MATCHING
 void func_8010619C(u8 *h) {
