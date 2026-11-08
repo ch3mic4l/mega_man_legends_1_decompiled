@@ -224,6 +224,25 @@ static void silence(int a, int s) {
     for (v = 0; v < PC_SPU_VOICES; v++)
         if (notes[v].active && notes[v].access == a && notes[v].sequence == s) off(v);
 }
+/* D9 rule K (docs/sound-d9-alloc.md): a sequence that stops (_SsSndPlay_8007013c, func_80070114, SsSeqClose / SsSepClose) or reaches
+ * its end keys off the library's whole partition, voices 0..limit-1 (0x7fff in the game), sounding or not, not only its own notes
+ * [M: the Redux capture's library tick writes SpuSetKey(0, 0x7FFF) after the game's stop at -84, after the stop, close and play at
+ * frame 0 (+1, nothing sounding) and at the end of the sequence (+440)]. A stop from the game reaches the SPU at the next tick, as
+ * SsUtKeyOffV does (libspu.c, pc_snd_spu_key_off); the end, found inside a tick, is written at once with the tick's note offs.
+ * [A] a loop rewind and a pause key off only the sequence's own notes (silence). */
+static int in_tick;  /* pc_snd_seq_in_tick: set while seq_tick dispatches */
+static void release_all(int a, int s) {
+    int v, limit = clamp(pc_snd_reserved_voices(), PC_SPU_VOICES);
+    u32 mask = limit >= 32 ? 0xFFFFFFFFu : (1u << limit) - 1;
+    for (v = 0; v < PC_SPU_VOICES; v++)
+        if (notes[v].active && notes[v].access == a && notes[v].sequence == s) {
+            mask |= 1u << v;
+            notes[v].active = 0;
+            notes[v].off_tick = sound_tick;
+        }
+    if (in_tick) pc_spu_key_off(mask);
+    else pc_snd_spu_key_off(mask);
+}
 static void note_off(int a, int s, int ch, int key) {
     int v;
     for (v = 0; v < PC_SPU_VOICES; v++)
@@ -344,11 +363,11 @@ static void dispatch(int a, int s) {
     t->events++;
     if (observer) observer(a, s, sound_tick, e.status, e.a, e.b);
     if (eot(&e)) {
-        silence(a, s);
         if (t->repeats == 0 || t->repeats > 1) {
             if (t->repeats > 1) t->repeats--;
+            silence(a, s);
             rewind_track(t);
-        } else t->state = 0;
+        } else { release_all(a, s); t->state = 0; }
         return;
     }
     if (e.status == 255) {
@@ -375,14 +394,13 @@ static void dispatch(int a, int s) {
         }
         break;
     }
-    if (!next(t)) silence(a, s);       /* mutated live RAM is checked again at every event */
+    if (!next(t)) release_all(a, s);   /* mutated live RAM is checked again at every event */
 }
 /* Consume all events due in the given time budget; leftover sub-delta time crosses tempo changes exactly.
  * A play starts zero-delta events on the first hook (tick 1), not inside the API call [A; S2 will measure].
  * At 65,536 dispatches, drop this tick's remaining time, including for unvisited tracks. Cursors
  * survive; the next hook starts past the capped track. Every live track is visited within at most
  * ACCESS_MAX * TRACK_MAX hooks, even if every visited track exhausts the cap. */
-static int in_tick;  /* pc_snd_seq_in_tick */
 static void seq_tick(void) {
     int i, events = 0;
     pc_snd_spu_flush(); /* the key offs SsUtKeyOffV queued since the last tick reach the SPU first (libspu.c) [M] */
@@ -438,7 +456,7 @@ void SsSepPlay(s16 a, s16 s, s8 mode, s16 repeats) {
 }
 static void stop(int a, int s) {
     Track *t = track(a, s);
-    if (t) { silence(a, s); t->state = 0; }
+    if (t) { release_all(a, s); t->state = 0; }
 }
 void func_80070114(s32 a) {
     int s;

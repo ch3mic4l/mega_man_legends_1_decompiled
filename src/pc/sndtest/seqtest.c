@@ -82,6 +82,8 @@ static void observe(int a,int s,u32 tick,u8 status,u8 key,u8 value) {
 }
 static void setup(void) {pc_snd_reset();pc_spu_reset();SsSetTableSize(NULL,4,4);nseen=0;pc_snd_seq_observe(observe);}
 static void ticks(int n) {while(n--)pc_snd_seq_tick();}
+static u32 koff;  /* the key-off masks pc_spu_key_off writes (rule K) */
+static void on_key(int on, u32 mask) {if(!on)koff|=mask;}
 
 static void timing_and_voices(void) {
     PcSpuVoice p;
@@ -510,6 +512,25 @@ static void allocation(void) {
         st=pc_spu_voice_state(0);EQ(st.phase,PC_SPU_PHASE_OFF);EQ(st.envx,0);
         ticks(1);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.pitch,semis(-10));EQ(pc_spu_voice_state(0).phase,PC_SPU_PHASE_ATTACK);
         ticks(1);EQ(pc_snd_seq_voice(0,&p),1);EQ(p.pitch,semis(-10));
+    }
+    /* Rule K (docs/sound-d9-alloc.md): a stop keys off the whole reservation, voices 0..limit-1, sounding or not. SsSeqClose, a
+     * game call, queues the off of voices 0-2 to the next tick (voice 20, outside the reservation, keeps sounding); the end of a
+     * score, found inside a tick, keys voices 0-2 off in that tick, voice 1 that SsUtKeyOnV holds included. */
+    {
+        static const u8 hold[]={1,0x90,60,127, 8,0xFF,0x2F,0};
+        static const u8 end[]={1,0x90,60,127, 1,0xFF,0x2F,0};
+        setup();bank();SsSetReservedVoice(3);pc_spu_observe_keys(on_key);
+        EQ(SsUtKeyOnV(20,0,0,0,60,0,127,127),20);seq(AT,hold,sizeof(hold),60,1000000);EQ(SsSeqOpen(AT,0),0);SsSeqPlay(0,1,1);
+        ticks(1);EQ(pc_snd_seq_voice(0,&p),1);koff=0;
+        SsSeqClose(0);EQ(pc_snd_spu_pending(),7);EQ(koff,0);EQ(pc_spu_voice_state(0).phase,PC_SPU_PHASE_ATTACK);
+        ticks(1);EQ(koff,7);EQ(pc_snd_spu_pending(),0);EQ(pc_spu_voice_state(0).phase,PC_SPU_PHASE_RELEASE);
+        EQ(pc_spu_voice_state(20).phase,PC_SPU_PHASE_ATTACK);
+        setup();bank();SsSetReservedVoice(3);
+        EQ(SsUtKeyOnV(1,0,0,0,60,0,127,127),1);seq(AT,end,sizeof(end),60,1000000);EQ(SsSeqOpen(AT,0),0);SsSeqPlay(0,1,1);
+        ticks(1);EQ(pc_snd_seq_voice(0,&p),1);EQ(pc_spu_voice_state(1).phase,PC_SPU_PHASE_ATTACK);koff=0;
+        ticks(1);EQ(koff,7);EQ(pc_snd_spu_pending(),0);EQ(pc_snd_seq_voice(0,&p),0);
+        EQ(pc_spu_voice_state(0).phase,PC_SPU_PHASE_RELEASE);EQ(pc_spu_voice_state(1).phase,PC_SPU_PHASE_RELEASE);
+        pc_spu_observe_keys(NULL);
     }
 }
 void pc_sndtest_sequences(void) {

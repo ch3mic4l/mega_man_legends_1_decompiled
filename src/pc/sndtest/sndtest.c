@@ -1247,7 +1247,8 @@ static void syn_read(const char *dir, const char *name, char *buf, size_t n) {
 
 /* The S12 replay on a built-in bank and score: one program with one tone (VAG 1, 8 bytes) and a one-record SEP that keys on note 60
  * at delta 0, keys it off 2 ticks later and ends 2 ticks after that. Natively the note keys voice 0 on in tick 1 and off in tick 2,
- * and the sequence ends in tick 4. The script records tick 2 without the key off and expects the end once in tick 4 and once in
+ * and the sequence ends in tick 4, keying off the reserved voices 0-2 (rule K, docs/sound-d9-alloc.md). The script records that
+ * end mask, records tick 2 without the key off and expects the end once in tick 4 and once in
  * tick 5, so the trace must count one tick mismatch and one EOS mismatch and the replay must return 1; the `ret` lines must keep the
  * script's call order. */
 static void test_replay_synthetic(void) {
@@ -1270,7 +1271,7 @@ static void test_replay_synthetic(void) {
         "tick 2 0 0\n"
         "call 8 SsIsEos 0 0 0 0\n"
         "tick 3 0 0\n"
-        "tick 4 0 0\n"
+        "tick 4 7 0\n"
         "call 10 SsIsEos 0 0 0 0\n"
         "eos 4 0 0\n"
         "eos 5 0 0\n";
@@ -1330,6 +1331,7 @@ static void test_replay_synthetic(void) {
     EQ(strcmp(out, want_out), 0);                        /* call order kept, the IsEos values follow the ticks */
     EQ(strstr(trace, "tick 1 off 000000 on 000001\n") != NULL, 1);
     EQ(strstr(trace, "tick 2 off 000001 on 000000 mismatch want off 000000 on 000000\n") != NULL, 1);
+    EQ(strstr(trace, "tick 4 off 000007 on 000000\n") != NULL, 1);   /* rule K: the end keys off voices 0..limit-1 */
     EQ(strstr(trace, "eos 4 0 0\n") != NULL, 1);
     EQ(strstr(trace, "want eos 4 0 0 native 4\n") != NULL, 1);
     EQ(strstr(trace, "want eos 5 0 0 native 4 mismatch\n") != NULL, 1);
