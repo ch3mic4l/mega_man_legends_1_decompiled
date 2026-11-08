@@ -597,7 +597,7 @@ void func_8010C4C4(StgRec *rec) {
  * pos.y -= 0x50 with f20 = pos.y << 16; func_8001A050(0x109, &pos). */
 void func_8010C560(StgRec *rec) {
     u16 new_y;
-    u8 next_step;
+    u8 next_step; /* codegen: a byte copy of f08 + 1 (addiu, then sb); an s32 or u32 local changes 8 lines */
 
     func_8010BA38((u8 *)rec);
     func_800322A8((u8 *) rec, 3, rand() & 3);
@@ -699,7 +699,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 void func_8010C7E8(StgRec *rec) {
     u8 anim;
 
-    rec->fAD = (u8) rec->fAC;
+    rec->fAD = rec->fAC;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;

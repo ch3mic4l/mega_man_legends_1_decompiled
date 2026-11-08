@@ -739,17 +739,17 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8010BD0C(StgRec *obj) {
     u8 anim;
 
-    obj->fAD = (u8) obj->fAC;
+    obj->fAD = obj->fAC;
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->f15E = 0x4210;
-    obj->f36A = (u16) rand();
+    obj->f36A = rand();
     PS1_FN(StgFn, D_80130B08[obj->f09])(obj);
     if (obj->f368 & 1) {
         obj->f09 = 0;
         *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: a halfword over state and f0B */
-        obj->f368 = (u16) (obj->f368 & 0xFFFE);
+        obj->f368 = obj->f368 & 0xFFFE;
     }
     anim = obj->fAC;
     if (obj->fAD != anim) {

@@ -615,7 +615,7 @@ void func_8010818C(StgRec *r) {
 /* func_80107700 (record); func_800322A8 (record, 3, rand () & 3); func_80107EEC (record, 1); func_80107ECC (record, 0); f46 = -0x10, f74 = 1; pos.y -= 0x50 and f20 = pos.y << 16; f08 advances; func_8001A050 (0x109, pos). */
 void func_80108228(StgRec *r) {
     u16 new_y;
-    u8 next;
+    u8 next; /* codegen: a byte copy of f08 + 1 (addiu, then sb); an s32 or u32 local changes 8 lines */
 
     func_80107700((StgRec *)r);
     func_800322A8((u8 *) r, 3, rand() & 3);

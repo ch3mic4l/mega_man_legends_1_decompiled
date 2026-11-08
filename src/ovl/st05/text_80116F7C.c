@@ -640,17 +640,17 @@ extern u32 D_8013183C[];
 void func_80117490(StgRec *obj) {
     u8 anim;
 
-    obj->fAD = (u8) obj->fAC;
+    obj->fAD = obj->fAC;
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->f15E = 0x4210;
-    obj->f36A = (u16) rand();
+    obj->f36A = rand();
     PS1_FN(StgFn, D_8013183C[obj->f09])(obj);
     if (obj->f368 & 1) {
         obj->f09 = 0;
         *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: a halfword over state and f0B */
-        obj->f368 = (u16) (obj->f368 & 0xFFFE);
+        obj->f368 = obj->f368 & 0xFFFE;
     }
     anim = obj->fAC;
     if (obj->fAD != anim) {

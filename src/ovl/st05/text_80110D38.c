@@ -800,7 +800,7 @@ void func_801116F0(StgRec *obj) {
 /* func_80110C64, func_800322A8(rec, 3, rand() & 3), func_80111450(rec, 1), func_80111430(rec, 0), f08++, f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, func_8001A050(0x109, pos). */
 void func_8011178C(StgRec *obj) {
     u16 y;
-    u8 next_step;
+    u8 next_step; /* codegen: a byte copy of f08 + 1 (addiu, then sb); an s32 or u32 local changes 8 lines */
 
     func_80110C64(obj);
     func_800322A8((u8 *) obj, 3, rand() & 3);

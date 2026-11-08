@@ -739,7 +739,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 void func_8010DAE8(StgRec *rec) {
     u8 anim;
 
-    rec->fAD = (u8) rec->fAC;
+    rec->fAD = rec->fAC;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;

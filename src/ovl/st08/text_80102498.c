@@ -2687,7 +2687,7 @@ void func_801072C8(StgRec *r) {
  * func_8001A050(0x109, &pos). */
 void func_80107364(StgRec *r) {
     u16 temp_v0;
-    u8 temp_v1;
+    u8 temp_v1; /* codegen: a byte copy of f08 + 1 (addiu, then sb); an s32 or u32 local changes 8 lines */
 
     func_8010683C(r);
     func_800322A8((u8 *) r, 3, rand() & 3);
