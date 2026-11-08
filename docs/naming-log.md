@@ -4696,6 +4696,29 @@ touch neither overlay, so no function was skipped for another lane.
 - **Code identity:** with comments stripped, the tokens of both files match BASE once the rename above is mapped back.
   The only differences are the listed local and parameter swaps. `make check` is byte-identical.
 
+## m7-names38 r1
+
+Naming pass on st1a, lane6 from `47bd4b967`, with no master merge. farmhits, lane3, lane4, decomp and swfix do not
+touch st1a, so no function was skipped for another lane.
+
+- **Comments:** every MATCHING and FUNCTIONAL function already had a human comment, so step 1 added none.
+- **Names:** none given. No function, global or field role in st1a was certain enough beyond what master already names.
+- **Parameters (358 renames in 10 files, largest first):** `text_8010C530.c`, `text_8011C870.c`, `text_80117BCC.c`,
+  `text_80107D68.c`, `text_80113460.c`, `text_80127AE4.c`, `text_80124060.c`, `text_80103CB8.c`, `text_8012B97C.c`,
+  `text_80123C00.c`.
+  - A `StgRec *` first parameter `arg0` -> `rec` (260), a `StgFx *` one -> `fx` (18).
+  - Scene handlers: the dispatchers pass the scene record (`+0x4E0`, the `+0x48` group, or `Scene_work`) and a block
+    pointer, so `arg1` -> `scene`, `arg2` -> `block`. When the parameter is `void *` and cast into a local, the
+    parameter is `scene_h` / `block_h` and the local `scene` / `block`.
+  - A few role-certain others: `sub`, `idx`, `init`, `pair`.
+- **Left:** `temp_`/`var_`/`sp` locals in many functions (time box). `text.c` and `text_80105278.c` had no
+  role-certain parameter names. In the `D_8013323C` handlers `func_80124BE4` .. `func_80125144` the parameter named
+  `partner_h` / `partner` holds the `Scene_work` pointer; it was already readable and was left as it is.
+- **Lints:** extentlint, formlint (all 264 functions in the range, local names masked), xdeclcheck, tablecheck and
+  devicelint results are unchanged from BASE; no rename was reverted.
+- **Code identity:** with comments stripped, the tokens of every file match BASE once each function's listed
+  parameter swaps are mapped back, with no name capture. `make check` is byte-identical.
+
 ## m7-names27 r1
 
 Naming-only pass in st0d, then st04, from `d99b150742b2f8fe18462725b7b17d185cca7d36` (BASE: the farmhits tip after m7-names24 r2; no master merge). The per-function identifier substitutions below, reversed in code tokens, restore every file's comment-stripped token stream at BASE (checked per file with a token-level reverse-mapping compare; a scope check found no new name that is a file-scope or header-level identifier or already used in the same function; `make check` byte-identical at each commit). No symbol names were applied. New comments: `St0d_scene_set_latch` and `St0d_scene_turn` (st0d/text_80104C9C.c), `func_801058CC` (st04/text.c) and `func_8010A284` (st04/text_8010A044.c); other header comments changed only where they named a renamed identifier. The tables list the completed names (59 functions, 96 identifiers); the deferred proposals follow under "Deferred proposals (r1)".
@@ -4933,3 +4956,677 @@ text_80117290.c (farmhits) and the never-touch list; functions that already had 
   as listed above. `/* PS1-layout */` tags were added only on lines extentlint asked for after a rename.
 - **Code identity:** with comments and `#` lines stripped (cpp-12), the tokens of all 18 touched files match BASE once
   the identifier swaps above are mapped back (no other difference). `make check` is byte-identical at every commit.
+
+## m7-names40 r1
+
+lane6 from `9230124f0` (names38 r1 tip). By the orchestrator's amendment, master was merged first, then the pass on
+st08 and st06 was judged again on the merged tree.
+
+- **Merge (`9cdf453e4`):** master's names20 and names38 r1 had both renamed the same 10 st1a files. In every
+  conflicted hunk master's side was taken. names38's renames were re-applied only where the merged tree still had a
+  machine name (`argN`/`var_`/`temp_`/`spXX`): 95 renames. Where both sides named the same thing differently,
+  master's name was kept (226 places, plus 32 where both chose the same name). Five names38 renames were dropped
+  because master's name is not a machine name: `s1`/`r1` in `text_8010C530.c`, `p1`/`p2` in `text_80117BCC.c`,
+  and `h` in `text_80127AE4.c`. In `docs/claims.md` and `docs/naming-log.md` the rows of both sides were kept.
+- **st08:** master's names25 r1 already covers the overlay. Every MATCHING and FUNCTIONAL function has a comment.
+  Each remaining machine name is in one of these places:
+  - a function in the names25 "Deferred proposals (r2)" table (a BASE formlint or devicelint finding);
+  - a FADE/ORB macro parameter (`func_8010CED8`, `func_8010D06C`, `func_8010D260`, `func_8010E064`);
+  - a parameter that holds a global with no name yet (`func_80100724`, `func_80101478`, `func_8010159C`,
+    `func_801100C0`).
+
+  So nothing was renamed or commented.
+- **st06:** master's names24 r1 already covers the overlay. Every function has a comment. (`func_80107F24` looked
+  uncommented in a survey, but its comment sits above its `#define PL`.) The remaining machine names are the
+  names24 "Deferred proposals (r2)" functions and the `sp10[N]` frame-slot pads, which keep their names by
+  convention. Nothing was renamed or commented.
+- **Names:** none given.
+- **Lints:** compared with master, the merge leaves formlint unchanged once parameter names are masked (81
+  functions). extentlint, devicelint, xdeclcheck and tablecheck are clean, and `make check` is byte-identical.
+
+## m7-names28 r1
+
+Naming-only pass in st17 and st0e from `52bbb7f988e9572298dbf6e34b5b4dd52d7e60c7`. Eighteen functions that had no comment got a short one: in st0e, `text.c` `func_80100AB8`; `text_8010148C.c` `func_80107C40`, `func_80107C48`, `func_80107C50`, `func_801080A4`, `func_80108574`, `func_8010859C`, `func_801085A4`, `func_801085AC`; `text_80109094.c` `func_8010B1A0`, `func_8010B49C`, `func_8010B4C4`, `func_8010B6C8`; in st17, `text.c` `func_80100828`; `text_80109334.c` `func_8010A6D0`, `func_8010BA40`, `func_8010BC84`; `text_8010C36C.c` `func_80110938`. The other changes are local and parameter renames: reversing the substitutions in the per-file tables below in code tokens (outside member access) and removing the comments gives code identical to the base, token for token. No function, global or field was renamed, so no consumer outside st17/st0e was touched and no family reaches another lane's overlay. Left with their m2c names because they have formlint findings at BASE: st0e `func_80100E00`, `func_80102064`, `func_8010254C`, `func_8010D8E4` and st17 `func_8010FEC4`. Not touched: `func_8010E2D4` (never-touch list) and the two devicelint D15 functions `func_80101F4C` and `func_80105228` (st0e). `func_8010DC00` was skipped (its only hit, `speed`, is already a readable name).
+
+### st0e/text.c
+
+7 functions; 14 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80100870` | `temp_v1` → `step` |
+| `func_80100AB8` | `arg0` → `unused` |
+| `func_80100D88` | `temp_s1` → `sub` |
+| `func_80101090` | `arg0` → `owner`, `arg1` → `tab`, `arg2` → `idx` |
+| `func_801010D8` | `arg0` → `obj`, `arg1` → `blk` |
+| `func_80101224` | `arg0` → `rec`, `temp_v0` → `w1C`, `temp_v1` → `w20`, `temp_a0` → `w24`, `temp_a1` → `w28` |
+| `func_801012F0` | `sp18` → `tmp` |
+
+### st0e/text_8010148C.c
+
+18 functions; 58 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801018C4` | `arg1` → `unused`, `temp_s1` → `blk`, `var_v0` → `bits` |
+| `func_80101D6C` | `sp10` → `out`, `sp20` → `req` |
+| `func_80101E04` | `temp_a2` → `amount`, `temp_v1` → `word` |
+| `func_80101E6C` | `arg0` → `dst`, `arg1` → `angle`, `arg2` → `pz`, `arg3` → `py`, `arg4` → `px`, `var_s2` → `vz`, `var_s1` → `vx`, `var_a0` → `rot` |
+| `func_80102104` | `arg1` → `unused1`, `arg2` → `unused2` |
+| `func_801021D4` | `arg0` → `rec`, `arg1` → `unused1`, `arg2` → `unused2`, `temp_v0_3` → `ground`, `temp_v0` → `fx`, `temp_v0_2` → `obj`, `temp_s0` → `at` |
+| `func_80102518` | `arg1` → `unused1`, `arg2` → `unused2` |
+| `func_801042EC` | `temp_s1` → `h`, `temp_v0` → `b66`, `temp_v0_2` → `dec` |
+| `func_801050A0` | `temp_v0` → `hp`, `temp_v0_2` → `d`, `temp_v1` → `word` |
+| `func_80105580` | `temp_a1` → `word`, `var_v1` → `done`, `temp_v0` → `left` |
+| `func_801057F8` | `temp_s0` → `mtx`, `temp_v0` → `v`, `temp_a1` → `val` |
+| `func_80106288` | `temp_v0` → `ce_val`, `temp_v1` → `d0_val` |
+| `func_80106A7C` | `temp_v0` → `turn`, `temp_v0_2` → `left` |
+| `func_8010766C` | `arg0` → `rec`, `sp10` → `rmtx`, `temp_s1` → `mtx`, `temp_v0` → `v1C`, `temp_v1` → `v20`, `temp_a0` → `v24`, `temp_a1` → `v28`, `temp_e6` → `scale` |
+| `func_801079BC` | `sp28` → `scale`, `temp_s0` → `mtx`, `temp_s4` → `at_cc`, `temp_s2` → `at_d4` |
+| `func_801080A4` | `arg0` → `unused` |
+| `func_80108574` | `arg0` → `unused` |
+| `func_80108AE4` | `temp_s0` → `id`, `var_s1` → `pass` |
+
+### st0e/text_80109094.c
+
+20 functions; 30 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80109C8C` | `temp_s0` → `mtx` |
+| `func_80109D74` | `arg0` → `fx` |
+| `func_8010B1A0` | `arg0` → `unused` |
+| `func_8010B1A8` | `arg0` → `rec` |
+| `func_8010B468` | `temp_v0` → `val` |
+| `func_8010B49C` | `arg0` → `unused` |
+| `func_8010B4C4` | `arg0` → `unused` |
+| `func_8010B554` | `arg0` → `obj` |
+| `func_8010B6C8` | `arg0` → `unused` |
+| `func_8010BC64` | `arg0` → `fx` |
+| `func_8010BE04` | `arg0` → `p` |
+| `func_8010BF78` | `arg0` → `rec` |
+| `func_8010C1C0` | `sp10` → `rot` |
+| `func_8010C6B4` | `var_s1` → `n`, `var_s6` → `table`, `var_a0` → `first`, `var_s2` → `set1`, `var_s3` → `set2`, `temp_s4` → `flagno`, `var_s5` → `set3`, `var_a0_2` → `last` |
+| `func_8010CC24` | `arg1` → `table` |
+| `func_8010D7EC` | `arg0` → `rec`, `temp_v1` → `zw`, `temp_v0` → `out` |
+| `func_8010E880` | `arg0` → `p` |
+| `func_8010EA14` | `temp_s1` → `st` |
+| `func_8010EB78` | `temp_s1` → `st` |
+| `func_8010ECB0` | `arg0` → `obj`, `arg1` → `ent` |
+
+### st17/text.c
+
+2 functions; 4 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80100828` | `arg0` → `obj`, `temp_a1` → `cur` |
+| `func_80100BD0` | `arg0` → `obj`, `arg1` → `blk` |
+
+### st17/text_80101130.c
+
+1 function; 1 local/parameter identifier.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80101534` | `arg0` → `rec` |
+
+### st17/text_80102D3C.c
+
+1 function; 1 local/parameter identifier.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80103014` | `arg0` → `rec` |
+
+### st17/text_801039E0.c
+
+1 function; 2 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80104900` | `arg0` → `src`, `arg1` → `sub` |
+
+### st17/text_8010702C.c
+
+2 functions; 3 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801084E4` | `arg1` → `idx` |
+| `func_80108B28` | `arg0` → `rec`, `arg2` → `blk` |
+
+### st17/text_80109334.c
+
+3 functions; 8 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010A6D0` | `arg0` → `obj` |
+| `func_8010BA40` | `arg0` → `obj`, `arg1` → `slot`, `arg2` → `angle_idx`, `sp18` → `offs`, `sp28` → `pt` |
+| `func_8010BC84` | `sp18` → `offs`, `sp28` → `pt` |
+
+### st17/text_8010C36C.c
+
+2 functions; 3 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010C994` | `arg0` → `rec`, `arg1` → `buf` |
+| `func_8011444C` | `arg0` → `obj` |
+
+### st17/text_8011552C.c
+
+1 function; 1 local/parameter identifier.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80117264` | `arg0` → `rec` |
+
+## m7-names36 r1
+
+Naming-only pass in st0b and st14 from `11482e956a48278ba93d5200ec82252239e26fb3`, without merging master. Three functions that had no comment got a short one: st0b `text_80101270.c` `func_80101FB4`; st14 `text_80108290.c` `func_80108E68` and `text_8010CB98.c` `func_8010E454`. No function, global or field name was given; the code with comments stripped and renames normalized is identical to BASE in every changed file.
+
+### st0b/text.c
+
+2 functions; 2 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80100A64` | `var_a0` → `code` |
+| `func_80100FDC` | `arg0` → `rec` |
+
+### st0b/text_80101270.c
+
+19 functions; 24 local/parameter identifiers. New comments: `func_80101FB4`.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80102DD8` | `arg0` → `rec`, `arg1` → `blk` |
+| `func_80103410` | `arg0` → `rec`, `arg1` → `blk` |
+| `func_80103C10` | `arg0` → `rec`, `arg1` → `blk` |
+| `func_8010444C` | `arg0` → `rec`, `arg1` → `blk` |
+| `func_80105404` | `arg0` → `rec` |
+| `func_8010552C` | `arg0` → `rec` |
+| `func_80105790` | `arg0` → `rec` |
+| `func_801060F8` | `arg0` → `rec` |
+| `func_80106550` | `arg0` → `rec` |
+| `func_80107A14` | `arg0` → `rec` |
+| `func_80107D64` | `arg0` → `rec` |
+| `func_80107F44` | `arg0` → `rec` |
+| `func_80108804` | `arg0` → `rec` |
+| `func_801089CC` | `arg0` → `rec` |
+| `func_80108D24` | `arg0` → `rec` |
+| `func_80108DC8` | `arg0` → `rec` |
+| `func_80109858` | `arg0` → `rec` |
+| `func_80109A60` | `arg0` → `rec` |
+| `func_80109BB8` | `arg0` → `rec`, `arg1` → `mode` |
+
+### st0b/text_8010A110.c
+
+22 functions; 38 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010BED8` | `arg0` → `rec`, `arg1` → `blk` |
+| `func_8010C3B0` | `arg0` → `obj`, `arg1` → `chase` |
+| `func_8010C69C` | `arg0` → `rec` |
+| `func_8010D288` | `arg0` → `rec` |
+| `func_8010D494` | `arg0` → `rec` |
+| `func_8010D8D0` | `arg1` → `blk` |
+| `func_8010DA20` | `arg1` → `blk` |
+| `func_8010E36C` | `arg0` → `rec`, `sp10` → `base_tab` |
+| `func_8010E5F0` | `arg0` → `rec` |
+| `func_8010F160` | `arg0` → `rec` |
+| `func_8010F29C` | `arg0` → `rec`, `sp10` → `rot`, `sp18` → `scale`, `temp_s1` → `mat`, `temp_s0` → `dz`, `temp_s2` → `dx` |
+| `func_8010F534` | `arg0` → `rec` |
+| `func_8010FB6C` | `arg0` → `rec`, `temp_a1` → `pz` |
+| `func_8011010C` | `arg0` → `out`, `arg1` → `rec` |
+| `func_8011083C` | `arg0` → `rec`, `sp28` → `pos` |
+| `func_80111884` | `arg0` → `rec` |
+| `func_80113848` | `arg0` → `rec` |
+| `func_8011396C` | `arg0` → `rec`, `temp_v0` → `left` |
+| `func_80113A60` | `arg0` → `rec` |
+| `func_80114838` | `arg0` → `rec`, `sp10` → `frame` |
+| `func_80114C94` | `arg0` → `rec`, `temp_a0` → `k`, `temp_a2` → `st`, `temp_v1` → `next` |
+| `func_80115570` | `arg0` → `rec` |
+
+### st0b/text_80116A88.c
+
+11 functions; 16 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801170A8` | `arg0` → `rec` |
+| `func_80117220` | `arg0` → `rec`, `temp_v1_2` → `count`, `temp_v1` → `step` |
+| `func_80117F0C` | `arg0` → `rec` |
+| `func_80118404` | `arg0` → `rec` |
+| `func_80118450` | `arg0` → `rec` |
+| `func_801184C0` | `temp_v0` → `new_x`, `temp_v1` → `new_y` |
+| `func_8011850C` | `arg0` → `rec` |
+| `func_80118730` | `arg0` → `rec` |
+| `func_80118758` | `arg0` → `rec`, `temp_v1` → `step` |
+| `func_801187D4` | `arg0` → `rec`, `temp_v1` → `step` |
+| `func_80118824` | `arg0` → `rec` |
+
+### st0b/text_80118D40.c
+
+1 functions; 1 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80118D40` | `arg0` → `rec` |
+
+### st14/text.c
+
+2 functions; 3 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80100A54` | `arg0` → `rec`, `temp_v1` → `step` |
+| `func_80100B88` | `arg0` → `rec` |
+
+### st14/text_80100D00.c
+
+1 functions; 2 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801010A8` | `arg0` → `rec`, `temp_a0` → `obj` |
+
+### st14/text_801011D4.c
+
+2 functions; 3 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801035A8` | `arg0` → `rec`, `temp_v0` → `angle` |
+| `func_801061B4` | `arg0` → `rec` |
+
+### st14/text_80106850.c
+
+2 functions; 2 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80107108` | `arg0` → `rec` |
+| `func_801080F4` | `sp18` → `ofs` |
+
+### st14/text_80108290.c
+
+16 functions; 45 local/parameter identifiers. New comments: `func_80108E68`.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80108940` | `arg0` → `rec` |
+| `func_801089B0` | `temp_v0` → `left` |
+| `func_80108C70` | `arg0` → `dst`, `arg1` → `angle`, `arg2` → `pz`, `arg3` → `py`, `arg4` → `px`, `var_s2` → `pz_abs`, `var_s1` → `px_adj`, `var_a0` → `ang` |
+| `func_80108D50` | `arg0` → `rec` |
+| `func_80108E68` | `arg0` → `rec` |
+| `func_80109B0C` | `arg0` → `rec` |
+| `func_80109E1C` | `arg0` → `raw` |
+| `func_8010AC08` | `arg0` → `rec`, `temp_s1` → `val_y`, `temp_v0` → `b66`, `temp_v0_2` → `b66_next` |
+| `func_8010AE34` | `arg0` → `rec`, `temp_v0` → `next` |
+| `func_8010BBBC` | `arg0` → `rec`, `temp_s0` → `at`, `temp_v0` → `v` |
+| `func_8010C068` | `arg0` → `rec`, `var_a1` → `play`, `temp_v0` → `left`, `temp_v1` → `b_a4`, `temp_v2` → `st`, `temp_v3` → `val` |
+| `func_8010C148` | `arg0` → `rec`, `var_a0` → `play`, `var_s1` → `advance`, `temp_v1` → `b_a4`, `temp_v2` → `st` |
+| `func_8010C2BC` | `arg0` → `rec`, `temp_v0` → `left` |
+| `func_8010C550` | `arg0` → `rec` |
+| `func_8010C830` | `arg0` → `rec`, `temp_v1` → `old_x`, `var_a1` → `cross` |
+| `func_8010CAAC` | `arg0` → `rec`, `temp_a0` → `hit`, `temp_v0` → `left`, `temp_v1_2` → `f32c`, `temp_s1` → `sub` |
+
+### st14/text_8010CB98.c
+
+14 functions; 17 local/parameter identifiers. New comments: `func_8010E454`.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010D374` | `arg0` → `rec` |
+| `func_8010D890` | `arg0` → `at` |
+| `func_8010D8FC` | `arg0` → `rec` |
+| `func_8010DEF8` | `arg0` → `rec` |
+| `func_8010E304` | `temp_s1` → `sub` |
+| `func_8010E454` | `temp_s1` → `sub` |
+| `func_8010E5DC` | `arg0` → `obj`, `arg1` → `sel` |
+| `func_8010E8C8` | `arg0` → `rec` |
+| `func_8010E95C` | `arg0` → `rec` |
+| `func_80110970` | `arg0` → `rec` |
+| `func_80112ECC` | `arg0` → `rec` |
+| `func_80113110` | `arg0` → `rec` |
+| `func_801131A4` | `arg0` → `rec`, `var_v0` → `ret` |
+| `func_801131F0` | `arg0` → `rec`, `var_v0` → `ret` |
+
+
+### Deferred work
+
+Renames that would add an extentlint finding on a changed line (untagged byte view, `D_800B51B0[0]` PL_WORK spelling or unprototyped declaration) were reverted; these functions keep their BASE names:
+
+- st14 `text_8010CB98.c`: `func_80111E10`, `func_801123AC`.
+- st14 `text_801011D4.c`: `func_8010178C`, `func_80105FC4`, `func_80106568`.
+- st14 `text_80106850.c`: `func_80107440`, `func_8010770C`, `func_801079B0`, `func_80107C2C`, `func_80107D64`.
+- st0b `text_8010A110.c`: `func_8010A558`, `func_8010B320`, `func_8010B8D4`, `func_8010CD90`, `func_8010CEE0`, `func_8010DC28`, `func_8010F1F4`, `func_80111970`, `func_80111D44`, `func_8011250C`, `func_80113410`, `func_8011352C`, `func_80114F54`, `func_80114360`, `func_8010CC94`, `func_8010E574`.
+- st0b `text_80101270.c`: `func_80102AA8`, `func_80102B30`, `func_80102BDC`, `func_80102CB4`, `func_80102F98`, `func_801030BC`, `func_80103724`, `func_80103BC8`, `func_80103D5C`, `func_80103DE0`, `func_80103E68`, `func_80103F3C`, `func_8010403C`, `func_801040E8`, `func_801041A8`, `func_80104254`, `func_80104404`, `func_801053B0`, `func_801078B0`, `func_80107C7C`, `func_8010920C`, `func_801095B0`.
+- st0b `text_80116A88.c`: `func_80117938`.
+- st0b `text.c`: `func_80100AF8`.
+
+Partly renamed: the renames below were kept; the listed identifiers keep their BASE names because renaming them would add an extentlint finding on a changed line:
+
+| Function | File | Renamed | Keeps BASE name |
+|---|---|---|---|
+| `func_80108D50` | st14 `text_80108290.c` | `arg0` → `rec` | `temp_v0` |
+| `func_80109B0C` | st14 `text_80108290.c` | `arg0` → `rec` | `temp_s1` |
+| `func_8010C148` | st14 `text_80108290.c` | `arg0` → `rec`, `var_a0` → `play`, `var_s1` → `advance`, `temp_v1` → `b_a4`, `temp_v2` → `st` | `temp_s2`, `temp_v0`, `temp_v3` |
+| `func_8010D8FC` | st14 `text_8010CB98.c` | `arg0` → `rec` | `temp_v0` |
+| `func_801080F4` | st14 `text_80106850.c` | `sp18` → `ofs` | `arg0` |
+| `func_8010C69C` | st0b `text_8010A110.c` | `arg0` → `rec` | `arg1` |
+| `func_8010D494` | st0b `text_8010A110.c` | `arg0` → `rec` | `arg1` |
+
+### Skipped (changed on master after BASE)
+
+- st0b `text_8010A110.c`: `func_80110964`, `func_80110EDC`, `func_80113120`, `func_8011285C`, `func_80115E9C`, `func_8011602C`, `func_801112BC`.
+- st0b `text_80101270.c`: `StgChoiceTail`, `func_80107F78`, `func_80109C08`, `Stg_rowtab_create`.
+- st0b `text_80116A88.c`: `func_801185D4`, `func_801186E8`.
+
+No other lane (farmhits, lane3, lane4, swfix, lane6) changes st0b or st14.
+
+## m7-names43 r1
+
+Naming-only pass in st1d and st13 from `0d3bc8303474aa92292c3ef8f9555ff917420c80`, master merged once (`50d5e8d35`). Every function in both overlays already had a comment, so none was added; the comment of st13 `func_8010C56C` now uses its new parameter names. No function, global or field name was given. In every changed file, the code with comments stripped and the renames normalized is identical to the merge commit.
+
+### st1d/text.c
+
+2 functions; 2 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010068C` | `arg0` → `rec` |
+| `func_80102D5C` | `arg0` → `rec` |
+
+### st1d/text_801033E4.c
+
+4 functions; 4 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801033E4` | `arg0` → `rec` |
+| `func_801040F8` | `arg0` → `rec` |
+| `func_80105318` | `arg0` → `rec` |
+| `func_80105CC8` | `arg0` → `rec` |
+
+### st1d/text_80105FB0.c
+
+9 functions; 9 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80105FB0` | `arg0` → `rec` |
+| `func_801062D4` | `arg0` → `rec` |
+| `func_80106868` | `arg0` → `rec` |
+| `func_80106E6C` | `arg0` → `rec` |
+| `func_80107110` | `arg0` → `rec` |
+| `func_801074C4` | `arg0` → `rec` |
+| `func_801081D0` | `arg0` → `rec` |
+| `func_801083E4` | `arg0` → `rec` |
+| `func_8010944C` | `arg0` → `raw` |
+
+### st1d/text_8010A570.c
+
+6 functions; 7 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010B8D0` | `arg0` → `raw` |
+| `func_8010BAEC` | `arg0` → `rec` |
+| `func_8010BE94` | `arg0` → `rec` |
+| `func_8010C9AC` | `arg0` → `rec`, `arg1` → `mode` |
+| `func_8010E068` | `arg0` → `raw` |
+| `func_8010E1DC` | `arg0` → `raw` |
+
+### st1d/text_8010F180.c
+
+1 function; 1 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010FEF8` | `arg0` → `rec` |
+
+### st1d/text_801108AC.c
+
+1 function; 1 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80112294` | `arg0` → `fx` |
+
+### st13/text.c
+
+2 functions; 3 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_80103A4C` | `temp_v0` → `pick_ce`, `temp_v1` → `pick_d0` |
+| `func_80104C9C` | `arg0` → `fx` |
+
+### st13/text_80104F90.c
+
+2 functions; 9 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_8010C56C` | `arg0` → `dst`, `arg1` → `yaw`, `arg2` → `dz`, `arg3` → `dy`, `arg4` → `dx`, `var_a0` → `ang`, `var_s2` → `z_pos`, `var_s1` → `x_adj` |
+| `func_8010D718` | `arg0` → `raw` |
+
+### st13/text_80110A10.c
+
+1 function; 2 local/parameter identifiers.
+
+| Function | Local/parameter substitutions |
+| --- | --- |
+| `func_801116A4` | `sp10` → `out`, `sp20` → `params` |
+
+### Deferred work
+
+Renaming the parameter put pre-existing extentlint findings on changed lines (an untagged `&rec->sub` view in two functions, the `pl[0x14]` PL_WORK spelling in the other two). The renames were reverted (`e1a5e1719`), and these functions keep their BASE names:
+
+- st13 `text_80104F90.c`: `func_80109524`, `func_801098F0`, `func_8010AE80`, `func_8010B224`.
+
+### Left at BASE names
+
+- st13 `text_80104F90.c` `func_8010D408`: its `arg1`/`arg2` appear only in a local prototype, with nothing in the body to rename.
+- st13 `text_80110A10.c` `func_80111004`: the candidate name (`speed`) was not certain on a second read.
+
+No file in st1d or st13 changed on master after the merge, and no other lane (farmhits, lane3, lane4, swfix, lane6) changes st1d or st13.
+## m7-names42 r1
+
+Naming pass over st0a, st12 and st11 after merging master into swfix (`95d1b541b`). No other lane's branch changes these
+three overlays. One comment was added (st0a `func_80109664`); every other MATCHING and FUNCTIONAL function already had
+one. Locals and parameters were renamed in 17 functions; no function, global or field was renamed. Each file's
+comment-stripped, preprocessed tokens match BASE except for the renamed identifiers, and no renamed function changes
+its formlint or extentlint result. The only extentlint change is one fewer hit in st0a `text_80103168.c`: the
+`/* PS1-layout */` tag that extentlint asked for on the `owner_bytes[7]` store.
+
+| Overlay | Function | Renames |
+| --- | --- | --- |
+| `st0a` | `func_80109664` | comment added; local `arg0` → `rec` |
+| `st0a` | `func_8010A424` | `arg0` → `rec` |
+| `st0a` | `func_8010E95C` | `arg1` → `unused` |
+| `st0a` | `func_8010E9C8` | `s1` → `blk` |
+| `st0a` | `func_8010EBE8` | `s2` → `blk`, `s1` → `dmg` |
+| `st0a` | `func_8010EF3C` | `s2` → `blk` |
+| `st0a` | `func_80103384` | `arg1` → `owner_bytes`, `arg2` → `counters` |
+| `st0a` | `func_80101DA8` | `arg0` → `obj` |
+| `st0a` | `func_80102460` | `t` → `left`, `t2` → `left2` |
+| `st0a` | `func_801029CC` | `s2` → `sub` |
+| `st0a` | `func_801080B8` | `arg1` → `out` |
+| `st0a` | `func_80114084` | `temp` → `count` |
+| `st12` | `func_80101618`, `func_801017AC` | `a1` → `tbl_off`, `a2` → `prim_off` |
+| `st11` | `func_80101218` (FUNCTIONAL) | `s2` → `sub` |
+| `st11` | `func_8010139C` | `s2` → `amount` |
+| `st11` | `func_801081EC` | `temp` → `cur` |
+
+Families: these are left as proposed rows in `docs/naming.md`, because other lanes' branches change the files of other
+copies. `Stg_player_in_front_box` is proposed for st0a `func_80107380` and st11 `func_80103F5C`; the branches that change
+other copies' files are decomp (st0b, st13), lane4 (st03) and lane6 (st1a). `Stg_shot_fx_spawn` is proposed for st0a
+`func_80113888` and st11 `func_80107DBC`; decomp changes the st17 copy and farmhits the st10 copy. `Stg_entry_setup`
+is proposed for st11 `func_8010011C`, which is FUNCTIONAL; decomp changes the st17 and st1d copies.
+
+## m7-names45 r1
+
+Naming pass on st0c, then st1b, from BASE `028e46128` (branch swfix; no master merge). Every MATCHING and FUNCTIONAL
+function in both overlays already had a comment, so none was added. st0c `func_8010A5E0` became `Stg_shot_init`, the
+name its identical copies already carry (`tools/families.py`); the rename reaches st0c files only. Locals were renamed
+in four functions. Each file's comment-stripped, preprocessed tokens match BASE except for the renamed identifiers, and
+no renamed function changes its formlint or extentlint result.
+
+| Overlay | Function | Renames |
+| --- | --- | --- |
+| `st0c` | `func_8010A5E0` | function → `Stg_shot_init` |
+| `st0c` | `func_80102A60` | `s2` → `amount` |
+| `st0c` | `func_801028DC` (FUNCTIONAL) | `s2` → `sub` |
+| `st0c` | `func_801065E4` | `at` → `total` |
+| `st1b` | `func_80106810` | `t0` → `pl_add`, `t1` → `obj_add` |
+
+Families: st1b `func_80104E4C` is the same function as `Stg_player_in_front_box`, and st0c `func_8010ACA4` the same as
+`Stg_shot_fx_spawn`; both stay `func_` with proposed rows in `docs/naming.md`, because their other `func_` copies lie in
+overlays other lanes are renaming (st03, st04, st06, st08, st0a, st0b, st0d, st0f, st10, st11, st13, st19, st1a for the
+first; shl_02, st0a, st10, st11, st17 for the second).
+## m7-names39 r1
+
+Naming-only pass over three main files from `ed0a838ec`, with no master merge: `game_800485E4.c`, then
+`game_8002D004.c`, then `game_8003BE40.c`. No function, global or field was renamed. Comments say what a function reads,
+writes and calls; existing comments that named a renamed parameter now use the new name.
+
+| File | Commented | Functions with renamed locals/parameters | Names given |
+| --- | --- | --- | --- |
+| `game_800485E4.c` | 0 | 22 (plus the same-file prototypes of `func_8004B3C0` and `Map_cells_around_point`; `include/mojislot.h` follows `func_8005BCE4`) | 0 |
+| `game_8002D004.c` | 0 | 13 | 0 |
+| `game_8003BE40.c` | 23 (10 `Does nothing.`) | 9 | 0 |
+
+Renames, `game_800485E4.c`: `func_80048EA4` `dy`, `cls`; `func_8004920C` `pos`; `func_80049470`, `func_800497CC`,
+`func_80049C54` `cls`; `func_8004A060` `part_type`; `func_8004E490`, `func_8004E750`, `func_8004EA10`, `func_8004ECD0`
+`type`; `func_8004F44C`, `func_80050400` `pos`, `pos2`, `flags`; `func_8004FF14`, `func_800501E8` `pos`, `mode`;
+`func_800545C8`, `func_8005AB78` `slot`; `func_80059B44` `menu`; `func_8005BCE4` `slot`, `colour`; `func_8005C978`,
+`func_8005CEFC`, `func_8005D0FC` `rec`; `func_8005E144` local `sp0` → `spad0`.
+`game_8002D004.c`: `func_8002D320` `model_addr`, `keys`, `delta`; `func_8002DC84` `out`, `node`, `sub`, `pair`;
+`func_8002DE04`, `func_8002DE20`, `func_8002DE34` `table`, `row`, `src`; `func_8002E7A8` `with_players`; `func_8002EE90`
+(and its `POOL_STEP` macro) `pool_mask`, `flags`; `func_8002F3A8` `flags`; `func_8002F9C4`, `func_8002FA10` `rec`, `key`;
+`func_8002FE74` `value`, local `var_a0` → `result`; `func_80030150` `fix`, `pos`; `func_80030628` `arg4` → `yaw`.
+`game_8003BE40.c`: `func_8003BE40` `restore_save`; `func_80040140` `rec`; `func_80041B8C` `act`; `func_8003F224` `arg1`
+→ `unused`; `func_8004030C`, `func_800403D4`, `func_80040468`, `func_800404FC`, `func_80040630` `use_edge`; the
+`func_80040B68` prototypes `request`. `func_80040380` got a `NEEDED` note for its `u16` casts.
+
+### Deferred proposals (r1)
+
+Each of these renames changed an extentlint result against BASE (the function's existing forms are reported once it
+changes), so the function keeps its BASE names.
+
+| File | Function | Proposal | Reason |
+| --- | --- | --- | --- |
+| `game_800485E4.c` | `func_8005CCF4` | `arg0` → `rec` | extentlint: existing forms reported |
+| `game_8002D004.c` | `func_8002D404` | `arg0`..`arg3` → `value`, `rscale`, `qscale`, `divisor` | extentlint: existing signed shifts reported |
+| `game_8002D004.c` | `func_8002FEA4` | `arg0`..`arg3` → `rec`, `forward`, `up`, `side` | extentlint: existing forms reported |
+| `game_8003BE40.c` | `func_800406A8` | `arg0` → `rec` | extentlint: existing forms reported |
+| `game_8003BE40.c` | `func_80042314` | `arg0` → `rec` | extentlint: existing forms reported |
+| `game_8003BE40.c` | `func_800423A0` | `arg0` → `rec` | extentlint: existing forms reported |
+| `game_8003BE40.c` | `func_800423C8` | `arg0` → `rec` | extentlint: existing forms reported |
+| `game_8003BE40.c` | `func_800423DC` | `arg0` → `rec` | extentlint: existing forms reported |
+| `game_8003BE40.c` | `func_80042458` | `arg0` → `rec` | extentlint: existing forms reported |
+
+Skipped: `func_8005D39C` (lane4 changes it). Left with their BASE names: `func_80052528` `arg0`, `func_8005D844` `arg2`,
+`func_8005DC10` `arg0` (no honest name from their uses).
+
+## m7-names41 r1
+
+Naming-only pass over st19, then st10, from `d142570be`, with no master merge. No function, global or field was renamed.
+Comments say what a function reads, writes and calls; family members keep their family line last in the comment.
+Existing comments that named a renamed parameter now use the new name.
+
+| File | Commented | Functions with renamed locals/parameters | Names given |
+| --- | --- | --- | --- |
+| `st19/text_80107898.c` | 3 (`func_80109D78`, `func_8010A298`, `func_8010B340`) | 2 | 0 |
+| `st19/text_8010B7F4.c` | 6 (`func_8010F404`; family members `func_8010BE34`, `func_8010BF7C`, `func_8010C5C8`, `func_8010CBA0`, `func_8010DA30`) | 2 | 0 |
+| `st10/text_8010558C.c` | 3 (family members `func_80105CCC`, `func_8010619C`, `func_80106BB0`) | 0 | 0 |
+| `st10/text_80108C68.c` | 2 (`func_80109AA8`, `func_8010C098`) | 1 | 0 |
+| `st10/text_8010C1E8.c` | 1 (`func_8010CF28`) | 1 | 0 |
+| `st10/text_8010DFB8.c` | 1 (`func_8010E940`) | 0 | 0 |
+
+Renames, st19 `text_80107898.c`: `func_8010AEF8`, `func_8010B040` local `sp10` → `scale` (the `ScaleMatrix` vector).
+st19 `text_8010B7F4.c`: `func_8010C950`, `func_8010D754` `arg0` → `rec` (with their `ORB` macros).
+st10 `text_80108C68.c`: `func_8010BE48` `arg0` → `rec`. st10 `text_8010C1E8.c`: `func_8010CC4C` `arg0` → `rec`.
+
+### Deferred proposals (r1)
+
+Each of these renames changed a lint result against BASE (the callers come into the range with their existing
+findings), so the function keeps its BASE name.
+
+| Unit | Function | Proposal | Reason |
+| --- | --- | --- | --- |
+| st19 | `func_801037DC` | `Stg_player_in_front_box` (family name) | extentlint: the existing finding in its caller `func_80102DE0` is reported |
+| st10 | `func_80104CA0` | `Stg_player_in_front_box` (family name) | formlint: callers in `text.c` (`func_801042A4`, `Stg_turn_step`, `func_8010389C`, ...) report existing PLAIN MATCHES |
+| st10 | `func_8010B660` | `Stg_shot_fx_spawn` (family name, st05) | formlint: its caller `func_8010B3A4` reports existing PLAIN MATCHES (`x`/`y`/`z` u16 -> u32) |
+
+## m7-retry16a r1
+
+| File | Commented | Functions with renamed locals/parameters | Names given |
+| --- | --- | --- | --- |
+| `src/ovl/st06/text_80117290.c` | `func_8011C0CC` | `func_8011C0CC` | none (the st19 twin `func_80109A38` is unnamed; purpose not certain) |
+| `src/ovl/st10/text_80108C68.c` | `func_8010A584` | `func_8010A584` | none (as above) |
+
+## m7-names46 r1
+
+Naming-only pass over st09 (not `text_80103E80.c`, `text_8010A13C.c`), then st0d, from `27c306c51`, with no master merge.
+Every function in both overlays already had a human comment, so step 1 found nothing. No function, global or field was renamed:
+none of the leftover `func_` bodies made a role certain without guessing.
+
+| File | Commented | Functions with renamed locals/parameters | Names given |
+| --- | --- | --- | --- |
+| st09 (all files in scope) | 0 | 0 | 0 |
+| `st0d/text_80104C9C.c` | 0 | 2 | 0 |
+
+Renames, st0d `text_80104C9C.c`: `func_801050E8` `sp10` → `scale` (the `ScaleMatrix` vector), `temp_s0` → `mat` (the
+matrix at +0x8C); `func_80107DDC` local `arg0` → `rec` (its comment already said `rec`; the two `(u8 *)rec + 0x348`
+arguments got the `/* PS1-layout */` tag extentlint asked for).
+
+### Deferred proposals (r1)
+
+Each of these renames changed an extentlint result against BASE (touching the function re-reports its existing untagged
+byte offsets or past-field reads), so the function keeps its BASE names.
+
+| Unit | Function | Proposal | Reason |
+| --- | --- | --- | --- |
+| st09 `text.c` | `func_801035F4` | `arg0` → `rec` | extentlint: 21 untagged byte offsets |
+| st0d `text_80104C9C.c` | `func_801059DC`, `func_80105DA8` | `arg0` → `rec` | extentlint: `(StgSubTail *)&rec->sub` reads past `sub` |
+| st0d `text_80104C9C.c` | `func_80107338`, `func_801076DC` | `arg0` → `rec` | extentlint: `pl[0x14]` should be the `PL_WORK` pos field |
+| st0d `text_80104C9C.c` | `func_8010A7D4` | `temp_s0`/`temp_s0_2` → `mat`/`mat2`, `temp_a0` → `y`, `temp_v1` → `limit` | extentlint: past-field reads at f44/f4C/f48/f0C, untagged `(u8 *)obj + 3` |
+
+Left on purpose: st0d `func_8010A010` `arg0` (the `ORB` macro uses the name); `func_80107DDC` `temp_a1` (named by its
+BASE formlint finding); the `sp10` frame-slot arrays in st09 `text_80111650.c` (`func_80112C84`, `func_80112E7C`,
+`func_801130F0`, `func_801131FC`, `func_80113490`), which are real stack arrays, not placeholders.
+
+## m7-names48 r1
+
+Naming pass on st05 (not `text.c`, `text_8010C8A0.c`, `text_80113E6C.c`, `text_8011A194.c`: lane6) and st04 (not the swfix
+functions), from `684b31924`. Every function in the free files already had a human comment, so this pass only renamed
+placeholder locals and parameters; no function, global or field got a name.
+
+| File | Commented | Functions with renamed locals/parameters | Names given |
+| --- | --- | --- | --- |
+| `st05/text_801060D4.c` | 0 | 1 | 0 |
+| `st05/text_8010AECC.c` | 0 | 2 | 0 |
+| `st05/text_80110214.c` | 0 | 1 | 0 |
+| `st05/text_80110D38.c` | 0 | 2 | 0 |
+| `st05/text_80116F7C.c` | 0 | 1 | 0 |
+| `st05/text_8012BD2C.c` | 0 | 1 | 0 |
+| `st04/text.c` | 0 | 5 | 0 |
+| `st04/text_801061D8.c` | 0 | 1 | 0 |
+
+Renames: the `StgRec *` parameter (or the `StgRec *` local cast from a handle) `arg0` → `obj` in all 14 functions
+(st05 `func_8010A814`, `func_8010BD0C`, `func_8010C1A8`, `func_80110970`, `func_8011161C`, `func_8011178C`,
+`func_80117490`, `func_8012C9EC`; st04 `func_8010276C`, `func_80102B38`, `func_801040C8`, `func_8010446C`,
+`func_80104CB8`, `func_80106E84`); the u8 `fAC` local passed to `func_800322A8` `temp_a1` → `anim` (st05 `func_8010BD0C`,
+`func_80117490`; st04 `func_80104CB8`; st04 `text.c` already uses this name for the same local); st05 `func_8011161C` `arg1` → `out` (the
+result pointer); st05 `func_8011178C` `temp_v0` → `y`, `temp_v1` → `next_step`; st04 `func_80106E84` `temp_a1` → `subrec`
+(`&obj->sub`).
+
+extentlint and formlint findings of the 14 functions are the same at BASE and at the tip once the names are mapped back
+(extentlint `--tree` over both trees; formlint per function on both trees with the same ELF state), so nothing was deferred.

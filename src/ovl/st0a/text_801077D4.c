@@ -576,14 +576,14 @@ void func_80108044(StgRec *rec, s32 advance) {
 
 s32 func_80048DAC(StgPos *);
 s32 func_8004B414(u8 *);
-/* func_8002FEA4 (record, f44, f46, 0); when func_80048DAC (pos) is nonzero: func_80031824 (record), returns 1. Otherwise *arg1 = func_8004B414 (record), returns 0. */
-s32 func_801080B8(StgRec *r, u32 *arg1) {
+/* func_8002FEA4 (record, f44, f46, 0); when func_80048DAC (pos) is nonzero: func_80031824 (record), returns 1. Otherwise *out = func_8004B414 (record), returns 0. */
+s32 func_801080B8(StgRec *r, u32 *out) {
     func_8002FEA4(&r->f00, (s32) r->f44, (s32) r->f46, 0);
     if (func_80048DAC(&r->pos) != 0) {
         func_80031824(&r->f00);
         return 1;
     }
-    *arg1 = func_8004B414((u8 *) r);
+    *out = func_8004B414((u8 *) r);
     return 0;
 }
 

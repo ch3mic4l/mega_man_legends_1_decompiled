@@ -261,6 +261,17 @@ echo "ci_local: testing $SHORT in $DIR (logs: $LOGS)"
 mkdir -p -- "$DIR/disks/us"
 ln -s -- "$CHD" "$DIR/disks/us/MEGAMAN_LEGENDS.chd"
 
+# seed the download cache from this tree's bin/.cache (hard links, else copies; best effort), so `make tools` needs no
+# network when the archives are already here (GitHub release downloads returned 504 for hours, 2026-11-08); fetch.py
+# still checks every archive against the sha256 in tools/tools.lock, and it never writes an existing archive
+if [[ -d "$ROOT/bin/.cache" ]]; then
+  mkdir -p -- "$DIR/bin/.cache"
+  for f in "$ROOT"/bin/.cache/*; do
+    [[ -f "$f" && ! -L "$f" && "$f" != *.part ]] || continue
+    ln -- "$f" "$DIR/bin/.cache/" 2>/dev/null || cp -- "$f" "$DIR/bin/.cache/" 2>/dev/null || true
+  done
+fi
+
 run_step setup setup make setup
 run_step tools tools make tools
 run_step extract extract make extract

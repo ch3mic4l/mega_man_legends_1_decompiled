@@ -501,7 +501,9 @@ void func_8010E890(StgRec *h) {
     func_80031988((u8 *)h);
 }
 
-/* The same function as st05's func_8012D2F4 (identical asm: tools/families.py). */
+/* A spawner: makes kind-3 copies of this record at random offsets from pool records (func_80031618)
+ * until its count f09 reaches 7, and frees itself (func_80031988) when done.
+ * The same function as st05's func_8012D2F4 (identical asm: tools/families.py). */
 void func_8010E940(StgRec *obj) {
     StgFx *fx; /* every use of obj is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */
 

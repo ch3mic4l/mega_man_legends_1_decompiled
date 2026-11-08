@@ -288,32 +288,32 @@ s32 func_8012C1C0(StgRec *rec, StgBlob4 *rect) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8012B97C", func_8012C1C0);
 #endif
 
-/* Switch on arg0->state. State 0: calls func_800398F8(4, 0x200, 0x400, D_800B51C4) and increments
+/* Switch on rec->state. State 0: calls func_800398F8(4, 0x200, 0x400, D_800B51C4) and increments
  * state. State 1: only when D_800A395F is 0, sets the result to 1 if f1C (compared unsigned) is >=
  * 0x5A, otherwise resets state to 0. After the switch f1C is always incremented; returns the
  * result (0 unless set above). */
-s32 func_8012C228(StgRec *arg0) {
+s32 func_8012C228(StgRec *rec) {
     s32 var_s1;
     u8 temp_v1;
 
-    temp_v1 = arg0->state;
+    temp_v1 = rec->state;
     var_s1 = 0;
     switch (temp_v1) {
     case 0:
         func_800398F8(4, 0x200, 0x400, (s16 *)D_800B51C4);
-        arg0->state = (u8)(arg0->state + 1);
+        rec->state = (u8)(rec->state + 1);
         break;
     case 1:
         if (D_800A395F == 0) {
-            if ((u32)arg0->f1C >= 0x5AU) {
+            if ((u32)rec->f1C >= 0x5AU) {
                 var_s1 = 1;
             } else {
-                arg0->state = 0;
+                rec->state = 0;
             }
         }
         break;
     }
-    arg0->f1C = arg0->f1C + 1;
+    rec->f1C = rec->f1C + 1;
     return var_s1;
 }
 

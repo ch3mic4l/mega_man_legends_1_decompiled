@@ -641,6 +641,9 @@ void func_80101E90(u8 r, u8 g, u8 b, u16 t) {
 
 extern SVECTOR D_8011A2D0[]; /* 8-byte entries (x, y, z, pad) */
 
+/* Spawns effects (func_80031618) by f10. One set of values places an effect near the D_8011A2D0
+ * point f10 / 20 - 1 (x and y jittered by rand()); those values and a second set also place one
+ * whose x, y and z each come from a separate rand() & 7 row of the local table tab. */
 void func_80101FB4(StgRec *rec) {
     u16 tab[8][4] = {
         { -0xB8, -0x64, -0x1F4, 0x0 },
@@ -4906,10 +4909,10 @@ s32 func_80109B78(u8 kind) {
 
 extern u8 D_8011B0F4[];
 
-/* Returns an s16 by the low byte of sel. When it is 1, returns D_8011B0F4[f02]. Otherwise returns
+/* Returns an s16 by the low byte of mode. When it is 1, returns D_8011B0F4[f02]. Otherwise returns
  * 0x40 when f02 is 0x2A, 0x140 when f02 is 5, else 0x180. */
-s16 func_80109BB8(StgRec *rec, s32 sel) {
-    if ((u8)sel != 1) {
+s16 func_80109BB8(StgRec *rec, s32 mode) {
+    if ((u8)mode != 1) {
         if (rec->f02 == 0x2A) {
             return 0x40;
         }

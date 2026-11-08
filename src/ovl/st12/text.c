@@ -734,8 +734,8 @@ extern u8 D_80108B87[];
 void func_80101618(StgRec *obj) {
     StgFx *fx = (StgFx *)obj;
     s32 i;
-    s32 a1;
-    s32 a2;
+    s32 tbl_off;
+    s32 prim_off;
     u8 *prim;
     /* unused frame slot shared with the sibling functions func_801017AC (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger */
@@ -750,19 +750,19 @@ void func_80101618(StgRec *obj) {
         *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
         fx->f20 = (s32)((u32)fx->f0B << 0xC) / 24; /* the outer signed cast keeps the original signed division sequence; an all-unsigned division changes the code */
         RotMatrixY(((u32)(s32)*(s8 *)((u8 *)obj + 0xC) /* PS1-layout */) << 0xA, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout: the signed byte shifted as an unsigned word */
-        /* separate offset counters (a1 = 4 * i, a2 = 0xC * i) kept as the original computes them; offsets derived from i change 32 lines and the size */
+        /* separate offset counters (tbl_off = 4 * i, prim_off = 0xC * i) kept as the original computes them; offsets derived from i change 32 lines and the size */
         i = 0;
-        a1 = 0;
-        a2 = 0;
+        tbl_off = 0;
+        prim_off = 0;
         do {
-            prim = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44)) + a2; /* PS1-layout */
-            prim[1] += D_80108B84[a1]; /* PS1-layout */
+            prim = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44)) + prim_off; /* PS1-layout */
+            prim[1] += D_80108B84[tbl_off]; /* PS1-layout */
             i++;
-            prim[3] += D_80108B85[a1]; /* PS1-layout */
-            a2 += 0xC;
-            prim[5] += D_80108B86[a1]; /* PS1-layout */
-            prim[7] += D_80108B87[a1]; /* PS1-layout */
-            a1 += 4;
+            prim[3] += D_80108B85[tbl_off]; /* PS1-layout */
+            prim_off += 0xC;
+            prim[5] += D_80108B86[tbl_off]; /* PS1-layout */
+            prim[7] += D_80108B87[tbl_off]; /* PS1-layout */
+            tbl_off += 4;
         } while (i < 4);
         return;
     }
@@ -784,8 +784,8 @@ void func_80101740(StgRec *obj) {
 void func_801017AC(StgRec *obj) {
     StgFx *fx = (StgFx *)obj;
     s32 i;
-    s32 a1;
-    s32 a2;
+    s32 tbl_off;
+    s32 prim_off;
     u8 *prim;
     /* unused frame slot shared with the sibling functions func_80101618 (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger */
@@ -800,19 +800,19 @@ void func_801017AC(StgRec *obj) {
         *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
         fx->f20 = (s32)((u32)fx->f0B << 0xC) / 24; /* the outer signed cast keeps the original signed division sequence; an all-unsigned division changes the code */
         RotMatrixY(((u32)(s32)*(s8 *)((u8 *)obj + 0xC) /* PS1-layout */) << 0xA, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout: the signed byte shifted as an unsigned word */
-        /* separate offset counters (a1 = 4 * i, a2 = 0xC * i) kept as the original computes them; an indexed for loop gets a pointer cursor */
+        /* separate offset counters (tbl_off = 4 * i, prim_off = 0xC * i) kept as the original computes them; an indexed for loop gets a pointer cursor */
         i = 0;
-        a1 = 0;
-        a2 = 0;
+        tbl_off = 0;
+        prim_off = 0;
         do {
-            prim = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44)) + a2; /* PS1-layout */
-            prim[1] -= D_80108B84[a1]; /* PS1-layout */
+            prim = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44)) + prim_off; /* PS1-layout */
+            prim[1] -= D_80108B84[tbl_off]; /* PS1-layout */
             i++;
-            prim[3] -= D_80108B85[a1]; /* PS1-layout */
-            a2 += 0xC;
-            prim[5] -= D_80108B86[a1]; /* PS1-layout */
-            prim[7] -= D_80108B87[a1]; /* PS1-layout */
-            a1 += 4;
+            prim[3] -= D_80108B85[tbl_off]; /* PS1-layout */
+            prim_off += 0xC;
+            prim[5] -= D_80108B86[tbl_off]; /* PS1-layout */
+            prim[7] -= D_80108B87[tbl_off]; /* PS1-layout */
+            tbl_off += 4;
         } while (i < 4);
         return;
     }

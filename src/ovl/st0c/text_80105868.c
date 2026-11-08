@@ -555,7 +555,7 @@ void func_801065E4(u8 *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 dmg;
     s32 left;
-    u16 at; /* matching: at stays u16: the narrowing keeps the halfword mask and the unsigned threshold comparison (an s32 local changes three listing lines, including sltu to slt) */
+    u16 total; /* matching: total stays u16: the narrowing keeps the halfword mask and the unsigned threshold comparison (an s32 local changes three listing lines, including sltu to slt) */
     s32 flags;
     s32 b;
     s32 hit;
@@ -585,8 +585,8 @@ void func_801065E4(u8 *h) {
             } else {
                 hit = pl->fC0 == (s32)PS1_A(rec);
             }
-            if ((hit == 0) && (flags = s->f4A, at = s->f40 + dmg, s->f40 = at, ((flags & 4) == 0))) {
-                if (at >= PS1_P(u8, *PS1_P(u32, D_80098844 + rec->f02 * 4))[9] /* PS1-layout: byte 9 of the descriptor */) {
+            if ((hit == 0) && (flags = s->f4A, total = s->f40 + dmg, s->f40 = total, ((flags & 4) == 0))) {
+                if (total >= PS1_P(u8, *PS1_P(u32, D_80098844 + rec->f02 * 4))[9] /* PS1-layout: byte 9 of the descriptor */) {
                     s->f4A = flags | 4;
                     s->f40 = 0;
                     s->f4C = rec->f09;
