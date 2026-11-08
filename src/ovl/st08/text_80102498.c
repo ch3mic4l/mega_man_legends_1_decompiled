@@ -2769,7 +2769,7 @@ void func_80107560(StgRec *r) {
  * and f20 (<< 16) from func_80048E6C(rec), clears f6E, fB0 and fB2, calls func_800322A8(rec, 2,
  * 0) and sets state = 0. */
 void func_80107620(StgRec *r) {
-    s16 y;
+    s32 y;
 
     r->f54 = 0;
     r->f58 = 0;

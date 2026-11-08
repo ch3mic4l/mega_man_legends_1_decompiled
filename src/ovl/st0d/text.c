@@ -1247,7 +1247,7 @@ void func_80102864(void *arg0, StgInitB *arg1, s32 arg2);
  * and f15E to 0x200, then f15E to 0x4210, fAC to 0x10, f78 to 0, fAD to 0xFF and arg2->f02 to 0;
  * calls func_8010283C(rec, arg2, 0) and func_80102864(rec, arg2, 0), then f09 = 0 and f08 += 1. */
 void func_80102168(StgRec *rec, s32 scene, StgInitA *init) {
-    rec->f00 = (u8)(rec->f00 | 2);
+    rec->f00 = rec->f00 | 2;
     func_8002F9C4((u8 *)rec, (u8 *)0);
     rec->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
@@ -1259,7 +1259,7 @@ void func_80102168(StgRec *rec, s32 scene, StgInitA *init) {
     func_8010283C(rec, init, 0);
     func_80102864(rec, (StgInitB *)init, 0);
     rec->f09 = 0;
-    rec->f08 = (u8)(rec->f08 + 1);
+    rec->f08 = rec->f08 + 1;
 }
 
 /* Init-state handler: steps rec->f09 through the scripted states (0..10) as the scene record's halfword at +4, byte at +8/+9 and word at +0x10 reach their trigger values. */

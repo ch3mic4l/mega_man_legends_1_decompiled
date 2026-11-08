@@ -364,7 +364,7 @@ void func_801077AC(StgRec *r, u32 unused) {
 
 /* Init: clears f54/f58/f6E/fB0/fB2/f78, f64 = 0x80, ORs mask 2 into f00, calls func_8002F9C4(rec, NULL), sets the word at +0x158 to 0x02000200, the word at +0x15C to 0x200 and f15E = 0x4210. pos.y comes from func_80048E6C(rec) (f20 is the same value shifted up 16). Calls func_800322A8(rec, 0, 0) and sets state 0. */
 void func_80107AE4(StgRec *r) {
-    s16 h16;
+    s32 h16;
 
     r->f54 = 0;
     r->f58 = 0;

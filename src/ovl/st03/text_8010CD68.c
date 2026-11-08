@@ -352,10 +352,10 @@ s32 func_80048E6C(u8 *rec);
 /* Set-up: f64 = 0x40, f00 |= 2, func_8002F9C4(rec, rec + 3), f158 = 0x021A021A, the word at f15C = 0x21A, f15E = 0x4210, f78 = 0;
  * pos.y = func_80048E6C(rec) with f20 = pos.y << 16; f6E, fB0, fB2 = 0; func_800322A8(rec, 0, 0); f09 = 0. */
 void func_8010D020(StgRec *rec) {
-    s16 new_y;
+    s32 new_y;
 
     rec->f64 = 0x40;
-    rec->f00 = (u8)(rec->f00 | 2);
+    rec->f00 = rec->f00 | 2;
     func_8002F9C4((u8 *)rec, &rec->f03);
     rec->f158 = 0x021A021A;
     STG_SET_SCALEZ_COLOUR(rec, 0x21A, 0);
