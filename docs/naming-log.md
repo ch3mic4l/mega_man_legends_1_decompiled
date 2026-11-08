@@ -4954,3 +4954,84 @@ None given. `func_8001F070` and `func_8001F158` are a scene-script record player
 script format, its starter `func_8001F20C` and the counters `D_800C4C58`..`D_800C4C64` are not identified well enough for an
 honest name, and the two have 531 references. `func_8002CA10` and `func_8011F660` keep their names for the reasons in
 `docs/naming.md`.
+
+## m7-names51 r1
+
+lane6 from `41a03dcfa` (no master merge). A naming pass on st1a, then st0e: readable locals and parameters for functions
+that already had a human comment (no function in scope lacked one), with comment wording updated to the new names where it
+named the old ones. Every change is a comment or a renamed local or parameter; the comment-stripped token streams of BASE and
+the tip differ only by these identifier swaps (checked per file), and `make check` is byte-identical. Skipped:
+`st1a/text_80107D68.c`, `st1a/text_8010C530.c`, `st0e/text_8010148C.c` (decomp lane) and `func_8010E2D4` (248 B frame family).
+
+### st1a
+
+| Function | Comment | Local/parameter substitutions |
+| --- | --- | --- |
+| `func_801144C8` (`text_80113460.c`) | kept | `arg0` → `obj`; `arg1` → `sc` |
+| `func_80114B70` (`text_80113460.c`) | kept | `arg1` → `cur` |
+| `func_80115828` (`text_80113460.c`) | kept | `arg0` → `obj`; `arg1` → `sc` |
+| `func_801165FC` (`text_80113460.c`) | kept | `arg1` → `sc` |
+| `func_80116780` (`text_80113460.c`) | kept | `temp_v0` → `f6E_init` |
+| `func_801170E0` (`text_80113460.c`) | kept | `var_a0` → `is_match`; `temp_v0` → `kind` |
+| `func_801176FC` (`text_80113460.c`) | kept | `arg1` → `anim_id` |
+| `func_80117910` (`text_80113460.c`) | kept | `arg1` → `index` |
+| `func_80117930` (`text_80113460.c`) | kept | `arg0` → `record`; `arg1` → `index` |
+| `func_80117D98` (`text_80117BCC.c`) | kept | `arg1` → `other` |
+| `func_8011BD08` (`text_80117BCC.c`) | kept | `arg1` → `index` |
+| `func_8011CAB4` (`text_8011C870.c`) | kept | `temp_v0` → `obj`; `temp_v1` → `st` |
+| `func_8011F208` (`text_8011C870.c`) | kept | `temp_v0` → `obj` |
+| `func_8011FABC` (`text_8011C870.c`) | kept | `temp_a0` → `y`; `temp_a1` → `z`; `temp_v1` → `x` |
+| `func_801220D0` (`text_8011C870.c`) | kept | `temp_a0` → `z`; `temp_v0` → `x`; `temp_v1` → `y` |
+| `func_801272A4` (`text_80124060.c`) | kept | `arg0` → `rec`; `var_v0` → `f00_val`; `temp_v1` → `src` |
+| `func_80127EA4` (`text_80127AE4.c`) | kept | `arg0` → `rec`; `temp_v0` → `f0E_val`; `var_v0` → `f00_val` |
+| `func_8012806C` (`text_80127AE4.c`) | kept | `temp_v0` → `new_rec`; `temp_v1` → `z` |
+| `func_801280DC` (`text_80127AE4.c`) | kept | `temp_v0` → `new_rec`; `temp_v1` → `z` |
+| `func_801281F8` (`text_80127AE4.c`) | kept | `arg0` → `rec`; `sp10` → `scale` |
+| `func_801283CC` (`text_80127AE4.c`) | kept | `temp_v1` → `timer` |
+| `func_80129648` (`text_80127AE4.c`) | kept | `temp_v0` → `left` |
+| `func_80129670` (`text_80127AE4.c`) | kept | `arg0` → `fx`; `temp_v0` → `step` |
+| `func_8012A730` (`text_80127AE4.c`) | kept | `arg0` → `fx` |
+| `func_8012A984` (`text_80127AE4.c`) | kept | `arg0` → `fx` |
+| `func_8012B284` (`text_80127AE4.c`) | kept | `arg0` → `rec`; `temp_v1` → `kind` |
+| `func_8012B440` (`text_80127AE4.c`) | kept | `arg0` → `pos_x`; `arg1` → `pos_y`; `arg2` → `f0C_init`; `arg3` → `vertical_step`; `arg4` → `f2C_init`; `arg5` → `f30_init` |
+| `Stg_anim_palette_step` (`text_80127AE4.c`) | kept | `sp10` → `unused_frame` |
+| `func_8012C228` (`text_8012B97C.c`) | kept | `var_s1` → `result`; `temp_v1` → `cur_state` |
+
+### st0e
+
+| Function | Comment | Local/parameter substitutions |
+| --- | --- | --- |
+| `func_80100870` (`text.c`) | kept | `temp_v1` → `step` |
+| `func_80100AB8` (`text.c`) | kept | `arg0` → `rec` |
+| `func_80100B38` (`text.c`) | kept (stale `arg0` → `h`) | none (the parameter was already `h`) |
+| `func_80100D88` (`text.c`) | kept | `temp_s1` → `tab` |
+| `func_80100E00` (`text.c`) | kept (names updated) | `temp_s1` → `tab` |
+| `func_80101090` (`text.c`) | kept (names updated) | `arg0` → `rec_addr`; `arg1` → `tab`; `arg2` → `index` |
+| `func_801010D8` (`text.c`) | kept (names updated) | `arg0` → `rec`; `arg1` → `pair` |
+| `func_80101224` (`text.c`) | kept (names updated) | `arg0` → `rec`; `temp_v0` → `f1C_val`; `temp_v1` → `f20_val`; `temp_a0` → `f24_val`; `temp_a1` → `f28_val` |
+| `func_801012F0` (`text.c`) | kept | `sp18` → `tmp` |
+| `func_80109C8C` (`text_80109094.c`) | kept | `temp_s0` → `m` |
+| `func_80109D74` (`text_80109094.c`) | kept | `arg0` → `fx` |
+| `func_8010B1A0` (`text_80109094.c`) | kept | `arg0` → `fx` |
+| `func_8010B1A8` (`text_80109094.c`) | kept | `arg0` → `rec` |
+| `func_8010B468` (`text_80109094.c`) | kept | `temp_v0` → `f34_val` |
+| `func_8010B49C` (`text_80109094.c`) | kept | `arg0` → `rec` |
+| `func_8010B4C4` (`text_80109094.c`) | kept | `arg0` → `fx` |
+| `func_8010B554` (`text_80109094.c`) | kept | `arg0` → `obj` |
+| `func_8010B6C8` (`text_80109094.c`) | kept | `arg0` → `rec` |
+| `func_8010BC64` (`text_80109094.c`) | kept | `arg0` → `fx` |
+| `func_8010BE04` (`text_80109094.c`) | kept | `arg0` → `obj` |
+| `func_8010BF78` (`text_80109094.c`) | kept | `arg0` → `rec` |
+| `func_8010C1C0` (`text_80109094.c`) | kept | `sp10` → `rot` |
+| `func_8010C6B4` (`text_80109094.c`) | kept (names updated) | `var_s1` → `set_count`; `var_s6` → `table_val`; `var_a0` → `gate_flag`; `var_s2` → `set_flag1`; `var_s3` → `set_flag2`; `temp_s4` → `flag_nums`; `var_s5` → `set_flag3`; `var_a0_2` → `last_flag` |
+| `func_8010CC24` (`text_80109094.c`) | kept | `arg1` → `table` |
+| `func_8010D7EC` (`text_80109094.c`) | kept (names updated) | `arg0` → `rec`; `temp_v1` → `z_word`; `temp_v0` → `out` |
+| `func_8010D8E4` (`text_80109094.c`) | kept | `temp_v0` → `sum_2a` |
+| `func_8010E880` (`text_80109094.c`) | kept | `arg0` → `bytes` |
+| `func_8010EA14` (`text_80109094.c`) | kept | `temp_s1` → `cur_state` |
+| `func_8010EB78` (`text_80109094.c`) | kept | `temp_s1` → `cur_state` |
+| `func_8010ECB0` (`text_80109094.c`) | kept (names updated) | `arg0` → `obj`; `arg1` → `entry` |
+
+### Names
+
+None given: no function, global or field in these files had a role certain enough for an honest name in this pass.
