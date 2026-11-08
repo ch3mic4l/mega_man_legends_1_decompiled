@@ -1453,11 +1453,13 @@ void func_801185D4(ObjHdr *arg0) {
 }
 
 extern s8 Game_stage[];
-/* D_800C356C = -1, D_800C356D = 0, D_800C356E = *Game_stage, D_800C356F = arg0, D_800C3570 = D_800C3571 = 0xFF. */
-void func_801186E8(s32 arg0) {
+/* Resets the six bytes at D_800C356C: D_800C356C = -1, D_800C356D = 0, D_800C356E = the current
+ * stage, D_800C356F = mode, D_800C3570 = D_800C3571 = 0xFF. func_801188B4 calls it with mode 2
+ * on stage 0xB and 0 elsewhere. */
+void func_801186E8(s32 mode) {
     D_800C356E = *Game_stage;
     D_800C356C = -1;
-    D_800C356F = arg0;
+    D_800C356F = mode;
     D_800C356D = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;
