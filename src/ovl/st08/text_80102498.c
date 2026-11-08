@@ -1685,10 +1685,10 @@ s32 func_8010546C(u8 v) {
 
 extern u8 D_801137F8[];
 
-/* When the low byte of arg1 is 1, returns D_801137F8[f02]. Otherwise returns 0x40 when f02 is
+/* When the low byte of mode is 1, returns D_801137F8[f02]. Otherwise returns 0x40 when f02 is
  * 0x2A, 0x140 when f02 is 5, else 0x180. */
-s16 func_801054AC(StgRec *r, s32 arg1) {
-    if ((u8)arg1 != 1) {
+s16 func_801054AC(StgRec *r, s32 mode) {
+    if ((u8)mode != 1) {
         if (r->f02 == 0x2A) {
             return 0x40;
         }
@@ -2336,7 +2336,7 @@ void func_80107028(u8 *arg0, u8 arg1);
 /* The same body as st1b func_801054DC (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add func_80031BEC(player pos, own pos, f56, f64) to f56, 4 and 5 play
  * animations 4 and 3, 6 hold 0x258 above the ground, 8 turn by func_80031D5C). `probe` is the value the probe helper fills in and its consumer reads; its meaning
  * is not read. The actor is unidentified, so it keeps its address name. */
-void func_80106910(StgRec *actor, u32 arg1) {
+void func_80106910(StgRec *actor, u32 unused) {
     u32 probe;
     s32 turn;
     s32 ground_y;
@@ -2523,32 +2523,32 @@ void func_80106D50(StgRec *r, u32 unused) {
     func_80051B68((u8 *)r, 1, -1, 0);
 }
 
-/* Sets the halfwords f360 = 0, f362 = v and f364 = 0. v is (((rand() * a scratchpad halfword) &
- * 0xF) - 8) * 4 when arg1 is 0; otherwise it starts as f362, becomes 0x10 when mask 0x1000 of
- * arg1 is set, then is negated when mask 0x2000 is set. */
-void func_80106EB8(StgRec *r, s32 arg1) {
-    s32 temp_a1;
-    s32 temp_v0;
-    u16 var_v1;
-    u8 *temp_s0;
+/* Sets the halfwords f360 = 0, f362 = yaw_rate and f364 = 0. yaw_rate is (((rand() * a scratchpad halfword) &
+ * 0xF) - 8) * 4 when flags is 0; otherwise it starts as f362, becomes 0x10 when mask 0x1000 of
+ * flags is set, then is negated when mask 0x2000 is set. */
+void func_80106EB8(StgRec *r, s32 flags) {
+    s32 bits;
+    s32 prev;
+    u16 yaw_rate;
+    u8 *sub;
 
-    var_v1 = (u16)r->f362;
-    temp_s0 = (u8 *)r + 0x348; /* PS1-layout */
-    if (arg1 == 0) {
-        var_v1 = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
+    yaw_rate = (u16)r->f362;
+    sub = (u8 *)r + 0x348; /* PS1-layout */
+    if (flags == 0) {
+        yaw_rate = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
     } else {
-        temp_a1 = arg1 >> 0xC;
-        if (temp_a1 & 1) {
-            var_v1 = 0x10;
+        bits = flags >> 0xC;
+        if (bits & 1) {
+            yaw_rate = 0x10;
         }
-        if (temp_a1 & 2) {
-            temp_v0 = (s16)var_v1;
-            var_v1 = -temp_v0;
+        if (bits & 2) {
+            prev = (s16)yaw_rate;
+            yaw_rate = -prev;
         }
     }
-    *(s16 *)(temp_s0 + 0x18) = 0; /* PS1-layout */
-    *(s16 *)(temp_s0 + 0x1A) = var_v1; /* PS1-layout */
-    *(s16 *)(temp_s0 + 0x1C) = 0; /* PS1-layout */
+    *(s16 *)(sub + 0x18) = 0; /* PS1-layout */
+    *(s16 *)(sub + 0x1A) = yaw_rate; /* PS1-layout */
+    *(s16 *)(sub + 0x1C) = 0; /* PS1-layout */
 }
 
 s32 func_80030254(u8 *, StgRec *);
@@ -2711,18 +2711,18 @@ void func_80107364(StgRec *r) {
 
 /* Per frame: calls func_80031824(rec) when pos.y, compared as unsigned, is below
  * func_80048E6C(rec) - 0x7D0 (it does not return). Then f46 -= 0x10; when func_801071F4(rec,
- * &local) returns 0 in its low byte, calls func_80032488(rec). */
+ * &probe) returns 0 in its low byte, calls func_80032488(rec). */
 void func_801073F8(StgRec *r) {
-    u32 sp10;
-    u32 temp_v0;
+    u32 probe;
+    u32 floor_y;
 
-    temp_v0 = (s16) func_80048E6C((u8 *)r) - 0x7D0;
-    sp10 = temp_v0;
-    if ((u32) r->pos.y < temp_v0) {
+    floor_y = (s16) func_80048E6C((u8 *)r) - 0x7D0;
+    probe = floor_y;
+    if ((u32) r->pos.y < floor_y) {
         func_80031824((u8 *)r);
     }
     r->f46 = (s16) (r->f46 - 0x10);
-    if (!(func_801071F4(r, &sp10) & 0xFF)) {
+    if (!(func_801071F4(r, &probe) & 0xFF)) {
         func_80032488(r);
     }
 }
@@ -2813,8 +2813,8 @@ void func_80032488(void *);
  * func_8002C8CC(rec, 0x30, 0x200, 0). Then when state is nonzero calls func_80032488(rec); else
  * state++. */
 void func_801076BC(ObjHdr *arg0) {
-    u32 temp_a1;
-    u8 temp_v0;
+    u32 param;
+    u8 cur;
 
     s32 fx;
     s32 fy;
@@ -2824,20 +2824,20 @@ void func_801076BC(ObjHdr *arg0) {
     fx = ((StgMove *)arg0)->fix.x;
     fy = ((StgMove *)arg0)->fix.y;
     fz = ((StgMove *)arg0)->fix.z;
-    temp_a1 = ((StgRec *)arg0)->f28;
+    param = ((StgRec *)arg0)->f28;
     ((StgMove *)arg0)->fix2.x = fx;
     ((StgMove *)arg0)->fix2.y = fy;
     ((StgMove *)arg0)->fix2.z = fz;
-    ((StgRec *)arg0)->f40 = temp_a1;
+    ((StgRec *)arg0)->f40 = param;
     *(Bytes8 *)((u8 *)arg0 + 0x5C) = *(Bytes8 *)((u8 *)arg0 + 0x54);
-    PS1_FN(StgFnPA, D_80113AF8[((StgRec *)arg0)->f08])((StgRec *)arg0, temp_a1);
+    PS1_FN(StgFnPA, D_80113AF8[((StgRec *)arg0)->f08])((StgRec *)arg0, param);
     if (((StgRec *)arg0)->f00 & 2) {
         func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
     }
-    temp_v0 = ((StgRec *)arg0)->state;
-    if (temp_v0 != 0) {
+    cur = ((StgRec *)arg0)->state;
+    if (cur != 0) {
         func_80032488(arg0);
         return;
     }
-    ((StgRec *)arg0)->state = (u8)(temp_v0 + 1);
+    ((StgRec *)arg0)->state = (u8)(cur + 1);
 }
