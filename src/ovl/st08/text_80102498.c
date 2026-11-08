@@ -419,8 +419,7 @@ void Stg_near_actor_init(StgRec *actor) {
         actor->f158 = 0x2000200;
         size_b = 0x200;
     }
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)actor + 0x15C) = size_b; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(actor, size_b, 0);
     actor->f15E = 0x4210;
     sub->flags = 2;
     sub->f8 = 0;
@@ -1755,13 +1754,11 @@ void func_801055A4(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x34C) = 0; /* PS1-layout */
     if (rec->f03 == 0) {
         rec->f158 = 0x5000500;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)rec + 0x15C) = 0x500; /* PS1-layout: word over two halfwords */
+        STG_SET_SCALEZ_COLOUR(rec, 0x500, 0);
         rec->pos.y = -0x64;
     } else {
         rec->f158 = 0x3000300;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)rec + 0x15C) = 0x300; /* PS1-layout: word over two halfwords */
+        STG_SET_SCALEZ_COLOUR(rec, 0x300, 0);
         rec->pos.y = -0x96;
     }
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -1942,8 +1939,7 @@ void func_80105C2C(StgRec *r) {
     /* PS1-layout: +0x2C, +0x14, +0x5C, +0x54, +0x3 */
     *(Bytes8 *)((u8 *)r + 0x2C) = *(Bytes8 *)((u8 *)r + 0x14);
     *(Bytes8 *)((u8 *)r + 0x5C) = *(Bytes8 *)((u8 *)r + 0x54);
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     *(u32 *)&r->f158 = 0x02000200;
     r->f15E = 0x4210;
     func_8002F9C4((u8 *)r, (u8 *)r + 3);
@@ -2140,8 +2136,7 @@ void Stg_init_inward_slide(StgRec *rec) {
     sub->f0 = 0;
     sub->f2 = rec->f56;
     sub->f4 = 0;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x500; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(rec, 0x500, 0);
     rec->f158 = 0x05000500; /* the two stores before pos.y: the other order loads pos.x earlier */
     rec->pos.y = -0x64;
     /* the same fix/fix2 update again after y changed, with its own temporaries */
@@ -2297,8 +2292,7 @@ void func_8010683C(StgRec *r) {
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
     r->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout; word store over the halfword pair, f15E is written next; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
     r->f78 = PS1_A(D_80113AE8);
     h = func_80048E6C((u8 *)r);
