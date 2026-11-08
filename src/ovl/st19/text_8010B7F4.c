@@ -1663,10 +1663,12 @@ void func_8010DC10(StgRec *obj) {
 }
 
 u8 *func_80031734(void);
+#ifdef NON_MATCHING
 /* Spawns a child record from func_80031734(): it copies rec's f00/f02 and f38 (raised by 0x50),
  * links back to rec through the word at +0x44 and starts at state 2. rec then moves to state 1,
  * resets its matrix at +0x18 to the identity and turns it about Y by (s8)f0F * 64.
- * Nothing happens when no record is free. */
+ * Nothing happens when no record is free. FUNCTIONAL: the asm stores +0x44 and +0x18 as words over
+ * s16 field pairs (f44/f46, pos.z/pos.w); the typed halfword forms do not match (docs/hard-m7-retry17c.md). */
 void func_8010DDB4(StgRec *rec) {
     StgRec *child;
 
@@ -1695,6 +1697,9 @@ void func_8010DDB4(StgRec *rec) {
         rec->f09 = 0;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010B7F4", func_8010DDB4);
+#endif
 
 /* Object handler (table caller not visible in C): builds the object's rotation
  * matrix at +0x18 as identity, then rotates it about Z by D_801182C0[f0B & 7] >> 2
