@@ -1454,21 +1454,14 @@ void func_801185D4(ObjHdr *arg0) {
 
 extern s8 Game_stage[];
 /* D_800C356C = -1, D_800C356D = 0, D_800C356E = *Game_stage, D_800C356F = arg0, D_800C3570 = D_800C3571 = 0xFF. */
-#ifdef NON_MATCHING
 void func_801186E8(s32 arg0) {
-    /* device: carry temp across a store, refused 2026-11-02 */
-    u8 stage = *Game_stage; /* u8: a full-width local (u32 or s32) differs by 1 line, same size (score 200) */
-
+    D_800C356E = *Game_stage;
     D_800C356C = -1;
     D_800C356F = arg0;
     D_800C356D = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;
-    D_800C356E = stage;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_801186E8);
-#endif
 
 /* When f0D is 0: the byte at 0x448 = 0, f0D++. */
 void func_80118730(StgRec *rec) {
