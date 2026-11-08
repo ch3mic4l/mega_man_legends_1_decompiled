@@ -2383,6 +2383,8 @@ void func_8010C4F8(ObjHdr *h) {
 }
 
 /* The same function as st08's func_8010683C (identical asm: tools/families.py). */
+/* Set-up: clears the rotation and motion fields, sets f00 mask 0x02, calls func_8002F9C4, sets f158..f15E, points f78 at
+ * D_80125178 and takes pos.y (and f20) from func_80048E6C. */
 #ifdef NON_MATCHING
 void func_8010C5C4(StgRec *r) {
     s32 h;
