@@ -1105,7 +1105,6 @@ void func_801019C0(ObjHdr *obj) {
 
 /* Init step. Runs func_8002F9C4(rec, 0), sets f158 = 0x02000200 and the word over f15C and f15E =
  * 0x42100200, calls func_800322A8(rec, 0, 0) and does f08++. */
-#ifdef NON_MATCHING
 void func_80101AF0(StgRec *r) {
     func_8002F9C4((u8 *)r, 0);
     r->f158 = 0x02000200;
@@ -1113,9 +1112,6 @@ void func_80101AF0(StgRec *r) {
     func_800322A8((u8 *)r, 0, 0);
     r->f08 += 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101AF0);
-#endif
 
 /* Empty: the body does nothing. */
 void func_80101B54(StgRec *r) {}
