@@ -229,24 +229,26 @@ PS1_LAYOUT(StgTxtCur, 0x10);
 
 extern u32 D_8011B618[];
 
-/* Clears bytes +4 and +5 of cursor_bytes and sets the word at +8 = D_8011B618[script_index]. */
+/* Restarts the first text script of the cursor record: index f4 and delay f5
+ * to 0, script address f8 from D_8011B618[script_index]. */
 void func_80107478(u8 *cursor_bytes, s32 script_index) {
-    StgTxtCur *t = (StgTxtCur *)cursor_bytes;
+    StgTxtCur *cursor = (StgTxtCur *)cursor_bytes;
 
-    t->f4 = 0;
-    t->f8 = D_8011B618[script_index];
-    t->f5 = 0;
+    cursor->f4 = 0;
+    cursor->f8 = D_8011B618[script_index];
+    cursor->f5 = 0;
 }
 
 extern u32 D_8011B63C[];
 
-/* Clears bytes +6 and +7 of cursor_bytes and sets the word at +0xC = D_8011B63C[script_index]. */
+/* Restarts the second text script of the cursor record: index f6 and delay f7
+ * to 0, script address fC from D_8011B63C[script_index]. */
 void func_80107498(u8 *cursor_bytes, s32 script_index) {
-    StgTxtCur *t = (StgTxtCur *)cursor_bytes;
+    StgTxtCur *cursor = (StgTxtCur *)cursor_bytes;
 
-    t->f6 = 0;
-    t->fC = D_8011B63C[script_index];
-    t->f7 = 0;
+    cursor->f6 = 0;
+    cursor->fC = D_8011B63C[script_index];
+    cursor->f7 = 0;
 }
 
 /* Steps two text scripts of record_bytes (first: pointer f8, index f4, wait f5; second: pointer fC, index f6, wait f7). When the wait byte is 0 and the byte at the index is not 0x7E: (a 0x7F byte first resets the index to 0) calls func_8002D320(rec f88, 0x110010 (0x130012 for the second), func_8002D404(byte, 0x33, 0x37, 5)), loads the wait from the next byte and advances the index by 2. A nonzero wait is decremented. */
@@ -793,24 +795,26 @@ void func_8010837C(u8 *rec, void *cur) {
 
 extern u32 D_8011B820[];
 
-/* Clears bytes +4 and +5 of cursor_bytes and sets the word at +8 = D_8011B820[script_index]. */
+/* Restarts the first text script of the cursor record: index f4 and delay f5
+ * to 0, script address f8 from D_8011B820[script_index]. */
 void func_801084C4(u8 *cursor_bytes, s32 script_index) {
-    StgTxtCur *t = (StgTxtCur *)cursor_bytes;
+    StgTxtCur *cursor = (StgTxtCur *)cursor_bytes;
 
-    t->f4 = 0;
-    t->f8 = D_8011B820[script_index];
-    t->f5 = 0;
+    cursor->f4 = 0;
+    cursor->f8 = D_8011B820[script_index];
+    cursor->f5 = 0;
 }
 
 extern u32 D_8011B83C[];
 
-/* Clears bytes +6 and +7 of cursor_bytes and sets the word at +0xC = D_8011B83C[script_index]. */
+/* Restarts the second text script of the cursor record: index f6 and delay f7
+ * to 0, script address fC from D_8011B83C[script_index]. */
 void func_801084E4(u8 *cursor_bytes, s32 script_index) {
-    StgTxtCur *t = (StgTxtCur *)cursor_bytes;
+    StgTxtCur *cursor = (StgTxtCur *)cursor_bytes;
 
-    t->f6 = 0;
-    t->fC = D_8011B83C[script_index];
-    t->f7 = 0;
+    cursor->f6 = 0;
+    cursor->fC = D_8011B83C[script_index];
+    cursor->f7 = 0;
 }
 
 /* Steps two text scripts of record_bytes (first: pointer f8, index f4, wait f5; second: pointer fC, index f6, wait f7). When the wait byte is 0 and the byte at the index is not 0x7E: (a 0x7F byte first resets the index to 0) calls func_8002D320(rec f88, 0x10000F (0x120011 for the second), func_8002D404(byte, 0x33, 0x37, 5)), loads the wait from the next byte and advances the index by 2. A nonzero wait is decremented. */
