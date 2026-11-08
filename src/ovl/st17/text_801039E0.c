@@ -935,12 +935,11 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 u8 *func_80031618(void);
 
-/* When state is 0: f0C = 0, f158 and the word at +0x15C get constants, the mask 0x02 is set in f00,
+/* When state is 0: f0C = 0, f158 and f15C/f15E get constants, the mask 0x02 is set in f00,
  * func_8002F9C4(obj, NULL) and func_800322A8(obj, 0, 0) are called, state++, then for i in 0..2
  * and j in 0..1 a record is taken from func_80031618() and, when non-NULL, gets kind = 1, f2 =
  * 0x1A, f3 = 0, f0C = obj's f01 and f0D = i + 1. Whatever the state, f0C is incremented when
  * D_800C4C58 is 0xF. */
-#ifdef NON_MATCHING
 void func_80104F98(StgRec *obj) {
     u8 i; /* narrow counters: the original masks them with 0xFF (andi/sltiu); widening them changes 2 lines and shrinks the function from 304 to 300 bytes */
     u8 j;
@@ -949,8 +948,7 @@ void func_80104F98(StgRec *obj) {
     if (obj->state == 0) {
         obj->f0C = 0;
         obj->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)obj + 0x15C) = 0x42100200; /* PS1-layout: f15C and f15E set as one word */
+        STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
         obj->f00 |= 2;
         func_8002F9C4((u8 *)obj, NULL);
         func_800322A8((u8 *)obj, 0, 0);
@@ -972,18 +970,14 @@ void func_80104F98(StgRec *obj) {
         obj->f0C++;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_801039E0", func_80104F98);
-#endif
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2 and fAC to fAD. When f08 is 0: sets the mask 0x42
- * in f00, calls func_8002F9C4(obj, 0), sets f158, the word at +0x15C and f15E to constants, zeroes
+ * in f00, calls func_8002F9C4(obj, 0), sets f158, f15C and f15E to constants, zeroes
  * f78, fAC, f48 and f09, sets fAD to 0xFF and increments f08. When f0C is below 5: f48 = -((5 -
  * f0C) * 4) when pos.z is above f0C * 0x3B0 + 0x1E00, else when f48 is negative it is raised by 8
  * and clamped to at most 0. Then pos.z += f48 and fix.z = pos.z shifted left 16. When (u8)fAC
  * differs from fAD it calls func_800322A8(obj, (u8)fAC, 0) and returns; else it calls
  * func_80032488(obj). */
-#ifdef NON_MATCHING
 void func_801050C8(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
@@ -995,10 +989,7 @@ void func_801050C8(ObjHdr *h) {
         obj->f00 |= 0x42;
         func_8002F9C4((u8 *)obj, 0);
         obj->f158 = 0x0C000C00;
-        /* a word over f15C and f15E, then the halfword f15E over its upper half; the word store followed by the
-           overlapping halfword store is kept for matching, a single final word changes code generation */
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)obj + 0x15C) = 0xC00; /* PS1-layout */
+        STG_SET_SCALEZ_COLOUR(obj, 0xC00, 0); /* the word store, then f15E on top: both stay for the match */
         obj->f15E = 0x4210;
         obj->f78 = 0;
         obj->fAC = 0;
@@ -1025,9 +1016,6 @@ void func_801050C8(ObjHdr *h) {
     }
     func_80032488(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_801039E0", func_801050C8);
-#endif
 
 /* Decrements f0D of obj; when it reaches 0, or when f08 of the record whose address is in f2C is
  * 2, f0D = 0 and f08++. Then the word at +0x18 = f0D + (f0D << 8) + (f0D << 16) + a constant, the
