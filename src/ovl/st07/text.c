@@ -1743,7 +1743,6 @@ void func_80102D48(ObjHdr *hdr) {
  * the motion block (pos2 = pos, fix2 = fix, rot2 = rot) and runs func_80032488. Ends with func_8002C8CC and 0x30. */
 /* Proposed Stg_step_grounded_actor_anim_13. Initializes the grounded actor with animation 0x13, then
  * preserves motion and advances animation; applies radius 0x30. */
-#ifdef NON_MATCHING
 void func_80102D84(ObjHdr *h) {
     StgRec *a;
     s32 hgt;
@@ -1771,15 +1770,11 @@ void func_80102D84(ObjHdr *h) {
     }
     func_8002C8CC((u8 *)a, 0x30, 0x200, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102D84);
-#endif
 
 /* An actor slot's handler (ObjCall: D_801054D4[43][10], by kind 43 / sub 10, row D_801053C0): the same as func_80102D84 with animation 0
  * in place of 0x13 for the first call's func_800322A8. */
 /* Proposed Stg_step_grounded_actor_anim_0. Initializes the grounded actor with animation zero, then
  * preserves motion and advances animation; applies radius 0x30. */
-#ifdef NON_MATCHING
 void func_80102EA8(ObjHdr *h) {
     StgRec *a;
     s32 hgt;
@@ -1807,9 +1802,6 @@ void func_80102EA8(ObjHdr *h) {
     }
     func_8002C8CC((u8 *)a, 0x30, 0x200, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102EA8);
-#endif
 
 void func_80103080(StgRec *actor);
 /* Init: same as func_801026F8 but ends by calling func_80103080(r). */
@@ -1964,7 +1956,6 @@ void Stg_step_scheduled_actor(StgRec *);
  * counter +8 steps and Stg_step_scheduled_actor runs on the record. */
 /* Proposed Stg_init_scene_tracks. Initializes the model and two schedules chosen by stage 6, advances f08
  * and calls Stg_step_scheduled_actor. */
-#ifdef NON_MATCHING
 void func_80103460(StgRec *r) {
     u32 var;
 
@@ -1983,9 +1974,6 @@ void func_80103460(StgRec *r) {
     r->f08 = r->f08 + 1;
     Stg_step_scheduled_actor(r);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103460);
-#endif
 
 /* When state == 0: func_800322A8(r, 0, 0), state += 1. */
 /* Proposed Stg_start_anim_0. State zero starts animation 0 through func_800322A8 and advances state; later
@@ -2123,7 +2111,6 @@ void Stg_step_byte_scripts(StgRec *, StgSeq *);
  * func_80032488. Every path ends with Stg_step_byte_scripts on the record and the sub-record. */
 /* Proposed Stg_step_scripted_actor. Initializes a grounded actor and two byte scripts, changes script
  * selection at scene cues and steps the scripts each frame. */
-#ifdef NON_MATCHING
 void func_8010384C(ObjHdr *h) {
     StgRec *a;
     StgSeq *q;
@@ -2169,9 +2156,6 @@ void func_8010384C(ObjHdr *h) {
     }
     Stg_step_byte_scripts(a, q);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010384C);
-#endif
 
 extern u32 D_80106944[], D_80106950[]; /* Resets the sub-record at +0x4E0 of func_8010384C's actor for script n (0..2): the bytes +0xA, +0x8, +0xD and +0xB to 0, +0xC and +0x9
  * to -1, and the two script addresses from D_80106944[n] and D_80106950[n]. The record itself is not used. */
@@ -2327,7 +2311,6 @@ void Stg_step_scheduled_actor_alt(StgRec *);
  * D_80108C38 and D_80108C3C get the addresses of the two tables, then the handler Stg_step_scheduled_actor_alt runs on it after the counter +8 steps. */
 /* Proposed Stg_init_scene_tracks_alt. Initializes the model and alternate schedules chosen by stage 6,
  * advances f08 and calls Stg_step_scheduled_actor_alt. */
-#ifdef NON_MATCHING
 void func_80103EDC(StgRec *r) {
     u32 var;
 
@@ -2346,9 +2329,6 @@ void func_80103EDC(StgRec *r) {
     r->f08 = r->f08 + 1;
     Stg_step_scheduled_actor_alt(r);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103EDC);
-#endif
 
 /* When state == 0: func_800322A8(r, 0, 0), state += 1. */
 /* Proposed Stg_start_anim_0. State zero starts animation 0 through func_800322A8 and advances state; later
