@@ -4893,3 +4893,11 @@ Families: st1b `func_80104E4C` is the same function as `Stg_player_in_front_box`
 `Stg_shot_fx_spawn`; both stay `func_` with proposed rows in `docs/naming.md`, because their other `func_` copies lie in
 overlays other lanes are renaming (st03, st04, st06, st08, st0a, st0b, st0d, st0f, st10, st11, st13, st19, st1a for the
 first; shl_02, st0a, st10, st11, st17 for the second).
+
+## m7-crashfn1 r1
+
+Naming pass on main `func_8001246C` (FUNCTIONAL, the crash screen), from BASE `95342e0d1` (branch swfix). Its comment now
+says what the screen shows and how the pad drives it. The function keeps its `func_` name: its role is certain, but no Capcom
+name is attested and a rename would reach `tests/test_decompile.py` and five docs for no reader gain; `CRASH_PRIM_BUF` names
+its primitive banks in `include/memmap.h`. Its locals were given readable names when the C was written, so none was renamed.
+

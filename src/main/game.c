@@ -379,8 +379,10 @@ void func_80012A5C(u32 addr, s32 mode);
 
 #define CRASH_POS(r) (((u32)(r).x << 3) | ((u32)(r).y << 12) | ((u32)(r).z << 17))
 
-/* FUNCTIONAL; equivalence test: src/pc/functest/func_8001246C.c. PC_HOOK(frame) at the loop top is the PC build's bounded exit (empty on
- * PS1); the TCB is read from the PCB word in the kernel area, and the frame buffers through D_80098934 as PS1 addresses (C1). */
+/* The crash screen, handler of event 0xF0000010: copies the 16 exception-code names and the faulting thread's 48 TCB words, resets
+ * both display buffers, then loops forever drawing the register page (cause, EPC, registers) or, on pages 1-3, a memory dump; pad bit 0 turns the
+ * page, bit 0x1000 switches the dump between RAM and scratchpad. FUNCTIONAL (test src/pc/functest/func_8001246C.c); PC_HOOK(frame)
+ * at the loop top is the PC build's bounded exit (empty on PS1); the TCB and frame buffers are reached as PS1 addresses (C1). */
 s32 func_8001246C(void) {
     u32 names[16];
     u32 cursors[2];
