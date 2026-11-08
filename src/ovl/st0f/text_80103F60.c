@@ -319,7 +319,6 @@ void func_80104264(StgRec *r) {
 
 /* Init: f56 = 0xC00; f54 = 0; f58 = 0; f64 = 0x80; f48, f46 and f44 = 0; f00 |= 2; func_8002F9C4(r, 0); f158 = 0x1D701D7; the word at f15C = 0x1D7; f15E = 0x4210; f78 = 0;
  * v = func_80048E6C(r): pos.y = (s16)v and f20 = v << 16; f6E, fB0 and fB2 = 0; f10 = the address of D_80106138; func_8001DCD0(0x223); func_800322A8(r, 0, 0); f09 = 0. */
-#ifdef NON_MATCHING
 void func_801043CC(StgRec *r) {
     s32 v;
 
@@ -333,8 +332,7 @@ void func_801043CC(StgRec *r) {
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, 0);
     r->f158 = 0x1D701D7;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) /* PS1-layout */ = 0x1D7;
+    STG_SET_SCALEZ_COLOUR(r, 0x1D7, 0);
     r->f15E = 0x4210;
     r->f78 = 0;
     v = func_80048E6C((u8 *)r);
@@ -348,9 +346,6 @@ void func_801043CC(StgRec *r) {
     func_800322A8((u8 *)r, 0, 0);
     r->f09 = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text_80103F60", func_801043CC);
-#endif
 
 extern s32 D_801061B0[4];
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
