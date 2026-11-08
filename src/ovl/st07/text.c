@@ -1340,7 +1340,6 @@ s32 func_80048E6C(u8 *);
  * and keeps it as a 16.16 value at +0x20. */
 /* Proposed Stg_init_scene_actor. Initializes actor scale, colour and ground-relative position before
  * func_8010205C dispatches it. */
-#ifdef NON_MATCHING
 void func_8010212C(StgRec *a) {
     s32 h;
     s32 y;
@@ -1368,9 +1367,6 @@ void func_8010212C(StgRec *a) {
     ((StgMove *)a)->pos.y = y;
     ((StgMove *)a)->fix.y = (u32)y << 16;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010212C);
-#endif
 
 /* A handler of D_8010663C (StgFn, eight of its entries): the first call / step tail the other handlers share (first call, byte +9
  * == 0: func_800322A8 with the signed byte +0xD and 0, then count it; else func_80032488). */
@@ -1530,7 +1526,6 @@ void Stg_step_optional_actor_animation(StgRec *actor);
 /* Init: func_8002F9C4(r, NULL), func_800322A8(r, 0, 0); f158 = 0x02000200, f15C = 0x42100200; f08 += 1; then Stg_step_optional_actor_animation(r). */
 /* Proposed Stg_init_animated_actor. Initializes model and animation zero, scale and colour, advances f08
  * and calls Stg_step_optional_actor_animation. */
-#ifdef NON_MATCHING
 void func_801026F8(StgRec *r) {
     func_8002F9C4((u8 *)r, NULL);
     func_800322A8((u8 *)r, 0, 0);
@@ -1539,9 +1534,6 @@ void func_801026F8(StgRec *r) {
     r->f08++;
     Stg_step_optional_actor_animation(r);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801026F8);
-#endif
 
 /* When state == 0: func_800322A8(r, 0, 0), state += 1. */
 /* Proposed Stg_start_anim_0. State zero starts animation 0 through func_800322A8 and advances state; later
@@ -1680,7 +1672,6 @@ void func_8002F9C4(u8 *, u8 *);
  * fixed position and rotation before advancing animation. */
 /* codegen: the four words as one struct copy (its own temporaries); as four word stores cc1 copies obj into a0 early for the call and uses
  * it as the base of the later stores (16 differing lines, 240 -> 244 B). */
-#ifdef NON_MATCHING
 void func_80102B28(StgRec *obj) {
     if (obj->f08 == 0) {
         obj->f00 |= 2;
@@ -1698,15 +1689,11 @@ void func_80102B28(StgRec *obj) {
     *(StgPos *)((u8 *)obj + 0x5C) = *(StgPos *)((u8 *)obj + 0x54);
     func_80032488(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102B28);
-#endif
 
 void func_80102CCC(StgRec *actor);
 /* Init: same as func_801026F8 but ends by calling func_80102CCC(r). */
 /* Proposed Stg_init_animated_actor. Initializes model, animation zero, scale and colour, advances f08 and
  * calls func_80102CCC. */
-#ifdef NON_MATCHING
 void func_80102C18(StgRec *r) {
     func_8002F9C4((u8 *)r, NULL);
     func_800322A8((u8 *)r, 0, 0);
@@ -1715,9 +1702,6 @@ void func_80102C18(StgRec *r) {
     r->f08++;
     func_80102CCC(r);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102C18);
-#endif
 
 /* When state == 0: func_800322A8(r, 0, 0), state += 1. */
 /* Proposed Stg_start_anim_0. State zero starts animation 0 through func_800322A8 and advances state; later
@@ -1831,7 +1815,6 @@ void func_80103080(StgRec *actor);
 /* Init: same as func_801026F8 but ends by calling func_80103080(r). */
 /* Proposed Stg_init_animated_actor. Initializes model, animation zero, scale and colour, advances f08 and
  * calls func_80103080. */
-#ifdef NON_MATCHING
 void func_80102FCC(StgRec *r) {
     func_8002F9C4((u8 *)r, NULL);
     func_800322A8((u8 *)r, 0, 0);
@@ -1840,9 +1823,6 @@ void func_80102FCC(StgRec *r) {
     r->f08++;
     func_80103080(r);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102FCC);
-#endif
 
 /* When state == 0: func_800322A8(r, 0, 0), state += 1. */
 /* Proposed Stg_start_anim_0. State zero starts animation 0 through func_800322A8 and advances state; later
