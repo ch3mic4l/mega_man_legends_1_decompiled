@@ -428,7 +428,7 @@ void func_80114020(StgRec *r) {
 /* Effect update. State f09 = 0: f09 = 1 and, by the signed byte at f0C (0, 1 or 2), the word at +0x18 = 0x2E000080, 0x2E008000 or 0x2E008080 with the halfword at +0x26 = 8, 0x800 or 0x808; then (also in state 1) when the halfword f24 is 0x20 or more: f09 = 2, f24 = 0; else f24 += 6 and the word at +0x18 += the halfword at +0x26. States 2 and above do nothing. */
 void func_80114084(StgRec *h) {
     StgFx *effect = (StgFx *)h;
-    s16 temp; /* matching: temp stays an s16 (an s32 local removes the eight-byte frame, changes twelve listing lines and shrinks the function by twelve bytes) */
+    s16 count; /* matching: count stays an s16 (an s32 local removes the eight-byte frame, changes twelve listing lines and shrinks the function by twelve bytes) */
     s32 mode;
 
     mode = effect->f09; /* s32 local: the original compares signed (slti), a u8 field gives sltiu */
@@ -455,13 +455,13 @@ void func_80114084(StgRec *h) {
             break;
         }
     }
-    temp = effect->f24;
-    if (temp >= 0x20) {
+    count = effect->f24;
+    if (count >= 0x20) {
         effect->f09 = 2;
         effect->f24 = 0;
         return;
     }
-    effect->f24 = temp + 6;
+    effect->f24 = count + 6;
     effect->f18 += effect->f26;
 }
 
