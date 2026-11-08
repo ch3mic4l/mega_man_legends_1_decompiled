@@ -721,7 +721,7 @@ extern u32 D_80117420[];
 /* Calls the handler D_80117420[f09] with the record, copies the 8 bytes at +0x14 to +0xAC; when mask 0x01 of the halfword at fBC is set, f09 = 0, the state halfword = 0 and that bit is cleared. */
 void func_80112190(StgRec *rec) {
     PS1_FN(StgFn, D_80117420[rec->f09])(rec);
-    *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)((u8 *)rec + 0x14);
+    *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
     if (*(u16 *)&rec->fBC & 1) {
         rec->f09 = 0;
         *(u16 *)&rec->state = 0;
