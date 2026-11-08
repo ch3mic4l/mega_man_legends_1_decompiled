@@ -758,7 +758,7 @@ void func_8011594C(StgRec *r) {
     ((StgMove *)r)->rot2.z = r->f58;
     ((StgMove *)r)->fix2.x = r->f1C;
     ((StgMove *)r)->fix2.y = r->f20;
-    ((StgMove *)r)->fix2.z = r->f24; /* store order kept for the match: fix2.z before pos2.x */
+    ((StgMove *)r)->fix2.z = r->f24;
     ((StgMove *)r)->pos2.x = r->pos.x;
     r->f48 = 0;
     r->f4C = 0;
