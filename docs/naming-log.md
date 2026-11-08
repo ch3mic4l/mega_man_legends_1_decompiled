@@ -5695,3 +5695,11 @@ Naming pass on the functions this match retry promoted to MATCHING.
 | --- | --- | --- | --- | --- |
 | `Moji_cmd_BA_copy_game_word` | `main/game_800485E4.c` | rewritten (opcode, Zenny word, draw twin) | none (no locals; `slot` already readable) | none (already named) |
 | `func_801174CC` | `st00/text_80111718.c` | rewritten (effect step; corrects "lowers" to "raises" f1E) | parameter `a` -> `fx` (the name the file's other `StgFx` handlers use) | none (role of the effect unknown) |
+
+## m7-retry19b r1
+
+Naming pass on the functions this match retry promoted to MATCHING.
+
+| Function | Unit | Comment | Locals/parameters renamed | Names given |
+| --- | --- | --- | --- | --- |
+| `func_8005EBE4` | `main/game_800485E4.c` | kept (the state-4 snapshot copy; already four lines) | none (the four byte locals are gone) | none (what the copy is for is unknown) |
