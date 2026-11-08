@@ -4913,13 +4913,13 @@ text_80117290.c (farmhits) and the never-touch list; functions that already had 
     (text_8010FF90.c, text_8011146C.c); text_801142A8.c `arg1` -> `slot` / `spare`, `temp_a0` -> `phase`, `temp_a1` ->
     `fw` / `step`, `temp_s0` / `temp_v0` -> `row`, `temp_v0` -> `count` / `dist` / `prev` / `started`, `temp_v1_2` ->
     `lim`; text_8010FF90.c `arg0` -> `vec`, `sp10` -> `aim`, `temp_a0` -> `flags`, `temp_v1` -> `prev`, `var_a1` ->
-    `cur` / `done`; text_8011146C.c `arg0` -> `vec`, `temp_a0` -> `cur` / `hit`, `temp_a1` -> `dmg`,
-    `temp_v1` -> `st`, `temp_v0` -> `t`; text_80103438.c `arg0` -> `stg`, `temp_a0` / `temp_v1` -> `obj`, `temp_v1` -> `step`, `var_a0`
-    -> `code`, `var_v0` -> `mode`; text_8010C698.c `sp10` -> `lim_io`, `temp_a1` -> `bits`, `temp_s0` -> `tail`,
-    `temp_v0` -> `lim` / `sv`, `var_v1` -> `ang`; text_80107B94.c `temp_v0`, `temp_v1_2`, `temp_v0_4`, `temp_v0_5` ->
-    `cnt1`..`cnt4`, `temp_v0_2` -> `rise`, `temp_v0_3` -> `hit`; text_8011FE3C.c `sp10` -> `rot`, `temp_a0` -> `st`,
-    `temp_v1` -> `sw`; text_80113EA0.c `temp_a1` -> `fix_w`, `temp_v0` -> `st`; text_80106618.c `temp_v0` -> `sel`;
-    text_80101DAC.c `var_s0` -> `i`.
+    `cur` / `done`; text_8011146C.c `arg0` -> `vec`, `temp_a0` -> `cur` / `hit`, `temp_a1` -> `dmg`, `temp_v1` ->
+    `st`, `temp_v0` -> `t`; text_80103438.c `arg0` -> `stg`, `temp_a0` / `temp_v1` -> `obj`, `temp_v1` -> `step`,
+    `var_a0` -> `code`, `var_v0` -> `mode`; text_8010C698.c `sp10` -> `lim_io`, `temp_a1` -> `bits`, `temp_s0` ->
+    `tail`, `temp_v0` -> `lim` / `sv`, `var_v1` -> `ang`; text_80107B94.c `temp_v0`, `temp_v1_2`, `temp_v0_4`,
+    `temp_v0_5` -> `cnt1`..`cnt4`, `temp_v0_2` -> `rise`, `temp_v0_3` -> `hit`; text_8011FE3C.c `sp10` -> `rot`,
+    `temp_a0` -> `st`, `temp_v1` -> `sw`; text_80113EA0.c `temp_a1` -> `fix_w`, `temp_v0` -> `st`; text_80106618.c
+    `temp_v0` -> `sel`; text_80101DAC.c `var_s0` -> `i`.
 - **Left for a family lane:** nothing new; no proposal was recorded.
 - **Left:** st08 `func_8010CED8`, `func_8010D06C`, `func_8010D260`, `func_8010E064` keep `arg0` (the FADE/ORB macros
   name it); `func_8010E114` keeps `sp28` (renaming it raised an extentlint f48 finding, reverted in `2db76bcdd`);
