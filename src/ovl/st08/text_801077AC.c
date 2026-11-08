@@ -1362,6 +1362,8 @@ extern u32 D_80113F6C[];
 extern u32 D_80113F98[];
 void func_8010A418(StgRec *, s32);
 /* The same function as st06's func_8011C1E8 (identical asm: tools/families.py). */
+/* Set-up: fCC/fD0/fD4 from the D_80113F40/D_80113F6C/D_80113F98 tables by f0C, position and facing from the ST06_ENT entry,
+ * pos.y from func_8004920C, a scaled rotation matrix at +0x8C and the colour word fB4; calls func_8002F9C4 and steps f08. */
 void func_8010974C(StgRec *r) {
     VECTOR scale;
     MATRIX *m;
@@ -2043,6 +2045,8 @@ void func_8010AD74(StgRec *rec) {
 }
 
 /* The same function as st05's func_8012356C (identical asm: tools/families.py). */
+/* Runs only while D_80098A58 mask 0x08000000 is clear: calls func_80017C30(0xA), sets the D_800C356x camera globals and
+ * D_800C1B89/D_800C1B8A, then, once D_800C356C is 2 and D_80098A72 is 0, bumps D_800C356C and calls func_80042314 on the player. */
 void func_8010AD94(StgRec *r) {
     if (!(D_80098A58 & 0x08000000)) {
         if (r->f09 == 0) {
