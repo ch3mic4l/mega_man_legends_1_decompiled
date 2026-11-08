@@ -544,6 +544,8 @@ void func_8010B888(StgFx *obj) {
 extern u8 D_801140A8[];
 extern u8 D_801140B4[];
 /* The same function as st05's func_801241A8 (identical asm: tools/families.py). */
+/* Set-up: keeps pos at +0xAC, clears the rotation and motion words, sets f00 mask 0x06, calls func_8002F9C4, points f78/f10 at
+ * D_801140A8/D_801140B4 and starts at f08 3 when f0D is set, else 1. */
 void func_8010B9D0(StgRec *r, u32 unused) {
     /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
     *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
@@ -1340,6 +1342,8 @@ void func_8010D474(StgRec *obj) {
 
 extern s32 D_8008CACC[];
 /* The same function as st05's func_80127F58 (identical asm: tools/families.py). */
+/* Holds the player (f09 0x10) and calls func_8005382C with D_8008CACC[f0B]; once D_80098A58 mask 0x08000000 is clear and
+ * func_8003A13C() is 0, releases the player and sets f08 1. Player f09 0xB or 0xC aborts it (Moji_work_stop_all). */
 void func_8010D4B0(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -1509,6 +1513,10 @@ extern s16 D_80114150[4][2];
 extern u32 D_8008CE0C;
 void func_8010DF3C(void);
 /* The same function as st10's func_8010C4F0 (identical asm: tools/families.py). */
+/* Event run once func_8004324C holds the player. With f0C mask 0x02 set it spawns a record (func_80031618) and calls
+ * func_8001E3F0(1); otherwise rand() & 1 picks an effect burst (sound 0xA4) or a message scene (sounds 0x13E/0x13F,
+ * func_8005382C) ending in func_8001E3F0(0). It then releases the player; f0C mask 0x04 frees the record (func_80031A4C).
+ * Player f09 0xB or 0xC aborts it (Moji_work_stop_all). */
 void func_8010D908(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *p;
@@ -1875,6 +1883,8 @@ void func_8010E29C(StgRec *r) {
 
 void func_80042314(u8 *);
 /* The same function as st05's func_80128DE8 (identical asm: tools/families.py). */
+/* Takes the player once func_80042238 allows it; if func_8010EA20 then passes, calls func_80063BC8 or func_8005C150 by f0D
+ * (mask 0x80 also calls func_8001DA8C). Once D_80098A58 mask 0x08000000 is clear, releases the player and resets. */
 void func_8010E340(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s8 v; /* signed byte as the original loads it; an s32 changes 25 lines (4 bytes shorter) */
@@ -2431,6 +2441,9 @@ PS1_LAYOUT(StgSubCCTimer, 0x1E);
 void func_8010F6C4(StgRec *, StgRec *);
 s16 func_8010F900(StgRec *, StgRec *);
 /* The same function as st06's func_8011A2B4 (identical asm: tools/families.py). */
+/* Walks the D_801141BC[f03].count records of D_8009CF88: clears fDB mask 0x06 and tests each against the others
+ * (func_8010F6C4). A record whose sub f0F has mask 0x20 counts sub->f1C up to 0x10 while func_8010F900 allows, then sets
+ * f0F mask 0x01 (unless mask 0x40) and clears mask 0x30. */
 void func_8010F3DC(StgRec *rec) {
     StgRec *r;
     StgSubCCTimer *sub;
@@ -2556,6 +2569,8 @@ PS1_LAYOUT(StgBox, 8);
 s16 func_8010FB38(StgBox *arg0, s16 arg1, s16 arg2, s16 arg3);
 
 /* The same function as st05's func_8012A3A8 (identical asm: tools/families.py). */
+/* Builds an StgBox from a's and b's grid cells (pos >> 9) and probes it with func_8010FB38 in each direction flagged in
+ * byte 3 of the sub->f00 entry for f0E. Returns 0 if a probe fails, else 1. */
 s16 func_8010F900(StgRec *a, StgRec *b) {
     StgBox box;
     StgSubCC *sub = (StgSubCC *)((u8 *)a + 0xCC); /* PS1-layout */
