@@ -181,10 +181,10 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_80103ECC);
 
 /* On f10 == 0: f06 = 0, sets mask 0x01 of pl->f00, func_80103A14(4), func_801039DC(1). On f10 ==
  * 15, func_80103A14(1). Every call ends with func_80103A4C(). */
-void func_80104238(StgRec *arg0) {
-    switch (arg0->f10) {
+void func_80104238(StgRec *rec) {
+    switch (rec->f10) {
     case 0:
-        arg0->f06 = 0;
+        rec->f06 = 0;
         ((PL_WORK *)D_800B51B0)->f00 |= 1;
         func_80103A14(4);
         func_801039DC(1);
@@ -198,22 +198,22 @@ void func_80104238(StgRec *arg0) {
 
 /* On f10 == 0: func_80103B34(2, 0, 0, 0, 0), func_8001EAE8(D_8012FF78), return. Below 0x40: f0D +=
  * 1 on the records at f9C and f98. On f10 == 0x40: func_80031988 on both records. */
-void func_801042B0(StgRec *arg0) {
+void func_801042B0(StgRec *rec) {
     StgFx *temp_v1_2;
 
-    if (arg0->f10 == 0) {
+    if (rec->f10 == 0) {
         func_80103B34(2, 0, 0, 0, 0U);
         func_8001EAE8(D_8012FF78);
         return;
     }
-    if (arg0->f10 < 0x40) {
-        temp_v1_2 = PS1_P(StgFx, arg0->f9C);
+    if (rec->f10 < 0x40) {
+        temp_v1_2 = PS1_P(StgFx, rec->f9C);
         temp_v1_2->f0D = temp_v1_2->f0D + 1;
-        temp_v1_2 = PS1_P(StgFx, arg0->f98);
+        temp_v1_2 = PS1_P(StgFx, rec->f98);
         temp_v1_2->f0D = temp_v1_2->f0D + 1;
-    } else if (arg0->f10 == 0x40) {
-        func_80031988(PS1_P(u8, arg0->f9C));
-        func_80031988(PS1_P(u8, arg0->f98));
+    } else if (rec->f10 == 0x40) {
+        func_80031988(PS1_P(u8, rec->f9C));
+        func_80031988(PS1_P(u8, rec->f98));
     }
 }
 
@@ -224,11 +224,11 @@ void func_80104370(StgRec *unused) {}
 /* On f10 == 0: func_80103B34(0xB, 0, 0, 0, 0), clears mask 0x02 of pl->f00,
  * func_8001EAE8(D_8012FF8C); on the record at f24 sets pos = (0, -0x64, -0xC8), f46 = -0x18 and
  * fix = pos << 16. */
-void func_80104378(StgRec *arg0) {
+void func_80104378(StgRec *rec) {
     StgMove *temp_s0;
 
-    temp_s0 = PS1_P(StgMove, arg0->f24);
-    if (arg0->f10 == 0) {
+    temp_s0 = PS1_P(StgMove, rec->f24);
+    if (rec->f10 == 0) {
         func_80103B34(0xB, 0, 0, 0, 0U);
         ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
         func_8001EAE8(D_8012FF8C);
@@ -307,16 +307,16 @@ void func_8010441C(StgRec *record) {
  * 0x02 of the byte of the record at f28; on the record at f24 sets pos = (0, -0x12C, -0x96), f46 =
  * -0x18, f44 = 0, f00 |= 2, fix = pos << 16. On f10 == 0x6E: f44 = -0x18 on the f24 record, then
  * (fallthrough, as for 0x50) its f46 = 0. */
-void func_80104630(StgRec *arg0) {
+void func_80104630(StgRec *rec) {
     StgMove *temp_s0;
 
-    temp_s0 = PS1_P(StgMove, arg0->f24);
-    switch (arg0->f10) {
+    temp_s0 = PS1_P(StgMove, rec->f24);
+    switch (rec->f10) {
     case 0:
-        arg0->f06 = 0;
+        rec->f06 = 0;
         func_80103B34(0xB, 0, 0, 0, 0U);
         ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
-        *PS1_P(u8, arg0->f28) |= 2;
+        *PS1_P(u8, rec->f28) |= 2;
         temp_s0->pos.y = -0x12C;
         temp_s0->pos.z = -0x96;
         ((StgRec *)temp_s0)->f46 = -0x18;
@@ -337,13 +337,13 @@ void func_80104630(StgRec *arg0) {
 
 /* On f10 == 0, on the record at f24: pos = (0, -0x190, -0x50), the bytes at +0xFB, +0x103 and
  * +0x107 = -1, f46 = 4, f44 = 0, f00 |= 2, fix = pos << 16. On f10 == 30: its f46 = 0. */
-void func_80104740(StgRec *arg0) {
+void func_80104740(StgRec *rec) {
     StgRec *c;
     StgMove *m;
 
-    c = PS1_P(StgRec, arg0->f24);
+    c = PS1_P(StgRec, rec->f24);
     m = (StgMove *)c;
-    switch (arg0->f10) {
+    switch (rec->f10) {
     case 0:
         m->pos.y = -0x190;
         m->pos.z = -0x50;
@@ -370,19 +370,19 @@ extern u8 D_8012FFA0[];
  * func_8001EAE8(D_8012FFA0), f06 += 1. 1: while f10 < 0x96, the u16 a of the stage IDX record for
  * the tile at (-0xF9, -1, -0x12) is reduced by 2 and that of (0xF9, -1, -0x12) is raised by 2;
  * from f10 >= 0x96, f06 += 1. */
-void func_801047D0(StgRec *arg0) {
+void func_801047D0(StgRec *rec) {
     s16 pos[3];
     s32 idx;
 
-    switch (arg0->f06) {
+    switch (rec->f06) {
     case 0:
-        func_80031A4C(PS1_P(u8, arg0->f28));
-        func_80031824(PS1_P(u8, arg0->f24));
+        func_80031A4C(PS1_P(u8, rec->f28));
+        func_80031824(PS1_P(u8, rec->f24));
         func_8001EAE8(D_8012FFA0);
-        arg0->f06 = arg0->f06 + 1;
+        rec->f06 = rec->f06 + 1;
         return;
     case 1:
-        if (arg0->f10 < 0x96) {
+        if (rec->f10 < 0x96) {
             pos[0] = -0xF9;
             pos[1] = -1;
             pos[2] = -0x12;
@@ -395,19 +395,19 @@ void func_801047D0(StgRec *arg0) {
             ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[idx].a += 2;
             return;
         }
-        arg0->f06 = arg0->f06 + 1;
+        rec->f06 = rec->f06 + 1;
         return;
     }
 }
 
 /* On f10 == 0: f06 = 0. On f10 == 0x96: on the record at f24, f44 = 0x50, f0C = 1, f0D = 0x15. */
-void func_801048F8(StgRec *arg0) {
-    s32 sel = arg0->f10;
-    StgRec *obj = PS1_P(StgRec, arg0->f24);
+void func_801048F8(StgRec *rec) {
+    s32 sel = rec->f10;
+    StgRec *obj = PS1_P(StgRec, rec->f24);
 
     switch (sel) {
     case 0x0:
-        arg0->f06 = 0;
+        rec->f06 = 0;
         return;
     case 0x96:
         obj->f44 = 0x50;
@@ -459,14 +459,14 @@ void func_8010493C(StgRec *obj) {
 /* On f10 == 0: func_80103B34(0xB, 0, 0, 0, 0); on the record at f24 sets pos = (0, -1, -0x15E),
  * f0C = 1, f0D = 0x14, f44 = 0, f00 |= 2, fix = pos << 16. Every call: the u16 a of the stage IDX
  * record for the tile at (-0xF9, -1, -0x12) += 3 and that of (0xF9, -1, -0x12) -= 3. */
-void func_80104A80(StgRec *arg0) {
+void func_80104A80(StgRec *rec) {
     s16 sp18[3];
     StgMove *temp_s0;
     s32 temp_v1;
     s32 temp_v1_2;
 
-    temp_s0 = PS1_P(StgMove, arg0->f24);
-    if (arg0->f10 == 0) {
+    temp_s0 = PS1_P(StgMove, rec->f24);
+    if (rec->f10 == 0) {
         func_80103B34(0xB, 0, 0, 0, 0U);
         temp_s0->pos.y = -1;
         temp_s0->pos.z = -0x15E;
