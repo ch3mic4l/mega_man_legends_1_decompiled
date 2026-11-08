@@ -765,27 +765,22 @@ void func_80114BA0(StgRec *obj) {
 
 void func_8002F9C4(u8 *a, u8 *b);
 
-/* Copies pos to pos2 (8 bytes), the words at +0x1C..0x28 to +0x34..0x40 and rot to rot2, and fAC
- * to fAD. When f08 is 0: func_8002F9C4, sets the words at 0x158 and 0x15C, the halfword at 0x15E,
- * the word at 0x78 = 0, fAC = 0, fAD = 0xFF, f08++. Then func_80114BA0. */
+/* Saves the previous position, fixed-point position and rotation (pos2, fix2, rot2) and fAC in fAD. When f08 is 0:
+ * func_8002F9C4, the scale (f158 x/y 0x200, f15C z 0x200 via STG_SET_SCALEZ_COLOUR, then the colour f15E 0x4210, its
+ * own halfword store in the asm), f78 = 0, fAC = 0, fAD = 0xFF, f08++. Then the state handler (func_80114BA0). */
 void func_80114BDC(ObjHdr *h) {
-    u8 *b = (u8 *)(StgRec *)h; /* PS1-layout */
-
-    *(P8 *)(b + 0x2C) = *(P8 *)(b + 0x14);
-    *(s32 *)(b + 0x34) = *(s32 *)(b + 0x1C);
-    *(s32 *)(b + 0x38) = *(s32 *)(b + 0x20);
-    *(s32 *)(b + 0x3C) = *(s32 *)(b + 0x24);
-    *(s32 *)(b + 0x40) = *(s32 *)(b + 0x28);
-    *(P8 *)(b + 0x5C) = *(P8 *)(b + 0x54);
-    b[0xAD] = b[0xAC];
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
     if (((StgRec *)h)->f08 == 0) {
-        func_8002F9C4((u8 *)(StgRec *)h, (u8 *)0);
-        *(u32 *)(b + 0x158) = 0x2000200;
-        *(s32 *)(b + 0x15C) = 0x200;
-        *(s16 *)(b + 0x15E) = 0x4210;
-        *(s32 *)(b + 0x78) = 0;
-        b[0xAC] = 0;
-        b[0xAD] = 0xFF;
+        func_8002F9C4((u8 *)h, (u8 *)0);
+        ((StgRec *)h)->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0);
+        ((StgRec *)h)->f15E = 0x4210;
+        ((StgRec *)h)->f78 = 0;
+        ((StgRec *)h)->fAC = 0;
+        ((StgRec *)h)->fAD = 0xFF;
         ((StgRec *)h)->f08++;
     }
     func_80114BA0((StgRec *)h);
