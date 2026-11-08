@@ -5687,3 +5687,10 @@ result pointer); st05 `func_8011178C` `temp_v0` → `y`, `temp_v1` → `next_ste
 
 extentlint and formlint findings of the 14 functions are the same at BASE and at the tip once the names are mapped back
 (extentlint `--tree` over both trees; formlint per function on both trees with the same ELF state), so nothing was deferred.
+
+## m7-retry19c r1
+
+Naming pass on the two functions this task made MATCHING in `main/game_8002D004.c`. **Neither is renamed**: the tables
+they read are not identified. `func_8002DDA0` keeps `dst`, `tbl`, `i` and the word locals `t0`, `t1`, `t` (its comment
+now says why words 1 and 2 are read first); `func_8002FA38` keeps `rec`, `table`, `key`, `n`, `e`, `cls`, `i` and got a
+comment on its two `NEEDED` rereads (`e->p4`, `e->p8`, with the formlint figures). One row each in `docs/naming.md`.

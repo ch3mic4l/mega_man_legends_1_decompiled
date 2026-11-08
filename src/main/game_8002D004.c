@@ -534,7 +534,8 @@ Bytes4 *func_8002DD68(Bytes4 *dst, Row16 *tbl, s32 i) {
 typedef struct { u8 b[12]; } Bytes12; /* byte-aligned: three lwl/lwr/swl/swr pairs */
 typedef struct { u32 w[4]; } Row16x4;
 
-/* Copies words 1..3 of row `i` of the 16-byte-row table `tbl` to `dst` (which need not be word-aligned) and returns `dst`: func_8002DD68's twin for the last three words of the row. */
+/* Copies words 1..3 of row `i` of the 16-byte-row table `tbl` to `dst` (which need not be word-aligned) and returns `dst`: func_8002DD68's twin for the last three words of the row.
+ * The words go through a stack temporary as in func_8002DD68; words 1 and 2 are read before word 3, as the asm loads them. */
 Bytes12 *func_8002DDA0(Bytes12 *dst, Row16x4 *tbl, s32 i) {
     u32 t0 = tbl[i].w[1];
     u32 t1 = tbl[i].w[2];
@@ -1480,6 +1481,7 @@ s32 func_8002FA38(u8 *rec, u32 table, u8 *key) {
         switch (cls) {
         case 0x20:
         case 0x40:
+            /* e->p4 and e->p8 are reread: cached in locals they miss (42 and 14 lines, 444 -> 424 / 432 B; formlint) */
             func_80017684(PS1_P(s32, e->p4 + 0x10), (s32 *)(rec + 0xF8), 0x18);
             *(u32 *)(rec + 0x9C) = *PS1_P(u32, e->p8); /* PS1-layout */
             *(u32 *)(rec + 0xA0) = e->p8 + 4;
