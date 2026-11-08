@@ -201,19 +201,19 @@ void func_801010A0(StgHdlRec *h) {}
 /* Switch on f10, acting on the object at f24. 0: sets its f09 to 3 and f0E to 0. 0x64: sets its
  * f09 to 4 and f0D to 0. Other values do nothing. */
 void func_801010A8(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
-    StgRec *temp_a0;
+    StgRec *rec = (StgRec *)h;
+    StgRec *obj;
 
-    switch (arg0->f10) {
+    switch (rec->f10) {
     case 0x0:
-        temp_a0 = PS1_P(StgRec, arg0->f24);
-        temp_a0->f09 = 3;
-        temp_a0->f0E = 0;
+        obj = PS1_P(StgRec, rec->f24);
+        obj->f09 = 3;
+        obj->f0E = 0;
         return;
     case 0x64:
-        temp_a0 = PS1_P(StgRec, arg0->f24);
-        temp_a0->f09 = 4;
-        temp_a0->f0D = 0;
+        obj = PS1_P(StgRec, rec->f24);
+        obj->f09 = 4;
+        obj->f0D = 0;
         return;
     }
 }

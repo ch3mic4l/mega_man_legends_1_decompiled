@@ -312,18 +312,18 @@ void func_80100844(StgRec *rec) {
 /* When f08 is 0xFF: func_80017C30(0x14), f05 = 0, f04++. Else it calls the handler at fA4[1]; when func_8001DE84() is not 0 or state is 1: func_80017C30(8), f05 = 0, f04++.
  * Ends with func_8001EC0C() and func_8001F070(). */
 void func_80100A64(StgRec *r) {
-    u32 var_a0;
+    u32 code;
 
     if (r->f08 == 0xFF) {
-        var_a0 = 0x14;
+        code = 0x14;
     } else {
         PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])((StgHdlRec *)r);
         if (func_8001DE84() == 0 && r->state != 1) {
             goto skip_reset;
         }
-        var_a0 = 8;
+        code = 8;
     }
-    func_80017C30(var_a0);
+    func_80017C30(code);
     r->f05 = 0;
     r->f04 = (u8) (r->f04 + 1);
 skip_reset:
@@ -522,22 +522,22 @@ void func_80100FA8(StgHdlRec *h) {
 
 /* The record at f24 gets state = 0 and f09 = 6 when f10 is 0, 7 when f10 is 0x50, 8 when f10 is 0x104. */
 void func_80100FDC(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *rec = (StgRec *)h;
     StgRec *obj;
 
-    switch (arg0->f10) {
+    switch (rec->f10) {
     case 0:
-        obj = PS1_P(StgRec, arg0->f24);
+        obj = PS1_P(StgRec, rec->f24);
         obj->f09 = 6;
         obj->state = 0;
         break;
     case 0x50:
-        obj = PS1_P(StgRec, arg0->f24);
+        obj = PS1_P(StgRec, rec->f24);
         obj->f09 = 7;
         obj->state = 0;
         break;
     case 0x104:
-        obj = PS1_P(StgRec, arg0->f24);
+        obj = PS1_P(StgRec, rec->f24);
         obj->f09 = 8;
         obj->state = 0;
         break;

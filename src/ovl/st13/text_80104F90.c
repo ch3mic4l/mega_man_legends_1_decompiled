@@ -4086,24 +4086,24 @@ void func_8010C504(StgRec *rec) {
     }
 }
 
-/* Builds a Y-rotation matrix (angle arg1, plus 0x800 when arg2 < 0) and rotates the vector (arg4,
- * arg3, -arg2) with ApplyMatrixSV, arg4 and arg2 negated first when arg2 < 0; stores the result at
- * arg0 and returns arg0. */
-void *func_8010C56C(void *arg0, s32 arg1, s16 arg2, s16 arg3, s32 arg4) {
+/* Builds a Y-rotation matrix (angle yaw, plus 0x800 when dz < 0) and rotates the vector (dx,
+ * dy, -dz) with ApplyMatrixSV, dx and dz negated first when dz < 0; stores the result at
+ * dst and returns dst. */
+void *func_8010C56C(void *dst, s32 yaw, s16 dz, s16 dy, s32 dx) {
     StgPos in;
     StgPos out;
     s32 mtx[8];
-    s16 var_s2;
-    s16 var_s1;
-    s32 var_a0;
+    s16 z_pos;
+    s16 x_adj;
+    s32 ang;
 
-    var_a0 = arg1;
-    var_s2 = arg2;
-    var_s1 = arg4;
-    if (arg2 < 0) {
-        var_s2 = -arg2;
-        var_s1 = -arg4;
-        var_a0 += 0x800;
+    ang = yaw;
+    z_pos = dz;
+    x_adj = dx;
+    if (dz < 0) {
+        z_pos = -dz;
+        x_adj = -dx;
+        ang += 0x800;
     }
     mtx[0] = 0x1000;
     mtx[1] = 0;
@@ -4113,13 +4113,13 @@ void *func_8010C56C(void *arg0, s32 arg1, s16 arg2, s16 arg3, s32 arg4) {
     mtx[5] = 0;
     mtx[6] = 0;
     mtx[7] = 0;
-    RotMatrixY(var_a0, (MATRIX *)mtx);
-    in.x = var_s1;
-    in.y = arg3;
-    in.z = -var_s2;
+    RotMatrixY(ang, (MATRIX *)mtx);
+    in.x = x_adj;
+    in.y = dy;
+    in.z = -z_pos;
     ApplyMatrixSV((MATRIX *)mtx, (SVECTOR *)&in, (SVECTOR *)&out);
-    *(StgPos *)arg0 = out;
-    return arg0;
+    *(StgPos *)dst = out;
+    return dst;
 }
 
 /* When func_80031518() returns a record: sets its bytes 0, 2 and 3 to 3, 6 and 0, calls
@@ -4636,11 +4636,11 @@ void func_8010D5B0(StgRec *rec) {
  * Otherwise, when f56 == (f380 + 0x400) & 0xFFF go to the arrival step, else f56 += 0x40. The
  * arrival step sets state = 2 and f385 = 5 and leaves f56 alone. All paths end with f56 &= 0xFFF. */
 void func_8010D718(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
+    u8 *raw = (u8 *)h;
     StgRec *r;
     s16 next;
 
-    r = (StgRec *)arg0;
+    r = (StgRec *)raw;
     if ((s8) r->f0E == 0) {
         if (r->f56 == ((r->f380 - 0x400) & 0xFFF)) {
             goto arrived;

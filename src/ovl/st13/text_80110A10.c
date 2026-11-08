@@ -682,22 +682,22 @@ extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the 
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 /* Returns 1 when the word at +0x350 is >= 0x64. Otherwise copies the StgPos at +0x180 to +0xC4,
  * D_800B5274 = the player position at D_800B51C4, calls func_80030418(record, Player_work, {2, 9,
- * 4}, sp10); when mask 0x10 of its result is set returns 1. Else: pos = pos2, copies the 16 bytes
+ * 4}, out); when mask 0x10 of its result is set returns 1. Else: pos = pos2, copies the 16 bytes
  * at +0x34 to +0x1C; with the byte at +0xAC nonzero func_800322A8(record, 0, 0) and f0B = 0; else
  * f0B += 1 and, at f0B >= 0x3D, func_800322A8(record, 1, 0), f09 = 0x14, the halfword at +0x34A =
  * (f56 + 0x800) & 0xFFF. Returns 0. */
 s32 func_801116A4(StgRec *r) {
-    s32 sp10[4];
-    s16 sp20[3];
+    s32 out[4];
+    s16 params[3];
     u8 n;
 
     if (*(u32 *)((u8 *)r + 0x350) /* PS1-layout */ < 0x64) {
         *(StgPos *)((u8 *)r + 0xC4) = *(StgPos *)((u8 *)r + 0x180); /* PS1-layout */
         D_800B5274 = *(StgPos *)D_800B51C4;
-        sp20[0] = 2;
-        sp20[1] = 9;
-        sp20[2] = 4;
-        if (!(func_80030418((u8 *)r, D_800B51B0, sp20, sp10) & 0x10)) {
+        params[0] = 2;
+        params[1] = 9;
+        params[2] = 4;
+        if (!(func_80030418((u8 *)r, D_800B51B0, params, out) & 0x10)) {
             ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
             *(StgWords4 *)((u8 *)r + 0x1C) = *(StgWords4 *)((u8 *)r + 0x34); /* PS1-layout: a 16-byte block move, four words */
             if (*(u8 *)((u8 *)r + 0xAC) != 0) { /* PS1-layout */
