@@ -811,13 +811,11 @@ void func_8011A7E8(ObjHdr *h) {
 /* Initializes the record. Sets the flag 0x02 of f00, calls func_8002F9C4(rec, NULL), sets f158, f15C and f15E, clears the fields f54, f58, f78, f10, f44, f46, f48, f4C, f4E, f50 and
  * f09, copies the position into the fixed words f1C/f20/f24 (<< 16) and into the second position pos2, f54/f56/f58 into rot2 and the three fixed words into fix2. Then it calls
  * func_800322A8(rec, f0E, 0), clears f0D and adds 1 to f08. */
-#ifdef NON_MATCHING
 void func_8011A87C(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: word store over the halfwords f15C/f15E, as the original stores it */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f54 = 0;
     obj->f58 = 0;
     obj->f78 = 0;
@@ -855,9 +853,6 @@ void func_8011A87C(StgRec *obj) {
     obj->f0D = 0;
     obj->f08 = obj->f08 + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011A87C);
-#endif
 
 /* Moves the record with func_8002FEA4(rec, f44, 0, 0). If f0D is 0 it calls func_80032488(rec); otherwise it calls func_800322A8(rec, f0E, 0) and clears f0D. */
 void func_8011A988(StgRec *obj) {
@@ -986,8 +981,7 @@ void func_8011ADB4(StgRec *obj) {
         func_8002F9C4((u8 *)obj, 0);
     }
     obj->f158 = 0x04000400;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x400; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(obj, 0x400, 0);
     *(u16 *)sub = 0x19E;
     *(u32 *)(sub + 4) = 0; /* PS1-layout */
     *(u32 *)(sub + 8) = 0; /* PS1-layout */
@@ -2609,8 +2603,7 @@ void func_8011DE74(StgRec *obj) {
     D_8013807C = 0;
     func_8002F9C4((u8 *)obj, NULL);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout; kept as a word store followed by the overlapping f15E store: one word store of the final value changes the code */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f78 = 0;
     obj->f10 = (s32)PS1_A(D_80131B04);
@@ -3039,8 +3032,7 @@ void Stg_init_animation_block(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     func_800322A8((u8 *)rec, 0, 0);
     rec->f08 = rec->f08 + 1;
     func_8011EBAC(rec);
@@ -3466,7 +3458,6 @@ void func_80120348(StgRec *);
  * func_80120268 when sub[0x15] is odd, adds 1 to it and starts the animation 0x1A. Case 3 starts 0x1A, then calls func_80120348
  * when fA4 is 9 and func_80032488; when D_800C4C4D is 4, D_800C4C51 is 0 and D_800C4C58 is 1 it clears f09 and the state and
  * adds 1 to f08. Last func_8002C8CC(rec, 0x30, 0x200, 0). */
-#ifdef NON_MATCHING
 void func_8011F720(StgRec *obj, void *sub_record) {
     u8 *sub = (u8 *)sub_record;
     /* NEEDED (formlint): local `h`: u16 -> u32: 1 differing line. */
@@ -3479,8 +3470,7 @@ void func_8011F720(StgRec *obj, void *sub_record) {
             obj->f00 |= 2;
             func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout */
             obj->f158 = 0x02000200;
-            /* device: cast word store at +0x15C, refused 2026-11-04 */
-            *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout; word store then the overlapping f15E store: one word store of the final value changes the code */
+            STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
             obj->f15E = 0x4210;
             obj->f78 = 0;
             h = obj->pos.y + func_80048E6C((u8 *)obj);
@@ -3538,9 +3528,6 @@ void func_8011F720(StgRec *obj, void *sub_record) {
     }
     func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011F720);
-#endif
 
 void func_80120434(StgRec *);
 
