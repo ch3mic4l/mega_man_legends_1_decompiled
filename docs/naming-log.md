@@ -4696,6 +4696,29 @@ touch neither overlay, so no function was skipped for another lane.
 - **Code identity:** with comments stripped, the tokens of both files match BASE once the rename above is mapped back.
   The only differences are the listed local and parameter swaps. `make check` is byte-identical.
 
+## m7-names38 r1
+
+Naming pass on st1a, lane6 from `47bd4b967`, with no master merge. farmhits, lane3, lane4, decomp and swfix do not
+touch st1a, so no function was skipped for another lane.
+
+- **Comments:** every MATCHING and FUNCTIONAL function already had a human comment, so step 1 added none.
+- **Names:** none given. No function, global or field role in st1a was certain enough beyond what master already names.
+- **Parameters (358 renames in 10 files, largest first):** `text_8010C530.c`, `text_8011C870.c`, `text_80117BCC.c`,
+  `text_80107D68.c`, `text_80113460.c`, `text_80127AE4.c`, `text_80124060.c`, `text_80103CB8.c`, `text_8012B97C.c`,
+  `text_80123C00.c`.
+  - A `StgRec *` first parameter `arg0` -> `rec` (260), a `StgFx *` one -> `fx` (18).
+  - Scene handlers: the dispatchers pass the scene record (`+0x4E0`, the `+0x48` group, or `Scene_work`) and a block
+    pointer, so `arg1` -> `scene`, `arg2` -> `block`. When the parameter is `void *` and cast into a local, the
+    parameter is `scene_h` / `block_h` and the local `scene` / `block`.
+  - A few role-certain others: `sub`, `idx`, `init`, `pair`.
+- **Left:** `temp_`/`var_`/`sp` locals in many functions (time box). `text.c` and `text_80105278.c` had no
+  role-certain parameter names. In the `D_8013323C` handlers `func_80124BE4` .. `func_80125144` the parameter named
+  `partner_h` / `partner` holds the `Scene_work` pointer; it was already readable and was left as it is.
+- **Lints:** extentlint, formlint (all 264 functions in the range, local names masked), xdeclcheck, tablecheck and
+  devicelint results are unchanged from BASE; no rename was reverted.
+- **Code identity:** with comments stripped, the tokens of every file match BASE once each function's listed
+  parameter swaps are mapped back, with no name capture. `make check` is byte-identical.
+
 ## m7-names27 r1
 
 Naming-only pass in st0d, then st04, from `d99b150742b2f8fe18462725b7b17d185cca7d36` (BASE: the farmhits tip after m7-names24 r2; no master merge). The per-function identifier substitutions below, reversed in code tokens, restore every file's comment-stripped token stream at BASE (checked per file with a token-level reverse-mapping compare; a scope check found no new name that is a file-scope or header-level identifier or already used in the same function; `make check` byte-identical at each commit). No symbol names were applied. New comments: `St0d_scene_set_latch` and `St0d_scene_turn` (st0d/text_80104C9C.c), `func_801058CC` (st04/text.c) and `func_8010A284` (st04/text_8010A044.c); other header comments changed only where they named a renamed identifier. The tables list the completed names (59 functions, 96 identifiers); the deferred proposals follow under "Deferred proposals (r1)".
@@ -4838,3 +4861,30 @@ Skipped, with PLAIN or NEEDED formlint findings at BASE: st05 `func_8010BD0C`, `
 Families: st05 `func_80118D74` keeps the proposed `Math_distance_3s16`, because `tools/rename.py` refuses a name that
 already names main's 0x80047BF8 in the unit's symbols. The tint family (st09 `func_8010BFE4`, proposed
 `Stg_state_tint_step`) is left because the decomp lane changes the st0e and st14 copies.
+
+## m7-names40 r1
+
+lane6 from `9230124f0` (names38 r1 tip). By the orchestrator's amendment, master was merged first, then the pass on
+st08 and st06 was judged again on the merged tree.
+
+- **Merge (`9cdf453e4`):** master's names20 and names38 r1 had both renamed the same 10 st1a files. In every
+  conflicted hunk master's side was taken. names38's renames were re-applied only where the merged tree still had a
+  machine name (`argN`/`var_`/`temp_`/`spXX`): 95 renames. Where both sides named the same thing differently,
+  master's name was kept (226 places, plus 32 where both chose the same name). Five names38 renames were dropped
+  because master's name is not a machine name: `s1`/`r1` in `text_8010C530.c`, `p1`/`p2` in `text_80117BCC.c`,
+  and `h` in `text_80127AE4.c`. In `docs/claims.md` and `docs/naming-log.md` the rows of both sides were kept.
+- **st08:** master's names25 r1 already covers the overlay. Every MATCHING and FUNCTIONAL function has a comment.
+  Each remaining machine name is in one of these places:
+  - a function in the names25 "Deferred proposals (r2)" table (a BASE formlint or devicelint finding);
+  - a FADE/ORB macro parameter (`func_8010CED8`, `func_8010D06C`, `func_8010D260`, `func_8010E064`);
+  - a parameter that holds a global with no name yet (`func_80100724`, `func_80101478`, `func_8010159C`,
+    `func_801100C0`).
+
+  So nothing was renamed or commented.
+- **st06:** master's names24 r1 already covers the overlay. Every function has a comment. (`func_80107F24` looked
+  uncommented in a survey, but its comment sits above its `#define PL`.) The remaining machine names are the
+  names24 "Deferred proposals (r2)" functions and the `sp10[N]` frame-slot pads, which keep their names by
+  convention. Nothing was renamed or commented.
+- **Names:** none given.
+- **Lints:** compared with master, the merge leaves formlint unchanged once parameter names are masked (81
+  functions). extentlint, devicelint, xdeclcheck and tablecheck are clean, and `make check` is byte-identical.
