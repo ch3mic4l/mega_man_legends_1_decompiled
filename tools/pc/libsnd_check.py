@@ -23,7 +23,8 @@ different, the key ons paired in order (same voice, native minus recorded tick),
 EOS; the masks that differ are in the log. It judges: each difference (kinds `tick` a mask, `se` an SE key on's voice or start
 address, `voice` a key event's normalized start address or pitch (ADSR and volume reported, not judged), `eos` an EOS at another tick,
 or a stop/pause/close told from a natural end) is a failure unless the yaml's `bank:` section lists that recording and kind with its
-exact count, the digest of the differing identities and a reason (`ACK`); a listed entry that no longer differs is a `note:`.
+exact count, the digest of the differing identities (each the whole difference line: its position and both sides' values, masks
+included) and a reason (`ACK`); a listed entry that no longer differs is a `note:`.
 `--bank-diagnostic` reports them as `INFO` and never fails. A recording that cannot be rebuilt is `skipped (reason)`. Nothing of
 the game is printed.
 
@@ -218,7 +219,8 @@ def read_acknowledged(path):
 
 def load_bank_acknowledged(path):
     """The `bank` section: {recording stem: {kind: {count, digest, reason}}} (BANK_KINDS). An entry permits exactly the differences
-    whose number is `count` and whose identities hash to `digest` (bank_digest), so a new, lost or moved difference fails."""
+    whose number is `count` and whose identities hash to `digest` (bank_digest), so a new, lost or moved difference, or another value at an acknowledged
+    position (bank_diff: the identity carries both sides' values), fails."""
     bank = read_acknowledged(path).get("bank") or {}
     for stem, kinds in bank.items():
         if not isinstance(kinds, dict) or not kinds or not set(kinds) <= set(BANK_KINDS):
@@ -549,6 +551,13 @@ def bank_digest(ids):
     return hashlib.sha256("\n".join(sorted(ids)).encode()).hexdigest()[:16]
 
 
+def bank_diff(kind, text):
+    """One bank difference (kind, identity, text). The identity is the whole line: the position (tick, call, voice, end) and both
+    sides' values (the native and recorded masks of a tick, the SE's on/address/start/pitch, the voice's start and pitch, the EOS
+    answer or the native end ticks), so an acknowledgment admits those values only, never another value at the same position."""
+    return (kind, text, text)
+
+
 def eos_transitions(doc):
     """The natural ends the recording shows: [(access, sequence, after_tick, by_tick, call seq)] for every SsIsEos poll of a pair
     that answers 0 where the pair's previous poll answered nonzero, with no stop, pause, close or pause-mode play of that pair
@@ -589,11 +598,11 @@ def bank_diffs(doc, trace, results):
     diffs, notes = [], []
     for t in trace["ticks"]:
         if t[1:3] != t[3:5]:
-            diffs.append(("tick", f"tick {t[0]}", f"tick {t[0]}: native off {t[1]:06x} on {t[2]:06x}, recorded off {t[3]:06x} "
-                                                  f"on {t[4]:06x}"))
+            diffs.append(bank_diff("tick", f"tick {t[0]}: native off {t[1]:06x} on {t[2]:06x}, recorded off {t[3]:06x} "
+                                           f"on {t[4]:06x}"))
     for x in trace["attrs"]:
         if x["bad"]:
-            diffs.append(("se", f"call {x['seq']}", f"call #{x['seq']}: native on {x['on']:06x} addr {x['addr']:x} start "
+            diffs.append(bank_diff("se", f"call #{x['seq']}: native on {x['on']:06x} addr {x['addr']:x} start "
                           f"{x['start']:x} pitch {x['pitch']:x}, recorded on {x['want_on']:06x} addr {x['want_addr']:x} start "
                           f"{x['want_start']:x} pitch {x['want_pitch']:x}"))
     other = sum(1 for x in trace["attrs"] if any(x[k] != x["want_" + k] for k in ("adsr1", "adsr2", "vl", "vr")))
@@ -615,9 +624,9 @@ def bank_diffs(doc, trace, results):
             n = native.get((tick, r["voice"]))
             ident = f"tick {tick} voice {r['voice']}"
             if n is None:
-                diffs.append(("voice", ident, f"{ident}: recorded start {r['addr']:x} pitch {r['pitch']:x}, no native key on"))
+                diffs.append(bank_diff("voice", f"{ident}: recorded start {r['addr']:x} pitch {r['pitch']:x}, no native key on"))
             elif (n[2], n[3]) != (r["addr"], r["pitch"]):
-                diffs.append(("voice", ident, f"{ident}: native start {n[2]:x} pitch {n[3]:x}, recorded start {r['addr']:x} "
+                diffs.append(bank_diff("voice", f"{ident}: native start {n[2]:x} pitch {n[3]:x}, recorded start {r['addr']:x} "
                                               f"pitch {r['pitch']:x}"))
             elif (n[4], n[5], n[6], n[7]) != (r["adsr1"], r["adsr2"], r["vl"], r["vr"]):
                 n_other += 1
@@ -628,7 +637,7 @@ def bank_diffs(doc, trace, results):
         if c["from"] == "game" and c["fn"] == "SsIsEos":
             ours, want = results.get(c["seq"]), (c["v0"] & 0xFFFF) != 0
             if ours is None or (ours != 0) != want:
-                diffs.append(("eos", f"call {c['seq']}", f"call #{c['seq']} SsIsEos{tuple(x & 0xFFFF for x in c['args'][:2])}: "
+                diffs.append(bank_diff("eos", f"call #{c['seq']} SsIsEos{tuple(x & 0xFFFF for x in c['args'][:2])}: "
                                                          f"native {ours}, recorded {int(want)}"))
     native_ends = collections.defaultdict(list)
     for p in trace["plays"]:
@@ -637,7 +646,7 @@ def bank_diffs(doc, trace, results):
     for acc, sq, after, by, seq in eos_transitions(doc):
         ident = f"end {acc} {sq} by call {seq}"
         if not any(after < t <= by for t in native_ends.get((acc, sq), [])):
-            diffs.append(("eos", ident, f"{ident}: recorded in ticks ({after}, {by}], native "
+            diffs.append(bank_diff("eos", f"{ident}: recorded in ticks ({after}, {by}], native "
                           f"{', '.join(map(str, native_ends.get((acc, sq), []))) or 'never'}"))
     notes.append(f"natural ends recorded: {len(eos_transitions(doc))}")
     return diffs, notes

@@ -496,6 +496,9 @@ def run_bank(monkeypatch, capsys, tmp_path, document, ack=None, *extra):
     return rc, capsys.readouterr().out
 
 
+TICK2_DROPPED = "tick 2: native off 000001 on 000000, recorded off 000000 on 000000"
+
+
 @needs_program
 def test_the_bank_replay_passes_a_recording_it_reproduces(monkeypatch, capsys, tmp_path):
     rc, out = run_bank(monkeypatch, capsys, tmp_path, bank_doc())
@@ -524,14 +527,26 @@ def test_the_bank_diagnostic_reports_and_passes(monkeypatch, capsys, tmp_path):
 
 @needs_program
 def test_a_bank_entry_acknowledges_its_exact_identities_only(monkeypatch, capsys, tmp_path):
-    good = {"count": 1, "digest": lc.bank_digest(["tick 2"]), "reason": "test"}
+    # The identity is the whole line: tick 2's native key-off mask 1 against the recorded mask 0.
+    good = {"count": 1, "digest": lc.bank_digest([TICK2_DROPPED]), "reason": "test"}
     rc, out = run_bank(monkeypatch, capsys, tmp_path, bank_doc(off2=0), {"bank": {"libsnd": {"tick": good}}})
     assert rc == 0 and "ACK    bank libsnd tick: 1" in out, out
-    bad = dict(good, digest=lc.bank_digest(["tick 3"]))
+    bad = dict(good, digest=lc.bank_digest(["tick 3: native off 000000 on 000000, recorded off 000000 on 000000"]))
     rc, out = run_bank(monkeypatch, capsys, tmp_path, bank_doc(off2=0), {"bank": {"libsnd": {"tick": bad}}})
     assert rc == 1 and "DIFF   bank libsnd tick" in out, out
     rc, out = run_bank(monkeypatch, capsys, tmp_path, bank_doc(), {"bank": {"libsnd": {"tick": good}}})
     assert rc == 0 and "no longer differs" in out, out
+
+
+@needs_program
+def test_another_mask_at_an_acknowledged_tick_fails_the_command(monkeypatch, capsys, tmp_path):
+    """r2 P1: the acknowledgment of tick 2 with the recorded key-off mask 0 does not admit tick 2 with the recorded mask 2: same
+    position, another value, so the identity (and the digest) differ and the difference is not acknowledged."""
+    good = {"count": 1, "digest": lc.bank_digest([TICK2_DROPPED]), "reason": "test"}
+    rc, out = run_bank(monkeypatch, capsys, tmp_path, bank_doc(off2=2), {"bank": {"libsnd": {"tick": good}}})
+    assert rc == 1 and "DIFF   bank libsnd tick: 1 difference(s)" in out and "ACK    bank libsnd tick" not in out, out
+    other = lc.bank_digest(["tick 2: native off 000001 on 000000, recorded off 000002 on 000000"])
+    assert f"digest {other} (listed as 1 digest {good['digest']})" in out, out
 
 
 def trace_of(voices=(), attrs=(), plays=()):
@@ -552,7 +567,8 @@ NATIVE_VOICE = (1, 0, 0x1010, 0x1000, 0x80FF, 0x1FC0, 0x3FFF, 0x3FFF)
 @pytest.mark.parametrize("addr,pitch,n", [(0x1010, 0x1000, 0), (0x1020, 0x1000, 1), (0x1010, 0x0800, 1)])
 def test_a_sequencer_voice_differing_only_in_address_or_pitch_is_a_diff(addr, pitch, n):
     diffs, notes = lc.bank_diffs(voice_doc(addr, pitch), trace_of([NATIVE_VOICE]), {})
-    assert [d[:2] for d in diffs] == [("voice", "tick 1 voice 0")] * n
+    assert [d[0] for d in diffs] == ["voice"] * n and all(d[1] == d[2] and d[1].startswith("tick 1 voice 0: ") for d in diffs)
+    assert all(f"recorded start {addr:x} pitch {pitch:x}" in d[1] for d in diffs)
     assert "sequencer voices compared: 1" in notes[0]
 
 
@@ -561,7 +577,8 @@ def test_an_se_whose_programmed_start_differs_from_the_requested_address_is_a_di
          "vr": 0x3FFF, "want_on": 1, "want_addr": 0x1010, "want_start": 0x1000, "want_pitch": 0x1000, "want_adsr1": 0x80FF,
          "want_adsr2": 0x1FC0, "want_vl": 0x3FFF, "want_vr": 0x3FFF, "bad": True}
     diffs, _ = lc.bank_diffs({"calls": []}, trace_of(attrs=[x]), {})
-    assert [d[:2] for d in diffs] == [("se", "call 7")] and "start 1010" in diffs[0][2] and "start 1000" in diffs[0][2]
+    assert [d[0] for d in diffs] == ["se"] and diffs[0][1] == diffs[0][2] and diffs[0][1].startswith("call #7: ")
+    assert "start 1010" in diffs[0][1] and "start 1000" in diffs[0][1]
 
 
 def test_a_stop_between_polls_is_not_a_natural_end():
