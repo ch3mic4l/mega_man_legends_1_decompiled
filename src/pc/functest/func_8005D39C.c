@@ -1,12 +1,12 @@
 /* DATA-OK: synthetic fixtures and assembly-derived offsets, no game data.
- * Equivalence test of the FUNCTIONAL `func_8005D39C` (src/main/game_800485E4.c), modelled on the asm (func_8005D39C.s), loads and stores in order:
- * lh rec +4 offx, +6 offy, +8 tw, +0xA th; size & 0xFFFF != 0: w = size & 0xFF, h = (size & 0xFFFF) >> 8, else w = tw, h = th; lbu u = +0xC; p = scratch word
- * 0x70; lbu v = +0xD; scratch 0x70 = p + 0x28; p+0 = 0x09000000, read back; p+4 = (extra & 0xFFFFFF) | 0x2C000000; p+0xC = rec word +0xC (read after those
- * stores); lhu page = rec +0x12 (after the +0xC store); y0 = y + offy at +0xA, +0x12, y0 + h at +0x1A, +0x22; v at +0x15; x0 = x + offx at +8, +0x18;
- * u + tw at +0x14, +0x24, u at +0x1C, v + th at +0x1D, +0x25; then the word D_80098934 (db); then x0 + w at +0x10, +0x20, page at +0x16; the tag becomes
- * its read-back high byte with db +0x78's link; db +0x78, read again, gets p's 24-bit address under its own high byte.
- * Scenes: all apart; the record over the primitive (the late reads of +0xC and +0x12); D_80098934 inside the primitive at +0x10, +0x14, +0x20 (read
- * between the stores); db +0x78 on each primitive word. Whole RAM and scratchpad must agree with the model. Hand mutant: `v + th` -> `v + tw` (fails). */
+ * Test of the FUNCTIONAL `func_8005D39C` (src/main/game_800485E4.c).
+ * Contract: builds one textured sprite primitive at the scratchpad cursor (word 0x70, advanced by 0x28) from a sprite record, its size
+ * from the argument or the record, and links it into D_80098934's ordering-table entry +0x78.
+ * Provenance: the model follows the asm (func_8005D39C.s), loads and stores in order.
+ * Aliasing: the record over the primitive (its +0xC word and +0x12 halfword are read after earlier stores), D_80098934 inside the
+ * primitive at +0x10, +0x14 and +0x20 (read between the stores), and db +0x78 on each primitive word, besides all apart.
+ * Whole RAM and scratchpad must agree with the model.
+ * Mutant: `v + th` -> `v + tw` fails. */
 #include "functest.h"
 #include "runtime.h"
 #include "ps1ptr.h"

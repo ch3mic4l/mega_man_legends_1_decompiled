@@ -1,13 +1,13 @@
 /* DATA-OK: synthetic fixtures and assembly-derived offsets, no game data.
- * Equivalence test of st00's FUNCTIONAL `func_801075D0` (src/ovl/st00/text_80106B10.c; PC symbol st00__func_801075D0), modelled on the asm
- * (func_801075D0.s); st09 func_8010ABFC and st0e func_80101F4C have byte-identical asm and run the same cases:
- * obj = func_80031518(); NULL: return 0. Else sb obj+0 = 3, +2 = 6, +3 = 0 (delay slot), then func_8002FEA4(rec, 0x6E, 0, 0); halfword rec+0x16 -= 0x3C;
- * the words rec+0x14, +0x18 both loaded, then stored to obj+0x14, +0x18; lh obj+0x14 (x), lh obj+0x18 (z), sw obj+0x1C = x << 16, lh obj+0x16 (y),
- * sw obj+0x24 = z << 16, sw obj+0x20 = y << 16; lhu rec+0x56, sw obj+0x9C = 0x20, sw obj+0xA0 = 0x10, sh obj+0x64 = that halfword; the words
- * rec+0x2C, +0x30 to rec+0x14, +0x18; the words rec+0x34..+0x40 all loaded, then stored to rec+0x1C..+0x28; func_8001A050(0xB2, rec+0x14); return 1.
- * Recording doubles log each call (with obj's first word at func_8002FEA4) and then scramble the record and the object, so a load or store moved
- * across a call shows. Scenes: obj NULL; obj apart; obj over the record at every word offset from -0xA4 to +0x58 (every read-before-store order).
- * Whole RAM, the call logs and the result must agree with the model. Hand mutant: `0x3C` -> `0x3D` (fails). */
+ * Test of st00's FUNCTIONAL `func_801075D0` (src/ovl/st00/text_80106B10.c; PC symbol st00__func_801075D0); st09 func_8010ABFC and
+ * st0e func_80101F4C have byte-identical asm and run the same cases.
+ * Contract: spawns an object from func_80031518 (NULL: returns 0) placed at the record's position, moves the record's saved positions
+ * into place, plays sound 0xB2 at it and returns 1.
+ * Provenance: the model follows the asm (func_801075D0.s), with its load and store order and the calls between them.
+ * Aliasing: the object is placed apart from the record and over it at every word offset from -0xA4 to +0x58, so every read-before-store
+ * order shows; recording doubles log each call (with the object's first word at func_8002FEA4), then scramble the record and the object,
+ * so a load or store moved across a call shows. Whole RAM, the call logs and the result must agree.
+ * Mutant: `0x3C` -> `0x3D` fails. */
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"

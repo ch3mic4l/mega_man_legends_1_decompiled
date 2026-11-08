@@ -1,12 +1,11 @@
 /* DATA-OK: synthetic fixtures and assembly-derived offsets, no game data.
- * Equivalence test of st00's FUNCTIONAL `Stg_entry_setup` (src/ovl/st00/text.c; PC symbol st00__Stg_entry_setup), modelled on the asm (Stg_entry_setup.s):
- * func_80022FD4(D_8011A6F0[e]); e re-read (signed byte D_800C1B61); the rectangle row 8*e of 0x80164004 into scratch 0x44/0x46 (halfwords w, h),
- * 0x40 x, 0x42 w+x, 0x41 y, 0x43 h+y, 0x4C = 0x8015C000, 0x48 = the row word; the jump table on that e (unsigned below 5): 0 sets D_8009888C bit 31,
- * clears the player word +8 and bits 0..1 of byte 0, calls func_8001DA8C(0x604); 1 sets byte +0x44E and bits 0..1; 2, 3 byte +0x44E; 4 as 0 without
- * D_8009888C and with 0x605; then, e re-read, 0x50 = D_8011AC40[e] and func_8002EA50(D_8011AB3C[e], signed byte D_800C356D); e re-read,
- * func_800371A0(D_8011AD1C + 8*D_8011ADE4[e], D_8011AC54 + 40*e); e re-read, func_8005DC10(D_8011A0FC[e]).
- * Recording doubles log each call with the scratch window, the player bytes and the entry, and may change the entry afterwards, so every re-read shows.
- * Whole RAM and scratch images and the call logs must agree. Hand mutant: case 1 `f00 |= 3` -> `|= 1` (fails). */
+ * Test of st00's FUNCTIONAL `Stg_entry_setup` (src/ovl/st00/text.c; PC symbol st00__Stg_entry_setup).
+ * Contract: sets up a stage entry from the title-controller entry D_800C1B61: the scratch rectangle window from the entry's row, the
+ * per-entry player and D_8009888C bits of the jump table (entries 0..4), and the five per-entry calls with their table arguments.
+ * Provenance: the model follows the asm (Stg_entry_setup.s), which re-reads the entry before each later call.
+ * Coverage: every entry of the jump table and entries outside it; recording doubles log each call with the scratch window, the player
+ * bytes and the entry, and may change the entry afterwards, so each re-read shows. Whole RAM, scratch and the call logs must agree.
+ * Mutant: case 1 `f00 |= 3` -> `|= 1` fails. */
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"
