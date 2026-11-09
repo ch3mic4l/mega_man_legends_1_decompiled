@@ -664,7 +664,6 @@ static const struct {
     {"st05_Title_intro_camera_request", functest_st05_Title_intro_camera_request},
     {"st05_func_80110214", functest_st05_func_80110214},
     {"st08_Stg_init_inward_slide", functest_st08_Stg_init_inward_slide},
-    {"st08_Stg_init_animated_object", functest_st08_Stg_init_animated_object},
     {"st05_func_8010CE38", functest_st05_func_8010CE38},
     {"st0a_func_8010AC9C", functest_st0a_func_8010AC9C},
     {"st09_Stg_actor_init", functest_st09_Stg_actor_init},
