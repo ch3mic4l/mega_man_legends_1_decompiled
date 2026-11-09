@@ -899,27 +899,25 @@ void func_80036478(u8 *, u8, u32);
 /* Init: f00 |= 2; func_8002F9C4; words at +0x158/+0x15C set, f15E = 0x4210; f54 = f58 = 0; words at +0x64, +0x44, +0x48 cleared; sub flags = 0xE; words at +0x34C, +0x350, +0x35C, +0x360 cleared;
  * halfword at +0x37C = 0; func_80036478(rec + 0x36C, 0, -0x60). The descriptor D_80098844[f02] byte 0x18 goes to f6E, fB0 and fB2; f78 = D_80130B60; f10 = 0. Switch on f03, each case f08 = 1, state
  * halfword 0, func_800322A8: 0 -> f09 = 0, animation 0; 1 -> f09 = 2, animation 0; 2 -> f09 = 3, animation 0; 3 -> f09 = 5, animation 0x21. Then func_8010C37C(rec). */
-#ifdef NON_MATCHING
 void func_8010C1F4(StgRec *obj) {
     s32 descriptor_value;
 
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word store over the halfword pair */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f54 = 0;
     obj->f58 = 0;
-    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout: a word store over the halfword pair */
-    *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout: a word store over the halfword pair */
-    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout: a word store over the halfword pair */
+    STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
+    STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
+    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
     obj->sub.flags = 0xE;
-    *(u32 *)&obj->sub.f4 = 0;
-    *(u32 *)((u8 *)obj + 0x350) = 0; /* PS1-layout: a word store over the halfword pair */
-    *(u32 *)((u8 *)obj + 0x35C) = 0; /* PS1-layout: a word store over the halfword pair */
-    *(u32 *)((u8 *)obj + 0x360) = 0; /* PS1-layout: a word store over the halfword pair */
-    *(u16 *)((u8 *)obj + 0x37C) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->sub.f4, obj->sub.f6, 0, 0);
+    STG_SET_HALF_PAIR(obj->f350, obj->f352, 0, 0);
+    STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);
+    STG_SET_HALF_PAIR(obj->f360, obj->f362, 0, 0);
+    obj->f37C = 0;
     /* PS1-layout: record views use the explicit byte offsets below. */
     func_80036478((u8 *)obj + 0x36C, 0, -0x60U);
     descriptor_value = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x18];
@@ -932,33 +930,30 @@ void func_8010C1F4(StgRec *obj) {
     case 0:
         obj->f08 = 1;
         obj->f09 = 0;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B cleared together */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         func_800322A8((u8 *)obj, 0, 0);
         break;
     case 1:
         obj->f08 = 1;
         obj->f09 = 2;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B cleared together */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         func_800322A8((u8 *)obj, 0, 0);
         break;
     case 2:
         obj->f08 = 1;
         obj->f09 = 3;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B cleared together */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         func_800322A8((u8 *)obj, 0, 0);
         break;
     case 3:
         obj->f08 = 1;
         obj->f09 = 5;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B cleared together */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         func_800322A8((u8 *)obj, 0x21, 0);
         break;
     }
     func_8010C37C(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010AECC", func_8010C1F4);
-#endif
 
 s32 func_8010D1A8(StgRec *);
 s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
