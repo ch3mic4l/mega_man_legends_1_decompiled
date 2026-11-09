@@ -244,9 +244,9 @@ void func_8010CA38(StgRec *obj) {
     func_80036478((u8 *)obj + 0x328, 0, -0x60); /* PS1-layout: the address of f328 passed to func_80036478 as a byte pointer */
     func_8010D5B4(&turned, obj->f56, box->f0, box->f2, (s16)obj->f31C);
     *sum = turned;
-    sum->x += (u16)obj->pos.x;
-    sum->y += (u16)obj->pos.y;
-    sum->z += (u16)obj->pos.z;
+    sum->x += obj->pos.x;
+    sum->y += obj->pos.y;
+    sum->z += obj->pos.z;
     descriptor_value = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[8];
     obj->f09 = 0;
     obj->f6E = descriptor_value;

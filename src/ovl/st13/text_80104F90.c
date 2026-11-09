@@ -3712,9 +3712,9 @@ void func_8010B9F0(StgRec *rec) {
     func_80036478((u8 *)rec + 0x328, 0, -0x60);
     func_8010C56C(&turned, rec->f56, box->f0, box->f2, (s16)rec->f31C);
     *sum = turned;
-    sum->x += (u16)rec->pos.x;
-    sum->y += (u16)rec->pos.y;
-    sum->z += (u16)rec->pos.z;
+    sum->x += rec->pos.x;
+    sum->y += rec->pos.y;
+    sum->z += rec->pos.z;
     descriptor_value = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8];
     rec->f09 = 0;
     rec->f6E = descriptor_value;

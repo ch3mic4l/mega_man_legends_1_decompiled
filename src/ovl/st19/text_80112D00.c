@@ -650,7 +650,7 @@ void func_80113350(StgRec *rec) {
         rec->f108 = 4;
         func_801139E4(rec, sub, 7);
         rec->f0D = 0;
-        rec->state = (u8) (rec->state + 1);
+        rec->state XX
     }
     if (D_800C4C58 == 0xA) {
         func_801139E4(rec, sub, 8);

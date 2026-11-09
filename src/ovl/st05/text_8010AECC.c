@@ -921,9 +921,9 @@ void func_8010C1F4(StgRec *obj) {
     func_80036478((u8 *)obj + 0x36C, 0, -0x60U);
     descriptor_value = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x18];
     obj->f78 = PS1_A(D_80130B60);
-    obj->f6E = (s16) descriptor_value;
-    obj->fB0 = (s16) descriptor_value;
-    obj->fB2 = (s16) descriptor_value;
+    obj->f6E = descriptor_value;
+    obj->fB0 = descriptor_value;
+    obj->fB2 = descriptor_value;
     obj->f10 = 0;
     switch (obj->f03) {
     case 0:
