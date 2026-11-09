@@ -1795,8 +1795,8 @@ s32 func_8011239C(StgRec *rec) {
     return ret;
 }
 
-/* Velocity step: adds f4C/f4E/f50 to f44/f46/f48, clamps each to +-0x6000, adds each shifted left 8 to the words f1C/f20/f24
- * (the original also stores pos back to itself). */
+/* Velocity step: adds the accelerations f4C/f4E/f50 to the speeds f44/f46/f48, clamps each to +-0x6000 and adds each << 8 to the fixed-point position
+ * f1C/f20/f24. The original then rewrites pos unchanged (STG_REWRITE_HALF). */
 void func_80112638(StgRec *rec) {
     rec->f44 += rec->f4C;
     rec->f46 += rec->f4E;
