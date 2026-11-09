@@ -446,6 +446,8 @@ extern ShlVecRaw D_800B5558;
 /* Allocates a transient effect carrying the source effect type and owner.
  * Places its display 0x64 scaled units forward of D_800B5558 using current aim and player yaw.
  * Called at timer 9 of the attached effect. */
+/* FUNCTIONAL: functest shl_09_func_800D947C; identical only with a local word/halfword union and the one-use hw, a form no ruling covers (docs/hard-m7-retry20c.md). */
+#ifdef NON_MATCHING
 void Shl09_spawn_forward_effect(ShlSrc *rec) {
     s16 out[3];
     union {
@@ -478,6 +480,9 @@ void Shl09_spawn_forward_effect(ShlSrc *rec) {
         *(s16 *)((u8 *)fx + 0x94) = hw; /* PS1-layout */
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", Shl09_spawn_forward_effect);
+#endif
 
 
 /* Reads the 3-coordinate position at D_800B5578: sets fix to each coordinate << 16, pos to the coordinates, and stores the same
