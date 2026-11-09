@@ -764,6 +764,7 @@ void func_80101604(StgRec *rec) {
             slot[8] = 2; /* PS1-layout */
         }
     }
+    /* the four player masks are reread per use, as the asm loads them: a cached local is 384 B, not 404 */
     D_800C0C00.edge.e.pressed &= pl->f12C | pl->f12E | (pl->f13A | pl->f13C) | 9;
     D_800C0C00.now &= pl->f134 | (pl->f12C | pl->f12E | (pl->f13A | pl->f13C)) | 9;
     if (D_800B51C4[0] < -0xC8) {
