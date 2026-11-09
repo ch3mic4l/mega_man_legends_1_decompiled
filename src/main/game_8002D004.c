@@ -140,18 +140,18 @@ void func_8002D320(u32 model_addr, u32 keys, s32 delta) {
     u32 i = tab[dst * 5 + 5]; /* the count word; its variable then counts the loops (dead-variable reuse, 10-23) */
     u32 n_a = (i & 0xFF) * 3;
     u32 n_b = ((i >> 8) & 0xFF) * 3;
-    s32 *dst_a = PS1_P(s32, tab[dst * 5 + 6]);
-    s32 *src_a = PS1_P(s32, tab[src * 5 + 6]);
-    s32 *dst_b = PS1_P(s32, tab[dst * 5 + 7]);
-    s32 *src_b = PS1_P(s32, tab[src * 5 + 7]);
+    u32 dst_a = tab[dst * 5 + 6]; /* the list addresses stay words (C1): a zero count only loads them, so each is translated only where the loop follows it */
+    u32 src_a = tab[src * 5 + 6];
+    u32 dst_b = tab[dst * 5 + 7];
+    u32 src_b = tab[src * 5 + 7];
 
     for (i = 0; i < n_a; i += 3) {
-        dst_a[i] = src_a[i] + delta;
-        dst_a[i + 1] = src_a[i + 1] + delta;
+        PS1_P(s32, dst_a)[i] = PS1_P(s32, src_a)[i] + delta;
+        PS1_P(s32, dst_a)[i + 1] = PS1_P(s32, src_a)[i + 1] + delta;
     }
     for (i = 0; i < n_b; i += 3) {
-        dst_b[i] = src_b[i] + delta;
-        dst_b[i + 1] = src_b[i + 1] + delta;
+        PS1_P(s32, dst_b)[i] = PS1_P(s32, src_b)[i] + delta;
+        PS1_P(s32, dst_b)[i + 1] = PS1_P(s32, src_b)[i + 1] + delta;
     }
 }
 
