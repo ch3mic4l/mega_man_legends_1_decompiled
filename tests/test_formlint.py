@@ -4,6 +4,7 @@ object compiled from the same file (a baseline that matches by construction), an
 commit d48e5653 whose answers reviewers measured by hand. Nothing here needs game data except the real functions, which
 are skipped without the expected objects."""
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -142,6 +143,49 @@ def test_reread_not_across_a_call_a_store_to_it_or_for_a_member_prefix():
     for body in ("    x = c->v;\n    foo();\n    x += c->v;", "    x = c->v;\n    c->v = 2;\n    x += c->v;",
                  "    x = c->in.a;\n    x += c->in.b;"):
         assert formlint.rereads(src_of(f"    s32 x;\n{body}", head="void f(Cx *c)")) == []
+
+
+STG_MACROS = ("typedef struct { s16 f64; s16 f66; u8 b0; u8 b1; s32 v; Cx *next; } Sx;\n"
+              "#define STG_SET_HALF_PAIR(lo_field, hi_field, lo, hi) (*(u32 *)&(lo_field) = (u32)(lo) | ((u32)(hi) << 16))\n"
+              "#define STG_SET_BYTE_PAIR(lo_field, hi_field, lo, hi) (*(u16 *)&(lo_field) = (u16)((u32)(lo) | ((u32)(hi) << 8)))\n"
+              "#define STG_SET_SCALEZ_COLOUR(rec, z, colour) (*(u32 *)&(rec)->f15C = (u32)(z) | ((u32)(colour) << 16))\n")
+
+
+def macro_src(body, head="void f(Sx *r, s32 a)"):
+    return formlint.Source(f"{TYPES}{STG_MACROS}{head} {{\n{body}\n}}\n", "f")
+
+
+# the sites of the m7-st19tail1 report (branch lane4: st08 text_801077AC.c): the original stores the pair twice
+TWICE = "    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);\n    r->v = 0;\n    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);"
+
+
+def test_reread_macro_lvalues_were_a_false_positive(monkeypatch):
+    """The finding the fix removes: with the macros unknown, the fields of a pair written twice look like two reads."""
+    monkeypatch.setattr(formlint, "LVALUE_MACRO_RE", re.compile(r"(?!)"))
+    assert sorted(descs(formlint.rereads(macro_src(TWICE)))) == ["reread `r->f64` x2 cached in a new local of the field's own type",
+                                                                 "reread `r->f66` x2 cached in a new local of the field's own type"]
+
+
+@pytest.mark.parametrize("body", [
+    TWICE,
+    "    STG_SET_BYTE_PAIR(r->b0, r->b1, 1, 2);\n    STG_SET_BYTE_PAIR(r->b0, r->b1, 3, 4);",
+    "    STG_SET_SCALEZ_COLOUR(r->next, 1, 2);\n    STG_SET_SCALEZ_COLOUR(r->next, 3, 4);",
+    "    STG_SET_HALF_PAIR(r->next->x, r->next->y, 0, 0);",                   # the base in the two field arguments: one store, nothing to cache
+])
+def test_reread_macro_lvalues_are_no_reads(body):
+    assert formlint.rereads(macro_src(body)) == []
+
+
+def test_reread_macro_lvalue_is_a_store_between_reads():
+    body = "    s32 x;\n    x = r->f64;\n    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);\n    x += r->f64;"
+    assert formlint.rereads(macro_src(body)) == []
+
+
+def test_reread_next_to_a_macro_is_still_reported():
+    for body in ("    s32 x;\n    x = r->v;\n    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);\n    x += r->v;",        # across it
+                 "    s32 x;\n    x = r->v;\n    x += r->v;\n    STG_SET_SCALEZ_COLOUR(r, 1, 2);",                 # beside it
+                 "    STG_SET_HALF_PAIR(r->f64, r->f66, r->v, r->v);"):                                               # a value argument is a read
+        assert descs(formlint.rereads(macro_src(body))) == ["reread `r->v` x2 cached in a new local of the field's own type"]
 
 
 def test_reread_in_else_body_has_no_insertion_point():
