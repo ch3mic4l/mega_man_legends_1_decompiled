@@ -21,7 +21,7 @@ void st05__func_8012BF74(StgRec *);
 #define CNT 0x000C1BA0u   /* D_800C1BA0: rows of 0x30 bytes, the count word first */
 #define CLO (CNT - 0x1800u) /* row -128 */
 #define CLEN 0x3000u      /* rows -128..127 */
-#define LIM 0x001379ECu   /* D_801379EC: entries of 0x34 bytes, limit[4] first */
+#define LIM 0x001379ECu   /* limit[0] of row 0 of D_801379E4 (rows of 0x34 bytes, limit[4] at +8) */
 #define D18 0x00138018u   /* D_80138018 */
 
 enum { K_SND = FTG_N, K_FLAG };

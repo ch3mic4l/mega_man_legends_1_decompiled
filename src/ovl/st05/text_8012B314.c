@@ -942,13 +942,11 @@ typedef struct {
 } Ent6;
 PS1_LAYOUT(Ent6, 6);
 
-extern u32 D_801379E4[];
-extern u32 D_801379E8[];
 
-/* For the record's signed byte f0F (index f0F * 13 into D_801379E4 and D_801379E8, which hold
- * addresses). Walks the Ent6 list from D_801379E4 until an entry with x == 0, calling
+/* For the record's signed byte f0F (the row of D_801379E4, whose list and pairs words hold
+ * addresses). Walks the Ent6 list from the row's list until an entry with x == 0, calling
  * func_8012B484(r, x, z, sub, flat (0 when the entry's flat is 0), index) for each; then walks
- * the halfword pairs (x, z) from D_801379E8 until a 0 x, calling func_8012B484(r, x, z, 4, 0, 0)
+ * the halfword pairs (x, z) from the row's pairs until a 0 x, calling func_8012B484(r, x, z, 4, 0, 0)
  * for each. */
 void func_8012B544(StgRec *r) {
     Ent6 *e;
@@ -956,7 +954,7 @@ void func_8012B544(StgRec *r) {
     s32 i;
     u16 x; /* the entry's x as the original keeps it, a halfword loaded unsigned: a u32/s32 local changes 29 lines and shrinks the function from 316 to 308 bytes */
 
-    e = PS1_P(Ent6, D_801379E4[*(s8 *)&r->f0F * 13]);
+    e = PS1_P(Ent6, D_801379E4[*(s8 *)&r->f0F].list);
     x = e->x;
     i = 0;
     if (e->x != 0) {
@@ -972,29 +970,15 @@ void func_8012B544(StgRec *r) {
             x = e->x;
         } while (e->x != 0);
     }
-    rec = PS1_P(s16, D_801379E8[*(s8 *)&r->f0F * 13]);
+    rec = PS1_P(s16, D_801379E4[*(s8 *)&r->f0F].pairs);
     while (*rec != 0) {
         func_8012B484(r, (s16)(u16)*rec, rec[1], 4, 0, 0);
         rec += 2;
     }
 }
 
-/* The 0x34-byte entry of the table that starts at D_801379F8 (index = the object's signed byte f0F). */
-typedef struct {
-    s32 f00;
-    s32 f04[3];
-    s32 f10;
-    u8 f14[4];
-    u16 posX; /* the player position and y-rotation func_8012B680 sets */
-    u16 posZ;
-    u16 rotY;
-    u8 f1E[0x16];
-} St05Row;
-PS1_LAYOUT(St05Row, 0x34);
-extern St05Row D_801379F8[];
-
 /* Sets the player record's kind = 3, f09 = 1 and bit 0x10 of fBD, then loads savedPos x/z and
- * savedRot y from the D_801379F8 row of the object's signed f0F; savedPos y = -1, savedFix
+ * savedRot y from the D_801379E4 row of the object's signed f0F; savedPos y = -1, savedFix
  * holds the same position in 16.16, and savedRot x/z and f448 are cleared. */
 void func_8012B680(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1003,14 +987,14 @@ void func_8012B680(StgRec *obj) {
     pl->f09 = 1;
     pl->fBD |= 0x10;
     /* f0F is read again for each row field: caching it in a local changes 41 lines (formlint) */
-    pl->savedPos.x = D_801379F8[(s8)obj->f0F].posX;
+    pl->savedPos.x = D_801379E4[(s8)obj->f0F].posX;
     pl->savedPos.y = -1;
-    pl->savedPos.z = D_801379F8[(s8)obj->f0F].posZ;
+    pl->savedPos.z = D_801379E4[(s8)obj->f0F].posZ;
     pl->savedFix.x = (u32)pl->savedPos.x << 0x10;
     pl->savedFix.y = 0xFFFF0000;
     pl->savedFix.z = (u32)pl->savedPos.z << 0x10;
     pl->savedRot.x = 0;
-    pl->savedRot.y = D_801379F8[(s8)obj->f0F].rotY;
+    pl->savedRot.y = D_801379E4[(s8)obj->f0F].rotY;
     pl->savedRot.z = 0;
     pl->f448 = 0;
 }
@@ -1021,7 +1005,7 @@ void func_8012B680(StgRec *obj) {
 #ifdef NON_MATCHING
 u8 func_8012B788(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    Ent6 *e = PS1_P(Ent6, D_801379E4[(s8)r->f0F * 13]);
+    Ent6 *e = PS1_P(Ent6, D_801379E4[(s8)r->f0F].list);
     StgPos *pos = &r->pos;
     s32 i;
     s16 xs;
@@ -1101,10 +1085,10 @@ void func_8012B948(StgRec *rec) {
     u32 count = D_800C1BA0[index].count;
     u32 distance;
     if (count == 3) {
-        distance = ((u32)D_801379F8[index].f00 - (*(u32 *)((u8 *)rec + 0x48) /* PS1-layout */ & ~3)) / 15;
-        func_8005C224(D_801379F8[index].f10 + distance * distance);
+        distance = ((u32)D_801379E4[index].limit[3] - (*(u32 *)((u8 *)rec + 0x48) /* PS1-layout */ & ~3)) / 15;
+        func_8005C224(D_801379E4[index].f18[3] + distance * distance);
     } else {
-        func_8005C224(D_801379F8[index].f04[count]);
+        func_8005C224(D_801379E4[index].f18[count]);
     }
 }
 #else
