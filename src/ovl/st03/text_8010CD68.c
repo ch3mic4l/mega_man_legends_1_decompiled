@@ -436,8 +436,12 @@ extern u32 D_80117110[];
 
 /* The per-frame update of this stage's object record: keeps the animation (+0xAC) in +0xAD and the position, fix and rotation blocks in their
  * previous-frame copies, runs the handler of the state byte +9 (D_80117110), clears the sub-record's request bit 0 with a reset of the state,
- * then starts the animation when it changed (else func_80032488), and, when bit 1 of the flags is set, func_8002C8CC. */
+ * then starts the animation when it changed (else func_80032488), and, when bit 1 of the flags is set, func_8002C8CC.
+ * FUNCTIONAL: this C was MATCHING with a hand-written cast halfword store of rand() at +0x34A over the byte fields sub.f2 and sub.cnt (no halfword field exists); the real field, `rec->sub.f2 = rand();`, gives 1 differing line (sb vs sh).
+ * Kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 6011cbf0b is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_8010D268(StgRec *rec) {
+    /* device: cast halfword store over the byte fields sub.f2 / sub.cnt, refused */
     rec->fAD = rec->fAC;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
@@ -463,6 +467,9 @@ void func_8010D268(StgRec *rec) {
     }
     func_80051B68((u8 *)rec, 3, -1, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010D268);
+#endif
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_8010D3C4(StgRec *rec) {
@@ -728,8 +735,12 @@ void func_80051B68(u8 *, s32, s32, u32);
 
 /* Per-frame update: fAD = fAC; pos2/fix2/rot2 = pos/fix/rot; f15E = 0x4210; the halfword at +0x34A = rand(); calls the handler that D_8011714C holds at f09.
  * When mask 0x01 of the StgSub flags at +0x348 is set, f09 and the halfword at state (state and f0B) are cleared and mask 0x01 is dropped. Then, if fAC changed since the copy:
- * func_800322A8(rec, fAC, 0), else func_80032488(rec). With f00 mask 0x02 set: func_8002C8CC(rec, 0x30, 0x200, 0). Last: func_80051B68(rec, 3, -1, 0). */
+ * func_800322A8(rec, fAC, 0), else func_80032488(rec). With f00 mask 0x02 set: func_8002C8CC(rec, 0x30, 0x200, 0). Last: func_80051B68(rec, 3, -1, 0).
+ * FUNCTIONAL: this C was MATCHING with a hand-written cast halfword store of rand() at +0x34A over the byte fields sub.f2 and sub.cnt (no halfword field exists); the real field, `rec->sub.f2 = rand();`, gives 1 differing line (sb vs sh).
+ * Kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 6011cbf0b is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_8010DAE8(StgRec *rec) {
+    /* device: cast halfword store over the byte fields sub.f2 / sub.cnt, refused */
     u8 anim;
 
     rec->fAD = rec->fAC;
@@ -755,6 +766,9 @@ void func_8010DAE8(StgRec *rec) {
     }
     func_80051B68((u8 *)rec, 3, -1, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010DAE8);
+#endif
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_8010DC34(StgRec *rec) {

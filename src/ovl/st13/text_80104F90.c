@@ -5540,8 +5540,12 @@ extern u32 D_8011852C[];
  * (clamped to it) when below it, else is set to ground. Then func_8002C8CC(r, 0x80, 0x200, 0);
  * when mask 0x01 of sub.flags: the StgPos at +0x360 = f180[0], func_800341BC(+0x360, 0x6E, ...),
  * and when mask 0x02 too: the halfwords at +0x360 and +0x364 get rsin/rcos(f56 + 0x800) * 0x64 >>
- * 12 added, then func_800341BC(+0x360, 0x50, ...). Ends with the words at +0x368 and +0x378 = 0. */
+ * 12 added, then func_800341BC(+0x360, 0x50, ...). Ends with the words at +0x368 and +0x378 = 0.
+ * FUNCTIONAL: this C was MATCHING with a hand-written cast halfword store of rand() at +0x34A over the byte fields sub.f2 and sub.cnt (no halfword field exists); the real field, `rec->sub.f2 = rand();`, gives 1 differing line (sb vs sh).
+ * Kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 6011cbf0b is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_8010EFD4(ObjHdr *h) {
+    /* device: cast halfword store over the byte fields sub.f2 / sub.cnt, refused */
     StgRec *rec = (StgRec *)h; /* table handler type */
     u8 *ext;
     u8 next;
@@ -5605,6 +5609,9 @@ void func_8010EFD4(ObjHdr *h) {
     *(s32 *)(ext + 0x20) = 0; /* PS1-layout */
     *(s32 *)(ext + 0x30) = 0; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010EFD4);
+#endif
 
 extern u8 D_80118520[];
 
