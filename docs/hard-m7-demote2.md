@@ -25,3 +25,16 @@ Files of this task, MATCHING functions, not changed because the honest field doe
 | `src/ovl/st00/text_8010A9C8.c`, +0x51A store | `func_8010AE00` | inside `pad502`; no field yet |
 | `src/ovl/st00/text_8010A9C8.c`, +0x92 store | `func_8010FC88` | a halfword view of `s32 f90`; retyping `f90` is struct work across overlays |
 | `src/ovl/st06/text_80107B94.c`, `sub + 0x34` increment | `func_80108BF8` | relative to `StgTail348`, whose field at +0x34 is `u32 f34` (a word in other handlers); this is a halfword use, so naming it needs a union or retype |
+
+## r2: st1a `func_8010BF50` (review P2)
+
+The last halfword store over `StgSub.f2` / `cnt` went through the `(s16 *)` local. Stays MATCHING.
+
+| Form | Result |
+|---|---|
+| `STG_SET_BYTE_PAIR(((StgRec *)h)->sub.f2, ((StgRec *)h)->sub.cnt, 0, 0)` (the review's form) | 1 differing line: `sh zero,0x34a(s0)` against the asm's `sh zero,2(s1)` |
+| local retyped `StgSub *`, no cast at its set-up; `STG_SET_BYTE_PAIR(sub->f2, sub->cnt, 0, 0)`; `sub[0]` read as `(s16)sub->flags` | MATCH |
+
+The pointer stands on the 10-26 rule (two distinct field uses: `flags`, and the `f2`/`cnt` pair). `func_8010C1C8` and `func_8010C254` keep `s16 *`, so
+the two calls cast: the 11-02 "typed pass" ruling does not cover a cast pass, and these passes are not counted as uses. Retyping them was left out on
+purpose: `func_8010C254` reads the same halfword as one `lh`, which through `StgSub` would be a refused cast read.

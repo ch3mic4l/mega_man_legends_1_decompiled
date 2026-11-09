@@ -2042,20 +2042,21 @@ u8 func_8010BEA8(StgRec *obj, s32 ahead, s32 margin) {
 
 /* Copies pos, fix and rot into their second copies and sets fAD = fAC. Switch on f08. Case 0 calls
  * func_8010C1C8. Case 1, when D_800C4C51 == 14, switches on D_800C4C58 (some values store 1 to the
- * halfword at +0x34A, others store 0 to sub[1]); when D_800C4C51 == 15 it does f08++. Regardless
- * of the case, func_8010C254 then runs, then func_800322A8(rec, fAC, sub[0]) when fAC != fAD, else
- * func_80032488, and func_8002C8CC(rec, 0x24, 0x200, 0) when f00 has mask 0x02. */
+ * sub.f2/cnt pair, others store 0 to it); when D_800C4C51 == 15 it does f08++. Regardless
+ * of the case, func_8010C254 then runs, then func_800322A8(rec, fAC, sub.flags) when fAC != fAD, else
+ * func_80032488, and func_8002C8CC(rec, 0x24, 0x200, 0) when f00 has mask 0x02. The two callees take
+ * the group as halfwords, hence the casts at the calls. */
 void func_8010BF50(ObjHdr *h) {
-    s16 *sub;
+    StgSub *sub;
 
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    sub = (s16 *)&((StgRec *)h)->sub;
+    sub = &((StgRec *)h)->sub;
     ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
     switch (((StgRec *)h)->f08) {
     case 0:
-        func_8010C1C8((StgRec *)h, sub);
+        func_8010C1C8((StgRec *)h, (s16 *)sub);
         break;
     case 1:
         if (D_800C4C51 == 14) {
@@ -2077,7 +2078,7 @@ void func_8010BF50(ObjHdr *h) {
             case 0x6E:
             case 0x46:
             case 0x1E:
-                sub[1] = 0;
+                STG_SET_BYTE_PAIR(sub->f2, sub->cnt, 0, 0); /* this one does go through the sub pointer */
                 break;
             }
         } else if (D_800C4C51 == 15) {
@@ -2085,9 +2086,9 @@ void func_8010BF50(ObjHdr *h) {
         }
         break;
     }
-    func_8010C254((StgRec *)h, sub);
+    func_8010C254((StgRec *)h, (s16 *)sub);
     if ((u8)((StgRec *)h)->fAC != ((StgRec *)h)->fAD) {
-        func_800322A8((u8 *)h, (u8)((StgRec *)h)->fAC, sub[0]);
+        func_800322A8((u8 *)h, (u8)((StgRec *)h)->fAC, (s16)sub->flags);
     } else {
         func_80032488((StgRec *)h);
     }
