@@ -10,3 +10,11 @@ starts in the middle of a `Rec16` element of `D_800C1B94` (devicelint D8, refuse
 | `func_8012BD2C` (584 B) | st05/text_8012BD2C | MATCH (D8 device) | the same honest `D_800C1B94[(s8)obj->f0F * 3].zero` form | **MATCHES**, with the same `Rec16[15]` overrun for f0F >= 5 or < 0. Held for the same ruling. |
 
 No farm permuter run was spent: neither function is a near miss. Both already match and are waiting on a ruling.
+
+## r2: `func_8012B680` without the shifted view
+
+Review r1 refused `St05Row D_801379F8[]` (D8: the array started in the middle of a record). The table is three 0x34-byte rows from
+`D_801379E4` to `D_80137A80`, and `D_801379EC` is itself 8 bytes into a row, so an array based there would overrun the last row by 8.
+`St05Row` in `include/ovl/st05obj.h` now describes the whole row from `D_801379E4`: `list`, `pairs`, `limit[4]`, `f18[4]`, `f28`, and
+`posX`/`posZ`/`rotY` at +0x2C/+0x2E/+0x30. Both st05 files read it; the `D_801379E8`, `D_801379EC`, `D_801379F8` and `D_80137A0C` externs are gone.
+`func_8012B680` stays MATCHING, as do the promoted readers of the same table, with `make check` green. The `D_800C1BA0` views above are unchanged.

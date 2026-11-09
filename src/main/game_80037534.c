@@ -1544,7 +1544,7 @@ s32 Camera_yaw_distance(s32 yaw) {
  * Aims yaw opposite the player heading using the strict shorter arc;
  * exact half-turn ties keep the yaw values. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 28 differing lines, 336 / 336 B; global loads and copy/compare registers differ.
+/* FUNCTIONAL: 24 differing lines, 336 / 336 B; only the D_80098688 load is scheduled above li 0x200 (f24 stored early).
  * Equivalence test: src/pc/functest/func_8003A264.c. */
 void func_8003A264(void) {
     CameraWork *camera = (CameraWork *)D_800A3958;
@@ -1568,10 +1568,10 @@ void func_8003A264(void) {
     goal = (D_800B5206[0] + 0x800) & 0xFFF;
     camera->goal = goal;
     if (goal < current) {
-        if (current - goal > 0x1000 - (current - goal))
+        if (current - goal > goal + 0x1000 - current)
             camera->goal = goal + 0x1000;
     } else {
-        if (goal - current > 0x1000 - (goal - current))
+        if (goal - current > current + 0x1000 - goal)
             camera->yaw = current + 0x1000;
     }
 }
