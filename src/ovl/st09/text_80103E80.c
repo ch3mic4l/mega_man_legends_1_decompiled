@@ -148,7 +148,7 @@ void func_80103E80(StgRec *r) {
         } else {
             if (g->f14 & 0x02000000) {
                 r->f09 = 6;
-                *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout: a halfword over state and f0B */
+                STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
                 return;
             }
             pl = (PL_WORK *)D_800B51B0;
@@ -164,7 +164,7 @@ void func_80103E80(StgRec *r) {
             d = y - y2;
             if (d >= 0 ? d >= 0x21 : y2 - y >= 0x21) {
                 r->f09 = 8;
-                *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout: a halfword over state and f0B */
+                STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
                 r->f03 |= 0x40;
                 ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
                 ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
@@ -613,7 +613,7 @@ void func_80104D3C(StgRec *r) {
     case 1:
         if (*(u32 *)((u8 *)r + 0x80) > 0x480000 && (*(u16 *)s & 0x10)) { /* PS1-layout */
             r->f09 = 3;
-            *(u16 *)&r->state = 0;
+            STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
             return;
         }
         step = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, 0x20);
@@ -636,14 +636,14 @@ void func_80104D3C(StgRec *r) {
         if (*(s32 *)(s + 0x48) & 0xF00) {
 restart:
             r->f09 = 1;
-            *(u16 *)&r->state = 0;
+            STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
             r->f0E = 4;
             return;
         }
         /* PS1-layout: +0x80 */
         if (*(s16 *)(s + 0x36) == 0 && *(u32 *)((u8 *)r + 0x80) <= 0x11FFF) {
             r->f09 = 0xA;
-            *(u16 *)&r->state = 0;
+            STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
             *(u16 *)s = *(u16 *)s & 0xFFFE;
             return;
         }
@@ -654,7 +654,7 @@ restart:
             if (t >= 0 ? t < 0x10 : -t < 0x10) {
                 if (((*(s16 *)(s + 0x46) + 0x400) & 0xFFF) < 0x800) {
                     r->f09 = 4;
-                    *(u16 *)&r->state = 0;
+                    STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
                     return;
                 }
             }
@@ -835,7 +835,7 @@ s32 func_80105394(StgRec *r) {
                     && (s16)sum < PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[*(s16 *)(s + 6) * 16 + 9]) {
                     if (*(s16 *)(s + 6) == 0) {
                         if (r->f09 != 6) {
-                            *(u16 *)&r->state = 0;
+                            STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
                         }
                         r->f09 = 6;
                     }
@@ -870,7 +870,7 @@ s32 func_80105394(StgRec *r) {
                         r->f56 = (*(u16 *)(s + 0x44) + 0x800) & 0xFFF;
                     }
                 }
-                *(u16 *)&r->state = 0;
+                STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
                 *(u16 *)(s + 0xA) = 0;
             } else {
                 if ((*(u32 *)(s + 0x14) & 0x20000000)
