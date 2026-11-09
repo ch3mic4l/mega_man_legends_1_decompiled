@@ -749,7 +749,7 @@ s32 func_80112918(StgRec *r) {
                     t->f00 = (t->f00 & 0xFFFD) | 4;
                     dmg = HIT_TAB_BYTE9(r);
                     r->f09 = 4;
-                    *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout: halfword over state and f0B */
+                    STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
                 } else if (func_80042208() != 0) {
                     r->f6E = 0;
                     t->f00 &= 0xFFFD;
@@ -765,7 +765,7 @@ s32 func_80112918(StgRec *r) {
                 } else {
                     func_8001A050(0xA2, &r->pos);
                     r->f09 = 4;
-                    *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout */
+                    STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
                     t->f0A = 0;
                 }
             } else {
@@ -1502,8 +1502,8 @@ void func_80114400(StgRec *r) {
         r->f00 |= 2;
     }
     *(u32 *)((u8 *)r + 0x54) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x58) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f58, r->f5A, 0, 0);
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
     r->f70 = 0;
     *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
     r->f88 = *(s32 *)(PS1_P(u8, r->fF0) + 0x88); /* PS1-layout */
@@ -1520,7 +1520,7 @@ void func_80114400(StgRec *r) {
     r->f78 = PS1_A(D_8011E2F8);
     r->f08 = 1;
     r->f09 = 0;
-    *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout: the halfword over state (0xA) and f0B; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+    STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
     r->fB4 = 0x808080;
     func_801144E8(r);
 }
@@ -1583,7 +1583,7 @@ void func_801144E8(StgRec *obj) {
     PS1_FN(StgFn, D_8011E2E4[obj->f09])(obj);
     if (tail->f00 & 1) {
         obj->f09 = 0;
-        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         tail->f00 &= 0xFFFE;
     }
     if (tail->f0A != 0) {
