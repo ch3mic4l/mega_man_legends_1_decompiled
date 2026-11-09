@@ -2538,32 +2538,28 @@ void func_80105154(ObjHdr *h) {
     }
 }
 
-/* Only when state is 0: f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, f56 = 0x400,
- * f00 |= 2, func_8002F9C4(rec, &f03), func_800322A8(rec, 8, 0), func_80032538, func_800334C4, f0D
- * += 1, state += 1; then when D_800C4C50 == 5: f09 = 4 and state = 0. */
-#ifdef NON_MATCHING
-void func_8010522C(StgRec *r) {
-    if (r->state == 0) {
-        r->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
-        r->f15E = 0x4210;
-        r->f56 = 0x400;
-        r->f00 |= 2;
-        func_8002F9C4((u8 *)r, &r->f03);
-        func_800322A8((u8 *)r, 8, 0);
-        func_80032538(r);
-        func_800334C4((u8 *)r);
-        r->f0D = (u8) (r->f0D + 1);
-        r->state = (u8) (r->state + 1);
+/* State 0 setup of this handler: sets the scale and colour words, f56 and flag bit 1, runs the
+ * setup calls and advances f0D and state. When D_800C4C50 is 5 it jumps to handler 4 at state 0
+ * instead of waiting in the next state. */
+void func_8010522C(StgRec *rec) {
+    if (rec->state == 0) {
+        rec->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR(rec, 0x200, 0); /* the word store, then f15E on its own */
+        rec->f15E = 0x4210;
+        rec->f56 = 0x400;
+        rec->f00 |= 2;
+        func_8002F9C4((u8 *)rec, &rec->f03);
+        func_800322A8((u8 *)rec, 8, 0);
+        func_80032538(rec);
+        func_800334C4((u8 *)rec);
+        rec->f0D = rec->f0D + 1;
+        rec->state = rec->state + 1;
         if (D_800C4C50 == 5) {
-            r->f09 = 4;
-            r->state = 0;
+            rec->f09 = 4;
+            rec->state = 0;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010522C);
-#endif
 
 
 /* Only when state is 0: pos.y = -0x82, func_80032538, func_800334C4, state += 1. */
@@ -3584,32 +3580,28 @@ void func_801073CC(ObjHdr *h) {
     }
 }
 
-/* Only when state is 0: f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, f56 = 0x400,
- * f00 |= 2, func_8002F9C4(rec, &f03), func_800322A8(rec, 8, 0), func_80032538, func_800334C4, f0D
- * += 1, state += 1; then when D_800C4C50 == 5: f09 = 4 and state = 0. */
-#ifdef NON_MATCHING
-void func_801074A4(StgRec *r) {
-    if (r->state == 0) {
-        r->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
-        r->f15E = 0x4210;
-        r->f56 = 0x400;
-        r->f00 |= 2;
-        func_8002F9C4((u8 *)r, &r->f03);
-        func_800322A8((u8 *)r, 8, 0);
-        func_80032538(r);
-        func_800334C4((u8 *)r);
-        r->f0D = (u8) (r->f0D + 1);
-        r->state = (u8) (r->state + 1);
+/* State 0 setup of this handler: sets the scale and colour words, f56 and flag bit 1, runs the
+ * setup calls and advances f0D and state. When D_800C4C50 is 5 it jumps to handler 4 at state 0
+ * instead of waiting in the next state. */
+void func_801074A4(StgRec *rec) {
+    if (rec->state == 0) {
+        rec->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR(rec, 0x200, 0); /* the word store, then f15E on its own */
+        rec->f15E = 0x4210;
+        rec->f56 = 0x400;
+        rec->f00 |= 2;
+        func_8002F9C4((u8 *)rec, &rec->f03);
+        func_800322A8((u8 *)rec, 8, 0);
+        func_80032538(rec);
+        func_800334C4((u8 *)rec);
+        rec->f0D = rec->f0D + 1;
+        rec->state = rec->state + 1;
         if (D_800C4C50 == 5) {
-            r->f09 = 4;
-            r->state = 0;
+            rec->f09 = 4;
+            rec->state = 0;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801074A4);
-#endif
 
 /* Only when state is 0: pos.y = -0x50, func_80032538, func_800334C4, state += 1. */
 void func_80107560(StgRec *r) {

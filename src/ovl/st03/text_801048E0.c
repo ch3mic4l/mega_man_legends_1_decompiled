@@ -459,16 +459,9 @@ void func_80105178(StgRec *rec) {
 void func_8002F9C4(u8 *, u8 *);
 void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844;
-/* Entry 0 of the mode table D_80130A44 (called through the per-frame wrapper func_80107E08): the set-up of a stage object with the sub-record at +0x348, selected by the kind in the high
- * nibble of the byte +3. Sets flag bit 1, clears the sub-record (its flags are 0xE, the counters and words at +0x34C..+0x37C cleared, +0x37C = 0x7FFFFFFF), the bank wrapper
- * func_8002F9C4 and func_80036478 on +0x36C, the draw words (+0x158 = 0x02000200, +0x15C = 0x200), the three halfwords +0x6E, +0xB0 and +0xB2 from the byte +8 of the table entry
- * of the object's type (D_80098844 by the byte +2). For the kinds other than 0x50 it also sets the heading +0x56 from the low three bits of the byte +0xC (eight headings of 512 steps)
- * and puts the object on the ground (func_80048E6C into y). The kind then picks the mode byte (+9) and the animation (func_800322A8): 0x00 mode 0 / animation 0, 0x10 mode 0xE / 1, 0x20 mode 0xD / 0xC, 0x30 mode 0x10 / 0xA, 0x40
- * mode 0xF / 0 (the last two clear flag bit 1 and set sub-record flag 0x20), 0x50 mode 0xB / 0x25. The kind is then dropped from byte +3 and, when the high nibble of the byte +0xC (the variant, kept
- * there) is non-zero, a child object (func_80031518: type 6, byte +3 = 0x80, mode 4) is made at the object's position with y reduced by 0x64, its words +0x9C / +0xA0 set to 0x20 / 0x10, and linked at +0x380. The colour halfword +0x15E is
- * 0x4210. Matching forms: the switch has one call per case, and the first half uses the word views over the halfword pairs the original stores as words.
- * The same function as st05's func_80107FF0 (identical asm: tools/families.py). */
-#ifdef NON_MATCHING
+/* Init of a stage object: flag bit 1, facing from f0C unless the kind (f03 & 0xF0) is 0x50, size words 0x200, group flags 0xE, work pairs cleared,
+ * func_80036478 on +0x36C, sub->f34 = 0x7FFFFFFF, f6E/fB0/fB2 = descriptor byte 8, height from func_80048E6C (not kind 0x50). The kind picks f09
+ * and the animation (func_800322A8). With f0C set, links a child from func_80031518 at sub->u38.link, placed 0x64 above the object. Colour 0x4210 last. */
 void func_80105360(StgRec *obj) {
     StgTail348 *sub;
     StgRec *child;
@@ -480,18 +473,18 @@ void func_80105360(StgRec *obj) {
         obj->f58 = 0;
         obj->f56 = ((u32)(s32)obj->f0C << 9) & 0xE00;
     }
-    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
+    STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
     obj->f0C = obj->f0C & 0xF0;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     sub->flags = 0xE;
-    *(u32 *)((u8 *)sub + 4) = 0;       /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x350) = 0;  /* PS1-layout: a word over f350 and f352 */
-    *(u32 *)((u8 *)obj + 0x35C) = 0;  /* PS1-layout: a word over f35C and f35E */
-    *(u32 *)((u8 *)obj + 0x360) = 0;  /* PS1-layout: a word over f360 and f362 */
+    STG_SET_HALF_PAIR(sub->f4, sub->f6, 0, 0);
+    STG_SET_HALF_PAIR(obj->f350, obj->f352, 0, 0);
+    STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);
+    STG_SET_HALF_PAIR(obj->f360, obj->f362, 0, 0);
     func_80036478((u8 *)obj + 0x36C /* PS1-layout */, 0, -0x60);
-    *(u32 *)((u8 *)obj + 0x37C) = 0x7FFFFFFF; /* PS1-layout: a word over f37C and f37E */
+    sub->f34 = 0x7FFFFFFF;
     {
         s32 entry8 = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[8];
         obj->f78 = 0;
@@ -536,7 +529,7 @@ void func_80105360(StgRec *obj) {
         func_800322A8((u8 *)obj, 0x25, 0);
         break;
     }
-    *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+    STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
     obj->f03 = obj->f03 & 0xF;
     if (obj->f0C != 0) {
         /* NEEDED: the link is reread from sub->u38.link at each store; a local copy of it gives 752 B against 820 B, 47 differing lines. */
@@ -561,9 +554,6 @@ void func_80105360(StgRec *obj) {
     }
     obj->f15E = 0x4210;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80105360);
-#endif
 
 s32 func_80107878(StgRec *);
 s32 func_80107978(StgRec *);

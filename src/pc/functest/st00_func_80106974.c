@@ -41,32 +41,26 @@ static void *rotation(unsigned which, void *out, s32 yaw, s16 x, s16 y, s32 z) {
     step++;
     return out;
 }
-void __real_st00__func_80106974(StgRec *);
 StgPos *__real_st00__func_801074F0(StgPos *, s32, s16, s16, s16);
 StgPos *st00__func_801074F0(StgPos *out, s32 yaw, s16 x, s16 y, s16 z) {
     return active ? rotation(0, out, yaw, x, y, z) : __real_st00__func_801074F0(out, yaw, x, y, z);
 }
-void __real_st09__func_80109FA0(StgRec *);
 void *__real_st09__func_8010AB1C(void *, s32, s16, s16, s32);
 void *st09__func_8010AB1C(void *out, s32 yaw, s16 x, s16 y, s32 z) {
     return active ? rotation(1, out, yaw, x, y, z) : __real_st09__func_8010AB1C(out, yaw, x, y, z);
 }
-void __real_st0e__func_801012F0(StgRec *);
 void *__real_st0e__func_80101E6C(void *, s32, s16, s16, s32);
 void *st0e__func_80101E6C(void *out, s32 yaw, s16 x, s16 y, s32 z) {
     return active ? rotation(2, out, yaw, x, y, z) : __real_st0e__func_80101E6C(out, yaw, x, y, z);
 }
-void __real_st13__func_8010B9F0(StgRec *);
 void *__real_st13__func_8010C56C(void *, s32, s16, s16, s32);
 void *st13__func_8010C56C(void *out, s32 yaw, s16 x, s16 y, s32 z) {
     return active ? rotation(3, out, yaw, x, y, z) : __real_st13__func_8010C56C(out, yaw, x, y, z);
 }
-void __real_st14__func_801080F4(StgRec *);
 void *__real_st14__func_80108C70(void *, s32, s16, s16, s32);
 void *st14__func_80108C70(void *out, s32 yaw, s16 x, s16 y, s32 z) {
     return active ? rotation(4, out, yaw, x, y, z) : __real_st14__func_80108C70(out, yaw, x, y, z);
 }
-void __real_st1a__func_8010CA38(StgRec *);
 void *__real_st1a__func_8010D5B4(void *, s32, s16, s16, s32);
 void *st1a__func_8010D5B4(void *out, s32 yaw, s16 x, s16 y, s32 z) {
     return active ? rotation(5, out, yaw, x, y, z) : __real_st1a__func_8010D5B4(out, yaw, x, y, z);
@@ -137,13 +131,7 @@ static void run_case(unsigned which, void (*run)(StgRec *)) {
     active = 0; ft_gen_hook = saved_hook; D_80098844 = saved_root;
     memcpy(ps1ram + REC, saved, WIN);
 }
-/* The six other copies have the st00 asm word for word (relocations aside). */
+/* Only st1d's copy is still FUNCTIONAL; the other six copies (same asm word for word, relocations aside) are MATCHING. */
 void functest_st00_func_80106974(void) {
-    run_case(0, __real_st00__func_80106974);
-    run_case(1, __real_st09__func_80109FA0);
-    run_case(2, __real_st0e__func_801012F0);
-    run_case(3, __real_st13__func_8010B9F0);
-    run_case(4, __real_st14__func_801080F4);
-    run_case(5, __real_st1a__func_8010CA38);
     run_case(6, __real_st1d__func_8011309C);
 }

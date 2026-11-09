@@ -205,7 +205,8 @@ typedef struct {
 typedef struct {
     s32 a, b, c, d;
 } Quad4;
-extern s32 D_8011CA98[];
+PS1_LAYOUT(Quad4, 0x10);
+extern Quad4 D_8011CA98[];
 extern u8 D_80117084[];
 extern u8 D_80117090[];
 void func_8002F9C4(u8 *, u8 *);
@@ -214,7 +215,6 @@ void func_8010A788(StgRec *rec);
 /* The initialiser of this stage's object record: sets the colour words, saves the position and the 16 bytes at +0x1C (to D_8011CA98) and moves the saved
  * position by the angle (func_8002FFC4), then by the kind in +3 (0..4) sets the state byte +9 (0, 2, 3, 4, 5 for the kinds 0, 1, 2, 3, 4; the animation 0x10
  * with sound 0x1D for kind 2, animation 0 for the rest) and starts it, and runs the update func_8010A788. */
-#ifdef NON_MATCHING
 void func_8010A5D0(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
@@ -222,56 +222,53 @@ void func_8010A5D0(StgRec *rec) {
     STG_SET_SCALEZ_COLOUR(rec, 0x1D7, 0);
     rec->f15E = 0x4210;
     rec->sub.flags = 0;
-    *(u32 *)((u8 *)rec + 0x34C) = 0; /* PS1-layout */
-    *(Quad4 *)D_8011CA98 = *(Quad4 *)((u8 *)rec + 0x1C); /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->sub.f4, rec->sub.f6, 0, 0);
+    D_8011CA98[0] = *(Quad4 *)((u8 *)rec + 0x1C); /* PS1-layout */
     *(Bytes8 *)((u8 *)rec + 0x354) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
-    func_8002FFC4((s16 *)((u8 *)rec + 0x354), D_8011CA98, rec->f56, 0x100, 0, 0); /* PS1-layout */
+    func_8002FFC4((s16 *)((u8 *)rec + 0x354), &D_8011CA98[0].a, rec->f56, 0x100, 0, 0); /* PS1-layout */
     rec->f6E = 0x80;
     rec->fB0 = 0x80;
     rec->fB2 = 0x80;
     rec->f78 = PS1_A(D_80117084);
     rec->f54 = 0;
     rec->f58 = 0;
-    *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f44, rec->f46, 0, 0);
+    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
     rec->f10 = PS1_A(D_80117090);
     switch (rec->f03) {
     case 0:
         rec->f08 = 1;
         rec->f09 = 0;
-        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         func_800322A8((u8 *)rec, 0, 0);
         break;
     case 1:
         rec->f08 = 1;
         rec->f09 = 2;
-        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         func_800322A8((u8 *)rec, 0, 0);
         break;
     case 2:
         rec->f08 = 1;
         rec->f09 = 3;
-        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         func_800322A8((u8 *)rec, 0x10, 0x1D);
         break;
     case 3:
         rec->f08 = 1;
         rec->f09 = 4;
-        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         func_800322A8((u8 *)rec, 0, 0);
         break;
     case 4:
         rec->f08 = 1;
         rec->f09 = 5;
-        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         func_800322A8((u8 *)rec, 0, 0);
         break;
     }
     func_8010A788(rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010A5D0", func_8010A5D0);
-#endif
 
 extern u32 D_8011706C[];
 void func_80051B68(u8 *, s32, s32, u32);

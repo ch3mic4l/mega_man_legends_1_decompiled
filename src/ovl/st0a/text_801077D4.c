@@ -578,9 +578,9 @@ s32 func_80048DAC(StgPos *);
 s32 func_8004B414(u8 *);
 /* func_8002FEA4 (record, f44, f46, 0); when func_80048DAC (pos) is nonzero: func_80031824 (record), returns 1. Otherwise *out = func_8004B414 (record), returns 0. */
 s32 func_801080B8(StgRec *r, u32 *out) {
-    func_8002FEA4(&r->f00, (s32) r->f44, (s32) r->f46, 0);
+    func_8002FEA4((u8 *) r, (s32) r->f44, (s32) r->f46, 0);
     if (func_80048DAC(&r->pos) != 0) {
-        func_80031824(&r->f00);
+        func_80031824((u8 *) r);
         return 1;
     }
     *out = func_8004B414((u8 *) r);
@@ -615,12 +615,12 @@ void func_8010818C(StgRec *r) {
 /* func_80107700 (record); func_800322A8 (record, 3, rand () & 3); func_80107EEC (record, 1); func_80107ECC (record, 0); f46 = -0x10, f74 = 1; pos.y -= 0x50 and f20 = pos.y << 16; f08 advances; func_8001A050 (0x109, pos). */
 void func_80108228(StgRec *r) {
     u16 new_y;
-    u8 next;
+    u8 next; /* codegen: a byte copy of f08 + 1 (addiu, then sb); an s32 or u32 local changes 8 lines */
 
     func_80107700((StgRec *)r);
-    func_800322A8(&r->f00, 3, rand() & 3);
-    func_80107EEC(&r->f00, 1U);
-    func_80107ECC(&r->f00, 0U);
+    func_800322A8((u8 *) r, 3, rand() & 3);
+    func_80107EEC((u8 *) r, 1U);
+    func_80107ECC((u8 *) r, 0U);
     next = r->f08 + 1;
     r->f46 = -0x10;
     r->f74 = 1;

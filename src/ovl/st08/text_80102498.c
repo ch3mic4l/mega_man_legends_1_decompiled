@@ -2647,9 +2647,9 @@ s32 func_8004B414(u8 *);
  * func_80031824(&f00) and returns 1. Otherwise stores func_8004B414(rec) through out and
  * returns 0. */
 s32 func_801071F4(StgRec *r, u32 *out) {
-    func_8002FEA4(&r->f00, (s32) r->f44, (s32) r->f46, 0);
+    func_8002FEA4((u8 *) r, (s32) r->f44, (s32) r->f46, 0);
     if (func_80048DAC(&r->pos) != 0) {
-        func_80031824(&r->f00);
+        func_80031824((u8 *) r);
         return 1;
     }
     *out = func_8004B414((u8 *) r);
@@ -2687,12 +2687,12 @@ void func_801072C8(StgRec *r) {
  * func_8001A050(0x109, &pos). */
 void func_80107364(StgRec *r) {
     u16 temp_v0;
-    u8 temp_v1;
+    u8 temp_v1; /* codegen: a byte copy of f08 + 1 (addiu, then sb); an s32 or u32 local changes 8 lines */
 
     func_8010683C(r);
-    func_800322A8(&r->f00, 3, rand() & 3);
-    func_80107028(&r->f00, 1U);
-    func_80107008(&r->f00, 0U);
+    func_800322A8((u8 *) r, 3, rand() & 3);
+    func_80107028((u8 *) r, 1U);
+    func_80107008((u8 *) r, 0U);
     temp_v1 = r->f08 + 1;
     r->f46 = -0x10;
     r->f74 = 1;

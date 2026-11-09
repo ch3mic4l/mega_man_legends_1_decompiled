@@ -5903,6 +5903,33 @@ result pointer); st05 `func_8011178C` `temp_v0` → `y`, `temp_v1` → `next_ste
 extentlint and formlint findings of the 14 functions are the same at BASE and at the tip once the names are mapped back
 (extentlint `--tree` over both trees; formlint per function on both trees with the same ELF state), so nothing was deferred.
 
+## m7-retry20a r1
+
+| file | named | locals/params | comment |
+|---|---|---|---|
+| `st19/text.c` | 0 | 2 | 2 |
+
+Renames: `func_8010522C` and `func_801074A4` (one family, the state 0 setup of two handlers): parameter `r` → `rec`. Function names stay
+`func_`: the role of the record and of `D_800C4C50 == 5` is not certain.
+
+## m7-pairmacro1 r1
+
+| file | named | locals/params | comment |
+|---|---|---|---|
+| `st00/text_801053B8.c` | 0 | 2 | 1 |
+| `st09/text_801059D4.c` | 0 | 2 | 1 |
+| `st0e/text.c` | 0 | 3 | 1 |
+| `st13/text_80104F90.c` | 0 | 3 | 1 |
+| `st14/text_80106850.c` | 0 | 4 | 1 |
+| `st1a/text_8010C530.c` | 0 | 3 | 1 |
+| `st03/text_801048E0.c` | 0 | 0 | 1 |
+| `st05/text_801060D4.c` | 0 | 0 | 2 |
+| `st05/text_8010AECC.c` | 0 | 0 | 0 |
+| `st19/text_80112D00.c` | 0 | 3 | 0 |
+
+The 412 B family `func_80106974` (st00, st09, st0e, st13, st14, st1a) takes one short comment and the same locals: the temporary → `turned`, `h` → `height`,
+`t`/`v` → `descriptor_value`; st14's `arg0` → `rec`. st03 `func_80105360` and its copy st05 `func_80107FF0` share a short comment, st05 `func_8010A860` gets one.
+st19 `func_80113350`, `func_80113874`, `func_80113708`: parameter `r` → `rec`. Function names stay `func_`: the object kinds are not certain.
 ## m7-retry16f r1
 
 | File | Commented | Functions with renamed locals/parameters | Names given |

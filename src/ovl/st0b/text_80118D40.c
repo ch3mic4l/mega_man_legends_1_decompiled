@@ -485,13 +485,10 @@ void func_80118D40(StgHdlRec *rec) {
         func_80118854((u8 *)D_800B51B0);
         mode = &D_800C356C;
         if (*mode == -1) {
-            /* s32 temporaries: a direct s16 -> s16 copy compiles to lhu, the original loads these three with lh */
-            s32 sx = ((s16 *)&((PL_WORK *)D_800B51B0)->savedFix.x)[1]; /* PS1-layout: upper halfword of the 16.16 x */
-            s32 sy = ((s16 *)&((PL_WORK *)D_800B51B0)->savedFix.y)[1]; /* PS1-layout: upper halfword */
-            s32 sz = ((s16 *)&((PL_WORK *)D_800B51B0)->savedFix.z)[1]; /* PS1-layout: upper halfword */
-            D_800C3560 = sx;
-            D_800C3562 = sy;
-            D_800C3564 = sz;
+            /* Whole-unit part of the 16.16 saved position. */
+            D_800C3560 = ((PL_WORK *)D_800B51B0)->savedFix.x >> 16;
+            D_800C3562 = ((PL_WORK *)D_800B51B0)->savedFix.y >> 16;
+            D_800C3564 = ((PL_WORK *)D_800B51B0)->savedFix.z >> 16;
             D_800C356A = ((PL_WORK *)D_800B51B0)->savedRot.y;
         }
         func_8001EC0C();

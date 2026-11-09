@@ -498,6 +498,23 @@ STATIC_ASSERT(STG_OFF(StgRec, f570) == 0x570, stgrec_off_f570);
 #define STG_SET_SCALEZ_COLOUR(rec, z, colour) (*(u32 *)&(rec)->f15C = (u32)(z) | ((u32)(colour) << 16))
 #endif
 
+/* STG_SET_HALF_PAIR / STG_SET_BYTE_PAIR: set two adjacent fields of one record together; the original writes the pair
+ * as one store (word over two halfwords, halfword over two bytes). Ruling of 2026-11-08 (docs/lane-rules.md), built
+ * like STG_SET_SCALEZ_COLOUR: PS1 one store with the cast only here, PC two plain stores. Limits: both fields on the
+ * same base, adjacent, the pair aligned, no negative low half. Hand-written cast stores stay refused (devicelint D14);
+ * there is no macro for a wide store that names one field. */
+#ifdef VERSION_PC
+#define STG_SET_HALF_PAIR(lo_field, hi_field, lo, hi) ((lo_field) = (lo), (hi_field) = (hi))
+#define STG_SET_BYTE_PAIR(lo_field, hi_field, lo, hi) ((lo_field) = (lo), (hi_field) = (hi))
+#else
+#define STG_SET_HALF_PAIR(lo_field, hi_field, lo, hi) (*(u32 *)&(lo_field) = (u32)(lo) | ((u32)(hi) << 16))
+#define STG_SET_BYTE_PAIR(lo_field, hi_field, lo, hi) (*(u16 *)&(lo_field) = (u16)((u32)(lo) | ((u32)(hi) << 8)))
+#endif
+
+/* The four box halfwords of an actor slot at +0x318 of the record (f4 is StgRec f31C, f6 is f31E; PS1-layout). */
+typedef struct { s16 f0, f2, f4, f6; } StgBox318;
+PS1_LAYOUT(StgBox318, 8);
+
 /* A 0x14-byte record set up from two tables indexed by the second argument (st06's sub-record at 0x4E0; PS1-layout: offsets in the comments). */
 typedef struct {
     s16 f00;        /* 0x00 */
@@ -579,7 +596,8 @@ typedef struct {
     s16 f6;         /* 0x06 */
     s16 f8;         /* 0x08 (StgRec f350) */
     s16 fA;         /* 0x0A (StgRec f352), a countdown (lh) */
-    u8 padC[0x2C];
+    u8 padC[0x28];
+    u32 f34;        /* 0x34 (StgRec f37C as one word), compared unsigned */
     union {
         u32 link;   /* 0x38, address of the linked object (a StgRec) */
         struct {

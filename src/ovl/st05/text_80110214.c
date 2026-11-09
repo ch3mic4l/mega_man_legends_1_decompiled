@@ -660,7 +660,7 @@ void func_80110850(ObjHdr *h) {
     func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
 }
 
-/* Init: f02 = 0, f00 |= 2, func_8002F9C4, then f02 = 0xC; f15C = 0x200, f54 = f58 = 0, word at +0x64 = 0, f158 = 0x02000200, sub flags = 1, word at sub f4 = 0; func_800322A8(rec, 9, 0); f08++. */
+/* Init: f02 = 0, f00 |= 2, func_8002F9C4, then f02 = 0xC; f15C = 0x200, f54 = f58 = 0, word at +0x64 = 0, f158 = 0x02000200, sub flags = 1, sub f4/f6 = 0; func_800322A8(rec, 9, 0); f08++. */
 void func_80110970(StgRec *obj) {
     obj->f02 = 0;
     obj->f00 |= 2;
@@ -669,10 +669,10 @@ void func_80110970(StgRec *obj) {
     obj->f15C = 0x200;
     obj->f54 = 0;
     obj->f58 = 0;
-    *(u32 *)&obj->f64 = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
     obj->f158 = 0x02000200;
     obj->sub.flags = 1;
-    *(u32 *)&obj->sub.f4 = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(obj->sub.f4, obj->sub.f6, 0, 0);
     func_800322A8((u8 *)obj, 9, 0);
     obj->f08 = obj->f08 + 1;
 }
