@@ -1226,7 +1226,7 @@ void func_8002F9C4(u8 *, u8 *);
 void func_80036478(u8 *, u8, u32);
 
 /* Init of a stage object: flag bit 1, facing from f0C unless the kind (f03 & 0xF0) is 0x50, size words 0x200, group flags 0xE, work pairs cleared,
- * func_80036478 on +0x36C, f37C/f37E = 0xFFFF/0x7FFF, f6E/fB0/fB2 = descriptor byte 8, height from func_80048E6C (not kind 0x50). The kind picks f09
+ * func_80036478 on +0x36C, sub->f34 = 0x7FFFFFFF, f6E/fB0/fB2 = descriptor byte 8, height from func_80048E6C (not kind 0x50). The kind picks f09
  * and the animation (func_800322A8). With f0C set, links a child from func_80031518 at sub->u38.link, placed 0x64 above the object. Colour 0x4210 last. */
 void func_80107FF0(StgRec *obj) {
     StgTail348 *sub;
@@ -1250,7 +1250,7 @@ void func_80107FF0(StgRec *obj) {
     STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);
     STG_SET_HALF_PAIR(obj->f360, obj->f362, 0, 0);
     func_80036478((u8 *)obj + 0x36C /* PS1-layout */, 0, -0x60);
-    STG_SET_HALF_PAIR(obj->f37C, obj->f37E, 0xffff, 0x7fff);
+    sub->f34 = 0x7FFFFFFF;
     {
         s32 entry8 = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[8];
         obj->f78 = 0;

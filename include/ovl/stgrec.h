@@ -593,7 +593,8 @@ typedef struct {
     s16 f6;         /* 0x06 */
     s16 f8;         /* 0x08 (StgRec f350) */
     s16 fA;         /* 0x0A (StgRec f352), a countdown (lh) */
-    u8 padC[0x2C];
+    u8 padC[0x28];
+    u32 f34;        /* 0x34 (StgRec f37C as one word), compared unsigned */
     union {
         u32 link;   /* 0x38, address of the linked object (a StgRec) */
         struct {
