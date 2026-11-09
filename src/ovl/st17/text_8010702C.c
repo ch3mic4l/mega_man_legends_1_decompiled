@@ -406,43 +406,35 @@ void func_801078F0(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_801078F0);
 #endif
 
-/* By D_800C4C58 with t = rec + 0x4E0: 0x1E: func_800322A8(rec, 2, 0) and func_80107AA4(rec, t, 0); 0x2D: func_80107AA4(.., 1); 0x5F: 2; 0x64: 3; 0x78: func_800322A8(rec, 3, 0); 0x8C: func_80107AA4(.., 4); 0xBE: func_80107AA4(.., 5).
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
-#ifdef NON_MATCHING
+/* By D_800C4C58 with t = rec + 0x4E0: 0x1E: func_800322A8(rec, 2, 0) and func_80107AA4(rec, t, 0); 0x2D: func_80107AA4(.., 1); 0x5F: 2; 0x64: 3; 0x78: func_800322A8(rec, 3, 0); 0x8C: func_80107AA4(.., 4); 0xBE: func_80107AA4(.., 5). */
 void func_80107970(StgRec *r) {
-    /* device: early address held across calls (D7), refused */
-    u8 *record_bytes = (u8 *)r;
-    StgTabRec *t = (StgTabRec *)(record_bytes + 0x4E0) /* PS1-layout */;
+    StgTabRec *t = (StgTabRec *)r->f4E0;
 
     switch (D_800C4C58) {
     case 0x1E:
-        func_800322A8(record_bytes, 2, 0);
-        func_80107AA4((StgRec *)record_bytes, t, 0);
+        func_800322A8((u8 *)r, 2, 0);
+        func_80107AA4(r, t, 0);
         break;
     case 0x2D:
-        func_80107AA4((StgRec *)record_bytes, t, 1);
+        func_80107AA4(r, t, 1);
         break;
     case 0x5F:
-        func_80107AA4((StgRec *)record_bytes, t, 2);
+        func_80107AA4(r, t, 2);
         break;
     case 0x64:
-        func_80107AA4((StgRec *)record_bytes, t, 3);
+        func_80107AA4(r, t, 3);
         break;
     case 0x78:
-        func_800322A8(record_bytes, 3, 0);
+        func_800322A8((u8 *)r, 3, 0);
         break;
     case 0x8C:
-        func_80107AA4((StgRec *)record_bytes, t, 4);
+        func_80107AA4(r, t, 4);
         break;
     case 0xBE:
-        func_80107AA4((StgRec *)record_bytes, t, 5);
+        func_80107AA4(r, t, 5);
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80107970);
-#endif
 
 extern u32 D_8011B700[];
 extern u32 D_8011B71C[];
@@ -978,33 +970,26 @@ void func_801091EC(StgRec *, void *);
  * table (D_8011B844 by f08) and sub-record (the script cursor at f4E0). It saves the previous position, fixed-point position and
  * angle, copies fAC to fAD, calls the state handler, runs func_801091EC on the cursor, then func_800322A8 (animation change to
  * fAC; the cursor's halfword at +2 as the third argument) if fAC changed, else func_80032488 (the animation tick). h: the
- * object. The name stays: the object's role is not known.
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 0029ad971 is the equivalence proof. */
-#ifdef NON_MATCHING
+ * object. The name stays: the object's role is not known. */
 void func_80108A28(ObjHdr *h) {
-    /* device: early address held across calls (D7), refused */
     StgRec *rec = (StgRec *)h;
     u8 new_anim; /* byte-wide as fAC and fAD are: a wider local changes one line of the compare (formlint) */
-    u8 *cursor;
+    StgTabRec *cursor;
 
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->fAD = rec->fAC;
-    cursor = rec->f4E0;
+    cursor = (StgTabRec *)rec->f4E0;
     PS1_FN(StgFnArgs, D_8011B844[rec->f08])(rec, D_800C4C48, cursor);
     func_801091EC(rec, cursor);
     new_anim = rec->fAC;
     if (new_anim != rec->fAD) {
-        func_800322A8((u8 *)h, (s32)new_anim, (s32)((StgTabRec *)cursor)->f02);
+        func_800322A8((u8 *)h, (s32)new_anim, (s32)cursor->f02);
     } else {
         func_80032488((StgRec *)h);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80108A28);
-#endif
 
 void func_8010919C(void *arg0, StgInitA *arg1, s32 arg2);
 void func_801091C4(void *arg0, StgInitB *arg1, s32 arg2);
