@@ -676,11 +676,9 @@ void func_80101C94(StgRec *r);
  * else 8; func_8002FEA4; when fA4 == 2, func_8001A050(0x1B8, &pos).
  * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
  * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit eea19c3a6 is the equivalence proof. */
-#ifdef NON_MATCHING
 void func_801012E8(StgRec *rec) {
-    /* device: early address held across calls (D7), refused */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 *e = (u8 *)rec + 0x4E0; /* PS1-layout: the sub-record at +0x4E0 */
+    StgActorTail4E0 *tail = (StgActorTail4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout: view from the enclosing actor; f10, f34, f36 and f38 are distinct fields */
     s32 ang;
     s32 hit;
     u32 w36;
@@ -696,17 +694,17 @@ void func_801012E8(StgRec *rec) {
     rec->f56 = ang;
     hit = func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), (s32)ang, 0x400, (VECTOR *)&pl->fix, (s32)D_800B5206[0], 0x800);
     if (rec->f06 & 0x80) {
-        w38 = *(u16 *)(e + 0x38);
+        w38 = tail->f38;
         if (w38 < 0x1EU) {
-            *(u16 *)(e + 0x38 /* PS1-layout */) = w38 + 1;
+            tail->f38 = w38 + 1;
         }
     } else {
-        *(u16 *)(e + 0x38) = 0U;
+        tail->f38 = 0U;
     }
-    w36 = *(u16 *)(e + 0x36);
+    w36 = tail->f36;
     if (w36 != 0) {
-        *(u16 *)(e + 0x36 /* PS1-layout */) = w36 - 1;
-    } else if ((*(u16 *)(e + 0x38 /* PS1-layout */) >= 0x1EU) && ((u32)rec->f80 <= 0x9C400U) && (hit != 0)) {
+        tail->f36 = w36 - 1;
+    } else if ((tail->f38 >= 0x1EU) && ((u32)rec->f80 <= 0x9C400U) && (hit != 0)) {
         if ((rand() & 0xF) < 7) {
             func_80101C4C(rec);
             return;
@@ -714,15 +712,15 @@ void func_801012E8(StgRec *rec) {
         func_80101C94(rec);
         return;
     }
-    w34 = *(u16 *)(e + 0x34) - 1;
-    *(u16 *)(e + 0x34) = w34;
+    w34 = tail->f34 - 1;
+    tail->f34 = w34;
     if (!(w34 & 0xFFFF)) {
-        if (*(u32 *)(e + 0x10) == 0) {
+        if (tail->f10 == 0) {
             func_80101BF8(rec);
             func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
             return;
         }
-        *(u16 *)(e + 0x34) = 0x3CU;
+        tail->f34 = 0x3CU;
     }
     /* matching form: the two `(u16)` casts (without one: 21 differing lines, 548 -> 540 B) */
     a56 = (u16)rec->f56;
@@ -744,9 +742,6 @@ void func_801012E8(StgRec *rec) {
         func_8001A050(0x1B8, &rec->pos);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_801012E8);
-#endif
 
 /* f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, 0x40)) & 0xFFF. When the word at +0x4F0 is nonzero and f06 has
  * mask 0x80: func_80101C4C if rand() & 1 (then return), else func_80101BD8 and func_8002FEA4 (then return).
