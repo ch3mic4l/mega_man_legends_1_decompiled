@@ -4985,3 +4985,15 @@ extentlint and formlint findings of the 14 functions are the same at BASE and at
 | File | Commented | Functions with renamed locals/parameters | Names given |
 | --- | --- | --- | --- |
 | `src/ovl/st0b/text_8010A110.c` | `func_8010F3B8` | `func_8010F3B8` (parameter `rec`, quad view `obj`) | none (the st19 twin `func_80109A38` is unnamed; purpose not certain) |
+
+## m7-retry20c r1
+
+| File | Commented | Functions with renamed locals/parameters | Names given |
+| --- | --- | --- | --- |
+| `src/ovl/shl_03/text.c` | none (comment already there) | none | `func_800D8C6C` → `Shl03_spawn_impact` |
+| `src/ovl/shl_08/text.c` | none (comment already there) | none | `func_800D8F0C` → `Shl08_spawn_impact` |
+| `src/ovl/shl_09/text.c` | none (comments already there) | none | `func_800D942C` → `Shl09_spawn_flying_child`, `func_800D947C` → `Shl09_spawn_forward_effect` |
+| `src/ovl/st08/text_8010B248.c` | none (comment already there) | `func_8010E6C4` (`temp_v0` → `child`) | none (the five copies are unnamed; purpose not certain) |
+| `src/ovl/st00/text_80106B10.c` | `func_801075D0` | none | none (six copies, purpose not certain) |
+
+`shl_0b Shl_spawn_ending_effect`, st07 `Stg_emit_expanding_effect`, `Stg_emit_fading_effect` and st1d `func_80111C1C` already had comments and readable names.
