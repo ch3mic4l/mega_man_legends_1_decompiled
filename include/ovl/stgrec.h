@@ -495,6 +495,19 @@ STATIC_ASSERT(STG_OFF(StgRec, f570) == 0x570, stgrec_off_f570);
 #define STG_SET_SCALEZ_COLOUR(rec, z, colour) (*(u32 *)&(rec)->f15C = (u32)(z) | ((u32)(colour) << 16))
 #endif
 
+/* STG_SET_HALF_PAIR / STG_SET_BYTE_PAIR: set two adjacent fields of one record together; the original writes the pair
+ * as one store (word over two halfwords, halfword over two bytes). Ruling of 2026-11-08 (docs/lane-rules.md), built
+ * like STG_SET_SCALEZ_COLOUR: PS1 one store with the cast only here, PC two plain stores. Limits: both fields on the
+ * same base, adjacent, the pair aligned, no negative low half. Hand-written cast stores stay refused (devicelint D14);
+ * there is no macro for a wide store that names one field. */
+#ifdef VERSION_PC
+#define STG_SET_HALF_PAIR(lo_field, hi_field, lo, hi) ((lo_field) = (lo), (hi_field) = (hi))
+#define STG_SET_BYTE_PAIR(lo_field, hi_field, lo, hi) ((lo_field) = (lo), (hi_field) = (hi))
+#else
+#define STG_SET_HALF_PAIR(lo_field, hi_field, lo, hi) (*(u32 *)&(lo_field) = (u32)(lo) | ((u32)(hi) << 16))
+#define STG_SET_BYTE_PAIR(lo_field, hi_field, lo, hi) (*(u16 *)&(lo_field) = (u16)((u32)(lo) | ((u32)(hi) << 8)))
+#endif
+
 /* A 0x14-byte record set up from two tables indexed by the second argument (st06's sub-record at 0x4E0; PS1-layout: offsets in the comments). */
 typedef struct {
     s16 f00;        /* 0x00 */
