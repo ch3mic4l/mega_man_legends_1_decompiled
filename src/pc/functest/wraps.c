@@ -2937,7 +2937,6 @@ FTG_D(FTG_ST11_801007CC, st11__func_801007CC, (u8 *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST10_4EC4, st10__func_80104EC4, (StgRec *a), (a), a, 0, 0)
 
-FTG_D(FTG_ST10_NEAR_STEP, st10__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST11_NEAR_STEP, st11__Stg_near_actor_step, (StgRec *a), (a), a, 0, 0)
 
