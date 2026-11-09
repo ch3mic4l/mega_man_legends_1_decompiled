@@ -733,46 +733,48 @@ extern u32 D_80098844[]; /* the stored address of a table; incomplete array (as 
 extern u8 D_8011C014[];
 void func_80036478(u8 *, u8, u32);
 
-/* Sets an actor slot up (PS1-layout: the halfwords +0x54, +0x58, the word +0x64, the group at +0x348 and its record at +0x34C..+0x384, the table
- * D_80098844 of object descriptors by the byte +2 whose byte +8 goes into the halfwords +0x6E, +0xB0 and +0xB2): flag bit 1, size words 0x200, the group's
- * flags 0x2C, func_80036478 on +0x36C, the state handler row D_8011C014, state 1 and animation 0, colour 0x4210 and the byte +0xFF = -1. */
-#ifdef NON_MATCHING
-void func_8010648C(StgRec *rec) {
-    u8 *r = (u8 *)rec;
-    s32 v;
+/* The record tail from +0x348 with the word at +0x384, which func_8010673C counts up in this unit (PS1-layout). */
+typedef struct {
+    u8 pad0[0x3C];
+    u32 f3C;        /* 0x3C (record 0x384) */
+} StgTail348W;
+PS1_LAYOUT(StgTail348W, 0x40);
 
-    *(u16 *)(r + 0x54) = 0;
-    *(u16 *)(r + 0x58) = 0;
-    *(u32 *)(r + 0x64) = 0;
+/* Sets an actor slot up: clears the motion and group words, sets flag 2, the size words 0x200, group flags 0x2C and
+ * func_80036478 on +0x36C, takes the hit points from the descriptor table D_80098844 by f02, selects the state
+ * handler row D_8011C014, state 1 with animation 0, colour 0x4210 and the byte +0xFF = -1. */
+void func_8010648C(StgRec *rec) {
+    s32 hit_points;
+
+    rec->f54 = 0;
+    rec->f58 = 0;
+    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
     rec->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
-    *(u32 *)(r + 0x37C) = 0x1000;
-    *(u32 *)(r + 0x380) = 0x1000;
-    *(u32 *)(r + 0x384) = 0;
+    STG_SET_HALF_PAIR(rec->f37C, rec->f37E, 0x1000, 0);
+    STG_SET_HALF_PAIR(rec->f380, rec->f382, 0x1000, 0);
+    ((StgTail348W *)((u8 *)rec + 0x348))->f3C = 0; /* PS1-layout */
     rec->sub.flags = 0x2C;
-    *(u32 *)(r + 0x34C) = 0;
-    *(u32 *)(r + 0x350) = 0;
-    *(u32 *)(r + 0x35C) = 0;
-    *(u32 *)(r + 0x360) = 0;
-    func_80036478(r + 0x36C, 0, -0x60);
-    v = PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[8];
+    STG_SET_HALF_PAIR(rec->sub.f4, rec->sub.f6, 0, 0);
+    STG_SET_HALF_PAIR(rec->f350, rec->f352, 0, 0);
+    STG_SET_HALF_PAIR(rec->f35C, rec->f35E, 0, 0);
+    STG_SET_HALF_PAIR(rec->f360, rec->f362, 0, 0);
+    func_80036478((u8 *)&rec->f36C, 0, -0x60);
+    hit_points = PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[8];
     rec->f78 = PS1_A(D_8011C014);
     rec->f10 = 0;
     rec->f08 = 1;
     rec->f09 = 0;
-    *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
-    *(u16 *)(r + 0x6E) = v;
-    *(u16 *)(r + 0xB0) = v;
-    *(u16 *)(r + 0xB2) = v;
+    ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+    rec->f6E = hit_points;
+    rec->fB0 = hit_points;
+    rec->fB2 = hit_points;
     func_800322A8((u8 *)rec, 0, 0);
     rec->f15E = 0x4210;
-    *(s8 *)(r + 0xFF) = -1;
+    rec->fFF = -1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_8010648C);
-#endif
 
 extern u32 D_8011C00C[];
 s32 func_8003648C(void *, u8 *);
