@@ -1439,7 +1439,7 @@ The S9 bank open copies public program/tone metadata before the game's staging h
 
 **Integration and assumptions.** S6 calls `pc_snd_seq_tick()` once per nominal 60 Hz sound tick, after the game's vsync callback; this module has no SDL/wall-clock dependency and does not edit the clock. The accumulator uses integer resolution-microseconds and carries unused tick time through tempo changes. [A] events at zero delta begin on the first hook (**contradicted by the log**: in the S12 bank replay of the scripted recording, `m_op01b.sep`, each of the 81 recorded score key ons comes one hook after native's, two of them two; the native one comes on the first hook after `SsSepPlay`. A scratch trial that holds the first hook (not kept: it broke 203 `pc_sndtest` checks whose expectations encode the [A]) cut the ticks with differing masks from 161 to 69. **Open, blocked (r1 review P1-3)**: the replacement rule is not established. The local recordings are schema 1, with no frame number per call, so the log cannot tell whether the original skips the first hook, counts from the `SsSepPlay` vsync or delays by the score's first delta; the one trial (hold the first hook) still leaves 69 differing ticks, so it is not the rule either. Needed: a format-2 (frame-numbered) recording of the scripted path; the game-over capture (S13) did not settle it (native one tick earlier for 1271 of its 1273 key ons, two for 2, and the stage music's end one tick late). Until then the rule and its 203 expectations are unchanged and the 161 tick differences are listed in `config/pc_libsnd_acknowledged.yaml` (`bank: libsnd-sep: tick`, exact count and digest), so any other change fails `make pc-libsnd`); each track restarts its channels and tempo on a whole-score repeat; pause preserves its cursor/time but keys off held notes, which are not retriggered on resume. CC99 20/30 and CC6 implement one phrase loop, with count N meaning N extra traversals and 127 infinite; nested loops are unsupported. An event budget yields malformed zero-time infinite loops to the next hook. S2 will measure repeat 0/1/2, pause/stop/close, first-event phase, phrase counts and suppression across vblank. S6 must resolve skipped/coalesced ticks from that measurement; this hook assumes each call is one tick.
 
-Tuning: rules P and R [M] (`docs/sound-d9-alloc.md`); [A] the tone's separate down/up bend ranges. Gain multiplies velocity, CC7/11, tone/program/bank and sequence gains linearly; pans add around 64 and attenuate the opposite side linearly. S2 will measure bend rounding/endpoints, default controllers and gain/pan laws. These choices are contained in the sequencer and pinned by synthetic register vectors. **S11 allocator** (`libsnd_seq.c`, the comment above `pick`). Each matching tone of a note takes its own voice in `[0, reserved_voices)`, clamped to 24 (with the game's `SsSetReservedVoice(15)`, voices 0..14; 15..23 stay the game's direct effects). A voice is busy while `SsUtKeyOnV` holds it or a key on/off is still queued for it (`pc_snd_spu_pending`); busy voices are never taken. The lowest free voice (not sounding, not busy, envelope off or released to 0), else one stealing pass, else the tone is dropped: rule A [M] in `docs/sound-d9-alloc.md`. Of the scripted SE capture's 81 key ons below voice 15, 28 land on the lowest voice not keyed and a fixed 6-tick release-tail model matches 52, so the tail is consistent with the capture but its length comes from the envelope model, not a measurement. The game-over capture (`snd-gameover1`) is the first with a full reservation (the jingle over the stage music): its rule figures are in "Game-over jingle (D9 S13)" below.
+Tuning: rules P and R [M] (`docs/sound-d9-alloc.md`); [A] the tone's separate down/up bend ranges. Gain multiplies velocity, CC7/11, tone/program/bank and sequence gains linearly; pans add around 64 and attenuate the opposite side linearly. S2 will measure bend rounding/endpoints, default controllers and gain/pan laws. These choices are contained in the sequencer and pinned by synthetic register vectors. **S11 allocator** (`libsnd_seq.c`, the comment above `pick`). Each matching tone of a note takes its own voice while another candidate exists (with none, rule 3 can take the note's own earlier tone [?]) in `[0, reserved_voices)`, clamped to 24 (with the game's `SsSetReservedVoice(15)`, voices 0..14; 15..23 stay the game's direct effects). A voice is busy while `SsUtKeyOnV` holds it or a key on/off is still queued for it (`pc_snd_spu_pending`); busy voices are never taken. The lowest free voice (not sounding, not busy, envelope off or released to 0), else a stealing pass over the other voices, then over the same-tick voices, else the tone is dropped: rule A [M] in `docs/sound-d9-alloc.md`. Of the scripted SE capture's 81 key ons below voice 15, 28 land on the lowest voice not keyed and a fixed 6-tick release-tail model matches 52, so the tail is consistent with the capture but its length comes from the envelope model, not a measurement. The game-over capture (`snd-gameover1`) is the first with a full reservation (the jingle over the stage music): its rule figures are in "Game-over jingle (D9 S13)" below.
 
 
 Before S9, `make pc-libsnd` over both recordings replayed 26,912 game calls: 3,048 returns compared, 2,871 equal, 177 acknowledged (`SpuGetKeyStatus` 85, `SsUtGetVagAddr` 92). S9 removes the 92 sample-address allowances. Those recordings are absent in the S9 workspace, so these counts are historical, not a new replay result. The `SpuGetKeyStatus` difference is now a replay limit, not a game one: since S8 the live game feeds the key shadow, which answers 1 for a keyed-on voice
@@ -1482,12 +1482,12 @@ poll; only the interval is compared (440, 440). The farm run (farm-built `pc_gam
 the same passes and vblanks for steps 3 to 6, no missing function.
 
 **Live comparison** (`pc_game --trace-sound` against the capture, `tools/pc/libsnd_live.py`, local only; frame 0
-is each side's `SsSepOpen`, window −420..+520): 6 of 15 key-on groups took other voices before the m7-sndalloc2-r1 rules, **1 (group 9)**
-after (`docs/sound-d9-alloc.md`, "Results"). The figures below and the table's live column are the run before.
+is each side's `SsSepOpen`, window −420..+520): 6 of 15 key-on groups took other voices before the m7-sndalloc2-r1 rules, **1 (group 9, [?])**
+after, with r2's same-tick rule too (`docs/sound-d9-alloc.md`, "Results" and "Group 9"; live 7, 11, 14). The figures below and the table's live column are the run before.
 
 - **Calls:** Redux 2,155, live 2,148, equal per function except three SE ones (last at −92):
   `SpuGetKeyStatus` 20/21, `SpuSetKeyOnWithAttr` 20/16, `SsUtGetVagAddr` 20/16. **Order:** 2,099
-  equal in (frame, function); the rest are 35 SE runs (−408..−96) and 4 transfer-pacing runs (L: the
+  equal in (frame, function); the rest are 35 SE runs (−408..−96) and 4 transfer-pacing runs (L, one sector moved 2 frames, inaudible: `docs/sound-d9-alloc.md`, "Bank-transfer pacing"; the
   `SsVabTransBodyPartly`/`SsVabTransCompleted` pairs, Redux −64/−38, live −40/−6). **Arguments:** 2,094 of the
   2,099 equal after normalisation (813 in all four raw slots, 1,281 only after ignoring pointers and slots past
   the arity); the 5 others are SE (−396, −388 ×2, −364, −92).
@@ -1497,7 +1497,7 @@ after (`docs/sound-d9-alloc.md`, "Results"). The figures below and the table's l
 - **Groups:** 15 each, sample addresses equal as multisets in every group, 27 key ons on a voice of the group's set.
   Tally (before): A ×2, B ×4, P ×4, R ×6.
 
-The replay column is the native allocator with rules A, P, R, K under `pc-sndtest --replay` (below; tick = 13,369 + frame), "=" where it equals Redux:
+The replay column is the native allocator with rules A, P, R, K under `pc-sndtest --replay` (corrected banks, below; tick = 13,369 + frame), "=" where it equals Redux:
 
 | group | Redux (frame: voices) | live (frame: voices) | replay | rule |
 |---|---|---|---|---|
@@ -1509,7 +1509,7 @@ The replay column is the native allocator with rules A, P, R, K under `pc-sndtes
 | 6 | +79: 2, 5, 6 | +78: 2, 5, 6 | = | = |
 | 7 | +80: 8, 9, 10 | +79: 8, 9, 10 | = | = |
 | 8 | +130: 11, 12, 13 | +129: 11, 12, 13 | = | = |
-| 9 | +131: 11, 12, 14 | +130: 2, 5, 14 | = | A (Redux re-keys 11, 12) |
+| 9 | +131: 11, 12, 14 | +130: 2, 5, 14 | +130: 7, 11, 14 | A; open [?] (voice 7's sample has ended; `sound-d9-alloc.md`, "Group 9") |
 | 10 | +181: 2, 5, 6 | +180: 6, 7, 8 | = | B |
 | 11 | +183: 8, 9, 10 | +182: 1, 9, 10 | = | B |
 | 12 | +233: 1, 4, 7 | +232: 2, 4, 5 | = | B; R ×3 (Redux 0x16A0, live 0x16A1) |
@@ -1524,12 +1524,12 @@ tone priority and a second overflow in one tick (17 notes) [?].
 
 **Replay** (separate evidence: `libsnd_check.py` feeds the capture's calls to `pc-sndtest --replay`, so the order is the
 capture's; local only): 25,481 calls and 13,951 ticks replayed, 0 unexpected bank differences. SE key
-ons 384/384 on the recorded voice and address; score key ons 1,273/1,273, all paired, 537 on the recorded voice (551 before m7-sndalloc2-r1; a cascade is only a hypothesis), native 1 tick
+ons 384/384 on the recorded voice and address; score key ons 1,273/1,273, all paired, 824 on the recorded voice (537 before `libsnd_check.py` stopped copying the sector pad into SPU RAM: `sound-d9-alloc.md`, "Results"), native 1 tick
 earlier (1,271) or 2 (2). `KNOWN_SCORES` is keyed by address, bank and record count (`m_gover.sep` and `m_op01b.sep` share
 0x8013B000, bank 4). The jingle ends in polled ticks (13,807, 13,809], native at 13,808. The plain replay (no ticks) differs
 in 73 `SsIsEos` returns (frames 15,329-15,471: no sequencer) and 403 `SpuGetKeyStatus` returns of the known class (ours 0,
 Redux 1 or 3; the unchanged yaml acknowledges the scripted capture's 85, so this local run FAILs). The
-jingle window (ticks 13,379-13,655): 38 key ons, all on the recorded voice, 15 of 15 groups equal (the replay column).
+jingle window (ticks 13,379-13,655): 38 key ons, 37 on the recorded voice, 14 of 15 groups equal (the replay column; the earlier 15 of 15 relied on the wrong bytes).
 
 **Listening.** The render has **no reverb** (the S5 stub) and is not claimed to sound right; the user listens:
 
