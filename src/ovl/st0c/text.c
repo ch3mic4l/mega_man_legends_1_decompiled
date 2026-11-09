@@ -1859,9 +1859,13 @@ void func_8010395C(StgRec *rec) {
  * func_801055D0(rec, 1) and fAC = func_80105590(f02). 1: fAC = func_80105580(f02), row
  * D_8010D55C[1], state += 3. 2: fAC = func_80105590(f02), row D_8010D55C[2], f364 = (f56 + 0x800)
  * & 0xFFF, state += 4. Other values of sel change nothing. Always then sub f8 (= f350) =
- * row[rand() & 0xF]. */
+ * row[rand() & 0xF].
+ * FUNCTIONAL: this C was MATCHING with the row address formed before rand() and used once after it (D7, refused 2026-11-07); index at the use: 26 differing lines, 372 vs 364 B.
+ * Kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 93676260e is the equivalence proof. */
+#ifdef NON_MATCHING
 void func_80103990(StgRec *rec) {
     StgSubTail *t;
+    /* device: row address held across rand() (D7), refused */
     u8 *row = D_8010D55C[0];
     s32 sel = D_8010D54C[rand() & 0xF];
 
@@ -1896,6 +1900,9 @@ void func_80103990(StgRec *rec) {
     }
     t->f8 = row[rand() & 0xF];
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80103990);
+#endif
 
 /* f350 is a countdown, f352 a heading, f354 a position. When f362 is 0: if f35C is 0 and f360 == f366,
  * f56 = f352, pos = f354, and the fixed-point x, y, z (f1C, f20, f24) = pos << 16; otherwise
