@@ -1264,17 +1264,17 @@ typedef struct {
     u16 threshold_hits;  /* 0x8C, how many of D_80115DE4's six thresholds f80 reached this frame */
     u8 pad8E[6];
     u32 gate;            /* 0x94 */
-} St14Countdown;
-PS1_LAYOUT(St14Countdown, 0x98);
-STATIC_ASSERT(STG_OFF(St14Countdown, distance) == 0x84, countdown_distance);
-STATIC_ASSERT(STG_OFF(St14Countdown, threshold_hits) == 0x8C, countdown_threshold_hits);
+} St14Area4E0;
+PS1_LAYOUT(St14Area4E0, 0x98);
+STATIC_ASSERT(STG_OFF(St14Area4E0, distance) == 0x84, area4e0_distance);
+STATIC_ASSERT(STG_OFF(St14Area4E0, threshold_hits) == 0x8C, area4e0_threshold_hits);
 
 /* Per frame. Copies pos, fix and rot to their previous-frame slots, counts how many of D_80115DE4's six
  * thresholds f80 reached and stores the distance from pos to the target, then runs the state handler
  * D_80115DC8[f09]. Unless f08 == 2: changes or steps the animation, runs func_8010EFF8 and func_8010EE98,
  * and when mask 0x02 of f00 is set calls func_8002C8CC(rec, 0x138, 0x200, 0). */
 void func_8010EB70(StgRec *rec) {
-    St14Countdown *body = (St14Countdown *)((u8 *)rec + 0x4E0); /* PS1-layout */
+    St14Area4E0 *body = (St14Area4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout */
     u32 i;
     u8 anim;
 
@@ -1702,14 +1702,14 @@ void func_8010F6C8(StgRec *rec) {
 extern s16 D_80115E20[];
 extern u16 D_80115E28[];
 
-STATIC_ASSERT(STG_OFF(St14Countdown, timer) == 0x88, countdown_timer);
-STATIC_ASSERT(STG_OFF(St14Countdown, count) == 0x8A, countdown_count);
-STATIC_ASSERT(STG_OFF(St14Countdown, gate) == 0x94, countdown_gate);
+STATIC_ASSERT(STG_OFF(St14Area4E0, timer) == 0x88, area4e0_timer);
+STATIC_ASSERT(STG_OFF(St14Area4E0, count) == 0x8A, area4e0_count);
+STATIC_ASSERT(STG_OFF(St14Area4E0, gate) == 0x94, area4e0_gate);
 /* Steps a table-driven effect countdown, then enters the next state when the
  * external gate is clear and fA7 is set. D_80115E20 supplies the signed effect
  * argument; D_80115E28 supplies unsigned timer reloads. Their wider role is unknown. */
 void Stg_countdown_gate_step(StgRec *rec) {
-    St14Countdown *countdown = (St14Countdown *)((u8 *)rec + 0x4E0); /* PS1-layout */
+    St14Area4E0 *countdown = (St14Area4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout */
 
     if (countdown->timer == 0) {
         u16 count = countdown->count; /* Truncate before indexing: u32/s32 differs 5 lines, 200 vs 204 B. */
