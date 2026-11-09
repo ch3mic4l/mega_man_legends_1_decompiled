@@ -438,7 +438,7 @@ void func_8010AD08(StgRec *obj) {
  * phase, when the scene flag (record bit 7 of +3, or the flag in +0x51C) is set and the record is within 0x1FFFF or has a damage word, it goes to state 4, phase 0,
  * and takes the animation back from +0xAD. */
 void func_8010AE00(StgRec *obj) {
-    u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
+    StgLiftSub *sub = LIFT_SUB(obj);
     s32 fast;
     /* u16 kept: widening `count` to u32/s32 gives 3 differing lines (formlint) */
     u16 count;
@@ -447,40 +447,40 @@ void func_8010AE00(StgRec *obj) {
     case 0:
         obj->state = 1;
         obj->fAC = 1;
-        fast = *(u16 *)(g + 2) & 1; /* PS1-layout */
+        fast = sub->f02 & 1;
         count = (8 >> fast) + (2 >> fast);
-        *(u16 *)(g + 6) = count; /* PS1-layout */
-        *(u16 *)(g + 4) = count; /* PS1-layout */
-        *(s16 *)((u8 *)obj + 0x51A) = (u32)((*(u16 *)(g + 2) & 2) ? 0x200 : -0x200) << fast; /* PS1-layout */
-        *(u16 *)(g + 8) = 0; /* PS1-layout */
+        sub->f06 = count;
+        sub->timer = count;
+        LIFT_SUB(obj)->f3A = (u32)((sub->f02 & 2) ? 0x200 : -0x200) << fast;
+        sub->f08 = 0;
     case 1:
-        count = *(u16 *)(g + 4) - 1; /* PS1-layout */
-        *(u16 *)(g + 4) = count; /* PS1-layout */
+        count = sub->timer - 1;
+        sub->timer = count;
         if ((s16)count <= 0) {
             obj->state = 2;
             obj->f0B++;
-            *(u16 *)(g + 4) = 8; /* PS1-layout */
+            sub->timer = 8;
         }
-        *(u16 *)(g + 0x38) = (*(u16 *)(g + 0x38) + *(u16 *)(g + 0x3A)) & 0xFFF; /* PS1-layout */
+        sub->f38 = (sub->f38 + sub->f3A) & 0xFFF;
         break;
     case 2:
-        count = *(u16 *)(g + 4) - 1; /* PS1-layout */
-        *(u16 *)(g + 4) = count; /* PS1-layout */
+        count = sub->timer - 1;
+        sub->timer = count;
         if ((s16)count < 0) {
-            if (obj->f0B >= 4 && ((obj->f03 & 0x80) || Sce_flag_test(*(u16 *)(g + 0x3C)) != 0)) { /* PS1-layout */
-                *(u16 *)g |= 1;
+            if (obj->f0B >= 4 && ((obj->f03 & 0x80) || Sce_flag_test(sub->f3C) != 0)) {
+                sub->flags |= 1;
             }
             obj->state = 1;
-            *(u16 *)(g + 4) = *(u16 *)(g + 6); /* PS1-layout */
+            sub->timer = sub->f06;
         }
         break;
     }
-    if (((obj->f03 & 0x80) || Sce_flag_test(*(u16 *)(g + 0x3C)) != 0) && /* PS1-layout */
-        ((u32)obj->f80 <= 0x1FFFF || (*(u32 *)(g + 0x14) & 0xFFFFFF))) { /* PS1-layout */
+    if (((obj->f03 & 0x80) || Sce_flag_test(sub->f3C) != 0) &&
+        ((u32)obj->f80 <= 0x1FFFF || (sub->f14 & 0xFFFFFF))) {
         obj->f09 = 4;
-        *(u16 *)((u8 *)obj + 0xA) /* PS1-layout */ = 0;
+        STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         obj->fAC = obj->fAD;
-        *(u16 *)g &= 0xFFFE;
+        sub->flags &= 0xFFFE;
     }
 }
 
