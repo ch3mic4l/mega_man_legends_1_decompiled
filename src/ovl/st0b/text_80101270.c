@@ -1453,12 +1453,8 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801035D0);
 
 /* When state is 0, calls func_800322A8(rec, 8, 0) and func_80103BC8(rec, sub, 1) (sub is the block
  * at +0x4E0) and increments state. Then, when D_800C4C58 is 0x1E, calls func_80103BC8(rec, sub,
- * 0).
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 05a730352 is the equivalence proof. */
-#ifdef NON_MATCHING
+ * 0). */
 void func_80103724(StgRec *rec) {
-    /* device: early address held across calls (D7), refused */
     StgTabRec *sub;
 
     sub = (StgTabRec *)rec->f4E0;
@@ -1471,18 +1467,11 @@ void func_80103724(StgRec *rec) {
         func_80103BC8(rec, sub, 0);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80103724);
-#endif
 
 /* When state is 0, calls func_800322A8(rec, 9, 0) and func_80103BC8(rec, sub, 1) (sub is the block
  * at +0x4E0) and increments state. Then calls func_80103BC8 with 2 when D_800C4C58 is 0xA and with
- * 1 when it is 0x23.
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 335a0e248 is the equivalence proof. */
-#ifdef NON_MATCHING
+ * 1 when it is 0x23. */
 void func_801037AC(StgRec *r) {
-    /* device: early address held across calls (D7), refused */
     StgTabRec *sub = (StgTabRec *)r->f4E0;
 
     if (r->state == 0) {
@@ -1497,9 +1486,6 @@ void func_801037AC(StgRec *r) {
         func_80103BC8(r, sub, 1);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801037AC);
-#endif
 
 
 /* When the state is 0: starts animation 0xA with func_800322A8, calls func_80103BC8 with 3 on the block at +0x4E0 and advances the
@@ -1520,12 +1506,8 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80103858);
 #endif
 
 /* When state is 0, calls func_800322A8(rec, 0xB, 0) and increments state. Then calls func_80103BC8
- * on the block at +0x4E0 with 4 when D_800C4C58 is 7 and with 5 when it is 0x4B.
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 335a0e248 is the equivalence proof. */
-#ifdef NON_MATCHING
+ * on the block at +0x4E0 with 4 when D_800C4C58 is 7 and with 5 when it is 0x4B. */
 void func_801038C0(StgRec *rec) {
-    /* device: early address held across calls (D7), refused */
     StgTabRec *tab = (StgTabRec *)rec->f4E0;
 
     if (rec->state == 0) {
@@ -1539,18 +1521,11 @@ void func_801038C0(StgRec *rec) {
         func_80103BC8((u8 *)rec, tab, 5);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801038C0);
-#endif
 
 /* When state is 0, calls func_800322A8(rec, 0xC, 0) and func_80103BC8(rec, sub, 6) (sub is the
  * block at +0x4E0) and increments state. Then switches on D_800C4C58. At 0x8C and 5 it calls
- * func_80103BC8 with 7; at 0x80 it calls it with 6.
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 05a730352 is the equivalence proof. */
-#ifdef NON_MATCHING
+ * func_80103BC8 with 7; at 0x80 it calls it with 6. */
 void func_8010395C(StgRec *rec) {
-    /* device: early address held across calls (D7), refused */
     StgTabRec *table_state;
 
     table_state = (StgTabRec *)rec->f4E0; /* PS1-layout */
@@ -1569,9 +1544,6 @@ void func_8010395C(StgRec *rec) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_8010395C);
-#endif
 
 extern u8 D_800C4C51;
 
@@ -1579,12 +1551,8 @@ extern u8 D_800C4C51;
  * block at +0x4E0) and increments state. Then, only when the byte D_800C4C51 is 0, switches on
  * D_800C4C58 and calls func_80103BC8 with 0xB at 0x46 and 0x14; with 8 and f0D cleared at 0x32;
  * with 9 at 0x50; with 9 and f0D cleared at 0x10E; with 0xC at 0x172 and 0xF0; with 0xA and f0D
- * cleared at 0x190. At 0x11D and 0x39 it only increments f0D.
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 335a0e248 is the equivalence proof. */
-#ifdef NON_MATCHING
+ * cleared at 0x190. At 0x11D and 0x39 it only increments f0D. */
 void func_80103A1C(StgRec *rec) {
-    /* device: early address held across calls (D7), refused */
     StgTabRec *table_state;
 
     table_state = (StgTabRec *)rec->f4E0;
@@ -1625,9 +1593,6 @@ void func_80103A1C(StgRec *rec) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80103A1C);
-#endif
 
 /* Empty handler; its arguments are unused and it makes no calls.
  * The owning object is unidentified. */
