@@ -448,7 +448,7 @@ static void allocation(void) {
     /* Rule A (fixtures A1-A3): ADSR 280Fh/1FCCh (psx-spx: linear attack shift 0Ah, +14 a sample, about 2,340 samples to 7FFFh;
      * sustain level Fh that never steps; linear release, -8 every 2 samples); three voices. Voice 0 sustains at 7FFFh and voice 1
      * is still in its attack when two notes key in one tick: the first takes free voice 2, the second steals voice 1, the lowest
-     * envelope, over the older sustained voice 0, and never voice 2 keyed in that same tick. Next tick voice 0 is released at
+     * envelope, over the older sustained voice 0, passing over voice 2 keyed in that same tick. Next tick voice 0 is released at
      * 7FFFh and a note steals voice 1 again: voices 1 and 2 tie on envelope and key-on tick, the lower index goes, and the
      * releasing voice at a high level is passed over. */
     {
