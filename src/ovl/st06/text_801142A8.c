@@ -684,9 +684,8 @@ void func_80115764(ObjHdr *h) {
 }
 
 /* When f08 == 0: ORs 2 into f00, calls func_8002F9C4(r, 0), sets f158 = 0x04000400, the word at +0x15C = 0x400, f15E = 0x4210, f56 = 0x8C0,
- * calls func_800322A8(r, 3, 0) and f08 += 1. Every call: fFC = 0xB when (D_800C4C58 & 7) >= 4, else 1; copies the 8 bytes at +0x14 to
- * +0x2C, the 16 bytes at +0x1C to +0x34 and the 8 bytes at +0x54 to +0x5C; calls func_80032488(r). */
-#ifdef NON_MATCHING
+ * calls func_800322A8(r, 3, 0) and f08 += 1. Every call: fFC = 0xB when (D_800C4C58 & 7) >= 4, else 1; pos2 = pos, fix2 = fix, rot2 = rot;
+ * calls func_80032488(r). */
 void func_801157A0(StgFx *h) {
     StgRec *r = (StgRec *)h;
 
@@ -700,20 +699,16 @@ void func_801157A0(StgFx *h) {
         func_800322A8((u8 *)r, 3, 0);
         r->f08 = r->f08 + 1;
     }
-    /* the store is repeated in each arm: a ?: or one shared local takes v1 instead of v0 */
     if ((D_800C4C58 & 7) >= 4) {
         r->fFC = 0xB;
     } else {
         r->fFC = 1;
     }
-    *(Bytes8 *)((u8 *)r + 0x2C) = *(Bytes8 *)((u8 *)r + 0x14); /* PS1-layout */
-    *(Quad4 *)((u8 *)r + 0x34) = *(Quad4 *)((u8 *)r + 0x1C); /* PS1-layout */
-    *(Bytes8 *)((u8 *)r + 0x5C) = *(Bytes8 *)((u8 *)r + 0x54); /* PS1-layout */
+    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
+    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
+    ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
     func_80032488((u8 *)r);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_801157A0);
-#endif
 
 extern u32 D_8012556C[];
 
