@@ -38,7 +38,7 @@ static u8 saved[PS1_RAM_SIZE], initial[PS1_RAM_SIZE], expected[PS1_RAM_SIZE];
 static u8 saved_scr[PS1_SCRATCH_SIZE], expected_scr[PS1_SCRATCH_SIZE];
 static Log got, want;
 static unsigned effects;
-static const u8 entries[] = {0, 1, 2, 3, 4, 5, 7, 0x7f, 0x80, 0xff};
+static const u8 entries[] = {0, 1, 2, 3, 4, 5, 6, 7, 0x7f, 0x80, 0xff};
 #define NENT (sizeof(entries) / sizeof(entries[0]))
 
 static u32 word(const u8 *p) {

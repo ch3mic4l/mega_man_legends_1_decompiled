@@ -72,12 +72,12 @@ void func_800D8884(StgRec *rec) {
 }
 
 void Shl09_register_forward_span(ShlSrc *);
-void func_800D942C(ShlSrc *src);
-void func_800D947C(ShlSrc *rec);
+void Shl09_spawn_flying_child(ShlSrc *src);
+void Shl09_spawn_forward_effect(ShlSrc *rec);
 extern s8 D_800B56EE;
 
-/* Per frame: subtracts 1 from the byte f0F. At 0 it calls func_80031930(record) and returns. At 9 it calls func_800D942C when the
- * byte D_800B56EE is nonzero, then func_800D947C. Otherwise (and after the 9 case) it copies fix to fix2 and pos to pos2, calls
+/* Per frame: subtracts 1 from the byte f0F. At 0 it calls func_80031930(record) and returns. At 9 it calls Shl09_spawn_flying_child when the
+ * byte D_800B56EE is nonzero, then Shl09_spawn_forward_effect. Otherwise (and after the 9 case) it copies fix to fix2 and pos to pos2, calls
  * func_800D9570 and func_800D8F50, and calls Shl09_register_forward_span when f0F is 8, 9 or 10. */
 /* Follows the player attachment position and refreshes matrix and collision until the timer expires.
  * At timer 9 spawns the forward effect and optionally a flying child; timer 8..10 adds a second contact span.
@@ -93,9 +93,9 @@ void Shl09_update_attached_effect(StgRec *rec) {
     }
     if (frames_left == 9) {
         if (D_800B56EE != 0) {
-            func_800D942C((ShlSrc *)rec);
+            Shl09_spawn_flying_child((ShlSrc *)rec);
         }
-        func_800D947C((ShlSrc *)rec);
+        Shl09_spawn_forward_effect((ShlSrc *)rec);
     }
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -422,25 +422,17 @@ void Shl09_register_flying_collision(StgRec *rec) {
 /* Spawns an effect record (kind 1, f3 1) when the allocator has a free one: f2 from the caller's byte 2, f0C from its byte 1. */
 /* Allocates a flying-mode child carrying the source effect type and owner.
  * Called at timer 9 of the attached effect when D_800B56EE enables it. */
-/* Proposed Shl09_spawn_flying_child; deferred because the rename selects lint that needs a body edit. */
-#ifdef NON_MATCHING
-void func_800D942C(ShlSrc *src) {
+void Shl09_spawn_flying_child(ShlSrc *src) {
     StgFx *fx;
-    u8 b;
 
     fx = (StgFx *)func_80031598();
     if (fx != NULL) {
         fx->kind = 1;
-        /* device: carry temp across a store, refused 2026-11-02 */
-        b = src->b2;
+        fx->f2 = src->b2;
         fx->f3 = 1;
-        fx->f2 = b;
         fx->f0C = src->b1;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", func_800D942C);
-#endif
 
 typedef struct {
     u8 b[8];
@@ -454,9 +446,9 @@ extern ShlVecRaw D_800B5558;
 /* Allocates a transient effect carrying the source effect type and owner.
  * Places its display 0x64 scaled units forward of D_800B5558 using current aim and player yaw.
  * Called at timer 9 of the attached effect. */
-/* Proposed Shl09_spawn_forward_effect; deferred because the rename selects lint that needs a body edit. */
+/* FUNCTIONAL: functest shl_09_func_800D947C; identical only with a local word/halfword union and the one-use hw, a form no ruling covers (docs/hard-m7-retry20c.md). */
 #ifdef NON_MATCHING
-void func_800D947C(ShlSrc *rec) {
+void Shl09_spawn_forward_effect(ShlSrc *rec) {
     s16 out[3];
     union {
         ShlVecRaw raw;
@@ -467,7 +459,6 @@ void func_800D947C(ShlSrc *rec) {
         s16 h[6];
     } acc;
     StgFx *fx;
-    u8 b2;
     s32 hw;
 
     src.raw = D_800B5558;
@@ -478,10 +469,8 @@ void func_800D947C(ShlSrc *rec) {
     fx = (StgFx *)func_80031598();
     if (fx != NULL) {
         fx->kind = 1;
-        /* device: carry temp across a store, refused 2026-11-02 */
-        b2 = rec->b2;
+        fx->f2 = rec->b2;
         fx->f3 = 2;
-        fx->f2 = b2;
         fx->f0C = rec->b1;
         hw = acc.h[1];
         *(s16 *)((u8 *)fx + 0x90) = hw; /* PS1-layout */
@@ -492,7 +481,7 @@ void func_800D947C(ShlSrc *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", func_800D947C);
+INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", Shl09_spawn_forward_effect);
 #endif
 
 

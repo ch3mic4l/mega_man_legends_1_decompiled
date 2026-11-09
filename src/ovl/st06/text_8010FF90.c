@@ -465,8 +465,7 @@ void func_80110CFC(StgRec *r) {
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, (u8 *)r + 3); /* PS1-layout */
     r->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f32C = 0x5E;
     *(u32 *)((u8 *)r + 0x330) = 0; /* PS1-layout: a word over f330 and f332 */
     *(u32 *)((u8 *)r + 0x334) = 0; /* PS1-layout */

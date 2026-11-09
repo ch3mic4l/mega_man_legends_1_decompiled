@@ -664,14 +664,13 @@ StgPos *func_801074F0(StgPos *out, s32 yaw, s16 x, s16 y, s16 z) {
     return out;
 }
 
-/* The same function as st09's func_8010ABFC (identical asm: tools/families.py). */
-#ifdef NON_MATCHING
+/* Takes a record from func_80031518; if there is one it becomes a kind-3 effect at rec's position raised by 0x3C, with f64 from rec->f56.
+ * Calls func_8002FEA4(rec, 0x6E, 0, 0) and func_8001A050(0xB2, &rec->pos) with rec's pos and fix restored from pos2 and fix2.
+ * Returns whether a record was taken. The same function as st09's func_8010ABFC (identical asm: tools/families.py). */
 s32 func_801075D0(StgRec *rec) {
     u8 *obj;
     StgMove *r;
     StgMove *m;
-    /* u16 kept: widening `f56` to s32/u32 gives 1 differing line (formlint) */
-    u16 f56;
 
     obj = func_80031518();
     if (obj != NULL) {
@@ -686,20 +685,15 @@ s32 func_801075D0(StgRec *rec) {
         m->fix.x = (s32)((u32)m->pos.x << 0x10);
         m->fix.y = (s32)((u32)m->pos.y << 0x10);
         m->fix.z = (s32)((u32)m->pos.z << 0x10);
-        /* device: carry temp across a store, refused 2026-11-02 */
-        f56 = rec->f56;
+        *(u16 *)(obj + 0x64) = rec->f56; /* PS1-layout */
         *(u32 *)(obj + 0x9C) = 0x20; /* PS1-layout */
         *(u32 *)(obj + 0xA0) = 0x10; /* PS1-layout */
-        *(u16 *)(obj + 0x64) = f56; /* PS1-layout */
         r->pos = r->pos2;
         r->fix = r->fix2;
         func_8001A050(0xB2, &r->pos);
     }
     return obj != NULL;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801075D0);
-#endif
 
 typedef struct {
     u8 b[8];

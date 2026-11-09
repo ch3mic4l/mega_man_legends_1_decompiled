@@ -55,6 +55,8 @@ void functest_shl_09_func_800D947C(void);
 void functest_st17_func_80102A44(void);
 void functest_st17_func_801069BC(void);
 void functest_st0d_func_80109498(void);
+void functest_st0a_Stg_rowtab_create(void);
+void functest_st0b_Stg_rowtab_create(void);
 void functest_st0d_Stg_rowtab_create(void);
 void functest_st1d_func_80111C1C(void);
 void functest_st17_func_80102974(void);
@@ -315,6 +317,7 @@ static const struct {
     {"func_8002C8CC", functest_func_8002C8CC},
     {"Pool_free_below_entry_area", functest_Pool_free_below_entry_area},
     {"func_8001E968", functest_func_8001E968},
+    {"func_8001F070", functest_func_8001F070},
     {"func_8001EC0C", functest_func_8001EC0C},
     {"func_8004A060", functest_func_8004A060},
     {"func_800477A0", functest_func_800477A0},
@@ -635,6 +638,8 @@ static const struct {
     {"st0b_func_80115780", functest_st0b_func_80115780},
     {"st0d_func_8010B29C", functest_st0d_func_8010B29C},
     {"st0b_func_80115BCC", functest_st0b_func_80115BCC},
+    {"st0a_func_80109364", functest_st0a_func_80109364},
+    {"st0b_func_8011602C", functest_st0b_func_8011602C},
     {"st0d_func_8010B6E8", functest_st0d_func_8010B6E8},
     {"st0b_func_80113324", functest_st0b_func_80113324},
     {"st1a_Stg_actor_init", functest_st1a_Stg_actor_init},
@@ -1083,6 +1088,7 @@ static const struct {
     {"st06_func_8011146C", functest_st06_func_8011146C},
     {"st14_func_8010EB70", functest_st14_func_8010EB70},
     {"st17_func_8010D6EC", functest_st17_func_8010D6EC},
+    {"st14_func_80107440", functest_st14_func_80107440},
 
     {"st0d_func_80102168", functest_st0d_func_80102168},
     {"st0d_func_80102B14", functest_st0d_func_80102B14},
@@ -1178,6 +1184,7 @@ static const struct {
     {"st04_func_80107C24", functest_st04_func_80107C24},
     {"st0b_func_8010DB7C", functest_st0b_func_8010DB7C},
     {"st04_func_801067A8", functest_st04_func_801067A8},
+    {"st04_func_8010967C", functest_st04_func_8010967C},
     {"st1d_func_8010B988", functest_st1d_func_8010B988},
     {"st1d_func_8010ADCC", functest_st1d_func_8010ADCC},
     {"st1d_func_8010CDE4", functest_st1d_func_8010CDE4},
@@ -1234,6 +1241,8 @@ static const struct {
     {"st17_func_80102D3C", functest_st17_func_80102D3C},
     {"st17_func_801050C8", functest_st17_func_801050C8},
     {"st17_Stg_rowtab_create", functest_st17_Stg_rowtab_create},
+    {"st0a_Stg_rowtab_create", functest_st0a_Stg_rowtab_create},
+    {"st0b_Stg_rowtab_create", functest_st0b_Stg_rowtab_create},
     {"st0d_Stg_rowtab_create", functest_st0d_Stg_rowtab_create},
     {"st1d_func_80111C1C", functest_st1d_func_80111C1C},
     {"st17_func_80102974", functest_st17_func_80102974},

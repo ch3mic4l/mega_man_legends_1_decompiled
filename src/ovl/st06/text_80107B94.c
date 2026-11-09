@@ -303,8 +303,7 @@ void func_80108394(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f54 = 0;
     obj->f58 = 0;
@@ -872,8 +871,7 @@ void Stg_near_actor_init(StgRec *actor) {
         actor->f158 = 0x2000200;
         size_b = 0x200;
     }
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)actor + 0x15C) = size_b; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(actor, size_b, 0);
     actor->f15E = 0x4210;
     sub->flags = 2;
     sub->f8 = 0;
@@ -2136,15 +2134,13 @@ void func_8010BE28(StgRec *obj) {
 /* A set-up step of a stage object: flag bit 1, the bank wrapper func_8002F9C4, the draw words (+0x158 = 0x02000200, +0x15C = 0x200, +0x15E = 0x4210), the heading
  * kept but the x and z angles cleared, the 16.16 position (fix) from the halfword position, the copies pos2, fix2 (x and y only) and rot2, the words +0x78 and +0x10
  * and the halfwords +0x44..+0x50 cleared, +0x64 = 0x80, the animation of the byte +0x0E (func_800322A8), +0x0D = 0 and the next mode (+8). */
-#ifdef NON_MATCHING
 void func_8010BE64(StgRec *r) {
     StgMove *m = (StgMove *)r;
 
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, 0);
     r->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
     m->rot.x = 0;
     m->rot.z = 0;
@@ -2177,9 +2173,6 @@ void func_8010BE64(StgRec *r) {
     r->f0D = 0;
     r->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_8010BE64);
-#endif
 
 /* When D_800B5334 equals this record: clears D_800B5334, clears the mask 0x02 of the player's f00,
  * ORs the player's fBD with 0x80, calls Camera_move_start_scene_hold with the vector (f180[0] vx,
@@ -2233,34 +2226,34 @@ extern u8 D_80125158[];
 /* Initialisation: sets bit 1 (mask 0x2) of f00, calls func_8002F9C4(rec, 0), sets f10 to the address of D_80125158, f158 = 0x02000200, the word
  * at +0x15C = 0x200 and f15E = 0x4210, and zeroes rot.x, rot.z, f78, f44, f46, f48, f4C, f4E and f50. fix is pos shifted left 16 and the saved
  * copies pos2, rot2 and fix2 are made from pos, rot and fix. f64 = 0x80. Then it calls func_800322A8(rec, f0E, 0), clears f0D and adds 1 to f08. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010C0F4(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
 
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
-    rec->f10 = PS1_A(D_80125158); /* stored before f158: the order the original schedules */
+    rec->f10 = PS1_A(D_80125158);
     rec->f158 = 0x02000200;
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     m->rot.x = 0;
     m->rot.z = 0;
     rec->f78 = 0;
     rec->f44 = 0;
     rec->f46 = 0;
+    /* m->pos.x and m->pos.y are read again for pos2, not cached: a local changes 60 / 38 differing lines, 280 -> 276 B */
     m->fix.x = (s32)((u32)m->pos.x << 16);
     m->fix.y = (s32)((u32)m->pos.y << 16);
-    m->pos2.y = (u16)m->pos.y;
+    m->pos2.y = m->pos.y;
     rec->f15E = 0x4210;
+    /* m->pos.z read again for pos2, not cached: a local changes 35 differing lines, 280 -> 276 B */
     m->fix.z = (s32)((u32)m->pos.z << 16);
-    m->pos2.z = (u16)m->pos.z;
-    m->rot2.x = (u16)m->rot.x;
-    m->rot2.y = (u16)m->rot.y;
-    m->rot2.z = (u16)m->rot.z;
+    m->pos2.z = m->pos.z;
+    m->rot2.x = m->rot.x;
+    m->rot2.y = m->rot.y;
+    m->rot2.z = m->rot.z;
     m->fix2.x = m->fix.x;
     m->fix2.y = m->fix.y;
     m->fix2.z = m->fix.z;
-    m->pos2.x = (u16)m->pos.x;
+    m->pos2.x = m->pos.x;
     rec->f48 = 0;
     rec->f4C = 0;
     rec->f4E = 0;
@@ -2268,11 +2261,8 @@ void func_8010C0F4(StgRec *rec) {
     rec->f64 = 0x80;
     func_800322A8((u8 *)rec, (s8)rec->f0E, 0);
     rec->f0D = 0;
-    rec->f08 = (u8)(rec->f08 + 1);
+    rec->f08 = rec->f08 + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_8010C0F4);
-#endif
 
 /* Sets f56 to (f56 + delta) & 0xFFF with delta = func_80031D5C(D_8012BA08, f56, f64) as an s16.
  * When delta is 0 and func_8003A13C() is 0: calls func_80063BC8(&pos, 3, 0, f0C) and
@@ -2338,14 +2328,12 @@ void func_8002F9EC(u8 *, u8 *);
 /* When f08 is 0: ORs f00 with 2, calls func_8002F9EC(h, 0), sets f158 = 0x02000200, the word at
  * +0x15C = 0x200 and f15E = 0x4210, calls func_800322A8(h, 0, 0), increments f08 and returns.
  * Otherwise copies pos to pos2, fix to fix2 and rot to rot2, then calls func_80032488(h). */
-#ifdef NON_MATCHING
 void func_8010C408(StgFx *h) {
     if (((StgRec *)h)->f08 == 0) {
         ((StgRec *)h)->f00 |= 2;
         func_8002F9EC((u8 *)h, (u8 *)0);
         ((StgRec *)h)->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)h + 0x15C) = 0x200; /* PS1-layout; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
+        STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0);
         ((StgRec *)h)->f15E = 0x4210;
         func_800322A8((u8 *)h, 0, 0);
         ((StgRec *)h)->f08 = ((StgRec *)h)->f08 + 1;
@@ -2356,9 +2344,6 @@ void func_8010C408(StgFx *h) {
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     func_80032488(h);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_8010C408);
-#endif
 
 /* Copies pos to pos2 (8 bytes), fix x, y and z to fix2 and the word f28 to fix2.w, and rot to rot2
  * (8 bytes). Calls the handler D_80125168[f03] with (r, f28), then, when the mask 0x02 of f00 is
@@ -2395,8 +2380,7 @@ void func_8010C5C4(StgRec *r) {
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
     r->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout; word store over the halfword pair, f15E is written next; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
     r->f78 = PS1_A(D_80125178);
     h = func_80048E6C((u8 *)r);

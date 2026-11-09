@@ -6,7 +6,7 @@
 #include "ovl/shlrec.h"
 #include <stdlib.h>
 #include <string.h>
-void shl_09__func_800D947C(ShlSrc *rec);
+void shl_09__Shl09_spawn_forward_effect(ShlSrc *rec);
 extern u8 D_800B5558[];
 extern s16 D_800B5206[];
 #define REC 0x1a0000u
@@ -64,7 +64,7 @@ void functest_shl_09_func_800D947C(void) {
             }
         }
         memcpy(initial, ps1ram, PS1_RAM_SIZE); step = 0;
-        shl_09__func_800D947C((ShlSrc *)r);
+        shl_09__Shl09_spawn_forward_effect((ShlSrc *)r);
         FT_CHECK(step == 4);
         FT_CHECK(memcmp(fx, want, FXSIZE) == 0);
         memcpy(fx, initial + FX, FXSIZE);

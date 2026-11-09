@@ -390,8 +390,7 @@ void func_80111EE4(StgRec *r) {
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, 0);
     r->f158 = 0x021A021A;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x21A; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(r, 0x21A, 0);
     r->f15E = 0x4210;
     r->sub.flags = 2;
     *(u32 *)&r->sub.f4 = 0; /* PS1-layout */
@@ -759,7 +758,6 @@ void func_8011283C(StgRec *r, s32 param2) {
 /* Initialises the record: f56 = 0x12C, f64 = 0x80, f54, f58, f44, f46, f48, f6E, fB0, fB2, f78 = 0, ORs 2 into f00,
  * func_8002F9C4(record, 0), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, f10 = &D_801253C4, pos.y =
  * func_80048E6C(record) and f20 = pos.y << 16, func_800322A8(record, 0, 0), f09 = 0. */
-#ifdef NON_MATCHING
 void func_801129A4(StgRec *r) {
     s32 t;
 
@@ -773,8 +771,7 @@ void func_801129A4(StgRec *r) {
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, 0);
     r->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
     r->f78 = 0;
     t = func_80048E6C((u8 *)r);
@@ -787,9 +784,6 @@ void func_801129A4(StgRec *r) {
     func_800322A8((u8 *)r, 0, 0);
     r->f09 = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", func_801129A4);
-#endif
 
 /* The same function as st04's func_8010528C (identical asm: tools/families.py). */
 /* When this record is the player's target (D_800B5334), sets f64 from its turn toward the player, clears the player's f184 and
@@ -851,26 +845,26 @@ extern u8 D_801253F8[];
 /* Initialisation: sets bit 1 (mask 0x2) of f00, calls func_8002F9C4(rec, 0), sets f10 to the address of D_801253F8, f158 = 0x02000200, the word
  * at +0x15C = 0x200 and f15E = 0x4210, and zeroes rot.x, rot.z, f78, f44, f46, f48, f4C, f4E, f50 and f09. fix is pos shifted left 16 and the saved
  * copies pos2, rot2 and fix2 are made from pos, rot and fix. f64 = 0x80. Then it calls func_800322A8(rec, f0E, 0), clears f0D and adds 1 to f08. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80112C9C(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
 
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
-    rec->f10 = PS1_A(D_801253F8); /* stored before f158: the order the original schedules */
+    rec->f10 = PS1_A(D_801253F8);
     rec->f158 = 0x02000200;
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E; the word store then the overlapping f15E store, as in func_80112F34 */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     m->rot.x = 0;
     m->rot.z = 0;
     rec->f78 = 0;
     rec->f44 = 0;
     rec->f46 = 0;
-    m->fix.x = (s32)((u32)m->pos.x << 16); /* pos.x/y/z are read again below (pos2, not a cached local): caching each in a local changes 35-60 lines and shrinks 284 -> 280 B */
+    /* m->pos.x and m->pos.y are read again for pos2, not cached: a local changes 60 / 38 differing lines, 284 -> 280 B */
+    m->fix.x = (s32)((u32)m->pos.x << 16);
     m->fix.y = (s32)((u32)m->pos.y << 16);
     m->pos2.y = m->pos.y;
     rec->f15E = 0x4210;
-    m->fix.z = (s32)((u32)m->pos.z << 16); /* pos.z read twice, not cached: a local changes 35 lines and shrinks 284 -> 280 B */
+    /* m->pos.z read again for pos2, not cached: a local changes 35 differing lines, 284 -> 280 B */
+    m->fix.z = (s32)((u32)m->pos.z << 16);
     m->pos2.z = m->pos.z;
     m->rot2.x = m->rot.x;
     m->rot2.y = m->rot.y;
@@ -889,9 +883,6 @@ void func_80112C9C(StgRec *rec) {
     rec->f0D = 0;
     rec->f08 = rec->f08 + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", func_80112C9C);
-#endif
 
 /* When D_800B5334 equals this record's address: clears D_800B5334, clears mask 0x02 of pl->f00,
  * sets mask 0x80 of pl->fBD, calls Camera_move_start_scene_hold(v, 0x100, func_80031198(player
@@ -943,34 +934,34 @@ void func_80112ED0(StgRec *r) {
  * D_801253F8, f158 = 0x02000200, the word at +0x15C = 0x200 and f15E = 0x4210, and zeroes rot.x, rot.z, f78, f44, f46, f48, f4C, f4E and f50. fix is
  * pos shifted left 16 and pos2, rot2 and fix2 are made from pos, rot and fix. f64 = 0x80. Then it calls func_800322A8(rec, f0E, 0), clears f0D and
  * adds 1 to f08. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80112F34(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
 
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
-    rec->f10 = PS1_A(D_801253F8); /* stored before f158: the order the original schedules */
+    rec->f10 = PS1_A(D_801253F8);
     rec->f158 = 0x02000200;
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     m->rot.x = 0;
     m->rot.z = 0;
     rec->f78 = 0;
     rec->f44 = 0;
     rec->f46 = 0;
+    /* m->pos.x and m->pos.y are read again for pos2, not cached: a local changes 60 / 38 differing lines, 280 -> 276 B */
     m->fix.x = (s32)((u32)m->pos.x << 16);
     m->fix.y = (s32)((u32)m->pos.y << 16);
-    m->pos2.y = (u16)m->pos.y;
+    m->pos2.y = m->pos.y;
     rec->f15E = 0x4210;
+    /* m->pos.z read again for pos2, not cached: a local changes 35 differing lines, 280 -> 276 B */
     m->fix.z = (s32)((u32)m->pos.z << 16);
-    m->pos2.z = (u16)m->pos.z;
-    m->rot2.x = (u16)m->rot.x;
-    m->rot2.y = (u16)m->rot.y;
-    m->rot2.z = (u16)m->rot.z;
+    m->pos2.z = m->pos.z;
+    m->rot2.x = m->rot.x;
+    m->rot2.y = m->rot.y;
+    m->rot2.z = m->rot.z;
     m->fix2.x = m->fix.x;
     m->fix2.y = m->fix.y;
     m->fix2.z = m->fix.z;
-    m->pos2.x = (u16)m->pos.x;
+    m->pos2.x = m->pos.x;
     rec->f48 = 0;
     rec->f4C = 0;
     rec->f4E = 0;
@@ -978,11 +969,8 @@ void func_80112F34(StgRec *rec) {
     rec->f64 = 0x80;
     func_800322A8((u8 *)rec, (s8)rec->f0E, 0);
     rec->f0D = 0;
-    rec->f08 = (u8)(rec->f08 + 1);
+    rec->f08 = rec->f08 + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", func_80112F34);
-#endif
 
 /* f56 = (f56 + func_80031D5C(D_8012BA70, f56, f64)) & 0xFFF. When that return value is 0 and
  * func_8003A13C() is 0: func_80063BC8(record pos, 3, 0, f0C), func_800322A8(record, 8, 0), f09 =

@@ -317,10 +317,8 @@ void Shl_update_effect_contact(ShlFxRec *rec, s32 flags) {
 
 /* Takes a record from func_80031618; if there is one: kind = 5, f2 = 0x80, f3 = 2, f0C = 1, f0E = 1,
  * f0D = Shl_ending_effect_variants[fD0 of the SHL record], and the 8 bytes at +0x14 of the SHL record are copied to its f38. */
-#ifdef NON_MATCHING
 void Shl_spawn_ending_effect(u8 *rec) {
     StgFx *fx;
-    u32 variant;
 
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
@@ -328,13 +326,8 @@ void Shl_spawn_ending_effect(u8 *rec) {
         fx->f2 = 0x80;
         fx->f3 = 2;
         fx->f0C = 1;
-        /* device: carry temp across a store, refused 2026-11-02 */
-        variant = Shl_ending_effect_variants[((ShlFxRec *)rec)->tail.alternate];
+        fx->f0D = Shl_ending_effect_variants[((ShlFxRec *)rec)->tail.alternate];
         fx->f0E = 1;
-        fx->f0D = variant;
         memcpy(&fx->f38, rec + 0x14, 8);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/shl_0b/nonmatchings/text", Shl_spawn_ending_effect);
-#endif

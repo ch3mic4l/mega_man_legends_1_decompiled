@@ -98,14 +98,14 @@ void Shl08_initialize_homing_shot(StgRec *rec) {
     func_8001A050(0x12D, &rec->pos);
 }
 
-void func_800D8F0C(ShlSrc *src);
+void Shl08_spawn_impact(ShlSrc *src);
 void func_800D8F98(StgRec *rec);
 extern s8 D_800B56E6;
 /* Proposed Shl08_speed_scales; deferred with the body-edit lint rollback. */
 extern u16 D_800D90D8[];
 
 /* Per frame. When func_80037694(rec, 0x20) is nonzero or f7C is nonzero: func_80031930(rec),
- * Nearobj_mask_clear(f0D) if f03 >= 0x80, then func_800D8F0C(rec) (no return; execution
+ * Nearobj_mask_clear(f0D) if f03 >= 0x80, then Shl08_spawn_impact(rec) (no return; execution
  * continues). Then fix2/pos2 = fix/pos and the history slots at +0xD4..+0xEC shift by one (each
  * copied from the one before it, +0xD4 = pos). If f0B (post-decrement) was nonzero: when f03 >=
  * 0x80, with the word at +0xBC or fC0 nonzero it takes the vector (fBC, fBE, fC0) - pos (all three
@@ -127,14 +127,14 @@ void func_800D8AE0(StgRec *rec) {
     SVECTOR out;
     u8 *e;
     s32 scale;
-    u16 x, y, z; /* each loaded halfword is held for both of its stores: re-reading pos.x costs an extra load */
+    u32 x, y, z; /* each loaded halfword is held for both of its stores: re-reading pos.x costs an extra load */
 
     if (func_80037694((u8 *)rec, 0x20) != 0 || rec->f7C != 0) {
         func_80031930((u8 *)rec);
         if (rec->f03 >= 0x80) {
             Nearobj_mask_clear(rec->f0D);
         }
-        func_800D8F0C((ShlSrc *)rec);
+        Shl08_spawn_impact((ShlSrc *)rec);
     }
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -146,6 +146,7 @@ void func_800D8AE0(StgRec *rec) {
     e = (u8 *)rec + 0x88; /* PS1-layout */
     if (rec->f0B-- != 0) {
         if (rec->f03 >= 0x80) {
+            /* fC0 is read at each use (cached in a local: 24 differing lines, 856 -> 864 B) */
             if ((*(u32 *)((u8 *)rec + 0xBC) /* PS1-layout */ | (u32)rec->fC0) != 0) {
                 v.vx = rec->fBC - rec->pos.x;
                 v.vy = rec->fBE - rec->pos.y;
@@ -215,29 +216,21 @@ void func_800D8E38(StgRec *rec) {
  * D_800B56E4, the position from the caller's halfwords 0x14, 0x16 and 0x18. */
 /* Allocates an impact effect at the source position after shot contact.
  * D_800D90F0 selects the effect variant using D_800B56E4. */
-/* Proposed Shl08_spawn_impact; deferred because the rename selects lint that needs a body edit. */
-#ifdef NON_MATCHING
-void func_800D8F0C(ShlSrc *src) {
+void Shl08_spawn_impact(ShlSrc *src) {
     StgFx *fx;
-    u8 b;
 
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 5;
         fx->f2 = 0x80;
         fx->f3 = 2;
-        /* device: carry temp across a store, refused 2026-11-02 */
-        b = D_800D90F0[D_800B56E4];
+        fx->f0D = D_800D90F0[D_800B56E4];
         fx->f0E = 1;
-        fx->f0D = b;
         fx->f38.x = src->h14;
         fx->f38.y = src->h16;
         fx->f38.z = src->h18;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/shl_08/nonmatchings/text", func_800D8F0C);
-#endif
 
 /* A 0x20-byte slot of the line buffer func_8002D4B8 hands out: a shaded 3D line (LINE_G2 code 0x52) from one position to the next, the two z
  * values packed in one word and a texture-page word (PS1-layout, 0x20 bytes). */

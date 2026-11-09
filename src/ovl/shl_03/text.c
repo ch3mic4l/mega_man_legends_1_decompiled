@@ -107,7 +107,7 @@ void Shl03_initialize_shot(u8 *record) {
 
 #include "distbyte.h"
 
-void func_800D8C6C(u8 *rec);
+void Shl03_spawn_impact(u8 *rec);
 void Shl_spawn_trail_effect(ShlSrc *src);
 
 /* Updates an accelerating shot, its motion history and alternating display size.
@@ -127,7 +127,7 @@ void Shl03_update_shot(u8 *record) {
     s32 previous_age;
 
     if (func_80037694(record, 0x20) != 0 || shot->f7C != 0) {
-        func_800D8C6C(record);
+        Shl03_spawn_impact(record);
         func_800398F8(0x14, 0x64, 0xFA0, ((ShlFlightHead *)record)->position.coords); /* a real s16[4]: the callee indexes pos[1] and pos[2] */
         func_80031930(record);
         return;
@@ -179,27 +179,19 @@ extern u8 D_800D8E2C[];
  * D_800D8E2C[D_800B56BC], f0E = 1, and 8 bytes at rec + 0x14 are copied to f38. */
 /* Allocates an impact effect at the shot position when contact ends its flight.
  * D_800D8E2C selects the effect variant using the player's selected level. */
-/* Proposed Shl03_spawn_impact; deferred because the rename selects lint that needs a body edit. */
-#ifdef NON_MATCHING
-void func_800D8C6C(u8 *rec) {
+void Shl03_spawn_impact(u8 *rec) {
     StgFx *fx;
-    u8 b;
 
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 5;
         fx->f2 = 0x80;
         fx->f3 = 2;
-        /* device: carry temp across a store, refused 2026-11-02 */
-        b = D_800D8E2C[D_800B56BC];
+        fx->f0D = D_800D8E2C[D_800B56BC];
         fx->f0E = 1;
-        fx->f0D = b;
         memcpy(&fx->f38, rec + 0x14, 8);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/shl_03/nonmatchings/text", func_800D8C6C);
-#endif
 
 /* Spawns an effect record (kind 1, f2 0x83, f3 1) when the allocator has a free one, copying the caller's halfwords 0x14, 0x16 and
  * 0x18 into its f1C, f1E and f20. */

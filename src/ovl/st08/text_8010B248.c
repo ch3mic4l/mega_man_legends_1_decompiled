@@ -1999,24 +1999,20 @@ void func_8010E520(StgRec *r) {
 }
 
 /* Takes a record from func_80031734; when there is one it gets f03 = 2, f00 and f02 copied from this record, f38 copied with y lowered by 0x50, f09 = 0, f0B = 0 and the word at +0x44 = this record's PS1 address, then func_8002F9C4(new, new + 3). In that case this record also gets f03 = 1, func_8002F9C4(rec, rec + 3), the eight words at +0x18 set to the identity and RotMatrixY((s8)f0F * 64), f09 = 0. */
-#ifdef NON_MATCHING
 void func_8010E6C4(StgRec *r) {
     StgRec *child;
 
     child = (StgRec *)func_80031734();
     if (child != NULL) {
-        /* device: carry temp across a store, refused 2026-11-02 */
-        u8 f00 = r->f00;
-
+        child->f00 = r->f00;
         child->f03 = 2;
-        child->f00 = f00;
         child->f02 = r->f02;
         child->f38 = r->f38;
-        child->f38.y = (s16)(r->f38.y - 0x50);
+        child->f38.y = r->f38.y - 0x50;
         child->f09 = 0;
         child->f0B = 0;
         *(u32 *)((u8 *)child + 0x44) = PS1_A(r); /* PS1-layout */
-        func_8002F9C4((u8 *)child, (u8 *)child + 3); /* PS1-layout */
+        func_8002F9C4((u8 *)child, &child->f03);
         r->f03 = 1;
         /* PS1-layout: +0x3, +0x1C, +0x20, +0x24, +0x28, +0x2C, +0x30, +0x34, +0xF, +0x18 */
         func_8002F9C4((u8 *)r, (u8 *)r + 3);
@@ -2032,9 +2028,6 @@ void func_8010E6C4(StgRec *r) {
         r->f09 = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010E6C4);
-#endif
 
 /* Sets the eight words at +0x18 to the identity (0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0), then RotMatrixZ((s16)D_80114190[f0B & 7] >> 2) and RotMatrixY(f0B << 6). */
 void func_8010E79C(StgRec *r) {
