@@ -2052,7 +2052,7 @@ void func_8010BF50(ObjHdr *h) {
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     sub = (s16 *)&((StgRec *)h)->sub;
-    ((StgRec *)h)->fAD = (u8)((StgRec *)h)->fAC;
+    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
     switch (((StgRec *)h)->f08) {
     case 0:
         func_8010C1C8((StgRec *)h, sub);
