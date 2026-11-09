@@ -851,7 +851,7 @@ void Stg_near_actor_step(StgRec *actor) {
         PS1_FN(StgFn, D_80131B9C[actor->f09])(actor);
         if (!(actor->f0D & 0x20)) {
             ground_y = func_80048E6C((u8 *)actor);
-            *(s16 *)((u8 *)actor + 0x16) = ground_y; /* PS1-layout */
+            actor->pos.y = ground_y;
             actor->f20 = (u32)ground_y << 0x10;
         }
         anim = actor->fAC;
@@ -2067,7 +2067,7 @@ void func_8010BF50(ObjHdr *h) {
             case 0x50:
             case 0x7D:
             case 0x3C:
-                *(s16 *)((u8 *)h + 0x34A) = 1; /* PS1-layout: the original stores through the record base, not the sub pointer */
+                STG_SET_BYTE_PAIR(((StgRec *)h)->sub.f2, ((StgRec *)h)->sub.cnt, 1, 0); /* the original stores through the record base, not the sub pointer */
                 break;
             case 0x382:
             case 0x320:
