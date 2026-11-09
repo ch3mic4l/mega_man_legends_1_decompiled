@@ -1053,7 +1053,7 @@ extern u32 D_8008CE84;
 void func_80013420(void);
 void func_80012F78(void (*fn)(void));
 void func_800665E8(void);
-void Cd_enqueue_2(s32 arg0, s32 arg1, s32 arg2);
+void Cd_enqueue_2(s32 file, s32 routine, s32 extra);
 
 /* A two-question step of the START screen (a step routine through D_8008DBB0, state word `state_word`, sub-step in byte 1; the status strip is drawn each frame): sub-step 0 opens
  * the first message (D_8008CE78); 1 waits for its answer (D_80098A58 bit 30): answer 0 opens the second message (D_8008CE84), any other answer ends the screen (state word = 0);

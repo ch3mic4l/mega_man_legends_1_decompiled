@@ -752,9 +752,8 @@ def test_scan_unit_and_classify(tmp_path, monkeypatch):
     assert uf.def_line(tmp_path, ["src/st14/game.c"], "Absent", "src/st14/game.c") == "src/st14/game.c"
 
 
-def test_sp_helpers_are_the_five():
-    assert uf.SP_HELPERS == {("main", "func_80017618"), ("main", "func_80017668"), ("st14", "func_8010D984"),
-                             ("st14", "func_8010D9F8"), ("st13", "func_8010D9F8")}
+def test_sp_helpers_are_the_three():
+    assert uf.SP_HELPERS == {("st14", "func_8010D984"), ("st14", "func_8010D9F8"), ("st13", "func_8010D9F8")}
 
 
 def test_counts_and_table():

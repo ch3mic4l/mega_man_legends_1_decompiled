@@ -145,14 +145,14 @@ void func_80102FD8(ObjHdr *hdr) {
 
 /* f158 = 0x02000200, the word at f15C = 0x42100200, f00 |= 2, func_8002F9C4(rec, 0), func_800322A8(rec, 1, 0), f09 += 1. */
 #ifdef NON_MATCHING
-void func_80103014(StgRec *arg0) {
-    arg0->f158 = 0x02000200;
+void func_80103014(StgRec *rec) {
+    rec->f158 = 0x02000200;
     /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout */
-    arg0->f00 = arg0->f00 | 2;
-    func_8002F9C4((u8 *)arg0, 0);
-    func_800322A8((u8 *)arg0, 1, 0);
-    arg0->f09 = arg0->f09 + 1;
+    *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout */
+    rec->f00 = rec->f00 | 2;
+    func_8002F9C4((u8 *)rec, 0);
+    func_800322A8((u8 *)rec, 1, 0);
+    rec->f09 = rec->f09 + 1;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80102D3C", func_80103014);

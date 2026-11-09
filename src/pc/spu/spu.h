@@ -101,6 +101,16 @@ int pc_spu_voice_set(int v, const PcSpuVoice *p);
 void pc_spu_key_on(u32 mask);
 void pc_spu_key_off(u32 mask);
 
+/* A test hook: observer(on, mask) runs at the top of every pc_spu_key_on (on = 1) and pc_spu_key_off (on = 0) with the mask
+ * as asked (bits 24..31 cleared), before any voice changes, as the KON/KOFF registers would see it. NULL (the default) turns it
+ * off; pc_spu_reset leaves it set. pc_sndtest --replay uses it to print the key masks per sequencer tick. */
+typedef void (*PcSpuKeyObserver)(int on, u32 mask);
+void pc_spu_observe_keys(PcSpuKeyObserver observer);
+
+/* The registers voice v holds as programmed (start rounded down as pc_spu_voice_set stores it), set = PC_SPU_SET_ALL. 0, or -1 for
+ * a bad voice. pc_sndtest --replay reads what an SE key on programmed. */
+int pc_spu_voice_regs(int v, PcSpuVoice *p);
+
 /* The state of voice v; a bad voice gives all zero. */
 PcSpuVoiceState pc_spu_voice_state(int v);
 

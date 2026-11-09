@@ -218,6 +218,15 @@ int pc_spu_voice_set(int v, const PcSpuVoice *p) {
     return 0;
 }
 
+/* One bit per voice: the mask the observer sees. */
+#define PC_SPU_VOICE_BITS ((1u << PC_SPU_VOICES) - 1u)
+
+static PcSpuKeyObserver key_observer;
+
+void pc_spu_observe_keys(PcSpuKeyObserver observer) {
+    key_observer = observer;
+}
+
 /* Key on: the start address becomes the current address, the counter and the decoder's history start from zero, ENDX clears,
  * the envelope starts its attack from level 0 (psx-spx "KON": "Starts the ADSR Envelope, and automatically initializes ADSR
  * Volume to zero").
@@ -226,6 +235,9 @@ int pc_spu_voice_set(int v, const PcSpuVoice *p) {
 void pc_spu_key_on(u32 mask) {
     int v;
 
+    if (key_observer) {
+        key_observer(1, mask & PC_SPU_VOICE_BITS);
+    }
     for (v = 0; v < PC_SPU_VOICES; v++) {
         SpuVoice *vc = &voices[v];
 
@@ -247,11 +259,23 @@ void pc_spu_key_on(u32 mask) {
 void pc_spu_key_off(u32 mask) {
     int v;
 
+    if (key_observer) {
+        key_observer(0, mask & PC_SPU_VOICE_BITS);
+    }
     for (v = 0; v < PC_SPU_VOICES; v++) {
         if ((mask & (1u << v)) && voices[v].keyed) {
             pc_spu_env_key_off(&voices[v].env);
         }
     }
+}
+
+int pc_spu_voice_regs(int v, PcSpuVoice *p) {
+    if (!voice_ok(v) || p == NULL) {
+        return -1;
+    }
+    *p = voices[v].reg;
+    p->set = PC_SPU_SET_ALL;
+    return 0;
 }
 
 PcSpuVoiceState pc_spu_voice_state(int v) {

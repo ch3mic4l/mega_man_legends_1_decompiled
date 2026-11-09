@@ -35,4 +35,10 @@ extern const u32 pc_missing_lib_count;
 unsigned long pc_missing_func(u32 index);
 unsigned long pc_missing_lib(u32 index);       /* aborts; declared as returning so that a stub tail-calls it */
 
+/* A game function that has C on the PC side but must never run there (a PS1 symbol whose code is a tail of another function, entered
+ * by a stale call: pc_hooks.h and missing.c, pc_hook_stale_tail). Prints the missing-function report, `pc_missing_func: <name> (0x<addr>,
+ * <why>)` with the thread and the return addresses, and aborts, in every mode (MML_PC_MISSING=log too: returning would make up a
+ * result). With a fatal hook installed (a test, runtime.h) the hook gets that line instead. `name` is "<unit>:func_<hex address>". */
+void pc_missing_stop(const char *name, const char *why) __attribute__((noreturn));
+
 #endif /* PC_MISSING_H */

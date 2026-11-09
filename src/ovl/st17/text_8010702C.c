@@ -219,47 +219,37 @@ void func_80107330(u8 *rec, void *cur) {
     cursor->f10 = cursor->fF;
 }
 
-extern u32 D_8011B618[];
-
-/* Clears bytes +4 and +5 of cursor_bytes and sets the word at +8 = D_8011B618[script_index]. */
-#ifdef NON_MATCHING
-void func_80107478(u8 *cursor_bytes, s32 script_index) {
-    u32 word;
-
-    cursor_bytes[4] = 0; /* PS1-layout: fields of the enclosing record */
-    /* device: carry temp across a store, refused 2026-11-02 */
-    word = D_8011B618[script_index];
-    cursor_bytes[5] = 0; /* PS1-layout: fields of the enclosing record */
-    *(u32 *)(cursor_bytes + 8) = word; /* PS1-layout */
-}
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80107478);
-#endif
-
-extern u32 D_8011B63C[];
-
-/* Clears bytes +6 and +7 of cursor_bytes and sets the word at +0xC = D_8011B63C[script_index]. */
-#ifdef NON_MATCHING
-void func_80107498(u8 *cursor_bytes, s32 script_index) {
-    u32 word;
-
-    cursor_bytes[6] = 0; /* PS1-layout: fields of the enclosing record */
-    /* device: carry temp across a store, refused 2026-11-02 */
-    word = D_8011B63C[script_index];
-    cursor_bytes[7] = 0; /* PS1-layout: fields of the enclosing record */
-    *(u32 *)(cursor_bytes + 0xC) = word; /* PS1-layout */
-}
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80107498);
-#endif
-
-/* The script cursors (two text streams) at 0x4 of the sub-record handed to func_801074B8 (PS1-layout, as the setters above). */
+/* The script cursors (two text streams) at 0x4 of the sub-record handed to func_801074B8 and func_80108504 (PS1-layout). */
 typedef struct {
     u8 pad0[4];
     s8 f4, f5, f6, f7;
     u32 f8, fC;
 } StgTxtCur;
 PS1_LAYOUT(StgTxtCur, 0x10);
+
+extern u32 D_8011B618[];
+
+/* Restarts the first text script of the cursor record: index f4 and delay f5
+ * to 0, script address f8 from D_8011B618[script_index]. */
+void func_80107478(u8 *cursor_bytes, s32 script_index) {
+    StgTxtCur *cursor = (StgTxtCur *)cursor_bytes;
+
+    cursor->f4 = 0;
+    cursor->f8 = D_8011B618[script_index];
+    cursor->f5 = 0;
+}
+
+extern u32 D_8011B63C[];
+
+/* Restarts the second text script of the cursor record: index f6 and delay f7
+ * to 0, script address fC from D_8011B63C[script_index]. */
+void func_80107498(u8 *cursor_bytes, s32 script_index) {
+    StgTxtCur *cursor = (StgTxtCur *)cursor_bytes;
+
+    cursor->f6 = 0;
+    cursor->fC = D_8011B63C[script_index];
+    cursor->f7 = 0;
+}
 
 /* Steps two text scripts of record_bytes (first: pointer f8, index f4, wait f5; second: pointer fC, index f6, wait f7). When the wait byte is 0 and the byte at the index is not 0x7E: (a 0x7F byte first resets the index to 0) calls func_8002D320(rec f88, 0x110010 (0x130012 for the second), func_8002D404(byte, 0x33, 0x37, 5)), loads the wait from the next byte and advances the index by 2. A nonzero wait is decremented. */
 void func_801074B8(u8 *obj_bytes, u8 *record_bytes) {
@@ -805,37 +795,27 @@ void func_8010837C(u8 *rec, void *cur) {
 
 extern u32 D_8011B820[];
 
-/* Clears bytes +4 and +5 of cursor_bytes and sets the word at +8 = D_8011B820[script_index]. */
-#ifdef NON_MATCHING
+/* Restarts the first text script of the cursor record: index f4 and delay f5
+ * to 0, script address f8 from D_8011B820[script_index]. */
 void func_801084C4(u8 *cursor_bytes, s32 script_index) {
-    u32 word;
+    StgTxtCur *cursor = (StgTxtCur *)cursor_bytes;
 
-    cursor_bytes[4] = 0; /* PS1-layout: fields of the enclosing record */
-    /* device: carry temp across a store, refused 2026-11-02 */
-    word = D_8011B820[script_index];
-    cursor_bytes[5] = 0; /* PS1-layout: fields of the enclosing record */
-    *(u32 *)(cursor_bytes + 8) = word; /* PS1-layout */
+    cursor->f4 = 0;
+    cursor->f8 = D_8011B820[script_index];
+    cursor->f5 = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_801084C4);
-#endif
 
 extern u32 D_8011B83C[];
 
-/* Clears f06 and f07 of r and sets the word at f0C = D_8011B83C[arg1]. */
-#ifdef NON_MATCHING
-void func_801084E4(StgRec *r, s32 arg1) {
-    u32 word;
+/* Restarts the second text script of the cursor record: index f6 and delay f7
+ * to 0, script address fC from D_8011B83C[script_index]. */
+void func_801084E4(u8 *cursor_bytes, s32 script_index) {
+    StgTxtCur *cursor = (StgTxtCur *)cursor_bytes;
 
-    r->f06 = 0;
-    /* device: carry temp across a store, refused 2026-11-02 */
-    word = D_8011B83C[arg1];
-    r->f07 = 0;
-    *(u32 *)((u8 *)r + 0xC) = word; /* PS1-layout */
+    cursor->f6 = 0;
+    cursor->fC = D_8011B83C[script_index];
+    cursor->f7 = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_801084E4);
-#endif
 
 /* Steps two text scripts of record_bytes (first: pointer f8, index f4, wait f5; second: pointer fC, index f6, wait f7). When the wait byte is 0 and the byte at the index is not 0x7E: (a 0x7F byte first resets the index to 0) calls func_8002D320(rec f88, 0x10000F (0x120011 for the second), func_8002D404(byte, 0x33, 0x37, 5)), loads the wait from the next byte and advances the index by 2. A nonzero wait is decremented. */
 void func_80108504(u8 *obj_bytes, u8 *record_bytes) {
@@ -901,7 +881,7 @@ void func_80108668(ObjHdr *h) {
         obj->f0C = 0;
         obj->f0D = 0;
         func_801084C4(t, 0);
-        func_801084E4((StgRec *)t, 0);
+        func_801084E4(t, 0);
         func_800322A8((u8 *)obj, 3, 0);
         obj->f08 += 1;
         break;
@@ -918,14 +898,14 @@ void func_80108668(ObjHdr *h) {
         goto set_first;
     }
     if (v == 0x55) {
-        func_801084E4((StgRec *)t, 0);
+        func_801084E4(t, 0);
         goto set_second;
     }
     if (v == 0x69) {
 set_first:
-        func_801084E4((StgRec *)t, 1);
+        func_801084E4(t, 1);
     } else if (v == 0x96) {
-        func_801084E4((StgRec *)t, 0);
+        func_801084E4(t, 0);
     } else if (v == 0xA0 || v == 0xAA) {
 set_second:
         func_801084C4(t, 1);
@@ -1029,24 +1009,24 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80108A28);
 void func_8010919C(void *arg0, StgInitA *arg1, s32 arg2);
 void func_801091C4(void *arg0, StgInitB *arg1, s32 arg2);
 
-/* Init: f00 |= 2, func_8002F9C4(arg0, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, fAC = 9, f78 = 0, fAD = 0xFF, the first two halfwords of arg2 = 0, func_8010919C(arg0, arg2, 6), func_801091C4(arg0, arg2, 9), f09 = 0, f08++. */
+/* Init: f00 |= 2, func_8002F9C4(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, fAC = 9, f78 = 0, fAD = 0xFF, the first two halfwords of blk = 0, func_8010919C(rec, blk, 6), func_801091C4(rec, blk, 9), f09 = 0, f08++. */
 #ifdef NON_MATCHING
-void func_80108B28(StgRec *arg0, void *unused, void *arg2) {
-    arg0->f00 |= 0x2;
-    func_8002F9C4((u8 *)arg0, 0);
-    arg0->f158 = 0x02000200;
+void func_80108B28(StgRec *rec, void *unused, void *blk) {
+    rec->f00 |= 0x2;
+    func_8002F9C4((u8 *)rec, 0);
+    rec->f158 = 0x02000200;
     /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
-    arg0->f15E = 0x4210;
-    arg0->fAC = 9;
-    arg0->f78 = 0;
-    arg0->fAD = 0xFF;
-    *(u16 *)arg2 = 0;
-    *(u16 *)((u8 *)arg2 + 2) = 0; /* PS1-layout */
-    func_8010919C(arg0, (StgInitA *)arg2, 6);
-    func_801091C4(arg0, (StgInitB *)arg2, 9);
-    arg0->f09 = 0;
-    arg0->f08 += 1;
+    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout */
+    rec->f15E = 0x4210;
+    rec->fAC = 9;
+    rec->f78 = 0;
+    rec->fAD = 0xFF;
+    *(u16 *)blk = 0;
+    *(u16 *)((u8 *)blk + 2) = 0; /* PS1-layout */
+    func_8010919C(rec, (StgInitA *)blk, 6);
+    func_801091C4(rec, (StgInitB *)blk, 9);
+    rec->f09 = 0;
+    rec->f08 += 1;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80108B28);

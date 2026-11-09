@@ -554,37 +554,37 @@ PS1_LAYOUT(StgScriptCur, 0x14);
  * 0x33, 6)) is called. The previous byte is then updated. The first cursor uses f04, fE, the
  * second f08, f11. */
 void func_801144C8(u8 *rec, void *cur) {
-    StgRec *arg0 = (StgRec *)rec;
-    StgScriptCur *arg1 = (StgScriptCur *)cur;
+    StgRec *obj = (StgRec *)rec;
+    StgScriptCur *sc = (StgScriptCur *)cur;
     s8 idx;
     s8 idx2;
 
-    idx = arg1->fE;
-    if (PS1_P(s8, arg1->f04)[idx + 1] != 0x7E) {
-        if (PS1_P(s8, arg1->f04)[idx + 1] == 0x7F) {
-            arg1->fE = 0;
+    idx = sc->fE;
+    if (PS1_P(s8, sc->f04)[idx + 1] != 0x7E) {
+        if (PS1_P(s8, sc->f04)[idx + 1] == 0x7F) {
+            sc->fE = 0;
         } else {
-            arg1->fE = idx + 1;
+            sc->fE = idx + 1;
         }
     }
-    arg1->fC = PS1_P(u8, arg1->f04)[arg1->fE];
-    if ((s8)arg1->fC != arg1->fD) {
-        func_8002D320(arg0->f88, 0x110010, func_8002D404((s8)arg1->fC, 0x2A, 0x33, 6));
+    sc->fC = PS1_P(u8, sc->f04)[sc->fE];
+    if ((s8)sc->fC != sc->fD) {
+        func_8002D320(obj->f88, 0x110010, func_8002D404((s8)sc->fC, 0x2A, 0x33, 6));
     }
-    arg1->fD = arg1->fC;
-    idx2 = arg1->f11;
-    if (PS1_P(s8, arg1->f08)[idx2 + 1] != 0x7E) {
-        if (PS1_P(s8, arg1->f08)[idx2 + 1] == 0x7F) {
-            arg1->f11 = 0;
+    sc->fD = sc->fC;
+    idx2 = sc->f11;
+    if (PS1_P(s8, sc->f08)[idx2 + 1] != 0x7E) {
+        if (PS1_P(s8, sc->f08)[idx2 + 1] == 0x7F) {
+            sc->f11 = 0;
         } else {
-            arg1->f11 = idx2 + 1;
+            sc->f11 = idx2 + 1;
         }
     }
-    arg1->fF = PS1_P(u8, arg1->f08)[arg1->f11];
-    if ((s8)arg1->fF != arg1->f10) {
-        func_8002D320(arg0->f88, 0x130012, func_8002D404((s8)arg1->fF, 0x2A, 0x33, 6));
+    sc->fF = PS1_P(u8, sc->f08)[sc->f11];
+    if ((s8)sc->fF != sc->f10) {
+        func_8002D320(obj->f88, 0x130012, func_8002D404((s8)sc->fF, 0x2A, 0x33, 6));
     }
-    arg1->f10 = arg1->fF;
+    sc->f10 = sc->fF;
 }
 
 /* Steps the same two script cursors as func_801144C8 (stop at 0x7E, wrap to index 0 at 0x7F), but
@@ -781,10 +781,10 @@ void func_80114B48(void *unused, StgInitB *cursor, s32 script_index) {
     cursor->f08 = D_801326C8[script_index];
 }
 
-/* Steps the two script cursors of arg1 like func_801144C8, but the stop byte is 0x3F instead of
+/* Steps the two script cursors of cur like func_801144C8, but the stop byte is 0x3F instead of
  * 0x7E (0x7F still wraps to 0) and func_8002D404 gets (byte, 0x33, 0x37, 5). A changed byte calls
  * func_8002D320(rec's f88, 0x110010 / 0x130012, ...). */
-void func_80114B70(StgRec *arg0, void *arg1) {
+void func_80114B70(StgRec *rec, void *cur) {
     s8 idx;
     s8 next;
     u8 b;
@@ -792,36 +792,36 @@ void func_80114B70(StgRec *arg0, void *arg1) {
     s8 next2;
     u8 b2;
 
-    idx = (s8)((StgInitA *)arg1)->fE;
-    next = (s8)PS1_P(u8, ((StgInitA *)arg1)->f04)[idx + 1];
+    idx = (s8)((StgInitA *)cur)->fE;
+    next = (s8)PS1_P(u8, ((StgInitA *)cur)->f04)[idx + 1];
     if (next != 0x3F) {
         if (next == 0x7F) {
-            ((StgInitA *)arg1)->fE = 0;
+            ((StgInitA *)cur)->fE = 0;
         } else {
-            ((StgInitA *)arg1)->fE = idx + 1;
+            ((StgInitA *)cur)->fE = idx + 1;
         }
     }
-    b = PS1_P(u8, ((StgInitA *)arg1)->f04)[(s8)((StgInitA *)arg1)->fE];
-    ((StgInitA *)arg1)->fC = b;
-    if ((s8)b != ((StgInitA *)arg1)->fD) {
-        func_8002D320(arg0->f88, 0x110010, func_8002D404((s8)b, 0x33, 0x37, 5));
+    b = PS1_P(u8, ((StgInitA *)cur)->f04)[(s8)((StgInitA *)cur)->fE];
+    ((StgInitA *)cur)->fC = b;
+    if ((s8)b != ((StgInitA *)cur)->fD) {
+        func_8002D320(rec->f88, 0x110010, func_8002D404((s8)b, 0x33, 0x37, 5));
     }
-    ((StgInitA *)arg1)->fD = (s8)((StgInitA *)arg1)->fC;
-    idx2 = (s8)((StgInitB *)arg1)->f11;
-    next2 = (s8)PS1_P(u8, ((StgInitB *)arg1)->f08)[idx2 + 1];
+    ((StgInitA *)cur)->fD = (s8)((StgInitA *)cur)->fC;
+    idx2 = (s8)((StgInitB *)cur)->f11;
+    next2 = (s8)PS1_P(u8, ((StgInitB *)cur)->f08)[idx2 + 1];
     if (next2 != 0x3F) {
         if (next2 == 0x7F) {
-            ((StgInitB *)arg1)->f11 = 0;
+            ((StgInitB *)cur)->f11 = 0;
         } else {
-            ((StgInitB *)arg1)->f11 = idx2 + 1;
+            ((StgInitB *)cur)->f11 = idx2 + 1;
         }
     }
-    b2 = PS1_P(u8, ((StgInitB *)arg1)->f08)[(s8)((StgInitB *)arg1)->f11];
-    ((StgInitB *)arg1)->fF = b2;
-    if ((s8)b2 != ((StgInitB *)arg1)->f10) {
-        func_8002D320(arg0->f88, 0x130012, func_8002D404((s8)b2, 0x33, 0x37, 5));
+    b2 = PS1_P(u8, ((StgInitB *)cur)->f08)[(s8)((StgInitB *)cur)->f11];
+    ((StgInitB *)cur)->fF = b2;
+    if ((s8)b2 != ((StgInitB *)cur)->f10) {
+        func_8002D320(rec->f88, 0x130012, func_8002D404((s8)b2, 0x33, 0x37, 5));
     }
-    ((StgInitB *)arg1)->f10 = (s8)((StgInitB *)arg1)->fF;
+    ((StgInitB *)cur)->f10 = (s8)((StgInitB *)cur)->fF;
 }
 
 extern u32 D_801326D8[];
@@ -1201,41 +1201,41 @@ void func_80115800(void *unused, StgInitB *cursor, s32 script_index) {
     cursor->f08 = D_8013282C[script_index];
 }
 
-/* Steps the two script cursors of arg1 as func_801144C8 does (stop byte 0x7E, 0x7F wraps to index
+/* Steps the two script cursors of cur as func_801144C8 does (stop byte 0x7E, 0x7F wraps to index
  * 0) with func_8002D404(byte, 0x33, 0x37, 5); a changed byte calls func_8002D320(rec's f88,
  * 0x10000F / 0x120011, ...). */
 void func_80115828(u8 *rec, void *cur) {
-    StgRec *arg0 = (StgRec *)rec;
-    StgScriptCur *arg1 = (StgScriptCur *)cur;
+    StgRec *obj = (StgRec *)rec;
+    StgScriptCur *sc = (StgScriptCur *)cur;
     s8 idx;
     s8 idx2;
 
-    idx = arg1->fE;
-    if (PS1_P(s8, arg1->f04)[idx + 1] != 0x7E) {
-        if (PS1_P(s8, arg1->f04)[idx + 1] == 0x7F) {
-            arg1->fE = 0;
+    idx = sc->fE;
+    if (PS1_P(s8, sc->f04)[idx + 1] != 0x7E) {
+        if (PS1_P(s8, sc->f04)[idx + 1] == 0x7F) {
+            sc->fE = 0;
         } else {
-            arg1->fE = idx + 1;
+            sc->fE = idx + 1;
         }
     }
-    arg1->fC = PS1_P(u8, arg1->f04)[arg1->fE];
-    if ((s8)arg1->fC != arg1->fD) {
-        func_8002D320(arg0->f88, 0x10000F, func_8002D404((s8)arg1->fC, 0x33, 0x37, 5));
+    sc->fC = PS1_P(u8, sc->f04)[sc->fE];
+    if ((s8)sc->fC != sc->fD) {
+        func_8002D320(obj->f88, 0x10000F, func_8002D404((s8)sc->fC, 0x33, 0x37, 5));
     }
-    arg1->fD = arg1->fC;
-    idx2 = arg1->f11;
-    if (PS1_P(s8, arg1->f08)[idx2 + 1] != 0x7E) {
-        if (PS1_P(s8, arg1->f08)[idx2 + 1] == 0x7F) {
-            arg1->f11 = 0;
+    sc->fD = sc->fC;
+    idx2 = sc->f11;
+    if (PS1_P(s8, sc->f08)[idx2 + 1] != 0x7E) {
+        if (PS1_P(s8, sc->f08)[idx2 + 1] == 0x7F) {
+            sc->f11 = 0;
         } else {
-            arg1->f11 = idx2 + 1;
+            sc->f11 = idx2 + 1;
         }
     }
-    arg1->fF = PS1_P(u8, arg1->f08)[arg1->f11];
-    if ((s8)arg1->fF != arg1->f10) {
-        func_8002D320(arg0->f88, 0x120011, func_8002D404((s8)arg1->fF, 0x33, 0x37, 5));
+    sc->fF = PS1_P(u8, sc->f08)[sc->f11];
+    if ((s8)sc->fF != sc->f10) {
+        func_8002D320(obj->f88, 0x120011, func_8002D404((s8)sc->fF, 0x33, 0x37, 5));
     }
-    arg1->f10 = arg1->fF;
+    sc->f10 = sc->fF;
 }
 
 /* Per-tick handler: copies pos, fix and rot to pos2, fix2 and rot2 and fAC to fAD, then calls the
@@ -1636,37 +1636,37 @@ void func_801165D4(void *unused, StgInitB *cursor, s32 script_index) {
 /* Steps the two script cursors of cur as func_801144C8 does (stop byte 0x7E, 0x7F wraps to index
  * 0) with func_8002D404(byte, 0x2A, 0x40, 6); a changed byte calls func_8002D320(rec's f88,
  * 0x110010 / 0x130012, ...). */
-void func_801165FC(StgRec *arg0, void *cur) {
-    StgScriptCur *arg1 = (StgScriptCur *)cur;
+void func_801165FC(StgRec *rec, void *cur) {
+    StgScriptCur *sc = (StgScriptCur *)cur;
     s8 idx;
     s8 idx2;
 
-    idx = arg1->fE;
-    if (PS1_P(s8, arg1->f04)[idx + 1] != 0x7E) {
-        if (PS1_P(s8, arg1->f04)[idx + 1] == 0x7F) {
-            arg1->fE = 0;
+    idx = sc->fE;
+    if (PS1_P(s8, sc->f04)[idx + 1] != 0x7E) {
+        if (PS1_P(s8, sc->f04)[idx + 1] == 0x7F) {
+            sc->fE = 0;
         } else {
-            arg1->fE = idx + 1;
+            sc->fE = idx + 1;
         }
     }
-    arg1->fC = PS1_P(u8, arg1->f04)[arg1->fE];
-    if ((s8)arg1->fC != arg1->fD) {
-        func_8002D320(arg0->f88, 0x110010, func_8002D404((s8)arg1->fC, 0x2A, 0x40, 6));
+    sc->fC = PS1_P(u8, sc->f04)[sc->fE];
+    if ((s8)sc->fC != sc->fD) {
+        func_8002D320(rec->f88, 0x110010, func_8002D404((s8)sc->fC, 0x2A, 0x40, 6));
     }
-    arg1->fD = arg1->fC;
-    idx2 = arg1->f11;
-    if (PS1_P(s8, arg1->f08)[idx2 + 1] != 0x7E) {
-        if (PS1_P(s8, arg1->f08)[idx2 + 1] == 0x7F) {
-            arg1->f11 = 0;
+    sc->fD = sc->fC;
+    idx2 = sc->f11;
+    if (PS1_P(s8, sc->f08)[idx2 + 1] != 0x7E) {
+        if (PS1_P(s8, sc->f08)[idx2 + 1] == 0x7F) {
+            sc->f11 = 0;
         } else {
-            arg1->f11 = idx2 + 1;
+            sc->f11 = idx2 + 1;
         }
     }
-    arg1->fF = PS1_P(u8, arg1->f08)[arg1->f11];
-    if ((s8)arg1->fF != arg1->f10) {
-        func_8002D320(arg0->f88, 0x130012, func_8002D404((s8)arg1->fF, 0x2A, 0x40, 6));
+    sc->fF = PS1_P(u8, sc->f08)[sc->f11];
+    if ((s8)sc->fF != sc->f10) {
+        func_8002D320(rec->f88, 0x130012, func_8002D404((s8)sc->fF, 0x2A, 0x40, 6));
     }
-    arg1->f10 = arg1->fF;
+    sc->f10 = sc->fF;
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80132AD4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
@@ -1679,40 +1679,40 @@ void func_80116744(ObjHdr *hdr) {
  * |= 2 (mask 0x02), func_8002F9C4, func_80036478(f4E0, 7, -0x60), f78 = the address D_80132AE0,
  * fB0 = f6E = 0x10 * byte +8 of the f02 table record, fB2, f74 and several sub-record words
  * cleared, func_800322A8(rec, 3, 0), f08 = 1, f09, state and f0B cleared. */
-void func_80116780(StgRec *arg0) {
-    s16 temp_v0;
+void func_80116780(StgRec *rec) {
+    s16 f6E_init;
 
-    *(u16 *)((u8 *)arg0 + 0x158) = 0x200; /* PS1-layout */
-    *(u16 *)((u8 *)arg0 + 0x15A) = 0x200; /* PS1-layout */
-    arg0->f15C = 0x200;
-    arg0->f15E = 0x4210;
-    arg0->f54 = 0;
-    arg0->f58 = 0;
-    arg0->f48 = 0;
-    arg0->f46 = 0;
-    arg0->f44 = 0;
-    arg0->f50 = 0;
-    arg0->f4E = 0;
-    arg0->f4C = 0;
-    arg0->f00 |= 2;
-    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout: the address of f03 passed to func_8002F9C4 as a byte pointer */
-    func_80036478(arg0->f4E0, 7, -0x60);
-    arg0->f78 = (s32)PS1_A(&D_80132AE0);
-    temp_v0 = PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[8] * 0x10; /* PS1-layout: entry of the table, byte +8 */
-    arg0->fB2 = 0;
-    arg0->f74 = 0;
-    *(u32 *)&arg0->f4E0[0x10] = 0;
-    *(u32 *)((u8 *)arg0 + 0x4F4) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x500) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x504) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x510) = 0; /* PS1-layout */
-    arg0->fB0 = temp_v0;
-    arg0->f6E = temp_v0;
-    func_800322A8((u8 *)arg0, 3, 0);
-    arg0->f08 = 1;
-    arg0->f09 = 0;
-    arg0->state = 0;
-    arg0->f0B = 0;
+    *(u16 *)((u8 *)rec + 0x158) = 0x200; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0x15A) = 0x200; /* PS1-layout */
+    rec->f15C = 0x200;
+    rec->f15E = 0x4210;
+    rec->f54 = 0;
+    rec->f58 = 0;
+    rec->f48 = 0;
+    rec->f46 = 0;
+    rec->f44 = 0;
+    rec->f50 = 0;
+    rec->f4E = 0;
+    rec->f4C = 0;
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout: the address of f03 passed to func_8002F9C4 as a byte pointer */
+    func_80036478(rec->f4E0, 7, -0x60);
+    rec->f78 = (s32)PS1_A(&D_80132AE0);
+    f6E_init = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[8] * 0x10; /* PS1-layout: entry of the table, byte +8 */
+    rec->fB2 = 0;
+    rec->f74 = 0;
+    *(u32 *)&rec->f4E0[0x10] = 0;
+    *(u32 *)((u8 *)rec + 0x4F4) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x500) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x504) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x510) = 0; /* PS1-layout */
+    rec->fB0 = f6E_init;
+    rec->f6E = f6E_init;
+    func_800322A8((u8 *)rec, 3, 0);
+    rec->f08 = 1;
+    rec->f09 = 0;
+    rec->state = 0;
+    rec->f0B = 0;
 }
 
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1a_func_80116874.c). The best plain form is 16 differing lines (304 B against 316 B, docs/hard-m7-sweep82.md): the target
@@ -1836,12 +1836,12 @@ void func_801169B0(StgRec *rec) {
 /* When f0D != 0: clears the word at +0x500, copies pos to the StgPos at +0x4F8 with y - 0x80, and
  * calls func_800341BC(rec + 0x4F8, 0x80, 0, 0x8000, f01, rec + 0x500, (word at +0x510) |
  * 0x04080000, 0x800000, 0). */
-void func_80116B78(StgRec *arg0) {
-    if (arg0->f0D != 0) {
-        *(u32 *)((u8 *)arg0 + 0x500) = 0; /* PS1-layout */
-        *(StgPos *)((u8 *)arg0 + 0x4F8) = arg0->pos; /* PS1-layout */
-        ((StgPos *)((u8 *)arg0 + 0x4F8))->y = (s16)(((StgPos *)((u8 *)arg0 + 0x4F8))->y - 0x80); /* PS1-layout */
-        func_800341BC((u8 *)arg0 + 0x4F8 /* PS1-layout: the address of record +0x4F8 (pad4F4) passed to func_800341BC as a byte pointer */, 0x80, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0x500 /* PS1-layout: the address of record +0x500 (pad4F4) passed to func_800341BC as a byte pointer */, *(s32 *)((u8 *)arg0 + 0x510) /* PS1-layout: the unnamed bytes at 0x510 (pad4F4) */ | 0x04080000, 0x800000, 0);
+void func_80116B78(StgRec *rec) {
+    if (rec->f0D != 0) {
+        *(u32 *)((u8 *)rec + 0x500) = 0; /* PS1-layout */
+        *(StgPos *)((u8 *)rec + 0x4F8) = rec->pos; /* PS1-layout */
+        ((StgPos *)((u8 *)rec + 0x4F8))->y = (s16)(((StgPos *)((u8 *)rec + 0x4F8))->y - 0x80); /* PS1-layout */
+        func_800341BC((u8 *)rec + 0x4F8 /* PS1-layout: the address of record +0x4F8 (pad4F4) passed to func_800341BC as a byte pointer */, 0x80, 0, 0x8000, rec->f01, (u8 *)rec + 0x500 /* PS1-layout: the address of record +0x500 (pad4F4) passed to func_800341BC as a byte pointer */, *(s32 *)((u8 *)rec + 0x510) /* PS1-layout: the unnamed bytes at 0x510 (pad4F4) */ | 0x04080000, 0x800000, 0);
     }
 }
 
@@ -2020,29 +2020,29 @@ void func_80116EBC(StgRec *rec) {
  * is nonzero and f06 has mask 0x80: func_80117820 and return if rand() & 1, else func_801177AC,
  * func_8002FEA4(rec, f44, f46, f48) and return. Otherwise: func_80032488, func_8002FEA4(...), and
  * func_8001A050(0x1B7, pos) when fA4 is 5 or 0x13. */
-void func_801170E0(StgRec *arg0) {
-    s32 var_a0;
-    u8 temp_v0;
+void func_801170E0(StgRec *rec) {
+    s32 is_match;
+    u8 kind;
 
-    arg0->f56 = (s16)(((u16)arg0->f56 + func_80031BEC((SVECTOR *)((u8 *)arg0 + 0x14), (SVECTOR *)D_800B51C4, arg0->f56, 0x40)) & 0xFFF); /* PS1-layout */
-    if ((*(u32 *)&arg0->f4E0[0x10] != 0) && (arg0->f06 & 0x80)) {
+    rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)((u8 *)rec + 0x14), (SVECTOR *)D_800B51C4, rec->f56, 0x40)) & 0xFFF); /* PS1-layout */
+    if ((*(u32 *)&rec->f4E0[0x10] != 0) && (rec->f06 & 0x80)) {
         if (rand() & 1) {
-            func_80117820(arg0);
+            func_80117820(rec);
             return;
         }
-        func_801177AC((u8 *)arg0);
-        func_8002FEA4((u8 *)arg0, (s32)arg0->f44, (s32)arg0->f46, (s32)arg0->f48);
+        func_801177AC((u8 *)rec);
+        func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
         return;
     }
-    func_80032488(arg0);
-    func_8002FEA4((u8 *)arg0, (s32)arg0->f44, (s32)arg0->f46, (s32)arg0->f48);
-    temp_v0 = arg0->fA4;
-    var_a0 = temp_v0 == 5;
-    if (temp_v0 == 0x13) {
-        var_a0 = 1;
+    func_80032488(rec);
+    func_8002FEA4((u8 *)rec, (s32)rec->f44, (s32)rec->f46, (s32)rec->f48);
+    kind = rec->fA4;
+    is_match = kind == 5;
+    if (kind == 0x13) {
+        is_match = 1;
     }
-    if (var_a0 != 0) {
-        func_8001A050(0x1B7, &arg0->pos);
+    if (is_match != 0) {
+        func_8001A050(0x1B7, &rec->pos);
     }
 }
 
@@ -2091,24 +2091,24 @@ void func_801171E8(StgRec *record) {
  * func_800322A8(rec, 5, 0), state++ and return. Otherwise three independent tests set f44 = -0x600
  * (fA4 == 3), -0x400 (fA4 == 9) and 0 (fA4 == 0xB); then func_80032488 and func_8002FEA4(rec, f44,
  * f46, f48). */
-void func_801172D8(StgRec *arg0) {
-    arg0->f56 = (s16)(((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x80)) & 0xFFF);
-    if (arg0->fA7 != 0) {
-        func_800322A8((u8 *)arg0, 5, 0);
-        arg0->state = (u8)(arg0->state + 1);
+void func_801172D8(StgRec *rec) {
+    rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80)) & 0xFFF);
+    if (rec->fA7 != 0) {
+        func_800322A8((u8 *)rec, 5, 0);
+        rec->state = (u8)(rec->state + 1);
         return;
     }
-    if (arg0->fA4 == 3) {
-        arg0->f44 = -0x600;
+    if (rec->fA4 == 3) {
+        rec->f44 = -0x600;
     }
-    if (arg0->fA4 == 9) {
-        arg0->f44 = -0x400;
+    if (rec->fA4 == 9) {
+        rec->f44 = -0x400;
     }
-    if (arg0->fA4 == 0xB) {
-        arg0->f44 = 0;
+    if (rec->fA4 == 0xB) {
+        rec->f44 = 0;
     }
-    func_80032488(arg0);
-    func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, arg0->f48);
+    func_80032488(rec);
+    func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
 }
 
 /* When fA7 != 0: func_801177AC(rec). Otherwise func_80032488(rec). */
@@ -2209,23 +2209,23 @@ void func_80117658(StgRec *rec) {
 }
 
 /* When fA7 != 0: f56 -= 0x400 (s16), func_801177AC(rec), return. Otherwise func_80032488(rec). */
-void func_801176B0(StgRec *arg0) {
-    if (arg0->fA7 != 0) {
-        arg0->f56 = (s16) (arg0->f56 - 0x400);
-        func_801177AC((u8 *) arg0);
+void func_801176B0(StgRec *rec) {
+    if (rec->fA7 != 0) {
+        rec->f56 = (s16) (rec->f56 - 0x400);
+        func_801177AC((u8 *) rec);
         return;
     }
-    func_80032488(arg0);
+    func_80032488(rec);
 }
 
-/* When fAD != arg1: func_800322A8(rec, arg1, fA4) and state++. Otherwise func_80032488(rec). */
-void func_801176FC(StgRec *arg0, s32 arg1) {
-    if (arg0->fAD != arg1) {
-        func_800322A8((u8 *)arg0, arg1, arg0->fA4);
-        arg0->state = (u8) (arg0->state + 1);
+/* When fAD != anim_id: func_800322A8(rec, anim_id, fA4) and state++. Otherwise func_80032488(rec). */
+void func_801176FC(StgRec *rec, s32 anim_id) {
+    if (rec->fAD != anim_id) {
+        func_800322A8((u8 *)rec, anim_id, rec->fA4);
+        rec->state = (u8) (rec->state + 1);
         return;
     }
-    func_80032488(arg0);
+    func_80032488(rec);
 }
 
 /* func_800322A8(rec, 0xF, 0); the halfword at +0x514 = 0x3C; f44 = 0x200; f46 = 0; f4E = 0; f09 =
@@ -2294,16 +2294,16 @@ void func_801178F0(StgRec *rec) {
     func_8003187C((u8 *)rec);
 }
 
-/* f08 = 0, f09 = 0 and the word at +0 = D_80132B2C[arg1]. */
+/* f08 = 0, f09 = 0 and the word at +0 = D_80132B2C[index]. */
 #ifdef NON_MATCHING
-void func_80117910(StgRec *arg0, s32 arg1) {
+void func_80117910(StgRec *rec, s32 index) {
     u32 v;
 
-    arg0->f08 = 0;
+    rec->f08 = 0;
     /* device: carry temp across a store, refused 2026-11-02 */
-    v = D_80132B2C[arg1];
-    arg0->f09 = 0;
-    *(u32 *)((u8 *)arg0 + 0x0) = v; /* PS1-layout: a word over f00 and the bytes after it */
+    v = D_80132B2C[index];
+    rec->f09 = 0;
+    *(u32 *)((u8 *)rec + 0x0) = v; /* PS1-layout: a word over f00 and the bytes after it */
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80117910);
@@ -2311,16 +2311,16 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80117910);
 
 extern u32 D_80132BAC[];
 
-/* state = 0, f0B = 0 and the word at +4 = D_80132BAC[arg1]. */
+/* state = 0, f0B = 0 and the word at +4 = D_80132BAC[index]. */
 #ifdef NON_MATCHING
-void func_80117930(void *arg0, s32 arg1) {
-    StgRec *r = (StgRec *)arg0;
+void func_80117930(void *record, s32 index) {
+    StgRec *r = (StgRec *)record;
 
     u32 v;
 
     r->state = 0;
     /* device: carry temp across a store, refused 2026-11-02 */
-    v = D_80132BAC[arg1]; /* load kept before the f0B store: the original stores f0B between the load and the f04 store */
+    v = D_80132BAC[index]; /* load kept before the f0B store: the original stores f0B between the load and the f04 store */
     r->f0B = 0;
     *(u32 *)((u8 *)r + 0x4) /* PS1-layout */ = v;
 }

@@ -762,65 +762,65 @@ INCLUDE_RODATA("asm/us/ovl/st1d/nonmatchings/text_801108AC", D_801001DC);
 
 /* Init of an effect record: kind |= 2, then a switch on f3. Every case sets f14, f22 and f23, and returns. 0: f14 = 0x3D48000E, f22 = 0x40, f23 = 0x20, f24 = 0x30, f08 = 1, f18 = 0x2E808080, f0B = 3. 1: f24 = 1, f14 = 0x3D48000E, f08 = 2, f09 = 1, f22 = 0x40, f23 = 0x20, the halfword over f0A and f0B = 0, then by the signed byte f0C (f18, f26) = 0: (0x2E000080, 8), 1: (0x2E008000, 0x800), 2: (0x2E008080, 0x808). 2: f14 = 0x3D48000E, f22 = 0x40, f23 = 0x20, f18 = 0x2E000080, f08 = 3, f26 = 0x10, the halfword over f0A and f0B = 0, f24 = 0x28, f09 = f3. 3: f14 = 0x3D48002E, f22 = 0xE0, f23 = 0x60, f08 = 4, f09 = 0xC, the halfword over f0A and f0B = 0, f18 = 0x2E808080, f26 = 0; copies three bytes of each of D_801001D8 and D_801001DC into the rows tab[0..7] and tab[8..15], f24 = tab[f0C] and f0C = tab[f0C + 8] (f0C a signed byte, read twice), kind |= 0x20. 4: f14 = 0x3D08000E, f22 = 0xE0, f23 = 0x20, f08 = 3, f18 = 0x2E000080, f09 = 0, the halfword over f0A and f0B = 0, f26 = 0, f24 = 0x28, kind |= 0x20. */
 void func_80112294(StgRec *rec) {
-    StgFx *arg0 = (StgFx *)rec; /* called through a StgRec handler table; the effect-record view */
+    StgFx *fx = (StgFx *)rec; /* called through a StgRec handler table; the effect-record view */
     s8 tab[16]; /* two 8-byte rows */
     s32 k;
 
-    arg0->kind |= 2;
-    switch (arg0->f3) {
+    fx->kind |= 2;
+    switch (fx->f3) {
     case 0:
-        arg0->f14 = 0x3D48000E;
-        arg0->f22 = 0x40;
-        arg0->f23 = 0x20;
-        arg0->f24 = 0x30;
-        arg0->f08 = 1;
-        arg0->f18 = 0x2E808080;
-        arg0->f0B = 3;
+        fx->f14 = 0x3D48000E;
+        fx->f22 = 0x40;
+        fx->f23 = 0x20;
+        fx->f24 = 0x30;
+        fx->f08 = 1;
+        fx->f18 = 0x2E808080;
+        fx->f0B = 3;
         return;
     case 1:
-        arg0->f24 = 1;
-        arg0->f14 = 0x3D48000E;
-        k = *(s8 *)((u8 *)arg0 + 0xC) /* PS1-layout */;
-        arg0->f08 = 2;
-        arg0->f09 = 1;
-        arg0->f22 = 0x40;
-        arg0->f23 = 0x20;
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */ /* halfword store over f0A/f0B, as the asm (two byte stores would differ) */
+        fx->f24 = 1;
+        fx->f14 = 0x3D48000E;
+        k = *(s8 *)((u8 *)fx + 0xC) /* PS1-layout */;
+        fx->f08 = 2;
+        fx->f09 = 1;
+        fx->f22 = 0x40;
+        fx->f23 = 0x20;
+        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout */ /* halfword store over f0A/f0B, as the asm (two byte stores would differ) */
         switch (k) {
         case 0:
-            arg0->f18 = 0x2E000080;
-            arg0->f26 = 8;
+            fx->f18 = 0x2E000080;
+            fx->f26 = 8;
             return;
         case 1:
-            arg0->f18 = 0x2E008000;
-            arg0->f26 = 0x800;
+            fx->f18 = 0x2E008000;
+            fx->f26 = 0x800;
             return;
         case 2:
-            arg0->f18 = 0x2E008080;
-            arg0->f26 = 0x808;
+            fx->f18 = 0x2E008080;
+            fx->f26 = 0x808;
             return;
         }
         break;
     case 2:
-        arg0->f14 = 0x3D48000E;
-        arg0->f22 = 0x40;
-        arg0->f23 = 0x20;
-        arg0->f18 = 0x2E000080;
-        arg0->f08 = 3;
-        arg0->f26 = 0x10;
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */ /* halfword store over f0A/f0B, as the asm */
-        arg0->f24 = 0x28;
-        arg0->f09 = arg0->f3;
+        fx->f14 = 0x3D48000E;
+        fx->f22 = 0x40;
+        fx->f23 = 0x20;
+        fx->f18 = 0x2E000080;
+        fx->f08 = 3;
+        fx->f26 = 0x10;
+        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout */ /* halfword store over f0A/f0B, as the asm */
+        fx->f24 = 0x28;
+        fx->f09 = fx->f3;
         return;
     case 3:
-        arg0->f14 = 0x3D48002E;
-        arg0->f22 = 0xE0;
-        arg0->f23 = 0x60;
-        arg0->f08 = 4;
-        arg0->f09 = 0xC;
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */ /* halfword store over f0A/f0B, as the asm */
-        arg0->f18 = 0x2E808080;
-        arg0->f26 = 0;
+        fx->f14 = 0x3D48002E;
+        fx->f22 = 0xE0;
+        fx->f23 = 0x60;
+        fx->f08 = 4;
+        fx->f09 = 0xC;
+        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout */ /* halfword store over f0A/f0B, as the asm */
+        fx->f18 = 0x2E808080;
+        fx->f26 = 0;
         *(Row3 *)&tab[0] = D_801001D8;
         *(Row3 *)&tab[8] = D_801001DC;
         PS1_RESIDUE(tab[3]); /* Original PS1 stack residue: only 3 bytes of each row are copied; zero on the host. */
@@ -834,21 +834,21 @@ void func_80112294(StgRec *rec) {
         PS1_RESIDUE(tab[14]);
         PS1_RESIDUE(tab[15]);
         /* the table index is the signed byte f0C, read twice like the asm */
-        arg0->f24 = (u8)*(tab + *(s8 *)((u8 *)arg0 + 0xC) /* PS1-layout */);
-        arg0->f0C = (u8)(tab + *(s8 *)((u8 *)arg0 + 0xC) /* PS1-layout */)[8];
-        arg0->kind |= 0x20;
+        fx->f24 = (u8)*(tab + *(s8 *)((u8 *)fx + 0xC) /* PS1-layout */);
+        fx->f0C = (u8)(tab + *(s8 *)((u8 *)fx + 0xC) /* PS1-layout */)[8];
+        fx->kind |= 0x20;
         return;
     case 4:
-        arg0->f14 = 0x3D08000E;
-        arg0->f22 = 0xE0;
-        arg0->f23 = 0x20;
-        arg0->f08 = 3;
-        arg0->f18 = 0x2E000080;
-        arg0->f09 = 0;
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */ /* halfword store over f0A/f0B, as the asm */
-        arg0->f26 = 0;
-        arg0->f24 = 0x28;
-        arg0->kind |= 0x20;
+        fx->f14 = 0x3D08000E;
+        fx->f22 = 0xE0;
+        fx->f23 = 0x20;
+        fx->f08 = 3;
+        fx->f18 = 0x2E000080;
+        fx->f09 = 0;
+        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout */ /* halfword store over f0A/f0B, as the asm */
+        fx->f26 = 0;
+        fx->f24 = 0x28;
+        fx->kind |= 0x20;
         return;
     }
 }

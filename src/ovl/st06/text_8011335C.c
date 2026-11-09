@@ -276,11 +276,11 @@ void func_80113A1C(StgRec *r) {
 /* t = func_80031D5C(D_8012BA88, f56, f64); f56 = (f56 + t) & 0xFFF. Once t is 0 and func_8003A13C() is 0:
  * func_80063BC8(record + 0x14, 1, 0, f0C), func_800322A8(record, 8, 0), f09 = 1, f08 += 1. Else func_80032488(record). */
 void func_80113B34(StgRec *r) {
-    s16 temp_v0;
+    s16 delta;
 
-    temp_v0 = func_80031D5C((s32) D_8012BA88, (s32) r->f56, (s32) r->f64);
-    r->f56 = ((u16) r->f56 + temp_v0) & 0xFFF;
-    if ((((u32)temp_v0 << 0x10) == 0) && (func_8003A13C() == 0)) {
+    delta = func_80031D5C((s32) D_8012BA88, (s32) r->f56, (s32) r->f64);
+    r->f56 = ((u16) r->f56 + delta) & 0xFFF;
+    if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
         func_80063BC8((s32)PS1_A((u8 *)r + 0x14), 1, 0, (s32) r->f0C); /* PS1-layout: the address of pos (+0x14) passed to func_80063BC8 as a byte pointer */
         func_800322A8((u8 *)r, 8, 0);
         r->f09 = 1;
@@ -304,13 +304,13 @@ void func_80113BDC(StgRec *r) {
 /* t = func_80031D5C(f5E, f56, f64); f56 = (f56 + t) & 0xFFF. When t is 0 and func_8003A13C() is 0: func_800322A8(record, 0, 0),
  * f09 = 0, D_800B526D &= 0x7F, Player_work f00 |= 2, f08 = 1. Else func_80032488(record). */
 void func_80113C40(StgRec *r) {
-    s16 temp_v0;
+    s16 delta;
     PL_WORK *pl;
 
-    temp_v0 = func_80031D5C(r->f5E, r->f56, r->f64);
-    r->f56 = (s16)(((u16)r->f56 + temp_v0) & 0xFFF);
+    delta = func_80031D5C(r->f5E, r->f56, r->f64);
+    r->f56 = (s16)(((u16)r->f56 + delta) & 0xFFF);
     pl = (PL_WORK *)D_800B51B0;
-    if ((((u32)temp_v0 << 0x10) == 0) && (func_8003A13C() == 0)) {
+    if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
         func_800322A8((u8 *)r, 0, 0);
         r->f09 = 0;
         D_800B526D &= 0x7F;

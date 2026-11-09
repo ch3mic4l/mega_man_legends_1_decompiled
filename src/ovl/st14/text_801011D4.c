@@ -1246,14 +1246,14 @@ void Stg_player_contact(StgRec *obj) {
 }
 
 /* The halfword at f34 = (f34 - 0x50) & 0xFFF; if it is now at most 0xC00: f34 = 0xC00, f09 = 2. */
-void func_801035A8(StgRec *arg0) {
-    s16 temp_v0;
+void func_801035A8(StgRec *rec) {
+    s16 angle;
 
-    temp_v0 = (*(u16 *)&arg0->f34 - 0x50) & 0xFFF;
-    *(u16 *)&arg0->f34 = temp_v0;
-    if (temp_v0 < 0xC01) {
-        *(u16 *)&arg0->f34 = 0xC00U;
-        arg0->f09 = 2;
+    angle = (*(u16 *)&rec->f34 - 0x50) & 0xFFF;
+    *(u16 *)&rec->f34 = angle;
+    if (angle < 0xC01) {
+        *(u16 *)&rec->f34 = 0xC00U;
+        rec->f09 = 2;
     }
 }
 
@@ -2623,43 +2623,43 @@ extern u32 D_80115A8C[];
  * If b has mask 1: f09 = f0E when f09 == 1; when f09 == 6 and the halfword at +0x6E < 0x33, f09 = 5; otherwise (including 6 above that) f09 = 9 if b has mask 0x10, else func_80107B60(rec). Then the halfword at +0xA = 0, f03 &= 0xBF, b &= ~1.
  * The halfwords at +0x35C, +0x35E and +0x332 are each decremented when not 0. If b has mask 0x40: the halfword at +0x360 -= 1; when it goes below 0: func_80031618() slot stored in the word at +0x368; a non-NULL slot gets kind = 5, f2 = 0x80, f3 = 0x41, f38 = pos; then, NULL or not, func_80031824(rec), func_80047228(rec, rec + 0x180, the halfword at +0x32E), func_8001A050(0xA1, rec + 0x180). */
 void func_801061B4(u8 *h) {
-    StgRec *arg0 = (StgRec *)h; /* PS1-layout */
-    u8 *s = (u8 *)arg0 + 0x328; /* PS1-layout */
+    StgRec *rec = (StgRec *)h; /* PS1-layout */
+    u8 *s = (u8 *)rec + 0x328; /* PS1-layout */
     StgFx *fx;
 
-    if (!(arg0->f03 & 0x20) && func_8003648C((u8 *)arg0 + 0x34C /* PS1-layout */, (u8 *)arg0) != 0) {
-        *(u16 *)((u8 *)arg0 + 0x328) |= 0x10; /* PS1-layout */
+    if (!(rec->f03 & 0x20) && func_8003648C((u8 *)rec + 0x34C /* PS1-layout */, (u8 *)rec) != 0) {
+        *(u16 *)((u8 *)rec + 0x328) |= 0x10; /* PS1-layout */
     } else {
         *(u16 *)s &= 0xFFEF;
     }
     if (*(u16 *)s & 2) {
-        func_80107D64(arg0);
+        func_80107D64(rec);
     }
-    PS1_FN(StgFn, D_80115A8C[arg0->f09])(arg0);
+    PS1_FN(StgFn, D_80115A8C[rec->f09])(rec);
     if (*(u16 *)s & 1) {
-        switch (arg0->f09) {
+        switch (rec->f09) {
         case 1:
-            arg0->f09 = arg0->f0E;
+            rec->f09 = rec->f0E;
             break;
         case 6:
-            if (*(s16 *)((u8 *)arg0 + 0x6E) /* PS1-layout */ < 0x33) {
-                arg0->f09 = 5;
+            if (*(s16 *)((u8 *)rec + 0x6E) /* PS1-layout */ < 0x33) {
+                rec->f09 = 5;
             } else if (*(u16 *)s & 0x10) {
-                arg0->f09 = 9;
+                rec->f09 = 9;
             } else {
-                func_80107B60(arg0);
+                func_80107B60(rec);
             }
             break;
         default:
             if (*(u16 *)s & 0x10) {
-                arg0->f09 = 9;
+                rec->f09 = 9;
             } else {
-                func_80107B60(arg0);
+                func_80107B60(rec);
             }
             break;
         }
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
-        arg0->f03 &= 0xBF;
+        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        rec->f03 &= 0xBF;
         *(u16 *)s &= 0xFFFE;
     }
     if (*(s16 *)(s + 0x34) != 0) { /* PS1-layout */
@@ -2680,11 +2680,11 @@ void func_801061B4(u8 *h) {
                 fx->kind = 5;
                 PS1_P(StgFx, *(u32 *)(s + 0x40))->f2 = 0x80; /* PS1-layout */
                 PS1_P(StgFx, *(u32 *)(s + 0x40))->f3 = 0x41; /* PS1-layout */
-                PS1_P(StgFx, *(u32 *)(s + 0x40))->f38 = arg0->pos; /* PS1-layout */
+                PS1_P(StgFx, *(u32 *)(s + 0x40))->f38 = rec->pos; /* PS1-layout */
             }
-            func_80031824((u8 *)arg0);
-            func_80047228(arg0, (u8 *)arg0 + 0x180 /* PS1-layout */, *(s16 *)(s + 6)); /* PS1-layout */
-            func_8001A050(0xA1, (StgPos *)((u8 *)arg0 + 0x180) /* PS1-layout */);
+            func_80031824((u8 *)rec);
+            func_80047228(rec, (u8 *)rec + 0x180 /* PS1-layout */, *(s16 *)(s + 6)); /* PS1-layout */
+            func_8001A050(0xA1, (StgPos *)((u8 *)rec + 0x180) /* PS1-layout */);
         }
     }
 }

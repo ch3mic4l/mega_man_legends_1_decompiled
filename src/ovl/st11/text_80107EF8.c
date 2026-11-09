@@ -250,7 +250,7 @@ void func_80108188(StgRec *obj) {
 /* Switch on f09 (signed). 0: f09 = 1; by the byte f0C: 0: f18 = 0x2E000080, f26 = 8; 1: f18 = 0x2E008000, f26 = 0x800; 2: f18 = 0x2E008080, f26 = 0x808; then, as for 1: when f24 >= 0x20: f09 = 2, f24 = 0, return; otherwise f24 += 6 and f18 += f26. 2 and above: return. */
 void func_801081EC(StgRec *h) {
     StgFx *obj = (StgFx *)h;
-    s16 temp; /* matching: temp stays an s16 (an s32 local removes the eight-byte frame, changes twelve listing lines and shrinks the function by 12 bytes) */
+    s16 cur; /* matching: cur (the f24 value) stays an s16 (an s32 local removes the eight-byte frame, changes twelve listing lines and shrinks the function by 12 bytes) */
     s32 mode;
 
     mode = obj->f09; /* s32 local: the original compares signed (slti), a u8 field gives sltiu */
@@ -277,13 +277,13 @@ void func_801081EC(StgRec *h) {
             break;
         }
     }
-    temp = obj->f24;
-    if (temp >= 0x20) {
+    cur = obj->f24;
+    if (cur >= 0x20) {
         obj->f09 = 2;
         obj->f24 = 0;
         return;
     }
-    obj->f24 = temp + 6;
+    obj->f24 = cur + 6;
     obj->f18 += obj->f26;
 }
 
