@@ -1623,20 +1623,15 @@ void func_80102888(ObjHdr *obj) {
 void func_80102914(StgRec *arg0);
 
 /* f54 = f56 = f58 = 0, f158 = 0x02000200, the word at 0x15C = 0x42100200, f08++, then func_80102914(arg0). */
-#ifdef NON_MATCHING
 void func_801028C8(StgRec *rec) {
     rec->f58 = 0; /* matching: the rotation stores in the order z, x, y (coordinate order changes three listing lines) */
     rec->f54 = 0;
     rec->f56 = 0;
     rec->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout: one word store over f15C/f15E; matching: one word store for the brightness (separate f15C = 0x200; f15E = 0x4210 stores change ten listing lines and add 4 bytes) */
+    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f08 += 1;
     func_80102914(rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_801028C8);
-#endif
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
