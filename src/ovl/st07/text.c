@@ -2614,10 +2614,8 @@ void func_801046A0(ObjHdr *h) {
 
 /* Every eighth call (the counter at +9) spawns a kind-3 effect at the object's position (f1C/f1E/f20), f0E 0x14, f24 0x10..0x17. */
 /* Every eighth call allocates a kind-3 effect at the source position with a 20-frame lifetime. */
-#ifdef NON_MATCHING
 void Stg_emit_expanding_effect(StgFx *a) {
     StgFx *e;
-    u16 y; /* NEEDED: u32 or s32 gives 1 differing line. */
 
     if ((a->f09 & 7) == 0) {
         e = (StgFx *)func_80031618();
@@ -2630,21 +2628,16 @@ void Stg_emit_expanding_effect(StgFx *a) {
             e->f0E = 0x14;
             e->f20 = a->f20;
             e->f1C = a->f1C;
-            /* device: carry temp across a store, refused 2026-11-02 */
-            y = a->f1E;
+            e->f1E = a->f1E;
             e->f14 = 0x3D48000E;
             e->f18 = 0x2E808080;
             e->f22 = 0x20;
             e->f23 = 0;
-            e->f1E = y;
             e->f24 = (rand() & 7) + 0x10;
         }
     }
     a->f09++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", Stg_emit_expanding_effect);
-#endif
 
 
 /* Effect handler (D_80106C1C entry 0): bit 1 of the flags byte follows D_800C4C50 == 1. While the countdown f0E (n) is positive
