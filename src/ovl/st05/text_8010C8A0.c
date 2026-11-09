@@ -389,17 +389,20 @@ u8 *func_80031618(void);
 extern u8 D_80130B6C[4]; /* the f4 value that triggers the spawn, by f0B */
 extern u8 D_80130B70[4][4]; /* four rows of four f180 indexes, by f0B */
 
+/* Per-frame handler of a stage object: it moves the object and responds to its collisions (turning it
+ * around, playing a sound, sometimes spawning a hit effect); between moves it spawns groups of child effect
+ * records at its stored points, then re-aims and starts over. Past a limit it frees itself. */
 void func_8010CA98(StgRec *obj) {
-    StgTail348 *t = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    StgTail348 *tail = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     StgFx *fx;
     s32 i;
-    s32 r;
+    s32 result;
 
     switch (obj->state) {
     case 4:
-        if (!(*(u32 *)((u8 *)t + 0x14) /* PS1-layout */ & 0x20000000)) {
-            if (t->f4 == D_80130B6C[obj->f0B]) {
-                if (*(s16 *)((u8 *)t + 0x34) /* PS1-layout */ < 3) {
+        if (!(*(u32 *)((u8 *)tail + 0x14) /* PS1-layout */ & 0x20000000)) {
+            if (tail->f4 == D_80130B6C[obj->f0B]) {
+                if (*(s16 *)((u8 *)tail + 0x34) /* PS1-layout */ < 3) {
                     i = 0;
                     do {
                         fx = (StgFx *)func_80031618();
@@ -417,14 +420,14 @@ void func_8010CA98(StgRec *obj) {
                     obj->f0B = (obj->f0B + 1) & 3;
                 }
             }
-            t->f4 = (t->f4 + 1) & 0x3F;
+            tail->f4 = (tail->f4 + 1) & 0x3F;
             break;
         }
-        r = func_80031F84(&((StgMove *)obj)->pos, (u8 *)t + 0x1C /* PS1-layout */, obj->f56, 0);
-        if (r & 0xFFFF0000) {
-            obj->f56 = (r + 0x800) & 0xFFF;
+        result = func_80031F84(&((StgMove *)obj)->pos, (u8 *)tail + 0x1C /* PS1-layout */, obj->f56, 0);
+        if (result & 0xFFFF0000) {
+            obj->f56 = (result + 0x800) & 0xFFF;
         } else {
-            obj->f56 = r;
+            obj->f56 = result;
         }
         *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
         /* fall through */
@@ -436,9 +439,9 @@ void func_8010CA98(StgRec *obj) {
         obj->f0B = 0;
         obj->f110 = 7;
         obj->state = obj->state + 1;
-        t->f8 = 0;
-        t->f4 = 0;
-        t->flags = (t->flags | 0x20) & 0xFFB3;
+        tail->f8 = 0;
+        tail->f4 = 0;
+        tail->flags = (tail->flags | 0x20) & 0xFFB3;
         obj->f44 = 0x100;
         obj->f46 = -0x300;
         obj->f4E = 0x80;
@@ -448,21 +451,21 @@ void func_8010CA98(StgRec *obj) {
     case 2:
         func_8002FEA4((u8 *)obj, obj->f44, obj->f46, 0);
         obj->f46 = obj->f46 + obj->f4E;
-        r = func_8004B414((u8 *)obj);
-        if (r != 0) {
-            if (r & 0xF00) {
+        result = func_8004B414((u8 *)obj);
+        if (result != 0) {
+            if (result & 0xF00) {
                 obj->f56 = (obj->f56 + 0x800) & 0xFFF;
             }
-            if (r & 0x1000) {
-                if (!(t->flags & 0x40)) {
-                    t->flags |= 0x40;
-                    if (t->flags & 0x80) {
-                        if (*(s16 *)((u8 *)t + 0x34) /* PS1-layout */ < 3) {
-                            *(s16 *)((u8 *)t + 0x34) /* PS1-layout */ += 1;
+            if (result & 0x1000) {
+                if (!(tail->flags & 0x40)) {
+                    tail->flags |= 0x40;
+                    if (tail->flags & 0x80) {
+                        if (*(s16 *)((u8 *)tail + 0x34) /* PS1-layout */ < 3) {
+                            *(s16 *)((u8 *)tail + 0x34) /* PS1-layout */ += 1;
                             func_80047228(obj, &((StgMove *)obj)->pos, 1);
                         }
                     }
-                    t->flags |= 0x80;
+                    tail->flags |= 0x80;
                 }
                 func_8001A050(0xDA, &((StgMove *)obj)->pos);
                 obj->f44 = 0x60;
@@ -695,7 +698,6 @@ void Stg_near_actor_step(StgRec *);
  * copy of the position and the heading f56. Then points f10 at a stage-local table, clears f54, f58, f44, f48, f6E, fB0, fB2 and f78, sets f08 = 1 (the state
  * of the table whose handler is Stg_near_actor_step), state = 0, f0B = 0 and f09 = f0D & 7 (the mode), starts animation 0 (func_800322A8) and runs
  * Stg_near_actor_step once. Argument: the actor record. Returns nothing. */
-#ifdef NON_MATCHING
 void Stg_near_actor_init(StgRec *actor) {
     StgSub348 *sub = (StgSub348 *)((u8 *)actor + 0x348); /* PS1-layout */
     u32 size_b;
@@ -721,8 +723,7 @@ void Stg_near_actor_init(StgRec *actor) {
         actor->f158 = 0x2000200;
         size_b = 0x200;
     }
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)actor + 0x15C) = size_b; /* PS1-layout */
+    STG_SET_SCALEZ_COLOUR(actor, size_b, 0);
     actor->f15E = 0x4210;
     sub->flags = 2;
     sub->f8 = 0;
@@ -750,9 +751,6 @@ void Stg_near_actor_init(StgRec *actor) {
     func_800322A8((u8 *)actor, 0, 0);
     Stg_near_actor_step(actor);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010C8A0", Stg_near_actor_init);
-#endif
 
 extern u32 D_80130B8C[][3];
 extern u32 D_801310F4[];
@@ -2069,8 +2067,7 @@ void func_8010FE4C(StgRec *obj) {
         func_8002F9C4((u8 *)obj, 0);
     }
     obj->f158 = 0x02000200;
-    /* device: cast word store at +0x15C, refused 2026-11-04 */
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: the word over f15C/f15E, formed from the record */
+    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     *(u16 *)sub = 0;
     *(u32 *)(sub + 4) = 0;

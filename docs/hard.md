@@ -128,6 +128,8 @@ original translation-unit configuration remains possible. Same cause as `func_80
 
 ### func_80017820 (`src/main/game_80017618.c`, 0xC bytes)
 
+**Resolved (m7-asmmacro1):** MATCHING through `PS1_SP_BELOW` (`include/ps1ops.h`), inline asm allowed for this function by the user ruling of 2026-11-07; the text below is the history.
+
 Returns whether the stack pointer is below the first argument (an unsigned compare of the stack-pointer register against the
 argument, result in the return register), with a filler slot after the return. With the stack pointer as a local register
 variable, the code is the right compare, but cc1 moves it into the return's delay slot (8 bytes against 12, 2 differing
@@ -166,6 +168,8 @@ original may be hand-written assembly. Keep as `INCLUDE_ASM`.
 Current status (decomp8): FUNCTIONAL. `src/main/game_800155A4.c` has an empty `NON_MATCHING` body (a native no-op) with this entry's `INCLUDE_ASM` in the `#else`, so the matching build is unchanged. The original saves the stack pointer in `D_80098B44` and switches to the scratchpad stack (0x1F800400); its partner `func_800175FC` restores the pointer. The no-op is an intentional machine-state difference, not RAM equivalence: `D_80098B44` is not written and the scratchpad stack is never used (no other reference to the saved word was found in the main and overlay assembly; the call sites use no return value). The `NON_MATCHING` no-ops also run in the PS1 non-matching build (`make nonmatching-check`), not only in the PC build. `D_80098B44` is outside the excluded stack range of `config/pc_ram_excluded.yaml`; any comparison exception must be narrow and justified on its own, never a whole data page. Review r1 recommends making the adaptation explicit with a `PC_HOOK` boundary when the native runtime integrates, keeping the PS1 code.
 
 ### func_80017860 (`src/main/game_80017618.c`, 0xC bytes)
+
+**Resolved (m7-asmmacro1):** MATCHING through `PS1_BREAK` (`include/ps1ops.h`; PC: fatal via `PC_HOOK(break_trap)`), inline asm allowed for this function by the user ruling of 2026-11-07; the text below is the history.
 
 A single trap instruction, then the return with its filler slot: no arguments, no data. No C
 construct found that makes cc1 emit it. An inline-asm statement with the instruction spelled out does not get through

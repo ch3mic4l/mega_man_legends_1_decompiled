@@ -10,6 +10,7 @@
 #include "pc_hooks.h"
 #include "memmap.h"
 #include "ps1ptr.h"
+#include "runtime.h"
 #include "support.h"
 #include "psyq/libgte.h"
 
@@ -52,6 +53,10 @@ extern void func_8001A008(u16 arg0, s32 arg1, s32 arg2) __attribute__((weak));
  * choice, the same as the callers of other commands that pass (cmd, 0, 0). The reason is this command's: other callers pass nonzero payloads for their commands. */
 void pc_hook_sound_request(int cmd) {
     func_8001A008((s16)cmd, 0, 0);
+}
+
+void pc_hook_break_trap(int hi, int lo) {
+    ps1_fatal("break %d, %d: the game's break trap (PS1_BREAK, func_80017860) was reached", hi, lo);
 }
 
 void pc_hook_support_init(void) {

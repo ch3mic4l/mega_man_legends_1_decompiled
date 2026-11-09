@@ -2500,6 +2500,7 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `0x80065384` | `Save_image_seal` (proposed; was `func_80065384`) | func | behaviour (m7-solsw53, FUNCTIONAL): seals the save image in Cd_sector_ring with six random seeds, three checksums per block and four combined words before Card_slot_save_load writes the card file. The rename needs PC callers and fixture files outside this task's source pool. |
 | `st06 0x8010BCB0` | `func_8010BCB0`, proposed `Stg_player_in_front_box` | func | proposed (m7-names24 r2; `func_8010BCB0` kept): the same function as st05 `0x8010FD68`, st0c `0x80105620` and st12 `0x80104470`, which carry this name (identical asm, `tools/families.py`). The r1 rename was reverted: its callers `func_8010A8AC` and `func_8010B2B4` (`src/ovl/st06/text_80107B94.c`) have PLAIN formlint findings that need body changes, so their BASE spellings came back and the call sites with them (`docs/lane-rules.md`: a rename resolves its callers' formlint findings or stays a proposal) |
 | `st19 0x801037DC` | `func_801037DC`, proposed `Stg_player_in_front_box` | func | proposed (m7-names24 r2; `func_801037DC` kept): the same function as st05 `0x8010FD68`, st0c `0x80105620` and st12 `0x80104470`, which carry this name (identical asm, `tools/families.py`). The r1 rename was reverted: its caller `func_80102DE0` in `src/ovl/st19/text.c` has an open extentlint finding (`Player_work` read as `pl[0x14]`) and `text.c` repeats the declaration (lines 470, 755, 979); both need body changes outside a naming pass |
+| `st04 0x80104AC4` | `func_80104AC4`, proposed `Stg_player_in_front_box` | func | proposed (m7-names44 r1; `func_80104AC4` kept): the same function as st05 `0x8010FD68`, st0c `0x80105620` and st12 `0x80104470`, which carry this name (identical asm, `tools/families.py`). Not renamed: its callers `func_801036C0` and `func_801040C8` (`src/ovl/st04/text.c`) have PLAIN formlint findings at BASE that need body changes (`docs/lane-rules.md`: a rename resolves its callers' formlint findings or stays a proposal) |
 
 ## Per-task naming notes
 
@@ -2702,3 +2703,12 @@ add rows of the table above here.
 | `st14 0x8010A138` | `Stg_state_tint_step` | func (proposed) | This function dispatches state handlers and updates tint bytes. The name is attested in master st13 and remains proposed because swfix changes st09 and st13 family files; [task log](naming-log.md#m7-names21-r1). |
 | `st05 0x80118D74` | `Math_distance_3s16` | func (proposed) | This function returns the square root of the sum of three squared coordinate differences. The name is attested in master main and remains proposed because swfix changes st05 and shl_05 family files; [task log](naming-log.md#m7-names21-r1). |
 | `st1c 0x80102D50` | `Stg_player_in_front_box` | func | the same function as st05 `0x8010FD68`, st0c `0x80105620` and st12 `0x80104470`, which carry this name (identical asm, `tools/families.py`): the player lies in a box in front of the object, half-size `margin`. MATCHING; m7-names33 r1: the rename stays in st1c (its nine call sites and three declarations, all in text.c) |
+
+### m7-retry16e r2
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st05 0x8011F660` | `func_8011F660` | func | kept (MATCHING): copies pos/fix/rot to their second copies, then calls the D_80131B9C handler at f08 and func_80120120 with the record and its +0x4E0 block; the object kind is unknown. Parameter `hdr`. |
+| `main 0x8001F070` | `func_8001F070` | func | kept: one step of a scene-script record player (four frame counters, 8-byte records, -1 ends); the script format and its starter `func_8001F20C` are unidentified. Local `frame`. |
+| `main 0x8001F158` | `func_8001F158` | func | kept: the record advance of `func_8001F070` without its frame test; same reasons. |
+| `main 0x8002CA10` | `func_8002CA10` | func | kept (see the m7-card-t9zl rows): queues one record from a position for `func_8002CB18`. Locals `slot`, `height`. |

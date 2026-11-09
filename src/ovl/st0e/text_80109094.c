@@ -2222,7 +2222,7 @@ void func_8010D448(void) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010D448);
 #endif
 
-/* Calls D_80110BF0[f08](rec) as a StgFn. When f03 != 0: t = func_8002D464() and stores into it +4 = the word at
+/* Calls D_80110BF0[f08](rec) as a StgFn. When f03 != 0: out = func_8002D464() and stores into it +4 = the word at
  * rec+0x18, +8 = f1C, +0x10 = f20, +0xC = f34, +0x14 = fix2.y, +0x1C = the low 16 bits and +0x24 = the high 16
  * bits of fix2.z, +0x18 = the u16 at rec+0x24. */
 void func_8010D7EC(ObjHdr *h) {
@@ -2258,12 +2258,12 @@ void func_8010D8AC(StgRec *r) {
  * (s16) the halfword at +0x2A is >= 0: f08++. */
 void func_8010D8E4(StgRec *r) {
     u8 *b = (u8 *)r; /* PS1-layout: the mover block of the record, offsets from 0x1C */
-    u16 temp_v0;
+    u16 sum_2a;
 
     *(u16 *)(b + 0x1C) = (u16)(*(u16 *)(b + 0x1C) + *(u16 *)(b + 0x28)); /* PS1-layout: record +0x1C: the halfword at the start of f1C; record +0x28: the halfword at the start of f28 */
-    temp_v0 = (u16)(*(u16 *)(b + 0x2A) + *(u16 *)(b + 0x2E)); /* PS1-layout: record +0x2A: a halfword inside f28; record +0x2E: a halfword inside f2C */
-    *(u16 *)(b + 0x2A) = temp_v0; /* PS1-layout: record +0x2A: a halfword inside f28 */
-    *(u16 *)(b + 0x1E) = (u16)(*(u16 *)(b + 0x1E) + temp_v0); /* PS1-layout: record +0x1E: a halfword inside f1C */
+    sum_2a = (u16)(*(u16 *)(b + 0x2A) + *(u16 *)(b + 0x2E)); /* PS1-layout: record +0x2A: a halfword inside f28; record +0x2E: a halfword inside f2C */
+    *(u16 *)(b + 0x2A) = sum_2a; /* PS1-layout: record +0x2A: a halfword inside f28 */
+    *(u16 *)(b + 0x1E) = (u16)(*(u16 *)(b + 0x1E) + sum_2a); /* PS1-layout: record +0x1E: a halfword inside f1C */
     *(u16 *)(b + 0x20) = (u16)(*(u16 *)(b + 0x20) + *(u16 *)(b + 0x2C)); /* PS1-layout: record +0x20: the halfword at the start of f20; record +0x2C: the halfword at the start of f2C */
     if ((s16)*(u16 *)(b + 0x2A) >= 0) { /* PS1-layout: record +0x2A: a halfword inside f28 */
         r->f08 = (u8)(r->f08 + 1);
